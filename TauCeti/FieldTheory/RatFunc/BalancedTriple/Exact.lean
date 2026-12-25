@@ -224,6 +224,24 @@ private theorem balancedTriple_two_out_of_three_of_spans
     bijective_latticeSum_iff _ _ _ hQ₂ hL₂ hM₂, bijective_latticeSum_iff _ _ _ hQ₃ hL₃ hM₃] using
     latticeSum_two_out_of_three hf hex hcQ hmQ hcL hL hcM hM
 
+-- The spanning lemmas use images and preimages of sets, while the exactness
+-- hypotheses are equalities of submodules over the coefficient field.
+private theorem image_eq_of_restrictScalars_map_eq {R : Type*} [Semiring R] [SMul K R]
+    [Module R V₂] [Module R V₃] [IsScalarTower K R V₂] [IsScalarTower K R V₃]
+    {P₂ : Submodule R V₂} {P₃ : Submodule R V₃}
+    (h : (P₂.restrictScalars K).map (g.restrictScalars K) = P₃.restrictScalars K) :
+    g '' (P₂ : Set V₂) = (P₃ : Set V₃) := by
+  simpa only [Submodule.map_coe, Submodule.coe_restrictScalars, LinearMap.coe_restrictScalars]
+    using congrArg SetLike.coe h
+
+private theorem preimage_eq_of_restrictScalars_comap_eq {R : Type*} [Semiring R] [SMul K R]
+    [Module R V₁] [Module R V₂] [IsScalarTower K R V₁] [IsScalarTower K R V₂]
+    {P₁ : Submodule R V₁} {P₂ : Submodule R V₂}
+    (h : (P₂.restrictScalars K).comap (f.restrictScalars K) = P₁.restrictScalars K) :
+    f ⁻¹' (P₂ : Set V₂) = (P₁ : Set V₁) := by
+  simpa only [Submodule.comap_coe, Submodule.coe_restrictScalars, LinearMap.coe_restrictScalars]
+    using congrArg SetLike.coe h
+
 section
 
 variable (hex : Exact f g)
@@ -262,12 +280,15 @@ theorem isBalancedTriple_of_source_of_middle (hg : Surjective g)
     hcQ hmQ hcL hmL hcM hmM
     h₁.span_form_eq_top h₁.span_zeroLattice_eq_top h₁.span_inftyLattice_eq_top
     h₂.span_form_eq_top h₂.span_zeroLattice_eq_top h₂.span_inftyLattice_eq_top
-    ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hmQ)).symm.trans
-      (Submodule.span_image_eq_top_of_surjective (f := g) h₂.span_form_eq_top hg))
-    ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hmL)).symm.trans
-      (Submodule.span_image_eq_top_of_surjective (f := g) h₂.span_zeroLattice_eq_top hg))
-    ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hmM)).symm.trans
-      (Submodule.span_image_eq_top_of_surjective (f := g) h₂.span_inftyLattice_eq_top hg))).1 h₁ h₂
+    (by
+      rw [← image_eq_of_restrictScalars_map_eq hmQ]
+      exact Submodule.span_image_eq_top_of_surjective h₂.span_form_eq_top hg)
+    (by
+      rw [← image_eq_of_restrictScalars_map_eq hmL]
+      exact Submodule.span_image_eq_top_of_surjective h₂.span_zeroLattice_eq_top hg)
+    (by
+      rw [← image_eq_of_restrictScalars_map_eq hmM]
+      exact Submodule.span_image_eq_top_of_surjective h₂.span_inftyLattice_eq_top hg)).1 h₁ h₂
 
 /-- In an exact pair that is short exact on the Laurent forms and both lattices,
 balance of the source and target triples implies balance of the middle triple. -/
@@ -278,20 +299,14 @@ theorem isBalancedTriple_of_source_of_target
     hcQ hmQ hcL hmL hcM hmM
     h₁.span_form_eq_top h₁.span_zeroLattice_eq_top h₁.span_inftyLattice_eq_top
     (hex.span_eq_top_of_preimage_of_image
-      ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hcQ)).trans
-        h₁.span_form_eq_top)
-      ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hmQ)).trans
-        h₃.span_form_eq_top))
+      (by rw [preimage_eq_of_restrictScalars_comap_eq hcQ]; exact h₁.span_form_eq_top)
+      (by rw [image_eq_of_restrictScalars_map_eq hmQ]; exact h₃.span_form_eq_top))
     (hex.span_eq_top_of_preimage_of_image
-      ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hcL)).trans
-        h₁.span_zeroLattice_eq_top)
-      ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hmL)).trans
-        h₃.span_zeroLattice_eq_top))
+      (by rw [preimage_eq_of_restrictScalars_comap_eq hcL]; exact h₁.span_zeroLattice_eq_top)
+      (by rw [image_eq_of_restrictScalars_map_eq hmL]; exact h₃.span_zeroLattice_eq_top))
     (hex.span_eq_top_of_preimage_of_image
-      ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hcM)).trans
-        h₁.span_inftyLattice_eq_top)
-      ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hmM)).trans
-        h₃.span_inftyLattice_eq_top))
+      (by rw [preimage_eq_of_restrictScalars_comap_eq hcM]; exact h₁.span_inftyLattice_eq_top)
+      (by rw [image_eq_of_restrictScalars_map_eq hmM]; exact h₃.span_inftyLattice_eq_top))
     h₃.span_form_eq_top h₃.span_zeroLattice_eq_top h₃.span_inftyLattice_eq_top).2.1 h₁ h₃
 
 /-- In an injective exact pair that is short exact on the Laurent forms and both lattices,
@@ -300,15 +315,21 @@ theorem isBalancedTriple_of_middle_of_target (hf : Injective f)
     (h₂ : IsBalancedTriple Q₂ L₂ M₂) (h₃ : IsBalancedTriple Q₃ L₃ M₃) :
     IsBalancedTriple Q₁ L₁ M₁ :=
   (balancedTriple_two_out_of_three_of_spans hf hex hcQ hmQ hcL hmL hcM hmM
-    ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hcQ)).symm.trans
-      (Submodule.span_comap_eq_top_of_isLocalization (M := Q₂) (nonZeroDivisors _) f
-        h₂.span_form_eq_top))
-    ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hcL)).symm.trans
-      (Submodule.span_comap_eq_top_of_isLocalization (M := L₂) (nonZeroDivisors _) f
-        h₂.span_zeroLattice_eq_top))
-    ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hcM)).symm.trans
-      (Submodule.span_comap_eq_top_of_isLocalization (M := M₂) (nonZeroDivisors _) f
-        h₂.span_inftyLattice_eq_top))
+    (by
+      rw [← preimage_eq_of_restrictScalars_comap_eq hcQ]
+      simpa only [Submodule.comap_coe, LinearMap.coe_restrictScalars] using
+        Submodule.span_comap_eq_top_of_isLocalization (M := Q₂) (nonZeroDivisors _) f
+          h₂.span_form_eq_top)
+    (by
+      rw [← preimage_eq_of_restrictScalars_comap_eq hcL]
+      simpa only [Submodule.comap_coe, LinearMap.coe_restrictScalars] using
+        Submodule.span_comap_eq_top_of_isLocalization (M := L₂) (nonZeroDivisors _) f
+          h₂.span_zeroLattice_eq_top)
+    (by
+      rw [← preimage_eq_of_restrictScalars_comap_eq hcM]
+      simpa only [Submodule.comap_coe, LinearMap.coe_restrictScalars] using
+        Submodule.span_comap_eq_top_of_isLocalization (M := M₂) (nonZeroDivisors _) f
+          h₂.span_inftyLattice_eq_top)
     h₂.span_form_eq_top h₂.span_zeroLattice_eq_top h₂.span_inftyLattice_eq_top
     h₃.span_form_eq_top h₃.span_zeroLattice_eq_top h₃.span_inftyLattice_eq_top).2.2 h₂ h₃
 
