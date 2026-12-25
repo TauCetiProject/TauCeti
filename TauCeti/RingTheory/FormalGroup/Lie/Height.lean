@@ -134,8 +134,8 @@ private theorem bijective_sum_pullback_mul_X_pow_𝔾ₘ :
           MvPowerSeries.X (coord 𝔾ₘ) ^ (j : ℕ) := by
   refine bijective_sum_pullback_mul_X_pow _ (Fact.out : p.Prime).ne_zero PowerSeries.HasSubst.X'
     ?_ ?_
-  · simpa only [← PowerSeries.map_algebraMap_eq_subst_X, Algebra.algebraMap_self,
-      PowerSeries.map_id] using Function.bijective_id
+  · rw [funext PowerSeries.X_subst]
+    exact Function.bijective_id
   · simpa using nsmulSeries_𝔾ₘ_eq_X_pow_of_charP (R := R) p 1
 
 /-- **`𝔾ₘ` is `p`-divisible** over a commutative ring of prime characteristic `p`. -/
