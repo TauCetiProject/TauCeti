@@ -186,12 +186,9 @@ theorem NonvanishingHomotopicOn.of_forall_not_sameRay_neg
       (Continuous.smul_totalSpace (c := fun q : A × I ↦ (1 - q.2 : ℝ)) (by fun_prop) hV')
       (Continuous.smul_totalSpace (c := fun q : A × I ↦ (q.2 : ℝ)) (by fun_prop) hW')
   · -- A zero of the straight line exhibits `V x` and `-W x` on the same ray.
-    rcases t.property.1.eq_or_lt with h₀ | h₀
-    · exact Or.inl (by simpa [← h₀] using ht)
-    rcases t.property.2.eq_or_lt with h₁ | h₁
-    · exact Or.inr (Or.inl (by simpa [h₁] using ht))
-    · exact Or.inr (Or.inr ⟨1 - t, t, sub_pos.2 h₁, h₀, by
-        rw [smul_neg]; exact eq_neg_of_add_eq_zero_left ht⟩)
+    refine sameRay_neg_swap.1 ?_
+    simpa using sameRay_of_mem_segment (x := (0 : E x)) (y := V x) (z := W x)
+      (by rw [segment_eq_image]; exact ⟨t, t.property, ht⟩)
 
 end Segment
 

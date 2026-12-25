@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Orientation
 public import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Basic
-import TauCeti.Topology.VectorBundle.SpinStructure.Orientation
 
 /-!
 # The orientation induced by the `Spinᶜ` structure of an oriented plane field

@@ -19,13 +19,12 @@ paracompact R₁ space, such as the tangent bundle of an oriented Riemannian thr
 continuous nowhere vanishing section `V` has a `Spinᶜ` structure `𝔰(V)`
 (`TauCeti.OrthonormalFrameBundle.vectorFieldSpinCStructure`), that of the oriented plane field
 `V^⊥`. This file shows that sections homotopic through sections without zeros have equivalent
-`Spinᶜ` structures
-(`TauCeti.OrthonormalFrameBundle.nonempty_vectorFieldSpinCStructure_equiv_of_homotopic`). For unit
-sections `R` and `R'` this is homotopy invariance of the `Spinᶜ` structure of an oriented plane
+`Spinᶜ` structures (`nonempty_vectorFieldSpinCStructure_equiv_of_nonvanishingHomotopicOn`). For
+unit sections `R` and `R'` this is homotopy invariance of the `Spinᶜ` structure of an oriented plane
 field, a homotopy of oriented plane fields being a homotopy of their unit normals
-(`TauCeti.OrthonormalFrameBundle.nonempty_planeFieldSpinCStructure_equiv_of_homotopic`). There is
-also a version over a subset of `X`
-(`TauCeti.OrthonormalFrameBundle.nonempty_pullback_vectorFieldSpinCStructure_equiv_of_homotopicOn`).
+(`nonempty_planeFieldSpinCStructure_equiv_of_nonvanishingHomotopicOn`). There is also a version over
+a subset of `X` (`nonempty_pullback_vectorFieldSpinCStructure_equiv_of_nonvanishingHomotopicOn`).
+These names are in the namespace `TauCeti.OrthonormalFrameBundle`.
 
 **The proof.** A homotopy `H` from `V` to `W` is a nowhere vanishing section of the pullback
 `pr₁^* E` over the cylinder `X × I`, with its own `Spinᶜ` structure `𝔰(H)`. Over the slice `X × {0}`
@@ -36,11 +35,13 @@ cylinder which agree over one slice are equivalent
 
 ## Main results
 
-* `TauCeti.OrthonormalFrameBundle.nonempty_vectorFieldSpinCStructure_equiv_of_homotopic`,
-  `TauCeti.OrthonormalFrameBundle.nonempty_planeFieldSpinCStructure_equiv_of_homotopic`: homotopy
-  invariance for nowhere vanishing vector fields and for oriented plane fields.
-* `TauCeti.OrthonormalFrameBundle.nonempty_pullback_vectorFieldSpinCStructure_equiv_of_homotopicOn`:
-  sections homotopic over `A ⊆ X` have equivalent `Spinᶜ` structures over `A`.
+In the namespace `TauCeti.OrthonormalFrameBundle`:
+
+* `nonempty_vectorFieldSpinCStructure_equiv_of_nonvanishingHomotopicOn`,
+  `nonempty_planeFieldSpinCStructure_equiv_of_nonvanishingHomotopicOn`: homotopy invariance for
+  nowhere vanishing vector fields and for oriented plane fields.
+* `nonempty_pullback_vectorFieldSpinCStructure_equiv_of_nonvanishingHomotopicOn`: sections homotopic
+  over `A ⊆ X` have equivalent `Spinᶜ` structures over `A`.
 
 ## References
 
@@ -101,7 +102,7 @@ private theorem nonempty_vectorFieldSpinCStructure_cylinder_equiv
 /-- **Homotopic vector fields have equivalent `Spinᶜ` structures.** Let `V` and `W` be continuous
 nowhere vanishing sections of an oriented rank-three bundle over a paracompact R₁ space, homotopic
 through sections without zeros. Then the `Spinᶜ` structures of `V` and `W` are equivalent. -/
-theorem nonempty_vectorFieldSpinCStructure_equiv_of_homotopic
+theorem nonempty_vectorFieldSpinCStructure_equiv_of_nonvanishingHomotopicOn
     (h : NonvanishingHomotopicOn F univ V W) :
     Nonempty ((vectorFieldSpinCStructure s o hV hV₀ hF).Equiv
       (vectorFieldSpinCStructure s o hW hW₀ hF)) := by
@@ -121,7 +122,7 @@ theorem nonempty_vectorFieldSpinCStructure_equiv_of_homotopic
 continuous unit sections of an oriented rank-three bundle over a paracompact R₁ space, homotopic
 through sections without zeros; this is a homotopy of the oriented plane fields `R^⊥` and `R'^⊥`.
 Then the `Spinᶜ` structures of these plane fields are equivalent. -/
-theorem nonempty_planeFieldSpinCStructure_equiv_of_homotopic
+theorem nonempty_planeFieldSpinCStructure_equiv_of_nonvanishingHomotopicOn
     (hR : Continuous fun x ↦ (⟨x, R x⟩ : TotalSpace F E)) (hR₁ : ∀ x, ‖R x‖ = 1)
     (hR' : Continuous fun x ↦ (⟨x, R' x⟩ : TotalSpace F E)) (hR'₁ : ∀ x, ‖R' x‖ = 1)
     (h : NonvanishingHomotopicOn F univ R R') :
@@ -131,7 +132,7 @@ theorem nonempty_planeFieldSpinCStructure_equiv_of_homotopic
       fun x ↦ h.ne_zero_left (mem_univ x),
     ← vectorFieldSpinCStructure_eq_planeFieldSpinCStructure s o hR' hR'₁ hF
       fun x ↦ h.ne_zero_right (mem_univ x)]
-  exact nonempty_vectorFieldSpinCStructure_equiv_of_homotopic s o _ _ _ _ hF h
+  exact nonempty_vectorFieldSpinCStructure_equiv_of_nonvanishingHomotopicOn s o _ _ _ _ hF h
 
 end Cylinder
 
@@ -139,8 +140,8 @@ end Cylinder
 `W` be continuous nowhere vanishing sections of an oriented rank-three bundle over `X`, homotopic
 through sections without zeros over a paracompact R₁ subspace `A` of `X`. Then the restrictions to
 `A` of the `Spinᶜ` structures of `V` and `W` are equivalent. -/
-theorem nonempty_pullback_vectorFieldSpinCStructure_equiv_of_homotopicOn {A : Set X} [R1Space A]
-    [ParacompactSpace A] (h : NonvanishingHomotopicOn F A V W) :
+theorem nonempty_pullback_vectorFieldSpinCStructure_equiv_of_nonvanishingHomotopicOn
+    {A : Set X} [R1Space A] [ParacompactSpace A] (h : NonvanishingHomotopicOn F A V W) :
     Nonempty (((vectorFieldSpinCStructure s o hV hV₀ hF).pullback
         (⟨(↑), continuous_subtypeVal⟩ : C(A, X))).Equiv
       ((vectorFieldSpinCStructure s o hW hW₀ hF).pullback
@@ -156,8 +157,8 @@ theorem nonempty_pullback_vectorFieldSpinCStructure_equiv_of_homotopicOn {A : Se
     (fun x ↦ hV₀ x) fun _ ↦ rfl
   obtain ⟨ψ⟩ := nonempty_vectorFieldSpinCStructure_pullback_equiv s o hF ι hW hW₀ hW'
     (fun x ↦ hW₀ x) fun _ ↦ rfl
-  obtain ⟨χ⟩ := nonempty_vectorFieldSpinCStructure_equiv_of_homotopic (s.pullback ι) o hV'
-    (fun x ↦ hV₀ x) hW' (fun x ↦ hW₀ x) hF h'
+  obtain ⟨χ⟩ := nonempty_vectorFieldSpinCStructure_equiv_of_nonvanishingHomotopicOn (s.pullback ι) o
+    hV' (fun x ↦ hV₀ x) hW' (fun x ↦ hW₀ x) hF h'
   exact ⟨φ.symm.trans (χ.trans ψ)⟩
 
 end OrthonormalFrameBundle

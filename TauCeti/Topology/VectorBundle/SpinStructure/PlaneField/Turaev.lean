@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Compactness.Paracompact
 public import TauCeti.Topology.VectorBundle.Section.Turaev
 public import TauCeti.Topology.VectorBundle.SpinStructure.IsoClass
-public import TauCeti.Topology.VectorBundle.SpinStructure.Orientation
 public import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Basic
 import TauCeti.Topology.VectorBundle.SpinStructure.Descent
 import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Homotopy
@@ -24,7 +23,7 @@ through sections without zeros outside an embedded open three-ball, have equival
 structures
 (`TauCeti.OrthonormalFrameBundle.nonempty_vectorFieldSpinCStructure_equiv_of_homologousOffBall`):
 by homotopy invariance the two structures agree outside the ball
-(`TauCeti.OrthonormalFrameBundle.nonempty_pullback_vectorFieldSpinCStructure_equiv_of_homotopicOn`),
+(`nonempty_pullback_vectorFieldSpinCStructure_equiv_of_nonvanishingHomotopicOn`),
 and `Spinᶜ` structures which agree outside a ball of dimension at least three are equivalent
 (`TauCeti.SpinCStructure.nonempty_equiv_of_nonempty_pullback_compl_ball_equiv`). So `V ↦ 𝔰(V)`
 descends to a map `TauCeti.VectorFieldClass.toSpinCIsoClass` from the classes of nowhere vanishing
@@ -83,7 +82,8 @@ theorem OrthonormalFrameBundle.nonempty_vectorFieldSpinCStructure_equiv_of_homol
   have : ParacompactSpace ((φ '' {x | ‖(x : ℝ³)‖ < 1})ᶜ : Set X) :=
     hU.isClosed_compl.isClosedEmbedding_subtypeVal.paracompactSpace
   exact SpinCStructure.nonempty_equiv_of_nonempty_pullback_compl_ball_equiv (by simp) hφ hU
-    (nonempty_pullback_vectorFieldSpinCStructure_equiv_of_homotopicOn s o hV hV₀ hW hW₀ hF h)
+    (nonempty_pullback_vectorFieldSpinCStructure_equiv_of_nonvanishingHomotopicOn s o hV hV₀ hW hW₀
+      hF h)
 
 namespace VectorFieldClass
 

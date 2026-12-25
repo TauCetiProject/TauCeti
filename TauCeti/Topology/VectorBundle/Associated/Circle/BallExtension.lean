@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Topology.FiberBundle.Principal.Trivialization.Basic
 import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
-import TauCeti.Analysis.Normed.Module.Sphere.LocallyPathConnected
+import TauCeti.Geometry.Sphere.LocallyPathConnected
 import TauCeti.Topology.Circle.Extension
 import TauCeti.Topology.FiberBundle.Principal.SectionExtension
 import TauCeti.Topology.FiberBundle.Pullback
@@ -22,8 +22,7 @@ import TauCeti.Topology.VectorBundle.Associated.Circle.Homotopy
 Let `Y` be a Hausdorff space and `φ : D → Y` an embedded closed ball of dimension at least three
 whose open ball has open image. A principal `U(1)`-bundle over `Y` which has a continuous section
 outside the open ball has one over all of `Y`, extending the given section
-(`TauCeti.PrincipalBundle.exists_continuous_section_extension_ball`). In cohomological terms the
-restriction `H²(Y; ℤ) → H²(Y ∖ φ(int D); ℤ)` is injective on first Chern classes.
+(`TauCeti.PrincipalBundle.exists_continuous_section_extension_ball`).
 
 Over the ball the bundle has a section, since the ball is contractible. The two sections differ on
 the boundary sphere by a map to the circle. The sphere has dimension at least two, so it is simply
