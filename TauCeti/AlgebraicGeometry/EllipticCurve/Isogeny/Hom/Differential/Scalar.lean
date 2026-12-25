@@ -7,37 +7,26 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.InvariantDifferential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Ring
-public import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
-import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Degree
+-- Proof-only: the endomorphism ring homomorphism packages the differential scalar.
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.FormalSeries.Differential
 
 /-!
 # The differential scalar of an endomorphism
 
 The differential scalar of a morphism was introduced in `Isogeny/InvariantDifferential.lean` as the
-constant by which it acts on the invariant differential. This file records its compatibility with
-the ring structure on endomorphisms, integer multiplication and integrality, without any
-hypothesis that the base field is `ℚ`. Base change compatibility lives in
-`Isogeny/FormalSeries/Differential.lean`.
+constant by which it acts on the invariant differential. The endomorphism ring homomorphism is
+`WeierstrassCurve.endDifferentialRingHom`, with integrality of its values in
+`WeierstrassCurve.isIntegral_endDifferentialRingHom` (`Isogeny/FormalSeries/Integrality.lean`).
+This file records the value of the differential scalar on integer-cast endomorphisms.
 
 Over a characteristic-zero field, an endomorphism is multiplication by an integer exactly when its
 differential scalar is that integer
-(`WeierstrassCurve.Affine.differentialScalar_eq_intCast_iff`), and the differential scalar of an
-endomorphism is integral over `ℤ` because its characteristic polynomial `f² = t f - deg f` has
-integer coefficients (Silverman III.6.2).
-
-## Main definitions
-
-* `WeierstrassCurve.Affine.differentialScalarRingHom`: the action of the endomorphism ring on the
-  invariant differential line by the differential scalar.
+(`WeierstrassCurve.Affine.differentialScalar_eq_intCast_iff`).
 
 ## Main results
 
-* `WeierstrassCurve.Affine.differentialScalarRingHom_apply`: the underlying function of
-  `differentialScalarRingHom` is `differentialScalar`.
 * `WeierstrassCurve.Affine.differentialScalar_intCast`: multiplication by `n` has differential
   scalar `n`.
-* `WeierstrassCurve.Affine.isIntegral_differentialScalar`: the differential scalar of an
-  endomorphism is integral over `ℤ`.
 * `WeierstrassCurve.Affine.differentialScalar_eq_intCast_iff`: over a characteristic-zero field,
   the differential scalar of an endomorphism is `n` exactly when the endomorphism is `n`.
 
@@ -50,66 +39,27 @@ public section
 
 open WeierstrassCurve.Affine
 
-namespace TauCeti.Isogeny
-
-end TauCeti.Isogeny
-
 namespace WeierstrassCurve.Affine
 
 open TauCeti.Isogeny
 
 variable {F : Type*} [Field F]
 
-/-- The endomorphism ring acts on the invariant differential line by the differential scalar. -/
-noncomputable def differentialScalarRingHom (W : WeierstrassCurve.Affine F) [W.IsElliptic] :
-    TauCeti.Isogeny.Hom W W →+* F where
-  toFun := TauCeti.Isogeny.Hom.differentialScalar
-  map_zero' := TauCeti.Isogeny.Hom.differentialScalar_zero
-  map_one' := by simp [TauCeti.Isogeny.Hom.one_def]
-  map_add' := TauCeti.Isogeny.Hom.differentialScalar_add
-  map_mul' f g := by
-    rw [TauCeti.Isogeny.Hom.mul_def, TauCeti.Isogeny.Hom.differentialScalar_comp, mul_comm]
-
-/-- The underlying function of `differentialScalarRingHom` is `differentialScalar`. -/
-@[simp]
-theorem differentialScalarRingHom_apply (W : WeierstrassCurve.Affine F) [W.IsElliptic]
-    (f : TauCeti.Isogeny.Hom W W) :
-    differentialScalarRingHom W f = f.differentialScalar :=
-  (rfl)
-
 /-- The differential scalar of multiplication by an integer is that integer. -/
 @[simp]
 theorem differentialScalar_intCast (W : WeierstrassCurve.Affine F) [W.IsElliptic] (n : ℤ) :
     ((n : TauCeti.Isogeny.Hom W W)).differentialScalar = (n : F) := by
-  rw [← differentialScalarRingHom_apply W (n : TauCeti.Isogeny.Hom W W)]
-  exact map_intCast (differentialScalarRingHom W) n
-
-/-- **The differential scalar of an endomorphism is integral over `ℤ`**: the characteristic
-polynomial `f² = t f - deg f` has integer coefficients. -/
-theorem isIntegral_differentialScalar (W : WeierstrassCurve.Affine F) [W.IsElliptic]
-    (f : TauCeti.Isogeny.Hom W W) : IsIntegral ℤ f.differentialScalar := by
-  set t : ℤ := QuadraticMap.polar
-    (fun h : TauCeti.Isogeny.Hom W W ↦ (h.degree : ℤ)) f 1
-  set d : ℤ := (f.degree : ℤ)
-  have hrel : f * f = t • f - d • (1 : TauCeti.Isogeny.Hom W W) :=
-    TauCeti.Isogeny.Hom.mul_self_eq_polar_smul_sub_degree f
-  have hring : f.differentialScalar * f.differentialScalar =
-      (t : F) * f.differentialScalar - (d : F) := by
-    have h := congrArg (differentialScalarRingHom W) hrel
-    simp only [RingHom.map_mul, RingHom.map_sub, zsmul_eq_mul, mul_one,
-      map_intCast] at h
-    exact h
-  refine _root_.IsIntegral.of_sq_add_mul_add_eq_zero (b := -(t : F)) (c := (d : F))
-    (isIntegral_intCast t).neg (isIntegral_intCast d) (Commute.all _ _) ?_
-  linear_combination hring
+  rw [← WeierstrassCurve.endDifferentialRingHom_apply]
+  exact map_intCast (WeierstrassCurve.endDifferentialRingHom W) n
 
 /-- Over a characteristic-zero field, an endomorphism has differential scalar `n` if and only if
 it is multiplication by `n`. -/
 theorem differentialScalar_eq_intCast_iff [CharZero F] (W : WeierstrassCurve.Affine F)
     [W.IsElliptic] (f : TauCeti.Isogeny.Hom W W) (n : ℤ) :
-    f.differentialScalar = (n : F) ↔ f = (n : TauCeti.Isogeny.Hom W W) :=
-  (TauCeti.Isogeny.Hom.differentialScalar_injective (W₁ := W) (W₂ := W)).eq_iff'
-    (differentialScalar_intCast W n)
+    f.differentialScalar = (n : F) ↔ f = (n : TauCeti.Isogeny.Hom W W) := by
+  rw [← WeierstrassCurve.endDifferentialRingHom_apply]
+  exact (WeierstrassCurve.endDifferentialRingHom_injective W).eq_iff'
+    (map_intCast (WeierstrassCurve.endDifferentialRingHom W) n)
 
 end WeierstrassCurve.Affine
 

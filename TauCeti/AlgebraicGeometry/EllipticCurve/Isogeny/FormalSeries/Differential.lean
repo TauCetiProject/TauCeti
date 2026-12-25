@@ -35,8 +35,8 @@ In particular `φ^* ω₂ ≠ 0` exactly when `PowerSeries.coeff 1 φ.formalSeri
 separable.
 
 For endomorphisms, the differential scalar defines a ring homomorphism to the ground field.
-It is injective in characteristic zero by faithfulness of the induced formal-group homomorphism
-and the formal logarithm.
+It is injective in characteristic zero because a morphism is determined by its pullback of the
+invariant differential.
 
 ## Main results
 
@@ -217,27 +217,24 @@ open TauCeti.Isogeny WeierstrassCurve.Affine
 variable {F : Type*} [Field F] (W : WeierstrassCurve F) [W.IsElliptic]
 
 /-- The action of an elliptic-curve endomorphism on the invariant differential line, as a
-ring homomorphism to the ground field. The scalar is the linear coefficient of its formal
-series. -/
+ring homomorphism to the ground field. Its underlying function is `differentialScalar`, which
+equals the linear coefficient of the induced formal series
+(`Hom.differentialScalar_eq_coeff_one_formalSeries`). -/
 noncomputable def endDifferentialRingHom : Hom W.toAffine W.toAffine →+* F where
-  toFun f := PowerSeries.coeff 1 f.formalSeries
-  map_zero' := by simp
-  map_one' := by simp [Hom.one_def]
-  map_add' f g := by
-    apply smul_left_injective F (invariantDifferential_ne_zero W.toAffine)
-    dsimp only
-    rw [← Hom.pullbackDifferential_invariantDifferential_eq_smul, add_smul,
-      ← Hom.pullbackDifferential_invariantDifferential_eq_smul,
-      ← Hom.pullbackDifferential_invariantDifferential_eq_smul,
-      Hom.pullbackDifferential_add_invariantDifferential]
+  toFun := Hom.differentialScalar
+  map_zero' := Hom.differentialScalar_zero
+  map_one' := by
+    rw [Hom.one_def]
+    symm
+    refine Hom.differentialScalar_eq_of_pullbackDifferential_eq_smul (c := 1) ?_
+    rw [Hom.pullbackDifferential_id, LinearMap.id_apply, one_smul]
+  map_add' := Hom.differentialScalar_add
   map_mul' f g := by
-    rw [Hom.mul_def, ← Hom.formalGroupHom_toPowerSeries, Hom.formalGroupHom_comp,
-      TauCeti.FormalGroupHom.coeff_one_comp, Hom.formalGroupHom_toPowerSeries,
-      Hom.formalGroupHom_toPowerSeries]
+    rw [Hom.mul_def, Hom.differentialScalar_comp, mul_comm]
 
-/-- The differential scalar is the linear coefficient of the induced formal series. -/
+/-- The underlying function of `endDifferentialRingHom` is `differentialScalar`. -/
 theorem endDifferentialRingHom_apply (f : Hom W.toAffine W.toAffine) :
-    endDifferentialRingHom W f = PowerSeries.coeff 1 f.formalSeries := (rfl)
+    endDifferentialRingHom W f = f.differentialScalar := (rfl)
 
 /-- The identity endomorphism has differential scalar one. -/
 @[simp]
@@ -258,12 +255,11 @@ theorem pullbackDifferential_invariantDifferential_eq_endDifferentialRingHom_smu
     f.pullbackDifferential (invariantDifferential W.toAffine) =
       endDifferentialRingHom W f • invariantDifferential W.toAffine := by
   rw [endDifferentialRingHom_apply]
-  exact Hom.pullbackDifferential_invariantDifferential_eq_smul f
+  exact Hom.pullbackDifferential_eq_smul_differentialScalar f
 
 /-- In characteristic zero an endomorphism is determined by its differential scalar. -/
 theorem endDifferentialRingHom_injective [CharZero F] :
-    Function.Injective (endDifferentialRingHom W) := fun f g h ↦
-  Hom.formalGroupHom_injective (TauCeti.FormalGroupHom.coeff_one_injective (by
-    simpa only [Hom.formalGroupHom_toPowerSeries, endDifferentialRingHom_apply] using h))
+    Function.Injective (endDifferentialRingHom W) :=
+  Hom.differentialScalar_injective (W₁ := W.toAffine) (W₂ := W.toAffine)
 
 end WeierstrassCurve
