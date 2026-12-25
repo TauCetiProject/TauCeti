@@ -28,8 +28,9 @@ The graph on no vertices is not connected.
 * `SimpleGraph.card_connected` gives the count on any vertex type in terms of `Nat.card`.
   On an infinite vertex type both natural cardinalities vanish.
 * `TauCeti.connectedGraphCount_pos_iff` characterises the orders admitting a connected graph.
-* `SimpleGraph.card_simpleGraph_eq_sum_powerset` groups all graphs by the component
-  containing a fixed vertex.
+* `SimpleGraph.card_subtype_eq_sum_powerset` groups the graphs with a given property by the
+  component containing a fixed vertex, and `SimpleGraph.card_simpleGraph_eq_sum_powerset` does
+  this for all graphs.
 * `TauCeti.two_pow_choose_two_eq_sum_connectedGraphCount` groups these terms by
   component size. The resulting `TauCeti.connectedGraphCount_succ` gives the counts
   1, 1, 4, 38, 728 and 26,704 for orders one through six.
@@ -105,25 +106,36 @@ theorem card_subtype_supp_connectedComponentMk_eq {s : Set V} [Finite ↥sᶜ] {
   · rw [Set.ncard_compl s hs]
   · simp [hs.ncard]
 
-/-- Count all graphs by the vertices other than `v` in the component of `v`. -/
-theorem card_simpleGraph_eq_sum_powerset [Fintype V] [DecidableEq V] (v : V) :
-    Nat.card (SimpleGraph V) = ∑ s ∈ (univ.erase v).powerset,
-      connectedGraphCount (#s + 1) * 2 ^ (Fintype.card V - (#s + 1)).choose 2 := by
+/-- Count the graphs with a property `p` by the vertices other than `v` in the component of `v`. -/
+theorem card_subtype_eq_sum_powerset [Fintype V] [DecidableEq V] (p : SimpleGraph V → Prop)
+    (v : V) :
+    Nat.card {G : SimpleGraph V // p G} = ∑ s ∈ (univ.erase v).powerset,
+      Nat.card {G : SimpleGraph V // p G ∧ (G.connectedComponentMk v).supp = ↑(insert v s)} := by
   classical
   let f (G : SimpleGraph V) := (G.connectedComponentMk v).supp.toFinset.erase v
-  have hf : Set.MapsTo f (univ : Finset (SimpleGraph V)) (univ.erase v).powerset :=
+  have hf : Set.MapsTo f ({G | p G} : Finset (SimpleGraph V)) (univ.erase v).powerset :=
     fun G _ ↦ mem_powerset.mpr (erase_subset_erase v (subset_univ _))
-  rw [Nat.card_eq_fintype_card, ← card_univ, card_eq_sum_card_fiberwise hf]
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, card_eq_sum_card_fiberwise hf]
   refine sum_congr rfl fun s hs ↦ ?_
   have hv := notMem_of_mem_powerset_of_notMem hs (notMem_erase v _)
   have he (G : SimpleGraph V) : f G = s ↔ (G.connectedComponentMk v).supp = ↑(insert v s) := by
     have hm : v ∈ (G.connectedComponentMk v).supp.toFinset := by simp
     dsimp only [f]
     rw [erase_eq_iff_eq_insert hm hv, ← coe_inj, Set.coe_toFinset]
-  simp only [he]
-  rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
-    card_subtype_supp_connectedComponentMk_eq (v := v) (mem_insert_self v s)]
-  rw [Set.ncard_coe_finset, card_insert_of_notMem hv, Nat.card_eq_fintype_card]
+  simp only [he, filter_filter]
+  rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
+
+/-- Count all graphs by the vertices other than `v` in the component of `v`. -/
+theorem card_simpleGraph_eq_sum_powerset [Fintype V] [DecidableEq V] (v : V) :
+    Nat.card (SimpleGraph V) = ∑ s ∈ (univ.erase v).powerset,
+      connectedGraphCount (#s + 1) * 2 ^ (Fintype.card V - (#s + 1)).choose 2 := by
+  rw [← Nat.card_congr (Equiv.subtypeUnivEquiv fun _ ↦ trivial),
+    card_subtype_eq_sum_powerset (fun _ ↦ True) v]
+  refine sum_congr rfl fun s hs ↦ ?_
+  have hv := notMem_of_mem_powerset_of_notMem hs (notMem_erase v _)
+  simp only [true_and]
+  rw [card_subtype_supp_connectedComponentMk_eq (v := v) (mem_insert_self v s),
+    Set.ncard_coe_finset, card_insert_of_notMem hv, Nat.card_eq_fintype_card]
 
 end SimpleGraph
 
