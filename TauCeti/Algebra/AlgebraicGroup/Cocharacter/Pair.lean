@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.Product
+import TauCeti.Algebra.AlgebraicGroup.Product.Homomorphism
 
 /-!
 # The two cocharacters of a map from a split two-dimensional torus
@@ -132,6 +133,13 @@ theorem pairPointsHom_eq_mul (x y : Aˣ) :
   simp only [pointsHom_apply, pairPointsHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     pairPointsMulEquiv_eq,
     MultiplicativeGroup.pointsMulEquiv_symm_apply]
-  exact AffineGroup.Product.mapDomain_pointsMulEquiv_symm_eq_mul f _ _
+  let u := toConv (laurentEval (R := R) x)
+  let v := toConv (laurentEval (R := R) y)
+  let p := AffineGroup.Product.pointsMulEquiv.symm (u, v)
+  have hp : (BialgHom.mapDomain includeLeft p, BialgHom.mapDomain includeRight p) = (u, v) := by
+    simp only [← AffineGroup.Product.pointsMulEquiv_apply, p, MulEquiv.apply_symm_apply]
+  obtain ⟨h₁, h₂⟩ := Prod.mk.inj hp
+  simpa only [h₁, h₂] using
+    (AffineGroup.Product.mapDomain_projectLeft_mul_projectRight f p).symm
 
 end TauCeti.Cocharacter
