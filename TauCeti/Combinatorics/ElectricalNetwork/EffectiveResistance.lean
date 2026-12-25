@@ -90,8 +90,13 @@ disconnected network, even between two vertices of one component.
 * `TauCeti.ElectricalNetwork.voltage_nonneg` and
   `TauCeti.ElectricalNetwork.voltage_le_effResistance`: the voltage takes its values in
   `[0, R(a ↔ z)]`.
-* `TauCeti.ElectricalNetwork.sub_eq_effResistance_of_laplacian_mulVec_eq`: on a preconnected
-  network every potential with Laplacian `δ_a - δ_z` drops by `R(a ↔ z)` from `a` to `z`.
+* `TauCeti.ElectricalNetwork.sub_eq_voltage_sub_of_laplacian_mulVec_eq` and
+  `TauCeti.ElectricalNetwork.sub_eq_effResistance_of_laplacian_mulVec_eq`: on a preconnected
+  network every potential with Laplacian `δ_a - δ_z` has the voltage drops of the unit current from
+  `a` to `z`, and drops by `R(a ↔ z)` from `a` to `z`.
+* `TauCeti.ElectricalNetwork.dotProduct_inv_groundedLaplacian_mulVec_eq_voltage_sub`: **voltage
+  drops through any grounding**, `b_{xy}ᵀ (L_z)⁻¹ b_{ab} = v_{ab}(x) - v_{ab}(y)` for
+  `b_{xy} = δ_x - δ_y` with the coordinate `z` deleted.
 * `TauCeti.ElectricalNetwork.dotProduct_inv_groundedLaplacian_mulVec`: **effective resistance
   through any grounding**, `bᵀ (L_z)⁻¹ b = R(x ↔ y)` for `b = δ_x - δ_y` with the coordinate `z`
   deleted, whatever the grounded vertex `z`.
@@ -538,12 +543,12 @@ theorem voltage_le_effResistance (a z x : V) : N.voltage a z x ≤ N.effResistan
 
 /-! ### Effective resistance through any grounding -/
 
-/-- On a preconnected network, every potential `W` whose Laplacian is `δ_a - δ_z` drops by the
-effective resistance from `a` to `z`: `W a - W z = R(a ↔ z)`. Such a potential differs from the
-voltage of a unit current from `a` to `z` by a constant. -/
-theorem sub_eq_effResistance_of_laplacian_mulVec_eq (hN : N.graph.Preconnected) {W : V → ℝ}
-    (hW : N.laplacian *ᵥ W = Pi.single a 1 - Pi.single z 1) :
-    W a - W z = N.effResistance a z := by
+/-- On a preconnected network, every potential `W` whose Laplacian is `δ_a - δ_z` has the voltage
+drops of the unit current from `a` to `z`: `W x - W y = v(x) - v(y)` for all vertices `x` and `y`.
+Such a potential differs from that voltage by a constant. -/
+theorem sub_eq_voltage_sub_of_laplacian_mulVec_eq (hN : N.graph.Preconnected) {W : V → ℝ}
+    (hW : N.laplacian *ᵥ W = Pi.single a 1 - Pi.single z 1) (x y : V) :
+    W x - W y = N.voltage a z x - N.voltage a z y := by
   -- `W - v` has Laplacian `0`, so it is harmonic everywhere and hence constant.
   have hharm (x : V) : N.HarmonicAt (W - N.voltage a z) x := by
     rw [harmonicAt_iff_laplacian_mulVec_apply_eq_zero, mulVec_sub, hW,
@@ -551,10 +556,19 @@ theorem sub_eq_effResistance_of_laplacian_mulVec_eq (hN : N.graph.Preconnected) 
   have h := N.eq_of_eqOn_of_harmonicAt (B := {z}) (f := W - N.voltage a z)
     (g := fun _ => (W - N.voltage a z) z) (fun v hv => by rw [Set.mem_singleton_iff.1 hv])
     (fun v _ => hharm v) (fun v _ => N.harmonicAt_const _ v) fun v => ⟨z, rfl, hN v z⟩
-  have ha := congrFun h a
-  simp only [Pi.sub_apply, voltage_apply_right, sub_zero] at ha
-  rw [effResistance_def]
+  have hx := congrFun h x
+  have hy := congrFun h y
+  simp only [Pi.sub_apply] at hx hy
   linarith
+
+/-- On a preconnected network, every potential `W` whose Laplacian is `δ_a - δ_z` drops by the
+effective resistance from `a` to `z`: `W a - W z = R(a ↔ z)`. Such a potential differs from the
+voltage of a unit current from `a` to `z` by a constant. -/
+theorem sub_eq_effResistance_of_laplacian_mulVec_eq (hN : N.graph.Preconnected) {W : V → ℝ}
+    (hW : N.laplacian *ᵥ W = Pi.single a 1 - Pi.single z 1) :
+    W a - W z = N.effResistance a z := by
+  rw [N.sub_eq_voltage_sub_of_laplacian_mulVec_eq hN hW, voltage_apply_right, sub_zero,
+    effResistance_def]
 
 /-- On a preconnected network, the inverse of the grounded Laplacian at `z` solves the Poisson
 equation `L W = f` for every `f` whose entries sum to `0`: extending `(L_z)⁻¹ f` by `0` at `z`
@@ -568,6 +582,32 @@ theorem laplacian_mulVec_extend_inv_groundedLaplacian_mulVec (hN : N.graph.Preco
     mulVec_mulVec, mul_nonsing_inv _ (N.isUnit_det_groundedLaplacian hN z), one_mulVec,
     Function.comp_apply]
 
+/-- **Voltage drops through the grounded Green function.** For all vertices `z`, `x`, `y`, `a`,
+`b`, let `b_{xy}` be `δ_x - δ_y` with the coordinate `z` deleted, and let `L_z` be the grounded
+Laplacian at `z`. Then `b_{xy}ᵀ (L_z)⁻¹ b_{ab} = v_{ab}(x) - v_{ab}(y)`, the voltage drop from `x`
+to `y` of the unit current from `a` to `b`. The grounded vertex `z` is arbitrary. No connectivity
+is assumed: on a disconnected network `(L_z)⁻¹` is Mathlib's junk value `0` and every voltage is
+`0`. -/
+theorem dotProduct_inv_groundedLaplacian_mulVec_eq_voltage_sub (z x y a b : V) :
+    ((Pi.single x 1 - Pi.single y 1 : V → ℝ) ∘ (Subtype.val : {t // t ≠ z} → V)) ⬝ᵥ
+        (N.groundedLaplacian z)⁻¹ *ᵥ ((Pi.single a 1 - Pi.single b 1 : V → ℝ) ∘ Subtype.val) =
+      N.voltage a b x - N.voltage a b y := by
+  set d : V → ℝ := Pi.single a 1 - Pi.single b 1 with hd
+  by_cases hN : N.graph.Connected
+  swap
+  · have h : ¬IsUnit (N.groundedLaplacian z).det := by
+      rwa [isUnit_det_groundedLaplacian_iff]
+    simp [nonsing_inv_apply_not_isUnit _ h, N.voltage_eq_zero_of_not_connected hN]
+  -- `W`, the extension of `(L_z)⁻¹ b_{ab}` by `0` at `z`, has Laplacian `δ_a - δ_b`.
+  set W : V → ℝ := Function.extend Subtype.val
+    ((N.groundedLaplacian z)⁻¹ *ᵥ (d ∘ (Subtype.val : {t // t ≠ z} → V))) 0 with hW
+  have hLW : N.laplacian *ᵥ W = d :=
+    N.laplacian_mulVec_extend_inv_groundedLaplacian_mulVec hN.preconnected z
+      (by simp [hd, sum_sub_distrib])
+  rw [← N.sub_eq_voltage_sub_of_laplacian_mulVec_eq hN.preconnected hLW,
+    ← dotProduct_extend_zero Subtype.val_injective, ← hW, sub_dotProduct,
+    single_one_dotProduct, single_one_dotProduct]
+
 /-- **Effective resistance through any grounding.** For all vertices `z`, `x`, `y`, let `b` be
 `δ_x - δ_y` with the coordinate `z` deleted, and let `L_z` be the grounded Laplacian at `z`. Then
 `bᵀ (L_z)⁻¹ b = R(x ↔ y)`. The grounded vertex `z` need not be `x` or `y`. No connectivity is
@@ -577,21 +617,8 @@ theorem dotProduct_inv_groundedLaplacian_mulVec (z x y : V) :
     ((Pi.single x 1 - Pi.single y 1 : V → ℝ) ∘ (Subtype.val : {t // t ≠ z} → V)) ⬝ᵥ
         (N.groundedLaplacian z)⁻¹ *ᵥ ((Pi.single x 1 - Pi.single y 1 : V → ℝ) ∘ Subtype.val) =
       N.effResistance x y := by
-  set d : V → ℝ := Pi.single x 1 - Pi.single y 1 with hd
-  by_cases hN : N.graph.Connected
-  swap
-  · have h : ¬IsUnit (N.groundedLaplacian z).det := by
-      rwa [isUnit_det_groundedLaplacian_iff]
-    simp [nonsing_inv_apply_not_isUnit _ h, N.effResistance_eq_zero_of_not_connected hN]
-  -- `W`, the extension of `(L_z)⁻¹ b` by `0` at `z`, has Laplacian `δ_x - δ_y`.
-  set W : V → ℝ := Function.extend Subtype.val
-    ((N.groundedLaplacian z)⁻¹ *ᵥ (d ∘ (Subtype.val : {t // t ≠ z} → V))) 0 with hW
-  have hLW : N.laplacian *ᵥ W = d :=
-    N.laplacian_mulVec_extend_inv_groundedLaplacian_mulVec hN.preconnected z
-      (by simp [hd, sum_sub_distrib])
-  rw [← N.sub_eq_effResistance_of_laplacian_mulVec_eq hN.preconnected hLW,
-    ← dotProduct_extend_zero Subtype.val_injective, ← hW, hd, sub_dotProduct,
-    single_one_dotProduct, single_one_dotProduct]
+  rw [dotProduct_inv_groundedLaplacian_mulVec_eq_voltage_sub, voltage_apply_right, sub_zero,
+    effResistance_def]
 
 /-! ### The Green function of the Dirichlet problem -/
 
