@@ -25,9 +25,10 @@ left-cancellative monoid such as a group, nondecreasing
 Fekete's lemma turns subadditivity into the convergence of `H(μ^{*n}) / n` to `h(μ)`; when
 `H(μ) = ∞`, monotonicity makes every `H(μ^{*n})` with `n ≥ 1` infinite, and `h(μ) = ∞`.
 
-On a cancellative monoid the Kaimanovich–Vershik inequality
+On a left-cancellative monoid the Kaimanovich–Vershik inequality
 (`MeasureTheory.Measure.countablePartitionEntropy_mconvolutionPower_add_add_le_add`) makes
-`n ↦ H(μ^{*n})` concave, so the increments `H(μ^{*(n+1)}) - H(μ^{*n})` are nonincreasing. When
+`n ↦ H(μ^{*n})` concave, so the increments `H(μ^{*(n+1)}) - H(μ^{*n})` are nonincreasing
+(`MeasureTheory.Measure.antitone_countablePartitionEntropy_mconvolutionPower_succ_sub`). When
 `H(μ) < ∞` they decrease to `h(μ)`, and `H(μ^{*(n+k)}) - H(μ^{*n}) → k h(μ)`; this is the limit
 that relates the conditional entropy of the walk given its tail σ-algebra to `h(μ)`.
 
@@ -38,8 +39,6 @@ that relates the conditional entropy of the walk given its tail σ-algebra to `h
 * `MeasureTheory.Measure.avezEntropy_le_countablePartitionEntropy`: `h(μ) ≤ H(μ)`.
 * `MeasureTheory.Measure.avezEntropy_eq_top_iff`: `h(μ) = ∞` exactly when `H(μ) = ∞`.
 * `MeasureTheory.Measure.avezEntropy_dirac`: a walk with deterministic steps has Avez entropy `0`.
-* `MeasureTheory.Measure.antitone_countablePartitionEntropy_mconvolutionPower_succ_sub`: the
-  increments `H(μ^{*(n+1)}) - H(μ^{*n})` are nonincreasing.
 * `MeasureTheory.Measure.avezEntropy_eq_iInf_countablePartitionEntropy_mconvolutionPower_succ_sub`,
   `MeasureTheory.Measure.tendsto_countablePartitionEntropy_mconvolutionPower_succ_sub`: if
   `H(μ) < ∞`, the increments decrease to `h(μ)`.
@@ -149,41 +148,6 @@ theorem tendsto_avezEntropy [IsLeftCancelMul M] (μ : Measure M) [IsZeroOrProbab
 
 section Increment
 
-/-- Monotonicity of `n ↦ H(μ^{*n})`, with the indices as hypotheses. -/
-private theorem countablePartitionEntropy_mconvolutionPower_mono [IsLeftCancelMul M]
-    (μ : Measure M) [IsZeroOrProbabilityMeasure μ] ⦃a b : ℕ⦄ (hab : a ≤ b) :
-    countablePartitionEntropy (μ.mconvolutionPower a) id ≤
-      countablePartitionEntropy (μ.mconvolutionPower b) id :=
-  monotone_countablePartitionEntropy_mconvolutionPower μ hab
-
-/-- On a countable discrete cancellative monoid, the entropy increments
-`H(μ^{*(n+1)}) - H(μ^{*n})` of the convolution powers of a probability measure (or the zero
-measure) are nonincreasing in `n`: `n ↦ H(μ^{*n})` is concave. When `H(μ) = ∞` the increments are
-`∞` at `n = 0` and `0` afterwards. -/
-theorem antitone_countablePartitionEntropy_mconvolutionPower_succ_sub [IsCancelMul M]
-    (μ : Measure M) [IsZeroOrProbabilityMeasure μ] :
-    Antitone fun n : ℕ ↦ countablePartitionEntropy (μ.mconvolutionPower (n + 1)) id -
-      countablePartitionEntropy (μ.mconvolutionPower n) id := by
-  have hmono := countablePartitionEntropy_mconvolutionPower_mono μ
-  refine antitone_nat_of_succ_le fun n ↦ ?_
-  have hn : n ≤ n + 1 := Nat.le_add_right n 1
-  have key : countablePartitionEntropy (μ.mconvolutionPower (n + 1 + 1)) id -
-      countablePartitionEntropy (μ.mconvolutionPower (n + 1)) id ≤
-    countablePartitionEntropy (μ.mconvolutionPower (n + 1)) id -
-      countablePartitionEntropy (μ.mconvolutionPower n) id := by
-    by_cases h0 : countablePartitionEntropy (μ.mconvolutionPower n) id = ∞
-    · have h1 : countablePartitionEntropy (μ.mconvolutionPower (n + 1)) id = ∞ :=
-        top_le_iff.1 (h0 ▸ hmono hn)
-      rw [h1, ENNReal.sub_top]
-      exact zero_le
-    -- The Kaimanovich–Vershik inequality `H(μ^{*(n+2)}) + H(μ^{*n}) ≤ 2 H(μ^{*(n+1)})`.
-    have hkv := countablePartitionEntropy_mconvolutionPower_add_add_le_add μ 1 n 1
-    rw [show 1 + n + 1 = n + 1 + 1 by omega, add_comm 1 n] at hkv
-    rw [tsub_le_iff_right, ← ENNReal.add_le_add_iff_right h0]
-    refine hkv.trans_eq ?_
-    rw [add_right_comm, tsub_add_cancel_of_le (hmono hn)]
-  exact key
-
 /-- For a probability measure (or the zero measure) on a countable discrete left-cancellative
 monoid, the Avez entropy is at least the infimum of the entropy increments
 `H(μ^{*(n+1)}) - H(μ^{*n})`. -/
@@ -193,24 +157,24 @@ theorem iInf_countablePartitionEntropy_mconvolutionPower_succ_sub_le_avezEntropy
       countablePartitionEntropy (μ.mconvolutionPower n) id) ≤ μ.avezEntropy := by
   set L := ⨅ n : ℕ, (countablePartitionEntropy (μ.mconvolutionPower (n + 1)) id -
     countablePartitionEntropy (μ.mconvolutionPower n) id)
-  have hmono := countablePartitionEntropy_mconvolutionPower_mono μ
+  have hmono := monotone_countablePartitionEntropy_mconvolutionPower μ
   -- Each increment is at least `L`, so `n L ≤ H(μ^{*n})`.
   have hmul (n : ℕ) : n * L ≤ countablePartitionEntropy (μ.mconvolutionPower n) id := by
     induction n with
     | zero => simp
     | succ n ih =>
-      rw [Nat.cast_succ, add_mul, one_mul,
-        ← tsub_add_cancel_of_le (hmono (Nat.le_add_right n 1)), add_comm (_ - _)]
-      exact add_le_add ih (iInf_le _ n)
+      rw [Nat.cast_succ, add_mul, one_mul]
+      exact (add_le_add ih (iInf_le _ n)).trans_eq
+        (add_tsub_cancel_of_le (hmono (Nat.le_add_right n 1)))
   refine le_avezEntropy_iff.2 fun n hn ↦ ?_
   rw [ENNReal.le_div_iff_mul_le (.inl (Nat.cast_ne_zero.2 hn.ne'))
     (.inl (ENNReal.natCast_ne_top n)), mul_comm]
   exact hmul n
 
 /-- For a probability measure (or the zero measure) of finite entropy on a countable discrete
-cancellative monoid, every entropy increment `H(μ^{*(m+1)}) - H(μ^{*m})` is at least the Avez
-entropy. -/
-theorem avezEntropy_le_countablePartitionEntropy_mconvolutionPower_succ_sub [IsCancelMul M]
+left-cancellative monoid, every entropy increment `H(μ^{*(m+1)}) - H(μ^{*m})` is at least the
+Avez entropy. -/
+theorem avezEntropy_le_countablePartitionEntropy_mconvolutionPower_succ_sub [IsLeftCancelMul M]
     (μ : Measure M) [IsZeroOrProbabilityMeasure μ] (hμ : countablePartitionEntropy μ id ≠ ∞)
     (m : ℕ) :
     μ.avezEntropy ≤ countablePartitionEntropy (μ.mconvolutionPower (m + 1)) id -
@@ -252,9 +216,9 @@ theorem avezEntropy_le_countablePartitionEntropy_mconvolutionPower_succ_sub [IsC
   simpa using ge_of_tendsto' hlim hbound
 
 /-- For a probability measure (or the zero measure) of finite entropy on a countable discrete
-cancellative monoid, the Avez entropy is the infimum of the entropy increments
+left-cancellative monoid, the Avez entropy is the infimum of the entropy increments
 `H(μ^{*(n+1)}) - H(μ^{*n})`. -/
-theorem avezEntropy_eq_iInf_countablePartitionEntropy_mconvolutionPower_succ_sub [IsCancelMul M]
+theorem avezEntropy_eq_iInf_countablePartitionEntropy_mconvolutionPower_succ_sub [IsLeftCancelMul M]
     (μ : Measure M) [IsZeroOrProbabilityMeasure μ] (hμ : countablePartitionEntropy μ id ≠ ∞) :
     μ.avezEntropy = ⨅ n : ℕ, (countablePartitionEntropy (μ.mconvolutionPower (n + 1)) id -
       countablePartitionEntropy (μ.mconvolutionPower n) id) :=
@@ -262,9 +226,9 @@ theorem avezEntropy_eq_iInf_countablePartitionEntropy_mconvolutionPower_succ_sub
     (iInf_countablePartitionEntropy_mconvolutionPower_succ_sub_le_avezEntropy μ)
 
 /-- **Entropy increments converge to the Avez entropy.** For a probability measure (or the zero
-measure) of finite entropy on a countable discrete cancellative monoid, the increments
+measure) of finite entropy on a countable discrete left-cancellative monoid, the increments
 `H(μ^{*(n+1)}) - H(μ^{*n})` decrease to the Avez entropy `h(μ)`. -/
-theorem tendsto_countablePartitionEntropy_mconvolutionPower_succ_sub [IsCancelMul M]
+theorem tendsto_countablePartitionEntropy_mconvolutionPower_succ_sub [IsLeftCancelMul M]
     (μ : Measure M) [IsZeroOrProbabilityMeasure μ] (hμ : countablePartitionEntropy μ id ≠ ∞) :
     Tendsto (fun n : ℕ ↦ countablePartitionEntropy (μ.mconvolutionPower (n + 1)) id -
       countablePartitionEntropy (μ.mconvolutionPower n) id) atTop (𝓝 μ.avezEntropy) := by
@@ -272,13 +236,13 @@ theorem tendsto_countablePartitionEntropy_mconvolutionPower_succ_sub [IsCancelMu
   exact tendsto_atTop_iInf (antitone_countablePartitionEntropy_mconvolutionPower_succ_sub μ)
 
 /-- For a probability measure (or the zero measure) of finite entropy on a countable discrete
-cancellative monoid, `H(μ^{*(n+k)}) - H(μ^{*n}) → k h(μ)` as `n → ∞`, for every `k`. -/
-theorem tendsto_countablePartitionEntropy_mconvolutionPower_add_sub [IsCancelMul M]
+left-cancellative monoid, `H(μ^{*(n+k)}) - H(μ^{*n}) → k h(μ)` as `n → ∞`, for every `k`. -/
+theorem tendsto_countablePartitionEntropy_mconvolutionPower_add_sub [IsLeftCancelMul M]
     (μ : Measure M) [IsZeroOrProbabilityMeasure μ] (hμ : countablePartitionEntropy μ id ≠ ∞)
     (k : ℕ) :
     Tendsto (fun n : ℕ ↦ countablePartitionEntropy (μ.mconvolutionPower (n + k)) id -
       countablePartitionEntropy (μ.mconvolutionPower n) id) atTop (𝓝 (k * μ.avezEntropy)) := by
-  have hmono := countablePartitionEntropy_mconvolutionPower_mono μ
+  have hmono := monotone_countablePartitionEntropy_mconvolutionPower μ
   -- Telescope the difference into `k` consecutive increments.
   have htel (n : ℕ) : countablePartitionEntropy (μ.mconvolutionPower (n + k)) id -
       countablePartitionEntropy (μ.mconvolutionPower n) id =
