@@ -132,7 +132,8 @@ theorem isHeckeOfType_comp_scalarFiniteIdeleDivConj {η : finiteAdelicUnitaryGro
   map_unitEmbedding_mul_prod_eq_one x := by
     rw [MonoidHom.comp_apply, scalarFiniteIdeleDivConj_unitEmbedding,
       character_finiteRationalEmbedding_eq_prod hf0 hη]
-    simp only [Units.val_zpow_eq_zpow_val, CMType.det_unitaryAt_scalarRationalDivConj,
+    simp only [Units.val_zpow_eq_zpow_val,
+      CMType.val_det_map_starRingEnd_unitaryAt_scalarRationalDivConj,
       CMType.angular_zpow_weightToDefault]
     rw [← Finset.prod_mul_distrib]
     refine Finset.prod_eq_one fun τ _ ↦ ?_
@@ -155,9 +156,8 @@ theorem exists_isSplitHeckeEigenform_heckeCharacter (Φ : CMType E) (e : Infinit
       (θ : HeckeCharacter E),
       ((FramedHermitianSpace.standard E (Fin 1)).algebraicModularForms
         (Φ.columnWeightRep 1 0 e)).toRepresentation.IsSplitHeckeEigenform φ P ∧
-      (∀ g ∈ integralAdelicUnitaryGroup E (Fin 1) ⊓ supportedOn E (Fin 1) {w, w.conjPlace},
-        ((FramedHermitianSpace.standard E (Fin 1)).algebraicModularForms
-          (Φ.columnWeightRep 1 0 e)).toRepresentation g φ = φ) ∧
+      φ ∈ ((FramedHermitianSpace.standard E (Fin 1)).algebraicModularForms
+        (Φ.columnWeightRep 1 0 e)).toRepresentation.splitSphericalVectors w hw ∧
       θ.infinityType = (normOneInfinityType (Φ.weightToDefault e)).toContinuous ∧
       θ.conductorExponent w = 0 ∧
       (∀ ϖ : (w.adicCompletion E)ˣ, Valued.v (ϖ : w.adicCompletion E) = WithZero.exp (-1) →
@@ -205,16 +205,14 @@ theorem exists_isSplitHeckeEigenform_heckeCharacter (Φ : CMType E) (e : Infinit
   have hS' : R.IsSphericalOff {v} φ P' := isSphericalOff_iff.2
     ⟨fun h ↦ hf0 (congrArg Subtype.val h), hfix,
       fun u hu huS hucS ↦ hpoly u hu huS hucS (ϖs u) (hϖs u)⟩
-  refine ⟨φ, P', θ₁, hS'.isSplitHeckeEigenform (Set.finite_singleton v), ?_,
+  refine ⟨φ, P', θ₁, hS'.isSplitHeckeEigenform (Set.finite_singleton v),
+    (hS'.hasSplitHeckePolynomialAt hw (Ne.symm hvw) (Ne.symm hvcw)).mem_splitSphericalVectors,
     hT.infinityType_toHeckeCharacter_eq_normOneInfinityType,
     conductorExponent_toHeckeCharacter_eq_zero hT hw (h1 w hw (Ne.symm hvw) (Ne.symm hvcw)),
     hpoly w hw (Ne.symm hvw) (Ne.symm hvcw), ?_⟩
-  · exact fun g hg ↦ (mem_splitSphericalVectors_iff hw).1
-      (hS'.hasSplitHeckePolynomialAt hw (Ne.symm hvw) (Ne.symm hvcw)).mem_splitSphericalVectors g
-      (by rwa [sphericalSubgroup_eq hw])
-  · filter_upwards [GaloisRep.eventually_mostFrobenii θ₁.eventually_conductorExponent_eq_zero]
-      with y hy ϖ hϖ
-    simp only [P']
-    rw [θ₁.finiteComponent_eq_of_valued_eq hy ((hϖs _).trans hϖ.symm)]
+  filter_upwards [GaloisRep.eventually_mostFrobenii θ₁.eventually_conductorExponent_eq_zero]
+    with y hy ϖ hϖ
+  simp only [P']
+  rw [θ₁.finiteComponent_eq_of_valued_eq hy ((hϖs _).trans hϖ.symm)]
 
 end TauCeti.RankOne

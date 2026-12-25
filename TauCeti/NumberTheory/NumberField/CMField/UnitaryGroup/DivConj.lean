@@ -45,8 +45,9 @@ archimedean components have determinants `Φ_τ(x / star x)⁻¹` after conjugat
   place `w` its value at the local idele `u` is `ι_w(u)`.
 * `TauCeti.finiteAdelicUnitaryGroup.scalarFiniteIdeleDivConj_unitEmbedding`: its value at the
   principal idele of `x` is the finite rational embedding of `scalarRationalDivConj ι x`.
-* `TauCeti.CMType.det_unitaryAt_scalarRationalDivConj`: in rank one, the conjugate of the
-  `τ`-component of the rational point `x / star x` has determinant `Φ_τ(x / star x)⁻¹`.
+* `TauCeti.CMType.val_det_map_starRingEnd_unitaryAt_scalarRationalDivConj`: in rank one,
+  the conjugate of the `τ`-component of the rational point `x / star x` has determinant
+  `Φ_τ(x / star x)⁻¹`.
 -/
 
 public section
@@ -78,6 +79,7 @@ theorem coe_scalarFiniteIdeleDivConj (y : (FiniteAdeleRing (𝓞 E) E)ˣ) :
     coe_finiteIdeleDivConj_apply]
 
 /-- `scalarFiniteIdeleDivConj` is continuous. -/
+@[fun_prop]
 theorem continuous_scalarFiniteIdeleDivConj : Continuous (scalarFiniteIdeleDivConj E ι) := by
   have hstar : Continuous fun y : (FiniteAdeleRing (𝓞 E) E)ˣ ↦ star y :=
     Units.continuous_iff.2 ⟨continuous_star.comp Units.continuous_val,
@@ -135,7 +137,8 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
 /-- The determinant of the conjugate of the `τ`-component of the rational point `x / star x`, whose
 `e τ`-th power is the weight factor at `τ`, is `Φ_τ(x / star x)⁻¹`. -/
-theorem det_unitaryAt_scalarRationalDivConj (Φ : CMType E) (τ : InfinitePlace E) (x : Eˣ) :
+theorem val_det_map_starRingEnd_unitaryAt_scalarRationalDivConj (Φ : CMType E)
+    (τ : InfinitePlace E) (x : Eˣ) :
     (↑(GeneralLinearGroup.det (GeneralLinearGroup.map (starRingEnd ℂ)
       (Φ.unitaryAt τ 1 ((FramedHermitianSpace.standard E (Fin 1)).infiniteRationalEmbedding
         (scalarRationalDivConj (Fin 1) x)) : GL (Fin 1) ℂ))) : ℂ) =

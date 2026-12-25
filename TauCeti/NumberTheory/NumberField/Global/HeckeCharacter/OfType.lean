@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.InfinityType
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.InfinityType
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Radial
@@ -310,15 +311,15 @@ theorem complexAngularFrequency_toHeckeCharacter {ψ : (FiniteAdeleRing (𝓞 K)
 /-- On a totally complex field, the Hecke character of a finite-idele character of angular type `n`
 has the algebraic infinity type `a` when `a` has weight `0` at every place and angular frequency
 `n`. -/
-theorem infinityType_toHeckeCharacter {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ}
-    {n : InfinitePlace K → ℤ} (hψ : ψ.IsHeckeOfType n)
-    (a : AlgebraicInfinityType K) (hK : ∀ w : InfinitePlace K, w.IsComplex)
+theorem infinityType_toHeckeCharacter [IsTotallyComplex K]
+    {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ} {n : InfinitePlace K → ℤ} (hψ : ψ.IsHeckeOfType n)
+    (a : AlgebraicInfinityType K)
     (ha : ∀ w : InfinitePlace K, a w.embedding + a (ComplexEmbedding.conjugate w.embedding) = 0)
     (hn : ∀ w : InfinitePlace K, a w.embedding - a (ComplexEmbedding.conjugate w.embedding) = n w) :
     hψ.toHeckeCharacter.infinityType = AlgebraicInfinityType.toContinuous a := by
   rw [HeckeCharacter.infinityType_eq_iff]
-  refine ⟨fun w ↦ absurd (hK w.val) (InfinitePlace.not_isComplex_iff_isReal.2 w.property),
-    fun w ↦ ?_⟩
+  refine ⟨fun w ↦ absurd (IsTotallyComplex.isComplex w.val)
+    (InfinitePlace.not_isComplex_iff_isReal.2 w.property), fun w ↦ ?_⟩
   rw [hψ.complexComponent_toHeckeCharacter]
   congr 1
   · simp only [AlgebraicInfinityType.toContinuous_complexExponent]
@@ -333,7 +334,7 @@ theorem infinityType_toHeckeCharacter_eq_normOneInfinityType {E : Type} [Field E
     (hψ : ψ.IsHeckeOfType fun w ↦ 2 * k w) :
     hψ.toHeckeCharacter.infinityType =
       (TauCeti.GlobalNumberFields.HeckeCharacter.normOneInfinityType k).toContinuous :=
-  hψ.infinityType_toHeckeCharacter _ (fun u ↦ IsTotallyComplex.isComplex u)
+  hψ.infinityType_toHeckeCharacter _
     (fun u ↦ TauCeti.GlobalNumberFields.HeckeCharacter.normOneInfinityType_add_conjugate _ _)
     fun u ↦ by
       rw [TauCeti.GlobalNumberFields.HeckeCharacter.normOneInfinityType_embedding,
