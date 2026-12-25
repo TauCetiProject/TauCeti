@@ -58,7 +58,7 @@ it gives, for an isogeny `f` of abelian varieties and a class `c` with `f^* c = 
 ## References
 
 * [The Stacks Project, Section 33.45, Tag 0BEL](https://stacks.math.columbia.edu/tag/0BEL):
-  Lemma 33.45.6 (0BEU) for the projection formula, here for finite flat morphisms.
+  Lemma 33.45.7 (0BET) for the projection formula, here for finite flat morphisms.
 * J. S. Milne, *Abelian Varieties* (2022 revision), proof of Theorem 8.2.
 -/
 

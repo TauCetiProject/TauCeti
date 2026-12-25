@@ -33,9 +33,10 @@ In every dimension `g` the same two computations apply to the numerical self-int
 `[n]^* c = c^{n²}`, so `([n]^* c)^g = n^{2g} (c^g)`, while the projection formula for the finite
 flat morphism `[n]` gives `([n]^* c)^g = deg [n] · (c^g)`. Hence
 `deg [n] · (c^g) = n^{2g} · (c^g)`
-(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_mul_eulerIntersectionNumber`), and
-`deg [n] = n^{2g}` as soon as some symmetric class has nonzero self-intersection, as an ample
-class does.
+(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_mul_eulerIntersectionNumber`). This file
+does not prove `deg [n] = n^{2g}` in dimension `g`: that follows by cancellation once
+`(c^g) ≠ 0` for some symmetric class `c`, for instance a symmetric ample class (Milne,
+Theorem 8.2), and that nonvanishing is not established here.
 
 ## References
 
