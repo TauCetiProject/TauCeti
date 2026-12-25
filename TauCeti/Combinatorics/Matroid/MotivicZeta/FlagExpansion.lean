@@ -11,8 +11,8 @@ public import TauCeti.Combinatorics.Matroid.MotivicZeta.Basic
 import TauCeti.Algebra.Order.BigOperators.Sum.Indicator
 import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Tutte
+import TauCeti.Combinatorics.Matroid.Flat.Lattice
 import TauCeti.Combinatorics.Matroid.Initial.CharacteristicPolynomial
-import TauCeti.Order.Chain
 import TauCeti.RingTheory.PowerSeries.ChainExpansion
 
 /-!
@@ -91,13 +91,6 @@ variable {M} in
 theorem empty_mem_flatFlags : ∅ ∈ M.flatFlags := by
   simp
 
-/-- A flat other than the minimal flat is nonempty. -/
-private theorem IsFlat.nonempty_of_ne_loops {M : Matroid α} {F : Set α} (hF : M.IsFlat F)
-    (h : F ≠ M.loops) : F.Nonempty := by
-  rw [← Set.ne_empty_iff_nonempty]
-  rintro rfl
-  exact h (Set.subset_empty_iff.1 hF.loops_subset).symm
-
 /-! ### The factor of a flat -/
 
 /-- The factor `A_F = (q - 1) q^{-r(F)} T^{|F|} / (1 - q^{-r(F)} T^{|F|})` of a set `F` in the flag
@@ -150,7 +143,7 @@ private theorem C_divByMonic_mul_prod_motivicZetaFactor {Q : Polynomial ℤ} {�
               PowerSeries.X ^ F.ncard) 1) := by
   obtain ⟨Q, rfl⟩ := hQ
   have hmonic : ((Polynomial.X - 1 : Polynomial ℤ) ^ #𝓕).Monic :=
-    (Polynomial.monic_X_sub_C (1 : ℤ)).pow _
+    by simpa using (Polynomial.monic_X_sub_C (1 : ℤ)).pow #𝓕
   rw [Polynomial.mul_divByMonic_cancel_left Q hmonic]
   simp only [motivicZetaFactor_def, prod_mul_distrib, prod_const, map_mul, map_pow, map_sub,
     Polynomial.toLaurent_X, map_one]
@@ -224,15 +217,6 @@ private theorem mk_sum_eq_sum_flatFlags [DecidableEq α] {p : Finset (Set α) �
     rw [C_divByMonic_mul_prod_motivicZetaFactor (hdvd 𝓕 hchain hne hE hp), ite_eq_left hp, map_mul]
     ring
 
-variable {M} in
-/-- A matroid with a loop has zero characteristic polynomial. -/
-private theorem characteristicPolynomial_eq_zero_of_not_loopless (h : ¬ M.Loopless) :
-    M.characteristicPolynomial = 0 := by
-  rw [loopless_iff_forall_not_isLoop] at h
-  push Not at h
-  obtain ⟨e, -, he⟩ := h
-  exact M.characteristicPolynomial_eq_zero_of_isLoop he
-
 /-- **Flag expansion of the motivic zeta function.** For a matroid `M` of rank `r` with finite
 ground set, `Z_M = q^{-r} ∑_𝓕 (χ_{M_𝓕}(q) / (q - 1)^{|𝓕|}) ∏_{F ∈ 𝓕} A_F`, the sum over all chains
 `𝓕` of flats other than the minimal flat. The division is exact by
@@ -252,7 +236,7 @@ theorem motivicZeta_eq_sum_flatFlags :
     (fun 𝓕 hchain hne hE _ ↦
       X_sub_one_pow_dvd_characteristicPolynomial_flagInitial hchain hE
         fun h ↦ Set.not_nonempty_empty (hne _ h))
-    (fun 𝓕 ↦ characteristicPolynomial_eq_zero_of_not_loopless)
+    (fun 𝓕 ↦ (M.flagInitial 𝓕).characteristicPolynomial_eq_zero_of_not_loopless)
   · rw [filter_true] at h
     rw [← h]
     ext1 n
@@ -262,22 +246,6 @@ theorem motivicZeta_eq_sum_flatFlags :
     congr 2
     push_cast
     ring
-
-/-- For a chain `𝓕` of subsets of a nonempty set `E` and positive coefficients `c`, the weight
-`∑_{F ∈ 𝓕} c_F 1_F` is nonzero on all of `E` if and only if `E ∈ 𝓕`. -/
-private theorem forall_sum_indicator_ne_zero_iff {E : Set α} (hE : E.Nonempty)
-    {𝓕 : Finset (Set α)} (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α))) (hsub : ∀ F ∈ 𝓕, F ⊆ E)
-    {c : Set α → ℕ} (hc : ∀ F ∈ 𝓕, 0 < c F) :
-    (∀ e ∈ E, (∑ F ∈ 𝓕, F.indicator fun _ ↦ c F) e ≠ 0) ↔ E ∈ 𝓕 := by
-  simp only [sum_indicator_apply_ne_zero_iff hc]
-  refine ⟨fun h ↦ ?_, fun h e he ↦ ⟨E, h, he⟩⟩
-  obtain ⟨e, he⟩ := hE
-  obtain ⟨F, hF, -⟩ := h e he
-  obtain ⟨G, hG, hmax⟩ := h𝓕.exists_isGreatest 𝓕.finite_toSet ⟨F, hF⟩
-  suffices E ⊆ G from (hsub G hG).antisymm this ▸ hG
-  intro x hx
-  obtain ⟨F, hF, hxF⟩ := h x hx
-  exact hmax hF hxF
 
 /-- **Flag expansion of the local motivic zeta function.** For a matroid `M` of rank `r` with finite
 nonempty ground set `E`, `Z_M^0 = q^{-r} ∑_𝓕 (χ_{M_𝓕}(q) / (q - 1)^{|𝓕|}) ∏_{F ∈ 𝓕} A_F`, the sum
@@ -297,10 +265,11 @@ theorem localMotivicZeta_eq_sum_flatFlags [DecidableEq (Set α)] (hE : M.E.Nonem
     (fun 𝓕 hchain hne hsub _ ↦
       X_sub_one_pow_dvd_characteristicPolynomial_flagInitial hchain hsub
         fun h ↦ Set.not_nonempty_empty (hne _ h))
-    (fun 𝓕 ↦ characteristicPolynomial_eq_zero_of_not_loopless)]
+    (fun 𝓕 ↦ (M.flagInitial 𝓕).characteristicPolynomial_eq_zero_of_not_loopless)]
   · ext1 n
     rw [coeff_localMotivicZeta, PowerSeries.coeff_mk, sum_filter]
-  · simp only [Set.Finite.mem_toFinset, forall_sum_indicator_ne_zero_iff hE hchain hsub hc,
+  · simp only [Set.Finite.mem_toFinset,
+      hchain.forall_sum_indicator_apply_ne_zero_iff hE hsub hc,
       initial_sum_indicator hchain hc,
       maxBaseWeight_sum_indicator hchain fun F hF ↦ (hc F hF).le, smul_eq_mul]
     congr 3
@@ -327,14 +296,15 @@ theorem reducedMotivicZeta_eq_sum_flatFlags [DecidableEq (Set α)] :
       X_sub_one_pow_dvd_reducedCharacteristicPolynomial_flagInitial hchain hsub hE
         fun h ↦ Set.not_nonempty_empty (hne _ h))
     (fun 𝓕 h ↦ by rw [reducedCharacteristicPolynomial_def,
-      characteristicPolynomial_eq_zero_of_not_loopless h, Polynomial.zero_divByMonic])]
+      (M.flagInitial 𝓕).characteristicPolynomial_eq_zero_of_not_loopless h,
+      Polynomial.zero_divByMonic])]
   · ext1 n
     rw [coeff_reducedMotivicZeta, PowerSeries.coeff_mk, sum_filter]
   · rcases M.E.eq_empty_or_nonempty with hE | hE
     · have h : (M.flagInitial 𝓕).reducedCharacteristicPolynomial = 0 := by
         simp [ground_eq_empty_iff.1 ((M.flagInitial_ground 𝓕).trans hE)]
       simp [hE, h]
-    · have h := (forall_sum_indicator_ne_zero_iff hE hchain hsub hc).not
+    · have h := (hchain.forall_sum_indicator_apply_ne_zero_iff hE hsub hc).not
       push Not at h
       simp only [Set.Finite.mem_toFinset, h, initial_sum_indicator hchain hc,
         maxBaseWeight_sum_indicator hchain fun F hF ↦ (hc F hF).le, smul_eq_mul]
@@ -357,12 +327,14 @@ private theorem exists_coe_eq_prod_mul_sum {D : Finset (Set α)} {S : Finset (Fi
       (PowerSeries.C a * ∑ 𝓕 ∈ S, PowerSeries.C (f 𝓕) * ∏ F ∈ 𝓕, M.motivicZetaFactor F) := by
   classical
   let A := (Polynomial.coeToPowerSeries.ringHom (R := LaurentPolynomial ℤ)).range
-  have hC (x) : PowerSeries.C x ∈ A := ⟨Polynomial.C x, Polynomial.coe_C x⟩
-  have hX : PowerSeries.X ∈ A := ⟨Polynomial.X, Polynomial.coe_X⟩
+  have hA (f : PowerSeries (LaurentPolynomial ℤ)) :
+      f ∈ A ↔ ∃ P : Polynomial (LaurentPolynomial ℤ), (P : PowerSeries _) = f := by
+    simp [A, RingHom.mem_range, Polynomial.coeToPowerSeries.ringHom_apply]
+  have hC (x) : PowerSeries.C x ∈ A := (hA _).2 ⟨Polynomial.C x, Polynomial.coe_C x⟩
+  have hX : PowerSeries.X ∈ A := (hA _).2 ⟨Polynomial.X, Polynomial.coe_X⟩
   have hu (F : Set α) : PowerSeries.C (LaurentPolynomial.T (-((M.eRk F).toNat : ℤ))) *
       PowerSeries.X ^ F.ncard ∈ A := mul_mem (hC _) (pow_mem hX _)
-  change _ ∈ A
-  rw [mul_left_comm, mul_sum]
+  rw [← hA, mul_left_comm, mul_sum]
   refine mul_mem (hC _) (sum_mem fun 𝓕 h𝓕 ↦ ?_)
   rw [mul_left_comm, ← prod_sdiff fun F hF ↦ (hS 𝓕 h𝓕 F hF).1, mul_assoc, ← prod_mul_distrib]
   refine mul_mem (hC _) (mul_mem (prod_mem fun F _ ↦ sub_mem (one_mem _) (hu F))

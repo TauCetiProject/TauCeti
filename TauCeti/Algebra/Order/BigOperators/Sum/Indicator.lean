@@ -9,9 +9,9 @@ public import Mathlib.Algebra.BigOperators.Pi
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Group.Indicator
 public import Mathlib.Algebra.Order.Sub.Defs
+public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Preorder.Chain
 import Mathlib.Algebra.Order.Sub.Basic
-import Mathlib.Data.Set.Card
 import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.Order.WellFoundedSet
 import TauCeti.Order.Chain
@@ -29,9 +29,26 @@ Every nonnegative function with finite support is such a sum over a chain of non
 (`Function.exists_isChain_sum_indicator_eq`), and the chain and its coefficients are unique
 (`IsChain.eq_of_sum_indicator_eq`, `IsChain.eqOn_of_sum_indicator_eq`). The members of the chain are
 the nonempty sets `{x | t ≤ w x}` for `t > 0`.
+
+The total of such a sum over a finite set `s` is `∑_{F ∈ 𝓕} |s ∩ F| c_F`, for any finite family
+`𝓕` (`Finset.sum_sum_indicator_apply`).
 -/
 
 public section
+
+/-- The total of `∑_{F ∈ 𝓕} c_F 1_F` over a finite set `s` is `∑_{F ∈ 𝓕} |s ∩ F| c_F`. -/
+theorem Finset.sum_sum_indicator_apply {α R : Type*} [AddCommMonoid R] (s : Finset α)
+    (𝓕 : Finset (Set α)) (c : Set α → R) :
+    ∑ e ∈ s, (∑ F ∈ 𝓕, F.indicator fun _ ↦ c F) e = ∑ F ∈ 𝓕, ((s : Set α) ∩ F).ncard • c F := by
+  classical
+  simp only [Finset.sum_apply]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun F _ ↦ ?_
+  simp only [Set.indicator_apply]
+  rw [← Finset.sum_filter, Finset.sum_const, ← Set.ncard_coe_finset]
+  congr 2
+  ext
+  simp
 
 /-- For a finite chain `𝓕` of sets and positive coefficients `c`, the sum
 `w = ∑_{F ∈ 𝓕} c_F 1_F` satisfies `w e ≤ w f` if and only if every member of `𝓕` containing `e`
@@ -58,12 +75,13 @@ theorem IsChain.sum_indicator_apply_le_iff {α R : Type*} [AddCommMonoid R] [Par
 
 section Unique
 
-variable {α R : Type*} [AddCommMonoid R] [PartialOrder R] [IsOrderedCancelAddMonoid R]
-  {𝓕 𝓖 : Finset (Set α)} {c d : Set α → R}
+variable {α R : Type*} [AddCommMonoid R] [PartialOrder R] {𝓕 𝓖 : Finset (Set α)}
+  {c d : Set α → R}
 
 /-- A sum `∑_{F ∈ 𝓕} c_F 1_F` with positive coefficients is nonzero exactly on the union of the
 members of `𝓕`. -/
-theorem Finset.sum_indicator_apply_ne_zero_iff (hc : ∀ F ∈ 𝓕, 0 < c F) {e : α} :
+theorem Finset.sum_indicator_apply_ne_zero_iff [IsOrderedAddMonoid R] (hc : ∀ F ∈ 𝓕, 0 < c F)
+    {e : α} :
     (∑ F ∈ 𝓕, F.indicator fun _ ↦ c F) e ≠ 0 ↔ ∃ F ∈ 𝓕, e ∈ F := by
   have h := Finset.sum_eq_zero_iff_of_nonneg (f := fun F ↦ F.indicator (fun _ ↦ c F) e) fun F hF ↦
     Set.indicator_apply_nonneg (f := fun _ ↦ c F) fun _ ↦ (hc F hF).le
@@ -71,12 +89,29 @@ theorem Finset.sum_indicator_apply_ne_zero_iff (hc : ∀ F ∈ 𝓕, 0 < c F) {e
   simp only [Set.indicator_apply_eq_zero, not_forall, exists_prop]
   exact exists_congr fun F ↦ and_congr_right fun hF ↦ and_iff_left (hc F hF).ne'
 
+/-- For a chain `𝓕` of subsets of a nonempty set `E` and positive coefficients `c`, the sum
+`∑_{F ∈ 𝓕} c_F 1_F` is nonzero on all of `E` if and only if `E ∈ 𝓕`. -/
+theorem IsChain.forall_sum_indicator_apply_ne_zero_iff [IsOrderedAddMonoid R] {E : Set α}
+    (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α))) (hE : E.Nonempty) (hsub : ∀ F ∈ 𝓕, F ⊆ E)
+    (hc : ∀ F ∈ 𝓕, 0 < c F) :
+    (∀ e ∈ E, (∑ F ∈ 𝓕, F.indicator fun _ ↦ c F) e ≠ 0) ↔ E ∈ 𝓕 := by
+  simp only [Finset.sum_indicator_apply_ne_zero_iff hc]
+  refine ⟨fun h ↦ ?_, fun h e he ↦ ⟨E, h, he⟩⟩
+  obtain ⟨e, he⟩ := hE
+  obtain ⟨F, hF, -⟩ := h e he
+  obtain ⟨G, hG, hmax⟩ := h𝓕.exists_isGreatest 𝓕.finite_toSet ⟨F, hF⟩
+  suffices E ⊆ G from (hsub G hG).antisymm this ▸ hG
+  intro x hx
+  obtain ⟨F, hF, hxF⟩ := h x hx
+  exact hmax hF hxF
+
 /-- **The chain of a sum of indicators is determined by the sum.** If
 `∑_{F ∈ 𝓕} c_F 1_F = ∑_{G ∈ 𝓖} d_G 1_G` for finite chains `𝓕` and `𝓖` of nonempty sets and positive
 coefficients, then `𝓕 = 𝓖`. -/
-theorem IsChain.eq_of_sum_indicator_eq (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α)))
-    (h𝓖 : IsChain (· ⊆ ·) (𝓖 : Set (Set α))) (hF : ∀ F ∈ 𝓕, F.Nonempty)
-    (hG : ∀ G ∈ 𝓖, G.Nonempty) (hc : ∀ F ∈ 𝓕, 0 < c F) (hd : ∀ G ∈ 𝓖, 0 < d G)
+theorem IsChain.eq_of_sum_indicator_eq [IsOrderedCancelAddMonoid R]
+    (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α))) (h𝓖 : IsChain (· ⊆ ·) (𝓖 : Set (Set α)))
+    (hF : ∀ F ∈ 𝓕, F.Nonempty) (hG : ∀ G ∈ 𝓖, G.Nonempty)
+    (hc : ∀ F ∈ 𝓕, 0 < c F) (hd : ∀ G ∈ 𝓖, 0 < d G)
     (h : ∑ F ∈ 𝓕, F.indicator (fun _ ↦ c F) = ∑ G ∈ 𝓖, G.indicator fun _ ↦ d G) : 𝓕 = 𝓖 := by
   suffices key : ∀ {𝓕 𝓖 : Finset (Set α)} {c d : Set α → R},
       IsChain (· ⊆ ·) (𝓕 : Set (Set α)) → IsChain (· ⊆ ·) (𝓖 : Set (Set α)) →
@@ -104,9 +139,12 @@ theorem IsChain.eq_of_sum_indicator_eq (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set 
   exact ⟨fun hxF ↦ hx.2 (fun F' hF' heF' ↦ (he F' hF').1 heF' hxF) G hG heG,
     fun hxG ↦ hx.1 (fun G' hG' heG' ↦ hleast ⟨hG', heG'⟩ hxG) F hF ((he F hF).2 subset_rfl)⟩
 
+end Unique
+
 /-- **The coefficients of a sum of indicators along a chain of nonempty sets are determined by the
-sum.** -/
-theorem IsChain.eqOn_of_sum_indicator_eq (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α)))
+sum.** This needs no order on the coefficients, only cancellation. -/
+theorem IsChain.eqOn_of_sum_indicator_eq {α R : Type*} [AddCommMonoid R] [IsCancelAdd R]
+    {𝓕 : Finset (Set α)} {c d : Set α → R} (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α)))
     (hF : ∀ F ∈ 𝓕, F.Nonempty)
     (h : ∑ F ∈ 𝓕, F.indicator (fun _ ↦ c F) = ∑ F ∈ 𝓕, F.indicator fun _ ↦ d F) :
     Set.EqOn c d 𝓕 := by
@@ -130,8 +168,6 @@ theorem IsChain.eqOn_of_sum_indicator_eq (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Se
   rw [hval c hF, hval d hF, Finset.sum_congr rfl fun G hG ↦
     ih G (Finset.mem_filter.1 hG).1 (Finset.mem_filter.1 hG).2] at this
   exact add_right_cancel this
-
-end Unique
 
 /-- **Every nonnegative function with finite support is a sum of indicators along a chain.** For a
 function `w` with finite support and values in a canonically linearly ordered monoid with

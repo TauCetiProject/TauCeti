@@ -488,19 +488,11 @@ theorem maxBaseWeight_sum_indicator [IsOrderedAddMonoid R] {𝓕 : Finset (Set �
     (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α))) (hc : ∀ F ∈ 𝓕, 0 ≤ c F) :
     M.maxBaseWeight (∑ F ∈ 𝓕, F.indicator fun _ ↦ c F) =
       ∑ F ∈ 𝓕, (M.eRk F).toNat • c F := by
-  classical
   -- A base `B` has weight `∑_{F ∈ 𝓕} |B ∩ F| c_F`.
   have hsum {B : Set α} (hB : M.IsBase B) :
       ∑ᶠ e ∈ B, (∑ F ∈ 𝓕, F.indicator fun _ ↦ c F) e = ∑ F ∈ 𝓕, (B ∩ F).ncard • c F := by
-    rw [finsum_mem_eq_finite_toFinset_sum _ hB.finite]
-    simp only [Finset.sum_apply]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun F _ ↦ ?_
-    simp only [indicator_apply]
-    rw [← Finset.sum_filter, Finset.sum_const, ← ncard_coe_finset]
-    congr 2
-    ext
-    simp
+    rw [finsum_mem_eq_finite_toFinset_sum _ hB.finite, Finset.sum_sum_indicator_apply,
+      Set.Finite.coe_toFinset]
   -- A base adapted to the chain attains the bound `|B ∩ F| ≤ r(F)` at every member.
   obtain ⟨B, hB⟩ := M.exists_isMaxWeightBase (∑ F ∈ 𝓕, F.indicator fun _ ↦ 1 : α → ℕ)
   obtain ⟨hBbase, hBF⟩ :=

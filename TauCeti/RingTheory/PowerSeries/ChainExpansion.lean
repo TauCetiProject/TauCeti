@@ -35,21 +35,6 @@ namespace PowerSeries
 
 variable {α R : Type*} [CommRing R]
 
-/-- The total weight of `∑_{F ∈ 𝓕} c_F 1_F` on a finite set containing the members of `𝓕` is
-`∑_{F ∈ 𝓕} |F| c_F`. -/
-private theorem sum_sum_indicator_eq {E : Finset α} {𝓕 : Finset (Set α)} (hE : ∀ F ∈ 𝓕, F ⊆ E)
-    (c : Set α → ℕ) :
-    ∑ e ∈ E, (∑ F ∈ 𝓕, F.indicator fun _ ↦ c F) e = ∑ F ∈ 𝓕, F.ncard * c F := by
-  classical
-  simp only [Finset.sum_apply]
-  rw [sum_comm]
-  refine sum_congr rfl fun F hF ↦ ?_
-  simp only [Set.indicator_apply]
-  rw [← sum_filter, sum_const, smul_eq_mul, ← Set.ncard_coe_finset]
-  congr 2
-  ext e
-  simpa using fun he ↦ hE F hF he
-
 /-- The coefficients of `Φ ∏_{F ∈ 𝓕} a_F X^{m_F} / (1 - a_F X^{m_F})`, as sums over the positive
 coefficients `l` on `𝓕` with `∑_F m_F l_F = n`. -/
 private theorem coeff_C_mul_prod_eq (Φ : R) (𝓕 : Finset (Set α))
@@ -134,8 +119,9 @@ theorem mk_sum_piAntidiag_eq_sum_chains [DecidableEq α] (E : Finset α)
     obtain ⟨h𝓕, ⟨-, hsum⟩, hl⟩ := hx
     have hE := fun F hF ↦ (((hS 𝓕).1 h𝓕).2 F hF).2
     refine mem_piAntidiag.2 ⟨?_, fun e he ↦ ?_⟩
-    · rw [sum_sum_indicator_eq hE, ← hsum]
-      exact sum_congr rfl fun F hF ↦ by rw [hm h𝓕 hF]
+    · rw [sum_sum_indicator_apply, ← hsum]
+      exact sum_congr rfl fun F hF ↦ by
+        rw [Set.inter_eq_self_of_subset_right (hE F hF), hm h𝓕 hF, smul_eq_mul]
     · obtain ⟨F, hF, heF⟩ := (sum_indicator_apply_ne_zero_iff
         fun F hF ↦ Nat.pos_of_ne_zero (hl F hF)).1 he
       exact hE F hF heF
@@ -151,8 +137,9 @@ theorem mk_sum_piAntidiag_eq_sum_chains [DecidableEq α] (E : Finset α)
     refine ⟨⟨𝓕, l⟩, ?_, hlw⟩
     simp only [mem_sigma, mem_filter, mem_weightedFinsuppAntidiag]
     refine ⟨h𝓕, ⟨hls, ?_⟩, hl⟩
-    rw [← hsum, ← hlw, sum_sum_indicator_eq fun F h ↦ (hF F h).2]
-    exact sum_congr rfl fun F hF ↦ by rw [hm h𝓕 hF]
+    rw [← hsum, ← hlw, sum_sum_indicator_apply]
+    exact sum_congr rfl fun F h ↦ by
+      rw [Set.inter_eq_self_of_subset_right (hF F h).2, hm h𝓕 h, smul_eq_mul]
   · rintro ⟨𝓕, l⟩ hx
     simp only [mem_sigma, mem_filter] at hx
     exact (h 𝓕 hx.1 l fun F hF ↦ Nat.pos_of_ne_zero (hx.2.2 F hF)).symm
