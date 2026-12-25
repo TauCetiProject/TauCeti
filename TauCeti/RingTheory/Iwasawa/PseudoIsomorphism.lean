@@ -419,13 +419,14 @@ theorem IsPseudoIsomorphism.restrictScalars (A : Type*) {B M N : Type*} [CommRin
     [Algebra A B] [Module.Finite A B] [AddCommGroup M] [Module A M] [Module B M]
     [IsScalarTower A B M] [AddCommGroup N] [Module A N] [Module B N] [IsScalarTower A B N]
     {f : M →ₗ[B] N} (hf : IsPseudoIsomorphism f) :
-    IsPseudoIsomorphism (f.restrictScalars A) :=
-  ⟨(hf.isPseudoNull_ker.restrictScalars A).of_surjective
-      (LinearEquiv.ofEq _ _ (LinearMap.ker_restrictScalars A f).symm).toLinearMap
-      (LinearEquiv.ofEq _ _ (LinearMap.ker_restrictScalars A f).symm).surjective,
-    (hf.isPseudoNull_coker.restrictScalars A).of_surjective
-      (Submodule.quotEquivOfEq _ _ (LinearMap.range_restrictScalars (R := A) f).symm).toLinearMap
-      (Submodule.quotEquivOfEq _ _ (LinearMap.range_restrictScalars (R := A) f).symm).surjective⟩
+    IsPseudoIsomorphism (f.restrictScalars A) := by
+  constructor
+  · rw [LinearMap.ker_restrictScalars]
+    let e := ((LinearMap.ker f).restrictScalarsEquiv A B M).symm.restrictScalars A
+    exact (hf.isPseudoNull_ker.restrictScalars A).of_surjective e.toLinearMap e.surjective
+  · rw [LinearMap.range_restrictScalars]
+    let e := (Submodule.Quotient.restrictScalarsEquiv A (LinearMap.range f)).symm
+    exact (hf.isPseudoNull_coker.restrictScalars A).of_surjective e.toLinearMap e.surjective
 
 open PowerSeries in
 -- Over `Λ = ℤ_p⟦T⟧`, multiplication by `p` on `Λ ⧸ (T) ≅ ℤ_p` is a pseudo-isomorphism, although

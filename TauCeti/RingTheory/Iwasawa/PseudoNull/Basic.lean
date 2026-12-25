@@ -202,10 +202,9 @@ theorem IsPseudoNull.restrictScalars (A : Type*) {B M : Type*} [CommRing A] [Com
   have : Module.Finite A M := .trans B M
   rw [isPseudoNull_iff_annihilator]
   intro 𝔭 h𝔭
-  have hle : (Module.annihilator B M).under A ≤ 𝔭.asIdeal := fun a ha ↦ h𝔭 <|
-    Module.mem_annihilator.mpr fun m ↦ by
-      rw [← algebraMap_smul B]
-      exact Module.mem_annihilator.mp ha m
+  have hle : (Module.annihilator B M).under A ≤ 𝔭.asIdeal := by
+    rw [Ideal.under_def, Module.comap_annihilator]
+    exact h𝔭
   obtain ⟨𝔮, hI𝔮, h𝔮prime, h𝔮under⟩ :=
     Ideal.exists_ideal_over_prime_of_isIntegral (S := B) 𝔭.asIdeal (Module.annihilator B M) hle
   have hlt : 1 < 𝔮.height := (isPseudoNull_iff_annihilator.mp hM) ⟨𝔮, h𝔮prime⟩ hI𝔮

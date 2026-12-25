@@ -70,7 +70,7 @@ principal case, and prime factors of height at least two are pseudo-null over bo
 
 public section
 
-open scoped nonZeroDivisors TensorProduct
+open scoped TensorProduct
 
 namespace TauCeti.Iwasawa
 
@@ -135,10 +135,7 @@ private theorem charIdeal_restrictScalars_quotient {𝔮 : Ideal B} [𝔮.IsPrim
     obtain ⟨π, hπ𝔮, hπ⟩ := Ideal.IsPrime.exists_mem_prime_of_ne_bot ‹_› h𝔮
     obtain rfl := Ideal.eq_span_singleton_of_height_eq_one h hπ𝔮 hπ
     rw [charIdeal_quotient_span_singleton hπ.ne_zero] at hf
-    have hnorm : Algebra.norm A π ≠ 0 :=
-      nonZeroDivisors.ne_zero (Algebra.norm_mem_nonZeroDivisors_iff.mpr
-        (mem_nonZeroDivisors_of_ne_zero hπ.ne_zero))
-    rw [charIdeal_restrictScalars_quotient_span_singleton hnorm,
+    rw [charIdeal_restrictScalars_quotient_span_singleton (Algebra.norm_ne_zero_iff.mpr hπ.ne_zero),
       Algebra.span_singleton_norm_eq_of_span_singleton_eq hf.symm]
   · -- Prime factor of height at least two: pseudo-null over both `B` and `A`.
     rw [not_le] at h1
@@ -237,10 +234,10 @@ example {O O' : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
     simp [B, hb1, Algebra.smul_def]
   have hnorm : Algebra.norm O⟦X⟧ (X - C (algebraMap O O' r * β)) = X ^ 2 - C (r ^ 2 * e) := by
     rw [Algebra.norm_eq_matrix_det B, Matrix.det_fin_two]
-    have hX : algebraMap O⟦X⟧ O'⟦X⟧ X = (X : O'⟦X⟧) := PowerSeries.map_X (algebraMap O O')
+    have hX : algebraMap O⟦X⟧ O'⟦X⟧ X = (X : O'⟦X⟧) := by
+      rw [PowerSeries.algebraMap_apply'', PowerSeries.map_X]
     have hC (x : O) : algebraMap O⟦X⟧ O'⟦X⟧ (-C x) = -C (algebraMap O O' x) := by
-      rw [map_neg]
-      exact congrArg Neg.neg (PowerSeries.map_C (algebraMap O O') x)
+      rw [map_neg, PowerSeries.algebraMap_apply'', PowerSeries.map_C]
     have hmul0 : (X - C (algebraMap O O' r * β)) * B 0 =
         (X : O⟦X⟧) • B 0 + (-C r : O⟦X⟧) • B 1 := by
       rw [hB0, hB1, mul_one, Algebra.smul_def, Algebra.smul_def, hX, hC, mul_one, neg_mul,

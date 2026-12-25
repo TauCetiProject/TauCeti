@@ -60,9 +60,9 @@ ring of integers of a finite extension of `ℚ_p`, which is finite and free over
 * `MvPowerSeries.baseChangeEquiv_symm_apply`: the inverse, along a finite basis of `S`.
 * `MvPowerSeries.baseChangeEquiv_symm_map` and `MvPowerSeries.baseChangeEquiv_symm_X`: the inverse
   sends a series with coefficients from `R` to `1 ⊗ₜ` that series.
-* `MvPowerSeries.baseChangeRightEquiv_symm_apply`, `MvPowerSeries.baseChangeRightEquiv_symm_X`, and
-  `PowerSeries.baseChangeRightEquiv_symm_X`: the analogous inverse formulas for
-  `baseChangeRightEquiv`.
+* `MvPowerSeries.baseChangeRightEquiv_symm_apply`, `MvPowerSeries.baseChangeRightEquiv_symm_X`,
+  `PowerSeries.baseChangeRightEquiv_symm_apply`, and `PowerSeries.baseChangeRightEquiv_symm_X`:
+  the analogous inverse formulas for `baseChangeRightEquiv`.
 -/
 
 public noncomputable section
@@ -234,6 +234,7 @@ instance instModuleFinite : Module.Finite (MvPowerSeries σ R) (MvPowerSeries σ
   .equiv (baseChangeRightEquiv σ R S).toLinearEquiv
 
 /-- The rank of `S⟦σ⟧` over `R⟦σ⟧` equals the rank of `S` over `R`. -/
+@[simp]
 theorem finrank_eq [StrongRankCondition R] [StrongRankCondition (MvPowerSeries σ R)] :
     Module.finrank (MvPowerSeries σ R) (MvPowerSeries σ S) = Module.finrank R S := by
   rw [← (baseChangeRightEquiv σ R S).toLinearEquiv.finrank_eq, Module.finrank_baseChange]
@@ -286,6 +287,19 @@ theorem baseChangeRightEquiv_symm_X :
     (baseChangeRightEquiv R S).symm X = X ⊗ₜ[R] 1 := by
   rw [← map_X (algebraMap R S), baseChangeRightEquiv_symm_map]
 
+/-- **The inverse of the finite free base change over `R⟦X⟧`.** Along a finite `R`-basis `b` of
+`S`, `(baseChangeRightEquiv R S).symm` sends a power series `F` over `S` to
+`∑ i, (mk fun n ↦ b.coord i (coeff n F)) ⊗ₜ b i`. -/
+theorem baseChangeRightEquiv_symm_apply {ι : Type*} [Fintype ι] (b : Module.Basis ι R S)
+    (F : S⟦X⟧) :
+    (baseChangeRightEquiv R S).symm F =
+      ∑ i, mk (fun n ↦ b.coord i (coeff n F)) ⊗ₜ[R] b i := by
+  rw [AlgEquiv.symm_apply_eq, map_sum]
+  ext n
+  simp only [baseChangeRightEquiv_tmul, map_sum, coeff_smul, coeff_map, coeff_mk, smul_eq_mul]
+  simpa only [Algebra.smul_def, mul_comm, Module.Basis.coord_apply] using
+    (b.sum_repr (coeff n F)).symm
+
 /-- If `S` is finite and free over `R`, then `S⟦X⟧` is free over `R⟦X⟧`. -/
 instance instModuleFree : Module.Free R⟦X⟧ S⟦X⟧ :=
   MvPowerSeries.instModuleFree (σ := Unit)
@@ -295,6 +309,7 @@ instance instModuleFinite : Module.Finite R⟦X⟧ S⟦X⟧ :=
   MvPowerSeries.instModuleFinite (σ := Unit)
 
 /-- The rank of `S⟦X⟧` over `R⟦X⟧` equals the rank of `S` over `R`. -/
+@[simp]
 theorem finrank_eq [StrongRankCondition R] [StrongRankCondition R⟦X⟧] :
     Module.finrank R⟦X⟧ S⟦X⟧ = Module.finrank R S :=
   MvPowerSeries.finrank_eq (σ := Unit)
