@@ -22,8 +22,9 @@ integrand is needed: on a disc, the Cauchy estimates bound the derivative by the
 
 * `TauCeti.hasDerivAt_integral_of_dominated_of_differentiableOn`: for a complex parameter, the
   integral is differentiable with derivative the integral of the derivatives.
-* `TauCeti.analyticOnNhd_integral_of_dominated`: for a parameter in a finite-dimensional complex
-  normed space, the integral is analytic.
+* `TauCeti.analyticOnNhd_integral_of_dominated`,
+  `TauCeti.analyticOnNhd_integral_of_dominated_of_compact`: for a parameter in a finite-dimensional
+  complex normed space, the integral is analytic under local or compact-set domination.
 * `TauCeti.differentiableOn_integral_mul_cpow`: `s ↦ ∫ F(x) a(x) ^ s dν` is holomorphic on every
   half-plane `α < re s` on which `‖F‖ a ^ σ` is integrable for all `σ > α`.
 * `TauCeti.integrable_mul_cpow_of_re_mem_Icc`,
@@ -148,6 +149,23 @@ theorem analyticOnNhd_integral_of_dominated {V : Type*} [NormedAddCommGroup V] [
     (by simpa using hy) (fun w hw ↦ hF_meas _ hw.2) (hut.mono fun a ha w hw ↦ ha _ hw) hbi
     ?_).differentiableAt
   exact h_diff.mono fun a ha ↦ ha.comp hℓ.differentiableOn fun w hw ↦ hw.2
+
+/-- **Analytic dependence of an integral on parameters under compact-set domination.** Let
+`F x a` be complex differentiable in `x` on an open subset `s` of a finite-dimensional complex
+normed space, for almost every `a`, and let `F` be bounded on every compact subset of `s` by an
+integrable function of `a`. Then `x ↦ ∫ a, F x a ∂μ` is analytic on `s`. -/
+theorem analyticOnNhd_integral_of_dominated_of_compact {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℂ V] [FiniteDimensional ℂ V] {F : V → α → E} {s : Set V} (hs : IsOpen s)
+    (hF_meas : ∀ x ∈ s, AEStronglyMeasurable (F x) μ)
+    (h_bound : ∀ {K : Set V}, IsCompact K → K ⊆ s →
+      ∃ bound : α → ℝ, Integrable bound μ ∧ ∀ᵐ a ∂μ, ∀ y ∈ K, ‖F y a‖ ≤ bound a)
+    (h_diff : ∀ᵐ a ∂μ, DifferentiableOn ℂ (F · a) s) :
+    AnalyticOnNhd ℂ (fun x ↦ ∫ a, F x a ∂μ) s :=
+  analyticOnNhd_integral_of_dominated hs hF_meas (fun x hx ↦ by
+    have : ProperSpace V := FiniteDimensional.proper ℂ V
+    obtain ⟨r, hr, hsub⟩ := Metric.nhds_basis_closedBall.mem_iff.mp (hs.mem_nhds hx)
+    obtain ⟨bound, hbi, hle⟩ := h_bound (isCompact_closedBall x r) hsub
+    exact ⟨closedBall x r, closedBall_mem_nhds x hr, bound, hbi, hle⟩) h_diff
 
 /-- For `t > 0` and `σ₁ ≤ re s ≤ σ₂`, `‖z t ^ s‖ ≤ ‖z t ^ σ₁‖ + ‖z t ^ σ₂‖`. -/
 private theorem norm_mul_cpow_le_add {t : ℝ} (ht : 0 < t) (z : ℂ) {σ₁ σ₂ : ℝ} {s : ℂ}
