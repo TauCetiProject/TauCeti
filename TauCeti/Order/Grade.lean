@@ -86,7 +86,8 @@ maxima as an upper bound for this rank.
 * `TauCeti.strictMono_of_covBy` and `GradeMinOrder.ofCovBy` are adapted from
   `EnumerativeCombinatorics/Poset/Graded.lean` by Colin Defant in
   [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
-  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0).
+  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0). `Prod.gradeMinOrder` and
+  `Prod.grade_eq_add_of_isMax` correspond to `EnumerativeCombinatorics.isGradedOfRank_prod` there.
 -/
 
 public section
