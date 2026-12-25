@@ -167,13 +167,12 @@ theorem mem_range_tangentEnd_iff_leibniz
       ∀ x y, f (x * y) = f x * y + x * f y := by
   let e := GeneralLinear.tangentLieEquivMatrix (R := R) (B := B) (n * n)
   let X := LinearMap.toMatrix (matrixUnitBasis n B) (matrixUnitBasis n B) f
-  have hX : e (e.symm X) = X := e.apply_symm_apply X
   have hf : Matrix.toLinAlgEquiv (matrixUnitBasis n B) X = f := by
     exact (Matrix.toLinAlgEquiv (matrixUnitBasis n B)).apply_symm_apply f
   have hmem : e.symm X ∈ (definingHopfIdeal n R).lieSubalgebra (B := B) ↔
       ∀ x y, f (x * y) = f x * y + x * f y := by
     rw [ConstantMultiplication.mem_lieSubalgebra_definingHopfIdeal_iff]
-    rw [← GeneralLinear.tangentLieEquivMatrix_apply, hX]
+    rw [GeneralLinear.tangentMatrix_tangentLieEquivMatrix_symm]
     exact ConstantMultiplication.toMatrix_leibniz_iff (R := R)
       (structureMatrix n R) (matrixUnitBasis n B)
       (toMatrix_mulLeft_matrixUnitBasis n B R) f
@@ -192,7 +191,7 @@ theorem mem_range_tangentEnd_iff_leibniz
     let d := q.symm ⟨e.symm X, hd⟩
     have hqd := (definingHopfIdeal n R).quotientLieHom_quotientLieEquiv_symm ⟨e.symm X, hd⟩
     refine ⟨d, ?_⟩
-    rw [tangentEnd_apply, ← GeneralLinear.tangentLieEquivMatrix_apply, hqd, hX, hf]
+    rw [tangentEnd_apply, hqd, GeneralLinear.tangentMatrix_tangentLieEquivMatrix_symm, hf]
 
 /-- The tangent Lie algebra of `PGLₙ` consists exactly of inner associative derivations
 of the matrix algebra. This includes ranks zero and one and every characteristic. -/
