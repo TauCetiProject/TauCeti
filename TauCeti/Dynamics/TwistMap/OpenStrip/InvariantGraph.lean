@@ -73,6 +73,14 @@ def verticalImageSlope (F : ℝ × ℝ → ℝ × ℝ) (p : ℝ × ℝ) : ℝ :=
 theorem verticalImageSlope_def (F : ℝ × ℝ → ℝ × ℝ) (p : ℝ × ℝ) :
     verticalImageSlope F p = (fderiv ℝ F p (0, 1)).2 / (fderiv ℝ F p (0, 1)).1 := (rfl)
 
+/-- If `F (q + c) = F q + d` for all `q` near `p`, the slopes of the images of the verticals through
+`p + c` and through `p` are equal. For `c = d = (ℓ, 0)` this is the invariance of the slope under
+the translation by `ℓ`, for a map commuting with this translation near `p`. -/
+theorem verticalImageSlope_add_eq_of_eventually_apply_add_eq_add {F : ℝ × ℝ → ℝ × ℝ}
+    {p c d : ℝ × ℝ} (h : ∀ᶠ q in 𝓝 p, F (q + c) = F q + d) :
+    verticalImageSlope F (p + c) = verticalImageSlope F p := by
+  simp only [verticalImageSlope_def, fderiv_add_eq_of_eventually_apply_add_eq_add h]
+
 /-- The graph of `ψ` is an **invariant graph** of the map `F` of the strip `ℝ × J`: `ψ` is
 continuous and `ℓ`-periodic with values in `J`, and `F` maps every point `(x, ψ x)` to a point of
 the graph. -/
@@ -96,7 +104,8 @@ include h
 /-- The points of an invariant graph lie in the strip. -/
 theorem mk_mem_strip (x : ℝ) : (x, ψ x) ∈ (univ ×ˢ J : Set (ℝ × ℝ)) := ⟨mem_univ x, h.mem x⟩
 
-/-- `F` maps a point of an invariant graph to the point of the graph with the same abscissa. -/
+/-- `F` maps a point of an invariant graph to a point of the graph: `F (x, ψ x)` is the point of the
+graph over its own abscissa `(F (x, ψ x)).1`. -/
 theorem apply_eq (x : ℝ) : F (x, ψ x) = ((F (x, ψ x)).1, ψ (F (x, ψ x)).1) :=
   Prod.ext rfl (h.snd_apply x)
 
@@ -262,14 +271,13 @@ private theorem exists_forall_abs_verticalImageSlope_le {G : ℝ × ℝ → ℝ 
   have hcont : Continuous fun x ↦ verticalImageSlope G (x, ψ x) :=
     (continuous_snd.comp hc).div (continuous_fst.comp hc) fun x ↦ hG0 _ (hmem x)
   have hperiodic : Periodic (fun x ↦ verticalImageSlope G (x, ψ x)) ℓ := fun x ↦ by
-    have hfd : fderiv ℝ G ((x, ψ x) + (ℓ, 0)) = fderiv ℝ G (x, ψ x) := by
-      refine fderiv_add_eq_of_eventually_apply_add_eq_add (d := (ℓ, 0)) ?_
-      filter_upwards [hF.isOpen_strip.mem_nhds (hmem x)] with q hq
-      rw [show q + (ℓ, 0) = (q.1 + ℓ, q.2) from Prod.ext rfl (add_zero _)]
-      exact hGd q.1 q.2 hq.2
     have he : ((x + ℓ, ψ (x + ℓ)) : ℝ × ℝ) = (x, ψ x) + (ℓ, 0) :=
       Prod.ext rfl (by simp [hper x])
-    simp only [verticalImageSlope_def, he, hfd]
+    simp only [he]
+    refine verticalImageSlope_add_eq_of_eventually_apply_add_eq_add (d := (ℓ, 0)) ?_
+    filter_upwards [hF.isOpen_strip.mem_nhds (hmem x)] with q hq
+    rw [show q + (ℓ, 0) = (q.1 + ℓ, q.2) from Prod.ext rfl (add_zero _)]
+    exact hGd q.1 q.2 hq.2
   simpa only [Real.norm_eq_abs] using hperiodic.exists_forall_norm_le hF.period_pos.ne' hcont
 
 end IsMonotoneTwistMap
