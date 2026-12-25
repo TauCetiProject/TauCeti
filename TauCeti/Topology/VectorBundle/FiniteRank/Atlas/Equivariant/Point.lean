@@ -56,8 +56,8 @@ representations (`TauCeti.EquivariantFiniteRankAtlas.splitK0PointEquiv_mapRingHo
   essentially surjective: every continuous finite-dimensional representation is, after choosing a
   basis, the fibre of the trivial `G`-vector bundle `TauCeti.EquivariantFiniteRankAtlas.trivial`
   over the point.
-* `TauCeti.EquivariantFiniteRankAtlas.pointRep_tensor`: on the fibre of a tensor product the group
-  acts by the Kronecker product of its actions on the fibres of the factors.
+* `TauCeti.EquivariantFiniteRankAtlas.pointRep_tensorObj`: on the fibre of a tensor product the
+  group acts by the Kronecker product of its actions on the fibres of the factors.
 * `TauCeti.EquivariantFiniteRankAtlas.splitK0PointEquiv_mapRingHom_resFunctor`: naturality of
   `K_G(pt) ≃+* R(G)` under restriction.
 
@@ -244,7 +244,7 @@ instance : (pointFunctor.{u} 𝕜 G).Additive :=
 omit [CompleteSpace 𝕜] in
 /-- On the fibre of a tensor product of `G`-vector bundles over a point, the group acts by the
 Kronecker product of its actions on the fibres of the factors. -/
-theorem pointRep_tensor (A D : EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1}) (g : G) :
+theorem pointRep_tensorObj (A D : EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1}) (g : G) :
     (A ⊗ D).pointRep g = (A.pointRep g).kronecker (D.pointRep g) := by
   have hA : A.pointRep g = A.action.actCLM g PUnit.unit :=
     ContinuousLinearMap.ext fun v ↦
@@ -264,7 +264,7 @@ noncomputable def pointRepTensorEquiv (A D : EquivariantFiniteRankAtlas 𝕜 G P
   .mk (piTensorEquiv 𝕜 _ _).symm fun g ↦ LinearMap.ext fun v ↦ by
     simp only [LinearMap.comp_apply, Representation.tprod_apply,
       ContRepresentation.toRepresentation_apply,
-      pointRep_tensor]
+      pointRep_tensorObj]
     exact ContinuousLinearMap.piTensorEquiv_symm_kronecker_apply _ _ v
 
 omit [CompleteSpace 𝕜] in
@@ -323,8 +323,10 @@ noncomputable def pointFunctorTensorUnitIso :
   let E := (ContFDRep.ofContRepresentationEquiv
       (continuous_pointRep (𝟙_ (EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1})))).trans
     (Representation.Equiv.mk (σ := (ContRepresentation.trivial 𝕜 G 𝕜).toRepresentation)
-      (LinearEquiv.funUnique (Fin 1) 𝕜 𝕜) fun g ↦ LinearMap.ext fun v ↦
-        congrArg (fun w : Fin 1 → 𝕜 ↦ w 0) (pointRep_tensorUnit_apply g v))
+      (LinearEquiv.funUnique (Fin 1) 𝕜 𝕜) fun g ↦ LinearMap.ext fun v ↦ by
+        simp only [LinearMap.comp_apply, ContRepresentation.toRepresentation_apply,
+          ContRepresentation.trivial_apply]
+        exact congrArg (LinearEquiv.funUnique (Fin 1) 𝕜 𝕜) (pointRep_tensorUnit_apply g v))
   (FDRep.isContinuous 𝕜 G).isoMk <| E.toLinearEquiv.toFDRepIso fun g x ↦
     Representation.IntertwiningMap.isIntertwining _ _ E.toIntertwiningMap g x
 
@@ -353,23 +355,14 @@ point onto the continuous representation ring `TauCeti.contRepRing 𝕜 G`. -/
 noncomputable def splitK0PointEquiv :
     (SplitK0 (EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1}) : Type (max u v w)) ≃+*
       contRepRing 𝕜 G :=
-  { SplitK0.mapEquiv (pointEquivalence.{u} 𝕜 G) with
-    map_mul' x y := by
-      -- As an additive map, this is the ring homomorphism induced by the fibre functor, which
-      -- preserves the tensor unit and tensor products.
-      have h : ∀ z, SplitK0.mapEquiv (pointEquivalence.{u} 𝕜 G) z =
-          SplitK0.mapRingHomOfIso (pointFunctor.{u} 𝕜 G) ⟨pointFunctorTensorUnitIso 𝕜 G⟩
-            (fun A D ↦ ⟨pointFunctorTensorIso A D⟩) z := fun z ↦ DFunLike.congr_fun
-        ((SplitK0.mapEquiv_toAddMonoidHom (pointEquivalence.{u} 𝕜 G)).trans
-          (SplitK0.mapRingHomOfIso_toAddMonoidHom (pointFunctor.{u} 𝕜 G) _ _).symm) z
-      simp only [AddEquiv.toEquiv_eq_coe, Equiv.toFun_as_coe, EquivLike.coe_coe]
-      rw [h, h, h, map_mul] }
+  SplitK0.mapRingEquivOfIso (pointEquivalence.{u} 𝕜 G) ⟨pointFunctorTensorUnitIso 𝕜 G⟩
+    fun A D ↦ ⟨pointFunctorTensorIso A D⟩
 
 @[simp]
 theorem splitK0PointEquiv_of (A : EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1}) :
     splitK0PointEquiv 𝕜 G (SplitK0.of A) =
       SplitK0.of (ContFDRep.ofContRepresentation A.pointRep A.continuous_pointRep) :=
-  SplitK0.mapEquiv_of (pointEquivalence.{u} 𝕜 G) A
+  SplitK0.mapRingEquivOfIso_of (pointEquivalence.{u} 𝕜 G) _ _ A
 
 /-- The inverse of `TauCeti.EquivariantFiniteRankAtlas.splitK0PointEquiv` takes the class of a
 continuous representation to the class of the corresponding `G`-vector bundle over a point. -/
@@ -377,7 +370,7 @@ continuous representation to the class of the corresponding `G`-vector bundle ov
 theorem splitK0PointEquiv_symm_of (V : ContFDRep 𝕜 G) :
     (splitK0PointEquiv.{u} 𝕜 G).symm (SplitK0.of V) =
       SplitK0.of ((pointEquivalence.{u} 𝕜 G).inverse.obj V) :=
-  SplitK0.mapEquiv_symm_of (pointEquivalence.{u} 𝕜 G) V
+  SplitK0.mapRingEquivOfIso_symm_of (pointEquivalence.{u} 𝕜 G) _ _ V
 
 /-! ### Naturality of `K_G(pt) ≃ R(G)` -/
 
@@ -405,12 +398,10 @@ theorem splitK0PointEquiv_mapRingHom_resFunctor (φ : H →ₜ* G)
   induction a using SplitK0.induction_on with
   | zero => simp only [map_zero]
   | of A =>
-    rw [SplitK0.mapRingHom_of, splitK0PointEquiv_of, splitK0PointEquiv_of, contRepRingRes_of,
-      resFunctor_obj]
+    rw [SplitK0.mapRingHom_of, splitK0PointEquiv_of, splitK0PointEquiv_of,
+      contRepRingRes_of_ofContRepresentation, resFunctor_obj]
     exact SplitK0.of_congr <| ContFDRep.ofContRepresentationIso (LinearEquiv.refl 𝕜 _)
-        (fun h v ↦ DFunLike.congr_fun (pointRep_res A φ h) v) _
-        ((continuous_pointRep A).comp φ.continuous) ≪≫
-      (ContFDRep.resObjOfContRepresentationIso φ A.pointRep (continuous_pointRep A)).symm
+      (fun h v ↦ DFunLike.congr_fun (pointRep_res A φ h) v) _ _
   | add a b ha hb => simp only [map_add, ha, hb]
   | neg a ha => simp only [map_neg, ha]
 

@@ -360,7 +360,10 @@ noncomputable def resFunctorIdIso
     (h : ∀ (g : G) (x : X), ContinuousMonoidHom.id G g • x = g • x) :
     resFunctor 𝕜 (ContinuousMonoidHom.id G) h ≅ 𝟭 (EquivariantFiniteRankAtlas 𝕜 G X) :=
   NatIso.ofComponents (fun A ↦ resIdIso A h) fun f ↦ hom_ext <| by
-    rw [comp_hom, comp_hom, resIdIso_hom_hom, resIdIso_hom_hom]
+    simp only [comp_hom, resIdIso_hom_hom, resFunctor_map_hom, Functor.id_map]
+    -- Both underlying maps are `f.hom`. The identities are at the restricted bundles, whose
+    -- underlying atlases are those of the originals only definitionally (`toFiniteRankAtlas_res`),
+    -- so the unit laws close the goal up to that unfolding.
     exact (Category.comp_id _).trans (Category.id_comp _).symm
 
 @[simp]
@@ -396,7 +399,10 @@ the restriction functors. -/
 noncomputable def resFunctorCompIso :
     resFunctor 𝕜 φ hφ ⋙ resFunctor 𝕜 ψ hψ ≅ resFunctor 𝕜 (φ.comp ψ) hφψ :=
   NatIso.ofComponents (fun A ↦ resCompIso hφ A hψ hφψ) fun f ↦ hom_ext <| by
-    rw [comp_hom, comp_hom, resCompIso_hom_hom, resCompIso_hom_hom]
+    simp only [comp_hom, resCompIso_hom_hom, Functor.comp_map, resFunctor_map_hom]
+    -- Both underlying maps are `f.hom`. The identities are at the restricted bundles, whose
+    -- underlying atlases are those of the originals only definitionally (`toFiniteRankAtlas_res`),
+    -- so the unit laws close the goal up to that unfolding.
     exact (Category.comp_id _).trans (Category.id_comp _).symm
 
 @[simp]
@@ -415,9 +421,7 @@ omit [MulAction H X] [ContinuousSMul H X] [ContinuousSMul K X] in
 theorem mapRingHom_resFunctor_id (h : ∀ (g : G) (x : X), ContinuousMonoidHom.id G g • x = g • x) :
     SplitK0.mapRingHom.{max u v w, max u v w} (resFunctor 𝕜 (ContinuousMonoidHom.id G) h) =
       RingHom.id _ :=
-  SplitK0.ringHom_ext fun A ↦ by
-    rw [SplitK0.mapRingHom_of, RingHom.id_apply, resFunctor_obj]
-    exact SplitK0.of_congr (resIdIso A h)
+  (SplitK0.mapRingHom_congr (G := 𝟭 _) fun A ↦ ⟨resIdIso A h⟩).trans SplitK0.mapRingHom_id
 
 /-- **Restriction is contravariantly functorial** on equivariant `K`-theory: restricting along a
 composite is restricting twice over. -/
@@ -425,10 +429,8 @@ theorem mapRingHom_resFunctor_comp :
     SplitK0.mapRingHom.{max u v w, max u v w''} (resFunctor 𝕜 (φ.comp ψ) hφψ) =
       (SplitK0.mapRingHom.{max u v w', max u v w''} (resFunctor 𝕜 ψ hψ)).comp
         (SplitK0.mapRingHom.{max u v w, max u v w'} (resFunctor 𝕜 φ hφ)) :=
-  SplitK0.ringHom_ext fun A ↦ by
-    rw [RingHom.comp_apply, SplitK0.mapRingHom_of, SplitK0.mapRingHom_of, SplitK0.mapRingHom_of,
-      resFunctor_obj, resFunctor_obj, resFunctor_obj]
-    exact SplitK0.of_congr (resCompIso hφ A hψ hφψ).symm
+  (SplitK0.mapRingHom_congr (G := resFunctor 𝕜 φ hφ ⋙ resFunctor 𝕜 ψ hψ) fun A ↦
+    ⟨(resCompIso hφ A hψ hφψ).symm⟩).trans (SplitK0.mapRingHom_comp _ _)
 
 end Functoriality
 
