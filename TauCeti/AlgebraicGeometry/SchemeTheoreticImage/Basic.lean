@@ -34,6 +34,8 @@ factorization is surjective on points.
   image of `f` by `g` has the same kernel as `f ≫ g`.
 * `AlgebraicGeometry.Scheme.Hom.exists_isClosedImmersion_comp_eq_imageι`: the scheme-theoretic
   image of `f` lies in every closed subscheme through which `f` factors.
+* `AlgebraicGeometry.Scheme.Hom.imageCompIso`: a closed immersion `i` carries the
+  scheme-theoretic image of `f` isomorphically onto the scheme-theoretic image of `f ≫ i`.
 * `AlgebraicGeometry.Scheme.Hom.isIntegral_of_isSchemeTheoreticallyDominant`: the target of a
   scheme-theoretically dominant morphism from an integral scheme is integral.
 * `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_toImage`: a morphism surjective on stalks, for
@@ -110,6 +112,45 @@ theorem exists_isClosedImmersion_comp_eq_imageι {C : Scheme.{u}} (i : C ⟶ Y)
     rw [hj]
     infer_instance
   exact ⟨_, .of_comp_isClosedImmersion _ i, hj⟩
+
+section imageCompIso
+
+variable {Z : Scheme.{u}} (i : Y ⟶ Z) [IsClosedImmersion i] (g : X ⟶ Z) (h : f ≫ i = g)
+
+/-- A closed immersion `i` carries the scheme-theoretic image of `f` isomorphically onto the
+scheme-theoretic image of `g = f ≫ i`. The composite is an explicit argument `g`, so that the
+isomorphism can be stated for any morphism known to equal `f ≫ i`. -/
+noncomputable def imageCompIso : f.image ≅ g.image :=
+  have hker : g.imageι.ker = (f.imageι ≫ i).ker := by
+    rw [ker_imageι_comp, h, Scheme.IdealSheafData.ker_subschemeι]
+  have := IsClosedImmersion.isIso_lift _ _ hker
+  asIso (IsClosedImmersion.lift _ _ hker.le)
+
+/-- The isomorphism `f.image ≅ g.image` is the restriction of the closed immersion `i`. -/
+@[reassoc (attr := simp)]
+theorem imageCompIso_hom_imageι : (f.imageCompIso i g h).hom ≫ g.imageι = f.imageι ≫ i :=
+  IsClosedImmersion.lift_fac _ _ _
+
+/-- The inverse of `f.image ≅ g.image` followed by the inclusion of `f.image` and by `i` is the
+inclusion of `g.image`. -/
+@[reassoc (attr := simp)]
+theorem imageCompIso_inv_imageι_comp : (f.imageCompIso i g h).inv ≫ f.imageι ≫ i = g.imageι := by
+  rw [Iso.inv_comp_eq, imageCompIso_hom_imageι]
+
+/-- The isomorphism `f.image ≅ g.image` is compatible with the factorizations through the
+images. -/
+@[reassoc (attr := simp)]
+theorem toImage_imageCompIso_hom : f.toImage ≫ (f.imageCompIso i g h).hom = g.toImage := by
+  rw [← cancel_mono g.imageι, Category.assoc, imageCompIso_hom_imageι, toImage_imageι_assoc,
+    toImage_imageι, h]
+
+/-- The inverse of `f.image ≅ g.image` is compatible with the factorizations through the
+images. -/
+@[reassoc (attr := simp)]
+theorem toImage_imageCompIso_inv : g.toImage ≫ (f.imageCompIso i g h).inv = f.toImage := by
+  rw [Iso.comp_inv_eq, toImage_imageCompIso_hom]
+
+end imageCompIso
 
 /-- The factorization through the scheme-theoretic image is scheme-theoretically dominant. -/
 instance isSchemeTheoreticallyDominant_toImage : IsSchemeTheoreticallyDominant f.toImage := by
