@@ -374,26 +374,26 @@ theorem softMax_mul_map {l : ℝ} (hl : 0 ≤ l) (w : ℝ) (c : ι → WithBot �
   · rfl
   · rw [WithBot.map_coe, mul_assoc]
 
-/-- Associativity: the soft maximum of the soft maxima of the families `c i` is the soft maximum
-of the family of all their entries. -/
+/-- Associativity: the soft maximum of a family indexed by a sigma type is the soft maximum of the
+soft maxima over the fibres. -/
 theorem softMax_sigma {κ : ι → Type*} [∀ i, Fintype (κ i)] (w : ℝ)
-    (c : ∀ i, κ i → WithBot ℝ) :
-    softMax w (fun i => softMax w (c i)) = softMax w (fun p : Σ i, κ i => c p.1 p.2) := by
+    (c : (Σ i, κ i) → WithBot ℝ) :
+    softMax w c = softMax w (fun i => softMax w (fun k => c ⟨i, k⟩)) := by
   rcases le_or_gt w 0 with hw | hw
   · simp only [softMax_of_nonpos hw]
     rw [← Finset.univ_sigma_univ, Finset.sup_sigma]
   · rw [softMax_of_pos' hw, softMax_of_pos' hw]
     simp_rw [twoPow_softMax hw, Fintype.sum_sigma]
 
-/-- Associativity for two families: `soft_w(soft_w(c), soft_w(c')) = soft_w(c, c')`. -/
+/-- Associativity for two families: `soft_w(c, c') = soft_w(soft_w(c), soft_w(c'))`. -/
 theorem softMax_sumElim {κ : Type*} [Fintype κ] (w : ℝ) (c : ι → WithBot ℝ)
     (c' : κ → WithBot ℝ) :
-    softMax w ![softMax w c, softMax w c'] = softMax w (Sum.elim c c') := by
+    softMax w (Sum.elim c c') = softMax w ![softMax w c, softMax w c'] := by
   rcases le_or_gt w 0 with hw | hw
   · simp only [softMax_of_nonpos hw]
     rw [← Finset.univ_disjSum_univ, Finset.sup_disjSum]
     simp [Fin.univ_succ]
-  · rw [softMax_of_pos' hw ![_, _], softMax_of_pos' hw (Sum.elim c c')]
+  · rw [softMax_of_pos' hw (Sum.elim c c'), softMax_of_pos' hw ![_, _]]
     simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, twoPow_softMax hw,
       Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
 
