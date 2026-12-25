@@ -460,8 +460,9 @@ theorem existsUnique_resonant_formalSolution (k : ℤ) (α : ℂ) (e : ℂ⟦X�
     fun f hf ↦ eq_mk_resonantSolutionCoeff k α e he s b h t hf.2 hf.1⟩
   rw [coeff_mk, resonantSolutionCoeff_of_eq_zero k α e s b h t n hn]
 
-/-- Existence and uniqueness with a prescribed constant coefficient in the nonresonant case,
-as a corollary of the construction through arbitrary resonant indices. -/
+/-- Existence and uniqueness of a formal solution of `operator k α e s b f = 0` with
+prescribed constant coefficient `c₀`, assuming `coeff 0 e = 1`,
+`indicialPolynomialEval k s b α * c₀ = 0`, and nonresonance at every positive index. -/
 theorem existsUnique_formalSolution (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧)
     (he : coeff 0 e = 1) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (c₀ : ℂ)
     (h₀ : indicialPolynomialEval k s b α * c₀ = 0)
