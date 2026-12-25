@@ -29,7 +29,8 @@ are. Uniqueness holds because `c` is surjective and injective on sections, hence
 The construction is compatible with any commutative square, in particular with base change: if
 `c' : X' ⟶ Y'` has the same two properties and `u ≫ c = c' ≫ v`, then the descent of `u ≫ h`
 along `c'` is `v` followed by the descent of `h` along `c`. The scheme versions of these results,
-which apply to contractions of curves, are in `TauCeti.AlgebraicGeometry.Descent.Contraction`.
+which apply to contractions of curves, are in
+`TauCeti.AlgebraicGeometry.Descent.Contraction.Basic`.
 
 ## Main definitions
 
