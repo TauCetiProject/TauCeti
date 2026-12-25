@@ -74,10 +74,10 @@ theorem not_isClosedImmersion_gmToAffineLine : ¬ IsClosedImmersion (gmToAffineL
 
 -- The affine line with a doubled origin is quasi-separated and locally separated over `k`, and not
 -- separated.
-example : QuasiSeparatedSpace (yoneda.map (doubledOriginLineToSpec k)) ∧
+example : IsQuasiSeparatedSpace (yoneda.map (doubledOriginLineToSpec k)) ∧
     LocallySeparatedSpace (yoneda.map (doubledOriginLineToSpec k)) ∧
       ¬ IsSeparatedSpace (yoneda.map (doubledOriginLineToSpec k)) := by
-  refine ⟨QuasiSeparatedSpace.yoneda_map_iff.2 ?_, .yoneda_map _, fun h ↦ ?_⟩
+  refine ⟨IsQuasiSeparatedSpace.yoneda_map_iff.2 ?_, .yoneda_map _, fun h ↦ ?_⟩
   · have := LocallyOfFiniteType.isLocallyNoetherian (pushout.codiagonal (gmToAffineLine k))
     infer_instance
   · have := IsSeparatedSpace.yoneda_map_iff.1 h

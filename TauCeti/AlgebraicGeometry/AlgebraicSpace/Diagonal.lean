@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
+import TauCeti.AlgebraicGeometry.Descent.Etale
 
 /-!
 # The diagonal of an algebraic space

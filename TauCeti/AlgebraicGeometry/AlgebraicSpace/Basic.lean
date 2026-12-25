@@ -142,12 +142,6 @@ theorem RepresentableDiagonal.monomorphisms_diag {F : SchemePresheaf.{u}}
     MorphismProperty.presheaf (MorphismProperty.monomorphisms Scheme.{u}) (diag F) :=
   MorphismProperty.relative_monomorphisms_of_mono (representableDiagonal_iff_diag.1 hF)
 
-/-- Étale surjections are stable under composition. -/
-instance isStableUnderComposition_surjective_inf_etale :
-    (@Surjective ⊓ @Etale : MorphismProperty Scheme.{u}).IsStableUnderComposition :=
-  ⟨fun _ _ ⟨(_ : Surjective _), (_ : Etale _)⟩ ⟨(_ : Surjective _), (_ : Etale _)⟩ ↦
-    ⟨inferInstanceAs (Surjective _), inferInstanceAs (Etale _)⟩⟩
-
 /-- A morphism `a : h_U ⟶ F` from a scheme is an *étale atlas* if it is representable by schemes
 and its base change along every morphism `h_T ⟶ F` from a scheme is an étale surjective morphism
 of schemes. -/
