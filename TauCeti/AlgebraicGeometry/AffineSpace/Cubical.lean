@@ -6,6 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.AffineSpace
+public import TauCeti.AlgebraicGeometry.Fibers.GenericPoint
+import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.Data.Fin.SuccAbove
 
 /-!
@@ -16,7 +21,10 @@ its zero and infinity faces to `0` and `1`, respectively. In these coordinates a
 inserts a constant, while a degeneracy on cycles comes from the projection forgetting
 one coordinate. We construct the scheme maps, the cubical identities, and the pullback
 that exhibits a coordinate projection as a relative affine line. The face inserting `a` in
-coordinate `i` is the zero locus of its equation `x_i - a`.
+coordinate `i` is the zero locus of its equation `x_i - a`. Over a locally Noetherian base,
+passing from a point to the generic point of its fibre under a coordinate projection raises the
+dimension of its closure by one
+(`AlgebraicGeometry.AffineSpace.height_eq_height_cubeForget_add_one`).
 
 The cube and its indexing conventions in the cycle construction are described in
 Burgos Gil and Feliu, *Higher arithmetic Chow groups*, arXiv:0907.5169v1, §§1.6, 2.1.
@@ -169,6 +177,35 @@ lemma isPullback_map_cubeFace (i : Fin (n + 1)) (a : Γ(T, ⊤)) (f : S ⟶ T) :
   .of_bot (by simpa only [comp_over] using isPullback_map (n := ULift.{u} (Fin n)) f)
     (map_cubeFace i a f) (isPullback_map f)
 
+/-- Coordinate projections of cubes commute with change of base. -/
+@[reassoc]
+lemma map_cubeForget (i : Fin (n + 1)) (f : S ⟶ T) :
+    map (ULift.{u} (Fin (n + 1))) f ≫ cubeForget T i =
+      cubeForget S i ≫ map (ULift.{u} (Fin n)) f := by
+  simp only [cubeForget_def, map_reindex]
+
+/-- The square of coordinate projections of cubes under a change of base is cartesian. -/
+lemma isPullback_map_cubeForget (i : Fin (n + 1)) (f : S ⟶ T) :
+    IsPullback (map (ULift.{u} (Fin (n + 1))) f) (cubeForget S i)
+      (cubeForget T i) (map (ULift.{u} (Fin n)) f) :=
+  .of_bot (by simpa only [comp_over] using isPullback_map (n := ULift.{u} (Fin (n + 1))) f)
+    (map_cubeForget i f) (isPullback_map f)
+
+/-- The two opposite faces of the cube in a given coordinate are disjoint. -/
+lemma disjoint_range_cubeFace (S : Scheme.{u}) (i : Fin (n + 1)) :
+    Disjoint (Set.range (cubeFace S i 0)) (Set.range (cubeFace S i 1)) := by
+  -- The coordinate `x_i` vanishes on the face at `0` and is invertible on the face at `1`.
+  rw [Set.disjoint_left]
+  rintro _ ⟨x, rfl⟩ ⟨y, hy⟩
+  have hx : cubeFace S i 0 x ∉ 𝔸(ULift.{u} (Fin (n + 1)); S).basicOpen (coord S (ULift.up i)) := by
+    rw [← Scheme.Hom.mem_preimage, Scheme.preimage_basicOpen_top, cubeFace_appTop_coord_self,
+      map_zero, Scheme.basicOpen_zero]
+    exact TopologicalSpace.Opens.mem_bot.mp
+  refine hx (hy ▸ ?_)
+  rw [← Scheme.Hom.mem_preimage, Scheme.preimage_basicOpen_top, cubeFace_appTop_coord_self,
+    map_one, Scheme.basicOpen_of_isUnit _ isUnit_one]
+  exact TopologicalSpace.Opens.mem_top _
+
 /-- Keeping all but coordinate `i` and keeping just `i` exhibits the cube as a product over `S`
 with an affine line. -/
 lemma isPullback_cubeForget (i : Fin (n + 1)) :
@@ -213,6 +250,11 @@ instance (i : Fin (n + 1)) : SmoothOfRelativeDimension 1 (cubeForget S i) :=
 
 instance (i : Fin (n + 1)) : Smooth (cubeForget S i) :=
   SmoothOfRelativeDimension.smooth 1 _
+
+/-- The fibres of a cubical coordinate projection are affine lines, so they are geometrically
+integral. -/
+instance (i : Fin (n + 1)) : GeometricallyIntegral (cubeForget S i) :=
+  MorphismProperty.of_isPullback (isPullback_cubeForget (S := S) i).flip inferInstance
 
 /-- A cube face is a closed immersion: it is a section of the separated coordinate projection. -/
 instance (i : Fin (n + 1)) (a : Γ(S, ⊤)) : IsClosedImmersion (cubeFace S i a) := by
@@ -291,6 +333,27 @@ lemma mem_range_cubeFace_iff {i : Fin (n + 1)} {a : Γ(S, ⊤)}
     have h := 𝔸(ULift.{u} (Fin (n + 1)); S).fromSpecResidueField_apply y
       (IsLocalRing.closedPoint _)
     exact ⟨_, ((Scheme.Hom.comp_apply _ _ _).symm.trans congr($hfac _)).trans h⟩
+
+/-- **Dimension of a degenerate point.** Over a locally Noetherian base, the generic point `y` of a
+fibre of a cubical coordinate projection satisfies `dim {y}⁻ = dim {π y}⁻ + 1`, for `π` the
+projection. -/
+theorem height_eq_height_cubeForget_add_one [IsLocallyNoetherian S] (i : Fin (n + 1))
+    {y : 𝔸(ULift.{u} (Fin (n + 1)); S)} (hy : (cubeForget S i).IsFiberGenericPoint y) :
+    Order.height y = Order.height (cubeForget S i y) + 1 := by
+  have : IsLocallyNoetherian 𝔸(ULift.{u} (Fin (n + 1)); S) :=
+    LocallyOfFiniteType.isLocallyNoetherian (𝔸(ULift.{u} (Fin (n + 1)); S) ↘ S)
+  refine le_antisymm (TauCeti.AlgebraicGeometry.height_le_height_add_of_relativeDimensionLE
+    (cubeForget S i) 1 y) ?_
+  -- The fibre is irreducible, so `y` specializes to the points of the two faces over `π y`.
+  have hsp (a : Γ(S, ⊤)) : y ⤳ cubeFace S i a (cubeForget S i y) :=
+    hy.specializes (TauCeti.AlgebraicGeometry.section_apply (cubeFace_cubeForget i a) _)
+  -- The two faces are disjoint, so one of these points differs from `y`.
+  obtain ⟨a, ha⟩ : ∃ a : Γ(S, ⊤), cubeFace S i a (cubeForget S i y) ≠ y := by
+    by_contra! h
+    exact Set.disjoint_left.mp (disjoint_range_cubeFace S i) ⟨_, h 0⟩ ⟨_, h 1⟩
+  rw [← (cubeFace S i a).height_apply_eq_height]
+  exact Order.height_add_one_le (lt_of_le_not_ge (Scheme.le_iff_specializes.mpr (hsp a))
+    fun h ↦ ha ((hsp a).antisymm (Scheme.le_iff_specializes.mp h)).eq.symm)
 
 /-- The intersection of two faces in different coordinates is the double face, as a scheme
 pullback. No disjointness or reducedness assumption on the base is needed. -/
