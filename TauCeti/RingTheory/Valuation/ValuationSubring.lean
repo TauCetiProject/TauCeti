@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.Valuation.Extension
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import Mathlib.Topology.Algebra.MulAction
 import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.GroupTheory.Divisible.Prime
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Surjective
 
@@ -41,6 +42,9 @@ subfield `K` do not change the restriction to `K`.
 
 Membership in the subring of an additive valuation is equivalent to nonnegativity.
 
+The units of the value group are divisible as soon as, for every prime `ℓ`, every value is the
+`ℓ`-th power of a value.
+
 ## Main results
 
 * `AddValuation.mem_toValuation_valuationSubring_iff`: additive valuation subring membership.
@@ -55,6 +59,8 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
   exactly when it and its inverse lie in the valuation subring.
 * `ValuationSubring.exists_mk0_valuation_eq`: every unit of the value group is the valuation of
   a nonzero element.
+* `ValuationSubring.surjective_pow_valueGroup_of_forall_prime_dvd`: every unit of the value group
+  is an `n`-th power once every value is an `ℓ`-th power of a value for every prime `ℓ ∣ n`.
 * `Valuation.monotone_iff_valuationSubring`: monotonicity under `v` agrees with monotonicity under
   `v.valuationSubring.valuation`.
 * `Valuation.mulArchimedean_valueGroup_units_valuationSubring`: `MulArchimedean` on `Γ₀ˣ` transfers
@@ -891,6 +897,19 @@ theorem forall_pow_eq_self_residueField_iff {K : Type*} [Field K] (A : Valuation
   rw [residue_surjective.forall]
   simp only [residue_pow_eq_self_iff]
   exact ⟨fun h x hx ↦ h ⟨x, (A.valuation_le_one_iff x).1 hx⟩, fun h x ↦ h x (A.valuation_le_one x)⟩
+
+/-- **Divisibility of the value group from prime exponents.** Let `n ≠ 0`. If, for every prime
+`ℓ ∣ n`, every value of `A` is the `ℓ`-th power of a value, then every unit of the value group of
+`A` is an `n`-th power. -/
+theorem surjective_pow_valueGroup_of_forall_prime_dvd {K : Type*} [Field K]
+    (A : ValuationSubring K) {n : ℕ} (hn : n ≠ 0)
+    (h : ∀ ℓ : ℕ, ℓ.Prime → ℓ ∣ n → ∀ y : K, ∃ c : K, A.valuation c ^ ℓ = A.valuation y) :
+    Function.Surjective fun γ : A.ValueGroupˣ ↦ γ ^ n := by
+  refine TauCeti.surjective_pow_of_forall_prime_dvd hn fun ℓ hℓ hℓn γ ↦ ?_
+  obtain ⟨y, hy⟩ := A.valuation_surjective γ
+  obtain ⟨c, hc⟩ := h ℓ hℓ hℓn y
+  obtain ⟨u, hu⟩ := (exists_unit_eq_pow_iff (a := γ) (n := ℓ)).mpr ⟨_, (hc.trans hy).symm⟩
+  exact ⟨u, hu.symm⟩
 
 /-- The inclusion between two valuation subrings `R ≤ S` commutes with coercion to the ambient
 field `K`. -/

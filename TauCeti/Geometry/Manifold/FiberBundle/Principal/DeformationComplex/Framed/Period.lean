@@ -41,9 +41,12 @@ in the namespace `TauCeti.PrincipalBundle.IsConnectionForm`).
   match the exact sequence `0 → 𝔤 / ev(H⁰_A) → T_fr → H¹_A → 0` with the sequence
   `0 → 𝔤 / 𝔤^ρ → Z¹ → H¹ → 0` of group cohomology on the first map.
 
-That the periods of a class depend on the loop only through its homotopy class, so that they define
-a group cocycle of the fundamental group, and that the resulting map from `T_fr` to the group
-cocycles is an isomorphism, are not proved here.
+For a flat connection over a connected σ-compact Hausdorff base, when the base and the structure
+group are finite-dimensional and without boundary, the space `T_fr` is isomorphic to the space of
+group cocycles
+(`TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceEquivCocycles₁`). That
+isomorphism is constructed from primitives on the universal cover, and its comparison with the
+periods along loops of this file is not proved here.
 
 ## Main definitions
 

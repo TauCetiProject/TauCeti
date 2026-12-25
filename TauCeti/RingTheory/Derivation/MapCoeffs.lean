@@ -25,13 +25,17 @@ This file constructs `Derivation.mapCoeffsToPolynomial` over any commutative sem
 `PolynomialModule.equivPolynomialSelf.compDer D.mapCoeffs` when `R` and `A` are commutative rings.
 
 Adding `v` times the derivative in `X` gives `D.implicitDeriv v`, the extension of `D` to `A[X]`
-sending `X` to `v`, which is the `R`-linear form of Mathlib's `Differential.implicitDeriv`. When `X`
-is sent to a constant `u : A`, as for a formal logarithm `X` with `dX = u`, its kernel and image are
-computed coefficientwise. Suppose `u` is not a derivative modulo constants: `D a + b u = 0` with
-`D b = 0` forces `b = 0`. Then, without additive torsion, a descending induction on the degree
-shows that the kernel consists of the constants `C c` with `D c = 0`. Over a `ℚ`-algebra in which
-every element is `D f + c u` with `D c = 0`, integration by parts in `X` shows that
-`D.implicitDeriv (C u)` is surjective.
+sending `X` to `v`, which is the `R`-linear form of Mathlib's `Differential.implicitDeriv`. It is
+the only such extension, it satisfies the chain rule for evaluating polynomials in a ring with its
+own derivation, and it commutes with ring homomorphisms that commute with the derivations.
+
+When `X` is sent to a constant `u : A`, as for a formal logarithm `X` with `dX = u`, its kernel and
+image are computed coefficientwise. Suppose `u` is not a derivative modulo constants:
+`D a + b u = 0` with `D b = 0` forces `b = 0`. Then, without additive torsion, a descending
+induction on the degree shows that the polynomials with derivative a constant polynomial `C w` are
+the `f + c X` with `D c = 0` and `D f + c u = w`; in particular the kernel consists of the constants
+`C c` with `D c = 0`. Over a `ℚ`-algebra in which every element is `D f + c u` with `D c = 0`,
+integration by parts in `X` shows that `D.implicitDeriv (C u)` is surjective.
 
 ## Main declarations
 
@@ -42,9 +46,13 @@ every element is `D f + c u` with `D c = 0`, integration by parts in `X` shows t
 * `Derivation.mapCoeffsToPolynomial_eq_equivPolynomialSelf_compDer`: comparison with Mathlib's
   `Derivation.mapCoeffs` over commutative rings.
 * `Derivation.implicitDeriv`: the extension of `D` to `A[X]` sending `X` to a given polynomial.
+* `Derivation.apply_eval₂_eq_mul`: the chain rule for evaluation of polynomials.
+* `Derivation.eq_implicitDeriv` and `Derivation.implicitDeriv_map`: uniqueness of the extension, and
+  its compatibility with ring homomorphisms.
 * `Derivation.coeff_implicitDeriv`: the coefficient formula when `X` is sent to a constant.
-* `Derivation.coeff_succ_eq_zero_of_coeff_implicitDeriv_eq_zero` and
-  `Derivation.implicitDeriv_eq_zero_iff`: descent from the top degree, and the kernel.
+* `Derivation.coeff_succ_eq_zero_of_coeff_implicitDeriv_eq_zero`,
+  `Derivation.implicitDeriv_eq_C_iff` and `Derivation.implicitDeriv_eq_zero_iff`: descent from the
+  top degree, the primitives of a constant polynomial, and the kernel.
 * `Derivation.implicitDeriv_surjective`: surjectivity, by integration by parts.
 -/
 
@@ -150,6 +158,49 @@ theorem coeff_implicitDeriv (D : Derivation R A A) (u : A) (p : A[X]) (n : ℕ) 
     (D.implicitDeriv (C u) p).coeff n = D (p.coeff n) + u * (p.coeff (n + 1) * (n + 1)) := by
   simp [implicitDeriv_apply, coeff_derivative]
 
+variable {D : Derivation R A A} {v : A[X]}
+
+/-- **The chain rule for evaluating polynomials.** Let `ψ : A → B` be a ring homomorphism, `x : B`
+and `E` a derivation of `B`. If `E (ψ a) = ψ (D a) J` for all `a`, and `E x = v (x) J`, then
+evaluation at `x` along `ψ` carries the extension of `D` with `X ↦ v` to `E`, with the same factor
+`J`. -/
+theorem apply_eval₂_eq_mul {S B : Type*} [CommSemiring S] [CommSemiring B] [Algebra S B]
+    {E : Derivation S B B} {ψ : A →+* B} {x J : B} (hψ : ∀ a, E (ψ a) = ψ (D a) * J)
+    (hx : E x = eval₂ ψ x v * J) (F : A[X]) :
+    E (eval₂ ψ x F) = eval₂ ψ x (D.implicitDeriv v F) * J := by
+  induction F using Polynomial.induction_on' with
+  | add F G hF hG => rw [eval₂_add, map_add, hF, hG, map_add, eval₂_add, add_mul]
+  | monomial n a =>
+    simp only [← C_mul_X_pow_eq_monomial, leibniz, leibniz_pow, implicitDeriv_C, implicitDeriv_X,
+      eval₂_mul, eval₂_add, eval₂_pow, eval₂_X, eval₂_C, smul_eq_mul, nsmul_eq_mul,
+      eval₂_natCast, hψ, hx]
+    ring
+
+/-- **Uniqueness of the extension**: a derivation of `A[X]` that extends `D` and sends `X` to `v`
+is `D.implicitDeriv v`. -/
+theorem eq_implicitDeriv {E : Derivation R A[X] A[X]} (hC : ∀ a, E (C a) = C (D a))
+    (hX : E X = v) : E = D.implicitDeriv v := by
+  ext1 F
+  simpa using apply_eval₂_eq_mul (D := D) (v := v) (E := E) (ψ := C) (x := X) (J := 1)
+    (by simp [hC]) (by simp [hX]) F
+
+/-- A ring homomorphism that commutes with derivations also commutes, coefficientwise, with their
+extensions to polynomials, when the prescribed derivatives of the variable correspond. -/
+theorem implicitDeriv_map {S B : Type*} [CommSemiring S] [CommSemiring B] [Algebra S B]
+    {E : Derivation S B B} {φ : A →+* B} (hφ : ∀ a, E (φ a) = φ (D a)) (F : A[X]) :
+    E.implicitDeriv (v.map φ) (F.map φ) = (D.implicitDeriv v F).map φ := by
+  have hmap (G : A[X]) : G.eval₂ ((C : B →+* B[X]).comp φ) X = G.map φ := by
+    rw [← eval₂_map, eval₂_C_X]
+  simpa only [hmap, mul_one] using apply_eval₂_eq_mul (D := D) (v := v)
+    (E := E.implicitDeriv (v.map φ)) (ψ := (C : B →+* B[X]).comp φ) (x := X) (J := 1)
+    (by simp [hφ]) (by simp [hmap]) F
+
+/-- In a `Differential` ring, extending the derivation `Differential.deriv` to polynomials gives
+Mathlib's `Differential.implicitDeriv`. -/
+theorem implicitDeriv_deriv {A : Type*} [CommRing A] [Differential A] (v : A[X]) :
+    (Differential.deriv (R := A)).implicitDeriv v = Differential.implicitDeriv v :=
+  (eq_implicitDeriv (Differential.implicitDeriv_C v) (Differential.implicitDeriv_X v)).symm
+
 end ImplicitDeriv
 
 section ImplicitDerivConst
@@ -175,29 +226,57 @@ theorem coeff_succ_eq_zero_of_coeff_implicitDeriv_eq_zero [IsAddTorsionFree A]
     hu _ _ (by simp [Derivation.leibniz, hD]) (by rw [← hc i (hk.trans hki), mul_comm u])
   rwa [← Nat.cast_succ, mul_comm, ← nsmul_eq_mul, nsmul_eq_zero_iff_right i.succ_ne_zero] at hb
 
+/-- **The primitives of a constant polynomial.** If `X` is sent to a constant `u` that is not a
+derivative modulo constants, then over a semiring without additive torsion the polynomials with
+derivative `C w` are the `f + c X` with `D c = 0` and `D f + c u = w`. -/
+theorem implicitDeriv_eq_C_iff [IsAddTorsionFree A]
+    (hu : ∀ a b, D b = 0 → D a + b * u = 0 → b = 0) {p : A[X]} {w : A} :
+    D.implicitDeriv (C u) p = C w ↔
+      ∃ f c, D c = 0 ∧ D f + c * u = w ∧ p = C f + C c * X := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have hp {k : ℕ} (hk : 1 ≤ k) : p.coeff (k + 1) = 0 :=
+      coeff_succ_eq_zero_of_coeff_implicitDeriv_eq_zero hu
+        (fun n hn ↦ by simp [h, coeff_C, show n ≠ 0 by omega]) hk
+    refine ⟨p.coeff 0, p.coeff 1, ?_, ?_, ?_⟩
+    · simpa [hp le_rfl] using congrArg (fun q : A[X] ↦ q.coeff 1) h
+    · simpa [mul_comm u] using congrArg (fun q : A[X] ↦ q.coeff 0) h
+    · rw [add_comm]
+      refine eq_X_add_C_of_natDegree_le_one (natDegree_le_iff_coeff_eq_zero.mpr fun N hN ↦ ?_)
+      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hN
+      exact hp (Nat.le_add_right 1 k)
+  · rintro ⟨f, c, hc, rfl, rfl⟩
+    simp [hc]
+
 /-- **The kernel.** If `X` is sent to a constant `u` that is not a derivative modulo constants,
 then over a semiring without additive torsion the kernel of `D.implicitDeriv (C u)` consists of the
 constant polynomials `C c` with `D c = 0`. -/
 theorem implicitDeriv_eq_zero_iff [IsAddTorsionFree A]
     (hu : ∀ a b, D b = 0 → D a + b * u = 0 → b = 0) {p : A[X]} :
     D.implicitDeriv (C u) p = 0 ↔ ∃ c, D c = 0 ∧ p = C c := by
-  refine ⟨fun h ↦ ⟨p.coeff 0, ?_, ?_⟩, ?_⟩
-  · have hp : p.coeff 1 = 0 :=
-      coeff_succ_eq_zero_of_coeff_implicitDeriv_eq_zero hu (m := 0) (by simp [h]) le_rfl
-    simpa [hp] using congrArg (fun q : A[X] ↦ q.coeff 0) h
-  · refine eq_C_of_natDegree_le_zero (natDegree_le_iff_coeff_eq_zero.mpr fun N hN ↦ ?_)
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hN
-    rw [zero_add]
-    exact coeff_succ_eq_zero_of_coeff_implicitDeriv_eq_zero hu (m := 0) (by simp [h]) k.zero_le
+  rw [← C_0, implicitDeriv_eq_C_iff hu]
+  constructor
+  · rintro ⟨f, c, hc, hf, rfl⟩
+    obtain rfl := hu f c hc hf
+    exact ⟨f, by simpa using hf, by simp⟩
   · rintro ⟨c, hc, rfl⟩
-    simp [hc]
+    exact ⟨c, 0, by simp, by simp [hc], by simp⟩
 
 end ImplicitDerivConst
 
 section ImplicitDerivRing
 
 variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A] {D : Derivation R A A} {u : A}
-  [Module ℚ A]
+
+/-- If `X` is sent to a constant `u` that is not a derivative modulo constants, then over a ring
+without additive torsion two polynomials have the same derivative exactly when they differ by a
+constant polynomial `C c` with `D c = 0`. -/
+theorem implicitDeriv_eq_implicitDeriv_iff [IsAddTorsionFree A]
+    (hu : ∀ a b, D b = 0 → D a + b * u = 0 → b = 0) {p q : A[X]} :
+    D.implicitDeriv (C u) p = D.implicitDeriv (C u) q ↔ ∃ c, D c = 0 ∧ p = q + C c := by
+  rw [← sub_eq_zero, ← map_sub, implicitDeriv_eq_zero_iff hu]
+  simp only [sub_eq_iff_eq_add']
+
+variable [Module ℚ A]
 
 /-- **Integration by parts in `X`.** If `D c = 0`, the derivative of `f Xⁿ + (c / (n + 1)) Xⁿ⁺¹` is
 `(D f + c u) Xⁿ` plus the lower-degree term `n u f Xⁿ⁻¹`. -/
