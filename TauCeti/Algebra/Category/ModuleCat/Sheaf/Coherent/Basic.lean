@@ -6,23 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Relations
-public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import Mathlib.CategoryTheory.ObjectProperty.Kernels
 public import Mathlib.RingTheory.RingHom.Flat
 public import TauCeti.RingTheory.Coherent.Basic
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Presentation
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination.Ker
+import TauCeti.Topology.Sheaves.Stalks.FiniteFamilies
 
 /-!
 # Coherent sheaves of rings and their modules
 
 Let `R` be a sheaf of commutative rings on a topological space `X`. It is *coherent* when, over
 every open `U`, the kernel of every map `Rⁿ ⟶ R` is of finite type
-(`CategoryTheory.Sheaf.IsCoherentRing`). A sheaf of `R`-modules is then of finite presentation if and only
-if it is of finite type and the kernels of all maps `Rⁿ ⟶ M` over open subsets are of finite type,
-that is, if and only if it is a coherent module. The sheaves of modules of finite presentation are
-closed under cokernels and extensions over any `R`, and over a coherent `R` also under kernels.
+(`CategoryTheory.Sheaf.IsCoherentRing`). A sheaf of `R`-modules is then of finite presentation if
+and only if it is of finite type and the kernels of all maps `Rⁿ ⟶ M` over open subsets are of
+finite type, that is, if and only if it is a coherent module. The sheaves of modules of finite
+presentation are closed under cokernels and extensions over any `R`
+(`SheafOfModules.isClosedUnderCokernels_isFinitePresentation`,
+`SheafOfModules.isClosedUnderExtensions_isFinitePresentation`), and over a coherent `R` also under
+kernels.
 
 The proofs work with germs, through the submodules `SheafOfModules.germRelations`. The main step is
 that over a coherent sheaf of rings the common relations of finitely many finite families of
@@ -33,13 +36,11 @@ the number of families.
 
 * `SheafOfModules.isFinitePresentation_iff_of_isCoherentRing`: finite presentation over a coherent
   sheaf of rings.
-* `SheafOfModules.isClosedUnderKernels_isFinitePresentation`,
-  `SheafOfModules.isClosedUnderCokernels_isFinitePresentation`,
-  `SheafOfModules.isClosedUnderExtensions_isFinitePresentation`: closure properties.
-* `SheafOfModules.isFinitePresentation_cokernel`: the cokernel of a map from a sheaf of modules of
-  finite type to one of finite presentation is of finite presentation.
+* `SheafOfModules.isClosedUnderKernels_isFinitePresentation`: closure under kernels over a coherent
+  sheaf of rings.
 * `CategoryTheory.Sheaf.IsCoherentRing.of_flat`: `R` is coherent if `X` has a basis of open sets `V`
-  for which `R(V)` is a coherent ring and the stalks of `R` at the points of `V` are flat over `R(V)`.
+  for which `R(V)` is a coherent ring and the stalks of `R` at the points of `V` are flat over
+  `R(V)`.
 
 ## References
 
@@ -81,9 +82,9 @@ theorem germRelations_unit {I : Type*} [Fintype I] (s : I → R.obj.obj (op U)) 
   exact congrArg (Fintype.linearCombination _) (funext fun i ↦
     PresheafOfModules.unitStalkLinearEquivCommRing_symm_germ x R.obj U hx (s i))
 
-/-- Over a coherent sheaf of rings, let `w k i` be a finite matrix of sections over `U`. The common
-relations between the germs of its columns, that is, the vectors killed by the matrix, are finitely
-spanned near every point of `U`. -/
+/-- Over a coherent sheaf of rings, let `w k i` be a finite matrix of sections over `U`. The
+relations between the germs of its rows, that is, the vectors `c` with `∑ k, c k * w k i = 0` for all
+`i`, are finitely spanned near every point of `U`. -/
 theorem isFinitelySpannedNear_iInf_ker [R.IsCoherentRing] {I K : Type*} [Finite I] [Fintype K]
     (w : K → I → R.obj.obj (op U)) (hx : x ∈ U) :
     IsFinitelySpannedNear (R := R) (U := U) (fun y hy ↦
@@ -117,7 +118,7 @@ theorem isFinitelySpannedNear_iInf_ker [R.IsCoherentRing] {I K : Type*} [Finite 
     refine Eq.trans ?_ (congrArg (Submodule.map _) (germRelations_unit _ hy).symm)
     refine Fintype.span_range_inf_ker_eq_map _
       (LinearMap.id (M := ↑(TopCat.Presheaf.stalk R.obj y))) Function.injective_id _ _ fun j ↦ ?_
-    exact (germ_sum_mul_map y (homOfLE hVU) hy (r j) fun k ↦ w k a).trans
+    exact (germ_sum_mul_map R.obj (homOfLE hVU) hy (r j) fun k ↦ w k a).trans
       (by simp [Fintype.linearCombination_apply])
 
 /-- Over a coherent sheaf of rings, the relations between finitely many sections of a sheaf of
@@ -171,10 +172,7 @@ theorem isFinitePresentation_iff_of_isCoherentRing [R.IsCoherentRing] :
     M.IsFinitePresentation ↔ M.IsFiniteType ∧ M.HasFiniteTypeRelations :=
   ⟨fun _ ↦ ⟨inferInstance, inferInstance⟩, fun ⟨_, _⟩ ↦ .of_hasFiniteTypeRelations⟩
 
-section Closure
-
-variable (R)
-
+variable (R) in
 /-- Over a coherent sheaf of rings, the kernel of a map of sheaves of modules of finite presentation
 is of finite presentation. -/
 instance isClosedUnderKernels_isFinitePresentation [R.IsCoherentRing] :
@@ -189,38 +187,6 @@ instance isClosedUnderKernels_isFinitePresentation [R.IsCoherentRing] :
     have : IsFiniteType.{u, u, u} k.pt := .of_exact_of_mono hS
     have : HasFiniteTypeRelations k.pt := .of_mono k.ι
     exact IsFinitePresentation.of_hasFiniteTypeRelations
-
-variable {R} in
-/-- The cokernel of a map from a sheaf of modules of finite type to one of finite presentation is of
-finite presentation. -/
-instance isFinitePresentation_cokernel
-    {M N : SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf R)} (f : M ⟶ N)
-    [M.IsFiniteType] [N.IsFinitePresentation] : (cokernel f).IsFinitePresentation :=
-  IsFinitePresentation.of_exact_of_epi (ShortComplex.exact_of_g_is_cokernel
-    (.mk f (cokernel.π f) (cokernel.condition f)) (cokernelIsCokernel f))
-
-/-- The cokernel of a map of sheaves of modules of finite presentation is of finite presentation. -/
-instance isClosedUnderCokernels_isFinitePresentation :
-    (isFinitePresentation (TauCeti.SheafOfModules.ringCatSheaf R)).IsClosedUnderCokernels where
-  cokernels_le := by
-    rintro _ (@⟨M, N, f, k, hk, hM, hN⟩)
-    have : M.IsFinitePresentation := hM
-    have : N.IsFinitePresentation := hN
-    have : Epi k.π := epi_of_isColimit_cofork hk
-    exact IsFinitePresentation.of_exact_of_epi (ShortComplex.exact_of_g_is_cokernel
-      (.mk f k.π k.condition) (hk.ofIsoColimit (isoOfπ k)))
-
-/-- An extension of sheaves of modules of finite presentation is of finite presentation. -/
-instance isClosedUnderExtensions_isFinitePresentation :
-    (isFinitePresentation (TauCeti.SheafOfModules.ringCatSheaf R)).IsClosedUnderExtensions where
-  prop_X₂_of_shortExact {S} hS h₁ h₃ := by
-    have : S.X₁.IsFinitePresentation := h₁
-    have : S.X₃.IsFinitePresentation := h₃
-    have := hS.mono_f
-    have := hS.epi_g
-    exact IsFinitePresentation.of_exact_of_mono_of_epi hS.exact
-
-end Closure
 
 /-- **A criterion for coherence.** A sheaf of commutative rings `R` is coherent if every point of an
 open `U` has an open neighbourhood `V ⊆ U` such that `R(V)` is a coherent ring, for instance a

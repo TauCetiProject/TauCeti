@@ -7,10 +7,10 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Presentation
 public import TauCeti.AlgebraicGeometry.FormalScheme.Modules
 public import TauCeti.AlgebraicGeometry.FormalScheme.Noetherian
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Presentation
-import TauCeti.CategoryTheory.ObjectProperty.Kernels
+public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 /-!
 # Coherent modules on a locally noetherian formal scheme
@@ -35,15 +35,18 @@ coherent (`CategoryTheory.Sheaf.IsCoherentRing.of_flat`).
   module to `𝒪_X` over an open of `X` is of finite type.
 * `TauCeti.FormalScheme.isFinitePresentation_iff`: the coherent modules are the modules of finite
   type for which the kernel of every map from a finite free module over an open is of finite type.
-* `TauCeti.FormalScheme.Coh.closedUnderKernels`, `TauCeti.FormalScheme.Coh.closedUnderCokernels`,
-  `TauCeti.FormalScheme.Coh.closedUnderExtensions`,
-  `TauCeti.FormalScheme.Coh.closedUnderFiniteProducts`: closure properties of coherent modules.
-  Only closure under kernels uses that `X` is locally noetherian.
+* `TauCeti.FormalScheme.Coh.closedUnderKernels`, `TauCeti.FormalScheme.Coh.closedUnderCokernels`:
+  closure properties of coherent modules. Closure under extensions and finite products are
+  `SheafOfModules.isClosedUnderExtensions_isFinitePresentation` and
+  `TauCeti.FormalScheme.Coh.closedUnderFiniteProducts`. Only closure under kernels uses that `X` is
+  locally noetherian.
 * `TauCeti.FormalScheme.Coh.ker_mem`, `TauCeti.FormalScheme.Coh.coker_mem`,
   `TauCeti.FormalScheme.Coh.image_mem`: kernels, cokernels and images of maps of coherent modules,
   formed in `X.Modules`, are coherent.
 * `TauCeti.FormalScheme.cohAbelian`: `Coh X` is abelian. Its preadditive structure is the one of a
-  full subcategory of `X.Modules`.
+  full subcategory of `X.Modules`, and the inclusion `TauCeti.FormalScheme.Coh.ι X` preserves finite
+  limits and colimits by `CategoryTheory.ObjectProperty.preservesFiniteLimits_ι` and
+  `CategoryTheory.ObjectProperty.preservesFiniteColimits_ι`.
 
 ## References
 
@@ -64,12 +67,6 @@ variable (X : FormalScheme.{u})
 /-- The cokernel of a map of coherent `𝒪_X`-modules is coherent. -/
 instance Coh.closedUnderCokernels : (isFinitePresentation X.ringCatSheaf).IsClosedUnderCokernels :=
   isClosedUnderCokernels_isFinitePresentation X.sheaf
-
-/-- An extension of coherent `𝒪_X`-modules is coherent: the middle term of a short exact sequence of
-`𝒪_X`-modules whose outer terms are coherent is coherent. -/
-instance Coh.closedUnderExtensions :
-    (isFinitePresentation X.ringCatSheaf).IsClosedUnderExtensions :=
-  isClosedUnderExtensions_isFinitePresentation X.sheaf
 
 /-- The cokernel of a map from an `𝒪_X`-module of finite type to a coherent one, formed in all
 `𝒪_X`-modules, is coherent. In particular cokernels of maps of coherent modules are coherent. -/
@@ -113,15 +110,18 @@ variable (X)
 instance closedUnderKernels : (isFinitePresentation X.ringCatSheaf).IsClosedUnderKernels :=
   isClosedUnderKernels_isFinitePresentation X.sheaf
 
-variable {X} {F G : X.Modules} [hF : F.IsFinitePresentation] [hG : G.IsFinitePresentation]
-  (f : F ⟶ G)
+variable {X} {F G : X.Modules}
 
 /-- The kernel of a map of coherent `𝒪_X`-modules, formed in all `𝒪_X`-modules, is coherent. -/
-instance ker_mem : (kernel f).IsFinitePresentation :=
+instance ker_mem [hF : F.IsFinitePresentation] [hG : G.IsFinitePresentation] (f : F ⟶ G) :
+    (kernel f).IsFinitePresentation :=
   (isFinitePresentation X.ringCatSheaf).prop_kernel f hF hG
 
-/-- The image of a map of coherent `𝒪_X`-modules, formed in all `𝒪_X`-modules, is coherent. -/
-instance image_mem : (Abelian.image f).IsFinitePresentation :=
+/-- The image of a map from an `𝒪_X`-module of finite type to a coherent one, formed in all
+`𝒪_X`-modules, is coherent. In particular submodules of finite type of coherent modules are
+coherent. -/
+instance image_mem [F.IsFiniteType] [G.IsFinitePresentation] (f : F ⟶ G) :
+    (Abelian.image f).IsFinitePresentation :=
   ker_mem (cokernel.π f)
 
 end Coh
@@ -132,14 +132,6 @@ variable (X)
 the preadditive structure of a full subcategory of `X.Modules`. -/
 noncomputable instance cohAbelian : Abelian X.Coh :=
   inferInstanceAs (Abelian (isFinitePresentation X.ringCatSheaf).FullSubcategory)
-
-/-- The inclusion of coherent modules in all `𝒪_X`-modules preserves finite limits. -/
-instance Coh.preservesFiniteLimits_ι : PreservesFiniteLimits (Coh.ι X) :=
-  ObjectProperty.preservesFiniteLimits_ι _
-
-/-- The inclusion of coherent modules in all `𝒪_X`-modules preserves finite colimits. -/
-instance Coh.preservesFiniteColimits_ι : PreservesFiniteColimits (Coh.ι X) :=
-  ObjectProperty.preservesFiniteColimits_ι _
 
 /-- The preadditive structure of the abelian category `Coh X` is that of a full subcategory of
 `X.Modules`: morphisms of coherent modules are added as morphisms of `𝒪_X`-modules. -/

@@ -100,7 +100,7 @@ theorem IsFinitelySpannedNear.of_eq_map [Fintype J] {N' : ∀ y ∈ V,
   rw [h y (hWV hy), ← hq y hy, Submodule.map_span, ← Set.range_comp]
   congr 2
   funext l i
-  refine (germ_sum_mul_map y (homOfLE hWV) hy (q l) fun j ↦ r j i).trans ?_
+  refine (germ_sum_mul_map R.obj (homOfLE hWV) hy (q l) fun j ↦ r j i).trans ?_
   simp [Fintype.linearCombination_apply, hρ y (hWV hy)]
 
 /-- The germs of the coordinates of a standard basis vector of `R(U)ᴵ`. -/
@@ -189,9 +189,9 @@ theorem sum_smul_map_eq_zero_iff (s : I → M.val.obj (op U)) (f : V ⟶ U)
   · refine TopCat.Presheaf.section_ext ⟨M.val.presheaf, M.isSheaf⟩ V _ _ fun y hy ↦ ?_
     exact (h y hy).trans (Eq.trans (H y hy) (map_zero _).symm)
 
-/-- Relations between germs spread out: a relation `c` between the germs at `x` of the sections `s i`
-is the germ of a family `c'` of sections of `R` near `x` whose germs are relations between the germs
-of the `s i` at every point. By `sum_smul_map_eq_zero_iff`, `c'` is a relation between sections. -/
+/-- Relations between germs spread out: a relation `c` between the germs at `x` of the sections
+`s i` is the germ of a family `c'` of sections of `R` near `x` whose germs are relations between the
+germs of the `s i` at every point. By `sum_smul_map_eq_zero_iff`, `c'` is a relation between sections. -/
 theorem exists_germ_eq_and_forall_mem_germRelations (s : I → M.val.obj (op U)) (f : V ⟶ U)
     (hx : x ∈ V) {c : I → ↑(TopCat.Presheaf.stalk R.obj x)}
     (hc : c ∈ germRelations s x (f.le hx)) :

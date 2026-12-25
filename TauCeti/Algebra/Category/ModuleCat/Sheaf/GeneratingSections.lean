@@ -394,9 +394,9 @@ whose value over any object is the restriction of `s k`. -/
 theorem _root_.SheafOfModules.LocallyGenerates.generatingSections_s_eval {I : Type u} [Fintype I]
     [HasSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
     {T : C} (hT : IsTerminal T) {s : I → M.val.obj (Opposite.op T)} (h : M.LocallyGenerates s)
-    (k : I) (Z : Cᵒᵖ) :
-    ((h.generatingSections hT).s (cast (h.generatingSections_I hT).symm k)).eval Z =
-      M.val.map (hT.from Z.unop).op (s k) :=
+    (k : (h.generatingSections hT).I) (Z : Cᵒᵖ) :
+    ((h.generatingSections hT).s k).eval Z =
+      M.val.map (hT.from Z.unop).op (s (cast (h.generatingSections_I hT) k)) :=
   (rfl)
 
 /-- The generating sections defined by finitely many sections over a terminal object are finite in

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Ring.FilteredColimits
 public import Mathlib.Topology.Sheaves.Stalks
 
 /-!
@@ -17,7 +18,8 @@ neighbourhoods allow finitary operations on sections to descend to stalks.
 If the objects carry a multiplication preserved by the morphisms, then likewise a factorization
 `s_x = a * t_x` of the germ of a section `s`, with `t` a section and `a` an element of the stalk,
 lifts to a factorization `s = r * t` on one neighbourhood of `x`
-(`TopCat.Presheaf.exists_germ_eq_and_mul_map_eq`).
+(`TopCat.Presheaf.exists_germ_eq_and_mul_map_eq`). For commutative rings, germs commute with finite
+combinations of sections (`TopCat.Presheaf.germ_sum_mul_map`).
 -/
 
 public section
@@ -94,5 +96,14 @@ theorem exists_germ_eq_and_mul_map_eq [∀ A, Mul (CC A)]
   obtain ⟨V', hxV', k, i, e⟩ := P.germ_eq x hxV hxU _ s h
   refine ⟨V', hxV', i, k ≫ homOfLE hVW, P.map k.op r, P.germ_res_apply k x hxV' r, ?_⟩
   rw [← e, map_mul, op_comp, P.map_comp, ConcreteCategory.comp_apply]
+
+omit [Finite ι] in
+/-- The germ of a combination of sections of a presheaf of commutative rings over an open `U`, with
+coefficients over a smaller open `V`, is the combination of their germs. -/
+theorem germ_sum_mul_map (S : X.Presheaf CommRingCat.{u}) [Fintype ι] {U V : Opens X} (f : V ⟶ U)
+    (hx : x ∈ V) (c : ι → S.obj (op V)) (s : ι → S.obj (op U)) :
+    S.germ V x hx (∑ i, c i * S.map f.op (s i)) =
+      ∑ i, S.germ V x hx (c i) * S.germ U x (f.le hx) (s i) := by
+  simp only [map_sum, map_mul, germ_res_apply]
 
 end TopCat.Presheaf

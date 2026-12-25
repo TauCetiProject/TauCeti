@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
+public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Presentation
 public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Instances
 public import TauCeti.AlgebraicGeometry.Modules.Localization
@@ -28,10 +28,8 @@ The forward implication uses Mathlib's `presentationTilde`, whose generating and
 families are precisely those of the module presentation. For the converse, finite local sheaf
 presentations can be refined to basic opens. A finite global presentation on an affine scheme
 gives a finite module presentation, and Mathlib's localization descent glues these finite
-presentations of modules. The analogous finite-type comparison supplies ambient cokernel
-closure for maps from quasicoherent sheaves of finite type to finitely presented sheaves.
-Over a Noetherian ring, ambient kernels of maps from quasicoherent sheaves of finite type
-to quasicoherent sheaves are also finitely presented.
+presentations of modules. Over a Noetherian ring, ambient kernels of maps from quasicoherent sheaves
+of finite type to quasicoherent sheaves are finitely presented.
 This supplies the affine algebraic description of coherent sheaves on locally Noetherian
 schemes without imposing a Noetherian hypothesis on the affine result.
 

@@ -7,9 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Presentation
-public import TauCeti.AlgebraicGeometry.Modules.Restriction.FiniteType
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.FinitePresentationDescent
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Basic
 
 /-!
 # Restriction criteria for finitely presented modules on schemes
@@ -19,10 +17,6 @@ Conversely, finite presentation can be checked on restrictions to any open cover
 open contained in a member of the cover carries a finite global presentation, and these
 presentations descend. This is the finite-presentation analogue of
 `TauCeti.AlgebraicGeometry.isFiniteType_of_isFiniteType_restrict`.
-
-The cokernel of a morphism from a module of finite type to a finitely presented module is finitely
-presented on every scheme (`AlgebraicGeometry.Scheme.Modules.isFinitePresentation_cokernel`), as
-over any sheaf of commutative rings.
 -/
 
 public section
@@ -98,12 +92,5 @@ theorem isFinitePresentation_restrict_iSup {X : Scheme.{u}} (M : X.Modules) {ι 
       (((restrictFunctorComp f (U i).ι).app M).symm ≪≫
         (restrictFunctorCongr (V.ι.resLE_comp_ι le_rfl)).app M ≪≫
         (restrictFunctorComp (W i).ι V.ι).app M) this
-
-/-- The cokernel of a morphism from a module of finite type to a finitely presented module is
-finitely presented, on every scheme. This is `SheafOfModules.isFinitePresentation_cokernel`, which
-instance search does not find on its own because `X.Modules` is not reducible. -/
-instance isFinitePresentation_cokernel {X : Scheme.{u}} {M N : X.Modules} (f : M ⟶ N)
-    [M.IsFiniteType] [N.IsFinitePresentation] : (cokernel f).IsFinitePresentation :=
-  SheafOfModules.isFinitePresentation_cokernel (R := X.sheaf) f
 
 end AlgebraicGeometry.Scheme.Modules

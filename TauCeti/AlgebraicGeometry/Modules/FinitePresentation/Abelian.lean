@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Presentation
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.FiniteType
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
@@ -41,9 +41,10 @@ scheme, coherent sheaves therefore form a weak Serre subcategory of all `𝒪_X`
 properties are recorded for `Scheme.Modules.isFinitePresentation`, finite presentation as a
 property of objects of `X.Modules`, for use in the derived category of `𝒪_X`-modules.
 
-The public import `TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Basic` supplies cokernel and
-extension closure, and `TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation`,
-transitively through `Modules.Biprod`, zero and finite-product closure on every scheme. Together with kernel closure on locally Noetherian schemes, the public imports
+The public import `TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Presentation` supplies cokernel
+and extension closure, and `TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation`,
+transitively through `Modules.Biprod`, zero and finite-product closure on every scheme. Together with
+kernel closure on locally Noetherian schemes, the public imports
 `TauCeti.CategoryTheory.ObjectProperty.Kernels` and `Mathlib.CategoryTheory.Abelian.Subcategory`
 supply the generic instances for an abelian full subcategory whose inclusion preserves finite
 limits and finite colimits.
@@ -88,6 +89,13 @@ instance isClosedUnderKernels_isFinitePresentation (X : Scheme.{u}) [IsLocallyNo
     have := hN
     exact (SheafOfModules.isFinitePresentation X.ringCatSheaf).prop_of_iso
       (limit.isoLimitCone ⟨k, hk⟩) (isFinitePresentation_kernel f)
+
+/-- The cokernel of a morphism from a module of finite type to a finitely presented module is
+finitely presented, on every scheme. This is `SheafOfModules.isFinitePresentation_cokernel`, which
+instance search does not find on its own because `X.Modules` is not reducible. -/
+instance isFinitePresentation_cokernel {X : Scheme.{u}} {M N : X.Modules} (f : M ⟶ N)
+    [M.IsFiniteType] [N.IsFinitePresentation] : (cokernel f).IsFinitePresentation :=
+  SheafOfModules.isFinitePresentation_cokernel (R := X.sheaf) f
 
 /-- On a locally Noetherian scheme, let `P` be a property of `𝒪_X`-modules that passes from any
 two terms of a short exact sequence of finitely presented modules to the third. If `P` holds for

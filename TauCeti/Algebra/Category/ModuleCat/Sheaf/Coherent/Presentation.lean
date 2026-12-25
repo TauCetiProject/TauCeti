@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Relations
+public import Mathlib.CategoryTheory.ObjectProperty.Extensions
+public import Mathlib.CategoryTheory.ObjectProperty.Kernels
 import TauCeti.Algebra.Category.ModuleCat.Kernels
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 import TauCeti.LinearAlgebra.Exact
@@ -39,6 +41,10 @@ follows by linear algebra in the stalks.
   `SheafOfModules.IsFinitePresentation.of_exact_of_mono_of_epi`: the quotient of a sheaf of modules
   of finite presentation by the image of one of finite type is of finite presentation, and so is an
   extension of sheaves of modules of finite presentation.
+* `SheafOfModules.isFinitePresentation_cokernel`,
+  `SheafOfModules.isClosedUnderCokernels_isFinitePresentation`,
+  `SheafOfModules.isClosedUnderExtensions_isFinitePresentation`: the same statements as instances
+  for cokernels and as closure properties.
 
 ## References
 
@@ -74,7 +80,8 @@ private abbrev overScalar (Y : Over U) (a : R.obj.obj (op Y.left)) :
 standard sections. -/
 private noncomputable def freeComb (Y : Over U) (a : I → R.obj.obj (op Y.left)) :
     (free (R := (TauCeti.SheafOfModules.ringCatSheaf R).over U) I).val.obj (op Y) :=
-  ∑ k, overScalar Y (a k) • (freeSection (R := (TauCeti.SheafOfModules.ringCatSheaf R).over U) k).eval (op Y)
+  ∑ k, overScalar Y (a k) •
+    (freeSection (R := (TauCeti.SheafOfModules.ringCatSheaf R).over U) k).eval (op Y)
 
 /-- Every section of `Rᴵ` is a combination of the standard sections, in a unique way. -/
 private theorem freeComb_bijective (Y : Over U) :
@@ -188,7 +195,7 @@ private theorem exists_locallyGenerates_kernel {J : Type*} [Fintype J] (Y : Over
   obtain ⟨V, hxV, a, b, hab⟩ := germ_eq_family R.obj hxW hx
     (fun i ↦ ∑ j, d j * R.obj.map (homOfLE hWZ ≫ g.left).op (r j i)) c fun i ↦ by
       rw [← congrFun hd i]
-      exact (germ_sum_mul_map x (homOfLE hWZ ≫ g.left) hxW d fun j ↦ r j i).trans
+      exact (germ_sum_mul_map R.obj (homOfLE hWZ ≫ g.left) hxW d fun j ↦ r j i).trans
         (by simp [Fintype.linearCombination_apply])
   refine ⟨V, b, (Sieve.overEquiv_iff _ b).mpr (combinationSieve_apply.mpr
     ⟨fun j ↦ R.obj.map a.op (d j), ?_⟩), hxV⟩
@@ -243,7 +250,7 @@ private theorem exists_span_eq_germRelations_of_locallyGenerates {J : Type*} [Fi
   refine Eq.trans ?_ ((congrArg (germ R.obj V y hyV) (congrFun hcoef i)).trans
     (germ_res_apply R.obj b y hyV (c' i)))
   exact Eq.trans (by simp [Fintype.linearCombination_apply])
-    (germ_sum_mul_map y (b ≫ homOfLE hWY) hyV d fun j ↦ r j i).symm
+    (germ_sum_mul_map R.obj (b ≫ homOfLE hWY) hyV d fun j ↦ r j i).symm
 
 end Kernel
 
@@ -459,5 +466,40 @@ theorem IsFinitePresentation.of_exact_of_mono_of_epi (hS : S.Exact) [Mono S.f] [
   · exact (hbc y hy).1 ▸ (h₃ y (hW₃ hy)).2.trans (germRelations_def _ _)
 
 end Exact
+
+section Closure
+
+/-- The cokernel of a map from a sheaf of modules of finite type to one of finite presentation is of
+finite presentation. -/
+instance isFinitePresentation_cokernel
+    {M N : SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf R)} (f : M ⟶ N)
+    [M.IsFiniteType] [N.IsFinitePresentation] : (cokernel f).IsFinitePresentation :=
+  IsFinitePresentation.of_exact_of_epi (ShortComplex.exact_of_g_is_cokernel
+    (.mk f (cokernel.π f) (cokernel.condition f)) (cokernelIsCokernel f))
+
+variable (R)
+
+/-- The cokernel of a map of sheaves of modules of finite presentation is of finite presentation. -/
+instance isClosedUnderCokernels_isFinitePresentation :
+    (isFinitePresentation (TauCeti.SheafOfModules.ringCatSheaf R)).IsClosedUnderCokernels where
+  cokernels_le := by
+    rintro _ (@⟨M, N, f, k, hk, hM, hN⟩)
+    have : M.IsFinitePresentation := hM
+    have : N.IsFinitePresentation := hN
+    have : Epi k.π := epi_of_isColimit_cofork hk
+    exact IsFinitePresentation.of_exact_of_epi (ShortComplex.exact_of_g_is_cokernel
+      (.mk f k.π k.condition) (hk.ofIsoColimit (isoOfπ k)))
+
+/-- An extension of sheaves of modules of finite presentation is of finite presentation. -/
+instance isClosedUnderExtensions_isFinitePresentation :
+    (isFinitePresentation (TauCeti.SheafOfModules.ringCatSheaf R)).IsClosedUnderExtensions where
+  prop_X₂_of_shortExact {S} hS h₁ h₃ := by
+    have : S.X₁.IsFinitePresentation := h₁
+    have : S.X₃.IsFinitePresentation := h₃
+    have := hS.mono_f
+    have := hS.epi_g
+    exact IsFinitePresentation.of_exact_of_mono_of_epi hS.exact
+
+end Closure
 
 end SheafOfModules

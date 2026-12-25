@@ -19,6 +19,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.Flat.Localization
+import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
@@ -38,7 +39,8 @@ along exact sequences `M₁ → M₂ → M₃`: from generators of `M₁` and re
 relations in `M₃` (`Function.Exact.ker_linearCombination_comp`), from relations in `M₁` and `M₃` one
 gets those of an extension (`Function.Exact.span_range_sumElim_eq_ker_sumElim`), and from generators
 of `M₂` and relations in `M₃` one gets generators of `M₁`
-(`Function.Exact.span_range_eq_top_of_injective`) when `M₁ → M₂` is injective. Relations between elements of a ring are preserved by flat base change
+(`Function.Exact.span_range_eq_top_of_injective`) when `M₁ → M₂` is injective. Relations between
+elements of a ring are preserved by flat base change
 (`Fintype.span_algebraMap_eq_ker_linearCombination`).
 -/
 
@@ -246,56 +248,33 @@ theorem Function.Exact.span_range_sumElim_eq_ker_sumElim {ι' : Type*} [Fintype 
     Submodule.span R (Set.range (Sum.elim (fun j ↦ Sum.elim (r j) (-c j))
       fun l ↦ Sum.elim (0 : ι → R) (q l))) =
         LinearMap.ker (Fintype.linearCombination R (Sum.elim v (f ∘ u))) := by
-  have h (a : ι → R) (b : ι' → R) :
-      Fintype.linearCombination R (Sum.elim v (f ∘ u)) (Sum.elim a b) =
-        Fintype.linearCombination R v a + f (Fintype.linearCombination R u b) := by
-    simp [Fintype.linearCombination_apply]
-  refine le_antisymm (Submodule.span_le.mpr ?_) fun d hd ↦ ?_
-  · rintro _ ⟨j | l, rfl⟩
-    · exact (h _ _).trans (by rw [map_neg, map_neg, hc, add_neg_cancel])
-    · have hl : q l ∈ LinearMap.ker (Fintype.linearCombination R u) :=
-        hq ▸ Submodule.subset_span ⟨l, rfl⟩
-      exact (h _ _).trans (by rw [LinearMap.mem_ker.mp hl, map_zero, map_zero, add_zero])
-  obtain ⟨a, b, rfl⟩ : ∃ a b, d = Sum.elim a b := ⟨_, _, (Sum.elim_comp_inl_inr d).symm⟩
-  rw [LinearMap.mem_ker, h] at hd
-  -- the first component is a relation between the `g (v k)`, hence a combination of the `r j`
-  have ha : a ∈ Submodule.span R (Set.range r) := by
-    rw [hr, ← g.comp_fintypeLinearCombination]
-    refine (congrArg g (eq_neg_of_add_eq_zero_left hd)).trans ?_
-    rw [map_neg, hfg.apply_apply_eq_zero, neg_zero]
-  -- the same combination `(a, -e)` of the `(r j, -c j)` is a relation
-  obtain ⟨e, he, hae⟩ : ∃ e, f (Fintype.linearCombination R u e) = Fintype.linearCombination R v a ∧
-      Sum.elim a (-e) ∈ Submodule.span R (Set.range fun j ↦ Sum.elim (r j) (-c j)) := by
-    clear hd
-    induction ha using Submodule.span_induction with
-    | mem _ h =>
-      obtain ⟨j, rfl⟩ := h
-      exact ⟨c j, hc j, Submodule.subset_span ⟨j, rfl⟩⟩
-    | zero => exact ⟨0, by simp, by simp⟩
-    | add a a' _ _ h h' =>
-      obtain ⟨⟨e, he, hm⟩, e', he', hm'⟩ := And.intro h h'
-      refine ⟨e + e', by simp [he, he'], ?_⟩
-      convert Submodule.add_mem _ hm hm' using 1
-      ext (i | i) <;> simp [add_comm]
-    | smul z a _ h =>
-      obtain ⟨e, he, hm⟩ := h
-      refine ⟨z • e, by simp [he], ?_⟩
-      convert Submodule.smul_mem _ z hm using 1
-      ext (i | i) <;> simp
-  -- the difference `(0, b + e)` is a combination of the `(0, q l)`
-  have hb : b + e ∈ Submodule.span R (Set.range q) := by
-    rw [hq, LinearMap.mem_ker]
-    exact hf (by rw [map_zero, map_add, map_add, he, add_comm, hd])
-  have hz : Sum.elim a b = Sum.elim a (-e) + Sum.elim (0 : ι → R) (b + e) := by
-    ext (i | i) <;> simp
-  rw [hz, Set.Sum.elim_range, Submodule.span_union]
-  refine Submodule.add_mem_sup hae ?_
-  let i₂ : (ι' → R) →ₗ[R] (ι ⊕ ι' → R) :=
-    (LinearEquiv.sumArrowLequivProdArrow ι ι' R R).symm.toLinearMap ∘ₗ LinearMap.inr R _ _
-  have hi₂ (b : ι' → R) : i₂ b = Sum.elim (0 : ι → R) b := by
-    ext (i | i) <;> simp [i₂]
-  have h' := Submodule.mem_map_of_mem (f := i₂) hb
-  rwa [Submodule.map_span, ← Set.range_comp, hi₂, funext (f := i₂ ∘ q) fun l ↦ hi₂ (q l)] at h'
+  -- the general description of the relations of an extension, in pairs `(b, a)` of coefficients
+  have hK := TauCeti.ker_coprod_eq_map_prod_top hf hfg.linearMap_comp_eq_zero
+    (Fintype.linearCombination R u) ((Finsupp.range_linearCombination R).trans hr)
+    (g.comp_fintypeLinearCombination v) (X := Finsupp.linearCombination R c) (by ext j; simp [hc])
+  let e : ((ι' → R) × (ι → R)) ≃ₗ[R] (ι ⊕ ι' → R) :=
+    (LinearEquiv.prodComm R _ _).trans (LinearEquiv.sumArrowLequivProdArrow ι ι' R R).symm
+  have he (x : (ι' → R) × (ι → R)) : e x = Sum.elim x.2 x.1 := by
+    obtain ⟨b, a⟩ := x
+    ext (i | i) <;> simp [e]
+  have hker : LinearMap.ker (Fintype.linearCombination R (Sum.elim v (f ∘ u))) =
+      (LinearMap.ker ((f ∘ₗ Fintype.linearCombination R u).coprod
+        (Fintype.linearCombination R v))).map e.toLinearMap := by
+    have h : Fintype.linearCombination R (Sum.elim v (f ∘ u)) ∘ₗ e.toLinearMap =
+        (f ∘ₗ Fintype.linearCombination R u).coprod (Fintype.linearCombination R v) :=
+      LinearMap.ext fun x ↦ by simp [he, Fintype.linearCombination_apply, add_comm]
+    rw [← h, LinearMap.ker_comp, Submodule.map_comap_eq_of_surjective e.surjective]
+  rw [hker, hK, ← hq, LinearMap.prod_eq_sup_map, Submodule.map_sup, Submodule.map_sup, sup_comm,
+    Set.Sum.elim_range, Submodule.span_union]
+  congr 1
+  · rw [← Submodule.map_comp, ← Submodule.map_comp, Submodule.map_top,
+      ← Finsupp.range_linearCombination]
+    congr 1
+    ext j (i | i) <;> simp [he]
+  · rw [← Submodule.map_comp, ← Submodule.map_comp, Submodule.map_span, ← Set.range_comp]
+    congr 2
+    funext l
+    ext (i | i) <;> simp [he]
 
 /-- Let the `r j` span the relations between the `v i`. The relations between the combinations
 `∑ i, a k i • v i` are the first components of the common relations, over all `i`, between the
@@ -341,9 +320,8 @@ theorem Fintype.span_algebraMap_eq_ker_linearCombination {A B : Type*} [CommRing
           (Algebra.linearMap A B).compLeft ι v = fun i ↦ algebraMap A B (v i) := by
         ext i
         simp
-      have h' := Submodule.mem_map_of_mem (f := (Algebra.linearMap A B).compLeft ι) h
-      rw [Submodule.map_span, ← Set.range_comp, hmap,
-        funext (f := (Algebra.linearMap A B).compLeft ι ∘ r) fun j ↦ hmap (r j)] at h'
+      have h' := Submodule.apply_mem_span_image_of_mem_span ((Algebra.linearMap A B).compLeft ι) h
+      simp only [← Set.range_comp, Function.comp_def, hmap] at h'
       exact Submodule.span_le_restrictScalars A B _ h'
     have hb' : b = ∑ j, y j • fun i ↦ algebraMap A B (c i j) := by
       ext i
