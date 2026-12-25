@@ -81,9 +81,9 @@ private theorem signedChecked_T_last_mul_strandIncl_single_snoc_apply
       ((q⁻¹ : Rˣ) : R) * signedChecked pos q x (single w 1) w *
         crossingDiag pos q (w (Fin.last n)) c := by
   have hj : BraidGroup.strand (Fin.last n : Fin (n + 2 - 1)) = (Fin.last n).castSucc :=
-    Fin.ext (by simp)
+    BraidGroup.strand_eq_castSucc _
   have hk : BraidGroup.strandSucc (Fin.last n : Fin (n + 2 - 1)) = Fin.last (n + 1) :=
-    Fin.ext (by simp)
+    BraidGroup.strandSucc_eq_succ _
   have hswap : Fin.snoc w c ∘ Equiv.swap (Fin.last n).castSucc (Fin.last (n + 1)) =
       Fin.snoc (update w (Fin.last n) c) (w (Fin.last n)) := by
     rw [Equiv.comp_swap_eq_update]

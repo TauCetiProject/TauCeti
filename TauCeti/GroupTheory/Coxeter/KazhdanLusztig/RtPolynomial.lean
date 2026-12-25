@@ -360,10 +360,16 @@ theorem BruhatLE.rtPolynomial_eq_X {u w : W} (h : cs.BruhatLE u w)
 theorem rtPolynomial_one_simple_mul_simple_mul_simple {i j : B}
     (hlen : cs.length (cs.simple i * cs.simple j * cs.simple i) = 3) :
     cs.rtPolynomial 1 (cs.simple i * cs.simple j * cs.simple i) = X ^ 3 + X := by
-  have hst := cs.length_simple_mul_simple_of_length_three hlen
-  have hi := cs.isRightDescent_simple_mul_simple_mul_simple hlen
-  have hj := cs.isRightDescent_simple_mul_simple hst
-  have hji := cs.not_bruhatLE_simple_of_length_mul_eq_two hst
+  have hred : cs.IsReduced [i, j, i] := by
+    simpa [IsReduced, wordProd_cons, mul_assoc] using hlen
+  have hst : cs.length (cs.simple i * cs.simple j) = 2 := by
+    simpa [wordProd_cons] using (hred.take 2).eq
+  have hi : cs.IsRightDescent (cs.simple i * cs.simple j * cs.simple i) i := by
+    simpa [wordProd_cons, mul_assoc] using hred.isRightDescent_wordProd_concat (ω := [i, j])
+  have hj : cs.IsRightDescent (cs.simple i * cs.simple j) j := by
+    simpa [wordProd_cons] using (hred.take 2).isRightDescent_wordProd_concat (ω := [i])
+  have hji : ¬cs.BruhatLE (cs.simple j) (cs.simple i) := fun h => by
+    simp [cs.simple_bruhatLE_simple_iff.mp h] at hst
   have hs : cs.BruhatLE (cs.simple i) (cs.simple i * cs.simple j) :=
     (cs.bruhatStep_mul_simple j (by simp [hst])).bruhatLE
   have h₁ := hs.rtPolynomial_eq_X (by simp [hst])

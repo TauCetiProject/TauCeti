@@ -187,12 +187,9 @@ theorem isPos_weylGroupToPerm_iff_typeAWeylGroupEquiv (w : P.weylGroup) (i : b.s
         P.typeAWeylGroupEquiv b e he w (e i).succ := by
   have hdesc := P.isRightDescent_typeAWeylGroupEquiv_iff b e he w i
   set σ := P.typeAWeylGroupEquiv b e he w
-  rw [isRightDescent_permCoxeterSystem_iff, isRightDescent_weylCoxeterSystem_iff] at hdesc
+  rw [isRightDescent_permCoxeterSystem_succ_iff, isRightDescent_weylCoxeterSystem_iff] at hdesc
   have hne : σ (e i).castSucc ≠ σ (e i).succ := σ.injective.ne Fin.castSucc_lt_succ.ne
-  rw [← not_iff_not, ← hdesc, not_lt]
-  -- The two letters of the transposition are the strands it crosses.
-  rw [BraidGroup.strand_eq_castSucc, BraidGroup.strandSucc_eq_succ,
-    le_iff_lt_or_eq, or_iff_left hne.symm]
+  rw [← not_iff_not, ← hdesc, not_lt, le_iff_lt_or_eq, or_iff_left hne.symm]
 
 /-- **The marked isomorphism identifies the Bruhat order on the Weyl group with the Bruhat order
 on permutations.** -/

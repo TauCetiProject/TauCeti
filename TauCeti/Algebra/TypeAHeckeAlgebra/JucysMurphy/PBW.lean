@@ -95,11 +95,9 @@ theorem additiveJucysMurphy_eq_smul_sum_Tw_swap (k : Fin n) :
       congr 2
       · apply Finset.sum_congr rfl
         intro j _
-        have hs : strand (n := n + 1) i = i.castSucc := Fin.ext (by simp)
-        have ht : strandSucc (n := n + 1) i = i.succ := Fin.ext (by simp)
         have hjcast : j.castLE (Nat.le_of_lt i.castSucc.isLt) =
             j.castSucc.castLE (Nat.le_of_lt i.succ.isLt) := Fin.ext (by simp)
-        simpa only [hs, ht, hjcast] using
+        simpa only [strand_eq_castSucc, strandSucc_eq_succ, hjcast] using
           T_mul_Tw_swap_mul_T (q := q) (n := n + 1) i
             (j.castLE (Nat.le_of_lt i.castSucc.isLt))
             (by simpa only [Fin.lt_def, val_strand, Fin.val_castLE] using j.isLt)

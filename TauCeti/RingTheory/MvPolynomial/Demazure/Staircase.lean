@@ -164,9 +164,7 @@ private theorem wordOperator_apply_eq (R : Type*) [CommRing R] {n : ℕ}
   | cons r ω ih =>
     simp only [wordOperator, List.map_cons, List.prod_cons, mul_apply_eq_comp,
       demazureSymmetric_apply] at ih ⊢
-    have hs : strand (n := n + 1) r = r.castSucc := Fin.ext (by simp)
-    have ht : strandSucc (n := n + 1) r = r.succ := Fin.ext (by simp)
-    simpa only [hs, ht] using
+    simpa only [strand_eq_castSucc, strandSucc_eq_succ] using
       congrArg (demazure R (Fin.castSucc_lt_succ (i := r)).ne) ih
 
 private theorem triangularWord_reduced (n : ℕ) :

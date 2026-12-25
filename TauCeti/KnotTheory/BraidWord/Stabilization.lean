@@ -77,12 +77,6 @@ private theorem getElem_stabilize_last :
   rw [List.getElem_append_right (by simp)]
   simp
 
-private theorem strand_last : strand (n := n + 2) (Fin.last n) = (Fin.last n).castSucc :=
-  Fin.ext (by simp)
-
-private theorem strandSucc_last : strandSucc (n := n + 2) (Fin.last n) = Fin.last (n + 1) :=
-  Fin.ext (by simp)
-
 /-- The old crossings of the stabilized word, in its crossing numbering. -/
 private abbrev oldCrossing (j : Fin w.length) : Fin (w.stabilize ε).length :=
   w.stabilizeCrossingEquiv ε j.castSucc
@@ -131,8 +125,9 @@ private theorem crossingsAt_stabilize_castSucc (p : Fin (n + 1)) :
         strandSucc_castSucc, Fin.castSucc_inj, List.mem_append, List.mem_map,
         (w.oldCrossing_injective ε).eq_iff, exists_eq_right]
       split_ifs <;> simp [w.oldCrossing_ne_newCrossing ε]
-    · simp only [mem_crossingsAt, getElem_stabilize_last, strand_last, strandSucc_last,
-        Fin.castSucc_inj, List.mem_append, List.mem_map, Fin.castSucc_ne_last]
+    · simp only [mem_crossingsAt, getElem_stabilize_last, strand_eq_castSucc,
+        strandSucc_eq_succ, Fin.succ_last, Fin.castSucc_inj, List.mem_append, List.mem_map,
+        Fin.castSucc_ne_last]
       split_ifs with hp <;>
         simp [hp]
 
@@ -146,7 +141,8 @@ private theorem crossingsAt_stabilize_last :
       strandSucc_castSucc, List.mem_singleton, w.oldCrossing_ne_newCrossing ε, iff_false]
     simp [Fin.ext_iff]
     omega
-  · simp only [mem_crossingsAt, getElem_stabilize_last, strandSucc_last, List.mem_singleton]
+  · simp only [mem_crossingsAt, getElem_stabilize_last, strandSucc_eq_succ, Fin.succ_last,
+      List.mem_singleton]
     simp
 
 /-- On an old strand position other than the last, the stabilized word passes through the old
@@ -210,22 +206,22 @@ private theorem outgoingSlot_stabilize_oldCrossing {j : Fin w.length} {p : Fin (
 private theorem incomingSlot_stabilize_newCrossing_castSucc :
     (w.stabilize ε).incomingSlot (w.newCrossing ε) (Fin.last n).castSucc = 3 := by
   have hs := (w.stabilize ε).incomingSlot_strand (w.newCrossing ε)
-  rwa [getElem_stabilize_last, strand_last] at hs
+  rwa [getElem_stabilize_last, strand_eq_castSucc] at hs
 
 private theorem outgoingSlot_stabilize_newCrossing_castSucc :
     (w.stabilize ε).outgoingSlot (w.newCrossing ε) (Fin.last n).castSucc = 2 := by
   have hs := (w.stabilize ε).outgoingSlot_strand (w.newCrossing ε)
-  rwa [getElem_stabilize_last, strand_last] at hs
+  rwa [getElem_stabilize_last, strand_eq_castSucc] at hs
 
 private theorem incomingSlot_stabilize_newCrossing_last :
     (w.stabilize ε).incomingSlot (w.newCrossing ε) (Fin.last (n + 1)) = 0 := by
   have hs := (w.stabilize ε).incomingSlot_strandSucc (w.newCrossing ε)
-  rwa [getElem_stabilize_last, strandSucc_last] at hs
+  rwa [getElem_stabilize_last, strandSucc_eq_succ, Fin.succ_last] at hs
 
 private theorem outgoingSlot_stabilize_newCrossing_last :
     (w.stabilize ε).outgoingSlot (w.newCrossing ε) (Fin.last (n + 1)) = 1 := by
   have hs := (w.stabilize ε).outgoingSlot_strandSucc (w.newCrossing ε)
-  rwa [getElem_stabilize_last, strandSucc_last] at hs
+  rwa [getElem_stabilize_last, strandSucc_eq_succ, Fin.succ_last] at hs
 
 /-- The stabilized word has the old crossing-free positions except the last old one, which the new
 crossing involves. -/

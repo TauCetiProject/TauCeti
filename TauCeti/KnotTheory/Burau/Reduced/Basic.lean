@@ -594,7 +594,7 @@ theorem det_burauColMatrix_submatrix_castSucc (n : ℕ) (t : R) :
   rw [Matrix.det_of_isLowerTriangular _ htri]
   have hdiag (i : Fin n) : burauColMatrix (n + 1) t i.castSucc i = t := by
     have h₁ : i.castSucc = BraidGroup.strand (n := n + 1) i :=
-      Fin.ext (by simp [BraidGroup.val_strand])
+      (BraidGroup.strand_eq_castSucc i).symm
     have h₂ : i.castSucc ≠ BraidGroup.strandSucc (n := n + 1) i := by
       simp [Fin.ext_iff, BraidGroup.val_strandSucc]
     simp only [burauColMatrix_apply, burauCol_apply, ite_eq_left h₁, ite_eq_right h₂, sub_zero]

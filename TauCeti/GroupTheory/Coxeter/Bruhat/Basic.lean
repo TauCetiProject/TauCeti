@@ -51,6 +51,8 @@ comparisons change when both endpoints are multiplied by the same simple reflect
 
 * `CoxeterSystem.BruhatLE.length_le` and `CoxeterSystem.BruhatLE.length_lt_of_ne`: the length is
   monotone along the order, and strictly monotone below the top.
+* `CoxeterSystem.BruhatLE.eq_of_length_le`: comparable elements are equal if the larger one is
+  not longer; `CoxeterSystem.simple_bruhatLE_simple_iff` is the case of simple reflections.
 * `CoxeterSystem.BruhatLE.antisymm`: **the Bruhat order is antisymmetric**, so together with
   reflexivity and transitivity it is a partial order.
 * `CoxeterSystem.bruhatPartialOrder_wellFoundedLT`: the Bruhat order is well-founded.
@@ -235,6 +237,11 @@ theorem BruhatLE.length_lt_of_ne (h : cs.BruhatLE u w) (hne : u ≠ w) : ℓ u <
   · exact absurd rfl hne
   · exact hs.length_lt.trans_le (BruhatLE.length_le hv)
 
+/-- Elements comparable in Bruhat order are equal if the larger one is not longer. -/
+theorem BruhatLE.eq_of_length_le (h : cs.BruhatLE u w) (hlen : ℓ w ≤ ℓ u) : u = w := by
+  by_contra hne
+  exact hlen.not_gt (h.length_lt_of_ne hne)
+
 /-- **The Bruhat order is antisymmetric**: a two-way chain cannot increase the length. -/
 theorem BruhatLE.antisymm (h₁ : cs.BruhatLE u w) (h₂ : cs.BruhatLE w u) : u = w := by
   by_contra hne
@@ -245,6 +252,12 @@ theorem BruhatLE.inv (h : cs.BruhatLE u w) : cs.BruhatLE u⁻¹ w⁻¹ :=
   Relation.ReflTransGen.lift (fun x : W => x⁻¹) (fun _ _ hs => BruhatStep.inv hs) u w h
 
 end
+
+/-- Simple reflections are comparable in Bruhat order only when they are equal. -/
+@[simp]
+theorem simple_bruhatLE_simple_iff {i j : B} :
+    cs.BruhatLE (cs.simple i) (cs.simple j) ↔ cs.simple i = cs.simple j :=
+  ⟨fun h => h.eq_of_length_le (by simp), fun h => h ▸ cs.bruhatLE_refl _⟩
 
 /-- **The Bruhat order is invariant under inversion**: `u⁻¹ ≤ w⁻¹` exactly when `u ≤ w`, since
 inverting a chain of edges term by term is an involution on chains. -/
@@ -532,36 +545,6 @@ theorem bruhatLE_wordProd_iff_mem {w : W} {ω : List B} (hω : cs.IsReduced ω) 
     cs.BruhatLE w (cs.wordProd ω) ↔ w ∈ ω.sublists.map cs.wordProd := by
   rw [cs.bruhatLE_iff_exists_sublist_wordProd_eq hω]
   simp only [List.mem_map, List.mem_sublists]
-
-/-- The first two letters of a reduced word `s t s` have length two. -/
-theorem length_simple_mul_simple_of_length_three {i j : B}
-    (hlen : cs.length (cs.simple i * cs.simple j * cs.simple i) = 3) :
-    cs.length (cs.simple i * cs.simple j) = 2 := by
-  have hred : cs.IsReduced [i, j, i] := by
-    simpa [IsReduced, wordProd_cons, mul_assoc] using hlen
-  simpa [wordProd_cons] using (hred.take 2).eq
-
-/-- The last letter of a reduced word `s t s` is a right descent. -/
-theorem isRightDescent_simple_mul_simple_mul_simple {i j : B}
-    (hlen : cs.length (cs.simple i * cs.simple j * cs.simple i) = 3) :
-    cs.IsRightDescent (cs.simple i * cs.simple j * cs.simple i) i := by
-  simp [IsRightDescent, cs.length_simple_mul_simple_of_length_three hlen, hlen]
-
-/-- The last letter of a reduced word `s t` is a right descent. -/
-theorem isRightDescent_simple_mul_simple {i j : B}
-    (hlen : cs.length (cs.simple i * cs.simple j) = 2) :
-    cs.IsRightDescent (cs.simple i * cs.simple j) j := by
-  simp [IsRightDescent, hlen]
-
-/-- The letters of a reduced two-letter word are incomparable in Bruhat order. -/
-theorem not_bruhatLE_simple_of_length_mul_eq_two {i j : B}
-    (hlen : cs.length (cs.simple i * cs.simple j) = 2) :
-    ¬cs.BruhatLE (cs.simple j) (cs.simple i) := by
-  intro h
-  have hne : cs.simple j ≠ cs.simple i := by
-    intro he
-    simp [he] at hlen
-  simpa using h.length_lt_of_ne hne
 
 variable {cs} in
 /-- **A standard parabolic subgroup is a lower set for the Bruhat order**: an element below an

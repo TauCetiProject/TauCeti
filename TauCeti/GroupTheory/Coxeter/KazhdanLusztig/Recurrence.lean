@@ -265,13 +265,16 @@ theorem pPolynomial_one_simple_mul_simple_mul_simple {i j : B}
     (hlen : cs.length (cs.simple i * cs.simple j * cs.simple i) = 3) :
     cs.pPolynomial 1 (cs.simple i * cs.simple j * cs.simple i) = 1 := by
   classical
-  have hst := cs.length_simple_mul_simple_of_length_three hlen
-  have hred : cs.IsReduced [i, j] := by
-    simpa [IsReduced, wordProd_cons] using hst
+  have hred₃ : cs.IsReduced [i, j, i] := by
+    simpa [IsReduced, wordProd_cons, mul_assoc] using hlen
+  have hred : cs.IsReduced [i, j] := hred₃.take 2
+  have hst : cs.length (cs.simple i * cs.simple j) = 2 := by
+    simpa [wordProd_cons] using hred.eq
   have hts : cs.length (cs.simple j * cs.simple i) = 2 := by
     simpa only [mul_inv_rev, cs.inv_simple] using
       (cs.length_inv (cs.simple i * cs.simple j)).trans hst
-  have hi := cs.isRightDescent_simple_mul_simple_mul_simple hlen
+  have hi : cs.IsRightDescent (cs.simple i * cs.simple j * cs.simple i) i := by
+    simpa [wordProd_cons, mul_assoc] using hred₃.isRightDescent_wordProd_concat (ω := [i, j])
   have hn : ¬cs.IsRightDescent (cs.simple i * cs.simple j) i := by
     simp [IsRightDescent, hst, hlen]
   have hjn : ¬cs.IsRightDescent (cs.simple j) i := by

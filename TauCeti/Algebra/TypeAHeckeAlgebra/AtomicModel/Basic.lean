@@ -356,9 +356,9 @@ private theorem signedChecked_strandIncl_mul_T_last_single_snoc_apply
         (if w (Fin.last n) = c then (if pos c then (q : R) ^ 2 else -1)
           else if w (Fin.last n) < c then (q : R) ^ 2 - 1 else 0) := by
   have hj : BraidGroup.strand (Fin.last n : Fin (n + 2 - 1)) = (Fin.last n).castSucc :=
-    Fin.ext (by simp)
+    BraidGroup.strand_eq_castSucc _
   have hk : BraidGroup.strandSucc (Fin.last n : Fin (n + 2 - 1)) = Fin.last (n + 1) :=
-    Fin.ext (by simp)
+    BraidGroup.strandSucc_eq_succ _
   have hswap : Fin.snoc w c ∘ Equiv.swap (Fin.last n).castSucc (Fin.last (n + 1)) =
       Fin.snoc (update w (Fin.last n) c) (w (Fin.last n)) := by
     rw [Equiv.comp_swap_eq_update]

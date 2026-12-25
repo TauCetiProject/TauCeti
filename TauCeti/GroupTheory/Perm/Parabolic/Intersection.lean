@@ -133,11 +133,10 @@ theorem exists_mul_transposition_eq_transposition_mul_of_isMinimalCosetRep_of_no
     rw [Fin.orderHom_injective_iff] at hn
     push Not at hn
     obtain ⟨i, hi⟩ := hn
-    have ha : strand (n := m + 1) i = i.castSucc := Fin.ext (by simp)
-    have hb : strandSucc (n := m + 1) i = i.succ := Fin.ext (by simp)
     have heq : f (strand i) = f (strandSucc i) ∧
         g (d (strand i)) = g (d (strandSucc i)) := by
-      simpa only [F, OrderHom.coe_mk, toLex_inj, Prod.mk.injEq, ha, hb] using hi
+      simpa only [F, OrderHom.coe_mk, toLex_inj, Prod.mk.injEq, strand_eq_castSucc,
+        strandSucc_eq_succ] using hi
     have hif : i ∈ levelParabolicSet f := mem_levelParabolicSet.mpr heq.1
     obtain ⟨j, hj, hij⟩ := exists_mul_transposition_eq_transposition_mul_of_isMinimalCosetRep
       hg hdi (mem_levelParabolicSet.mpr heq.2)
