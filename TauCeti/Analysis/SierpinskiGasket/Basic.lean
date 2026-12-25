@@ -59,6 +59,13 @@ theorem corner_apply_zero (i : Fin 3) : corner i 0 = ![0, 1, 1 / 2] i := by
 theorem corner_apply_one (i : Fin 3) : corner i 1 = ![0, 0, Real.sqrt 3 / 2] i := by
   fin_cases i <;> simp [corner, PiLp.toLp_apply]
 
+/-- The three corners are distinct points; already their first coordinates differ. -/
+theorem corner_injective : Function.Injective corner := by
+  intro i j h
+  have h0 := congrArg (· 0) h
+  simp only [corner_apply_zero] at h0
+  fin_cases i <;> fin_cases j <;> norm_num at h0 <;> rfl
+
 /-- The similarity centered at `corner i` with scale `1 / 2`. -/
 def cellMap (i : Fin 3) : Plane → Plane :=
   AffineMap.homothety (corner i) (1 / 2 : ℝ)
