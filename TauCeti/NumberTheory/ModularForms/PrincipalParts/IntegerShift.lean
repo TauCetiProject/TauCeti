@@ -75,8 +75,9 @@ theorem qParam_zpow_mul_gaugeFunction_addRows {d : ℕ} {ρ : Rep d}
   simpa only [Pi.neg_apply, neg_neg, Exponent.addRows_addRows_neg] using
     (gaugeFunction_addRows (e.addRows s) (-s) F j).symm
 
-/-- Multiplication by the integral q-power translates coefficients. Meromorphy of the
-original gauged row suffices even when only that one row is being considered. -/
+/-- Shifting the exponent by `s` shifts the `j`-th gauged Laurent coefficients: the coefficient
+of degree `n` for `e.addRows s` is the coefficient of degree `n + s j` for `e`. Only the original
+`j`-th gauged row needs to be meromorphic at the cusp. -/
 theorem gaugeCoeff_addRows {d : ℕ} {ρ : Rep d} (e : Exponent ρ) (s : Fin d → ℤ)
     (F : Values d) (j : Fin d)
     (hm : MeromorphicAt (cuspFunction 1 (gaugeFunction e F j)) 0) (n : ℤ) :
@@ -193,6 +194,17 @@ theorem rowWindowCoordinates_apply {d N : ℕ} (s : Fin d → ℤ)
   unfold rowWindowCoordinates
   rfl
 
+/-- Read each new coordinate at its original index. -/
+@[simp]
+theorem rowWindowCoordinates_symm_apply {d N : ℕ} (s : Fin d → ℤ)
+    (v : Fin d → Fin (N + 1) → ℂ) (j : Fin d) (n : Set.Icc (s j - (N : ℤ)) (s j)) :
+    (rowWindowCoordinates N s).symm v j n = v j ((rowWindowIndex N (s j)).symm n) := by
+  suffices h : (rowWindowCoordinates N s).symm v =
+      fun j n ↦ v j ((rowWindowIndex N (s j)).symm n) from congrFun (congrFun h j) n
+  rw [LinearEquiv.symm_apply_eq]
+  funext j r
+  rw [rowWindowCoordinates_apply, Equiv.symm_apply_apply]
+
 /-- Shifted finite coordinates reindex the original coefficients row by row. -/
 theorem principalPartCoordinates_addRows {d N : ℕ} {ρ : Rep d}
     (e : Exponent ρ) (s : Fin d → ℤ) (F : Values d)
@@ -213,8 +225,9 @@ theorem principalPartCoordinates_addRows_of_nativeWeak {d N : ℕ} {k : ℤ} {ρ
       rowWindowCoordinates N s (fun j n ↦ gaugeCoeff e F j n.val) :=
   principalPartCoordinates_addRows e s F (hF.meromorphicAt_gauge e)
 
-/-- The index-zero boundary moves across an exponent shift: vanishing through degree zero
-is equivalent to vanishing in strictly negative degrees after the shift. -/
+/-- Increasing every row exponent by `1` (`e.addRows 1`) moves the index-zero boundary: the
+`j`-th gauged coefficients for `e` vanish in all degrees `n ≤ 0` exactly when those for
+`e.addRows 1` vanish in all degrees `n < 0`. -/
 theorem forall_nonpos_gaugeCoeff_eq_zero_iff_shift {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
     {F : Values d} (j : Fin d)
     (hm : MeromorphicAt (cuspFunction 1 (gaugeFunction e F j)) 0) :

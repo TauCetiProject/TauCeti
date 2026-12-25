@@ -7,21 +7,18 @@ module
 
 public import Mathlib.LinearAlgebra.Finsupp.Supported
 public import TauCeti.NumberTheory.ModularForms.PrincipalParts.NativeWeak
-import all TauCeti.NumberTheory.ModularForms.PrincipalParts.NativeWeak
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 public import TauCeti.NumberTheory.ModularForms.QExpansion.PrincipalPart
-import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
-import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 
 /-!
 # Exponents and principal parts of vector-valued modular forms
 
-An exponent diagonalizes the translation matrix of the representation. Its exponential
-gauge makes each row periodic, so the coefficients of nonpositive degree give an inclusive
-principal part. The file gives the coefficient and finite-cutoff APIs, the linear
-principal-part map, and the gauged-holomorphic submodule. The weak submodule itself is
+An exponent chooses complex logarithms, divided by `2πi`, of the entries of a diagonal translation
+matrix `ρ(T)`. Its exponential gauge makes each row periodic, so the coefficients of nonpositive
+degree give an inclusive principal part. The file gives the coefficient and finite-cutoff APIs, the
+linear principal-part map, and the gauged-holomorphic submodule. The weak submodule itself is
 constructed in `NativeWeak`.
 
 ## References
@@ -43,7 +40,8 @@ open scoped BigOperators MatrixGroups Manifold ModularForm
 
 namespace TauCeti.PrincipalPartsOfVectorValuedModularForms
 
-/-- A choice of complex exponents diagonalizing the translation matrix of `ρ`. -/
+/-- A choice of complex exponents whose exponentials give the diagonal translation matrix
+of `ρ`. -/
 @[ext]
 structure Exponent {d : ℕ} (ρ : Rep d) where
   /-- The chosen exponent for each component. -/
@@ -171,6 +169,7 @@ theorem gaugeFunction_zero {d : ℕ} {ρ : Rep d} (e : Exponent ρ) (j : Fin d) 
   exact TauCeti.UpperHalfPlane.exponentGauge_zero 1 (e.value j)
 
 /-- Gauging a sum gives the sum of the gauged rows. -/
+@[simp]
 theorem gaugeFunction_add {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
     (F G : Values d) (j : Fin d) :
     gaugeFunction e (F + G) j = gaugeFunction e F j + gaugeFunction e G j := by
@@ -179,14 +178,16 @@ theorem gaugeFunction_add {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
     (fun τ ↦ F τ j) (fun τ ↦ G τ j)
 
 /-- Gauging a scalar multiple commutes with the scalar. -/
+@[simp]
 theorem gaugeFunction_smul {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
     (c : ℂ) (F : Values d) (j : Fin d) :
     gaugeFunction e (c • F) j = c • gaugeFunction e F j := by
   simp only [gaugeFunction]
   exact TauCeti.UpperHalfPlane.exponentGauge_smul 1 (e.value j) c (fun τ ↦ F τ j)
 
-private theorem gaugeFunction_mdifferentiable {d : ℕ} {k : ℤ} {ρ : Rep d}
-    (e : Exponent ρ) {F : Values d} (hF : NativeWeak k ρ F) (j : Fin d) :
+/-- The gauged rows of a native weak form are holomorphic. -/
+theorem NativeWeak.mdifferentiable_gauge {d : ℕ} {k : ℤ} {ρ : Rep d} {F : Values d}
+    (hF : NativeWeak k ρ F) (e : Exponent ρ) (j : Fin d) :
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (gaugeFunction e F j) := by
   rw [show gaugeFunction e F j = fun τ : ℍ ↦
     Complex.exp (-2 * Real.pi * Complex.I * e.value j * (τ : ℂ)) * F τ j from
@@ -196,8 +197,9 @@ private theorem gaugeFunction_mdifferentiable {d : ℕ} {k : ℤ} {ρ : Rep d}
   exact mdifferentiable_const.mul mdifferentiable_const |>.mul mdifferentiable_const |>.mul
     mdifferentiable_coe
 
-private theorem gaugeFunction_periodic {d : ℕ} {k : ℤ} {ρ : Rep d}
-    (e : Exponent ρ) {F : Values d} (hF : NativeWeak k ρ F) (j : Fin d) :
+/-- The gauged rows of a native weak form are `1`-periodic. -/
+theorem NativeWeak.periodic_gauge {d : ℕ} {k : ℤ} {ρ : Rep d} {F : Values d}
+    (hF : NativeWeak k ρ F) (e : Exponent ρ) (j : Fin d) :
     Function.Periodic (gaugeFunction e F j ∘ ofComplex) 1 := by
   rw [gaugeFunction]
   apply (TauCeti.UpperHalfPlane.periodic_exponentGauge_comp_ofComplex_iff one_ne_zero).mpr
@@ -212,43 +214,6 @@ private theorem gaugeFunction_periodic {d : ℕ} {k : ℤ} {ρ : Rep d}
     norm_num [ModularGroup.T]
   rw [hfac, one_mul] at hT
   exact hT
-
-private theorem isBigO_exp_of_periodic_strip (f : ℍ → ℂ)
-    (hper : Function.Periodic (f ∘ ofComplex) 1) {A B C : ℝ}
-    (hbound : ∀ τ : ℍ, 0 ≤ τ.re → τ.re ≤ 1 → C ≤ τ.im →
-      ‖f τ‖ ≤ A * Real.exp (B * τ.im)) :
-    f =O[atImInfty] fun τ ↦ Real.exp (B * τ.im) := by
-  refine Asymptotics.isBigO_iff.mpr ⟨|A|, ?_⟩
-  have hCev : {τ : ℍ | C ≤ τ.im} ∈ atImInfty :=
-    (UpperHalfPlane.atImInfty_mem _).2 ⟨C, fun τ hτ ↦ hτ⟩
-  filter_upwards [hCev] with τ hτ
-  let n : ℤ := ⌊τ.re⌋
-  let τ₀ : ℍ := (-(n : ℝ)) +ᵥ τ
-  have hnle : (n : ℝ) ≤ τ.re := Int.floor_le τ.re
-  have hnlt : τ.re < (n : ℝ) + 1 := Int.lt_floor_add_one τ.re
-  have hre0 : 0 ≤ τ₀.re := by
-    simp only [τ₀]
-    simp
-    linarith
-  have hre1 : τ₀.re ≤ 1 := by
-    simp only [τ₀]
-    simp
-    linarith
-  have him : τ₀.im = τ.im := by simp [τ₀]
-  have heq : f τ₀ = f τ := by
-    have hp : Function.Periodic (f ∘ ofComplex) (((-(n : ℝ)) : ℝ) : ℂ) := by
-      simpa using hper.int_mul (-n)
-    exact TauCeti.UpperHalfPlane.periodic_comp_ofComplex_iff.mp hp τ
-  rw [← heq]
-  have hb := hbound τ₀ hre0 hre1 (by simpa [him] using hτ)
-  calc
-    ‖f τ₀‖ ≤ A * Real.exp (B * τ₀.im) := hb
-    _ ≤ |A| * Real.exp (B * τ₀.im) := by
-      gcongr
-      exact le_abs_self A
-    _ = |A| * ‖Real.exp (B * τ₀.im)‖ := by
-      rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-    _ = |A| * ‖Real.exp (B * τ.im)‖ := by rw [him]
 
 private theorem gaugeFunction_exp_factor_bound {d : ℕ} {ρ : Rep d}
     (e : Exponent ρ) (j : Fin d) (τ : ℍ) (hre0 : 0 ≤ τ.re) (hre1 : τ.re ≤ 1) :
@@ -290,7 +255,6 @@ private theorem gaugeFunction_strip_bound {d : ℕ} {k : ℤ} {ρ : Rep d}
   let A' : ℝ := |A| * Real.exp (2 * Real.pi * |(e.value j).im|)
   let B' : ℝ := |B| + 2 * Real.pi * |(e.value j).re|
   refine ⟨A', B', fun τ hre0 hre1 him ↦ ?_⟩
-  have him0 : 0 ≤ τ.im := le_trans zero_le_one him
   have hexp := gaugeFunction_exp_factor_bound e j τ hre0 hre1
   calc
     ‖gaugeFunction e F j τ‖ =
@@ -304,8 +268,9 @@ private theorem gaugeFunction_strip_bound {d : ℕ} {k : ℤ} {ρ : Rep d}
     _ ≤ Real.exp (2 * Real.pi * |(e.value j).im| +
           (2 * Real.pi * |(e.value j).re|) * τ.im) *
         (|A| * Real.exp (|B| * τ.im)) := by
-      exact mul_le_mul_of_nonneg_left
-        (exp_mul_le_abs_mul_exp him0 (le_abs_self B)) (Real.exp_pos _).le
+      gcongr
+      · exact le_abs_self A
+      · exact le_abs_self B
     _ = A' * Real.exp (B' * τ.im) := by
       have harg : B' * τ.im = |B| * τ.im +
           (2 * Real.pi * |(e.value j).re|) * τ.im := by
@@ -322,8 +287,8 @@ theorem NativeWeak.meromorphicAt_gauge {d : ℕ} {k : ℤ} {ρ : Rep d} {F : Val
     MeromorphicAt (cuspFunction 1 (gaugeFunction e F j)) 0 := by
   obtain ⟨A, B, hbound⟩ := gaugeFunction_strip_bound e hF j
   refine TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp one_pos
-    (gaugeFunction_periodic e hF j) (.of_forall fun τ ↦ gaugeFunction_mdifferentiable e hF j τ)
-    (isBigO_exp_of_periodic_strip _ (gaugeFunction_periodic e hF j) hbound)
+    (hF.periodic_gauge e j) (.of_forall fun τ ↦ hF.mdifferentiable_gauge e j τ)
+    (TauCeti.UpperHalfPlane.isBigO_exp_of_periodic_strip _ (hF.periodic_gauge e j) hbound)
 
 /-- Every coefficient of a gauged zero row vanishes. -/
 @[simp]
@@ -436,13 +401,16 @@ theorem ExactHolomorphicCarrier.mem_iff {d : ℕ} {k : ℤ} {ρ : Rep d} {e : Ex
     {H : Submodule ℂ (Values d)} (hH : ExactHolomorphicCarrier k ρ e H) (F : Values d) :
     F ∈ H ↔ HolomorphicWeak k ρ e F := hH F
 
-private theorem holomorphicWeak_zero {d : ℕ} (k : ℤ) (ρ : Rep d) (e : Exponent ρ) :
+/-- The zero function is a gauged-holomorphic weak form. -/
+@[simp]
+theorem holomorphicWeak_zero {d : ℕ} (k : ℤ) (ρ : Rep d) (e : Exponent ρ) :
     HolomorphicWeak k ρ e (0 : Values d) := by
   refine ⟨nativeWeak_zero k ρ, ?_⟩
   intro j n _hn
   exact gaugeCoeff_zero e j n
 
-private theorem holomorphicWeak_add {d : ℕ} {k : ℤ} {ρ : Rep d} {e : Exponent ρ}
+/-- Gauged-holomorphic weak forms are closed under addition. -/
+theorem holomorphicWeak_add {d : ℕ} {k : ℤ} {ρ : Rep d} {e : Exponent ρ}
     {F G : Values d} (hF : HolomorphicWeak k ρ e F)
     (hG : HolomorphicWeak k ρ e G) : HolomorphicWeak k ρ e (F + G) := by
   refine ⟨nativeWeak_add hF.nativeWeak hG.nativeWeak, ?_⟩
@@ -451,7 +419,8 @@ private theorem holomorphicWeak_add {d : ℕ} {k : ℤ} {ρ : Rep d} {e : Expone
     (hG.nativeWeak.meromorphicAt_gauge e j) n,
     hF.gaugeCoeff_eq_zero j hn, hG.gaugeCoeff_eq_zero j hn, add_zero]
 
-private theorem holomorphicWeak_smul {d : ℕ} {k : ℤ} {ρ : Rep d} {e : Exponent ρ}
+/-- Gauged-holomorphic weak forms are closed under scalar multiplication. -/
+theorem holomorphicWeak_smul {d : ℕ} {k : ℤ} {ρ : Rep d} {e : Exponent ρ}
     (c : ℂ) {F : Values d} (hF : HolomorphicWeak k ρ e F) :
     HolomorphicWeak k ρ e (c • F) := by
   refine ⟨nativeWeak_smul c hF.nativeWeak, ?_⟩
@@ -487,7 +456,7 @@ def scalarZeroExponent : Exponent (1 : Rep 1) where
     ext i j
     simp
 
-/-- The trivial scalar representation has zero exponent in its unique row. -/
+/-- The unique row of `scalarZeroExponent` has value `0`. -/
 @[simp]
 theorem scalarZeroExponent_value (j : Fin 1) : scalarZeroExponent.value j = 0 := by
   rw [scalarZeroExponent]
@@ -495,10 +464,10 @@ theorem scalarZeroExponent_value (j : Fin 1) : scalarZeroExponent.value j = 0 :=
 /-- Scalar constants are weak forms of weight zero for the trivial representation. -/
 theorem nativeWeak_scalar_const (c : ℂ) :
     NativeWeak 0 (1 : Rep 1) (fun _ _ ↦ c) := by
-  refine ⟨fun _ ↦ mdifferentiable_const, ?_, ?_⟩
+  refine .of_holomorphic_of_smul_of_growth (fun _ ↦ mdifferentiable_const) ?_ ?_
   · intro γ τ
     simp
-  · intro j a b C _hC
+  · intro _j a b C _hC
     exact ⟨‖c‖, 0, fun τ _ha _hb _hτ ↦ by simp⟩
 
 /-- The inclusive convention retains the constant coefficient at exponent zero. -/

@@ -114,7 +114,9 @@ theorem ExactWeakCarrier.mem_iff {d : ℕ} {k : ℤ} {ρ : Rep d}
     {W : Submodule ℂ (Values d)} (hW : ExactWeakCarrier k ρ W) (F : Values d) :
     F ∈ W ↔ NativeWeak k ρ F := hW F
 
-private theorem nativeWeak_zero {d : ℕ} (k : ℤ) (ρ : Rep d) :
+/-- The zero function is a native weak form. -/
+@[simp]
+theorem nativeWeak_zero {d : ℕ} (k : ℤ) (ρ : Rep d) :
     NativeWeak k ρ (0 : Values d) := by
   refine ⟨fun _ ↦ mdifferentiable_const, ?_, ?_⟩
   · intro γ τ
@@ -122,7 +124,8 @@ private theorem nativeWeak_zero {d : ℕ} (k : ℤ) (ρ : Rep d) :
   · intro j a b C _hC
     exact ⟨0, 0, fun τ _ha _hb _hτ ↦ by simp⟩
 
-private theorem nativeWeak_add {d : ℕ} {k : ℤ} {ρ : Rep d} {F G : Values d}
+/-- Native weak forms are closed under addition. -/
+theorem nativeWeak_add {d : ℕ} {k : ℤ} {ρ : Rep d} {F G : Values d}
     (hF : NativeWeak k ρ F) (hG : NativeWeak k ρ G) : NativeWeak k ρ (F + G) := by
   rcases hF with ⟨hFd, hFc, hFg⟩
   rcases hG with ⟨hGd, hGc, hGg⟩
@@ -147,7 +150,8 @@ private theorem nativeWeak_add {d : ℕ} {k : ℤ} {ρ : Rep d} {F G : Values d}
         add_le_add (exp_mul_le_abs_mul_exp him hBF) (exp_mul_le_abs_mul_exp him hBG)
       _ = (|AF| + |AG|) * Real.exp ((|BF| + |BG|) * τ.im) := by ring
 
-private theorem nativeWeak_smul {d : ℕ} {k : ℤ} {ρ : Rep d} (c : ℂ) {F : Values d}
+/-- Native weak forms are closed under scalar multiplication. -/
+theorem nativeWeak_smul {d : ℕ} {k : ℤ} {ρ : Rep d} (c : ℂ) {F : Values d}
     (hF : NativeWeak k ρ F) : NativeWeak k ρ (c • F) := by
   rcases hF with ⟨hFd, hFc, hFg⟩
   refine ⟨fun j ↦ by

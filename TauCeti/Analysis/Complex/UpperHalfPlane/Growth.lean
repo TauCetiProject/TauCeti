@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.NumberTheory.Modular
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 
 /-!
 # Growth bounds on the upper half-plane
@@ -32,6 +33,9 @@ So a polynomial of degree `w` in `z` is `O((Im z)ʷ)` on such a strip, and a fun
 Integer translation `τ ↦ T ^ m • τ = τ + m` does not change `Im τ`, so it carries `i∞` to `i∞`
 (`TauCeti.UpperHalfPlane.tendsto_coe_T_zpow_smul`): growth conditions at `i∞` may be checked after
 such a translation, as at the cusps of a congruence subgroup reached through `T ^ m`.
+
+A `1`-periodic function bounded by `A exp (B Im z)` on the strip `0 ≤ Re z ≤ 1` above some height
+is `O(exp (B Im z))` at `i∞` (`TauCeti.UpperHalfPlane.isBigO_exp_of_periodic_strip`).
 
 -/
 
@@ -123,5 +127,44 @@ theorem tendsto_coe_T_zpow_smul (m : ℤ) :
     funext fun τ ↦ by rw [UpperHalfPlane.coe_im, ModularGroup.im_T_zpow_smul]
   simp only [Function.comp_def, h]
   exact tendsto_comap
+
+/-- A `1`-periodic function on `ℍ` that is bounded by `A * exp (B * im τ)` on the strip
+`0 ≤ re τ ≤ 1` above some height is `O(exp (B * im τ))` at `i∞`. -/
+theorem isBigO_exp_of_periodic_strip {E : Type*} [Norm E] (f : ℍ → E)
+    (hper : Function.Periodic (f ∘ ofComplex) 1) {A B C : ℝ}
+    (hbound : ∀ τ : ℍ, 0 ≤ τ.re → τ.re ≤ 1 → C ≤ τ.im →
+      ‖f τ‖ ≤ A * Real.exp (B * τ.im)) :
+    f =O[atImInfty] fun τ ↦ Real.exp (B * τ.im) := by
+  refine Asymptotics.isBigO_iff.mpr ⟨|A|, ?_⟩
+  have hCev : {τ : ℍ | C ≤ τ.im} ∈ atImInfty :=
+    (UpperHalfPlane.atImInfty_mem _).2 ⟨C, fun τ hτ ↦ hτ⟩
+  filter_upwards [hCev] with τ hτ
+  let n : ℤ := ⌊τ.re⌋
+  let τ₀ : ℍ := (-(n : ℝ)) +ᵥ τ
+  have hnle : (n : ℝ) ≤ τ.re := Int.floor_le τ.re
+  have hnlt : τ.re < (n : ℝ) + 1 := Int.lt_floor_add_one τ.re
+  have hre0 : 0 ≤ τ₀.re := by
+    simp only [τ₀]
+    simp
+    linarith
+  have hre1 : τ₀.re ≤ 1 := by
+    simp only [τ₀]
+    simp
+    linarith
+  have him : τ₀.im = τ.im := by simp [τ₀]
+  have heq : f τ₀ = f τ := by
+    have hp : Function.Periodic (f ∘ ofComplex) (((-(n : ℝ)) : ℝ) : ℂ) := by
+      simpa using hper.int_mul (-n)
+    exact periodic_comp_ofComplex_iff.mp hp τ
+  rw [← heq]
+  have hb := hbound τ₀ hre0 hre1 (by simpa [him] using hτ)
+  calc
+    ‖f τ₀‖ ≤ A * Real.exp (B * τ₀.im) := hb
+    _ ≤ |A| * Real.exp (B * τ₀.im) := by
+      gcongr
+      exact le_abs_self A
+    _ = |A| * ‖Real.exp (B * τ₀.im)‖ := by
+      rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+    _ = |A| * ‖Real.exp (B * τ.im)‖ := by rw [him]
 
 end TauCeti.UpperHalfPlane
