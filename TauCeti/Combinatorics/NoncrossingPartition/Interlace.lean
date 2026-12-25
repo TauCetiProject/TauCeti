@@ -32,7 +32,7 @@ mix the two families are exactly the pairs of a noncrossing partition `π` of th
 noncrossing partition of the `b`-letters below the Kreweras complement of `π`.
 
 For the free cumulants of these products, one also groups each position with the bar after it.
-For noncrossing `P` and `Q ≤ K(P)`, the join of `P.interlace Q` with the partition
+When `P.interlace Q` is noncrossing, the join of `P.interlace Q` with the partition
 `interlacePairs s` into the pairs `{(x, false), (x, true)}` in the lattice of noncrossing partitions
 of the interlaced positions is the partition into one part exactly when `Q = K(P)`
 (`TauCeti.NoncrossingPartition.sup_interlacePairs_eq_top_iff`). If `Q = K(P)`, an interval part of
@@ -62,9 +62,9 @@ positions gives a coarser noncrossing partition with two parts.
   and its image consists of the partitions none of whose parts meets both positions and bars.
 * `Finpartition.isNoncrossing_interlace_iff` — `P.interlace Q` is noncrossing exactly when `P` and
   `Q` are noncrossing and `Q ≤ P.kreweras`.
-* `TauCeti.NoncrossingPartition.sup_interlacePairs_eq_top_iff` — for noncrossing `P`, `Q` and
-  `P.interlace Q`, that is `Q ≤ K(P)`, the join of `P.interlace Q` with the pairs
-  `{(x, false), (x, true)}` is the partition into one part exactly when `Q = K(P)`.
+* `TauCeti.NoncrossingPartition.sup_interlacePairs_eq_top_iff` — if `P.interlace Q` is
+  noncrossing, its join with the pairs `{(x, false), (x, true)}` is the partition into one part
+  exactly when `Q = K(P)`.
 
 ## References
 
@@ -518,32 +518,30 @@ private theorem exists_interval_of_interlacePairs_le {ρ : NoncrossingPartition 
   · have hxs := (mem_filter.1 hx).1
     exact (hTB hy b').2 (hBρ ((hTB hxs b).1 hx) ▸ h)
 
-/-- Let `P` and `Q` be noncrossing partitions of `s` whose interlaced partition
-`σ = P.interlace Q` is a noncrossing partition of the interlaced positions, that is `Q ≤ K(P)`
-(`Finpartition.isNoncrossing_interlace_iff`). The join of
+/-- Let `P` and `Q` be partitions of `s` whose interlaced partition `σ = P.interlace Q` is a
+noncrossing partition of the interlaced positions, that is `P` and `Q` are noncrossing and
+`Q ≤ K(P)` (`Finpartition.isNoncrossing_interlace_iff`). The join of
 `σ` in `NC(s.interlace)` with the partition into the pairs `{(x, false), (x, true)}`, the fibres of
 the first coordinate, is the partition into one part exactly when `Q = K(P)`. This is the
 combinatorial input of the formula for the free cumulants of products of two free families. -/
-theorem sup_interlacePairs_eq_top_iff {P Q : NoncrossingPartition s}
+theorem sup_interlacePairs_eq_top_iff {P Q : Finpartition s}
     {σ : NoncrossingPartition s.interlace}
-    (hσ : (σ : Finpartition s.interlace) = P.val.interlace Q.val) :
-    σ ⊔ interlacePairs s = ⊤ ↔ Q = kreweras P := by
+    (hσ : (σ : Finpartition s.interlace) = P.interlace Q) :
+    σ ⊔ interlacePairs s = ⊤ ↔ Q = P.kreweras := by
   refine ⟨fun htop => by_contra fun hne => ?_, fun hQK => by_contra fun hne => ?_⟩
   · -- If `Q < K(P)`, an interval `(c, c']` that is a union of parts of `P` and of `Q` separates.
-    have hQ := (isNoncrossing_interlace_iff.1 (hσ ▸ σ.property)).2.2
-    obtain ⟨c, hc, c', hc', hcc', hPc, hQc⟩ := exists_lt_forall_mem_Ioc_of_lt_kreweras (P := P.val)
-      Q.property hQ fun h => hne (Subtype.ext (h.trans (coe_kreweras P).symm))
+    obtain ⟨-, hQ, hQK⟩ := isNoncrossing_interlace_iff.1 (hσ ▸ σ.property)
+    obtain ⟨c, hc, c', hc', hcc', hPc, hQc⟩ := exists_lt_forall_mem_Ioc_of_lt_kreweras hQ hQK hne
     exact sup_interlacePairs_ne_top hσ hc hc' hcc' hPc hQc htop
   · -- If `Q = K(P)`, an interval part of the join other than everything would give an interval of
     -- `s` that is a union of parts of both `P` and `K(P)`, which does not exist.
     obtain ⟨T, hTs, hconv, hTne, hsT, hρT⟩ := exists_interval_of_interlacePairs_le le_sup_right hne
-    have hσT {x y : α} (hx : x ∈ T) (b : Bool) (hy : y ∈ (bif b then Q.val else P.val).part x) :
-        y ∈ T :=
-      hρT x hx y ((bif b then Q.val else P.val).part_subset x hy) b b <|
+    have hσT {x y : α} (hx : x ∈ T) (b : Bool) (hy : y ∈ (bif b then Q else P).part x) : y ∈ T :=
+      hρT x hx y ((bif b then Q else P).part_subset x hy) b b <|
         part_mono (Subtype.coe_le_coe.2 (le_sup_left (b := interlacePairs s))) _
           (hσ ▸ mem_part_interlace_iff.2 ⟨rfl, hy⟩)
     obtain ⟨x, hxT, y, hy, hyT⟩ := exists_mem_part_kreweras_notMem hTs hconv hTne hsT
       fun x hx y hy => hσT hx false hy
-    exact hyT (hσT hxT true (by rw [Bool.cond_true, hQK, coe_kreweras]; exact hy))
+    exact hyT (hσT hxT true (by rw [Bool.cond_true, hQK]; exact hy))
 
 end TauCeti.NoncrossingPartition
