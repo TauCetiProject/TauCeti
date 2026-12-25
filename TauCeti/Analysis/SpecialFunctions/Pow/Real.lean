@@ -127,6 +127,9 @@ An exponential upper bound on a nonnegative base passes to its nonnegative real 
 `0 ≤ A ≤ e^{-t}` and `0 ≤ c`, then `A ^ c ≤ e^{-c t}`. This is how a bound `|q| ≤ e^{-t}` on a
 nome is turned into bounds on the fractional powers `|q| ^ c` in a product estimate.
 
+For every real `p`, `(1 - 1/p) ^ (-p) = (p / (p - 1)) ^ p`, the two forms of the constant in Hardy's
+inequality.
+
 A nonnegative factor splits off a real power of any real number, including a negative one:
 `(a t) ^ z = a ^ z t ^ z` for `0 ≤ a`. For `t < 0` both sides carry the factor `cos (z π)`. This is
 the form in which a positive rescaling is pulled out of a power without a sign hypothesis.
@@ -1241,5 +1244,12 @@ theorem rpow_div_sub_one_rpow {x r : ℝ} (hx : 0 < x) (hr : r ≠ 1) :
   rw [← Real.rpow_mul hx.le, ← Real.rpow_add hx]
   congr 1
   rw [← sub_eq_iff_eq_add, ← mul_sub_one, div_mul_cancel₀ _ (sub_ne_zero.mpr hr)]
+
+/-- For every real `p`, `(1 - 1/p) ^ (-p) = (p / (p - 1)) ^ p`. These are the two usual forms of the
+constant in Hardy's inequality. -/
+theorem one_sub_inv_rpow_neg (p : ℝ) : (1 - p⁻¹) ^ (-p) = (p / (p - 1)) ^ p := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
+  · rw [Real.rpow_neg_eq_inv_rpow, ← one_div p, one_sub_div hp, inv_div]
 
 end TauCeti

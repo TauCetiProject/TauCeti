@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.Inequalities.HomogeneousKernel.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
-import TauCeti.MeasureTheory.Integral.Hardy
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Strict Hardy inequalities with power weights

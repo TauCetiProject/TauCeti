@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Integral.SchurTest
 import TauCeti.MeasureTheory.Integral.MeanInequalities
@@ -259,13 +260,6 @@ theorem hardy_rpow_weight_le {p ε : ℝ} (hp : 1 ≤ p) (hε : ε < 1 - p⁻¹)
   exact setLIntegral_rpow_weight_le_of_eLpNorm_le (zero_lt_one.trans_le hp) hc (by ring)
     (by ring) (monotone_setLIntegral_Ioc f 0).measurable.aemeasurable hf
     (eLpNorm_rpow_neg_mul_setLIntegral_Ioc_le hc (ENNReal.one_le_ofReal.2 hp) hf)
-
-/-- The two forms of the constant in Hardy's inequality agree: `(1 - 1/p)^(-p) = (p / (p - 1))^p`.
-The left side is the constant `(1 - 1/p - ε)^(-p)` of the weighted inequality at `ε = 0`. -/
-theorem one_sub_inv_rpow_neg (p : ℝ) : (1 - p⁻¹) ^ (-p) = (p / (p - 1)) ^ p := by
-  rcases eq_or_ne p 0 with rfl | hp
-  · simp
-  · rw [Real.rpow_neg_eq_inv_rpow, ← one_div p, one_sub_div hp, inv_div]
 
 /-- **Hardy's inequality** (Hardy–Littlewood–Pólya, Theorem 327): for `p > 1`,
 `∫₀^∞ ((∫₀ˣ f) / x)^p dx ≤ (p / (p - 1))^p ∫₀^∞ f^p dx`. This is the case `ε = 0` of
