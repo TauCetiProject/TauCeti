@@ -65,9 +65,10 @@ integrable modules behind Lusztig's braid operators on them.
   for integrable modules.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.bijOn_quantumDividedPower_f_smul`: for
   generic `qᵢ` and `M` integrable, if `p = ⟨λ, hᵢ⟩ ≥ 0`, then `Fᵢ^(p)` maps `M_λ` bijectively onto
-  `M_(sᵢλ)`. The two halves, for one vector on which `Eᵢ` and `Fᵢ` act nilpotently, are
-  `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_f_smul_ne_zero` and
-  `TauCeti.QuantizedEnvelopingAlgebra.exists_quantumDividedPower_f_smul_eq`.
+  `M_(sᵢλ)`. The two halves are statements on one vector:
+  `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_f_smul_ne_zero`, if `Eᵢ` acts nilpotently
+  on it, and `TauCeti.QuantizedEnvelopingAlgebra.exists_quantumDividedPower_f_smul_eq`, if `Eᵢ` and
+  `Fᵢ` do.
 * `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_isStringDecomposition_f`,
   `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_isStringDecomposition_normalizedF` and their
   `IsIntegrable` versions, from `exists_isStringDecomposition_f`,
@@ -601,29 +602,45 @@ theorem exists_isStringDecomposition_f (hgen : IsGenericQuantumParameter (q ^ D.
       exact pow_smul_eq_zero_of_le (by omega)
         (f_pow_smul_eq_zero_of_e_smul_eq_zero i hgen (hw n) (he n) ((mem_fNil i).mp (hFus n)))
 
+/-- Let `qᵢ` be generic and let `u = Σₙ Fᵢ^(n) uₙ` be a string decomposition of `u ∈ M_λ` with
+`j + n ≤ ⟨λ + nαᵢ, hᵢ⟩` whenever `uₙ ≠ 0`. If `Eᵢʲ⁺ᴺ Fᵢʲ u = 0`, then `uₙ = 0` for `n ≥ N`. -/
+private theorem IsStringDecomposition.eq_zero_of_e_pow_smul_f_pow_smul_eq_zero {i : ι}
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {u : M} {us : ℕ →₀ M}
+    (h : IsStringDecomposition D q i (f D q i) lam u us) {j N : ℕ}
+    (hj : ∀ n, us n ≠ 0 → ((j + n : ℕ) : ℤ) ≤ D.pairing (lam + n • D.root i) (D.coroot i))
+    (hN : e D q i ^ (j + N) • f D q i ^ j • u = 0) {n : ℕ} (hn : N ≤ n) : us n = 0 := by
+  classical
+  by_contra hne
+  have hS : us.support.Nonempty := ⟨n, Finsupp.mem_support_iff.mpr hne⟩
+  -- For the largest `a` with `uₐ ≠ 0`, `Eᵢʲ⁺ᵃ` kills every other term of `Fᵢʲ u`.
+  set a := us.support.max' hS
+  have ha : a ∈ us.support := us.support.max'_mem hS
+  have hNa : N ≤ a := hn.trans (us.support.le_max' n (Finsupp.mem_support_iff.mpr hne))
+  have hterm (k : ℕ) : e D q i ^ (j + a) • f D q i ^ j •
+      quantumDividedPower (q ^ D.symmetrizer i) (f D q i) k • us k =
+        (quantumFactorial (q ^ D.symmetrizer i) k)⁻¹ •
+          e D q i ^ (j + a) • f D q i ^ (j + k) • us k := by
+    rw [quantumDividedPower_def, smul_assoc, smul_comm _ (_⁻¹ : K), smul_comm _ (_⁻¹ : K),
+      pow_add (f D q i), mul_smul]
+  have key := pow_smul_eq_zero_of_le (Nat.add_le_add_left hNa j) hN
+  rw [h.eq_sum, Finsupp.sum, Finset.smul_sum, Finset.smul_sum,
+    Finset.sum_eq_single a (fun k hk hka => ?_) (fun h => absurd ha h), hterm] at key
+  · have ha0 := Finsupp.mem_support_iff.mp ha
+    exact smul_ne_zero (inv_ne_zero (quantumFactorial_ne_zero hgen a))
+      (e_pow_smul_f_pow_smul_ne_zero i hgen (h.mem_weightSpace a) (h.e_smul_eq_zero a) ha0
+        (hj a ha0)) key
+  · have hlt : k < a := lt_of_le_of_ne (us.support.le_max' k hk) hka
+    rw [hterm, e_pow_smul_f_pow_smul_eq_zero i (h.e_smul_eq_zero k) (by omega), smul_zero]
+
 /-- For generic `qᵢ`, if `Eᵢᴺ u = 0`, then only the terms with `n < N` occur in a string
 decomposition of `u` for `Fᵢ`. -/
 theorem IsStringDecomposition.eq_zero_of_e_pow_smul_eq_zero {i : ι}
     (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {u : M} {us : ℕ →₀ M}
     (h : IsStringDecomposition D q i (f D q i) lam u us) {N : ℕ} (hN : e D q i ^ N • u = 0)
-    {n : ℕ} (hn : N ≤ n) : us n = 0 := by
-  classical
-  by_contra hne
-  have hS : us.support.Nonempty := ⟨n, Finsupp.mem_support_iff.mpr hne⟩
-  set a := us.support.max' hS
-  have ha : a ∈ us.support := us.support.max'_mem hS
-  have hNa : N ≤ a := hn.trans (us.support.le_max' n (Finsupp.mem_support_iff.mpr hne))
-  have key := congrArg (e D q i ^ a • ·) h.eq_sum.symm
-  simp only [pow_smul_eq_zero_of_le hNa hN, Finsupp.sum, Finset.smul_sum] at key
-  rw [Finset.sum_eq_single a (fun n hn hna => ?_) (fun h => absurd ha h)] at key
-  · have ha0 := Finsupp.mem_support_iff.mp ha
-    rw [quantumDividedPower_def, smul_assoc, smul_comm] at key
-    exact smul_ne_zero (inv_ne_zero (quantumFactorial_ne_zero hgen a))
-      (e_pow_smul_f_pow_smul_ne_zero i hgen (h.mem_weightSpace a) (h.e_smul_eq_zero a) ha0
-        (h.le_pairing ha0)) key
-  · have hlt : n < a := lt_of_le_of_ne (us.support.le_max' n hn) hna
-    rw [quantumDividedPower_def, smul_assoc, smul_comm,
-      e_pow_smul_f_pow_smul_eq_zero i (h.e_smul_eq_zero n) hlt, smul_zero]
+    {n : ℕ} (hn : N ≤ n) : us n = 0 :=
+  h.eq_zero_of_e_pow_smul_f_pow_smul_eq_zero hgen (j := 0)
+    (fun n hn => by simpa only [zero_add] using h.le_pairing hn)
+    (by simpa only [zero_add, pow_zero, one_smul] using hN) hn
 
 /-- For generic `qᵢ`, the only string decomposition of `0` for `Fᵢ` is the zero one. -/
 theorem IsStringDecomposition.eq_zero_of_f {i : ι}
@@ -671,39 +688,22 @@ theorem quantumDividedPower_f_smul_mem_weightSpace_reflection {mu : X}
   rw [D.reflection_apply, ← Int.toNat_of_nonneg h, natCast_zsmul, Int.toNat_natCast]
   exact quantumDividedPower_f_smul_mem_weightSpace hx i _ _
 
-/-- For generic `qᵢ`, if `n ≤ ⟨μ, hᵢ⟩` and `x ∈ M_μ` is a nonzero vector on which `Eᵢ` and `Fᵢ` act
-nilpotently, then `Fᵢ^(n) x ≠ 0`. -/
+/-- For generic `qᵢ`, if `n ≤ ⟨μ, hᵢ⟩` and `x ∈ M_μ` is a nonzero vector on which `Eᵢ` acts
+nilpotently, then `Fᵢ^(n) x ≠ 0`. The action of `Fᵢ` need not be nilpotent, so this applies to Verma
+modules. -/
 theorem quantumDividedPower_f_smul_ne_zero
     (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {mu : X} {x : M}
     (hx : x ∈ weightSpace D q M mu) (hx0 : x ≠ 0) (hE : ∃ N : ℕ, e D q i ^ N • x = 0)
-    (hF : ∃ N : ℕ, f D q i ^ N • x = 0) {n : ℕ} (hn : (n : ℤ) ≤ D.pairing mu (D.coroot i)) :
+    {n : ℕ} (hn : (n : ℤ) ≤ D.pairing mu (D.coroot i)) :
     quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • x ≠ 0 := by
-  classical
-  obtain ⟨us, hus⟩ := exists_isStringDecomposition_f i hgen hx hE hF
-  have hS : us.support.Nonempty := Finsupp.support_nonempty_iff.mpr fun h => hx0 <| by
-    simpa [h] using hus.eq_sum
-  -- For the largest `a` with `uₐ ≠ 0`, `Eᵢ^(n+a)` kills every other term of `Fᵢⁿ x`.
-  set a := us.support.max' hS
-  have ha0 := Finsupp.mem_support_iff.mp (us.support.max'_mem hS)
-  have hterm (k : ℕ) : e D q i ^ (n + a) • f D q i ^ n •
-      quantumDividedPower (q ^ D.symmetrizer i) (f D q i) k • us k =
-        (quantumFactorial (q ^ D.symmetrizer i) k)⁻¹ •
-          e D q i ^ (n + a) • f D q i ^ (n + k) • us k := by
-    rw [quantumDividedPower_def, smul_assoc, smul_comm _ (_⁻¹ : K), smul_comm _ (_⁻¹ : K),
-      pow_add (f D q i), mul_smul]
   rw [quantumDividedPower_def, smul_assoc]
   refine smul_ne_zero (inv_ne_zero (quantumFactorial_ne_zero hgen n)) fun h => ?_
-  have key := congrArg (e D q i ^ (n + a) • ·) h
-  simp only [smul_zero] at key
-  rw [hus.eq_sum, Finsupp.sum, Finset.smul_sum, Finset.smul_sum,
-    Finset.sum_eq_single a (fun k hk hka => ?_)
-      (fun h => absurd (us.support.max'_mem hS) h), hterm] at key
-  · have hp := D.pairing_add_nsmul_root_coroot_self mu i a
-    exact smul_ne_zero (inv_ne_zero (quantumFactorial_ne_zero hgen a))
-      (e_pow_smul_f_pow_smul_ne_zero i hgen (hus.mem_weightSpace a) (hus.e_smul_eq_zero a) ha0
-        (by push_cast; omega)) key
-  · have hlt : k < a := lt_of_le_of_ne (us.support.le_max' k hk) hka
-    rw [hterm, e_pow_smul_f_pow_smul_eq_zero i (hus.e_smul_eq_zero k) (by omega), smul_zero]
+  obtain ⟨us, hus⟩ := exists_isStringDecomposition_f i hgen hx hE ⟨n, h⟩
+  have h0 : us = 0 := Finsupp.ext fun k =>
+    hus.eq_zero_of_e_pow_smul_f_pow_smul_eq_zero hgen (j := n) (N := 0)
+      (fun k _ => by have := D.pairing_add_nsmul_root_coroot_self mu i k; push_cast; omega)
+      (by rw [h, smul_zero]) k.zero_le
+  exact hx0 (by simpa [h0] using hus.eq_sum)
 
 /-- For generic `qᵢ`, if `p = ⟨μ, hᵢ⟩ ≥ 0` and `y` is a vector of weight `sᵢμ` on which `Eᵢ` and
 `Fᵢ` act nilpotently, then `y = Fᵢ^(p) x` for some `x ∈ M_μ`. -/
@@ -760,8 +760,7 @@ theorem IsIntegrable.bijOn_quantumDividedPower_f_smul (hM : IsIntegrable D q M)
       (hM.exists_pow_e_smul_eq_zero i y) (hM.exists_pow_f_smul_eq_zero i y)⟩
   by_contra hne
   refine quantumDividedPower_f_smul_ne_zero i hgen (sub_mem hx hy) (sub_ne_zero.mpr hne)
-    (hM.exists_pow_e_smul_eq_zero i _) (hM.exists_pow_f_smul_eq_zero i _)
-    (Int.toNat_of_nonneg h).le ?_
+    (hM.exists_pow_e_smul_eq_zero i _) (Int.toNat_of_nonneg h).le ?_
   rw [smul_sub]
   exact sub_eq_zero.mpr hxy
 

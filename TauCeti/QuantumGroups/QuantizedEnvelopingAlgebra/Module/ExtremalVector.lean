@@ -34,6 +34,10 @@ would be a weight, but it is not in `λ - Q⁺`, by the sign criterion for the W
 * `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.weightSpace_weightAction_ne_bot_iff`: if all `qᵢ`
   are generic, the weights of an integrable module are stable under the Weyl group.
 
+* `TauCeti.QuantizedEnvelopingAlgebra.extremalMonomial_smul_ne_zero`: for `λ` dominant and all `qᵢ`
+  generic, the extremal vector of a nonzero `u ∈ M_λ` for a reduced word is nonzero, if the `Eᵢ` act
+  locally nilpotently on `M`.
+
 In the following results `M` is integrable and all `qᵢ` are generic.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.bijOn_extremalMonomial_smul`: for `λ` dominant
@@ -128,6 +132,24 @@ theorem extremalMonomial_smul_mem_weightSpace {u : M} (hu : u ∈ weightSpace D 
     exact quantumDividedPower_f_smul_mem_weightSpace_reflection i (by rwa [← D.coweight_def])
       (ih (by simpa using hω.drop 1))
 
+/-- If `λ` is dominant, all `qᵢ` are generic and the `Eᵢ` act locally nilpotently on `M`, then the
+extremal vector of `u ∈ M_λ` for a reduced word is nonzero if `u ≠ 0`. The action of the `Fᵢ` need
+not be locally nilpotent, so this applies to Verma modules. -/
+theorem extremalMonomial_smul_ne_zero
+    (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    (hE : ∀ (i : ι) (x : M), ∃ N : ℕ, e D q i ^ N • x = 0) {u : M}
+    (hu : u ∈ weightSpace D q M lam) (hu0 : u ≠ 0) : extremalMonomial D q lam ω • u ≠ 0 := by
+  induction ω with
+  | nil => simpa using hu0
+  | cons i ω ih =>
+    have hω' : D.weylCoxeterSystem.IsReduced ω := by simpa using hω.drop 1
+    have hp := hlam.coweight_weightAction_nonneg hω.not_isLeftDescent_wordProd
+    rw [D.coweight_def] at hp
+    rw [extremalMonomial_cons, mul_smul]
+    exact quantumDividedPower_f_smul_ne_zero i (hgen i)
+      (extremalMonomial_smul_mem_weightSpace hlam hω' hu) (ih hω') (hE i _)
+      (Int.toNat_of_nonneg hp).le
+
 /-- **The extremal monomial of a reduced word with product `w` maps `M_λ` bijectively onto
 `M_(wλ)`**, if `λ` is dominant, `M` is integrable and all `qᵢ` are generic. -/
 theorem IsIntegrable.bijOn_extremalMonomial_smul (hM : IsIntegrable D q M)
@@ -144,12 +166,13 @@ theorem IsIntegrable.bijOn_extremalMonomial_smul (hM : IsIntegrable D q M)
       (ih (by simpa using hω.drop 1))).congr fun x _ => ?_
     simp [extremalMonomial_cons, mul_smul]
 
-/-- If `λ` is dominant, `M` is integrable and all `qᵢ` are generic, then the extremal vector of
-`u ∈ M_λ` for a reduced word is nonzero if `u ≠ 0`. -/
+/-- The extremal vector of a nonzero `u ∈ M_λ` for a reduced word is nonzero, if `λ` is dominant,
+`M` is integrable and all `qᵢ` are generic. -/
 theorem IsIntegrable.extremalMonomial_smul_ne_zero (hM : IsIntegrable D q M)
     (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i)) {u : M}
     (hu : u ∈ weightSpace D q M lam) (hu0 : u ≠ 0) : extremalMonomial D q lam ω • u ≠ 0 :=
-  fun h => hu0 <| (hM.bijOn_extremalMonomial_smul hlam hω hgen).injOn hu (zero_mem _) (by simpa)
+  QuantizedEnvelopingAlgebra.extremalMonomial_smul_ne_zero hlam hω hgen hM.exists_pow_e_smul_eq_zero
+    hu hu0
 
 /-- **The weight space of weight `wλ` is spanned by the extremal vector** for every reduced word
 with product `w`, if `λ` is dominant, `M_λ` is spanned by `u`, `M` is integrable and all `qᵢ` are
