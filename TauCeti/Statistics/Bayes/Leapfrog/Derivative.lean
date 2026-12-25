@@ -12,6 +12,7 @@ public import TauCeti.Statistics.Bayes.Leapfrog.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Shear
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.ContDiff.Shear
 import TauCeti.Analysis.Calculus.Morse.Linearization
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 
@@ -67,14 +68,11 @@ theorem hasFDerivAt_leapfrogStep {A B : E →L[ℝ] E} (hA : HasFDerivAt g A z.1
       HasFDerivAt (fun w : E × E ↦ (w.1, w.2 - (h / 2) • f w.1))
         ((fst ℝ E E).prod (snd ℝ E E - (h / 2) • D.comp (fst ℝ E E))) w :=
     hasFDerivAt_fst.prodMk (hasFDerivAt_snd.fun_sub ((hf.comp w hasFDerivAt_fst).const_smul _))
-  have drift (w : E × E) : HasFDerivAt (fun w : E × E ↦ (w.1 + h • w.2, w.2))
-      ((h • ContinuousLinearMap.id ℝ E).shearEquiv : E × E →L[ℝ] E × E) w :=
-    (h • ContinuousLinearMap.id ℝ E).shearEquiv.hasFDerivAt.congr_of_eventuallyEq
-      (.of_forall fun _ ↦ by simp)
   rw [leapfrogStep_apply] at hB
   rw [funext (leapfrogStep_apply g h)]
   exact (kick (w := (z.1 + h • (z.2 - (h / 2) • g z.1), z.2 - (h / 2) • g z.1)) hB).comp z
-    ((drift (z.1, z.2 - (h / 2) • g z.1)).comp z (kick hA))
+    ((HasFDerivAt.shear (α := fun p ↦ h • p) (p := (z.1, z.2 - (h / 2) • g z.1))
+      (h • ContinuousLinearMap.id ℝ E).hasFDerivAt).comp z (kick hA))
 
 /-- The leapfrog step is differentiable at `z` when `g` is differentiable at the initial and the
 final position. -/
