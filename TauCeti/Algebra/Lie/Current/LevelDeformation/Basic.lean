@@ -62,6 +62,8 @@ center at the critical level. The construction makes sense for every `a`.
 * `TauCeti.CurrentAlgebra.toLevelDeformation_ι_ofProd_mul_sub_mul`: the commutator relations of the
   currents in `A_ℏ`, with central value `a + ℏ`.
 * `TauCeti.CurrentAlgebra.isLeftRegular_levelParameter`: `ℏ` is not a zero divisor.
+* `TauCeti.CurrentAlgebra.limπ_eq_zero_of_limπ_levelParameter_mul_eq_zero`: division by `ℏ` lowers
+  the index of a vanishing coordinate by at most one.
 * `TauCeti.CurrentAlgebra.summable_levelParameter_pow_mul`,
   `TauCeti.CurrentAlgebra.eq_zero_of_forall_levelParameter_pow_dvd`: `A_ℏ` is `ℏ`-adically complete
   and separated.
@@ -192,6 +194,23 @@ theorem toRingHom_toLevelDeformation :
         (exists_forall_mul_mem_supPow_extensionOrderLeftIdeal Φ hΦ hΦs a) :=
   (rfl)
 
+variable {Φ hΦ hΦs a} in
+/-- The coordinate of index `n` of the image of `b ∈ U(ĝ)` in the deformation is the class of `b`
+modulo `J_n + ℏⁿ U(ĝ)`. -/
+theorem limπ_toLevelDeformation (n : ℕ) (b : UE) :
+    (levelDeformationTower Φ hΦ hΦs a).limπ n (toLevelDeformation Φ hΦ hΦs a b) =
+      ModuleTower.quotientsπ _ (ModuleTower.supPow_antitone (ℏ)
+        (extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs)) n b := by
+  rw [coe_toLevelDeformation, ← LinearMap.comp_apply, ModuleTower.limπ_comp_toLimQuotients]
+
+variable {Φ hΦ hΦs a} in
+/-- The image in the deformation of an element of `J_n` has vanishing coordinate of index `n`. -/
+theorem limπ_toLevelDeformation_eq_zero_of_mem {n : ℕ} {b : UE}
+    (hb : b ∈ extensionOrderLeftIdeal Φ hΦ hΦs n) :
+    (levelDeformationTower Φ hΦ hΦs a).limπ n (toLevelDeformation Φ hΦ hΦs a b) = 0 := by
+  rw [limπ_toLevelDeformation, ModuleTower.quotientsπ_eq_zero_iff]
+  exact ModuleTower.le_supPow n hb
+
 /-- The canonical map `U(ĝ) → A_ℏ` has dense range. -/
 theorem denseRange_toLevelDeformation : DenseRange (toLevelDeformation Φ hΦ hΦs a) := by
   simpa only [coe_toLevelDeformation] using ModuleTower.denseRange_toLimQuotients _ _
@@ -289,6 +308,14 @@ theorem eq_zero_of_forall_levelParameter_pow_dvd {x : LevelDeformation Φ hΦ h�
       obtain ⟨y, rfl⟩ := hx n
       exact ⟨y, (levelParameter_pow_mul n y).symm⟩
 
+/-- A multiple of `ℏⁱ` has vanishing coordinate of index `n` for `n ≤ i`. -/
+theorem limπ_levelParameter_pow_mul_eq_zero {n i : ℕ} (hni : n ≤ i)
+    (x : LevelDeformation Φ hΦ hΦs a) :
+    (levelDeformationTower Φ hΦ hΦs a).limπ n (levelParameter Φ hΦ hΦs a ^ i * x) = 0 := by
+  rw [levelParameter_pow_mul]
+  exact ModuleTower.limπ_supPow_pow_smul_eq_zero (extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs)
+    (commute_ι_sub_algebraMap_of_mem_center (centralElement_mem_center _) a) hni x
+
 /-- **The deformation is `ℏ`-adically complete**: every power series in `ℏ` with coefficients in
 `A_ℏ` is summable. -/
 theorem summable_levelParameter_pow_mul (g : ℕ → LevelDeformation Φ hΦ hΦs a) :
@@ -368,6 +395,14 @@ theorem limπ_levelSpecialization {x : LevelDeformation Φ hΦ hΦs a} {n : ℕ}
   exact ModuleTower.limπ_limQuotientsMap _ _ _ _
     (ModuleTower.supPow_succ_le_comap (fun n ↦ (comap_mk_orderLeftIdeal Φ hΦ hΦs a n).ge) n) hb
 
+variable {Φ hΦ hΦs a} in
+/-- The specialization carries the kernel of the projection of index `n + 1` into the kernel of the
+projection of the same index. -/
+theorem limπ_levelSpecialization_eq_zero {x : LevelDeformation Φ hΦ hΦs a} {n : ℕ}
+    (hx : (levelDeformationTower Φ hΦ hΦs a).limπ (n + 1) x = 0) :
+    (orderQuotientTower Φ hΦ hΦs a).limπ (n + 1) (levelSpecialization Φ hΦ hΦs a x) = 0 := by
+  rw [limπ_levelSpecialization Φ hΦ hΦs a (b := 0) (by rw [map_zero, hx]), map_zero, map_zero]
+
 /-- **The specialization is an open quotient map.** In particular it is continuous and surjective,
 and `Û_a` has the quotient topology of `A_ℏ`. -/
 theorem isOpenQuotientMap_levelSpecialization :
@@ -405,6 +440,17 @@ private theorem mem_extensionOrderLeftIdeal_of_mul_mem_succ (n : ℕ) (x : UE)
       extensionOrderLeftIdeal Φ hΦ hΦs (n + 1 : ℕ)) : x ∈ extensionOrderLeftIdeal Φ hΦ hΦs n :=
   extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs n.le_succ
     ((ι_centralElement_sub_algebraMap_mul_mem_extensionOrderLeftIdeal_iff Φ hΦ hΦs a).1 hx)
+
+variable {Φ hΦ hΦs a} in
+/-- **Division by `ℏ` lowers the index of a coordinate by at most one**, over a field: if the
+coordinate of `ℏ x` of index `n + 1` vanishes, so does the coordinate of `x` of index `n`. -/
+theorem limπ_eq_zero_of_limπ_levelParameter_mul_eq_zero {x : LevelDeformation Φ hΦ hΦs a} {n : ℕ}
+    (hx : (levelDeformationTower Φ hΦ hΦs a).limπ (n + 1) (levelParameter Φ hΦ hΦs a * x) = 0) :
+    (levelDeformationTower Φ hΦ hΦs a).limπ n x = 0 :=
+  ModuleTower.limπ_supPow_eq_zero_of_limπ_smul_eq_zero
+    (extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs)
+    (commute_ι_sub_algebraMap_of_mem_center (centralElement_mem_center _) a)
+    (mem_extensionOrderLeftIdeal_of_mul_mem_succ n) (by rwa [← levelParameter_mul])
 
 /-- **The deformation parameter is not a zero divisor**, over a field. -/
 theorem isLeftRegular_levelParameter : IsLeftRegular (levelParameter Φ hΦ hΦs a) := by
