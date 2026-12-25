@@ -269,9 +269,7 @@ theorem whiskerLeft_tensorπ_rightModTensorπ_rightModTensorCompIso_inv_app_hom
 
 /-- The comparison for successive relative tensor products satisfies the associativity
 coherence for three bimodules. This is the bicategory pentagon with a right module as
-its first input (Mac Lane, *Categories for the Working Mathematician*, §XII.6, (7)).
-The proof follows Mathlib's `Bimod.pentagon_bimod`, replacing its coequalizer computations
-with the representative formulas for `rightModTensorCompIso`. -/
+its first input (Mac Lane, *Categories for the Working Mathematician*, §XII.6, (7)). -/
 @[reassoc]
 theorem rightModTensorCompIso_hom_pentagon {E : Mon C} (U : Bimod D E) :
     Functor.whiskerRight (rightModTensorCompIso V W).hom (rightModTensor U) ≫
@@ -280,6 +278,8 @@ theorem rightModTensorCompIso_hom_pentagon {E : Mon C} (U : Bimod D E) :
       (Functor.associator (rightModTensor V) (rightModTensor W) (rightModTensor U)).hom ≫
         Functor.whiskerLeft (rightModTensor V) (rightModTensorCompIso W U).hom ≫
           (rightModTensorCompIso V (W.tensorBimod U)).hom := by
+  -- The proof follows Mathlib's `Bimod.pentagon_bimod`, replacing its coequalizer computations
+  -- with the representative formulas for `rightModTensorCompIso`.
   apply NatTrans.ext
   funext M
   apply Mod.hom_ext
