@@ -8,10 +8,6 @@ module
 public import TauCeti.Algebra.Lie.MaximalCommuting
 public import TauCeti.Analysis.Matrix.Cartan.Closed.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Normalizer
-import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
-import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
-import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Decomposition
-import TauCeti.Analysis.Matrix.Hermitian.Commutator
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
@@ -31,12 +27,10 @@ subgroups of a self-adjoint linear group are built:
 
 Maximal abelian subspaces of `𝔭` exist, one through each element of `𝔭`. These statements hold
 for every subgroup `G`: `𝔤` is always a Lie subalgebra (`Subgroup.mem_linearLieSubalgebra_iff`).
-For symmetric `H`, the operator `X ↦ H X - X H` is symmetric for the trace form, so `𝔤` is the sum
-of the joint eigenspaces of these commuting operators, `H ∈ 𝔞`. An element `H₀ ∈ 𝔞` is regular
-exactly when no restricted root, that is, no nonzero joint eigenvalue `μ : 𝔞 → ℝ` on `𝔤`, vanishes
-at `H₀` (`Subgroup.IsMaximalAbelianSymmetric.isRegularElement_iff_forall_ne_zero`). There are
-finitely many restricted roots, so regular elements exist
-(`Subgroup.IsMaximalAbelianSymmetric.exists_isRegularElement`).
+The description of regular elements by restricted roots, and their existence, are in
+`TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.RestrictedRoot`
+(`Subgroup.isRegularElement_iff_forall_restrictedRoots_apply_ne_zero`,
+`Subgroup.IsMaximalAbelianSymmetric.exists_isRegularElement`).
 
 In `GL₂(ℝ)` the diagonal matrices form a maximal abelian subspace, in which `diag(1, 0)` is regular
 and `1` is not. The line through `diag(1, -1)` is abelian but not maximal, as it misses `1`.
@@ -46,12 +40,12 @@ and `1` is not. The line through `diag(1, -1)` is abelian but not maximal, as it
 * `Subgroup.IsMaximalAbelianSymmetric.mk`,
   `Subgroup.IsMaximalAbelianSymmetric.mem_of_forall_commute`: the description by commuting
   symmetric elements.
+* `Subgroup.IsMaximalAbelianSymmetric.eq_of_le`: comparable maximal abelian subspaces are equal.
 * `Subgroup.exists_isMaximalAbelianSymmetric_mem`, `Subgroup.exists_isMaximalAbelianSymmetric`.
-* `Subgroup.IsMaximalAbelianSymmetric.isRegularElement_iff_forall_ne_zero`,
-  `Subgroup.IsMaximalAbelianSymmetric.exists_isRegularElement`.
 * `Subgroup.isRegularElement_bot`: `0` is a regular element of `𝔞 = 0`.
 * `Subgroup.IsRegularElement.mem_iff_commute`: a regular `H₀` determines `𝔞`, as the symmetric
-  elements of `𝔤` commuting with `H₀`.
+  elements of `𝔤` commuting with `H₀`; `Subgroup.IsRegularElement.eq_of_commute`: maximal abelian
+  subspaces with commuting regular elements are equal.
 * `Subgroup.IsMaximalAbelianSymmetric.mem_orthogonalNormalizer_of_commute`: an orthogonal `w ∈ G`
   normalizes `𝔞` as soon as `w⁻¹ * H₀ * w` commutes with a regular `H₀`.
 
@@ -151,6 +145,13 @@ theorem mem_of_forall_commute (Z : Matrix m m ℝ) (hZ : Z ∈ G.linearLieAlgebr
   Submodule.IsMaximalAbelianIn.mem_of_forall_lie_eq_zero h𝔞
     (mem_hermitianLieSubmodule_iff_isSymm.2 ⟨hs, hZ⟩) fun H hH ↦ commute_iff_lie_eq.1 (hc H hH).symm
 
+/-- Comparable maximal abelian subspaces are equal. -/
+theorem eq_of_le {𝔞' : Submodule ℝ (Matrix m m ℝ)} (h𝔞' : G.IsMaximalAbelianSymmetric 𝔞')
+    (hle : 𝔞 ≤ 𝔞') : 𝔞 = 𝔞' :=
+  le_antisymm hle (Submodule.IsMaximalAbelianIn.le_of_ge h𝔞
+    (Submodule.IsMaximalAbelianIn.le h𝔞')
+    (fun _ hx _ hy ↦ Submodule.IsMaximalAbelianIn.lie_eq_zero h𝔞' hx hy) hle)
+
 end IsMaximalAbelianSymmetric
 
 /-- **Maximal abelian subspaces exist**: every symmetric element of the Lie algebra of
@@ -208,89 +209,20 @@ theorem IsMaximalAbelianSymmetric.mem_orthogonalNormalizer_of_commute
     have h := (h𝔞.commute H hH _ hW).map (innerAut w)
     rwa [innerAut_apply_innerAut_inv, innerAut_apply, hwT] at h
 
-/-- `𝔞`, read inside the Lie algebra of `G`. -/
-private abbrev inner (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
-    Submodule ℝ G.linearLieSubalgebra :=
-  𝔞.comap G.linearLieSubalgebra.toSubmodule.subtype
+/-- The negative of a regular element is regular. -/
+theorem IsRegularElement.neg (hH₀ : G.IsRegularElement 𝔞 H₀) : G.IsRegularElement 𝔞 (-H₀) :=
+  ⟨neg_mem hH₀.mem, fun Z hZ hc ↦ hH₀.commute_of_commute Z hZ (Commute.neg_right_iff.1 hc)⟩
 
-/-- An element of `𝔞` on which no restricted root vanishes is regular. -/
-private theorem isRegularElement_of_forall_restrictedRoots (hsymm : ∀ H ∈ 𝔞, H.IsSymm)
-    (hab : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H') (hle : ∀ H ∈ 𝔞, H ∈ G.linearLieAlgebra) (H : inner G 𝔞)
-    (hH : ∀ μ ∈ (inner G 𝔞).restrictedRoots, μ H ≠ 0) :
-    G.IsRegularElement 𝔞 ((H : G.linearLieSubalgebra) : Matrix m m ℝ) := by
-  set L := G.linearLieSubalgebra
-  have hspan : ⨆ μ : Dual ℝ (inner G 𝔞), (inner G 𝔞).restrictedRootSpace μ = ⊤ := by
-    refine Submodule.iSup_restrictedRootSpace_eq_top_of_iSup_eigenspace_eq_top
-      (fun x hx y hy ↦ Subtype.ext (commute_iff_lie_eq.1 (hab _ hx _ hy))) fun H hH ↦ ?_
-    -- `ad H` is the restriction of a symmetric operator on all matrices.
-    let D : End ℝ (Matrix m m ℝ) := LinearMap.mulLeft ℝ (H : Matrix m m ℝ) -
-      LinearMap.mulRight ℝ (H : Matrix m m ℝ)
-    have hD (Z) (hZ : Z ∈ L.toSubmodule) : D Z ∈ L.toSubmodule := L.lie_mem H.property hZ
-    have hHh : (H : Matrix m m ℝ).IsHermitian :=
-      (conjTranspose_eq_transpose_of_trivial _).trans (hsymm _ hH)
-    exact End.genEigenspace_restrict_eq_top (f := D) (k := 1) hD
-      hHh.iSup_eigenspace_mulLeft_sub_mulRight_eq_top
-  refine ⟨H.property, fun Z hZ hc H' hH' ↦ ?_⟩
-  have hker := Submodule.ker_ad_eq_restrictedRootSpace_zero hspan hH
-  have hZ' : (⟨Z, mem_linearLieSubalgebra_iff.2 hZ⟩ : L) ∈
-      LinearMap.ker (LieAlgebra.ad ℝ L (H : L)) := by
-    rw [LinearMap.mem_ker, LieAlgebra.ad_apply]
-    exact Subtype.ext (commute_iff_lie_eq.1 hc.symm)
-  rw [hker, Submodule.mem_restrictedRootSpace_zero] at hZ'
-  exact (commute_iff_lie_eq.2 (congrArg Subtype.val
-    (hZ' ⟨⟨H', mem_linearLieSubalgebra_iff.2 (hle H' hH')⟩, hH'⟩))).symm
-
-/-- **Regular elements exist** in every maximal abelian subspace of the symmetric part of the Lie
-algebra of `G`. -/
-theorem IsMaximalAbelianSymmetric.exists_isRegularElement
-    (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞) :
-    ∃ H₀, G.IsRegularElement 𝔞 H₀ := by
-  obtain ⟨H, hH⟩ := (inner G 𝔞).exists_forall_restrictedRoots_apply_ne_zero
-  exact ⟨_, isRegularElement_of_forall_restrictedRoots h𝔞.isSymm h𝔞.commute
-    h𝔞.mem_linearLieAlgebra H hH⟩
-
-/-- **Regular elements lie off the kernels of the restricted roots.** An element `H₀` of a maximal
-abelian subspace `𝔞` is regular exactly when `μ H₀ ≠ 0` for every
-restricted root `μ`: every nonzero linear functional `μ` on `𝔞` such that some nonzero `Z` in the
-Lie algebra of `G` satisfies `H * Z - Z * H = μ H • Z` for all `H ∈ 𝔞`. -/
-theorem IsMaximalAbelianSymmetric.isRegularElement_iff_forall_ne_zero
-    (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞) (H₀ : 𝔞) :
-    G.IsRegularElement 𝔞 H₀ ↔ ∀ μ : Dual ℝ 𝔞, μ ≠ 0 →
-      (∃ Z ∈ G.linearLieAlgebra, Z ≠ 0 ∧ ∀ H : 𝔞, (H : Matrix m m ℝ) * Z - Z * H = μ H • Z) →
-        μ H₀ ≠ 0 := by
-  constructor
-  · rintro h μ hμ ⟨Z, hZ, hZ0, hZμ⟩ h0
-    refine hμ (LinearMap.ext fun H ↦ ?_)
-    have hc : Commute Z H₀ := by
-      have := hZμ H₀
-      rw [h0, zero_smul, sub_eq_zero] at this
-      exact this.symm
-    have := hZμ H
-    rw [(h.commute_of_commute Z hZ hc H H.property).eq, sub_self, eq_comm, smul_eq_zero] at this
-    exact this.resolve_right hZ0
-  · intro h
-    have hmem (H : 𝔞) : (H : Matrix m m ℝ) ∈ G.linearLieSubalgebra :=
-      mem_linearLieSubalgebra_iff.2 (h𝔞.mem_linearLieAlgebra H H.property)
-    let e : 𝔞 →ₗ[ℝ] inner G 𝔞 :=
-      LinearMap.codRestrict (inner G 𝔞)
-        (LinearMap.codRestrict G.linearLieSubalgebra.toSubmodule 𝔞.subtype hmem) fun H ↦ H.property
-    -- `e` keeps the underlying matrix, and every element of `inner G 𝔞` is in its range.
-    have he (H : 𝔞) : ((e H : G.linearLieSubalgebra) : Matrix m m ℝ) = H :=
-      (congrArg Subtype.val (LinearMap.codRestrict_apply (inner G 𝔞) _ H)).trans
-        (LinearMap.codRestrict_apply _ 𝔞.subtype H)
-    have he' (H : inner G 𝔞) : e ⟨_, H.property⟩ = H := Subtype.ext (Subtype.ext (he _))
-    refine isRegularElement_of_forall_restrictedRoots h𝔞.isSymm h𝔞.commute
-      h𝔞.mem_linearLieAlgebra (e H₀) fun μ hμ ↦ ?_
-    obtain ⟨hμ0, hμs⟩ := Submodule.mem_restrictedRoots.1 hμ
-    obtain ⟨Z, hZ, hZ0⟩ := (Submodule.ne_bot_iff _).1 hμs
-    refine h (μ.comp e) (fun h0 ↦ hμ0 (LinearMap.ext fun H ↦ ?_))
-      ⟨Z, mem_linearLieSubalgebra_iff.1 Z.property, by simpa using hZ0,
-        fun H ↦ ?_⟩
-    · simpa only [LinearMap.comp_apply, LinearMap.zero_apply, he'] using
-        DFunLike.congr_fun h0 ⟨_, H.property⟩
-    · have := congrArg Subtype.val (Submodule.mem_restrictedRootSpace.1 hZ (e H))
-      simpa only [LieSubalgebra.coe_bracket, Ring.lie_def, SetLike.val_smul,
-        LinearMap.comp_apply, he] using this
+/-- Two maximal abelian subspaces with commuting regular elements are equal. -/
+theorem IsRegularElement.eq_of_commute {𝔞' : Submodule ℝ (Matrix m m ℝ)} {H₀' : Matrix m m ℝ}
+    (hH₀ : G.IsRegularElement 𝔞 H₀) (hH₀' : G.IsRegularElement 𝔞' H₀')
+    (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞) (h𝔞' : G.IsMaximalAbelianSymmetric 𝔞')
+    (hc : Commute H₀ H₀') : 𝔞 = 𝔞' := by
+  -- Each regular element lies in the other subspace.
+  have hmem : H₀ ∈ 𝔞' := (hH₀'.mem_iff_commute h𝔞').2
+    ⟨h𝔞.mem_linearLieAlgebra _ hH₀.mem, h𝔞.isSymm _ hH₀.mem, hc⟩
+  exact (h𝔞'.eq_of_le h𝔞 fun H hH ↦ (hH₀.mem_iff_commute h𝔞).2
+    ⟨h𝔞'.mem_linearLieAlgebra H hH, h𝔞'.isSymm H hH, h𝔞'.commute H hH H₀ hmem⟩).symm
 
 end Regular
 

@@ -114,7 +114,9 @@ shifts the grading by `i • r` (`hp.aeval_smul_mem`). Finally, `MvPolynomial.ho
 the truncated degree-`d` homogenization `∑ m ≤ d, L ^ (d - m) * homogeneousComponent m p` with
 respect to a degree-`1` form `L`, with defining equation `MvPolynomial.homogenizeWith_def`,
 homogeneity `MvPolynomial.isHomogeneous_homogenizeWith`, and dehomogenization
-`MvPolynomial.apply_homogenizeWith_eq_of_map_eq_one`.
+`MvPolynomial.apply_homogenizeWith_eq_of_map_eq_one`; homogenizing a polynomial of degree at
+most `D` with respect to a coordinate `v j` puts `v j ^ D` times its value at `y` in
+`span (range v) ^ D` when `v = v j • y` (`TauCeti.pow_mul_aeval_mem_span_range_pow`).
 -/
 
 public section
@@ -808,6 +810,23 @@ theorem map_homogeneousSubmodule_aeval_eq_span_range_pow {k F ι : Type*} [CommS
       Submodule.span k (Set.range x) ^ m := by
   rw [← homogeneousSubmodule_one_pow, Submodule.map_pow, homogeneousSubmodule_one_eq_span_X]
   simp [Submodule.map_span, ← Set.range_comp, Function.comp_def]
+
+/-- **Homogenization.** Let `y j = 1` and `v l = v j * y l` for every `l`. If the polynomial `P`
+has total degree at most `D`, then `v j ^ D` times the value of `P` at `y` is the value at `v` of
+a form of degree `D`. -/
+theorem pow_mul_aeval_mem_span_range_pow {k F ι : Type*} [CommSemiring k] [CommSemiring F]
+    [Algebra k F] {v y : ι → F} {j : ι} (hy : y j = 1) (hvy : ∀ l, v l = v j * y l)
+    {P : MvPolynomial ι k} {D : ℕ} (hD : P.totalDegree ≤ D) :
+    v j ^ D * aeval y P ∈ Submodule.span k (Set.range v) ^ D := by
+  have hQ : (P.homogenizeWith (MvPolynomial.X j) D).IsHomogeneous D :=
+    isHomogeneous_homogenizeWith (isHomogeneous_X k j)
+  have hQv : aeval v (P.homogenizeWith (MvPolynomial.X j) D) = v j ^ D * aeval y P := by
+    rw [aeval_def]
+    conv_lhs => rw [show v = fun l ↦ v j * y l from funext hvy]
+    rw [hQ.eval₂_const_mul, ← aeval_def,
+      apply_homogenizeWith_eq_of_map_eq_one (aeval y) (by simp [hy]) hD]
+  have := (map_homogeneousSubmodule_aeval_eq_span_range_pow (k := k) v D).le ⟨_, hQ, rfl⟩
+  rwa [AlgHom.toLinearMap_apply, hQv] at this
 
 end TauCeti
 
