@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Quaternion
+public import Mathlib.Algebra.Star.SelfAdjoint
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -19,8 +22,12 @@ Mathlib's `Mathlib.Algebra.Quaternion`.
 
 * `QuaternionAlgebra.instStarModule`: scalars from a ring with trivial star commute with the
   quaternion conjugation, so for example `ℍ` is a real star module.
+* `QuaternionAlgebra.instInvertibleTwo`: `2` is invertible in `ℍ[R,c₁,c₂,c₃]` whenever `2` is
+  invertible in `R`.
 * `QuaternionAlgebra.coe_basisOneIJK`: Mathlib's basis `QuaternionAlgebra.basisOneIJK` is the
   quadruple `1, i, j, k`.
+* `Quaternion.selfAdjointEquiv`, `Quaternion.finrank_selfAdjoint`: the `R`-linear equivalence
+  `selfAdjoint ℍ[R] ≃ₗ[R] R` and `Module.finrank K (selfAdjoint ℍ[K]) = 1`.
 * `Quaternion.isLeftRegular_two`: if `ℍ[R]` has no zero divisors then `2` is left regular in `R`,
   because the quaternion `r + r i` squares to `2 r² i`.
 * `Quaternion.normSq_mk_div`: the norm of `(a + b i + c j + d k) / e` is
@@ -50,6 +57,11 @@ end QuaternionAlgebra
 namespace QuaternionAlgebra
 
 variable {R : Type*} [CommRing R] {c₁ c₂ c₃ : R}
+
+/-- `2` is invertible in a quaternion algebra whenever `2` is invertible in the base ring. -/
+instance instInvertibleTwo [Invertible (2 : R)] : Invertible (2 : ℍ[R,c₁,c₂,c₃]) :=
+  (Invertible.map (algebraMap R ℍ[R,c₁,c₂,c₃]) (2 : R)).copy' 2
+    (algebraMap R ℍ[R,c₁,c₂,c₃] ⅟(2 : R)) (map_ofNat (algebraMap R ℍ[R,c₁,c₂,c₃]) 2).symm rfl
 
 /-- The basis `1, i, j, k` of `ℍ[R,c₁,c₂,c₃]` as a quadruple of quaternions. -/
 theorem coe_basisOneIJK :
@@ -112,5 +124,31 @@ theorem exists_star_mul_mul_eq_neg_smul_of_star_eq_neg {K : Type*} [Field K] [Li
         by simpa using congrArg QuaternionAlgebra.imI h0⟩
     · rcases not_and_or.1 h with h | h <;> positivity
     · ext <;> simp [hre] <;> ring
+
+/-- The `R`-linear equivalence between self-adjoint quaternions over `R` and `R`. -/
+def selfAdjointEquiv (R : Type*) [CommRing R] [NoZeroDivisors R] [CharZero R]
+    [Star R] [TrivialStar R] : selfAdjoint ℍ[R] ≃ₗ[R] R where
+  toFun x := x.val.re
+  invFun r := ⟨(r : ℍ[R]), by simp [selfAdjoint.mem_iff]⟩
+  left_inv x := Subtype.ext (QuaternionAlgebra.star_eq_self.mp x.property).symm
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+@[simp]
+theorem selfAdjointEquiv_apply [NoZeroDivisors R] [CharZero R] [Star R] [TrivialStar R]
+    (x : selfAdjoint ℍ[R]) : selfAdjointEquiv R x = x.val.re := by
+  rfl
+
+@[simp]
+theorem coe_selfAdjointEquiv_symm_apply [NoZeroDivisors R] [CharZero R] [Star R] [TrivialStar R]
+    (r : R) : ((selfAdjointEquiv R).symm r : ℍ[R]) = (r : ℍ[R]) := by
+  rfl
+
+/-- The self-adjoint quaternions over a field of characteristic zero with trivial star form a
+`1`-dimensional vector space. -/
+theorem finrank_selfAdjoint (K : Type*) [Field K] [CharZero K] [Star K] [TrivialStar K] :
+    Module.finrank K (selfAdjoint ℍ[K]) = 1 := by
+  rw [(selfAdjointEquiv K).finrank_eq, Module.finrank_self]
 
 end Quaternion

@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Star.UnitaryStarAlgAut
 public import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.Topology.UniformSpace.Matrix
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Topology.Algebra.Module.Determinant
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
@@ -269,7 +270,7 @@ def selfAdjointCoordinates :
     selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜) ≃L[ℝ] SelfAdjointCoordinates n 𝕜 :=
   LinearEquiv.toContinuousLinearEquiv
     ((Matrix.selfAdjointCoordinatesEquiv ℝ (n := Fin n) (K := 𝕜)).trans
-      (LinearEquiv.prodCongr (LinearEquiv.piCongrRight fun _ ↦ RCLike.selfAdjointEquivReal 𝕜)
+      (LinearEquiv.prodCongr (LinearEquiv.piCongrRight fun _ ↦ RCLike.selfAdjointEquiv 𝕜)
         (LinearEquiv.refl ℝ _)))
 
 /-- Evaluating the self-adjoint coordinate equivalence uses the ambient coordinate map. -/

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Star.Module
 public import Mathlib.Algebra.Star.SelfAdjoint
-public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 
 /-!
@@ -22,8 +21,6 @@ upper-triangular entries `(i, j) ↦ A i j` (`i < j`), via conjugate reflection 
 * `Matrix.selfAdjointCoordinatesEquiv`: the `R`-linear equivalence
   `selfAdjoint.submodule R (Matrix n n K) ≃ₗ[R] (n → selfAdjoint K) ×`
   `({p : n × n // p.1 < p.2} → K)`.
-* `RCLike.selfAdjointEquivReal`: the `ℝ`-linear equivalence `selfAdjoint 𝕜 ≃ₗ[ℝ] ℝ` for any
-  `RCLike 𝕜`.
 -/
 
 public section
@@ -100,26 +97,3 @@ theorem coe_selfAdjointCoordinatesEquiv_symm_apply_of_gt
 end Simp
 
 end Matrix
-
-namespace RCLike
-
-/-- The `ℝ`-linear equivalence between self-adjoint elements of an `RCLike` field and `ℝ`. -/
-def selfAdjointEquivReal (𝕜 : Type*) [RCLike 𝕜] : selfAdjoint 𝕜 ≃ₗ[ℝ] ℝ where
-  toFun x := RCLike.re x.val
-  invFun r := ⟨(r : 𝕜), by rw [selfAdjoint.mem_iff, RCLike.star_def, RCLike.conj_ofReal]⟩
-  left_inv x := Subtype.ext (RCLike.conj_eq_iff_re.mp x.property)
-  right_inv r := RCLike.ofReal_re r
-  map_add' x y := map_add RCLike.re x.val y.val
-  map_smul' r x := by simp [RCLike.smul_re]
-
-@[simp]
-theorem selfAdjointEquivReal_apply {𝕜 : Type*} [RCLike 𝕜] (x : selfAdjoint 𝕜) :
-    selfAdjointEquivReal 𝕜 x = RCLike.re x.val := by
-  rfl
-
-@[simp]
-theorem coe_selfAdjointEquivReal_symm_apply {𝕜 : Type*} [RCLike 𝕜] (r : ℝ) :
-    ((selfAdjointEquivReal 𝕜).symm r : 𝕜) = (r : 𝕜) := by
-  rfl
-
-end RCLike
