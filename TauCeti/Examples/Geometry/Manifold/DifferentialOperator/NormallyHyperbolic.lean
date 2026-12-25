@@ -189,7 +189,7 @@ theorem not_isNormallyHyperbolic_minkowskiMetric_waveOperator [Nontrivial E] (q 
 /-! ### Characteristic covectors and hypersurfaces of `□` -/
 
 /-- Over a nonzero fibre, the characteristic covectors of `□` are those with `τ² = |ξ|²`. -/
-theorem not_bijective_sectionPrincipalSymbol_waveOperator_one_iff [Nontrivial (V p)] :
+theorem not_sectionPrincipalSymbol_waveOperator_one_bijective_iff [Nontrivial (V p)] :
     ¬ Bijective (sectionPrincipalSymbol 𝓘(ℝ, ℝ × E) hp (waveOperator b cov 1) ξ) ↔
       ξ ((1, 0) : ℝ × E) ^ 2 = ∑ i, ξ ((0, b i) : ℝ × E) ^ 2 := by
   rw [(isNormallyHyperbolic_speedMetric_waveOperator b cov
@@ -198,7 +198,7 @@ theorem not_bijective_sectionPrincipalSymbol_waveOperator_one_iff [Nontrivial (V
 
 /-- The hyperplanes `{t = a}` are nowhere characteristic for `□`: its symbol at `dt` is invertible,
 since `g⁻¹(dt, dt) = -1`. -/
-theorem bijective_sectionPrincipalSymbol_waveOperator_one_mvfderiv_fst :
+theorem sectionPrincipalSymbol_waveOperator_one_mvfderiv_fst_bijective :
     Bijective (sectionPrincipalSymbol 𝓘(ℝ, ℝ × E) hp (waveOperator b cov 1)
       (mvfderiv 𝓘(ℝ, ℝ × E) Prod.fst p)) := by
   rw [(isNormallyHyperbolic_minkowskiMetric_waveOperator_one b cov

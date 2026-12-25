@@ -44,8 +44,8 @@ interior points of `M`, and the definition asks nothing at boundary points.
   `TauCeti.isCharacteristicHypersurface_iff_of_level`: the condition read off one conormal at each
   point, and off a defining function.
 * `TauCeti.isCharacteristicHypersurface_add_iff`, `TauCeti.isCharacteristicHypersurface_smul_iff`
-  and `TauCeti.isCharacteristicHypersurface_neg`: terms of lower order, nonzero constant multiples
-  and the negative of an operator.
+  and `TauCeti.isCharacteristicHypersurface_neg_iff`: terms of lower order, nonzero constant
+  multiples and the negative of an operator.
 * `TauCeti.IsSectionEllipticAt.not_isCharacteristicHypersurface`: a hypersurface through an
   interior point of `M` at which the operator is elliptic is not characteristic.
 -/
@@ -150,7 +150,7 @@ theorem isCharacteristicHypersurface_smul_iff {c : ℝ} (hc : c ≠ 0) :
 
 /-- An operator and its negative have the same characteristic hypersurfaces. -/
 @[simp]
-theorem isCharacteristicHypersurface_neg :
+theorem isCharacteristicHypersurface_neg_iff :
     IsCharacteristicHypersurface J (-P) F ↔ IsCharacteristicHypersurface J P F := by
   rw [← neg_one_smul ℝ P, isCharacteristicHypersurface_smul_iff (neg_ne_zero.2 one_ne_zero)]
 
