@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.SimplicialSet.Finite
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Basic
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.ShapePushout
 import TauCeti.AlgebraicTopology.Quasicategory.VertexContraction
@@ -15,11 +16,11 @@ import TauCeti.AlgebraicTopology.SimplicialSet.CellAttachment
 
 A quasicategory with an initial vertex and pushouts of spans has colimits of all finite
 simplicial diagrams. The proof attaches one nondegenerate simplex at a time, using the colimit
-comparison for a pushout of shapes. The induction is on dimension and, within a dimension, on
-the number of nondegenerate simplices of that dimension. By reversal, a terminal vertex and
-pullbacks of cospans suffice for all finite limits. The empty diagram recovers the initial or
-terminal vertex. A pushout under an initial vertex computes a binary coproduct, and a pullback
-over a terminal vertex computes a binary product.
+comparison for a pushout of shapes. The induction, `SSet.finite_induction_cellAttachment`, is on
+dimension and, within a dimension, on the number of nondegenerate simplices of that dimension. By
+reversal, a terminal vertex and pullbacks of cospans suffice for all finite limits. The empty
+diagram recovers the initial or terminal vertex. A pushout under an initial vertex computes a binary
+coproduct, and a pullback over a terminal vertex computes a binary product.
 
 ## References
 
@@ -35,6 +36,42 @@ universe u
 namespace SSet
 
 variable {C K : SSet.{u}}
+
+/-- **Induction over the cells of a finite simplicial set.** A property of diagrams in `C` holds for
+all diagrams indexed by finite simplicial sets if it holds for empty diagrams, and passes to a
+diagram on `K`, obtained from `B` by attaching an `n`-simplex along its boundary, from its
+restrictions to `B` and to the boundary. The induction is on dimension and, within a dimension, on
+the number of nondegenerate simplices of that dimension. -/
+theorem finite_induction_cellAttachment {P : ∀ ⦃K : SSet.{u}⦄, (K ⟶ C) → Prop}
+    (empty : ∀ ⦃K : SSet.{u}⦄ (p : K ⟶ C), ¬ K.Nonempty → P p)
+    (cell : ∀ ⦃B K : SSet.{u}⦄ ⦃n : ℕ⦄ ⦃f : (∂Δ[n] : SSet.{u}) ⟶ B⦄ ⦃r : B ⟶ K⦄ ⦃b : Δ[n] ⟶ K⦄,
+      IsPushout f ∂Δ[n].ι r b → ∀ p : K ⟶ C, P (r ≫ p) → P (∂Δ[n].ι ≫ b ≫ p) → P p)
+    [K.Finite] (p : K ⟶ C) : P p := by
+  obtain ⟨d, _⟩ := K.hasDimensionLT_of_finite
+  induction d generalizing K with
+  | zero =>
+    exact empty p ((K.notNonempty_iff_hasDimensionLT_zero).2 inferInstance)
+  | succ n ih =>
+    induction hm : Nat.card (K.nonDegenerate n) using Nat.strong_induction_on generalizing K with
+    | ind m hm' =>
+      subst hm
+      by_cases hn : Nonempty (K.nonDegenerate n)
+      · obtain ⟨x⟩ := hn
+        have hx : IsMax (N.mk x.val x.property) := by
+          rw [isMax_iff_forall_not_lt]
+          intro y hy
+          exact (Nat.not_lt_of_ge (K.dim_le_of_nonDegenerate ⟨_, y.nonDegenerate⟩ n))
+            (N.dim_lt_of_lt hy)
+        obtain ⟨A, f, sq, hcard⟩ := exists_isPushout_boundary_and_card_lt_of_isMax x hx
+        exact cell sq p (hm' _ hcard (A.ι ≫ p) inferInstance rfl)
+          (ih (∂Δ[n].ι ≫ yonedaEquiv.symm x.val ≫ p) inferInstance)
+      · have : K.HasDimensionLT n := by
+          refine ⟨fun i hi ↦ ?_⟩
+          rcases hi.eq_or_lt with rfl | hi
+          · exact Set.eq_univ_of_forall fun x ↦
+              (K.mem_degenerate_iff_notMem_nonDegenerate x).2 (fun hx ↦ hn ⟨⟨x, hx⟩⟩)
+          · exact K.degenerate_eq_univ_of_hasDimensionLT (n + 1) i hi
+        exact ih p this
 
 namespace coslice
 
@@ -94,48 +131,14 @@ private lemma exists_isColimit_of_cellAttachment {B : SSet.{u}} {n : ℕ}
   obtain ⟨F, -, -, -, hF⟩ := exists_isColimit_iff_of_isPushout_boundary sq p hcB hcΔ hcA
   exact hF.2 (hpush F.pointSpan)
 
-include hinitial hpush in
-private theorem exists_isColimit_of_dimension (d : ℕ) :
-    ∀ {K : SSet.{u}} [K.Finite] [K.HasDimensionLT d] (p : K ⟶ C), ∃ c, IsColimit p c := by
-  induction d with
-  | zero =>
-    intro K _ hK p
-    exact (exists_isColimit_iff_exists_isInitialVertex p
-      ((K.notNonempty_iff_hasDimensionLT_zero).2 hK)).2 hinitial
-  | succ n ih =>
-    suffices ∀ (m : ℕ) {K : SSet.{u}} [K.Finite] [K.HasDimensionLT (n + 1)]
-        (p : K ⟶ C), Nat.card (K.nonDegenerate n) = m → ∃ c, IsColimit p c from
-      fun {K} _ _ p ↦ this _ p rfl
-    intro m
-    induction m using Nat.strong_induction_on with
-    | ind m hm =>
-      intro K _ _ p hp
-      by_cases hn : Nonempty (K.nonDegenerate n)
-      · obtain ⟨x⟩ := hn
-        have hx : IsMax (N.mk x.val x.property) := by
-          rw [isMax_iff_forall_not_lt]
-          intro y hy
-          exact (Nat.not_lt_of_ge (K.dim_le_of_nonDegenerate ⟨_, y.nonDegenerate⟩ n))
-            (N.dim_lt_of_lt hy)
-        obtain ⟨A, f, sq, hcard⟩ := exists_isPushout_boundary_and_card_lt_of_isMax x hx
-        rw [hp] at hcard
-        exact exists_isColimit_of_cellAttachment hpush sq p (hm _ hcard (A.ι ≫ p) rfl)
-          (ih (∂Δ[n].ι ≫ yonedaEquiv.symm x.val ≫ p))
-      · have : K.HasDimensionLT n := by
-          refine ⟨fun i hi ↦ ?_⟩
-          rcases hi.eq_or_lt with rfl | hi
-          · exact Set.eq_univ_of_forall fun x ↦
-              (K.mem_degenerate_iff_notMem_nonDegenerate x).2 (fun hx ↦ hn ⟨⟨x, hx⟩⟩)
-          · exact K.degenerate_eq_univ_of_hasDimensionLT (n + 1) i hi
-        exact ih p
-
 include hpush hinitial in
 /-- A quasicategory with an initial vertex and pushouts has colimits of all finite simplicial
 diagrams. A pushout is the colimit of a span indexed by `Λ[2, 0]`. -/
 theorem exists_isColimit_of_finite [K.Finite] (p : K ⟶ C) :
     ∃ c, IsColimit p c := by
-  obtain ⟨d, _⟩ := K.hasDimensionLT_of_finite
-  exact exists_isColimit_of_dimension hpush hinitial d p
+  exact finite_induction_cellAttachment (P := fun _ p ↦ ∃ c, IsColimit p c)
+    (fun _ p hK ↦ (exists_isColimit_iff_exists_isInitialVertex p hK).2 hinitial)
+    (fun _ _ _ _ _ _ sq p ↦ exists_isColimit_of_cellAttachment hpush sq p) p
 
 end coslice
 
@@ -228,6 +231,17 @@ theorem isLimit_iff_isLimit_coprod_sources_of_isTerminalVertex
   refine (isLimit_map_iff_of_isIso e.hom E.inv hs c).symm.trans (h.trans ?_)
   rw [← isLimit_map_iff_of_isIso k E.hom hr, hm]
 
+/-- If all cospans in `C` have pullbacks, all spans in `Cᵒᵖ` have pushouts. -/
+lemma exists_isColimit_span_op (hpull : ∀ q : (Λ[2, 2] : SSet.{u}) ⟶ C, ∃ c, IsLimit q c)
+    (q : (Λ[2, 0] : SSet.{u}) ⟶ C.op) : ∃ c, coslice.IsColimit q c := by
+  let e := horn.opIsoLast.{u} 2
+  let r := opFunctor.preimage (e.hom ≫ q)
+  have h := (exists_isLimit_iff_exists_isColimit_op r).1 (hpull r)
+  have hr : opFunctor.map r = e.hom ≫ q := Functor.map_preimage _ _
+  rw [hr] at h
+  exact (coslice.exists_isColimit_iff_of_isIso (p := q) (q := e.hom ≫ q)
+    e.hom (𝟙 C.op) (by simp)).1 h
+
 /-- A quasicategory with a terminal vertex and pullbacks has limits of all finite simplicial
 diagrams. A pullback is the limit of a cospan indexed by `Λ[2, 2]`. -/
 theorem exists_isLimit_of_finite [C.Quasicategory]
@@ -237,16 +251,8 @@ theorem exists_isLimit_of_finite [C.Quasicategory]
   have hi : ∃ x, C.op.IsInitialVertex x := by
     obtain ⟨x, hx⟩ := hterminal
     exact ⟨opObjEquiv.symm x, (isInitialVertex_op_iff x).2 hx⟩
-  have hpush (q : (Λ[2, 0] : SSet.{u}) ⟶ C.op) : ∃ c, coslice.IsColimit q c := by
-    let e := horn.opIsoLast.{u} 2
-    let r := opFunctor.preimage (e.hom ≫ q)
-    have h := (exists_isLimit_iff_exists_isColimit_op r).1 (hpull r)
-    have hr : opFunctor.map r = e.hom ≫ q := Functor.map_preimage _ _
-    rw [hr] at h
-    exact (coslice.exists_isColimit_iff_of_isIso (p := q) (q := e.hom ≫ q)
-      e.hom (𝟙 C.op) (by simp)).1 h
   exact (exists_isLimit_iff_exists_isColimit_op p).2
-    (coslice.exists_isColimit_of_finite hpush hi (opFunctor.map p))
+    (coslice.exists_isColimit_of_finite (exists_isColimit_span_op hpull) hi (opFunctor.map p))
 
 end slice
 

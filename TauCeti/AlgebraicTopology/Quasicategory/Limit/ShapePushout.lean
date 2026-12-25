@@ -52,6 +52,9 @@ is anodyne, so that relative coslice maps along it are trivial fibrations
 * `SSet.coslice.ComparisonSpan.isColimit_toCoslice_iff`,
   `SSet.coslice.ComparisonSpan.exists_isColimit_iff`: transfer of the universal property in both
   directions: colimits of `p` are pushouts of the span of cone points.
+* `SSet.coslice.ComparisonSpan.map`, `SSet.coslice.ComparisonSpan.mapCocones`: comparison spans and
+  their compatible cocones are pushed forward along maps `X ⟶ Y`, compatibly with both comparison
+  maps.
 * `SSet.coslice.ComparisonSpan.exists_of_isColimit`: colimit cocones on the pieces extend to a
   comparison span.
 * `SSet.coslice.exists_isLimit_iff`: the dual statement for limits.
@@ -400,6 +403,117 @@ theorem exists_isColimit_iff :
       (exists_isInitialVertex_iff_of_rlp F.rlp_toCoslicePointSpan)
 
 end Colimit
+
+section Map
+
+variable {Y : SSet.{u}} (g : X ⟶ Y)
+
+/-- Restricting cocones commutes with pushing them forward. -/
+private lemma map_comm {K L X Y : SSet.{u}} {p : K ⟶ X} (i : L ⟶ K) (g : X ⟶ Y)
+    {q : L ⟶ X} {r : K ⟶ Y} {s : L ⟶ Y} (h₁ : i ≫ p ≫ 𝟙 X = q) (h₂ : 𝟙 L ≫ q ≫ g = s)
+    (h₃ : 𝟙 K ≫ p ≫ g = r) (h₄ : i ≫ r ≫ 𝟙 Y = s) :
+    coslice.map i (𝟙 X) h₁ ≫ coslice.map (𝟙 L) g h₂ =
+      coslice.map (𝟙 K) g h₃ ≫ coslice.map i (𝟙 Y) h₄ := by
+  rw [map_comp, map_comp]
+  exact map_eq_map (by simp) (by simp) _ _
+
+/-- A commutative square of maps induces a commutative square of maps of coslices. -/
+private lemma map_square {L P Q Q' R : SSet.{u}} {c : L ⟶ P} {c₁ : L ⟶ Q} {c₂ : L ⟶ Q'}
+    {c₃ : L ⟶ R} {f : P ⟶ Q} {g : Q ⟶ R} {f' : P ⟶ Q'} {g' : Q' ⟶ R} (w : f ≫ g = f' ≫ g')
+    (h₁ : 𝟙 L ≫ c ≫ f = c₁) (h₂ : 𝟙 L ≫ c₁ ≫ g = c₃) (h₃ : 𝟙 L ≫ c ≫ f' = c₂)
+    (h₄ : 𝟙 L ≫ c₂ ≫ g' = c₃) :
+    coslice.map (𝟙 L) f h₁ ≫ coslice.map (𝟙 L) g h₂ =
+      coslice.map (𝟙 L) f' h₃ ≫ coslice.map (𝟙 L) g' h₄ := by
+  rw [map_comp, map_comp]
+  exact map_eq_map rfl w _ _
+
+/-- The image of a comparison span for `p : K ⟶ X` under a map `g : X ⟶ Y` is a comparison span
+for `p ≫ g`. -/
+protected noncomputable def map : ComparisonSpan sq (p ≫ g) where
+  coconeLeft := (coslice.map (q := r ≫ p ≫ g) (𝟙 B) g (by simp)).app _ F.coconeLeft
+  coconeRight := (coslice.map (q := b ≫ p ≫ g) (𝟙 D) g (by simp)).app _ F.coconeRight
+  span := F.span ≫ coslice.map (𝟙 A) g (by simp)
+  span_one := by
+    rw [reassoc_of% F.span_one, map_comm (r := r ≫ p ≫ g) t g _ _ (by simp)
+      (by rw [Category.comp_id, sq.w_assoc]), ← yonedaEquiv_symm_comp]
+    exact (Category.assoc _ _ _).symm
+  span_two := by
+    rw [reassoc_of% F.span_two, map_comm (r := b ≫ p ≫ g) l g _ _ (by simp) (by simp),
+      ← yonedaEquiv_symm_comp]
+    exact (Category.assoc _ _ _).symm
+
+@[simp]
+lemma map_coconeLeft : (F.map g).coconeLeft =
+    (coslice.map (q := r ≫ p ≫ g) (𝟙 B) g (by simp)).app _ F.coconeLeft :=
+  (rfl)
+
+@[simp]
+lemma map_coconeRight : (F.map g).coconeRight =
+    (coslice.map (q := b ≫ p ≫ g) (𝟙 D) g (by simp)).app _ F.coconeRight :=
+  (rfl)
+
+@[simp]
+lemma map_span : (F.map g).span = F.span ≫ coslice.map (𝟙 A) g (by simp) :=
+  (rfl)
+
+/-- The cone points of the image of a comparison span are the images of its cone points. -/
+lemma pointSpan_map : (F.map g).pointSpan = F.pointSpan ≫ g := by
+  rw [pointSpan, map_span, Category.assoc, map_π, Category.assoc]
+
+private lemma restrictLeft_map :
+    F.restrictLeft ≫ coslice.map (𝟙 _) (coslice.map (𝟙 A) g (by simp))
+        (by rw [Category.id_comp, map_span, Category.assoc, Category.assoc]) =
+      coslice.map (𝟙 _) (coslice.map (q := r ≫ p ≫ g) (𝟙 B) g (by simp))
+        (by rw [Category.id_comp, yonedaEquiv_symm_comp, map_coconeLeft]) ≫
+          (F.map g).restrictLeft :=
+  map_square (map_comm _ _ _ _ _ _) _ _ _ _
+
+private lemma restrictRight_map :
+    F.restrictRight ≫ coslice.map (𝟙 _) (coslice.map (𝟙 A) g (by simp))
+        (by rw [Category.id_comp, map_span, Category.assoc, Category.assoc]) =
+      coslice.map (𝟙 _) (coslice.map (q := b ≫ p ≫ g) (𝟙 D) g (by simp))
+        (by rw [Category.id_comp, yonedaEquiv_symm_comp, map_coconeRight]) ≫
+          (F.map g).restrictRight :=
+  map_square (map_comm _ _ _ _ _ _) _ _ _ _
+
+/-- Pushing compatible cocones forward along `g : X ⟶ Y`. -/
+noncomputable def mapCocones : F.cocones ⟶ (F.map g).cocones :=
+  (F.map g).mkHom
+    (F.toLeft ≫ coslice.map (𝟙 _) (coslice.map (q := r ≫ p ≫ g) (𝟙 B) g (by simp))
+      (by rw [Category.id_comp, yonedaEquiv_symm_comp, map_coconeLeft]))
+    (F.toSpan ≫ coslice.map (𝟙 _) (coslice.map (𝟙 A) g (by simp))
+      (by rw [Category.id_comp, map_span]))
+    (F.toRight ≫ coslice.map (𝟙 _) (coslice.map (q := b ≫ p ≫ g) (𝟙 D) g (by simp))
+      (by rw [Category.id_comp, yonedaEquiv_symm_comp, map_coconeRight]))
+    ((Category.assoc _ _ _).trans <| (F.toSpan ≫= (map_comm _ _ _ _ _ _).symm).trans <|
+      (F.toLeft_restrictLeft_assoc _).symm.trans <|
+        (F.toLeft ≫= F.restrictLeft_map g).trans (Category.assoc _ _ _).symm)
+    ((Category.assoc _ _ _).trans <| (F.toSpan ≫= (map_comm _ _ _ _ _ _).symm).trans <|
+      (F.toRight_restrictRight_assoc _).symm.trans <|
+        (F.toRight ≫= F.restrictRight_map g).trans (Category.assoc _ _ _).symm)
+
+/-- Gluing compatible cocones is natural in the target. -/
+@[reassoc]
+lemma mapCocones_toCoslice :
+    F.mapCocones g ≫ (F.map g).toCoslice = F.toCoslice ≫ coslice.map (𝟙 K) g (by simp) := by
+  apply (isPullback sq (p ≫ g)).hom_ext
+  · rw [Category.assoc, toCoslice_map_left, mapCocones, mkHom_toLeft_assoc, Category.assoc,
+      map_π, Category.assoc, ← map_comm (q := r ≫ p) r g (by simp) (by simp),
+      toCoslice_map_left_assoc]
+  · rw [Category.assoc, toCoslice_map_right, mapCocones, mkHom_toRight_assoc, Category.assoc,
+      map_π, Category.assoc, ← map_comm (q := b ≫ p) b g (by simp) (by simp),
+      toCoslice_map_right_assoc]
+
+/-- Passage to cone points of compatible cocones is natural in the target. -/
+@[reassoc]
+lemma mapCocones_toCoslicePointSpan :
+    F.mapCocones g ≫ (F.map g).toCoslicePointSpan =
+      F.toCoslicePointSpan ≫ coslice.map (𝟙 _) g (by rw [Category.id_comp, pointSpan_map]) := by
+  rw [toCoslicePointSpan, toCoslicePointSpan, mapCocones, mkHom_toSpan_assoc, Category.assoc,
+    Category.assoc]
+  exact F.toSpan ≫= map_square (map_π _ _ _) _ _ _ _
+
+end Map
 
 variable (sq p) in
 /-- Every pair of cocones under the restrictions of `p` to `B` and to `D`, together with a colimit
