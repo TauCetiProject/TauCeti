@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.Dual
 public import TauCeti.Algebra.TrivSqZeroExt.Dual.Basic
+import TauCeti.Algebra.TrivSqZeroExt.Basic
 import TauCeti.LinearAlgebra.PerfectPairing.Prod
 
 /-!
@@ -105,34 +106,21 @@ theorem dualPairing_eq_iff (x : TrivSqZeroExt A (Dual k A))
     exact TrivSqZeroExt.linearMap_ext (fun a => (dualPairing_inl_right x a).trans (hl a))
       (fun f => (dualPairing_inr_right x f).trans (hr f))
 
-/-- The two summands as explicit linear coordinates. -/
-private def dualCoordinates (k A : Type*) [CommSemiring k] [Semiring A] [Algebra k A] :
-    TrivSqZeroExt A (Dual k A) ≃ₗ[k] A × Dual k A where
-  toFun x := (x.fst, x.snd)
-  invFun y := inl y.1 + inr y.2
-  left_inv := inl_fst_add_inr_snd_eq
-  right_inv y := by simp
-  map_add' x y := by simp
-  map_smul' c x := by simp
-
-private theorem dualCoordinates_apply (x : TrivSqZeroExt A (Dual k A)) :
-    dualCoordinates k A x = (x.fst, x.snd) := (rfl)
-
 /-- In these coordinates the adjoint exchanges the summands and applies evaluation
 to the algebra coordinate. -/
 private theorem dualPairing_eq_comp :
     ⇑(dualPairing k A) =
-      (dualCoordinates k A).dualMap.toEquiv ∘
+      (linearEquivProd k A (Dual k A)).dualMap.toEquiv ∘
       (dualProdDualEquivDual k A (Dual k A)).toEquiv ∘
       Prod.map id (Dual.eval k A) ∘ (Equiv.prodComm A (Dual k A)) ∘
-      (dualCoordinates k A).toEquiv := by
+      (linearEquivProd k A (Dual k A)).toEquiv := by
   funext x
   refine LinearMap.ext fun y => ?_
   rw [dualPairing_apply, dualTrace_mul]
   have h := LinearMap.compl₁₂_fst_add_compl₁₂_snd_eq_dualProdDualEquivDual_comp_prodMap
     (LinearMap.id : Dual k A →ₗ[k] A →ₗ[k] k) (Dual.eval k A)
   simp only [Function.comp_apply, LinearEquiv.coe_toEquiv, LinearEquiv.dualMap_apply,
-    dualCoordinates_apply]
+    linearEquivProd_apply]
   exact LinearMap.congr_fun (LinearMap.congr_fun h (x.snd, x.fst)) (y.fst, y.snd)
 
 /-- Injectivity of the adjoint detects injectivity of evaluation. -/
