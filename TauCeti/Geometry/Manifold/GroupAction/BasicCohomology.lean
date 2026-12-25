@@ -438,6 +438,28 @@ theorem equivOfDiffeomorph_symm_apply (e : M ≃ₘ⟮I', J⟯ N) (he : ∀ (g :
         (congrArg (g • ·) (e.apply_symm_apply y)))).symm.trans (e.symm_apply_apply _)) k c :=
   (rfl)
 
+/-- The identity diffeomorphism induces the identity on basic cohomology. -/
+@[simp]
+theorem equivOfDiffeomorph_refl (k : ℕ) :
+    equivOfDiffeomorph (I := I) (G := G) (Diffeomorph.refl I' M ∞) (fun _ _ ↦ rfl) k =
+      LinearEquiv.refl ℝ (basicCohomology I G I' M k) :=
+  LinearEquiv.toLinearMap_injective (map_id I G I' M k)
+
+variable {F₃ : Type*} [NormedAddCommGroup F₃] [NormedSpace ℝ F₃] [CompleteSpace F₃]
+  {K₃ : Type*} [TopologicalSpace K₃] {J₃ : ModelWithCorners ℝ F₃ K₃}
+  {P : Type*} [TopologicalSpace P] [ChartedSpace K₃ P] [IsManifold J₃ ∞ P] [MulAction G P]
+  [ContMDiffSMul I J₃ ∞ G P]
+
+/-- A composite of equivariant diffeomorphisms induces the composite of the isomorphisms, in the
+reverse order. -/
+theorem equivOfDiffeomorph_trans (e : M ≃ₘ⟮I', J⟯ N) (he : ∀ (g : G) x, e (g • x) = g • e x)
+    (e' : N ≃ₘ⟮J, J₃⟯ P) (he' : ∀ (g : G) y, e' (g • y) = g • e' y) (k : ℕ) :
+    equivOfDiffeomorph (I := I) (e.trans e')
+        (fun g x ↦ (congrArg e' (he g x)).trans (he' g (e x))) k =
+      (equivOfDiffeomorph (I := I) e' he' k).trans (equivOfDiffeomorph e he k) :=
+  LinearEquiv.toLinearMap_injective
+    (map_comp contMDiff_id contMDiff_id e e.contMDiff he e' e'.contMDiff he' k)
+
 end Diffeomorph
 
 /-! ### Transgression -/
