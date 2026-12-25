@@ -60,6 +60,11 @@ the average by a bounded amount (`AddCircle.norm_intervalIntegral_translationFlo
 For the normalized Haar measure, the closed ball of radius `r ≥ 0` has mass `min T (2 * r) / T`
 (`AddCircle.measureReal_haarAddCircle_closedBall`), and the Fourier mode `fourier n` has integral
 `1` for `n = 0` and `0` otherwise (`AddCircle.integral_fourier_haarAddCircle`).
+
+## References
+
+`AddCircle.integrableOn_comp_coe_Icc` is adapted from the closed Tau Ceti PR #62527 by bjbraams
+(<https://github.com/TauCetiProject/TauCeti/pull/62527>).
 -/
 
 public section

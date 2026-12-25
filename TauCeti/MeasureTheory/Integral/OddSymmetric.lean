@@ -78,6 +78,11 @@ functional has null kernel, yielding the half-space formula
 * `MeasureTheory.setIntegral_halfSpace_of_even` — `∫ y in {y | 0 ≤ L y}, φ y ∂μ =
   (2 : ℝ)⁻¹ • ∫ y, φ y ∂μ` for almost-everywhere even `φ`, nonzero `L : E →L[ℝ] ℝ`, and additive
   Haar measure `μ`.
+
+## References
+
+The folding over `s ∪ -s` generalizes a lemma of the closed Tau Ceti PR #62527 by bjbraams
+(<https://github.com/TauCetiProject/TauCeti/pull/62527>).
 -/
 
 public section
@@ -156,16 +161,6 @@ theorem setIntegral_eq_zero_of_odd {G E : Type*} [MeasurableSpace G] [Involutive
   have := Measure.isNegInvariant_restrict (μ := μ) hsymm
   integral_eq_zero_of_odd (ae_restrict_of_ae hodd)
 
-/-- An integral over the real line is the integral over `(0, ∞)` of the sum of the values at `x`
-and `-x`: the substitution `x ↦ -x` carries `(-∞, 0]` onto `[0, ∞)`. -/
-theorem integral_eq_setIntegral_Ioi_add_comp_neg {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {g : ℝ → E} (hg : Integrable g) :
-    ∫ x, g x = ∫ x in Set.Ioi 0, (g x + g (-x)) := by
-  rw [← intervalIntegral.integral_Iic_add_Ioi (b := 0) hg.integrableOn hg.integrableOn,
-    integral_add hg.integrableOn hg.comp_neg.integrableOn, add_comm]
-  congr 1
-  simpa only [neg_neg, neg_zero] using integral_comp_neg_Iic 0 fun x ↦ g (-x)
-
 open scoped Pointwise in
 /-- **Folding an integral over a symmetric set.** For a measurable set `s` disjoint from its
 reflection `-s` and a measure invariant under negation, the integral of a function integrable on
@@ -183,6 +178,19 @@ theorem setIntegral_union_neg_eq_setIntegral_add_comp_neg {G E : Type*} [Measura
     (hmp.integrable_comp_emb measurableEmbedding_neg).2 hright
   rw [setIntegral_union hd hs.neg hleft hright, integral_add hleft hneg,
     ← hmp.integral_comp measurableEmbedding_neg]
+
+open scoped Pointwise in
+/-- An integral over the real line is the integral over `(0, ∞)` of the sum of the values at `x`
+and `-x`: the substitution `x ↦ -x` carries `(-∞, 0]` onto `[0, ∞)`. -/
+theorem integral_eq_setIntegral_Ioi_add_comp_neg {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {g : ℝ → E} (hg : Integrable g) :
+    ∫ x, g x = ∫ x in Set.Ioi 0, (g x + g (-x)) := by
+  have hu : Set.Ioi (0 : ℝ) ∪ -Set.Ioi 0 = {0}ᶜ := by
+    rw [Set.neg_Ioi, neg_zero, Set.union_comm, Set.Iio_union_Ioi]
+  rw [← setIntegral_union_neg_eq_setIntegral_add_comp_neg measurableSet_Ioi ?_ hg.integrableOn, hu,
+    restrict_compl_singleton]
+  rw [Set.neg_Ioi, neg_zero]
+  exact Set.disjoint_left.2 fun _ h h' ↦ lt_asymm (Set.mem_Ioi.1 h) (Set.mem_Iio.1 h')
 
 /-- Integrating `f` against an almost-everywhere odd kernel `k` over the real line only sees the
 odd part of `f`: `∫ x, f x * k x = ∫ x in Ioi 0, (f x - f (-x)) * k x`. This folds the integral

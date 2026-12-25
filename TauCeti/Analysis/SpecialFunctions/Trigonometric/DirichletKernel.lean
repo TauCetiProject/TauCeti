@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 
 /-!
@@ -49,6 +49,9 @@ integral `π` over `[0, π]`, this gives `∫₀^π cot(t/2) sin(m t) dt = π si
 
 * R. A. DeVore and G. G. Lorentz, *Constructive Approximation*, Springer, 1993, Chapter 2, §1.
 * L. N. Trefethen, *Approximation Theory and Approximation Practice*, SIAM, 2013, Chapter 15.
+
+The integral of the kernel and the cotangent integrals are adapted from the closed Tau Ceti PR
+#62527 by bjbraams (<https://github.com/TauCetiProject/TauCeti/pull/62527>).
 -/
 
 public section
@@ -182,7 +185,7 @@ theorem integral_dirichletKernel (n : ℕ) : ∫ t in (0 : ℝ)..π, dirichletKe
       fun _ _ ↦ (by fun_prop : Continuous _).intervalIntegrable _ _]
   have h (k : ℕ) (hk : k ∈ Finset.Icc 1 n) : ∫ t in (0 : ℝ)..π, cos (k * t) = 0 := by
     have hk0 : k ≠ 0 := by have := (Finset.mem_Icc.1 hk).1; omega
-    simp [hk0]
+    exact_mod_cast (integral_cos_int_mul k).trans (ite_eq_right (by omega))
   simp [Finset.sum_eq_zero h]
 
 /-- **The cotangent kernel against a sine**: wherever `sin(t/2) ≠ 0`,
@@ -227,10 +230,7 @@ theorem integral_cot_half_mul_sin_intCast_mul (m : ℤ) :
     rcases n with _ | n
     · simp
     have hc : ∫ t in (0 : ℝ)..π, cos ((n + 1) * t) = 0 := by
-      rw [intervalIntegral.integral_comp_mul_left (fun t ↦ cos t) (by positivity), integral_cos]
-      have := sin_nat_mul_pi (n + 1)
-      push_cast at this
-      simp [this]
+      exact_mod_cast (integral_cos_int_mul (n + 1)).trans (ite_eq_right (by omega))
     push_cast
     rw [intervalIntegral.integral_congr_ae (MeasureTheory.ae_of_all _ fun t ht ↦
         eqOn_cot_half_mul_sin n ht), intervalIntegral.integral_add

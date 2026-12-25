@@ -12,8 +12,9 @@ import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Sign
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.DirichletKernel
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.MeasureTheory.Measure.AddCircle
 
@@ -72,6 +73,9 @@ commute with scalars, and are additive on integrable functions.
   p. 245, and Exercise 4.1.5, p. 254.
 * F. W. King, *Hilbert Transforms*, Vol. 1, Cambridge University Press, 2009, (6.78)–(6.80),
   p. 302.
+
+Most statements and proofs are adapted from the closed Tau Ceti PR #62527 by bjbraams
+(<https://github.com/TauCetiProject/TauCeti/pull/62527>).
 
 The folding argument at Hölder points follows the proof of the pointwise existence of the
 Hilbert transform on the line in B. Braams, `lean-SFIT`, `SFIT/Hilbert/Pointwise.lean`
@@ -169,10 +173,14 @@ private theorem measurableSet_setOf_lt_abs_and_abs_le (ε : ℝ) :
   (measurableSet_lt measurable_const continuous_abs.measurable).inter
     (measurableSet_le continuous_abs.measurable measurable_const)
 
-/-- The kernel `cot (π t)` is measurable. -/
-private theorem measurable_cot_pi_mul : Measurable fun t : ℝ ↦ Real.cot (π * t) := by
-  simp_rw [Real.cot_eq_cos_div_sin]
-  fun_prop
+/-- The kernel is at most `(2 |t|)⁻¹` on `|t| ≤ 1/2`: `|cot (π t)| ≤ (π |t|)⁻¹` and `2 ≤ π`. -/
+private theorem abs_cot_pi_mul_le {t : ℝ} (ht : |t| ≤ 1 / 2) :
+    |Real.cot (π * t)| ≤ (2 * |t|)⁻¹ := by
+  have habs : |π * t| = π * |t| := by rw [abs_mul, abs_of_pos Real.pi_pos]
+  refine (Real.abs_cot_le_inv_abs (by rw [habs]; nlinarith [Real.pi_pos])).trans ?_
+  rw [habs, mul_inv, mul_inv]
+  gcongr
+  exact Real.two_le_pi
 
 /-- For `ε > 0`, a function `h` integrable on `[-1/2, 1/2]` stays integrable against the kernel
 `cot (π t)` on `ε < |t| ≤ 1/2`, where `|cot (π t)| ≤ (2ε)⁻¹`. -/
@@ -180,10 +188,10 @@ private theorem integrableOn_cot_smul {h : ℝ → E} (hh : IntegrableOn h (Icc 
     {ε : ℝ} (hε : 0 < ε) :
     IntegrableOn (fun t ↦ Real.cot (π * t) • h t) {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2} := by
   refine (hh.mono_set fun t (ht : t ∈ {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2}) ↦ abs_le.1 ht.2).bdd_smul
-    (2 * ε)⁻¹ measurable_cot_pi_mul.aestronglyMeasurable
+    (2 * ε)⁻¹ (by fun_prop : Measurable _).aestronglyMeasurable
     (ae_restrict_of_forall_mem (measurableSet_setOf_lt_abs_and_abs_le ε) fun t ht ↦ ?_)
   rw [Real.norm_eq_abs]
-  exact (Real.abs_cot_pi_mul_le ht.2).trans (by gcongr; exact ht.1.le)
+  exact (abs_cot_pi_mul_le ht.2).trans (by gcongr; exact ht.1.le)
 
 omit [NormedSpace ℝ E] in
 /-- For `f` integrable on the circle, `t ↦ f (x + t)` is integrable on `[-1/2, 1/2]`. -/
@@ -430,7 +438,7 @@ private theorem norm_cot_smul_sub_le_of_holderOnWith {δ : ℝ} {C r : ℝ≥0}
     rw [Real.dist_eq, abs_of_neg (by linarith [ht.1])]
     ring
   rw [h2t, AddCircle.coe_neg, ← sub_eq_add_neg, dist_eq_norm] at hd
-  have hcot := Real.abs_cot_pi_mul_le (t := t) (by rwa [abs_of_pos ht.1])
+  have hcot := abs_cot_pi_mul_le (t := t) (by rwa [abs_of_pos ht.1])
   rw [abs_of_pos ht.1] at hcot
   rw [norm_smul, Real.norm_eq_abs]
   calc |Real.cot (π * t)| * ‖f (x - t) - f (x + t)‖ ≤ (2 * t)⁻¹ * (C * (2 * t) ^ (r : ℝ)) :=
@@ -458,7 +466,7 @@ theorem hasCircleConjugateAt_of_holderOnWith (hf : Integrable f AddCircle.haarAd
   · have hpow : IntegrableOn (fun t : ℝ ↦ t ^ ((r : ℝ) - 1)) (Ioo 0 (min δ (1 / 2))) :=
       (intervalIntegral.integrableOn_Ioo_rpow_iff hδ₀).2 (by simpa using hr)
     refine (hpow.const_mul ((C : ℝ) * 2 ^ ((r : ℝ) - 1))).mono'
-      (measurable_cot_pi_mul.aestronglyMeasurable.smul
+      ((by fun_prop : Measurable _).aestronglyMeasurable.smul
         (hsub.mono_set fun t ht ↦ ⟨by linarith [ht.1], ?_⟩).aestronglyMeasurable)
       (ae_restrict_of_forall_mem measurableSet_Ioo fun t ht ↦ ?_)
     · linarith [ht.2, min_le_right δ (1 / 2)]
@@ -469,11 +477,6 @@ theorem hasCircleConjugateAt_of_holderOnWith (hf : Integrable f AddCircle.haarAd
     exact ⟨by linarith [ht.1], ht.2⟩
 
 /-! ### Characters -/
-
-/-- Characters are integrable on the circle. -/
-private theorem integrable_fourier (m : ℤ) :
-    Integrable (fun y ↦ AddCircle.fourier (T := 1) m y) AddCircle.haarAddCircle :=
-  (AddCircle.fourier m).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
 
 /-- The folded integrand of a character `e_m`: `cot (π t) • (e_m (x - t) - e_m (x + t))` is
 `-2i e_m (x) cot (π t) sin (2π m t)`, written in the variable `2π t`. -/
@@ -511,7 +514,7 @@ theorem hasCircleConjugateAt_fourier (m : ℤ) (x : AddCircle (1 : ℝ)) :
     HasCircleConjugateAt (fun y ↦ AddCircle.fourier (T := 1) m y)
       (-Complex.I * (m.sign : ℂ) * AddCircle.fourier (T := 1) m x) x := by
   obtain ⟨hk, hint⟩ := integrableOn_cot_mul_sin_and_integral_eq m
-  convert hasCircleConjugateAt_of_integrableOn (integrable_fourier m)
+  convert hasCircleConjugateAt_of_integrableOn ((AddCircle.fourier m).integrable _)
     (IntegrableOn.congr_fun (hk.ofReal.const_mul (-2 * Complex.I * AddCircle.fourier m x))
       (fun t _ ↦ (cot_smul_fourier_sub m x t).symm) measurableSet_Ioc) using 1
   rw [setIntegral_congr_fun measurableSet_Ioc fun t _ ↦ cot_smul_fourier_sub m x t,
@@ -533,7 +536,8 @@ the point `s : ℝ` of the circle, has conjugate `sign m · Im e_m (x)`, that is
 theorem hasCircleConjugateAt_re_fourier (m : ℤ) (x : AddCircle (1 : ℝ)) :
     HasCircleConjugateAt (fun y ↦ (AddCircle.fourier (T := 1) m y).re)
       ((m.sign : ℝ) * (AddCircle.fourier (T := 1) m x).im) x := by
-  simpa using (hasCircleConjugateAt_fourier m x).mapL (integrable_fourier m) Complex.reCLM
+  simpa using (hasCircleConjugateAt_fourier m x).mapL ((AddCircle.fourier m).integrable _)
+    Complex.reCLM
 
 /-- **The conjugate of `sin (2π m ·)`**: the imaginary part `y ↦ Im e_m (y)`, which is
 `sin (2π m s)` at the point `s : ℝ` of the circle, has conjugate `-(sign m · Re e_m (x))`, that is
@@ -541,6 +545,7 @@ theorem hasCircleConjugateAt_re_fourier (m : ℤ) (x : AddCircle (1 : ℝ)) :
 theorem hasCircleConjugateAt_im_fourier (m : ℤ) (x : AddCircle (1 : ℝ)) :
     HasCircleConjugateAt (fun y ↦ (AddCircle.fourier (T := 1) m y).im)
       (-((m.sign : ℝ) * (AddCircle.fourier (T := 1) m x).re)) x := by
-  simpa using (hasCircleConjugateAt_fourier m x).mapL (integrable_fourier m) Complex.imCLM
+  simpa using (hasCircleConjugateAt_fourier m x).mapL ((AddCircle.fourier m).integrable _)
+    Complex.imCLM
 
 end TauCeti
