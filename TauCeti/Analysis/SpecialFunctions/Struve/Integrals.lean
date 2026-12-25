@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Struve.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import TauCeti.Analysis.Fourier.RiemannLebesgue
 import TauCeti.Analysis.Fourier.SineTransform
 import TauCeti.Analysis.SpecialFunctions.Beta.OneSubSq
 import TauCeti.Analysis.SpecialFunctions.Beta.Trigonometric
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Struve.HalfInteger.Basic
 import TauCeti.Analysis.SpecialFunctions.Struve.Poisson
 import TauCeti.Analysis.SpecialFunctions.Struve.Primitives
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerSeries
@@ -27,9 +27,9 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerSeries
   (DLMF 11.7.8). These are limits of integrals over `[0, R]` as `R → ∞`.
 
 Sonine's integral is computed by integrating the power series of `𝐇_ν` term by term: the terms are
-trigonometric Beta integrals, and their sum is the cosine series without its first term. The
-improper integral is, for `Re ν > −1/2`, the Dirichlet integral of a sine transform, since
-Poisson's integral writes `t^{−ν} 𝐇_ν(t)` as the sine transform of a multiple of
+trigonometric Beta integrals, and their sum is the power series of the elementary function
+`𝐇_{1/2}`. The improper integral is, for `Re ν > −1/2`, the Dirichlet integral of a sine
+transform, since Poisson's integral writes `t^{−ν} 𝐇_ν(t)` as the sine transform of a multiple of
 `(1 − u²)^{ν−1/2}` on `(0, 1]`. The range `−3/2 < Re ν ≤ −1/2` follows from an integration by
 parts, which raises the order by one.
 
@@ -66,28 +66,6 @@ open scoped Nat Real Topology
 namespace Complex
 
 /-! ### Sonine's integral -/
-
-/-- The cosine series without its first term, divided by `-(z/2)² √π`. -/
-private theorem hasSum_one_sub_cos {z : ℂ} (hz : z ≠ 0) :
-    HasSum (fun k : ℕ => (-(z / 2) ^ 2) ^ k / (Gamma (k + 3 / 2) * (k + 1)!))
-      (4 * (1 - cos z) / (√π * z ^ 2)) := by
-  have hπ : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
-  have h := ((hasSum_nat_add_iff' 1).2 (hasSum_cos z)).mul_left (-4 / (√π * z ^ 2))
-  simp only [Finset.sum_range_one, mul_zero, pow_zero, Nat.factorial_zero, Nat.cast_one,
-    one_mul, div_one] at h
-  rw [show -4 / (√π * z ^ 2) * (cos z - 1) = 4 * (1 - cos z) / (√π * z ^ 2) by ring] at h
-  refine h.congr_fun fun k => ?_
-  have : ((2 * (k + 1))! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
-  have : ((k + 1)! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
-  have hΓ : Gamma (k + 3 / 2) = (2 * (k + 1))! * √π / (4 ^ (k + 1) * (k + 1)!) := by
-    rw [← Gamma_natCast_add_half_eq_factorial]
-    push_cast
-    ring_nf
-  have h4 : (4 : ℂ) ^ (k + 1) = 2 ^ (2 * k) * 4 := by rw [pow_succ, pow_mul]; norm_num
-  rw [hΓ, h4, neg_pow]
-  simp only [div_pow, ← pow_mul, mul_add, mul_one, pow_add z,
-    pow_succ (-1 : ℂ)]
-  field_simp
 
 /-- The moments of the weight in Sonine's integral:
 `∫₀^{π/2} (sin θ)^{2k} (sin θ)^{2ν+2} (cos θ)^{−2ν} dθ`
@@ -161,7 +139,14 @@ theorem integral_struveH_mul_sin_mul_sin_cpow_mul_cos_cpow {ν z : ℂ} (hν : -
       rw [show -(z * Real.sin θ / 2) ^ 2 = -(z / 2) ^ 2 * (Real.sin θ : ℂ) ^ 2 by ring, mul_pow,
         ← pow_mul]
       simp [mul_assoc]
-  have hsum := hser.unique (((hasSum_one_sub_cos hz).mul_left (Gamma (1 / 2 - ν) / 2)).congr_fun
+  -- The resulting series is that of `(z/2)^{−3/2} 𝐇_{1/2}(z)`, which is elementary.
+  have hpow : (z / 2) ^ (1 / 2 : ℂ) * (z / 2) ^ (1 / 2 + 1 : ℂ) = (z / 2) ^ 2 := by
+    rw [← cpow_add _ _ (div_ne_zero hz two_ne_zero), ← cpow_ofNat]
+    norm_num
+  have hcos := hasSum_regularizedHGFun (a := {1}) (b := {3 / 2, 1 / 2 + 3 / 2}) (by simp)
+    (-(z / 2) ^ 2)
+  rw [← struveH_div_cpow (1 / 2) hz, struveH_one_half_eq_div, div_div, mul_assoc, hpow] at hcos
+  have hsum := hser.unique ((hcos.mul_left (Gamma (1 / 2 - ν) / 2)).congr_fun
     fun k => ?_)
   · rw [intervalIntegral.integral_congr_Ioo_of_le (by positivity) fun θ hθ =>
       struveH_mul_sin_mul_sin_cpow_mul_cos_cpow_eq ν z
@@ -170,11 +155,15 @@ theorem integral_struveH_mul_sin_mul_sin_cpow_mul_cos_cpow {ν z : ℂ} (hν : -
       cpow_sub _ _ hz, cpow_add _ _ two_ne_zero, cpow_neg, cpow_one, cpow_one]
     have h2 : (2 : ℂ) ^ ν ≠ 0 := by simp [cpow_eq_zero_iff]
     field_simp
-    ring
   · have hΓ : Gamma (ν + 3 / 2 + k) ≠ 0 := Gamma_ne_zero_of_re_pos (by
       simp only [add_re, natCast_re] at ha ⊢
       linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)])
-    rw [integral_sin_pow_mul_sin_cpow_mul_cos_cpow hν hν', add_comm (k : ℂ)]
+    have hcoeff : regularizedHGFunCoeff {1} {3 / 2, 1 / 2 + 3 / 2} k =
+        (Gamma (3 / 2 + k))⁻¹ * ((k + 1)! : ℂ)⁻¹ := by
+      rw [← Gamma_nat_eq_factorial,
+        show ((k + 1 : ℕ) : ℂ) + 1 = 1 / 2 + 3 / 2 + k by push_cast; ring]
+      simp
+    rw [integral_sin_pow_mul_sin_cpow_mul_cos_cpow hν hν', hcoeff]
     generalize Gamma (ν + 3 / 2 + k) = G at hΓ ⊢
     field_simp
 
