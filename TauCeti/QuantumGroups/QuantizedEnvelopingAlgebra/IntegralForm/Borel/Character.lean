@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Borel.Basic
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.WeightFunctional
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Functional
 import Mathlib.Algebra.Algebra.Subalgebra.Pointwise
 import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
+import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Triangular
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IntegralForm
@@ -77,6 +78,12 @@ local notation "U" => QuantizedEnvelopingAlgebra D (laurentParameter K)
 /-- The functional `weightFunctional` on `U_v`, over a field `K` containing the image of `v`. -/
 local notation "φ" => weightFunctional D (laurentParameter_ne_zero K) μ
 
+private theorem weightFunctional_laurentEval_mul_eq (y : Y) (p : K[T;T⁻¹]) (u : U) :
+    φ (laurentEval (kUnitsHom D v (.ofAdd y)) p * u) =
+      laurentEval (laurentParameterUnit K ^ D.pairing μ y) p * φ u := by
+  rw [weightFunctional_laurentEval_mul, show Units.mk0 v (laurentParameter_ne_zero K) =
+    laurentParameterUnit K from Units.ext (val_laurentParameterUnit K).symm]
+
 private theorem weightFunctional_k_mul_eq (y : Y) (u : U) :
     φ (k D v y * u) = integralToralValue D μ (.inl y) • φ u := by
   rw [Algebra.smul_def, integralToralValue_inl, algebraMap_T_eq_laurentParameter_zpow,
@@ -87,7 +94,7 @@ private theorem weightFunctional_toralBinomial_mul
     φ (toralBinomial D v v y c n * u) =
       integralToralValue D μ (.inr (.inl (y, c, n))) • φ u := by
   rw [Algebra.smul_def, integralToralValue_inr_inl, toralBinomial_def,
-    weightFunctional_laurentEval_mul, mk0_laurentParameter_eq_laurentParameterUnit]
+    weightFunctional_laurentEval_mul_eq]
   exact congrArg (· * _) (laurentEval_zpow_toralBinomialPolynomial_laurentParameter _ _
     (quantumFactorial_ne_zero hv n))
 
@@ -99,9 +106,10 @@ private theorem weightFunctional_simpleToralBinomial_mul
     (D.pairing μ (D.coroot i)) 0 (m := n)
     (by simpa using quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) n)
   rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit, add_zero] at h
-  rw [Algebra.smul_def, integralToralValue_inr_inr, algebraMap_laurentEval_genericUnit_pow,
-    simpleToralBinomial_def, toralBinomial_def, weightFunctional_laurentEval_mul,
-    mk0_laurentParameter_eq_laurentParameterUnit]
+  have hT : algebraMap ℤ[T;T⁻¹] K (T 1) = laurentParameterUnit K :=
+    (laurentParameter_def K).symm.trans (val_laurentParameterUnit K).symm
+  rw [Algebra.smul_def, integralToralValue_inr_inr, algebraMap_laurentEval_genericUnit_pow_eq _ hT,
+    simpleToralBinomial_def, toralBinomial_def, weightFunctional_laurentEval_mul_eq]
   refine congrArg (· * _) (Eq.trans ?_ h)
   congr 2
   rw [D.simpleTorus_def, map_nsmul, nsmul_eq_mul, zpow_mul, zpow_natCast]

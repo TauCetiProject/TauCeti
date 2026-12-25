@@ -12,7 +12,6 @@ public import TauCeti.QuantumGroups.QuantumInteger.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Chebyshev
 
 import Mathlib.Tactic
-import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 import TauCeti.RingTheory.Polynomial.Chebyshev.Divisibility
 
 /-!
@@ -256,17 +255,6 @@ noncomputable def laurentParameterUnit : Kˣ :=
 @[simp] theorem val_laurentParameterUnit : (laurentParameterUnit K : K) = laurentParameter K :=
   (rfl)
 
-/-- The unit of `K` with value `laurentParameter K` built by `Units.mk0` is
-`laurentParameterUnit K`. -/
-theorem mk0_laurentParameter_eq_laurentParameterUnit :
-    Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K) = laurentParameterUnit K :=
-  (rfl)
-
-/-- Over a field, the unit given by the image of `v` is `laurentParameterUnit K`. -/
-theorem laurentEvalEquiv_symm_algebraMap :
-    laurentEvalEquiv.symm (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom = laurentParameterUnit K :=
-  Units.ext ((laurentEvalEquiv_symm_apply _).trans (laurentParameter_def K).symm)
-
 variable {K}
 
 /-- The map `ℤ[v, v⁻¹] → K` is evaluation at the unit `v = laurentParameter K`. -/
@@ -274,13 +262,6 @@ theorem algebraMap_eq_laurentEval_laurentParameter (p : ℤ[T;T⁻¹]) :
     algebraMap ℤ[T;T⁻¹] K p = laurentEval (laurentParameterUnit K) p :=
   DFunLike.congr_fun (laurentEval_unique (laurentParameterUnit K)
     (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom (laurentParameter_def K).symm) p
-
-/-- Evaluation at `T^d` in `ℤ[v, v⁻¹]`, followed by `ℤ[v, v⁻¹] → K`, is evaluation at `v^d`. -/
-theorem algebraMap_laurentEval_genericUnit_pow (d : ℕ) (p : ℤ[T;T⁻¹]) :
-    algebraMap ℤ[T;T⁻¹] K (laurentEval (R := ℤ) (genericUnit ℤ ^ d) p) =
-      laurentEval (R := ℤ) (laurentParameterUnit K ^ d) p :=
-  algebraMap_laurentEval_genericUnit_pow_eq _
-    (by rw [val_laurentParameterUnit, laurentParameter_def]) d p
 
 /-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `v^n`. -/
 theorem laurentParameter_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]

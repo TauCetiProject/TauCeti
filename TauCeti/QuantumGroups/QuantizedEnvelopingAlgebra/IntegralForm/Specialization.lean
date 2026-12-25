@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
 
-import TauCeti.Algebra.Module.Basic
 import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 
 /-!
@@ -39,7 +38,6 @@ before they are specialized.
 
 * `specializedToralBinomial_mul_specializedDividedF`: the commutation of `[K_y; c choose m]` with
   `Fᵢ^(n)`.
-* `specializedK_eq_sub`: `K_y` in terms of the binomials `[K_y; c choose 1]`.
 * `specializedToralValue_eq_laurentEval`, `specializedToralValue_eq`: `specializedToralValue` in
   terms of the image `q` of `v`, over a commutative ring and over a field.
 * `isGenericQuantumParameter_laurentParameter_pow_symmetrizer`: `vᵢ` is generic in every field into
@@ -169,23 +167,6 @@ theorem specializedK_add (y z : Y) :
     specializedToralBinomial D R y c 0 = 1 := by
   rw [specializedToralBinomial_def, Algebra.TensorProduct.one_def]
   exact congrArg _ (Subtype.ext (toralBinomial_zero D _ _ y c))
-
-/-- `K_y = [K_y; 1 choose 1] - v⁻¹ [K_y; 0 choose 1]` in `U_R`. -/
-theorem specializedK_eq_sub (y : Y) :
-    specializedK D R y = specializedToralBinomial D R y 1 1 -
-      algebraMap ℤ[T;T⁻¹] R (T (-1)) • specializedToralBinomial D R y 0 1 := by
-  set v := laurentParameter (FractionRing ℤ[T;T⁻¹])
-  have hv : v - v⁻¹ ≠ 0 :=
-    (isGenericQuantumParameter_laurentParameter (FractionRing ℤ[T;T⁻¹])).sub_inv_ne_zero
-  rw [specializedK_def, specializedToralBinomial_def, specializedToralBinomial_def,
-    algebraMap_smul, ← TensorProduct.tmul_smul, ← TensorProduct.tmul_sub]
-  refine congrArg _ (Subtype.ext ?_)
-  have h : (T (-1) : ℤ[T;T⁻¹]) • toralBinomial D v v y 0 1 = v⁻¹ • toralBinomial D v v y 0 1 := by
-    rw [← algebraMap_smul (FractionRing ℤ[T;T⁻¹]), algebraMap_T_eq_laurentParameter_zpow,
-      zpow_neg_one]
-  refine Eq.trans ?_ (congrArg (toralBinomial D v v y 1 1 - ·) h).symm
-  simp only [toralBinomial_one, zpow_one, zpow_neg_one, zpow_zero, neg_zero, one_smul]
-  exact (inv_sub_smul_sub_sub_smul_inv_sub_smul_sub (sub_ne_zero.1 hv) _ _).symm
 
 @[simp] theorem specializedSimpleToralBinomial_zero (i : ι) :
     specializedSimpleToralBinomial D R i 0 = 1 := by
@@ -475,7 +456,9 @@ theorem specializedToralValue_eq (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
           (signedLaurentQuantumBinomial (D.pairing μ p.1 + p.2.1) p.2.2))
         fun p => laurentEval (R := ℤ) (laurentParameterUnit K ^ D.symmetrizer p.1)
           (signedLaurentQuantumBinomial (D.pairing μ (D.coroot p.1)) p.2)) := by
-  rw [specializedToralValue_eq_laurentEval D K μ (laurentEvalEquiv_symm_algebraMap K).symm]
+  have hq : laurentParameterUnit K = laurentEvalEquiv.symm (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom :=
+    Units.ext ((laurentParameter_def K).trans (laurentEvalEquiv_symm_apply _).symm)
+  rw [specializedToralValue_eq_laurentEval D K μ hq]
   simp only [Units.val_zpow_eq_zpow_val, val_laurentParameterUnit]
 
 end ToralValue

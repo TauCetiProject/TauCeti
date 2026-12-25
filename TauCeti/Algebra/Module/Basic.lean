@@ -34,9 +34,7 @@ and the midpoint `2⁻¹ • (x + x)` of `x` and itself is `x` (`TauCeti.inv_two
 additive map commutes with halving (`TauCeti.map_invOf_two_smul`).
 
 Over a field, a vanishing combination `s • a + t • b = 0` with `t ≠ 0` solves for `b` as the
-multiple `-(s / t) • a` of `a` (`TauCeti.eq_neg_div_smul_of_smul_add_smul_eq_zero`). For scalars
-`a ≠ b`, a vector `x` is recovered from `(a - b)⁻¹ • (a • x - b • y)` and `(a - b)⁻¹ • (x - y)`
-(`TauCeti.inv_sub_smul_sub_sub_smul_inv_sub_smul_sub`).
+multiple `-(s / t) • a` of `a` (`TauCeti.eq_neg_div_smul_of_smul_add_smul_eq_zero`).
 -/
 
 public section
@@ -124,14 +122,6 @@ theorem eq_neg_div_smul_of_smul_add_smul_eq_zero {K M : Type*} [Field K] [AddCom
     [Module K M] {s t : K} (ht : t ≠ 0) {a b : M} (h : s • a + t • b = 0) :
     b = -(s / t) • a := by
   rw [← inv_smul_smul₀ ht b, eq_neg_of_add_eq_zero_right h]
-  module
-
-/-- For scalars `a ≠ b` of a field, the divided difference `(a - b)⁻¹ • (a • x - b • y)` minus `b`
-times the divided difference `(a - b)⁻¹ • (x - y)` is `x`. -/
-theorem inv_sub_smul_sub_sub_smul_inv_sub_smul_sub {K M : Type*} [Field K] [AddCommGroup M]
-    [Module K M] {a b : K} (hab : a ≠ b) (x y : M) :
-    (a - b)⁻¹ • (a • x - b • y) - b • (a - b)⁻¹ • (x - y) = x := by
-  refine Eq.trans ?_ (inv_smul_smul₀ (sub_ne_zero.2 hab) x)
   module
 
 end TauCeti

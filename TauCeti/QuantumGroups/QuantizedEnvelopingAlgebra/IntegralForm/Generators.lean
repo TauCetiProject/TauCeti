@@ -58,17 +58,10 @@ private theorem integralForm_le_of_mem (hv : IsGenericQuantumParameter (laurentP
       (f D (laurentParameter K) i) n ∈ S)
     (hT : ∀ y c n, toralBinomial D (laurentParameter K) (laurentParameter K) y c n ∈ S) :
     integralForm D K ≤ S := by
-  have hK (y : Y) : k D (laurentParameter K) y ∈ S := by
-    have h := S.smul_mem (hT (-y) 0 1) (T 1 : ℤ[T;T⁻¹])
-    rw [← algebraMap_smul K, ← laurentParameter_def] at h
-    rw [k_eq_toralBinomial_sub D _ hv.sub_inv_ne_zero]
-    exact sub_mem (hT _ _ _) h
-  have hle : integralFormTorus D K ≤ S := by
-    rw [integralFormTorus_def]
-    exact Algebra.adjoin_le (Set.union_subset (Set.range_subset_iff.2 hK)
-      (Set.range_subset_iff.2 fun p => hT p.1 p.2.1 p.2.2))
+  have hle : integralFormTorus D K ≤ S := integralFormTorus_le_of_toralBinomial_mem hv hT
   exact integralForm_le D K ((integralFormGenerators_subset_iff D K).mpr
-    ⟨hE, hF, hK, fun i n => hle (simpleToralBinomial_mem_integralFormTorus D (.inl hv) n), hT⟩)
+    ⟨hE, hF, fun y => hle (k_mem_integralFormTorus D y),
+      fun _ n => hle (simpleToralBinomial_mem_integralFormTorus D (.inl hv) n), hT⟩)
 
 variable (D K) in
 /-- **Generators of Lusztig's integral form.** If `v` is not a root of unity in `K`, then `U_A` is
