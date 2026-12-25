@@ -52,6 +52,8 @@ has the true order `1/x²` as `x → ∞`.
   `x R(x) < (x² + 2)/(x² + 3)` for every real `x`.
 * `TauCeti.Probability.strictAnti_millsRatio`, `TauCeti.Probability.strictConvexOn_millsRatio` —
   the Mills ratio is strictly decreasing and strictly convex.
+* `TauCeti.Probability.three_mul_add_sqrt_sq_add_eight_div_four_lt_gaussianHazard` — the
+  lower bound `(3x + √(x² + 8))/4 < λ(x)` (DLMF 7.8.4).
 * `TauCeti.Probability.hasDerivAt_gaussianHazard`, `TauCeti.Probability.gaussianHazard_mul_sub_pos`,
   `TauCeti.Probability.gaussianHazard_mul_sub_lt_one` — `λ′ = λ(λ − x) ∈ (0, 1)`.
 * `TauCeti.Probability.strictConcaveOn_log_one_sub_cdf_gaussianReal`,
@@ -90,6 +92,14 @@ theorem millsRatio_def (x : ℝ) :
 
 theorem gaussianHazard_def (x : ℝ) :
     gaussianHazard x = gaussianPDFReal 0 1 x / (1 - cdf (gaussianReal 0 1) x) := (rfl)
+
+/-- Conversion from the standard normal Mills ratio to the error-function normalization. -/
+theorem millsRatio_eq_mul_erfc (x : ℝ) :
+    millsRatio x = √(2 * π) / 2 * exp ((x / √2) ^ 2) * TauCeti.Real.erfc (x / √2) := by
+  rw [millsRatio_def, one_sub_cdf_gaussianReal_eq_erfc, gaussianPDFReal_zero_one,
+    Real.div_sqrt_sq zero_le_two]
+  simp only [div_mul_eq_div_mul_one_div, Real.exp_neg, div_inv_eq_mul, one_mul]
+  ring
 
 /-- The hazard rate is the reciprocal of the Mills ratio. -/
 @[simp] theorem inv_millsRatio (x : ℝ) : (millsRatio x)⁻¹ = gaussianHazard x := by
@@ -330,6 +340,45 @@ theorem lt_gaussianHazard (x : ℝ) : x < gaussianHazard x := by
   have hR := millsRatio_pos x
   rw [← inv_millsRatio, ← one_div, lt_div_iff₀ hR]
   linarith [mul_millsRatio_lt_one x]
+
+/-- **DLMF 7.8.4** in standard normal normalization: the hazard rate exceeds
+`(3x + √(x² + 8))/4` on the whole real line. -/
+theorem three_mul_add_sqrt_sq_add_eight_div_four_lt_gaussianHazard (x : ℝ) :
+    (3 * x + √(x ^ 2 + 8)) / 4 < gaussianHazard x := by
+  rcases le_or_gt x (-1) with hx | hx
+  · have hs : √(x ^ 2 + 8) ≤ -3 * x := by
+      refine sqrt_le_iff.2 ⟨by linarith, ?_⟩
+      nlinarith [sq_nonneg (x + 1)]
+    linarith [gaussianHazard_pos x]
+  have hscale : √(x ^ 2 + 8) = √2 * √((x / √2) ^ 2 + 4) := by
+    rw [← sqrt_mul zero_le_two]
+    congr 1
+    rw [div_pow, sq_sqrt zero_le_two]
+    ring
+  have hb := Real.millsRatio_lt_two_div (x := x / √2)
+    (by rw [lt_div_iff₀ (sqrt_pos.2 zero_lt_two)]
+        nlinarith [sq_sqrt zero_le_two])
+  have hden : 0 < 3 * (x / √2) + √((x / √2) ^ 2 + 4) := by
+    have hp : 0 < √π / 2 * exp ((x / √2) ^ 2) * TauCeti.Real.erfc (x / √2) :=
+      mul_pos (by positivity) (TauCeti.Real.erfc_pos _)
+    exact (div_pos_iff_of_pos_left zero_lt_two).1 (hp.trans hb)
+  rw [lt_div_iff₀ hden] at hb
+  have hr : millsRatio x * (3 * x + √(x ^ 2 + 8)) < 4 := by
+    have he : millsRatio x = √2 * (√π / 2 * exp ((x / √2) ^ 2) *
+        TauCeti.Real.erfc (x / √2)) := by
+      rw [millsRatio_eq_mul_erfc, sqrt_mul zero_le_two]
+      ring
+    have hsum : 3 * x + √(x ^ 2 + 8) = √2 * (3 * (x / √2) +
+        √((x / √2) ^ 2 + 4)) := by
+      rw [hscale]
+      field_simp
+    rw [he, hsum, mul_mul_mul_comm, ← pow_two, sq_sqrt zero_le_two]
+    linarith
+  have hinv : millsRatio x * gaussianHazard x = 1 := by
+    rw [← inv_millsRatio, mul_inv_cancel₀ (millsRatio_pos x).ne']
+  have hh := mul_lt_mul_of_pos_right hr (gaussianHazard_pos x)
+  rw [mul_right_comm, hinv, one_mul] at hh
+  linarith
 
 /-- The derivative `λ(x)(λ(x) − x)` of the hazard rate is positive. -/
 theorem gaussianHazard_mul_sub_pos (x : ℝ) : 0 < gaussianHazard x * (gaussianHazard x - x) :=
