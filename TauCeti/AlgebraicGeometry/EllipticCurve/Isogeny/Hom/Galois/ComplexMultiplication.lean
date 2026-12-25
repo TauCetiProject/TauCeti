@@ -108,15 +108,14 @@ theorem galoisConj_eq_or_eq_dual (f : Hom (W⁄K).toAffine (W⁄K).toAffine) (σ
   set t := QuadraticMap.polar (fun h : Hom (W⁄K).toAffine (W⁄K).toAffine ↦ (h.degree : ℤ)) f 1
   have hroot := congrArg (endDifferentialRingHom (W⁄K)) (mul_self_eq_polar_smul_sub_degree f)
   have hdual := congrArg (endDifferentialRingHom (W⁄K)) (dual_eq_polar_smul_one_sub f)
-  rw [_root_.map_mul, _root_.map_sub, _root_.map_zsmul, _root_.map_zsmul, _root_.map_one] at hroot
-  rw [_root_.map_sub, _root_.map_zsmul, _root_.map_one] at hdual
+  simp only [zsmul_eq_mul, mul_one, _root_.map_mul, _root_.map_sub, _root_.map_intCast]
+    at hroot hdual
   -- `σ [f]` is a root of the same quadratic `X² - t X + deg f` as `[f]`, and `[f] + [f̂] = t`
   have hσ := congrArg σ hroot
-  simp only [_root_.map_mul, _root_.map_sub, _root_.map_zsmul, _root_.map_one] at hσ
+  simp only [_root_.map_mul, _root_.map_sub, _root_.map_intCast] at hσ
   have h : (σ (endDifferentialRingHom (W⁄K) f) - endDifferentialRingHom (W⁄K) f) *
       (σ (endDifferentialRingHom (W⁄K) f) - endDifferentialRingHom (W⁄K) f.dual) = 0 := by
     rw [hdual]
-    simp only [zsmul_eq_mul, mul_one] at hσ hroot ⊢
     linear_combination hσ - hroot
   simp_rw [← endDifferentialRingHom_galoisConj] at h
   rcases mul_eq_zero.mp h with h | h

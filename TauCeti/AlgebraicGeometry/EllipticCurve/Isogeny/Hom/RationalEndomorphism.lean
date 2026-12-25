@@ -71,9 +71,11 @@ theorem mem_range_intCast_of_endDifferentialRingHom_mem_range {F K : Type*} [Fie
   -- so `[u]² + deg u = 0` in `F`, which forces `deg u = 0`
   have hF : (2 * a - t) * (2 * a - t) + ((f - f.dual).degree : F) = 0 :=
     (algebraMap F K).injective (by simpa [eq_neg_iff_add_eq_zero] using hK)
-  rw [IsFormallyReal.eq_zero_of_mul_self_add (IsSumSq.natCast _) hF, zero_mul, zero_add,
-    Nat.cast_eq_zero, Hom.degree_eq_zero_iff, sub_eq_zero, eq_comm] at hF
-  exact Hom.dual_eq_self_iff.mp hF
+  have hdeg : ((f - f.dual).degree : F) = 0 := by
+    simpa only [IsFormallyReal.eq_zero_of_mul_self_add (IsSumSq.natCast _) hF, zero_mul,
+      zero_add] using hF
+  have hself := sub_eq_zero.mp ((Hom.degree_eq_zero_iff _).mp (Nat.cast_eq_zero.mp hdeg))
+  exact Hom.dual_eq_self_iff.mp hself.symm
 
 /-- **The endomorphisms of an elliptic curve over a formally real field are the integers**: every
 endomorphism defined over a formally real field such as `ℚ`, `ℝ` or a totally real number field is

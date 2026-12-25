@@ -142,9 +142,9 @@ theorem finrank_eigenspace_baseChange_tateModuleMap [IsSepClosed K] [Field L] [A
       LinearMap.ext fun v ↦ End.mem_eigenspace_iff.mp (htop ▸ Submodule.mem_top)
     replace hdet := congrArg LinearMap.det hdet
     rw [LinearMap.det_baseChange, Hom.det_tateModuleMap hℓ, LinearMap.det_smul, LinearMap.det_id,
-      h2V, mul_one, sq, hν, map_natCast, eq_neg_iff_add_eq_zero, ← two_mul] at hdet
-    refine hμ0 (mul_self_eq_zero.mp ?_)
-    rw [hμ, (mul_eq_zero.mp hdet).resolve_left h2, neg_zero]
+      h2V, map_natCast] at hdet
+    refine hμ0 (mul_self_eq_zero.mp (mul_left_cancel₀ h2 ?_))
+    linear_combination 2 * hμ - hdet - hν
   have hcompl := isCompl_eigenspace_baseChange_tateModuleMap W ℓ hu hμ (mul_ne_zero h2 hμ0).isUnit
   have hadd := Submodule.finrank_add_eq_of_isCompl hcompl
   have h₁ := Submodule.finrank_lt (hne hμ)

@@ -60,8 +60,8 @@ theorem isCompl_eigenspace_eigenspace_neg_of_comp_self_eq_neg_id (h2 : IsUnit (2
   refine isCompl_eigenspace_of_sub_smul_one_mul_eq_zero ?_
     (by rw [sub_neg_eq_add, ← two_mul]; exact h2.mul hiu)
   refine TauCeti.sub_smul_one_mul_sub_smul_one_eq_zero_iff.mpr ?_
-  rw [mul_eq_comp, hf, add_neg_cancel, zero_smul, mul_neg, hi, neg_neg, one_smul, zero_sub,
-    one_eq_id]
+  rw [mul_eq_comp, hf, ← one_eq_id]
+  linear_combination (norm := module) -hi • (1 : Module.End K W)
 
 /-- The projection onto the `i`-eigenspace of a complex structure along its `-i`-eigenspace
 is the explicit operator `(1 - i f) / 2`, with `1 / 2` the inverse of the unit `2`. -/
