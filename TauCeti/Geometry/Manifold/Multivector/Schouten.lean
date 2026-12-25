@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent
 public import TauCeti.Geometry.Manifold.Multivector.Bivector
-import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.LinearAlgebra.Alternating.Basic
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 
@@ -368,12 +367,9 @@ theorem schoutenBracket_neg (π σ : MultivectorField I M 2) :
 theorem const_smul_schoutenBracket (c : ℝ) (π σ : MultivectorField I M 2) :
     (c • π).schoutenBracket σ = c • π.schoutenBracket σ :=
   eq_of_evalAlternating_three_mvfderivDerivation_eq fun f g h ↦ by
-    have hc (f g : C^∞⟮I, M; ℝ⟯) : (c • π).poissonBracket f g = c • π.poissonBracket f g := by
-      rw [poissonBracket_def, poissonBracket_def, ContMDiffSection.evalAlternating_const_smul,
-        _root_.smul_apply]
     simp only [ContMDiffSection.evalAlternating_const_smul, _root_.smul_apply,
-      evalAlternating_schoutenBracket_mvfderivDerivation, hc, poissonBracket_smul_right,
-      smul_add]
+      evalAlternating_schoutenBracket_mvfderivDerivation, const_smul_poissonBracket,
+      poissonBracket_smul_right, smul_add]
 
 @[simp]
 theorem schoutenBracket_const_smul (c : ℝ) (π σ : MultivectorField I M 2) :

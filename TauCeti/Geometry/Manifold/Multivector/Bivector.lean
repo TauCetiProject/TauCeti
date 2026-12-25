@@ -213,6 +213,13 @@ theorem smul_poissonBracket (u : C^∞⟮I, M; ℝ⟯) :
   simp only [poissonBracket, ContMDiffSection.evalAlternating_smul, _root_.smul_apply,
     smul_eq_mul]
 
+/-- Multiplying a bivector field by a real scalar multiplies its bracket by that scalar. -/
+@[simp]
+theorem const_smul_poissonBracket (c : ℝ) :
+    (c • π).poissonBracket f g = c • π.poissonBracket f g := by
+  rw [poissonBracket_def, poissonBracket_def, ContMDiffSection.evalAlternating_const_smul,
+    _root_.smul_apply]
+
 @[simp]
 theorem neg_poissonBracket : (-π).poissonBracket f g = -π.poissonBracket f g := by
   simp [poissonBracket]
@@ -280,13 +287,13 @@ theorem exists_poissonBracket_apply_eq (x : M) (α β : TangentSpace I x →L[�
 
 /-- On a Hausdorff manifold, a bivector field is determined by its bracket on smooth functions. -/
 theorem eq_of_poissonBracket_eq {π π' : MultivectorField I M 2}
-    (h : ∀ f g, π.poissonBracket f g = π'.poissonBracket f g) : π = π' := by
-  ext x v
-  obtain ⟨f, g, hf, hg, -⟩ := π.exists_poissonBracket_apply_eq x (v 0) (v 1)
-  have hv : v = ![mvfderiv I f x, mvfderiv I g x] := by
-    funext i
-    fin_cases i <;> simp [hf, hg]
-  rw [hv, ← poissonBracket_apply, ← poissonBracket_apply, h]
+    (h : ∀ f g, π.poissonBracket f g = π'.poissonBracket f g) : π = π' :=
+  eq_of_evalAlternating_mvfderivDerivation_eq fun v ↦ by
+    have hv : (fun i ↦ mvfderivDerivation I M (v i)) =
+        ![mvfderivDerivation I M (v 0), mvfderivDerivation I M (v 1)] := by
+      funext i
+      fin_cases i <;> rfl
+    rw [hv, ← poissonBracket_def, ← poissonBracket_def, h]
 
 theorem poissonBracket_injective :
     Function.Injective (poissonBracket : MultivectorField I M 2 → _) :=
