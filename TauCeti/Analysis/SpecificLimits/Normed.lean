@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecificLimits.Normed
 public import Mathlib.Data.PNat.Basic
 import Mathlib.Algebra.AddConstMap.Basic
+import Mathlib.Dynamics.FixedPoints.Topology
 import Mathlib.Tactic.Ring
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
@@ -78,6 +79,7 @@ lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 * `TauCeti.limsup_norm_le_of_refinement_bound`: the limiting error of an eventual affine
   error recursion with `0 ≤ q < 1` is at most `c / (1 - q)`.
 * `TauCeti.tendsto_sqrt_mul_pow_of_lt_one`: `√n ηⁿ → 0` for `0 ≤ η < 1`.
+* `TauCeti.not_tendsto_pow_of_one_le_norm`: `rⁿ` has no limit if `r ≠ 1` and `1 ≤ ‖r‖`.
 -/
 
 public section
@@ -226,6 +228,19 @@ theorem tendsto_sqrt_mul_pow_of_lt_one {η : ℝ} (hη₀ : 0 ≤ η) (hη : η 
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
   · exact Real.sqrt_le_self_iff.2 (.inr (by exact_mod_cast hn))
+
+open Filter Topology in
+/-- In a normed ring with multiplicative norm, the powers of `r` have no limit if `r ≠ 1` and
+`1 ≤ ‖r‖`: a limit `M` would satisfy `r * M = M`, so `M = 0`, which forces `‖r‖ < 1`. -/
+theorem not_tendsto_pow_of_one_le_norm {R : Type*} [NormedRing R] [NormMulClass R] {r : R}
+    (hr : r ≠ 1) (h : 1 ≤ ‖r‖) (M : R) : ¬ Tendsto (fun n : ℕ ↦ r ^ n) atTop (𝓝 M) := by
+  intro hM
+  have hfix : r * M = M := isFixedPt_of_tendsto_iterate (f := (r * ·)) (x := 1)
+    (by simpa only [mul_left_iterate_apply_one] using hM) (by fun_prop)
+  have hM0 : M = 0 := (mul_eq_zero.1 (by rw [sub_mul, hfix, one_mul, sub_self] :
+    (r - 1) * M = 0)).resolve_left (sub_ne_zero.2 hr)
+  rw [hM0, tendsto_pow_atTop_nhds_zero_iff_norm_lt_one] at hM
+  exact hM.not_ge h
 
 /-- For any shift `c` and `r` with `‖r‖ < 1` in a seminormed ring, the shifted
 polynomial-geometric sequence `(n + c) ^ k * r ^ n` tends to `0`. This is useful for absorbing
