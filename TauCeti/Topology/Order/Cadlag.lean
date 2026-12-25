@@ -50,6 +50,8 @@ At a point `s` without predecessor, the strict left limit of a càdlàg path is 
 `atTop` on `Iio s` (`IsCadlag.tendsto_coe_Iio_atTop_leftLim`). A càdlàg path into a seminormed group
 is bounded in norm on compact sets (`IsCadlag.exists_norm_le_of_isCompact`).
 
+A càdlàg function into a preregular (R₁) space is continuous at `t` exactly when its left limit
+there is inseparable from its value (`IsCadlag.inseparable_leftLim_iff`).
 For a càdlàg path into a regular space, its strict left limit converges from the right to `f x`
 (`IsCadlag.tendsto_nhdsGT_leftLim`). Consequently, the first time at which a path or its left
 limit enters a closed set is attained whenever the path is right-continuous at that infimum and the
@@ -204,6 +206,17 @@ theorem IsRightContinuous.of_dist_le_sub {α E : Type*} [Preorder α] [Topologic
   · simpa using (hg a).tendsto.sub_const (g a)
 
 namespace IsCadlag
+
+/-- The left limit of a càdlàg function at `t` is inseparable from its value there exactly when the
+function is continuous at `t`. -/
+theorem inseparable_leftLim_iff {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderTopology X] [TopologicalSpace Y] [R1Space Y] {f : X → Y} (hf : IsCadlag f) {t : X} :
+    Inseparable (f.leftLim t) (f t) ↔ ContinuousAt f t := by
+  rw [continuousAt_iff_continuous_left'_right', and_iff_left (hf.isRightContinuous t),
+    ContinuousWithinAt]
+  rcases eq_or_neBot (𝓝[<] t) with hbot | hbot
+  · simp [hbot, leftLim_eq_of_eq_bot _ hbot, Inseparable.refl]
+  · exact ⟨fun h ↦ h.nhds_eq ▸ hf.tendsto_nhdsLT_leftLim t, fun h ↦ h.inseparable_leftLim⟩
 
 /-- Along times approaching `x` strictly from the right, the strict left limit of a càdlàg
 function into a regular space converges to `f x`. -/
