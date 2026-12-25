@@ -8,9 +8,10 @@ module
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Basic
 public import Mathlib.AlgebraicGeometry.EllipticCurve.NormalForms
 
--- Non-public: the nonvanishing of the numerals `12`, `48` and `864` is used only in the
--- proofs below.
+-- Non-public: the nonvanishing of the numerals `12`, `48` and `864`, and the shape of a change
+-- of variables between short normal forms, are used only in the proofs below.
 import TauCeti.Algebra.Ring.TwoPowMulThreePow
+import TauCeti.AlgebraicGeometry.EllipticCurve.NormalForms
 
 /-!
 # The short Weierstrass curve `y² = x³ + Ax + B`
@@ -58,10 +59,11 @@ with `u = 1`, and this is the canonical representative of the pair.
   `a₄` and `a₆`. This is how a statement about an arbitrary `[W.IsShortNF]` reaches the explicit
   `y² = x³ + Ax + B` shape and the `shortCurve` API.
 * `WeierstrassCurve.smul_shortCurve`: the scaling `(x, y) ↦ (u²x, u³y)` carries `shortCurve A B`
-  to `shortCurve (u⁻⁴A) (u⁻⁶B)`. Over a field of characteristic other than `2` and `3` these
-  scalings are the only changes of variables between short equations
-  (`WeierstrassCurve.variableChange_a₄_of_isShortNF`), so this is the whole coefficient freedom
-  of a short equation.
+  to `shortCurve (u⁻⁴A) (u⁻⁶B)`.
+* `WeierstrassCurve.exists_smul_shortCurve_eq_iff`: where `2` and `3` are non-zero-divisors these
+  scalings are the only changes of variables between short equations, so one carries
+  `y² = x³ + Ax + B` to `y² = x³ + A'x + B'` exactly when `(A, B) = (u⁴A', u⁶B')` for a unit `u`.
+  This is the whole coefficient freedom of a short equation.
 * `WeierstrassCurve.isElliptic_iff_of_isShortNF`: a short equation over a field in which `2 ≠ 0`
   is elliptic exactly when `4A³ + 27B² ≠ 0`, the classical condition that the discriminant
   `-16(4A³ + 27B²)` is nonzero.
@@ -184,6 +186,35 @@ about an arbitrary `[W.IsShortNF]` reaches the explicit `y² = x³ + Ax + B` sha
     (⟨u, 0, 0, 0⟩ : VariableChange R) • shortCurve A B =
       shortCurve (u⁻¹ ^ 4 * A) (u⁻¹ ^ 6 * B) := by
   ext <;> simp [variableChange_def]
+
+/-- **Isomorphism of short equations.** Where `2` and `3` are non-zero-divisors, a change of
+variables carries `y² = x³ + Ax + B` to `y² = x³ + A'x + B'` exactly when `A = u⁴A'` and `B = u⁶B'`
+for some unit `u`; the scaling `⟨u, 0, 0, 0⟩` is then such a change of variables, and every change
+of variables between short equations is a scaling (`VariableChange.eq_mk_u_of_isShortNF`).
+
+Both hypotheses are needed: over `𝔽₃` the translation `x ↦ x + 1` carries `y² = x³ + x` to
+`y² = x³ + x + 2`, and over `𝔽₂` the translation `y ↦ y + 1` carries `y² = x³` to `y² = x³ + 1`. -/
+theorem exists_smul_shortCurve_eq_iff (h2 : IsRegular (2 : R)) (h3 : IsRegular (3 : R))
+    (A' B' : R) :
+    (∃ C : VariableChange R, C • shortCurve A B = shortCurve A' B') ↔
+      ∃ u : Rˣ, A = u ^ 4 * A' ∧ B = u ^ 6 * B' := by
+  have hu (u : Rˣ) (n : ℕ) : ((u⁻¹ : Rˣ) : R) ^ n * (u : R) ^ n = 1 := by
+    rw [← mul_pow, u.inv_mul, one_pow]
+  constructor
+  · rintro ⟨C, hC⟩
+    have : (C • shortCurve A B).IsShortNF := hC ▸ inferInstance
+    have h4 := congrArg a₄ hC
+    have h6 := congrArg a₆ hC
+    rw [variableChange_a₄_of_isShortNF _ _ h2, shortCurve_a₄, shortCurve_a₄] at h4
+    rw [variableChange_a₆_of_isShortNF _ _ h2 h3, shortCurve_a₆, shortCurve_a₆] at h6
+    exact ⟨C.u, by linear_combination (C.u : R) ^ 4 * h4 - A * hu C.u 4,
+      by linear_combination (C.u : R) ^ 6 * h6 - B * hu C.u 6⟩
+  · rintro ⟨u, rfl, rfl⟩
+    refine ⟨⟨u, 0, 0, 0⟩, ?_⟩
+    rw [smul_shortCurve]
+    congr 1
+    · linear_combination A' * hu u 4
+    · linear_combination B' * hu u 6
 
 /-- A short equation `y² = x³ + Ax + B` over a field in which `2 ≠ 0` is elliptic exactly when
 `4A³ + 27B² ≠ 0`: its discriminant is `-16(4A³ + 27B²)`. -/

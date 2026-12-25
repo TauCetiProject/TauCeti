@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.EllipticCurve.VariableChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ShortWeierstrass
 
-import TauCeti.AlgebraicGeometry.EllipticCurve.NormalForms
 import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Short
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 
@@ -146,15 +145,9 @@ theorem descendsTo_shortCurve_iff (h2 : (2 : K) ≠ 0) (h3 : (3 : K) ≠ 0) {a b
   · -- a change of variables between short curves scales `(a₄, a₆)` by `(u⁻⁴, u⁻⁶)`
     obtain ⟨α, β, -, C, hC⟩ := h.exists_smul_baseChange_shortCurve_eq h2 h3
     rw [baseChange_shortCurve] at hC
-    have : (C • shortCurve (algebraMap F K α) (algebraMap F K β)).IsShortNF :=
-      hC ▸ inferInstance
-    have ha := congrArg a₄ hC
-    have hb := congrArg a₆ hC
-    rw [variableChange_a₄_of_isShortNF _ _ (isRegular_iff_ne_zero.mpr h2), shortCurve_a₄,
-      shortCurve_a₄] at ha
-    rw [variableChange_a₆_of_isShortNF _ _ (isRegular_iff_ne_zero.mpr h2)
-      (isRegular_iff_ne_zero.mpr h3), shortCurve_a₆, shortCurve_a₆] at hb
-    refine ⟨α, β, C.u, C.u.ne_zero, ?_, ?_⟩ <;> simp [← ha, ← hb]
+    obtain ⟨u, hα, hβ⟩ := (exists_smul_shortCurve_eq_iff _ _ (isRegular_iff_ne_zero.mpr h2)
+      (isRegular_iff_ne_zero.mpr h3) _ _).mp ⟨C, hC⟩
+    exact ⟨α, β, u, u.ne_zero, hα, hβ⟩
   · -- `y² = x³ + αx + β` maps to the model at `w²`, whose discriminant `w¹² Δ` is a unit.
     have hΔ : algebraMap F K (shortCurve α β).Δ = (w ^ 2) ^ 6 * (shortCurve a b).Δ := by
       rw [← map_Δ, map_shortCurve, hα, hβ, ← Δ_shortCurve_pow_mul]
@@ -162,9 +155,10 @@ theorem descendsTo_shortCurve_iff (h2 : (2 : K) ≠ 0) (h3 : (3 : K) ≠ 0) {a b
     have : (shortCurve α β).IsElliptic := by
       rw [isElliptic_iff, ← isUnit_map_iff (algebraMap F K), hΔ]
       exact ((hw.isUnit.pow 2).pow 6).mul (shortCurve a b).isUnit_Δ
-    refine ⟨shortCurve α β, this, ⟨Units.mk0 w hw, 0, 0, 0⟩, ?_⟩
-    rw [baseChange_shortCurve, hα, hβ, smul_shortCurve]
-    congr 1 <;> simp only [Units.val_inv_eq_inv_val, Units.val_mk0] <;> field_simp
+    refine ⟨shortCurve α β, this, ?_⟩
+    rw [baseChange_shortCurve]
+    exact (exists_smul_shortCurve_eq_iff _ _ (isRegular_iff_ne_zero.mpr h2)
+      (isRegular_iff_ne_zero.mpr h3) _ _).mpr ⟨Units.mk0 w hw, hα, hβ⟩
 
 end Field
 
