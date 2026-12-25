@@ -124,13 +124,29 @@ private theorem exists_homologyMap_dgMorseComplexRowFiniteDirectHom_eq_zero_and_
     ∃ z, (homologyMap (hX.dgMorseComplexRowFiniteDirectHom hf hc hdense hθ g hg ψ 𝓕) i).hom z = 0 ∧
       r • z ≠ 0 := by
   obtain ⟨z, hz, hrz⟩ := h
-  let e := (homologyMapIso ((hX.barraudCorneaCocycle hf hdense hθ hc
-    S).twistedCochainComplexIsoToRowFinite
-      ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule) i).toLinearEquiv
+  let I := (hX.barraudCorneaCocycle hf hdense hθ hc S).twistedCochainComplexIsoToRowFinite
+    ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule
+  let e := (homologyMapIso I i).toLinearEquiv
   refine ⟨e.symm z, ?_, fun h0 ↦ hrz ?_⟩
-  · rw [homologyMap_dgMorseComplexRowFiniteDirectHom]
-    exact (congrArg (homologyMap (ψ.directMap 𝓕) i).hom (e.apply_symm_apply z)).trans hz
+  · have h1 : (homologyMap I.hom i ≫ homologyMap (ψ.directMap 𝓕) i).hom (e.symm z) = 0 := by
+      rw [ModuleCat.hom_comp, LinearMap.comp_apply, ← homologyMapIso_hom,
+        ← Iso.toLinearEquiv_apply, e.apply_symm_apply]
+      exact hz
+    rw [homologyMap_dgMorseComplexRowFiniteDirectHom]
+    -- The DG Morse complex is the twisted complex of `I` by definition (`dgMorseComplex_def`).
+    exact h1
   · exact (e.symm.map_eq_zero_iff).1 ((e.symm.map_smul r z).trans h0)
+
+/-- If `homologyMap (u ≫ v) n = r • 𝟙 _`, then `r` kills every class that `homologyMap u n`
+kills. -/
+private theorem smul_eq_zero_of_homologyMap_comp_eq_smul_id {R : Type*} [CommRing R]
+    {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex (ModuleCat R) c}
+    (u : K ⟶ L) (v : L ⟶ K) (r : R) (n : ι) (huv : homologyMap (u ≫ v) n = r • 𝟙 _)
+    {z : K.homology n} (hz : (homologyMap u n).hom z = 0) : r • z = 0 := by
+  have h := congrArg (fun w ↦ w.hom z) huv
+  simp only [homologyMap_comp, ModuleCat.hom_comp, LinearMap.comp_apply, hz, map_zero,
+    ModuleCat.hom_smul, ModuleCat.hom_id, LinearMap.smul_apply, LinearMap.id_apply] at h
+  exact h.symm
 
 namespace IsMorseSmaleMap
 
@@ -310,16 +326,13 @@ theorem
       hf₁.neg _ _ _ _ _ ψ _ _ _
         ⟨z, hz, fun h0 ↦ hrz ((int_smul_eq_zsmul _ _ _).symm.trans h0)⟩
   -- If `φ_!` killed `z'`, then so would `φ_* φ_! = deg(φ) · Id`.
-  refine ⟨n, fun hle ↦ hrz' ?_⟩
-  have key :=
-    homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_continuousDegree_smul h h₀
+  exact ⟨n, fun hle ↦ hrz' (smul_eq_zero_of_homologyMap_comp_eq_smul_id _ _ _ _
+    (homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_continuousDegree_smul h h₀
       h₁ hf₀ hf₁ h' hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T Tm' T' K Γ hε 𝔬₀ 𝔬₁ oM oM' hdim
       hT hT' hΓ ((DGLocalSystem.pullback ℤ constContractibleLoop rfl).obj
         (fibrationLocalSystem ℤ (ContinuousMap.const Unit (constContractibleLoop y₀))
-          (constContractibleLoop y₀))) (-(n : ℤ))
-  rw [homologyMap_comp] at key
-  exact (LinearMap.congr_fun (congrArg ModuleCat.Hom.hom key) z').symm.trans
-    (LinearMap.ker_le_ker_comp _ _ (hle hz'))
+          (constContractibleLoop y₀))) (-(n : ℤ)))
+      (LinearMap.mem_ker.1 (hle (LinearMap.mem_ker.2 hz'))))⟩
 
 end Integral
 
@@ -525,16 +538,13 @@ theorem
     (hX₁.neg hf₁).exists_homologyMap_dgMorseComplexRowFiniteDirectHom_eq_zero_and_smul_ne_zero
       hf₁.neg _ _ _ _ _ ψ _ d _ ⟨z, hz, smul_ne_zero hd₀ hz₀⟩
   -- If `φ_!` killed `z'`, then so would `φ_* φ_! = d · Id`.
-  refine ⟨n, fun hle ↦ hrz' ?_⟩
-  have key :=
-    homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul h h₀ h₁ hf₀ hf₁ h' hφ
+  exact ⟨n, fun hle ↦ hrz' (smul_eq_zero_of_homologyMap_comp_eq_smul_id _ _ _ _
+    (homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul h h₀ h₁ hf₀ hf₁ h' hφ
       hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T Tm' T' K Γ hε hT hμT hT' hμT' hμΓ hΓ hdim hμ hν
       hd ((DGLocalSystem.pullback (ZMod 2) constContractibleLoop rfl).obj
         (fibrationLocalSystem (ZMod 2) (ContinuousMap.const Unit (constContractibleLoop y₀))
-          (constContractibleLoop y₀))) (-(n : ℤ))
-  rw [homologyMap_comp] at key
-  exact (LinearMap.congr_fun (congrArg ModuleCat.Hom.hom key) z').symm.trans
-    (LinearMap.ker_le_ker_comp _ _ (hle hz'))
+          (constContractibleLoop y₀))) (-(n : ℤ)))
+      (LinearMap.mem_ker.1 (hle (LinearMap.mem_ker.2 hz'))))⟩
 
 end ModTwo
 
