@@ -30,9 +30,9 @@ the same for all endomorphisms at once: an automorphism `σ` either fixes every 
 sends every endomorphism to its dual
 (`TauCeti.Isogeny.Hom.forall_galoisConj_eq_or_forall_galoisConj_eq_dual`).
 
-If moreover `F` is the fixed field of `Aut(K / F)`, as for a Galois extension or for an algebraically
-closed field `K`, and some endomorphism has its scalar outside `F`, the automorphisms fixing every
-endomorphism form a subgroup of index two
+If moreover `F` is the fixed field of `Aut(K / F)`, as for a Galois extension or for an
+algebraically closed field `K`, and some endomorphism has its scalar outside `F`, the automorphisms
+fixing every endomorphism form a subgroup of index two
 (`TauCeti.Isogeny.Hom.index_ker_galoisAction_eq_two`). This applies whenever `F` is formally real,
 for instance a totally real number field, and `W` has a geometric endomorphism which is not an
 integer: its scalar then lies outside `F`
