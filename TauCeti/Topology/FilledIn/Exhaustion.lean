@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.FilledIn.Basic
+import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.ConnectedComponents
 import TauCeti.Topology.Frontier
 
@@ -110,13 +111,7 @@ theorem _root_.IsCompact.fillIn_of_forall_isCompact_connectedComponent_inter_non
       (connectedComponent x ∩ K).Nonempty) : IsCompact (TauCeti.fillIn Ω K) := by
   refine hK.isCompact_of_isClosed_forall_isCompact_connectedComponent_inter_nonempty
     (hK.isClosed.fillIn hΩK) (fun x hx ↦ ?_) (fun x hx hxcpt ↦ ?_)
-  · rcases mem_fillIn_iff.mp hx with hxK | ⟨hxΩK, hcpt, hsub⟩
-    · rw [connectedComponentIn_eq_empty (by simpa using hxK), closure_empty]
-      exact isCompact_empty
-    · have hCeq : connectedComponentIn (Ω \ K) x = connectedComponentIn Kᶜ x :=
-        connectedComponentIn_sdiff_eq_of_closure_subset hΩK hxΩK hsub
-      rw [← hCeq]
-      exact hcpt
+  · exact mem_fillIn_univ_iff.mp (hΩK.fillIn_subset_fillIn (subset_univ Ω) hx)
   · rcases mem_fillIn_iff.mp hx with hxK | ⟨hxΩK, -, hsub⟩
     · exact ⟨x, mem_connectedComponent, hxK⟩
     · -- If the whole component of `x` lies in its component in `Ω \ K`, then it is compact and
@@ -142,32 +137,12 @@ theorem _root_.IsCompact.fillIn [T2Space X] [LocallyConnectedSpace X]
     [WeaklyLocallyCompactSpace X] [PreconnectedSpace X]
     {K Ω : Set X} (hK : IsCompact K) (hΩK : IsOpen (Ω \ K)) :
     IsCompact (TauCeti.fillIn Ω K) := by
-  by_cases hKne : K.Nonempty
-  · refine hK.fillIn_of_forall_isCompact_connectedComponent_inter_nonempty hΩK fun x _ _ ↦ ?_
-    rw [PreconnectedSpace.connectedComponent_eq_univ]
-    obtain ⟨k, hk⟩ := hKne
-    exact ⟨k, mem_univ k, hk⟩
-  · have hKempty : K = ∅ := Set.not_nonempty_iff_eq_empty.mp hKne
-    subst K
-    rcases (show IsOpen Ω from by simpa using hΩK).fillIn_empty_eq_empty_or_univ with h | h
-    · rw [h]; exact isCompact_empty
-    · -- In the nonempty case `Ω = univ`, and compactness of the component of a point forces
-      -- `univ` to be compact.
-      have hΩ : Ω = univ := by
-        refine Subset.antisymm (subset_univ Ω) ?_
-        rw [← h]
-        exact fillIn_subset (empty_subset Ω)
-      rw [h]
-      rcases isEmpty_or_nonempty X with hX | hX
-      · rw [Set.univ_eq_empty_iff.2 hX]
-        exact isCompact_empty
-      · let x : X := Classical.choice hX
-        have hx : x ∈ TauCeti.fillIn Ω (∅ : Set X) := by rw [h]; exact mem_univ x
-        rcases mem_fillIn_iff.mp hx with hxempty | ⟨-, hcpt, -⟩
-        · exact hxempty.elim
-        · rw [hΩ, sdiff_empty, connectedComponentIn_univ,
-            PreconnectedSpace.connectedComponent_eq_univ, closure_univ] at hcpt
-          exact hcpt
+  by_cases hX : CompactSpace X
+  · have : CompactSpace X := hX
+    exact (hK.isClosed.fillIn hΩK).isCompact
+  · have : NoncompactSpace X := not_compactSpace_iff.mp hX
+    refine hK.fillIn_of_forall_isCompact_connectedComponent_inter_nonempty hΩK fun x _ hx => ?_
+    exact (not_isCompact_connectedComponent x hx).elim
 
 /-- In a preconnected, locally connected space, if `Ω \ K` is open, the filling of a connected set
 is connected. -/

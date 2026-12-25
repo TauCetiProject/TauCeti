@@ -27,8 +27,10 @@ each bicollar in the complement of its image. The topological results are proved
 locally connected `M`, in `TauCeti/Geometry/Manifold/LocallyFlat/FrontierBicollar.lean`:
 
 * `TauCeti.FrontierBicollar.frontier_connectedComponentIn_compl_inter_closure_interior_subset_range`:
-  if the components of `(range c.f)ᶜ` through the two sides of a frontier bicollar at a point `y`
-  are disjoint, then the part of `frontier Z` in `closure (interior D)` lies in `range c.f`;
+  if `D` is closed with preconnected interior and a frontier bicollar of `D` with closed image and
+  preconnected domain meets `frontier Z` at `c.f y`, and the components of `(range c.f)ᶜ` through
+  its two sides at `y` are disjoint, then the part of `frontier Z` in `closure (interior D)` lies in
+  `range c.f`;
 * `TauCeti.FrontierBicollar.isPreconnected_frontier_connectedComponentIn_compl_of_cover` and
   `TauCeti.FrontierBicollar.isConnected_frontier_connectedComponentIn_compl_of_cover`: the covering
   results under the corresponding disjointness hypothesis at every collar point.

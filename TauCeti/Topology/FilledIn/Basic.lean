@@ -206,7 +206,7 @@ theorem mem_fillIn_univ_iff {K : Set X} {x : X} :
 
 /-- In a compact space, filling any set in the whole space fills everything: the closure of every
 connected component is closed and hence compact. -/
-@[simp]
+@[simp high]
 theorem fillIn_univ_eq_univ [CompactSpace X] (K : Set X) : fillIn univ K = univ := by
   refine subset_antisymm (subset_univ _) fun x _ => ?_
   rw [mem_fillIn_univ_iff]
@@ -214,7 +214,7 @@ theorem fillIn_univ_eq_univ [CompactSpace X] (K : Set X) : fillIn univ K = univ 
 
 /-- In a noncompact preconnected space, filling the empty set in the whole space changes nothing:
 the component of any point in `∅ᶜ` is the whole space, whose closure is not compact. -/
-@[simp]
+@[simp high]
 theorem fillIn_univ_empty_eq_empty [PreconnectedSpace X] [NoncompactSpace X] :
     fillIn univ (∅ : Set X) = ∅ := by
   refine eq_empty_iff_forall_notMem.mpr fun x hx => ?_
@@ -256,7 +256,8 @@ theorem _root_.IsOpen.fillIn_subset_fillIn [LocallyConnectedSpace X] {K Ω Ω' :
   have hCsub : connectedComponentIn (Ω' \ K) x ⊆ connectedComponentIn (Ω \ K) x :=
     (connectedComponentIn_mono x (sdiff_subset_compl Ω' K)).trans
       (connectedComponentIn_sdiff_eq_of_closure_subset hΩK hxΩK hsub).ge
-  refine Or.inr ⟨hxΩ'K, hcpt.of_isClosed_subset isClosed_closure (closure_mono hCsub), ?_⟩
+  refine mem_fillIn_iff.mpr (Or.inr ⟨hxΩ'K,
+    hcpt.of_isClosed_subset isClosed_closure (closure_mono hCsub), ?_⟩)
   exact (closure_mono hCsub).trans (hsub.trans h)
 
 /-- In a locally connected space, if `Ω \ K` is open (in particular for open `Ω` and closed `K`),
