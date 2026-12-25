@@ -34,6 +34,7 @@ included since all basic `L¹` and exponent-monotonicity properties hold for `1 
   characterizations for the zero function, the zero measure, and a.e.-equivalent functions.
 * `TauCeti.IsHardyAtom.one_le`, `memLp`, `aestronglyMeasurable`, `integral_eq_zero`, `congr_ae`,
   `mono_exponent`, `eLpNorm_one_le_one`, `integrable`: basic `L¹`/measurability API.
+* `TauCeti.eLpNorm_const_inv_measure_univ_le`: `μ(univ)⁻¹` has norm at most `μ(univ)^(1/q - 1)`.
 
 ## References
 
@@ -148,14 +149,36 @@ theorem IsHardyAtom.mono_exponent {q₁ q₂ : ℝ≥0∞}
       _ = μ (ball x r) ^ (1 / q₂.toReal - 1) := by congr 1; ring
   · exact IsHardyAtom.of_const hq₂ hμ hae
 
+omit [PseudoMetricSpace X] in
+/-- The constant function `(μ univ)⁻¹` (`0` if `μ univ` is `0` or `∞`) satisfies the size bound of a
+ball atom with `univ` in place of the ball: its `eLpNorm` for `q` and `μ` is at most
+`(μ univ) ^ (1 / q.toReal - 1)`, for every measure `μ` and every exponent `q`. -/
+theorem eLpNorm_const_inv_measure_univ_le :
+    eLpNorm (fun _ : X ↦ (RCLike.ofReal (μ univ).toReal⁻¹ : 𝕜)) q μ ≤
+      μ univ ^ (1 / q.toReal - 1) := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp [aestronglyMeasurable_const]
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · simp
+  have hc : ‖(RCLike.ofReal (μ univ).toReal⁻¹ : 𝕜)‖ₑ ≤ (μ univ)⁻¹ := by
+    simp only [← ofReal_norm, RCLike.norm_ofReal, ← ENNReal.toReal_inv,
+      abs_of_nonneg ENNReal.toReal_nonneg]
+    exact ENNReal.ofReal_toReal_le
+  calc eLpNorm (fun _ : X ↦ (RCLike.ofReal (μ univ).toReal⁻¹ : 𝕜)) q μ
+      = ‖(RCLike.ofReal (μ univ).toReal⁻¹ : 𝕜)‖ₑ * μ univ ^ (1 / q.toReal) :=
+        eLpNorm_const _ hq hμ
+    _ ≤ μ univ ^ (-1 : ℝ) * μ univ ^ (1 / q.toReal) := by
+        rw [ENNReal.rpow_neg_one]
+        gcongr
+    _ ≤ μ univ ^ (1 / q.toReal - 1) :=
+        (ENNReal.le_rpow_add _ _ _).trans_eq (by rw [neg_add_eq_sub])
+
 /-- Every `(1, q)`-atom has `L¹` seminorm at most `1`. -/
 theorem IsHardyAtom.eLpNorm_one_le_one (ha : IsHardyAtom a q μ) : eLpNorm a 1 μ ≤ 1 := by
   rcases ha.mono_exponent le_rfl ha.one_le with ⟨_, _, _, hnorm, _⟩ | ⟨_, _, hae⟩
   · simpa using hnorm
-  · rw [eLpNorm_congr_ae hae, eLpNorm_const' (c := _) one_ne_zero ENNReal.one_ne_top]
-    simp only [ENNReal.toReal_one, div_one, ENNReal.rpow_one, ← ofReal_norm, RCLike.norm_ofReal,
-      ← ENNReal.toReal_inv, abs_of_nonneg ENNReal.toReal_nonneg]
-    exact (mul_le_mul_left ENNReal.ofReal_toReal_le _).trans (ENNReal.inv_mul_le_one (μ univ))
+  · rw [eLpNorm_congr_ae hae]
+    exact eLpNorm_const_inv_measure_univ_le.trans_eq (by simp)
 
 /-- Every `(1, q)`-atom is integrable. -/
 @[fun_prop]
