@@ -115,7 +115,8 @@ theorem milnorSpecialization_mem_degree {t : Kˣ} (ht : P.ord (t : K) = 1) {n : 
 residue field, which is then `k` itself. -/
 theorem milnorK_map_algebraMap_injective (hP : P.degree = 1) :
     Function.Injective (MilnorK.map (algebraMap k P.ResidueField)) :=
-  map_algebraMap_injective_of_algHom (P.residueFieldEquivOfDegreeEqOne hP).symm.toAlgHom
+  map_injective_of_comp_eq_id
+    (P.residueFieldEquivOfDegreeEqOne hP).symm.toAlgHom.comp_algebraMap
 
 end Place
 

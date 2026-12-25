@@ -5,26 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.Geometry.Manifold.Flow.Parametric
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Slice
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.ProjKerAlong
-import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Calculus.FDeriv.Prod
-import TauCeti.Analysis.Fredholm.LevelSet.FiniteDimensional
 import TauCeti.Geometry.Manifold.Boundary.Basic
 
 /-!
 # The closed-orbit equation on a transverse section
 
 Let `V` be a family of vector fields on a boundaryless manifold `M` modelled on a
-finite-dimensional space `E`, indexed by a finite-dimensional space `Λ`, and let `p` lie on a
-closed orbit of `V 0` of period `T₀` with `V 0 p ≠ 0`. The density step of the Kupka–Smale theorem
-(`TauCeti.exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_range_sup_span_eq_top`) solves the
-closed-orbit equation `Φ^{V w}_t(x) = x` in the unknowns `(t, x)`, which has one more unknown than
-equations, so the parametric transversality theorem needs the family to be `C²` there. This file
-removes the time translation by restricting the unknown to a transverse section, and proves the
-same conclusion for `C¹` families.
+finite-dimensional space `E`, indexed by a finite-dimensional space `Λ`. Assume `V` is jointly
+`C¹` in the parameter and the point of `M`. Let `p` lie on a
+closed orbit of `V 0` of period `T₀` with `V 0 p ≠ 0`. The closed-orbit equation
+`Φ^{V w}_t(x) = x` in the unknowns `(t, x)` has one more unknown than equations. Restricting
+the unknown to a transverse section removes time translation. The resulting equation is the
+basis of the `C¹` genericity argument in `TauCeti.Geometry.Manifold.Flow.KupkaSmale`.
 
 **The section equation.** Choose a linear form `ℓ` on `E` with `ℓ (V 0 p) ≠ 0` and cut out the
 section `{ℓ ∘ φ = ℓ (φ p)}` through `p`, with `φ` the extended chart at `p`. The return branches
@@ -96,10 +92,6 @@ point. In `TauCeti.TransverseSection`, the vertical field supplies the `hittingT
 * `TauCeti.TransverseSection.eventually_not_hasEigenvalue_returnDerivative_extChartAtSymmAdd`
   gives nondegeneracy for Banach models at nearby zeros where the derivative in `y`
   is injective.
-* `TauCeti.exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_range_sup_span_eq_top_of_ne_zero`:
-  for a `C¹` family `V` satisfying the spanning condition at a closed orbit with `V 0 p ≠ 0`,
-  there is a neighbourhood of `(0, T₀, p)` inside the flow domain where, for almost every `w`,
-  every return of `V w` is nondegenerate.
 
 ## References
 
@@ -113,7 +105,7 @@ public section
 
 noncomputable section
 
-open Filter Function MeasureTheory Set
+open Filter Function Set
 open scoped Manifold Topology ContDiff
 
 namespace TauCeti
@@ -806,85 +798,5 @@ end Banach
 end Family
 
 end TransverseSection
-
-open TransverseSection
-
-/-! ### Almost every parameter gives nondegenerate returns -/
-
-variable [IsManifold I 1 M] {p : M}
-  [CompleteSpace E] [T2Space M] [BoundarylessManifold I M]
-  {Λ : Type*} [NormedAddCommGroup Λ] [NormedSpace ℝ Λ] [FiniteDimensional ℝ Λ]
-  {V : Λ → (x : M) → TangentSpace I x} {T₀ : ℝ}
-
-/-- **Generic parameters make a closed orbit nondegenerate, for `C¹` families.** Let `V` be a `C¹`
-family of vector fields indexed by a finite-dimensional space `Λ`, and let `p` lie on a closed
-orbit of `V 0` of period `T₀` with `V 0 p ≠ 0`. If the derivative `D` at `w = 0` of
-`w ↦ Φ^{V w}_{T₀}(p)` and the field span `T_p M`, there is a neighbourhood `U` of `(0, T₀, p)` in
-`Λ × ℝ × M` such that for all `(w, t, x) ∈ U` the flow of `V w` from `x` is defined at time `t`.
-For almost every `w` with respect to additive Haar measure on `Λ`, every closed orbit through
-`x` of period `t` in this neighbourhood is nondegenerate. Its linearized return map on any
-section through `x` transverse to the field has no eigenvalue `1`.
-
-The spanning condition forces the model space to be finite-dimensional. The closed-orbit
-equation is solved on a transverse section, where its unknown and its value both have the
-dimension of the section. Hence the parametric transversality theorem applies to `C¹` families. -/
-theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_range_sup_span_eq_top_of_ne_zero
-    [MeasurableSpace Λ] [BorelSpace Λ] (μ : Measure Λ) [μ.IsAddHaarMeasure]
-    (hV : ContMDiff (𝓘(ℝ, Λ).prod I) I.tangent 1
-      (fun z : Λ × M ↦ (⟨z.2, V z.1 z.2⟩ : TangentBundle I M)))
-    (hP : (T₀, p) ∈ flowDomain (V 0)) (hp : flowOf (V 0) T₀ p = p) (hp0 : V 0 p ≠ 0)
-    {D : Λ →L[ℝ] TangentSpace I (flowOf (V 0) T₀ p)}
-    (hD : HasMFDerivAt 𝓘(ℝ, Λ) I (fun w ↦ flowOf (V w) T₀ p) 0 D)
-    (hDrange : LinearMap.range (D : Λ →ₗ[ℝ] TangentSpace I (flowOf (V 0) T₀ p)) ⊔
-      (ℝ ∙ V 0 (flowOf (V 0) T₀ p)) = ⊤) :
-    ∃ U ∈ 𝓝 ((0 : Λ), T₀, p), (∀ q ∈ U, q.2 ∈ flowDomain (V q.1)) ∧
-      ∀ᵐ w ∂μ, ∀ t x, (w, t, x) ∈ U → flowOf (V w) t x = x →
-      ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x → mvfderiv I g x (V w x) ≠ 0 →
-        ¬(returnDerivative (V w) g t x).HasEigenvalue 1 := by
-  have : Module.Finite ℝ (TangentSpace I (flowOf (V 0) T₀ p)) := by
-    rw [Module.finite_def, ← hDrange, ← Module.Finite.iff_fg]
-    infer_instance
-  have : FiniteDimensional ℝ E :=
-    (tangentSpaceCastModel I (flowOf (V 0) T₀ p)).toLinearEquiv.finiteDimensional
-  -- A linear form `ℓ` with `ℓ (V 0 p) ≠ 0` cuts out a section `{ℓ ∘ φ = ℓ (φ p)}` through `p`.
-  obtain ⟨ℓ, hℓ⟩ : ∃ ℓ : StrongDual ℝ E, ℓ (V 0 p) ≠ 0 := SeparatingDual.exists_ne_zero hp0
-  set π := ℓ.projKerAlong (V 0 p) hℓ
-  have hπid : (fun u : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) ↦ π u) = id :=
-    funext (ℓ.projKerAlong_apply_idem _ hℓ)
-  have hπ : Bijective fun u : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) ↦ π u := by
-    rw [hπid]
-    exact bijective_id
-  set S := equation V p T₀ ℓ π
-  -- Parametric transversality for the section equation.
-  have hsurj : Surjective (fderiv ℝ S 0) := by
-    refine surjective_fderiv_equation hV hP hp hℓ π hπ.2 (D := D) hD ?_
-    have hv : (V 0 p : E) = V 0 (flowOf (V 0) T₀ p) := by rw [hp]
-    rw [hv]
-    exact hDrange
-  obtain ⟨Q, hQ, hnull⟩ :=
-    exists_mem_nhds_addHaar_setOf_exists_not_surjective_fderiv_comp_inl_eq_zero μ
-      (f := S) (x := 0) (l := 0) (c := 0)
-      (by
-        rw [Prod.mk_zero_zero]
-        exact contDiffAt_equation_zero le_rfl hV hP (by rw [hp]; exact mem_extChartAt_source p) _)
-      (by rwa [Prod.mk_zero_zero])
-      (by rw [Prod.mk_zero_zero]; exact equation_zero (hV.apply_param 0) (by simpa using hp) _)
-      (by simp)
-  rw [Prod.mk_zero_zero] at hQ
-  -- Every nearby closed orbit gives a zero in `Q` where surjectivity of the derivative in
-  -- the section variable implies nondegeneracy.
-  refine ⟨_, eventually_exists_equation_eq_zero hV hP hp hℓ π (inter_mem hQ
-    (eventually_not_hasEigenvalue_returnDerivative_extChartAtSymmAdd hV hP hp hℓ π hπ.1)),
-    fun _ h ↦ h.1, ?_⟩
-  rw [ae_iff]
-  refine measure_mono_null (fun w hw ↦ ?_) hnull
-  simp only [mem_ofPred_eq, not_forall] at hw
-  obtain ⟨t, z, ⟨htz, hU⟩, hfz, g', hg', hgv', heig⟩ := hw
-  obtain ⟨y, s, ⟨hQw, hnd⟩, -, hsz, ht, hSy, hgx, hgvx⟩ := hU hfz
-  refine ⟨y, hQw, hSy, fun hsurj ↦ ?_⟩
-  have h1 := hnd hSy (LinearMap.injective_iff_surjective.2 hsurj)
-  rw [ht] at h1
-  exact h1 ((hasEigenvalue_returnDerivative_iff (hV.apply_param w) hsz htz hfz hg' hgv' hgx
-    hgvx 1).1 (not_not.1 heig))
 
 end TauCeti

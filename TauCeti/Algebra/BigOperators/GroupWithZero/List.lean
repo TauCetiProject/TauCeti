@@ -7,12 +7,17 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.GroupWithZero.Defs
+import Mathlib.Algebra.Ring.Defs
 
 /-!
-# Products of sorted lists in monoids with zero
+# Products of lists in monoids with zero
 
 The product of a weakly increasing list in a monoid with zero vanishes when an entry whose square
 is zero occurs at least twice (`List.Pairwise.prod_map_eq_zero_of_two_le_count`).
+
+Give each pair `(a, b)` of consecutive entries of a list the value `1` if `r a b`, for a relation
+`r`, and `0` otherwise. The product of these values is `1` if the list is a chain for `r`, and `0`
+otherwise (`List.prod_zipWith_boole_tail`).
 -/
 
 public section
@@ -48,5 +53,21 @@ theorem Pairwise.prod_map_eq_zero_of_two_le_count {R : Type*} [MonoidWithZero R]
     · have hf' : 2 ≤ l.count i := by
         simpa [List.count_cons, hai] using hf
       simp only [List.map_cons, List.prod_cons, ih hl.2 hf', mul_zero]
+
+/-- Give each pair `(a, b)` of consecutive entries of a list the value `1` if `r a b`, and `0`
+otherwise. The product of these values is `1` if the list is a chain for `r`, and `0` otherwise. -/
+theorem prod_zipWith_boole_tail {α R : Type*} [MulZeroOneClass R] (r : α → α → Prop)
+    [DecidableRel r] (l : List α) :
+    (l.zipWith (fun a b => if r a b then (1 : R) else 0) l.tail).prod =
+      if l.IsChain r then 1 else 0 := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    cases l with
+    | nil => simp
+    | cons b l =>
+      rw [List.tail_cons] at ih ⊢
+      rw [List.zipWith_cons_cons, List.prod_cons, ih, ite_zero_mul_ite_zero, one_mul]
+      exact if_congr List.isChain_cons_cons.symm rfl rfl
 
 end List

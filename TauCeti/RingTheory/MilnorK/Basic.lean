@@ -70,8 +70,8 @@ Permutation-sign rules and general repeated-entry torsion live in
   are additive in every entry.
 * `TauCeti.MilnorK.ringHom_ext`: ring homomorphisms out of `MilnorK R` agreeing on degree-one
   classes are equal.
-* `TauCeti.MilnorK.map_algebraMap_injective_of_algHom`: the structure map of an `R`-algebra with
-  a retraction to `R` induces an injection on Milnor K-rings.
+* `TauCeti.MilnorK.map_injective_of_comp_eq_id`: a ring homomorphism with a left inverse is
+  injective on Milnor K-rings.
 * `TauCeti.MilnorK.lift_mem_of_mem_degree`: `lift` sends `degree R n` into the `n`-th piece of a
   graded target when the additive map lands in its degree-one piece.
 * `TauCeti.MilnorK.degree_eq_span`, `TauCeti.MilnorK.mem_degree_iff`,
@@ -431,12 +431,11 @@ theorem map_map (g : S →+* T) (f : R →+* S) (x : MilnorK R) :
     map g (map f x) = map (g.comp f) x := by
   rw [map_comp, RingHom.comp_apply]
 
-/-- If the structure map of an `R`-algebra `S` has an `R`-algebra retraction `S → R`, then it
-induces an injection `K_*ᴹ(R) → K_*ᴹ(S)`. -/
-theorem map_algebraMap_injective_of_algHom [Algebra R S] (φ : S →ₐ[R] R) :
-    Function.Injective (map (algebraMap R S)) :=
-  Function.LeftInverse.injective (g := map (φ : S →+* R)) fun x ↦ by
-    rw [map_map, AlgHom.comp_algebraMap, Algebra.algebraMap_self, map_id, RingHom.id_apply]
+/-- If a ring homomorphism `f` has a left inverse `g`, then `f` is injective on `K_*ᴹ`. -/
+theorem map_injective_of_comp_eq_id {f : R →+* S} {g : S →+* R} (h : g.comp f = RingHom.id R) :
+    Function.Injective (map f) :=
+  Function.LeftInverse.injective (g := map g) fun x ↦ by
+    rw [map_map, h, map_id, RingHom.id_apply]
 
 end Map
 
