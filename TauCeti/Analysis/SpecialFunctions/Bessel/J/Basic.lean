@@ -31,12 +31,8 @@ This file develops the power series, full-period circle integrals and polar plan
   `Complex.hasSum_besselJEntire` and `Complex.differentiable_besselJEntire`), with derivative
   `E_ν' = -E_{ν+1}/2` (`Complex.hasDerivAt_besselJEntire`) and the recurrence
   `E_ν(y) = 2 (ν + 1) E_{ν+1}(y) - y E_{ν+2}(y)` (`Complex.besselJEntire_eq_mul_sub_mul`), and
-  `J_ν(z) = zᵛ E_ν(z²)` (`Complex.besselJ_eq_cpow_mul_besselJEntire`). The radial kernel
-  `K_ν(z) = zᵛ E_ν(c z²)`, a multiple of `J_ν(kz)` for `c = k²`, satisfies
-  `K_ν' = (ν / z) K_ν - c K_{ν+1}` on `Complex.slitPlane`
-  (`Complex.hasDerivAt_cpow_mul_besselJEntire`) and `z K_ν = 2 (ν + 1) K_{ν+1} - c z K_{ν+2}`
-  (`Complex.mul_cpow_mul_besselJEntire`).
-  In particular `J_ν` is measurable (`Complex.measurable_besselJ`).
+  `J_ν(z) = zᵛ E_ν(z²)` (`Complex.besselJ_eq_cpow_mul_besselJEntire`). In particular `J_ν` is
+  measurable (`Complex.measurable_besselJ`).
 * Circle integrals: the full-period Hansen–Bessel representation
   `∫_{-π}^{π} e^{i z cos θ} e^{i n θ} dθ = 2 π i^n J_n(z)` for every `z ∈ ℂ` and `n ∈ ℤ`
   (`Complex.integral_exp_I_mul_cos_mul_exp`) and its `[0, 2π]` form
@@ -64,7 +60,6 @@ This file develops the power series, full-period circle integrals and polar plan
   `Complex.integral_exp_mul_sub_mul_sin_mul_I`
 * `Complex.integral_exp_mul_cos_mul_I`, `Complex.besselJ_zero_left_eq_integral`
 * `Complex.integral_exp_re_mul_mul_I_mul_eq_integral_besselJ`
-* `Complex.hasDerivAt_cpow_mul_besselJEntire`, `Complex.mul_cpow_mul_besselJEntire`
 
 ## References
 
@@ -155,35 +150,6 @@ theorem besselJEntire_eq_mul_sub_mul (ν y : ℂ) :
     cpow_add _ _ two_ne_zero, cpow_one, cpow_ofNat, show ν + 2 + 1 = ν + 1 + 2 by ring,
     regularizedHGFun_zero_singleton_eq_mul_add_mul (ν + 1) (-y / 4)]
   field_simp
-  ring
-
-/-- The radial kernel `K_m(z) = zᵐ E_m(c z²)` (a multiple of `J_m(k z)` for `c = k²`) satisfies
-`K_m'(z) = (m / z) K_m(z) - c K_{m+1}(z)` at every `z ∈ slitPlane`. -/
-theorem hasDerivAt_cpow_mul_besselJEntire (m c : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
-    HasDerivAt (fun w => w ^ m * besselJEntire m (c * w ^ 2))
-      (m / z * (z ^ m * besselJEntire m (c * z ^ 2)) -
-        c * (z ^ (m + 1) * besselJEntire (m + 1) (c * z ^ 2))) z := by
-  have hz0 : z ≠ 0 := slitPlane_ne_zero hz
-  have hsq : HasDerivAt (fun w : ℂ => c * w ^ 2) (c * (2 * z)) z := by
-    simpa using (hasDerivAt_pow 2 z).const_mul c
-  refine (((hasDerivAt_id' z).cpow_const hz).mul
-    ((hasDerivAt_besselJEntire m _).comp z hsq)).congr_deriv ?_
-  rw [cpow_sub _ _ hz0, cpow_add _ _ hz0, cpow_one, Function.comp_apply]
-  field_simp
-  ring
-
-/-- The contiguous relation `z K_m(z) = 2 (m + 1) K_{m+1}(z) - c z K_{m+2}(z)` of the radial
-kernel `K_m(z) = zᵐ E_m(c z²)`, for every complex `z`. -/
-theorem mul_cpow_mul_besselJEntire (m c z : ℂ) :
-    z * (z ^ m * besselJEntire m (c * z ^ 2)) =
-      2 * (m + 1) * (z ^ (m + 1) * besselJEntire (m + 1) (c * z ^ 2)) -
-        c * z * (z ^ (m + 2) * besselJEntire (m + 2) (c * z ^ 2)) := by
-  rcases eq_or_ne z 0 with rfl | hz0
-  · -- at `z = 0` both sides vanish: `0 ^ (m + 1) = 0` unless `m + 1 = 0`
-    rcases eq_or_ne (m + 1) 0 with hm | hm
-    · simp [hm]
-    · simp [zero_cpow hm]
-  rw [besselJEntire_eq_mul_sub_mul m, cpow_add _ _ hz0, cpow_add _ _ hz0, cpow_one, cpow_ofNat]
   ring
 
 /-- `J_m(u) = uᵐ E_m(u²)` for every complex order `m` and every complex `u`. -/
