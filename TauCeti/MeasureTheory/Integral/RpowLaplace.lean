@@ -247,9 +247,7 @@ theorem integral_smul_eq_setIntegral_Ioi_integral_smul {X : Type*} [MeasurableSp
     refine (hK.aestronglyMeasurable.smul
       ((hk'.inv.aestronglyMeasurable.smul hkf.aestronglyMeasurable).comp_fst)).congr ?_
     filter_upwards [hzero, Measure.quasiMeasurePreserving_fst.ae hKk] with ⟨x, t⟩ hx hkx
-    change k' x = 0 → K x t = 0 at hx
-    change k' x = k x at hkx
-    change K x t • ((k' x)⁻¹ • (k x • f x)) = K x t • f x
+    simp only [Pi.smul_apply', Pi.inv_apply, Function.uncurry_apply_pair] at hx hkx ⊢
     by_cases h : k' x = 0
     · rw [hx h, zero_smul, zero_smul]
     · rw [← hkx, smul_smul (k' x)⁻¹, inv_mul_cancel₀ h, one_smul]

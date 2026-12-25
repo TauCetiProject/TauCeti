@@ -137,7 +137,7 @@ theorem integrable_norm_rpow_smul_of_neg_finrank_lt (f : 𝓢(E, F)) {t : ℝ}
       rw [finrank_zero_of_subsingleton, Nat.cast_zero, neg_zero] at ht
       exact ht.ne'
     refine (integrable_zero E F μ).congr (.of_forall fun x ↦ ?_)
-    change (0 : F) = ‖x‖ ^ t • f x
+    simp only [Pi.zero_apply]
     rw [Subsingleton.elim x 0, norm_zero, Real.zero_rpow ht₀, zero_smul]
   have hmeas : AEStronglyMeasurable (fun x ↦ ‖x‖ ^ t • f x) μ :=
     (measurable_norm.pow_const t).aestronglyMeasurable.smul f.continuous.aestronglyMeasurable
