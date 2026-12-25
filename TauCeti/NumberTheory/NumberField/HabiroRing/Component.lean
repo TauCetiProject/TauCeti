@@ -20,9 +20,11 @@ positive integers `d` all of whose prime factors divide `Δ`, and the component 
 the orders `d * k` with `k` coprime to `Δ`.
 
 The factor of `d` is a domain if `K ∩ ℚ(ζ_d) = ℚ`. In particular the factor of `d = 1`, the ring of
-glued families on the orders coprime to `Δ`, is always a domain. The condition on `d` cannot be
-dropped: for `K = ℚ(i)`, `Δ = 4` and `d = 4` the coefficient ring `R[X]/(Φ_4)` is a product of two
-copies of `R`.
+glued families on the orders coprime to `Δ`, is always a domain. The condition `K ∩ ℚ(ζ_d) = ℚ`
+cannot be dropped: for `K = ℚ(i)`, `Δ = 4` and `d = 4`, the factor of `d` contains the idempotent
+with component `(1 - i ^ k ζ_4) / 2` in the order `4 * k`, for `k` odd, which is neither `0` nor
+`1`. See
+`TauCeti.Examples.HabiroRing.exists_isIdempotentElem_ne_zero_ne_one_orderComponent_four`.
 
 ## Main definitions
 
@@ -52,8 +54,9 @@ variable {K : Type*} [Field K] [NumberField K] {Δ : ℤ} (R : Type*) [CommRing 
 
 /-- **The component decomposition of the Habiro ring of a number field.** The Habiro ring of `K`
 with `Δ` inverted is the product of the rings of glued families on the components of the orders,
-indexed by the positive integers `d` all of whose prime factors divide `Δ`. The factor at `d` is
-restriction to the orders with the same `Δ`-primary part as `d`. -/
+indexed by `primaryOrders Δ.natAbs`, for `Δ ≠ 0` the positive integers `d` all of whose prime
+factors divide `Δ`. The factor at `d` is restriction to the orders with the same `Δ`-primary part as
+`d`. -/
 noncomputable def habiroRing.componentProductEquiv (hΔ : discr K ∣ Δ)
     [IsLocalization.Away (algebraMap ℤ (𝓞 K) Δ) R] :
     haveI := etale_localization_away_of_discr_dvd K (𝓞 K) hΔ (R := R)
@@ -75,17 +78,21 @@ theorem habiroRing.componentProductEquiv_apply_apply (hΔ : discr K ∣ Δ)
     (habiroRing.componentProductEquiv R hΔ f d).val m = f.val m := by
   have := etale_localization_away_of_discr_dvd K (𝓞 K) hΔ (R := R)
   rw [habiroRing.componentProductEquiv, RingEquiv.trans_apply,
-    arithmeticHabiroRing.componentProductEquiv_apply, arithmeticHabiroRing.restrictOrders_apply]
-  rfl
+    arithmeticHabiroRing.componentProductEquiv_apply, arithmeticHabiroRing.restrictOrders_apply,
+    RingEquiv.coe_subringCongr_apply]
 
-/-- In a localization of `𝓞 K` away from `Δ`, a prime number that does not divide `Δ` is not
-invertible. -/
-private theorem not_isUnit_natCast_of_not_dvd [IsLocalization.Away (algebraMap ℤ (𝓞 K) Δ) R]
-    {p : ℕ} (hp : p.Prime) (hpΔ : ¬p ∣ Δ.natAbs) : ¬IsUnit (p : R) := by
-  have h := IsLocalization.Away.algebraMap_isUnit_iff_dvd_of_prime_of_isIntegral
-    (B := ℤ) (A := 𝓞 K) Δ R (Nat.prime_iff_prime_int.mp hp)
-  rw [← Int.natCast_dvd, ← h] at hpΔ
-  simpa using hpΔ
+/-- The inverse of `habiroRing.componentProductEquiv` takes the Taylor expansion of order `m` from
+the factor at the `Δ`-primary part of `m`. -/
+@[simp]
+theorem habiroRing.componentProductEquiv_symm_apply (hΔ : discr K ∣ Δ)
+    [IsLocalization.Away (algebraMap ℤ (𝓞 K) Δ) R]
+    (f : haveI := etale_localization_away_of_discr_dvd K (𝓞 K) hΔ (R := R)
+      ∀ d : primaryOrders Δ.natAbs, arithmeticHabiroRingOn R (orderComponent Δ.natAbs (d : ℕ+)))
+    (m : ℕ+) :
+    ((habiroRing.componentProductEquiv R hΔ).symm f).val m =
+      (f (primaryOrder Δ.natAbs m)).val ⟨m, mem_orderComponent_primaryOrder Δ.natAbs m⟩ := by
+  obtain ⟨g, rfl⟩ := (habiroRing.componentProductEquiv R hΔ).surjective f
+  rw [RingEquiv.symm_apply_apply, habiroRing.componentProductEquiv_apply_apply]
 
 /-- **Domain criterion for a component.** Let `Δ ≠ 0` be divisible by the discriminant of `K`, let
 `d` be a positive integer, and let `ζ` be a primitive `d`-th root of unity in an extension field
@@ -108,7 +115,9 @@ theorem isDomain_arithmeticHabiroRingOn_orderComponent (hΔ : discr K ∣ Δ) (h
   let _ : Algebra R K := g.toAlgebra
   have : FaithfulSMul R K := (faithfulSMul_iff_algebraMap_injective R K).mpr hg
   exact arithmeticHabiroRingOn.isDomain_orderComponent (K := K) (Int.natAbs_ne_zero.mpr hΔ0)
-    (fun p hp hpΔ ↦ not_isUnit_natCast_of_not_dvd (K := K) R hp hpΔ) <|
+    (fun p hp hpΔ ↦ by
+      rwa [IsLocalization.Away.isUnit_natCast_iff_dvd_of_prime_of_isIntegral (𝓞 K) Δ R hp,
+        Int.natCast_dvd]) <|
       irreducible_cyclotomic_of_fieldRange_inf_adjoin_eq_bot
         (cyclotomic.irreducible_rat d.pos) hζ h
 

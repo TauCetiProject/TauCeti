@@ -71,31 +71,24 @@ private theorem mem_component_four {m : ℕ+} :
   have h4 : (4 : ℕ+) ∈ primaryOrders 4 := (mem_primaryOrders_iff (by decide)).mpr fun _ _ h ↦ h
   have hc (k : ℕ) : k.Coprime 4 ↔ Odd k :=
     (Nat.coprime_pow_right_iff two_pos k 2).trans Nat.coprime_two_right
-  simp only [mem_orderComponent_iff_exists_eq_mul (by decide : 4 ≠ 0) h4, hc]
-  rfl
+  simp only [mem_orderComponent_iff_exists_eq_mul (by decide : 4 ≠ 0) h4, hc, PNat.val_ofNat]
 
 private theorem four_dvd (m : orderComponent 4 4) : 4 ∣ ((m : ℕ+) : ℕ) := by
   obtain ⟨k, -, h⟩ := mem_component_four.mp m.prop
   exact ⟨k, h⟩
 
 /-- The element `(1 - i ^ k ζ_4) / 2` of `A_m(R)` for `m = 4 * k`, where `c` stands for `1 / 2`. -/
-private noncomputable def halfSub (i c : R) (m : orderComponent 4 4) :
-    AdjoinRoot (cyclotomic ((m : ℕ+) : ℕ) R) :=
-  AdjoinRoot.of _ c * (1 - AdjoinRoot.of _ (i ^ (((m : ℕ+) : ℕ) / 4)) * zetaFour R (four_dvd m))
+private noncomputable def halfSub (i c : R) {m : ℕ} (h : 4 ∣ m) : AdjoinRoot (cyclotomic m R) :=
+  AdjoinRoot.of _ c * (1 - AdjoinRoot.of _ (i ^ (m / 4)) * zetaFour R h)
 
 private theorem halfSub_four (i c : R) :
-    halfSub i c ⟨4, self_mem_orderComponent 4 4⟩ =
-      AdjoinRoot.mk (cyclotomic 4 R) (C c * (1 - C i * X)) := by
-  change AdjoinRoot.of (cyclotomic 4 R) c * (1 - AdjoinRoot.of (cyclotomic 4 R) (i ^ (4 / 4)) *
-    cyclotomicTransition R (dvd_refl 4) (AdjoinRoot.root (cyclotomic 4 R))) =
-      AdjoinRoot.mk (cyclotomic 4 R) (C c * (1 - C i * X))
-  rw [cyclotomicTransition_refl, AlgHom.id_apply, Nat.div_self four_pos, pow_one]
+    halfSub i c (dvd_refl 4) = AdjoinRoot.mk (cyclotomic 4 R) (C c * (1 - C i * X)) := by
+  rw [halfSub, zetaFour, cyclotomicTransition_refl, AlgHom.id_apply, Nat.div_self four_pos, pow_one]
   simp
 
 /-- The element `(1 - i ζ_4) / 2` of `A_4(R)` is not a constant. -/
 private theorem halfSub_four_ne [Nontrivial R] {i c : R} (hi : i ^ 2 = -1) (hc : 2 * c = 1)
-    (u : R) : halfSub i c ⟨4, self_mem_orderComponent 4 4⟩ ≠
-      AdjoinRoot.mk (cyclotomic 4 R) (C u) := by
+    (u : R) : halfSub i c (dvd_refl 4) ≠ AdjoinRoot.mk (cyclotomic 4 R) (C u) := by
   intro h
   have h0 : AdjoinRoot.mk (cyclotomic 4 R) (C (-(c * i)) * X + C (c - u)) = 0 := by
     refine Eq.trans ?_ (sub_eq_zero.mpr ((halfSub_four i c).symm.trans h))
@@ -110,7 +103,7 @@ private theorem halfSub_four_ne [Nontrivial R] {i c : R} (hi : i ^ 2 = -1) (hc :
     exact degree_linear_le.trans_lt (by decide)
 
 private theorem isIdempotentElem_halfSub {i c : R} (hi : i ^ 2 = -1) (hc : 2 * c = 1)
-    (m : orderComponent 4 4) : IsIdempotentElem (halfSub i c m) := by
+    (m : orderComponent 4 4) : IsIdempotentElem (halfSub i c (four_dvd m)) := by
   obtain ⟨k, hk, hmk⟩ := mem_component_four.mp m.prop
   have hi' := congr(AdjoinRoot.of (cyclotomic ((m : ℕ+) : ℕ) R)
     $(show (i ^ k) ^ 2 = -1 by rw [pow_right_comm, hi, hk.neg_one_pow]))
@@ -125,7 +118,8 @@ private theorem isIdempotentElem_halfSub {i c : R} (hi : i ^ 2 = -1) (hc : 2 * c
 variable [Algebra.FormallyEtale ℤ R]
 
 private theorem halfSub_mem {i c : R} (hi : i ^ 2 = -1) (hc : 2 * c = 1) :
-    (fun m ↦ PowerSeries.C (halfSub i c m)) ∈ arithmeticHabiroRingOn R (orderComponent 4 4) := by
+    (fun m ↦ PowerSeries.C (halfSub i c (four_dvd m))) ∈
+      arithmeticHabiroRingOn R (orderComponent 4 4) := by
   rw [mem_arithmeticHabiroRingOn_iff]
   intro p hp m n h
   obtain ⟨k, hk, hmk⟩ := mem_component_four.mp m.prop
@@ -157,19 +151,23 @@ private theorem halfSub_mem {i c : R} (hi : i ^ 2 = -1) (hc : 2 * c = 1) :
 
 /-- The arithmetic Habiro ring on the component of the order `4` for `Δ = 4` has an idempotent other
 than `0` and `1` if `2` is invertible in `R` and `-1` is a square in `R`. -/
-theorem exists_isIdempotentElem_orderComponent_four [Nontrivial R] {i c : R} (hi : i ^ 2 = -1)
-    (hc : 2 * c = 1) :
+theorem exists_isIdempotentElem_ne_zero_ne_one_orderComponent_four [Nontrivial R] {i c : R}
+    (hi : i ^ 2 = -1) (hc : 2 * c = 1) :
     ∃ e : arithmeticHabiroRingOn R (orderComponent 4 4),
       IsIdempotentElem e ∧ e ≠ 0 ∧ e ≠ 1 := by
+  -- The component of order `(4 : ℕ+)` is taken in `A_4(R)`, since `((4 : ℕ+) : ℕ)` is `4` by
+  -- definition. The types depend on the order, so it cannot be rewritten.
   refine ⟨⟨_, halfSub_mem hi hc⟩, Subtype.ext (funext fun m ↦ ?_),
     fun h ↦ halfSub_four_ne hi hc 0 ?_, fun h ↦ halfSub_four_ne hi hc 1 ?_⟩
   · exact (isIdempotentElem_halfSub hi hc m).map PowerSeries.C
-  · rw [map_zero, map_zero]
-    exact PowerSeries.C_injective <|
-      congr(($h).val ⟨4, self_mem_orderComponent 4 4⟩).trans (map_zero _).symm
-  · rw [map_one, map_one]
-    exact PowerSeries.C_injective <|
-      congr(($h).val ⟨4, self_mem_orderComponent 4 4⟩).trans (map_one _).symm
+  · have h4 : PowerSeries.C (halfSub i c (dvd_refl 4)) = 0 :=
+      congr(($h).val ⟨4, self_mem_orderComponent 4 4⟩)
+    rw [map_zero, map_zero]
+    exact PowerSeries.C_injective (h4.trans (map_zero _).symm)
+  · have h4 : PowerSeries.C (halfSub i c (dvd_refl 4)) = 1 :=
+      congr(($h).val ⟨4, self_mem_orderComponent 4 4⟩)
+    rw [map_one, map_one]
+    exact PowerSeries.C_injective (h4.trans (map_one _).symm)
 
 end Gaussian
 

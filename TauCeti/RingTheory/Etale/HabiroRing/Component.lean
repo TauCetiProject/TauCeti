@@ -20,10 +20,11 @@ import TauCeti.RingTheory.AdjoinRoot.Basic
 Let `R` be a formally étale `ℤ`-algebra in which the natural number `Δ` is invertible, such as
 `𝓞_K[1/Δ]`. In the arithmetic Habiro ring of `R` the primes dividing `Δ` impose no gluing condition,
 so two components `f_m` and `f_n` are related only if the orders `m` and `n` have the same
-`Δ`-primary part. Hence the arithmetic Habiro ring is the product, over the orders `d` all of whose
-prime factors divide `Δ`, of the rings of glued families on the orders `d * k` with `k` coprime to
-`Δ` (`TauCeti.arithmeticHabiroRing.componentProductEquiv`). If `Δ` has a prime factor this product
-has infinitely many factors, and the arithmetic Habiro ring has idempotents other than `0` and `1`.
+`Δ`-primary part. Hence, for `Δ ≠ 0`, the arithmetic Habiro ring is the product, over the orders `d`
+all of whose prime factors divide `Δ`, of the rings of glued families on the orders `d * k` with `k`
+coprime to `Δ` (`TauCeti.arithmeticHabiroRing.componentProductEquiv`). If `Δ` has a prime factor
+this product has infinitely many factors, and the arithmetic Habiro ring of a nonzero `R` has
+idempotents other than `0` and `1`.
 
 A single factor can still have nontrivial idempotents. Suppose that `R` is étale over `ℤ` and
 `p`-adically separated for all primes `p ∤ Δ`. Then an element of the factor of `d` is determined
@@ -82,7 +83,7 @@ variable (R : Type*) [CommRing R] [Algebra.FormallyEtale ℤ R]
 
 /-- **The component decomposition.** If `Δ` is invertible in `R`, the arithmetic Habiro ring of `R`
 is the product of the arithmetic Habiro rings on the components of the orders. The components are
-indexed by the orders `d` all of whose prime factors divide `Δ`. -/
+indexed by `primaryOrders Δ`, for `Δ ≠ 0` the orders `d` all of whose prime factors divide `Δ`. -/
 noncomputable def componentProductEquiv (hΔ : IsUnit (Δ : R)) :
     arithmeticHabiroRing R ≃+*
       ∀ d : primaryOrders Δ, arithmeticHabiroRingOn R (orderComponent Δ (d : ℕ+)) :=
@@ -96,6 +97,16 @@ theorem componentProductEquiv_apply (hΔ : IsUnit (Δ : R)) (f : arithmeticHabir
     (d : primaryOrders Δ) :
     componentProductEquiv R hΔ f d = restrictOrders R (orderComponent Δ (d : ℕ+)) f :=
   piEquivOfPartition_apply ..
+
+/-- The inverse of `componentProductEquiv` takes the component of order `m` from the factor at the
+`Δ`-primary part of `m`. -/
+@[simp]
+theorem componentProductEquiv_symm_apply (hΔ : IsUnit (Δ : R))
+    (f : ∀ d : primaryOrders Δ, arithmeticHabiroRingOn R (orderComponent Δ (d : ℕ+))) (m : ℕ+) :
+    ((componentProductEquiv R hΔ).symm f).val m =
+      (f (primaryOrder Δ m)).val ⟨m, mem_orderComponent_primaryOrder Δ m⟩ := by
+  obtain ⟨g, rfl⟩ := (componentProductEquiv R hΔ).surjective f
+  rw [RingEquiv.symm_apply_apply, componentProductEquiv_apply, restrictOrders_apply]
 
 /-- The indicator families of the components are orthogonal idempotents of the arithmetic Habiro
 ring. -/
@@ -141,19 +152,14 @@ theorem taylor_injective_of_mem_primaryOrders (hΔ : Δ ≠ 0)
   -- Vanishing propagates along the edges `l → m = p * l`, which reach every order from `d`.
   suffices h : ∀ (m : ℕ+) (hm : m ∈ orderComponent Δ d), f.val ⟨m, hm⟩ = 0 from
     ext fun m ↦ by simpa using h m m.prop
-  intro m
-  induction m using PNat.strongInductionOn with | _ m ih => ?_
-  intro hm
-  rcases eq_or_ne m d with rfl | hmd
-  · exact (taylor_apply _ f).symm.trans hf
-  obtain ⟨p, hp, hpΔ, l, hl, hml⟩ := exists_prime_eq_mul_of_mem_orderComponent hΔ hd hm hmd
+  intro m hm
+  induction hm using orderComponent_induction hΔ hd with
+  | self => exact (taylor_apply _ f).symm.trans hf
+  | prime_mul p l m hl hm hp hpΔ hml ih => ?_
   have : Fact p.Prime := ⟨hp⟩
   have := hR p hp hpΔ
-  have hlt : l < m := by
-    rw [← PNat.coe_lt_coe, hml]
-    exact lt_mul_left l.pos hp.one_lt
   have key := mem_arithmeticHabiroRingOn_iff.mp f.prop p (m := ⟨l, hl⟩) (n := ⟨m, hm⟩) hml
-  rw [ih l hlt hl, map_zero, map_zero, eq_comm] at key
+  rw [ih, map_zero, map_zero, eq_comm] at key
   -- The Frobenius and the completion map are injective.
   have hφ := (IsFrobeniusLift.completedEtaleFrobenius_bijective_of_etale_int p R).injective
   have hι : Function.Injective (algebraMap R (AdicCompletion (span {(p : R)}) R)) :=

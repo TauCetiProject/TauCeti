@@ -244,10 +244,12 @@ noncomputable def extendByZero (hS : IsGluingClosed R S) :
   map_add' f g := Subtype.ext <| funext fun m ↦ by
     by_cases h : m ∈ S <;> simp [h]
 
+@[simp]
 theorem extendByZero_apply_of_mem (hS : IsGluingClosed R S) (f : arithmeticHabiroRingOn R S)
     {m : ℕ+} (hm : m ∈ S) : (extendByZero hS f).val m = f.val ⟨m, hm⟩ :=
   dite_eq_left hm
 
+@[simp]
 theorem extendByZero_apply_of_notMem (hS : IsGluingClosed R S) (f : arithmeticHabiroRingOn R S)
     {m : ℕ+} (hm : m ∉ S) : (extendByZero hS f).val m = 0 :=
   dite_eq_right hm
@@ -256,8 +258,7 @@ theorem extendByZero_apply_of_notMem (hS : IsGluingClosed R S) (f : arithmeticHa
 @[simp]
 theorem restrictOrders_extendByZero (hS : IsGluingClosed R S) (f : arithmeticHabiroRingOn R S) :
     restrictOrders R S (extendByZero hS f) = f :=
-  arithmeticHabiroRingOn.ext fun m ↦ by
-    simp [extendByZero_apply_of_mem hS f m.prop]
+  arithmeticHabiroRingOn.ext fun m ↦ by simp
 
 /-- The restriction to a gluing-closed set of orders is surjective: a family on such a set extends
 to all orders. -/
@@ -274,10 +275,12 @@ noncomputable def orderIndicator (hS : IsGluingClosed R S) : arithmeticHabiroRin
 theorem extendByZero_one (hS : IsGluingClosed R S) : extendByZero hS 1 = orderIndicator hS :=
   (rfl)
 
+@[simp]
 theorem orderIndicator_apply_of_mem (hS : IsGluingClosed R S) {m : ℕ+} (hm : m ∈ S) :
     (orderIndicator hS).val m = 1 :=
   extendByZero_apply_of_mem hS 1 hm
 
+@[simp]
 theorem orderIndicator_apply_of_notMem (hS : IsGluingClosed R S) {m : ℕ+} (hm : m ∉ S) :
     (orderIndicator hS).val m = 0 :=
   extendByZero_apply_of_notMem hS 1 hm
