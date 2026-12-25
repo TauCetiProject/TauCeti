@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.ResidueField
 
 import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.Units
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.LocalProperties.Fiber
 
@@ -89,9 +90,6 @@ theorem Set.span_eq_top_iff_forall_span_image_eq_top_berkovichResidueField
     Submodule.span A s = ⊤ ↔ ∀ x : Spectrum A,
       Submodule.span x.toMulRingSeminorm.ResidueField
         (TensorProduct.mk A x.toMulRingSeminorm.ResidueField N 1 '' s) = ⊤ := by
-  have : Module.Finite A (N ⧸ LinearMap.range (Submodule.span A s).subtype) := by
-    rw [Submodule.range_subtype]
-    infer_instance
-  simp_rw [← Submodule.baseChange_span, Submodule.baseChange, LinearMap.range_eq_top,
-    ← LinearMap.surjective_iff_forall_surjective_baseChange_berkovichResidueField]
-  rw [← LinearMap.range_eq_top, Submodule.range_subtype]
+  simp_rw [← Submodule.baseChange_span, Submodule.baseChange_eq_top_iff_subsingleton]
+  rw [← Submodule.Quotient.subsingleton_iff]
+  exact Module.subsingleton_iff_forall_subsingleton_berkovichResidueField_tensorProduct

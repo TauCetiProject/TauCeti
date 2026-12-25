@@ -231,10 +231,8 @@ theorem le_of_sup_eq_top_of_mul_le {L B C : Ideal R} [L.IsTwoSided] (h : L ⊔ B
 
 /-- If an ideal `I` of `R` annihilates a nontrivial `R`-module `M`, then `I • M ≠ M`. -/
 theorem smul_top_ne_top_of_le_annihilator {M : Type*} [AddCommMonoid M] [Module R M]
-    [Nontrivial M] (h : I ≤ Module.annihilator R M) : I • (⊤ : Submodule R M) ≠ ⊤ := by
-  have hbot : I • (⊤ : Submodule R M) = ⊥ := eq_bot_iff.mpr <| Submodule.smul_le.mpr
-    fun r hr x _ ↦ by simp [Module.mem_annihilator.mp (h hr) x]
-  exact hbot.trans_ne bot_ne_top
+    [Nontrivial M] (h : I ≤ Module.annihilator R M) : I • (⊤ : Submodule R M) ≠ ⊤ :=
+  (Submodule.le_annihilator_iff.mp (h.trans Submodule.annihilator_top.ge)).trans_ne bot_ne_top
 
 end Mul
 
