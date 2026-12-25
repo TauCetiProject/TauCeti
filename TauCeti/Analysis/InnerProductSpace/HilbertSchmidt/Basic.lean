@@ -80,6 +80,10 @@ These are the norm estimates behind the Hilbert–Schmidt class of operators: it
 * `ContinuousLinearMap.hilbertSchmidtNorm_comp_le_left` and
   `ContinuousLinearMap.hilbertSchmidtNorm_comp_le_right`: the one-sided ideal inequalities
   `‖A T‖_HS ≤ ‖A‖ ‖T‖_HS` and `‖T B‖_HS ≤ ‖T‖_HS ‖B‖` for a finite-energy operator `T`.
+* `ContinuousLinearMap.tsum_enorm_sq_apply_le_hilbertSchmidtEnergy`: for an orthonormal family
+  `v`, `∑' i, ‖T (v i)‖ₑ² ≤ E_b(T)`, for every operator `T`.
+* `ContinuousLinearMap.sum_sq_norm_apply_le_sq_hilbertSchmidtNorm`: for a finite orthonormal
+  family `v`, `∑ i, ‖T (v i)‖² ≤ ‖T‖_HS²` when `T` has finite energy.
 * `ContinuousLinearMap.sum_norm_apply_le_sqrt_card_mul_hilbertSchmidtNorm`: for a finite
   orthonormal family `v` indexed by `κ`, `∑ i, ‖T (v i)‖ ≤ √(card κ) ‖T‖_HS` when `T` has finite
   energy.
@@ -480,6 +484,29 @@ theorem norm_le_hilbertSchmidtNorm (T : E →L[𝕜] F) (b : HilbertBasis ι �
     T.sq_hilbertSchmidtNorm b, ← toReal_eNorm, ← ENNReal.toReal_pow]
   exact ENNReal.toReal_mono h (T.enorm_sq_le_hilbertSchmidtEnergy b)
 
+/-- **Bessel's inequality for the columns of an operator.** For an orthonormal family `v` and any
+operator `T`, `∑' i, ‖T (v i)‖ₑ² ≤ E_b(T)` in `ℝ≥0∞`, with no finiteness hypothesis. -/
+theorem tsum_enorm_sq_apply_le_hilbertSchmidtEnergy (T : E →L[𝕜] F) (b : HilbertBasis ι 𝕜 E)
+    {v : κ → E} (hv : Orthonormal 𝕜 v) :
+    ∑' i, ‖T (v i)‖ₑ ^ 2 ≤ T.hilbertSchmidtEnergy b := by
+  -- Extend the range of `v` to a Hilbert basis `c`; the columns `T (v i)` are among its columns.
+  obtain ⟨w, c, hw, hc⟩ := hv.toSubtypeRange.exists_hilbertBasis_extension
+  let f : κ → w := fun i ↦ ⟨v i, hw ⟨i, rfl⟩⟩
+  have hf : Function.Injective f := fun i j hij ↦
+    hv.linearIndependent.injective (congrArg Subtype.val hij)
+  rw [hilbertSchmidtEnergy_indep T b c, hilbertSchmidtEnergy_def, hc]
+  exact tsum_comp_le_tsum_of_injective hf (fun x : w ↦ ‖T x‖ₑ ^ 2)
+
+/-- **Bessel's inequality for the columns of a Hilbert–Schmidt operator.** For a finite orthonormal
+family `v` and an operator `T` of finite energy, `∑ i, ‖T (v i)‖² ≤ ‖T‖_HS²`. -/
+theorem sum_sq_norm_apply_le_sq_hilbertSchmidtNorm [Fintype κ] (T : E →L[𝕜] F)
+    (b : HilbertBasis ι 𝕜 E) (h : T.hilbertSchmidtEnergy b ≠ ∞) {v : κ → E}
+    (hv : Orthonormal 𝕜 v) :
+    ∑ i, ‖T (v i)‖ ^ 2 ≤ T.hilbertSchmidtNorm ^ 2 := by
+  rw [T.sq_hilbertSchmidtNorm b]
+  simpa [tsum_fintype, ENNReal.toReal_sum, ENNReal.toReal_pow] using
+    ENNReal.toReal_mono h (T.tsum_enorm_sq_apply_le_hilbertSchmidtEnergy b hv)
+
 /-- **Cauchy–Schwarz for the columns of a Hilbert–Schmidt operator.** For a finite orthonormal
 family `v` indexed by `κ` and an operator `T` of finite energy,
 `∑ i, ‖T (v i)‖ ≤ √(card κ) ‖T‖_HS`. -/
@@ -487,19 +514,7 @@ theorem sum_norm_apply_le_sqrt_card_mul_hilbertSchmidtNorm [Fintype κ] (T : E �
     (b : HilbertBasis ι 𝕜 E) (h : T.hilbertSchmidtEnergy b ≠ ∞) {v : κ → E}
     (hv : Orthonormal 𝕜 v) :
     ∑ i, ‖T (v i)‖ ≤ √(Fintype.card κ) * T.hilbertSchmidtNorm := by
-  -- Extend the range of `v` to a Hilbert basis `c`; the columns `T (v i)` are among its columns.
-  obtain ⟨w, c, hw, hc⟩ := hv.toSubtypeRange.exists_hilbertBasis_extension
-  let f : κ → w := fun i ↦ ⟨v i, hw ⟨i, rfl⟩⟩
-  have hf : Function.Injective f := fun i j hij ↦
-    hv.linearIndependent.injective (congrArg Subtype.val hij)
-  have hle : ∑ i, ‖T (v i)‖ₑ ^ 2 ≤ T.hilbertSchmidtEnergy c := by
-    rw [hilbertSchmidtEnergy_def, hc]
-    exact (tsum_fintype _).symm.trans_le
-      (tsum_comp_le_tsum_of_injective hf (fun x : w ↦ ‖T x‖ₑ ^ 2))
-  have hsq : ∑ i, ‖T (v i)‖ ^ 2 ≤ T.hilbertSchmidtNorm ^ 2 := by
-    rw [T.sq_hilbertSchmidtNorm c]
-    have := ENNReal.toReal_mono (hilbertSchmidtEnergy_indep T b c ▸ h) hle
-    simpa [ENNReal.toReal_sum, ENNReal.toReal_pow] using this
+  have hsq := T.sum_sq_norm_apply_le_sq_hilbertSchmidtNorm b h hv
   have hsum : (∑ i, ‖T (v i)‖) ^ 2 ≤ Fintype.card κ * T.hilbertSchmidtNorm ^ 2 := by
     refine (sq_sum_le_card_mul_sum_sq ..).trans ?_
     rw [Finset.card_univ]
