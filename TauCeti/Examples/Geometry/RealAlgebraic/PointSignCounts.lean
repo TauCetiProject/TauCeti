@@ -72,31 +72,6 @@ private theorem algHomSignCount_mk_of_zeroLocus_eq_pair {σ J : Type*} [Decidabl
 
 variable [IsStrictOrderedRing R]
 
-variable (k R) in
-/-- The points of `(x² − y, y² − 1)` over an ordered field are `(1, 1)` and `(−1, 1)`. -/
-theorem zeroLocus_span_X_sq_sub_X_X_sq_sub_one :
-    zeroLocus R (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k)) =
-      {![1, 1], ![-1, 1]} := by
-  ext a
-  simp only [mem_zeroLocus_span_X_sq_sub_X_X_sq_sub_one_iff, Set.mem_insert_iff,
-    Set.mem_singleton_iff, funext_iff, Fin.forall_fin_two, Matrix.cons_val_zero,
-    Matrix.cons_val_one]
-  constructor
-  · rintro ⟨hx, hy⟩
-    have h1 : a 1 = 1 := by nlinarith [sq_nonneg (a 0)]
-    exact (sq_eq_one_iff.mp (hx.trans h1)).imp (⟨·, h1⟩) (⟨·, h1⟩)
-  · rintro (⟨h0, h1⟩ | ⟨h0, h1⟩) <;> simp [h0, h1]
-
-variable (k R) in
-/-- The ideal `(x² − y, y² − 1)` has two points over an ordered field. -/
-theorem ncard_zeroLocus_span_X_sq_sub_X_X_sq_sub_one :
-    (zeroLocus R
-      (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k))).ncard = 2 := by
-  rw [zeroLocus_span_X_sq_sub_X_X_sq_sub_one, Set.ncard_pair fun h => ?_]
-  have := congrFun h 0
-  simp only [Matrix.cons_val_zero] at this
-  linarith [zero_lt_one' R]
-
 /-- At the points of `(x² − y, y² − 1)` the tests `(x, y, x − 1)` have the sign vectors `(+, +, 0)`
 and `(−, +, −)`, each once. -/
 theorem algHomSignCount_span_X_sq_sub_X_X_sq_sub_one (τ : Fin 3 → SignType) :

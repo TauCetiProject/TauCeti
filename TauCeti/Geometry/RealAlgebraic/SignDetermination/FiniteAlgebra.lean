@@ -42,6 +42,8 @@ once, irrespective of multiplicities, and the case of no maps needs no separate 
   Tarski queries on all exponent rows, or on rows adapted to a covering set of sign vectors.
 * `TauCeti.signInverse_kronecker_inv_mulVec_weightedQuery`: the recovery step that adjoins one
   test to a tuple whose realized sign vectors are known.
+* `Module.Basis.fullInverse_mulVec_weightedHermiteQuery`: the counts are recovered from the Hermite
+  queries on all exponent rows.
 * `Module.Basis.exists_inv_fullMatrix_submatrix_mulVec_weightedHermiteQuery`: the counts of the
   realized sign vectors are recovered from equally many Hermite queries.
 * `Module.Basis.exists_finset_card_le_forall_algHomSignCount_eq`: for `s` tests, at most
@@ -95,7 +97,7 @@ theorem algHomSignCount_eq_card (q : J → A) (σ : J → SignType) :
   simp only [algHomSignCount_eq_occCount, Function.occCount_def, funext_iff]
 
 /-- For finitely many maps, a sign vector has positive count exactly when some map realizes it. -/
-@[simp]
+@[simp, grind =]
 theorem algHomSignCount_pos [Finite (A →ₐ[K] R)] {q : J → A} {σ : J → SignType} :
     0 < algHomSignCount K R q σ ↔ ∃ φ : A →ₐ[K] R, ∀ j, SignType.sign (φ (q j)) = σ j := by
   simp only [algHomSignCount_eq_occCount, Function.occCount_pos, funext_iff]
@@ -109,6 +111,14 @@ theorem algHomSignCount_le_comp {I : Type*} [Finite (A →ₐ[K] R)] (f : I → 
   rw [algHomSignCount_eq_card, algHomSignCount_eq_card]
   exact Nat.card_le_card_of_injective
     (Subtype.map id fun _ h i => h (f i)) (Subtype.map_injective _ Function.injective_id)
+
+/-- Transporting the tests along an isomorphism of `K`-algebras does not change the counts. -/
+@[simp]
+theorem algHomSignCount_algEquiv {B : Type*} [Semiring B] [Algebra K B] (e : A ≃ₐ[K] B)
+    (q : J → A) (σ : J → SignType) :
+    algHomSignCount K R (fun j => e (q j)) σ = algHomSignCount K R q σ := by
+  rw [algHomSignCount_eq_card, algHomSignCount_eq_card]
+  exact Nat.card_congr ((e.arrowCongr AlgEquiv.refl).symm.subtypeEquiv fun φ => by simp)
 
 variable [Finite (A →ₐ[K] R)] [Fintype J] [DecidableEq J]
 
@@ -133,8 +143,9 @@ end Defs
 theorem card_algHomSignCount_pos_le_finrank {K A R J : Type*} [CommRing K] [Ring A] [Algebra K A]
     [Module.Free K A] [Module.Finite K A] [CommRing R] [IsDomain R] [Algebra K R] [LinearOrder R]
     (q : J → A) :
-    Nat.card {σ // 0 < algHomSignCount K R q σ} ≤ Module.finrank K A :=
-  (Function.card_occCount_pos_le _).trans (card_algHom_le_finrank K A R)
+    Nat.card {σ // 0 < algHomSignCount K R q σ} ≤ Module.finrank K A := by
+  simp only [algHomSignCount_eq_occCount]
+  exact (Function.card_occCount_pos_le _).trans (card_algHom_le_finrank K A R)
 
 /-! ### Recovery from Tarski queries -/
 
@@ -158,6 +169,7 @@ theorem fullInverse_mulVec_weightedQuery [Fintype J] [DecidableEq J] (q : J → 
       fun σ => (algHomSignCount K R q σ : ℚ) := by
   have := Fintype.ofFinite (A →ₐ[K] R)
   simp only [cast_weightedQuery, sum_sign_prod_pow]
+  simp only [AlgHom.coe_toMonoidHom, algHomSignCount_eq_occCount]
   exact fullInverse_mulVec J _
 
 /-- **Recovery from adapted rows.** Let the columns contain the sign vector of every `K`-algebra
@@ -171,9 +183,9 @@ theorem inv_fullMatrix_submatrix_mulVec_weightedQuery [Fintype J] {C : Type*} [F
         (fun c => (weightedQuery K R (∏ j, q j ^ (rows c j).val) : ℚ)) =
       fun c => (algHomSignCount K R q (columns c) : ℚ) := by
   have := Fintype.ofFinite (A →ₐ[K] R)
-  simp only [cast_weightedQuery]
-  exact inv_fullMatrix_submatrix_mulVec_sign (fun φ : A →ₐ[K] R => (φ : A →* R)) q columns rows
-    cover hunit
+  simpa only [cast_weightedQuery, AlgHom.coe_toMonoidHom, algHomSignCount_eq_occCount] using
+    inv_fullMatrix_submatrix_mulVec_sign (fun φ : A →ₐ[K] R => (φ : A →* R)) q columns rows
+      (by simpa only [AlgHom.coe_toMonoidHom] using cover) hunit
 
 /-- **Adjoining a test.** Let `cols` contain the sign vector of the tests `q 1, …, q s` at every
 `K`-algebra map, and let `rows` give an invertible sign matrix `M` on these columns. Then
@@ -191,6 +203,7 @@ theorem signInverse_kronecker_inv_mulVec_weightedQuery {s : ℕ} {C : Type*} [Fi
         (algHomSignCount K R q (Fin.cons (α := fun _ => SignType) p.1 (cols p.2)) : ℚ) := by
   have := Fintype.ofFinite (A →ₐ[K] R)
   simp only [cast_weightedQuery, sum_sign_prod_pow]
+  simp only [AlgHom.coe_toMonoidHom, algHomSignCount_eq_occCount]
   exact signInverse_kronecker_inv_mulVec_moments
     (fun (φ : A →ₐ[K] R) j => SignType.sign (φ (q j))) rows cols hunit cover
 
@@ -212,7 +225,11 @@ theorem exists_finset_card_le_forall_algHomSignCount_eq {s : ℕ} (q : Fin s →
   refine ⟨T, by rwa [Nat.card_eq_fintype_card], fun {K' A' R'} _ _ _ _ _ _ _ _ q' h => ?_⟩
   have := Fintype.ofFinite (A' →ₐ[K'] R')
   simp only [weightedQuery_eq_sum] at h
-  exact hdet (fun φ : A' →ₐ[K'] R' => (φ : A' →* R')) q' h
+  have hcount := hdet (fun φ : A' →ₐ[K'] R' => (φ : A' →* R')) q'
+    (by simpa only [AlgHom.coe_toMonoidHom] using h)
+  simp only [AlgHom.coe_toMonoidHom] at hcount
+  funext σ
+  rw [algHomSignCount_eq_occCount, algHomSignCount_eq_occCount, hcount]
 
 end Recovery
 
@@ -222,6 +239,20 @@ section Hermite
 
 variable {K A R : Type*} [CommRing K] [LinearOrder K] [CommRing A] [Algebra K A] [Field R]
   [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R] [Algebra K R]
+
+/-- **Recovery from all Hermite queries.** Let `A` have a finite basis `b` over an ordered ring
+`K`, and let `R` be a real closed field with an order embedding `K → R`. The inverse of the full
+sign matrix recovers the sign counts from the Hermite queries, computed over `K`, of the products
+`∏ j, q j ^ e j` with exponents in `{0, 1, 2}`. -/
+theorem _root_.Module.Basis.fullInverse_mulVec_weightedHermiteQuery {ι J : Type*} [Fintype ι]
+    [DecidableEq ι] [Fintype J] [DecidableEq J] (hKR : StrictMono (algebraMap K R))
+    (b : Module.Basis ι K A) (q : J → A) :
+    fullInverse J *ᵥ (fun e => (b.weightedHermiteQuery (∏ j, q j ^ (e j).val) : ℚ)) =
+      fun σ => (algHomSignCount K R q σ : ℚ) := by
+  have := Module.Free.of_basis b
+  have := Module.Finite.of_basis b
+  simp only [← weightedQuery_eq_weightedHermiteQuery R hKR b]
+  exact fullInverse_mulVec_weightedQuery K R q
 
 open scoped Classical in
 /-- **Sign determination by Hermite's method.** Let `A` have a finite basis `b` over an ordered
@@ -300,19 +331,6 @@ open TauCeti MvPolynomial
 
 variable {σ J k R : Type*} [Field k] [Field R] [Algebra k R] [LinearOrder R]
 
-/-- The points of `I` over `R` whose sign vector satisfies `P` are the algebra maps from the
-quotient whose sign vector satisfies `P`. -/
-private theorem card_algHom_sign_mk (I : Ideal (MvPolynomial σ k)) (q : J → MvPolynomial σ k)
-    (P : (J → SignType) → Prop) :
-    Nat.card {φ : MvPolynomial σ k ⧸ I →ₐ[k] R //
-        P fun j => SignType.sign (φ (Ideal.Quotient.mk I (q j)))} =
-      {a ∈ zeroLocus R I | P fun j => SignType.sign (aeval a (q j))}.ncard := by
-  rw [← Nat.card_coe_set_eq]
-  exact Nat.card_congr <| ((zeroLocusEquivAlgHom I).subtypeEquiv fun a => by
-    simp only [zeroLocusEquivAlgHom_apply_mk]).symm.trans
-      (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ zeroLocus R I)
-        fun a => P fun j => SignType.sign (aeval a (q j)))
-
 /-- **Point-evaluation form.** For an ideal `I` of `MvPolynomial σ k`, the sign count of the
 classes of the polynomials `q j` is the number of points of `I` over `R` at which every `q j` has
 the sign `τ j`. -/
@@ -320,33 +338,37 @@ theorem algHomSignCount_mk (I : Ideal (MvPolynomial σ k)) (q : J → MvPolynomi
     (τ : J → SignType) :
     algHomSignCount k R (fun j => Ideal.Quotient.mk I (q j)) τ =
       {a ∈ zeroLocus R I | ∀ j, SignType.sign (aeval a (q j)) = τ j}.ncard := by
-  simpa only [algHomSignCount_eq_card, funext_iff] using card_algHom_sign_mk (R := R) I q (· = τ)
+  rw [algHomSignCount_eq_card]
+  exact card_algHom_quotient_eq_ncard_zeroLocus I fun v => ∀ j, SignType.sign (v (q j)) = τ j
 
-/-- The counts depend only on the test polynomials modulo the ideal. -/
-theorem algHomSignCount_mk_congr {I : Ideal (MvPolynomial σ k)} {q q' : J → MvPolynomial σ k}
+/-- For an ideal `I` of a commutative `K`-algebra, the sign counts on the quotient by `I` depend
+only on the tests modulo `I`. -/
+theorem algHomSignCount_mk_congr {K S R J : Type*} [CommSemiring K] [CommRing S] [Algebra K S]
+    [Semiring R] [Algebra K R] [LinearOrder R] {I : Ideal S} {q q' : J → S}
     (h : ∀ j, q j - q' j ∈ I) :
-    algHomSignCount k R (fun j => Ideal.Quotient.mk I (q j)) =
-      algHomSignCount k R (fun j => Ideal.Quotient.mk I (q' j)) := by
+    algHomSignCount K R (fun j => Ideal.Quotient.mk I (q j)) =
+      algHomSignCount K R (fun j => Ideal.Quotient.mk I (q' j)) := by
   simp only [Ideal.Quotient.eq.mpr (h _)]
 
 variable [Fintype J] [DecidableEq J]
 
 variable (R) in
-/-- **Boolean tests on points.** For an ideal with finite-dimensional quotient, the counts of the
-sign vectors satisfying `P` sum to the number of points over `R` at which the sign vector of the
-test polynomials satisfies `P`. -/
+/-- **Boolean tests on points.** For an ideal with finitely many points over `R`, such as one with
+finite-dimensional quotient, the counts of the sign vectors satisfying `P` sum to the number of
+points over `R` at which the sign vector of the test polynomials satisfies `P`. -/
 theorem sum_algHomSignCount_mk_filter (I : Ideal (MvPolynomial σ k))
-    [Module.Finite k (MvPolynomial σ k ⧸ I)] (q : J → MvPolynomial σ k)
+    [Finite (MvPolynomial σ k ⧸ I →ₐ[k] R)] (q : J → MvPolynomial σ k)
     (P : (J → SignType) → Prop) [DecidablePred P] :
     ∑ τ with P τ, algHomSignCount k R (fun j => Ideal.Quotient.mk I (q j)) τ =
       {a ∈ zeroLocus R I | P fun j => SignType.sign (aeval a (q j))}.ncard := by
-  rw [sum_algHomSignCount_filter, card_algHom_sign_mk]
+  rw [sum_algHomSignCount_filter]
+  exact card_algHom_quotient_eq_ncard_zeroLocus I fun v => P fun j => SignType.sign (v (q j))
 
 variable (R) in
-/-- For an ideal with finite-dimensional quotient, the sign counts sum to the number of points
-over `R`. -/
+/-- For an ideal with finitely many points over `R`, such as one with finite-dimensional quotient,
+the sign counts sum to the number of points over `R`. -/
 theorem sum_algHomSignCount_mk (I : Ideal (MvPolynomial σ k))
-    [Module.Finite k (MvPolynomial σ k ⧸ I)] (q : J → MvPolynomial σ k) :
+    [Finite (MvPolynomial σ k ⧸ I →ₐ[k] R)] (q : J → MvPolynomial σ k) :
     ∑ τ, algHomSignCount k R (fun j => Ideal.Quotient.mk I (q j)) τ =
       (zeroLocus R I).ncard := by
   rw [sum_algHomSignCount, ← Nat.card_coe_set_eq, Nat.card_congr (zeroLocusEquivAlgHom I)]
@@ -363,9 +385,7 @@ theorem fullInverse_mulVec_weightedHermiteQuery_mk [LinearOrder k] [IsStrictOrde
     fullInverse J *ᵥ (fun e =>
         (b.weightedHermiteQuery (Ideal.Quotient.mk I (∏ j, q j ^ (e j).val)) : ℚ)) =
       fun τ => ({a ∈ zeroLocus R I | ∀ j, SignType.sign (aeval a (q j)) = τ j}.ncard : ℚ) := by
-  have := Module.Finite.of_basis b
-  simp only [← algHomSignCount_mk, ← weightedQuery_eq_weightedHermiteQuery R hkR b, map_prod,
-    map_pow]
-  exact fullInverse_mulVec_weightedQuery k R _
+  simp only [← algHomSignCount_mk, map_prod, map_pow]
+  exact b.fullInverse_mulVec_weightedHermiteQuery hkR _
 
 end Ideal
