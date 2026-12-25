@@ -6,16 +6,17 @@ Authors: Claude Code
 module
 
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
+public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.CentralLimitTheorem.ConditionalVariance
-import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.BorelCantelli
 import Mathlib.Probability.ConditionalExpectation
-import Mathlib.Probability.Independence.CharacteristicFunction
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
+import TauCeti.MeasureTheory.Measure.TotalVariation.Map
+import TauCeti.Probability.Approximation.Poisson.LeCam
 import TauCeti.Probability.Distributions.Bernoulli.Uniform
-import TauCeti.Probability.Distributions.Poisson.Basic
 
 /-!
 # Bernoulli rows: the conditional Lindeberg condition is needed
@@ -50,6 +51,9 @@ Gaussian.
 ## Main results
 
 * `TauCeti.Examples.ConditionalLindeberg.bernoulliArray`: the array `1{U (j + 1) < 1/n} - 1/n`.
+* `TauCeti.Examples.ConditionalLindeberg.hasLaw_bernoulliArray` and
+  `TauCeti.Examples.ConditionalLindeberg.iIndepFun_bernoulliArray`: its entries are centred
+  Bernoulli variables of parameter `1/n`, independent within each row.
 * `TauCeti.Examples.ConditionalLindeberg.isMartingaleDiffArray_bernoulliArray`: it is a
   martingale difference array.
 * `TauCeti.Examples.ConditionalLindeberg.tendstoInMeasure_sum_condExp_sq_bernoulliArray`: its
@@ -65,8 +69,10 @@ Gaussian.
   with conditional variances.
 
 The law of a thresholded uniform variable is read off from
-`ProbabilityTheory.map_volume_lt_eq_bernoulliMeasure` and Mathlib's Bernoulli law
-`ProbabilityTheory.bernoulliMeasure`.
+`ProbabilityTheory.map_volume_restrict_Icc_ite_lt_eq_bernoulliMeasure` and Mathlib's Bernoulli law
+`ProbabilityTheory.bernoulliMeasure`. The law of rare events follows from Le Cam's inequality
+`TauCeti.Probability.tvDist_poissonBinomialMeasure_le_two_mul_sum_sq`, since convergence in total
+variation implies convergence in law.
 
 ## References
 
@@ -78,7 +84,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Filter Finset TauCeti.MeasureTheory
+open MeasureTheory ProbabilityTheory Filter Finset TauCeti.MeasureTheory TauCeti.Probability
 open scoped NNReal ENNReal Topology unitInterval
 
 namespace TauCeti.Examples.ConditionalLindeberg
@@ -86,7 +92,7 @@ namespace TauCeti.Examples.ConditionalLindeberg
 /-! ### Centred Bernoulli variables from a uniform variable -/
 
 /-- The centred Bernoulli function of parameter `p`: `1 - p` below `p` and `-p` from `p` on. -/
-private def bern (p x : ℝ) : ℝ := (Set.Iio p).indicator 1 x - p
+private def bern (p x : ℝ) : ℝ := if x < p then 1 - p else -p
 
 /-- A function of `bern p` is the piecewise constant function with values `φ (1 - p)` below `p`
 and `φ (-p)` from `p` on. -/
@@ -105,38 +111,17 @@ private lemma measurable_bern (p : ℝ) : Measurable (bern p) :=
 
 private lemma abs_bern_le {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (x : ℝ) : |bern p x| ≤ 1 := by
   by_cases hx : x < p
-  · rw [bern, Set.indicator_of_mem (Set.mem_Iio.2 hx), Pi.one_apply, abs_le]
+  · simp only [bern, hx, ↓reduceIte, abs_le]
     constructor <;> linarith
-  · rw [bern, Set.indicator_of_notMem fun h ↦ hx (Set.mem_Iio.1 h), zero_sub, abs_neg,
-      abs_of_nonneg hp0]
+  · simp only [bern, hx, ↓reduceIte, abs_neg, abs_of_nonneg hp0]
     exact hp1
 
 /-- Under the uniform law on `[0, 1]`, `bern p` has the Bernoulli law taking the value `1 - p`
 with probability `p` and `-p` with probability `1 - p`. -/
 private lemma map_bern (p : I) :
     (volume.restrict (Set.Icc (0 : ℝ) 1)).map (bern p) = Ber(1 - (p : ℝ), -(p : ℝ), p) := by
-  classical
-  have hb : bern p ∘ Subtype.val =
-      (fun P : Prop ↦ if P then 1 - (p : ℝ) else -p) ∘ fun x : I ↦ x < p := by
-    ext x
-    by_cases hx : (x : ℝ) < p <;> simp [bern, hx, ← Subtype.coe_lt_coe]
-  rw [← unitInterval.measurePreserving_subtypeVal.map_eq,
-    Measure.map_map (measurable_bern _) measurable_subtypeVal, hb,
-    ← Measure.map_map .of_discrete (measurableSet_setOfPred.1 measurableSet_Iio),
-    map_volume_lt_eq_bernoulliMeasure, map_bernoulliMeasure]
-  simp
-
-/-- Under the uniform law on `[0, 1]`, `bern p` takes the value `1 - p` with probability `p` and
-`-p` with probability `1 - p`. -/
-private lemma integral_comp_bern {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] (p : I) (φ : ℝ → E) :
-    ∫ x, φ (bern p x) ∂volume.restrict (Set.Icc 0 1) =
-      (p : ℝ) • φ (1 - p) + (1 - (p : ℝ)) • φ (-p) := by
-  have hφ : AEStronglyMeasurable φ ((volume.restrict (Set.Icc (0 : ℝ) 1)).map (bern p)) := by
-    rw [map_bern]
-    exact (integrable_bernoulliMeasure _ _ _ φ).1
-  rw [← integral_map (measurable_bern _).aemeasurable hφ, map_bern,
-    integral_bernoulliMeasure]
+  unfold bern
+  exact map_volume_restrict_Icc_ite_lt_eq_bernoulliMeasure _ _ p
 
 /-! ### The Bernoulli array -/
 
@@ -153,20 +138,24 @@ theorem bernoulliArray_apply (U : ℕ → Ω → ℝ) (n j : ℕ) (ω : Ω) :
     bernoulliArray U n j ω = (Set.Iio (n : ℝ)⁻¹).indicator 1 (U (j + 1) ω) - (n : ℝ)⁻¹ := (rfl)
 
 private lemma bernoulliArray_eq_comp (n j : ℕ) :
-    bernoulliArray U n j = bern (n : ℝ)⁻¹ ∘ U (j + 1) := (rfl)
+    bernoulliArray U n j = bern (n : ℝ)⁻¹ ∘ U (j + 1) := by
+  ext ω
+  by_cases h : U (j + 1) ω < (n : ℝ)⁻¹ <;> simp [bernoulliArray_apply, bern, h]
 
 private lemma inv_natCast_mem (n : ℕ) : 0 ≤ (n : ℝ)⁻¹ ∧ (n : ℝ)⁻¹ ≤ 1 :=
   ⟨inv_nonneg.2 n.cast_nonneg, Nat.cast_inv_le_one n⟩
 
 /-- Every entry of the Bernoulli array has absolute value at most `1`. -/
-theorem abs_bernoulliArray_le (n j : ℕ) (ω : Ω) : |bernoulliArray U n j ω| ≤ 1 :=
-  abs_bern_le (inv_natCast_mem n).1 (inv_natCast_mem n).2 _
+theorem abs_bernoulliArray_le (n j : ℕ) (ω : Ω) : |bernoulliArray U n j ω| ≤ 1 := by
+  rw [bernoulliArray_eq_comp]
+  exact abs_bern_le (inv_natCast_mem n).1 (inv_natCast_mem n).2 _
 
 /-- Entry `j` of every row of the Bernoulli array is almost everywhere measurable as soon as
 `U (j + 1)` is. -/
 theorem aemeasurable_bernoulliArray {n j : ℕ} (hU : AEMeasurable (U (j + 1)) μ) :
-    AEMeasurable (bernoulliArray U n j) μ :=
-  (measurable_bern _).comp_aemeasurable hU
+    AEMeasurable (bernoulliArray U n j) μ := by
+  rw [bernoulliArray_eq_comp]
+  exact (measurable_bern _).comp_aemeasurable hU
 
 /-- The entries of the Bernoulli array are square integrable, indeed in every `Lᵖ`, on a finite
 measure space. -/
@@ -177,6 +166,25 @@ theorem memLp_bernoulliArray [IsFiniteMeasure μ] {n j : ℕ} (hU : AEMeasurable
   rw [Real.norm_eq_abs]
   exact abs_bernoulliArray_le n j ω
 
+/-- If `U (j + 1)` is uniform on `[0, 1]`, then entry `j` of row `n` has the centred Bernoulli law
+of parameter `1/n`: it takes the value `1 - 1/n` with probability `1/n` and `-1/n` otherwise. -/
+theorem hasLaw_bernoulliArray {j : ℕ}
+    (hlaw : HasLaw (U (j + 1)) (volume.restrict (Set.Icc 0 1)) μ) (n : ℕ) :
+    HasLaw (bernoulliArray U n j)
+      Ber(1 - (n : ℝ)⁻¹, -(n : ℝ)⁻¹, ⟨(n : ℝ)⁻¹, inv_nonneg.2 n.cast_nonneg, Nat.cast_inv_le_one n⟩)
+      μ := by
+  rw [bernoulliArray_eq_comp]
+  exact HasLaw.comp ⟨(measurable_bern _).aemeasurable, map_bern ⟨(n : ℝ)⁻¹, inv_natCast_mem n⟩⟩
+    hlaw
+
+/-- When the sequence `U` is independent, the entries of each row of the Bernoulli array are
+independent. -/
+theorem iIndepFun_bernoulliArray (hind : iIndepFun U μ) (n : ℕ) :
+    iIndepFun (bernoulliArray U n) μ := by
+  rw [funext (bernoulliArray_eq_comp (U := U) n)]
+  exact (hind.precomp Nat.succ_injective).comp (fun _ ↦ bern (n : ℝ)⁻¹)
+    fun _ ↦ measurable_bern _
+
 /-- If `U (j + 1)` is uniform on `[0, 1]`, then entry `j` of row `n` takes the value `1 - 1/n`
 with probability `1/n` and `-1/n` otherwise. -/
 private lemma integral_comp_bernoulliArray {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -184,20 +192,18 @@ private lemma integral_comp_bernoulliArray {E : Type*} [NormedAddCommGroup E] [N
     (hlaw : ∀ j, HasLaw (U (j + 1)) (volume.restrict (Set.Icc 0 1)) μ) (φ : ℝ → E) (n j : ℕ) :
     ∫ ω, φ (bernoulliArray U n j ω) ∂μ =
       (n : ℝ)⁻¹ • φ (1 - (n : ℝ)⁻¹) + (1 - (n : ℝ)⁻¹) • φ (-(n : ℝ)⁻¹) := by
-  exact ((hlaw j).integral_comp
-    (stronglyMeasurable_comp_bern φ _).aestronglyMeasurable).trans
-    (integral_comp_bern ⟨(n : ℝ)⁻¹, inv_natCast_mem n⟩ φ)
+  exact ((hasLaw_bernoulliArray (hlaw j) n).integral_comp
+    (integrable_bernoulliMeasure _ _ _ φ).1).trans (integral_bernoulliMeasure _ _ _ φ)
 
 /-- In the Lindeberg sums of the Bernoulli array, the value `-1/n` contributes at most `1/n`, so
 its contribution tends to `0`. -/
 private lemma tendsto_mul_indicator_sq_neg_inv (ε : ℝ) :
     Tendsto (fun n : ℕ ↦ (1 - (n : ℝ)⁻¹) *
       (n * {x : ℝ | ε < |x|}.indicator (fun x ↦ x ^ 2) (-(n : ℝ)⁻¹))) atTop (𝓝 0) := by
-  have hinv : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
   have h0 (n : ℕ) : 0 ≤ {x : ℝ | ε < |x|}.indicator (fun x ↦ x ^ 2) (-(n : ℝ)⁻¹) :=
     Set.indicator_nonneg (fun _ _ ↦ sq_nonneg _) _
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hinv
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    tendsto_inv_atTop_nhds_zero_nat
     (fun n ↦ mul_nonneg (sub_nonneg.2 (inv_natCast_mem n).2) (mul_nonneg n.cast_nonneg (h0 n)))
     fun n ↦ ?_
   have h1 : {x : ℝ | ε < |x|}.indicator (fun x ↦ x ^ 2) (-(n : ℝ)⁻¹) ≤ (n : ℝ)⁻¹ ^ 2 :=
@@ -221,8 +227,9 @@ include hUm in
 /-- Entry `j` of every row is measurable for the natural filtration of `U` at time `j + 1`. -/
 private lemma stronglyMeasurable_comp_bernoulliArray {E : Type*} [TopologicalSpace E]
     (φ : ℝ → E) (n j : ℕ) :
-    StronglyMeasurable[Filtration.natural U hUm (j + 1)] fun ω ↦ φ (bernoulliArray U n j ω) :=
-  (stronglyMeasurable_comp_bern φ _).comp_measurable
+    StronglyMeasurable[Filtration.natural U hUm (j + 1)] fun ω ↦ φ (bernoulliArray U n j ω) := by
+  rw [bernoulliArray_eq_comp]
+  exact (stronglyMeasurable_comp_bern φ _).comp_measurable
     (Filtration.stronglyAdapted_natural hUm (j + 1)).measurable
 
 include hUm hind in
@@ -232,6 +239,7 @@ private lemma condExp_comp_bernoulliArray (φ : ℝ → ℝ) (n j : ℕ) :
     μ[fun ω ↦ φ (bernoulliArray U n j ω) | Filtration.natural U hUm j] =ᵐ[μ]
       fun _ ↦ ∫ ω, φ (bernoulliArray U n j ω) ∂μ := by
   have := hind.isProbabilityMeasure
+  rw [bernoulliArray_eq_comp]
   exact condExp_indep_eq (hUm (j + 1)).measurable.comap_le (Filtration.le _ j)
     ((stronglyMeasurable_comp_bern φ _).comp_measurable (comap_measurable (U (j + 1))))
     (hind.indep_comap_natural_of_lt hUm j.lt_succ_self)
@@ -269,9 +277,7 @@ theorem tendstoInMeasure_sum_condExp_sq_bernoulliArray :
       μ[fun ω ↦ bernoulliArray U n j ω ^ 2 | Filtration.natural U hUm j] ω) atTop
       (fun _ ↦ 1) := by
   have hc : Tendsto (fun n : ℕ ↦ (n : ℝ) * ((n : ℝ)⁻¹ * (1 - (n : ℝ)⁻¹))) atTop (𝓝 1) := by
-    have hinv : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹) atTop (𝓝 0) :=
-      tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
-    have h := hinv.const_sub (1 : ℝ)
+    have h := (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)).const_sub (1 : ℝ)
     rw [sub_zero] at h
     refine h.congr' ((eventually_ne_atTop 0).mono fun n hn ↦ ?_)
     field_simp
@@ -293,8 +299,7 @@ theorem tendstoInMeasure_sum_condExp_indicator_sq_bernoulliArray {ε : ℝ} (hε
     simp [φ, Set.indicator_apply]
   set c : ℕ → ℝ := fun n ↦
     n * ((n : ℝ)⁻¹ * φ (1 - (n : ℝ)⁻¹) + (1 - (n : ℝ)⁻¹) * φ (-(n : ℝ)⁻¹))
-  have hinv : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
+  have hinv : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_nhds_zero_nat
   -- The value `-1/n` contributes at most `1/n`.
   have hg : Tendsto (fun n : ℕ ↦ (1 - (n : ℝ)⁻¹) * (n * φ (-(n : ℝ)⁻¹))) atTop (𝓝 0) :=
     tendsto_mul_indicator_sq_neg_inv ε
@@ -326,72 +331,62 @@ variable (hind : iIndepFun U μ)
 
 include hind hlaw
 
-/-- The characteristic function of the row sum `n` of the Bernoulli array is
-`(n⁻¹ e^{i t (1 - n⁻¹)} + (1 - n⁻¹) e^{-i t n⁻¹}) ^ n`. -/
-private lemma charFun_map_sum_bernoulliArray (n : ℕ) (t : ℝ) :
-    charFun (μ.map fun ω ↦ ∑ j ∈ range n, bernoulliArray U n j ω) t =
-      ((n : ℝ)⁻¹ • Complex.exp (t * (1 - (n : ℝ)⁻¹ : ℝ) * Complex.I) +
-        (1 - (n : ℝ)⁻¹) • Complex.exp (t * (-(n : ℝ)⁻¹ : ℝ) * Complex.I)) ^ n := by
-  have hm (j : ℕ) : AEMeasurable (bernoulliArray U n j) μ :=
-    aemeasurable_bernoulliArray (hlaw j).aemeasurable
-  have hrow : iIndepFun (bernoulliArray U n) μ :=
-    (hind.precomp Nat.succ_injective).comp (fun _ ↦ bern (n : ℝ)⁻¹)
-      fun _ ↦ (stronglyMeasurable_comp_bern id _).measurable
-  rw [(iIndepFun_iff_finset.1 hrow (range n)).charFun_map_fun_finsetSum_eq_prod
-    fun j _ ↦ hm j, Finset.prod_apply]
-  simp only [charFun_apply_real]
-  rw [prod_congr rfl fun j _ ↦ by
-    rw [integral_map (hm j) (by fun_prop),
-      integral_comp_bernoulliArray hlaw (fun x ↦ Complex.exp (t * x * Complex.I))],
-    prod_const, card_range]
+/-- For `n ≥ 1`, the row sum `n` of the Bernoulli array is `C - 1`, where the count
+`C = #{j < n | U (j + 1) < 1/n}` has the binomial law of `n` trials of parameter `1/n`, written as
+a Poisson-binomial law. -/
+private lemma hasLaw_sum_bernoulliArray {n : ℕ} (hn : n ≠ 0) :
+    HasLaw (fun ω ↦ ∑ j ∈ range n, bernoulliArray U n j ω)
+      ((poissonBinomialMeasure fun _ : Fin n ↦
+        (⟨(n : ℝ)⁻¹, inv_natCast_mem n⟩ : I)).map fun k : ℕ ↦ (k : ℝ) - 1) μ := by
+  set p : I := ⟨(n : ℝ)⁻¹, inv_natCast_mem n⟩
+  let B : Fin n → ℝ → ℕ := fun _ x ↦ if x < p then 1 else 0
+  have hB (j : Fin n) : Measurable (B j) :=
+    Measurable.ite measurableSet_Iio measurable_const measurable_const
+  have hlawB : HasLaw (fun ω ↦ ∑ j : Fin n, B j (U (j + 1) ω))
+      (poissonBinomialMeasure fun _ : Fin n ↦ p) μ := by
+    refine iIndepFun.hasLaw_sum_poissonBinomialMeasure ?_ fun j ↦
+      HasLaw.comp ⟨(hB j).aemeasurable, map_volume_restrict_Icc_ite_lt_eq_bernoulliMeasure _ _ p⟩
+        (hlaw j)
+    exact (hind.precomp (Nat.succ_injective.comp Fin.val_injective)).comp B hB
+  refine (HasLaw.comp ⟨by fun_prop, rfl⟩ hlawB).congr (Eventually.of_forall fun ω ↦ ?_)
+  have h (j : ℕ) : bernoulliArray U n j ω =
+      ((if U (j + 1) ω < p then 1 else 0 : ℕ) : ℝ) - (n : ℝ)⁻¹ := by
+    by_cases hj : U (j + 1) ω < (n : ℝ)⁻¹ <;> simp [bernoulliArray_apply, p, hj]
+  simp only [Function.comp_apply, h, sum_sub_distrib, sum_const, card_range, nsmul_eq_mul,
+    mul_inv_cancel₀ (Nat.cast_ne_zero.2 hn : (n : ℝ) ≠ 0), B, Nat.cast_sum,
+    ← Fin.sum_univ_eq_sum_range fun j ↦ ((if U (j + 1) ω < p then 1 else 0 : ℕ) : ℝ)]
 
 /-- **The law of rare events for the Bernoulli array.** Its row sums,
 `#{j < n | U (j + 1) < 1/n} - 1` for `n ≥ 1`, converge in law to `N - 1` for any random variable
-`N` with the Poisson law of mean `1`. -/
+`N` with the Poisson law of mean `1`. By Le Cam's inequality, their laws are within total variation
+distance `2/n` of that limit law. -/
 theorem tendstoInDistribution_sum_bernoulliArray [IsProbabilityMeasure μ] {Ω' : Type*}
     [MeasurableSpace Ω']
     {μ' : Measure Ω'} [IsProbabilityMeasure μ'] {N : Ω' → ℝ} (hN : HasLaw N Po(ℝ, 1) μ') :
     TendstoInDistribution (fun n ω ↦ ∑ j ∈ range n, bernoulliArray U n j ω) atTop
-      (fun ω' ↦ N ω' - 1) (fun _ ↦ μ) μ' := by
-  have hm (n : ℕ) : AEMeasurable (fun ω ↦ ∑ j ∈ range n, bernoulliArray U n j ω) μ :=
+      (fun ω' ↦ N ω' - 1) (fun _ ↦ μ) μ' where
+  forall_aemeasurable n :=
     Finset.aemeasurable_fun_sum _ fun j _ ↦ aemeasurable_bernoulliArray (hlaw j).aemeasurable
-  refine TendstoInDistribution.of_tendsto_charFun (P := fun _ ↦ μ) hm
-    (hN.aemeasurable.sub_const 1) fun t ↦ ?_
-  -- The characteristic function of `N - 1` is `exp (e^{i t} - 1) e^{-i t}`.
-  have hlim : charFun (μ'.map fun ω' ↦ N ω' - 1) t =
-      Complex.exp (-(t * Complex.I)) * Complex.exp (Complex.exp (t * Complex.I) - 1) := by
-    have hmap : μ'.map (fun ω' ↦ N ω' - 1) = (μ'.map N).map (· + (-1 : ℝ)) := by
-      rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hN.aemeasurable]
-      rfl
-    rw [hmap, charFun_map_add_const, hN.charFun_map_cast_poissonMeasure, mul_comm]
-    simp
-  rw [hlim, funext (charFun_map_sum_bernoulliArray hind hlaw · t)]
-  refine (tendsto_const_nhds.mul (Complex.tendsto_one_add_div_pow_exp
-    (Complex.exp (t * Complex.I) - 1))).congr' ((eventually_ne_atTop 0).mono fun n hn ↦ ?_)
-  have hn' : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hn
-  have hsplit : (n : ℝ)⁻¹ • Complex.exp (t * (1 - (n : ℝ)⁻¹ : ℝ) * Complex.I) +
-        (1 - (n : ℝ)⁻¹) • Complex.exp (t * (-(n : ℝ)⁻¹ : ℝ) * Complex.I) =
-      Complex.exp (-(t * Complex.I) / n) * (1 + (Complex.exp (t * Complex.I) - 1) / n) := by
-    have he : Complex.exp (t * (1 - (n : ℝ)⁻¹ : ℝ) * Complex.I) =
-        Complex.exp (t * Complex.I) * Complex.exp (-(t * Complex.I) / n) := by
-      rw [← Complex.exp_add]
-      congr 1
-      push_cast
+  aemeasurable_limit := hN.aemeasurable.sub_const 1
+  tendsto := by
+    have hlim : μ'.map (fun ω' ↦ N ω' - 1) = Po(1).map fun k : ℕ ↦ (k : ℝ) - 1 := by
+      rw [(HasLaw.fun_comp (Y := fun x : ℝ ↦ x - 1) ⟨by fun_prop, rfl⟩ hN).map_eq,
+        Measure.map_map (by fun_prop) (by fun_prop), Function.comp_def]
+    refine ProbabilityMeasure.tendsto_of_tendsto_tvDist (squeeze_zero' (by simp [tvDist_nonneg])
+      ?_ (by simpa using (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul 2))
+    filter_upwards [eventually_ne_atTop 0] with n hn
+    set p : I := ⟨(n : ℝ)⁻¹, inv_natCast_mem n⟩
+    have hp : ∑ _ : Fin n, unitInterval.toNNReal p = 1 := by
+      ext
+      simp [p, Nat.cast_ne_zero.2 hn]
+    have hsq : 2 * ∑ _ : Fin n, (p : ℝ) ^ 2 = 2 * (n : ℝ)⁻¹ := by
+      simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, p]
       field_simp
-      ring
-    have he' : Complex.exp (t * (-(n : ℝ)⁻¹ : ℝ) * Complex.I) =
-        Complex.exp (-(t * Complex.I) / n) := by
-      congr 1
-      push_cast
-      field_simp
-    rw [he, he', Complex.real_smul, Complex.real_smul]
-    push_cast
-    field_simp
-    ring
-  dsimp only
-  rw [hsplit, mul_pow, ← Complex.exp_natCast_mul]
-  congr 2
-  field_simp
+    simp only [Measure.coe_toProbabilityMeasure, hlim,
+      (hasLaw_sum_bernoulliArray hind hlaw hn).map_eq]
+    rw [← hsq, ← hp]
+    exact (tvDist_map_le _ _ (by fun_prop)).trans
+      (tvDist_poissonBinomialMeasure_le_two_mul_sum_sq _)
 
 /-- **The row sums of the Bernoulli array are not asymptotically Gaussian**: they converge in law
 to no centred Gaussian law `N(0, v)`, degenerate or not. Their limit law, that of `N - 1` for a
