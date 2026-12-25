@@ -22,7 +22,7 @@ shows that the gauge transformations of the critical class `G^{k,d/k}` (`ClosedS
 `ClosedSubgroup.MemWkpLoc`) form a topological group that acts continuously on Sobolev functions,
 although its elements need not be continuous:
 
-* `G^{k,d/k} ⊆ G^{j,d/j}` for `1 ≤ j ≤ k`;
+* `G^{k,d/k} ⊆ G^{j,d/j}` for `1 ≤ j ≤ k`, and the inclusion is continuous;
 * products and inverses of elements of `G^{k,d/k}` are in `G^{k,d/k}`, and both operations are
   continuous;
 * for `j < k`, bilinear products `(O, B) ↦ L(O, B)` map `G^{k,d/k} × W^{j,d/k}` to `W^{j,d/k}`
@@ -41,8 +41,8 @@ statements follow from this and from the products of Sobolev functions at critic
 
 ## Main results
 
-* `ClosedSubgroup.MemWkp.critical_of_le`, `ClosedSubgroup.MemWkpLoc.critical_of_le`: the critical
-  embeddings.
+* `ClosedSubgroup.MemWkp.critical_of_le`, `ClosedSubgroup.MemWkp.tendstoWkp_critical_of_le` and
+  their local forms: the critical embeddings and their continuity.
 * `ClosedSubgroup.MemWkp.memWkp_bilin`, `ClosedSubgroup.MemWkp.tendstoWkp_bilin` and their local
   forms: bilinear products of an element of `G^{k,d/k}` with a function in `W^{j,d/k}`, `j ≤ k`.
 * `ClosedSubgroup.MemWkp.mul_of_critical`, `ClosedSubgroup.MemWkp.tendstoWkp_mul`,
@@ -108,16 +108,24 @@ theorem MemWkpLoc.boundedTendstoLp_top [FiniteDimensional ℝ E] [IsFiniteMeasur
 /-- **Inversion is continuous on `G^{k,p}`**, for all `k` and `p`. -/
 theorem MemWkp.tendstoWkp_inv (hO : ∀ i, G.MemWkp k p Ω (O i) μ) (hO₀ : G.MemWkp k p Ω O₀ μ)
     (h : TauCeti.TendstoWkp k p Ω O O₀ l μ) :
-    TauCeti.TendstoWkp k p Ω (fun i => (O i)⁻¹) O₀⁻¹ l μ :=
-  (h.clm_comp (starL' ℝ : Matrix n n 𝕜 ≃L[ℝ] Matrix n n 𝕜).toContinuousLinearMap).congr_ae
-    (.of_forall fun i => (hO i).memWkpLoc.inv_ae_eq_star) hO₀.memWkpLoc.inv_ae_eq_star
+    TauCeti.TendstoWkp k p Ω (fun i => (O i)⁻¹) O₀⁻¹ l μ := by
+  have hstar : TauCeti.TendstoWkp k p Ω (fun i x => star (O i x)) (fun x => star (O₀ x)) l μ :=
+    -- `starL' ℝ` is `star` by definition. `simp only [starL'_apply]` does not rewrite here, since
+    -- `clm_comp` uses the norm topology of the matrices and `starL' ℝ` their product topology.
+    h.clm_comp (starL' ℝ : Matrix n n 𝕜 ≃L[ℝ] Matrix n n 𝕜).toContinuousLinearMap
+  exact hstar.congr_ae (.of_forall fun i => (hO i).memWkpLoc.inv_ae_eq_star)
+    hO₀.memWkpLoc.inv_ae_eq_star
 
 /-- **Inversion is continuous on `G^{k,p}_loc`**, for all `k` and `p`. -/
 theorem MemWkpLoc.tendstoWkpLoc_inv (hO : ∀ i, G.MemWkpLoc k p Ω (O i) μ)
     (hO₀ : G.MemWkpLoc k p Ω O₀ μ) (h : TauCeti.TendstoWkpLoc k p Ω O O₀ l μ) :
-    TauCeti.TendstoWkpLoc k p Ω (fun i => (O i)⁻¹) O₀⁻¹ l μ :=
-  (h.clm_comp (starL' ℝ : Matrix n n 𝕜 ≃L[ℝ] Matrix n n 𝕜).toContinuousLinearMap).congr_ae
-    (.of_forall fun i => (hO i).inv_ae_eq_star) hO₀.inv_ae_eq_star
+    TauCeti.TendstoWkpLoc k p Ω (fun i => (O i)⁻¹) O₀⁻¹ l μ := by
+  have hstar : TauCeti.TendstoWkpLoc k p Ω (fun i x => star (O i x)) (fun x => star (O₀ x))
+      l μ :=
+    -- `starL' ℝ` is `star` by definition. `simp only [starL'_apply]` does not rewrite here, since
+    -- `clm_comp` uses the norm topology of the matrices and `starL' ℝ` their product topology.
+    h.clm_comp (starL' ℝ : Matrix n n 𝕜 ≃L[ℝ] Matrix n n 𝕜).toContinuousLinearMap
+  exact hstar.congr_ae (.of_forall fun i => (hO i).inv_ae_eq_star) hO₀.inv_ae_eq_star
 
 end NormedSpace
 
@@ -143,6 +151,35 @@ theorem MemWkpLoc.critical_of_le (hj : 1 ≤ j) (hjk : j ≤ k) (hkd : k ≤ fin
   exact memWkpLoc_iff_forall_closedBall_subset.2 fun x r hr =>
     MemWkp.critical_of_le (TauCeti.isLipschitzDomain_ball x r hν) Metric.isBounded_ball hj hjk hkd
       (memWkpLoc_iff_forall_closedBall_subset.1 hO x r hr)
+
+/-- **The critical embedding `G^{k,d/k} ⊆ G^{j,d/j}` is continuous**, `1 ≤ j ≤ k ≤ d`, on a bounded
+Lipschitz domain in dimension `d`. -/
+theorem MemWkp.tendstoWkp_critical_of_le (hΩ : (Ω : Set E).IsLipschitzDomain E')
+    (hb : IsBounded (Ω : Set E)) (hj : 1 ≤ j) (hjk : j ≤ k) (hkd : k ≤ finrank ℝ E)
+    (hO : ∀ i, G.MemWkp k (finrank ℝ E / k) Ω (O i) μ) (hO₀ : G.MemWkp k (finrank ℝ E / k) Ω O₀ μ)
+    (h : TauCeti.TendstoWkp k (finrank ℝ E / k) Ω O O₀ l μ) :
+    TauCeti.TendstoWkp j (finrank ℝ E / j) Ω O O₀ l μ := by
+  simpa only [Nat.add_zero] using
+    TauCeti.TendstoWkp.critical_of_le (a := 0) hΩ hb hjk hj hkd
+      (fun _ => boundedTendstoLp_top hO hO₀
+        ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd) hb.measure_lt_top.ne h)
+      (by simpa only [Nat.add_zero] using fun i => (hO i).memWkp)
+      (by simpa only [Nat.add_zero] using hO₀.memWkp) (by simpa only [Nat.add_zero] using h)
+
+/-- **The critical embedding `G^{k,d/k}_loc ⊆ G^{j,d/j}_loc` is continuous**, `1 ≤ j ≤ k ≤ d`, in
+dimension `d`. -/
+theorem MemWkpLoc.tendstoWkpLoc_critical_of_le (hj : 1 ≤ j) (hjk : j ≤ k) (hkd : k ≤ finrank ℝ E)
+    (hO : ∀ i, G.MemWkpLoc k (finrank ℝ E / k) Ω (O i) μ)
+    (hO₀ : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀ μ)
+    (h : TauCeti.TendstoWkpLoc k (finrank ℝ E / k) Ω O O₀ l μ) :
+    TauCeti.TendstoWkpLoc j (finrank ℝ E / j) Ω O O₀ l μ := by
+  simpa only [Nat.add_zero] using
+    TauCeti.TendstoWkpLoc.critical_of_le (a := 0) hjk hj hkd
+      (fun _ _ hW hWΩ => boundedTendstoLp_top hO hO₀
+        ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd) h hW hWΩ)
+      (by simpa only [Nat.add_zero] using fun i W hW hWΩ => (hO i).memWkp (W := W) hW hWΩ)
+      (by simpa only [Nat.add_zero] using fun W hW hWΩ => hO₀.memWkp (W := W) hW hWΩ)
+      (by simpa only [Nat.add_zero] using h)
 
 /-! ### Bilinear products with Sobolev functions -/
 
@@ -264,17 +301,21 @@ theorem MemWkp.mul_of_critical (hΩ : (Ω : Set E).IsLipschitzDomain E')
     (hb : IsBounded (Ω : Set E)) (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
     (h₁ : G.MemWkp k (finrank ℝ E / k) Ω O₁ μ) (h₂ : G.MemWkp k (finrank ℝ E / k) Ω O₂ μ) :
     G.MemWkp k (finrank ℝ E / k) Ω (O₁ * O₂) μ :=
-  memWkp_iff.2 ⟨h₁.memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hΩ hb le_rfl hk hkd
-    (fun _ => h₂.memLp_top) h₂.memWkp, ae_mul_mem_image h₁.ae_mem h₂.ae_mem⟩
+  memWkp_iff.2 ⟨by
+    simpa only [mul_apply', Pi.mul_def] using
+      h₁.memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hΩ hb le_rfl hk hkd
+        (fun _ => h₂.memLp_top) h₂.memWkp, ae_mul_mem_image h₁.ae_mem h₂.ae_mem⟩
 
 /-- **Products in `G^{k,d/k}_loc`.** If `1 ≤ k < d` and `O₁, O₂ ∈ G^{k,d/k}_loc(Ω)`, then
 `O₁ O₂ ∈ G^{k,d/k}_loc(Ω)`. -/
 theorem MemWkpLoc.mul_of_critical (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
     (h₁ : G.MemWkpLoc k (finrank ℝ E / k) Ω O₁ μ) (h₂ : G.MemWkpLoc k (finrank ℝ E / k) Ω O₂ μ) :
     G.MemWkpLoc k (finrank ℝ E / k) Ω (O₁ * O₂) μ :=
-  memWkpLoc_iff.2 ⟨fun _ hW hWΩ => h₁.memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) le_rfl
-    hk hkd (fun _ _ hV hVΩ => (h₂.memWkp_of_isCompact_closure hV hVΩ).memLp_top)
-    (fun _ hV hVΩ => h₂.memWkp hV hVΩ) hW hWΩ, ae_mul_mem_image h₁.ae_mem h₂.ae_mem⟩
+  memWkpLoc_iff.2 ⟨fun _ hW hWΩ => by
+    simpa only [mul_apply', Pi.mul_def] using
+      h₁.memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) le_rfl hk hkd
+        (fun _ _ hV hVΩ => (h₂.memWkp_of_isCompact_closure hV hVΩ).memLp_top)
+        (fun _ hV hVΩ => h₂.memWkp hV hVΩ) hW hWΩ, ae_mul_mem_image h₁.ae_mem h₂.ae_mem⟩
 
 /-- **Multiplication is continuous on `G^{k,d/k}`.** On a bounded Lipschitz domain, let
 `1 ≤ k < d`. If `O i → O₀` and `O' i → O₀'` in `G^{k,d/k}(Ω)`, then `O i O' i → O₀ O₀'` in
@@ -286,11 +327,12 @@ theorem MemWkp.tendstoWkp_mul (hΩ : (Ω : Set E).IsLipschitzDomain E')
     (hO₀' : G.MemWkp k (finrank ℝ E / k) Ω O₀' μ)
     (h : TauCeti.TendstoWkp k (finrank ℝ E / k) Ω O O₀ l μ)
     (h' : TauCeti.TendstoWkp k (finrank ℝ E / k) Ω O' O₀' l μ) :
-    TauCeti.TendstoWkp k (finrank ℝ E / k) Ω (fun i => O i * O' i) (O₀ * O₀') l μ :=
-  tendstoWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hΩ hb le_rfl hk hkd hO hO₀ h
-    (fun _ => boundedTendstoLp_top hO' hO₀'
-      ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le) hb.measure_lt_top.ne h')
-    (fun i => (hO' i).memWkp) hO₀'.memWkp h'
+    TauCeti.TendstoWkp k (finrank ℝ E / k) Ω (fun i => O i * O' i) (O₀ * O₀') l μ := by
+  simpa only [mul_apply', Pi.mul_def] using
+    tendstoWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hΩ hb le_rfl hk hkd hO hO₀ h
+      (fun _ => boundedTendstoLp_top hO' hO₀'
+        ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le) hb.measure_lt_top.ne h')
+      (fun i => (hO' i).memWkp) hO₀'.memWkp h'
 
 /-- **Multiplication is continuous on `G^{k,d/k}_loc`.** Let `1 ≤ k < d`. If `O i → O₀` and
 `O' i → O₀'` in `G^{k,d/k}_loc(Ω)`, then `O i O' i → O₀ O₀'` in `G^{k,d/k}_loc(Ω)`. -/
@@ -301,10 +343,11 @@ theorem MemWkpLoc.tendstoWkpLoc_mul (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
     (hO₀' : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀' μ)
     (h : TauCeti.TendstoWkpLoc k (finrank ℝ E / k) Ω O O₀ l μ)
     (h' : TauCeti.TendstoWkpLoc k (finrank ℝ E / k) Ω O' O₀' l μ) :
-    TauCeti.TendstoWkpLoc k (finrank ℝ E / k) Ω (fun i => O i * O' i) (O₀ * O₀') l μ :=
-  tendstoWkpLoc_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) le_rfl hk hkd hO hO₀ h
-    (fun _ _ hW hWΩ => boundedTendstoLp_top hO' hO₀'
-      ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le) h' hW hWΩ)
-    (fun i _ hW hWΩ => (hO' i).memWkp hW hWΩ) (fun _ hW hWΩ => hO₀'.memWkp hW hWΩ) h'
+    TauCeti.TendstoWkpLoc k (finrank ℝ E / k) Ω (fun i => O i * O' i) (O₀ * O₀') l μ := by
+  simpa only [mul_apply', Pi.mul_def] using
+    tendstoWkpLoc_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) le_rfl hk hkd hO hO₀ h
+      (fun _ _ hW hWΩ => boundedTendstoLp_top hO' hO₀'
+        ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le) h' hW hWΩ)
+      (fun i _ hW hWΩ => (hO' i).memWkp hW hWΩ) (fun _ hW hWΩ => hO₀'.memWkp hW hWΩ) h'
 
 end ClosedSubgroup

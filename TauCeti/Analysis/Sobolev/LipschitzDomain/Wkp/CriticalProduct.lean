@@ -45,7 +45,8 @@ one.
   in the local spaces of an arbitrary open set.
 * `TauCeti.TendstoWkp.critical_of_le`, `TauCeti.MemWkp.critical_of_le`: the embeddings
   `W^{n, d/(n+a)} ⊆ W^{m, d/(m+a)}` on a bounded Lipschitz domain, for `m ≤ n`, `1 ≤ m + a` and
-  `n + a ≤ d`, for bounded functions if `a = 0`.
+  `n + a ≤ d`, for bounded functions if `a = 0`. `TauCeti.TendstoWkpLoc.critical_of_le` is the
+  continuity of the embedding in the local spaces of an arbitrary open set.
 
 ## References
 
@@ -494,6 +495,29 @@ theorem TendstoWkpLoc.bilin_of_critical (B : F →L[ℝ] G →L[ℝ] H)
     (fun h => hf0 h V hV hVΩ)
     (fun h => hg0 h V hV hVΩ) (fun i => hf i V hV hVΩ) (hf₀ V hV hVΩ) (fun i => hg i V hV hVΩ)
     (hg₀ V hV hVΩ) (hft.tendstoWkp hV hVΩ) (hgt.tendstoWkp hV hVΩ)⟩
+
+/-- **The critical Sobolev embeddings, locally.** On an open set in dimension `d`, convergence in
+`W^{n, d/(n+a)}_loc` implies convergence in `W^{m, d/(m+a)}_loc` for `m ≤ n` with `1 ≤ m + a` and
+`n + a ≤ d`. For `a = 0` the family is assumed to converge boundedly in `L^∞` on every open `W` with
+compact closure in `Ω`. -/
+theorem TendstoWkpLoc.critical_of_le (hmn : m ≤ n) (hm : 1 ≤ m + a) (hna : n + a ≤ finrank ℝ E)
+    {f : ι → E → F} {f₀ : E → F}
+    (hf0 : a = 0 → ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
+      BoundedTendstoLp ∞ f f₀ l (μ.restrict W))
+    (hf : ∀ i, ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
+      MemWkp n (finrank ℝ E / (n + a : ℕ)) W (f i) μ)
+    (hf₀ : ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
+      MemWkp n (finrank ℝ E / (n + a : ℕ)) W f₀ μ)
+    (h : TendstoWkpLoc n (finrank ℝ E / (n + a : ℕ)) Ω f f₀ l μ) :
+    TendstoWkpLoc m (finrank ℝ E / (m + a : ℕ)) Ω f f₀ l μ := by
+  have : CompleteSpace F := FiniteDimensional.completeSpace ℝ F
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  obtain ⟨ν, hν⟩ := exists_norm_eq E zero_le_one
+  refine tendstoWkpLoc_of_forall_mem
+    ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 (by omega)) fun x hx => ?_
+  obtain ⟨V, hxV, hVL, hVb, hV, hVΩ⟩ := exists_isLipschitzDomain_isCompact_closure_subset hν hx
+  exact ⟨V, hxV, TendstoWkp.critical_of_le hVL hVb hmn hm hna (fun h => hf0 h V hV hVΩ)
+    (fun i => hf i V hV hVΩ) (hf₀ V hV hVΩ) (h.tendstoWkp hV hVΩ)⟩
 
 end Local
 

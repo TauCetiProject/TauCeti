@@ -28,6 +28,8 @@ is convergence in the topology of `W^{k,p}_loc(Ω; X)`. The index filter is arbi
 ## Main declarations
 
 * `TauCeti.TendstoWkp`, `TauCeti.TendstoWkpLoc`: convergence in `W^{k,p}` and in `W^{k,p}_loc`.
+* `TauCeti.TendstoWkp.comp_tendsto`, `TauCeti.TendstoWkp.mono_left` and their local forms: change of
+  the index filter.
 * `TauCeti.tendstoWkp_zero_of_tendsto_eLpNorm`, `TauCeti.tendstoWkp_zero_iff`: convergence in
   `W^{0,p}` is convergence in `Lᵖ` of locally integrable differences.
 * `TauCeti.TendstoWkp.of_hasWeakLineDerivOn`, `TauCeti.tendstoWkp_succ`: convergence in
@@ -51,9 +53,9 @@ open scoped ENNReal Topology
 
 namespace TauCeti
 
-variable {E X Y ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+variable {E X Y ι ι' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-  {k j : ℕ} {p : ℝ≥0∞} {Ω Ω' : Opens E} {u w : ι → E → X} {u₀ w₀ : E → X} {l : Filter ι}
+  {k j : ℕ} {p : ℝ≥0∞} {Ω Ω' : Opens E} {u w : ι → E → X} {u₀ w₀ : E → X} {l l₁ : Filter ι}
   {μ : Measure E}
 
 /-! ### Convergence in `W^{k,p}` -/
@@ -102,6 +104,30 @@ theorem TendstoWkp.of_le (h : TendstoWkp k p Ω u u₀ l μ) (hjk : j ≤ k) :
 theorem TendstoWkpLoc.of_le (h : TendstoWkpLoc k p Ω u u₀ l μ) (hjk : j ≤ k) :
     TendstoWkpLoc j p Ω u u₀ l μ :=
   fun W hW hWΩ => (h W hW hWΩ).of_le hjk
+
+/-- **Reindexing.** Convergence in `W^{k,p}(Ω; X)` along `l` gives convergence along every filter
+`l'` of the family reindexed by a map that tends to `l` along `l'`. -/
+theorem TendstoWkp.comp_tendsto (h : TendstoWkp k p Ω u u₀ l μ) {l' : Filter ι'} {φ : ι' → ι}
+    (hφ : Tendsto φ l' l) : TendstoWkp k p Ω (fun i => u (φ i)) u₀ l' μ := fun n hn v => by
+  obtain ⟨w, hw, hw0⟩ := h n hn v
+  exact ⟨fun i => w (φ i), hφ.eventually hw, hw0.comp hφ⟩
+
+/-- **Reindexing.** Convergence in `W^{k,p}_loc(Ω; X)` along `l` gives convergence along every
+filter `l'` of the family reindexed by a map that tends to `l` along `l'`. -/
+theorem TendstoWkpLoc.comp_tendsto (h : TendstoWkpLoc k p Ω u u₀ l μ) {l' : Filter ι'} {φ : ι' → ι}
+    (hφ : Tendsto φ l' l) : TendstoWkpLoc k p Ω (fun i => u (φ i)) u₀ l' μ :=
+  fun W hW hWΩ => (h W hW hWΩ).comp_tendsto hφ
+
+/-- Convergence in `W^{k,p}(Ω; X)` along a filter implies convergence along every finer filter. -/
+theorem TendstoWkp.mono_left (h : TendstoWkp k p Ω u u₀ l μ) (hl : l₁ ≤ l) :
+    TendstoWkp k p Ω u u₀ l₁ μ :=
+  h.comp_tendsto (φ := fun i => i) hl
+
+/-- Convergence in `W^{k,p}_loc(Ω; X)` along a filter implies convergence along every finer
+filter. -/
+theorem TendstoWkpLoc.mono_left (h : TendstoWkpLoc k p Ω u u₀ l μ) (hl : l₁ ≤ l) :
+    TendstoWkpLoc k p Ω u u₀ l₁ μ :=
+  fun W hW hWΩ => (h W hW hWΩ).mono_left hl
 
 /-- **Restriction.** Convergence in `W^{k,p}(Ω; X)` implies convergence in `W^{k,p}(Ω'; X)` on
 every smaller open set. -/

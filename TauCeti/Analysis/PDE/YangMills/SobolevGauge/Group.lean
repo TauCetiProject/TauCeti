@@ -162,12 +162,9 @@ theorem MemWkpLoc.hasWeakFDerivOn_mul (h₁ : G.MemWkpLoc 1 p Ω O₁ μ) (h₂ 
     TauCeti.HasWeakFDerivOn μ Ω (O₁ * O₂) fun x =>
       (mul ℝ (Matrix n n 𝕜)).precompL E (D₁ x) (O₂ x) +
         (mul ℝ (Matrix n n 𝕜)).precompR E (O₁ x) (D₂ x) := by
-  -- The bilinear Leibniz rule is stated for `x ↦ mul ℝ _ (O₁ x) (O₂ x)`, which is `O₁ * O₂`.
-  have hmul : (fun x => mul ℝ (Matrix n n 𝕜) (O₁ x) (O₂ x)) = O₁ * O₂ :=
-    funext fun x => by rw [mul_apply', Pi.mul_apply]
-  rw [← hmul]
-  exact h₁.hasWeakFDerivOn_bilin_of_holderTriple (t := ∞) hp (mul ℝ (Matrix n n 𝕜)) hD₁ hD₂
-    (h₂.memW1pLoc le_rfl) h₂.memLp_top.memLpLoc
+  simpa only [mul_apply', Pi.mul_def] using
+    h₁.hasWeakFDerivOn_bilin_of_holderTriple (t := ∞) hp (mul ℝ (Matrix n n 𝕜)) hD₁ hD₂
+      (h₂.memW1pLoc le_rfl) h₂.memLp_top.memLpLoc
 
 /-- **The weak derivative of the inverse in `G^{1,p}_loc`.** For `p > 1`, if `O ∈ G^{1,p}_loc(Ω)`
 has weak derivative `D`, then `O⁻¹` has weak derivative `v ↦ -O⁻¹ (D v) O⁻¹` on `Ω`. -/

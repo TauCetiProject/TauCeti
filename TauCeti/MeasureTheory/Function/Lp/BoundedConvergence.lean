@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
@@ -35,6 +36,10 @@ arbitrary.
 * `ContinuousLinearMap.tendsto_eLpNorm_bilin_of_eLpNorm_top_le`: if the `h i` are bounded in `L^∞`
   and tend to `0` in `L¹`, then `B(h i, g) → 0` in `L^q` for every `g ∈ L^q`, `q < ∞`.
 * `TauCeti.BoundedTendstoLp`: bounded convergence in `L^q`.
+* `TauCeti.BoundedTendstoLp.comp_tendsto`, `TauCeti.BoundedTendstoLp.mono_left`,
+  `TauCeti.BoundedTendstoLp.mono_measure`: change of the index filter and of the measure.
+* `TauCeti.BoundedTendstoLp.add`, `TauCeti.BoundedTendstoLp.neg`, `TauCeti.BoundedTendstoLp.sub`,
+  `TauCeti.BoundedTendstoLp.clm_comp`: linear operations.
 * `TauCeti.BoundedTendstoLp.bilin`: Hölder products of boundedly convergent families.
 -/
 
@@ -84,7 +89,7 @@ theorem ContinuousLinearMap.tendsto_eLpNorm_bilin_of_eLpNorm_top_le {α ι 𝕜 
 
 namespace TauCeti
 
-variable {α ι : Type*} [MeasurableSpace α] {μ : Measure α} {l : Filter ι} {p q r : ℝ≥0∞}
+variable {α ι ι' : Type*} [MeasurableSpace α] {μ ν : Measure α} {l l₁ : Filter ι} {p q r : ℝ≥0∞}
   {E F G : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F] [NormedAddCommGroup G]
 
 /-- **Bounded convergence in `L^q`.** The functions `f i` and `f₀` lie in `L^q`, the `f i` are
@@ -119,6 +124,36 @@ theorem BoundedTendstoLp.congr_ae {f g : ι → α → E} {f₀ g₀ : α → E}
   exists_eLpNorm_le := by simpa only [eLpNorm_congr_ae (hf _)] using h.exists_eLpNorm_le
   tendsto r h1 hrq hr :=
     (h.tendsto r h1 hrq hr).congr fun i ↦ eLpNorm_congr_ae ((hf i).sub hf₀)
+
+/-- **Reindexing.** Bounded convergence in `L^q` along `l` gives bounded convergence along every
+filter `l'` of the family reindexed by a map that tends to `l` along `l'`. -/
+theorem BoundedTendstoLp.comp_tendsto {f : ι → α → E} {f₀ : α → E}
+    (h : BoundedTendstoLp q f f₀ l μ) {l' : Filter ι'} {φ : ι' → ι} (hφ : Tendsto φ l' l) :
+    BoundedTendstoLp q (fun i ↦ f (φ i)) f₀ l' μ where
+  memLp i := h.memLp (φ i)
+  memLp_lim := h.memLp_lim
+  exists_eLpNorm_le := by
+    obtain ⟨C, hC, hfC⟩ := h.exists_eLpNorm_le
+    exact ⟨C, hC, hφ.eventually hfC⟩
+  tendsto r h1 hrq hr := (h.tendsto r h1 hrq hr).comp hφ
+
+/-- Bounded convergence in `L^q` along a filter implies bounded convergence along every finer
+filter. -/
+theorem BoundedTendstoLp.mono_left {f : ι → α → E} {f₀ : α → E}
+    (h : BoundedTendstoLp q f f₀ l μ) (hl : l₁ ≤ l) : BoundedTendstoLp q f f₀ l₁ μ :=
+  h.comp_tendsto (φ := fun i ↦ i) hl
+
+/-- Bounded convergence in `L^q` for a measure implies bounded convergence for every smaller
+measure, for instance for the restriction to a smaller set. -/
+theorem BoundedTendstoLp.mono_measure {f : ι → α → E} {f₀ : α → E}
+    (h : BoundedTendstoLp q f f₀ l μ) (hν : ν ≤ μ) : BoundedTendstoLp q f f₀ l ν where
+  memLp i := (h.memLp i).mono_measure hν
+  memLp_lim := h.memLp_lim.mono_measure hν
+  exists_eLpNorm_le := by
+    obtain ⟨C, hC, hfC⟩ := h.exists_eLpNorm_le
+    exact ⟨C, hC, hfC.mono fun i hi ↦ (eLpNorm_mono_measure (f i) hν).trans hi⟩
+  tendsto r h1 hrq hr := tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (h.tendsto r h1 hrq hr) (fun _ ↦ zero_le) fun i ↦ eLpNorm_mono_measure (f i - f₀) hν
 
 section Finite
 
@@ -194,6 +229,37 @@ theorem BoundedTendstoLp.add (hq : 1 ≤ q) {f g : ι → α → E} {f₀ g₀ :
       fun i ↦ ?_
     rw [add_sub_add_comm]
     exact eLpNorm_add_le h1
+
+/-- Bounded convergence in `L^q` is compatible with negation. -/
+theorem BoundedTendstoLp.neg {f : ι → α → E} {f₀ : α → E} (h : BoundedTendstoLp q f f₀ l μ) :
+    BoundedTendstoLp q (fun i ↦ -f i) (-f₀) l μ where
+  memLp i := (h.memLp i).neg
+  memLp_lim := h.memLp_lim.neg
+  exists_eLpNorm_le := by simpa only [eLpNorm_neg] using h.exists_eLpNorm_le
+  tendsto r h1 hrq hr := by
+    simpa only [← neg_sub', eLpNorm_neg] using h.tendsto r h1 hrq hr
+
+/-- Bounded convergence in `L^q`, `q ≥ 1`, is compatible with subtraction. -/
+theorem BoundedTendstoLp.sub (hq : 1 ≤ q) {f g : ι → α → E} {f₀ g₀ : α → E}
+    (hf : BoundedTendstoLp q f f₀ l μ) (hg : BoundedTendstoLp q g g₀ l μ) :
+    BoundedTendstoLp q (fun i ↦ f i - g i) (f₀ - g₀) l μ := by
+  simpa only [sub_eq_add_neg] using hf.add hq hg.neg
+
+/-- A continuous linear map of the fibres preserves bounded convergence in `L^q`. -/
+theorem BoundedTendstoLp.clm_comp {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
+    [NormedSpace 𝕜 F] {f : ι → α → E} {f₀ : α → E} (h : BoundedTendstoLp q f f₀ l μ)
+    (L : E →L[𝕜] F) : BoundedTendstoLp q (fun i x ↦ L (f i x)) (fun x ↦ L (f₀ x)) l μ where
+  memLp i := L.comp_memLp' (h.memLp i)
+  memLp_lim := L.comp_memLp' h.memLp_lim
+  exists_eLpNorm_le := by
+    obtain ⟨C, hC, hfC⟩ := h.exists_eLpNorm_le
+    exact ⟨‖L‖ₑ * C, by finiteness, hfC.mono fun i hi ↦ L.eLpNorm_comp_le.trans (by gcongr)⟩
+  tendsto r h1 hrq hr := by
+    have hL : Tendsto (fun i ↦ ‖L‖ₑ * eLpNorm (f i - f₀) r μ) l (𝓝 0) := by
+      simpa using ENNReal.Tendsto.const_mul (h.tendsto r h1 hrq hr) (.inr eNorm_ne_top)
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hL (fun _ ↦ zero_le)
+      fun i ↦ ?_
+    simpa only [Pi.sub_def, map_sub] using L.eLpNorm_comp_le (u := f i - f₀) (p := r) (μ := μ)
 
 section Bilin
 
