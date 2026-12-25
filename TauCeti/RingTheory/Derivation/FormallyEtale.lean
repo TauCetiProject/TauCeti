@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.FinitePresentation
+public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.RingTheory.Etale.Kaehler
-import Mathlib.LinearAlgebra.Contraction
 import TauCeti.RingTheory.Derivation.Retraction
 
 /-!
@@ -35,8 +36,12 @@ base and extension are arbitrary commutative rings and the derivations are modul
 * `Derivation.extendOfFormallyEtale`: the extension of a derivation to a formally étale
   extension, with `Derivation.extendOfFormallyEtale_algebraMap` stating that it extends and
   `Derivation.extendOfFormallyEtale_algHom_apply` stating its naturality;
-* `Derivation.span_range_extendOfFormallyEtale_eq_top`: if `Ω[S⁄R]` is finite projective, these
-  extensions span the derivations of `T`.
+* `Derivation.span_range_extendOfFormallyEtale_eq_top_of_surjective`,
+  `Derivation.span_range_extendOfFormallyEtale_eq_top`,
+  `Derivation.span_range_extendOfFormallyEtale_eq_top_of_projective`: when
+  `dualTensorHom S Ω[S⁄R] T` is surjective — in particular when `T` is flat over `S` and `Ω[S⁄R]`
+  is finitely presented, or when `Ω[S⁄R]` is finite projective — these extensions span the
+  derivations of `T`.
 -/
 
 public section
@@ -161,26 +166,60 @@ theorem extendOfFormallyEtale_algHom_apply
       φ (((Algebra.linearMap S T).compDer D).extendOfFormallyEtale T t) :=
   apply_algHom_eq_of_formallyUnramified φ (fun s ↦ by simp) t
 
-/-- If `Ω[S⁄R]` is finite projective, the extensions to a formally étale `S`-algebra `T` of the
-`R`-derivations of `S` span the `R`-derivations of `T` over `T`. -/
-theorem span_range_extendOfFormallyEtale_eq_top [Module.Finite S Ω[S⁄R]]
-    [Module.Projective S Ω[S⁄R]] :
+/-- If the canonical map `dualTensorHom S Ω[S⁄R] T` is surjective, the extensions to a formally
+étale `S`-algebra `T` of the `R`-derivations of `S` span the `R`-derivations of `T` over `T`. -/
+theorem span_range_extendOfFormallyEtale_eq_top_of_surjective
+    (h : Function.Surjective (dualTensorHom S Ω[S⁄R] T)) :
     Submodule.span T (Set.range fun D : Derivation R S S ↦
       ((Algebra.linearMap S T).compDer D).extendOfFormallyEtale T) = ⊤ := by
   refine top_le_iff.mp fun E _ ↦ ?_
   let E' : Ω[S⁄R] →ₗ[S] T :=
     (E.liftKaehlerDifferential.restrictScalars S).comp (KaehlerDifferential.map R R S T)
-  obtain ⟨ξ, hξ⟩ := (dualTensorHomEquiv S Ω[S⁄R] T).surjective E'
+  obtain ⟨ξ, hξ⟩ := h E'
   obtain ⟨s, rfl⟩ := TensorProduct.exists_finset ξ
   have hE : E = ∑ p ∈ s, p.2 • ((Algebra.linearMap S T).compDer
       (p.1.compDer (KaehlerDifferential.D R S))).extendOfFormallyEtale T := by
     refine eq_of_formallyUnramified (S := S) fun a ↦ ?_
     have hE' : E (algebraMap S T a) = E' (KaehlerDifferential.D R S a) := by simp [E']
     rw [hE', ← hξ, map_sum]
-    simp [dualTensorHomEquiv_tmul, Algebra.smul_def, mul_comm]
+    simp [dualTensorHom_apply, Algebra.smul_def, mul_comm]
   rw [hE]
   exact Submodule.sum_mem _ fun p _ ↦
     Submodule.smul_mem _ _ (Submodule.subset_span ⟨p.1.compDer (KaehlerDifferential.D R S), rfl⟩)
+
+open scoped TensorProduct in
+/-- If `T` is flat and formally étale over `S` and `Ω[S⁄R]` is finitely presented over `S`, the
+extensions to `T` of the `R`-derivations of `S` span the `R`-derivations of `T` over `T`. -/
+theorem span_range_extendOfFormallyEtale_eq_top [Module.Flat S T]
+    [Module.FinitePresentation S Ω[S⁄R]] :
+    Submodule.span T (Set.range fun D : Derivation R S S ↦
+      ((Algebra.linearMap S T).compDer D).extendOfFormallyEtale T) = ⊤ := by
+  refine span_range_extendOfFormallyEtale_eq_top_of_surjective fun f ↦ ?_
+  have hbc := Module.FinitePresentation.isBaseChange_map S Ω[S⁄R] S T
+  let g : (T ⊗[S] Ω[S⁄R]) →ₗ[T] (T ⊗[S] S) :=
+    (TensorProduct.AlgebraTensorModule.rid S T T).symm.toLinearMap.comp
+      (f.liftBaseChange T)
+  obtain ⟨ξ, hξ⟩ := hbc.equiv.surjective g
+  refine ⟨TensorProduct.comm S T (Module.Dual S Ω[S⁄R]) ξ, LinearMap.ext fun ω ↦ ?_⟩
+  have hval : ∀ z : T ⊗[S] Module.Dual S Ω[S⁄R],
+      dualTensorHom S Ω[S⁄R] T (TensorProduct.comm S T (Module.Dual S Ω[S⁄R]) z) ω =
+        TensorProduct.AlgebraTensorModule.rid S T T (hbc.equiv z (1 ⊗ₜ[S] ω)) := by
+    intro z
+    induction z using TensorProduct.inductionOn with
+    | tmul t φ =>
+      simp [dualTensorHom_apply, IsBaseChange.equiv_tmul, LinearMap.baseChangeHom_apply,
+        Algebra.smul_def, mul_comm]
+    | add x y hx hy => simp [hx, hy]
+  rw [hval, hξ]
+  simp [g]
+
+/-- If `Ω[S⁄R]` is finite projective, the extensions to a formally étale `S`-algebra `T` of the
+`R`-derivations of `S` span the `R`-derivations of `T` over `T` (without assuming flatness). -/
+theorem span_range_extendOfFormallyEtale_eq_top_of_projective [Module.Finite S Ω[S⁄R]]
+    [Module.Projective S Ω[S⁄R]] :
+    Submodule.span T (Set.range fun D : Derivation R S S ↦
+      ((Algebra.linearMap S T).compDer D).extendOfFormallyEtale T) = ⊤ :=
+  span_range_extendOfFormallyEtale_eq_top_of_surjective (dualTensorHomEquiv S Ω[S⁄R] T).surjective
 
 end Etale
 
