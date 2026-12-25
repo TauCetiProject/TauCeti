@@ -37,14 +37,19 @@ pairwise orthogonal, by Stembridge's Claim 4 applied to the rational root system
 two roots of one orbit is a root. In the excluded case `²A₂ₙ` the orbits `{α, ρ α}` with
 `α + ρ α` a root are exactly those with `⟨α, (ρ α)^∨⟩ ≠ 0`.
 
-The last section treats an orbit containing two roots `α` and `β` whose sum is a root. Then the
-type is `A₂ₙ`, which is simply laced, and `σ` is its chain reversal, an involution; and the sum of
-two roots exchanged by `ρ` is fixed by `ρ`
-(`TauCeti.DynkinType.diagramRootPerm_eq_self_of_root_eq_add`). These are the classes
-`{α, ρ α, α + ρ α}` of type `A₂` of the twisted root system of type `²A₂ₙ`. Such a class contains no
-further root, and it is a fibre of the orbit sum `RootPairing.orbitSum`: for an involution `σ`
-the sum `α + ρ α` determines the pair `{α, ρ α}`
-(`RootPairing.eq_or_eq_indexEquiv_of_root_add_root_eq`).
+The section "Orbits containing two roots whose sum is a root" treats an orbit containing two
+roots `α` and `β` whose sum is a root. Then the type is `A₂ₙ`, which is simply laced, and `σ` is
+its chain reversal, an involution; and the sum of two roots exchanged by `ρ` is fixed by `ρ`
+(`RootPairing.indexEquiv_eq_self_of_root_eq_add`). These are the classes `{α, ρ α, α + ρ α}` of
+type `A₂` of the twisted root system of type `²A₂ₙ`.
+
+The final two sections treat the symmetries `σ` with `σ ^ 2 = 1` and describe the classes of the
+twisted root system. For such a symmetry a class `{α, ρ α, α + ρ α}` contains no further root, and
+it is a fibre of the orbit sum `RootPairing.orbitSum`: the sum `α + ρ α` determines the pair
+`{α, ρ α}` (`RootPairing.eq_or_eq_indexEquiv_of_root_add_root_eq`). For every diagram symmetry,
+the set consisting of the orbit of a root `α` and of the root `α + ρ α`, if it is one, is the
+orbit of `α` or `{α, ρ α, α + ρ α}`. This set is the class of `α`, unless `α` is itself a sum
+`β + ρ β` with `ρ β ≠ β`: then the set is `{α}`, a proper subset of the class `{β, ρ β, α}`.
 
 ## Main results
 
@@ -82,16 +87,13 @@ the sum `α + ρ α` determines the pair `{α, ρ α}`
   `TauCeti.DynkinType.sq_eq_one_of_sameCycle_of_root_add_root_mem_range_root`: a diagram
   symmetry with two non-orthogonal roots in one orbit is the chain reversal of type `A₂ₙ`, an
   involution.
-* `TauCeti.DynkinType.cartanMatrix_eq_zero_of_sameCycle_or_sq_eq_one`: every diagram symmetry
-  of a valid type has pairwise non-adjacent node cycles or is an involution.
 * `TauCeti.DynkinType.ofPred_sameCycle_or_root_eq_add_eq_of_notMem_range_root`,
   `TauCeti.DynkinType.ofPred_sameCycle_or_root_eq_add_eq_of_root_eq_add`: the orbit of `α`,
   together with the root `α + ρ α` if it is one, is the orbit when `α + ρ α` is not a root, and
   `{α, ρ α, γ}` when `α + ρ α` is a root `γ`.
-* `TauCeti.DynkinType.involutive_diagramRootPerm`,
-  `TauCeti.DynkinType.orbitSum_diagramAut_eq_iff_of_ne`: for a diagram symmetry `σ` with
-  `σ ^ 2 = 1`, the root permutation `ρ` is an involution, and the roots with the same orbit sum
-  as a root `α` with `ρ α ≠ α` are `α`, `ρ α` and the root `α + ρ α`, if it is one.
+* `TauCeti.DynkinType.orbitSum_diagramAut_eq_iff_of_ne`: for a diagram symmetry `σ` with
+  `σ ^ 2 = 1`, the roots with the same orbit sum as a root `α` with `ρ α ≠ α` are `α`, `ρ α` and
+  the root `α + ρ α`, if it is one.
 
 ## References
 
@@ -311,20 +313,6 @@ theorem exists_eq_A_even_of_sameCycle_of_pairing_ne_zero (hσ : σ ∈ t.diagram
     (isSimplyLaced_of_sameCycle_of_ne ht hσ h hne) hσ).resolve_left fun horth =>
       hpair (pairing_eq_zero_of_sameCycle ht hσ horth h hne)
 
-include ht in
-/-- **Every diagram symmetry has pairwise non-adjacent node cycles or is an involution.** The
-involutions with two adjacent nodes in one cycle are the chain reversals of type `A₂ₙ`. -/
-theorem cartanMatrix_eq_zero_of_sameCycle_or_sq_eq_one (hσ : σ ∈ t.diagramSymmetry) :
-    (∀ i j : Fin t.rank, σ.SameCycle i j → i ≠ j → t.cartanMatrix i j = 0) ∨ σ ^ 2 = 1 := by
-  by_cases hsl : t.IsSimplyLaced
-  · refine (cartanMatrix_eq_zero_of_sameCycle_or_eq_A_even ht hsl hσ).imp_right ?_
-    rintro ⟨n, -, -, hrev⟩
-    refine Equiv.Perm.ext fun i => ?_
-    rw [pow_two, Equiv.Perm.mul_apply, hrev, hrev, Fin.rev_rev, Equiv.Perm.one_apply]
-  · obtain rfl : σ = 1 := by
-      simpa only [diagramSymmetry_eq_bot_of_not_isSimplyLaced hsl, Subgroup.mem_bot] using hσ
-    exact .inr (one_pow 2)
-
 /-- **A diagram symmetry with two roots in one orbit whose sum is a root is an involution.** -/
 theorem sq_eq_one_of_sameCycle_of_root_add_root_mem_range_root (hσ : σ ∈ t.diagramSymmetry)
     {α β : Fin t.numRoots} (h : (diagramRootPerm ht hσ).SameCycle α β)
@@ -334,11 +322,6 @@ theorem sq_eq_one_of_sameCycle_of_root_add_root_mem_range_root (hσ : σ ∈ t.d
     root_add_root_notMem_range_root_of_sameCycle ht hσ horth h hmem
 
 /-! ## Involutions -/
-
-/-- The root permutation of a diagram symmetry `σ` with `σ ^ 2 = 1` is an involution. -/
-theorem involutive_diagramRootPerm (hσ : σ ∈ t.diagramSymmetry) (hσ2 : σ ^ 2 = 1) :
-    Function.Involutive (diagramRootPerm ht hσ) := fun α => by
-  simpa [pow_two] using Equiv.Perm.congr_fun (diagramRootPerm_pow_eq_one ht hσ hσ2) α
 
 /-- **The roots with the orbit sum of a root moved by a diagram symmetry of order two.** Let `ρ`
 be the root permutation of a diagram symmetry `σ` with `σ ^ 2 = 1`, and let `α` be a root with
@@ -352,7 +335,6 @@ theorem orbitSum_diagramAut_eq_iff_of_ne (hσ : σ ∈ t.diagramSymmetry) (hσ2 
       δ = α ∨ δ = diagramRootPerm ht hσ α ∨
         (t.simplyConnectedRootDatum ht).root δ = (t.simplyConnectedRootDatum ht).root α +
           (t.simplyConnectedRootDatum ht).root (diagramRootPerm ht hσ α) := by
-  have := isReduced_simplyConnectedRootDatum t ht
   have key := RootPairing.orbitSum_eq_orbitSum_iff_of_indexEquiv_ne (i := α) (j := δ)
     (diagramAut_indexEquiv_mem_support ht hσ)
     (by rw [diagramAut_indexEquiv]; exact involutive_diagramRootPerm ht hσ hσ2)
@@ -361,10 +343,13 @@ theorem orbitSum_diagramAut_eq_iff_of_ne (hσ : σ ∈ t.diagramSymmetry) (hσ2 
 
 /-! ## The classes of the twisted root system
 
-The class of a root `α` of the twisted root system of a diagram symmetry is the orbit of `α` under
-the root permutation `ρ`, enlarged by the root `α + ρ α` when it is one. -/
+Let `ρ` be the root permutation of a diagram symmetry, and let `α` be a root that is not a sum
+`β + ρ β` with `ρ β ≠ β`. The class of `α` in the twisted root system is the orbit of `α` under
+`ρ`, enlarged by the root `α + ρ α` when it is one. For a root `γ = β + ρ β` with `ρ β ≠ β` this
+set is `{γ}`, a proper subset of the class `{β, ρ β, γ}` of `γ`. -/
 
-/-- **The class of a root whose sum with its image is not a root is its orbit.** -/
+/-- **The orbit of a root whose sum with its image is not a root.** If `α + ρ α` is not a root,
+the orbit of `α` together with the root `α + ρ α`, if it is one, is the orbit of `α`. -/
 theorem ofPred_sameCycle_or_root_eq_add_eq_of_notMem_range_root (hσ : σ ∈ t.diagramSymmetry)
     {α : Fin t.numRoots}
     (h : (t.simplyConnectedRootDatum ht).root α +

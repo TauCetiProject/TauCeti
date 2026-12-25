@@ -57,8 +57,6 @@ The group of node permutations that the construction consumes is
   Bourbaki numbering of the simple roots.
 * `TauCeti.DynkinType.root_diagramRootPerm` and `TauCeti.DynkinType.coroot_diagramRootPerm`: every
   root and coroot has its coordinates permuted by `σ`.
-* `TauCeti.DynkinType.diagramRootPerm_eq_self_of_root_eq_add`: the sum of two roots exchanged by
-  the induced permutation is fixed by it.
 * `TauCeti.DynkinType.eq_diagramAut`: an automorphism of the pinned datum whose weight map is the
   coordinate permutation is the diagram automorphism, so the construction is the unique such
   automorphism.
@@ -67,6 +65,8 @@ The group of node permutations that the construction consumes is
 * `TauCeti.DynkinType.diagramAut_pow_eq_one`, `TauCeti.DynkinType.diagramRootPerm_pow_eq_one`: a
   node permutation of finite order induces an automorphism, and a permutation of the root
   enumeration, of the same finite order relation.
+* `TauCeti.DynkinType.involutive_diagramRootPerm`: for a node permutation `σ` with `σ ^ 2 = 1`,
+  the permutation of the root enumeration is an involution.
 
 ## References
 
@@ -160,21 +160,6 @@ of the Cartan matrix. -/
   simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply,
     root_rationalRootSystem] at this
   exact_mod_cast this.symm
-
-/-- **The sum of two roots exchanged by a diagram symmetry is fixed by it.** -/
-theorem diagramRootPerm_eq_self_of_root_eq_add (hσ : σ ∈ t.diagramSymmetry)
-    {α β γ : Fin t.numRoots}
-    (hγ : (t.simplyConnectedRootDatum ht).root γ =
-      (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root β)
-    (hα : diagramRootPerm ht hσ α = β) (hβ : diagramRootPerm ht hσ β = α) :
-    diagramRootPerm ht hσ γ = γ := by
-  apply (t.simplyConnectedRootDatum ht).root.injective
-  have hadd : (t.simplyConnectedRootDatum ht).root (diagramRootPerm ht hσ γ) =
-      (t.simplyConnectedRootDatum ht).root (diagramRootPerm ht hσ α) +
-        (t.simplyConnectedRootDatum ht).root (diagramRootPerm ht hσ β) := by
-    ext j
-    simpa only [root_diagramRootPerm, Pi.add_apply] using congrFun hγ (σ.symm j)
-  rw [hadd, hα, hβ, hγ, add_comm]
 
 /-- The *inverse* of the coweight equivalence of the rational automorphism is precomposition with
 `σ⁻¹`, so it permutes the simple coroots, the standard basis of the cocharacter lattice, by `σ`.
@@ -453,6 +438,11 @@ theorem diagramRootPerm_pow_eq_one (hσ : σ ∈ t.diagramSymmetry) {n : ℕ} (h
     exact diagramRootPerm_one ht
   rw [← diagramRootPerm_pow]
   exact aux _ hn
+
+/-- The root permutation of a diagram symmetry `σ` with `σ ^ 2 = 1` is an involution. -/
+theorem involutive_diagramRootPerm (hσ : σ ∈ t.diagramSymmetry) (hσ2 : σ ^ 2 = 1) :
+    Function.Involutive (diagramRootPerm ht hσ) := fun α => by
+  simpa [pow_two] using Equiv.Perm.congr_fun (diagramRootPerm_pow_eq_one ht hσ hσ2) α
 
 /-- The diagram automorphism attached to the inverse node permutation is the inverse
 automorphism. -/

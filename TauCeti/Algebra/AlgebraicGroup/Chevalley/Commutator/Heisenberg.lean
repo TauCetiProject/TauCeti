@@ -147,6 +147,24 @@ theorem range_heisenbergHom (hN : IsUnit ((t.structureConstant ht α β : ℤ) :
         AddMonoidHom.coe_mulLeft]
       rw [← mul_assoc, hc, one_mul, ofAdd_toAdd]
 
+/-- The parameters of the ordered product `x_β(y) * x_α(x) * x_γ(N z)` along the roots `β`, `α`
+and `γ`, as a function of the root. -/
+private noncomputable def heisenbergParam (ht : t.Valid) (α β : Fin t.numRoots) (A : Type v)
+    [CommRing A] (a : HeisenbergGroup A) (δ : Fin t.numRoots) : A :=
+  if δ = β then a.y else if δ = α then a.x else (t.structureConstant ht α β : A) * a.z
+
+/-- The image of an element of the Heisenberg group of two roots is the ordered product along
+`β`, `α` and `γ` with the parameters `heisenbergParam`. -/
+private theorem list_prod_map_rootSubgroupPoints_heisenbergParam (a : HeisenbergGroup A) :
+    ([β, α, γ].map fun δ =>
+      D.rootSubgroupPoints δ A (ofAdd (heisenbergParam ht α β A a δ))).prod =
+        D.heisenbergHom hγ hα hβ A a := by
+  have := t.isReduced_simplyConnectedRootDatum ht
+  obtain ⟨⟨hβα, hβγ⟩, hαγ⟩ : (β ≠ α ∧ β ≠ γ) ∧ α ≠ γ := by
+    simpa using TauCeti.nodup_of_root_eq_add (hγ.trans (add_comm _ _))
+  rw [D.heisenbergHom_apply]
+  simp [heisenbergParam, hβα.symm, hβγ.symm, hαγ.symm, mul_assoc]
+
 /-- **The elements of the Heisenberg group of two roots are the ordered products along the three
 roots.** If the structure constant `N_{α,β}` is invertible in `A`, the range of the homomorphism
 `(x, y, z) ↦ x_β(y) * x_α(x) * x_γ(N z)` consists of the ordered products
@@ -155,17 +173,10 @@ theorem mem_range_heisenbergHom_iff_exists_list_prod
     (hN : IsUnit ((t.structureConstant ht α β : ℤ) : A)) {g : D.points A} :
     g ∈ (D.heisenbergHom hγ hα hβ A).range ↔ ∃ u : Fin t.numRoots → A,
       ([β, α, γ].map fun δ => D.rootSubgroupPoints δ A (ofAdd (u δ))).prod = g := by
-  classical
-  have := t.isReduced_simplyConnectedRootDatum ht
-  obtain ⟨⟨hβα, hβγ⟩, hαγ⟩ : (β ≠ α ∧ β ≠ γ) ∧ α ≠ γ := by
-    simpa using TauCeti.nodup_of_root_eq_add (hγ.trans (add_comm _ _))
   obtain ⟨c, hc⟩ := hN.exists_right_inv
   constructor
   · rintro ⟨a, rfl⟩
-    refine ⟨fun δ => if δ = β then a.y else if δ = α then a.x else
-      (t.structureConstant ht α β : A) * a.z, ?_⟩
-    rw [D.heisenbergHom_apply]
-    simp [hβα.symm, hβγ.symm, hαγ.symm, mul_assoc]
+    exact ⟨_, D.list_prod_map_rootSubgroupPoints_heisenbergParam hγ hα hβ A a⟩
   · rintro ⟨u, rfl⟩
     refine ⟨⟨u α, u β, c * u γ⟩, ?_⟩
     rw [D.heisenbergHom_apply, ← mul_assoc, hc, one_mul]
@@ -214,28 +225,19 @@ theorem heisenbergHom_injective (hN : IsLeftRegular ((t.structureConstant ht α 
   have hdγ : 0 < degree ((t.simplyConnectedRootDatum ht).root γ) := by
     rw [hγ, map_add]
     exact add_pos hdα hdβ
-  -- The three roots are distinct: `γ` has larger degree than `α` and `β`.
-  have hγα : γ ≠ α := fun h => by
-    rw [h, left_eq_add] at hγ
-    exact hdβ.ne' (by rw [hγ, map_zero])
-  have hγβ : γ ≠ β := fun h => by
-    rw [h, right_eq_add] at hγ
-    exact hdα.ne' (by rw [hγ, map_zero])
-  have hαβ : α ≠ β := ((RootPairing.IsReduced.linearIndependent_iff _).mp hli).1
+  -- The three roots are distinct, so the parameters of the ordered product are determined.
+  have hnodup : [β, α, γ].Nodup := TauCeti.nodup_of_root_eq_add (hγ.trans (add_comm _ _))
+  obtain ⟨⟨hβα, hβγ⟩, hαγ⟩ : (β ≠ α ∧ β ≠ γ) ∧ α ≠ γ := by simpa using hnodup
   intro a b hab
-  let u (c : HeisenbergGroup A) (δ : Fin t.numRoots) : A :=
-    if δ = β then c.y else if δ = α then c.x else (t.structureConstant ht α β : A) * c.z
-  have hu (c : HeisenbergGroup A) :
-      ([β, α, γ].map fun δ => D.rootSubgroupPoints δ A (ofAdd (u c δ))).prod =
-        D.heisenbergHom hγ hα hβ A c := by
-    simp [u, heisenbergHom_apply, hαβ, hγα, hγβ, mul_assoc]
-  have h := (D.list_prod_map_rootSubgroupPoints_inj_of_degree A (l := [β, α, γ])
-    (by simp [hαβ.symm, hγα.symm, hγβ.symm]) degree
-    (by simp [hdα, hdβ, hdγ]) (u := u a) (v := u b)).mp (by rw [hu, hu, hab])
+  have h := (D.list_prod_map_rootSubgroupPoints_inj_of_degree A hnodup degree
+    (by simp [hdα, hdβ, hdγ]) (u := heisenbergParam ht α β A a)
+    (v := heisenbergParam ht α β A b)).mp (by
+      rw [D.list_prod_map_rootSubgroupPoints_heisenbergParam hγ hα hβ,
+        D.list_prod_map_rootSubgroupPoints_heisenbergParam hγ hα hβ, hab])
   have hx := h α (by simp)
   have hy := h β (by simp)
   have hz := h γ (by simp)
-  simp only [u, hαβ, hγα, hγβ, ↓reduceIte] at hx hy hz
+  simp only [heisenbergParam, hβα.symm, hβγ.symm, hαγ.symm, ↓reduceIte] at hx hy hz
   exact HeisenbergGroup.ext hx hy (hN hz)
 
 end TauCeti.DynkinType.ChevalleyDatum

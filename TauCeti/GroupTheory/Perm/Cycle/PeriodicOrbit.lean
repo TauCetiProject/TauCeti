@@ -8,7 +8,6 @@ module
 public import Mathlib.Dynamics.PeriodicPts.Lemmas
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 import Mathlib.GroupTheory.GroupAction.Period
-import TauCeti.Data.Setoid.ClassList
 
 /-!
 # The periodic orbit of a point under a permutation of a finite type
@@ -28,11 +27,6 @@ by the iterates of `a` below its minimal period.
   the members of the list `[a, σ a, …, σ^(k - 1) a]` are the points on the cycle of `a`.
 * `Equiv.Perm.SameCycle.mem_of_forall_apply_mem`: a set mapped into itself by a permutation of
   a finite type contains the cycle of each of its elements.
-* `Equiv.Perm.exists_nodup_flatten_forall_mem_iff_sameCycle`: a set mapped into itself by a
-  permutation of a finite type is enumerated without repetitions by a list of lists, one for
-  each cycle meeting it. This turns a statement about the cycles of `σ` in the set into one
-  about an ordered partition of the set, as needed for ordered products in a noncommutative
-  group. It is the case of the cycle relation of `Setoid.exists_nodup_flatten_forall_mem_iff`.
 * `Equiv.Perm.exists_minimalPeriod_eq_succ`,
   `Equiv.Perm.pow_apply_ne_self_of_pos_of_lt_minimalPeriod`: under a permutation of a finite
   type every point has positive minimal period, and does not return to itself before it.
@@ -85,24 +79,5 @@ theorem SameCycle.mem_of_forall_apply_mem {s : Set α} (hs : ∀ a ∈ s, σ a �
   obtain ⟨i, rfl⟩ := h.exists_nat_pow_eq
   rw [← iterate_eq_pow]
   exact Set.MapsTo.iterate hs i ha
-
-/-- **Enumeration of the cycles meeting a stable set.** Let `σ` be a permutation of a finite type
-and `s` a set mapped into itself by `σ`. There is a list of lists `L` whose concatenation
-enumerates the elements of `s` without repetitions and each of whose members enumerates the cycle
-of `σ` through one of its elements. -/
-theorem exists_nodup_flatten_forall_mem_iff_sameCycle (σ : Perm α) {s : Set α}
-    (hs : ∀ a ∈ s, σ a ∈ s) :
-    ∃ L : List (List α), L.flatten.Nodup ∧ (∀ a, a ∈ L.flatten ↔ a ∈ s) ∧
-      ∀ l ∈ L, ∃ a ∈ s, ∀ b, b ∈ l ↔ σ.SameCycle a b := by
-  classical
-  cases nonempty_fintype α
-  -- Enumerate `s` class by class for the cycle relation.
-  obtain ⟨L, hL, hLs, hLenum⟩ := (SameCycle.setoid σ).exists_nodup_flatten_forall_mem_iff
-    (s := s) (enum := fun a => (Finset.univ.filter (σ.SameCycle a)).toList)
-    (fun a ha b h => SameCycle.mem_of_forall_apply_mem hs h ha) (fun a _ => Finset.nodup_toList _)
-    (fun a _ b => Finset.mem_toList.trans (Finset.mem_filter_univ b))
-  refine ⟨L, hL, hLs, fun l hl => ?_⟩
-  obtain ⟨a, ha, rfl⟩ := hLenum l hl
-  exact ⟨a, ha, fun b => by simp⟩
 
 end Equiv.Perm

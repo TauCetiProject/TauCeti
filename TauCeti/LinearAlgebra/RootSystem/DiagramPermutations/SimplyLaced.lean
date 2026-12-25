@@ -11,6 +11,7 @@ import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.GroupTheory.Perm.Fin
 import TauCeti.LinearAlgebra.Matrix.Cartan.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.NonSimplyLaced
 
 /-!
 # Classification and cycle orthogonality of simply-laced diagram symmetries
@@ -43,6 +44,9 @@ the cycle-orthogonality dichotomy that governs diagram folding of irreducible ro
   `σ = graphPermA (2 * m)`, in which case `{m - 1, m}` is the unique non-orthogonal `σ`-orbit
   (`TauCeti.DynkinType.cartanMatrix_eq_zero_of_sameCycle_or_eq_A_even`,
   `TauCeti.DynkinType.cartanMatrix_A_even_graphPermA_eq_zero_iff`).
+  Consequently every diagram symmetry of a valid type, simply laced or not, has pairwise
+  non-adjacent node cycles or is an involution
+  (`TauCeti.DynkinType.cartanMatrix_eq_zero_of_sameCycle_or_sq_eq_one`).
 
 ## References
 
@@ -518,5 +522,19 @@ theorem cartanMatrix_eq_zero_of_sameCycle_or_eq_A_even {t : DynkinType} (ht : t.
       · exact Or.inl fun i j hcycle hne ↦
           cartanMatrix_A_eq_zero_of_sameCycle_of_odd hodd (graphPermA_mem_diagramSymmetry n)
             hcycle hne
+
+/-- **Every diagram symmetry has pairwise non-adjacent node cycles or is an involution.** The
+involutions with two adjacent nodes in one cycle are the chain reversals of type `A₂ₙ`. -/
+theorem cartanMatrix_eq_zero_of_sameCycle_or_sq_eq_one {t : DynkinType} (ht : t.Valid)
+    {σ : Equiv.Perm (Fin t.rank)} (hσ : σ ∈ t.diagramSymmetry) :
+    (∀ i j : Fin t.rank, σ.SameCycle i j → i ≠ j → t.cartanMatrix i j = 0) ∨ σ ^ 2 = 1 := by
+  by_cases hsl : t.IsSimplyLaced
+  · refine (cartanMatrix_eq_zero_of_sameCycle_or_eq_A_even ht hsl hσ).imp_right ?_
+    rintro ⟨n, -, -, hrev⟩
+    refine Equiv.Perm.ext fun i => ?_
+    rw [pow_two, Equiv.Perm.mul_apply, hrev, hrev, Fin.rev_rev, Equiv.Perm.one_apply]
+  · obtain rfl : σ = 1 := by
+      simpa only [diagramSymmetry_eq_bot_of_not_isSimplyLaced hsl, Subgroup.mem_bot] using hσ
+    exact .inr (one_pow 2)
 
 end TauCeti.DynkinType
