@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.Diffeomorph
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.TangentCone.Real
+import TauCeti.Data.Set.InjOnUnion
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Instances.AddCircle.Annulus
@@ -146,10 +147,8 @@ theorem IsStripDiffeomorph.exists_diffeomorph_eqOn {n : ℕ∞} (hn : 1 ≤ n) (
       exact ⟨.refl ℝ _, rfl⟩
   have hbij : Bijective g := by
     have h := hf.bijOn.congr hgS.symm
-    have h' := (bijOn_id Sᶜ).congr hgSc.symm
-    rw [← bijOn_univ, ← union_compl_self S]
-    refine h.union h' ((injOn_union disjoint_compl_right).2 ⟨h.injOn, h'.injOn, ?_⟩)
-    exact fun p hp q hq hpq ↦ h'.mapsTo hq (hpq ▸ h.mapsTo hp)
+    refine bijective_id.bijective_of_eqOn_compl hgSc Subset.rfl h.injOn ?_ ?_ <;> rw [image_id]
+    exacts [h.mapsTo, h.surjOn.trans (image_subset_range g S)]
   have hloc : IsLocalDiffeomorph 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) n g := fun p ↦
     isLocalDiffeomorphAt_of_fderiv_eq hgc.contDiffOn isOpen_univ (mem_univ p)
       (by exact_mod_cast hn) (hginv p).choose_spec
