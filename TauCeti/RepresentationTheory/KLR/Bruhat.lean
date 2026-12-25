@@ -81,7 +81,10 @@ def bruhatFiltration (w : Equiv.Perm (Fin n)) : Submodule k (QuiverHeckeAlgebra 
       (permCoxeterSystem n).BruhatLE ((permCoxeterSystem n).demazureProd τ) w ∧
         (τ.map psi).prod * polynomialFamilyMap P n f = z}
 
-private theorem bruhatFiltration_le_iff {w : Equiv.Perm (Fin n)}
+/-- A Bruhat filtration piece is contained in a submodule exactly when the submodule contains
+every product of a crossing word with Demazure product Bruhat-below the bound and a polynomial
+family on its right. -/
+theorem bruhatFiltration_le_iff {w : Equiv.Perm (Fin n)}
     {N : Submodule k (QuiverHeckeAlgebra P n)} :
     bruhatFiltration P w ≤ N ↔
       ∀ (τ : List (Fin (n - 1))) (f : (Fin n → I) → MvPolynomial (Fin n) k),
