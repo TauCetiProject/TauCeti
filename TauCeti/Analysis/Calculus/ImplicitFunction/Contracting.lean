@@ -29,6 +29,7 @@ Lemma 2.2 and Theorem A.1, here without continuity of the derivative.
 
 * `TauCeti.hasFDerivAt_fixedPointMap`: the derivative of the fixed point is
   `(1 - ∂₂Φ)⁻¹ ∘ ∂₁Φ`.
+* `TauCeti.fderiv_fixedPointMap_eq_add_comp`: this derivative solves `D = ∂₁Φ + ∂₂Φ ∘ D`.
 * `TauCeti.norm_fderiv_fixedPointMap_le`: for a contraction of constant `q`, the norm of
   this derivative is at most `‖∂₁Φ‖ / (1 - q)`.
 * `TauCeti.hasFDerivAt_comp_fixedPointMap` gives the derivative of a possibly vector-valued
@@ -132,6 +133,19 @@ theorem fderiv_fixedPointMap (hΦ : DifferentiableAt 𝕜 Φ (t, fixedPointMap �
       (1 - spatialFDeriv (𝕜 := 𝕜) Φ (fixedPointMap Φ hc t) t).inverse ∘L
         (fderiv 𝕜 Φ (t, fixedPointMap Φ hc t) ∘L .inl 𝕜 P X) :=
   (hasFDerivAt_fixedPointMap hc hΦ).fderiv
+
+/-- The derivative of the fixed point solves the linearized fixed-point equation
+`D = ∂₁Φ + ∂₂Φ ∘ D`, with both partial derivatives at the fixed point. -/
+theorem fderiv_fixedPointMap_eq_add_comp
+    (hΦ : DifferentiableAt 𝕜 Φ (t, fixedPointMap Φ hc t)) :
+    fderiv 𝕜 (fixedPointMap Φ hc) t =
+      fderiv 𝕜 Φ (t, fixedPointMap Φ hc t) ∘L .inl 𝕜 P X +
+        spatialFDeriv (𝕜 := 𝕜) Φ (fixedPointMap Φ hc t) t ∘L fderiv 𝕜 (fixedPointMap Φ hc) t := by
+  have h := HasFDerivAt.superposition (A := fun s x ↦ Φ (s, x)) hΦ.hasFDerivAt
+    (differentiableAt_fixedPointMap hc hΦ).hasFDerivAt
+  simp only [apply_fixedPointMap] at h
+  rw [spatialFDeriv_def]
+  exact h.fderiv
 
 /-- The sensitivity of the fixed point is bounded by the norm of the parameter derivative
 of the family times the amplification factor `1 / (1 - q)`. -/

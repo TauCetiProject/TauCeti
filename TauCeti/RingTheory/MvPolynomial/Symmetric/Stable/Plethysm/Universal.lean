@@ -169,7 +169,7 @@ theorem adams_lambda (h : Λ'.IsSpecial) {n : ℕ} (hn : n ≠ 0) (m : ℕ) (x :
     _ = φ ((symmetricFunction (binomial ℤ)).lambda m
           ((symmetricFunction (binomial ℤ)).adams n (DirectSum.of _ 1 (stableEsymm ℤ 1)))) := by
         congr 1
-        simpa only [coe_symmetricFunctionAdams, symmetricFunction_binomial_int_adams_apply] using
+        simpa only [coe_symmetricFunctionAdams, symmetricFunction_binomial_adams_apply] using
           (symmetricFunctionAdams (binomial ℤ) n).map_lambda m (DirectSum.of _ 1 (stableEsymm ℤ 1))
     _ = Λ'.lambda m (Λ'.adams n x) := by
         rw [PreLambdaHom.map_lambda, PreLambdaHom.map_adams, hx]

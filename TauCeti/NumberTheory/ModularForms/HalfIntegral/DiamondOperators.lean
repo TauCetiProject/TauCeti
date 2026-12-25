@@ -53,6 +53,7 @@ forms on `Γ₁(N)` as an internal direct sum. Since `-1 ∈ Γ₀(N)` acts triv
   multiplied-out transformation law.
 * `TauCeti.HalfIntegralForm.BoundedAtCusps.thetaSlash`: slashing by `g ∈ Γ₀(4)` preserves the
   cusp condition.
+* `TauCeti.HalfIntegralForm.diamondOp_neg_one`: the diamond operator `⟨-1⟩` is the identity.
 * `TauCeti.HalfIntegralForm.coe_diamondOp`: `⟨d⟩` is slashing by any `g ∈ Γ₀(N)` with lower-right
   entry `d` modulo `N`.
 * `TauCeti.HalfIntegralForm.mem_charSpace_iff_nebentypus`: the nebentypus transformation law.
@@ -234,6 +235,16 @@ theorem diamondOp_one (hN : 4 ∣ N) : diamondOp hN k 1 = LinearMap.id := by
   ext f : 1
   exact DFunLike.coe_injective ((coe_diamondOp hN 1 (map_one _) f).trans (by simp))
 
+/-- The diamond operator `⟨-1⟩` is the identity in half-integral weight: the lift `-I` fixes
+`ℍ`, and its theta automorphy factor is `1`. -/
+@[simp]
+theorem diamondOp_neg_one (hN : 4 ∣ N) : diamondOp hN k (-1) = LinearMap.id := by
+  ext f : 1
+  refine DFunLike.coe_injective ?_
+  rw [coe_diamondOp hN (Gamma0.negOne N) Gamma0Map_toHomUnits_negOne]
+  funext z
+  simp [Gamma0.coe_negOne, thetaSlash_apply, thetaAutomorphy_neg, thetaAutomorphy_one]
+
 /-- **Diamond operators compose**: `⟨d₁ d₂⟩ = ⟨d₁⟩ ∘ ⟨d₂⟩`. -/
 theorem diamondOp_mul (hN : 4 ∣ N) (d₁ d₂ : (ZMod N)ˣ) :
     diamondOp hN k (d₁ * d₂) = (diamondOp hN k d₁).comp (diamondOp hN k d₂) := by
@@ -283,6 +294,24 @@ theorem diamondOp_apply_of_mem_charSpace (hN : 4 ∣ N) {χ : DirichletCharacter
     {f : HalfIntegralForm k (Gamma1 N)} (hf : f ∈ charSpace hN k χ) (d : (ZMod N)ˣ) :
     diamondOp hN k d f = χ d • f :=
   (mem_charSpace_iff hN).mp hf d
+
+/-- The trivial-character space consists exactly of restrictions of forms on `Γ₀(N)`.
+This statement also applies to `N = 0`; no positive-level hypothesis is needed. -/
+theorem charSpace_one_eq_range (hN : 4 ∣ N) :
+    charSpace hN k 1 = LinearMap.range (restrict (k := k) (Gamma1_le_Gamma0 N)) := by
+  ext f
+  constructor
+  · intro hf
+    refine ⟨⟨f, f.holo, fun γ hγ ↦ ?_, f.bdd⟩, ext fun _ ↦ by simp⟩
+    refine thetaSlash_eq_self_iff.mp ?_
+    rw [← coe_diamondOp hN ⟨γ, hγ⟩ rfl,
+      diamondOp_apply_of_mem_charSpace hN hf, MulChar.one_apply_coe, one_smul]
+  · rintro ⟨g, rfl⟩
+    refine (mem_charSpace_iff hN).mpr fun d ↦ ?_
+    obtain ⟨γ, hγ⟩ := Gamma0Map_toHomUnits_surjective (N := N) d
+    apply DFunLike.coe_injective
+    rw [coe_diamondOp hN γ hγ, MulChar.one_apply_coe, one_smul, coe_restrict]
+    exact thetaSlash_eq_self g γ.property
 
 /-- **The nebentypus transformation law.** A form of weight `k + 1/2` on `Γ₁(N)` lies in
 `M_{k+1/2}(N, χ)` exactly when `f(γ z) = χ(d) j(γ, z)^{2k+1} f(z)` for every
