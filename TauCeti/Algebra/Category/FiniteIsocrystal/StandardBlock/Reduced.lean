@@ -145,7 +145,7 @@ noncomputable def standardBlockTensorReducedIsoOfMatrix (hσπ : σ π = π) {a 
   -- `a.den * b.den / (a + b).den = gcd * (lcm / (a + b).den)`; regroup the summands into `gcd`
   -- groups of `lcm / (a + b).den`, and each group is `D(t, lcm)`.
   piIsoPiPi _ (Rat.den_mul_den_div_den_add a b) ≪≫
-    piMapIso _ (standardBlockReducedPiIsoOfMatrix hσπ (Rat.add_eq_div_lcm a b) B hB hBσ) ≪≫
+    piMapIso (fun _ => standardBlockReducedPiIsoOfMatrix hσπ (Rat.add_eq_div_lcm a b) B hB hBσ) ≪≫
     standardBlockTensorIso hπ hσπ a.num b.num a.den b.den
 
 /-- Let `h = (a + b).den` and `g = lcm(a.den, b.den) / h`. The isomorphism

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Classification.Basic
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Splitting
-public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Reduced
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Simple
 public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Frobenius
 import TauCeti.RingTheory.Isocrystal.DecentBasis.LaurentSeries
@@ -56,7 +55,7 @@ ring `k⟦X⟧`.
 public section
 
 open CategoryTheory Function
-open scoped LaurentSeries MonoidalCategory PowerSeries
+open scoped LaurentSeries PowerSeries
 
 universe u
 

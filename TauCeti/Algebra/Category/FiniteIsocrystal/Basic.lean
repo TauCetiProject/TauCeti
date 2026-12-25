@@ -42,11 +42,11 @@ map again, while multiplying by an arbitrary scalar from `L` does not. So the mo
   equivalences.
 * `TauCeti.FiniteIsocrystal.pi`: the isocrystal on a finite product, with coordinatewise
   Frobenius, and `TauCeti.FiniteIsocrystal.isBilimitBicone`, which shows that it is a biproduct.
+* `TauCeti.FiniteIsocrystal.piMapIso`: the direct sum of a finite family of isomorphisms.
 * `TauCeti.FiniteIsocrystal.biproductIsoPi`: the chosen biproduct of a finite family is isomorphic
   to `TauCeti.FiniteIsocrystal.pi`.
 * `TauCeti.FiniteIsocrystal.piIsoPiPi`: `g * k` copies of an isocrystal, regrouped as `g` groups of
   `k` copies.
-* `TauCeti.FiniteIsocrystal.piMapIso`: the direct sum of `g` copies of an isomorphism.
 * `TauCeti.FiniteIsocrystal.endRingHom`: the embedding of the endomorphism `E`-algebra into the
   `L`-linear endomorphisms; its range consists of the Frobenius-intertwining endomorphisms.
 
@@ -475,6 +475,53 @@ def isBilimitBicone [Fintype ι] [DecidableEq ι] : (bicone D).IsBilimit :=
 
 end Pi
 
+section PiMapIso
+
+variable {ι : Type w} [Finite ι] {D D' : ι → FiniteIsocrystal.{max w u} σ}
+
+/-- The direct sum of a finite family of isomorphisms. -/
+def piMapIso (R : ∀ i, D i ≅ D' i) : pi D ≅ pi D' :=
+  isoMk (LinearEquiv.piCongrRight fun i => (isoEquivLinearEquiv (R i)).val) fun x => by
+    funext i
+    -- Both sides are the image of `Φ (x i)` under `R i`.
+    exact (congrArg (isoEquivLinearEquiv (R i)).val (piFrobenius_apply D x i)).trans
+      (((isoEquivLinearEquiv (R i)).property (x i)).trans
+        (piFrobenius_apply D' (fun j => (isoEquivLinearEquiv (R j)).val (x j)) i).symm)
+
+/-- `piMapIso R` applies `R i` in the coordinate `i`. -/
+@[simp]
+theorem piMapIso_hom_hom_apply (R : ∀ i, D i ≅ D' i) (x : ∀ i, D i) (i : ι) :
+    (piMapIso R).hom.hom x i = (R i).hom.hom (x i) := by
+  rw [piMapIso, isoMk_hom_hom]
+  exact isoEquivLinearEquiv_apply_coe_apply (R i) (x i)
+
+/-- `piMapIso R` applies `R i` in the summand `i`. -/
+@[simp]
+theorem piMapIso_hom_hom_single [DecidableEq ι] (R : ∀ i, D i ≅ D' i) (i : ι) (x : D i) :
+    (piMapIso R).hom.hom (Pi.single i x) = Pi.single i ((R i).hom.hom x) := by
+  funext j
+  rw [piMapIso_hom_hom_apply]
+  exact Pi.apply_single (fun j => (R j).hom.hom) (fun _ => map_zero _) i x j
+
+/-- The inverse of `piMapIso R` applies the inverse of `R i` in the coordinate `i`. -/
+@[simp]
+theorem piMapIso_inv_hom_apply (R : ∀ i, D i ≅ D' i) (y : ∀ i, D' i) (i : ι) :
+    (piMapIso R).inv.hom y i = (R i).inv.hom (y i) := by
+  rw [piMapIso, isoMk_inv_hom]
+  refine (LinearEquiv.symm_apply_eq (isoEquivLinearEquiv (R i)).val).2 ?_
+  rw [isoEquivLinearEquiv_apply_coe_apply]
+  exact (congrArg (fun f => f.hom (y i)) (R i).inv_hom_id).symm
+
+/-- The inverse of `piMapIso R` applies the inverse of `R i` in the summand `i`. -/
+@[simp]
+theorem piMapIso_inv_hom_single [DecidableEq ι] (R : ∀ i, D i ≅ D' i) (i : ι) (y : D' i) :
+    (piMapIso R).inv.hom (Pi.single i y) = Pi.single i ((R i).inv.hom y) := by
+  funext j
+  rw [piMapIso_inv_hom_apply]
+  exact Pi.apply_single (fun j => (R j).inv.hom) (fun _ => map_zero _) i y j
+
+end PiMapIso
+
 instance : HasFiniteBiproducts (FiniteIsocrystal.{u} σ) :=
   ⟨fun _ => ⟨fun D => .mk ⟨bicone.{0} D, isBilimitBicone.{0} D⟩⟩⟩
 
@@ -519,7 +566,7 @@ end BiproductIsoPi
 
 section Regroup
 
-variable (D : FiniteIsocrystal.{u} σ) {D' : FiniteIsocrystal.{u} σ} {n g k : ℕ}
+variable (D : FiniteIsocrystal.{u} σ) {n g k : ℕ}
 
 /-- The direct sum of `g * k` copies of `D` as the direct sum of `g` groups of `k` copies. The
 summand `j` is the summand `j % k` of the group `j / k`. -/
@@ -578,49 +625,6 @@ theorem piIsoPiPi_inv_hom_single (hn : n = g * k) (i : Fin g) (j : Fin k) (x : D
   rw [← h]
   exact congrArg (fun f => f.hom (Pi.single (Fin.cast hn.symm (finProdFinEquiv (i, j))) x))
     (piIsoPiPi D hn).hom_inv_id
-
-variable {D}
-
-/-- The direct sum of `g` copies of an isomorphism. -/
-noncomputable def piMapIso (g : ℕ) (R : D ≅ D') :
-    pi (fun _ : Fin g => D) ≅ pi (fun _ : Fin g => D') :=
-  (biproductIsoPi _).symm ≪≫ Limits.biproduct.mapIso (fun _ => R) ≪≫ biproductIsoPi _
-
-/-- `piMapIso g R` applies `R` in each coordinate. -/
-@[simp]
-theorem piMapIso_hom_hom_apply (R : D ≅ D') (x : Fin g → D) (i : Fin g) :
-    (piMapIso g R).hom.hom x i = R.hom.hom (x i) := by
-  have h : (piMapIso g R).hom ≫ piπ (fun _ : Fin g => D') i =
-      piπ (fun _ : Fin g => D) i ≫ R.hom := by
-    simp [piMapIso]
-  simpa using congrArg (fun f => f.hom x) h
-
-/-- `piMapIso g R` applies `R` in each summand. -/
-@[simp]
-theorem piMapIso_hom_hom_single (R : D ≅ D') (i : Fin g) (x : D) :
-    (piMapIso g R).hom.hom (Pi.single i x) = Pi.single i (R.hom.hom x) := by
-  have h : piι (fun _ : Fin g => D) i ≫ (piMapIso g R).hom =
-      R.hom ≫ piι (fun _ : Fin g => D') i := by
-    simp [piMapIso]
-  simpa using congrArg (fun f => f.hom x) h
-
-/-- The inverse of `piMapIso g R` applies the inverse of `R` in each coordinate. -/
-@[simp]
-theorem piMapIso_inv_hom_apply (R : D ≅ D') (y : Fin g → D') (i : Fin g) :
-    (piMapIso g R).inv.hom y i = R.inv.hom (y i) := by
-  have h : (piMapIso g R).inv ≫ piπ (fun _ : Fin g => D) i =
-      piπ (fun _ : Fin g => D') i ≫ R.inv := by
-    simp [piMapIso]
-  simpa using congrArg (fun f => f.hom y) h
-
-/-- The inverse of `piMapIso g R` applies the inverse of `R` in each summand. -/
-@[simp]
-theorem piMapIso_inv_hom_single (R : D ≅ D') (i : Fin g) (y : D') :
-    (piMapIso g R).inv.hom (Pi.single i y) = Pi.single i (R.inv.hom y) := by
-  have h : piι (fun _ : Fin g => D') i ≫ (piMapIso g R).inv =
-      R.inv ≫ piι (fun _ : Fin g => D) i := by
-    simp [piMapIso]
-  simpa using congrArg (fun f => f.hom y) h
 
 end Regroup
 
