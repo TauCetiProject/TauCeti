@@ -19,7 +19,8 @@ structure induced by `J`, is a complex line bundle over `Σ`. In Taubes's count 
 pseudoholomorphic curves a square-zero torus is labelled by the determinant signs of its normal
 Cauchy–Riemann operator twisted by the four real sign lines of `Σ`, and these operators are read in
 a smooth frame of `N_C`. This file shows that `N_C` has a continuous frame exactly for the
-square-zero tori; upgrading it to the smooth frame the operators need is not done here.
+square-zero tori; smooth frames over lattice tori are in
+`TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.FramedTorus`.
 
 * **Frames and the normal Chern number.** On a torus a complex line has a continuous nowhere
   vanishing section exactly when its first Chern number vanishes

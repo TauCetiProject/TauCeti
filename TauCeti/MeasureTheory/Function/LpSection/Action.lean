@@ -63,7 +63,9 @@ sections, for `B` an equivariant partially defined operator on `L²(E, μ)`
 
 * `TauCeti.IsometricBundleAction.coeFn_lpSectionRepresentation`: the action on representatives.
 * `TauCeti.IsometricBundleAction.lpSectionRepresentation_apply_toLp`: the action on the classes of
-  smooth sections whose moved sections are smooth.
+  smooth sections whose moved sections are smooth, and
+  `TauCeti.IsometricBundleAction.toLp_eq_lpSectionRepresentation_toLp_iff`: which smooth sections
+  have the moved class.
 * `TauCeti.IsometricBundleAction.norm_lpSectionRepresentation_apply`: each `π g` is an isometry,
   and `TauCeti.IsometricBundleAction.isUnitary_lpSectionRepresentation`: for `p = 2` the
   representation is unitary.
@@ -290,6 +292,20 @@ theorem lpSectionRepresentation_apply_toLp {g : G} {u v : Cₛ^∞⟮I; F, E⟯}
     Φ.coeFn_lpSectionRepresentation hμ g (ContMDiffSection.toLp p μ u),
     (hμ g⁻¹).quasiMeasurePreserving.ae (ContMDiffSection.coeFn_toLp p μ u)] with y h₁ h₂ h₃
   rw [h₁, h₂, h₃, huv]
+
+/-- **Recognising moved smooth sections in `Lᵖ`.** For a measure positive on nonempty open sets, if
+moving a smooth section `u` by `g` gives a smooth section, then the class in `Lᵖ` of a smooth
+section `v` is the class of `u` moved by `g` exactly when `v y = Φ g y (u (g⁻¹ • y))` for all
+`y`. -/
+theorem toLp_eq_lpSectionRepresentation_toLp_iff [μ.IsOpenPosMeasure] {g : G}
+    {u v : Cₛ^∞⟮I; F, E⟯} (hu : ∃ w : Cₛ^∞⟮I; F, E⟯, ∀ y, w y = Φ g y (u (g⁻¹ • y))) :
+    ContMDiffSection.toLp p μ v =
+        Φ.lpSectionRepresentation hμ p g (ContMDiffSection.toLp p μ u) ↔
+      ∀ y, v y = Φ g y (u (g⁻¹ • y)) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ (Φ.lpSectionRepresentation_apply_toLp hμ h).symm⟩
+  obtain ⟨w, hw⟩ := hu
+  rw [Φ.lpSectionRepresentation_apply_toLp hμ hw] at h
+  rwa [ContMDiffSection.toLp_injective p μ h]
 
 end TauCeti.IsometricBundleAction
 
