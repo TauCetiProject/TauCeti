@@ -184,18 +184,8 @@ theorem conjTranspose_blockFractionalLinear_sub (hg : g ∈ unitaryGroupOf (J n 
         blockFractionalLinear (g : Matrix (n ⊕ n) (n ⊕ n) R) z =
       (blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) z)⁻¹ᴴ * (zᴴ - z) *
         (blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) z)⁻¹ := by
-  have h := conjTranspose_blockDenom_mul_blockNum_sub hg z z
-  rw [blockFractionalLinear_def] at ⊢
-  generalize blockNum (g : Matrix (n ⊕ n) (n ⊕ n) R) z = P at h ⊢
-  generalize blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) z = Q at h ⊢
-  by_cases hz : IsUnit Q.det
-  swap
-  · simp [nonsing_inv_apply_not_isUnit _ hz]
-  have hQh : IsUnit Qᴴ.det := by rwa [det_conjTranspose, isUnit_star]
-  rw [← neg_sub z zᴴ, ← h, neg_sub, conjTranspose_mul, conjTranspose_nonsing_inv, Matrix.mul_sub,
-    Matrix.sub_mul]
-  simp only [Matrix.mul_assoc]
-  rw [mul_nonsing_inv _ hz, Matrix.mul_one, nonsing_inv_mul_cancel_left _ _ hQh]
+  rw [blockFractionalLinear_def, ← neg_sub z zᴴ, ← conjTranspose_blockDenom_mul_blockNum_sub hg z z,
+    Matrix.mul_neg, Matrix.neg_mul, ← mul_nonsing_inv_sub_conjTranspose, neg_sub]
 
 /-- For `g ∈ U(n, n)`, the automorphy factor `J(g, zᴴ)` is invertible exactly when `J(g, z)` is. -/
 theorem isUnit_det_blockDenom_conjTranspose_iff (hg : g ∈ unitaryGroupOf (J n R))
