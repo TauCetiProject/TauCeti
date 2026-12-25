@@ -32,7 +32,7 @@ The statements are the case of `Breve E` of the general results in
 
 * `TauCeti.MaxUnramifiedCompletion.mk_unitsMap_frobenius_eq_mk_iff`: two elements of `(Breve E)ˣ`
   are `σ`-conjugate if and only if they have the same valuation.
-* `Valuation.IsUniformizer.twistedConjClassesEquivInt_symm_apply`: the class that
+* `TauCeti.MaxUnramifiedCompletion.twistedConjClassesEquivInt_symm_apply`: the class that
   corresponds to `m` is the class of `ϖ ^ m`, for every uniformizer `ϖ` of `Breve E`.
 
 ## References
@@ -85,9 +85,9 @@ theorem coe_twistedConjClassesEquivInt_mk {b : (Breve E)ˣ} :
   (valuation (Breve E)).coe_twistedConjClassesEquivInt_mk _ _ b
 
 /-- The class that corresponds to `m` is the class of `ϖ ^ m`, for every uniformizer `ϖ`. -/
-theorem _root_.Valuation.IsUniformizer.twistedConjClassesEquivInt_symm_apply {ϖ : (Breve E)ˣ}
+theorem twistedConjClassesEquivInt_symm_apply {ϖ : (Breve E)ˣ}
     (hϖ : (valuation (Breve E)).IsUniformizer (ϖ : Breve E)) (m : ℤ) :
-    (TauCeti.MaxUnramifiedCompletion.twistedConjClassesEquivInt E).symm m =
+    (twistedConjClassesEquivInt E).symm m =
       TwistedConjClasses.mk _ (ϖ ^ m) :=
   (valuation (Breve E)).twistedConjClassesEquivInt_symm_apply _ _ hϖ m
 
