@@ -10,6 +10,7 @@ public import Mathlib.Topology.Order.LocalExtr
 public import TauCeti.Analysis.Calculus.ParametricFDeriv
 public import TauCeti.Analysis.PDE.Viscosity.Basic
 import TauCeti.Analysis.PDE.Viscosity.Consistency
+import TauCeti.Topology.Order.LocalExtr
 
 /-!
 # Viscosity solutions of the Hamilton–Jacobi equation `-∂ₜu + H(x, Dₓu) = 0`
@@ -27,7 +28,9 @@ at the final time.
 No regularity of `u` is assumed in these definitions. On an open set, a viscosity subsolution
 (supersolution) of the general first-order equation `F(z, u, Du) = 0` of
 `TauCeti.Analysis.PDE.Viscosity.Basic`, with `F(z, r, p) = -p(1, 0) + H(x, p ∘ (v ↦ (0, v)))`,
-is one of `-∂ₜu + H(x, Dₓu) = 0`. For `u` of class `C¹` and `Ω` open the definitions reduce to
+is one of `-∂ₜu + H(x, Dₓu) = 0`; on a finite-dimensional space the converse holds on every set,
+so the viscosity inequalities extend to test functions that are only `C¹` near the point, as
+doubling-of-variables arguments need. For `u` of class `C¹` and `Ω` open the definitions reduce to
 the pointwise equation and inequalities: testing with `φ = u` gives one direction, and the other
 is the consistency of the general predicates (`TauCeti.Analysis.PDE.Viscosity.Consistency`)
 transported along this bridge.
@@ -44,6 +47,8 @@ transported along this bridge.
 * `TauCeti.IsViscositySubsolution.isHamiltonJacobiViscositySubsolution` and its supersolution and
   solution counterparts: on an open set, a viscosity sub- (super-) solution of the general
   first-order equation with the evolution operator is one of `-∂ₜu + H(x, Dₓu) = 0`.
+* `TauCeti.IsHamiltonJacobiViscositySubsolution.isViscositySubsolution` and its supersolution and
+  solution counterparts: on a finite-dimensional space, the converse, on any set.
 * `TauCeti.IsHamiltonJacobiViscositySubsolution.neg_timeFDeriv_add_le_zero` and its
   supersolution counterpart: a `C¹` viscosity subsolution (supersolution) is a classical one.
 * `TauCeti.isHamiltonJacobiViscositySubsolution_of_differentiableOn` and its supersolution
@@ -181,6 +186,41 @@ theorem IsViscositySolution.isHamiltonJacobiViscositySolution (hΩ : IsOpen Ω)
       h.toIsViscositySubsolution.isHamiltonJacobiViscositySubsolution hΩ
     toIsHamiltonJacobiViscositySupersolution :=
       h.toIsViscositySupersolution.isHamiltonJacobiViscositySupersolution hΩ }
+
+/-- On a finite-dimensional space, a viscosity subsolution of `-∂ₜu + H(x, Dₓu) = 0` on `Ω` is a
+viscosity subsolution of the general first-order equation `F(z, u, Du) = 0` with
+`F(z, r, p) = -p(1, 0) + H(x, p ∘ (v ↦ (0, v)))` on `Ω`: the viscosity inequality also holds for
+test functions that are only `C¹` near the point. -/
+theorem IsHamiltonJacobiViscositySubsolution.isViscositySubsolution [FiniteDimensional ℝ E]
+    (h : IsHamiltonJacobiViscositySubsolution H Ω u) :
+    IsViscositySubsolution
+      (fun z _ p ↦ -p (1, 0) + H z.2 (p.comp (ContinuousLinearMap.inr ℝ ℝ E))) Ω u :=
+  isViscositySubsolution_iff_forall_contDiff.2 fun _ hz _ hφ hφu hlt ↦ by
+    simpa only [timeFDeriv_apply, spatialFDeriv_def, Prod.mk.eta] using
+      h.le_zero hφ hz ((isLocalMax_sub_of_eventually_lt hφu hlt).isLocalMaxOn Ω)
+
+/-- On a finite-dimensional space, a viscosity supersolution of `-∂ₜu + H(x, Dₓu) = 0` on `Ω` is a
+viscosity supersolution of the general first-order equation `F(z, u, Du) = 0` with
+`F(z, r, p) = -p(1, 0) + H(x, p ∘ (v ↦ (0, v)))` on `Ω`: the viscosity inequality also holds for
+test functions that are only `C¹` near the point. -/
+theorem IsHamiltonJacobiViscositySupersolution.isViscositySupersolution [FiniteDimensional ℝ E]
+    (h : IsHamiltonJacobiViscositySupersolution H Ω u) :
+    IsViscositySupersolution
+      (fun z _ p ↦ -p (1, 0) + H z.2 (p.comp (ContinuousLinearMap.inr ℝ ℝ E))) Ω u :=
+  isViscositySupersolution_iff_forall_contDiff.2 fun _ hz _ hφ hφu hlt ↦ by
+    simpa only [timeFDeriv_apply, spatialFDeriv_def, Prod.mk.eta] using
+      h.zero_le hφ hz ((isLocalMin_sub_of_eventually_lt hφu hlt).isLocalMinOn Ω)
+
+/-- On a finite-dimensional space, a viscosity solution of `-∂ₜu + H(x, Dₓu) = 0` on `Ω` is a
+viscosity solution of the general first-order equation `F(z, u, Du) = 0` with
+`F(z, r, p) = -p(1, 0) + H(x, p ∘ (v ↦ (0, v)))` on `Ω`. -/
+theorem IsHamiltonJacobiViscositySolution.isViscositySolution [FiniteDimensional ℝ E]
+    (h : IsHamiltonJacobiViscositySolution H Ω u) :
+    IsViscositySolution
+      (fun z _ p ↦ -p (1, 0) + H z.2 (p.comp (ContinuousLinearMap.inr ℝ ℝ E))) Ω u :=
+  { toIsViscositySubsolution := h.toIsHamiltonJacobiViscositySubsolution.isViscositySubsolution
+    toIsViscositySupersolution :=
+      h.toIsHamiltonJacobiViscositySupersolution.isViscositySupersolution }
 
 /-- On an open set `Ω`, a function differentiable on `Ω` with `-∂ₜu + H(x, Dₓu) ≤ 0` at every
 point of `Ω` is a viscosity subsolution there. -/

@@ -22,6 +22,9 @@ Mathlib has no `ContinuousSub` instance on `Π i, β i`.
 All these classes are propositions, so for `1 ≤ p` and normed factors these instances form no
 diamond with the ones coming from the normed structure on `PiLp p β`.
 
+Since `PiLp.homeomorph p β` is a homeomorphism, frontiers of sets described through the
+underlying function are computed there (`Set.frontier_preimage_ofLp`).
+
 Finally, `PiLp.continuous_sumElim_ofLp` extends the coordinates of a point of `PiLp p` by a fixed
 family on a second index type continuously; for instance `w ↦ (1, w)` on Euclidean space.
 -/
@@ -78,6 +81,13 @@ instance instContinuousSMul {R : Type*} [TopologicalSpace R] [∀ i, SMul R (β 
     [∀ i, ContinuousSMul R (β i)] : ContinuousSMul R (PiLp p β) :=
   (PiLp.homeomorph p β).isInducing.continuousSMul continuous_id fun {c x} ↦
     WithLp.ofLp_smul p c x
+
+/-- For every exponent, the frontier of a set of `PiLp p β` given by a condition on the
+underlying function is given by the frontier of that condition. -/
+theorem _root_.Set.frontier_preimage_ofLp (S : Set (Π i, β i)) :
+    frontier (WithLp.ofLp ⁻¹' S : Set (PiLp p β)) = WithLp.ofLp ⁻¹' frontier S := by
+  simpa only [← Homeomorph.coe_toEquiv, PiLp.toEquiv_homeomorph, Set.preimage,
+    WithLp.equiv_apply] using ((PiLp.homeomorph p β).preimage_frontier S).symm
 
 /-- For every exponent, extending the coordinates of a point of `PiLp p (fun _ : ι ↦ R)` by a fixed
 family `f` on a second index type `κ` gives a continuous map to `κ ⊕ ι → R`. For instance, the

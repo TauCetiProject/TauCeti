@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Data.Set.Image
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
@@ -50,12 +51,20 @@ cosets of `K_A` multiplicative over disjoint sets of places.
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_univ`: the level at all finite places is `K₀`.
 * `TauCeti.finiteAdelicUnitaryGroup.entry_mem_adicCompletionIntegers_of_mem_integralOn`: if
   `g ∈ K_A`, every entry of `g` is integral at every place `w ∈ A`.
+* `TauCeti.finiteAdelicUnitaryGroup.valued_det_eq_one_of_mem_integralOn`: if `g ∈ K_A`, its
+  determinant is a unit at every place of `A`.
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_union_preimage_conjPlace`: `K_{A ∪ conj A} = K_A`.
 * `TauCeti.finiteAdelicUnitaryGroup.supportedOn_le_integralOn_compl`: an element supported on `T`
   lies in `K_{Tᶜ}`.
+* `TauCeti.finiteAdelicUnitaryGroup.mem_integralOn_iff_forall_entry_mem_adicCompletionIntegers`:
+  `g ∈ K_A` exactly when the entries of `g` are integral at every place of `A ∪ conj A`.
 * `TauCeti.finiteAdelicUnitaryGroup.isOpen_integralOn`: `K_A` is open.
+* `TauCeti.finiteAdelicUnitaryGroup.exists_mem_smul_projectPlaces_eq_of_mem_integralOn`: `g ∈ K_S`
+  acts on the vectors above `S ∪ conj S` as an element of `K₀`.
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_pair_eq_comap_proj`: the level at `{w, conj w}` is
   the preimage of `GL_n(𝒪_w)` under `proj E ι w`.
+* `TauCeti.finiteAdelicUnitaryGroup.mapEquiv_mem_integralOn_singleton_iff`: transport along an
+  isomorphism of CM fields carrying `w` to `w'` maps the level at `w` onto the level at `w'`.
 * `TauCeti.finiteAdelicUnitaryGroup.mk_cosetRep`: `cosetRep q` represents `q`.
 * `TauCeti.finiteAdelicUnitaryGroup.mk_eq_mk_iff_of_mem_supportedOn`: two elements of `G_f^A`
   represent the same coset of `K_A` exactly when they differ by an element of `K₀ ∩ G_f^A`.
@@ -89,6 +98,11 @@ formalization here is written independently, on the supports and cuts of
 of grh-lean (https://github.com/lsernau/grh-lean, commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
+`TauCeti.finiteAdelicUnitaryGroup.mapEquiv_mem_integralOn_singleton_iff` is adapted from
+`New.map_locMap_mem_intGL_iff` in `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from grh-lean, Copyright 2026 Anthropic, PBC).
+
 `apply_cosetRep_mk`, `injective_mk_cosetRep_of_subset` and `eventually_mem_range_mk_cosetRep_inter`
 are adapted from `New.SiegelWeil.vacuumCoeff_cosetRep_mk` and
 `New.SiegelWeil.cosetRep_injective_of_subset` in
@@ -96,6 +110,17 @@ are adapted from `New.SiegelWeil.vacuumCoeff_cosetRep_mk` and
 `New.SiegelWeil.eventually_mem_range_cosetRep_inter` in
 `src/Lib/SiegelWeil/UnramifiedSeries/RallisSeries.lean` of leanprover-community/riemann-hypothesis
 at bc0e48a9c6, which descends from grh-lean.
+
+`mem_integralOn_iff_forall_entry_mem_adicCompletionIntegers` is adapted from
+`New.SiegelWeil.mem_localLevel_of_inv` in `src/Lib/SiegelWeil/RallisInner/DualDatum.lean` of
+leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis) at `bc0e48a9c6`.
+
+`TauCeti.finiteAdelicUnitaryGroup.exists_mem_smul_projectPlaces_eq_of_mem_integralOn` is adapted
+from the reduction to the places of `S ∪ conj S` in `New.Space.omega_projOn` in
+`src/Lib/Weil/Construction/VacuumProjections.lean` of the community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
+descends from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -135,6 +160,16 @@ theorem entry_mem_adicCompletionIntegers_of_mem_integralOn {A : Set (HeightOneSp
   rw [← proj_apply w g i j]
   exact ((GeneralLinearGroup.mem_range_map_subtype_iff
     (w.adicCompletionIntegers E).toSubring).1 (mem_integralOn_iff.1 hg w hw)).1 i j
+
+/-- If `g ∈ K_A`, then the determinant of `g` is a unit at every place `w ∈ A`. -/
+theorem valued_det_eq_one_of_mem_integralOn {A : Set (HeightOneSpectrum (𝓞 E))}
+    {g : finiteAdelicUnitaryGroup E ι} (hg : g ∈ integralOn E ι A) {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w ∈ A) :
+    Valued.v (((GeneralLinearGroup.det (g : GL ι (IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) :
+      IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) w) = 1 := by
+  obtain ⟨y, hy⟩ := mem_integralOn_iff.1 hg w hw
+  rw [← val_det_proj, ← hy, GeneralLinearGroup.val_det_map]
+  exact HeightOneSpectrum.adicCompletionIntegers.isUnit_iff_valued_eq_one.1 y.det.isUnit
 
 /-- The level at a larger set of places is smaller. -/
 theorem integralOn_antitone : Antitone (integralOn E ι) := fun _ _ hAB _ hg ↦
@@ -182,6 +217,30 @@ theorem integralOn_union_preimage_conjPlace (A : Set (HeightOneSpectrum (𝓞 E)
     integralOn E ι (A ∪ conjPlace ⁻¹' A) = integralOn E ι A := by
   rw [integralOn_union, integralOn_preimage_conjPlace, inf_idem]
 
+/-- `g` lies in the level at `A` exactly when every entry of `g` is integral at every place of
+`A ∪ conj A`. -/
+theorem mem_integralOn_iff_forall_entry_mem_adicCompletionIntegers
+    {A : Set (HeightOneSpectrum (𝓞 E))} {g : finiteAdelicUnitaryGroup E ι} :
+    g ∈ integralOn E ι A ↔ ∀ w ∈ A ∪ conjPlace ⁻¹' A, ∀ i j,
+      ((g : GL ι (IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) :
+        Matrix ι ι (IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) i j w ∈
+          w.adicCompletionIntegers E := by
+  refine ⟨fun hg w hw ↦ entry_mem_adicCompletionIntegers_of_mem_integralOn
+    (by rwa [integralOn_union_preimage_conjPlace]) hw, fun h ↦ ?_⟩
+  -- The entries of `g⁻¹ = g*` at `w` are conjugates of entries of `g` at `conj w`.
+  refine mem_integralOn_iff.2 fun w hw ↦ (GeneralLinearGroup.mem_range_map_subtype_iff
+    (w.adicCompletionIntegers E).toSubring).2 ⟨fun i j ↦ ?_, fun i j ↦ ?_⟩
+  · rw [ValuationSubring.mem_toSubring, proj_apply]
+    exact h w (Or.inl hw) i j
+  · have hw' : w.conjPlace ∈ A ∪ conjPlace ⁻¹' A :=
+      Or.inr (by rwa [Set.mem_preimage, conjPlace_conjPlace])
+    have h_conj := h _ hw' j i
+    rw [mem_adicCompletionIntegers] at h_conj
+    rw [ValuationSubring.mem_toSubring, ← map_inv, proj_apply, InvMemClass.coe_inv,
+      coe_inv_eq_star_of_mem_unitarySubgroup g.property, Matrix.star_apply,
+      mem_adicCompletionIntegers, FiniteAdeleRing.valued_star_apply]
+    exact h_conj
+
 /-- Integrality of `g ∈ G_f` on `{w, w.conjPlace}` is equivalent to integrality of
 `proj E ι w g`. -/
 theorem integralOn_pair_eq_comap_proj (w : HeightOneSpectrum (𝓞 E)) :
@@ -194,6 +253,19 @@ theorem integralOn_pair_eq_comap_proj (w : HeightOneSpectrum (𝓞 E)) :
   rcases hv with rfl | rfl
   · exact h
   · exact (proj_conjPlace_mem_range_iff g w).mpr h
+
+/-- Transport along `e : K ≃+* L` carrying `w` to `w'` maps the level `K_{w}` onto `K_{w'}`. -/
+theorem mapEquiv_mem_integralOn_singleton_iff {K L : Type*} [Field K] [NumberField K]
+    [IsCMField K] [Field L] [NumberField L] [IsCMField L] (e : K ≃+* L)
+    {w : HeightOneSpectrum (𝓞 K)} {w' : HeightOneSpectrum (𝓞 L)}
+    (hw : ∀ x, w'.valuation L (e x) = w.valuation K x)
+    {g : finiteAdelicUnitaryGroup K ι} :
+    mapEquiv ι e g ∈ integralOn L ι {w'} ↔ g ∈ integralOn K ι {w} := by
+  simp only [mem_integralOn_iff, Set.mem_singleton_iff, forall_eq, proj_mapEquiv e hw]
+  -- `ValuationSubring.subtype A` is by definition the inclusion of the subring `A.toSubring`
+  exact GeneralLinearGroup.map_mem_range_map_subtype_iff
+    (r := (w.adicCompletionIntegers K).toSubring) (s := (w'.adicCompletionIntegers L).toSubring)
+    fun _ ↦ adicCompletionCongr_mem_adicCompletionIntegers_iff hw
 
 /-- The level at any set of places is open, as it contains the open subgroup `K₀`. -/
 theorem isOpen_integralOn (A : Set (HeightOneSpectrum (𝓞 E))) :
@@ -229,6 +301,24 @@ theorem cut_mem_integralAdelicUnitaryGroup_iff_mem_integralOn
     {g : finiteAdelicUnitaryGroup E ι} :
     cut E ι S hS g ∈ integralAdelicUnitaryGroup E ι ↔ g ∈ integralOn E ι S := by
   rw [cut_mem_integralAdelicUnitaryGroup_iff_forall_mem_range, mem_integralOn_iff]
+
+open IsDedekindDomain.FiniteAdeleRing in
+open scoped NumberField.AdeleRing in
+/-- **Integrality at `S` through a cut.** If `g ∈ G_f` has `g_w ∈ GL_n(𝒪_w)` at every place
+`w ∈ S`, there is `k ∈ K₀` with `g · e_T y = e_T (k y)` for every vector `y`, where `e_T` is the
+projection onto the places of `T = S ∪ conj S`. (The proof takes for `k` the cut of `g` along
+`T`.) -/
+theorem exists_mem_smul_projectPlaces_eq_of_mem_integralOn {S : Set (HeightOneSpectrum (𝓞 E))}
+    {g : finiteAdelicUnitaryGroup E ι} (hg : g ∈ integralOn E ι S) :
+    ∃ k ∈ integralAdelicUnitaryGroup E ι, ∀ y : ι → 𝔸ᶠ[E],
+      g • projectPlaces (S ∪ conjPlace ⁻¹' S) y = projectPlaces (S ∪ conjPlace ⁻¹' S) (k • y) := by
+  have hT : conjPlace ⁻¹' (S ∪ conjPlace ⁻¹' S) = S ∪ conjPlace ⁻¹' S :=
+    Function.Involutive.preimage_union_preimage conjPlace_conjPlace S
+  refine ⟨cut E ι _ hT g, (cut_mem_integralAdelicUnitaryGroup_iff_mem_integralOn hT).2
+    (by rwa [integralOn_union_preimage_conjPlace]), fun y ↦ ?_⟩
+  have he := isIdempotentElem_indicatorOne (K := E) (S ∪ conjPlace ⁻¹' S)
+  simp only [projectPlaces_eq_smul, Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec,
+    coe_cut, ← mulVec_smul, he.val_cutGL_mulVec_smul]
 
 /-- Two elements supported on `A ∪ conj A` represent the same coset of the level at `A` exactly
 when they differ by an element of `K₀` supported on `A ∪ conj A`. -/

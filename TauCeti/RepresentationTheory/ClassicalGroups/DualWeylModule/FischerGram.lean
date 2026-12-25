@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.JetPairing.Basic
-import TauCeti.RingTheory.MvPolynomial.JetPairing.Fischer
+import TauCeti.RingTheory.MvPolynomial.JetPairing.Fischer.Basic
 
 /-!
 # Positive definiteness of the Fischer Gram matrix
