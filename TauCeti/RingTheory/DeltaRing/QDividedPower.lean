@@ -259,21 +259,8 @@ omit [Fact p.Prime] in
 /-- If `δ q = 0`, then `δ` maps the ideal `((q - 1) ^ n)` into itself. -/
 theorem delta_mem_span_sub_one_pow {n : ℕ} {x : D} (hx : x ∈ Ideal.span {(q - 1) ^ n}) :
     delta p x ∈ Ideal.span {(q - 1) ^ n} := by
-  rcases eq_or_ne p 0 with hp | hp
-  · simp [delta_eq_zero_of_p_eq_zero hp]
-  refine forall_delta_mem_span_iff.2 (fun s hs ↦ ?_) x hx
-  rw [Set.mem_singleton_iff.1 hs, Ideal.mem_span_singleton]
-  clear hx hs
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    obtain ⟨a, ha⟩ := Ideal.mem_span_singleton.1 (delta_sub_one_mem hq)
-    obtain ⟨b, hb⟩ := ih
-    obtain ⟨u, hu⟩ := dvd_pow_self ((q - 1) ^ n) hp
-    obtain ⟨v, hv⟩ := dvd_pow_self (q - 1) hp
-    refine ⟨u * a + v * b + p * b * a, ?_⟩
-    rw [pow_succ, delta_mul, ha, hb, hu, hv]
-    ring
+  rw [← Ideal.span_singleton_pow] at hx ⊢
+  exact delta_mem_pow (forall_delta_mem_span_iff.2 (by simpa using delta_sub_one_mem hq)) n x hx
 
 /-- If `δ q = 0` and `[p]_q` is a nonzerodivisor, then `γ` maps the ideal `((q - 1) ^ n)` into
 `((q - 1) ^ (n + 1))` for `n ≥ 1`. -/

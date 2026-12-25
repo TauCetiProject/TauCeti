@@ -24,7 +24,7 @@ so is `[p]_{1 + X}`.
 * `TauCeti.qInteger_one_add_X_eq_cyclotomic_comp_X_add_one`: `[p]_{1 + X} = Φ_p(X + 1)`.
 * `TauCeti.isDistinguishedAt_qInteger_one_add_X`: `[p]_{1 + X}` is distinguished at every ideal
   containing `p`.
-* `TauCeti.exists_qInteger_eq_natCast_mul_add_sub_one_pow`: in every commutative ring,
+* `TauCeti.exists_qInteger_eq_natCast_mul_add_sub_one_pow`: in every ring,
   `[p]_q = p (1 + (q - 1) w) + (q - 1) ^ (p - 1)` for some `w`.
 -/
 
@@ -60,13 +60,15 @@ theorem isDistinguishedAt_qInteger_one_add_X [CommRing R] {I : Ideal R} (hI : (p
   simpa [qInteger_one_add_X_eq_cyclotomic_comp_X_add_one] using
     cyclotomic_prime_pow_comp_X_add_one_isDistinguishedAt p hI 1
 
-/-- For a prime `p` and an element `q` of a commutative ring,
-`[p]_q = p (1 + (q - 1) w) + (q - 1) ^ (p - 1)` for some `w`. This is the case `Φ_p(q) = [p]_q` of
-`Polynomial.exists_eval_cyclotomic_prime_pow_eq_natCast_mul_add_sub_one_pow`. -/
-theorem exists_qInteger_eq_natCast_mul_add_sub_one_pow [CommRing R] (q : R) :
+/-- For a prime `p` and an element `q` of a ring,
+`[p]_q = p (1 + (q - 1) w) + (q - 1) ^ (p - 1)` for some `w`. For commutative rings this is the case
+`Φ_p(q) = [p]_q` of `Polynomial.exists_eval_cyclotomic_prime_pow_eq_natCast_mul_add_sub_one_pow`. -/
+theorem exists_qInteger_eq_natCast_mul_add_sub_one_pow [Ring R] (q : R) :
     ∃ w : R, QCrys.qInteger q p = p * (1 + (q - 1) * w) + (q - 1) ^ (p - 1) := by
+  -- The identity holds in `ℤ[X]`, and evaluation at `q` needs no commutativity.
+  obtain ⟨w, hw⟩ := exists_eval_cyclotomic_prime_pow_eq_natCast_mul_add_sub_one_pow p (X : ℤ[X]) 0
+  refine ⟨aeval q w, ?_⟩
   simpa [cyclotomic_prime, QCrys.qInteger_eq_sum, eval_geom_sum,
-    Nat.totient_prime (Fact.out : p.Prime)] using
-    exists_eval_cyclotomic_prime_pow_eq_natCast_mul_add_sub_one_pow p q 0
+    Nat.totient_prime (Fact.out : p.Prime)] using congrArg (aeval q) hw
 
 end TauCeti
