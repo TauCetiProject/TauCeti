@@ -32,7 +32,7 @@ the connecting maps `Hⁿ(U, G) ⟶ Hⁿ⁺¹(V, U; G)` (`CategoryTheory.Sheaf.r
 where the absolute groups are pulled back along `b` and `a` by `CategoryTheory.Sheaf.H'.pullback`.
 For a morphism of sites, the pullback in degree zero is the unit `G(V) ⟶ (u^* G)(u(V))` of the
 adjunction `u^* ⊣ u_*` on sections vanishing along `i`, followed by restriction along `b`
-(`CategoryTheory.Sheaf.relativeH'.coe_zeroEquiv_pullback_sheafPullback`).
+(`CategoryTheory.Sheaf.relativeH'.coe_relativeExtZeroEquiv_pullback_sheafPullback`).
 
 For the site of open subsets of a topological space and the inverse image along a continuous map
 `f`, the square from `f⁻¹ W ∖ f⁻¹ S ⟶ f⁻¹ W` to the image of `W ∖ S ⟶ W` gives the pullback
@@ -45,7 +45,7 @@ For the site of open subsets of a topological space and the inverse image along 
 * `CategoryTheory.Sheaf.relativeH'.pullback`: the pullback `Hⁿ(V, U; G) →+ Hⁿ(V', U'; pb G)`;
 * `CategoryTheory.Sheaf.relativeH'.pullback_naturality`: naturality in the coefficient sheaf;
 * `CategoryTheory.Sheaf.relativeH'.map_pullback` and `relativeH'.pullback_map`: compatibility with
-  the maps `CategoryTheory.Sheaf.relativeH'.map` induced by morphisms of pairs on either side;
+  the maps `TauCeti.RelativeExt.map` induced by morphisms of pairs on either side;
 * `CategoryTheory.Sheaf.relativeH'.toH'_pullback` and `relativeH'.pullback_δ`: compatibility with
   the long exact sequences of the pairs.
 -/
@@ -91,7 +91,8 @@ lemma cokernel_π_relativeFreeYonedaSheafToPullback :
 `pb` of the short complex `ℤ_U ⟶ ℤ_V ⟶ ℤ_{V,U}` of `i`, induced by a commutative square
 `i' ≫ b = a ≫ u(i)`. -/
 private def relativeFreeYonedaSequenceToPullback :
-    relativeFreeYonedaSequence K i' ⟶ (relativeFreeYonedaSequence J i).map pb where
+    relativeCokernelSequence (freeYonedaSheafFunctor K) i' ⟶
+      (relativeCokernelSequence (freeYonedaSheafFunctor J) i).map pb where
   τ₁ := (freeYonedaSheafFunctor K).map a ≫ c.app U
   τ₂ := (freeYonedaSheafFunctor K).map b ≫ c.app V
   τ₃ := relativeFreeYonedaSheafToPullback pb c i i' a b w
@@ -104,9 +105,9 @@ section map
 /-- Precomposing the comparison with a map of relative free sheaves on `D` is the comparison for
 the composite square. -/
 @[reassoc (attr := simp)]
-lemma relativeFreeYonedaSheafMap_comp_relativeFreeYonedaSheafToPullback {U'' V'' : D}
+lemma relativeCokernelMap_comp_relativeFreeYonedaSheafToPullback {U'' V'' : D}
     (i'' : U'' ⟶ V'') (a' : U'' ⟶ U') (b' : V'' ⟶ V') (w' : i'' ≫ b' = a' ≫ i') :
-    relativeFreeYonedaSheafMap K i'' i' a' b' w' ≫
+    relativeCokernelMap (freeYonedaSheafFunctor K) i'' i' a' b' w' ≫
         relativeFreeYonedaSheafToPullback pb c i i' a b w =
       relativeFreeYonedaSheafToPullback pb c i i'' (a' ≫ a) (b' ≫ b)
         (by rw [reassoc_of% w', w, Category.assoc]) :=
@@ -115,11 +116,11 @@ lemma relativeFreeYonedaSheafMap_comp_relativeFreeYonedaSheafToPullback {U'' V''
 /-- Following the comparison by the image under `pb` of a map of relative free sheaves on `C` is
 the comparison for the composite square. -/
 @[reassoc (attr := simp)]
-lemma relativeFreeYonedaSheafToPullback_comp_map_relativeFreeYonedaSheafMap {U₀ V₀ : C}
+lemma relativeFreeYonedaSheafToPullback_comp_map_relativeCokernelMap {U₀ V₀ : C}
     (i₀ : U₀ ⟶ V₀) (a₀ : U₀ ⟶ U) (b₀ : V₀ ⟶ V) (w₀ : i₀ ≫ b₀ = a₀ ≫ i) (a : U' ⟶ u.obj U₀)
     (b : V' ⟶ u.obj V₀) (w : i' ≫ b = a ≫ u.map i₀) :
     relativeFreeYonedaSheafToPullback pb c i₀ i' a b w ≫
-        pb.map (relativeFreeYonedaSheafMap J i₀ i a₀ b₀ w₀) =
+        pb.map (relativeCokernelMap (freeYonedaSheafFunctor J) i₀ i a₀ b₀ w₀) =
       relativeFreeYonedaSheafToPullback pb c i i' (a ≫ u.map a₀) (b ≫ u.map b₀)
         (by rw [reassoc_of% w, ← Functor.map_comp, w₀, Functor.map_comp, Category.assoc]) := by
   refine (cancel_epi (cokernel.π _)).1 ?_
@@ -127,7 +128,7 @@ lemma relativeFreeYonedaSheafToPullback_comp_map_relativeFreeYonedaSheafMap {U�
   dsimp only [Functor.comp_map] at h
   simp only [cokernel_π_relativeFreeYonedaSheafToPullback_assoc, Category.assoc,
     cokernel_π_relativeFreeYonedaSheafToPullback, Functor.map_comp]
-  rw [← pb.map_comp, cokernel_π_relativeFreeYonedaSheafMap, pb.map_comp, reassoc_of% h]
+  rw [← pb.map_comp, cokernel_π_relativeCokernelMap, pb.map_comp, reassoc_of% h]
 
 end map
 
@@ -192,22 +193,24 @@ section map
 square. -/
 lemma map_pullback {U'' V'' : D} (i'' : U'' ⟶ V'') (a' : U'' ⟶ U') (b' : V'' ⟶ V')
     (w' : i'' ≫ b' = a' ≫ i') {n : ℕ} (x : G.relativeH' i n) :
-    map (pb.obj G) i' i'' a' b' w' n (pullback pb c G i i' a b w n x) =
+    RelativeExt.map (freeYonedaSheafFunctor K) (pb.obj G) i' i'' a' b' w' n
+        (pullback pb c G i i' a b w n x) =
       pullback pb c G i i'' (a' ≫ a) (b' ≫ b) (by rw [reassoc_of% w', w, Category.assoc]) n x := by
-  rw [map_apply, pullback_apply, pullback_apply, Ext.mk₀_comp_mk₀_assoc,
-    relativeFreeYonedaSheafMap_comp_relativeFreeYonedaSheafToPullback]
+  rw [RelativeExt.map_apply, pullback_apply, pullback_apply, Ext.mk₀_comp_mk₀_assoc,
+    relativeCokernelMap_comp_relativeFreeYonedaSheafToPullback]
 
 /-- Pulling back after the map induced by a morphism of pairs in `C` is pulling back along the
 composite square. -/
 lemma pullback_map {U₀ V₀ : C} (i₀ : U₀ ⟶ V₀) (a₀ : U₀ ⟶ U) (b₀ : V₀ ⟶ V)
     (w₀ : i₀ ≫ b₀ = a₀ ≫ i) (a : U' ⟶ u.obj U₀) (b : V' ⟶ u.obj V₀)
     (w : i' ≫ b = a ≫ u.map i₀) {n : ℕ} (x : G.relativeH' i n) :
-    pullback pb c G i₀ i' a b w n (map G i i₀ a₀ b₀ w₀ n x) =
+    pullback pb c G i₀ i' a b w n
+        (RelativeExt.map (freeYonedaSheafFunctor J) G i i₀ a₀ b₀ w₀ n x) =
       pullback pb c G i i' (a ≫ u.map a₀) (b ≫ u.map b₀)
         (by rw [reassoc_of% w, ← Functor.map_comp, w₀, Functor.map_comp, Category.assoc]) n x := by
-  rw [pullback_apply, pullback_apply, map_apply, Ext.mapExactFunctor_comp,
+  rw [pullback_apply, pullback_apply, RelativeExt.map_apply, Ext.mapExactFunctor_comp,
     Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀_assoc,
-    relativeFreeYonedaSheafToPullback_comp_map_relativeFreeYonedaSheafMap]
+    relativeFreeYonedaSheafToPullback_comp_map_relativeCokernelMap]
 
 end map
 
@@ -234,8 +237,8 @@ pulled back along `a`. -/
 lemma pullback_δ [Mono i] [Mono i'] {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) (x : G.H' n₀ U) :
     pullback pb c G i i' a b w n₁ (δ G i h x) =
       δ (pb.obj G) i' h (H'.pullback pb c G n₀ a x) := by
-  have hS := relativeFreeYonedaSequence_shortExact J i
-  have hS' := relativeFreeYonedaSequence_shortExact K i'
+  have hS := cokernelSequence_shortExact ((freeYonedaSheafFunctor J).map i)
+  have hS' := cokernelSequence_shortExact ((freeYonedaSheafFunctor K).map i')
   let φ := relativeFreeYonedaSequenceToPullback pb c i i' a b w
   -- `δ` and `H'.pullback` are not unfolded by `change`, so they are rewritten by their formulas
   -- as terms; rewriting would retype the class `x` between `H'` and `Ext`.
@@ -245,15 +248,13 @@ lemma pullback_δ [Mono i] [Mono i'] {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) (x 
         ((pb.obj G).H'AddEquivExt n₀ U' y) h) (H'.pullback_apply pb c G n₀ a x))).symm))
   -- `Hⁿ(U, G)` is `Ext` out of `ℤ_U`, the first term of the short exact sequence of `i`, only up
   -- to unfolding; restate the class with that source so that the `Ext` lemmas below apply.
-  change Ext (relativeFreeYonedaSequence J i).X₁ G n₀ at x
+  change Ext (relativeCokernelSequence (freeYonedaSheafFunctor J) i).X₁ G n₀ at x
   -- The comparison `relativeFreeYonedaSheafToPullback` and `ℤ[a] ≫ c_U` are the components `τ₃`
   -- and `τ₁` of the morphism of short complexes `φ`, and `H'AddEquivExt` is the identity.
   change (Ext.mk₀ φ.τ₃).comp ((hS.extClass.comp x h).mapExactFunctor pb) (zero_add n₁) =
     hS'.extClass.comp ((Ext.mk₀ φ.τ₁).comp (x.mapExactFunctor pb) (zero_add n₀)) h
-  rw [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass,
-    ← Ext.comp_assoc _ _ _ (zero_add 1) h (by lia),
-    ← hS'.extClass_naturality (hS.map_of_exact pb) φ,
-    Ext.comp_assoc _ _ _ (add_zero 1) (zero_add n₀) (by lia)]
+  rw [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass]
+  exact hS'.mk₀_τ₃_comp_extClass_comp (hS.map_of_exact pb) φ h (x.mapExactFunctor pb)
 
 end sequence
 
@@ -279,13 +280,14 @@ variable {C : Type u₁} [Category.{v} C] {J : GrothendieckTopology C}
 /-- For a morphism of sites `u`, the pullback of relative cohomology in degree zero, read on
 sections vanishing along `i` and `i'`, is the unit `G(V) ⟶ (u^* G)(u(V))` of the adjunction
 `u^* ⊣ u_*` followed by restriction along `b : V' ⟶ u(V)`. -/
-lemma coe_zeroEquiv_pullback_sheafPullback (x : G.relativeH' i 0) :
-    (zeroEquiv _ i' (pullback (u.sheafPullback AddCommGrpCat.{v} J K)
-        (u.freeYonedaSheafToSheafPullback J K) G i i' a b w 0 x) :
+lemma coe_relativeExtZeroEquiv_pullback_sheafPullback (x : G.relativeH' i 0) :
+    ((freeYonedaSheafSections K).relativeExtZeroEquiv _ i'
+        (pullback (u.sheafPullback AddCommGrpCat.{v} J K)
+          (u.freeYonedaSheafToSheafPullback J K) G i i' a b w 0 x) :
         ((u.sheafPullback AddCommGrpCat.{v} J K).obj G).obj.obj (op V')) =
       ((u.sheafPullback AddCommGrpCat.{v} J K).obj G).obj.map b.op
         (((u.sheafAdjunctionContinuous AddCommGrpCat.{v} J K).unit.app G).hom.app (op V)
-          (zeroEquiv G i x : G.obj.obj (op V))) := by
+          ((freeYonedaSheafSections J).relativeExtZeroEquiv G i x : G.obj.obj (op V))) := by
   have h := H'.cohomologyZeroSectionsEquiv_pullback_sheafPullback (K := K) u G b (toH' G i 0 x)
   rw [cohomologyZeroSectionsEquiv_apply, cohomologyZeroSectionsEquiv_apply,
     ← toH'_pullback _ _ G i i' a b w] at h

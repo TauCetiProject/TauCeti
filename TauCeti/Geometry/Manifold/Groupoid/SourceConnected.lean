@@ -7,23 +7,38 @@ module
 
 public import TauCeti.Geometry.Manifold.Groupoid.Open
 public import TauCeti.Topology.CategoryTheory.Groupoid.SourceConnected
-import TauCeti.Geometry.Manifold.Submersion.ConnectedComponent
 
 /-!
-# The open source-connected component of a Lie groupoid
+# The source-connected component of a Lie groupoid is open
 
-The union of the components of the units in the source fibres is open in the total arrow
-manifold. This is stronger than openness of each component in its own fibre. It allows
-`TauCeti.sourceConnectedComponent` to inherit the ambient smooth structure on arrows, which
-is needed to compare the tangent kernels of the source maps at the units.
+In a Lie groupoid the arrows lying in the connected component of the unit of their source fibre
+form an open subset of the arrow manifold
+(`TauCeti.IsLieGroupoid.isOpen_setOf_mem_sourceComponent`). So the source-connected component
+`TauCeti.sourceConnectedComponent`, the wide subgroupoid built from these components, is an open
+subgroupoid: the inclusion of its total arrows is an open embedding
+(`TauCeti.IsLieGroupoid.isOpenEmbedding_mapTotal_hom_sourceConnectedComponent`). Pulling back
+the object and arrow charts along the inclusion gives the component its Lie groupoid structure
+(`TauCeti.IsLieGroupoid.isLieGroupoid_sourceConnectedComponent`).
 
-The algebraic closure laws and source-connectedness are those of the underlying topological
-groupoid. The object and arrow charts are pulled back along the inclusion functor.
+The source map is a submersion, so near each unit the arrow manifold has open neighbourhoods
+meeting every source fibre in a preconnected set
+(`Manifold.IsSubmersionAt.exists_isOpen_subset_isPreconnected_inter_preimage`); the source map is
+open. By `TauCeti.IsTopologicalGroupoid.setOf_mem_sourceComponent_mem_nhds_unit`, the first fact
+makes the arrows in the source component of their source a neighbourhood of every unit; with the
+second, the topological criterion `TauCeti.IsTopologicalGroupoid.isOpen_setOf_mem_sourceComponent`
+applies.
+
+## References
+
+* K. C. H. Mackenzie, *General Theory of Lie Groupoids and Lie Algebroids*, London Math. Soc.
+  Lecture Note Ser. 213, Cambridge University Press (2005), Chapter 1.
+* I. Moerdijk and J. Mrčun, *Introduction to Foliations and Lie Groupoids*, Cambridge Stud. Adv.
+  Math. 91, Cambridge University Press (2003), Section 5.1.
 -/
 
 public section
 
-open CategoryTheory Topology Set
+open CategoryTheory Topology
 open scoped Manifold ContDiff
 
 namespace TauCeti.IsLieGroupoid
@@ -33,50 +48,51 @@ variable {E H E' H' : Type*}
   (I : ModelWithCorners ℝ E H) [I.Boundaryless]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [TopologicalSpace H']
   (J : ModelWithCorners ℝ E' H') [J.Boundaryless]
-  (C : Type*)
 
-section Arrows
+section IsGroupoid
 
-variable [Category C] [IsGroupoid C]
+variable (C : Type*) [Category C] [IsGroupoid C]
   [TopologicalSpace C] [ChartedSpace H C] [IsManifold I ∞ C]
   [TopologicalSpace (Quiver.Total C)] [ChartedSpace H' (Quiver.Total C)]
   [IsManifold J ∞ (Quiver.Total C)] [IsLieGroupoid I J C]
 
 include I J in
-/-- The union of the source components of the units is open in the arrow manifold. -/
-theorem isOpen_sourceConnectedComponent :
+/-- **The source-connected component of a Lie groupoid is open.** The arrows lying in the
+connected component of the unit of their source fibre form an open subset of the arrow manifold. -/
+theorem isOpen_setOf_mem_sourceComponent :
     IsOpen {a : Quiver.Total C | a ∈ sourceComponent C a.left} := by
-  have : LocallyConnectedSpace H' := J.toHomeomorph.locallyConnectedSpace
-  have := ChartedSpace.locallyConnectedSpace H' (Quiver.Total C)
-  have hs := isSubmersion_source (I := I) (J := J) (C := C)
-  have hu := contMDiff_unit (I := I) (J := J) (C := C)
-  simp only [sourceComponent_def]
-  exact hs.isOpen_setOf_mem_connectedComponentIn hu.continuous (fun _ ↦ rfl)
+  have := isTopologicalGroupoid I J C
+  refine IsTopologicalGroupoid.isOpen_setOf_mem_sourceComponent C (isOpenMap_source I J C)
+    (IsTopologicalGroupoid.setOf_mem_sourceComponent_mem_nhds_unit C fun x ↦ ?_)
+  obtain ⟨W, -, hW, hxW, hWc⟩ := ((isSubmersion_source (I := I) (J := J) (C := C)).isSubmersionAt
+    _).exists_isOpen_subset_isPreconnected_inter_preimage Filter.univ_mem
+  exact ⟨W, hW.mem_nhds hxW, hWc⟩
 
-end Arrows
+end IsGroupoid
 
-variable [Groupoid C] [TopologicalSpace C] [ChartedSpace H C] [IsManifold I ∞ C]
+variable {C : Type*} [Groupoid C]
+  [TopologicalSpace C] [ChartedSpace H C] [IsManifold I ∞ C]
   [TopologicalSpace (Quiver.Total C)] [ChartedSpace H' (Quiver.Total C)]
-  [IsManifold J ∞ (Quiver.Total C)] [IsLieGroupoid I J C]
+  [IsManifold J ∞ (Quiver.Total C)] [IsLieGroupoid I J C] [IsTopologicalGroupoid C]
 
-/-- Inclusion of the source-connected component is an open embedding on total arrows. -/
-theorem isOpenEmbedding_mapTotal_sourceConnectedComponent :
-    letI := isTopologicalGroupoid I J C
-    IsOpenEmbedding (sourceConnectedComponent C).hom.toPrefunctor.mapTotal := by
-  let := isTopologicalGroupoid I J C
-  have ho : IsOpen {a : Quiver.Total C |
-      a.hom ∈ (sourceConnectedComponent C).arrows a.left a.right} := by
-    simpa only [mem_sourceConnectedComponent_arrows] using isOpen_sourceConnectedComponent I J C
-  simpa only [Function.comp_def, Subgroupoid.coe_totalHomeomorph_apply] using
-    ho.isOpenEmbedding_subtypeVal.comp (sourceConnectedComponent C).totalHomeomorph.isOpenEmbedding
+include I J in
+/-- **The source-connected component of a Lie groupoid is an open subgroupoid.** Its total arrows,
+with the subspace topology, are an open subset of the arrow manifold. -/
+theorem isOpenEmbedding_mapTotal_hom_sourceConnectedComponent :
+    IsOpenEmbedding (sourceConnectedComponent C).hom.toPrefunctor.mapTotal :=
+  (sourceConnectedComponent C).isOpenEmbedding_mapTotal_hom <| by
+    rw [setOf_mem_sourceConnectedComponent_arrows]
+    exact isOpen_setOf_mem_sourceComponent I J C
 
+variable (C) in
+omit [IsTopologicalGroupoid C] in
 /-- The source-connected component is a Lie groupoid with the smooth structures induced by
 its inclusion on objects and total arrows. -/
 theorem isLieGroupoid_sourceConnectedComponent :
     letI := isTopologicalGroupoid I J C
     let h₀ := ((sourceConnectedComponent C).isHomeomorph_obj_hom_iff.mpr
       (sourceConnectedComponent_isWide C)).isOpenEmbedding
-    let h₁ := isOpenEmbedding_mapTotal_sourceConnectedComponent I J C
+    let h₁ := isOpenEmbedding_mapTotal_hom_sourceConnectedComponent I J (C := C)
     letI := h₀.isLocalHomeomorph.chartedSpaceComap (H := H)
     letI := h₁.isLocalHomeomorph.chartedSpaceComap (H := H')
     letI := h₀.isLocalHomeomorph.isManifold_chartedSpaceComap (I := I) (n := ∞)

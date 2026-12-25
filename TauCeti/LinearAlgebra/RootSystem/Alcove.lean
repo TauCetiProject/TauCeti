@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Basic
+import Mathlib.Data.Int.Interval
 public import TauCeti.LinearAlgebra.RootSystem.Affine.CartanMatrix
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
@@ -64,6 +65,8 @@ open dominant chamber of the flipped pairing `P.flip`, which contains `A`.
   open dominant chamber of `P.flip`.
 * `RootPairing.mem_fundamentalAlcove_iff_forall_isPos`: **the fundamental alcove is the set of
   points where every positive root takes a value in the open interval `(0, 1)`.**
+* `RootPairing.abs_root'_le_one_of_mem_closedFundamentalAlcove`: every root takes a value between
+  `-1` and `1` on the closed fundamental alcove.
 * `RootPairing.exists_intCast_lt_root'_lt`: on the fundamental alcove each root takes its values in
   a fixed open interval `(n, n + 1)` with `n` an integer.
 * `RootPairing.root'_ne_intCast_of_mem_fundamentalAlcove`: the fundamental alcove meets no affine
@@ -196,6 +199,16 @@ theorem neg_one_lt_root'_of_mem_fundamentalAlcove (hx : x ∈ fundamentalAlcove 
   simp only [root', root_neg_index, map_neg, LinearMap.neg_apply] at h
   linarith
 
+/-- Every root takes a value between `-1` and `1` on the closed fundamental alcove. -/
+theorem abs_root'_le_one_of_mem_closedFundamentalAlcove (hx : x ∈ closedFundamentalAlcove P b)
+    (i : ι) : |P.root' i x| ≤ 1 := by
+  obtain ⟨hsimple, hθ⟩ := (mem_closedFundamentalAlcove P b).mp hx
+  let := P.indexNeg
+  have h₁ := (root'_le_root'_highestRoot hsimple i).trans hθ
+  have h₂ := (root'_le_root'_highestRoot hsimple (-i)).trans hθ
+  simp only [root', root_neg_index, map_neg, LinearMap.neg_apply] at h₂
+  exact abs_le.mpr ⟨by linarith, h₁⟩
+
 /-- Every root is bounded below by an integer at a point of the fundamental alcove: it is greater
 than `-1` there. -/
 theorem exists_intCast_lt_root'_of_mem_fundamentalAlcove (hx : x ∈ fundamentalAlcove P b)
@@ -292,6 +305,23 @@ lemma separatingAffineRoots_self (x : N) : P.separatingAffineRoots x x = ∅ :=
   Set.eq_empty_of_forall_notMem fun _ h ↦ lt_asymm h.1 h.2
 
 end SeparatingAffineRoots
+
+/-- Finitely many affine roots separate `x` from `y`, for a finite root pairing over a commutative
+ring with a partial order for which addition is monotone and `0 < 1`, when every root is bounded
+above by an integer at `x` and below by an integer at `y`. -/
+theorem finite_separatingAffineRoots {R M N : Type*} [CommRing R] [PartialOrder R]
+    [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N]
+    {P : RootPairing ι R M N} [Finite ι] {x y : N} (hx : ∀ j, ∃ n : ℤ, P.root' j x < n)
+    (hy : ∀ j, ∃ n : ℤ, (n : R) < P.root' j y) : (P.separatingAffineRoots x y).Finite := by
+  choose m hm using hx
+  choose n hn using hy
+  refine (Set.finite_iUnion fun j ↦
+    (Set.finite_singleton j).prod (Set.finite_Icc (n j) (m j))).subset ?_
+  rintro ⟨j, k⟩ h
+  obtain ⟨hk, hk'⟩ := P.mem_separatingAffineRoots.mp h
+  exact Set.mem_iUnion.mpr ⟨j, Set.mem_prod.mpr ⟨rfl, (Int.cast_lt.mp ((hn j).trans hk')).le,
+    (Int.cast_lt.mp (hk.trans (hm j))).le⟩⟩
 
 section SeparatingAffineRootsAlcove
 

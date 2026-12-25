@@ -55,6 +55,8 @@ topology; `PowerSeries.continuous_eval₂_of_continuous` specializes the multiva
   evaluating a power series at `X` through `PowerSeries.C`.
 * `PowerSeries.algHom_coe_eq_aeval`: any algebra map out of `A⟦X⟧`, continuous or not, restricts
   on polynomials to the polynomial evaluation at the image of `X`.
+* `PowerSeries.mk_coe_eq_aeval`: in particular the quotient map by an ideal sends a polynomial to
+  its value at the class of `X`.
 * `PowerSeries.constantCoeff_polynomial_aeval`: the constant coefficient of a polynomial evaluated
   at a power series `f` is the polynomial evaluated at the constant coefficient of `f`.
 * `PowerSeries.aeval_taylor_comp_X_pow_mul`: evaluating the shifted Taylor polynomial
@@ -146,6 +148,12 @@ theorem algHom_coe_eq_aeval (φ : A⟦X⟧ →ₐ[A] B) (f : Polynomial A) :
   have : φ.comp (Polynomial.coeToPowerSeries.algHom A) = Polynomial.aeval (φ X) :=
     Polynomial.algHom_ext (by simp)
   exact DFunLike.congr_fun this f
+
+/-- The quotient map of `A⟦X⟧` by an ideal `J` sends a polynomial `f` to its value at the class
+of `X`. -/
+theorem mk_coe_eq_aeval {A : Type*} [CommRing A] (J : Ideal A⟦X⟧) (f : Polynomial A) :
+    Ideal.Quotient.mk J (f : A⟦X⟧) = Polynomial.aeval (Ideal.Quotient.mk J X) f := by
+  simpa only [Ideal.Quotient.mkₐ_eq_mk] using algHom_coe_eq_aeval (Ideal.Quotient.mkₐ A J) f
 
 /-- Evaluating a polynomial at a power series `f` and taking the constant coefficient is
 evaluating it at the constant coefficient of `f`. -/

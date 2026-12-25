@@ -140,12 +140,9 @@ private theorem exists_representableOperatorMap_eq [CompleteSpace X]
       ∫ x in Ioc s t, deriv (primitive T) x ∂volume.restrict (Icc (0 : ℝ) 1) := by
     rcases lt_or_ge t s with hts | hst
     · simp [Ioc_eq_empty_of_le hts.le]
-    have hint : IntervalIntegrable (deriv (primitive T)) volume s t :=
-      (intervalIntegrable_iff_integrableOn_Ioc_of_le hst).2 ((hg _).integrable le_top)
     have hac := (hLip.lipschitzOnWith (s := uIcc s t)).absolutelyContinuousOnInterval
     rw [← primitive_sub_primitive T hst,
-      ← hac.integral_eq_sub_of_ae_hasDerivAt_of_intervalIntegrable
-        (hF.mono fun x hx _ ↦ hx.hasDerivAt) hint,
+      ← hac.integral_eq_sub_of_ae_hasDerivAt (hF.mono fun x hx _ ↦ hx.hasDerivAt),
       intervalIntegral.integral_of_le hst, Measure.restrict_restrict measurableSet_Ioc]
     exact setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioc inter_subset_left
       fun x hx ↦ deriv_primitive_eq_zero T fun h ↦ hx.2 ⟨hx.1, h⟩

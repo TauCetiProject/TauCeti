@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Base
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Length
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Admissible
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.FiniteFactor
 
 /-!
 # Iwahori–Weyl groups: tori and `GL₂`
@@ -17,12 +18,17 @@ of it has length zero, and the affine Weyl group is trivial.
 For the diagonal root datum of `GL₂`, with cocharacter lattice `ℤ²` and the base `e₁ - e₂`, the
 translation by `(1, 0)` has length `1` and the translation by `(1, -1)`, a coroot, has length `2`.
 The length-zero subgroup `Ω` is infinite cyclic, by the sum of the coordinates of the translation
-part.
+part. The admissible set of `(1, 0)` contains an element of length `0`, and exactly two of the
+translations by the Weyl conjugates of `(1, 0)` lie above it.
+
+With `s` the reflection in `e₁ - e₂`, the element `s t s`, for `t` the translation by `(1, 0)`, has
+the dominant normal form with factors `s`, `(1, 0)` and `s`. It has length `1`, and its finite
+factor for the trivial automorphism is `1`.
 -/
 
 public section
 
-open Module RootPairing
+open Module RootPairing Set
 
 namespace TauCeti.Examples
 
@@ -69,33 +75,99 @@ section Length
 variable [DecidableEq (diagonalRootDatum.{0} 2).rationalRootSystem.Component]
 
 /-- The length of the translation by `x` in the Iwahori–Weyl group of `GL₂` is `|x₁ - x₂|`. -/
-theorem iwahoriWeylLength_diagonalRootBase_one_constVAdd (x : ULift.{0} (Fin 2) → ℤ) :
-    (diagonalRootBase 1).iwahoriWeylLength ⟨AffineEquiv.constVAdd ℤ _ x, by simp⟩ =
+theorem iwahoriWeylLength_diagonalRootBase_one_cocharacterTranslation (x : ULift.{0} (Fin 2) → ℤ) :
+    (diagonalRootBase 1).iwahoriWeylLength
+        ((diagonalRootDatum 2).cocharacterTranslation (.ofAdd x)) =
       (x (.up 0) - x (.up 1)).natAbs := by
   have hroot (p : DiagonalRootIndex.{0} 2) :
-      (diagonalRootDatum 2).root' p x = x p.val.1 - x p.val.2 := by
-    rw [root', diagonalRootDatum_toLinearMap, diagonalRootDatum_root,
-      diagonalRoot_eq_coordinateRoot, SplitTorus.coordinateRoot_def, map_sub]
-    simp [SplitTorus.dotPairing_apply]
+      (diagonalRootDatum 2).root' p x = x p.val.1 - x p.val.2 :=
+    diagonalRootDatum_root'_apply p x
   let p : DiagonalRootIndex.{0} 2 := ⟨(.up 0, .up 1), by simp⟩
   let q : DiagonalRootIndex.{0} 2 := ⟨(.up 1, .up 0), by simp⟩
   have huniv : (Finset.univ : Finset (DiagonalRootIndex.{0} 2)) = {p, q} := by
     ext ⟨⟨⟨i⟩, ⟨j⟩⟩, h⟩
     fin_cases i <;> fin_cases j <;> first | exact absurd rfl h | simp [p, q]
-  rw [RootPairing.Base.iwahoriWeylLength_constVAdd, huniv,
+  rw [RootPairing.Base.iwahoriWeylLength_cocharacterTranslation, huniv,
     Finset.sum_pair (by simp [p, q, Subtype.ext_iff])]
   simp only [hroot, p, q]
   omega
 
 /-- The translation by `(1, 0)` has length `1`. -/
 example : (diagonalRootBase 1).iwahoriWeylLength
-    ⟨AffineEquiv.constVAdd ℤ _ fun i : ULift.{0} (Fin 2) ↦ ![1, 0] i.down, by simp⟩ = 1 := by
-  simp [iwahoriWeylLength_diagonalRootBase_one_constVAdd]
+    ((diagonalRootDatum 2).cocharacterTranslation
+      (.ofAdd fun i : ULift.{0} (Fin 2) ↦ ![1, 0] i.down)) = 1 := by
+  rw [iwahoriWeylLength_diagonalRootBase_one_cocharacterTranslation]
+  simp
 
 /-- The translation by the coroot `(1, -1)` has length `2`. -/
 example : (diagonalRootBase 1).iwahoriWeylLength
-    ⟨AffineEquiv.constVAdd ℤ _ fun i : ULift.{0} (Fin 2) ↦ ![1, -1] i.down, by simp⟩ = 2 := by
-  simp [iwahoriWeylLength_diagonalRootBase_one_constVAdd]
+    ((diagonalRootDatum 2).cocharacterTranslation
+      (.ofAdd fun i : ULift.{0} (Fin 2) ↦ ![1, -1] i.down)) = 2 := by
+  rw [iwahoriWeylLength_diagonalRootBase_one_cocharacterTranslation]
+  simp
+
+/-- The admissible set of `(1, 0)` has an element of length `0`, and each such element lies below
+the translations by exactly two Weyl conjugates of `(1, 0)`. -/
+example (μ : ULift.{0} (Fin 2) → ℤ) (hμ : μ = fun i ↦ ![1, 0] i.down) :
+    (∃ x ∈ (diagonalRootBase 1).admissibleSet μ, (diagonalRootBase 1).iwahoriWeylLength x = 0) ∧
+      ∀ x ∈ (diagonalRootBase 1).admissibleSet μ, (diagonalRootBase 1).iwahoriWeylLength x = 0 →
+        {ν ∈ MulAction.orbit (Subgroup.closure (Set.range (diagonalRootDatum 2).coreflection)) μ |
+          (diagonalRootBase 1).IwahoriWeylBruhatLE x
+            ((diagonalRootDatum 2).cocharacterTranslation (.ofAdd ν))}.encard = 2 := by
+  have hl : (diagonalRootBase 1).iwahoriWeylLength
+      ((diagonalRootDatum 2).cocharacterTranslation (.ofAdd μ)) = 1 := by
+    rw [iwahoriWeylLength_diagonalRootBase_one_cocharacterTranslation]
+    simp [hμ]
+  refine ⟨?_, fun x hx h0 ↦ ?_⟩
+  · obtain ⟨x, h0, hx⟩ := (diagonalRootBase 1).exists_length_eq_zero_and_iwahoriWeylBruhatLE
+      ((diagonalRootDatum 2).cocharacterTranslation (.ofAdd μ))
+    exact ⟨x, hx.mem_admissibleSet (by simp), h0⟩
+  · exact Base.encard_setOf_iwahoriWeylBruhatLE_cocharacterTranslation hx (by rw [hl, h0])
+
+/-- For `s` the reflection in the positive root `e₁ - e₂` and `t` the translation by `(1, 0)`, the
+product `t s` has minimal length in its coset, so that `s t s` has the dominant normal form
+`(s, (1, 0), s)`. Its length is `1 + 1 - 1 = 1`, and its finite factor is `s s = 1`. -/
+example (μ : ULift.{0} (Fin 2) → ℤ) (hμ : μ = fun i ↦ ![1, 0] i.down)
+    (p : DiagonalRootIndex.{0} 2) (hp : p = ⟨(.up 0, .up 1), by simp⟩) :
+    let P := diagonalRootDatum.{0} 2
+    let b := diagonalRootBase.{0} 1
+    let s := weylGroup.ofIdx P p
+    let f := P.weylGroupToExtendedAffine s *
+      (P.cocharacterTranslation (.ofAdd μ) * P.weylGroupToExtendedAffine s)
+    b.IsMinimalInFiniteCoset
+        (P.cocharacterTranslation (.ofAdd μ) * P.weylGroupToExtendedAffine s) ∧
+      (b.normalFormLeft f, b.normalFormCocharacter f, b.normalFormRight f) = (s, μ, s) ∧
+      b.iwahoriWeylLength f = 1 ∧ b.finiteFactor 1 f = 1 := by
+  intro P b s f
+  have hsupp : p ∈ b.support :=
+    (mem_diagonalRootBase_support 1 p).mpr ⟨0, by simp [hp, Subtype.ext_iff, Prod.ext_iff]⟩
+  have hroot : P.root' p μ = 1 := by
+    rw [diagonalRootDatum_root'_apply]
+    simp [hp, hμ]
+  have hinv : inversions P b s = {p} := inversions_ofIdx P b hsupp
+  have hs : s⁻¹ = s := weylGroup.ofIdx_inv_eq P p
+  have hmin : b.IsMinimalInFiniteCoset
+      (P.cocharacterTranslation (.ofAdd μ) * P.weylGroupToExtendedAffine s) := by
+    rw [Base.isMinimalInFiniteCoset_cocharacterTranslation_mul_weylGroupToExtendedAffine_iff, hs,
+      hinv]
+    refine ⟨(mem_dominantChamber _ _ _).mpr fun i hi ↦ ?_, fun i hi ↦ ?_⟩
+    · obtain rfl : i = p := by
+        rw [Base.flip_support] at hi
+        obtain ⟨j, rfl⟩ := (mem_diagonalRootBase_support 1 i).mp hi
+        simp [hp, Subtype.ext_iff, Prod.ext_iff, Subsingleton.elim j 0]
+      rw [← P.flip.flip_root', RootPairing.flip_flip]
+      exact hroot.ge.trans' zero_le_one
+    · rw [mem_singleton_iff.mp hi, hroot]
+      exact one_ne_zero
+  have hlen := hmin.iwahoriWeylLength_mul_add_ncard_inversions s
+  refine ⟨hmin, ?_, ?_, ?_⟩
+  · rw [hmin.normalFormLeft_eq, hmin.normalFormCocharacter_eq, hmin.normalFormRight_eq]
+  · rw [iwahoriWeylLength_diagonalRootBase_one_cocharacterTranslation] at hlen
+    have h : (μ (.up 0) - μ (.up 1)).natAbs = 1 := by simp [hμ]
+    rw [h, add_comm] at hlen
+    exact Nat.add_left_cancel hlen
+  · rw [hmin.finiteFactor_eq]
+    simp [s]
 
 end Length
 

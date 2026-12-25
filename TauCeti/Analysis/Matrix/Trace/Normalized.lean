@@ -7,13 +7,15 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Trace
+import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
 # The normalized matrix trace
 
 The trace divided by the matrix dimension defines a continuous linear functional on square
-matrices with the Euclidean operator norm.
+matrices with the Euclidean operator norm. Subtracting the normalized trace, times the identity,
+from a matrix makes its trace zero and at most doubles its norm.
 -/
 
 public section
@@ -52,5 +54,23 @@ theorem normalizedTraceCLM_one [DecidableEq n] [Nonempty n] :
     normalizedTraceCLM (1 : Matrix n n 𝕜) = 1 := by
   have h : (Fintype.card n : 𝕜) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
   rw [normalizedTraceCLM_apply, trace_one, inv_mul_cancel₀ h]
+
+/-- Subtracting its normalized trace, times the identity, from a matrix makes its trace zero. -/
+theorem trace_sub_normalizedTraceCLM_smul_one [DecidableEq n] (M : Matrix n n 𝕜) :
+    (M - normalizedTraceCLM M • 1).trace = 0 := by
+  cases isEmpty_or_nonempty n
+  · exact trace_eq_zero_of_isEmpty _
+  · simp only [trace_sub, trace_smul, trace_one, normalizedTraceCLM_apply, smul_eq_mul, sub_eq_zero]
+    field_simp
+
+/-- Subtracting its normalized trace, times the identity, from a matrix at most doubles its
+Euclidean operator norm. -/
+theorem norm_sub_normalizedTraceCLM_smul_one_le [DecidableEq n] (M : Matrix n n 𝕜) :
+    ‖M - normalizedTraceCLM M • 1‖ ≤ 2 * ‖M‖ := by
+  refine (norm_sub_le _ _).trans ?_
+  rw [norm_smul, two_mul]
+  gcongr
+  exact (mul_le_of_le_one_right (norm_nonneg _) CStarRing.norm_one_le).trans
+    (norm_normalizedTraceCLM_apply_le M)
 
 end Matrix

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Basic
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 
@@ -51,6 +52,8 @@ homeomorphisms.
   `TauCeti.PointwiseTopology.addTopology` on `M →+ N`.
 * `MulEquiv.monoidHomCongrLeftHomeomorph`: precomposition with an isomorphism, as a
   homeomorphism.
+* `ContinuousMulEquiv.monoidHomCongrRightHomeomorph`: postcomposition with an isomorphism of
+  topological monoids, as a homeomorphism.
 * `FreeGroupBasis.liftHomeomorph`: for a free group with basis indexed by `ι`, the homeomorphism
   `(ι → H) ≃ₜ (G →* H)`.
 
@@ -225,6 +228,31 @@ theorem monoidHomCongrLeftHomeomorph_symm_apply (e : M ≃* M') (ρ : M' →* N)
   (rfl)
 
 end MulEquiv
+
+namespace ContinuousMulEquiv
+
+variable {M N P : Type*} [MulOneClass M] [Monoid N] [Monoid P] [TopologicalSpace N]
+  [TopologicalSpace P]
+
+/-- Postcomposition with an isomorphism `e : N ≃ₜ* P` of topological monoids is a homeomorphism
+`(M →* N) ≃ₜ (M →* P)` for the topologies of pointwise convergence. -/
+def monoidHomCongrRightHomeomorph (e : N ≃ₜ* P) : (M →* N) ≃ₜ (M →* P) where
+  toEquiv := e.toMulEquiv.monoidHomCongrRightEquiv
+  continuous_toFun := MonoidHom.continuous_postcomp e.toMulEquiv.toMonoidHom e.continuous
+  continuous_invFun :=
+    MonoidHom.continuous_postcomp e.toMulEquiv.symm.toMonoidHom e.symm.continuous
+
+@[simp]
+theorem monoidHomCongrRightHomeomorph_apply_apply (e : N ≃ₜ* P) (ρ : M →* N) (x : M) :
+    e.monoidHomCongrRightHomeomorph ρ x = e (ρ x) :=
+  (rfl)
+
+@[simp]
+theorem monoidHomCongrRightHomeomorph_symm_apply_apply (e : N ≃ₜ* P) (ρ : M →* P) (x : M) :
+    e.monoidHomCongrRightHomeomorph.symm ρ x = e.symm (ρ x) :=
+  (rfl)
+
+end ContinuousMulEquiv
 
 namespace FreeGroupBasis
 

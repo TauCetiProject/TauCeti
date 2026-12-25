@@ -29,8 +29,9 @@ Schwartz function and therefore decays faster than every negative power of `‖v
 that decay in the elementary form `‖v‖ ^ k * ‖𝓕 f v‖ ≤ C`, which is the shape a Fourier transform
 is used in when it weights a comparison test. Without smoothness or compact support, integrating by
 parts `N` times gives the explicit bound `(2π ‖w‖) ^ N ‖𝓕 f w‖ ≤ ∫ ‖D^N f‖` when the
-derivatives below order `N` are differentiable and those up to order `N` are integrable. The file
-also records the angular-frequency form
+derivatives below order `N` are differentiable and those up to order `N` are integrable. On the
+real line, combined with the Riemann–Lebesgue lemma, the same hypotheses give the little-o decay
+`𝓕 g (u) = o(|u| ^ (-N))`. The file also records the angular-frequency form
 `∫ exp(-i ⟪v, ξ⟫) f v dv = 𝓕 f ((2π)⁻¹ ξ)` of the Fourier transform, whose integrand is
 integrable whenever `f` is.
 
@@ -67,6 +68,9 @@ strip around the real axis has exponentially decaying Fourier coefficients, by C
 * `TauCeti.exists_norm_fourier_le_of_tsupport_subset`: for a family `f i w` with closed supports
   in one set of finite volume and derivatives of every order bounded by `B_p ⟨2π w⟩ ^ m`, the
   uniform bound `‖𝓕 (f i w) w‖ ≤ C ⟨w⟩ ^ (-r)` with `r` larger than the dimension.
+* `TauCeti.isLittleO_fourier_inv_pow_cocompact`: on `ℝ`, if the derivatives of `g` below order
+  `n` are differentiable and those of order at most `n` are integrable, then
+  `𝓕 g (u) = o(|u| ^ (-n))` as `u → ±∞`.
 * `TauCeti.fourier_fderiv_apply`: the Fourier transform of the directional derivative `∂_v f` of an
   integrable differentiable function with integrable derivative is `2πi ⟪w, v⟫ 𝓕 f w`.
 * `TauCeti.integral_exp_smul_eq_fourier`: the integral `∫ exp(-i ⟪v, ξ⟫) f v dv` in angular
@@ -483,6 +487,25 @@ theorem integral_exp_smul_eq_of_hasLineDerivAt {g g' : V → E} {w : V} (hg : In
     (fun v _ ↦ hasLineDerivAt_exp_neg_inner_mul_I v ξ w) (fun v _ ↦ hgd v)
   simp only [ContinuousLinearMap.lsmul_apply, mul_smul, integral_smul] at h
   rw [h, neg_smul, neg_neg]
+
+open Asymptotics Filter MeasureTheory Real in
+/-- **Riemann–Lebesgue with derivatives.** If the derivatives of `g : ℝ → E` below order `n` are
+differentiable and those of order at most `n` are integrable, then its Fourier transform is
+`o(|u| ^ (-n))` as `u → ±∞`. -/
+theorem isLittleO_fourier_inv_pow_cocompact {g : ℝ → E} {n : ℕ}
+    (hg : ∀ k < n, Differentiable ℝ (iteratedDeriv k g))
+    (hg' : ∀ k ≤ n, Integrable (iteratedDeriv k g)) :
+    𝓕 g =o[cocompact ℝ] fun u ↦ (u ^ n)⁻¹ := by
+  have h := Real.zero_at_infty_fourier (iteratedDeriv n g)
+  -- integrate by parts `n` times
+  rw [fourier_iteratedDeriv_of_differentiable hg hg'] at h
+  have hb : (fun u : ℝ ↦ ((2 * π * Complex.I * u) ^ n)⁻¹) =O[cocompact ℝ] fun u ↦ (u ^ n)⁻¹ :=
+    .of_bound ((2 * π) ^ n)⁻¹ (.of_forall fun u ↦ le_of_eq (by
+      simp [mul_pow, abs_of_pos pi_pos, mul_comm]))
+  refine ((hb.smul_isLittleO ((isLittleO_one_iff ℝ).2 h)).trans_isBigO
+    ((isBigO_refl _ _).congr_left fun u ↦ (mul_one _).symm)).congr' ?_ .rfl
+  filter_upwards [(hasBasis_cocompact.mem_iff).2 ⟨{0}, isCompact_singleton, subset_rfl⟩] with u hu
+  rw [smul_smul, inv_mul_cancel₀ (pow_ne_zero _ (by simpa [pi_ne_zero] using hu)), one_smul]
 
 section Circle
 

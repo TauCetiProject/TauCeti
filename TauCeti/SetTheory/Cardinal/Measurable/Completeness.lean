@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Filter.CardinalInter
+public import Mathlib.SetTheory.Cardinal.Cofinality.Basic
 public import TauCeti.Order.Filter.Ultrafilter
 
 /-!
@@ -16,6 +17,11 @@ fewer than κ pieces. A first failure of intersection closure thus gives a nonpr
 image on a set of size exactly the completeness. For countably complete nonprincipal
 ultrafilters this constructs a measure on an uncountable cardinal.
 
+A κ-complete nonprincipal ultrafilter also contains every set whose complement has fewer than κ
+elements, and its carrier has more than `2 ^ μ` elements for every `μ < κ`. A κ-complete proper
+filter on a preorder that contains every final segment forces the cofinality of the order to
+be at least κ. These are the ingredients of the inaccessibility of measurable cardinals.
+
 See Jech, *Set Theory*, Chapter 10, and Kanamori, *The Higher Infinite*, §2.
 -/
 
@@ -24,6 +30,17 @@ public section
 open Set Filter Cardinal
 
 universe u
+
+/-- A κ-complete proper filter containing every final segment `Set.Ioi a` of a preorder
+forces the cofinality of the order to be at least κ. -/
+theorem Filter.le_cof_of_forall_Ioi_mem {α : Type u} [Preorder α] {l : Filter α} [l.NeBot]
+    {κ : Cardinal.{u}} [CardinalInterFilter l κ] (h : ∀ a, Ioi a ∈ l) : κ ≤ Order.cof α := by
+  -- The final segments above the members of a small cofinal set would have empty intersection.
+  refine Order.le_cof_iff.mpr fun s hs ↦ le_of_not_gt fun hlt ↦ ?_
+  have hmem := (cardinal_bInter_mem hlt).mpr fun a _ ↦ h a
+  refine l.empty_notMem (l.mem_of_superset hmem fun x hx ↦ ?_)
+  obtain ⟨a, ha, hxa⟩ := hs x
+  exact (not_lt_of_ge hxa) (mem_iInter₂.mp hx a ha)
 
 namespace Ultrafilter
 
@@ -84,6 +101,48 @@ theorem le_mk_of_mem [CardinalInterFilter (U : Filter I) κ]
   rw [← iUnion_of_singleton_coe s] at hs
   obtain ⟨a, ha⟩ := (cardinal_iUnion_mem_iff h).mp hs
   exact hU a (eq_of_le (Filter.le_pure_iff.mpr ha))
+
+/-- A nonprincipal κ-complete ultrafilter contains every set whose complement has fewer than
+κ elements. -/
+theorem mem_of_mk_compl_lt [CardinalInterFilter (U : Filter I) κ]
+    (hU : ∀ a, U ≠ pure a) {s : Set I} (hs : #(sᶜ : Set I) < κ) : s ∈ U :=
+  not_not.mp fun h ↦ hs.not_ge (le_mk_of_mem hU (compl_mem_iff_notMem.mpr h))
+
+/-- In a linear order, a nonprincipal κ-complete ultrafilter contains the final segment above
+every point with fewer than κ predecessors. -/
+theorem Ioi_mem_of_mk_Iio_lt [LinearOrder I] [CardinalInterFilter (U : Filter I) κ]
+    (hU : ∀ a, U ≠ pure a) {a : I} (ha : #(Iio a) < κ) : Ioi a ∈ U := by
+  have hIci : Ici a ∈ U := mem_of_mk_compl_lt hU (by rwa [compl_Ici])
+  have hne : {a}ᶜ ∈ U :=
+    compl_mem_iff_notMem.mpr fun h ↦ hU a (eq_of_le (Filter.le_pure_iff.mpr h))
+  filter_upwards [hIci, hne] with x h1 h2 using h1.lt_of_ne' (mem_compl_singleton_iff.mp h2)
+
+/-- The carrier of a nonprincipal κ-complete ultrafilter has more than `2 ^ μ` elements for
+every `μ < κ`. -/
+theorem two_power_lt_mk [CardinalInterFilter (U : Filter I) κ] (hU : ∀ a, U ≠ pure a)
+    {μ : Cardinal.{u}} (hμ : μ < κ) : 2 ^ μ < #I := by
+  induction μ using Cardinal.inductionOn with | _ J
+  refine lt_of_not_ge fun h ↦ ?_
+  obtain ⟨f⟩ := (Cardinal.le_def _ _).mp (mk_set (α := J) ▸ h)
+  classical
+  -- For each `j`, one of `{i | j ∈ f i}` and its complement belongs to `U`.
+  let B : J → Set I := fun j ↦ if {i | j ∈ f i} ∈ U then {i | j ∈ f i} else {i | j ∈ f i}ᶜ
+  have hB : ∀ j, B j ∈ U := fun j ↦ by
+    by_cases hj : {i | j ∈ f i} ∈ U
+    · simp [B, hj]
+    · simpa [B, hj] using compl_mem_iff_notMem.mpr hj
+  have hmem : ⋂ j, B j ∈ U := (cardinal_iInter_mem hμ).mpr hB
+  -- The values of `f` on `⋂ j, B j` all agree, so this member of `U` is a singleton.
+  obtain ⟨a, ha⟩ := U.nonempty_of_mem hmem
+  have hsub : ⋂ j, B j ⊆ {a} := fun i hi ↦ f.injective <| Set.ext fun j ↦ by
+    have hi := mem_iInter.mp hi j
+    have haj := mem_iInter.mp ha j
+    by_cases hj : {i | j ∈ f i} ∈ U
+    · simp only [B, hj, ↓reduceIte, mem_ofPred_eq] at hi haj
+      exact iff_of_true hi haj
+    · simp only [B, hj, ↓reduceIte, mem_compl_iff, mem_ofPred_eq] at hi haj
+      exact iff_of_false hi haj
+  exact hU a (eq_of_le (Filter.le_pure_iff.mpr (U.mem_of_superset hmem hsub)))
 
 /-- The least size of a family of members with intersection outside the ultrafilter.
 For principal ultrafilters the infimum is over the empty set. -/

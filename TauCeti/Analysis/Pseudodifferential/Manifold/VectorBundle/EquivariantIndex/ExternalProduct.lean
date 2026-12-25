@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex.Average
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex.ContinuousHomotopy
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PolarDecomposition
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ExternalProduct.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ExternalProduct.Uncut
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Hermitian
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ExternalProduct.Segment
 
 /-!
 # The equivariant index of a quantization of the cut-off external product
@@ -46,6 +48,17 @@ with other functions `q₁'`, `q₂'`, consists of symbols bijective at nonzero 
 (`TauCeti.bijective_smul_add_smul_sectionExternalProductCotangentSymbol`), and
 the equivariant index is constant along such a segment of elliptic symbols
 (`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_segment`).
+
+Nor does it change along straight-line homotopies of the factors. For Hermitian factors, `a' = a†`
+and `b' = b†`, no normalization is needed: if the segments from `a₀` to `a₁` and from `b₀` to `b₁`
+consist of symbols bijective at nonzero covectors, then so does the segment from
+`A_{χ₀}(a₀, a₀†, b₀, b₀†)` to `A_{χ₁}(a₁, a₁†, b₁, b₁†)`
+(`TauCeti.bijective_smul_add_smul_sectionExternalProductCotangentSymbol_adjoint`). In particular
+elliptic symbols `a` and `b` may be rescaled by positive functions and replaced by positive
+multiples `w₁ U_a`, `w₂ U_b` of their polar factors, which are normalized
+(`TauCeti.bijective_smul_smul_add_smul_smul_sectionSymbolPolarFactor`). For principal symbols
+`a = σ_P` and `b = σ_Q` of orders `m₁` and `m₂`, this passes from `|ξ| ^ (1 - m₁) σ_P` and
+`|η| ^ (1 - m₂) σ_Q`, of order one, to the normalized symbols `|ξ| U_a` and `|η| U_b`.
 
 An operator need not have a cut-off external product as principal symbol to be compared with the
 quantizations of `A_χ`. For Hermitian factors, `a' = a†` and `b' = b†` with `a`, `b` smooth,
@@ -83,6 +96,12 @@ equivariant quantization of `A_χ`.
   equivariant elliptic classical operators of order `m ≥ 0` on `M₁ × M₂` whose principal symbols
   are cut-off external products of the same normalized factors, up to positive rescaling, for two
   conic cutoffs and two choices of the functions in the ratios have the same equivariant index.
+* `TauCeti.sectionChartSobolevEquivariantIndex_eq_of_sectionExternalProductCotangentSymbol_adjoint`:
+  the equivariant index of a quantization of `A_χ(a, a†, b, b†)` is invariant under straight-line
+  homotopies of elliptic symbols in `a` and `b`.
+* `TauCeti.sectionChartSobolevEquivariantIndex_eq_of_eq_smul_sectionSymbolPolarFactor`: it does not
+  change when positive multiples of `a` and `b` are replaced by positive multiples of their polar
+  factors.
 * `TauCeti.exists_sectionChartSobolevEquivariantIndex_eq_of_re_inner_uncut_pos`: an equivariant
   average of an operator positive relative to the uncut external product `A` has the equivariant
   index of an equivariant operator with principal symbol `A_χ`.
@@ -130,6 +149,26 @@ variable {n₁ n₂ : ℕ} {M₁ M₂ : Type*} [TopologicalSpace M₁] [ChartedS
   {F₁ : M₂ → Type*} [TopologicalSpace (TotalSpace W₁ F₁)] [∀ y, NormedAddCommGroup (F₁ y)]
   [∀ y, InnerProductSpace ℂ (F₁ y)] [∀ y, FiniteDimensional ℂ (F₁ y)] [FiberBundle W₁ F₁]
   [VectorBundle ℂ W₁ F₁]
+
+omit [T2Space M₁] [T2Space M₂] in
+/-- If a point of the segment between two maps of the fibres of `E₀ ⊠ F₀ ×ᵇ E₁ ⊠ F₁` and
+`E₁ ⊠ F₀ ×ᵇ E₀ ⊠ F₁` is bijective, so is that point of the segment between the same maps read on
+the fibres of the orthogonal sums. -/
+private theorem bijective_smul_add_smul_toProd_symm_comp_comp_toProd {p : M₁ × M₂}
+    {S₀ S₁ : (ExternalTensor ℂ E₀ F₀ ×ᵇ ExternalTensor ℂ E₁ F₁) p →ₗ[ℂ]
+      (ExternalTensor ℂ E₁ F₀ ×ᵇ ExternalTensor ℂ E₀ F₁) p} {τ : ℝ}
+    (h : Function.Bijective ((1 - τ : ℂ) • S₀ + (τ : ℂ) • S₁)) :
+    Function.Bijective ((1 - τ : ℂ) • ((HermitianSum.toProd p).symm.toLinearMap ∘ₗ S₀ ∘ₗ
+        (HermitianSum.toProd p).toLinearMap) +
+      (τ : ℂ) • ((HermitianSum.toProd p).symm.toLinearMap ∘ₗ S₁ ∘ₗ
+        (HermitianSum.toProd p).toLinearMap)) := by
+  convert (HermitianSum.toProd (𝕜 := ℂ) (E₁ := ExternalTensor ℂ E₁ F₀)
+    (E₂ := ExternalTensor ℂ E₀ F₁) p).symm.bijective.comp
+      (h.comp (HermitianSum.toProd (𝕜 := ℂ) (E₁ := ExternalTensor ℂ E₀ F₀)
+        (E₂ := ExternalTensor ℂ E₁ F₁) p).bijective) using 1
+  funext w
+  simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, Function.comp_apply, map_add, map_smul]
 
 -- The real smooth structures of the two orthogonal sums are hypotheses. Instance search finds the
 -- real structure of a fibre of a complex external tensor product through the tensor product of
@@ -273,17 +312,160 @@ theorem sectionChartSobolevEquivariantIndex_eq_of_sectionExternalProductCotangen
   -- The segment between the two symbols is the segment between `A_{χ₀}` and `A_{χ₁}`, read
   -- through the identifications of the fibres with products.
   rw [hPA p ζ hζ, hRA p ζ hζ]
-  have h := (HermitianSum.toProd (𝕜 := ℂ) (E₁ := ExternalTensor ℂ E₁ F₀)
-    (E₂ := ExternalTensor ℂ E₀ F₁) p).symm.bijective.comp
-    ((bijective_smul_add_smul_sectionExternalProductCotangentSymbol χ₀ q₁ q₂ χ₁ q₁' q₂' hq₁0 hq₂0
-      hq₁pos hq₂pos hq₁'0 hq₂'0 hq₁'pos hq₂'pos hs₁ hs₂ ha ha' hb hb' hr₁ hr₂ hc hc' hd hd' hτ
-      hζ).comp
-        (HermitianSum.toProd (𝕜 := ℂ) (E₁ := ExternalTensor ℂ E₀ F₀)
-          (E₂ := ExternalTensor ℂ E₁ F₁) p).bijective)
-  convert h using 1
-  funext w
-  simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, Function.comp_apply, map_add, map_smul]
+  exact bijective_smul_add_smul_toProd_symm_comp_comp_toProd
+    (bijective_smul_add_smul_sectionExternalProductCotangentSymbol χ₀ q₁ q₂ χ₁ q₁' q₂' hq₁0 hq₂0
+      hq₁pos hq₂pos hq₁'0 hq₂'0 hq₁'pos hq₂'pos hs₁ hs₂ ha ha' hb hb' hr₁ hr₂ hc hc' hd hd' hτ hζ)
+
+/-- **The equivariant index of a quantized cut-off external product is invariant under
+straight-line homotopies of its factors.** On compact `M₁` and `M₂`, let `q₁`, `q₂` and `q₁'`,
+`q₂'` vanish at the zero covector and be positive at nonzero covectors. Let `a₀, a₁ : E₀ → E₁` and
+`b₀, b₁ : F₀ → F₁` be families of linear maps on the cotangent bundles such that
+`(1 - τ) a₀ + τ a₁` and `(1 - τ) b₀ + τ b₁` are bijective at nonzero covectors for every
+`τ ∈ [0, 1]`; no normalization of the factors is assumed. In the setting of
+`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_sectionExternalProductCotangentSymbol`, if `P`
+and `R` are equivariant elliptic classical pseudodifferential operators of order `m ≥ 0` with
+principal symbols `A_{χ₀}(a₀, a₀†, b₀, b₀†)`, with cutoffs read with `q₁`, `q₂`, and
+`A_{χ₁}(a₁, a₁†, b₁, b₁†)`, with cutoffs read with `q₁'`, `q₂'`, then `P` and `R` have the same
+equivariant index. -/
+theorem sectionChartSobolevEquivariantIndex_eq_of_sectionExternalProductCotangentSymbol_adjoint
+    (χ₀ χ₁ : ConicCutoff)
+    {q₁ q₁' : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ}
+    {q₂ q₂' : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → ℝ}
+    (hq₁0 : ∀ x, q₁ x 0 = 0) (hq₂0 : ∀ y, q₂ y 0 = 0)
+    (hq₁pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁ x ξ) (hq₂pos : ∀ y η, η ≠ 0 → 0 < q₂ y η)
+    (hq₁'0 : ∀ x, q₁' x 0 = 0) (hq₂'0 : ∀ y, q₂' y 0 = 0)
+    (hq₁'pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁' x ξ) (hq₂'pos : ∀ y η, η ≠ 0 → 0 < q₂' y η)
+    {a₀ a₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
+    {b₀ b₁ : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
+    (ha : ∀ τ ∈ Set.Icc (0 : ℝ) 1, ∀ x ξ, ξ ≠ 0 →
+      Function.Bijective ((1 - τ : ℂ) • a₀ x ξ + (τ : ℂ) • a₁ x ξ))
+    (hb : ∀ τ ∈ Set.Icc (0 : ℝ) 1, ∀ y η, η ≠ 0 →
+      Function.Bijective ((1 - τ : ℂ) • b₀ y η + (τ : ℂ) • b₁ y η)) {m : ℝ} (hm : 0 ≤ m)
+    {P R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁)⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hR : R ∈ sectionClassicalPseudodifferentialOperators m) (hRe : IsSectionClassicalElliptic m R)
+    (hPA : ∀ p ζ, ζ ≠ 0 → sectionClassicalPrincipalSymbol m P p ζ =
+      (HermitianSum.toProd p).symm.toLinearMap ∘ₗ
+        sectionExternalProductCotangentSymbol χ₀ q₁ q₂ a₀ (sectionSymbolAdjoint V₀ V₁ a₀) b₀
+          (sectionSymbolAdjoint W₀ W₁ b₀) p ζ ∘ₗ (HermitianSum.toProd p).toLinearMap)
+    (hRA : ∀ p ζ, ζ ≠ 0 → sectionClassicalPrincipalSymbol m R p ζ =
+      (HermitianSum.toProd p).symm.toLinearMap ∘ₗ
+        sectionExternalProductCotangentSymbol χ₁ q₁' q₂' a₁ (sectionSymbolAdjoint V₀ V₁ a₁) b₁
+          (sectionSymbolAdjoint W₀ W₁ b₁) p ζ ∘ₗ (HermitianSum.toProd p).toLinearMap)
+    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯),
+      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯,
+        ∀ y, v y = Φ g y (u (g⁻¹ • y)))
+    (hPG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯),
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
+    (hRG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯),
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, R v y = Ψ g y (R u (g⁻¹ • y)))
+    (hcE : ∀ f, Continuous fun g ↦ Φ.lpSectionRepresentation hμG 2 g f)
+    (hcF : ∀ f, Continuous fun g ↦ Ψ.lpSectionRepresentation hμG 2 g f) :
+    sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ β hψ hρψ he' φ t' θ hθ β' hφ hθφ hm Φ Ψ hμG
+        hP hPe hΦ hPG hcE hcF =
+      sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ β hψ hρψ he' φ t' θ hθ β' hφ hθφ hm Φ Ψ
+        hμG hR hRe hΦ hRG hcE hcF := by
+  refine sectionChartSobolevEquivariantIndex_eq_of_segment hμ he ψ t ρ hρ β hψ hρψ he' φ t' θ hθ β'
+    hφ hθφ hm Φ Ψ hμG hP hPe hR hRe hΦ hPG hRG hcE hcF fun τ hτ p ζ hζ ↦ ?_
+  rw [hPA p ζ hζ, hRA p ζ hζ]
+  exact bijective_smul_add_smul_toProd_symm_comp_comp_toProd
+    (bijective_smul_add_smul_sectionExternalProductCotangentSymbol_adjoint χ₀ χ₁ hq₁0 hq₂0 hq₁pos
+      hq₂pos hq₁'0 hq₂'0 hq₁'pos hq₂'pos ha hb hτ hζ)
+
+/-- **Normalizing the factors of a quantized cut-off external product by their polar factors keeps
+its equivariant index.** Let `a : E₀ → E₁` and `b : F₀ → F₁` be bijective at nonzero covectors,
+with polar factors `U_a` and `U_b` (`TauCeti.sectionSymbolPolarFactor`). At nonzero covectors let
+`a₀ = r₁ a`, `b₀ = r₂ b`, `a₁ = w₁ U_a` and `b₁ = w₂ U_b`, for functions `r₁`, `r₂`, `w₁`, `w₂`
+positive there. In the setting of
+`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_sectionExternalProductCotangentSymbol_adjoint`,
+equivariant elliptic operators `P` and `R` with principal symbols `A_{χ₀}(a₀, a₀†, b₀, b₀†)` and
+`A_{χ₁}(a₁, a₁†, b₁, b₁†)` have the same equivariant index.
+
+For principal symbols `a = σ_P` and `b = σ_Q` of orders `m₁` and `m₂`, with `r₁ = |ξ| ^ (1 - m₁)`,
+`r₂ = |η| ^ (1 - m₂)`, `w₁ = |ξ|` and `w₂ = |η|`, this replaces the factors, rescaled to order one,
+by symbols with `a₁† a₁ = a₁ a₁† = |ξ| ^ 2` and `b₁† b₁ = b₁ b₁† = |η| ^ 2`. -/
+theorem sectionChartSobolevEquivariantIndex_eq_of_eq_smul_sectionSymbolPolarFactor
+    (χ₀ χ₁ : ConicCutoff)
+    {q₁ q₁' : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ}
+    {q₂ q₂' : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → ℝ}
+    (hq₁0 : ∀ x, q₁ x 0 = 0) (hq₂0 : ∀ y, q₂ y 0 = 0)
+    (hq₁pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁ x ξ) (hq₂pos : ∀ y η, η ≠ 0 → 0 < q₂ y η)
+    (hq₁'0 : ∀ x, q₁' x 0 = 0) (hq₂'0 : ∀ y, q₂' y 0 = 0)
+    (hq₁'pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁' x ξ) (hq₂'pos : ∀ y η, η ≠ 0 → 0 < q₂' y η)
+    {a a₀ a₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
+    {b b₀ b₁ : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
+    (ha : ∀ x ξ, ξ ≠ 0 → Function.Bijective (a x ξ))
+    (hb : ∀ y η, η ≠ 0 → Function.Bijective (b y η))
+    {r₁ w₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ}
+    {r₂ w₂ : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → ℝ}
+    (hr₁ : ∀ x ξ, ξ ≠ 0 → 0 < r₁ x ξ) (hr₂ : ∀ y η, η ≠ 0 → 0 < r₂ y η)
+    (hw₁ : ∀ x ξ, ξ ≠ 0 → 0 < w₁ x ξ) (hw₂ : ∀ y η, η ≠ 0 → 0 < w₂ y η)
+    (ha₀ : ∀ x ξ, ξ ≠ 0 → a₀ x ξ = (r₁ x ξ : ℂ) • a x ξ)
+    (hb₀ : ∀ y η, η ≠ 0 → b₀ y η = (r₂ y η : ℂ) • b y η)
+    (ha₁ : ∀ x ξ, ξ ≠ 0 → a₁ x ξ = (w₁ x ξ : ℂ) • sectionSymbolPolarFactor V₀ V₁ a x ξ)
+    (hb₁ : ∀ y η, η ≠ 0 → b₁ y η = (w₂ y η : ℂ) • sectionSymbolPolarFactor W₀ W₁ b y η)
+    {m : ℝ} (hm : 0 ≤ m)
+    {P R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁)⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hR : R ∈ sectionClassicalPseudodifferentialOperators m) (hRe : IsSectionClassicalElliptic m R)
+    (hPA : ∀ p ζ, ζ ≠ 0 → sectionClassicalPrincipalSymbol m P p ζ =
+      (HermitianSum.toProd p).symm.toLinearMap ∘ₗ
+        sectionExternalProductCotangentSymbol χ₀ q₁ q₂ a₀ (sectionSymbolAdjoint V₀ V₁ a₀) b₀
+          (sectionSymbolAdjoint W₀ W₁ b₀) p ζ ∘ₗ (HermitianSum.toProd p).toLinearMap)
+    (hRA : ∀ p ζ, ζ ≠ 0 → sectionClassicalPrincipalSymbol m R p ζ =
+      (HermitianSum.toProd p).symm.toLinearMap ∘ₗ
+        sectionExternalProductCotangentSymbol χ₁ q₁' q₂' a₁ (sectionSymbolAdjoint V₀ V₁ a₁) b₁
+          (sectionSymbolAdjoint W₀ W₁ b₁) p ζ ∘ₗ (HermitianSum.toProd p).toLinearMap)
+    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯),
+      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯,
+        ∀ y, v y = Φ g y (u (g⁻¹ • y)))
+    (hPG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯),
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
+    (hRG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯),
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, R v y = Ψ g y (R u (g⁻¹ • y)))
+    (hcE : ∀ f, Continuous fun g ↦ Φ.lpSectionRepresentation hμG 2 g f)
+    (hcF : ∀ f, Continuous fun g ↦ Ψ.lpSectionRepresentation hμG 2 g f) :
+    sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ β hψ hρψ he' φ t' θ hθ β' hφ hθφ hm Φ Ψ hμG
+        hP hPe hΦ hPG hcE hcF =
+      sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ β hψ hρψ he' φ t' θ hθ β' hφ hθφ hm Φ Ψ
+        hμG hR hRe hΦ hRG hcE hcF :=
+  sectionChartSobolevEquivariantIndex_eq_of_sectionExternalProductCotangentSymbol_adjoint χ₀ χ₁
+    hq₁0 hq₂0 hq₁pos hq₂pos hq₁'0 hq₂'0 hq₁'pos hq₂'pos
+    (fun τ hτ x ξ hξ ↦ by
+      rw [ha₀ x ξ hξ, ha₁ x ξ hξ]
+      exact bijective_smul_smul_add_smul_smul_sectionSymbolPolarFactor hξ (ha x ξ hξ) (hr₁ x ξ hξ)
+        (hw₁ x ξ hξ) hτ)
+    (fun τ hτ y η hη ↦ by
+      rw [hb₀ y η hη, hb₁ y η hη]
+      exact bijective_smul_smul_add_smul_smul_sectionSymbolPolarFactor hη (hb y η hη) (hr₂ y η hη)
+        (hw₂ y η hη) hτ)
+    hm hP hPe hR hRe hPA hRA hΦ hPG hRG hcE hcF
 
 /-! ### Comparison through the uncut external product
 

@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Preadditive.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.Cat
+public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 
 /-!
 # Preadditive and linear structure on comodule categories
@@ -16,7 +16,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Cat
 This file records the additive-group structure on morphisms of right comodules over a
 coalgebra over a commutative ring, and uses it to make the bundled comodule category
 preadditive and `R`-linear. It also provides the faithful, additive and `R`-linear forgetful
-functor to `ModuleCat R`.
+functor to `ModuleCat R`, and shows that corestriction along a coalgebra map is additive.
 
 The semiring-level files already show that comodule morphisms are closed under zero, addition,
 scalar multiplication, and finite sums. Over a ring, every semimodule is an additive group by
@@ -248,6 +248,13 @@ instance : (forget₂ (ComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)).Additive wh
 
 instance : (forget₂ (ComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)).Linear R where
   map_smul _ _ := rfl
+
+/-- Corestriction along a coalgebra map preserves addition of comodule morphisms. -/
+instance {D : Type*} [AddCommMonoid D] [Module R D] [Coalgebra R D] (f : C →ₗc[R] D) :
+    (corestrict.{u, v, _, w} f).Additive where
+  -- By definition, corestriction keeps the underlying linear map of a morphism
+  -- (`corestrict_map_toLinearMap`), and morphisms are added on underlying linear maps.
+  map_add := rfl
 
 end ComoduleCat
 

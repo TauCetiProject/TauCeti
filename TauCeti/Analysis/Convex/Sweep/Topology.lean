@@ -232,14 +232,11 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 /-- A closed transverse base has a closed sweep, even when unbounded. -/
 theorem _root_.IsClosed.sweep {P : Set V} {n : V} (hP : IsClosed P)
     (hn : n ∉ vectorSpan ℝ P) : IsClosed (sweep ℝ P n) := by
-  rcases P.eq_empty_or_nonempty with he | hne
-  · subst P
-    simp only [sweep_empty, isClosed_empty]
-  · obtain ⟨f, c, hfn, hfP⟩ := exists_sweep_height hne hn
-    let f' := LinearMap.toContinuousLinearMap f
-    rw [sweep_eq_halfspace_inter_preimage f' c hfn hfP]
-    exact (isClosed_le f'.continuous continuous_const).inter
-      (hP.preimage (sweepProjection f' c n).continuous)
+  obtain ⟨f, c, hfn, hfP⟩ := exists_sweep_height hn
+  let f' := LinearMap.toContinuousLinearMap f
+  rw [sweep_eq_halfspace_inter_preimage f' c hfn hfP]
+  exact (isClosed_le f'.continuous continuous_const).inter
+    (hP.preimage (sweepProjection f' c n).continuous)
 
 /-- The prism parameterization is a homeomorphism for every transverse base. -/
 noncomputable def sweepHomeomorph (hn : n ∉ vectorSpan ℝ P) :
@@ -253,23 +250,18 @@ noncomputable def sweepHomeomorph (hn : n ∉ vectorSpan ℝ P) :
       ((continuous_subtypeVal.comp continuous_snd).smul continuous_const)
   continuous_invFun := by
     rw [Equiv.invFun_as_coe]
-    rcases P.eq_empty_or_nonempty with rfl | hP
-    · have : IsEmpty (sweep ℝ (∅ : Set V) n) := by
-        rw [sweep_empty]
-        infer_instance
-      exact continuous_of_discreteTopology
-    · obtain ⟨f, c, hfn, hfP⟩ := exists_sweep_height hP hn
-      let f' := LinearMap.toContinuousLinearMap f
-      have hf : Continuous (fun y : sweep ℝ P n => f (y : V)) :=
-        f'.continuous.comp continuous_subtypeVal
-      have hproj : Continuous (fun y : sweep ℝ P n =>
-          (y : V) + (c - f y) • n) := by
-        simpa only [Function.comp_def, sweepProjection_apply, f',
-          LinearMap.coe_toContinuousLinearMap'] using
-          (sweepProjection f' c n).continuous.comp continuous_subtypeVal
-      rw [funext (sweepEquiv_symm_apply hn f c hfn hfP)]
-      exact (Continuous.subtype_mk hproj _).prodMk
-        (Continuous.subtype_mk (continuous_const.sub hf) _)
+    obtain ⟨f, c, hfn, hfP⟩ := exists_sweep_height hn
+    let f' := LinearMap.toContinuousLinearMap f
+    have hf : Continuous (fun y : sweep ℝ P n => f (y : V)) :=
+      f'.continuous.comp continuous_subtypeVal
+    have hproj : Continuous (fun y : sweep ℝ P n =>
+        (y : V) + (c - f y) • n) := by
+      simpa only [Function.comp_def, sweepProjection_apply, f',
+        LinearMap.coe_toContinuousLinearMap'] using
+        (sweepProjection f' c n).continuous.comp continuous_subtypeVal
+    rw [funext (sweepEquiv_symm_apply hn f c hfn hfP)]
+    exact (Continuous.subtype_mk hproj _).prodMk
+      (Continuous.subtype_mk (continuous_const.sub hf) _)
 
 /-- Forgetting the topology recovers the algebraic prism equivalence. -/
 @[simp]
