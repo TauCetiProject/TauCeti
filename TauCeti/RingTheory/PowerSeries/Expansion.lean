@@ -48,7 +48,7 @@ private theorem exists_expansion :
   intro n
   ext x
   rw [AlgHom.comp_apply, AlgHom.restrictScalars_apply, principalJet_apply, principalJet_apply]
-  exact ε.algHomOfDvd_jetEquivOfKer_symm_mk h ht n.le_succ x
+  rw [ε.algHomOfDvd_jetEquivOfKer_symm h ht n.le_succ, Ideal.Quotient.factor_mk]
 
 /-- The unique `R`-algebra map to `R⟦X⟧` sending the regular generator `t` to `X`
 (`expansionOfKer_parameter`, `expansionOfKer_unique`). Its order-`n` jet is given by the
