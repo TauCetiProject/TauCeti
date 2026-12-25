@@ -102,15 +102,10 @@ private theorem val_val_sum_smul_shuffleVector
   rw [shuffleConcatMap_apply, ← IsIdempotentElem.InductionBimodule.coe_toIdeal, map_sum,
     Submodule.coe_sum, IsIdempotentElem.Corner.val_sum]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
-  have habs := congrArg Subtype.val
-    ((isIdempotentElem_contentConcatIdempotent P n m β ν).mul_corner_val
-      (contentConcat P n m β ν (g u).unop))
-  simp only [IsIdempotentElem.Corner.val_mul, val_contentConcatIdempotent,
-    val_val_contentConcat] at habs
   rw [IsIdempotentElem.InductionBimodule.coe_toIdeal, ← op_unop (g u),
     IsIdempotentElem.InductionBimodule.val_op_smul, IsIdempotentElem.Corner.val_mul,
     val_val_shuffleVector, unop_op]
-  simp only [mul_assoc, habs, val_val_contentConcat]
+  rw [mul_assoc, concatIdempotent_mul_corner_val, val_val_contentConcat]
 
 variable (P β ν)
 variable (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
@@ -166,6 +161,32 @@ theorem val_val_inductionBimoduleShuffleBasis
     (inductionBimoduleShuffleBasis P β ν ω hω hprod u).val.val =
       ((ω u).map psi).prod * concatIdempotent P n m β ν := by
   rw [inductionBimoduleShuffleBasis, Module.Basis.mk_apply, val_val_shuffleVector]
+
+/-- Right multiplication of a shuffle basis vector is crossing multiplication by the
+concatenated coefficient in `Rₙ₊ₘ`. -/
+theorem val_val_smul_inductionBimoduleShuffleBasis
+    (u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u})
+    (t : ((isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
+      (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner)ᵐᵒᵖ) :
+    (t • inductionBimoduleShuffleBasis P β ν ω hω hprod u).val.val =
+      ((ω u).map psi).prod * (contentConcat P n m β ν t.unop).val.val := by
+  rw [← op_unop t, IsIdempotentElem.InductionBimodule.val_op_smul,
+    IsIdempotentElem.Corner.val_mul, val_val_inductionBimoduleShuffleBasis, mul_assoc,
+    concatIdempotent_mul_corner_val, unop_op]
+
+open scoped Classical in
+/-- A linear combination of the shuffle basis vectors, read in `Rₙ₊ₘ`, is the sum of the
+shuffle crossings times the concatenated coefficients. -/
+theorem val_val_sum_smul_inductionBimoduleShuffleBasis
+    (g : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} →
+      ((isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
+        (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner)ᵐᵒᵖ) :
+    (∑ u, g u • inductionBimoduleShuffleBasis P β ν ω hω hprod u).val.val =
+      ∑ u, ((ω u.val).map psi).prod * (contentConcat P n m β ν (g u).unop).val.val := by
+  rw [← IsIdempotentElem.InductionBimodule.coe_toIdeal, map_sum, Submodule.coe_sum,
+    IsIdempotentElem.Corner.val_sum]
+  simp only [IsIdempotentElem.InductionBimodule.coe_toIdeal,
+    val_val_smul_inductionBimoduleShuffleBasis]
 
 /-- The shuffle-basis coordinates, included into the all-content tensor product, are the
 coordinates of `shuffleConcatEquiv`. -/

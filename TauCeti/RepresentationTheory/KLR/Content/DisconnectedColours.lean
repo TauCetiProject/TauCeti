@@ -283,8 +283,7 @@ theorem sum_psi_mul_contentConcat_contentMatrixAlgEquiv
   rw [← hx]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
   rw [contentConcat_contentMatrixAlgEquiv_apply, IsIdempotentElem.Corner.val_mul,
-    val_val_inductionBimoduleShuffleBasis, mul_assoc, ← val_contentConcatIdempotent,
-    ← IsIdempotentElem.Corner.val_mul, IsIdempotentElem.mul_corner_val]
+    val_val_inductionBimoduleShuffleBasis, mul_assoc, concatIdempotent_mul_corner_val]
 
 open scoped Classical in
 /-- **Coordinates characterise the matrix.** A matrix `M` over `R(β) ⊗ R(ν)` is the matrix of
@@ -305,20 +304,10 @@ theorem contentMatrixAlgEquiv_apply_eq_iff
   simp only [← sum_psi_mul_contentConcat_contentMatrixAlgEquiv P h hβ hν ω hω hprod x]
   refine ⟨fun hM v ↦ by rw [hM], fun hM ↦ Matrix.ext fun u v ↦ ?_⟩
   let b := inductionBimoduleShuffleBasis P β ν ω hω hprod
-  have hsmul (w) (t : (isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
-      (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner) :
-      (op t • b w).val.val = ((ω w.val).map psi).prod * (contentConcat P n m β ν t).val.val := by
-    dsimp only [b]
-    rw [IsIdempotentElem.InductionBimodule.val_op_smul, IsIdempotentElem.Corner.val_mul,
-      val_val_inductionBimoduleShuffleBasis, mul_assoc, ← val_contentConcatIdempotent,
-      ← IsIdempotentElem.Corner.val_mul, IsIdempotentElem.mul_corner_val]
   have heq : ∑ w, op (contentMatrixAlgEquiv P h hβ hν ω hω hprod x w v) • b w =
       ∑ w, op (M w v) • b w := by
-    apply IsIdempotentElem.InductionBimodule.ext
-    apply Subtype.ext
-    simp only [← IsIdempotentElem.InductionBimodule.coe_toIdeal, map_sum, Submodule.coe_sum,
-      IsIdempotentElem.Corner.val_sum]
-    simpa only [IsIdempotentElem.InductionBimodule.coe_toIdeal, hsmul] using hM v
+    refine IsIdempotentElem.InductionBimodule.ext (Subtype.ext ?_)
+    simpa only [b, val_val_sum_smul_inductionBimoduleShuffleBasis, unop_op] using hM v
   exact op_injective ((Fintype.linearIndependent_iffₛ.mp b.linearIndependent) _ _ heq u)
 
 open scoped Classical in
@@ -391,10 +380,8 @@ theorem contentMatrixAlgEquiv_compress_psi_prod_mul_contentConcat
   rw [sum_psi_mul_contentConcat_single, hcompress]
   split_ifs with hv
   · rw [← hv]
-    have hω₁ : ω 1 = [] := by
-      let W := permCoxeterSystem (n + m)
-      have hone := W.isMinimalCosetRep_one (blockParabolicSet n m)
-      rw [← List.length_eq_zero_iff, ← (hω 1 hone).eq, hprod 1 hone, CoxeterSystem.length_one]
+    have hone := (permCoxeterSystem (n + m)).isMinimalCosetRep_one (blockParabolicSet n m)
+    have hω₁ := (hω 1 hone).eq_nil_of_wordProd_eq_one (hprod 1 hone)
     rw [hω₁, List.map_nil, List.prod_nil, mul_one, mul_assoc, hz]
   · calc
       _ = ((ω u).map psi).prod * z.val.val *
@@ -420,8 +407,7 @@ theorem contentMatrixAlgEquiv_contentConcat
       Matrix.single ⟨1, (permCoxeterSystem (n + m)).isMinimalCosetRep_one _⟩
         ⟨1, (permCoxeterSystem (n + m)).isMinimalCosetRep_one _⟩ t := by
   have hone := (permCoxeterSystem (n + m)).isMinimalCosetRep_one (blockParabolicSet n m)
-  have hω₁ : ω 1 = [] := by
-    rw [← List.length_eq_zero_iff, ← (hω 1 hone).eq, hprod 1 hone, CoxeterSystem.length_one]
+  have hω₁ := (hω 1 hone).eq_nil_of_wordProd_eq_one (hprod 1 hone)
   simpa only [hω₁, List.map_nil, List.prod_nil, one_mul, IsIdempotentElem.compress_val] using
     contentMatrixAlgEquiv_compress_psi_prod_mul_contentConcat P h hβ hν ω hω hprod ⟨1, hone⟩ t
 

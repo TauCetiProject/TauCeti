@@ -174,27 +174,20 @@ theorem contentConcat_bijective (hβν : Disjoint β.support ν.support) :
   let b := inductionBimoduleShuffleBasis P β ν W.reducedWord
     (fun u _ ↦ W.isReduced_reducedWord u) (fun u _ ↦ W.wordProd_reducedWord u)
   let g := b.repr (IsIdempotentElem.InductionBimodule.mk z.val)
-  have hz : ∑ u, (g u • b u).val.val = z.val.val := by
-    -- Transport the basis expansion along the linear equivalence with the left ideal.
-    have h := congrArg (fun x ↦ (IsIdempotentElem.InductionBimodule.toIdeal x).val.val)
-      (b.sum_repr (IsIdempotentElem.InductionBimodule.mk z.val))
-    rw [map_sum, Submodule.coe_sum, IsIdempotentElem.Corner.val_sum] at h
-    simpa only [IsIdempotentElem.InductionBimodule.coe_toIdeal,
-      IsIdempotentElem.InductionBimodule.val_mk, IsIdempotentElem.corner_val_mul] using h
-  have hsmul (u) : (g u • b u).val = (b u).val * (contentConcat P n m β ν (g u).unop).val := by
-    simpa only [MulOpposite.op_unop] using
-      IsIdempotentElem.InductionBimodule.val_op_smul (g u).unop (b u)
-  simp only [hsmul] at hz
-  simp only [IsIdempotentElem.Corner.val_mul, b, val_val_inductionBimoduleShuffleBasis] at hz
+  have hz := congrArg (fun x ↦ x.val.val)
+    (b.sum_repr (IsIdempotentElem.InductionBimodule.mk z.val))
+  change (∑ u, g u • b u).val.val = _ at hz
+  dsimp only [b] at hz
+  rw [val_val_sum_smul_inductionBimoduleShuffleBasis, IsIdempotentElem.InductionBimodule.val_mk,
+    IsIdempotentElem.corner_val_mul] at hz
   refine ⟨(g oneShuffle).unop, Subtype.ext (Subtype.ext ?_)⟩
   calc
     _ = concatIdempotent P n m β ν *
         (∑ u : {u // W.IsMinimalCosetRep (blockParabolicSet n m) u},
-          ((W.reducedWord u.val).map psi).prod * concatIdempotent P n m β ν *
+          ((W.reducedWord u.val).map psi).prod *
           (contentConcat P n m β ν (g u).unop).val.val) := by
       rw [Finset.mul_sum, Finset.sum_eq_single oneShuffle (fun u _ hu ↦ ?_) (by simp)]
-      · simp [oneShuffle, W, ← val_contentConcatIdempotent, ← IsIdempotentElem.Corner.val_mul,
-          IsIdempotentElem.mul_corner_val]
+      · simp [oneShuffle, W, concatIdempotent_mul_corner_val]
       · have hword : (permCoxeterSystem (n + m)).wordProd (W.reducedWord u.val) = u.val := by
           simpa only [W] using W.wordProd_reducedWord u.val
         have hzero := concatIdempotent_mul_psi_prod_mul_concatIdempotent_eq_zero
@@ -203,11 +196,9 @@ theorem contentConcat_bijective (hβν : Disjoint β.support ν.support) :
         calc
           _ = (concatIdempotent P n m β ν * ((W.reducedWord u.val).map psi).prod *
               concatIdempotent P n m β ν) * (contentConcat P n m β ν (g u).unop).val.val := by
-            simp only [mul_assoc]
+            simp only [mul_assoc, concatIdempotent_mul_corner_val]
           _ = 0 := by rw [hzero, zero_mul]
-    _ = z.val.val := by
-      rw [hz, ← val_contentConcatIdempotent, ← IsIdempotentElem.Corner.val_mul,
-        IsIdempotentElem.mul_corner_val]
+    _ = z.val.val := by rw [hz, concatIdempotent_mul_corner_val]
 
 /-- **The corner of a concatenation of disjoint contents.** If the contents `β` and `ν` have
 disjoint supports, concatenation is an isomorphism of `k`-algebras from `R(β) ⊗ R(ν)` onto the
@@ -216,10 +207,9 @@ def contentConcatAlgEquiv (P : Parameters A k) (n m : ℕ) (hβν : Disjoint β.
     (isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
       (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner ≃ₐ[k]
         (isIdempotentElem_contentConcatIdempotent P n m β ν).Corner :=
-  { Equiv.ofBijective _ (contentConcat_bijective (P := P) (n := n) (m := m) hβν) with
-    map_mul' := map_mul (contentConcat P n m β ν)
-    map_add' := map_add (contentConcat P n m β ν)
-    map_smul' := contentConcat_smul }
+  let f := AlgHom.mk' (R := k) (contentConcat P n m β ν) (fun a t ↦ contentConcat_smul a t)
+  AlgEquiv.ofBijective f (by
+    simpa only [f, AlgHom.coe_mk'] using contentConcat_bijective (P := P) (n := n) (m := m) hβν)
 
 @[simp]
 theorem contentConcatAlgEquiv_apply (hβν : Disjoint β.support ν.support)

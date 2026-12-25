@@ -167,6 +167,14 @@ private theorem concatVal_mul
 
 variable (P n m β ν)
 
+variable {P n m β ν} in
+/-- The concatenation idempotent acts on the left as the identity on the concatenation corner. -/
+theorem concatIdempotent_mul_corner_val
+    (z : (isIdempotentElem_contentConcatIdempotent P n m β ν).Corner) :
+    concatIdempotent P n m β ν * z.val.val = z.val.val := by
+  rw [← val_contentConcatIdempotent, ← IsIdempotentElem.Corner.val_mul,
+    IsIdempotentElem.mul_corner_val]
+
 /-- **Concatenation of fixed-content quiver Hecke algebras**: the unital ring homomorphism
 `ι : R(β) ⊗ R(ν) → e(β, ν) R(β + ν) e(β, ν)`, `x ⊗ y ↦ concat (x ⊗ y)`. Composed with the
 inclusion of the corner it is a non-unital ring homomorphism `R(β) ⊗ R(ν) → R(β + ν)` with
