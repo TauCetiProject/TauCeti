@@ -194,7 +194,8 @@ example : rootedGHPEDist (Measure.dirac ()) (.dirac (1 : I)) () 0 = 3 / 2 := by
       ← ENNReal.toReal_eq_toReal_iff' (by simp) (by finiteness)]
     norm_num
   refine le_antisymm ?_ ?_
-  · refine (rootedGHPEDist_dirac_dirac_le_of_subsingleton _ _ _ _ unitInterval.half).trans ?_
+  · refine (rootedGHPEDist_dirac_dirac_le_add () () () _ _ unitInterval.half).trans ?_
+    simp only [edist_self, zero_add, ciSup_unique, zero_le, max_eq_right]
     rw [← h32]
     exact add_le_add (hhalf 0) (add_le_add hsup.le ((min_le_left _ _).trans (hhalf 1)))
   · refine le_trans (le_of_eq ?_)

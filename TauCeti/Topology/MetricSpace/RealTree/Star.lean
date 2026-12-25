@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.Topology.MetricSpace.RealTree.Basic
-import Mathlib.Analysis.Normed.Lp.lpSpace
+import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Topology.MetricSpace.Length.Dyadic
 import TauCeti.Topology.MetricSpace.RealTree.FourPoint
 
@@ -146,15 +146,8 @@ theorem isometry_arm (i : ι) : Isometry (arm (ℓ := ℓ) i) :=
 theorem dist_arm_arm_of_ne {i j : ι} (h : i ≠ j) (s : Icc (0 : ℝ) (ℓ i)) (t : Icc (0 : ℝ) (ℓ j)) :
     dist (arm i s) (arm j t) = s + t := by
   classical
-  -- the difference is `s eᵢ - t eⱼ`, whose norm in `ℓ¹(ι)` is `|s| + |-t|`
-  let f : ι → ℝ := Function.update (fun _ ↦ s) j (-t)
-  have hf : lp.single (E := fun _ : ι ↦ ℝ) 1 i (s : ℝ) - lp.single 1 j (t : ℝ) =
-      ∑ k ∈ {i, j}, lp.single 1 k (f k) := by
-    simp [Finset.sum_pair h, f, h, sub_eq_add_neg]
-  have hnorm := lp.norm_sum_single (E := fun _ : ι ↦ ℝ) (p := 1) (by simp) f {i, j}
-  simp only [ENNReal.toReal_one, Real.rpow_one] at hnorm
-  rw [dist_eq_norm_sub, arm, arm, hf, hnorm, Finset.sum_pair h]
-  simp [f, h, abs_of_nonneg s.property.1, abs_of_nonneg t.property.1]
+  rw [dist_eq_norm_sub, arm, arm, lp.norm_single_sub_single_of_ne (by simp) h]
+  simp [abs_of_nonneg s.property.1, abs_of_nonneg t.property.1]
 
 /-- The point `arm i t` is at distance `t` from the centre. -/
 @[simp]

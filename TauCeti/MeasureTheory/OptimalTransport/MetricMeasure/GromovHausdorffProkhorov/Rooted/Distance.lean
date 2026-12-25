@@ -40,10 +40,10 @@ Lévy–Prokhorov edistance of the two measures, in the disjoint union `X ⊕ Y`
   (`Filter.Tendsto.iSup_edist_root`). This computes the distance from a space with a unit mass at
   its root to a one-point space with unit mass
   (`TauCeti.rootedGHPEDist_dirac_dirac_of_subsingleton`).
-* The distance from a space with a unit mass away from its root to a one-point space with unit mass
-  is bounded above by placing the point anywhere in the space
-  (`TauCeti.rootedGHPEDist_dirac_dirac_le_of_subsingleton`), and below by `d + min (d / 2) 1`, where
-  `d` is the distance from the root to the atom, when its singletons are measurable
+* Gluing two spaces with unit masses at any two points bounds their rooted distance
+  (`TauCeti.rootedGHPEDist_dirac_dirac_le_add`). From a one-point space to a space with a unit mass
+  away from its root, the distance is at least `d + min (d / 2) 1`, where `d` is the distance from
+  the root to the atom, when the singletons of the second space are measurable
   (`TauCeti.edist_add_min_le_rootedGHPEDist_dirac_dirac_of_subsingleton`).
 * It depends only on the classes of the two spaces under measure-preserving isometries of the whole
   carriers that send root to root, when the open sets of the targets of these isometries are
@@ -248,12 +248,24 @@ theorem _root_.Filter.Tendsto.iSup_edist_root {ι : Type*} {l : Filter ι} {X : 
   rw [rootedGHPEDist_comm]
   exact iSup_edist_le_iSup_edist_add_rootedGHPEDist ν (μ i) y (x i)
 
+/-- **Gluing two spaces with unit masses.** Two rooted spaces with unit masses at `x` and `y` are at
+rooted distance at most the cost of gluing them at any points `a : X` and `b : Y`: the length of the
+path between the roots through the glued point, plus the larger of the radii about `a` and `b`, plus
+the smaller of `1` and the length of the path between the atoms through the glued point. -/
+theorem rootedGHPEDist_dirac_dirac_le_add (x x₀ a : X) (y y₀ b : Y) :
+    rootedGHPEDist (.dirac x) (.dirac y) x₀ y₀ ≤ edist a x₀ + edist b y₀ +
+      (max (⨆ w, edist a w) (⨆ w, edist b w) + min (edist a x + edist b y) 1) := by
+  refine (rootedGHPEDist_le_add_ghpCost (isMetricCoupling_edist_add_edist a b) _ _ x₀ y₀).trans ?_
+  grw [ghpCost_dirac_dirac_le, IsMetricCoupling.hausdorffEDist_range_inl_inr]
+  gcongr with w w
+  · exact iInf_le_of_le b (by simp)
+  · exact iInf_le_of_le a (by simp)
+
 /-- **Unit masses at the roots.** Two spaces carrying unit masses at their roots are at rooted
 distance at most the larger of their radii about the roots: glue them at the roots. -/
 theorem rootedGHPEDist_dirac_dirac_le (x₀ : X) (y₀ : Y) :
-    rootedGHPEDist (.dirac x₀) (.dirac y₀) x₀ y₀ ≤ max (⨆ x, edist x₀ x) (⨆ y, edist y₀ y) :=
-  (rootedGHPEDist_le_add_ghpCost (isMetricCoupling_edist_add_edist x₀ y₀) _ _ x₀ y₀).trans_eq
-    (by simp)
+    rootedGHPEDist (.dirac x₀) (.dirac y₀) x₀ y₀ ≤ max (⨆ x, edist x₀ x) (⨆ y, edist y₀ y) := by
+  simpa using rootedGHPEDist_dirac_dirac_le_add x₀ x₀ x₀ y₀ y₀ y₀
 
 /-- **The distance from a rooted point.** The rooted distance from a one-point probability space to
 a space `Y` with a unit mass at its root is the radius of `Y` about the root. -/
@@ -264,22 +276,6 @@ theorem rootedGHPEDist_dirac_dirac_of_subsingleton [Subsingleton X] (x₀ : X) (
   · simpa [hX] using rootedGHPEDist_dirac_dirac_le x₀ y₀
   · simpa [hX] using
       iSup_edist_le_iSup_edist_add_rootedGHPEDist (Measure.dirac x₀) (.dirac y₀) x₀ y₀
-
-/-- **Placing a point at `z`.** The rooted distance from a one-point space with a unit mass to a
-space `Y` rooted at `y₀` with a unit mass at `y` is at most the cost of placing the point at any
-`z : Y`: the distance from `z` to the root, plus the radius of `Y` about `z`, plus the smaller of
-`1` and the distance from `z` to the atom. -/
-theorem rootedGHPEDist_dirac_dirac_le_of_subsingleton [Subsingleton X]
-    (x x₀ : X) (y y₀ z : Y) :
-    rootedGHPEDist (.dirac x) (.dirac y) x₀ y₀ ≤
-      edist z y₀ + ((⨆ w, edist z w) + min (edist z y) 1) := by
-  refine (rootedGHPEDist_le_add_ghpCost (isMetricCoupling_edist_add_edist x₀ z) _ _ x₀ y₀).trans ?_
-  grw [ghpCost_dirac_dirac_le, IsMetricCoupling.hausdorffEDist_range_inl_inr]
-  have : Nonempty Y := ⟨z⟩
-  simp only [ciSup_subsingleton x₀, ciInf_subsingleton x₀, Subsingleton.elim x x₀, edist_self,
-    zero_add]
-  gcongr
-  exact max_le iInf_le_iSup le_rfl
 
 /-- **A root away from the atom.** The rooted distance from a one-point space with a unit mass to a
 space rooted at `y₀` with a unit mass at `y` is at least `d + min (d / 2) 1`, where `d` is the
