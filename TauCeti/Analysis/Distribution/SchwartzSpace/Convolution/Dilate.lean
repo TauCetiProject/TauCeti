@@ -64,18 +64,9 @@ theorem convolution_abs_pow_finrank_smul_dilate_apply_of_eq [CompleteSpace F] {�
     (hf : ∀ y ∈ ball x (|c|⁻¹ * R), f y = a) :
     (⇑(|c ^ finrank ℝ E| • φ.dilate hc) ⋆[lsmul 𝕜 𝕜, μ] f) x = (∫ y, φ y ∂μ) • a := by
   rcases le_or_gt R 0 with hR | hR
-  · have hφ0 : φ = 0 := by
-      ext y
-      by_contra hy
-      rw [FunLike.coe_zero, Pi.zero_apply] at hy
-      have hy' := mem_ball_zero_iff.1 (hφ (Function.mem_support.2 hy))
-      linarith [norm_nonneg y]
-    rw [hφ0]
-    have hz : ⇑(|c ^ finrank ℝ E| • (0 : 𝓢(E, 𝕜)).dilate hc) = 0 := by
-      ext y
-      simp
-    rw [hz, zero_convolution]
-    simp
+  · have hφ0 : ⇑φ = 0 := Function.support_eq_empty_iff.1 <|
+      Set.subset_empty_iff.1 (hφ.trans_eq (ball_eq_empty.2 hR))
+    simp [convolution_def, hφ0]
   · have hrad : 0 < |c|⁻¹ * R := mul_pos (inv_pos.2 (abs_pos.2 hc)) hR
     rw [convolution_eq_right' _ (support_abs_pow_finrank_smul_dilate_subset hφ hc)
       fun y hy ↦ (hf y hy).trans (hf x (mem_ball_self hrad)).symm]

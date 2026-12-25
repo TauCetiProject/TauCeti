@@ -113,9 +113,7 @@ theorem coe_dilate (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) : (f.dilate hc : E 
 `x ↦ c⁻¹ • x`. -/
 theorem support_dilate (φ : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) :
     Function.support (φ.dilate hc) = c⁻¹ • Function.support φ := by
-  have hfun : (fun x ↦ φ (c • x)) = fun x ↦ φ (c⁻¹⁻¹ • x) := by simp only [inv_inv]
-  rw [coe_dilate, hfun]
-  exact support_comp_inv_smul₀ (inv_ne_zero hc) φ
+  simpa only [coe_dilate, inv_inv] using support_comp_inv_smul₀ (inv_ne_zero hc) φ
 
 /-- Precomposing a Schwartz function by `x ↦ t - c • x` preserves rapid decay for `c ≠ 0`. -/
 theorem exists_comp_const_sub_smul (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) (t : E) :
