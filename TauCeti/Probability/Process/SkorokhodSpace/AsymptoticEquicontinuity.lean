@@ -65,7 +65,7 @@ theorem cadlag_exists_eventually_measure_exists_le_edist_le {E : Type*} [PseudoE
   let A (δ : ℝ≥0) : Set (Cadlag E) :=
     {x | ∃ s ≤ T, ∃ t ≤ T, dist s t < δ ∧ ε ≤ edist (x s) (x t)}
   have hA : Monotone A := fun δ δ' hδ x ⟨s, hs, t, ht, hst, hle⟩ ↦
-    ⟨s, hs, t, ht, hst.trans_le hδ, hle⟩
+    ⟨s, hs, t, ht, hst.trans_le (NNReal.coe_le_coe.2 hδ), hle⟩
   -- A continuous path is in the closure of `A δ` only for `δ` bounded away from `0`.
   have hnull : μ'.map Z (⋂ δ > 0, closure (A δ)) = 0 := by
     refine measure_mono_null (t := {x | Continuous x}ᶜ) (fun x hx hxc ↦ ?_)
@@ -80,9 +80,11 @@ theorem cadlag_exists_eventually_measure_exists_le_edist_le {E : Type*} [PseudoE
   rw [hnull] at hlim
   obtain ⟨δ, hδη, hδ⟩ := ((hlim.eventually_lt_const hη).and self_mem_nhdsWithin).exists
   refine ⟨δ, hδ, ?_⟩
-  filter_upwards [eventually_lt_of_limsup_lt <|
-    (ProbabilityMeasure.limsup_measure_closed_le_of_tendsto h.tendsto
-      (isClosed_closure (s := A δ))).trans_lt hδη] with i hi
+  have hclosed : limsup (fun i ↦ (μ i).map (X i) (closure (A δ))) l ≤ μ'.map Z (closure (A δ)) := by
+    simpa only [Measure.coe_toProbabilityMeasure] using
+      ProbabilityMeasure.limsup_measure_closed_le_of_tendsto h.tendsto
+        (isClosed_closure (s := A δ))
+  filter_upwards [eventually_lt_of_limsup_lt (hclosed.trans_lt hδη)] with i hi
   calc μ i (X i ⁻¹' A δ) ≤ μ i (X i ⁻¹' closure (A δ)) :=
         measure_mono (preimage_mono subset_closure)
     _ ≤ (μ i).map (X i) (closure (A δ)) := Measure.le_map_apply (h.forall_aemeasurable i) _
@@ -103,8 +105,8 @@ theorem tendstoInProbability_dist_cadlag_apply {E : Type*} [PseudoMetricSpace E]
   refine fun ε hε ↦ ENNReal.tendsto_nhds_zero.2 fun η hη ↦ ?_
   obtain ⟨δ, hδ, hev⟩ := h.cadlag_exists_eventually_measure_exists_le_edist_le hZ T
     (ENNReal.ofReal_pos.2 hε) (ENNReal.half_pos hη.ne')
-  filter_upwards [hev, ENNReal.tendsto_nhds_zero.1 (hστ δ hδ) _ (ENNReal.half_pos hη.ne')]
-    with i hi hi'
+  filter_upwards [hev, ENNReal.tendsto_nhds_zero.1 (hστ δ (NNReal.coe_pos.2 hδ)) _
+    (ENNReal.half_pos hη.ne')] with i hi hi'
   calc μ i {ω | ε ≤ dist (X i ω (σ i ω)) (X i ω (τ i ω))}
       ≤ μ i ({ω | ∃ s ≤ T, ∃ t ≤ T, dist s t < δ ∧
           ENNReal.ofReal ε ≤ edist (X i ω s) (X i ω t)} ∪ {ω | δ ≤ dist (σ i ω) (τ i ω)}) := by

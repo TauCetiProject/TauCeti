@@ -115,7 +115,7 @@ theorem _root_.Continuous.cadlag_exists_eventually_forall_edist_lt (hy : Continu
     (isCompact_Icc.uniformContinuousOn_of_continuous hy.continuousOn) (edist_mem_uniformity hε)
   obtain ⟨δ, hδ, hδV⟩ := Metric.mem_uniformity_dist.1 hV
   lift δ to ℝ≥0 using hδ.le
-  exact ⟨δ, hδ, hVx.mono fun x hx s hs t ht hst ↦
+  exact ⟨δ, NNReal.coe_pos.1 hδ, hVx.mono fun x hx s hs t ht hst ↦
     hx s ⟨zero_le, hs⟩ t ⟨zero_le, ht⟩ (hδV hst)⟩
 
 /-- The continuous paths with the compact-open topology form a closed subspace of
