@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.NegInvariant
 import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.Moments.PowerTail
@@ -155,11 +156,8 @@ theorem isLittleO_charFun_sub_of_tendsto_tail_of_isNegInvariant [μ.IsNegInvaria
       isLittleO_norm_rpow_of_nonpos tendsto_charFun_sub_nhds_zero hα0
   have hφ (ρ : Measure ℝ) [IsProbabilityMeasure ρ] [ρ.IsNegInvariant] (t : ℝ) :
       ((∫ x, (cos (t * x) - 1) ∂ρ : ℝ) : ℂ) = charFun ρ t - 1 := by
-    have hcos : Integrable (fun x ↦ cos (t * x)) ρ :=
-      .of_bound (by fun_prop : Continuous _).aestronglyMeasurable 1
-        (.of_forall fun x ↦ by simpa only [Real.norm_eq_abs] using abs_cos_le_one _)
     have him := isNegInvariant_iff_forall_charFun_im_eq_zero.1 ‹ρ.IsNegInvariant› t
-    rw [integral_sub hcos (integrable_const _), integral_cos_mul_eq_re_charFun]
+    rw [integral_sub (integrable_cos_mul t) (integrable_const _), integral_cos_mul_eq_re_charFun]
     apply Complex.ext <;> simp [him]
   refine (Complex.isLittleO_ofReal_left.2 (isLittleO_integral_comp_mul_sub
     (g := fun x : ℝ ↦ cos x - 1)
