@@ -213,12 +213,9 @@ theorem le_isoLocus_fromNormalization_fromGenericPointScheme (V : X.Opens) [IsNo
 
 /-- **A normal scheme is its own normalization** in the residue fields at its generic points. -/
 instance isIso_fromNormalization_fromGenericPointScheme [IsNormalScheme X] :
-    IsIso X.fromGenericPointScheme.fromNormalization :=
-  Hom.isIso_of_isIso_pullback_fromSpecStalk _
-    X.fromGenericPointScheme.fromNormalization.isClosedMap
-    fun x ↦
-      have ⟨_, _⟩ := isNormalScheme_iff_forall_stalk.mp ‹IsNormalScheme X› x
-      X.isIso_pullbackSnd_fromNormalization_fromGenericPointScheme x
+    IsIso X.fromGenericPointScheme.fromNormalization := by
+  rw [← Hom.isoLocus_eq_top_iff, eq_top_iff]
+  exact X.le_isoLocus_fromNormalization_fromGenericPointScheme ⊤
 
 end QuasiCompact
 

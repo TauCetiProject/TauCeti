@@ -224,14 +224,10 @@ theorem locallyFinite_closure_genericPoints {X : Scheme.{u}} [IsLocallyNoetheria
 point of a component of the scheme specializes to `x`. -/
 theorem exists_opens_forall_genericPoints_specializes {X : Scheme.{u}} [IsLocallyNoetherian X]
     (x : X) : ∃ W : X.Opens, x ∈ W ∧ ∀ ξ ∈ genericPoints X, ξ ∈ W → ξ ⤳ x := by
-  have hfin := (locallyFinite_closure_genericPoints (X := X)).comp_injective
-    (Subtype.val_injective (p := fun ξ : genericPoints X ↦ ¬ ξ.val ⤳ x))
-  refine ⟨⟨_, (hfin.isClosed_iUnion fun _ ↦ isClosed_closure).isOpen_compl⟩, ?_, ?_⟩
-  · rintro ⟨_, ⟨ξ, rfl⟩, hξ⟩
-    exact ξ.property (specializes_iff_mem_closure.mpr hξ)
-  · intro ξ hξ hξW
-    by_contra h
-    exact hξW (Set.mem_iUnion.mpr ⟨⟨⟨ξ, hξ⟩, h⟩, subset_closure rfl⟩)
+  obtain ⟨W, hW, hWo, hxW⟩ := eventually_nhds_iff.mp <|
+    (locallyFinite_closure_genericPoints (X := X)).eventually_subset (fun _ ↦ isClosed_closure) x
+  exact ⟨⟨W, hWo⟩, hxW, fun ξ hξ hξW ↦ specializes_iff_mem_closure.mpr <|
+    hW ξ hξW (show (⟨ξ, hξ⟩ : genericPoints X) ∈ _ from subset_closure rfl)⟩
 
 /-- In a locally Noetherian scheme, a nowhere dense subset contains no generic point of an
 irreducible component, since the closures of these generic points have nonempty interior. -/
