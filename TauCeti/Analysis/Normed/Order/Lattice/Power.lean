@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Lp.PiLp
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Analysis.Normed.Order.Lattice
 public import Mathlib.Topology.ContinuousMap.Lattice
 public import Mathlib.Topology.Algebra.Module.Basic
@@ -35,6 +36,12 @@ unit ball of `ℓ^q`. In `ℝ`, or pointwise in a space of functions, this least
 * `TauCeti.continuousMap_latticePower`: for `1 ≤ p`, a linear lattice homomorphism `J` from
   `C(S, ℝ)` sends the pointwise `ℓᵖ` norm `t ↦ ‖(fᵢ t)ᵢ‖ₚ` to the lattice `ℓᵖ` sum of the images
   `J fᵢ`.
+* `TauCeti.LatticePower.le_smul_of_norm_mulVec_le`: an inequality `‖S a‖ₚ ≤ A ‖T a‖ᵣ` between
+  the norms of two real matrices applied to scalar vectors `a` gives the same inequality between
+  the lattice `ℓᵖ` sum of the combinations `(S x)ₖ = ∑ i, S k i • x i` and the lattice `ℓʳ` sum
+  of the combinations `(T x)ₗ`. The proof writes each test functional of the first sum as a
+  test functional of the second, by Hahn–Banach (`PiLp.exists_norm_le_vecMul_eq`), so it needs
+  neither completeness nor a representation by functions.
 
 The exponent enters only through the coefficient ball, so the predicate is defined for every `p`
 but is the power expression above only for `1 ≤ p < ∞`. For `p ≤ 1` the conjugate exponent is `∞`,
@@ -96,12 +103,71 @@ theorem LatticePower.le_of_forall_sum_smul_le (h : LatticePower p x y) {u : E}
 theorem LatticePower.nonneg (h : LatticePower p x y) : 0 ≤ y := by
   simpa using h.sum_smul_le (b := 0) (by simp)
 
+/-- The lattice `ℓᵖ` sum of the zero family is zero. -/
+@[simp]
+theorem latticePower_zero_iff : LatticePower p (0 : ι → E) y ↔ y = 0 := by
+  refine ⟨fun h ↦ le_antisymm (h.le_of_forall_sum_smul_le fun b _ ↦ by simp) h.nonneg, ?_⟩
+  rintro rfl
+  exact latticePower_iff.2 ⟨fun b _ ↦ by simp, fun u hu ↦ by simpa using hu 0 (by simp)⟩
+
 /-- A finite family has at most one lattice `ℓᵖ` sum. -/
 theorem LatticePower.unique {y' : E} (h : LatticePower p x y) (h' : LatticePower p x y') :
     y = y' :=
   IsLUB.unique h h'
 
 end Defs
+
+section Transfer
+
+variable [AddCommMonoid E] [Module ℝ E] [PartialOrder E] [PosSMulMono ℝ E]
+  {κ κ' : Type*} [Fintype κ] [Fintype κ']
+
+open scoped Matrix in
+/-- **Scalar inequalities between linear combinations transfer to lattice `ℓᵖ` sums.** Let `S` and
+`T` be real matrices whose columns are indexed by `ι`, and suppose that
+`‖S *ᵥ a‖ₚ ≤ A ‖T *ᵥ a‖ᵣ` for every real vector `a`, with `1 ≤ p, r`. Then the lattice `ℓᵖ` sum
+`y` of the combinations `∑ i, S k i • x i` satisfies `y ≤ A • u` for every `u` dominating all the
+combinations of the vectors `∑ i, T l i • x i` with coefficients in the unit ball of `ℓ^r'`, where
+`r'` is the conjugate exponent. In particular `y ≤ A • z` for their lattice `ℓʳ` sum `z`.
+This is the lattice form of an inequality between finitely many linear forms: in a space of
+functions both sides are evaluated pointwise. -/
+theorem LatticePower.le_smul_of_norm_mulVec_le {p r : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ r)]
+    {S : Matrix κ ι ℝ} {T : Matrix κ' ι ℝ} {x : ι → E} {y u : E} {A : ℝ}
+    (hy : LatticePower p (fun k ↦ ∑ i, S k i • x i) y) (hA : 0 ≤ A)
+    (hST : ∀ a, ‖WithLp.toLp p (S *ᵥ a)‖ ≤ A * ‖WithLp.toLp r (T *ᵥ a)‖)
+    (hu : ∀ c : κ' → ℝ, ‖WithLp.toLp r.conjExponent c‖ ≤ 1 → ∑ l, c l • ∑ i, T l i • x i ≤ u) :
+    y ≤ A • u := by
+  -- Combinations of the rows of a matrix applied to `x` are rows of `v ᵥ* M` applied to `x`.
+  have hS (v : κ → ℝ) : ∑ k, v k • ∑ i, S k i • x i = ∑ i, (v ᵥ* S) i • x i := by
+    simp_rw [Finset.smul_sum, smul_smul, Matrix.vecMul, dotProduct, Finset.sum_smul]
+    exact Finset.sum_comm
+  have hT (v : κ' → ℝ) : ∑ l, v l • ∑ i, T l i • x i = ∑ i, (v ᵥ* T) i • x i := by
+    simp_rw [Finset.smul_sum, smul_smul, Matrix.vecMul, dotProduct, Finset.sum_smul]
+    exact Finset.sum_comm
+  refine hy.le_of_forall_sum_smul_le fun b hb ↦ ?_
+  -- The test functional `a ↦ ∑ k, b k (S a)ₖ` is dominated by `A ‖T a‖ᵣ`, by Hölder.
+  have hb' (a : ι → ℝ) : ‖(b ᵥ* S) ⬝ᵥ a‖ ≤ A * ‖WithLp.toLp r (T *ᵥ a)‖ := by
+    rw [← Matrix.dotProduct_mulVec, dotProduct_comm]
+    refine (PiLp.norm_sum_mul_le (WithLp.toLp p (S *ᵥ a)) (WithLp.toLp p.conjExponent b)).trans ?_
+    exact (mul_le_of_le_one_right (norm_nonneg _) hb).trans (hST a)
+  obtain ⟨c, hc, hcT⟩ := PiLp.exists_norm_le_vecMul_eq (q := r.conjExponent) T (b ᵥ* S) hA hb'
+  rw [hS, ← hcT, ← hT]
+  rcases hA.eq_or_lt with rfl | hA
+  · have hc0 : c = 0 := by
+      simpa using norm_le_zero_iff.1 hc
+    simp [hc0]
+  · -- Rescale `c` into the unit ball of `ℓ^r'`.
+    have hscale : ∑ l, c l • ∑ i, T l i • x i =
+        A • ∑ l, (A⁻¹ • c) l • ∑ i, T l i • x i := by
+      rw [Finset.smul_sum]
+      refine Finset.sum_congr rfl fun l _ ↦ ?_
+      rw [smul_smul, Pi.smul_apply, smul_eq_mul, mul_inv_cancel_left₀ hA.ne']
+    rw [hscale]
+    refine smul_le_smul_of_nonneg_left (hu _ ?_) hA.le
+    rw [WithLp.toLp_smul, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hA.le)]
+    exact inv_mul_le_one_of_le₀ hc hA.le
+
+end Transfer
 
 /-- **Existence of lattice `ℓᵖ` sums.** In a real Banach lattice every finite family `x` has a
 unique lattice `ℓᵖ` sum, for every exponent `p`; for `1 ≤ p < ∞` this is the lattice expression
