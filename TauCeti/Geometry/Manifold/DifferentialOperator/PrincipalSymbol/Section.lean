@@ -83,6 +83,8 @@ commute at every covector.
   vanishing ideal, through `I_x / I_x² ≃ T_x*M` and `Γ(V) / I_x Γ(V) ≃ V_x`.
 * `TauCeti.sectionPrincipalSymbol_smul_covector`: the principal symbol is homogeneous of degree
   `m`; for `m = 1` it is moreover additive (`TauCeti.sectionPrincipalSymbol_add_covector`).
+* `TauCeti.sectionPrincipalSymbol_smul_covector_bijective_iff`: whether the principal symbol is
+  bijective at a covector does not change under nonzero scaling of the covector.
 * `TauCeti.sectionCommutatorSymbol_eq_zero_of_mem_differentialOperators`,
   `TauCeti.sectionPrincipalSymbol_eq_zero_of_mem_differentialOperators`: an operator of order at
   most `m`, viewed as one of order at most `m + 1`, has vanishing commutator and principal
@@ -228,6 +230,21 @@ theorem sectionPrincipalSymbol_smul_covector (hx : I.IsInteriorPoint x) {m : ℕ
   simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin, RingHom.id_apply] at h
   rw [sectionPrincipalSymbol_def, sectionPrincipalSymbol_def, h]
   exact smul_comm _ _ _
+
+/-- For `c ≠ 0`, the principal symbol is bijective at `c • ξ` exactly when it is bijective at `ξ`,
+since it is homogeneous. -/
+theorem sectionPrincipalSymbol_smul_covector_bijective_iff (hx : I.IsInteriorPoint x) {m : ℕ}
+    (P : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) {c : ℝ} (hc : c ≠ 0)
+    (ξ : TangentSpace I x →L[ℝ] ℝ) :
+    Function.Bijective (sectionPrincipalSymbol I hx P (c • ξ)) ↔
+      Function.Bijective (sectionPrincipalSymbol I hx P ξ) := by
+  have h : ⇑(sectionPrincipalSymbol I hx P (c • ξ)) =
+      (LinearEquiv.smulOfNeZero ℝ (W x) (c ^ m) (pow_ne_zero m hc)) ∘
+        sectionPrincipalSymbol I hx P ξ := by
+    funext v
+    rw [sectionPrincipalSymbol_smul_covector]
+    simp
+  rw [h, (LinearEquiv.bijective _).of_comp_iff']
 
 /-- The principal symbol of an operator of positive order vanishes at the zero covector. -/
 @[simp]

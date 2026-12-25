@@ -8,9 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Characteristic
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.OpticalFunction
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Conformal
-import TauCeti.Geometry.Manifold.Immersion.Conormal
-import TauCeti.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Geometry.Manifold.RegularValue
+import TauCeti.Geometry.Manifold.RegularValue.Rank
 import TauCeti.LinearAlgebra.BilinearForm.Null.Hyperplane
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
@@ -59,8 +57,10 @@ All in the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`.
   multiplication by functions.
 * `IsNormallyHyperbolic.bijective_iff_dualForm_ne_zero` and
   `IsNormallyHyperbolic.bijective_iff_restrict_ker_nondegenerate`: the characteristic covectors.
-* `IsNormallyHyperbolic.isCharacteristicHypersurface_iff`: over a bundle of nonzero rank, the
-  characteristic hypersurfaces in the interior are the null hypersurfaces.
+* `IsNormallyHyperbolic.isCharacteristicHypersurface_of_isNullHypersurface` and
+  `IsNormallyHyperbolic.isCharacteristicHypersurface_iff`: over a bundle of nonzero rank, null
+  hypersurfaces are characteristic, and they are the only characteristic hypersurfaces in the
+  interior.
 * `IsNormallyHyperbolic.isCharacteristicHypersurface_iff_gradient` and
   `IsNormallyHyperbolic.isCharacteristicHypersurface_level_iff`: a hypersurface in a level of `u`,
   and the regular level set `{x ∈ U | u x = c}` itself, are characteristic exactly when
@@ -78,7 +78,7 @@ All in the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`.
 
 public section
 
-open Bundle Function Module Set TopologicalSpace Topology
+open Bundle Function Module Set TauCeti.CotangentBundle TopologicalSpace Topology
 open scoped ContDiff Manifold
 
 noncomputable section
@@ -220,13 +220,12 @@ invertible exactly when the hypersurface is nondegenerate at the point. -/
 theorem bijective_iff_restrict_range_mfderiv_nondegenerate {y : S} [Nontrivial (V (F y))]
     (hy : I.IsInteriorPoint (F y)) (hinj : Injective (mfderiv J I F y))
     (hdim : finrank ℝ E₁ + 1 = finrank ℝ E) {ξ : TangentSpace I (F y) →L[ℝ] ℝ} (hξ : ξ ≠ 0)
-    (hker : (mfderiv J I F y).range ≤ ξ.ker) :
+    (hmem : ξ ∈ conormalSpace J I F y) :
     Bijective (sectionPrincipalSymbol I hy P ξ) ↔
       ((g (F y)).toBilinForm.restrict (mfderiv J I F y).range).Nondegenerate := by
-  have hdim' : finrank ℝ (mfderiv J I F y).range + 1 = finrank ℝ (TangentSpace I (F y)) := by
-    rw [LinearMap.finrank_range_of_inj hinj, finrank_tangentSpace, finrank_tangentSpace, hdim]
   rw [← Module.Dual.ker_eq_of_le_of_finrank_add_one _ (ContinuousLinearMap.coe_injective.ne hξ)
-    hker hdim', hP.bijective_iff_restrict_ker_nondegenerate hy hξ]
+    (mem_conormalSpace_iff_range_le_ker.1 hmem) (finrank_range_mfderiv_add_one hinj hdim),
+    hP.bijective_iff_restrict_ker_nondegenerate hy hξ]
 
 omit hx in
 /-- **Spacelike hypersurfaces are nowhere characteristic.** Where all tangent vectors of a
@@ -235,16 +234,30 @@ the conormals. -/
 theorem bijective_of_forall_isSpacelike {y : S} (hy : I.IsInteriorPoint (F y))
     (hinj : Injective (mfderiv J I F y)) (hdim : finrank ℝ E₁ + 1 = finrank ℝ E)
     (hsp : ∀ v ∈ (mfderiv J I F y).range, (g (F y)).toBilinForm.IsSpacelike v)
-    {ξ : TangentSpace I (F y) →L[ℝ] ℝ} (hξ : ξ ≠ 0) (hker : (mfderiv J I F y).range ≤ ξ.ker) :
+    {ξ : TangentSpace I (F y) →L[ℝ] ℝ} (hξ : ξ ≠ 0) (hmem : ξ ∈ conormalSpace J I F y) :
     Bijective (sectionPrincipalSymbol I hy P ξ) := by
   rcases subsingleton_or_nontrivial (V (F y)) with h | h
   · exact ⟨injective_of_subsingleton _, surjective_to_subsingleton _⟩
   have hself (v : (mfderiv J I F y).range) (hv : (g (F y)).toBilinForm v v = 0) : v = 0 :=
     Subtype.ext <| (LinearMap.BilinForm.isSpacelike_iff.1 (hsp v v.property)).resolve_left hv.not_gt
-  exact (hP.bijective_iff_restrict_range_mfderiv_nondegenerate hy hinj hdim hξ hker).2
+  exact (hP.bijective_iff_restrict_range_mfderiv_nondegenerate hy hinj hdim hξ hmem).2
     ⟨fun v hv ↦ hself v (hv v), fun v hv ↦ hself v (hv v)⟩
 
-variable [Nontrivial F₀] (hint : ∀ y, I.IsInteriorPoint (F y))
+variable [Nontrivial F₀]
+
+omit hx in
+/-- **Null hypersurfaces are characteristic** for a normally hyperbolic operator on a bundle of
+nonzero rank. The hypersurface may meet the boundary of `M`, where nothing is asked. -/
+theorem isCharacteristicHypersurface_of_isNullHypersurface (h : g.IsNullHypersurface J F) :
+    IsCharacteristicHypersurface J P F := by
+  refine ⟨h.isImmersion, h.finrank_add_one, fun y hy ξ hξ hmem ↦ ?_⟩
+  have : Nontrivial (V (F y)) :=
+    (VectorBundle.continuousLinearEquivAt ℝ F₀ V (F y)).symm.injective.nontrivial
+  rw [hP.bijective_iff_restrict_range_mfderiv_nondegenerate hy
+    (h.isImmersion.mfderiv_injective one_ne_zero y) h.finrank_add_one hξ hmem]
+  exact h.not_nondegenerate y
+
+variable (hint : ∀ y, I.IsInteriorPoint (F y))
 
 omit hx in
 include hint in
@@ -253,20 +266,16 @@ hypersurfaces**, for an operator on a bundle of nonzero rank and a hypersurface 
 points only. -/
 theorem isCharacteristicHypersurface_iff :
     IsCharacteristicHypersurface J P F ↔ g.IsNullHypersurface J F := by
-  have (x : M) : Nontrivial (V x) :=
-    (Trivialization.continuousLinearEquivAt ℝ (trivializationAt F₀ V x) x
-      (FiberBundle.mem_baseSet_trivializationAt' x)).toEquiv.nontrivial
   refine ⟨fun h ↦ ⟨h.isImmersion, h.finrank_add_one, fun y ↦ ?_⟩,
-    fun h ↦ ⟨h.isImmersion, h.finrank_add_one, fun y hy ξ hξ hker ↦ ?_⟩⟩
-  · have hinj := h.isImmersion.mfderiv_injective one_ne_zero y
-    obtain ⟨ξ, hξ, hker⟩ :=
-      h.isImmersion.exists_ne_zero_range_mfderiv_le_ker one_ne_zero h.finrank_add_one y
-    rw [← hP.bijective_iff_restrict_range_mfderiv_nondegenerate (hint y) hinj
-      h.finrank_add_one hξ hker]
-    exact h.not_bijective y (hint y) ξ hξ hker
-  · rw [hP.bijective_iff_restrict_range_mfderiv_nondegenerate hy
-      (h.isImmersion.mfderiv_injective one_ne_zero y) h.finrank_add_one hξ hker]
-    exact h.not_nondegenerate y
+    hP.isCharacteristicHypersurface_of_isNullHypersurface⟩
+  have : Nontrivial (V (F y)) :=
+    (VectorBundle.continuousLinearEquivAt ℝ F₀ V (F y)).symm.injective.nontrivial
+  have hinj := h.isImmersion.mfderiv_injective one_ne_zero y
+  obtain ⟨ξ, hmem, hξ⟩ := Submodule.exists_mem_ne_zero_of_ne_bot <|
+    Submodule.one_le_finrank_iff.1 (finrank_conormalSpace_eq_one hinj h.finrank_add_one).ge
+  rw [← hP.bijective_iff_restrict_range_mfderiv_nondegenerate (hint y) hinj
+    h.finrank_add_one hξ hmem]
+  exact h.not_bijective y (hint y) ξ hξ hmem
 
 omit hx in
 include hint in
@@ -332,7 +341,7 @@ theorem IsOpticalFunctionOn.isCharacteristicHypersurface_level [Nontrivial F₀]
     IsCharacteristicHypersurface 𝓘(ℝ, Fin n → ℝ) P
       (Subtype.val : {x : M // x ∈ U ∧ u x = c} → M) :=
   letI := hu.levelChartedSpace hn c
-  (hP.isCharacteristicHypersurface_iff fun _ ↦ BoundarylessManifold.isInteriorPoint).2
+  hP.isCharacteristicHypersurface_of_isNullHypersurface
     (hu.isNullHypersurface_level hn c).1
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric

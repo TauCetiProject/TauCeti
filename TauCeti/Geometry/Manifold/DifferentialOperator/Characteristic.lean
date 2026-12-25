@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Immersion
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Elliptic
-import TauCeti.Geometry.Manifold.Immersion.Basic
-import TauCeti.Geometry.Manifold.Immersion.Conormal
+public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Conormal.Basic
 import TauCeti.Geometry.Manifold.RegularValue
 
 /-!
@@ -20,7 +19,7 @@ of two vector bundles over a manifold `M`. A covector `ξ ≠ 0` at an interior 
 (`TauCeti.sectionPrincipalSymbol`) is not invertible. A hypersurface, given as a `C¹` immersion
 `F : S → M` of codimension one, is *characteristic* for `P` when its conormal covectors, the
 nonzero covectors that vanish on the tangent image `dF_y(T_y S)`, are characteristic at every
-point.
+point. These are the nonzero elements of `TauCeti.CotangentBundle.conormalSpace`.
 
 The conormals at a point form a line without its origin, and `σ(P)` is homogeneous, so one
 conormal at each point decides (`TauCeti.isCharacteristicHypersurface_iff_of_conormal`). For a
@@ -37,8 +36,6 @@ interior points of `M`, and the definition asks nothing at boundary points.
 
 ## Main results
 
-* `TauCeti.sectionPrincipalSymbol_smul_covector_bijective_iff`: nonzero multiples of a covector are
-  characteristic together.
 * `TauCeti.isCharacteristicHypersurface_iff_of_conormal` and
   `TauCeti.isCharacteristicHypersurface_iff_of_level`: the condition read off one conormal at each
   point, and off a defining function.
@@ -48,7 +45,7 @@ interior points of `M`, and the definition asks nothing at boundary points.
 
 public section
 
-open Bundle Function Module Set Topology
+open Bundle Function Module Set TauCeti.CotangentBundle Topology
 open scoped ContDiff Manifold
 
 noncomputable section
@@ -75,20 +72,6 @@ variable [IsManifold I ∞ M] [T2Space M]
   [FiberBundle F₁ W] [VectorBundle ℝ F₁ W]
   {m : ℕ} {P : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F₀, V⟯ Cₛ^∞⟮I; F₁, W⟯ m}
 
-/-- A nonzero multiple of a covector is characteristic exactly when the covector is, since the
-principal symbol is homogeneous. -/
-theorem sectionPrincipalSymbol_smul_covector_bijective_iff {x : M} (hx : I.IsInteriorPoint x)
-    {c : ℝ} (hc : c ≠ 0) (ξ : TangentSpace I x →L[ℝ] ℝ) :
-    Bijective (sectionPrincipalSymbol I hx P (c • ξ)) ↔
-      Bijective (sectionPrincipalSymbol I hx P ξ) := by
-  have h : ⇑(sectionPrincipalSymbol I hx P (c • ξ)) =
-      (LinearEquiv.smulOfNeZero ℝ (W x) (c ^ m) (pow_ne_zero m hc)) ∘
-        sectionPrincipalSymbol I hx P ξ := by
-    funext v
-    rw [sectionPrincipalSymbol_smul_covector]
-    simp
-  rw [h, (LinearEquiv.bijective _).of_comp_iff']
-
 variable (J P) in
 /-- A **characteristic hypersurface** of a differential operator `P : Γ(V) → Γ(W)` of order at most
 `m`: a `C¹` immersion `F : S → M` of codimension one such that, at every `y` whose image is an
@@ -103,22 +86,24 @@ structure IsCharacteristicHypersurface (F : S → M) : Prop where
   finrank_add_one : finrank ℝ E₁ + 1 = finrank ℝ E
   /-- The conormals are characteristic covectors. -/
   not_bijective (y : S) (hy : I.IsInteriorPoint (F y)) (ξ : TangentSpace I (F y) →L[ℝ] ℝ)
-    (hξ : ξ ≠ 0) (hker : (mfderiv J I F y).range ≤ ξ.ker) :
+    (hξ : ξ ≠ 0) (hmem : ξ ∈ conormalSpace J I F y) :
     ¬ Bijective (sectionPrincipalSymbol I hy P ξ)
 
 /-- **One conormal at each point decides.** A codimension-one immersion with a chosen conormal
 `ξ y` at each `y` is characteristic for `P` exactly when `σ(P)(ξ y)` is nowhere bijective. -/
 theorem isCharacteristicHypersurface_iff_of_conormal (hF : Manifold.IsImmersion J I 1 F)
     (hdim : finrank ℝ E₁ + 1 = finrank ℝ E) {ξ : (y : S) → TangentSpace I (F y) →L[ℝ] ℝ}
-    (hξ : ∀ y, ξ y ≠ 0) (hker : ∀ y, (mfderiv J I F y).range ≤ (ξ y).ker) :
+    (hξ : ∀ y, ξ y ≠ 0) (hmem : ∀ y, ξ y ∈ conormalSpace J I F y) :
     IsCharacteristicHypersurface J P F ↔
       ∀ (y : S) (hy : I.IsInteriorPoint (F y)),
         ¬ Bijective (sectionPrincipalSymbol I hy P (ξ y)) := by
-  refine ⟨fun h y hy ↦ h.not_bijective y hy (ξ y) (hξ y) (hker y),
+  refine ⟨fun h y hy ↦ h.not_bijective y hy (ξ y) (hξ y) (hmem y),
     fun h ↦ ⟨hF, hdim, fun y hy η hη hηF ↦ ?_⟩⟩
-  obtain ⟨c, hc, rfl⟩ := hF.exists_smul_eq_of_range_mfderiv_le_ker one_ne_zero hdim (hξ y) hη
-    (hker y) hηF
-  rw [sectionPrincipalSymbol_smul_covector_bijective_iff hy hc]
+  obtain ⟨c, hc⟩ := exists_smul_eq_of_finrank_eq_one
+    (finrank_conormalSpace_eq_one (hF.mfderiv_injective one_ne_zero y) hdim)
+    (x := ⟨ξ y, hmem y⟩) (Subtype.coe_ne_coe.1 (hξ y)) ⟨η, hηF⟩
+  obtain rfl : c • ξ y = η := congrArg Subtype.val hc
+  rw [sectionPrincipalSymbol_smul_covector_bijective_iff hy P (left_ne_zero_of_smul hη)]
   exact h y hy
 
 /-- **Characteristic levels.** Let `u` be locally constant along a codimension-one immersion `F`,
@@ -131,8 +116,9 @@ theorem isCharacteristicHypersurface_iff_of_level (hF : Manifold.IsImmersion J I
       ∀ (y : S) (hy : I.IsInteriorPoint (F y)),
         ¬ Bijective (sectionPrincipalSymbol I hy P (mvfderiv I u (F y))) :=
   isCharacteristicHypersurface_iff_of_conormal hF hdim hdu fun y ↦ by
-    rw [ker_mvfderiv, (isRegularPoint_iff_mvfderiv_ne_zero.mpr (hdu y)).range_mfderiv_eq_ker_mfderiv
-      (hu y) (hF.mfderiv_injective one_ne_zero y) (by simpa using hdim)]
+    rw [mem_conormalSpace_iff_range_le_ker, ker_mvfderiv,
+      (isRegularPoint_iff_mvfderiv_ne_zero.mpr (hdu y)).range_mfderiv_eq_ker_mfderiv (hu y)
+      (hF.mfderiv_injective one_ne_zero y) (by simpa using hdim)]
 
 /-- **Elliptic operators have no characteristic hypersurfaces**, not even near one point: a
 hypersurface with a point in the interior of `M` is not characteristic for an operator elliptic at
@@ -140,8 +126,9 @@ that point. -/
 theorem IsSectionEllipticAt.not_isCharacteristicHypersurface {y : S}
     (hP : IsSectionEllipticAt P (F y)) (hy : I.IsInteriorPoint (F y)) :
     ¬ IsCharacteristicHypersurface J P F := fun h ↦ by
-  obtain ⟨ξ, hξ, hker⟩ := h.isImmersion.exists_ne_zero_range_mfderiv_le_ker one_ne_zero
-    h.finrank_add_one y
-  exact h.not_bijective y hy ξ hξ hker (hP.sectionPrincipalSymbol_bijective hy hξ)
+  obtain ⟨ξ, hmem, hξ⟩ := Submodule.exists_mem_ne_zero_of_ne_bot <| Submodule.one_le_finrank_iff.1
+    (finrank_conormalSpace_eq_one (h.isImmersion.mfderiv_injective one_ne_zero y)
+      h.finrank_add_one).ge
+  exact h.not_bijective y hy ξ hξ hmem (hP.sectionPrincipalSymbol_bijective hy hξ)
 
 end TauCeti

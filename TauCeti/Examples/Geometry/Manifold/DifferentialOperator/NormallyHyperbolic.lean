@@ -21,13 +21,14 @@ a connection on a vector bundle over `ℝ × E`. The connection wave operator of
 
 with principal symbol `σ(P_c)(τ, ξ) = (τ² - c |ξ|²) Id`.
 
-* `P_1`, that is `□ = ∂ₜ² - Δ`, is normally hyperbolic for the Minkowski metric `-dt² + |dx|²`. Its
-  characteristic covectors are those with `τ² = |ξ|²`.
-* The light cones `{t - |x| = a, x ≠ 0}` are characteristic for `□`, and `dt` is not a
-  characteristic covector, so the hyperplanes `{t = a}` are nowhere characteristic.
-* **Negative control.** For `c ≠ 1`, for instance for `∂ₜ² - 2 Δ`, the operator `P_c` is not
-  normally hyperbolic for the Minkowski metric. For `c ≠ 0` it is so for `-dt² + c⁻¹ |dx|²`
-  (`speedMetric`), so the metric has to match the speed.
+* `P_1`, that is `□ = ∂ₜ² - Δ`, is normally hyperbolic for the Minkowski metric `-dt² + |dx|²`. Over
+  a nonzero fibre, its characteristic covectors are those with `τ² = |ξ|²`.
+* Over a bundle of nonzero rank, the light cones `{t - |x| = a, x ≠ 0}` are characteristic for `□`.
+  Over any bundle, `dt` is not a characteristic covector, so the hyperplanes `{t = a}` are nowhere
+  characteristic.
+* **Negative control.** Let `c ≠ 1`, for instance `c = 2`. If `E ≠ 0` and the bundle has a
+  nonzero fibre, then the operator `P_c` is not normally hyperbolic for the Minkowski metric. For
+  `c ≠ 0` it is so for `-dt² + c⁻¹ |dx|²` (`speedMetric`), so the metric has to match the speed.
 -/
 
 public section
@@ -193,9 +194,9 @@ theorem isNormallyHyperbolic_minkowskiMetric_waveOperator_one {k : ℕ∞ω} :
     (minkowskiMetric E k).val.IsNormallyHyperbolic (waveOperator b cov 1) :=
   speedMetric_one (E := E) k ▸ isNormallyHyperbolic_speedMetric_waveOperator b cov one_ne_zero
 
-/-- **Negative control.** For `c ≠ 1` the operator `∂ₜ² - c Δ`, for instance `∂ₜ² - 2 Δ`, is not
-normally hyperbolic for the Minkowski metric: at `ξ = ⟪bᵢ, dx⟫` its symbol is `-c`, and not
-`-g⁻¹(ξ, ξ) = -1`. The base point `q` only serves to have a nonzero fibre. -/
+/-- **Negative control.** For `E ≠ 0` and `c ≠ 1` the operator `∂ₜ² - c Δ`, for instance
+`∂ₜ² - 2 Δ`, is not normally hyperbolic for the Minkowski metric: at `ξ = ⟪bᵢ, dx⟫` its symbol is
+`-c`, and not `-g⁻¹(ξ, ξ) = -1`. The base point `q` only serves to have a nonzero fibre. -/
 theorem not_isNormallyHyperbolic_minkowskiMetric_waveOperator [Nontrivial E] (q : ℝ × E)
     [Nontrivial (V q)] {c : ℝ} (hc : c ≠ 1) {k : ℕ∞ω} :
     ¬ (minkowskiMetric E k).val.IsNormallyHyperbolic (waveOperator b cov c) := fun h ↦ by
@@ -220,7 +221,7 @@ theorem not_isNormallyHyperbolic_minkowskiMetric_waveOperator [Nontrivial E] (q 
 
 /-! ### Characteristic covectors and hypersurfaces of `□` -/
 
-/-- The characteristic covectors of `□` are those with `τ² = |ξ|²`. -/
+/-- Over a nonzero fibre, the characteristic covectors of `□` are those with `τ² = |ξ|²`. -/
 theorem not_bijective_sectionPrincipalSymbol_waveOperator_one_iff [Nontrivial (V p)] :
     ¬ Bijective (sectionPrincipalSymbol 𝓘(ℝ, ℝ × E) hp (waveOperator b cov 1) ξ) ↔
       ξ ((1, 0) : ℝ × E) ^ 2 = ∑ i, ξ ((0, b i) : ℝ × E) ^ 2 := by
@@ -238,7 +239,8 @@ theorem bijective_sectionPrincipalSymbol_waveOperator_one_mvfderiv_fst :
     minkowskiMetric_apply_gradient_fst, neg_neg, one_smul]
   exact bijective_id
 
-/-- **The light cones `{t - |x| = a, x ≠ 0}` are characteristic for `□`.** -/
+/-- **The light cones `{t - |x| = a, x ≠ 0}` are characteristic for `□`**, on a bundle of
+nonzero rank. -/
 theorem isCharacteristicHypersurface_lightCone [Nontrivial F₀] {n : ℕ}
     (hn : n + 1 = Module.finrank ℝ (ℝ × E)) (a : ℝ) :
     letI := (isOpticalFunctionOn_fst_sub_norm (E := E) (k := ∞)).levelChartedSpace hn a

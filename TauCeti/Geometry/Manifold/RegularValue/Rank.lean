@@ -54,6 +54,8 @@ completely integrable system, where the rank of the family of integrals drops.
 ## Main results
 
 * `TauCeti.isRegularPoint_iff_mfderivRank_eq`: regular points are the points of maximal rank.
+* `TauCeti.finrank_range_mfderiv_add_one`: in codimension one, the image of an injective
+  derivative is a hyperplane.
 * `TauCeti.mfderivRank_eq_finrank_range_fderivWithin`: the rank read in arbitrary charts.
 * `TauCeti.mfderivRank_comp_of_injective`, `TauCeti.mfderivRank_comp_of_surjective`,
   `Diffeomorph.mfderivRank_diffeomorph_comp`, `Diffeomorph.mfderivRank_comp_diffeomorph`:
@@ -110,6 +112,14 @@ theorem mfderivRank_le_finrank_source [FiniteDimensional 𝕜 E] :
 theorem mfderivRank_le_finrank_target [FiniteDimensional 𝕜 E'] :
     mfderivRank I J f x ≤ finrank 𝕜 E' :=
   Submodule.finrank_le _
+
+/-- **The tangent image in codimension one is a hyperplane.** If the derivative of `f` at `x` is
+injective and the target model has one dimension more than the source model, then the image of the
+derivative has codimension one in the tangent space at `f x`. -/
+theorem finrank_range_mfderiv_add_one (hinj : Injective (mfderiv I J f x))
+    (hcodim : finrank 𝕜 E + 1 = finrank 𝕜 E') :
+    finrank 𝕜 (mfderiv I J f x).range + 1 = finrank 𝕜 (TangentSpace J (f x)) := by
+  rw [LinearMap.finrank_range_of_inj hinj, finrank_tangentSpace, finrank_tangentSpace, hcodim]
 
 /-- **Rank–nullity for manifold derivatives.** The dimension of the kernel of `df_x` and the rank
 of `f` at `x` add up to the dimension of the source. -/
