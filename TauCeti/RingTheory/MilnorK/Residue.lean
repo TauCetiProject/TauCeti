@@ -294,6 +294,7 @@ theorem milnorResidue_ofUnit_mul_ofUnit (f g : Fˣ) :
 /-- **The residue in degree two is the tame symbol homomorphism.** Under Matsumoto's presentation of
 `K_2ᴹ(F)` by the symbol group of `F`, the residue `∂_v : K_2ᴹ(F) → K_1ᴹ(k) = kˣ` is
 `Valuation.tameSymbolHom`. -/
+@[simp]
 theorem milnorResidue_degreeTwoEquiv_symm (x : SymbolGroup F) :
     v.milnorResidue t ht ((degreeTwoEquiv F).symm x) = ofUnit (v.tameSymbolHom x).toMul := by
   induction x using SymbolGroup.induction_on with

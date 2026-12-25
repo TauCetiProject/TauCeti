@@ -206,9 +206,7 @@ the residue characteristic. -/
 instance finite_pPowerRootsOfUnity_ringChar : Finite (pPowerRootsOfUnity (ringChar 𝓀[K]) K) := by
   have hp := CharP.prime_ringChar 𝓀[K]
   by_cases hpK : ((ringChar 𝓀[K] : ℕ) : K) = 0
-  · have : CharP K (ringChar 𝓀[K]) := (CharP.charP_iff_prime_eq_zero hp).2 hpK
-    have : ExpChar K (ringChar 𝓀[K]) := .prime hp
-    rw [pPowerRootsOfUnity_eq_bot]
+  · rw [pPowerRootsOfUnity_eq_bot_of_natCast_eq_zero hp hpK]
     infer_instance
   · have : Fact (ringChar 𝓀[K]).Prime := ⟨hp⟩
     exact finite_pPowerRootsOfUnity hpK
@@ -233,9 +231,7 @@ variable {K} in
 theorem torsion_units_eq_rootsOfUnity_of_natCast_eq_zero
     (hpK : ((ringChar 𝓀[K] : ℕ) : K) = 0) :
     CommGroup.torsion Kˣ = rootsOfUnity (Nat.card 𝓀[K] - 1) K := by
-  have hp := CharP.prime_ringChar 𝓀[K]
-  have : CharP K (ringChar 𝓀[K]) := (CharP.charP_iff_prime_eq_zero hp).2 hpK
-  have : ExpChar K (ringChar 𝓀[K]) := .prime hp
-  rw [torsion_units_eq_rootsOfUnity_sup_pPowerRootsOfUnity, pPowerRootsOfUnity_eq_bot, sup_bot_eq]
+  rw [torsion_units_eq_rootsOfUnity_sup_pPowerRootsOfUnity,
+    pPowerRootsOfUnity_eq_bot_of_natCast_eq_zero (CharP.prime_ringChar 𝓀[K]) hpK, sup_bot_eq]
 
 end TauCeti

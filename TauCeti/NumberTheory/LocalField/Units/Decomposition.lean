@@ -450,16 +450,19 @@ theorem coe_fst_unitFiltrationZeroEquivProd_unitsMap (u : 𝒪[K]ˣ)
     ((unitFiltrationZeroEquivProd K ⟨_, hu⟩).1 : Kˣ) =
       Units.map (algebraMap 𝒪[K] K : 𝒪[K] →* K)
         (teichmuller 𝒪[K] (Units.map (residue 𝒪[K] : 𝒪[K] →* 𝓀[K]) u)) := by
+  have hu' : unitFiltrationToIntegerUnits 0 ⟨_, hu⟩ = u := by
+    ext
+    simp [Algebra.algebraMap_ofSubsemiring_apply]
   have h : rootsOfUnityAlgebraMulEquivUnitsResidueField 𝒪[K] K
       (unitFiltrationZeroEquivProd K ⟨_, hu⟩).1 =
         Units.map (residue 𝒪[K] : 𝒪[K] →* 𝓀[K]) u := by
     ext
     rw [rootsOfUnityAlgebraMulEquivUnitsResidueField_unitFiltrationZeroEquivProd_apply_fst,
-      coe_unitFiltrationGradedZeroEquivResidueFieldUnits_mk]
-    exact congrArg (residue 𝒪[K]) (Subtype.ext (coe_unitFiltrationToIntegerUnits 0 _))
+      coe_unitFiltrationGradedZeroEquivResidueFieldUnits_mk, hu', Units.coe_map,
+      MonoidHom.coe_ofClass]
   ext
-  rw [← h]
-  exact (algebraMap_teichmuller_rootsOfUnityAlgebraMulEquivUnitsResidueField 𝒪[K] K _).symm
+  rw [← h, Units.coe_map, MonoidHom.coe_ofClass,
+    algebraMap_teichmuller_rootsOfUnityAlgebraMulEquivUnitsResidueField]
 
 /-- The principal-unit component of `u ∈ U(K,0)` is `u ζ⁻¹`, for `ζ` the root-of-unity
 component. -/

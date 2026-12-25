@@ -163,8 +163,8 @@ theorem tameUnit_zpow_mul_zpow_mul {t : Fˣ} (ht : v.ord (t : F) = 1) (a b : ℤ
 theorem tameUnit_eq_unitPart (t : Fˣ) (ht : v.ord (t : F) = 1) (f g : Fˣ) :
     v.tameUnit f g = (-1) ^ (v.ord (f : F) * v.ord (g : F)) *
       (v.unitPart t ht f : Fˣ) ^ v.ord (g : F) * (v.unitPart t ht g : Fˣ) ^ (-v.ord (f : F)) := by
-  simp only [tameUnit_def, coe_unitPart, mul_zpow, zpow_neg]
-  group
+  rw [← tameCoordinate_def, ← v.tameUnit_zpow_mul_zpow_mul ht, ← eq_zpow_mul_unitPart,
+    ← eq_zpow_mul_unitPart]
 
 end TameUnit
 
@@ -300,21 +300,6 @@ theorem tameSymbol_coe_right_of_ord_eq_one {t : Fˣ} (ht : v.ord (t : F) = 1)
     v.tameSymbol t u = (v.valuationSubring.unitGroupToResidueFieldUnits u)⁻¹ := by
   rw [tameSymbol_coe_right, ht, zpow_neg_one]
 
-/-- **The tame symbol through unit parts.** Let `t` have order one, and write `f = t ^ a · u` and
-`g = t ^ b · w` with `u = v.unitPart t ht f` and `w = v.unitPart t ht g` units of the valuation
-ring. Then `∂_v{f, g} = (-1) ^ (a b) · res u ^ b · res w ^ (-a)`, where the residues
-`res u = v.unitPartResidue t ht f` and `res w = v.unitPartResidue t ht g` are the reduced unit
-parts. As the left-hand side does not involve `t`, neither does the right-hand side. -/
-theorem tameSymbol_eq_unitPart (t : Fˣ) (ht : v.ord (t : F) = 1) (f g : Fˣ) :
-    v.tameSymbol f g = (-1) ^ (v.ord (f : F) * v.ord (g : F)) *
-      v.unitPartResidue t ht f ^ v.ord (g : F) * v.unitPartResidue t ht g ^ (-v.ord (f : F)) := by
-  rw [v.tameSymbol_eq_of_tameUnit_eq (⟨-1, v.valuationSubring.neg_one_mem_unitGroup⟩ ^
-      (v.ord (f : F) * v.ord (g : F)) * v.unitPart t ht f ^ v.ord (g : F) *
-      v.unitPart t ht g ^ (-v.ord (f : F))) (v.tameUnit_eq_unitPart t ht f g),
-    map_mul, map_mul, map_zpow, map_zpow, map_zpow,
-    ValuationSubring.unitGroupToResidueFieldUnits_neg_one, unitPartResidue_apply,
-    unitPartResidue_apply]
-
 /-- **The coordinate formula of the tame symbol.** If `t` has order one and `u`, `w` are units of
 the valuation ring, then `∂_v{t ^ a u, t ^ b w} = (-1) ^ (a b) · res u ^ b · res w ^ (-a)`. -/
 theorem tameSymbol_zpow_mul_zpow_mul {t : Fˣ} (ht : v.ord (t : F) = 1) (a b : ℤ)
@@ -323,10 +308,20 @@ theorem tameSymbol_zpow_mul_zpow_mul {t : Fˣ} (ht : v.ord (t : F) = 1) (a b : �
       tameCoordinate a b (v.valuationSubring.unitGroupToResidueFieldUnits u)
         (v.valuationSubring.unitGroupToResidueFieldUnits w) := by
   rw [v.tameSymbol_eq_of_tameUnit_eq (⟨-1, v.valuationSubring.neg_one_mem_unitGroup⟩ ^ (a * b) *
-      u ^ b * w ^ (-a)) ((v.tameUnit_zpow_mul_zpow_mul ht a b u w).trans
-      (tameCoordinate_def _ _ _ _))]
+      u ^ b * w ^ (-a)) (by simp [v.tameUnit_zpow_mul_zpow_mul ht, tameCoordinate_def])]
   simp only [tameCoordinate_def, map_mul, map_zpow,
     ValuationSubring.unitGroupToResidueFieldUnits_neg_one]
+
+/-- **The tame symbol through unit parts.** Let `t` have order one, and write `f = t ^ a · u` and
+`g = t ^ b · w` with `u = v.unitPart t ht f` and `w = v.unitPart t ht g` units of the valuation
+ring. Then `∂_v{f, g} = (-1) ^ (a b) · res u ^ b · res w ^ (-a)`, where the residues
+`res u = v.unitPartResidue t ht f` and `res w = v.unitPartResidue t ht g` are the reduced unit
+parts. As the left-hand side does not involve `t`, neither does the right-hand side. -/
+theorem tameSymbol_eq_unitPart (t : Fˣ) (ht : v.ord (t : F) = 1) (f g : Fˣ) :
+    v.tameSymbol f g = (-1) ^ (v.ord (f : F) * v.ord (g : F)) *
+      v.unitPartResidue t ht f ^ v.ord (g : F) * v.unitPartResidue t ht g ^ (-v.ord (f : F)) := by
+  rw [← tameCoordinate_def, unitPartResidue_apply, unitPartResidue_apply,
+    ← v.tameSymbol_zpow_mul_zpow_mul ht, ← eq_zpow_mul_unitPart, ← eq_zpow_mul_unitPart]
 
 /-- The Steinberg relation when the first entry has positive order. -/
 private theorem tameSymbol_of_add_eq_one_of_ord_pos {r s : Fˣ} (h : (r : F) + s = 1)

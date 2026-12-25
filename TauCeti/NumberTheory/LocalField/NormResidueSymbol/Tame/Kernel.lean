@@ -196,11 +196,9 @@ theorem normResidueKernel_eq_tameKernel_iff :
 
 /-- **In equal characteristic the norm-residue kernel is the tame kernel.** -/
 theorem normResidueKernel_eq_tameKernel_of_natCast_eq_zero
-    (hpK : ((ringChar 𝓀[K] : ℕ) : K) = 0) : normResidueKernel K = tameKernel K := by
-  have hp := CharP.prime_ringChar 𝓀[K]
-  have : CharP K (ringChar 𝓀[K]) := (CharP.charP_iff_prime_eq_zero hp).2 hpK
-  have : ExpChar K (ringChar 𝓀[K]) := .prime hp
-  exact (normResidueKernel_eq_tameKernel_iff K).2 (pPowerRootsOfUnity_eq_bot _ K)
+    (hpK : ((ringChar 𝓀[K] : ℕ) : K) = 0) : normResidueKernel K = tameKernel K :=
+  (normResidueKernel_eq_tameKernel_iff K).2
+    (pPowerRootsOfUnity_eq_bot_of_natCast_eq_zero (CharP.prime_ringChar 𝓀[K]) hpK)
 
 end SymbolGroup
 
