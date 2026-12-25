@@ -141,8 +141,10 @@ def reducedNabla (s : ι) :
 /-- `∇_s (m mod JM) = ∇_s m mod JM`. -/
 @[simp]
 theorem reducedNabla_mk (s : ι) (m : M) :
-    C.reducedNabla J s (Submodule.Quotient.mk m) = Submodule.Quotient.mk (C.nabla s m) :=
-  (rfl)
+    C.reducedNabla J s (Submodule.Quotient.mk m) = Submodule.Quotient.mk (C.nabla s m) := by
+  simp only [reducedNabla, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+    Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.mapQ_apply,
+    Submodule.Quotient.restrictScalarsEquiv_mk]
 
 variable (hq : q - 1 ∈ J)
 

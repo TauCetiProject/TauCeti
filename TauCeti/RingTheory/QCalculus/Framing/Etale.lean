@@ -157,8 +157,11 @@ theorem constantCoeff_qDeriv {b : Module.Basis ι R Ω[R⁄A]}
   -- The reduction of `∇_i` modulo `X`, as a derivation of `R`.
   let δ : Derivation A R R :=
     ψ.toLinearMap.compDer (((F.reducedDeriv J hq i).restrictScalars A).compAlgebraMap R)
-  have hδ (r : R) : δ r = constantCoeff (F.qDeriv i (C r)) :=
-    (congrArg ψ (F.reducedDeriv_mk hq i (C r))).trans (hψ _)
+  have hδ (r : R) : δ r = constantCoeff (F.qDeriv i (C r)) := by
+    simp only [δ, Derivation.coe_comp, LinearMap.coe_comp, Function.comp_apply,
+      Derivation.coeFn_coe, Derivation.compAlgebraMap_apply, Derivation.coe_restrictScalars]
+    rw [← Ideal.Quotient.mk_algebraMap, ← C_eq_algebraMap, F.reducedDeriv_mk hq,
+      LinearMap.restrictScalars_apply, AlgHom.toLinearMap_apply, hψ]
   have key : δ = b.dualDerivation i := Derivation.ext_of_kaehlerD_eq_basis hb fun j ↦ by
     rw [hδ, ← hF]
     obtain rfl | hij := eq_or_ne j i
