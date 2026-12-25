@@ -144,6 +144,7 @@ theorem jordanHolderMultiplicity_vertexProjectiveModuleFG_eq_card_path (i j : Q)
       (vertexSimpleModuleFG k Q i) = Nat.card (Quiver.Path j i) := by
   rw [jordanHolderMultiplicity_vertexSimpleModuleFG_eq_dimVector,
     vertexProjectiveModuleFG_obj,
-    dimVector_eq_of_iso (indecProjModuleIso k Q j), dimVector_indecProjRep]
+    dimVector_eq_of_iso (indecProjModuleIso k Q j), dimVector_apply, Paths.of_obj,
+    finrank_indecProjRep_obj]
 
 end TauCeti

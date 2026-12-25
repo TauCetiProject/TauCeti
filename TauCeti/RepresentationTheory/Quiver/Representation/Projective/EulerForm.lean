@@ -77,7 +77,7 @@ theorem eulerForm_dimVector_indecProjRep (i : Q) [∀ a : Q, Finite (Quiver.Path
   have hcount : (fun v ↦ (dimVector (indecProjRep k Q i) v : ℤ))
       = fun v ↦ (Nat.card (Quiver.Path i v) : ℤ) := by
     funext v
-    rw [dimVector_indecProjRep]
+    rw [dimVector_apply, Paths.of_obj, finrank_indecProjRep_obj]
   rw [hcount, eulerForm_card_path_left]
 
 /-- **The homological reading of the Euler form at a projective.** For every representation `N`,
@@ -98,7 +98,7 @@ theorem eulerForm_dimVector_indecProjRep_indecProjRep (i : Q) [∀ a : Q, Finite
     eulerForm Q (fun v ↦ (dimVector (indecProjRep k Q i) v : ℤ))
         (fun v ↦ (dimVector (indecProjRep k Q j) v : ℤ))
       = (Nat.card (Quiver.Path j i) : ℤ) := by
-  rw [eulerForm_dimVector_indecProjRep, dimVector_indecProjRep]
+  rw [eulerForm_dimVector_indecProjRep, dimVector_apply, Paths.of_obj, finrank_indecProjRep_obj]
 
 /-- **The Euler pairing of a projective against a vertex simple.** `⟨dim Pᵢ, αⱼ⟩ = δᵢⱼ`, the
 dimension of `Hom(Pᵢ, Sⱼ)`: the projectives and the simples are dual bases for the Euler form. -/
@@ -112,6 +112,6 @@ theorem eulerForm_dimVector_indecProjRep_single [DecidableEq Q] (i : Q)
 theorem titsForm_dimVector_indecProjRep (i : Q) [∀ a : Q, Finite (Quiver.Path i a)] :
     titsForm Q (fun v ↦ (dimVector (indecProjRep k Q i) v : ℤ))
       = (Nat.card (Quiver.Path i i) : ℤ) := by
-  rw [titsForm_def, eulerForm_dimVector_indecProjRep, dimVector_indecProjRep]
+  rw [titsForm_def, eulerForm_dimVector_indecProjRep_indecProjRep]
 
 end TauCeti
