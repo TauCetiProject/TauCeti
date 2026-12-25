@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
+public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 
 /-!
 # Classes of objects that absorb tensor factors
@@ -13,19 +15,33 @@ public import TauCeti.CategoryTheory.Monoidal.Subcategory
 Let `P` be a class of objects of a monoidal category that is closed under isomorphisms and under
 left tensoring by arbitrary objects, that is, `TensorLE ⊤ P P`. Then `P` is the whole category
 exactly when it contains the tensor unit. In a braided category, `P` is also closed under right
-tensoring by arbitrary objects. Thick tensor ideals are the main example.
+tensoring by arbitrary objects. With an object, `P` contains its nonzero tensor powers. Thick tensor
+ideals are the main example.
+
+The class `P₁.tensorProduct P₂` of the objects isomorphic to a tensor product `X₁ ⊗ X₂`, with `X₁`
+in `P₁` and `X₂` in `P₂`, is the smallest class `Q` closed under isomorphisms with
+`TensorLE P₁ P₂ Q`.
 
 ## Main declarations
 
 * `CategoryTheory.ObjectProperty.prop_tensor_right`: absorption on the right in a braided category;
-* `CategoryTheory.ObjectProperty.eq_top_iff_prop_unit`: the criterion for the whole category.
+* `CategoryTheory.ObjectProperty.eq_top_iff_prop_unit`: the criterion for the whole category;
+* `CategoryTheory.ObjectProperty.prop_tensorPow`: closure under nonzero tensor powers;
+* `CategoryTheory.ObjectProperty.tensorLE_swap`: `TensorLE` is symmetric in a braided category;
+* `CategoryTheory.ObjectProperty.isZero_tensorObj_of_rightOrthogonal`: in a braided category, if `P`
+  and its right orthogonal are tensor ideals, then `E ⊗ F = 0` for `E` in `P` and `F` in the right
+  orthogonal;
+* `CategoryTheory.ObjectProperty.tensorProduct`: the class of tensor products of two classes, with
+  its universal property `CategoryTheory.ObjectProperty.tensorProduct_le_iff`.
 -/
 
 public section
 
 namespace CategoryTheory.ObjectProperty
 
-open MonoidalCategory
+open MonoidalCategory TauCeti
+
+universe w
 
 variable {C : Type*} [Category* C] [MonoidalCategory C]
 
@@ -40,5 +56,90 @@ exactly when it contains the tensor unit. -/
 lemma eq_top_iff_prop_unit (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms]
     [TensorLE (⊤ : ObjectProperty C) P P] : P = ⊤ ↔ P (𝟙_ C) :=
   ⟨fun h ↦ h ▸ trivial, P.eq_top_of_prop_unit⟩
+
+/-- A class closed under isomorphisms and arbitrary left tensoring contains the `n`-th tensor power
+of each of its objects, for `n ≠ 0`. -/
+lemma prop_tensorPow (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms]
+    [TensorLE (⊤ : ObjectProperty C) P P] {X : C} (hX : P X) {n : ℕ} (hn : n ≠ 0) :
+    P (tensorPow X n) := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  exact P.prop_of_iso (tensorPowSuccIso X n) (prop_tensor_of_tensorLE_top _ hX)
+
+/-- If left tensoring by objects of `P` carries `Q₁ i` into `Q₂ i` for each `i`, then it carries the
+intersection of the classes `Q₁ i` into that of the classes `Q₂ i`. -/
+instance tensorLE_iInf {ι : Sort*} (P : ObjectProperty C) (Q₁ Q₂ : ι → ObjectProperty C)
+    [∀ i, TensorLE P (Q₁ i) (Q₂ i)] : TensorLE P (⨅ i, Q₁ i) (⨅ i, Q₂ i) where
+  prop_tensor X Y hX hY := by
+    simp only [iInf_apply, iInf_Prop_eq] at hY ⊢
+    exact fun i ↦ prop_tensor hX (hY i)
+
+/-- If left tensoring by objects of `P` carries `Q₁` into `Q₂` and `Q₁'` into `Q₂'`, then it carries
+the intersection of `Q₁` and `Q₁'` into that of `Q₂` and `Q₂'`. -/
+instance tensorLE_inf (P Q₁ Q₂ Q₁' Q₂' : ObjectProperty C) [TensorLE P Q₁ Q₂]
+    [TensorLE P Q₁' Q₂'] : TensorLE P (Q₁ ⊓ Q₁') (Q₂ ⊓ Q₂') where
+  prop_tensor _ _ hX hY := ⟨prop_tensor hX hY.1, prop_tensor hX hY.2⟩
+
+/-- In a braided category, the order of the two tensor factors does not matter for `TensorLE`. -/
+lemma tensorLE_swap [BraidedCategory C] (P₁ P₂ Q : ObjectProperty C) [Q.IsClosedUnderIsomorphisms]
+    [TensorLE P₁ P₂ Q] : TensorLE P₂ P₁ Q where
+  prop_tensor X₂ X₁ h₂ h₁ := Q.prop_of_iso (β_ X₁ X₂) (prop_tensor h₁ h₂)
+
+/-- In a braided category, let `P` and its right orthogonal both be closed under left tensoring by
+arbitrary objects. Then `E ⊗ F` is zero for each `E` in `P` and each `F` right orthogonal to `P`. -/
+lemma isZero_tensorObj_of_rightOrthogonal [BraidedCategory C] [Limits.HasZeroMorphisms C]
+    {P : ObjectProperty C} [TensorLE (⊤ : ObjectProperty C) P P]
+    [TensorLE (⊤ : ObjectProperty C) P.rightOrthogonal P.rightOrthogonal] {E F : C} (hE : P E)
+    (hF : P.rightOrthogonal F) : Limits.IsZero (E ⊗ F) := by
+  -- The braiding `F ⊗ E ⟶ E ⊗ F` goes from an object of `P` to a right orthogonal object.
+  have hEF : P.rightOrthogonal (E ⊗ F) := prop_tensor_of_tensorLE_top E hF
+  have h : (β_ F E).hom = 0 := hEF _ (prop_tensor_of_tensorLE_top F hE)
+  rw [Limits.IsZero.iff_id_eq_zero, ← (β_ F E).inv_hom_id, h, Limits.comp_zero]
+
+section TensorProduct
+
+variable (P₁ P₂ : ObjectProperty C)
+
+/-- The class of the objects isomorphic to a tensor product `X₁ ⊗ X₂` with `X₁` in `P₁` and `X₂` in
+`P₂`. -/
+def tensorProduct : ObjectProperty C :=
+  fun Z ↦ ∃ X₁ X₂, P₁ X₁ ∧ P₂ X₂ ∧ Nonempty (X₁ ⊗ X₂ ≅ Z)
+
+lemma tensorProduct_iff (Z : C) :
+    P₁.tensorProduct P₂ Z ↔ ∃ X₁ X₂, P₁ X₁ ∧ P₂ X₂ ∧ Nonempty (X₁ ⊗ X₂ ≅ Z) := Iff.rfl
+
+instance : TensorLE P₁ P₂ (P₁.tensorProduct P₂) where
+  prop_tensor X₁ X₂ h₁ h₂ := ⟨X₁, X₂, h₁, h₂, ⟨Iso.refl _⟩⟩
+
+instance : (P₁.tensorProduct P₂).IsClosedUnderIsomorphisms where
+  of_iso := fun e ⟨X₁, X₂, h₁, h₂, ⟨e'⟩⟩ ↦ ⟨X₁, X₂, h₁, h₂, ⟨e' ≪≫ e⟩⟩
+
+instance [P₁.Nonempty] [P₂.Nonempty] : (P₁.tensorProduct P₂).Nonempty :=
+  nonempty_of_prop (prop_tensor P₁.prop_arbitrary P₂.prop_arbitrary)
+
+/-- The universal property of the class of tensor products. -/
+lemma tensorProduct_le_iff {Q : ObjectProperty C} [Q.IsClosedUnderIsomorphisms] :
+    P₁.tensorProduct P₂ ≤ Q ↔ TensorLE P₁ P₂ Q := by
+  refine ⟨fun h ↦ ⟨fun X₁ X₂ h₁ h₂ ↦ h _ (prop_tensor h₁ h₂)⟩, ?_⟩
+  rintro h Z ⟨X₁, X₂, h₁, h₂, ⟨e⟩⟩
+  exact Q.prop_of_iso e (h.prop_tensor _ _ h₁ h₂)
+
+variable {P₁ P₂} in
+@[gcongr]
+lemma tensorProduct_mono {Q₁ Q₂ : ObjectProperty C} (h₁ : P₁ ≤ Q₁) (h₂ : P₂ ≤ Q₂) :
+    P₁.tensorProduct P₂ ≤ Q₁.tensorProduct Q₂ :=
+  (tensorProduct_le_iff _ _).2 ⟨fun _ _ hX₁ hX₂ ↦ prop_tensor (h₁ _ hX₁) (h₂ _ hX₂)⟩
+
+/-- The tensor products of two essentially small classes form an essentially small class. -/
+instance [ObjectProperty.EssentiallySmall.{w} P₁] [ObjectProperty.EssentiallySmall.{w} P₂] :
+    ObjectProperty.EssentiallySmall.{w} (P₁.tensorProduct P₂) := by
+  obtain ⟨Q₁, _, hQ₁⟩ := EssentiallySmall.exists_small_le' P₁
+  obtain ⟨Q₂, _, hQ₂⟩ := EssentiallySmall.exists_small_le' P₂
+  refine ⟨.ofObj fun X : Subtype Q₁ × Subtype Q₂ ↦ X.1.val ⊗ X.2.val, inferInstance, ?_⟩
+  refine (tensorProduct_le_iff _ _).2 ⟨fun X₁ X₂ h₁ h₂ ↦ ?_⟩
+  obtain ⟨Y₁, hY₁, ⟨e₁⟩⟩ := hQ₁ X₁ h₁
+  obtain ⟨Y₂, hY₂, ⟨e₂⟩⟩ := hQ₂ X₂ h₂
+  exact ⟨_, ⟨(⟨Y₁, hY₁⟩, ⟨Y₂, hY₂⟩)⟩, ⟨e₁ ⊗ᵢ e₂⟩⟩
+
+end TensorProduct
 
 end CategoryTheory.ObjectProperty

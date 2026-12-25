@@ -71,6 +71,8 @@ remains injective.
   `LinearMap.linearProjOfIsCompl` onto the domain of `i` is the projection onto the range of `i`.
 * `TauCeti.injective_sub_smul`: `x ↦ f x - a x • d` is injective when no secant of `f` is a
   multiple of `d`.
+* `Submodule.exists_retraction_preserving` gives a retraction onto one submodule
+  that preserves a second submodule when all submodules have complements.
 
 ## Implementation notes
 
@@ -365,3 +367,22 @@ theorem apply_linearProjOfIsCompl {q : Submodule R V} (i : F →ₗ[R] V) (hi : 
   congrArg Subtype.val ((LinearEquiv.ofInjective i hi).apply_symm_apply _)
 
 end LinearMap
+
+/-- If every submodule has a complement, there is a linear map from `E` to `D`
+that fixes each element of `D` and maps `Z` into `Z`. -/
+theorem Submodule.exists_retraction_preserving {R E : Type*} [Ring R]
+    [AddCommGroup E] [Module R E] [ComplementedLattice (Submodule R E)] (D Z : Submodule R E) :
+    ∃ π : E →ₗ[R] D, π.comp D.subtype = LinearMap.id ∧ ∀ x ∈ Z, (π x).val ∈ Z := by
+  obtain ⟨Q, hQ⟩ := exists_isCompl (D ⊓ Z)
+  have hd : Disjoint (Z ⊓ Q) D := by
+    apply Submodule.disjoint_def.mpr
+    exact fun x hx hx' ↦ Submodule.disjoint_def.mp hQ.disjoint x ⟨hx', hx.1⟩ hx.2
+  obtain ⟨L, hl, hc⟩ := hd.exists_isCompl
+  refine ⟨D.projectionOnto L hc.symm, Submodule.projectionOnto_comp_subtype hc.symm, ?_⟩
+  intro x hx
+  obtain ⟨v, hv, w, hw, rfl⟩ := Submodule.mem_sup.mp
+    (show x ∈ (D ⊓ Z) ⊔ Q by rw [hQ.sup_eq_top]; exact Submodule.mem_top)
+  have hw' : w ∈ L := hl (show w ∈ Z ⊓ Q from ⟨by simpa using Z.sub_mem hx hv.2, hw⟩)
+  rw [map_add, Submodule.projectionOnto_apply_of_mem_right hc.symm hw', add_zero,
+    Submodule.projectionOnto_apply_of_mem_left hc.symm hv.1]
+  exact hv.2

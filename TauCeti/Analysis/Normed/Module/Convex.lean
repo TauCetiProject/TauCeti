@@ -58,6 +58,9 @@ A function compared at nearby points of a closed ball is compared at any two of 
 `φ z ≤ C ^ m * φ z'` for all `z, z' ∈ closedBall x₀ r`, by convexity of the ball
 (`TauCeti.le_pow_mul_of_forall_mem_closedBall`).
 
+The convex hull of a nonempty finite family is compact, so it has a point nearest to the origin
+(`TauCeti.exists_mem_convexHull_norm_eq_infDist`).
+
 In a nontrivial real seminormed space a punctured ball `ball c r \ {c}`, `r > 0`, is not convex
 (`TauCeti.not_convex_ball_sdiff_singleton`), so it is neither an open nor a closed ball
 (`TauCeti.ball_sdiff_singleton_ne_ball`, `TauCeti.ball_sdiff_singleton_ne_closedBall`), although it
@@ -234,6 +237,15 @@ theorem le_pow_mul_of_forall_mem_closedBall {φ : E → ℝ} {x₀ : E} {r C : �
         _ = C ^ (j + 1) * φ (AffineMap.lineMap z z' (((j + 1 : ℕ) : ℝ) / m)) := by ring
   have := key m le_rfl
   rwa [div_self hm'.ne', AffineMap.lineMap_apply_one] at this
+
+/-- The convex hull of a nonempty finite family has a point `c` nearest to the origin:
+`‖c‖ = infDist 0 (convexHull ℝ (range a))`. -/
+theorem exists_mem_convexHull_norm_eq_infDist {ι : Type*} [Finite ι] [Nonempty ι] (a : ι → E) :
+    ∃ c ∈ convexHull ℝ (range a), ‖c‖ = infDist 0 (convexHull ℝ (range a)) := by
+  obtain ⟨c, hc, hdist⟩ :=
+    ((finite_range a).isCompact_convexHull (𝕜 := ℝ)).exists_infDist_eq_dist
+      (range_nonempty a).convexHull 0
+  exact ⟨c, hc, by rw [hdist, dist_zero_left]⟩
 
 end TauCeti
 
