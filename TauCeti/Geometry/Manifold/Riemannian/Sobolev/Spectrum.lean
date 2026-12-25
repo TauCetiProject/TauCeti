@@ -22,14 +22,15 @@ self-adjoint realization `Δ⁺` of the nonnegative Laplacian `-div grad` on `L�
   (`TauCeti.Manifold.SobolevH1.ker_subScalar_negLaplacian`). The value map `H¹(M) → L²(M)` is
   injective on each weak eigenspace, so it restricts to a linear equivalence between the two
   (`TauCeti.Manifold.SobolevH1.weakEigenspaceEquivKerSubScalar`).
+* **Nonnegativity.** Every `μ < 0` is a resolvent point of `Δ⁺`
+  (`TauCeti.Manifold.SobolevH1.isResolventAt_negLaplacian`), so the spectrum lies in `[0, ∞)`
+  (`TauCeti.Manifold.SobolevH1.spectrum_negLaplacian_subset_Ici`).
 * **Pure point spectrum.** `Δ⁺` is the operator of the Dirichlet form along the value map, which
   is compact by the Rellich–Kondrachov theorem, so every point of its spectrum is a weak
   eigenvalue (`TauCeti.IsCoercive.mem_spectrum_formOperator_iff`): `μ` lies in the spectrum exactly
   when the weak `μ`-eigenspace is nonzero
-  (`TauCeti.Manifold.SobolevH1.mem_spectrum_negLaplacian_iff`). Weak eigenvalues are nonnegative,
-  so the spectrum lies in `[0, ∞)` (`TauCeti.Manifold.SobolevH1.spectrum_negLaplacian_subset_Ici`).
-  For a smooth metric, every eigenvalue of a nonzero smooth eigenfunction of the Laplace–Beltrami
-  operator lies in the spectrum
+  (`TauCeti.Manifold.SobolevH1.mem_spectrum_negLaplacian_iff`). For a smooth metric, every
+  eigenvalue of a nonzero smooth eigenfunction of the Laplace–Beltrami operator lies in the spectrum
   (`TauCeti.Manifold.SobolevH1.mem_spectrum_negLaplacian_of_smoothLaplaceBeltrami_eq`).
 
 So statements about weak eigenfunctions, such as the transplantation of eigenfunctions along
@@ -103,6 +104,14 @@ theorem toLp_weakEigenspaceEquivKerSubScalar_symm_apply (μ : ℝ)
     toLp ((weakEigenspaceEquivKerSubScalar I M μ).symm f : SobolevH1 I M) = f := by
   rw [← coe_weakEigenspaceEquivKerSubScalar_apply, LinearEquiv.apply_symm_apply]
 
+/-- **The spectrum of the Laplacian is nonnegative.** Every point of the spectrum of the
+self-adjoint Laplacian `Δ⁺` on `L²(M)` is nonnegative. -/
+theorem spectrum_negLaplacian_subset_Ici : (negLaplacian I M).spectrum ⊆ Set.Ici 0 := fun μ hμ ↦ by
+  by_contra hneg
+  have h := isResolventAt_negLaplacian (I := I) (M := M) (neg_pos.2 (not_le.1 hneg))
+  rw [neg_neg] at h
+  exact (LinearPMap.mem_spectrum_iff _ _).1 hμ h.mem_continuousResolventSet
+
 variable [I.Boundaryless]
 
 /-- **The Laplacian has pure point spectrum.** `μ` lies in the spectrum of the self-adjoint
@@ -112,15 +121,6 @@ theorem mem_spectrum_negLaplacian_iff {μ : ℝ} :
   simp_rw [negLaplacian_def, isCoercive_innerSL.mem_spectrum_formOperator_iff isCompactOperator_toLp
     denseRange_toLp inner_eq_dirichletForm_add, Submodule.ne_bot_iff, mem_weakEigenspace_iff]
   exact exists_congr fun w ↦ and_comm
-
-/-- **The spectrum of the Laplacian is nonnegative.** Every point of the spectrum of the
-self-adjoint Laplacian `Δ⁺` on `L²(M)` is nonnegative. -/
-theorem spectrum_negLaplacian_subset_Ici : (negLaplacian I M).spectrum ⊆ Set.Ici 0 := fun μ hμ ↦ by
-  obtain ⟨w, hw, hw₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (mem_spectrum_negLaplacian_iff.1 hμ)
-  -- A weak eigenfunction with zero value is zero.
-  refine nonneg_of_mem_weakEigenspace_of_toLp_ne_zero hw fun h ↦ hw₀ ?_
-  exact congrArg Subtype.val
-    ((injective_iff_map_eq_zero _).1 (toLp_domRestrict_weakEigenspace_injective μ) ⟨w, hw⟩ h)
 
 section Smooth
 
