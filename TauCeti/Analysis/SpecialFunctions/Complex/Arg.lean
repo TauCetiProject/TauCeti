@@ -56,8 +56,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   `arg x - arg y ∈ (-π, π]`.
 * `Complex.div_eq_norm_mul_exp_sub`: the polar form of a quotient from the polar forms of its
   numerator and denominator.
-* `Complex.arg_div_sub_arg_div_exp_mul_I_mul_eq`: the signed change of the argument of a quotient
-  under a rotation of the denominator.
+* `Complex.arg_mul_exp_mul_I_eq_add_iff`: rotating a nonzero `z` by the angle `φ` adds `φ` to its
+  argument exactly when `arg z + φ ∈ (-π, π]`.
 * `Complex.arg_le_arg_iff_of_sub_mem_Ioc`: in this range, the sign of the determinant
   of the real and imaginary parts detects the order of the arguments.
 * `Complex.exists_arg_div_add_arg_eq`: in general `arg (x / y) + arg y` is `arg x` up to a multiple
@@ -786,20 +786,14 @@ theorem abs_arg_ofReal_mul_exp_mul_I {r θ : ℝ} (hr : 0 < r) (hθ : |θ| ≤ �
       arg_ofReal_of_neg (neg_lt_zero.2 hr), abs_neg, abs_of_pos pi_pos]
   · rw [arg_ofReal_mul_exp_mul_I hr ⟨h, hθ.2⟩]
 
-/-- Rotating the denominator by the signed angle `α` changes the quotient's principal argument by
-`-α` when the initial quotient is nonzero and the resulting angle lies in `(-π, π]`. -/
-theorem arg_div_sub_arg_div_exp_mul_I_mul_eq (w : ℂ) {a : ℂ} {α : ℝ}
-    (hwa : w / a ≠ 0) (hα : (w / a).arg - α ∈ Set.Ioc (-π) π) :
-    (w / a).arg - (w / (exp (α * I) * a)).arg = α := by
-  have hpolar : w / (exp (α * I) * a) =
-      (‖w / a‖ : ℂ) * exp (((w / a).arg - α : ℝ) * I) := by
-    calc
-      w / (exp (α * I) * a) = (w / a) / exp (α * I) := div_mul_eq_div_div_swap ..
-      _ = _ := by
-        have h := circleMap_zero_div ‖w / a‖ 1 (w / a).arg α
-        rw [circleMap_zero_norm_arg] at h
-        simpa only [circleMap_zero, ofReal_one, one_mul, div_one] using h
-  rw [hpolar, arg_ofReal_mul_exp_mul_I (norm_pos_iff.mpr hwa) hα, sub_sub_cancel]
+/-- Rotating a nonzero complex number `z` by the angle `φ` adds `φ` to its principal argument
+exactly when `arg z + φ` lies in `(-π, π]`. -/
+theorem arg_mul_exp_mul_I_eq_add_iff {z : ℂ} {φ : ℝ} (hz : z ≠ 0) :
+    arg (z * exp (φ * I)) = arg z + φ ↔ arg z + φ ∈ Set.Ioc (-π) π := by
+  refine ⟨fun h ↦ h ▸ arg_mem_Ioc _, fun h ↦ ?_⟩
+  have hpolar : z * exp (φ * I) = ‖z‖ * exp ((arg z + φ : ℝ) * I) := by
+    rw [ofReal_add, add_mul, exp_add, ← mul_assoc, norm_mul_exp_arg_mul_I]
+  rw [hpolar, arg_ofReal_mul_exp_mul_I (norm_pos_iff.mpr hz) h]
 
 /-- Rotating `1 + r * exp (θ * I)` by `exp (-(θ / 2) * I)` projects onto the bisecting direction,
 giving `(1 + r) * cos (θ / 2) ≤ ‖1 + r * exp (θ * I)‖` for all real `θ` and `r`. -/
