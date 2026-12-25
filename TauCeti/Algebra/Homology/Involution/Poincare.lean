@@ -26,9 +26,9 @@ coefficient dual of a left module. An `n`-dimensional symmetric structure on a c
 finitely generated projective modules is a class `q ∈ H_n(Hom_R(DC, DDC)^{hC₂})`, the homology of
 `TauCeti.ModuleWithInvolution.symmetricPairingComplex` at `DC`. It is a **Poincaré structure** when
 the underlying class in `H_n(Hom_R(DC, DDC))` is represented by a homotopy equivalence
-`DC ⟶ DDC[-n]`. When the second action of `J` identifies `R` with `End_R(M)`, the bidual map
-identifies `DDC` with `C`, and this is Ranicki's condition that `C^(n-*) → C` be a homotopy
-equivalence (`TauCeti.ModuleWithInvolution.SymmetricPoincareComplex.dualityIso`).
+`DC ⟶ DDC[-n]`. When the bidual map `C ⟶ DDC` is an isomorphism, for instance when the second
+action of `J` identifies `R` with `End_R(M)`, this is Ranicki's condition that `C^(n-*) → C` be a
+homotopy equivalence (`TauCeti.ModuleWithInvolution.SymmetricPoincareComplex.dualityIso`).
 
 **Nonsingular pairings.** The condition only involves the underlying pairing, and is defined for the
 homology classes of pairings of any two complexes `K` and `L`: such a class is **nonsingular**
@@ -432,16 +432,17 @@ instance isIso_pairingHomologyEquiv_form :
     IsIso (J.pairingHomologyEquiv _ _ n (J.symmetricPairingHomologyForget _ n X.form)) :=
   (isNonsingularPairing_iff _).1 ((isPoincare_iff _).1 X.isPoincare)
 
-/-- **Poincaré duality.** If the second action of `J` identifies `R` with `End_R(M)`, for instance
-if `J` is invertible, a symmetric Poincaré complex `C` of dimension `n` has a duality isomorphism
-`DC ≅ C⟦-n⟧` in the homotopy category. It is the inverse of the bidual map after the duality map
-`DC ⟶ DDC⟦-n⟧` of the symmetric structure (`dualityIso_hom_comp`). -/
-def dualityIso (h : Function.Bijective J.secondAction) :
+/-- **Poincaré duality.** A symmetric Poincaré complex `C` of dimension `n` whose bidual map is an
+isomorphism has a duality isomorphism `DC ≅ C⟦-n⟧` in the homotopy category. It is the inverse of
+the bidual map after the duality map `DC ⟶ DDC⟦-n⟧` of the symmetric structure
+(`dualityIso_hom_comp`). The hypothesis holds for every `C` if the second action of `J` identifies
+`R` with `End_R(M)` (`TauCeti.ModuleWithInvolution.isIso_formDualComplexEval`), for instance if `J`
+is invertible. -/
+def dualityIso [IsIso (J.formDualComplexEval X.complex)] :
     (HomotopyCategory.quotient _ _).obj
         ((J.formDualComplex X.complex).restriction embeddingUpIntDownInt) ≅
       (HomotopyCategory.quotient _ _).obj
         ((X.complex.restriction embeddingUpIntDownInt)⟦-(n : ℤ)⟧) :=
-  have := J.isIso_formDualComplexEval (K := X.complex) h
   have : IsIso ((HomotopyCategory.quotient _ _).map
       ((restrictionMap (J.formDualComplexEval X.complex) embeddingUpIntDownInt)⟦-(n : ℤ)⟧')) := by
     rw [← Embedding.restrictionFunctor_map]
@@ -453,8 +454,8 @@ def dualityIso (h : Function.Bijective J.secondAction) :
 /-- The duality isomorphism followed by the bidual map `C⟦-n⟧ ⟶ DDC⟦-n⟧` is the homotopy class of
 the duality map of the symmetric structure. -/
 @[reassoc (attr := simp)]
-theorem dualityIso_hom_comp (h : Function.Bijective J.secondAction) :
-    (X.dualityIso h).hom ≫ (HomotopyCategory.quotient _ _).map
+theorem dualityIso_hom_comp [IsIso (J.formDualComplexEval X.complex)] :
+    X.dualityIso.hom ≫ (HomotopyCategory.quotient _ _).map
         ((restrictionMap (J.formDualComplexEval X.complex) embeddingUpIntDownInt)⟦-(n : ℤ)⟧') =
       J.pairingHomologyEquiv _ _ n (J.symmetricPairingHomologyForget _ n X.form) := by
   rw [dualityIso, Iso.trans_hom, Iso.symm_hom, asIso_inv, Category.assoc, IsIso.inv_hom_id,
