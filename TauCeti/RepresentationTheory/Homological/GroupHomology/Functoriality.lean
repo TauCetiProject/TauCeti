@@ -313,7 +313,6 @@ theorem mulAutRepresentationMap_hom_apply {k N N' : Type u} {L : Type*} [CommRin
 
 /-- The linear map underlying the morphism of representations induced by `f` is the map induced on
 homology. -/
-@[simp]
 theorem forget₂_map_mulAutRepresentationMap {k N N' : Type u} {L : Type*} [CommRing k] [Monoid L]
     [Group N] [Group N'] {φ : L →* MulAut N} {φ' : L →* MulAut N'}
     (V : Type u) [AddCommGroup V] [Module k V]
