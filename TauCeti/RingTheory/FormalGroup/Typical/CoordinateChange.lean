@@ -32,9 +32,9 @@ target by the **right unit** `η_R = TauCeti.typicalRightUnit p : V →+* VT`, w
 transport of the universal `p`-typical law along the universal coordinate `φ_t`
 (`TauCeti.map_typicalRightUnit`). The right unit is defined integrally: the transported law is
 `p`-typical over `VT` itself, and it is Hazewinkel's law because `VT` embeds in a `ℚ`-algebra.
-The **counit** `ε = TauCeti.typicalCounit` sends every `tᵢ` to `0` and is a retraction of both
-units. These are the units and counit of Ravenel's Hopf algebroid `(V, VT)` (Theorem A2.1.27); its
-localisation at `p` is `(BP_*, BP_*BP)` in topology.
+The **counit** `ε` is Mathlib's `MvPolynomial.constantCoeff`, which sends every `tᵢ` to `0`; it
+is a retraction of both units. These are the units and counit of Ravenel's Hopf algebroid
+`(V, VT)` (Theorem A2.1.27); its localisation at `p` is `(BP_*, BP_*BP)` in topology.
 
 Over a `ℚ`-algebra the right unit is computed on Hazewinkel's logarithm coefficients `ℓₙ`
 (`TauCeti.hazewinkelLogCoeff`) by `η_R(ℓₙ) = ∑_{0 ≤ i ≤ n} ℓᵢ t_(n - i) ^ (p ^ i)`
@@ -49,7 +49,6 @@ unit.
 * `FormalGroup.pTypicalStrictCoordinateEquiv`: the bijection between families `t` and strict
   coordinates transporting `F` to a `p`-typical law.
 * `TauCeti.typicalRightUnit`: the right unit `η_R : V →+* VT`.
-* `TauCeti.typicalCounit`: the counit `ε : VT →+* V`.
 * `TauCeti.typicalCoordinateChangeLift`: `VT` represents strict isomorphisms of `p`-typical laws.
 
 ## Main results
@@ -59,7 +58,7 @@ unit.
   `ℓₙ(φ_t • F) = ∑_{i ≤ n} ℓᵢ(F) t_(n - i) ^ (p ^ i)`.
 * `TauCeti.map_comp_typicalRightUnit`: for every `f : VT →+* R`, `f ∘ η_R` classifies
   `φ_(f t) • F`, where `F` is classified by `f ∘ η_L`.
-* `TauCeti.typicalCounit_comp_C`, `TauCeti.typicalCounit_comp_typicalRightUnit`: `ε` is a
+* `MvPolynomial.constantCoeff_comp_C`, `TauCeti.constantCoeff_comp_typicalRightUnit`: `ε` is a
   retraction of both units.
 * `TauCeti.typicalCoordinateChangeLift_comp_typicalRightUnit`: `η_R` classifies the target of the
   classified strict isomorphism.
@@ -319,34 +318,15 @@ theorem map_comp_typicalRightUnit (f : MvPolynomial ℕ+ (MvPolynomial ℕ+ ℤ)
     map_pTypicalStrictCoordinate]
   simp only [FormalGroup.map_comp]
 
-/-- The **counit** `ε : V[t₁, t₂, …] →+* V`, classifying the identity isomorphism of the universal
-`p`-typical law. It sends every `tᵢ` to `0`. -/
-def typicalCounit : MvPolynomial ℕ+ (MvPolynomial ℕ+ ℤ) →+* MvPolynomial ℕ+ ℤ :=
-  eval₂Hom (RingHom.id _) 0
-
-/-- The counit is the identity on `V`. -/
+/-- The counit `ε = MvPolynomial.constantCoeff : V[t₁, t₂, …] →+* V`, which sends every `tᵢ` to
+`0` and classifies the identity isomorphism of the universal `p`-typical law, is a retraction of
+the right unit `η_R`: transporting along the identity coordinate `φ_0` does not change a law. -/
 @[simp]
-theorem typicalCounit_C (r : MvPolynomial ℕ+ ℤ) : typicalCounit (C r) = r :=
-  eval₂Hom_C _ _ r
-
-/-- The counit sends every `tᵢ` to `0`. -/
-@[simp]
-theorem typicalCounit_X (i : ℕ+) : typicalCounit (X i) = 0 :=
-  eval₂Hom_X' _ _ i
-
-/-- The counit is a retraction of the left unit `η_L = C`. -/
-@[simp]
-theorem typicalCounit_comp_C : typicalCounit.comp C = RingHom.id (MvPolynomial ℕ+ ℤ) :=
-  RingHom.ext typicalCounit_C
-
-/-- The counit is a retraction of the right unit `η_R`: transporting along the identity
-coordinate `φ_0` does not change a law. -/
-@[simp]
-theorem typicalCounit_comp_typicalRightUnit :
-    typicalCounit.comp (typicalRightUnit p) = RingHom.id (MvPolynomial ℕ+ ℤ) := by
+theorem constantCoeff_comp_typicalRightUnit :
+    constantCoeff.comp (typicalRightUnit p) = RingHom.id (MvPolynomial ℕ+ ℤ) := by
   refine ringHom_ext_universalHazewinkelIntegralFormalGroup (p := p) ?_
-  have h : ⇑typicalCounit ∘ X = (0 : ℕ+ → MvPolynomial ℕ+ ℤ) := funext typicalCounit_X
-  rw [map_comp_typicalRightUnit, h, typicalCounit_comp_C, pTypicalStrictCoordinate_zero, one_smul]
+  have h : ⇑constantCoeff ∘ X = (0 : ℕ+ → MvPolynomial ℕ+ ℤ) := funext (constantCoeff_X _)
+  rw [map_comp_typicalRightUnit, h, constantCoeff_comp_C, pTypicalStrictCoordinate_zero, one_smul]
 
 /-! ### `V[t₁, t₂, …]` classifies strict isomorphisms of `p`-typical laws -/
 
