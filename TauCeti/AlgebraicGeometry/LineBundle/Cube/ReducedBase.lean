@@ -9,8 +9,10 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Cube.Basic
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
-import TauCeti.AlgebraicGeometry.Geometrically.Integral
+import TauCeti.AlgebraicGeometry.Geometrically.Integral.Over
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Over
+import TauCeti.AlgebraicGeometry.Morphisms.Proper.Over
 import TauCeti.AlgebraicGeometry.LineBundle.Seesaw
 
 /-!
@@ -82,17 +84,6 @@ line-bundle class on `G` is trivial. -/
 theorem cubeClass_eq_one_of_isReduced [IsReduced S] [IsLocallyNoetherian S] {G : Over S}
     [MonObj G] [IsProper G.hom] [Flat G.hom] [GeometricallyIntegral G.hom]
     (c : LineBundleClass G.left) : cubeClass c = 1 := by
-  -- The triple product is proper, flat and geometrically integral over `S`.
-  have : IsProper (G ⊗ G).hom := by rw [Over.tensorObj_hom]; infer_instance
-  have : Flat (G ⊗ G).hom := by rw [Over.tensorObj_hom]; infer_instance
-  have : GeometricallyIntegral (G ⊗ G).hom := by
-    rw [Over.tensorObj_hom]
-    exact GeometricallyIntegral.pullback_fst_comp _ _
-  have : IsProper ((G ⊗ G) ⊗ G).hom := by rw [Over.tensorObj_hom]; infer_instance
-  have : Flat ((G ⊗ G) ⊗ G).hom := by rw [Over.tensorObj_hom]; infer_instance
-  have : GeometricallyIntegral ((G ⊗ G) ⊗ G).hom := by
-    rw [Over.tensorObj_hom]
-    exact GeometricallyIntegral.pullback_fst_comp _ _
   -- The unit section of the triple product.
   have he : (CartesianMonoidalCategory.lift (CartesianMonoidalCategory.lift
       (1 : 𝟙_ (Over S) ⟶ G) 1) 1).left ≫ ((G ⊗ G) ⊗ G).hom = 𝟙 S := by
@@ -109,15 +100,6 @@ theorem cubeClass_eq_one_of_isReduced [IsReduced S] [IsLocallyNoetherian S] {G :
   have : IsProper H.hom := inferInstanceAs (IsProper (pullback.snd G.hom s))
   have : GeometricallyIntegral H.hom :=
     inferInstanceAs (GeometricallyIntegral (pullback.snd G.hom s))
-  have h := cubeClass_pullback_fst s c
-  dsimp only at h
-  rw [cubeClass_eq_one, ← pullback_comp] at h
-  -- The comparison map of triple products is an isomorphism: `Over.pullback s` is monoidal.
-  let π₃ := (Functor.LaxMonoidal.μ (Over.pullback s) G G ▷ H) ≫
-    Functor.LaxMonoidal.μ (Over.pullback s) (G ⊗ G) G
-  -- `π₃.left` is `(Over.forget _).map π₃`, the form in which instance search sees the isomorphism.
-  have : IsIso π₃.left := inferInstanceAs (IsIso ((Over.forget _).map π₃))
-  rw [← pullback_pullback_of_comp_eq_id (IsIso.inv_hom_id π₃.left)
-    (pullback (pullback.fst ((G ⊗ G) ⊗ G).hom s) (cubeClass c)), ← h, pullback_one]
+  exact (cubeClass_pullback_fst_eq_one_iff s c).1 (cubeClass_eq_one _)
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

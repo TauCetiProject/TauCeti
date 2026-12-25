@@ -281,6 +281,20 @@ lemma cubeClass_pullback_fst_eq_one {c : LineBundleClass G.left} (hc : cubeClass
   rw [cubeClass_pullback_fst s c]
   rw [hc, pullback_one]
 
+/-- The cube class of the base-changed class is trivial exactly when the original cube class
+becomes trivial after base change: the canonical map of triple products is an isomorphism. -/
+lemma cubeClass_pullback_fst_eq_one_iff (c : LineBundleClass G.left) :
+    cubeClass (G := (Over.pullback s).obj G) (pullback (Limits.pullback.fst G.hom s) c) = 1 ↔
+      pullback (Limits.pullback.fst ((G ⊗ G) ⊗ G).hom s) c.cubeClass = 1 := by
+  let π₃ := (Functor.LaxMonoidal.μ (Over.pullback s) G G ▷ (Over.pullback s).obj G) ≫
+    Functor.LaxMonoidal.μ (Over.pullback s) (G ⊗ G) G
+  -- `π₃.left` is `(Over.forget _).map π₃`, the form in which instance search sees the isomorphism.
+  have : IsIso π₃.left := inferInstanceAs (IsIso ((Over.forget _).map π₃))
+  rw [cubeClass_pullback_fst s c, ← pullback_comp]
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, pullback_one]⟩
+  rw [← pullback_pullback_of_comp_eq_id (IsIso.inv_hom_id π₃.left)
+    (pullback (Limits.pullback.fst ((G ⊗ G) ⊗ G).hom s) c.cubeClass), h, pullback_one]
+
 end BaseChange
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
