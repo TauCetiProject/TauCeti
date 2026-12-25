@@ -26,11 +26,11 @@ monic, lift `f` to a monic polynomial `F` and `g` to a polynomial `G` over `S`, 
 `C = (S[X] ⧸ (F))[1/G]`. The surjection `C → B` has kernel `I C`, and flatness of `C` over `S`
 identifies its conormal module as `I C/(I C)² ≃ B ⊗[A] I/I²`.
 
-Over a domain `A`, a quotient `S` of a standard étale `A`-algebra `R` that admits a map to
-a domain `V` with `FaithfulSMul A V` becomes étale over `A` after inverting some element `g : S`
-whose image in `V` is a unit, provided that for every standard étale presentation `P` of `R`
-and every `y : V` to which `P` maps, the minimal polynomial of `y` over `A` generates the
-kernel of evaluation at `y` (`TauCeti.exists_etale_away_of_surjective_of_isStandardEtale`).
+Let `P` be a standard étale presentation of an `A`-algebra `R`, and let `S` be a quotient of `R`
+with a map of `A`-algebras to `V`. If the minimal polynomial over `A` of the image `y` in `V` of the
+generator of `P` divides every polynomial over `A` vanishing at `y`, then `S` becomes étale over `A`
+after inverting some element whose image in `V` is a unit
+(`StandardEtalePresentation.exists_etale_away_of_surjective`).
 
 ## References
 
@@ -132,54 +132,55 @@ theorem exists_flat_lift_of_isStandardEtale {S : Type u} {A B : Type*} [CommRing
       AdjoinRoot.ker_map_map_of_surjective hS, Ideal.map_map, ← AdjoinRoot.algebraMap_eq,
       ← IsScalarTower.algebraMap_eq]
 
-/-- Let `S` be a quotient of a standard étale algebra `R` over a domain `A`, with a map to
-a domain `V` in which `A` embeds (`FaithfulSMul A V`). Assume the pointwise divisibility
-condition `hdiv`: for every standard étale presentation `P` of `R` and every `y : V` to which
-`P` maps, the minimal polynomial of `y` over `A` divides every polynomial over `A` vanishing
-at `y`. Then `S` is étale over `A` after inverting some `g : S` whose image in `V` is a unit.
+end TauCeti
+
+namespace StandardEtalePresentation
+
+open Polynomial
+
+/-- Let `P` be a standard étale presentation of an `A`-algebra `R`, let `S` be a quotient of `R`,
+and let `S → V` be a map of `A`-algebras. Suppose that the minimal polynomial over `A` of the image
+`y` in `V` of the generator `P.x` divides every polynomial over `A` vanishing at `y`. Then `S`
+becomes étale over `A` after inverting some `g : S` whose image in `V` is a unit.
+
+The divisibility hypothesis holds automatically if `A` is an integrally closed domain and `V` is a
+domain in which `A` embeds, by `minpoly.isIntegrallyClosed_dvd`.
 
 Adapted from `New.Variety.exists_etale_away_of_faithful` in
 `grh/src/Lib/General/Geometry/SmoothnessCriterion.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
 (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
-theorem exists_etale_away_of_surjective_of_isStandardEtale {A R S V : Type*} [CommRing A]
-    [CommRing R] [CommRing S] [CommRing V] [IsDomain V]
-    [Algebra A R] [Algebra A S] [Algebra A V] [Algebra S V] [IsScalarTower A S V]
-    [FaithfulSMul A V] [IsStandardEtale A R] (π : R →ₐ[A] S) (hπ : Function.Surjective π)
-    (hdiv : ∀ (P : StandardEtalePresentation A R) (y : V), P.HasMap y →
-      ∀ a : A[X], a.aeval y = 0 → minpoly A y ∣ a) :
+theorem exists_etale_away_of_surjective {A R S V : Type*} [CommRing A] [CommRing R] [CommRing S]
+    [Ring V] [Algebra A R] [Algebra A S] [Algebra A V] [Algebra S V] [IsScalarTower A S V]
+    (P : StandardEtalePresentation A R) (π : R →ₐ[A] S) (hπ : Function.Surjective π)
+    (hdiv : ∀ a : A[X], a.aeval (algebraMap S V (π P.x)) = 0 →
+      minpoly A (algebraMap S V (π P.x)) ∣ a) :
     ∃ g : S, IsUnit (algebraMap S V g) ∧ Algebra.Etale A (Localization.Away g) := by
-  have : IsDomain A := (FaithfulSMul.algebraMap_injective A V).isDomain
-  obtain ⟨P⟩ := IsStandardEtale.nonempty_standardEtalePresentation (R := A) (S := R)
-  let y : V := IsScalarTower.toAlgHom A S V (π P.x)
-  have hy : P.HasMap y := (P.hasMap.map π).map (IsScalarTower.toAlgHom A S V)
-  have hroot (a : A[X]) (ha : a.aeval y = 0) : minpoly A y ∣ a := hdiv P y hy a ha
-  obtain ⟨q, hq⟩ : minpoly A y ∣ P.f := hroot P.f hy.left
-  have hunit : IsUnit (q.aeval y) := by
-    have hderiv := hy.isUnit_derivative_f
-    rw [hq, derivative_mul, map_add, map_mul, map_mul, minpoly.aeval, zero_mul, add_zero] at hderiv
-    exact isUnit_of_mul_isUnit_right hderiv
-  have haeval (p : A[X]) : p.aeval y = algebraMap S V (π (p.aeval P.x)) := by
-    have h1 := Polynomial.aeval_algHom_apply (IsScalarTower.toAlgHom A S V) (π P.x) p
-    have h2 := Polynomial.aeval_algHom_apply π P.x p
-    rw [h2] at h1
-    exact h1
+  have haeval (p : A[X]) :
+      p.aeval (algebraMap S V (π P.x)) = algebraMap S V (π (p.aeval P.x)) := by
+    rw [aeval_algebraMap_apply, aeval_algHom_apply]
+  -- Write `P.f = minpoly A y * q`; the element to invert is the image of `q`.
+  obtain ⟨q, hq⟩ := hdiv P.f (by rw [haeval, P.hasMap.left, map_zero, map_zero])
+  have hunit : IsUnit (q.aeval (algebraMap S V (π P.x))) := by
+    have hderiv := ((P.hasMap.isUnit_derivative_f.map π).map (algebraMap S V))
+    rw [← haeval, hq, derivative_mul, map_add, map_mul, map_mul, minpoly.aeval, zero_mul, add_zero,
+      ((Commute.all _ q).map (aeval _)).isUnit_mul_iff] at hderiv
+    exact hderiv.2
   have hker (c : R) (hc : π c = 0) : q.aeval P.x * c = 0 := by
     obtain ⟨a, n, ha⟩ := P.exists_mul_aeval_x_g_pow_eq_aeval_x c
-    obtain ⟨b, rfl⟩ : minpoly A y ∣ a := hroot a (by
-      rw [haeval a, ← ha, map_mul, hc, zero_mul, map_zero])
+    obtain ⟨b, rfl⟩ := hdiv a (by rw [haeval a, ← ha, map_mul, hc, zero_mul, map_zero])
     rw [← (P.hasMap.right.pow n).mul_right_eq_zero]
     calc
       P.g.aeval P.x ^ n * (q.aeval P.x * c)
         = q.aeval P.x * (c * P.g.aeval P.x ^ n) := by ring
-      _ = (q * (minpoly A y * b)).aeval P.x := by rw [ha, ← map_mul]
-      _ = (P.f * b).aeval P.x := by rw [hq, mul_left_comm, mul_assoc]
+      _ = (P.f * b).aeval P.x := by rw [ha, ← map_mul, hq, mul_left_comm, mul_assoc]
       _ = 0 := by rw [map_mul, P.hasMap.left, zero_mul]
   have hbij : Function.Bijective (Localization.awayMapₐ π (q.aeval P.x)) :=
     ⟨Localization.awayMap_injective_iff.mpr fun c hc ↦ ⟨1, by simpa using hker c hc⟩,
       IsLocalization.map_surjective_of_surjective (Submonoid.powers (q.aeval P.x))
         (Localization.Away (q.aeval P.x)) (Localization.Away (π (q.aeval P.x))) hπ⟩
+  have : Algebra.IsStandardEtale A R := ⟨⟨P⟩⟩
   refine ⟨π (q.aeval P.x), ?_, Algebra.Etale.of_equiv (AlgEquiv.ofBijective _ hbij)⟩
   rwa [← haeval q]
 
-end TauCeti
+end StandardEtalePresentation
