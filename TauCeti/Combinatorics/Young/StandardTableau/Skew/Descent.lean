@@ -48,6 +48,9 @@ with the two labels exchanged, has no descent.
   the descents.
 * `TauCeti.SkewStandardYoungTableau.descents_botEquiv`: for an empty inner diagram the descents are
   those of the corresponding standard Young tableau.
+* `TauCeti.StandardYoungTableau.descents_transpose`, `TauCeti.standardDescentCount_transpose`: the
+  case of a straight shape, and the resulting symmetry of the numbers of tableaux with given descent
+  set.
 
 ## References
 
@@ -281,5 +284,34 @@ theorem comajorIndex_botEquiv_symm (T : StandardYoungTableau outer) :
   rw [← comajorIndex_botEquiv, Equiv.apply_symm_apply]
 
 end SkewStandardYoungTableau
+
+/-! ### Transposition for straight shapes -/
+
+/-- **Transposition complements the descents** of a standard Young tableau with `n` cells, in the
+set `{0, …, n - 2}`. -/
+@[simp]
+theorem StandardYoungTableau.descents_transpose {μ : YoungDiagram} (T : StandardYoungTableau μ) :
+    T.transpose.descents = Finset.range (μ.card - 1) \ T.descents := by
+  obtain ⟨T, rfl⟩ := (SkewStandardYoungTableau.botEquiv μ).surjective T
+  have hbot : (⊥ : YoungDiagram).card = 0 := by simp [YoungDiagram.card]
+  have h := T.descents_transpose
+  rw [hbot, Nat.sub_zero] at h
+  rw [SkewStandardYoungTableau.descents_botEquiv, ← h]
+  ext i
+  rw [StandardYoungTableau.mem_descents_iff_exists_cells,
+    SkewStandardYoungTableau.mem_descents_iff_exists_cells]
+  simp
+
+/-- There are as many standard Young tableaux with `n` cells and descent set `S` as there are of the
+transposed shape with the complementary descent set in `{0, …, n - 2}`. -/
+theorem standardDescentCount_transpose (μ : YoungDiagram) {S : Finset ℕ}
+    (hS : S ⊆ Finset.range (μ.card - 1)) :
+    standardDescentCount μ.transpose S =
+      standardDescentCount μ (Finset.range (μ.card - 1) \ S) := by
+  rw [standardDescentCount_def, standardDescentCount_def]
+  refine (Finset.card_equiv (StandardYoungTableau.transposeEquiv μ) fun T => ?_).symm
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and,
+    StandardYoungTableau.transposeEquiv_apply, StandardYoungTableau.descents_transpose]
+  exact eq_comm.trans (sdiff_eq_comm hS T.descents_subset_range)
 
 end TauCeti
