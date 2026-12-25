@@ -22,7 +22,8 @@ there. The pointwise condition is also necessary for `[n]` to be étale
 
 Under the same hypothesis the scheme-theoretic `n`-torsion `A[n]`, the fibre product of `[n]` with
 the zero section, is finite and étale over `S`, being the base change of `[n]` along the zero
-section. Finiteness needs only that `n ≠ 0` at every point with a positive-dimensional fibre.
+section. Finiteness needs much less: `A[n]` is finite over `S` for every nonzero integer `n`, in
+every residue characteristic, and for every `n` when all fibres have dimension zero.
 
 The proof reduces to the fibres: under the same pointwise condition `[n]` is finite and flat, so
 étaleness is detected on the fibres, and there `[n]` is multiplication by `n` on an abelian variety
