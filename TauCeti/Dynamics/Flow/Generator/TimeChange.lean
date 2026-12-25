@@ -8,7 +8,6 @@ module
 public import TauCeti.Dynamics.Flow.Generator
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.Analysis.Calculus.IntervalIntegral.Inverse
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Interval
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Integral
@@ -28,15 +27,14 @@ The first identity holds because the curve `t ↦ ψ^(-σ(t, x)) (g^t x)` has ve
 second follows from the first by the chain rule for a flow at a variable time,
 `Flow.mfderiv_apply_comp_apply`.
 
-The rescaling of time by a constant is `Flow.timeChange`.
+The rescaling of time by a constant is `Flow.timeChange`. That `σ(·, x)` takes every value when `h`
+is positive and `x` lies in a compact invariant set is `Flow.exists_intervalIntegral_inv_eq`.
 
 ## Main results
 
 * `Flow.apply_intervalIntegral_inv`: the orbits of a time change.
 * `Flow.exists_apply_eq_of_generator_eq_smul`: every orbit of `ψ` is contained in an orbit of `g`.
 * `IsInvariant.flow_of_generator_eq_smul`: a set invariant under `g` is invariant under `ψ`.
-* `Flow.exists_intervalIntegral_inv_eq`: on a compact invariant set, the time change by a positive
-  function takes every value, with a uniform linear bound.
 * `Flow.tangentMap_intervalIntegral_inv`: the linearized time change.
 
 ## References
@@ -64,35 +62,6 @@ theorem contMDiff_uncurry_inv_comp {n : ℕ∞ω} (hg : ContMDiff (𝓘(ℝ).pro
     (hh : ContMDiff I 𝓘(ℝ) n h) (h0 : ∀ x, h x ≠ 0) :
     ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry fun t x ↦ (h (g t x))⁻¹) :=
   (hh.comp hg).inv₀ fun _ ↦ h0 _
-
-/-- On a compact invariant set, the time change `t ↦ ∫₀ᵗ ds / h(g^s x)` by a positive function `h`
-takes every value, and takes nonnegative values `τ` at times `t ≥ 0` with `τ ≤ Q t`, for a uniform
-constant `Q`. -/
-theorem exists_intervalIntegral_inv_eq {Λ : Set M} (hΛ : IsCompact Λ) (hinv : IsInvariant g Λ)
-    (hh : ContinuousOn h Λ) (hpos : ∀ x ∈ Λ, 0 < h x) :
-    ∃ Q, 0 < Q ∧ ∀ x ∈ Λ, ∀ τ : ℝ, ∃ t : ℝ,
-      (∫ s in 0..t, (h (g s x))⁻¹) = τ ∧ (0 ≤ τ → 0 ≤ t ∧ τ ≤ Q * t) := by
-  obtain ⟨b, hb⟩ := hΛ.bddAbove_image hh
-  obtain ⟨Q, hQ⟩ := hΛ.bddAbove_image (hh.inv₀ fun x hx ↦ (hpos x hx).ne')
-  refine ⟨max Q 1, by positivity, fun x hx τ ↦ ?_⟩
-  have hw : Continuous fun s ↦ (h (g s x))⁻¹ :=
-    (hh.comp_continuous (g.continuous continuous_id continuous_const) fun s ↦ hinv s hx).inv₀
-      fun s ↦ (hpos _ (hinv s hx)).ne'
-  obtain ⟨e, -, -, he, he', -⟩ := TauCeti.exists_orderIso_contDiff_inverse_intervalIntegral hw
-    (inv_pos.2 (lt_max_of_lt_right one_pos : 0 < max b 1))
-    (fun s ↦ inv_anti₀ (hpos _ (hinv s hx))
-      ((hb (mem_image_of_mem _ (hinv s hx))).trans (le_max_left _ _))) 0
-  refine ⟨e τ, he' τ, fun hτ ↦ ?_⟩
-  have he0 : e 0 = 0 := by simpa only [intervalIntegral.integral_same] using he 0
-  have ht : 0 ≤ e τ := he0 ▸ e.monotone hτ
-  refine ⟨ht, ?_⟩
-  calc τ = ∫ s in 0..e τ, (h (g s x))⁻¹ := (he' τ).symm
-    _ ≤ ∫ _ in 0..e τ, max Q 1 :=
-        intervalIntegral.integral_mono_on ht (hw.intervalIntegrable _ _)
-          intervalIntegrable_const fun s _ ↦
-            (hQ (mem_image_of_mem _ (hinv s hx))).trans (le_max_left _ _)
-    _ = max Q 1 * e τ := by
-        rw [intervalIntegral.integral_const, sub_zero, smul_eq_mul, mul_comm]
 
 variable [IsManifold I 1 M]
 

@@ -14,11 +14,12 @@ import Mathlib.MeasureTheory.Integral.ExpDecay
 import TauCeti.Dynamics.Flow.Generator.GlobalFlow
 import TauCeti.Dynamics.Flow.Generator.TimeChange
 import TauCeti.Dynamics.Flow.MFDeriv
+import TauCeti.Dynamics.Flow.OrbitIntegral
 import TauCeti.Dynamics.HyperbolicSet.Flow.Projection
 import TauCeti.Dynamics.HyperbolicSet.Flow.Uniqueness
 import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.MFDeriv.Norm
-import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Integral
+import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.LinearAlgebra.Submodule.Shear
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper

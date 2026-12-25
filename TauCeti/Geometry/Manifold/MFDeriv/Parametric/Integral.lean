@@ -36,7 +36,6 @@ range, so it also holds at boundary points.
 * `TauCeti.Manifold.continuous_mvfderiv_apply_mfderiv`: this partial derivative is continuous
   in `t`.
 * `TauCeti.Manifold.hasDerivAt_intervalIntegral_apply_comp`: differentiation under the integral.
-* `TauCeti.Manifold.continuous_mvfderiv_apply`: `t ↦ dG_t(v)` is continuous.
 * `TauCeti.Manifold.mvfderiv_intervalIntegral_apply`: the differential of `x ↦ ∫_a^b G(t, x) dt`.
 -/
 
@@ -99,16 +98,6 @@ theorem hasDerivAt_intervalIntegral_apply_comp
 section Slice
 
 variable [IsManifold I 1 M] {x : M}
-
-/-- For a jointly `C¹` time-dependent function `G` and a tangent vector `v`, the function
-`t ↦ dG_t(v)` is continuous. -/
-theorem continuous_mvfderiv_apply (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, F) 1 (uncurry G))
-    (v : TangentSpace I x) : Continuous fun t ↦ mvfderiv I (G t) x v :=
-  -- `TangentSpace I x` is by definition the model space `E`. The differentials are continuous in
-  -- `t` as elements of `E →L[ℝ] F`, so `ContinuousLinearMap.apply` needs `v` as an element of `E`.
-  (ContinuousLinearMap.apply ℝ F (show E from v)).continuous.comp <|
-    continuous_iff_continuousAt.2 fun t ↦
-      (contMDiffAt_mvfderiv_of_contMDiffAt_uncurry (m := 0) (hG (t, x)) (by simp)).continuousAt
 
 /-- **Differentiation under the integral on a manifold.** For a jointly `C¹` time-dependent
 function `G`, the differential of `x ↦ ∫_a^b G(t, x) dt` sends a tangent vector `v` to

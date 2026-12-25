@@ -62,6 +62,8 @@ boundary points.
   given one-forms: the parameter derivative is a primitive of the parameter derivative of the forms.
 * `TauCeti.Manifold.contMDiffAt_mvfderiv_of_contMDiffAt_uncurry`: the differential at a fixed point
   of a jointly `C^n` family parametrized by a manifold is `C^m` in the parameter for `m + 1 ≤ n`.
+* `TauCeti.Manifold.continuous_mvfderiv_apply`: for a jointly `C¹` family `G` parametrized by a
+  manifold, `r ↦ d (G r) v` is continuous.
 * `TauCeti.Manifold.contMDiff_mfderiv_apply_one_zero`: the velocity `q ↦ dΓ_q (1, 0)` of a `C^n`
   map `Γ` out of `𝕜 × M` is a `C^m` section along it for `m + 1 ≤ n`.
 -/
@@ -374,6 +376,16 @@ theorem contMDiffAt_mvfderiv_of_contMDiffAt_uncurry
   erw [TangentBundle.symmL_trivializationAt (mem_chart_source H x),
     mfderivWithin_range_extChartAt_symm, TangentBundle.continuousLinearMapAt_model_space]
   rfl
+
+/-- For a jointly `C¹` family `G : P → M → F'` and a tangent vector `v` at a point of `M`, the
+function `r ↦ d (G r) v` is continuous. -/
+theorem continuous_mvfderiv_apply (hG : ContMDiff (J.prod I) 𝓘(𝕜, F') 1 (uncurry G))
+    (v : TangentSpace I x) : Continuous fun r ↦ mvfderiv I (G r) x v :=
+  -- `TangentSpace I x` is by definition the model space `E`. The differentials are continuous in
+  -- `r` as elements of `E →L[𝕜] F'`, so `ContinuousLinearMap.apply` needs `v` as an element of `E`.
+  (ContinuousLinearMap.apply 𝕜 F' (show E from v)).continuous.comp <|
+    continuous_iff_continuousAt.2 fun r ↦
+      (contMDiffAt_mvfderiv_of_contMDiffAt_uncurry (m := 0) (hG (r, x)) (by simp)).continuousAt
 
 end ManifoldParameter
 
