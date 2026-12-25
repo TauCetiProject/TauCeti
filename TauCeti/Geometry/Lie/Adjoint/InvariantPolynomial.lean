@@ -32,7 +32,7 @@ symmetrizing the tensor product of the polarizations. More generally, polynomial
 homomorphisms (`TauCeti.Lie.invariantPolynomialComap`), functorially and compatibly with products.
 They also compose with linear maps of their values (`TauCeti.Lie.invariantPolynomialMapCoeff`),
 functorially, and compatibly with pullback and with products
-(`TauCeti.Lie.invariantPolynomialMapCoeff_invariantPolynomialPair_of_forall`).
+(`TauCeti.Lie.invariantPolynomialMapCoeff_invariantPolynomialPair`).
 A representation `ρ : G → A` in a normed algebra, such as the matrices, and a trace `τ` on `A` give
 the invariant polynomials `X ↦ τ((dρ X)^k)` (`TauCeti.Lie.traceInvariantPolynomial`). For `k = 2`
 the polarization is `(X, Y) ↦ τ(dρ X * dρ Y)`
@@ -342,8 +342,9 @@ theorem invariantPolynomialPair_apply_const (μ : W₁ →L[𝕜] W₂ →L[𝕜
 /-- If the linear maps `L₁`, `L₂`, `L` of the values intertwine the pairings `μ` and `μ'`,
 `L(μ(x, y)) = μ'(L₁ x, L₂ y)`, then composition with them is compatible with the products along `μ`
 and `μ'`. For the inclusion `ℝ → ℂ` and the multiplications of `ℝ` and `ℂ` this says that the
-product of real-valued invariant polynomials may be formed over `ℂ`. -/
-theorem invariantPolynomialMapCoeff_invariantPolynomialPair_of_forall {W₁' W₂' W₃' : Type*}
+product of real-valued invariant polynomials may be formed over `ℂ`. For identities `L₁` and `L₂` it
+says that composing the product along `μ` with `L` gives the product along `L ∘ μ`. -/
+theorem invariantPolynomialMapCoeff_invariantPolynomialPair {W₁' W₂' W₃' : Type*}
     [NormedAddCommGroup W₁'] [NormedSpace 𝕜 W₁'] [NormedAddCommGroup W₂'] [NormedSpace 𝕜 W₂']
     [NormedAddCommGroup W₃'] [NormedSpace 𝕜 W₃'] {μ : W₁ →L[𝕜] W₂ →L[𝕜] W₃}
     {μ' : W₁' →L[𝕜] W₂' →L[𝕜] W₃'} {L₁ : W₁ →L[𝕜] W₁'} {L₂ : W₂ →L[𝕜] W₂'} {L : W₃ →L[𝕜] W₃'}
@@ -354,17 +355,6 @@ theorem invariantPolynomialMapCoeff_invariantPolynomialPair_of_forall {W₁' W�
         (invariantPolynomialMapCoeff L₂ g) :=
   invariantPolynomials_ext fun X ↦ by
     simp only [invariantPolynomialMapCoeff_apply, invariantPolynomialPair_apply_const, hL]
-
-/-- Composing the product of `f` and `g` along `μ` with a linear map `L` of the values gives their
-product along `L ∘ μ`. -/
-theorem invariantPolynomialMapCoeff_invariantPolynomialPair (L : W₃ →L[𝕜] W)
-    (μ : W₁ →L[𝕜] W₂ →L[𝕜] W₃) (f : invariantPolynomials I G W₁ k)
-    (g : invariantPolynomials I G W₂ l) :
-    invariantPolynomialMapCoeff L (invariantPolynomialPair μ f g) =
-      invariantPolynomialPair ((ContinuousLinearMap.compL 𝕜 W₂ W₃ W L).comp μ) f g :=
-  invariantPolynomials_ext fun X ↦ by
-    simp only [invariantPolynomialMapCoeff_apply, invariantPolynomialPair_apply_const,
-      ContinuousLinearMap.comp_apply, ContinuousLinearMap.compL_apply]
 
 /-- The **product of invariant polynomials**, of degree `k + l`, as a bilinear map: the product
 `TauCeti.Lie.invariantPolynomialPair` along the multiplication of `𝕜`. The polarization of the

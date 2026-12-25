@@ -74,17 +74,12 @@ class of its Chern–Weil form in the de Rham cohomology of the base with comple
 does not depend on `A` (`TauCeti.PrincipalBundle.IsConnectionForm.complexChernWeilClass_eq`). -/
 def complexChernWeilClass (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     (hA : IsConnectionForm A) :
-    Lie.invariantPolynomials IG G ℂ k →ₗ[ℝ] complexDeRhamCohomology IB B (2 * k) where
-  toFun f := complexDeRhamCohomology.mk IB (2 * k)
-    ⟨hA.chernWeilForm hβ f, hA.chernWeilForm_mem_complexClosedForms f⟩
-  map_add' f f' := by
-    rw [← map_add]
-    exact congrArg _ (Subtype.ext (map_add (hA.chernWeilForm hβ) f f'))
-  map_smul' r f := by
-    refine Eq.trans (congrArg _ (Subtype.ext ((map_smul (hA.chernWeilForm hβ) r f).trans ?_)))
-      ((map_smul (complexDeRhamCohomology.mk IB (M := B) (2 * k)) (algebraMap ℝ ℂ r) _).trans
-        (algebraMap_smul ℂ r _))
-    exact (algebraMap_smul ℂ r (hA.chernWeilForm hβ f)).symm
+    Lie.invariantPolynomials IG G ℂ k →ₗ[ℝ] complexDeRhamCohomology IB B (2 * k) :=
+  -- Without this instance the search for the real-linear structure of `mk` times out.
+  letI : AddCommGroup (complexClosedForms IB B (2 * k)) := Submodule.addCommGroup _
+  (complexDeRhamCohomology.mk IB (2 * k)).restrictScalars ℝ ∘ₗ
+    (hA.chernWeilForm hβ).codRestrict ((complexClosedForms IB B (2 * k)).restrictScalars ℝ)
+      hA.chernWeilForm_mem_complexClosedForms
 
 theorem complexChernWeilClass_apply (hA : IsConnectionForm A)
     (f : Lie.invariantPolynomials IG G ℂ k) :

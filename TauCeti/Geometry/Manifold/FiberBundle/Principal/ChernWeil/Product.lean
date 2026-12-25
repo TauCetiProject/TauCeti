@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Wedge
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.ChernWeil.Transgression
-import TauCeti.Geometry.Manifold.DeRham.Cast
 
 /-!
 # Chern–Weil forms of products of invariant polynomials

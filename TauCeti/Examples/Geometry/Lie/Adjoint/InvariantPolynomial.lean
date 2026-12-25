@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.InvariantPolynomial
 public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
+import Mathlib.LinearAlgebra.Matrix.Swap
 import TauCeti.Geometry.Lie.Adjoint.Units.Basic
 
 /-!
@@ -53,10 +54,8 @@ theorem trace_sq_polarization (X Y : Matrix (Fin n) (Fin n) ℝ) :
 
 /-- The linear form `X ↦ X₁₁` on the `2 × 2` matrices, as a multilinear map of one argument. -/
 def entry : (Matrix (Fin 2) (Fin 2) ℝ) [×1]→L[ℝ] ℝ :=
-  (LinearMap.toContinuousLinearMap
-    (Matrix.entryLinearMap ℝ ℝ (0 : Fin 2) (0 : Fin 2))).compContinuousMultilinearMap
-      (ContinuousMultilinearMap.ofSubsingleton ℝ (Matrix (Fin 2) (Fin 2) ℝ) _ (0 : Fin 1)
-        (ContinuousLinearMap.id ℝ _))
+  ContinuousMultilinearMap.ofSubsingleton ℝ (Matrix (Fin 2) (Fin 2) ℝ) ℝ (0 : Fin 1)
+    (LinearMap.toContinuousLinearMap (Matrix.entryLinearMap ℝ ℝ 0 0))
 
 @[simp]
 theorem entry_apply (v : Fin 1 → Matrix (Fin 2) (Fin 2) ℝ) : entry v = v 0 0 0 := (rfl)
@@ -67,15 +66,15 @@ theorem entry_notMem_invariantPolynomials :
     entry ∉
       invariantPolynomials 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) (Matrix (Fin 2) (Fin 2) ℝ)ˣ ℝ 1 := by
   intro h
-  let s : (Matrix (Fin 2) (Fin 2) ℝ)ˣ :=
-    ⟨!![0, 1; 1, 0], !![0, 1; 1, 0], by simp [Matrix.one_fin_two], by simp [Matrix.one_fin_two]⟩
+  let s : (Matrix (Fin 2) (Fin 2) ℝ)ˣ := Matrix.GeneralLinearGroup.swap ℝ 0 1
+  have hs' : s⁻¹ = s := Units.ext rfl
   have hs := (mem_invariantPolynomials_iff.1 h).2 s fun _ ↦ !![1, 0; 0, 0]
   have hconj : adjointContinuousLinearMap (I := 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ)) s
       (!![1, 0; 0, 0] : Matrix (Fin 2) (Fin 2) ℝ) =
         (!![0, 0; 0, 1] : Matrix (Fin 2) (Fin 2) ℝ) := by
     refine ((tangentAd_apply s _).symm.trans (tangentAd_units s _)).trans ?_
     refine Matrix.ext fun i j ↦ ?_
-    fin_cases i <;> fin_cases j <;> simp [s, Units.inv_mk]
+    fin_cases i <;> fin_cases j <;> simp [hs', s]
   have h₀ := (congrFun (congrFun hconj 0) 0).symm.trans
     ((entry_apply _).symm.trans (hs.trans (entry_apply _)))
   simp at h₀

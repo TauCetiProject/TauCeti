@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.ChernWeil.Product
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Prod
 import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.Algebra.Monoid
-import TauCeti.Geometry.Manifold.DeRham.Cast
 
 /-!
 # The Whitney formula for Chern–Weil forms
@@ -212,7 +211,7 @@ theorem chernWeilForm_eq_sum_wedgeWith (hA : IsConnectionForm A) (hA' : IsConnec
   rw [chernWeilForm_eq_prodForm hA hA' hC hβprod hΦC, hcomap, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [chernWeilForm_cast, chernWeilForm_prodForm_pair (hβ := hβ) (hβ' := hβ') hA hA']
-  simp only [LinearEquiv.cast_apply, cast_cast]
+  exact LinearEquiv.cast_cast _ _ _
 
 /-- **The Whitney formula for Chern–Weil classes.** For a block-diagonal connection form `C`,
 `Φ^* C = dρ ∘ (A, A')`, and an invariant polynomial `c` with `c(dρ(X, Y)) = ∑ᵢ aᵢ(X) bᵢ(Y)`, the
