@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 /-!
 # Hölder-type bounds for Bochner integrals
@@ -89,18 +90,16 @@ theorem norm_integral_smul_le_eLpNorm_mul_eLpNorm_mul_measureReal_rpow {f : Ω �
   have hp1 : 1 ≤ p := by
     rw [ENNReal.one_le_inv, ← ENNReal.coe_inv hr.ne', ← ENNReal.coe_inv hs.ne']
     exact_mod_cast hrs
-  -- Integrate over `A`, and pass from `L¹(A)` to `Lᵖ(A)` at the cost of a power of `μ(A)`.
+  -- Integrate over `A`, and bound by the `Lᵖ(A)` norm at the cost of a power of `μ(A)`.
   have key : ‖∫ x, f x • w x ∂μ‖ₑ ≤
       eLpNorm f r μ * eLpNorm w s μ * μ A ^ (1 - (r : ℝ)⁻¹ - (s : ℝ)⁻¹) := calc
     ‖∫ x, f x • w x ∂μ‖ₑ = ‖∫ x in A, f x • w x ∂μ‖ₑ := by
       rw [setIntegral_eq_integral_of_ae_compl_eq_zero (hwA.mono fun x hx hxA => by
         simp [hx hxA])]
-    _ ≤ eLpNorm (f • w) 1 (μ.restrict A) :=
-      (eNorm_integral_le_lintegral_eNorm _).trans lintegral_eNorm_le_eLpNorm_one
-    _ ≤ eLpNorm (f • w) p (μ.restrict A) * μ A ^ (1 - (r : ℝ)⁻¹ - (s : ℝ)⁻¹) := by
-      refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hp1 one_pos).trans_eq ?_
-      rw [Measure.restrict_apply_univ, hp]
-      norm_num [sub_sub]
+    _ ≤ μ A ^ (1 - 1 / p.toReal) * eLpNorm (f • w) p (μ.restrict A) :=
+      eNorm_setIntegral_le_rpow_mul_eLpNorm hp1 A (f • w)
+    _ = eLpNorm (f • w) p (μ.restrict A) * μ A ^ (1 - (r : ℝ)⁻¹ - (s : ℝ)⁻¹) := by
+      rw [hp, mul_comm, sub_sub]
     _ ≤ _ := by
       gcongr
       refine (eLpNorm_smul_le_mul_eLpNorm_of_pos (p := r) (q := s)
