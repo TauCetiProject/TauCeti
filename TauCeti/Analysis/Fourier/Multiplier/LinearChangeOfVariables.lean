@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.ChangeOfVariables
 public import TauCeti.Analysis.Fourier.Multiplier.Norm
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.MeasureTheory.Function.Lp.Dilation
+import TauCeti.MeasureTheory.Function.Lp.Iterated
 import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
@@ -112,6 +113,15 @@ variable {E D Ω ι : Type*}
   [MeasurableSpace Ω] {ν : Measure Ω} [SFinite ν] [Fintype ι]
   {r : ι → Ω → ℂ}
 
+omit [CompleteSpace X] in
+private theorem integrable_memLp_fourierInv_comp_linearIsometryEquiv
+    (A : D ≃ₗᵢ[ℝ] E) {a : D → X} (ha : Integrable a)
+    (hap : MemLp (𝓕⁻ a) p volume) :
+    Integrable (a ∘ A.symm) ∧ MemLp (𝓕⁻ (a ∘ A.symm)) p volume := by
+  refine ⟨A.symm.measurePreserving.integrable_comp_of_integrable ha, ?_⟩
+  rw [funext (Real.fourierInv_comp_linearIsometry A.symm a)]
+  exact hap.comp_measurePreserving A.symm.measurePreserving
+
 omit [CompleteSpace X] [CompleteSpace Y] in
 /-- A randomized estimate on the full inverse Fourier core is invariant under a linear
 isometry of the frequency domain. The spatial and random measures remain separate. -/
@@ -129,11 +139,7 @@ theorem eLpNorm_randomized_fourierInv_comp_linearIsometryEquiv_le
         C * eLpNorm (𝓕⁻ a) p volume := by
   have hcov : 𝓕⁻ (a ∘ A.symm) = 𝓕⁻ a ∘ A.symm :=
     funext (Real.fourierInv_comp_linearIsometry A.symm a)
-  have hai : Integrable (a ∘ A.symm) :=
-    A.symm.measurePreserving.integrable_comp_of_integrable ha
-  have hapi : MemLp (𝓕⁻ (a ∘ A.symm)) p volume := by
-    rw [hcov]
-    exact hap.comp_measurePreserving A.symm.measurePreserving
+  obtain ⟨hai, hapi⟩ := integrable_memLp_fourierInv_comp_linearIsometryEquiv A ha hap
   have hb := h _ hai hapi
   have hout (i : ι) : Integrable (fun ξ ↦ m i (A ξ) (a ξ)) :=
     ((hm i).comp_quasiMeasurePreserving
@@ -165,25 +171,14 @@ theorem FourierMultiplierBound.comp_linearIsometryEquiv
     (ι := Unit) (ν := Measure.dirac ()) (r := fun _ _ ↦ 1)
     (fun _ ↦ h.isFourierSymbol) (fun _ ↦ aestronglyMeasurable_const)
     (fun b hb hbp ↦ by
-      simpa only [Fintype.sum_unique, one_smul, Function.comp_def] using
-        (eLpNorm_comp_measurePreserving
-          (h.isFourierSymbol.integrable_apply hb).continuous_fourierInv.aestronglyMeasurable
-          (measurePreserving_fst (μ := volume) (ν := Measure.dirac ()))).trans_le
-            (h.memLp_and_eLpNorm_le hb hbp).2) A hg hgp
-  simp only [Fintype.sum_unique, one_smul] at hle
+      rw [eLpNorm_sum_unit_dirac
+        (h.isFourierSymbol.integrable_apply hb).continuous_fourierInv.aestronglyMeasurable]
+      exact (h.memLp_and_eLpNorm_le hb hbp).2) A hg hgp
   simp only [Function.comp_def] at hm
-  have he := eLpNorm_comp_measurePreserving (p := p)
-    (hm.integrable_apply hg).continuous_fourierInv.aestronglyMeasurable
-    (measurePreserving_fst (μ := volume) (ν := Measure.dirac ()))
-  simp only [Function.comp_def] at he
-  rw [he] at hle
+  rw [eLpNorm_sum_unit_dirac
+    (hm.integrable_apply hg).continuous_fourierInv.aestronglyMeasurable] at hle
   -- Transport membership separately: at exponent zero the seminorm does not determine it.
-  have hcov : 𝓕⁻ (g ∘ A.symm) = 𝓕⁻ g ∘ A.symm :=
-    funext (Real.fourierInv_comp_linearIsometry A.symm g)
-  have hv := A.symm.measurePreserving.integrable_comp_of_integrable hg
-  have hvp : MemLp (𝓕⁻ (g ∘ A.symm)) p volume := by
-    rw [hcov]
-    exact hgp.comp_measurePreserving A.symm.measurePreserving
+  obtain ⟨hv, hvp⟩ := integrable_memLp_fourierInv_comp_linearIsometryEquiv A hg hgp
   have hout := (h.memLp_and_eLpNorm_le hv hvp).1
   have heq : (fun ξ ↦ m ξ ((g ∘ A.symm) ξ)) =
       (fun ξ ↦ m (A ξ) (g ξ)) ∘ A.symm := by ext ξ; simp

@@ -148,17 +148,11 @@ theorem FourierMultiplierBound.prod_fst (h : FourierMultiplierBound p m C) (hp :
     (ι := Unit) (ν := Measure.dirac ()) (r := fun _ _ ↦ 1)
     (fun _ ↦ h.isFourierSymbol) (fun _ ↦ aestronglyMeasurable_const)
     (fun b hb hbp ↦ by
-      simpa only [Fintype.sum_unique, one_smul, Function.comp_def] using
-        (eLpNorm_comp_measurePreserving
-          (h.isFourierSymbol.integrable_apply hb).continuous_fourierInv.aestronglyMeasurable
-          (measurePreserving_fst (μ := volume) (ν := Measure.dirac ()))).trans_le
-            (h.memLp_and_eLpNorm_le hb hbp).2) ha hap
-  simp only [Fintype.sum_unique, one_smul] at hle
-  have he := eLpNorm_comp_measurePreserving (p := p)
-    (hm.integrable_apply ha).continuous_fourierInv.aestronglyMeasurable
-    (measurePreserving_fst (μ := volume) (ν := Measure.dirac ()))
-  simp only [Function.comp_def] at he
-  rwa [he] at hle
+      rw [eLpNorm_sum_unit_dirac
+        (h.isFourierSymbol.integrable_apply hb).continuous_fourierInv.aestronglyMeasurable]
+      exact (h.memLp_and_eLpNorm_le hb hbp).2) ha hap
+  rwa [eLpNorm_sum_unit_dirac
+    (hm.integrable_apply ha).continuous_fourierInv.aestronglyMeasurable] at hle
 
 private theorem prod_fst_tensor_bound
     (h : FourierMultiplierBound p (fun ξ : WithLp 2 (E × D) ↦ m ξ.fst) C)
