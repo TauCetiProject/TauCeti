@@ -44,11 +44,8 @@ Eigenspaces at *nonzero* eigenvalues are finite dimensional. The eigenspace at `
 of `S`, which is `(range J)ᗮ` and so can be infinite dimensional; it vanishes when `J` has dense
 range.
 
-Coercivity forces every variational eigenvalue to be positive, and quantitatively to be at
-least the coercivity constant whenever `J` is a contraction; this is the abstract form of the
-statement that the first eigenvalue of a Dirichlet problem is bounded below by the constant in
-the corresponding Poincaré inequality.  These estimates only need a real normed source and a
-seminormed inner-product target, without completeness of either space.
+Coercivity forces every variational eigenvalue to be positive.  This only needs a real normed
+source and a seminormed inner-product target, without completeness of either space.
 
 The kernel of `S` is the orthogonal complement of the range of `J`
 (`IsCoercive.ker_formSolutionOperator`), so dense range of `J` makes `S` injective.
@@ -79,9 +76,7 @@ eigenfunction.
   eigenvalue.
 * `IsCoercive.exists_ne_zero_forall_apply_eq_inv_norm_smul_inner`: the reciprocal of the norm
   of the solution operator is a variational eigenvalue.
-* `IsCoercive.pos_of_forall_apply_eq_smul_inner` and
-  `IsCoercive.le_of_forall_apply_eq_smul_inner`: positivity of a variational eigenvalue, and
-  the lower bound by the coercivity constant.
+* `IsCoercive.pos_of_forall_apply_eq_smul_inner`: positivity of a variational eigenvalue.
 * `IsCoercive.orthogonalComplement_iSup_eigenspaces_formSolutionOperator_eq_bot` and
   `IsCoercive.orthogonalComplement_iSup_eigenspaces_ne_zero_formSolutionOperator_eq_bot`: the
   eigenspaces of `S` have trivial orthogonal complement, and only the nonzero eigenvalues are
@@ -367,24 +362,6 @@ theorem pos_of_forall_apply_eq_smul_inner (hB : IsCoercive B) (J : V →L[ℝ] H
   have henergy := hB.apply_self_pos hu
   rw [heq u] at henergy
   exact pos_of_mul_pos_left henergy real_inner_self_nonneg
-
-/-- **A variational eigenvalue is at least the coercivity constant**, when `J` is a
-contraction.  For the Dirichlet problem this is the statement that the first eigenvalue is
-bounded below by the constant appearing in the Poincaré inequality. -/
-theorem le_of_forall_apply_eq_smul_inner (hB : IsCoercive B) {J : V →L[ℝ] H} {C : ℝ}
-    (hlower : ∀ w : V, C * ‖w‖ ^ 2 ≤ B w w) (hJ : ∀ w : V, ‖J w‖ ≤ ‖w‖) {kappa : ℝ} {u : V}
-    (hu : u ≠ 0) (heq : ∀ v : V, B u v = kappa * ⟪J u, J v⟫_ℝ) : C ≤ kappa := by
-  have hkappa : 0 < kappa := hB.pos_of_forall_apply_eq_smul_inner J hu heq
-  have hpos : 0 < ‖u‖ := norm_pos_iff.mpr hu
-  have hself : B u u = kappa * ‖J u‖ ^ 2 := by
-    rw [heq u, real_inner_self_eq_norm_sq]
-  have hJu : ‖J u‖ ^ 2 ≤ ‖u‖ ^ 2 := by
-    have := hJ u
-    nlinarith [norm_nonneg (J u)]
-  have hstep : kappa * ‖J u‖ ^ 2 ≤ kappa * ‖u‖ ^ 2 :=
-    mul_le_mul_of_nonneg_left hJu hkappa.le
-  have hsq : 0 < ‖u‖ ^ 2 := by positivity
-  exact le_of_mul_le_mul_right (by linarith [hlower u]) hsq
 
 /-- **A variational eigenfunction has nonzero image in `H`.**  If `J u` vanished, the
 eigenvalue equation would make the energy of `u` vanish too, which coercivity forbids for
