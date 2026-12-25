@@ -99,6 +99,14 @@ instance : CoeSort (Bilattice.{w} R K) (Type w) := ⟨carrier⟩
 instance (X : Bilattice.{w} R K) : FiniteDimensional K X :=
   Module.Finite.of_isFullLattice X.lattice₁
 
+instance [IsDomain R] [ValuationRing R] [FaithfulSMul R K] (X : Bilattice.{w} R K) :
+    Module.Free R X.lattice₁ :=
+  IsLattice.free_of_valuationRing K X.lattice₁
+
+instance [IsDomain R] [ValuationRing R] [FaithfulSMul R K] (X : Bilattice.{w} R K) :
+    Module.Free R X.lattice₂ :=
+  IsLattice.free_of_valuationRing K X.lattice₂
+
 /-- Bundle two full lattices `L₁`, `L₂` of a `K`-vector space as a bilattice. -/
 abbrev of (K : Type v) [Field K] [Algebra R K] {V : Type w} [AddCommGroup V] [Module K V]
     [Module R V] [IsScalarTower R K V] (L₁ L₂ : Submodule R V) [L₁.IsFullLattice K]
@@ -166,6 +174,24 @@ theorem Hom.coe_lattice₁Map_apply (f : X ⟶ Y) (x : X.lattice₁) :
 @[simp]
 theorem Hom.coe_lattice₂Map_apply (f : X ⟶ Y) (x : X.lattice₂) :
     (f.lattice₂Map x : Y) = f.hom x := (rfl)
+
+@[simp]
+theorem lattice₁Map_id (X : Bilattice.{w} R K) :
+    (𝟙 X : X ⟶ X).lattice₁Map = LinearMap.id := (rfl)
+
+@[simp]
+theorem lattice₂Map_id (X : Bilattice.{w} R K) :
+    (𝟙 X : X ⟶ X).lattice₂Map = LinearMap.id := (rfl)
+
+/-- Surjectivity on the first lattice means its image is the entire target lattice. -/
+theorem surjective_lattice₁Map_iff {f : X ⟶ Y} :
+    Function.Surjective f.lattice₁Map ↔ X.lattice₁.map (f.hom.restrictScalars R) = Y.lattice₁ :=
+  LinearMap.surjective_restrict_iff _
+
+/-- Surjectivity on the second lattice means its image is the entire target lattice. -/
+theorem surjective_lattice₂Map_iff {f : X ⟶ Y} :
+    Function.Surjective f.lattice₂Map ↔ X.lattice₂.map (f.hom.restrictScalars R) = Y.lattice₂ :=
+  LinearMap.surjective_restrict_iff _
 
 /-- Bundle a linear equivalence carrying each lattice onto the corresponding lattice as an
 isomorphism of bilattices. -/

@@ -1,0 +1,79 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.TensorProduct.Associator
+public import Mathlib.Algebra.Module.Submodule.Bilinear
+import TauCeti.Algebra.Module.Submodule.Bilinear
+
+/-!
+# Tensor images of submodules under the tensor product isomorphisms
+
+For modules over an algebra `K` over `R`, the `R`-span of pure tensors from two
+`R`-submodules is functorial in both factors. The canonical associator, unitors and
+symmetry carry these images onto the corresponding images, so the tensor product
+of lattices inherits its coherence maps from the ambient modules.
+-/
+
+public section
+
+open scoped TensorProduct
+
+namespace Submodule
+
+variable {R K X Y Z W : Type*} [CommSemiring R] [CommSemiring K] [Algebra R K]
+  [AddCommMonoid X] [Module K X] [Module R X] [IsScalarTower R K X]
+  [AddCommMonoid Y] [Module K Y] [Module R Y] [IsScalarTower R K Y]
+  [AddCommMonoid Z] [Module K Z] [Module R Z] [IsScalarTower R K Z]
+  [AddCommMonoid W] [Module K W] [Module R W] [IsScalarTower R K W]
+
+/-- Taking the tensor image commutes with applying linear maps to both factors. -/
+theorem map_map₂_tensorProductMk (L : Submodule R X) (M : Submodule R Y)
+    (f : X →ₗ[K] Z) (g : Y →ₗ[K] W) :
+    (map₂ ((TensorProduct.mk K X Y).restrictScalars₁₂ R R) L M).map
+      ((TensorProduct.map f g).restrictScalars R) =
+      map₂ ((TensorProduct.mk K Z W).restrictScalars₁₂ R R)
+        (L.map (f.restrictScalars R)) (M.map (g.restrictScalars R)) := by
+  rw [map_map₂, map₂_map_map]
+  congr 1
+
+/-- The associator carries the iterated tensor image onto the other bracketing. -/
+theorem map_map₂_tensorProductMk_assoc (L : Submodule R X) (M : Submodule R Y) (N : Submodule R Z) :
+    (map₂ ((TensorProduct.mk K (X ⊗[K] Y) Z).restrictScalars₁₂ R R)
+      (map₂ ((TensorProduct.mk K X Y).restrictScalars₁₂ R R) L M) N).map
+        ((TensorProduct.assoc K X Y Z).toLinearMap.restrictScalars R) =
+      map₂ ((TensorProduct.mk K X (Y ⊗[K] Z)).restrictScalars₁₂ R R) L
+        (map₂ ((TensorProduct.mk K Y Z).restrictScalars₁₂ R R) M N) := by
+  rw [map_map₂]
+  exact map₂_assoc (fun x y z ↦ by simp) L M N
+
+/-- The left unitor takes the tensor image with the span of one onto the original submodule. -/
+theorem map_map₂_tensorProductMk_lid (L : Submodule R X) :
+    (map₂ ((TensorProduct.mk K K X).restrictScalars₁₂ R R) (span R {1}) L).map
+      ((TensorProduct.lid K X).toLinearMap.restrictScalars R) = L := by
+  rw [map₂_span_singleton_eq_map, ← map_comp]
+  convert map_id L using 2
+  ext
+  simp
+
+/-- The right unitor takes the tensor image with the span of one onto the original submodule. -/
+theorem map_map₂_tensorProductMk_rid (L : Submodule R X) :
+    (map₂ ((TensorProduct.mk K X K).restrictScalars₁₂ R R) L (span R {1})).map
+      ((TensorProduct.rid K X).toLinearMap.restrictScalars R) = L := by
+  rw [map₂_span_singleton_eq_map_flip, ← map_comp]
+  convert map_id L using 2
+  ext
+  simp
+
+/-- The symmetry exchanges the two factors of a tensor image. -/
+theorem map_map₂_tensorProductMk_comm (L : Submodule R X) (M : Submodule R Y) :
+    (map₂ ((TensorProduct.mk K X Y).restrictScalars₁₂ R R) L M).map
+      ((TensorProduct.comm K X Y).toLinearMap.restrictScalars R) =
+      map₂ ((TensorProduct.mk K Y X).restrictScalars₁₂ R R) M L := by
+  rw [map_map₂, ← map₂_flip ((TensorProduct.mk K Y X).restrictScalars₁₂ R R)]
+  congr 1
+
+end Submodule
