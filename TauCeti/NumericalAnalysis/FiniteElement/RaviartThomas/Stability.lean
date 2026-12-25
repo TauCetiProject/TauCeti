@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Interpolation
+import TauCeti.Geometry.Euclidean.Volume.Measure
 
 /-!
 # Stability of Raviart–Thomas interpolation on a fixed simplex
@@ -122,13 +123,16 @@ theorem exists_norm_raviartThomasInterpolant_le_of_integral_le :
   let ev : raviartThomas ι ℝ k →ₗ[ℝ] E :=
     (WithLp.linearEquiv 2 ℝ (ι → ℝ)).symm.toLinearMap ∘ₗ
       ((LinearMap.proj x ∘ₗ polynomialEvalₗ ι).compLeft ι) ∘ₗ (raviartThomas ι ℝ k).subtype
+  have hev (v : raviartThomas ι ℝ k) :
+      ev v = WithLp.toLp 2 fun l ↦ polynomialEvalₗ ι (v.val l) x := by
+    ext l
+    simp [ev]
   let v := K.raviartThomasInterpolant μ hK k u
   have hv : ev v = ∑ j, b.coord j v • ev (b j) := by
     simp only [Basis.coord_apply, ← map_smul, ← map_sum, b.sum_repr]
-  refine le_trans (le_of_eq (congrArg norm hv)) ?_
-  rw [Finset.sum_mul]
+  rw [← hev, hv, Finset.sum_mul]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
-  rw [norm_smul, mul_right_comm (A j)]
+  rw [norm_smul, hev (b j), mul_right_comm (A j)]
   exact mul_le_mul (ha j u B hu hn) (hd j x hx) (norm_nonneg _)
     ((norm_nonneg _).trans (ha j u B hu hn))
 
@@ -148,25 +152,22 @@ theorem exists_norm_raviartThomasInterpolant_le :
   refine ⟨C * D, mul_nonneg hC (add_nonneg measureReal_nonneg hs), fun u B hu x hx ↦ ?_⟩
   have hB := (norm_nonneg _).trans (hu _ hx)
   have bound {ν : Measure E} {s : Set E} {f : E → ℝ}
-      (hs : MeasurableSet s) (hi : IntegrableOn (fun _ ↦ B) s ν)
-      (hm : ν.real s ≤ D) (hf : ∀ y ∈ s, f y ≤ B) (hp : ∀ y, 0 ≤ f y) :
+      (hfin : ν s < ⊤) (hm : ν.real s ≤ D) (hf : ∀ y ∈ s, ‖f y‖ ≤ B) :
       (∫ y in s, f y ∂ν) ≤ D * B := by
-    refine (integral_mono_of_nonneg (ae_of_all _ hp) hi ?_).trans ?_
-    · filter_upwards [ae_restrict_mem hs] with y hy using hf y hy
-    rw [setIntegral_const, smul_eq_mul]
+    refine (Real.le_norm_self _).trans ((norm_setIntegral_le_of_norm_le_const hfin hf).trans ?_)
+    rw [mul_comm B]
     exact mul_le_mul_of_nonneg_right hm hB
   rw [mul_assoc]
   refine h u (D * B) ?_ ?_ x hx
-  · exact bound K.isCompact_closedInterior.measurableSet
-      (continuous_const.continuousOn.integrableOn_compact K.isCompact_closedInterior)
-      (le_add_of_nonneg_right hs) hu (fun _ ↦ norm_nonneg _)
+  · refine bound K.isCompact_closedInterior.measure_lt_top (le_add_of_nonneg_right hs) ?_
+    simpa only [norm_norm] using hu
   · intro i
     have hai := Finset.single_le_sum (fun j _ ↦ ha j) (Finset.mem_univ i)
-    refine bound (K.faceOpposite i).isCompact_closedInterior.measurableSet
-      ((K.faceOpposite i).integrableOn_euclideanHausdorffMeasure_of_continuousOn_closedInterior
-        continuousOn_const)
-      (hai.trans (le_add_of_nonneg_left measureReal_nonneg)) ?_ (fun _ ↦ norm_nonneg _)
+    refine bound (Measure.euclideanHausdorffMeasure_lt_top_iff.2
+      ((K.faceOpposite i).hausdorffMeasure_closedInterior_lt_top le_rfl))
+      (hai.trans (le_add_of_nonneg_left measureReal_nonneg)) ?_
     intro y hy
+    rw [norm_norm]
     refine (norm_inner_le_norm (𝕜 := ℝ) (u y) (K.facetNormal i)).trans ?_
     rw [K.norm_facetNormal, mul_one]
     exact hu y (K.closedInterior_faceOpposite_subset_closedInterior i hy)

@@ -215,7 +215,9 @@ theorem exists_dual_eq_sum_raviartThomas_moments
       LinearMap.comp_apply, LinearMap.single_apply, ← map_sum, Finset.univ_sum_single]
     simp [F, G, ← map_add]
   refine ⟨q, w, fun v ↦ ?_⟩
-  have he : φ v = ψ (K.momentMap μ k v) := (congrArg φ (e.symm_apply_apply v)).symm
+  have he : φ v = ψ (K.momentMap μ k v) := by
+    simp only [ψ, e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.ofBijective_symm_apply_apply]
   rw [he, hψ, integral_finsetSum _ fun l _ ↦
     integrable_test (K.integrable_component μ (v.val l)) (w l)]
   simp only [momentMap, facetMoment, testMoment, LinearMap.coe_mk, AddHom.coe_mk]
