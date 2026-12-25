@@ -54,6 +54,8 @@ map again, while multiplying by an arbitrary scalar from `L` does not. So the mo
 
 * `TauCeti.FiniteIsocrystal.isIso_iff_bijective`: a morphism is an isomorphism iff its
   underlying linear map is bijective.
+* `TauCeti.FiniteIsocrystal.nonempty_iso_iff_exists_linearEquiv`: isocrystals are isomorphic iff a
+  linear equivalence intertwines their Frobenii.
 * `TauCeti.FiniteIsocrystal.isZero_iff_subsingleton`: the zero objects are the isocrystals on the
   zero space.
 * The category is `E`-linear and has finite biproducts, and the forgetful functor to
@@ -319,6 +321,12 @@ theorem isoEquivLinearEquiv_symm_apply
     isoEquivLinearEquiv.symm g = isoMk g.val g.property :=
   (rfl)
 
+/-- Two finite isocrystals are isomorphic exactly when a linear equivalence intertwines their
+Frobenii. -/
+theorem nonempty_iso_iff_exists_linearEquiv : Nonempty (D ≅ D') ↔
+    ∃ g : D ≃ₗ[L] D', ∀ x, g (D.frobenius x) = D'.frobenius (g x) := by
+  rw [isoEquivLinearEquiv.nonempty_congr, nonempty_subtype]
+
 instance : (forget₂ (FiniteIsocrystal.{u} σ) (ModuleCat.{u} L)).ReflectsIsomorphisms where
   reflects f _ := by
     rw [isIso_iff_bijective]
@@ -536,6 +544,7 @@ theorem piIsoPiPi_hom_hom_apply (hn : n = g * k) (x : Fin n → D) (i : Fin g) (
   rfl
 
 /-- `piIsoPiPi` sends `x` in the summand `j` to `x` in the summand `j % k` of the group `j / k`. -/
+@[simp]
 theorem piIsoPiPi_hom_hom_single (hn : n = g * k) (j : Fin n) (x : D) :
     (piIsoPiPi D hn).hom.hom (Pi.single j x) =
       Pi.single (Fin.cast hn j).divNat (Pi.single (Fin.cast hn j).modNat x : Fin k → D) := by
@@ -554,6 +563,21 @@ theorem piIsoPiPi_inv_hom_apply (hn : n = g * k) (y : Fin g → Fin k → D) (j 
     (piIsoPiPi D hn).inv.hom y j = y (Fin.cast hn j).divNat (Fin.cast hn j).modNat := by
   rw [piIsoPiPi, isoMk_inv_hom]
   rfl
+
+/-- The inverse of `piIsoPiPi` sends `x` in the summand `j` of the group `i` to `x` in the summand
+with index `finProdFinEquiv (i, j)`. -/
+@[simp]
+theorem piIsoPiPi_inv_hom_single (hn : n = g * k) (i : Fin g) (j : Fin k) (x : D) :
+    (piIsoPiPi D hn).inv.hom (Pi.single i (Pi.single j x : Fin k → D)) =
+      Pi.single (Fin.cast hn.symm (finProdFinEquiv (i, j))) x := by
+  obtain ⟨hi, hj⟩ : (finProdFinEquiv (i, j)).divNat = i ∧ (finProdFinEquiv (i, j)).modNat = j :=
+    Prod.mk.inj (finProdFinEquiv.symm_apply_apply (i, j))
+  have h : (piIsoPiPi D hn).hom.hom (Pi.single (Fin.cast hn.symm (finProdFinEquiv (i, j))) x) =
+      Pi.single i (Pi.single j x : Fin k → D) := by
+    rw [piIsoPiPi_hom_hom_single, Fin.cast_cast, Fin.cast_eq_self, hi, hj]
+  rw [← h]
+  exact congrArg (fun f => f.hom (Pi.single (Fin.cast hn.symm (finProdFinEquiv (i, j))) x))
+    (piIsoPiPi D hn).hom_inv_id
 
 variable {D}
 

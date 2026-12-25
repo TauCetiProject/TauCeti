@@ -62,6 +62,8 @@ sesquilinear form invariant under every `ϱ y` is a multiple of `⟨·, ·⟩`.
   `TauCeti.ReproducingModel.integrated_eq_smul`,
   `TauCeti.ReproducingModel.map_pointwiseIntegral_evalCLM_smulRight`,
   `TauCeti.ReproducingModel.exists_lift`: superposition.
+* `TauCeti.ReproducingModel.dense_of_heisenbergRep_vacuum_mem_topologicalClosure`: a submodule
+  whose closure contains every translate `ϱ y e` of the vacuum vector is dense.
 * `TauCeti.ReproducingModel.eq_smul_one_of_commute`,
   `TauCeti.ReproducingModel.integral_form_eq_mul_innerSL`,
   `TauCeti.ReproducingModel.form_eq_mul_innerSL`: Schur's lemma.
@@ -78,6 +80,10 @@ Anthropic, PBC), file `src/Lib/Weil/Construction/HeisenbergModel.lean`
 `New.Heisenberg.IsVacuum.integral_form_eq_mul_modelInner`,
 `New.Heisenberg.IsVacuum.form_eq_mul_modelInner`), including the proof of strong continuity of
 the Heisenberg operators by Scheffé's argument.
+The quotient argument of
+`TauCeti.ReproducingModel.dense_of_heisenbergRep_vacuum_mem_topologicalClosure` comes from the
+source credited for `TauCeti.Fock.denseRange_polyVector` in the provenance of
+`TauCeti.Analysis.HeisenbergModel.Fock.Fischer`.
 
 ## References
 
@@ -639,6 +645,20 @@ theorem hom_ext {L L' : ReproducingModel β μ e →L[ℂ] X}
     (h : ∀ y, L (heisenbergRep y vacuum) = L' (heisenbergRep y vacuum)) : L = L' := by
   ext v
   simp_rw [map_eq_integral v, h]
+
+/-- A submodule of the model whose closure contains every translate `ϱ y e` of the vacuum vector
+is dense. -/
+theorem dense_of_heisenbergRep_vacuum_mem_topologicalClosure
+    {V : Submodule ℂ (ReproducingModel β μ e)}
+    (h : ∀ y, heisenbergRep y vacuum ∈ V.topologicalClosure) :
+    Dense (V : Set (ReproducingModel β μ e)) := by
+  -- The quotient map by the closure of `V`, a bounded map to a Banach space, vanishes on the
+  -- translates of the vacuum vector, so it is zero.
+  have : IsClosed (V.topologicalClosure : Set (ReproducingModel β μ e)) :=
+    V.isClosed_topologicalClosure
+  have h_zero : V.topologicalClosure.mkQL = 0 := hom_ext fun y ↦ by simpa using h y
+  refine Submodule.dense_iff_topologicalClosure_eq_top.2 (eq_top_iff.2 fun v _ ↦ ?_)
+  simpa using congr($h_zero v)
 
 /-- The integrated action of the model on itself: `∫ v y • ϱ y w dμ(y) = w 0 • v`. This is a
 special case of the orthogonality relations of the Heisenberg representation. -/

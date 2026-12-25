@@ -11,6 +11,7 @@ import Mathlib.Data.Nat.Prime.Infinite
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.IntermediateField.Isomorphic
+import TauCeti.NumberTheory.LocalField.Henselian
 import TauCeti.NumberTheory.LocalField.Unramified.Lattice
 import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.AlgebraicIndependent.Automorphism
@@ -258,10 +259,8 @@ theorem frobenius_pow_congr (n : ℕ) {x : Breve E} (hx : x ∈ 𝒪[Breve E]) :
 
 /-- An element of `Breve E` is fixed by Frobenius if and only if it belongs to the image of `E`. -/
 theorem frobenius_eq_self_iff {x : Breve E} :
-    frobenius E x = x ↔ x ∈ Set.range (algebraMap E (Breve E)) := by
-  let _ := IsTopologicalAddGroup.rightUniformSpace E
-  have := isUniformAddGroup_of_addCommGroup (G := E)
-  exact ValuativeExtension.eq_self_iff_mem_range_algebraMap_of_valuation_sub_pow_lt_one
+    frobenius E x = x ↔ x ∈ Set.range (algebraMap E (Breve E)) :=
+  ValuativeExtension.eq_self_iff_mem_range_algebraMap_of_valuation_sub_pow_lt_one
     mapValueGroupWithZero_breve_surjective (frobenius E) (fun _ hz ↦ frobenius_congr hz) x
 
 variable (E) in
@@ -273,10 +272,8 @@ theorem fixedPoints_frobenius :
 variable (E) in
 /-- **The fixed ring of Frobenius on `𝒪[Breve E]` is `𝒪[E]`.** -/
 theorem fixedPoints_integerFrobenius :
-    {x : 𝒪[Breve E] | integerFrobenius E x = x} = Set.range (algebraMap 𝒪[E] 𝒪[Breve E]) := by
-  let _ := IsTopologicalAddGroup.rightUniformSpace E
-  have := isUniformAddGroup_of_addCommGroup (G := E)
-  exact Set.ext fun x ↦
+    {x : 𝒪[Breve E] | integerFrobenius E x = x} = Set.range (algebraMap 𝒪[E] 𝒪[Breve E]) :=
+  Set.ext fun x ↦
     (frobenius E).integerAlgEquivOfMemInteger_eq_self_iff_mem_range_algebraMap
       frobenius_mem_integer_iff mapValueGroupWithZero_breve_surjective
       (fun _ hz ↦ frobenius_congr hz) x
@@ -305,8 +302,6 @@ theorem fixedPoints_frobenius_pow {n : ℕ} (hn : n ≠ 0) :
   let := j.toAlgebra
   have : IsScalarTower E L (Unramified E) := .of_algebraMap_eq fun c ↦ (j.commutes c).symm
   have := j.valuativeExtension
-  let _ := IsTopologicalAddGroup.rightUniformSpace L
-  have := isUniformAddGroup_of_addCommGroup (G := L)
   have : ContinuousConstSMul L (Unramified E) :=
     IsScalarTower.continuousConstSMul L (Unramified E) (Unramified E)
   have : UniformContinuousConstSMul L (Unramified E) :=
@@ -346,7 +341,7 @@ theorem fixedPoints_frobenius_pow {n : ℕ} (hn : n ≠ 0) :
 variable (E) in
 /-- **Every period of Frobenius occurs.** For every `n ≠ 0` there is an element of `Breve E` whose
 minimal period under `σ` is `n`. -/
-theorem exists_minimalPeriod_frobenius_eq {n : ℕ} (hn : n ≠ 0) :
+theorem exists_minimalPeriod_frobenius_eq (n : ℕ) (hn : n ≠ 0) :
     ∃ x : Breve E, Function.minimalPeriod (frobenius E) x = n := by
   -- The witness is a primitive `(q^n − 1)`-st root of unity; it generates the unramified
   -- extension `E_n` of degree `n`.

@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.FiniteIsocrystal.Classification.Basic
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Splitting
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Reduced
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Simple
 public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Frobenius
+import TauCeti.RingTheory.Isocrystal.DecentBasis.LaurentSeries
 import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.RootsOfUnity.MinimalPeriod
 
@@ -31,6 +33,12 @@ For algebraically closed `k` and `f > 0`, every `n ≠ 0` is the minimal period 
 constant. So the decompositions of
 `TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Reduced` apply over `k((X))`.
 
+For algebraically closed `k`, `f > 0` and `π = X`, every finite isocrystal is the direct sum of the
+blocks `D(q.num, q.den)` over the elements `q` of exactly one finite multiset of rational numbers.
+This is the Dieudonné–Manin classification of
+`TauCeti.Algebra.Category.FiniteIsocrystal.Classification.Basic` for the complete discrete valuation
+ring `k⟦X⟧`.
+
 ## Main results
 
 * `TauCeti.FiniteIsocrystal.isSplitEpi_of_epi`: epimorphisms split for algebraically closed `k`
@@ -39,6 +47,8 @@ constant. So the decompositions of
   hypotheses.
 * `TauCeti.FiniteIsocrystal.exists_minimalPeriod_eq_of_coefficientFrobenius`: every `n ≠ 0` is a
   minimal period under `σ`, for algebraically closed `k` and `f > 0`.
+* `TauCeti.FiniteIsocrystal.existsUnique_nonempty_iso_standardBlockSum_of_coefficientFrobenius`: the
+  Dieudonné–Manin classification over `k((X))`.
 * `TauCeti.FiniteIsocrystal.simple_standardBlock_iff_of_coefficientFrobenius`: for perfect `k`,
   `D(s, r)` with `r > 0` is simple iff `s` and `r` are coprime.
 -/
@@ -74,6 +84,22 @@ noncomputable def splittingOfShortExact
   splittingOfShortExactOfSurjectiveSumMulIterate (fun s a ha => by
     simpa only [hσ] using
       LaurentSeries.surjective_sum_mul_coefficientFrobenius (p := p) hf a ha) S hS
+
+/-! ### The Dieudonné–Manin classification -/
+
+/-- **The Dieudonné–Manin classification of finite isocrystals over `k((X))`.** Let `k` be
+algebraically closed of characteristic `p`, and let `σ` be the `p ^ f`-power Frobenius on
+coefficients, with `f > 0`. Every finite isocrystal over `σ` is the direct sum of the standard
+blocks `D(q.num, q.den)`, with respect to `X`, over the elements `q` of exactly one finite multiset
+of rational numbers. -/
+theorem existsUnique_nonempty_iso_standardBlockSum_of_coefficientFrobenius
+    (hσ : σ.toRingEquiv = LaurentSeries.coefficientFrobenius p f) (hf : 0 < f)
+    {hX : (HahnSeries.single 1 1 : k⸨X⸩) ≠ 0} (D : FiniteIsocrystal σ) :
+    ∃! S : Multiset ℚ, Nonempty (D ≅ standardBlockSum σ hX S) := by
+  simpa only [nonempty_iso_standardBlockSum_iff] using
+    LaurentSeries.existsUnique_hasBlockSlopes (p := p) hf.ne' (fun x => by
+      rw [← hσ, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv])
+      D.frobenius_injective
 
 /-! ### Simplicity of the standard blocks -/
 
