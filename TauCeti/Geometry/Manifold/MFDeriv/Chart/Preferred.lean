@@ -78,10 +78,11 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
     `TauCeti.contMDiffAt_iff_contDiffAt_comp_extend_symm`,
     `ContMDiffAt.contDiffAt_comp_extChartAt_symm`,
     `ContMDiffAt.contDiffAt_comp_extChartAt_symm_of_mem_target`,
-    `MDifferentiableAt.differentiableAt_comp_extChartAt_symm`, and
-    `TauCeti.mdifferentiableAt_iff_differentiableAt_comp_extChartAt_symm`: `C^n` and
-    differentiability equivalences for maps into a normed space in preferred or maximal-atlas
-    charts.
+    `MDifferentiableAt.differentiableAt_comp_extChartAt_symm`,
+    `HasMFDerivAt.hasFDerivAt_comp_extChartAt_symm`, and
+    `TauCeti.mdifferentiableAt_iff_differentiableAt_comp_extChartAt_symm`: `C^n`,
+    differentiability and derivative transfers for maps into a normed space in preferred or
+    maximal-atlas charts.
   - `TauCeti.mvfderiv_eq_fderiv_comp_extChartAt_symm`,
     `TauCeti.mfderiv_eq_zero_iff_fderiv_comp_extChartAt_symm`,
     `TauCeti.mvfderiv_eq_zero_iff_fderiv_comp_extend_symm_eq_zero`,
@@ -640,6 +641,16 @@ theorem MDifferentiableAt.differentiableAt_comp_extChartAt_symm
     DifferentiableAt 𝕜 (f ∘ (extChartAt I x).symm) (extChartAt I x x) := by
   simpa [ModelWithCorners.Boundaryless.range_eq_univ, differentiableWithinAt_univ] using
     hf.mdifferentiableWithinAt.differentiableWithinAt_comp_extChartAt_symm (s := Set.univ)
+
+/-- On a boundaryless manifold, a map into a normed space with derivative `f'` at `x`, read in the
+preferred extended chart at `x`, has derivative `f'` at the chart image of `x`. -/
+theorem HasMFDerivAt.hasFDerivAt_comp_extChartAt_symm {f' : E →L[𝕜] F}
+    (hf : HasMFDerivAt I 𝓘(𝕜, F) f x f') :
+    HasFDerivAt (f ∘ (extChartAt I x).symm) f' (extChartAt I x x) := by
+  have h := hf.2
+  rw [ModelWithCorners.Boundaryless.range_eq_univ, hasFDerivWithinAt_univ] at h
+  -- The model chart of the normed target is the identity.
+  exact h.congr_fderiv (by ext v; rfl)
 
 namespace TauCeti
 
