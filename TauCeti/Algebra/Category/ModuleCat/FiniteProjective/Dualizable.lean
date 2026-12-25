@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.DualTensorIhom
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
-import TauCeti.LinearAlgebra.Contraction
+public import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.LinearAlgebra.Coevaluation
 
 /-!
 # Dualizable modules and finite projectivity
@@ -28,16 +29,28 @@ A finite projective module also forms an exact pairing with its algebraic dual `
 identity. More generally, the coevaluation of every exact pairing `(M, Y)` is a finite dual basis
 of `M` for the functionals `m ↦ ε(y ⊗ m)` (`ModuleCat.dualTensorHom_comm_lTensor_coevaluation`).
 
+A tensor `θ : M ⊗ N` is the coevaluation of an exact pairing exactly when some bilinear evaluation
+satisfies the two triangle identities with it (`ModuleCat.exists_exactPairing_coevaluation_eq_iff`).
+When the evaluation of `N` into its double dual is injective, this holds exactly when contraction
+with `θ` identifies the dual of `N` with `M`
+(`ModuleCat.exists_exactPairing_coevaluation_eq_iff_bijective`).
+
 A module identified with the ring has its internal Hom into the unit, which is its dual when it
 is finite projective, identified with the ring by evaluation at the element corresponding to `1`
 (`ModuleCat.ihomObjUnitIsoOfIsoSelf`).
 
 The dual-basis criterion used here is from Mathlib's `LinearAlgebra.Contraction`.
+
+## References
+
+* P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor Categories*, Mathematical Surveys and
+  Monographs 205, AMS, 2015, Section 2.10, for dual objects and the triangle identities.
 -/
 
 public section
 
 open CategoryTheory MonoidalCategory MonoidalClosed TauCeti
+open scoped TensorProduct
 
 namespace ModuleCat
 
@@ -135,6 +148,72 @@ theorem dualTensorHom_comm_coevaluation_dual [Module.Finite R M] [Module.Project
     exact evaluation_dual_tmul M f m
   have := dualTensorHom_comm_lTensor_coevaluation M (Y := ModuleCat.of R (Module.Dual R M))
   rwa [h, LinearMap.lTensor_id, LinearMap.id_apply] at this
+
+section ExactPairing
+
+variable {M} {N : ModuleCat.{u} R}
+
+/-- A tensor `θ : M ⊗ N` is the coevaluation of an exact pairing in `ModuleCat R` if and only if
+some linear map `N ⊗ M → R` satisfies the two triangle identities with it. -/
+theorem exists_exactPairing_coevaluation_eq_iff (θ : M ⊗[R] N) :
+    (∃ _ : ExactPairing M N, (η_ M N).hom (1 : R) = θ) ↔
+      ∃ e : N ⊗[R] M →ₗ[R] R,
+        (∀ m : M, TensorProduct.rid R M
+          (e.lTensor M (TensorProduct.assoc R M N M (θ ⊗ₜ[R] m))) = m) ∧
+        ∀ n : N, TensorProduct.lid R N
+          (e.rTensor N ((TensorProduct.assoc R N M N).symm (n ⊗ₜ[R] θ))) = n := by
+  constructor
+  · rintro ⟨_, rfl⟩
+    refine ⟨(ε_ M N).hom, fun m ↦ ?_, fun n ↦ ?_⟩
+    · exact (LinearMap.dualTensorHom_comm_lTensor_apply (ε_ M N).hom ((η_ M N).hom 1) m).symm.trans
+        (LinearMap.congr_fun (dualTensorHom_comm_lTensor_coevaluation M (Y := N)) m)
+    · have h := congrArg (fun f ↦ (λ_ N).hom.hom (f.hom (n ⊗ₜ[R] (1 : R))))
+        (ExactPairing.coevaluation_evaluation M N)
+      simp only [hom_comp, LinearMap.comp_apply, MonoidalCategory.whiskerLeft_apply,
+        hom_whiskerRight, hom_inv_associator, hom_hom_leftUnitor, hom_inv_leftUnitor,
+        MonoidalCategory.rightUnitor_hom_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.apply_symm_apply, one_smul] at h
+      exact h
+  · rintro ⟨e, h₁, h₂⟩
+    -- The two triangle identities as equations of linear maps.
+    have hN : (e.rTensor N ∘ₗ (TensorProduct.assoc R N M N).symm.toLinearMap) ∘ₗ
+        (LinearMap.toSpanSingleton R (M ⊗[R] N) θ).lTensor N =
+          (TensorProduct.lid R N).symm.toLinearMap ∘ₗ (TensorProduct.rid R N).toLinearMap := by
+      refine TensorProduct.ext' fun n r ↦ (TensorProduct.lid R N).injective ?_
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.lTensor_tmul,
+        LinearMap.toSpanSingleton_apply, TensorProduct.rid_tmul, TensorProduct.tmul_smul, map_smul,
+        h₂, LinearEquiv.apply_symm_apply]
+    have hM : (e.lTensor M ∘ₗ (TensorProduct.assoc R M N M).toLinearMap) ∘ₗ
+        (LinearMap.toSpanSingleton R (M ⊗[R] N) θ).rTensor M =
+          (TensorProduct.rid R M).symm.toLinearMap ∘ₗ (TensorProduct.lid R M).toLinearMap := by
+      refine TensorProduct.ext' fun r m ↦ (TensorProduct.rid R M).injective ?_
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.rTensor_tmul,
+        LinearMap.toSpanSingleton_apply, TensorProduct.lid_tmul, ← TensorProduct.smul_tmul',
+        map_smul, h₁, LinearEquiv.apply_symm_apply]
+    refine ⟨{
+      coevaluation' := ofHom (LinearMap.toSpanSingleton R (M ⊗[R] N) θ)
+      evaluation' := ofHom e
+      coevaluation_evaluation' := hom_ext ?_
+      evaluation_coevaluation' := hom_ext ?_ }, LinearMap.toSpanSingleton_apply_one R _ θ⟩
+    · simp only [hom_comp, hom_whiskerLeft, hom_whiskerRight, hom_inv_associator, hom_ofHom,
+        hom_hom_rightUnitor, hom_inv_leftUnitor]
+      exact hN
+    · simp only [hom_comp, hom_whiskerLeft, hom_whiskerRight, hom_hom_associator, hom_ofHom,
+        hom_hom_leftUnitor, hom_inv_rightUnitor]
+      exact hM
+
+/-- **The unit of a duality of modules is detected by contraction.** For a module `N` whose
+evaluation into the double dual is injective (for example a projective module), a tensor `θ : M ⊗ N`
+is the coevaluation of an exact pairing in `ModuleCat R` if and only if `φ ↦ (id ⊗ φ) θ` is a
+bijection from the dual of `N` to `M`. -/
+theorem exists_exactPairing_coevaluation_eq_iff_bijective
+    (hN : Function.Injective (Module.Dual.eval R N)) (θ : M ⊗[R] N) :
+    (∃ _ : ExactPairing M N, (η_ M N).hom (1 : R) = θ) ↔
+      Function.Bijective (fun φ : Module.Dual R N ↦ LinearMap.tensorComponent φ θ) :=
+  (exists_exactPairing_coevaluation_eq_iff θ).trans
+    (TensorProduct.bijective_tensorComponent_iff_exists_evaluation hN θ).symm
+
+end ExactPairing
 
 /-- A dualizable module is finite projective: its coevaluation gives a finite dual basis. -/
 theorem finite_projective_of_hasLeftDual [HasLeftDual M] :

@@ -28,6 +28,10 @@ contraction after reassociation. Contracting the other factor of a dual tensor a
 composes its associated linear map with the functional
 (`LinearMap.tensorComponent_apply_eq_dualTensorHom`).
 
+For a pairing `e` and a tensor `t`, the two composites of the triangle identities are contractions
+of `t`: `TensorProduct.rid_lTensor_assoc_tmul` treats `x ↦ (id ⊗ e) (t ⊗ x)`, and
+`TensorProduct.apply_lid_rTensor_assoc_symm_tmul` treats `y ↦ (e ⊗ id) (y ⊗ t)`.
+
 The file also records how evaluating dual factors interacts with rearranging a fourfold tensor
 product: `TensorProduct.map_lTensor_eval_tensorTensorTensorComm_tmul` evaluates the dual factors
 of `tensorTensorTensorComm ((a ⊗ b) ⊗ ψ)` at `x` and `y`, giving `dualDistrib ψ (x ⊗ y) • (a ⊗ b)`.
@@ -66,6 +70,28 @@ theorem LinearMap.tensorComponent_apply_eq_dualTensorHom (f : N →ₗ[R] R) (t 
   induction t using TensorProduct.inductionOn with
   | tmul ψ n => simp [mul_comm]
   | add t t' ht ht' => simp only [map_add, LinearMap.add_apply, ht, ht']
+
+/-- For a pairing `e` and a tensor `t`, the composite `x ↦ t ⊗ x ↦ (id ⊗ e) (t ⊗ x)` after
+reassociation contracts `t` against the functional `y ↦ e (y ⊗ x)`. -/
+theorem TensorProduct.rid_lTensor_assoc_tmul {P : Type*} [AddCommMonoid P] [Module R P]
+    (e : N ⊗[R] M →ₗ[R] R) (t : P ⊗[R] N) (x : M) :
+    TensorProduct.rid R P (e.lTensor P (TensorProduct.assoc R P N M (t ⊗ₜ[R] x))) =
+      LinearMap.tensorComponent (e ∘ₗ (TensorProduct.mk R N M).flip x) t := by
+  induction t using TensorProduct.inductionOn with
+  | tmul p y => simp
+  | add t t' ht ht' => simp only [add_tmul, map_add, ht, ht']
+
+/-- For a pairing `e` and a tensor `t`, a functional applied to the composite
+`y ↦ y ⊗ t ↦ (e ⊗ id) (y ⊗ t)` after reassociation pairs `y` with the contraction of `t` against
+the functional. -/
+theorem TensorProduct.apply_lid_rTensor_assoc_symm_tmul {P : Type*} [AddCommMonoid P] [Module R P]
+    (e : N ⊗[R] M →ₗ[R] R) (t : M ⊗[R] P) (y : N) (φ : Dual R P) :
+    φ (TensorProduct.lid R P
+      (e.rTensor P ((TensorProduct.assoc R N M P).symm (y ⊗ₜ[R] t)))) =
+      e (y ⊗ₜ[R] LinearMap.tensorComponent φ t) := by
+  refine (LinearMap.congr_fun (LinearMap.comp_tensorComponent e φ)
+    ((TensorProduct.assoc R N M P).symm (y ⊗ₜ[R] t))).symm.trans ?_
+  rw [LinearMap.comp_apply, LinearMap.tensorComponent_assoc_symm, LinearMap.lTensor_tmul]
 
 /-- A linear map lies in the range of `dualTensorHom` if and only if it factors through a finite
 free module `Rⁿ`. -/
