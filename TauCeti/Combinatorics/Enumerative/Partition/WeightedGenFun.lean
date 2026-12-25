@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.QCalculus.FormalProduct
 
 import Mathlib.Combinatorics.Enumerative.Partition.GenFun
 import TauCeti.Data.Finsupp.Multiset
-import TauCeti.RingTheory.PowerSeries.Jet
+import TauCeti.RingTheory.PowerSeries.Jet.Basic
 
 /-!
 # Part-count weighted partition series

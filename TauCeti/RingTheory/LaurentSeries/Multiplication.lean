@@ -76,6 +76,16 @@ theorem LaurentSeries.exists_single_mul_of_le_orderTop {R : Type*} [Semiring R] 
   · exact (le_orderTop_iff_forall.mp hf n (by exact_mod_cast sub_neg.mp hn)).symm
   · simp [Int.natAbs_of_nonneg (le_of_not_gt hn)]
 
+/-- Clear all poles of a rectangular Laurent matrix with one power of the variable. -/
+theorem LaurentSeries.exists_map_ofPowerSeries_eq_single_smul
+    {R m n : Type*} [Semiring R] (A : Matrix m n R⸨X⸩) (d : ℤ)
+    (h : ∀ i j, ((-d : ℤ) : WithTop ℤ) ≤ (A i j).orderTop) :
+    ∃ B : Matrix m n R⟦X⟧, B.map (HahnSeries.ofPowerSeries ℤ R) = single d (1 : R) • A := by
+  choose p hp using fun i j ↦ LaurentSeries.exists_single_mul_of_le_orderTop (h i j)
+  refine ⟨Matrix.of p, ?_⟩
+  ext i j : 1
+  simp [smul_eq_mul, ← hp i j, ← mul_assoc]
+
 variable {k : Type*} [Semiring k] [IsReduced k] {n : ℕ}
 
 /-- The order of a power of a nonzero Laurent series is the corresponding multiple of its
