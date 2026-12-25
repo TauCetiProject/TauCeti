@@ -156,6 +156,16 @@ theorem isUnit_parameter_pow_sub_one {n : ℕ} (hn : 0 < n) :
       (⟨X ^ (m + 1) - 1, X_pow_sub_one_mem_serreCoefficientDenominators m⟩ :
         serreCoefficientDenominators)
 
+/-- One minus an inverse positive power of the parameter is a unit. -/
+theorem isUnit_one_sub_parameter_pow_inv {n : ℕ} (hn : 0 < n) :
+    IsUnit (1 - ((parameter ^ n)⁻¹ : SerreCoefficientRingˣ) : SerreCoefficientRing) := by
+  have h : (1 - ((parameter ^ n)⁻¹ : SerreCoefficientRingˣ) : SerreCoefficientRing) =
+      ((parameter ^ n)⁻¹ : SerreCoefficientRingˣ) *
+        ((parameter : SerreCoefficientRing) ^ n - 1) := by
+    rw [mul_sub, mul_one, ← Units.val_pow_eq_pow_val, Units.inv_mul]
+  rw [h]
+  exact (Units.isUnit _).mul (isUnit_parameter_pow_sub_one hn)
+
 /-- Any map from the coefficient ring to a field sends its parameter to a generic one. -/
 theorem isGenericQuantumParameter_apply_parameter {K F : Type*} [Field K]
     [FunLike F SerreCoefficientRing K] [RingHomClass F SerreCoefficientRing K] (f : F) :
