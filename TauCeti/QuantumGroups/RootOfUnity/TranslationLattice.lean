@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.MonoidAlgebra.CharEval.Pairing
-public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
+public import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl.Basic
 import TauCeti.Algebra.BigOperators.ZPow
 
 /-!
@@ -14,10 +14,11 @@ import TauCeti.Algebra.BigOperators.ZPow
 
 Let `P` be a reduced crystallographic root pairing over a domain of characteristic zero, such as a
 root datum over `ℤ`, with base `b`, a symmetrizer `d` and a level `ℓ`, and let
-`ℓ_β = ℓ / gcd(ℓ, d_β)`. The lattice `M_ℓ` spanned by the `ℓ_β β`
-(`RootPairing.levelLattice`) is, for a pairing over a field, the coroot lattice of the level-`ℓ`
-pairing (`RootPairing.toAddSubgroup_corootSpan_levelPairing`), so the lattice of translations of the
-level-`ℓ` affine Weyl group. It is spanned by the `ℓ_i α_i` for the simple roots `α_i`
+`ℓ_β = ℓ / gcd(ℓ, d_β)`. The lattice `M_ℓ` spanned by the `ℓ_β β` (`RootPairing.levelLattice`) is,
+for a pairing over a field, the coroot lattice of the level-`ℓ` pairing
+(`RootPairing.toAddSubgroup_corootSpan_levelPairing`), so the lattice of translations of the
+level-`ℓ` affine Weyl group (`RootPairing.constVAdd_mem_affineWeylGroup_levelPairing_iff`). It is
+spanned by the `ℓ_i α_i` for the simple roots `α_i`
 (`RootPairing.IsSymmetrizer.levelLattice_eq_closure_support`).
 
 Let `u` have order `ℓ`, where `ℓ = 0` means that the order is infinite; for a quantum group at `q`,
