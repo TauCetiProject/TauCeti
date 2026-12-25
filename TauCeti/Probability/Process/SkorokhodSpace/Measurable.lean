@@ -16,6 +16,7 @@ import TauCeti.Probability.Process.StoppingApproximation
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.Monotone.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Comap
+import TauCeti.MeasureTheory.MeasurableSpace.StrictMono
 import TauCeti.Topology.Order.IsLUB
 import TauCeti.Topology.Order.SigmaCompact
 
@@ -191,14 +192,15 @@ theorem measurableSet_setOf_strictMono [PseudoEMetricSpace E] [LinearOrder E]
   obtain ⟨S, hSc, hS⟩ := exists_countable_dense ℝ≥0
   -- Strict monotonicity of a monotone path can be tested on `S`.
   have h : {y : Cadlag E | StrictMono y} =
-      {y : Cadlag E | Monotone y} ∩ ⋂ p ∈ S, ⋂ q ∈ S, ⋂ _ : p < q, {y : Cadlag E | y p < y q} := by
+      {y : Cadlag E | Monotone y} ∩ (fun y (s : S) ↦ y s) ⁻¹' {x | StrictMono x} := by
     ext y
-    simp only [mem_inter_iff, mem_ofPred_eq, mem_iInter]
-    exact ⟨fun hy ↦ ⟨hy.monotone, fun _ _ _ _ hpq ↦ hy hpq⟩, fun hy ↦
-      hS.strictMono_of_monotone hy.1 fun p hp q hq hpq ↦ hy.2 p hp q hq hpq⟩
+    simp only [mem_inter_iff, mem_preimage, mem_ofPred_eq]
+    exact ⟨fun hy ↦ ⟨hy.monotone, fun _ _ hpq ↦ hy hpq⟩, fun ⟨hm, hs⟩ ↦
+      hS.strictMono_of_monotone hm fun p hp q hq hpq ↦ hs (a := ⟨p, hp⟩) (b := ⟨q, hq⟩) hpq⟩
   rw [h]
-  exact isClosed_setOf_monotone.measurableSet.inter <| .biInter hSc fun p _ ↦ .biInter hSc fun q _ ↦
-    .iInter fun _ ↦ measurableSet_lt (measurable_eval p) (measurable_eval q)
+  have := hSc.to_subtype
+  exact isClosed_setOf_monotone.measurableSet.inter <|
+    (Measurable.of_eval fun s : S ↦ measurable_eval s.val) TauCeti.measurableSet_setOf_strictMono
 
 /-- Finite evaluation is measurable from the J1 Borel σ-algebra to the product σ-algebra
 `MeasurableSpace.pi`, which can differ from `borel (J → E)` without second countability. -/

@@ -28,17 +28,17 @@ For a half-line càdlàg path `x` and a càdlàg clock `y` with values in `ℝ�
 when `x` is continuous. For other clocks it may have no left limits, and `comp x y` is then the junk
 value of `TauCeti.Cadlag.ofFun`, the constant path at `x (y 0)`.
 
-Within the pairs with a nondecreasing clock, composition is J1-continuous at `(x, y)` when `x` is
-continuous, or when `y` is continuous and strictly increasing and `x` is continuous at `y 0`
-(`TauCeti.Cadlag.continuousWithinAt_comp`). Neither strict monotonicity nor continuity of `x` at
-`y 0` can be dropped in the second case: for `x = 1_{[1, ∞)}`, the clocks `min t (1 - 1 / n)` and
-`1 - 1 / n + t` converge to `min t 1` and `1 + t`, but the compositions with `x` do not converge to
-the composition with the limit. For second-countable `E`, composition is also Borel measurable on
-these pairs. So, along a countably generated filter, it preserves joint convergence in law of random
-paths and random clocks when the approximating clocks are almost surely nondecreasing and the limit
-almost surely satisfies one of the two conditions
-(`MeasureTheory.TendstoInDistribution.cadlagComp`). This is how a random walk run
-by a random clock, or shifted by a random time, is shown to converge.
+Within the pairs with a continuous path or a nondecreasing clock, composition is J1-continuous at
+`(x, y)` when `x` is continuous, or when `y` is continuous and strictly increasing and `x` is
+continuous at `y 0` (`TauCeti.Cadlag.continuousWithinAt_comp`). Neither strict monotonicity nor
+continuity of `x` at `y 0` can be dropped in the second case: for `x = 1_{[1, ∞)}`, the clocks
+`min t (1 - 1 / n)` and `1 - 1 / n + t` converge to `min t 1` and `1 + t`, but the compositions with
+`x` do not converge to the composition with the limit. For second-countable `E`, composition is also
+Borel measurable on these pairs. So, along a countably generated filter, it preserves joint
+convergence in law of random paths and random clocks when the approximating pairs almost surely have
+a continuous path or a nondecreasing clock and the limit almost surely satisfies one of the two
+conditions (`MeasureTheory.TendstoInDistribution.cadlagComp`). This is how a random walk run by a
+random clock, or shifted by a random time, is shown to converge.
 
 ## Main declarations
 
@@ -103,6 +103,11 @@ theorem coe_comp_of_monotone (x : Cadlag E) {y : Cadlag ℝ≥0} (hy : Monotone 
 theorem coe_comp_of_continuous {x : Cadlag E} (y : Cadlag ℝ≥0) (hx : Continuous x) :
     ⇑(comp x y) = x ∘ y :=
   coe_comp_of_isCadlag x y (y.isCadlag.continuous_comp hx)
+
+/-- The composed function is càdlàg if the path is continuous or the clock is nondecreasing. -/
+private theorem isCadlag_comp {x : Cadlag E} {y : Cadlag ℝ≥0} (h : Continuous x ∨ Monotone y) :
+    IsCadlag (x ∘ y) :=
+  h.elim y.isCadlag.continuous_comp fun hy ↦ x.isCadlag.comp_isCadlag_of_monotone hy y.isCadlag
 
 /-- If the composed function is not càdlàg, the composition is the constant path at `x (y 0)`. -/
 theorem comp_of_not_isCadlag (x : Cadlag E) (y : Cadlag ℝ≥0) (h : ¬IsCadlag (x ∘ y)) :
@@ -173,19 +178,25 @@ variable [PseudoEMetricSpace E] {l : Filter ι} {x : ι → Cadlag E} {x₀ : Ca
   {y : ι → Cadlag ℝ≥0} {y₀ : Cadlag ℝ≥0}
 
 /-- **Composition with an outer limit continuous along the limit clock.** Let `x i → x₀` and
-`y i → y₀` in the J1 topology, with nondecreasing clocks `y i`. If `x₀` is continuous at every value
-and every left limit of `y₀`, which form the closures of the sets `y₀ '' [0, T]`, then
-`comp (x i) (y i) → comp x₀ y₀`. This covers every continuous path `x₀`. -/
+`y i → y₀` in the J1 topology, where eventually `x i ∘ y i` is càdlàg, as it is for a nondecreasing
+clock `y i` or a continuous path `x i`. If `x₀` is continuous at every value and every left limit of
+`y₀`, which form the closures of the sets `y₀ '' [0, T]`, then `comp (x i) (y i) → comp x₀ y₀`. This
+covers every continuous path `x₀`. -/
 theorem _root_.Filter.Tendsto.cadlagComp_of_forall_continuousAt (hx : Tendsto x l (𝓝 x₀))
-    (hy : Tendsto y l (𝓝 y₀)) (hmono : ∀ᶠ i in l, Monotone (y i))
+    (hy : Tendsto y l (𝓝 y₀)) (hxy : ∀ᶠ i in l, IsCadlag (x i ∘ y i))
     (hcont : ∀ T : ℝ≥0, ∀ s ∈ closure (y₀ '' Iic T), ContinuousAt x₀ s) :
     Tendsto (fun i ↦ comp (x i) (y i)) l (𝓝 (comp x₀ y₀)) := by
-  rcases l.eq_or_neBot with rfl | _
-  · exact tendsto_bot
-  have hmono₀ : Monotone y₀ := isClosed_setOf_monotone.mem_of_tendsto hy hmono
+  have hxy₀ : IsCadlag (x₀ ∘ y₀) := by
+    refine ⟨fun t ↦ (hcont t _ (subset_closure (mem_image_of_mem _ self_mem_Iic)))
+      |>.comp_continuousWithinAt (y₀.isCadlag.isRightContinuous t), fun t ↦ ?_⟩
+    obtain ⟨a, ha⟩ := y₀.isCadlag.tendsto_nhdsLT t
+    rcases (𝓝[<] t).eq_or_neBot with ht | _
+    · exact ⟨x₀ a, by simp [ht]⟩
+    · exact ⟨x₀ a, (hcont t a (mem_closure_of_tendsto ha (eventually_mem_nhdsWithin.mono
+        fun s hs ↦ mem_image_of_mem _ (mem_Iio.1 hs).le))).tendsto.comp ha⟩
   refine tendsto_of_forall_apply_eq (F := fun i s ↦ x i s) (f := x₀) (fun T s hs ↦ ?_) hy
-    (hmono.mono fun i hi t ↦ by rw [coe_comp_of_monotone _ hi, comp_apply])
-    fun t ↦ by rw [coe_comp_of_monotone _ hmono₀, comp_apply]
+    (hxy.mono fun i hi t ↦ by rw [coe_comp_of_isCadlag _ _ hi, comp_apply])
+    fun t ↦ by rw [coe_comp_of_isCadlag _ _ hxy₀, comp_apply]
   exact (continuousAt_eval₂_iff.2 (hcont T s hs)).tendsto.comp
     ((hx.comp tendsto_fst).prodMk_nhds tendsto_snd)
 
@@ -272,21 +283,25 @@ theorem _root_.Filter.Tendsto.cadlagComp_of_strictMono (hx : Tendsto x l (𝓝 x
         (edist_triangle _ _ _).trans (add_le_add hxz hle)
     _ = δ := by rw [← add_assoc, ENNReal.add_thirds]
 
-/-- **Continuity of composition.** Among the pairs with a nondecreasing clock, composition is
-J1-continuous at `(x, y)` if `x` is continuous, or if `y` is continuous and strictly increasing and
-`x` is continuous at `y 0`. The last condition holds when `y 0 = 0`. -/
+/-- **Continuity of composition.** Among the pairs with a continuous path or a nondecreasing clock,
+composition is J1-continuous at `(x, y)` if `x` is continuous, or if `y` is continuous and strictly
+increasing and `x` is continuous at `y 0`. The last condition holds when `y 0 = 0`. -/
 theorem continuousWithinAt_comp {x : Cadlag E} {y : Cadlag ℝ≥0}
     (hxy : Continuous x ∨ Continuous y ∧ StrictMono y ∧ ContinuousAt x (y 0)) :
-    ContinuousWithinAt (fun p : Cadlag E × Cadlag ℝ≥0 ↦ comp p.1 p.2) {p | Monotone p.2}
-      (x, y) := by
-  have hfst : Tendsto Prod.fst (𝓝[{p : Cadlag E × Cadlag ℝ≥0 | Monotone p.2}] (x, y)) (𝓝 x) :=
-    continuousWithinAt_fst
-  have hsnd : Tendsto Prod.snd (𝓝[{p : Cadlag E × Cadlag ℝ≥0 | Monotone p.2}] (x, y)) (𝓝 y) :=
-    continuousWithinAt_snd
-  rcases hxy with hx | ⟨hy, hsm, hx⟩
-  · exact hfst.cadlagComp_of_forall_continuousAt hsnd self_mem_nhdsWithin
+    ContinuousWithinAt (fun p : Cadlag E × Cadlag ℝ≥0 ↦ comp p.1 p.2)
+      {p | Continuous p.1 ∨ Monotone p.2} (x, y) := by
+  let D : Set (Cadlag E × Cadlag ℝ≥0) := {p | Continuous p.1 ∨ Monotone p.2}
+  have hfst : Tendsto Prod.fst (𝓝[D] (x, y)) (𝓝 x) := continuousWithinAt_fst
+  have hsnd : Tendsto Prod.snd (𝓝[D] (x, y)) (𝓝 y) := continuousWithinAt_snd
+  have hD : ∀ᶠ p in 𝓝[D] (x, y), Continuous p.1 ∨ Monotone p.2 := self_mem_nhdsWithin
+  by_cases hx : Continuous x
+  · exact hfst.cadlagComp_of_forall_continuousAt hsnd (hD.mono fun _ ↦ isCadlag_comp)
       fun _ _ _ ↦ hx.continuousAt
-  · exact hfst.cadlagComp_of_strictMono hsnd self_mem_nhdsWithin hy hsm hx
+  · -- The paths near a discontinuous path are discontinuous, so the clocks are nondecreasing.
+    obtain ⟨hy, hsm, hx₀⟩ := hxy.resolve_left hx
+    have hne := hfst.eventually (isClosed_setOf_continuous.isOpen_compl.mem_nhds hx)
+    exact hfst.cadlagComp_of_strictMono hsnd (hD.mp (hne.mono fun _ hp h ↦ h.resolve_left hp))
+      hy hsm hx₀
 
 /-- **Continuity of scaling.** The path `t ↦ c • x (a * t)` depends continuously on the path `x`,
 the scalar `c` and the speed `a`, for the J1 topology on paths. The speed `a = 0` is allowed. By
@@ -310,8 +325,8 @@ theorem continuous_ofFun_smul_comp_mul {M : Type*} [TopologicalSpace M] [SMul M 
   have hspeed : Tendsto (fun p : Cadlag E × M × ℝ≥0 ↦ comp p.1 (clock p.2.2)) (𝓝 (x, c, a))
       (𝓝 (comp x (clock a))) := by
     rcases eq_zero_or_pos a with rfl | ha
-    · refine hfst.cadlagComp_of_forall_continuousAt hclock_tendsto (.of_forall fun _ ↦ hmono _)
-        fun T s hs ↦ ?_
+    · refine hfst.cadlagComp_of_forall_continuousAt hclock_tendsto
+        (.of_forall fun _ ↦ isCadlag_comp (.inr (hmono _))) fun T s hs ↦ ?_
       obtain rfl : s = 0 := by
         simpa using closure_mono (t := {(0 : ℝ≥0)}) (by simp [hclock]) hs
       exact x.continuousAt_zero
@@ -345,12 +360,13 @@ theorem _root_.Measurable.cadlagComp (hf : Measurable f) (hg : Measurable g)
   simp only [coe_comp_of_isCadlag _ _ (h _), comp_apply]
   exact measurable_eval₂.comp (hf.prodMk ((measurable_eval t).comp hg))
 
-/-- For second-countable `E`, composition is Borel measurable on the pairs with a nondecreasing
-clock. -/
+/-- For second-countable `E`, composition is Borel measurable on the pairs with a continuous path or
+a nondecreasing clock. -/
 theorem measurable_comp :
-    Measurable fun p : {p : Cadlag E × Cadlag ℝ≥0 // Monotone p.2} ↦ comp p.val.1 p.val.2 :=
+    Measurable fun p : {p : Cadlag E × Cadlag ℝ≥0 // Continuous p.1 ∨ Monotone p.2} ↦
+      comp p.val.1 p.val.2 :=
   (measurable_fst.comp measurable_subtypeVal).cadlagComp (measurable_snd.comp measurable_subtypeVal)
-    fun p ↦ p.val.1.isCadlag.comp_isCadlag_of_monotone p.property p.val.2.isCadlag
+    fun p ↦ isCadlag_comp p.property
 
 omit [SecondCountableTopology E] in
 /-- The pairs with a continuous path or a nondecreasing clock form a measurable set. -/
@@ -368,11 +384,8 @@ theorem aemeasurable_comp {μ : Measure (Cadlag E × Cadlag ℝ≥0)}
   let D : Set (Cadlag E × Cadlag ℝ≥0) := {p | Continuous p.1 ∨ Monotone p.2}
   have hμ : μ.restrict D = μ := Measure.restrict_eq_self_of_ae_mem h
   rw [← hμ]
-  refine aemeasurable_restrict_of_measurable_subtype measurableSet_continuous_or_monotone <|
-    (measurable_fst.comp measurable_subtypeVal).cadlagComp
-      (measurable_snd.comp measurable_subtypeVal) fun p ↦ ?_
-  exact p.property.elim p.val.2.isCadlag.continuous_comp
-    fun hp ↦ p.val.1.isCadlag.comp_isCadlag_of_monotone hp p.val.2.isCadlag
+  exact aemeasurable_restrict_of_measurable_subtype measurableSet_continuous_or_monotone
+    measurable_comp
 
 /-- For second-countable `E`, the composition of an almost everywhere measurable random path and
 random clock is almost everywhere measurable if almost surely the path is continuous or the clock is
@@ -391,33 +404,34 @@ variable [PseudoEMetricSpace E] [SecondCountableTopology E] {l : Filter ι} [l.I
 
 /-- **Composition preserves weak convergence of laws.** Let `E` be second-countable. Let laws `P i`
 of pairs of a càdlàg path and a clock converge weakly to `Q` along a countably generated filter,
-where eventually `P i`-almost every clock is nondecreasing. If `Q`-almost every pair `(x, y)`
-satisfies that `x` is continuous, or that `y` is continuous and strictly increasing and `x` is
-continuous at `y 0`, then the laws of `comp x y` under `P i` converge weakly to the law of
-`comp x y` under `Q`. -/
+where eventually `P i`-almost every pair has a continuous path or a nondecreasing clock. If
+`Q`-almost every pair `(x, y)` satisfies that `x` is continuous, or that `y` is continuous and
+strictly increasing and `x` is continuous at `y 0`, then the laws of `comp x y` under `P i` converge
+weakly to the law of `comp x y` under `Q`. -/
 theorem _root_.Filter.Tendsto.map_cadlagComp {P : ι → ProbabilityMeasure (Cadlag E × Cadlag ℝ≥0)}
     {Q : ProbabilityMeasure (Cadlag E × Cadlag ℝ≥0)} (hPQ : Tendsto P l (𝓝 Q))
-    (hP : ∀ᶠ i in l, ∀ᵐ p ∂(P i : Measure (Cadlag E × Cadlag ℝ≥0)), Monotone p.2)
+    (hP : ∀ᶠ i in l, ∀ᵐ p ∂(P i : Measure (Cadlag E × Cadlag ℝ≥0)), Continuous p.1 ∨ Monotone p.2)
     (hQ : ∀ᵐ p ∂(Q : Measure (Cadlag E × Cadlag ℝ≥0)), Continuous p.1 ∨
       Continuous p.2 ∧ StrictMono p.2 ∧ ContinuousAt p.1 (p.2 0)) :
     Tendsto (fun i ↦ (P i).map fun p ↦ comp p.1 p.2) l (𝓝 (Q.map fun p ↦ comp p.1 p.2)) :=
-  ProbabilityMeasure.tendsto_map_of_ae_continuousWithinAt hPQ (D := {p | Monotone p.2}) hP
-    (hP.mono fun _ hi ↦ aemeasurable_comp (hi.mono fun _ ↦ .inr))
+  ProbabilityMeasure.tendsto_map_of_ae_continuousWithinAt hPQ
+    (D := {p | Continuous p.1 ∨ Monotone p.2}) hP (hP.mono fun _ ↦ aemeasurable_comp)
     (aemeasurable_comp (hQ.mono fun _ ↦ Or.imp_right fun hp ↦ hp.2.1.monotone))
     (hQ.mono fun _ ↦ continuousWithinAt_comp)
 
 /-- **Composition preserves convergence in law.** Let `E` be second-countable. Let the pairs
 `(X i, Y i)` of a random càdlàg path and a random clock converge in distribution to `(X₀, Y₀)` along
-a countably generated filter, with every `Y i` almost surely nondecreasing. If almost surely `X₀` is
-continuous, or `Y₀` is continuous and strictly increasing and `X₀` is continuous at `Y₀ 0`, then
-`comp (X i) (Y i)` converges in distribution to `comp X₀ Y₀`. -/
+a countably generated filter, where for every `i`, almost surely `X i` is continuous or `Y i` is
+nondecreasing. If almost surely `X₀` is continuous, or `Y₀` is continuous and strictly increasing
+and `X₀` is continuous at `Y₀ 0`, then `comp (X i) (Y i)` converges in distribution to
+`comp X₀ Y₀`. -/
 theorem _root_.MeasureTheory.TendstoInDistribution.cadlagComp {Ω : ι → Type*}
     {m : ∀ i, MeasurableSpace (Ω i)} {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)]
     {Ω' : Type*} {m' : MeasurableSpace Ω'} {μ' : Measure Ω'} [IsProbabilityMeasure μ']
     {X : ∀ i, Ω i → Cadlag E} {Y : ∀ i, Ω i → Cadlag ℝ≥0} {X₀ : Ω' → Cadlag E}
     {Y₀ : Ω' → Cadlag ℝ≥0}
     (h : TendstoInDistribution (fun i ω ↦ (X i ω, Y i ω)) l (fun ω ↦ (X₀ ω, Y₀ ω)) μ μ')
-    (hmono : ∀ i, ∀ᵐ ω ∂μ i, Monotone (Y i ω))
+    (hXY : ∀ i, ∀ᵐ ω ∂μ i, Continuous (X i ω) ∨ Monotone (Y i ω))
     (hlim : ∀ᵐ ω ∂μ', Continuous (X₀ ω) ∨
       Continuous (Y₀ ω) ∧ StrictMono (Y₀ ω) ∧ ContinuousAt (X₀ ω) (Y₀ ω 0)) :
     TendstoInDistribution (fun i ω ↦ comp (X i ω) (Y i ω)) l (fun ω ↦ comp (X₀ ω) (Y₀ ω)) μ μ' := by
@@ -431,15 +445,14 @@ theorem _root_.MeasureTheory.TendstoInDistribution.cadlagComp {Ω : ι → Type*
   have h0 : MeasurableSet {p : Cadlag E × Cadlag ℝ≥0 | ContinuousAt p.1 (p.2 0)} :=
     (measurable_fst.prodMk ((measurable_eval 0).comp measurable_snd))
       measurableSet_setOf_continuousAt₂
-  have hmono' (i : ι) : ∀ᵐ p ∂(μ i).map fun ω ↦ (X i ω, Y i ω), Monotone p.2 :=
-    (ae_map_iff (h.forall_aemeasurable i)
-      (measurable_snd isClosed_setOf_monotone.measurableSet)).2 (hmono i)
+  have hXY' (i : ι) : ∀ᵐ p ∂(μ i).map fun ω ↦ (X i ω, Y i ω), Continuous p.1 ∨ Monotone p.2 :=
+    (ae_map_iff (h.forall_aemeasurable i) measurableSet_continuous_or_monotone).2 (hXY i)
   have hlim' := (ae_map_iff h.aemeasurable_limit (hfst.union (hsnd.inter (hsm.inter h0)))).2 hlim
   exact (tendstoInDistribution_comp_iff_tendsto_map (g := fun p ↦ comp p.1 p.2)
     h.forall_aemeasurable h.aemeasurable_limit
-    (fun i ↦ aemeasurable_comp ((hmono' i).mono fun _ ↦ .inr))
+    (fun i ↦ aemeasurable_comp (hXY' i))
     (aemeasurable_comp (hlim'.mono fun _ ↦ Or.imp_right fun hp ↦ hp.2.1.monotone))).2
-    (h.tendsto.map_cadlagComp (.of_forall hmono') hlim')
+    (h.tendsto.map_cadlagComp (.of_forall hXY') hlim')
 
 end Law
 

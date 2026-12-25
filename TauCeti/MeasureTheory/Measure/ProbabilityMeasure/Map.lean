@@ -42,7 +42,8 @@ measurability hypothesis at the limit (Billingsley, *Convergence of Probability 
 ed., Theorem 2.7, for measurable maps between metric spaces). The limit law may charge
 discontinuities only on a null set: the point masses at `1 / (n + 1)` converge to the point mass at
 `0`, while their images under the indicator of `(0, ∞)` stay at the point mass at `1`. If the laws
-`P i` are carried by a set `D`, continuity of `h` within `D` suffices
+`P i` are carried by a set `D`, continuity of `h` within `D` at `Q`-almost every point suffices,
+provided `h` is also almost everywhere measurable for `Q`, which is no longer automatic
 (`MeasureTheory.ProbabilityMeasure.tendsto_map_of_ae_continuousWithinAt`). The measure-level core,
 `MeasureTheory.ProbabilityMeasure.limsup_measure_preimage_le_of_tendsto`, is the closed-set
 portmanteau bound for preimages, which needs no measurability at all: the closure of `h ⁻¹' F ∩ D`
