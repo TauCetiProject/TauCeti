@@ -72,9 +72,8 @@ space structure.
 * `LinearMap.BilinForm.exists_relativeSpectralSubspace_Ioi_eq_iff`: likewise, the positive
   spectral subspaces are the subspaces of dimension the positive index of inertia on which `q` is
   positive definite.
-* `LinearMap.BilinForm.exists_ne_negDef_finrank_eq`: shearing a subspace on which `q` is negative
-  definite towards a `q`-orthogonal vector outside it with `q (p, p) ≥ 0` gives another such
-  subspace of the same dimension.
+* `LinearMap.BilinForm.exists_ne_negDef_finrank_eq`: a subspace on which `q` is negative definite,
+  neither `0` nor the whole space, is not the only one of its dimension.
 * `LinearMap.BilinForm.exists_relativeSpectralSubspace_Iio_ne_iff` and
   `LinearMap.BilinForm.exists_relativeSpectralSubspace_Ioi_ne_iff`: the negative spectral subspace
   depends on `g` exactly when the negative index of inertia is neither `0` nor `dim V`, and
@@ -398,12 +397,12 @@ theorem exists_relativeSpectralSubspace_Ioi_eq_iff (hq : q.IsSymm) {W : Submodul
 
 omit [FiniteDimensional ℝ V] in
 /-- **Shearing a negative definite subspace.** Let `q` be symmetric and negative definite on `N`,
-let `n ∈ N` be nonzero, and let `p ∉ N` be `q`-orthogonal to `N` with `0 ≤ q p p`. For small
-`t > 0`, the image of `N` under `x ↦ x + t q (n, x) p` is a subspace of the same dimension, other
-than `N`, on which `q` is negative definite. -/
-theorem exists_ne_negDef_finrank_eq (hq : q.IsSymm) {N : Submodule ℝ V}
+let `n ∈ N` be nonzero, and let `p ∉ N` be `q`-orthogonal to `N`. For small `t > 0`, the image of
+`N` under `x ↦ x + t q (n, x) p` is a subspace of the same dimension, other than `N`, on which `q`
+is negative definite. -/
+private theorem exists_ne_negDef_finrank_eq_of_isSymm (hq : q.IsSymm) {N : Submodule ℝ V}
     (hN : ∀ v ∈ N, v ≠ 0 → q v v < 0) {n p : V} (hn : n ∈ N) (hn0 : n ≠ 0) (hp : p ∉ N)
-    (hxp : ∀ x ∈ N, q x p = 0) (hpp : 0 ≤ q p p) :
+    (hxp : ∀ x ∈ N, q x p = 0) :
     ∃ W : Submodule ℝ V, W ≠ N ∧ (∀ v ∈ W, v ≠ 0 → q v v < 0) ∧ finrank ℝ W = finrank ℝ N := by
   have hnn : q n n < 0 := hN n hn hn0
   -- Cauchy–Schwarz for the positive semidefinite form `-q` on `N`.
@@ -413,9 +412,11 @@ theorem exists_ne_negDef_finrank_eq (hq : q.IsSymm) {N : Submodule ℝ V}
       · simp
       · simpa using (hN y y.property (by simpa using hy)).le
     simpa using apply_sq_le_of_symm _ hs (isSymm_iff.mp (hq.neg.restrict N)) ⟨n, hn⟩ ⟨x, hx⟩
-  set t := (1 + q p p * -q n n)⁻¹
-  have ht : 0 < t := inv_pos.mpr (by nlinarith)
-  have ht' : t * (1 + q p p * -q n n) = 1 := inv_mul_cancel₀ (by nlinarith)
+  set c := |q p p|
+  have hc : 0 ≤ c * -q n n := mul_nonneg (abs_nonneg _) (by linarith)
+  set t := (1 + c * -q n n)⁻¹
+  have ht : 0 < t := inv_pos.mpr (by linarith)
+  have ht' : t * (1 + c * -q n n) = 1 := inv_mul_cancel₀ (by linarith)
   let T : V →ₗ[ℝ] V := LinearMap.id + t • (q n).smulRight p
   have hT (x : V) : T x = x + (t * q n x) • p := by simp [T, mul_smul]
   have hTinj : Function.Injective T := by
@@ -441,40 +442,56 @@ theorem exists_ne_negDef_finrank_eq (hq : q.IsSymm) {N : Submodule ℝ V}
         hxp x hx, hpx]
       ring
     rw [hexp]
-    -- `(t q (n, x))² q (p, p) ≤ t² q (p, p) (-q (n, n)) (-q (x, x)) < -q (x, x)`.
-    have h₁ : (t * q n x) ^ 2 * q p p ≤ t ^ 2 * (q p p * -q n n) * -q x x := by
-      have := mul_le_mul_of_nonneg_left (hcs hx) (mul_nonneg (sq_nonneg t) hpp)
-      nlinarith
-    have h₂ : t ^ 2 * (q p p * -q n n) < 1 := by
-      have : 0 ≤ q p p * -q n n := mul_nonneg hpp (by linarith)
-      nlinarith
+    -- `(t q (n, x))² q (p, p) ≤ t² |q (p, p)| (-q (n, n)) (-q (x, x)) < -q (x, x)`.
+    have h₁ : (t * q n x) ^ 2 * q p p ≤ t ^ 2 * (c * -q n n) * -q x x := by
+      have := mul_le_mul_of_nonneg_left (hcs hx) (mul_nonneg (sq_nonneg t) (abs_nonneg (q p p)))
+      nlinarith [mul_le_mul_of_nonneg_left (le_abs_self (q p p)) (sq_nonneg (t * q n x))]
+    have h₂ : t ^ 2 * (c * -q n n) < 1 := by nlinarith
     nlinarith
 
-/-- If the negative spectral subspace `N` of `q` relative to `g` is neither `0` nor everything,
-shearing it towards a nonzero vector of the complementary nonnegative spectral subspace gives
+omit [FiniteDimensional ℝ V] in
+/-- **Negative definite subspaces are not isolated.** If a bilinear form `q` is negative definite on
+a subspace `N` which is neither `0` nor the whole space, then `q` is negative definite on another
+subspace of the same dimension. For `N` of infinite dimension `finrank` is `0` and the other
+subspace is `0`. -/
+theorem exists_ne_negDef_finrank_eq {N : Submodule ℝ V} (hN : ∀ v ∈ N, v ≠ 0 → q v v < 0)
+    (hbot : N ≠ ⊥) (htop : N ≠ ⊤) :
+    ∃ W : Submodule ℝ V, W ≠ N ∧ (∀ v ∈ W, v ≠ 0 → q v v < 0) ∧ finrank ℝ W = finrank ℝ N := by
+  by_cases hfin : FiniteDimensional ℝ N
+  swap
+  · exact ⟨⊥, hbot.symm, by simp +contextual,
+      by rw [finrank_bot, finrank_of_infinite_dimensional hfin]⟩
+  obtain ⟨n, hn, hn0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hbot
+  obtain ⟨p, hp⟩ : ∃ p, p ∉ N := by simpa [Submodule.eq_top_iff'] using htop
+  -- The symmetrization `s` of `q` is negative definite on `N` as well, hence nondegenerate there.
+  set s : LinearMap.BilinForm ℝ V := q + q.flip
+  have hs (x y : V) : s x y = q x y + q y x := rfl
+  have hsN : ∀ v ∈ N, v ≠ 0 → s v v < 0 := fun v hv hv0 ↦ by linarith [hs v v, hN v hv hv0]
+  have hinj : Function.Injective (s.restrict N) :=
+    (injective_iff_map_eq_zero _).2 fun x hx ↦ by
+      by_contra hx0
+      exact (hsN x x.property (by simpa using hx0)).ne (LinearMap.congr_fun hx x)
+  obtain ⟨m, hm⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    (Subspace.dual_finrank_eq (K := ℝ) (V := N)).symm).1 hinj ((s p).domRestrict N)
+  -- So `p` can be corrected by an element of `N` to be `s`-orthogonal to `N`.
+  obtain ⟨W, hW, hWneg, hWr⟩ := exists_ne_negDef_finrank_eq_of_isSymm (q := s) (p := p - m)
+    ⟨fun x y ↦ by simp [hs, add_comm]⟩ hsN hn hn0
+    (fun h ↦ hp (by simpa using N.add_mem h m.property))
+    fun x hx ↦ by
+      have h : s m x = s p x := LinearMap.congr_fun hm ⟨x, hx⟩
+      simp only [hs, map_sub, LinearMap.sub_apply] at h ⊢
+      linarith
+  exact ⟨W, hW, fun v hv hv0 ↦ by linarith [hs v v, hWneg v hv hv0], hWr⟩
+
+/-- If the negative spectral subspace of `q` relative to `g` is neither `0` nor everything, there is
 another subspace of dimension the negative index of inertia on which `q` is negative definite. -/
 private theorem exists_ne_relativeSpectralSubspace_Iio (hg : g.IsSymm)
     (hpos : ∀ v, v ≠ 0 → 0 < g v v) (hq : q.IsSymm) (hN : g.relativeSpectralSubspace q (Iio 0) ≠ ⊥)
     (hN' : g.relativeSpectralSubspace q (Iio 0) ≠ ⊤) :
     ∃ W : Submodule ℝ V, W ≠ g.relativeSpectralSubspace q (Iio 0) ∧
       (∀ v ∈ W, v ≠ 0 → q v v < 0) ∧ finrank ℝ W = sigNeg q.toQuadraticMap := by
-  set N := g.relativeSpectralSubspace q (Iio 0)
-  set P := g.relativeSpectralSubspace q (Ici 0)
-  have hNP : IsCompl N P := by
-    simpa [N, P, compl_Iio] using isCompl_relativeSpectralSubspace_compl hg hpos hq (Ω := Iio 0)
-  obtain ⟨n, hn, hn0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hN
-  obtain ⟨p, hp, hp0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (show P ≠ ⊥ from fun hP ↦
-    hN' (by rw [← hNP.sup_eq_top, hP, sup_bot_eq]))
-  -- `q` vanishes between `N` and `P`, and is nonnegative on `P`.
-  have hpp : 0 ≤ q p p := by
-    have h := apply_self_le_mul_apply_self_of_mem_relativeSpectralSubspace hg hpos hq.neg 0
-      (Ω := -Ici 0) (by simp) (by simpa [relativeSpectralSubspace_neg] using hp)
-    simpa using h
-  obtain ⟨W, hW, hWneg, hWr⟩ := exists_ne_negDef_finrank_eq hq
-    (fun v hv hv0 ↦ apply_self_neg_of_mem_relativeSpectralSubspace_Iio hg hpos hq hv hv0) hn hn0
-    (fun hpN ↦ hp0 (Submodule.disjoint_def.mp hNP.disjoint p hpN hp))
-    (fun x hx ↦ (apply_eq_zero_of_mem_relativeSpectralSubspace hg hq (Iio_disjoint_Ici le_rfl) hx
-      hp).2) hpp
+  obtain ⟨W, hW, hWneg, hWr⟩ := exists_ne_negDef_finrank_eq
+    (fun v hv hv0 ↦ apply_self_neg_of_mem_relativeSpectralSubspace_Iio hg hpos hq hv hv0) hN hN'
   exact ⟨W, hW, hWneg, hWr.trans (finrank_relativeSpectralSubspace_Iio hg hpos hq)⟩
 
 /-- **The negative spectral subspace depends on the positive definite form.** For a symmetric
