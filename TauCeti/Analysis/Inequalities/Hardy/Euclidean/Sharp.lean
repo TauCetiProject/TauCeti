@@ -117,12 +117,12 @@ private theorem exists_mul_lintegral_deriv_sub_mul_lt {p a : ℝ} (hp : 0 < p) {
         (self_mem_nhdsWithin (s := Ioi (0 : ℝ)))).exists
   have hε0 : ε ≠ 0 := (mem_Ioi.1 hεpos).ne'
   refine ⟨fun t ↦ ψ (ε * t), hψ.comp (contDiff_const.mul contDiff_id),
-    hψc.comp_smul hε0, ?_⟩
+    by simpa only [smul_eq_mul] using hψc.comp_smul hε0, ?_⟩
   have hderiv (t : ℝ) : deriv (fun t ↦ ψ (ε * t)) t = ε * deriv ψ (ε * t) := by
     simpa using deriv_comp_mul_left ε ψ t
   have hscale (g : ℝ → ℝ≥0∞) :
-      ∫⁻ t, g (ε * t) = ENNReal.ofReal |(ε ^ finrank ℝ ℝ)⁻¹| * ∫⁻ t, g t :=
-    volume.lintegral_comp_smul g hε0
+      ∫⁻ t, g (ε * t) = ENNReal.ofReal |ε⁻¹| * ∫⁻ t, g t := by
+    simpa only [add_zero] using volume.lintegral_comp_mul_add g hε0 0
   simp only [hderiv]
   rw [hscale fun t ↦ ‖ε * deriv ψ t - a * ψ t‖ₑ ^ p, hscale fun t ↦ ‖ψ t‖ₑ ^ p, mul_left_comm]
   exact ENNReal.mul_lt_mul_right (by simpa using hε0) ENNReal.ofReal_ne_top hε
@@ -207,6 +207,8 @@ theorem hardy_fderiv_rpow_weight_sharp {p s : ℝ} (hp : 0 < p) {c : ℝ≥0∞}
     rw [← ofReal_norm, norm_div, Real.norm_eq_abs, Real.norm_of_nonneg hp.le,
       ENNReal.ofReal_rpow_of_pos (div_pos hb hp)]
   have hpos : 0 < (|finrank ℝ E + s - p| / p) ^ p := Real.rpow_pos_of_pos (div_pos hb hp) p
+  have hinv : p / |finrank ℝ E + s - p| * (|finrank ℝ E + s - p| / p) = 1 := by
+    rw [div_mul_div_cancel₀ hb.ne', div_self hp.ne']
   calc c * ‖(finrank ℝ E + s - p) / p‖ₑ ^ p
       < ENNReal.ofReal ((p / |finrank ℝ E + s - p|) ^ p) *
           ENNReal.ofReal ((|finrank ℝ E + s - p| / p) ^ p) := by
@@ -214,7 +216,8 @@ theorem hardy_fderiv_rpow_weight_sharp {p s : ℝ} (hp : 0 < p) {c : ℝ≥0∞}
         exact ENNReal.mul_lt_mul_left (ENNReal.ofReal_pos.2 hpos).ne' ENNReal.ofReal_ne_top hc
     _ = 1 := by
         rw [← ENNReal.ofReal_mul (by positivity), ← Real.mul_rpow (by positivity) (by positivity),
-          div_mul_div_cancel₀ hb.ne', div_self hp.ne', Real.one_rpow, ENNReal.ofReal_one]
+          hinv]
+        simp
 
 /-- **There is no Hardy inequality at the critical exponent.** Let `E` be a nontrivial real inner
 product space of finite dimension `n` with an additive Haar measure, and `p > 0` with

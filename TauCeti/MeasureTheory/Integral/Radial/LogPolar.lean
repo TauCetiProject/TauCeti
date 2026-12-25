@@ -50,8 +50,9 @@ theorem lintegral_norm_rpow_neg_finrank_mul_comp_log_norm (μ : Measure E) [μ.I
     {G : ℝ → ℝ≥0∞} (hG : Measurable G) :
     ∫⁻ x, ENNReal.ofReal (‖x‖ ^ (-(finrank ℝ E : ℝ))) * G (Real.log ‖x‖) ∂μ =
       finrank ℝ E * μ (ball 0 1) * ∫⁻ t, G t := by
-  have hcast : ((finrank ℝ E - 1 : ℕ) : ℝ) = finrank ℝ E - 1 := by
+  have hexp : ((finrank ℝ E - 1 : ℕ) : ℝ) + -(finrank ℝ E : ℝ) = -1 := by
     rw [Nat.cast_sub finrank_pos, Nat.cast_one]
+    ring
   rw [lintegral_fun_norm_addHaar (f := fun r ↦ ENNReal.ofReal (r ^ (-(finrank ℝ E : ℝ))) *
     G (Real.log r)) ((measurable_id.pow_const _).ennreal_ofReal.mul (hG.comp Real.measurable_log))]
   congr 1
@@ -59,9 +60,8 @@ theorem lintegral_norm_rpow_neg_finrank_mul_comp_log_norm (μ : Measure E) [μ.I
         (ENNReal.ofReal (r ^ (-(finrank ℝ E : ℝ))) * G (Real.log r))
       = ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal r⁻¹ * G (Real.log r) := by
         refine setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
-        rw [← mul_assoc, ← Real.rpow_natCast, ← ENNReal.ofReal_rpow_add hr, hcast,
-          ← Real.rpow_neg_one]
-        ring_nf
+        rw [← mul_assoc, ← Real.rpow_natCast, ← ENNReal.ofReal_rpow_add hr, hexp,
+          Real.rpow_neg_one]
     _ = ∫⁻ r, G (Real.log r) ∂multHaar := (lintegral_multHaar_eq_setLIntegral _).symm
     _ = ∫⁻ t, G t := by simp [lintegral_multHaar_eq_lintegral_exp]
 
@@ -78,7 +78,17 @@ theorem lintegral_rpow_mul_comp_log_norm_rpow_mul (μ : Measure E) [μ.IsAddHaar
   filter_upwards [μ.ae_ne 0] with x hx
   have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
   have hb : 0 < ‖x‖ ^ b := Real.rpow_pos_of_pos hx' b
-  rw [ENNReal.mul_rpow_eq_ite, ite_eq_right_iff.2 (by simp [hb]), ENNReal.ofReal_rpow_of_pos hb,
-    ← Real.rpow_mul hx'.le, ← hw, ENNReal.ofReal_rpow_add hx', mul_right_comm]
+  -- the power distributes over the product, since the factor `‖x‖ ^ b` is neither `0` nor `∞`
+  have hmul : (ENNReal.ofReal (‖x‖ ^ b) * G (Real.log ‖x‖)) ^ p =
+      G (Real.log ‖x‖) ^ p * ENNReal.ofReal (‖x‖ ^ (b * p)) := by
+    rw [mul_comm (ENNReal.ofReal _), ENNReal.mul_rpow_of_ne_zero_of_ne_top _
+      (ENNReal.ofReal_pos.2 hb).ne' ENNReal.ofReal_ne_top, ENNReal.ofReal_rpow_of_pos hb,
+      ← Real.rpow_mul hx'.le]
+  calc (ENNReal.ofReal (‖x‖ ^ b) * G (Real.log ‖x‖)) ^ p * ENNReal.ofReal (‖x‖ ^ w)
+      = G (Real.log ‖x‖) ^ p *
+          (ENNReal.ofReal (‖x‖ ^ (b * p)) * ENNReal.ofReal (‖x‖ ^ w)) := by rw [hmul, mul_assoc]
+    _ = G (Real.log ‖x‖) ^ p * ENNReal.ofReal (‖x‖ ^ (-(finrank ℝ E : ℝ))) := by
+        rw [← ENNReal.ofReal_rpow_add hx', hw]
+    _ = ENNReal.ofReal (‖x‖ ^ (-(finrank ℝ E : ℝ))) * G (Real.log ‖x‖) ^ p := mul_comm _ _
 
 end TauCeti
