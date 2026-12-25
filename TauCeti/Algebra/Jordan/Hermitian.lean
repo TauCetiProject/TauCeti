@@ -19,10 +19,14 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.Algebra.Quaternion.Basic
 public import TauCeti.Algebra.Ring.IsFormallyReal
+public import TauCeti.LinearAlgebra.FiniteDimensional.SelfAdjoint
+public import TauCeti.LinearAlgebra.Matrix.Hermitian.Coordinates
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.Data.Fintype.Card
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.Tactic.NormNum
+import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Analysis.Matrix.Frobenius
 
 /-!
 # Jordan algebras of Hermitian matrices
@@ -157,34 +161,21 @@ section Jordan
 /-- The explicit inverse `diagonal (fun _ ↦ ⅟2)` of `2` in `Matrix n n K`. -/
 @[instance_reducible]
 def invertibleTwoMatrix (n K : Type*) [Fintype n] [DecidableEq n] [Semiring K]
-    [Invertible (2 : K)] : Invertible (2 : Matrix n n K) where
-  invOf := Matrix.diagonal fun _ : n ↦ ⅟(2 : K)
-  invOf_mul_self := by
-    rw [← Matrix.diagonal_ofNat, diagonal_mul_diagonal]
-    simp [diagonal_one]
-  mul_invOf_self := by
-    rw [← Matrix.diagonal_ofNat, diagonal_mul_diagonal]
-    simp [diagonal_one]
-
-private theorem diagonal_invOf_two_mul_comm {n K : Type*} [Fintype n] [DecidableEq n] [Semiring K]
-    [Invertible (2 : K)] (M : Matrix n n K) :
-    Matrix.diagonal (fun _ : n ↦ ⅟(2 : K)) * M =
-      M * Matrix.diagonal (fun _ : n ↦ ⅟(2 : K)) := by
-  ext i j
-  simp only [diagonal_mul, mul_diagonal]
-  exact (Commute.ofNat_left 2 (M i j)).invOf_left.eq
+    [Invertible (2 : K)] : Invertible (2 : Matrix n n K) :=
+  (Invertible.map (Matrix.scalar n) (2 : K)).copy' 2 (Matrix.diagonal fun _ : n ↦ ⅟(2 : K))
+    (map_ofNat (Matrix.scalar n) 2).symm rfl
 
 /-- The symmetrized product `⅟2 * (A * B + B * A)` of two Hermitian matrices is Hermitian. -/
 theorem isHermitian_symMul {n K : Type*} [Fintype n] [DecidableEq n] [Ring K] [StarRing K]
     [Invertible (2 : K)] {A B : Matrix n n K} (hA : A.IsHermitian) (hB : B.IsHermitian) :
     (Matrix.diagonal (fun _ : n ↦ ⅟(2 : K)) * (A * B + B * A)).IsHermitian := by
+  have hdiag : (Matrix.diagonal fun _ : n ↦ ⅟(2 : K)).IsHermitian :=
+    Matrix.isHermitian_diagonal_of_self_adjoint _
+      (funext fun _ ↦ ((IsSelfAdjoint.invOf_iff (2 : K)).2 (IsSelfAdjoint.ofNat 2)).star_eq)
   rw [Matrix.IsHermitian, conjTranspose_mul, conjTranspose_add, conjTranspose_mul,
-    conjTranspose_mul, hA.eq, hB.eq, diagonal_conjTranspose]
-  have hdiag : Matrix.diagonal (star fun _ : n ↦ ⅟(2 : K)) =
-      Matrix.diagonal fun _ : n ↦ ⅟(2 : K) := by
-    congr 1; ext _
-    exact ((IsSelfAdjoint.invOf_iff (2 : K)).2 (IsSelfAdjoint.ofNat 2)).star_eq
-  rw [hdiag, add_comm (B * A) (A * B), ← diagonal_invOf_two_mul_comm]
+    conjTranspose_mul, hA.eq, hB.eq, hdiag.eq, add_comm (B * A) (A * B)]
+  exact (Matrix.scalar_commute (⅟(2 : K)) (fun r ↦ (Commute.ofNat_left 2 r).invOf_left)
+    (A * B + B * A)).eq.symm
 
 section ToSymAlg
 
@@ -218,6 +209,18 @@ theorem toSymAlg_sub {n K : Type*} [AddCommGroup K] [StarAddMonoid K]
     (A B : HermitianMatrix n K) :
     toSymAlg (A - B) = toSymAlg A - toSymAlg B :=
   SymAlg.sym_sub A.val B.val
+
+@[simp]
+theorem toSymAlg_nsmul {n K : Type*} [AddCommGroup K] [StarAddMonoid K]
+    (k : ℕ) (A : HermitianMatrix n K) :
+    toSymAlg (k • A) = k • toSymAlg A := by
+  rfl
+
+@[simp]
+theorem toSymAlg_zsmul {n K : Type*} [AddCommGroup K] [StarAddMonoid K]
+    (k : ℤ) (A : HermitianMatrix n K) :
+    toSymAlg (k • A) = k • toSymAlg A := by
+  rfl
 
 end ToSymAlg
 
@@ -286,39 +289,28 @@ theorem toSymAlg_mul (A B : HermitianMatrix n K) :
   let _ : Invertible (2 : Matrix n n K) := invertibleTwoMatrix n K
   exact (SymAlg.sym_mul_sym A.val B.val).symm
 
-instance instNonAssocCommRing : NonAssocCommRing (HermitianMatrix n K) where
-  __ := instAddCommGroup
-  one := 1
-  mul := (· * ·)
-  natCast := Nat.cast
-  intCast := Int.cast
-  natCast_zero := ext (by simp)
-  natCast_succ k := ext (by simp)
-  intCast_ofNat k := ext (by simp)
-  intCast_negSucc k := ext (by simp [Int.cast_negSucc])
-  one_mul A := by
-    let _ : Invertible (2 : Matrix n n K) := invertibleTwoMatrix n K
-    exact toSymAlg_injective (by rw [toSymAlg_mul, toSymAlg_one, one_mul])
-  mul_one A := by
-    let _ : Invertible (2 : Matrix n n K) := invertibleTwoMatrix n K
-    exact toSymAlg_injective (by rw [toSymAlg_mul, toSymAlg_one, mul_one])
-  zero_mul A := by
-    let _ : Invertible (2 : Matrix n n K) := invertibleTwoMatrix n K
-    exact toSymAlg_injective (by rw [toSymAlg_mul, toSymAlg_zero, zero_mul])
-  mul_zero A := by
-    let _ : Invertible (2 : Matrix n n K) := invertibleTwoMatrix n K
-    exact toSymAlg_injective (by rw [toSymAlg_mul, toSymAlg_zero, mul_zero])
-  left_distrib A B C := by
-    let _ : Invertible (2 : Matrix n n K) := invertibleTwoMatrix n K
-    exact toSymAlg_injective (by
-      rw [toSymAlg_mul, toSymAlg_add, toSymAlg_add, toSymAlg_mul, toSymAlg_mul, left_distrib])
-  right_distrib A B C := by
-    let _ : Invertible (2 : Matrix n n K) := invertibleTwoMatrix n K
-    exact toSymAlg_injective (by
-      rw [toSymAlg_mul, toSymAlg_add, toSymAlg_add, toSymAlg_mul, toSymAlg_mul, right_distrib])
-  mul_comm A B := by
-    let _ : Invertible (2 : Matrix n n K) := invertibleTwoMatrix n K
-    exact toSymAlg_injective (by rw [toSymAlg_mul, toSymAlg_mul, mul_comm])
+instance instNonAssocCommRing : NonAssocCommRing (HermitianMatrix n K) :=
+  letI : Invertible (2 : Matrix n n K) := invertibleTwoMatrix n K
+  let r := toSymAlg_injective.nonUnitalNonAssocRing toSymAlg toSymAlg_zero toSymAlg_add
+    toSymAlg_mul toSymAlg_neg toSymAlg_sub toSymAlg_nsmul toSymAlg_zsmul
+  let m := toSymAlg_injective.mulOneClass toSymAlg toSymAlg_one toSymAlg_mul
+  let c := toSymAlg_injective.commMagma toSymAlg toSymAlg_mul
+  { __ := instAddCommGroup
+    one := 1
+    mul := (· * ·)
+    zero_mul := r.zero_mul
+    mul_zero := r.mul_zero
+    left_distrib := r.left_distrib
+    right_distrib := r.right_distrib
+    one_mul := m.one_mul
+    mul_one := m.mul_one
+    mul_comm := c.mul_comm
+    natCast := Nat.cast
+    intCast := Int.cast
+    natCast_zero := ext (by simp)
+    natCast_succ k := ext (by simp)
+    intCast_ofNat k := ext (by simp)
+    intCast_negSucc k := ext (by simp [Int.cast_negSucc]) }
 
 instance instIsCommJordan : IsCommJordan (HermitianMatrix n K) where
   lmul_comm_rmul_rmul A B := by
@@ -359,22 +351,12 @@ variable {n K : Type*} [RCLike K]
 theorem im_apply_self (A : HermitianMatrix n K) (i : n) : RCLike.im (A.val i i) = 0 :=
   RCLike.conj_eq_iff_im.mp (A.isHermitian.apply i i)
 
-/-- Diagonal entries of a Hermitian matrix over an `RCLike` field are real. -/
-theorem ofReal_re_apply_self (A : HermitianMatrix n K) (i : n) :
-    ((RCLike.re (A.val i i) : ℝ) : K) = A.val i i :=
-  RCLike.conj_eq_iff_re.mp (A.isHermitian.apply i i)
-
 /-- For a Hermitian matrix over an `RCLike` field, `re (trace (A * A))` equals the sum of squared
 norms of its entries. -/
 theorem re_trace_mul_self [Fintype n] [DecidableEq n] (A : HermitianMatrix n K) :
     RCLike.re (Matrix.trace (A * A).val) = ∑ i, ∑ j, ‖A.val i j‖ ^ 2 := by
-  rw [val_mul_self, Matrix.trace, map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Matrix.diag_apply, Matrix.mul_apply, map_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hij : A.val j i = star (A.val i j) := by
-    simpa [star_star] using congrArg star (A.isHermitian.apply i j)
-  rw [hij, RCLike.star_def, RCLike.mul_conj, ← RCLike.ofReal_pow, RCLike.ofReal_re]
+  have h := Matrix.re_trace_mul_conjTranspose_self A.val
+  rwa [A.isHermitian.eq, ← val_mul_self] at h
 
 instance instIsFormallyRealRCLike [Fintype n] [DecidableEq n] :
     IsFormallyReal (HermitianMatrix n K) := by
@@ -384,17 +366,12 @@ instance instIsFormallyRealRCLike [Fintype n] [DecidableEq n] :
       map_add' := fun A B ↦ by simp [Matrix.trace_add] }
   refine IsFormallyReal.of_map_mul_self_pos f fun A hA ↦ ?_
   change 0 < RCLike.re (Matrix.trace (A * A).val)
-  rw [re_trace_mul_self]
-  have hnonneg : 0 ≤ ∑ i : n, ∑ j : n, ‖A.val i j‖ ^ 2 :=
-    Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
-  refine lt_of_le_of_ne hnonneg fun hzero ↦ hA ?_
-  have hsum := hzero.symm
-  rw [Finset.sum_eq_zero_iff_of_nonneg
-    (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)] at hsum
-  ext i j
-  have hi := hsum i (Finset.mem_univ i)
-  rw [Finset.sum_eq_zero_iff_of_nonneg (fun _ _ ↦ sq_nonneg _)] at hi
-  simpa using hi j (Finset.mem_univ j)
+  have hnonneg : 0 ≤ RCLike.re (Matrix.trace (A * A).val) := by
+    rw [re_trace_mul_self]
+    exact Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+  refine lt_of_le_of_ne hnonneg fun hzero ↦ hA (ext ?_)
+  refine Matrix.re_trace_mul_conjTranspose_self_eq_zero_iff.mp ?_
+  rwa [A.isHermitian.eq, ← val_mul_self, ← eq_comm]
 
 end RCLike
 
@@ -478,49 +455,16 @@ section CoordinatesAndDimension
 
 /-- Linear equivalence decomposing a Hermitian matrix over a linearly ordered index type into its
 self-adjoint diagonal entries and its strict upper-triangular entries. -/
-def coordsEquiv (R : Type*) [CommRing R] [StarRing R] [TrivialStar R]
+def coordsEquiv (R : Type*) [Semiring R] [StarMul R] [TrivialStar R]
     {n K : Type*} [LinearOrder n] [AddCommGroup K] [StarAddMonoid K]
     [Module R K] [StarModule R K] :
-    HermitianMatrix n K ≃ₗ[R] (n → selfAdjoint K) × ({p : n × n // p.fst < p.snd} → K) where
-  toFun A := (fun i ↦ ⟨A.val i i, A.isHermitian.apply i i⟩, fun p ↦ A.val p.val.fst p.val.snd)
-  invFun x :=
-    mk (Matrix.of fun i j ↦
-      if h : i = j then (x.fst i).val
-      else if hlt : i < j then x.snd ⟨(i, j), hlt⟩
-      else star (x.snd ⟨(j, i), lt_of_le_of_ne (not_lt.mp hlt) (Ne.symm h)⟩)) (by
-      rw [Matrix.IsHermitian]
-      ext i j
-      simp only [conjTranspose_apply, Matrix.of_apply]
-      rcases lt_trichotomy i j with hlt | rfl | hgt
-      · have hne1 : j ≠ i := ne_of_gt hlt
-        have hlt1 : ¬ j < i := not_lt.mpr (le_of_lt hlt)
-        have hne2 : i ≠ j := ne_of_lt hlt
-        simp [hne1, hlt1, hne2, hlt]
-      · simp [(x.fst i).property.star_eq]
-      · have hne1 : j ≠ i := ne_of_lt hgt
-        have hne2 : i ≠ j := ne_of_gt hgt
-        have hlt2 : ¬ i < j := not_lt.mpr (le_of_lt hgt)
-        simp [hne1, hgt, hne2, hlt2])
-  left_inv A := by
-    ext i j
-    simp only [val_mk, Matrix.of_apply]
-    rcases lt_trichotomy i j with hlt | rfl | hgt
-    · simp [ne_of_lt hlt, hlt]
-    · simp
-    · simp [ne_of_gt hgt, not_lt.mpr (le_of_lt hgt), A.isHermitian.apply i j]
-  right_inv x := by
-    refine Prod.ext ?_ ?_
-    · ext i; simp [val_mk]
-    · ext p
-      have hlt : p.val.fst < p.val.snd := p.property
-      simp [val_mk, ne_of_lt hlt, hlt]
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+    HermitianMatrix n K ≃ₗ[R] (n → selfAdjoint K) × ({p : n × n // p.1 < p.2} → K) :=
+  Matrix.selfAdjointCoordinatesEquiv R
 
-instance instModuleFinite {R n K : Type*} [Field R] [StarRing R] [TrivialStar R] [Finite n]
-    [AddCommGroup K] [StarAddMonoid K] [Module R K] [StarModule R K] [Module.Finite R K] :
-    Module.Finite R (HermitianMatrix n K) :=
-  Module.Finite.of_injective (toMatrixLinearMap R) (toMatrixLinearMap_injective R)
+instance instModuleFinite {R n K : Type*} [Ring R] [IsNoetherianRing R] [StarMul R] [TrivialStar R]
+    [Finite n] [AddCommGroup K] [StarAddMonoid K] [Module R K] [StarModule R K]
+    [Module.Finite R K] : Module.Finite R (HermitianMatrix n K) :=
+  inferInstanceAs (Module.Finite R (selfAdjoint (Matrix n n K)))
 
 /-- General dimension formula for `HermitianMatrix (Fin m) K` over a field `R` with trivial star. -/
 theorem finrank_eq (R : Type*) [Field R] [StarRing R] [TrivialStar R]
@@ -528,11 +472,8 @@ theorem finrank_eq (R : Type*) [Field R] [StarRing R] [TrivialStar R]
     [Module R K] [StarModule R K] [Module.Finite R K] :
     Module.finrank R (HermitianMatrix (Fin m) K) =
       m * Module.finrank R (selfAdjoint K) + Module.finrank R K * (m * (m - 1) / 2) := by
-  have : Module.Finite R (selfAdjoint K) :=
-    Module.Finite.of_injective (selfAdjoint.submodule R K).subtype Subtype.coe_injective
-  have hcard : Fintype.card {p : Fin m × Fin m // p.fst < p.snd} = m * (m - 1) / 2 := by
-    rw [Fintype.card_subtype, Fintype.card_product_filter_lt, Fintype.card_fin,
-      Nat.choose_two_right]
+  have hcard : Fintype.card (FinStrictUpper m) = m * (m - 1) / 2 :=
+    (card_finStrictUpper m).trans (Nat.choose_two_right m)
   rw [(coordsEquiv R (n := Fin m) (K := K)).finrank_eq, Module.finrank_prod,
     Module.finrank_pi_fintype, Module.finrank_pi_fintype]
   simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, Fintype.card_fin,
@@ -552,14 +493,7 @@ theorem finrank_eq_of_finrank_selfAdjoint_eq_one (R : Type*) [Field R] [StarRing
 /-- The self-adjoint elements of an `RCLike` field form a `1`-dimensional real vector space. -/
 theorem finrank_selfAdjoint_rclike (K : Type*) [RCLike K] :
     Module.finrank ℝ (selfAdjoint K) = 1 := by
-  let e : selfAdjoint K ≃ₗ[ℝ] ℝ :=
-    { toFun := fun x ↦ RCLike.re x.val
-      invFun := fun r ↦ ⟨(r : K), by rw [selfAdjoint.mem_iff, RCLike.star_def, RCLike.conj_ofReal]⟩
-      left_inv := fun x ↦ Subtype.ext (RCLike.conj_eq_iff_re.mp x.property)
-      right_inv := fun r ↦ RCLike.ofReal_re r
-      map_add' := fun x y ↦ map_add RCLike.re x.val y.val
-      map_smul' := fun r x ↦ by simp [RCLike.smul_re] }
-  rw [e.finrank_eq, Module.finrank_self]
+  rw [(RCLike.selfAdjointEquivReal K).finrank_eq, Module.finrank_self]
 
 /-- The self-adjoint quaternions form a `1`-dimensional real vector space. -/
 theorem finrank_selfAdjoint_quaternion :

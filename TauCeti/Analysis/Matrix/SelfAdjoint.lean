@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
+public import TauCeti.LinearAlgebra.Matrix.Hermitian.Coordinates
 public import Mathlib.Algebra.Star.UnitaryStarAlgAut
 public import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
@@ -267,34 +268,15 @@ determine the matrix by conjugate reflection. -/
 def selfAdjointCoordinates :
     selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜) ≃L[ℝ] SelfAdjointCoordinates n 𝕜 :=
   LinearEquiv.toContinuousLinearEquiv
-    { selfAdjointCoordinatesLinearMap.toLinearMap.comp (selfAdjoint.submodule ℝ _).subtype with
-      invFun := fun x ↦ ⟨Matrix.of fun i j ↦
-        if hij : i < j then x.2 ⟨(i, j), hij⟩
-        else if hji : j < i then star (x.2 ⟨(j, i), hji⟩)
-        else (x.1 i : 𝕜), by
-          refine Matrix.IsHermitian.ext fun i j ↦ ?_
-          rcases lt_trichotomy i j with h | rfl | h
-          · simp [h, h.not_gt]
-          · simp
-          · simp [h, h.not_gt]⟩
-      left_inv := fun A ↦ Subtype.ext (by
-        ext i j
-        rcases lt_trichotomy i j with h | rfl | h
-        · simp [h]
-        · simpa using RCLike.conj_eq_iff_re.mp ((selfAdjoint.isHermitian_coe A).apply i i)
-        · simpa [h, h.not_gt] using (selfAdjoint.isHermitian_coe A).apply i j)
-      right_inv := fun x ↦ by
-        apply Prod.ext
-        · funext i
-          simp
-        · funext ij
-          simp [ij.property] }
+    ((Matrix.selfAdjointCoordinatesEquiv ℝ (n := Fin n) (K := 𝕜)).trans
+      (LinearEquiv.prodCongr (LinearEquiv.piCongrRight fun _ ↦ RCLike.selfAdjointEquivReal 𝕜)
+        (LinearEquiv.refl ℝ _)))
 
 /-- Evaluating the self-adjoint coordinate equivalence uses the ambient coordinate map. -/
 theorem selfAdjointCoordinates_apply
     (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)) :
-    selfAdjointCoordinates A = selfAdjointCoordinatesLinearMap (A : Matrix (Fin n) (Fin n) 𝕜) :=
-  (rfl)
+    selfAdjointCoordinates A = selfAdjointCoordinatesLinearMap (A : Matrix (Fin n) (Fin n) 𝕜) := by
+  ext <;> simp [selfAdjointCoordinates]
 
 /-- The inverse coordinate map restores the real diagonal. -/
 @[simp] theorem coe_selfAdjointCoordinates_symm_apply_diag
@@ -312,7 +294,7 @@ theorem selfAdjointCoordinates_apply
 @[simp] theorem coe_selfAdjointCoordinates_symm_apply_of_gt
     (x : SelfAdjointCoordinates n 𝕜) {i j : Fin n} (h : j < i) :
     (selfAdjointCoordinates.symm x : Matrix (Fin n) (Fin n) 𝕜) i j = star (x.2 ⟨(j, i), h⟩) := by
-  simp [selfAdjointCoordinates, h, h.not_gt]
+  simp [selfAdjointCoordinates, h]
 
 /-- The self-adjoint diagonal matrix with the given real diagonal entries, as the matrix whose
 diagonal coordinates are these entries and whose strict upper coordinates vanish. -/
