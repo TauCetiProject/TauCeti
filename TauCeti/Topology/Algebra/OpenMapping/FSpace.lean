@@ -72,6 +72,8 @@ the image of `(0, 1)` is not open.
   `LinearMap.continuous_of_seq_closed_graph_of_hasZeroSequenceOfUnits`: the closed graph theorem,
   bundled as `ContinuousLinearMap.ofIsClosedGraphOfHasZeroSequenceOfUnits` and
   `ContinuousLinearMap.ofSeqClosedGraphOfHasZeroSequenceOfUnits`.
+* `LinearMap.continuous_of_injective_comp_eq`: a linear map is continuous as soon as its composite
+  with an injective continuous map into a Hausdorff space is.
 
 ## References
 
@@ -313,6 +315,22 @@ theorem LinearMap.continuous_of_seq_closed_graph_of_hasZeroSequenceOfUnits (f : 
     exact (hφg n).symm
   rw [hcomp]
   exact (continuous_snd.tendsto _).comp hφ
+
+/-- **Continuity through an injective continuous map.** Let `e` be a linear map between complete
+uniform additive groups with countably generated neighbourhoods of zero, with a `T₀` source, and let
+`f : E → X` and `g : F → X` be continuous maps into a Hausdorff space with `g` injective and
+`g ∘ e = f`. Then `e` is continuous, when the scalar ring has a sequence of units tending to zero:
+its graph is the closed set of pairs `(x, y)` with `g y = f x`. In particular this applies to linear
+maps between Banach spaces over a nontrivially normed field. -/
+theorem LinearMap.continuous_of_injective_comp_eq {X : Type*} [TopologicalSpace X] [T2Space X]
+    (e : E →ₗ[R] F) {f : E → X} {g : F → X} (hf : Continuous f) (hg : Continuous g)
+    (hg_inj : Injective g) (h : ∀ x, g (e x) = f x) : Continuous e := by
+  refine e.continuous_of_isClosed_graph_of_hasZeroSequenceOfUnits ?_
+  have : (e.graph : Set (E × F)) = {q | g q.2 = f q.1} := by
+    ext q
+    simp only [SetLike.mem_coe, LinearMap.mem_graph_iff, Set.mem_ofPred_eq, ← h q.1, hg_inj.eq_iff]
+  rw [this]
+  exact isClosed_eq (hg.comp continuous_snd) (hf.comp continuous_fst)
 
 namespace ContinuousLinearMap
 
