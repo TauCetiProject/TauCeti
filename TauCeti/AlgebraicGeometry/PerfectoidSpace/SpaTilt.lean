@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Perturbation
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.PseudoUniformizer
 import TauCeti.RingTheory.Perfectoid.Integral.Approximation
 import TauCeti.RingTheory.Perfectoid.Pair
+import TauCeti.RingTheory.Perfectoid.UniformTilt.OfHom
 import TauCeti.RingTheory.Perfectoid.UniformTilt.Pair.Theta.Basic
 import TauCeti.RingTheory.Perfectoid.UniformTilt.Tate
 import TauCeti.RingTheory.Valuation.Basic
@@ -79,8 +80,11 @@ and the denominator of a rational subset can be replaced by elements in the imag
   `Spa(B, B⁺)`, for an arbitrary element of a perfectoid Tate ring `B`, with
   `TauCeti.PerfectoidSpace.exists_mem_tilt_plus_forall_valuation_sub_coeff_zero_le` and
   `TauCeti.PerfectoidSpace.exists_forall_valuation_sub_coeff_zero_lt_max` for elements of `B⁺`.
-* `TauCeti.PerfectoidSpace.exists_rationalSubset_pair_coeff_zero_eq`: a rational subset with two
-  numerators, one of them a unit, is defined by elements in the image of `♯`.
+* `TauCeti.PerfectoidSpace.exists_rationalSubset_insert_image_coeff_zero_eq`: in a rational subset
+  with a unit `c` among its numerators, the other numerators and the denominator can be replaced
+  by elements in the image of `♯`, keeping `c`;
+  `TauCeti.PerfectoidSpace.exists_rationalSubset_pair_coeff_zero_eq` is the case of one other
+  numerator.
 * `TauCeti.PerfectoidSpace.exists_spaTilt_preimage_rationalSubset_eq`,
   `TauCeti.PerfectoidSpace.image_preimage_spaTilt_spaRationalFamily`: for a perfectoid Tate ring
   `B`, every rational subset of `Spa(B, B⁺)` is the preimage of a rational subset of `Spa(B♭, B♭⁺)`.
@@ -237,16 +241,6 @@ section Perfectoid
 
 variable [IsPerfectoidTateRing p B]
 
-omit [CompleteSpace B] [T2Space B] [IsUniform B] [IsTateRing (uniformTilt p B)]
-  [IsPerfectoidTateRing p B] [IsUniformAddGroup B] [IsTateRing B] hp [IsTopologicalRing B] in
-/-- For a continuous valuation `v` on `B`, multiplication by `v p` strictly decreases a maximum with
-the value of a unit. -/
-private theorem valuation_natCast_mul_max_lt {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
-    {v : Valuation B Γ₀} (hv : v.IsContinuous) {c : B} (hc : IsUnit c) (γ : Γ₀) :
-    v p * max γ (v c) < max γ (v c) :=
-  mul_lt_of_lt_one_left (lt_max_of_lt_right (pos_iff_ne_zero.mpr (hc.map v).ne_zero))
-    (hv.lt_one_of_isTopologicallyNilpotent Fact.out)
-
 /-- **The approximation lemma on `Spa(B, B⁺)` for elements of `B⁺`** (Scholze, *Perfectoid spaces*,
 Corollary 6.7 (i)). Let `B` be a perfectoid Tate ring, `a ∈ B⁺` and `c` a unit of `B`. There is
 `b ∈ B♭⁺` with `x(a - b♯) ≤ x(p) · max(x(b♯), x(c))` at every point `x` of `Spa(B, B⁺)`. -/
@@ -300,9 +294,11 @@ theorem exists_forall_valuation_sub_coeff_zero_lt_max (P : Pair B) {a c : B} (ha
       x.valuation (a - uniformTilt.coeff p B 0 b) <
         max (x.valuation (uniformTilt.coeff p B 0 b)) (x.valuation c) := by
   obtain ⟨b, hb, h⟩ := exists_mem_tilt_plus_forall_valuation_sub_coeff_zero_le (p := p) P ha hc
-  exact ⟨b, hb, fun x hx ↦ (h x hx).trans_lt (valuation_natCast_mul_max_lt
-    ((isContinuous_def x).mp ((mem_spa_iff _ _).mp hx).1) hc _)⟩
+  refine ⟨b, hb, fun x hx ↦ (h x hx).trans_lt ?_⟩
+  have hv : x.valuation.IsContinuous := (isContinuous_def x).mp ((mem_spa_iff _ _).mp hx).1
+  exact hv.map_mul_max_lt_of_isTopologicallyNilpotent Fact.out (hc.map _).ne_zero _
 
+omit [IsTateRing (uniformTilt p B)] in
 /-- **The approximation lemma on `Spa(B, B⁺)`** (Scholze, *Perfectoid spaces*, Corollary 6.7 (i);
 Kedlaya–Liu, *Relative p-adic Hodge theory II*, Lemma 3.2.7). Let `B` be a perfectoid Tate ring,
 `a ∈ B` and `c` a unit of `B`, for instance a power of a pseudouniformiser. There is `b ∈ B♭` with
@@ -314,6 +310,8 @@ theorem exists_forall_valuation_sub_coeff_zero_le (P : Pair B) (a : B) {c : B} (
           x.valuation p * max (x.valuation a) (x.valuation c) ∧
         max (x.valuation (uniformTilt.coeff p B 0 b)) (x.valuation c) =
           max (x.valuation a) (x.valuation c) := by
+  have : IsTateRing (uniformTilt p B) :=
+    (RingHom.id B).isTateRing_uniformTilt (p := p) continuous_id
   -- scale `a` into `B⁺` by a power of `ϖ♯`, for a pseudouniformiser `ϖ` of `B♭`
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := uniformTilt p B)
   have hϖ' := uniformTilt.isPseudoUniformizer_iff_coeff_zero.mp hϖ
@@ -332,35 +330,47 @@ theorem exists_forall_valuation_sub_coeff_zero_le (P : Pair B) (a : B) {c : B} (
     refine le_of_mul_le_mul_right ?_ hpos
     rw [mul_assoc, ← max_mul_mul_right, ← map_mul, ← map_mul, ← map_mul, sub_mul, ← hbw]
     exact hb x hx
-  have hlt := h.trans_lt (valuation_natCast_mul_max_lt
-    ((isContinuous_def x).mp ((mem_spa_iff _ _).mp hx).1) hc _)
+  have hv : x.valuation.IsContinuous := (isContinuous_def x).mp ((mem_spa_iff _ _).mp hx).1
+  have hlt := h.trans_lt
+    (hv.map_mul_max_lt_of_isTopologicallyNilpotent Fact.out (hc.map _).ne_zero _)
   have hmax : max (x.valuation (uniformTilt.coeff p B 0 (b * w))) (x.valuation c) =
-      max (x.valuation a) (x.valuation c) := by
-    by_cases hca : x.valuation c ≤ x.valuation a ∨
-        x.valuation c ≤ x.valuation (uniformTilt.coeff p B 0 (b * w))
-    · rw [x.valuation.map_eq_of_sub_lt_max hlt hca]
-    · rw [not_or, not_le, not_le] at hca
-      rw [max_eq_right hca.1.le, max_eq_right hca.2.le]
+      max (x.valuation a) (x.valuation c) := eq_of_forall_ge_iff fun d ↦ by
+    rw [max_le_iff, max_le_iff]
+    exact and_congr_left fun hd ↦ (x.valuation.map_le_iff_of_sub_lt_max hlt hd).symm
   exact ⟨hmax ▸ h, hmax⟩
 
 open scoped Classical in
-/-- **Rational subsets with two numerators, one of them a unit, are defined by sharps** (Scholze,
-*Perfectoid spaces*, Corollary 6.7). Let `B` be a perfectoid Tate ring, `f, h ∈ B` and `c` a unit of
-`B`. There are `a, b ∈ B♭` such that `x(f) ≤ x(h)` and `x(c) ≤ x(h)` hold at a point `x` of
-`Spa(B, B⁺)` if and only if `x(a♯) ≤ x(b♯)` and `x(c) ≤ x(b♯)` hold there. -/
+omit [IsTateRing (uniformTilt p B)] in
+/-- **The non-unit data of a rational subset `R((T ∪ {c}) / s)`, `c` a unit, can be replaced by
+sharps** (Scholze, *Perfectoid spaces*, Corollary 6.7). Let `B` be a perfectoid Tate ring and `c` a
+unit of `B`. There is a map `g : B → B♭` with `R((g(T)♯ ∪ {c}) / g(s)♯) = R((T ∪ {c}) / s)` in
+`Spa(B, B⁺)` for every finite set `T ⊆ B` and every `s ∈ B`. -/
+theorem exists_rationalSubset_insert_image_coeff_zero_eq (P : Pair B) {c : B} (hc : IsUnit c) :
+    ∃ g : B → uniformTilt p B, ∀ (T : Finset B) (s : B),
+      rationalSubset P.plus (insert c (T.image (uniformTilt.coeff p B 0 ∘ g)))
+          (uniformTilt.coeff p B 0 (g s)) =
+        rationalSubset P.plus (insert c T) s := by
+  choose g hg using fun a : B ↦ exists_forall_valuation_sub_coeff_zero_le (p := p) P a hc
+  refine ⟨g, fun T s ↦ rationalSubset_insert_image_eq_of_valuation_sub_lt_max P.plus T s c
+    (uniformTilt.coeff p B 0 ∘ g) fun x hx a _ ↦ ?_⟩
+  obtain ⟨hle, hmax⟩ := hg a x hx
+  have hv : x.valuation.IsContinuous := (isContinuous_def x).mp ((mem_spa_iff _ _).mp hx).1
+  rw [Function.comp_apply, hmax]
+  exact hle.trans_lt
+    (hv.map_mul_max_lt_of_isTopologicallyNilpotent Fact.out (hc.map _).ne_zero _)
+
+open scoped Classical in
+omit [IsTateRing (uniformTilt p B)] in
+/-- **`R({c, f} / h) = R({c, a♯} / b♯)` for a unit `c`** (Scholze, *Perfectoid spaces*,
+Corollary 6.7). Let `B` be a perfectoid Tate ring, `f, h ∈ B` and `c` a unit of `B`. There are
+`a, b ∈ B♭` such that `x(f) ≤ x(h)` and `x(c) ≤ x(h)` hold at a point `x` of `Spa(B, B⁺)` if and
+only if `x(a♯) ≤ x(b♯)` and `x(c) ≤ x(b♯)` hold there. -/
 theorem exists_rationalSubset_pair_coeff_zero_eq (P : Pair B) (f h : B) {c : B} (hc : IsUnit c) :
     ∃ a b : uniformTilt p B,
       rationalSubset P.plus {c, uniformTilt.coeff p B 0 a} (uniformTilt.coeff p B 0 b) =
         rationalSubset P.plus {c, f} h := by
-  choose g hg using fun a : B ↦ exists_forall_valuation_sub_coeff_zero_le (p := p) P a hc
-  refine ⟨g f, g h, ?_⟩
-  rw [← rationalSubset_insert_image_eq_of_valuation_sub_lt_max P.plus {f} h c
-    (uniformTilt.coeff p B 0 ∘ g) fun x hx a _ ↦ ?_, Finset.image_singleton]
-  · rfl
-  · obtain ⟨hle, hmax⟩ := hg a x hx
-    rw [Function.comp_apply, hmax]
-    exact hle.trans_lt (valuation_natCast_mul_max_lt
-    ((isContinuous_def x).mp ((mem_spa_iff _ _).mp hx).1) hc _)
+  obtain ⟨g, hg⟩ := exists_rationalSubset_insert_image_coeff_zero_eq (p := p) P hc
+  exact ⟨g f, g h, by simpa only [Finset.image_singleton, Function.comp_apply] using hg {f} h⟩
 
 open scoped Classical in
 /-- **Every rational subset of `Spa(B, B⁺)` is the preimage of a rational subset of
