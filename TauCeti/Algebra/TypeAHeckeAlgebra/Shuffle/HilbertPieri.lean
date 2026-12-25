@@ -10,6 +10,7 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.Shuffle.Pieri
 import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Star
 import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.Algebra.DirectSum.Component
+import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 
 /-!
 # Orthogonal Pieri decomposition on the Hilbert shuffle
@@ -62,12 +63,11 @@ theorem orthogonalFamily_range_shuffleHilbertRep_seminormalCentralIdempotent
       (fun Λ => Submodule.subtypeₗᵢ _) := by
   classical
   apply OrthogonalFamily.of_pairwise
+  apply LinearMap.IsSymmetric.pairwise_isOrtho_range
+  · intro Λ
+    exact (isSymmetricProjection_shuffleHilbertRep_seminormalCentralIdempotent hn hρ Λ).isSymmetric
   intro Λ Μ hΛΜ
-  simp only [Function.onFun, Submodule.isOrtho_iff_inner_eq]
-  rintro _ ⟨f, rfl⟩ _ ⟨g, rfl⟩
-  rw [(isSymmetricProjection_shuffleHilbertRep_seminormalCentralIdempotent hn hρ Λ).isSymmetric]
-  simp only [← mul_apply_eq_comp, ← map_mul, seminormalCentralIdempotent_mul, ite_eq_right hΛΜ,
-    map_zero, LinearMap.zero_apply, inner_zero_right]
+  rw [← map_mul, seminormalCentralIdempotent_mul, ite_eq_right hΛΜ, map_zero]
 
 open scoped Classical in
 /-- The Young summands of a positive-real Hilbert shuffle of a seminormal simple have dimension
