@@ -326,7 +326,8 @@ theorem exists_jet_eq_and_apply_eqOn_of_isMonic {r : ℕ}
     (fun z _ ↦ congrFun ((isMonic_iff R).mp hmonic) z) hR hq hz₀ v₀
 
 /-- Two solutions of a locally monic Serre equation `R y = q`, holomorphic on an open
-preconnected set `U` with holomorphic lower coefficients, are equal on `U` when their initial Serre jets agree at one point of `U`. -/
+preconnected set `U` with holomorphic lower coefficients, are equal on `U` when their initial
+Serre jets agree at one point of `U`. -/
 theorem eqOn_of_jet_eq {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ) (q : ℍ → ℂ)
     {U : Set ℍ} (hU : IsOpen U) (hUconn : IsPreconnected U)
     (hR : ∀ j : Fin (r + 1), MDiff[U] (R.coeff j.castSucc))

@@ -111,7 +111,8 @@ private theorem normalizedDerivOfComplex_serreIter_one (k : ℤ) (y : ℍ → �
     apply UpperHalfPlane.mdifferentiableAt_iff.mpr
     apply (SerreDerivative.analyticAt_normalizedDerivOfComplex_comp_ofComplex z.im_pos
       (Complex.analyticAt_iff_eventually_differentiableAt.mpr
-        ((TauCeti.UpperHalfPlane.differentiableOn_comp_ofComplex_image hy).eventually_differentiableAt
+        ((TauCeti.UpperHalfPlane.differentiableOn_comp_ofComplex_image
+          hy).eventually_differentiableAt
           ((UpperHalfPlane.isOpenEmbedding_coe.isOpenMap U hU).mem_nhds
             ⟨z, hz, rfl⟩)))).differentiableAt
   let c : ℂ := (k : ℂ) * 12⁻¹
