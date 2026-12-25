@@ -11,10 +11,11 @@ import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 /-!
 # Square-function norms of Lᵖ tuples
 
-The square function of a finite tuple in `Lᵖ` has finite norm and vanishes exactly when the
-whole tuple vanishes. These facts allow optimal simultaneous square-function constants to be
-recovered from ratios, including zero tuples and infinite constants. The spatial measure is
-arbitrary, and the finiteness statement includes the essential-supremum endpoint.
+The square function of a finite tuple in `Lᵖ` has finite norm. At a positive exponent its norm
+vanishes exactly when the whole tuple vanishes. These facts allow optimal simultaneous
+square-function constants to be recovered from ratios, including zero tuples and infinite
+constants. The spatial measure is arbitrary, and the finiteness statement includes the
+essential-supremum endpoint.
 -/
 
 public section
@@ -48,11 +49,11 @@ theorem squareFunctionNorm_ne_top (x : ι → Lp E s μ) :
 /-- At a positive exponent the square function norm of an `Lˢ` tuple vanishes exactly when
 every entry vanishes. -/
 @[simp]
-theorem squareFunctionNorm_eq_zero_iff [Fact (1 ≤ s)] (x : ι → Lp E s μ) :
+theorem squareFunctionNorm_eq_zero_iff (hs : s ≠ 0) (x : ι → Lp E s μ) :
     squareFunctionNorm μ s (fun i ↦ x i) = 0 ↔ x = 0 := by
   refine ⟨fun h ↦ funext fun i ↦ ?_, fun h ↦ ?_⟩
-  · apply eNorm_eq_zero.1
-    rw [Lp.eNorm_def]
+  · apply Lp.eq_zero_iff_ae_eq_zero.2
+    apply (eLpNorm_eq_zero_iff hs).1
     exact nonpos_iff_eq_zero.1
       ((eLpNorm_le_squareFunctionNorm _ i (Lp.aestronglyMeasurable (x i))).trans_eq h)
   · subst x
