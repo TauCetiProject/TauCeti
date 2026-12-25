@@ -450,7 +450,9 @@ theorem exists_trivializationGenerator_eq_smul {W : X.Opens} (i : W ⟶ U)
   simp [s]
 
 include hU in
-/-- On the common domain, a section is a multiple of the restricted basis section. -/
+/-- Given a trivialization on a dense open `U`, each section over a nonempty open `V`
+is a regular multiple of the chosen basis section after restricting both to some
+nonempty open contained in `U` and `V`. -/
 theorem exists_restrict_eq_smul_trivializationGenerator {V : X.Opens} [Nonempty V]
     (s : Γ(M, V)) :
     ∃ (W : X.Opens) (_ : Nonempty W) (i : W ⟶ V) (j : W ⟶ U) (r : Γ(X, W)),

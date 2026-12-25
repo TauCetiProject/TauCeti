@@ -10,9 +10,9 @@ public import TauCeti.AlgebraicGeometry.Modules.RationalEmbedding
 /-!
 # Rescaling a rational trivialization of a line bundle
 
-Every unit of the generic stalk can be used to change the coordinates of a line bundle.
-Represent its inverse by a unit on a nonempty open and multiply the original basis by
-that unit on the common domain.
+Every unit of the generic stalk occurs as the rational coordinate of a local basis
+section. For any such unit `c`, there is also a rational trivialization in which the
+coordinates of all sections are `c` times their original coordinates.
 -/
 
 public section
