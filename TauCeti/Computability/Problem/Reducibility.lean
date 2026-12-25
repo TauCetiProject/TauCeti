@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.Problem.Basic
-public import TauCeti.Computability.SingleOracle.Code
-public import TauCeti.Computability.SingleOracle.Substitution.Basic
+public import TauCeti.Computability.SingleOracle.Characteristic
 public import TauCeti.SecondOrderArithmetic.OmegaModels.TuringIdeal
-import TauCeti.Computability.Primrec.Basic
-import TauCeti.Data.PFun.Basic
 
 /-!
 # Reducibilities between instance–solution problems
@@ -31,19 +28,18 @@ effectiveness-based reducibilities, together with a fifth semantic reducibility 
   `Y'` alone;
 * `OmegaModelReducible P Q` (`P ≤_ω Q`): every Turing ideal modelling `Q` also models `P`.
 
-Uniform reductions are stated via `ComputesCharFun O Φ Y`, meaning that the single-oracle program
-`Φ` computes the characteristic oracle `Y.oracle` relative to `O`. The file supplies the basic
-combinators for `ComputesCharFun` (identity, substitution, projection from and construction of
-parity joins), proves that all five relations are preorders with the expected implications
-`≤_sW → ≤_W → ≤_c → ≤_ω` and `≤_sW → ≤_sc → ≤_c`, characterizes `Problem.id` and `Problem.tj`
-via the complexity predicates of `TauCeti.Computability.Problem.Basic`, records how `≤_c` and
-`≤_ω` preserve totality and those predicates, and establishes `Problem.id ≤_sW Problem.tj` and
-`¬Problem.tj ≤_ω Problem.id`.
+Uniform reductions are stated via `TauCeti.Oracle.Single.ComputesCharFun` from
+`TauCeti.Computability.SingleOracle.Characteristic`. The file proves that all five relations are
+preorders with the expected implications `≤_sW → ≤_W → ≤_c → ≤_ω` and `≤_sW → ≤_sc → ≤_c`,
+provides mixed-reducibility `Trans` instances for calculation chains across distinct
+reducibilities, characterizes `Problem.id` and `Problem.tj` via the complexity predicates of
+`TauCeti.Computability.Problem.Basic`, records that `≤_ω` preserves totality downward while `≤_c`
+preserves admitting computable solutions, low solutions, and cone avoidance downward and coding the
+jump upward (via `ComputableReducible.exists_instance_of_turingReducible`), and establishes
+`Problem.id ≤_sW Problem.tj` and `¬Problem.tj ≤_ω Problem.id`.
 
 ## Main definitions
 
-* `TauCeti.ReverseMathematics.ComputesCharFun`: a single-oracle program computes a set's
-  characteristic oracle relative to an oracle.
 * `TauCeti.ReverseMathematics.ComputableReducible` (`≤_c`),
   `TauCeti.ReverseMathematics.StrongComputableReducible` (`≤_sc`),
   `TauCeti.ReverseMathematics.WeihrauchReducible` (`≤_W`),
@@ -57,7 +53,8 @@ via the complexity predicates of `TauCeti.Computability.Problem.Basic`, records 
 
 ## Main results
 
-* `IsPreorder` instances for all five reducibilities.
+* `IsPreorder` instances for all five reducibilities, and mixed-reducibility `Trans` instances for
+  every ordered pair of distinct reducibilities.
 * `StrongWeihrauchReducible.weihrauchReducible`,
   `StrongWeihrauchReducible.strongComputableReducible`,
   `WeihrauchReducible.computableReducible`,
@@ -68,6 +65,7 @@ via the complexity predicates of `TauCeti.Computability.Problem.Basic`, records 
   `codesJump_iff_tj_computableReducible`: characterizations of `Problem.id` and `Problem.tj`.
 * `OmegaModelReducible.isTotal`,
   `ComputableReducible.admitsComputableSolutions`,
+  `ComputableReducible.exists_instance_of_turingReducible`,
   `ComputableReducible.codesJump`,
   `ComputableReducible.admitsLowSolutions`,
   `ComputableReducible.admitsConeAvoidance`: preservation of totality and complexity predicates.
@@ -85,86 +83,6 @@ public section
 open TauCeti.Oracle.Single TauCeti.SecondOrderArithmetic
 
 namespace TauCeti.ReverseMathematics
-
-/-! ### Characteristic-oracle computation -/
-
-/-- The single-oracle program `Φ` computes the characteristic oracle of `Y` relative to `O`. -/
-def ComputesCharFun (O : ℕ →. ℕ) (Φ : Code) (Y : Set ℕ) : Prop :=
-  Code.eval O Φ = Y.oracle
-
-/-- Unfolding characterization of `ComputesCharFun`. -/
-theorem computesCharFun_iff {O : ℕ →. ℕ} {Φ : Code} {Y : Set ℕ} :
-    ComputesCharFun O Φ Y ↔ Code.eval O Φ = Y.oracle :=
-  Iff.rfl
-
-/-- The `oracle` instruction computes any set relative to its own oracle. -/
-@[simp]
-theorem computesCharFun_oracle (X : Set ℕ) : ComputesCharFun X.oracle Code.oracle X :=
-  Code.eval_oracle
-
-/-- Composition of characteristic-oracle computations via query substitution. -/
-theorem ComputesCharFun.subst {O : ℕ →. ℕ} {Φ Ψ : Code} {X Y : Set ℕ}
-    (hΦ : ComputesCharFun O Φ X) (hΨ : ComputesCharFun X.oracle Ψ Y) :
-    ComputesCharFun O (Ψ.subst Φ) Y := by
-  rw [computesCharFun_iff, Code.eval_subst, hΦ, hΨ]
-
-/-- A set computed by a single-oracle program relative to `O` is Turing reducible to `O`. -/
-theorem ComputesCharFun.turingReducible {O : ℕ →. ℕ} {Φ : Code} {Y : Set ℕ}
-    (h : ComputesCharFun O Φ Y) : TuringReducible Y.oracle O :=
-  Code.turingReducible_iff_exists_code.2 ⟨Φ, h⟩
-
-/-- A program relative to a fixed oracle computes at most one set. -/
-theorem ComputesCharFun.unique {O : ℕ →. ℕ} {Φ : Code} {X Y : Set ℕ}
-    (hX : ComputesCharFun O Φ X) (hY : ComputesCharFun O Φ Y) : X = Y :=
-  Set.oracle_injective (hX.symm.trans hY)
-
-/-- There is a single program extracting the left component from any parity join `A ⊕ B`. -/
-theorem exists_code_computesCharFun_join_left :
-    ∃ c : Code, ∀ A B : Set ℕ, ComputesCharFun (A.join B).oracle c A := by
-  classical
-  obtain ⟨d, hd⟩ := Code.exists_code_of_computable (g := fun n => 2 * n)
-    (Primrec.nat_mul.comp (Primrec.const 2) Primrec.id).to_comp
-  refine ⟨.comp .oracle d, fun A B => funext fun n => ?_⟩
-  rw [Code.eval_comp_oracle (hd _ n), Set.oracle_apply, Set.oracle_apply]
-  congr 1
-  simp [Set.indicator_apply]
-
-/-- There is a single program extracting the right component from any parity join `A ⊕ B`. -/
-theorem exists_code_computesCharFun_join_right :
-    ∃ c : Code, ∀ A B : Set ℕ, ComputesCharFun (A.join B).oracle c B := by
-  classical
-  obtain ⟨d, hd⟩ := Code.exists_code_of_computable (g := fun n => 2 * n + 1)
-    (Primrec.succ.comp (Primrec.nat_mul.comp (Primrec.const 2) Primrec.id)).to_comp
-  refine ⟨.comp .oracle d, fun A B => funext fun n => ?_⟩
-  rw [Code.eval_comp_oracle (hd _ n), Set.oracle_apply, Set.oracle_apply]
-  congr 1
-  simp [Set.indicator_apply]
-
-/-- There is a uniform program combinator computing the parity join `A ⊕ B` from programs
-computing `A` and `B` relative to the same oracle. -/
-theorem exists_code_computesCharFun_join :
-    ∃ f : Code → Code → Code,
-      ∀ (O : ℕ →. ℕ) (c₁ c₂ : Code) (A B : Set ℕ),
-        ComputesCharFun O c₁ A → ComputesCharFun O c₂ B →
-          ComputesCharFun O (f c₁ c₂) (A.join B) := by
-  classical
-  obtain ⟨h, hh⟩ := Code.exists_code_of_computable (g := fun n => n / 2)
-    (Primrec.nat_div.comp Primrec.id (Primrec.const 2)).to_comp
-  obtain ⟨s, hs⟩ := Code.exists_code_of_computable Primrec.unpair_parity_select.to_comp
-  refine ⟨fun c₁ c₂ => .comp s (.pair (.pair .left .right) (.pair (.comp c₁ h) (.comp c₂ h))),
-    fun O c₁ c₂ A B h₁ h₂ => funext fun n => ?_⟩
-  have he₁ : Code.eval O (.comp c₁ h) n = Part.some (A.indicator 1 (n / 2)) := by
-    rw [Code.eval_comp, hh, PFun.some_bind, h₁, Set.oracle_apply]
-  have he₂ : Code.eval O (.comp c₂ h) n = Part.some (B.indicator 1 (n / 2)) := by
-    rw [Code.eval_comp, hh, PFun.some_bind, h₂, Set.oracle_apply]
-  have hp : Code.eval O (.pair (.comp c₁ h) (.comp c₂ h)) n =
-      Part.some (Nat.pair (A.indicator 1 (n / 2)) (B.indicator 1 (n / 2))) := by
-    rw [Code.eval_pair_of_left_eq_some he₁, he₂, Part.map_some]
-  rw [Code.eval_comp_pair (Code.eval_pair_left_right n ▸ Part.mem_some n) (hp ▸ Part.mem_some _),
-    hs, Set.oracle_apply]
-  congr 1
-  rcases Nat.mod_two_eq_zero_or_one n with hn | hn <;>
-    simp [hn, Set.indicator_apply, Set.mem_join]
 
 /-! ### The five reducibilities and their equivalences -/
 
@@ -266,7 +184,7 @@ abbrev OmegaModelEquivalent (P Q : Problem) : Prop :=
 
 /-! ### Preorder laws -/
 
-@[refl]
+@[refl, simp]
 protected theorem ComputableReducible.refl (P : Problem) : P ≤_c P :=
   fun X hX => ⟨X, hX, TuringReducible.refl _, fun Y hY => ⟨Y, hY, Set.turingReducible_join_right⟩⟩
 
@@ -290,7 +208,7 @@ instance : IsPreorder Problem ComputableReducible where
   refl := .refl
   trans _ _ _ := ComputableReducible.trans
 
-@[refl]
+@[refl, simp]
 protected theorem StrongComputableReducible.refl (P : Problem) : P ≤_sc P :=
   fun X hX => ⟨X, hX, TuringReducible.refl _, fun Y hY => ⟨Y, hY, TuringReducible.refl _⟩⟩
 
@@ -312,7 +230,7 @@ instance : IsPreorder Problem StrongComputableReducible where
   refl := .refl
   trans _ _ _ := StrongComputableReducible.trans
 
-@[refl]
+@[refl, simp]
 protected theorem WeihrauchReducible.refl (P : Problem) : P ≤_W P := by
   obtain ⟨cR, hcR⟩ := exists_code_computesCharFun_join_right
   exact ⟨.oracle, cR, fun X hX =>
@@ -343,7 +261,7 @@ instance : IsPreorder Problem WeihrauchReducible where
   refl := .refl
   trans _ _ _ := WeihrauchReducible.trans
 
-@[refl]
+@[refl, simp]
 protected theorem StrongWeihrauchReducible.refl (P : Problem) : P ≤_sW P :=
   ⟨.oracle, .oracle, fun X hX =>
     ⟨X, hX, computesCharFun_oracle X, fun Y hY => ⟨Y, hY, computesCharFun_oracle Y⟩⟩⟩
@@ -368,7 +286,7 @@ instance : IsPreorder Problem StrongWeihrauchReducible where
   refl := .refl
   trans _ _ _ := StrongWeihrauchReducible.trans
 
-@[refl]
+@[refl, simp]
 protected theorem OmegaModelReducible.refl (P : Problem) : P ≤_ω P :=
   fun _ _ h => h
 
@@ -433,6 +351,68 @@ theorem ComputableReducible.omegaModelReducible {P Q : Problem} (h : P ≤_c Q) 
   obtain ⟨Y, hY, hYred⟩ := hback Y' hY'
   exact ⟨Y, hY, hS.mem_of_turingReducible_join hXS hY'S hYred⟩
 
+/-! ### Mixed-reducibility transitivity instances -/
+
+instance : Trans StrongWeihrauchReducible WeihrauchReducible WeihrauchReducible where
+  trans h₁ h₂ := h₁.weihrauchReducible.trans h₂
+
+instance : Trans WeihrauchReducible StrongWeihrauchReducible WeihrauchReducible where
+  trans h₁ h₂ := h₁.trans h₂.weihrauchReducible
+
+instance : Trans StrongWeihrauchReducible StrongComputableReducible StrongComputableReducible where
+  trans h₁ h₂ := h₁.strongComputableReducible.trans h₂
+
+instance : Trans StrongComputableReducible StrongWeihrauchReducible StrongComputableReducible where
+  trans h₁ h₂ := h₁.trans h₂.strongComputableReducible
+
+instance : Trans StrongWeihrauchReducible ComputableReducible ComputableReducible where
+  trans h₁ h₂ := h₁.weihrauchReducible.computableReducible.trans h₂
+
+instance : Trans ComputableReducible StrongWeihrauchReducible ComputableReducible where
+  trans h₁ h₂ := h₁.trans h₂.weihrauchReducible.computableReducible
+
+instance : Trans StrongWeihrauchReducible OmegaModelReducible OmegaModelReducible where
+  trans h₁ h₂ := h₁.weihrauchReducible.computableReducible.omegaModelReducible.trans h₂
+
+instance : Trans OmegaModelReducible StrongWeihrauchReducible OmegaModelReducible where
+  trans h₁ h₂ := h₁.trans h₂.weihrauchReducible.computableReducible.omegaModelReducible
+
+instance : Trans WeihrauchReducible StrongComputableReducible ComputableReducible where
+  trans h₁ h₂ := h₁.computableReducible.trans h₂.computableReducible
+
+instance : Trans StrongComputableReducible WeihrauchReducible ComputableReducible where
+  trans h₁ h₂ := h₁.computableReducible.trans h₂.computableReducible
+
+instance : Trans WeihrauchReducible ComputableReducible ComputableReducible where
+  trans h₁ h₂ := h₁.computableReducible.trans h₂
+
+instance : Trans ComputableReducible WeihrauchReducible ComputableReducible where
+  trans h₁ h₂ := h₁.trans h₂.computableReducible
+
+instance : Trans WeihrauchReducible OmegaModelReducible OmegaModelReducible where
+  trans h₁ h₂ := h₁.computableReducible.omegaModelReducible.trans h₂
+
+instance : Trans OmegaModelReducible WeihrauchReducible OmegaModelReducible where
+  trans h₁ h₂ := h₁.trans h₂.computableReducible.omegaModelReducible
+
+instance : Trans StrongComputableReducible ComputableReducible ComputableReducible where
+  trans h₁ h₂ := h₁.computableReducible.trans h₂
+
+instance : Trans ComputableReducible StrongComputableReducible ComputableReducible where
+  trans h₁ h₂ := h₁.trans h₂.computableReducible
+
+instance : Trans StrongComputableReducible OmegaModelReducible OmegaModelReducible where
+  trans h₁ h₂ := h₁.computableReducible.omegaModelReducible.trans h₂
+
+instance : Trans OmegaModelReducible StrongComputableReducible OmegaModelReducible where
+  trans h₁ h₂ := h₁.trans h₂.computableReducible.omegaModelReducible
+
+instance : Trans ComputableReducible OmegaModelReducible OmegaModelReducible where
+  trans h₁ h₂ := h₁.omegaModelReducible.trans h₂
+
+instance : Trans OmegaModelReducible ComputableReducible OmegaModelReducible where
+  trans h₁ h₂ := h₁.trans h₂.omegaModelReducible
+
 /-! ### Preservation of totality and complexity predicates -/
 
 /-- `ω`-model reducibility preserves totality downward. -/
@@ -449,32 +429,41 @@ theorem ComputableReducible.admitsComputableSolutions {P Q : Problem} (h : P ≤
   obtain ⟨Y, hY, hYred⟩ := hback Y' hY'
   exact ⟨Y, hY, hYred.trans (Set.join_turingReducible (TuringReducible.refl _) (hY'X'.trans hX'X))⟩
 
+/-- Relativized solution transport under computable reducibility: if `P ≤_c Q` and `X` is an
+`A`-computable `P`-instance, then there is an `A`-computable `Q`-instance `X'` such that every
+solution `Y'` to `X'` yields a solution `Y` to `X` with `Y ⊕ A ≤_T Y' ⊕ A`. -/
+theorem ComputableReducible.exists_instance_of_turingReducible {P Q : Problem} (h : P ≤_c Q)
+    {A X : Set ℕ} (hX : X ∈ P.instances) (hXA : TuringReducible X.oracle A.oracle) :
+    ∃ X' ∈ Q.instances, TuringReducible X'.oracle A.oracle ∧
+      ∀ Y' ∈ Q.solutions X', ∃ Y ∈ P.solutions X,
+        TuringReducible (Y.join A).oracle (Y'.join A).oracle := by
+  obtain ⟨X', hX', hX'X, hback⟩ := h X hX
+  refine ⟨X', hX', hX'X.trans hXA, fun Y' hY' => ?_⟩
+  obtain ⟨Y, hY, hYred⟩ := hback Y' hY'
+  exact ⟨Y, hY, Set.join_turingReducible
+    (hYred.trans (Set.join_turingReducible
+      (hXA.trans Set.turingReducible_join_right) Set.turingReducible_join_left))
+    Set.turingReducible_join_right⟩
+
 /-- Computable reducibility preserves coding the jump upward. -/
 theorem ComputableReducible.codesJump {P Q : Problem} (h : P ≤_c Q) (hP : P.CodesJump) :
     Q.CodesJump := by
   rw [Problem.codesJump_iff] at hP ⊢
   intro A
   obtain ⟨X, hX, hXA, hsol⟩ := hP A
-  obtain ⟨X', hX', hX'X, hback⟩ := h X hX
-  refine ⟨X', hX', hX'X.trans hXA, fun Y' hY' => ?_⟩
-  obtain ⟨Y, hY, hYred⟩ := hback Y' hY'
-  refine (hsol Y hY).trans (Set.join_turingReducible ?_ Set.turingReducible_join_right)
-  exact hYred.trans (Set.join_turingReducible
-    (hXA.trans Set.turingReducible_join_right) Set.turingReducible_join_left)
+  obtain ⟨X', hX', hX'A, hback⟩ := h.exists_instance_of_turingReducible hX hXA
+  refine ⟨X', hX', hX'A, fun Y' hY' => ?_⟩
+  obtain ⟨Y, hY, hYA⟩ := hback Y' hY'
+  exact (hsol Y hY).trans hYA
 
 /-- Computable reducibility preserves admitting low solutions downward. -/
 theorem ComputableReducible.admitsLowSolutions {P Q : Problem} (h : P ≤_c Q)
     (hQ : Q.AdmitsLowSolutions) : P.AdmitsLowSolutions := by
   rw [Problem.admitsLowSolutions_iff] at hQ ⊢
   intro A X hX hXA
-  obtain ⟨X', hX', hX'X, hback⟩ := h X hX
-  obtain ⟨Y', hY', hY'low⟩ := hQ A X' hX' (hX'X.trans hXA)
-  obtain ⟨Y, hY, hYred⟩ := hback Y' hY'
-  have hYA : TuringReducible (Y.join A).oracle (Y'.join A).oracle :=
-    Set.join_turingReducible
-      (hYred.trans (Set.join_turingReducible
-        (hXA.trans Set.turingReducible_join_right) Set.turingReducible_join_left))
-      Set.turingReducible_join_right
+  obtain ⟨X', hX', hX'A, hback⟩ := h.exists_instance_of_turingReducible hX hXA
+  obtain ⟨Y', hY', hY'low⟩ := hQ A X' hX' hX'A
+  obtain ⟨Y, hY, hYA⟩ := hback Y' hY'
   exact ⟨Y, hY, (Set.turingReducible_jump_jump hYA).trans hY'low⟩
 
 /-- Computable reducibility preserves admitting cone avoidance downward. -/
@@ -482,13 +471,10 @@ theorem ComputableReducible.admitsConeAvoidance {P Q : Problem} (h : P ≤_c Q)
     (hQ : Q.AdmitsConeAvoidance) : P.AdmitsConeAvoidance := by
   rw [Problem.admitsConeAvoidance_iff] at hQ ⊢
   intro A C X hCA hX hXA
-  obtain ⟨X', hX', hX'X, hback⟩ := h X hX
-  obtain ⟨Y', hY', hY'avoid⟩ := hQ A C X' hCA hX' (hX'X.trans hXA)
-  obtain ⟨Y, hY, hYred⟩ := hback Y' hY'
-  refine ⟨Y, hY, fun hC => hY'avoid (hC.trans (Set.join_turingReducible ?_
-    Set.turingReducible_join_right))⟩
-  exact hYred.trans (Set.join_turingReducible
-    (hXA.trans Set.turingReducible_join_right) Set.turingReducible_join_left)
+  obtain ⟨X', hX', hX'A, hback⟩ := h.exists_instance_of_turingReducible hX hXA
+  obtain ⟨Y', hY', hY'avoid⟩ := hQ A C X' hCA hX' hX'A
+  obtain ⟨Y, hY, hYA⟩ := hback Y' hY'
+  exact ⟨Y, hY, fun hC => hY'avoid (hC.trans hYA)⟩
 
 /-! ### Universal characterizations and separation of `Problem.id` and `Problem.tj` -/
 
@@ -538,24 +524,20 @@ theorem codesJump_iff_tj_computableReducible {P : Problem} :
 
 /-- The identity problem strongly Weihrauch-reduces to the Turing jump problem. -/
 theorem id_strongWeihrauchReducible_tj : Problem.id ≤_sW Problem.tj := by
-  classical
   obtain ⟨p, hp⟩ := Code.exists_forall_eval_eq_of_partrec Nat.Partrec.ppred
   let q : Code := .comp p .oracle
-  obtain ⟨Ψ, hΨ⟩ := Code.exists_code_of_computable (g := fun x => q.haltingIndex x)
+  obtain ⟨Ψ, hΨ⟩ := exists_code_computesCharFun_preimage (f := fun x => q.haltingIndex x)
     (Code.primrec₂_haltingIndex.comp (Primrec.const q) Primrec.id).to_comp
-  refine ⟨.oracle, .comp .oracle Ψ, fun X _ =>
+  refine ⟨.oracle, Ψ, fun X _ =>
     ⟨X, by simp, computesCharFun_oracle X, fun Y hY => ⟨X, Problem.mem_solutions_id.2 rfl, ?_⟩⟩⟩
   rw [Problem.mem_solutions_tj.1 hY]
-  funext x
-  rw [Code.eval_comp_oracle (hΨ _ x), Set.oracle_apply, Set.oracle_apply,
-    Set.indicator_apply, Set.indicator_apply]
-  have hmem : q.haltingIndex x ∈ X.jump ↔ x ∈ X := by
-    rw [Set.mem_jump, Code.ofNat_haltingIndex, Code.eval_fixInput]
+  have h := hΨ X.jump
+  rwa [show (fun x => q.haltingIndex x) ⁻¹' X.jump = X from Set.ext fun x => by
+    rw [Set.mem_preimage, Set.mem_jump, Code.ofNat_haltingIndex, Code.eval_fixInput]
     have hq : Code.eval X.oracle q x = X.oracle x >>= fun m => (Nat.ppred m : Part ℕ) := by
       rw [Code.eval_comp, Code.eval_oracle, hp]
     rw [hq]
-    by_cases hx : x ∈ X <;> simp [hx, Option.isSome_iff_exists, Nat.ppred_eq_some]
-  simp [hmem]
+    by_cases hx : x ∈ X <;> simp [hx, Option.isSome_iff_exists, Nat.ppred_eq_some]] at h
 
 /-- The Turing jump problem does not `ω`-model reduce to the identity problem: the computable
 sets `REC` form a Turing ideal satisfying `Problem.id` but not `Problem.tj`. -/
