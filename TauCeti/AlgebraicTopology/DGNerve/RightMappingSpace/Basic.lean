@@ -658,23 +658,18 @@ private theorem chainVal_map {m : ℕ} (σ : Simplex R C (n + 1))
   have hiff : (#((S.map Fin.castSuccEmb).image β) = #(S.map Fin.castSuccEmb) ∧
       (S.map Fin.castSuccEmb).image β ⊆ Ioo (β i.castSucc) (β (Fin.last (m + 1)))) ↔
       #((insert i S).image α) = #(insert i S) := by
-    rw [himage, card_map, card_map, hβ, hβl, card_image_iff, card_image_iff, coe_insert,
-      Set.injOn_insert (by simpa using hi)]
+    rw [himage, card_map, card_map, hβ, hβl, Fin.map_castSuccEmb_subset_Ioo_last_iff,
+      card_image_iff, card_image_iff, coe_insert, Set.injOn_insert (by simpa using hi)]
     refine and_congr Iff.rfl ⟨fun h ⟨s, hs, hs'⟩ ↦ ?_, fun h t ht ↦ ?_⟩
-    · have := mem_Ioo.1 (h (mem_map_of_mem _ (mem_image_of_mem α hs)))
-      simp only [Fin.castSuccEmb_apply, Fin.castSucc_lt_castSucc_iff] at this
-      exact this.1.ne' hs'
-    · obtain ⟨u, hu, rfl⟩ := mem_map.1 ht
-      obtain ⟨s, hs, rfl⟩ := mem_image.1 hu
-      refine mem_Ioo.2 ⟨Fin.castSucc_lt_castSucc_iff.2 (lt_of_le_of_ne
-        (α.monotone (mem_Ioi.1 (hS hs)).le) fun h' ↦ h ⟨s, hs, h'.symm⟩), Fin.castSucc_lt_last _⟩
+    · exact (mem_Ioi.1 (h (mem_image_of_mem α hs))).ne' hs'
+    · obtain ⟨s, hs, rfl⟩ := mem_image.1 ht
+      exact mem_Ioi.2 (lt_of_le_of_ne (α.monotone (mem_Ioi.1 (hS hs)).le)
+        fun h' ↦ h ⟨s, hs, h'.symm⟩)
   by_cases hinj : #((insert i S).image α) = #(insert i S)
   · have hcard : #(S.image α) = #S := card_image_iff.2
       ((card_image_iff.1 hinj).mono (coe_subset.2 (subset_insert i S)))
-    have hSα : S.image α ⊆ Ioi (α i) := fun s hs ↦ by
-      obtain ⟨t, ht, rfl⟩ := mem_image.1 hs
-      have := hiff.2 hinj |>.2 (mem_image_of_mem β (mem_map_of_mem _ ht))
-      simpa [hβ, hβl, Fin.castSucc_lt_castSucc_iff] using (mem_Ioo.1 this).1
+    have hSα : S.image α ⊆ Ioi (α i) := by
+      simpa only [himage, hβ, hβl, Fin.map_castSuccEmb_subset_Ioo_last_iff] using (hiff.2 hinj).2
     rw [ite_eq_left hinj, image_insert, chainVal_insert hX hY _ hSα, hcard,
       ← lastCol_eq hX hY _ hSα rfl (Fin.castSucc_lt_last _).le
         (Fin.map_castSuccEmb_subset_Ioo_last_iff.2 hSα) (by rwa [card_map, hcard]) rfl,

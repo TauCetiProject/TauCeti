@@ -139,7 +139,7 @@ last object. -/
 private def Coherences.lastColumn {X : Fin (n + 2) → C} (f : Coherences R X) :
     CoconeCoherences R (X ∘ Fin.castSucc) (X (Fin.last (n + 1))) := fun i S d hS hd ↦
   f i.castSucc (Fin.last (n + 1)) (S.image Fin.castSucc) d (Fin.le_last _)
-    (Fin.image_castSucc_subset_Ioo_last_iff.2 hS)
+    (Fin.finsetImage_castSucc_subset_Ioo_last_iff.2 hS)
     ((add_card_image_eq_zero_iff (Fin.castSucc_injective _)).2 hd)
 
 private theorem Coherences.lastColumn_apply {X : Fin (n + 2) → C} (f : Coherences R X)
@@ -246,7 +246,7 @@ private theorem dgDifferential_snocCoh (i j : Fin (n + 2)) (S : Finset (Fin (n +
       rw [boundary_image_castSucc_last _ hT hd', snocCoh_comap,
         ← (snocCoh f g).lastColumn_apply hT hd', snocCoh_lastColumn, hg]
   | cast j =>
-    obtain ⟨i, T, rfl, rfl, hij', hT⟩ := Fin.exists_image_castSucc_eq_of_subset_Ioo hij hS
+    obtain ⟨i, T, rfl, rfl, hij', hT⟩ := Fin.exists_finsetImage_castSucc_eq_of_subset_Ioo hij hS
     have hd' : d + #T = 0 := (add_card_image_eq_zero_iff (Fin.castSucc_injective _)).1 hd
     rw [← Coherences.comap_apply (snocCoh f g) Fin.strictMono_castSucc hij' hT hd',
       ← boundary_comap (snocCoh f g) Fin.strictMono_castSucc hij' hT hd', snocCoh_comap]
@@ -451,7 +451,7 @@ theorem ofSimplex_toSimplex (c : Cocone x Y) :
     ofSimplex c.toSimplex c.toSimplex_map_castSucc c.toSimplex_obj_last = c := by
   ext i S d hS hd
   exact eq_of_heq ((ofSimplex_coh_heq _ _ _ hS hd (Fin.le_last _)
-    (Fin.image_castSucc_subset_Ioo_last_iff.2 hS)
+    (Fin.finsetImage_castSucc_subset_Ioo_last_iff.2 hS)
     ((add_card_image_eq_zero_iff (Fin.castSucc_injective _)).2 hd)).trans
       (c.toSimplex_coh_last_heq hS hd _ _ _))
 
@@ -600,8 +600,9 @@ private theorem extendLast_condition_iff (α : Fin (m + 1) →o Fin (n + 1)) {i 
       (S.image Fin.castSucc).image (extendLast α) ⊆
         Ioo (extendLast α i.castSucc) (extendLast α (Fin.last (m + 1)))) ↔
       #(S.image α) = #S ∧ S.image α ⊆ Ioi (α i) := by
-  rw [Fin.card_image_image_castSucc (extendLast_castSucc α),
-    Fin.image_image_castSucc_subset_Ioo_last_iff (extendLast_castSucc α) (extendLast_last α),
+  rw [Fin.card_finsetImage_finsetImage_castSucc (extendLast_castSucc α),
+    Fin.finsetImage_finsetImage_castSucc_subset_Ioo_last_iff (extendLast_castSucc α)
+      (extendLast_last α),
     card_image_of_injective _ (Fin.castSucc_injective _)]
 
 /-- Where `α` is injective on `S` with image after `α i`, the coherence of the restricted cocone
@@ -612,12 +613,12 @@ theorem map_coh_eq_coh (c : Cocone x Y) (α : Fin (m + 1) →o Fin (n + 1)) {i :
     (c.map α).coh i S d hS hd = c.coh (α i) (S.image α) d h.2 (by rw [h.1]; exact hd) := by
   have hd' : d + #(S.image α) = 0 := by rw [h.1]; exact hd
   refine eq_of_heq ((ofSimplex_coh_heq _ _ _ hS hd (Fin.le_last _)
-    (Fin.image_castSucc_subset_Ioo_last_iff.2 hS)
+    (Fin.finsetImage_castSucc_subset_Ioo_last_iff.2 hS)
     ((add_card_image_eq_zero_iff (Fin.castSucc_injective _)).2 hd)).trans ?_)
   rw [Simplex.map_coh, Simplex.mapCoh_eq_coh _ _ ((extendLast_condition_iff α).2 h)]
   exact (c.toSimplex.coh_heq (extendLast_castSucc α i) (extendLast_last α)
     (image_comm (extendLast_castSucc α)) (h₁' := Fin.le_last _)
-    (h₂' := Fin.image_castSucc_subset_Ioo_last_iff.2 h.2)
+    (h₂' := Fin.finsetImage_castSucc_subset_Ioo_last_iff.2 h.2)
     (h₃' := (add_card_image_eq_zero_iff (Fin.castSucc_injective _)).2 hd')).trans
       (c.toSimplex_coh_last_heq h.2 hd' _ _ _)
 
@@ -628,7 +629,7 @@ theorem map_coh_eq_zero (c : Cocone x Y) (α : Fin (m + 1) →o Fin (n + 1)) {i 
     (h : ¬ (#(S.image α) = #S ∧ S.image α ⊆ Ioi (α i))) :
     (c.map α).coh i S d hS hd = 0 := by
   refine ofSimplex_coh_eq_zero _ _ _ hS hd (h₁ := Fin.le_last _)
-    (h₂ := Fin.image_castSucc_subset_Ioo_last_iff.2 hS)
+    (h₂ := Fin.finsetImage_castSucc_subset_Ioo_last_iff.2 hS)
     (h₃ := (add_card_image_eq_zero_iff (Fin.castSucc_injective _)).2 hd) ?_
   rw [Simplex.map_coh]
   exact Simplex.mapCoh_eq_zero _ _ (mt (extendLast_condition_iff α).1 h)
@@ -697,7 +698,7 @@ theorem ofComposableArrows_coh_of_ne_empty {i : Fin (n + 1)} {S : Finset (Fin (n
     {hS : S ⊆ Ioi i} {hd : d + #S = 0} (h : S ≠ ∅) :
     (ofComposableArrows F g).coh i S d hS hd = 0 :=
   ofSimplex_coh_eq_zero _ _ _ hS hd (h₁ := Fin.le_last _)
-    (h₂ := Fin.image_castSucc_subset_Ioo_last_iff.2 hS)
+    (h₂ := Fin.finsetImage_castSucc_subset_Ioo_last_iff.2 hS)
     (h₃ := (add_card_image_eq_zero_iff (Fin.castSucc_injective _)).2 hd)
     (Simplex.ofComposableArrows_coh_of_ne_empty _ (by rwa [Ne, image_eq_empty]))
 

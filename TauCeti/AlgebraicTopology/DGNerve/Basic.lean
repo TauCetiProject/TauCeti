@@ -769,7 +769,7 @@ theorem ext_castSucc_last {y y' : Simplex R C (n + 1)}
       rw [y.coh_self, y'.coh_self, hlast]
     | cast i => exact hcoh i S d hij hS hd
   | cast j =>
-    obtain ⟨i, T, rfl, rfl, hij', hT⟩ := Fin.exists_image_castSucc_eq_of_subset_Ioo hij hS
+    obtain ⟨i, T, rfl, rfl, hij', hT⟩ := Fin.exists_finsetImage_castSucc_eq_of_subset_Ioo hij hS
     have hd' : d + #T = 0 := (add_card_image_eq_zero_iff (Fin.castSucc_injective _)).1 hd
     have key (z : Simplex R C (n + 1)) := z.map_coh_of_strictMono
       Fin.castSuccOrderEmb.toOrderHom Fin.strictMono_castSucc hij' hT hd' hS
