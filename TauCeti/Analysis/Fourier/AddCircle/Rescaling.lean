@@ -19,6 +19,8 @@ every period with the same constant.
 
 ## Main results
 
+* `AddCircle.toCircle_equivAddCircle`: the canonical map to the unit circle is invariant under
+  rescaling.
 * `AddCircle.fourier_equivAddCircle`: the mode `fourier n` is invariant under rescaling.
 * `AddCircle.measurePreserving_equivAddCircle`: rescaling preserves normalized Haar measure.
 -/
@@ -29,17 +31,30 @@ open MeasureTheory
 
 namespace AddCircle
 
+/-- The canonical map to the unit circle is invariant under a change of period. -/
+@[simp]
+theorem toCircle_equivAddCircle {T T' : ℝ} (hT : T ≠ 0) (hT' : T' ≠ 0) (x : AddCircle T) :
+    toCircle (equivAddCircle T T' hT hT' x) = toCircle x := by
+  induction x using QuotientAddGroup.induction_on with | H t => ?_
+  rw [equivAddCircle_apply_mk, toCircle_apply_mk, toCircle_apply_mk]
+  congr 1
+  field_simp
+
+/-- The canonical map to the unit circle is invariant under a change of period, at an integer
+multiple. This is `AddCircle.fourier_equivAddCircle` in the form to which `simp` brings it. -/
+@[simp]
+theorem toCircle_zsmul_equivAddCircle {T T' : ℝ} (hT : T ≠ 0) (hT' : T' ≠ 0) (n : ℤ)
+    (x : AddCircle T) :
+    toCircle (n • equivAddCircle T T' hT hT' x) = toCircle (n • x) := by
+  rw [← map_zsmul, toCircle_equivAddCircle]
+
 /-- The Fourier modes are invariant under a change of period: `fourier n` on `AddCircle T'` pulls
-back along the rescaling `AddCircle T ≃+ AddCircle T'` to `fourier n` on `AddCircle T`. -/
+back along the rescaling `AddCircle T ≃+ AddCircle T'` to `fourier n` on `AddCircle T`. This is not
+a `simp` lemma, since `AddCircle.fourier_apply` rewrites its left-hand side; `simp` proves it with
+`AddCircle.toCircle_zsmul_equivAddCircle`. -/
 theorem fourier_equivAddCircle {T T' : ℝ} (hT : T ≠ 0) (hT' : T' ≠ 0) (n : ℤ) (x : AddCircle T) :
     fourier n (equivAddCircle T T' hT hT' x) = fourier n x := by
-  induction x using QuotientAddGroup.induction_on with | H t => ?_
-  rw [equivAddCircle_apply_mk, fourier_coe_apply, fourier_coe_apply]
-  congr 1
-  have hT₁ : (T : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hT
-  have hT₂ : (T' : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hT'
-  push_cast
-  field_simp
+  simp
 
 variable {T T' : ℝ} [hT : Fact (0 < T)] [hT' : Fact (0 < T')]
 
