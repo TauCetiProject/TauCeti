@@ -19,6 +19,12 @@ under `TauCeti.Probability.markovChainLaw`. In particular,
 `ProbabilityTheory.Kernel.meanHittingTime_le_meanCoverTime` bounds the mean time to
 hit a target state by the mean time to cover the target set.
 
+One plus the cover time of a nonempty target counts the positions of the path that are needed to
+visit the target: `Finset.natCast_lt_coverTime_add_one_iff` shows that it exceeds `t` exactly when
+the first `t` positions miss a target state. If the positions are independent, a union bound over
+the missed states gives `Finset.measureReal_lt_coverTime_add_one_le`, the tail bound of the coupon
+collector's problem with unequal probabilities.
+
 Along a path, `Finset.isStoppingTime_coverTime` shows that the cover time is a stopping time, and
 `Finset.exists_mem_coverTime_eq` that the cover time of a nonempty set is the first hitting time of
 one of its states.
@@ -96,6 +102,47 @@ first hitting time of the inserted state. -/
   rw [lt_top_iff_ne_top, ne_eq, coverTime_eq_top_iff]
   push Not
   rfl
+
+/-- Counting visited times instead of the last of them: `t` is smaller than one plus the cover time
+of a nonempty target exactly when the first `t` positions of the path miss some target state. -/
+theorem natCast_lt_coverTime_add_one_iff {A : Finset S} (hA : A.Nonempty) {ω : ℕ → S} {t : ℕ} :
+    (t : WithTop ℕ) < coverTime A ω + 1 ↔ ∃ y ∈ A, ∀ s < t, ω s ≠ y := by
+  cases t with
+  | zero => simpa using hA.exists_mem
+  | succ t =>
+    rw [Nat.cast_succ, WithTop.add_lt_add_iff_right WithTop.one_ne_top, ← not_le, coverTime_le_iff]
+    push Not
+    refine exists_congr fun y ↦ and_congr_right fun _ ↦ ?_
+    rw [← not_le, Nat.cast_withTop, Function.hittingAfter_le_iff]
+    simp
+
+/-- **The union bound for the cover time by independent draws.** Let `J 0, J 1, …` be independent,
+and suppose that each of them is equal to `y` with probability at least `p y`, for every state `y`
+of a nonempty target `A`. Then one plus the cover time of `A` exceeds `t`, that is, the first `t`
+draws miss some state of `A`, with probability at most `∑ y ∈ A, (1 - p y) ^ t`. -/
+theorem measureReal_lt_coverTime_add_one_le [MeasurableSpace S] {A : Finset S} (hA : A.Nonempty)
+    (hmeas : ∀ y ∈ A, MeasurableSet ({y} : Set S)) {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} {J : ℕ → Ω → S} (hJ : ∀ n, AEMeasurable (J n) P) (hindep : iIndepFun J P)
+    {p : S → ℝ} (hp : ∀ n, ∀ y ∈ A, p y ≤ P.real (J n ⁻¹' {y})) (t : ℕ) :
+    P.real {ω | (t : WithTop ℕ) < coverTime A (fun n ↦ J n ω) + 1} ≤ ∑ y ∈ A, (1 - p y) ^ t := by
+  have := hindep.isProbabilityMeasure
+  have hset : {ω | (t : WithTop ℕ) < coverTime A (fun n ↦ J n ω) + 1} =
+      ⋃ y ∈ A, ⋂ s ∈ range t, J s ⁻¹' {y}ᶜ := by
+    ext ω
+    simp [natCast_lt_coverTime_add_one_iff hA]
+  rw [hset]
+  refine (measureReal_biUnion_finset_le _ _).trans (sum_le_sum fun y hy ↦ ?_)
+  -- The draws miss `y` independently, each with probability at most `1 - p y`.
+  have hmiss (s : ℕ) : P.real (J s ⁻¹' {y}ᶜ) ≤ 1 - p y := by
+    rw [Set.preimage_compl,
+      probReal_compl_eq_one_sub₀ ((hJ s).nullMeasurableSet_preimage (hmeas y hy))]
+    exact sub_le_sub_left (hp s y hy) 1
+  calc P.real (⋂ s ∈ range t, J s ⁻¹' {y}ᶜ) = ∏ s ∈ range t, P.real (J s ⁻¹' {y}ᶜ) := by
+        simp only [measureReal_def]
+        rw [hindep.meas_biInter fun s _ ↦ ⟨_, (hmeas y hy).compl, rfl⟩, ENNReal.toReal_prod]
+    _ ≤ ∏ _s ∈ range t, (1 - p y) :=
+        prod_le_prod₀ (fun _ _ ↦ measureReal_nonneg) fun s _ ↦ hmiss s
+    _ = (1 - p y) ^ t := by rw [prod_const, card_range]
 
 /-- The cover time is measurable if each singleton in the target is measurable. -/
 theorem measurable_coverTime [MeasurableSpace S] {A : Finset S}
