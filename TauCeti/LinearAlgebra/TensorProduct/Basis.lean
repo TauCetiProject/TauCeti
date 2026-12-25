@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
@@ -52,6 +53,10 @@ consists of pure tensors.
 * `TensorProduct.forall_lTensor_eq_zero_iff_mem_range`: for projective `M`, the common kernel of
   the maps `1 ⊗ f_j` is `M ⊗ ⋂ ker f_j`.
 * `Module.Basis.baseChange_reindex`: scalar extension of a basis commutes with reindexing it.
+* `Module.Basis.baseChange_prod`: scalar extension of a product basis is transported to
+  the product of the scalar-extended bases by `TensorProduct.prodRight`.
+* `Module.Basis.baseChange_tensorProduct`: scalar extension of a tensor product basis is
+  transported to the tensor product of the scalar-extended bases.
 * `Module.Basis.baseChange_repr_tmul_basis`, `Module.Basis.baseChange_repr_tmul_eq_smul_mapRange`,
   `Module.Basis.baseChange_repr_one_tmul`, `Module.Basis.baseChange_equivFun_one_tmul`,
   `Module.Basis.baseChange_equivFun_symm_algebraMap`, and
@@ -383,6 +388,24 @@ variable {T : Type w} [Semiring T] [Algebra R T]
 theorem baseChange_reindex {ι' : Type*} (b : Basis ι R M) (e : ι ≃ ι') :
     (b.reindex e).baseChange S = (b.baseChange S).reindex e :=
   eq_of_apply_eq fun i => by simp
+
+/-- Scalar extension of a product basis is transported to the product of the extended bases
+by the tensor-product distributivity equivalence. -/
+theorem baseChange_prod {κ N : Type*} [AddCommMonoid N] [Module R N]
+    (b : Basis ι R M) (c : Basis κ R N) :
+    ((b.prod c).baseChange S).map (TensorProduct.prodRight R S S M N) =
+      (b.baseChange S).prod (c.baseChange S) := by
+  ext i <;> cases i <;> simp
+
+/-- Scalar extension of a tensor product basis is transported to the tensor product of the
+extended bases by the canonical distributivity equivalence. -/
+theorem baseChange_tensorProduct {A κ N : Type*} [CommSemiring A] [Algebra R A]
+    [AddCommMonoid N] [Module R N] (b : Basis ι R M) (c : Basis κ R N) :
+    ((b.tensorProduct c).baseChange A).map (AlgebraTensorModule.distribBaseChange R A M N) =
+      (b.baseChange A).tensorProduct (c.baseChange A) := by
+  apply Basis.eq_of_apply_eq
+  rintro ⟨i, j⟩
+  simp [TensorProduct.AlgebraTensorModule.distribBaseChange_tmul]
 
 /-- In a base-changed basis, the coordinate vector of `s ⊗ₜ b i` is `Finsupp.single i s`. -/
 theorem baseChange_repr_tmul_basis (b : Basis ι R M) (s : S) (i : ι) :
