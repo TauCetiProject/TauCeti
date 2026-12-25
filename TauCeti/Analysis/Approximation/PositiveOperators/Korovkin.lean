@@ -12,7 +12,7 @@ public import Mathlib.Topology.ContinuousMap.Ordered
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Angle
 import Mathlib.Topology.Order.Compact
 import TauCeti.Analysis.Approximation.PositiveOperators.Basic
-import TauCeti.Topology.Instances.Real.CompactDomination
+import TauCeti.Topology.ContinuousOn.CompactDomination
 
 /-!
 # Korovkin's theorem
