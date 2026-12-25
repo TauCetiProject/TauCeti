@@ -337,20 +337,15 @@ theorem integrableOn_cpow_neg_mul_div_one_add_mul (hs : 0 < s.re) (hs1 : s.re < 
 
 end FractionalLinear
 
-/-- Euler's beta integral at natural exponents:
-`∫₀¹ tᵖ (1 - t)^q dt = p! q! / (p + q + 1)!`. -/
+/-- Euler's beta integral at natural exponents, with complex values:
+`∫₀¹ tᵖ (1 - t)^q dt = p! q! / (p + q + 1)!`. This is the cast to `ℂ` of
+`TauCeti.integral_pow_mul_one_sub_pow`. -/
 theorem integral_pow_mul_one_sub_pow (p q : ℕ) :
     ∫ t in (0 : ℝ)..1, (t : ℂ) ^ p * (1 - (t : ℂ)) ^ q =
       p.factorial * q.factorial / (p + q + 1).factorial := by
-  have hp : (0 : ℝ) < ((p : ℂ) + 1).re := by simpa using Nat.cast_add_one_pos p
-  have hq : (0 : ℝ) < ((q : ℂ) + 1).re := by simpa using Nat.cast_add_one_pos q
-  have h := Gamma_mul_Gamma_eq_betaIntegral hp hq
-  have hsum : (p : ℂ) + 1 + ((q : ℂ) + 1) = ((p + q + 1 : ℕ) : ℂ) + 1 := by push_cast; ring
-  rw [hsum, Gamma_nat_eq_factorial, Gamma_nat_eq_factorial, Gamma_nat_eq_factorial,
-    betaIntegral] at h
-  simp only [add_sub_cancel_right, cpow_natCast] at h
-  rw [eq_div_iff (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _))]
-  -- `h` is the same identity with the two factors of the left side swapped.
-  exact (mul_comm _ _).trans h.symm
+  have h := congrArg ofReal (TauCeti.integral_pow_mul_one_sub_pow p q)
+  rw [← intervalIntegral.integral_ofReal] at h
+  push_cast at h
+  exact h
 
 end Complex
