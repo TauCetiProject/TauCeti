@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Map
+public import Mathlib.LinearAlgebra.TensorProduct.Lift
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Evaluating `Hom(M, P) ⊗ Q` at a point
@@ -78,5 +80,44 @@ theorem rTensor_lift_id_rTensor_mk (y : M ⊗[R] Q) (f : M →ₗ[R] P) :
   rw [← LinearMap.rTensor_comp_apply, h]
 
 end Evaluation
+
+
+section BaseChange
+
+variable {A B Ω Ω' M N : Type*} [CommSemiring A] [CommSemiring B] [Algebra A B]
+  [AddCommMonoid Ω] [Module A Ω] [AddCommMonoid Ω'] [Module B Ω']
+  [AddCommMonoid M] [Module A M] [AddCommMonoid N] [Module A N]
+
+/-- Applying `f.baseChange B ⊗ id` after distributing `1 ⊗ t` and mapping the second factor by `φ`
+agrees with applying `f ⊗ id` before distributing and mapping by `φ`. -/
+theorem baseChange_rTensor_lTensor_distribBaseChange (φ : B ⊗[A] Ω →ₗ[B] Ω') (f : M →ₗ[A] N)
+    (t : M ⊗[A] Ω) :
+    (f.baseChange B).rTensor Ω'
+        (φ.lTensor (B ⊗[A] M) (AlgebraTensorModule.distribBaseChange A B M Ω (1 ⊗ₜ t))) =
+      φ.lTensor (B ⊗[A] N)
+        (AlgebraTensorModule.distribBaseChange A B N Ω (1 ⊗ₜ f.rTensor Ω t)) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul m ω => simp
+  | add x y hx hy => simp only [tmul_add, map_add, hx, hy]
+
+/-- Evaluation at `1 ⊗ m` commutes with base change of Hom-valued one-forms. -/
+theorem rTensorHomToHomRTensor_baseChangeHom (φ : B ⊗[A] Ω →ₗ[B] Ω') (t : (M →ₗ[A] N) ⊗[A] Ω)
+    (m : M) :
+    rTensorHomToHomRTensor (.id B) (B ⊗[A] M) (B ⊗[A] N) Ω'
+        (((LinearMap.baseChangeHom A B M N).liftBaseChange B).rTensor Ω'
+          (φ.lTensor _ (AlgebraTensorModule.distribBaseChange A B (M →ₗ[A] N) Ω (1 ⊗ₜ t))))
+        (1 ⊗ₜ m) =
+      φ.lTensor _ (AlgebraTensorModule.distribBaseChange A B N Ω
+        (1 ⊗ₜ rTensorHomToHomRTensor (.id A) M N Ω t m)) := by
+  rw [rTensorHomToHomRTensor_apply_eq_rTensor, ← LinearMap.rTensor_comp_apply]
+  have hcomp :
+      (LinearMap.id (R := B) (M := B ⊗[A] M →ₗ[B] B ⊗[A] N)).flip (1 ⊗ₜ[A] m) ∘ₗ
+        (LinearMap.baseChangeHom A B M N).liftBaseChange B =
+      ((LinearMap.id (R := A) (M := M →ₗ[A] N)).flip m).baseChange B := by
+    ext f
+    simp
+  rw [hcomp, baseChange_rTensor_lTensor_distribBaseChange, rTensorHomToHomRTensor_apply_eq_rTensor]
+
+end BaseChange
 
 end TensorProduct
