@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Rational
+public import Mathlib.GroupTheory.Coxeter.Basic
 import TauCeti.GroupTheory.Coxeter.Restriction
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.DynkinType
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Coxeter
@@ -47,10 +48,17 @@ its highest root `θ`, the root at index `62`
 
 Hence the Weyl group has order `126 · 23040 = 2903040`.
 
+The Weyl group of the pinned simply connected root datum of type `E₇` carries a Coxeter system
+with Coxeter matrix `CoxeterMatrix.E₇` (`TauCeti.DynkinType.simplyConnectedWeylCoxeterSystem`), and
+two groups with Coxeter systems of the same Coxeter matrix are isomorphic. So every group with a
+Coxeter system of Coxeter matrix `CoxeterMatrix.E₇` has order `2903040` as well.
+
 ## Main results
 
 * `RootPairing.card_weylGroup_of_hasCartanType_E7`: **every finite reduced crystallographic root
   system over `ℚ` with a base of Cartan type `E₇` has Weyl group of order `2903040`.**
+* `CoxeterSystem.natCard_E₇`: every group with a Coxeter system of Coxeter matrix
+  `CoxeterMatrix.E₇` has order `2903040`.
 
 ## References
 
@@ -168,3 +176,19 @@ theorem card_weylGroup_of_hasCartanType_E7 (h : HasCartanType P b .E7) :
   rw [Nat.card_congr e.toEquiv, card_weylGroup_rationalRootSystem_E7]
 
 end RootPairing
+
+namespace CoxeterSystem
+
+open TauCeti TauCeti.DynkinType
+
+/-- **A Coxeter group of type `E₇` has order `2903040`**: every group carrying a Coxeter system
+with Coxeter matrix `CoxeterMatrix.E₇` has `2903040 = 2¹⁰ · 3⁴ · 5 · 7` elements. -/
+theorem natCard_E₇ {W : Type*} [Group W] (cs : CoxeterSystem CoxeterMatrix.E₇ W) :
+    Nat.card W = 2903040 := by
+  have e := cs.mulEquiv.trans
+    ((E7.simplyConnectedWeylCoxeterSystem valid_E7).castMatrix coxeterMatrix_E7).mulEquiv.symm
+  rw [Nat.card_congr e.toEquiv, Nat.card_congr (weylGroupBaseChangeEquiv ℚ _
+      (toLinearMap_simplyConnectedRootDatum_apply_apply E7 valid_E7)).toEquiv,
+    ← rationalRootSystem_def, card_weylGroup_rationalRootSystem_E7]
+
+end CoxeterSystem
