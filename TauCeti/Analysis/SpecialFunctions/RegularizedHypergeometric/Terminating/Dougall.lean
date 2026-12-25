@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Termin
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -129,13 +130,6 @@ private lemma ascPochhammer_eval_mul_eq {x t y z : R} (s : ℕ) (ht : x + s = t)
     (ascPochhammer R s).eval x * t = y * (ascPochhammer R s).eval z := by
   rw [← ht, ← hy, ← hz, ascPochhammer_eval_succ]
 
-/-- The relation `(k + 1) C(n, k + 1) = (n - k) C(n, k)` at `n = m + 1 + s`, `k = m`. -/
-private lemma cast_choose_succ_mul (m s : ℕ) :
-    ((m + 1 + s).choose (m + 1) : R) * (m + 1) = (m + 1 + s).choose m * (s + 1) := by
-  have h := Nat.choose_succ_right_eq (m + 1 + s) m
-  rw [show m + 1 + s - m = s + 1 by omega] at h
-  exact_mod_cast congrArg (Nat.cast : ℕ → R) h
-
 /-- The telescoping step at the index `0`. -/
 private lemma dougall_step_zero (n : ℕ) {a b c d f : R} (h : 2 * a + 1 = b + c + d + f - n) :
     dougallTerm (n + 1) a b c d (f + 1) 0 +
@@ -176,7 +170,7 @@ private lemma dougall_step_succ (m s : ℕ) {a b c d f : R}
   push_cast at h
   have hI := dougall_identity (p := f + (m + 1)) (q := a + 2 * (m + 1)) (u := a - b + (m + 1))
     (v := a - c + (m + 1)) (w := a - d + (m + 1)) (by linear_combination -h)
-    (cast_choose_succ_mul m s)
+    (Nat.cast_choose_succ_mul m s)
   have hA := ascPochhammer_eval_mul_eq s (x := a + (m + 1 + s) + 1 + (m + 1))
     (by ring : _ = a + 2 * (m + 1 + s) + 1) (by ring : _ = a + 2 * (m + 1) + (s + 1))
     (by ring : _ = a + (m + 1 + s) + 2 + (m + 1))
@@ -397,28 +391,6 @@ namespace List
 
 variable {K : Type*} [Field K] [CharZero K]
 
-/-- Recover the standard parameter order and cancel the common factors of a cleared sum. -/
-private lemma terminatingSum_of_cleared (n : ℕ) (a : K) (l : List K) (v : K) (ha0 : a ≠ 0)
-    (ha : (ascPochhammer K n).eval (a / 2) ≠ 0) (hn : (ascPochhammer K n).eval (a + n + 1) ≠ 0)
-    (hl : (l.map fun x => (ascPochhammer K n).eval (a - x + 1)).prod ≠ 0)
-    (hv : (∑ k ∈ Finset.range (n + 1), (-1) ^ k * (n.choose k : K) * (a + 2 * k) *
-        ((ascPochhammer K k).eval a * (l.map fun x => (ascPochhammer K k).eval x).prod) *
-        ((ascPochhammer K (n - k)).eval (a + n + 1 + k) *
-          (l.map fun x => (ascPochhammer K (n - k)).eval (a - x + 1 + k)).prod)) =
-          (ascPochhammer K (2 * n + 1)).eval a * v) :
-    terminatingSum ((a :: (a / 2 + 1) :: l) ++ [-(n : K)])
-        (a / 2 :: (l.map (a - · + 1) ++ [a + n + 1])) n *
-        (l.map fun x => (ascPochhammer K n).eval (a - x + 1)).prod =
-      (ascPochhammer K n).eval (a + 1) * v := by
-  have hS := terminatingSum_veryWellPoised_mul n a l ha hn hl
-  rw [hv, TauCeti.ascPochhammer_succ_eval_left, two_mul, TauCeti.ascPochhammer_add_eval,
-    add_right_comm a 1] at hS
-  have hup := perm_append_singleton (-(n : K)) (a :: (a / 2 + 1) :: l)
-  have hlow := perm_append_singleton (a + n + 1) (l.map (a - · + 1))
-  rw [hup.terminatingSum_eq (hlow.cons (a / 2))]
-  refine mul_left_cancel₀ (mul_ne_zero ha0 hn) ?_
-  linear_combination hS
-
 /-- **Dougall's sum of a `2`-balanced very-well-poised `₇F₆`** (DLMF 16.4.10): for `n : ℕ` and
 parameters in a field of characteristic zero with `2a + 1 = b + c + d + f − n`, where the
 lower Pochhammer symbols `(a/2)ₙ`, `(a + n + 1)ₙ` and `(a − x + 1)ₙ`, for `x = b, c, d, f`, do not
@@ -450,7 +422,7 @@ theorem terminatingSum_dougall_7F6 (n : ℕ) (a b c d f : K)
   have hg : (ascPochhammer K n).eval (a - b - c - d + 1) ≠ 0 := right_ne_zero_of_mul (hrefl ▸ hf)
   have hD := TauCeti.sum_neg_one_pow_mul_choose_ascPochhammer_dougall n hbal
   simp only [← mul_assoc] at hD
-  have hS := terminatingSum_of_cleared n a [b, c, d, f]
+  have hS := terminatingSum_veryWellPoised_of_cleared n a [b, c, d, f]
     ((-1) ^ n * (ascPochhammer K n).eval (a - b - c + 1) *
       (ascPochhammer K n).eval (a - b - d + 1) * (ascPochhammer K n).eval (a - c - d + 1))
     ha0 ha hn (by simp [hb, hc, hd, hf]) (by
@@ -480,7 +452,7 @@ theorem terminatingSum_rogersDougall_5F4 (n : ℕ) (a b c : K)
   have ha0 : a ≠ 0 := fun h0 => ha (by simp [h0, ascPochhammer_ne_zero_eval_zero, hn0])
   rw [eq_div_iff (mul_ne_zero hb hc)]
   simpa only [cons_append, nil_append, map_cons, map_nil, prod_cons, prod_nil, mul_one] using
-    terminatingSum_of_cleared n a [b, c] ((ascPochhammer K n).eval (a - b - c + 1))
+    terminatingSum_veryWellPoised_of_cleared n a [b, c] ((ascPochhammer K n).eval (a - b - c + 1))
       ha0 ha hn (by simp [hb, hc]) (by
         simpa only [map_cons, map_nil, prod_cons, prod_nil, mul_one, ← mul_assoc] using
           TauCeti.sum_neg_one_pow_mul_choose_ascPochhammer_rogersDougall n a b c)

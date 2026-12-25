@@ -49,6 +49,9 @@ equivalent to `(a)ₘ ≠ 0`, and with the one on `b` it makes every denominator
 * `List.Perm.terminatingSum_eq`: a terminating sum does not depend on the order of the parameters.
 * `List.terminatingSum_neg_natCast_cons_mul_prod`: a terminating sum with upper parameter `−n`,
   multiplied by `(b)ₙ`, as a sum without denominators.
+* `List.terminatingSum_veryWellPoised_mul`: the same for a very-well-poised parameter list.
+* `List.terminatingSum_veryWellPoised_of_cleared`: the value of a very-well-poised terminating sum
+  from the value of its sum without denominators.
 
 ## Implementation notes
 
@@ -274,5 +277,31 @@ theorem terminatingSum_veryWellPoised_mul {K : Type*} [Field K] [CharZero K]
         (ascPochhammer K (n - k)).eval (a + n + 1 + k) *
         (l.map fun x => (ascPochhammer K (n - k)).eval (a - x + 1 + k)).prod) *
         TauCeti.mul_ascPochhammer_eval_half_add_one a (Nat.lt_succ_iff.1 (mem_range.1 hk))
+
+/-- **A very-well-poised sum from its cleared identity**: if the sum without denominators in
+`List.terminatingSum_veryWellPoised_mul` has the value `(a)₂ₙ₊₁ v`, then the terminating sum with
+upper parameters `a, a/2 + 1`, `x ∈ l` and `−n`, and lower parameters `a/2`, `a − x + 1` for `x ∈ l`
+and `a + n + 1`, multiplied by the product of the `(a − x + 1)ₙ`, is `(a + 1)ₙ v`. -/
+theorem terminatingSum_veryWellPoised_of_cleared {K : Type*} [Field K] [CharZero K] (n : ℕ) (a : K)
+    (l : List K) (v : K) (ha0 : a ≠ 0) (ha : (ascPochhammer K n).eval (a / 2) ≠ 0)
+    (hn : (ascPochhammer K n).eval (a + n + 1) ≠ 0)
+    (hl : (l.map fun x => (ascPochhammer K n).eval (a - x + 1)).prod ≠ 0)
+    (hv : (∑ k ∈ Finset.range (n + 1), (-1) ^ k * (n.choose k : K) * (a + 2 * k) *
+        ((ascPochhammer K k).eval a * (l.map fun x => (ascPochhammer K k).eval x).prod) *
+        ((ascPochhammer K (n - k)).eval (a + n + 1 + k) *
+          (l.map fun x => (ascPochhammer K (n - k)).eval (a - x + 1 + k)).prod)) =
+          (ascPochhammer K (2 * n + 1)).eval a * v) :
+    terminatingSum ((a :: (a / 2 + 1) :: l) ++ [-(n : K)])
+        (a / 2 :: (l.map (a - · + 1) ++ [a + n + 1])) n *
+        (l.map fun x => (ascPochhammer K n).eval (a - x + 1)).prod =
+      (ascPochhammer K n).eval (a + 1) * v := by
+  have hS := terminatingSum_veryWellPoised_mul n a l ha hn hl
+  rw [hv, TauCeti.ascPochhammer_succ_eval_left, two_mul, TauCeti.ascPochhammer_add_eval,
+    add_right_comm a 1] at hS
+  have hup := perm_append_singleton (-(n : K)) (a :: (a / 2 + 1) :: l)
+  have hlow := perm_append_singleton (a + n + 1) (l.map (a - · + 1))
+  rw [hup.terminatingSum_eq (hlow.cons (a / 2))]
+  refine mul_left_cancel₀ (mul_ne_zero ha0 hn) ?_
+  linear_combination hS
 
 end List
