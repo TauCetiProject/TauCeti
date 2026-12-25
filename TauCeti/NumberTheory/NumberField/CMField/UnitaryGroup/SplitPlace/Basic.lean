@@ -343,9 +343,7 @@ theorem cut_pair_eq_ofSplitPlace {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPl
 component `ofSplitPlace E ι w hw (proj E ι w g)` and its cut off `{w, w.conjPlace}`. -/
 theorem ofSplitPlace_proj_mul_cut_compl {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
     (g : finiteAdelicUnitaryGroup E ι) :
-    ofSplitPlace E ι w hw (proj E ι w g) *
-        cut E ι ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ
-          (preimage_conjPlace_compl_pair w) g = g := by
+    ofSplitPlace E ι w hw (proj E ι w g) * cutComplPair E ι w g = g := by
   rw [← cut_pair_eq_ofSplitPlace hw g]
   exact cut_mul_cut_compl (preimage_conjPlace_pair w) g
 

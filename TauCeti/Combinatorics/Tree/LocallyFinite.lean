@@ -145,6 +145,20 @@ checked against the degree of the prefix before it. -/
     IsAddress d (u ++ [j]) ↔ IsAddress d u ∧ 1 ≤ j ∧ j ≤ d u := by
   simp [isAddress_append]
 
+/-- If `d` has the value of `d'` at every address of `d'` that is a proper prefix of `u`, then `u`
+is an address of both degree functions or of neither. -/
+theorem isAddress_iff_of_forall_prefix_eq {d d' : List ℕ → ℕ} {u : List ℕ}
+    (h : ∀ v, v <+: u → v ≠ u → IsAddress d' v → d v = d' v) : IsAddress d u ↔ IsAddress d' u := by
+  induction u using List.reverseRecOn with
+  | nil => simp
+  | append_singleton u j ih =>
+    have hu : u <+: u ++ [j] := List.prefix_append u [j]
+    rw [isAddress_append_singleton, isAddress_append_singleton,
+      ih fun v hv hne ↦ h v (hv.trans hu) fun hvu ↦ hne (hv.eq_of_length_le (by simp [hvu]))]
+    by_cases hd : IsAddress d' u
+    · rw [h u hu (by simp) hd]
+    · simp [hd]
+
 /-- A canonical degree function vanishes off its addresses. -/
 theorem IsCanonical.eq_zero_of_not_isAddress {d : List ℕ → ℕ} (hd : IsCanonical d) {u : List ℕ}
     (hu : ¬IsAddress d u) : d u = 0 := by
@@ -361,13 +375,6 @@ theorem isVertex_of_val_ne_zero {u : List ℕ} (hu : T.val u ≠ 0) : T.IsVertex
 theorem not_isVertex_append_zero (u : List ℕ) : ¬T.IsVertex (u ++ [0]) := by
   simp
 
-/-- When `[j]` is not a vertex, the subtree at `[j]` has the zero degree function: it is the
-one-vertex tree. -/
-theorem val_child_eq_zero {j : ℕ} (hj : ¬T.IsVertex [j]) : (T.child j).val = 0 := by
-  funext u
-  rw [val_child_apply, Pi.zero_apply]
-  exact val_eq_zero_of_not_isVertex fun h ↦ hj (IsVertex.of_append (u := [j]) (v := u) h)
-
 /-- The vertices of `prune d` are the addresses of `d`. -/
 @[simp] theorem isVertex_prune {d : List ℕ → ℕ} {u : List ℕ} :
     (prune d).IsVertex u ↔ IsAddress d u := by
@@ -411,6 +418,14 @@ theorem foldl_child_prune {d : List ℕ → ℕ} {u : List ℕ} (hu : IsAddress 
   refine Subtype.ext (funext fun v ↦ ?_)
   simp [isAddress_append, hu]
 
+/-- At an address that is not a vertex, the subtree has the zero degree function: it is the
+one-vertex tree. -/
+theorem val_foldl_child_eq_zero_of_not_isVertex {u : List ℕ} (hu : ¬T.IsVertex u) :
+    (u.foldl child T).val = 0 := by
+  funext v
+  rw [val_foldl_child_apply, Pi.zero_apply]
+  exact val_eq_zero_of_not_isVertex fun h ↦ hu h.of_append
+
 /-- The subtree at a fixed address is a measurable function of the tree. -/
 @[fun_prop]
 theorem _root_.List.measurable_foldl_child (u : List ℕ) :
@@ -428,15 +443,8 @@ a vertex of both trees or of neither. -/
 theorem isVertex_iff_of_forall_prefix_val_eq {S : LocallyFiniteTree} {u : List ℕ}
     (h : ∀ v, v <+: u → v ≠ u → T.IsVertex v → S.val v = T.val v) :
     S.IsVertex u ↔ T.IsVertex u := by
-  induction u using List.reverseRecOn with
-  | nil => simp
-  | append_singleton u j ih =>
-    have hu : u <+: u ++ [j] := List.prefix_append u [j]
-    rw [isVertex_append_singleton, isVertex_append_singleton,
-      ih fun v hv hne ↦ h v (hv.trans hu) fun hvu ↦ hne (hv.eq_of_length_le (by simp [hvu]))]
-    by_cases hT : T.IsVertex u
-    · rw [h u hu (by simp) hT]
-    · simp [hT]
+  simp only [isVertex_iff] at h ⊢
+  exact isAddress_iff_of_forall_prefix_eq h
 
 /-- If `S` has the degree of `T` at every vertex of `T` that is a prefix of `u`, then `S` and `T`
 have the same degree at `u`, whether or not `u` is a vertex. -/
@@ -661,6 +669,12 @@ complete `b`-ary trees. -/
   rw [isFinite_iff_exists_generationSize_eq_zero]
   simp only [generationSize_prune_const]
   exact ⟨fun ⟨_, h⟩ ↦ pow_eq_zero_iff'.1 h |>.1, fun h ↦ ⟨1, by simp [h]⟩⟩
+
+/-- At an address that is not a vertex, the subtree is finite. -/
+theorem isFinite_foldl_child_of_not_isVertex {u : List ℕ} (hu : ¬T.IsVertex u) :
+    (u.foldl child T).IsFinite := by
+  rw [← prune_eq_self (u.foldl child T), val_foldl_child_eq_zero_of_not_isVertex hu]
+  exact isFinite_prune_const_iff.2 rfl
 
 end LocallyFiniteTree
 
