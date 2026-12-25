@@ -41,6 +41,8 @@ Lemma 58.31.1 (0EYD).
 * `AlgebraicGeometry.Scheme.Pullback.range_fst_of_isPullback` and
   `AlgebraicGeometry.Scheme.Pullback.range_snd_of_isPullback`: the topological range of a
   projection in a cartesian square of schemes is the preimage of the opposite morphism's range.
+* `AlgebraicGeometry.Scheme.Pullback.range_section_of_isPullback`: the points of a base change
+  lying over the image of a section form the image of the base-changed section.
 * `AlgebraicGeometry.Scheme.natCard_preimage_fst_singleton_of_isPullback`: if the second
   projection of a pullback square is injective, the fibres of the first projection have the same
   cardinality as the corresponding fibres of the opposite map.
@@ -75,6 +77,19 @@ theorem range_snd_of_isPullback {P X Y S : Scheme.{u}} {fst : P ⟶ X} {snd : P 
     {f : X ⟶ S} {g : Y ⟶ S} (h : IsPullback fst snd f g) :
     Set.range snd = g ⁻¹' Set.range f :=
   range_fst_of_isPullback h.flip
+
+/-- **The points over a section are the base-changed section.** Let `Y'` be the base change of
+`p : Y ⟶ S` along `t : S' ⟶ S`, with projections `πY : Y' ⟶ Y` and `q : Y' ⟶ S'`. If `s` is a
+section of `p` and `s'` a section of `q` with `s' ≫ πY = t ≫ s`, then the points of `Y'` lying
+over the image of `s` are exactly the image of `s'`. For instance, the base change of a rational
+point of a scheme over a field `K` along a field extension `K'/K` is the only point lying over
+it. -/
+theorem range_section_of_isPullback {S S' Y Y' : Scheme.{u}} {p : Y ⟶ S} {q : Y' ⟶ S'}
+    {t : S' ⟶ S} {πY : Y' ⟶ Y} (hY : IsPullback πY q p t) {s : S ⟶ Y} (hs : s ≫ p = 𝟙 S)
+    {s' : S' ⟶ Y'} (hs' : s' ≫ q = 𝟙 S') (w : s' ≫ πY = t ≫ s) :
+    Set.range s' = πY ⁻¹' Set.range s :=
+  -- Pasted with the square of `hY`, the square of the two sections is the identity square of `t`.
+  range_fst_of_isPullback <| .of_right (by rw [hs, hs']; exact .id_horiz t) w hY.flip
 
 variable {X Y S : Scheme.{u}} {f : X ⟶ S} {g : Y ⟶ S}
 
