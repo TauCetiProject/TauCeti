@@ -8,6 +8,8 @@ module
 public import TauCeti.CategoryTheory.Groupoid.Mass.Extended
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.ClassNumber
 public import TauCeti.FieldTheory.FunctionField.Zeta.TorsionMass
+import TauCeti.Data.ENNReal.NatCastDiv
+import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.RingTheory.PowerSeries.ENNReal
 
 /-!
@@ -136,11 +138,8 @@ theorem effectiveDivisorCount_le (hF : IsFunctionField k F) (n : ℕ) :
   · rw [effectiveDivisorCount_def, Set.ncard_eq_toFinset_card _ hs, mul_comm]
     refine hle.trans (Nat.mul_le_mul_left _ ?_)
     -- The classes of degree `n` form a coset of `Cl⁰(F)` if there are any.
-    rw [← Set.ncard_eq_toFinset_card _ ht]
-    rcases Set.eq_empty_or_nonempty (Divisor.degreeClass hF ⁻¹' {(n : ℤ)}) with h | ⟨c, hc⟩
-    · simp [h]
-    · rw [← Set.mem_singleton_iff.mp hc, Divisor.classNumber_def]
-      exact (Nat.card_congr ((Divisor.degreeClass hF).fiberEquivKer c)).le
+    rw [← Set.ncard_eq_toFinset_card _ ht, ← Nat.card_coe_set_eq, Divisor.classNumber_def]
+    exact ((Divisor.degreeClass hF).natCard_fiber_eq_ite n).trans_le (by split_ifs <;> simp)
   · rcases eq_empty_or_nonempty {D ∈ hs.toFinset | (Place.orderSystem hF).divisorClass D = c}
       with h | ⟨D, hD⟩
     · simp [h]
@@ -181,10 +180,6 @@ theorem groupoidEMass_torsionSheafOfDegree (hF : IsFunctionField k F) (l : ℕ) 
       ENNReal.ofReal (groupoidMass (torsionSheafOfDegree k F l).FullSubcategory : ℝ) :=
   have := finite_isomorphismClasses_torsionSheafOfDegree hF l
   groupoidEMass_eq_ofReal
-
-variable (k) in
-private theorem inv_natCard_lt_one : (Nat.card k : ℝ≥0∞)⁻¹ < 1 :=
-  ENNReal.inv_lt_one.mpr (by exact_mod_cast Finite.one_lt_card)
 
 private theorem coeff_mk_groupoidEMass_ne_top (hF : IsFunctionField k F) (l : ℕ) :
     coeff l (mk fun l ↦ groupoidEMass (torsionSheafOfDegree k F l).FullSubcategory) ≠ ∞ := by
@@ -229,7 +224,7 @@ theorem hasProd_zetaValue (hF : IsFunctionField k F) {t : ℝ≥0∞} (ht : t �
     HasProd (fun i : ℕ ↦ zetaValue k F ((Nat.card k : ℝ≥0∞)⁻¹ ^ (i + 1) * t))
       (∑' l, groupoidEMass (torsionSheafOfDegree k F l).FullSubcategory * t ^ l) := by
   simpa only [zetaValue_eq_evalAt, evalAt_def, coeff_mk, smul_eq_mul] using
-    hasProd_evalAt_of_eq_rescale_mul_rescale (inv_natCard_lt_one k)
+    hasProd_evalAt_of_eq_rescale_mul_rescale (ENNReal.inv_natCard_lt_one k)
       (constantCoeff_mk_groupoidEMass hF) (coeff_mk_groupoidEMass_ne_top hF)
       (mk_groupoidEMass_eq_mul hF) ht
 
@@ -237,7 +232,7 @@ theorem hasProd_zetaValue (hF : IsFunctionField k F) {t : ℝ≥0∞} (ht : t �
 theorem tsum_groupoidEMass_torsionSheafOfDegree_mul_pow_ne_top (hF : IsFunctionField k F)
     {t : ℝ≥0∞} (ht : t < 1) :
     ∑' l, groupoidEMass (torsionSheafOfDegree k F l).FullSubcategory * t ^ l ≠ ∞ := by
-  have h := evalAt_ne_top_of_eq_rescale_mul_rescale (inv_natCard_lt_one k)
+  have h := evalAt_ne_top_of_eq_rescale_mul_rescale (ENNReal.inv_natCard_lt_one k)
     (constantCoeff_mk_groupoidEMass hF) (coeff_mk_groupoidEMass_ne_top hF)
     (mk_groupoidEMass_eq_mul hF) ht.ne_top (by
       rw [← zetaValue_eq_evalAt]
@@ -260,6 +255,6 @@ theorem tprod_zetaValue_inv_pow_ne_top (hF : IsFunctionField k F) {r : ℕ} (hr 
     ∏' i : ℕ, zetaValue k F ((Nat.card k : ℝ≥0∞)⁻¹ ^ (i + 1 + r)) ≠ ∞ := by
   rw [← tsum_groupoidEMass_torsionSheafOfDegree_mul_inv_pow hF]
   exact tsum_groupoidEMass_torsionSheafOfDegree_mul_pow_ne_top hF
-    (pow_lt_one₀ zero_le (inv_natCard_lt_one k) hr)
+    (pow_lt_one₀ zero_le (ENNReal.inv_natCard_lt_one k) hr)
 
 end TauCeti

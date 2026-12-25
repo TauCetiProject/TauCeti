@@ -1,0 +1,69 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Module.Equiv.Basic
+
+/-!
+# Units of a commutative semiring as linear automorphisms
+
+Mathlib's `Units.mulLeftLinearEquiv` sends a unit `u` of a semiring to the multiplication by `u`, a
+linear automorphism. For a commutative semiring `R`, as a module over itself, every linear
+automorphism `e` is of this form, with `u = e 1`. This gives an isomorphism of groups
+`LinearEquiv.unitsEquivAut R : Rˣ ≃* (R ≃ₗ[R] R)`, the linear counterpart of
+`ContinuousLinearEquiv.unitsEquivAut`.
+
+## Main definitions
+
+* `LinearEquiv.unitsEquivAut`: the isomorphism `Rˣ ≃* (R ≃ₗ[R] R)`.
+
+## Main results
+
+* `LinearEquiv.unitsEquivAut_apply` and `LinearEquiv.unitsEquivAut_apply_symm`: a unit `u` acts as
+  the multiplication by `u`, and the inverse automorphism as the multiplication by `u⁻¹`.
+* `LinearEquiv.unitsEquivAut_symm_apply` and `LinearEquiv.inv_unitsEquivAut_symm_apply`: the unit of
+  an automorphism `e` is `e 1`, and its inverse is `e.symm 1`.
+-/
+
+public section
+
+namespace LinearEquiv
+
+variable (R : Type*) [CommSemiring R]
+
+/-- The linear automorphisms of a commutative semiring `R`, as a module over itself, are the
+multiplications by units. This is the linear counterpart of `ContinuousLinearEquiv.unitsEquivAut`,
+as an isomorphism of groups. -/
+def unitsEquivAut : Rˣ ≃* (R ≃ₗ[R] R) where
+  __ := Units.mulLeftLinearEquiv R R
+  invFun e :=
+    ⟨e 1, e.symm 1, by rw [mul_comm, ← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one,
+      apply_symm_apply], by rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one, apply_symm_apply]⟩
+  left_inv u := Units.ext <| by simp
+  right_inv e := LinearEquiv.ext fun x ↦ by
+    simpa [mul_comm x] using (map_smul e x 1).symm
+
+variable {R}
+
+/-- The automorphism of `R` given by a unit `u` is the multiplication by `u`. -/
+@[simp]
+theorem unitsEquivAut_apply (u : Rˣ) (x : R) : unitsEquivAut R u x = u * x := (rfl)
+
+/-- The inverse of the automorphism of `R` given by a unit `u` is the multiplication by `u⁻¹`. -/
+@[simp]
+theorem unitsEquivAut_apply_symm (u : Rˣ) (x : R) :
+    (unitsEquivAut R u).symm x = ↑u⁻¹ * x := (rfl)
+
+/-- The unit of a linear automorphism of `R` is the image of `1`. -/
+@[simp]
+theorem unitsEquivAut_symm_apply (e : R ≃ₗ[R] R) : ((unitsEquivAut R).symm e : R) = e 1 := (rfl)
+
+/-- The inverse of the unit of a linear automorphism of `R` is the preimage of `1`. -/
+@[simp]
+theorem inv_unitsEquivAut_symm_apply (e : R ≃ₗ[R] R) :
+    (((unitsEquivAut R).symm e)⁻¹ : Rˣ) = e.symm 1 := (rfl)
+
+end LinearEquiv

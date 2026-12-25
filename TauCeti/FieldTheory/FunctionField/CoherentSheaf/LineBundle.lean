@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Groupoid.Mass.Extended
 public import TauCeti.FieldTheory.FunctionField.CoherentSheaf.Basic
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.ClassNumber
+import TauCeti.Algebra.Module.Equiv.Units
 import TauCeti.CategoryTheory.Aut.Basic
 
 /-!
@@ -108,8 +109,7 @@ theorem isLocalBasis_ofDivisor (b : Basis (Fin 1) F F) (hb : b 0 = 1) (u : Fˣ)
   have hv : b.repr v 0 = v := by
     simpa [hb] using b.sum_repr v
   rw [mem_range_toGeneric_ofDivisor, Fin.forall_fin_one, Basis.repr_unitsSMul, hv, Units.smul_def,
-    smul_eq_mul, ← P.mem_filtration_zero_iff, ← P.mul_mem_filtration_add_ord_iff u.ne_zero (a := 0),
-    Units.mul_inv_cancel_left, zero_add, hu]
+    smul_eq_mul, ← P.mul_mem_filtration_ord_iff u.ne_zero, Units.mul_inv_cancel_left, hu]
 
 /-- **The line bundle `𝒪(D)` has rank one and degree `deg D`.** -/
 theorem hasLatticeDegree_ofDivisor : (ofDivisor D).HasLatticeDegree 1 D.degree := by
@@ -151,21 +151,12 @@ theorem exists_iso_ofDivisor {E : StalkFamily k F} {d : ℤ}
     ⟨b.equivFun ≪≫ₗ LinearEquiv.funUnique (Fin 1) F F, fun P v ↦ ?_⟩⟩⟩
   · rw [Divisor.degree_eq_finsum, ← finsum_neg_distrib]
     exact finsum_congr fun P ↦ by rw [hD, neg_mul]
-  · have hv : b.repr v 0 = (c P).repr v 0 * u P := by
+  · have hv : b.repr v 0 = u P * (c P).repr v 0 := by
       conv_lhs => rw [← (c P).sum_repr v]
-      simp [hu]
-    rw [isLocalBasis_iff.mp (hc P), Fin.forall_fin_one, mem_range_toGeneric_ofDivisor]
-    -- The chosen linear equivalence sends `v` to its only coordinate in the basis `b`.
-    change _ ↔ b.repr v 0 ∈ _
-    rw [hv, hD, neg_neg, mul_comm, ← zero_add (P.ord (u P)),
-      P.mul_mem_filtration_add_ord_iff (hu0 P), P.mem_filtration_zero_iff]
-
-/-- Every automorphism of `F` as a vector space over itself is the multiplication by a unit. -/
-private theorem mulLeftLinearEquiv_bijective : Bijective (Units.mulLeftLinearEquiv F F) :=
-  ⟨fun z z' h ↦ Units.ext (by simpa using LinearEquiv.congr_fun h 1), fun g ↦
-    ⟨Units.mk0 (g 1) (g.map_ne_zero_iff.mpr one_ne_zero), LinearEquiv.ext fun v ↦ by
-      rw [Units.mulLeftLinearEquiv_apply, Units.val_mk0, mul_comm, ← smul_eq_mul, ← map_smul,
-        smul_eq_mul, mul_one]⟩⟩
+      simp [hu, mul_comm]
+    rw [isLocalBasis_iff.mp (hc P), Fin.forall_fin_one, mem_range_toGeneric_ofDivisor,
+      LinearEquiv.trans_apply, LinearEquiv.funUnique_apply, Function.eval, b.equivFun_apply,
+      Fin.default_eq_zero, hv, hD, neg_neg, P.mul_mem_filtration_ord_iff (hu0 P)]
 
 /-- **The isomorphisms `𝒪(D) ≅ 𝒪(D')` are the functions with divisor `D - D'`**, acting by
 multiplication. -/
@@ -173,12 +164,13 @@ def ofDivisorIsoEquiv (hF : IsFunctionField k F) (D D' : Divisor k F) :
     (ofDivisor D ≅ ofDivisor D') ≃ {z : Fˣ // Divisor.principal hF z = D - D'} :=
   (isoEquivOfInjective (fun _ ↦ toGeneric_ofDivisor_injective)
     fun _ ↦ toGeneric_ofDivisor_injective).trans <| Equiv.symm <|
-  (Equiv.ofBijective _ mulLeftLinearEquiv_bijective).subtypeEquiv fun z ↦ by
+  (LinearEquiv.unitsEquivAut F).toEquiv.subtypeEquiv fun z ↦ by
     rw [WeilDivisor.ext_iff]
     refine .trans (forall_congr' fun P ↦ ?_) (forall₂_congr fun P f ↦
       iff_congr mem_range_toGeneric_ofDivisor.symm mem_range_toGeneric_ofDivisor.symm)
     rw [Divisor.coeff_principal, WeilDivisor.coeff_sub, ← neg_sub_neg]
-    exact (P.forall_mem_filtration_iff_mul_mem_iff z.ne_zero).symm
+    simpa only [← LinearEquiv.unitsEquivAut_apply, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv]
+      using (P.forall_mem_filtration_iff_mul_mem_iff z.ne_zero).symm
 
 /-- An isomorphism `𝒪(D) ≅ 𝒪(D')` is the multiplication by its function on the generic stalk. -/
 @[simp]
@@ -186,7 +178,7 @@ theorem ofDivisorIsoEquiv_symm_apply_hom_right (hF : IsFunctionField k F) {D D' 
     (z : {z : Fˣ // Divisor.principal hF z = D - D'}) (f : F) :
     ((ofDivisorIsoEquiv hF D D').symm z).hom.right.hom f = z.val * f := by
   rw [ofDivisorIsoEquiv, Equiv.symm_trans_apply, isoEquivOfInjective_symm_apply_hom_right]
-  exact Units.mulLeftLinearEquiv_apply (R := F) z.val f
+  exact LinearEquiv.unitsEquivAut_apply z.val f
 
 /-- The function of an isomorphism `𝒪(D) ≅ 𝒪(D')` is the image of `1` on the generic stalk. -/
 @[simp]

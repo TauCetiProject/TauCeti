@@ -172,10 +172,9 @@ theorem evalAt_ne_top_of_eq_rescale_mul_rescale (hr : r < 1) (hF : constantCoeff
       ENNReal.ofReal (1 + (r : ℝ) ^ i * K) := by
     rw [pow_succ, mul_assoc]
     refine (evalAt_mul_le_add Z (pow_le_one₀ zero_le hr.le) _).trans (le_of_eq ?_)
-    rw [hZ, ← hK, ← NNReal.coe_pow, ← NNReal.coe_mul, ← NNReal.coe_one, ← NNReal.coe_add,
-      ENNReal.ofReal_coe_nnreal]
-    push_cast
-    rfl
+    rw [hZ, ← hK, ENNReal.ofReal_add zero_le_one (by positivity),
+      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow r.coe_nonneg]
+    simp
   have hsum := (summable_geometric_of_lt_one r.coe_nonneg hr').mul_right (K : ℝ)
   refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := Real.exp (∑' i : ℕ, (r : ℝ) ^ i * K)))
     (le_of_tendsto' (hasProd_evalAt_of_eq_rescale_mul_rescale hr hF hfin h ht) fun s ↦ ?_)

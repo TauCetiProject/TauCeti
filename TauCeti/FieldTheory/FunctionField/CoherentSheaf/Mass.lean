@@ -241,9 +241,9 @@ theorem groupoidEMass_coherentSheafOfDegree_one [Finite k] (hF : IsFunctionField
   refine groupoidEMass_coherentSheafOfDegree_eq_mul_tprod hF fun l ⟨T⟩ ↦ ?_
   obtain ⟨ν, -, hl⟩ := torsionSheafOfDegree_iff.mp T.property
   have hν : Divisor.degree (k := k) (F := F) (WeilDivisor.ofFinsupp ν) = l := by
-    rw [← hl, Divisor.degree_eq_sum_support, WeilDivisor.support_ofFinsupp, Finsupp.weight_apply,
-      Finsupp.sum, Nat.cast_sum]
-    simp [← WeilDivisor.coeff_eq_apply]
+    rw [← hl, Divisor.degree_eq_weightedDegree, WeilDivisor.weightedDegree_ofFinsupp,
+      Finsupp.weight_apply]
+    simp [Finsupp.sum]
   -- Adding the class of `ν` maps the classes of degree `d - l` onto those of degree `d`.
   rw [groupoidEMass_vectorBundleOfDegree_one hF, groupoidEMass_vectorBundleOfDegree_one hF,
     Nat.card_congr ((Equiv.addRight ((Place.orderSystem hF).divisorClass

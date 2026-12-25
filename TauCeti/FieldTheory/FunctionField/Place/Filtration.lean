@@ -198,6 +198,12 @@ theorem mul_mem_filtration_add_ord_iff {s z : F} (hs : s ≠ 0) {a : ℤ} :
   · rw [P.mem_filtration_iff_le_ord (mul_ne_zero hs hz), P.mem_filtration_iff_le_ord hz,
       P.ord_mul hs hz, add_comm a, add_le_add_iff_left]
 
+/-- Multiplication by a nonzero function `s` maps the functions integral at `P` onto the step of the
+filtration given by the order of `s`. -/
+theorem mul_mem_filtration_ord_iff {s z : F} (hs : s ≠ 0) :
+    s * z ∈ P.filtration (P.ord s) ↔ z ∈ P.integers := by
+  simpa only [zero_add, mem_filtration_zero_iff] using P.mul_mem_filtration_add_ord_iff hs (a := 0)
+
 /-- Multiplication by a nonzero function `s` identifies `𝔪_P^a` with `𝔪_P^b` exactly when `s` has
 order `b - a`. -/
 theorem forall_mem_filtration_iff_mul_mem_iff {s : F} (hs : s ≠ 0) {a b : ℤ} :
