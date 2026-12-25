@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Hadamard
 public import TauCeti.Analysis.Complex.VerticalStrip.PoissonKernel.Basic
 import TauCeti.Analysis.Complex.Radial.Poisson
-import TauCeti.Analysis.Complex.VerticalStrip.BoundaryLimit
+import TauCeti.Analysis.Complex.VerticalStrip.Basic
 import TauCeti.Analysis.Complex.VerticalStrip.Inverse
 import TauCeti.Analysis.Complex.VerticalStrip.PoissonKernel.CircleAverage
 
@@ -34,7 +34,7 @@ For a point `θ` of the real segment, the coordinate
 strip, sending `0` to `θ`, and pulls `f` back to a bounded holomorphic function on the disc. At
 every point of the unit circle other than the two images of the ends of the strip, the pullback
 is continuous from inside the disc
-(`UpperHalfPlane.tendsto_log_discCoordinateHomeomorph_symm_div_pi_mul_I`), so the mean value
+(`TauCeti.Complex.HadamardThreeLines.continuousWithinAt_comp_diskToStrip`), so the mean value
 property holds for it despite the two exceptional points
 (`TauCeti.circleAverage_of_continuousWithinAt_off_countable`). The circle average is a sum of
 strip Poisson integrals of the boundary values
@@ -58,35 +58,6 @@ namespace TauCeti.Complex.HadamardThreeLines
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {f : ℂ → E}
 
-omit [NormedSpace ℂ E] [CompleteSpace E] in
-/-- The pullback of a function continuous on the closed strip under `diskToStrip θ` is continuous
-from inside the unit disc at every point of the unit circle other than `1` and
-`exp (2 π i θ)`, the images of the two ends of the strip. -/
-private theorem continuousWithinAt_comp_diskToStrip {θ : ℝ} (hθ : θ ∈ Ioo 0 1)
-    (hf : ContinuousOn f (verticalClosedStrip 0 1)) {w : ℂ} (hw : w ∈ sphere (0 : ℂ) 1)
-    (hw₁ : w ≠ 1) (hw₀ : w ≠ exp (π * I * θ) / conj (exp (π * I * θ))) :
-    ContinuousWithinAt (f ∘ diskToStrip θ) (ball 0 1) w := by
-  let a : UpperHalfPlane := ⟨exp (π * I * θ), exp_pi_mul_I_mul_ofReal_im_pos hθ⟩
-  have ha : (a : ℂ) = exp (π * I * θ) := UpperHalfPlane.coe_mk _ _
-  have hcoord : diskToStrip θ = fun v ↦ log (((a : ℂ) - conj (a : ℂ) * v) / (1 - v)) / (π * I) :=
-    funext fun v ↦ by rw [ha, diskToStrip_def]
-  rw [← ha] at hw₀
-  have hlim := a.tendsto_log_discCoordinateHomeomorph_symm_div_pi_mul_I hw₁ hw₀
-  rw [← hcoord, ← congrFun hcoord w] at hlim
-  -- The boundary value `diskToStrip θ w` is a limit of points of the open strip.
-  have hmem : diskToStrip θ w ∈ verticalClosedStrip 0 1 := by
-    have : (𝓝[ball (0 : ℂ) 1] w).NeBot := by
-      rw [← mem_closure_iff_nhdsWithin_neBot, closure_ball 0 one_ne_zero]
-      exact sphere_subset_closedBall hw
-    exact closure_verticalStrip_subset 0 1
-      (mem_closure_of_tendsto (tendsto_nhdsWithin_iff.1 hlim).1 (tendsto_nhdsWithin_iff.1 hlim).2)
-  have h := a.continuousWithinAt_comp_log_discCoordinateHomeomorph_symm_div_pi_mul_I
-    (f := f) (w := w) ?_ hw₁ hw₀
-  · rw [hcoord]
-    exact h
-  · rw [← congrFun hcoord w]
-    exact (hf.continuousWithinAt hmem).mono (verticalStrip_subset_verticalClosedStrip 0 1)
-
 /-- The Poisson representation at a point `θ` of the real segment. -/
 private theorem eq_stripPoisson_integrals_ofReal
     (hf : DiffContOnCl ℂ f (verticalStrip 0 1)) {S : ℝ}
@@ -105,9 +76,9 @@ private theorem eq_stripPoisson_integrals_ofReal
     (toFinite _).countable
   have hcont : ∀ w ∈ sphere (0 : ℂ) 1 \ {1, exp (π * I * θ) / conj (exp (π * I * θ))},
       ContinuousWithinAt (f ∘ diskToStrip θ) (ball 0 1) w := by
-    rintro w ⟨hw, hw'⟩
+    rintro w ⟨-, hw'⟩
     simp only [mem_insert_iff, mem_singleton_iff, not_or] at hw'
-    exact continuousWithinAt_comp_diskToStrip hθ hcl hw hw'.1 hw'.2
+    exact continuousWithinAt_comp_diskToStrip hθ hcl hw'.1 hw'.2
   have hint : CircleIntegrable (f ∘ diskToStrip θ) 0 1 :=
     circleIntegrable_of_tendsto_circleMap one_pos hd.continuousOn hb
       (ae_tendsto_circleMap_of_continuousWithinAt_off_countable one_pos hs hcont)

@@ -155,14 +155,14 @@ theorem circleAverage_poissonKernel_smul_of_tendsto_circleMap (hR : 0 < R)
 /-- A bounded holomorphic function on a disc satisfies the Poisson formula if, at all but
 countably many boundary points, it is continuous from within the open disc. Values at those
 exceptional points are unrestricted. -/
-theorem circleAverage_poissonKernel_smul_of_continuousWithinAt_off_countable (hR : 0 < R)
+theorem circleAverage_poissonKernel_smul_of_continuousWithinAt_off_countable
     (hf : DifferentiableOn ℂ f (ball c R)) (hS : ∀ z ∈ ball c R, ‖f z‖ ≤ S)
     {s : Set ℂ} (hs : s.Countable)
     (hcont : ∀ z ∈ sphere c R \ s, ContinuousWithinAt f (ball c R) z)
     {w : ℂ} (hw : w ∈ ball c R) :
     circleAverage (poissonKernel c w • f) c R = f w :=
-  circleAverage_poissonKernel_smul_of_tendsto_circleMap hR hf hS
-    (ae_tendsto_circleMap_of_continuousWithinAt_off_countable hR hs hcont) hw
+  circleAverage_poissonKernel_smul_of_tendsto_circleMap (pos_of_mem_ball hw) hf hS
+    (ae_tendsto_circleMap_of_continuousWithinAt_off_countable (pos_of_mem_ball hw) hs hcont) hw
 
 /-- **Mean value property** for a bounded holomorphic function on a disc that is continuous from
 within the open disc at all but countably many boundary points: its average over the boundary
@@ -174,7 +174,7 @@ theorem circleAverage_of_continuousWithinAt_off_countable (hR : 0 ≤ R)
     circleAverage f c R = f c := by
   obtain rfl | hR := hR.eq_or_lt
   · exact circleAverage_zero
-  rw [← circleAverage_poissonKernel_smul_of_continuousWithinAt_off_countable hR hf hS hs hcont
+  rw [← circleAverage_poissonKernel_smul_of_continuousWithinAt_off_countable hf hS hs hcont
     (mem_ball_self hR)]
   refine circleAverage_congr_sphere fun z hz ↦ ?_
   have hz : ‖z - c‖ ≠ 0 := by
