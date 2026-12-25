@@ -134,7 +134,10 @@ private theorem exists_positiveLinearMap_le (hE : IsAdapted E) {L : E →ₗ[ℝ
   let f : F →ₗ.[ℝ] ℝ := ⟨E.comap F.subtype, L ∘ₗ F.subtype.restrict fun _ hx ↦ hx⟩
   have hs (h : F) : h ∈ s ↔ 0 ≤ (h : C(X, ℝ)) := by
     simp [s, PointedCone.mem_comap, PointedCone.mem_nonneg, ContinuousMap.le_def, Pi.le_def]
-  obtain ⟨G, hGf, hGs⟩ := riesz_extension s f (fun x hx ↦ hL _ ((hs _).1 hx)) fun y ↦ by
+  have hfL (x : f.domain) : f x = L ⟨x.val, x.property⟩ := by
+    simp [f, LinearMap.restrict_apply]
+  obtain ⟨G, hGf, hGs⟩ := riesz_extension s f
+      (fun x hx ↦ by rw [hfL]; exact hL _ ((hs _).1 hx)) fun y ↦ by
     obtain ⟨e, he, c, hc, hy⟩ := Submodule.mem_sup.1 y.property
     obtain ⟨g, hgE, -, hcg⟩ := hE.exists_abs_le_of_hasCompactSupport hc
     refine ⟨⟨⟨g - e, Submodule.mem_sup_left (sub_mem hgE he)⟩, sub_mem hgE he⟩,
@@ -142,7 +145,8 @@ private theorem exists_positiveLinearMap_le (hE : IsAdapted E) {L : E →ₗ[ℝ
     have := congrArg (· x) hy
     simp only [Submodule.coe_add, add_apply, sub_apply, zero_apply] at this ⊢
     linarith [neg_abs_le (c x), hcg x]
-  have hGE (e : E) : G ⟨e, Submodule.mem_sup_left e.property⟩ = L e := hGf ⟨⟨e, _⟩, e.property⟩
+  have hGE (e : E) : G ⟨e, Submodule.mem_sup_left e.property⟩ = L e :=
+    (hGf ⟨⟨e, _⟩, e.property⟩).trans (hfL _)
   let ι : C_c(X, ℝ) →ₗ[ℝ] F :=
     { toFun φ := ⟨φ.toContinuousMap, Submodule.mem_sup_right φ.hasCompactSupport⟩
       map_add' _ _ := rfl
