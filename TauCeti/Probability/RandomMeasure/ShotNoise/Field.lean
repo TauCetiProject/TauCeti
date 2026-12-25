@@ -62,9 +62,17 @@ theorem shotNoiseField_def (Φ : Ω → Measure (S × ℝ≥0)) (k : S → S →
 
 /-- The shot-noise field of a random measure with no points vanishes. -/
 @[simp]
-theorem shotNoiseField_zero (k : S → S → ℝ≥0∞) (x : S) (ω : Ω) :
-    shotNoiseField (fun _ ↦ (0 : Measure (S × ℝ≥0))) k x ω = 0 :=
-  lintegral_zero_measure _
+theorem shotNoiseField_zero_measure (k : S → S → ℝ≥0∞) :
+    shotNoiseField (0 : Ω → Measure (S × ℝ≥0)) k = 0 := by
+  funext x ω
+  simp [shotNoiseField_def]
+
+/-- A zero kernel gives the zero field for every driving measure. -/
+@[simp]
+theorem shotNoiseField_zero_kernel (Φ : Ω → Measure (S × ℝ≥0)) :
+    shotNoiseField Φ (0 : S → S → ℝ≥0∞) = 0 := by
+  funext x ω
+  simp [shotNoiseField_def]
 
 /-- For `Φ ω = ∑ᵢ δ_{(cᵢ, γᵢ)}`, a sum of Dirac masses, the shot-noise field is the sum
 `∑ᵢ γᵢ k(cᵢ, x)` over the points. -/
@@ -77,6 +85,7 @@ theorem shotNoiseField_of_eq_sum_dirac {ι : Type*} {x : S} {ω : Ω}
 
 /-- For a sample `ω` at which `Φ ω` is s-finite, the shot-noise field is a measurable function of
 the point, for a jointly measurable kernel. -/
+@[fun_prop]
 theorem measurable_shotNoiseField_left {ω : Ω} [SFinite (Φ ω)] (hk : Measurable (uncurry k)) :
     Measurable fun x ↦ shotNoiseField Φ k x ω :=
   (by fun_prop : Measurable (uncurry fun (x : S) (p : S × ℝ≥0) ↦ (p.2 : ℝ≥0∞) * k p.1 x)
@@ -96,6 +105,7 @@ variable [MeasurableSpace Ω]
 
 /-- The shot-noise field at a point is a measurable function of the sample, for a measurable
 random measure. -/
+@[fun_prop]
 theorem measurable_shotNoiseField (hΦ : Measurable Φ) {x : S} (hk : Measurable fun c ↦ k c x) :
     Measurable (shotNoiseField Φ k x) :=
   (Measure.measurable_lintegral
