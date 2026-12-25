@@ -50,6 +50,9 @@ before they are specialized.
   `1 ⊗ Eᵢ^(r)` by `v^(r⟨αᵢ, y⟩)` and `1 ⊗ Fᵢ^(r)` by `v^(-r⟨αᵢ, y⟩)`, for every `R`.
 * `toSpecialized_pow`, `specializedDividedE_one_pow`, `specializedDividedF_one_pow`: the relation
   `xⁿ = [n]! x^(n)` in `U_R`, for every `R`. If `[n]!` is zero in `R`, then `xⁿ = 0`.
+* `specializedDividedE_one_pow_of_algebraMap_T_eq_one`,
+  `specializedDividedF_one_pow_of_algebraMap_T_eq_one`: `(Eᵢ^(1))ⁿ = n! Eᵢ^(n)` and
+  `(Fᵢ^(1))ⁿ = n! Fᵢ^(n)` if `v^dᵢ = 1`, in particular at `v = 1`.
 * `toSpecialized_quantumDividedPower`, `quantumDividedPower_specializedDividedE`,
   `quantumDividedPower_specializedDividedF`: over a field `K`, the specialized divided powers are
   the divided powers `xⁿ / [n]!` formed in `U_K`, when `[n]! ≠ 0` in `K`.
@@ -301,6 +304,22 @@ theorem specializedDividedF_one_pow (i : ι) (n : ℕ) :
         specializedDividedF D R i n := by
   simpa only [specializedDividedF_def, toSpecialized_apply] using
     toSpecialized_pow R (D.symmetrizer_pos i) (quantumDividedPower_f_mem_integralForm i) n
+
+/-- If `v^dᵢ = 1` in `R`, for example if `v = 1`, then `(Eᵢ^(1))ⁿ = n! Eᵢ^(n)` in `U_R`. So
+`Eᵢ^(n)` is `(Eᵢ^(1))ⁿ / n!` if `n!` is invertible in `R`. -/
+theorem specializedDividedE_one_pow_of_algebraMap_T_eq_one {i : ι}
+    (hR : algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i)) = 1) (n : ℕ) :
+    specializedDividedE D R i 1 ^ n = (n.factorial : R) • specializedDividedE D R i n := by
+  rw [specializedDividedE_one_pow,
+    algebraMap_laurentEval_laurentQuantumFactorial_of_algebraMap_T_eq_one hR]
+
+/-- If `v^dᵢ = 1` in `R`, for example if `v = 1`, then `(Fᵢ^(1))ⁿ = n! Fᵢ^(n)` in `U_R`. So
+`Fᵢ^(n)` is `(Fᵢ^(1))ⁿ / n!` if `n!` is invertible in `R`. -/
+theorem specializedDividedF_one_pow_of_algebraMap_T_eq_one {i : ι}
+    (hR : algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i)) = 1) (n : ℕ) :
+    specializedDividedF D R i 1 ^ n = (n.factorial : R) • specializedDividedF D R i n := by
+  rw [specializedDividedF_one_pow,
+    algebraMap_laurentEval_laurentQuantumFactorial_of_algebraMap_T_eq_one hR]
 
 variable {D R}
 
