@@ -27,9 +27,9 @@ This file packages that identification as the degree-one isogeny
 `PeriodPair.mapConjIsogeny Λ : E_Λ.map conj → E_{conj Λ}` of the trivial change of variables, and
 shows that it carries the conjugate of the scalar isogeny `z ↦ c z` of `c Λ ⊆ Λ'` to the scalar
 isogeny `z ↦ conj c · z` of `conj c · conj Λ ⊆ conj Λ'` (`PeriodPair.scalarIsogeny_map_conj`).
-In other words, complex conjugation of complex tori `ℂ / Λ → ℂ / conj Λ` and of their isogenies
-is the base change of curves and isogenies along `conj`. This is how complex conjugation acts on
-CM curves and on their cyclic isogenies, for instance on Heegner points.
+In other words, complex conjugation of complex tori `ℂ / Λ → ℂ / conj Λ` and of their scalar
+isogenies is the base change of curves and isogenies along `conj`. This is how complex
+conjugation acts on CM curves and on their cyclic isogenies, for instance on Heegner points.
 
 ## Main definitions
 

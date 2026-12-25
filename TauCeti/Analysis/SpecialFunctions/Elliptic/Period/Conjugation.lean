@@ -112,13 +112,6 @@ namespace PeriodPair
 
 variable (L : PeriodPair)
 
-/-- The derivative of the Weierstrass function of the conjugate lattice is conjugate to that of
-the lattice: `℘'_{conj Λ}(conj z) = conj ℘'_Λ(z)`. -/
-@[simp] lemma derivWeierstrassP_star (z : ℂ) : ℘'[star L] (conj z) = conj (℘'[L] z) := by
-  rw [derivWeierstrassP, derivWeierstrassP, ← L.latticeStarEquiv.tsum_eq, map_neg,
-    Complex.conj_tsum]
-  simp [map_ofNat]
-
 /-- If the lattice of `L` is the image of a set `S` under an embedding `σ : K → ℂ`, the lattice of
 the conjugate period pair is the image of `S` under the conjugate embedding `x ↦ conj (σ x)`. -/
 theorem coe_lattice_star_eq_image_conjugate {K : Type*} [Field K] {σ : K →+* ℂ} {S : Set K}
