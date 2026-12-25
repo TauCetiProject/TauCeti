@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.MeasureTheory.Measure.DiracProba
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.UnitIntervalGrid
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Separable
-import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovProkhorov.UnitIntervalGrid
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Topology.MetricSpace.RoundUp
 
@@ -74,25 +74,15 @@ example :
   have hle (n : ℕ) : edist (toGHPSpace (range (unitInterval.closedGridPoint n))
       (uniformOn univ).toProbabilityMeasure)
       (toGHPSpace I (volume : Measure I).toProbabilityMeasure) ≤
-        ENNReal.ofReal (1 / (n + 1)) + ENNReal.ofReal (1 / (n + 1)) := by
-    have hmap : (uniformOn (univ : Set (range (unitInterval.closedGridPoint n)))).map (↑) =
-        uniformOn (range (unitInterval.closedGridPoint n)) := by
-      rw [(injOn_subtypeVal (s := univ)).bijOn_image.map_uniformOn, image_univ, Subtype.range_coe]
+        2 * ENNReal.ofReal (1 / (n + 1)) := by
     rw [ProbabilityMeasure.edist_toGHPSpace, Measure.coe_toProbabilityMeasure,
       Measure.coe_toProbabilityMeasure]
-    refine (ghpEDist_le_of_isometry (S := id) isometry_subtypeVal isometry_id
-      measurable_subtypeVal.aemeasurable aemeasurable_id).trans (add_le_add ?_ ?_)
-    · rw [Subtype.range_coe]
-      refine Metric.hausdorffEDist_le_of_mem_edist (fun x _ ↦ ⟨x, ⟨x, rfl⟩, by simp⟩) fun x _ ↦
-        ⟨_, mem_range_self (unitInterval.cellFin (n + 1) x), ?_⟩
-      rw [edist_dist]
-      exact ENNReal.ofReal_le_ofReal (unitInterval.dist_closedGridPoint_cellFin_le n x)
-    · rw [hmap, Measure.map_id, levyProkhorovEDist_comm]
-      exact unitInterval.levyProkhorovEDist_volume_uniformOn_closedGrid_le n
+    exact (ghpEDist_le_rootedGHPEDist _ _ _ _).trans
+      (unitInterval.rootedGHPEDist_uniformOn_closedGrid_volume_le n ⟨_, mem_range_self 0⟩)
   refine tendsto_iff_edist_tendsto_0.2 (tendsto_of_tendsto_of_tendsto_of_le_of_le
     tendsto_const_nhds ?_ (fun _ ↦ zero_le) hle)
-  have h := ENNReal.tendsto_ofReal (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
-  simpa using h.add h
+  simpa using ENNReal.Tendsto.const_mul (a := 2)
+    (ENNReal.tendsto_ofReal (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))) (.inr (by simp))
 
 /-! ### Full support is not a closed condition -/
 
