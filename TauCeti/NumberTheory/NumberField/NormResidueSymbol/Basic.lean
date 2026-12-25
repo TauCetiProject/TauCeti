@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.FinitePlac
 public import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Basic
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.FieldTheory.Kummer.Degree
-import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Tame
+import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Tame.Basic
 import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
