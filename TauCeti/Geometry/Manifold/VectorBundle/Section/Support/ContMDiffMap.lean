@@ -14,11 +14,13 @@ public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
 
 Let `M` be a manifold modelled on `I` and `V` a vector bundle over `M` with model fiber `F`. A
 `C^n` map `S : M → TotalSpace F V` is the graph of a section when it lies over the identity of
-`M`, and it has support in a set `K ⊆ M` when it agrees with the zero section outside `K`. The
-Weinstein chart of the diagonal (`Diffeomorph.diagonalChart`), restricted to diffeomorphisms equal
-to the identity outside a fixed compact set `K`, takes values in such supported sections of `T*M`
-(`Diffeomorph.diagonalChartFixing`), and `Set.SupportedSection I F n V K` bundles them as a
-subtype of the `C^n` maps. The zero section itself is `Set.zeroSupportedSection I F n V K`.
+`M`, and it has support in a set `K ⊆ M` when it agrees with the zero section outside `K`. Near
+the identity, the Weinstein chart of the diagonal (`Diffeomorph.diagonalChart`) of a
+diffeomorphism equal to the identity outside a fixed compact set `K` is a supported section of
+`T*M` (`Diffeomorph.diagonalChartFixing`), and `Set.SupportedSection I F n V K` bundles such
+sections as a subtype of the `C^n` maps. The support-stage chart takes the zero supported section
+whenever the diagonal chart is not supported in `K`, and the zero section itself is
+`Set.zeroSupportedSection I F n V K`.
 
 ## Main definitions
 
