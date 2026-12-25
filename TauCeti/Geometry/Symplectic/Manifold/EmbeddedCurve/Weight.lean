@@ -53,7 +53,11 @@ become consequences:
   formula (`TauCeti.HomologicalOrientation.`
   `configurationCount_embeddedCurveWeight_eq_zero_of_not_isGoodClass`,
   `TauCeti.HomologicalOrientation.`
-  `pointConfigurationCount_embeddedCurveWeight_eq_zero_of_not_isGoodClass`).
+  `pointConfigurationCount_embeddedCurveWeight_eq_zero_of_not_isGoodClass`). For the orientation
+  of `X` by `J` the adjunction formula holds for every exceptional image, so the count vanishes in
+  every bad class with no hypothesis left
+  (`TauCeti.configurationCount_embeddedCurveWeight_eq_zero_of_not_isGoodClass`,
+  `TauCeti.pointConfigurationCount_embeddedCurveWeight_eq_zero_of_not_isGoodClass`).
 * **Negative virtual dimension.** Only images of square zero carry higher multiplicities, so the
   count vanishes in classes `A` with `A · A - κ · A < 0` as soon as every candidate has
   nonnegative virtual dimension
@@ -455,6 +459,44 @@ theorem configurationCount_embeddedCurveWeight_eq_coeff_rayTorusWeightSeries_of_
 end Ray
 
 end HomologicalOrientation
+
+section ComplexOrientation
+
+variable {r : Set X → Set X → Prop} {s : Set (Set X)} {A : secondHomology X}
+
+/-- **For the complex orientation, the count with Taubes's weights vanishes in every bad class.**
+Let `X` be a closed almost complex four-manifold, oriented by `J`. If `A` is not good, the count
+of configurations in class `A` with the weights `TauCeti.embeddedCurveWeight` vanishes, whatever
+the signs `ε` of the ordinary components: exceptional spheres satisfy the adjunction formula
+(`TauCeti.singularKronecker_firstChernClass_embeddedCurveClass_eq_one_of_mem_exceptionalImages`)
+and occur with multiplicity one only. -/
+theorem configurationCount_embeddedCurveWeight_eq_zero_of_not_isGoodClass
+    (hA : ¬IsGoodClass J
+      (((J.orientation hE).toHomologicalOrientation hE).intersectionForm hE rfl) A) :
+    configurationCount r (embeddedCurveClass J) (embeddedCurveWeight J hE
+      (((J.orientation hE).toHomologicalOrientation hE).intersectionForm hE rfl) ε) s A = 0 := by
+  have : Fact (finrank ℝ E = 2 * finrank ℂ (Fin 2 → ℂ)) := ⟨by rw [finrank_fin_fun, hE]⟩
+  exact HomologicalOrientation.configurationCount_embeddedCurveWeight_eq_zero_of_not_isGoodClass
+    (Fin 2 → ℂ) ((J.orientation hE).toHomologicalOrientation hE) hE
+    (fun _ ↦ singularKronecker_firstChernClass_embeddedCurveClass_eq_one_of_mem_exceptionalImages
+      (Fin 2 → ℂ) hE) hA
+
+/-- **For the complex orientation, the count through points with Taubes's weights vanishes in
+every bad class**, as in
+`TauCeti.configurationCount_embeddedCurveWeight_eq_zero_of_not_isGoodClass`. -/
+theorem pointConfigurationCount_embeddedCurveWeight_eq_zero_of_not_isGoodClass {P : Type*}
+    {pts : Set X → Finset P} (hA : ¬IsGoodClass J
+      (((J.orientation hE).toHomologicalOrientation hE).intersectionForm hE rfl) A) :
+    pointConfigurationCount r (embeddedCurveClass J) pts (embeddedCurveWeight J hE
+      (((J.orientation hE).toHomologicalOrientation hE).intersectionForm hE rfl) ε) s A = 0 := by
+  have : Fact (finrank ℝ E = 2 * finrank ℂ (Fin 2 → ℂ)) := ⟨by rw [finrank_fin_fun, hE]⟩
+  exact
+    HomologicalOrientation.pointConfigurationCount_embeddedCurveWeight_eq_zero_of_not_isGoodClass
+    (Fin 2 → ℂ) ((J.orientation hE).toHomologicalOrientation hE) hE
+    (fun _ ↦ singularKronecker_firstChernClass_embeddedCurveClass_eq_one_of_mem_exceptionalImages
+      (Fin 2 → ℂ) hE) hA
+
+end ComplexOrientation
 
 end Orientation
 
