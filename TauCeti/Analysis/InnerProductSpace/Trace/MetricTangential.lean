@@ -9,10 +9,12 @@ public import TauCeti.Analysis.InnerProductSpace.Compression
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.Analysis.InnerProductSpace.Trace.Basic
 public import TauCeti.Analysis.InnerProductSpace.Trace.OpNorm
+import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.LinearAlgebra.Matrix.Trace.NonsingularInverse
+import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -21,8 +23,9 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 The tangential trace of an ambient endomorphism `B` on a subspace `S`, computed with the metric
 `⟪x, A y⟫`, contracts the compression of `A * B` with the inverse of the compressed metric
-operator. The trace changes by at most `dim S * (4 * ε * ‖B‖ + 3 * ‖Γ‖)` if `A` differs from the
-identity by `ε ≤ 1 / 2` and `Γ` is an additive change to the ambient endomorphism.
+operator. In any basis of `S` it is the trace of the inverse of the matrix of `⟪x, A y⟫` times the
+matrix of `⟪x, A (B y)⟫`. The trace changes by at most `dim S * (4 * ε * ‖B‖ + 3 * ‖Γ‖)` if `A`
+differs from the identity by `ε ≤ 1 / 2` and `Γ` is an additive change to the ambient endomorphism.
 -/
 
 public noncomputable section
@@ -75,12 +78,17 @@ theorem metricTangentialTrace_one_left [CompleteSpace S] (B : V →L[ℝ] V) :
   rw [inverse_one, one_mul]
 
 /-- The change of tangential trace under a perturbation of the metric and of the ambient
-endomorphism, with explicit constants in the Euclidean operator norm. -/
-theorem abs_metricTangentialTrace_add_sub_trace_compression_le [FiniteDimensional ℝ S]
+endomorphism, with explicit constants in the Euclidean operator norm. In infinite dimension the
+traces and `finrank ℝ S` are `0`. -/
+theorem abs_metricTangentialTrace_add_sub_trace_compression_le [CompleteSpace S]
     {A : V →L[ℝ] V} (B Γ : V →L[ℝ] V) (hA : ‖A - 1‖ ≤ 1 / 2) :
     |S.metricTangentialTrace A (B + Γ) -
         LinearMap.trace ℝ S (B.compression S.subtypeL).toLinearMap| ≤
       (finrank ℝ S : ℝ) * (4 * ‖A - 1‖ * ‖B‖ + 3 * ‖Γ‖) := by
+  by_cases hS : FiniteDimensional ℝ S
+  swap
+  · simp [metricTangentialTrace_def, TauCeti.LinearMap.trace_eq_zero_of_not_finite hS,
+      finrank_of_not_finite hS]
   let L := A.compression S.subtypeL
   let Bₛ := B.compression S.subtypeL
   have hA₁ : ‖A - 1‖ < 1 := hA.trans_lt (by norm_num)
@@ -122,27 +130,31 @@ theorem abs_metricTangentialTrace_add_sub_trace_compression_le [FiniteDimensiona
       (norm_mul_le _ _).trans (mul_le_mul hLinv hDnorm (norm_nonneg _) (by norm_num))
     _ = _ := by ring
 
-/-- In a Euclidean orthonormal basis of the plane, the metric tangential trace is the trace
-of the inverse Gram matrix times the matrix of the form `⟪x, A (B y)⟫`. -/
-theorem metricTangentialTrace_eq_trace_inv_gram_mul [CompleteSpace S]
-    {ι : Type*} [Fintype ι] [DecidableEq ι] (b : OrthonormalBasis ι ℝ S)
-    (A B : V →L[ℝ] V) :
+/-- In any basis of the plane, the metric tangential trace is the trace of the inverse of the matrix
+of the metric `⟪x, A y⟫` times the matrix of the form `⟪x, A (B y)⟫`. The basis need not be
+orthonormal, and the restricted metric need not be nondegenerate. -/
+theorem metricTangentialTrace_eq_matrix_trace_inv_mul [CompleteSpace S]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι ℝ S) (A B : V →L[ℝ] V) :
     S.metricTangentialTrace A B =
       Matrix.trace ((Matrix.of fun i j ↦ ⟪(b i : V), A (b j : V)⟫_ℝ)⁻¹ *
         Matrix.of (fun i j ↦ ⟪(b i : V), A (B (b j : V))⟫_ℝ)) := by
-  let M := LinearMap.toMatrix b.toBasis b.toBasis
-  have hcomp (C : V →L[ℝ] V) : M (C.compression S.subtypeL).toLinearMap =
-      Matrix.of (fun i j ↦ ⟪(b i : V), C (b j : V)⟫_ℝ) := by
+  let G := Matrix.gram ℝ b
+  -- The matrix of `⟪x, C y⟫` is the Gram matrix of `b` times the matrix of the compression of `C`.
+  have hcomp (C : V →L[ℝ] V) : Matrix.of (fun i j ↦ ⟪(b i : V), C (b j : V)⟫_ℝ) =
+      G * LinearMap.toMatrix b b (C.compression S.subtypeL).toLinearMap := by
     ext i j
-    simp only [M, LinearMap.toMatrix_apply, b.coe_toBasis_repr_apply, b.coe_toBasis,
-      b.repr_apply_apply, coe_coe, inner_compression_apply, Submodule.subtypeL_apply,
-      Matrix.of_apply]
-  let : FiniteDimensional ℝ S := b.toBasis.finiteDimensional_of_finite
-  rw [metricTangentialTrace_def, toLinearMap_mul, toLinearMap_inverse,
-    LinearMap.trace_ringInverse_mul_eq_matrix_trace b.toBasis]
-  dsimp only [M] at hcomp
-  rw [hcomp, hcomp]
-  simp only [mul_apply_eq_comp]
+    have h := inner_compression_apply C S.subtypeL (b i) (b j)
+    rw [← b.sum_repr (C.compression S.subtypeL (b j)), inner_sum] at h
+    simpa [Matrix.mul_apply, G, Matrix.gram_apply, LinearMap.toMatrix_apply,
+      real_inner_smul_right, mul_comm] using h.symm
+  have hG : IsUnit G.det :=
+    (Matrix.det_gram_ne_zero_iff_linearIndependent.2 b.linearIndependent).isUnit
+  let : FiniteDimensional ℝ S := b.finiteDimensional_of_finite
+  have hAB := hcomp (A * B)
+  simp only [mul_apply_eq_comp] at hAB
+  rw [hcomp A, hAB, Matrix.mul_inv_rev, Matrix.mul_assoc, Matrix.nonsing_inv_mul_cancel_left _ _ hG,
+    metricTangentialTrace_def, toLinearMap_mul, toLinearMap_inverse,
+    LinearMap.trace_ringInverse_mul_eq_matrix_trace b]
 
 /-- In any basis orthonormal for the ambient metric restricted to the plane, the metric
 tangential trace is the sum of the diagonal entries of `⟪x, A (B y)⟫`. -/
@@ -151,35 +163,10 @@ theorem metricTangentialTrace_eq_sum_inner_of_metric_orthonormal [CompleteSpace 
     {A : V →L[ℝ] V} (B : V →L[ℝ] V)
     (hb : ∀ i j, ⟪(b i : V), A (b j : V)⟫_ℝ = if i = j then 1 else 0) :
     S.metricTangentialTrace A B = ∑ i, ⟪(b i : V), A (B (b i : V))⟫_ℝ := by
-  let L := A.compression S.subtypeL
-  let T := L.inverse * (A * B).compression S.subtypeL
-  have hcoeff (i : ι) (x : S) : b.repr x i = ⟪(b i : V), A (x : V)⟫_ℝ := by
-    nth_rw 2 [← b.sum_repr x]
-    simp only [Submodule.coe_sum, Submodule.coe_smul, map_sum, map_smul, inner_sum,
-      real_inner_smul_right, hb, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
-      ite_true]
-  let : FiniteDimensional ℝ S := b.finiteDimensional_of_finite
-  have hinj : Function.Injective L := by
-    refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-    apply b.repr.injective
-    ext i
-    simp only [L] at hx
-    rw [map_zero, zero_apply, hcoeff]
-    have hp := inner_compression_apply A S.subtypeL (b i) x
-    rw [hx, inner_zero_right] at hp
-    exact hp.symm
-  have hL : L.IsInvertible := (L.isInvertible_iff_injective_of_finrank_eq rfl).2 hinj
-  have hpair (x y : S) : ⟪(x : V), A (T y : V)⟫_ℝ = ⟪(x : V), A (B (y : V))⟫_ℝ := by
-    calc
-      _ = ⟪x, L (T y)⟫_ℝ := (inner_compression_apply _ _ _ _).symm
-      _ = ⟪x, (A * B).compression S.subtypeL y⟫_ℝ := by
-        simp only [T, mul_apply_eq_comp, hL.self_apply_inverse]
-      _ = _ := inner_compression_apply _ _ _ _
-  rw [metricTangentialTrace_def, LinearMap.trace_eq_matrix_trace ℝ b]
-  unfold Matrix.trace
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Matrix.diag_apply, LinearMap.toMatrix_apply]
-  exact (hcoeff i (T (b i))).trans (hpair (b i) (b i))
+  have h1 : Matrix.of (fun i j ↦ ⟪(b i : V), A (b j : V)⟫_ℝ) = 1 :=
+    Matrix.ext fun i j ↦ (hb i j).trans Matrix.one_apply.symm
+  rw [S.metricTangentialTrace_eq_matrix_trace_inv_mul b, h1, inv_one, one_mul, Matrix.trace]
+  simp only [Matrix.diag_apply, Matrix.of_apply]
 
 /-- Transporting the restricted metric to a finite-dimensional inner product space identifies
 the compression trace with the intrinsic metric trace of the transported bilinear form. -/

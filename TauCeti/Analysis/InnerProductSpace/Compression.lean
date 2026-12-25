@@ -32,8 +32,8 @@ the commutant of a star-preserving family `π` whose vectors `π a (X ξ)` span 
 uniquely determined by the compressions `(T ∘L π a).compression X`
 (`TauCeti.eq_of_commute_of_compression_comp_eq`).
 Compression along a linear isometry is contractive in the operator norm. If the ambient operator
-is at distance strictly less than one from the identity, its compression to a complete subspace
-is invertible, with an explicit bound on the inverse norm.
+is at distance strictly less than one from the identity, its compression along a linear isometry,
+in particular to a complete subspace, is invertible, with an explicit bound on the inverse norm.
 
 For an algebraic endomorphism `U` and a subspace `Z` with an orthogonal projection,
 `Submodule.orthogonalCompression Z U` is the restriction of `U` followed by projection onto `Z`.
@@ -159,6 +159,27 @@ theorem norm_compression_toContinuousLinearMap_sub_one_le (V : F →ₗᵢ[𝕜]
   rw [← compression_one V, ← compression_sub]
   exact (A - 1).norm_compression_toContinuousLinearMap_le V
 
+/-- The compression along a linear isometry of an operator at distance less than one from the
+identity is invertible. -/
+theorem isInvertible_compression_toContinuousLinearMap_of_norm_sub_one_lt_one (V : F →ₗᵢ[𝕜] E)
+    {A : E →L[𝕜] E} (hA : ‖A - 1‖ < 1) :
+    (A.compression V.toContinuousLinearMap).IsInvertible := by
+  have h := (A.norm_compression_toContinuousLinearMap_sub_one_le V).trans_lt hA
+  rw [norm_sub_rev] at h
+  simpa only [sub_sub_cancel, ← isInvertible_iff_isUnit] using isUnit_one_sub_of_norm_lt_one h
+
+/-- The Neumann bound for the inverse of the compression along a linear isometry of an operator
+close to the identity. -/
+theorem norm_inverse_compression_toContinuousLinearMap_le_of_norm_sub_one_lt_one (V : F →ₗᵢ[𝕜] E)
+    {A : E →L[𝕜] E} (hA : ‖A - 1‖ < 1) :
+    ‖(A.compression V.toContinuousLinearMap).inverse‖ ≤ (1 - ‖A - 1‖)⁻¹ := by
+  have h := A.norm_compression_toContinuousLinearMap_sub_one_le V
+  have hinv := (isInvertible_id (R := 𝕜) (M := F)).norm_inverse_le_of_mul_norm_sub_lt
+    (B := A.compression V.toContinuousLinearMap) (M := 1) (by rw [inverse_id]; exact norm_id_le)
+    (by rw [one_mul, ← one_def]; exact h.trans_lt hA)
+  rw [one_mul, one_div, ← one_def] at hinv
+  exact hinv.trans (inv_anti₀ (sub_pos.mpr hA) (sub_le_sub_left h 1))
+
 /-- Compressing in two steps is compressing along the composite. -/
 theorem compression_comp {G : Type*} [NormedAddCommGroup G] [InnerProductSpace 𝕜 G]
     [CompleteSpace G] (Y : G →L[𝕜] F) :
@@ -268,31 +289,15 @@ theorem norm_compression_subtypeL_sub_one_le (A : E →L[𝕜] E) :
 /-- The compression of an operator at distance less than one from the identity is invertible. -/
 theorem isInvertible_compression_subtypeL_of_norm_sub_one_lt_one
     {A : E →L[𝕜] E} (hA : ‖A - 1‖ < 1) : (A.compression S.subtypeL).IsInvertible := by
-  have hid : (1 : S →L[𝕜] S).IsInvertible := by
-    simpa only [one_def] using (isInvertible_id (R := 𝕜) (M := S))
-  have hnormid : ‖(1 : S →L[𝕜] S).inverse‖ ≤ 1 := by
-    rw [inverse_one, one_def]
-    exact norm_id_le
-  exact hid.of_mul_norm_sub_lt hnormid (by
-    rw [one_mul]
-    exact (S.norm_compression_subtypeL_sub_one_le A).trans_lt hA)
+  simpa only [S.subtypeₗᵢ_toContinuousLinearMap] using
+    isInvertible_compression_toContinuousLinearMap_of_norm_sub_one_lt_one S.subtypeₗᵢ hA
 
 /-- The Neumann bound for the inverse of a compression close to the identity. -/
 theorem norm_inverse_compression_subtypeL_le_of_norm_sub_one_lt_one
     {A : E →L[𝕜] E} (hA : ‖A - 1‖ < 1) :
     ‖(A.compression S.subtypeL).inverse‖ ≤ (1 - ‖A - 1‖)⁻¹ := by
-  have hid : (1 : S →L[𝕜] S).IsInvertible := by
-    simpa only [one_def] using (isInvertible_id (R := 𝕜) (M := S))
-  have hnormid : ‖(1 : S →L[𝕜] S).inverse‖ ≤ 1 := by
-    rw [inverse_one, one_def]
-    exact norm_id_le
-  have hnorm := S.norm_compression_subtypeL_sub_one_le A
-  have hnear : 1 * ‖A.compression S.subtypeL - 1‖ < 1 := by
-    rw [one_mul]
-    exact hnorm.trans_lt hA
-  have hinv := hid.norm_inverse_le_of_mul_norm_sub_lt hnormid hnear
-  rw [one_mul, one_div] at hinv
-  exact hinv.trans (inv_anti₀ (sub_pos.mpr hA) (sub_le_sub_left hnorm 1))
+  simpa only [S.subtypeₗᵢ_toContinuousLinearMap] using
+    norm_inverse_compression_toContinuousLinearMap_le_of_norm_sub_one_lt_one S.subtypeₗᵢ hA
 
 end Norm
 
