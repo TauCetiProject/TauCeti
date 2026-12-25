@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.HardSphere.Maxwellian
 public import Mathlib.Probability.Moments.Variance
+import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
@@ -14,7 +15,7 @@ import Mathlib.Probability.Distributions.Gaussian.Real
 
 * On the line, the Maxwellian with `β = 1` and `u = 0` is the density of `N(0, 1)`, with the value
   `1 / √(2π)` at `0`.
-* `∫ exp(-β ‖v‖² / 2) dv = (2π / β)^(d/2)` in dimension `d`, by the normalisation of the Maxwellian.
+* `∫ exp(-β ‖v‖² / 2) dv = (2π / β)^(d/2)` in dimension `d`, the normalisation of the Maxwellian.
 * **The factor `1/2` in the exponent.** On the line, the Maxwellian has variance `1 / β`. The
   normalised density `√(β/π) exp(-β v²)` without this factor is the Maxwellian with inverse
   temperature `2β`, and has variance `1 / (2β)`.
@@ -43,13 +44,15 @@ theorem variance_withDensity_maxwellian (β : ℝ≥0) (u : ℝ) :
 theorem maxwellian_one_zero_zero : maxwellian 1 (0 : ℝ) 0 = 1 / √(2 * π) := by
   simp [maxwellian_real_apply]
 
-/-- In dimension `d`, the integral of `exp(-β ‖v‖² / 2)` is `(2π / β)^(d/2)`. -/
+/-- In dimension `d`, the integral of `exp(-β ‖v‖² / 2)` is `(2π / β)^(d/2)`. This is Mathlib's
+`GaussianFourier.integral_rexp_neg_mul_sq_norm` with `b = β / 2`; by it, the normalising factor of
+`maxwellian_apply` is the right one. -/
 theorem integral_exp_neg_mul_norm_sq_div_two {β : ℝ} (hβ : 0 < β) (d : ℕ) :
     ∫ v : EuclideanSpace ℝ (Fin d), exp (-β * ‖v‖ ^ 2 / 2) = (2 * π / β) ^ (d / 2 : ℝ) := by
-  have h := integral_maxwellian hβ (0 : EuclideanSpace ℝ (Fin d))
-  simp only [maxwellian_apply, integral_const_mul, finrank_euclideanSpace_fin, sub_zero] at h
-  rw [← inv_div, inv_rpow (by positivity), inv_mul_eq_one₀ (by positivity)] at h
-  exact h.symm
+  have h := GaussianFourier.integral_rexp_neg_mul_sq_norm (V := EuclideanSpace ℝ (Fin d))
+    (half_pos hβ)
+  simp only [finrank_euclideanSpace_fin, ← neg_div, div_mul_eq_mul_div, div_div_eq_mul_div] at h
+  rwa [mul_comm π 2] at h
 
 /-- **Non-example: without the factor `1/2` in the exponent** the density is the Maxwellian with
 inverse temperature `2β`. -/

@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Analysis.PDE.HeatKernel.Basic
 public import TauCeti.Dynamics.HardSphere.Scattering
 public import TauCeti.Probability.Distributions.Gaussian.Density
+import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential.Gaussian
 import TauCeti.Dynamics.HardSphere.Scattering.Reflection
 import TauCeti.Probability.Distributions.Gaussian.HeatKernel
 
@@ -30,7 +31,7 @@ product `M(v) M(w)`.
 * `TauCeti.HardSphere.integral_maxwellian` and `TauCeti.HardSphere.lintegral_maxwellian`: the
   integral is `1`, for `β > 0`.
 * `TauCeti.HardSphere.maxwellian_eq_gaussianPDFReal`: on the line a Maxwellian is the density of
-  `N(u, 1 / β)`.
+  `N(u, 1 / β)`, for `β > 0`. The formula for the densities holds for `β ≥ 0`.
 * `TauCeti.HardSphere.maxwellian_eq_multivariateGaussianPDFReal` and
   `TauCeti.HardSphere.withDensity_maxwellian`: a Maxwellian is the density of
   `multivariateGaussian u (β⁻¹ • 1)`, for `β > 0`. The formula for the densities holds for `β ≥ 0`.
@@ -79,15 +80,14 @@ theorem maxwellian_real_apply (β u v : ℝ) :
     maxwellian β u v = √(β / (2 * π)) * exp (-β * (v - u) ^ 2 / 2) := by
   rw [maxwellian_apply, Module.finrank_self, Nat.cast_one, ← sqrt_eq_rpow, norm_eq_abs, sq_abs]
 
-/-- On the line, the Maxwellian with inverse temperature `β` is the density of `N(u, 1 / β)`. For
-`β = 0` both are `0`. -/
+/-- On the line, the Maxwellian with inverse temperature `β` is given by the Gaussian density
+formula `gaussianPDFReal` with mean `u` and variance `1 / β`. For `β > 0` this is the density of
+`N(u, 1 / β)`; for `β = 0` both sides are `0`. -/
 theorem maxwellian_eq_gaussianPDFReal (β : ℝ≥0) (u v : ℝ) :
     maxwellian β u v = gaussianPDFReal u β⁻¹ v := by
-  rcases eq_or_ne β 0 with rfl | hβ
-  · simp [maxwellian_real_apply]
-  rw [maxwellian_real_apply, gaussianPDFReal, NNReal.coe_inv, ← sqrt_inv]
-  have hβ' : (β : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hβ
-  congr 2 <;> field_simp
+  have h := heatKernel_real_eq_gaussianPDFReal (β⁻¹ / 2) (v - u)
+  rw [gaussianPDFReal_sub, zero_add, mul_div_cancel₀ _ two_ne_zero] at h
+  simpa [maxwellian_eq_heatKernel] using h
 
 /-- The Maxwellian with `β = 0` vanishes in positive dimension. -/
 @[simp]
@@ -160,8 +160,10 @@ end Integral
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- On `EuclideanSpace ℝ ι` a Maxwellian is the density of the Gaussian law with mean `u` and
-covariance `β⁻¹ • 1`. -/
+/-- On `EuclideanSpace ℝ ι` a Maxwellian is given by the Gaussian density formula
+`multivariateGaussianPDFReal` with mean `u` and covariance `β⁻¹ • 1`. For `β > 0` this is the
+density of that law (`withDensity_maxwellian`). For `β = 0` it is only an identity between formulas,
+whose sides are both `0` in positive dimension. -/
 theorem maxwellian_eq_multivariateGaussianPDFReal {β : ℝ} (hβ : 0 ≤ β) (u : EuclideanSpace ℝ ι) :
     maxwellian β u = multivariateGaussianPDFReal u (β⁻¹ • 1) := by
   funext v
