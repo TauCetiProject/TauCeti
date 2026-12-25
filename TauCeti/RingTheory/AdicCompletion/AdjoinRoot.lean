@@ -14,12 +14,16 @@ import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.Coprime.Lemmas
 
 /-!
 # Adic completeness and completion of `A[X] / (f)`
 
 For a monic polynomial `f` over an `I`-adically complete ring `A`, the quotient `AdjoinRoot f` is
 finite and free over `A`, hence complete for the extension of `I`.
+
+For any polynomial `f` over a commutative ring `R`, divisibility by a nonzero integer in
+`AdjoinRoot f` can be tested after passing to the `p`-adic completions of `R`, for all primes `p`.
 
 The affine blowup `A[X] / (p X - ξ)` is in general not finite over `A`. For a commutative ring `A`
 and elements `p, ξ : A`, consider `S = AdjoinRoot (C p * X - C ξ)` and its `(p)`-adic completion
@@ -30,6 +34,8 @@ period ring `A_max`.
 
 * `Polynomial.Monic.isAdicComplete_adjoinRoot`: for `f` monic over an `I`-adically complete ring,
   `AdjoinRoot f` is complete for the extension of `I`.
+* `AdjoinRoot.natCast_dvd_iff_forall_prime`: divisibility by a nonzero integer in `AdjoinRoot f` is
+  detected over the `p`-adic completions of the base.
 * `AdicCompletion.algebraMap_mul_root_eq_adjoinRoot_C_mul_X_sub_C`: `p · (ξ / p) = ξ` in `Â`.
 * `RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_adicCompletion_adjoinRoot_C_mul_X_sub_C`,
   `RingTheory.Sequence.IsWeaklyRegular.isRegular_adicCompletion_adjoinRoot_C_mul_X_sub_C`:
@@ -67,6 +73,40 @@ theorem Polynomial.Monic.isAdicComplete_adjoinRoot {A : Type*} [CommRing A] {f :
   have := hf.free_adjoinRoot
   have := hf.finite_adjoinRoot
   exact (IsAdicComplete.map_algebraMap_iff _ _).mpr (.of_finite_projective I (AdjoinRoot f))
+
+/-- **Local detection of divisibility by an integer.** Let `f` be a polynomial over `R`, and let
+`g p` be its image over the `p`-adic completion `R̂_p` of `R`. A nonzero integer `n` divides an
+element of `R[X]/(f)` exactly when, for every prime `p`, it divides its image in `R̂_p[X]/(g p)`. -/
+theorem AdjoinRoot.natCast_dvd_iff_forall_prime {R : Type*} [CommRing R] {f : R[X]}
+    {g : ∀ p : Nat.Primes, (AdicCompletion (.span {((p : ℕ) : R)}) R)[X]}
+    (hg : ∀ p, g p = f.map (algebraMap R _)) {n : ℕ} (hn : n ≠ 0) {a : AdjoinRoot f} :
+    (n : AdjoinRoot f) ∣ a ↔
+      ∀ p, (n : AdjoinRoot (g p)) ∣ AdjoinRoot.map (algebraMap R _) f (g p) (hg p).dvd a := by
+  refine ⟨fun h p ↦ by simpa using _root_.map_dvd (AdjoinRoot.map _ f _ (hg p).dvd) h, fun h ↦
+    (TauCeti.natCast_dvd_iff_forall_pow_multiplicity_dvd hn).2 fun p hp ↦ ?_⟩
+  -- The reduction of `a` modulo `p ^ k` factors through `R̂_p` and vanishes.
+  let P : Nat.Primes := ⟨p, Nat.prime_of_mem_primeFactors hp⟩
+  let I : Ideal R := .span {(p : R)}
+  let k := multiplicity p n
+  let π := Ideal.Quotient.mk (I ^ k)
+  have hπ : (evalₐ I k : AdicCompletion I R →+* R ⧸ I ^ k).comp (algebraMap R _) = π :=
+    RingHom.ext fun r ↦ (evalₐ I k).commutes r
+  have hgπ : f.map π = (g P).map (evalₐ I k : AdicCompletion I R →+* R ⧸ I ^ k) := by
+    rw [hg, Polynomial.map_map, hπ]
+  have h0 : (p : AdjoinRoot (f.map π)) ^ k = 0 := by
+    rw [← map_natCast ((AdjoinRoot.of _).comp π), ← map_pow, RingHom.comp_apply,
+      Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self _) k),
+      _root_.map_zero]
+  have ha := _root_.map_dvd (AdjoinRoot.map _ _ _ hgπ.dvd)
+    ((TauCeti.natCast_pow_multiplicity_dvd p n).trans (h P))
+  rw [map_pow, map_natCast, h0, zero_dvd_iff, ← RingHom.comp_apply, AdjoinRoot.map_comp_map] at ha
+  have hker : a ∈ RingHom.ker (AdjoinRoot.map π f (f.map π) dvd_rfl) := by
+    rw [RingHom.mem_ker, ← ha]
+    congr 1
+  rw [AdjoinRoot.ker_map_map_of_surjective Ideal.Quotient.mk_surjective, Ideal.mk_ker,
+    Ideal.span_singleton_pow, Ideal.map_span, Set.image_singleton, map_pow, map_natCast,
+    Ideal.mem_span_singleton] at hker
+  exact hker
 
 section
 

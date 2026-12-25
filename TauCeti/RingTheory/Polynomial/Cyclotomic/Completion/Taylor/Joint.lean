@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Map
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Factorial
@@ -42,6 +43,9 @@ coefficients, whatever the topologies on the `A_m(R)`.
 
 * `TauCeti.CycloCompletion.iota_apply`: the order-`m` component is the additive Taylor expansion at
   `z_m` after the change of variable `X = -z_m u`.
+* `TauCeti.CycloCompletion.multiplicativeCoordinates_mem_range_iota_iff`: a collection consists of
+  the additive Taylor expansions of an element exactly when it lies in the image of `ι` after this
+  change of variable.
 * `TauCeti.CycloCompletion.coeff_iota_of_proj_eq_mk`: the coefficient of `u ^ k` in order `m` is
   `(-z_m) ^ k D_k g(z_m)` for every polynomial `g` representing the element modulo a multiple of
   `Φ_m ^ (k + 1)`.
@@ -91,6 +95,22 @@ theorem iota_apply (x : CycloCompletion R {n | 0 < n}) (m : ℕ+) :
     iota R x m = PowerSeries.rescale (-AdjoinRoot.root (cyclotomic (m : ℕ) R))
       (taylorAt m.pos (AdjoinRoot.root _) (by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]) x) := by
   simp [iota, ← PowerSeries.coe_rescaleAlgHom]
+
+/-- The collection `ι(x)` is the collection of additive Taylor expansions of `x` at the `z_m` after
+the change of variable `X = -z_m u`. -/
+theorem iota_eq_multiplicativeCoordinates (x : CycloCompletion R {n | 0 < n}) :
+    iota R x = TaylorProduct.multiplicativeCoordinates R fun m ↦
+      taylorAt m.pos _ (aeval_root_cyclotomic R R m) x :=
+  funext fun m ↦ by rw [iota_apply, TaylorProduct.multiplicativeCoordinates_apply]
+
+/-- A collection consists of the additive Taylor expansions at the `z_m` of an element of the
+completion exactly when it lies in the image of `ι` after the change of variable `X = -z_m u`. -/
+theorem multiplicativeCoordinates_mem_range_iota_iff {f : TaylorProduct R} :
+    TaylorProduct.multiplicativeCoordinates R f ∈ Set.range (iota R) ↔
+      ∃ x : CycloCompletion R {n | 0 < n},
+        ∀ m : ℕ+, taylorAt m.pos _ (aeval_root_cyclotomic R R m) x = f m := by
+  simp only [Set.mem_range, iota_eq_multiplicativeCoordinates, EmbeddingLike.apply_eq_iff_eq,
+    funext_iff]
 
 /-- The coefficient of `u ^ k` in the order-`m` component of `ι(x)` is `(-z_m) ^ k D_k g(z_m)` for
 any polynomial `g` representing `x` modulo an index divisible by `Φ_m ^ (k + 1)`. -/

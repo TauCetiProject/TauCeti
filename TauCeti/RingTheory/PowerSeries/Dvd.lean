@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.RingTheory.Jacobson.Ideal
 import Mathlib.Algebra.Ring.GeomSum
-import TauCeti.Algebra.Regular.Basic
 import TauCeti.RingTheory.PowerSeries.CoeffProd
 import Mathlib.Tactic.LinearCombination
 -- Proof-only: units of power series.

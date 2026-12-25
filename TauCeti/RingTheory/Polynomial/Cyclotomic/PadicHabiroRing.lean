@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.PrimeToP
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Reexpansion
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.TaylorProduct
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import TauCeti.RingTheory.AdjoinRoot.Basic
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.PrimeToP
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Taylor families glued along the `p`-power chains of cyclotomic orders
@@ -36,6 +37,9 @@ The endomorphism can be removed from the equations. Applying `φ ^ v_p(m)` to th
 family is glued along `φ` exactly when its twist is glued along the identity
 (`TauCeti.padicTwist_mem_padicHabiroRing_iff`). The exponent is `v_p(m)`, and not its negative,
 because `φ` is applied to the component of larger order.
+
+The families glued along the identity are the Taylor families of the elements of the completion of
+`B[q]` at all cyclotomic polynomials (`TauCeti.mem_padicHabiroRing_id_iff_exists_taylorAt`).
 
 If `φ` is bijective, a glued family whose component of order `n` has constant coefficient zero is
 `Φ_n(q)` times a glued family (`TauCeti.padicHabiroRing.exists_eq_eval_cyclotomic_mul`). Here `q`
@@ -177,6 +181,15 @@ theorem padicTwist_bijective {φ : B →+* B} (hφ : Function.Bijective φ) :
   exact Function.bijective_iff_has_inverse.2 ⟨padicTwist p (e.symm : B →+* B),
     key _ _ (RingHom.ext e.symm_apply_apply), key _ _ (RingHom.ext e.apply_symm_apply)⟩
 
+/-- The twist commutes with the change of variable between the additive and the multiplicative
+coordinates. -/
+theorem padicTwist_multiplicativeCoordinates (φ : B →+* B) (f : TaylorProduct B) :
+    padicTwist p φ (multiplicativeCoordinates B f) =
+      multiplicativeCoordinates B (padicTwist p φ f) := by
+  funext m
+  rw [padicTwist_apply, map_multiplicativeCoordinates, multiplicativeCoordinates_apply,
+    multiplicativeCoordinates_apply, padicTwist_apply]
+
 /-- The twist by the identity is the identity. -/
 @[simp]
 theorem padicTwist_id : padicTwist p (RingHom.id B) = RingHom.id (TaylorProduct B) :=
@@ -215,6 +228,14 @@ theorem map_mem_padicHabiroRing {C : Type*} [CommRing C] [IsAdicComplete (span {
   intro m n h
   rw [TaylorProduct.map_map, hg, ← TaylorProduct.map_map, TaylorProduct.map_apply g _ n, ← hf h,
     map_cyclotomicReexpand, TaylorProduct.map_apply]
+
+/-- **Families glued along the identity.** They are the families of Taylor expansions, at the roots
+`ζ_m` of all orders, of the elements of the completion of `B[q]` at all cyclotomic polynomials. -/
+theorem mem_padicHabiroRing_id_iff_exists_taylorAt {f : TaylorProduct B} :
+    f ∈ padicHabiroRing p (RingHom.id B) ↔ ∃ x : CycloCompletion B {n | 0 < n},
+      ∀ m : ℕ+, CycloCompletion.taylorAt m.pos _ (aeval_root_cyclotomic B B m) x = f m := by
+  simp only [CycloCompletion.exists_forall_taylorAt_eq_iff_cyclotomicReexpand p,
+    mem_padicHabiroRing_iff, TaylorProduct.map_id, RingHom.id_apply]
 
 section Twist
 
@@ -504,13 +525,6 @@ end Map
 
 section Cyclotomic
 
-private theorem coe_taylor_cyclotomic {A : Type*} [CommRing A] (n : ℕ) (a : A) :
-    (taylor a (cyclotomic n A) : PowerSeries A) =
-      (cyclotomic n _).eval (PowerSeries.X + PowerSeries.C a) := by
-  rw [taylor_apply, ← coeToPowerSeries.ringHom_apply, comp, hom_eval₂, eval₂_eq_eval_map,
-    map_cyclotomic]
-  simp
-
 /-- **Division by `Φ_n(q)`.** Let `φ` be bijective. If the component of order `n` of a family glued
 along `φ` has constant coefficient zero, the family is `Φ_n(q)` times a family glued along `φ`,
 where `q` is the family with component `x + ζ_m` in order `m`. -/
@@ -519,13 +533,7 @@ theorem exists_eq_eval_cyclotomic_mul (hφ : Function.Bijective φ) {f : TaylorP
     ∃ g ∈ padicHabiroRing p φ, ∀ m : ℕ+, f m =
       (cyclotomic n _).eval (PowerSeries.X + PowerSeries.C (root (cyclotomic (m : ℕ) B))) *
         g m := by
-  -- Families glued along the identity are the Taylor families of the elements of `B[q]^{>0}`.
-  have key {t : TaylorProduct B} : t ∈ padicHabiroRing p (RingHom.id B) ↔
-      ∃ x : CycloCompletion B {n | 0 < n}, ∀ m : ℕ+,
-        CycloCompletion.taylorAt m.pos _ (aeval_root_cyclotomic B B m) x = t m := by
-    simp only [CycloCompletion.exists_forall_taylorAt_eq_iff_cyclotomicReexpand p,
-      mem_padicHabiroRing_iff, TaylorProduct.map_id, RingHom.id_apply]
-  obtain ⟨x, hx⟩ := key.1 (padicTwist_mem_padicHabiroRing hf)
+  obtain ⟨x, hx⟩ := mem_padicHabiroRing_id_iff_exists_taylorAt.1 (padicTwist_mem_padicHabiroRing hf)
   -- `Φ_n` divides the element `x` of the twist of `f`, which vanishes at `ζ_n`.
   have hx0 : CycloCompletion.evalRoot (S := {n | 0 < n}) n.pos _
       (aeval_root_cyclotomic B B n) x = 0 := by
@@ -534,7 +542,8 @@ theorem exists_eq_eval_cyclotomic_mul (hφ : Function.Bijective φ) {f : TaylorP
       PowerSeries.coeff_map, PowerSeries.coeff_zero_eq_constantCoeff_apply, hn, map_zero]
   obtain ⟨y, rfl⟩ := (CycloCompletion.evalRoot_root_eq_zero_iff_dvd _).1 hx0
   let g := (untwistEquiv p hφ).symm ⟨fun m ↦ CycloCompletion.taylorAt m.pos _
-    (aeval_root_cyclotomic B B m) y, key.2 ⟨y, fun _ ↦ rfl⟩⟩
+    (aeval_root_cyclotomic B B m) y,
+      mem_padicHabiroRing_id_iff_exists_taylorAt.2 ⟨y, fun _ ↦ rfl⟩⟩
   refine ⟨g, g.property, fun m ↦ ?_⟩
   have hg : TaylorProduct.padicTwist p φ g m =
       CycloCompletion.taylorAt m.pos _ (aeval_root_cyclotomic B B m) y := by
@@ -547,7 +556,7 @@ theorem exists_eq_eval_cyclotomic_mul (hφ : Function.Bijective φ) {f : TaylorP
   have h := hx m
   rw [TaylorProduct.padicTwist_apply, TaylorProduct.map_apply] at h hg
   rw [← h, map_mul, map_mul, hg, CycloCompletion.taylorAt_fromPoly, map_cyclotomic,
-    coe_taylor_cyclotomic, ← cyclotomic.eval_apply]
+    taylor_apply, coe_comp, map_cyclotomic, ← cyclotomic.eval_apply]
   simp
 
 end Cyclotomic

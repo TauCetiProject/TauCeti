@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.PadicInt.LocalizationAway
-public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Adjugate
-import TauCeti.RingTheory.Coprime.Lemmas
 
 /-!
 # Local detection of the image of the joint Taylor map
@@ -24,15 +22,10 @@ integral linear combinations of the jet coordinates by the integers `δ_N`. The 
 matrices serve over `S` and over `ℤ_p`, and divisibility in `S` is detected in the `ℤ_p`. For
 `Δ = ±1` every prime is tested. For `Δ = 0` no prime is, and `S` is the zero ring.
 
-Over any ring `R`, divisibility by a nonzero integer in the algebras `A_m(R) = R[q]/(Φ_m)` is
-detected in the algebras `A_m(R̂_p)` over the `p`-adic completions of `R`, for all primes `p`.
-
 ## Main results
 
 * `TauCeti.CycloCompletion.mem_range_iota_iff_forall_toPadicInt`: local detection of the image of
   the joint Taylor map.
-* `TauCeti.TaylorProduct.natCast_dvd_adjoinRoot_cyclotomic_iff`: local detection of divisibility by
-  a nonzero integer in `R[q]/(Φ_m)`.
 
 ## References
 
@@ -83,35 +76,3 @@ theorem mem_range_iota_iff_forall_toPadicInt (Δ : ℤ) [IsLocalization.Away Δ 
   simpa [Function.comp_def, Matrix.map_map] using hc
 
 end TauCeti.CycloCompletion
-
-open Ideal Polynomial
-
-namespace TauCeti.TaylorProduct
-
-/-- **Local detection of divisibility by an integer.** A nonzero integer `n` divides an element `a`
-of `A_m(R) = R[q]/(Φ_m)` exactly when, for every prime `p`, it divides the image of `a` in
-`A_m(R̂_p)`, where `R̂_p` is the `p`-adic completion of `R`. -/
-theorem natCast_dvd_adjoinRoot_cyclotomic_iff {R : Type*} [CommRing R] {n : ℕ} (hn : n ≠ 0)
-    (m : ℕ+) {a : AdjoinRoot (cyclotomic (m : ℕ) R)} :
-    (n : AdjoinRoot (cyclotomic (m : ℕ) R)) ∣ a ↔ ∀ (p : ℕ) [Fact p.Prime],
-      (n : AdjoinRoot (cyclotomic (m : ℕ) (AdicCompletion (span {(p : R)}) R))) ∣
-        AdjoinRoot.map (algebraMap R _) _ _ (map_cyclotomic (m : ℕ) _).symm.dvd a := by
-  refine ⟨fun h p _ ↦ ?_, fun h ↦ ?_⟩
-  · have h' := _root_.map_dvd (AdjoinRoot.map (algebraMap R (AdicCompletion (span {(p : R)}) R))
-      _ _ (map_cyclotomic (m : ℕ) _).symm.dvd) h
-    rwa [map_natCast] at h'
-  -- Compare the reduced coordinates of the collection with component `a` in order `m`.
-  let f : TaylorProduct R := Pi.single m (PowerSeries.C a)
-  have hf : PowerSeries.coeff 0 (f m) = a := by simp [f]
-  rw [← map_natCast (algebraMap R _), ← hf, algebraMap_dvd_coeff_iff_dvd_coord]
-  refine fun j ↦ (natCast_dvd_iff_forall_pow_multiplicity_dvd hn).2 fun p hp ↦ ?_
-  have : Fact p.Prime := ⟨Nat.prime_of_mem_primeFactors hp⟩
-  have h' := h p
-  rw [← hf, ← PowerSeries.coeff_map, ← map_apply,
-    ← map_natCast (algebraMap (AdicCompletion (span {(p : R)}) R)
-      (AdjoinRoot (cyclotomic (m : ℕ) (AdicCompletion (span {(p : R)}) R)))) n,
-    algebraMap_dvd_coeff_iff_dvd_coord] at h'
-  rw [← AdicCompletion.natCast_pow_dvd_algebraMap_iff, ← coord_map]
-  exact (natCast_pow_multiplicity_dvd p n).trans (h' j)
-
-end TauCeti.TaylorProduct

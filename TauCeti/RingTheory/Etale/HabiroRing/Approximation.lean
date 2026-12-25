@@ -11,7 +11,6 @@ import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.RingTheory.AdicCompletion.Coprime
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Adjugate
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.PrimeToP
 
 /-!
 # Approximation in the arithmetic Habiro ring
@@ -52,72 +51,6 @@ open Polynomial Ideal
 namespace TauCeti
 
 open CycloCompletion DeltaRing TaylorProduct
-
-section Coordinates
-
-/-! ### The change of variable `x = -ζ_m u`
-
-The joint Taylor map `iota` uses the variable `u` with `q = ζ_m (1 - u)`, and the gluing equations
-use `x = q - ζ_m = -ζ_m u`. -/
-
-variable {A B : Type*} [CommRing A] [CommRing B]
-
-/-- The change of variable `x = -ζ_m u` in every order `m`. -/
-private noncomputable def rescaleRoot : TaylorProduct A →+* TaylorProduct A :=
-  RingHom.pi fun m ↦ (PowerSeries.rescale (-AdjoinRoot.root (cyclotomic (m : ℕ) A))).comp
-    (Pi.evalRingHom _ m)
-
-private theorem rescaleRoot_apply (f : TaylorProduct A) (m : ℕ+) :
-    rescaleRoot f m = PowerSeries.rescale (-AdjoinRoot.root (cyclotomic (m : ℕ) A)) (f m) := by
-  simp [rescaleRoot]
-
-private theorem isUnit_neg_root (m : ℕ+) : IsUnit (-AdjoinRoot.root (cyclotomic (m : ℕ) A)) :=
-  (IsUnit.of_pow_eq_one (root_adjoinRoot_cyclotomic_pow_eq_one A m) m.ne_zero).neg
-
-private theorem rescaleRoot_bijective : Function.Bijective (rescaleRoot (A := A)) := by
-  choose v hv using fun m : ℕ+ ↦ (isUnit_neg_root (A := A) m).exists_left_inv
-  refine Function.bijective_iff_has_inverse.2
-    ⟨fun f m ↦ PowerSeries.rescale (v m) (f m), fun f ↦ funext fun m ↦ ?_,
-      fun f ↦ funext fun m ↦ ?_⟩
-  · beta_reduce
-    rw [rescaleRoot_apply, PowerSeries.rescale_rescale, mul_comm, hv, PowerSeries.rescale_one,
-      RingHom.id_apply]
-  · rw [rescaleRoot_apply, PowerSeries.rescale_rescale, hv, PowerSeries.rescale_one,
-      RingHom.id_apply]
-
-private theorem rescaleRoot_mem_weightIdeal_iff {N : ℕ} {f : TaylorProduct A} :
-    rescaleRoot f ∈ weightIdeal A N ↔ f ∈ weightIdeal A N := by
-  simp only [mem_weightIdeal_iff_coeff_eq_zero, rescaleRoot_apply, PowerSeries.coeff_rescale]
-  exact forall₃_congr fun m k _ ↦ ((isUnit_neg_root m).pow k).mul_right_eq_zero
-
-private theorem map_rescaleRoot (g : A →+* B) (f : TaylorProduct A) :
-    TaylorProduct.map g (rescaleRoot f) = rescaleRoot (TaylorProduct.map g f) := by
-  funext m
-  ext k
-  simp [rescaleRoot_apply, TaylorProduct.map_apply, PowerSeries.coeff_rescale]
-
-private theorem padicTwist_rescaleRoot (p : ℕ) (φ : A →+* A) (f : TaylorProduct A) :
-    padicTwist p φ (rescaleRoot f) = rescaleRoot (padicTwist p φ f) := by
-  funext m
-  rw [padicTwist_apply, map_rescaleRoot, rescaleRoot_apply, rescaleRoot_apply, padicTwist_apply]
-
-/-- A family is glued along the identity exactly when it is in the image of the joint Taylor map,
-after the change of variable. -/
-private theorem rescaleRoot_mem_range_iota_iff {p : ℕ} [Fact p.Prime]
-    [IsAdicComplete (span {(p : A)}) A] {f : TaylorProduct A} :
-    rescaleRoot f ∈ Set.range (iota A) ↔ f ∈ padicHabiroRing p (RingHom.id A) := by
-  have h : f ∈ padicHabiroRing p (RingHom.id A) ↔ ∃ x : CycloCompletion A {n | 0 < n},
-      ∀ m : ℕ+, taylorAt m.pos _ (aeval_root_cyclotomic A A m) x = f m := by
-    simp only [exists_forall_taylorAt_eq_iff_cyclotomicReexpand p, mem_padicHabiroRing_iff,
-      TaylorProduct.map_id, RingHom.id_apply]
-  rw [h]
-  refine exists_congr fun x ↦ ?_
-  have hx : iota A x =
-      rescaleRoot fun m ↦ taylorAt m.pos _ (aeval_root_cyclotomic A A m) x :=
-    funext fun m ↦ by rw [iota_apply, rescaleRoot_apply]
-  rw [hx, rescaleRoot_bijective.injective.eq_iff, funext_iff]
-
-end Coordinates
 
 variable {R : Type*} [CommRing R] [Algebra.Etale ℤ R]
 
@@ -224,18 +157,22 @@ theorem exists_mem_arithmeticHabiroRing_sub_mem_weightIdeal_iff {N : ℕ} {f : T
     ⟨_, mem_arithmeticHabiroRing_iff_map_mem_padicHabiroRing.1 hg p, ?_⟩, fun h ↦ ?_⟩
   · rw [← map_sub]
     exact map_mem_weightIdeal _ h
-  have hf : IsGluedAt N (rescaleRoot f) := fun p _ ↦ by
+  have hf : IsGluedAt N (multiplicativeCoordinates R f) := fun p _ ↦ by
     obtain ⟨g, hg, hgf⟩ := h p
-    obtain ⟨x, hx⟩ := rescaleRoot_mem_range_iota_iff.2 (padicTwist_mem_padicHabiroRing hg)
+    obtain ⟨x, hx⟩ := multiplicativeCoordinates_mem_range_iota_iff.2
+      (mem_padicHabiroRing_id_iff_exists_taylorAt.1 (padicTwist_mem_padicHabiroRing hg))
     refine ⟨x, ?_⟩
-    rw [hx, RingHom.comp_apply, map_rescaleRoot, padicTwist_rescaleRoot, ← map_sub, ← map_sub,
-      rescaleRoot_mem_weightIdeal_iff, ← neg_mem_iff, ← map_neg, neg_sub]
+    rw [hx, RingHom.comp_apply, map_multiplicativeCoordinates,
+      padicTwist_multiplicativeCoordinates, ← map_sub, ← map_sub,
+      multiplicativeCoordinates_mem_weightIdeal_iff, ← neg_mem_iff, ← map_neg, neg_sub]
     exact padicTwist_mem_weightIdeal _ hgf
   obtain ⟨g, hgf, hg⟩ := hf.exists_forall
-  obtain ⟨g, rfl⟩ := rescaleRoot_bijective.surjective g
+  obtain ⟨g, rfl⟩ := (multiplicativeCoordinates R).surjective g
   refine ⟨g, mem_arithmeticHabiroRing_iff_padicTwist_mem_padicHabiroRing.2 fun p _ ↦ ?_, ?_⟩
-  · rw [← rescaleRoot_mem_range_iota_iff, ← padicTwist_rescaleRoot, ← map_rescaleRoot]
+  · rw [mem_padicHabiroRing_id_iff_exists_taylorAt,
+      ← multiplicativeCoordinates_mem_range_iota_iff, ← padicTwist_multiplicativeCoordinates,
+      ← map_multiplicativeCoordinates]
     exact hg p
-  · rwa [← rescaleRoot_mem_weightIdeal_iff, map_sub]
+  · rwa [← multiplicativeCoordinates_mem_weightIdeal_iff, map_sub]
 
 end TauCeti

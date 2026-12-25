@@ -221,7 +221,7 @@ theorem taylorSignedAdjugate_mulVec_jet_iota (N : ℕ) (x : CycloCompletion R {n
 
 /-- **`δ_N` kills the cokernel at precision `N`.** Over every ring `R`, the multiple `δ_N f` of a
 Taylor collection `f` agrees modulo `P_{R,N}` with the Taylor collection of an element of the
-completion, whose digits are given by `M_N^* γ_N(f)`. -/
+completion. -/
 theorem exists_taylorAbsDet_mul_sub_iota_mem_weightIdeal (N : ℕ) (f : TaylorProduct R) :
     ∃ x, taylorAbsDet N * f - iota R x ∈ weightIdeal R N := by
   obtain ⟨x, hx⟩ := ((quotientFactorialIdealAlgEquiv R N).surjective.comp
