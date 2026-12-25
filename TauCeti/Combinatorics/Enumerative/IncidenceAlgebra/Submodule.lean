@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Semimodular
+public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
@@ -33,9 +34,10 @@ dimension `m - 1`, and `[0, t]` is the lattice of subspaces of `t` (`Submodule.m
 are exactly the complements of the line `K ∙ v`, and there are `q ^ (m - 1)` of them
 (`Submodule.natCard_isCompl`).
 
-The statements only ask for a locally finite order on the lattice in question. Such an order
-forces the dimension to be finite, and over an infinite field it exists only in dimension at most
-`1`, where the formula holds with `q = Nat.card K = 0`.
+The statements only ask for a locally finite order on the lattice in question, and for finitely many
+subspaces where they sum over all of them. A locally finite order forces the dimension to be
+finite, and over an infinite field it exists only in dimension at most `1`, where the formulas hold
+with `q = Nat.card K = 0`.
 
 ## Main results
 
@@ -43,18 +45,24 @@ forces the dimension to be finite, and over an infinite field it exists only in 
 * `Submodule.mu_bot_top`: `μ(0, V) = (-1) ^ m * q ^ (m choose 2)` for `V` of dimension `m`.
 * `TauCeti.mu_Icc_submodule`: in the interval `[W, W']`, with `m` the dimension of `W' / W`,
   `μ(W, W') = (-1) ^ m * q ^ (m choose 2)`.
+* `Submodule.mu_of_le`: `μ(W, W') = (-1) ^ m * q ^ (m choose 2)` in `Submodule K V`, for `W ≤ W'`
+  whose dimensions differ by `m`; `Submodule.mu_bot` and `Submodule.mu_top` are the cases `W = 0`
+  and `W' = V`.
+* `Submodule.sum_mu_top_mul_apply_finrank`: grouped by dimension, the sum `∑_W μ(W, V) g(dim W)`
+  over the subspaces of `V` is `∑_{k ≤ n} [n k]_q (-1) ^ (n - k) q ^ ((n - k) choose 2) g(k)`, with
+  `n` the dimension of `V`.
 
 ## References
 
 * [EC1] R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Cambridge University
-  Press, 2012, Example 3.10.2.
+  Press, 2012, Examples 3.10.2 and 3.10.3.
 * G.-C. Rota, *On the foundations of combinatorial theory I. Theory of Möbius functions*,
   Z. Wahrscheinlichkeitstheorie 2 (1964), 340–368.
 -/
 
 public section
 
-open Finset IncidenceAlgebra Module
+open Finset IncidenceAlgebra Module TauCeti
 
 namespace Submodule
 
@@ -158,3 +166,47 @@ theorem mu_Icc_submodule {K V 𝕜 : Type*} [Field K] [AddCommGroup V] [Module K
   rw [← Submodule.mu_bot_top, ← e.map_bot, ← e.map_top, e.mu_map, hbot, htop]
 
 end TauCeti
+
+namespace Submodule
+
+variable {K V 𝕜 : Type*} [Field K] [AddCommGroup V] [Module K V] [Ring 𝕜]
+  [LocallyFiniteOrder (Submodule K V)] [DecidableEq (Submodule K V)]
+
+/-- **The Möbius function of the lattice of subspaces** of a vector space over a field with `q`
+elements: for subspaces `W ≤ W'` whose dimensions differ by `m`,
+`μ(W, W') = (-1) ^ m * q ^ (m choose 2)`. This is `TauCeti.mu_Icc_submodule` with the Möbius
+function of the whole lattice. -/
+theorem mu_of_le {W W' : Submodule K V} (h : W ≤ W') :
+    mu 𝕜 W W' = (-1) ^ (finrank K W' - finrank K W) *
+      (Nat.card K : 𝕜) ^ (finrank K W' - finrank K W).choose 2 := by
+  classical
+  have : Finite (Submodule K V) := Finite.of_locallyFiniteOrder_of_boundedOrder
+  have : FiniteDimensional K V := IsNoetherian.iff_fg.1 (isNoetherian_iff.2 inferInstance)
+  have h' := mu_Icc_submodule (𝕜 := 𝕜) h
+  rwa [mu_subtype, finrank_quotient, (submoduleOfEquivOfLe h).finrank_eq] at h'
+
+/-- For a subspace `W` of dimension `m`, `μ(0, W) = (-1) ^ m * q ^ (m choose 2)`. -/
+theorem mu_bot (W : Submodule K V) :
+    mu 𝕜 ⊥ W = (-1) ^ finrank K W * (Nat.card K : 𝕜) ^ (finrank K W).choose 2 := by
+  simpa using mu_of_le (𝕜 := 𝕜) (bot_le (a := W))
+
+/-- For a subspace `W` of codimension `m` in `V`, `μ(W, V) = (-1) ^ m * q ^ (m choose 2)`. -/
+theorem mu_top (W : Submodule K V) :
+    mu 𝕜 W ⊤ = (-1) ^ (finrank K V - finrank K W) *
+      (Nat.card K : 𝕜) ^ (finrank K V - finrank K W).choose 2 := by
+  simpa using mu_of_le (𝕜 := 𝕜) (le_top (a := W))
+
+/-- For a function `g` of the dimension, the sum of `μ(W, V) g(dim W)` over the subspaces `W` of a
+vector space `V` of dimension `n` over a field with `q` elements is
+`∑_{k ≤ n} [n k]_q (-1) ^ (n - k) q ^ ((n - k) choose 2) g(k)`. By Möbius inversion this is the
+value at `V` of the function on subspaces whose sum over the subspaces of each `W` is
+`g(dim W)`. -/
+theorem sum_mu_top_mul_apply_finrank [Fintype (Submodule K V)] (g : ℕ → 𝕜) :
+    ∑ W : Submodule K V, mu 𝕜 W ⊤ * g (finrank K W) =
+      ∑ k ∈ range (finrank K V + 1), gaussianBinomial (Nat.card K : 𝕜) (finrank K V) k *
+        (-1) ^ (finrank K V - k) * (Nat.card K : 𝕜) ^ (finrank K V - k).choose 2 * g k := by
+  simp_rw [mu_top, mul_assoc]
+  exact sum_submodule_apply_finrank_eq_sum_mul fun k ↦ (-1) ^ (finrank K V - k) *
+    ((Nat.card K : 𝕜) ^ (finrank K V - k).choose 2 * g k)
+
+end Submodule

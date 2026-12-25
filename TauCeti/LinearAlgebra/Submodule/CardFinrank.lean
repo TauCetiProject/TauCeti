@@ -13,9 +13,11 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.LinearAlgebra.Projection
+import Mathlib.RingTheory.SimpleModule.Rank
 import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.LinearAlgebra.Submodule.Basic
 
 /-!
 # The number of subspaces of a given dimension, and of complements, over a finite field
@@ -39,6 +41,9 @@ vanish on `p`, which has dimension `k (n - k)`.
 
 * `TauCeti.card_submodule_finrank_eq_gaussianBinomial`: the number of `k`-dimensional subspaces
   of `V` is `[finrank K V k]_q`.
+* `TauCeti.sum_submodule_apply_finrank`: a sum over all subspaces of a function of the dimension,
+  grouped by dimension, with a form for values in a semiring in
+  `TauCeti.sum_submodule_apply_finrank_eq_sum_mul`.
 * `TauCeti.card_submodule_le_finrank_eq_gaussianBinomial`: the number of subspaces of dimension
   `dim U + k` containing a subspace `U` is `[dim V - dim U, k]_q`.
 * `Submodule.natCard_isCompl`: a subspace `p` of `E` has `q ^ (dim p (dim E - dim p))`
@@ -95,6 +100,51 @@ theorem card_submodule_finrank_eq_gaussianBinomial (k : ℕ) :
   apply Nat.cast_injective (R := ℤ)
   rw [Nat.cast_mul, hG, Nat.cast_prod_pow_sub_pow hq.le, Nat.cast_prod_pow_sub_pow hq.le]
   exact key.symm
+
+/-- **Summation over subspaces by dimension.** For a vector space `V` of dimension `n` with finitely
+many subspaces over a division ring `K`, and `q = Nat.card K`, summing `g (dim W)` over the
+subspaces `W` of `V` gives `∑_{k ≤ n} [n k]_q • g k`. If `K` is infinite, then `q = 0` and
+`n ≤ 1`. -/
+theorem sum_submodule_apply_finrank {K V M : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
+    [AddCommMonoid M] [Fintype (Submodule K V)] (g : ℕ → M) :
+    ∑ W : Submodule K V, g (finrank K W) =
+      ∑ k ∈ range (finrank K V + 1), gaussianBinomial (Nat.card K) (finrank K V) k • g k := by
+  classical
+  rcases finite_or_infinite K with _ | _
+  · have := Fintype.ofFinite K
+    have : Finite V := finite_of_finite_submodule (K := K)
+    rw [← sum_fiberwise_of_maps_to' (t := range (finrank K V + 1))
+      (g := fun W : Submodule K V ↦ finrank K W) fun W _ ↦ mem_range_succ_iff.2 W.finrank_le]
+    refine sum_congr rfl fun k _ ↦ ?_
+    rw [sum_const, Nat.card_eq_fintype_card, ← card_submodule_finrank_eq_gaussianBinomial,
+      Nat.card_eq_fintype_card, Fintype.card_subtype]
+  · -- `V` is spanned by one vector `v`, so its subspaces are `⊥` and `⊤`.
+    obtain ⟨v, hv⟩ := exists_span_singleton_eq_top_of_finite_submodule K V
+    rcases eq_or_ne v 0 with rfl | hv0
+    · have : Subsingleton (Submodule K V) :=
+        subsingleton_of_bot_eq_top (by rw [← hv, span_zero_singleton])
+      have : Subsingleton V := (subsingleton_iff K).1 this
+      rw [Fintype.sum_subsingleton _ ⊥]
+      simp [finrank_zero_of_subsingleton (R := K) (M := V)]
+    · have h1 : finrank K V = 1 := (finrank_eq_one_iff_of_ne_zero v hv0).2 hv
+      have : IsSimpleOrder (Submodule K V) :=
+        (isSimpleModule_iff _ _).1 (isSimpleModule_iff_finrank_eq_one.2 h1)
+      rw [Fintype.sum_eq_add ⊥ ⊤ bot_ne_top fun U hU ↦
+        ((eq_bot_or_eq_top U).elim hU.1 hU.2).elim]
+      simp [h1, sum_range_succ]
+
+/-- `TauCeti.sum_submodule_apply_finrank` for a function `g` with values in a semiring `R`, where
+the Gaussian binomial coefficients can be evaluated in `R`:
+`∑_W g (dim W) = ∑_{k ≤ n} [n k]_q * g k`. -/
+theorem sum_submodule_apply_finrank_eq_sum_mul {K V R : Type*} [DivisionRing K] [AddCommGroup V]
+    [Module K V] [Semiring R] [Fintype (Submodule K V)] (g : ℕ → R) :
+    ∑ W : Submodule K V, g (finrank K W) =
+      ∑ k ∈ range (finrank K V + 1), gaussianBinomial (Nat.card K : R) (finrank K V) k * g k := by
+  rw [sum_submodule_apply_finrank]
+  refine sum_congr rfl fun k _ ↦ ?_
+  have h := map_gaussianBinomial (Nat.castRingHom R) (Nat.card K) (finrank K V) k
+  simp only [eq_natCast] at h
+  rw [nsmul_eq_mul, h]
 
 /-- **The number of subspaces of a given dimension containing a fixed subspace.** The subspaces of
 `V` containing `U` of dimension `dim U + k` correspond to the `k`-dimensional subspaces of `V ⧸ U`
