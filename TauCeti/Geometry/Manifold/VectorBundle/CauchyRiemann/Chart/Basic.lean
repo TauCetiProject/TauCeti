@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.LocalFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.CovariantDerivative
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
@@ -203,14 +204,14 @@ theorem triv_apply_symm_eq_chartZeroOrder
   rw [← A.chartZeroOrder_apply_eq_coord_tangentHom hD hz, A.coord_chart _ hy, hv] at h
   rw [← h]
   congr 1
-  -- The chart reading of the vector `η` is its image under the differential of the chart.
-  have h1 := A.tangent.coord_chart v (x := y) hy
-  rw [hv] at h1
-  have h2 := congrArg (fun L : TangentSpace 𝓘(ℝ, E) y →L[ℝ] E ↦ L η)
-    (TangentBundle.continuousLinearMapAt_trivializationAt (I := 𝓘(ℝ, E)) hs)
-  have hb : y ∈ (trivializationAt E (TangentSpace 𝓘(ℝ, E)) (A.center i)).baseSet := by
-    rwa [TangentBundle.trivializationAt_baseSet]
-  exact h1.trans ((congrFun (Trivialization.coe_linearMapAt_of_mem _ hb) η).symm.trans h2)
+  -- Both sides are the reading of `η` in the tangent trivialization at the centre of the chart.
+  have hb : y ∈ (A.tangent.triv i).baseSet := A.tangent.dom_subset_baseSet i hy
+  have hη := mvfderiv_comp_chartAt_apply (g := id) hs differentiableAt_id η
+  simp only [id_eq, fderiv_id, ContinuousLinearMap.id_apply] at hη
+  have hvη := A.tangent.coord_chart v (x := y) hy
+  rw [hv, ← (A.tangent.triv i).continuousLinearMapAt_apply_of_mem ℝ hb η] at hvη
+  -- The charts and trivializations of `A.tangent` are by definition those at the centres of `A`.
+  exact hvη.trans hη.symm
 
 /-- **The zeroth-order term of a complex-linear operator is complex linear.** On the image of
 chart `i`, the zeroth-order term `Zᵢ` of a real Cauchy–Riemann operator commuting with

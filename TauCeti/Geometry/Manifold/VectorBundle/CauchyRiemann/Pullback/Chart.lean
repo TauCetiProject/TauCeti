@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Chart.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback.Operator
-import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
+import TauCeti.Topology.VectorBundle.Pullback
 
 /-!
 # The pullback of a real Cauchy–Riemann operator in a bundle chart
@@ -133,7 +133,7 @@ theorem triv_cauchyRiemannOperatorPullback_apply
   -- Expand `σ` in the pullbacks of the constant sections of `e`, and `(φ*D) σ` accordingly.
   have hsum := hD.cauchyRiemannOperatorPullback_eq_sum hφ Finset.univ (fun k _ ↦ hg k)
     (fun k _ ↦ Manifold.mdifferentiableAt_symm_of_mem_baseSet (b k) hb)
-    (Manifold.eventually_eq_sum_repr_smul_sectionPullback b e σ
+    (e.eventually_eq_sum_repr_smul_sectionPullback b σ
       φ.contMDiff.continuous.continuousAt hb)
   -- Read the terms through the trivialization at `φ x`, a real and complex linear map `T`.
   let T : ((φ : X → M) *ᵖ V) x →L[ℝ] F := e.continuousLinearMapAt ℝ (φ x)

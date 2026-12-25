@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
 public import TauCeti.Topology.FiberBundle.Pullback.Section
 public import TauCeti.Topology.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
-import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # Coordinates of sections of pullback bundles
@@ -31,10 +30,6 @@ in any trivialization of `B` containing the image point through an inverse chart
 (`TauCeti.Manifold.contDiffAt_sectionCoord_comp_extChartAt_symm_of_contMDiffAt_pullback`), and
 likewise for differentiability
 (`differentiableAt_sectionCoord_comp_extChartAt_symm_of_mdifferentiableAt_pullback`).
-
-Near a point over the base set of a trivialization `e` of `B`, a section of `g *ᵖ B` is the
-combination of the pullbacks of the constant sections of `e` given by a basis of the model fibre
-(`TauCeti.Manifold.eventually_eq_sum_repr_smul_sectionPullback`).
 -/
 
 public section
@@ -74,26 +69,6 @@ theorem mdifferentiableAt_sectionCoord_of_mdifferentiableAt_pullback
     Trivialization.pullback_apply]
   exact congrArg (fun z ↦ (FiberBundle.trivializationAt' (f x) z).2)
     (Pullback.lift_mk (F := F₀) (E := B) f y (σ y)).symm
-
-omit [VectorBundle 𝕜 F₀ B] in
-/-- Near a point over the base set of a linear trivialization `e` of `B`, a section `σ` of the
-pullback bundle `g *ᵖ B` expands in the pullbacks of the constant sections `y ↦ e.symm y (b k)`, for
-a finite basis `b` of the model fibre. The coefficients are the coordinates in `b` of the reading of
-`σ` in `e`. -/
-theorem eventually_eq_sum_repr_smul_sectionPullback {ι : Type*} [Fintype ι]
-    (b : Module.Basis ι 𝕜 F₀) (e : Trivialization F₀ (TotalSpace.proj : TotalSpace F₀ B → M))
-    [e.IsLinear 𝕜] {g : N → M} (σ : ∀ y, (g *ᵖ B) y) {x : N} (hg : ContinuousAt g x)
-    (hx : g x ∈ e.baseSet) :
-    ∀ᶠ z in 𝓝 x, σ z = ∑ k, b.repr (e ⟨g z, σ z⟩).2 k •
-      sectionPullback g (fun y ↦ e.symm y (b k)) z := by
-  filter_upwards [hg.preimage_mem_nhds (e.open_baseSet.mem_nhds hx)] with z hz
-  -- The fibre of `g *ᵖ B` over `z` is `B (g z)`, where this is the expansion of `σ z` in the frame.
-  have h := e.sum_repr_smul_symmL b hz (σ z)
-  have hv : e.continuousLinearMapAt 𝕜 (g z) (σ z) = (e ⟨g z, σ z⟩).2 :=
-    e.continuousLinearMapAt_apply_of_mem 𝕜 hz (σ z)
-  simp only [e.symmL_apply hz, hv] at h
-  simp only [sectionPullback_apply]
-  exact h.symm
 
 section Regularity
 
