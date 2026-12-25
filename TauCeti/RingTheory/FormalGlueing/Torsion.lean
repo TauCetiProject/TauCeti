@@ -8,7 +8,9 @@ module
 public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import Mathlib.RingTheory.TensorProduct.DirectLimitFG
 import Mathlib.RingTheory.TensorProduct.Quotient
+import TauCeti.Algebra.Module.Torsion.Finite
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 
@@ -28,6 +30,10 @@ elements killed by a power of `I`, and `IS` for the extended ideal `I.map (algeb
 
 ## Main results
 
+* `TauCeti.tensorProduct_mk_bijective_of_isTorsionBySet`: if `M` is killed by `I`, then
+  `M → S ⊗[R] M`, `m ↦ 1 ⊗ m`, is bijective, even if `S` is not flat.
+* `TauCeti.tensorProduct_mk_bijective_of_isTorsion'`: if `R ⧸ (fⁿ) → S ⧸ (fⁿS)` is bijective for
+  every `n` and `M` is `f`-power torsion, then `m ↦ 1 ⊗ m` is bijective, even if `S` is not flat.
 * `TauCeti.tensorProduct_mk_bijective_of_primaryComponent_eq_top`: if `M` is `I`-power torsion,
   then `M → S ⊗[R] M`, `m ↦ 1 ⊗ m`, is bijective.
 * `TauCeti.primaryComponentEquivTensorProduct`: for finitely generated `I`, the map `m ↦ 1 ⊗ m`
@@ -67,9 +73,10 @@ variable [Module.Flat R S]
 include hI
 
 omit [Module.Flat R S] in
-/-- An `R`-module killed by `I` is identified with its base change to `S`: the inverse sends
-`s ⊗ m` to `r • m` for any `r` congruent to `s` modulo `IS`. -/
-private theorem tensorProduct_mk_bijective_of_isTorsionBySet
+/-- If `R ⧸ I → S ⧸ IS` is bijective, an `R`-module killed by `I` is identified with its base
+change to `S` by `m ↦ 1 ⊗ m`; no flatness of `S` is needed. The inverse sends `s ⊗ m` to `r • m`
+for any `r` congruent to `s` modulo `IS`. -/
+theorem tensorProduct_mk_bijective_of_isTorsionBySet
     (hM : Module.IsTorsionBySet R M I) : Bijective (TensorProduct.mk R S M 1) := by
   let := hM.module
   let e := RingEquiv.ofBijective _ hI
@@ -97,6 +104,48 @@ private theorem tensorProduct_mk_bijective_of_isTorsionBySet
     obtain ⟨a, rfl⟩ := hx
     obtain ⟨b, rfl⟩ := hy
     exact ⟨a + b, map_add _ _ _⟩
+
+omit [Module.Flat R S] hI in
+/-- If `R → S` induces isomorphisms `R ⧸ (fⁿ) ≃ S ⧸ (fⁿS)` for every `n`, for instance for a
+glueing pair, then extension of scalars to `S` does not change an `f`-power torsion module:
+`m ↦ 1 ⊗ m` is a bijection `M → S ⊗[R] M`. No flatness of `S` is needed. -/
+theorem tensorProduct_mk_bijective_of_isTorsion' {f : R}
+    (hq : ∀ n : ℕ, Bijective (Ideal.quotientMap ((Ideal.span {f ^ n}).map (algebraMap R S))
+      (algebraMap R S) Ideal.le_comap_map))
+    (hM : Module.IsTorsion' M (Submonoid.powers f)) : Bijective (TensorProduct.mk R S M 1) := by
+  -- An element `m` with `fⁿ • m = 0` lies in `M[(fⁿ)]`.
+  have hmem (m : M) {n : ℕ} (hn : f ^ n • m = 0) : m ∈ torsionBySet R M (Ideal.span {f ^ n}) := by
+    rwa [← Ideal.submodule_span_eq, torsionBySet_span_singleton_eq, mem_torsionBy_iff]
+  refine ⟨(injective_iff_map_eq_zero _).mpr fun m hm ↦ ?_, fun t ↦ ?_⟩
+  · -- `m ⊗ 1` already vanishes in `Q ⊗[R] S` for a finitely generated `Q ∋ m`.
+    have hm' : LinearMap.rTensor S (R ∙ m).subtype
+        (⟨m, mem_span_singleton_self m⟩ ⊗ₜ (1 : S)) = 0 := by
+      simpa using congr(TensorProduct.comm R S M $hm)
+    obtain ⟨Q, hmQ, hQ, hQ0⟩ :=
+      TensorProduct.eq_zero_of_fg_of_subtype_eq_zero (fg_span_singleton m) hm'
+    have : Module.Finite R Q := Module.Finite.iff_fg.mpr hQ
+    -- `Q` is `f`-power torsion, hence killed by a single power `fⁿ`.
+    have hQt : Module.IsTorsion' Q (Submonoid.powers f) := fun q ↦
+      (@hM q.val).imp fun a hc ↦ Subtype.ext (by rw [coe_smul_of_tower, hc, coe_zero])
+    obtain ⟨_, ⟨n, rfl⟩, hn⟩ := Module.IsTorsion'.exists_isTorsionBy_of_finite hQt
+    -- On `Q`, killed by `fⁿ`, the map `q ↦ 1 ⊗ q` is injective.
+    have hQ' := tensorProduct_mk_bijective_of_isTorsionBySet (S := S) (hq n)
+      (Module.isTorsionBySet_span_singleton_iff (f ^ n) |>.mpr hn)
+    have h0 : (1 : S) ⊗ₜ[R] inclusion hmQ ⟨m, mem_span_singleton_self m⟩ = 0 := by
+      simpa using congr(TensorProduct.comm R Q S $hQ0)
+    simpa using congr(Subtype.val $((injective_iff_map_eq_zero _).mp hQ'.1 _ h0))
+  · induction t using TensorProduct.inductionOn with
+    | tmul s m =>
+      -- `m` lies in `M[(fⁿ)]` for some `n`, on which `p ↦ 1 ⊗ p` is already surjective.
+      obtain ⟨n, hn⟩ := (isTorsion'_powers_iff f).mp hM m
+      let P := torsionBySet R M (Ideal.span {f ^ n})
+      obtain ⟨p, hp⟩ := (tensorProduct_mk_bijective_of_isTorsionBySet (M := P) (hq n)
+        (torsionBySet_isTorsionBySet _)).2 (s ⊗ₜ ⟨m, hmem m hn⟩)
+      exact ⟨p, by simpa using congr(P.subtype.lTensor S $hp)⟩
+    | add x y hx hy =>
+      obtain ⟨a, rfl⟩ := hx
+      obtain ⟨b, rfl⟩ := hy
+      exact ⟨a + b, map_add _ _ _⟩
 
 /-- If `R → S` is flat and `R ⧸ I → S ⧸ IS` is bijective, then for every `R`-module `M` killed
 by `I ^ n` the map `M → S ⊗[R] M`, `m ↦ 1 ⊗ m`, is bijective. -/
