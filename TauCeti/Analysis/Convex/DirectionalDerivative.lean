@@ -281,6 +281,14 @@ theorem dirDeriv_ne_top_iff_exists [Add E] [SMul ℝ E] (hxb : f x ≠ ⊥) (hx 
       top_le_iff] at h
     exact EReal.add_ne_top hd (by simpa using hxb) h
 
+/-- At an interior point `x` of the effective domain of `f` with `f x ≠ ⊥`, no directional
+derivative is `⊤`. No convexity is needed. -/
+theorem dirDeriv_ne_top_of_mem_interior [AddZeroClass E] [SMulWithZero ℝ E] [TopologicalSpace E]
+    [SeparatelyContinuousAdd E] [ContinuousSMul ℝ E] (hxb : f x ≠ ⊥)
+    (hx : x ∈ interior {y | f y ≠ ⊤}) (d : E) : dirDeriv f x d ≠ ⊤ :=
+  (dirDeriv_ne_top_iff_exists hxb (interior_subset hx)).2
+    (exists_pos_add_smul_mem_of_mem_interior hx d)
+
 variable [AddCommGroup E] [Module ℝ E]
 
 /-- **The directional derivative of a convex function is convex in the direction.** Together with
@@ -328,13 +336,6 @@ theorem _root_.Convex.neg_dirDeriv_neg_le (hf : Convex ℝ {p : E × ℝ | f p.1
 section Topology
 
 variable [TopologicalSpace E] [SeparatelyContinuousAdd E] [ContinuousSMul ℝ E]
-
-/-- At an interior point `x` of the effective domain of `f` with `f x ≠ ⊥`, no directional
-derivative is `⊤`. No convexity is needed. -/
-theorem dirDeriv_ne_top_of_mem_interior (hxb : f x ≠ ⊥) (hx : x ∈ interior {y | f y ≠ ⊤}) (d : E) :
-    dirDeriv f x d ≠ ⊤ :=
-  (dirDeriv_ne_top_iff_exists hxb (interior_subset hx)).2
-    (exists_pos_add_smul_mem_of_mem_interior hx d)
 
 /-- At an interior point `x` of the effective domain of a convex `f` with `f x ≠ ⊥`, no directional
 derivative is `⊥`. With `TauCeti.dirDeriv_ne_top_of_mem_interior`, every directional derivative
