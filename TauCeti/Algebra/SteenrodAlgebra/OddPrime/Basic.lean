@@ -55,8 +55,8 @@ Bockstein `Sq^1` satisfies `Sq^2 Sq^2 = Sq^3 Sq^1`, whereas here `P^1 P^1 = 0`.
   relations.
 * `TauCeti.OddPrimeSteenrodAlgebra.sum_antidiagonal_choose_smul_reducedPower_smul_eq`: the Adem
   relations with arbitrary parameters, on the elements of a module.
-* `TauCeti.OddPrimeSteenrodAlgebra.adjoin_bockstein_reducedPower`: `β` and the `P^i` generate the
-  algebra.
+* `TauCeti.OddPrimeSteenrodAlgebra.adjoin_insert_bockstein_range_reducedPower`: `β` and the `P^i`
+  generate the algebra.
 
 ## References
 
@@ -248,7 +248,7 @@ theorem algHom_ext {B : Type*} [Semiring B] [Algebra (ZMod p) B]
     | .reducedPower i => hP i))
 
 /-- The Bockstein and the reduced powers generate the mod `p` Steenrod algebra. -/
-theorem adjoin_bockstein_reducedPower : Algebra.adjoin (ZMod p)
+theorem adjoin_insert_bockstein_range_reducedPower : Algebra.adjoin (ZMod p)
     (insert bockstein (Set.range reducedPower) : Set (OddPrimeSteenrodAlgebra p)) = ⊤ := by
   have h : (insert bockstein (Set.range reducedPower) : Set (OddPrimeSteenrodAlgebra p)) =
       mkAlgHom p '' Set.range (FreeAlgebra.ι (ZMod p)) := by
@@ -348,7 +348,7 @@ noncomputable def linearMapOfOperations (f : M →+ N)
       (reducedPower i : OddPrimeSteenrodAlgebra p) • f x) :
     M →ₗ[OddPrimeSteenrodAlgebra p] N where
   __ := f
-  map_smul' := f.map_smul_of_adjoin_zmod_eq_top adjoin_bockstein_reducedPower
+  map_smul' := f.map_smul_of_adjoin_zmod_eq_top adjoin_insert_bockstein_range_reducedPower
     (Set.forall_mem_insert.2 ⟨hβ, Set.forall_mem_range.2 hP⟩)
 
 @[simp]

@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.PowerSeries.Binomial
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Module.ZMod.Sign
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 
@@ -344,9 +345,8 @@ private theorem isAdemFamily_of_isDicksonInvariant {a : ℕ → ℕ → ZMod p}
   have key := (ha (i + j)).sum_antidiagonal_choose_smul_eq (q * j - 1) i
   rw [hq', sum_eq_single (i, j)] at key
   · simp only [le_refl, ite_true, Nat.sub_self, Ring.choose_zero_right, mul_one] at key
-    have hj (n : ℕ) (x : ZMod p) : ((-1 : ℤ) ^ n * (-1) ^ n) • x = x := by
-      rw [← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul]
-    rw [← hj j (a i j), mul_smul, key, smul_sum]
+    rw [show a i j = ((-1 : ℤ) ^ j * (-1) ^ j) • a i j by
+      rw [neg_one_pow_mul_neg_one_pow, one_smul], mul_smul, key, smul_sum]
     symm
     refine sum_of_injOn (fun c ↦ (i + j - c, c)) ?_ ?_ ?_ ?_
     · rintro c - d - h

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.Algebra.Module.ZMod
+import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
 
 /-!
 # Additive and linear maps between `ℤ/nℤ`-modules commute with the `ℤ/nℤ`-scalars
@@ -47,12 +48,7 @@ theorem AddMonoidHom.map_smul_of_adjoin_zmod_eq_top {n : ℕ} {A M N : Type*} [S
     [Algebra (ZMod n) A] [AddCommMonoid M] [Module A M] [AddCommMonoid N] [Module A N]
     (f : M →+ N) {s : Set A} (hs : Algebra.adjoin (ZMod n) s = ⊤)
     (hf : ∀ a ∈ s, ∀ x, f (a • x) = a • f x) (a : A) (x : M) : f (a • x) = a • f x := by
-  induction (hs ▸ Algebra.mem_top : a ∈ Algebra.adjoin (ZMod n) s) using
-    Algebra.adjoin_induction generalizing x with
-  | mem a ha => exact hf a ha x
-  | algebraMap c =>
-    let _ : Module (ZMod n) M := Module.compHom M (algebraMap (ZMod n) A)
-    let _ : Module (ZMod n) N := Module.compHom N (algebraMap (ZMod n) A)
-    simpa only [MulAction.compHom_smul_def] using! f.toNatLinearMap.map_smul_of_tower c x
-  | add a b _ _ ha hb => simp only [add_smul, map_add, ha, hb]
-  | mul a b _ _ ha hb => simp only [mul_smul, ha, hb]
+  refine f.map_smul_of_adjoin_eq_top hs (fun c x ↦ ?_) hf a x
+  let _ : Module (ZMod n) M := Module.compHom M (algebraMap (ZMod n) A)
+  let _ : Module (ZMod n) N := Module.compHom N (algebraMap (ZMod n) A)
+  simpa only [MulAction.compHom_smul_def] using! f.toNatLinearMap.map_smul_of_tower c x
