@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import Mathlib.Probability.CDF
 public import Mathlib.Topology.Order.LeftRightLim
 import Mathlib.Topology.Algebra.Module.Cardinality
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Group.Measure
 
 /-!
@@ -249,8 +250,7 @@ theorem cdf_le_integral_of_indicator_le (ρ : Measure ℝ) [IsProbabilityMeasure
   rw [cdf_eq_real]
   have hg0 : 0 ≤ᵐ[ρ] g :=
     ae_of_all _ fun x ↦ (indicator_nonneg (fun _ _ ↦ zero_le_one) x).trans (h x)
-  exact ENNReal.toReal_le_of_le_ofReal (integral_nonneg_of_ae hg0)
-    (hg.measure_le_integral hg0 fun x hx ↦ by simpa [hx] using h x)
+  exact hg.measureReal_le_integral hg0 fun x hx ↦ by simpa [hx] using h x
 
 /-- A function bounded above by a lower half-line indicator has integral at most the cdf there. -/
 theorem integral_le_cdf_of_le_indicator (ρ : Measure ℝ) [IsProbabilityMeasure ρ]
@@ -258,9 +258,7 @@ theorem integral_le_cdf_of_le_indicator (ρ : Measure ℝ) [IsProbabilityMeasure
     (h : ∀ x, g x ≤ (Iic q).indicator (1 : ℝ → ℝ) x) :
     ∫ x, g x ∂ρ ≤ cdf ρ q := by
   rw [cdf_eq_real]
-  exact (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top ρ (Iic q))).1
-    (integral_le_measure (s := Iic q) (fun x hx ↦ by simpa [hx] using h x)
-      fun x hx ↦ by simpa only [indicator_of_notMem hx] using h x)
+  exact integral_le_measureReal (measure_ne_top ρ _) (ae_of_all _ h)
 
 /-- A cdf composed with an a.e. measurable function belongs to every `Lᵖ` on a finite measure
 space, since its values lie in `[0, 1]`. -/
