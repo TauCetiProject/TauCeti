@@ -33,18 +33,18 @@ bounds the divergence of `σ` from the limit, and the entropy formula
 
 ## Main results
 
-* `TauCeti.integral_log_norm_diracHermiteBiehler_upperHalfPlanePoissonMeasure_le`:
+* `TauCeti.integral_upperHalfPlanePoissonMeasure_log_norm_diracHermiteBiehler_le`:
   `∫ log |E(t, x)| dΠ ≤ π log 2 + (π/2) ∫₀ᵗ |q|²`.
 * `TauCeti.klDiv_normalizedCircleArcLength_toCircle_diracSpectralMeasure_le`: the entropy bound
   for the Neumann spectral measure.
 * `TauCeti.ae_pos_rnDeriv_diracSpectralMeasure`,
   `TauCeti.integrable_upperHalfPlanePoissonMeasure_log_rnDeriv_diracSpectralMeasure`,
-  `TauCeti.le_integral_log_rnDeriv_diracSpectralMeasure`: the Szegő condition for the Neumann
-  spectral measure.
+  `TauCeti.le_integral_upperHalfPlanePoissonMeasure_log_rnDeriv_diracSpectralMeasure`: the Szegő
+  condition for the Neumann spectral measure.
 * `TauCeti.ae_pos_rnDeriv_diracDirichletSpectralMeasure`,
   `TauCeti.integrable_upperHalfPlanePoissonMeasure_log_rnDeriv_diracDirichletSpectralMeasure`,
-  `TauCeti.le_integral_log_rnDeriv_diracDirichletSpectralMeasure`: the Szegő condition for the
-  Dirichlet spectral measure.
+  `TauCeti.le_integral_upperHalfPlanePoissonMeasure_log_rnDeriv_diracDirichletSpectralMeasure`: the
+  Szegő condition for the Dirichlet spectral measure.
 
 ## References
 
@@ -83,7 +83,7 @@ theorem integrable_upperHalfPlanePoissonMeasure_log_norm_diracHermiteBiehler
 
 /-- **The logarithmic integral of `E(t, ·)`.** For `q` square-integrable on `[0, t]`,
 `∫ log |E(t, x)| dx / (1 + x²) ≤ π log 2 + (π/2) ∫₀ᵗ |q|²`. -/
-theorem integral_log_norm_diracHermiteBiehler_upperHalfPlanePoissonMeasure_le
+theorem integral_upperHalfPlanePoissonMeasure_log_norm_diracHermiteBiehler_le
     (hq : MemLp q 2 (volume.restrict (Icc 0 t))) (ht : 0 ≤ t) :
     ∫ x : ℝ, Real.log ‖diracHermiteBiehler q t x‖ ∂upperHalfPlanePoissonMeasure ≤
       π * Real.log 2 + π / 2 * ∫ s in (0 : ℝ)..t, ‖q s‖ ^ 2 := by
@@ -146,7 +146,7 @@ theorem klDiv_normalizedCircleArcLength_toCircle_diracSpectralMeasure_indicator_
     ((integrable_congr hlog).2 (hint.const_mul _)), integral_congr_ae hlog, integral_const_mul]
   refine ENNReal.ofReal_le_ofReal ?_
   have h := mul_le_mul_of_nonneg_left
-    (integral_log_norm_diracHermiteBiehler_upperHalfPlanePoissonMeasure_le hq ht)
+    (integral_upperHalfPlanePoissonMeasure_log_norm_diracHermiteBiehler_le hq ht)
     (inv_nonneg.2 Real.pi_pos.le)
   have hπ : π⁻¹ * (π * Real.log 2 + π / 2 * ∫ s in (0 : ℝ)..t, ‖q s‖ ^ 2) =
       Real.log 2 + (∫ s in (0 : ℝ)..t, ‖q s‖ ^ 2) / 2 := by
@@ -229,7 +229,8 @@ theorem integrable_upperHalfPlanePoissonMeasure_log_rnDeriv_diracSpectralMeasure
 /-- **The quantitative Szegő condition for the Neumann spectral measure**: for a square-integrable
 potential, with `w` the density of the Neumann spectral measure,
 `∫ log w dx / (1 + x²) ≥ -2π log 2 - π ∫₀^∞ |q|²`. -/
-theorem le_integral_log_rnDeriv_diracSpectralMeasure (hq : MemLp q 2 (volume.restrict (Ici 0))) :
+theorem le_integral_upperHalfPlanePoissonMeasure_log_rnDeriv_diracSpectralMeasure
+    (hq : MemLp q 2 (volume.restrict (Ici 0))) :
     -(2 * π * Real.log 2) - π * ∫ s in Ioi 0, ‖q s‖ ^ 2 ≤
       ∫ x, Real.log ((diracSpectralMeasure q).rnDeriv volume x).toReal
         ∂upperHalfPlanePoissonMeasure :=
@@ -256,12 +257,13 @@ theorem integrable_upperHalfPlanePoissonMeasure_log_rnDeriv_diracDirichletSpectr
 /-- **The quantitative Szegő condition for the Dirichlet spectral measure**: for a
 square-integrable potential, with `w~` the density of the Dirichlet spectral measure,
 `∫ log w~ dx / (1 + x²) ≥ -2π log 2 - π ∫₀^∞ |q|²`. -/
-theorem le_integral_log_rnDeriv_diracDirichletSpectralMeasure
+theorem le_integral_upperHalfPlanePoissonMeasure_log_rnDeriv_diracDirichletSpectralMeasure
     (hq : MemLp q 2 (volume.restrict (Ici 0))) :
     -(2 * π * Real.log 2) - π * ∫ s in Ioi 0, ‖q s‖ ^ 2 ≤
       ∫ x, Real.log ((diracDirichletSpectralMeasure q).rnDeriv volume x).toReal
         ∂upperHalfPlanePoissonMeasure := by
   rw [← diracSpectralMeasure_neg_potential (hq.locallyIntegrableOn one_le_two)]
-  simpa only [Pi.neg_apply, norm_neg] using le_integral_log_rnDeriv_diracSpectralMeasure hq.neg
+  simpa only [Pi.neg_apply, norm_neg] using
+    le_integral_upperHalfPlanePoissonMeasure_log_rnDeriv_diracSpectralMeasure hq.neg
 
 end TauCeti

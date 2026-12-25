@@ -13,7 +13,7 @@ import TauCeti.Analysis.ODE.DiracSystem.WeylFunction.SpectralMeasure.Constant
 
 * **Free case.** For the zero potential the spectral measure is Lebesgue measure, `w = 1`, and the
   inequality `∫ log w dΠ ≥ -2π log 2` reads `0 ≥ -2π log 2`
-  (`integral_log_rnDeriv_diracSpectralMeasure_zero_potential`).
+  (`integral_upperHalfPlanePoissonMeasure_log_rnDeriv_diracSpectralMeasure_zero_potential`).
 * **Square-integrability is needed.** For a real constant potential `q = c ≠ 0` the Weyl
   function is `m(z) = z / (c + √(c² - z²))` (`TauCeti.diracWeylFunction_ofReal_const`), which
   extends continuously, with real values, to `(-|c|, |c|) \ {0}`. Hence `w = 0` almost everywhere
@@ -30,7 +30,7 @@ namespace TauCeti.Examples.DiracSzego
 
 /-- For the zero potential, with `w` the density of the Neumann spectral measure,
 `∫ log w dx / (1 + x²) = 0`. -/
-theorem integral_log_rnDeriv_diracSpectralMeasure_zero_potential :
+theorem integral_upperHalfPlanePoissonMeasure_log_rnDeriv_diracSpectralMeasure_zero_potential :
     ∫ x, Real.log ((diracSpectralMeasure 0).rnDeriv volume x).toReal
       ∂upperHalfPlanePoissonMeasure = 0 := by
   rw [diracSpectralMeasure_zero_potential]
