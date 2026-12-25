@@ -15,7 +15,8 @@ import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import Mathlib.LinearAlgebra.Transvection.Basic
 import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 import TauCeti.Analysis.Normed.Operator.Bilinear
-import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Radical
 
 /-!
 # Spectral subspaces of a symmetric bilinear form relative to an inner product
@@ -461,23 +462,20 @@ theorem exists_ne_negDef_finrank_eq {N : Submodule ℝ V} (hN : ∀ v ∈ N, v �
       by rw [finrank_bot, finrank_of_infinite_dimensional hfin]⟩
   obtain ⟨n, hn, hn0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hbot
   obtain ⟨p, hp⟩ : ∃ p, p ∉ N := by simpa [Submodule.eq_top_iff'] using htop
-  -- The symmetrization `s` of `q` is negative definite on `N` as well, hence nondegenerate there.
-  set s : LinearMap.BilinForm ℝ V := q + q.flip
-  have hs (x y : V) : s x y = q x y + q y x := rfl
-  have hsymm : s.IsSymm := ⟨fun x y ↦ by simp [hs, add_comm]⟩
-  have hsN : ∀ v ∈ N, v ≠ 0 → s v v < 0 := fun v hv hv0 ↦ by linarith [hs v v, hN v hv hv0]
-  have hinj : Function.Injective (s.restrict N) :=
-    (injective_iff_map_eq_zero _).2 fun x hx ↦ by
-      by_contra hx0
-      exact (hsN x x.property (by simpa using hx0)).ne (LinearMap.congr_fun hx x)
-  have hsurj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (Subspace.dual_finrank_eq (K := ℝ) (V := N)).symm).1 hinj
-  -- So `N` has an `s`-orthogonal complement, and the component of `p` in it is not in `N`.
+  -- The quadratic form `Q x = q x x` is anisotropic on `N`, hence nondegenerate there.
+  set Q := q.toQuadraticMap
+  have : Invertible (2 : ℝ) := invertibleOfNonzero two_ne_zero
+  have hani : (Q.restrict N).Anisotropic := fun x hx ↦ by
+    by_contra hx0
+    exact (hN x x.property (by simpa using hx0)).ne hx
+  have hQ (v : V) : Q.polarBilin v v = 2 * q v v := by
+    simp [Q, LinearMap.BilinMap.polarBilin_toQuadraticMap, two_mul]
+  -- So `N` has a polar-orthogonal complement; the component of `p` in it is not in `N`.
   obtain ⟨m, p, hm, hp', rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.mp
-    (s.isCompl_orthogonal_of_restrict_bijective N (hsymm.restrict N) ⟨hinj, hsurj⟩).codisjoint p
-  obtain ⟨W, hW, hWneg, hWr⟩ := exists_ne_negDef_finrank_eq_of_isSymm hsymm hsN hn hn0
-    (fun h ↦ hp (N.add_mem hm h)) hp'
-  exact ⟨W, hW, fun v hv hv0 ↦ by linarith [hs v v, hWneg v hv hv0], hWr⟩
+    hani.nondegenerate.isCompl_orthogonal.codisjoint p
+  obtain ⟨W, hW, hWneg, hWr⟩ := exists_ne_negDef_finrank_eq_of_isSymm Q.isSymm_polarBilin
+    (fun v hv hv0 ↦ by linarith [hQ v, hN v hv hv0]) hn hn0 (fun h ↦ hp (N.add_mem hm h)) hp'
+  exact ⟨W, hW, fun v hv hv0 ↦ by linarith [hQ v, hWneg v hv hv0], hWr⟩
 
 /-- **The negative spectral subspace depends on the positive definite form.** For a symmetric
 bilinear form `q` on a finite-dimensional real space and a positive definite symmetric `g`, some
