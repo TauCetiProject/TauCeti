@@ -594,7 +594,7 @@ theorem comp_toFunctor (σ : BraidedSubstitution S T) (τ : BraidedSubstitution 
 /-- Precomposing with the identity braided substitution leaves a substitution unchanged. -/
 @[simp]
 theorem id_comp (σ : BraidedSubstitution S T) : (id S).comp σ = σ :=
-  hext (funext fun _ ↦ rfl) fun g ↦
+  hext (funext fun a ↦ by simp) fun g ↦
     (comp_coupon_heq (id S) σ g).trans
       ((FreeBraided.Hom.subst_congr_heq σ
         (congrArg FreeBraided.as (FreeBraided.projectObj_of (S.src g)))

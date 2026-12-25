@@ -64,8 +64,12 @@ def id (S : TensorSignature.{u, v}) : Renaming S S where
 def comp (r : Renaming S T) (s : Renaming T U) : Renaming S U where
   obj := s.obj ∘ r.obj
   coupon := s.coupon ∘ r.coupon
-  src_eq g := by rw [Function.comp_apply, s.src_eq, r.src_eq, projectObj_projectObj]; rfl
-  tgt_eq g := by rw [Function.comp_apply, s.tgt_eq, r.tgt_eq, projectObj_projectObj]; rfl
+  src_eq g := by
+    rw [Function.comp_apply, s.src_eq, r.src_eq, projectObj_projectObj]
+    simp only [Function.comp_def, projectObj]
+  tgt_eq g := by
+    rw [Function.comp_apply, s.tgt_eq, r.tgt_eq, projectObj_projectObj]
+    simp only [Function.comp_def, projectObj]
 
 @[simp] theorem comp_obj (r : Renaming S T) (s : Renaming T U) (a : S.Obj) :
     (r.comp s).obj a = s.obj (r.obj a) := (rfl)
@@ -133,7 +137,7 @@ theorem toSubstitution_comp_eq_iff (τ : Substitution T U) (σ : Substitution S 
 @[simp] theorem toSubstitution_comp (s : Renaming T U) :
     (r.comp s).toSubstitution = r.toSubstitution.comp s.toSubstitution := by
   symm
-  exact (r.toSubstitution_comp_eq_iff _ _).mpr ⟨fun _ ↦ rfl, fun g ↦
+  exact (r.toSubstitution_comp_eq_iff _ _).mpr ⟨fun _ ↦ by simp, fun g ↦
     (s.toSubstitution_coupon_heq (r.coupon g)).trans ((r.comp s).toSubstitution_coupon_heq g).symm⟩
 
 /-- If `τ` sends each generator renamed by `r` to the result of applying `υ` to its replacement
