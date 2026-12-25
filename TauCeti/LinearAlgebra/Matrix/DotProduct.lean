@@ -528,6 +528,14 @@ theorem Matrix.abs_dotProduct_le_mul_dotProduct_self_of_dotProduct_self_le {n R 
     _ ≤ (v ⬝ᵥ v) * (Λ ^ 2 * (v ⬝ᵥ v)) := mul_le_mul_of_nonneg_left huv hv
     _ = (Λ * (v ⬝ᵥ v)) ^ 2 := by ring
 
+/-- Two vectors are equal if their dot product equals both squared lengths. -/
+theorem Matrix.eq_of_dotProduct_eq_self {I R : Type*} [Fintype I] [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {v w : I → R} {a : R} (hv : v ⬝ᵥ v = a) (hw : w ⬝ᵥ w = a)
+    (h : v ⬝ᵥ w = a) : v = w := by
+  apply sub_eq_zero.mp
+  rw [← dotProduct_self_eq_zero, sub_dotProduct, dotProduct_sub, dotProduct_sub,
+    dotProduct_comm w v, hv, hw, h, sub_self]
+
 /-- **Two vectors of squared length two with integral dot product, neither equal nor opposite,
 have dot product `-1`, `0` or `1`.** This is the analogue of `Matrix.PosDef.dotProduct_mulVec_cases`
 for the standard dot product over a strictly linearly ordered commutative ring, where
