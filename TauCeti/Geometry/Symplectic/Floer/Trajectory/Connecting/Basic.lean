@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Action
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
-import TauCeti.Analysis.Sobolev.Strip.Jet
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 
 /-!
 # Connecting trajectories of the Floer equation
@@ -123,14 +124,12 @@ theorem comp_add_right (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (c : �
   isComplexLinearMap z := isComplexLinearMap_perturbedFDeriv_comp_add_right c z
     (h.isComplexLinearMap _)
   lintegral_floerEnergyDensity_ne_top := by
-    have hE := h.lintegral_floerEnergyDensity_ne_top
-    simp only [floerEnergyDensity_cylindrical_comp_add_right]
-    have hmp := StripSobolev.measurePreserving_add_strip c
-    have hemb : MeasurableEmbedding fun z : ℝ × ℝ ↦ z + (c, 0) :=
-      (MeasurableEquiv.addRight ((c, 0) : ℝ × ℝ)).measurableEmbedding
-    have := hmp.lintegral_comp_emb hemb fun z ↦
-      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z)
-    exact this.trans_ne hE
+    have hpre : (· + ((c, 0) : ℝ × ℝ)) ⁻¹' ((univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1) =
+        univ ×ˢ Icc 0 1 := by ext; simp
+    have hE := ω.constSmooth.lintegral_floerEnergyDensity_comp_add_right (fun _ _ ↦ 0)
+      (fun w ↦ H w.2) u (c, 0) (univ ×ˢ Icc 0 1)
+    simp only [floerEnergyDensity_constSmooth, hpre, Prod.snd_add, add_zero] at hE
+    exact hE.trans_ne h.lintegral_floerEnergyDensity_ne_top
   tendstoUniformly_atBot U hU := by
     simpa using (tendsto_atBot_add_const_right _ c tendsto_id).eventually
       (h.tendstoUniformly_atBot U hU)

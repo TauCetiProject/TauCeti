@@ -10,9 +10,11 @@ public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 import TauCeti.Analysis.Sobolev.Strip.ExpWeight
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.APriori
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Exponential decay of connecting trajectories
@@ -273,14 +275,9 @@ theorem tendstoUniformlyOn_sliceDefect (h : ω.IsConnectingTrajectory H J K x₀
   obtain ⟨κ, hκ, C, hC⟩ := h.exists_pos_norm_fderiv_apply_one_zero_le_exp hH hHper hJ hJper
     hK hJt hL hx₀ hnd₀ hx₁ hnd₁
   have hzero {l : Filter ℝ} (hl : Tendsto (fun s : ℝ ↦ |s|) l atTop) :
-      TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t) stdComplexLineReal) 0 l (Icc 0 1) := by
-    have hlim : Tendsto (fun s ↦ C * Real.exp (-(κ * |s|))) l (𝓝 0) := by
-      simpa using (Real.tendsto_exp_atBot.comp
-        (tendsto_neg_atTop_atBot.comp (hl.const_mul_atTop hκ))).const_mul C
-    rw [Metric.tendstoUniformlyOn_iff]
-    intro ε hε
-    filter_upwards [hlim.eventually (gt_mem_nhds hε)] with s hs t ht
-    simpa [stdComplexLineReal_eq] using (hC s t ht).trans_lt hs
+      TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t) stdComplexLineReal) 0 l (Icc 0 1) :=
+    tendstoUniformlyOn_of_dist_le ((Real.tendsto_const_mul_exp_neg_mul_atTop C hκ).comp hl)
+      (.of_forall fun s t ht ↦ by simpa [stdComplexLineReal_eq] using hC s t ht)
   have hcont {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) :
       ContinuousOn x (Icc 0 1) := fun t _ ↦ (hx t).continuousAt.continuousWithinAt
   exact ⟨ω.tendstoUniformlyOn_sliceDefect_of_floerOperator_eq_zero hJ.continuous isCompact_Icc

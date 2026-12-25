@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Strip.W1p
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.DerivativeTest
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Calculus.ContDiff.Translation
 import TauCeti.MeasureTheory.Function.Lp.Translation
@@ -374,19 +375,17 @@ private theorem exists_integral_inner_comp_add_sub_pos_neg {u : ℝ × ℝ → E
       with z hz
     exact inner_self_eq_zero.1 hz
   set G : ℝ → ℝ := fun c ↦ ∫ z, ⟪w z, u (z + (c, 0)) - u z⟫ ∂stripMeasure
-  have hslope := (hasDerivAt_iff_tendsto_slope.1
-    (hasDerivAt_integral_inner_comp_add_sub hu hM hint)).eventually (lt_mem_nhds hpos)
   have hG0 : G 0 = 0 := by
     have hzero (z : ℝ × ℝ) : z + ((0 : ℝ), (0 : ℝ)) = z := add_zero z
     simp only [G, hzero, sub_self, inner_zero_right, integral_zero]
-  have hsl (c : ℝ) : G c = c * slope G 0 c := by
-    simpa [hG0] using (sub_smul_slope G 0 c).symm
-  obtain ⟨a, haS, ha⟩ := ((hslope.filter_mono (nhdsGT_le_nhdsNE 0)).and
-    (Ioo_mem_nhdsGT hε)).exists
-  obtain ⟨b, hbS, hb⟩ := ((hslope.filter_mono (nhdsLT_le_nhdsNE 0)).and
+  have hsign := eventually_nhdsWithin_sign_eq_of_deriv_pos
+    (hpos.trans_eq (hasDerivAt_integral_inner_comp_add_sub hu hM hint).deriv.symm) hG0
+  simp only [sub_zero] at hsign
+  obtain ⟨a, haS, ha⟩ := ((hsign.filter_mono nhdsWithin_le_nhds).and (Ioo_mem_nhdsGT hε)).exists
+  obtain ⟨b, hbS, hb⟩ := ((hsign.filter_mono nhdsWithin_le_nhds).and
     (Ioo_mem_nhdsLT (neg_lt_zero.2 hε))).exists
-  exact ⟨⟨a, ha, (mul_pos ha.1 haS).trans_eq (hsl a).symm⟩,
-    b, hb, (hsl b).trans_lt (mul_neg_of_neg_of_pos hb.2 hbS)⟩
+  exact ⟨⟨a, ha, sign_eq_one_iff.1 (haS.trans (sign_pos ha.1))⟩,
+    b, hb, sign_eq_neg_one_iff.1 (hbS.trans (sign_neg hb.2))⟩
 
 /-- If `v` is `η`-close to `u` and `|c| ≤ ε`, the pairing of a vector `a` with
 `v(z + (c, 0)) - u(z)` is at most `(η + M ε) ‖a‖`, where `M` bounds the derivative of `u`. -/
