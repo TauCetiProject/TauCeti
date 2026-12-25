@@ -35,8 +35,8 @@ their images and the spanning statement are separate results, not proved here.
 * `TauCeti.OneSidedBound.AdmissibleData.mem_ramifiedSourceForms_of_mem_integralRamifiedSourceForms`,
   `TauCeti.OneSidedBound.AdmissibleData.mem_integralSourceForms_of_mem_integralRamifiedSourceForms`:
   the two consequences of membership.
-* `TauCeti.OneSidedBound.AdmissibleData.integralRamifiedSourceForms_le`: they are contained in the
-  ramified source forms.
+* `TauCeti.OneSidedBound.AdmissibleData.integralRamifiedSourceForms_le_ramifiedSourceForms`:
+  they are contained in the ramified source forms.
 
 ## Provenance
 
@@ -97,7 +97,7 @@ theorem mem_integralRamifiedSourceForms_of_forall {φ : D.sourceForms}
   (D.mem_integralRamifiedSourceForms_iff).mpr ⟨hram, hint⟩
 
 /-- The integral ramified source forms are contained in the ramified source forms. -/
-theorem integralRamifiedSourceForms_le :
+theorem integralRamifiedSourceForms_le_ramifiedSourceForms :
     D.integralRamifiedSourceForms ≤ D.ramifiedSourceForms.restrictScalars ℤ :=
   inf_le_left
 
