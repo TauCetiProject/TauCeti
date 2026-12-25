@@ -25,12 +25,11 @@ equivalence exactly when every object of `D` is a retract of an object of the es
 surjectivity forces this uses that fully faithful functors reflect retracts
 (`CategoryTheory.Functor.FullyFaithful.preimageRetract`). In that case
 `CategoryTheory.Functor.FullyFaithful.karoubiEquivalence` is the resulting equivalence
-`Karoubi C ≌ Karoubi D`. This is the cofinality statement for idempotent completions: for
+`Karoubi C ≌ Karoubi D`. If `D` is idempotent complete, the extension `Karoubi C ⥤ D` is an
+equivalence too (`CategoryTheory.Functor.FullyFaithful.isEquivalence_functorExtension`).
+This is the cofinality statement for idempotent completions: for
 instance, a dense triangulated subcategory has the same idempotent completion as its ambient
 category.
-
-If `C` itself is idempotent complete, such a functor `F` is already an equivalence
-(`CategoryTheory.Functor.FullyFaithful.isEquivalence_of_retractClosure_eq_top`).
 
 A natural transformation between functors out of `Karoubi C` is determined by its components at
 the objects of `C` (`CategoryTheory.Idempotents.natTrans_ext`). The extension `functorExtension₂`
@@ -165,13 +164,17 @@ theorem isEquivalence_functorExtension₂ (hF : F.FullyFaithful)
   full := hF.functorExtension₂.full
   essSurj := hF.essSurj_functorExtension₂_iff.2 h
 
-/-- A fully faithful functor from an idempotent complete category is an equivalence if every object
-of the target is a retract of an object of the essential image. -/
-theorem isEquivalence_of_retractClosure_eq_top [IsIdempotentComplete C] (hF : F.FullyFaithful)
-    (h : F.essImage.retractClosure = ⊤) : F.IsEquivalence :=
-  have := hF.full
-  have := hF.faithful
-  { essSurj := F.essSurj_iff_essImage_eq_top.2 (F.essImage.retractClosure_eq_self.symm.trans h) }
+/-- The extension to `Karoubi C` of a fully faithful functor `F : C ⥤ D` to an idempotent complete
+category is an equivalence if every object of `D` is a retract of an object of the essential image
+of `F`. -/
+theorem isEquivalence_functorExtension [IsIdempotentComplete D] (hF : F.FullyFaithful)
+    (h : F.essImage.retractClosure = ⊤) :
+    ((Idempotents.functorExtension C D).obj F).IsEquivalence :=
+  have := hF.isEquivalence_functorExtension₂ h
+  -- By definition, `functorExtension` is `functorExtension₂` followed by the inverse of
+  -- `toKaroubiEquivalence D`.
+  inferInstanceAs
+    ((Idempotents.functorExtension₂ C D).obj F ⋙ (toKaroubiEquivalence D).inverse).IsEquivalence
 
 /-- The equivalence `Karoubi C ≌ Karoubi D` of idempotent completions induced by a fully faithful
 functor `F : C ⥤ D` such that every object of `D` is a retract of an object of the essential image

@@ -78,12 +78,8 @@ theorem isEquivalence_functorExtension_lift_of_retractClosure_eq_top [F.Full]
     (hr : ∀ ⦃X Y : C⦄ (f g : X ⟶ Y), F.map f = F.map g → r f g) :
     ((functorExtension (Quotient r) D).obj (lift r F H)).IsEquivalence :=
   have := faithful_lift r F H hr
-  have hL := FullyFaithful.ofFullyFaithful (lift r F H)
-  { faithful := hL.functorExtension.faithful
-    full := hL.functorExtension.full
-    essSurj := by
-      rw [essSurj_iff_essImage_eq_top, hL.essImage_functorExtension]
-      exact retractClosure_essImage_lift_eq_top H hF }
+  (FullyFaithful.ofFullyFaithful (lift r F H)).isEquivalence_functorExtension
+    (retractClosure_essImage_lift_eq_top H hF)
 
 end Quotient
 
