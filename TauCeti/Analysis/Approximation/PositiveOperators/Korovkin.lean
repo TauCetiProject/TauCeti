@@ -29,7 +29,7 @@ The proof follows DeVore and Lorentz. Two points `y₁ ≠ y₂` give a positive
 `Q = Pᵧ₁ + Pᵧ₂` with constant coefficients, so that `Lₙ Q → Q` and `1 ≤ Q / min Q` bounds
 `Lₙ 1` eventually. Since `Pᵧ(y) = 0`, the values `Lₙ(Pᵧ)(y)` tend to `0` uniformly in `y`. For
 `f ∈ C(X, ℝ)` the functions `x ↦ f x - f y * Q x / Q y` vanish at `x = y`, and compactness
-bounds them by `ε + C Pᵧ` (`TauCeti.exists_abs_le_add_mul`); positivity of `Lₙ` transfers this
+bounds them by `ε + C Pᵧ` (`IsCompact.exists_abs_le_add_mul`); positivity of `Lₙ` transfers this
 bound to `Lₙ`, at the point `y` (`PositiveLinearMap.abs_apply_le_add_mul`).
 
 The classical cases follow with explicit `Pᵧ`: on a compact subset of a Euclidean space with the
@@ -107,15 +107,17 @@ variable [CompactSpace X]
 with `Pᵧ(x) = ∑ i, a i y * g i x` vanishing at `x = y`. Then `|T f y - f y|` is bounded by
 `ε m⁻¹ (‖Q‖ + ‖T Q - Q‖) + C ∑ i, ‖a i‖ ‖T (g i) - g i‖ + ‖f‖ m⁻¹ ‖T Q - Q‖`. -/
 private theorem abs_apply_sub_apply_le (T : C(X, ℝ) →ₚ[ℝ] C(X, ℝ)) (g a : ι → C(X, ℝ))
-    (hdiag : ∀ y, ∑ i, a i y * g i y = 0) {c : ι → ℝ} (hQ : ∀ x, 0 < (∑ i, c i • g i) x)
-    (m : ℝ) (hm : 0 < m) (hmQ : ∀ x, m ≤ (∑ i, c i • g i) x) {f : C(X, ℝ)} {ε C : ℝ}
-    (hε : 0 ≤ ε) (hC : 0 ≤ C)
+    (hdiag : ∀ y, ∑ i, a i y * g i y = 0) {c : ι → ℝ} (m : ℝ) (hm : 0 < m)
+    (hmQ : ∀ x, m ≤ (∑ i, c i • g i) x) {f : C(X, ℝ)} {ε C : ℝ}
+    (hC : 0 ≤ C)
     (hf : ∀ x y, |f x - f y * (∑ i, c i • g i) x / (∑ i, c i • g i) y| ≤
       ε + C * ∑ i, a i y * g i x) (y : X) :
     |T f y - f y| ≤ ε * (m⁻¹ * (‖∑ i, c i • g i‖ + ‖T (∑ i, c i • g i) - ∑ i, c i • g i‖)) +
       C * ∑ i, ‖a i‖ * ‖T (g i) - g i‖ +
       ‖f‖ * m⁻¹ * ‖T (∑ i, c i • g i) - ∑ i, c i • g i‖ := by
   set Q := ∑ i, c i • g i
+  have hQ (x : X) : 0 < Q x := hm.trans_le (hmQ x)
+  have hε : 0 ≤ ε := (abs_nonneg _).trans (by simpa [hdiag y] using hf y y)
   set P : C(X, ℝ) := ∑ i, a i y • g i
   set h : C(X, ℝ) := f - (f y / Q y) • Q
   have hh (x : X) : |h x| ≤ ε + C * P x := by
@@ -183,11 +185,10 @@ theorem tendsto_of_forall_tendsto_test [Nontrivial X] (g a : ι → C(X, ℝ))
   intro η hη
   obtain ⟨ε, hε, hεη⟩ := exists_pos_mul_lt hη ((Q x₀)⁻¹ * ‖Q‖)
   -- Compactness bounds `f x - f y * Q x / Q y`, which vanishes on the diagonal, by `ε + C Pᵧ`.
-  obtain ⟨C, hC, hFC⟩ := exists_abs_le_add_mul (Z := X × X)
+  obtain ⟨C, hC, hFC⟩ := (isCompact_univ (X := X × X)).exists_abs_le_add_mul
     (F := fun p ↦ f p.1 - f p.2 * Q p.1 / Q p.2) (P := fun p ↦ ∑ i, a i p.2 * g i p.1)
-    (by fun_prop (disch := exact fun p ↦ (hQ p.2).ne'))
-    (by fun_prop) (fun p ↦ hP p.1 p.2)
-    (fun p hp ↦ by
+    (by fun_prop (disch := exact fun p _ ↦ (hQ p.2).ne')) (by fun_prop) (fun p _ ↦ hP p.1 p.2)
+    (fun p _ hp ↦ by
       rw [(hP₀ p.1 p.2).1 hp, mul_div_cancel_right₀ _ (hQ p.2).ne', sub_self]) hε
   have hb : Tendsto (fun n ↦ ε * ((Q x₀)⁻¹ * (‖Q‖ + ‖L n Q - Q‖)) +
       C * ∑ i, ‖a i‖ * ‖L n (g i) - g i‖ + ‖f‖ * (Q x₀)⁻¹ * ‖L n Q - Q‖) l
@@ -200,8 +201,8 @@ theorem tendsto_of_forall_tendsto_test [Nontrivial X] (g a : ι → C(X, ℝ))
   rw [dist_eq_norm, ContinuousMap.norm_lt_iff _ hη]
   refine fun y ↦ lt_of_le_of_lt ?_ hn
   rw [sub_apply, Real.norm_eq_abs]
-  exact abs_apply_sub_apply_le (L n) g a (fun y ↦ (hP₀ y y).2 rfl) hQ (Q x₀) (hQ x₀) hmQ
-    hε.le hC (fun x y ↦ hFC (x, y)) y
+  exact abs_apply_sub_apply_le (L n) g a (fun y ↦ (hP₀ y y).2 rfl) (Q x₀) (hQ x₀) hmQ
+    hC (fun x y ↦ hFC (x, y) (Set.mem_univ _)) y
 
 end CompactSpace
 
