@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
-public import TauCeti.Dynamics.HardSphere.TwoBody.Collision.Time
+public import TauCeti.Dynamics.HardSphere.TwoBody.Map
 import TauCeti.Dynamics.HardSphere.TwoBody.ExceptionalNull
 
 /-!
@@ -19,6 +19,10 @@ discriminant vanishes and that the collision time lies in `[0, s]`
 (`TauCeti.HardSphere.hasGrazingBy_iff_collisionTime`). The pairs `(a, u)` whose motion grazes by
 time `s` form a Borel set (`TauCeti.HardSphere.measurableSet_hasGrazingBy`), which is null when
 `ε ≠ 0` (`TauCeti.HardSphere.addHaar_hasGrazingBy_eq_zero`).
+
+A two-body motion that does not graze by time `δ` has only outgoing contacts in `[0, δ]`, and a
+contact at a positive time is its collision
+(`TauCeti.HardSphere.inner_twoBodyMap_pos_of_norm_eq`).
 Grazing collisions are excluded from the dynamics of hard spheres, for which the reflection law is
 not a deflection at a grazing contact.
 -/
@@ -74,6 +78,59 @@ theorem hasGrazingBy_iff_collisionTime {ε s : ℝ} {a u : E} (hε : 0 ≤ ε) :
     rwa [(strictMono_inner_add_smul_self_right a (norm_ne_zero_iff.2 hu)).injective hi']
   · rw [← collisionPoint_def, norm_collisionPoint hε hu hD.ge]
   · rw [← collisionPoint_def, inner_collisionPoint_velocity ε a hu, hD, Real.sqrt_zero, neg_zero]
+
+/-- **Contacts of a motion that does not graze are outgoing**, when an initial contact is, and a
+contact at a positive time is a collision at this time. -/
+theorem inner_twoBodyMap_pos_of_norm_eq {ε δ t : ℝ} {a u : E} (hε : 0 ≤ ε) (ha : ε ≤ ‖a‖)
+    (ha' : ‖a‖ = ε → 0 < inner ℝ a u) (hg : ¬ HasGrazingBy ε δ a u) (ht : t ∈ Icc 0 δ)
+    (h : ‖(twoBodyMap ε t a u).1‖ = ε) :
+    0 < inner ℝ (twoBodyMap ε t a u).1 (twoBodyMap ε t a u).2 ∧
+      (0 < t → HasCollisionBy ε t a u ∧ collisionTime ε a u = t) := by
+  by_cases hc : HasCollisionBy ε t a u
+  · obtain ⟨-, hD, hτ⟩ := (hasCollisionBy_iff ε t a u).1 hc
+    have hpos := inner_collisionPoint_reflection_pos hD
+    have hq := norm_collisionPoint hε hc.ne_zero hD.le
+    have hτt : collisionTime ε a u = t := by
+      refine hτ.eq_of_not_lt fun hlt ↦ ?_
+      rw [twoBodyMap_of_hasCollisionBy hc] at h
+      have hsq := norm_add_smul_sq_real_inner (collisionPoint ε a u)
+        ((ℝ ∙ collisionPoint ε a u)ᗮ.reflection u) (t - collisionTime ε a u)
+      simp only at h
+      rw [h, hq] at hsq
+      nlinarith [mul_pos (sub_pos.2 hlt) hpos, sq_nonneg (t - collisionTime ε a u),
+        sq_nonneg ‖(ℝ ∙ collisionPoint ε a u)ᗮ.reflection u‖,
+        mul_nonneg (sq_nonneg (t - collisionTime ε a u))
+          (sq_nonneg ‖(ℝ ∙ collisionPoint ε a u)ᗮ.reflection u‖)]
+    refine ⟨?_, fun _ ↦ ⟨hc, hτt⟩⟩
+    rw [← hτt, twoBodyMap_collisionTime (hτt.symm ▸ hc)]
+    exact hpos
+  · rw [twoBodyMap_of_not_hasCollisionBy hc] at h ⊢
+    simp only at h ⊢
+    have hu : u ≠ 0 := by
+      rintro rfl
+      simpa using ha' (by simpa using h)
+    have hu2 : 0 < ‖u‖ ^ 2 := by positivity
+    rcases lt_trichotomy (inner ℝ (a + t • u) u) 0 with hi | hi | hi
+    · -- An incoming contact would be a collision by time `t`.
+      refine absurd ((hasCollisionBy_iff ε t a u).2 ⟨?_, ?_, collisionTime_le_of_norm_eq hu h⟩) hc
+      · rw [inner_add_smul_self_right] at hi
+        nlinarith [mul_nonneg ht.1 hu2.le]
+      · rw [← collisionDiscriminant_add_smul ε t]
+        exact collisionDiscriminant_pos_of_norm_eq h hi.ne
+    · exact absurd (hasGrazingBy_iff.2 ⟨hu, t, ht, h, hi⟩) hg
+    · refine ⟨hi, fun ht0 ↦ ?_⟩
+      -- An outgoing contact at a positive time would be preceded by an overlap.
+      exfalso
+      set b := a + t • u with hb
+      obtain ⟨η, hη0, hηt, hη⟩ : ∃ η, 0 < η ∧ η ≤ t ∧ η * ‖u‖ ^ 2 ≤ inner ℝ b u :=
+        ⟨min t (inner ℝ b u / ‖u‖ ^ 2), lt_min ht0 (by positivity), min_le_left _ _,
+          (le_div_iff₀ hu2).1 (min_le_right _ _)⟩
+      have hle : ε ≤ ‖a + (t - η) • u‖ := by
+        have := le_norm_twoBodyMap_fst (u := u) ha (sub_nonneg.2 hηt)
+        rwa [twoBodyMap_of_not_hasCollisionBy fun h' ↦ hc (h'.mono (by linarith))] at this
+      have hsq := norm_add_smul_sq_real_inner b u (-η)
+      rw [show b + (-η) • u = a + (t - η) • u by rw [hb]; module, h] at hsq
+      nlinarith [mul_pos hη0 hi, mul_le_mul_of_nonneg_left hη hη0.le]
 
 variable [MeasurableSpace E] [BorelSpace E]
 
