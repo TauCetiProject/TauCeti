@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.AssociationScheme.Basic
 public import TauCeti.Combinatorics.AssociationScheme.Design
 public import Mathlib.Data.Set.PowersetCard
 public import TauCeti.Combinatorics.SetFamily.InclusionMatrix
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -16,6 +17,7 @@ import TauCeti.Combinatorics.SetFamily.ConstantWeight
 import TauCeti.Data.Finset.Card
 import TauCeti.Data.Finset.Equiv
 import TauCeti.Data.Set.PowersetCard
+import TauCeti.LinearAlgebra.Charpoly.Filtration
 
 /-!
 # The Johnson association scheme
@@ -47,6 +49,10 @@ is an eigenvector of `A_i`; evaluating `A_i w` at a `k`-set that contains every 
 `b_r` counts, with signs, the `k`-sets in class `i` from it by how many points `b_r` they
 contain.
 
+As `dim U_j = C(n, j)` for `j ≤ min k (n - k)`, and `U_j` is the whole space for
+`j = min k (n - k)`, the scalars on the layers give the characteristic polynomial of `A_i` with all
+multiplicities. This needs only `k ≤ n`, not that the relations form a scheme.
+
 ## Main results
 
 * `TauCeti.isAssocScheme_johnsonRel_iff`: the Johnson relations on the `k`-sets form a scheme
@@ -62,6 +68,10 @@ contain.
 * `TauCeti.isDesign_johnson_iff`: for `2k ≤ |α|`, `t ≤ k` and primitive idempotents in standard
   order (the column space of `E_0 + ⋯ + E_j` is `U_j`), a family of `k`-subsets is a Delsarte
   `t`-design exactly when every `t`-subset lies in the same number of members of the family.
+* `TauCeti.adjMat_johnsonRel_mulVec_one`: the scalar on the constants `U_0` is `eberlein n k i 0`.
+* `TauCeti.charpoly_adjMat_johnsonRel`: for `k ≤ n`, the characteristic polynomial of `A_i` has the
+  roots `eberlein n k i j` for `0 ≤ j ≤ min k (n - k)`, with multiplicity `1` for `j = 0` and
+  `C(n, j) - C(n, j - 1)` for `j ≥ 1`.
 
 ## References
 
@@ -782,5 +792,75 @@ theorem isDesign_johnson_iff {α : Type*} [Fintype α] [DecidableEq α] {k t : �
         ⟨T₀, Set.powersetCard.mem_iff.mpr hT₀⟩⟩
   · rintro ⟨c, hc⟩ T U
     rw [hc T.val (Set.powersetCard.card_eq T), hc U.val (Set.powersetCard.card_eq U)]
+/-- The all-ones vector is an eigenvector of `A_i`, with the Eberlein value for `j = 0`, the valency
+`C(k, i) C(n - k, i)`, as eigenvalue. -/
+theorem adjMat_johnsonRel_mulVec_one [Fintype α] (i : Fin (k + 1)) :
+    adjMat (johnsonRel (α := α)) i *ᵥ 1 = (eberlein (Fintype.card α) k i 0 : ℝ) • 1 := by
+  ext B
+  simp only [mulVec, dotProduct_one, Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one,
+    sum_adjMat_apply, card_filter_johnsonRel, eberlein_zero_right, Int.cast_natCast]
+
+open Module Polynomial in
+/-- **The characteristic polynomials of the Johnson matrices.** For `k ≤ n`, the adjacency matrix
+`A_i` of the Johnson relations on the `k`-subsets of an `n`-set has the root `eberlein n k i 0`
+once and the roots `eberlein n k i j` with multiplicity `C(n, j) - C(n, j - 1)` for
+`1 ≤ j ≤ min k (n - k)`; for `2 * k ≤ n`, when the relations form a scheme, the last `j` is `k`.
+Values that coincide for different `j` add their multiplicities. -/
+theorem charpoly_adjMat_johnsonRel [Fintype α] (hk : k ≤ Fintype.card α) (i : Fin (k + 1)) :
+    (adjMat (johnsonRel (α := α)) i).charpoly =
+      (X - C (eberlein (Fintype.card α) k i 0 : ℝ)) *
+        ∏ j ∈ range (min k (Fintype.card α - k)),
+          (X - C (eberlein (Fintype.card α) k i (j + 1) : ℝ)) ^
+            ((Fintype.card α).choose (j + 1) - (Fintype.card α).choose j) := by
+  set n := Fintype.card α
+  let U (j : ℕ) : Submodule ℝ (Set.powersetCard α k → ℝ) :=
+    Submodule.span ℝ (Set.range fun T : Set.powersetCard α j => T.val.containsVec k)
+  have hU (j : ℕ) (hj : j ≤ min k (n - k)) : finrank ℝ (U j) = n.choose j :=
+    finrank_span_range_containsVec (by omega) (by omega)
+  -- The filtration `0 ≤ U_0 ≤ ⋯ ≤ U_m`, whose last step is everything for `m = min k (n - k)`.
+  let F : Fin (min k (n - k) + 2) → Submodule ℝ (Set.powersetCard α k → ℝ) :=
+    Fin.cons ⊥ fun j => U j
+  have h0 : F 0 = ⊥ := Fin.cons_zero _ _
+  have hsucc (j : Fin (min k (n - k) + 1)) : F j.succ = U j := Fin.cons_succ _ _ j
+  have hcast (j : Fin (min k (n - k))) : F j.succ.castSucc = U j := by
+    rw [← Fin.succ_castSucc, hsucc, Fin.val_castSucc]
+  have hmono (j : Fin (min k (n - k) + 1)) : F j.castSucc ≤ F j.succ := by
+    cases j using Fin.cases with
+    | zero => simp [h0]
+    | succ j =>
+      rw [hcast, hsucc, Fin.val_succ]
+      exact span_range_containsVec_mono (Nat.le_succ j) (by omega)
+  have htop : F (Fin.last _) = ⊤ := by
+    rw [← Fin.succ_last, hsucc, Fin.val_last]
+    rcases le_total k (n - k) with h | h
+    · simpa only [min_eq_left h] using span_range_containsVec_self_eq_top k
+    · simpa only [min_eq_right h] using span_range_containsVec_eq_top h (by omega)
+  have hrank (j : Fin (min k (n - k) + 1)) :
+      finrank ℝ ((F j.succ).Subquotient (F j.castSucc)) =
+        finrank ℝ (F j.succ) - finrank ℝ (F j.castSucc) := by
+    rw [← (Submodule.comapSubtypeEquivOfLe (hmono j)).finrank_eq]
+    exact Submodule.finrank_quotient _
+  rw [← charpoly_mulVecLin, LinearMap.charpoly_eq_prod_X_sub_C_pow_of_sub_smul_mem
+    (θ := fun j => (eberlein n k i j : ℝ)) hmono h0 htop ?_, Fin.prod_univ_succ, prod_range]
+  · congr 1
+    · rw [hrank, Fin.castSucc_zero, h0, finrank_bot, Nat.sub_zero, hsucc, Fin.val_zero,
+        hU 0 (by omega), Nat.choose_zero_right, pow_one]
+    · refine prod_congr rfl fun j _ => ?_
+      rw [hrank, hcast, hsucc, Fin.val_succ, hU (j + 1) (by omega), hU j (by omega)]
+  · intro j v hv
+    rw [mulVecLin_apply]
+    cases j using Fin.cases with
+    | zero =>
+      rw [hsucc, Fin.val_zero] at hv
+      have h1 : U 0 ≤ ℝ ∙ (1 : Set.powersetCard α k → ℝ) := Submodule.span_le.2 <| by
+        rintro _ ⟨T, rfl⟩
+        simp [Submodule.mem_span_singleton_self]
+      obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 (h1 hv)
+      rw [mulVec_smul, adjMat_johnsonRel_mulVec_one, Fin.val_zero, smul_comm, sub_self]
+      exact zero_mem _
+    | succ j =>
+      rw [hsucc, Fin.val_succ] at hv
+      rw [hcast, Fin.val_succ]
+      exact adjMat_johnsonRel_mulVec_sub_eberlein_smul_mem_span_containsVec i hv
 
 end TauCeti
