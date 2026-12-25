@@ -117,9 +117,7 @@ private theorem exists_continuousOn_forall_mem_Icc_eq_picard {F : ℝ → E → 
   have hαc (n : ℕ) : ContinuousOn (α n) (Icc tmin tmax) := fun t ht ↦
     (hα n t ht).continuousWithinAt
   have hlip (n : ℕ) : LipschitzOnWith L (α n) (Icc tmin tmax) :=
-    LipschitzOnWith.of_dist_le_mul fun s hs t ht ↦ by
-      simpa [dist_eq_norm] using (convex_Icc tmin tmax).norm_image_sub_le_of_norm_hasDerivWithin_le
-        (hα n) (fun τ _ ↦ hhL n τ _) ht hs
+    (convex_Icc tmin tmax).lipschitzOnWith_of_nnNorm_hasDerivWithin_le (hα n) fun τ _ ↦ hhL n τ _
   have hmem (n : ℕ) {t : ℝ} (ht : t ∈ Icc tmin tmax) :
       α n t ∈ closedBall x₀ (L * (tmax - tmin)) := by
     rw [mem_closedBall, ← hα₀ n]
