@@ -111,7 +111,8 @@ noncomputable def IsAdapted.costandardPreorderRefinementIso [∀ i, Injective (E
 theorem IsAdapted.costandardPreorderRefinementIso_hom_ι [∀ i, Injective (E i)]
     (hι : ∀ i, IsEssentialMono (ι i))
     (h : IsAdapted D) (s : Preorder I) (hle : r.le ≤ s.le) (hlt : r.lt ≤ s.lt) (i : I) :
-    (h.costandardPreorderRefinementIso (r := r) hι s hle hlt i).hom ≫ @costandardι R _ I s.toLE E i =
+    (h.costandardPreorderRefinementIso (r := r) hι s hle hlt i).hom ≫
+        @costandardι R _ I s.toLE E i =
       @costandardι R _ I r.toLE E i :=
   (h.exists_costandard_iso_of_le_of_lt_le (r := r) hι s hle hlt i).choose_spec
 
