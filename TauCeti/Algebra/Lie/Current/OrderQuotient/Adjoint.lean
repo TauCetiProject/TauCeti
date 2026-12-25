@@ -72,29 +72,6 @@ local notation "U" => CentralQuotient R (centralElement c) a
 
 /-! ### Right multiplication by a positive current -/
 
-variable {Φ hΦ hΦs a} in
-/-- **Right multiplication by a positive current preserves the left ideals `I_M`**, for every
-integer `M`. -/
-theorem mul_envelopingι_mem_orderLeftIdeal {M : ℤ} {x : C} (hx : x ∈ orderSubmodule R L 0) {b : U}
-    (hb : b ∈ orderLeftIdeal Φ hΦ hΦs a M) :
-    b * envelopingι c a x ∈ orderLeftIdeal Φ hΦ hΦs a M := by
-  rcases lt_or_ge M 0 with hM | hM
-  · -- For `M < 0` the current `x` itself has order at least `M`.
-    exact Ideal.mul_mem_left _ b
-      (envelopingι_mem_orderLeftIdeal (orderSubmodule_antitone R L hM.le hx))
-  · suffices h : orderLeftIdeal Φ hΦ hΦs a M ≤
-        (orderLeftIdeal Φ hΦ hΦs a M).comap (LinearMap.toSpanSingleton U U (envelopingι c a x)) from
-      h hb
-    refine orderLeftIdeal_le_iff.mpr fun u hu ↦ ?_
-    -- `ι(u) ι(x) = ι(x) ι(u) + ι(⁅u, x⁆)`, with no central term.
-    have h := envelopingι_mul_sub_mul_residuePairing Φ hΦ hΦs a u x
-    rw [residuePairing_eq_zero_of_mem_orderSubmodule_zero R L Φ
-      (orderSubmodule_antitone R L hM hu) hx, mul_zero, map_zero, add_zero, sub_eq_iff_eq_add] at h
-    rw [Submodule.mem_comap, LinearMap.toSpanSingleton_apply, smul_eq_mul, h]
-    refine add_mem (envelopingι_mem_orderLeftIdeal ?_)
-      (Ideal.mul_mem_left _ _ (envelopingι_mem_orderLeftIdeal hu))
-    simpa using lie_mem_orderSubmodule R L hu hx
-
 /-- Right multiplication by the generator of a positive current `x`, as an endomorphism of the left
 `U`-module `U / I_M`. -/
 def orderQuotientMulRight (M : ℤ) (x : orderLieSubalgebra R L 0) :
