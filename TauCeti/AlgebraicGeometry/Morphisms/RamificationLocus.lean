@@ -70,8 +70,8 @@ local ring of the same dimension is étale
 * `AlgebraicGeometry.Scheme.Hom.etale_morphismRestrict_iff`: the restriction of `f` over an open
   `U` is étale iff `f⁻¹ U` does not meet the non-étale locus.
 * `AlgebraicGeometry.Scheme.Hom.nonEtaleLocus_eq_empty_iff`: `f` is étale iff its non-étale
-  locus is empty, and `AlgebraicGeometry.Scheme.Hom.ramificationLocus_eq_empty_iff`: for `f`
-  locally of finite type, `f` is formally unramified iff its ramification locus is empty.
+  locus is empty, and `AlgebraicGeometry.Scheme.Hom.ramificationLocus_eq_empty_iff`: `f` is
+  formally unramified iff its ramification locus is empty.
 * `AlgebraicGeometry.Scheme.Hom.ramificationLocus_subset_nonEtaleLocus`.
 * `AlgebraicGeometry.Scheme.Hom.ramificationLocus_eq_nonEtaleLocus`: for a dominant morphism of
   integral schemes, locally of finite type, onto a locally Noetherian normal (for instance,
@@ -250,19 +250,12 @@ theorem nonEtaleLocus_eq_empty_iff : f.nonEtaleLocus = ∅ ↔ Etale f := by
     not_not.mp fun hx ↦ (h ▸ hx : x ∈ (∅ : Set X)), fun _ ↦
     Set.eq_empty_of_forall_notMem fun x hx ↦ hx ⟨⊤, trivial, inferInstance⟩⟩
 
-/-- A morphism locally of finite type is formally unramified iff its ramification locus is empty:
-being formally unramified is local on the source, and near every point outside the ramification
-locus `f` is formally unramified. -/
-theorem ramificationLocus_eq_empty_iff [LocallyOfFiniteType f] :
-    f.ramificationLocus = ∅ ↔ FormallyUnramified f := by
-  -- Instance search does not derive this from `HasRingHomProperty` by itself.
-  have : IsZariskiLocalAtSource @FormallyUnramified.{u} :=
-    HasRingHomProperty.instIsZariskiLocalAtSource
-  refine ⟨fun h ↦ IsZariskiLocalAtSource.of_forall_exists_ι_comp fun x ↦ ?_,
+/-- A morphism is formally unramified iff its ramification locus is empty: formal unramifiedness
+can be checked on stalks. -/
+theorem ramificationLocus_eq_empty_iff : f.ramificationLocus = ∅ ↔ FormallyUnramified f :=
+  ⟨fun h ↦ HasRingHomProperty.of_stalkMap RingHom.FormallyUnramified.ofLocalizationPrime
+    fun x ↦ not_not.mp fun hx ↦ (h ▸ hx : x ∈ (∅ : Set X)),
     fun _ ↦ Set.eq_empty_of_forall_notMem fun x hx ↦ hx (FormallyUnramified.stalkMap f x)⟩
-  obtain ⟨U, hxU, -, hU⟩ := (unramifiedAt_iff_stalkMap f x).mpr
-    (not_not.mp fun hx ↦ (h ▸ hx : x ∈ (∅ : Set X)))
-  exact ⟨U, hxU, hU⟩
 
 /-- An étale point is unramified: the ramification locus is contained in the non-étale locus. -/
 theorem ramificationLocus_subset_nonEtaleLocus : f.ramificationLocus ⊆ f.nonEtaleLocus := by
