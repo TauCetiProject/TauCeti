@@ -178,7 +178,8 @@ over a field of characteristic two to a commutative bialgebra. Suppose that in e
 power of `V` the dimension of the invariants along `q` is at most the dimension of the
 `SL₂`-invariants over a field `F` of characteristic zero. Then the equations `x₀₀ x₀₁ = 0` and
 `x₁₀ x₁₁ = 0` of the normalizer do not both hold up to nilpotents along `q`. -/
-theorem not_and_isNilpotent_of_forall_finrank_fixedSubcomodule_le (F : Type w) [Field F] [CharZero F]
+theorem not_and_isNilpotent_of_forall_finrank_fixedSubcomodule_le (F : Type w) [Field F]
+    [CharZero F]
     (h : ∀ n, Even n →
       Module.finrank k (Comodule.fixedSubcomodule k B
           ((FGComoduleCat.corestrict.{u, u, v, u} q.toCoalgHom).obj
