@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
+public import Mathlib.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
+public import Mathlib.Probability.Process.LimitProcess
+public import TauCeti.Probability.Martingale.SquareIntegrable.CondExp
 public import TauCeti.Probability.Martingale.SquareIntegrable.InnerProduct
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
+import TauCeti.Probability.Martingale.Convergence
 import TauCeti.Probability.Martingale.Convergence.Generated
+import TauCeti.Probability.Martingale.Convergence.UniformIntegrable
 import TauCeti.Probability.Martingale.SecondMoment
 
 /-!
@@ -22,7 +25,13 @@ the space `ℳ²(E)` are those of the terminal values in `L²`:
 `‖X‖ = ‖X_∞‖_{L²}` and `⟪X, Y⟫ = E⟪X_∞, Y_∞⟫`.
 
 So `X ↦ X_∞` is a linear isometry of `ℳ²(E)` into the subspace of `L²(P; E)` of the classes which
-are measurable for `⨆ t, 𝓕_t`.
+are measurable for `⨆ t, 𝓕_t`. For a finite measure, `X_∞` is also the almost sure limit of the
+paths, because they are right-continuous.
+
+If the measure is finite and the filtration satisfies the usual conditions, this isometry is onto:
+a class `ξ` which is measurable for `⨆ t, 𝓕_t` is the terminal value of the càdlàg version of
+`t ↦ E[ξ | 𝓕_t]`. So `ℳ²(E)` is identified with an `L²` space, and a square-integrable martingale
+can be prescribed by its terminal value.
 
 ## Main declarations
 
@@ -32,10 +41,22 @@ are measurable for `⨆ t, 𝓕_t`.
 * `TauCeti.SquareIntegrable.condExp_toL2`: `E[X_∞ | 𝓕_t] = X_t`, for a finite measure.
 * `TauCeti.SquareIntegrable.aestronglyMeasurable_toL2`: `X_∞` is measurable for `⨆ t, 𝓕_t`.
 * `TauCeti.SquareIntegrable.inner_eq_integral_inner_toL2`: `⟪X, Y⟫ = E⟪X_∞, Y_∞⟫`.
+* `TauCeti.SquareIntegrable.ae_tendsto_toL2`: almost surely, `X_t` tends to `X_∞` as `t → ∞`.
+* `TauCeti.SquareIntegrable.limitProcess_ae_eq_toL2`: `X_∞` is Mathlib's
+  `MeasureTheory.Filtration.limitProcess`.
+* `TauCeti.SquareIntegrable.toL2_ofL2`, `TauCeti.SquareIntegrable.ofL2_toL2`: the terminal value of
+  the martingale closed by `ξ` is `E[ξ | ⨆ t, 𝓕_t]`, and a square-integrable martingale is closed by
+  its terminal value.
+* `TauCeti.SquareIntegrable.range_toL2`: the terminal values are the elements of `L²(P; E)` which
+  are measurable for `⨆ t, 𝓕_t`.
+* `TauCeti.SquareIntegrable.toL2Isom`: the linear isometry equivalence of `ℳ²(E)` with this
+  subspace.
 
 ## References
 
 * M. Métivier, *Semimartingales: a Course on Stochastic Processes*, de Gruyter, 1982, §17.
+* S.-W. He, J.-G. Wang, J.-A. Yan, *Semimartingale Theory and Stochastic Calculus*, Science Press
+  and CRC Press, 1992, Chapter VI.
 -/
 
 public section
@@ -111,5 +132,92 @@ theorem aestronglyMeasurable_toL2 (X : SquareIntegrable E P 𝓕) :
   (isClosed_aestronglyMeasurable (iSup_le 𝓕.le)).mem_of_tendsto X.tendsto_evalL2 <|
     .of_forall fun t ↦ (((X.isSquareIntegrable.martingale.stronglyAdapted t).mono
       (le_iSup 𝓕 t)).aestronglyMeasurable).congr (coeFn_evalL2 t X).symm
+
+/-! ### The terminal value as an almost sure limit -/
+
+variable [IsFiniteMeasure P]
+
+/-- Almost surely, the paths of a square-integrable martingale tend to its terminal value as
+`t → ∞`. -/
+theorem ae_tendsto_toL2 (X : SquareIntegrable E P 𝓕) :
+    ∀ᵐ ω ∂P, Tendsto (X · ω) atTop (𝓝 (toL2 E P 𝓕 X ω)) :=
+  X.isSquareIntegrable.martingale.ae_tendsto_of_ae_eq_condExp
+    (.of_forall fun ω ↦ (X.isSquareIntegrable.isCadlag ω).isRightContinuous)
+    X.aestronglyMeasurable_toL2 ((Lp.memLp _).integrable one_le_two)
+    fun t ↦ (X.condExp_toL2 t).symm
+
+/-- The limit process of a square-integrable martingale is its terminal value. -/
+theorem limitProcess_ae_eq_toL2 (X : SquareIntegrable E P 𝓕) :
+    𝓕.limitProcess X P =ᵐ[P] toL2 E P 𝓕 X :=
+  (X.isSquareIntegrable.martingale.limitProcess_ae_eq_condExp_iSup
+    (.of_forall fun ω ↦ (X.isSquareIntegrable.isCadlag ω).isRightContinuous)
+    fun t ↦ (X.condExp_toL2 t).symm).trans <|
+    condExp_of_aestronglyMeasurable' (iSup_le 𝓕.le) X.aestronglyMeasurable_toL2
+      ((Lp.memLp _).integrable one_le_two)
+
+/-- The inner product in `ℳ²(E)` of the classes of two processes is `E⟪X_∞, Y_∞⟫`, where `X_∞` and
+`Y_∞` are their almost sure limits. -/
+theorem inner_mk_eq_integral_inner_limitProcess {X Y : ι → Ω → E}
+    (hX : IsAESquareIntegrable X 𝓕 P) (hY : IsAESquareIntegrable Y 𝓕 P) :
+    ⟪mk X hX, mk Y hY⟫_ℝ = ∫ ω, ⟪𝓕.limitProcess X P ω, 𝓕.limitProcess Y P ω⟫_ℝ ∂P := by
+  rw [inner_eq_integral_inner_toL2]
+  refine integral_congr_ae ?_
+  filter_upwards [(mk X hX).limitProcess_ae_eq_toL2, (mk Y hY).limitProcess_ae_eq_toL2,
+    Filtration.limitProcess_congr (𝓕 := 𝓕) (coeFn_mk X hX),
+    Filtration.limitProcess_congr (𝓕 := 𝓕) (coeFn_mk Y hY)] with ω h₁ h₂ h₃ h₄
+  rw [← h₁, ← h₂, h₃, h₄]
+
+/-! ### The isometry onto the terminal values -/
+
+variable [𝓕.IsRightContinuous] [𝓕.IsComplete P]
+
+/-- A square-integrable martingale is the martingale closed by its terminal value. -/
+@[simp]
+theorem ofL2_toL2 (X : SquareIntegrable E P 𝓕) : ofL2 E P 𝓕 (toL2 E P 𝓕 X) = X :=
+  (eq_ofL2_iff.2 fun t ↦ (X.condExp_toL2 t).symm).symm
+
+/-- The terminal value of the martingale closed by `ξ` is `E[ξ | ⨆ t, 𝓕_t]`. -/
+@[simp]
+theorem toL2_ofL2 (ξ : Lp E 2 P) :
+    toL2 E P 𝓕 (ofL2 E P 𝓕 ξ) = condExpLpCLM ℝ 2 (⨆ t, 𝓕 t) P ξ := by
+  refine tendsto_nhds_unique (tendsto_evalL2 _) ?_
+  rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
+  refine ((Lp.memLp ξ).tendsto_eLpNorm_condExp (ℱ := 𝓕) ENNReal.ofNat_ne_top).congr fun t ↦ ?_
+  rw [evalL2_ofL2]
+  exact eLpNorm_congr_ae ((coeFn_condExpLpCLM ξ).sub (coeFn_condExpLpCLM ξ)).symm
+
+variable (E P 𝓕) in
+/-- The terminal values of the square-integrable martingales are the elements of `L²(P; E)` which
+are measurable for `⨆ t, 𝓕_t`. -/
+theorem range_toL2 :
+    LinearMap.range (toL2 E P 𝓕).toLinearMap = lpMeas E ℝ (⨆ t, 𝓕 t) 2 P := by
+  refine le_antisymm ?_ fun ξ hξ ↦ ⟨ofL2 E P 𝓕 ξ, ?_⟩
+  · rintro _ ⟨X, rfl⟩
+    exact mem_lpMeas_iff_aestronglyMeasurable.2 X.aestronglyMeasurable_toL2
+  · exact (toL2_ofL2 ξ).trans <| condExpLpCLM_of_aestronglyMeasurable' (iSup_le 𝓕.le) <|
+      mem_lpMeas_iff_aestronglyMeasurable.1 hξ
+
+variable (E P 𝓕) in
+/-- **Square-integrable martingales are the square-integrable terminal values.** Under the usual
+conditions, the terminal value `X ↦ X_∞` is a linear isometry equivalence from `ℳ²(E)` to the
+subspace of `L²(P; E)` of the classes which are measurable for `⨆ t, 𝓕_t`. Its inverse sends `ξ` to
+the martingale closed by `ξ`: see `toL2Isom_symm_apply`. -/
+def toL2Isom : SquareIntegrable E P 𝓕 ≃ₗᵢ[ℝ] lpMeas E ℝ (⨆ t, 𝓕 t) 2 P :=
+  (toL2 E P 𝓕).equivRange.trans (LinearIsometryEquiv.ofEq _ _ (range_toL2 E P 𝓕))
+
+@[simp]
+theorem coe_toL2Isom (X : SquareIntegrable E P 𝓕) :
+    (toL2Isom E P 𝓕 X : Lp E 2 P) = toL2 E P 𝓕 X :=
+  (rfl)
+
+/-- The square-integrable martingale with terminal value `ξ` is the càdlàg version of
+`t ↦ E[ξ | 𝓕_t]`. -/
+@[simp]
+theorem toL2Isom_symm_apply (ξ : lpMeas E ℝ (⨆ t, 𝓕 t) 2 P) :
+    (toL2Isom E P 𝓕).symm ξ = ofL2 E P 𝓕 ξ := by
+  rw [LinearIsometryEquiv.symm_apply_eq]
+  refine Subtype.ext ?_
+  rw [coe_toL2Isom, toL2_ofL2, condExpLpCLM_of_aestronglyMeasurable' (iSup_le 𝓕.le)
+    (lpMeas.aestronglyMeasurable ξ)]
 
 end TauCeti.SquareIntegrable
