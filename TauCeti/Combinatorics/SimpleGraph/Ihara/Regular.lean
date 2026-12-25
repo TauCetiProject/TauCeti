@@ -46,8 +46,6 @@ matching, for instance `K₂`) `B = 0` and the formulas fail.
 * `SimpleGraph.charpoly_hashimotoMatrix_eq_prod_adjSpectrum_of_isRegularOfDegree`: the same
   product taken over the adjacency spectrum `SimpleGraph.adjSpectrum`, the form in which it is
   evaluated on graphs of known spectrum.
-* `SimpleGraph.hashimotoMatrix_eq_zero_of_forall_degree_le_one`: `B = 0` when every degree is at
-  most `1`.
 
 ## References
 
@@ -148,15 +146,6 @@ theorem det_one_sub_smul_hashimotoMatrix_eq_prod_of_isRegularOfDegree {R : Type*
   rw [aeval_charpolyRev_eq_det_one_sub_smul, hashimotoMatrix_map _ (map_zero _) (map_one _)] at h
   simpa only [map_mul, map_pow, map_prod, map_add, map_sub, map_one, aeval_C, aeval_X,
     map_natCast] using h
-
-omit [Fintype V] [DecidableRel G.Adj] in
-/-- The Hashimoto matrix of a graph of maximum degree at most `1` (for instance a perfect
-matching) is zero: a non-backtracking successor of a dart `a` needs a second neighbour of
-`a.snd`. -/
-theorem hashimotoMatrix_eq_zero_of_forall_degree_le_one [G.LocallyFinite] {R : Type*} [Zero R]
-    [One R] (hG : ∀ v, G.degree v ≤ 1) : G.hashimotoMatrix R = 0 := Matrix.ext fun a b ↦ by
-  rw [hashimotoMatrix_apply, Matrix.zero_apply, ite_eq_right_iff]
-  exact fun h ↦ absurd (exists_nonBacktrackingDartAdj_iff.1 ⟨b, h⟩) (by have := hG a.snd; omega)
 
 /-- For a `1`-regular graph, `det (1 - u B) = 1` for every `u` in a commutative ring: `B = 0`,
 since no dart has a non-backtracking successor. -/

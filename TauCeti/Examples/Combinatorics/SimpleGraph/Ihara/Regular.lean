@@ -7,7 +7,6 @@ module
 
 import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Combinatorics.SimpleGraph.Degree
-import TauCeti.Combinatorics.SimpleGraph.Ihara.FunctionalEquation
 import TauCeti.Combinatorics.SimpleGraph.Ihara.Regular
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Complement
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.CompleteMultipartite
