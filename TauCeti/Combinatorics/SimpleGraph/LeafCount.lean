@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Indicator
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import TauCeti.Combinatorics.SimpleGraph.Degree
 
 /-!
 # Counting the vertices of degree one
@@ -36,12 +37,10 @@ method*, Example 3.9 and Theorem 3.17).
 
 ## Main results
 
-* `SimpleGraph.exists_neighborSet_eq_singleton_iff_degree_eq_one`,
-  `SimpleGraph.neighborSet_eq_singleton_iff_adj_and_degree_eq_one`: the neighbour set is a
-  singleton exactly when the degree is one;
 * `SimpleGraph.leafCount_eq_card_filter_degree_eq_one`,
   `SimpleGraph.leafNeighborCount_eq_card_filter_adj_and_degree_eq_one`: the counts in terms of
-  degrees;
+  degrees, through `SimpleGraph.exists_neighborSet_eq_singleton_iff_degree_eq_one` and
+  `SimpleGraph.neighborSet_eq_singleton_iff_adj_and_degree_eq_one`;
 * `SimpleGraph.sum_leafNeighborCount`: the counts by attachment vertex sum to `leafCount`;
 * `SimpleGraph.leafNeighborCount_eq_sum_indicator`: `leafNeighborCount G v` as a sum of
   indicators.
@@ -53,38 +52,7 @@ open Finset
 
 namespace SimpleGraph
 
-variable {V : Type*}
-
-section Degree
-
-variable {G : SimpleGraph V}
-
-/-- The neighbour set of `u` is a singleton exactly when `u` has degree one. -/
-theorem exists_neighborSet_eq_singleton_iff_degree_eq_one {u : V} [Fintype (G.neighborSet u)] :
-    (∃ w, G.neighborSet u = {w}) ↔ G.degree u = 1 := by
-  simp only [degree_eq_one_iff_existsUnique_adj, Set.ext_iff, mem_neighborSet,
-    Set.mem_singleton_iff]
-  constructor
-  · rintro ⟨w, hw⟩
-    exact ⟨w, (hw w).2 rfl, fun y hy => (hw y).1 hy⟩
-  · rintro ⟨w, hw, huniq⟩
-    exact ⟨w, fun y => ⟨huniq y, fun h => h ▸ hw⟩⟩
-
-/-- The only neighbour of `u` is `v` exactly when `u` is adjacent to `v` and has degree one. -/
-theorem neighborSet_eq_singleton_iff_adj_and_degree_eq_one {u v : V}
-    [Fintype (G.neighborSet u)] : G.neighborSet u = {v} ↔ G.Adj u v ∧ G.degree u = 1 := by
-  rw [← exists_neighborSet_eq_singleton_iff_degree_eq_one]
-  constructor
-  · intro h
-    exact ⟨(G.mem_neighborSet u v).1 (h ▸ Set.mem_singleton v), v, h⟩
-  · rintro ⟨huv, w, hw⟩
-    have hvw : v = w := by
-      simpa [hw] using (G.mem_neighborSet u v).2 huv
-    rw [hw, hvw]
-
-end Degree
-
-variable [Fintype V] (G : SimpleGraph V)
+variable {V : Type*} [Fintype V] (G : SimpleGraph V)
 
 /-- The number of vertices of degree one of a finite graph: the vertices whose neighbour set is a
 singleton. -/
@@ -130,6 +98,7 @@ theorem leafNeighborCount_eq_sum_indicator (v : V) {R : Type*} [AddCommMonoidWit
 
 /-- Every vertex of degree one is attached to exactly one vertex, so the numbers of vertices of
 degree one attached to the vertices `v` sum to the number of vertices of degree one. -/
+@[simp]
 theorem sum_leafNeighborCount : ∑ v, G.leafNeighborCount v = G.leafCount := by
   classical
   have h (u : V) : (∑ v, if G.neighborSet u = {v} then 1 else 0) =

@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Combinatorics.SimpleGraph.LeafCount
-public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
+public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.NeighborSet
 
 /-!
 # Moments of the vertices of degree one in `G(V, p)`
@@ -29,16 +29,15 @@ by its size-bias coupling, which erases the edges at a uniformly chosen vertex `
 method*, Example 3.9 and Theorem 3.17).
 
 The computation rests on the law of the neighbour set of one vertex and the joint law of the
-neighbour sets of two distinct vertices `u` and `u'`: each is read off the edges among the `n - 1`,
-respectively `2 n - 3`, pairs containing one of them
-(`SimpleGraph.binomialRandom_real_setOf_edgeSet_inter_eq`). Both `u` and `u'` have degree one
-when they are attached to each other, with probability `p r ^ (2 n - 4)`, or to two vertices
-outside `{u, u'}`, with probability `p ^ 2 r ^ (2 n - 5)` for each choice of these vertices.
+neighbour sets of two distinct vertices `u` and `u'`
+(`SimpleGraph.binomialRandom_real_setOf_neighborSet_eq`,
+`SimpleGraph.binomialRandom_real_setOf_neighborSet_eq_and_neighborSet_eq`). Both `u` and `u'`
+have degree one when they are attached to each other, with probability `p r ^ (2 n - 4)`, or to
+two vertices outside `{u, u'}`, with probability `p ^ 2 r ^ (2 n - 5)` for each choice of these
+vertices.
 
 ## Main results
 
-* `SimpleGraph.binomialRandom_real_setOf_neighborSet_eq`: the neighbour set of `u` is a given set
-  `s ∌ u` with probability `p ^ #s * r ^ (n - 1 - #s)`;
 * `SimpleGraph.binomialRandom_real_setOf_exists_neighborSet_eq_singleton`: a vertex has degree one
   with probability `e₁`;
 * `SimpleGraph.integral_leafNeighborCount`, `SimpleGraph.integral_leafNeighborCount_sq`: the first
@@ -46,8 +45,9 @@ outside `{u, u'}`, with probability `p ^ 2 r ^ (2 n - 5)` for each choice of the
 * `SimpleGraph.integral_leafCount`, `SimpleGraph.integral_leafCount_sq`,
   `SimpleGraph.variance_leafCount`: the mean, second moment and variance of `Y`.
 
-At `n ≤ 2` the terms carrying the exponent `2 n - 5`, computed in `ℕ`, carry a factor `n - 2` or
-`n (n - 1)` that vanishes, so the formulas hold for every finite vertex type.
+Exponents are computed in `ℕ`. Whenever one of `n - 2`, `2 n - 4`, `2 n - 5` is truncated
+(`n ≤ 2`), its term carries a vanishing factor `n`, `n - 1` or `n - 2`, so the formulas hold for
+every finite vertex type.
 -/
 
 public section
@@ -58,155 +58,6 @@ namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] (p : I)
 
-/-- The non-diagonal pairs containing `u`. -/
-private def incPairs [DecidableEq V] (u : V) : Finset (Sym2 V) :=
-  (univ.erase u).image fun x => s(u, x)
-
-private theorem mem_incPairs [DecidableEq V] {u : V} {e : Sym2 V} :
-    e ∈ incPairs u ↔ ∃ x, x ≠ u ∧ s(u, x) = e := by
-  simp [incPairs]
-
-private theorem incPairs_subset_compl_diagSet [DecidableEq V] (u : V) :
-    (incPairs u : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ := by
-  intro e he
-  obtain ⟨x, hx, rfl⟩ := mem_incPairs.1 he
-  simpa [eq_comm] using hx
-
-private theorem card_incPairs [DecidableEq V] (u : V) : #(incPairs u) = Fintype.card V - 1 := by
-  rw [incPairs, card_image_of_injective _ fun _ _ h => Sym2.congr_right.1 h,
-    card_erase_of_mem (mem_univ u), card_univ]
-
-private theorem image_subset_incPairs [DecidableEq V] {u : V} {s : Finset V} (hu : u ∉ s) :
-    s.image (fun x => s(u, x)) ⊆ incPairs u := by
-  intro e he
-  obtain ⟨x, hx, rfl⟩ := mem_image.1 he
-  exact mem_incPairs.2 ⟨x, fun h => hu (h ▸ hx), rfl⟩
-
-omit [Fintype V] in
-private theorem card_image_mk [DecidableEq V] (u : V) (s : Finset V) :
-    #(s.image fun x => s(u, x)) = #s :=
-  card_image_of_injective _ fun _ _ h => Sym2.congr_right.1 h
-
-/-- The neighbour set of `u` is `s` exactly when the edges among the pairs containing `u` are the
-pairs joining `u` to `s`. -/
-private theorem neighborSet_eq_iff [DecidableEq V] (G : SimpleGraph V) {u : V} {s : Finset V}
-    (hu : u ∉ s) : G.neighborSet u = s ↔
-      G.edgeSet ∩ incPairs u = ((s.image fun x => s(u, x) : Finset (Sym2 V)) : Set (Sym2 V)) := by
-  constructor
-  · intro h
-    ext e
-    simp only [Set.mem_inter_iff, mem_coe, mem_incPairs, coe_image, Set.mem_image]
-    constructor
-    · rintro ⟨he, x, -, rfl⟩
-      exact ⟨x, by rw [← mem_coe, ← h]; exact he, rfl⟩
-    · rintro ⟨x, hx, rfl⟩
-      refine ⟨?_, x, fun hxu => hu (hxu ▸ hx), rfl⟩
-      rw [mem_edgeSet, ← mem_neighborSet, h]
-      exact hx
-  · intro h
-    ext x
-    simp only [mem_neighborSet, mem_coe]
-    by_cases hx : x = u
-    · subst hx
-      simp [hu]
-    · have hmem := Set.ext_iff.1 h s(u, x)
-      simp only [Set.mem_inter_iff, mem_edgeSet, mem_coe, mem_incPairs, coe_image,
-        Set.mem_image, Sym2.congr_right] at hmem
-      simpa [hx] using hmem
-
-/-- **Neighbourhood laws.** In `G(V, p)` the neighbour set of a vertex `u` is a given finite set
-`s` not containing `u` with probability `p ^ #s * (1 - p) ^ (|V| - 1 - #s)`. -/
-theorem binomialRandom_real_setOf_neighborSet_eq {u : V} {s : Finset V} (hu : u ∉ s) :
-    G(V, p).real {G | G.neighborSet u = s} =
-      (p : ℝ) ^ #s * (1 - p : ℝ) ^ (Fintype.card V - 1 - #s) := by
-  classical
-  simp_rw [neighborSet_eq_iff _ hu]
-  rw [binomialRandom_real_setOf_edgeSet_inter_eq p (incPairs_subset_compl_diagSet u)
-    (image_subset_incPairs hu), card_image_mk, card_incPairs]
-
-/-- Two distinct vertices `u` and `v` have `2 |V| - 3` pairs containing one of them. -/
-private theorem card_incPairs_union [DecidableEq V] {u v : V} (huv : u ≠ v) :
-    #(incPairs u ∪ incPairs v) = 2 * Fintype.card V - 3 := by
-  have hinter : incPairs u ∩ incPairs v = {s(u, v)} := by
-    ext e
-    simp only [mem_inter, mem_incPairs, mem_singleton]
-    constructor
-    · rintro ⟨⟨x, -, rfl⟩, y, -, hy⟩
-      rcases Sym2.eq_iff.1 hy with ⟨h, -⟩ | ⟨h, -⟩
-      · exact absurd h.symm huv
-      · rw [← h]
-    · rintro rfl
-      exact ⟨⟨v, huv.symm, rfl⟩, u, huv, Sym2.eq_swap⟩
-  have h := card_union_add_card_inter (incPairs u) (incPairs v)
-  rw [hinter, card_singleton, card_incPairs, card_incPairs] at h
-  have h2 : 1 < Fintype.card V := Fintype.one_lt_card_iff.2 ⟨u, v, huv⟩
-  omega
-
-/-- For two distinct vertices `u` and `v` and sets `s ∌ u` and `t ∌ v` that agree on whether `u`
-and `v` are adjacent, the neighbour sets of `u` and `v` are `s` and `t` exactly when the edges among
-the pairs containing `u` or `v` are the pairs joining `u` to `s` and `v` to `t`. -/
-private theorem neighborSet_eq_and_neighborSet_eq_iff [DecidableEq V] (G : SimpleGraph V)
-    {u v : V} (huv : u ≠ v) {s t : Finset V} (hu : u ∉ s) (hv : v ∉ t) (hst : v ∈ s ↔ u ∈ t) :
-    G.neighborSet u = s ∧ G.neighborSet v = t ↔ G.edgeSet ∩ ↑(incPairs u ∪ incPairs v) =
-      ↑((s.image fun x => s(u, x)) ∪ t.image fun x => s(v, x)) := by
-  set A := s.image fun x => s(u, x)
-  set B := t.image fun x => s(v, x)
-  have hA : A ⊆ incPairs u := image_subset_incPairs hu
-  have hB : B ⊆ incPairs v := image_subset_incPairs hv
-  -- A pair of `A` containing `v` is `s(u, v)`, which then also lies in `B`, and symmetrically.
-  have hAB : ∀ e ∈ A, e ∈ incPairs v → e ∈ B := by
-    intro e he hev
-    obtain ⟨x, hx, rfl⟩ := mem_image.1 he
-    obtain ⟨y, -, hy⟩ := mem_incPairs.1 hev
-    rcases Sym2.eq_iff.1 hy with ⟨h, -⟩ | ⟨h, -⟩
-    · exact absurd h huv.symm
-    · rw [← h]
-      exact mem_image.2 ⟨u, hst.1 (h ▸ hx), Sym2.eq_swap⟩
-  have hBA : ∀ e ∈ B, e ∈ incPairs u → e ∈ A := by
-    intro e he heu
-    obtain ⟨x, hx, rfl⟩ := mem_image.1 he
-    obtain ⟨y, -, hy⟩ := mem_incPairs.1 heu
-    rcases Sym2.eq_iff.1 hy with ⟨h, -⟩ | ⟨h, -⟩
-    · exact absurd h huv
-    · rw [← h]
-      exact mem_image.2 ⟨v, hst.2 (h ▸ hx), Sym2.eq_swap⟩
-  rw [neighborSet_eq_iff G hu, neighborSet_eq_iff G hv, coe_union, coe_union]
-  simp only [Set.ext_iff, Set.mem_inter_iff, Set.mem_union, mem_coe]
-  constructor
-  · rintro ⟨h₁, h₂⟩ e
-    constructor
-    · rintro ⟨hE, hI | hJ⟩
-      · exact .inl ((h₁ e).1 ⟨hE, hI⟩)
-      · exact .inr ((h₂ e).1 ⟨hE, hJ⟩)
-    · rintro (he | he)
-      · exact ⟨((h₁ e).2 he).1, .inl (hA he)⟩
-      · exact ⟨((h₂ e).2 he).1, .inr (hB he)⟩
-  · intro h
-    refine ⟨fun e => ⟨fun ⟨hE, hI⟩ => ?_, fun he => ⟨((h e).2 (.inl he)).1, hA he⟩⟩,
-      fun e => ⟨fun ⟨hE, hJ⟩ => ?_, fun he => ⟨((h e).2 (.inr he)).1, hB he⟩⟩⟩
-    · rcases (h e).1 ⟨hE, .inl hI⟩ with he | he
-      · exact he
-      · exact hBA e he hI
-    · rcases (h e).1 ⟨hE, .inr hJ⟩ with he | he
-      · exact hAB e he hJ
-      · exact he
-
-/-- The joint law of the neighbour sets of two distinct vertices `u` and `v`, for neighbour sets
-`s` and `t` that agree on whether `u` and `v` are adjacent. -/
-private theorem measureReal_neighborSet_eq_and_neighborSet_eq [DecidableEq V] {u v : V}
-    (huv : u ≠ v) {s t : Finset V} (hu : u ∉ s) (hv : v ∉ t) (hst : v ∈ s ↔ u ∈ t) :
-    G(V, p).real {G | G.neighborSet u = s ∧ G.neighborSet v = t} =
-      (p : ℝ) ^ #(s.image (fun x => s(u, x)) ∪ t.image fun x => s(v, x)) *
-        (1 - p : ℝ) ^ (2 * Fintype.card V - 3 -
-          #(s.image (fun x => s(u, x)) ∪ t.image fun x => s(v, x))) := by
-  have hS : ((incPairs u ∪ incPairs v : Finset (Sym2 V)) : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ := by
-    rw [coe_union]
-    exact Set.union_subset (incPairs_subset_compl_diagSet u) (incPairs_subset_compl_diagSet v)
-  simp_rw [neighborSet_eq_and_neighborSet_eq_iff _ huv hu hv hst]
-  rw [binomialRandom_real_setOf_edgeSet_inter_eq p hS
-    (union_subset_union (image_subset_incPairs hu) (image_subset_incPairs hv)),
-    card_incPairs_union huv]
-
 omit [Fintype V] in
 /-- No vertex is its own only neighbour. -/
 private theorem setOf_neighborSet_eq_self (u : V) :
@@ -215,7 +66,8 @@ private theorem setOf_neighborSet_eq_self (u : V) :
     G.notMem_neighborSet_self (by rw [h]; exact Set.mem_singleton u)
 
 omit [Fintype V] in
-/-- If the only neighbour of `u` is `u'`, then `u` is a neighbour of `u'`. -/
+/-- If `w ≠ u`, the event that the only neighbour of `u` is `u'` and the only neighbour of `u'` is
+`w` has probability zero. -/
 private theorem measureReal_neighborSet_eq_and_neighborSet_eq_of_ne {u u' w : V} (hw : w ≠ u) :
     G(V, p).real {G | G.neighborSet u = {u'} ∧ G.neighborSet u' = {w}} = 0 := by
   have hempty : {G : SimpleGraph V | G.neighborSet u = {u'} ∧ G.neighborSet u' = {w}} = ∅ := by
@@ -223,14 +75,13 @@ private theorem measureReal_neighborSet_eq_and_neighborSet_eq_of_ne {u u' w : V}
     obtain ⟨h₁, h₂⟩ := hG
     have hadj : G.Adj u' u := ((G.mem_neighborSet u u').1 (h₁ ▸ Set.mem_singleton u')).symm
     rw [← mem_neighborSet, h₂] at hadj
-    exact hadj.symm
+    exact (Set.mem_singleton_iff.1 hadj).symm
   rw [hempty, measureReal_empty]
 
 /-- A vertex is attached to a vertex other than itself with probability `p * (1 - p) ^ (|V| - 2)`.
 -/
 private theorem measureReal_neighborSet_eq_singleton {u w : V} (hw : w ≠ u) :
     G(V, p).real {G | G.neighborSet u = {w}} = p * (1 - p : ℝ) ^ (Fintype.card V - 2) := by
-  classical
   have h := binomialRandom_real_setOf_neighborSet_eq p (s := {w}) (u := u) (by simpa using hw.symm)
   rw [coe_singleton] at h
   rw [h, card_singleton, pow_one, Nat.sub_sub]
@@ -241,10 +92,10 @@ private theorem measureReal_neighborSet_eq_and_neighborSet_eq_swap {u v : V} (hu
     G(V, p).real {G | G.neighborSet u = {v} ∧ G.neighborSet v = {u}} =
       p * (1 - p : ℝ) ^ (2 * Fintype.card V - 4) := by
   classical
-  have h := measureReal_neighborSet_eq_and_neighborSet_eq p huv (s := {v}) (t := {u})
-    (by simpa using huv) (by simpa using huv.symm) (by simp)
-  have hAB : (({v} : Finset V).image (fun x => s(u, x)) ∪ ({u} : Finset V).image
-      fun x => s(v, x)) = {s(u, v)} := by
+  have h := binomialRandom_real_setOf_neighborSet_eq_and_neighborSet_eq p huv (s := {v})
+    (t := {u}) (by simpa using huv) (by simpa using huv.symm) (by simp)
+  have hAB : ({v} : Finset V).map (Sym2.mkEmbedding u) ∪ ({u} : Finset V).map
+      (Sym2.mkEmbedding v) = {s(u, v)} := by
     simp [Sym2.eq_swap]
   simp only [coe_singleton, hAB, card_singleton, pow_one] at h
   rw [h, show 2 * Fintype.card V - 3 - 1 = 2 * Fintype.card V - 4 by omega]
@@ -256,17 +107,18 @@ private theorem measureReal_neighborSet_eq_and_neighborSet_eq_of_notMem {u v w w
     G(V, p).real {G | G.neighborSet u = {w} ∧ G.neighborSet v = {w'}} =
       p ^ 2 * (1 - p : ℝ) ^ (2 * Fintype.card V - 5) := by
   classical
-  have h := measureReal_neighborSet_eq_and_neighborSet_eq p huv (s := {w}) (t := {w'})
-    (by simpa using hwu.symm) (by simpa using hw'v.symm)
+  have h := binomialRandom_real_setOf_neighborSet_eq_and_neighborSet_eq p huv (s := {w})
+    (t := {w'}) (by simpa using hwu.symm) (by simpa using hw'v.symm)
     (by simp [hwv.symm, hw'u.symm])
   have hne : s(u, w) ≠ s(v, w') := by
     rw [Ne, Sym2.eq_iff]
     rintro (⟨h, -⟩ | ⟨-, h⟩)
     · exact huv h
     · exact hwv h
-  have hAB : #(({w} : Finset V).image (fun x => s(u, x)) ∪ ({w'} : Finset V).image
-      fun x => s(v, x)) = 2 := by
-    rw [image_singleton, image_singleton, ← insert_eq, card_pair hne]
+  have hAB : #(({w} : Finset V).map (Sym2.mkEmbedding u) ∪ ({w'} : Finset V).map
+      (Sym2.mkEmbedding v)) = 2 := by
+    rw [map_singleton, map_singleton, Sym2.mkEmbedding_apply, Sym2.mkEmbedding_apply, ← insert_eq,
+      card_pair hne]
   simp only [coe_singleton, hAB] at h
   rw [h, show 2 * Fintype.card V - 3 - 2 = 2 * Fintype.card V - 5 by omega]
 
@@ -283,10 +135,7 @@ omit [Fintype V] in
 /-- An event requiring `u` to be its own only neighbour is null. -/
 private theorem measureReal_and_neighborSet_eq_self (u : V) (P : SimpleGraph V → Prop) :
     G(V, p).real {G | P G ∧ G.neighborSet u = {u}} = 0 := by
-  have h : {G : SimpleGraph V | P G ∧ G.neighborSet u = {u}} = ∅ :=
-    Set.eq_empty_of_forall_notMem fun G (hG : P G ∧ G.neighborSet u = {u}) =>
-      (setOf_neighborSet_eq_self u).subset hG.2
-  rw [h, measureReal_empty]
+  simpa only [and_comm] using measureReal_neighborSet_eq_self_and p u P
 
 /-- The number of vertices outside a pair of distinct vertices. -/
 private theorem cast_card_compl_pair [DecidableEq V] {u v : V} (huv : u ≠ v) :
@@ -294,16 +143,31 @@ private theorem cast_card_compl_pair [DecidableEq V] {u v : V} (huv : u ≠ v) :
   rw [card_compl, card_pair huv,
     Nat.cast_sub (Fintype.one_lt_card_iff.2 ⟨u, v, huv⟩ : 1 < Fintype.card V), Nat.cast_two]
 
+/-- A sum over a finite type of a function that is constant, `c`, away from a vertex `u`. -/
+private theorem sum_eq_add_mul_of_forall_ne (u : V) {f : V → ℝ} {c : ℝ}
+    (hf : ∀ x, x ≠ u → f x = c) : ∑ x, f x = f u + (Fintype.card V - 1) * c := by
+  classical
+  rw [← add_sum_erase _ _ (mem_univ u), sum_congr rfl fun x hx => hf x (ne_of_mem_erase hx),
+    sum_const, card_erase_of_mem (mem_univ u), card_univ, nsmul_eq_mul,
+    Nat.cast_sub (Fintype.card_pos_iff.2 ⟨u⟩), Nat.cast_one]
+
+/-- A sum over a finite type of a function that is constant, `c`, away from two distinct vertices
+`u` and `v`. -/
+private theorem sum_eq_add_add_mul_of_forall_ne {u v : V} (huv : u ≠ v) {f : V → ℝ} {c : ℝ}
+    (hf : ∀ x, x ≠ u → x ≠ v → f x = c) : ∑ x, f x = f u + f v + (Fintype.card V - 2) * c := by
+  classical
+  rw [← sum_add_sum_compl {u, v}, sum_pair huv, sum_congr rfl fun x hx => ?_, sum_const,
+    nsmul_eq_mul, cast_card_compl_pair huv]
+  simp only [mem_compl, mem_insert, mem_singleton, not_or] at hx
+  exact hf x hx.1 hx.2
+
 /-- A vertex `u` is attached to some vertex with probability `(|V| - 1) p (1 - p) ^ (|V| - 2)`,
 as a sum over the vertex it is attached to. -/
 private theorem sum_measureReal_neighborSet_eq_singleton (u : V) :
     ∑ w, G(V, p).real {G | G.neighborSet u = {w}} =
       (Fintype.card V - 1) * (p * (1 - p : ℝ) ^ (Fintype.card V - 2)) := by
-  classical
-  rw [← add_sum_erase _ _ (mem_univ u), setOf_neighborSet_eq_self, measureReal_empty, zero_add,
-    sum_congr rfl fun w hw => measureReal_neighborSet_eq_singleton p (ne_of_mem_erase hw),
-    sum_const, card_erase_of_mem (mem_univ u), card_univ, nsmul_eq_mul,
-    Nat.cast_sub (Fintype.card_pos_iff.2 ⟨u⟩), Nat.cast_one]
+  rw [sum_eq_add_mul_of_forall_ne u fun w hw => measureReal_neighborSet_eq_singleton p hw,
+    setOf_neighborSet_eq_self, measureReal_empty, zero_add]
 
 /-- **Probability of degree one.** In `G(V, p)` a vertex has degree one with probability
 `(|V| - 1) p (1 - p) ^ (|V| - 2)`. -/
@@ -329,27 +193,21 @@ private theorem sum_sum_measureReal_neighborSet_eq_and_neighborSet_eq {u u' : V}
     ∑ v, ∑ v', G(V, p).real {G | G.neighborSet u = {v} ∧ G.neighborSet u' = {v'}} =
       p * (1 - p : ℝ) ^ (2 * Fintype.card V - 4) +
         (Fintype.card V - 2) ^ 2 * (p ^ 2 * (1 - p : ℝ) ^ (2 * Fintype.card V - 5)) := by
-  classical
-  -- A vertex attached to `u'` other than `u` makes `u'` adjacent to two vertices.
+  -- If `u'` is attached to `u`, then `u` is adjacent to `u'`, so `u` cannot be attached to some
+  -- `v ≠ u'`.
   have hzero {v v' : V} (hv : v ≠ u') (hv' : v' = u) :
       G(V, p).real {G | G.neighborSet u = {v} ∧ G.neighborSet u' = {v'}} = 0 := by
     rw [hv', show {G : SimpleGraph V | G.neighborSet u = {v} ∧ G.neighborSet u' = {u}} =
       {G | G.neighborSet u' = {u} ∧ G.neighborSet u = {v}} from Set.ext fun _ => and_comm]
     exact measureReal_neighborSet_eq_and_neighborSet_eq_of_ne p hv
   -- For `v` outside `{u, u'}` only the vertices `v'` outside `{u, u'}` contribute.
-  have hout {v : V} (hv : v ∈ ({u, u'}ᶜ : Finset V)) :
+  have hout {v : V} (hvu : v ≠ u) (hvu' : v ≠ u') :
       ∑ v', G(V, p).real {G | G.neighborSet u = {v} ∧ G.neighborSet u' = {v'}} =
         (Fintype.card V - 2) * (p ^ 2 * (1 - p : ℝ) ^ (2 * Fintype.card V - 5)) := by
-    simp only [mem_compl, mem_insert, mem_singleton, not_or] at hv
-    rw [← sum_add_sum_compl {u, u'}, sum_pair huu', hzero hv.2 rfl,
-      measureReal_and_neighborSet_eq_self, zero_add, zero_add,
-      sum_congr rfl fun v' hv' => by
-        simp only [mem_compl, mem_insert, mem_singleton, not_or] at hv'
-        exact measureReal_neighborSet_eq_and_neighborSet_eq_of_notMem p huu' hv.1 hv.2 hv'.1
-          hv'.2,
-      sum_const, nsmul_eq_mul, cast_card_compl_pair huu']
-  rw [← sum_add_sum_compl {u, u'}, sum_pair huu', sum_congr rfl fun v hv => hout hv, sum_const,
-    nsmul_eq_mul, cast_card_compl_pair huu',
+    rw [sum_eq_add_add_mul_of_forall_ne huu' fun v' hv'u hv'u' =>
+        measureReal_neighborSet_eq_and_neighborSet_eq_of_notMem p huu' hvu hvu' hv'u hv'u',
+      hzero hvu' rfl, measureReal_and_neighborSet_eq_self, zero_add, zero_add]
+  rw [sum_eq_add_add_mul_of_forall_ne huu' fun v hvu hvu' => hout hvu hvu',
     sum_eq_zero fun v' _ => measureReal_neighborSet_eq_self_and p u _, zero_add,
     sum_eq_single u (fun v' _ hv' => measureReal_neighborSet_eq_and_neighborSet_eq_of_ne p hv')
       (fun h => absurd (mem_univ u) h),
@@ -367,23 +225,18 @@ private theorem integral_leafNeighborCount_mul (v v' : V) :
   refine sum_congr rfl fun u _ => ?_
   rw [integral_finsetSum _ fun _ _ => Integrable.of_finite]
   refine sum_congr rfl fun u' _ => ?_
-  rw [integral_indicator_one (.of_discrete)]
-  rfl
+  rw [integral_indicator_one (.of_discrete), Set.ofPred_and]
 
 /-- **Mean number of neighbours of degree one.** In `G(V, p)` the expected number of vertices
 whose only neighbour is `v` is `(|V| - 1) p (1 - p) ^ (|V| - 2)`. -/
 theorem integral_leafNeighborCount (v : V) :
     ∫ G, (G.leafNeighborCount v : ℝ) ∂G(V, p) =
       (Fintype.card V - 1) * p * (1 - p : ℝ) ^ (Fintype.card V - 2) := by
-  classical
   simp_rw [leafNeighborCount_eq_sum_indicator]
   rw [integral_finsetSum _ fun _ _ => Integrable.of_finite]
   simp_rw [integral_indicator_one (.of_discrete)]
-  rw [← add_sum_erase _ _ (mem_univ v), setOf_neighborSet_eq_self, measureReal_empty, zero_add,
-    sum_congr rfl fun u hu => measureReal_neighborSet_eq_singleton p (ne_of_mem_erase hu).symm,
-    sum_const, card_erase_of_mem (mem_univ v), card_univ, nsmul_eq_mul,
-    Nat.cast_sub (Fintype.card_pos_iff.2 ⟨v⟩)]
-  push_cast
+  rw [sum_eq_add_mul_of_forall_ne v fun u hu => measureReal_neighborSet_eq_singleton p hu.symm,
+    setOf_neighborSet_eq_self, measureReal_empty, zero_add]
   ring
 
 /-- **Second moment of the number of neighbours of degree one.** In `G(V, p)` the expected square
@@ -395,26 +248,21 @@ theorem integral_leafNeighborCount_sq (v : V) :
       (Fintype.card V - 1) * p * (1 - p : ℝ) ^ (Fintype.card V - 2) +
         (Fintype.card V - 1) * (Fintype.card V - 2) * p ^ 2 *
           (1 - p : ℝ) ^ (2 * Fintype.card V - 5) := by
-  classical
-  -- Only distinct vertices `u, u'` both attached to `v` contribute; `u = u'` gives the mean.
-  have hrow {u : V} (hu : u ∈ univ.erase v) :
+  -- For `u ≠ v`, the term `u' = u` contributes the probability that `u` is attached to `v`,
+  -- `u' = v` contributes zero, and each other `u'` contributes `p ^ 2 (1 - p) ^ (2 |V| - 5)`.
+  have hrow {u : V} (huv : u ≠ v) :
       ∑ u', G(V, p).real {G | G.neighborSet u = {v} ∧ G.neighborSet u' = {v}} =
         p * (1 - p : ℝ) ^ (Fintype.card V - 2) +
           (Fintype.card V - 2) * (p ^ 2 * (1 - p : ℝ) ^ (2 * Fintype.card V - 5)) := by
-    have huv : u ≠ v := ne_of_mem_erase hu
-    rw [← sum_add_sum_compl {u, v}, sum_pair huv]
+    rw [sum_eq_add_add_mul_of_forall_ne huv fun u' hu'u hu'v =>
+      measureReal_neighborSet_eq_and_neighborSet_eq_of_notMem p (Ne.symm hu'u) huv.symm
+        (Ne.symm hu'v) huv.symm (Ne.symm hu'v)]
     simp only [and_self]
     rw [measureReal_neighborSet_eq_singleton p huv.symm, measureReal_and_neighborSet_eq_self,
-      add_zero, sum_congr rfl fun u' hu' => by
-        simp only [mem_compl, mem_insert, mem_singleton, not_or] at hu'
-        exact measureReal_neighborSet_eq_and_neighborSet_eq_of_notMem p (Ne.symm hu'.1)
-          huv.symm (Ne.symm hu'.2) huv.symm (Ne.symm hu'.2),
-      sum_const, nsmul_eq_mul, cast_card_compl_pair huv]
+      add_zero]
   simp_rw [sq]
-  rw [integral_leafNeighborCount_mul, ← add_sum_erase _ _ (mem_univ v),
-    sum_eq_zero fun u' _ => measureReal_neighborSet_eq_self_and p v _, zero_add,
-    sum_congr rfl fun u hu => hrow hu, sum_const, card_erase_of_mem (mem_univ v), card_univ,
-    nsmul_eq_mul, Nat.cast_sub (Fintype.card_pos_iff.2 ⟨v⟩), Nat.cast_one]
+  rw [integral_leafNeighborCount_mul, sum_eq_add_mul_of_forall_ne v fun u hu => hrow hu,
+    sum_eq_zero fun u' _ => measureReal_neighborSet_eq_self_and p v _, zero_add]
   ring
 
 /-- **Mean number of vertices of degree one.** In `G(V, p)` the expected number of vertices of
