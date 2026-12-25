@@ -8,7 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Borel.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Functional
 import Mathlib.Algebra.Algebra.Subalgebra.Pointwise
-import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
+import TauCeti.Algebra.Algebra.Subalgebra.Eigen
 import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Triangular
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IntegralForm
