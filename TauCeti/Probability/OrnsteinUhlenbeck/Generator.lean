@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 
 /-!
@@ -34,6 +36,7 @@ derivatives alone. On twice differentiable functions `L` is linear.
   `TauCeti.Probability.ouGenerator_neg`, `TauCeti.Probability.ouGenerator_sub`: linearity on
   twice differentiable functions.
 * `ContDiff.continuous_ouGenerator`: `L f` is continuous for `f` of class `C²`.
+* `TauCeti.Probability.measurable_ouGenerator`: `L f` is measurable for every `f`.
 * `TauCeti.Probability.norm_ouGenerator_le`: `L f` grows at most polynomially when `Df` and `D²f`
   do.
 
@@ -130,6 +133,15 @@ theorem _root_.ContDiff.continuous_ouGenerator {f : EuclideanSpace ℝ ι → �
     (hf : ContDiff ℝ 2 f) : Continuous (ouGenerator f) := by
   rw [funext (ouGenerator_eq_laplacian_sub_fderiv f)]
   exact hf.continuous_laplacian.sub ((hf.continuous_fderiv two_ne_zero).clm_apply continuous_id)
+
+/-- The image of any function under the Ornstein–Uhlenbeck generator is measurable. -/
+theorem measurable_ouGenerator (f : EuclideanSpace ℝ ι → ℝ) : Measurable (ouGenerator f) := by
+  classical
+  rw [funext (ouGenerator_eq_sum f)]
+  exact Finset.measurable_sum _ fun i _ ↦
+    ((ContinuousLinearMap.apply ℝ ℝ _).continuous.measurable.comp
+      (measurable_fderiv_apply_const ℝ (fderiv ℝ f) _)).sub
+      ((PiLp.continuous_apply 2 _ i).measurable.mul (measurable_fderiv_apply_const ℝ f _))
 
 /-- If `‖Df(y)‖ ≤ C₁ (1 + ‖y‖) ^ m₁` and `‖D²f(y)‖ ≤ C₂ (1 + ‖y‖) ^ m₂` for every `y`, then the
 Ornstein–Uhlenbeck generator grows at most polynomially:
