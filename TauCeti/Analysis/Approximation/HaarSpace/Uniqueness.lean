@@ -28,8 +28,7 @@ vanishes at `N` distinct points.
 
 * `TauCeti.IsHaarSpace.existsUnique_norm_sub_eq_infDist`: best uniform approximation from a Haar
   space exists and is unique, on every compact space `K`. This applies to the polynomials of
-  bounded degree on an interval, and to the trigonometric polynomials of bounded degree on the
-  circle.
+  bounded degree on an interval (`TauCeti.isHaarSpace_polyDegLE`).
 * `TauCeti.exists_forall_norm_sub_smul_eq_infDist_of_not_isHaarSpace`: if `V` is not a Haar space,
   some `f` has a whole segment `t • v`, `|t| ≤ 1`, of best approximations from `V`, with `v ≠ 0`.
 * `TauCeti.forall_existsUnique_norm_sub_eq_infDist_iff_isHaarSpace`: Haar's theorem.
@@ -106,38 +105,6 @@ theorem IsHaarSpace.existsUnique_norm_sub_eq_infDist (hV : IsHaarSpace V N)
   exact sub_eq_zero.1 (hV.eq_zero_of_card_le hs.le (V.sub_mem hw hv)
     fun x hx ↦ heq x ((hsc x hx).1.trans hfu))
 
-/-- If an `N`-dimensional subspace `V` of `C(K, ℝ)` is not a Haar space of dimension `N`, then at
-some `N` distinct points a nonzero element of `V` vanishes and the evaluations satisfy a nontrivial
-linear relation on `V`. -/
-private theorem exists_relation_of_not_isHaarSpace {K : Type*} [TopologicalSpace K]
-    {V : Submodule ℝ C(K, ℝ)} {N : ℕ} [FiniteDimensional ℝ V] (hdim : finrank ℝ V = N)
-    (hV : ¬IsHaarSpace V N) :
-    ∃ x : Fin N → K, Function.Injective x ∧
-      (∃ v ∈ V, v ≠ 0 ∧ ∀ i, v (x i) = 0) ∧
-      ∃ c : Fin N → ℝ, c ≠ 0 ∧ ∀ v ∈ V, ∑ i, c i * v (x i) = 0 := by
-  simp only [isHaarSpace_iff_bijective, not_forall] at hV
-  obtain ⟨x, hx, hbij⟩ := hV
-  have hinj_iff := LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (f := collocationMap V x) (by rw [hdim, finrank_fin_fun])
-  have hinj : ¬Function.Injective (collocationMap V x) := fun h ↦ hbij ⟨h, hinj_iff.1 h⟩
-  refine ⟨x, hx, ?_, ?_⟩
-  · rw [injective_iff_map_eq_zero] at hinj
-    push Not at hinj
-    obtain ⟨⟨v, hv⟩, hv0, hne⟩ := hinj
-    exact ⟨v, hv, fun h ↦ hne (Subtype.ext h), fun i ↦ by simpa using congrFun hv0 i⟩
-  · -- A functional vanishing on the proper subspace of attained values gives the relation.
-    obtain ⟨φ, hφ, hle⟩ := (LinearMap.range (collocationMap V x)).exists_le_ker_of_lt_top
-      (lt_top_iff_ne_top.2 fun h ↦ hinj (hinj_iff.2 (LinearMap.range_eq_top.1 h)))
-    have hφsum (y : Fin N → ℝ) : φ y = ∑ i, φ (Pi.single i 1) * y i := by
-      simp_rw [LinearMap.pi_apply_eq_sum_univ φ y, smul_eq_mul, mul_comm, ← Pi.single_apply,
-        Pi.single_comm]
-    refine ⟨fun i ↦ φ (Pi.single i 1), fun h0 ↦ hφ (LinearMap.ext fun y ↦ ?_), fun v hv ↦ ?_⟩
-    · rw [hφsum, LinearMap.zero_apply]
-      exact sum_eq_zero fun i _ ↦ by rw [show φ (Pi.single i 1) = 0 from congrFun h0 i, zero_mul]
-    · have h0 := hle (LinearMap.mem_range_self (collocationMap V x) ⟨v, hv⟩)
-      rw [LinearMap.mem_ker, hφsum] at h0
-      simpa only [collocationMap_apply] using h0
-
 /-- **Failure of uniqueness.** Let `K` be a compact Hausdorff space and `V` an `N`-dimensional
 subspace of `C(K, ℝ)` that is not a Haar space of dimension `N`. Then for some `f ∈ C(K, ℝ)` and
 some nonzero `v ∈ V`, all the multiples `t • v` with `|t| ≤ 1` are best uniform approximations of
@@ -146,7 +113,12 @@ theorem exists_forall_norm_sub_smul_eq_infDist_of_not_isHaarSpace [T2Space K]
     [FiniteDimensional ℝ V] (hdim : finrank ℝ V = N) (hV : ¬IsHaarSpace V N) :
     ∃ f : C(K, ℝ), ∃ v ∈ V, v ≠ 0 ∧
       ∀ t : ℝ, |t| ≤ 1 → ‖f - t • v‖ = infDist f (V : Set C(K, ℝ)) := by
-  obtain ⟨x, hx, ⟨v₀, hv₀, hne₀, hvx₀⟩, c, hc, hrel⟩ := exists_relation_of_not_isHaarSpace hdim hV
+  -- Some nonzero `v₀ ∈ V` vanishes at `N` distinct points, so these carry a nontrivial relation.
+  simp only [isHaarSpace_iff_forall_eq_zero V hdim.ge, not_forall] at hV
+  obtain ⟨⟨v₀, hv₀⟩, x, hx, hvx₀, hne₀⟩ := hV
+  replace hne₀ : v₀ ≠ 0 := by simpa using hne₀
+  obtain ⟨c, hc, hrel⟩ := exists_sum_mul_eq_zero_of_forall_apply_eq_zero
+    (by rw [hdim, Fintype.card_fin]) hv₀ hne₀ hvx₀
   -- Normalize the element `v₀` of `V` vanishing at the points `x i`.
   set v := ‖v₀‖⁻¹ • v₀
   have hv : v ∈ V := V.smul_mem _ hv₀
@@ -177,9 +149,8 @@ theorem exists_forall_norm_sub_smul_eq_infDist_of_not_isHaarSpace [T2Space K]
   -- No element of `V` is closer to `f` than `1`: test the difference against the relation.
   have hge : 1 ≤ infDist f (V : Set C(K, ℝ)) := by
     refine (le_infDist ⟨0, V.zero_mem⟩).2 fun w hw ↦ ?_
-    have hpos : 0 < ∑ i, |c i| := by
-      obtain ⟨i, hi⟩ := Function.ne_iff.1 hc
-      exact sum_pos' (fun _ _ ↦ abs_nonneg _) ⟨i, mem_univ i, abs_pos.2 hi⟩
+    obtain ⟨i, hi⟩ := Function.ne_iff.1 hc
+    have hpos := sum_pos' (fun j _ ↦ abs_nonneg (c j)) ⟨i, mem_univ i, abs_pos.2 hi⟩
     refine le_of_mul_le_mul_left ?_ hpos
     calc (∑ i, |c i|) * 1 = ∑ i, c i * (f - w) (x i) := by
           simp only [sub_apply, mul_sub, sum_sub_distrib, hrel w hw, hfx, mul_one, sub_zero]
