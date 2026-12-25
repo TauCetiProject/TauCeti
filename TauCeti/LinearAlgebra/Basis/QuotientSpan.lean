@@ -29,7 +29,10 @@ These are the statements on lattices behind the quotient of a based module of a 
 based submodule: there `R = ℚ(v)`, `A` is `ℤ[v, v⁻¹]`, and `L` is the integral form of the module.
 
 Special cases are `AddMonoidAlgebra.quotientSpanOf'ImageBasis`, for the monomials of an additive
-monoid algebra, and `TauCeti.pathQuotientBasis`, for the paths of a path algebra.
+monoid algebra, `TauCeti.pathQuotientBasis`, for the paths of a path algebra,
+`TauCeti.TruncatedMagnusAlgebra.basisWords`, for the words of a free algebra,
+`TauCeti.PointedMonoidAlgebra.basis`, for the elements of a monoid with zero, and
+`Module.Basis.weightedPBWQuotientBasis`, for the ordered monomials of an enveloping algebra.
 
 ## Main definitions
 

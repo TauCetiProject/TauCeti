@@ -10,9 +10,10 @@ public import Mathlib.LinearAlgebra.FreeAlgebra
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.Data.Set.Finite.List
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
-import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.RingTheory.Ideal.Quotient.PowTransition
+import TauCeti.LinearAlgebra.Basis.QuotientSpan
 import TauCeti.LinearAlgebra.FreeAlgebra
+import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
 # The truncated Magnus algebra
@@ -348,73 +349,28 @@ section Basis
 
 variable (R X d)
 
-/-- The coefficients of an element of the free algebra on the words of length at most `d`. -/
-private noncomputable def shortCoeffs :
-    FreeAlgebra R X →ₗ[R] ({w : FreeMonoid X // w.toList.length ≤ d} →₀ R) :=
-  Finsupp.lcomapDomain Subtype.val Subtype.val_injective ∘ₗ
-    (FreeAlgebra.basisFreeMonoid R X).repr.toLinearMap
+/-- The basis `basisWords`, on the quotient of which `TruncatedMagnusAlgebra R X d` is a synonym. -/
+private noncomputable def quotientBasis :
+    Basis {w : FreeMonoid X // w.toList.length ≤ d} R
+      (FreeAlgebra R X ⧸ wordLengthIdeal R X (d + 1)) :=
+  (((FreeAlgebra.basisFreeMonoid R X).quotientSpanImage {w | d + 1 ≤ w.toList.length}).map
+    (Submodule.quotEquivOfEqRestrictScalars _ (wordLengthIdeal R X (d + 1))
+      (Submodule.ext fun _ ↦ FreeAlgebra.mem_wordLengthIdeal_iff_mem_span.symm))).reindex
+    (Equiv.subtypeEquivRight fun _ ↦ Nat.not_lt)
 
-private theorem shortCoeffs_apply (x : FreeAlgebra R X)
+private theorem quotientBasis_repr_mk (x : FreeAlgebra R X)
     (w : {w : FreeMonoid X // w.toList.length ≤ d}) :
-    shortCoeffs R X d x w = (FreeAlgebra.basisFreeMonoid R X).repr x w :=
+    (quotientBasis R X d).repr (Submodule.Quotient.mk x) w =
+      (FreeAlgebra.basisFreeMonoid R X).repr x w := by
+  rw [quotientBasis, Basis.repr_reindex_apply, Basis.map_repr, LinearEquiv.trans_apply,
+    Submodule.quotEquivOfEqRestrictScalars_symm_mk, Basis.quotientSpanImage_repr_mk]
   rfl
-
-/-- The element of the free algebra with prescribed coefficients on the words of length at most
-`d` and no monomials of degree greater than `d`. -/
-private noncomputable def shortLift (c : {w : FreeMonoid X // w.toList.length ≤ d} →₀ R) :
-    FreeAlgebra R X :=
-  (FreeAlgebra.basisFreeMonoid R X).repr.symm (Finsupp.mapDomain Subtype.val c)
-
-private theorem shortCoeffs_shortLift (c : {w : FreeMonoid X // w.toList.length ≤ d} →₀ R) :
-    shortCoeffs R X d (shortLift R X d c) = c :=
-  Finsupp.ext fun w ↦ by
-    rw [shortCoeffs_apply, shortLift, LinearEquiv.apply_symm_apply]
-    exact Finsupp.mapDomain_apply_of_injective Subtype.val_injective c w
-
-private theorem repr_shortLift_of_not_le (c : {w : FreeMonoid X // w.toList.length ≤ d} →₀ R)
-    {w : FreeMonoid X} (hw : ¬w.toList.length ≤ d) :
-    (FreeAlgebra.basisFreeMonoid R X).repr (shortLift R X d c) w = 0 := by
-  rw [shortLift, LinearEquiv.apply_symm_apply]
-  exact Finsupp.mapDomain_of_notMem_range _ _ fun ⟨v, hv⟩ ↦ hw (hv ▸ v.property)
-
-private theorem shortCoeffs_surjective : Function.Surjective (shortCoeffs R X d) := fun c ↦
-  ⟨shortLift R X d c, shortCoeffs_shortLift R X d c⟩
-
-private theorem ker_shortCoeffs :
-    LinearMap.ker (shortCoeffs R X d) = (wordLengthIdeal R X (d + 1)).restrictScalars R := by
-  ext x
-  simp [mem_wordLengthIdeal_iff, Finsupp.ext_iff, shortCoeffs_apply]
-
-/-- The coefficients of an element of the truncated Magnus algebra on the words of length at most
-`d`. -/
-private noncomputable def reprEquiv :
-    TruncatedMagnusAlgebra R X d ≃ₗ[R] ({w : FreeMonoid X // w.toList.length ≤ d} →₀ R) :=
-  (Submodule.Quotient.restrictScalarsEquiv R (wordLengthIdeal R X (d + 1))).symm ≪≫ₗ
-    Submodule.quotEquivOfEq _ _ (ker_shortCoeffs R X d).symm ≪≫ₗ
-    (shortCoeffs R X d).quotKerEquivOfSurjective (shortCoeffs_surjective R X d)
-
-private theorem reprEquiv_mk (x : FreeAlgebra R X) :
-    reprEquiv R X d (mk R X d x) = shortCoeffs R X d x := by
-  -- `TruncatedMagnusAlgebra R X d` is a type synonym for the quotient by
-  -- `wordLengthIdeal R X (d + 1)`, and `mk` is its quotient map `Ideal.Quotient.mkₐ`. Rewriting
-  -- with `LinearEquiv.trans_apply` or `Ideal.Quotient.mkₐ_eq_mk` does not see through the
-  -- synonym, so we unfold `reprEquiv` and state `mk x` as the submodule quotient class
-  -- `Submodule.Quotient.mk x`, the form in which the three component equivalences have their
-  -- evaluation lemmas.
-  change (shortCoeffs R X d).quotKerEquivOfSurjective (shortCoeffs_surjective R X d)
-    (Submodule.quotEquivOfEq _ _ (ker_shortCoeffs R X d).symm
-      ((Submodule.Quotient.restrictScalarsEquiv R _).symm (Submodule.Quotient.mk x))) = _
-  rw [Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.quotEquivOfEq_mk,
-    LinearMap.quotKerEquivOfSurjective_apply_mk]
 
 /-- The basis of the truncated Magnus algebra given by the words of length at most `d`: the basis
 vector at a word `X i₁ ⋯ X iₖ` is the product `ι i₁ * ⋯ * ι iₖ`. -/
 noncomputable def basisWords :
     Basis {w : FreeMonoid X // w.toList.length ≤ d} R (TruncatedMagnusAlgebra R X d) :=
-  .ofRepr (reprEquiv R X d)
-
-private theorem basisWords_repr : (basisWords R X d).repr = reprEquiv R X d :=
-  rfl
+  quotientBasis R X d
 
 variable {R X d}
 
@@ -422,8 +378,8 @@ variable {R X d}
 is the coefficient of any lift to the free algebra. -/
 @[simp]
 theorem basisWords_repr_mk (x : FreeAlgebra R X) (w : {w : FreeMonoid X // w.toList.length ≤ d}) :
-    (basisWords R X d).repr (mk R X d x) w = (FreeAlgebra.basisFreeMonoid R X).repr x w := by
-  rw [basisWords_repr, reprEquiv_mk, shortCoeffs_apply]
+    (basisWords R X d).repr (mk R X d x) w = (FreeAlgebra.basisFreeMonoid R X).repr x w :=
+  quotientBasis_repr_mk R X d x w
 
 /-- The basis vector at a word `X i₁ ⋯ X iₖ` is the product `ι i₁ * ⋯ * ι iₖ`. -/
 @[simp]
@@ -476,14 +432,12 @@ theorem mem_filtration_iff {q : ℕ} {x : TruncatedMagnusAlgebra R X d} :
   refine ⟨fun ⟨y, hy, hyx⟩ w hw ↦ ?_, fun h ↦ ?_⟩
   · rw [← hyx, basisWords_repr_mk]
     exact mem_wordLengthIdeal_iff.1 hy w hw
-  · -- Lift `x` to the free algebra with no monomials of length greater than `d`.
-    refine ⟨shortLift R X d ((basisWords R X d).repr x),
-      mem_wordLengthIdeal_iff.2 fun w hw ↦ ?_, (basisWords R X d).ext_elem fun w ↦ ?_⟩
-    · by_cases hwd : w.toList.length ≤ d
-      · rw [← shortCoeffs_apply R X d _ ⟨w, hwd⟩, shortCoeffs_shortLift]
-        exact h _ hw
-      · exact repr_shortLift_of_not_le R X d _ hwd
-    · rw [basisWords_repr_mk, ← shortCoeffs_apply, shortCoeffs_shortLift]
+  · rw [← mem_filtration_iff_exists, ← (basisWords R X d).linearCombination_repr x,
+      Finsupp.linearCombination_apply]
+    refine Submodule.sum_mem _ fun w hw ↦ Submodule.smul_of_tower_mem _ _ ?_
+    rw [basisWords_apply]
+    exact mem_filtration_iff_exists.2 ⟨_, FreeAlgebra.list_prod_map_ι_mem_wordLengthIdeal R
+      (not_lt.1 fun hlt ↦ Finsupp.mem_support_iff.1 hw (h w hlt)), mk_list_prod_map_ι _⟩
 
 /-- The zeroth step of the word-length filtration is the whole algebra. -/
 @[simp]

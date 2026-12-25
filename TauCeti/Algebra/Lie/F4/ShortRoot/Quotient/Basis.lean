@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.F4.ShortRoot.Modular.Basis
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.SpecialMap
+import TauCeti.LinearAlgebra.Basis.QuotientSpan
 
 /-!
 # A basis of the modular F4 quotient by the short-root subspace
@@ -184,43 +185,6 @@ theorem range_f4LongRootBasisCoordinate :
     · exact exists_f4LongRootBasisCoordinate_eq_inl α hx
     · exact exists_f4LongRootBasisCoordinate_eq_inr j hx
 
-/-- The coordinate complement to the modular short-root subspace. -/
-def f4LongRootComplement : Submodule (ZMod 2) f4ModularChevalleyLieAlgebra :=
-  Submodule.span (ZMod 2) (f4ModularChevalleyBasis '' f4ShortChevalleyIndicesᶜ)
-
-/-- **The short-root subspace and its coordinate complement decompose the reduced Chevalley Lie
-algebra.**  This is what makes the complementary coordinates a basis of the quotient. -/
-theorem isCompl_f4ShortRootSubspace_f4LongRootComplement :
-    IsCompl f4ShortRootSubspace f4LongRootComplement := by
-  rw [f4ShortRootSubspace_eq_span, f4LongRootComplement]
-  exact f4ModularChevalleyBasis.linearIndependent.isCompl_span_image
-    f4ModularChevalleyBasis.span_eq isCompl_compl
-
-private theorem span_range_f4LongRootBasisCoordinate_eq :
-    Submodule.span (ZMod 2)
-        (Set.range (f4ModularChevalleyBasis ∘ f4LongRootBasisCoordinate)) =
-      f4LongRootComplement := by
-  rw [Set.range_comp, range_f4LongRootBasisCoordinate]
-  rfl
-
-private theorem f4LongRootBasisCoordinate_linearIndependent :
-    LinearIndependent (ZMod 2)
-      (f4ModularChevalleyBasis ∘ f4LongRootBasisCoordinate) :=
-  f4ModularChevalleyBasis.linearIndependent.comp _ f4LongRootBasisCoordinate_injective
-
-/-- The long-root and long-simple-coroot coordinate basis complementary to
-`f4ShortRootSubspace`. -/
-noncomputable def f4LongRootComplementBasis :
-    Basis (Fin 26) (ZMod 2) f4LongRootComplement :=
-  (Basis.span f4LongRootBasisCoordinate_linearIndependent).map
-    (LinearEquiv.ofEq _ _ span_range_f4LongRootBasisCoordinate_eq)
-
-/-- The complement basis vector embeds as its matching modular Chevalley vector. -/
-@[simp] theorem coe_f4LongRootComplementBasis (a : Fin 26) :
-    (f4LongRootComplementBasis a : f4ModularChevalleyLieAlgebra) =
-      f4ModularChevalleyBasis (f4LongRootBasisCoordinate a) := by
-  simp [f4LongRootComplementBasis, Basis.map_apply, Basis.span_apply]
-
 /-- Complement coordinate twelve is the surviving simple coroot at index one. -/
 theorem f4ModularChevalleyBasis_longRootBasisCoordinate_twelve :
     f4ModularChevalleyBasis (f4LongRootBasisCoordinate 12) =
@@ -244,18 +208,18 @@ theorem f4ModularChevalleyBasis_longRootBasisCoordinate_thirteen :
 /-- **The special-isogeny-indexed basis of the modular quotient by the short-root subspace.** -/
 noncomputable def f4ShortRootQuotientBasis :
     Basis (Fin 26) (ZMod 2) (f4ModularChevalleyLieAlgebra ⧸ f4ShortRootSubspace) :=
-  f4LongRootComplementBasis.map
-    (f4ShortRootSubspace.quotientEquivOfIsCompl f4LongRootComplement
-      isCompl_f4ShortRootSubspace_f4LongRootComplement).symm
+  ((f4ModularChevalleyBasis.quotientSpanImage f4ShortChevalleyIndices).map
+    (Submodule.quotEquivOfEq _ _ f4ShortRootSubspace_eq_span.symm)).reindex
+    ((Equiv.ofInjective _ f4LongRootBasisCoordinate_injective).trans
+      (Set.equivOfEq range_f4LongRootBasisCoordinate)).symm
 
 /-- Each quotient basis vector is the class of its complementary Chevalley basis vector. -/
 theorem f4ShortRootQuotientBasis_apply (a : Fin 26) :
     f4ShortRootQuotientBasis a =
       Submodule.Quotient.mk (f4ModularChevalleyBasis (f4LongRootBasisCoordinate a)) := by
-  rw [f4ShortRootQuotientBasis, Basis.map_apply,
-    Submodule.quotientEquivOfIsCompl_symm_apply]
-  congr 1
-  exact coe_f4LongRootComplementBasis a
+  rw [f4ShortRootQuotientBasis, Basis.reindex_apply, Basis.map_apply,
+    Basis.quotientSpanImage_apply, Submodule.quotEquivOfEq_mk]
+  rfl
 
 /-- A nonzero-weight quotient coordinate is the corresponding special-map long-root class. -/
 theorem f4ShortRootQuotientBasis_symm_inl (i : F4ShortRootIndex) :

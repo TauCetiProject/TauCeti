@@ -11,8 +11,10 @@ public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import Mathlib.Algebra.MonoidAlgebra.Ideal
-import Mathlib.LinearAlgebra.Isomorphisms
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Algebra.MonoidAlgebra.Basis
+import TauCeti.LinearAlgebra.Basis.QuotientSpan
+import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -167,43 +169,32 @@ theorem mk_eq_zero_iff {a : k[P]} : mk k P a = 0 ↔ ∀ x ≠ 0, a.coeff x = 0 
 /-! ### The basis of nonzero elements -/
 
 variable (k P) in
-/-- The coefficients of an element of the monoid algebra at the nonzero elements of `P`, as a
-linear map. -/
-private def coords : k[P] →ₗ[k] {x : P // x ≠ 0} →₀ k :=
-  Finsupp.lcomapDomain (↑) Subtype.val_injective ∘ₗ (coeffLinearEquiv k).toLinearMap
+/-- The basis `basis`, on the quotient of which `PointedMonoidAlgebra k P` is a synonym. -/
+private def quotientBasis : Module.Basis {x : P // x ≠ 0} k (k[P] ⧸ zeroIdeal k P) :=
+  (((MonoidAlgebra.basis P k).quotientSpanImage {0}).map
+    (Submodule.quotEquivOfEqRestrictScalars _ (zeroIdeal k P) <| by
+      ext a
+      rw [Module.Basis.mem_span_image, Submodule.restrictScalars_mem, mem_zeroIdeal_iff]
+      simp [Set.subset_def, not_imp_comm, MonoidAlgebra.basis_repr])).reindex
+    (Equiv.subtypeEquivRight fun _ ↦ Set.mem_compl_singleton_iff)
 
-private theorem coords_apply (a : k[P]) (x : {x : P // x ≠ 0}) : coords k P a x = a.coeff x := by
-  simp [coords]
-
-private theorem coords_surjective : Function.Surjective (coords k P) := by
-  rw [coords, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
-  exact (Finsupp.leftInverse_lcomapDomain_mapDomain _ _).surjective.comp
-    (coeffLinearEquiv k).surjective
-
-private theorem ker_mk_eq_ker_coords :
-    LinearMap.ker (mk k P).toLinearMap = LinearMap.ker (coords k P) := by
-  ext a
-  simp only [LinearMap.mem_ker, AlgHom.toLinearMap_apply, mk_eq_zero_iff, DFunLike.ext_iff,
-    coords_apply, Subtype.forall, zero_apply]
-
-private theorem toLinearMap_mk_surjective : Function.Surjective (mk k P).toLinearMap := by
-  simpa only [AlgHom.coe_toLinearMap] using mk_surjective k P
+private theorem quotientBasis_repr_mk (a : k[P]) (x : {x : P // x ≠ 0}) :
+    (quotientBasis k P).repr (Submodule.Quotient.mk a) x = a.coeff x := by
+  rw [quotientBasis, Module.Basis.repr_reindex_apply, Module.Basis.map_repr,
+    LinearEquiv.trans_apply, Submodule.quotEquivOfEqRestrictScalars_symm_mk,
+    Module.Basis.quotientSpanImage_repr_mk, MonoidAlgebra.basis_repr]
+  rfl
 
 variable (k P) in
 /-- The nonzero elements of `P` form a basis of the pointed monoid algebra `k(P)`. -/
-def basis : Module.Basis {x : P // x ≠ 0} k (PointedMonoidAlgebra k P) where
-  repr := ((mk k P).toLinearMap.quotKerEquivOfSurjective toLinearMap_mk_surjective).symm ≪≫ₗ
-    Submodule.quotEquivOfEq _ _ ker_mk_eq_ker_coords ≪≫ₗ
-    (coords k P).quotKerEquivOfSurjective coords_surjective
+def basis : Module.Basis {x : P // x ≠ 0} k (PointedMonoidAlgebra k P) :=
+  quotientBasis k P
 
 /-- The coordinates of the class of `a ∈ k[P]` are the coefficients of `a` away from `0`. -/
 @[simp]
 theorem basis_repr_mk (a : k[P]) (x : {x : P // x ≠ 0}) :
-    (basis k P).repr (mk k P a) x = a.coeff x := by
-  have h := LinearMap.quotKerEquivOfSurjective_symm_apply (mk k P).toLinearMap
-    toLinearMap_mk_surjective a
-  rw [AlgHom.toLinearMap_apply] at h
-  simp [basis, h, coords_apply]
+    (basis k P).repr (mk k P a) x = a.coeff x :=
+  quotientBasis_repr_mk a x
 
 /-- The coordinates of the class of `x ∈ P`: it is a basis vector if `x ≠ 0`, and zero if
 `x = 0`. -/
