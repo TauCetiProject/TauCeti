@@ -51,10 +51,9 @@ variable {R : Type u} {H : Type v} {A : Type w} [CommSemiring R] [CommSemiring H
 noncomputable instance : SMul (coinvariants R H A) (X ⟶ Y) :=
   ⟨fun c f ↦ ofHom (c • f.hom) fun x ↦ by
     have h : ∀ t : X ⊗[R] H, ((c • f.hom).restrictScalars R).rTensor H t =
-        (c : A) • (f.hom.restrictScalars R).rTensor H t := fun t ↦ by
-      induction t using TensorProduct.inductionOn with
-      | tmul y h => simp [TensorProduct.smul_tmul', Subalgebra.smul_def]
-      | add s t hs ht => simp only [map_add, smul_add, hs, ht]
+        (c : A) • (f.hom.restrictScalars R).rTensor H t :=
+      LinearMap.congr_fun
+        (TensorProduct.AlgebraTensorModule.map_smul_left (c : A) f.hom LinearMap.id)
     rw [h, ← f.map_coact, LinearMap.smul_apply, Subalgebra.smul_def,
       IsRelativeHopfModule.coact_smul_of_mem_coinvariants c.property]⟩
 
@@ -82,17 +81,12 @@ instance : MonoidalLinear (coinvariants R H A) (RelativeHopfModuleCat.{w} R H A)
   smul_whiskerRight c _ _ f _ := tensor_ext fun x y ↦
     (TensorProduct.smul_tmul' (c : A) (f.hom x) y).symm
 
-/-- The algebra map of the coinvariants of `A` takes its values in the coinvariants. -/
-theorem algebraMap_mem_coinvariants (c : coinvariants R H A) :
-    algebraMap (coinvariants R H A) A c ∈ coinvariants R H A :=
-  c.property
-
 /-- The morphisms from the unit `A` to a relative Hopf module `N` are the coinvariants of `N`:
 a morphism `f` corresponds to `f 1`. -/
 noncomputable def tensorUnitHomEquiv (N : RelativeHopfModuleCat.{w} R H A) :
     (𝟙_ (RelativeHopfModuleCat.{w} R H A) ⟶ N) ≃ₗ[coinvariants R H A]
       IsRelativeHopfModule.coinvariants (R := R) (H := H) (A := A) (coinvariants R H A) N
-        algebraMap_mem_coinvariants where
+        ComoduleAlgebra.algebraMap_coinvariants_mem where
   toFun f := ⟨f.hom (1 : A), by
     have h₁ : coact (R := R) (C := H) (1 : A) = 1 := ComoduleAlgebra.coact_one
     have h : coact (R := R) (C := H) (M := ↑(𝟙_ (RelativeHopfModuleCat.{w} R H A))) (1 : A) =
@@ -104,14 +98,11 @@ noncomputable def tensorUnitHomEquiv (N : RelativeHopfModuleCat.{w} R H A) :
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun n := ofHom (LinearMap.toSpanSingleton A N n) fun a ↦ by
-    have h : ∀ t : A ⊗[R] H,
-        IsRelativeHopfModule.tensorSMul R H A N t ((n : N) ⊗ₜ[R] 1) =
-          ((LinearMap.toSpanSingleton A N n).restrictScalars R).rTensor H t := fun t ↦ by
-      induction t using TensorProduct.inductionOn with
-      | tmul b h => simp
-      | add s t hs ht => simp only [map_add, LinearMap.add_apply, hs, ht]
+    have h : (IsRelativeHopfModule.tensorSMul R H A N).flip ((n : N) ⊗ₜ[R] 1) =
+        ((LinearMap.toSpanSingleton A N n).restrictScalars R).rTensor H :=
+      TensorProduct.ext' fun _ _ ↦ by simp
     rw [LinearMap.toSpanSingleton_apply, IsRelativeHopfModule.coact_smul_eq_tensorSMul,
-      (IsRelativeHopfModule.mem_coinvariants _).1 n.property, h]
+      (IsRelativeHopfModule.mem_coinvariants _).1 n.property, ← LinearMap.flip_apply, h]
   left_inv f := hom_ext <| LinearMap.ext_ring <| one_smul A (f.hom (1 : A))
   right_inv n := Subtype.ext <| one_smul A (n : N)
 
@@ -126,7 +117,7 @@ theorem coe_tensorUnitHomEquiv_apply (N : RelativeHopfModuleCat.{w} R H A)
 @[simp↓]
 theorem tensorUnitHomEquiv_symm_apply_hom (N : RelativeHopfModuleCat.{w} R H A)
     (n : IsRelativeHopfModule.coinvariants (R := R) (H := H) (A := A) (coinvariants R H A) N
-      algebraMap_mem_coinvariants) (a : A) :
+      ComoduleAlgebra.algebraMap_coinvariants_mem) (a : A) :
     ((tensorUnitHomEquiv N).symm n).hom a = a • (n : N) :=
   (rfl)
 
