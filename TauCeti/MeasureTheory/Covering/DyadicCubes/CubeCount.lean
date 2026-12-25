@@ -56,6 +56,7 @@ private theorem cube_subset_ball_of_cube_inter_ball_nonempty {x : X} {r : ℝ} {
     𝒟.cube k z ⊆ ball x (𝒟.c₀ * 𝒟.δ ^ k + 3 * (r + 𝒟.C₀ * 𝒟.δ ^ k)) := by
   obtain ⟨y, hyc, hyb⟩ := hz
   have hyx : dist y x < r := mem_ball.1 hyb
+  have hr : 0 < r := dist_nonneg.trans_lt hyx
   have hc : 0 < 𝒟.c₀ * 𝒟.δ ^ k := mul_pos 𝒟.c₀_pos (𝒟.δ_zpow_pos k)
   have hC : 0 < 𝒟.C₀ * 𝒟.δ ^ k := mul_pos 𝒟.C₀_pos (𝒟.δ_zpow_pos k)
   refine (𝒟.cube_subset_ball_of_mem hyc).trans (ball_subset_ball' ?_)
