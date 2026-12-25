@@ -283,6 +283,22 @@ theorem LinearMap.distribBaseChange_comp_baseChange_map
     using (LinearMap.congr_fun (distribBaseChange_symm_comp_map_baseChange f g)
       (distribBaseChange R A M N x)).symm
 
+open TensorProduct TensorProduct.AlgebraTensorModule in
+/-- Applying `f.baseChange B ⊗ id` after distributing `b ⊗ t` and mapping the second factor by `φ`
+agrees with applying `f ⊗ id` before distributing and mapping by `φ`. -/
+theorem TensorProduct.baseChange_rTensor_lTensor_distribBaseChange
+    {A B Ω Ω' M N : Type*} [CommSemiring A] [CommSemiring B] [Algebra A B]
+    [AddCommMonoid Ω] [Module A Ω] [AddCommMonoid Ω'] [Module B Ω']
+    [AddCommMonoid M] [Module A M] [AddCommMonoid N] [Module A N]
+    (φ : B ⊗[A] Ω →ₗ[B] Ω') (f : M →ₗ[A] N) (b : B) (t : M ⊗[A] Ω) :
+    (f.baseChange B).rTensor Ω'
+        (φ.lTensor (B ⊗[A] M) (distribBaseChange A B M Ω (b ⊗ₜ t))) =
+      φ.lTensor (B ⊗[A] N)
+        (distribBaseChange A B N Ω (b ⊗ₜ f.rTensor Ω t)) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul m ω => simp
+  | add x y hx hy => simp only [tmul_add, map_add, hx, hy]
+
 /-- Pure-tensor form of `distribBaseChange_symm_comp_map_baseChange`. -/
 theorem TensorProduct.AlgebraTensorModule.distribBaseChange_symm_baseChange_tmul_baseChange
     {R A M N P Q : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
