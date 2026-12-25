@@ -246,11 +246,9 @@ theorem partialBell_succ_succ (n k : ℕ) :
 all partitions of `Fin n` of `∏_B c #B`. -/
 theorem eval_completeBell (c : ℕ → R) (n : ℕ) :
     eval c (completeBell R n) = TauCeti.blockProductSum c n := by
-  simp only [completeBell_def, map_sum, eval_partialBell, TauCeti.blockProductSum_def]
-  rw [← Finset.sum_fiberwise_of_maps_to
-    (g := fun P : Finpartition (univ : Finset (Fin n)) => P.parts.card) (t := range (n + 1))]
-  intro P _
-  simpa [Nat.lt_succ_iff] using P.card_parts_le_card
+  rw [TauCeti.blockProductSum_def, sum_finpartition_eq_sum_range_card_parts, card_univ,
+    Fintype.card_fin]
+  simp only [completeBell_def, map_sum, eval_partialBell]
 
 /-- `Y₀ = 1`. -/
 @[simp]
