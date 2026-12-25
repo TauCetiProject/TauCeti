@@ -14,7 +14,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.LeftRegular
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.HopfAlgebra.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Map
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!

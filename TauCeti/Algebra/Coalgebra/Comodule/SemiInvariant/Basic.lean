@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
 import Mathlib.RingTheory.Flat.Equalizer
-import TauCeti.LinearAlgebra.TensorProduct.Map
 
 /-!
 # Semi-invariant vectors of a comodule

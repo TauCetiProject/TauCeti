@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
 import TauCeti.LinearAlgebra.TensorProduct.Intersection
-import TauCeti.LinearAlgebra.TensorProduct.Map
 
 /-!
 # Invariants of the kernel of a short exact sequence

@@ -54,6 +54,8 @@ on `D`.
 
 ## Main declarations
 
+* `TauCeti.Comodule.matrixCoefficient_mem_semiInvariants`: the matrix coefficients of a
+  semi-invariant vector are semi-invariant functions.
 * `TauCeti.Comodule.directSumMatrixCoefficientTensor_mem_semiInvariants_iff_of_injective_rTensor`
   and `TauCeti.Comodule.directSumMatrixCoefficientTensor_mem_semiInvariants_iff`: the coefficient
   functions that are semi-invariant are those of the semi-invariant vectors.
@@ -72,6 +74,22 @@ public noncomputable section
 open scoped TensorProduct DirectSum
 
 namespace TauCeti.Comodule
+
+section CommSemiring
+
+variable {R C D M : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C]
+  [AddCommMonoid D] [Module R D] [AddCommMonoid M] [Module R M] [Comodule R C M]
+  {f : C →ₗ[R] D} {g : D}
+
+/-- The matrix coefficient of a functional `φ` and a semi-invariant vector `m` is a semi-invariant
+function: if `(id ⊗ f)(ρ m) = m ⊗ g`, then `c = (φ ⊗ id)(ρ m)` satisfies
+`(id ⊗ f)(Δ c) = c ⊗ g`. -/
+theorem matrixCoefficient_mem_semiInvariants (φ : Module.Dual R M) {m : M}
+    (hm : m ∈ f.semiInvariants g M) :
+    matrixCoefficient (R := R) (C := C) φ m ∈ f.semiInvariants g C :=
+  matrixCoefficientHom_apply (C := C) φ m ▸ (matrixCoefficientHom φ).map_mem_semiInvariants hm
+
+end CommSemiring
 
 section CommRing
 
@@ -151,16 +169,11 @@ private theorem range_lmap_lTensor_subtype_semiInvariants :
     LinearMap.range (DirectSum.lmap fun i ↦
         (f.semiInvariants g (M i)).subtype.lTensor (Module.Dual R (M i))) =
       (f.semiInvariants g C).comap (LinearEquiv.ofBijective _ hM).toLinearMap := by
-  -- A bijective coefficient map stays injective after tensoring with any module `D`: the
-  -- inverse, tensored with `D`, is a left inverse.
-  have hcomp : (LinearEquiv.ofBijective _ hM).symm.toLinearMap ∘ₗ
-      directSumMatrixCoefficientTensor (R := R) (C := C) M = LinearMap.id :=
-    LinearMap.ext fun x ↦ LinearEquiv.ofBijective_symm_apply_apply _ (h := hM) x
+  -- A bijective coefficient map stays injective after tensoring with any module `D`: it is the
+  -- underlying map of the tensored equivalence (`LinearEquiv.coe_rTensor`, which holds by `rfl`).
   have hD : Function.Injective
       ((directSumMatrixCoefficientTensor (R := R) (C := C) M).rTensor D) :=
-    Function.LeftInverse.injective
-      (g := (LinearEquiv.ofBijective _ hM).symm.toLinearMap.rTensor D) fun z ↦ by
-        rw [← LinearMap.rTensor_comp_apply, hcomp, LinearMap.rTensor_id_apply]
+    ((LinearEquiv.ofBijective _ hM).rTensor D).injective
   ext x
   rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_apply,
     directSumMatrixCoefficientTensor_mem_semiInvariants_iff_of_injective_rTensor M f g hD,
@@ -197,10 +210,10 @@ functional `φ` on `Mᵢ` and a semi-invariant vector `m` of `Mᵢ` to `φ ⊗ m
 `Mᵢ`. -/
 @[simp]
 theorem matrixCoefficientSemiInvariantsEquiv_symm_matrixCoefficient (i : ι)
-    (φ : Module.Dual R (M i)) (m : f.semiInvariants g (M i))
-    (hc : matrixCoefficient (R := R) (C := C) φ (m : M i) ∈ f.semiInvariants g C) :
+    (φ : Module.Dual R (M i)) (m : f.semiInvariants g (M i)) :
     (matrixCoefficientSemiInvariantsEquiv M f g hM).symm
-        ⟨matrixCoefficient (R := R) (C := C) φ (m : M i), hc⟩ =
+        ⟨matrixCoefficient (R := R) (C := C) φ (m : M i),
+          matrixCoefficient_mem_semiInvariants φ m.property⟩ =
       DirectSum.lof R ι (fun i ↦ Module.Dual R (M i) ⊗[R] f.semiInvariants g (M i)) i
         (φ ⊗ₜ m) := by
   rw [LinearEquiv.symm_apply_eq]

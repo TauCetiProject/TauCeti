@@ -256,12 +256,11 @@ coefficient of a functional `φ` on `L(d)` and a vector `v` of `S(d)` to `φ ⊗
 `L(d)`. -/
 @[simp]
 theorem semiInvariantsPeterWeylEquiv_symm_matrixCoefficient (d : DominantWeight n)
-    (φ : Module.Dual k (simpleSubcomodule k d)) (v : f.semiInvariants g (simpleSubcomodule k d))
-    (hc : Comodule.matrixCoefficient (C := coordinateHopfAlgebra k n) φ
-      (v : simpleSubcomodule k d) ∈ f.semiInvariants g (coordinateHopfAlgebra k n)) :
+    (φ : Module.Dual k (simpleSubcomodule k d))
+    (v : f.semiInvariants g (simpleSubcomodule k d)) :
     (semiInvariantsPeterWeylEquiv h f g).symm
         ⟨Comodule.matrixCoefficient (C := coordinateHopfAlgebra k n) φ
-          (v : simpleSubcomodule k d), hc⟩ =
+          (v : simpleSubcomodule k d), Comodule.matrixCoefficient_mem_semiInvariants φ v.property⟩ =
       DirectSum.lof k (DominantWeight n)
         (fun d ↦ Module.Dual k (simpleSubcomodule k d) ⊗[k]
           f.semiInvariants g (simpleSubcomodule k d)) d (φ ⊗ₜ v) :=
