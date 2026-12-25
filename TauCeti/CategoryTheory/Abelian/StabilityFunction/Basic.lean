@@ -95,6 +95,17 @@ theorem phase_eq_zero_of_isZero (Z : StabilityFunction C) {X : C} (hX : IsZero X
     Z.phase X = 0 := by
   simp only [phase_apply, AbelianK0.of_eq_zero_of_isZero hX, map_zero, Complex.arg_zero, zero_div]
 
+/-- Every object, zero or not, has nonnegative phase. -/
+theorem phase_nonneg (Z : StabilityFunction C) (X : C) : 0 ≤ Z.phase X := by
+  by_cases hX : IsZero X
+  · exact (Z.phase_eq_zero_of_isZero hX).ge
+  · exact (Z.phase_mem_Ioc hX).1.le
+
+/-- An object of larger phase than some object is nonzero. -/
+theorem not_isZero_of_phase_lt (Z : StabilityFunction C) {X Y : C} (h : Z.phase Y < Z.phase X) :
+    ¬ IsZero X :=
+  fun hX ↦ ((Z.phase_nonneg Y).trans_lt h).ne' (Z.phase_eq_zero_of_isZero hX)
+
 /-- Isomorphic objects have equal `phase`. -/
 theorem phase_eq_of_iso (Z : StabilityFunction C) {X Y : C} (e : X ≅ Y) :
     Z.phase X = Z.phase Y := by
