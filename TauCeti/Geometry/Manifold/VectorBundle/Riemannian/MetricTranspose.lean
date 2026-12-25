@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Musical
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
-import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.IsNormableSpace
 
@@ -42,8 +42,9 @@ it is `ContinuousLinearMap.adjoint` on each fibre.
   `Bundle.ContMDiffRiemannianMetric.eq_transpose_apply_iff`: its characterization.
 * `Bundle.ContMDiffRiemannianMetric.contMDiff_transpose`: it is a `C^n` section of the bundle
   `Hom(Hom(V₁, V₂), Hom(V₂, V₁))`.
-* `Bundle.ContMDiffRiemannianMetric.inner_transposeSection_apply`: the characterization of the
-  transpose of a bilinear map.
+* `Bundle.ContMDiffRiemannianMetric.transposeSection_apply`,
+  `Bundle.ContMDiffRiemannianMetric.inner_transposeSection_apply`: the value and the
+  characterization of the transpose of a bilinear map.
 -/
 
 public section
@@ -69,15 +70,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   [FiberBundle F₂ V₂] [VectorBundle ℝ F₂ V₂]
   (g₁ : ContMDiffRiemannianMetric I n F₁ V₁) (g₂ : ContMDiffRiemannianMetric I n F₂ V₂)
 
-omit [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul ℝ (V₁ x)] in
-/-- A fibre metric of a bundle of finite rank identifies each fibre with its dual, `v ↦ g(v, ·)`. -/
-theorem isInvertible_inner (g : ContMDiffRiemannianMetric I n F₁ V₁) (x : M) :
-    (g.inner x).IsInvertible := by
-  have := VectorBundle.finiteDimensional ℝ F₁ V₁ x
-  have := VectorBundle.isTopologicalAddGroup ℝ F₁ V₁ x
-  have := VectorBundle.continuousSMul ℝ F₁ V₁ x
-  exact ContinuousLinearMap.isInvertible_of_pos (g.pos x)
-
 /-- The metric transpose of one linear map: the composite of `w ↦ g₂(w, A ·)` with the inverse of
 the identification `v ↦ g₁(v, ·)` of the fibre with its dual. -/
 private def transposeAux (x : M) (A : V₁ x →L[ℝ] V₂ x) : V₂ x →L[ℝ] V₁ x :=
@@ -94,12 +86,6 @@ private theorem inner_transposeAux (x : M) (A : V₁ x →L[ℝ] V₂ x) (w : V�
   rw [transposeAux, ContinuousLinearMap.comp_apply, (g₁.isInvertible_inner x).self_apply_inverse,
     ContinuousLinearMap.flip_apply, ContinuousLinearMap.comp_apply, g₂.symm]
 
-omit [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul ℝ (V₁ x)] in
-/-- A vector is determined by its inner products. -/
-private theorem ext_inner {x : M} {v w : V₁ x} (h : ∀ u, g₁.inner x v u = g₁.inner x w u) :
-    v = w :=
-  (g₁.isInvertible_inner x).injective (ContinuousLinearMap.ext h)
-
 /-- **The metric transpose.** For fibre metrics `g₁` on `V₁` and `g₂` on `V₂`, the continuous linear
 map sending `A : V₁ x → V₂ x` to the map `Aᵗ : V₂ x → V₁ x` with `g₁(Aᵗ w, v) = g₂(w, A v)`
 (`Bundle.ContMDiffRiemannianMetric.inner_transpose_apply`). -/
@@ -109,9 +95,9 @@ def transpose (x : M) : (V₁ x →L[ℝ] V₂ x) →L[ℝ] V₂ x →L[ℝ] V�
   have := FiberBundle.t2Space F₂ V₂ x
   LinearMap.toContinuousLinearMap
     { toFun := transposeAux g₁ g₂ x
-      map_add' A B := ContinuousLinearMap.ext fun w ↦ ext_inner g₁ fun v ↦ by
+      map_add' A B := ContinuousLinearMap.ext fun w ↦ g₁.ext_inner fun v ↦ by
         simp [inner_transposeAux]
-      map_smul' c A := ContinuousLinearMap.ext fun w ↦ ext_inner g₁ fun v ↦ by
+      map_smul' c A := ContinuousLinearMap.ext fun w ↦ g₁.ext_inner fun v ↦ by
         simp [inner_transposeAux] }
 
 private theorem transpose_apply (x : M) (A : V₁ x →L[ℝ] V₂ x) :
@@ -127,7 +113,7 @@ theorem inner_transpose_apply (x : M) (A : V₁ x →L[ℝ] V₂ x) (w : V₂ x)
 /-- The vector `Aᵗ w` is the only one whose inner products are those of `w` with `A v`. -/
 theorem eq_transpose_apply_iff {x : M} {A : V₁ x →L[ℝ] V₂ x} {w : V₂ x} {u : V₁ x} :
     u = g₁.transpose g₂ x A w ↔ ∀ v, g₁.inner x u v = g₂.inner x w (A v) :=
-  ⟨fun h v ↦ by rw [h, inner_transpose_apply], fun h ↦ ext_inner g₁ fun v ↦ by
+  ⟨fun h v ↦ by rw [h, inner_transpose_apply], fun h ↦ g₁.ext_inner fun v ↦ by
     rw [h, inner_transpose_apply]⟩
 
 omit [FiniteDimensional ℝ F₁] [∀ x, IsTopologicalAddGroup (V₁ x)]
@@ -179,14 +165,20 @@ def transposeSection (Q : Cₛ^n⟮I; K →L[ℝ] F₁ →L[ℝ] F₂, fun x ↦
   ContMDiffSection.clmComp (V₂ := fun x ↦ V₁ x →L[ℝ] V₂ x) (V₃ := fun x ↦ V₂ x →L[ℝ] V₁ x)
     ⟨g₁.transpose g₂, g₁.contMDiff_transpose g₂⟩ Q
 
+/-- The value of the transpose of a bilinear map `Q` is the transpose of the value of `Q`. -/
+theorem transposeSection_apply
+    (Q : Cₛ^n⟮I; K →L[ℝ] F₁ →L[ℝ] F₂, fun x ↦ U x →L[ℝ] V₁ x →L[ℝ] V₂ x⟯) (x : M) (a : U x) :
+    g₁.transposeSection g₂ Q x a = g₁.transpose g₂ x (Q x a) := by
+  rw [transposeSection, ContMDiffSection.clmComp_apply, ContMDiffSection.coeFn_mk,
+    ContinuousLinearMap.comp_apply]
+
 /-- The characterization of the metric transpose of a bilinear map. -/
 @[simp]
 theorem inner_transposeSection_apply
     (Q : Cₛ^n⟮I; K →L[ℝ] F₁ →L[ℝ] F₂, fun x ↦ U x →L[ℝ] V₁ x →L[ℝ] V₂ x⟯) (x : M) (a : U x)
     (w : V₂ x) (v : V₁ x) :
     g₁.inner x (g₁.transposeSection g₂ Q x a w) v = g₂.inner x w (Q x a v) := by
-  rw [transposeSection, ContMDiffSection.clmComp_apply]
-  exact g₁.inner_transpose_apply g₂ x (Q x a) w v
+  rw [transposeSection_apply, inner_transpose_apply]
 
 end Bilinear
 

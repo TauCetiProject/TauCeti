@@ -22,30 +22,27 @@ covariant derivative on `P ×_G F` induced by `Θ + a` is
 
 `d_{Θ + a} u = d_Θ u + a · u`,
 
-where `a · u` is the infinitesimal action of the adjoint bundle on `P ×_G F`. For smooth `a` this is
-the covariant derivative induced by the connection form with difference `a` from `Θ`
+where `a · u` is the infinitesimal action of the adjoint bundle on `P ×_G F`
+(`TauCeti.AssociatedBundle.oneFormAction`). For smooth `a` this is the covariant derivative induced
+by the connection form with difference `a` from `Θ`
 (`TauCeti.AssociatedBundle.sobolevCovariantDerivativeAddCLM_ofContMDiffSection_eq`). By
 `CovariantDerivative.IsMetricCompatible.isTopCompl_range_ker_sobolevCovariantDerivativeAddCLM`,
 
 `H^s(T*M ⊗ P ×_G F) = d_{Θ + a} H^(s + 1)(P ×_G F) ⊕ ker d_{Θ + a}*`
 
-as a topological direct sum (`TauCeti.AssociatedBundle.isTopCompl_range_ker_sobolevCoefficient`).
+as a topological direct sum
+(`TauCeti.AssociatedBundle.isTopCompl_range_ker_sobolevCovariantDerivativeAddCLM`).
 For the adjoint representation, on the Lie algebra of `G` with an `Ad`-invariant inner product, the
 sections `ξ` of `H^(s + 1)(ad P)` are the infinitesimal gauge transformations, the range of
 `d_{Θ + a}` is the tangent space to the gauge orbit of `Θ + a`, and `Θ + a + ker d_{Θ + a}*` is the
 affine Coulomb slice at `Θ + a`.
 
-## Main definitions
-
-* `TauCeti.AssociatedBundle.oneFormAction`: the smooth bilinear map
-  `(T*M ⊗ ad P) × (P ×_G F) → T*M ⊗ P ×_G F`, `(a, u) ↦ a · u`.
-
 ## Main results
 
 * `TauCeti.AssociatedBundle.sobolevCovariantDerivativeAddCLM_ofContMDiffSection_eq`: for a smooth
   coefficient the operator is the covariant derivative induced by a smooth connection form.
-* `TauCeti.AssociatedBundle.isTopCompl_range_ker_sobolevCoefficient`: the splitting at a connection
-  of class `H^s`.
+* `TauCeti.AssociatedBundle.isTopCompl_range_ker_sobolevCovariantDerivativeAddCLM`: the splitting
+  at a connection of class `H^s`.
 
 ## References
 
@@ -94,23 +91,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
-variable (M IG P F) in
-/-- **The action of `ad P`-valued one-forms on an associated bundle**, the smooth fibrewise bilinear
-map `(T*M ⊗ ad P) × (P ×_G F) → T*M ⊗ P ×_G F` sending `(a, u)` to `X ↦ a(X) · u`, for the
-infinitesimal action `TauCeti.AssociatedBundle.infinitesimalAction`. -/
-def oneFormAction :
-    Cₛ^∞⟮I₀; (CoordinateSpace n →L[ℝ] AdjointModule IG G) →L[ℝ] F →L[ℝ] CoordinateSpace n →L[ℝ] F,
-      fun x : M ↦ (TangentSpace I₀ x →L[ℝ] AdjointBundle IG G P x) →L[ℝ]
-        AssociatedBundle G P F x →L[ℝ] TangentSpace I₀ x →L[ℝ] AssociatedBundle G P F x⟯ :=
-  (infinitesimalAction I₀ IG P F).homExtension (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace I₀ x)
-
-@[simp]
-theorem oneFormAction_apply (x : M) (a : TangentSpace I₀ x →L[ℝ] AdjointBundle IG G P x)
-    (u : AssociatedBundle G P F x) (X : TangentSpace I₀ x) :
-    oneFormAction M IG P F x a u X = infinitesimalAction I₀ IG P F x (a X) u :=
-  ContMDiffSection.homExtension_apply _ x a u X
-
 variable {ι κ η : Type*} [Fintype ι] [Fintype κ] [Fintype η] [T2Space M] [CompactSpace M]
   [ContMDiffFiberBundle ∞ G P 𝓘(ℝ, CoordinateSpace n) IG]
   [IsIsometricSMul G F] [ContMDiffSMul IG 𝓘(ℝ, F) ∞ G F]
@@ -141,7 +121,7 @@ theorem sobolevCovariantDerivativeAddCLM_ofContMDiffSection_eq
     haveI := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ ⊤
     haveI := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ' ⊤
     (covariantDerivative (F := F) Θ).sobolevCovariantDerivativeAddCLM A B C
-        (oneFormAction M IG P F) (le_refl (s + 1)) hs (lt_add_one s).le le_rfl
+        (oneFormAction I₀ IG P F) (le_refl (s + 1)) hs (lt_add_one s).le le_rfl
         (C.ofContMDiffSection s a) (A.ofContMDiffSection (s + 1) σ) =
       B.ofContMDiffSection s ((covariantDerivative (F := F) Θ').smoothCovariantDerivative σ) := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ ⊤
@@ -165,12 +145,13 @@ this splits the `ad P`-valued one-forms of class `H^s` into the variations of `�
 infinitesimal gauge transformations `ξ ∈ H^(s + 1)(ad P)` and the direction of the Coulomb slice
 `Θ + a + ker d_{Θ + a}*`. The smooth vector bundle structures are supplied by
 `TauCeti.AssociatedBundle.contMDiffVectorBundle`. -/
-theorem isTopCompl_range_ker_sobolevCoefficient (hΘ : PrincipalBundle.IsConnectionForm Θ)
-    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (a : C.sobolevSpace s) :
+theorem isTopCompl_range_ker_sobolevCovariantDerivativeAddCLM
+    (hΘ : PrincipalBundle.IsConnectionForm Θ) (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
+    (a : C.sobolevSpace s) :
     haveI := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ ⊤
     ((covariantDerivative (F := F) Θ).sobolevCovariantDerivativeAddCLM A B C
-        (oneFormAction M IG P F) (le_refl (s + 1)) hs (lt_add_one s).le le_rfl a).range.IsTopCompl
-      ((covariantDerivative (F := F) Θ).sobolevFormalAdjointAddCLM A B C (oneFormAction M IG P F)
+        (oneFormAction I₀ IG P F) (le_refl (s + 1)) hs (lt_add_one s).le le_rfl a).range.IsTopCompl
+      ((covariantDerivative (F := F) Θ).sobolevFormalAdjointAddCLM A B C (oneFormAction I₀ IG P F)
         (sub_add_cancel s 1).le hs le_rfl (sub_one_lt s).le a).ker := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ ⊤
   exact (isMetricCompatible_covariantDerivative

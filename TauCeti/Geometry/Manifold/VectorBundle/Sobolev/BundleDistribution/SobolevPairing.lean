@@ -79,17 +79,6 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
     (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
   {r s t : ℝ}
 
-/-- Two continuous functions on `H^s × H^t` that agree on pairs of smooth sections are equal. -/
-theorem eq_of_forall_ofContMDiffSection {X : Type*} [TopologicalSpace X] [T2Space X]
-    {f f' : B.sobolevSpace s → C.sobolevSpace t → X}
-    (hf : Continuous fun p : B.sobolevSpace s × C.sobolevSpace t ↦ f p.1 p.2)
-    (hf' : Continuous fun p : B.sobolevSpace s × C.sobolevSpace t ↦ f' p.1 p.2)
-    (hff' : ∀ φ ψ : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯, f (B.ofContMDiffSection s φ) (C.ofContMDiffSection t ψ) =
-      f' (B.ofContMDiffSection s φ) (C.ofContMDiffSection t ψ))
-    (u : B.sobolevSpace s) (v : C.sobolevSpace t) : f u v = f' u v :=
-  congrFun (((B.denseRange_ofContMDiffSection s).prodMap
-    (C.denseRange_ofContMDiffSection t)).equalizer hf hf' (funext fun p ↦ hff' p.1 p.2)) (u, v)
-
 variable [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
@@ -206,13 +195,13 @@ theorem sobolevMetricPairing_self_nonneg (h : 0 ≤ s + s) (u : B.sobolevSpace s
   · exact (g.pos x _ hx).le
 
 /-- **Positive definiteness.** The pairing of an element of `H^s`, `s ≥ 0`, with itself vanishes
-only for zero: by the Cauchy–Schwarz inequality, such an element pairs to zero with every smooth
-section. -/
+only for zero. -/
 @[simp]
 theorem sobolevMetricPairing_self_eq_zero_iff (h : 0 ≤ s + s) {u : B.sobolevSpace s} :
     B.sobolevMetricPairing B g h u u = 0 ↔ u = 0 := by
   refine ⟨fun hu ↦ B.eq_zero_of_forall_sobolevMetricPairing_eq_zero B g h fun ψ ↦ ?_,
     fun hu ↦ by simp [hu]⟩
+  -- By the Cauchy–Schwarz inequality, `u` pairs to zero with every smooth section.
   have hCS := LinearMap.BilinForm.apply_mul_apply_le_of_forall_zero_le
     (B.sobolevMetricPairing B g h).toLinearMap₁₂ (B.sobolevMetricPairing_self_nonneg g h) u
     (B.ofContMDiffSection s ψ)

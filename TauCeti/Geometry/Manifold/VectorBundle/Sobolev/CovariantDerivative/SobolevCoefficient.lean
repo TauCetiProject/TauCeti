@@ -38,9 +38,16 @@ is Fredholm of index zero. The `V`-valued one-forms of class `H^s` split as
 
 * `CovariantDerivative.continuous_sobolevCovariantDerivativeAddCLM`,
   `CovariantDerivative.continuous_sobolevFormalAdjointAddCLM`: continuity in `a`.
+* `CovariantDerivative.isCompactOperator_sobolevFormalAdjointAddCLM_comp_sub`: the compact
+  comparison of `∇_a* ∇_a` with `∇* ∇`.
 * `CovariantDerivative.isFredholm_sobolevFormalAdjointAddCLM_comp`,
   `CovariantDerivative.IsMetricCompatible.index_sobolevFormalAdjointAddCLM_comp`: the connection
   Laplacian is Fredholm, of index zero for a metric connection.
+* `CovariantDerivative.IsMetricCompatible.sobolevMetricPairing_sobolevFormalAdjointAddCLM`: the
+  adjointness of `∇_a` and `∇_a*` for a metric connection.
+* `CovariantDerivative.IsMetricCompatible.ker_sobolevFormalAdjointAddCLM_comp`,
+  `CovariantDerivative.IsMetricCompatible.mem_range_sobolevFormalAdjointAddCLM_comp_iff`: the kernel
+  and the range of the connection Laplacian.
 * `CovariantDerivative.IsMetricCompatible.isTopCompl_range_ker_sobolevCovariantDerivativeAddCLM`:
   the splitting.
 
@@ -110,6 +117,17 @@ def sobolevCovariantDerivativeAddCLM (h : t + 1 ≤ r) (hs : finrank ℝ (Coordi
   A.sobolevDifferentialOperatorAddCLM B C Q
     cov.smoothCovariantDerivative_mem_differentialOperators_one (by simpa using h) hs hsr hts a
 
+/-- Unfolding `CovariantDerivative.sobolevCovariantDerivativeAddCLM` to the operator with a
+zeroth-order term given by the connection. -/
+theorem sobolevCovariantDerivativeAddCLM_def (h : t + 1 ≤ r)
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (hsr : s ≤ r) (hts : t ≤ s)
+    (a : C.sobolevSpace s) :
+    cov.sobolevCovariantDerivativeAddCLM A B C Q h hs hsr hts a =
+      A.sobolevDifferentialOperatorAddCLM B C Q
+        cov.smoothCovariantDerivative_mem_differentialOperators_one (by simpa using h) hs hsr hts
+        a :=
+  (rfl)
+
 /-- Expansion of `∇_a` into the connection `∇` on Sobolev spaces and the zeroth-order term. -/
 theorem sobolevCovariantDerivativeAddCLM_apply (h : t + 1 ≤ r)
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (hsr : s ≤ r) (hts : t ≤ s) (a : C.sobolevSpace s)
@@ -129,6 +147,34 @@ theorem sobolevCovariantDerivativeAddCLM_ofContMDiffSection (h : t + 1 ≤ r)
       (A.ofContMDiffSection r σ) =
         B.ofContMDiffSection t (cov.smoothCovariantDerivative σ + (Q.clmApply a).clmApply σ) :=
   A.sobolevDifferentialOperatorAddCLM_ofContMDiffSection B C Q _ _ hs hsr hts a σ
+
+/-- With the zero coefficient `∇_a` is the connection `∇`. -/
+@[simp]
+theorem sobolevCovariantDerivativeAddCLM_zero (h : t + 1 ≤ r)
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (hsr : s ≤ r) (hts : t ≤ s) :
+    cov.sobolevCovariantDerivativeAddCLM A B C Q h hs hsr hts 0 =
+      cov.sobolevCovariantDerivativeCLM A B h := by
+  rw [sobolevCovariantDerivativeAddCLM_def,
+    SquareChartPartition.sobolevDifferentialOperatorAddCLM_zero, sobolevCovariantDerivativeCLM_def]
+
+/-- Applying `∇_a` after lowering the order of the source. -/
+@[simp]
+theorem sobolevCovariantDerivativeAddCLM_inclusion {r' : ℝ} (h : t + 1 ≤ r)
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (hsr : s ≤ r) (hts : t ≤ s) (hrr' : r ≤ r')
+    (a : C.sobolevSpace s) (u : A.sobolevSpace r') :
+    cov.sobolevCovariantDerivativeAddCLM A B C Q h hs hsr hts a (A.inclusion hrr' u) =
+      cov.sobolevCovariantDerivativeAddCLM A B C Q (h.trans hrr') hs (hsr.trans hrr') hts a u :=
+  A.sobolevDifferentialOperatorAddCLM_inclusion B C Q _ _ hs hsr hts hrr' a u
+
+/-- Lowering the order of the target after applying `∇_a`. -/
+@[simp]
+theorem inclusion_sobolevCovariantDerivativeAddCLM {t' : ℝ} (h : t + 1 ≤ r)
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (hsr : s ≤ r) (hts : t ≤ s) (ht't : t' ≤ t)
+    (a : C.sobolevSpace s) (u : A.sobolevSpace r) :
+    B.inclusion ht't (cov.sobolevCovariantDerivativeAddCLM A B C Q h hs hsr hts a u) =
+      cov.sobolevCovariantDerivativeAddCLM A B C Q ((add_le_add_left ht't 1).trans h) hs hsr
+        (ht't.trans hts) a u :=
+  A.inclusion_sobolevDifferentialOperatorAddCLM B C Q _ _ hs hsr hts ht't a u
 
 /-- **Continuous dependence of `∇_a` on the coefficient** `a ∈ H^s(U)`, for the operator norm. -/
 @[fun_prop]
@@ -165,6 +211,19 @@ def sobolevFormalAdjointAddCLM (h : t + 1 ≤ r) (hs : finrank ℝ (CoordinateSp
     (cov.smoothFormalAdjoint_mem_differentialOperators_one (leviCivitaConnection I₀ M))
     (by simpa using h) hs hsr hts a
 
+/-- Unfolding `CovariantDerivative.sobolevFormalAdjointAddCLM` to the operator with a zeroth-order
+term given by the formal adjoint of the connection. -/
+theorem sobolevFormalAdjointAddCLM_def (h : t + 1 ≤ r)
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (hsr : s ≤ r) (hts : t ≤ s)
+    (a : C.sobolevSpace s) :
+    cov.sobolevFormalAdjointAddCLM A B C Q h hs hsr hts a =
+      B.sobolevDifferentialOperatorAddCLM A C
+        ((ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ F V).transposeSection
+          (hilbertSchmidtRiemannianMetric I₀ M ∞ F V) Q)
+        (cov.smoothFormalAdjoint_mem_differentialOperators_one (leviCivitaConnection I₀ M))
+        (by simpa using h) hs hsr hts a :=
+  (rfl)
+
 /-- Expansion of `∇_a*` into the formal adjoint `∇*` on Sobolev spaces and the zeroth-order term. -/
 theorem sobolevFormalAdjointAddCLM_apply (h : t + 1 ≤ r)
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (hsr : s ≤ r) (hts : t ≤ s) (a : C.sobolevSpace s)
@@ -190,6 +249,34 @@ theorem sobolevFormalAdjointAddCLM_ofContMDiffSection (h : t + 1 ≤ r)
             (hilbertSchmidtRiemannianMetric I₀ M ∞ F V) Q).clmApply a).clmApply β) :=
   B.sobolevDifferentialOperatorAddCLM_ofContMDiffSection A C _ _ _ hs hsr hts a β
 
+/-- With the zero coefficient `∇_a*` is the formal adjoint `∇*`. -/
+@[simp]
+theorem sobolevFormalAdjointAddCLM_zero (h : t + 1 ≤ r)
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (hsr : s ≤ r) (hts : t ≤ s) :
+    cov.sobolevFormalAdjointAddCLM A B C Q h hs hsr hts 0 =
+      cov.sobolevFormalAdjointCLM A B (leviCivitaConnection I₀ M) h := by
+  rw [sobolevFormalAdjointAddCLM_def, SquareChartPartition.sobolevDifferentialOperatorAddCLM_zero,
+    sobolevFormalAdjointCLM_def]
+
+/-- Applying `∇_a*` after lowering the order of the source. -/
+@[simp]
+theorem sobolevFormalAdjointAddCLM_inclusion {r' : ℝ} (h : t + 1 ≤ r)
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (hsr : s ≤ r) (hts : t ≤ s) (hrr' : r ≤ r')
+    (a : C.sobolevSpace s) (β : B.sobolevSpace r') :
+    cov.sobolevFormalAdjointAddCLM A B C Q h hs hsr hts a (B.inclusion hrr' β) =
+      cov.sobolevFormalAdjointAddCLM A B C Q (h.trans hrr') hs (hsr.trans hrr') hts a β :=
+  B.sobolevDifferentialOperatorAddCLM_inclusion A C _ _ _ hs hsr hts hrr' a β
+
+/-- Lowering the order of the target after applying `∇_a*`. -/
+@[simp]
+theorem inclusion_sobolevFormalAdjointAddCLM {t' : ℝ} (h : t + 1 ≤ r)
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (hsr : s ≤ r) (hts : t ≤ s) (ht't : t' ≤ t)
+    (a : C.sobolevSpace s) (β : B.sobolevSpace r) :
+    A.inclusion ht't (cov.sobolevFormalAdjointAddCLM A B C Q h hs hsr hts a β) =
+      cov.sobolevFormalAdjointAddCLM A B C Q ((add_le_add_left ht't 1).trans h) hs hsr
+        (ht't.trans hts) a β :=
+  B.inclusion_sobolevDifferentialOperatorAddCLM A C _ _ _ hs hsr hts ht't a β
+
 /-- **Continuous dependence of `∇_a*` on the coefficient** `a ∈ H^s(U)`, for the operator norm. -/
 @[fun_prop]
 theorem continuous_sobolevFormalAdjointAddCLM (h : t + 1 ≤ r)
@@ -206,6 +293,24 @@ private theorem exists_isSectionElliptic_comp :
   simp only [← smoothRoughLaplacian_eq_smoothFormalAdjoint_comp]
   exact ⟨cov.smoothRoughLaplacian_mem_differentialOperators_two _,
     (cov.isSectionLaplaceType_smoothRoughLaplacian _).isSectionElliptic⟩
+
+/-- **The compact comparison for the connection Laplacian.** For `dim M < 2 s` and `a ∈ H^s(U)`,
+`∇_a* ∇_a : H^(s + 1)(V) → H^(s - 1)(V)` differs from `∇* ∇` by a compact operator. The connection
+`∇` need not be metric. -/
+theorem isCompactOperator_sobolevFormalAdjointAddCLM_comp_sub
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (a : C.sobolevSpace s) :
+    IsCompactOperator
+      (cov.sobolevFormalAdjointAddCLM A B C Q (sub_add_cancel s 1).le hs le_rfl (sub_one_lt s).le
+          a ∘L cov.sobolevCovariantDerivativeAddCLM A B C Q (le_refl (s + 1)) hs (lt_add_one s).le
+            le_rfl a -
+        cov.sobolevFormalAdjointCLM A B (leviCivitaConnection I₀ M) (sub_add_cancel s 1).le ∘L
+          cov.sobolevCovariantDerivativeCLM A B (le_refl (s + 1))) := by
+  rw [sobolevFormalAdjointAddCLM_def, sobolevCovariantDerivativeAddCLM_def,
+    sobolevFormalAdjointCLM_def, sobolevCovariantDerivativeCLM_def]
+  exact A.isCompactOperator_comp_sobolevDifferentialOperatorAddCLM_sub B C Q _
+    cov.smoothCovariantDerivative_mem_differentialOperators_one
+    (cov.smoothFormalAdjoint_mem_differentialOperators_one (leviCivitaConnection I₀ M)) hs _ _
+    (lt_add_one s) (sub_one_lt s) a
 
 /-- **The connection Laplacian with coefficients of class `H^s` is Fredholm**, as an operator
 `∇_a* ∇_a : H^(s + 1)(V) → H^(s - 1)(V)`, for `dim M < 2 s`. The connection `∇` need not be
@@ -268,6 +373,55 @@ theorem isTopCompl_range_ker_sobolevCovariantDerivativeAddCLM (hcov : cov.IsMetr
   exact hLe.isTopCompl_range_ker_sobolevDifferentialOperatorAddCLM A B C Q _ _
     hcov.integral_hilbertSchmidt_inner_smoothCovariantDerivative hs (by simp) (by simp)
     (lt_add_one s) (sub_one_lt s) a
+
+/-- **Adjointness of `∇_a` and `∇_a*`.** For a smooth metric connection `∇` and `a ∈ H^s(U)` with
+`dim M < 2 s`, the operators `∇_a : H^r(V) → H^t(T*M ⊗ V)` and `∇_a* : H^r'(T*M ⊗ V) → H^t'(V)`
+are adjoint for the `L²` pairings of Sobolev spaces, for the fibre inner product of `V` and the
+Hilbert–Schmidt metric of `T*M ⊗ V`, whenever these pairings are defined. -/
+theorem sobolevMetricPairing_sobolevFormalAdjointAddCLM [MeasurableSpace M] [BorelSpace M]
+    (hcov : cov.IsMetricCompatible) {r' t' : ℝ} (h : t + 1 ≤ r) (hsr : s ≤ r) (hts : t ≤ s)
+    (h' : t' + 1 ≤ r') (hsr' : s ≤ r') (hts' : t' ≤ s) (h₁ : 0 ≤ t' + r) (h₂ : 0 ≤ r' + t)
+    (β : B.sobolevSpace r') (u : A.sobolevSpace r) :
+    A.sobolevMetricPairing A (ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ F V) h₁
+        (cov.sobolevFormalAdjointAddCLM A B C Q h' hs hsr' hts' a β) u =
+      B.sobolevMetricPairing B (hilbertSchmidtRiemannianMetric I₀ M ∞ F V) h₂ β
+        (cov.sobolevCovariantDerivativeAddCLM A B C Q h hs hsr hts a u) :=
+  A.sobolevMetricPairing_sobolevDifferentialOperatorAddCLM B C Q _ _
+    (fun σ τ ↦ by simpa using hcov.integral_hilbertSchmidt_inner_smoothCovariantDerivative σ τ) hs
+    _ hsr hts _ hsr' hts' h₁ h₂ a β u
+
+/-- **The kernel of the connection Laplacian with coefficients of class `H^s`.** For a smooth metric
+connection `∇` and `dim M < 2 s`, the solutions of `∇_a* ∇_a u = 0` in `H^(s + 1)(V)` are the
+solutions of `∇_a u = 0`. -/
+theorem ker_sobolevFormalAdjointAddCLM_comp (hcov : cov.IsMetricCompatible) :
+    (cov.sobolevFormalAdjointAddCLM A B C Q (sub_add_cancel s 1).le hs le_rfl (sub_one_lt s).le a ∘L
+      cov.sobolevCovariantDerivativeAddCLM A B C Q (le_refl (s + 1)) hs (lt_add_one s).le le_rfl
+        a).ker =
+      (cov.sobolevCovariantDerivativeAddCLM A B C Q (le_refl (s + 1)) hs (lt_add_one s).le le_rfl
+        a).ker := by
+  let : MeasurableSpace M := borel M
+  have : BorelSpace M := ⟨rfl⟩
+  exact A.ker_comp_sobolevDifferentialOperatorAddCLM B C Q _ _
+    (fun σ τ ↦ by simpa using hcov.integral_hilbertSchmidt_inner_smoothCovariantDerivative σ τ) hs
+    (by simp) (by simp) (lt_add_one s).le (sub_one_lt s).le a
+
+/-- **The Fredholm alternative for the connection Laplacian with coefficients of class `H^s`.** For
+a smooth metric connection `∇` and `dim M < 2 s`, the equation `∇_a* ∇_a u = f`, `f ∈ H^(s - 1)(V)`,
+has a solution `u ∈ H^(s + 1)(V)` exactly when `f` pairs to zero with the solutions
+`v ∈ H^(s + 1)(V)` of `∇_a v = 0`. -/
+theorem mem_range_sobolevFormalAdjointAddCLM_comp_iff [MeasurableSpace M] [BorelSpace M]
+    (hcov : cov.IsMetricCompatible) (h₁ : 0 ≤ s - 1 + (s + 1)) {f : A.sobolevSpace (s - 1)} :
+    f ∈ (cov.sobolevFormalAdjointAddCLM A B C Q (sub_add_cancel s 1).le hs le_rfl (sub_one_lt s).le
+        a ∘L cov.sobolevCovariantDerivativeAddCLM A B C Q (le_refl (s + 1)) hs (lt_add_one s).le
+          le_rfl a).range ↔
+      ∀ v ∈ (cov.sobolevCovariantDerivativeAddCLM A B C Q (le_refl (s + 1)) hs (lt_add_one s).le
+          le_rfl a).ker,
+        A.sobolevMetricPairing A (ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ F V) h₁ f v =
+          0 := by
+  obtain ⟨hL, hLe⟩ := cov.exists_isSectionElliptic_comp
+  exact hLe.mem_range_comp_sobolevDifferentialOperatorAddCLM_iff A B C Q _ _
+    hcov.integral_hilbertSchmidt_inner_smoothCovariantDerivative hs (by simp) (by simp)
+    (lt_add_one s) (sub_one_lt s) h₁ a
 
 end IsMetricCompatible
 

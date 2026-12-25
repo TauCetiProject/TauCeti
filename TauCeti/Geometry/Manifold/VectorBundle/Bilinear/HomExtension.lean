@@ -13,8 +13,9 @@ import TauCeti.Topology.VectorBundle.IsNormableSpace
 /-!
 # Extending a bilinear bundle map to homomorphisms in the first variable
 
-A `C^n` fibrewise bilinear map `b : U × V → W` of vector bundles over `M` extends, for every vector
-bundle `T` over `M`, to the fibrewise bilinear map
+Over a complete nontrivially normed field, a `C^n` fibrewise bilinear map `b : U × V → W` of vector
+bundles over `M`, with `U` of finite rank, extends, for every vector bundle `T` of finite rank over
+`M`, to the fibrewise bilinear map
 
 `Hom(T, U) × V → Hom(T, W)`,  `(a, v) ↦ (X ↦ b(a X, v))`.
 
@@ -115,9 +116,10 @@ private theorem contMDiff_homExtensionAux
           b.contMDiff)).clm_bundle_flip)
 
 variable (N T) in
-/-- **The extension of a bilinear bundle map to homomorphisms in its first variable.** For a `C^n`
-fibrewise bilinear map `b : U × V → W` and a vector bundle `T`, the `C^n` fibrewise bilinear map
-`Hom(T, U) × V → Hom(T, W)`, `(a, v) ↦ (X ↦ b(a X, v))`. -/
+/-- **The extension of a bilinear bundle map to homomorphisms in its first variable.** Over a
+complete field, for a `C^n` fibrewise bilinear map `b : U × V → W` with `U` of finite rank and a
+vector bundle `T` of finite rank, the `C^n` fibrewise bilinear map `Hom(T, U) × V → Hom(T, W)`,
+`(a, v) ↦ (X ↦ b(a X, v))`. -/
 def homExtension (b : Cₛ^n⟮I; K →L[𝕜] F →L[𝕜] G, fun x ↦ U x →L[𝕜] V x →L[𝕜] W x⟯) :
     Cₛ^n⟮I; (N →L[𝕜] K) →L[𝕜] F →L[𝕜] N →L[𝕜] G,
       fun x ↦ (T x →L[𝕜] U x) →L[𝕜] V x →L[𝕜] T x →L[𝕜] W x⟯ :=

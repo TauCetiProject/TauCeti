@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.MetricTranspose
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Algebra
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.SobolevPairing
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Basic
+import TauCeti.Analysis.Normed.Operator.Bilinear.DenseRange
 
 /-!
 # Differential operators with a zeroth-order coefficient of Sobolev class
@@ -39,6 +40,9 @@ of the transpose; the general case follows by density, both sides being continuo
 
 * `TauCeti.SquareChartPartition.sobolevDifferentialOperatorAddCLM_ofContMDiffSection`: its value on
   smooth sections, for a smooth coefficient.
+* `TauCeti.SquareChartPartition.sobolevDifferentialOperatorAddCLM_inclusion`,
+  `TauCeti.SquareChartPartition.inclusion_sobolevDifferentialOperatorAddCLM`: compatibility with the
+  inclusions of Sobolev spaces.
 * `TauCeti.SquareChartPartition.continuous_sobolevDifferentialOperatorAddCLM`: continuity in `a`.
 * `TauCeti.SquareChartPartition.sobolevMetricPairing_sobolevDifferentialOperatorAddCLM`: the
   adjointness of `D + Q(a, ·)` and `D' + Qᵗ(a, ·)`.
@@ -61,31 +65,6 @@ open scoped Manifold ContDiff
 universe u
 
 namespace TauCeti
-
-/-- Composing a continuous linear family of operators with fixed operators and adding a fixed
-operator gives a continuous family, for the operator norm. -/
-private theorem continuous_const_add_comp {X Y Y' Z Z' : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y] [NormedAddCommGroup Y']
-    [NormedSpace ℝ Y'] [NormedAddCommGroup Z] [NormedSpace ℝ Z] [NormedAddCommGroup Z']
-    [NormedSpace ℝ Z'] (T : Y →L[ℝ] Z) (P : Z' →L[ℝ] Z) (R : X →L[ℝ] Y' →L[ℝ] Z')
-    (J : Y →L[ℝ] Y') : Continuous fun a ↦ T + P ∘L R a ∘L J :=
-  continuous_const.add (continuous_const.clm_comp (R.continuous.clm_comp continuous_const))
-
-/-- Two families of operators depending continuously on a parameter are adjoint for a pair of
-continuous bilinear forms if they are so for a dense set of parameters and on dense sets of
-vectors. -/
-private theorem adjoint_of_denseRange {P X Y Y' Z α σ τ : Type*} [TopologicalSpace P]
-    [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-    [NormedAddCommGroup Y'] [NormedSpace ℝ Y'] [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    {T : P → X →L[ℝ] Y} {T' : P → Y' →L[ℝ] Z} (hT : Continuous T) (hT' : Continuous T')
-    {βZ : Z →L[ℝ] X →L[ℝ] ℝ} {βY : Y' →L[ℝ] Y →L[ℝ] ℝ} {i : α → P} {j : τ → Y'} {k : σ → X}
-    (hi : DenseRange i) (hj : DenseRange j) (hk : DenseRange k)
-    (h : ∀ a y x, βZ (T' (i a) (j y)) (k x) = βY (j y) (T (i a) (k x))) (a : P) (y : Y') (x : X) :
-    βZ (T' a y) x = βY y (T a x) :=
-  congrFun ((hi.prodMap (hj.prodMap hk)).equalizer
-    (g := fun p : P × Y' × X ↦ βZ (T' p.1 p.2.1) p.2.2)
-    (h := fun p : P × Y' × X ↦ βY p.2.1 (T p.1 p.2.2)) (by fun_prop) (by fun_prop)
-    (funext fun p ↦ h p.1 p.2.1 p.2.2)) (a, y, x)
 
 /-- The operator seminorm on the bounded operators between two Sobolev spaces of sections. This is
 the instance that is found by unification; stating it keeps instance search from looking for
@@ -139,23 +118,6 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
   (Q : Cₛ^∞⟮𝓘(ℝ, E); K →L[ℝ] F →L[ℝ] G, fun x ↦ U x →L[ℝ] V x →L[ℝ] W x⟯)
   {r s t : ℝ}
 
-/-- The bilinear map of `H^s` sections induced by a smooth fibrewise bilinear map `Q`, `n < 2 s`,
-extends the pointwise application of `Q` to smooth sections. -/
-@[simp]
-theorem sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection (hs : finrank ℝ E < 2 * s)
-    (a : Cₛ^∞⟮𝓘(ℝ, E); K, U⟯) (σ : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) :
-    C.sobolevBilinOfFinrankLtTwoMulL A B Q hs (C.ofContMDiffSection s a)
-      (A.ofContMDiffSection s σ) = B.ofContMDiffSection s ((Q.clmApply a).clmApply σ) := by
-  refine B.toDistribution_injective s ?_
-  rw [toDistribution_sobolevBilinOfFinrankLtTwoMulL C A B Q hs
-    (a.contMDiff.continuous.locallyIntegrableSection 𝓘(ℝ, E))
-    (σ.contMDiff.continuous.locallyIntegrableSection 𝓘(ℝ, E))
-    (C.toDistribution_ofContMDiffSection s a) (A.toDistribution_ofContMDiffSection s σ),
-    toDistribution_ofContMDiffSection]
-  congr 1
-  ext x
-  simp
-
 variable {D : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, E); G, W⟯} {m : ℕ}
   (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
     Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m)
@@ -195,13 +157,33 @@ theorem sobolevDifferentialOperatorAddCLM_zero (h : t + m ≤ r) (hs : finrank �
       A.sobolevDifferentialOperatorCLM B hD h := by
   simp [sobolevDifferentialOperatorAddCLM]
 
+/-- Applying `D + Q(a, ·)` after lowering the order of the source. -/
+@[simp]
+theorem sobolevDifferentialOperatorAddCLM_inclusion {r' : ℝ} (h : t + m ≤ r)
+    (hs : finrank ℝ E < 2 * s) (hsr : s ≤ r) (hts : t ≤ s) (hrr' : r ≤ r') (a : C.sobolevSpace s)
+    (u : A.sobolevSpace r') :
+    A.sobolevDifferentialOperatorAddCLM B C Q hD h hs hsr hts a (A.inclusion hrr' u) =
+      A.sobolevDifferentialOperatorAddCLM B C Q hD (h.trans hrr') hs (hsr.trans hrr') hts a u := by
+  simp [sobolevDifferentialOperatorAddCLM_apply]
+
+/-- Lowering the order of the target after applying `D + Q(a, ·)`. -/
+@[simp]
+theorem inclusion_sobolevDifferentialOperatorAddCLM {t' : ℝ} (h : t + m ≤ r)
+    (hs : finrank ℝ E < 2 * s) (hsr : s ≤ r) (hts : t ≤ s) (ht't : t' ≤ t) (a : C.sobolevSpace s)
+    (u : A.sobolevSpace r) :
+    B.inclusion ht't (A.sobolevDifferentialOperatorAddCLM B C Q hD h hs hsr hts a u) =
+      A.sobolevDifferentialOperatorAddCLM B C Q hD ((add_le_add_left ht't m).trans h) hs hsr
+        (ht't.trans hts) a u := by
+  simp [sobolevDifferentialOperatorAddCLM_apply]
+
 /-- **Continuous dependence on the coefficient**: `a ↦ D + Q(a, ·)` is continuous from `H^s(U)` to
 the bounded operators `H^r(V) → H^t(W)`, for the operator norm. -/
 @[fun_prop]
 theorem continuous_sobolevDifferentialOperatorAddCLM (h : t + m ≤ r) (hs : finrank ℝ E < 2 * s)
     (hsr : s ≤ r) (hts : t ≤ s) :
     Continuous (A.sobolevDifferentialOperatorAddCLM B C Q hD h hs hsr hts) :=
-  continuous_const_add_comp _ _ _ _
+  continuous_const.add (continuous_const.clm_comp
+    ((C.sobolevBilinOfFinrankLtTwoMulL A B Q hs).continuous.clm_comp continuous_const))
 
 /-- On smooth sections, for a smooth coefficient, the operator is `σ ↦ D σ + Q(a, σ)`. -/
 @[simp]
@@ -243,7 +225,7 @@ theorem sobolevMetricPairing_sobolevDifferentialOperatorAddCLM
         (g₁.transposeSection g₂ Q) hD' h' hs hsr' hts' a β) u =
       B.sobolevMetricPairing B g₂ h₂ β
         (A.sobolevDifferentialOperatorAddCLM B C Q hD h hs hsr hts a u) := by
-  refine adjoint_of_denseRange
+  refine apply_apply_eq_apply_apply_of_denseRange
     (A.continuous_sobolevDifferentialOperatorAddCLM B C Q hD h hs hsr hts)
     (B.continuous_sobolevDifferentialOperatorAddCLM A C (g₁.transposeSection g₂ Q) hD' h' hs hsr'
       hts') (C.denseRange_ofContMDiffSection s) (B.denseRange_ofContMDiffSection r')
