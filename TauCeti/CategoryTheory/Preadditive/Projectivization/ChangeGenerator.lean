@@ -41,14 +41,11 @@ noncomputable def changeGenerator (T U : C) :
     ModuleCat.{v} (End T)ᵐᵒᵖ ⥤ ModuleCat.{v} (End U)ᵐᵒᵖ :=
   H ((H T).obj U) ⋙ ModuleCat.restrictScalars ((H T).mapEndRingHom U).op
 
-/-- The linear map represented by an element of the changed module. -/
-noncomputable def changeGeneratorHom {T U : C} {N : ModuleCat.{v} (End T)ᵐᵒᵖ}
-    (x : (changeGenerator T U).obj N) : (H T).obj U ⟶ N := x
-
-/-- Every linear map out of `Hom(T,U)` represents a unique element of the changed module. -/
-theorem changeGeneratorHom_bijective (T U : C) (N : ModuleCat.{v} (End T)ᵐᵒᵖ) :
-    Function.Bijective (changeGeneratorHom (T := T) (U := U) (N := N)) :=
-  Function.bijective_id
+/-- Elements of the changed module identify additively with linear maps out of
+`Hom(T,U)`. The inverse constructs an element from its representing linear map. -/
+noncomputable def changeGeneratorHom {T U : C} {N : ModuleCat.{v} (End T)ᵐᵒᵖ} :
+    (changeGenerator T U).obj N ≃+ ((H T).obj U ⟶ N) :=
+  AddEquiv.refl _
 
 /-- Test equality in the changed module on arrows from the original generator. -/
 @[ext]
@@ -62,9 +59,26 @@ theorem changeGenerator_ext {T U : C} {N : ModuleCat.{v} (End T)ᵐᵒᵖ}
 theorem changeGeneratorHom_smul {T U : C} {N : ModuleCat.{v} (End T)ᵐᵒᵖ}
     (r : (End U)ᵐᵒᵖ) (x : (changeGenerator T U).obj N) :
     changeGeneratorHom (r • x) = (H T).map r.unop.asHom ≫ changeGeneratorHom x := by
-  change ((H T).mapEndRingHom U r.unop).asHom ≫ _ = _
-  rw [Functor.mapEndRingHom_apply_asHom]
-  rfl
+  refine (ModuleCat.restrictScalars.smul_def ((H T).mapEndRingHom U).op
+    (M := (H ((H T).obj U)).obj N) r x).trans ?_
+  refine (End.smul_left (r := MulOpposite.op ((H T).mapEndRingHom U r.unop))
+    (f := changeGeneratorHom x)).trans ?_
+  exact congrArg (· ≫ changeGeneratorHom x) ((H T).mapEndRingHom_apply_asHom U r.unop)
+
+private theorem changeGeneratorHom_smul_apply {T U : C} {N : ModuleCat.{v} (End T)ᵐᵒᵖ}
+    (r : (End U)ᵐᵒᵖ) (x : (changeGenerator T U).obj N) (a : T ⟶ U) :
+    changeGeneratorHom (r • x) a = changeGeneratorHom x (a ≫ r.unop.asHom) :=
+  congrArg (fun f ↦ f.hom a) (changeGeneratorHom_smul r x)
+
+private noncomputable def evalAt {T U : C} {N : ModuleCat.{v} (End T)ᵐᵒᵖ}
+    (a : T ⟶ U) : (changeGenerator T U).obj N →+ N :=
+  (LinearMap.evalAddMonoidHom (M := (H T).obj U) a).comp
+    (changeGeneratorHom.trans ModuleCat.homAddEquiv).toAddMonoidHom
+
+private theorem changeGeneratorHom_add_apply {T U : C} {N : ModuleCat.{v} (End T)ᵐᵒᵖ}
+    (x y : (changeGenerator T U).obj N) (a : T ⟶ U) :
+    changeGeneratorHom (x + y) a = changeGeneratorHom x a + changeGeneratorHom y a :=
+  map_add (evalAt a) x y
 
 variable (T U : C)
 
@@ -76,57 +90,77 @@ instance : (changeGenerator T U).Additive := by
 over the opposite endomorphism ring of `U`. -/
 noncomputable def changeGeneratorComparison : H U ⟶ H T ⋙ changeGenerator T U where
   app X := ModuleCat.ofHom (X := U ⟶ X) (Y := (changeGenerator T U).obj ((H T).obj X))
-    { toFun := fun f ↦ (H T).map f
-      map_add' := fun f g ↦ (H T).map_add
+    { toFun := fun f ↦ changeGeneratorHom.symm ((H T).map f)
+      map_add' := by
+        intro f g
+        rw [Functor.map_add, map_add]
       map_smul' := by
         intro r f
-        refine changeGenerator_ext fun a ↦ ?_
-        erw [changeGeneratorHom_smul]
-        exact (Category.assoc a r.unop.asHom f).symm }
+        apply changeGeneratorHom.injective
+        refine Eq.trans ?_ (changeGeneratorHom_smul r _).symm
+        rw [AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply, End.smul_left, Functor.map_comp] }
   naturality X Y g := by
     ext1
     apply LinearMap.ext
     intro f
     exact (H T).map_comp f g
 
-/-- The round trip on an arbitrary module, given by evaluation on composites. -/
+private noncomputable def unitAtArrow {N : ModuleCat.{v} (End T)ᵐᵒᵖ}
+    (x : N) (b : U ⟶ T) : (changeGenerator T U).obj N :=
+  changeGeneratorHom.symm <| ModuleCat.ofHom (X := T ⟶ U) (Y := N)
+    { toFun := fun a ↦ MulOpposite.op (End.of (a ≫ b)) • x
+      map_add' := by
+        intro a a'
+        rw [Preadditive.add_comp]
+        exact add_smul (MulOpposite.op (End.of (a ≫ b))) (MulOpposite.op (End.of (a' ≫ b))) x
+      map_smul' := by
+        intro r a
+        rw [End.smul_left, Category.assoc]
+        exact mul_smul r (MulOpposite.op (End.of (a ≫ b))) x }
+
+private theorem unitAtArrow_apply {N : ModuleCat.{v} (End T)ᵐᵒᵖ}
+    (x : N) (b : U ⟶ T) (a : T ⟶ U) :
+    changeGeneratorHom (unitAtArrow T U x b) a = MulOpposite.op (End.of (a ≫ b)) • x :=
+  rfl
+
+private noncomputable def unitAt {N : ModuleCat.{v} (End T)ᵐᵒᵖ}
+    (x : N) : (changeGenerator U T).obj ((changeGenerator T U).obj N) :=
+  changeGeneratorHom.symm <| ModuleCat.ofHom (X := U ⟶ T) (Y := (changeGenerator T U).obj N)
+    { toFun := unitAtArrow T U x
+      map_add' := by
+        intro b b'
+        refine changeGenerator_ext fun a ↦ ?_
+        simp only [changeGeneratorHom_add_apply, unitAtArrow_apply,
+          Preadditive.comp_add]
+        exact add_smul (MulOpposite.op (End.of (a ≫ b))) (MulOpposite.op (End.of (a ≫ b'))) x
+      map_smul' := by
+        intro r b
+        refine changeGenerator_ext fun a ↦ ?_
+        refine Eq.trans ?_ (changeGeneratorHom_smul_apply r (unitAtArrow T U x b) a).symm
+        rw [End.smul_left, unitAtArrow_apply, unitAtArrow_apply, Category.assoc] }
+
+private theorem unitAt_apply {N : ModuleCat.{v} (End T)ᵐᵒᵖ}
+    (x : N) (b : U ⟶ T) :
+    changeGeneratorHom (unitAt T U x) b = unitAtArrow T U x b :=
+  rfl
+
+/-- The natural map from a module to its round trip through `U`. It sends `x` to
+the function `(b, a) ↦ op (a ≫ b) • x`. -/
 noncomputable def changeGeneratorUnit :
     𝟭 (ModuleCat.{v} (End T)ᵐᵒᵖ) ⟶ changeGenerator T U ⋙ changeGenerator U T where
   app N := ModuleCat.ofHom (X := N) (Y := (changeGenerator U T).obj ((changeGenerator T U).obj N))
-    { toFun := fun x ↦ ModuleCat.ofHom (X := U ⟶ T) (Y := (changeGenerator T U).obj N)
-        { toFun := fun b ↦ ModuleCat.ofHom (X := T ⟶ U) (Y := N)
-            { toFun := fun a ↦ MulOpposite.op (End.of (a ≫ b)) • x
-              map_add' := by
-                intro a a'
-                rw [Preadditive.add_comp]
-                exact add_smul (MulOpposite.op (End.of (a ≫ b)))
-                  (MulOpposite.op (End.of (a' ≫ b))) x
-              map_smul' := by
-                intro r a
-                rw [End.smul_left, Category.assoc]
-                exact mul_smul r (MulOpposite.op (End.of (a ≫ b))) x }
-          map_add' := by
-            intro b b'
-            refine changeGenerator_ext fun a ↦ ?_
-            exact (congrArg (fun f : T ⟶ T ↦ MulOpposite.op (End.of f) • x)
-              (Preadditive.comp_add _ _ _ a b b')).trans
-              (add_smul (MulOpposite.op (End.of (a ≫ b)))
-                (MulOpposite.op (End.of (a ≫ b'))) x)
-          map_smul' := by
-            intro r b
-            refine changeGenerator_ext fun a ↦ ?_
-            erw [changeGeneratorHom_smul]
-            exact congrArg (fun f : T ⟶ T ↦ MulOpposite.op (End.of f) • x)
-              (Category.assoc a r.unop.asHom b).symm }
+    { toFun := unitAt T U
       map_add' := by
         intro x y
         refine changeGenerator_ext fun b ↦ changeGenerator_ext fun a ↦ ?_
-        exact smul_add (MulOpposite.op (End.of (a ≫ b))) x y
+        simp only [changeGeneratorHom_add_apply, unitAt_apply,
+          unitAtArrow_apply, smul_add]
       map_smul' := by
         intro r x
         refine changeGenerator_ext fun b ↦ changeGenerator_ext fun a ↦ ?_
-        erw [changeGeneratorHom_smul]
-        simp only [← mul_smul]
+        refine Eq.trans ?_ (congrArg (fun y ↦ changeGeneratorHom y a)
+          (changeGeneratorHom_smul_apply r (unitAt T U x) b)).symm
+        rw [unitAt_apply, unitAt_apply, unitAtArrow_apply, unitAtArrow_apply, ← mul_smul]
         exact congrArg (fun f : T ⟶ T ↦ MulOpposite.op (End.of f) • x)
           (Category.assoc a b r.unop.asHom) }
   naturality N P f := by
@@ -142,7 +176,7 @@ theorem changeGeneratorHom_map {T U : C} {N P : ModuleCat.{v} (End T)ᵐᵒᵖ}
 
 /-- On an arrow out of `U`, the comparison acts by postcomposition. -/
 @[simp]
-theorem changeGeneratorHom_comparison_app (X : C) (f : U ⟶ X) :
+theorem changeGeneratorHom_changeGeneratorComparison_app (X : C) (f : U ⟶ X) :
     dsimp% changeGeneratorHom ((changeGeneratorComparison T U).app X f) = (H T).map f := (rfl)
 
 /-- Evaluation of the unit on a pair of arrows through the intermediate object. -/
@@ -152,8 +186,8 @@ theorem changeGeneratorUnit_app_apply (N : ModuleCat.{v} (End T)ᵐᵒᵖ) (x : 
     dsimp% changeGeneratorHom (changeGeneratorHom ((changeGeneratorUnit T U).app N x) b) a =
       MulOpposite.op (End.of (a ≫ b)) • x := (rfl)
 
-/-- Applying the two comparisons successively recovers the round trip. -/
-theorem changeGeneratorComparison_comp (X : C) :
+/-- Applying the two comparisons successively recovers the unit map. -/
+theorem changeGeneratorComparison_app_comp_map_app (X : C) :
     (changeGeneratorComparison U T).app X ≫
       (changeGenerator U T).map ((changeGeneratorComparison T U).app X) =
         (changeGeneratorUnit T U).app ((H T).obj X) := by
@@ -162,6 +196,14 @@ theorem changeGeneratorComparison_comp (X : C) :
   exact (Category.assoc a b f).symm
 
 variable {T U}
+
+private theorem smul_changeGeneratorHom_apply {N : ModuleCat.{v} (End T)ᵐᵒᵖ}
+    (x : (changeGenerator T U).obj N) (a c : T ⟶ U) (b : U ⟶ T) :
+    MulOpposite.op (End.of (a ≫ b)) • changeGeneratorHom x c =
+      changeGeneratorHom x (a ≫ b ≫ c) := by
+  refine ((changeGeneratorHom x).hom.map_smul (MulOpposite.op (End.of (a ≫ b))) c).symm.trans ?_
+  exact congrArg (fun f ↦ changeGeneratorHom x f)
+    ((End.smul_left (r := MulOpposite.op (End.of (a ≫ b))) (f := c)).trans (Category.assoc a b c))
 
 private theorem roundTrip_apply {N : ModuleCat.{v} (End T)ᵐᵒᵖ}
     (z : (changeGenerator U T).obj ((changeGenerator T U).obj N))
@@ -173,13 +215,11 @@ private theorem roundTrip_apply {N : ModuleCat.{v} (End T)ᵐᵒᵖ}
   rw [changeGeneratorHom_smul] at h
   rw [← Category.assoc]
   refine Eq.trans ?_ (congrArg (fun y ↦ y.hom a) h.symm)
-  refine Eq.trans ((changeGeneratorHom (changeGeneratorHom z d)).hom.map_smul
-    (MulOpposite.op (End.of (a ≫ b))) c).symm ?_
-  exact congrArg (fun f ↦ changeGeneratorHom (changeGeneratorHom z d) f) (Category.assoc a b c)
+  exact smul_changeGeneratorHom_apply _ a c b
 
 variable [HasFiniteBiproducts C]
 
-/-- The round trip is invertible as soon as the original generator is in the
+/-- The unit map is invertible as soon as the original generator is in the
 additive closure of the intermediate one. -/
 theorem isIso_changeGeneratorUnit (hT : additiveClosure U T) :
     IsIso (changeGeneratorUnit T U) := by
@@ -189,7 +229,8 @@ theorem isIso_changeGeneratorUnit (hT : additiveClosure U T) :
   rw [ConcreteCategory.isIso_iff_bijective, Function.bijective_iff_has_inverse]
   refine ⟨fun z ↦ ∑ i, changeGeneratorHom (changeGeneratorHom z (b i)) (a i), ?_, ?_⟩
   · intro x
-    change ∑ i, MulOpposite.op (End.of (a i ≫ b i)) • x = x
+    refine (Finset.sum_congr rfl fun i _ ↦
+      changeGeneratorUnit_app_apply T U N x (b i) (a i)).trans ?_
     rw [← Finset.sum_smul]
     have h : ∑ i, MulOpposite.op (End.of (a i ≫ b i)) = (1 : (End T)ᵐᵒᵖ) := by
       apply MulOpposite.unop_injective
@@ -198,21 +239,16 @@ theorem isIso_changeGeneratorUnit (hT : additiveClosure U T) :
     rw [h, one_smul]
   · intro z
     refine changeGenerator_ext fun d ↦ changeGenerator_ext fun c ↦ ?_
-    change MulOpposite.op (End.of (c ≫ d)) •
-      (∑ i, changeGeneratorHom (changeGeneratorHom z (b i)) (a i)) =
-      changeGeneratorHom (changeGeneratorHom z d) c
+    rw [changeGeneratorUnit_app_apply]
     rw [Finset.smul_sum]
     simp_rw [roundTrip_apply]
-    let ev : (U ⟶ T) →+ N :=
-      { toFun := fun f ↦ changeGeneratorHom (changeGeneratorHom z f) c
-        map_zero' := congrArg (fun y ↦ changeGeneratorHom y c)
-          (map_zero (changeGeneratorHom z).hom)
-        map_add' := fun f g ↦ congrArg (fun y ↦ changeGeneratorHom y c)
-          (map_add (changeGeneratorHom z).hom f g) }
-    change ∑ i, ev (d ≫ a i ≫ b i) = ev d
-    rw [← map_sum, ← Preadditive.comp_sum, hab, Category.comp_id]
+    let ev : (U ⟶ T) →+ N := (evalAt c).comp (changeGeneratorHom z).hom.toAddMonoidHom
+    refine (map_sum ev (fun i ↦ d ≫ a i ≫ b i) Finset.univ).symm.trans ?_
+    rw [← Preadditive.comp_sum, hab, Category.comp_id]
+    rfl
 
-/-- The comparison is invertible on every object, with no restriction on its target. -/
+/-- If `U` belongs to the additive closure of `T`, the comparison is invertible at every
+object `X`, including those outside the closure. -/
 theorem isIso_changeGeneratorComparison (hU : additiveClosure T U) :
     IsIso (changeGeneratorComparison T U) := by
   rw [NatTrans.isIso_iff_isIso_app]
@@ -227,7 +263,7 @@ noncomputable def changeGeneratorIso (hU : additiveClosure T U) :
   have := isIso_changeGeneratorComparison hU
   asIso (changeGeneratorComparison T U)
 
-/-- The comparison sends an arrow to postcomposition with it. -/
+/-- The forward components of `changeGeneratorIso` are those of `changeGeneratorComparison`. -/
 @[simp]
 theorem changeGeneratorIso_hom_app (hU : additiveClosure T U) (X : C) :
     (changeGeneratorIso hU).hom.app X = (changeGeneratorComparison T U).app X := (rfl)
@@ -252,19 +288,22 @@ noncomputable def changeGeneratorEquivalence
     refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
     refine changeGenerator_ext fun a ↦ changeGenerator_ext fun b ↦ ?_
     refine changeGenerator_ext fun c ↦ ?_
-    change MulOpposite.op (End.of (c ≫ b)) • changeGeneratorHom x a =
-      changeGeneratorHom (MulOpposite.op (End.of (b ≫ a)) • x) c
-    rw [changeGeneratorHom_smul]
-    exact ((changeGeneratorHom x).hom.map_smul (MulOpposite.op (End.of (c ≫ b))) a).symm.trans
-      (congrArg (fun f ↦ changeGeneratorHom x f) (Category.assoc c b a))
+    have h := changeGeneratorHom_map ((changeGeneratorUnit T U).app N) x
+    refine (congrArg (fun y ↦ changeGeneratorHom (changeGeneratorHom (y.hom a) b) c) h).trans ?_
+    refine (changeGeneratorUnit_app_apply T U N (changeGeneratorHom x a) b c).trans ?_
+    refine (smul_changeGeneratorHom_apply x c a b).trans ?_
+    refine (changeGeneratorHom_smul_apply (MulOpposite.op (End.of (b ≫ a))) x c).symm.trans ?_
+    exact congrArg (fun y ↦ changeGeneratorHom y c)
+      (changeGeneratorUnit_app_apply U T _ x a b).symm
 
 /-- The two comparison isomorphisms compose to the unit on `Hom(T,X)`. -/
-theorem changeGeneratorIso_comp_unit (hT : additiveClosure U T) (hU : additiveClosure T U)
+theorem changeGeneratorIso_hom_app_comp_inverse_map
+    (hT : additiveClosure U T) (hU : additiveClosure T U)
     (X : C) :
     (changeGeneratorIso hT).hom.app X ≫
       (changeGeneratorEquivalence hT hU).inverse.map ((changeGeneratorIso hU).hom.app X) =
         (changeGeneratorEquivalence hT hU).unitIso.hom.app ((H T).obj X) :=
-  changeGeneratorComparison_comp T U X
+  changeGeneratorComparison_app_comp_map_app T U X
 
 /-- The counit cancels the two comparisons on `Hom(U,X)`. -/
 @[reassoc]
@@ -274,8 +313,8 @@ theorem changeGeneratorIso_comp_counit (hT : additiveClosure U T) (hU : additive
       (changeGeneratorEquivalence hT hU).functor.map ((changeGeneratorIso hT).hom.app X) ≫
         (changeGeneratorEquivalence hT hU).counitIso.hom.app ((H U).obj X) =
           𝟙 ((H U).obj X) := by
-  erw [← Category.assoc]
+  refine (Category.assoc _ _ _).symm.trans ?_
   apply (Iso.comp_hom_eq_id ((changeGeneratorEquivalence hT hU).counitIso.app _)).2
-  exact changeGeneratorIso_comp_unit hU hT X
+  exact changeGeneratorIso_hom_app_comp_inverse_map hU hT X
 
 end TauCeti
