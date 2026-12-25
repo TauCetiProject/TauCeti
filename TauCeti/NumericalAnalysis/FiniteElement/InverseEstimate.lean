@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
@@ -13,7 +14,9 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Measure.Hausdorff
+import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 
 /-!
 # Local inverse estimates and discrete trace inequalities on shape-regular cells
@@ -303,5 +306,38 @@ theorem exists_discrete_trace {d : ℕ} [NeZero d] (k : ℕ) {p : ℝ≥0∞} (h
         rw [Real.mul_rpow (by positivity) (by positivity), Real.inv_rpow hh.le,
           Real.rpow_neg hh.le]
         ring
+
+/-- The squared L² discrete trace inequality with Euclidean surface measure. The diameter
+on the left is that of the whole cell, even for a facet of smaller diameter. -/
+theorem exists_cellDiam_mul_setIntegral_sq_le {d : ℕ} [NeZero d] (k : ℕ) (σ : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d,
+      K.cellDiam ≤ σ * K.cellInball → ∀ f ∈ polynomialsDegLE (Fin d) k, ∀ i : Fin (d + 1),
+        K.cellDiam * (∫ x in (K.faceOpposite i).closedInterior, f x ^ 2 ∂μHE[d - 1]) ≤
+          C ^ 2 * ∫ x in K.closedInterior, f x ^ 2 := by
+  obtain ⟨B, hB, htrace⟩ := exists_discrete_trace (d := d) k (p := 2) one_le_two σ
+  let a := Measure.addHaarScalarFactor (volume : Measure (EuclideanSpace ℝ (Fin (d - 1))))
+    μH[((d - 1 : ℕ) : ℝ)]
+  refine ⟨Real.sqrt a * B, by positivity, fun K hK f hf i ↦ ?_⟩
+  have hc := (contDiff_of_mem_polynomialsDegLE (n := 0) hf).continuous
+  have hmem := K.memLp_euclideanHausdorffMeasure_of_mem_polynomialsDegLE hf (ENNReal.ofReal 2)
+  rw [EuclideanSpace.euclideanHausdorffMeasure_eq_volume] at hmem
+  have ht := htrace K hK f hf i
+  rw [← Nat.cast_pred (NeZero.pos d)] at ht
+  have hd := K.cellDiam_pos
+  have hsq := integral_rpow_le_mul_integral_rpow_of_eLpNorm_le
+    (μ := μH[((d - 1 : ℕ) : ℝ)].restrict (K.faceOpposite i).closedInterior)
+    (u := fun x ↦ ‖f x‖) (c := B * K.cellDiam ^ (-(2 : ℝ≥0∞)⁻¹.toReal))
+    zero_lt_two (by positivity) (ae_of_all _ fun x ↦ norm_nonneg _)
+    (ae_of_all _ fun x ↦ norm_nonneg _) hmem.norm
+    (by simpa only [ENNReal.ofReal_ofNat, eLpNorm_norm f hc.aestronglyMeasurable] using ht)
+  simp only [Real.rpow_two, Real.norm_eq_abs, sq_abs] at hsq
+  rw [mul_pow, ← Real.rpow_mul_natCast hd.le] at hsq
+  norm_num [ENNReal.toReal_inv, Real.rpow_neg_one] at hsq
+  simp only [Measure.euclideanHausdorffMeasure_def, Measure.restrict_smul,
+    integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
+  rw [mul_pow, Real.sq_sqrt (by positivity)]
+  refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hsq
+    (NNReal.coe_nonneg a)) hd.le).trans_eq ?_
+  field_simp
 
 end TauCeti

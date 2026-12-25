@@ -18,8 +18,9 @@ in the representation; for example, this applies to representations on finite pr
 modules.
 -/
 
-/- The constructions below use Mathlib's `Representation.dual`, `LinearMap.dualMap`,
-and `Module.evalEquiv` for the contragredient action, transpose, and double-dual evaluation. -/
+/- The constructions below use Mathlib's `Representation.dual` and `LinearMap.dualMap` for the
+contragredient action and the transpose, and `Representation.dualDualEquiv`, built from Mathlib's
+`Module.evalEquiv`, for double-dual evaluation. -/
 
 public section
 
@@ -66,7 +67,7 @@ theorem dualMap_eqToHom {V W : Rep.{w} R G} (h : V = W) :
 /-- Evaluation identifies a representation on a reflexive module with its double dual. -/
 noncomputable def doubleDualIso (V : Rep.{max u w} R G) [Module.IsReflexive R V] :
     V ≅ V.dual.dual :=
-  Rep.mkIso (Representation.dualDualEquiv V.ρ)
+  Rep.mkIso V.ρ.dualDualEquiv
 
 @[simp]
 theorem doubleDualIso_hom_apply (V : Rep.{max u w} R G) [Module.IsReflexive R V]

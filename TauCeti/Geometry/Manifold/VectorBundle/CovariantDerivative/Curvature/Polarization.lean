@@ -288,10 +288,12 @@ open CovariantDerivative in
 has constant sectional curvature `κ`. -/
 theorem isConstantCurvatureTensor_iff_hasConstantSectionalCurvature (κ : ℝ) :
     letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-    g.IsConstantCurvatureTensor κ ↔ (leviCivitaConnection I M).HasConstantSectionalCurvature
-      (isMetricCompatible_leviCivitaConnection I) κ := by
+    g.IsConstantCurvatureTensor κ ↔
+      (CovariantDerivative.leviCivitaConnection I M).HasConstantSectionalCurvature
+        (isMetricCompatible_leviCivitaConnection I) κ := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-  rw [hasConstantSectionalCurvature_iff_isConstantCurvatureTensor (leviCivitaConnection I M)
+  rw [hasConstantSectionalCurvature_iff_isConstantCurvatureTensor
+    (CovariantDerivative.leviCivitaConnection I M)
       (isMetricCompatible_leviCivitaConnection I) (torsion_leviCivitaConnection_eq_zero I) κ,
     RiemannianMetric.isConstantCurvatureTensor_iff, g.isConstantCurvatureTensor_iff]
 

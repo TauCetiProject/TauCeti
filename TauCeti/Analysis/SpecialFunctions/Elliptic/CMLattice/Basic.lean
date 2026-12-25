@@ -181,6 +181,27 @@ theorem exists_cmOmega_eq_complexGenerator_add_natCast (hd : Odd d) :
   rw [← sub_add_cancel (cmOmega d) ((d + 1) / 2 : ℕ), ← complexGenerator_eq_cmOmega_sub hd]
   exact add_mem (QuadraticOrder.complexGenerator_mem_complexOrder _ _ _) (natCast_mem _ _)
 
+/-- Every element of `ℚ(√-d)` has, under `cmEmbedding d`, a nonzero integer multiple in any
+subring of `ℂ` containing `ω`: clear denominators in `ℤ[√-d]` and write `√-d = 2 ω - 1`. -/
+theorem exists_intCast_mul_cmEmbedding_mem {A : Subalgebra ℤ ℂ} (hω : cmOmega d ∈ A)
+    (x : QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0) :
+    ∃ n : ℤ, n ≠ 0 ∧ (n : ℂ) * cmEmbedding d x ∈ A := by
+  obtain ⟨n, hn, w, hw⟩ := QuadraticAlgebra.Int.exists_nat_smul_mem (a := -(d : ℤ)) (b := 0) x
+  refine ⟨n, by exact_mod_cast hn.ne', ?_⟩
+  -- Transport `n • x = w` along `cmEmbedding d`, then evaluate the embedding at `w`.
+  have h_map := congrArg (cmEmbedding d) hw
+  rw [map_nsmul, nsmul_eq_mul] at h_map
+  have h_sqrt : -((((-d : ℤ) : ℚ) : ℝ)) = d := by push_cast; ring
+  have h_eq : ((n : ℤ) : ℂ) * cmEmbedding d x =
+      ((w.re - w.im : ℤ) : ℂ) + ((2 * w.im : ℤ) : ℂ) * cmOmega d := by
+    rw [Int.cast_natCast, ← h_map]
+    simp only [cmEmbedding_apply, QuadraticAlgebra.complexEmbedding_apply, h_sqrt, cmOmega_def,
+      QuadraticAlgebra.Int.re_algebraMap, QuadraticAlgebra.Int.im_algebraMap]
+    push_cast
+    ring
+  rw [h_eq]
+  exact add_mem (Subalgebra.intCast_mem _ _) (mul_mem (Subalgebra.intCast_mem _ _) hω)
+
 end TauCeti
 
 namespace PeriodPair

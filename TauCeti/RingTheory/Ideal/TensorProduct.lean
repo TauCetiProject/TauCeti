@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.RingTheory.Ideal.Maps
 
 import Mathlib.RingTheory.TensorProduct.DirectLimitFG
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -38,10 +39,11 @@ For an ideal `I` and a module `M` over a commutative ring `R`, injectivity of `I
 the vanishing of `Tor₁(R ⧸ I, M)`; over a commutative semiring only the injectivity is meaningful.
 `Ideal.sup_subtype_rTensor_injective` propagates it from `I` and `J` to `I ⊔ J`,
 provided `I M ∩ J M = (I ⊓ J) M`. For an `M`-regular element `x` it holds for the ideal `(x)`
-(`IsSMulRegular.span_singleton_subtype_rTensor_injective`). For a flat module `M` it holds for
-every ideal. Whenever it holds, multiplication identifies `I ⊗[R] M` with the submodule `I M`
-(`Ideal.tensorEquivSMulTop`): a bilinear map `B` on `I × M` gives a map on `I M` with
-`a • x ↦ B a x`.
+(`IsSMulRegular.span_singleton_subtype_rTensor_injective`), for instance if `M` is an `R`-algebra in
+which `x` is a nonzerodivisor (`Ideal.span_singleton_subtype_lTensor_injective`). For a flat module
+`M` it holds for every ideal. Whenever it holds, multiplication identifies `I ⊗[R] M` with the
+submodule `I M` (`Ideal.tensorEquivSMulTop`): a bilinear map `B` on `I × M` gives a map on `I M`
+with `a • x ↦ B a x`.
 
 Along a flat ring map `R → S` the base change `S ⊗[R] I` is the extended ideal `I S`
 (`Ideal.liftBaseChange_idealMap_bijective`), so the fibres of `I` and `I S` at a field-valued point
@@ -373,6 +375,16 @@ namespace Ideal
 
 variable {R S F : Type*} [CommRing R] [CommRing S] [Algebra R S] [Field F] [Algebra R F]
   [Algebra S F] [IsScalarTower R S F]
+
+/-- If the image of `x : R` in an `R`-algebra `S` is a nonzerodivisor, the map
+`S ⊗[R] (x) → S ⊗[R] R` is injective, that is, `Tor₁ᴿ(S, R ⧸ (x)) = 0`. -/
+theorem span_singleton_subtype_lTensor_injective {x : R}
+    (hx : algebraMap R S x ∈ nonZeroDivisors S) :
+    Function.Injective ((span {x}).subtype.lTensor S) :=
+  (LinearMap.lTensor_inj_iff_rTensor_inj _ _).2
+    (IsSMulRegular.span_singleton_subtype_rTensor_injective
+      ((isSMulRegular_algebraMap_iff S).1
+        ((TauCeti.isSMulRegular_iff_mem_nonZeroDivisors _).2 hx)))
 
 /-- Along a flat ring map `R → S`, the fibre of the extended ideal `I S` at a field-valued point
 `S → F` has the same dimension as the fibre of `I`: by flatness, `S ⊗[R] I` is `I S`. The
