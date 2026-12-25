@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.SquareRoot.Basic
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.OfLinearPMap
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.Representation
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Constructions
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.AdjointComp
 

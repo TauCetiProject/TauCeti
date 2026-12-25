@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.RealForm
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.SquareRoot.Real
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.OfLinearPMap
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.Representation
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Constructions
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.AdjointComp
 
@@ -34,8 +33,8 @@ in `TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.SquareRoot`.
 * `TauCeti.SemiboundedForm.form_eq_inner_realSqrtPosPart_subScalar` and
   `TauCeti.SemiboundedForm.norm_sq_realSqrtPosPart_subScalar`: the form and its diagonal in terms
   of the square root.
-* `TauCeti.SemiboundedForm.mem_domain_iff_mem_domain_sqrtPosPart_complexifyL2`: the form domain
-  inside the domain of the complex square root.
+* `TauCeti.SemiboundedForm.mem_domain_iff_mem_domain_sqrtPosPart_subScalar_complexifyL2`: the form
+  domain inside the domain of the complex square root.
 
 ## References
 
@@ -134,7 +133,8 @@ theorem norm_sq_realSqrtPosPart_subScalar (hγ : q.IsLowerBound γ) (u : q.domai
 /-- **The real form domain inside the complex one**: `x` lies in the domain of a closed form with
 lower bound `γ` that represents `A` exactly when it lies, as a vector of the Hilbert
 complexification, in the domain of `(A_ℂ - γ) ^ (1 / 2)`. -/
-theorem mem_domain_iff_mem_domain_sqrtPosPart_complexifyL2 (hγ : q.IsLowerBound γ) {x : H} :
+theorem mem_domain_iff_mem_domain_sqrtPosPart_subScalar_complexifyL2 (hγ : q.IsLowerBound γ)
+    {x : H} :
     x ∈ q.domain ↔ complexificationOfRealₗᵢ H x ∈
       (((q.operator hd).complexifyL2.subScalar (γ : ℂ)).sqrtPosPart
         ((q.isSelfAdjoint_operator hd hq).complexifyL2_linearPMap.subScalar_ofReal γ)).domain := by
