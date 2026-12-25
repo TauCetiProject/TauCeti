@@ -24,7 +24,8 @@ law of local prices of tensors over a valued field, written with logarithms to b
 
 ## Main results
 
-* `TauCeti.softMax_of_nonpos`, `TauCeti.softMax_of_pos`: the two cases of the definition;
+* `TauCeti.softMax_of_nonpos`, `TauCeti.softMax_of_pos`: the two cases of the definition, with
+  `TauCeti.softMax_zero` for `w = 0`;
   `TauCeti.softMax_coe_of_nonpos`, `TauCeti.softMax_coe_of_pos` are their forms for nonempty
   families of reals.
 * `TauCeti.softMax_eq_bot_iff`: the soft maximum is `⊥` exactly when every entry is.
@@ -161,6 +162,10 @@ private lemma twoPow_softMax (hw : 0 < w) (c : ι → WithBot ℝ) :
 theorem softMax_of_nonpos (hw : w ≤ 0) (c : ι → WithBot ℝ) : softMax w c = univ.sup c := by
   rw [softMax, ite_eq_right hw.not_gt]
 
+/-- For `w = 0` the soft maximum is the maximum. -/
+@[simp] theorem softMax_zero (c : ι → WithBot ℝ) : softMax 0 c = univ.sup c :=
+  softMax_of_nonpos le_rfl c
+
 /-- For `w ≤ 0` the soft maximum of a nonempty family of reals is its maximum. -/
 theorem softMax_coe_of_nonpos [Nonempty ι] (hw : w ≤ 0) (c : ι → ℝ) :
     softMax w (fun i => (c i : WithBot ℝ)) = ((univ.sup' univ_nonempty c : ℝ) : WithBot ℝ) := by
@@ -241,12 +246,8 @@ private lemma exists_sup_eq_and_softMax_eq_softMaximum (hw : 0 < w) (c : ι → 
       univ.sup c = ((univ.sup' univ_nonempty x : ℝ) : WithBot ℝ) ∧
         softMax w c = ((softMaximum (Real.log 2 / w) x : ℝ) : WithBot ℝ) := by
   refine ⟨WithLp.toLp 2 fun i => (c i).unbot i.property, ?_, ?_⟩
-  · rw [coe_sup']
-    refine le_antisymm (Finset.sup_le fun i _ => ?_)
-      (Finset.sup_le fun i _ => by simpa using le_sup (f := c) (mem_univ i.val))
-    by_cases hi : c i = ⊥
-    · simp [hi]
-    · exact le_sup_of_le (mem_univ ⟨i, hi⟩) (by simp)
+  · -- The maximum is the soft maximum for `w = 0`, so entries `⊥` may be dropped from it.
+    rw [← softMax_zero c, ← softMax_coe_unbot 0 c, softMax_coe_of_nonpos le_rfl]
   · rw [← softMax_coe_unbot w c, softMax_coe_eq_softMaximum hw]
 
 /-- The maximum is at most the soft maximum. -/
@@ -268,7 +269,7 @@ entries. -/
 theorem softMax_le_sup_add_mul_logb_card (hw : 0 ≤ w) (c : ι → WithBot ℝ) :
     softMax w c ≤ univ.sup c + ((w * Real.logb 2 (Fintype.card ι) : ℝ) : WithBot ℝ) := by
   rcases hw.eq_or_lt with rfl | hw
-  · simp [softMax_of_nonpos le_rfl]
+  · simp
   rcases isEmpty_or_nonempty {i // c i ≠ ⊥} with hc | _
   · rw [softMax_eq_bot_iff.2 (by simpa [isEmpty_subtype] using hc)]
     exact bot_le
@@ -350,23 +351,19 @@ theorem softMax_mono_left (c : ι → WithBot ℝ) : Monotone fun w => softMax w
 /-- Homogeneity: for `l ≥ 0`, scaling `w` and every entry by `l` scales the soft maximum by `l`. -/
 theorem softMax_mul_map {l : ℝ} (hl : 0 ≤ l) (w : ℝ) (c : ι → WithBot ℝ) :
     softMax (l * w) (fun i => (c i).map (l * ·)) = (softMax w c).map (l * ·) := by
+  have hsup : univ.sup (fun i => (c i).map (l * ·)) = (univ.sup c).map (l * ·) :=
+    (Finset.apply_sup_eq_sup_comp_of_linearOrder (WithBot.map (l * ·))
+      (WithBot.monotone_map_iff.2 (monotone_mul_left_of_nonneg hl)) (WithBot.map_bot _)).symm
+  rcases le_or_gt w 0 with hw | hw
+  · rw [softMax_of_nonpos hw, softMax_of_nonpos (mul_nonpos_of_nonneg_of_nonpos hl hw), hsup]
   rcases hl.eq_or_lt with rfl | hl
   · -- For `l = 0` both sides are `⊥` if every entry is `⊥`, and `0` otherwise.
-    rw [zero_mul, softMax_of_nonpos le_rfl]
+    rw [zero_mul, softMax_zero, hsup, ← softMax_zero c]
     by_cases hc : ∀ i, c i = ⊥
-    · simp [hc, softMax_eq_bot_iff.2 hc]
-    push Not at hc
-    obtain ⟨j, hj⟩ := hc
-    obtain ⟨x, hx⟩ := WithBot.ne_bot_iff_exists.1 (mt softMax_eq_bot_iff.1 fun h => hj (h j))
-    obtain ⟨y, hy⟩ := WithBot.ne_bot_iff_exists.1 hj
-    rw [← hx, WithBot.map_coe, zero_mul]
-    refine le_antisymm (Finset.sup_le fun i _ => ?_)
-      ((le_sup (f := fun i => (c i).map (0 * ·)) (mem_univ j)).trans' (by simp [← hy]))
-    induction c i using WithBot.recBotCoe <;> simp
-  rcases le_or_gt w 0 with hw | hw
-  · rw [softMax_of_nonpos hw, softMax_of_nonpos (mul_nonpos_of_nonneg_of_nonpos hl.le hw)]
-    exact (Finset.apply_sup_eq_sup_comp_of_linearOrder (WithBot.map (l * ·))
-      (WithBot.monotone_map_iff.2 (strictMono_mul_left_of_pos hl).monotone) rfl).symm
+    · rw [softMax_eq_bot_iff.2 hc, softMax_eq_bot_iff.2 hc]
+    obtain ⟨x, hx⟩ := WithBot.ne_bot_iff_exists.1 (mt (softMax_eq_bot_iff (w := 0)).1 hc)
+    obtain ⟨y, hy⟩ := WithBot.ne_bot_iff_exists.1 (mt (softMax_eq_bot_iff (w := w)).1 hc)
+    rw [← hx, ← hy, WithBot.map_coe, WithBot.map_coe, zero_mul, zero_mul]
   rw [softMax_of_pos' (mul_pos hl hw), softMax_of_pos' hw]
   simp_rw [twoPow_map_mul hl]
   split_ifs
@@ -401,7 +398,7 @@ number of entries, for `w ≥ 0`. -/
 theorem softMax_const [Nonempty ι] (hw : 0 ≤ w) (a : WithBot ℝ) :
     softMax w (fun _ : ι => a) = a + ((w * Real.logb 2 (Fintype.card ι) : ℝ) : WithBot ℝ) := by
   rcases hw.eq_or_lt with rfl | hw
-  · simp [softMax_of_nonpos le_rfl, sup_const univ_nonempty]
+  · simp [sup_const univ_nonempty]
   induction a using WithBot.recBotCoe with
   | bot => simp
   | coe a =>
