@@ -54,8 +54,6 @@ lattices form a multiplicative sequence.
 * `TauCeti.PartitionIncidence.isMultiplicativeWith_zeta` and
   `TauCeti.PartitionIncidence.isMultiplicativeWith_one`: the zeta functions are multiplicative with
   the constant `1`, and the identity is multiplicative with `n ↦ [n = 1]`.
-* `TauCeti.PartitionIncidence.IsMultiplicativeWith.mul_apply_bot_top_eq_sum`: the values of a
-  convolution at `(⊥, ⊤)` for `n ≠ 0`.
 * `TauCeti.PartitionIncidence.IsMultiplicativeWith.mul`: the convolution of multiplicative
   sequences is multiplicative, with the composition law above.
 * `TauCeti.PartitionIncidence.IsMultiplicativeWith.isUnit_iff`: a sequence multiplicative with `f`
@@ -77,13 +75,13 @@ lattices form a multiplicative sequence.
   and `IsPartitionMultiplicative` in `EnumerativeCombinatorics/Definitions.lean`, and
   `IsPartitionMultiplicativeWith.apply_bot`, `IsPartitionMultiplicativeWith.apply_top`,
   `IsPartitionMultiplicativeWith.apply_bot_top`, `IsPartitionMultiplicativeWith.eq`,
-  `multiplicativeOfFun`, `isPartitionMultiplicativeWith_zeta`, `isPartitionMultiplicativeWith_one`
-  and `mul_apply_bot_top_eq_sum` in
+  `multiplicativeOfFun`, `isPartitionMultiplicativeWith_zeta` and
+  `isPartitionMultiplicativeWith_one` in
   `EnumerativeCombinatorics/ExponentialFormula/MultiplicativeFunction.lean`. The proof of the
-  composition law follows `blockWeight`, `apply_mul_apply_eq_prod_blockWeight` and
-  `isPartitionMultiplicativeWith_mul`, and the proof that inverses are multiplicative follows
-  `multiplicativeInvFun`, `sum_eq_apply_bot_add` and `isPartitionMultiplicative_inv`, in the same
-  file.
+  composition law follows `mul_apply_bot_top_eq_sum`, `blockWeight`,
+  `apply_mul_apply_eq_prod_blockWeight` and `isPartitionMultiplicativeWith_mul`, and the proof
+  that inverses are multiplicative follows `multiplicativeInvFun`, `sum_eq_apply_bot_add` and
+  `isPartitionMultiplicative_inv`, in the same file.
 -/
 
 public section
@@ -216,16 +214,6 @@ theorem isMultiplicativeWith_one :
     exact propext (Finpartition.eq_iff_forall_card_filter_le_eq_one h)
 
 end CommMonoidWithZero
-
-/-- For `n ≠ 0`, the value at `(⊥, ⊤)` of the convolution of two multiplicative sequences, as a sum
-over all set partitions of `Fin n`. -/
-theorem IsMultiplicativeWith.mul_apply_bot_top_eq_sum [CommSemiring R]
-    {F G : PartitionIncidence R} {f g : ℕ → R} {n : ℕ} (hF : F.IsMultiplicativeWith f)
-    (hG : G.IsMultiplicativeWith g) (hn : n ≠ 0) :
-    (F * G) n ⊥ ⊤ =
-      ∑ π : Finpartition (univ : Finset (Fin n)), g #π.parts * ∏ B ∈ π.parts, f #B := by
-  rw [Pi.mul_apply, IncidenceAlgebra.mul_apply, Icc_bot, Iic_top]
-  exact sum_congr rfl fun π _ ↦ by rw [hF.apply_bot, hG.apply_top hn, mul_comm]
 
 section CommSemiring
 
