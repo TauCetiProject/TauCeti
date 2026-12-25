@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Commensurable
+public import TauCeti.GroupTheory.DoubleCoset.Orbits
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 import Mathlib.Tactic.Group
 import TauCeti.Algebra.Group.Subgroup.Pointwise
@@ -54,6 +55,10 @@ facts about compact open subgroups of `G(𝔸_{K,f})`.
   finite index in the group of a compact level.
 * `TauCeti.AdelicPoints.commensurable_levelArithmetic`: the groups of two compact open levels are
   commensurable.
+* The rational points act on `G(𝔸_{K,f})` and on `G(𝔸_{K,f}) ⧸ U` by left multiplication through
+  the diagonal. The stabilizer of the coset `x U` is `Γ_{x,U}`
+  (`TauCeti.AdelicPoints.stabilizer_mk`), and the orbits are the double cosets
+  `G(K)\G(𝔸_{K,f})/U` (`TauCeti.AdelicPoints.doubleCosetEquivOrbitRelQuotient`).
 
 ## References
 
@@ -172,5 +177,69 @@ theorem commensurable_levelArithmetic (x x' : FiniteAdelicPoints R K H)
     ((Subgroup.isOpen_map_conj_iff x).mpr hUo)
     (TauCeti.map_conj_eq_conj_smul x' U' ▸ Subgroup.isCompact_conj_smul x' hU'c)
     ((Subgroup.isOpen_map_conj_iff x').mpr hU'o)).comap _
+
+/-! ### The rational action on the finite adelic points -/
+
+/-- The rational points `G(K)` act on the finite adelic points `G(𝔸_{K,f})` by left multiplication
+through the rational diagonal. -/
+noncomputable instance : MulAction (WithConv (H →ₐ[K] K)) (FiniteAdelicPoints R K H) :=
+  MulAction.compHom _ (finiteDiagonal R K H)
+
+/-- A rational point acts by multiplication with its diagonal image. -/
+theorem rational_smul_def (γ : WithConv (H →ₐ[K] K)) (x : FiniteAdelicPoints R K H) :
+    γ • x = finiteDiagonal R K H γ * x :=
+  (rfl)
+
+/-- The action of the rational points descends to the level quotient `G(𝔸_{K,f}) ⧸ U`. -/
+instance (U : Subgroup (FiniteAdelicPoints R K H)) :
+    MulAction.QuotientAction (WithConv (H →ₐ[K] K)) U :=
+  ⟨fun γ a a' h ↦ by simpa [rational_smul_def, mul_assoc] using h⟩
+
+/-- On the level quotient a rational point sends the coset `x U` to `γ x U`. -/
+theorem rational_smul_mk (U : Subgroup (FiniteAdelicPoints R K H)) (γ : WithConv (H →ₐ[K] K))
+    (x : FiniteAdelicPoints R K H) :
+    γ • (x : FiniteAdelicPoints R K H ⧸ U) =
+      ((finiteDiagonal R K H γ * x : FiniteAdelicPoints R K H) : FiniteAdelicPoints R K H ⧸ U) :=
+  (rfl)
+
+instance : ContinuousConstSMul (WithConv (H →ₐ[K] K)) (FiniteAdelicPoints R K H) :=
+  ⟨fun γ ↦ continuous_const_mul (finiteDiagonal R K H γ)⟩
+
+instance (U : Subgroup (FiniteAdelicPoints R K H)) :
+    ContinuousConstSMul (WithConv (H →ₐ[K] K)) (FiniteAdelicPoints R K H ⧸ U) :=
+  ⟨fun γ ↦ continuous_const_smul (finiteDiagonal R K H γ)⟩
+
+/-- **The arithmetic groups are the stabilizers of the level quotient**: the rational points fixing
+the coset `x U` form `Γ_{x,U}`. -/
+@[simp]
+theorem stabilizer_mk (x : FiniteAdelicPoints R K H) (U : Subgroup (FiniteAdelicPoints R K H)) :
+    MulAction.stabilizer (WithConv (H →ₐ[K] K)) (x : FiniteAdelicPoints R K H ⧸ U) =
+      levelArithmetic x U := by
+  rw [stabilizer_quotientGroup_mk_eq_comap (finiteDiagonal R K H) (rational_smul_mk U),
+    levelArithmetic, map_conj_eq_conj_smul]
+
+variable (U : Subgroup (FiniteAdelicPoints R K H))
+
+/-- The orbits of `G(K)` on the level quotient `G(𝔸_{K,f}) ⧸ U` are the double cosets
+`G(K)\G(𝔸_{K,f})/U`. -/
+noncomputable def doubleCosetEquivOrbitRelQuotient :
+    DoubleCoset.Quotient ((finiteDiagonal R K H).range : Set (FiniteAdelicPoints R K H)) U ≃
+      MulAction.orbitRel.Quotient (WithConv (H →ₐ[K] K)) (FiniteAdelicPoints R K H ⧸ U) :=
+  doubleCosetRangeEquivOrbitRelQuotient (finiteDiagonal R K H) (rational_smul_mk U)
+
+/-- The double coset of `x` corresponds to the orbit of the coset `x U`. (Not a simp lemma: simp
+rewrites the coercion of the range of the diagonal in the type of double cosets.) -/
+theorem doubleCosetEquivOrbitRelQuotient_mk (x : FiniteAdelicPoints R K H) :
+    doubleCosetEquivOrbitRelQuotient U (DoubleCoset.mk (finiteDiagonal R K H).range U x) =
+      Quotient.mk'' (x : FiniteAdelicPoints R K H ⧸ U) :=
+  doubleCosetRangeEquivOrbitRelQuotient_mk _ (rational_smul_mk U) x
+
+/-- The orbit of the coset `x U` corresponds to the double coset of `x`. (Not a simp lemma, for the
+same reason as `TauCeti.AdelicPoints.doubleCosetEquivOrbitRelQuotient_mk`.) -/
+theorem doubleCosetEquivOrbitRelQuotient_symm_mk (x : FiniteAdelicPoints R K H) :
+    (doubleCosetEquivOrbitRelQuotient U).symm
+        (Quotient.mk'' (x : FiniteAdelicPoints R K H ⧸ U)) =
+      DoubleCoset.mk (finiteDiagonal R K H).range U x :=
+  doubleCosetRangeEquivOrbitRelQuotient_symm_mk _ (rational_smul_mk U) x
 
 end TauCeti.AdelicPoints
