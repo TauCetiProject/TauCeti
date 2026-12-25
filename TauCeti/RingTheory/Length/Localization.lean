@@ -14,10 +14,11 @@ public import Mathlib.RingTheory.Spectrum.Maximal.Localization
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.Algebra.GroupWithZero.Indicator
 import Mathlib.Algebra.Module.LocalizedModule.Submodule
-import Mathlib.RingTheory.RingHom.Surjective
 import Mathlib.RingTheory.SurjectiveOnStalks
+import TauCeti.Algebra.Module.Equiv.Length
 import TauCeti.RingTheory.Ideal.Quotient.Semilocal
 import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.Localization.AtPrime.Quotient
 
 /-!
 # The length of a quotient as a sum of local lengths
@@ -202,26 +203,9 @@ theorem length_localization_quotient (J : Ideal B) (q : Ideal (B ⧸ J)) [q.IsPr
       Module.length (Localization.AtPrime (q.comap (Quotient.mk J)))
         (Localization.AtPrime (q.comap (Quotient.mk J)) ⧸
           J.map (algebraMap B (Localization.AtPrime (q.comap (Quotient.mk J))))) := by
-  -- The localization `ψ : B_m → (B ⧸ J)_q` of `B → B ⧸ J` is surjective with kernel `J B_m`.
-  let ψ := Localization.localRingHom _ q (Quotient.mk J) rfl
-  have hψ : Function.Surjective ψ :=
-    RingHom.surjective_localRingHom_of_surjective _ Quotient.mk_surjective q
-  have hker : RingHom.ker ψ = J.map (algebraMap B _) := by
-    have hmap : ψ = IsLocalization.map (M := (q.comap (Quotient.mk J)).primeCompl)
-        (T := q.primeCompl) (Localization.AtPrime q) (Quotient.mk J)
-        (Localization.le_comap_primeCompl_iff.mpr le_rfl) := by
-      apply Localization.localRingHom_unique
-      exact IsLocalization.map_eq _
-    rw [hmap, IsLocalization.ker_map (Localization.AtPrime q) (Quotient.mk J)
-      (map_primeCompl_comap_of_surjective _ Quotient.mk_surjective q), mk_ker]
-  let _ : Algebra (Localization.AtPrime (q.comap (Quotient.mk J))) (Localization.AtPrime q) :=
-    ψ.toAlgebra
-  let e : (Localization.AtPrime (q.comap (Quotient.mk J)) ⧸ RingHom.ker ψ)
-      ≃ₐ[Localization.AtPrime (q.comap (Quotient.mk J))] Localization.AtPrime q :=
-    AlgEquiv.ofCommutes (e := RingHom.quotientKerEquivOfSurjective hψ) (by
-      simp [RingHom.algebraMap_toAlgebra])
-  rw [← Module.length_eq_of_surjective (S := Localization.AtPrime (q.comap (Quotient.mk J))) hψ,
-    ← e.toLinearEquiv.length_eq, (Submodule.quotEquivOfEq _ _ hker).length_eq]
+  have : q.LiesOver (q.comap (Quotient.mk J)) := ⟨by rw [under_def, Quotient.algebraMap_eq]⟩
+  rw [(Localization.AtPrime.quotientEquiv J (q.comap (Quotient.mk J)) q).toRingEquiv.length_self_eq,
+    ← Module.length_eq_of_surjective Quotient.mk_surjective]
 
 variable [IsLocalRing A] [Algebra.IsIntegral A B]
 

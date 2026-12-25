@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.Algebra.Lie.Pi.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # Extension of scalars of a finite product of Lie algebras
@@ -31,25 +32,51 @@ variable (R A : Type*) [CommRing R] [CommRing A] [Algebra R A] {ι : Type*}
 extension of a projection. This holds even for infinite products. -/
 theorem piRightHom_apply (x : A ⊗[R] (∀ i, L i)) (i : ι) :
     TensorProduct.piRightHom R A A L x i = (LieHom.proj (R := R) (L := L) i).baseChange A x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul a x => rw [TensorProduct.piRightHom_tmul, LieHom.baseChange_tmul, LieHom.proj_apply]
-  | add x y hx hy => rw [map_add, Pi.add_apply, hx, hy, map_add]
+  have h := LieHom.coe_baseChange A (LieHom.proj (R := R) (L := L) i)
+  have hp : (LieHom.proj (R := R) (L := L) i : (∀ i, L i) →ₗ[R] L i) = LinearMap.proj i :=
+    LinearMap.ext fun _ ↦ LieHom.proj_apply _ _
+  rw [hp] at h
+  exact (TensorProduct.piRightHom_apply_eq_lTensor_proj A x i).trans (LinearMap.congr_fun h x).symm
+
+/-- Extension of scalars commutes with finite products of Lie algebras. -/
+def baseChangeEquiv [Finite ι] : A ⊗[R] (∀ i, L i) ≃ₗ⁅A⁆ ∀ i, A ⊗[R] L i := by
+  classical
+  let := Fintype.ofFinite ι
+  have h (X Y : A ⊗[R] (∀ i, L i)) :
+      TensorProduct.piRight R A A L ⁅X, Y⁆ =
+        ⁅TensorProduct.piRight R A A L X, TensorProduct.piRight R A A L Y⁆ := by
+    funext i
+    simp only [bracket_apply, TensorProduct.piRight_apply, piRightHom_apply, LieHom.map_lie]
+  exact { TensorProduct.piRight R A A L with map_lie' := h _ _ }
+
+theorem toLinearEquiv_baseChangeEquiv [Fintype ι] [DecidableEq ι] :
+    (baseChangeEquiv R A L).toLinearEquiv = TensorProduct.piRight R A A L := by
+  apply LinearEquiv.ext
+  intro x
+  rfl
 
 variable [Finite ι]
 
-/-- Extension of scalars commutes with finite products of Lie algebras. -/
-def baseChangeEquiv : A ⊗[R] (∀ i, L i) ≃ₗ⁅A⁆ ∀ i, A ⊗[R] L i := by
-  classical
-  let := Fintype.ofFinite ι
-  refine { TensorProduct.piRight R A A L with map_lie' := ?_ }
-  intro X Y
-  funext i
-  change TensorProduct.piRight R A A L ⁅X, Y⁆ i =
-    ⁅TensorProduct.piRight R A A L X, TensorProduct.piRight R A A L Y⁆ i
-  simp only [bracket_apply, TensorProduct.piRight_apply, piRightHom_apply, LieHom.map_lie]
+@[simp]
+theorem baseChangeEquiv_apply (x : A ⊗[R] (∀ i, L i)) (i : ι) :
+    baseChangeEquiv R A L x i = (LieHom.proj (R := R) (L := L) i).baseChange A x :=
+  piRightHom_apply R A L x i
 
 @[simp]
 theorem baseChangeEquiv_tmul (a : A) (x : ∀ i, L i) :
     baseChangeEquiv R A L (a ⊗ₜ[R] x) = fun i ↦ a ⊗ₜ[R] x i := (rfl)
+
+@[simp]
+theorem baseChangeEquiv_symm_apply_tmul (a : A) (x : ∀ i, L i) :
+    (baseChangeEquiv R A L).symm (fun i ↦ a ⊗ₜ[R] x i) = a ⊗ₜ[R] x := by
+  rw [← baseChangeEquiv_tmul, LieEquiv.symm_apply_apply]
+
+@[simp]
+theorem baseChangeEquiv_symm_single [DecidableEq ι] (i : ι) (a : A) (x : L i) :
+    (baseChangeEquiv R A L).symm (Pi.single i (a ⊗ₜ[R] x)) = a ⊗ₜ[R] Pi.single i x := by
+  let := Fintype.ofFinite ι
+  have h := congrArg (fun e ↦ LinearEquiv.symm e (Pi.single i (a ⊗ₜ[R] x)))
+    (toLinearEquiv_baseChangeEquiv R A L)
+  exact h.trans (TensorProduct.piRight_symm_single R A A L a i x)
 
 end LieAlgebra.Pi

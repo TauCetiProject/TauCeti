@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Preadditive.Schur
 public import TauCeti.CategoryTheory.Abelian.Injective.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 public import TauCeti.CategoryTheory.Simple.Basic
+import TauCeti.CategoryTheory.Preadditive.IdentityDecomposition
 
 /-!
 # Finite semisimple categories
@@ -275,10 +276,8 @@ theorem _root_.CategoryTheory.Functor.hom_ext_of_simple {C : Type u} [Category.{
     calc 𝟙 X = e.hom ≫ (∑ i, biproduct.π a i ≫ biproduct.ι a i) ≫ e.inv := by
           rw [biproduct.total, Category.id_comp, e.hom_inv_id]
       _ = _ := by simp only [Preadditive.sum_comp, Preadditive.comp_sum, Category.assoc]
-  rw [← Category.id_comp f, ← Category.id_comp g, ← F.map_id, hX, F.map_sum,
-    Preadditive.sum_comp, Preadditive.sum_comp]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [F.map_comp, Category.assoc, Category.assoc, h]
+  have := ha
+  exact F.hom_ext_of_sum_comp_eq_id hX.symm fun i ↦ h (a i) _
 
 /-- In a finite semisimple category, a nonzero morphism `f : X ⟶ Y` stays nonzero on some simple
 object mapping to `X`: there is a nonzero `a : S ⟶ X` with `S` simple and `a ≫ f` a split

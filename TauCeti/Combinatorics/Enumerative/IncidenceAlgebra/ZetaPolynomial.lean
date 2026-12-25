@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.Order.KrullDimension
 public import Mathlib.RingTheory.Binomial
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MobiusChains
 import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.RingTheory.PowerSeries.Binomial
 import Mathlib.RingTheory.PowerSeries.Trunc
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.GeometricInverse
 import Mathlib.Order.Fin.Tuple
 import Mathlib.SetTheory.Cardinal.Finite
 
@@ -54,7 +56,11 @@ The coefficients `(-m choose k)` are those of the binomial series
 
 ## Main results
 
-* `IncidenceAlgebra.zeta_sub_one_pow_apply`: `(ζ - 1)^k(a, b) = c_k(a, b)`.
+* `IncidenceAlgebra.zeta_sub_one_pow_apply`: `(ζ - 1)^k(a, b) = c_k(a, b)`. It vanishes when `k`
+  exceeds the length of `[a, b]`, that is, its Krull dimension
+  (`IncidenceAlgebra.zeta_sub_one_pow_apply_eq_zero`).
+* `IncidenceAlgebra.isUnit_two_sub_zeta`, `IncidenceAlgebra.inverse_two_sub_zeta_apply`: over any
+  ring `2 - ζ` is a unit, and `(2 - ζ)⁻¹(a, b)` is the number of all chains from `a` to `b`.
 * `IncidenceAlgebra.zeta_pow_apply`: `ζ^m(a, b)` is the number of `m`-step multichains.
 * `TauCeti.eval_natCast_zetaPoly`: `Z(a, b; m) = ζ^m(a, b)`, and
   `TauCeti.eval_natCast_zetaPoly_eq_numMultichains`: `Z(a, b; m)` counts `m`-step multichains.
@@ -62,13 +68,14 @@ The coefficients `(-m choose k)` are those of the binomial series
 
 ## References
 
-* R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, Proposition 3.8.5 and
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.6, Proposition 3.8.5 and
   §3.12, Proposition 3.12.1.
 -/
 
 public section
 
 open Finset Polynomial IncidenceAlgebra
+open scoped Ring
 
 namespace TauCeti
 
@@ -133,6 +140,21 @@ theorem numChains_eq_zero_of_card_le {k : ℕ} {a b : P} (hk : #(Icc a b) ≤ k)
 @[simp]
 theorem numChains_eq_zero_of_not_le {k : ℕ} {a b : P} (hab : ¬a ≤ b) : numChains k a b = 0 :=
   numChains_eq_zero_of_card_le (by simp [Icc_eq_empty hab])
+
+/-- The number of all chains from `a` to `b` is the sum over `k < N` of the numbers `c_k(a, b)` of
+chains of length `k`, for any `N ≥ #[a, b]`. -/
+theorem sum_range_numChains {a b : P} {N : ℕ} (hN : #(Icc a b) ≤ N) :
+    ∑ k ∈ range N, numChains k a b = #(chainsBetween a b) := by
+  have hpos {C : Finset P} (hC : C ∈ chainsBetween a b) : 0 < #C :=
+    card_pos.2 ⟨a, (mem_chainsBetween.1 hC).2.2.1⟩
+  rw [card_eq_sum_card_fiberwise (f := fun C => #C - 1) (t := range N) fun C hC => ?_]
+  · refine sum_congr rfl fun k _ => ?_
+    rw [numChains_def]
+    exact congrArg card <| filter_congr fun C hC => by have := hpos hC; omega
+  · have := hpos hC
+    have := card_le_card (mem_chainsBetween.1 hC).1
+    simp only [mem_coe, mem_range]
+    omega
 
 end NumChains
 
@@ -274,6 +296,12 @@ open TauCeti
 
 variable {R P : Type*}
 
+/-- The incidence function `ζ - 1` has zero diagonal. -/
+@[simp]
+theorem zeta_sub_one_apply_self [AddGroup R] [One R] [Preorder P] [DecidableEq P] [DecidableLE P]
+    (a : P) : (zeta R - 1 : IncidenceAlgebra R P) a a = 0 := by
+  simp [sub_apply]
+
 section PartialOrder
 
 variable [PartialOrder P] [LocallyFiniteOrder P] [DecidableEq P] [DecidableLE P]
@@ -287,13 +315,39 @@ theorem zeta_sub_one_pow_apply [Ring R] (k : ℕ) (a b : P) :
   | succ k ih =>
     rw [pow_succ, mul_apply, numChains_succ, Nat.cast_sum]
     by_cases hab : a ≤ b
-    · rw [Icc_eq_cons_Ico hab, sum_cons]
-      have hbb : (zeta R - 1 : IncidenceAlgebra R P) b b = 0 := by simp [sub_apply]
-      rw [hbb, mul_zero, zero_add]
+    · rw [Icc_eq_cons_Ico hab, sum_cons, zeta_sub_one_apply_self, mul_zero, zero_add]
       refine sum_congr rfl fun x hx => ?_
       have hxb := (mem_Ico.1 hx).2
       rw [sub_apply, zeta_of_le hxb.le, one_apply, ite_eq_right hxb.ne, sub_zero, mul_one, ih]
     · simp [Icc_eq_empty hab, Ico_eq_empty (mt le_of_lt hab)]
+
+/-- `(ζ - 1)^k(a, b) = 0` when `k` exceeds the length of the interval `[a, b]`, that is, its Krull
+dimension. -/
+theorem zeta_sub_one_pow_apply_eq_zero [Ring R] {k : ℕ} {a b : P}
+    (h : Order.krullDim (Set.Icc a b) < k) : ((zeta R - 1 : IncidenceAlgebra R P) ^ k) a b = 0 :=
+  pow_apply_eq_zero_of_krullDim_lt _ zeta_sub_one_apply_self h
+
+/-- On a finite partial order with at most `k` elements, `(ζ - 1)^k = 0`. -/
+theorem zeta_sub_one_pow_eq_zero_of_card_le [Ring R] [Fintype P] {k : ℕ}
+    (h : Fintype.card P ≤ k) : (zeta R - 1 : IncidenceAlgebra R P) ^ k = 0 :=
+  pow_eq_zero_of_card_le _ zeta_sub_one_apply_self h
+
+private theorem two_sub_zeta [Ring R] :
+    (2 - zeta R : IncidenceAlgebra R P) = 1 - (zeta R - 1) := by
+  rw [sub_sub_eq_add_sub, one_add_one_eq_two]
+
+/-- Over a ring, `2 - ζ` is a unit of the incidence algebra. -/
+theorem isUnit_two_sub_zeta [Ring R] : IsUnit (2 - zeta R : IncidenceAlgebra R P) := by
+  rw [two_sub_zeta]
+  exact isUnit_one_sub _ zeta_sub_one_apply_self
+
+/-- The inverse of `2 - ζ` counts all chains: `(2 - ζ)⁻¹(a, b)` is the number of chains from `a` to
+`b`, which is the sum over `k` of the numbers `c_k(a, b)` by `TauCeti.sum_range_numChains`. -/
+theorem inverse_two_sub_zeta_apply [Ring R] (a b : P) :
+    (2 - zeta R : IncidenceAlgebra R P)⁻¹ʳ a b = #(chainsBetween a b) := by
+  rw [two_sub_zeta, inverse_one_sub_apply _ zeta_sub_one_apply_self le_rfl,
+    ← sum_range_numChains le_rfl, Nat.cast_sum]
+  exact sum_congr rfl fun k _ => zeta_sub_one_pow_apply k a b
 
 end PartialOrder
 
