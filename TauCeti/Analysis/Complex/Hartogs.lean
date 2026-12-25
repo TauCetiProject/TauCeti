@@ -15,7 +15,9 @@ import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Analytic.Linear
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.Analysis.Normed.Module.Convex
+import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.Piecewise
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
@@ -61,6 +63,9 @@ with `f` on the rest of the overlap by analytic continuation in `w` along the co
   `TauCeti.exists_differentiable_eqOn_compl_of_codiscrete`,
   `TauCeti.exists_differentiable_eqOn_compl_singleton`: extension across closed discrete, finite,
   and singleton subsets of open sets in `E`, and globally across closed discrete sets.
+* `TauCeti.eq_zero_of_forall_eq_pow_smul_apply_smul`: in dimension at least two, a function
+  holomorphic off `0` which satisfies `f z = aᵏ • f (a • z)` for some `‖a‖ < 1` and `k ≠ 0`
+  vanishes.
 * `TauCeti.frequently_nhdsNE_eq_zero_of_analyticAt`: **holomorphic functions in dimension at least
   two have no isolated zeros.**
 * `TauCeti.not_exists_continuousAt_and_eqOn_inv_compl_zero`,
@@ -351,6 +356,48 @@ theorem exists_differentiable_eqOn_compl_singleton (hE : 2 ≤ Module.finrank �
   exists_differentiable_eqOn_compl_of_codiscrete hE (finite_singleton p).compl_mem_codiscrete hf
 
 end IsolatedSingularity
+
+/-! ### Functions homogeneous of negative degree under a contraction -/
+
+section Homogeneous
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+/-- **A function holomorphic off the origin and homogeneous of negative degree under a contraction
+vanishes**, in complex dimension at least two. Let `f` be complex differentiable at every nonzero
+point, and let `f z = aᵏ • f (a • z)` for all `z ≠ 0`, where `‖a‖ < 1` and `k ≠ 0`. Then `f`
+vanishes off `0`. In dimension one this fails: with `k = 1`, `z ↦ z⁻¹` on `ℂ` satisfies
+`z⁻¹ = a • (a • z)⁻¹`. -/
+theorem eq_zero_of_forall_eq_pow_smul_apply_smul (hE : 2 ≤ Module.finrank ℂ E) {f : E → F}
+    (hf : ∀ z ≠ 0, DifferentiableAt ℂ f z) {a : ℂ} (ha : ‖a‖ < 1) {k : ℕ} (hk : k ≠ 0)
+    (hfa : ∀ z ≠ 0, f z = a ^ k • f (a • z)) {z : E} (hz : z ≠ 0) : f z = 0 := by
+  have : FiniteDimensional ℂ E := Module.finite_of_finrank_pos (by omega)
+  rcases eq_or_ne a 0 with rfl | ha₀
+  · simpa [zero_pow hk] using hfa z hz
+  have hiter (m : ℕ) : f z = (a ^ m) ^ k • f (a ^ m • z) := by
+    induction m with
+    | zero => simp
+    | succ m ih =>
+      rw [ih, hfa _ (smul_ne_zero (pow_ne_zero m ha₀) hz), smul_smul, smul_smul, ← mul_pow,
+        ← pow_succ, ← pow_succ']
+  -- In the completion of `F`, Hartogs' theorem gives `f` a limit at `0`, so the right-hand sides
+  -- of `hiter` tend to `0` as `m → ∞`.
+  let L := UniformSpace.Completion.toComplL (α := F) (S := ℂ)
+  have hlim := tendsto_limUnder_of_eventually_differentiableAt hE (f := L ∘ f) (p := 0)
+    (eventually_nhdsWithin_of_forall fun y hy ↦ L.differentiableAt.comp y (hf y hy))
+  have hpow : Tendsto (fun m : ℕ ↦ a ^ m) atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_norm_lt_one ha
+  have hpt : Tendsto (fun m : ℕ ↦ a ^ m • z) atTop (𝓝[≠] 0) :=
+    tendsto_nhdsWithin_iff.2 ⟨by simpa using hpow.smul_const z,
+      Eventually.of_forall fun m ↦ smul_ne_zero (pow_ne_zero m ha₀) hz⟩
+  have h0 : Tendsto (fun m : ℕ ↦ (a ^ m) ^ k • (L ∘ f) (a ^ m • z)) atTop (𝓝 0) := by
+    simpa [zero_pow hk] using (hpow.pow k).smul (hlim.comp hpt)
+  have hLz : L (f z) = 0 := tendsto_nhds_unique (tendsto_const_nhds.congr fun m ↦ by
+    rw [comp_apply, ← map_smul, ← hiter]) h0
+  exact UniformSpace.Completion.coe_injective F (hLz.trans UniformSpace.Completion.coe_zero.symm)
+
+end Homogeneous
 
 /-! ### Nonexistence of isolated zeros and dimension-one sharpness -/
 

@@ -1156,6 +1156,21 @@ theorem IsOfType.map_smul_univ_conj (h : ω.IsOfType (I • ContinuousLinearMap.
         ← Finset.piecewise_eq_of_notMem s (fun a ↦ c a • v a) v ha, h.map_update_smul_conj]
   simpa using key Finset.univ
 
+/-- On a complex vector space, a form of type `(k,0)` for multiplication by `i` is complex-linear
+in all arguments at once. -/
+theorem IsOfType.map_smul_univ (h : ω.IsOfType (I • ContinuousLinearMap.id ℝ U) k 0)
+    (c : Fin k → ℂ) (v : Fin k → U) :
+    ω (fun a ↦ c a • v a) = (∏ a, c a) • ω v := by
+  classical
+  have key (s : Finset (Fin k)) :
+      ω (s.piecewise (fun a ↦ c a • v a) v) = (∏ a ∈ s, c a) • ω v := by
+    induction s using Finset.induction_on with
+    | empty => simp
+    | insert a s ha ih =>
+      rw [Finset.piecewise_insert, Finset.prod_insert ha, mul_smul, ← ih,
+        ← Finset.piecewise_eq_of_notMem s (fun a ↦ c a • v a) v ha, h.map_update_smul]
+  simpa using key Finset.univ
+
 /-- A form of type `(0,k)` on a finite complex coordinate space is determined by its values on
 families of coordinate vectors: its value on `v` is the sum, over all families `f` of
 coordinates, of its value on the coordinate vectors `e_(f a)`, weighted by the product of the
