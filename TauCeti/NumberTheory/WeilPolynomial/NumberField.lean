@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.WeilPolynomial.Basic
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.SimpleExtension
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
@@ -86,7 +87,7 @@ theorem IsWeilPolynomial.isCMField_weilNumberField (hP : IsWeilPolynomial q P)
     (AdjoinRoot.eval₂_root _) AdjoinRoot.adjoinRoot_eq_top
     hP.star_mul_self_of_mem_roots_map
 
-open NumberField.IsCMField in
+open _root_.NumberField.IsCMField in
 /-- If `P` is a Weil `q`-polynomial, irreducible over `ℚ`, and `ℚ(π)` is a CM field, then the
 complex conjugate of `π` times `π` is `q`. -/
 theorem IsWeilPolynomial.star_root_mul_root [IsCMField (weilNumberField P)]
@@ -124,8 +125,7 @@ theorem IsWeilPolynomial.two_mul_finrank_adjoin_root_add_div (hP : IsWeilPolynom
     rw [hP.maximalRealSubfield_weilNumberField]
     -- both sides are the degree of one set, as a subfield and as an intermediate field
     rfl
-  rw [← h, ← finrank_weilNumberField P, mul_comm,
-    ← Algebra.IsQuadraticExtension.finrank_eq_two (maximalRealSubfield (weilNumberField P))
-      (weilNumberField P), Module.finrank_mul_finrank]
+  rw [← h, ← finrank_weilNumberField P,
+    IsCMField.finrank_eq_two_mul_finrank_maximalRealSubfield (weilNumberField P)]
 
 end TauCeti
