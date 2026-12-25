@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.HyperellipticCurve.WeierstrassCurve
 public import TauCeti.NumberTheory.BinaryQuartic.Dehomogenize
 
+import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
+
 /-!
 # Genus-one models of degree two and their invariants
 
@@ -161,12 +163,6 @@ private theorem f_eq (W : Model R 1) : W.f = C (W.f.coeff 4) * X ^ 4 + C (W.f.co
   simp [Finset.sum_range_succ]
   ring
 
-private theorem h_eq (W : Model R 1) :
-    W.h = C (W.h.coeff 2) * X ^ 2 + C (W.h.coeff 1) * X + C (W.h.coeff 0) := by
-  conv_lhs => rw [as_sum_range_C_mul_X_pow' W.h (n := 3) (by have := W.natDegree_h_le; omega)]
-  simp [Finset.sum_range_succ]
-  ring
-
 /-- The binary quartic `P² + 4Q` of the genus-one model `y² + P(x, z) y = Q(x, z)`, in descending
 `x`-degree. Its dehomogenization is the Weierstrass form `h² + 4f` of the model
 (`Model.dehomogenize_quarticForm`). -/
@@ -205,7 +201,8 @@ theorem quarticForm_four (W : Model R 1) :
 theorem dehomogenize_quarticForm (W : Model R 1) :
     W.quarticForm.dehomogenize = W.weierstrassForm := by
   rw [weierstrassForm_def, BinaryQuartic.dehomogenize_def]
-  conv_rhs => rw [f_eq W, h_eq W]
+  conv_rhs => rw [f_eq W, eq_quadratic_of_degree_le_two (p := W.h)
+    (natDegree_le_iff_degree_le.mp (by simpa using W.natDegree_h_le))]
   simp only [quarticForm, Matrix.cons_val, map_add, map_mul, map_pow, C_ofNat]
   ring
 
