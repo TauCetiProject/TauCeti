@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -24,6 +25,8 @@ all but at most `2L` of them even at least `L`, for every natural `L ≥ δ`.
 * `Complex.isBigO_regularizedHGFun_sub_sum_cobounded`: DLMF 13.8.1.
 * `Complex.norm_Gamma_mul_regularizedHGFun_sub_exp_le`: a uniform estimate for the difference
   from `exp (z / 2)` when `2a - b` stays bounded and the factors of `(b)ₛ` grow sufficiently fast.
+* `Complex.norm_le_norm_add_natCast_of_one_le_re`: the factors of `(b)ₛ` grow that fast when
+  `1 ≤ re b`.
 
 ## References
 
@@ -111,6 +114,18 @@ theorem isBigO_regularizedHGFun_sub_sum_cobounded (a z : ℂ) {δ : ℝ} (hδ : 
     fun m => norm_kummer_term_add_le hδ hbS hδL hzL hb m).trans_eq ?_
   rw [norm_inv, norm_pow]
   ring
+
+/-- If `1 ≤ re b`, every factor `b + k` of the rising factorials of `b` satisfies `‖b‖ ≤ ‖b + k‖`
+and `k + 1 ≤ ‖b + k‖`, the hypothesis of `Complex.norm_Gamma_mul_regularizedHGFun_sub_exp_le`. -/
+theorem norm_le_norm_add_natCast_of_one_le_re {b : ℂ} (hb : 1 ≤ b.re) (k : ℕ) :
+    ‖b‖ ≤ ‖b + k‖ ∧ (k : ℝ) + 1 ≤ ‖b + k‖ := by
+  have hre : (k : ℝ) + 1 ≤ (b + k).re := by
+    rw [add_re, natCast_re, add_comm (k : ℝ)]
+    exact add_le_add_left hb _
+  refine ⟨?_, hre.trans (re_le_norm _)⟩
+  simpa using TauCeti.norm_le_norm_add_smul_of_inner_nonneg (a := b) (u := (1 : ℂ))
+    (by simpa [Complex.inner] using zero_le_one.trans hb)
+    (Nat.cast_nonneg (α := ℝ) k)
 
 /-- If every factor `b + k` satisfies `‖b‖ ≤ ‖b + k‖` and `k + 1 ≤ ‖b + k‖`, then for `‖z‖ ≤ R`,
 `M(a, b, z) = Γ(b) 𝐌(a, b, z)` differs from `e^{z/2}` by at most

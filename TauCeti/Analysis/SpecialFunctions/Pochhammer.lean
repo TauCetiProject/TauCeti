@@ -66,9 +66,10 @@ polynomial at a real point gives the cast of the real one.
 * `Complex.ascPochhammer_eval_ofReal`: for real `x`,
   `((ascPochhammer ℝ n).eval x : ℂ) = (ascPochhammer ℂ n).eval (x : ℂ)`.
 
-The two norm lower bounds and their real-valued prerequisite are adapted from the Pochhammer
-bounds in the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
-`DLMF/Struve/RelativeBounds.lean`.
+`TauCeti.pow_le_norm_ascPochhammer_eval`, `TauCeti.mul_factorial_le_norm_ascPochhammer_eval` and
+the real-valued prerequisite `TauCeti.mul_factorial_le_ascPochhammer_eval` of the latter are
+adapted from the Pochhammer bounds in the lean-DLMF project
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Struve/RelativeBounds.lean`.
 -/
 
 public section
