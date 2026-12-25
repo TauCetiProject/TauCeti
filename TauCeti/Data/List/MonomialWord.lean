@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
+public import TauCeti.Data.MultiIndex
 import Mathlib.Data.List.Sort
 
 /-!
@@ -13,14 +14,12 @@ import Mathlib.Data.List.Sort
 
 The ordered monomial word `1^{α₁} 2^{α₂} ⋯ m^{α_m}` of an exponent vector `α : Fin m → ℕ` is the
 sorted list in which the letter `i` occurs `α i` times. Ordered monomial words index ordered PBW
-monomials and the Sobolev seminorms of a Lie group representation. The exponent vectors of total
-degree at most `k` form the finite type `MultiIndex m k`, and the sorted words of length at most
-`k` are exactly their ordered monomial words.
+monomials and the Sobolev seminorms of a Lie group representation. The sorted words of length at
+most `k` are exactly the ordered monomial words of the exponent vectors in `TauCeti.MultiIndex m k`.
 
 ## Main definitions
 
 * `TauCeti.monomialWord α`: the ordered monomial word of an exponent vector.
-* `TauCeti.MultiIndex m k`: the exponent vectors `α : Fin m → ℕ` with `|α| ≤ k`.
 
 ## Main results
 
@@ -83,28 +82,6 @@ theorem monomialWord_count {w : List (Fin m)} (hw : w.Pairwise (· ≤ ·)) :
     monomialWord (fun i ↦ w.count i) = w :=
   List.Perm.eq_of_pairwise' (pairwise_monomialWord _) hw
     (List.perm_iff_count.2 fun i ↦ count_monomialWord _ i)
-
-/-! ### Exponent vectors of bounded degree -/
-
-/-- The exponent vectors `α : Fin m → ℕ` of total degree `|α| = ∑ i, α i ≤ k`, with entries
-recorded in `Fin (k + 1)` so that they form a finite type. -/
-abbrev MultiIndex (m k : ℕ) : Type :=
-  {α : Fin m → Fin (k + 1) // ∑ i, (α i : ℕ) ≤ k}
-
-/-- The exponent vector in `ℕ` of an index in `MultiIndex m k`. -/
-def MultiIndex.exponent {k : ℕ} (α : MultiIndex m k) (i : Fin m) : ℕ :=
-  α.val i
-
-/-- The `i`-th entry of the exponent vector of `α`. -/
-@[simp]
-theorem MultiIndex.exponent_apply {k : ℕ} (α : MultiIndex m k) (i : Fin m) :
-    α.exponent i = α.val i :=
-  (rfl)
-
-/-- An index in `MultiIndex m k` is determined by its exponent vector. -/
-theorem MultiIndex.exponent_injective {k : ℕ} :
-    Function.Injective (MultiIndex.exponent (m := m) (k := k)) := fun _ _ h ↦
-  Subtype.ext (funext fun i ↦ Fin.ext (congrFun h i))
 
 /-- A sorted word of length at most `k` is the ordered monomial word of an index in
 `MultiIndex m k`. -/

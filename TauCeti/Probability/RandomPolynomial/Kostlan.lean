@@ -6,16 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Data.Nat.Choose.Multinomial
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import TauCeti.Analysis.InnerProductSpace.FubiniStudy
-public import TauCeti.Data.List.MonomialWord
-import Mathlib.Analysis.Calculus.ContDiff.WithLp
+public import TauCeti.Analysis.Calculus.ContDiff.MultiIndexMonomial
+public import TauCeti.Analysis.InnerProductSpace.FubiniStudy.Chart
 import Mathlib.Analysis.Calculus.FDeriv.Pow
-import Mathlib.Data.Nat.Choose.Multinomial
-import TauCeti.Analysis.InnerProductSpace.PiL2
-import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
-import TauCeti.LinearAlgebra.Matrix.PosDef.RankOne
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
@@ -26,37 +22,34 @@ the multi-indices `j` with `|j| = j₁ + ⋯ + jₘ ≤ d`, with independent cen
 `aⱼ` of variance the multinomial coefficient `d! / (j₁! ⋯ jₘ! (d - |j|)!)`. By the multinomial
 theorem its covariance kernel is `E X(s) X(t) = (1 + ⟨s, t⟩)^d`, which is invariant under the
 orthogonal group. The multi-indices of degree at most `d` form the finite type
-`TauCeti.MultiIndex m d`. This file computes that kernel and the covariances of the value and the
-gradient of `X` at a point, which are what the Kac–Rice formula needs for systems of Kostlan
-polynomials (the Shub–Smale theorem).
+`TauCeti.MultiIndex m d`, and `tʲ` is `TauCeti.MultiIndex.monomial j t`. This file computes that
+kernel and the covariances of the value and the gradient of `X` at a point, which are what the
+Kac–Rice formula needs for systems of Kostlan polynomials (the Shub–Smale theorem).
 
 At a point `t`, write `q = (1 + ‖t‖²)^d` for the variance of `X t`. The covariance of the
 gradient conditioned on the value, `E ∇X ∇Xᵀ - E (X ∇X) E (X ∇X)ᵀ / q`, is
 `q d M(t)` with `M(t) = ((1 + ‖t‖²) I - t tᵀ) / (1 + ‖t‖²)²`, the Fubini–Study metric of real
-projective space in the affine chart `t ↦ [1 : t]`. This matrix is positive definite with
-determinant `(1 + ‖t‖²)^{-(m+1)}`.
+projective space in the affine chart `t ↦ [1 : t]`, `TauCeti.fubiniStudyMetric t`. This matrix is
+positive definite with determinant `(1 + ‖t‖²)^{-(m+1)}`.
 
 ## Main definitions
 
 * `TauCeti.kostlanWeight j`: the multinomial coefficient of `j₁, …, jₘ, d - |j|`.
-* `TauCeti.MultiIndex.monomial j`: the monomial `t ↦ t₁ ^ j₁ ⋯ tₘ ^ jₘ` on `ℝᵐ`.
-* `TauCeti.fubiniStudyMetric t`: the matrix `M(t)`.
 
 ## Main results
 
-* `TauCeti.sum_kostlanWeight_mul_prod_pow`: the multinomial theorem
-  `∑ⱼ wⱼ xʲ = (1 + x₁ + ⋯ + xₘ)^d` in this indexing.
+* `TauCeti.kostlanWeight_eq_factorial_div`: `wⱼ = d! / ((d - |j|)! j₁! ⋯ jₘ!)`.
+* `TauCeti.sum_multinomial_mul_prod_pow`: the multinomial theorem
+  `∑ⱼ wⱼ xʲ = (1 + x₁ + ⋯ + xₘ)^d` in this indexing, in any commutative semiring, and
+  `TauCeti.sum_kostlanWeight_mul_prod_pow`, its real form with the Kostlan weights.
 * `TauCeti.sum_kostlanWeight_mul_monomial_mul_monomial`: `∑ⱼ wⱼ sʲ tʲ = (1 + ⟨s, t⟩)^d`.
 * `TauCeti.sum_kostlanWeight_mul_monomial_mul_fderiv` and
   `TauCeti.sum_kostlanWeight_mul_fderiv_mul_fderiv`: the first and mixed second derivatives of
   the kernel, as sums over the monomials.
 * `TauCeti.sum_kostlanWeight_mul_fderiv_mul_fderiv_sub_div`: the conditional covariance of the
   gradient is `q d M(t)`.
-* `TauCeti.posDef_fubiniStudyMetric` and `TauCeti.det_fubiniStudyMetric`.
-* `TauCeti.fubiniStudyMetric_apply_eq_fubiniStudyHermitian`: `M(t)` is `π` times the homogeneous
-  form `TauCeti.fubiniStudyHermitian` at `(1, t)`, on the lifts of the coordinate vectors.
 * `TauCeti.covariance_sum_mul_monomial`: a random polynomial with coefficient law
-  `N(0, diag w)` has covariance `(1 + ⟨s, t⟩)^d`.
+  `N(μ, diag w)` has covariance `(1 + ⟨s, t⟩)^d`.
 
 ## References
 
@@ -81,9 +74,15 @@ the coefficient of `tʲ` in a Kostlan polynomial of degree `d`. -/
 def kostlanWeight {m d : ℕ} (j : MultiIndex m d) : ℝ :=
   Nat.multinomial Finset.univ (Option.elim' (d - ∑ k, (j.val k : ℕ)) fun k ↦ (j.val k : ℕ))
 
+/-- The Kostlan weight of `j` is the multinomial coefficient of `d - |j|, j₁, …, jₘ`. -/
+theorem kostlanWeight_def {m d : ℕ} (j : MultiIndex m d) :
+    kostlanWeight j =
+      Nat.multinomial Finset.univ (Option.elim' (d - ∑ k, (j.val k : ℕ)) fun k ↦ (j.val k : ℕ)) :=
+  (rfl)
+
 /-- Kostlan weights are positive. -/
 theorem kostlanWeight_pos {m d : ℕ} (j : MultiIndex m d) : 0 < kostlanWeight j := by
-  unfold kostlanWeight
+  rw [kostlanWeight_def]
   exact_mod_cast Nat.multinomial_pos _ _
 
 private theorem sum_option_elim'_eq {m d : ℕ} (j : MultiIndex m d) :
@@ -93,10 +92,24 @@ private theorem sum_option_elim'_eq {m d : ℕ} (j : MultiIndex m d) :
   have := j.property
   omega
 
-/-- **The multinomial theorem** indexed by multi-indices of degree at most `d`:
+/-- The factorial form of the Kostlan weight: `wⱼ = d! / ((d - |j|)! j₁! ⋯ jₘ!)`. -/
+theorem kostlanWeight_eq_factorial_div {m d : ℕ} (j : MultiIndex m d) :
+    kostlanWeight j = (d.factorial : ℝ) /
+      ((d - ∑ k, (j.val k : ℕ)).factorial * ∏ k, (j.val k : ℕ).factorial) := by
+  have h := Nat.multinomial_spec (univ : Finset (Option (Fin m)))
+    (Option.elim' (d - ∑ k, (j.val k : ℕ)) fun k ↦ (j.val k : ℕ))
+  rw [sum_option_elim'_eq, Fintype.prod_option] at h
+  simp only [Option.elim'_none, Option.elim'_some] at h
+  rw [eq_div_iff (by positivity), kostlanWeight_def, mul_comm]
+  exact_mod_cast h
+
+/-- **The multinomial theorem** indexed by multi-indices of degree at most `d`, in a commutative
+semiring: with `wⱼ` the multinomial coefficient of `d - |j|, j₁, …, jₘ`,
 `∑ⱼ wⱼ x₁ ^ j₁ ⋯ xₘ ^ jₘ = (1 + x₁ + ⋯ + xₘ)^d`. -/
-theorem sum_kostlanWeight_mul_prod_pow {m d : ℕ} (x : Fin m → ℝ) :
-    ∑ j : MultiIndex m d, kostlanWeight j * ∏ k, x k ^ (j.val k : ℕ) = (1 + ∑ k, x k) ^ d := by
+theorem sum_multinomial_mul_prod_pow {R : Type*} [CommSemiring R] {m d : ℕ} (x : Fin m → R) :
+    ∑ j : MultiIndex m d,
+      (Nat.multinomial univ (Option.elim' (d - ∑ k, (j.val k : ℕ)) fun k ↦ (j.val k : ℕ)) : R) *
+        ∏ k, x k ^ (j.val k : ℕ) = (1 + ∑ k, x k) ^ d := by
   have h1 : 1 + ∑ k, x k = ∑ i : Option (Fin m), Option.elim' 1 x i := by
     rw [Fintype.sum_option]; rfl
   rw [h1, Finset.sum_pow_eq_sum_piAntidiag]
@@ -128,29 +141,17 @@ theorem sum_kostlanWeight_mul_prod_pow {m d : ℕ} (x : Fin m → ℝ) :
     rfl
   · intro κ hκ
     rw [Fintype.prod_option]
-    simp only [Option.elim'_none, one_pow, one_mul, Option.elim'_some, kostlanWeight]
+    simp only [Option.elim'_none, one_pow, one_mul, Option.elim'_some]
     rw [hinv κ hκ]
 
+/-- **The multinomial theorem** with the Kostlan weights:
+`∑ⱼ wⱼ x₁ ^ j₁ ⋯ xₘ ^ jₘ = (1 + x₁ + ⋯ + xₘ)^d`. -/
+theorem sum_kostlanWeight_mul_prod_pow {m d : ℕ} (x : Fin m → ℝ) :
+    ∑ j : MultiIndex m d, kostlanWeight j * ∏ k, x k ^ (j.val k : ℕ) = (1 + ∑ k, x k) ^ d := by
+  simp only [kostlanWeight_def]
+  exact sum_multinomial_mul_prod_pow x
+
 variable {m d : ℕ}
-
-/-- The monomial `t ↦ t₁ ^ j₁ ⋯ tₘ ^ jₘ` of a multi-index. -/
-def MultiIndex.monomial (j : MultiIndex m d) (t : EuclideanSpace ℝ (Fin m)) : ℝ :=
-  ∏ k, t k ^ (j.val k : ℕ)
-
-/-- The defining formula of `TauCeti.MultiIndex.monomial`. -/
-theorem MultiIndex.monomial_apply (j : MultiIndex m d) (t : EuclideanSpace ℝ (Fin m)) :
-    j.monomial t = ∏ k, t k ^ (j.val k : ℕ) := (rfl)
-
-/-- Monomials are smooth. -/
-theorem MultiIndex.contDiff_monomial (j : MultiIndex m d) {n : WithTop ℕ∞} :
-    ContDiff ℝ n j.monomial := by
-  unfold MultiIndex.monomial
-  fun_prop
-
-/-- Monomials are differentiable. -/
-theorem MultiIndex.differentiable_monomial (j : MultiIndex m d) :
-    Differentiable ℝ j.monomial :=
-  (j.contDiff_monomial (n := 1)).differentiable one_ne_zero
 
 /-- **The Kostlan kernel**: `∑ⱼ wⱼ sʲ tʲ = (1 + ⟨s, t⟩)^d`. -/
 theorem sum_kostlanWeight_mul_monomial_mul_monomial (s t : EuclideanSpace ℝ (Fin m)) :
@@ -158,7 +159,7 @@ theorem sum_kostlanWeight_mul_monomial_mul_monomial (s t : EuclideanSpace ℝ (F
   have h : ⟪s, t⟫ = ∑ k, s k * t k := by simp [PiLp.inner_apply, mul_comm]
   rw [h, ← sum_kostlanWeight_mul_prod_pow]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [MultiIndex.monomial, mul_assoc, ← Finset.prod_mul_distrib, mul_pow]
+  simp only [MultiIndex.monomial_apply, mul_assoc, ← Finset.prod_mul_distrib, mul_pow]
 
 /-- The derivative of the Kostlan kernel in its second variable, along `v`:
 `∑ⱼ wⱼ sʲ ∂ᵥ(tʲ) = d (1 + ⟨s, t⟩)^{d-1} ⟨s, v⟩`. -/
@@ -203,7 +204,8 @@ theorem sum_kostlanWeight_mul_fderiv_mul_fderiv (s t u v : EuclideanSpace ℝ (F
   rw [hG] at hL
   have hP := (((innerSL ℝ t).hasFDerivAt (x := s)).const_add 1).pow (d - 1)
   simp only [innerSL_apply_apply, nsmul_eq_mul] at hP
-  have hR := (hP.const_mul (d : ℝ)).mul ((innerSL ℝ v).hasFDerivAt (x := s))
+  have hR := (hP.const_mul (d : ℝ)).fun_mul ((innerSL ℝ v).hasFDerivAt (x := s))
+  simp only [innerSL_apply_apply] at hR
   have := congrArg (fun L ↦ L u) (hL.unique hR)
   simp only [sum_apply, smul_apply, smul_eq_mul,
     coe_innerSL_apply, add_apply] at this
@@ -214,72 +216,6 @@ theorem sum_kostlanWeight_mul_fderiv_mul_fderiv (s t u v : EuclideanSpace ℝ (F
       fderiv ℝ j.monomial t v * fderiv ℝ j.monomial s u from
     Finset.sum_congr rfl fun j _ ↦ by ring, this]
   ring
-
-section FubiniStudy
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- The Fubini–Study metric of real projective space in the affine chart `t ↦ [1 : t]`:
-the matrix `((1 + ‖t‖²) I - t tᵀ) / (1 + ‖t‖²)²`. -/
-def fubiniStudyMetric (t : EuclideanSpace ℝ ι) : Matrix ι ι ℝ :=
-  ((1 + ‖t‖ ^ 2) ^ 2)⁻¹ • ((1 + ‖t‖ ^ 2) • (1 : Matrix ι ι ℝ) - vecMulVec t.ofLp t.ofLp)
-
-/-- The entries of `TauCeti.fubiniStudyMetric`. -/
-theorem fubiniStudyMetric_apply (t : EuclideanSpace ℝ ι) (k l : ι) :
-    fubiniStudyMetric t k l =
-      ((1 + ‖t‖ ^ 2) * (if k = l then 1 else 0) - t k * t l) / (1 + ‖t‖ ^ 2) ^ 2 := by
-  simp only [fubiniStudyMetric, Matrix.smul_apply, Matrix.sub_apply, Matrix.one_apply,
-    vecMulVec_apply, smul_eq_mul]
-  ring
-
-/-- The determinant of the Fubini–Study metric in the affine chart is
-`(1 + ‖t‖²)^{-(n+1)}`, `n` being the dimension. -/
-theorem det_fubiniStudyMetric (t : EuclideanSpace ℝ ι) :
-    (fubiniStudyMetric t).det = ((1 + ‖t‖ ^ 2) ^ (Fintype.card ι + 1))⁻¹ := by
-  set c := 1 + ‖t‖ ^ 2 with hc
-  have hc0 : c ≠ 0 := by positivity
-  have h : c • (1 : Matrix ι ι ℝ) - vecMulVec t.ofLp t.ofLp =
-      c • (1 - vecMulVec (c⁻¹ • t.ofLp) t.ofLp) := by
-    rw [smul_sub, ← smul_vecMulVec, smul_smul, mul_inv_cancel₀ hc0, one_smul]
-  rw [fubiniStudyMetric, ← hc, h, det_smul, det_smul, det_one_sub_vecMulVec, dotProduct_smul,
-    EuclideanSpace.dotProduct_ofLp_self, smul_eq_mul, show ‖t‖ ^ 2 = c - 1 by rw [hc]; ring,
-    inv_pow, ← pow_mul, pow_succ]
-  field_simp
-  ring
-
-/-- The Fubini–Study metric in the affine chart is positive definite. -/
-theorem posDef_fubiniStudyMetric (t : EuclideanSpace ℝ ι) : (fubiniStudyMetric t).PosDef := by
-  have hc : 0 < 1 + ‖t‖ ^ 2 := by positivity
-  refine PosDef.smul ?_ (by positivity)
-  have hinv : ((1 + ‖t‖ ^ 2) • (1 : Matrix ι ι ℝ))⁻¹ = (1 + ‖t‖ ^ 2)⁻¹ • 1 :=
-    inv_eq_right_inv (by rw [smul_mul_smul, mul_inv_cancel₀ hc.ne', one_smul, mul_one])
-  simpa only [one_smul] using (PosDef.sub_smul_vecMulVec_iff (PosDef.one.smul hc) 1 t.ofLp).mpr
-    (by rw [hinv, smul_mulVec, one_mulVec, dotProduct_smul, EuclideanSpace.dotProduct_ofLp_self,
-      smul_eq_mul, one_mul, inv_mul_lt_one₀ hc]; linarith)
-
-/-- `TauCeti.fubiniStudyMetric` is `π` times the homogeneous Fubini–Study form
-`TauCeti.fubiniStudyHermitian` at the point `(1, t)` of `ℝ^{m+1}`, evaluated on the lifts
-`(0, eₖ)` and `(0, eₗ)` of the coordinate vectors of the affine chart. -/
-theorem fubiniStudyMetric_apply_eq_fubiniStudyHermitian {m : ℕ} (t : EuclideanSpace ℝ (Fin m))
-    (k l : Fin m) :
-    fubiniStudyMetric t k l = Real.pi * fubiniStudyHermitian ℝ
-      (WithLp.toLp 2 (Fin.cons 1 t.ofLp : Fin (m + 1) → ℝ))
-      (EuclideanSpace.single k.succ 1) (EuclideanSpace.single l.succ 1) := by
-  have hnorm : ‖(WithLp.toLp 2 (Fin.cons 1 t.ofLp : Fin (m + 1) → ℝ))‖ ^ 2 = 1 + ‖t‖ ^ 2 := by
-    rw [EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_succ]
-    simp
-  rw [fubiniStudyMetric_apply, fubiniStudyHermitian_apply, hnorm,
-    show ‖(WithLp.toLp 2 (Fin.cons 1 t.ofLp : Fin (m + 1) → ℝ))‖ ^ 4 = (1 + ‖t‖ ^ 2) ^ 2 by
-      rw [← hnorm]; ring]
-  simp only [EuclideanSpace.inner_single_left, EuclideanSpace.inner_single_right,
-    PiLp.single_apply, Fin.succ_inj, conj_trivial, one_mul, Fin.cons_succ,
-    RCLike.ofReal_real_eq_id, id_eq]
-  field_simp [Real.pi_ne_zero]
-  rcases eq_or_ne k l with rfl | h
-  · simp
-  · simp [h, Ne.symm h]
-
-end FubiniStudy
 
 /-- **The conditional covariance of the gradient** of a Kostlan polynomial at `t`: with
 `q = (1 + ‖t‖²)^d` the variance of the value, the covariance of the coordinate derivatives
@@ -315,11 +251,11 @@ theorem sum_kostlanWeight_mul_fderiv_mul_fderiv_sub_div (t : EuclideanSpace ℝ 
     · simp [h, Ne.symm h]; ring
 
 /-- **The covariance of a Kostlan polynomial**: if the coefficient vector `a` has law
-`N(0, diag w)`, `w` the Kostlan weights, then `X t = ∑ⱼ aⱼ tʲ` has covariance
-`cov[X s, X t] = (1 + ⟨s, t⟩)^d`. -/
+`N(μ, diag w)`, `w` the Kostlan weights (a Kostlan polynomial has `μ = 0`), then
+`X t = ∑ⱼ aⱼ tʲ` has covariance `cov[X s, X t] = (1 + ⟨s, t⟩)^d`. -/
 theorem covariance_sum_mul_monomial {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    {a : Ω → EuclideanSpace ℝ (MultiIndex m d)}
-    (ha : HasLaw a (multivariateGaussian 0 (diagonal kostlanWeight)) P)
+    {μ : EuclideanSpace ℝ (MultiIndex m d)} {a : Ω → EuclideanSpace ℝ (MultiIndex m d)}
+    (ha : HasLaw a (multivariateGaussian μ (diagonal kostlanWeight)) P)
     (s t : EuclideanSpace ℝ (Fin m)) :
     cov[fun ω ↦ ∑ j, a ω j * j.monomial s, fun ω ↦ ∑ j, a ω j * j.monomial t; P] =
       (1 + ⟪s, t⟫) ^ d := by
