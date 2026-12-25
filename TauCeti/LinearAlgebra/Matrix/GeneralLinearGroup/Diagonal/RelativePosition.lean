@@ -72,8 +72,9 @@ private theorem flagPivots_map_flag_of_mem_doubleCoset {g : GL (Fin n) k} {w : E
     simp only [he, Equiv.coe_toEmbedding, coe_filter, mem_univ, true_and]
   -- `mulVecLin b` is the linear map underlying the linear equivalence attached to `b`.
   have hb' : (b : Matrix (Fin n) (Fin n) k).mulVecLin =
-      (LinearMap.GeneralLinearGroup.toLinearEquiv (GeneralLinearGroup.toLin b) :
-        (Fin n → k) →ₗ[k] Fin n → k) := (GeneralLinearGroup.coe_toLin b).symm
+      (LinearMap.GeneralLinearGroup.generalLinearEquiv k (Fin n → k) (GeneralLinearGroup.toLin b) :
+        (Fin n → k) →ₗ[k] Fin n → k) := by
+    rw [LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap, GeneralLinearGroup.coe_toLin]
   have hflagb := hflag hb
   rw [hb'] at hflagb
   rw [Units.val_mul, Units.val_mul, mulVecLin_mul, mulVecLin_mul, map_comp, map_comp, hflag hc, hP,
