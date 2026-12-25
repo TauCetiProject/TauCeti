@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Polynomial.HilbertPoly
 public import TauCeti.RingTheory.GradedAlgebra.Quotient
 import Mathlib.Algebra.Polynomial.Roots
@@ -19,6 +20,7 @@ import TauCeti.Algebra.Module.GradedModule.Coarsen
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Module.GradedModule.HilbertSerre
 import TauCeti.LinearAlgebra.Dimension.RankNullity
+import TauCeti.RingTheory.GradedAlgebra.HilbertSeries.SupSpanSingleton
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 import TauCeti.RingTheory.MvPolynomial.Finrank
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
@@ -69,7 +71,10 @@ vanishing at a basis of `V`; hence `dim Vⁿ` agrees with a polynomial in `n` of
 * `Ideal.hilbertFunction_antitone`: in finitely many variables the Hilbert function is antitone
   in the ideal.
 * `Ideal.hilbertFunction_eq_zero_iff`: in finitely many variables, `H(I; s) = 0` exactly when
-  every form of degree `s` lies in `I`.
+  every form of degree `s` lies in `I`; `Ideal.hilbertFunction_eq_zero_of_le`: it then vanishes in
+  every larger degree.
+* `Ideal.IsHomogeneous.hilbertFunction_sup_span_singleton_add`: for `I` homogeneous and `f` a form
+  of degree `d`, `H(I + (f); d + s) + H((I : f); s) = H(I; d + s)`.
 * `Ideal.hilbertPolynomial_eq_of_eventually_eq`: uniqueness of the Hilbert polynomial.
 * `Ideal.hilbertPolynomial_bot`: the Hilbert polynomial of `⊥` is `Polynomial.hilbertPoly 1 n`.
 * `Ideal.IsHomogeneous.exists_hilbertPolynomial`: existence of the Hilbert polynomial of a
@@ -151,6 +156,36 @@ theorem hilbertFunction_eq_zero_iff [Finite σ] {I : Ideal (MvPolynomial σ k)} 
     I.hilbertFunction s = 0 ↔ ∀ p ∈ homogeneousSubmodule σ k s, p ∈ I := by
   rw [hilbertFunction_def, Submodule.finrank_eq_zero,
     TauCeti.GradedAlgebra.quotientPiece_eq_bot_iff]
+
+/-- In finitely many variables, once the Hilbert function vanishes in some degree it vanishes in
+every larger degree. -/
+theorem hilbertFunction_eq_zero_of_le [Finite σ] {I : Ideal (MvPolynomial σ k)} {s t : ℕ}
+    (hs : I.hilbertFunction s = 0) (hst : s ≤ t) : I.hilbertFunction t = 0 := by
+  rw [hilbertFunction_eq_zero_iff] at hs ⊢
+  have hle : homogeneousSubmodule σ k t ≤ I.restrictScalars k := by
+    rw [← homogeneousSubmodule_one_pow, ← Nat.add_sub_of_le hst, pow_add,
+      homogeneousSubmodule_one_pow]
+    exact Submodule.mul_le.2 fun p hp q _ ↦ I.mul_mem_right q (hs p hp)
+  exact fun p hp ↦ hle hp
+
+/-- **Adding one form to a homogeneous ideal.** For a homogeneous ideal `I` in finitely many
+variables and a form `f` of degree `d`, multiplication by `f` embeds `k[X] ⧸ (I : f)` in
+`k[X] ⧸ I` with cokernel `k[X] ⧸ (I + (f))`, whence
+`H(I + (f); d + s) + H((I : f); s) = H(I; d + s)`. No regularity of `f` is assumed. -/
+theorem IsHomogeneous.hilbertFunction_sup_span_singleton_add [Finite σ]
+    {I : Ideal (MvPolynomial σ k)} (hI : I.IsHomogeneous (homogeneousSubmodule σ k))
+    {f : MvPolynomial σ k} {d : ℕ} (hf : f.IsHomogeneous d) (s : ℕ) :
+    (I ⊔ span {f}).hilbertFunction (d + s) + (I.colon {f}).hilbertFunction s =
+      I.hilbertFunction (d + s) :=
+  TauCeti.GradedAlgebra.finrank_quotientPiece_sup_span_singleton_add _ hI hf s
+
+/-- Adding a form of degree `d` to a homogeneous ideal does not change the Hilbert function in
+degrees less than `d`. -/
+theorem IsHomogeneous.hilbertFunction_sup_span_singleton_of_lt {I : Ideal (MvPolynomial σ k)}
+    (hI : I.IsHomogeneous (homogeneousSubmodule σ k)) {f : MvPolynomial σ k} {d s : ℕ}
+    (hf : f.IsHomogeneous d) (hs : s < d) :
+    (I ⊔ span {f}).hilbertFunction s = I.hilbertFunction s :=
+  TauCeti.GradedAlgebra.finrank_quotientPiece_sup_span_singleton_of_lt _ hI hf hs
 
 /-- **Uniqueness of the Hilbert polynomial**: two polynomials whose values agree with the Hilbert
 function of `I` in all large degrees are equal. This holds for every ideal. -/
