@@ -72,8 +72,8 @@ open QuiverHeckeAlgebra in
 /-- Including the inverse sequence corner comparison into the ambient tensor gives the inverse
 cyclotomic scalar-extension equivalence. -/
 @[simp]
-theorem subtype_baseChangeSequenceCornerEquiv_symm_apply (hP : P.map (algebraMap k k') = P')
-    (j i : Fin n → I)
+theorem subtype_baseChange_baseChangeSequenceCornerEquiv_symm_apply
+    (hP : P.map (algebraMap k k') = P') (j i : Fin n → I)
     (y : cornerSubmodule k' (mkAlgHom (Λ := Λ) (e (P := P') j)) (mkAlgHom (e i))) :
     (cornerSubmodule k (mkAlgHom (Λ := Λ) (e (P := P) j)) (mkAlgHom (e i))).subtype.baseChange k'
         ((baseChangeSequenceCornerEquiv hP j i).symm y) =
