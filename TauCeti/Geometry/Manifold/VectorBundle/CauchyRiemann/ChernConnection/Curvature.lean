@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ChernConnection.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
 public import TauCeti.Geometry.Symplectic.Manifold.Nijenhuis
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ComplexLinear
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Metric
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
@@ -19,9 +20,9 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 Let `V` be a complex vector bundle with a Hermitian metric over a manifold with an integrable
 almost complex structure `j`, and let `∇` be a Chern connection of an operator `D`
-(`TauCeti.IsChernConnection`). If every fibre is spanned by the values of sections in the kernel
-of `D` near the point, as for the Dolbeault operator of a holomorphic bundle, then the
-curvature `R` of `∇` is a two-form of type `(1,1)`:
+(`TauCeti.IsChernConnection`). If every vector of the fibre at a point `x` is the value of a smooth
+section which is in the kernel of `D` near `x`, as for the Dolbeault operator of a holomorphic
+bundle, then the curvature `R` of `∇` at `x` is a two-form of type `(1,1)`:
 
 `R(j u, j v) = R(u, v)`
 
@@ -114,7 +115,7 @@ theorem curvatureTensor_almostComplex_add_curvatureTensor_almostComplex
 
 /-- **The curvature of a Chern connection has type `(1,1)`**: `R(j u, j v) = R(u, v)`, for an
 integrable almost complex structure `j`, if every vector of the fibre at `x` is the value of a
-section which is in the kernel of `D` near `x`. -/
+smooth section which is in the kernel of `D` near `x`. -/
 theorem curvatureTensor_almostComplex_almostComplex [IsContMDiffRiemannianBundle I 2 F V]
     (h : IsChernConnection j D cov)
     (hj : j.nijenhuis = 0) {x : M}
@@ -130,7 +131,7 @@ theorem curvatureTensor_almostComplex_almostComplex [IsContMDiffRiemannianBundle
   have hRI := cov.curvatureTensor_I_smul h.apply_I_smul x
   have hskew := h.isMetricCompatible.inner_curvatureTensor_eq_neg x
   ext w
-  -- So `⟪a, i T w⟫ = ⟪i a, T w⟫` for all `a`; take `a = i T w`.
+  -- So `⟪a, i T w⟫ = ⟪i a, T w⟫` for all `a`, which forces `T w = 0`.
   set t := cov.curvatureTensor x u v w - cov.curvatureTensor x (j x u) (j x v) w with ht
   have key (a : V x) : inner ℝ a (Complex.I • t) = inner ℝ (Complex.I • a) t := by
     have h₁ := hskew (j x u) v a w
@@ -142,11 +143,7 @@ theorem curvatureTensor_almostComplex_almostComplex [IsContMDiffRiemannianBundle
     simp only [hRI] at h₃ h₄
     simp only [inner_add_left, smul_sub, inner_sub_left] at h₅
     linarith
-  have hw := key (Complex.I • t)
-  rw [Complex.I_smul_I_smul, inner_neg_left] at hw
-  have h0 : inner ℝ t t = 0 :=
-    le_antisymm (by linarith [real_inner_self_nonneg (x := Complex.I • t)]) real_inner_self_nonneg
-  exact (sub_eq_zero.1 (inner_self_eq_zero.1 h0)).symm
+  exact (sub_eq_zero.1 (eq_zero_of_forall_real_inner_I_smul key)).symm
 
 end IsChernConnection
 

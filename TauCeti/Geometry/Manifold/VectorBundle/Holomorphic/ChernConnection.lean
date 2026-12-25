@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ChernConnection.Curvature
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ChernConnection.Frame
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.CauchyRiemann
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trivial
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
@@ -26,8 +26,8 @@ In a holomorphic frame `e` with matrix `h = (⟪e_i, e_k⟫)` its connection mat
 `∇ e = ∂ log ‖e‖² ⊗ e` for a nonvanishing holomorphic section `e`
 (`TauCeti.chernConnection_apply_eq_div_smul`). For a smooth metric the connection is smooth
 (`TauCeti.contMDiffCovariantDerivative_chernConnection`) and its curvature has type `(1,1)`
-(`TauCeti.curvatureTensor_chernConnection_ofComplexManifold`). On a trivial bundle with a constant
-metric it is the flat connection `d` (`TauCeti.chernConnection_trivial`).
+(`TauCeti.curvatureTensor_chernConnection_almostComplex_almostComplex`). On a trivial bundle with a
+constant metric it is the flat connection `d` (`TauCeti.chernConnection_trivial_apply`).
 
 ## References
 
@@ -56,12 +56,6 @@ section Hermitian
 
 variable [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
   [VectorBundle ℂ F V] [ContMDiffVectorBundle 1 F V 𝓘(ℂ, E)]
-
-/-- The real `C¹` vector bundle underlying a holomorphic vector bundle. -/
-local instance instContMDiffVectorBundleRealChernConnection :
-    ContMDiffVectorBundle 1 F V 𝓘(ℝ, E) :=
-  ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ
-    (inferInstance : ContMDiffVectorBundle 1 F V 𝓘(ℂ, E))
 
 variable (E F V) in
 /-- **The Chern connection of a Hermitian holomorphic vector bundle**: the unique complex linear
@@ -111,59 +105,22 @@ section Smooth
 variable [FiniteDimensional ℂ E] [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℂ, E)]
 
 /-- The Chern connection of a smooth Hermitian metric on a holomorphic vector bundle is smooth. -/
-theorem contMDiffCovariantDerivative_chernConnection
+instance contMDiffCovariantDerivative_chernConnection
     [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ F V] :
     (chernConnection E F V hI).ContMDiffCovariantDerivative ∞ := by
-  have : FiniteDimensional ℝ E := Module.Finite.trans ℂ E
-  have hV : ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E) :=
-    ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ
-      (inferInstance : ContMDiffVectorBundle ∞ F V 𝓘(ℂ, E))
   have h1 : (∞ : ℕ∞ω) + 1 = ∞ := rfl
-  have : ContMDiffVectorBundle (∞ + 1) F V 𝓘(ℝ, E) := h1 ▸ hV
+  have : ContMDiffVectorBundle (∞ + 1) F V 𝓘(ℝ, E) :=
+    h1.symm ▸ (inferInstance : ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E))
   have : IsContMDiffRiemannianBundle 𝓘(ℝ, E) (∞ + 1) F V := h1.symm ▸ inferInstance
   exact isRealCauchyRiemannOperator_dbarSection.contMDiffCovariantDerivative_chernConnection hI
     h1.le (contMDiffCovariantDerivativeOn_dbarSection h1.le h1.le)
 
-omit [IsContMDiffRiemannianBundle 𝓘(ℝ, E) 1 F V] in
-/-- Every vector of a holomorphic vector bundle is the value of a smooth section which is in the
-kernel of `∂bar` near the point. -/
-theorem exists_contMDiff_dbarSection_eq_zero {x : M} (w : V x) :
-    ∃ σ : Π y : M, V y, ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) ∞ (T% σ) ∧
-      (∀ᶠ y in 𝓝 x, dbarSection E F σ y = 0) ∧ σ x = w := by
-  have : ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E) :=
-    ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ
-      (inferInstance : ContMDiffVectorBundle ∞ F V 𝓘(ℂ, E))
-  have : FiniteDimensional ℝ E := Module.Finite.trans ℂ E
-  -- Cut off the section which is constant in a holomorphic trivialization.
-  have hc : ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) ∞ (T% (contMDiffExtend 𝓘(ℝ, E) F w)) :=
-    contMDiff_contMDiffExtend 𝓘(ℝ, E) F w
-  refine ⟨contMDiffExtend 𝓘(ℝ, E) F w, hc, ?_,
-    contMDiffExtend_apply_self 𝓘(ℝ, E) F w⟩
-  obtain ⟨s, hs, hd⟩ := FiberBundle.exists_mdifferentiableOn_extend 𝓘(ℂ, E) F w
-  filter_upwards [(eventually_contMDiffExtend_eq_extend 𝓘(ℝ, E) F w).eventually_nhds,
-    eventually_mem_nhds_iff.2 hs] with y hy hys
-  have hy' : MDifferentiableAt 𝓘(ℂ, E) (𝓘(ℂ, E).prod 𝓘(ℂ, F))
-      (T% (contMDiffExtend 𝓘(ℝ, E) F w)) y :=
-    (hd.mdifferentiableAt hys).congr_of_eventuallyEq
-      (hy.mono fun z hz ↦ congrArg (TotalSpace.mk' F z) hz)
-  exact (dbarSection_eq_zero_iff (hc.mdifferentiable (by simp) y)).2 hy'
-
 /-- **The curvature of the Chern connection has type `(1,1)`**: `R(j u, j v) = R(u, v)`, for `j`
 the almost complex structure of the complex manifold `M`. -/
-theorem curvatureTensor_chernConnection_ofComplexManifold
+theorem curvatureTensor_chernConnection_almostComplex_almostComplex
     [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ F V] (x : M) (u v : TangentSpace 𝓘(ℝ, E) x) :
-    haveI : FiniteDimensional ℝ E := Module.Finite.trans ℂ E
-    haveI : ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E) :=
-      ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ
-        (inferInstance : ContMDiffVectorBundle ∞ F V 𝓘(ℂ, E))
-    haveI := contMDiffCovariantDerivative_chernConnection (E := E) (F := F) hI
     (chernConnection E F V hI).curvatureTensor x (ofComplexManifold E M x u)
       (ofComplexManifold E M x v) = (chernConnection E F V hI).curvatureTensor x u v := by
-  have : FiniteDimensional ℝ E := Module.Finite.trans ℂ E
-  have : ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E) :=
-    ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ
-      (inferInstance : ContMDiffVectorBundle ∞ F V 𝓘(ℂ, E))
-  have := contMDiffCovariantDerivative_chernConnection (E := E) (F := F) hI
   have : IsContMDiffRiemannianBundle 𝓘(ℝ, E) 2 F V := .of_le (n := ∞) (by simp)
   exact (isChernConnection_chernConnection hI).curvatureTensor_almostComplex_almostComplex
     nijenhuis_ofComplexManifold exists_contMDiff_dbarSection_eq_zero u v
@@ -179,14 +136,6 @@ section Frame
 variable [∀ x, InnerProductSpace ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)] [VectorBundle ℂ F V]
   [ContMDiffVectorBundle 1 F V 𝓘(ℂ, E)] {x : M}
 
-/-- The real `C¹` vector bundle underlying a holomorphic vector bundle. -/
-local instance instContMDiffVectorBundleRealChernFrame :
-    ContMDiffVectorBundle 1 F V 𝓘(ℝ, E) :=
-  ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ
-    (inferInstance : ContMDiffVectorBundle 1 F V 𝓘(ℂ, E))
-
-variable (hI : ∀ x (v w : V x), inner ℝ (Complex.I • v) (Complex.I • w) = inner ℝ v w)
-
 /-- **The Chern connection in a holomorphic frame is `h⁻¹ ∂h`.** Let `e_i` be sections which are
 complex differentiable at `x` and whose values form a basis of the fibre at `x`, such as a
 holomorphic frame, and let `h = (⟪e_i, e_k⟫)` be the matrix of the metric. Then
@@ -196,23 +145,25 @@ theorem chernConnection_apply_eq_sum_inv_gram_mul {ι : Type*} [Fintype ι] [Dec
     (he : ∀ i, MDifferentiableAt 𝓘(ℂ, E) (𝓘(ℂ, E).prod 𝓘(ℂ, F)) (T% (e i)) x)
     (hli : LinearIndependent ℂ fun i ↦ e i x)
     (hsp : ⊤ ≤ Submodule.span ℂ (range fun i ↦ e i x)) (l : ι) (v : TangentSpace 𝓘(ℝ, E) x) :
-    chernConnection E F V hI (e l) x v = ∑ k, ((Matrix.gram ℂ fun i ↦ e i x)⁻¹ *
-      Matrix.of fun i k ↦ (ofComplexManifold E M).delFunction (fun y ↦ ⟪e i y, e k y⟫_ℂ) x v) k l •
-        e k x :=
-  (isChernConnection_chernConnection hI).apply_eq_sum_inv_gram_mul
+    chernConnection E F V
+      (fun _ ↦ real_inner_smul_smul_of_norm_eq_one (𝕜 := ℂ) Complex.norm_I) (e l) x v =
+      ∑ k, ((Matrix.gram ℂ fun i ↦ e i x)⁻¹ * Matrix.of fun i k ↦
+        (ofComplexManifold E M).delFunction (fun y ↦ ⟪e i y, e k y⟫_ℂ) x v) k l • e k x :=
+  (isChernConnection_chernConnection _).apply_eq_sum_inv_gram_mul
     (fun i ↦ (he i).restrictScalars_section) (fun i ↦ (he i).dbarSection_eq_zero) hli hsp l v
 
-/-- **The Chern connection of a Hermitian holomorphic line bundle is `∂ log ‖e‖²`**: if `e` is
-complex differentiable at `x` with `e x ≠ 0`, then `∇ e = ‖e‖⁻² ∂‖e‖² ⊗ e` at `x`. -/
+/-- **The Chern connection of a Hermitian holomorphic line bundle is `∂ log ‖σ‖²`**: if `σ` is
+complex differentiable at `x` with `σ x ≠ 0`, then `∇σ = (∂‖σ‖² / ‖σ‖²) ⊗ σ` at `x`. -/
 theorem chernConnection_apply_eq_div_smul (hF : finrank ℂ F = 1) {σ : Π x : M, V x}
     (hσ : MDifferentiableAt 𝓘(ℂ, E) (𝓘(ℂ, E).prod 𝓘(ℂ, F)) (T% σ) x) (hσx : σ x ≠ 0)
     (v : TangentSpace 𝓘(ℝ, E) x) :
-    chernConnection E F V hI σ x v =
+    chernConnection E F V
+      (fun _ ↦ real_inner_smul_smul_of_norm_eq_one (𝕜 := ℂ) Complex.norm_I) σ x v =
       ((ofComplexManifold E M).delFunction (fun y ↦ ((‖σ y‖ ^ 2 : ℝ) : ℂ)) x v /
         (‖σ x‖ ^ 2 : ℝ)) • σ x := by
   have hV : finrank ℂ (V x) = 1 :=
     (VectorBundle.continuousLinearEquivAt ℂ F V x).toLinearEquiv.finrank_eq.trans hF
-  refine (isChernConnection_chernConnection hI).apply_eq_div_smul_of_mem_span
+  refine (isChernConnection_chernConnection _).apply_eq_div_smul_of_mem_span
     hσ.restrictScalars_section hσ.dbarSection_eq_zero (fun w ↦ ?_) v
   obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' (σ x) hσx).1 hV w
   exact Submodule.mem_span_singleton.2 ⟨c, hc⟩
@@ -231,12 +182,11 @@ attribute [local instance] InnerProductSpace.complexToReal
 
 /-- **The trivial bundle.** For the constant metric of a Hermitian vector space `F`, the Chern
 connection of the trivial holomorphic bundle `M × F` is the flat connection `d`. -/
-theorem chernConnection_trivial {σ : M → F} {x : M}
+theorem chernConnection_trivial_apply {σ : M → F} {x : M}
     (hσ : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) σ x) :
     chernConnection E F (Bundle.Trivial M F)
-      (fun _ v w ↦ by simp [real_inner_eq_re_inner ℂ, inner_smul_left, inner_smul_right]) σ x =
+      (fun _ ↦ real_inner_smul_smul_of_norm_eq_one (𝕜 := ℂ) Complex.norm_I) σ x =
       mvfderiv 𝓘(ℝ, E) σ x := by
-  have : FiniteDimensional ℝ F := Module.Finite.trans ℂ F
   have h : IsChernConnection (ofComplexManifold E M) (dbarSection E F)
       (CovariantDerivative.trivial (I := 𝓘(ℝ, E)) (M := M) F) := by
     refine ⟨fun τ y hτ ↦ ?_, CovariantDerivative.isMetricCompatible_trivial, fun τ y hτ ↦ ?_⟩

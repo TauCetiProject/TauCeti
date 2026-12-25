@@ -54,8 +54,7 @@ theorem curvatureTensor_I_smul (cov : CovariantDerivative I F V)
   have hin (Z : Π y : M, TangentSpace I y) :
       (fun y ↦ cov (Complex.I • σ) y (Z y)) = Complex.I • fun y ↦ cov σ y (Z y) := by
     funext y
-    rw [hI (hd hσ y)]
-    rfl
+    rw [hI (hd hσ y), smul_apply, Pi.smul_apply]
   have h1 := cov.curvatureTensor_apply x hX hY hσ
   have h2 := cov.curvatureTensor_apply x hX hY hIσ
   rw [Pi.smul_apply] at h2

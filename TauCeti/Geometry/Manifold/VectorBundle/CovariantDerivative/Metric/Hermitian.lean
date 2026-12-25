@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.InnerDerivative
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 
 /-!
@@ -17,14 +18,14 @@ Let `V` be a complex vector bundle over a real manifold whose fibres carry a com
 `⟪·, ·⟫_ℂ` (a Hermitian metric, conjugate linear in the first variable) and a real one with the same
 norm, which is therefore its real part (`TauCeti.inner_real_eq_re_inner`). Mathlib's notions of a
 `C^n` bundle metric and of a metric connection refer to the real inner product. This file gives the
-corresponding statements for the complex one: the Hermitian pairing of two differentiable sections
-is differentiable (`MDifferentiableAt.inner_bundle_complex`), and a metric connection `∇` which
-commutes with multiplication by `i` satisfies the product rule
+corresponding statement for the complex one: a metric connection `∇` which commutes with
+multiplication by `i` satisfies the product rule
 
 `d⟪σ, τ⟫_ℂ = ⟪∇σ, τ⟫_ℂ + ⟪σ, ∇τ⟫_ℂ`
 
 (`CovariantDerivative.IsMetricCompatible.mvfderiv_inner_complex_of_apply_I_smul`). On the trivial
 complex line every metric connection commutes with `i`
+(`CovariantDerivative.IsMetricCompatible.apply_I_smul`), so the product rule holds for each of them
 (`CovariantDerivative.IsMetricCompatible.mvfderiv_inner_complex`).
 -/
 
@@ -40,19 +41,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   [∀ x, InnerProductSpace ℝ (V x)] [∀ x, InnerProductSpace ℂ (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V] [IsContMDiffRiemannianBundle I 1 F V]
   {σ τ : Π x : M, V x} {x : M}
-
-/-- The Hermitian pairing of two sections differentiable at a point is differentiable there, for a
-`C¹` bundle metric. -/
-theorem MDifferentiableAt.inner_bundle_complex (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x) :
-    MDifferentiableAt I 𝓘(ℝ, ℂ) (fun y ↦ ⟪σ y, τ y⟫_ℂ) x := by
-  have hre := hσ.inner_bundle hτ
-  have him := (hσ.const_smul_section Complex.I).inner_bundle hτ
-  -- `⟪σ, τ⟫_ℂ = ⟪σ, τ⟫_ℝ + i ⟪i σ, τ⟫_ℝ`.
-  have h := (Complex.ofRealCLM.differentiableAt.comp_mdifferentiableAt hre).add
-    ((Complex.I • Complex.ofRealCLM).differentiableAt.comp_mdifferentiableAt him)
-  refine h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun y ↦ ?_)
-  apply Complex.ext <;>
-    simp [TauCeti.inner_real_eq_re_inner ℂ, inner_smul_left]
 
 /-- **The Hermitian product rule.** A metric connection which commutes with multiplication by `i` on
 the section `σ` satisfies `d⟪σ, τ⟫_ℂ = ⟪∇σ, τ⟫_ℂ + ⟪σ, ∇τ⟫_ℂ`. The real part of this identity is
@@ -80,8 +68,7 @@ theorem CovariantDerivative.IsMetricCompatible.mvfderiv_inner_complex_of_apply_I
   rw [hre', hd hσ, Complex.reCLM_apply] at hre
   rw [him', hd (hσ.const_smul_section Complex.I), hI, Complex.imCLM_apply] at him
   apply Complex.ext
-  · rw [← hre, Complex.add_re, TauCeti.inner_real_eq_re_inner ℂ, TauCeti.inner_real_eq_re_inner ℂ]
-    rfl
+  · rw [← hre, Complex.add_re, TauCeti.inner_real_eq_re_inner ℂ, TauCeti.inner_real_eq_re_inner ℂ,
+      RCLike.re_to_complex, RCLike.re_to_complex]
   · rw [← him, Complex.add_im, TauCeti.im_inner_eq_real_inner_I_smul,
-      TauCeti.im_inner_eq_real_inner_I_smul]
-    rfl
+      TauCeti.im_inner_eq_real_inner_I_smul, Pi.smul_apply, smul_apply]

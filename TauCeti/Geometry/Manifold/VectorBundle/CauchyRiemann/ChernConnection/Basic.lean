@@ -110,7 +110,7 @@ private theorem chernPairing_I_smul_apply (τ σ : Π x : M, V x) (x : M) (v : T
     funext y
     simp [Complex.I_smul_I_smul]
   rw [chernPairing_apply, h, mvfderiv_neg, neg_apply, ← sub_eq_add_neg]
-  rfl
+  simp only [Pi.smul_apply]
 
 variable [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
   [IsContMDiffRiemannianBundle I 1 F V] {τ σ σ' : Π x : M, V x} {x : M}
@@ -232,50 +232,36 @@ theorem apply_eq (h : IsChernConnection j D cov) (h' : IsChernConnection j D cov
     simp only [Pi.smul_apply, smul_apply] at h₂
     simp only [inner_sub_right, inner_sub_left, real_inner_smul_left, real_inner_smul_right] at h₁
     linear_combination h₂ - h₁
-  obtain ⟨w, hw⟩ : ∃ w, w = cov σ x v - cov' σ x v := ⟨_, rfl⟩
-  have hτ := FiberBundle.mdifferentiableAt_extend I F (Complex.I • w)
+  refine sub_eq_zero.1 (eq_zero_of_forall_real_inner_I_smul fun a ↦ ?_)
+  have hτ := FiberBundle.mdifferentiableAt_extend I F a
   have hsub := (key h hτ).trans (key h' hτ).symm
-  have hww : inner ℝ (Complex.I • w) (Complex.I • w) = -inner ℝ w w := by
-    rw [FiberBundle.extend_apply_self, Complex.I_smul_I_smul] at hsub
-    have h₁ : inner ℝ (Complex.I • w) (Complex.I • w) =
-        inner ℝ (Complex.I • w) (Complex.I • cov σ x v) -
-          inner ℝ (Complex.I • w) (Complex.I • cov' σ x v) := by
-      rw [← inner_sub_right, ← smul_sub, ← hw]
-    have h₂ : inner ℝ w w = inner ℝ w (cov σ x v) - inner ℝ w (cov' σ x v) := by
-      rw [← inner_sub_right, ← hw]
-    rw [inner_neg_left, inner_neg_left] at hsub
-    linear_combination hsub + h₁ + h₂
-  have h0 : inner ℝ w w = 0 :=
-    le_antisymm (by linarith [real_inner_self_nonneg (x := Complex.I • w)]) real_inner_self_nonneg
-  exact sub_eq_zero.1 (hw.symm.trans (inner_self_eq_zero.1 h0))
+  rw [FiberBundle.extend_apply_self] at hsub
+  rw [smul_sub, inner_sub_right, inner_sub_right]
+  linear_combination hsub
 
 end IsChernConnection
 
 /-! ### Existence -/
 
-variable (F j D) in
-/-- The vector-valued one-form `∇σ` with `⟪τ, ∇σ⟫ = chernPairing j D τ σ`, written in an
-orthonormal basis of the fibre. -/
-private def chernDerivative (σ : Π x : M, V x) (x : M) : TangentSpace I x →L[ℝ] V x :=
+open scoped Classical in
+/-- The vector-valued one-form `∇σ` with `⟪τ, ∇σ⟫ = chernPairing j D τ σ`, given by the Riesz
+representation theorem in the fibre at the points where `σ` is differentiable. -/
+private def chernDerivative (hD : IsRealCauchyRiemannOperator F j D) (σ : Π x : M, V x) (x : M) :
+    TangentSpace I x →L[ℝ] V x :=
   haveI := VectorBundle.finiteDimensional ℝ F V x
-  ∑ i, (chernPairing j D (FiberBundle.extend F (stdOrthonormalBasis ℝ (V x) i)) σ x).smulRight
-    (stdOrthonormalBasis ℝ (V x) i)
+  haveI := FiniteDimensional.completeSpace ℝ (V x)
+  haveI : IsNormableSpace ℝ (TangentSpace I x) := inferInstanceAs (IsNormableSpace ℝ E)
+  if hσ : MDiffAt (T% σ) x then
+    (InnerProductSpace.toDual ℝ (V x)).symm.toContinuousLinearEquiv.toContinuousLinearMap ∘L
+      (TensorialAt.mkHom _ x (hD.tensorialAt_chernPairing hσ)).flip
+  else 0
 
 omit [∀ x, ContinuousSMul ℂ (V x)] in
 private theorem inner_chernDerivative (hD : IsRealCauchyRiemannOperator F j D)
     (hτ : MDiffAt (T% τ) x) (hσ : MDiffAt (T% σ) x) (v : TangentSpace I x) :
-    inner ℝ (τ x) (chernDerivative j F D σ x v) = chernPairing j D τ σ x v := by
-  have := VectorBundle.finiteDimensional ℝ F V x
-  let b := stdOrthonormalBasis ℝ (V x)
-  let B := TensorialAt.mkHom _ x (hD.tensorialAt_chernPairing hσ)
-  have hB (w : V x) : chernPairing j D (FiberBundle.extend F w) σ x = B w :=
-    (TensorialAt.mkHom_apply_eq_extend (hD.tensorialAt_chernPairing hσ) w).symm
-  have hBτ : B (τ x) = chernPairing j D τ σ x := TensorialAt.mkHom_apply _ hτ
-  rw [← hBτ]
-  conv_rhs => rw [← b.sum_repr' (τ x), map_sum]
-  simp only [chernDerivative, hB, sum_apply, ContinuousLinearMap.smulRight_apply, inner_sum,
-    real_inner_smul_right, map_smul, smul_apply, smul_eq_mul]
-  exact Finset.sum_congr rfl fun i _ ↦ by rw [real_inner_comm, mul_comm]
+    inner ℝ (τ x) (chernDerivative hD σ x v) = chernPairing j D τ σ x v := by
+  rw [real_inner_comm]
+  simp [chernDerivative, dite_eq_left hσ, TensorialAt.mkHom_apply _ hτ]
 
 omit [IsManifold I ∞ M] [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
   [∀ x, ContinuousSMul ℂ (V x)] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [VectorBundle ℝ F V]
@@ -287,10 +273,10 @@ private theorem ext_inner_section {a b : V x}
     simpa using h (FiberBundle.extend F w) (FiberBundle.mdifferentiableAt_extend I F w)
 
 omit [∀ x, ContinuousSMul ℂ (V x)] in
-/-- For a metric preserved by `i`, `σ ↦ chernDerivative j F D σ` is a covariant derivative. -/
+/-- For a metric preserved by `i`, `σ ↦ chernDerivative hD σ` is a covariant derivative. -/
 private theorem isCovariantDerivativeOn_chernDerivative (hD : IsRealCauchyRiemannOperator F j D)
     (hI : ∀ x (v w : V x), inner ℝ (Complex.I • v) (Complex.I • w) = inner ℝ v w) :
-    IsCovariantDerivativeOn F (chernDerivative j F D) univ where
+    IsCovariantDerivativeOn F (chernDerivative hD) univ where
   add {σ σ' x} hσ hσ' _ := by
     ext v
     refine ext_inner_section (F := F) (I := I) fun τ hτ ↦ ?_
@@ -326,7 +312,7 @@ a Hermitian metric, that is a fibre metric preserved by multiplication by `i`. F
 def chernConnection (hD : IsRealCauchyRiemannOperator F j D)
     (hI : ∀ x (v w : V x), inner ℝ (Complex.I • v) (Complex.I • w) = inner ℝ v w) :
     CovariantDerivative I F V where
-  toFun := chernDerivative j F D
+  toFun := chernDerivative hD
   isCovariantDerivativeOnUniv := isCovariantDerivativeOn_chernDerivative hD hI
 
 variable (hD : IsRealCauchyRiemannOperator F j D)

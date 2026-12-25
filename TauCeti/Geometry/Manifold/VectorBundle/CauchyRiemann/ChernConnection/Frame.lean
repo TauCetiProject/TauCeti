@@ -122,20 +122,20 @@ theorem apply_eq_sum_inv_gram_mul {ι : Type*} [Fintype ι] [DecidableEq ι]
           simp [Matrix.mulVec, dotProduct, G, b, inner_sum, inner_smul_right, mul_comm]
       _ = A i l := by
           rw [hsum, h.inner_complex_apply_of_eq_zero (he i) (he l) (he0 i) (he0 l)]
-          rfl
+          simp only [A, Matrix.of_apply]
   have hc' : (b.repr (cov (e l) x v) : ι → ℂ) = fun k ↦ (G⁻¹ * A) k l := by
     calc (b.repr (cov (e l) x v) : ι → ℂ)
         = G⁻¹ *ᵥ (G *ᵥ b.repr (cov (e l) x v)) := by
           rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hG, Matrix.one_mulVec]
       _ = fun k ↦ (G⁻¹ * A) k l := by
+          funext k
           rw [hc]
-          rfl
+          simp only [Matrix.mulVec, dotProduct, Matrix.mul_apply]
   rw [← b.sum_repr (cov (e l) x v)]
   exact Finset.sum_congr rfl fun k _ ↦ by rw [congrFun hc' k, Basis.mk_apply]
 
-/-- **The Chern connection of a line bundle is `∂ log ‖e‖²`.** If `e` is a section in the kernel of
-`D` at `x` and the fibre at `x` is spanned by `e x`, then
-`∇ e = ‖e‖⁻² ∂‖e‖² ⊗ e` at `x`. -/
+/-- **The Chern connection of a line bundle is `∂ log ‖σ‖²`.** If `σ` is a section in the kernel of
+`D` at `x` and the fibre at `x` is spanned by `σ x`, then `∇σ = (∂‖σ‖² / ‖σ‖²) ⊗ σ` at `x`. -/
 theorem apply_eq_div_smul_of_mem_span (h : IsChernConnection j D cov) (hσ : MDiffAt (T% σ) x)
     (h0 : D σ x = 0) (hsp : ∀ w : V x, w ∈ Submodule.span ℂ {σ x})
     (v : TangentSpace I x) :
@@ -145,8 +145,7 @@ theorem apply_eq_div_smul_of_mem_span (h : IsChernConnection j D cov) (hσ : MDi
   · rw [← hc, hσx, smul_zero, smul_zero]
   have hn (y : M) : ⟪σ y, σ y⟫_ℂ = ((‖σ y‖ ^ 2 : ℝ) : ℂ) := by
     rw [inner_self_eq_norm_sq_to_K]
-    push_cast
-    rfl
+    simp
   have hx := h.inner_complex_apply_of_eq_zero hσ hσ h0 h0 v
   rw [← hc, inner_smul_right, funext hn, hn] at hx
   have hne : ((‖σ x‖ ^ 2 : ℝ) : ℂ) ≠ 0 :=
