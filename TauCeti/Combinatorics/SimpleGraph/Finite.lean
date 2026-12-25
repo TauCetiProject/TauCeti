@@ -12,7 +12,6 @@ public import Mathlib.Data.Finset.Interval
 public import Mathlib.Data.Set.Card
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Data.Set.Finite.Lattice
-import Mathlib.Data.Sym.Card
 import TauCeti.Combinatorics.SimpleGraph.Basic
 import TauCeti.Data.Finset.Sym
 import TauCeti.Data.Multiset.Fintype
