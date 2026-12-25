@@ -202,24 +202,14 @@ theorem map_reflexDiscr_eq_span_singleton (Φ : CMType E) (k : IntermediateField
     (O : Subalgebra ℤ E) (S : Submonoid (𝓞 k)) {Aₛ : Type*}
     [CommRing Aₛ] [Algebra (𝓞 k) Aₛ] [IsLocalization S Aₛ] [Algebra Aₛ k]
     [Algebra Aₛ (Φ.typeFactor k)] [IsScalarTower (𝓞 k) Aₛ k]
-    [IsScalarTower (𝓞 k) Aₛ (Φ.typeFactor k)] [IsScalarTower Aₛ k (Φ.typeFactor k)] {ι : Type*}
-    [Fintype ι] [DecidableEq ι]
+    [IsScalarTower (𝓞 k) Aₛ (Φ.typeFactor k)] {ι : Type*} [Fintype ι] [DecidableEq ι]
     {b : ι → Φ.typeFactor k} (hι : Fintype.card ι = finrank k (Φ.typeFactor k))
     (hb : Submodule.span Aₛ {y : Φ.typeFactor k | (y : Φ → ℂ) ∈ Φ.reflexOrder k O} =
       Submodule.span Aₛ (Set.range b))
     {a : Aₛ} (ha : algebraMap Aₛ k a = Algebra.discr k b) :
-    (Φ.reflexDiscr k O).map (algebraMap (𝓞 k) Aₛ) = Ideal.span {a} := by
-  -- `Aₛ → k` is injective, since `𝓞 k → k` is.
-  have : FaithfulSMul Aₛ k := (faithfulSMul_iff_algebraMap_injective Aₛ k).2 <|
-    (injective_iff_map_eq_zero _).2 fun x hx ↦ by
-      obtain ⟨κ, u, rfl⟩ := IsLocalization.exists_mk'_eq S x
-      have hκ : algebraMap (𝓞 k) k κ = 0 := by
-        rw [IsScalarTower.algebraMap_apply (𝓞 k) Aₛ k, ← IsLocalization.mk'_spec Aₛ κ u, map_mul,
-          hx, zero_mul]
-      rw [(FaithfulSMul.algebraMap_injective (𝓞 k) k) (hκ.trans (map_zero _).symm),
-        IsLocalization.mk'_zero]
-  rw [Φ.map_reflexDiscr_eq_discrIdeal_span k O S, hb]
-  exact Submodule.discrIdeal_span_range b hι ha
+    (Φ.reflexDiscr k O).map (algebraMap (𝓞 k) Aₛ) = Ideal.span {a} :=
+  Submodule.map_discrIdeal_eq_span_singleton S _ hι
+    (by rwa [coe_toSubmodule_comap_reflexOrder]) ha
 
 variable [Module.Finite ℚ E]
 
