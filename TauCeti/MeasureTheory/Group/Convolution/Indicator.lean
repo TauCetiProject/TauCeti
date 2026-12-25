@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.L2Space
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import TauCeti.MeasureTheory.Group.Convolution.Comparison
 public import TauCeti.MeasureTheory.Group.TypeTags
 import Mathlib.MeasureTheory.Group.Prod
+import TauCeti.Analysis.Convolution.Young
 
 /-!
 # Convolutions of indicators
@@ -16,7 +17,7 @@ import Mathlib.MeasureTheory.Group.Prod
 For measurable sets `A` and `B` in a group with a measure `ν`, the convolution of their indicators
 is `x ↦ ν.real (A ∩ x • B⁻¹)`, the measure of the set of `a ∈ A` with `a⁻¹ * x ∈ B`. It is supported
 in `A * B`. If `μ` is a left-invariant measure, its integral against `μ` is `ν.real A * μ.real B`,
-and for sets of finite measure it is integrable and square-integrable for `μ`. The kernel measure
+and for sets of finite measure it is in `Lᵖ(μ)` for `1 ≤ p`. The kernel measure
 `ν` and the outer measure `μ` need not agree.
 
 On a commutative group written additively, the same holds for Mathlib's
@@ -31,7 +32,9 @@ On a commutative group written additively, the same holds for Mathlib's
 * `MeasureTheory.lintegral_measure_inter_smul_inv`: `∫⁻ x, ν (A ∩ x • B⁻¹) ∂μ = ν A * μ B`.
 * `MeasureTheory.integral_mconvolution_indicator`: `∫ 1_A ⋆ₘ[ν] 1_B ∂μ = ν.real A * μ.real B`.
 * `MeasureTheory.integrable_mconvolution_indicator`,
-  `MeasureTheory.memLp_two_mconvolution_indicator`: integrability and square-integrability.
+  `MeasureTheory.memLp_mconvolution_indicator`: integrability, and membership in `Lᵖ` for `1 ≤ p`.
+* `MeasureTheory.lintegral_measure_inter_smul_inv_sq_le`:
+  `∫⁻ x, ν (A ∩ x • B⁻¹) ^ 2 ∂μ ≤ ν A ^ 2 * μ B`.
 
 The additive counterparts are named with `convolution` in place of `mconvolution` and `vadd_neg` in
 place of `smul_inv`.
@@ -52,12 +55,6 @@ section Group
 variable {G : Type*} (𝕜 : Type*) {mG : MeasurableSpace G} [RCLike 𝕜] [Group G] {μ ν : Measure G}
   {A B : Set G}
 
-omit mG in
-/-- The indicator of `x • B⁻¹` at `y` is the indicator of `B` at `y⁻¹ * x`. -/
-private theorem indicator_smul_inv_one {R : Type*} [Zero R] [One R] (B : Set G) (x y : G) :
-    (x • B⁻¹).indicator (1 : G → R) y = B.indicator 1 (y⁻¹ * x) := by
-  by_cases h : y⁻¹ * x ∈ B <;> simp [h, Set.mem_smul_set_iff_inv_smul_mem]
-
 /-- The support of the convolution of the indicators of `A` and `B` is contained in `A * B`. -/
 theorem support_mconvolution_indicator_subset :
     Function.support (A.indicator (1 : G → 𝕜) ⋆ₘ[ν] B.indicator 1) ⊆ A * B :=
@@ -75,8 +72,13 @@ theorem mconvolution_indicator_apply (hA : MeasurableSet A) (hB : MeasurableSet 
     (A.indicator (1 : G → 𝕜) ⋆ₘ[ν] B.indicator 1) x = (ν.real (A ∩ x • B⁻¹) : 𝕜) := by
   have h : (fun y ↦ A.indicator (1 : G → 𝕜) y * B.indicator 1 (y⁻¹ * x)) =
       (A ∩ x • B⁻¹).indicator 1 := by
+    -- `x • B⁻¹` is the preimage of `B` under `y ↦ y⁻¹ * x`.
+    have hB' : x • B⁻¹ = (fun y ↦ y⁻¹ * x) ⁻¹' B := by
+      ext y
+      simp [Set.mem_smul_set_iff_inv_smul_mem]
     ext y
-    rw [Set.inter_indicator_one, Pi.mul_apply, indicator_smul_inv_one]
+    rw [Set.inter_indicator_one, Pi.mul_apply, hB']
+    exact congrArg _ (Set.indicator_comp_right (fun y ↦ y⁻¹ * x) (g := (1 : G → 𝕜))).symm
   rw [mconvolution_def, h, Pi.one_def,
     integral_indicator_const _ (hA.inter (hB.inv.const_smul x)),
     RCLike.real_smul_eq_coe_mul, mul_one]
@@ -124,18 +126,26 @@ theorem integrable_mconvolution_indicator (hA : MeasurableSet A) (hB : Measurabl
   ((integrableOn_const hAfin).integrable_indicator hA).mconvolution
     ((integrableOn_const hBfin).integrable_indicator hB)
 
-/-- The convolution of the indicators of two measurable sets of finite measure is
-square-integrable. -/
-theorem memLp_two_mconvolution_indicator (hA : MeasurableSet A) (hB : MeasurableSet B)
-    (hAfin : ν A ≠ ∞) (hBfin : μ B ≠ ∞) :
-    MemLp (A.indicator (1 : G → 𝕜) ⋆ₘ[ν] B.indicator 1) 2 μ := by
-  have h := integrable_mconvolution_indicator 𝕜 hA hB hAfin hBfin
-  refine (memLp_two_iff_integrable_sq_norm h.1).2
-    ((h.norm.const_mul (ν.real A)).mono' (h.1.norm.pow 2) (.of_forall fun x ↦ ?_))
-  have hx : ν.real (A ∩ x • B⁻¹) ≤ ν.real A := measureReal_mono Set.inter_subset_left hAfin
-  rw [mconvolution_indicator_apply 𝕜 hA hB, RCLike.norm_ofReal, abs_of_nonneg measureReal_nonneg,
-    Real.norm_of_nonneg (by positivity), sq]
-  gcongr
+/-- The convolution of the indicators of two measurable sets of finite measure is in `Lᵖ` for
+`1 ≤ p`. -/
+theorem memLp_mconvolution_indicator {p : ℝ≥0∞} (hp : 1 ≤ p) (hA : MeasurableSet A)
+    (hB : MeasurableSet B) (hAfin : ν A ≠ ∞) (hBfin : μ B ≠ ∞) :
+    MemLp (A.indicator (1 : G → 𝕜) ⋆ₘ[ν] B.indicator 1) p μ :=
+  ((integrableOn_const hAfin).integrable_indicator hA).memLp_mconvolution
+    (memLp_indicator_const p hB.nullMeasurableSet 1 (.inr hBfin)) hp
+
+/-- The integral of `x ↦ ν (A ∩ x • B⁻¹) ^ 2` is at most `ν A ^ 2 * μ B`. -/
+@[to_additive /-- The integral of `x ↦ ν (A ∩ (x +ᵥ -B)) ^ 2` is at most `ν A ^ 2 * μ B`. -/]
+theorem lintegral_measure_inter_smul_inv_sq_le (hA : MeasurableSet A) (hB : MeasurableSet B) :
+    ∫⁻ x, ν (A ∩ x • B⁻¹) ^ 2 ∂μ ≤ ν A ^ 2 * μ B := by
+  calc ∫⁻ x, ν (A ∩ x • B⁻¹) ^ 2 ∂μ
+      ≤ ∫⁻ x, ν A * ν (A ∩ x • B⁻¹) ∂μ := lintegral_mono fun x ↦ by
+        rw [sq]
+        gcongr
+        exact Set.inter_subset_left
+    _ = ν A ^ 2 * μ B := by
+        rw [lintegral_const_mul _ (measurable_measure_inter_smul_inv hA hB),
+          lintegral_measure_inter_smul_inv hA hB, sq, mul_assoc]
 
 /-- The integral of the convolution of the indicators of `A` and `B` is `ν.real A * μ.real B`,
 for `A` of finite measure. When `μ B = ∞` both sides are zero. -/
@@ -212,14 +222,14 @@ theorem integrable_convolution_indicator (hA : MeasurableSet A) (hB : Measurable
   rw [measurableEmbedding_ofAdd.integrable_map_iff] at h
   exact h.congr (.of_forall fun x ↦ (convolution_indicator_eq_mconvolution 𝕜 x).symm)
 
-/-- The additive convolution of the indicators of two measurable sets of finite measure is
-square-integrable. -/
-theorem memLp_two_convolution_indicator (hA : MeasurableSet A) (hB : MeasurableSet B)
-    (hAfin : ν A ≠ ∞) (hBfin : μ B ≠ ∞) :
+/-- The additive convolution of the indicators of two measurable sets of finite measure is in `Lᵖ`
+for `1 ≤ p`. -/
+theorem memLp_convolution_indicator {p : ℝ≥0∞} (hp : 1 ≤ p) (hA : MeasurableSet A)
+    (hB : MeasurableSet B) (hAfin : ν A ≠ ∞) (hBfin : μ B ≠ ∞) :
     MemLp (convolution (A.indicator (1 : G → 𝕜)) (B.indicator 1)
-      (ContinuousLinearMap.mul 𝕜 𝕜) ν) 2 μ := by
+      (ContinuousLinearMap.mul 𝕜 𝕜) ν) p μ := by
   rw [← map_ofAdd_preimage_toAdd] at hAfin hBfin
-  have h := memLp_two_mconvolution_indicator 𝕜 (measurable_toAdd hA) (measurable_toAdd hB)
+  have h := memLp_mconvolution_indicator 𝕜 hp (measurable_toAdd hA) (measurable_toAdd hB)
     hAfin hBfin
   rw [measurableEmbedding_ofAdd.memLp_map_measure_iff] at h
   exact h.ae_eq (.of_forall fun x ↦ (convolution_indicator_eq_mconvolution 𝕜 x).symm)

@@ -33,7 +33,7 @@ which its properties are proved.
 
 The energies are Bochner integrals, so they are `0` by convention when the convolution of the
 indicators is not square-integrable. For sets of finite measure it is square-integrable, being
-integrable and bounded by `μ.real A` (`MeasureTheory.memLp_two_mconvolution_indicator`).
+integrable and bounded by `μ.real A` (`MeasureTheory.memLp_mconvolution_indicator`).
 
 ## Main definitions
 
@@ -45,6 +45,8 @@ integrable and bounded by `μ.real A` (`MeasureTheory.memLp_two_mconvolution_ind
 * `MeasureTheory.mulEnergy_eq_integral_measureReal_sq`: the energy is
   `∫ x, μ.real (A ∩ x • B⁻¹) ^ 2 ∂μ`.
 * `MeasureTheory.mulEnergy_inv_inv`: `μ.mulEnergy B⁻¹ A⁻¹ = μ.mulEnergy A B`.
+* `MeasureTheory.mulEnergy_comm`: symmetry in the two sets on a commutative group.
+* `MeasureTheory.mulEnergy_mono`: monotonicity in both sets.
 * `MeasureTheory.mulEnergy_le_measureReal_sq_mul_measureReal`: the trivial upper bound
   `μ.mulEnergy A B ≤ μ.real A ^ 2 * μ.real B`.
 * `MeasureTheory.le_mulEnergy_mul_measure`, `MeasureTheory.le_mulEnergy_mul_measureReal`: the
@@ -138,13 +140,6 @@ section Group
 variable {G : Type*} (𝕜 : Type*) {mG : MeasurableSpace G} [RCLike 𝕜] [Group G] {μ : Measure G}
   {A B : Set G}
 
-omit mG in
-/-- The indicator of the inverse of a set is the indicator of the set at the inverse point. -/
-private theorem indicator_inv_one (A : Set G) :
-    A⁻¹.indicator (1 : G → 𝕜) = fun y ↦ A.indicator 1 y⁻¹ := by
-  ext y
-  by_cases h : y⁻¹ ∈ A <;> simp [h]
-
 /-- **Energy for the counting measure.** On finite sets the multiplicative energy with respect to
 the counting measure is `Finset.mulEnergy`, the number of quadruples
 `(a₁, a₂, b₁, b₂)` with `a₁ * b₁ = a₂ * b₂`. -/
@@ -176,7 +171,9 @@ sets is needed. -/
 @[simp]
 theorem mulEnergy_inv_inv [MeasurableInv G] [μ.IsMulLeftInvariant] [μ.IsInvInvariant]
     (A B : Set G) : μ.mulEnergy B⁻¹ A⁻¹ = μ.mulEnergy A B := by
-  simp only [mulEnergy_def, indicator_inv_one, mconvolution_comp_inv_apply]
+  have h (S : Set G) : S⁻¹.indicator (1 : G → ℂ) = fun y ↦ S.indicator 1 y⁻¹ :=
+    funext fun _ ↦ Set.indicator_comp_right Inv.inv (g := (1 : G → ℂ))
+  simp only [mulEnergy_def, h, mconvolution_comp_inv_apply]
   exact integral_inv_eq_self
     (fun x ↦ ‖(A.indicator (1 : G → ℂ) ⋆ₘ[μ] B.indicator 1) x‖ ^ 2) μ
 
@@ -196,7 +193,7 @@ variable [μ.IsMulLeftInvariant]
 omit [μ.IsMulLeftInvariant] in
 /-- For `A` of finite measure, the energy is the lower integral of `μ (A ∩ x • B⁻¹) ^ 2`, read in
 `ℝ`. -/
-private theorem mulEnergy_eq_toReal_lintegral (hA : MeasurableSet A) (hB : MeasurableSet B)
+theorem mulEnergy_eq_toReal_lintegral (hA : MeasurableSet A) (hB : MeasurableSet B)
     (hAfin : μ A ≠ ∞) :
     μ.mulEnergy A B = (∫⁻ x, μ (A ∩ x • B⁻¹) ^ 2 ∂μ).toReal := by
   simp_rw [mulEnergy_eq_integral_measureReal_sq hA hB, measureReal_def, ← ENNReal.toReal_pow]
@@ -204,17 +201,17 @@ private theorem mulEnergy_eq_toReal_lintegral (hA : MeasurableSet A) (hB : Measu
     (.of_forall fun x ↦
       ENNReal.pow_lt_top ((measure_mono Set.inter_subset_left).trans_lt hAfin.lt_top))
 
-/-- The lower integral of `μ (A ∩ x • B⁻¹) ^ 2` is at most `μ A ^ 2 * μ B`. -/
-private theorem lintegral_measure_inter_smul_inv_sq_le (hA : MeasurableSet A)
-    (hB : MeasurableSet B) : ∫⁻ x, μ (A ∩ x • B⁻¹) ^ 2 ∂μ ≤ μ A ^ 2 * μ B := by
-  calc ∫⁻ x, μ (A ∩ x • B⁻¹) ^ 2 ∂μ
-      ≤ ∫⁻ x, μ A * μ (A ∩ x • B⁻¹) ∂μ := lintegral_mono fun x ↦ by
-        rw [sq]
-        gcongr
-        exact Set.inter_subset_left
-    _ = μ A ^ 2 * μ B := by
-        rw [lintegral_const_mul _ (measurable_measure_inter_smul_inv hA hB),
-          lintegral_measure_inter_smul_inv hA hB, sq, mul_assoc]
+/-- **Energy is monotone** in both sets, for measurable sets when the larger ones have finite
+measure. -/
+theorem mulEnergy_mono {A' B' : Set G} (hA : MeasurableSet A) (hB : MeasurableSet B)
+    (hA' : MeasurableSet A') (hB' : MeasurableSet B') (hAA' : A ⊆ A') (hBB' : B ⊆ B')
+    (hAfin : μ A' ≠ ∞) (hBfin : μ B' ≠ ∞) : μ.mulEnergy A B ≤ μ.mulEnergy A' B' := by
+  rw [mulEnergy_eq_toReal_lintegral hA hB (measure_ne_top_of_subset hAA' hAfin),
+    mulEnergy_eq_toReal_lintegral hA' hB' hAfin]
+  refine ENNReal.toReal_mono (ne_top_of_le_ne_top (by finiteness)
+    (lintegral_measure_inter_smul_inv_sq_le hA' hB')) (lintegral_mono fun x ↦ ?_)
+  gcongr
+  exact Set.inv_subset_inv.2 hBB'
 
 /-- **The trivial upper bound on the energy** of two measurable sets of finite measure. -/
 theorem mulEnergy_le_measureReal_sq_mul_measureReal (hA : MeasurableSet A) (hB : MeasurableSet B)
@@ -254,6 +251,30 @@ theorem le_mulEnergy_mul_measureReal (hA : MeasurableSet A) (hB : MeasurableSet 
     ENNReal.ofReal_le_ofReal_iff (mul_nonneg (mulEnergy_nonneg ..) measureReal_nonneg)] at h
 
 end Group
+
+section CommGroup
+
+variable {G : Type*} {mG : MeasurableSpace G} [CommGroup G] [MeasurableMul G] [MeasurableInv G]
+  {μ : Measure G}
+
+/-- On a commutative group, exchanging the two sets preserves multiplicative energy. No
+measurability of the sets is needed. -/
+theorem mulEnergy_comm [μ.IsMulLeftInvariant] [μ.IsInvInvariant] (A B : Set G) :
+    μ.mulEnergy A B = μ.mulEnergy B A := by
+  have h (x : G) : (A.indicator (1 : G → ℂ) ⋆ₘ[μ] B.indicator 1) x =
+      (B.indicator (1 : G → ℂ) ⋆ₘ[μ] A.indicator 1) x := by
+    -- Substitute `y ↦ x / y`.
+    rw [mconvolution_def, mconvolution_def,
+      ← integral_div_left_eq_self (fun y ↦ A.indicator (1 : G → ℂ) y * B.indicator 1 (y⁻¹ * x))
+        μ x]
+    refine integral_congr_ae (.of_forall fun y ↦ ?_)
+    have h1 : (x / y)⁻¹ * x = y := by simp
+    beta_reduce
+    rw [h1, div_eq_inv_mul]
+    exact mul_comm _ _
+  simp only [mulEnergy_def, h]
+
+end CommGroup
 
 /-! ### Additive commutative groups -/
 
@@ -311,9 +332,35 @@ theorem addEnergy_neg_neg [μ.IsAddLeftInvariant] [μ.IsNegInvariant] (A B : Set
     simp
   rw [addEnergy_eq_mulEnergy_map, addEnergy_eq_mulEnergy_map, hneg, hneg, mulEnergy_inv_inv]
 
+/-- Exchanging the two sets preserves additive energy. No measurability of the sets is needed. -/
+theorem addEnergy_comm [μ.IsAddLeftInvariant] [μ.IsNegInvariant] (A B : Set G) :
+    μ.addEnergy A B = μ.addEnergy B A := by
+  rw [addEnergy_eq_mulEnergy_map, addEnergy_eq_mulEnergy_map, mulEnergy_comm]
+
 end MeasurableAdd
 
 variable [MeasurableAdd₂ G] [MeasurableNeg G] [SFinite μ] [μ.IsAddLeftInvariant]
+
+omit [μ.IsAddLeftInvariant] in
+/-- For `A` of finite measure, the additive energy is the lower integral of
+`μ (A ∩ (x +ᵥ -B)) ^ 2`, read in `ℝ`. -/
+theorem addEnergy_eq_toReal_lintegral (hA : MeasurableSet A) (hB : MeasurableSet B)
+    (hAfin : μ A ≠ ∞) :
+    μ.addEnergy A B = (∫⁻ x, μ (A ∩ (x +ᵥ -B)) ^ 2 ∂μ).toReal := by
+  simp_rw [addEnergy_eq_integral_measureReal_sq hA hB, measureReal_def, ← ENNReal.toReal_pow]
+  exact integral_toReal ((measurable_measure_inter_vadd_neg hA hB).pow_const 2).aemeasurable
+    (.of_forall fun x ↦
+      ENNReal.pow_lt_top ((measure_mono Set.inter_subset_left).trans_lt hAfin.lt_top))
+
+/-- **Additive energy is monotone** in both sets, for measurable sets when the larger ones have
+finite measure. -/
+theorem addEnergy_mono {A' B' : Set G} (hA : MeasurableSet A) (hB : MeasurableSet B)
+    (hA' : MeasurableSet A') (hB' : MeasurableSet B') (hAA' : A ⊆ A') (hBB' : B ⊆ B')
+    (hAfin : μ A' ≠ ∞) (hBfin : μ B' ≠ ∞) : μ.addEnergy A B ≤ μ.addEnergy A' B' := by
+  rw [← map_ofAdd_preimage_toAdd μ] at hAfin hBfin
+  simpa only [addEnergy_eq_mulEnergy_map] using
+    mulEnergy_mono (measurable_toAdd hA) (measurable_toAdd hB) (measurable_toAdd hA')
+      (measurable_toAdd hB') (Set.preimage_mono hAA') (Set.preimage_mono hBB') hAfin hBfin
 
 /-- **The trivial upper bound on the additive energy** of two measurable sets of finite measure. -/
 theorem addEnergy_le_measureReal_sq_mul_measureReal (hA : MeasurableSet A) (hB : MeasurableSet B)
