@@ -20,14 +20,16 @@ history `h`. Let `q i` be the probability that `A i` wins, `E τ` the mean lengt
 
 `E τ = ∑ i, q i * c (A i) (A j) - c h (A j)`,
 
-and the winning probabilities sum to one. When the hypotheses hold for every `j`, these are as
-many equations as there are patterns, for the winning probabilities and the mean length.
+and the winning probabilities sum to one. When the hypotheses hold for every `j`, these are one
+more equation than there are patterns, for equally many unknowns: the winning probabilities and the
+mean length.
 
-The equations are the limit of the fair-game identity `integral_correlation_stopped` for the race
-stopped at `n`. The race ends almost surely and has finite mean length, and the correlations with
-`A j` are bounded by the sum of the fair payoffs of the nonempty prefixes of `A j`, so dominated
-convergence applies to both sides. When the race ends with the pattern `A i`, the word seen has the
-same correlation with `A j` as `A i`.
+The equation for `A j` is the limit of the fair-game identity `integral_correlation_stopped` for the
+race stopped at `n`. The race ends almost surely and has finite mean length, and the correlations
+with `A j` are bounded by the sum of the fair payoffs of the nonempty prefixes of `A j`, so
+dominated convergence applies to both sides. When the race ends with the pattern `A i`, the word
+seen has the same correlation with `A j` as `A i`. The winning probabilities sum to one because the
+race ends almost surely and has only one winner.
 
 ## Main statements
 
@@ -40,9 +42,9 @@ same correlation with `A j` as `A i`.
 * `TauCeti.Probability.PatternRace.li_race_system`: Li's linear system, that is, the winning
   probabilities sum to one and the equation holds for every `j`.
 * `TauCeti.Probability.PatternRace.toReal_lintegral_raceTime_single`: the mean time until a single
-  pattern `w` occurs is `c w w - c h w`.
+  pattern `w` occurs, from a history `h` of which it is not a suffix, is `c w w - c h w`.
 * `TauCeti.Probability.PatternRace.one_add_correlation_le_correlation_self`: `1 + c u w ≤ c w w`
-  if `w` is not a suffix of `u`.
+  if the letters of `w` have positive probability and `w` is not a suffix of `u`.
 
 ## References
 

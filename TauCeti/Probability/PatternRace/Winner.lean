@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PatternRace.Race
+import TauCeti.MeasureTheory.MeasurableSpace.Eval
+import TauCeti.Probability.PatternRace.Termination
 
 /-!
 # The winner of a race between patterns
@@ -15,7 +17,8 @@ In the race between the patterns `A i`, started from a history `h` and run along
 the word seen when it ends. Some pattern wins exactly when the race ends. If no pattern is a
 suffix of another one, two patterns cannot win at the same time.
 
-The probabilities of these events are the unknowns of Li's linear system.
+The probabilities of these events, together with the mean length of the race, are the unknowns of
+Li's linear system.
 
 ## Main definitions
 
@@ -92,18 +95,12 @@ variable [MeasurableSpace α] [MeasurableSingletonClass α] [MeasurableSpace Ω]
 is measurable. -/
 theorem measurableSet_firstWins [Countable ι] (hX : ∀ n, Measurable (X n)) (i : ι) :
     MeasurableSet (firstWins A h X i) := by
-  have : firstWins A h X i =
-      ⋃ n : ℕ, {ω | raceTime A h X ω = n} ∩ {ω | A i <:+ observed h X ω n} := by
-    ext ω
-    simp only [mem_firstWins, Set.mem_iUnion, Set.mem_inter_iff, Set.mem_ofPred_eq]
-    constructor
-    · exact fun hω ↦ ⟨_, (ENat.natCast_toNat hω.1).symm, hω.2⟩
-    · rintro ⟨n, hn, hi⟩
-      rw [hn, ENat.toNat_natCast]
-      exact ⟨ENat.natCast_ne_top n, hi⟩
-  rw [this]
-  exact .iUnion fun n ↦ (measurable_raceTime hX (measurableSet_singleton _)).inter
-    (measurableSet_isSuffix_observed hX n (A i))
+  have hτ : Measurable (raceTime A h X) := measurable_raceTime hX
+  have hsuf : Measurable fun ω n ↦ A i <:+ observed h X ω n :=
+    Measurable.of_eval fun n ↦
+      measurableSet_setOfPred.1 (measurableSet_isSuffix_observed hX n (A i))
+  exact (hτ (measurableSet_singleton ⊤)).compl.inter (measurableSet_setOfPred.2
+    (hsuf.eval_index ((Measurable.of_discrete (f := ENat.toNat)).comp hτ)))
 
 /-- In a race started from the empty history, a pattern whose letters have positive probability
 and which has no other pattern as a factor wins with positive probability: it does so when the
@@ -117,33 +114,24 @@ theorem measureReal_firstWins_pos {P : Measure Ω} {μ : Measure α} (hX : IsIID
       mem_firstWins_iff_exists_isSuffix_observed.2
         ⟨1, le_rfl, by simp [hi], fun m hm hm' ↦ by omega⟩
     simp [this]
-  -- The event that the first draws spell `A i`.
-  set E := ⋂ n ∈ Finset.range (A i).length, X n ⁻¹' {a | (A i)[n]? = some a} with hE
-  have hword : ∀ ω ∈ E, ∀ m ≤ (A i).length, observed [] X ω m = (A i).take m := by
-    intro ω hω m hm
-    simp only [hE, Set.mem_iInter, Finset.mem_range, Set.mem_preimage, Set.mem_ofPred_eq] at hω
-    induction m with
-    | zero => simp
-    | succ m ih => rw [observed_succ, ih (by omega), List.take_add_one, hω m hm, Option.toList_some]
-  have hsub : E ⊆ firstWins A [] X i := by
-    refine fun ω hω ↦ mem_firstWins_iff_exists_isSuffix_observed.2
-      ⟨(A i).length, List.length_pos_iff.2 hi, ?_, fun m _ hm k hk ↦ ?_⟩
-    · rw [hword ω hω _ le_rfl, List.take_length]
-    · rw [hword ω hω m hm.le] at hk
-      rcases eq_or_ne k i with rfl | hki
-      · have := hk.length_le
-        rw [List.length_take] at this
-        omega
-      · exact hfac k hki (hk.isInfix.trans (List.take_prefix m _).isInfix)
-  refine (ENNReal.toReal_pos ?_ (measure_ne_top P E)).trans_le (measureReal_mono hsub)
-  have hset : ∀ n (hn : n < (A i).length), {a | (A i)[n]? = some a} = {(A i)[n]} := fun n hn ↦ by
-    ext a
-    simp [List.getElem?_eq_getElem hn, eq_comm]
-  rw [hE, hX.indep.measure_inter_preimage_eq_mul _ fun n hn ↦ by
-    rw [hset n (Finset.mem_range.1 hn)]; exact measurableSet_singleton _]
-  refine Finset.prod_ne_zero_iff.2 fun n hn ↦ ?_
-  rw [hset n (Finset.mem_range.1 hn), ← Measure.map_apply (hX.measurable n)
-    (measurableSet_singleton _), hX.map_eq]
-  exact (ENNReal.toReal_pos_iff.1 (hpos _ (List.getElem_mem _))).1.ne'
+  -- The pattern `A i` wins if the first `(A i).length` draws spell it.
+  have hsub : blockSpells X (A i) 0 ⊆ firstWins A [] X i := by
+    intro ω hω
+    have hword : observed [] X ω (A i).length = A i := by
+      simpa only [zero_mul, zero_add, observed_zero, List.nil_append] using
+        observed_eq_append_of_mem_blockSpells [] hω
+    refine mem_firstWins_iff_exists_isSuffix_observed.2
+      ⟨(A i).length, List.length_pos_iff.2 hi, by simp only [hword, List.suffix_rfl],
+        fun m _ hm k hk ↦ ?_⟩
+    rcases eq_or_ne k i with rfl | hki
+    · have := hk.length_le
+      rw [length_observed, List.length_nil] at this
+      omega
+    · have hpre : observed [] X ω m <+: A i := by
+        simpa only [hword] using observed_prefix_observed [] X ω hm.le
+      exact hfac k hki (hk.isInfix.trans hpre.isInfix)
+  refine (ENNReal.toReal_pos ?_ (measure_ne_top P _)).trans_le (measureReal_mono hsub)
+  rw [measure_blockSpells hX]
+  exact prod_measure_singleton_ne_zero hpos
 
 end TauCeti.Probability.PatternRace

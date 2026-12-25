@@ -109,6 +109,13 @@ theorem observed_add (m : ℕ) :
     observed h X ω (n + m) = observed h X ω n ++ List.ofFn fun k : Fin m ↦ X (n + k) ω := by
   simp only [observed_def, List.ofFn_add, List.append_assoc, Fin.val_castLE, Fin.val_natAdd]
 
+/-- The word seen after `m` draws is a prefix of the word seen after `n` draws, for `m ≤ n`. -/
+theorem observed_prefix_observed {m n : ℕ} (hmn : m ≤ n) :
+    observed h X ω m <+: observed h X ω n := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmn
+  rw [observed_add]
+  exact List.prefix_append _ _
+
 /-- The word seen after `n` draws has length `h.length + n`. -/
 @[simp]
 theorem length_observed : (observed h X ω n).length = h.length + n := by
