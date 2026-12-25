@@ -54,6 +54,9 @@ bounded entrywise.
   `abv A.det ≤ ∏ j, b j`.
 * `Matrix.abv_det_le_one_of_isNonarchimedean`, `Matrix.abv_det_eq_one_of_mul_eq_one`: unit-ball
   determinant specializations for a nonarchimedean absolute value.
+* `Matrix.abv_mulVec_le_of_isNonarchimedean`: for a nonarchimedean absolute value, a matrix with
+  entries in the unit ball maps a vector with entries bounded by `C` to one with entries bounded
+  by `C`.
 * `Matrix.abv_det_le_factorial_mul_of_forall_perm`: a bound on each permutation product gives
   the same bound on the determinant, multiplied by the factorial of the matrix size.
 * `Matrix.abv_det_le_factorial_prod` and `Matrix.abv_det_le_factorial_prod'`: for any absolute
@@ -165,6 +168,21 @@ theorem abv_det_eq_one_of_mul_eq_one [Nontrivial R] {A B : Matrix n n R} {abv : 
     _ ≤ abv A.det * 1 :=
       mul_le_mul_of_nonneg_left (B.abv_det_le_one_of_isNonarchimedean habv hB) (abv.nonneg _)
     _ = abv A.det := mul_one _
+
+/-- **Ultrametric bound for `mulVec`.** For a nonarchimedean absolute value `abv`, a matrix with
+entries in the unit ball keeps a vector in the ball of radius `C`: if `abv (w j) ≤ C` for every
+`j`, then `abv ((A *ᵥ w) i) ≤ C` for every `i`. -/
+theorem abv_mulVec_le_of_isNonarchimedean {α l m : Type*} [Semiring α] [Fintype m]
+    {A : Matrix l m α} {abv : AbsoluteValue α S} (habv : IsNonarchimedean abv)
+    (hA : ∀ i j, abv (A i j) ≤ 1) {w : m → α} {C : S} (hC : 0 ≤ C) (hw : ∀ j, abv (w j) ≤ C)
+    (i : l) : abv ((A *ᵥ w) i) ≤ C := by
+  rw [mulVec, dotProduct]
+  rcases (univ : Finset m).eq_empty_or_nonempty with he | hne
+  · simp [he, hC]
+  obtain ⟨j, -, hj⟩ := habv.finset_image_add_of_nonempty (g := fun j => A i j * w j) hne
+  refine hj.trans ?_
+  rw [abv.map_mul]
+  exact (mul_le_mul (hA i j) (hw j) (abv.nonneg _) zero_le_one).trans_eq (one_mul C)
 
 /-- A uniform bound on the absolute values of all permutation products bounds the determinant
 by the same bound times the factorial of the matrix size. Unlike an entrywise bound, this can
