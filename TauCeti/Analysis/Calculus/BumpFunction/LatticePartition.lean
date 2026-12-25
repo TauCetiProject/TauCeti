@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.ZLattice.Basic
 public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
@@ -47,6 +48,9 @@ The construction is a product of one-dimensional bumps
 * `TauCeti.exists_finset_forall_latticeBump_sub_eq_zero`: only finitely many translates of `χ`
   meet a bounded set, and `TauCeti.sum_latticeBump_sub_eq_one_of_forall_notMem`: a finite sum of
   translates containing all those not vanishing at a point is `1` there.
+* `ZLattice.exists_hasSum_translates_eq_one`: for every full lattice in a finite-dimensional real
+  normed space there is a nonnegative smooth function with compact support whose translates by the
+  lattice sum to `1`. It is `χ` in the coordinates of a basis of the lattice.
 * `TauCeti.latticeWeight`: the summable weight `∏ᵢ (1 + |dᵢ|)⁻²` on `ℤⁿ`, which dominates the
   lattice sums of `(1 + ‖x - j‖²)⁻ⁿ` uniformly in `x`
   (`TauCeti.tsum_one_add_norm_sub_latticePoint_sq_pow_inv_le`). Moving `x` by at most one
@@ -291,6 +295,29 @@ theorem hasSum_latticeBump_sub (x : EuclideanSpace ℝ (Fin n)) :
   refine hasSum_sum_of_ne_finset_zero fun j hj ↦ ?_
   obtain ⟨i, hi⟩ : ∃ i, j i ∉ t i := by simpa [Fintype.mem_piFinset] using hj
   exact prod_eq_zero (mem_univ i) (by simpa using latticeBump₁_sub_eq_zero (x i) hi)
+
+open scoped ContDiff in
+/-- **A smooth partition of unity by the translates of one function under a full lattice**: there is
+a nonnegative smooth function with compact support whose translates by the lattice sum to `1`. -/
+theorem _root_.ZLattice.exists_hasSum_translates_eq_one {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] (L : Submodule ℤ V) [DiscreteTopology L]
+    [IsZLattice ℝ L] :
+    ∃ χ : V → ℝ, ContDiff ℝ ∞ χ ∧ HasCompactSupport χ ∧ (∀ v, 0 ≤ χ v) ∧
+      ∀ v, HasSum (fun a : L ↦ χ (v - a)) 1 := by
+  have := ZLattice.module_finite ℝ L
+  have := ZLattice.module_free ℝ L
+  let b := Module.finBasis ℤ L
+  -- The coordinates in a basis of `L` turn `L` into the integer lattice.
+  let φ : V ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℤ L)) :=
+    (b.ofZLatticeBasis ℝ L).equivFun.toContinuousLinearEquiv.trans (EuclideanSpace.equiv _ ℝ).symm
+  have hφ (a : L) : φ a = latticePoint (b.equivFun a) := by
+    ext i
+    simp [φ, latticePoint_apply]
+  refine ⟨fun v ↦ latticeBump _ (φ v), contDiff_latticeBump.comp φ.contDiff,
+    hasCompactSupport_latticeBump.comp_homeomorph φ.toHomeomorph,
+    fun v ↦ latticeBump_nonneg _, fun v ↦ ?_⟩
+  refine (b.equivFun.toEquiv.hasSum_iff.2 (hasSum_latticeBump_sub (φ v))).congr_fun fun a ↦ ?_
+  simp only [map_sub, hφ, Function.comp_apply, LinearEquiv.coe_toEquiv]
 
 /-- If a set `s` contains every lattice point of norm less than `R`, then the translate of
 `latticeBump n` centred at a lattice point outside `s` vanishes on the ball of radius `R - √n`. -/
