@@ -13,6 +13,8 @@ import Mathlib.NumberTheory.LSeries.Nonvanishing
 import TauCeti.Analysis.Complex.JensenFormula
 import TauCeti.Analysis.Complex.LocalLogDeriv
 import TauCeti.Analysis.Meromorphic.Divisor
+import TauCeti.Analysis.Meromorphic.FactorizedRational
+import TauCeti.Analysis.SpecialFunctions.Log.GrowthScale
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.PoleClearedGrowth
 
 /-!
@@ -49,6 +51,13 @@ the explicit formula. The case `N = 1`, where `L(s, χ) = ζ(s)` has a pole, is
   of fixed radius centred on a line `Re s₀ = σ₀` number `O(log(N (|Im s₀| + 2)))`.
 * `TauCeti.entireLFunction_local_logDeriv`: the local expansion of `E_χ′/E_χ(s)` for every
   character, principal or not.
+* `Real.exists_norm_logDeriv_entireLFunction_sub_div_le_of_separation`: for every character,
+  `E_χ′/E_χ(s) - m/(s - β) = O((1 + δ⁻¹) log(N (|Im s₀| + 2)))` for `s` in a disc about `s₀` with
+  `Re s₀ = σ₀`, at distance at least `δ > 0` from the zeros other than `β` of `E_χ` in a larger
+  disc, where `m` is the order of `E_χ` at `β`, or `0` if `β` is outside the larger disc.
+* `Real.exists_norm_logDeriv_entireLFunction_le_of_separation`: for every character,
+  `E_χ′/E_χ(s) = O((1 + δ⁻¹) log(N (|Im s₀| + 2)))` for `s` in a disc about `s₀` with
+  `Re s₀ = σ₀`, at distance at least `δ > 0` from the zeros of `E_χ` in a larger disc.
 * `TauCeti.LFunction_local_logDeriv`: the local expansion of `L′/L(s, χ)`.
 
 ## Implementation notes
@@ -61,6 +70,12 @@ about `2 + i Im z` counts the zeros of the pole-cleared L-function, and Landau's
 the uniform form `TauCeti.exists_norm_logDeriv_sub_finsum_divisor_le`, on the discs of radii `r'`
 and `r' + 1` gives the expansion. The divisor translations are instances of
 `AnalyticOnNhd.divisor_closedBall_apply` and `AnalyticOnNhd.finsum_subtype_eq_finsum_divisor`.
+
+The bound `Real.exists_norm_logDeriv_entireLFunction_sub_div_le_of_separation` combines the local
+expansion with the zero count divided by the separation. At `β = s` the term `m/(s - β)` is `0`,
+which gives `Real.exists_norm_logDeriv_entireLFunction_le_of_separation`. The bound
+`TauCeti.exists_norm_logDeriv_LFunction_le_of_ordinate_separation`, for primitive `χ ≠ 1` and
+`|Im s|` separated from the absolute ordinates of the nontrivial zeros, is derived from the latter.
 
 ## References
 
@@ -189,6 +204,119 @@ theorem entireLFunction_local_logDeriv {σ₀ r r' : ℝ} (hσ₀ : 1 < σ₀) (
     (χ.entireLFunction_ne_zero_of_one_le_re (by linarith)) hs hE
   rw [Real.log_rpow hX] at key
   exact key.trans_eq (by ring)
+
+/-- The case `σ₀ = 2` of
+`Real.exists_norm_logDeriv_entireLFunction_sub_div_le_of_separation`. -/
+private theorem exists_norm_logDeriv_entireLFunction_sub_div_le_of_re_eq_two {r r' : ℝ}
+    (hrr' : r < r') :
+    ∃ C > (0 : ℝ), ∀ {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) {s₀ s β : ℂ} {δ : ℝ},
+      s₀.re = 2 → ‖s - s₀‖ ≤ r → 0 < δ →
+      (∀ ρ : ℂ, ‖ρ - s₀‖ ≤ r' → χ.entireLFunction ρ = 0 → ρ ≠ β → δ ≤ ‖s - ρ‖) →
+        ‖logDeriv χ.entireLFunction s -
+            (MeromorphicOn.divisor χ.entireLFunction (closedBall s₀ r') β : ℂ) / (s - β)‖ ≤
+          C * (1 + δ⁻¹) * Real.log (N * (|s₀.im| + 2)) := by
+  obtain ⟨A, hA⟩ := entireLFunction_local_logDeriv one_lt_two hrr'
+  obtain ⟨B, hB⟩ := exists_sum_divisor_entireLFunction_le 2 r'
+  let M := max 1 (max A B)
+  refine ⟨M, by positivity, fun {N} _ χ {s₀ s β δ} hs₀ hs hδ hsep ↦ ?_⟩
+  let L := Real.log (N * (|s₀.im| + 2))
+  have hL : 0 ≤ L :=
+    Real.log_mul_add_two_nonneg (Nat.one_le_cast.mpr NeZero.one_le) (abs_nonneg _)
+  by_cases hE : χ.entireLFunction s = 0
+  · -- The separation forces `s = β`, and both terms on the left are `0`.
+    have hsβ : s = β := by_contra fun h ↦
+      hδ.not_ge (by simpa using hsep s (hs.trans hrr'.le) hE h)
+    rw [logDeriv_apply, hE, hsβ, sub_self, div_zero, div_zero, sub_zero, norm_zero]
+    positivity
+  let D := MeromorphicOn.divisor χ.entireLFunction (closedBall s₀ r')
+  have hfin := D.finiteSupport (isCompact_closedBall s₀ r')
+  have hsum : ‖∑ᶠ ρ, (D ρ : ℂ) / (s - ρ) - (D β : ℂ) / (s - β)‖ ≤ (∑ᶠ ρ, D ρ : ℤ) / δ := by
+    have hcast := map_finsum (Int.castRingHom ℝ) hfin
+    simp only [eq_intCast] at hcast
+    rw [hcast]
+    exact norm_finsum_div_sub_sub_div_sub_le
+      (MeromorphicOn.AnalyticOnNhd.divisor_nonneg fun w _ ↦ χ.analyticAt_entireLFunction w)
+      hfin hδ fun ρ hρ ↦ hsep ρ (mem_closedBall_iff_norm.mp (D.supportWithinDomain hρ))
+        ((χ.analyticAt_entireLFunction ρ).apply_eq_zero_of_divisor_ne_zero hρ)
+  refine (norm_sub_le_norm_sub_add_norm_sub _ _ _).trans <| (add_le_add (hA χ hs₀ hs hE)
+    (hsum.trans (div_le_div_of_nonneg_right (hB χ hs₀) hδ.le))).trans ?_
+  calc A * L + B * L / δ = A * L + B * (δ⁻¹ * L) := by ring
+    _ ≤ M * L + M * (δ⁻¹ * L) := by gcongr <;> simp [M]
+    _ = M * (1 + δ⁻¹) * L := by ring
+
+/-- **`E_χ′/E_χ` near one possible zero.** For real `σ₀` and radii `r < r'` there is a constant
+`C > 0` such that for every Dirichlet character `χ` of level `N`, principal or not, every `s₀` with
+`Re s₀ = σ₀`, every `β`, every `δ > 0` and every `s` with `‖s - s₀‖ ≤ r` at distance at least `δ`
+from each zero `ρ ≠ β` of the pole-cleared L-function `E_χ` with `‖ρ - s₀‖ ≤ r'`,
+`‖E_χ′/E_χ(s) - m/(s - β)‖ ≤ C (1 + δ⁻¹) log(N (|Im s₀| + 2))`. Here `m` is the order of `E_χ` at
+`β` if `‖β - s₀‖ ≤ r'`, and `0` otherwise, read off the divisor of `E_χ` on that disc. A quotient
+with denominator `0` is `0`. The constant depends on `σ₀, r, r'` alone. -/
+theorem _root_.Real.exists_norm_logDeriv_entireLFunction_sub_div_le_of_separation (σ₀ : ℝ)
+    {r r' : ℝ} (hrr' : r < r') :
+    ∃ C > (0 : ℝ), ∀ {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) {s₀ s β : ℂ} {δ : ℝ},
+      s₀.re = σ₀ → ‖s - s₀‖ ≤ r → 0 < δ →
+      (∀ ρ : ℂ, ‖ρ - s₀‖ ≤ r' → χ.entireLFunction ρ = 0 → ρ ≠ β → δ ≤ ‖s - ρ‖) →
+        ‖logDeriv χ.entireLFunction s -
+            (MeromorphicOn.divisor χ.entireLFunction (closedBall s₀ r') β : ℂ) / (s - β)‖ ≤
+          C * (1 + δ⁻¹) * Real.log (N * (|s₀.im| + 2)) := by
+  -- Recentre at `c = 2 + i Im s₀`, where the discs about `s₀` lie in discs larger by `|σ₀ - 2|`.
+  obtain ⟨C, hC₀, hC⟩ := exists_norm_logDeriv_entireLFunction_sub_div_le_of_re_eq_two
+    (add_lt_add_left hrr' |σ₀ - 2|)
+  have hκ : 0 < (r' - r)⁻¹ := inv_pos.mpr (sub_pos.mpr hrr')
+  refine ⟨C * (1 + (r' - r)⁻¹), by positivity, fun {N} _ χ {s₀ s β δ} hs₀ hs hδ hsep ↦ ?_⟩
+  let c : ℂ := 2 + s₀.im * I
+  have hc : c.re = 2 := by simp [c]
+  have hcim : c.im = s₀.im := by simp [c]
+  have hball {z : ℂ} {b : ℝ} (hz : ‖z - s₀‖ ≤ b) : ‖z - c‖ ≤ b + |σ₀ - 2| :=
+    (norm_sub_le_norm_sub_add_norm_sub z s₀ c).trans <| add_le_add hz <| by
+      rw [← dist_eq_norm, Complex.dist_of_im_eq hcim.symm, hs₀, hc, Real.dist_eq]
+  -- Zeros outside the disc of radius `r'` about `s₀` are at distance at least `r' - r` from `s`.
+  let d := min δ (r' - r)
+  have hd : 0 < d := lt_min hδ (sub_pos.mpr hrr')
+  have hdist {ρ : ℂ} (hρ : χ.entireLFunction ρ = 0) (h : ‖ρ - s₀‖ ≤ r' → ρ ≠ β) :
+      d ≤ ‖s - ρ‖ := by
+    rcases le_or_gt ‖ρ - s₀‖ r' with hr | hr
+    · exact (min_le_left _ _).trans (hsep ρ hr hρ (h hr))
+    · refine (min_le_right _ _).trans ?_
+      linarith [norm_sub_le_norm_sub_add_norm_sub ρ s s₀, norm_sub_rev ρ s]
+  have hd' : d⁻¹ ≤ δ⁻¹ + (r' - r)⁻¹ := by
+    rcases min_choice δ (r' - r) with h | h <;> simp only [d, h] <;> linarith [inv_pos.mpr hδ]
+  refine le_trans ?_ (mul_le_mul_of_nonneg_right (?_ : C * (1 + d⁻¹) ≤ _)
+    (Real.log_mul_add_two_nonneg (Nat.one_le_cast.mpr NeZero.one_le) (abs_nonneg _)))
+  · have hm (U : Set ℂ) : MeromorphicOn χ.entireLFunction U :=
+      fun w _ ↦ (χ.analyticAt_entireLFunction w).meromorphicAt
+    by_cases hβ : β ∈ closedBall s₀ r'
+    · have h := hC χ (β := β) hc (hball hs) hd fun ρ _ hρ hne ↦ hdist hρ fun _ ↦ hne
+      rwa [(hm _).divisor_apply (mem_closedBall_iff_norm.mpr
+        (hball (mem_closedBall_iff_norm.mp hβ))), ← (hm _).divisor_apply hβ, hcim] at h
+    · -- The divisor vanishes at `β`, and no zero in the disc about `s₀` equals `β`.
+      have h := hC χ (β := s) hc (hball hs) hd fun ρ _ hρ _ ↦ hdist hρ fun hr hne ↦
+        hβ (hne ▸ mem_closedBall_iff_norm.mpr hr)
+      rw [Function.locallyFinsuppWithin.apply_eq_zero_of_notMem _ hβ]
+      simpa only [sub_self, div_zero, sub_zero, Int.cast_zero, zero_div, hcim] using h
+  · rw [mul_assoc]
+    gcongr
+    linarith [mul_nonneg hκ.le (inv_pos.mpr hδ).le]
+
+/-- **`E_χ′/E_χ` at points separated from the zeros.** For real `σ₀` and radii `r < r'` there is
+a constant `C > 0` such that for every Dirichlet character `χ` of level `N`, principal or not, every
+`s₀` with `Re s₀ = σ₀`, every `δ > 0` and every `s` with `‖s - s₀‖ ≤ r` at distance at least `δ`
+from each zero `ρ` of the pole-cleared L-function `E_χ` with `‖ρ - s₀‖ ≤ r'`, `E_χ(s) ≠ 0` and
+`‖E_χ′/E_χ(s)‖ ≤ C (1 + δ⁻¹) log(N (|Im s₀| + 2))`. The constant depends on `σ₀, r, r'` alone. For
+`χ ≠ 1` the function `E_χ` is `L(·, χ)`. -/
+theorem _root_.Real.exists_norm_logDeriv_entireLFunction_le_of_separation (σ₀ : ℝ) {r r' : ℝ}
+    (hrr' : r < r') :
+    ∃ C > (0 : ℝ), ∀ {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) {s₀ s : ℂ} {δ : ℝ},
+      s₀.re = σ₀ → ‖s - s₀‖ ≤ r → 0 < δ →
+      (∀ ρ : ℂ, ‖ρ - s₀‖ ≤ r' → χ.entireLFunction ρ = 0 → δ ≤ ‖s - ρ‖) →
+      χ.entireLFunction s ≠ 0 ∧
+        ‖logDeriv χ.entireLFunction s‖ ≤ C * (1 + δ⁻¹) * Real.log (N * (|s₀.im| + 2)) := by
+  obtain ⟨C, hC₀, hC⟩ :=
+    Real.exists_norm_logDeriv_entireLFunction_sub_div_le_of_separation σ₀ hrr'
+  refine ⟨C, hC₀, fun {N} _ χ {s₀ s δ} hs₀ hs hδ hsep ↦
+    ⟨fun h ↦ hδ.not_ge (by simpa using hsep s (hs.trans hrr'.le) h), ?_⟩⟩
+  simpa only [sub_self, div_zero, sub_zero] using
+    hC χ (β := s) hs₀ hs hδ fun ρ hρ h _ ↦ hsep ρ hρ h
 
 /-- **The level-uniform local expansion of `L′/L`.** For real `σ₀ > 1` and radii `r < r'`
 there is a constant `C` such that for every nonprincipal Dirichlet character `χ` of
