@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.CharacterRelabel
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Relabel
 public import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 public import TauCeti.Algebra.MonoidAlgebra.Adjoin
 public import TauCeti.Algebra.MvPolynomial.Laurent.IndependentRenaming
