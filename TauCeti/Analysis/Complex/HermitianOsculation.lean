@@ -5,17 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.FDeriv.Bilinear
-public import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-import Mathlib.Analysis.Calculus.FDeriv.Add
-import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.LinearAlgebra.Complex.LeviForm
+import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
 # Linear algebra of osculating holomorphic coordinates
@@ -28,22 +26,19 @@ conjugate linear in the first slot. This file constructs the complex bilinear ma
 
 * `A(x, u, v) = G(B(x, u), v) + G(u, B(x, v))`;
 * `B` is symmetric exactly when the cyclic sum of `A(x, i y, z)`, which is the exterior derivative
-  of the fundamental form, vanishes;
-* if `B` is symmetric, then the change of variables `w ↦ w - ½ B(w, w)` has differential
-  `v ↦ v - B(w, v)` at `w`.
+  of the fundamental form, vanishes.
 
-By the first identity, the change of variables removes the first derivative of the metric.
+If `B` is symmetric, then the change of variables `w ↦ w - ½ B(w, w)` has differential
+`v ↦ v - B(w, v)` at `w`. By the first identity, it removes the first derivative of the metric.
 
 These are the steps of the construction of osculating holomorphic coordinates in
-`TauCeti.Geometry.Manifold.Complex.KahlerMetric.Osculation`.
+`TauCeti.Geometry.Manifold.Complex.KahlerMetric.Osculation.Basic`.
 
 ## Main results
 
 * `TauCeti.exists_apply_apply_eq_add_div_two`: existence of `B`.
 * `TauCeti.apply_apply_left_add_apply_apply_right`: the metric splitting identity.
 * `TauCeti.forall_apply_comm_iff_cyclic_sum_eq_zero`: the criterion for symmetry of `B`.
-* `ContinuousLinearMap.hasFDerivAt_sub_half_smul_apply_apply`: the differential of the quadratic
-  change of variables.
 
 ## References
 
@@ -59,11 +54,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {G : E →L[ℝ] E →L[ℝ] ℝ} {A : E →L[ℝ] E →L[ℝ] E →L[ℝ] ℝ}
-
-/-- Vectors on which a nondegenerate form `G` takes the same values in the second slot are equal. -/
-private theorem eq_of_forall_apply_eq (hG : G.toBilinForm.Nondegenerate) {a b : E}
-    (h : ∀ u, G u a = G u b) : a = b :=
-  sub_eq_zero.1 (hG.2 _ fun u ↦ by simp [h u])
 
 /-- **The complex bilinear part of the first derivative of a Hermitian metric.** Let `G` be a
 nondegenerate real bilinear form on `E` and `A` a real trilinear form, with `G` and every `A(x,
@@ -87,21 +77,20 @@ theorem exists_apply_apply_eq_add_div_two [FiniteDimensional ℂ E]
   have hAI (x : E) : ∀ u v, A x u (I • v) = -A x (I • u) v :=
     LinearMap.BilinForm.apply_I_smul_right (B := (A x).toBilinForm) (hA x)
   -- The pairing determines `β x v`, so linearity is checked after pairing with a vector `u`.
-  let B₀ : E →ₗ[ℂ] E →ₗ[ℂ] E := LinearMap.mk₂ ℂ β
-    (fun x y v ↦ eq_of_forall_apply_eq hG fun u ↦ by simp [hβ]; ring)
-    (fun c x v ↦ eq_of_forall_apply_eq hG fun u ↦ by
-      rw [← re_add_im c]
-      simp only [add_smul, mul_smul, map_add, coe_smul, map_smul, hβ, add_apply, smul_apply,
-        hGI, smul_eq_mul, smul_add, smul_comm I (_ : ℝ), smul_smul I I, I_mul_I,
-        neg_smul, one_smul, map_neg, neg_apply]
-      ring)
-    (fun x v w ↦ eq_of_forall_apply_eq hG fun u ↦ by simp [hβ]; ring)
-    (fun c x v ↦ eq_of_forall_apply_eq hG fun u ↦ by
-      rw [← re_add_im c]
-      simp only [add_smul, mul_smul, map_add, coe_smul, map_smul, hβ,
-        hGI, hAI, smul_eq_mul, smul_smul I I, I_mul_I,
-        neg_smul, one_smul, map_neg, neg_apply]
-      ring)
+  have hsep {a b : E} (h : ∀ u, G u a = G u b) : a = b := hG.2.flip_injective (LinearMap.ext h)
+  have hβI_left (x v : E) : β (I • x) v = I • β x v := hsep fun u ↦ by
+    simp [hβ, hGI, smul_smul]; ring
+  have hβI_right (x v : E) : β x (I • v) = I • β x v := hsep fun u ↦ by
+    simp [hβ, hGI, hAI, smul_smul]; ring
+  let B₁ : E →ₗ[ℝ] E →ₗ[ℝ] E := LinearMap.mk₂ ℝ β
+    (fun x y v ↦ hsep fun u ↦ by simp [hβ]; ring)
+    (fun c x v ↦ hsep fun u ↦ by simp [hβ, smul_comm I c]; ring)
+    (fun x v w ↦ hsep fun u ↦ by simp [hβ]; ring)
+    (fun c x v ↦ hsep fun u ↦ by simp [hβ]; ring)
+  let B₀ : E →ₗ[ℂ] E →ₗ[ℂ] E := LinearMap.mk₂ ℂ β B₁.map_add₂
+    (fun c x v ↦ (B₁.flip v).map_smul_of_map_I_smul (hβI_left · v) c x)
+    (fun x ↦ map_add (B₁ x))
+    (fun c x ↦ (B₁ x).map_smul_of_map_I_smul (hβI_right x) c)
   exact ⟨LinearMap.toContinuousLinearMap (LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ B₀),
     fun x u v ↦ hβ x v u⟩
 
@@ -140,8 +129,8 @@ theorem forall_apply_comm_iff_cyclic_sum_eq_zero (hsymm : ∀ u v, G u v = G v u
       hGI, hGI, hGI]
     ring
   · intro h x v
-    refine eq_of_forall_apply_eq hG fun u ↦ ?_
-    rw [hB, hB]
+    refine hG.2.flip_injective (LinearMap.ext fun u ↦ ?_)
+    simp only [LinearMap.flip_apply, ContinuousLinearMap.toBilinForm_apply, hB]
     have h₁ := h x (I • u) v
     have h₂ := h (I • x) (I • u) (I • v)
     simp only [smul_smul I I, I_mul_I, neg_smul, one_smul, map_neg, neg_apply, hAI, neg_neg]
@@ -149,19 +138,6 @@ theorem forall_apply_comm_iff_cyclic_sum_eq_zero (hsymm : ∀ u v, G u v = G v u
     rw [hAsymm v x u] at h₁
     rw [hAsymm (I • v) (I • u) x, hAI]
     linarith
-
-variable (B) in
-/-- For a symmetric complex bilinear map `B`, the quadratic map `w ↦ w - ½ B(w, w)` has complex
-derivative `v ↦ v - B(w, v)` at `w`. -/
-theorem _root_.ContinuousLinearMap.hasFDerivAt_sub_half_smul_apply_apply
-    (h : ∀ x v, B x v = B v x) (w : E) :
-    HasFDerivAt (𝕜 := ℂ) (fun w ↦ w - (2⁻¹ : ℂ) • B w w) (ContinuousLinearMap.id ℂ E - B w) w := by
-  have h₁ := (B.hasFDerivAt (x := w)).clm_apply (hasFDerivAt_id w)
-  refine ((hasFDerivAt_id w).sub (h₁.const_smul (2⁻¹ : ℂ))).congr_fderiv ?_
-  ext v
-  have h₂ : (2⁻¹ : ℂ) • (B w v + B w v) = B w v := by
-    rw [← two_smul ℂ, inv_smul_smul₀ two_ne_zero]
-  simpa [h v w] using h₂
 
 end Compatible
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Complex.KahlerMetric.Osculation
+public import TauCeti.Geometry.Manifold.Complex.KahlerMetric.Osculation.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Coordinate.Metric
 import Mathlib.LinearAlgebra.Basis.Fin
 import TauCeti.Geometry.Manifold.ExtChartAt
@@ -27,9 +27,9 @@ fundamental form does not vanish at `0`. So no holomorphic coordinates centred a
 
 ## Main results
 
-* `TauCeti.hermitianMatrix_stretchedMetric`: its matrix is `diag(1 + z₂ + conj z₂, 1)`.
+* `TauCeti.metricMatrix_stretchedMetric`: its matrix is `diag(1 + z₂ + conj z₂, 1)`.
 * `TauCeti.mextDeriv_fundamentalForm_stretchedMetric_ne_zero`: `dω ≠ 0` at `0`.
-* `TauCeti.not_forall_hasFDerivAt_hermitianMatrix_stretchedMetric`: in no holomorphic coordinates
+* `TauCeti.not_forall_hasFDerivAt_metricMatrix_stretchedMetric`: in no holomorphic coordinates
   centred at `0` does the first derivative of the matrix vanish at `0`.
 -/
 
@@ -106,7 +106,7 @@ def stretchedMetric : ContMDiffRiemannianMetric 𝓘(ℝ, ℂ × ℂ) ∞ (ℂ �
     (fun z hz v hv ↦ by
       rw [stretchedForm_apply, ← Complex.normSq_eq_conj_mul_self, ← Complex.normSq_eq_conj_mul_self,
         Complex.ofReal_re, Complex.ofReal_re]
-      have hz : 0 < 1 + 2 * z.2.re := hz
+      have hz := mem_stretchedDomain.1 hz
       rcases eq_or_ne v.1 0 with h | h
       · have h₂ : v.2 ≠ 0 := fun h' ↦ hv (Prod.ext h h')
         simpa [h] using h₂
@@ -155,12 +155,12 @@ private theorem coordinateForm_stretchedMetric (p : stretchedDomain) {z : ℂ ×
 
 /-- In the coordinates of `ℂ²` and the standard basis, the matrix of the metric is
 `diag(1 + z₂ + conj z₂, 1)`. -/
-theorem hermitianMatrix_stretchedMetric (p : stretchedDomain) {z : ℂ × ℂ}
+theorem metricMatrix_stretchedMetric (p : stretchedDomain) {z : ℂ × ℂ}
     (hz : z ∈ stretchedDomain) :
-    stretchedMetric.hermitianMatrix (Basis.finTwoProd ℂ) (chartAt (ℂ × ℂ) p).symm z =
+    stretchedMetric.metricMatrix (Basis.finTwoProd ℂ) (chartAt (ℂ × ℂ) p).symm z =
       !![1 + z.2 + conj z.2, 0; 0, 1] := by
   ext j k
-  rw [hermitianMatrix_apply, coordinateForm_stretchedMetric p hz, stretchedForm_apply,
+  rw [metricMatrix_apply, coordinateForm_stretchedMetric p hz, stretchedForm_apply,
     stretchedForm_apply]
   fin_cases j <;> fin_cases k <;> apply Complex.ext <;> simp [two_mul, add_assoc]
 
@@ -190,18 +190,18 @@ theorem mextDeriv_fundamentalForm_stretchedMetric_ne_zero :
 /-- **No holomorphic coordinates osculate the metric at the origin.** In any holomorphic coordinates
 centred at `0`, some entry of the matrix `H` of the metric does not have vanishing first derivative
 at `0`. -/
-theorem not_forall_hasFDerivAt_hermitianMatrix_stretchedMetric {ι : Type*}
+theorem not_forall_hasFDerivAt_metricMatrix_stretchedMetric {ι : Type*}
     (b : Basis ι ℂ (ℂ × ℂ)) {e : OpenPartialHomeomorph stretchedDomain (ℂ × ℂ)}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, ℂ × ℂ) ∞ stretchedDomain)
     (hp : ⟨0, zero_mem_stretchedDomain⟩ ∈ e.source) (h0 : e ⟨0, zero_mem_stretchedDomain⟩ = 0) :
     ¬ ∀ j k, HasFDerivAt (𝕜 := ℝ)
-      (fun w ↦ stretchedMetric.hermitianMatrix b e.symm w j k) 0 0 := by
+      (fun w ↦ stretchedMetric.metricMatrix b e.symm w j k) 0 0 := by
   intro h
   have ht : (0 : ℂ × ℂ) ∈ e.target := h0 ▸ e.map_source hp
   have hep : e.symm 0 = ⟨0, zero_mem_stretchedDomain⟩ :=
     (congrArg e.symm h0).symm.trans (e.left_inv hp)
   exact mextDeriv_fundamentalForm_stretchedMetric_ne_zero (hep ▸
-    stretchedMetric.mextDeriv_fundamentalForm_eq_zero_of_hasFDerivAt_hermitianMatrix
+    stretchedMetric.mextDeriv_fundamentalForm_eq_zero_of_hasFDerivAt_metricMatrix
       stretchedMetric_inner_I_smul b he ht h)
 
 end TauCeti

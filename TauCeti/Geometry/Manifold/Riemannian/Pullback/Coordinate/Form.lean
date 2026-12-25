@@ -104,13 +104,4 @@ theorem contDiffAt_coordinateForm {ψ : V → M} {w : V}
     (g.contMDiffAt_pullback hψ)).congr_of_eventuallyEq
       (.of_eq (funext fun x ↦ by ext u v; exact g.coordinateForm_apply ψ x u v))
 
-/-- The derivative of a value of the metric in coordinates, through the derivative of the field of
-bilinear forms. -/
-theorem hasFDerivAt_coordinateForm_apply {ψ : V → M} {w : V}
-    (h : DifferentiableAt ℝ (g.coordinateForm ψ) w) (u v : V) :
-    HasFDerivAt (𝕜 := ℝ) (fun y ↦ g.coordinateForm ψ y u v)
-      (((fderiv ℝ (g.coordinateForm ψ) w).flip u).flip v) w :=
-  ((h.hasFDerivAt.clm_apply (hasFDerivAt_const u w)).clm_apply (hasFDerivAt_const v w)).congr_fderiv
-    (by ext; simp)
-
 end Bundle.ContMDiffRiemannianMetric
