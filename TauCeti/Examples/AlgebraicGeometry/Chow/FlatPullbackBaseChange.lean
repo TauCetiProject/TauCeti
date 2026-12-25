@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.AlgebraicCycle.OverField
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.PreimmersionBaseChange
 import TauCeti.AlgebraicGeometry.Chow.PointCycle
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Flat.Degree
 import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 import TauCeti.AlgebraicGeometry.ResidueDegree
@@ -115,10 +116,6 @@ lemma coe_pointCycle (K : Type u) [Field K] :
   rfl
 
 variable [FiniteDimensional k k']
-
-local instance isFinite_extension : IsFinite (extension k k') := by
-  rw [IsFinite.SpecMap_iff]
-  exact RingHom.finite_algebraMap.mpr inferInstance
 
 local instance isFinite_lineExtension : IsFinite (lineExtension k k') :=
   MorphismProperty.of_isPullback (isPullback_SpecMap_polynomial k k').flip inferInstance
