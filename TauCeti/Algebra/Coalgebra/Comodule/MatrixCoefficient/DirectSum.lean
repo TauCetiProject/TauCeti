@@ -100,14 +100,6 @@ private def matrixCoefficientTensorCodRestrict (i : ι) :
     rw [← range_matrixCoefficientTensor]
     exact LinearMap.mem_range_self _ z
 
-omit [DecidableEq ι] in
-private theorem matrixCoefficientTensorCodRestrict_surjective (i : ι) :
-    Function.Surjective (matrixCoefficientTensorCodRestrict (R := R) (C := C) M i) := by
-  rintro ⟨c, hc⟩
-  rw [← range_matrixCoefficientTensor] at hc
-  obtain ⟨z, rfl⟩ := hc
-  exact ⟨z, Subtype.ext (by simp [matrixCoefficientTensorCodRestrict])⟩
-
 /-- The assembled coefficient map factors through the direct sum of the coefficient spaces. -/
 private theorem directSumMatrixCoefficientTensor_eq_comp :
     directSumMatrixCoefficientTensor (C := C) M =
@@ -120,10 +112,8 @@ private theorem directSumMatrixCoefficientTensor_eq_comp :
 theorem range_directSumMatrixCoefficientTensor :
     LinearMap.range (directSumMatrixCoefficientTensor (C := C) M) =
       ⨆ i, matrixCoefficientSubmodule (R := R) (C := C) (M := M i) := by
-  rw [directSumMatrixCoefficientTensor_eq_comp, LinearMap.range_comp_of_range_eq_top,
-    DirectSum.range_coeLinearMap]
-  exact LinearMap.range_eq_top.mpr <|
-    (DirectSum.lmap_surjective _).mpr (matrixCoefficientTensorCodRestrict_surjective M)
+  simp_rw [directSumMatrixCoefficientTensor, DirectSum.range_toModule,
+    range_matrixCoefficientTensor]
 
 end CommSemiring
 

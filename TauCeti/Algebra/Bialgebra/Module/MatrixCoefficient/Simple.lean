@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Contraction
 public import TauCeti.Algebra.Bialgebra.Module.MatrixCoefficient
 public import TauCeti.RingTheory.Semisimple.Burnside
+import TauCeti.Algebra.DirectSum.Module
 
 /-!
 # Matrix coefficients of non-isomorphic simple modules are linearly independent
@@ -37,14 +38,19 @@ of `x` determines every `Tⱼ`, hence every component of `x`.
 
 In the other direction, a semisimple module whose simple submodules are all isomorphic to members
 of the family has no matrix coefficients beyond those of the family
-(`TauCeti.ConvolutionDual.matrixCoefficientSubmodule_le_iSup_of_isSemisimpleModule`). Hence, if
-`(Mᵢ)` contains one copy of each split simple module occurring in a family of finite-dimensional
-semisimple modules, and each `Mᵢ` embeds into a member of that family, the coefficient maps
-identify `⨁ᵢ Mᵢ* ⊗ Mᵢ` with the span of the matrix coefficients of the family
-(`TauCeti.ConvolutionDual.directSumMatrixCoefficientTensorEquiv`). This is the shape of the
-decomposition `O_q = ⨁_λ V(λ)* ⊗ V(λ)`, as vector spaces, of the algebra of representative
-functions spanned by the matrix coefficients of the finite-dimensional type 1 modules of a
-quantized enveloping algebra at a parameter that is not a root of unity.
+(`TauCeti.ConvolutionDual.matrixCoefficientSubmodule_le_iSup_of_isSemisimpleModule`). For pairwise
+non-isomorphic `Mᵢ` on which `A` acts through all of `End_K(Mᵢ)`, the coefficient maps identify
+`⨁ᵢ Mᵢ* ⊗ Mᵢ` with the sum `⨆ᵢ coeff(Mᵢ)` of the spans of the matrix coefficients of the `Mᵢ`
+(`TauCeti.ConvolutionDual.directSumMatrixCoefficientTensorEquiv`). Now take a family of semisimple
+modules every simple submodule of which is isomorphic to some `Mᵢ`, each `Mᵢ` being a submodule of
+a member of the family. Then the span of the matrix coefficients of the family is `⨆ᵢ coeff(Mᵢ)`:
+one inclusion is the lemma above, the other is
+`TauCeti.ConvolutionDual.matrixCoefficientSubmodule_le_of_injective`. So `⨁ᵢ Mᵢ* ⊗ Mᵢ` is
+identified with the span of the matrix coefficients of the family; this file does not state that
+identification as a separate declaration. This is the shape of the decomposition
+`O_q = ⨁_λ V(λ)* ⊗ V(λ)`, as vector spaces, of the algebra of representative functions spanned by
+the matrix coefficients of the finite-dimensional type 1 modules of a quantized enveloping
+algebra at a parameter that is not a root of unity.
 
 ## Main definitions and results
 
@@ -94,21 +100,6 @@ theorem matrixCoefficientTensor_apply_of_smul_eq {M : Type*} [AddCommMonoid M] [
   | tmul φ v => simp [ha, mul_comm]
   | add x y hx hy => simp [map_add, hx, hy]
 
-/-- The matrix coefficient map of `M`, with its codomain restricted to the span of the matrix
-coefficients of `M`. -/
-private noncomputable def matrixCoefficientTensorCodRestrict (M : Type*) [AddCommMonoid M]
-    [Module R M] [Module A M] [IsScalarTower R A M] :
-    Module.Dual R M ⊗[R] M →ₗ[R] matrixCoefficientSubmodule R A M :=
-  (matrixCoefficientTensor (R := R) (M := M) A).codRestrict _ fun z =>
-    (mem_matrixCoefficientSubmodule_iff A).mpr ⟨z, rfl⟩
-
-private theorem matrixCoefficientTensorCodRestrict_surjective (M : Type*) [AddCommMonoid M]
-    [Module R M] [Module A M] [IsScalarTower R A M] :
-    Function.Surjective (matrixCoefficientTensorCodRestrict (R := R) A M) := by
-  rintro ⟨c, hc⟩
-  obtain ⟨z, rfl⟩ := (mem_matrixCoefficientSubmodule_iff A).mp hc
-  exact ⟨z, rfl⟩
-
 variable (R) {ι : Type*} [DecidableEq ι] (M : ι → Type*) [∀ i, AddCommMonoid (M i)]
   [∀ i, Module R (M i)] [∀ i, Module A (M i)] [∀ i, IsScalarTower R A (M i)]
 
@@ -133,43 +124,27 @@ theorem directSumMatrixCoefficientTensor_apply_eq_sum (x : ⨁ i, Module.Dual R 
     {s : Finset ι} (hs : ∀ i ∉ s, x i = 0) :
     directSumMatrixCoefficientTensor R A M x = ∑ i ∈ s, matrixCoefficientTensor A (x i) := by
   classical
-  conv_lhs => rw [← DirectSum.sum_support_of x]
-  rw [map_sum]
-  simp_rw [← DirectSum.lof_eq_of R, directSumMatrixCoefficientTensor_lof]
-  refine Finset.sum_subset (fun i hi => ?_) fun i _ hi => ?_
-  · by_contra h
-    exact DFinsupp.mem_support_iff.mp hi (hs i h)
-  · rw [DFinsupp.notMem_support_iff.mp hi, map_zero]
-
-/-- The assembled matrix coefficient map factors through the direct sum of the spans of the matrix
-coefficients of the `Mᵢ`. -/
-private theorem directSumMatrixCoefficientTensor_eq_comp :
-    directSumMatrixCoefficientTensor R A M =
-      DirectSum.coeLinearMap (fun i => matrixCoefficientSubmodule R A (M i)) ∘ₗ
-        DirectSum.lmap fun i => matrixCoefficientTensorCodRestrict (R := R) A (M i) := by
-  ext i z
-  simp [matrixCoefficientTensorCodRestrict]
+  -- `DirectSum.toModule` is by definition `DFinsupp.lsum` of the components.
+  rw [directSumMatrixCoefficientTensor, DirectSum.toModule, DFinsupp.lsum_apply_apply,
+    DFinsupp.sumAddHom_apply]
+  exact DFinsupp.sum_of_support_subset
+    (fun i hi => by_contra fun h => DFinsupp.mem_support_iff.mp hi (hs i h)) fun _ _ => map_zero _
 
 /-- The range of the assembled matrix coefficient map is the sum of the spans of the matrix
 coefficients of the `Mᵢ`. -/
 theorem range_directSumMatrixCoefficientTensor :
     LinearMap.range (directSumMatrixCoefficientTensor R A M) =
       ⨆ i, matrixCoefficientSubmodule R A (M i) := by
-  rw [directSumMatrixCoefficientTensor_eq_comp, LinearMap.range_comp_of_range_eq_top,
-    DirectSum.range_coeLinearMap]
-  exact LinearMap.range_eq_top.mpr <|
-    (DirectSum.lmap_surjective _).mpr fun i => matrixCoefficientTensorCodRestrict_surjective A _
+  simp_rw [directSumMatrixCoefficientTensor, DirectSum.range_toModule,
+    range_matrixCoefficientTensor]
 
 /-- If the assembled matrix coefficient map is injective, the spans of the matrix coefficients of
 the `Mᵢ` are independent. -/
 theorem iSupIndep_matrixCoefficientSubmodule_of_injective
     (h : Function.Injective (directSumMatrixCoefficientTensor R A M)) :
     iSupIndep fun i => matrixCoefficientSubmodule R A (M i) := by
-  -- `DirectSum.coeLinearMap` is by definition `DFinsupp.lsum` of the inclusions.
-  refine iSupIndep_of_dfinsupp_lsum_injective _ <| Function.Injective.of_comp_right ?_ <|
-    (DirectSum.lmap_surjective _).mpr fun i => matrixCoefficientTensorCodRestrict_surjective A (M i)
-  rw [directSumMatrixCoefficientTensor_eq_comp] at h
-  exact h
+  simpa only [range_matrixCoefficientTensor] using
+    DirectSum.iSupIndep_range_of_toModule_injective h
 
 end CommSemiring
 
