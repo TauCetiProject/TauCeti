@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.MorphismProperty.Comma
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.AlgebraicGeometry.NashBlowup.Setting
 public import TauCeti.CategoryTheory.CopointedIterate
@@ -40,9 +41,10 @@ relative dimension `e ≠ d` all iterates after `X` itself are empty.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.isPureDimensional_nashIterate` and
-  `TauCeti.AlgebraicGeometry.dense_smoothLocus_nashIterate`: over a field, the iterates of a scheme
-  pure of dimension `d` with dense smooth locus have the same properties.
+* `TauCeti.AlgebraicGeometry.dense_smoothLocus_nashIterate`: the iterates of a scheme with dense
+  smooth locus have dense smooth locus.
+* `TauCeti.AlgebraicGeometry.isPureDimensional_nashIterate`: over a field, the iterates of a scheme
+  pure of dimension `d` are pure of dimension `d`.
 * `TauCeti.AlgebraicGeometry.isModification_nashIterateHom`: the iterates are modifications of `X`
   when `X_sm^{(d)}` is dense.
 * `TauCeti.AlgebraicGeometry.isIso_nashIterateHom`: if `X` is smooth of relative dimension `d`, its
@@ -78,23 +80,6 @@ universe u
 
 noncomputable section
 
-section Category
-
-variable (R : Type u) [CommRing R]
-
-/-- The category of schemes locally of finite type over `Spec R`, on which the Nash blowup is
-iterated. Its morphisms are all the morphisms over `Spec R`. -/
-abbrev LocallyOfFiniteTypeOver : Type (u + 1) :=
-  ObjectProperty.FullSubcategory fun Y : Over (Spec (.of R)) ↦ LocallyOfFiniteType Y.hom
-
-/-- A scheme `X` locally of finite type over `Spec R`, as an object of the category of such
-schemes. -/
-abbrev LocallyOfFiniteTypeOver.of (X : Scheme.{u}) [X.Over (Spec (.of R))]
-    [h : LocallyOfFiniteType (X ↘ Spec (.of R))] : LocallyOfFiniteTypeOver R :=
-  ⟨.mk (X ↘ Spec (.of R)), h⟩
-
-end Category
-
 section Noetherian
 
 variable (R : Type u) [CommRing R] [IsNoetherianRing R]
@@ -103,7 +88,9 @@ variable {R} in
 /-- The Nash blowup in dimension `d` as an operation on schemes locally of finite type over
 `Spec R`. The Nash iterates are the iterates of this operation. -/
 @[expose]
-def nashBlowupOver (d : ℕ) (Y : LocallyOfFiniteTypeOver R) : LocallyOfFiniteTypeOver R :=
+def nashBlowupOver (d : ℕ)
+    (Y : (MorphismProperty.overObj @LocallyOfFiniteType (X := Spec (.of R))).FullSubcategory) :
+    (MorphismProperty.overObj @LocallyOfFiniteType (X := Spec (.of R))).FullSubcategory :=
   letI : Y.obj.left.Over (Spec (.of R)) := ⟨Y.obj.hom⟩
   haveI : LocallyOfFiniteType (Y.obj.left ↘ Spec (.of R)) := Y.property
   ⟨.mk (nashBlowup R Y.obj.left d ↘ Spec (.of R)), locallyOfFiniteType_nashBlowup R Y.obj.left d⟩
@@ -111,36 +98,39 @@ def nashBlowupOver (d : ℕ) (Y : LocallyOfFiniteTypeOver R) : LocallyOfFiniteTy
 variable {R} in
 /-- The projection of the Nash blowup, as a morphism of schemes locally of finite type over
 `Spec R`. -/
-def nashBlowupOverHom (d : ℕ) (Y : LocallyOfFiniteTypeOver R) : nashBlowupOver d Y ⟶ Y :=
+def nashBlowupOverHom (d : ℕ)
+    (Y : (MorphismProperty.overObj @LocallyOfFiniteType (X := Spec (.of R))).FullSubcategory) :
+    nashBlowupOver d Y ⟶ Y :=
   letI : Y.obj.left.Over (Spec (.of R)) := ⟨Y.obj.hom⟩
   haveI : LocallyOfFiniteType (Y.obj.left ↘ Spec (.of R)) := Y.property
   ObjectProperty.homMk (Over.homMk (nashBlowupHom R Y.obj.left d)
     (HomIsOver.comp_over (f := nashBlowupHom R Y.obj.left d) (S := Spec (.of R))))
 
-variable (X : Scheme.{u}) [X.Over (Spec (.of R))] [LocallyOfFiniteType (X ↘ Spec (.of R))] (d : ℕ)
+variable (X : Scheme.{u}) [X.Over (Spec (.of R))] [hft : LocallyOfFiniteType (X ↘ Spec (.of R))]
+  (d : ℕ)
 
 /-- The `i`-th **Nash iterate** `X⁽ⁱ⁾` of `X` in dimension `d`: `X⁽⁰⁾ = X`, and `X⁽ⁱ⁺¹⁾` is the Nash
 blowup of `X⁽ⁱ⁾` in dimension `d`. -/
 @[expose]
 def nashIterate (i : ℕ) : Scheme.{u} :=
-  (iterateObj (nashBlowupOver d) (.of R X) i).obj.left
+  (iterateObj (nashBlowupOver d) ⟨.mk (X ↘ Spec (.of R)), hft⟩ i).obj.left
 
 /-- The Nash iterates of a scheme over `Spec R` are schemes over `Spec R`. -/
 instance overNashIterate (i : ℕ) : (nashIterate R X d i).Over (Spec (.of R)) :=
-  ⟨(iterateObj (nashBlowupOver d) (.of R X) i).obj.hom⟩
+  ⟨(iterateObj (nashBlowupOver d) ⟨.mk (X ↘ Spec (.of R)), hft⟩ i).obj.hom⟩
 
 /-- The Nash iterates are locally of finite type over the base. -/
 instance locallyOfFiniteType_nashIterate (i : ℕ) :
     LocallyOfFiniteType (nashIterate R X d i ↘ Spec (.of R)) :=
-  (iterateObj (nashBlowupOver d) (.of R X) i).property
+  (iterateObj (nashBlowupOver d) ⟨.mk (X ↘ Spec (.of R)), hft⟩ i).property
 
 /-- The composite map `X⁽ⁱ⁾ ⟶ X⁽ⁱ⁻¹⁾ ⟶ ⋯ ⟶ X` from the `i`-th Nash iterate to `X`. -/
 def nashIterateHom (i : ℕ) : nashIterate R X d i ⟶ X :=
-  (iterateHom (nashBlowupOverHom d) (.of R X) i).hom.left
+  (iterateHom (nashBlowupOverHom d) ⟨.mk (X ↘ Spec (.of R)), hft⟩ i).hom.left
 
 /-- The map from a Nash iterate to `X` is a morphism over the base. -/
 instance isOver_nashIterateHom (i : ℕ) : (nashIterateHom R X d i).IsOver (Spec (.of R)) :=
-  ⟨Over.w (iterateHom (nashBlowupOverHom d) (.of R X) i).hom⟩
+  ⟨Over.w (iterateHom (nashBlowupOverHom d) ⟨.mk (X ↘ Spec (.of R)), hft⟩ i).hom⟩
 
 @[simp]
 theorem nashIterate_zero : nashIterate R X d 0 = X :=
@@ -153,7 +143,7 @@ theorem nashIterate_succ (i : ℕ) :
 
 @[simp]
 theorem nashIterateHom_zero : nashIterateHom R X d 0 = 𝟙 X :=
-  congrArg (·.hom.left) (iterateHom_zero (nashBlowupOverHom d) (.of R X))
+  congrArg (·.hom.left) (iterateHom_zero (nashBlowupOverHom d) ⟨.mk (X ↘ Spec (.of R)), hft⟩)
 
 /-- The map from the `(i + 1)`-th Nash iterate to `X` is the projection of the Nash blowup of the
 `i`-th iterate followed by the map from the `i`-th iterate. -/
@@ -161,14 +151,14 @@ theorem nashIterateHom_zero : nashIterateHom R X d 0 = 𝟙 X :=
 theorem nashIterateHom_succ (i : ℕ) :
     nashIterateHom R X d (i + 1) =
       nashBlowupHom R (nashIterate R X d i) d ≫ nashIterateHom R X d i :=
-  congrArg (·.hom.left) (iterateHom_succ (nashBlowupOverHom d) (.of R X) i)
+  congrArg (·.hom.left) (iterateHom_succ (nashBlowupOverHom d) ⟨.mk (X ↘ Spec (.of R)), hft⟩ i)
 
 /-- The `j`-th Nash iterate of the `i`-th Nash iterate of `X` is the `(i + j)`-th Nash iterate
 of `X`. -/
 def nashIterateAddIso (i j : ℕ) :
     nashIterate R (nashIterate R X d i) d j ≅ nashIterate R X d (i + j) :=
   (ObjectProperty.ι _ ⋙ Over.forget _).mapIso
-    (iterateAddIso (nashBlowupOver d) (.of R X) i j)
+    (iterateAddIso (nashBlowupOver d) ⟨.mk (X ↘ Spec (.of R)), hft⟩ i j)
 
 /-- The identification of the `j`-th iterate of `X⁽ⁱ⁾` with `X⁽ⁱ⁺ʲ⁾` is compatible with the maps to
 `X`. -/
@@ -177,12 +167,12 @@ theorem nashIterateAddIso_hom_nashIterateHom (i j : ℕ) :
     (nashIterateAddIso R X d i j).hom ≫ nashIterateHom R X d (i + j) =
       nashIterateHom R (nashIterate R X d i) d j ≫ nashIterateHom R X d i :=
   congrArg (·.hom.left)
-    (iterateAddIso_hom_iterateHom (nashBlowupOverHom d) (.of R X) i j)
+    (iterateAddIso_hom_iterateHom (nashBlowupOverHom d) ⟨.mk (X ↘ Spec (.of R)), hft⟩ i j)
 
 /-- The identification of the `j`-th iterate of `X⁽ⁱ⁾` with `X⁽ⁱ⁺ʲ⁾` is a morphism over the base. -/
 instance isOver_nashIterateAddIso_hom (i j : ℕ) :
     (nashIterateAddIso R X d i j).hom.IsOver (Spec (.of R)) :=
-  ⟨Over.w (iterateAddIso (nashBlowupOver d) (.of R X) i j).hom.hom⟩
+  ⟨Over.w (iterateAddIso (nashBlowupOver d) ⟨.mk (X ↘ Spec (.of R)), hft⟩ i j).hom.hom⟩
 
 /-- The map from a Nash iterate to `X` is proper. -/
 instance isProper_nashIterateHom (i : ℕ) : IsProper (nashIterateHom R X d i) := by
@@ -283,6 +273,15 @@ theorem nashIterationResolves_iff_exists_smoothOfRelativeDimension :
   ⟨fun ⟨i, _⟩ ↦ ⟨i + 1, smoothOfRelativeDimension_nashBlowup R (nashIterate R X d i) d⟩,
     fun ⟨i, _⟩ ↦ ⟨i, SmoothOfRelativeDimension.smooth d _⟩⟩
 
+variable {R X} in
+/-- **The Nash iterates of a scheme with dense smooth locus have dense smooth locus.** -/
+theorem dense_smoothLocus_nashIterate
+    (hX : Dense ((X ↘ Spec (.of R)).smoothLocus : Set X)) (i : ℕ) :
+    Dense ((nashIterate R X d i ↘ Spec (.of R)).smoothLocus : Set (nashIterate R X d i)) :=
+  match i with
+  | 0 => hX
+  | i + 1 => dense_smoothLocus_nashBlowup R (nashIterate R X d i) d
+
 section Dense
 
 variable {R X d} (h : Dense (smoothLocusOfDim R X d : Set X))
@@ -352,15 +351,6 @@ theorem isPureDimensional_nashIterate (i : ℕ) : IsPureDimensional d (nashItera
   match i with
   | 0 => hd
   | i + 1 => isPureDimensional_nashBlowup k (nashIterate k X d i) d
-
-omit hd in
-/-- **The Nash iterates of a scheme with dense smooth locus have dense smooth locus.** -/
-theorem dense_smoothLocus_nashIterate
-    (hX : Dense ((X ↘ Spec (.of k)).smoothLocus : Set X)) (i : ℕ) :
-    Dense ((nashIterate k X d i ↘ Spec (.of k)).smoothLocus : Set (nashIterate k X d i)) :=
-  match i with
-  | 0 => hX
-  | i + 1 => dense_smoothLocus_nashBlowup k (nashIterate k X d i) d
 
 end Field
 

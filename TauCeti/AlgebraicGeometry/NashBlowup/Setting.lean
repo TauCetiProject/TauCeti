@@ -36,9 +36,9 @@ dimension.
   of the Nash blowup in dimension `d` is dense.
 * `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_nashBlowup`: the Nash blowup in dimension `d`
   of a smooth scheme is smooth of relative dimension `d`.
-* `TauCeti.AlgebraicGeometry.isPureDimensional_nashBlowup` and
-  `TauCeti.AlgebraicGeometry.dense_smoothLocus_nashBlowup`: over a field, the Nash blowup in
-  dimension `d` is pure of dimension `d`, with dense smooth locus.
+* `TauCeti.AlgebraicGeometry.dense_smoothLocus_nashBlowup`: the Nash blowup has dense smooth locus.
+* `TauCeti.AlgebraicGeometry.isPureDimensional_nashBlowup`: over a field, the Nash blowup in
+  dimension `d` is pure of dimension `d`.
 
 ## References
 
@@ -85,6 +85,11 @@ theorem dense_smoothLocusOfDim_nashBlowup :
   (Scheme.Modules.dense_preimage_nashModificationToBase _ _ _ _ _).mono
     (preimage_smoothLocusOfDim_le_smoothLocusOfDim_nashBlowup R X d)
 
+/-- **The Nash blowup has dense smooth locus.** -/
+theorem dense_smoothLocus_nashBlowup :
+    Dense ((nashBlowup R X d ↘ Spec (.of R)).smoothLocus : Set (nashBlowup R X d)) :=
+  (dense_smoothLocusOfDim_nashBlowup R X d).mono (smoothLocusOfDim_le_smoothLocus R _ d)
+
 /-- **The Nash blowup in dimension `d` of a smooth scheme is smooth of relative dimension `d`.** The
 scheme may have components of other dimensions, which the Nash blowup discards. -/
 theorem smoothOfRelativeDimension_nashBlowup [Smooth (X ↘ Spec (.of R))] :
@@ -108,11 +113,6 @@ variable (k : Type u) [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))]
 components of `X` of other dimensions are discarded. -/
 theorem isPureDimensional_nashBlowup : IsPureDimensional d (nashBlowup k X d) :=
   isPureDimensional_of_dense_smoothLocusOfDim (dense_smoothLocusOfDim_nashBlowup k X d)
-
-/-- **The Nash blowup has dense smooth locus** over a field. -/
-theorem dense_smoothLocus_nashBlowup :
-    Dense ((nashBlowup k X d ↘ Spec (.of k)).smoothLocus : Set (nashBlowup k X d)) :=
-  (dense_smoothLocusOfDim_iff.mp (dense_smoothLocusOfDim_nashBlowup k X d)).2
 
 end Field
 

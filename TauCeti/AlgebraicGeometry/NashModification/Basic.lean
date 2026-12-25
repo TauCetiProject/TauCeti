@@ -39,10 +39,12 @@ closure of `σ_U(U)`, by the general `AlgebraicGeometry.Scheme.Hom.isReduced_ima
 `AlgebraicGeometry.Scheme.Hom.range_imageι_of_isReduced`; moreover the part over `U` is dense in
 it, and it does not change when `U` is replaced by a smaller open that is still dense in `U`
 (`AlgebraicGeometry.Scheme.Modules.ker_nashModificationSection_of_le`, which needs only that the
-smaller open is scheme-theoretically dense). When `F` is of finite type, `π_N` is proper, so for
-dense reduced `U` it is a modification of `X`. If `F` is finite locally free of rank `r` on all of
-`X`, then `π_N` is an isomorphism for `U = X`, more generally for every scheme-theoretically dense
-`U`, and so for every dense `U` when `X` is reduced.
+smaller open is scheme-theoretically dense). For the density of the part over `U` it is enough that
+the morphism `U ⟶ N(X, F, r, U)` is dominant, which also holds when the inclusion of `U` into `X` is
+quasi-compact. When `F` is of finite type, `π_N` is proper, so for dense `U` with
+`U ⟶ N(X, F, r, U)` dominant it is a modification of `X`. If `F` is finite locally free of rank `r`
+on all of `X`, then `π_N` is an isomorphism for `U = X`, more generally for every
+scheme-theoretically dense `U`, and so for every dense `U` when `X` is reduced.
 
 ## Main definitions
 
@@ -64,11 +66,14 @@ dense reduced `U` it is a modification of `X`. If `F` is finite locally free of 
   `U ⟶ G(r, F)` over the inclusion of `U`.
 * `AlgebraicGeometry.Scheme.Modules.isProper_nashModificationToBase`: `π_N` is proper when `F` is
   of finite type.
-* `AlgebraicGeometry.Scheme.Modules.dense_preimage_nashModificationToBase`: for reduced `U`, the
-  part of `N(X, F, r, U)` over `U` is dense.
+* `AlgebraicGeometry.Scheme.Modules.dense_preimage_nashModificationToBase`: the part of
+  `N(X, F, r, U)` over `U` is dense if `U ⟶ N(X, F, r, U)` is dominant, for instance if `U` is
+  reduced or its inclusion into `X` is quasi-compact.
 * `AlgebraicGeometry.Scheme.Modules.witness_nashModificationToBase` and
-  `AlgebraicGeometry.Scheme.Modules.isModification_nashModificationToBase`: for a dense reduced
-  `U`, the projection `π_N` is a modification with witness `U`.
+  `AlgebraicGeometry.Scheme.Modules.isModification_nashModificationToBase`: if `U` is dense in
+  `X` and `U ⟶ N(X, F, r, U)` is dominant, for instance if `U` is also reduced or quasi-compact in
+  `X`, then `U` is a modification witness for `π_N`, and `π_N` is a modification when `F` is of
+  finite type.
 * `AlgebraicGeometry.Scheme.Modules.ker_nashModificationSection_of_le`: independence of the open.
 * `AlgebraicGeometry.Scheme.Modules.isIso_nashModificationToBase_of_eq_top`: if `F` is finite
   locally free of rank `r` on `X`, the Nash modification along `U = X` is `X`.
