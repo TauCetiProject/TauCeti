@@ -307,10 +307,11 @@ private theorem c₆_transform_of_charZero [IsDomain R] [CharZero R] (M : Matrix
 `M`, scalar `u` and shear `t`, in every characteristic. -/
 theorem c₆_transform (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X]) (ht : t.natDegree ≤ 2)
     (W : Model R 1) : (W.transform M u t ht).c₆ = (u * M.det) ^ 6 * W.c₆ := by
-  obtain ⟨φ, M₀, u₀, t₀, ht₀, W₀, hW, hM, hu, -, hT⟩ := exists_map_transform M u t ht W
+  obtain ⟨A, _, _, _, φ, M₀, u₀, t₀, ht₀, W₀, hW, hM, hu, -, hT⟩ := exists_map_transform M u t ht W
   have h₀ := congrArg φ (c₆_transform_of_charZero M₀ u₀ t₀ ht₀ W₀)
-  rwa [← map_c₆, hT, map_mul, map_pow, map_mul, ← map_c₆, hW, hu, RingHom.map_det,
-    RingHom.mapMatrix_apply, hM] at h₀
+  rw [← map_c₆, hT] at h₀
+  simpa only [map_mul, map_pow, ← map_c₆, hW, hu, RingHom.map_det, RingHom.mapMatrix_apply,
+    hM] using h₀
 
 end Model
 
