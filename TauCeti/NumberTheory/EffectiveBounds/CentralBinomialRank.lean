@@ -40,6 +40,8 @@ factor, the rank is logarithmic in `n`: it is at least `5` exactly when `14 < n`
 * `Nat.monotone_centralBinomialRank` — the rank is monotone in `n`.
 * `Nat.five_le_centralBinomialRank_iff` — `5 ≤ centralBinomialRank n ↔ 14 < n`.
 * `Nat.centralBinomialRank_le_three_mul_log` — `centralBinomialRank n ≤ 3 log n` for `73 ≤ n`.
+* `Nat.centralBinom_centralBinomialRank_le_mul_log` — the monomial count at the least rank is
+  at most `16 n log n` for `73 ≤ n`.
 
 ## References
 
@@ -191,5 +193,21 @@ theorem centralBinomialRank_le_three_mul_log {n : ℕ} (hn : 73 ≤ n) :
   calc (centralBinomialRank n : ℝ) ≤ s := by
         exact_mod_cast centralBinomialRank_le_of_mul_le_four_pow hs_pos hkey
     _ ≤ 3 * Real.log n := hs_le
+
+/-- At the least central-binomial rank, the monomial count is at most `16 n log n` for
+`73 ≤ n`. -/
+theorem centralBinom_centralBinomialRank_le_mul_log {n : ℕ} (hn : 73 ≤ n) :
+    ((centralBinomialRank n).centralBinom : ℝ) ≤ 16 * n * Real.log n := by
+  have hn' : (73 : ℝ) ≤ n := by exact_mod_cast hn
+  have hlog : 1 ≤ Real.log n := by
+    rw [Real.le_log_iff_exp_le (by linarith)]
+    linarith [Real.exp_one_lt_d9]
+  have hr := centralBinomialRank_le_three_mul_log hn
+  calc ((centralBinomialRank n).centralBinom : ℝ) ≤ 4 * n * (centralBinomialRank n + 1) := by
+        exact_mod_cast (centralBinom_centralBinomialRank_lt (by omega : 0 < n)).le
+    _ ≤ 4 * n * (4 * Real.log n) := by
+      gcongr
+      linarith
+    _ = _ := by ring
 
 end Nat
