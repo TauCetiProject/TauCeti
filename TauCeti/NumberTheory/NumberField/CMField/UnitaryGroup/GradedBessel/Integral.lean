@@ -16,13 +16,14 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
 /-!
 # Integrals over the rational quotient of the adelic Bessel group
 
-Let `Y` be a grading of the hermitian space `V = (J, x)` over a CM field `E`, with constant
-`N ≠ 0`, and let `v` embed a finite type `q` into the string indices of grade `1` (there is at most
-one, so `q` has at most one element). For `u` in the unipotent subgroup `U` of the adelic Bessel
-group `R(𝔸)`, the row of `u` collects the entries of its graded coordinates in the rows `v j` and
-the columns of `X`. Integrals over `[R] = R(E) \ R(𝔸)` of functions of the row reduce to integrals
-over the definite quotient `[U(X)]`: there is one constant `κ` with `∫_{[R]} φ = κ ∫_{[U(X)]} M`
-whenever `φ (u σ(a)) = f_a (row u)` and `M a` is the mean of the periodic function `f_a`.
+Let `Y` be a grading of the hermitian space `V = (J, x)` over a CM field `E`, with constant `N`,
+and let `v` embed a finite type `q` into the string indices of grade `1` (there is at most one, so
+`q` has at most one element). For `u` in the unipotent subgroup `U` of the adelic Bessel group
+`R(𝔸)`, the row of `u` collects the entries of its graded coordinates in the rows `v j` and the
+columns of `X`. For `N ≠ 0`, integrals over `[R] = R(E) \ R(𝔸)` of functions of the row reduce to
+integrals over the definite quotient `[U(X)]`: there is one constant `κ` with
+`∫_{[R]} φ = κ ∫_{[U(X)]} M` whenever `φ (u σ(a)) = f_a (row u)` and `M a` is the mean of the
+periodic function `f_a`.
 
 ## Main results
 
@@ -69,12 +70,12 @@ theorem isClosed_comap_besselLevi :
     IsClosed ((standard E X).rationalPoints.comap (V.besselLevi Y) : Set (V.besselGroup Y)) :=
   (standard E X).rationalPoints.isClosed_of_discreteTopology.preimage (V.continuous_besselLevi Y)
 
-/-- For `N ≠ 0`, the preimage `H = p⁻¹(U(X)(E))` of the rational points of `U(X)` under the Levi
-projection is unimodular: every left Haar measure on `H` is right invariant. -/
-theorem isMulRightInvariant_comap_besselLevi (hN : N ≠ 0)
+/-- The preimage `H = p⁻¹(U(X)(E))` of the rational points of `U(X)` under the Levi projection is
+unimodular: every left Haar measure on `H` is right invariant. -/
+theorem isMulRightInvariant_comap_besselLevi
     (ν : Measure ((standard E X).rationalPoints.comap (V.besselLevi Y))) [ν.IsHaarMeasure] :
     ν.IsMulRightInvariant := by
-  obtain ⟨C, hC, hΓC⟩ := V.exists_isCompact_besselRationalPoints_mul_eq_univ Y hN
+  obtain ⟨C, hC, hΓC⟩ := V.exists_isCompact_besselRationalPoints_mul_eq_univ Y
   exact Subgroup.isMulRightInvariant_of_le_of_isCompact _ (V.isClosed_comap_besselLevi Y)
     (fun _ hr ↦ V.besselLevi_mem_rationalPoints Y hr) hC hΓC ν
 
@@ -162,13 +163,13 @@ theorem integral_cutoffMeasure_besselRationalPoints_eq_integral_besselLevi (hN :
   have hpΓ : Γ ≤ H := fun _ hr ↦ V.besselLevi_mem_rationalPoints Y hr
   have hMp_inv : ∀ γ ∈ Γ, ∀ r, M (p (γ * r)) = M (p r) := fun γ hγ r ↦ by
     rw [map_mul, hM_inv _ (hpΓ hγ)]
-  obtain ⟨C, hC, hΓC⟩ := V.exists_isCompact_besselRationalPoints_mul_eq_univ Y hN
+  obtain ⟨C, hC, hΓC⟩ := V.exists_isCompact_besselRationalPoints_mul_eq_univ Y
   rw [← sub_eq_zero, ← integral_sub (Γ.integrable_cutoffMeasure_of_isCompact hC hΓC hφ hφ_inv)
     (Γ.integrable_cutoffMeasure_of_isCompact hC hΓC (f := fun r ↦ M (p r))
       (hM.comp (V.continuous_besselLevi Y)) hMp_inv)]
   have hH : IsClosed (H : Set (V.besselGroup Y)) := V.isClosed_comap_besselLevi Y
   have : LocallyCompactSpace H := hH.locallyCompactSpace
-  have := V.isMulRightInvariant_comap_besselLevi Y hN haar
+  have := V.isMulRightInvariant_comap_besselLevi Y haar
   -- `σ` is the Levi section in `R(𝔸)`.
   let σ (a : adelicUnitaryGroup E (1 : X → ℤˣ)) : V.besselGroup Y :=
     ⟨V.besselLeviSection Y a, V.besselLeviSection_mem_besselGroup Y a⟩
@@ -247,7 +248,7 @@ theorem exists_integral_cutoffMeasure_besselRationalPoints_eq_smul (hN : N ≠ 0
     hΓCX
   have : μX.IsMulRightInvariant :=
     Subgroup.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure (standard E X).rationalPoints
-  have := V.isMulRightInvariant_besselGroup Y μ hN
+  have := V.isMulRightInvariant_besselGroup Y μ
   obtain ⟨κ, hκ⟩ := Subgroup.exists_integral_comp_cutoffMeasure_eq_smul (V := W)
     ((V.besselRationalPoints Y).subgroupOf (V.besselGroup Y)) μX μ (V.continuous_besselLevi Y)
     (fun a ↦ ⟨⟨_, V.besselLeviSection_mem_besselGroup Y a⟩, V.besselLevi_besselLeviSection Y a⟩)
