@@ -122,8 +122,6 @@ theorem normalExp_normalClass_orthogonal (x : M) (v : (f.isImmersion.tangentRang
       Manifold.riemannianExp J N (f x) v := by
   simp only [normalExp_normalClass, Submodule.starProjection_mem_subspace_eq_self]
 
-variable [J.Boundaryless]
-
 /-- Outside its natural domain, the normal exponential takes the value of the embedding at
 the base point. -/
 @[simp]
@@ -132,6 +130,8 @@ theorem normalExp_of_notMem_normalExpDomain
     (hp : p ∉ f.normalExpDomain hn) : f.normalExp hn p = f p.proj := by
   rw [normalExp_apply]
   exact Manifold.riemannianExp_of_notMem_expDomain (mt (f.mem_normalExpDomain hn p).2 hp)
+
+variable [J.Boundaryless]
 
 /-- The normal exponential sends the zero section to the original embedding. -/
 @[simp]
