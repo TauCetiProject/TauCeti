@@ -14,19 +14,21 @@ public import TauCeti.Geometry.Symplectic.Manifold.Suspension.OrbitTorus.Label
 Let `φ` be a diffeomorphism of a compact surface `M` preserving a closed nondegenerate two-form `σ`,
 and let `X_φ = (ℝ / ℤ)_s × Y_φ` be its symplectic suspension, with an almost complex structure `J`
 of block form whose vertical restriction is tamed by the vertical form. Taubes weights an embedded
-square-zero torus of `X_φ`, taken with multiplicity `m`, by the local weight `w_(σ, i)(m)` of its
-label `(σ, i)`, which is read off from the determinant signs of its normal operator twisted by the
+square-zero torus of `X_φ`, taken with multiplicity `m`, by the local weight `w_(ε, i)(m)` of its
+label `(ε, i)`, which is read off from the determinant signs of its normal operator twisted by the
 four real line bundles of the torus (`TauCeti.embeddedTorusWeight`). This file computes the count
 of embedded `J`-holomorphic curves in the cross classes `χ c = -[ℝ / ℤ] × c` with these weights.
 
 The orbit torus of a periodic point `x` of least period `d` has the label that its linearized return
-map `D = d(φ^[d])_x` prescribes, `σ = sgn det (1 - D)` and `i = 1` or `0` according as
+map `D = d(φ^[d])_x` prescribes, `ε = sgn det (1 - D)` and `i = 1` or `0` according as
 `det (1 + D) < 0` or not, when the vertical restriction of `J` does not depend on `s` along the
-torus (`TauCeti.SmoothMappingTorus.embeddedTorusWeight_range_orbitTorus_of_block`). So the counts of
+torus (`TauCeti.SmoothMappingTorus.embeddedTorusWeight_range_orbitTorus_of_block`). The counts of
 `TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.EmbeddedCount` and
-`TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.Lefschetz`, which assume that a weight
-function takes these values on the orbit tori, hold for the weights of the normal operators, with no
-hypothesis on the weights. The other counts of those files follow in the same way.
+`TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.Lefschetz` assume that a weight function
+takes these values on the orbit tori. This file restates three of them for the weights of the normal
+operators, with no hypothesis on the weights: the Euler-product and orbit-zeta counts of
+`EmbeddedCount` and the Lefschetz count below a period cutoff of `Lefschetz` (listed below). The
+other counts of those files are not restated with these weights.
 
 ## Main results
 

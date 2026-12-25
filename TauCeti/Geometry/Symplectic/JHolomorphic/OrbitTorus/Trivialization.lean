@@ -163,6 +163,21 @@ theorem orbitTorusVerticalOperator_smul (c : ℝ) :
   simp only [orbitTorusVerticalOperator_apply, fderiv_const_smul_field, Pi.smul_apply,
     smul_apply, map_smul, smul_add]
 
+/-- On a map `(s, t) ↦ w t` that does not depend on `s`, the vertical operator is `K(t) w'(t)`. -/
+theorem orbitTorusVerticalOperator_comp_snd (w : ℝ → V) :
+    orbitTorusVerticalOperator K (fun y ↦ w y.2) z = K z.2 (deriv w z.2) := by
+  by_cases hw : DifferentiableAt ℝ w z.2
+  · have hw' : fderiv ℝ (fun y : ℝ × ℝ ↦ w y.2) z =
+        (ContinuousLinearMap.toSpanSingleton ℝ (deriv w z.2)).comp (.snd ℝ ℝ ℝ) :=
+      (hw.hasDerivAt.hasFDerivAt.comp z hasFDerivAt_snd).fderiv
+    simp [orbitTorusVerticalOperator_apply, hw', stdComplexLineReal_eq, stdComplexLineImag_eq]
+  · -- Both sides vanish: `w` is the restriction of `(s, t) ↦ w t` to the line `s = z.1`.
+    have hw' : ¬DifferentiableAt ℝ (fun y : ℝ × ℝ ↦ w y.2) z := fun h ↦
+      hw (DifferentiableAt.comp (g := fun y : ℝ × ℝ ↦ w y.2) (f := fun t : ℝ ↦ (z.1, t)) z.2 h
+        ((differentiableAt_const z.1).prodMk differentiableAt_id))
+    simp [orbitTorusVerticalOperator_apply, fderiv_zero_of_not_differentiableAt hw',
+      deriv_zero_of_not_differentiableAt hw]
+
 end
 
 /-- **The vertical operator is the normal linearization of an orbit torus.** On `(ℝ × ℝ) × V`, let

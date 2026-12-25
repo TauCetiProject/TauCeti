@@ -60,8 +60,6 @@ structures this identification is not done.
   connection of a frame and the return map `P` prescribe the same signs.
 * `TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_frame`: the twisted signs of the model operator
   of the connection of a unitary frame are the signs of `P`, for every sign character.
-* `TauCeti.apply_zero_eq_and_twistLabel_eq_of_eq_orbitTorusTwistSign_toMatrix`: signs prescribed by
-  `P` have untwisted sign `sgn det (1 - P)` and twist label `[det (1 + P) < 0]`.
 * `TauCeti.torusWeightSeries_torusTwistSign_eq_of_frame`: the local series of the label read off
   these twisted signs is the series of the label `(det (1 - P) > 0, [det (1 + P) < 0])` of `P`.
 * `TauCeti.exists_unitary_frame_forall_torusTwistSign_eq_orbitTorusTwistSign`: a smooth unitary
@@ -146,24 +144,6 @@ theorem torusTwistSign_eq_orbitTorusTwistSign_of_frame (b : Module.Basis (Fin 2)
     (j := 0) (by rw [he₁, Nat.cast_one, one_mul]) (by rw [he₂]; push_cast; ring)
     (frameConnection_periodic (hΦ1.differentiable one_ne_zero) hΦ hseam) hsym hν hμ hνμ χ
   rwa [pow_one] at key
-
-/-- **The label of signs prescribed by an endomorphism of a real plane.** Signs `s` on the sign
-characters of a lattice `Λ` that are the signs `TauCeti.orbitTorusTwistSign` prescribed by the
-matrix of `P` in some basis, read through a basis `e : ℤ × ℤ ≃+ Λ`, have untwisted sign
-`sgn det (1 - P)` and twist label `1` if `det (1 + P) < 0`, `0` otherwise. -/
-theorem apply_zero_eq_and_twistLabel_eq_of_eq_orbitTorusTwistSign_toMatrix {Λ : Type*}
-    [AddCommGroup Λ] [Module.Free ℤ Λ] [Module.Finite ℤ Λ] (hrank : Module.finrank ℤ Λ = 2)
-    {e : ℤ × ℤ ≃+ Λ} (b : Module.Basis (Fin 2) ℝ V) {s : (Λ →+ ZMod 2) → SignType}
-    (hs : ∀ χ, s χ = orbitTorusTwistSign (LinearMap.toMatrix b b (P : V →ₗ[ℝ] V))
-      (χ.comp e.toAddMonoidHom)) :
-    s 0 = SignType.sign (LinearMap.det (LinearMap.id - (P : V →ₗ[ℝ] V))) ∧
-      twistLabel hrank s =
-        if LinearMap.det (LinearMap.id + (P : V →ₗ[ℝ] V)) < 0 then 1 else 0 := by
-  obtain ⟨h₀, hlabel⟩ := apply_zero_eq_and_twistLabel_eq_of_eq_orbitTorusTwistSign hrank hs
-  rw [h₀, hlabel, twistLabel_orbitTorusTwistSign, orbitTorusTwistSign_zero,
-    ← LinearMap.det_toMatrix b, ← LinearMap.det_toMatrix b, map_sub, map_add,
-    LinearMap.toMatrix_id]
-  exact ⟨rfl, rfl⟩
 
 open PowerSeries in
 /-- **The local series of an orbit torus in a unitary frame is that of its return map.** Under

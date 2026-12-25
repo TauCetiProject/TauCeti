@@ -17,12 +17,12 @@ import TauCeti.LinearAlgebra.Complex.Module
 Let `φ` be a diffeomorphism of a surface `M` preserving a two-form `σ`, let `x` be a periodic point
 of least period `d` with linearized return map `R = dφ^d_x`, and let `X_φ = (ℝ / ℤ)_s × Y_φ` carry a
 block almost complex structure `J` with vertical family `K`. The orbit torus `(ℝ / ℤ) × γ_x` is an
-embedded pseudoholomorphic square-zero torus. Taubes's count weights it by its label `(σ, i)`, read
+embedded pseudoholomorphic square-zero torus. Taubes's count weights it by its label `(ε, i)`, read
 off from the determinant signs of its normal operator twisted by the four real line bundles of the
 torus (`TauCeti.embeddedTorusLabel`). This file computes that label: if `K` does not depend on `s`
 along the orbit and `σ_x` tames `K`, then
 
-`σ = sgn det (1 - R)`, and `i = 1` if `det (1 + R) < 0`, `i = 0` otherwise
+`ε = sgn det (1 - R)`, and `i = 1` if `det (1 + R) < 0`, `i = 0` otherwise
 
 (`TauCeti.SmoothMappingTorus.embeddedTorusLabel_range_orbitTorus`). No nondegeneracy of `R` is
 needed.
@@ -36,8 +36,9 @@ needed.
   operator `∂bar + ν + μ conj` with `S (Im z) w = 2 (ν z w + μ z conj w)`
   (`TauCeti.SmoothMappingTorus.torusLinearCoeff_normalOperator_framedOrbitTorus`,
   `TauCeti.SmoothMappingTorus.torusConjCoeff_normalOperator_framedOrbitTorus`).
-* **The signs.** The twisted determinant signs of this model operator for a unitary frame are those
-  that `R` prescribes
+* **The signs.** The twisted determinant signs of the framed orbit torus are those of this model
+  operator (`TauCeti.SmoothMappingTorus.twistSign_framedOrbitTorus`), and for a unitary frame these
+  are the signs that `R` prescribes
   (`TauCeti.exists_unitary_frame_forall_torusTwistSign_eq_orbitTorusTwistSign`).
 
 The label and the weights are also stated for an almost complex structure `J` on `X_φ` with
@@ -313,9 +314,12 @@ theorem torusConjCoeff_normalOperator_framedOrbitTorus (z : ℂ) :
   linear_combination (ν z - μ z) / 2 * Complex.I_mul_I
 
 include hKΦ hνμ in
-/-- The twisted signs of the framed orbit torus are those of the model operator
-`∂bar + ν + μ conj`. -/
-private theorem twistSign_framedOrbitTorus
+/-- **The twisted signs of a framed orbit torus are those of its model operator.** If the frame `Φ`
+is complex linear for the vertical structures along the orbit and its connection `S` is
+`S (Im z) w = 2 (ν z w + μ z conj w)` with smooth `ν`, `μ`, the determinant signs of the normal
+operator of the framed orbit torus twisted by the four real line bundles are those of the model
+operator `∂bar + ν + μ conj`. -/
+theorem twistSign_framedOrbitTorus
     [IsContMDiffRiemannianBundle (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ∞ (ℝ × (ℝ × E))
       (fun y : UnitAddCircle × SmoothMappingTorus φ ↦ TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) y)]
     (A : FiniteBundleAtlas ℂ (ℂ ⧸ rectangularLattice 1 d) ℂ (Trivial _ ℂ)) {p : ℝ≥0∞}

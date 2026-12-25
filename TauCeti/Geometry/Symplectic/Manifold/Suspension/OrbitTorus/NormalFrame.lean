@@ -218,6 +218,20 @@ theorem injective_orbitTorusNormalMap (z : ℝ × ℝ) :
     ((rectangularLattice 1 d).surjective_mfderiv_quotientMk_comp_equivRealProdCLM_symm z)]
   exact ContinuousLinearEquiv.injective _
 
+/-- The normal map of the covering square at `z` sends the class of a tangent vector `w` of the
+cover at `(z, x)` to the class of its image under the covering map of the suspension. -/
+theorem orbitTorusNormalMap_normalClass (z : ℝ × ℝ) (w : (ℝ × ℝ) × E) :
+    orbitTorusNormalMap hx hmin hn z ((gS).isImmersion.normalClass z hn w) =
+      (fU).isImmersion.normalClass (πU z) hn
+        (mfderiv (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (suspensionCover φ) (z, x) w) := by
+  refine (SmoothEmbedding.normalMap_normalClass (gS) fU hn hn _ _).trans ?_
+  -- `tangentSpaceCast` is the identity of the model space of the tangent spaces of the suspension,
+  -- and the slice sends `z` to `(z, x)`.
+  exact congrArg ((fU).isImmersion.normalClass (πU z) hn)
+    (TauCeti.apply_eq_of_tangentSpaceCast (fun y w ↦ (mfderiv (𝓘(ℝ, ℝ × ℝ).prod I)
+      (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (suspensionCover φ) y w : ℝ × (ℝ × E)))
+        (SmoothEmbedding.prodMkLeft_apply x z) rfl)
+
 /-- **The descended normal section on the cover.** The normal map of the covering square sends the
 class of `(0, u t)` in the normal space of the slice `z ↦ (z, x)` at `(s, t)` to the value at
 `[s + t i]` of the normal section descended from `u`. -/
@@ -226,14 +240,9 @@ theorem orbitTorusNormalSection_mk {R : E →L[ℝ] E} (hR : HasMFDerivAt I I (�
     orbitTorusNormalSection hx hmin hn u (πU z) =
       orbitTorusNormalMap hx hmin hn z
         ((gS).isImmersion.normalClass z hn ((0, u z.2) : (ℝ × ℝ) × E)) := by
-  refine Eq.trans ?_ (SmoothEmbedding.normalMap_normalClass (gS) fU hn hn _ _).symm
-  refine congrArg ((fU).isImmersion.normalClass (πU z) hn) ?_
-  refine (verticalField_mk hx hmin hR hu (Complex.equivRealProdCLM.symm z)).trans ?_
-  -- `tangentSpaceCast` is the identity of the model space of the tangent spaces of the suspension,
-  -- and the slice sends `z` to `(z, x)`.
-  exact TauCeti.apply_eq_of_tangentSpaceCast (fun y w ↦ (mfderiv (𝓘(ℝ, ℝ × ℝ).prod I)
-    (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (suspensionCover φ) y w : ℝ × (ℝ × E)))
-      (SmoothEmbedding.prodMkLeft_apply x z).symm rfl
+  rw [orbitTorusNormalMap_normalClass]
+  exact congrArg ((fU).isImmersion.normalClass (πU z) hn)
+    (verticalField_mk hx hmin hR hu (Complex.equivRealProdCLM.symm z))
 
 /-- The normal section descended from a path of vertical vectors compatible with the seam vanishes
 at `[s + t i]` exactly when the path vanishes at `t`. -/
@@ -340,23 +349,6 @@ private theorem finrank_eq_of_finrank_eq_sub_complex
   simp only [finrank_prod, finrank_self, Complex.finrank_real_complex]
   omega
 
-omit [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] in
-/-- The vertical operator of the loop `t ↦ K_((s, t), x)` on a path `u` that does not depend on `s`
-is `K (u')`. -/
-private theorem orbitTorusVerticalOperator_comp_snd (x : M) {u : ℝ → E} {z : ℝ × ℝ}
-    (hu : DifferentiableAt ℝ u z.2) :
-    orbitTorusVerticalOperator (verticalFamilyAt K z.1 x) (fun y ↦ u y.2) z =
-      K (z, x) (deriv u z.2) := by
-  have hu' : fderiv ℝ (fun y : ℝ × ℝ ↦ u y.2) z =
-      (ContinuousLinearMap.toSpanSingleton ℝ (deriv u z.2)).comp (.snd ℝ ℝ ℝ) :=
-    (hu.hasDerivAt.hasFDerivAt.comp z hasFDerivAt_snd).fderiv
-  have hre : fderiv ℝ (fun y : ℝ × ℝ ↦ u y.2) z stdComplexLineReal = 0 := by
-    simp [hu', stdComplexLineReal_eq]
-  have him : fderiv ℝ (fun y : ℝ × ℝ ↦ u y.2) z stdComplexLineImag = deriv u z.2 := by
-    simp [hu', stdComplexLineImag_eq]
-  rw [orbitTorusVerticalOperator_apply, verticalFamilyAt_apply, hre, him]
-  exact zero_add _
-
 variable [SigmaCompactSpace M]
   [RiemannianBundle (fun y : UnitAddCircle × SmoothMappingTorus φ ↦
     TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) y)]
@@ -431,7 +423,7 @@ theorem fiberEquiv_normalCauchyRiemannOperator_orbitTorusNormalSection_apply_one
       (ContinuousLinearEquiv.apply_symm_apply (JS.fiberEquiv y) _).symm)
   rw [AddSubgroup.mfderiv_quotientMk_comp_equivRealProdCLM_symm_stdComplexLineReal] at h
   refine h.symm.trans ((congrArg (orbitTorusNormalMap hx hmin hn z) h₂).trans ?_)
-  rw [orbitTorusVerticalOperator_comp_snd K x (hus.differentiable (by simp) z.2)]
+  rw [orbitTorusVerticalOperator_comp_snd u, verticalFamilyAt_apply]
   exact map_smul _ _ _
 
 end Normal
