@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.LinearAlgebra.UnitaryGroup
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
@@ -31,10 +32,16 @@ star semiring are unitary. Accordingly
 `Matrix.permutationUnitary` is `Matrix.permMatrixHom` with values in the unitary matrices.
 
 `Matrix.mem_unitary_iff_conjTranspose` characterizes `unitary (Matrix n n R)` via the conjugate
-transpose over any star semiring, and `Matrix.conjTranspose_mul_mul_mem_unitary` transfers
-unitarity along a possibly rectangular matrix whose conjugate transpose is a two-sided inverse,
-and `Matrix.mul_mem_unitary_of_mul_conjTranspose_eq_conjTranspose_mul` says that a coisometry
-`V` after an isometry `Y` with `Y Yᴴ = Vᴴ V` is unitary.
+transpose over any star semiring; over the same semirings
+`Matrix.transpose_invOf_eq_map_star_of_mem_unitary` and
+`Matrix.map_star_invOf_eq_transpose_of_mem_unitary` say that the transpose of the inverse of a
+unitary matrix is its entrywise conjugate, and that the entrywise conjugate of the inverse is its
+transpose. Over a commutative star semiring, congruence `F ↦ V * F * Vᵀ` by a unitary matrix keeps
+`F * F.map star` scalar (`Matrix.mul_mul_transpose_mul_map_star_mem_range_scalar`).
+`Matrix.conjTranspose_mul_mul_mem_unitary` transfers unitarity along a possibly rectangular matrix
+whose conjugate transpose is a two-sided inverse, and
+`Matrix.mul_mem_unitary_of_mul_conjTranspose_eq_conjTranspose_mul` says that a coisometry `V`
+after an isometry `Y` with `Y Yᴴ = Vᴴ V` is unitary.
 `Matrix.conjTranspose_smul_sub_one_mul_one_add_smul_eq_neg` gives the conjugate-transpose identity
 `Bᴴ * (1 + a • B) = -B` for a rescaled difference `B = v • (γ - 1)` when `γᴴ * γ = 1`,
 `a * v * v = v`, and `star v = v`; `Matrix.conjTranspose_mul_one_add_smul_eq_neg` descends it to a
@@ -149,6 +156,45 @@ theorem mem_unitary_iff_conjTranspose {R n : Type*} [Semiring R] [StarRing R]
     [Fintype n] [DecidableEq n] {U : Matrix n n R} :
     U ∈ unitary (Matrix n n R) ↔ Uᴴ * U = 1 ∧ U * Uᴴ = 1 := by
   rw [Unitary.mem_iff, star_eq_conjTranspose]
+
+/-- The transpose of the inverse of a unitary matrix `V` is the entrywise conjugate of `V`. -/
+theorem transpose_invOf_eq_map_star_of_mem_unitary {R n : Type*} [Semiring R] [StarRing R]
+    [Fintype n] [DecidableEq n] {V : Matrix n n R} [Invertible V]
+    (hV : V ∈ unitary (Matrix n n R)) :
+    (⅟V)ᵀ = V.map star := by
+  rw [invOf_eq_right_inv (Unitary.mul_star_self_of_mem hV), star_eq_conjTranspose,
+    conjTranspose_transpose]
+
+/-- The entrywise conjugate of the inverse of a unitary matrix `V` is the transpose of `V`. -/
+theorem map_star_invOf_eq_transpose_of_mem_unitary {R n : Type*} [Semiring R] [StarRing R]
+    [Fintype n] [DecidableEq n] {V : Matrix n n R} [Invertible V]
+    (hV : V ∈ unitary (Matrix n n R)) :
+    (⅟V).map star = Vᵀ := by
+  rw [invOf_eq_right_inv (Unitary.mul_star_self_of_mem hV), star_eq_conjTranspose]
+  ext i j
+  simp
+
+/-- Congruence by a unitary matrix keeps `F * F.map star` scalar: for `G = V * F * Vᵀ`,
+`G * G.map star = V * (F * F.map star) * Vᴴ`. -/
+theorem mul_mul_transpose_mul_map_star_mem_range_scalar {R n : Type*} [CommSemiring R]
+    [StarRing R] [Fintype n] [DecidableEq n] {F V : Matrix n n R}
+    (hV : V ∈ unitary (Matrix n n R)) (hF : F * F.map star ∈ Set.range (scalar n)) :
+    (V * F * Vᵀ) * (V * F * Vᵀ).map star ∈ Set.range (scalar n) := by
+  obtain ⟨d, hd⟩ := hF
+  refine ⟨d, Eq.symm ?_⟩
+  have hVt : Vᵀ * V.map star = 1 := by
+    rw [← conjTranspose_transpose, ← transpose_mul, ← star_eq_conjTranspose,
+      Unitary.star_mul_self_of_mem hV, transpose_one]
+  have hmap : (V * F * Vᵀ).map star = V.map star * F.map star * Vᴴ := by
+    rw [map_star_eq_map_starRingEnd, Matrix.map_mul, Matrix.map_mul, transpose_map,
+      transpose_map_starRingEnd, map_star_eq_map_starRingEnd, map_star_eq_map_starRingEnd]
+  calc V * F * Vᵀ * (V * F * Vᵀ).map star = V * (F * F.map star) * Vᴴ := by
+        rw [hmap]
+        simp only [Matrix.mul_assoc]
+        rw [← Matrix.mul_assoc Vᵀ, hVt, Matrix.one_mul]
+    _ = scalar n d := by
+        rw [← hd, ← scalar_commute d (fun _ ↦ Commute.all _ _) V, Matrix.mul_assoc,
+          ← star_eq_conjTranspose, Unitary.mul_star_self_of_mem hV, Matrix.mul_one]
 
 /-- If the row `k` of a unitary matrix `H` is congruent to the row of `1` modulo `p`, then its
 column `k` is congruent to the column of `1` modulo `star p`. -/
