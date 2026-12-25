@@ -43,7 +43,7 @@ through a point `y` close to `x`, on which `f` stays at most `f y`, lies in `U`
 dynamical system along which `f` does not increase are such sets, so this is the topological core
 of Lyapunov stability.
 
-A preconnected set joining a strict local minimum to a point of lower value must reach a
+Every preconnected set joining a strict local minimum to another given point must reach a
 uniformly higher value along the way (`TauCeti.exists_gt_forall_isPreconnected_exists_le`).
 
 Conversely, restricting a function to a set `S` which is not closed can destroy compactness of
@@ -170,47 +170,61 @@ theorem exists_pos_sublevel_subset_of_mem_nhdsSet {X : Type*} [TopologicalSpace 
 
 open Filter Topology in
 /-- Near a strict local minimum, a sufficiently low preconnected set meeting a small
-neighbourhood lies inside any prescribed neighbourhood. -/
-private theorem exists_gt_forall_isPreconnected_subset_of_strictLocalMin {X β : Type*}
+neighbourhood lies inside any prescribed neighbourhood. No bound on the values is needed when the
+minimum has a neighbourhood with empty rim; there may then be no value above the minimum. -/
+private theorem exists_mem_nhds_forall_isPreconnected_subset_of_strictLocalMin {X β : Type*}
     [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X] [LinearOrder β]
-    [TopologicalSpace β] [ClosedIicTopology β] [NoMaxOrder β] {f : X → β} {x : X} {s : Set X}
+    [TopologicalSpace β] [ClosedIicTopology β] {f : X → β} {x : X} {s : Set X}
     (hs : s ∈ 𝓝 x) (hf : ContinuousOn f s) (hmin : ∀ᶠ y in 𝓝[≠] x, f x < f y) {U : Set X}
     (hU : U ∈ 𝓝 x) :
-    ∃ c > f x, ∃ V ∈ 𝓝 x, ∀ S : Set X, IsPreconnected S → (S ∩ V).Nonempty →
-      (∀ z ∈ S, f z < c) → S ⊆ U := by
+    ∃ V ∈ 𝓝 x, (∀ S : Set X, IsPreconnected S → (S ∩ V).Nonempty → S ⊆ U) ∨
+      ∃ c > f x, ∀ S : Set X, IsPreconnected S → (S ∩ V).Nonempty → (∀ z ∈ S, f z < c) →
+        S ⊆ U := by
   rw [eventually_nhdsWithin_iff] at hmin
+  -- A compact neighbourhood `K` of `x` inside `s ∩ U` on which `x` is the strict minimum.
   obtain ⟨K, hK, hxK, hKsub⟩ := exists_compact_subset isOpen_interior
     (mem_interior_iff_mem_nhds.2 (inter_mem (inter_mem hs hU) hmin))
   have hKsub' := hKsub.trans interior_subset
-  obtain ⟨c, hxc, hc⟩ := (hK.diff isOpen_interior).exists_forall_le'
-    (hf.mono fun z hz ↦ (hKsub' hz.1).1.1) fun z hz ↦
-      (hKsub' hz.1).2 fun hzx ↦ hz.2 (hzx ▸ hxK)
-  refine ⟨c, hxc, interior K, isOpen_interior.mem_nhds hxK, fun S hS hmeet hSc ↦ ?_⟩
-  have hrim : S ⊆ interior K ∪ Kᶜ := fun z hz ↦ by
-    by_contra h
-    simp only [mem_union, mem_compl_iff, not_or, not_not] at h
-    exact (hSc z hz).not_ge (hc z ⟨h.2, h.1⟩)
-  exact (hS.subset_left_of_subset_union isOpen_interior hK.isClosed.isOpen_compl
-    (disjoint_compl_right.mono_left interior_subset) hrim hmeet).trans
-      (interior_subset.trans fun z hz ↦ (hKsub' hz).1.2)
+  -- A preconnected set missing the rim lies in the open set `interior K` or in the open set `Kᶜ`.
+  have hrim (S : Set X) (hS : IsPreconnected S) (hmeet : (S ∩ interior K).Nonempty)
+      (hSK : ∀ z ∈ S, z ∉ K \ interior K) : S ⊆ U := by
+    have hSK' : S ⊆ interior K ∪ Kᶜ := fun z hz ↦ by
+      by_contra h
+      simp only [mem_union, mem_compl_iff, not_or, not_not] at h
+      exact hSK z hz ⟨h.2, h.1⟩
+    exact (hS.subset_left_of_subset_union isOpen_interior hK.isClosed.isOpen_compl
+      (disjoint_compl_right.mono_left interior_subset) hSK' hmeet).trans
+        (interior_subset.trans fun z hz ↦ (hKsub' hz).1.2)
+  refine ⟨interior K, isOpen_interior.mem_nhds hxK, ?_⟩
+  obtain hR | hR := (K \ interior K).eq_empty_or_nonempty
+  · exact .inl fun S hS hmeet ↦ hrim S hS hmeet fun z _ ↦ hR ▸ notMem_empty z
+  -- On the nonempty compact rim, `f` attains its minimum `c > f x`.
+  obtain ⟨z₀, hz₀, hmin₀⟩ := (hK.diff isOpen_interior).exists_isMinOn hR
+    (hf.mono fun z hz ↦ (hKsub' hz.1).1.1)
+  exact .inr ⟨f z₀, (hKsub' hz₀.1).2 fun hzx ↦ hz₀.2 (hzx ▸ hxK), fun S hS hmeet hSc ↦
+    hrim S hS hmeet fun z hz hzR ↦ (hSc z hz).not_ge (hmin₀ hzR)⟩
 
 open Filter Topology in
 /-- A strict local minimum `x` of a function continuous near it is enclosed by a ring of
 higher values. Every preconnected set from `x` to a distinct point `y` reaches a value at least
-`μ` for some `μ > g x` depending on `x` and `y`. -/
+`μ` for some `μ > g x` depending on `x` and `y`. The value `g x` must not be maximal among all
+values, since otherwise there is no such `μ`; this can only happen when `x` is isolated. -/
 theorem exists_gt_forall_isPreconnected_exists_le {X β : Type*} [TopologicalSpace X]
     [T2Space X] [LocallyCompactSpace X] [LinearOrder β] [TopologicalSpace β]
-    [ClosedIicTopology β] [NoMaxOrder β] {g : X → β} {x y : X} {s : Set X}
-    (hs : s ∈ 𝓝 x) (hgc : ContinuousOn g s)
+    [ClosedIicTopology β] {g : X → β} {x y : X} {s : Set X}
+    (hs : s ∈ 𝓝 x) (hgc : ContinuousOn g s) (hgx : ¬ IsMax (g x))
     (hx : ∀ᶠ z in 𝓝[≠] x, g x < g z) (hyx : y ≠ x) :
     ∃ μ, g x < μ ∧ ∀ K : Set X, IsPreconnected K → x ∈ K → y ∈ K → ∃ z ∈ K, μ ≤ g z := by
   have hU : ({y} : Set X)ᶜ ∈ 𝓝 x :=
     isClosed_singleton.isOpen_compl.mem_nhds (mem_compl_singleton_iff.mpr hyx.symm)
-  obtain ⟨μ, hxμ, V, hV, hsub⟩ := exists_gt_forall_isPreconnected_subset_of_strictLocalMin
-    hs hgc hx hU
+  obtain ⟨V, hV, hsub | ⟨μ, hxμ, hsub⟩⟩ :=
+    exists_mem_nhds_forall_isPreconnected_subset_of_strictLocalMin hs hgc hx hU
+  · obtain ⟨μ, hxμ⟩ := not_isMax_iff.1 hgx
+    exact ⟨μ, hxμ, fun K hK hxK hyK ↦
+      absurd (mem_singleton y) (hsub K hK ⟨x, hxK, mem_of_mem_nhds hV⟩ hyK)⟩
   refine ⟨μ, hxμ, fun K hK hxK hyK ↦ ?_⟩
   by_contra! hKlt
-  exact (hsub K hK ⟨x, hxK, mem_of_mem_nhds hV⟩ hKlt hyK) (mem_singleton y)
+  exact hsub K hK ⟨x, hxK, mem_of_mem_nhds hV⟩ hKlt hyK (mem_singleton y)
 
 open Filter Topology in
 /-- **Stability of a strict local minimum.** Let `x` be a strict local minimum of a function
@@ -222,13 +236,15 @@ Applied to the trajectories of a dynamical system along which `f` does not incre
 energy of a Hamiltonian system, this is the Lyapunov stability of `x`. -/
 theorem eventually_forall_isPreconnected_subset_of_strictLocalMin {X β : Type*}
     [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X] [LinearOrder β]
-    [TopologicalSpace β] [ClosedIicTopology β] [ClosedIciTopology β] [NoMaxOrder β]
+    [TopologicalSpace β] [ClosedIicTopology β] [ClosedIciTopology β]
     {f : X → β} {x : X} {s : Set X}
     (hs : s ∈ 𝓝 x) (hf : ContinuousOn f s) (hmin : ∀ᶠ y in 𝓝[≠] x, f x < f y) {U : Set X}
     (hU : U ∈ 𝓝 x) :
     ∀ᶠ y in 𝓝 x, ∀ S : Set X, IsPreconnected S → y ∈ S → (∀ z ∈ S, f z ≤ f y) → S ⊆ U := by
-  obtain ⟨c, hxc, V, hV, hsub⟩ := exists_gt_forall_isPreconnected_subset_of_strictLocalMin
-    hs hf hmin hU
+  obtain ⟨V, hV, hsub | ⟨c, hxc, hsub⟩⟩ :=
+    exists_mem_nhds_forall_isPreconnected_subset_of_strictLocalMin hs hf hmin hU
+  · filter_upwards [hV] with y hyV S hS hyS _
+    exact hsub S hS ⟨y, hyS, hyV⟩
   filter_upwards [hV, (hf.continuousAt hs).eventually (eventually_lt_nhds hxc)]
     with y hyV hyc S hS hyS hSy
   exact hsub S hS ⟨y, hyS, hyV⟩ fun z hz ↦ (hSy z hz).trans_lt hyc
