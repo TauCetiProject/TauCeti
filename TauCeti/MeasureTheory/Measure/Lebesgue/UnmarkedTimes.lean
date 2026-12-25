@@ -173,4 +173,34 @@ theorem UniformSublevelBounds.exists_sublevel_bound_of_sup (h : UniformSublevelB
     _ ≤ ρ * α := mul_le_mul_of_nonneg_right hfi.2 hα.le
     _ ≤ δ := by rwa [mul_comm]
 
+/-- Suppose that every function in a family with uniform sublevel bounds reaches `ρ`
+somewhere in the interval. For a suitable `δ`, the times when some value is below `δ`
+and no value is in `[δ, ρ]` occupy at most a fraction `ε` of the interval. The choice of
+`δ` is independent of the interval and of the size of the family. -/
+theorem UniformSublevelBounds.exists_bound_of_gap (h : UniformSublevelBounds P)
+    (hε : 0 < ε) (hρ : 0 < ρ) :
+    ∃ δ ∈ Ioo 0 ρ, ∀ {J : Type*} (F : J → ℝ → ℝ), (∀ i, P (F i)) →
+      ∀ {a b : ℝ}, a < b → (∀ i, ∃ t ∈ Icc a b, ρ ≤ F i t) →
+      volume {t ∈ Icc a b | (∃ i, F i t < δ) ∧ ∀ i, F i t ≤ ρ → F i t < δ} ≤
+        ENNReal.ofReal (ε * (b - a)) := by
+  obtain ⟨δ, hδ, bound⟩ := h.exists_unmarked_bound 1 hε hρ
+  refine ⟨δ, hδ, ?_⟩
+  intro J F hf a b hab hreach
+  let : Preorder J := { le := Eq, le_refl := fun _ ↦ rfl, le_trans := fun _ _ _ ↦ Eq.trans }
+  have hk : (univ : Set J).chainHeight (· ≤ ·) ≤ ↑(1 : ℕ) := by
+    apply chainHeight_le_natCast_iff.mpr
+    intro C _ hc
+    refine Finset.card_le_one.mpr ?_
+    intro a ha b hb
+    by_contra hne
+    exact (hc ha hb hne).elim hne (fun he ↦ hne (Eq.symm he))
+  have hb := bound univ F hk (fun i _ ↦ hf i) hab (fun i _ ↦ hreach i)
+  refine (measure_mono ?_).trans hb
+  rintro t ⟨ht, ⟨j, hj⟩, hs⟩
+  refine ⟨ht, ?_⟩
+  intro hmark
+  obtain ⟨C, _, _, hc, hl⟩ := isMarked_iff.mp hmark
+  have hn (i) : i ∉ C := fun hi ↦ (hs i (hc i hi).2).not_ge (hc i hi).1
+  exact (hj.trans hδ.2).not_ge (hl j (mem_univ _) (hn j) fun i hi ↦ (hn i hi).elim)
+
 end TauCeti
