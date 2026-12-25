@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.Kauffman.Braiding
-public import TauCeti.Algebra.TemperleyLieb.Category.Pivotal
+public import TauCeti.Algebra.TemperleyLieb.Category.Pivotal.Basic
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Balanced
 
 /-!

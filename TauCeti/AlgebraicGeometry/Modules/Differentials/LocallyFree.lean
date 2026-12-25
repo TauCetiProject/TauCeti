@@ -5,19 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Differentials.Quasicoherent
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Affine
 public import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 
 /-!
 # Finite local freeness of smooth relative differentials
 
-For a smooth scheme over an affine base, its sheaf of relative differentials is finite locally
-free. On an affine chart the differential sheaf is the sheaf associated with the Kähler
-module, which is finite projective for a smooth algebra. The open-cover criterion for finite
-local freeness then gives the result on the whole scheme.
+For a smooth morphism of schemes, its sheaf of relative differentials is finite locally free.
+On compatible affine charts the sheaf is associated with the Kähler module, which is finite
+projective for a smooth algebra; the open-cover criterion then gives finite local freeness.
+The affine-base version follows by `Scheme.relativeDifferentialsOverSpecIso`.
 
 This produces the cotangent bundle of a smooth scheme without any Noetherian or field
 hypothesis, packaged as the finite locally free sheaf
@@ -40,6 +38,31 @@ universe u
 
 noncomputable section
 
+/-- Relative differentials of a smooth morphism of schemes are finite locally free. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isFiniteLocallyFree_relativeDifferentials
+    {X S : Scheme.{u}} (f : X ⟶ S) [Smooth f] :
+    Scheme.Modules.isFiniteLocallyFree X f.relativeDifferentials := by
+  choose U hU V hV hx e hsm using Smooth.exists_isStandardSmooth f
+  let 𝒰 := (Scheme.AffineOpenCover.ofIsOpenCover V
+    (top_le_iff.mp fun x _ ↦ Opens.mem_iSup.mpr ⟨x, hx x⟩) hV).openCover
+  refine (Scheme.Modules.isFiniteLocallyFree_iff_forall_pullback 𝒰
+    f.relativeDifferentials).mpr fun (x : X) ↦ ?_
+  let φ := f.appLE (U x) (V x) (e x)
+  let : Algebra Γ(S, U x) Γ(X, V x) := φ.hom.toAlgebra
+  have : Algebra.IsStandardSmooth Γ(S, U x) Γ(X, V x) := hsm x
+  let T := ((Scheme.Modules.restrictFunctorIsoPullback (hV x).fromSpec).app
+    f.relativeDifferentials).symm ≪≫ f.relativeDifferentialsRestrictFromSpecIso (hU x) (hV x) (e x)
+  refine (Scheme.Modules.isFiniteLocallyFree (Spec Γ(X, V x))).prop_of_iso T.symm ?_
+  -- The affine chart uses the same algebra structure as the smooth Kähler module.
+  unfold CommRingCat.KaehlerDifferential
+  exact TauCeti.AlgebraicGeometry.isFiniteLocallyFree_tilde (R := Γ(X, V x))
+    (ModuleCat.of Γ(X, V x) Ω[Γ(X, V x)⁄Γ(S, U x)])
+
+/-- The sheaf of relative differentials of a smooth morphism is locally free. -/
+instance _root_.AlgebraicGeometry.Scheme.Hom.isLocallyFree_relativeDifferentials
+    {X S : Scheme.{u}} (f : X ⟶ S) [Smooth f] : f.relativeDifferentials.IsLocallyFree :=
+  f.isFiniteLocallyFree_relativeDifferentials.1
+
 variable (R : Type u) [CommRing R]
 
 /-- The differential sheaf of the spectrum of a smooth algebra is finite locally free. -/
@@ -54,34 +77,9 @@ variable (X : Scheme.{u}) [X.Over (Spec (.of R))]
 
 /-- Relative differentials of a scheme smooth over `Spec R` are finite locally free. -/
 theorem isFiniteLocallyFree_relativeDifferentials [Smooth (X ↘ Spec (.of R))] :
-    Scheme.Modules.isFiniteLocallyFree X (X.relativeDifferentials R) := by
-  -- Use all canonical affine charts so that their algebra structures are exactly the base-ring
-  -- maps used by the restriction comparison for relative differentials.
-  let 𝒰 : X.OpenCover := Scheme.Cover.mkOfCovers X.affineOpens
-    (fun U : X.affineOpens ↦ Spec Γ(X, U))
-    (fun U ↦ U.property.fromSpec)
-    (fun x ↦ by
-      obtain ⟨U, hx⟩ := (Opens.mem_iSup.mp
-        ((iSup_affineOpens_eq_top X).symm ▸ (Opens.mem_top x)))
-      have h := U.property.opensRange_fromSpec
-      rw [← h] at hx
-      obtain ⟨p, hp⟩ := hx
-      exact ⟨U, p, hp⟩)
-    (fun U ↦ IsAffineOpen.isOpenImmersion_fromSpec U.property)
-  refine (Scheme.Modules.isFiniteLocallyFree_iff_forall_pullback 𝒰
-    (X.relativeDifferentials R)).mpr fun (U : X.affineOpens) ↦ ?_
-  let : Algebra R Γ(X, U) :=
-    ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
-  let : U.property.fromSpec.IsOver (Spec (.of R)) := isOver_fromSpec R X U
-  have : IsOpenImmersion U.property.fromSpec :=
-    IsAffineOpen.isOpenImmersion_fromSpec U.property
-  have : Algebra.Smooth R Γ(X, U) :=
-    RingHom.smooth_algebraMap.mp (smooth_baseRingToStructurePresheaf_app R U.property)
-  let e := ((Scheme.Modules.restrictFunctorIsoPullback U.property.fromSpec).app
-    (X.relativeDifferentials R)).symm ≪≫
-      relativeDifferentialsRestrictIso R U.property.fromSpec
-  exact (Scheme.Modules.isFiniteLocallyFree (Spec Γ(X, U))).prop_of_iso e.symm
-    (isFiniteLocallyFree_relativeDifferentials_spec R Γ(X, U))
+    Scheme.Modules.isFiniteLocallyFree X (X.relativeDifferentials R) :=
+  (Scheme.Modules.isFiniteLocallyFree X).prop_of_iso (X.relativeDifferentialsOverSpecIso R)
+    ((X ↘ Spec (.of R)).isFiniteLocallyFree_relativeDifferentials)
 
 /-- The sheaf of relative differentials of a smooth scheme is locally free. -/
 instance isLocallyFree_relativeDifferentials [Smooth (X ↘ Spec (.of R))] :

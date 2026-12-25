@@ -193,6 +193,18 @@ theorem charpoly_eq_X_pow_finrank_of_isNilpotent {f : Module.End R M} (hf : IsNi
   ext i
   simpa using (Polynomial.isNilpotent_iff.mp hP i).eq_zero
 
+/-- In a finite free algebra over a reduced ring, the rank bounds the nilpotence index. -/
+theorem _root_.IsNilpotent.pow_finrank_eq_zero (R : Type*) [CommRing R] [IsReduced R]
+    {A : Type*} [Ring A] [Algebra R A] [Module.Free R A] [Module.Finite R A]
+    {a : A} (ha : IsNilpotent a) : a ^ Module.finrank R A = 0 := by
+  let f := Algebra.lmul R A a
+  have hn : IsNilpotent f := IsNilpotent.map ha (Algebra.lmul R A)
+  have hp := f.aeval_self_charpoly
+  rw [LinearMap.charpoly_eq_X_pow_finrank_of_isNilpotent hn, map_pow, Polynomial.aeval_X] at hp
+  apply Algebra.lmul_injective (R := R)
+  rw [map_pow, map_zero]
+  exact hp
+
 /-- A scalar plus a nilpotent endomorphism has only that scalar in its characteristic
 polynomial, counted with the full rank of the module. -/
 theorem charpoly_eq_pow_of_isNilpotent_sub_smul (f : Module.End R M) (μ : R)
