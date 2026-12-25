@@ -34,9 +34,8 @@ matrix over `A⁺` and a path of invertible matrices over `B⁺` with scalar par
 * `TauCeti.CStarMappingCone.toSuspension`: the `⋆`-homomorphism `(a, f) ↦ ψ ∘ f`.
 * `TauCeti.CStarMappingCone.toSuspension_comp_inr`, `toSuspension_comp_map`: its composite with the
   inclusion of `SB`, and its naturality.
-* `TauCeti.CStarMappingCone.map_injective`, `toSuspension_surjective`, `exact_map_toSuspension`:
-  the extension `0 → C_id → C_φ → SC → 0`.
-* `TauCeti.CStarMappingCone.eval`: the evaluation `(a, f) ↦ f t`.
+* `TauCeti.CStarMappingCone.toSuspension_surjective`, `exact_map_toSuspension`: with
+  `TauCeti.CStarMappingCone.map_injective`, the extension `0 → C_id → C_φ → SC → 0`.
 * `TauCeti.CStarMappingCone.exists_units_map_eq`: invertible matrices over `C_φ⁺` from paths.
 
 ## References
@@ -58,14 +57,6 @@ namespace CStarMappingCone
 
 variable {A B C : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
   [NonUnitalCStarAlgebra C]
-
-/-- The homomorphism of mapping cones induced by injective homomorphisms is injective. -/
-theorem map_injective {D : Type*} [NonUnitalCStarAlgebra D] {φ : A →⋆ₙₐ[ℂ] B} {ψ : C →⋆ₙₐ[ℂ] D}
-    {α : A →⋆ₙₐ[ℂ] C} {β : B →⋆ₙₐ[ℂ] D} (h : ψ.comp α = β.comp φ) (hα : Function.Injective α)
-    (hβ : Function.Injective β) : Function.Injective (map α β h) := fun x y hxy ↦ by
-  refine CStarPullback.ext (hα ?_) (ZeroAtInftyContinuousMap.ext fun t ↦ hβ ?_)
-  · simpa using congrArg (·.fst) hxy
-  · simpa using DFunLike.congr_fun (congrArg (·.snd) hxy) t
 
 section ToSuspension
 
@@ -147,16 +138,6 @@ end ToSuspension
 section Units
 
 variable {φ : A →⋆ₙₐ[ℂ] B} {n : Type*} [DecidableEq n]
-
-variable (φ) in
-/-- The homomorphism `(a, f) ↦ f t` from the mapping cone of `φ : A → B` to `B`. -/
-def eval (t : Ioc (0 : ℝ) 1) : CStarMappingCone φ →⋆ₙₐ[ℂ] B :=
-  (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ B t).comp
-    (CStarPullback.sndHom φ CStarCone.evalOne)
-
-@[simp]
-theorem eval_apply (t : Ioc (0 : ℝ) 1) (x : CStarMappingCone φ) : eval φ t x = x.snd t := by
-  simp [eval]
 
 /-- Matrices over the unitization of a mapping cone are equal when their images over `A⁺` and all
 their values over `B⁺` are equal. -/

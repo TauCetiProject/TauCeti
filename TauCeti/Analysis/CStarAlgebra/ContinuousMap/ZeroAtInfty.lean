@@ -69,6 +69,6 @@ C⋆-algebras, every function in `C₀(X, B)` is `φ ∘ f` for some `f` in `C�
 theorem compLeftNonUnitalStarAlgHom_surjective (hφ : Function.Surjective φ) :
     Function.Surjective (compLeftNonUnitalStarAlgHom X φ (map_continuous φ)) := fun f ↦
   (exact_compLeftNonUnitalStarAlgHom X (ψ := (0 : B →⋆ₙₐ[ℂ] B))
-    (fun y ↦ ⟨fun _ ↦ hφ y, fun _ ↦ rfl⟩) f).1 (by ext; simp)
+    (fun y ↦ by simpa using hφ y) f).1 (by ext; simp)
 
 end ZeroAtInftyContinuousMap

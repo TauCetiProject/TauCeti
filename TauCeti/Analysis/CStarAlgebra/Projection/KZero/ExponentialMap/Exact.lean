@@ -60,9 +60,9 @@ sequence `K₁(SA) → K₁(C_ι) → K₁(J) → K₁(A)` of the mapping cone, 
 * `TauCeti.UnitizationKZero.exponentialEquiv`: the exponential map is an isomorphism
   `K₀(Q) ≃ K₁(J)` when the `K`-groups of `A` vanish.
 * `TauCeti.UnitizationKZero.map_bijective_of_subsingleton_ideal`,
-  `TauCeti.UnitizationKZero.map_bijective_of_subsingleton_quotient`, and the versions for `K₁` in
-  `TauCeti.UnitizationKOne`: when the `K`-groups of `J` or of `Q` vanish, the other two algebras
-  have the same `K`-groups.
+  `TauCeti.UnitizationKOne.map_bijective_of_subsingleton_quotient`: `K₀(A) → K₀(Q)` is bijective
+  when the `K`-groups of `J` vanish, and `K₁(J) → K₁(A)` is bijective when those of `Q` vanish. The
+  corresponding statements for `K₁(A) → K₁(Q)` and `K₀(J) → K₀(A)` need only the index map.
 * `TauCeti.CStarMappingCone.unitizationKZero_map_toSuspension_bijective`,
   `TauCeti.CStarMappingCone.unitizationKOne_map_toSuspension_bijective`: the mapping cone of `ι` has
   the `K`-groups of the suspension of `Q`.
@@ -169,10 +169,10 @@ end Path
 /-- **The exponential map and the mapping cone.** For every class `x` of `K₀(Q)` there is a class of
 `K₁(C_ι)` which maps to the Bott class of `x` in `K₁(SQ)` and to `δ₀(x)` in `K₁(J)`. -/
 private theorem exists_map_toSuspension_eq_and_map_fstHom_eq (hι : Function.Injective ι)
-    (hπ : Function.Surjective π) (h : Function.Exact ι π) (h0 : π.comp ι = 0)
-    (x : UnitizationKZero ℂ Q) :
+    (hπ : Function.Surjective π) (h : Function.Exact ι π) (x : UnitizationKZero ℂ Q) :
     ∃ y : UnitizationKOne ℂ (CStarMappingCone ι),
-      UnitizationKOne.map (CStarMappingCone.toSuspension ι π h0) y = (bott x).toMul ∧
+      UnitizationKOne.map (CStarMappingCone.toSuspension ι π
+          (NonUnitalStarAlgHom.ext h.apply_apply_eq_zero)) y = (bott x).toMul ∧
         UnitizationKOne.map (CStarPullback.fstHom ι CStarCone.evalOne) y =
           (exponentialMap ι π hι hπ h x).toMul := by
   obtain ⟨k, e, he, l, hx⟩ := ProjectionKZero.exists_eq_sub_one x.val
@@ -198,7 +198,8 @@ private theorem exists_map_toSuspension_eq_and_map_fstHom_eq (hι : Function.Inj
     have h2 := (he.suspensionBottLoop_map_eval t).trans
       (hγπ (Set.inclusion Ioo_subset_Icc_self t)).symm
     rw [← Set.inclusion_inclusion Ioo_subset_Ioc_self Ioc_subset_Icc_self, ← hwγ, Matrix.map_map,
-      ← Unitization.starMap_comp_starMap_of_comp_eq (φ := CStarMappingCone.toSuspension ι π h0)
+      ← Unitization.starMap_comp_starMap_of_comp_eq
+        (φ := CStarMappingCone.toSuspension ι π (NonUnitalStarAlgHom.ext h.apply_apply_eq_zero))
         (ψ := ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ Q t) (by ext; simp)] at h2
     exact (congr_fun₂ h2 i j).symm
   · ext
@@ -212,23 +213,6 @@ private theorem exists_map_toSuspension_eq_and_map_fstHom_eq (hι : Function.Inj
       simp
 
 end UnitizationKZero
-
-namespace UnitizationKOne
-
-/-- If `K₀(J)` and `K₁(J)` are trivial for an extension `0 → J → A → Q → 0`, then `K₁(A) → K₁(Q)` is
-bijective. -/
-theorem map_bijective_of_subsingleton_ideal [Subsingleton (UnitizationKZero ℂ J)]
-    [Subsingleton (UnitizationKOne ℂ J)] (hι : Function.Injective ι) (hπ : Function.Surjective π)
-    (h : Function.Exact ι π) : Function.Bijective (map π) := by
-  refine ⟨(injective_iff_map_eq_one _).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
-  · obtain ⟨z, rfl⟩ : x ∈ (map ι).range := by rwa [range_map_eq_ker_map hι hπ h]
-    rw [Subsingleton.elim z 1, map_one]
-  · obtain ⟨x, hx⟩ : Additive.ofMul y ∈ (MonoidHom.toAdditive (map π)).range := by
-      rw [range_map_eq_ker_indexMap hι hπ h, AddMonoidHom.mem_ker]
-      exact Subsingleton.elim _ _
-    exact ⟨x.toMul, hx⟩
-
-end UnitizationKOne
 
 namespace CStarMappingCone
 
@@ -256,7 +240,7 @@ theorem exponentialMap_bottEquiv_symm_map_toSuspension (hι : Function.Injective
       (CStarMappingCone.toSuspension ι π (NonUnitalStarAlgHom.ext h.apply_apply_eq_zero)) y))) =
       .ofMul (UnitizationKOne.map (CStarPullback.fstHom ι CStarCone.evalOne) y) := by
   obtain ⟨z, hz, hz'⟩ := exists_map_toSuspension_eq_and_map_fstHom_eq hι hπ h
-    (NonUnitalStarAlgHom.ext h.apply_apply_eq_zero) ((bottEquiv Q).symm (.ofMul (UnitizationKOne.map
+    ((bottEquiv Q).symm (.ofMul (UnitizationKOne.map
       (CStarMappingCone.toSuspension ι π (NonUnitalStarAlgHom.ext h.apply_apply_eq_zero)) y)))
   rw [bott_bottEquiv_symm_apply, toMul_ofMul] at hz
   rw [← ofMul_toMul (exponentialMap ι π hι hπ h _), ← hz',
@@ -269,16 +253,15 @@ theorem range_map_eq_ker_exponentialMap (hι : Function.Injective ι) (hπ : Fun
     (map π).range = (exponentialMap ι π hι hπ h).ker := by
   refine le_antisymm ((AddMonoidHom.range_le_ker_iff _ _).2
     (exponentialMap_comp_map_eq_zero hι hπ h)) fun x hx ↦ ?_
-  have h0 : π.comp ι = 0 := NonUnitalStarAlgHom.ext h.apply_apply_eq_zero
-  obtain ⟨y, hy, hy'⟩ := exists_map_toSuspension_eq_and_map_fstHom_eq hι hπ h h0 x
+  obtain ⟨y, hy, hy'⟩ := exists_map_toSuspension_eq_and_map_fstHom_eq hι hπ h x
   -- `y` vanishes in `K₁(J)`, so it comes from a class `z` of `K₁(SA)`.
   obtain ⟨z, rfl⟩ : y ∈ (UnitizationKOne.map (CStarMappingCone.inr ι)).range := by
     rw [CStarMappingCone.range_unitizationKOne_map_inr_eq_ker, MonoidHom.mem_ker, hy',
       AddMonoidHom.mem_ker.1 hx, toMul_zero]
   refine ⟨(bottEquiv A).symm (.ofMul z), ?_⟩
   rw [← bottEquiv_symm_map, AddEquiv.symm_apply_eq, bottEquiv_apply, toMul_ofMul,
-    ← CStarMappingCone.toSuspension_comp_inr ι π h0, UnitizationKOne.map_comp, MonoidHom.comp_apply,
-    hy, ofMul_toMul]
+    ← CStarMappingCone.toSuspension_comp_inr ι π (NonUnitalStarAlgHom.ext h.apply_apply_eq_zero),
+    UnitizationKOne.map_comp, MonoidHom.comp_apply, hy, ofMul_toMul]
 
 /-- **Exactness at `K₁(J)`.** For an extension `0 → J → A → Q → 0`, the sequence
 `K₀(Q) → K₁(J) → K₁(A)` of the exponential map is exact. -/
@@ -289,9 +272,10 @@ theorem range_exponentialMap_eq_ker_map (hι : Function.Injective ι) (hπ : Fun
     (map_comp_exponentialMap_eq_zero hι hπ h)) fun v hv ↦ ?_
   obtain ⟨y, hy⟩ : v.toMul ∈
       (UnitizationKOne.map (CStarPullback.fstHom ι CStarCone.evalOne)).range := by
-    rw [CStarMappingCone.range_unitizationKOne_map_fstHom_eq_ker]
-    exact hv
-  exact ⟨_, (exponentialMap_bottEquiv_symm_map_toSuspension hι hπ h y).trans (by rw [hy]; rfl)⟩
+    rw [CStarMappingCone.range_unitizationKOne_map_fstHom_eq_ker, MonoidHom.mem_ker,
+      ← ofMul_eq_zero, ← MonoidHom.toAdditive_apply_apply, AddMonoidHom.mem_ker.1 hv]
+  exact ⟨_, (exponentialMap_bottEquiv_symm_map_toSuspension hι hπ h y).trans
+    (by rw [hy, ofMul_toMul])⟩
 
 /-! ### Consequences of the six-term exact sequence -/
 
@@ -308,7 +292,7 @@ theorem exponentialMap_surjective [Subsingleton (UnitizationKOne ℂ A)] (hι : 
     (hπ : Function.Surjective π) (h : Function.Exact ι π) :
     Function.Surjective (exponentialMap ι π hι hπ h) := fun v ↦ by
   rw [← AddMonoidHom.mem_range, range_exponentialMap_eq_ker_map, AddMonoidHom.mem_ker]
-  exact Subsingleton.elim (α := UnitizationKOne ℂ A) _ _
+  exact Subsingleton.elim _ _
 
 variable (ι π) in
 /-- If `K₀(A) = 0` and `K₁(A) = 0`, then the exponential map is an isomorphism `K₀(Q) ≃ K₁(J)`. -/
@@ -335,19 +319,6 @@ theorem map_bijective_of_subsingleton_ideal [Subsingleton (UnitizationKZero ℂ 
   · obtain ⟨z, rfl⟩ : x ∈ (map ι).range := by rwa [range_map_eq_ker_map hι hπ h]
     rw [Subsingleton.elim z 0, _root_.map_zero]
   · rw [← AddMonoidHom.mem_range, range_map_eq_ker_exponentialMap hι hπ h, AddMonoidHom.mem_ker]
-    exact Subsingleton.elim (α := UnitizationKOne ℂ J) _ _
-
-/-- If `K₀(Q)` and `K₁(Q)` are trivial for an extension `0 → J → A → Q → 0`, then `K₀(J) → K₀(A)` is
-bijective. -/
-theorem map_bijective_of_subsingleton_quotient [Subsingleton (UnitizationKZero ℂ Q)]
-    [Subsingleton (UnitizationKOne ℂ Q)] (hι : Function.Injective ι) (hπ : Function.Surjective π)
-    (h : Function.Exact ι π) : Function.Bijective (map ι) := by
-  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
-  · obtain ⟨z, rfl⟩ : x ∈ (UnitizationKOne.indexMap ι π hι hπ h).range := by
-      rwa [UnitizationKOne.range_indexMap_eq_ker_map]
-    rw [Subsingleton.elim (α := UnitizationKOne ℂ Q) z 1]
-    exact _root_.map_zero _
-  · rw [← AddMonoidHom.mem_range, range_map_eq_ker_map hι hπ h]
     exact Subsingleton.elim _ _
 
 end UnitizationKZero
@@ -359,8 +330,8 @@ theorem UnitizationKOne.map_bijective_of_subsingleton_quotient [Subsingleton (Un
     (h : Function.Exact ι π) : Function.Bijective (map ι) := by
   refine ⟨(injective_iff_map_eq_one _).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
   · obtain ⟨z, hz⟩ : Additive.ofMul x ∈ (UnitizationKZero.exponentialMap ι π hι hπ h).range := by
-      rw [UnitizationKZero.range_exponentialMap_eq_ker_map]
-      exact hx
+      rw [UnitizationKZero.range_exponentialMap_eq_ker_map, AddMonoidHom.mem_ker,
+        MonoidHom.toAdditive_apply_apply, toMul_ofMul, MonoidHom.mem_ker.1 hx, ofMul_one]
     rw [← toMul_ofMul x, ← hz, Subsingleton.elim z 0, _root_.map_zero, toMul_zero]
   · rw [← MonoidHom.mem_range, range_map_eq_ker_map hι hπ h]
     exact Subsingleton.elim _ _

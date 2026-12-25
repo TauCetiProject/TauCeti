@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Operator.Compact.Calkin
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Unitization.Basic
 import TauCeti.Analysis.CStarAlgebra.CompactOperatorKTheory
+import TauCeti.Analysis.CStarAlgebra.Homotopy.KTheory
 import TauCeti.Analysis.CStarAlgebra.Ideal
 import TauCeti.Analysis.CStarAlgebra.Projection.KZero.BoundedOperator
 import TauCeti.Analysis.CStarAlgebra.Projection.KZero.ExponentialMap.Exact
@@ -39,9 +40,10 @@ instance subsingleton_unitizationKZero : Subsingleton (UnitizationKZero ℂ (Cal
   · -- The Calkin algebra is zero, so its identity is the zero homomorphism.
     have h : NonUnitalStarAlgHom.id ℂ (CalkinAlgebra ℂ H) = 0 :=
       NonUnitalStarAlgHom.ext fun _ ↦ Subsingleton.elim _ _
-    have h1 := UnitizationKZero.map_id (R := ℂ) (A := CalkinAlgebra ℂ H)
-    rw [h, UnitizationKZero.map_zero] at h1
-    exact ⟨fun x y ↦ (DFunLike.congr_fun h1 x).symm.trans (DFunLike.congr_fun h1 y)⟩
+    have hc : IsContractibleCStarAlgebra (CalkinAlgebra ℂ H) := by
+      rw [IsContractibleCStarAlgebra, h]
+      exact .refl _
+    exact hc.subsingleton_unitizationKZero
   · have : Subsingleton (UnitizationKZero ℂ (H →L[ℂ] H)) :=
       UnitizationKZero.subsingleton_continuousLinearMap_iff.2 (.inr hH)
     exact (UnitizationKZero.exponentialMap_injective (compactOperatorIdeal ℂ H).starAlgHom_injective
