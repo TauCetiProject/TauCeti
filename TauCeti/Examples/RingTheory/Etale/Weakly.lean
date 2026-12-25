@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.RingTheory.Etale.Weakly
+import TauCeti.RingTheory.Etale.Weakly.Basic
 import TauCeti.RingTheory.Henselization.IndEtale
 import TauCeti.RingTheory.Ideal.Pure
 

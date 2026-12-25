@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.StrictHenselization.MaximalIdeal
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Flat.Basic
 import TauCeti.RingTheory.AdicCompletion.Noetherian
-import TauCeti.RingTheory.Etale.Weakly
+import TauCeti.RingTheory.Etale.Weakly.Basic
 import TauCeti.RingTheory.Flat.LocalCriterion
 import TauCeti.RingTheory.Flat.Noetherian
 import TauCeti.RingTheory.StrictHenselization.Completion
