@@ -13,7 +13,6 @@ import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.Sobolev.WeakDeriv.LinearSurjection
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 import TauCeti.Analysis.Sobolev.WeakDeriv.NormRpow
-import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Integral.NormRpow.CompSurjective
 
 /-!
@@ -107,8 +106,9 @@ private abbrev proj (n : ℕ) : EuclideanSpace ℝ (Fin (n + 2)) →L[ℝ] Eucli
   coordProj (Fin.castLEEmb (Nat.le_add_left 2 n))
 
 private theorem proj_apply (x : EuclideanSpace ℝ (Fin (n + 2))) : proj n x = !₂[x 0, x 1] := by
+  have h1 : Fin.castLE (Nat.le_add_left 2 n) 1 = 1 := by ext; simp
   ext i
-  fin_cases i <;> exact coordProj_apply _ _ _
+  fin_cases i <;> simp [coordProj_apply, h1]
 
 /-- The map `x ↦ (x₀, x₁, 0, …, 0)`. -/
 private def lift (n : ℕ) : EuclideanSpace ℝ (Fin (n + 2)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 2)) :=
@@ -163,8 +163,7 @@ private theorem inner_lift (x w : EuclideanSpace ℝ (Fin (n + 2))) :
 
 private theorem norm_proj_sq (x : EuclideanSpace ℝ (Fin (n + 2))) :
     ‖proj n x‖ ^ 2 = x 0 ^ 2 + x 1 ^ 2 := by
-  rw [norm_coordProj_sq, Fin.sum_univ_two]
-  rfl
+  rw [← real_inner_self_eq_norm_sq, inner_proj, sq, sq]
 
 private theorem norm_lift (x : EuclideanSpace ℝ (Fin (n + 2))) : ‖lift n x‖ = ‖proj n x‖ := by
   have h : ‖lift n x‖ ^ 2 = ‖proj n x‖ ^ 2 := by

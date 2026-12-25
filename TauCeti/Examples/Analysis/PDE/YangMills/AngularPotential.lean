@@ -144,8 +144,8 @@ theorem norm_angularPotential (x : EuclideanSpace ℝ (Fin 3)) :
     simp [PiLp.inner_apply, Fin.sum_univ_three, w]
     ring
   have hρ : 0 ≤ x 0 ^ 2 + x 1 ^ 2 := by positivity
-  rw [hA, norm_smul, InnerProductSpace.norm_rankOne, hw, norm_inv, Real.norm_of_nonneg hρ,
-    mul_left_comm, inv_mul_eq_div, Real.sqrt_div_self, ← div_eq_mul_inv]
+  rw [hA, norm_smul, InnerProductSpace.norm_rankOne, hw, norm_inv, Real.norm_of_nonneg hρ]
+  linear_combination ‖X‖ * Real.sqrt_div_self (x := x 0 ^ 2 + x 1 ^ 2)
 
 /-- The projection `x ↦ (x₀, x₁)` of `ℝ³` along the axis. -/
 private abbrev axisProj : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
@@ -153,8 +153,8 @@ private abbrev axisProj : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace �
 
 private theorem norm_axisProj (x : EuclideanSpace ℝ (Fin 3)) :
     ‖axisProj x‖ = √(x 0 ^ 2 + x 1 ^ 2) := by
-  rw [← Real.sqrt_sq (norm_nonneg (axisProj x)), norm_coordProj_sq, Fin.sum_univ_two]
-  rfl
+  rw [← Real.sqrt_sq (norm_nonneg (axisProj x)), norm_coordProj_sq]
+  simp [Fin.sum_univ_two]
 
 /-- **`X dθ` is not in `L³` near a point of the axis**, for `X ≠ 0`. -/
 theorem not_memLpLoc_angularPotential (hX : X ≠ 0) {U : Opens (EuclideanSpace ℝ (Fin 3))}
