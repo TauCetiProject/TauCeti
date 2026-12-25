@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Basic
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.Basic
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
+import TauCeti.AlgebraicGeometry.Modules.Pullback.RightExact
 import TauCeti.AlgebraicGeometry.Pullback.OpenImmersion
 import TauCeti.RingTheory.Flat.Extensions
 import TauCeti.RingTheory.Flat.IsBaseChange
@@ -29,8 +30,8 @@ Over an arbitrary base `S`, the direct image along an affine morphism `γ : Y �
 module sheaf on `Y` is flat over `S` if `Y` is
 (`AlgebraicGeometry.Scheme.Modules.flat_sections_pushforward_of_isAffineHom`).
 
-Over such a base, a short exact sequence of quasi-coherent sheaves on `X` whose last term
-is flat over `S` stays short exact after pullback to `X ×[S] S'`, for every `S' ⟶ S`
+Over such a base, a short exact sequence of quasi-coherent sheaves on `X` whose last term is flat
+over `S` stays short exact after pullback to `X ×[S] S'`, for every `S' ⟶ S`
 (`AlgebraicGeometry.Scheme.Modules.shortExact_map_pullback_of_isPullback_of_flat_X₃`).
 -/
 
@@ -176,7 +177,7 @@ theorem shortExact_map_pullback_of_isPullback_of_flat_X₃ (H : IsPullback g' f'
   have := hT.epi_g
   have : T.X₂.IsQuasicoherent := (isQuasicoherent X).prop_X₂_of_shortExact hT ‹_› ‹_›
   suffices Mono ((pullback g').map T.f) from
-    { exact := hT.exact.map_of_epi_of_preservesCokernel (pullback g') inferInstance inferInstance
+    { exact := exact_map_pullback g' hT.exact
       mono_f := this
       epi_g := inferInstanceAs (Epi ((pullback g').map T.g)) }
   -- It suffices to consider sections over the affine opens `V = g'⁻¹ U ⊓ f'⁻¹ W'`.
