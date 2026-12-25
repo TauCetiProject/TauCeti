@@ -89,6 +89,7 @@ theorem jacquetFunctorExtendScalarsIso_inv_app_hom_hom_apply_mk_tmul
         (Coinvariants.mk ((V.obj.ρ.baseChange B).comp N.subtype) (b ⊗ₜ[A] v)) =
       b ⊗ₜ[A] Coinvariants.mk (V.obj.ρ.comp N.subtype) v := by
   rw [← jacquetFunctorExtendScalarsIso_hom_app_hom_hom_apply_tmul_mk B N φ V b v]
+  -- Composites and identities of smooth representations are those of the underlying linear maps.
   exact congr(($((jacquetFunctorExtendScalarsIso B N φ).hom_inv_id_app V)).hom.hom
     (b ⊗ₜ[A] Coinvariants.mk (V.obj.ρ.comp N.subtype) v))
 

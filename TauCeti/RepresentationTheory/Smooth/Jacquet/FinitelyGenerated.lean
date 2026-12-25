@@ -47,6 +47,13 @@ universe w u v v'
 
 variable {A : Type u} [CommRing A] {M : Type v'} [Group M] [TopologicalSpace M]
 
+/-- The action of `M` on the Jacquet module is that of `P` on the coinvariants, through `φ`. -/
+private theorem jacquetFunctor_obj_obj_ρ {P : Type v} [Group P] [TopologicalSpace P]
+    [SeparatelyContinuousMul P] (N : Subgroup P) [N.Normal] (φ : M →ₜ* P) (V : SmoothRep.{w} A P) :
+    ((jacquetFunctor A N φ).obj V).obj.ρ = (V.obj.ρ.toCoinvariants N).comp (φ : M →* P) :=
+  MonoidHom.ext fun m ↦ Coinvariants.hom_ext <| LinearMap.ext fun v ↦
+    jacquetFunctor_obj_obj_ρ_apply_mk N φ V m v
+
 /-- **The Jacquet module of a finitely generated representation is finitely generated.** If
 `P = φ(M) N` and the smooth representation `V` is finitely generated over `A[P]`, then `V_N` is
 finitely generated over `A[M]`, by the classes of generators of `V`. -/
@@ -57,26 +64,28 @@ theorem finite_asModule_jacquetFunctor {P : Type v} [Group P] [TopologicalSpace 
     Module.Finite A[M] ((jacquetFunctor A N φ).obj V).obj.ρ.asModule := by
   have : Module.Finite A[P] (V.obj.ρ.toCoinvariants N).asModule :=
     finite_asModule_of_surjective (V.obj.ρ.toCoinvariantsMkQ N) (Coinvariants.mk_surjective _)
+  rw [jacquetFunctor_obj_obj_ρ]
   -- `N` acts trivially on `V_N`, so each vector has a single translate by `N`.
   refine (V.obj.ρ.toCoinvariants N).finite_asModule_comp_of_finite_image (φ : M →* P)
     (C := (N : Set P)) (fun p ↦ ?_) fun x ↦ (Set.finite_singleton x).subset ?_
   · obtain ⟨_, ⟨m, rfl⟩, n, hn, h⟩ := Subgroup.mem_sup_of_normal_right.1 (hφ ▸ Subgroup.mem_top p)
     exact ⟨m, n, hn, h⟩
   · rintro _ ⟨n, hn, rfl⟩
-    induction x using Coinvariants.induction_on with | h v => ?_
-    exact Coinvariants.mk_self_apply (V.obj.ρ.comp N.subtype) ⟨n, hn⟩ v
+    exact isTrivial_apply ((V.obj.ρ.toCoinvariants N).comp N.subtype) ⟨n, hn⟩ x
 
 /-- **Jacquet modules preserve finite generation.** Let `P` be a subgroup of `G` with `G = P C` for
 a compact set `C`, and let `P = φ(M) N`. If the smooth representation `V` of `G` is finitely
 generated over `A[G]`, then the Jacquet module `V_N` is finitely generated over `A[M]`. -/
 theorem finite_asModule_jacquetFunctor_resFunctor {G : Type v} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] {P : Subgroup G} {C : Set G} (hC : IsCompact C)
+    [SeparatelyContinuousMul G] {P : Subgroup G} {C : Set G} (hC : IsCompact C)
     (hPC : (P : Set G) * C = Set.univ) {N : Subgroup P} [N.Normal] {φ : M →ₜ* P}
     (hφ : (φ : M →* P).range ⊔ N = ⊤) (V : SmoothRep.{w} A G)
     [Module.Finite A[G] V.obj.ρ.asModule] :
     Module.Finite A[M]
       ((resFunctor A (subgroupSubtype P) ⋙ jacquetFunctor A N φ).obj V).obj.ρ.asModule :=
   have : Module.Finite A[P] ((resFunctor A (subgroupSubtype P)).obj V).obj.ρ.asModule :=
+    -- The restriction to `P` is by definition the same module, on which `P` acts by
+    -- `V.obj.ρ.comp P.subtype`.
     V.obj.ρ.finite_asModule_comp_subtype_of_isCompact hC hPC
   finite_asModule_jacquetFunctor hφ ((resFunctor A (subgroupSubtype P)).obj V)
 

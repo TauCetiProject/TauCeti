@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.Basic
+import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import TauCeti.RepresentationTheory.Coinvariants
 
 /-!
@@ -53,22 +54,24 @@ example (G : Type v) [Group G] [TopologicalSpace G] [DiscreteTopology G] (ψ : M
     ∃ e : ((jacquetFunctor A (⊤ : Subgroup G) ψ).obj V).obj ≃ₗ[A] A,
       ∀ g : G, e ((jacquetMk A ⊤ ψ V).hom.hom (MonoidAlgebra.single g 1)) = 1 := by
   intro V
-  let s : A[G] →ₗ[A] A := (MonoidAlgebra.lift A A G 1).toLinearMap
+  let ρ := (leftRegular A G).comp (⊤ : Subgroup G).subtype
+  let s : A[G] →ₗ[A] A := MonoidAlgebra.augmentationLinearMap A G
   have hs (g : G) : s (MonoidAlgebra.single g 1) = 1 := by simp [s]
-  refine ⟨LinearEquiv.ofLinearMap
-    (Coinvariants.lift ((leftRegular A G).comp (⊤ : Subgroup G).subtype) s fun g ↦ ?_)
-    (LinearMap.toSpanSingleton A _ (Coinvariants.mk _ (MonoidAlgebra.single 1 1))) ?_ ?_,
-    fun g ↦ (congrArg _ (jacquetMk_hom_hom_apply ⊤ ψ V _)).trans (hs g)⟩
-  · ext x
-    simp [s]
-  · exact LinearMap.ext_ring ((congrArg _ (LinearMap.toSpanSingleton_apply_one ..)).trans (hs 1))
-  · refine Coinvariants.hom_ext (MonoidAlgebra.lhom_ext' fun x ↦ LinearMap.ext_ring ?_)
-    -- The class of `x` is that of `x * 1`, so it is the class of `1`.
-    have h : Coinvariants.mk ((leftRegular A G).comp (⊤ : Subgroup G).subtype)
-        (MonoidAlgebra.single x 1) = Coinvariants.mk _ (MonoidAlgebra.single 1 1) := by
-      simpa [Subgroup.smul_def] using Coinvariants.mk_self_apply
-        ((leftRegular A G).comp (⊤ : Subgroup G).subtype) ⟨x, trivial⟩ (MonoidAlgebra.single 1 1)
-    exact ((congrArg (· • Coinvariants.mk _ (MonoidAlgebra.single 1 1)) (hs x)).trans
-      (one_smul A _)).trans h.symm
+  -- The class of `x` is that of `x * 1`, so it is the class of `1`.
+  have h (x : G) : Coinvariants.mk ρ (MonoidAlgebra.single x 1) =
+      Coinvariants.mk ρ (MonoidAlgebra.single 1 1) := by
+    simpa [ρ, Subgroup.smul_def] using
+      Coinvariants.mk_self_apply ρ ⟨x, trivial⟩ (MonoidAlgebra.single 1 1)
+  let e : Coinvariants ρ ≃ₗ[A] A := LinearEquiv.ofLinearMap
+    (Coinvariants.lift ρ s fun g ↦ by ext x; simp [s, ρ])
+    (LinearMap.toSpanSingleton A _ (Coinvariants.mk ρ (MonoidAlgebra.single 1 1)))
+    (LinearMap.ext_ring <| by
+      rw [LinearMap.comp_apply, LinearMap.toSpanSingleton_apply_one, Coinvariants.lift_mk, hs,
+        LinearMap.id_apply])
+    (Coinvariants.hom_ext <| MonoidAlgebra.lhom_ext' fun x ↦ LinearMap.ext_ring <| by
+      simp only [LinearMap.comp_apply, MonoidAlgebra.lsingle_apply, Coinvariants.lift_mk, hs,
+        LinearMap.toSpanSingleton_apply, one_smul, LinearMap.id_apply, h x])
+  -- The module underlying the Jacquet module is `Coinvariants ρ` by definition.
+  exact ⟨e, fun g ↦ (congrArg e (jacquetMk_hom_hom_apply ⊤ ψ V _)).trans (hs g)⟩
 
 end TauCeti.SmoothRep
