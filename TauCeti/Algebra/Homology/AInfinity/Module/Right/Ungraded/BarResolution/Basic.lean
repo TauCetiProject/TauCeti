@@ -53,7 +53,7 @@ equivalence:
   `ε_{k+1}([m | a₀ | … | aₙ], b₁, …, bₖ) = m_{n+k+2}(m, a₀, …, aₙ, b₁, …, bₖ)`;
 * the homotopy `E s` between `s ∘ ε` and the identity.
 
-The composite `ε ∘ s` is the identity when `1` is a strict unit of `M`.
+The composite `ε ∘ s` is the identity when `1` is a strict unit of `M` and `m₂(m, 1) = m`.
 
 The section and the homotopy are not strictly unital. The quotient which repairs this is in
 `TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded.BarResolution.Normalized`.
@@ -612,23 +612,23 @@ theorem barAugmentation_map_gen (k n : ℕ) (b : Fin k → A) (a : Fin (n + 1) �
       Mm.act (n + 1 + k) (Fin.append a b) m :=
   extend_gen Mm.act k n b a m
 
-/-- **The augmentation retracts the section**, `ε ∘ s = id`, when `1` is a strict unit of `M`:
-`m₂(m, 1) = m` and the higher operations vanish on `1`. -/
+/-- **The augmentation retracts the section**, `ε ∘ s = id`, when `1` is a strict unit of `M` (the
+higher operations vanish on `1`) and `m₂(m, 1) = m`. -/
 theorem barAugmentation_comp_barSection (hu : Mm.IsStrictlyUnital fun _ : Unit => (1 : A))
     (hone : ∀ m, Mm.act 1 (fun _ => 1) m = m) :
     (Mm.barAugmentation hd).comp (Mm.barSection hd) = UngradedAInfinityRightModuleHom.id Mm := by
   refine UngradedAInfinityRightModuleHom.ext <| funext fun n => MultilinearMap.ext fun a =>
     LinearMap.ext fun m => ?_
-  rw [comp_map_apply]
-  simp only [barSection_map_apply, barAugmentation_map_gen]
   cases n with
   | zero =>
-    rw [id_map_zero, Fin.sum_univ_one]
-    refine (congrArg (Mm.act 1 · m) (funext fun l => ?_)).trans (hone m)
-    rw [Fin.fin_one_eq_zero l]
-    exact (Fin.append_left _ _ (0 : Fin 1)).trans (Fin.snoc_last (α := fun _ => A) 1 _)
+    rw [comp_map_zero, barSection_map_apply, barAugmentation_map_gen, id_map_zero]
+    refine (LinearMap.congr_fun (multilinearFamily_congr Mm.act (show 0 + 1 + 0 = 1 by omega)
+      fun l => ?_) m).trans (hone m)
+    refine Fin.addCases (Fin.lastCases ?_ fun i => i.elim0) (fun i => i.elim0) l
+    rw [Fin.append_left, Fin.snoc_last]
   | succ n =>
-    rw [id_map_add_one, _root_.zero_apply, LinearMap.zero_apply]
+    rw [comp_map_apply, id_map_add_one, _root_.zero_apply, LinearMap.zero_apply]
+    simp only [barSection_map_apply, barAugmentation_map_gen]
     refine sum_eq_zero fun k _ => ?_
     rw [hu.act_eq_zero (by omega) (i := Fin.castAdd _ (Fin.last k)) (s := ()) (by simp),
       LinearMap.zero_apply]
