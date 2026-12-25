@@ -104,7 +104,7 @@ variable [IsAffine X]
 comes from the Artin–Schreier boundary. -/
 lemma Etale.artinSchreierBoundary_surjective :
     Function.Surjective (Etale.artinSchreierBoundary p X hp e) :=
-  (H.δ_surjective _ 0 1 rfl (subsingleton_gaEtale_H_succ X 0)).comp
+  (H.δ_surjective _ 0 1 rfl (subsingleton_H_gaEtale_succ_of_isAffine X 0)).comp
     ((gaEtaleHZeroEquiv X).trans e.toAddEquiv).symm.surjective
 
 /-- For an affine scheme where the prime `p` vanishes, degree one is the additive

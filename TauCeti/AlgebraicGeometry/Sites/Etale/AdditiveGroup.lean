@@ -82,7 +82,7 @@ lemma etaleSheafUnitIso_inv_hom_app_apply (U : S.Etale) (a : Γ(U.left, ⊤)) :
     unitToBigSheafUnit_val_app_apply S ((Etale.forget S).obj U) a
 
 /-- The additive structure sheaf has no positive étale cohomology on an affine scheme. -/
-instance subsingleton_gaEtale_H_succ [IsAffine S] (n : ℕ) :
+instance subsingleton_H_gaEtale_succ_of_isAffine [IsAffine S] (n : ℕ) :
     Subsingleton ((GaEtale S).H (n + 1)) :=
   letI := Modules.subsingleton_H_etaleSheaf_succ_of_isAffine n (𝟙_ S.Modules)
   (Sheaf.H.map_bijective_of_isIso (etaleSheafUnitIso S).hom (n + 1)).surjective.subsingleton
