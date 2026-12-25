@@ -84,15 +84,9 @@ integral of `f` against the `n`-th convolution power of a probability measure or
 theorem lintegral_mconvolutionPower_le_mul (hf : Measurable f)
     (hfa : ∀ x y, f (x * y) ≤ f x + f y) {n : ℕ} (hn : n ≠ 0) :
     ∫⁻ x, f x ∂μ.mconvolutionPower n ≤ n * ∫⁻ x, f x ∂μ := by
-  induction n with
-  | zero => exact absurd rfl hn
-  | succ n ih =>
-    rcases eq_or_ne n 0 with rfl | hn'
-    · simp
-    · refine (lintegral_mconvolutionPower_add_le μ hf hfa n 1).trans ?_
-      rw [mconvolutionPower_one, Nat.cast_succ, add_mul, one_mul]
-      gcongr
-      exact ih hn'
+  simpa using Finset.le_sum_nonempty_of_subadditive
+    (fun k : ℕ ↦ ∫⁻ x, f x ∂μ.mconvolutionPower k)
+    (lintegral_mconvolutionPower_add_le μ hf hfa) (Finset.nonempty_range_iff.2 hn) (fun _ ↦ 1)
 
 end LIntegral
 
@@ -150,11 +144,10 @@ or zero measure `μ` and `n ≠ 0`, the expected length at time `n` is at most `
 theorem integral_mconvolutionPower_le_mul (hℓm : Measurable ℓ) (hℓ0 : ∀ x, 0 ≤ ℓ x)
     (hℓ : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y) (hint : Integrable ℓ μ) {n : ℕ} (hn : n ≠ 0) :
     ∫ x, ℓ x ∂μ.mconvolutionPower n ≤ n * ∫ x, ℓ x ∂μ := by
-  have h1 := lintegral_mconvolutionPower_le_mul μ hℓm.ennreal_ofReal (ofReal_le_add hℓ) hn
-  simp only [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hℓ0) hℓm.aestronglyMeasurable]
-  rw [← ENNReal.toReal_natCast n, ← ENNReal.toReal_mul]
-  exact ENNReal.toReal_mono
-    (ENNReal.mul_ne_top (ENNReal.natCast_ne_top n) hint.lintegral_lt_top.ne) h1
+  simpa using Finset.le_sum_nonempty_of_subadditive
+    (fun k : ℕ ↦ ∫ x, ℓ x ∂μ.mconvolutionPower k)
+    (integral_mconvolutionPower_add_le hℓm hℓ0 hℓ hint) (Finset.nonempty_range_iff.2 hn)
+    (fun _ ↦ 1)
 
 end Integral
 
