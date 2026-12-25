@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Data.ENNReal.InterpolatedExponent
 
 /-!
 # `Lᵖ` membership at an intermediate exponent
@@ -44,6 +45,16 @@ this is how compactness into `L^{p₀}` passes to the intermediate exponents. In
 a family bounded in one endpoint space and converging to zero in the other converges
 to zero at every interior interpolation exponent
 (`MeasureTheory.tendsto_eLpNorm_of_eventually_le_of_tendsto_eLpNorm`).
+
+For ordered exponents `0 < p₀ ≤ p ≤ p₁` the parameter is explicit,
+`θ = (1 / p₀ - 1 / p) / (1 / p₀ - 1 / p₁)`
+(`MeasureTheory.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le`). Logarithmic convexity
+also turns a single reverse inequality `‖f‖_r ≤ K ‖f‖_s`, with `s < r` and `‖f‖_r` finite, into
+`‖f‖_q ≤ K ^ ((1 / p - 1 / q) / (1 / s - 1 / r)) ‖f‖_p` for all `0 < p ≤ s` and `p ≤ q ≤ r`
+(`MeasureTheory.eLpNorm_le_rpow_mul_eLpNorm_of_eLpNorm_le_mul`): interpolating `‖f‖_s` between
+`‖f‖_p` and `‖f‖_r` and absorbing the power of `‖f‖_r` bounds `‖f‖_r` by `‖f‖_p`, and a second
+interpolation gives `‖f‖_q`. This is how Khintchine–Kahane comparisons are extended to small
+exponents.
 
 A cruder bound needs no interpolation parameter: `‖f‖_p ≤ max (‖f‖_{p₀}, ‖f‖_{p₁})`
 (`MeasureTheory.eLpNorm_le_max_of_le_of_le`), from logarithmic convexity since
@@ -387,44 +398,95 @@ theorem tendsto_eLpNorm_of_eventually_le_of_tendsto_eLpNorm {ι : Type*} {l : Fi
   exact (eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow ⟨hθ.1.le, hθ.2⟩ hp).trans
     (mul_le_mul' (ENNReal.rpow_le_rpow hi (by linarith [hθ.2])) le_rfl)
 
+/-- **Logarithmic convexity of the `Lᵖ` norms between ordered exponents.** If `p₀ ≠ 0` and
+`p₀ ≤ p ≤ p₁`, then `‖f‖_p ≤ ‖f‖_{p₀} ^ (1 - θ) ‖f‖_{p₁} ^ θ` for the interpolation parameter
+`θ = (1 / p₀ - 1 / p) / (1 / p₀ - 1 / p₁) ∈ [0, 1]` (`TauCeti.mem_Icc_and_inv_eq_of_le_of_le`),
+which is `0` when `p₀ = p₁`. -/
+theorem eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le {f : α → ε} {p₀ p p₁ : ℝ≥0∞}
+    (hp₀ : p₀ ≠ 0) (h₀ : p₀ ≤ p) (h₁ : p ≤ p₁) :
+    eLpNorm f p μ ≤
+      eLpNorm f p₀ μ ^ (1 - (p₀⁻¹.toReal - p⁻¹.toReal) / (p₀⁻¹.toReal - p₁⁻¹.toReal)) *
+        eLpNorm f p₁ μ ^ ((p₀⁻¹.toReal - p⁻¹.toReal) / (p₀⁻¹.toReal - p₁⁻¹.toReal)) :=
+  eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow (TauCeti.mem_Icc_and_inv_eq_of_le_of_le hp₀ h₀ h₁).1
+    (TauCeti.mem_Icc_and_inv_eq_of_le_of_le hp₀ h₀ h₁).2
+
 /-- The `Lᵖ` norm at an intermediate exponent `p₀ ≤ p ≤ p₁`, with `p₀ ≠ 0`, is at most the
 larger of the `L^{p₀}` and `L^{p₁}` norms: `‖f‖_p ≤ max (‖f‖_{p₀}, ‖f‖_{p₁})`. This is the
 quantitative form of `MeasureTheory.MemLp.of_le_of_le`. -/
 theorem eLpNorm_le_max_of_le_of_le {f : α → ε} {p₀ p p₁ : ℝ≥0∞} (hp₀ : p₀ ≠ 0) (h₀ : p₀ ≤ p)
     (h₁ : p ≤ p₁) : eLpNorm f p μ ≤ max (eLpNorm f p₀ μ) (eLpNorm f p₁ μ) := by
-  rcases h₀.eq_or_lt with rfl | h₀'
-  · exact le_max_left _ _
-  -- Write `1 / p = (1 - θ) / p₀ + θ / p₁` and apply logarithmic convexity.
-  have hp₀' : p₀⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hp₀
-  have hp' : p⁻¹ ≠ ∞ := ne_top_of_le_ne_top hp₀' (ENNReal.inv_le_inv.2 h₀)
-  have hp₁' : p₁⁻¹ ≠ ∞ := ne_top_of_le_ne_top hp' (ENNReal.inv_le_inv.2 h₁)
-  have hle₁ : p₁⁻¹.toReal ≤ p⁻¹.toReal := ENNReal.toReal_mono hp' (ENNReal.inv_le_inv.2 h₁)
-  have hlt₀ : p⁻¹.toReal < p₀⁻¹.toReal :=
-    ENNReal.toReal_strict_mono hp₀' (ENNReal.inv_lt_inv.2 h₀')
-  have hd : 0 < p₀⁻¹.toReal - p₁⁻¹.toReal := by linarith
-  set θ := (p₀⁻¹.toReal - p⁻¹.toReal) / (p₀⁻¹.toReal - p₁⁻¹.toReal) with hθ_def
-  have hθ : θ ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨div_nonneg (by linarith) hd.le, div_le_one_of_le₀ (by linarith) hd.le⟩
-  have hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹ := by
-    rw [← ENNReal.ofReal_toReal hp', ← ENNReal.ofReal_toReal hp₀', ← ENNReal.ofReal_toReal hp₁',
-      ← ENNReal.ofReal_mul (sub_nonneg.2 hθ.2), ← ENNReal.ofReal_mul hθ.1,
-      ← ENNReal.ofReal_add (mul_nonneg (sub_nonneg.2 hθ.2) ENNReal.toReal_nonneg)
-        (mul_nonneg hθ.1 ENNReal.toReal_nonneg)]
-    congr 1
-    rw [hθ_def]
-    field_simp
-    ring
+  obtain ⟨hθ, -⟩ := TauCeti.mem_Icc_and_inv_eq_of_le_of_le hp₀ h₀ h₁
+  set θ := (p₀⁻¹.toReal - p⁻¹.toReal) / (p₀⁻¹.toReal - p₁⁻¹.toReal)
   calc eLpNorm f p μ ≤ eLpNorm f p₀ μ ^ (1 - θ) * eLpNorm f p₁ μ ^ θ :=
-        eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow hθ hp
+        eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le hp₀ h₀ h₁
     _ ≤ max (eLpNorm f p₀ μ) (eLpNorm f p₁ μ) ^ (1 - θ) *
           max (eLpNorm f p₀ μ) (eLpNorm f p₁ μ) ^ θ := by
         gcongr
         · exact sub_nonneg.2 hθ.2
         · exact le_max_left _ _
+        · exact hθ.1
         · exact le_max_right _ _
     _ = max (eLpNorm f p₀ μ) (eLpNorm f p₁ μ) := by
-        rw [← ENNReal.rpow_add_of_nonneg _ _ (sub_nonneg.2 hθ.2) hθ.1, sub_add_cancel,
-          ENNReal.rpow_one]
+        rw [mul_comm]
+        exact ENNReal.rpow_mul_rpow_one_sub _ hθ.1 hθ.2
+
+/-- **Extrapolation of a reverse moment inequality.** Let `0 < p ≤ s < r` and `p ≤ q ≤ r`. If
+`‖f‖_r` is finite and `‖f‖_r ≤ K ‖f‖_s`, then
+
+`‖f‖_q ≤ K ^ ((1 / p - 1 / q) / (1 / s - 1 / r)) ‖f‖_p`.
+
+Thus one reverse inequality between two moments controls every moment up to `r` by every moment
+down to `p`, with the exponent of `K` linear in `1 / p - 1 / q`. For instance, a comparison
+`‖f‖_2 ≤ K ‖f‖_1` gives `‖f‖_q ≤ K ^ (2 (1 / p - 1 / q)) ‖f‖_p` for `0 < p ≤ 1` and `p ≤ q ≤ 2`.
+The finiteness of `‖f‖_r` cannot be dropped: if `‖f‖_s = ‖f‖_r = ∞`, the hypothesis holds for every
+`K ≠ 0` whatever `‖f‖_p` is. -/
+theorem eLpNorm_le_rpow_mul_eLpNorm_of_eLpNorm_le_mul {f : α → ε} {p q s r K : ℝ≥0∞}
+    (hp : p ≠ 0) (hps : p ≤ s) (hsr : s < r) (hpq : p ≤ q) (hqr : q ≤ r)
+    (hr : eLpNorm f r μ ≠ ∞) (h : eLpNorm f r μ ≤ K * eLpNorm f s μ) :
+    eLpNorm f q μ ≤
+      K ^ ((p⁻¹.toReal - q⁻¹.toReal) / (s⁻¹.toReal - r⁻¹.toReal)) * eLpNorm f p μ := by
+  obtain ⟨hθq, -⟩ := TauCeti.mem_Icc_and_inv_eq_of_le_of_le hp hpq hqr
+  have hs := eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le (f := f) (μ := μ) hp hps hsr.le
+  have hq := eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le (f := f) (μ := μ) hp hpq hqr
+  -- Real reciprocal exponents `a = 1 / p`, `b = 1 / s`, `c = 1 / r` and `d = 1 / q`.
+  have hp' : p⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hp
+  have hs' : s⁻¹ ≠ ∞ := ne_top_of_le_ne_top hp' (ENNReal.inv_le_inv.2 hps)
+  have hcb : r⁻¹.toReal < s⁻¹.toReal := ENNReal.toReal_strict_mono hs' (ENNReal.inv_lt_inv.2 hsr)
+  have hba : s⁻¹.toReal ≤ p⁻¹.toReal := ENNReal.toReal_mono hp' (ENNReal.inv_le_inv.2 hps)
+  set a := p⁻¹.toReal
+  set b := s⁻¹.toReal
+  set c := r⁻¹.toReal
+  set d := q⁻¹.toReal
+  set A := eLpNorm f p μ
+  set C := eLpNorm f r μ
+  set θ := (a - d) / (a - c) with hθ_def
+  -- The weight `t = (b - c) / (a - c)` of `‖f‖_p` in the interpolation bound for `‖f‖_s`.
+  set t := 1 - (a - b) / (a - c) with ht_def
+  have hac : 0 < a - c := by linarith
+  have ht : 0 < t := by
+    rw [ht_def, sub_pos, div_lt_one hac]
+    linarith
+  -- First `‖f‖_r ≤ K ^ (1 / t) ‖f‖_p`, by absorbing `‖f‖_r ^ (1 - t)`.
+  have hθs' : (a - b) / (a - c) = 1 - t := by rw [ht_def, sub_sub_cancel]
+  rw [hθs'] at hs
+  have hC : C ≤ K ^ t⁻¹ * A :=
+    ENNReal.le_rpow_inv_mul_of_rpow_le_mul_rpow ht (by
+      simpa only [sub_sub_cancel] using ENNReal.rpow_one_sub_le_of_le_mul_rpow (p := 1 - t)
+        (by linarith) hr (h.trans (by rw [mul_assoc]; exact mul_le_mul' le_rfl hs)))
+  -- Then interpolate `‖f‖_q` between `‖f‖_p` and `‖f‖_r`.
+  have he : t⁻¹ * θ = (a - d) / (b - c) := by
+    have hbc : b - c ≠ 0 := by linarith
+    have ht' : t = (b - c) / (a - c) := by
+      rw [ht_def]
+      field_simp
+      ring
+    rw [ht', hθ_def]
+    field_simp
+  calc eLpNorm f q μ ≤ A ^ (1 - θ) * C ^ θ := hq
+    _ ≤ A ^ (1 - θ) * (K ^ t⁻¹ * A) ^ θ := by gcongr; exact hθq.1
+    _ = K ^ ((a - d) / (b - c)) * A := by
+      simpa only [one_mul, ENNReal.one_rpow, ← ENNReal.rpow_mul, he] using
+        ENNReal.mul_rpow_one_sub_mul_mul_rpow hθq.1 hθq.2 1 (K ^ t⁻¹) A
 
 /-- A bound `‖f‖_p ≤ ‖f₀‖_{p₀} ^ (1 - θ) ‖f₁‖_{p₁} ^ θ` on the extended `Lᵖ` norms of elements
 `f ∈ Lᵖ`, `f₀ ∈ L^{p₀}` and `f₁ ∈ L^{p₁}`, for `0 ≤ θ ≤ 1`, is the same bound on their norms. -/

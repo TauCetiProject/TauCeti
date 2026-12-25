@@ -9,6 +9,9 @@ public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 public import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
 import Mathlib.Data.Nat.Prime.Infinite
 import TauCeti.Data.Nat.Factorization.Basic
+import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.IntermediateField.Isomorphic
+import TauCeti.NumberTheory.LocalField.Henselian
 import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.AlgebraicIndependent.Automorphism
 import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
@@ -44,6 +47,8 @@ transcendence degree over both `E` and `E^{ur}`.
 
 * `TauCeti.MaxUnramifiedCompletion.integerFrobenius E`: the restriction of `σ` to an `𝒪[E]`-algebra
   automorphism of `𝒪[Breve E]`.
+* `TauCeti.MaxUnramifiedCompletion.fixedFieldFrobeniusPowEquiv`: the isomorphism of the intermediate
+  field fixed by `σ^n` with `E_n`, for `n ≠ 0`.
 
 ## Main results
 
@@ -56,6 +61,10 @@ transcendence degree over both `E` and `E^{ur}`.
   `TauCeti.MaxUnramifiedCompletion.fixedPoints_integerFrobenius`,
   `TauCeti.MaxUnramifiedCompletion.fixedPoints_frobenius_pow`: the fixed field of `σ` is `E`, its
   integral fixed ring is `𝒪[E]`, and the fixed field of `σ^n` (`n ≠ 0`) is `E_n`.
+* `TauCeti.MaxUnramifiedCompletion.coe_fixedFieldFrobeniusPowEquiv_symm_frobeniusAlgEquiv`: the
+  isomorphism of the field fixed by `σ^n` with `E_n` carries `σ` to the arithmetic Frobenius of
+  `E_n / E`. This gives the coefficient field in the cyclic presentation of the endomorphism algebra
+  of a standard isocrystal over `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.isAlgebraic_iff_mem_range_coe`,
   `TauCeti.MaxUnramifiedCompletion.exists_transcendental`,
   `TauCeti.MaxUnramifiedCompletion.not_isAlgebraic`: the elements of `Breve E` algebraic over `E`
@@ -244,10 +253,8 @@ theorem frobenius_pow_congr (n : ℕ) {x : Breve E} (hx : x ∈ 𝒪[Breve E]) :
 
 /-- An element of `Breve E` is fixed by Frobenius if and only if it belongs to the image of `E`. -/
 theorem frobenius_eq_self_iff {x : Breve E} :
-    frobenius E x = x ↔ x ∈ Set.range (algebraMap E (Breve E)) := by
-  let _ := IsTopologicalAddGroup.rightUniformSpace E
-  have := isUniformAddGroup_of_addCommGroup (G := E)
-  exact ValuativeExtension.eq_self_iff_mem_range_algebraMap_of_valuation_sub_pow_lt_one
+    frobenius E x = x ↔ x ∈ Set.range (algebraMap E (Breve E)) :=
+  ValuativeExtension.eq_self_iff_mem_range_algebraMap_of_valuation_sub_pow_lt_one
     mapValueGroupWithZero_breve_surjective (frobenius E) (fun _ hz ↦ frobenius_congr hz) x
 
 variable (E) in
@@ -259,10 +266,8 @@ theorem fixedPoints_frobenius :
 variable (E) in
 /-- **The fixed ring of Frobenius on `𝒪[Breve E]` is `𝒪[E]`.** -/
 theorem fixedPoints_integerFrobenius :
-    {x : 𝒪[Breve E] | integerFrobenius E x = x} = Set.range (algebraMap 𝒪[E] 𝒪[Breve E]) := by
-  let _ := IsTopologicalAddGroup.rightUniformSpace E
-  have := isUniformAddGroup_of_addCommGroup (G := E)
-  exact Set.ext fun x ↦
+    {x : 𝒪[Breve E] | integerFrobenius E x = x} = Set.range (algebraMap 𝒪[E] 𝒪[Breve E]) :=
+  Set.ext fun x ↦
     (frobenius E).integerAlgEquivOfMemInteger_eq_self_iff_mem_range_algebraMap
       frobenius_mem_integer_iff mapValueGroupWithZero_breve_surjective
       (fun _ hz ↦ frobenius_congr hz) x
@@ -291,8 +296,6 @@ theorem fixedPoints_frobenius_pow {n : ℕ} (hn : n ≠ 0) :
   let := j.toAlgebra
   have : IsScalarTower E L (Unramified E) := .of_algebraMap_eq fun c ↦ (j.commutes c).symm
   have := j.valuativeExtension
-  let _ := IsTopologicalAddGroup.rightUniformSpace L
-  have := isUniformAddGroup_of_addCommGroup (G := L)
   have : ContinuousConstSMul L (Unramified E) :=
     IsScalarTower.continuousConstSMul L (Unramified E) (Unramified E)
   have : UniformContinuousConstSMul L (Unramified E) :=
@@ -328,6 +331,63 @@ theorem fixedPoints_frobenius_pow {n : ℕ} (hn : n ≠ 0) :
   ext x
   exact ValuativeExtension.eq_self_iff_mem_range_algebraMap_of_valuation_sub_pow_lt_one
     hsurjL σL (fun _ hz ↦ hcardL ▸ frobenius_pow_congr n hz) x
+
+/-! ### The fixed field of `σ^n` as an intermediate field -/
+
+variable (E) in
+/-- **The image of `E_n` in `Breve E` is the field fixed by `σ^n`**, for `n ≠ 0`. -/
+theorem fieldRange_unramifiedExtensionEmbedding {n : ℕ} (hn : n ≠ 0) :
+    (unramifiedExtensionEmbedding E n).fieldRange =
+      fixedField (Subgroup.zpowers (frobenius E ^ n)) := by
+  ext x
+  rw [mem_fixedField_zpowers_iff, AlgHom.mem_fieldRange]
+  simp only [unramifiedExtensionEmbedding_apply]
+  exact (Set.ext_iff.1 (fixedPoints_frobenius_pow hn) x).symm
+
+variable (E) in
+/-- **The field fixed by `σ^n` on `Breve E` is the unramified extension `E_n` of degree `n`**,
+for `n ≠ 0`. -/
+def fixedFieldFrobeniusPowEquiv {n : ℕ} (hn : n ≠ 0) :
+    fixedField (Subgroup.zpowers (frobenius E ^ n)) ≃ₐ[E]
+      unramifiedExtension E (AlgebraicClosure E) n :=
+  (algHomFieldRangeEquiv _
+    ⟨unramifiedExtensionEmbedding E n, fieldRange_unramifiedExtensionEmbedding E hn⟩).symm
+
+/-- The inverse of `fixedFieldFrobeniusPowEquiv` is the embedding of `E_n` into `Breve E`. -/
+@[simp]
+theorem coe_fixedFieldFrobeniusPowEquiv_symm_apply {n : ℕ} (hn : n ≠ 0)
+    (x : unramifiedExtension E (AlgebraicClosure E) n) :
+    ((fixedFieldFrobeniusPowEquiv E hn).symm x : Breve E) = unramifiedExtensionEmbedding E n x := by
+  rw [fixedFieldFrobeniusPowEquiv, AlgEquiv.symm_symm, coe_algHomFieldRangeEquiv_apply]
+
+/-- `fixedFieldFrobeniusPowEquiv`, followed by the embedding of `E_n` into `Breve E`, is the
+inclusion of the fixed field. -/
+@[simp]
+theorem unramifiedExtensionEmbedding_fixedFieldFrobeniusPowEquiv {n : ℕ} (hn : n ≠ 0)
+    (x : fixedField (Subgroup.zpowers (frobenius E ^ n))) :
+    unramifiedExtensionEmbedding E n (fixedFieldFrobeniusPowEquiv E hn x) = x := by
+  rw [← coe_fixedFieldFrobeniusPowEquiv_symm_apply hn, AlgEquiv.symm_apply_apply]
+
+section Frobenius
+
+variable {n : ℕ} [ValuativeRel (unramifiedExtension E (AlgebraicClosure E) n)]
+  [TopologicalSpace (unramifiedExtension E (AlgebraicClosure E) n)]
+  [IsNonarchimedeanLocalField (unramifiedExtension E (AlgebraicClosure E) n)]
+  [ValuativeExtension E (unramifiedExtension E (AlgebraicClosure E) n)]
+
+attribute [local instance] isUnramified_unramifiedExtension
+
+/-- The isomorphism of the field fixed by `σ^n` with `E_n` carries `σ` to the arithmetic
+Frobenius of `E_n / E`. -/
+theorem coe_fixedFieldFrobeniusPowEquiv_symm_frobeniusAlgEquiv (hn : n ≠ 0)
+    (x : fixedField (Subgroup.zpowers (frobenius E ^ n))) :
+    ((fixedFieldFrobeniusPowEquiv E hn).symm
+        (frobeniusAlgEquiv (K := E) (fixedFieldFrobeniusPowEquiv E hn x)) : Breve E) =
+      frobenius E x := by
+  rw [coe_fixedFieldFrobeniusPowEquiv_symm_apply, ← frobenius_unramifiedExtensionEmbedding,
+    unramifiedExtensionEmbedding_fixedFieldFrobeniusPowEquiv]
+
+end Frobenius
 
 /-! ### Algebraic elements and transcendence of `Breve E` -/
 

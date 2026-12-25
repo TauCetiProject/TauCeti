@@ -22,6 +22,8 @@ Supplements to `Mathlib.Algebra.Module.LinearMap.End`.
   function, multiplication by `s`.
 * `DistribSMul.toLinearMap_prod`: the scalar action on `M × N` is the product of the scalar
   actions on `M` and `N`.
+* `SMulCommClass.of_compatibleSMul`: a distributive action commuting with the `S`-scalars
+  commutes with any action that commutes with every `S`-linear endomorphism.
 * `LinearEquiv.isUnit_apply_one`: a linear automorphism of the free module `A` of rank one sends
   `1` to a unit.
 * `Module.End.sub_one_bijective_of_pow_sub_one_bijective`: bijectivity of `T ^ n - 1`
@@ -50,6 +52,15 @@ theorem toLinearMap_prod {N : Type*} [AddCommMonoid N] [Module R N] [DistribSMul
   LinearMap.ext fun _ ↦ Prod.smul_def _ _
 
 end DistribSMul
+
+/-- If every `S`-linear endomorphism of `M` commutes with the action of `R`, then any
+distributive action on `M` commuting with the `S`-scalars also commutes with `R`. -/
+theorem SMulCommClass.of_compatibleSMul {A R : Type*} (S : Type*) {M : Type*}
+    [Semiring S] [AddCommMonoid M] [Module S M] [DistribSMul A M] [SMulCommClass A S M]
+    [SMul R M] [LinearMap.CompatibleSMul M M R S] : SMulCommClass A R M where
+  smul_comm a r m := by
+    simpa only [DistribSMul.toLinearMap_apply] using
+      (DistribSMul.toLinearMap S M a).map_smul_of_tower r m
 
 namespace LinearEquiv
 
