@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.RepresentationTheory.CharacterTable.Glauberman.CanonicalExtension.Quaternion
-public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Degree.Bound
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Independence
 
 /-!

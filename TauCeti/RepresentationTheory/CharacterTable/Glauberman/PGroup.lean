@@ -123,20 +123,6 @@ private theorem glaubermanStage_exists_sub_smul_eq_nsmul_virtualCharacter
     simp only [f₀, Function.comp_apply, Pi.mul_apply, Pi.intCast_apply]
     linear_combination hx₀ + ((ε₀ : ℤ) : k) * hx₁
 
-/-- The restriction of a Glauberman lift is afforded by a finite-dimensional representation. -/
-private theorem exists_restrict_glaubermanLift_character
-    [Group.IsNilpotent S] (hcop : (Nat.card Γ).Coprime (Nat.card S))
-    {θ : FixedPoints.subgroup S Γ → k}
-    (hθ : θ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ)) :
-    ∃ R : FDRep k (FixedPoints.subgroup S Γ),
-      R.character = fun x : FixedPoints.subgroup S Γ ↦ s.glaubermanLift θ x := by
-  obtain ⟨V, hV⟩ := irreducibleCharacters_subset_range
-    (s.glaubermanLift_mem_irreducibleCharacters hcop hθ)
-  refine ⟨(FixedPoints.subgroup S Γ).resFDRep V, ?_⟩
-  funext x
-  simpa only [Subgroup.resFDRep, FDRep.character_actionRes, Function.comp_apply,
-    Subgroup.subtype_apply] using congrFun hV (x : Γ)
-
 /-- **Glauberman's restriction formula for a `p`-group** (Glauberman 1968, Theorem 4 (a)).
 For any composition series of a finite `p`-group acting coprimely, the restriction of its
 Glauberman lift differs from a signed copy of the input irreducible character by `p` times

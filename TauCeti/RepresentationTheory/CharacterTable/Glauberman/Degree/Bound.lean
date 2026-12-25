@@ -54,11 +54,10 @@ theorem relIndex_mul_apply_one_eq_nat_mul_glaubermanStep {U T : Subgroup S} [Fin
       irreducibleCharacters k (FixedPoints.subgroup T Γ)) :
     ∃ q : ℕ, ((FixedPoints.subgroup T Γ).relIndex (FixedPoints.subgroup U Γ) : k) * μ 1 =
       q * glaubermanStep U T μ 1 := by
-  have hη := restrict_quotientFixedPoints_mem_irreducibleCharacters U T hμ
-  have hcop' := FixedPoints.coprime_natCard_quotient (H := U.subgroupOf T) hcop
-  obtain ⟨q, hq⟩ := index_mul_cyclicCorrespondent_one_eq_nat_mul hcop'
-    (cyclicCorrespondentInv_mem_invariantIrreducibleCharacters hcop' hη)
-  rw [cyclicCorrespondent_cyclicCorrespondentInv hcop' hη, ← glaubermanStep_apply_coe] at hq
+  obtain ⟨q, hq⟩ := index_mul_cyclicCorrespondent_one_eq_nat_mul
+    (FixedPoints.coprime_natCard_quotient hcop)
+    (restrict_glaubermanStep_mem_invariantIrreducibleCharacters (U := U) hcop hμ)
+  rw [cyclicCorrespondent_restrict_glaubermanStep hcop hμ] at hq
   -- The index of the fixed points of `T ⧸ U` in `C_Γ(U)` is `|C_Γ(U) : C_Γ(T)|`.
   have hindex := relIndex_map_map_of_injective
     (FixedPoints.subgroup (T ⧸ U.subgroupOf T) (FixedPoints.subgroup (U.subgroupOf T) Γ)) ⊤

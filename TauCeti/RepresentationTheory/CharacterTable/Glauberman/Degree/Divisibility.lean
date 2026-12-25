@@ -23,8 +23,9 @@ all such actions, stated through Glauberman's construction `Λ` from irreducible
 correspondent of `Λ(θ)`. Divisibility is expressed by a natural multiplier in the coefficient
 field.
 
-The proposition is not proved here. It is known to hold for all finite groups by a reduction of
-Hartley and Turull completed by Geck, which rests on the classification of finite simple groups.
+The proposition is not proved here. For `k` algebraically closed of characteristic zero it is known
+to hold, by a reduction of Hartley and Turull completed by Geck, which rests on the classification
+of finite simple groups. Over other fields `Λ` rests on an unspecified choice.
 What is proved is that it is equivalent to its case of an acting group of prime order. In that case
 the correspondent is the inverse cyclic correspondence of a single step, and can be described
 without it, as the constituent of the restriction whose multiplicity is prime to the order.
@@ -63,8 +64,8 @@ on a finite group `Γ` with coprime orders and every irreducible character `θ` 
 degree of `θ` divides the degree of its Glauberman lift `Λ(θ)`, along every composition series
 of `S`. For `k` algebraically closed of characteristic zero, `Λ` is a bijection onto the
 `S`-invariant irreducible characters of `Γ` (`TauCeti.GroupCompositionSeries.glaubermanLift_bijOn`)
-which does not depend on the series, so this says that `θ*(1)` divides `θ(1)` for every invariant
-irreducible character `θ` of `Γ` with correspondent `θ*`. The groups `Γ` and `S` range over the
+which does not depend on the series, so this says that `χ*(1)` divides `χ(1)` for every invariant
+irreducible character `χ` of `Γ` with correspondent `χ*`. The groups `Γ` and `S` range over the
 universes `u` and `v`. -/
 def GlaubermanDegreeDivisibility (k : Type w) [Field k] : Prop :=
   ∀ (Γ : Type u) (S : Type v) [Group Γ] [Group S] [Finite Γ] [Finite S] [MulDistribMulAction S Γ]
@@ -110,16 +111,13 @@ theorem glaubermanDegreeDivisibility_iff_forall_cyclicCorrespondent :
       | cast i ih =>
         have := s.isCyclic_quotient i
         obtain ⟨q, hq⟩ := ih
-        have hcop' := FixedPoints.coprime_natCard_quotient
-          (H := (s i.castSucc).subgroupOf (s i.succ))
-          (hcop.coprime_dvd_right (s i.succ).card_subgroup_dvd_card)
-        have hη := restrict_quotientFixedPoints_mem_irreducibleCharacters (s i.castSucc) (s i.succ)
-          (s.glaubermanStage_mem_irreducibleCharacters hcop hθ i.succ)
+        have hcop' := hcop.coprime_dvd_right (s i.succ).card_subgroup_dvd_card
+        have hμ := s.glaubermanStage_mem_irreducibleCharacters hcop hθ i.succ
         have hprime := (s.step i).prime_relIndex
         rw [relIndex, index_eq_card] at hprime
-        obtain ⟨r, hr⟩ := h _ _ hprime hcop' _
-          (cyclicCorrespondentInv_mem_invariantIrreducibleCharacters hcop' hη)
-        rw [cyclicCorrespondent_cyclicCorrespondentInv hcop' hη, ← glaubermanStep_apply_coe] at hr
+        obtain ⟨r, hr⟩ := h _ _ hprime (FixedPoints.coprime_natCard_quotient hcop') _
+          (restrict_glaubermanStep_mem_invariantIrreducibleCharacters hcop' hμ)
+        rw [cyclicCorrespondent_restrict_glaubermanStep hcop' hμ] at hr
         simp only [OneMemClass.coe_one] at hr
         exact ⟨r * q, by rw [s.glaubermanStage_castSucc, hr, hq, Nat.cast_mul, mul_assoc]⟩
     simpa only [s.glaubermanStage_zero] using key 0

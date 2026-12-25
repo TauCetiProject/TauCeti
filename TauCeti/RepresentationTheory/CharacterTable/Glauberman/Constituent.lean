@@ -154,14 +154,9 @@ theorem glaubermanLift_mem_irreducibleCharactersOver (hcop : (Nat.card Γ).Copri
     (hθ : θ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ)) :
     s.glaubermanLift θ ∈ irreducibleCharactersOver k (FixedPoints.subgroup S Γ) θ := by
   have := s.finite
-  have hΛ := s.glaubermanLift_mem_irreducibleCharacters hcop hθ
-  refine mem_irreducibleCharactersOver.2 ⟨hΛ, ?_⟩
-  obtain ⟨V, hV⟩ := irreducibleCharacters_subset_range hΛ
-  let R := FDRep.of (V.ρ.comp (FixedPoints.subgroup S Γ).subtype)
-  have hR : R.character = fun x : FixedPoints.subgroup S Γ ↦ s.glaubermanLift θ x := by
-    funext x
-    simpa only [R, FDRep.character_of, Representation.character_comp, Function.comp_apply,
-      FDRep.character_ρ, subtype_apply] using congrFun hV (x : Γ)
+  refine mem_irreducibleCharactersOver.2
+    ⟨s.glaubermanLift_mem_irreducibleCharacters hcop hθ, ?_⟩
+  obtain ⟨R, hR⟩ := s.exists_restrict_glaubermanLift_character hcop hθ
   have h := (R.finsum_character_mul_inv_ne_zero_iff_exists_eq_add hθ).2 <| by
     rw [hR, ← glaubermanStage_zero]
     exact s.exists_restrict_glaubermanStage_eq_add hcop hθ 0
@@ -172,13 +167,9 @@ theorem restrict_glaubermanLift_eq_iff (hcop : (Nat.card Γ).Coprime (Nat.card S
     (hθ : θ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ)) :
     (fun x : FixedPoints.subgroup S Γ ↦ s.glaubermanLift θ x) = θ ↔
       (fun x : FixedPoints.subgroup S Γ ↦ s.glaubermanLift θ x) ∈
-        irreducibleCharacters k (FixedPoints.subgroup S Γ) := by
-  refine ⟨fun h ↦ h.symm ▸ hθ, fun h ↦ ?_⟩
-  let : Fintype (FixedPoints.subgroup S Γ) := Fintype.ofFinite _
-  by_contra hne
-  exact (mem_irreducibleCharactersOver_iff_sum.1
-    (s.glaubermanLift_mem_irreducibleCharactersOver hcop hθ)).2
-    (sum_mul_inv_eq_zero_of_mem_irreducibleCharacters h hθ hne)
+        irreducibleCharacters k (FixedPoints.subgroup S Γ) :=
+  ⟨fun h ↦ h.symm ▸ hθ, restrict_eq_of_mem_irreducibleCharactersOver
+    (s.glaubermanLift_mem_irreducibleCharactersOver hcop hθ) hθ⟩
 
 /-- **For commutative `Γ`, the lift `Λ(θ)` restricts to `θ`.** -/
 theorem glaubermanLift_apply_of_isMulCommutative [IsMulCommutative Γ]
