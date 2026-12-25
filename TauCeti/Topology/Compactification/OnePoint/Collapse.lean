@@ -8,9 +8,6 @@ module
 public import Mathlib.Topology.Compactification.OnePoint.Basic
 public import Mathlib.Topology.ContinuousMap.Basic
 public import Mathlib.Topology.Maps.Proper.Basic
-public import TauCeti.Topology.Category.TopPair.Quotient
-
-import TauCeti.Topology.Category.TopPair
 
 /-!
 # Collapsing the complement of an open subspace onto the point at infinity
@@ -44,10 +41,8 @@ source of homotopies between collapse maps.
 * `TauCeti.continuous_onePointCollapse`: continuity for an open embedding `e` into a Hausdorff
   space and a proper map `g`.
 * `TauCeti.continuous_onePointCollapse_slice`: continuity of a family of collapses.
-* `TauCeti.collapseClosed`, `TauCeti.ordinaryPairQuotientHomeomorphOnePoint`: the collapse of a
-  closed subset `Y` of `M` onto the point at infinity of the compactification of `M ∖ Y`, and the
-  resulting identification of that compactification with the pointed quotient `M/Y` for compact `M`.
-* `IsClosed.t2Space_ordinaryPairQuotient`: for compact `M`, the pointed quotient `M/Y` is Hausdorff.
+* `TauCeti.collapseClosed`: the collapse of a closed subset `Y` of `M` onto the point at infinity of
+  the compactification of `M ∖ Y`.
 
 ## References
 
@@ -227,9 +222,7 @@ section Closed
 variable [T2Space M] {Y : Set M}
 
 /-- The collapse of a closed subset `Y` of a Hausdorff space `M` onto the point at infinity of the
-one-point compactification of its complement: the identity on `M ∖ Y`, and `∞` on `Y`. When `M` is
-compact, this is the quotient map to the pointed quotient `M/Y`
-(`TauCeti.ordinaryPairQuotientHomeomorphOnePoint`). -/
+one-point compactification of its complement: the identity on `M ∖ Y`, and `∞` on `Y`. -/
 noncomputable def collapseClosed (hY : IsClosed Y) : C(M, OnePoint ↥Yᶜ) :=
   ⟨onePointCollapse Subtype.val id,
     continuous_onePointCollapse hY.isOpen_compl.isOpenEmbedding_subtypeVal isProperMap_id⟩
@@ -266,52 +259,6 @@ theorem _root_.IsClosed.t2Space_onePoint_compl [LocallyCompactSpace M] (hY : IsC
     T2Space (OnePoint ↥Yᶜ) :=
   have := hY.isOpen_compl.locallyCompactSpace
   inferInstance
-
-section Compact
-
-variable [CompactSpace M] (hY : IsClosed Y)
-
-/-- For a closed subset `Y` of a compact Hausdorff space `M`, the collapse of `Y` identifies the
-pointed quotient `M/Y` with the one-point compactification of `M ∖ Y`. -/
-noncomputable def ordinaryPairQuotientHomeomorphOnePoint :
-    (TopPair.ofSubset (X := TopCat.of M) Y).ordinaryPairQuotient ≃ₜ OnePoint ↥Yᶜ :=
-  have := hY.t2Space_onePoint_compl
-  TopPair.ordinaryPairQuotientHomeomorph (Y := TopCat.of (OnePoint ↥Yᶜ)) _
-    (TopCat.ofHom (collapseClosed hY)) ∞
-    (fun _ ↦ (collapseClosed_eq_infty_iff hY).trans
-      (Set.ext_iff.1 (TopPair.range_ofSubset_map (X := TopCat.of M) (B := Y)) _).symm)
-    (fun x _ hx h ↦ (bijOn_collapseClosed hY).injOn (fun hxY ↦ hx ⟨⟨x, hxY⟩, rfl⟩)
-      (fun hxY ↦ hx ⟨⟨x, (collapseClosed_eq_infty_iff hY).1
-        (h.trans ((collapseClosed_eq_infty_iff hY).2 hxY))⟩, rfl⟩) h)
-    fun _ hz ↦ let ⟨x, _, hx⟩ := (bijOn_collapseClosed hY).surjOn hz; ⟨x, hx⟩
-
-/-- The identification of `M/Y` with the one-point compactification of `M ∖ Y` carries the quotient
-map to the collapse of `Y`. -/
-@[simp]
-theorem ordinaryPairQuotientHomeomorphOnePoint_π (x : M) :
-    ordinaryPairQuotientHomeomorphOnePoint hY
-      ((TopPair.ofSubset (X := TopCat.of M) Y).ordinaryPairQuotientπ x) = collapseClosed hY x :=
-  have := hY.t2Space_onePoint_compl
-  TopPair.ordinaryPairQuotientHomeomorph_π (Y := TopCat.of (OnePoint ↥Yᶜ))
-    (TopPair.ofSubset (X := TopCat.of M) Y) (f := TopCat.ofHom (collapseClosed hY)) _ _ _ x
-
-/-- The identification of `M/Y` with the one-point compactification of `M ∖ Y` sends the basepoint
-to `∞`. -/
-@[simp]
-theorem ordinaryPairQuotientHomeomorphOnePoint_basepoint :
-    ordinaryPairQuotientHomeomorphOnePoint hY
-      (TopPair.ofSubset (X := TopCat.of M) Y).ordinaryPairQuotientBasepoint = ∞ :=
-  have := hY.t2Space_onePoint_compl
-  TopPair.ordinaryPairQuotientHomeomorph_basepoint _ _ _ _
-
-include hY in
-/-- The pointed quotient of a compact Hausdorff space by a closed subset is Hausdorff. -/
-theorem _root_.IsClosed.t2Space_ordinaryPairQuotient :
-    T2Space (TopPair.ofSubset (X := TopCat.of M) Y).ordinaryPairQuotient :=
-  have := hY.t2Space_onePoint_compl
-  (ordinaryPairQuotientHomeomorphOnePoint hY).symm.t2Space
-
-end Compact
 
 end Closed
 

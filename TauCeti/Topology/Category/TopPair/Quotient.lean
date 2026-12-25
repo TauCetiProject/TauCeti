@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Category.TopPair
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import TauCeti.Topology.Category.TopCat.ClosedEmbedding
+public import TauCeti.Topology.Compactification.OnePoint.Collapse
 
 /-!
 # The pointed quotient of a topological pair
@@ -29,6 +30,9 @@ When the ambient space is compact, so is the quotient
 exactly the subspace, is injective off it and reaches every point except possibly the image of the
 subspace induces a homeomorphism from the quotient (`TopPair.ordinaryPairQuotientHomeomorph`).
 This is how concrete quotients, such as spheres obtained by collapsing cubes, are recognized.
+In particular, for a closed subset `B` of a compact Hausdorff space `X` the quotient is the
+one-point compactification of `X ∖ B` (`TopPair.ordinaryPairQuotientHomeomorphOnePoint`), so it is
+Hausdorff (`IsClosed.t2Space_ordinaryPairQuotient`).
 
 ## References
 
@@ -442,5 +446,76 @@ lemma ordinaryPairQuotientHomeomorph_basepoint (hy : ∀ x, f x = y ↔ x ∈ Se
   ordinaryPairQuotientDesc_basepoint _ _ _ _
 
 end Homeomorph
+
+section OnePoint
+
+open OnePoint TauCeti
+
+variable {M : Type u} [TopologicalSpace M] [T2Space M] [CompactSpace M] {B : Set M}
+  (hB : IsClosed B)
+
+omit [CompactSpace M] in
+private lemma collapseClosed_eq_infty_iff_mem_range (x : M) :
+    collapseClosed hB x = ∞ ↔ x ∈ Set.range (ofSubset (X := TopCat.of M) B).map :=
+  (collapseClosed_eq_infty_iff hB).trans
+    (Set.ext_iff.1 (Subtype.range_coe : Set.range (Subtype.val : B → M) = B) x).symm
+
+omit [CompactSpace M] in
+private lemma eq_of_collapseClosed_eq (x y : M)
+    (hx : x ∉ Set.range (ofSubset (X := TopCat.of M) B).map)
+    (hxy : collapseClosed hB x = collapseClosed hB y) : x = y := by
+  rw [← collapseClosed_eq_infty_iff_mem_range hB, collapseClosed_eq_infty_iff] at hx
+  refine (bijOn_collapseClosed hB).injOn hx (fun hy ↦ hx ?_) hxy
+  rwa [← collapseClosed_eq_infty_iff hB, hxy, collapseClosed_eq_infty_iff]
+
+omit [CompactSpace M] in
+private lemma exists_collapseClosed_eq (z : OnePoint ↥Bᶜ) (hz : z ≠ ∞) :
+    ∃ x, collapseClosed hB x = z :=
+  let ⟨x, _, hx⟩ := (bijOn_collapseClosed hB).surjOn hz
+  ⟨x, hx⟩
+
+/-- For a closed subset `B` of a compact Hausdorff space `M`, the collapse of `B` identifies the
+pointed quotient `M / B` with the one-point compactification of `M ∖ B`. -/
+def ordinaryPairQuotientHomeomorphOnePoint :
+    (ofSubset (X := TopCat.of M) B).ordinaryPairQuotient ≃ₜ OnePoint ↥Bᶜ :=
+  have := hB.t2Space_onePoint_compl
+  have : CompactSpace (ofSubset (X := TopCat.of M) B).fst := ‹CompactSpace M›
+  ordinaryPairQuotientHomeomorph (Y := TopCat.of (OnePoint ↥Bᶜ)) _
+    (TopCat.ofHom (collapseClosed hB)) ∞ (collapseClosed_eq_infty_iff_mem_range hB)
+    (eq_of_collapseClosed_eq hB) (exists_collapseClosed_eq hB)
+
+/-- The identification of `M / B` with the one-point compactification of `M ∖ B` carries the
+quotient map to the collapse of `B`. -/
+@[simp]
+lemma ordinaryPairQuotientHomeomorphOnePoint_π (x : M) :
+    ordinaryPairQuotientHomeomorphOnePoint hB
+      ((ofSubset (X := TopCat.of M) B).ordinaryPairQuotientπ x) = collapseClosed hB x :=
+  have := hB.t2Space_onePoint_compl
+  have : CompactSpace (ofSubset (X := TopCat.of M) B).fst := ‹CompactSpace M›
+  ordinaryPairQuotientHomeomorph_π (Y := TopCat.of (OnePoint ↥Bᶜ)) (ofSubset (X := TopCat.of M) B)
+    (f := TopCat.ofHom (collapseClosed hB)) (collapseClosed_eq_infty_iff_mem_range hB)
+    (eq_of_collapseClosed_eq hB) (exists_collapseClosed_eq hB) x
+
+/-- The identification of `M / B` with the one-point compactification of `M ∖ B` sends the
+basepoint to `∞`. -/
+@[simp]
+lemma ordinaryPairQuotientHomeomorphOnePoint_basepoint :
+    ordinaryPairQuotientHomeomorphOnePoint hB
+      (ofSubset (X := TopCat.of M) B).ordinaryPairQuotientBasepoint = ∞ :=
+  have := hB.t2Space_onePoint_compl
+  have : CompactSpace (ofSubset (X := TopCat.of M) B).fst := ‹CompactSpace M›
+  ordinaryPairQuotientHomeomorph_basepoint (Y := TopCat.of (OnePoint ↥Bᶜ))
+    (ofSubset (X := TopCat.of M) B) (f := TopCat.ofHom (collapseClosed hB))
+    (collapseClosed_eq_infty_iff_mem_range hB) (eq_of_collapseClosed_eq hB)
+    (exists_collapseClosed_eq hB)
+
+include hB in
+/-- The pointed quotient of a compact Hausdorff space by a closed subset is Hausdorff. -/
+theorem _root_.IsClosed.t2Space_ordinaryPairQuotient :
+    T2Space (ofSubset (X := TopCat.of M) B).ordinaryPairQuotient :=
+  have := hB.t2Space_onePoint_compl
+  (ordinaryPairQuotientHomeomorphOnePoint hB).symm.t2Space
+
+end OnePoint
 
 end TopPair

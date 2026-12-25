@@ -12,7 +12,6 @@ public import TauCeti.Topology.KTheory.Relative.Pullback
 
 import TauCeti.CategoryTheory.GrothendieckGroup.Relative.Excision
 import TauCeti.Data.Set.Function
-import TauCeti.Topology.Compactification.OnePoint.Collapse
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.ClosedExtension
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.IdempotentComplete
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Patching
@@ -26,7 +25,7 @@ bijection from `X ∖ Y` onto `X' ∖ Y'`. This file proves that, for real or co
 (`TauCeti.RelativeTopologicalKZero.pullback_bijective_of_bijOn`). There are two main cases.
 
 * If `X = Z ∪ Y` for closed subspaces `Z` and `Y`, then `K(X, Y) ≅ K(Z, Z ∩ Y)`
-  (`TauCeti.RelativeTopologicalKZero.pullback_bijective_subtypeVal`).
+  (`TauCeti.RelativeTopologicalKZero.pullback_subtypeVal_bijective`).
 * Collapsing `Y` to a point gives `K(X, Y) ≅ K(X/Y, Y/Y)`, and the relative group of a based space
   is its reduced group, so `K(X, Y) ≅ Kred(X/Y)`
   (`TauCeti.RelativeTopologicalKZero.addEquivReducedQuotient`).
@@ -123,7 +122,7 @@ theorem pullback_bijective_of_bijOn (f : C(X, X')) (hf : Set.MapsTo f Y Y') (hY'
     · exact ⟨.inr ⟨x, hx⟩, rfl⟩
     · obtain ⟨y, -, rfl⟩ := hbij.surjOn hx
       exact ⟨.inl y, rfl⟩
-  obtain ⟨h⟩ := nonempty_fullyFaithful_patchingFunctor (𝕜 := 𝕜) f hf hbij hq
+  let h := fullyFaithfulPatchingFunctor 𝕜 f hf hbij hq
   have := full_pullbackFunctor_of_isClosedEmbedding (𝕜 := 𝕜) (i := .subtypeVal Y)
     hY.isClosedEmbedding_subtypeVal
   constructor
@@ -170,7 +169,7 @@ end Excision
 
 /-- **Excision for closed subspaces.** If a compact Hausdorff space `X` is the union of closed
 subspaces `Z` and `Y`, then restriction `K(X, Y) → K(Z, Z ∩ Y)` is bijective. -/
-theorem pullback_bijective_subtypeVal {Z : Set X} (hZ : IsClosed Z) (hY : IsClosed Y)
+theorem pullback_subtypeVal_bijective {Z : Set X} (hZ : IsClosed Z) (hY : IsClosed Y)
     (h : Z ∪ Y = Set.univ) :
     Function.Bijective (pullback 𝕜 (.subtypeVal Z) (Set.mapsTo_preimage Subtype.val Y)) := by
   have := isCompact_iff_compactSpace.1 hZ.isCompact

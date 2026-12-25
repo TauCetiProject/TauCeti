@@ -20,7 +20,7 @@ a morphism of bundles over `B` is the same thing as a morphism of their pullback
 morphism of their restrictions to `Y'` that agree over `Y`
 (`TauCeti.FiniteRankAtlas.exists_hom_pullbackMap_eq_of_bijOn`). In categorical terms, the functor
 from bundles over `B` to patching data over `X` and `Y'` is fully faithful
-(`TauCeti.FiniteRankAtlas.nonempty_fullyFaithful_patchingFunctor`), which is the main hypothesis of
+(`TauCeti.FiniteRankAtlas.fullyFaithfulPatchingFunctor`), which is the main hypothesis of
 the excision theorem for relative Grothendieck groups
 (`TauCeti.RelativeK0.map_injective_of_fullyFaithful_patchingFunctor`,
 `TauCeti.RelativeK0.map_surjective_of_fullyFaithful_patchingFunctor`). No compactness or separation
@@ -36,8 +36,9 @@ functions on open subsets of `B`, and there it is the universal property of the 
   over `B` is a bundle morphism if its pullbacks along two jointly quotient maps are.
 * `TauCeti.FiniteRankAtlas.exists_hom_pullbackMap_eq_of_bijOn`: morphisms patch along a relative
   homeomorphism.
-* `TauCeti.FiniteRankAtlas.nonempty_fullyFaithful_patchingFunctor`: the functor to patching data is
-  fully faithful.
+* `TauCeti.FiniteRankAtlas.full_patchingFunctor`, `TauCeti.FiniteRankAtlas.faithful_patchingFunctor`
+  and `TauCeti.FiniteRankAtlas.fullyFaithfulPatchingFunctor`: the functor to patching data is fully
+  faithful.
 
 ## References
 
@@ -166,19 +167,21 @@ theorem hom_ext_of_pullbackMap_eq {A D : FiniteRankAtlas 𝕜 B} {f : C(X, B)}
   · obtain ⟨x, rfl⟩ := hf hb
     exact fiberMap_eq_of_pullbackMap_eq f hu x
 
-/-- **The functor to patching data is fully faithful.** For a map of pairs `f : (X, Y) → (B, Y')`
-that is a bijection from `X ∖ Y` onto `B ∖ Y'`, where `B` has the quotient topology from `X` and
-`Y'`, bundles over `B` embed fully faithfully into the patching data of a bundle over `Y'` and a
-bundle over `X` with an isomorphism of their pullbacks to `Y`. -/
-theorem nonempty_fullyFaithful_patchingFunctor (f : C(X, B)) (hf : Set.MapsTo f Y Y')
-    (hbij : Set.BijOn f Yᶜ Y'ᶜ) (hq : IsQuotientMap (Sum.elim f (Subtype.val : Y' → B))) :
-    Nonempty (CategoricalPullback.patchingFunctor
-      (restrictFunctorCompPullbackIso 𝕜 f hf)).FullyFaithful := by
-  let K := CategoricalPullback.patchingFunctor (restrictFunctorCompPullbackIso 𝕜 f hf)
-  have : K.Faithful := ⟨fun {A D w₁ w₂} h ↦ hom_ext_of_pullbackMap_eq
-    (hbij.surjOn.trans (Set.image_subset_range _ _)) (congrArg CategoricalPullback.Hom.snd h)
-      (congrArg CategoricalPullback.Hom.fst h)⟩
-  have : K.Full := ⟨fun {A D} c ↦ by
+/-- **The functor to patching data is faithful**, for a map of pairs `f : (X, Y) → (B, Y')` whose
+image covers `B ∖ Y'`: a morphism over `B` is determined by its pullback to `X` and its restriction
+to `Y'`. -/
+theorem faithful_patchingFunctor (f : C(X, B)) (hf : Set.MapsTo f Y Y')
+    (h : Y'ᶜ ⊆ Set.range f) :
+    (CategoricalPullback.patchingFunctor (restrictFunctorCompPullbackIso 𝕜 f hf)).Faithful where
+  map_injective hw := hom_ext_of_pullbackMap_eq h (congrArg CategoricalPullback.Hom.snd hw)
+    (congrArg CategoricalPullback.Hom.fst hw)
+
+/-- **The functor to patching data is full**, for a map of pairs `f : (X, Y) → (B, Y')` that is a
+bijection from `X ∖ Y` onto `B ∖ Y'`, where `B` has the quotient topology from `X` and `Y'`. -/
+theorem full_patchingFunctor (f : C(X, B)) (hf : Set.MapsTo f Y Y') (hbij : Set.BijOn f Yᶜ Y'ᶜ)
+    (hq : IsQuotientMap (Sum.elim f (Subtype.val : Y' → B))) :
+    (CategoricalPullback.patchingFunctor (restrictFunctorCompPullbackIso 𝕜 f hf)).Full where
+  map_surjective {A D} c := by
     -- The components of `restrictFunctorCompPullbackIso` are identities, so the compatibility of
     -- `c` says that its two components have the same pullback to `Y`.
     have h : pullbackMap (.subtypeVal Y) c.snd =
@@ -192,7 +195,19 @@ theorem nonempty_fullyFaithful_patchingFunctor (f : C(X, B)) (hf : Set.MapsTo f 
     obtain ⟨w, hw, hw'⟩ := exists_hom_pullbackMap_eq_of_bijOn hf hbij hq c.snd c.fst fun x ↦
       (fiberMap_pullbackMap _ c.snd x).symm.trans <|
         (congrArg (fun k ↦ Hom.fiberMap k x) h).trans (fiberMap_pullbackMap _ c.fst x)
-    exact ⟨w, CategoricalPullback.hom_ext hw' hw⟩⟩
-  exact ⟨.ofFullyFaithful K⟩
+    exact ⟨w, CategoricalPullback.hom_ext hw' hw⟩
+
+variable (𝕜) in
+/-- **The functor to patching data is fully faithful.** For a map of pairs `f : (X, Y) → (B, Y')`
+that is a bijection from `X ∖ Y` onto `B ∖ Y'`, where `B` has the quotient topology from `X` and
+`Y'`, bundles over `B` embed fully faithfully into the patching data of a bundle over `Y'` and a
+bundle over `X` with an isomorphism of their pullbacks to `Y`. -/
+noncomputable def fullyFaithfulPatchingFunctor (f : C(X, B)) (hf : Set.MapsTo f Y Y')
+    (hbij : Set.BijOn f Yᶜ Y'ᶜ) (hq : IsQuotientMap (Sum.elim f (Subtype.val : Y' → B))) :
+    (CategoricalPullback.patchingFunctor
+      (restrictFunctorCompPullbackIso 𝕜 f hf)).FullyFaithful :=
+  have := faithful_patchingFunctor (𝕜 := 𝕜) f hf (hbij.surjOn.trans (Set.image_subset_range _ _))
+  have := full_patchingFunctor (𝕜 := 𝕜) f hf hbij hq
+  .ofFullyFaithful _
 
 end TauCeti.FiniteRankAtlas

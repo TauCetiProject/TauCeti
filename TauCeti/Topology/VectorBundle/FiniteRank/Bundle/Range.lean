@@ -14,9 +14,9 @@ import TauCeti.Topology.LocallyConstant.Fiber
 /-!
 # The bundle of ranges of a continuous family of idempotents
 
-A continuous family `p : X → (Fin N → 𝕜) →L[𝕜] (Fin N → 𝕜)` of idempotent operators has ranges of
-locally constant dimension. They form a variable-rank bundle over `X`, topologized as a subspace of
-the trivial bundle, over any base and any complete nontrivially normed field.
+A continuous family `p : X → F →L[𝕜] F` of idempotent operators on a finite-dimensional normed space
+`F` has ranges of locally constant dimension. They form a variable-rank bundle over `X`, topologized
+as a subspace of the trivial bundle, over any base and any complete nontrivially normed field.
 
 ## Main definitions
 
@@ -41,16 +41,18 @@ open Bundle
 
 namespace TauCeti
 
-universe u v
+universe u v w
 
 variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] {X : Type u}
-  [TopologicalSpace X] {N : ℕ} (p : C(X, (Fin N → 𝕜) →L[𝕜] (Fin N → 𝕜)))
-  (hp : ∀ x, IsIdempotentElem (p x))
+  [TopologicalSpace X] {F : Type w} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [FiniteDimensional 𝕜 F] (p : C(X, F →L[𝕜] F)) (hp : ∀ x, IsIdempotentElem (p x))
 
-/-- The bundle of ranges of a continuous family `p` of idempotent operators on `Fin N → 𝕜`. Its
-rank at `x` is the rank of `p x`, and its fibre there is the subspace `(p x).range`. -/
+/-- The bundle of ranges of a continuous family `p` of idempotent operators on a finite-dimensional
+normed space `F`. Its rank at `x` is the rank of `p x`, and its fibre there is the subspace
+`(p x).range`. -/
 -- Expose the fibres, so that vectors in the range of `p x` are points of the fibre over `x`.
-@[expose] noncomputable def FiniteRankBundle.range : FiniteRankBundle.{v} 𝕜 X :=
+@[expose] noncomputable def FiniteRankBundle.range : FiniteRankBundle.{w} 𝕜 X :=
+  have := FiniteDimensional.completeSpace 𝕜 F
   let r : LocallyConstant X ℕ :=
     ⟨fun x ↦ Module.finrank 𝕜 (p x).range, isLocallyConstant_finrank_range p.continuous hp⟩
   have e (n : ℕ) (x : {x : X // r x = n}) : Nonempty ((Fin n → 𝕜) ≃L[𝕜] (p x.val).range) :=
@@ -71,11 +73,11 @@ namespace FiniteRankBundle
     (range p hp).rank x = Module.finrank 𝕜 (p x).range := (rfl)
 
 /-- A map into the total space of the bundle of ranges, over a continuous base map, is continuous
-exactly when it is continuous as a family of vectors in `Fin N → 𝕜`. -/
+exactly when it is continuous as a family of vectors in `F`. -/
 theorem continuous_mk_range_iff {Y : Type*} [TopologicalSpace Y] {b : Y → X} (hb : Continuous b)
     (s : ∀ y, (p (b y)).range) :
     Continuous (fun y ↦ (⟨b y, s y⟩ : TotalSpace Unit (range p hp).Fiber)) ↔
-      Continuous fun y ↦ (s y : Fin N → 𝕜) := by
+      Continuous fun y ↦ (s y : F) := by
   refine ((range p hp).continuous_mk_iff_rankStrata hb s).trans ?_
   have h (n : ℕ) := (isEmbedding_totalSpace_range (Fin n → 𝕜)
     fun x : {x : X // (range p hp).rank x = n} ↦ p x.val).isInducing.continuous_iff
@@ -86,7 +88,7 @@ theorem continuous_mk_range_iff {Y : Type*} [TopologicalSpace Y] {b : Y → X} (
     ((hb.comp continuous_subtypeVal).subtype_mk _)))).trans ?_
   have hr : IsLocallyConstant fun y ↦ (range p hp).rank (b y) :=
     (range p hp).rank.isLocallyConstant.comp_continuous hb
-  exact (hr.continuous_iff (g := fun y ↦ (s y : Fin N → 𝕜))).symm
+  exact (hr.continuous_iff (g := fun y ↦ (s y : F))).symm
 
 end FiniteRankBundle
 
