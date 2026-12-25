@@ -59,8 +59,8 @@ private theorem abs_sub_div_rpow_le (s : ℕ → ℝ) {p : ℝ} (hp : 0 < p) {n 
 /-- Raising to the power `p` turns the scale `n ^ (1 / p)` into `n`. -/
 private theorem abs_div_rpow_one_div_rpow (x : ℝ) {p : ℝ} (hp : 0 < p) (n : ℕ) :
     (|x| / (n : ℝ) ^ (1 / p)) ^ p = |x| ^ p / n := by
-  rw [Real.div_rpow (abs_nonneg _) (by positivity), ← Real.rpow_mul (Nat.cast_nonneg _),
-    one_div_mul_cancel hp.ne', Real.rpow_one]
+  rw [Real.div_rpow (abs_nonneg _) (by positivity), one_div,
+    Real.rpow_inv_rpow (Nat.cast_nonneg _) hp.ne']
 
 /-- **Increments of a sequence negligible against `n ^ (1 / p)`.** For `p > 0`, if
 `s n / n ^ (1 / p) → 0`, then the increments of `s` satisfy `|s (n + 1) - s n| ^ p / n → 0`. -/
