@@ -38,6 +38,8 @@ multiplication (`TauCeti.isModHom_orbitMap`).
 A group object acts on itself from the left by right translation, `g • x = x * g⁻¹`
 (`TauCeti.ModObj.rightRegular`). Restricted to a subgroup object, this is the action whose
 quotient is the space of left cosets.
+Two homomorphisms `f₁ f₂ : K ⟶ G` make `K` act on `G` by `k • x = f₁(k) * x * f₂(k)⁻¹`
+(`TauCeti.ModObj.twoSided`).
 
 These constructions apply in particular to group schemes acting on schemes over a
 base. All identities are identities of morphisms, rather than only of global points.
@@ -284,6 +286,34 @@ theorem smul_scalarRestriction_rightRegular {K : C} [MonObj K] (f : K ⟶ G) [Is
   let := Mod.scalarRestriction f G
   rw [Hom.smul_def, scalarRestriction_rightRegular_smul, MonObj.comp_mul, GrpObj.comp_inv,
     lift_snd, lift_fst_assoc]
+
+/-- The two-sided action of a monoid object `K` on a group object `G` through two homomorphisms
+`f₁ f₂ : K ⟶ G`, on points `k • x = f₁(k) * x * f₂(k)⁻¹` (`TauCeti.ModObj.smul_twoSided`). -/
+@[instance_reducible]
+def twoSided {K : C} [MonObj K] (f₁ f₂ : K ⟶ G) [IsMonHom f₁] [IsMonHom f₂] : ModObj K G where
+  smul := (fst K G ≫ f₁) * snd K G * (fst K G ≫ f₂)⁻¹
+  one_smul := by
+    simp [MonObj.comp_mul, GrpObj.comp_inv, MonObj.one_eq_one, MonObj.comp_one, leftUnitor_hom]
+  mul_smul := by
+    simp [MonObj.comp_mul, MonObj.mul_comp, GrpObj.comp_inv, MonObj.mul_eq_mul,
+      _root_.mul_assoc]
+
+/-- The action morphism of the two-sided action is `(k, x) ↦ f₁(k) * x * f₂(k)⁻¹`. -/
+@[simp]
+theorem twoSided_smul {K : C} [MonObj K] (f₁ f₂ : K ⟶ G) [IsMonHom f₁] [IsMonHom f₂] :
+    letI := twoSided f₁ f₂
+    γ[K,G] = (fst K G ≫ f₁) * snd K G * (fst K G ≫ f₂)⁻¹ :=
+  (rfl)
+
+/-- On points, the two-sided action through `f₁` and `f₂` takes `(k, x)` to
+`f₁(k) * x * f₂(k)⁻¹`. -/
+theorem smul_twoSided {K : C} [MonObj K] (f₁ f₂ : K ⟶ G) [IsMonHom f₁] [IsMonHom f₂]
+    {T : C} (k : T ⟶ K) (x : T ⟶ G) :
+    letI := twoSided f₁ f₂
+    k • x = (k ≫ f₁) * x * (k ≫ f₂)⁻¹ := by
+  let := twoSided f₁ f₂
+  rw [Hom.smul_def, twoSided_smul]
+  simp only [MonObj.comp_mul, GrpObj.comp_inv, lift_snd, lift_fst_assoc]
 
 end ModObj
 

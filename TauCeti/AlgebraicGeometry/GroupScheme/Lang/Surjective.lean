@@ -55,8 +55,8 @@ Lang map is zero.
 ## References
 
 * S. Lang, *Algebraic groups over finite fields*, Amer. J. Math. 78 (1956), 555–563.
-* J. S. Milne, *Algebraic Groups*, Cambridge Stud. Adv. Math. 170 (2017), Theorem 16.1 (Lang's
-  theorem for algebraic groups over a finite field).
+* J. S. Milne, *Algebraic Groups*, Cambridge Stud. Adv. Math. 170 (2017), Theorem 17.96
+  (Lang's theorem).
 * G. Laumon, *Transformation de Fourier, constantes d'équations fonctionnelles et conjecture de
   Weil*, Publ. Math. IHÉS 65 (1987), §1.1.3 (the Lang torsor and the character sheaves built from
   it).
@@ -80,9 +80,9 @@ surjective, where `F` is the `q`-power Frobenius. -/
 theorem surjective_qPowerFrobeniusCommGrpHom_comp_sub_id [LocallyOfFinitePresentation G.X.hom]
     [GeometricallyConnected G.X.hom] (ψ : G ⟶ G) :
     Surjective (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G).hom.hom.hom.left := by
-  have h := comp_qPowerFrobeniusCommGrpHom_comp_sub_id_hom_hom_hom k a ha ψ (𝟙 G.X)
-  rw [Category.id_comp, Category.id_comp, div_eq_inv_mul] at h
-  rw [h]
+  rw [qPowerFrobeniusCommGrpHom_comp_sub_id_hom_hom_hom]
+  -- The underlying object of `(CommGrp.forget₂Grp _).obj G` is `G.X`, and the underlying morphism
+  -- of `(CommGrp.forget₂Grp _).map ψ` is that of `ψ`, by definition of the forgetful functor.
   have : LocallyOfFinitePresentation ((CommGrp.forget₂Grp _).obj G).X.hom :=
     inferInstanceAs (LocallyOfFinitePresentation G.X.hom)
   have : GeometricallyConnected ((CommGrp.forget₂Grp _).obj G).X.hom :=

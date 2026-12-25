@@ -9,10 +9,8 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Basic
 import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Grp
 public import TauCeti.AlgebraicGeometry.Morphisms.Etale.FormallyEtale
 import TauCeti.AlgebraicGeometry.Frobenius.FixedPoints
-import TauCeti.AlgebraicGeometry.Frobenius.Thickening
 import TauCeti.AlgebraicGeometry.GroupScheme.Etale
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Colimits
-import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Basic
@@ -58,24 +56,23 @@ endomorphism `F ≫ ψ − id` of `G` is formally étale, without any finiteness
 theorem formallyEtale_qPowerFrobeniusCommGrpHom_comp_sub_id (ψ : G ⟶ G) :
     AlgebraicGeometry.FormallyEtale
       (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G).hom.hom.hom.left := by
-  have h := comp_qPowerFrobeniusCommGrpHom_comp_sub_id_hom_hom_hom k a ha ψ (𝟙 G.X)
-  rw [Category.id_comp, Category.id_comp, div_eq_inv_mul] at h
-  rw [h]
-  exact formallyEtale_inv_mul_comp_qPowerFrobeniusOver k a ha ((CommGrp.forget₂Grp _).obj G)
-    ((CommGrp.forget₂Grp _).map ψ)
+  rw [qPowerFrobeniusCommGrpHom_comp_sub_id_hom_hom_hom]
+  -- The underlying object of `(CommGrp.forget₂Grp _).obj G` is `G.X`, with the same group
+  -- structure, by definition of the forgetful functor.
+  exact formallyEtale_inv_mul_qPowerFrobeniusOver_comp k a ha ((CommGrp.forget₂Grp _).obj G)
+    ψ.hom.hom.hom
 
 /-- For every endomorphism `ψ` of a commutative group scheme `G` locally of finite presentation
 over a finite field, the endomorphism `F ≫ ψ − id` of `G` is étale, where `F` is the `q`-power
 Frobenius. -/
 theorem etale_qPowerFrobeniusCommGrpHom_comp_sub_id [LocallyOfFinitePresentation G.X.hom]
     (ψ : G ⟶ G) : Etale (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G).hom.hom.hom.left := by
-  let L := (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G).hom.hom.hom
-  have : LocallyOfFinitePresentation (L.left ≫ G.X.hom) := by
-    rw [Over.w L]
-    infer_instance
-  have := locallyOfFinitePresentation_of_comp L.left G.X.hom
-  have := formallyEtale_qPowerFrobeniusCommGrpHom_comp_sub_id k a ha G ψ
-  exact AlgebraicGeometry.etale_of_formallyEtale L.left
+  rw [qPowerFrobeniusCommGrpHom_comp_sub_id_hom_hom_hom]
+  -- As above, the underlying object of `(CommGrp.forget₂Grp _).obj G` is `G.X` by definition.
+  have : LocallyOfFinitePresentation ((CommGrp.forget₂Grp _).obj G).X.hom :=
+    inferInstanceAs (LocallyOfFinitePresentation G.X.hom)
+  exact etale_inv_mul_qPowerFrobeniusOver_comp k a ha ((CommGrp.forget₂Grp _).obj G)
+    ψ.hom.hom.hom
 
 /-- The Lang map of any commutative group scheme over a finite field is formally étale, without
 any finiteness assumption on the group scheme. -/

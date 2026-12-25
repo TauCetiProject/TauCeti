@@ -12,14 +12,15 @@ public import Mathlib.CategoryTheory.Monoidal.Grp
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.Surjective.AlgClosed
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Universally open homomorphisms onto geometrically connected group schemes
 
-Let `φ : G ⟶ H` be a homomorphism of group schemes locally of finite type over a field `k`, with
-`H` geometrically connected. If `φ` is universally open, for instance flat and locally of finite
-presentation, then `φ` is surjective.
+Let `φ : G ⟶ H` be a homomorphism of group schemes over a field `k`, with `H` geometrically
+connected and locally of finite type. If `φ` is universally open, for instance flat and locally of
+finite presentation, then `φ` is surjective.
 
 The base change of `φ` to an algebraic closure `K` of `k` is open onto the connected group scheme
 `H_K`, hence surjective (`TauCeti.GroupScheme.surjective_of_isOpen_range`), and surjectivity
@@ -30,12 +31,12 @@ This applies to the Lang map of a commutative group scheme over a finite field, 
 ## Main results
 
 * `TauCeti.GroupScheme.surjective_of_universallyOpen`: a universally open homomorphism of group
-  schemes locally of finite type over a field onto a geometrically connected one is surjective.
+  schemes over a field onto a geometrically connected one locally of finite type is surjective.
 
 ## References
 
-* J. S. Milne, *Algebraic Groups*, Cambridge Stud. Adv. Math. 170 (2017), the proof of
-  Theorem 16.1.
+* J. S. Milne, *Algebraic Groups*, Cambridge Stud. Adv. Math. 170 (2017), Theorem 17.96
+  (Lang's theorem).
 -/
 
 public section
@@ -47,11 +48,11 @@ namespace TauCeti.GroupScheme
 universe u
 
 /-- **A universally open homomorphism onto a geometrically connected group scheme is
-surjective.** Let `φ : G ⟶ H` be a homomorphism of group schemes locally of finite type over a
-field `k`, with `H` geometrically connected. If `φ` is universally open, for instance flat and
-locally of finite presentation, then `φ` is surjective. -/
+surjective.** Let `φ : G ⟶ H` be a homomorphism of group schemes over a field `k`, with `H`
+geometrically connected and locally of finite type. If `φ` is universally open, for instance flat
+and locally of finite presentation, then `φ` is surjective. -/
 theorem surjective_of_universallyOpen {k : Type u} [Field k]
-    {G H : Grp (Over (Spec (CommRingCat.of k)))} (φ : G ⟶ H) [LocallyOfFiniteType G.X.hom]
+    {G H : Grp (Over (Spec (CommRingCat.of k)))} (φ : G ⟶ H)
     [LocallyOfFiniteType H.X.hom] [GeometricallyConnected H.X.hom]
     [UniversallyOpen φ.hom.hom.left] : Surjective φ.hom.hom.left := by
   let f := φ.hom.hom
@@ -72,11 +73,11 @@ theorem surjective_of_universallyOpen {k : Type u} [Field k]
   have : ConnectedSpace ((Over.pullback s).mapGrp.obj H).X.left :=
     GeometricallyConnected.geometrically_connectedSpace (f := H.X.hom) s _ _
       (IsPullback.of_hasPullback H.X.hom s)
+  have : LocallyOfFiniteType ((Over.pullback s).mapGrp.obj H).X.hom :=
+    inferInstanceAs (LocallyOfFiniteType (pullback.snd H.X.hom s))
   have : Surjective fK := surjective_of_isOpen_range (K := K) φK.hom.hom hopen.isOpen_range
-  -- Surjectivity descends along the surjective base change `H_K ⟶ H`.
-  have : Surjective s := ⟨fun x ↦ ⟨IsLocalRing.closedPoint K, Subsingleton.elim _ _⟩⟩
-  have : Surjective (fK ≫ pullback.fst H.X.hom s) := inferInstance
-  rw [hsq.w] at this
-  exact Surjective.of_comp (pullback.fst G.X.hom s) f.left
+  -- Surjectivity descends along the faithfully flat base change `H_K ⟶ H`.
+  exact MorphismProperty.of_isPullback_of_surjective_of_flat_of_quasiCompact (P := @Surjective)
+    hsq this
 
 end TauCeti.GroupScheme

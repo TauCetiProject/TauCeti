@@ -58,6 +58,8 @@ proved in `TauCeti.AlgebraicGeometry.GroupScheme.Lang.Surjective`.
 
 * `TauCeti.GroupScheme.comp_qPowerFrobeniusCommGrpHom_comp_sub_id_hom_hom_hom`: on a point
   `z : T ⟶ G`, the endomorphism `F ≫ ψ − id` is `(F_T ≫ z ≫ ψ) / z`.
+* `TauCeti.GroupScheme.qPowerFrobeniusCommGrpHom_comp_sub_id_hom_hom_hom`: the endomorphism
+  `F ≫ ψ − id` is `g ↦ g⁻¹ · ψ (F g)` as a morphism of schemes.
 * `TauCeti.GroupScheme.comp_langMap_hom_hom_hom`: on a point `x : T ⟶ G`, the Lang map is
   `(F_T ≫ x) / x`.
 * `TauCeti.GroupScheme.langMap_naturality`: homomorphisms of commutative group schemes commute with
@@ -132,6 +134,14 @@ theorem comp_qPowerFrobeniusCommGrpHom_comp_sub_id_hom_hom_hom (ψ : G ⟶ G)
     z ≫ (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G).hom.hom.hom =
       (qPowerFrobeniusOver k a ha T ≫ z ≫ ψ.hom.hom.hom) / z := by
   simp [GrpObj.comp_div, reassoc_of% comp_qPowerFrobeniusOver]
+
+/-- The morphism of schemes underlying the endomorphism `F ≫ ψ − id` of a commutative group scheme
+is `g ↦ g⁻¹ · ψ (F g)`, the form of the Lang map for group schemes which need not be commutative. -/
+theorem qPowerFrobeniusCommGrpHom_comp_sub_id_hom_hom_hom (ψ : G ⟶ G) :
+    (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G).hom.hom.hom =
+      (𝟙 G.X)⁻¹ * (qPowerFrobeniusOver k a ha G.X ≫ ψ.hom.hom.hom) := by
+  simpa only [Category.id_comp, div_eq_inv_mul] using
+    comp_qPowerFrobeniusCommGrpHom_comp_sub_id_hom_hom_hom k a ha ψ (𝟙 G.X)
 
 /-- **The Lang map on points.** For a point `x : T ⟶ G` over `k`, the Lang map sends `x` to the
 quotient of `F_T ≫ x` by `x`, where `F_T` is the `q`-power Frobenius of `T`. -/
