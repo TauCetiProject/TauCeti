@@ -69,7 +69,8 @@ theorem convolution_abs_pow_finrank_smul_dilate_apply_of_eq [CompleteSpace F] {�
   · have hφ0 : φ = 0 := by
       ext y
       by_contra hy
-      have hy' := mem_ball_zero_iff.1 (hφ hy)
+      rw [FunLike.coe_zero, Pi.zero_apply] at hy
+      have hy' := mem_ball_zero_iff.1 (hφ (Function.mem_support.2 hy))
       linarith [norm_nonneg y]
     rw [hφ0]
     have hz : ⇑(|c ^ finrank ℝ E| • (0 : 𝓢(E, 𝕜)).dilate hc) = 0 := by

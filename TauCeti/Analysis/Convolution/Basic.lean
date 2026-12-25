@@ -367,16 +367,13 @@ function bounded everywhere by `‖K‖₁ * M`. -/
 theorem norm_convolution_lsmul_le_integral_norm_mul_of_ae_norm_le (hK : Integrable K μ)
     {f : G → F} {M : ℝ} (hM : ∀ᵐ y ∂μ, ‖f y‖ ≤ M) (x : G) :
     ‖(K ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] f) x‖ ≤ (∫ y, ‖K y‖ ∂μ) * M := by
-  have hae : ∀ᵐ t ∂μ, ‖f (x - t)‖ ≤ M :=
-    (μ.measurePreserving_sub_left x).quasiMeasurePreserving.ae hM
-  rw [convolution_def]
-  simp only [ContinuousLinearMap.lsmul_apply]
-  calc
-    ‖∫ t, K t • f (x - t) ∂μ‖ ≤ ∫ t, ‖K t‖ * M ∂μ :=
-      norm_integral_le_of_norm_le (hK.norm.mul_const M)
-        (hae.mono fun t ht ↦
-          (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left ht (norm_nonneg _)))
-    _ = (∫ t, ‖K t‖ ∂μ) * M := integral_mul_const _ _
+  rcases lt_or_ge M 0 with hM0 | hM0
+  · have hμ : μ = 0 := by
+      rw [← ae_eq_bot, ← Filter.eventually_false_iff_eq_bot]
+      exact hM.mono fun y hy ↦ absurd (hy.trans_lt hM0) (norm_nonneg _).not_gt
+    simp [convolution_def, hμ]
+  · exact (norm_convolution_le_integral_norm_mul_of_ae_norm_le _ hK hM x).trans
+      (by grw [ContinuousLinearMap.opNorm_lsmul_le, one_mul])
 
 /-- **Convolving an `L^∞` function with an integrable kernel** gives a function bounded
 everywhere by `‖K‖₁ ‖g‖_∞`. Compare Mathlib's `MeasureTheory.eNorm_convolution_le`, the extended
@@ -415,7 +412,7 @@ end Bounded
 
 section MeanZero
 
-variable {𝕜 G F : Type*} [RCLike 𝕜] [NormedAddCommGroup G] [MeasurableSpace G] [MeasurableAdd G]
+variable {𝕜 G F : Type*} [RCLike 𝕜] [SeminormedAddCommGroup G] [MeasurableSpace G] [MeasurableAdd G]
   [MeasurableNeg G] {μ : Measure G} [μ.IsAddLeftInvariant] [μ.IsNegInvariant]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F]
 
