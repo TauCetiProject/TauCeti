@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Geometry.Manifold.Immersion
-public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
+public import TauCeti.Examples.Analysis.Normed.Lp.Diagonal.HarmonicDiagonal
 public import TauCeti.Geometry.Manifold.Sobolev.Map
-import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import TauCeti.Geometry.Manifold.Immersion.Basic
+public import TauCeti.Geometry.Symplectic.Lagrangian.FigureEight
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Sobolev.Map.ChainRule
@@ -28,15 +25,18 @@ concern the two hypotheses, that `ι` is a split immersion and that `f` is conti
   linear left inverse `Prod.fst`, so it is a split immersion
   (`TauCeti.SobolevImmersionCheck.isImmersion_inl`), and it gives the same Sobolev class
   (`TauCeti.SobolevImmersionCheck.isSobolevMap_inl_comp_iff`).
-* The map `(x_j) ↦ (x_j / (j + 1))`, `j ≥ 0`, of `ℓ²` is linear, continuous and injective, but it
-  has no continuous linear left inverse and is not a split immersion at any point
-  (`TauCeti.SobolevImmersionCheck.injective_reciprocal`,
-  `TauCeti.SobolevImmersionCheck.not_hasLeftInverse_reciprocal`,
-  `TauCeti.SobolevImmersionCheck.not_isImmersionAt_reciprocal`).
-* The curve `ι t = (sin t, sin 2t)`, `0 < t < 2π`, is an injective immersion onto a figure eight,
-  and `ι t → ι π` as `t → 0`. Let `f` on `(-1, 1)` be `π` for `t ≤ 0` and `t` for `t > 0`. Then
-  `ι ∘ f` is in `W^{1,p}_loc` for every `p`, while `f` is not continuous, so it is not a Sobolev map
-  (`TauCeti.SobolevImmersionCheck.isSobolevMap_figureEight_comp_jump`,
+* The map `j : (x_n) ↦ (x_n / (n + 1))`, `n ≥ 0`, of `ℓ²` (`TauCeti.Examples.HarmonicDiagonal.j`) is
+  linear, continuous and injective (`TauCeti.Examples.HarmonicDiagonal.injective_j`), but it has no
+  continuous linear left inverse (`TauCeti.Examples.HarmonicDiagonal.not_hasLeftInverse_j`), so it
+  is not a split immersion at any point
+  (`TauCeti.SobolevImmersionCheck.not_isImmersionAt_harmonicDiagonal`).
+* The curve `ι t = (sin t, sin t cos t)`, `0 < t < 2π`, is the figure eight `TauCeti.figureEight`
+  without the parameter `0` of its double point. It is an injective immersion
+  (`TauCeti.SobolevImmersionCheck.injective_slitFigureEight`,
+  `TauCeti.SobolevImmersionCheck.isImmersion_slitFigureEight`), and `ι t → ι π` as `t → 0`. Let `f`
+  on `(-1, 1)` be `π` for `t ≤ 0` and `t` for `t > 0`. Then `ι ∘ f` is in `W^{1,p}_loc` for every
+  `p`, while `f` is not continuous, so it is not a Sobolev map
+  (`TauCeti.SobolevImmersionCheck.isSobolevMap_slitFigureEight_comp_jump`,
   `TauCeti.SobolevImmersionCheck.not_isSobolevMap_jump`).
 -/
 
@@ -48,6 +48,8 @@ open Function MeasureTheory Set TopologicalSpace
 open scoped ContDiff ENNReal Manifold lp
 
 namespace TauCeti.SobolevImmersionCheck
+
+open TauCeti.Examples
 
 variable {p : ℝ≥0∞}
 
@@ -86,126 +88,52 @@ end Inclusion
 
 /-! ### An injective linear map that is not a split immersion -/
 
-section Reciprocal
-
-/-- The bounded sequence `1 / (j + 1)`. -/
-def reciprocalSeq : ℓ^∞(ℕ, ℝ) :=
-  ⟨fun j ↦ 1 / ((j : ℝ) + 1), memℓp_infty ⟨1, by
-    rintro _ ⟨j, rfl⟩
-    dsimp only
-    have hj : (0 : ℝ) < j + 1 := by positivity
-    rw [Real.norm_of_nonneg (by positivity), div_le_one hj]
-    linarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)]⟩⟩
-
-/-- The values of `reciprocalSeq`. -/
-@[simp]
-theorem reciprocalSeq_apply (j : ℕ) : reciprocalSeq j = 1 / ((j : ℝ) + 1) := (rfl)
-
-/-- The continuous linear map `(x_j) ↦ (x_j / (j + 1))` of `ℓ²`. -/
-def reciprocal : ℓ²(ℕ, ℝ) →L[ℝ] ℓ²(ℕ, ℝ) :=
-  lp.diagonalCLM reciprocalSeq
-
-/-- The coordinates of `reciprocal x`. -/
-@[simp]
-theorem reciprocal_apply (x : ℓ²(ℕ, ℝ)) (j : ℕ) : reciprocal x j = 1 / ((j : ℝ) + 1) * x j := by
-  rw [reciprocal, lp.diagonalCLM_apply, reciprocalSeq_apply]
-
-/-- The map `(x_j) ↦ (x_j / (j + 1))` is injective. -/
-theorem injective_reciprocal : Injective reciprocal := fun x y h ↦ lp.ext <| funext fun j ↦ by
-  have hj := congrArg (fun z : ℓ²(ℕ, ℝ) ↦ z j) h
-  simp only [reciprocal_apply] at hj
-  exact mul_left_cancel₀ (by positivity) hj
-
-/-- The map `(x_j) ↦ (x_j / (j + 1))` has no continuous linear left inverse: such an inverse `L`
-sends the `j`-th unit vector divided by `j + 1` to the `j`-th unit vector, so `j + 1 ≤ ‖L‖` for
-every `j`. -/
-theorem not_hasLeftInverse_reciprocal : ¬ reciprocal.HasLeftInverse := by
-  rintro ⟨L, hL⟩
-  obtain ⟨j, hj⟩ := exists_nat_gt ‖L‖
-  have hpos : (0 : ℝ) < j + 1 := by positivity
-  have h := L.le_opNorm (reciprocal (lp.single 2 j 1))
-  rw [hL, reciprocal, lp.diagonalCLM_single, reciprocalSeq_apply, mul_one,
-    lp.norm_single (by norm_num), lp.norm_single (by norm_num), norm_one,
-    Real.norm_of_nonneg (by positivity), mul_one_div, le_div_iff₀ hpos] at h
-  linarith
-
-/-- The map `(x_j) ↦ (x_j / (j + 1))` is not a split immersion at any point. -/
-theorem not_isImmersionAt_reciprocal (x : ℓ²(ℕ, ℝ)) :
-    ¬ Manifold.IsImmersionAt 𝓘(ℝ, ℓ²(ℕ, ℝ)) 𝓘(ℝ, ℓ²(ℕ, ℝ)) 1 reciprocal x := fun h ↦ by
-  rw [(reciprocal.contDiff (n := 1)).contDiffOn.isImmersionAt_iff_hasLeftInverse isOpen_univ
-    (mem_univ x) le_rfl, reciprocal.fderiv] at h
-  exact not_hasLeftInverse_reciprocal h
-
-end Reciprocal
+/-- The map `(x_n) ↦ (x_n / (n + 1))` of `ℓ²` is not a split immersion at any point, since it is
+linear and has no continuous linear left inverse. -/
+theorem not_isImmersionAt_harmonicDiagonal (x : ℓ²(ℕ, ℝ)) :
+    ¬ Manifold.IsImmersionAt 𝓘(ℝ, ℓ²(ℕ, ℝ)) 𝓘(ℝ, ℓ²(ℕ, ℝ)) 1 (HarmonicDiagonal.j ℝ) x := fun h ↦ by
+  rw [((HarmonicDiagonal.j ℝ).contDiff (n := 1)).contDiffOn.isImmersionAt_iff_hasLeftInverse
+    isOpen_univ (mem_univ x) le_rfl, (HarmonicDiagonal.j ℝ).fderiv] at h
+  exact HarmonicDiagonal.not_hasLeftInverse_j h
 
 /-! ### A figure eight and a discontinuous map -/
 
 section FigureEight
 
-/-- The curve `t ↦ (sin t, sin 2t)` in the plane. -/
-def eightCurve (t : ℝ) : EuclideanSpace ℝ (Fin 2) :=
-  !₂[Real.sin t, Real.sin (2 * t)]
+/-- The period `2π` of the figure eight is positive. -/
+local instance : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
 
-/-- The curve `t ↦ (sin t, sin 2t)` is smooth. -/
-theorem contDiff_eightCurve {n : ℕ∞ω} : ContDiff ℝ n eightCurve := by
-  refine contDiff_euclidean.2 fun i ↦ ?_
-  fin_cases i
-  · simpa [eightCurve] using Real.contDiff_sin
-  · simpa [eightCurve, comp_def] using
-      Real.contDiff_sin.comp (contDiff_const.mul contDiff_id (f := fun _ ↦ (2 : ℝ)))
-
-/-- The interval `(0, 2π)`, the source of the figure eight. -/
+/-- The interval `(0, 2π)`, the source of the figure eight without the parameter `0`. -/
 def eightSource : Opens ℝ := ⟨Ioo 0 (2 * Real.pi), isOpen_Ioo⟩
 
-/-- The figure eight `t ↦ (sin t, sin 2t)`, `0 < t < 2π`. -/
-def figureEight (t : eightSource) : EuclideanSpace ℝ (Fin 2) := eightCurve t
+/-- The figure eight `t ↦ (sin t, sin t cos t)` on `0 < t < 2π`: the closed curve
+`TauCeti.figureEight` without the parameter `0`, one of the two parameters of its double point. -/
+def slitFigureEight (t : eightSource) : ℝ × ℝ := figureEight ((t : ℝ) : AddCircle (2 * Real.pi))
 
-/-- The figure eight is injective. -/
-theorem injective_figureEight : Injective figureEight := by
-  rintro ⟨s, hs0, hs⟩ ⟨t, ht0, ht⟩ h
-  have h0 : Real.sin s = Real.sin t := by
-    simpa [figureEight, eightCurve] using congrArg (fun v ↦ v 0) h
-  have h1 : Real.sin (2 * s) = Real.sin (2 * t) := by
-    simpa [figureEight, eightCurve] using congrArg (fun v ↦ v 1) h
+/-- The figure eight on `(0, 2π)` is injective: the double point of the closed curve has the
+parameters `0` and `π`, and only `π` is in `(0, 2π)`. -/
+theorem injective_slitFigureEight : Injective slitFigureEight := by
+  have hinj {s t : ℝ} (hs : s ∈ Ioo 0 (2 * Real.pi)) (ht : t ∈ Ico 0 (2 * Real.pi))
+      (h : (s : AddCircle (2 * Real.pi)) = t) : s = t :=
+    AddCircle.injOn_coe_Ico (2 * Real.pi) 0 (by simpa using Ioo_subset_Ico_self hs)
+      (by simpa using ht) h
+  -- A parameter in `(0, 2π)` of the double point is `π`.
+  have hpi {s : ℝ} (hs : s ∈ Ioo 0 (2 * Real.pi)) (h : (s : AddCircle (2 * Real.pi)) ∈
+      ({0, ((Real.pi : ℝ) : AddCircle (2 * Real.pi))} : Set _)) : s = Real.pi := by
+    rcases h with h | h
+    · exact absurd (hinj hs ⟨le_rfl, Real.two_pi_pos⟩ h) hs.1.ne'
+    · exact hinj hs ⟨Real.pi_pos.le, by linarith [Real.pi_pos]⟩ h
+  rintro ⟨s, hs⟩ ⟨t, ht⟩ h
   refine Subtype.ext ?_
-  rw [Real.sin_two_mul, Real.sin_two_mul, h0] at h1
-  -- Where `sin t ≠ 0` the cosines agree too, so `s` and `t` differ by a multiple of `2π`.
-  by_cases hz : Real.sin t = 0
-  · -- The only zero of the sine in `(0, 2π)` is `π`.
-    have key (r : ℝ) (hr0 : 0 < r) (hr : r < 2 * Real.pi) (hsin : Real.sin r = 0) :
-        r = Real.pi := by
-      have h' : Real.sin (r - Real.pi) = 0 := by rw [Real.sin_sub_pi, hsin, neg_zero]
-      linarith [(Real.sin_eq_zero_iff_of_lt_of_lt (by linarith) (by linarith)).1 h']
-    exact (key s hs0 hs (h0.trans hz)).trans (key t ht0 ht hz).symm
-  · have hcos : Real.cos s = Real.cos t := mul_left_cancel₀ (mul_ne_zero two_ne_zero hz) h1
-    have hone : Real.cos (s - t) = 1 := by
-      rw [Real.cos_sub, h0, hcos, ← sq, ← sq, Real.cos_sq_add_sin_sq]
-    linarith [(Real.cos_eq_one_iff_of_lt_of_lt (by linarith) (by linarith)).1 hone]
+  rcases figureEight_eq_figureEight_iff.1 h with h | ⟨h₁, h₂⟩
+  · exact hinj hs (Ioo_subset_Ico_self ht) h
+  · exact (hpi hs h₁).trans (hpi ht h₂).symm
 
-/-- The figure eight is a split immersion. -/
-theorem isImmersionAt_figureEight (t : eightSource) :
-    Manifold.IsImmersionAt 𝓘(ℝ) 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) 1 figureEight t := by
-  have h : Manifold.IsImmersionAt 𝓘(ℝ) 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) 1 eightCurve t := by
-    rw [contDiff_eightCurve.contDiffOn.isImmersionAt_iff_injective_fderiv isOpen_univ
-      (mem_univ _) le_rfl, injective_iff_map_eq_zero]
-    intro v hv
-    have hd := (contDiff_eightCurve (n := 1)).differentiable one_ne_zero (t : ℝ)
-    have h0 : HasDerivAt (fun s ↦ eightCurve s 0) (Real.cos t) t := by
-      simpa [eightCurve] using Real.hasDerivAt_sin (t : ℝ)
-    have h1 : HasDerivAt (fun s ↦ eightCurve s 1) (Real.cos (2 * t) * 2) t := by
-      simpa [eightCurve] using ((hasDerivAt_id (t : ℝ)).const_mul 2).sin
-    have e0 := ((EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2)).hasFDerivAt.comp _
-      hd.hasFDerivAt).unique h0.hasFDerivAt
-    have e1 := ((EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)).hasFDerivAt.comp _
-      hd.hasFDerivAt).unique h1.hasFDerivAt
-    have c0 : v * Real.cos t = 0 := by
-      simpa [hv] using (DFunLike.congr_fun e0 v).symm
-    have c1 : v * (Real.cos (2 * t) * 2) = 0 := by
-      simpa [hv] using (DFunLike.congr_fun e1 v).symm
-    -- `cos t` and `cos 2t = 2 cos² t - 1` do not vanish together.
-    rw [Real.cos_two_mul] at c1
-    linear_combination 2 * Real.cos t * c0 - c1 / 2
-  exact isImmersionAt_comp_subtypeVal_iff.2 h
+/-- The figure eight on `(0, 2π)` is a split immersion. -/
+theorem isImmersion_slitFigureEight :
+    Manifold.IsImmersion 𝓘(ℝ) 𝓘(ℝ, ℝ × ℝ) ∞ slitFigureEight :=
+  isImmersion_comp_subtypeVal_iff.2 fun t _ ↦ (isImmersion_comp_isLocalDiffeomorph
+    (AddCircle.isLocalDiffeomorph_coe (2 * Real.pi) ∞) isImmersion_figureEight).isImmersionAt t
 
 /-- The interval `(-1, 1)`. -/
 def jumpSource : Opens ℝ := ⟨Ioo (-1) 1, isOpen_Ioo⟩
@@ -215,21 +143,25 @@ def jump (t : jumpSource) : eightSource :=
   if h : (t : ℝ) ≤ 0 then ⟨Real.pi, Real.pi_pos, by linarith [Real.pi_pos]⟩
   else ⟨t, not_le.1 h, by linarith [t.property.2, Real.two_le_pi]⟩
 
-/-- The figure eight along `jump` is the curve `t ↦ (sin t, sin 2t)` along `max t 0`. -/
-theorem figureEight_comp_jump :
-    figureEight ∘ jump = (fun t : ℝ ↦ eightCurve (max t 0)) ∘ ((↑) : jumpSource → ℝ) := by
+/-- The figure eight along `jump` is the closed curve `TauCeti.figureEight` along `max t 0`. -/
+theorem slitFigureEight_comp_jump :
+    slitFigureEight ∘ jump =
+      (fun t : ℝ ↦ figureEight ((max t 0 : ℝ) : AddCircle (2 * Real.pi))) ∘
+        ((↑) : jumpSource → ℝ) := by
   funext t
   by_cases h : (t : ℝ) ≤ 0
-  · simp [figureEight, jump, h, eightCurve]
-  · simp [figureEight, jump, h, (not_le.1 h).le]
+  · simp [slitFigureEight, jump, h]
+  · simp [slitFigureEight, jump, h, (not_le.1 h).le]
 
 /-- The composite of `jump` with the figure eight is in `W^{1,p}_loc` for every `p`. -/
-theorem isSobolevMap_figureEight_comp_jump :
-    IsSobolevMap 𝓘(ℝ) 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) p (figureEight ∘ jump) := by
-  have h : LocallyLipschitz fun t : ℝ ↦ eightCurve (max t 0) :=
-    (contDiff_eightCurve (n := 1)).locallyLipschitz.comp
-      (LipschitzWith.id.max_const 0).locallyLipschitz
-  rw [figureEight_comp_jump, isSobolevMap_iff_memW1pLocM, memW1pLocM_opens_iff]
+theorem isSobolevMap_slitFigureEight_comp_jump :
+    IsSobolevMap 𝓘(ℝ) 𝓘(ℝ, ℝ × ℝ) p (slitFigureEight ∘ jump) := by
+  have hsmooth : ContDiff ℝ ∞ fun t : ℝ ↦ figureEight (t : AddCircle (2 * Real.pi)) :=
+    (contMDiff_figureEight.comp (AddCircle.contMDiff_coe _ ∞)).contDiff
+  have h : LocallyLipschitz fun t : ℝ ↦
+      figureEight ((max t 0 : ℝ) : AddCircle (2 * Real.pi)) :=
+    (hsmooth.of_le (by simp)).locallyLipschitz.comp (LipschitzWith.id.max_const 0).locallyLipschitz
+  rw [slitFigureEight_comp_jump, isSobolevMap_iff_memW1pLocM, memW1pLocM_opens_iff]
   exact ⟨h.continuous.comp continuous_subtypeVal, h.locallyLipschitzOn.memW1pLoc⟩
 
 /-- The map `jump` is not continuous. -/
