@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.IsotropicFlag.Basic
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
+import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
 
 /-!
 # The antidiagonal symplectic form
@@ -68,6 +69,8 @@ Everything holds over an arbitrary commutative ring, including characteristic `2
 * `TauCeti.JAntidiag_eq_neg_submatrix_flagOrder`: `Q` is `-JFin` permuted by the flag order.
 * `TauCeti.transpose_mul_JAntidiag_mul_self_iff` and `TauCeti.mul_JAntidiag_mul_transpose_iff`: a
   matrix preserves `Q` exactly when its reindexing lies in `Matrix.symplecticGroup`.
+* `TauCeti.transpose_mul_JAntidiag_mul_of_mul_JAntidiag_mul_transpose`: an invertible matrix
+  scaling `Q` in the row form `g Q gᵀ = c • Q` scales it in the column form `gᵀ Q g = c • Q`.
 * `TauCeti.GLSymplecticFin.mem_iff_JAntidiag`: membership in `GLSymplecticFin` is preservation of
   `Q` after the flag-order reindexing.
 * `TauCeti.isPerfPair_toBilin'_JAntidiag` and `TauCeti.isAlt_toBilin'_JAntidiag`: the antidiagonal
@@ -307,6 +310,35 @@ theorem mul_JAntidiag_mul_transpose_iff {g : Matrix (Fin (m + m)) (Fin (m + m)) 
       g.submatrix (antidiagEquiv m) (antidiagEquiv m) ∈ symplecticGroup (Fin m) R := by
   rw [← SymplecticGroup.transpose_mem_iff, transpose_submatrix,
     ← transpose_mul_JAntidiag_mul_self_iff, transpose_transpose]
+
+/-- **A matrix scaling the antidiagonal form scales it in the column form too.** If `N` is a left
+inverse of `g` and `g Q gᵀ = c • Q`, then also `gᵀ Q g = c • Q`, for every scalar `c`. For `c = 1`
+this is the agreement of `TauCeti.mul_JAntidiag_mul_transpose_iff` with
+`TauCeti.transpose_mul_JAntidiag_mul_self_iff`. -/
+theorem transpose_mul_JAntidiag_mul_of_mul_JAntidiag_mul_transpose
+    {g N : Matrix (Fin (m + m)) (Fin (m + m)) R} (hNg : N * g = 1) {c : R}
+    (h : g * JAntidiag m R * gᵀ = c • JAntidiag m R) :
+    gᵀ * JAntidiag m R * g = c • JAntidiag m R := by
+  set e := antidiagEquiv m
+  have hs (A : Matrix (Fin (m + m)) (Fin (m + m)) R) :
+      (c • A).submatrix e e = c • A.submatrix e e :=
+    (rfl)
+  -- transport both forms to Mathlib's coordinates, where `Q` becomes `-Matrix.J`
+  have hrow : g.submatrix e e * -J (Fin m) R * (g.submatrix e e)ᵀ =
+      (g * JAntidiag m R * gᵀ).submatrix e e := by
+    rw [← JAntidiag_submatrix_antidiagEquiv, transpose_submatrix, submatrix_mul_equiv,
+      submatrix_mul_equiv]
+  have hcol : (g.submatrix e e)ᵀ * -J (Fin m) R * g.submatrix e e =
+      (gᵀ * JAntidiag m R * g).submatrix e e := by
+    rw [← JAntidiag_submatrix_antidiagEquiv, transpose_submatrix, submatrix_mul_equiv,
+      submatrix_mul_equiv]
+  rw [h, hs, JAntidiag_submatrix_antidiagEquiv, Matrix.mul_neg, Matrix.neg_mul,
+    smul_neg, neg_inj] at hrow
+  have hNg' : N.submatrix e e * g.submatrix e e = 1 := by
+    rw [submatrix_mul_equiv, hNg, submatrix_one_equiv]
+  rw [Matrix.mul_neg, Matrix.neg_mul, transpose_mul_J_mul_of_mul_J_mul_transpose hNg' hrow,
+    ← smul_neg, ← JAntidiag_submatrix_antidiagEquiv, ← hs] at hcol
+  exact ((reindex e.symm e.symm).injective hcol).symm
 
 /-- **The `Fin`-indexed symplectic group in antidiagonal coordinates.** An invertible matrix lies
 in `TauCeti.GLSymplecticFin` exactly when its reindexing by the self-dual flag order preserves the
