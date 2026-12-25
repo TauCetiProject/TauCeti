@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Alternating
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.DoubleDual
+public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Differential
+import TauCeti.Geometry.Manifold.MFDeriv.Localized
+import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
 # Multivector fields
@@ -29,6 +32,11 @@ alternating map `α ↦ α v` of one covector, and in finite dimension every suc
 unique `v` (`TauCeti.MultivectorField.degreeOneEquiv`). The wedge of two vector fields `X`, `Y`
 takes two covectors `α`, `β` to the determinant `α(X) β(Y) - β(X) α(Y)`, by
 `ContMDiffSection.wedge_apply_one_one` and `TauCeti.MultivectorField.degreeOneEquiv_symm_apply`.
+
+On a finite-dimensional Hausdorff manifold, a multivector field is determined by its values on
+differentials of smooth functions
+(`TauCeti.MultivectorField.eq_of_evalAlternating_mvfderivDerivation_eq`), and a multivector field of
+degree above the dimension vanishes (`TauCeti.MultivectorField.eq_zero_of_finrank_lt`).
 
 ## References
 
@@ -88,12 +96,27 @@ theorem apply_degreeOneEquiv_apply (P : MultivectorField I M 1) (x : M)
 `k` covectors at a point are linearly dependent. -/
 theorem eq_zero_of_finrank_lt {k : ℕ} (P : MultivectorField I M k)
     (hk : Module.finrank ℝ E < k) : P = 0 := by
+  ext x : 1
+  exact (P x).eq_zero_of_finrank_lt (by
+    rwa [Fintype.card_fin, LinearMap.toContinuousLinearMap.symm.finrank_eq,
+      Subspace.dual_finrank_eq])
+
+end MultivectorField
+
+namespace MultivectorField
+
+variable [FiniteDimensional ℝ E] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
+  [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+
+/-- On a Hausdorff manifold, a multivector field is determined by its values on differentials of
+smooth functions: any covectors at a point are the differentials there of smooth functions. -/
+theorem eq_of_evalAlternating_mvfderivDerivation_eq {k : ℕ} {P Q : MultivectorField I M k}
+    (h : ∀ f : Fin k → C^∞⟮I, M; ℝ⟯, P.evalAlternating (fun i ↦ mvfderivDerivation I M (f i)) =
+      Q.evalAlternating (fun i ↦ mvfderivDerivation I M (f i))) : P = Q := by
   ext x v
-  refine (P x).toAlternatingMap.map_linearDependent v fun hv ↦ ?_
-  have := hv.fintype_card_le_finrank
-  rw [Fintype.card_fin, LinearMap.toContinuousLinearMap.symm.finrank_eq,
-    Subspace.dual_finrank_eq] at this
-  exact absurd hk (not_lt.2 this)
+  choose f _ hf using fun i ↦ exists_contMDiffMap_mvfderiv_eq (I := I) x (0 : ℝ) (v i)
+  have hv : v = fun i ↦ mvfderivDerivation I M (f i) x := funext fun i ↦ by simp [hf]
+  rw [hv, ← ContMDiffSection.evalAlternating_apply, ← ContMDiffSection.evalAlternating_apply, h]
 
 end MultivectorField
 

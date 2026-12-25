@@ -16,8 +16,8 @@ import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 A smooth bivector field `π` on a real manifold `M`, a degree-two `TauCeti.MultivectorField`,
 defines the bracket `{f, g} = π(df, dg)` of smooth functions
-(`TauCeti.MultivectorField.poissonBracket`), the alternating biderivation of
-Crainic–Fernandes–Marcut, equation (2.3).
+(`TauCeti.MultivectorField.poissonBracket`, `TauCeti.MultivectorField.poissonBracket_def`), the
+alternating biderivation of Crainic–Fernandes–Marcut, equation (2.3).
 
 The bracket is antisymmetric (`TauCeti.MultivectorField.poissonBracket_skew`), `ℝ`-bilinear, and a
 derivation in each argument: `{f, ·}` is a Mathlib `Derivation`
@@ -70,6 +70,12 @@ local notation "𝔛" => Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯
 /-- The bracket `{f, g} = π(df, dg)` of two smooth functions defined by a bivector field `π`. -/
 def poissonBracket (π : MultivectorField I M 2) (f g : C^∞⟮I, M; ℝ⟯) : C^∞⟮I, M; ℝ⟯ :=
   π.evalAlternating ![mvfderivDerivation I M f, mvfderivDerivation I M g]
+
+/-- The bracket `{f, g}` is the bivector field evaluated on the differentials `df` and `dg`. -/
+theorem poissonBracket_def (π : MultivectorField I M 2) (f g : C^∞⟮I, M; ℝ⟯) :
+    π.poissonBracket f g =
+      π.evalAlternating ![mvfderivDerivation I M f, mvfderivDerivation I M g] :=
+  (rfl)
 
 /-- The bracket `{f, g}` at `x` is `π` evaluated on the differentials of `f` and `g` at `x`. -/
 @[simp]
