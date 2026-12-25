@@ -643,9 +643,12 @@ differentiable at `y₀` with derivative `(T', W')`, `T' ≠ 0`, that passes thr
 below the graph, then the upper right Dini derivative of `f` at `T y₀` is at least the slope
 `W' / T'` of the curve. -/
 theorem div_le_upperRightDini_of_curve {f T W : ℝ → ℝ} {y₀ T' W' : ℝ} {l : Filter ℝ} [l.NeBot]
-    (hl : l ≤ 𝓝[≠] y₀) (hT : HasDerivAt T T' y₀) (hW : HasDerivAt W W' y₀) (hT' : T' ≠ 0)
+    (hl : l ≤ 𝓝 y₀) (hT : HasDerivAt T T' y₀) (hW : HasDerivAt W W' y₀) (hT' : T' ≠ 0)
     (h₀ : f (T y₀) = W y₀) (hlt : ∀ᶠ y in l, T y₀ < T y) (hle : ∀ᶠ y in l, W y ≤ f (T y)) :
     ((W' / T' : ℝ) : EReal) ≤ upperRightDini f (T y₀) := by
+  -- `T y₀ < T y` along `l`, so `l` avoids `y₀`.
+  replace hl : l ≤ 𝓝[≠] y₀ :=
+    le_inf hl (le_principal_iff.2 (hlt.mono fun y hy he ↦ hy.ne (congrArg T he).symm))
   -- The slopes of the secants of the curve tend to `W' / T'`.
   have hlim : Tendsto (fun y ↦ ((slope W y₀ y / slope T y₀ y : ℝ) : EReal)) l
       (𝓝 ((W' / T' : ℝ) : EReal)) :=
@@ -668,7 +671,7 @@ differentiable at `y₀` with derivative `(T', W')`, `T' ≠ 0`, that passes thr
 above the graph, then the lower right Dini derivative of `f` at `T y₀` is at most the slope
 `W' / T'` of the curve. -/
 theorem lowerRightDini_le_div_of_curve {f T W : ℝ → ℝ} {y₀ T' W' : ℝ} {l : Filter ℝ} [l.NeBot]
-    (hl : l ≤ 𝓝[≠] y₀) (hT : HasDerivAt T T' y₀) (hW : HasDerivAt W W' y₀) (hT' : T' ≠ 0)
+    (hl : l ≤ 𝓝 y₀) (hT : HasDerivAt T T' y₀) (hW : HasDerivAt W W' y₀) (hT' : T' ≠ 0)
     (h₀ : f (T y₀) = W y₀) (hlt : ∀ᶠ y in l, T y₀ < T y) (hle : ∀ᶠ y in l, f (T y) ≤ W y) :
     lowerRightDini f (T y₀) ≤ ((W' / T' : ℝ) : EReal) := by
   have h := div_le_upperRightDini_of_curve (f := -f) (W := -W) hl hT hW.neg hT' (by simp [h₀]) hlt

@@ -290,7 +290,7 @@ theorem lowerRightDini_le_verticalImageSlope (x : ℝ) :
   have hd := hF.differentiableAt (h.mk_mem_strip x)
   have hJ : ∀ᶠ y in 𝓝[>] (ψ x), y ∈ J :=
     mem_nhdsWithin_of_mem_nhds (hF.isOpen.mem_nhds (h.mem x))
-  exact Real.lowerRightDini_le_div_of_curve (nhdsWithin_mono _ fun y hy ↦ ne_of_gt hy)
+  exact Real.lowerRightDini_le_div_of_curve nhdsWithin_le_nhds
     (hasDerivAt_fst_slice_right hd) (hasDerivAt_snd_slice_right hd)
     (hF.fderiv_fst_pos _ (h.mk_mem_strip x)).ne' (h.snd_apply x).symm
     ((hJ.and self_mem_nhdsWithin).mono fun y hy ↦ hF.strictMonoOn_fst x (h.mem x) hy.1 hy.2)
@@ -305,7 +305,7 @@ theorem verticalImageSlope_symm_le_upperRightDini (x : ℝ) :
   have hd := hF.differentiableAt_symm (h.mk_mem_strip x)
   have hJ : ∀ᶠ y in 𝓝[<] (ψ x), y ∈ J :=
     mem_nhdsWithin_of_mem_nhds (hF.isOpen.mem_nhds (h.mem x))
-  exact Real.div_le_upperRightDini_of_curve (nhdsWithin_mono _ fun y hy ↦ ne_of_lt hy)
+  exact Real.div_le_upperRightDini_of_curve nhdsWithin_le_nhds
     (hasDerivAt_fst_slice_right hd) (hasDerivAt_snd_slice_right hd)
     (hF.fderiv_symm_fst_ne_zero (h.mk_mem_strip x)) ((h.symm hstrip).snd_apply x).symm
     ((hJ.and self_mem_nhdsWithin).mono fun y hy ↦

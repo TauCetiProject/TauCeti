@@ -276,6 +276,15 @@ theorem nextCollisionPartialDiffeomorph_symm_apply (hχ : ContDiff ℝ (n + 1) �
       (χ.nextParam x.1 (-x.2) - χ.period, -χ.nextTangential x.1 (-x.2)) :=
   (rfl)
 
+/-- The inverse of the next-collision map on the strip, as an open partial homeomorphism, is
+`τ⁻¹ ∘ ι ∘ B ∘ ι`. -/
+@[simp]
+theorem nextCollisionPartialDiffeomorph_toOpenPartialHomeomorph_symm_apply
+    (hχ : ContDiff ℝ (n + 1) χ) (x : ℝ × ℝ) :
+    (χ.nextCollisionPartialDiffeomorph hχ).toOpenPartialHomeomorph.symm x =
+      (χ.nextParam x.1 (-x.2) - χ.period, -χ.nextTangential x.1 (-x.2)) :=
+  (rfl)
+
 /-- The source of the next-collision diffeomorphism is the strip `ℝ × (-1, 1)`. -/
 @[simp]
 theorem nextCollisionPartialDiffeomorph_source (hχ : ContDiff ℝ (n + 1) χ) :
