@@ -14,7 +14,6 @@ import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Sphere
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Projectivization
 import TauCeti.Geometry.Manifold.Projectivization.VectorField
 import TauCeti.Geometry.Manifold.VectorField.GlobalGeneration
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SmoothCokernel
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Holomorphic
 
 /-!
@@ -115,10 +114,9 @@ theorem sobolevL_linearizedCauchyRiemannOperator_surjective
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) :
     Function.Surjective
       ((isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator f J₀ G hf).sobolevL A
-        (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator f J₀ G hf) volume p) := by
-  rw [← IsRealCauchyRiemannOperator.smoothL_surjective_iff_sobolevL_surjective A _ _ hp hp_top,
-    ← linearizedCauchyRiemannSmoothL_def]
-  exact linearizedCauchyRiemannSmoothL_surjective G hf hχ
+        (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator f J₀ G hf) volume p) :=
+  sobolevL_linearizedCauchyRiemannOperator_surjective_of_evalLinearMap_surjective G hχ hf
+    (fun x ↦ evalLinearMap_tangentSpace_surjective (f x)) A hp hp_top
 
 /-- **Holomorphic spheres in `CPⁿ` are regular.** For every holomorphic map `f` from the Riemann
 sphere to `CPⁿ` the linearized operator `D_f` is onto on smooth sections. -/

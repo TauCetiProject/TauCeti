@@ -12,9 +12,9 @@ import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 # Restricting scalars of a smooth bundle map
 
 Let `V₁` and `V₂` be vector bundles over a complete normed field `𝕜'`, with `V₁` of finite rank, on
-a manifold over `𝕜'`, and let `𝕜` be a complete subfield, in the sense of a normed algebra
-structure. A `C^n` family of `𝕜'`-linear maps `Φ x : V₁ x → V₂ x` is also a `C^n` family of
-`𝕜`-linear maps between the underlying bundles over `𝕜`
+a manifold over `𝕜'`, and let `𝕜` be a complete subfield over which `𝕜'` is finite-dimensional, in
+the sense of a normed algebra structure. A `C^n` family of `𝕜'`-linear maps `Φ x : V₁ x → V₂ x` is
+also a `C^n` family of `𝕜`-linear maps between the underlying bundles over `𝕜`
 (`ContMDiffSection.clmRestrictScalars`). In particular a holomorphic map of holomorphic vector
 bundles is a smooth map of the underlying real vector bundles.
 -/

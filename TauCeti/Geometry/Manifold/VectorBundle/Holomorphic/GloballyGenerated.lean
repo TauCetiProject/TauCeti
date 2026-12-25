@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.CauchyRiemann
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.BundleMap
 import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.FiniteDimensional
-import TauCeti.Geometry.Manifold.VectorBundle.Section.FiniteSpan
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SmoothCokernel
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Surjective
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial

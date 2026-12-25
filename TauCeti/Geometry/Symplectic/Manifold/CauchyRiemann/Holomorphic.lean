@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Complex.FiniteCWType
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.CauchyRiemann
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.RestrictScalars
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Operator
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
@@ -16,6 +17,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.GloballyGenerated
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Quotient
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SmoothCokernel
 
 /-!
 # The linearized operator of a holomorphic curve in a complex manifold
@@ -36,7 +38,10 @@ It follows that `f` is regular, that is `D_f` is onto, when `H¹(S, f^* T N) = 0
 (`TauCeti.linearizedCauchyRiemannSmoothL_surjective_of_dbarSmoothL_surjective`). If the holomorphic
 vector fields on `N` take every value at the points of the image of `f`, then `f^* T N` is globally
 generated, so on a closed surface of genus zero `f` is regular
-(`TauCeti.linearizedCauchyRiemannSmoothL_surjective_of_evalLinearMap_surjective`). On any Riemann
+(`TauCeti.linearizedCauchyRiemannSmoothL_surjective_of_evalLinearMap_surjective`), also in the
+Sobolev realizations `W^{1,p} → Lᵖ`, `1 < p < ∞`
+(`TauCeti.sobolevL_linearizedCauchyRiemannOperator_surjective_of_evalLinearMap_surjective`). On any
+Riemann
 surface the same condition at one point `f x` makes the evaluation at `x` of the solutions of
 `D_f ξ = 0` onto (`TauCeti.exists_mem_ker_linearizedCauchyRiemannSmoothL_apply_eq`), which is the
 transversality of evaluation maps needed to match solutions at the nodes of a nodal curve.
@@ -51,7 +56,7 @@ transversality of evaluation maps needed to match solutions at the nodes of a no
 
 public section
 
-open Bundle Filter Module Set
+open Bundle Filter MeasureTheory Module Set
 open scoped ContDiff Manifold Topology TauCeti.ComplexManifold
 
 noncomputable section
@@ -258,31 +263,13 @@ local instance instVectorBundleRealPullbackFiberSurjective :
   VectorBundle.restrictScalars ℝ ℂ G _
 
 omit [FiniteDimensional ℂ E] [T2Space S] in
-/-- A pseudoholomorphic curve in a complex manifold is holomorphic, of class `C^∞` over `ℂ`. -/
-private theorem contMDiff_of_isPseudoholomorphic [CompleteSpace E]
-    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) (ofComplexManifold E N) f) :
-    ContMDiff 𝓘(ℂ) 𝓘(ℂ, E) ∞ f :=
-  have : IsManifold 𝓘(ℂ, E) 1 N := .of_le (n := ∞) (by simp)
-  have : IsManifold 𝓘(ℂ) 1 S := .of_le (n := ∞) (by simp)
-  (isPseudoholomorphic_ofComplexManifold_iff.1 hf).contMDiff
-
-omit [FiniteDimensional ℂ E] [T2Space S] in
 /-- The pullback of the holomorphic tangent bundle along a holomorphic curve is a holomorphic vector
 bundle. -/
 private theorem contMDiffVectorBundle_pullback_tangentSpace [CompleteSpace E]
     (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) (ofComplexManifold E N) f) :
     ContMDiffVectorBundle ∞ E ((f : S → N) *ᵖ (TangentSpace 𝓘(ℂ, E))) 𝓘(ℂ) := by
   have : IsManifold 𝓘(ℂ, E) (∞ + 1) N := by simpa using ‹IsManifold 𝓘(ℂ, E) ∞ N›
-  exact Bundle.Pullback.contMDiffVectorBundle (contMDiff_of_isPseudoholomorphic hf)
-
-/-- A holomorphic vector field on the target, along a holomorphic curve, as a holomorphic section of
-the pullback of the tangent bundle. -/
-private def pullbackVectorField
-    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) (ofComplexManifold E N) f)
-    (X : Cₛ^∞⟮𝓘(ℂ, E); E, (TangentSpace 𝓘(ℂ, E) : N → Type _)⟯) :
-    Cₛ^∞⟮𝓘(ℂ); E, (f : S → N) *ᵖ (TangentSpace 𝓘(ℂ, E))⟯ :=
-  ⟨fun y ↦ X (f y), (Bundle.Pullback.contMDiff_mk_iff f (contMDiff_of_isPseudoholomorphic hf)).2
-    (X.contMDiff.comp (contMDiff_of_isPseudoholomorphic hf))⟩
+  exact Bundle.Pullback.contMDiffVectorBundle hf.contMDiff_ofComplexManifold
 
 /-- If every smooth `(0,1)`-form with values in the pullback `f^*(T N)` of the holomorphic tangent
 bundle along a holomorphic curve `f` is `∂bar` of a smooth section, then the linearized operator
@@ -320,7 +307,8 @@ theorem exists_mem_ker_linearizedCauchyRiemannSmoothL_apply_eq
   obtain ⟨X, hX⟩ := hN w
   rw [ContMDiffSection.evalLinearMap_apply] at hX
   -- The section `y ↦ X (f y)` of `f^* T N` is holomorphic, hence smooth and killed by `∂bar`.
-  let σ := pullbackVectorField hf X
+  let σ : Cₛ^∞⟮𝓘(ℂ); E, (f : S → N) *ᵖ (TangentSpace 𝓘(ℂ, E))⟯ :=
+    X.pullback ⟨f, hf.contMDiff_ofComplexManifold⟩
   have hσ (y : S) : MDifferentiableAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, E))
       (fun y ↦ TotalSpace.mk' E (E := (f : S → N) *ᵖ (TangentSpace 𝓘(ℂ, E))) y (σ y)) y :=
     (σ.contMDiff y).mdifferentiableAt (by simp)
@@ -339,7 +327,7 @@ theorem exists_mem_ker_linearizedCauchyRiemannSmoothL_apply_eq
         ((σℝ.contMDiff y).mdifferentiableAt (by simp)), hzero]
     simp
   · rw [ContMDiffSection.clmApplyLinearMap_apply, ContMDiffSection.clmApply_apply]
-    exact congrArg (pullbackTangentToFiber f G x) hX
+    exact congrArg (pullbackTangentToFiber f G x) ((X.pullback_apply _ x).trans hX)
 
 end Surjective
 
@@ -366,8 +354,29 @@ theorem linearizedCauchyRiemannSmoothL_surjective_of_evalLinearMap_surjective
     (dbarSmoothL_surjective_of_evalLinearMap_surjective hχ fun x v ↦ ?_)
   -- Pull back a holomorphic vector field on `N` with the value `v` at `f x`.
   obtain ⟨X, hX⟩ := hN x v
-  exact ⟨pullbackVectorField hf X, (ContMDiffSection.evalLinearMap_apply x _).trans
-    ((ContMDiffSection.evalLinearMap_apply (f x) X).symm.trans hX)⟩
+  exact ⟨X.pullback ⟨f, hf.contMDiff_ofComplexManifold⟩,
+    (ContMDiffSection.evalLinearMap_apply x _).trans ((X.pullback_apply _ x).trans
+      ((ContMDiffSection.evalLinearMap_apply (f x) X).symm.trans hX))⟩
+
+/-- **Regularity of genus-zero curves from holomorphic vector fields, on Sobolev sections.** Let `f`
+be a holomorphic curve from a compact connected Riemann surface `M` with `χ(M) > 0` into a complex
+manifold `N`. If at every point of the image of `f` the global holomorphic vector fields on `N` take
+every value, then for `1 < p < ∞` the linearized operator
+`D_f : W^{1,p}(M, f^* T N) → Lᵖ(M, Λ^{0,1} ⊗ f^* T N)` is onto. -/
+theorem sobolevL_linearizedCauchyRiemannOperator_surjective_of_evalLinearMap_surjective
+    (hχ : 0 < eulerChar M)
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ M) (ofComplexManifold E N) f)
+    (hN : ∀ x, Function.Surjective (ContMDiffSection.evalLinearMap 𝓘(ℂ, E) E ∞
+      (TangentSpace 𝓘(ℂ, E) : N → Type _) (f x)))
+    (A : FiniteBundleAtlas ℂ M G (pullbackComplexStructure (ofComplexManifold E N) f).Fiber)
+    {p : ENNReal} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    Function.Surjective
+      ((isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator f (ofComplexManifold E N) G
+        hf).sobolevL A (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator f
+          (ofComplexManifold E N) G hf) volume p) := by
+  rw [← IsRealCauchyRiemannOperator.smoothL_surjective_iff_sobolevL_surjective A _ _ hp hp_top,
+    ← linearizedCauchyRiemannSmoothL_def]
+  exact linearizedCauchyRiemannSmoothL_surjective_of_evalLinearMap_surjective G hχ hf hN
 
 end GenusZero
 

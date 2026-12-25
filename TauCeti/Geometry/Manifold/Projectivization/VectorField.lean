@@ -56,8 +56,9 @@ open scoped Classical in
 space given near `x` by homogeneous coordinates `F`, `C^r` at `x`, and let `G` be a map to `𝕜ⁿ⁺¹`
 that is `C^r` at `x`. The vector field along `f` which at `y` is the derivative at `F y` of the
 projection `w ↦ [w]` along `G y` is `C^r` at `x`. -/
-theorem contMDiffAt_mk_mfderivMk {M E H : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
+theorem contMDiffAt_totalSpaceMk_mfderivMk_of_eventually_eq_mk {M E H : Type*}
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+    [TopologicalSpace M] [ChartedSpace H M]
     {f : M → ℙ 𝕜 (Fin (n + 1) → 𝕜)} {F G : M → Fin (n + 1) → 𝕜} {x : M} {r : ℕ∞ω}
     (hF : ContMDiffAt I 𝓘(𝕜, Fin (n + 1) → 𝕜) r F x)
     (hG : ContMDiffAt I 𝓘(𝕜, Fin (n + 1) → 𝕜) r G x)
@@ -125,8 +126,8 @@ theorem contMDiff_linearVectorField (A : (Fin (n + 1) → 𝕜) →L[𝕜] Fin (
   intro x
   obtain ⟨F, hF, hFx⟩ := exists_contMDiffAt_eventually_eq_mk
     (contMDiffAt_id (I := 𝓘(𝕜, Fin n → 𝕜)) (x := x) (n := r))
-  refine (contMDiffAt_mk_mfderivMk hF (A.contMDiff.contMDiffAt.comp x hF)
-    hFx).congr_of_eventuallyEq ?_
+  refine (contMDiffAt_totalSpaceMk_mfderivMk_of_eventually_eq_mk hF
+    (A.contMDiff.contMDiffAt.comp x hF) hFx).congr_of_eventuallyEq ?_
   filter_upwards [hFx] with y ⟨hy, hyF⟩
   -- Read the values as pairs of a point and a vector of the model fibre `𝕜ⁿ`.
   have key {z : ℙ 𝕜 (Fin (n + 1) → 𝕜)} (hz : z = mk 𝕜 (F y) hy) :

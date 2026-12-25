@@ -24,11 +24,11 @@ metric, orientability, connectedness, a nonempty base, or positive rank.
 
 This is the finite-dimensional perturbation space for generic differentiable sections.
 
-Finitely many `C^n` sections `t j` of any vector bundle `W`, over any complete field `𝕜`, define the
-`C^n` bundle map `(x, c) ↦ ∑ j, c j • t j x` from the trivial bundle with fibre `𝕜ᵐ` to `W`
-(`TauCeti.contMDiff_hom_sum_smulRight`). For a spanning family of a real bundle, it is surjective on
-every fibre, and over a σ-compact base it has a `C^k` right inverse: a family spanning a finite-rank
-`C^k` bundle admits `C^k` coefficient maps `d` with `∑ j, d x v j • t j x = v`
+Finitely many `C^n` sections `t j` of any vector bundle `W` define the `C^n` bundle map
+`(x, c) ↦ ∑ j, c j • t j x` from the trivial bundle with fibre `ℝᵐ` to `W`
+(`TauCeti.contMDiff_hom_sum_smulRight`). For a spanning family, it is surjective on every fibre,
+and over a σ-compact base it has a `C^k` right inverse: a family spanning a finite-rank `C^k` bundle
+admits `C^k` coefficient maps `d` with `∑ j, d x v j • t j x = v`
 (`TauCeti.exists_contMDiff_coeff_of_span`).
 
 ## References
@@ -43,31 +43,6 @@ open Bundle Filter Module Set
 open scoped Manifold ContDiff Topology
 
 namespace TauCeti
-
-/-- **The bundle map defined by finitely many sections.** `C^n` sections `t j` of a vector bundle
-`W` over a complete field `𝕜` define a `C^n` bundle map `(x, c) ↦ ∑ j, c j • t j x` from the trivial
-bundle with fibre `𝕜ᵐ` to `W`. For `𝕜 = ℂ` the bundle map of finitely many holomorphic sections is
-holomorphic. -/
-theorem contMDiff_hom_sum_smulRight {𝕜 Y K N G : Type*} [NontriviallyNormedField 𝕜]
-    [CompleteSpace 𝕜] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [TopologicalSpace K]
-    {J : ModelWithCorners 𝕜 Y K} [TopologicalSpace N] [ChartedSpace K N] {n : ℕ∞ω}
-    [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-    {W : N → Type*} [TopologicalSpace (TotalSpace G W)] [∀ x, AddCommGroup (W x)]
-    [∀ x, Module 𝕜 (W x)] [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)]
-    [∀ x, ContinuousSMul 𝕜 (W x)] [FiberBundle G W] [VectorBundle 𝕜 G W] {m : ℕ}
-    {t : Fin m → ∀ x, W x}
-    (ht : ∀ j, ContMDiff J (J.prod 𝓘(𝕜, G)) n fun x ↦ TotalSpace.mk' G x (t j x)) :
-    ContMDiff J (J.prod 𝓘(𝕜, (Fin m → 𝕜) →L[𝕜] G)) n fun x ↦
-      TotalSpace.mk' ((Fin m → 𝕜) →L[𝕜] G) (E := fun x ↦ Trivial N (Fin m → 𝕜) x →L[𝕜] W x) x
-        (∑ j,
-          (ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : Fin m ↦ 𝕜) j).smulRight (t j x)) := by
-  refine ContMDiff.sum_section
-    (V := fun x ↦ Trivial N (Fin m → 𝕜) x →L[𝕜] W x) fun j _ ↦ (contMDiff_hom_bundle_iff _).2 ?_
-  have hj : ContMDiff (J.prod 𝓘(𝕜, Fin m → 𝕜)) 𝓘(𝕜, 𝕜) n
-      fun p : TotalSpace (Fin m → 𝕜) (Trivial N (Fin m → 𝕜)) ↦ p.snd j :=
-    (ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : Fin m ↦ 𝕜) j).contMDiff.comp
-      Bundle.Trivial.contMDiff_snd
-  exact ContMDiff.smul_totalSpace hj ((ht j).comp (contMDiff_proj _))
 
 variable {X H M F : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
   [FiniteDimensional ℝ X] [TopologicalSpace H] {I : ModelWithCorners ℝ X H}
