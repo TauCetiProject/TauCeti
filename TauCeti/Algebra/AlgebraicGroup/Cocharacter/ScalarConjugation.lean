@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.Coalgebra.Convolution.BaseChange
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
@@ -95,6 +96,17 @@ theorem mapValue_baseChangePointsMulEquiv_symm_genericPoint (σ : S ≃ₐ[R] S)
   ext h
   simp [genericPoint_ofConv]
 
+/-- The trivial cocharacter is fixed by the automorphisms of the coefficients. -/
+@[simp]
+theorem scalarConjCocharacter_convOne (σ : S ≃ₐ[R] S) :
+    (1 : WithConv (S ⊗[R] H →ₐc[S] LaurentPolynomial S)).ofConv.scalarConjCocharacter σ =
+      (1 : WithConv (S ⊗[R] H →ₐc[S] LaurentPolynomial S)).ofConv := by
+  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
+  simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
+    Algebra.TensorProduct.includeRight_apply, coe_toAlgHom, scalarConjCocharacter_one_tmul,
+    convOne_apply]
+  simp [Algebra.smul_def, -LaurentPolynomial.single_eq_C_mul_T]
+
 /-- The action of `σ` on cocharacters commutes with taking powers. -/
 theorem scalarConjCocharacter_powCocharacter (σ : S ≃ₐ[R] S)
     (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) (n : ℤ) :
@@ -108,6 +120,41 @@ theorem scalarConjCocharacter_powCocharacter (σ : S ≃ₐ[R] S)
       AddMonoidAlgebra.mapRingHom ℤ (σ.toRingEquiv : S →+* S) p :=
     DFunLike.congr_fun (AddMonoidAlgebra.toRingHom_mapRingEquiv σ.toRingEquiv) p
   rw [hσ, hσ, AddMonoidAlgebra.mapRingHom_mapDomain]
+
+/-- The automorphisms of the coefficients act on the cocharacters of a commutative group by
+homomorphisms. -/
+theorem scalarConjCocharacter_convMul [Coalgebra.IsCocomm R H] (σ : S ≃ₐ[R] S)
+    (l l' : WithConv (S ⊗[R] H →ₐc[S] LaurentPolynomial S)) :
+    (l * l').ofConv.scalarConjCocharacter σ =
+      (toConv (l.ofConv.scalarConjCocharacter σ) *
+        toConv (l'.ofConv.scalarConjCocharacter σ)).ofConv := by
+  have hmul (f g : WithConv (S ⊗[R] H →ₐc[S] LaurentPolynomial S)) (x : S ⊗[R] H) :
+      (f * g).ofConv x = (toConv f.ofConv.toLinearMap * toConv g.ofConv.toLinearMap) x :=
+    congr($(toLinearMap_convMul f g) x)
+  let G (m : S ⊗[R] H →ₐc[S] LaurentPolynomial S) : WithConv (H →ₗ[R] LaurentPolynomial S) :=
+    toConv (((m.scalarConjCocharacter σ).toLinearMap.restrictScalars R).comp
+      (TensorProduct.mk R S H 1))
+  have hG (m : S ⊗[R] H →ₐc[S] LaurentPolynomial S) (c : H) :
+      G m c = m.scalarConjCocharacter σ (1 ⊗ₜ c) := by simp [G]
+  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
+  simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
+    Algebra.TensorProduct.includeRight_apply, coe_toAlgHom, scalarConjCocharacter_one_tmul, hmul]
+  -- both sides are the convolution over `H` of the restrictions of `σ l` and `σ l'`
+  trans (G l.ofConv * G l'.ofConv) h
+  · exact LinearMap.map_convMul_apply_one_tmul
+      (AddMonoidAlgebra.mapRingEquiv ℤ σ.toRingEquiv : LaurentPolynomial S →+* LaurentPolynomial S)
+      _ _ _ _ (fun c ↦ by simp [hG]) (fun c ↦ by simp [hG]) h
+  · exact (LinearMap.map_convMul_apply_one_tmul (RingHom.id _) _ _ _ _
+      (fun c ↦ by simp [hG]) (fun c ↦ by simp [hG]) h).symm
+
+/-- If a cocharacter `l` is fixed by the stabilizer of a point `x`, its conjugate `σ l` depends only
+on `σ • x`. -/
+theorem scalarConjCocharacter_eq_of_smul_eq {X : Type*} [MulAction (S ≃ₐ[R] S) X] {x : X}
+    {l : S ⊗[R] H →ₐc[S] LaurentPolynomial S}
+    (hl : ∀ σ : S ≃ₐ[R] S, σ • x = x → l.scalarConjCocharacter σ = l) {σ τ : S ≃ₐ[R] S}
+    (h : σ • x = τ • x) : l.scalarConjCocharacter σ = l.scalarConjCocharacter τ := by
+  have := hl (τ⁻¹ * σ) (by rw [mul_smul, h, inv_smul_smul])
+  rw [← mul_inv_cancel_left τ σ, scalarConjCocharacter_mul, this]
 
 end Points
 

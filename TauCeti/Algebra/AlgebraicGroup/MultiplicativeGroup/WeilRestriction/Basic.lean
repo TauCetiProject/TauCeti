@@ -110,6 +110,19 @@ theorem multiplicativeGroupPoints_apply (f : WithConv (WeilRestriction A B B[T;T
       homEquiv A B B[T;T⁻¹] T f.ofConv (LaurentPolynomial.T 1) := by
   simp [multiplicativeGroupPoints]
 
+/-- **Rational points as units.** The point of `Res_{B/A} 𝔾ₘ` over `A` that classifies a unit `b` of
+`B` has the unit `b ⊗ 1` of `B ⊗[A] A`. -/
+@[simp]
+theorem multiplicativeGroupPoints_basePointsMulEquiv_symm (b : Bˣ) :
+    multiplicativeGroupPoints A B A
+        ((basePointsMulEquiv A B B[T;T⁻¹]).symm (toConv (laurentEval b))) =
+      Units.map (Algebra.TensorProduct.includeLeft : B →ₐ[A] B ⊗[A] A) b := by
+  rw [← MultiplicativeGroup.pointsMulEquiv_symm_apply, multiplicativeGroupPoints,
+    MulEquiv.trans_apply, pointsMulEquiv_basePointsMulEquiv_symm,
+    MultiplicativeGroup.pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply]
+  ext
+  simp
+
 variable (A B) in
 /-- **The coordinates of the universal point.** The universal point of `Res_{B/A} 𝔾ₘ`, a unit of
 `B ⊗[A] Res_{B/A} 𝔾ₘ`, is `∑ᵢ bᵢ ⊗ cᵢ` for a finite basis `b` of `B`, where `cᵢ` is the universal
