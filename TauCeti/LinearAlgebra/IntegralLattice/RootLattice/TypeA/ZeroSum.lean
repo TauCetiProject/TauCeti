@@ -10,8 +10,6 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Even
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeA.Basic
 public import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 
-import TauCeti.Algebra.BigOperators.Finset.PartialSum
-
 /-!
 # The zero-sum coordinate model of the root lattice of type `Aₙ`
 
