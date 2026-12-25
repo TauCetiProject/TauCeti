@@ -20,7 +20,7 @@ tree with two vertices.
 * The path of `[1, 0]` is `0, 0, -1`. It attains its minimum only at the end point, so its Vervaat
   index is `2`, but the drift-corrected path `0, 1 / 2, 0` first attains its minimum at `0`, not at
   `2 / 2 = 1`. This is why the index is taken modulo the length. The Vervaat transform is the same
-  tent.
+  tent, and it is continuous at this path.
 -/
 
 public section
@@ -59,6 +59,24 @@ theorem interpolate_one_zero_add (t : I) :
       ⟨by norm_num; linarith, by norm_num; linarith [le_one t]⟩, abs_of_nonneg (by linarith)]
     simp
     ring
+
+/-- The drift-corrected interpolated path of `[1, 0]` is a tent. -/
+theorem driftCorrected_interpolate_one_zero (t : I) :
+    driftCorrected (interpolate 2 fun k ↦ (([1, 0] : List ℕ).lukasiewiczPath k : ℝ)) t =
+      1 / 2 - |(t : ℝ) - 1 / 2| := by
+  rw [← interpolate_one_zero_add]
+  simp
+
+/-- The Vervaat transform is continuous at the interpolated path of `[1, 0]`: the only minimum time
+of the tent in `[0, 1)` is `0`. -/
+theorem continuousAt_vervaat_interpolate_one_zero :
+    ContinuousAt vervaat (interpolate 2 fun k ↦ (([1, 0] : List ℕ).lukasiewiczPath k : ℝ)) := by
+  refine continuousAt_vervaat_of_unique_min ?_
+  have hzero {s : I} (hs : (s : ℝ) < 1) (hmin : 1 / 2 - |(s : ℝ) - 1 / 2| ≤ 0) : (s : ℝ) = 0 := by
+    cases abs_cases ((s : ℝ) - 1 / 2) <;> linarith [nonneg s]
+  simp only [driftCorrected_interpolate_one_zero]
+  exact fun s hs t ht ↦ Subtype.ext <|
+    (hzero hs.1 (by simpa using hs.2 0)).trans (hzero ht.1 (by simpa using ht.2 0)).symm
 
 /-- The Vervaat transform of the interpolated path `0, -1, -1` of `[0, 1]` is the tent. -/
 example (t : I) :
