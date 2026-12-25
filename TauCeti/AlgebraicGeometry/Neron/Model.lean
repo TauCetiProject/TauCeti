@@ -47,6 +47,7 @@ to a Néron model using the group law.
 * `Model.ofIso`: a model with its marking transported along an isomorphism of generic fibres.
 * `Model.ofLE`: a model for a class of test morphisms, regarded as a model for a smaller class.
 * `WeakNeronModel.ofNeronModel`: a Néron model, regarded as a weak Néron model.
+* `Model.ofIsPullback`: a model whose marking is given by a cartesian square.
 * `Model.ofIsTerminal`: the base `S` is the model of a terminal object of `Over η`.
 * `NeronModel.extendHom`, `NeronModel.extendIso`: the extension of a generic morphism or
   isomorphism to Néron models.
@@ -387,6 +388,36 @@ def ofIsTerminal (P : ∀ ⦃X Y : Scheme.{u}⦄, (X ⟶ Y) → Prop) (j : η �
 theorem ofIsTerminal_model (P : ∀ ⦃X Y : Scheme.{u}⦄, (X ⟶ Y) → Prop) (j : η ⟶ S) {A : Over η}
     (hA : IsTerminal A) : (ofIsTerminal P j hA).model = Over.mk (𝟙 S) :=
   (rfl)
+
+section OfIsPullback
+
+variable {X : Scheme.{u}} {q : X ⟶ S} [Smooth q] [IsSeparated q] [QuasiCompact q] {γ : A.left ⟶ X}
+
+/-- The model with structure morphism `q : X ⟶ S` whose marking is given by a cartesian square
+exhibiting `A` as the base change of `X` along `j`. The body is exposed so that
+`(ofIsPullback sq h).model` is definitionally `Over.mk q`. -/
+@[expose]
+def ofIsPullback (sq : IsPullback γ A.hom q j) (h : MappingProperty P j (Over.mk q)) :
+    Model P j A where
+  model := Over.mk q
+  genericIso := Over.isoMk sq.isoPullback.symm sq.isoPullback_inv_snd
+  smooth := ‹_›
+  isSeparated := ‹_›
+  quasiCompact := ‹_›
+  mappingProperty := h
+
+@[simp]
+theorem ofIsPullback_model (sq : IsPullback γ A.hom q j) (h : MappingProperty P j (Over.mk q)) :
+    (ofIsPullback sq h).model = Over.mk q :=
+  (rfl)
+
+/-- The marked fibre map of `Model.ofIsPullback` is the given morphism. -/
+@[simp]
+theorem ofIsPullback_genericι (sq : IsPullback γ A.hom q j)
+    (h : MappingProperty P j (Over.mk q)) : (ofIsPullback sq h).genericι = γ :=
+  (ofIsPullback sq h).genericIso_inv_left_fst.symm.trans sq.isoPullback_hom_fst
+
+end OfIsPullback
 
 end Model
 
