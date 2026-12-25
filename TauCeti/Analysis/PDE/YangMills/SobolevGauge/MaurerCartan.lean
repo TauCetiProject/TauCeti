@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Matrix
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Approximation
 import TauCeti.Analysis.Sobolev.GraphStep.Derivative
-import TauCeti.Analysis.Sobolev.Local.FirstOrder.Bilinear
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.NatCastDiv
@@ -47,8 +46,7 @@ arbitrary open sets. They are instances of the products of `G^{k,d/k}` with Sobo
   `ClosedSubgroup.MemWkpLoc.ae_leftMaurerCartan_mem_matrixLieAlgebra_of_critical`: their values.
 * `ClosedSubgroup.MemWkp.memWkp_conj`, `ClosedSubgroup.MemWkp.tendstoWkp_conj` and their local
   forms: the adjoint action.
-* `ClosedSubgroup.MemWkpLoc.ae_weakDeriv_conj_of_holderTriple`,
-  `ClosedSubgroup.MemWkpLoc.ae_weakDeriv_conj_of_critical`: the Leibniz rule for the adjoint action.
+* `ClosedSubgroup.MemWkpLoc.ae_weakDeriv_conj_of_critical`: the Leibniz rule for the adjoint action.
 
 ## References
 
@@ -374,39 +372,6 @@ theorem MemWkpLoc.ae_conj_mem_matrixLieAlgebra (hO : G.MemWkpLoc k p Ω O₀ μ)
   filter_upwards [hO.ae_mem, hB] with x ⟨g, hg, hgx⟩ hx
   rw [← hgx, Matrix.UnitaryGroup.coe_nonsing_inv]
   exact G.mul_mul_star_mem_matrixLieAlgebra hg hx
-
-/-- **The Leibniz rule for the adjoint action, almost everywhere.** Let `1/s + 1/t = 1/r` with
-`r > 1`. Let `O ∈ G^{1,s}_loc(Ω)` and `B ∈ W^{1,r}_loc(Ω; M_n(𝕜)) ∩ Lᵗ_loc(Ω)` have weak derivatives
-`D` and `DB`, and let `D'` be a weak derivative of `Ad(O) B = O B O⁻¹`. Then
-`∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]` almost everywhere on `Ω`, where `O;v = (D v) O⁻¹`. This
-is the Sobolev counterpart of `TauCeti.fderiv_mul_mul_ringInverse_apply`. -/
-theorem MemWkpLoc.ae_weakDeriv_conj_of_holderTriple {r s t : ℝ≥0∞} [ENNReal.HolderTriple s t r]
-    (hr : 1 < r) (h : G.MemWkpLoc 1 s Ω O₀ μ) {D DB D'} (hB : TauCeti.MemW1pLoc r Ω B₀ μ)
-    (hBt : TauCeti.MemLpLoc t Ω B₀ μ) (hD : TauCeti.HasWeakFDerivOn μ Ω O₀ D)
-    (hDB : TauCeti.HasWeakFDerivOn μ Ω B₀ DB)
-    (hD' : TauCeti.HasWeakFDerivOn μ Ω (fun x => O₀ x * B₀ x * (O₀ x)⁻¹) D') :
-    ∀ᵐ x ∂μ.restrict Ω, ∀ v, D' x v = O₀ x * DB x v * (O₀ x)⁻¹ +
-      (D x v * (O₀ x)⁻¹ * (O₀ x * B₀ x * (O₀ x)⁻¹) -
-        O₀ x * B₀ x * (O₀ x)⁻¹ * (D x v * (O₀ x)⁻¹)) := by
-  have hs : 1 < s := hr.trans_le (ENNReal.HolderTriple.le s t r)
-  have hOB := h.hasWeakFDerivOn_bilin_of_holderTriple hr (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜))
-    hD hDB hB hBt
-  have hOBt : TauCeti.MemLpLoc t Ω
-      (fun x => ContinuousLinearMap.mul ℝ (Matrix n n 𝕜) (O₀ x) (B₀ x)) μ :=
-    (h.memLp_top.memLpLoc.clm_comp (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜))).clm_apply hBt
-  have key := h.inv.hasWeakFDerivOn_bilin_of_holderTriple hr
-    (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).flip (h.hasWeakFDerivOn_inv hs hD) hOB
-    (TauCeti.MemW1pLoc.bilin_of_holderTriple (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hr hD
-      h.memLp_top.memLpLoc ((h.memW1pLoc le_rfl).memLpLoc_of_hasWeakFDerivOn hD) hB hBt)
-    hOBt
-  filter_upwards [hD'.ae_eq key, h.ae_mem] with x hx hOx v
-  have hinv (M : Matrix n n 𝕜) : (O₀ x)⁻¹ * (O₀ x * M) = M :=
-    Matrix.nonsing_inv_mul_cancel_left _ _ (isUnit_det_of_mem_image_coe_matrix hOx)
-  rw [hx]
-  simp only [Pi.inv_apply, add_apply, precompL_apply, precompR_apply, compL_apply, comp_apply,
-    flip_apply, mul_apply', neg_apply, mulLeftRight_apply, Matrix.mul_neg, Matrix.add_mul,
-    Matrix.mul_assoc, hinv]
-  abel
 
 /-- **The Leibniz rule for the adjoint action of the critical class.** Let `1 ≤ k < d`. Let
 `O ∈ G^{k,d/k}_loc(Ω)` and `B ∈ W^{1,d/k}_loc(Ω; M_n(𝕜))` have weak derivatives `D` and `DB`, with

@@ -28,6 +28,8 @@ is convergence in the topology of `W^{k,p}_loc(Ω; X)`. The index filter is arbi
 ## Main declarations
 
 * `TauCeti.TendstoWkp`, `TauCeti.TendstoWkpLoc`: convergence in `W^{k,p}` and in `W^{k,p}_loc`.
+* `TauCeti.tendstoWkp_zero_of_tendsto_eLpNorm`, `TauCeti.tendstoWkp_zero_iff`: convergence in
+  `W^{0,p}` is convergence in `Lᵖ` of locally integrable differences.
 * `TauCeti.TendstoWkp.of_hasWeakLineDerivOn`, `TauCeti.tendstoWkp_succ`: convergence in
   `W^{k+1,p}` is convergence in `Lᵖ` and of all directional derivatives in `W^{k,p}`.
 * `TauCeti.TendstoWkp.of_hasWeakFDerivOn`, `TauCeti.TendstoWkpLoc.of_hasWeakFDerivOn`: the weak
@@ -163,6 +165,16 @@ theorem tendstoWkpLoc_const [CompleteSpace X] (f : E → X) :
     TendstoWkpLoc k p Ω (fun _ : ι => f) f l μ :=
   fun _ _ _ => tendstoWkp_const f
 
+/-- **Order zero.** If the differences `u i - u₀` are eventually locally integrable on `Ω` and tend
+to `0` in `Lᵖ(Ω; X)`, then `u i → u₀` in `W^{0,p}(Ω; X)`. The converse is
+`TauCeti.tendstoWkp_zero_iff`. -/
+theorem tendstoWkp_zero_of_tendsto_eLpNorm [CompleteSpace X]
+    (hu : ∀ᶠ i in l, LocallyIntegrableOn (u i - u₀) Ω μ)
+    (h : Tendsto (fun i => eLpNorm (u i - u₀) p (μ.restrict Ω)) l (𝓝 0)) :
+    TendstoWkp 0 p Ω u u₀ l μ := fun n hn v => by
+  obtain rfl := Nat.le_zero.1 hn
+  exact ⟨fun i => u i - u₀, hu.mono fun _ hi => hasWeakIteratedLineDerivOn_self hi v, h⟩
+
 section Derivative
 
 variable [OpensMeasurableSpace E]
@@ -196,8 +208,8 @@ theorem tendstoWkp_succ (hu : Tendsto (fun i => eLpNorm (u i - u₀) p (μ.restr
   | zero =>
     obtain ⟨D, D₀, hD, hD₀, -⟩ := h 0
     have := hD₀.completeSpace
-    exact ⟨fun i => u i - u₀, hD.mono fun i hi =>
-      hasWeakIteratedLineDerivOn_self (hi.sub hD₀).locallyIntegrableOn v, hu⟩
+    exact tendstoWkp_zero_of_tendsto_eLpNorm
+      (hD.mono fun i hi => (hi.sub hD₀).locallyIntegrableOn) hu 0 le_rfl v
   | succ n =>
     obtain ⟨D, D₀, hD, hD₀, hDk⟩ := h (v 0)
     obtain ⟨w, hw, hw0⟩ := hDk n (by omega) (Fin.tail v)
@@ -306,6 +318,15 @@ theorem TendstoWkp.tendsto_eLpNorm (h : TendstoWkp k p Ω u u₀ l μ) :
   obtain ⟨w, hw, hw0⟩ := h 0 k.zero_le Fin.elim0
   exact hw0.congr' (hw.mono fun i hi =>
     eLpNorm_congr_ae ((hasWeakIteratedLineDerivOn_fin_zero_iff _).1 hi).2.2)
+
+/-- **Order zero.** For a complete fibre, `u i → u₀` in `W^{0,p}(Ω; X)` exactly when the differences
+`u i - u₀` are eventually locally integrable on `Ω` and tend to `0` in `Lᵖ(Ω; X)`. -/
+theorem tendstoWkp_zero_iff [CompleteSpace X] : TendstoWkp 0 p Ω u u₀ l μ ↔
+    (∀ᶠ i in l, LocallyIntegrableOn (u i - u₀) Ω μ) ∧
+      Tendsto (fun i => eLpNorm (u i - u₀) p (μ.restrict Ω)) l (𝓝 0) := by
+  refine ⟨fun h => ⟨?_, h.tendsto_eLpNorm⟩, fun h => tendstoWkp_zero_of_tendsto_eLpNorm h.1 h.2⟩
+  obtain ⟨w, hw, -⟩ := h 0 le_rfl Fin.elim0
+  exact hw.mono fun _ hi => hi.locallyIntegrableOn
 
 /-- **Convergence over a finite open cover.** For `1 ≤ p`, if `u i → u₀` in `W^{k,p}(V m; X)` for
 finitely many open sets `V m` covering `Ω`, then `u i → u₀` in `W^{k,p}(Ω; X)`. -/

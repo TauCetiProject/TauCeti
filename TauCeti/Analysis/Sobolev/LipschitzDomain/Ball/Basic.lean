@@ -43,6 +43,8 @@ The planar case `E = ℝ` is the disc, whose Sobolev consequences are recorded i
   every positive constant.
 * `TauCeti.isLipschitzDomain_ball`: a ball of a real inner product space is a Lipschitz domain, with
   the orthogonal complement of any unit vector as tangential model.
+* `TauCeti.exists_isLipschitzDomain_isCompact_closure_subset`: every point of an open set `Ω` lies
+  in a bounded Lipschitz domain with compact closure in `Ω`.
 * `TauCeti.isLipschitzDomainWith_image_complexBall`, `TauCeti.isLipschitzDomain_complexBall`: a
   disc of `ℂ` is a Lipschitz domain, transported along `Complex.equivRealProdL2`.
 * `TauCeti.exists_contDiff_graph_of_mem_frontier_ball`: at every frontier point a ball is the region
@@ -59,7 +61,7 @@ noncomputable section
 
 namespace TauCeti
 
-open Metric Set
+open Bornology Metric Set TopologicalSpace
 open scoped NNReal
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -124,6 +126,18 @@ theorem isLipschitzDomain_ball {F : Type*} [NormedAddCommGroup F] [InnerProductS
   · rw [ball_eq_empty.2 hr]
     exact ((isLipschitzDomainWith_iff _ 1).2 ⟨isOpen_empty, by simp⟩).isLipschitzDomain
   · exact (isLipschitzDomainWith_ball _ hr one_pos).isLipschitzDomain
+
+/-- **Lipschitz neighbourhoods.** Every point of an open set `Ω` lies in a bounded Lipschitz domain,
+namely a ball, with compact closure in `Ω`. The tangential model is `(ℝ ∙ ν)ᗮ`, for any unit vector
+`ν`. -/
+theorem exists_isLipschitzDomain_isCompact_closure_subset {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [ProperSpace F] {Ω : Opens F} {ν : F} (hν : ‖ν‖ = 1) {x : F}
+    (hx : x ∈ Ω) :
+    ∃ V : Opens F, x ∈ V ∧ (V : Set F).IsLipschitzDomain (ℝ ∙ ν)ᗮ ∧ IsBounded (V : Set F) ∧
+      IsCompact (closure (V : Set F)) ∧ closure (V : Set F) ⊆ Ω := by
+  obtain ⟨r, hr, hrΩ⟩ := nhds_basis_closedBall.mem_iff.1 (Ω.isOpen.mem_nhds hx)
+  exact ⟨⟨ball x r, isOpen_ball⟩, mem_ball_self hr, isLipschitzDomain_ball x r hν, isBounded_ball,
+    isBounded_ball.isCompact_closure, closure_ball_subset_closedBall.trans hrΩ⟩
 
 /-- The image of a disc of `ℂ` under `Complex.equivRealProdL2` is a ball of the model space
 `WithLp 2 (ℝ × ℝ)`, a Lipschitz domain with constant `1`. For a nonpositive radius the disc is

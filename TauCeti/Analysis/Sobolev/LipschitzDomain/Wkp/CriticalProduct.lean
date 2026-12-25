@@ -89,6 +89,15 @@ private theorem TendstoScale.boundedTendstoLp {u : ι → E → F} {u₀ : E →
   | succ m => exact h.1
 
 omit [FiniteDimensional ℝ E] [BorelSpace E] in
+/-- On a set of finite measure, the functions of the scale converge boundedly in the smallest
+exponent `d/(m+a)` of the scale. -/
+private theorem TendstoScale.boundedTendstoLp_add [IsFiniteMeasure (μ.restrict (Ω : Set E))]
+    {u : ι → E → F} {u₀ : E → F} (h : TendstoScale Ω l μ m a u u₀) :
+    BoundedTendstoLp (finrank ℝ E / (m + a : ℕ)) u u₀ l (μ.restrict Ω) :=
+  h.boundedTendstoLp.mono_exponent
+    (ENNReal.div_le_div_left (Nat.cast_le.2 (Nat.le_add_left a m)) _)
+
+omit [FiniteDimensional ℝ E] [BorelSpace E] in
 private theorem TendstoScale.of_succ {u : ι → E → F} {u₀ : E → F}
     (h : TendstoScale Ω l μ (m + 1) a u u₀) : TendstoScale Ω l μ m a u u₀ := by
   induction m generalizing a u u₀ with
@@ -196,37 +205,33 @@ private theorem TendstoScale.tendstoWkp [CompleteSpace F]
       MemWkp m (finrank ℝ E / (m + a : ℕ)) Ω u₀ μ ∧
       TendstoWkp m (finrank ℝ E / (m + a : ℕ)) Ω u u₀ l μ := by
   have hd : finrank ℝ E ≠ 0 := by omega
-  have h1 := (ENNReal.one_le_natCast_div_natCast_iff hd).2 hmad
-  have hle : (finrank ℝ E : ℝ≥0∞) / (m + a : ℕ) ≤ finrank ℝ E / a :=
-    ENNReal.div_le_div_left (Nat.cast_le.2 (by omega)) _
-  have hb := h.boundedTendstoLp.mono_exponent hle
-  have htend := hb.tendsto _ h1 le_rfl (ENNReal.natCast_div_natCast_ne_top (by omega))
   induction m generalizing a u u₀ with
   | zero =>
-    have key {w : E → F} (hw : MemLp w (finrank ℝ E / (0 + a : ℕ)) (μ.restrict Ω)) (v : Fin 0 → E) :
-        HasWeakIteratedLineDerivOn μ Ω w w v :=
-      hasWeakIteratedLineDerivOn_self (IntegrableOn.locallyIntegrableOn (hw.integrable h1)) v
+    have h1 := (ENNReal.one_le_natCast_div_natCast_iff hd).2 hmad
+    have hb := h.boundedTendstoLp_add
+    have hloc {w : E → F} (hw : MemLp w (finrank ℝ E / (0 + a : ℕ)) (μ.restrict Ω)) :
+        LocallyIntegrableOn w Ω μ :=
+      IntegrableOn.locallyIntegrableOn (hw.integrable h1)
     have hmem {w : E → F} (hw : MemLp w (finrank ℝ E / (0 + a : ℕ)) (μ.restrict Ω)) :
         MemWkp 0 (finrank ℝ E / (0 + a : ℕ)) Ω w μ := by
       refine memWkp_iff.2 ⟨hw, fun n hn v => ?_⟩
       obtain rfl := Nat.le_zero.1 hn
-      exact ⟨w, hw, key hw v⟩
-    refine ⟨fun i => hmem (hb.memLp i), hmem hb.memLp_lim, tendstoWkp_iff.2 fun n hn v => ?_⟩
-    obtain rfl := Nat.le_zero.1 hn
-    exact ⟨fun i => u i - u₀, .of_forall fun i => key ((hb.memLp i).sub hb.memLp_lim) v, htend⟩
+      exact ⟨w, hw, hasWeakIteratedLineDerivOn_self (hloc hw) v⟩
+    exact ⟨fun i => hmem (hb.memLp i), hmem hb.memLp_lim, tendstoWkp_zero_of_tendsto_eLpNorm
+      (.of_forall fun i => hloc ((hb.memLp i).sub hb.memLp_lim))
+      (hb.tendsto _ h1 le_rfl (ENNReal.natCast_div_natCast_ne_top (by omega)))⟩
   | succ m ih =>
     have hnat : m + (a + 1) = m + 1 + a := by omega
+    have hb := h.boundedTendstoLp_add
+    have htend := hb.tendsto _ ((ENNReal.one_le_natCast_div_natCast_iff hd).2 hmad) le_rfl
+      (ENNReal.natCast_div_natCast_ne_top (by omega))
     have H (e : E) : ∃ (D : ι → E → F) (D₀ : E → F),
         (∀ i, HasWeakLineDerivOn μ Ω (u i) (D i) e) ∧ HasWeakLineDerivOn μ Ω u₀ D₀ e ∧
           (∀ i, MemWkp m (finrank ℝ E / (m + 1 + a : ℕ)) Ω (D i) μ) ∧
           MemWkp m (finrank ℝ E / (m + 1 + a : ℕ)) Ω D₀ μ ∧
           TendstoWkp m (finrank ℝ E / (m + 1 + a : ℕ)) Ω D D₀ l μ := by
       obtain ⟨D, D₀, hD, hD₀, hDm⟩ := h.2 e
-      have hle' : (finrank ℝ E : ℝ≥0∞) / (m + (a + 1) : ℕ) ≤ finrank ℝ E / (a + 1 : ℕ) :=
-        ENNReal.div_le_div_left (Nat.cast_le.2 (by omega)) _
-      have hb' := hDm.boundedTendstoLp.mono_exponent hle'
-      have := ih (by omega) (by omega) hDm (by rwa [hnat]) hle' hb'
-        (hb'.tendsto _ (by rwa [hnat]) le_rfl (ENNReal.natCast_div_natCast_ne_top (by omega)))
+      have := ih (by omega) (by omega) hDm
       rw [hnat] at this
       exact ⟨D, D₀, hD, hD₀, this⟩
     refine ⟨fun i => memWkp_succ_iff_forall_hasWeakLineDerivOn.2 ⟨hb.memLp i, fun e => ?_⟩,
@@ -425,17 +430,6 @@ end Product
 
 section Local
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- Every point of an open set `Ω` lies in a bounded Lipschitz domain, namely a ball, with compact
-closure in `Ω`. -/
-private theorem exists_isLipschitzDomain_mem {ν : E} (hν : ‖ν‖ = 1) {x : E} (hx : x ∈ Ω) :
-    ∃ V : Opens E, x ∈ V ∧ (V : Set E).IsLipschitzDomain (ℝ ∙ ν)ᗮ ∧ IsBounded (V : Set E) ∧
-      IsCompact (closure (V : Set E)) ∧ closure (V : Set E) ⊆ Ω := by
-  obtain ⟨r, hr, hrΩ⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (Ω.isOpen.mem_nhds hx)
-  exact ⟨⟨Metric.ball x r, Metric.isOpen_ball⟩, Metric.mem_ball_self hr,
-    isLipschitzDomain_ball x r hν, Metric.isBounded_ball, Metric.isBounded_ball.isCompact_closure,
-    Metric.closure_ball_subset_closedBall.trans hrΩ⟩
-
 variable [μ.IsAddHaarMeasure] [FiniteDimensional ℝ F] [FiniteDimensional ℝ G] [CompleteSpace H]
 
 /-- **Critical products, locally.** Let `Ω` be an open set in dimension `d`, let `m ≤ n₁, n₂` with
@@ -459,7 +453,8 @@ theorem memWkp_bilin_of_critical_of_forall (B : F →L[ℝ] G →L[ℝ] H)
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   obtain ⟨ν, hν⟩ := exists_norm_eq E zero_le_one
   refine memWkp_of_forall_mem_closure hW fun x hx => ?_
-  obtain ⟨V, hxV, hVL, hVb, hV, hVΩ⟩ := exists_isLipschitzDomain_mem hν (hWΩ hx)
+  obtain ⟨V, hxV, hVL, hVb, hV, hVΩ⟩ :=
+    exists_isLipschitzDomain_isCompact_closure_subset hν (hWΩ hx)
   exact ⟨V, hxV, MemWkp.bilin_of_critical B hVL hVb hmn₁ hmn₂ ha hb hm hmd
     (fun h => hf0 h V hV hVΩ)
     (fun h => hg0 h V hV hVΩ) (hf V hV hVΩ) (hg V hV hVΩ)⟩
@@ -494,7 +489,7 @@ theorem TendstoWkpLoc.bilin_of_critical (B : F →L[ℝ] G →L[ℝ] H)
   obtain ⟨ν, hν⟩ := exists_norm_eq E zero_le_one
   refine tendstoWkpLoc_of_forall_mem
     ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hmd.le) fun x hx => ?_
-  obtain ⟨V, hxV, hVL, hVb, hV, hVΩ⟩ := exists_isLipschitzDomain_mem hν hx
+  obtain ⟨V, hxV, hVL, hVb, hV, hVΩ⟩ := exists_isLipschitzDomain_isCompact_closure_subset hν hx
   exact ⟨V, hxV, TendstoWkp.bilin_of_critical B hVL hVb hmn₁ hmn₂ ha hb hm hmd
     (fun h => hf0 h V hV hVΩ)
     (fun h => hg0 h V hV hVΩ) (fun i => hf i V hV hVΩ) (hf₀ V hV hVΩ) (fun i => hg i V hV hVΩ)
