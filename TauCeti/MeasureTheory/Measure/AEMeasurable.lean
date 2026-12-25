@@ -35,6 +35,8 @@ inherits a.e. measurability and a.e. positivity from `w`.
 
 * `MeasureTheory.Measure.aemeasurable_of_map_eq_self` — a self-map `f` with `μ.map f = μ` on a
   `MeasurableSingletonClass` is `μ`-almost everywhere measurable.
+* `MeasureTheory.Measure.aemeasurable_of_forall_map_ne_dirac` — a map `f` for which `μ.map f` is
+  not a Dirac mass is `μ`-almost everywhere measurable.
 * `MeasureTheory.Measure.map_restrict_le_map` — `(μ.restrict s).map f ≤ μ.map f` for an
   almost everywhere measurable `f`, with no hypothesis on `s`.
 * `MeasurableEmbedding.map_map_measure` — `(μ.map f).map g = μ.map (g ∘ f)` for a measurable
@@ -203,6 +205,16 @@ theorem aemeasurable_of_map_eq_self [MeasurableSingletonClass α] {f : α → α
     exact h (hdirac ▸ aemeasurable_dirac)
   · have : IsEmpty α := not_nonempty_iff.mp hα
     exact Subsingleton.elim μ 0 ▸ aemeasurable_zero_measure
+
+/-- A map `f` whose pushforward `μ.map f` is not a Dirac mass is `μ`-almost everywhere
+measurable. -/
+theorem aemeasurable_of_forall_map_ne_dirac (hf : ∀ b, μ.map f ≠ dirac b) : AEMeasurable f μ := by
+  -- Mathlib pushes a nonzero measure forward along a map that is not almost everywhere measurable
+  -- to a Dirac mass, and every map is almost everywhere measurable for the zero measure.
+  by_contra h
+  have hμ : μ ≠ 0 := fun hμ ↦ h (hμ ▸ aemeasurable_zero_measure)
+  have := nonempty_of_not_aemeasurable h
+  exact hf _ (map_of_not_aemeasurable_of_ne_zero h hμ)
 
 end MeasureTheory.Measure
 
