@@ -244,6 +244,16 @@ theorem permCoxeterSystem_wordProd (ω : List (Fin (n - 1))) :
     (permCoxeterSystem n).wordProd ω = (ω.map transposition).prod := by
   rw [CoxeterSystem.wordProd, funext permCoxeterSystem_simple]
 
+/-- Words on `m + 1` letters evaluate as products of swaps indexed by `Fin m`. -/
+theorem permCoxeterSystem_wordProd_eq_prod_swap (m : ℕ) :
+    (permCoxeterSystem (m + 1)).wordProd =
+      fun ω => (ω.map fun i : Fin m => Equiv.swap i.castSucc i.succ).prod := by
+  funext ω
+  rw [permCoxeterSystem_wordProd,
+    show transposition (n := m + 1) = _ from funext transposition_eq_swap_castSucc_succ]
+  -- Nat.sub reduces `m + 1 - 1` to `m`; reflexivity identifies the resulting index types.
+  rfl
+
 /-- The target colours of a word with a prepended crossing are obtained by
 swapping the two adjacent target colours of its suffix. -/
 theorem comp_inv_permCoxeterSystem_wordProd_cons {I : Type*}
@@ -281,6 +291,12 @@ theorem isRightDescent_permCoxeterSystem_iff {σ : Equiv.Perm (Fin n)} {i : Fin 
   rw [mul_transposition_mul_self] at hlen
   rw [CoxeterSystem.IsRightDescent, permCoxeterSystem_simple] at hd
   omega
+
+/-- Right descents on `m + 1` letters in the `Fin m` indexing of adjacent swaps. -/
+theorem isRightDescent_permCoxeterSystem_succ_iff {m : ℕ}
+    {z : Equiv.Perm (Fin (m + 1))} {i : Fin m} :
+    (permCoxeterSystem (m + 1)).IsRightDescent z i ↔ z i.succ < z i.castSucc := by
+  rw [isRightDescent_permCoxeterSystem_iff, strand_eq_castSucc, strandSucc_eq_succ]
 
 /-- **Left descents of a permutation.** The simple reflection `s i` is a left descent of `σ`
 exactly when `σ⁻¹` reverses the order of the letters `i` and `i + 1`. -/
