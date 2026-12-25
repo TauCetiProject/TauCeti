@@ -200,16 +200,13 @@ theorem mem_stabilizer_iff_exists_hom {φ : FormalCoordinate R} {L : FormalModul
 `φ • L` is the base change of `φ` acting on the base change of `L`. -/
 theorem map_smul (f : R →ₐ[A] S) (φ : FormalCoordinate R) (L : FormalModuleLaw A R) :
     (φ • L).map f = FormalCoordinate.map (f : R →+* S) φ • L.map f := by
-  refine ext (FormalGroup.map_smul _ φ L.formalGroup) fun a ↦ ?_
-  have ha := (L.formalModule.act a).hasSubst
-  -- move the outer substitution of `φ⁻¹` outside on both sides, then map the coefficients
-  rw [act_map_toPowerSeries, act_smul_toPowerSeries, act_smul_toPowerSeries, ← map_inv,
-    ← subst_comp_subst_apply ha φ⁻¹.hasSubst,
-    ← subst_comp_subst_apply ((L.map f).formalModule.act a).hasSubst
-      (FormalCoordinate.map _ φ⁻¹).hasSubst,
-    act_map_toPowerSeries, FormalCoordinate.toPowerSeries_map, FormalCoordinate.toPowerSeries_map]
-  -- `PowerSeries.map` is `MvPowerSeries.map` on the unit index type.
-  exact (PowerSeries.map_subst φ⁻¹.hasSubst _).trans (congrArg _ (PowerSeries.map_subst ha _))
+  -- base change of `smulHom φ L` is a homomorphism of formal modules with series `φ.map f`
+  refine (smul_eq_iff_exists_hom.mpr ⟨
+    { toFormalGroupHom := (smulHom φ L).toFormalGroupHom.map (f : R →+* S)
+      comp_act := fun a ↦ by
+        simpa only [FormalGroupHom.map_comp, map, FormalModule.map_act] using
+          congrArg (·.map (f : R →+* S)) ((smulHom φ L).comp_act a) }, ?_⟩).symm
+  simp
 
 end Smul
 

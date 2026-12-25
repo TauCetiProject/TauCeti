@@ -66,7 +66,7 @@ extensions, rigidity and representability.
   France 94 (1966), 49–59, §2.
 * E. Viehmann and K. Ziegler, *Formal moduli of formal `O_K`-modules*, Astérisque 312 (2007),
   57–66, §§1–3.
-* C.-F. Yu, *On the moduli of quasi-canonical liftings*, Compositio Math. 96 (1995), 293–321,
+* J.-K. Yu, *On the moduli of quasi-canonical liftings*, Compositio Math. 96 (1995), 293–321,
   §2.
 -/
 
