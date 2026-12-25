@@ -94,6 +94,13 @@ theorem linearDualXEquiv_toSingleMk {p n : ℤ} (h : p + n = 0) (g : K.X p ⟶ M
     linearDualXEquiv K h (Cochain.toSingleMk g h) = g.hom :=
   (linearDualXEquiv K h).apply_symm_apply g.hom
 
+/-- The dual complex is zero in degree `n = -p` if the complex is zero in degree `p`. -/
+theorem isZero_linearDual_X {p n : ℤ} (h : p + n = 0) (hK : Limits.IsZero (K.X p)) :
+    Limits.IsZero ((linearDual R K).X n) := by
+  have := ModuleCat.subsingleton_of_isZero hK
+  have : Subsingleton ((linearDual R K).X n) := (linearDualXEquiv K h).toEquiv.subsingleton
+  exact ModuleCat.isZero_of_subsingleton _
+
 /-- **The differential of the dual complex.** On a form `f` of degree `n`, the differential is
 `d f = (-1)^(n + 1) f ∘ d_K`. -/
 theorem linearDualXEquiv_d_apply {p p' n n' : ℤ} (h : p + n = 0) (h' : p' + n' = 0)
