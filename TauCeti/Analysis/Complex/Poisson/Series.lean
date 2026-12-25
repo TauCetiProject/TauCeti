@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.Poisson
 public import Mathlib.Analysis.SpecificLimits.Normed
+public import Mathlib.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.Fourier.AddCircle
 
 /-!
 # Geometric series for the Herglotz–Riesz and Poisson kernels
@@ -67,5 +69,43 @@ theorem hasSum_poissonKernel {c w z : ℂ} (h : ‖w - c‖ < ‖z - c‖) :
   have := reCLM.hasSum (hasSum_herglotzRieszKernel h)
   rw [poissonKernel_eq_re_herglotzRieszKernel, Function.comp_apply]
   simpa using this
+
+open scoped ComplexConjugate in
+/-- For `|r| < 1`, the imaginary part of the Herglotz–Riesz kernel on the circle has Fourier
+coefficients `-i sign(m) r^{|m|}`. -/
+theorem hasSum_fourier_im_herglotzRieszKernel {r : ℝ} (hr : |r| < 1)
+    (s : AddCircle (1 : ℝ)) :
+    HasSum (fun m : ℤ ↦ AddCircle.fourier m s • (-I * (Int.sign m : ℂ) * (r : ℂ) ^ m.natAbs))
+      ((herglotzRieszKernel 0 (r * AddCircle.toCircle s) 1).im : ℂ) := by
+  have h := (hasSum_herglotzRieszKernel (c := 0) (z := 1)
+    (w := r * AddCircle.toCircle s) (by simpa using hr)).mul_left (-I / 2)
+  simp only [sub_zero, div_one] at h
+  set w : ℂ := r * AddCircle.toCircle s with hw
+  set g : ℤ → ℂ := fun m ↦
+    AddCircle.fourier m s • (-I * (Int.sign m : ℂ) * (r : ℂ) ^ m.natAbs) with hg
+  have hpos (n : ℕ) : g (n + 1 : ℕ) = -I / 2 * (2 * w ^ (n + 1)) := by
+    have hsign : Int.sign (n + 1 : ℕ) = 1 := Int.sign_eq_one_of_pos (by positivity)
+    simp only [hg, fourier_apply_eq_coe_toCircle_zpow, hsign, zpow_natCast, Int.natAbs_natCast,
+      hw, mul_pow, smul_eq_mul, Int.cast_one]
+    ring
+  have hneg (n : ℕ) : g (-(n + 1 : ℤ)) = conj (g (n + 1 : ℕ)) := by
+    rw [← Nat.cast_add_one]
+    simp only [hg, AddCircle.fourier_neg, Int.sign_neg, Int.natAbs_neg, smul_eq_mul, map_mul,
+      map_pow, map_neg, conj_I, conj_ofReal, Int.cast_neg, map_intCast]
+    ring
+  have h1 : HasSum (fun n : ℕ ↦ g (n + 1 : ℕ)) (-I / 2 * (herglotzRieszKernel 0 w 1 - 1)) := by
+    simpa only [hpos] using h
+  have h0 : HasSum (fun n : ℕ ↦ g n) (-I / 2 * (herglotzRieszKernel 0 w 1 - 1)) := by
+    refine (hasSum_nat_add_iff' 1).1 ?_
+    simpa [hg] using h1
+  have h2 : HasSum (fun n : ℕ ↦ g (-(n + 1 : ℤ)))
+      (conj (-I / 2 * (herglotzRieszKernel 0 w 1 - 1))) := by
+    simpa only [hneg, Function.comp_def] using h1.map (starRingEnd ℂ) continuous_conj
+  have hre : (-I / 2 * (herglotzRieszKernel 0 w 1 - 1)).re =
+      (herglotzRieszKernel 0 w 1).im / 2 := by
+    simp
+    ring
+  convert h0.of_nat_of_neg_add_one h2 using 1
+  rw [add_conj, hre, ofReal_mul, ofReal_div, ofReal_ofNat, mul_div_cancel₀ _ two_ne_zero]
 
 end TauCeti

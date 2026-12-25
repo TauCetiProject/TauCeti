@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Poisson.Dilation
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
+import Mathlib.Analysis.Convolution
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Poisson.Series
-import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Topology.Circle.AddCircle
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.HalfAngle
 
 /-!
@@ -24,7 +26,7 @@ For an integrable function `f` on the circle, the function
 `e_m(x) = e^{2πimx}` one has `Q_r ∗ e_m = -i sign(m) r^{|m|} e_m` for `|r| < 1`, and as `r → 1`
 the kernel `Q_r(t)` tends to `cot (πt)`, the kernel of the conjugate function on the circle.
 
-The Poisson integral `P_r ∗ f` is `TauCeti.poissonDilation r f`.
+For `r ≠ 1`, the Poisson integral `P_r ∗ f` is `TauCeti.poissonDilation r f`.
 
 ## Main definitions
 
@@ -36,16 +38,18 @@ The Poisson integral `P_r ∗ f` is `TauCeti.poissonDilation r f`.
 * `TauCeti.circleConjugatePoissonKernel_one_left`,
   `TauCeti.tendsto_circleConjugatePoissonKernel`: `Q_1(t) = cot (πt)`, and `Q_r(t) → cot (πt)` as
   `r → 1`.
-* `TauCeti.integral_circleConjugatePoissonKernel`: `Q_r` has integral zero over every symmetric
-  interval.
+* `TauCeti.circleConjugatePoissonKernel_neg_right` and `intervalIntegral.integral_eq_zero_of_odd`,
+  let `simp` reduce the symmetric interval integral to zero. Lean assigns zero to a nonintegrable
+  interval integral by convention, so this gives neither convergence nor a principal value at
+  singular radii.
 * `TauCeti.hasSum_circleConjugatePoissonKernel`,
   `TauCeti.hasSum_fourier_circleConjugatePoissonKernel`: the sine series and the Fourier series of
   `Q_r`, for `|r| < 1`.
 * `TauCeti.integral_circleConjugatePoissonKernel_smul_fourier`: the action on characters.
 * `TauCeti.integral_herglotzRieszKernel_mul_toCircle_smul`: the Herglotz–Riesz integral of `f` is
-  `P_r ∗ f + i Q_r ∗ f`.
-* `TauCeti.differentiableOn_poissonDilation_add_I_smul_integral`: `P_r ∗ f + i Q_r ∗ f` is
-  holomorphic on the unit disc.
+  `P_r ∗ f + i Q_r ∗ f` for `r ≠ 1`.
+* `MeasureTheory.Integrable.differentiableOn_poissonDilation_add_I_smul_integral`:
+  `P_r ∗ f + i Q_r ∗ f` is holomorphic on the unit disc.
 
 ## References
 
@@ -59,7 +63,7 @@ public section
 noncomputable section
 
 open MeasureTheory Filter Set Topology Complex
-open scoped Real ComplexConjugate
+open scoped Real
 
 namespace TauCeti
 
@@ -103,14 +107,6 @@ theorem circleConjugatePoissonKernel_one_left (t : ℝ) :
     show 1 - 2 * 1 * Real.cos (2 * π * t) + 1 ^ 2 = 2 * (1 - Real.cos (2 * π * t)) by ring,
     mul_one, mul_div_mul_left _ _ two_ne_zero]
 
-/-- The conjugate Poisson kernel has integral zero over every interval symmetric about `0`, in
-particular over the period `[-1/2, 1/2]`. -/
-theorem integral_circleConjugatePoissonKernel (r a : ℝ) :
-    ∫ t in -a..a, circleConjugatePoissonKernel r t = 0 := by
-  have h := intervalIntegral.integral_comp_neg (a := -a) (b := a) (circleConjugatePoissonKernel r)
-  simp only [circleConjugatePoissonKernel_neg_right, intervalIntegral.integral_neg, neg_neg] at h
-  linarith
-
 /-! ### The Herglotz–Riesz kernel -/
 
 /-- **The conjugate Poisson kernel and the Herglotz–Riesz kernel.** With `z = r e^{2πit}`,
@@ -120,16 +116,12 @@ theorem herglotzRieszKernel_mul_toCircle_one (r t : ℝ) :
       poissonKernel 0 r (AddCircle.toCircle (t : AddCircle (1 : ℝ))) +
         circleConjugatePoissonKernel r t * I := by
   set z : Circle := AddCircle.toCircle (t : AddCircle (1 : ℝ)) with hz
-  have hexp : (z : ℂ) = exp ((2 * π * t : ℝ) * I) := by
-    rw [hz, AddCircle.toCircle_apply_mk, Circle.coe_exp, div_one]
-  have hre : (z : ℂ).re = Real.cos (2 * π * t) := by rw [hexp, exp_ofReal_mul_I_re]
-  have him : (z : ℂ).im = Real.sin (2 * π * t) := by rw [hexp, exp_ofReal_mul_I_im]
+  have hre : (z : ℂ).re = Real.cos (2 * π * t) := by rw [hz, AddCircle.re_toCircle_coe, div_one]
+  have him : (z : ℂ).im = Real.sin (2 * π * t) := by rw [hz, AddCircle.im_toCircle_coe, div_one]
   apply Complex.ext
   · -- The real part is the Poisson kernel, and `‖1 - r z‖ = ‖z - r‖` on the unit circle.
     have hn : ‖(1 : ℂ) - r * z‖ = ‖(z : ℂ) - r‖ := by
-      rw [← norm_conj ((z : ℂ) - r), map_sub, conj_ofReal, ← one_mul ‖conj (z : ℂ) - r‖,
-        ← Circle.norm_coe z, ← norm_mul, mul_sub, mul_conj, Circle.normSq_coe, ofReal_one,
-        mul_comm (r : ℂ)]
+      rw [norm_sub_ofReal_mul_eq_norm_ofReal_mul_sub (by simp), mul_one, norm_sub_rev]
     rw [← Function.comp_apply (f := re), ← poissonKernel_eq_re_herglotzRieszKernel,
       poissonKernel_def, poissonKernel_def]
     simp only [sub_zero, hn, norm_one, norm_mul, Circle.norm_coe, mul_one, add_re, ofReal_re,
@@ -149,16 +141,6 @@ theorem im_herglotzRieszKernel_mul_toCircle_one (r t : ℝ) :
       circleConjugatePoissonKernel r t := by
   simp [herglotzRieszKernel_mul_toCircle_one]
 
-/-- For `|r| ≠ 1` the Herglotz–Riesz kernel `(1 + z) / (1 - z)` is continuous on `|z| = |r|`. -/
-private theorem continuous_herglotzRieszKernel_mul_toCircle_one {r : ℝ} (hr : |r| ≠ 1) :
-    Continuous fun s : AddCircle (1 : ℝ) ↦
-      herglotzRieszKernel 0 (r * AddCircle.toCircle s) 1 := by
-  have hz : Continuous fun s : AddCircle (1 : ℝ) ↦ (r : ℂ) * AddCircle.toCircle s :=
-    continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle)
-  simp only [herglotzRieszKernel_def, sub_zero]
-  refine (continuous_const.add hz).div (continuous_const.sub hz) fun s ↦ sub_ne_zero.2 fun h ↦ hr ?_
-  simpa using (congrArg norm h).symm
-
 /-- For `|r| ≠ 1` the conjugate Poisson kernel is continuous in `t`. -/
 theorem continuous_circleConjugatePoissonKernel {r : ℝ} (hr : |r| ≠ 1) :
     Continuous (circleConjugatePoissonKernel r) := by
@@ -171,8 +153,7 @@ theorem tendsto_circleConjugatePoissonKernel (t : ℝ) :
     Tendsto (fun r ↦ circleConjugatePoissonKernel r t) (𝓝 1) (𝓝 (Real.cot (π * t))) := by
   rw [← circleConjugatePoissonKernel_one_left]
   by_cases hc : Real.cos (2 * π * t) = 1
-  · have hs : Real.sin (2 * π * t) = 0 := by
-      nlinarith [Real.sin_sq_add_cos_sq (2 * π * t)]
+  · have hs : Real.sin (2 * π * t) = 0 := Real.sin_eq_zero_iff_cos_eq.2 (Or.inl hc)
     simp [circleConjugatePoissonKernel_def, hs]
   · simp only [circleConjugatePoissonKernel_def]
     refine ContinuousAt.div (by fun_prop) (by fun_prop) fun h ↦ hc ?_
@@ -191,50 +172,9 @@ theorem hasSum_circleConjugatePoissonKernel {r : ℝ} (hr : |r| < 1) (t : ℝ) :
   simp only [imCLM_apply, sub_im, one_im, sub_zero, im_herglotzRieszKernel_mul_toCircle_one]
     at him
   refine him.congr_fun fun n ↦ ?_
-  have hexp : (AddCircle.toCircle (t : AddCircle (1 : ℝ)) : ℂ) ^ (n + 1) =
-      exp ((2 * π * ((n + 1 : ℕ) * t) : ℝ) * I) := by
-    rw [AddCircle.toCircle_apply_mk, Circle.coe_exp, ← exp_natCast_mul, div_one]
-    congr 1
-    push_cast
-    ring
-  rw [div_one, mul_pow, hexp, ← ofReal_pow, ← ofReal_ofNat, im_ofReal_mul, im_ofReal_mul,
-    exp_ofReal_mul_I_im]
-
-/-- The Fourier series on the circle behind `hasSum_fourier_circleConjugatePoissonKernel`. -/
-private theorem hasSum_fourier_im_herglotzRieszKernel {r : ℝ} (hr : |r| < 1)
-    (s : AddCircle (1 : ℝ)) :
-    HasSum (fun m : ℤ ↦ AddCircle.fourier m s • (-I * (Int.sign m : ℂ) * (r : ℂ) ^ m.natAbs))
-      ((herglotzRieszKernel 0 (r * AddCircle.toCircle s) 1).im : ℂ) := by
-  have h := (hasSum_herglotzRieszKernel (c := 0) (z := 1)
-    (w := r * AddCircle.toCircle s) (by simpa using hr)).mul_left (-I / 2)
-  simp only [sub_zero, div_one] at h
-  set w : ℂ := r * AddCircle.toCircle s with hw
-  set g : ℤ → ℂ := fun m ↦
-    AddCircle.fourier m s • (-I * (Int.sign m : ℂ) * (r : ℂ) ^ m.natAbs) with hg
-  have hpos (n : ℕ) : g (n + 1 : ℕ) = -I / 2 * (2 * w ^ (n + 1)) := by
-    have hsign : Int.sign (n + 1 : ℕ) = 1 := Int.sign_eq_one_of_pos (by positivity)
-    simp only [hg, fourier_apply_eq_coe_toCircle_zpow, hsign, zpow_natCast, Int.natAbs_natCast,
-      hw, mul_pow, smul_eq_mul, Int.cast_one]
-    ring
-  have hneg (n : ℕ) : g (-(n + 1 : ℤ)) = conj (g (n + 1 : ℕ)) := by
-    rw [← Nat.cast_add_one]
-    simp only [hg, AddCircle.fourier_neg, Int.sign_neg, Int.natAbs_neg, smul_eq_mul, map_mul,
-      map_pow, map_neg, conj_I, conj_ofReal, Int.cast_neg, map_intCast]
-    ring
-  have h1 : HasSum (fun n : ℕ ↦ g (n + 1 : ℕ)) (-I / 2 * (herglotzRieszKernel 0 w 1 - 1)) := by
-    simpa only [hpos] using h
-  have h0 : HasSum (fun n : ℕ ↦ g n) (-I / 2 * (herglotzRieszKernel 0 w 1 - 1)) := by
-    refine (hasSum_nat_add_iff' 1).1 ?_
-    simpa [hg] using h1
-  have h2 : HasSum (fun n : ℕ ↦ g (-(n + 1 : ℤ)))
-      (conj (-I / 2 * (herglotzRieszKernel 0 w 1 - 1))) := by
-    simpa only [hneg, Function.comp_def] using h1.map (starRingEnd ℂ) continuous_conj
-  have hre : (-I / 2 * (herglotzRieszKernel 0 w 1 - 1)).re =
-      (herglotzRieszKernel 0 w 1).im / 2 := by
-    simp
-    ring
-  convert h0.of_nat_of_neg_add_one h2 using 1
-  rw [add_conj, hre, ofReal_mul, ofReal_div, ofReal_ofNat, mul_div_cancel₀ _ two_ne_zero]
+  rw [div_one, mul_pow, ← ofReal_pow, ← ofReal_ofNat, im_ofReal_mul, im_ofReal_mul,
+    ← Circle.coe_pow, ← AddCircle.toCircle_nsmul, ← AddCircle.coe_nsmul, nsmul_eq_mul,
+    AddCircle.im_toCircle_coe, div_one]
 
 /-- **The Fourier series of the conjugate Poisson kernel**: for `|r| < 1`,
 `Q_r(t) = ∑_{m ∈ ℤ} -i sign(m) r^{|m|} e^{2πimt}`. -/
@@ -272,9 +212,7 @@ theorem integral_circleConjugatePoissonKernel_smul_fourier {r : ℝ} (hr : |r| <
   rw [setIntegral_circleConjugatePoissonKernel_smul, ← h, AddCircle.fourierCoeff,
     ← integral_mul_const]
   refine integral_congr_ae (.of_forall fun s ↦ ?_)
-  simp only [sub_eq_add_neg, real_smul, smul_eq_mul, fourier_apply_eq_coe_toCircle_zpow,
-    AddCircle.toCircle_add, AddCircle.toCircle_neg, Circle.coe_mul, Circle.coe_inv, mul_zpow,
-    inv_zpow, zpow_neg]
+  simp only [fourier_apply_sub, real_smul, smul_eq_mul]
   ring
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -317,8 +255,8 @@ theorem integral_herglotzRieszKernel_mul_toCircle_smul {r : ℝ} (hr : r ≠ 1)
   have hK := continuous_herglotzRieszKernel_mul_toCircle_one (r := r) (by grind)
   have hint {φ : AddCircle (1 : ℝ) → ℝ} (hφ : Continuous φ) :
       Integrable (fun s ↦ φ s • f (x - s)) AddCircle.haarAddCircle :=
-    (hf.comp_sub_left x).smul_of_top_right (φ := φ)
-      (hφ.memLp_top_of_hasCompactSupport (.of_compactSpace φ) _)
+    ((HasCompactSupport.of_compactSpace φ).convolutionExists_left
+      (ContinuousLinearMap.lsmul ℝ ℝ) hφ hf.locallyIntegrable x).integrable
   refine integral_add ?_ ((hint (continuous_im.comp hK)).smul I)
   simpa only [Function.comp_apply, hre] using hint (continuous_re.comp hK)
 
@@ -326,12 +264,13 @@ theorem integral_herglotzRieszKernel_mul_toCircle_smul {r : ℝ} (hr : r ≠ 1)
 `ℝ / ℤ`, with values in a complex normed space, the function
 `z = r e^{2πix} ↦ (P_r ∗ f)(x) + i (Q_r ∗ f)(x)` is holomorphic on the open unit disc. Here
 `r = ‖z‖`, and `x` is the class of `arg z / (2π)`. -/
-theorem differentiableOn_poissonDilation_add_I_smul_integral {f : AddCircle (1 : ℝ) → E}
+theorem _root_.MeasureTheory.Integrable.differentiableOn_poissonDilation_add_I_smul_integral
+    {f : AddCircle (1 : ℝ) → E}
     (hf : Integrable f AddCircle.haarAddCircle) :
     DifferentiableOn ℂ (fun z : ℂ ↦ poissonDilation ‖z‖ f (arg z / (2 * π) : ℝ) +
       I • ∫ t in Ioc (-1 / 2 : ℝ) (1 / 2), circleConjugatePoissonKernel ‖z‖ t •
         f ((arg z / (2 * π) : ℝ) - (t : AddCircle (1 : ℝ)))) (Metric.ball 0 1) := by
-  refine ((differentiableOn_integral_herglotzRieszKernel_toCircle_smul hf).mono
+  refine (hf.differentiableOn_integral_herglotzRieszKernel_toCircle_smul.mono
     (Set.disjoint_left.1 Metric.sphere_disjoint_ball.symm)).congr fun z hz ↦ ?_
   have hz1 : ‖z‖ ≠ 1 := (mem_ball_zero_iff.1 hz).ne
   have hpolar : (‖z‖ : ℂ) * AddCircle.toCircle ((arg z / (2 * π) : ℝ) : AddCircle (1 : ℝ)) = z := by
