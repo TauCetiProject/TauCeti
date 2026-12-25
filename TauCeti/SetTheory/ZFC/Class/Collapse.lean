@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.SetTheory.ZFC.Rank
+public import TauCeti.SetTheory.Ordinal.Small
 public import TauCeti.SetTheory.ZFC.Class.Transitive
 
 /-!
@@ -43,8 +44,8 @@ classes, such as membership on an inner model or on an ultrapower of the univers
 * `ZFClass.IsTransitive.coe_relIso_apply`, `ZFClass.IsTransitive.eq_of_relIso`: transitive classes
   are rigid.
 * `WellFounded.lift_rank_collapse`: the collapse preserves ranks.
-* `WellFounded.collapse_zfset_mem`, `WellFounded.collapse_ordinal_lt`: membership on the universe
-  collapses to itself, and the order of the ordinals to the von Neumann ordinals.
+* `WellFounded.collapse_mem_eq_id`, `WellFounded.collapse_lt_eq_toZFSet`: membership on the
+  universe collapses to itself, and the order of the ordinals to the von Neumann ordinals.
 
 ## References
 
@@ -185,6 +186,13 @@ theorem coe_collapseRelIso_apply (hext : ∀ x y, (∀ z, r z x ↔ r z y) → x
     (collapseRelIso.{u} hext x : ZFSet.{u}) = collapse r x :=
   (rfl)
 
+/-- The inverse of the isomorphism `WellFounded.collapseRelIso` sends the collapse of `x`
+to `x`. -/
+@[simp]
+theorem collapseRelIso_symm_apply_collapse (hext : ∀ x y, (∀ z, r z x ↔ r z y) → x = y) (x : X) :
+    (collapseRelIso.{u} hext).symm ⟨collapse r x, Set.mem_range_self x⟩ = x :=
+  Equiv.ofInjective_symm_apply (collapse_injective_iff.2 hext) x
+
 /-- A map to sets that carries `r` exactly to membership and whose range is a transitive class is
 the collapsing map. -/
 theorem eq_collapse_of_isTransitive_range {g : X → ZFSet.{u}}
@@ -219,18 +227,15 @@ end Collapse
 
 /-! ### Membership and the order of the ordinals -/
 
-/-- The order of the ordinals is set-like: the ordinals below a given one form a small type. -/
-instance _root_.Ordinal.small_subtype_lt (a : Ordinal.{u}) : Small.{u} {b // b < a} :=
-  inferInstanceAs (Small.{u} (Set.Iio a))
-
 /-- The collapse of membership on the universe of sets is the identity. -/
 @[simp]
-theorem collapse_zfset_mem : collapse.{u} (fun x y : ZFSet.{u} ↦ x ∈ y) = id :=
+theorem collapse_mem_eq_id : collapse.{u} (fun x y : ZFSet.{u} ↦ x ∈ y) = id :=
   (eq_collapse fun x z ↦ by simp).symm
 
 /-- The collapse of the order of the ordinals sends each ordinal to the corresponding von Neumann
 ordinal. Its range is the class of all ordinals, which is not a set. -/
-theorem collapse_ordinal_lt :
+@[simp]
+theorem collapse_lt_eq_toZFSet :
     collapse.{u} (fun a b : Ordinal.{u} ↦ a < b) = Ordinal.toZFSet :=
   (eq_collapse fun _ _ ↦ Ordinal.mem_toZFSet_iff).symm
 
@@ -247,16 +252,17 @@ variable {X : Type v} {r : X → X → Prop} [WellFounded r] [∀ x, Small.{u} {
 transitive class is the collapsing map. -/
 theorem coe_apply_eq_collapse (e : r ≃r fun a b : C ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u}))
     (hC : C.IsTransitive) (x : X) : (e x : ZFSet.{u}) = WellFounded.collapse r x := by
-  refine congrFun (WellFounded.eq_collapse_of_isTransitive_range (g := fun x ↦ (e x : ZFSet.{u}))
-    ?_ fun y x ↦ e.map_rel_iff.symm) x
-  rwa [Set.range_comp' Subtype.val e, e.surjective.range_eq, Set.image_univ, Subtype.range_coe]
+  have h : Set.range (fun x ↦ (e x : ZFSet.{u})) = C :=
+    (e.surjective.range_comp Subtype.val).trans Subtype.range_coe
+  exact congrFun (WellFounded.eq_collapse_of_isTransitive_range (g := fun x ↦ (e x : ZFSet.{u}))
+    (h.symm ▸ hC) fun y x ↦ e.map_rel_iff.symm) x
 
 /-- A transitive class on which membership is isomorphic to `r` is the range of the collapsing
 map. -/
 theorem range_collapse_eq (e : r ≃r fun a b : C ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u}))
     (hC : C.IsTransitive) : Set.range (WellFounded.collapse.{u} r) = C := by
-  rw [← funext (e.coe_apply_eq_collapse hC), Set.range_comp' Subtype.val e, e.surjective.range_eq,
-    Set.image_univ, Subtype.range_coe]
+  rw [← funext (e.coe_apply_eq_collapse hC)]
+  exact (e.surjective.range_comp Subtype.val).trans Subtype.range_coe
 
 end RelIso
 

@@ -52,7 +52,7 @@ noncomputable def collapseEquiv (hr : ∀ v : Fin 2 → X, RelMap Language.mem v
   toEquiv := (collapseRelIso hext).toEquiv
   map_rel' := by
     rintro _ ⟨⟩ v
-    rw [ZFClass.relMap_mem, hr]
+    rw [ZFClass.relMap_mem, hr, Function.comp_apply, Function.comp_apply]
     exact (collapseRelIso hext).map_rel_iff
 
 /-- The isomorphism `WellFounded.collapseEquiv` is the collapsing map. -/
@@ -62,31 +62,31 @@ theorem coe_collapseEquiv_apply (hr : ∀ v : Fin 2 → X, RelMap Language.mem v
     (collapseEquiv.{u} hr hext x : ZFSet.{u}) = collapse r x :=
   coe_collapseRelIso_apply hext x
 
+/-- The inverse of the isomorphism `WellFounded.collapseEquiv` sends the collapse of `x` to `x`. -/
+@[simp]
+theorem collapseEquiv_symm_apply_collapse
+    (hr : ∀ v : Fin 2 → X, RelMap Language.mem v ↔ r (v 0) (v 1))
+    (hext : ∀ x y, (∀ z, r z x ↔ r z y) → x = y) (x : X) :
+    (collapseEquiv.{u} hr hext).symm ⟨collapse r x, Set.mem_range_self x⟩ = x :=
+  collapseRelIso_symm_apply_collapse hext x
+
 end WellFounded
 
 namespace ZFClass.IsTransitive
 
 variable {C D : ZFClass.{u}}
 
-/-- An isomorphism of structures between two classes of sets preserves and reflects membership. -/
-private def memRelIso (e : C ≃[Language.set] D) :
-    (fun a b : C ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u})) ≃r
-      fun a b : D ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u}) where
-  toEquiv := e.toEquiv
-  map_rel_iff' {a b} :=
-    (relMap_mem (e ∘ ![a, b])).symm.trans ((e.map_rel Language.mem ![a, b]).trans (relMap_mem _))
-
 /-- **Transitive classes are rigid**: an isomorphism of structures for the language of set theory
 between two transitive classes is the identity. By `ZFClass.IsTransitive.eq_of_equiv` the classes
 are then equal. -/
 theorem coe_equiv_apply (hC : C.IsTransitive) (hD : D.IsTransitive) (e : C ≃[Language.set] D)
-    (x : C) : (e x : ZFSet.{u}) = x :=
-  hC.coe_relIso_apply hD (memRelIso e) x
+    (x : C) : (e x : ZFSet.{u}) = x := by
+  simpa only [Language.Equiv.toMemRelIso_apply] using hC.coe_relIso_apply hD e.toMemRelIso x
 
 /-- Two transitive classes that are isomorphic as structures for the language of set theory are
 equal. -/
 theorem eq_of_equiv (hC : C.IsTransitive) (hD : D.IsTransitive) (e : C ≃[Language.set] D) :
     C = D :=
-  hC.eq_of_relIso hD (memRelIso e)
+  hC.eq_of_relIso hD e.toMemRelIso
 
 end ZFClass.IsTransitive

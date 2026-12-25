@@ -27,11 +27,11 @@ namespace TauCeti.Examples.Collapse
 /-- The range of the collapse of the order of the ordinals is the class of all ordinals. -/
 example : Set.range (WellFounded.collapse.{u} fun a b : Ordinal.{u} ↦ a < b) =
     {x : ZFSet.{u} | x.IsOrdinal} := by
-  rw [WellFounded.collapse_ordinal_lt]
+  rw [WellFounded.collapse_lt_eq_toZFSet]
   exact Set.ext fun x ↦ ZFSet.isOrdinal_iff_mem_range_toZFSet.symm
 
 /-- The empty relation on `ℕ` is well-founded. -/
-instance wellFounded_emptyRelation : WellFounded (emptyRelation : ℕ → ℕ → Prop) :=
+local instance wellFounded_emptyRelation : WellFounded (emptyRelation : ℕ → ℕ → Prop) :=
   emptyWf.wf
 
 /-- The collapse of the empty relation on `ℕ` is constant with value `∅`. -/
