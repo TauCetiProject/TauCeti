@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.Probability.ConditionalProbability
-public import TauCeti.Probability.Distributions.Poisson.Stein.Basic
-import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+public import TauCeti.Probability.Distributions.Poisson.Stein.TotalVariation
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Distributions.Poisson.Basic
 
@@ -153,12 +151,9 @@ theorem tvDist_le_of_integral_stein_le (ξ : Measure (ι → Bool)) [IsProbabili
   rcases eq_zero_or_pos (intensity ξ) with h0 | hr
   · simp [map_occurrences_eq_dirac_zero h0, h0, poissonMeasure_zero]
   rw [mul_assoc]
-  refine (tvDist_le_two_mul_iff (by simp)).2 fun A hA ↦ ?_
-  have h := hstein hr A
-  simp_rw [poissonSteinSolution_stein hr, ← Set.indicator_comp_right, Pi.one_comp] at h
-  rw [integral_sub .of_finite .of_finite, integral_indicator_one (hA.preimage
-    (measurable_of_finite _)), integral_const, probReal_univ, one_smul] at h
-  rw [map_measureReal_apply (measurable_of_finite _) hA, add_comm]
-  exact sub_le_iff_le_add.mp h
+  refine tvDist_poissonMeasure_le_of_integral_stein_le _ hr fun A ↦ ?_
+  rw [integral_map (measurable_of_finite _).aemeasurable
+    (measurable_of_countable _).aestronglyMeasurable]
+  exact hstein hr A
 
 end TauCeti.Probability

@@ -91,16 +91,14 @@ theorem integral_stein_le_of_monotoneCoupling {f : ℕ → ℝ} {D : ℝ}
     simp only [g, Nat.cast_add, Nat.cast_one]
     linarith [hf n]
   have h := integral_occurrences_mul_le_of_monotoneCoupling ξ hc hg
-  have h₂ : MemLp (fun x ↦ (occurrences x : ℝ)) 2 ξ :=
-    (memLp_two_iff_integrable_sq (measurable_of_finite _).aestronglyMeasurable).2 .of_finite
   have hmul (n : ℕ) : (n : ℝ) * g n = D * (n : ℝ) ^ 2 - n * f n := by
     dsimp only [g]
     ring
   simp_rw [hmul, g, Nat.cast_add, Nat.cast_one] at h
   simp only [integral_sub .of_finite .of_finite, integral_add .of_finite .of_finite,
     integral_const_mul, integral_occurrences, integral_const, probReal_univ, one_smul] at h
-  rw [integral_sub .of_finite .of_finite, integral_const_mul, variance_eq_sub h₂,
-    integral_occurrences]
+  rw [integral_sub .of_finite .of_finite, integral_const_mul,
+    variance_eq_sub MemLp.of_discrete, integral_occurrences]
   simp only [Pi.pow_apply]
   linarith only [h]
 
