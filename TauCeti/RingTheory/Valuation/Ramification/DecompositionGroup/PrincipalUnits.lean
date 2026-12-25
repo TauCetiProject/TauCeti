@@ -16,9 +16,11 @@ import TauCeti.Algebra.Algebra.Units.Action
 
 Let `L/K` be an extension of fields and `A` a valuation subring of `L`. The principal units at `A`,
 the units `x` of `L` with `x ≡ 1` modulo the maximal ideal of `A`, written additively, are
-`ValuationSubring.principalUnits` (`TauCeti.RingTheory.Valuation.UnitGroup`), on which `Gal(L/K)`
-acts by `Additive.distribMulAction`. This file relates them to the Frobenius elements at `A` and
-to conjugation of places.
+`ValuationSubring.principalUnits` (`TauCeti.RingTheory.Valuation.UnitGroup`). They are a subgroup of
+`Additive Lˣ`, on which `Gal(L/K)` acts by `Additive.distribMulAction`; an element `δ` maps the
+principal units at `A` onto those at `δ • A`, so the decomposition group of `A` preserves them, but
+`Gal(L/K)` in general does not. This file relates them to the Frobenius elements at `A` and to
+conjugation of places.
 
 ## Main definitions and results
 

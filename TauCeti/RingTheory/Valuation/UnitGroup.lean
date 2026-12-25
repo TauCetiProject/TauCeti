@@ -26,8 +26,9 @@ induced residue-field embedding (`Valuation.HasExtension.unitGroupToResidueField
 is how residues of units, such as tame symbols, are compared along a field extension.
 
 The principal units at `A`, Mathlib's `ValuationSubring.principalUnitGroup`, are also given as a
-subgroup of `Kˣ` written additively (`ValuationSubring.principalUnits`), the form in which Galois
-groups act on them by `Additive.distribMulAction`.
+subgroup of `Kˣ` written additively (`ValuationSubring.principalUnits`). A Galois group acts on
+`Additive Kˣ` by `Additive.distribMulAction`, and its element `δ` maps the principal units at `A`
+onto those at `δ • A`.
 -/
 
 public section
@@ -63,6 +64,7 @@ additive form of Mathlib's `ValuationSubring.principalUnitGroup`. -/
 noncomputable def principalUnits (A : ValuationSubring K) : AddSubgroup (Additive Kˣ) :=
   Subgroup.toAddSubgroup A.principalUnitGroup
 
+/-- `x` is a principal unit at `A` exactly when `x - 1` has valuation less than `1` at `A`. -/
 @[simp]
 theorem mem_principalUnits {A : ValuationSubring K} {x : Additive Kˣ} :
     x ∈ A.principalUnits ↔ A.valuation ((x.toMul : K) - 1) < 1 :=

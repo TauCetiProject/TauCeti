@@ -47,6 +47,8 @@ noncomputable def cyclotomicPowDirichlet [NeZero (N : K)] (ψ : DirichletCharact
 
 variable {K l e} {ψ : DirichletCharacter O N}
 
+/-- The value of `cycᵉ ψ` at `g` is `cyc(g)ᵉ ψ(χ_N(g))`, with `χ_N` the cyclotomic character mod
+`N`. -/
 @[simp]
 theorem coe_cyclotomicPowDirichlet_apply [NeZero (N : K)] (g : Field.absoluteGaloisGroup K) :
     (cyclotomicPowDirichlet K l e ψ g : O) =

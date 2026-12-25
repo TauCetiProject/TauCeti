@@ -59,9 +59,9 @@ their additive homomorphisms to `ZMod n`.
   `IsPrimitiveRoot.coe_zmodEquivRootsOfUnity_apply_natCast`: it sends `i` to `ζ ^ i`.
 * `IsPrimitiveRoot.zmodEquivRootsOfUnity_symm_apply_zpow` and
   `IsPrimitiveRoot.zmodEquivRootsOfUnity_symm_apply_pow`: its inverse sends `ζ ^ i` back to `i`.
-* `IsPrimitiveRoot.rootHom`: the same map `i ↦ ζ ^ i` with values in all of `Additive Mˣ`; it is
-  injective (`IsPrimitiveRoot.rootHom_injective`) with image the `k`-torsion
-  (`IsPrimitiveRoot.exists_rootHom_eq`).
+* `IsPrimitiveRoot.rootHom`: the same map `i ↦ ζ ^ i`, for a cyclic `μ_k` (as over a domain), with
+  values in all of `Additive Mˣ`; it is injective (`IsPrimitiveRoot.rootHom_injective`) with image
+  the `k`-torsion (`IsPrimitiveRoot.exists_rootHom_eq`).
 * `IsPrimitiveRoot.rootsOfUnityToRatAddCircle`: the injection `μ_k → ℚ/ℤ`, `ζ ^ i ↦ i / k`, and
   `IsPrimitiveRoot.rootsOfUnityToRatAddCircle_eq_iff`: it sends `η` to `i / k` exactly when
   `η = ζ ^ i`.
@@ -252,7 +252,7 @@ theorem zmodEquivRootsOfUnity_symm_apply_pow (h : IsPrimitiveRoot ζ k) (i : ℕ
     (coe_zmodEquivRootsOfUnity_apply_natCast h i).symm))
 
 /-- **The homomorphism `i ↦ ζ ^ i`** from `ℤ/k` to the units, written additively, for a primitive
-`k`-th root of unity `ζ`. -/
+`k`-th root of unity `ζ`, when `μ_k` is cyclic (as over a domain). -/
 noncomputable def rootHom (h : IsPrimitiveRoot ζ k) : ZMod k →+ Additive Mˣ :=
   (rootsOfUnity k M).subtype.toAdditive.comp h.zmodEquivRootsOfUnity.toAddMonoidHom
 
@@ -277,7 +277,8 @@ theorem rootHom_one (h : IsPrimitiveRoot ζ k) : h.rootHom 1 = Additive.ofMul ζ
 theorem rootHom_injective (h : IsPrimitiveRoot ζ k) : Function.Injective h.rootHom :=
   Subtype.val_injective.comp h.zmodEquivRootsOfUnity.injective
 
-/-- Every unit killed by `k`, written additively, is a value of `rootHom`. -/
+/-- When `μ_k` is cyclic (as over a domain), every unit killed by `k`, written additively, is a
+value of `rootHom`. -/
 theorem exists_rootHom_eq (h : IsPrimitiveRoot ζ k) {u : Additive Mˣ} (hu : k • u = 0) :
     ∃ t, h.rootHom t = u := by
   have hmem : u.toMul ∈ rootsOfUnity k M := by

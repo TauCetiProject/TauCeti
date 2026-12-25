@@ -17,6 +17,7 @@ import TauCeti.Algebra.BigOperators.GroupWithZero.Units
 import TauCeti.FieldTheory.IsAlgClosed.Units
 import TauCeti.NumberTheory.Cyclotomic.ModularCharacter
 import TauCeti.NumberTheory.Cyclotomic.Place.Frobenius
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.AboveLevel
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.CyclotomicInertia
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Generator
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
@@ -40,17 +41,19 @@ principal units at a valuation subring `A` of `L` are `ValuationSubring.principa
 
 ## Main results
 
-* `TauCeti.GaloisRep.Kolyvagin.nsmul_eq_sub_of_rootHom_eq`: the cocycle rule for the exponents.
+* `TauCeti.GaloisRep.Kolyvagin.rootHom_commutatorLog`: if `γ y / (g γ g⁻¹) y` is an `m`-th root of
+  unity, it equals `ζ ^ commutatorLog γ y g`.
+* `IsPrimitiveRoot.nsmul_eq_sub_of_rootHom_eq`: the cocycle rule for the exponents.
 * `TauCeti.GaloisRep.Kolyvagin.isLocallyConstant_commutatorLog`: the exponents are locally constant
   in `g`.
-* `TauCeti.GaloisRep.Kolyvagin.eq_of_rootHom_sub_mem_principalUnits`: `m`-th roots of unity stay
-  distinct modulo a place where `m` is a unit.
+* `IsPrimitiveRoot.eq_of_rootHom_sub_mem_principalUnits`: `m`-th roots of unity stay distinct modulo
+  a place where `m` is a unit.
 * `TauCeti.GaloisRep.Kolyvagin.exists_mem_inertiaGroup_nsmul_add_eq`: inertia at a place above `q`
   acts on `ℚ/ℤ`, through the cyclotomic character, by any prescribed unit on the `q`-torsion.
 * `TauCeti.GaloisRep.Kolyvagin.sum_sub_mem_principalUnits`: the congruence between Frobenius and
   inertia at a place above `q` behind Kolyvagin's relation, for any extension `L/K`.
-* `TauCeti.GaloisRep.Kolyvagin.exists_mem_inertiaGroup_smul_sub_eq`: at a place above `p`, some
-  element of inertia moves an `m`-th root of `p` by `ζ`.
+* `IsPrimitiveRoot.exists_mem_inertiaGroup_smul_sub_eq`: at a place above `p`, some element of
+  inertia moves an `m`-th root of `p` by `ζ`.
 
 ## References
 
@@ -85,11 +88,13 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L] {m : ℕ} [NeZero m] {�
 noncomputable def commutatorLog (γ : Gal(L/K)) (y : Additive Lˣ) (g : Gal(L/K)) : ZMod m :=
   Function.invFun hζ.rootHom (γ • y - (g * γ * g⁻¹) • y)
 
+/-- If `γ y / (g γ g⁻¹) y` is an `m`-th root of unity, it equals `ζ ^ commutatorLog γ y g`. -/
 theorem rootHom_commutatorLog {γ g : Gal(L/K)} {y : Additive Lˣ}
     (h : m • (γ • y - (g * γ * g⁻¹) • y) = 0) :
     hζ.rootHom (commutatorLog hζ γ y g) = γ • y - (g * γ * g⁻¹) • y :=
   Function.invFun_eq (hζ.exists_rootHom_eq h)
 
+/-- The exponent at `γ` itself is `0`, since `γ y / (γ γ γ⁻¹) y = 1`. -/
 @[simp]
 theorem commutatorLog_self (γ : Gal(L/K)) (y : Additive Lˣ) :
     commutatorLog hζ γ y γ = 0 := by
@@ -112,7 +117,7 @@ theorem isLocallyConstant_commutatorLog [Algebra.IsIntegral K L] (γ : Gal(L/K))
 include hζ in
 /-- Roots of unity of order prime to the residue characteristic stay distinct modulo a place: if
 `m` is a unit at `A` and `ζ^{a - b}` is a principal unit at `A`, then `a = b`. -/
-theorem eq_of_rootHom_sub_mem_principalUnits {A : ValuationSubring L}
+theorem _root_.IsPrimitiveRoot.eq_of_rootHom_sub_mem_principalUnits {A : ValuationSubring L}
     (hm : A.valuation (m : L) = 1) {a b : ZMod m} (h : hζ.rootHom (a - b) ∈ A.principalUnits) :
     a = b := by
   have hpow : ((hζ.rootHom (a - b)).toMul : L) ^ m = 1 := by
@@ -127,9 +132,9 @@ theorem eq_of_rootHom_sub_mem_principalUnits {A : ValuationSubring L}
 /-- **The cocycle rule** for the exponents. Let `g ζ = ζᵃ`, and let `g y / y'` be an `m`-th root of
 unity. If `ζᵗ = γ y / (g' γ g'⁻¹) y`, `ζˢ = γ y' / (g g' γ (g g')⁻¹) y'` and
 `ζ^{s'} = γ y' / (g γ g⁻¹) y'`, then `a t = s - s'`. -/
-theorem nsmul_eq_sub_of_rootHom_eq {γ g g' : Gal(L/K)} {y y' : Additive Lˣ} {a : ℕ}
-    {t s s' : ZMod m} (hg : g • Additive.ofMul ζ = a • Additive.ofMul ζ)
-    (hgy : m • (g • y - y') = 0)
+theorem _root_.IsPrimitiveRoot.nsmul_eq_sub_of_rootHom_eq {γ g g' : Gal(L/K)}
+    {y y' : Additive Lˣ} {a : ℕ} {t s s' : ZMod m}
+    (hg : g • Additive.ofMul ζ = a • Additive.ofMul ζ) (hgy : m • (g • y - y') = 0)
     (ht : hζ.rootHom t = γ • y - (g' * γ * g'⁻¹) • y)
     (hs : hζ.rootHom s = γ • y' - (g * g' * γ * (g * g')⁻¹) • y')
     (hs' : hζ.rootHom s' = γ • y' - (g * γ * g⁻¹) • y') :
@@ -215,11 +220,8 @@ private theorem inv_smul_telescopingQuotient_mem (hq : A.valuation (q : L) < 1)
       ∀ b, m • (Y b - Y 0) ∈ A'.principalUnits)
     (hlg : ∀ u : (ZMod q)ˣ, (m : ℤ) ∣ lg (v * u) - lg u - 1) (δ : Gal(L/K)) :
     δ⁻¹ • telescopingQuotient τ φ Y v lg δ ∈ A.principalUnits := by
-  -- `δ` fixes the integer `q`
-  have hqδ : (δ • A).valuation (q : L) < 1 := by
-    have h : δ • (q : L) = q := map_natCast (MulSemiringAction.toRingHom Gal(L/K) L δ) q
-    rw [← (δ • A).mem_nonunits_iff, ← h, ValuationSubring.smul_mem_nonunits_pointwise_smul_iff]
-    exact A.mem_nonunits_iff.mpr hq
+  have hqδ : (δ • A).valuation (q : L) < 1 :=
+    isAboveLevel_iff.mp ((isAboveLevel_smul_iff δ).mpr (isAboveLevel_iff.mpr hq))
   exact ValuationSubring.mem_principalUnits_smul_iff.mp (telescoping_mem_principalUnits
     (ValuationSubring.IsFrob.conj _ A hτ δ) (ValuationSubring.IsFrob.conj _ A hφ δ)
     (h_unit _ hqδ) (h_cong _ hqδ) hlg)
@@ -354,7 +356,7 @@ theorem exists_mem_inertiaGroup_nsmul_add_eq {A : ValuationSubring Ω} {q : ℕ}
 
 /-- **Inertia moves an `m`-th root of `p` by `ζ`.** Let `B` lie above the prime `p`, with `m` a unit
 at `B`. Some `m`-th root `r` of `p` and some `τ` in the inertia group of `B` have `τ r = ζ r`. -/
-theorem exists_mem_inertiaGroup_smul_sub_eq {B : ValuationSubring Ω}
+theorem _root_.IsPrimitiveRoot.exists_mem_inertiaGroup_smul_sub_eq {B : ValuationSubring Ω}
     {p : ℕ} (hp : p.Prime) (hpB : B.valuation (p : Ω) < 1) (hm : B.valuation (m : Ω) = 1) :
     ∃ r : Additive Ωˣ, ((m • r).toMul : Ω) = p ∧ ∃ τ ∈ B.inertiaGroup Gal(Ω/ℚ),
       τ • r - r = hζ.rootHom 1 := by

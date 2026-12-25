@@ -65,7 +65,9 @@ theorem exists_mem_inertiaSubgroup_cyclotomicCharacter_eq
   have hℓv : (ℓ : 𝓞 ℚ) ∈ v.asIdeal :=
     (A.liesOver_iff.1 hv _).1 (by rw [map_natCast]; exact A.mem_nonunits_iff.2 hA)
   obtain ⟨e, rfl⟩ := hv.exists_comap_integerValuationSubring_eq ℓ hℓv
-  -- the local statement
+  -- The local statement. It is about `Field.absoluteGaloisGroup ℚ_[ℓ]`, which is the automorphism
+  -- group `PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ` only by unfolding its definition. This type
+  -- ascription relies on that, and so does the final `exact`, which is a term for this reason.
   obtain ⟨σ₀, hσ₀, hσ₀u⟩ : ∃ σ₀ : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ,
       σ₀ ∈ TauCeti.inertiaSubgroup ℚ_[ℓ] ∧ localCyclotomicCharacter ℓ ℚ_[ℓ] σ₀ = u :=
     ClassFieldTheory.exists_mem_inertiaSubgroup_localCyclotomicCharacter_eq_padic ℓ u
