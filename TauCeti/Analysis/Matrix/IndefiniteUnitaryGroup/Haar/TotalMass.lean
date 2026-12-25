@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Gram.Polar
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.GramDensity
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 /-!
 # The total mass of the Cayley measure of `U(n)`
@@ -122,7 +123,6 @@ theorem eq_inv_smul_cayleyMeasure_one
     μ = (ENNReal.ofReal (unitaryGroupVolume n))⁻¹ •
       cayleyMeasure (1 : Matrix (Fin n) (Fin n) ℂ) (skewHermitianLebesgue n) := by
   have h1 : IsUnit (1 : Matrix (Fin n) (Fin n) ℂ) := isUnit_one
-  have := (isClosedEmbedding_val h1).locallyCompactSpace
   have := isProbabilityMeasure_inv_smul_cayleyMeasure_one (n := n)
   have := isHaarMeasure_cayleyMeasure (skewHermitianLebesgue n) isHermitian_one h1
   have : ((ENNReal.ofReal (unitaryGroupVolume n))⁻¹ •
