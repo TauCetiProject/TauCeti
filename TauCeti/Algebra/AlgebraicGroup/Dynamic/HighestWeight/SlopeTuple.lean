@@ -20,7 +20,6 @@ import TauCeti.Algebra.Group.Hom.Rational
 import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.Algebra.Order.BigOperators.Majorization
 import TauCeti.LinearAlgebra.RootSystem.Dominance.TraceForm
-import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # Representations detect the dominance order of rational cocharacters
@@ -33,17 +32,17 @@ induced by elements of the Weyl group of `D(X)` in `G`. This is the situation of
 torus in a connected reductive group.
 
 A rational cocharacter of `D(X)` is an additive map `ν : X →+ ℚ`, and in a finite-dimensional
-representation of `G` it has a decreasing tuple of slopes. This file proves that for reduced `P` and
-dominant `ν` and `ν'` the following are equivalent:
+representation of `G` it has a decreasing tuple of slopes. This file proves that for dominant `ν`
+and `ν'` the following are equivalent:
 
 * `ν' - ν` is a nonnegative rational combination of simple coroots;
 * in every finite-dimensional representation of `G`, the slope tuple of `ν` lies below that of `ν'`
   in the dominance order: its partial sums are at most those of `ν'`, and the totals agree.
 
 The first condition implies the second by
-`BialgHom.dominates_slopeTuple_of_eq_add_sum_coroot'`. Here we prove the converse, for which `P`
-need not be reduced and `ν` need not be dominant. In terms of Weyl orbits, the dominance order on
-the Newton orbits of `P` is detected by the slope tuples of the dominant representatives.
+`BialgHom.dominates_slopeTuple_of_eq_add_sum_coroot'`. Here we prove the converse, for which `ν`
+need not be dominant. In terms of Weyl orbits, the dominance order on the Newton orbits of `P` is
+detected by the slope tuples of the dominant representatives.
 
 ## The proof of the converse
 
@@ -66,7 +65,7 @@ every homomorphism `D(X) → G` with `X` finitely generated.
 
 * `BialgHom.exists_nonneg_eq_add_sum_coroot'_of_forall_dominates_slopeTuple`: the converse.
 * `BialgHom.exists_nonneg_eq_add_sum_coroot'_iff_forall_dominates_slopeTuple`: the equivalence for
-  reduced `P` and dominant `ν` and `ν'`.
+  dominant `ν` and `ν'`.
 * `BialgHom.newtonOrbit_le_iff_forall_dominates_slopeTuple`: the dominance order on Newton orbits is
   detected by representations.
 
@@ -277,14 +276,14 @@ theorem exists_nonneg_eq_add_sum_coroot'_of_forall_dominates_slopeTuple
 
 /-- **Representations detect the dominance order of rational cocharacters.** Let `G` be smooth and
 connected over a field `k`, and let `D(X)` be a closed diagonalizable subgroup whose nontrivial
-adjoint weights are roots of a finite reduced root datum `P` with weight lattice `X`, the simple
+adjoint weights are roots of a finite root datum `P` with weight lattice `X`, the simple
 reflections of which are induced by the Weyl group of `D(X)` in `G`. For rational cocharacters `ν`
 and `ν'` which are nonnegative on the simple roots, `ν' - ν` is a nonnegative combination of the
 simple coroots exactly when the slope tuple of `ν` lies below that of `ν'` in every
 finite-dimensional representation of `G`. -/
 theorem exists_nonneg_eq_add_sum_coroot'_iff_forall_dominates_slopeTuple
     (hπ : Function.Surjective π) {ι Y : Type*} [Finite ι] [AddCommGroup Y]
-    {P : RootPairing ι ℤ X Y} [P.IsReduced] (b : P.Base)
+    {P : RootPairing ι ℤ X Y} (b : P.Base)
     (hroots : ∀ χ ∈ Derivation.nontrivialAdjointWeights π, ∃ i, P.root i = χ.toAdd)
     (hW : ∀ i ∈ b.support, ∃ σ ∈ weylGroup π hπ,
       ∀ x : X, σ (.ofAdd x) = .ofAdd (P.reflection i x))
@@ -325,7 +324,6 @@ theorem newtonOrbit_le_iff_forall_dominates_slopeTuple
           (AddMonoidHom.toMultiplicative (P.rationalCocharacterEquiv (ν.dominant b))))
         (Comodule.slopeTuple k (Multiplicative X) V
           (AddMonoidHom.toMultiplicative (P.rationalCocharacterEquiv (ν'.dominant b)))) := by
-  have : P.IsReduced := P.flip.flip_isReduced
   rw [RootPairing.NewtonOrbit.le_iff_exists_nonneg_rationalCocharacterEquiv b]
   exact exists_nonneg_eq_add_sum_coroot'_iff_forall_dominates_slopeTuple hπ b hroots hW
     (fun _ ↦ ν.rationalCocharacterEquiv_dominant_root_nonneg b)

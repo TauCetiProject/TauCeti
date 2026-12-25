@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.FormalCharacter
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.SlopeTuple
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
-import TauCeti.LinearAlgebra.RootSystem.SimpleReflections
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 
 /-!
@@ -17,8 +17,8 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 
 Let `G = Spec H` be an affine group scheme over a field `k` and let `D(X) → G` be a closed
 diagonalizable subgroup, given by a surjective morphism `π : H →ₐc[k] k[X]`. Suppose that `X` is
-the weight lattice of a finite reduced root datum `P` whose Weyl group acts on `X` through the Weyl
-group of `D(X)` in `G`. This is the situation of a split maximal torus in a reductive group.
+the weight lattice of a finite root datum `P` with a base, whose Weyl group acts on `X` through the
+Weyl group of `D(X)` in `G`. This is the situation of a split maximal torus in a reductive group.
 
 A rational cocharacter of `D(X)` is a homomorphism `ν : X →+ ℚ`. If `ν` is dominant and `ν' - ν` is
 a nonnegative rational combination of positive coroots, then in every finite-dimensional
@@ -33,8 +33,6 @@ are rational and `ν'` is dominant, then the converse holds
 
 * `BialgHom.dominates_slopeTuple_of_eq_add_sum_coroot'`: the comparison of slope tuples in every
   representation.
-* `BialgHom.exists_mem_weylGroup_forall_ofAdd_smul`: the hypothesis on the Weyl group needs to be
-  checked only for the simple reflections.
 
 ## References
 
@@ -54,31 +52,13 @@ variable {k : Type u} {H : Type v} {X : Type w} [Field k] [CommRing H] [HopfAlge
   [AddCommGroup X]
 variable (π : H →ₐc[k] MonoidAlgebra k (Multiplicative X)) (hπ : Function.Surjective π)
 
-/-- **The simple reflections suffice.** If the simple reflections of a finite reduced root datum
-with weight lattice `X` act on `X` by elements of the Weyl group of `D(X)` in `G`, then so does
-every element of the Weyl group of the root datum. -/
-theorem exists_mem_weylGroup_forall_ofAdd_smul {ι Y : Type*} [Finite ι] [AddCommGroup Y]
-    {P : RootPairing ι ℤ X Y} [P.IsReduced] (b : P.Base)
-    (hW : ∀ i ∈ b.support, ∃ σ ∈ weylGroup π hπ,
-      ∀ x : X, σ (Multiplicative.ofAdd x) = Multiplicative.ofAdd (P.reflection i x))
-    (w : P.weylGroup) :
-    ∃ σ ∈ weylGroup π hπ,
-      ∀ x : X, σ (Multiplicative.ofAdd x) = Multiplicative.ofAdd (w • x) := by
-  obtain ⟨l, rfl⟩ := exists_wordProd_eq P b w
-  induction l with
-  | nil => exact ⟨1, one_mem _, fun x ↦ by simp⟩
-  | cons i l ih =>
-    obtain ⟨σ, hσ, hσx⟩ := ih
-    obtain ⟨τ, hτ, hτx⟩ := hW i i.property
-    exact ⟨τ * σ, mul_mem hτ hσ, fun x ↦ by simp [hσx, hτx, mul_smul]⟩
-
 /-- **Dominance of cocharacters gives dominance of the slope tuples in every representation.** Let
-`P` be a finite reduced root datum with weight lattice `X`, whose simple reflections act on `X` by
-elements of the Weyl group of the closed subgroup `D(X)` of `G`. Let `ν` be nonnegative on the
+`P` be a finite root datum with weight lattice `X` and base `b`, whose simple reflections act on `X`
+by elements of the Weyl group of the closed subgroup `D(X)` of `G`. Let `ν` be nonnegative on the
 simple roots, and let `ν' = ν + ∑ cᵢ αᵢ^∨` with `cᵢ ≥ 0`, the sum over the simple coroots. Then the
 slope tuple of `ν` in a finite-dimensional representation `V` of `G` lies below that of `ν'`. -/
 theorem dominates_slopeTuple_of_eq_add_sum_coroot' {ι Y : Type*} [Finite ι] [AddCommGroup Y]
-    {P : RootPairing ι ℤ X Y} [P.IsReduced] (b : P.Base)
+    {P : RootPairing ι ℤ X Y} (b : P.Base)
     (hW : ∀ i ∈ b.support, ∃ σ ∈ weylGroup π hπ,
       ∀ x : X, σ (Multiplicative.ofAdd x) = Multiplicative.ofAdd (P.reflection i x))
     (V : Type x) [AddCommGroup V] [Module k V] [Comodule k H V] [FiniteDimensional k V]
@@ -92,6 +72,7 @@ theorem dominates_slopeTuple_of_eq_add_sum_coroot' {ι Y : Type*} [Finite ι] [A
   let : Comodule k (MonoidAlgebra k (Multiplicative X)) V :=
     Comodule.Corestrict (M := V) π.toCoalgHom
   refine Comodule.dominates_slopeTuple_of_forall_exists_mulEquiv fun g ↦ ?_
+  have := b.isReduced
   have : Finite P.weylGroup := P.finite_weylGroup_of_base b
   -- Move the weight `x` to a dominant weight `w • x`.
   obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective g
