@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Convolution.Convergence
 import TauCeti.MeasureTheory.Integral.Dilation
+import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 
 /-!
 # Lower semicontinuity of the nontangential smooth and the grand maximal function
@@ -17,7 +18,9 @@ import TauCeti.MeasureTheory.Integral.Dilation
 The nontangential smooth maximal function `M^*_{α, φ} f` and the grand maximal function `𝓜_N f` are
 suprema over open cones, so they are lower semicontinuous in the point for every function `f`,
 without any integrability. For an additive Haar measure on a finite-dimensional real space they are
-also lower semicontinuous in `f` under `L¹` convergence, at every point and after integration.
+also lower semicontinuous in `f` under `L¹` convergence, at every point and after integration; for
+`M^*_{α, φ}` this is proved for an essentially bounded kernel `φ`, which is automatic for the
+Schwartz kernels of `𝓜_N`.
 
 ## Main results
 
@@ -25,9 +28,9 @@ also lower semicontinuous in `f` under `L¹` convergence, at every point and aft
   `TauCeti.lowerSemicontinuous_grandMaximalFunction`: lower semicontinuity in the point, with
   measurability as `TauCeti.measurable_nontangentialSmoothMaximalFunction` and
   `TauCeti.measurable_grandMaximalFunction`.
-* `MeasureTheory.MemLp.nontangentialSmoothMaximalFunction_le_liminf` and
-  `TauCeti.grandMaximalFunction_le_liminf`: the maximal function of `g` is at most the lower limit
-  of those of the `f i` at every point, if `∫⁻ ‖f i - g‖ₑ → 0`.
+* `MeasureTheory.MemLp.nontangentialSmoothMaximalFunction_le_liminf`, for an essentially bounded
+  `φ`, and `TauCeti.grandMaximalFunction_le_liminf`: the maximal function of `g` is at most the
+  lower limit of those of the `f i` at every point, if `∫⁻ ‖f i - g‖ₑ → 0`.
 * `MeasureTheory.MemLp.lintegral_nontangentialSmoothMaximalFunction_le_liminf` and
   `TauCeti.lintegral_grandMaximalFunction_le_liminf`: the same for the integrals.
 
@@ -136,27 +139,6 @@ theorem grandMaximalFunction_le_liminf (N : ℕ) (hf : ∀ᶠ i in l, AEStrongly
       (liminf_le_liminf (.of_forall fun i ↦
         nontangentialSmoothMaximalFunction_le_grandMaximalFunction 𝕜 hφ (f i) x))
 
-omit [NormedAddCommGroup E] [NormedSpace ℝ E] [BorelSpace E] [FiniteDimensional ℝ E]
-  [μ.IsAddHaarMeasure] [NormedSpace ℝ F] in
-/-- Fatou's lemma along an arbitrary filter, for an operator `T` with measurable values that is
-pointwise lower semicontinuous at `g` along `f` under `L¹` convergence. -/
-private theorem lintegral_le_liminf_of_forall_le_liminf {T : (E → F) → E → ℝ≥0∞}
-    (hT : ∀ h, Measurable (T h)) (hf : ∀ᶠ i in l, AEStronglyMeasurable (f i) μ)
-    (hfg : Tendsto (fun i ↦ ∫⁻ y, ‖f i y - g y‖ₑ ∂μ) l (𝓝 0))
-    (hle : ∀ l' : Filter ι, (∀ᶠ i in l', AEStronglyMeasurable (f i) μ) →
-      Tendsto (fun i ↦ ∫⁻ y, ‖f i y - g y‖ₑ ∂μ) l' (𝓝 0) →
-        ∀ x, T g x ≤ liminf (fun i ↦ T (f i) x) l') :
-    ∫⁻ x, T g x ∂μ ≤ liminf (fun i ↦ ∫⁻ x, T (f i) x ∂μ) l := by
-  -- Fatou's lemma needs a countably generated filter: pass from `l` to the larger filter `l'`.
-  let l' := comap (fun i ↦ ∫⁻ y, ‖f i y - g y‖ₑ ∂μ) (𝓝 0) ⊓ 𝓟 {i | AEStronglyMeasurable (f i) μ}
-  have hl : l ≤ l' := le_inf hfg.le_comap (le_principal_iff.2 hf)
-  calc ∫⁻ x, T g x ∂μ
-      ≤ ∫⁻ x, liminf (fun i ↦ T (f i) x) l' ∂μ :=
-        lintegral_mono (hle l' (mem_inf_of_right (mem_principal_self _))
-          (tendsto_comap.mono_left inf_le_left))
-    _ ≤ liminf (fun i ↦ ∫⁻ x, T (f i) x ∂μ) l' := lintegral_liminf_le fun i ↦ hT (f i)
-    _ ≤ liminf (fun i ↦ ∫⁻ x, T (f i) x ∂μ) l := liminf_le_liminf_of_le hl
-
 /-- **Fatou's lemma for the nontangential smooth maximal function.** Let `μ` be an additive Haar
 measure and `φ` essentially bounded. If `∫⁻ ‖f i - g‖ₑ → 0` along any filter, where `g` and
 eventually all `f i` are a.e. strongly measurable, then
@@ -167,8 +149,9 @@ theorem _root_.MeasureTheory.MemLp.lintegral_nontangentialSmoothMaximalFunction_
     ∫⁻ x, nontangentialSmoothMaximalFunction μ α φ g x ∂μ ≤
       liminf (fun i ↦ ∫⁻ x, nontangentialSmoothMaximalFunction μ α φ (f i) x ∂μ) l :=
   lintegral_le_liminf_of_forall_le_liminf
-    (measurable_nontangentialSmoothMaximalFunction μ α φ) hf hfg
-    fun _ hf' hfg' ↦ hφ.nontangentialSmoothMaximalFunction_le_liminf α hf' hg hfg'
+    (fun i ↦ (measurable_nontangentialSmoothMaximalFunction μ α φ (f i)).aemeasurable) hf hfg
+    fun _ hf' hfg' ↦ .of_forall
+      (hφ.nontangentialSmoothMaximalFunction_le_liminf α hf' hg hfg')
 
 variable (𝕜) in
 /-- **Fatou's lemma for the grand maximal function.** Let `μ` be an additive Haar measure. If
@@ -179,8 +162,9 @@ theorem lintegral_grandMaximalFunction_le_liminf (N : ℕ)
     (hfg : Tendsto (fun i ↦ ∫⁻ y, ‖f i y - g y‖ₑ ∂μ) l (𝓝 0)) :
     ∫⁻ x, grandMaximalFunction 𝕜 μ N g x ∂μ ≤
       liminf (fun i ↦ ∫⁻ x, grandMaximalFunction 𝕜 μ N (f i) x ∂μ) l :=
-  lintegral_le_liminf_of_forall_le_liminf (measurable_grandMaximalFunction 𝕜 μ N) hf hfg
-    fun _ hf' hfg' ↦ grandMaximalFunction_le_liminf 𝕜 N hf' hg hfg'
+  lintegral_le_liminf_of_forall_le_liminf
+    (fun i ↦ (measurable_grandMaximalFunction 𝕜 μ N (f i)).aemeasurable) hf hfg
+    fun _ hf' hfg' ↦ .of_forall (grandMaximalFunction_le_liminf 𝕜 N hf' hg hfg')
 
 end Function
 

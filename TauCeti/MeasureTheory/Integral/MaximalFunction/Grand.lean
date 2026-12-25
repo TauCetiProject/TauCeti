@@ -30,6 +30,9 @@ For every Schwartz function `φ`, with `p` the seminorm whose closed unit ball i
   `M^*_{1, φ} f ≤ p φ * 𝓜_N f`;
 * `TauCeti.smoothMaximalFunction_le_ofReal_mul_grandMaximalFunction`: `M_φ f ≤ p φ * 𝓜_N f`.
 
+For an additive Haar measure on a finite-dimensional space,
+`TauCeti.grandMaximalFunction_inv_pow_finrank_smul_comp_inv_smul` is the `L¹`-dilation equivariance.
+
 ## References
 * E. M. Stein, *Harmonic Analysis*, Princeton Univ. Press, 1993, Chapter III, §1.1–1.2.
 -/
@@ -64,8 +67,8 @@ theorem nontangentialSmoothMaximalFunction_le_grandMaximalFunction {μ : Measure
     nontangentialSmoothMaximalFunction μ 1 φ f x ≤ grandMaximalFunction 𝕜 μ N f x :=
   le_biSup (fun ψ : 𝓢(E, 𝕜) => nontangentialSmoothMaximalFunction μ 1 ψ f x) hφ
 
-/-- **The grand maximal function controls every nontangential smooth maximal function**: for a
-Schwartz function `φ`, `M^*_{1, φ} f x ≤ p φ * 𝓜_N f x`, where `p` is the finite supremum of
+/-- **The grand maximal function controls the aperture-one nontangential smooth maximal function of
+every Schwartz function `φ`**: `M^*_{1, φ} f x ≤ p φ * 𝓜_N f x`, where `p` is the finite supremum of
 `schwartzSeminormFamily ℝ E 𝕜` over `k, m ≤ N`. -/
 theorem nontangentialSmoothMaximalFunction_le_ofReal_mul_grandMaximalFunction (μ : Measure E)
     (N : ℕ) (φ : 𝓢(E, 𝕜)) (f : E → F) (x : E) :
@@ -76,15 +79,16 @@ theorem nontangentialSmoothMaximalFunction_le_ofReal_mul_grandMaximalFunction (�
   obtain ⟨ψ, hψ, h⟩ := exists_mem_schwartzUnitClosedBall_smul_eq N φ
   generalize hC : (Finset.Iic (N, N)).sup (schwartzSeminormFamily ℝ E 𝕜) φ = C at h ⊢
   have hC0 : 0 ≤ C := hC ▸ apply_nonneg _ _
-  have hφ : (φ : E → 𝕜) = (C • (1 : 𝕜)) • (ψ : E → 𝕜) := funext fun z =>
-    (DFunLike.congr_fun h z).symm.trans (smul_one_smul 𝕜 C (ψ z)).symm
+  have hφ : (φ : E → 𝕜) = (C • (1 : 𝕜)) • (ψ : E → 𝕜) := by
+    ext z
+    rw [← h, smul_apply, Pi.smul_apply, smul_one_smul]
   rw [hφ, nontangentialSmoothMaximalFunction_const_smul_left, eNorm_smul, eNorm_one, mul_one,
     Real.eNorm_of_nonneg hC0]
   gcongr
   exact nontangentialSmoothMaximalFunction_le_grandMaximalFunction 𝕜 hψ f x
 
-/-- **The grand maximal function controls every smooth maximal function**: for a Schwartz function
-`φ`, `M_φ f x ≤ p φ * 𝓜_N f x`, where `p` is the finite supremum of `schwartzSeminormFamily ℝ E 𝕜`
+/-- **The grand maximal function controls the smooth maximal function of every Schwartz function
+`φ`**: `M_φ f x ≤ p φ * 𝓜_N f x`, where `p` is the finite supremum of `schwartzSeminormFamily ℝ E 𝕜`
 over `k, m ≤ N`. -/
 theorem smoothMaximalFunction_le_ofReal_mul_grandMaximalFunction (μ : Measure E) (N : ℕ)
     (φ : 𝓢(E, 𝕜)) (f : E → F) (x : E) :
@@ -151,5 +155,23 @@ theorem grandMaximalFunction_congr_ae {μ : Measure E} [MeasurableAdd E] [Measur
     nontangentialSmoothMaximalFunction_congr_ae h x
 
 end Grand
+
+section Haar
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E] [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] (𝕜 : Type*) [NontriviallyNormedField 𝕜]
+  [NormedSpace ℝ 𝕜] [NormedSpace 𝕜 F]
+
+/-- **`L¹`-dilation equivariance** of the grand maximal function:
+`𝓜_N (f_s) x = (s ^ n)⁻¹ * 𝓜_N f (s⁻¹ • x)` for `s > 0`. -/
+theorem grandMaximalFunction_inv_pow_finrank_smul_comp_inv_smul (N : ℕ) (f : E → F) {s : ℝ}
+    (hs : 0 < s) (x : E) :
+    grandMaximalFunction 𝕜 μ N (fun y => (s ^ finrank ℝ E)⁻¹ • f (s⁻¹ • y)) x =
+      ENNReal.ofReal (s ^ finrank ℝ E)⁻¹ * grandMaximalFunction 𝕜 μ N f (s⁻¹ • x) := by
+  simp only [grandMaximalFunction_def, ENNReal.mul_iSup,
+    nontangentialSmoothMaximalFunction_inv_pow_finrank_smul_comp_inv_smul _ _ f hs]
+
+end Haar
 
 end TauCeti

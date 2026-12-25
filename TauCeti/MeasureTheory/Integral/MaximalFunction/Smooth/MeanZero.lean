@@ -105,7 +105,7 @@ theorem _root_.MeasureTheory.MemLp.lintegral_smoothMaximalFunction_eq_top [Nontr
       (μ.restrict (closedBall 0 R)ᶜ) := by
     refine (lintegral_ofReal_ne_top_iff_integrable
       (Measurable.aestronglyMeasurable (by fun_prop)) (ae_of_all _ fun x ↦ ?_)).1 ?_
-    · change 0 ≤ c * ‖x‖ ^ (-(finrank ℝ E : ℝ))
+    · simp only [Pi.zero_apply]
       positivity
     · exact ne_top_of_le_ne_top htop ((setLIntegral_mono' measurableSet_closedBall.compl
         fun x hx ↦ h x (by simpa using hx)).trans (setLIntegral_le_lintegral _ _))

@@ -28,6 +28,8 @@ the **smooth maximal function** of `f : E → F` is `M_φ f(x) = ⨆ t > 0, ‖(
   `M^*_{α, φ} f` of aperture `α`.
 * `TauCeti.smoothMaximalFunction_le_nontangentialSmoothMaximalFunction`: comparison bound
   `M_φ f ≤ M^*_{α, φ} f` for `0 < α`.
+* `TauCeti.nontangentialSmoothMaximalFunction_inv_pow_finrank_smul_comp_inv_smul`:
+  `L¹`-dilation equivariance of the nontangential smooth maximal function.
 
 ## References
 
@@ -298,5 +300,41 @@ theorem smoothMaximalFunction_le_nontangentialSmoothMaximalFunction (μ : Measur
       (by simpa using mul_pos hα ht)
 
 end NontangentialComparison
+
+section NontangentialHaar
+
+variable {E 𝕜 F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E] [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure]
+  [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedSpace ℝ F]
+
+/-- **`L¹`-dilation equivariance** of the nontangential smooth maximal function:
+`M^*_{α, φ} (f_s) x = (s ^ n)⁻¹ * M^*_{α, φ} f (s⁻¹ • x)` for `s > 0` and every aperture `α`. -/
+theorem nontangentialSmoothMaximalFunction_inv_pow_finrank_smul_comp_inv_smul (α : ℝ) (φ : E → 𝕜)
+    (f : E → F) {s : ℝ} (hs : 0 < s) (x : E) :
+    nontangentialSmoothMaximalFunction μ α φ (fun y => (s ^ finrank ℝ E)⁻¹ • f (s⁻¹ • y)) x =
+      ENNReal.ofReal (s ^ finrank ℝ E)⁻¹ *
+        nontangentialSmoothMaximalFunction μ α φ f (s⁻¹ • x) := by
+  have hdist (y : E) : dist (s⁻¹ • y) (s⁻¹ • x) = s⁻¹ * dist y x := by
+    rw [dist_smul₀, Real.norm_of_nonneg (inv_nonneg.2 hs.le)]
+  refine le_antisymm (nontangentialSmoothMaximalFunction_le_iff.2 fun t ht y hy => ?_) ?_
+  · rw [convolution_inv_pow_finrank_smul_comp_inv_smul φ f hs t y, eNorm_smul,
+      Real.eNorm_eq_ofReal (by positivity)]
+    gcongr
+    refine eNorm_convolution_le_nontangentialSmoothMaximalFunction μ φ f (div_pos ht hs) ?_
+    rw [hdist, inv_mul_eq_div, ← mul_div_assoc]
+    gcongr
+  · simp only [nontangentialSmoothMaximalFunction_def μ α φ f, ENNReal.mul_iSup]
+    refine iSup₂_le fun r hr => iSup₂_le fun z hz => ?_
+    have hy : dist (s • z) x < α * (s * r) := by
+      rw [← inv_smul_smul₀ hs.ne' z, hdist, inv_mul_lt_iff₀ hs] at hz
+      exact hz.trans_eq (mul_left_comm _ _ _)
+    refine le_trans (le_of_eq ?_)
+      (eNorm_convolution_le_nontangentialSmoothMaximalFunction μ φ _ (mul_pos hs hr) hy)
+    rw [convolution_inv_pow_finrank_smul_comp_inv_smul φ f hs (s * r) (s • z),
+      mul_div_cancel_left₀ r hs.ne', inv_smul_smul₀ hs.ne', eNorm_smul,
+      Real.eNorm_eq_ofReal (by positivity)]
+
+end NontangentialHaar
 
 end TauCeti
