@@ -14,7 +14,7 @@ import TauCeti.Data.Matrix.Mul
 # Lie charts of a commutative group scheme with an action of a ring
 
 Let `G` be a commutative group scheme over `S` with an action `ρ : O →+* End (CommGrp.mk G)` of a
-ring `O`, as for abelian schemes (see `TauCeti.AlgebraicGeometry.AbelianScheme.endBaseChange`), and
+ring `O` (base changes of such actions are given by `TauCeti.GroupScheme.endBaseChange`), and
 `s : Spec B ⟶ S` a point. A *Lie chart* of `G` over `s` with matrices `m a` (for `a : O`) is an
 open `U` of `G` with étale coordinates `z` on it, such that for every ring homomorphism `φ : B ⟶ C`
 the unit point of `G` over `Spec.map φ ≫ s` factors through `U`, and on points infinitesimal for a

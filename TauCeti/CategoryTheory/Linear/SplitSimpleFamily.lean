@@ -12,7 +12,9 @@ public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.CategoryTheory.Linear.Biproduct
 public import TauCeti.CategoryTheory.Linear.Endomorphism
+public import TauCeti.CategoryTheory.Preadditive.IdentityDecomposition
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Split simple families and dual bases of morphisms over a commutative semiring
@@ -66,22 +68,30 @@ finitely many split simple objects are read off as coordinates in bases of Hom m
 * `Module.Basis.sum_dual_comp` and `Module.Basis.sum_dual_eq`: naturality and basis independence
   of the canonical element;
 * `TauCeti.IsSplitSimpleFamily`: the hypothesis on `S : ι → C`;
+* `TauCeti.IsSplitSimpleFamily.comp_equiv`: relabel the index type of the family;
 * `TauCeti.IsSplitSimpleFamily.of_iso`: transport the family along pointwise isomorphisms,
   with arbitrary label type and no additional categorical equivalence;
 * `TauCeti.IsSplitSimpleFamily.map`: a full, faithful, essentially surjective `R`-linear functor
   transports the family to its image `fun i ↦ H.obj (S i)`;
 * `TauCeti.IsSplitSimpleFamily.exists_sum_comp_eq_id`: the identity of every object is a finite
   sum of composites through members;
+* `TauCeti.IsSplitSimpleFamily.natTrans_ext`: natural transformations out of an additive functor
+  that agree on the members are equal;
 * `TauCeti.IsSplitSimpleFamily.exists_dual_bases`, `TauCeti.IsSplitSimpleFamily.free_finite_hom`
   and `TauCeti.IsSplitSimpleFamily.free_finite_homTo`: the Hom modules are free of finite rank, with
   mutually dual bases;
 * `TauCeti.IsSplitSimpleFamily.isPerfPair_homPairingOfBijective`: the pairing is perfect, and
-  `TauCeti.IsSplitSimpleFamily.exists_homDual` gives the dual basis of any basis;
+  `TauCeti.IsSplitSimpleFamily.exists_homDual` and
+  `TauCeti.IsSplitSimpleFamily.exists_homToDual` give the dual basis of any basis;
 * `TauCeti.IsSplitSimpleFamily.exists_finset_hom_eq_zero` and
   `TauCeti.IsSplitSimpleFamily.sum_sum_comp_eq_id`: the completeness relation;
 * `TauCeti.IsSplitSimpleFamily.finrank_hom_self`, `TauCeti.IsSplitSimpleFamily.finrank_hom_of_ne`
   and `TauCeti.IsSplitSimpleFamily.moduleFinite_hom`: the members have one-dimensional
   endomorphisms and no morphisms between each other, and every Hom module is finite;
+* `TauCeti.IsSplitSimpleFamily.eq_of_iso`: isomorphic members have the same index;
+* `TauCeti.IsSplitSimpleFamily.finrank_end_eq_one_iff` and
+  `TauCeti.IsSplitSimpleFamily.existsUnique_nonempty_iso`: an object has endomorphisms of rank one
+  if and only if it is isomorphic to exactly one member, and so for scalar endomorphisms;
 * `TauCeti.IsSplitSimpleFamily.directSumTensorEquiv`: morphisms into the image of an object under
   a linear functor, with inverse `TauCeti.IsSplitSimpleFamily.directSumTensorEquiv_symm_apply`.
 
@@ -261,6 +271,15 @@ theorem of_iso {T : ι → C} (e : ∀ i, S i ≅ T i) : IsSplitSimpleFamily R T
     obtain ⟨κ, _, f, ⟨d⟩⟩ := hS.exists_iso_biproduct X
     exact ⟨κ, inferInstance, f, ⟨d ≪≫ biproduct.mapIso (fun k ↦ e (f k))⟩⟩
 
+/-- A split simple family stays one after relabeling its index type by a bijection. -/
+theorem comp_equiv {κ : Type*} (e : κ ≃ ι) : IsSplitSimpleFamily R fun k ↦ S (e k) where
+  bijective_algebraMap k := hS.bijective_algebraMap (e k)
+  homOrthogonal _ _ h := hS.homOrthogonal (e.injective.ne h)
+  exists_iso_biproduct X := by
+    obtain ⟨K, _, f, ⟨d⟩⟩ := hS.exists_iso_biproduct X
+    exact ⟨K, inferInstance, fun k ↦ e.symm (f k),
+      ⟨d ≪≫ biproduct.mapIso fun k ↦ eqToIso (congrArg S (e.apply_symm_apply (f k)).symm)⟩⟩
+
 variable {D : Type*} [Category* D] [Preadditive D] [Linear R D] [HasFiniteBiproducts D]
 
 /-- The image of a split simple family under a full, faithful, essentially surjective
@@ -307,10 +326,23 @@ theorem exists_sum_comp_eq_id (X : C) :
         simp only [Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc]
     _ = 𝟙 X := by rw [biproduct.total, Category.id_comp, e.hom_inv_id]
 
+/-- Natural transformations out of an additive functor are equal if they agree on the members of a
+split simple family. -/
+theorem natTrans_ext {D : Type*} [Category* D] [Preadditive D] {F G : C ⥤ D} [F.Additive]
+    {α β : F ⟶ G} (h : ∀ i, α.app (S i) = β.app (S i)) : α = β := by
+  ext X
+  obtain ⟨K, _, f, p, q, hpq⟩ := hS.exists_sum_comp_eq_id X
+  exact F.hom_ext_of_sum_comp_eq_id hpq fun k ↦ by rw [α.naturality, β.naturality, h]
+
 /-- Over a nontrivial semiring the members of the family are nonzero: the identity of `S i` is
 the image of `1` under the injective structure map. -/
 theorem id_ne_zero [Nontrivial R] (i : ι) : 𝟙 (S i) ≠ 0 := fun h ↦
   one_ne_zero <| (hS.bijective_algebraMap i).1 <| End.ext <| by simp [h]
+
+/-- Over a nontrivial semiring, isomorphic members of the family have the same index. -/
+theorem eq_of_iso [Nontrivial R] {i j : ι} (e : S i ≅ S j) : i = j := by
+  by_contra hij
+  exact hS.id_ne_zero i (by rw [← e.hom_inv_id, hS.homOrthogonal.eq_zero hij e.hom, zero_comp])
 
 /-- The summands isomorphic to `S i` in a decomposition of `X`: morphisms `u k : S i ⟶ X` and
 `v k : X ⟶ S i` with `u k ≫ v l = δ k l • 𝟙`, such that `∑ k, v k ≫ u k` acts as the identity on
@@ -425,6 +457,26 @@ theorem exists_homDual (i : ι) (X : C) {κ : Type*} [Finite κ] [DecidableEq κ
     LinearMap.apply_toPerfPair_flip, Basis.dualBasis_apply_self]
   split_ifs <;> simp_all
 
+/-- Every basis of `X ⟶ S i` has a dual basis of `S i ⟶ X` under composition. -/
+theorem exists_homToDual (i : ι) (X : C) {κ : Type*} [Finite κ] [DecidableEq κ]
+    (c : Basis κ R (X ⟶ S i)) :
+    ∃ b : Basis κ R (S i ⟶ X), ∀ j k, b j ≫ c k = if j = k then 𝟙 (S i) else 0 := by
+  have := hS.isPerfPair_homPairingOfBijective i X
+  set p := homPairingOfBijective (hS.bijective_algebraMap i) X
+  refine ⟨p.leftDualBasis c, fun j k ↦ ?_⟩
+  rw [← homPairingOfBijective_smul_id (hS := hS.bijective_algebraMap i), p.apply_leftDualBasis c]
+  simp [eq_comm]
+
+/-- Morphisms out of a member `S i` are determined by their composites with a basis of the
+morphisms to `S i`. -/
+theorem hom_ext_of_basis {i : ι} {X : C} {κ : Type*} (c : Basis κ R (X ⟶ S i)) {f f' : S i ⟶ X}
+    (h : ∀ k, f ≫ c k = f' ≫ c k) : f = f' := by
+  have := hS.isPerfPair_homPairingOfBijective i X
+  refine (homPairingOfBijective (hS.bijective_algebraMap i) X).toPerfPair.injective
+    (c.ext fun k ↦ ?_)
+  rw [LinearMap.toPerfPair_apply, LinearMap.toPerfPair_apply, homPairingOfBijective_eq_iff,
+    homPairingOfBijective_smul_id, h]
+
 /-- Morphisms into a member `S i` are determined by their composites with the morphisms from
 `S i`. -/
 theorem homTo_ext (i : ι) {X : C} {g g' : X ⟶ S i} (h : ∀ f : S i ⟶ X, f ≫ g = f ≫ g') :
@@ -480,6 +532,36 @@ theorem finrank_hom_of_ne [Nontrivial R] {i j : ι} (hij : i ≠ j) :
     Module.finrank R (S i ⟶ S j) = 0 :=
   have : Subsingleton (S i ⟶ S j) := hS.homOrthogonal hij
   Module.finrank_zero_of_subsingleton
+
+/-- The endomorphisms of an object have rank `1` if and only if the object is isomorphic to exactly
+one member of the split simple family. -/
+theorem finrank_end_eq_one_iff [StrongRankCondition R] {X : C} :
+    Module.finrank R (X ⟶ X) = 1 ↔ ∃! i, Nonempty (X ≅ S i) := by
+  classical
+  refine ⟨fun hX ↦ ?_, fun ⟨i, ⟨e⟩, _⟩ ↦ ?_⟩
+  swap
+  · rw [(Linear.homCongr R e e).finrank_eq, hS.finrank_hom_self i]
+  obtain ⟨κ, _, f, ⟨d⟩⟩ := hS.exists_iso_biproduct X
+  have hfree (k : κ) (Y : C) := (hS.free_finite_hom (f k) Y).1
+  have hfin (k : κ) (Y : C) := (hS.free_finite_hom (f k) Y).2
+  have hrank : ∑ k, ∑ l, finrank R (S (f k) ⟶ S (f l)) = 1 := by
+    rw [← hX, (Linear.homCongr R d d).finrank_eq, finrank_hom_biproduct]
+    exact Finset.sum_congr rfl fun k _ ↦ (finrank_homTo_biproduct ..).symm
+  -- Each summand contributes at least `1` to the rank, so there is exactly one.
+  obtain ⟨k₀, hk₀⟩ := Fintype.exists_eq_ite_of_sum_eq_one hrank
+  let _ : Unique κ := ⟨⟨k₀⟩, fun k ↦ by
+    by_contra hk
+    have hrow := Finset.sum_eq_zero_iff.1 ((hk₀ k).trans (ite_eq_right hk)) k (Finset.mem_univ k)
+    exact one_ne_zero ((hS.finrank_hom_self (f k)).symm.trans hrow)⟩
+  let e : X ≅ S (f default) := d ≪≫ biproductUniqueIso _
+  exact ⟨f default, ⟨e⟩, fun j ⟨e'⟩ ↦ hS.eq_of_iso (e'.symm ≪≫ e)⟩
+
+/-- **Objects with scalar endomorphisms are members of the family.** An object whose endomorphisms
+are the scalars `R` is isomorphic to exactly one member of the split simple family. -/
+theorem existsUnique_nonempty_iso [StrongRankCondition R] {X : C}
+    (hX : Function.Bijective (algebraMap R (End X))) : ∃! i, Nonempty (X ≅ S i) := by
+  rw [← hS.finrank_end_eq_one_iff, ← (End.linearEquiv (R := R)).finrank_eq]
+  exact Module.finrank_of_bijective_algebraMap hX
 
 /-- **The Hom modules are finite.** -/
 theorem moduleFinite_hom (X Y : C) : Module.Finite R (X ⟶ Y) := by

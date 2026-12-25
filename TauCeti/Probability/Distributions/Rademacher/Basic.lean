@@ -12,6 +12,7 @@ public import TauCeti.Probability.Distributions.Bernoulli.Basic
 public import TauCeti.Probability.Moments.Basic
 public import TauCeti.Probability.Quantile
 import Mathlib.Probability.Independence.Integration
+import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.Probability.Distributions.Bernoulli.Cdf
 import TauCeti.Probability.Moments.IntegrableExpMul
 
@@ -310,23 +311,10 @@ is not absolutely continuous with respect to Lebesgue measure. No independence i
 theorem not_absolutelyContinuous_map_sum_of_hasLaw_rademacherMeasure
     {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω} [NeZero P] {X : ι → Ω → ℝ}
     {s : Finset ι} (hX : ∀ i ∈ s, HasLaw (X i) rademacherMeasure P) :
-    ¬ P.map (fun ω ↦ ∑ i ∈ s, X i ω) ≪ volume := by
-  let S := (Int.castRingHom ℝ).range
-  have hc : (S : Set ℝ).Countable := countable_range (Int.castRingHom ℝ)
-  have hm : AEMeasurable (fun ω ↦ ∑ i ∈ s, X i ω) P :=
-    Finset.aemeasurable_fun_sum _ fun i hi ↦ (hX i hi).aemeasurable
-  intro hac
-  have hnull := hac (hc.measure_zero volume)
-  rw [Measure.map_apply_of_aemeasurable hm hc.measurableSet] at hnull
-  have hsign : ∀ᵐ ω ∂P, ∀ i ∈ s, X i ω = 1 ∨ X i ω = -1 :=
-    (eventually_all_finset s).2 fun i hi ↦
-      ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (hX i hi).map_eq
-  obtain ⟨ω, hω, h⟩ := ((measure_eq_zero_iff_ae_notMem.1 hnull).and hsign).exists
-  apply hω
-  exact S.sum_mem fun i hi ↦ by
-    rcases h i hi with he | he
-    · rw [he]; exact S.one_mem
-    · rw [he]; exact S.neg_mem S.one_mem
+    ¬ P.map (fun ω ↦ ∑ i ∈ s, X i ω) ≪ volume :=
+  not_absolutelyContinuous_map_comp_sum_of_ae_int (fun i hi ↦ (hX i hi).aemeasurable)
+    (fun i hi ↦ (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (hX i hi).map_eq).mono
+      fun ω h ↦ h.elim (fun h ↦ ⟨1, by simp [h]⟩) fun h ↦ ⟨-1, by simp [h]⟩) id
 
 /-- A real variable with law `rademacherMeasure` has norm one almost surely. -/
 theorem _root_.ProbabilityTheory.HasLaw.ae_norm_eq_one_of_rademacherMeasure
