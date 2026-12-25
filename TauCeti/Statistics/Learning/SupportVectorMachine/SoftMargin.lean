@@ -7,12 +7,16 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Order.Filter.Extr
+public import TauCeti.Analysis.InnerProductSpace.HardMargin
 
 -- Proof-only: averages as expectations, the orthogonal projection onto the finite-dimensional
 -- span of the sample, minimizers of continuous functions on compact sets, and uniqueness of the
--- fitted value of a penalized quadratic objective.
+-- fitted value of a penalized quadratic objective; weighted sums of affine constraint values, and
+-- the lower lines `α * z ≤ max 0 z` of the hinge.
 import Mathlib.Algebra.Order.BigOperators.Expect
+import TauCeti.Algebra.Order.Ring.PosPart.Envelope
 import TauCeti.Analysis.Convex.Function.Basic
+import TauCeti.Analysis.InnerProductSpace.LinearCombination
 import TauCeti.Analysis.InnerProductSpace.PenalizedLeastSquares
 import TauCeti.Analysis.InnerProductSpace.Projection.Inner
 import Mathlib.Analysis.Normed.Module.FiniteDimension
@@ -45,6 +49,17 @@ convex in `w`: it is the case `A (w, b) = w` of `IsMinOn.map_eq_of_isMinOn`, whi
 minimizers of a convex penalty plus a positive multiple of `‖A z‖²` all have the same image
 under `A`.
 
+For weak regularization the soft margin recovers the hard margin. Let `p = (w⋆, b⋆)` be feasible
+for the hard-margin problem with a multiplier vector `α` (`TauCeti.IsMarginMultiplier`), and let
+`λ > 0` with `2 λ m α i ≤ 1` for every `i`. Since `max(0, s) ≥ t * s` for `t ∈ [0, 1]`, the
+average hinge loss is at least `2 λ ∑ i, α i * (1 - y i * (⟪w, x i⟫ + b))`, which is
+`2 λ (‖w⋆‖² - ⟪w, w⋆⟫)` by the multiplier conditions. So every pair `(w, b)` satisfies
+`λ ‖w⋆‖² + λ ‖w - w⋆‖² ≤ softObjective x y λ (w, b)`, with equality at `p`, and the soft-margin
+minimizers are exactly the hard-margin solutions. In the form `½ ‖w‖² + C ∑ i, ξ i` the condition
+reads `C ≥ max α i`, the box constraint of the soft-margin dual. Since the entries of `α` sum to
+`‖w⋆‖²`, the condition `2 λ m ‖w⋆‖² ≤ 1` suffices, whatever the multiplier vector: the limit
+`λ → 0` of the soft margin is attained.
+
 The kernel machine without offset, `TauCeti.svmObjective`, is treated through its dual in
 `TauCeti.Statistics.Learning.SupportVectorMachine.Basic`; here the offset is present, the labels
 are arbitrary reals and `E` need not be complete.
@@ -63,13 +78,22 @@ are arbitrary reals and `E` need not be complete.
 * `TauCeti.exists_isMinOn_softObjective`: for `λ > 0` the soft-margin objective has a minimizer.
 * `TauCeti.fst_eq_of_isMinOn_softObjective`: for `λ > 0` all minimizers share their weight vector.
 * `TauCeti.softObjective_minimizers`: the three statements together.
+* `TauCeti.softObjective_eq_mul_norm_sq_iff`: the soft-margin objective of `(w, b)` is `λ ‖w‖²`
+  exactly when `(w, b)` is feasible for the hard-margin problem.
+* `TauCeti.IsMarginMultiplier.mul_norm_sq_add_mul_norm_sub_sq_le_softObjective`: the lower bound
+  `λ ‖w⋆‖² + λ ‖w - w⋆‖² ≤ softObjective x y λ (w, b)` under the box condition.
+* `TauCeti.isMinOn_softObjective_iff_isHardMarginSolution`: under the box condition, the
+  soft-margin minimizers are exactly the hard-margin solutions.
+* `TauCeti.IsHardMarginSolution.isMinOn_softObjective_iff`: the same for every `λ > 0` with
+  `2 λ m ‖w⋆‖² ≤ 1`, `w⋆` the weight vector of a hard-margin solution.
 
 ## References
 
 * S. Shalev-Shwartz and S. Ben-David, *Understanding Machine Learning*, Cambridge University
   Press, 2014, (15.4)–(15.5) and Claim 15.5, p. 207.
 * M. Mohri, A. Rostamizadeh and A. Talwalkar, *Foundations of Machine Learning*, 2nd ed., MIT
-  Press, 2018, (5.24), p. 88, and the uniqueness remark on p. 90.
+  Press, 2018, (5.24), p. 88, the uniqueness remark on p. 90, and the box constraint of the dual
+  (5.33), p. 91.
 -/
 
 public section
@@ -190,6 +214,15 @@ theorem slackObjective_eq_softObjective_iff {x : ι → E} {y : ι → ℝ} (lam
   rw [slackObjective_eq_expect, softObjective_eq_expect, add_right_inj, ← sub_eq_zero,
     ← expect_sub_distrib, expect_eq_zero_iff_of_nonneg hle]
   simp [sub_eq_zero]
+
+/-- The soft-margin objective of `p = (w, b)` is `λ ‖w‖²` exactly when `p` is feasible for the
+hard-margin problem: the average hinge loss vanishes exactly when every constraint
+`1 ≤ y i * (⟪w, x i⟫ + b)` holds. -/
+theorem softObjective_eq_mul_norm_sq_iff {x : ι → E} {y : ι → ℝ} {lam : ℝ} {p : E × ℝ} :
+    softObjective x y lam p = lam * ‖p.1‖ ^ 2 ↔ p ∈ hardFeasible x y := by
+  rw [softObjective_eq_expect, add_eq_left,
+    expect_eq_zero_iff_of_nonneg fun i _ ↦ le_max_left _ _]
+  simp
 
 /-- **The slack-variable form of the soft margin.** For every real `λ`, a feasible `((w, b), ξ)`
 minimizes the slack objective over the feasible set exactly when `(w, b)` minimizes the
@@ -351,5 +384,97 @@ theorem softObjective_minimizers (x : ι → E) (y : ι → ℝ) (lam : ℝ) :
   refine ⟨fun q hq ↦ isMinOn_slackObjective_iff lam hq, fun hlam ↦ ?_⟩
   obtain ⟨p, hp⟩ := exists_isMinOn_softObjective x y hlam
   exact ⟨p.1, ⟨p.2, hp⟩, fun q hq ↦ fst_eq_of_isMinOn_softObjective hlam hq hp⟩
+
+/-! ### Weak regularization recovers the hard margin -/
+
+section HardMargin
+
+variable {x : ι → E} {y : ι → ℝ} {p : E × ℝ} {α : ι → ℝ} {lam : ℝ}
+
+/-- **The soft-margin objective dominates a multiplier bound.** Let `α` be a multiplier vector of
+`p = (w⋆, b⋆)` and `λ ≥ 0` with `2 λ m α i ≤ 1` for every `i`, `m` the sample size. Then every
+pair `q = (w, b)` satisfies `λ ‖w⋆‖² + λ ‖w - w⋆‖² ≤ softObjective x y λ q`. The pair `p` need
+not be feasible. -/
+theorem IsMarginMultiplier.mul_norm_sq_add_mul_norm_sub_sq_le_softObjective
+    (hα : IsMarginMultiplier x y p α) (hlam : 0 ≤ lam)
+    (hαlam : ∀ i, 2 * lam * Fintype.card ι * α i ≤ 1) (q : E × ℝ) :
+    lam * ‖p.1‖ ^ 2 + lam * ‖q.1 - p.1‖ ^ 2 ≤ softObjective x y lam q := by
+  have hs := hα.sum_eq_norm_sq
+  obtain ⟨hα₀, -, hαy, hw⟩ := isMarginMultiplier_iff.1 hα
+  -- the multiplier-weighted constraint slacks sum to `‖w⋆‖² - ⟪w, w⋆⟫`
+  have hlin : ∑ i, α i * (1 - y i * (⟪q.1, x i⟫ + q.2)) = ‖p.1‖ ^ 2 - ⟪q.1, p.1⟫ := by
+    have h := sum_mul_mul_inner_add_sub_one univ α y x q.1 q.2
+    rw [← hw, hαy, mul_zero, add_zero, hs] at h
+    rw [← neg_sub ⟪q.1, p.1⟫, ← h, ← sum_neg_distrib]
+    exact sum_congr rfl fun i _ ↦ by ring
+  -- each hinge value dominates `2 λ m α i` times its slack, since `2 λ m α i ∈ [0, 1]`
+  have hkey : 2 * lam * (‖p.1‖ ^ 2 - ⟪q.1, p.1⟫) ≤
+      (Fintype.card ι : ℝ)⁻¹ * ∑ i, max 0 (1 - y i * (⟪q.1, x i⟫ + q.2)) := by
+    rcases isEmpty_or_nonempty ι with hι | hι
+    · rw [← hlin]
+      simp
+    have hm : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+    rw [← hlin, mul_sum, mul_sum]
+    refine sum_le_sum fun i _ ↦ ?_
+    set s := 1 - y i * (⟪q.1, x i⟫ + q.2)
+    have ht₀ : 0 ≤ 2 * lam * Fintype.card ι * α i :=
+      mul_nonneg (mul_nonneg (mul_nonneg zero_le_two hlam) (Nat.cast_nonneg _)) (hα₀ i)
+    have ht : 2 * lam * Fintype.card ι * α i * s ≤ max 0 s := mul_le_max_zero ⟨ht₀, hαlam i⟩ s
+    calc 2 * lam * (α i * s) = (Fintype.card ι : ℝ)⁻¹ * (2 * lam * Fintype.card ι * α i * s) := by
+          field_simp
+      _ ≤ (Fintype.card ι : ℝ)⁻¹ * max 0 s :=
+          mul_le_mul_of_nonneg_left ht (inv_nonneg.2 (Nat.cast_nonneg _))
+  rw [softObjective_def, norm_sub_sq_real]
+  linear_combination hkey
+
+/-- **Weak regularization recovers the hard margin.** Let `p` be feasible for the hard-margin
+problem with a multiplier vector `α`, and let `λ > 0` with `2 λ m α i ≤ 1` for every `i`, `m` the
+sample size. Then the minimizers of the soft-margin objective are exactly the hard-margin
+solutions. In the form `½ ‖w‖² + C ∑ i, ξ i` of the soft margin, the condition reads
+`C ≥ max α i`. -/
+theorem isMinOn_softObjective_iff_isHardMarginSolution (hp : p ∈ hardFeasible x y)
+    (hα : IsMarginMultiplier x y p α) (hlam : 0 < lam)
+    (hαlam : ∀ i, 2 * lam * Fintype.card ι * α i ≤ 1) {q : E × ℝ} :
+    IsMinOn (softObjective x y lam) univ q ↔ IsHardMarginSolution x y q := by
+  have hbound := hα.mul_norm_sq_add_mul_norm_sub_sq_le_softObjective hlam.le hαlam
+  have hpval : softObjective x y lam p = lam * ‖p.1‖ ^ 2 := softObjective_eq_mul_norm_sq_iff.2 hp
+  have hpsol := (isHardMarginSolution_iff.1 (hα.isHardMarginSolution hp)).2
+  -- every hard-margin solution has value `λ ‖w⋆‖²`, which bounds the objective from below
+  have hmin : ∀ q, IsHardMarginSolution x y q → IsMinOn (softObjective x y lam) univ q := by
+    intro q hq
+    obtain ⟨hqf, hqmin⟩ := isHardMarginSolution_iff.1 hq
+    have hqp : ‖q.1‖ ≤ ‖p.1‖ := hqmin p hp
+    refine isMinOn_univ_iff.2 fun r ↦ ?_
+    rw [softObjective_eq_mul_norm_sq_iff.2 hqf]
+    calc lam * ‖q.1‖ ^ 2 ≤ lam * ‖p.1‖ ^ 2 := by gcongr
+      _ ≤ softObjective x y lam r := by
+          linarith [hbound r, mul_nonneg hlam.le (sq_nonneg ‖r.1 - p.1‖)]
+  refine ⟨fun hq ↦ ?_, hmin q⟩
+  -- a minimizer has weight vector `w⋆`, and hence value `λ ‖w⋆‖²`, so it is feasible
+  have hqp : q.1 = p.1 :=
+    fst_eq_of_isMinOn_softObjective hlam hq (hmin p (hα.isHardMarginSolution hp))
+  have hle : softObjective x y lam q ≤ lam * ‖p.1‖ ^ 2 := hpval ▸ hq (mem_univ p)
+  have hq' := mul_norm_sq_le_softObjective x y lam q
+  have hqf : q ∈ hardFeasible x y :=
+    softObjective_eq_mul_norm_sq_iff.1 (by rw [hqp] at hq' ⊢; linarith)
+  exact isHardMarginSolution_iff.2 ⟨hqf, fun r hr ↦ hqp ▸ hpsol r hr⟩
+
+/-- **The soft margin for small regularization.** Let `p = (w⋆, b⋆)` solve the hard-margin
+problem, and let `λ > 0` with `2 λ m ‖w⋆‖² ≤ 1`, `m` the sample size. Then the minimizers of the
+soft-margin objective are exactly the hard-margin solutions. The labels are arbitrary real
+numbers. -/
+theorem IsHardMarginSolution.isMinOn_softObjective_iff (hp : IsHardMarginSolution x y p)
+    (hlam : 0 < lam) (hle : 2 * lam * Fintype.card ι * ‖p.1‖ ^ 2 ≤ 1) {q : E × ℝ} :
+    IsMinOn (softObjective x y lam) univ q ↔ IsHardMarginSolution x y q := by
+  obtain ⟨α, hα⟩ := hp.exists_isMarginMultiplier
+  have hα₀ := (isMarginMultiplier_iff.1 hα).1
+  refine isMinOn_softObjective_iff_isHardMarginSolution (isHardMarginSolution_iff.1 hp).1 hα hlam
+    fun i ↦ le_trans ?_ hle
+  -- each entry of `α` is at most their sum `‖w⋆‖²`
+  rw [← hα.sum_eq_norm_sq]
+  have hc : 0 ≤ 2 * lam * Fintype.card ι := by positivity
+  exact mul_le_mul_of_nonneg_left (single_le_sum (fun j _ ↦ hα₀ j) (mem_univ i)) hc
+
+end HardMargin
 
 end TauCeti
