@@ -66,6 +66,7 @@ applies to the quotients appearing here without any further appeal to defeq.
   than `N` and `P` together.
 * `TauCeti.length_quotient_smul_ideal_le_add`: `A ⧸ a • I` is no longer than `A ⧸ I` and
   `A ⧸ (a)` together.
+* `TauCeti.length_quotient_span_pow_le`: `A ⧸ (a ^ k)` is at most `k` times `A ⧸ (a)`.
 * `TauCeti.length_add_length_add_length_eq_of_exact`: along an exact sequence
   `0 ⟶ A₀ ⟶ B₀ ⟶ C₀ ⟶ A₁ ⟶ B₁ ⟶ C₁ ⟶ 0`, `ℓ(A₀) + ℓ(C₀) + ℓ(B₁) = ℓ(B₀) + ℓ(A₁) + ℓ(C₁)`.
 * `TauCeti.length_quotient_eq_length_map_add_length_quotient_sup`: additivity along a filtration.
@@ -709,6 +710,31 @@ theorem length_quotient_smul_ideal_le_add (a : A) (I : Ideal A) :
     Module.length A (A ⧸ a • I) ≤
       Module.length A (A ⧸ I) + Module.length A (A ⧸ Ideal.span {a}) :=
   length_le_add_of_exact (Ideal.exact_mulQuot_quotOfMul I)
+
+/-- The length of `A ⧸ (a ^ k)` is at most `k` times the length of `A ⧸ (a)`. This is the
+inequality companion of `TauCeti.length_quotient_span_pow_eq`, holding for any `a` with no
+non-zero-divisor hypothesis: each step adds at most `length (A ⧸ (a))` by
+`TauCeti.length_quotient_smul_ideal_le_add`. -/
+theorem length_quotient_span_pow_le (a : A) (k : ℕ) :
+    Module.length A (A ⧸ Ideal.span {a ^ k}) ≤ k * Module.length A (A ⧸ Ideal.span {a}) := by
+  induction k with
+  | zero =>
+    have htop : Ideal.span {(a : A) ^ 0} = ⊤ := by rw [pow_zero, Ideal.span_singleton_one]
+    rw [htop, Nat.cast_zero, zero_mul]
+    have : Subsingleton (A ⧸ (⊤ : Ideal A)) := Submodule.Quotient.subsingleton_iff.2 rfl
+    simp
+  | succ k ih =>
+    have hmul : Ideal.span {a ^ (k + 1)} = a • Ideal.span {a ^ k} := by
+      rw [← Submodule.ideal_span_singleton_smul, smul_eq_mul,
+        Ideal.span_singleton_mul_span_singleton, pow_succ']
+    calc Module.length A (A ⧸ Ideal.span {a ^ (k + 1)})
+        = Module.length A (A ⧸ a • Ideal.span {a ^ k}) := by rw [hmul]
+      _ ≤ Module.length A (A ⧸ Ideal.span {a ^ k}) + Module.length A (A ⧸ Ideal.span {a}) :=
+          length_quotient_smul_ideal_le_add a _
+      _ ≤ k * Module.length A (A ⧸ Ideal.span {a}) + Module.length A (A ⧸ Ideal.span {a}) := by
+          gcongr
+      _ = (k + 1 : ℕ) * Module.length A (A ⧸ Ideal.span {a}) := by
+          rw [Nat.cast_add, Nat.cast_one, add_mul, one_mul]
 
 end CommRing
 
