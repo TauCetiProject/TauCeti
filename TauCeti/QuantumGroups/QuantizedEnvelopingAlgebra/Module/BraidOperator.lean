@@ -45,6 +45,8 @@ integrable along a set `S` there is an operator `Tᵢ` for every `i ∈ S` with 
 * `TauCeti.QuantizedEnvelopingAlgebra.map_moduleBraidOperator_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.map_moduleBraidOperator_symm_weightSpace`: `Tᵢ` and `Tᵢ⁻¹` map
   `M_λ` onto `M_(sᵢλ)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.finrank_weightSpace_reflection`: hence
+  `dim M_(sᵢλ) = dim M_λ`, for `M` integrable along `i` and `qᵢ` generic.
 * `TauCeti.QuantizedEnvelopingAlgebra.map_moduleBraidOperator`: `Tᵢ` commutes with `U`-linear maps
   between modules integrable along `i`.
 
@@ -140,6 +142,13 @@ theorem map_moduleBraidOperator_symm_weightSpace (lam : X) :
     (weightSpace D q M lam).map (moduleBraidOperator D q M i hM hgen).symm.toLinearMap =
       weightSpace D q M (D.reflection i lam) := by
   rw [Submodule.map_symm_eq_iff, map_moduleBraidOperator_weightSpace, D.reflection_reflection]
+
+include hM hgen in
+/-- **Weight multiplicities are invariant under the simple reflection** `sᵢ` on a module integrable
+along `i`, for generic `qᵢ`: `dim M_(sᵢλ) = dim M_λ`. -/
+theorem finrank_weightSpace_reflection (lam : X) :
+    finrank K (weightSpace D q M (D.reflection i lam)) = finrank K (weightSpace D q M lam) := by
+  rw [← map_moduleBraidOperator_weightSpace hM hgen, LinearEquiv.finrank_map_eq]
 
 private theorem braidTerm_scalar {t : K} (ht : t ≠ 0) {a b c d m : ℕ} (hb : b + d = a + m) :
     (-1) ^ b * t ^ ((a : ℤ) + c + (m - (d + c : ℕ)) - a * c) =
