@@ -8,9 +8,10 @@ module
 public import TauCeti.Algebra.Exact.Basic
 public import TauCeti.FieldTheory.RatFunc.BalancedTriple.Basic
 import Mathlib.Algebra.FiveLemma
-import Mathlib.RingTheory.Localization.Submodule
+import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.FieldTheory.RatFunc.LatticeApproximation
 import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Balanced triples in short exact sequences
@@ -32,7 +33,6 @@ in the first vector space gives surjectivity on the intersections.
 public section
 
 open Function
-open scoped LaurentPolynomial
 namespace TauCeti
 
 open RationalSpecialization
@@ -42,53 +42,6 @@ variable {K V₁ V₂ V₃ : Type*} [Field K]
   [AddCommGroup V₂] [Module (RatFunc K) V₂]
   [AddCommGroup V₃] [Module (RatFunc K) V₃]
   {f : V₁ →ₗ[RatFunc K] V₂} {g : V₂ →ₗ[RatFunc K] V₃}
-
-/-- A preimage spans after clearing denominators in the image of each vector. -/
-private theorem span_eq_top_of_comap {R : Type*} [CommRing R] [Algebra R (RatFunc K)]
-    [IsFractionRing R (RatFunc K)] [Module R V₁] [Module R V₂]
-    [IsScalarTower R (RatFunc K) V₂]
-    {P₁ : Submodule R V₁} {P₂ : Submodule R V₂}
-    (hc : f ⁻¹' (P₂ : Set V₂) = (P₁ : Set V₁))
-    (h₂ : Submodule.span (RatFunc K) (P₂ : Set V₂) = ⊤) :
-    Submodule.span (RatFunc K) (P₁ : Set V₁) = ⊤ := by
-  refine eq_top_iff.mpr fun x _ ↦ ?_
-  have hx : f x ∈ Submodule.span (RatFunc K) (P₂ : Set V₂) := h₂.symm ▸ Submodule.mem_top
-  obtain ⟨y, hy, d, hd⟩ :=
-    (IsLocalization.mem_span_iff (M := nonZeroDivisors R) (S := RatFunc K)).mp hx
-  rw [Submodule.span_eq] at hy
-  have hdx : f (algebraMap R (RatFunc K) d • x) = y := by
-    rw [map_smul, hd, smul_smul, mul_comm, IsLocalization.mk'_spec, map_one, one_smul]
-  have hd₀ := (IsLocalization.map_units (RatFunc K) d).ne_zero
-  have hmem : algebraMap R (RatFunc K) d • x ∈ P₁ := by
-    change algebraMap R (RatFunc K) d • x ∈ (P₁ : Set V₁)
-    rw [← hc, Set.mem_preimage, hdx]
-    exact hy
-  simpa only [inv_smul_smul₀ hd₀] using
-    (Submodule.span (RatFunc K) (P₁ : Set V₁)).smul_mem (algebraMap R (RatFunc K) d)⁻¹
-      (Submodule.subset_span hmem)
-
-private theorem span_eq_top_of_exact {P₁ : Set V₁} {P₂ : Set V₂} {P₃ : Set V₃} (hex : Exact f g)
-    (hc : f ⁻¹' P₂ = P₁) (hm : g '' P₂ = P₃)
-    (h₁ : Submodule.span (RatFunc K) P₁ = ⊤)
-    (h₃ : Submodule.span (RatFunc K) P₃ = ⊤) :
-    Submodule.span (RatFunc K) P₂ = ⊤ := by
-  let S := Submodule.span (RatFunc K) P₂
-  have hfS : f.range ≤ S := by
-    rw [← Submodule.map_top, ← h₁, Submodule.map_le_iff_le_comap, Submodule.span_le, ← hc]
-    exact fun _ hx ↦ Submodule.subset_span hx
-  have hgS : S.map g = ⊤ := by rw [Submodule.map_span, hm, h₃]
-  refine eq_top_iff.mpr fun x _ ↦ ?_
-  obtain ⟨y, hy, hyx⟩ := Submodule.mem_map.mp (show g x ∈ S.map g from hgS.symm ▸ Submodule.mem_top)
-  have hxy : x - y ∈ f.range := by
-    rw [← hex.linearMap_ker_eq, LinearMap.mem_ker, map_sub, hyx, sub_self]
-  simpa only [sub_add_cancel] using S.add_mem (hfS hxy) hy
-
-private theorem span_eq_top_of_map {P₂ : Set V₂} {P₃ : Set V₃} (hg : Surjective g)
-    (hm : g '' P₂ = P₃)
-    (h₂ : Submodule.span (RatFunc K) P₂ = ⊤) :
-    Submodule.span (RatFunc K) P₃ = ⊤ := by
-  rw [← hm, ← Submodule.map_span, h₂, Submodule.map_top, LinearMap.range_eq_top.mpr hg]
-
 
 variable [Module K V₁] [IsScalarTower K (RatFunc K) V₁]
   [Module K V₂] [IsScalarTower K (RatFunc K) V₂]
@@ -273,7 +226,7 @@ private theorem balancedTriple_two_out_of_three_of_spans
 
 section
 
-variable (hf : Injective f) (hex : Exact f g)
+variable (hex : Exact f g)
   (hcQ : (Q₂.restrictScalars K).comap (f.restrictScalars K) = Q₁.restrictScalars K)
   (hmQ : (Q₂.restrictScalars K).map (g.restrictScalars K) = Q₃.restrictScalars K)
   (hcL : (L₂.restrictScalars K).comap (f.restrictScalars K) = L₁.restrictScalars K)
@@ -281,7 +234,23 @@ variable (hf : Injective f) (hex : Exact f g)
   (hcM : (M₂.restrictScalars K).comap (f.restrictScalars K) = M₁.restrictScalars K)
   (hmM : (M₂.restrictScalars K).map (g.restrictScalars K) = M₃.restrictScalars K)
 
-include hf hex hcQ hmQ hcL hmL hcM hmM
+include hcQ hcL hcM in
+private theorem injective_of_balanced_source (h₁ : IsBalancedTriple Q₁ L₁ M₁) :
+    Injective f := by
+  refine (injective_iff_map_eq_zero f).mpr fun x hx ↦ ?_
+  refine ((isBalancedTriple_iff_forall_exists_add h₁.span_form_eq_top
+    h₁.span_zeroLattice_eq_top h₁.span_inftyLattice_eq_top).mp h₁).1 x ?_ ?_ ?_
+  · rw [← Submodule.restrictScalars_mem K Q₁ x, ← hcQ, Submodule.mem_comap,
+      LinearMap.restrictScalars_apply, hx]
+    exact Submodule.zero_mem _
+  · rw [← Submodule.restrictScalars_mem K L₁ x, ← hcL, Submodule.mem_comap,
+      LinearMap.restrictScalars_apply, hx]
+    exact Submodule.zero_mem _
+  · rw [← Submodule.restrictScalars_mem K M₁, ← hcM, Submodule.mem_comap,
+      LinearMap.restrictScalars_apply, map_smul, hx, smul_zero]
+    exact Submodule.zero_mem _
+
+include hex hcQ hmQ hcL hmL hcM hmM
 
 /-- In a short exact sequence preserving the Laurent forms and the two lattices,
 balance of the source and middle triples implies balance of the quotient triple.
@@ -289,47 +258,57 @@ The comap and map equalities express short exactness on the forms and both latti
 theorem isBalancedTriple_of_source_of_middle (hg : Surjective g)
     (h₁ : IsBalancedTriple Q₁ L₁ M₁) (h₂ : IsBalancedTriple Q₂ L₂ M₂) :
     IsBalancedTriple Q₃ L₃ M₃ :=
-  (balancedTriple_two_out_of_three_of_spans hf hex hcQ hmQ hcL hmL hcM hmM
+  (balancedTriple_two_out_of_three_of_spans (injective_of_balanced_source hcQ hcL hcM h₁) hex
+    hcQ hmQ hcL hmL hcM hmM
     h₁.span_form_eq_top h₁.span_zeroLattice_eq_top h₁.span_inftyLattice_eq_top
     h₂.span_form_eq_top h₂.span_zeroLattice_eq_top h₂.span_inftyLattice_eq_top
-    (span_eq_top_of_map hg (congrArg SetLike.coe hmQ) h₂.span_form_eq_top)
-    (span_eq_top_of_map hg (congrArg SetLike.coe hmL) h₂.span_zeroLattice_eq_top)
-    (span_eq_top_of_map hg (congrArg SetLike.coe hmM) h₂.span_inftyLattice_eq_top)).1 h₁ h₂
+    ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hmQ)).symm.trans
+      (Submodule.span_image_eq_top_of_surjective (f := g) h₂.span_form_eq_top hg))
+    ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hmL)).symm.trans
+      (Submodule.span_image_eq_top_of_surjective (f := g) h₂.span_zeroLattice_eq_top hg))
+    ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hmM)).symm.trans
+      (Submodule.span_image_eq_top_of_surjective (f := g) h₂.span_inftyLattice_eq_top hg))).1 h₁ h₂
 
-/-- In an injective exact pair that is short exact on the Laurent forms and both lattices,
+/-- In an exact pair that is short exact on the Laurent forms and both lattices,
 balance of the source and target triples implies balance of the middle triple. -/
 theorem isBalancedTriple_of_source_of_target
     (h₁ : IsBalancedTriple Q₁ L₁ M₁) (h₃ : IsBalancedTriple Q₃ L₃ M₃) :
     IsBalancedTriple Q₂ L₂ M₂ :=
-  (balancedTriple_two_out_of_three_of_spans hf hex hcQ hmQ hcL hmL hcM hmM
+  (balancedTriple_two_out_of_three_of_spans (injective_of_balanced_source hcQ hcL hcM h₁) hex
+    hcQ hmQ hcL hmL hcM hmM
     h₁.span_form_eq_top h₁.span_zeroLattice_eq_top h₁.span_inftyLattice_eq_top
-    (span_eq_top_of_exact hex (congrArg SetLike.coe hcQ) (congrArg SetLike.coe hmQ)
-      h₁.span_form_eq_top h₃.span_form_eq_top)
-    (span_eq_top_of_exact hex (congrArg SetLike.coe hcL) (congrArg SetLike.coe hmL)
-      h₁.span_zeroLattice_eq_top h₃.span_zeroLattice_eq_top)
-    (span_eq_top_of_exact hex (congrArg SetLike.coe hcM) (congrArg SetLike.coe hmM)
-      h₁.span_inftyLattice_eq_top h₃.span_inftyLattice_eq_top)
+    (hex.span_eq_top_of_preimage_of_image
+      ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hcQ)).trans
+        h₁.span_form_eq_top)
+      ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hmQ)).trans
+        h₃.span_form_eq_top))
+    (hex.span_eq_top_of_preimage_of_image
+      ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hcL)).trans
+        h₁.span_zeroLattice_eq_top)
+      ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hmL)).trans
+        h₃.span_zeroLattice_eq_top))
+    (hex.span_eq_top_of_preimage_of_image
+      ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hcM)).trans
+        h₁.span_inftyLattice_eq_top)
+      ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hmM)).trans
+        h₃.span_inftyLattice_eq_top))
     h₃.span_form_eq_top h₃.span_zeroLattice_eq_top h₃.span_inftyLattice_eq_top).2.1 h₁ h₃
 
 /-- In an injective exact pair that is short exact on the Laurent forms and both lattices,
 balance of the middle and target triples implies balance of the source triple. -/
-theorem isBalancedTriple_of_middle_of_target
+theorem isBalancedTriple_of_middle_of_target (hf : Injective f)
     (h₂ : IsBalancedTriple Q₂ L₂ M₂) (h₃ : IsBalancedTriple Q₃ L₃ M₃) :
-    IsBalancedTriple Q₁ L₁ M₁ := by
-  let : Algebra K[T;T⁻¹] (RatFunc K) := (laurentToRatFunc K).toRingHom.toAlgebra
-  let : IsFractionRing K[T;T⁻¹] (RatFunc K) := isFractionRing_ratFunc_of_laurent K
-  let e := AlgEquiv.ofInjective (laurentToRatFunc K) (laurentToRatFunc_injective K)
-  let : IsFractionRing (laurentToRatFunc K).range (RatFunc K) :=
-    IsFractionRing.of_ringEquiv_left e.symm.toRingEquiv fun x ↦ by
-      change (x : RatFunc K) = laurentToRatFunc K (e.symm x)
-      exact (congrArg Subtype.val (e.apply_symm_apply x)).symm
-  exact (balancedTriple_two_out_of_three_of_spans hf hex hcQ hmQ hcL hmL hcM hmM
-    (span_eq_top_of_comap (P₁ := Q₁) (P₂ := Q₂) (congrArg SetLike.coe hcQ)
-      h₂.span_form_eq_top)
-    (span_eq_top_of_comap (P₁ := L₁) (P₂ := L₂) (congrArg SetLike.coe hcL)
-      h₂.span_zeroLattice_eq_top)
-    (span_eq_top_of_comap (P₁ := M₁) (P₂ := M₂) (congrArg SetLike.coe hcM)
-      h₂.span_inftyLattice_eq_top)
+    IsBalancedTriple Q₁ L₁ M₁ :=
+  (balancedTriple_two_out_of_three_of_spans hf hex hcQ hmQ hcL hmL hcM hmM
+    ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hcQ)).symm.trans
+      (Submodule.span_comap_eq_top_of_isLocalization (M := Q₂) (nonZeroDivisors _) f
+        h₂.span_form_eq_top))
+    ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hcL)).symm.trans
+      (Submodule.span_comap_eq_top_of_isLocalization (M := L₂) (nonZeroDivisors _) f
+        h₂.span_zeroLattice_eq_top))
+    ((congrArg (Submodule.span (RatFunc K)) (congrArg SetLike.coe hcM)).symm.trans
+      (Submodule.span_comap_eq_top_of_isLocalization (M := M₂) (nonZeroDivisors _) f
+        h₂.span_inftyLattice_eq_top))
     h₂.span_form_eq_top h₂.span_zeroLattice_eq_top h₂.span_inftyLattice_eq_top
     h₃.span_form_eq_top h₃.span_zeroLattice_eq_top h₃.span_inftyLattice_eq_top).2.2 h₂ h₃
 

@@ -45,6 +45,8 @@ of a sequence of lattices inside an exact sequence of vector spaces.
 `Function.Exact.shortExact_restrict_of_comap_eq` combines these tests for submodules given by
 comap and map. If the comaps of two middle submodules span the source, their intersection maps
 onto the intersection of their images (`Function.Exact.map_inf_eq_of_comap_sup_eq_top`).
+If the preimage and image of a middle set span the source and target, the set spans the middle
+module (`Function.Exact.span_eq_top_of_preimage_of_image`).
 -/
 
 public section
@@ -246,6 +248,20 @@ theorem shortExact_restrict_of_comap_eq (hex : Exact f g) (hf : Injective f)
     ← LinearMap.exact_iff.mp hex]
 
 end Semiring
+
+/-- A set in the middle of an exact pair spans the middle module if its preimage under the
+first map spans the source and its image under the second map spans the target. -/
+theorem span_eq_top_of_preimage_of_image {R : Type*} [Ring R] {M₁ M₂ M₃ : Type*}
+    [AddCommMonoid M₁] [AddCommGroup M₂] [AddCommGroup M₃]
+    [Module R M₁] [Module R M₂] [Module R M₃] {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
+    (hex : Exact f g) {s : Set M₂} (hf : Submodule.span R (f ⁻¹' s) = ⊤)
+    (hg : Submodule.span R (g '' s) = ⊤) :
+    Submodule.span R s = ⊤ := by
+  have hrange : f.range ≤ Submodule.span R s := by
+    rw [← Submodule.map_top, ← hf, Submodule.map_le_iff_le_comap, Submodule.span_le]
+    exact fun _ hx ↦ Submodule.subset_span hx
+  exact (Submodule.comap_map_eq_self (hex.linearMap_ker_eq.trans_le hrange)).symm.trans
+    (by rw [Submodule.map_span, hg, Submodule.comap_top])
 
 /-- For an exact pair `f, g`, if the preimages of two submodules under `f` sum to the
 whole source, then `g` maps their intersection onto the intersection of their images. -/
