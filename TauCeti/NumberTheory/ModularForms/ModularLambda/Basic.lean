@@ -62,6 +62,7 @@ the law under `τ ↦ τ + 1` follows in the same way from the action of `T` on 
   `TauCeti.ModularForm.mdifferentiable_modularLambda`: `λ` is holomorphic on `ℍ`.
 * `TauCeti.ModularForm.modularLambda_ne_zero`, `TauCeti.ModularForm.modularLambda_ne_one`: `λ`
   omits `0` and `1` on `ℍ`.
+* `TauCeti.ModularForm.modularLambda_ne_const`: `λ` is not constant on `ℍ`.
 * `TauCeti.ModularForm.modularLambda_eq_mul_tprod`,
   `TauCeti.ModularForm.modularLambda_eq_mul_tprod_div_tprod`: the two product formulas.
 * `TauCeti.ModularForm.tendsto_modularLambda_div_exp`,
@@ -228,6 +229,13 @@ theorem tendsto_modularLambda : Tendsto modularLambda (comap im atTop) (𝓝 0) 
   rw [mul_zero] at this
   refine this.congr fun τ ↦ ?_
   rw [div_mul_cancel₀ _ (Complex.exp_ne_zero _)]
+
+/-- `λ` is not constant on the upper half-plane: it tends to `0` at `i∞` but omits the value `0`. -/
+theorem modularLambda_ne_const (c : ℂ) : (fun τ : ℍ ↦ modularLambda τ) ≠ fun _ ↦ c := by
+  intro h
+  have hlim := (tendsto_modularLambda.comp UpperHalfPlane.tendsto_coe_atImInfty).congr (congrFun h)
+  exact modularLambda_ne_zero UpperHalfPlane.I.im_pos
+    ((congrFun h _).trans (tendsto_nhds_unique tendsto_const_nhds hlim))
 
 /-! ### Transformation laws -/
 
