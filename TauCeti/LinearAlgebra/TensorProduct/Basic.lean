@@ -88,6 +88,8 @@ endomorphisms on pure tensors and on pure tensors of eigenvectors.
   stays injective after tensoring with `M`.
 * `TensorProduct.tensorTensorTensorComm_comm_tmul_comm`: exchanging the factors of both arguments
   of `tensorTensorTensorComm` exchanges the factors of its value.
+* `TensorProduct.lTensor_flip_mk`: tensoring the map `n ↦ n ⊗ p` on the left with `M` sends `z`
+  to the reassociation of `z ⊗ p`.
 * `TensorProduct.outerComm`: three-factor tensor reversal `M ⊗ (N ⊗ P) ≃ P ⊗ (N ⊗ M)`.
 * `TensorProduct.outerComm_comp_assoc_comp_rTensor`, `TensorProduct.outerComm_comp_lTensor`:
   naturality of `outerComm` with maps into a tensor product on either factor.
@@ -645,6 +647,14 @@ theorem tensorTensorTensorComm_comm_tmul_comm (x : M ⊗[R] N) (y : P ⊗[R] Q) 
     induction y using TensorProduct.inductionOn with
     | add y y' h h' => simp only [map_add, tmul_add, h, h']
     | tmul p q => simp
+
+/-- Tensoring the map `n ↦ n ⊗ p` on the left with `M` sends `z : M ⊗ N` to the reassociation of
+`z ⊗ p`. -/
+theorem lTensor_flip_mk (z : M ⊗[R] N) (p : P) :
+    ((mk R N P).flip p).lTensor M z = TensorProduct.assoc R M N P (z ⊗ₜ[R] p) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul m n => simp
+  | add x y hx hy => simp only [map_add, hx, hy, add_tmul]
 
 variable {O S : Type*} [AddCommMonoid O] [Module R O] [AddCommMonoid S] [Module R S]
 
