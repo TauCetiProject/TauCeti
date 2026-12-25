@@ -41,7 +41,8 @@ theorem coeff_boundedPartGenFun {R : Type*} [Semiring R] (a : R) (k n : ℕ) :
     coeff n (boundedPartGenFun a k) = ∑ p ∈ restricted n (· ≤ k), a ^ p.parts.card :=
   coeff_mk _ _
 
-/-- Only the empty partition has all its parts at most `0`. -/
+/-- The weighted series of the partitions with parts at most `0` is `1`: only the empty partition
+contributes. -/
 @[simp]
 theorem boundedPartGenFun_zero_right {R : Type*} [Semiring R] (a : R) :
     boundedPartGenFun a 0 = 1 := by

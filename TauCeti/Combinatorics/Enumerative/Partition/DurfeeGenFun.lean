@@ -147,7 +147,8 @@ theorem durfeeGenFun_eq [Semiring R] (a : R) (s : ℕ) :
     exact sum_congr rfl fun _ _ ↦ sum_comm
   · rw [mul_zero]
 
-/-- Only the empty partition has an empty Durfee square. -/
+/-- The series of the partitions with Durfee square of side `0` is `1`: only the empty partition
+contributes. -/
 @[simp]
 theorem durfeeGenFun_zero_right [Semiring R] (a : R) : durfeeGenFun a 0 = 1 := by
   simp [durfeeGenFun_eq]
@@ -167,7 +168,9 @@ theorem durfeeGenFun_one_mul_qPochhammer_sq [CommRing R] (s : ℕ) :
     durfeeGenFun (1 : R) s * qPochhammer X X s ^ 2 = X ^ (s ^ 2) := by
   simpa [sq] using durfeeGenFun_mul_qPochhammer (1 : R) s
 
-/-- Every partition has a Durfee square, of side at most its size. -/
+/-- The coefficient of degree `n` of the series of all partitions, weighted by `a` per part, is the
+sum over `s ≤ n` of the coefficients of the series of the partitions with Durfee square of side
+`s`. -/
 theorem coeff_partCountGenFun_eq_sum_durfeeGenFun [Semiring R] (a : R) (n : ℕ) :
     coeff n (partCountGenFun a) = ∑ s ∈ range (n + 1), coeff n (durfeeGenFun a s) := by
   simp only [coeff_partCountGenFun, coeff_durfeeGenFun, sum_eq_sum_range_durfeeSize]
