@@ -17,8 +17,8 @@ multidigraph with one arc for each port `(v, i)`, from `v` to the vertex of `R (
 type is the set of all ports, so that a random rotation map gives a random multidigraph on fixed
 vertex and edge types.
 
-Its adjacency matrix is the matrix `TauCeti.adjCount R` of port counts
-(`TauCeti.MultiDigraph.adjMatrix_nat_ofRotationMap`). Every vertex has out-degree `|P|`; when `R` is
+Its adjacency matrix is the matrix `TauCeti.adjCount R` of port counts, cast into the coefficients
+(`TauCeti.MultiDigraph.adjMatrix_ofRotationMap`). Every vertex has out-degree `|P|`; when `R` is
 a permutation the in-degrees are `|P|` too, and the multidigraph is regular
 (`TauCeti.MultiDigraph.isRegularOfDegree_ofRotationMap`). When `R` is an involution the
 adjacency matrix is symmetric, so the multidigraph represents an undirected multigraph, in which a
@@ -76,19 +76,29 @@ theorem isRegularOfDegree_ofRotationMap (σ : Equiv.Perm (V × P)) :
     (ofRotationMap σ).IsRegularOfDegree (Fintype.card P) :=
   isRegularOfDegree_iff.2 ⟨outDegree_ofRotationMap σ, inDegree_ofRotationMap σ⟩
 
-/-- The adjacency matrix of the multidigraph of a rotation map is the matrix of port counts. -/
+/-- The adjacency matrix of the multidigraph of a rotation map is the cast of the matrix of port
+counts. -/
 @[simp]
-theorem adjMatrix_nat_ofRotationMap (R : V × P → V × P) :
-    (ofRotationMap R).adjMatrix ℕ = adjCount R := by
+theorem adjMatrix_ofRotationMap (S : Type*) [NatCast S] (R : V × P → V × P) :
+    (ofRotationMap R).adjMatrix S = (adjCount R).map (Nat.cast : ℕ → S) := by
   ext v w
-  rw [adjMatrix_apply, adjCount_apply, Nat.cast_id]
+  rw [adjMatrix_apply, Matrix.map_apply, adjCount_apply]
+  congr 1
   refine (card_nbij' (fun i ↦ (v, i)) Prod.snd ?_ ?_ ?_ ?_).symm <;>
     simp +contextual [Set.MapsTo, Set.LeftInvOn, Set.RightInvOn, eq_comm]
+
+/-- Over `ℕ`, the adjacency matrix of the multidigraph of a rotation map is the matrix of port
+counts. The simp priority is high so that no cast from `ℕ` to `ℕ` is introduced. -/
+@[simp high]
+theorem adjMatrix_nat_ofRotationMap (R : V × P → V × P) :
+    (ofRotationMap R).adjMatrix ℕ = adjCount R := by
+  rw [adjMatrix_ofRotationMap]
+  exact Matrix.map_id _
 
 /-- The multidigraph of an involutive rotation map has a symmetric adjacency matrix. -/
 theorem isSymm_adjMatrix_ofRotationMap (S : Type*) [NatCast S] {R : V × P → V × P}
     (hR : Function.Involutive R) : ((ofRotationMap R).adjMatrix S).IsSymm := by
-  rw [← map_adjMatrix, adjMatrix_nat_ofRotationMap]
+  rw [adjMatrix_ofRotationMap]
   exact (isSymm_adjCount hR).map _
 
 end MultiDigraph

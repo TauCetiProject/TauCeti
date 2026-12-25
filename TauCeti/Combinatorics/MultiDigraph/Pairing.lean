@@ -31,8 +31,8 @@ half-edge at `S` is joined to a half-edge at an outside vertex. Write
 
 Then `d * |S| - |N(S)| = (t + r) + (t - c)`
 (`TauCeti.PerfectMatching.card_mul_card_sub_card_outNeighborFinset`). So if the
-deficiency is large, either there are many internal pairs and repeats, or some subset `U` of `S`,
-namely `N(S) ∩ S`, contains many more internal pairs than vertices
+deficiency exceeds `(a + b) * |S|` with `0 ≤ b`, then either `t + r > a * |S|`, or some subset `U`
+of `S`, namely `N(S) ∩ S`, contains more than `(1 + b) * |U|` internal pairs
 (`TauCeti.PerfectMatching.lt_or_exists_subset_of_lt_card_mul_card_sub`). To show that a uniformly
 random matching gives a vertex expander, it is enough to bound the probabilities of these two
 events.
@@ -93,7 +93,7 @@ theorem internalPairs_univ : D.internalPairs univ = D.edgeFinset := by
   ext
   simp
 
-/-- Each internal pair gives two arcs from `S` to `S`. -/
+/-- The arcs from `S` to `S` number exactly twice the internal pairs. -/
 theorem two_mul_card_internalPairs :
     2 * #(D.internalPairs S) = #((ofRotationMap D.val).interedges S S) := by
   rw [internalPairs, two_mul_card_edgeFinset_inter_sym2]
@@ -127,7 +127,8 @@ theorem mem_outNeighborFinset_iff_exists_mem_internalPairs {v : V} (hv : v ∈ S
   · rintro ⟨i, -, hi⟩
     exact ⟨D.val (v, i), hi, by simp⟩
 
-/-- At most two vertices of `S` meet each internal pair. -/
+/-- The number of vertices of `S` that are out-neighbours of `S` is at most twice the number of
+internal pairs. -/
 theorem card_outNeighborFinset_inter_le_two_mul :
     #((ofRotationMap D.val).outNeighborFinset S ∩ S) ≤ 2 * #(D.internalPairs S) := by
   rw [two_mul_card_internalPairs]
