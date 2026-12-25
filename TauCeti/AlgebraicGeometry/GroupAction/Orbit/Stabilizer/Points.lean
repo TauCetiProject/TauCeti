@@ -55,12 +55,10 @@ theorem left_apply_mem_range_stabilizer_incl_iff (x : 𝟙_ (Over (Spec (.of k))
     (g : 𝟙_ (Over (Spec (.of k))) ⟶ G) (a : (𝟙_ (Over (Spec (.of k)))).left) :
     g.left a ∈ Set.range (stabilizer.incl G x).left ↔ g • x = x := by
   rw [range_stabilizer_incl, Set.mem_preimage, ← Scheme.Hom.comp_apply, left_comp_orbitMap_left]
-  refine ⟨fun ⟨b, hb⟩ ↦ Over.OverMorphism.ext ?_, fun h ↦ ⟨a, by rw [h]⟩⟩
+  refine ⟨fun ⟨b, hb⟩ ↦ ?_, fun h ↦ ⟨a, by rw [h]⟩⟩
   -- The unit object is the spectrum of the field `k`, so it has only one point.
   obtain rfl : b = a := Subsingleton.elim (α := Spec (.of k)) _ _
-  simpa only [Category.id_comp] using
-    (TauCeti.AlgebraicGeometry.comp_eq_comp_iff_of_section (Over.w (g • x)) (Over.w x) (𝟙 _)
-      b).mpr hb.symm
+  exact (TauCeti.AlgebraicGeometry.left_apply_eq_iff_eq _ _ _).mp hb.symm
 
 end Field
 
