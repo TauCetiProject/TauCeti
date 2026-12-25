@@ -12,8 +12,8 @@ import TauCeti.Combinatorics.PermutationTriple.Decidable
 /-!
 # Examples of the deletion of an edge
 
-* Two parallel edges between two vertices bound two faces of degree `2`. Deleting one of them leaves
-  a planar map in which the face of every dart has degree `2`.
+* The digon, two parallel edges between two vertices, has two faces of degree `2`. Deleting one of
+  its edges leaves a planar map in which the face of every dart has degree `2`.
 * The figure eight has a face of degree `2` and two of degree `1`. Deleting one of its loops merges
   the face of degree `2` with a face of degree `1` into a face of degree `1`.
 * The loop has two faces of degree `1`, and no dart remains when its edge is deleted. Another edge
@@ -28,40 +28,31 @@ namespace TauCeti.Examples.CombinatorialMap
 
 open Equiv TauCeti.CombinatorialMap TauCeti.Examples.SmallMaps
 
-/-! ### Two parallel edges -/
+/-! ### The digon -/
 
-/-- The two faces of the map with two parallel edges have degree `2`. The edges have darts `0`, `1`
-and `2`, `3`, the darts `0` and `2` start at one vertex and the darts `1` and `3` at the other, and
-the faces are `{0, 3}` and `{1, 2}`. -/
-theorem faceDegree_parallel (d : Fin 4) :
-    (ofFinFour (swap 0 2 * swap 1 3)).faceDegree d = 2 := by
+/-- The two faces of the digon, `{0, 3}` and `{1, 2}`, have degree `2`. -/
+theorem faceDegree_digon (d : Fin 4) : digon.faceDegree d = 2 := by
   rw [faceDegree_def, facePerm_def, ← Perm.cycleLenOf_eq_minimalPeriod]
   revert d
   decide +kernel
 
-/-- The two darts of an edge of the map with two parallel edges lie in different faces. -/
-theorem faceOf_parallel_ne :
-    (ofFinFour (swap 0 2 * swap 1 3)).faceOf 0 ≠
-      (ofFinFour (swap 0 2 * swap 1 3)).faceOf ((ofFinFour (swap 0 2 * swap 1 3)).α 0) := by
+/-- The darts `0` and `1` of the first edge of the digon lie in different faces. -/
+theorem faceOf_digon_ne : digon.faceOf 0 ≠ digon.faceOf (digon.α 0) := by
   rw [Ne, faceOf_eq_faceOf_iff, facePerm_def]
   decide +kernel
 
-example : ((ofFinFour (swap 0 2 * swap 1 3)).deleteEdge 0).IsPlanar := by
-  have : Nonempty ({0, (ofFinFour (swap 0 2 * swap 1 3)).α 0}ᶜ : Set (Fin 4)) :=
+example : (digon.deleteEdge 0).IsPlanar := by
+  have : Nonempty ({0, digon.α 0}ᶜ : Set (Fin 4)) :=
     ⟨2, by simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff]; decide⟩
-  refine IsPlanar.deleteEdge ?_ faceOf_parallel_ne
-  rw [isPlanar_iff_ofTwo]
-  decide +kernel
+  exact isPlanar_digon.deleteEdge faceOf_digon_ne
 
 -- After the deletion there is one face, of degree `2 + 2 - 2 = 2`.
-example (d : ({0, (ofFinFour (swap 0 2 * swap 1 3)).α 0}ᶜ : Set (Fin 4))) :
-    ((ofFinFour (swap 0 2 * swap 1 3)).deleteEdge 0).faceDegree d = 2 := by
-  by_cases hd : (ofFinFour (swap 0 2 * swap 1 3)).faceOf d =
-      (ofFinFour (swap 0 2 * swap 1 3)).faceOf 0 ∨ (ofFinFour (swap 0 2 * swap 1 3)).faceOf d =
-        (ofFinFour (swap 0 2 * swap 1 3)).faceOf ((ofFinFour (swap 0 2 * swap 1 3)).α 0)
-  · simpa [faceDegree_parallel] using faceDegree_deleteEdge_add_two faceOf_parallel_ne hd
+example (d : ({0, digon.α 0}ᶜ : Set (Fin 4))) :
+    (digon.deleteEdge 0).faceDegree d = 2 := by
+  by_cases hd : digon.faceOf d = digon.faceOf 0 ∨ digon.faceOf d = digon.faceOf (digon.α 0)
+  · simpa [faceDegree_digon] using faceDegree_deleteEdge_add_two faceOf_digon_ne hd
   · rw [not_or] at hd
-    rw [faceDegree_deleteEdge_of_ne hd.1 hd.2, faceDegree_parallel]
+    rw [faceDegree_deleteEdge_of_ne hd.1 hd.2, faceDegree_digon]
 
 /-! ### The figure eight -/
 
