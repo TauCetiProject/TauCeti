@@ -52,9 +52,9 @@ the coordinate that varies runs over the closed range `[-1, 1]`, `[1, ∞)` or `
   `TauCeti.oblateMap_spheroid_iff`, `TauCeti.oblateMap_hyperboloid_iff`: under the stated bounds
   on the coordinates, the point with coordinates `(ξ', η', φ')` lies on the quadric of parameter
   `ξ` (respectively `η`) exactly when `|ξ'| = |ξ|` (respectively `|η'| = |η|`).
-* `TauCeti.prolateMap_image_spheroid`, `TauCeti.prolateMap_image_hyperboloid`,
-  `TauCeti.oblateMap_image_spheroid`, `TauCeti.oblateMap_image_hyperboloid`: the coordinate
-  surfaces as images.
+* `TauCeti.prolateMap_image_eq_spheroid`, `TauCeti.prolateMap_image_eq_hyperboloid_sheet`,
+  `TauCeti.oblateMap_image_eq_spheroid`, `TauCeti.oblateMap_image_eq_hyperboloid_half`: the
+  coordinate surfaces as images.
 * `TauCeti.prolateMapInv_fst_eq_iff`, `TauCeti.prolateMapInv_snd_fst_eq_iff`: the prolate
   coordinate surfaces as level sets of the focal-distance formulas.
 
@@ -372,7 +372,7 @@ theorem prolateMap_hyperboloid_iff {c η : ℝ} (hc : c ≠ 0) (hη : η ≠ 0) 
 
 /-- For `c ≠ 0` and `|ξ| > 1`, the prolate coordinate surface of parameter `ξ`, with `η` in
 `[-1, 1]`, is the spheroid `ρ² / (c² (ξ² - 1)) + z² / (c² ξ²) = 1`. -/
-theorem prolateMap_image_spheroid {c ξ : ℝ} (hc : c ≠ 0) (hξ : 1 < |ξ|) :
+theorem prolateMap_image_eq_spheroid {c ξ : ℝ} (hc : c ≠ 0) (hξ : 1 < |ξ|) :
     prolateMap c '' ({ξ} ×ˢ Icc (-1) 1 ×ˢ Ico 0 (2 * π)) =
       {x | (x 0 ^ 2 + x 1 ^ 2) / (c ^ 2 * (ξ ^ 2 - 1)) + x 2 ^ 2 / (c ^ 2 * ξ ^ 2) = 1} := by
   ext x
@@ -391,7 +391,8 @@ theorem prolateMap_image_spheroid {c ξ : ℝ} (hc : c ≠ 0) (hξ : 1 < |ξ|) :
 /-- For `c ≠ 0` and `0 < |η| < 1`, the prolate coordinate surface of parameter `η`, with `ξ` in
 `[1, ∞)`, is the sheet `0 < c η z` of the two-sheeted hyperboloid
 `z² / (c² η²) - ρ² / (c² (1 - η²)) = 1`. -/
-theorem prolateMap_image_hyperboloid {c η : ℝ} (hc : c ≠ 0) (hη : η ≠ 0) (hη₁ : |η| < 1) :
+theorem prolateMap_image_eq_hyperboloid_sheet {c η : ℝ} (hc : c ≠ 0) (hη : η ≠ 0)
+    (hη₁ : |η| < 1) :
     prolateMap c '' (Ici 1 ×ˢ {η} ×ˢ Ico 0 (2 * π)) =
       {x | x 2 ^ 2 / (c ^ 2 * η ^ 2) - (x 0 ^ 2 + x 1 ^ 2) / (c ^ 2 * (1 - η ^ 2)) = 1 ∧
         0 < c * η * x 2} := by
@@ -495,7 +496,7 @@ theorem oblateMap_hyperboloid_iff {c η : ℝ} (hc : c ≠ 0) (hη : η ≠ 0) (
 
 /-- For `c ≠ 0` and `ξ ≠ 0`, the oblate coordinate surface of parameter `ξ`, with `η` in
 `[-1, 1]`, is the spheroid `ρ² / (c² (ξ² + 1)) + z² / (c² ξ²) = 1`. -/
-theorem oblateMap_image_spheroid {c ξ : ℝ} (hc : c ≠ 0) (hξ : ξ ≠ 0) :
+theorem oblateMap_image_eq_spheroid {c ξ : ℝ} (hc : c ≠ 0) (hξ : ξ ≠ 0) :
     oblateMap c '' ({ξ} ×ˢ Icc (-1) 1 ×ˢ Ico 0 (2 * π)) =
       {x | (x 0 ^ 2 + x 1 ^ 2) / (c ^ 2 * (ξ ^ 2 + 1)) + x 2 ^ 2 / (c ^ 2 * ξ ^ 2) = 1} := by
   ext x
@@ -512,7 +513,8 @@ theorem oblateMap_image_spheroid {c ξ : ℝ} (hc : c ≠ 0) (hξ : ξ ≠ 0) :
 /-- For `c ≠ 0` and `0 < |η| < 1`, the oblate coordinate surface of parameter `η`, with `ξ` in
 `[0, ∞)`, is the half `0 ≤ c η z` of the one-sheeted hyperboloid
 `ρ² / (c² (1 - η²)) - z² / (c² η²) = 1`. -/
-theorem oblateMap_image_hyperboloid {c η : ℝ} (hc : c ≠ 0) (hη : η ≠ 0) (hη₁ : |η| < 1) :
+theorem oblateMap_image_eq_hyperboloid_half {c η : ℝ} (hc : c ≠ 0) (hη : η ≠ 0)
+    (hη₁ : |η| < 1) :
     oblateMap c '' (Ici 0 ×ˢ {η} ×ˢ Ico 0 (2 * π)) =
       {x | (x 0 ^ 2 + x 1 ^ 2) / (c ^ 2 * (1 - η ^ 2)) - x 2 ^ 2 / (c ^ 2 * η ^ 2) = 1 ∧
         0 ≤ c * η * x 2} := by
