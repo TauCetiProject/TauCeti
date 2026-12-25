@@ -205,6 +205,11 @@ theorem coe_finiteSupport :
     (finiteSupport 𝕜 α E p : Set (lp (fun _ : α ↦ E) p)) = Set.range (Finsupp.toLp p) :=
   Set.ext fun _ ↦ Finsupp.mem_range_toLp_iff.symm
 
+/-- The coordinate vector `lp.single p a v` is finitely supported. -/
+theorem single_mem_finiteSupport [DecidableEq α] (a : α) (v : E) :
+    lp.single p a v ∈ finiteSupport 𝕜 α E p :=
+  mem_finiteSupport.mpr <| Finsupp.toLp_single (p := p) a v ▸ Finsupp.hasFiniteSupport_toLp _
+
 /-- For `1 ≤ p < ∞`, the finitely supported elements are dense in `ℓᵖ(α, E)`. -/
 theorem dense_finiteSupport [Fact (1 ≤ p)] (hp : p ≠ ∞) :
     Dense (finiteSupport 𝕜 α E p : Set (lp (fun _ : α ↦ E) p)) :=

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Lp.lpSpace
+public import TauCeti.Analysis.Normed.Lp.Finsupp
 public import TauCeti.Analysis.Semigroups.Identity
 public import TauCeti.Analysis.Semigroups.LaxEquivalence.Basic
 
@@ -17,7 +17,7 @@ consistent scheme is convergent if and only if it is stable
 (`isConvergentScheme_iff_isStableScheme`). Both use the Banach–Steinhaus theorem, and this file
 shows that completeness cannot be dropped from either of them.
 
-The space is `finitelySupportedSeq`, the finitely supported real sequences with the supremum
+The space is `lp.finiteSupport ℝ ℕ ℝ ∞`, the finitely supported real sequences with the supremum
 norm, as a subspace of `ℓ^∞`. The exact evolution is the identity semigroup, and the
 scheme `farCoordinateScheme` is the rank-one perturbation of the identity
 `C τ x = x + τ⁻¹ x_(k(τ)) e₀` with `k(τ) = ⌈τ⁻¹⌉₊`. For a fixed `x` the coordinate
@@ -30,7 +30,7 @@ the scheme is consistent and convergent. But `‖C τ‖ ≥ τ⁻¹`, so it is 
 * `isConsistentScheme_farCoordinateScheme`, `isConvergentScheme_farCoordinateScheme`: the scheme
   is consistent with and convergent to the identity semigroup at every horizon.
 * `not_isStableScheme_farCoordinateScheme`: the scheme is not stable at any positive horizon.
-* `not_completeSpace_finitelySupportedSeq`: in particular, by the Lax equivalence theorem, the space
+* `not_completeSpace_lp_finiteSupport_top`: in particular, by the Lax equivalence theorem, the space
   of finitely supported sequences with the supremum norm is not complete.
 
 ## References
@@ -50,41 +50,18 @@ namespace TauCeti
 
 open Semigroups
 
-/-! ### Finitely supported sequences -/
-
-/-- The finitely supported real sequences with the supremum norm, as a subspace of `ℓ^∞`. -/
-def finitelySupportedSeq : Submodule ℝ (lp (fun _ : ℕ ↦ ℝ) ∞) where
-  carrier := {x | Memℓp (⇑x) 0}
-  add_mem' hx hy := hx.add hy
-  zero_mem' := zero_memℓp
-  smul_mem' c _ hx := hx.const_smul c
-
-/-- An element of `ℓ^∞` lies in `finitelySupportedSeq` exactly when it has finitely many nonzero
-coordinates. -/
-theorem mem_finitelySupportedSeq_iff {x : lp (fun _ : ℕ ↦ ℝ) ∞} :
-    x ∈ finitelySupportedSeq ↔ {k | x k ≠ 0}.Finite :=
-  memℓp_zero_iff
-
-/-- The sequence `lp.single ∞ i a`, equal to `a` at `i` and `0` elsewhere, is finitely
-supported. -/
-@[simp]
-theorem single_mem_finitelySupportedSeq (i : ℕ) (a : ℝ) :
-    lp.single ∞ i a ∈ finitelySupportedSeq :=
-  mem_finitelySupportedSeq_iff.mpr <| (Set.finite_singleton i).subset fun k hk ↦ by
-    by_contra hki
-    exact hk (lp.single_apply_ne (E := fun _ : ℕ ↦ ℝ) ∞ i a hki)
-
 /-! ### The scheme -/
 
-/-- The scheme `C τ x = x + τ⁻¹ x_(⌈τ⁻¹⌉₊) e₀` on `finitelySupportedSeq`. It is consistent with
-and convergent to the identity semigroup, but not stable at any positive horizon. -/
-def farCoordinateScheme (τ : ℝ≥0) : finitelySupportedSeq →L[ℝ] finitelySupportedSeq :=
+/-- The scheme `C τ x = x + τ⁻¹ x_(⌈τ⁻¹⌉₊) e₀` on `lp.finiteSupport ℝ ℕ ℝ ∞`. It is consistent
+with and convergent to the identity semigroup, but not stable at any positive horizon. -/
+def farCoordinateScheme (τ : ℝ≥0) :
+    lp.finiteSupport ℝ ℕ ℝ ∞ →L[ℝ] lp.finiteSupport ℝ ℕ ℝ ∞ :=
   1 + (τ : ℝ)⁻¹ • ((lp.evalCLM ℝ (fun _ : ℕ ↦ ℝ) ∞ ⌈(τ : ℝ)⁻¹⌉₊).comp
-    finitelySupportedSeq.subtypeL).smulRight
-      ⟨lp.single (E := fun _ : ℕ ↦ ℝ) ∞ 0 1, single_mem_finitelySupportedSeq 0 1⟩
+    (lp.finiteSupport ℝ ℕ ℝ ∞).subtypeL).smulRight
+      ⟨lp.single (E := fun _ : ℕ ↦ ℝ) ∞ 0 1, lp.single_mem_finiteSupport 0 1⟩
 
 /-- The scheme adds `τ⁻¹` times the coordinate of `x` at `⌈τ⁻¹⌉₊` to the coordinate `0` of `x`. -/
-theorem farCoordinateScheme_apply (τ : ℝ≥0) (x : finitelySupportedSeq) :
+theorem farCoordinateScheme_apply (τ : ℝ≥0) (x : lp.finiteSupport ℝ ℕ ℝ ∞) :
     (farCoordinateScheme τ x : lp (fun _ : ℕ ↦ ℝ) ∞) =
       x + ((τ : ℝ)⁻¹ * (x : lp (fun _ : ℕ ↦ ℝ) ∞) ⌈(τ : ℝ)⁻¹⌉₊) •
         lp.single (E := fun _ : ℕ ↦ ℝ) ∞ 0 1 := by
@@ -97,8 +74,8 @@ theorem inv_le_norm_farCoordinateScheme (τ : ℝ≥0) : (τ : ℝ)⁻¹ ≤ ‖
   set k := ⌈(τ : ℝ)⁻¹⌉₊
   have hk : k ≠ 0 := by
     simpa [k, Nat.ceil_eq_zero, not_le] using hτ
-  let e : finitelySupportedSeq :=
-    ⟨lp.single (E := fun _ : ℕ ↦ ℝ) ∞ k 1, single_mem_finitelySupportedSeq k 1⟩
+  let e : lp.finiteSupport ℝ ℕ ℝ ∞ :=
+    ⟨lp.single (E := fun _ : ℕ ↦ ℝ) ∞ k 1, lp.single_mem_finiteSupport k 1⟩
   have he : ‖e‖ = 1 := by
     rw [← Submodule.norm_coe, lp.norm_single ENNReal.zero_lt_top, norm_one]
   have hcoord : (farCoordinateScheme τ e : lp (fun _ : ℕ ↦ ℝ) ∞) 0 = (τ : ℝ)⁻¹ := by
@@ -114,7 +91,7 @@ theorem inv_le_norm_farCoordinateScheme (τ : ℝ≥0) : (τ : ℝ)⁻¹ ≤ ‖
 
 /-- For each fixed `x`, the scheme leaves `x` unchanged at all sufficiently small positive steps:
 the coordinate it reads lies beyond the support of `x`. -/
-theorem eventually_farCoordinateScheme_apply (x : finitelySupportedSeq) :
+theorem eventually_farCoordinateScheme_apply (x : lp.finiteSupport ℝ ℕ ℝ ∞) :
     ∀ᶠ τ in 𝓝[>] (0 : ℝ≥0), farCoordinateScheme τ x = x := by
   have hcoe : Tendsto (fun τ : ℝ≥0 ↦ (τ : ℝ)) (𝓝[>] 0) (𝓝[>] 0) := by
     rw [Tendsto, NNReal.map_coe_nhdsGT, NNReal.coe_zero]
@@ -122,13 +99,13 @@ theorem eventually_farCoordinateScheme_apply (x : finitelySupportedSeq) :
     tendsto_nat_ceil_atTop.comp (tendsto_inv_nhdsGT_zero.comp hcoe)
   have hx : ∀ᶠ k in atTop, (x : lp (fun _ : ℕ ↦ ℝ) ∞) k = 0 := by
     rw [← Nat.cofinite_eq_atTop, eventually_cofinite]
-    exact mem_finitelySupportedSeq_iff.mp x.property
+    exact lp.mem_finiteSupport.mp x.property
   filter_upwards [hk.eventually hx] with τ hτ
   apply Subtype.ext
   rw [farCoordinateScheme_apply, hτ, mul_zero, zero_smul, add_zero]
 
 /-- The powers of the scheme also leave `x` unchanged at all sufficiently small positive steps. -/
-theorem eventually_farCoordinateScheme_pow_apply (x : finitelySupportedSeq) :
+theorem eventually_farCoordinateScheme_pow_apply (x : lp.finiteSupport ℝ ℕ ℝ ∞) :
     ∀ᶠ τ in 𝓝[>] (0 : ℝ≥0), ∀ n : ℕ, (farCoordinateScheme τ ^ n) x = x := by
   filter_upwards [eventually_farCoordinateScheme_apply x] with τ hτ n
   rw [pow_apply_eq_iterate]
@@ -139,8 +116,8 @@ theorem eventually_farCoordinateScheme_pow_apply (x : finitelySupportedSeq) :
 /-- The scheme `farCoordinateScheme` is consistent with the identity semigroup at every horizon,
 with the whole space as the dense set: its one-step error at `x` vanishes for small steps. -/
 theorem isConsistentScheme_farCoordinateScheme (T : ℝ≥0) :
-    IsConsistentScheme (StronglyContinuousSemigroup.id finitelySupportedSeq) farCoordinateScheme
-      T := by
+    IsConsistentScheme (StronglyContinuousSemigroup.id (lp.finiteSupport ℝ ℕ ℝ ∞))
+      farCoordinateScheme T := by
   refine isConsistentScheme_iff.mpr ⟨Set.univ, dense_univ, fun x _ ε hε ↦ ?_⟩
   obtain ⟨δ, hδ, hδx⟩ := mem_nhdsGT_iff_exists_Ioo_subset.mp
     (eventually_farCoordinateScheme_apply x)
@@ -152,8 +129,8 @@ theorem isConsistentScheme_farCoordinateScheme (T : ℝ≥0) :
 /-- The scheme `farCoordinateScheme` converges to the identity semigroup at every horizon: along
 any vanishing positive step sequence, its powers eventually fix each initial value. -/
 theorem isConvergentScheme_farCoordinateScheme (T : ℝ≥0) :
-    IsConvergentScheme (StronglyContinuousSemigroup.id finitelySupportedSeq) farCoordinateScheme
-      T := by
+    IsConvergentScheme (StronglyContinuousSemigroup.id (lp.finiteSupport ℝ ℕ ℝ ∞))
+      farCoordinateScheme T := by
   refine isConvergentScheme_iff.mpr fun x τ n t hτ hτ0 _ _ ↦ ?_
   have hτ' : Tendsto τ atTop (𝓝[>] 0) :=
     tendsto_nhdsWithin_iff.mpr ⟨hτ0, Eventually.of_forall hτ⟩
@@ -185,11 +162,11 @@ theorem not_isStableScheme_farCoordinateScheme {T : ℝ≥0} (hT : 0 < T) :
   rw [NNReal.coe_inv, NNReal.coe_natCast, inv_inv] at hnorm
   exact absurd (hnorm.trans hbound) (not_le.mpr ((le_max_left _ _).trans_lt hm))
 
-/-- The space `finitelySupportedSeq` of finitely supported sequences with the supremum norm is not
-complete: it carries the convergent but unstable scheme `farCoordinateScheme`, which
+/-- The space `lp.finiteSupport ℝ ℕ ℝ ∞` of finitely supported sequences with the supremum norm is
+not complete: it carries the convergent but unstable scheme `farCoordinateScheme`, which
 `IsConvergentScheme.isStableScheme` rules out on a Banach space. -/
-theorem not_completeSpace_finitelySupportedSeq : ¬ CompleteSpace finitelySupportedSeq := fun _ ↦
-  not_isStableScheme_farCoordinateScheme one_pos
+theorem not_completeSpace_lp_finiteSupport_top : ¬ CompleteSpace (lp.finiteSupport ℝ ℕ ℝ ∞) :=
+  fun _ ↦ not_isStableScheme_farCoordinateScheme one_pos
     (isConvergentScheme_farCoordinateScheme 1).isStableScheme
 
 end TauCeti
