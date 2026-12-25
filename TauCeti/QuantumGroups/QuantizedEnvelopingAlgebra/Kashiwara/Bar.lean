@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.Basic
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Bar
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Bar.Basic
 
 /-!
 # Kashiwara's bar involution
