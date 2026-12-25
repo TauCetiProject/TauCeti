@@ -12,11 +12,12 @@ import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import Mathlib.FieldTheory.SeparablyGenerated
 import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.AlgebraicIndependent.BaseChange
 import TauCeti.RingTheory.TensorProduct.Reduced
 
 /-!
-# Geometrically reduced field extensions and separable generation
+# Geometrically reduced algebras, separable elements and separable generation
 
 Let `k` be a field of exponential characteristic `p` and `A` a commutative `k`-algebra which is
 geometrically reduced, i.e. `AlgebraicClosure k ⊗[k] A` is reduced. Then the `p`-th powers of
@@ -53,6 +54,10 @@ Reducedness after extending scalars to *any* algebraically closed field `L` suff
 `TauCeti.RingTheory.TensorProduct.Reduced`). In particular, a finitely generated field extension
 `K / k` with `L ⊗[k] K` a domain is separably generated.
 
+Every element of a geometrically reduced `k`-algebra `A` that is integral over `k` is separable over
+`k`: for `p` its minimal polynomial, `k[X] ⧸ (p)` embeds in `A`, so `p` is squarefree over the
+algebraic closure of `k`.
+
 ## Main results
 
 * `TauCeti.linearIndepOn_pow_of_isGeometricallyReduced`: in a geometrically reduced algebra, the
@@ -74,6 +79,8 @@ Reducedness after extending scalars to *any* algebraically closed field `L` suff
   additive map `φ` with `φ (a ^ p * x) = a * φ x`.
 * `Algebra.IsGeometricallyReduced.trans`: transitivity of geometric reducedness for field towers
   `k → E → F`.
+* `IsIntegral.isSeparable_of_isGeometricallyReduced`: integral elements of a geometrically reduced
+  algebra are separable.
 
 ## References
 
@@ -318,3 +325,21 @@ theorem trans (k E F : Type*) [Field k] [Field E] [Field F] [Algebra k E] [Algeb
   exact isReduced_of_injective e e.injective
 
 end Algebra.IsGeometricallyReduced
+
+/-- **Integral elements of a geometrically reduced algebra are separable**: if `A` is a
+geometrically reduced commutative algebra over a field `k`, then every element of `A` that is
+integral over `k` is separable over `k`. -/
+theorem IsIntegral.isSeparable_of_isGeometricallyReduced {k A : Type*} [Field k] [CommRing A]
+    [Algebra k A] [Algebra.IsGeometricallyReduced k A] {x : A} (hx : IsIntegral k x) :
+    IsSeparable k x := by
+  -- `k[x] ≃ k[X] ⧸ (minpoly k x)` is a subalgebra of `A`, so it is geometrically reduced.
+  have := Algebra.IsGeometricallyReduced.of_injective (Algebra.adjoin k {x}).val
+    Subtype.val_injective
+  have := Algebra.IsGeometricallyReduced.of_algEquiv
+    (AlgEquiv.adjoinSingletonEquivAdjoinRootMinpoly k x)
+  -- Its base change to the algebraic closure of `k` is the quotient by the image of `minpoly k x`.
+  have := isReduced_of_injective _
+    (AdjoinRoot.algebraTensorAlgEquiv (AlgebraicClosure k) (minpoly k x)).symm.injective
+  rwa [AdjoinRoot.isReduced_iff_isRadical,
+    isRadical_iff_squarefree_of_ne_zero ((minpoly.monic hx).map _).ne_zero,
+    ← PerfectField.separable_iff_squarefree, Polynomial.separable_map] at this
