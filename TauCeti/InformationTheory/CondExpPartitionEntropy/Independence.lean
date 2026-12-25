@@ -112,16 +112,10 @@ theorem indep_comap_iff_forall_condAtomProb_ae_eq [Countable ι] (hm : m ≤ mX)
       ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)] at hset
     rw [inter_comm, ← hset, mul_comm]
   -- Sum over the atoms in `S`.
-  have hdisj : Pairwise fun i j ↦ Disjoint (a ⁻¹' {i}) (a ⁻¹' {j}) := fun i j hij ↦
-    (disjoint_singleton.2 hij).preimage a
-  have hU : a ⁻¹' S = ⋃ i ∈ S, a ⁻¹' {i} := by ext; simp
-  have hUt : a ⁻¹' S ∩ t = ⋃ i ∈ S, (a ⁻¹' {i} ∩ t) := by rw [hU, iUnion₂_inter]
-  rw [hUt, measure_biUnion S.to_countable
-      (fun i _ j _ hij ↦ (hdisj hij).mono inter_subset_left inter_subset_left)
-      fun i _ ↦ (hai i).inter (hm t ht),
-    hU, measure_biUnion S.to_countable (fun i _ j _ hij ↦ hdisj hij) fun i _ ↦ hai i,
-    ← ENNReal.tsum_mul_right]
-  simp_rw [hatom]
+  rw [← Measure.restrict_apply' (hm t ht),
+    ← tsum_measure_preimage_singleton S.to_countable fun i _ ↦ hai i,
+    ← tsum_measure_preimage_singleton S.to_countable fun i _ ↦ hai i, ← ENNReal.tsum_mul_right]
+  simp_rw [Measure.restrict_apply' (hm t ht), hatom]
 
 /-- **Conditioning on an independent σ-algebra.** If a measurable countable label `a` is
 independent of the sub-σ-algebra `m`, then `H(a | m) = H(a)`. -/
