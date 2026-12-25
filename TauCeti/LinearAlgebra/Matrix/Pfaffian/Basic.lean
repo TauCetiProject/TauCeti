@@ -47,6 +47,8 @@ the arc `{0, j}` crosses.
 * `Matrix.pfaffian_map`, `Matrix.pfaffian_smul`, `Matrix.pfaffian_submatrix_orderIso`.
 * `Matrix.pfaffian_submatrix_perm`: simultaneous permutation of rows and columns scales
   the Pfaffian by the permutation sign for skew-symmetric off-diagonal entries.
+* `Matrix.exists_forall_pfaffian_submatrix_equiv`: reindexing along a bijection of linear orders
+  scales the Pfaffian by a sign that depends only on the bijection.
 
 ## References
 
@@ -207,6 +209,20 @@ theorem pfaffian_submatrix_perm (A : Matrix α α R) (σ : Equiv.Perm α)
     (fun i j hij ↦ hA (e i) (e j) (e.injective.ne hij))
   have hsign : τ.sign = σ.sign := Equiv.Perm.sign_permCongr _ _
   rwa [hsub, pfaffian_submatrix_orderIso, pfaffian_submatrix_orderIso, hsign] at h
+
+/-- Reindexing a skew matrix along a bijection `e` of finite linear orders multiplies its Pfaffian
+by a sign that depends only on `e`. -/
+theorem exists_forall_pfaffian_submatrix_equiv (R : Type*) [CommRing R] [Fintype β] [LinearOrder β]
+    (e : β ≃ α) : ∃ s : ℤˣ, ∀ A : Matrix α α R, (∀ i j, i ≠ j → A j i = -A i j) →
+      (A.submatrix e e).pfaffian = ((s : ℤ) : R) * A.pfaffian := by
+  let o : β ≃o α := (Fintype.orderIsoFinOfCardEq β (Fintype.card_congr e)).symm.trans
+    (Fintype.orderIsoFinOfCardEq α rfl)
+  refine ⟨Equiv.Perm.sign (o.symm.toEquiv.trans e), fun A hA ↦ ?_⟩
+  have h : A.submatrix e e =
+      (A.submatrix (o.symm.toEquiv.trans e) (o.symm.toEquiv.trans e)).submatrix o o := by
+    ext i j
+    simp
+  rw [h, pfaffian_submatrix_orderIso, pfaffian_submatrix_perm _ _ hA]
 
 /-- The term of a perfect matching `D` in the Pfaffian, with the arc at the least index `a`
 split off. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Orthonormal
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Ladder
 
 /-!
 # Dilated Hermite functions
@@ -20,6 +21,7 @@ function `ψₖ` (`TauCeti.hermiteFunction`) under the dilation by `c`, normaliz
 
 ## Main results
 
+* `TauCeti.hasDerivAt_dilatedHermiteFunction`: the derivative ladder relation.
 * `TauCeti.memLp_two_dilatedHermiteFunction`: the dilated Hermite functions are square
   integrable.
 * `TauCeti.integral_dilatedHermiteFunction_mul_dilatedHermiteFunction`: for `0 < c` the dilated
@@ -60,6 +62,33 @@ theorem memLp_two_dilatedHermiteFunction (c : ℝ) (k : ℕ) :
   refine (((memLp_two_hermiteFunction k).integrable_sq.comp_mul_left' hc).const_mul
     (√c ^ 2)).congr (.of_forall fun x ↦ ?_)
   simp [dilatedHermiteFunction_def, mul_pow]
+
+/-- The dilated Hermite functions are integrable. -/
+theorem integrable_dilatedHermiteFunction (c : ℝ) (k : ℕ) :
+    Integrable (dilatedHermiteFunction c k) := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · refine (integrable_zero ℝ ℝ volume).congr (.of_forall fun x ↦ ?_)
+    simp [dilatedHermiteFunction_def]
+  · exact ((integrable_hermiteFunction k).comp_mul_left' hc).const_mul _
+
+/-- The dilated Hermite function `φₖ` has the parity of `k`: `φₖ(-x) = (-1)ᵏ φₖ(x)`. -/
+theorem dilatedHermiteFunction_neg (c : ℝ) (k : ℕ) (x : ℝ) :
+    dilatedHermiteFunction c k (-x) = (-1) ^ k * dilatedHermiteFunction c k x := by
+  rw [dilatedHermiteFunction_def, dilatedHermiteFunction_def, mul_neg, hermiteFunction_neg]
+  ring
+
+/-- **Derivative ladder relation** of the dilated Hermite functions `φₖ`:
+`φₖ' = c √(k / 2) φₖ₋₁ - c √((k + 1) / 2) φₖ₊₁`. -/
+theorem hasDerivAt_dilatedHermiteFunction (c : ℝ) (k : ℕ) (x : ℝ) :
+    HasDerivAt (dilatedHermiteFunction c k)
+      (c * √(k / 2) * dilatedHermiteFunction c (k - 1) x -
+        c * √((k + 1) / 2) * dilatedHermiteFunction c (k + 1) x) x := by
+  have h := (((hasDerivAt_hermiteFunction k (c * x)).comp x
+    ((hasDerivAt_id x).const_mul c)).const_mul √c)
+  refine (h.congr_deriv ?_).congr_of_eventuallyEq
+    (.of_forall fun y ↦ dilatedHermiteFunction_def c k y)
+  rw [dilatedHermiteFunction_def, dilatedHermiteFunction_def]
+  ring
 
 /-- **Orthonormality** of the dilated Hermite functions: for `0 < c`,
 `∫ x, √c ψᵢ(c x) · √c ψⱼ(c x) = if i = j then 1 else 0`. -/

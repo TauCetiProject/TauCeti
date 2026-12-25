@@ -1,0 +1,182 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Basic.Sign.Basic
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.Topology.Instances.Sign
+
+/-!
+# The mean primitive of an integrable function
+
+The mean primitive of an integrable `f : ℝ → ℝ` is `(ε f)(x) = ½ ∫ sign(x - y) f(y) dy`, the mean
+of the primitives of `f` that vanish at `-∞` and at `+∞`. The operator `ε` is skew-adjoint for the
+pairing `∫ f g`, it inverts the derivative on integrable functions, and it exchanges even and odd
+functions. The pairing `∫ f · ε g` is the skew form attached to the orthogonal ensembles of random
+matrix theory.
+
+## Main definitions
+
+* `TauCeti.meanPrimitive f`: the mean primitive of `f`.
+
+## Main results
+
+* `TauCeti.continuous_meanPrimitive`, `TauCeti.abs_meanPrimitive_le`: the mean primitive of an
+  integrable function is continuous and bounded.
+* `TauCeti.meanPrimitive_eq_of_hasDerivAt`: the mean primitive inverts the derivative.
+* `TauCeti.integral_mul_meanPrimitive`: skew-adjointness.
+
+## References
+
+* C. A. Tracy and H. Widom, *Correlation functions, cluster functions, and spacing distributions
+  for random matrices*, J. Stat. Phys. 92 (1998), 809–835.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Set
+
+namespace TauCeti
+
+variable {f g : ℝ → ℝ}
+
+/-- The **mean primitive** `x ↦ ½ ∫ sign(x - y) f(y) dy` of a function on the line. -/
+def meanPrimitive (f : ℝ → ℝ) (x : ℝ) : ℝ :=
+  ∫ y, (SignType.sign (x - y) : ℝ) / 2 * f y
+
+/-- The defining formula of `TauCeti.meanPrimitive`. -/
+theorem meanPrimitive_def (f : ℝ → ℝ) (x : ℝ) :
+    meanPrimitive f x = ∫ y, (SignType.sign (x - y) : ℝ) / 2 * f y :=
+  (rfl)
+
+private theorem abs_sign_div_two_le (t : ℝ) : |(SignType.sign t : ℝ) / 2| ≤ 1 / 2 := by
+  rcases lt_trichotomy t 0 with h | h | h <;> simp [h, abs_div]
+
+/-- The half-sign kernel `(x, y) ↦ sign(x - y) / 2` is measurable. -/
+theorem measurable_sign_sub_div_two :
+    Measurable fun p : ℝ × ℝ ↦ (SignType.sign (p.1 - p.2) : ℝ) / 2 := by
+  have h : Measurable fun t : ℝ ↦ (SignType.sign t : ℝ) := by
+    have h' (t : ℝ) : (SignType.sign t : ℝ) = if 0 < t then 1 else if t < 0 then -1 else 0 := by
+      rw [sign_apply]
+      split_ifs <;> simp
+    simp_rw [h']
+    exact measurable_const.ite measurableSet_Ioi
+      (measurable_const.ite measurableSet_Iio measurable_const)
+  exact (h.comp (measurable_fst.sub measurable_snd)).div_const 2
+
+/-- The integrand of the mean primitive of an integrable function is integrable. -/
+theorem integrable_sign_sub_div_two_mul (hf : Integrable f) (x : ℝ) :
+    Integrable fun y ↦ (SignType.sign (x - y) : ℝ) / 2 * f y :=
+  hf.bdd_mul (measurable_sign_sub_div_two.comp measurable_prodMk_left).aestronglyMeasurable
+    (.of_forall fun y ↦ by simpa only [Real.norm_eq_abs] using abs_sign_div_two_le (x - y))
+
+/-- The mean primitive of `f` is bounded by half the `L¹` norm of `f`. -/
+theorem abs_meanPrimitive_le (hf : Integrable f) (x : ℝ) :
+    |meanPrimitive f x| ≤ 1 / 2 * ∫ y, |f y| := by
+  rw [meanPrimitive_def, ← integral_const_mul]
+  refine (abs_integral_le_integral_abs).trans (integral_mono
+    (integrable_sign_sub_div_two_mul hf x).abs (hf.abs.const_mul _) fun y ↦ ?_)
+  simp only [abs_mul]
+  exact mul_le_mul_of_nonneg_right (abs_sign_div_two_le _) (abs_nonneg _)
+
+/-- The mean primitive of an integrable function is continuous. -/
+theorem continuous_meanPrimitive (hf : Integrable f) : Continuous (meanPrimitive f) := by
+  refine continuous_iff_continuousAt.2 fun x ↦ ?_
+  refine continuousAt_of_dominated (bound := fun y ↦ 1 / 2 * |f y|)
+    (.of_forall fun x ↦ (integrable_sign_sub_div_two_mul hf x).aestronglyMeasurable)
+    (.of_forall fun x ↦ .of_forall fun y ↦ ?_) (hf.abs.const_mul _) ?_
+  · rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_right (abs_sign_div_two_le _) (abs_nonneg _)
+  · filter_upwards [compl_mem_ae_iff.2 (measure_singleton (μ := volume) x)] with y hy
+    have h : ContinuousAt (fun t : ℝ ↦ SignType.sign (t - y)) x :=
+      (continuousAt_sign_of_ne_zero (sub_ne_zero.2 (Ne.symm hy))).comp
+        (f := fun t : ℝ ↦ t - y) (by fun_prop)
+    exact (((continuous_of_discreteTopology (f := fun s : SignType ↦ (s : ℝ))).continuousAt.comp
+      h).div_const 2).mul_const _
+
+/-- **The mean primitive inverts the derivative**: if `g' = f` and both functions are integrable,
+then the mean primitive of `f` is `g`. -/
+theorem meanPrimitive_eq_of_hasDerivAt (hd : ∀ x, HasDerivAt g (f x) x) (hf : Integrable f)
+    (hg : Integrable g) : meanPrimitive f = g := by
+  funext x
+  have hi := integrable_sign_sub_div_two_mul hf x
+  have hbot := tendsto_zero_of_hasDerivAt_of_integrableOn_Iic (a := x) (fun y _ ↦ hd y)
+    hf.integrableOn hg.integrableOn
+  have htop := tendsto_zero_of_hasDerivAt_of_integrableOn_Ioi (a := x) (fun y _ ↦ hd y)
+    hf.integrableOn hg.integrableOn
+  have h1 : ∫ y in Iic x, (SignType.sign (x - y) : ℝ) / 2 * f y = 1 / 2 * g x := by
+    rw [integral_Iic_eq_integral_Iio, setIntegral_congr_fun (g := fun y ↦ 1 / 2 * f y)
+      measurableSet_Iio fun y (hy : y < x) ↦ by simp [sub_pos.2 hy], integral_const_mul,
+      ← integral_Iic_eq_integral_Iio, integral_Iic_of_hasDerivAt_of_tendsto' (fun y _ ↦ hd y)
+        hf.integrableOn hbot, sub_zero]
+  have h2 : ∫ y in Ioi x, (SignType.sign (x - y) : ℝ) / 2 * f y = 1 / 2 * g x := by
+    rw [setIntegral_congr_fun (g := fun y ↦ -(1 / 2) * f y) measurableSet_Ioi
+      fun y (hy : x < y) ↦ by simp [sub_neg.2 hy, neg_div], integral_const_mul,
+      integral_Ioi_of_hasDerivAt_of_tendsto' (fun y _ ↦ hd y) hf.integrableOn htop]
+    ring
+  rw [meanPrimitive_def, ← setIntegral_univ, ← Iic_union_Ioi (a := x),
+    setIntegral_union (Iic_disjoint_Ioi le_rfl) measurableSet_Ioi hi.integrableOn hi.integrableOn,
+    h1, h2]
+  ring
+
+/-- **Skew-adjointness of the mean primitive**: `∫ f · ε g = -∫ g · ε f`. -/
+theorem integral_mul_meanPrimitive (hf : Integrable f) (hg : Integrable g) :
+    ∫ x, f x * meanPrimitive g x = -∫ x, g x * meanPrimitive f x := by
+  have hi : Integrable (fun p : ℝ × ℝ ↦
+      (SignType.sign (p.1 - p.2) : ℝ) / 2 * (f p.1 * g p.2)) (volume.prod volume) :=
+    (hf.mul_prod hg).bdd_mul measurable_sign_sub_div_two.aestronglyMeasurable
+      (.of_forall fun p ↦ by simpa only [Real.norm_eq_abs] using abs_sign_div_two_le _)
+  calc ∫ x, f x * meanPrimitive g x
+      = ∫ x, ∫ y, (SignType.sign (x - y) : ℝ) / 2 * (f x * g y) := by
+        simp_rw [meanPrimitive_def, ← integral_const_mul]
+        exact integral_congr_ae (.of_forall fun x ↦ integral_congr_ae (.of_forall fun y ↦ by
+          ring))
+    _ = ∫ y, ∫ x, (SignType.sign (x - y) : ℝ) / 2 * (f x * g y) := integral_integral_swap hi
+    _ = -∫ y, g y * meanPrimitive f y := by
+        rw [← integral_neg]
+        simp_rw [meanPrimitive_def, ← integral_const_mul, ← integral_neg]
+        refine integral_congr_ae (.of_forall fun y ↦ integral_congr_ae (.of_forall fun x ↦ ?_))
+        simp only
+        rw [← neg_sub y x, Left.sign_neg, SignType.coe_neg]
+        ring
+
+/-- The mean primitive exchanges parities: if `f(-y) = c f(y)`, then
+`(ε f)(-x) = -c (ε f)(x)`. -/
+theorem meanPrimitive_neg {c : ℝ} (hf : ∀ y, f (-y) = c * f y) (x : ℝ) :
+    meanPrimitive f (-x) = -c * meanPrimitive f x := by
+  rw [meanPrimitive_def, meanPrimitive_def, ← integral_neg_eq_self, ← integral_const_mul]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  simp only
+  rw [hf, show -x - -y = -(x - y) by ring, Left.sign_neg, SignType.coe_neg]
+  ring
+
+/-- The mean primitive of a sum of integrable functions. -/
+theorem meanPrimitive_add (hf : Integrable f) (hg : Integrable g) :
+    meanPrimitive (f + g) = meanPrimitive f + meanPrimitive g := by
+  funext x
+  simp only [meanPrimitive_def, Pi.add_apply, mul_add]
+  exact integral_add (integrable_sign_sub_div_two_mul hf x) (integrable_sign_sub_div_two_mul hg x)
+
+/-- The mean primitive of a difference of integrable functions. -/
+theorem meanPrimitive_sub (hf : Integrable f) (hg : Integrable g) :
+    meanPrimitive (f - g) = meanPrimitive f - meanPrimitive g := by
+  funext x
+  simp only [meanPrimitive_def, Pi.sub_apply, mul_sub]
+  exact integral_sub (integrable_sign_sub_div_two_mul hf x) (integrable_sign_sub_div_two_mul hg x)
+
+/-- The mean primitive of a scalar multiple. -/
+theorem meanPrimitive_const_smul (a : ℝ) (f : ℝ → ℝ) :
+    meanPrimitive (a • f) = a • meanPrimitive f := by
+  funext x
+  simp only [meanPrimitive_def, Pi.smul_apply, smul_eq_mul, mul_left_comm _ a, integral_const_mul]
+
+end TauCeti

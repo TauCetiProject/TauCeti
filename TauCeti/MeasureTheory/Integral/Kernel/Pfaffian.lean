@@ -1,0 +1,333 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Kernel
+import Mathlib.Logic.Equiv.Fin.Rotate
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Constructions.Pi.Append
+
+/-!
+# Pfaffian projection kernels
+
+A skew kernel `K : E → E → Matrix (Fin 2) (Fin 2) 𝕜` is a Pfaffian projection kernel of rank `n`
+with respect to `μ` when `∫ K(z, z)₀₁ dμ(z) = n` and
+
+`∫ K(z, x)₀σ K(z, y)₁₀ dμ(z) = K(x, y)σ₀`,  `∫ K(z, x)₀σ K(z, y)₁₁ dμ(z) = 0`.
+
+These relations play the role of the reproducing identity of a projection kernel: expanding a
+Pfaffian in one of its points gives the Pfaffian form of Gaudin's lemma,
+
+`∫ pf [K] (x₁, …, xₖ, z) dμ(z) = (n - k) pf [K] (x₁, …, xₖ)`.
+
+The kernels of the finite Pfaffian ensembles come from a scalar skew kernel `s` and finitely many
+functions `fᵢ`. Put `Fᵢ(x) = ∫ s(x, z) fᵢ(z) dμ(z)` and `Aᵢⱼ = ∫ fᵢ Fⱼ dμ`. If `C` is the negative
+of the inverse of `A`, then `(G x)ᵀ C G(y) - S(x, y)` is a Pfaffian projection kernel of rank the
+number of functions, where `G(x)` has the columns `f(x)` and `F(x)`, and `s(x, y)` is the lower
+right entry of `S(x, y)`, the other three being zero.
+
+## Main definitions
+
+* `TauCeti.IsPfaffianProjectionKernel K μ n`: `K` is a Pfaffian projection kernel of rank `n`.
+
+## Main results
+
+* `TauCeti.IsPfaffianProjectionKernel.integral_kernelPfaffian_snoc`: Gaudin's lemma.
+* `TauCeti.IsPfaffianProjectionKernel.integral_kernelPfaffian`: the total masses of the Pfaffians.
+* `TauCeti.measurable_kernelPfaffian`: measurability of the Pfaffians in the points.
+* `TauCeti.isPfaffianProjectionKernel_finiteRankPairKernel`: the kernel of a finite family of
+  functions.
+
+## References
+
+* M. L. Mehta, *Random Matrices*, 3rd ed., Pure and Applied Mathematics 142, Elsevier (2004),
+  §5.1 (Theorem 5.1.4) and Chapter 6.
+* C. A. Tracy and H. Widom, *Correlation functions, cluster functions, and spacing distributions
+  for random matrices*, J. Stat. Phys. 92 (1998), 809–835.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Matrix Finset
+
+namespace TauCeti
+
+variable {E 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace E] {μ : Measure E}
+  {K : E → E → Matrix (Fin 2) (Fin 2) 𝕜} {n k : ℕ}
+
+/-- A skew matrix kernel `K` is a **Pfaffian projection kernel** of rank `n` with respect to `μ`
+when `K(z, z)₀₁` integrates to `n` and `z ↦ K(z, x)₀σ K(z, y)₁τ` integrates to `K(x, y)σ₀` for
+`τ = 0` and to `0` for `τ = 1`. -/
+structure IsPfaffianProjectionKernel (K : E → E → Matrix (Fin 2) (Fin 2) 𝕜) (μ : Measure E)
+    (n : ℕ) : Prop where
+  /-- The kernel is skew. -/
+  transpose (x y : E) : (K y x)ᵀ = -K x y
+  /-- The upper right entry on the diagonal is integrable. -/
+  integrable_diag : Integrable (fun z ↦ K z z 0 1) μ
+  /-- The upper right entry on the diagonal integrates to the rank. -/
+  integral_diag : ∫ z, K z z 0 1 ∂μ = n
+  /-- The products in the reproducing identity are integrable. -/
+  integrable_mul (x y : E) (σ τ : Fin 2) : Integrable (fun z ↦ K z x 0 σ * K z y 1 τ) μ
+  /-- The reproducing identity. -/
+  integral_mul (x y : E) (σ τ : Fin 2) :
+    ∫ z, K z x 0 σ * K z y 1 τ ∂μ = if τ = 0 then K x y σ 0 else 0
+
+namespace IsPfaffianProjectionKernel
+
+/-- The diagonal blocks of a Pfaffian projection kernel are alternating. -/
+theorem apply_self (hK : IsPfaffianProjectionKernel K μ n) (x : E) (σ : Fin 2) :
+    K x x σ σ = 0 :=
+  self_eq_neg.1 (congrFun₂ (hK.transpose x x) σ σ)
+
+/-- The kernel Pfaffian at `x₁, …, xₖ, z` as a sum over the entries of the matrix at the `xᵢ`. -/
+private theorem kernelPfaffian_snoc (hK : IsPfaffianProjectionKernel K μ n) (x : Fin k → E)
+    (z : E) :
+    kernelPfaffian K (Fin.snoc x z : Fin (k + 1) → E) = K z z 0 1 * kernelPfaffian K x +
+      ∑ p : Fin k ×ₗ Fin 2, ∑ q : Fin k ×ₗ Fin 2, pfaffianAdjugate (kernelPairMatrix K x) p q *
+        (K z (x (ofLex p).1) 0 (ofLex p).2 * K z (x (ofLex q).1) 1 (ofLex q).2) := by
+  have hs : (Fin.snoc x z : Fin (k + 1) → E) = Fin.cons z x ∘ finRotate (k + 1) :=
+    Fin.snoc_eq_cons_rotate x z
+  rw [hs, kernelPfaffian_comp_equiv hK.transpose, kernelPfaffian_cons hK.transpose hK.apply_self]
+  congr 1
+  simp only [dotProduct, mulVec, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ by ring
+
+/-- The Pfaffian of a Pfaffian projection kernel is integrable in its last point. -/
+theorem integrable_kernelPfaffian_snoc (hK : IsPfaffianProjectionKernel K μ n) (x : Fin k → E) :
+    Integrable (fun z ↦ kernelPfaffian K (Fin.snoc x z : Fin (k + 1) → E)) μ := by
+  simp_rw [hK.kernelPfaffian_snoc x]
+  exact (hK.integrable_diag.mul_const _).add (integrable_finsetSum _ fun p _ ↦
+    integrable_finsetSum _ fun q _ ↦ (hK.integrable_mul _ _ _ _).const_mul _)
+
+/-- **Gaudin's integration lemma for Pfaffians.** Integrating the last of `k + 1` points out of
+the Pfaffian of a Pfaffian projection kernel of rank `n` gives `n - k` times the Pfaffian at the
+other `k` points. -/
+theorem integral_kernelPfaffian_snoc (hK : IsPfaffianProjectionKernel K μ n) (x : Fin k → E) :
+    ∫ z, kernelPfaffian K (Fin.snoc x z : Fin (k + 1) → E) ∂μ =
+      ((n : 𝕜) - k) * kernelPfaffian K x := by
+  set M := kernelPairMatrix K x
+  have hM : Mᵀ = -M := kernelPairMatrix_transpose hK.transpose x
+  have hM₀ (p) : M p p = 0 := self_eq_neg.1 (congrFun₂ hM p p)
+  have hint (p q : Fin k ×ₗ Fin 2) : Integrable (fun z ↦ pfaffianAdjugate M p q *
+      (K z (x (ofLex p).1) 0 (ofLex p).2 * K z (x (ofLex q).1) 1 (ofLex q).2)) μ :=
+    (hK.integrable_mul _ _ _ _).const_mul _
+  simp_rw [hK.kernelPfaffian_snoc x]
+  rw [integral_add (hK.integrable_diag.mul_const _)
+      (integrable_finsetSum _ fun p _ ↦ integrable_finsetSum _ fun q _ ↦ hint p q),
+    integral_mul_const, hK.integral_diag,
+    integral_finsetSum _ fun p _ ↦ integrable_finsetSum _ fun q _ ↦ hint p q]
+  simp_rw [integral_finsetSum _ fun q _ ↦ hint _ q, integral_const_mul, hK.integral_mul]
+  -- The columns of `P` pair with those of `M` to `-pf M`, as `P` is skew and `P * M = pf M • 1`.
+  have hcol (q : Fin k ×ₗ Fin 2) : ∑ p, pfaffianAdjugate M p q * M p q = -kernelPfaffian K x := by
+    have h := congrFun₂ (pfaffianAdjugate_mul_self hM hM₀) q q
+    rw [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one,
+      ← kernelPfaffian_def] at h
+    rw [← h, ← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun p _ ↦ ?_
+    have hP := congrFun₂ (pfaffianAdjugate_transpose hM) q p
+    rw [transpose_apply, Matrix.neg_apply] at hP
+    rw [hP, neg_mul]
+  have hq (q : Fin k ×ₗ Fin 2) : ∑ p : Fin k ×ₗ Fin 2, pfaffianAdjugate M p q *
+      (if (ofLex q).2 = 0 then K (x (ofLex p).1) (x (ofLex q).1) (ofLex p).2 0 else 0) =
+      if (ofLex q).2 = 0 then -kernelPfaffian K x else 0 := by
+    split_ifs with h
+    · rw [← hcol q]
+      refine Finset.sum_congr rfl fun p _ ↦ ?_
+      simp only [M, kernelPairMatrix_apply, h]
+    · simp
+  rw [Finset.sum_comm]
+  simp_rw [hq]
+  rw [← (toLex : Fin k × Fin 2 ≃ Fin k ×ₗ Fin 2).sum_comp, Fintype.sum_prod_type]
+  simp
+  ring
+
+/-- If the Pfaffian of a Pfaffian projection kernel of rank `n` is integrable at `n` points, it is
+integrable at `k ≤ n` points. -/
+theorem integrable_kernelPfaffian [SigmaFinite μ] (hK : IsPfaffianProjectionKernel K μ n)
+    (hi : Integrable (fun x : Fin n → E ↦ kernelPfaffian K x) (Measure.pi fun _ ↦ μ))
+    (hk : k ≤ n) :
+    Integrable (fun x : Fin k → E ↦ kernelPfaffian K x) (Measure.pi fun _ ↦ μ) := by
+  induction hk using Nat.decreasingInduction with
+  | self => exact hi
+  | of_succ k hk ih =>
+    have h := ((measurePreserving_finSnoc fun _ : Fin (k + 1) ↦ μ).integrable_comp
+      ih.aestronglyMeasurable).2 ih
+    have h' := h.integral_prod_left
+    simp only [Function.comp_apply, hK.integral_kernelPfaffian_snoc] at h'
+    exact (integrable_const_mul_iff (IsUnit.mk0 _
+      (sub_ne_zero.2 (Nat.cast_injective.ne hk.ne'))) _).1 h'
+
+/-- **The total masses of the Pfaffians.** If the Pfaffian of a Pfaffian projection kernel of rank
+`n` is integrable at `n` points, then its integral over `k ≤ n` points is
+`n (n - 1) ⋯ (n - k + 1)`. -/
+theorem integral_kernelPfaffian [SigmaFinite μ] (hK : IsPfaffianProjectionKernel K μ n)
+    (hi : Integrable (fun x : Fin n → E ↦ kernelPfaffian K x) (Measure.pi fun _ ↦ μ))
+    (hk : k ≤ n) :
+    ∫ x : Fin k → E, kernelPfaffian K x ∂(Measure.pi fun _ ↦ μ) = n.descFactorial k := by
+  induction k with
+  | zero => simp [measureReal_def, Measure.pi_empty_univ]
+  | succ k ih =>
+    have hS := measurePreserving_finSnoc fun _ : Fin (k + 1) ↦ μ
+    have hi' := hK.integrable_kernelPfaffian hi hk
+    have h := (hS.integrable_comp hi'.aestronglyMeasurable).2 hi'
+    simp only [Function.comp_def] at h
+    rw [← hS.map_eq, integral_map hS.aemeasurable (hS.map_eq ▸ hi'.aestronglyMeasurable),
+      integral_prod _ h]
+    simp_rw [hK.integral_kernelPfaffian_snoc]
+    rw [integral_const_mul, ih (by omega), Nat.descFactorial_succ, Nat.cast_mul,
+      Nat.cast_sub (by omega)]
+
+end IsPfaffianProjectionKernel
+
+/-- The kernel Pfaffian of a measurable kernel is a measurable function of the points. -/
+theorem measurable_kernelPfaffian {κ R : Type*} [Fintype κ] [LinearOrder κ] [CommRing R]
+    [MeasurableSpace R] [MeasurableAdd₂ R] [MeasurableMul₂ R]
+    {K : E → E → Matrix (Fin 2) (Fin 2) R}
+    (hK : ∀ σ τ, Measurable fun p : E × E ↦ K p.1 p.2 σ τ) :
+    Measurable fun x : κ → E ↦ kernelPfaffian K x := by
+  have h (p q : κ ×ₗ Fin 2) : Measurable fun x : κ → E ↦ kernelPairMatrix K x p q := by
+    simp only [kernelPairMatrix_apply]
+    exact (hK _ _).comp (by fun_prop : Measurable fun x : κ → E ↦ (x (ofLex p).1, x (ofLex q).1))
+  simp only [kernelPfaffian_def, pfaffian_def, PerfectMatching.weight_def]
+  refine Finset.measurable_fun_sum _ fun D _ ↦
+    (Finset.measurable_fun_prod _ fun a _ ↦ ?_).const_mul _
+  split_ifs
+  exacts [h _ _, measurable_const]
+
+/-- A finite-rank matrix kernel of measurable functions and a measurable scalar kernel is
+measurable. -/
+theorem measurable_finiteRankPairKernel {ι R : Type*} [Fintype ι] [CommRing R]
+    [MeasurableSpace R] [MeasurableAdd₂ R] [MeasurableSub₂ R] [MeasurableMul₂ R]
+    {C : Matrix ι ι R} {G : E → Matrix ι (Fin 2) R} {s : E → E → R}
+    (hG : ∀ i σ, Measurable fun x ↦ G x i σ) (hs : Measurable fun p : E × E ↦ s p.1 p.2)
+    (σ τ : Fin 2) : Measurable fun p : E × E ↦ finiteRankPairKernel C G s p.1 p.2 σ τ := by
+  have h : Measurable fun p : E × E ↦ ((G p.1)ᵀ * C * G p.2) σ τ := by
+    simp only [Matrix.mul_apply, transpose_apply]
+    exact Finset.measurable_fun_sum _ fun j _ ↦ (Finset.measurable_fun_sum _ fun i _ ↦
+      ((hG i σ).comp measurable_fst).mul_const _).mul ((hG j τ).comp measurable_snd)
+  simp only [finiteRankPairKernel_def, Matrix.sub_apply]
+  refine h.sub ?_
+  fin_cases σ <;> fin_cases τ <;> simp [hs]
+
+section FiniteRank
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The first row of the kernel at `z` in terms of `f z` and the matrix `C * G x`. -/
+private theorem finiteRankPairKernel_apply_zero {X R : Type*} [CommRing R] (C : Matrix ι ι R)
+    (s : X → X → R) (f F : ι → X → R) (z x : X) (σ : Fin 2) :
+    finiteRankPairKernel C (fun x ↦ of fun i ↦ ![f i x, F i x]) s z x 0 σ =
+      ∑ i, f i z * (C * of fun i ↦ ![f i x, F i x]) i σ := by
+  rw [finiteRankPairKernel_def, Matrix.mul_assoc, Matrix.sub_apply, Matrix.mul_apply]
+  fin_cases σ <;> simp
+
+/-- The product of the two rows of the kernel at `z` as a linear combination of the functions
+`fᵢ(z) Fⱼ(z)` and `s(y, z) fᵢ(z)`. -/
+private theorem finiteRankPairKernel_apply_zero_mul_apply_one {X R : Type*} [CommRing R]
+    (C : Matrix ι ι R) {s : X → X → R} (hs : ∀ x y, s y x = -s x y) (f F : ι → X → R)
+    (x y z : X) (σ τ : Fin 2) :
+    let G := fun x ↦ (of fun i ↦ ![f i x, F i x] : Matrix ι (Fin 2) R)
+    finiteRankPairKernel C G s z x 0 σ * finiteRankPairKernel C G s z y 1 τ =
+      ∑ i, ∑ j, (C * G x) i σ * (C * G y) j τ * (f i z * F j z) +
+        ∑ i, (if τ = 0 then 0 else (C * G x) i σ) * (s y z * f i z) := by
+  intro G
+  have h1 : finiteRankPairKernel C G s z y 1 τ =
+      ∑ i, F i z * (C * G y) i τ - if τ = 0 then 0 else s z y := by
+    rw [finiteRankPairKernel_def, Matrix.mul_assoc, Matrix.sub_apply, Matrix.mul_apply]
+    fin_cases τ <;> simp [G]
+  rw [finiteRankPairKernel_apply_zero, h1, mul_sub, Finset.sum_mul_sum, sub_eq_add_neg]
+  congr 1
+  · exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+  · split_ifs with h
+    · simp
+    · rw [hs y z, Finset.sum_mul, ← Finset.sum_neg_distrib]
+      exact Finset.sum_congr rfl fun i _ ↦ by ring
+
+variable [DecidableEq ι] {C : Matrix ι ι 𝕜} {s : E → E → 𝕜} {f F : ι → E → 𝕜}
+
+/-- If `A * C = -1` for a skew matrix `C`, then `(C * M)ᵀ * A * (C * N) = Mᵀ * C * N`. Here the
+left-hand side is written as a double sum. -/
+private theorem sum_sum_mul_mul_apply_eq {A : Matrix ι ι 𝕜} (hC : Cᵀ = -C) (hAC : A * C = -1)
+    (M N : Matrix ι (Fin 2) 𝕜) (σ τ : Fin 2) :
+    ∑ i, ∑ j, (C * M) i σ * (C * N) j τ * A i j = (Mᵀ * C * N) σ τ := by
+  have h : (C * M)ᵀ * A * (C * N) = Mᵀ * C * N := by
+    rw [transpose_mul, hC, Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc A, hAC]
+    simp [Matrix.mul_assoc]
+  rw [← h, Matrix.mul_apply]
+  simp_rw [Matrix.mul_apply (M := (C * M)ᵀ), Finset.sum_mul]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
+    rw [transpose_apply]
+    ring
+
+/-- If `A * C = -1` for a skew matrix `C`, then `∑ᵢⱼ Cᵢⱼ Aᵢⱼ` is the size of the matrices. -/
+private theorem sum_sum_mul_eq_card {A : Matrix ι ι 𝕜} (hC : Cᵀ = -C) (hAC : A * C = -1) :
+    ∑ i, ∑ j, C i j * A i j = Fintype.card ι := by
+  have h : A * -C = 1 := by rw [Matrix.mul_neg, hAC, neg_neg]
+  rw [← Matrix.trace_one, ← mul_eq_one_comm.1 h, ← hC, Matrix.trace, Finset.sum_comm]
+  simp [Matrix.mul_apply]
+
+/-- **The Pfaffian projection kernel of a family of functions.** Let `s` be a scalar skew kernel,
+`Fᵢ(x) = ∫ s(x, z) fᵢ(z) dμ(z)` and `C` a skew matrix with `[∫ fᵢ Fⱼ dμ] * C = -1`. Then the
+kernel `(G x)ᵀ * C * G y - !![0, 0; 0, s x y]`, where `G x` has the columns `f x` and `F x`, is a
+Pfaffian projection kernel of rank the number of functions. -/
+theorem isPfaffianProjectionKernel_finiteRankPairKernel (hs : ∀ x y, s y x = -s x y)
+    (hC : Cᵀ = -C) (hsf : ∀ i x, Integrable (fun z ↦ s x z * f i z) μ)
+    (hF : ∀ i x, ∫ z, s x z * f i z ∂μ = F i x)
+    (hfF : ∀ i j, Integrable (fun z ↦ f i z * F j z) μ)
+    (hAC : (of fun i j ↦ ∫ z, f i z * F j z ∂μ) * C = -1) :
+    IsPfaffianProjectionKernel
+      (finiteRankPairKernel C (fun x ↦ of fun i ↦ ![f i x, F i x]) s) μ (Fintype.card ι) := by
+  set G : E → Matrix ι (Fin 2) 𝕜 := fun x ↦ of fun i ↦ ![f i x, F i x]
+  have hdiag (z : E) : finiteRankPairKernel C G s z z 0 1 =
+      ∑ i, ∑ j, C i j * (f i z * F j z) := by
+    simp only [G, finiteRankPairKernel_apply_zero, Matrix.mul_apply, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by simp; ring
+  have hprod (x y z : E) (σ τ : Fin 2) :=
+    finiteRankPairKernel_apply_zero_mul_apply_one C hs f F x y z σ τ
+  have hiC (i j : ι) : Integrable (fun z ↦ C i j * (f i z * F j z)) μ := (hfF i j).const_mul _
+  have hi₁ (x y : E) (σ τ : Fin 2) (i j : ι) : Integrable (fun z ↦
+      (C * G x) i σ * (C * G y) j τ * (f i z * F j z)) μ := (hfF i j).const_mul _
+  have hi₂ (x y : E) (σ τ : Fin 2) (i : ι) : Integrable (fun z ↦
+      (if τ = 0 then 0 else (C * G x) i σ) * (s y z * f i z)) μ := (hsf i y).const_mul _
+  refine ⟨finiteRankPairKernel_transpose hC hs G, ?_, ?_, fun x y σ τ ↦ ?_, fun x y σ τ ↦ ?_⟩
+  · simp_rw [hdiag]
+    exact integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hiC i j
+  · simp_rw [hdiag]
+    rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hiC i j]
+    simp_rw [integral_finsetSum _ fun j _ ↦ hiC _ j, integral_const_mul]
+    simpa using sum_sum_mul_eq_card hC hAC
+  · simp_rw [G, hprod]
+    exact (integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hi₁ x y σ τ i j).add
+      (integrable_finsetSum _ fun i _ ↦ hi₂ x y σ τ i)
+  · simp_rw [G, hprod]
+    rw [integral_add (integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦
+        hi₁ x y σ τ i j) (integrable_finsetSum _ fun i _ ↦ hi₂ x y σ τ i),
+      integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hi₁ x y σ τ i j,
+      integral_finsetSum _ fun i _ ↦ hi₂ x y σ τ i]
+    simp_rw [integral_finsetSum _ fun j _ ↦ hi₁ x y σ τ _ j, integral_const_mul, hF]
+    have hquad := sum_sum_mul_mul_apply_eq hC hAC (G x) (G y) σ τ
+    simp only [of_apply] at hquad
+    rw [hquad]
+    split_ifs with h
+    · subst h
+      rw [finiteRankPairKernel_def, Matrix.sub_apply]
+      fin_cases σ <;> simp [G]
+    · obtain rfl : τ = 1 := by omega
+      have h2 : ∑ i, (C * G x) i σ * F i y = -((G x)ᵀ * C * G y) σ 1 := by
+        rw [← Matrix.neg_apply, ← Matrix.neg_mul, ← Matrix.mul_neg, ← hC, ← transpose_mul,
+          Matrix.mul_apply]
+        simp [G]
+      rw [h2, add_neg_cancel]
+
+end FiniteRank
+
+end TauCeti
