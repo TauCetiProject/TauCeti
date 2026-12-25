@@ -399,6 +399,7 @@ instance finiteDimensional_ker_twistedLinearOperator (hM : Continuous M)
     FiniteDimensional ℝ (LinearMap.ker (twistedLinearOperator hM hper ε)) :=
   finiteDimensional_ker_monodromyLinearOperator hM _
 
+omit [CompleteSpace X] in
 /-- **Index zero.** In finite dimension, for `d > 0` and `ε ≠ 0`, the kernel and the cokernel of
 `L = d/dt - M` on maps twisted by `ε` have the same dimension. -/
 theorem finrank_ker_twistedLinearOperator_eq_finrank_quotient_range (hM : Continuous M)
@@ -406,6 +407,7 @@ theorem finrank_ker_twistedLinearOperator_eq_finrank_quotient_range (hM : Contin
     Module.finrank ℝ (LinearMap.ker (twistedLinearOperator hM hper ε)) =
       Module.finrank ℝ
         (twistedContinuous X d ε ⧸ LinearMap.range (twistedLinearOperator hM hper ε)) :=
+  have := FiniteDimensional.completeSpace ℝ X
   finrank_ker_monodromyLinearOperator_eq_finrank_quotient_range hM _ hd
     (isUnit_iff_ne_zero.2 hε).smul_bijective
 
