@@ -33,6 +33,8 @@ monotone along the vertices of every simplex.
   `x` is the degenerate edge at `x`, and every constant map at `x` sends `1`-simplices to it.
 * `SSet.lift_id_const_app_one`, `SSet.lift_const_id_app_one`: the graphs of a constant map at `x`
   send a `1`-simplex `e` to the pair of `e` and the degenerate edge at `x`, in either order.
+* `SSet.const_whiskerRight`: the product of a constant map with an identity factors through the
+  graph of the constant map.
 -/
 
 public section
@@ -140,5 +142,12 @@ of the degenerate edge at `x` and `e`. -/
 lemma lift_const_id_app_one {W : SSet.{u}} (x : X _⦋0⦌) (e : W _⦋1⦌) :
     (lift (const x) (𝟙 W)).app _ e = ((Edge.id x).edge, e) :=
   Prod.ext (const_app_one x e) rfl
+
+open MonoidalCategory CartesianMonoidalCategory in
+/-- The product of a constant map at a vertex `x` with the identity of `Y` is the projection to `Y`
+followed by the graph `Y ⟶ X ⊗ Y` of the constant map. -/
+lemma const_whiskerRight {W : SSet.{u}} (x : X _⦋0⦌) (Y : SSet.{u}) :
+    (const x : W ⟶ X) ▷ Y = snd W Y ≫ lift (const x) (𝟙 Y) := by
+  apply CartesianMonoidalCategory.hom_ext <;> simp
 
 end SSet
