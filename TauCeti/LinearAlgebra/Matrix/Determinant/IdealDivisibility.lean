@@ -321,9 +321,9 @@ theorem exists_det_add_eq_zpow_mul_of_rank_le {K : Type*} [Field K] {p : ℤ} (h
   push_cast at hl ⊢
   linear_combination hl - (l : K) * hpow
 
-/-- **Nonzero divisible minors.** Over an ordered field, a nonzero determinant `det (Z + G)` as in
-`Matrix.exists_det_add_eq_zpow_mul_of_rank_le` is a nonzero integer multiple of
-`p ^ (q (s - r) - b r)`, so it is at least that power in absolute value. -/
+/-- **Nonzero divisible minors.** Over an ordered field, if `det (Z + G)` is nonzero, with `Z` and
+`G` as in `Matrix.exists_det_add_eq_zpow_mul_of_rank_le`, then
+`p ^ (q (s - r) - b r) ≤ |det (Z + G)|`. -/
 theorem zpow_le_abs_det_add_of_rank_le {K : Type*} [Field K] [LinearOrder K]
     [IsStrictOrderedRing K] {p : ℤ} (hp : (p : K) ≠ 0) {b q r : ℕ} {Z G : Matrix m m K}
     (hZ : Z.rank ≤ r) (hZp : ∀ i j, ∃ k : ℤ, Z i j = k / (p : K) ^ b)

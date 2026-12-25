@@ -21,7 +21,8 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 
 Let `p > 1` be an integer, and write the identity matrix of size `N` over `ℝ` as `1 = Z + G + E`,
 with the entries of `Z` in `p ^ (-b) ℤ`, those of `G` in `p ^ q ℤ` and a small real error `E`.
-This file bounds the rank of `Z` from below in terms of `ε₁ = ∑ i j, |E i j|`.
+This file bounds the rank of `Z` from below in two ways: in terms of `ε₁ = ∑ i j, |E i j|`, and in
+terms of the Frobenius norm `‖E‖_F`.
 
 If every row of `E` has `ℓ¹` norm less than `1`, for instance if `ε₁ < 1`, then `1 - E` is
 invertible, so its determinant is nonzero. As `1 - E = Z + G`, the determinant lies in `p ^ k ℤ`
@@ -116,15 +117,10 @@ theorem le_rank_of_add_add_eq_one {p b q : ℕ} (hp : 1 < p) {Z G E : Matrix n n
     linarith
 
 open scoped Matrix.Norms.Frobenius in
-/-- **The rank under a divisible error and a small minor.** Let `p > 1`, `b` and `q` be natural
-numbers and write the identity matrix as `Z + G + E` over `ℝ`, with the entries of `Z` in
-`p ^ (-b) ℤ` and those of `G` in `p ^ q ℤ`. If `1 - E` has rank `s` and `‖E‖_F ≤ t √s`, then
-`s (q - log_p (1 + t)) ≤ rank Z (q + b)`.
-
-A nonzero `s × s` minor `B` of `1 - E = Z + G` is a nonzero element of
-`p ^ (q (s - rank Z) - b rank Z) ℤ`, so `|det B| ≥ p ^ (q (s - rank Z) - b rank Z)`
-(`Matrix.zpow_le_abs_det_add_of_rank_le`). On the other hand
-`|det B| ≤ (‖B‖_F / √s) ^ s ≤ (1 + t) ^ s` (`Matrix.norm_det_le_frobenius_norm_div_sqrt_pow`). -/
+/-- **The rank under a divisible error and a Frobenius error bounded by the rank of `1 - E`.** Let
+`p > 1`, `b` and `q` be natural numbers and write the identity matrix as `Z + G + E` over `ℝ`, with
+the entries of `Z` in `p ^ (-b) ℤ` and those of `G` in `p ^ q ℤ`. If `1 - E` has rank `s` and
+`‖E‖_F ≤ t √s`, then `s (q - log_p (1 + t)) ≤ rank Z (q + b)`. -/
 theorem rank_one_sub_mul_le_rank_mul_of_add_add_eq_one {p b q : ℕ} (hp : 1 < p)
     {Z G E : Matrix n n ℝ} (hsum : Z + G + E = 1) (hZ : ∀ i j, ∃ k : ℤ, Z i j = k / (p : ℝ) ^ b)
     (hG : ∀ i j, ∃ k : ℤ, G i j = (p : ℝ) ^ q * k) {t : ℝ}
@@ -165,8 +161,10 @@ theorem rank_one_sub_mul_le_rank_mul_of_add_add_eq_one {p b q : ℕ} (hp : 1 < p
             simp only [submatrix_apply]
             simp [Matrix.one_apply]
     have h2 := (frobenius_norm_submatrix_le E r.injective c.injective).trans hE
-    calc ‖B‖ = ‖(1 : Matrix n n ℝ).submatrix r c - E.submatrix r c‖ := by
-          congr 1
+    have hB' : B = (1 : Matrix n n ℝ).submatrix r c - E.submatrix r c := by
+      ext i j
+      simp [B]
+    calc ‖B‖ = ‖(1 : Matrix n n ℝ).submatrix r c - E.submatrix r c‖ := by rw [hB']
       _ ≤ √s + t * √s := (norm_sub_le _ _).trans (add_le_add h1 h2)
       _ = _ := by ring
   have hupper : |B.det| ≤ (1 + t) ^ s := by
@@ -183,12 +181,8 @@ open scoped Matrix.Norms.Frobenius in
 /-- **The rank under a divisible error and an error small in the Frobenius norm.** Let `p > 1`,
 `b` and `q` be natural numbers and write the identity matrix of size `N` as `Z + G + E` over `ℝ`,
 with the entries of `Z` in `p ^ (-b) ℤ` and those of `G` in `p ^ q ℤ`. If `‖E‖_F² ≤ ε² N` with
-`ε ≥ 0`, then `rank Z ≥ (1 - ε²) N (q - log_p (1 + ε / √(1 - ε²))) / (q + b)`.
-
-For `ε ≥ 1` the bound is at most zero, as `√(1 - ε²) = 0` in Mathlib. For `ε < 1`, the rank `s` of
-`1 - E` is at least `(1 - ε²) N` (`Matrix.card_sub_rank_one_sub_le_frobenius_norm_sq`), so
-`‖E‖_F ≤ ε √N ≤ ε / √(1 - ε²) · √s`, and
-`Matrix.rank_one_sub_mul_le_rank_mul_of_add_add_eq_one` applies. -/
+`ε ≥ 0`, then `rank Z ≥ (1 - ε²) N (q - log_p (1 + ε / √(1 - ε²))) / (q + b)`. For `ε ≥ 1` the
+bound is at most zero, as `√(1 - ε²) = 0` in Mathlib. -/
 theorem le_rank_of_add_add_eq_one_of_frobenius_norm_sq_le {p b q : ℕ} (hp : 1 < p)
     {Z G E : Matrix n n ℝ} (hsum : Z + G + E = 1) (hZ : ∀ i j, ∃ k : ℤ, Z i j = k / (p : ℝ) ^ b)
     (hG : ∀ i j, ∃ k : ℤ, G i j = (p : ℝ) ^ q * k) {ε : ℝ} (hε : 0 ≤ ε)
