@@ -91,7 +91,8 @@ bijective. -/
 theorem isQuasiIso_iff_linearPart_bijective (hM : MM.IsMinimal) (hN : NN.IsMinimal)
     (f : AInfinityBimoduleHom MM NN) : f.IsQuasiIso ↔ Function.Bijective f.linearPart := by
   rw [isQuasiIso_def, cohomologyMap_eq_homologyMap]
-  exact LinearMap.homologyMap_bijective_iff_of_eq_zero _ _ _ _ hM hN
+  exact LinearMap.homologyMap_bijective_iff_of_eq_zero _ _ _ _ ((MM.isMinimal_def).1 hM)
+    ((NN.isMinimal_def).1 hN)
 
 end AInfinityBimoduleHom
 
