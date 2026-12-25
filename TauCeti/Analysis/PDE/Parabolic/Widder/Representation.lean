@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential
 public import TauCeti.Analysis.PDE.HeatKernel.GaussWeierstrass
 import Mathlib.MeasureTheory.Measure.Prokhorov
+import TauCeti.Analysis.Calculus.FDeriv.Uncurry
 import TauCeti.Analysis.PDE.HeatKernel.Determinacy
 import TauCeti.Analysis.PDE.Parabolic.TychonoffRepresentation
-import TauCeti.Analysis.PDE.Parabolic.WidderUniqueness
+import TauCeti.Analysis.PDE.Parabolic.Widder.Uniqueness
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Widder's representation theorem for nonnegative solutions of the heat equation
@@ -68,40 +70,13 @@ noncomputable section
 
 namespace TauCeti.PDE
 
-open Filter MeasureTheory Real Set Topology
+open Filter _root_.MeasureTheory Real Set Topology
 
 variable {u : ℝ → ℝ → ℝ} {c s t T : ℝ}
 
 /-- Shifting time by `s > 0` maps `[0, T - s)` into `(0, T)`. -/
 private theorem add_mem_Ioo (hs : 0 < s) {r : ℝ} (hr : r ∈ Ico 0 (T - s)) : s + r ∈ Ioo 0 T :=
   ⟨add_pos_of_pos_of_nonneg hs hr.1, lt_sub_iff_add_lt'.mp hr.2⟩
-
-/-- A solution of `∂ₜu = ∂ₓ²u` on `(0, T) × ℝ` which is `C²` in space with `∂ₓ²u` jointly
-continuous is jointly continuous: near each point `∂ₜu = ∂ₓ²u` is bounded, so `u` is Lipschitz in
-time uniformly in space there. -/
-private theorem continuousOn_uncurry_of_hasDerivAt
-    (hcd : ∀ ⦃r⦄, r ∈ Ioo 0 T → ∀ y, ContDiffAt ℝ 2 (u r) y)
-    (hheat : ∀ ⦃r⦄, r ∈ Ioo 0 T → ∀ y,
-      HasDerivAt (fun q ↦ u q y) (iteratedDeriv 2 (u r) y) r)
-    (hreg : ContinuousOn (fun p : ℝ × ℝ ↦ iteratedDeriv 2 (u p.1) p.2) (Ioo 0 T ×ˢ univ)) :
-    ContinuousOn (Function.uncurry u) (Ioo 0 T ×ˢ univ) := by
-  rintro ⟨t₀, x₀⟩ ⟨ht₀, -⟩
-  obtain ⟨a, ha, hsub⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (Ioo_mem_nhds ht₀.1 ht₀.2)
-  rw [Real.closedBall_eq_Icc] at hsub
-  obtain ⟨B, hB⟩ := (isCompact_Icc.prod (isCompact_Icc (a := x₀ - 1) (b := x₀ + 1)))
-    |>.exists_bound_of_continuousOn (hreg.mono (prod_mono hsub (subset_univ _)))
-  have hlip (y : ℝ) (hy : y ∈ Icc (x₀ - 1) (x₀ + 1)) :
-      LipschitzOnWith B.toNNReal (fun t ↦ Function.uncurry u (t, y)) (Icc (t₀ - a) (t₀ + a)) :=
-    (convex_Icc _ _).lipschitzOnWith_of_nnNorm_hasDerivWithin_le
-      (fun t ht ↦ (hheat (hsub ht) y).hasDerivWithinAt) fun t ht ↦ by
-        rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal']
-        exact le_max_of_le_left (hB (t, y) ⟨ht, hy⟩)
-  have hcy (t : ℝ) (ht : t ∈ Icc (t₀ - a) (t₀ + a)) :
-      ContinuousOn (fun y ↦ Function.uncurry u (t, y)) (Icc (x₀ - 1) (x₀ + 1)) :=
-    fun y _ ↦ (hcd (hsub ht) y).continuousAt.continuousWithinAt
-  exact ((continuousOn_prod_of_continuousOn_lipschitzOnWith _ _ hcy hlip).continuousAt
-    (prod_mem_nhds (Icc_mem_nhds (by linarith) (by linarith))
-      (Icc_mem_nhds (by linarith) (by linarith)))).continuousWithinAt
 
 section Slices
 
@@ -117,8 +92,9 @@ variable
 include hcd hheat hreg in
 private theorem continuousOn_shift (hs : 0 < s) :
     ContinuousOn (Function.uncurry fun r y ↦ u (s + r) y) (Ico 0 (T - s) ×ˢ univ) :=
-  (continuousOn_uncurry_of_hasDerivAt hcd hheat hreg).comp
-    ((continuous_const.add continuous_fst).prodMk continuous_snd).continuousOn
+  (continuousOn_uncurry_of_hasDerivAt isOpen_Ioo
+    (fun _ hr y _ ↦ (hcd hr y).continuousAt.continuousWithinAt) (fun _ hr y _ ↦ hheat hr y)
+    hreg).comp ((continuous_const.add continuous_fst).prodMk continuous_snd).continuousOn
     fun _ hp ↦ ⟨add_mem_Ioo hs hp.1, mem_univ _⟩
 
 include hheat in
@@ -193,11 +169,9 @@ private theorem toMeasure_weightedSlice (h : Integrable fun y ↦ exp (-c * y ^ 
 private theorem integral_weightedSlice (h : Integrable fun y ↦ exp (-c * y ^ 2) * u s y)
     (hnn : ∀ y, 0 ≤ u s y) (f : ℝ → ℝ) :
     ∫ y, f y ∂(weightedSlice u c s : Measure ℝ) = ∫ y, exp (-c * y ^ 2) * u s y * f y := by
-  rw [toMeasure_weightedSlice h, integral_withDensity_eq_integral_toReal_smul₀
-    h.1.aemeasurable.ennreal_ofReal (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
-  refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
+  rw [toMeasure_weightedSlice h, TauCeti.MeasureTheory.integral_withDensity_ofReal
+    h.1.aemeasurable (ae_of_all _ fun y ↦ mul_nonneg (exp_pos _).le (hnn y))]
   simp only [smul_eq_mul]
-  rw [ENNReal.toReal_ofReal (mul_nonneg (exp_pos _).le (hnn y))]
 
 /-! ### Representation for a fixed Gaussian rate -/
 
@@ -213,21 +187,6 @@ private theorem exp_neg_mul_sq_le_mul_heatKernel_of_le {c₁ r t₀ : ℝ} (hr :
   refine mul_le_mul_of_nonneg_left ((exp_neg_mul_sq_le_mul_heatKernel_real hr hc₁ y).trans
     (mul_le_mul_of_nonneg_right ?_ (heatKernel_pos hr y).le)) (exp_pos _).le
   exact rpow_le_rpow (by nlinarith [pi_pos]) (by nlinarith [pi_pos]) (by norm_num)
-
-/-- For `t > 0` and `4ct < 1`, the function `y ↦ K_t(x - y) exp(c y²)` is bounded. -/
-private theorem norm_heatKernel_sub_mul_exp_le (ht : 0 < t) (hct : 4 * c * t < 1) (x y : ℝ) :
-    ‖heatKernel t (x - y) * exp (c * y ^ 2)‖ ≤
-      (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (c * x ^ 2 / (1 - 4 * c * t)) := by
-  have hk := heatKernel_sub_le_mul_exp (E := ℝ) ht hct x y
-  simp only [Real.norm_eq_abs, sq_abs, Module.finrank_self, Nat.cast_one] at hk
-  have he : exp (-c * y ^ 2) * exp (c * y ^ 2) = 1 := by rw [← exp_add]; simp
-  rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (heatKernel_pos ht _).le (exp_pos _).le)]
-  calc heatKernel t (x - y) * exp (c * y ^ 2)
-      ≤ (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (-c * y ^ 2) *
-          exp (c * x ^ 2 / (1 - 4 * c * t)) * exp (c * y ^ 2) :=
-        mul_le_mul_of_nonneg_right hk (exp_pos _).le
-    _ = _ := by
-        linear_combination (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (c * x ^ 2 / (1 - 4 * c * t)) * he
 
 section Rate
 
@@ -367,9 +326,7 @@ private theorem integral_heatKernel_sub_mul_exp_weightedSlice (hs : 0 < s) (ht :
   rw [add_sub_cancel_right, heatCauchyPotential_eq_integral _ ht] at hrep
   rw [integral_weightedSlice hint (hnn hsT), hrep]
   refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
-  have he : exp (-c * y ^ 2) * exp (c * y ^ 2) = 1 := by rw [← exp_add]; simp
-  simp only [smul_eq_mul]
-  linear_combination (heatKernel t (x - y) * u s y) * he
+  linear_combination (heatKernel t (x - y) * u s y) * exp_mul_sq_mul_exp_neg_mul_sq c y
 
 include hcd hheat hreg hnn in
 /-- **Representation for a fixed Gaussian rate.** If `4cT > 1`, a nonnegative solution on
@@ -383,14 +340,11 @@ private theorem exists_eq_gaussWeierstrass_of_one_lt (hT : 0 < T) (hc : 1 < 4 * 
     nlinarith [mul_nonpos_of_nonpos_of_nonneg h hT.le]
   obtain ⟨δ, hδ, hcδ, ρ, hρ⟩ := exists_clusterPt_weightedSlice hcd hheat hreg hnn hc₀ hc
   -- The candidate is `ν = exp(c y²) ρ`.
-  have hw : Measurable fun y : ℝ ↦ ENNReal.ofReal (exp (c * y ^ 2)) := by fun_prop
+  have hw : AEMeasurable (fun y : ℝ ↦ exp (c * y ^ 2)) ρ := by fun_prop
+  have hw₀ : 0 ≤ᵐ[(ρ : Measure ℝ)] fun y : ℝ ↦ exp (c * y ^ 2) := ae_of_all _ fun _ ↦ (exp_pos _).le
   refine ⟨(ρ : Measure ℝ).withDensity fun y ↦ ENNReal.ofReal (exp (c * y ^ 2)), ?_, ?_⟩
-  · rw [integrable_withDensity_iff_integrable_smul' hw
-      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
-    refine (integrable_const (1 : ℝ)).congr (ae_of_all _ fun y ↦ ?_)
-    simp only [smul_eq_mul]
-    rw [ENNReal.toReal_ofReal (exp_pos _).le, ← exp_add]
-    simp
+  · rw [TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hw hw₀]
+    simpa only [smul_eq_mul, exp_mul_sq_mul_exp_neg_mul_sq] using integrable_const (1 : ℝ)
   intro t ht hct x
   have htδ : t < T - δ := by
     by_contra! h
@@ -398,13 +352,13 @@ private theorem exists_eq_gaussWeierstrass_of_one_lt (hT : 0 < T) (hc : 1 < 4 * 
   -- Integration against `y ↦ K_t(x - y) exp(c y²)` is continuous on finite measures.
   set G := fun μ : FiniteMeasure ℝ ↦ ∫ y, heatKernel t (x - y) * exp (c * y ^ 2) ∂(μ : Measure ℝ)
   have hG : Continuous G := FiniteMeasure.continuous_integral_of_continuous_of_norm_le _
-    (((contDiff_heatKernel (E := ℝ) t (k := 0)).continuous.comp
-      (continuous_const.sub continuous_id)).mul (by fun_prop))
-    (norm_heatKernel_sub_mul_exp_le ht hct x)
+    ((continuous_heatKernel_sub t x).mul (by fun_prop)) (norm_heatKernel_sub_mul_exp_le ht hct x)
   -- Along the slices, `G` takes the values `u(t + s, x)`, which tend to `u(t, x)`.
   have hlim : Tendsto (fun s ↦ G (weightedSlice u c s)) (𝓝[Ioo 0 δ] 0) (𝓝 (u t x)) := by
     have hcu : ContinuousAt (Function.uncurry u) (t, x) :=
-      (continuousOn_uncurry_of_hasDerivAt hcd hheat hreg).continuousAt
+      (continuousOn_uncurry_of_hasDerivAt isOpen_Ioo
+        (fun _ hr y _ ↦ (hcd hr y).continuousAt.continuousWithinAt) (fun _ hr y _ ↦ hheat hr y)
+        hreg).continuousAt
         (prod_mem_nhds (Ioo_mem_nhds ht (by linarith)) univ_mem)
     have hpath : Tendsto (fun s : ℝ ↦ (t + s, x)) (𝓝 0) (𝓝 (t, x)) := by
       simpa using ((continuous_const.add continuous_id).prodMk continuous_const).tendsto (0 : ℝ)
@@ -418,9 +372,8 @@ private theorem exists_eq_gaussWeierstrass_of_one_lt (hT : 0 < T) (hc : 1 < 4 * 
   have hcl : ClusterPt (G ρ) (𝓝 (u t x)) :=
     (hρ.map hG.continuousAt tendsto_map).mono (by rw [map_map]; exact hlim)
   rw [← eq_of_nhds_neBot hcl, gaussWeierstrass_def,
-    integral_withDensity_eq_integral_toReal_smul hw (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
-  refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
-  simp only [smul_eq_mul, ENNReal.toReal_ofReal (exp_pos _).le, mul_comm]
+    TauCeti.MeasureTheory.integral_withDensity_ofReal hw hw₀]
+  simp only [G, smul_eq_mul, mul_comm]
 
 end Rate
 

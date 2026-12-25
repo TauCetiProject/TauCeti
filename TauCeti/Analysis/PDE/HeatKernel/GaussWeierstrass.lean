@@ -48,6 +48,8 @@ absorbed by the Gaussian at a slightly faster rate `c' > c`. Mathlib's
 * `TauCeti.exp_neg_mul_sq_le_mul_heatKernel`: conversely, the Gaussian weight `exp(-c ‖y‖²)` is at
   most a multiple of `K_t(y)` when `4ct ≥ 1`; `TauCeti.exp_neg_mul_sq_le_mul_heatKernel_real` is
   its form on the line.
+* `TauCeti.heatKernel_sub_le_mul_exp_real`, `TauCeti.norm_heatKernel_sub_mul_exp_le`: on the line,
+  the Gaussian-growth bound, and the resulting bound on `y ↦ K_t(x - y) exp(c y²)`.
 * `TauCeti.integrable_heatKernel_sub`: the integral converges absolutely for `0 < t`, `4ct < 1`.
 * `TauCeti.gaussWeierstrass_nonneg`, `TauCeti.gaussWeierstrass_le`: positivity and the growth
   bound.
@@ -183,6 +185,37 @@ theorem exp_neg_mul_sq_le_mul_heatKernel_real {t : ℝ} (ht : 0 < t) (hct : 1 �
     (y : ℝ) : exp (-c * y ^ 2) ≤ (4 * π * t) ^ ((1 : ℝ) / 2) * heatKernel t y := by
   simpa only [Real.norm_eq_abs, sq_abs, Module.finrank_self, Nat.cast_one] using
     exp_neg_mul_sq_le_mul_heatKernel ht hct y
+
+/-- The Gaussian-growth bound on the heat kernel, on the line: for `t > 0` and `4ct < 1`,
+`K_t(x - y) ≤ (4πt)^(-1/2) exp(-c y²) exp(c x² / (1 - 4ct))`. -/
+theorem heatKernel_sub_le_mul_exp_real {t : ℝ} (ht : 0 < t) (hct : 4 * c * t < 1) (x y : ℝ) :
+    heatKernel t (x - y) ≤
+      (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (-c * y ^ 2) * exp (c * x ^ 2 / (1 - 4 * c * t)) := by
+  have h := heatKernel_sub_le_mul_exp ht hct x y
+  rwa [Module.finrank_self, Nat.cast_one, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs,
+    sq_abs] at h
+
+/-- The Gaussian weight `exp(c y²)` cancels `exp(-c y²)`. -/
+theorem exp_mul_sq_mul_exp_neg_mul_sq (c y : ℝ) : exp (c * y ^ 2) * exp (-c * y ^ 2) = 1 := by
+  rw [← exp_add]; simp
+
+/-- The kernel `y ↦ K_t(x - y)` is continuous in `y`. -/
+theorem continuous_heatKernel_sub (t x : ℝ) : Continuous fun y : ℝ ↦ heatKernel t (x - y) :=
+  (contDiff_heatKernel (E := ℝ) t (k := 0)).continuous.comp (continuous_const.sub continuous_id)
+
+/-- For `t > 0` and `4ct < 1`, the function `y ↦ K_t(x - y) exp(c y²)` is bounded by
+`(4πt)^(-1/2) exp(c x² / (1 - 4ct))`. -/
+theorem norm_heatKernel_sub_mul_exp_le {t : ℝ} (ht : 0 < t) (hct : 4 * c * t < 1) (x y : ℝ) :
+    ‖heatKernel t (x - y) * exp (c * y ^ 2)‖ ≤
+      (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (c * x ^ 2 / (1 - 4 * c * t)) := by
+  rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (heatKernel_pos ht _).le (exp_pos _).le)]
+  calc heatKernel t (x - y) * exp (c * y ^ 2)
+      ≤ (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (-c * y ^ 2) *
+          exp (c * x ^ 2 / (1 - 4 * c * t)) * exp (c * y ^ 2) :=
+        mul_le_mul_of_nonneg_right (heatKernel_sub_le_mul_exp_real ht hct x y) (exp_pos _).le
+    _ = (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (c * x ^ 2 / (1 - 4 * c * t)) := by
+        linear_combination (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (c * x ^ 2 / (1 - 4 * c * t)) *
+          exp_mul_sq_mul_exp_neg_mul_sq c y
 
 /-- Below an admissible rate `c` at time `t₂` there is room for a faster nonnegative rate
 `c' > c` that is still admissible at time `t₂`. -/
