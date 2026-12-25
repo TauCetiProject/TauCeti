@@ -69,6 +69,8 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Real.tendsto_sinh_atTop` — `Real.sinh` tends to infinity at `+∞`.
 * `Real.cosh_add_le_exp_abs_mul_cosh` — `cosh (x + y) ≤ exp |y| * cosh x`: a shift by `y` changes
   `Real.cosh` by a factor between `exp (-|y|)` and `exp |y|`.
+* `Real.cosh_dist_le_exp_dist_mul_cosh_dist` — in a pseudometric space,
+  `cosh (dist x z) ≤ exp (dist x y) * cosh (dist y z)`.
 * `Real.bijOn_cosh_sub_one_Ioi` — `u ↦ cosh u - 1` maps `(0, ∞)` bijectively onto `(0, ∞)`.
 * `Real.abs_lt_arcosh_iff`, `Real.abs_le_arcosh_iff` and `Real.image_cosh_Ioi_abs` — for
   `1 ≤ u`, `|s| < arcosh u ↔ cosh s < u` and `|s| ≤ arcosh u ↔ cosh s ≤ u`, so `Real.cosh` maps
@@ -469,6 +471,17 @@ theorem cosh_add_le_exp_abs_mul_cosh (x y : ℝ) : cosh (x + y) ≤ exp |y| * co
     exact exp_le_exp.2 (by linarith [neg_abs_le y])
   rw [cosh_eq, cosh_eq]
   linarith
+
+/-- In a pseudometric space, moving one of two points from `y` to `x` multiplies the hyperbolic
+cosine of their distance by at most `exp (dist x y)`. -/
+theorem cosh_dist_le_exp_dist_mul_cosh_dist {X : Type*} [PseudoMetricSpace X] (x y z : X) :
+    cosh (dist x z) ≤ exp (dist x y) * cosh (dist y z) := by
+  calc cosh (dist x z) ≤ cosh (dist y z + dist x y) := by
+        rw [cosh_le_cosh, abs_of_nonneg dist_nonneg, abs_of_nonneg (by positivity), add_comm]
+        exact dist_triangle x y z
+    _ ≤ exp (dist x y) * cosh (dist y z) := by
+        simpa only [abs_of_nonneg dist_nonneg] using
+          cosh_add_le_exp_abs_mul_cosh (dist y z) (dist x y)
 
 /-- The shifted hyperbolic cosine `u ↦ cosh u - 1` maps `(0, ∞)` bijectively onto `(0, ∞)`. -/
 theorem bijOn_cosh_sub_one_Ioi :

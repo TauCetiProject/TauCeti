@@ -249,6 +249,7 @@ with the corresponding integral of `q`-th powers.
 * `Real.pow_sub_eq_rpow_sub`: `x ^ (n - j) = x ^ ((n : ℝ) - j)` for natural numbers `j ≤ n`.
 * `Real.rpow_neg_natCast_eq_inv_pow`: `x ^ (-(n : ℝ)) = (x ^ n)⁻¹` for all `x : ℝ`, `n : ℕ`.
 * `Real.rpow_neg_natCast_add`: `x ^ (-(n + a)) = x⁻¹ ^ n x ^ (-a)` for `0 < x`.
+* `Real.pow_mul_rpow_neg_add`: `x ^ k x ^ (-(a + k)) = x ^ (-a)` for `x ≠ 0` and natural `k`.
 * `Real.rpow_mul_le_rpow_add_one`: `T ^ S * x ≤ R' ^ (S + 1)` for `0 < R' ≤ T`, `x ≤ T` and
   `S + 1 ≤ 0`.
 * `Function.HasFiniteSupport.hasFiniteMulSupport_fun_rpow`: real powers with finitely supported
@@ -906,6 +907,12 @@ theorem pow_sub_eq_rpow_sub (x : ℝ) {j n : ℕ} (hjn : j ≤ n) : x ^ (n - j) 
 theorem rpow_neg_natCast_add {x : ℝ} (hx : 0 < x) (n : ℕ) (a : ℝ) :
     x ^ (-((n : ℝ) + a)) = x⁻¹ ^ n * x ^ (-a) := by
   rw [neg_add, rpow_add hx, rpow_neg hx.le, rpow_natCast, inv_pow]
+
+/-- A natural power cancels against the same part of a negative exponent:
+`x ^ k x ^ (-(a + k)) = x ^ (-a)` for `x ≠ 0`. -/
+theorem pow_mul_rpow_neg_add {x : ℝ} (hx : x ≠ 0) (a : ℝ) (k : ℕ) :
+    x ^ k * x ^ (-(a + k)) = x ^ (-a) := by
+  rw [show -a = -(a + k) + k by ring, rpow_add_natCast hx, mul_comm]
 
 /-- For `0 < x` and natural numbers `a ≤ b`, `(x ^ a / x ^ b) ^ M = x ^ (-(M |b - a|))`. -/
 theorem pow_div_pow_pow_eq_rpow_of_le {x : ℝ} (hx : 0 < x) {a b : ℕ} (hab : a ≤ b) (M : ℕ) :
