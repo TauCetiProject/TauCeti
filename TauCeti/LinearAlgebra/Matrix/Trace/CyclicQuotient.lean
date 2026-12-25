@@ -173,7 +173,7 @@ noncomputable def cyclicQuotientMatrixEquiv [Ring k] [Module k A] [Nonempty n] :
       Submodule.mapQ_surjective _ _ _ _ trace_surjective⟩)
 
 /-- `cyclicQuotientMatrixEquiv` is the map `cyclicQuotientMatrixTrace` induced by the trace. -/
-@[simp]
+-- Not a `simp` lemma: `simp` could no longer cancel the equivalence against its inverse.
 theorem cyclicQuotientMatrixEquiv_apply [Ring k] [Module k A] [Nonempty n]
     (c : cyclicQuotient k (Matrix n n A)) :
     cyclicQuotientMatrixEquiv k A n c = cyclicQuotientMatrixTrace k A n c := by
@@ -185,7 +185,7 @@ theorem cyclicQuotientMatrixEquiv_symm_mk [Ring k] [Module k A] [Nonempty n]
     [DecidableEq n] (r : n) (x : A) :
     (cyclicQuotientMatrixEquiv k A n).symm (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk (single r r x) :=
-  (LinearEquiv.symm_apply_eq _).2 (by simp)
+  (LinearEquiv.symm_apply_eq _).2 (by simp [cyclicQuotientMatrixEquiv_apply])
 
 end Unital
 

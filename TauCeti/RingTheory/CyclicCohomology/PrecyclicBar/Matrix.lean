@@ -365,7 +365,7 @@ noncomputable def precyclicBarMatrixMixedConeIso :
     (PrecyclicObject.mixedConeMap (precyclicBarMatrixTrace R A ι)))
 
 /-- The isomorphism `precyclicBarMatrixMixedConeIso` is represented by the generalized trace. -/
-@[simp]
+-- Not a `simp` lemma: `simp` could no longer cancel the isomorphism against its inverse.
 lemma precyclicBarMatrixMixedConeIso_hom :
     (precyclicBarMatrixMixedConeIso.{w} R A ι).hom = (MixedComplex.DerivedCategory.Q.{w} _).map
       (PrecyclicObject.mixedConeMap (precyclicBarMatrixTrace R A ι)) := (rfl)
