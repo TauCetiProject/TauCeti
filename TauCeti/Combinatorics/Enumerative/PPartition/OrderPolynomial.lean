@@ -36,9 +36,10 @@ its word of labels:
 `Ω_(P,γ)(m) = ∑_w C(m + p - 1 - des(γ ∘ w), p)`.
 
 Two theorems of Stanley follow. If `P` is nonempty, the generating function of the values is
-rational, with the descent numbers in its numerator:
+rational, and its numerator is the **`(P, γ)`-Eulerian polynomial**
+`A_(P,γ) = ∑_w x^(des(γ ∘ w) + 1)` (`TauCeti.pPartitionEulerianPolynomial`):
 
-`(∑_m Ω_(P,γ)(m) x^m) (1 - x)^(p + 1) = ∑_w x^(1 + des(γ ∘ w))`.
+`(∑_m Ω_(P,γ)(m) x^m) (1 - x)^(p + 1) = A_(P,γ)(x)`.
 
 **Reciprocity** is the identity `Ω_(P,γ)(-x) = (-1)^p Ω_(P,γ')(x)`, where `γ'` is the
 *complementary* labelling, `γ` with the order of the labels reversed (`OrderDual.toDual ∘ γ`): the
@@ -50,6 +51,8 @@ up to the sign `(-1)^p`, the strictly monotone ones at `-m`.
 ## Main definitions
 
 * `TauCeti.orderPolynomial γ`: the order polynomial of the poset `P` labelled by `γ`.
+* `TauCeti.pPartitionEulerianPolynomial γ`: the `(P, γ)`-Eulerian polynomial, which counts the
+  linear extensions of `P` by the number of descents of their words of labels.
 
 ## Main results
 
@@ -62,7 +65,8 @@ up to the sign `(-1)^p`, the strictly monotone ones at `-m`.
   labellings.
 * `TauCeti.natCard_isPPartition_eq_sum_choose`, `TauCeti.orderPolynomial_eq_sum_preHilbertPoly`: the
   expansion over linear extensions, for the values and for the polynomial.
-* `TauCeti.mk_natCard_isPPartition_mul_one_sub_X_pow`: the generating function of the values.
+* `TauCeti.mk_natCard_isPPartition_mul_one_sub_X_pow`: the generating function of the values, with
+  the `(P, γ)`-Eulerian polynomial as its numerator.
 * `TauCeti.orderPolynomial_comp_neg_X`, `TauCeti.eval_neg_natCast_orderPolynomial`: reciprocity.
 * `Monotone.eval_natCast_orderPolynomial`, `Monotone.eval_neg_natCast_orderPolynomial`: for a
   natural labelling, the values at `m` and `-m` count the monotone and the strictly monotone maps.
@@ -344,24 +348,45 @@ theorem _root_.Monotone.eval_neg_natCast_orderPolynomial [Preorder L] (hγ : Mon
   simp only [hw.isPPartition_iff_strictMono]
 
 open Classical in
+/-- The **`(P, γ)`-Eulerian polynomial** `∑_w x^(des(γ ∘ w) + 1)` of a finite poset `P` labelled by
+`γ`, the sum over the linear extensions `w` of `P`, where `des` is the number of descents of a word.
+For nonempty `P` and injective `γ` it is the numerator of the generating function of the values of
+the order polynomial (`TauCeti.mk_natCard_isPPartition_mul_one_sub_X_pow`). -/
+noncomputable def pPartitionEulerianPolynomial (γ : P → L) : ℤ[X] :=
+  ∑ w : LinExt P (Fintype.card P), X ^ (#(descentSet (γ ∘ w.val)) + 1)
+
+open Classical in
+/-- The `(P, γ)`-Eulerian polynomial as a sum over the linear extensions of `P`. -/
+theorem pPartitionEulerianPolynomial_def (γ : P → L) :
+    pPartitionEulerianPolynomial γ =
+      ∑ w : LinExt P (Fintype.card P), X ^ (#(descentSet (γ ∘ w.val)) + 1) := by
+  rw [pPartitionEulerianPolynomial]
+
 /-- **The generating function of the order polynomial** (Stanley): for an injective labelling of a
 nonempty poset with `p` elements,
 
-`(∑_m Ω_(P,γ)(m) x^m) (1 - x)^(p + 1) = ∑_w x^(des(γ ∘ w) + 1)`,
+`(∑_m Ω_(P,γ)(m) x^m) (1 - x)^(p + 1) = A_(P,γ)(x)`,
 
-the sum over the linear extensions `w` of `P`. For the empty poset the left side is `1` and the
-right side is `x`. -/
+where `A_(P,γ)` is the `(P, γ)`-Eulerian polynomial (`TauCeti.pPartitionEulerianPolynomial`). For
+the empty poset the left side is `1` and the right side is `x`. -/
 theorem mk_natCard_isPPartition_mul_one_sub_X_pow [Nonempty P] (R : Type*) [CommRing R]
     (hγ : Injective γ) :
     PowerSeries.mk (fun m => (Nat.card {f : P → Fin m // IsPPartition γ f} : R)) *
         (1 - PowerSeries.X) ^ (Fintype.card P + 1) =
-      ∑ w : LinExt P (Fintype.card P), PowerSeries.X ^ (#(descentSet (γ ∘ w.val)) + 1) := by
+      ((pPartitionEulerianPolynomial γ).map (Int.castRingHom R) : PowerSeries R) := by
+  classical
   have hle (w : LinExt P (Fintype.card P)) :
       #(descentSet (γ ∘ w.val)) + 1 ≤ Fintype.card P := by
     have := card_descentSet_le (γ ∘ w.val)
     have := Fintype.card_pos (α := P)
     omega
-  rw [← sum_congr rfl fun w _ => PowerSeries.mk_choose_add_sub_mul_one_sub_pow R (hle w), ← sum_mul]
+  have hcoe : ((pPartitionEulerianPolynomial γ).map (Int.castRingHom R) : PowerSeries R) =
+      ∑ w : LinExt P (Fintype.card P), PowerSeries.X ^ (#(descentSet (γ ∘ w.val)) + 1) := by
+    rw [pPartitionEulerianPolynomial_def, Polynomial.map_sum, ← coeToPowerSeries.ringHom_apply,
+      map_sum]
+    simp [coeToPowerSeries.ringHom_apply]
+  rw [hcoe, ← sum_congr rfl fun w _ => PowerSeries.mk_choose_add_sub_mul_one_sub_pow R (hle w),
+    ← sum_mul]
   congr 1
   ext m
   simp only [PowerSeries.coeff_mk, map_sum, natCard_isPPartition_eq_sum_choose hγ, Fintype.card_fin,
