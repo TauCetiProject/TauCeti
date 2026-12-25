@@ -973,7 +973,7 @@ theorem disjointUnionResolvedCircleEquiv_symm_inr_inr (j : Fin E.crossinglessCom
 theorem disjointUnionResolvedCircleEquiv_inr_castAdd
     (i : Fin D.crossinglessComponentCount) :
     D.disjointUnionResolvedCircleEquiv E s
-        (.inr (finCongr (D.disjointUnion_crossinglessComponentCount E).symm
+        (.inr (Fin.cast (D.disjointUnion_crossinglessComponentCount E).symm
           (Fin.castAdd E.crossinglessComponentCount i))) =
       .inl (.inr i) := by
   exact ((D.disjointUnionResolvedCircleEquiv E s).symm_apply_eq.mp
@@ -984,7 +984,7 @@ theorem disjointUnionResolvedCircleEquiv_inr_castAdd
 theorem disjointUnionResolvedCircleEquiv_inr_natAdd
     (j : Fin E.crossinglessComponentCount) :
     D.disjointUnionResolvedCircleEquiv E s
-        (.inr (finCongr (D.disjointUnion_crossinglessComponentCount E).symm
+        (.inr (Fin.cast (D.disjointUnion_crossinglessComponentCount E).symm
           (Fin.natAdd D.crossinglessComponentCount j))) =
       .inr (.inr j) := by
   exact ((D.disjointUnionResolvedCircleEquiv E s).symm_apply_eq.mp
@@ -1074,9 +1074,11 @@ theorem disjointUnionResolvedCircleEquiv_coarseningResolvedCircleMap
   · obtain ⟨j | j, rfl⟩ :=
       (finSumFinEquiv.trans
         (finCongr (D.disjointUnion_crossinglessComponentCount E).symm)).surjective i
-    · simp only [finSumFinEquiv_apply_left, Equiv.trans_apply, coarseningResolvedCircleMap_inr,
+    · simp only [Equiv.trans_apply, finSumFinEquiv_apply_left, finCongr_apply,
+        coarseningResolvedCircleMap_inr,
         D.disjointUnionResolvedCircleEquiv_inr_castAdd E, Sum.map_inl]
-    · simp only [finSumFinEquiv_apply_right, Equiv.trans_apply, coarseningResolvedCircleMap_inr,
+    · simp only [Equiv.trans_apply, finSumFinEquiv_apply_right, finCongr_apply,
+        coarseningResolvedCircleMap_inr,
         D.disjointUnionResolvedCircleEquiv_inr_natAdd E, Sum.map_inr]
 
 end DisjointUnion
