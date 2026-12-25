@@ -11,6 +11,11 @@ public import Mathlib.Algebra.Pointwise.Stabilizer
 public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.Order.Filter.Tendsto
 
+import Mathlib.GroupTheory.GroupAction.SubMulAction.OfStabilizer
+import Mathlib.GroupTheory.Perm.Support.Disjoint
+import Mathlib.Order.Filter.Germ.Basic
+import TauCeti.Algebra.Group.Action.ScalarAction
+
 /-!
 # Actions of commutators
 
@@ -70,16 +75,11 @@ theorem eventually_smul_eq_of_mem_commutator {H₁ H₂ : Subgroup G} {l : Filte
     (h₁ : ∀ g ∈ H₁, Tendsto (g • ·) l l) (h₂ : ∀ h ∈ H₂, Tendsto (h • ·) l l)
     (hcomm : ∀ g ∈ H₁, ∀ h ∈ H₂, ∀ᶠ x in l, g • h • x = h • g • x) {w : G} (hw : w ∈ ⁅H₁, H₂⁆) :
     ∀ᶠ x in l, w • x = x := by
-  let N : Subgroup G :=
-    { carrier := {w | ∀ᶠ x in l, w • x = x}
-      mul_mem' := fun {a b} ha hb ↦ by
-        filter_upwards [ha, hb] with x hax hbx
-        rw [mul_smul, hbx, hax]
-      one_mem' := Eventually.of_forall (one_smul G)
-      inv_mem' := fun {a} ha ↦ by
-        filter_upwards [ha] with x hx
-        rw [inv_smul_eq_iff, hx] }
-  refine (Subgroup.commutator_le.2 fun g hg h hh ↦ ?_ : ⁅H₁, H₂⁆ ≤ N) hw
+  -- `w` is the identity along `l` exactly when it stabilizes the germ of `id` along `l`
+  have hmem (w : G) : w ∈ stabilizer G ((id : X → X) : l.Germ X) ↔ ∀ᶠ x in l, w • x = x := by
+    rw [mem_stabilizer_iff, ← Germ.coe_smul, Germ.coe_eq]
+    rfl
+  refine (hmem w).1 (Subgroup.commutator_le.2 (fun g hg h hh ↦ (hmem _).2 ?_) hw)
   have ht : Tendsto (fun x ↦ g⁻¹ • h⁻¹ • x) l l :=
     (h₁ _ (H₁.inv_mem hg)).comp (h₂ _ (H₂.inv_mem hh))
   filter_upwards [ht.eventually (hcomm g hg h hh)] with x hx
@@ -90,16 +90,12 @@ commutator fixes `s` pointwise. -/
 theorem commutatorElement_smul_eq_self_of_smul_eq_or_smul_eq {g h : G} {s : Set X}
     (hg : g ∈ stabilizer G s) (hh : h ∈ stabilizer G s)
     (hfix : ∀ x ∈ s, g • x = x ∨ h • x = x) {x : X} (hx : x ∈ s) : ⁅g, h⁆ • x = x := by
-  have key : ∀ y ∈ s, g • h • y = h • g • y := by
-    intro y hy
-    rcases hfix y hy with e | e
-    · rcases hfix (h • y) ((mem_stabilizer_set.1 hh y).2 hy) with e' | e'
-      · rw [e', e]
-      · rw [smul_left_cancel h e', e, smul_left_cancel h e']
-    · rcases hfix (g • y) ((mem_stabilizer_set.1 hg y).2 hy) with e' | e'
-      · rw [e, smul_left_cancel g e', e]
-      · rw [e, e']
-  simpa [commutatorElement_def, mul_smul] using
-    key _ ((mem_stabilizer_set.1 (inv_mem hg) _).2 ((mem_stabilizer_set.1 (inv_mem hh) x).2 hx))
+  -- on `s`, the elements `g` and `h` act as disjoint permutations, which commute
+  let g' : stabilizer G s := ⟨g, hg⟩
+  let h' : stabilizer G s := ⟨h, hh⟩
+  have hdisj : (toPerm g' : Equiv.Perm s).Disjoint (toPerm h') := fun y ↦
+    (hfix y y.property).imp Subtype.ext Subtype.ext
+  exact congrArg Subtype.val <| commutatorElement_smul_eq_self (z := h') (g := g')
+    (Equiv.ext_iff.1 hdisj.commute.symm.eq) ⟨x, hx⟩
 
 end TauCeti
