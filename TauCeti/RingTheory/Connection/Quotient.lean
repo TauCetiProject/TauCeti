@@ -14,7 +14,7 @@ Let `c : ModuleConnection d M` be a connection over `d : Derivation R A Ω`, and
 `N : Submodule A M` be a submodule whose image under `c` is annihilated by `N.mkQ.rTensor Ω`.
 This is equivalent to `N` being horizontal in the usual sense, that `c` maps `N` into the range of
 `N.subtype.rTensor Ω : N ⊗[A] Ω → M ⊗[A] Ω`
-(`Submodule.mkQ_rTensor_eq_zero_iff_mem_range`, applied to `c n` for `n ∈ N`).
+(`Submodule.rTensor_mkQ_apply_eq_zero_iff`, applied to `c n` for `n ∈ N`).
 
 Then `(N.mkQ.rTensor Ω) ∘ c` descends via `QuotientAddGroup.lift` to a connection
 `c.quotient N hN : ModuleConnection d (M ⧸ N)` such that `N.mkQ` is horizontal, contraction
