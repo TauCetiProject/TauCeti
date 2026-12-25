@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Patching.BeauvilleLaszlo
-import TauCeti.Algebra.Module.Torsion.Finite
 import TauCeti.RingTheory.FormalGlueing.Torsion
 import Mathlib.RingTheory.Flat.Equalizer
-import Mathlib.RingTheory.TensorProduct.DirectLimitFG
 
 /-!
 # Descent of finite projectivity along a glueing pair
@@ -33,9 +31,7 @@ The argument needs only that `R → R'` induces isomorphisms `R ⧸ (fⁿ) ≃ R
 before the Beauville–Laszlo theorem is applied. Then:
 
 * extension of scalars to `R'` does not change an `f`-power torsion module `X`: `x ↦ 1 ⊗ x` is a
-  bijection `X → R' ⊗[R] X`. For `X` killed by one power of `f` this is
-  `TauCeti.tensorProduct_mk_bijective_of_isTorsionBySet`, and every finitely generated submodule
-  of `X` is killed by one power of `f`;
+  bijection `X → R' ⊗[R] X` (`TauCeti.tensorProduct_mk_bijective_of_isTorsion'`);
 * hence a module `X` with `R' ⊗[R] X = 0` and `R_f ⊗[R] X = 0` vanishes, since the second
   condition says that `X` is `f`-power torsion;
 * hence a linear map `g : M → N` to a flat module is bijective as soon as its two scalar
@@ -47,8 +43,6 @@ and its target is finite projective when the two pieces are.
 
 ## Main results
 
-* `TauCeti.tensorProduct_mk_bijective_of_isTorsion'`: an `f`-power torsion module `X` is
-  unchanged by extension of scalars to `R'`.
 * `TauCeti.subsingleton_of_subsingleton_tensorProduct`: a module whose extensions to `R'` and
   `R_f` vanish is zero.
 * `TauCeti.bijective_of_bijective_baseChange`: a linear map to a flat module is bijective as soon
@@ -77,42 +71,6 @@ variable {R R' : Type*} [CommRing R] [CommRing R'] [Algebra R R'] {f : R}
 variable (hq : ∀ n : ℕ, Function.Bijective (Ideal.quotientMap
   ((Ideal.span {f ^ n}).map (algebraMap R R')) (algebraMap R R') Ideal.le_comap_map))
 include hq
-
-/-- If `R → R'` induces isomorphisms `R ⧸ (fⁿ) ≃ R' ⧸ (f'ⁿ)` for every `n`, for instance for a
-glueing pair, then extension of scalars to `R'` does not change an `f`-power torsion module:
-`x ↦ 1 ⊗ x` is a bijection `X → R' ⊗[R] X`. -/
-theorem tensorProduct_mk_bijective_of_isTorsion' (hX : Module.IsTorsion' X (Submonoid.powers f)) :
-    Function.Bijective (TensorProduct.mk R R' X 1) := by
-  refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun t ↦ ?_⟩
-  · -- `x ⊗ 1` already vanishes in `Q ⊗[R] R'` for a finitely generated `Q ∋ x`.
-    have hx' : LinearMap.rTensor R' (R ∙ x).subtype
-        (⟨x, Submodule.mem_span_singleton_self x⟩ ⊗ₜ (1 : R')) = 0 := by
-      simpa using congr(TensorProduct.comm R R' X $hx)
-    obtain ⟨Q, hxQ, hQ, hQ0⟩ :=
-      TensorProduct.eq_zero_of_fg_of_subtype_eq_zero (Submodule.fg_span_singleton x) hx'
-    have : Module.Finite R Q := Module.Finite.iff_fg.mpr hQ
-    obtain ⟨_, ⟨n, rfl⟩, hn⟩ := Module.IsTorsion'.exists_isTorsionBy_of_finite (M := Q)
-      fun q ↦ (hX (x := q.val)).imp fun _ hc ↦ Subtype.ext hc
-    -- On `Q`, killed by `fⁿ`, the map `q ↦ 1 ⊗ q` is injective.
-    have hQ' := tensorProduct_mk_bijective_of_isTorsionBySet (S := R') (hq n)
-      (Module.isTorsionBySet_span_singleton_iff (f ^ n) |>.mpr hn)
-    have h0 : (1 : R') ⊗ₜ[R] Submodule.inclusion hxQ
-        ⟨x, Submodule.mem_span_singleton_self x⟩ = 0 := by
-      simpa using congr(TensorProduct.comm R Q R' $hQ0)
-    simpa using congr(Subtype.val $((injective_iff_map_eq_zero _).mp hQ'.1 _ h0))
-  · induction t using TensorProduct.inductionOn with
-    | tmul r' x =>
-      -- Write `r' = a + b f'ⁿ` with `a ∈ R`, where `fⁿ x = 0`.
-      obtain ⟨n, hn⟩ := (Submodule.isTorsion'_powers_iff f).mp hX x
-      obtain ⟨a, ha⟩ := (bijective_quotientMap_iff.mp (hq n)).1 r'
-      obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.mp ha
-      refine ⟨a • x, ?_⟩
-      rw [mk_apply, ← smul_tmul, ← Algebra.algebraMap_eq_smul_one, eq_add_of_sub_eq' hb.symm,
-        add_tmul, ← map_pow, mul_comm b, ← Algebra.smul_def, smul_tmul, hn, tmul_zero, add_zero]
-    | add t₁ t₂ h₁ h₂ =>
-      obtain ⟨x₁, rfl⟩ := h₁
-      obtain ⟨x₂, rfl⟩ := h₂
-      exact ⟨x₁ + x₂, map_add _ _ _⟩
 
 variable {R₂ : Type*} [CommRing R₂] [Algebra R R₂] [IsLocalization.Away f R₂]
 
