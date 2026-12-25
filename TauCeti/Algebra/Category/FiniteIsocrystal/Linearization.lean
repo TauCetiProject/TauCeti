@@ -137,6 +137,8 @@ modules. Its inverse keeps the underlying vector space and the semilinear Froben
       map f := ofHom f.hom.hom.f.hom (FrobeniusModuleCat.map_frobenius f.hom) }
   unitIso := NatIso.ofComponents
     (fun D ↦ isoMk (LinearEquiv.refl K D) fun x ↦ by
+      -- The inverse functor keeps the semilinear Frobenius by definition, so the Frobenius of the
+      -- image of `D` is that of its linearization, and `LinearEquiv.refl` acts as the identity.
       exact (DFunLike.congr_fun D.toFrobeniusModuleCat_frobenius x).symm)
     fun f ↦ by
       -- Both composites have the underlying map `f.hom`, since the unit is the identity.
@@ -147,8 +149,13 @@ modules. Its inverse keeps the underlying vector space and the semilinear Froben
   counitIso := NatIso.ofComponents
     (fun M ↦ ObjectProperty.isoMk _
       (FrobeniusModuleCat.isoMkOfFrobenius (Iso.refl M.obj.carrier) fun x ↦ by
+        -- The inverse object has the Frobenius `M.obj.frobenius` by definition, and the identity
+        -- isomorphism acts as the identity on both sides.
         exact DFunLike.congr_fun (toFrobeniusModuleCat_frobenius _) x))
     fun f ↦ by
+      -- By `ObjectProperty.FullSubcategory.comp_hom`, which holds by `rfl`, `.hom` of a composite
+      -- is the composite in `FrobeniusModuleCat`. The inverse functor sends `f` by definition to
+      -- the morphism with underlying map `f.hom.hom.f`.
       exact ObjectProperty.hom_ext _ (FrobeniusModuleCat.isoMkOfFrobenius_hom_naturality
         _ _ _ _ _ _
         ((Category.comp_id _).trans ((linearizationFunctor_map_hom_f σ _).trans

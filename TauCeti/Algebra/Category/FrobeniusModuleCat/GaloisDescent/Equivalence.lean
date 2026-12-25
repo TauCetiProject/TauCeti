@@ -204,9 +204,13 @@ invariant submodule with the restricted operator. -/
     (fun M ↦ GaloisDescentCat.isoMk (M.data.descendIso h)
       (M.data.isEquivariant_descendIso_hom h hτ))
     fun {M N} f ↦ by
+      -- The two sides have the underlying morphisms of `descendIso_hom_naturality` by the lemmas
+      -- `comp_hom`, `isoMk_hom_hom`, `extendScalarsFunctor_map_hom` and `descendFunctor_map`, which
+      -- all hold by definition.
       exact GaloisDescentCat.hom_ext
         (M.data.descendIso_hom_naturality h N.data f.hom f.isEquivariant)
   functor_unitIso_comp V := by
+    -- The same unfoldings give the underlying morphism of the triangle identity.
     exact GaloisDescentCat.hom_ext
       (extendScalars_map_descendOfExtendScalarsIso_hom_comp_descendIso_hom h hτ V)
 
