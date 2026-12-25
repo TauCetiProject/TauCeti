@@ -310,7 +310,7 @@ private theorem norm_coordinateDeriv_coordSub_le {z x : CoordinateSpace n} {r : 
 derivatives at `x` are bounded by `B s` keeps the symbol estimates of `a` at `(x, ξ)`. -/
 private theorem norm_mixedDeriv_comp_le_of_coefficient_eq {b : Symbol n W W 0}
     {f : CoordinateSpace n → W →L[ℂ] W} (hbf : ∀ p, b.coefficient p = f p.1) (a : Symbol n V W m)
-    {x ξ : CoordinateSpace n} {B : List (Fin n) → ℝ} (hB0 : ∀ s, 0 ≤ B s)
+    {x ξ : CoordinateSpace n} {B : List (Fin n) → ℝ}
     (hB : ∀ s, ‖coordinateDeriv s f x‖ ≤ B s) {D : List (Fin n) → List (Fin n) → ℝ}
     (hD : ∀ s t, ‖mixedDeriv s t a.coefficient x ξ‖ ≤ D s t * (1 + ‖ξ‖ ^ 2) ^ ((m - t.length) / 2))
     (α β : List (Fin n)) :
@@ -324,7 +324,7 @@ private theorem norm_mixedDeriv_comp_le_of_coefficient_eq {b : Symbol n W W 0}
     · rw [funext hbf, mixedDeriv_nil_comp_fst f]
       simpa using hB s
     · rw [funext hbf, mixedDeriv_comp_fst f s ht, norm_zero]
-      exact mul_nonneg (hB0 s) (by positivity)
+      exact mul_nonneg ((norm_nonneg _).trans (hB s)) (by positivity)
   rw [funext (coefficient_comp b a)]
   refine (norm_mixedDeriv_comp_le (m' := 0) (C := fun s _ ↦ B s) b.contDiff_coefficient
     a.contDiff_coefficient hC hD α β).trans ?_
@@ -343,8 +343,7 @@ theorem IsBallFamily.comp_coordSubSymbol (hc : IsBallFamily z r c) (j : Fin n) :
   rcases le_or_gt (dist x (z i)) r with hx | hx
   · exact norm_mixedDeriv_comp_le_of_coefficient_eq (b := coordSubSymbol (z i) j)
       (f := fun y ↦ (y - z i) j • ContinuousLinearMap.id ℂ W) (coefficient_coordSubSymbol (z i) j)
-      (c i) (fun _ ↦ zero_le_one.trans (le_max_right _ _)) (norm_coordinateDeriv_coordSub_le hx j)
-      (fun s t ↦ hD s t i x ξ) α β
+      (c i) (norm_coordinateDeriv_coordSub_le hx j) (fun s t ↦ hD s t i x ξ) α β
   · rw [funext (coefficient_comp (coordSubSymbol (z i) j) (c i)), mixedDeriv_eq_zero_of_eventually
       (by filter_upwards [hc.eventually_eq_zero i hx] with y hy ξ'; simp [hy ξ']) α β ξ, norm_zero]
     positivity
@@ -385,7 +384,7 @@ theorem isBallFamily_smulLeft (z : ι → CoordinateSpace n) (r : ℝ)
     simp [ContinuousLinearMap.smul_comp]
   simpa only [hc, zero_add] using norm_mixedDeriv_comp_le_of_coefficient_eq
     (f := fun y ↦ L (φ i y)) (B := fun s ↦ max (B s.length) 0) (fun p ↦ by simp [L]) a
-    (fun _ ↦ le_max_right _ _) hf (fun s t ↦ hD s t x ξ) α β
+    hf (fun s t ↦ hD s t x ξ) α β
 
 end BallFamily
 

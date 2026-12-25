@@ -71,6 +71,7 @@ nonzero bounded function into a normed additive group attains a peak (`TauCeti.e
 * `TauCeti.eNorm_sub_le_eNorm_sub_add_eNorm_sub` -- the triangle inequality for the extended norm.
 * `TauCeti.mem_eball_iff_eNorm` -- `b ∈ eball a r ↔ ‖b - a‖ₑ < r`.
 * `TauCeti.eNorm_lt_ofReal_iff` -- `‖x‖ₑ < ENNReal.ofReal r ↔ ‖x‖ < r`.
+* `TauCeti.ofReal_lt_eNorm_iff` -- `ENNReal.ofReal r < ‖x‖ₑ ↔ r < ‖x‖` for `0 ≤ r`.
 * `TauCeti.coe_le_ofReal_div_eNorm_iff` -- `r ≤ ENNReal.ofReal g / ‖ψ‖ₑ ↔ r * ‖ψ‖ ≤ g` for
   `g > 0`.
 * `TauCeti.eNorm_mul_eNorm_le_coe_iff` -- `‖a‖ₑ * ‖b‖ₑ ≤ C ↔ ‖a‖ * ‖b‖ ≤ C` for `C : ℝ≥0`.
@@ -184,6 +185,12 @@ theorem mem_eball_iff_eNorm {E : Type*} [SeminormedAddCommGroup E] {a b : E} {r 
 theorem eNorm_lt_ofReal_iff {E : Type*} [SeminormedAddGroup E] {x : E} {r : ℝ} :
     ‖x‖ₑ < ENNReal.ofReal r ↔ ‖x‖ < r := by
   simpa using edist_lt_ofReal (x := x) (y := 0)
+
+/-- A nonnegative threshold is below the extended norm exactly when it is below the norm. -/
+@[simp]
+theorem ofReal_lt_eNorm_iff {E : Type*} [SeminormedAddGroup E] {x : E} {r : ℝ} (hr : 0 ≤ r) :
+    ENNReal.ofReal r < ‖x‖ₑ ↔ r < ‖x‖ := by
+  rw [← ofReal_norm, ENNReal.ofReal_lt_ofReal_iff_of_nonneg hr]
 
 /-- For `g > 0`, a radius `r` is at most `ENNReal.ofReal g / ‖ψ‖ₑ` exactly when `r * ‖ψ‖ ≤ g`;
 a vector `ψ` of norm zero gives the bound `⊤`. -/

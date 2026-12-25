@@ -9,16 +9,21 @@ public import TauCeti.Analysis.InnerProductSpace.Euclidean.LastCoordinate
 public import TauCeti.Analysis.PDE.GreenFunction.HalfSpace.Basic
 import TauCeti.Analysis.InnerProductSpace.OrthogonalLast
 import TauCeti.Analysis.PDE.PoissonIntegral.HalfSpace
+import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # The Euclidean Poisson kernel on `ℝⁿ`
 
 The **Euclidean Poisson kernel** on `ℝⁿ` at height `t` is
 `P_t(x) = Γ((n + 1) / 2) / π ^ ((n + 1) / 2) · t / (t ^ 2 + ‖x‖ ^ 2) ^ ((n + 1) / 2)`.
+If `t ≥ 0` and `|y - x| ≤ α t`, then `P_t(y - z) ≤ (1 + α)ⁿ⁺¹ P_t(x - z)`
+(`TauCeti.euclideanPoissonKernel_sub_le_mul_of_dist_le`).
 In coordinates `(x, t) ∈ ℝⁿ × ℝ ≃ ℝⁿ⁺¹`, `P_t(x - y)` is the `(n + 1)`-dimensional half-space
 Poisson kernel `TauCeti.halfSpacePoissonKernel (n + 1)` with inward normal `eₙ`. Transporting
 `TauCeti.integral_halfSpacePoissonKernel` along `OrthonormalBasis.orthogonalLast` gives unit mass
-`∫ P_t = 1` for `t > 0`, from which integrability follows for all `t`.
+`∫ P_t = 1` for `t > 0`, from which integrability follows for all `t`. For `t > 0`, the integral of
+`z ↦ P_t(x - z)` over `B(x, t r)` is `∫_{B(0, r)} P_1`, which does not depend on `t` or `x`
+(`TauCeti.setIntegral_ball_euclideanPoissonKernel_sub`).
 
 ## References
 
@@ -32,7 +37,7 @@ noncomputable section
 
 namespace TauCeti
 
-open MeasureTheory Real
+open MeasureTheory Metric Real
 
 open scoped RealInnerProductSpace
 
@@ -138,16 +143,41 @@ theorem euclideanPoissonKernel_eq_halfSpacePoissonKernel (t : ℝ)
       halfSpacePoissonKernel (n + 1) ⟨EuclideanSpace.single (Fin.last n) 1, by simp⟩
         (EuclideanSpace.snocLinearIsometryEquiv n (WithLp.toLp 2 (t, x)))
         (EuclideanSpace.snocLinearIsometryEquiv n (WithLp.toLp 2 (0, y))) := by
-  have hinner : ⟪EuclideanSpace.single (Fin.last n) (1 : ℝ),
-      EuclideanSpace.snocLinearIsometryEquiv n (WithLp.toLp 2 (t, x))⟫ = t := by
-    rw [EuclideanSpace.inner_single_left, EuclideanSpace.snocLinearIsometryEquiv_apply_last]
-    simp
   have hnorm : ‖EuclideanSpace.snocLinearIsometryEquiv n (WithLp.toLp 2 (0, y)) -
       EuclideanSpace.snocLinearIsometryEquiv n (WithLp.toLp 2 (t, x))‖ ^ 2 =
         t ^ 2 + ‖x - y‖ ^ 2 := by
     rw [← map_sub, LinearIsometryEquiv.norm_map, WithLp.prod_norm_sq_eq_of_L2]
     simp [norm_sub_rev]
-  exact (halfSpacePoissonKernel_eq_euclideanPoissonKernel hinner hnorm).symm
+  exact (halfSpacePoissonKernel_eq_euclideanPoissonKernel
+    (EuclideanSpace.inner_single_last_snocLinearIsometryEquiv (WithLp.toLp 2 (t, x))) hnorm).symm
+
+/-- **Comparison of Euclidean Poisson kernels.** If `t ≥ 0` and `|y - x| ≤ α t`, then
+`P_t(y - z) ≤ (1 + α)ⁿ⁺¹ P_t(x - z)` for every `z`. -/
+theorem euclideanPoissonKernel_sub_le_mul_of_dist_le {α t : ℝ} (ht : 0 ≤ t)
+    {x y : EuclideanSpace ℝ (Fin n)} (h : dist y x ≤ α * t) (z : EuclideanSpace ℝ (Fin n)) :
+    euclideanPoissonKernel t (y - z) ≤ (1 + α) ^ (n + 1) * euclideanPoissonKernel t (x - z) := by
+  rcases ht.eq_or_lt with rfl | ht
+  · simp
+  have hα : 0 ≤ α := (mul_nonneg_iff_of_pos_right ht).1 (dist_nonneg.trans h)
+  -- The poles `(t, y)`, `(t, x)` are at distance `|y - x|`, and `(0, z)`, `(t, y)` at least `t`.
+  have hpole : ‖WithLp.toLp 2 (t, y) - WithLp.toLp 2 (t, x)‖ = dist y x := by
+    rw [← WithLp.toLp_sub, Prod.mk_sub_mk, sub_self, WithLp.norm_toLp_snd, dist_eq_norm]
+  have hheight : t ≤ ‖WithLp.toLp 2 ((0 : ℝ), z) - WithLp.toLp 2 (t, y)‖ := by
+    simpa [abs_of_pos ht] using
+      WithLp.norm_fst_le ℝ (WithLp.toLp 2 ((0 : ℝ), z) - WithLp.toLp 2 (t, y))
+  have hcomp := halfSpacePoissonKernel_le_mul (n := n + 1)
+    ⟨EuclideanSpace.single (Fin.last n) 1, by simp⟩ (A := 1 + α)
+    (EuclideanSpace.inner_single_last_snocLinearIsometryEquiv (WithLp.toLp 2 ((0 : ℝ), z)))
+    (by rw [EuclideanSpace.inner_single_last_snocLinearIsometryEquiv (WithLp.toLp 2 (t, y))]
+        exact ht.le)
+    (by rw [EuclideanSpace.inner_single_last_snocLinearIsometryEquiv (WithLp.toLp 2 (t, x))]
+        exact ht)
+    (by
+      rw [← map_sub, ← map_sub, LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map]
+      linarith [norm_sub_le_norm_sub_add_norm_sub (WithLp.toLp 2 ((0 : ℝ), z))
+        (WithLp.toLp 2 (t, y)) (WithLp.toLp 2 (t, x)), mul_le_mul_of_nonneg_left hheight hα])
+  simpa only [EuclideanSpace.inner_single_last_snocLinearIsometryEquiv, WithLp.toLp_fst,
+    div_self ht.ne', one_mul, ← euclideanPoissonKernel_eq_halfSpacePoissonKernel] using hcomp
 
 /-- For every `t > 0`, the Euclidean Poisson kernel has total mass `1`. -/
 @[simp]
@@ -183,5 +213,20 @@ theorem integrable_euclideanPoissonKernel (t : ℝ) :
         (by rw [integral_euclideanPoissonKernel (neg_pos.2 ht)]; exact one_ne_zero)).neg
   · simp [funext euclideanPoissonKernel_zero_left]
   · exact Integrable.of_integral_ne_zero (by simp [integral_euclideanPoissonKernel ht])
+
+/-- For every height `t > 0`, center `x` and real `r`, the integral of `z ↦ P_t(x - z)` over the
+ball `B(x, t r)` is the integral of `P_1` over the ball `B(0, r)`. -/
+theorem setIntegral_ball_euclideanPoissonKernel_sub {t : ℝ} (ht : 0 < t)
+    (x : EuclideanSpace ℝ (Fin n)) (r : ℝ) :
+    ∫ z in ball x (t * r), euclideanPoissonKernel t (x - z) =
+      ∫ w in ball (0 : EuclideanSpace ℝ (Fin n)) r, euclideanPoissonKernel 1 w := by
+  have hscale (w : EuclideanSpace ℝ (Fin n)) :
+      euclideanPoissonKernel t (x - (x + t • w)) = (t ^ n)⁻¹ * euclideanPoissonKernel 1 w := by
+    rw [sub_add_cancel_left, euclideanPoissonKernel_neg_right,
+      euclideanPoissonKernel_eq_inv_pow_mul_inv_smul ht, inv_smul_smul₀ ht.ne']
+  have h := Measure.setIntegral_ball_comp_add_smul volume
+    (fun z => euclideanPoissonKernel t (x - z)) x ht r
+  simp only [hscale, integral_const_mul, finrank_euclideanSpace_fin, smul_eq_mul] at h
+  exact (mul_left_cancel₀ (inv_ne_zero (pow_ne_zero n ht.ne')) h).symm
 
 end TauCeti

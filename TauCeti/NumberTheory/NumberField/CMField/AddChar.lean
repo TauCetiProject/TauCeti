@@ -35,6 +35,8 @@ For `β` in the maximal real subfield `E⁺`, the character `z ↦ ψ(zβ/2)` of
 * `TauCeti.GlobalNumberFields.finiteAdeleAddChar_eq_one_of_mem_skewAdjoint` and
   `TauCeti.GlobalNumberFields.infiniteAdeleAddChar_eq_one_of_mem_skewAdjoint`: triviality on
   skew-adjoint adeles.
+* `TauCeti.GlobalNumberFields.finiteAdeleAddChar_inv_two_smul_add_star`: `ψ_f` only sees the
+  self-adjoint part, `ψ_f((x + conj x) / 2) = ψ_f(x)`.
 * `TauCeti.GlobalNumberFields.adeleAddChar_matrixProdTracePairing_conjTranspose`: `ψ(tr(T M*))` is
   `ψ(tr(T* M))` for a matrix `T` over `E` and an adelic matrix `M`.
 * `TauCeti.selfAdjointAdeleAddChar`: the character `z ↦ ψ(zβ/2)` of the self-adjoint adeles.
@@ -68,6 +70,13 @@ theorem finiteAdeleAddChar_eq_one_of_mem_skewAdjoint {a : 𝔸ᶠ[E]} (ha : a �
     finiteAdeleAddChar E a = 1 :=
   letI : Invertible (2 : E) := invertibleOfNonzero two_ne_zero
   AddChar.map_eq_one_of_mem_skewAdjoint E _ finiteAdeleAddChar_star ha
+
+/-- The standard character `ψ_f` of the finite adeles of a CM field only sees the self-adjoint part:
+`ψ_f((x + conj x) / 2) = ψ_f(x)`. -/
+theorem finiteAdeleAddChar_inv_two_smul_add_star (x : 𝔸ᶠ[E]) :
+    finiteAdeleAddChar E ((2 : E)⁻¹ • (x + star x)) = finiteAdeleAddChar E x :=
+  letI : Invertible (2 : E) := invertibleOfNonzero two_ne_zero
+  AddChar.map_invOf_two_smul_add_star E _ finiteAdeleAddChar_star x
 
 /-- The trace of the infinite adeles of a CM field is invariant under conjugation. -/
 @[simp]

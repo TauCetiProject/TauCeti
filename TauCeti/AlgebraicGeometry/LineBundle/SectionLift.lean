@@ -201,9 +201,7 @@ theorem exists_isSectionLift_tensorObj {N : X.Modules} {N' : X'.Modules}
   simp only [Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.μIso_inv, tensorIso_hom,
     Scheme.Modules.Hom.comp_app, CategoryTheory.comp_apply]
   -- Pull-back of sections is multiplicative, and `a ⊗ b` acts factorwise on products.
-  rw [δ_app_pullbackSectionsLE_tmulRight, tensorHom_def]
-  simp only [Scheme.Modules.Hom.comp_app, CategoryTheory.comp_apply]
-  rw [Scheme.Modules.whiskerRight_app_tmulRight, Scheme.Modules.whiskerLeft_app_tmulRight, ha, hb]
+  rw [δ_app_pullbackSectionsLE_tmulRight, Scheme.Modules.tensorHom_app_tmulRight, ha, hb]
 
 /-- A lift of `f` followed by the map on global sections of an isomorphism of the target sheaf is
 a lift of `f`. -/

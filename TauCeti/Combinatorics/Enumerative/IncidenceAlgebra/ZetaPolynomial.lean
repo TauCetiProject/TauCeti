@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Order.KrullDimension
 public import Mathlib.RingTheory.Binomial
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MobiusChains
+public import TauCeti.Order.Chain
 import Mathlib.Algebra.Polynomial.Coeff
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.RingTheory.PowerSeries.Binomial
 import Mathlib.RingTheory.PowerSeries.Trunc
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
@@ -62,14 +64,25 @@ The coefficients `(-m choose k)` are those of the binomial series
 * `IncidenceAlgebra.isUnit_two_sub_zeta`, `IncidenceAlgebra.inverse_two_sub_zeta_apply`: over any
   ring `2 - ζ` is a unit, and `(2 - ζ)⁻¹(a, b)` is the number of all chains from `a` to `b`.
 * `IncidenceAlgebra.zeta_pow_apply`: `ζ^m(a, b)` is the number of `m`-step multichains.
+* `TauCeti.sum_sum_numChains`: in a finite partial order, the numbers of chains of length `k` from
+  `a` to `b` add up to the number `TauCeti.chainCount P (k + 1)` of chains with `k + 1` elements.
+* `TauCeti.sum_sum_numMultichains`: in a finite preorder, the numbers of `m`-step multichains from
+  `a` to `b` add up to the number of monotone maps `Fin (m + 1) → P`.
 * `TauCeti.eval_natCast_zetaPoly`: `Z(a, b; m) = ζ^m(a, b)`, and
   `TauCeti.eval_natCast_zetaPoly_eq_numMultichains`: `Z(a, b; m)` counts `m`-step multichains.
 * `TauCeti.eval_neg_natCast_zetaPoly`: `Z(a, b; -m) = μ^m(a, b)`.
+* `TauCeti.eval_intCast_zetaPoly`: `Z(a, b; n) = ζ^n(a, b)` for every integer `n`.
 
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.6, Proposition 3.8.5 and
   §3.12, Proposition 3.12.1.
+* Counting multichains and chains by their two ends (`TauCeti.sum_sum_numMultichains`,
+  `TauCeti.sum_sum_numChains`) is adapted from `card_filter_eq_sum_natCard`, and the statement of
+  `TauCeti.eval_intCast_zetaPoly` from `eval_zetaPolynomial_eq_zetaUnit_zpow`, both in
+  `EnumerativeCombinatorics/IncidenceAlgebra/ZetaPolynomial.lean` of
+  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics) by
+  Colin Defant (Apache-2.0), commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`.
 -/
 
 public section
@@ -156,6 +169,44 @@ theorem sum_range_numChains {a b : P} {N : ℕ} (hN : #(Icc a b) ≤ N) :
     simp only [mem_coe, mem_range]
     omega
 
+/-- The chains with `k + 1` elements, counted by their least and greatest elements: they are the
+chains of length `k` between two elements of the poset. -/
+theorem sum_sum_numChains [Fintype P] (k : ℕ) :
+    ∑ a : P, ∑ b : P, numChains k a b = chainCount P (k + 1) := by
+  classical
+  have hmem {a b : P} {C : Finset P} : C ∈ chainsBetween a b ↔
+      IsChain (· ≤ ·) (C : Set P) ∧ IsLeast (C : Set P) a ∧ IsGreatest (C : Set P) b := by
+    simp only [mem_chainsBetween, IsLeast, IsGreatest, mem_lowerBounds, mem_upperBounds, mem_coe,
+      subset_iff, mem_Icc]
+    grind
+  let IsEnds (x : P × P) (C : Finset P) : Prop :=
+    IsLeast (C : Set P) x.1 ∧ IsGreatest (C : Set P) x.2
+  let chains : Finset (Finset P) := {C | IsChain (· ≤ ·) (C : Set P) ∧ #C = k + 1}
+  calc ∑ a : P, ∑ b : P, numChains k a b
+      = ∑ x : P × P, #{C ∈ chains | IsEnds x C} := by
+        rw [Fintype.sum_prod_type]
+        refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_
+        rw [numChains_def]
+        congr 1
+        ext C
+        simp only [chains, IsEnds, mem_filter, hmem, mem_univ, true_and]
+        tauto
+    _ = ∑ C ∈ chains, #{x : P × P | IsEnds x C} :=
+        (sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow _).symm
+    _ = #chains := by
+        rw [card_eq_sum_ones]
+        refine sum_congr rfl fun C hC => ?_
+        obtain ⟨hchain, hcard⟩ := (mem_filter.1 hC).2
+        have hne : (C : Set P).Nonempty := coe_nonempty.2 (card_pos.1 (by omega))
+        obtain ⟨a, ha⟩ := hchain.exists_isLeast C.finite_toSet hne
+        obtain ⟨b, hb⟩ := hchain.exists_isGreatest C.finite_toSet hne
+        refine card_eq_one.2 ⟨(a, b), ?_⟩
+        ext x
+        simp only [IsEnds, mem_filter, mem_univ, true_and, mem_singleton, Prod.ext_iff]
+        exact ⟨fun h => ⟨h.1.unique ha, h.2.unique hb⟩, fun h => ⟨h.1 ▸ ha, h.2 ▸ hb⟩⟩
+    _ = chainCount P (k + 1) := by
+        rw [chainCount_def, Nat.card_eq_fintype_card, Fintype.card_subtype]
+
 end NumChains
 
 section NumMultichains
@@ -214,6 +265,19 @@ theorem numMultichains_eq_zero_of_not_le {m : ℕ} {a b : P} (hab : ¬a ≤ b) :
   obtain ⟨t, hmono, h0, hlast⟩ := t
   rw [← h0, ← hlast]
   exact hmono (Fin.zero_le _)
+
+/-- The multichains with `m` steps in a finite preorder, that is, the monotone maps
+`Fin (m + 1) → P`, counted by their two ends. -/
+theorem sum_sum_numMultichains [Fintype P] (m : ℕ) :
+    ∑ a : P, ∑ b : P, numMultichains m a b = Nat.card {t : Fin (m + 1) → P // Monotone t} := by
+  let ends (t : {t : Fin (m + 1) → P // Monotone t}) : P × P :=
+    (t.val 0, t.val (Fin.last m))
+  rw [← Nat.card_congr (Equiv.sigmaFiberEquiv ends), Nat.card_sigma, Fintype.sum_prod_type]
+  refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_
+  rw [numMultichains_def]
+  exact Nat.card_congr <| (Equiv.subtypeSubtypeEquivSubtypeInter Monotone
+    fun t : Fin (m + 1) → P => t 0 = a ∧ t (Fin.last m) = b).symm.trans
+      (Equiv.subtypeEquivRight fun t => by simp [ends])
 
 /-- The `(m + 1)`-step multichains from `a` to `b` whose entry after `a` is `x` are the `m`-step
 multichains from `x` to `b` with `a` prepended. -/
@@ -463,5 +527,18 @@ theorem eval_neg_natCast_zetaPoly (m : ℕ) (a b : P) :
         rw [IncidenceAlgebra.mul_apply, IncidenceAlgebra.mul_apply]
         exact sum_congr rfl fun x hx => by rw [key hx]
     _ = _ := by rw [mul_one]
+
+/-- *Values of the zeta polynomial at the integers*: `Z(a, b; n) = ζ^n(a, b)` for every integer
+`n`. Here `u` is the zeta function as a unit of the incidence algebra; its inverse is the Möbius
+function. -/
+theorem eval_intCast_zetaPoly {u : (IncidenceAlgebra ℚ P)ˣ}
+    (hu : (u : IncidenceAlgebra ℚ P) = zeta ℚ) (n : ℤ) (a b : P) :
+    (zetaPoly a b).eval (n : ℚ) = (u ^ n).val a b := by
+  obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg
+  · rw [Int.cast_natCast, eval_natCast_zetaPoly, zpow_natCast, Units.val_pow_eq_pow_val, hu]
+  · have hinv : u⁻¹.val = mu ℚ :=
+      Units.inv_eq_of_mul_eq_one_right (by rw [hu, zeta_mul_mu])
+    rw [Int.cast_neg, Int.cast_natCast, eval_neg_natCast_zetaPoly, zpow_neg, zpow_natCast,
+      ← inv_pow, Units.val_pow_eq_pow_val, hinv]
 
 end TauCeti

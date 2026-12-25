@@ -53,6 +53,9 @@ trivialize its twisting sheaves.
 * `CategoryTheory.CommMon.pullback_relativeProjCover_f_mk_relativeProjTwistingSheaf`: the
   pullback of the class of `𝒪(n)` to the chart over an affine open `U` is the class of the
   twisting sheaf `𝒪(n)` of `Proj (⨁ n, Γ(Aₙ, U))`.
+* `CategoryTheory.CommMon.pullbackRelativeProjTwistingSheafIso_hom_app_pullbackSections`: the
+  isomorphism from the pullback of `𝒪(n)` to that twisting sheaf sends the pullback of a section to
+  its component on the chart.
 * `CategoryTheory.CommMon.bijective_twistingSheafMap_app_restrictGradedSections`: the map of
   twisting sheaves along a transition map of the charts of the relative `Proj` is bijective on
   sections over the locus where `f` is invertible.
@@ -246,6 +249,20 @@ theorem pullbackRelativeProjTwistingSheafIso_hom (n : ℤ) (U : X.AffineZariskiS
     (Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_symm_heq (hX := rfl) (hY := rfl)
       (hf := .rfl) (hM := heq_of_eq (A.relativeProjTwistingSheaf_def n).symm) (hN := .rfl)
       (hx := .rfl)))
+
+/-- On the pullback of a section `s` of `𝒪(n)` to a chart of the relative `Proj`, the pullback
+comparison is the component of `s` on that chart. -/
+@[simp]
+theorem pullbackRelativeProjTwistingSheafIso_hom_app_pullbackSections (n : ℤ)
+    (U : X.AffineZariskiSite) (W : A.relativeProj.Opens)
+    (s : Γ(A.relativeProjTwistingSheaf n, W)) :
+    (A.pullbackRelativeProjTwistingSheafIso n U).hom.app (A.relativeProjCover.f U ⁻¹ᵁ W)
+        ((A.relativeProjCover.f U).pullbackSections (A.relativeProjTwistingSheaf n) W s) =
+      ((A.relativeProjTwistingSheafGlueData n).π U).app W s := by
+  rw [pullbackRelativeProjTwistingSheafIso_hom, ← Scheme.Hom.pullbackSectionsLE_self]
+  -- the restriction along `homOfLE le_rfl` that remains is the identity
+  exact (Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_symm_app_pullbackSectionsLE
+    _ _ W _ le_rfl s).trans (Functor.map_id_apply ..)
 
 /-- The projection of `𝒪(n)` to a chart of the relative `Proj` is adjoint to an
 isomorphism from its pullback to the twisting sheaf of that chart. -/

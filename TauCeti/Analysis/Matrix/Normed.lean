@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Instances.Matrix
+import Mathlib.Analysis.Analytic.Linear
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.Topology.UniformSpace.Matrix
@@ -60,6 +62,8 @@ absolute row sum, the maximum norm of `|A| *ᵥ 1`.
   units, for the entrywise topology.
 * `Matrix.ofContinuousLinearEquiv`: `Matrix.of` as a continuous linear equivalence from entry
   functions to matrices with the topology of the `L∞` operator norm.
+* `Matrix.analyticAt_apply_apply`: each entry of a matrix is an analytic function of the matrix, for
+  the `L∞` operator norm.
 * `Matrix.norm_mul_apply_le_of_le`: entrywise bounds on a matrix product.
 * `Matrix.norm_mul_le_card_mul_norm`, `Matrix.norm_mul_le_two_mul_norm`: entrywise norm bounds on
   products, with a factor given by the inner dimension.
@@ -315,6 +319,15 @@ theorem coe_ofContinuousLinearEquiv_symm :
   (rfl)
 
 end
+
+open scoped Norms.Operator in
+/-- Each entry `N ↦ N i j` of a matrix is an analytic function of the matrix, for the `L∞` operator
+norm. -/
+theorem analyticAt_apply_apply {𝕜 F m n : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [Fintype m] [Fintype n] (i : m) (j : n)
+    (M : Matrix m n F) : AnalyticAt 𝕜 (fun N : Matrix m n F ↦ N i j) M :=
+  (((ContinuousLinearMap.proj (R := 𝕜) j).comp (ContinuousLinearMap.proj i)).comp
+    (ofContinuousLinearEquiv 𝕜).symm.toContinuousLinearMap).analyticAt M
 
 section
 

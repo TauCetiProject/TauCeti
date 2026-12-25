@@ -54,6 +54,8 @@ upper unitriangular matrices are of this form, with `𝔲` its Lie algebra.
   logarithm.
 * `IsNilpotent.continuousOn_exp`, `IsNilpotent.continuousOn_log`: continuity on the elements
   satisfying a fixed nilpotency bound.
+* `IsNilpotent.continuous_exp_smul_apply`: for a nilpotent endomorphism `N` of a topological module,
+  the one-parameter family `x ↦ exp (x • N)` is continuous in each vector.
 * `IsNilpotent.analyticOn_exp`, `IsNilpotent.analyticOn_log`: analyticity there, in a normed
   algebra.
 * `IsNilpotent.expImageHomeomorph`: the exponential is a homeomorphism from a set with a common
@@ -122,6 +124,25 @@ theorem continuousOn_exp (n : ℕ) : ContinuousOn (exp : A → A) {a | a ^ n = 0
     simp_rw [Algebra.smul_def]
     fun_prop
   exact h.continuousOn.congr fun _ ha => exp_eq_sum ha
+
+/-- Let `N` be a nilpotent endomorphism of a topological module `V` over `E`. For each vector `v`,
+the map `x ↦ exp (x • N) v` is continuous, since it is a polynomial in `x`. -/
+theorem continuous_exp_smul_apply {E V : Type*} [CommRing E]
+    [TopologicalSpace E] [AddCommGroup V] [Module E V] [Module ℚ V] [TopologicalSpace V]
+    [ContinuousAdd V] [ContinuousSMul E V] {N : Module.End E V}
+    (hN : IsNilpotent N) (v : V) : Continuous fun x : E ↦ exp (x • N) v := by
+  let : Algebra ℚ (Module.End E V) := .ofModule smul_mul_assoc mul_smul_comm
+  obtain ⟨n, hn⟩ := hN
+  -- Multiplication on `E` need not be continuous, so treat `x ^ i • w` as an iterated action.
+  have hpow (i : ℕ) (w : V) : Continuous fun x : E ↦ x ^ i • w := by
+    induction i with
+    | zero => simpa using continuous_const
+    | succ i ih =>
+      simp only [pow_succ', mul_smul]
+      exact continuous_id.smul ih
+  simp only [TauCeti.exp_smul_eq_sum_smul_dividedPower hn, LinearMap.sum_apply,
+    LinearMap.smul_apply]
+  exact continuous_finsetSum _ fun i _ ↦ hpow i _
 
 /-- The finite logarithm is continuous on the elements `u` with `(u - 1) ^ n = 0` for a fixed
 `n`. -/

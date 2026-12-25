@@ -7,19 +7,20 @@ module
 
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.TensorProduct.Finite
+import Mathlib.LinearAlgebra.DirectSum.Finsupp
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
-import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Finiteness.Cardinality
+import Mathlib.RingTheory.Finiteness.Finsupp
 import Mathlib.RingTheory.TensorProduct.Free
 
 /-!
 # Finiteness of tensor products over a larger scalar ring
 
-Let `S` be an `R`-algebra, `M` a finite `S`-module and `N` a finite `R`-module. Then `M ⊗[R] N`,
-with `S` acting through `M`, is a finite `S`-module. This is the finiteness counterpart of
-Mathlib's `Module.Free.tensor`; Mathlib's `Module.Finite.tensorProduct` is the case `S = R` and
-`Module.Finite.base_change` the case `M = S`.
+Let `S` be a possibly noncommutative `R`-algebra, `M` a finite `S`-module and `N` a finite
+`R`-module. Then `M ⊗[R] N`, with `S` acting through `M`, is a finite `S`-module. This is the
+finiteness counterpart of Mathlib's `Module.Free.tensor`; Mathlib's `Module.Finite.tensorProduct`
+is the case `S = R` and `Module.Finite.base_change` the case `M = S`.
 
 Conversely, tensoring with a nonzero free module reflects finiteness: a coordinate functional of
 such a module is onto the scalars, so it exhibits `M` as a quotient of the tensor product.
@@ -40,15 +41,18 @@ open TensorProduct
 
 namespace Module.Finite
 
-variable {R S M N : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] [AddCommMonoid M]
+variable {R S M N : Type*} [CommSemiring R] [Semiring S] [Algebra R S] [AddCommMonoid M]
   [Module R M] [Module S M] [IsScalarTower R S M] [AddCommMonoid N] [Module R N]
 
 /-- The tensor product of a finite `S`-module with a finite `R`-module is a finite `S`-module. -/
 instance tensor [Module.Finite S M] [Module.Finite R N] : Module.Finite S (M ⊗[R] N) := by
   obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R N
-  exact .of_surjective ((AlgebraTensorModule.lTensor S M f) ∘ₗ
-    (TensorProduct.piScalarRight R S M (Fin n)).symm.toLinearMap)
-    ((LinearMap.lTensor_surjective M hf).comp (LinearEquiv.surjective _))
+  have : Module.Finite S (M ⊗[R] (Fin n →₀ R)) :=
+    .equiv (TensorProduct.finsuppScalarRight R S M (Fin n)).symm
+  exact .of_surjective
+    (AlgebraTensorModule.lTensor S M
+      (f ∘ₗ (Finsupp.linearEquivFunOnFinite R R (Fin n)).toLinearMap))
+    (LinearMap.lTensor_surjective M (hf.comp (LinearEquiv.surjective _)))
 
 /-- If `M ⊗[R] N` is finite and `N` is free and nonzero, then `M` is finite: a coordinate
 functional of `N` is onto `R`, so `M ≃ M ⊗[R] R` is a quotient of `M ⊗[R] N`. No freeness or

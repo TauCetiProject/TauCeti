@@ -110,8 +110,7 @@ theorem exists_local_primitive_pathIntegral_eq_add_sub [FiniteDimensional ℝ E]
   have hc' : ContMDiff 𝓘(ℝ, ℝ) I 1 c := hc.of_le (by simp)
   -- Follow `γ` to `x`, then the short curve `c` from `x` to `y`, along which `φ = dψ`.
   refine ⟨_, hγ.curveConcat hc hγ₁ hc₀,
-    fun t ht ↦ by rw [curveConcat_of_le (by linarith), hγ₀ _ (by linarith)],
-    fun t ht ↦ by rw [curveConcat_of_lt (by linarith), hc₁ _ (by linarith)], ?_⟩
+    fun _ ↦ curveConcat_eq_of_nonpos hγ₀, fun _ ↦ curveConcat_eq_of_one_le hc₁, ?_⟩
   rw [pathIntegral_curveConcat hφ₀ (hγ.of_le (by simp)) hc' hγ₁ hc₀,
     pathIntegral_congr (ψ := mextDeriv ψ) fun t _ ↦ (hdψ _ (hcU t)).symm,
     pathIntegral_mextDeriv (hψ.of_le (by exact_mod_cast hr)) hc', hc₁ 1 le_rfl, hc₀ 0 le_rfl]

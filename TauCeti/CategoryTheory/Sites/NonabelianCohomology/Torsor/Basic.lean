@@ -17,6 +17,7 @@ public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Skeletal
 public import TauCeti.CategoryTheory.Limits.Types.Sections
 public import TauCeti.CategoryTheory.Sites.CoversTop
+import TauCeti.CategoryTheory.Sites.Limits
 
 /-!
 # Torsors under a sheaf of groups and their classes
@@ -54,6 +55,8 @@ relative to a fixed family of objects; here no covering is chosen.
   the restrictions of `G` and of `P` along `u`.
 * `CategoryTheory.Sheaf.Torsor.exists_sections_eq_of_smul_invariant`: a `G`-invariant morphism
   from a torsor to a sheaf of sets is given by a global section.
+* `CategoryTheory.Sheaf.Torsor.descOfSMulInvariant`: a morphism `P × X ⟶ Y` of sheaves of sets
+  which is invariant under the action of `G` on `P` descends to a morphism `X ⟶ Y`.
 * `CategoryTheory.Sheaf.Torsor.isIso_of_bijective_app`: a morphism of sheaves of sets which is
   bijective over every object over which a torsor has a section is an isomorphism.
 * `CategoryTheory.Sheaf.Torsor.hom_ext_of_coversTop`: two morphisms of torsors which agree on
@@ -443,22 +446,86 @@ lemma nonempty_sections_of_isTerminal_of_id_mem (P : Torsor G) {T : C} (hT : IsT
   obtain ⟨⟨i, ⟨p⟩⟩, ⟨f⟩⟩ := hJ _ (P.coversTop T)
   exact P.sheaf.obj.nonempty_sections_of_isInitial (initialOpOfTerminal hT) (P.sheaf.obj.map f.op p)
 
+section DescOfSMulInvariant
+
+variable (P : Torsor G) {X Y : Sheaf J (Type w)} (u : P.sheaf ⊗ X ⟶ Y)
+  (hu : ∀ (U : Cᵒᵖ) (g : G.obj.obj U) (p : P.sheaf.obj.obj U) (x : X.obj.obj U),
+    u.hom.app U (g • p, x) = u.hom.app U (p, x))
+
+include hu in
+/-- The values `u (p, x)` for local sections `p` of `P` glue to a section over `U`. -/
+private lemma exists_forall_map_eq {U : Cᵒᵖ} (x : X.obj.obj U) :
+    ∃ y : Y.obj.obj U, ∀ (V : Cᵒᵖ) (f : U ⟶ V) (p : P.sheaf.obj.obj V),
+      Y.obj.map f y = u.hom.app V (p, X.obj.map f x) := by
+  have key {V : Cᵒᵖ} (p p' : P.sheaf.obj.obj V) (x : X.obj.obj V) :
+      u.hom.app V (p, x) = u.hom.app V (p', x) := by
+    obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq (G.obj.obj V) p' p
+    exact hu V g p' x
+  have map_u {V W : Cᵒᵖ} (f : V ⟶ W) (p : P.sheaf.obj.obj V) (x : X.obj.obj V) :
+      Y.obj.map f (u.hom.app V (p, x)) = u.hom.app W (P.sheaf.obj.map f p, X.obj.map f x) := by
+    rw [← NatTrans.naturality_apply, tensorObj_map_apply]
+  have hS {V : C} {f : V ⟶ U.unop} (hf : (Sieve.ofObjects
+      (fun X : {X : C // Nonempty (P.sheaf.obj.obj (op X))} ↦ X.val) U.unop).arrows f) :
+      Nonempty (P.sheaf.obj.obj (op V)) :=
+    let ⟨i, ⟨b⟩⟩ := hf
+    ⟨P.sheaf.obj.map b.op i.property.some⟩
+  obtain ⟨y, hy, -⟩ := (isSheaf_iff_isSheaf_of_type J _).1 Y.property _ (P.coversTop U.unop)
+    (fun V f hf ↦ u.hom.app (op V) ((hS hf).some, X.obj.map f.op x)) <| by
+      intro V V' W a b f f' hf hf' h
+      rw [map_u, map_u, ← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp, h]
+      exact key _ _ _
+  refine ⟨y, fun V f p ↦ (hy f.unop ⟨⟨V.unop, ⟨p⟩⟩, ⟨𝟙 _⟩⟩).trans (key _ _ _)⟩
+
+/-- A morphism `u : P × X ⟶ Y` of sheaves of sets which is invariant under the action of `G` on the
+torsor `P` descends to a morphism `X ⟶ Y`, with value `u (p, x)` at `x` for every section `p` of
+`P` (`descOfSMulInvariant_hom_app`). -/
+noncomputable def descOfSMulInvariant : X ⟶ Y :=
+  ObjectProperty.homMk
+    { app U := ↾fun x ↦ (P.exists_forall_map_eq u hu x).choose
+      naturality U V f := by
+        ext x
+        refine P.coversTop.ext_of_sheaf Y fun W a i b ↦ ?_
+        have p := P.sheaf.obj.map b.op i.property.some
+        have h := (P.exists_forall_map_eq u hu x).choose_spec _ (f ≫ a.op) p
+        rw [Functor.map_comp_apply, Functor.map_comp_apply] at h
+        exact ((P.exists_forall_map_eq u hu (X.obj.map f x)).choose_spec _ a.op p).trans h.symm }
+
+/-- The morphism induced by a `G`-invariant `u : P × X ⟶ Y` takes the value `u (p, x)` at `x`, for
+every section `p` of `P`. -/
+lemma descOfSMulInvariant_hom_app {U : Cᵒᵖ} (p : P.sheaf.obj.obj U) (x : X.obj.obj U) :
+    (P.descOfSMulInvariant u hu).hom.app U x = u.hom.app U (p, x) := by
+  have h := (P.exists_forall_map_eq u hu x).choose_spec U (𝟙 U) p
+  rwa [Functor.map_id_apply, Functor.map_id_apply] at h
+
+/-- The morphism induced by a `G`-invariant `u : P × X ⟶ Y` is the only one that takes the value
+`u (p, x)` at `x` for every section `p` of `P`. -/
+lemma eq_descOfSMulInvariant (f : X ⟶ Y)
+    (hf : ∀ (U : Cᵒᵖ) (p : P.sheaf.obj.obj U) (x : X.obj.obj U),
+      f.hom.app U x = u.hom.app U (p, x)) : f = P.descOfSMulInvariant u hu := by
+  ext U x
+  refine P.coversTop.ext_of_sheaf Y fun V a i b ↦ ?_
+  have p := P.sheaf.obj.map b.op i.property.some
+  rw [TypeCat.Fun.toFun_apply, TypeCat.Fun.toFun_apply, ← NatTrans.naturality_apply,
+    ← NatTrans.naturality_apply, hf _ p, descOfSMulInvariant_hom_app _ _ _ p]
+
+end DescOfSMulInvariant
+
 /-- A `G`-invariant morphism from a torsor `P` to a sheaf of sets `F` is constant: its values
 are those of a global section of `F`. -/
 lemma exists_sections_eq_of_smul_invariant (P : Torsor G) {F : Sheaf J (Type w)}
     (f : P.sheaf ⟶ F) (hf : ∀ (U : Cᵒᵖ) (g : G.obj.obj U) (p : P.sheaf.obj.obj U),
       f.hom.app U (g • p) = f.hom.app U p) :
     ∃ s : F.obj.sections, ∀ (U : Cᵒᵖ) (p : P.sheaf.obj.obj U), f.hom.app U p = s.val U := by
-  have key {U : Cᵒᵖ} (p p' : P.sheaf.obj.obj U) : f.hom.app U p = f.hom.app U p' := by
-    obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq (G.obj.obj U) p' p
-    exact hf U g p'
-  obtain ⟨s, hs, -⟩ := Presheaf.FamilyOfElementsOnObjects.IsCompatible.existsUnique_section
-    (x := fun j : {U : C // Nonempty (P.sheaf.obj.obj (op U))} ↦ f.hom.app _ j.property.some)
-    (fun Z j k a b ↦ by
-      rw [← NatTrans.naturality_apply, ← NatTrans.naturality_apply]
-      exact key _ _)
-    P.coversTop F.property
-  exact ⟨s, fun ⟨U⟩ p ↦ (key p _).trans (hs ⟨U, ⟨p⟩⟩).symm⟩
+  -- `f` descends to a morphism from the terminal sheaf, whose value at the point is `s`. The value
+  -- of `u` at a pair `(p, x)` is `f p`, by definition of the first projection.
+  let u : P.sheaf ⊗ Sheaf.terminal J Types.isTerminalPUnit ⟶ F :=
+    CartesianMonoidalCategory.fst _ _ ≫ f
+  have hu (U : Cᵒᵖ) (g : G.obj.obj U) (p : P.sheaf.obj.obj U) (x : PUnit) :
+      u.hom.app U (g • p, x) = u.hom.app U (p, x) := hf U g p
+  let k := P.descOfSMulInvariant u hu
+  exact ⟨⟨fun U ↦ k.hom.app U PUnit.unit, fun a ↦
+      (NatTrans.naturality_apply k.hom a PUnit.unit).symm⟩,
+    fun U p ↦ (P.descOfSMulInvariant_hom_app u hu p PUnit.unit).symm⟩
 
 /-- A morphism of sheaves of sets which is bijective on sections over every object over which a
 `G`-torsor `P` has a section is an isomorphism, because these objects cover the site. -/

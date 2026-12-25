@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Separation.Connected
 public import TauCeti.Algebra.Category.ModuleCat.Topology.Iso
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Acyclic
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Quotient
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Quotient.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.HomologySequence
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LongExact
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Shapiro.Basic
@@ -33,7 +33,7 @@ M ↪ Coind_1^G M,   m ↦ (x ↦ x • m),
 
 and the long exact sequence of `0 → M → Coind_1^G M → Coind_1^G M ⧸ M → 0`
 (`TauCeti.ContCohomology.coindShortExact G ⊥ M`, built for an arbitrary subgroup in
-`TauCeti/RepresentationTheory/Homological/ContCohomology/Coinduced/Quotient.lean`) then shifts
+`TauCeti/RepresentationTheory/Homological/ContCohomology/Coinduced/Quotient/Basic.lean`) then shifts
 degrees:
 
 ```text

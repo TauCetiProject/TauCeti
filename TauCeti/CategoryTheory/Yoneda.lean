@@ -101,7 +101,8 @@ corepresented by its algebra.
 * `CategoryTheory.Functor.CorepresentableBy.homEquiv_uniqueUpToIso_inv_comp`: precomposition with
   the inverse comparison identifies the two corepresentations.
 * `CategoryTheory.Functor.CorepresentableBy.uliftCoyoneda`: the corepresentation of the
-  universe-lifted co-Yoneda functor.
+  universe-lifted co-Yoneda functor, with `uliftCoyoneda_homEquiv_apply`,
+  `uliftCoyoneda_homEquiv_symm_apply` and `uliftCoyoneda_map_app_homEquiv`.
 * `CategoryTheory.Functor.CorepresentableBy.unopUnop`: a corepresentation as a representation on
   the opposite category.
 * `CategoryTheory.Functor.CorepresentableBy.opOpCompYonedaObj`: the functor

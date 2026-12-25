@@ -27,6 +27,8 @@ induces when it is injective or surjective.  The submodule-map facts behind thes
   `M ⧸ J M ≃ N ⧸ J N` for every ideal `J`.
 * `Submodule.iccOrderIsoQuotientOfMapEq`: the interval/quotient correspondence for a
   specified copy of the lower endpoint inside the upper endpoint.
+* `Submodule.map_subtype_comap_mkQ_map_mkQ_comap_subtype`: a submodule between `p` and `q` is
+  recovered from its image in the quotient of `q` by `p`.
 * `LinearMap.mapSubquotientEquivOfInjective`: an injective linear map identifies the subquotient of
   the images of two submodules with the subquotient of the two submodules themselves.
 * `LinearMap.comapSubquotientEquivOfSurjective`: a surjective linear map identifies the subquotient
@@ -173,6 +175,14 @@ theorem mem_iccOrderIsoQuotientOfMapEq_symm_apply_iff {p q : Submodule R M}
   simpa only [OrderIso.apply_symm_apply] using
     (mk_mem_iccOrderIsoQuotientOfMapEq_iff r hr
       ((iccOrderIsoQuotientOfMapEq r hr).symm Q) x).symm
+
+/-- For submodules `p ≤ N ≤ q` of `M`, the preimage in `q` of the image of `N` in the quotient of
+`q` by `p` is `N`, as a submodule of `M`. -/
+theorem map_subtype_comap_mkQ_map_mkQ_comap_subtype {p N q : Submodule R M} (hp : p ≤ N)
+    (hq : N ≤ q) :
+    (((N.comap q.subtype).map (p.comap q.subtype).mkQ).comap (p.comap q.subtype).mkQ).map
+      q.subtype = N := by
+  rw [comap_map_mkQ, sup_eq_right.mpr (comap_mono hp), map_comap_subtype, inf_eq_right.mpr hq]
 
 end Quotient
 

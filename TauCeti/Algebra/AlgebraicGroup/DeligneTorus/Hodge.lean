@@ -48,8 +48,9 @@ weight `n`.
 * `TauCeti.DeligneTorus.endOfPoint_rTensor_of_mem_hodgeComponent`: a point `g` of `S` with
   values in a complex algebra acts on `V^{p,q}` by the character `(-p, -q)` of `g`. For complex
   points this is `TauCeti.DeligneTorus.endOfPoint_of_mem_hodgeComponent`, for real points
-  `TauCeti.DeligneTorus.endOfPoint_real_of_mem_hodgeComponent`, and for the weight
-  `TauCeti.DeligneTorus.endOfPoint_weight_of_mem_hodgeComponent`.
+  `TauCeti.DeligneTorus.endOfPoint_real_of_mem_hodgeComponent` and
+  `TauCeti.DeligneTorus.baseChange_basePointsRepresentation_of_mem_hodgeComponent`, and for the
+  weight `TauCeti.DeligneTorus.endOfPoint_weight_of_mem_hodgeComponent`.
 * `TauCeti.DeligneTorus.mem_hodgeComponent_iff`: `V^{p,q}` is cut out by the action of the
   universal point of `𝔾ₘ × 𝔾ₘ`.
 * `TauCeti.DeligneTorus.map_mem_hodgeComponent`: morphisms of representations preserve Hodge types.
@@ -174,6 +175,15 @@ theorem endOfPoint_real_of_mem_hodgeComponent (f : WithConv (S →ₐ[ℝ] ℝ))
       ((realPointsMulEquiv f ^ (-p) * star (realPointsMulEquiv f) ^ (-q) : ℂˣ) : ℂ) • v := by
   have h := endOfPoint_of_mem_hodgeComponent (AlgHom.mapValue (Algebra.ofId ℝ ℂ) f) hv
   rwa [characterGroup_apply, complexSplitting_real, AlgHom.mapValue_apply, ofConv_toConv] at h
+
+/-- The complexified action of a real point `z ∈ S(ℝ) = ℂˣ` is multiplication by
+`z ^ (-p) * conj z ^ (-q)` on `V^{p,q}`. -/
+theorem baseChange_basePointsRepresentation_of_mem_hodgeComponent
+    (z : WithConv (S →ₐ[ℝ] ℝ)) {p q : ℤ} {v : ℂ ⊗[ℝ] V} (hv : v ∈ hodgeComponent V p q) :
+    (Comodule.basePointsRepresentation V z).baseChange ℂ v =
+      ((realPointsMulEquiv z ^ (-p) * star (realPointsMulEquiv z) ^ (-q) : ℂˣ) : ℂ) • v := by
+  rw [← endOfPoint_real_of_mem_hodgeComponent z hv, ← Comodule.endOfPoint_mapValue_algebraOfId,
+    AlgHom.mapValue_apply, ofConv_toConv]
 
 /-- **The weight `w(r)` acts on `V^{p,q}` by `r ^ (p + q)`.** -/
 theorem endOfPoint_weight_of_mem_hodgeComponent (r : Rˣ) {p q : ℤ} {v : ℂ ⊗[ℝ] V}

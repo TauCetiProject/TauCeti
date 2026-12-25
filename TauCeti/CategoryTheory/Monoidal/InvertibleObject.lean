@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Bicategory.SingleObj
 public import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
@@ -13,6 +12,7 @@ public import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Closed
 public import TauCeti.CategoryTheory.Monoidal.Skeleton
+import Mathlib.CategoryTheory.Bicategory.SingleObj
 
 /-!
 # Invertible objects of a monoidal category
@@ -91,6 +91,8 @@ scalar squares to the identity. In a derived category of modules with the Koszul
   objects with a tensor inverse;
 * `CategoryTheory.MonoidalCategory.isInvertible_iff_isUnit_toSkeleton`: invertible objects are the
   objects whose isomorphism class is a unit of the monoid `Skeleton C`;
+* `CategoryTheory.MonoidalCategory.IsInvertible.isIso_ihom_ev_app`: in a closed monoidal category,
+  evaluation `X ⊗ (X ⟶[C] Y) ⟶ Y` is an isomorphism for `X` invertible;
 * `CategoryTheory.MonoidalCategory.eq_selfBraidingScalar_iff`: uniqueness of the scalar acting as
   the self-braiding, and `CategoryTheory.MonoidalCategory.selfBraidingScalar_comp_self`: it squares
   to the identity in a symmetric monoidal category.
@@ -261,6 +263,13 @@ instance IsInvertible.isEquivalence_tensorRight [IsInvertible X] :
     (tensorRight X).IsEquivalence := by
   obtain ⟨Y, ⟨e₁⟩, ⟨e₂⟩⟩ := IsInvertible.exists_tensorIso X
   exact (tensorRightEquivalenceOfIso e₁ e₂).isEquivalence_functor
+
+/-- For an invertible object `X` of a closed monoidal category, evaluation
+`X ⊗ (X ⟶[C] Y) ⟶ Y` is an isomorphism. -/
+instance IsInvertible.isIso_ihom_ev_app (X : C) [Closed X] [IsInvertible X] (Y : C) :
+    IsIso ((ihom.ev X).app Y) := by
+  rw [← ihom.ihom_adjunction_counit]
+  infer_instance
 
 /-- An object is invertible exactly when tensoring on the right with it is an equivalence. -/
 theorem isInvertible_iff_isEquivalence_tensorRight :

@@ -8,13 +8,14 @@ module
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.Algebra.Module.Submodule.Saturation
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Forms
+public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.HalfwayLattice
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import TauCeti.LinearAlgebra.Matrix.Divisibility
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ResidueBounds
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
-import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.HalfwayLattice
 
 /-!
 # Splitting the restriction from origins to Frobenius-cycle edges
@@ -86,6 +87,38 @@ edge restriction. -/
       ∃ (j : ℕ) (u : X × Exponent N k n → R),
         T.edgeRestriction n r src g *ᵥ u = T.w ^ j • v := by
   simp [originFunctions_def, Submonoid.mem_powers_iff]
+
+/-- If every right parahoric coset occurs at the origin of an edge `e`, then the slice at `e` of
+an origin function lies in `allEdgesForms`.
+
+Adapted from [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC),
+`grh/src/New/UpperBound/ElementaryDivisors/Edges.lean`
+(`New.FrobeniusCycle.apply_mem_allEdgesForms`). -/
+theorem apply_mem_allEdgesForms_of_mem_originFunctions (e : E)
+    (hcover : ∀ a : GL (Fin k) W, ∃ e', src e' = src e ∧
+      a * (g e')⁻¹ ∈ parahoricSubgroup (twoBlockLabel r) (maximalIdeal W))
+    {v : E × Exponent N k n → R} (hv : v ∈ T.originFunctions n r src g) :
+    (fun β ↦ v (e, β)) ∈ T.allEdgesForms k n r := by
+  obtain ⟨j, u, hu⟩ := (T.mem_originFunctions_iff n r src g).mp hv
+  refine T.mem_allEdgesForms_iff.mpr
+    ⟨j, T.letterRep n (g e) *ᵥ fun α ↦ u (src e, α), ?_, fun a β ↦ ?_⟩
+  · funext β
+    have h := congrFun hu (e, β)
+    simpa only [edgeRestriction_mulVec_apply, Pi.smul_apply, smul_eq_mul, depthScaling_mulVec]
+      using h.symm
+  · obtain ⟨e', he', hpar⟩ := hcover (a * g e)
+    obtain ⟨A, hA⟩ := T.exists_depthScaling_mul_letterRep_eq (n := n) hpar
+    have htr : T.depthScaling k n r * T.letterRep n (a * g e) =
+        A * (T.depthScaling k n r * T.letterRep n (g e')) := by
+      rw [← Matrix.mul_assoc, ← hA, Matrix.mul_assoc, ← map_mul, inv_mul_cancel_right]
+    rw [mulVec_mulVec _ (T.letterRep n a), ← map_mul, mulVec_mulVec, htr,
+      ← mulVec_mulVec, ← mulVec_mulVec]
+    refine Matrix.dvd_mulVec_apply (fun α ↦ ?_) A β
+    have h := congrFun hu (e', α)
+    rw [edgeRestriction_mulVec_apply, he', Pi.smul_apply, smul_eq_mul] at h
+    rw [depthScaling_mulVec, h]
+    exact dvd_mul_right _ _
 
 omit [Fintype X] in
 /-- Selecting one edge at each origin gives a left inverse up to a power of `w`: multiply by

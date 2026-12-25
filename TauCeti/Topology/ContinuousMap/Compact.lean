@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Topology.UniformSpace.CompactConvergence
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Topology.ContinuousMap.Ordered
@@ -192,6 +193,25 @@ theorem cauchySeq_of_edist_rpow_le {Y : Type*} [CompactSpace X] [PseudoMetricSpa
   refine ⟨N, fun j hj k hk ↦ lt_of_le_of_lt ?_ (hN j hj k hk)⟩
   rw [ContinuousMap.edist_eq_iSup]
   exact iSup_le fun x ↦ (ENNReal.le_rpow_inv_iff hp).2 (hg j k x)
+
+/-- A continuous function on a compact space in the closure of the span of a set `S` of continuous
+functions is a uniform limit of linear combinations of any set of functions containing those of
+`S`. -/
+theorem ofFun_mem_closure_span_of_mem_topologicalClosure {X R M : Type*}
+    [TopologicalSpace X] [CompactSpace X] [Semiring R] [UniformSpace M] [AddCommGroup M]
+    [IsTopologicalAddGroup M] [Module R M] [ContinuousConstSMul R M] {S : Set C(X, M)}
+    {S' : Set (X → M)} (hS : ∀ ψ ∈ S, ⇑ψ ∈ S') {φ : X → M} (hφc : Continuous φ)
+    (hφ : ⟨φ, hφc⟩ ∈ (Submodule.span R S).topologicalClosure) :
+    UniformFun.ofFun φ ∈
+      _root_.closure (UniformFun.ofFun '' (Submodule.span R S' : Set (X → M))) := by
+  have hc : Continuous fun f : C(X, M) ↦ UniformFun.ofFun ⇑f :=
+    ContinuousMap.isUniformEmbedding_uniformFunOfFun.uniformContinuous.continuous
+  have hle : Submodule.span R S ≤
+      (Submodule.span R S').comap (FunLike.coeLinearMap R C(X, M)) :=
+    Submodule.span_le.2 fun ψ hψ ↦ Submodule.subset_span (hS ψ hψ)
+  rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe] at hφ
+  exact map_mem_closure (f := fun f : C(X, M) ↦ UniformFun.ofFun ⇑f) hc hφ
+    fun f hf ↦ ⟨⇑f, hle hf, rfl⟩
 
 end ContinuousMap
 

@@ -7,8 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 public import TauCeti.AlgebraicGeometry.Cohomology.Pullback
-public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Comp
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Canonical base change for cohomology
@@ -63,6 +65,43 @@ def cohomologyBaseChange (M : X.Modules) (n : ℕ) :
 @[simp]
 lemma cohomologyBaseChange_tmul (M : X.Modules) (n : ℕ) (r' : R') (x : Cohomology M n) :
     cohomologyBaseChange H M n (r' ⊗ₜ x) = r' • g.cohomologyPullback M n x := (rfl)
+
+/-- Precomposing a scalar extension projection with an isomorphism over the new base preserves
+bijectivity of the cohomology comparison. -/
+theorem bijective_cohomologyBaseChange_of_isIso_of_bijective (R S : Type u)
+    [CommRing R] [CommRing S] [Algebra R S]
+    {A B C : Scheme.{u}} [A.Over (Spec (.of R))] [B.Over (Spec (.of S))] [C.Over (Spec (.of S))]
+    (e : C ⟶ B) [IsIso e] [e.IsOver (Spec (.of S))]
+    {a : B ⟶ A} {b : C ⟶ A} (h : e ≫ a = b)
+    (H : CommSq a (B ↘ Spec (.of S)) (A ↘ Spec (.of R)) (Spec.algebraMap R S))
+    (K : CommSq b (C ↘ Spec (.of S)) (A ↘ Spec (.of R)) (Spec.algebraMap R S))
+    (F : A.Modules) (q : ℕ) (ha : Function.Bijective (cohomologyBaseChange H F q)) :
+    Function.Bijective (cohomologyBaseChange K F q) := by
+  subst b
+  let G := (Scheme.Modules.pullback a).obj F
+  let L : Cohomology G q →ₗ[S] Cohomology ((Scheme.Modules.pullback e).obj G) q :=
+    { toFun := e.cohomologyPullback G q
+      map_add' := map_add _
+      map_smul' := fun r x ↦ by
+        simpa only [Algebra.algebraMap_self_apply, RingHom.id_apply] using
+          e.cohomologyPullback_base_smul (e.commSq_specMap_algebraMap_self S).w G q r x }
+  have hL_apply (x : Cohomology G q) : L x = e.cohomologyPullback G q x := rfl
+  have hL : Function.Bijective L := e.cohomologyPullback_bijective_of_isIso G q
+  let D := cohomologyBaseLinearEquivOfIso S ((pullbackComp e a).app F) q
+  have hD_apply (x : Cohomology ((Scheme.Modules.pullback e).obj G) q) :
+      D x = cohomologyMap ((pullbackComp e a).hom.app F) q x :=
+    (cohomologyBaseLinearEquivOfIso_apply S ((pullbackComp e a).app F) q x).trans
+      (congrFun (coe_cohomologyMapBaseLinear S C ((pullbackComp e a).app F).hom q) x)
+  have heq : cohomologyBaseChange K F q =
+      D.toLinearMap.comp (L.comp (cohomologyBaseChange H F q)) := by
+    apply LinearMap.ext_one_tmul
+    intro x
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      cohomologyBaseChange_tmul, cohomologyBaseChange_tmul, one_smul, one_smul, hL_apply]
+    have hc := e.cohomologyPullback_comp_apply a F q x
+    exact hc.symm.trans (hD_apply _).symm
+  rw [heq, LinearMap.coe_comp, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
+  exact D.bijective.comp (hL.comp ha)
 
 /-- The image of the base change map is the `R'`-span of the pullbacks of cohomology classes. In
 particular, the base change map is surjective exactly when these pullbacks span
@@ -374,10 +413,7 @@ lemma cohomologyOnTopBaseLinearEquiv_comp_cohomologyOnBaseChange (M : X.Modules)
   induction z using TensorProduct.inductionOn with
   | tmul r' x =>
     have ht : eY (g.cohomologyOnPullback M n ⊤ x) = g.cohomologyPullback M n (eX x) :=
-      (cohomologyOnTopBaseLinearEquiv_apply _ R' n _).trans
-        ((g.cohomologyOnTopIso_hom_cohomologyOnPullback M n x).trans
-          (congrArg (g.cohomologyPullback M n)
-            (cohomologyOnTopBaseLinearEquiv_apply M R n x).symm))
+      g.cohomologyOnTopBaseLinearEquiv_cohomologyOnPullback R R' M n x
     have hr : cohomologyBaseChange H M n ((eX.baseChange R R' _ _) (r' ⊗ₜ x)) =
         r' • g.cohomologyPullback M n (eX x) := by
       rw [LinearEquiv.baseChange_tmul, cohomologyBaseChange_tmul]

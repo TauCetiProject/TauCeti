@@ -9,9 +9,9 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.Dual
 public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 public import TauCeti.AlgebraicGeometry.Modules.Dual
 public import TauCeti.AlgebraicGeometry.Modules.Sections
+public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 import Mathlib.CategoryTheory.Monoidal.Closed.Braided
-import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 import TauCeti.CategoryTheory.Monoidal.Closed.Basic
 import TauCeti.CategoryTheory.Monoidal.Rigid.OfClosed
 
@@ -34,6 +34,8 @@ or is a monomorphism exactly when `φ` does, and whose cokernel is `(cokernel φ
 * `InvertibleSheaf.tensorDualIso` identifies `L ⊗ L.dual` with the trivial line bundle;
 * `InvertibleSheaf.tensorDualIhomIso` identifies `N ⊗ L.dual` with `𝓗om(L, N)`, and
   `InvertibleSheaf.tensorDualEvaluation` evaluates this internal Hom on the line bundle;
+* `AlgebraicGeometry.Scheme.Modules.monoidalIsInvertible`: an invertible `𝒪_X`-module is an
+  invertible object of the monoidal category `X.Modules`;
 * `InvertibleSheaf.tensorRightDualEquivalence` is the autoequivalence `- ⊗ L.dual` of `X.Modules`;
 * `InvertibleSheaf.homEquivUnitHom` identifies morphisms `L ⟶ M` with morphisms
   `𝒪_X ⟶ M ⊗ L.dual`;
@@ -330,6 +332,14 @@ lemma tensorDualEvaluation_def (L : InvertibleSheaf X) (N : X.Modules) :
       L.obj ◁ (L.tensorDualIhomIso N).hom ≫ (ihom.ev (C := X.Modules) L.obj).app N :=
   (rfl)
 
+/-- An invertible `𝒪_X`-module is an invertible object of the monoidal category `X.Modules`: its
+tensor inverse is the dual. -/
+instance (priority := 100) _root_.AlgebraicGeometry.Scheme.Modules.monoidalIsInvertible
+    (M : X.Modules) [SheafOfModules.isInvertible X M] :
+    MonoidalCategory.IsInvertible (C := X.Modules) M :=
+  let L : InvertibleSheaf X := ⟨M, inferInstance⟩
+  .of_tensorIso (evaluationDualIso L) (β_ L.dual.obj M ≪≫ evaluationDualIso L)
+
 /-- Tensoring on the right by the dual of a line bundle is an autoequivalence of `X.Modules`,
 with inverse given by tensoring on the right by the line bundle itself. -/
 def tensorRightDualEquivalence (L : InvertibleSheaf X) : X.Modules ≌ X.Modules :=
@@ -342,11 +352,6 @@ def tensorRightDualEquivalence (L : InvertibleSheaf X) : X.Modules ≌ X.Modules
 lemma tensorRightDualEquivalence_functor (L : InvertibleSheaf X) :
     (tensorRightDualEquivalence L).functor = tensorRight (dual L).obj :=
   (rfl)
-
-/-- Tensoring on the right by the dual of a line bundle is an equivalence. -/
-instance (L : InvertibleSheaf X) : (tensorRight L.dual.obj).IsEquivalence := by
-  rw [← tensorRightDualEquivalence_functor]
-  infer_instance
 
 /-- The inverse functor of `tensorRightDualEquivalence L` is tensoring on the right by `L.obj`. -/
 @[simp]

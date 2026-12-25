@@ -16,6 +16,7 @@ Facts about `unitInterval.toNNReal : I → ℝ≥0`, the inclusion of the unit i
 nonnegative reals: it is a strictly increasing isometry with range `[0, 1]`, it sends the
 reversal `σ s` to `1 - s`, and clamping a real `t` to the unit interval with `Set.projIcc` and
 reading it back in `ℝ≥0` gives `min t.toNNReal 1` (so `min t 1` for `t : ℝ≥0`).
+For `T : ℝ≥0`, the map `s ↦ T * toNNReal s` has range `[0, T]` (`unitInterval.range_mul_toNNReal`).
 As an order isomorphism onto `[0, 1] ⊆ ℝ≥0` it is `unitInterval.orderIsoIic`.
 Comparisons between its values reduce to the unit interval by `simp`, with
 `unitInterval.toNNReal_le_toNNReal`, `unitInterval.toNNReal_lt_toNNReal` and
@@ -78,6 +79,15 @@ theorem toNNReal_le_one (s : I) : toNNReal s ≤ 1 :=
 /-- The times of the half-line that come from the unit interval are those up to `1`. -/
 theorem mem_range_toNNReal {t : ℝ≥0} : t ∈ range toNNReal ↔ t ≤ 1 :=
   ⟨fun ⟨s, hs⟩ ↦ hs ▸ toNNReal_le_one s, fun ht ↦ ⟨⟨t, t.coe_nonneg, by exact_mod_cast ht⟩, rfl⟩⟩
+
+/-- The multiples `T * s` of the points `s` of the unit interval are exactly the times of the
+half-line up to `T`. -/
+theorem range_mul_toNNReal (T : ℝ≥0) : range (fun s ↦ T * toNNReal s) = Iic T := by
+  have h : range toNNReal = Icc 0 1 := by
+    ext t
+    rw [mem_range_toNNReal, mem_Icc, and_iff_right zero_le]
+  rw [range_comp' (T * ·) toNNReal, h, image_mul_left_Icc zero_le zero_le_one, mul_zero, mul_one,
+    ← bot_eq_zero, Icc_bot]
 
 /-- The unit interval as the interval `[0, 1]` of `ℝ≥0`. -/
 noncomputable def orderIsoIic : I ≃o Iic (1 : ℝ≥0) :=

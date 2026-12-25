@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Topology
 public import TauCeti.Algebra.AlgebraicGroup.NormTorus.Complex
 public import TauCeti.Topology.Algebra.PointTopology.WeilRestriction
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -34,6 +36,8 @@ On points it carries the homomorphisms pinned in Milne's conventions for Hodge s
 * `TauCeti.DeligneTorus.pointsMulEquiv`: `S(R) ≃* (ℂ ⊗[ℝ] R)ˣ`.
 * `TauCeti.DeligneTorus.realPointsMulEquiv`: `S(ℝ) ≃* ℂˣ`.
 * `TauCeti.DeligneTorus.imaginaryUnitPoint`: the real point corresponding to `i` in `ℂˣ`.
+* `TauCeti.DeligneTorus.eighthRootPoint`: the real point corresponding to `e^{πi/4}`, a square root
+  of the previous one.
 * `TauCeti.DeligneTorus.diagonal`, `TauCeti.DeligneTorus.weight`, `TauCeti.DeligneTorus.norm`: the
   diagonal, weight and norm on points.
 
@@ -121,6 +125,25 @@ noncomputable def imaginaryUnitPoint : WithConv (S →ₐ[ℝ] ℝ) :=
 theorem realPointsMulEquiv_imaginaryUnitPoint :
     realPointsMulEquiv imaginaryUnitPoint = Units.mk0 Complex.I Complex.I_ne_zero :=
   realPointsMulEquiv.apply_symm_apply _
+
+/-- The real point `e^{πi/4}` of the Deligne torus. Its square is `i`. -/
+noncomputable def eighthRootPoint : WithConv (S →ₐ[ℝ] ℝ) :=
+  realPointsMulEquiv.symm
+    (Units.mk0 (Complex.exp (Real.pi / 4 * Complex.I)) (Complex.exp_ne_zero _))
+
+/-- The complex number corresponding to `eighthRootPoint` is `e^{πi/4}`. -/
+@[simp]
+theorem coe_realPointsMulEquiv_eighthRootPoint :
+    (realPointsMulEquiv eighthRootPoint : ℂ) = Complex.exp (Real.pi / 4 * Complex.I) := by
+  rw [eighthRootPoint, MulEquiv.apply_symm_apply, Units.val_mk0]
+
+/-- The square of `e^{πi/4}` is the point `i`. -/
+@[simp]
+theorem eighthRootPoint_mul_self : eighthRootPoint * eighthRootPoint = imaginaryUnitPoint := by
+  refine realPointsMulEquiv.injective (Units.ext ?_)
+  rw [map_mul, Units.val_mul, coe_realPointsMulEquiv_eighthRootPoint, ← pow_two,
+    div_mul_eq_mul_div, Complex.exp_pi_mul_I_div_four_sq, realPointsMulEquiv_imaginaryUnitPoint,
+    Units.val_mk0]
 
 /-- The complex number attached to a real point of `S` is its unit in `ℂ ⊗[ℝ] ℝ`, read in
 `ℂ ⊗[ℝ] ℝ ≃ ℂ`. -/

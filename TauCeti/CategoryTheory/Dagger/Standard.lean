@@ -8,7 +8,9 @@ module
 public import TauCeti.CategoryTheory.Dagger.Monoidal
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Rescale
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Retract
 import TauCeti.CategoryTheory.Linear.Endomorphism
+import TauCeti.CategoryTheory.Monoidal.Category
 
 /-!
 # Standard solutions of the conjugate equations in dagger categories
@@ -26,6 +28,22 @@ endomorphism `t`, the same for both directions of travel
 In a dagger monoidal category, the daggers of the coevaluation and evaluation of an exact pairing
 of `X` with `Y` are the evaluation and coevaluation of an exact pairing of `Y` with `X`
 (`CategoryTheory.ExactPairing.dagger`).
+
+Standard pairings are compatible with these operations, with no condition on the endomorphisms of
+the unit:
+
+* a pairing is standard exactly when its dagger is
+  (`CategoryTheory.ExactPairing.isStandard_dagger_iff`);
+* the tensor product of two standard pairings is standard
+  (`CategoryTheory.ExactPairing.IsStandard.tensor`);
+* the compression of a standard pairing of `X` with `Y` along isometries into `X` and `Y` whose
+  range projections are mates of each other is standard
+  (`CategoryTheory.ExactPairing.IsStandard.ofRetract`).
+
+Let `P` and `Q` be standard pairings of `X` with `Y` and of `Z` with `W`, and suppose that arrows
+from the unit to `X ⊗ W` are equal as soon as their mutual pairings are. Then the mate of
+`f : X ⟶ Z` commutes with the dagger exactly when the closure of `f ≫ dagger f` with `P` equals
+that of `dagger f ≫ f` with `Q` (`CategoryTheory.ExactPairing.IsStandard.dagger_rightMate_eq_iff`).
 
 Standardness is invariant under unitary transport: if the
 comparison `rightDualIso P Q` between the right duals of two exact pairings `P` and `Q` of `X`
@@ -61,6 +79,14 @@ theorem IsStandard.coevaluation_comp_dagger {P : ExactPairing X Y} (h : P.IsStan
     η_ X Y ≫ dagger (η_ X Y) = dagger (ε_ X Y) ≫ ε_ X Y := by
   simpa using h (𝟙 X)
 
+/-- Standardness, stated for endomorphisms of the right object: closing an endomorphism of `Y`
+with the two cups of a standard pairing of `X` with `Y` gives the same endomorphism of the unit. -/
+theorem IsStandard.whiskerRight_eq_whiskerLeft {P : ExactPairing X Y} (hP : P.IsStandard)
+    (g : Y ⟶ Y) :
+    dagger (ε_ X Y) ≫ g ▷ X ≫ ε_ X Y = η_ X Y ≫ X ◁ g ≫ dagger (η_ X Y) := by
+  -- Both closures of `g` are closures of its left mate `X ⟶ X`.
+  rw [← leftMate_comp_evaluation P P g, ← hP, coevaluation_comp_leftMate_assoc P P g]
+
 section DaggerPairing
 
 variable [DaggerMonoidalCategory C]
@@ -93,7 +119,127 @@ protected def dagger (P : ExactPairing X Y) : ExactPairing Y X where
 @[simp] theorem dagger_evaluation (P : ExactPairing X Y) :
     @evaluation C _ _ Y X P.dagger = dagger (η_ X Y) := (rfl)
 
+/-- The dagger of a standard pairing is standard; no traciality of the closures is assumed. -/
+protected theorem IsStandard.dagger {P : ExactPairing X Y} (hP : P.IsStandard) :
+    P.dagger.IsStandard := by
+  intro g
+  -- An endomorphism of `Y` and its mate on `X` have the same closures on each side.
+  simpa using hP.whiskerRight_eq_whiskerLeft g
+
+/-- An exact pairing is standard exactly when its dagger is. -/
+@[simp] theorem isStandard_dagger_iff (P : ExactPairing X Y) :
+    P.dagger.IsStandard ↔ P.IsStandard :=
+  ⟨fun h f ↦ by simpa using h.dagger f, IsStandard.dagger⟩
+
 end DaggerPairing
+
+section Tensor
+
+variable [DaggerMonoidalCategory C] {X₁ X₂ Y₁ Y₂ : C}
+
+/-- The tensor product of two standard pairings is standard. No condition on the endomorphisms of
+the unit is needed. -/
+theorem IsStandard.tensor {P : ExactPairing X₁ Y₁} {Q : ExactPairing X₂ Y₂}
+    (hP : P.IsStandard) (hQ : Q.IsStandard) :
+    (ExactPairing.tensor : ExactPairing (X₁ ⊗ X₂) (Y₂ ⊗ Y₁)).IsStandard := by
+  intro f
+  rw [tensor_coevaluation_eq_comp, tensor_evaluation_eq_comp]
+  simp only [dagger_comp, dagger_whiskerLeft, dagger_whiskerRight, dagger_associator_hom,
+    dagger_associator_inv, dagger_leftUnitor_hom, dagger_rightUnitor_inv, Category.assoc]
+  -- Close `f` one factor at a time. Standardness of `P` moves the closure of `X₁` from the right to
+  -- the left, where it commutes with the closure of `X₂` on the right; standardness of `Q` then
+  -- moves the latter to the left.
+  calc
+    _ = η_ X₁ Y₁ ≫ ((ρ_ X₁).inv ≫ X₁ ◁ η_ X₂ Y₂ ≫ (α_ X₁ X₂ Y₂).inv ≫ f ▷ Y₂ ≫
+          (α_ X₁ X₂ Y₂).hom ≫ X₁ ◁ dagger (η_ X₂ Y₂) ≫ (ρ_ X₁).hom) ▷ Y₁ ≫
+          dagger (η_ X₁ Y₁) := by monoidal
+    _ = dagger (ε_ X₂ Y₂) ≫ Y₂ ◁ ((λ_ X₂).inv ≫ dagger (ε_ X₁ Y₁) ▷ X₂ ≫ (α_ Y₁ X₁ X₂).hom ≫
+          Y₁ ◁ f ≫ (α_ Y₁ X₁ X₂).inv ≫ ε_ X₁ Y₁ ▷ X₂ ≫ (λ_ X₂).hom) ≫ ε_ X₂ Y₂ := by
+      rw [hP, MonoidalCategory.partialClosure_comm, hQ]
+    _ = _ := by monoidal
+
+end Tensor
+
+section Retract
+
+variable [DaggerMonoidalCategory C] {Z W : C}
+
+/-- The compression of a standard pairing of `X` with `Y` to subobjects `Z` of `X` and `W` of `Y`,
+embedded by isometries whose range projections are mates of each other, is standard. -/
+theorem IsStandard.ofRetract {P : ExactPairing X Y} (hP : P.IsStandard) (h : Retract Z X)
+    (k : Retract W Y) (hk : rightMate P P (h.r ≫ h.i) = k.r ≫ k.i) (hi : dagger h.i = h.r)
+    (hj : dagger k.i = k.r) : (P.ofRetract h k hk).IsStandard := by
+  have hi' : dagger h.r = h.i := by rw [← hi, dagger_dagger]
+  have hj' : dagger k.r = k.i := by rw [← hj, dagger_dagger]
+  intro f
+  rw [ofRetract_coevaluation, ofRetract_evaluation]
+  simp only [dagger_comp, dagger_tensorHom, hi, hi', hj, hj', Category.assoc]
+  calc
+    _ = (η_ X Y ≫ X ◁ (k.r ≫ k.i)) ≫ (h.r ≫ f ≫ h.i) ▷ Y ≫ dagger (η_ X Y) := by
+      simp only [tensorHom_def, MonoidalCategory.whiskerLeft_comp, comp_whiskerRight,
+        Category.assoc, whisker_exchange_assoc]
+    _ = η_ X Y ≫ (h.r ≫ f ≫ h.i) ▷ Y ≫ dagger (η_ X Y) := by
+      rw [← hk, coevaluation_comp_rightMate P P]
+      simp only [Category.assoc, ← comp_whiskerRight_assoc, h.retract_assoc]
+    _ = dagger (ε_ X Y) ≫ Y ◁ (h.r ≫ f ≫ h.i) ≫ (k.r ≫ k.i) ▷ X ≫ ε_ X Y := by
+      rw [hP, ← hk, rightMate_comp_evaluation P P]
+      simp only [Category.assoc, ← MonoidalCategory.whiskerLeft_comp_assoc, h.retract_assoc]
+    _ = _ := by
+      simp only [tensorHom_def, MonoidalCategory.whiskerLeft_comp, comp_whiskerRight,
+        Category.assoc, whisker_exchange_assoc]
+
+end Retract
+
+section Mate
+
+variable [DaggerMonoidalCategory C] {Z W : C}
+
+/-- With respect to standard pairings `P` and `Q`, taking the mate of `f : X ⟶ Z` commutes with the
+dagger exactly when the closure of `f ≫ dagger f` with `P` equals that of `dagger f ≫ f` with `Q`.
+The hypothesis `hsep` says that arrows `c d : 𝟙_ C ⟶ X ⊗ W` are equal when their mutual pairings
+are. It holds in an additive dagger category in which `c ≫ dagger c = 0` forces `c = 0`. -/
+theorem IsStandard.dagger_rightMate_eq_iff {P : ExactPairing X Y} {Q : ExactPairing Z W}
+    (hP : P.IsStandard) (hQ : Q.IsStandard)
+    (hsep : ∀ c d : 𝟙_ C ⟶ X ⊗ W,
+      c ≫ dagger c = c ≫ dagger d → d ≫ dagger c = d ≫ dagger d → c = d) (f : X ⟶ Z) :
+    dagger (rightMate P Q f) = rightMate Q P (dagger f) ↔
+      η_ X Y ≫ (f ≫ dagger f) ▷ Y ≫ dagger (η_ X Y) =
+        η_ Z W ≫ (dagger f ≫ f) ▷ W ≫ dagger (η_ Z W) := by
+  have hm := coevaluation_comp_rightMate P Q f
+  have hn := coevaluation_comp_rightMate Q P (dagger f)
+  have hmε := rightMate_comp_evaluation P Q f
+  have hm' := congrArg dagger hm
+  have hn' := congrArg dagger hn
+  have hmε' := congrArg dagger hmε
+  simp only [dagger_comp, dagger_whiskerLeft, dagger_whiskerRight, dagger_dagger] at hm' hn' hmε'
+  generalize rightMate P Q f = m at *
+  generalize rightMate Q P (dagger f) = n at *
+  -- The pairings of the two cups `η ≫ X ◁ m†` and `η ≫ X ◁ n` are closures with `P` or `Q`.
+  have nn : η_ X Y ≫ X ◁ n ≫ X ◁ dagger n ≫ dagger (η_ X Y) =
+      η_ Z W ≫ (dagger f ≫ f) ▷ W ≫ dagger (η_ Z W) := by
+    rw [hn', reassoc_of% hn, comp_whiskerRight, Category.assoc]
+  have nm : η_ X Y ≫ X ◁ n ≫ X ◁ m ≫ dagger (η_ X Y) =
+      η_ X Y ≫ (f ≫ dagger f) ▷ Y ≫ dagger (η_ X Y) := by
+    rw [reassoc_of% hn, ← whisker_exchange_assoc, reassoc_of% hm, comp_whiskerRight,
+      Category.assoc]
+  refine ⟨fun h ↦ by rw [← nm, ← nn, ← h, dagger_dagger], fun h ↦ ?_⟩
+  have mn : η_ X Y ≫ X ◁ dagger m ≫ X ◁ dagger n ≫ dagger (η_ X Y) =
+      η_ X Y ≫ (f ≫ dagger f) ▷ Y ≫ dagger (η_ X Y) := by
+    simpa only [dagger_comp, dagger_whiskerLeft, dagger_whiskerRight, dagger_dagger,
+      Category.assoc] using congrArg dagger nm
+  have mm : η_ X Y ≫ X ◁ dagger m ≫ X ◁ m ≫ dagger (η_ X Y) =
+      η_ Z W ≫ (dagger f ≫ f) ▷ W ≫ dagger (η_ Z W) := by
+    calc
+      _ = dagger (ε_ X Y) ≫ (dagger m ≫ m) ▷ X ≫ ε_ X Y := by
+        rw [hP.whiskerRight_eq_whiskerLeft, MonoidalCategory.whiskerLeft_comp, Category.assoc]
+      _ = dagger (ε_ Z W) ≫ W ◁ (dagger f ≫ f) ≫ ε_ Z W := by
+        simp only [comp_whiskerRight, MonoidalCategory.whiskerLeft_comp, Category.assoc, hmε,
+          reassoc_of% hmε']
+      _ = _ := (hQ _).symm
+  refine rightDualHom_ext (X := X) (hsep _ _ ?_ ?_) <;>
+    simp only [dagger_comp, dagger_whiskerLeft, dagger_dagger, Category.assoc, mm, mn, nm, nn, h]
+
+end Mate
 
 section Transport
 

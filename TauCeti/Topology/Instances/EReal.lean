@@ -21,6 +21,8 @@ semicontinuity lemmas for `EReal`-valued families:
 * `EReal.tendsto_comap_coe_iff`: the limit of a function on `ℝ` along the preimage of a filter `l`
   on `EReal` that contains an open interval is the limit of its composition with `EReal.toReal`
   along `l`.
+* `EReal.continuous_rec`: a continuous function on `ℝ` with limits at `±∞`, extended to `EReal` by
+  these limits, is continuous.
 * `EReal.tendsto_coe_mul_add_coe_mul_sub`: weighted sums `s a + t b - r` with nonnegative real
   weights and a real correction preserve limits when both endpoint limits are different from `⊤`
   (allowing endpoint limits equal to `⊥`).
@@ -84,6 +86,23 @@ theorem tendsto_comap_coe_iff {α : Type*} {f : ℝ → α} {a b : EReal} {l : F
   rw [← image_coe_preimage_Ioo] at hl
   rw [← tendsto_comap'_iff (mem_of_superset hl (Set.image_subset_range _ _))]
   exact tendsto_congr fun x ↦ by simp
+
+/-- A continuous function `f` on `ℝ` with the limits `a` at `-∞` and `b` at `+∞` extends to a
+continuous function on `EReal` with the values `a` at `⊥` and `b` at `⊤`. -/
+theorem continuous_rec {X : Type*} [TopologicalSpace X] {f : ℝ → X} {a b : X} (hf : Continuous f)
+    (ha : Tendsto f atBot (𝓝 a)) (hb : Tendsto f atTop (𝓝 b)) :
+    Continuous fun d : EReal ↦ (EReal.rec a f b d : X) := by
+  refine continuous_iff_continuousAt.2 fun d ↦ ?_
+  induction d with
+  | coe x =>
+    rw [ContinuousAt, nhds_coe, tendsto_map'_iff]
+    exact hf.continuousAt
+  | top =>
+    rw [continuousAt_iff_punctured_nhds, nhdsWithin_top, tendsto_map'_iff]
+    exact hb
+  | bot =>
+    rw [continuousAt_iff_punctured_nhds, nhdsWithin_bot, tendsto_map'_iff]
+    exact ha
 
 /-- **Limits of sums add** in `EReal`, whenever the sum of the limits is defined. -/
 protected theorem Tendsto.add {α : Type*} {l : Filter α} {u v : α → EReal} {a b : EReal}

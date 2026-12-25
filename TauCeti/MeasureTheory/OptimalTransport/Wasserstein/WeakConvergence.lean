@@ -63,7 +63,7 @@ theorem wassersteinEDist_map_le_of_edist_le
     wassersteinEDist 1 ρ (ρ.map F) ≤ δ := by
   have hm : AEMeasurable (fun z : Z ↦ edist z (F z)) ρ :=
     measurable_edist.comp_aemeasurable (aemeasurable_id.prodMk hF)
-  refine (wassersteinEDist_map_le measurable_edist hF 1).trans ?_
+  refine (wassersteinEDist_map_le measurable_edist.aestronglyMeasurable hF 1).trans ?_
   refine (eLpNorm_mono_eNorm_ae hm.aestronglyMeasurable (g := fun _ : Z ↦ δ) hδ).trans ?_
   rw [eLpNorm_const _ (by norm_num : (1 : ℝ≥0∞) ≠ 0) (IsProbabilityMeasure.ne_zero ρ)]
   simp

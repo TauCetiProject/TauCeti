@@ -49,12 +49,8 @@ theorem topToRandom_two_apply (σ : Equiv.Perm (Fin 2)) :
 /-- For a deck of two cards, the separation distance after one shuffle is `0`. -/
 example (σ : Equiv.Perm (Fin 2)) :
     (topToRandom 2).sepDist (uniformOn Set.univ) σ 1 = 0 := by
-  have hpos (g : Equiv.Perm (Fin 2)) :
-      (uniformOn (Set.univ : Set (Equiv.Perm (Fin 2)))).real {g} ≠ 0 := by
-    rw [measureReal_ne_zero_iff, uniformOn_univ]
-    simp
   rw [Kernel.sepDist_def, pow_one, topToRandom_two_apply]
-  simp [div_self (hpos _)]
+  simp
 
 /-- For a deck of two cards, the bound for the separation distance after one shuffle is `1`. -/
 example : ((2 : ℕ) : ℝ) * (1 - 1 / ((2 : ℕ) : ℝ)) ^ 1 = 1 := by norm_num
