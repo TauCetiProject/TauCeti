@@ -10,6 +10,10 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normalizer
 public import Mathlib.GroupTheory.Index
 import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.ComponentGroup
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
+import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
@@ -27,6 +31,12 @@ after taking their closures. Conjugation by a rational point commutes with
 taking closures. The closure of a normal subgroup is normal in the ambient
 closure, and subgroups with connected closures generate a subgroup with
 connected closure in finite type.
+
+Over an algebraically closed field of characteristic zero, finite relative index of the rational
+points of two closed subgroups can be read on their Lie algebras: `N'(k) ∩ N(k)` has finite index
+in `N(k)` exactly when `Lie N` is contained in `Lie N'`
+(`TauCeti.HopfIdeal.isFiniteRelIndex_quotientPointsSubgroup_iff_lieSubalgebra_le`). Both conditions
+say that `N'` contains the identity component of `N`.
 
 ## References
 
@@ -176,6 +186,48 @@ theorem identityComponent_vanishingIdeal_eq_of_isFiniteRelIndex
   · apply identityComponent_le_of_le _ (geometricallyConnected_identityComponent _)
     apply le_trans _ (le_identityComponent _)
     exact vanishingIdeal_antitone h
+
+/-- Let `N` and `N'` be closed subgroups with `N` reduced, over an algebraically closed field. If
+`N'(k) ∩ N(k)` has finite index in `N(k)`, then `N'` contains the identity component of `N`. -/
+theorem le_identityComponent_of_isFiniteRelIndex [IsAlgClosed K] (I J : HopfIdeal K A)
+    [IsReduced (FiniteTypeCommHopfAlgCat.quotient A I)]
+    [(CommHopfAlgCat.quotientPointsSubgroup A.obj J (CommAlgCat.of K K)).IsFiniteRelIndex
+      (CommHopfAlgCat.quotientPointsSubgroup A.obj I (CommAlgCat.of K K))] :
+    J ≤ I.identityComponent := by
+  have := isPrime_identityComponent I
+  -- The rational points are dense in the reduced closed subgroup defined by `I`.
+  have hI : vanishingIdeal (CommHopfAlgCat.quotientPointsSubgroup A.obj I (CommAlgCat.of K K)) ≤
+      I.identityComponent :=
+    (le_of_quotientPointsSubgroup_le (H := A.obj) (K := K)
+      (le_quotientPointsSubgroup_vanishingIdeal _)).trans I.le_identityComponent
+  exact ((le_vanishingIdeal_iff _ J).mpr le_rfl).trans
+    (vanishingIdeal_le_of_isPrime_of_isFiniteRelIndex _ _ hI)
+
+/-- **Finite relative index is inclusion of Lie algebras.** Over an algebraically closed field of
+characteristic zero let `N` and `N'` be the closed subgroups defined by `I` and `J`. Then
+`N'(k) ∩ N(k)` has finite index in `N(k)` exactly when `Lie N ≤ Lie N'`. -/
+theorem isFiniteRelIndex_quotientPointsSubgroup_iff_lieSubalgebra_le [IsAlgClosed K] [CharZero K]
+    (I J : HopfIdeal K A) :
+    (CommHopfAlgCat.quotientPointsSubgroup A.obj J (CommAlgCat.of K K)).IsFiniteRelIndex
+        (CommHopfAlgCat.quotientPointsSubgroup A.obj I (CommAlgCat.of K K)) ↔
+      I.lieSubalgebra (B := K) ≤ J.lieSubalgebra (B := K) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have : IsReduced (FiniteTypeCommHopfAlgCat.quotient A I) :=
+      HopfAlgebra.isReduced_of_charZero K _
+    rw [← lieSubalgebra_identityComponent I]
+    exact lieSubalgebra_antitone (le_identityComponent_of_isFiniteRelIndex I J)
+  · rw [← lieSubalgebra_identityComponent I] at h
+    have hJ : J ≤ I.identityComponent :=
+      le_of_lieSubalgebra_le_of_geometricallyConnected
+        (geometricallyConnected_identityComponent I) h
+    -- The rational points modulo those of the identity component form the finite component group.
+    have : (CommHopfAlgCat.quotientPointsSubgroup A.obj I.identityComponent
+        (CommAlgCat.of K K)).IsFiniteRelIndex
+          (CommHopfAlgCat.quotientPointsSubgroup A.obj I (CommAlgCat.of K K)) := by
+      rw [Subgroup.isFiniteRelIndex_iff_finiteIndex, Subgroup.finiteIndex_iff_finite_quotient]
+      exact .of_equiv I.ComponentGroup I.quotientMulEquivComponentGroup.toEquiv.symm
+    exact Subgroup.isFiniteRelIndex_of_le_left _
+      (CommHopfAlgCat.quotientPointsSubgroup_le_of_le A.obj hJ _)
 
 /-- Conjugating a subgroup of rational points and taking its closure commute. -/
 @[simp]
