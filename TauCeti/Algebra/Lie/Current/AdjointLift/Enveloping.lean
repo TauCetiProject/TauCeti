@@ -17,7 +17,8 @@ on `𝔤`. The loops `g ∈ G(R⸨t⸩)` whose adjoint action preserves `Φ`
 (`TauCeti.CurrentAlgebra.loopFormStabilizer`) act on the residue central extension
 `ĝ = 𝔤⸨t⸩ ⊕ R K` by `g · (u + z K) = Ad g u + (z - Res Φ(dlog g, Ad g u)) K`
 (`TauCeti.CurrentAlgebra.loopLift`), fixing `K`. This file extends the action to the enveloping
-algebra `U = U(ĝ) / (ι K - a)` at a central value `a`.
+algebra `U(ĝ)` (`TauCeti.CurrentAlgebra.loopUniversalEnvelopingAut`) and to its quotient
+`U = U(ĝ) / (ι K - a)` at a central value `a` (`TauCeti.CurrentAlgebra.loopEnvelopingAut`).
 
 * **Generators.** The loop `g` sends the generator `ι(u)` of a current `u` to
   `ι(Ad g u) - a Res Φ(dlog g, Ad g u)`
@@ -28,6 +29,8 @@ algebra `U = U(ĝ) / (ι K - a)` at a central value `a`.
   change it need not preserve any `I_N`. But its adjoint action shifts orders by a bounded amount,
   and the residue vanishes on currents of high order, so for every `N` there is `M` with
   `g · I_M ⊆ I_N` (`TauCeti.CurrentAlgebra.exists_forall_loopEnvelopingAut_mem_orderLeftIdeal`).
+  This follows from the same estimate in `U(ĝ)`, for the left ideals `J_N = U(ĝ) · ι(a_N)`
+  (`TauCeti.CurrentAlgebra.exists_forall_loopUniversalEnvelopingAut_ι_ofProd_mem`).
 * **Levels.** The actions commute with the comparison of `U(ĝ_Ψ) / (ι K - 1)` with
   `U(ĝ_Φ) / (ι K - k)` for `Ψ = k • Φ`
   (`TauCeti.CurrentAlgebra.levelEnvelopingEquiv_loopEnvelopingAut`).
@@ -37,6 +40,7 @@ By the order estimate the action extends to the completion `lim_N U / I_N`, in
 
 ## Main definitions
 
+* `TauCeti.CurrentAlgebra.loopUniversalEnvelopingAut`: the action of loops on `U(ĝ)`.
 * `TauCeti.CurrentAlgebra.loopEnvelopingAut`: the action of loops on `U(ĝ) / (ι K - a)`.
 
 ## References
@@ -51,12 +55,15 @@ noncomputable section
 
 open scoped LaurentSeries
 open TauCeti.UniversalEnvelopingAlgebra
+open LieAlgebra (ofProd)
 open LieAlgebra.ofTwoCocycle (centralElement envelopingι envelopingι_apply ι_ofProd
-  algHom_ext_envelopingι)
+  ofProd_eq_add_smul_centralElement algHom_ext_envelopingι)
 
 -- The coefficientwise algebra structure matches the module used by the tensor product, and is the
 -- `R`-algebra structure on loops of `TauCeti.HopfAlgebra.loopGroup`.
 attribute [local instance 1100] HahnSeries.instAlgebra
+
+attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace TauCeti.CurrentAlgebra
 
@@ -73,9 +80,66 @@ variable {Φ : LinearMap.BilinForm R (Module.Dual R (Bialgebra.CotangentSpace R 
   (hΦ : Φ.lieInvariant (Module.Dual R (Bialgebra.CotangentSpace R H))) (hΦs : Φ.IsSymm) (a : R)
 
 local notation "c" => twoCocycleOfBilinear R 𝔤 Φ hΦ hΦs
+local notation "E" => LieAlgebra.ofTwoCocycle c
+local notation "UE" => UniversalEnvelopingAlgebra R E
 local notation "UK" => CentralQuotient R (centralElement c) a
+local notation "ιE" => UniversalEnvelopingAlgebra.ι R (L := E)
 
-/-! ### The action on the enveloping algebra -/
+/-! ### The action on the enveloping algebra of the central extension -/
+
+/-- **The loop group acts on `U(ĝ)`.** A loop `g` preserving `Φ` acts by the algebra automorphism
+induced by its affine action `TauCeti.CurrentAlgebra.loopLift` on `ĝ`. -/
+def loopUniversalEnvelopingAut : loopFormStabilizer R H Φ →* (UE ≃ₐ[R] UE) where
+  toFun g := UniversalEnvelopingAlgebra.mapEquiv R (loopLift hΦ hΦs g)
+  map_one' := by rw [map_one, LieEquiv.one_eq_refl, mapEquiv_refl, AlgEquiv.aut_one]
+  map_mul' g h := by rw [map_mul, LieEquiv.mul_eq_trans, ← mapEquiv_trans, AlgEquiv.aut_mul]
+
+/-- A loop acts on the canonical image of `ĝ` in `U(ĝ)` through its affine action. -/
+theorem loopUniversalEnvelopingAut_ι (g : loopFormStabilizer R H Φ) (x : E) :
+    loopUniversalEnvelopingAut hΦ hΦs g (ιE x) = ιE (loopLift hΦ hΦs g x) :=
+  mapEquiv_ι R _ x
+
+/-- The simp normal form of `TauCeti.CurrentAlgebra.loopUniversalEnvelopingAut_ι`, for the canonical
+generators as `simp` writes them. -/
+@[simp]
+theorem loopUniversalEnvelopingAut_ι' (g : loopFormStabilizer R H Φ) (x : E) :
+    loopUniversalEnvelopingAut hΦ hΦs g
+        (UniversalEnvelopingAlgebra.mkAlgHom R E (TensorAlgebra.ι R x)) =
+      UniversalEnvelopingAlgebra.mkAlgHom R E (TensorAlgebra.ι R (loopLift hΦ hΦs g x)) :=
+  mapEquiv_ι' R _ x
+
+/-- The action of loops on `U(ĝ)` fixes the central element `K`. -/
+theorem loopUniversalEnvelopingAut_ι_centralElement (g : loopFormStabilizer R H Φ) :
+    loopUniversalEnvelopingAut hΦ hΦs g (ιE (centralElement c)) = ιE (centralElement c) := by
+  rw [loopUniversalEnvelopingAut_ι, loopLift_centralElement]
+
+/-- **The action on the currents in `U(ĝ)`**:
+`g · ι(u) = ι(Ad g u) - Res Φ(dlog g, Ad g u) ι(K)`. -/
+theorem loopUniversalEnvelopingAut_ι_ofProd (g : loopFormStabilizer R H Φ)
+    (u : currentAlgebra R 𝔤) :
+    loopUniversalEnvelopingAut hΦ hΦs g (ιE (ofProd c (u, 0))) =
+      ιE (ofProd c (loopAdjoint R H g u, 0)) -
+        residueProductPairing R 𝔤 Φ (loopLogDeriv R H g) (loopAdjoint R H g u) •
+          ιE (centralElement c) := by
+  rw [loopUniversalEnvelopingAut_ι, loopLift_ofProd, ofProd_eq_add_smul_centralElement, map_add,
+    map_smul, zero_add, LinearEquiv.apply_symm_apply, neg_smul, sub_eq_add_neg]
+
+/-- **The order estimate for loops on `U(ĝ)`.** For every loop `g` and every `N` there is `M` such
+that `g` carries the currents of order at least `M` into the left ideal `J_N`. -/
+theorem exists_forall_loopUniversalEnvelopingAut_ι_ofProd_mem (g : loopFormStabilizer R H Φ)
+    (N : ℤ) : ∃ M : ℤ, ∀ u ∈ orderSubmodule R 𝔤 M,
+      loopUniversalEnvelopingAut hΦ hΦs g (ιE (ofProd c (u, 0))) ∈
+        extensionOrderLeftIdeal Φ hΦ hΦs N := by
+  obtain ⟨A, hA⟩ := exists_forall_loopAdjoint_mem_orderSubmodule (g : WithConv (H →ₐ[R] R⸨X⸩))
+  obtain ⟨T, hT⟩ := exists_mem_orderSubmodule R 𝔤 (loopLogDeriv R H g)
+  refine ⟨max (N - A) (-(T + A)), fun u hu ↦ ?_⟩
+  have hgu := hA _ u hu
+  rw [loopUniversalEnvelopingAut_ι_ofProd,
+    residueProductPairing_eq_zero_of_mem_orderSubmodule R 𝔤 Φ hT hgu (by omega), zero_smul,
+    sub_zero]
+  exact ι_ofProd_mem_extensionOrderLeftIdeal (orderSubmodule_antitone R 𝔤 (by omega) hgu)
+
+/-! ### The action on the enveloping algebra at a fixed central value -/
 
 /-- **The loop group acts on the enveloping algebra at a fixed central value.** A loop `g`
 preserving `Φ` acts on `U(ĝ) / (ι K - a)` by the algebra automorphism induced by its affine action
@@ -114,20 +178,29 @@ theorem loopEnvelopingAut_envelopingι_of_isCocomm [Coalgebra.IsCocomm R H]
         algebraMap R UK (a * residueProductPairing R 𝔤 Φ (loopLogDeriv R H g) u) := by
   simp [loopAdjoint_eq_one_of_isCocomm, LieEquiv.one_eq_refl]
 
+/-- **The quotient map to the central value `a` is equivariant** for the actions of loops on `U(ĝ)`
+and on `U(ĝ) / (ι K - a)`. -/
+theorem mk_loopUniversalEnvelopingAut (g : loopFormStabilizer R H Φ) (x : UE) :
+    CentralQuotient.mk (centralElement c) a (loopUniversalEnvelopingAut hΦ hΦs g x) =
+      loopEnvelopingAut hΦ hΦs a g (CentralQuotient.mk (centralElement c) a x) := by
+  have h : (CentralQuotient.mk (centralElement c) a).comp
+        (loopUniversalEnvelopingAut hΦ hΦs g).toAlgHom =
+      (loopEnvelopingAut hΦ hΦs a g).toAlgHom.comp (CentralQuotient.mk (centralElement c) a) :=
+    _root_.UniversalEnvelopingAlgebra.hom_ext R <| LieHom.ext fun y ↦ by
+      simp only [LieHom.comp_apply, AlgHom.coe_toLieHom, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
+        loopUniversalEnvelopingAut_ι, ← CentralQuotient.ι_apply, loopEnvelopingAut_ι]
+  exact AlgHom.congr_fun h x
+
 /-- **The order estimate for loops.** For every loop `g` and every `N` there is `M` such that `g`
-carries the generators of the currents of order at least `M` into `I_N`: the adjoint action shifts
-orders by a bounded amount, and the central correction vanishes on currents of high order. -/
+carries the generators of the currents of order at least `M` into `I_N`. -/
 theorem exists_forall_loopEnvelopingAut_envelopingι_mem (g : loopFormStabilizer R H Φ) (N : ℤ) :
     ∃ M : ℤ, ∀ u ∈ orderSubmodule R 𝔤 M,
       loopEnvelopingAut hΦ hΦs a g (envelopingι c a u) ∈ orderLeftIdeal Φ hΦ hΦs a N := by
-  obtain ⟨A, hA⟩ := exists_forall_loopAdjoint_mem_orderSubmodule (g : WithConv (H →ₐ[R] R⸨X⸩))
-  obtain ⟨T, hT⟩ := exists_mem_orderSubmodule R 𝔤 (loopLogDeriv R H g)
-  refine ⟨max (N - A) (-(T + A)), fun u hu ↦ ?_⟩
-  have hgu := hA _ u hu
-  rw [loopEnvelopingAut_envelopingι,
-    residueProductPairing_eq_zero_of_mem_orderSubmodule R 𝔤 Φ hT hgu (by omega), mul_zero, map_zero,
-    sub_zero]
-  exact envelopingι_mem_orderLeftIdeal (orderSubmodule_antitone R 𝔤 (by omega) hgu)
+  obtain ⟨M, hM⟩ := exists_forall_loopUniversalEnvelopingAut_ι_ofProd_mem hΦ hΦs g N
+  refine ⟨M, fun u hu ↦ ?_⟩
+  rw [envelopingι_apply, CentralQuotient.ι_apply, ← mk_loopUniversalEnvelopingAut,
+    orderLeftIdeal_eq_map_extensionOrderLeftIdeal]
+  exact Ideal.mem_map_of_mem _ (hM u hu)
 
 /-- **Loops act continuously for the left ideals `I_N`.** For every loop `g` and every `N` there is
 `M` with `g · I_M ⊆ I_N`. Applied to `g⁻¹` this is the estimate for the inverse. -/

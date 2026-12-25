@@ -62,6 +62,7 @@ center at the critical level. The construction makes sense for every `a`.
 * `TauCeti.CurrentAlgebra.toLevelDeformation_ι_ofProd_mul_sub_mul`: the commutator relations of the
   currents in `A_ℏ`, with central value `a + ℏ`.
 * `TauCeti.CurrentAlgebra.isLeftRegular_levelParameter`: `ℏ` is not a zero divisor.
+* `TauCeti.CurrentAlgebra.isInducing_levelParameter_mul`: division by `ℏ` is continuous.
 * `TauCeti.CurrentAlgebra.summable_levelParameter_pow_mul`,
   `TauCeti.CurrentAlgebra.eq_zero_of_forall_levelParameter_pow_dvd`: `A_ℏ` is `ℏ`-adically complete
   and separated.
@@ -414,6 +415,15 @@ theorem isLeftRegular_levelParameter : IsLeftRegular (levelParameter Φ hΦ hΦs
     (commute_ι_sub_algebraMap_of_mem_center (centralElement_mem_center _) a)
     mem_extensionOrderLeftIdeal_of_mul_mem_succ ?_
   simpa only [levelParameter_mul] using hxy
+
+/-- **Multiplication by the deformation parameter induces the topology of `A_ℏ`**, over a field. So
+division by `ℏ` is continuous on `ℏ A_ℏ`. -/
+theorem isInducing_levelParameter_mul :
+    IsInducing (levelParameter Φ hΦ hΦs a * ·) := by
+  simpa only [levelParameter_mul] using ModuleTower.isInducing_smul_lim_supPow
+    (extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs)
+    (commute_ι_sub_algebraMap_of_mem_center (centralElement_mem_center _) a)
+    mem_extensionOrderLeftIdeal_of_mul_mem_succ
 
 variable {Φ hΦ hΦs a} in
 /-- **The kernel of the specialization is `ℏ A_ℏ`**, over a field. -/
