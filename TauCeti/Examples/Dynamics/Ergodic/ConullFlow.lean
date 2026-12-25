@@ -16,9 +16,9 @@ import TauCeti.Dynamics.Ergodic.ConullFlow.Density
   (`TauCeti.map_timeMap_translation_withDensity_indicator_Icc`).
 * Translation on `ℝ` is a single orbit, so `ℝ` is its only nonempty invariant set
   (`TauCeti.eq_univ_of_forall_mapsTo_vadd_real`). The irrational numbers are conull
-  (`TauCeti.measure_compl_setOf_irrational`), but no conull flow is given by translation on them
-  (`TauCeti.not_exists_conullFlow_translation_irrational`). So a conull set need not carry a given
-  flow.
+  (`MeasureTheory.Measure.measure_compl_setOf_irrational`), but no conull flow is given by
+  translation on them (`TauCeti.not_exists_conullFlow_translation_irrational`). So a conull set need
+  not carry a given flow.
 -/
 
 public section

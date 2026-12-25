@@ -367,7 +367,7 @@ theorem irrationalityExponent_le_two_iff (ξ : ℝ) :
 /-- Almost every real number has irrationality exponent two. -/
 theorem ae_irrationalityExponent_eq_two : ∀ᵐ ξ : ℝ, irrationalityExponent ξ = 2 := by
   have hirr : ∀ᵐ ξ : ℝ, Irrational ξ :=
-    MeasureTheory.mem_ae_iff.2 (measure_compl_setOf_irrational _)
+    MeasureTheory.mem_ae_iff.2 (MeasureTheory.Measure.measure_compl_setOf_irrational _)
   filter_upwards [hirr, ae_not_liouvilleWith] with ξ hξ hL
   exact le_antisymm ((irrationalityExponent_le_two_iff ξ).mpr hL)
     ((two_le_irrationalityExponent_iff ξ).mpr hξ)

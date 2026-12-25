@@ -14,14 +14,14 @@ public import Mathlib.NumberTheory.Real.Irrational
 
 The rational numbers are countable, so the set of irrational numbers has null complement for every
 measure on `ℝ` whose singletons are null, such as Lebesgue measure
-(`TauCeti.measure_compl_setOf_irrational`).
+(`MeasureTheory.Measure.measure_compl_setOf_irrational`).
 -/
 
 public section
 
 open MeasureTheory Set
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
 /-- Almost every real number is irrational, for any measure whose singletons are null. -/
 theorem measure_compl_setOf_irrational (μ : Measure ℝ) [NullSingletonClass μ] :
@@ -29,4 +29,4 @@ theorem measure_compl_setOf_irrational (μ : Measure ℝ) [NullSingletonClass μ
   rw [show {x : ℝ | Irrational x}ᶜ = range ((↑) : ℚ → ℝ) by ext x; simp [Irrational]]
   exact (countable_range _).measure_zero _
 
-end TauCeti
+end MeasureTheory.Measure
