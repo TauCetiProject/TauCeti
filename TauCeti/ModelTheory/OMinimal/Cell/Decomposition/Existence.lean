@@ -24,11 +24,13 @@ import TauCeti.Topology.Order.Monotone.JointContinuity
 
 Let `S` be an o-minimal structure on a nonempty dense linear order `R` without endpoints. Finitely
 many definable subsets of `Rⁿ` are unions of cells of one cell decomposition of `Rⁿ`, and the
-decomposition can be chosen so that a given definable map is continuous on each of its cells. The
-finite fibres of a definable subset of `Rⁿ⁺¹` over `Rⁿ` have bounded cardinality.
+decomposition can be chosen so that a given definable map is continuous on each of its cells
+contained in the domain of the map. The finite fibres of a definable subset of `Rⁿ⁺¹` over `Rⁿ` have
+bounded cardinality.
 
 As a consequence a definable set with empty interior is nowhere dense, the frontier of a definable
-set is nowhere dense, and a definable function is continuous off a nowhere dense set.
+set is nowhere dense, and a function definable on `A` is continuous at the points of `A` off a
+nowhere dense set.
 
 ## Main results
 
@@ -170,7 +172,8 @@ private def HasContinuousCovers (S : OMinimalStructure R) (n : ℕ) : Prop :=
   ∀ f : (Fin n → R) → R, S.DefinableFunOn f univ → ∃ 𝒯 : Set (Set (Fin n → R)), 𝒯.Finite ∧
     (∀ T ∈ 𝒯, S.Definable n T ∧ ContinuousOn f T) ∧ ⋃₀ 𝒯 = univ
 
-/-- The finite fibres of a definable subset of `Rⁿ⁺¹` over `Rⁿ` have bounded cardinality. -/
+/-- If all fibres over `Rⁿ` of a definable subset of `Rⁿ⁺¹` are finite, their cardinality is
+bounded. -/
 private def HasBoundedFibers (S : OMinimalStructure R) (n : ℕ) : Prop :=
   ∀ Y : Set (Fin (n + 1) → R), S.Definable (n + 1) Y → (∀ x, (fiber Y x).Finite) →
     ∃ N : ℕ, ∀ x, (fiber Y x).encard ≤ N
@@ -397,8 +400,8 @@ private theorem Definable.setOf_encard_inter_Ioc_eq_one {Y : Set (Fin (n + 1) �
   simpa only [mem_ofPred_eq, Function.comp_def, Fin.cons_zero, Fin.cons_one, Fin.cons_succ,
     Nat.cast_one, Fin.tail_def, inter_def, mem_Ioc] using h
 
-/-- The number of points in the finite fibres of a definable subset of `Rⁿ⁺¹` is locally constant
-off a nowhere dense set. -/
+/-- If all fibres over `Rⁿ` of a definable subset of `Rⁿ⁺¹` are finite, their number of points is
+locally constant off a nowhere dense set. -/
 private theorem Definable.exists_eventually_encard_eq (hI : S.HasDecompositions n)
     (hII : S.HasContinuousCovers n) {Y : Set (Fin (n + 1) → R)} (hY : S.Definable (n + 1) Y)
     (hfin : ∀ x, (fiber Y x).Finite) :
@@ -440,8 +443,8 @@ private theorem Definable.exists_eventually_encard_eq (hI : S.HasDecompositions 
     exact h'.mono fun x hx => hx.2 h
 
 omit [DenselyOrdered R] [NoMaxOrder R] [Nonempty R] [NoMinOrder R] in
-/-- Bounds for the finite fibres over `Rᵈ` give bounds for the finite fibres over a cell of
-dimension `d` in `Rⁿ`. -/
+/-- For definable sets all of whose fibres are finite, bounds for the fibres over `Rᵈ` give bounds
+for the fibres over a cell of dimension `d` in `Rⁿ`. -/
 private theorem HasBoundedFibers.exists_encard_le_of_isCell {d : ℕ} (h : S.HasBoundedFibers d)
     {C : Set (Fin n → R)} (hC : S.IsCell n d C) {Y : Set (Fin (n + 1) → R)}
     (hY : S.Definable (n + 1) Y) (hfin : ∀ x, (fiber Y x).Finite) :
@@ -456,8 +459,8 @@ private theorem HasBoundedFibers.exists_encard_le_of_isCell {d : ℕ} (h : S.Has
   simpa [hgC x hx] using fun _ => ⟨x, hx, rfl⟩
 
 omit [Nonempty R] in
-/-- If the number of points in the finite fibres of a definable set is locally constant at each
-point of a cell, then it is constant on the cell. -/
+/-- Let all fibres of a definable set be finite. If their number of points is locally constant at
+each point of a cell, then it is constant on the cell. -/
 private theorem IsCell.encard_fiber_eq {d : ℕ} {C : Set (Fin n → R)} (hC : S.IsCell n d C)
     {Y : Set (Fin (n + 1) → R)} (hY : S.Definable (n + 1) Y) (hfin : ∀ x, (fiber Y x).Finite)
     (hloc : ∀ a ∈ C, ∀ᶠ x in 𝓝 a, (fiber Y x).encard = (fiber Y a).encard) {x y : Fin n → R}
