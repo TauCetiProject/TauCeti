@@ -253,24 +253,29 @@ unbroken ones do with positive parameters, and they are dense. -/
 private theorem eventually_isGlued {D : MorseBoxChain hX n} (h : Follows hc D w)
     (hMS : hX.IsMorseSmale) :
     ∀ᶠ w' in 𝓝 w, D.IsNear (levels D w') ∧ (∀ j, 0 ≤ D.param (levels D w') j) ∧
-      D.IsGlued (D.param (levels D w')) (levels D w') := by
+      D.IsGlued (D.param (levels D w')) 0 (levels D w') := by
   have hcont := continuous_levels hf hdense (p := p) (r := r) D
   have hlev : Tendsto (levels D) (𝓝 w) (𝓝 D.m) := h.levels_eq ▸ hcont.tendsto w
   filter_upwards [hlev.eventually D.isNear_m.eventually,
     (hlev.eventually (D.eventually_exists_isGlued hf)).eventually_nhds] with w' hn hw'
-  refine ⟨hn, hn.isGlued_param_of_mem_closure ?_⟩
+  refine ⟨hn, hn.isGlued_param_of_mem_closure (v := 0) ?_⟩
   -- Unbroken trajectories near `w'` solve them, and they are dense.
-  refine mem_closure_of_frequently_of_tendsto ?_ (hcont.tendsto w')
+  refine mem_closure_of_frequently_of_tendsto ?_ (tendsto_const_nhds.prodMk_nhds (hcont.tendsto w'))
   have hfr := mem_closure_iff_frequently.1
     (hMS.dense_compl_morseBrokenTrajectorySpaceBoundary hf p r w')
-  exact (hfr.and_eventually hw').mono fun w'' ⟨hub, hw''⟩ ↦
-    hw'' (h.levels_mem hf hdense hub).1 (h.levels_mem hf hdense hub).2
+  refine (hfr.and_eventually (hw'.and (hcont.tendsto w' |>.eventually hn.eventually))).mono
+    fun w'' ⟨hub, hw'', hn''⟩ ↦ ?_
+  obtain ⟨h0, horb⟩ := h.levels_mem hf hdense hub
+  obtain ⟨τ, hτ, hg⟩ := hw'' h0.1 horb
+  obtain ⟨T, hT⟩ := horb (Fin.last n)
+  exact ⟨τ, hτ, hg 0 ((hn''.mem_stableSet_iff (Fin.last n)).1
+    (hT ▸ (Flow.apply_mem_stableSet_iff _ T).2 h0.2))⟩
 
 include hf hdense in
 /-- **The gluing parameters vanish exactly at the breaks.** -/
 private theorem mem_range_iff_param_eq_zero {D : MorseBoxChain hX n} (h : Follows hc D w)
     {w' : hX.morseBrokenTrajectorySpace c p r} (hn : D.IsNear (levels D w'))
-    (hg : D.IsGlued (D.param (levels D w')) (levels D w'))
+    (hg : D.IsGlued (D.param (levels D w')) 0 (levels D w'))
     (hsub : ∀ q : criticalPoints 𝓘(ℝ, E) f,
       w' ∈ range (hX.morseBrokenTrajectorySpaceComp hc p q r) →
         w ∈ range (hX.morseBrokenTrajectorySpaceComp hc p q r))
@@ -328,6 +333,24 @@ private theorem exists_equiv {D : MorseBoxChain hX n} (h : Follows hc D w) :
   · obtain ⟨j, hj⟩ := (h.mem_range_iff q).1 q.property
     exact ⟨j, Subtype.ext (Subtype.ext hj)⟩
 
+include hf hdense in
+/-- Solutions of the gluing equations with the value `0` at the end, on the levels of the points of
+`w`, are read off trajectories when their gluing parameters are small and positive. -/
+private theorem exists_eventually_levels_eq {D : MorseBoxChain hX n} (h : Follows hc D w)
+    {F : Type*} [TopologicalSpace F] [Zero F] {L : (Fin n → ℝ) × F → Fin (n + 1) → M}
+    (hL : Tendsto L (𝓝 0) (𝓝 D.m))
+    (hLs : ∀ᶠ s in 𝓝 0, D.IsGlued s.1 0 (L s) ∧ ∀ i, f (L s i) = f (D.m i)) :
+    ∃ Λ : (Fin n → ℝ) × F → hX.morseBrokenTrajectorySpace c p r,
+      ∀ᶠ s in 𝓝[{s | ∀ j, 0 < s.1 j}] 0, levels D (Λ s) = L s := by
+  have : Nonempty (hX.morseBrokenTrajectorySpace c p r) := ⟨w⟩
+  refine (skolem (P := fun (s : (Fin n → ℝ) × F) w' ↦ levels D w' = L s)).1 ?_
+  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hLs,
+    nhdsWithin_le_nhds (hL.eventually D.isNear_m.eventually)] with s hs ⟨hg, hfs⟩ hn
+  obtain ⟨h0, horb⟩ := hg.forall_exists_flow_eq hn hs
+  obtain ⟨T, hT⟩ := horb (Fin.last n)
+  exact h.exists_levels_eq hf hdense ⟨h0, (Flow.apply_mem_stableSet_iff _ T).1
+    (hT ▸ hg.last_mem_stableSet hn)⟩ horb hfs
+
 end Follows
 
 include hf hc hdense in
@@ -363,41 +386,42 @@ private theorem exists_coordinates (hMS : hX.IsMorseSmale) [Countable ι]
       f z ∉ Ioo (f q') (f q)) ↦ h.nonempty_inter q q' hq hq' hlt
   obtain ⟨O, hO, hwO, hsub, hOinj⟩ :=
     hMS.exists_isOpen_injOn_morseLevelPoint hc hdense hf w (A := range (f ∘ D.m)) hA
+  -- The solutions with the value `0` at the end.
+  have hj : Continuous fun l : Fin (n + 1) → M ↦ ((0 : Fin (finrank ℝ E) → ℝ), l) := by fun_prop
+  have hj' : Tendsto (fun s : (Fin n → ℝ) × F ↦ ((s.1, (0 : Fin (finrank ℝ E) → ℝ)), s.2)) (𝓝 0)
+      (𝓝 0) := Continuous.tendsto' (by fun_prop) _ _ rfl
+  replace hL := hL.comp hj'
+  replace hLs := hj'.eventually hLs
+  replace hU := hj.continuousAt.preimage_mem_nhds hU
   have hfl (w' : hX.morseBrokenTrajectorySpace c p r) (i) : f (levels D w' i) = f (D.m i) :=
     hX.apply_morseLevelPoint (mem_morseBrokenTrajectorySpace.1 w'.property).2
       (Ioo_subset_Icc_self (h.mem_Ioo i))
   obtain ⟨N, hN, hNsub, hNc⟩ := local_compact_nhds
     (inter_mem (hO.mem_nhds hwO) (inter_mem (hlev hU) (h.eventually_isGlued hf hdense hMS)))
   -- The trajectories through the solutions of the gluing equations.
-  have : Nonempty (hX.morseBrokenTrajectorySpace c p r) := ⟨w⟩
-  obtain ⟨Λ, hΛ⟩ : ∃ Λ : (Fin n → ℝ) × F → hX.morseBrokenTrajectorySpace c p r,
-      ∀ᶠ s in 𝓝[{s | ∀ j, 0 < s.1 j}] 0, levels D (Λ s) = L s := by
-    refine (skolem (P := fun s w' ↦ levels D w' = L s)).1 ?_
-    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hLs,
-      nhdsWithin_le_nhds (hL.eventually D.isNear_m.eventually)] with s hs ⟨hg, hfs, _⟩ hn
-    obtain ⟨h0, horb⟩ := hg.forall_exists_flow_eq hn hs
-    exact h.exists_levels_eq hf hdense h0 horb hfs
-  refine ⟨fun w' ↦ κ (levels D w'), N, Λ, hN, hNc, fun w' hw' ↦ ?_, fun w₁ hw₁ w₂ hw₂ heq ↦ ?_,
+  obtain ⟨Λ, hΛ⟩ := h.exists_eventually_levels_eq hf hdense hL
+    (hLs.mono fun _ hs ↦ ⟨hs.1, hs.2.1⟩)
+  refine ⟨fun w' ↦ κ (0, levels D w'), N, Λ, hN, hNc, fun w' hw' ↦ ?_, fun w₁ hw₁ w₂ hw₂ heq ↦ ?_,
     fun w' hw' ↦ ⟨(hNsub hw').2.2.2.1, hsub w' (hNsub hw').1, fun q j hj ↦
       h.mem_range_iff_param_eq_zero hf hdense (hNsub hw').2.2.1 (hNsub hw').2.2.2.2
         (hsub w' (hNsub hw').1) hj⟩, ?_, ?_⟩
   · obtain ⟨-, hwU, hn, -⟩ := hNsub hw'
     exact ((hn.continuousAt_param.comp hcont.continuousAt).continuousWithinAt).prodMk
-      ((hκ _ hwU).comp hcont.continuousWithinAt fun w'' hw'' ↦ (hNsub hw'').2.1)
-  · have hl : levels D w₁ = levels D w₂ := hinj ⟨(hNsub hw₁).2.1, (hNsub hw₁).2.2.2.2, hfl w₁⟩
-      ⟨(hNsub hw₂).2.1, (hNsub hw₂).2.2.2.2, hfl w₂⟩ heq
+      ((hκ _ hwU).comp (f := fun w'' ↦ ((0 : Fin (finrank ℝ E) → ℝ), levels D w''))
+        (hj.comp hcont).continuousWithinAt fun w'' hw'' ↦ (hNsub hw'').2.1)
+  · obtain ⟨hp, hv⟩ := Prod.ext_iff.1 heq
+    have hl : levels D w₁ = levels D w₂ := congrArg Prod.snd
+      (hinj ⟨(hNsub hw₁).2.1, (hNsub hw₁).2.2.2.2, hfl w₁⟩
+        ⟨(hNsub hw₂).2.1, (hNsub hw₂).2.2.2.2, hfl w₂⟩ (Prod.ext (Prod.ext hp rfl) hv))
     refine hOinj (hNsub hw₁).1 (hNsub hw₂).1 (funext fun ⟨_, i, rfl⟩ ↦ congrFun hl i)
   · -- A cluster point of `Λ` at `0` has the points of `w` on the levels, so it is `w`.
     refine tendsto_nhds_of_unique_mapClusterPt fun y hy ↦ ?_
-    have hly : levels D y = D.m := by
-      have h₁ := hy.continuousAt_comp hcont.continuousAt
-      have h₂ : Tendsto (levels D ∘ Λ) (𝓝[{s | ∀ j, 0 < s.1 j}] 0) (𝓝 D.m) :=
-        (hL.mono_left nhdsWithin_le_nhds).congr' (hΛ.mono fun _ hs ↦ hs.symm)
-      have := h₁.clusterPt.neBot.mono (inf_le_inf_left _ h₂)
-      exact eq_of_nhds_neBot this
+    have hΛm : Tendsto (levels D ∘ Λ) (𝓝[{s | ∀ j, 0 < s.1 j}] 0) (𝓝 D.m) :=
+      (hL.mono_left nhdsWithin_le_nhds).congr' (hΛ.mono fun _ hs ↦ hs.symm)
+    have hly : levels D y = D.m := eq_of_nhds_neBot
+      ((hy.continuousAt_comp hcont.continuousAt).clusterPt.neBot.mono (inf_le_inf_left _ hΛm))
     refine (eq_of_forall_morseLevelPoint_eq hc hdense hf hA (fun _ hq ↦ hq) ?_).symm
-    rintro _ ⟨i, rfl⟩
-    exact congrFun (h.levels_eq.trans hly.symm) i
+    exact forall_mem_range.2 fun i ↦ congrFun (h.levels_eq.trans hly.symm) i
   · filter_upwards [hΛ, nhdsWithin_le_nhds hLs,
       nhdsWithin_le_nhds (hL.eventually D.isNear_m.eventually)] with s hs ⟨hg, _, hκs⟩ hn
     rw [hs]

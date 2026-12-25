@@ -66,8 +66,7 @@ So for `ind x ≤ 2` the boundary `∂Ū(x)` is a topological manifold of dimens
 (`IsMorseSmale.nonempty_chartedSpace_morseLatourCellBoundary`): empty in index `0`, a finite set of
 points in index `1`, and a one-dimensional manifold in index `2`, also at its corners. For a Morse
 function all of whose critical points have index at most two, as on a surface, these are the
-dimensions that the existence of representing twisting and cell chain systems asks for; the
-collars of the boundaries are the other input
+dimensions that the existence of representing twisting and cell chain systems asks for
 (`IsMorseSmale.exists_isRepresenting_and_exists_cellChainSystem_isRepresenting_of_le_two`, in
 `TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.IndexTwo`).
 
