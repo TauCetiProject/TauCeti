@@ -10,6 +10,7 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.ODE.Transform
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.Calculus.Deriv.Mobius
 import TauCeti.Analysis.ODE.Gronwall.Power
 import TauCeti.Analysis.ODE.LyapunovStability.AsymptoticStability
 
@@ -24,7 +25,12 @@ stability matters.
   Riccati solution `a / (1 - a t)` a solution would have to blow up by time `1 / a`
   (`TauCeti.LyapunovStabilityExample.forwardSolutions_sq_eq_empty`). Hence the origin is not
   Lyapunov stable (`TauCeti.LyapunovStabilityExample.not_isLyapunovStable_sq`), although every
-  forward solution starting near it stays near it.
+  forward solution starting near it stays near it: from `a ≤ 0` the unique forward solution is
+  `t ↦ a / (1 - a t)`, which stays in `[a, 0]`
+  (`TauCeti.LyapunovStabilityExample.mem_Icc_of_mem_forwardSolutions_sq`). Every forward solution
+  from every point even tends to `0`
+  (`TauCeti.LyapunovStabilityExample.tendsto_of_mem_forwardSolutions_sq`), so a definition of
+  stability that only constrained the solutions that exist would call `0` asymptotically stable.
 * `x′ = -x ^ 3`: with `V x = x ^ 2`, whose derivative `-2 x ^ 4` along the field is negative away
   from `0`, Lyapunov's asymptotic stability theorem makes the origin asymptotically stable
   (`TauCeti.LyapunovStabilityExample.isAsymptoticallyStable_neg_cube`), although the derivative of
@@ -51,6 +57,40 @@ namespace TauCeti.LyapunovStabilityExample
 
 /-! ### The field `x ^ 2` -/
 
+/-- Where `1 - a t ≠ 0`, the curve `t ↦ a / (1 - a t)` solves `x′ = x ^ 2`. -/
+private theorem hasDerivAt_div_one_sub_mul {a t : ℝ} (ht : 1 - a * t ≠ 0) :
+    HasDerivAt (fun s ↦ a / (1 - a * s)) ((a / (1 - a * t)) ^ 2) t := by
+  convert hasDerivAt_mul_add_div_mul_add (k := 0) (l := a) (m := -a) (n := 1) (z := t)
+    (by rwa [neg_mul, neg_add_eq_sub]) using 1
+  · ext s
+    ring
+  · rw [div_pow]
+    ring
+
+/-- For `a ≤ 0`, the curve `t ↦ a / (1 - a t)` is a forward solution of `x′ = x ^ 2` from `a`. -/
+theorem div_one_sub_mul_mem_forwardSolutions_sq {a : ℝ} (ha : a ≤ 0) :
+    (fun t ↦ a / (1 - a * t)) ∈ forwardSolutions (fun x : ℝ ↦ x ^ 2) a := by
+  refine mem_forwardSolutions_iff.mpr ⟨by simp, fun t ht ↦ ?_⟩
+  have : 0 < 1 - a * t := by nlinarith [mem_Ici.mp ht]
+  exact (hasDerivAt_div_one_sub_mul this.ne').hasDerivWithinAt
+
+/-- For `a ≤ 0`, every forward solution of `x′ = x ^ 2` from `a` is `t ↦ a / (1 - a t)` at
+nonnegative times. -/
+theorem eqOn_div_one_sub_mul_of_mem_forwardSolutions_sq {a : ℝ} {γ : ℝ → ℝ} (ha : a ≤ 0)
+    (hγ : γ ∈ forwardSolutions (fun x : ℝ ↦ x ^ 2) a) :
+    EqOn γ (fun t ↦ a / (1 - a * t)) (Ici 0) :=
+  eqOn_of_mem_forwardSolutions_of_contDiffAt hγ (div_one_sub_mul_mem_forwardSolutions_sq ha)
+    fun _ _ ↦ contDiffAt_id.pow 2
+
+/-- For `a ≤ 0`, every forward solution of `x′ = x ^ 2` from `a` stays in `[a, 0]`. -/
+theorem mem_Icc_of_mem_forwardSolutions_sq {a : ℝ} {γ : ℝ → ℝ} (ha : a ≤ 0)
+    (hγ : γ ∈ forwardSolutions (fun x : ℝ ↦ x ^ 2) a) {t : ℝ} (ht : 0 ≤ t) :
+    γ t ∈ Icc a 0 := by
+  rw [eqOn_div_one_sub_mul_of_mem_forwardSolutions_sq ha hγ (mem_Ici.mpr ht)]
+  have hd : 1 ≤ 1 - a * t := by nlinarith
+  refine ⟨(le_div_iff₀ (by linarith)).mpr (by nlinarith), div_nonpos_of_nonpos_of_nonneg ha
+    (by linarith)⟩
+
 /-- For the scalar field `x′ = x ^ 2` there is no forward solution from a point `a > 0`: the
 solution `a / (1 - a t)` from `a` blows up at time `1 / a`. -/
 theorem forwardSolutions_sq_eq_empty {a : ℝ} (ha : 0 < a) :
@@ -63,6 +103,21 @@ theorem forwardSolutions_sq_eq_empty {a : ℝ} (ha : 0 < a) :
     (fun s hs ↦ (hγ s hs.1.le).hasDerivAt (Ici_mem_nhds hs.1)) fun s _ ↦ (one_mul _).ge
   rw [h₀, sub_zero, mul_inv_cancel₀ ha.ne'] at h
   exact lt_irrefl _ h
+
+/-- Every forward solution of `x′ = x ^ 2`, from any initial point, tends to `0`: from `a ≤ 0`
+it is `t ↦ a / (1 - a t)`, and from `a > 0` there is none. -/
+theorem tendsto_of_mem_forwardSolutions_sq {a : ℝ} {γ : ℝ → ℝ}
+    (hγ : γ ∈ forwardSolutions (fun x : ℝ ↦ x ^ 2) a) : Tendsto γ atTop (𝓝 0) := by
+  rcases le_or_gt a 0 with ha | ha
+  · refine Tendsto.congr' (f₁ := fun t ↦ a / (1 - a * t)) ?_ ?_
+    · filter_upwards [eventually_ge_atTop 0] with t ht
+      exact (eqOn_div_one_sub_mul_of_mem_forwardSolutions_sq ha hγ (mem_Ici.mpr ht)).symm
+    rcases ha.eq_or_lt with rfl | ha
+    · simp
+    · refine tendsto_const_nhds.div_atTop (tendsto_atTop_add_const_left _ 1 ?_)
+      simpa [neg_mul] using tendsto_id.const_mul_atTop (neg_pos.mpr ha)
+  · rw [forwardSolutions_sq_eq_empty ha] at hγ
+    exact hγ.elim
 
 /-- The origin is not a Lyapunov stable equilibrium of the scalar field `x′ = x ^ 2`: from the
 points `a > 0`, arbitrarily close to it, there is no forward solution. -/

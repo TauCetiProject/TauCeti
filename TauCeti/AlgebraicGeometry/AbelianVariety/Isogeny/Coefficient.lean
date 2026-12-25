@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Image
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
 
 /-!
@@ -23,11 +24,26 @@ variety is an isogeny, hence nonzero, so the rational endomorphism algebra `End0
 abelian variety is nontrivial (`AbelianVariety.nontrivial_end0`). Conversely, in every
 characteristic the rational endomorphism algebra of an abelian variety of dimension zero is zero
 (`AbelianVariety.subsingleton_end0_of_dim_eq_zero`).
+
+A retract `B` of `A` with coefficients in a localization of `ℤ` at a submonoid `S` has integral
+homomorphisms `f : B ⟶ A` and `r : A ⟶ B` with `f ≫ r = [n]` for some `n ∈ S`
+(`AbelianVariety.nonempty_retract_coefficientFunctor_iff_of_isLocalization`). When `[n]` on `B`
+is an isogeny for every `n ∈ S`, `f` is then an isogeny onto its image, so `B` is isogenous to an
+abelian subvariety of `A`
+(`AbelianVariety.exists_isIsogeny_isClosedImmersion_of_retract_of_isLocalization`). In
+characteristic `p > 0` this covers denominators prime to `p`, such as `ℤ_(p)`, since `[n]` is an
+isogeny when `n` is nonzero in the field. Over a field of characteristic zero every nonzero `[n]`
+is an isogeny, so a retract with rational coefficients is isogenous to an abelian subvariety
+(`CategoryTheory.Retract.exists_isIsogeny_isClosedImmersion`). For rational retracts in
+characteristic `p` the denominator `n` may be divisible by `p`; there the argument needs `[p]` to
+be an isogeny.
 -/
 
 public section
 
 open CategoryTheory AlgebraicGeometry TensorProduct
+
+open scoped nonZeroDivisors
 
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
@@ -97,4 +113,40 @@ theorem subsingleton_end0_of_dim_eq_zero (hA : A.dim = 0) : Subsingleton (End0 A
     ⟨fun x y ↦ End.toHom_injective (((isZero_iff_dim_eq_zero A).mpr hA).eq_of_src _ _)⟩
   infer_instance
 
+/-- Let `R` be the localization of `ℤ` at a submonoid `S` such that multiplication by `n` on `B`
+is an isogeny for every `n ∈ S` (for instance, when every element of `S` is nonzero in `K`). A
+retract `B` of `A` in the category of abelian varieties with coefficients in `R` is isogenous to
+an abelian subvariety of `A`: there are an abelian subvariety `i : B' ⟶ A` and an isogeny
+`B ⟶ B'`. -/
+theorem exists_isIsogeny_isClosedImmersion_of_retract_of_isLocalization (R : Type*) [CommRing R]
+    [Algebra ℤ R] (S : Submonoid ℤ) [IsLocalization S R] (hS : ∀ n ∈ S, IsIsogeny (mulBy B n))
+    (ρ : Retract ((coefficientFunctor R).obj B) ((coefficientFunctor R).obj A)) :
+    ∃ (B' : AbelianVariety K) (u : B ⟶ B') (i : B' ⟶ A),
+      IsIsogeny u ∧ IsClosedImmersion (Hom.toSchemeHom i) := by
+  obtain ⟨n, f, r, h⟩ :=
+    (nonempty_retract_coefficientFunctor_iff_of_isLocalization R S A B).mp ⟨ρ⟩
+  have hiso : IsIsogeny (f ≫ r) := h ▸ hS n n.property
+  exact ⟨image f, toImage f, imageι f, isIsogeny_toImage_of_isIsogeny_comp f r hiso, inferInstance⟩
+
 end TauCeti.AlgebraicGeometry.AbelianVariety
+
+namespace CategoryTheory.Retract
+
+open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.AbelianVariety
+
+universe u
+
+variable {K : Type u} [Field K] {A B : AbelianVariety K}
+
+/-- In characteristic zero, a retract `B` of `A` in the category of abelian varieties with
+rational homomorphisms is isogenous to an abelian subvariety of `A`: there are an abelian
+subvariety `i : B' ⟶ A` and an isogeny `B ⟶ B'`. -/
+theorem exists_isIsogeny_isClosedImmersion [CharZero K]
+    (ρ : Retract ((coefficientFunctor ℚ).obj B) ((coefficientFunctor ℚ).obj A)) :
+    ∃ (B' : AbelianVariety K) (u : B ⟶ B') (i : B' ⟶ A),
+      IsIsogeny u ∧ IsClosedImmersion (Hom.toSchemeHom i) :=
+  exists_isIsogeny_isClosedImmersion_of_retract_of_isLocalization ℚ ℤ⁰
+    (fun _ hn ↦ isIsogeny_mulBy_of_ne_zero B (Int.cast_ne_zero.mpr (nonZeroDivisors.ne_zero hn)))
+    ρ
+
+end CategoryTheory.Retract

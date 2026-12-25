@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Distance
-public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Space
 
 import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric
 import TauCeti.Topology.EMetricSpace.MetricCoupling.Sigma
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Gromov–Hausdorff–Prokhorov convergence in one compact space
@@ -29,6 +29,10 @@ The construction glues all the spaces `X n` to `Y` at once along metric coupling
 `0` (`TauCeti.IsMetricCoupling.exists_compactSpace_isometry_ghpCost_eq`). Conversely, convergence
 in any separable common space, compact or not, gives convergence of the distances
 (`TauCeti.tendsto_ghpEDist_zero_of_isometry`).
+
+For the metric space `TauCeti.GHPSpace` of classes, the result is
+`TauCeti.tendsto_toGHPSpace_iff`: a sequence of classes converges exactly when the spaces embed in
+one compact space in this way.
 
 ## References
 
@@ -73,9 +77,9 @@ theorem tendsto_ghpEDist_zero_of_isometry {ι : Type*} {l : Filter ι} {X : ι �
 /-- **One compact space for a family of couplings of vanishing cost.** Let `f i` be metric couplings
 of compact spaces `X i` with one compact space `Y`, of finite Gromov–Hausdorff–Prokhorov
 costs tending to `0` along the cofinite filter. Then some compact metric space, with its Borel
-σ-algebra, contains isometric copies of `Y` and of all the `X i`, and the cost of every `f i` is the
-Hausdorff edistance of the copies plus the Lévy–Prokhorov edistance of the images of the
-measures. -/
+σ-algebra, contains isometric copies of `Y` and of all the `X i` with the cross distances `f i`, and
+the cost of every `f i` is the Hausdorff edistance of the copies plus the Lévy–Prokhorov edistance
+of the images of the measures. -/
 theorem IsMetricCoupling.exists_compactSpace_isometry_ghpCost_eq {ι : Type w} {X : ι → Type u}
     {Y : Type v} [∀ i, PseudoEMetricSpace (X i)] [∀ i, CompactSpace (X i)]
     [∀ i, MeasurableSpace (X i)] [∀ i, OpensMeasurableSpace (X i)] [PseudoMetricSpace Y]
@@ -85,8 +89,8 @@ theorem IsMetricCoupling.exists_compactSpace_isometry_ghpCost_eq {ι : Type w} {
     (hlim : Tendsto (fun i ↦ ghpCost (hf i) (μ i) ν) cofinite (𝓝 0)) :
     ∃ (W : Type (max w u v)) (_ : MetricSpace W) (_ : CompactSpace W) (_ : MeasurableSpace W)
       (_ : BorelSpace W) (φ : ∀ i, X i → W) (ψ : Y → W), (∀ i, Isometry (φ i)) ∧ Isometry ψ ∧
-      ∀ i, hausdorffEDist (range (φ i)) (range ψ) + levyProkhorovEDist ((μ i).map (φ i)) (ν.map ψ) =
-        ghpCost (hf i) (μ i) ν := by
+      (∀ i x y, edist (φ i x) (ψ y) = f i x y) ∧ ∀ i, hausdorffEDist (range (φ i)) (range ψ) +
+        levyProkhorovEDist ((μ i).map (φ i)) (ν.map ψ) = ghpCost (hf i) (μ i) ν := by
   have hle (i : ι) : ⨆ x, ⨅ y, f i x y ≤ ghpCost (hf i) (μ i) ν := by
     rw [ghpCost_def, (hf i).hausdorffEDist_range_inl_inr]
     exact (le_max_left _ _).trans le_self_add
@@ -96,7 +100,8 @@ theorem IsMetricCoupling.exists_compactSpace_isometry_ghpCost_eq {ι : Type w} {
     (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le) hle)
   let _ : MeasurableSpace W := borel W
   have _ : BorelSpace W := ⟨rfl⟩
-  refine ⟨W, inferInstance, inferInstance, inferInstance, inferInstance, φ, ψ, hφ, hψ, fun i ↦ ?_⟩
+  refine ⟨W, inferInstance, inferInstance, inferInstance, inferInstance, φ, ψ, hφ, hψ, hφψ,
+    fun i ↦ ?_⟩
   rw [← ghpCost_of_isometry (hφ i) hψ (hφ i).continuous.aemeasurable hψ.continuous.aemeasurable]
   congr 1
   exact funext₂ (hφψ i)
@@ -118,6 +123,11 @@ theorem tendsto_ghpEDist_zero_iff {X : ℕ → Type u} {Y : Type v} [∀ n, Pseu
         Tendsto (fun n ↦ (μ n).map (φ n)) atTop (𝓝 (ν.map ψ)) := by
   have hX (n : ℕ) : Nonempty (X n) := nonempty_of_isProbabilityMeasure (μ n : Measure (X n))
   have hY : Nonempty Y := nonempty_of_isProbabilityMeasure (ν : Measure Y)
+  have hfin {W : Type (max u v)} [MetricSpace W] {φ : ∀ n, X n → W} {ψ : Y → W}
+      (hφ : ∀ n, Isometry (φ n)) (hψ : Isometry ψ) (n : ℕ) :
+      hausdorffEDist (range (φ n)) (range ψ) ≠ ∞ :=
+    hausdorffEDist_ne_top_of_nonempty_of_bounded (range_nonempty _) (range_nonempty _)
+      (isCompact_range (hφ n).continuous).isBounded (isCompact_range hψ.continuous).isBounded
   constructor
   · intro h
     -- Choose metric couplings whose costs `c n` tend to `0`.
@@ -131,24 +141,38 @@ theorem tendsto_ghpEDist_zero_iff {X : ℕ → Type u} {Y : Type v} [∀ n, Pseu
         (fun _ ↦ zero_le) fun n ↦ (hcost n).le
       simpa only [add_zero] using h.add ENNReal.tendsto_inv_nat_nhds_zero
     -- Glue all the spaces `X n` to `Y` along these couplings.
-    obtain ⟨W, _, _, _, _, φ, ψ, hφ, hψ, hcostW⟩ :=
+    obtain ⟨W, _, _, _, _, φ, ψ, hφ, hψ, -, hcostW⟩ :=
       IsMetricCoupling.exists_compactSpace_isometry_ghpCost_eq hf (fun n ↦ (hcost n).ne_top)
         (Nat.cofinite_eq_atTop ▸ hc)
     simp only [← hcostW] at hc
     refine ⟨W, inferInstance, inferInstance, inferInstance, inferInstance, φ, ψ, hφ, hψ, ?_, ?_⟩
-    · simpa only [hausdorffDist, ENNReal.toReal_zero, Function.comp_def] using
-        (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
-          (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hc (fun _ ↦ zero_le)
-            fun _ ↦ le_self_add)
+    · exact (tendsto_hausdorffDist_zero_iff (hfin hφ hψ)).2
+        (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hc (fun _ ↦ zero_le)
+          fun _ ↦ le_self_add)
     · rw [ProbabilityMeasure.tendsto_iff_tendsto_levyProkhorovEDist]
       simpa only [ProbabilityMeasure.toMeasure_map] using
         tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hc (fun _ ↦ zero_le)
           fun _ ↦ le_add_self
   · rintro ⟨W, _, _, _, _, φ, ψ, hφ, hψ, hH, hμ⟩
-    refine tendsto_ghpEDist_zero_of_isometry hφ hψ (fun n ↦ (hφ n).continuous.aemeasurable)
-      hψ.continuous.aemeasurable ?_ hμ
-    refine (ENNReal.tendsto_toReal_zero_iff fun n ↦ ?_).1 hH
-    exact hausdorffEDist_ne_top_of_nonempty_of_bounded (range_nonempty _) (range_nonempty _)
-      (isCompact_range (hφ n).continuous).isBounded (isCompact_range hψ.continuous).isBounded
+    exact tendsto_ghpEDist_zero_of_isometry hφ hψ (fun n ↦ (hφ n).continuous.aemeasurable)
+      hψ.continuous.aemeasurable ((tendsto_hausdorffDist_zero_iff (hfin hφ hψ)).1 hH) hμ
+
+/-- **Convergence in the Gromov–Hausdorff–Prokhorov space takes place in one compact space.** The
+classes of the compact metric probability spaces `(X n, μ n)` converge to the class of `(Y, ν)` if
+and only if some compact metric space contains isometric copies of all the `X n` and of `Y` such
+that the copies of the `X n` converge to that of `Y` in Hausdorff distance and the images of the
+`μ n` converge weakly to the image of `ν`. -/
+theorem tendsto_toGHPSpace_iff {X : ℕ → Type u} {Y : Type v} [∀ n, MetricSpace (X n)]
+    [∀ n, CompactSpace (X n)] [∀ n, Nonempty (X n)] [∀ n, MeasurableSpace (X n)]
+    [∀ n, BorelSpace (X n)] [MetricSpace Y] [CompactSpace Y] [Nonempty Y] [MeasurableSpace Y]
+    [BorelSpace Y] {μ : ∀ n, ProbabilityMeasure (X n)} {ν : ProbabilityMeasure Y} :
+    Tendsto (fun n ↦ toGHPSpace (X n) (μ n)) atTop (𝓝 (toGHPSpace Y ν)) ↔
+      ∃ (W : Type (max u v)) (_ : MetricSpace W) (_ : CompactSpace W) (_ : MeasurableSpace W)
+        (_ : BorelSpace W) (φ : ∀ n, X n → W) (ψ : Y → W), (∀ n, Isometry (φ n)) ∧ Isometry ψ ∧
+        Tendsto (fun n ↦ hausdorffDist (range (φ n)) (range ψ)) atTop (𝓝 0) ∧
+        Tendsto (fun n ↦ (μ n).map (φ n)) atTop (𝓝 (ν.map ψ)) := by
+  rw [tendsto_iff_edist_tendsto_0]
+  simp only [ProbabilityMeasure.edist_toGHPSpace]
+  exact tendsto_ghpEDist_zero_iff
 
 end TauCeti
