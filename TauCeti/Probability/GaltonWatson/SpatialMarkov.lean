@@ -31,8 +31,10 @@ agrees with `t` off the subtree at `x`, that is, that `T_n` is a graft of `t` at
   beyond the mean is assumed.
 
 When `x` is a leaf, these events are the sets `𝕋(t, x)` of Abraham–Delmas, and the limit is the
-probability that Kesten's tree associated with `ν` lies in `𝕋(t, x)`. These probabilities, together
-with those of the single finite trees, determine convergence in distribution to Kesten's tree.
+probability that Kesten's tree associated with `ν` lies in `𝕋(t, x)`
+(`MeasureTheory.Measure.kestenLaw_graftSet`, `MeasureTheory.Measure.bgwLaw_graftSet`). These
+probabilities, together with those of the single finite trees, determine convergence in distribution
+to Kesten's tree (`TauCeti.tendsto_integral_kestenLaw_iff_graftSet`).
 
 ## Main results
 
@@ -211,11 +213,8 @@ theorem cond_vertexCount_bgwLaw_graftSet (ν : Measure ℕ) [IsProbabilityMeasur
     (t : PlaneTree Unit) (x : List ℕ) :
     (bgwLaw ν)[|{T : LocallyFiniteTree | T.vertexCount = n}] (t.toLocallyFinite.graftSet x) =
       ν.sizeConditionedLaw n (Set.range (t.graft x)) := by
-  have hmeas : MeasurableSet (t.toLocallyFinite.graftSet x) :=
-    (LocallyFiniteTree.isClopen_graftSet
-      (t.isFinite_toLocallyFinite.finite_setOf_isVertex_not_prefix x)).isOpen.measurableSet
-  rw [← map_toLocallyFinite_sizeConditionedLaw, map_apply measurable_from_top hmeas,
-    preimage_toLocallyFinite_graftSet]
+  rw [← map_toLocallyFinite_sizeConditionedLaw, map_apply measurable_from_top
+    (LocallyFiniteTree.measurableSet_graftSet _ x), preimage_toLocallyFinite_graftSet]
 
 /-- **The local limit on sets of grafts, for random locally finite trees.** Let `ν` be a critical
 offspring law other than the point mass at `1`, of span `d`, and let `x` be a vertex of the finite

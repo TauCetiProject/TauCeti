@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Ring
 
 /-!
@@ -33,6 +34,14 @@ and then extending gives back the action of `Â`, by the uniqueness of an extens
 of `A` with locally constant orbit maps (`TauCeti.ModuleTower.eq_limSmul_of_isLocallyConstant`),
 which rests on the density of `A` in `Â`.
 
+Restriction of scalars commutes with this equivalence. Let `B` be another ring with such a family
+of left ideals, and let `f : B → A` and `g : B̂ → Â` be ring homomorphisms with `g ∘ ι = ι ∘ f`,
+where `ι` denotes the canonical maps `B → B̂` and `A → Â`, and `g` continuous. Then restricting
+smooth modules along `f` corresponds to restricting discrete modules along `g`, in both directions,
+by isomorphisms with identity components
+(`TauCeti.ModuleTower.smoothModulesToDiscreteRestrictScalarsIso`,
+`TauCeti.ModuleTower.discreteModulesToSmoothRestrictScalarsIso`).
+
 ## Implementation notes
 
 The functors and the equivalence are exposed, so that the image of a module definitionally has the
@@ -55,8 +64,12 @@ counit of the equivalence are identity maps on carriers
   completion restricts to a smooth module.
 * `TauCeti.ModuleTower.limSmul_restrictScalars_toLimRingHom`: the action of the completion on a
   discrete module is recovered from its restriction to `A`.
-* `TauCeti.ModuleTower.limSmul_restrictScalars`: the action of the completion on a smooth module
-  with scalars restricted along a ring endomorphism of `A` with a continuous extension.
+* `TauCeti.ModuleTower.linear_smoothModulesToDiscrete`,
+  `TauCeti.ModuleTower.linear_discreteModulesToSmooth`: when `A` is an `R`-algebra, the two functors
+  of `TauCeti.ModuleTower.smoothModulesEquivalence` are `R`-linear.
+* `TauCeti.ModuleTower.smoothModulesToDiscreteRestrictScalarsIso`,
+  `TauCeti.ModuleTower.discreteModulesToSmoothRestrictScalarsIso`: the two functors of
+  `TauCeti.ModuleTower.smoothModulesEquivalence` commute with restriction of scalars.
 
 ## References
 
@@ -125,23 +138,6 @@ theorem limSmul_restrictScalars_toLimRingHom :
     fun a ↦ ((ModuleCat.restrictScalars.smul_def (toLimRingHom hJr) a m).trans
       (by rw [coe_toLimRingHom])).symm) x).symm
 
-/-- **The action of the completion on a module with restricted scalars.** If `f : A →+* A` and a
-continuous map `g` of `lim A ⧸ Jₙ` satisfy `g ∘ ι = ι ∘ f`, then the completion acts on the
-restriction of scalars of a smooth module `M` along `f` by `x • m = g x • m`. -/
-theorem limSmul_restrictScalars {f : A →+* A} {g : (quotients J hJ).lim → (quotients J hJ).lim}
-    (hg : Continuous g) (hfg : ∀ x, g (toLimQuotients J hJ x) = toLimQuotients J hJ (f x))
-    {M : ModuleCat.{w} A} (hM : smoothModules J M)
-    (hM' : smoothModules J ((ModuleCat.restrictScalars f).obj M))
-    (x : (quotients J hJ).lim) (m : M) :
-    limSmul hM' x m = limSmul hM (g x) m :=
-  -- Both sides are locally constant in `x` and extend the action `c • m = f c • m` of `A`. The
-  -- restriction of scalars has the same carrier as `M`.
-  (congrFun (eq_limSmul_of_isLocallyConstant hM' (m := m)
-    (g := (fun y ↦ limSmul hM (g y) m : (quotients J hJ).lim → M))
-    ((isLocallyConstant_limSmul hM m).comp_continuous hg) fun c ↦
-      ((congrArg (limSmul hM · m) (hfg c)).trans (limSmul_toLimQuotients hM (f c) m)).trans
-        (ModuleCat.restrictScalars.smul_def f c m).symm) x).symm
-
 /-- **Smooth `A`-modules are discrete modules over the completion** `lim A ⧸ Jₙ`, through the
 action `TauCeti.ModuleTower.limSmul`, with the same underlying linear maps. -/
 @[expose]
@@ -207,6 +203,55 @@ theorem discreteModulesToSmooth_map_hom_apply :
       (m : ((discreteModulesToSmooth hJr).obj M).obj),
       ((discreteModulesToSmooth hJr).map f).hom m = f.hom m :=
   fun _ _ ↦ (rfl)
+
+/-- Extension of smooth modules to the completion is additive. -/
+instance additive_smoothModulesToDiscrete :
+    letI := limRing (hJ := hJ) hJr
+    (smoothModulesToDiscrete.{u, w} (hJ := hJ) hJr).Additive :=
+  letI := limRing (hJ := hJ) hJr
+  -- The functor does not change the underlying maps, on which addition is defined pointwise.
+  { map_add := by intros; ext m; rfl }
+
+/-- Restriction of discrete modules from the completion is additive. -/
+instance additive_discreteModulesToSmooth :
+    letI := limRing (hJ := hJ) hJr
+    (discreteModulesToSmooth.{u, w} (hJ := hJ) hJr).Additive :=
+  letI := limRing (hJ := hJ) hJr
+  -- The functor is defined as `ObjectProperty.lift` of restriction of scalars.
+  inferInstanceAs (ObjectProperty.lift _ _ _).Additive
+
+section Linear
+
+variable (R : Type*) [CommSemiring R] [Algebra R A]
+
+open ModuleCat.Algebra in
+/-- For an `R`-algebra `A`, extension of smooth modules to the completion is `R`-linear. -/
+instance linear_smoothModulesToDiscrete :
+    letI := limRing (hJ := hJ) hJr
+    letI := limAlgebra (hJ := hJ) hJr R
+    (smoothModulesToDiscrete.{u, w} (hJ := hJ) hJr).Linear R :=
+  letI := limRing (hJ := hJ) hJr
+  letI := limAlgebra (hJ := hJ) hJr R
+  -- By definition `R` acts on morphisms through `A`, respectively through the completion.
+  { map_smul {M N} f r := by
+      ext m
+      exact (limSmul_algebraMap hJr N.property r (f.hom m)).symm }
+
+open ModuleCat.Algebra in
+/-- For an `R`-algebra `A`, restriction of discrete modules from the completion is `R`-linear. -/
+instance linear_discreteModulesToSmooth :
+    letI := limRing (hJ := hJ) hJr
+    letI := limAlgebra (hJ := hJ) hJr R
+    (discreteModulesToSmooth.{u, w} (hJ := hJ) hJr).Linear R :=
+  letI := limRing (hJ := hJ) hJr
+  letI := limAlgebra (hJ := hJ) hJr R
+  -- By definition `R` acts on morphisms through the completion, respectively through `A`.
+  { map_smul {M N} f r := by
+      ext m
+      exact (congrArg (· • f.hom m) (limAlgebra_algebraMap_apply hJr r)).trans
+        (discreteModulesToSmooth_obj_smul hJr N (algebraMap R A r) (f.hom m)).symm }
+
+end Linear
 
 /-- **Smooth modules are the discrete modules over the completion.** For a decreasing family of
 left ideals `Jₙ` of `A` with the right-shift estimate, extending the action of `A` to
@@ -286,5 +331,134 @@ theorem smoothModulesEquivalence_counitIso_inv_app_hom_apply :
     ∀ (M : (discreteModules.{w} (quotients J hJ).lim).FullSubcategory) (m : M.obj),
       dsimp% ((smoothModulesEquivalence hJr).counitIso.inv.app M).hom m = m :=
   fun _ _ ↦ (rfl)
+
+/-! ### Restriction of scalars along one ring homomorphism -/
+
+section RestrictScalars
+
+variable {B : Type*} [Ring B] {I : ℕ → Submodule B B} {hI : Antitone I}
+
+/-- If a ring homomorphism `f : B →+* A` extends to a continuous map `g` of the completions, then
+`f` pulls each `Jₙ` back to a superset of some `Iₘ`. So restriction of scalars along `f` preserves
+smooth modules (`TauCeti.smoothModules_restrictScalars`). -/
+theorem exists_le_comap_of_continuous {f : B →+* A}
+    {g : (quotients I hI).lim → (quotients J hJ).lim} (hg : Continuous g)
+    (hfg : ∀ x, g (toLimQuotients I hI x) = toLimQuotients J hJ (f x)) (n : ℕ) :
+    ∃ m, I m ≤ Ideal.comap f (J n) :=
+  exists_forall_mem_of_continuous (φ := f) (map_zero f) hg hfg n
+
+variable (hJr : ∀ (b : A) (n : ℕ), ∃ m, ∀ c ∈ J m, c * b ∈ J n)
+  (hIr : ∀ (b : B) (n : ℕ), ∃ m, ∀ c ∈ I m, c * b ∈ I n) (f : B →+* A)
+  (g : letI := limRing (hJ := hJ) hJr; letI := limRing (hJ := hI) hIr
+    (quotients I hI).lim →+* (quotients J hJ).lim)
+  (hg : letI := limRing (hJ := hJ) hJr; letI := limRing (hJ := hI) hIr; Continuous g)
+  (hfg : letI := limRing (hJ := hJ) hJr; letI := limRing (hJ := hI) hIr
+    ∀ x, g (toLimQuotients I hI x) = toLimQuotients J hJ (f x))
+
+/-- **Restriction of scalars commutes with extension to the completion.** Let `f : B → A` be a ring
+homomorphism and `g : lim B ⧸ Iₙ → lim A ⧸ Jₙ` a continuous ring homomorphism with `g ∘ ι = ι ∘ f`.
+Extending to the completion of `B` the restriction along `f` of a smooth `A`-module is restricting
+its extension along `g`. The components are identity maps
+(`TauCeti.ModuleTower.smoothModulesToDiscreteRestrictScalarsIso_hom_app_hom_apply`). -/
+def smoothModulesToDiscreteRestrictScalarsIso :
+    letI := limRing (hJ := hJ) hJr; letI := limRing (hJ := hI) hIr
+    smoothModulesRestrictScalars.{w} f (exists_le_comap_of_continuous hg hfg) ⋙
+        smoothModulesToDiscrete hIr ≅
+      smoothModulesToDiscrete hJr ⋙ discreteModulesRestrictScalars hg :=
+  letI := limRing (hJ := hJ) hJr; letI := limRing (hJ := hI) hIr
+  -- On `M`, an element `x` acts on the left as `g x` acts on the extension of `M`.
+  NatIso.ofComponents
+    (fun M ↦ ObjectProperty.isoMk _ (g.restrictScalarsIsoOfAddEquiv
+      (Z := ((smoothModulesToDiscrete hJr).obj M).obj)
+      (W := ((smoothModulesToDiscrete hIr).obj ((smoothModulesRestrictScalars f
+        (exists_le_comap_of_continuous hg hfg)).obj M)).obj)
+      (AddEquiv.refl M.obj) fun x m ↦
+        (smoothModulesToDiscrete_obj_smul hJr M (g x) m).trans <|
+          (limSmul_restrictScalars M.property hg hfg _ x m).symm.trans
+            (smoothModulesToDiscrete_obj_smul hIr ((smoothModulesRestrictScalars f
+              (exists_le_comap_of_continuous hg hfg)).obj M) x m).symm).symm)
+    fun φ ↦ by
+      ext m
+      -- Both functors send `φ` to the same map of the underlying abelian groups.
+      exact (g.restrictScalarsIsoOfAddEquiv_inv_apply _ _ _).trans
+        (congrArg φ.hom (g.restrictScalarsIsoOfAddEquiv_inv_apply _ _ m)).symm
+
+/-- **Restriction of scalars commutes with restriction from the completion.** Let `f : B → A` be a
+ring homomorphism and `g : lim B ⧸ Iₙ → lim A ⧸ Jₙ` a continuous ring homomorphism with
+`g ∘ ι = ι ∘ f`. Restricting to `B` the restriction along `g` of a discrete module over the
+completion of `A` is restricting along `f` its restriction to `A`. The components are identity maps
+(`TauCeti.ModuleTower.discreteModulesToSmoothRestrictScalarsIso_hom_app_hom_apply`). -/
+def discreteModulesToSmoothRestrictScalarsIso :
+    letI := limRing (hJ := hJ) hJr; letI := limRing (hJ := hI) hIr
+    discreteModulesRestrictScalars.{w} hg ⋙ discreteModulesToSmooth hIr ≅
+      discreteModulesToSmooth hJr ⋙
+        smoothModulesRestrictScalars f (exists_le_comap_of_continuous hg hfg) :=
+  letI := limRing (hJ := hJ) hJr; letI := limRing (hJ := hI) hIr
+  -- Both composites restrict scalars along `g ∘ ι = ι ∘ f`.
+  let e := (ModuleCat.restrictScalarsComp' (toLimRingHom hIr) g _ rfl).symm ≪≫
+    ModuleCat.restrictScalarsComp' f (toLimRingHom hJr) _ (RingHom.ext fun b ↦ by
+      simp only [RingHom.comp_apply, coe_toLimRingHom, hfg])
+  NatIso.ofComponents (fun M ↦ ObjectProperty.isoMk _ (e.app M.obj))
+    fun φ ↦ ObjectProperty.hom_ext _ (e.hom.naturality φ.hom)
+
+/-- The comparison of restriction of scalars with extension to the completion is the identity on
+the underlying abelian group. -/
+@[simp]
+theorem smoothModulesToDiscreteRestrictScalarsIso_hom_app_hom_apply
+    (M : (smoothModules.{w} J).FullSubcategory)
+    (m : ((smoothModulesToDiscrete (hJ := hI) hIr).obj ((smoothModulesRestrictScalars f
+      (exists_le_comap_of_continuous hg hfg)).obj M)).obj) :
+    letI := limRing (hJ := hJ) hJr; letI := limRing (hJ := hI) hIr
+    dsimp% ((smoothModulesToDiscreteRestrictScalarsIso hJr hIr f g hg hfg).hom.app M).hom m =
+      show M.obj from m :=
+  letI := limRing (hJ := hJ) hJr; letI := limRing (hJ := hI) hIr
+  -- By definition the component at `M` is the inverse of `g.restrictScalarsIsoOfAddEquiv` for
+  -- `AddEquiv.refl M.obj`.
+  g.restrictScalarsIsoOfAddEquiv_inv_apply _ _ m
+
+/-- The inverse of the comparison of restriction of scalars with extension to the completion is
+the identity on the underlying abelian group. -/
+@[simp]
+theorem smoothModulesToDiscreteRestrictScalarsIso_inv_app_hom_apply :
+    letI := limRing (hJ := hJ) hJr; letI := limRing (hJ := hI) hIr
+    ∀ (M : (smoothModules.{w} J).FullSubcategory)
+      (m : ((discreteModulesRestrictScalars hg).obj ((smoothModulesToDiscrete hJr).obj M)).obj),
+      dsimp% ((smoothModulesToDiscreteRestrictScalarsIso hJr hIr f g hg hfg).inv.app M).hom m =
+        show M.obj from m :=
+  letI := limRing (hJ := hJ) hJr; letI := limRing (hJ := hI) hIr
+  -- By definition the inverse component at `M` is `g.restrictScalarsIsoOfAddEquiv` for
+  -- `AddEquiv.refl M.obj`.
+  fun _ m ↦ g.restrictScalarsIsoOfAddEquiv_hom_apply _ _ m
+
+/-- The comparison of restriction of scalars with restriction from the completion is the identity
+on the underlying abelian group. -/
+@[simp]
+theorem discreteModulesToSmoothRestrictScalarsIso_hom_app_hom_apply :
+    letI := limRing (hJ := hJ) hJr; letI := limRing (hJ := hI) hIr
+    ∀ (M : (discreteModules.{w} (quotients J hJ).lim).FullSubcategory)
+      (m : ((discreteModulesToSmooth hIr).obj ((discreteModulesRestrictScalars hg).obj M)).obj),
+      dsimp% ((discreteModulesToSmoothRestrictScalarsIso hJr hIr f g hg hfg).hom.app M).hom m =
+        show M.obj from m :=
+  -- The component at `M` is a composite of two isomorphisms `ModuleCat.restrictScalarsComp'App`,
+  -- which are identity maps by definition (`ModuleCat.restrictScalarsComp'App_hom_apply`,
+  -- `ModuleCat.restrictScalarsComp'App_inv_apply`).
+  fun _ _ ↦ (rfl)
+
+/-- The inverse of the comparison of restriction of scalars with restriction from the completion
+is the identity on the underlying abelian group. -/
+@[simp]
+theorem discreteModulesToSmoothRestrictScalarsIso_inv_app_hom_apply :
+    letI := limRing (hJ := hJ) hJr; letI := limRing (hJ := hI) hIr
+    ∀ (M : (discreteModules.{w} (quotients J hJ).lim).FullSubcategory)
+      (m : ((smoothModulesRestrictScalars f (exists_le_comap_of_continuous hg hfg)).obj
+        ((discreteModulesToSmooth hJr).obj M)).obj),
+      dsimp% ((discreteModulesToSmoothRestrictScalarsIso hJr hIr f g hg hfg).inv.app M).hom m =
+        show M.obj from m :=
+  -- The component at `M` is a composite of two isomorphisms `ModuleCat.restrictScalarsComp'App`,
+  -- which are identity maps by definition (`ModuleCat.restrictScalarsComp'App_hom_apply`,
+  -- `ModuleCat.restrictScalarsComp'App_inv_apply`).
+  fun _ _ ↦ (rfl)
+
+end RestrictScalars
 
 end TauCeti.ModuleTower
