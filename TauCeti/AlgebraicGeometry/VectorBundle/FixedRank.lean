@@ -26,6 +26,7 @@ morphisms; it only changes which equivalent rank-one condition is bundled with t
 ## Main declarations
 
 * `FiniteLocallyFreeSheaf.isConstantRank`: the property that the rank is constantly `r`;
+* `FiniteLocallyFreeSheaf.exists_isConstantRank`: on a connected scheme the rank is constant;
 * `FiniteLocallyFreeSheaf.FixedRank X r`: finite locally free sheaves of fixed rank `r`;
 * `FiniteLocallyFreeSheaf.toFixedRank`: on a preconnected scheme, a finite locally free sheaf of
   rank `r` at one point, as a sheaf of fixed rank `r`;
@@ -77,6 +78,13 @@ point. -/
 theorem isConstantRank_iff (E : FiniteLocallyFreeSheaf X) (r : ℕ) :
     isConstantRank X r E ↔ ∀ x, E.rank x = r :=
   Iff.rfl
+
+/-- A finite locally free sheaf on a connected scheme has constant rank. -/
+theorem exists_isConstantRank [PreconnectedSpace X] (E : FiniteLocallyFreeSheaf X) :
+    ∃ r, isConstantRank X r E :=
+  let ⟨r, hr⟩ := E.rank.exists_eq_const
+  ⟨r, (isConstantRank_iff E r).2 fun x ↦ by
+    rw [hr, LocallyConstant.coe_const, Function.const_apply]⟩
 
 /-- Constant rank is preserved by isomorphisms of finite locally free sheaves. -/
 instance (X : Scheme.{u}) (r : ℕ) : (isConstantRank X r).IsClosedUnderIsomorphisms where
