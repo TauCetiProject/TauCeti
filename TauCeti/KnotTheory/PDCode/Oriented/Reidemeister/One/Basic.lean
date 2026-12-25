@@ -248,6 +248,44 @@ theorem normalizedKauffmanBracket_reidemeisterOne {R : Type*} [CommRing R]
       Units.mul_right_inj]
     rw [← mul_assoc, hcancel', one_mul]
 
+section Crossings
+open PDCode
+variable (D : OrientedPDCode n) (h : Fin (4 * n)) (b : Bool)
+
+/-- The old crossings of the code with a kink keep their half-edges. -/
+@[simp] theorem crossing_reidemeisterOne_castSucc (i : Fin n) (s : Fin 4) :
+    (D.reidemeisterOne h b).crossing i.castSucc s =
+      halfEdgeSuccEquiv n (.inl (D.crossing i s)) := by
+  simp
+
+/-- The slots of the kink are the four new half-edges. -/
+@[simp] theorem crossing_reidemeisterOne_last (s : Fin 4) :
+    (D.reidemeisterOne h b).crossing (Fin.last n) s = halfEdgeSuccEquiv n (.inr s) := by
+  simp
+
+/-- Old over-strand slots are unchanged by inserting a kink. -/
+@[simp] theorem overSlot_reidemeisterOne_castSucc (i : Fin n) :
+    (D.reidemeisterOne h b).overSlot i.castSucc = D.overSlot i := by
+  simp [overSlot_def]
+
+/-- Old incoming under-strand half-edges retain their inclusions. -/
+@[simp] theorem underIn_reidemeisterOne_castSucc (i : Fin n) :
+    (D.reidemeisterOne h b).underIn i.castSucc = halfEdgeSuccEquiv n (.inl (D.underIn i)) := by
+  rw [underIn_def, underIn_def, overSlot_reidemeisterOne_castSucc,
+    crossing_reidemeisterOne_castSucc, crossing_reidemeisterOne_castSucc,
+    orientation_reidemeisterOne_inl]
+  split_ifs <;> rfl
+
+/-- Old outgoing under-strand half-edges retain their inclusions. -/
+@[simp] theorem underOut_reidemeisterOne_castSucc (i : Fin n) :
+    (D.reidemeisterOne h b).underOut i.castSucc = halfEdgeSuccEquiv n (.inl (D.underOut i)) := by
+  rw [underOut_def, underOut_def, overSlot_reidemeisterOne_castSucc,
+    crossing_reidemeisterOne_castSucc, crossing_reidemeisterOne_castSucc,
+    orientation_reidemeisterOne_inl]
+  split_ifs <;> rfl
+
+end Crossings
+
 end OrientedPDCode
 
 end TauCeti

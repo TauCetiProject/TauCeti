@@ -361,4 +361,24 @@ theorem normalizedKauffmanBracket_rightHandedTrefoilPDCode {R : Type*} [CommRing
   ring_nf
   rw [hcoe]
 
+namespace OrientedPDCode
+
+/-- The Wirtinger arc of a crossing slot of the trefoil code: the over-strand of crossing `i`
+together with the slots `1` of crossing `i + 1` and `3` of crossing `i + 2` that it reaches. -/
+@[expose] def trefoilArc (p : Fin 3 × Fin 4) : Fin 3 :=
+  ![![0, 2, 0, 1], ![1, 0, 1, 2], ![2, 1, 2, 0]] p.1 p.2
+
+/-- Pairing the half-edges along an arc keeps its trefoil arc label. -/
+@[simp] theorem trefoilArc_arcPair (p : Fin 3 × Fin 4) :
+    trefoilArc (rightHandedTrefoilArcPair.val p) = trefoilArc p := by
+  rcases p with ⟨i, s⟩
+  fin_cases i <;> fin_cases s <;> simp [trefoilArc, rightHandedTrefoilArcPair_pairs]
+
+/-- The trefoil crossing slots are the canonical half-edge labels. -/
+@[simp] theorem crossing_rightHandedTrefoilPDCode (i : Fin 3) (s : Fin 4) :
+    rightHandedTrefoilPDCode.crossing i s = PDCode.crossingSlotEquiv 3 (i, s) := by
+  simp
+
+end OrientedPDCode
+
 end TauCeti

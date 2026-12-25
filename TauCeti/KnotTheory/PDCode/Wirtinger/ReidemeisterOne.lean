@@ -13,7 +13,7 @@ public import TauCeti.KnotTheory.PDCode.Oriented.Reidemeister.One.Basic
 
 Inserting a kink into the arc ending at a half-edge `h` of an oriented PD-code `D`
 (`TauCeti.OrientedPDCode.reidemeisterOne`) does not change the Wirtinger group:
-`TauCeti.OrientedPDCode.reidemeisterOneWirtingerEquiv` is an isomorphism
+`TauCeti.OrientedPDCode.wirtingerGroupReidemeisterOneEquiv` is an isomorphism
 `D.WirtingerGroup ≃* (D.reidemeisterOne h b).WirtingerGroup`. It sends the meridian of every old
 half-edge to the meridian of its inclusion; its inverse sends the four slots of the kink to the
 meridian of the cut arc.
@@ -25,14 +25,14 @@ over-strand choices and both orientations of the cut arc.
 
 ## Main definitions
 
-* `TauCeti.OrientedPDCode.reidemeisterOneWirtingerEquiv`: the isomorphism of Wirtinger groups.
+* `TauCeti.OrientedPDCode.wirtingerGroupReidemeisterOneEquiv`: the isomorphism of Wirtinger groups.
 
 ## Main results
 
 * `TauCeti.OrientedPDCode.meridian_reidemeisterOne_inr`: every slot of the kink has the meridian
   of the cut arc.
-* `TauCeti.OrientedPDCode.reidemeisterOneWirtingerEquiv_meridian` and
-  `TauCeti.OrientedPDCode.reidemeisterOneWirtingerEquiv_symm_meridian_inr`: the isomorphism on
+* `TauCeti.OrientedPDCode.wirtingerGroupReidemeisterOneEquiv_apply_meridian` and
+  `TauCeti.OrientedPDCode.wirtingerGroupReidemeisterOneEquiv_symm_apply_meridian_inr`: the isomorphism on
   generators.
 
 ## References
@@ -51,54 +51,8 @@ open PDCode
 
 variable {n : ℕ} (D : OrientedPDCode n) (h : Fin (4 * n)) (b : Bool)
 
-/-- The old crossings of the code with a kink keep their half-edges. -/
-private theorem reidemeisterOne_crossing_castSucc' (i : Fin n) (s : Fin 4) :
-    (D.reidemeisterOne h b).crossing i.castSucc s =
-      halfEdgeSuccEquiv n (.inl (D.crossing i s)) := by
-  simp
-
-/-- The slots of the kink are the four new half-edges. -/
-private theorem reidemeisterOne_crossing_last' (s : Fin 4) :
-    (D.reidemeisterOne h b).crossing (Fin.last n) s = halfEdgeSuccEquiv n (.inr s) := by
-  simp
-
-private theorem overSlot_reidemeisterOne_castSucc (i : Fin n) :
-    (D.reidemeisterOne h b).overSlot i.castSucc = D.overSlot i := by
-  simp [overSlot_def]
-
-private theorem underIn_reidemeisterOne_castSucc (i : Fin n) :
-    (D.reidemeisterOne h b).underIn i.castSucc = halfEdgeSuccEquiv n (.inl (D.underIn i)) := by
-  rw [underIn_def, underIn_def, overSlot_reidemeisterOne_castSucc,
-    reidemeisterOne_crossing_castSucc', reidemeisterOne_crossing_castSucc',
-    orientation_reidemeisterOne_inl]
-  split_ifs <;> rfl
-
-private theorem underOut_reidemeisterOne_castSucc (i : Fin n) :
-    (D.reidemeisterOne h b).underOut i.castSucc = halfEdgeSuccEquiv n (.inl (D.underOut i)) := by
-  rw [underOut_def, underOut_def, overSlot_reidemeisterOne_castSucc,
-    reidemeisterOne_crossing_castSucc', reidemeisterOne_crossing_castSucc',
-    orientation_reidemeisterOne_inl]
-  split_ifs <;> rfl
-
-private theorem reidemeisterOneEdgePair_aux {x : Fin (4 * n)} (hx : x ≠ h)
-    (hx' : x ≠ D.edgePair.val h) :
-    (D.reidemeisterOne h b).edgePair.val (halfEdgeSuccEquiv n (.inl x)) =
-      halfEdgeSuccEquiv n (.inl (D.edgePair.val x)) := by
-  rw [toPDCode_reidemeisterOne, reidemeisterOne_edgePair_inl_of_ne _ _ _ hx hx']
-
-/-- Conjugating an element by a power of itself fixes it. -/
-private theorem zpow_mul_self_mul_inv {G : Type*} [Group G] (x : G) (k : ℤ) :
-    x ^ k * x * (x ^ k)⁻¹ = x := by
-  rw [(Commute.self_zpow x k).symm.eq, mul_inv_cancel_right]
-
-/-- If conjugating `z` by a power of `x` gives `x`, then `z = x`. -/
-private theorem eq_of_eq_zpow_mul_mul_inv {G : Type*} [Group G] {x z : G} {k : ℤ}
-    (h : x = x ^ k * z * (x ^ k)⁻¹) : z = x := by
-  rw [eq_mul_inv_iff_mul_eq, (Commute.self_zpow x k).eq] at h
-  exact (mul_left_cancel h).symm
-
 /-- **Every slot of the kink has the meridian of the cut arc.** -/
-theorem meridian_reidemeisterOne_inr (s : Fin 4) :
+@[simp] theorem meridian_reidemeisterOne_inr (s : Fin 4) :
     (D.reidemeisterOne h b).meridian (halfEdgeSuccEquiv n (.inr s)) =
       (D.reidemeisterOne h b).meridian (halfEdgeSuccEquiv n (.inl h)) := by
   have k0 := (D.reidemeisterOne h b).meridian_edgePair (halfEdgeSuccEquiv n (.inl h))
@@ -119,30 +73,26 @@ theorem meridian_reidemeisterOne_inr (s : Fin 4) :
       cases ho : D.orientation h
       · have hu : m 3 = m 0 ^ k * m 1 * (m 0 ^ k)⁻¹ := by
           simpa [hm, overSlot_def, underIn_def, underOut_def, ho] using hunder
-        exact eq_of_eq_zpow_mul_mul_inv (e3.symm.trans hu)
+        have hz := e3.symm.trans hu
+        rw [eq_mul_inv_iff_mul_eq, (Commute.self_zpow (m 0) k).eq] at hz
+        exact (mul_left_cancel hz).symm
       · have hu : m 1 = m 0 ^ k * m 3 * (m 0 ^ k)⁻¹ := by
           simpa [hm, overSlot_def, underIn_def, underOut_def, ho] using hunder
-        rw [hu, e3, zpow_mul_self_mul_inv]
-    fin_cases s
-    · rfl
-    · exact h1
-    · exact hover'
-    · exact e3
+        rw [hu, e3, (Commute.zpow_self (m 0) k).mul_inv_cancel]
+    fin_cases s <;> first | rfl | exact h1 | exact hover' | exact e3
   · have hover' : m 3 = m 1 := by simpa [hm, overSlot_def] using hover
     have e2 := k32'.symm.trans hover'
     have h0 : m 0 = m 1 := by
       cases ho : D.orientation h
       · have hu : m 0 = m 1 ^ k * m 2 * (m 1 ^ k)⁻¹ := by
           simpa [hm, overSlot_def, underIn_def, underOut_def, ho] using hunder
-        rw [hu, e2, zpow_mul_self_mul_inv]
+        rw [hu, e2, (Commute.zpow_self (m 1) k).mul_inv_cancel]
       · have hu : m 2 = m 1 ^ k * m 0 * (m 1 ^ k)⁻¹ := by
           simpa [hm, overSlot_def, underIn_def, underOut_def, ho] using hunder
-        exact eq_of_eq_zpow_mul_mul_inv (e2.symm.trans hu)
-    fin_cases s
-    · rfl
-    · exact h0.symm
-    · exact e2.trans h0.symm
-    · exact hover'.trans h0.symm
+        have hz := e2.symm.trans hu
+        rw [eq_mul_inv_iff_mul_eq, (Commute.self_zpow (m 1) k).eq] at hz
+        exact (mul_left_cancel hz).symm
+    fin_cases s <;> first | rfl | exact h0.symm | exact e2.trans h0.symm | exact hover'.trans h0.symm
 
 /-- The meridian of the far end of the cut arc is the meridian of the cut arc in the code with a
 kink: both are joined to slots of the kink. -/
@@ -154,7 +104,7 @@ private theorem meridian_reidemeisterOne_edgePair_self :
 
 /-- The homomorphism from the Wirtinger group of a code to that of the code with a kink, sending
 the meridian of every old half-edge to the meridian of its inclusion. -/
-noncomputable def reidemeisterOneWirtingerHom :
+private noncomputable def wirtingerGroupReidemeisterOneHom :
     D.WirtingerGroup →* (D.reidemeisterOne h b).WirtingerGroup :=
   D.wirtingerLift (fun x ↦ (D.reidemeisterOne h b).meridian (halfEdgeSuccEquiv n (.inl x)))
     (fun j ↦ (D.reidemeisterOne h b).circleMeridian (Fin.cast (by simp) j))
@@ -170,12 +120,12 @@ noncomputable def reidemeisterOneWirtingerHom :
         toPDCode_reidemeisterOne, reidemeisterOne_edgePair_inl_of_ne _ _ _ hx hx'])
     (fun i ↦ by
       have := (D.reidemeisterOne h b).meridian_overSlot_add_two i.castSucc
-      rwa [overSlot_reidemeisterOne_castSucc, reidemeisterOne_crossing_castSucc',
-        reidemeisterOne_crossing_castSucc'] at this)
+      rwa [overSlot_reidemeisterOne_castSucc, crossing_reidemeisterOne_castSucc,
+        crossing_reidemeisterOne_castSucc] at this)
     (fun i ↦ by
       have := (D.reidemeisterOne h b).meridian_underOut i.castSucc
       rwa [underOut_reidemeisterOne_castSucc, underIn_reidemeisterOne_castSucc,
-        overSlot_reidemeisterOne_castSucc, reidemeisterOne_crossing_castSucc',
+        overSlot_reidemeisterOne_castSucc, crossing_reidemeisterOne_castSucc,
         crossingSign_reidemeisterOne_castSucc] at this)
 
 /-- The value of a half-edge of the code with a kink under the inverse map: an old half-edge
@@ -193,7 +143,7 @@ private noncomputable def reidemeisterOneInvValue (y : Fin (4 * (n + 1))) : D.Wi
 
 /-- The homomorphism from the Wirtinger group of the code with a kink back to that of the code,
 sending the four slots of the kink to the meridian of the cut arc. -/
-noncomputable def reidemeisterOneWirtingerInv :
+private noncomputable def wirtingerGroupReidemeisterOneInvHom :
     (D.reidemeisterOne h b).WirtingerGroup →* D.WirtingerGroup :=
   (D.reidemeisterOne h b).wirtingerLift (reidemeisterOneInvValue D h)
     (fun j ↦ D.circleMeridian (Fin.cast (by simp) j))
@@ -205,26 +155,26 @@ noncomputable def reidemeisterOneWirtingerInv :
         by_cases hx' : y = D.edgePair.val h
         · subst hx'
           simp [D.meridian_edgePair]
-        rw [reidemeisterOneEdgePair_aux D h b hx hx', reidemeisterOneInvValue_inl,
+        rw [toPDCode_reidemeisterOne, reidemeisterOne_edgePair_inl_of_ne _ _ _ hx hx', reidemeisterOneInvValue_inl,
           reidemeisterOneInvValue_inl, D.meridian_edgePair]
       · fin_cases s <;> simp [D.meridian_edgePair])
     (fun i ↦ by
       induction i using Fin.lastCases with
       | last => simp
       | cast i =>
-        rw [overSlot_reidemeisterOne_castSucc, reidemeisterOne_crossing_castSucc',
-          reidemeisterOne_crossing_castSucc', reidemeisterOneInvValue_inl,
+        rw [overSlot_reidemeisterOne_castSucc, crossing_reidemeisterOne_castSucc,
+          crossing_reidemeisterOne_castSucc, reidemeisterOneInvValue_inl,
           reidemeisterOneInvValue_inl]
         exact D.meridian_overSlot_add_two i)
     (fun i ↦ by
       induction i using Fin.lastCases with
       | last =>
-        simp only [underOut_def, underIn_def, reidemeisterOne_crossing_last']
+        simp only [underOut_def, underIn_def, crossing_reidemeisterOne_last]
         split_ifs <;>
-          simp only [reidemeisterOneInvValue_inr, zpow_neg, zpow_mul_self_mul_inv]
+          simp only [reidemeisterOneInvValue_inr, zpow_neg, (Commute.zpow_self (D.meridian h) _).mul_inv_cancel]
       | cast i =>
         rw [underOut_reidemeisterOne_castSucc, underIn_reidemeisterOne_castSucc,
-          overSlot_reidemeisterOne_castSucc, reidemeisterOne_crossing_castSucc',
+          overSlot_reidemeisterOne_castSucc, crossing_reidemeisterOne_castSucc,
           crossingSign_reidemeisterOne_castSucc, reidemeisterOneInvValue_inl,
           reidemeisterOneInvValue_inl, reidemeisterOneInvValue_inl]
         exact D.meridian_underOut i)
@@ -232,43 +182,49 @@ noncomputable def reidemeisterOneWirtingerInv :
 /-- **The first Reidemeister move keeps the Wirtinger group.** The isomorphism sends the meridian
 of every old half-edge to the meridian of its inclusion, and its inverse sends the four slots of
 the kink to the meridian of the cut arc. -/
-noncomputable def reidemeisterOneWirtingerEquiv :
+noncomputable def wirtingerGroupReidemeisterOneEquiv :
     D.WirtingerGroup ≃* (D.reidemeisterOne h b).WirtingerGroup :=
-  MonoidHom.toMulEquiv (reidemeisterOneWirtingerHom D h b) (reidemeisterOneWirtingerInv D h b)
-    (D.wirtingerGroup_hom_ext
-      (fun x ↦ by simp [reidemeisterOneWirtingerHom, reidemeisterOneWirtingerInv])
-      (fun j ↦ by simp [reidemeisterOneWirtingerHom, reidemeisterOneWirtingerInv]))
-    ((D.reidemeisterOne h b).wirtingerGroup_hom_ext
+  MonoidHom.toMulEquiv (wirtingerGroupReidemeisterOneHom D h b) (wirtingerGroupReidemeisterOneInvHom D h b)
+    (WirtingerGroup.hom_ext D
+      (fun x ↦ by simp [wirtingerGroupReidemeisterOneHom, wirtingerGroupReidemeisterOneInvHom])
+      (fun j ↦ by simp [wirtingerGroupReidemeisterOneHom, wirtingerGroupReidemeisterOneInvHom]))
+    (WirtingerGroup.hom_ext (D.reidemeisterOne h b)
       (fun y ↦ by
         obtain ⟨y | s, rfl⟩ := (halfEdgeSuccEquiv n).surjective y
-        · simp [reidemeisterOneWirtingerHom, reidemeisterOneWirtingerInv]
-        · simp [reidemeisterOneWirtingerHom, reidemeisterOneWirtingerInv,
-            meridian_reidemeisterOne_inr])
-      (fun j ↦ by simp [reidemeisterOneWirtingerHom, reidemeisterOneWirtingerInv]))
+        · simp [wirtingerGroupReidemeisterOneHom, wirtingerGroupReidemeisterOneInvHom]
+        · simp [wirtingerGroupReidemeisterOneHom, wirtingerGroupReidemeisterOneInvHom])
+      (fun j ↦ by simp [wirtingerGroupReidemeisterOneHom, wirtingerGroupReidemeisterOneInvHom]))
 
 /-- The isomorphism sends the meridian of an old half-edge to the meridian of its inclusion. -/
-@[simp] theorem reidemeisterOneWirtingerEquiv_meridian (x : Fin (4 * n)) :
-    D.reidemeisterOneWirtingerEquiv h b (D.meridian x) =
+@[simp] theorem wirtingerGroupReidemeisterOneEquiv_apply_meridian (x : Fin (4 * n)) :
+    D.wirtingerGroupReidemeisterOneEquiv h b (D.meridian x) =
       (D.reidemeisterOne h b).meridian (halfEdgeSuccEquiv n (.inl x)) := by
-  simp [reidemeisterOneWirtingerEquiv, reidemeisterOneWirtingerHom]
+  simp [wirtingerGroupReidemeisterOneEquiv, wirtingerGroupReidemeisterOneHom]
 
 /-- The inverse isomorphism sends the meridian of an old half-edge back. -/
-@[simp] theorem reidemeisterOneWirtingerEquiv_symm_meridian_inl (x : Fin (4 * n)) :
-    (D.reidemeisterOneWirtingerEquiv h b).symm
+@[simp] theorem wirtingerGroupReidemeisterOneEquiv_symm_apply_meridian_inl (x : Fin (4 * n)) :
+    (D.wirtingerGroupReidemeisterOneEquiv h b).symm
         ((D.reidemeisterOne h b).meridian (halfEdgeSuccEquiv n (.inl x))) = D.meridian x := by
-  simp [reidemeisterOneWirtingerEquiv, reidemeisterOneWirtingerInv]
+  simp [wirtingerGroupReidemeisterOneEquiv, wirtingerGroupReidemeisterOneInvHom]
 
 /-- The inverse isomorphism sends every slot of the kink to the meridian of the cut arc. -/
-@[simp] theorem reidemeisterOneWirtingerEquiv_symm_meridian_inr (s : Fin 4) :
-    (D.reidemeisterOneWirtingerEquiv h b).symm
+@[simp] theorem wirtingerGroupReidemeisterOneEquiv_symm_apply_meridian_inr (s : Fin 4) :
+    (D.wirtingerGroupReidemeisterOneEquiv h b).symm
         ((D.reidemeisterOne h b).meridian (halfEdgeSuccEquiv n (.inr s))) = D.meridian h := by
-  simp [reidemeisterOneWirtingerEquiv, reidemeisterOneWirtingerInv]
+  simp [wirtingerGroupReidemeisterOneEquiv, wirtingerGroupReidemeisterOneInvHom]
 
 /-- The isomorphism keeps the meridian of every crossing-free component. -/
-@[simp] theorem reidemeisterOneWirtingerEquiv_circleMeridian
+@[simp] theorem wirtingerGroupReidemeisterOneEquiv_apply_circleMeridian
     (j : Fin D.crossinglessComponentCount) :
-    D.reidemeisterOneWirtingerEquiv h b (D.circleMeridian j) =
+    D.wirtingerGroupReidemeisterOneEquiv h b (D.circleMeridian j) =
       (D.reidemeisterOne h b).circleMeridian (Fin.cast (by simp) j) := by
-  simp [reidemeisterOneWirtingerEquiv, reidemeisterOneWirtingerHom]
+  simp [wirtingerGroupReidemeisterOneEquiv, wirtingerGroupReidemeisterOneHom]
+
+/-- The inverse isomorphism keeps every crossing-free circle meridian. -/
+@[simp] theorem wirtingerGroupReidemeisterOneEquiv_symm_apply_circleMeridian
+    (j : Fin (D.reidemeisterOne h b).crossinglessComponentCount) :
+    (D.wirtingerGroupReidemeisterOneEquiv h b).symm
+        ((D.reidemeisterOne h b).circleMeridian j) = D.circleMeridian (Fin.cast (by simp) j) := by
+  simp [wirtingerGroupReidemeisterOneEquiv, wirtingerGroupReidemeisterOneInvHom]
 
 end TauCeti.OrientedPDCode

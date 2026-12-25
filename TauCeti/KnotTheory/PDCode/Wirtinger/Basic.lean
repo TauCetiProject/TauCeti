@@ -36,8 +36,6 @@ planar diagram is a separate theorem, not proved here.
 
 ## Main definitions
 
-* `TauCeti.OrientedPDCode.overSlot`, `TauCeti.OrientedPDCode.underIn`,
-  `TauCeti.OrientedPDCode.underOut`: the slots of the strands at a crossing.
 * `TauCeti.OrientedPDCode.wirtingerRels`: the relators of the presentation.
 * `TauCeti.OrientedPDCode.WirtingerGroup`: the presented group.
 * `TauCeti.OrientedPDCode.meridian`, `TauCeti.OrientedPDCode.circleMeridian`: its generators.
@@ -47,8 +45,10 @@ planar diagram is a separate theorem, not proved here.
 
 * `TauCeti.OrientedPDCode.meridian_edgePair`, `TauCeti.OrientedPDCode.meridian_overSlot_add_two`
   and `TauCeti.OrientedPDCode.meridian_underOut`: the relations hold.
-* `TauCeti.OrientedPDCode.wirtingerGroup_hom_ext`: homomorphisms out of the group agree when they
+* `TauCeti.OrientedPDCode.WirtingerGroup.hom_ext`: homomorphisms out of the group agree when they
   agree on the generators.
+* `TauCeti.OrientedPDCode.wirtingerGroupEquivOfZeroCrossings`: a crossing-free code has the free
+  group on its circle meridians, with forward and inverse generator formulas.
 
 ## References
 
@@ -56,8 +56,6 @@ planar diagram is a separate theorem, not proved here.
   Topology 39 (2000), 1045–1068, arXiv:math/9810073, Section 1.4 (the group of a Gauss diagram:
   one generator for each arc between arrowheads, one conjugation relation for each arrow, written
   there as `c = a^(-ε) b a^ε`, the inverse convention of ours).
-* S. Kamada, *Wirtinger presentations for higher dimensional manifold knots obtained from
-  diagrams*, Fund. Math. 168 (2001), Section 1.
 -/
 
 public section
@@ -67,36 +65,6 @@ namespace TauCeti.OrientedPDCode
 open PDCode
 
 variable {n : ℕ} (D : OrientedPDCode n)
-
-/-- The first slot of the over-strand at crossing `i`: slot `1` when `overPair i` is `true` and
-slot `0` otherwise. The over-strand also occupies the opposite slot `overSlot i + 2`. -/
-def overSlot (i : Fin n) : Fin 4 :=
-  if D.overPair i then 1 else 0
-
-/-- The half-edge at which the under-strand enters crossing `i`. -/
-def underIn (i : Fin n) : Fin (4 * n) :=
-  if D.orientation (D.crossing i (D.overSlot i + 1)) then D.crossing i (D.overSlot i + 3)
-  else D.crossing i (D.overSlot i + 1)
-
-/-- The half-edge at which the under-strand leaves crossing `i`. -/
-def underOut (i : Fin n) : Fin (4 * n) :=
-  if D.orientation (D.crossing i (D.overSlot i + 1)) then D.crossing i (D.overSlot i + 1)
-  else D.crossing i (D.overSlot i + 3)
-
-/-- The defining equation of the over-strand slot. -/
-theorem overSlot_def (i : Fin n) : D.overSlot i = if D.overPair i then 1 else 0 := (rfl)
-
-/-- The defining equation of the incoming under-strand half-edge. -/
-theorem underIn_def (i : Fin n) :
-    D.underIn i =
-      if D.orientation (D.crossing i (D.overSlot i + 1)) then D.crossing i (D.overSlot i + 3)
-      else D.crossing i (D.overSlot i + 1) := (rfl)
-
-/-- The defining equation of the outgoing under-strand half-edge. -/
-theorem underOut_def (i : Fin n) :
-    D.underOut i =
-      if D.orientation (D.crossing i (D.overSlot i + 1)) then D.crossing i (D.overSlot i + 1)
-      else D.crossing i (D.overSlot i + 3) := (rfl)
 
 /-- The relators of the Wirtinger presentation, on the half-edges and the crossing-free
 components: the two ends of every arc agree, the over-strand continues through every crossing,
@@ -109,6 +77,17 @@ def wirtingerRels : Set (FreeGroup (Fin (4 * n) ⊕ Fin D.crossinglessComponentC
       (FreeGroup.of (.inl (D.crossing i (D.overSlot i))) ^ D.crossingSign i *
         FreeGroup.of (.inl (D.underIn i)) *
         FreeGroup.of (.inl (D.crossing i (D.overSlot i))) ^ (-D.crossingSign i))⁻¹)
+
+/-- The three families of defining relators of the Wirtinger presentation. -/
+theorem wirtingerRels_def :
+    D.wirtingerRels =
+      Set.range (fun h ↦ FreeGroup.of (.inl (D.edgePair.val h)) * (FreeGroup.of (.inl h))⁻¹) ∪
+    Set.range (fun i ↦ FreeGroup.of (.inl (D.crossing i (D.overSlot i + 2))) *
+      (FreeGroup.of (.inl (D.crossing i (D.overSlot i))))⁻¹) ∪
+    Set.range (fun i ↦ FreeGroup.of (.inl (D.underOut i)) *
+      (FreeGroup.of (.inl (D.crossing i (D.overSlot i))) ^ D.crossingSign i *
+        FreeGroup.of (.inl (D.underIn i)) *
+        FreeGroup.of (.inl (D.crossing i (D.overSlot i))) ^ (-D.crossingSign i))⁻¹) := (rfl)
 
 /-- **The Wirtinger group of an oriented PD-code**, presented by its meridians, one for each
 half-edge and one for each crossing-free component, subject to `wirtingerRels`. -/
@@ -130,17 +109,23 @@ def circleMeridian (j : Fin D.crossinglessComponentCount) : D.WirtingerGroup :=
 @[simp] theorem of_inr_eq_circleMeridian (j : Fin D.crossinglessComponentCount) :
     (PresentedGroup.of (.inr j) : D.WirtingerGroup) = D.circleMeridian j := (rfl)
 
+/-- The quotient homomorphism sends a free half-edge generator to its meridian. -/
+@[simp] theorem mk_of_inl_eq_meridian (h : Fin (4 * n)) :
+    PresentedGroup.mk D.wirtingerRels (FreeGroup.of (.inl h)) = D.meridian h := (rfl)
+
 /-- The two half-edges of an arc have the same meridian. -/
-theorem meridian_edgePair (h : Fin (4 * n)) : D.meridian (D.edgePair.val h) = D.meridian h := by
-  rw [← mul_inv_eq_one]
-  exact (PresentedGroup.one_of_mem (rels := D.wirtingerRels)
-    (Or.inl (Or.inl ⟨h, rfl⟩))).trans rfl
+@[simp] theorem meridian_edgePair (h : Fin (4 * n)) :
+    D.meridian (D.edgePair.val h) = D.meridian h := by
+  simpa only [mk_of_inl_eq_meridian] using
+    (PresentedGroup.mk_eq_mk_of_mul_inv_mem (rels := D.wirtingerRels)
+      (Or.inl (Or.inl ⟨h, rfl⟩)))
 
 /-- The over-strand continues through a crossing: its two slots have the same meridian. -/
 theorem meridian_overSlot_add_two (i : Fin n) :
     D.meridian (D.crossing i (D.overSlot i + 2)) = D.meridian (D.crossing i (D.overSlot i)) := by
-  rw [← mul_inv_eq_one]
-  exact PresentedGroup.one_of_mem (rels := D.wirtingerRels) (Or.inl (Or.inr ⟨i, rfl⟩))
+  simpa only [mk_of_inl_eq_meridian] using
+    (PresentedGroup.mk_eq_mk_of_mul_inv_mem (rels := D.wirtingerRels)
+      (Or.inl (Or.inr ⟨i, rfl⟩)))
 
 /-- **The Wirtinger relation of a crossing**: the outgoing under-strand is the incoming one
 conjugated by the over-strand, to the power of the crossing sign. -/
@@ -148,8 +133,8 @@ theorem meridian_underOut (i : Fin n) :
     D.meridian (D.underOut i) =
       D.meridian (D.crossing i (D.overSlot i)) ^ D.crossingSign i * D.meridian (D.underIn i) *
         D.meridian (D.crossing i (D.overSlot i)) ^ (-D.crossingSign i) := by
-  rw [← mul_inv_eq_one]
-  exact PresentedGroup.one_of_mem (rels := D.wirtingerRels) (Or.inr ⟨i, rfl⟩)
+  simpa only [map_mul, map_zpow, mk_of_inl_eq_meridian] using
+    (PresentedGroup.mk_eq_mk_of_mul_inv_mem (rels := D.wirtingerRels) (Or.inr ⟨i, rfl⟩))
 
 variable {G : Type*} [Group G]
 
@@ -192,11 +177,33 @@ end Lift
 
 /-- Two homomorphisms out of the Wirtinger group agree once they agree on the meridians of the
 half-edges and of the crossing-free components. -/
-theorem wirtingerGroup_hom_ext {φ ψ : D.WirtingerGroup →* G}
+@[ext] theorem WirtingerGroup.hom_ext {φ ψ : D.WirtingerGroup →* G}
     (h : ∀ x, φ (D.meridian x) = ψ (D.meridian x))
     (h' : ∀ j, φ (D.circleMeridian j) = ψ (D.circleMeridian j)) : φ = ψ :=
   PresentedGroup.ext fun
     | .inl x => h x
     | .inr j => h' j
+
+/-- A crossing-free code has the free group on its circle meridians. -/
+noncomputable def wirtingerGroupEquivOfZeroCrossings (D : OrientedPDCode 0) :
+    D.WirtingerGroup ≃* FreeGroup (Fin D.crossinglessComponentCount) :=
+  MonoidHom.toMulEquiv
+    (D.wirtingerLift (fun h ↦ (Fin.cast (by decide) h).elim0) FreeGroup.of
+      (fun h ↦ (Fin.cast (by decide) h).elim0) (fun i ↦ i.elim0) (fun i ↦ i.elim0))
+    (FreeGroup.lift D.circleMeridian)
+    (WirtingerGroup.hom_ext D (fun h ↦ (Fin.cast (by decide) h).elim0) (fun j ↦ by simp))
+    (by apply FreeGroup.ext_hom; intro j; simp)
+
+/-- The zero-crossing equivalence sends a circle meridian to its free generator. -/
+@[simp] theorem wirtingerGroupEquivOfZeroCrossings_apply_circleMeridian
+    (D : OrientedPDCode 0) (j : Fin D.crossinglessComponentCount) :
+    D.wirtingerGroupEquivOfZeroCrossings (D.circleMeridian j) = FreeGroup.of j := by
+  simp [wirtingerGroupEquivOfZeroCrossings]
+
+/-- The inverse zero-crossing equivalence sends a free generator to its circle meridian. -/
+@[simp] theorem wirtingerGroupEquivOfZeroCrossings_symm_apply_of
+    (D : OrientedPDCode 0) (j : Fin D.crossinglessComponentCount) :
+    D.wirtingerGroupEquivOfZeroCrossings.symm (FreeGroup.of j) = D.circleMeridian j := by
+  simp [wirtingerGroupEquivOfZeroCrossings]
 
 end TauCeti.OrientedPDCode

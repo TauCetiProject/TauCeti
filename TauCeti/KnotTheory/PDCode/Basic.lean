@@ -767,6 +767,57 @@ theorem orientation_crossing_eq (D : OrientedPDCode n) (i : Fin n) (k : Fin 4) :
       Matrix.cons_val_one, D.orientation_crossing_of_add_two_eq i (s := 0) (t := 2) (by decide),
       D.orientation_crossing_of_add_two_eq i (s := 1) (t := 3) (by decide)]
 
+/-- The first slot of the over-strand at crossing `i`: slot `1` when `overPair i` is `true` and
+slot `0` otherwise. The over-strand also occupies the opposite slot `overSlot i + 2`. -/
+def overSlot (D : OrientedPDCode n) (i : Fin n) : Fin 4 :=
+  if D.overPair i then 1 else 0
+
+/-- The half-edge at which the under-strand enters crossing `i`. -/
+def underIn (D : OrientedPDCode n) (i : Fin n) : Fin (4 * n) :=
+  if D.orientation (D.crossing i (D.overSlot i + 1)) then D.crossing i (D.overSlot i + 3)
+  else D.crossing i (D.overSlot i + 1)
+
+/-- The half-edge at which the under-strand leaves crossing `i`. -/
+def underOut (D : OrientedPDCode n) (i : Fin n) : Fin (4 * n) :=
+  if D.orientation (D.crossing i (D.overSlot i + 1)) then D.crossing i (D.overSlot i + 1)
+  else D.crossing i (D.overSlot i + 3)
+
+/-- The defining equation of the over-strand slot. -/
+theorem overSlot_def (D : OrientedPDCode n) (i : Fin n) : D.overSlot i = if D.overPair i then 1 else 0 := (rfl)
+
+/-- The defining equation of the incoming under-strand half-edge. -/
+theorem underIn_def (D : OrientedPDCode n) (i : Fin n) :
+    D.underIn i =
+      if D.orientation (D.crossing i (D.overSlot i + 1)) then D.crossing i (D.overSlot i + 3)
+      else D.crossing i (D.overSlot i + 1) := (rfl)
+
+/-- The defining equation of the outgoing under-strand half-edge. -/
+theorem underOut_def (D : OrientedPDCode n) (i : Fin n) :
+    D.underOut i =
+      if D.orientation (D.crossing i (D.overSlot i + 1)) then D.crossing i (D.overSlot i + 1)
+      else D.crossing i (D.overSlot i + 3) := (rfl)
+
+/-- The chosen over-strand slot is an over slot. -/
+@[simp] theorem isOver_overSlot (D : OrientedPDCode n) (i : Fin n) :
+    D.isOver i (D.overSlot i) = true := by
+  cases h : D.overPair i <;> simp [overSlot_def, h]
+
+/-- The incoming under-strand half-edge points into the crossing. -/
+@[simp] theorem orientation_underIn (D : OrientedPDCode n) (i : Fin n) :
+    D.orientation (D.underIn i) = false := by
+  have h := D.orientation_crossing_of_add_two_eq i
+    (s := D.overSlot i + 1) (t := D.overSlot i + 3) (by simp [add_assoc])
+  rw [underIn_def]
+  split_ifs <;> simp_all
+
+/-- The outgoing under-strand half-edge points out of the crossing. -/
+@[simp] theorem orientation_underOut (D : OrientedPDCode n) (i : Fin n) :
+    D.orientation (D.underOut i) = true := by
+  have h := D.orientation_crossing_of_add_two_eq i
+    (s := D.overSlot i + 1) (t := D.overSlot i + 3) (by simp [add_assoc])
+  rw [underOut_def]
+  split_ifs <;> simp_all
+
 /-- An arc joins half-edges of opposite orientations, so no half-edge is paired with one of the
 same orientation. -/
 theorem ne_edgePair_of_orientation_eq (D : OrientedPDCode n) {x y : Fin (4 * n)}
