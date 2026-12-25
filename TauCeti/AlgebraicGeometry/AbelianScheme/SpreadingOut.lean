@@ -10,15 +10,20 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
 public import TauCeti.AlgebraicGeometry.GoodReduction.AbelianVariety
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.GeometricallyConnected
 import TauCeti.AlgebraicGeometry.Geometrically.Descent
 import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
+import TauCeti.AlgebraicGeometry.Limits.FieldExtension.DirectedUnion
 import TauCeti.AlgebraicGeometry.Limits.GrpObj
 import TauCeti.AlgebraicGeometry.Limits.MorphismProperty
 import TauCeti.AlgebraicGeometry.Limits.Proper
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
+import TauCeti.FieldTheory.IntermediateField.FG
+import TauCeti.FieldTheory.IsAlgClosed.Embedding
 
 /-!
 # Spreading out abelian schemes
@@ -32,7 +37,7 @@ member. Over that member the fibres are geometrically connected over an open nei
 image of `S`, because this locus is open for a proper smooth morphism, and a later member maps into
 this neighbourhood.
 
-This is applied to two limits.
+This is applied to three limits.
 
 * For a point `s` of a locally Noetherian scheme `S`, the local scheme `Spec 𝒪_{S,s}` is the limit
   of affine open neighbourhoods of `s`. An abelian scheme over `Spec 𝒪_{S,s}` therefore extends to
@@ -44,6 +49,16 @@ This is applied to two limits.
   for a Noetherian domain `R` with fraction field `K`, an abelian variety over `K` extends to an
   abelian scheme over `R[1/f]` for some `f ≠ 0`
   (`TauCeti.AlgebraicGeometry.AbelianVariety.exists_abelianScheme_localizationAway`).
+* For a field extension `L / K`, the spectrum of `L` is the limit of the spectra of the
+  intermediate fields finitely generated over `K`. An abelian variety over `L` is therefore the
+  base change of an abelian variety over such an intermediate field
+  (`TauCeti.AlgebraicGeometry.AbelianVariety.exists_fg_baseChange_iso`). Over a countable field
+  `k`, for instance a prime field, a field finitely generated over `k` is countable, so it embeds
+  over `k` into every uncountable algebraically closed extension `Ω` of `k`
+  (`TauCeti.AlgebraicGeometry.AbelianVariety.exists_fg_algHom_baseChange_iso`). With `k = ℚ` and
+  `Ω = ℂ`, every abelian variety in characteristic zero is the base change of an abelian variety
+  over a field that embeds into `ℂ`. Statements in characteristic zero that are invariant under
+  extension of the base field thereby reduce to abelian varieties over subfields of `ℂ`.
 
 If `S` is integral, the first result at the generic point says that every abelian variety over the
 function field of `S` is the generic fibre of an abelian scheme over a nonempty open subscheme `U`
@@ -249,6 +264,67 @@ theorem exists_abelianScheme_localizationAway {K : Type u} [Field K] (R : Type u
   obtain ⟨f, h⟩ := AbelianScheme.exists_localizationAway_baseChange_iso (nonZeroDivisors R)
     (AbelianScheme.ofAbelianVariety A)
   exact ⟨f, nonZeroDivisors.coe_ne_zero f, h⟩
+
+section FieldExtension
+
+variable {L : Type u} [Field L]
+
+/-- **Abelian varieties descend along directed unions of fields.** Let `E i` be a directed family
+of intermediate fields of `L / K` whose union is `L`. Every abelian variety over `L` is isomorphic
+to the base change of an abelian variety over some `E i`. -/
+theorem exists_baseChange_iso_of_iSup_eq_top {K : Type*} [Field K] [Algebra K L] {I : Type u}
+    [Preorder I] [IsDirected I (· ≤ ·)] [Nonempty I] (E : I →o IntermediateField K L)
+    (hE : ⨆ i, E i = ⊤) (A : AbelianVariety L) :
+    ∃ (i : I) (B : AbelianVariety (E i)), Nonempty (B.baseChange L ≅ A) := by
+  have (i : Iᵒᵖ) : IsLocallyNoetherian ((intermediateFieldSpecDiagram E).obj i) :=
+    inferInstanceAs (IsLocallyNoetherian (Spec (.of (E i.unop))))
+  obtain ⟨i, B, ⟨e⟩⟩ := AbelianScheme.exists_baseChange_iso_of_isLimit
+    (isLimitIntermediateFieldSpecCone E hE) (AbelianScheme.ofAbelianVariety A)
+  -- The member of the diagram at `i` is `Spec (E i)` (`intermediateFieldSpecDiagram_obj`).
+  let B' : AbelianScheme (Spec (.of (E i.unop))) := B
+  refine ⟨i.unop, B'.toAbelianVariety, ⟨?_⟩⟩
+  rw [← AbelianScheme.toAbelianVariety_baseChange]
+  -- The projection of the cone to its member at `i` is `Spec L ⟶ Spec (E i)`
+  -- (`intermediateFieldSpecCone_π_app`), and `toAbelianVariety` of `ofAbelianVariety A` is `A`.
+  exact AbelianScheme.toAbelianVarietyFunctor.mapIso e
+
+/-- **Abelian varieties are defined over finitely generated fields.** Every abelian variety over a
+field extension `L` of `K` is isomorphic to the base change of an abelian variety over an
+intermediate field of `L / K` finitely generated over `K`. -/
+theorem exists_fg_baseChange_iso (K : Type*) [Field K] [Algebra K L] (A : AbelianVariety L) :
+    ∃ (E : IntermediateField K L) (_ : E.FG) (B : AbelianVariety E),
+      Nonempty (B.baseChange L ≅ A) := by
+  -- The finitely generated intermediate fields form a directed family (`isDirectedOrder_fg`)
+  -- exhausting `L`, since each `x : L` lies in `K⟮x⟯`.
+  have : Nonempty {E : IntermediateField K L // E.FG} := ⟨⟨⊥, IntermediateField.fg_bot⟩⟩
+  let E : {E : IntermediateField K L // E.FG} →o IntermediateField K L := ⟨(↑), fun _ _ ↦ id⟩
+  have hE : ⨆ E', E E' = ⊤ := eq_top_iff.mpr fun x _ ↦
+    le_iSup E ⟨_, IntermediateField.fg_adjoin_finset {x}⟩
+      (IntermediateField.subset_adjoin K _ (by simp))
+  obtain ⟨⟨E', hE'⟩, B, e⟩ := exists_baseChange_iso_of_iSup_eq_top E hE A
+  exact ⟨E', hE', B, e⟩
+
+open Cardinal in
+/-- **Abelian varieties descend to subfields of a large algebraically closed field.** Let `k` be a
+countable field, `L` a field extension of `k` and `Ω` an uncountable algebraically closed field
+extension of `k`. Every abelian variety over `L` is isomorphic to the base change of an abelian
+variety over an intermediate field `E` of `L / k`, finitely generated over `k`, that embeds into
+`Ω` over `k`. For `k = ℚ` and `Ω = ℂ` this defines every abelian variety in characteristic zero
+over a subfield of `L` that embeds into `ℂ`. -/
+theorem exists_fg_algHom_baseChange_iso (k : Type*) [Field k] [Countable k] [Algebra k L]
+    (Ω : Type*) [Field Ω] [IsAlgClosed Ω] [Algebra k Ω] (hΩ : ℵ₀ < #Ω) (A : AbelianVariety L) :
+    ∃ (E : IntermediateField k L) (_ : E.FG) (_ : Nonempty (E →ₐ[k] Ω)) (B : AbelianVariety E),
+      Nonempty (B.baseChange L ≅ A) := by
+  obtain ⟨E, ⟨s, rfl⟩, B, e⟩ := exists_fg_baseChange_iso k A
+  -- A field generated by finitely many elements over a countable field is countable.
+  have hs : #(IntermediateField.adjoin k (s : Set L)) ≤ ℵ₀ := lift_le_aleph0.mp <|
+    (IntermediateField.lift_cardinalMk_adjoin_le k _).trans <| by simp
+  obtain ⟨ψ, -, hψ⟩ := TauCeti.IsAlgClosed.exists_ringHom_extend_of_cardinal_le hΩ
+    (algebraMap k (IntermediateField.adjoin k (s : Set L))).injective (algebraMap k Ω).injective
+    ((lift_le_aleph0.mpr hs).trans (aleph0_lt_lift.mpr hΩ).le)
+  exact ⟨_, ⟨s, rfl⟩, ⟨{ ψ with commutes' := RingHom.congr_fun hψ }⟩, B, e⟩
+
+end FieldExtension
 
 end AbelianVariety
 
