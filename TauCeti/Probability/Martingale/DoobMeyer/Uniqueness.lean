@@ -10,7 +10,6 @@ public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
-import Mathlib.Analysis.Convex.Deriv
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 import TauCeti.MeasureTheory.Measure.Stieltjes.Convex
@@ -111,10 +110,6 @@ private lemma Martingale.ae_eq_of_isStronglyPredictable_sub [SigmaFiniteFiltrati
   have hderiv : deriv (fun x : ℝ ↦ √(1 + x ^ 2)) = fun x ↦ x / √(1 + x ^ 2) :=
     funext fun x ↦ (Real.hasDerivAt_sqrt_one_add_sq x).deriv
   have hC1 : ContDiff ℝ 1 fun x : ℝ ↦ √(1 + x ^ 2) := Real.contDiff_sqrt_one_add_sq
-  have hconv : ConvexOn ℝ univ fun x : ℝ ↦ √(1 + x ^ 2) :=
-    convexOn_univ_of_deriv2_nonneg (hC1.differentiable one_ne_zero)
-      ((Real.contDiff_sqrt_one_add_sq (n := 2)).differentiable_deriv_two) fun x ↦ by
-        rw [Real.iter_deriv_two_sqrt_one_add_sq]; positivity
   have hH : IsStronglyPredictable 𝓕 fun t ω ↦ (A - B) t ω / √(1 + (A - B) t ω ^ 2) :=
     hAB_pred.continuous_comp (g := fun x : ℝ ↦ x / √(1 + x ^ 2))
       (hderiv ▸ hC1.continuous_deriv_one)
@@ -134,7 +129,8 @@ private lemma Martingale.ae_eq_of_isStronglyPredictable_sub [SigmaFiniteFiltrati
         - ∫ t in Ioc ⊥ b, (A - B) t ω / √(1 + (A - B) t ω ^ 2)
           ∂stieltjesMeasureOfMono (B · ω) := by
     filter_upwards [h_bot] with ω hω
-    have h := hconv.sub_le_setIntegral_deriv_stieltjesMeasureOfMono hC1
+    have h := ConvexOn.sub_le_setIntegral_deriv_stieltjesMeasureOfMono
+      Real.strictConvexOn_sqrt_one_add_sq.convexOn hC1
       (hA_mono ω) (hA_rc ω) (hB_mono ω) (hB_rc ω) (bot_le : ⊥ ≤ b)
     simpa [hderiv, hω] using h
   have hnonneg (x : ℝ) : 0 ≤ √(1 + x ^ 2) - 1 :=
@@ -149,8 +145,7 @@ private lemma Martingale.ae_eq_of_isStronglyPredictable_sub [SigmaFiniteFiltrati
   have hzero := (integral_eq_zero_iff_of_nonneg (fun ω ↦ hnonneg _) hint).1
     (hle.antisymm (integral_nonneg fun ω ↦ hnonneg _))
   filter_upwards [hzero] with ω hω
-  have h1 : 1 + (A b ω - B b ω) ^ 2 = 1 := Real.sqrt_eq_one.1 (sub_eq_zero.1 hω)
-  exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (add_eq_left.1 h1))
+  simpa [sub_eq_zero] using hω
 
 /-- Let `A` and `B` be processes with nondecreasing right-continuous paths and with almost surely
 the same initial value, where the increments `A t - A ⊥` are integrable. If `A - B` is a predictable
@@ -192,12 +187,13 @@ theorem Martingale.indist_initial_of_isStronglyPredictable_sub [SigmaFiniteFiltr
 
 /-- **Uniqueness of the Doob–Meyer decomposition.** If `M + A = M' + A'`, where `M` and `M'` are
 martingales and `A` and `A'` are predictable processes with nondecreasing right-continuous paths and
-almost surely the same initial value, with `A` integrable, then `A` and `A'` are indistinguishable,
-and so are `M` and `M'`. -/
+almost surely the same initial value, where the increments `A t - A ⊥` are integrable, then `A` and
+`A'` are indistinguishable, and so are `M` and `M'`. -/
 theorem doob_meyer_unique [SigmaFiniteFiltration P 𝓕] {M M' A A' : ι → Ω → ℝ}
     (h : M + A = M' + A') (hM : Martingale M 𝓕 P) (hM' : Martingale M' 𝓕 P)
     (hA : IsStronglyPredictable 𝓕 A) (hA_mono : ∀ ω, Monotone (A · ω))
-    (hA_rc : ∀ ω, IsRightContinuous (A · ω)) (hA_int : ∀ t, Integrable (A t) P)
+    (hA_rc : ∀ ω, IsRightContinuous (A · ω))
+    (hA_int : ∀ t, Integrable (fun ω ↦ A t ω - A ⊥ ω) P)
     (hA' : IsStronglyPredictable 𝓕 A') (hA'_mono : ∀ ω, Monotone (A' · ω))
     (hA'_rc : ∀ ω, IsRightContinuous (A' · ω)) (h_bot : A ⊥ =ᵐ[P] A' ⊥) :
     A ≡ᵐ[P] A' ∧ M ≡ᵐ[P] M' := by
@@ -207,7 +203,7 @@ theorem doob_meyer_unique [SigmaFiniteFiltration P 𝓕] {M M' A A' : ι → Ω 
   have hAA' : A ≡ᵐ[P] A' := Martingale.indist_of_isStronglyPredictable_sub (𝓕 := 𝓕)
     (h_sub ▸ hM'.sub hM) (hA.sub hA')
     (fun t ↦ ((hA.stronglyAdapted t).mono (𝓕.le t)).measurable) hA_mono hA_rc
-    (fun t ↦ (hA_int t).sub (hA_int ⊥)) hA'_mono hA'_rc h_bot
+    hA_int hA'_mono hA'_rc h_bot
   refine ⟨hAA', ?_⟩
   filter_upwards [hAA'] with ω hω t
   have h_apply : M t ω + A t ω = M' t ω + A' t ω := congr_fun₂ h t ω
@@ -226,8 +222,9 @@ theorem doob_meyer_unique_of_integrable [SigmaFiniteFiltration P 𝓕] {S M M' A
     (hA' : IsStronglyPredictable 𝓕 A') (hA'_mono : ∀ ω, Monotone (A' · ω))
     (hA'_rc : ∀ ω, IsRightContinuous (A' · ω)) (h_bot : A ⊥ =ᵐ[P] A' ⊥) :
     A ≡ᵐ[P] A' ∧ M ≡ᵐ[P] M' := by
-  refine doob_meyer_unique (hS.symm.trans hS') hM hM' hA hA_mono hA_rc (fun t ↦ ?_) hA' hA'_mono
-    hA'_rc h_bot
-  simpa [hS] using (hS_int t).sub (hM.integrable t)
+  have hA_int (t : ι) : Integrable (A t) P := by
+    simpa [hS] using (hS_int t).sub (hM.integrable t)
+  exact doob_meyer_unique (hS.symm.trans hS') hM hM' hA hA_mono hA_rc
+    (fun t ↦ (hA_int t).sub (hA_int ⊥)) hA' hA'_mono hA'_rc h_bot
 
 end MeasureTheory
