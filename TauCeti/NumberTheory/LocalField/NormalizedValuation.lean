@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.RingTheory.OrderOfVanishing.Noetherian
 public import Mathlib.Algebra.Order.AbsoluteValue.Basic
@@ -53,6 +54,8 @@ Its value at a nonzero `x` is `q ^ (-v_K(x))`, where `q` is the cardinality of t
 * `TauCeti.toAdd_normalizedValuation_eq_neg_log`: the translation between the multiplicative
   convention of `ValuativeRel.valuation` and the additive normalization.
 * `TauCeti.normalizedValuation_surjective`: the normalized value group is all of `ℤ`.
+* `TauCeti.IsNonarchimedeanLocalField.not_perfectField_of_charP`: a local field of positive
+  characteristic is imperfect.
 * `TauCeti.normalizedValuationMod_surjective`: every residue modulo `n` is the normalized
   valuation of a unit.
 * `TauCeti.normalizedValuation_irreducible`: an irreducible element of `𝒪[K]` has normalized
@@ -381,6 +384,25 @@ theorem normalizedValuation_surjective : Function.Surjective (normalizedValuatio
   · refine ⟨Units.mk0 x hx0, ?_⟩
     apply Multiplicative.toAdd.injective
     simpa [toAdd_normalizedValuation_eq_ord] using hx
+
+variable (K) in
+/-- **A nonarchimedean local field of positive characteristic is imperfect.** -/
+theorem IsNonarchimedeanLocalField.not_perfectField_of_charP (p : ℕ) [Fact p.Prime] [CharP K p] :
+    ¬ PerfectField K := by
+  intro _
+  have := PerfectField.toPerfectRing (K := K) p
+  -- A uniformizer is not a `p`-th power, as its normalized valuation `1` is not divisible by `p`.
+  obtain ⟨ϖ, hϖ⟩ := normalizedValuation_surjective (K := K) (.ofAdd 1)
+  obtain ⟨y, hy⟩ := surjective_frobenius K p ϖ
+  rw [frobenius_def] at hy
+  have hy0 : y ≠ 0 := by
+    rintro rfl
+    exact ϖ.ne_zero (by rw [← hy, zero_pow (Fact.out : p.Prime).ne_zero])
+  have h : Units.mk0 y hy0 ^ p = ϖ := Units.ext (by simpa using hy)
+  have hdvd : (p : ℤ) ∣ 1 :=
+    ⟨(normalizedValuation K (Units.mk0 y hy0)).toAdd, by
+      rw [← toAdd_ofAdd (1 : ℤ), ← hϖ, ← h, map_pow, toAdd_pow, nsmul_eq_mul]⟩
+  exact (Fact.out : p.Prime).ne_one (Nat.dvd_one.1 (by exact_mod_cast hdvd))
 
 variable (K) in
 /-- The normalized valuation of `K` reduced modulo `n`, as an additive homomorphism

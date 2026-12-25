@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Basic
 public import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Eigenspace
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.HilbertAdjoint
 import Mathlib.Analysis.Normed.Operator.Bilinear
 

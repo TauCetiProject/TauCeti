@@ -106,6 +106,12 @@ theorem isSymm_freePairingWithNorms (hχ : ∀ i j, χ i j = χ j i) :
   simp only [freePairingWithNorms_apply]
   rw [freePairing_diagScale_left, (isSymm_freePairing χ hχ).eq x]
 
+/-- The form with generator norms is invariant under word reversal, for a symmetric braiding. -/
+theorem freePairingWithNorms_star_star (hχ : ∀ i j, χ i j = χ j i) (x y : FreeAlgebra R I) :
+    freePairingWithNorms χ c (star x) (star y) = freePairingWithNorms χ c x y := by
+  rw [freePairingWithNorms_apply, freePairingWithNorms_apply, ← star_diagScale,
+    freePairing_star_star χ hχ]
+
 /-- The weighted free pairing is uniquely determined by the unit and left-skew-derivative rules. -/
 theorem eq_freePairingWithNorms_iff {B : LinearMap.BilinForm R (FreeAlgebra R I)} :
     B = freePairingWithNorms χ c ↔ (∀ y, B 1 y = algebraMapInv y) ∧

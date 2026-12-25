@@ -62,7 +62,7 @@ theorem realize_iff_exists_isFormalSolution {G : Type*} [Group G] [IsFreeGroup G
     letI := Language.constantsOn.structure c
     G ⊨ σ ↔ ∃ q : Fin k → GX G (Fin k),
       IsFormalSolution {EqIneqSystem.toGX (Fin k ⊕ Fin k) c w} q := by
-  rw [hw, exists_isFormalSolution_iff_forallExistsAlt_of_finite hG (Set.finite_singleton _)]
+  rw [hw, exists_isFormalSolution_iff_forallExistsAlt hG]
   simp [mem_V, EqIneqSystem.eval_eq_lift]
 
 /-! ### Checks -/

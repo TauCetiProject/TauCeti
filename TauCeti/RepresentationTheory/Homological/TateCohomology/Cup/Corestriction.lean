@@ -140,7 +140,7 @@ private theorem cup_cor_of_add_one (M N : Rep k G) (H : Subgroup G) {p q r : ℤ
   have hMD : ((ShortComplex.mk (dimensionShiftDownι N) (indBotCounit N)
       (dimensionShiftDownι_comp_indBotCounit N)).map (tensorLeft M)).ShortExact :=
     dimensionShiftDownSES_tensorLeft_shortExact N M
-  obtain ⟨ρ, hρ⟩ := Rep.exists_leftInverse_of_rightInverse hD.exact (rightInverse_indBotCounit N)
+  obtain ⟨ρ, hρ, -⟩ := hD.exact.rep_exists_leftInverse_of_rightInverse (rightInverse_indBotCounit N)
   -- The tensored downward connecting map is an isomorphism, so it detects equality.
   refine (tensorDimensionShiftDownIso N M r (r + 1) rfl).toLinearEquiv.injective ?_
   rw [Iso.toLinearEquiv_apply, Iso.toLinearEquiv_apply, tensorDimensionShiftDownIso_hom]

@@ -17,6 +17,7 @@ import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.ContinuousMap.Units
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Topology.Compactness.Normed
@@ -73,7 +74,8 @@ distinguished boundary is the torus `T(c, R)` of Mathlib's `torusIntegral`.
   `star ∘ f ∘ star` is analytic at `star z` whenever `f` is analytic at `z`.
 * `TauCeti.hasFDerivAt_integral_smul_of_analyticAt`: an integral `q ↦ ∫ a, g a • f (q, φ a) ∂μ`,
   with `g` integrable and `φ` continuous with values in a compact set `K`, whose integrand is
-  jointly analytic along `{p} × K` may be differentiated under the integral sign at `p`.
+  jointly analytic along `{p} × K` may be differentiated under the integral sign at `p`;
+  `TauCeti.integral_smul_fderiv_comp_inl_apply` evaluates that derivative at a direction `v`.
 * `TauCeti.hasDerivAt_integral_smul_of_analyticAt`,
   `TauCeti.hasDerivAt_intervalIntegral_smul_of_analyticAt`: the same for a complex parameter, with
   the derivative written as the integral of the derivatives in the parameter, and its case of an
@@ -539,6 +541,22 @@ theorem hasFDerivAt_integral_smul_of_analyticAt {p : V} (hK : IsCompact K) (hφ 
     exact (((hq _ (hφK a)).1.differentiableAt.hasFDerivAt).comp q
       (hasFDerivAt_prodMk_left q (φ a))).const_smul (g a)
 
+/-- The derivative in `hasFDerivAt_integral_smul_of_analyticAt`, evaluated at a direction `v`, is
+the integral of the partial derivatives of `f` along `(v, 0)`. -/
+theorem integral_smul_fderiv_comp_inl_apply [CompleteSpace E] {p : V} (hK : IsCompact K)
+    (hφ : Continuous φ) (hφK : ∀ a, φ a ∈ K) (hf : ∀ y ∈ K, AnalyticAt ℂ f (p, y))
+    (hg : Integrable g μ) (v : V) :
+    (∫ a, g a • (fderiv ℂ f (p, φ a)).comp (ContinuousLinearMap.inl ℂ V Y) ∂μ) v =
+      ∫ a, g a • fderiv ℂ f (p, φ a) (v, 0) ∂μ := by
+  have hL := hg.smul_comp_of_range_subset_isCompact (h := fun x ↦
+      (fderiv ℂ f x).comp (ContinuousLinearMap.inl ℂ V Y)) (continuous_const.prodMk hφ)
+    (hK.image (continuous_const.prodMk continuous_id)) (fun a ↦ mem_image_of_mem _ (hφK a))
+    (by
+      rintro _ ⟨y, hy, rfl⟩
+      exact ((hf y hy).fderiv.continuousAt.clm_comp continuousAt_const).continuousWithinAt)
+  rw [ContinuousLinearMap.integral_apply hL]
+  simp
+
 /-- **Differentiation under the integral sign in one complex parameter for a jointly analytic
 integrand.** If `f` is jointly analytic at every point of `{p} × K`, with `K` compact, and `φ` is a
 continuous map with values in `K`, then for every integrable weight `g` the integral
@@ -553,19 +571,12 @@ theorem hasDerivAt_integral_smul_of_analyticAt {f : ℂ × Y → E} {p : ℂ} (h
   by_cases hE : CompleteSpace E; swap
   · simp only [integral_of_not_completeSpace hE]
     exact hasDerivAt_const p 0
-  -- Evaluate the Fréchet derivative at `1`, inside the integral as its integrand is integrable.
-  have hL := hg.smul_comp_of_range_subset_isCompact (h := fun x ↦
-      (fderiv ℂ f x).comp (ContinuousLinearMap.inl ℂ ℂ Y)) (continuous_const.prodMk hφ)
-    (hK.image (continuous_const.prodMk continuous_id)) (fun a ↦ mem_image_of_mem _ (hφK a))
-    (by
-      rintro _ ⟨y, hy, rfl⟩
-      exact ((hf y hy).fderiv.continuousAt.clm_comp continuousAt_const).continuousWithinAt)
+  -- Evaluate the Fréchet derivative at `1`.
   refine (hasFDerivAt_integral_smul_of_analyticAt hK hφ hφK hf hg).hasDerivAt.congr_deriv ?_
-  rw [ContinuousLinearMap.integral_apply hL]
+  rw [integral_smul_fderiv_comp_inl_apply hK hφ hφK hf hg]
   refine integral_congr_ae (ae_of_all _ fun a ↦ ?_)
-  simp only [smul_apply]
-  exact congrArg (g a • ·) ((hf _ (hφK a)).differentiableAt.hasFDerivAt.comp p
-    (hasFDerivAt_prodMk_left p (φ a))).hasDerivAt.deriv.symm
+  dsimp only
+  rw [(hf _ (hφK a)).differentiableAt.fderiv_apply_mk_zero, fderiv_apply_one_eq_deriv]
 
 /-- **Differentiation under the integral sign over a segment for a jointly analytic integrand.**
 If `f` is jointly analytic at every point of `{p} × [x₀, x₁]`, the segment taken in `ℝ ⊆ ℂ`, then

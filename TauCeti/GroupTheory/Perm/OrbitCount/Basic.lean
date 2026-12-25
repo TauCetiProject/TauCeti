@@ -10,8 +10,10 @@ public import TauCeti.GroupTheory.Perm.Partition
 import Mathlib.Logic.Equiv.Option
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.Perm.Cycle.Colouring
+import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 import TauCeti.GroupTheory.Perm.ProdCongr
 import TauCeti.Order.MinMax
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The number of orbits of a permutation
@@ -69,6 +71,8 @@ permutations of the same type.
 * `Equiv.Perm.mul_orbitCount_of_pow_prime_eq_one`: if `σ ^ p = 1` for a prime `p`, then
   `p` times the number of orbits is the number of points plus `p - 1` times the number of fixed
   points.
+* `Equiv.Perm.mul_orbitCount_of_forall_minimalPeriod_eq`: if every point has minimal period `k`,
+  then `k` times the number of orbits is the number of points.
 * `TauCeti.orbitCount_add_one_eq_of_semiconj`: if `σ : Equiv.Perm α` is carried by an injection
   `f : α → β` to `τ : Equiv.Perm β`, and `f` misses exactly one point `p` of `β`, then `τ` has one
   orbit more than `σ` — the extra orbit is the fixed point `p`.
@@ -369,6 +373,16 @@ theorem _root_.Equiv.Perm.mul_orbitCount_of_pow_prime_eq_one {p : ℕ} [Fact p.P
   ring
 
 end Finite
+
+/-- If every point has minimal period `k` under `σ`, then `k` times the number of orbits of `σ` is
+the number of points. If `α` is infinite, then both sides are `0`. -/
+theorem _root_.Equiv.Perm.mul_orbitCount_of_forall_minimalPeriod_eq {σ : Equiv.Perm α} {k : ℕ}
+    (h : ∀ x, Function.minimalPeriod σ x = k) : k * orbitCount σ = Nat.card α := by
+  have hcard (q : σ.SameCycleQuotient) : Nat.card (σ.CycleCarrier q) = k :=
+    (Nat.card_coe_set_eq {x | σ.SameCycle q.out x}).trans
+      ((σ.ncard_setOf_sameCycle q.out).trans (h q.out))
+  rw [Nat.card_congr σ.equivSigmaCycleCarrier, Nat.card_sigma_of_forall_card_eq hcard,
+    orbitCount_def]
 
 /-- A permutation of a finite type has at least `Nat.card α / orderOf σ` orbits: every orbit has
 length dividing the order of `σ`, so at most `orderOf σ` points. -/
