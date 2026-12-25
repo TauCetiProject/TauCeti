@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import TauCeti.RingTheory.PowerSeries.Matrix.Gauge
+public import TauCeti.RingTheory.PowerSeries.Matrix.Derivative
 import TauCeti.Data.Nat.Recursion
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Sylvester
 
