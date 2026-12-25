@@ -71,6 +71,8 @@ which gives injectivity (`TauCeti.DenseClasses.map_injective`).
 
 * `TauCeti.DenseClasses.membership_iff`: for a dense triangulated subcategory `A` closed under
   isomorphisms, `X` lies in `A` if and only if `[X]` lies in the image of `K₀(A)`.
+* `TauCeti.DenseClasses.mem_essImage_iff`: the same criterion for the essential image of a full
+  triangulated functor.
 * `TauCeti.DenseClasses.map_injective`: for such `A`, the map `K₀(A) → K₀(C)` is injective.
 * `TauCeti.TriangulatedK0.retractClosure_classSubcategory_eq_top`: the subcategory attached to a
   subgroup is dense.
@@ -94,7 +96,7 @@ namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.Pretriangulated ZeroObject
 
-universe w w' w'' v u
+universe w w' w'' v v' u u'
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
@@ -208,6 +210,20 @@ theorem membership_iff (A : ObjectProperty C) [A.IsTriangulated]
     A X ↔ TriangulatedK0.of X ∈ (TriangulatedK0.map A.ι).range := by
   rw [← StableClasses.ker_fromK0 A hdense]
   simp only [AddMonoidHom.mem_ker, StableClasses.fromK0_of, StableClasses.mk_eq_zero_iff]
+
+/-- **Thomason's membership criterion for a functor**: let `F : D ⥤ C` be a full triangulated
+functor such that every object of `C` is a retract of an object `F.obj X`. An object of `C` is
+isomorphic to some `F.obj X` if and only if its class in triangulated `K₀` lies in the image of
+`K₀(D) → K₀(C)`. -/
+theorem mem_essImage_iff {D : Type u'} [Category.{v'} D] [Preadditive D] [HasZeroObject D]
+    [HasShift D ℤ] [∀ n : ℤ, (shiftFunctor D n).Additive] [Pretriangulated D]
+    [EssentiallySmall.{w'} D] (F : D ⥤ C) [F.CommShift ℤ] [F.IsTriangulated] [F.Full]
+    (hdense : F.essImage.retractClosure = ⊤) (Y : C) :
+    F.essImage Y ↔ TriangulatedK0.of Y ∈ (TriangulatedK0.map F).range := by
+  rw [membership_iff F.essImage hdense, TriangulatedK0.mem_range_map_ι_iff,
+    TriangulatedK0.mem_range_map_iff]
+  exact ⟨fun ⟨_, ⟨X, ⟨e⟩⟩, h⟩ ↦ ⟨X, (TriangulatedK0.of_congr e).trans h⟩,
+    fun ⟨X, h⟩ ↦ ⟨_, F.obj_mem_essImage X, h⟩⟩
 
 end DenseClasses
 

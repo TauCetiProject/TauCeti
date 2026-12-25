@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.ObjectProperty.ClosureShift
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
 public import TauCeti.CategoryTheory.ObjectProperty.Stably
 import TauCeti.CategoryTheory.Triangulated.Biproduct
@@ -20,7 +21,8 @@ identities of the first two vertices. In particular its third vertex is isomorph
 the subcategory, even though the given connecting morphism only exists in `C`.
 
 If a class of objects is closed under cones, so is its retract closure: the cone of a morphism
-between retracts is a retract of the cone of a morphism between the ambient objects.
+between retracts is a retract of the cone of a morphism between the ambient objects. Hence the
+retract closure of a triangulated subcategory is again a triangulated subcategory.
 
 ## Main results
 
@@ -36,6 +38,8 @@ between retracts is a retract of the cone of a morphism between the ambient obje
   the biproduct of their middle vertices also lies in the subcategory.
 * `CategoryTheory.ObjectProperty.isTriangulatedClosed₃_retractClosure`: the retract closure of a
   class closed under cones is closed under cones.
+* `CategoryTheory.ObjectProperty.isTriangulated_retractClosure`: the retract closure of a
+  triangulated subcategory is a triangulated subcategory.
 -/
 
 public section
@@ -105,5 +109,12 @@ instance isTriangulatedClosed₃_retractClosure [P.IsTriangulatedClosed₃] :
   let s : Retract T.obj₃ Z' := ⟨α, β ≫ inv (α ≫ β), by rw [← Category.assoc, IsIso.hom_inv_id]⟩
   obtain ⟨Z'', hZ'', ⟨e⟩⟩ := P.ext_of_isTriangulatedClosed₃' _ hT' hX' hY'
   exact ⟨Z'', hZ'', ⟨s.trans (Retract.ofIso e)⟩⟩
+
+/-- **The retract closure of a triangulated subcategory is triangulated.** -/
+instance isTriangulated_retractClosure [P.IsTriangulated] : P.retractClosure.IsTriangulated where
+  exists_zero :=
+    have ⟨Z, hZ, h⟩ := P.exists_prop_of_containsZero
+    ⟨Z, hZ, P.le_retractClosure _ h⟩
+  toIsTriangulatedClosed₂ := .of_isTriangulatedClosed₃
 
 end CategoryTheory.ObjectProperty
