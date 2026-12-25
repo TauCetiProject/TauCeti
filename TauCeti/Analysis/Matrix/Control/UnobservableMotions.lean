@@ -21,6 +21,10 @@ give identical outputs exactly when their difference lies in the unobservable su
 motion starting in that subspace. Thus in a detectable system, trajectories with identical
 outputs approach each other even when neither trajectory tends to zero.
 
+Replacing the output matrix `C` by the quadratic cost weight `Cᵀ * C` preserves
+Schur detectability (`Matrix.isSchurDetectable_transpose_mul_self`), since the two matrices
+have the same kernel.
+
 ## References
 
 * B. D. O. Anderson and J. B. Moore, *Optimal Filtering*, §4.4, Problem 4.1, p. 84
@@ -73,5 +77,13 @@ theorem isSchurDetectable_iff_tendsto (A : Matrix n n ℝ) (C : Matrix p n ℝ) 
       (isClosedEmbedding_smul_left (𝕜 := ℂ) hv).tendsto_nhds_iff]
     simpa only [Function.comp_def, zero_smul, ← Complex.coe_algebraMap, Matrix.map_pow,
       pow_mulVec_eq_pow_smul hA] using hlim
+
+-- Match before transposition distributes over a product such as a second Gram matrix.
+/-- A real pair is Schur detectable with output matrix `C` exactly when it is Schur
+detectable with output matrix `Cᵀ * C`. -/
+@[simp↓] theorem isSchurDetectable_transpose_mul_self (A : Matrix n n ℝ) (C : Matrix p n ℝ) :
+    IsSchurDetectable A (Cᵀ * C) ↔ IsSchurDetectable A C := by
+  simp only [isSchurDetectable_iff_tendsto, ← mulVecLin_apply, ← LinearMap.mem_ker,
+    ker_mulVecLin_transpose_mul_self]
 
 end Matrix

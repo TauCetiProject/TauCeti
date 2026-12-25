@@ -177,6 +177,34 @@ theorem sum_elim_neighborFacet_comm {A : Type*} [AddCommMonoid A]
   | none => simp [τ, h]
   | some q => rw [Option.elim_some, hτ p q h, M.neighborFacet_eq_some_symm h, Option.elim_some]
 
+/-- Replacing the values on each interior facet by their mean across its two orientations
+preserves the sum over oriented facets. Boundary values stay unchanged. -/
+theorem sum_elim_neighborFacet_mean {K : Type*} [Field K] [NeZero (2 : K)]
+    (T : Fin M.numCells × Fin (d + 1) → K) :
+    ∑ p, (M.neighborFacet p.1 p.2).elim (T p) (fun q ↦ (T p + T q) / 2) = ∑ p, T p := by
+  have h := M.sum_elim_neighborFacet_comm fun _ q ↦ T q
+  rw [← sub_eq_zero, ← mul_right_inj' (NeZero.ne (2 : K)), mul_zero,
+    ← sub_eq_zero.mpr h, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  cases M.neighborFacet p.1 p.2 with
+  | none => simp only [Option.elim_none, sub_self, mul_zero]
+  | some q =>
+    simp only [Option.elim_some, mul_sub, mul_div_cancel₀ _ (NeZero.ne (2 : K))]
+    ring
+
+/-- For nonnegative data, taking half the mean on each interior facet and leaving boundary
+values unchanged can only decrease the sum over oriented facets. -/
+theorem sum_elim_neighborFacet_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    (T : Fin M.numCells × Fin (d + 1) → K) (hT : ∀ p, 0 ≤ T p) :
+    ∑ p, (M.neighborFacet p.1 p.2).elim (T p) (fun q ↦ (T p + T q) / 4) ≤ ∑ p, T p := by
+  refine le_trans ?_ (M.sum_elim_neighborFacet_mean T).le
+  refine Finset.sum_le_sum fun p _ ↦ ?_
+  cases M.neighborFacet p.1 p.2 with
+  | none => exact le_rfl
+  | some q =>
+    simp only [Option.elim_some]
+    exact div_le_div_of_nonneg_left (add_nonneg (hT p) (hT q)) (by norm_num) (by norm_num)
+
 /-- The cell across the facet of the cell `i` opposite its vertex `a`, or `none` if that facet is
 a boundary facet. -/
 noncomputable def neighbor (i : Fin M.numCells) (a : Fin (d + 1)) : Option (Fin M.numCells) :=
