@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Functions
 
 import Mathlib.Analysis.Analytic.Uniqueness
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.LaplaceTransform.Ray
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
@@ -21,6 +22,7 @@ import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Connection
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.LaplaceForm
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Recurrences
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -50,7 +52,7 @@ exponentially small in the smaller sector.
 
 * `TauCeti.parabolicCylinderU_eq_rotated_integral`: the Laplace form of `U` along the ray
   `arg t = θ`, `|θ| < π/4`, for `Re a > −½` and every complex `z`, with absolute convergence
-  `TauCeti.integrableOn_parabolicCylinderU_rotated`.
+  `TauCeti.integrableOn_parabolicCylinderU_rotated_integrand`.
 * `TauCeti.hasAsymptoticExpansion_parabolicCylinderU` and
   `TauCeti.isBigO_parabolicCylinderU_sub_sum`: the expansion DLMF 12.9.1 of `U`.
 * `TauCeti.hasAsymptoticExpansion_parabolicCylinderV` and
@@ -164,13 +166,12 @@ private theorem rotated_integrand_eq (a : ℂ) {θ : ℝ} (hθ : |θ| < π / 4) 
 private theorem re_cexp_mul_I_sq_div_two_pos {θ : ℝ} (hθ : |θ| < π / 4) :
     0 < (cexp (θ * I) ^ 2 / 2).re := by
   have hθ' := abs_lt.1 hθ
-  rw [← Complex.exp_natCast_mul, show ((2 : ℕ) : ℂ) * (θ * I) = (2 * θ : ℝ) * I by push_cast; ring,
-    div_ofNat_re, exp_ofReal_mul_I_re]
+  rw [div_ofNat_re, re_exp_ofReal_mul_I_pow, Nat.cast_ofNat]
   exact half_pos (Real.cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩)
 
 /-- For `Re a > −½` and `|θ| < π/4`, the Laplace form of `U(a, z)` along the ray `arg t = θ`
 converges absolutely for every complex `z`. -/
-theorem integrableOn_parabolicCylinderU_rotated {a : ℂ} (ha : -1 / 2 < a.re) {θ : ℝ}
+theorem integrableOn_parabolicCylinderU_rotated_integrand {a : ℂ} (ha : -1 / 2 < a.re) {θ : ℝ}
     (hθ : |θ| < π / 4) (z : ℂ) :
     IntegrableOn (fun r : ℝ => cexp (-z * cexp (θ * I) * r) *
       ((r : ℂ) * cexp (θ * I)) ^ (a - 1 / 2) * cexp (-((r : ℂ) * cexp (θ * I)) ^ 2 / 2))
@@ -452,8 +453,7 @@ private theorem parabolicCylinderV_normalized_eq (a : ℂ) {z : ℂ} (hz : z ≠
     rw [← ofReal_mul, ← Real.sqrt_mul (by positivity), show π / 2 * (2 / π) = 1 by field_simp,
       Real.sqrt_one, ofReal_one]
   have hI : (I * z) ^ (-a + 1 / 2) = cexp (-(I * π * (a / 2 - 1 / 4))) * z ^ (-a + 1 / 2) := by
-    rw [mul_cpow (by rw [arg_I]; constructor <;> linarith [Real.pi_pos]),
-      cpow_def_of_ne_zero I_ne_zero, log_I]
+    rw [mul_cpow (by rw [arg_I]; constructor <;> linarith [Real.pi_pos]), I_cpow]
     congr 2
     ring
   have hE : cexp (-z ^ 2 / 2) * cexp (z ^ 2 / 4) = cexp (-z ^ 2 / 4) := by
@@ -498,7 +498,7 @@ theorem hasAsymptoticExpansion_parabolicCylinderV (a : ℂ) {δ : ℝ} (hδ : 0 
       (cobounded ℂ ⊓ 𝓟 {w | |arg w| ≤ 3 * π / 4 - δ}) :=
     tendsto_const_mul_cobounded_sector I_ne_zero fun z (hz : |arg z| ≤ π / 4 - δ) hz0 => by
       have hz' := abs_le.1 hz
-      rw [arg_mul I_ne_zero hz0 (by rw [arg_I]; constructor <;> linarith [Real.pi_pos]), arg_I]
+      rw [arg_I_mul hz0 (by linarith [Real.pi_pos])]
       exact abs_le.2 ⟨by linarith, by linarith⟩
   have hmain := ((hasAsymptoticExpansion_parabolicCylinderU (-a) hδ).comp_tendsto hrot).smul_scale
     (ψ := fun s z => (z ^ (2 * s))⁻¹) (κ := fun s => (-1) ^ s) fun s =>
