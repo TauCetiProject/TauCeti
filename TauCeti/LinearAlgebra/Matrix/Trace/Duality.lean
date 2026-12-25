@@ -47,6 +47,15 @@ protected def tracePairing : Matrix n n B →ₗ[B] Matrix n n R →ₗ[R] B whe
 protected theorem tracePairing_apply (Y : Matrix n n B) (x : Matrix n n R) :
     Matrix.tracePairing R Y x = (Y * x.map (algebraMap R B)).trace := (rfl)
 
+/-- The pairing with a commutator `C * A - A * C` is the pairing with `C` precomposed with the
+commutator with `A`: `Tr ((C * A - A * C) * x) = Tr (C * (A * x - x * A))`. -/
+protected theorem tracePairing_commutator {R B : Type*} [CommRing R] [CommRing B] [Algebra R B]
+    (C : Matrix n n B) (A x : Matrix n n R) :
+    Matrix.tracePairing R (C * A.map (algebraMap R B) - A.map (algebraMap R B) * C) x =
+      Matrix.tracePairing R C (A * x - x * A) := by
+  simp [Matrix.map_sub, Matrix.map_mul, mul_sub, Matrix.mul_assoc,
+    trace_mul_comm (A.map (algebraMap R B))]
+
 end Matrix
 
 namespace LinearMap

@@ -142,8 +142,8 @@ bracket by `A`: `tr ((C * A - A * C) * z) = tr (C * ⁅A, z⁆)`. -/
 theorem tracePairing_commutator (C : Matrix n n B) (A : Matrix n n R) (z : sl n R) :
     tracePairing R (C * A.map (algebraMap R B) - A.map (algebraMap R B) * C) z =
       (C * (⁅A, (z : Matrix n n R)⁆).map (algebraMap R B)).trace := by
-  simp [Ring.lie_def, Matrix.map_sub, Matrix.map_mul, mul_sub, mul_assoc,
-    trace_mul_comm (A.map (algebraMap R B))]
+  simpa only [tracePairing_apply, Matrix.tracePairing_apply, Ring.lie_def] using
+    Matrix.tracePairing_commutator C A z.val
 
 end TracePairing
 

@@ -257,15 +257,6 @@ theorem currentInvariants_eq_range_map [HasUniqueDiv R] [Module.Free R M]
       (sub_mem hG (hle (AlgHom.mem_range_self _ c))) ?_).symm⟩
   rw [map_sub, ← hc, map_comp, AlgHom.comp_apply, sub_self]
 
-/-- If a composite `C → S(M) → B` of `R`-algebra maps is injective, then `R` acts faithfully on `B`,
-since it acts faithfully on `S(M)`. -/
-private theorem faithfulSMul_of_injective_comp {C : Type*} [CommRing C] [Algebra R C]
-    {φ : C →ₐ[R] SymmetricAlgebra R M} (h : Function.Injective (s.comp φ)) : FaithfulSMul R B := by
-  rw [faithfulSMul_iff_algebraMap_injective, ← (s.comp φ).comp_algebraMap]
-  refine h.comp (.of_comp (f := φ) ?_)
-  rw [← AlgHom.coe_toRingHom, ← RingHom.coe_comp, φ.comp_algebraMap]
-  exact FaithfulSMul.algebraMap_injective R _
-
 /-- **The invariants on arcs.** Let `M` be a free `R`-module, let the slice `s : S(M) → B` be
 generically transversal to the orbits of `L`, where division by positive integers is unique in `R`,
 and let `φ : C → S(M)` be an algebra map with invariant values whose restriction `s ∘ φ` to the
@@ -275,7 +266,10 @@ def currentInvariantsEquiv [HasUniqueDiv R] [Module.Free R M] (hs : IsGenericall
     {C : Type*} [CommRing C] [Algebra R C] (φ : C →ₐ[R] SymmetricAlgebra R M)
     (hφ : ∀ x c, ρ x (φ c) = 0) (hsφ : Function.Bijective (s.comp φ)) :
     ArcAlgebra R C ≃ₐ[R] currentInvariants ρ :=
-  have := faithfulSMul_of_injective_comp hsφ.injective
+  -- `R` acts faithfully on `S(M)`, hence on `C`, which maps to it, hence on `B ≃ C`.
+  have : FaithfulSMul R C := (faithfulSMul_iff_algebraMap_injective R C).2 <| .of_comp (f := φ) <|
+    by simpa [Function.comp_def] using FaithfulSMul.algebraMap_injective R (SymmetricAlgebra R M)
+  have : FaithfulSMul R B := .of_injective (s.comp φ) hsφ.injective
   (AlgEquiv.ofInjective (map φ) (map_injective_of_bijective_comp hsφ)).trans
     (Subalgebra.equivOfEq _ _ (currentInvariants_eq_range_map hs hφ hsφ.surjective).symm)
 
@@ -291,9 +285,8 @@ theorem coe_currentInvariantsEquiv_apply [HasUniqueDiv R] [Module.Free R M]
 
 section Polynomial
 
-variable {ι : Type*} {P : ι → SymmetricAlgebra R M}
-
-variable [HasUniqueDiv R] [Module.Free R M] (hs : IsGenericallyTransversal ρ s)
+variable {ι : Type*} {P : ι → SymmetricAlgebra R M} [HasUniqueDiv R] [Module.Free R M]
+  (hs : IsGenericallyTransversal ρ s)
 
 include hs in
 /-- **Generators of the invariants on arcs, for a family of invariants.** Let `M` be a free
@@ -304,7 +297,8 @@ invariants of the formal currents. -/
 theorem currentInvariants_eq_adjoin [FaithfulSMul R B] (hP : ∀ x i, ρ x (P i) = 0)
     (hsP : Function.Surjective (s.comp (MvPolynomial.aeval P))) : currentInvariants ρ =
       Algebra.adjoin R (Set.range fun p : ι × ℕ ↦ jetCoord R ⊤ (P p.1) p.2) := by
-  rw [currentInvariants_eq_range_map hs (fun x ↦ (ρ x).map_aeval_eq_zero (hP x)) hsP, range_map_aeval]
+  rw [currentInvariants_eq_range_map hs (fun x ↦ (ρ x).map_aeval_eq_zero (hP x)) hsP,
+    range_map_aeval]
 
 variable (P) in
 /-- **The invariants on arcs are a polynomial ring.** Let `M` be a free `R`-module, let the slice
