@@ -13,6 +13,9 @@ public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 A morphism factors uniquely through the closed subscheme cut out by an ideal
 sheaf if and only if its kernel contains that ideal (`existsUnique_lift_iff_le_ker`).
 
+For ideal sheaves `I ≤ J` on `X`, restricting functions from `X` to `V(I)` and then to the smaller
+closed subscheme `V(J)` is restricting them to `V(J)` (`subschemeι_app_inclusion_app`).
+
 The range of the composite `V(I) ⟶ X ⟶ Y` is the image of the support of `I`
 (`range_subschemeι_comp`).
 
@@ -43,6 +46,23 @@ open CategoryTheory Limits
 universe u
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+/-- For `I ≤ J`, the trace on `V(J)` of the open `V(I) ∩ U` of `V(I)` is `V(J) ∩ U`. -/
+@[simp]
+theorem inclusion_preimage_subschemeι_preimage {X : Scheme.{u}} {I J : X.IdealSheafData}
+    (h : I ≤ J) (U : X.Opens) :
+    inclusion h ⁻¹ᵁ I.subschemeι ⁻¹ᵁ U = J.subschemeι ⁻¹ᵁ U := by
+  rw [← Scheme.Hom.comp_preimage, inclusion_subschemeι]
+
+/-- For `I ≤ J`, restricting a function on an open `U` of `X` to `V(I)` and then to the smaller
+closed subscheme `V(J)` is restricting it to `V(J)`. -/
+theorem subschemeι_app_inclusion_app {X : Scheme.{u}} {I J : X.IdealSheafData} (h : I ≤ J)
+    (U : X.Opens) :
+    I.subschemeι.app U ≫ (inclusion h).app (I.subschemeι ⁻¹ᵁ U) =
+      J.subschemeι.appLE U (inclusion h ⁻¹ᵁ I.subschemeι ⁻¹ᵁ U)
+        (inclusion_preimage_subschemeι_preimage h U).le := by
+  rw [← Scheme.Hom.comp_app, Scheme.Hom.app_eq_appLE]
+  simp only [Scheme.Hom.comp_preimage, inclusion_subschemeι]
 
 /-- The maps induced by a morphism commute with inclusions of closed subschemes. -/
 @[reassoc]
