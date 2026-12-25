@@ -19,6 +19,7 @@ import TauCeti.RingTheory.MvPolynomial.Ideal
 On `𝔸²_k = Spec k[x, y]` the ideal `(x, y)` of the origin has support a single closed point, which
 is not the whole plane: the generic point `(0)` does not contain `x`. Since `𝔸²_k` is irreducible
 and Noetherian, the blowup at the origin is a modification, and its centre lies in the origin.
+Together with the origin and the exceptional divisor it forms an abstract blowup square.
 
 The ideal `(x, y)` is not an effective Cartier divisor on any affine open neighbourhood `U` of the
 origin: its stalk at the origin is the maximal ideal of the local ring `k[x, y]_(x, y)`, which has
@@ -65,6 +66,14 @@ example : IsModification (originIdealSheaf k).blowupToBase :=
 -- Its centre lies in the origin.
 example : (originIdealSheaf k).blowupToBase.centre ⊆ (originIdealSheaf k).support :=
   Scheme.IdealSheafData.centre_blowupToBase_subset
+
+-- The blowup, the origin and the exceptional divisor form an abstract blowup square.
+example : IsAbstractBlowupSquare
+    ((originIdealSheaf k).comap (originIdealSheaf k).blowupToBase).subschemeι
+    (Scheme.IdealSheafData.subschemeMap _ _ (originIdealSheaf k).blowupToBase
+      ((originIdealSheaf k).le_map_comap _))
+    (originIdealSheaf k).blowupToBase (originIdealSheaf k).subschemeι :=
+  Scheme.IdealSheafData.isAbstractBlowupSquare_blowupToBase
 
 /-- The origin of the affine plane, the point of the prime `(x, y)`. -/
 noncomputable def origin : Spec (.of (MvPolynomial (Fin 2) k)) :=
