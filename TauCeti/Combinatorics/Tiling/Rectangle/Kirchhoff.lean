@@ -32,7 +32,7 @@ the tiles hanging below it minus the total width of the tiles standing on it
 The geometric content is that the tiles hanging below a segment have pairwise disjoint horizontal
 ranges, as do the tiles standing on it, and that strictly between the two edges of the rectangle
 both families cover the same part of `[0, W)`
-(`TauCeti.RectTiling.iUnion_Ico_topOf_eq_iUnion_Ico_bottomOf`). At an edge the ranges cover all of
+(`TauCeti.RectTiling.biUnion_Ico_topOf_eq_biUnion_Ico_bottomOf`). At an edge the ranges cover all of
 `[0, W)`. Total widths are then compared by Lebesgue measure.
 
 ## References
@@ -86,7 +86,7 @@ theorem pairwiseDisjoint_Ico_bottomOf (p : D.SmithVertex) :
 
 /-- At a segment strictly between the bottom and the top edge, the tiles below the segment and
 the tiles above it cover the same horizontal range. -/
-theorem iUnion_Ico_topOf_eq_iUnion_Ico_bottomOf [Finite ι] {p : D.SmithVertex}
+theorem biUnion_Ico_topOf_eq_biUnion_Ico_bottomOf [Finite ι] {p : D.SmithVertex}
     (h0 : 0 < D.level p) (hH : D.level p < D.H) :
     ⋃ i ∈ {i | D.topOf i = p}, Ico (D.x i) (D.x i + D.a i) =
       ⋃ i ∈ {i | D.bottomOf i = p}, Ico (D.x i) (D.x i + D.a i) := by
@@ -136,7 +136,7 @@ theorem sum_a_topOf_eq_sum_a_bottomOf {p : D.SmithVertex} (h0 : 0 < D.level p)
     ∑ i with D.topOf i = p, D.a i = ∑ i with D.bottomOf i = p, D.a i := by
   rw [D.sum_a_eq_volume_real (D.pairwiseDisjoint_Ico_topOf p),
     D.sum_a_eq_volume_real (D.pairwiseDisjoint_Ico_bottomOf p),
-    D.iUnion_Ico_topOf_eq_iUnion_Ico_bottomOf h0 hH]
+    D.biUnion_Ico_topOf_eq_biUnion_Ico_bottomOf h0 hH]
 
 /-- The tiles touching the top edge have total width `W`. -/
 theorem sum_a_topOf_eq_W {p : D.SmithVertex} (hp : D.level p = D.H) :
