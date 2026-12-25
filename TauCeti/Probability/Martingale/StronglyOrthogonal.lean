@@ -6,6 +6,7 @@ Authors: Rémy Degenne, The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.ExpectedStoppedValue
+import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
@@ -191,20 +192,33 @@ theorem _root_.MeasureTheory.Martingale.isStronglyOrthogonal_iff_martingale_norm
 
 /-- A random variable `ξ` known at all times, seen as a process which is constant in time, is
 strongly orthogonal to every martingale `N` such that all `⟪ξ, N t⟫` are integrable. -/
-theorem _root_.MeasureTheory.Martingale.isStronglyOrthogonal_of_forall_stronglyMeasurable
+theorem _root_.MeasureTheory.Martingale.isStronglyOrthogonal_const_fun_left
     [CompleteSpace E] (hN : Martingale N ℱ P) {ξ : Ω → E} (hξ : ∀ t, StronglyMeasurable[ℱ t] ξ)
     (hint : ∀ t, Integrable (fun ω ↦ ⟪ξ ω, N t ω⟫) P) :
     IsStronglyOrthogonal (fun _ ↦ ξ) N ℱ P := by
   refine ⟨fun t ↦ (hξ t).inner (hN.stronglyAdapted t), fun {s t} hst ↦ ?_⟩
-  filter_upwards [condExp_bilin_of_stronglyMeasurable_left (innerSL ℝ) (hξ s) (hint t)
-    (hN.integrable t), hN.condExp_ae_eq hst] with ω h₁ h₂
-  exact h₁.trans (by rw [h₂, innerSL_apply_apply])
+  simpa only [innerSL_real_apply_apply] using hN.condExp_bilin_left (innerSL ℝ) hst
+    (hξ s).aestronglyMeasurable (by simpa only [innerSL_real_apply_apply] using hint t)
+
+/-- Every martingale `M` is strongly orthogonal to a random variable `ξ` known at all times, seen as
+a process which is constant in time, if all `⟪M t, ξ⟫` are integrable. -/
+theorem _root_.MeasureTheory.Martingale.isStronglyOrthogonal_const_fun_right
+    [CompleteSpace E] (hM : Martingale M ℱ P) {ξ : Ω → E} (hξ : ∀ t, StronglyMeasurable[ℱ t] ξ)
+    (hint : ∀ t, Integrable (fun ω ↦ ⟪M t ω, ξ ω⟫) P) :
+    IsStronglyOrthogonal M (fun _ ↦ ξ) ℱ P :=
+  (hM.isStronglyOrthogonal_const_fun_left hξ
+    (by simpa only [real_inner_comm] using hint)).symm
 
 /-- A constant vector is strongly orthogonal to every martingale. -/
 theorem _root_.MeasureTheory.Martingale.isStronglyOrthogonal_const_left [CompleteSpace E]
     (hN : Martingale N ℱ P) (c : E) : IsStronglyOrthogonal (fun _ _ ↦ c) N ℱ P :=
-  hN.isStronglyOrthogonal_of_forall_stronglyMeasurable (fun _ ↦ stronglyMeasurable_const)
+  hN.isStronglyOrthogonal_const_fun_left (fun _ ↦ stronglyMeasurable_const)
     fun t ↦ (hN.integrable t).const_inner c
+
+/-- Every martingale is strongly orthogonal to a constant vector. -/
+theorem _root_.MeasureTheory.Martingale.isStronglyOrthogonal_const_right [CompleteSpace E]
+    (hM : Martingale M ℱ P) (c : E) : IsStronglyOrthogonal M (fun _ _ ↦ c) ℱ P :=
+  (hM.isStronglyOrthogonal_const_left c).symm
 
 end Basic
 
@@ -264,7 +278,7 @@ variable [Nonempty ι] {M N : ι → Ω → E} {τ : Ω → WithTop ι}
 
 /-- If `M` and `N` are strongly orthogonal, then `E⟪M_τ, N_τ⟫` at a bounded stopping time `τ` with
 countably many values is `E⟪M_t, N_t⟫` for any fixed time `t`. -/
-theorem IsStronglyOrthogonal.integral_inner_stoppedValue_of_countable_range [PartialOrder ι]
+theorem IsStronglyOrthogonal.integral_inner_stoppedValue_eq_of_countable_range [PartialOrder ι]
     [IsDirectedOrder ι] {ℱ : Filtration ι m} [SigmaFiniteFiltration P ℱ]
     (h : IsStronglyOrthogonal M N ℱ P) (hτ : IsStoppingTime ℱ τ) (hc : (range τ).Countable) {T : ι}
     (hT : ∀ ω, τ ω ≤ T) (t : ι) :
@@ -316,15 +330,15 @@ theorem _root_.MeasureTheory.Martingale.isStronglyOrthogonal_stoppedProcess_sub_
   have hξ : StronglyMeasurable[hτ.measurableSpace] (stoppedValue M fun ω ↦ min (τ ω) (σ ω)) :=
     (hM.stronglyMeasurable_stoppedValue_of_countable_range (hτ.min hσ) hmin).mono
       ((hτ.min hσ).measurableSpace_mono hτ fun _ ↦ min_le_left _ _)
-  rw [← hN.integral_bilin_stoppedValue_sub_min_eq_zero_of_countable_range (innerSL ℝ) hτ hσ hc hcσ
-    hσt hξ.aestronglyMeasurable]
-  refine integral_congr_ae (.of_forall fun ω ↦ ?_)
+  refine (integral_congr_ae (.of_forall fun ω ↦ ?_)).trans
+    (hN.integral_bilin_stoppedValue_sub_min_eq_zero_of_countable_range (innerSL ℝ) hτ hσ hc hcσ hσt
+      hξ.aestronglyMeasurable)
   have hσ_top : σ ω ≠ ⊤ := ne_top_of_le_ne_top WithTop.coe_ne_top (hσt ω)
   have hstop (X : ι → Ω → E) : stoppedValue (stoppedProcess X τ) σ ω =
       stoppedValue X (fun ω ↦ min (τ ω) (σ ω)) ω := by
     simp only [stoppedValue_stoppedProcess_apply hσ_top, min_comm]
   simp only [← hstop, stoppedValue_sub, Pi.sub_apply]
-  exact (innerSL_apply_apply ℝ _ _).symm
+  exact (innerSL_real_apply_apply _ _).symm
 
 /-- **A stopped martingale is strongly orthogonal to what happens after the stopping time**: for
 martingales `M` in `Lᵖ` and `N` in `L^q`, with Hölder conjugate exponents `p` and `q`, and a

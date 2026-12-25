@@ -166,7 +166,6 @@ theorem Martingale.stoppedValue_min_ae_eq_condExp_of_countable_range (hX : Marti
   refine ((condExp_condExp_of_le hle hτ.measurableSpace_le).symm.trans
     (condExp_congr_ae hcondτ.symm)).trans ?_
   exact condExp_min_stopping_time_ae_eq_of_countable_range hσ hτ hcσ hcτ
-    (fun ω ↦ ne_top_of_le_ne_top WithTop.coe_ne_top (hb ω))
     (hX.stronglyAdapted.stronglyMeasurable_stoppedValue_of_countable_range hτ hcτ)
 
 /-- The increment of a martingale after a stopping time `τ`, up to a bounded stopping time `σ`, has
