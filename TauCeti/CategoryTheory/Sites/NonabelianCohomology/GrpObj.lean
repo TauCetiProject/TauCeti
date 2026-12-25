@@ -414,6 +414,18 @@ lemma uliftYonedaMulActionSheafSectionEquiv_toTorsorMulActionSheafHomEquiv_symm_
       h.toTorsorSectionEquiv T x ≫ f.val :=
   (rfl)
 
+/-- An equivariant morphism `F` of sheaves of points acts on sections by composition with the
+equivariant morphism `toTorsorMulActionSheafHomEquiv h F` it comes from. -/
+lemma uliftYonedaMulActionSheafSectionEquiv_val_hom_app
+    (F : {F : (toTorsor.{w} h).sheaf ⟶ (J.uliftYonedaMulActionSheaf.{w} G Y).sheaf //
+      ∀ (U : Cᵒᵖ) (g : (J.uliftYonedaGrp.{w}.obj G).obj.obj U) (x : h.toTorsor.sheaf.obj.obj U),
+        F.hom.app U (g • x) = g • F.hom.app U x}) {T : Cᵒᵖ}
+    (x : (toTorsor.{w} h).sheaf.obj.obj T) :
+    uliftYonedaMulActionSheafSectionEquiv G Y T (F.val.hom.app T x) =
+      h.toTorsorSectionEquiv T x ≫ (toTorsorMulActionSheafHomEquiv h F).val := by
+  rw [← uliftYonedaMulActionSheafSectionEquiv_toTorsorMulActionSheafHomEquiv_symm_apply,
+    Equiv.symm_apply_apply]
+
 variable (h' : J.IsTorsor G Y)
 
 /-- Morphisms between the torsors of points of two torsors `X` and `Y` under `G` are the
@@ -444,7 +456,9 @@ lemma toTorsorSectionEquiv_hom_app (F : toTorsor.{w} h ⟶ h'.toTorsor) {T : C�
     (x : (toTorsor.{w} h).sheaf.obj.obj T) :
     h'.toTorsorSectionEquiv T (F.hom.hom.app T x) =
       h.toTorsorSectionEquiv T x ≫ (toTorsorHomEquiv h h' F).val :=
-  down_hom_app_up_eq_comp_preimage F.hom (h.toTorsorSectionEquiv T x)
+  -- By definition `h'.toTorsorSectionEquiv` is `uliftYonedaMulActionSheafSectionEquiv G Y`, and
+  -- `toTorsorHomEquiv` is `toTorsorMulActionSheafHomEquiv` on the underlying morphism of sheaves.
+  uliftYonedaMulActionSheafSectionEquiv_val_hom_app h ⟨F.hom, F.map_smul⟩ x
 
 /-- A `G`-equivariant morphism of torsors under `G` is an isomorphism. -/
 lemma isIso_of_isModHom (h : J.IsTorsor G X) (h' : J.IsTorsor G Y) (f : X ⟶ Y)

@@ -16,7 +16,6 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.GrpObj
 public import TauCeti.CategoryTheory.Sites.Over.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
-import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Torsors under a group scheme
@@ -63,9 +62,7 @@ and no flatness of `G` is needed.
 * `TauCeti.GroupScheme.isTorsor_pullback_obj`: the base change of a torsor is a torsor under the
   base change of `G`.
 * `TauCeti.GroupScheme.mk_toTorsor_eq_one_iff`: a torsor has the trivial class if and only if its
-  structure morphism has a section, and
-  `TauCeti.GroupScheme.mk_toTorsor_isTorsor_pullback_obj_eq_one_iff`: its base change along `p` has
-  the trivial class if and only if `p` lifts to the torsor.
+  structure morphism has a section.
 * `TauCeti.GroupScheme.exists_comp_hom_eq_of_isTorsor`: a torsor has a section over a single fppf
   covering `Z ⟶ S`.
 * `TauCeti.GroupScheme.subsingleton_nonabelianH1_iff`: for `G` affine over `S`, there is a single
@@ -288,21 +285,6 @@ theorem isTorsor_pullback_obj {S' : Scheme.{u}} (p : S' ⟶ S)
       ((Scheme.fppfTopology.coversTop_over_iff X).1 h.coversTop))
     rintro Z g ⟨_, x, _, ⟨⟩, hx⟩
     exact ⟨_, Limits.pullback.lift x g hx, _, Presieve.singleton.mk, by simp⟩
-
-open scoped Obj in
-/-- The base change along `p : S' ⟶ S` of a `G`-torsor `X` over `S` has the trivial class if and
-only if `p` lifts to a morphism `S' ⟶ X`. -/
-theorem mk_toTorsor_isTorsor_pullback_obj_eq_one_iff {S' : Scheme.{u}} (p : S' ⟶ S)
-    (h : (Scheme.fppfTopology.over S).IsTorsor G X) :
-    letI : ModObj ((Over.pullback p).mapGrp.obj G).X ((Over.pullback p).obj X) :=
-      (Over.pullback p).modObjObj G.X X
-    Sheaf.NonabelianH1.mk (GrothendieckTopology.IsTorsor.toTorsor.{w}
-      (isTorsor_pullback_obj p h)) = 1 ↔ ∃ s : S' ⟶ X.left, s ≫ X.hom = p := by
-  let : ModObj ((Over.pullback p).mapGrp.obj G).X ((Over.pullback p).obj X) :=
-    (Over.pullback p).modObjObj G.X X
-  refine (mk_toTorsor_eq_one_iff (isTorsor_pullback_obj p h)).trans
-    ((Over.exists_comp_pullback_obj_hom_eq_iff p X (𝟙 S')).trans ?_)
-  rw [Category.id_comp]
 
 section Representability
 

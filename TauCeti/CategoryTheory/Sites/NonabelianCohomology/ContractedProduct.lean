@@ -584,7 +584,7 @@ variable (P X) in
 /-- **Global sections of a contracted product are equivariant morphisms.** The global section of
 `P ×^G X` corresponding to a `G`-equivariant morphism `f : P ⟶ X` has the value `[p, f p]` over
 every object over which `P` has a section `p`
-(`contractedProductMk_contractedProductSectionsEquiv`). -/
+(`contractedProductSectionsEquiv_symm_apply_val`). -/
 def contractedProductSectionsEquiv : (P.contractedProduct X).obj.sections ≃
     {f : P.sheaf ⟶ X.sheaf // ∀ (U : Cᵒᵖ) (g : G.obj.obj U) (p : P.sheaf.obj.obj U),
       f.hom.app U (g • p) = g • f.hom.app U p} :=
@@ -620,6 +620,15 @@ lemma contractedProductMk_contractedProductSectionsEquiv
     (s : (P.contractedProduct X).obj.sections) {U : Cᵒᵖ} (p : P.sheaf.obj.obj U) :
     contractedProductMk p ((contractedProductSectionsEquiv P X s).val.hom.app U p) = s.val U :=
   ((homOfContractedProductSection_eq_iff s p _).1 rfl).symm
+
+/-- The global section of `P ×^G X` corresponding to an equivariant morphism `f : P ⟶ X` has the
+value `[p, f p]`, for every section `p` of `P`. -/
+lemma contractedProductSectionsEquiv_symm_apply_val
+    (f : {f : P.sheaf ⟶ X.sheaf // ∀ (U : Cᵒᵖ) (g : G.obj.obj U) (p : P.sheaf.obj.obj U),
+      f.hom.app U (g • p) = g • f.hom.app U p}) {U : Cᵒᵖ} (p : P.sheaf.obj.obj U) :
+    ((contractedProductSectionsEquiv P X).symm f).val U =
+      contractedProductMk p (f.val.hom.app U p) := by
+  rw [← contractedProductMk_contractedProductSectionsEquiv _ p, Equiv.apply_symm_apply]
 
 end Torsor
 

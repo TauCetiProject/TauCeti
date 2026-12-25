@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Etale.Henselian
 import TauCeti.AlgebraicGeometry.GroupScheme.ContractedProduct
 import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Torsor
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Henselian
+import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Torsors over henselian local rings
@@ -92,11 +93,12 @@ theorem exists_comp_hom_eq_of_finite_residueField [Finite (ResidueField R)] [IsC
   let p := R.localClosedPoint ≫ j
   let : ModObj ((Over.pullback p).mapGrp.obj G).X ((Over.pullback p).obj X) :=
     (Over.pullback p).modObjObj G.X X
-  have : LocallyOfFinitePresentation ((Over.pullback p).mapGrp.obj G).X.hom :=
-    inferInstanceAs (LocallyOfFinitePresentation (pullback.snd G.X.hom p))
+  -- `mapGrp` equips `(Over.pullback p).obj G.X` with the group structure `Functor.grpObjObj`, whose
+  -- monoid structure is the one `Functor.isCommMonObj_obj` shows commutative.
   have : IsCommMonObj ((Over.pullback p).mapGrp.obj G).X :=
-    inferInstanceAs (IsCommMonObj ((Over.pullback p).obj G.X))
-  have : ConnectedSpace ((Over.pullback p).mapGrp.obj G).X.left := ‹_›
+    Functor.isCommMonObj_obj (F := Over.pullback p) (M := G.X)
+  have : ConnectedSpace ((Over.pullback p).mapGrp.obj G).X.left := by
+    rwa [Functor.mapGrp_obj_X]
   obtain ⟨x⟩ := nonempty_rationalPoint_of_isTorsor (ResidueField R) (isTorsor_pullback_obj p h)
   have hp := (Over.exists_comp_pullback_obj_hom_eq_iff p X (𝟙 _)).1 ⟨x.left, Over.w x⟩
   rwa [Category.id_comp] at hp
