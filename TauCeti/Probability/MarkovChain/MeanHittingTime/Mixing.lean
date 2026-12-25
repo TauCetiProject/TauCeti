@@ -83,10 +83,8 @@ theorem Invariant.hasSum_measureReal_pow_apply_singleton_self_sub [IsIrreducible
   have hZ := Matrix.hasSum_iff.1 (hasSum_transitionMatrix_pow_sub_stationaryMatrix hπ
     (mixingTime_le_of_tvToStationary_le (tvToStationary_le_iff.2 ht))).2 x x
   simp only [transitionMatrix_pow_sub_stationaryMatrix_apply] at hZ
-  have hp := hπ.measureReal_singleton_pos x
-  convert hZ using 1
-  rw [meanHittingTime_stationary_eq hπ, ENNReal.toReal_ofReal, mul_div_cancel₀ _ hp.ne']
-  exact div_nonneg (fundamentalMatrix_apply_self_nonneg hπ x) hp.le
+  rwa [toReal_meanHittingTime_stationary_eq hπ,
+    mul_div_cancel₀ _ (hπ.measureReal_singleton_pos x).ne']
 
 /-- For an irreducible chain on a finite state space, reversible with respect to a probability `π`
 and lazy, the squared total variation distance to `π` after `t` steps from `x` is at most
@@ -128,9 +126,7 @@ theorem IsReversible.mixingTime_le_ofReal_mul_iSup_meanHittingTime_add_one
   by_cases htop : ∀ x, κ.meanHittingTime π {x} ≠ ⊤
   · have := hrev.invariant.forall_meanHittingTime_ne_top_iff.1 htop
     set M := ⨆ x, κ.meanHittingTime π {x}
-    have hM : M ≠ ⊤ := by
-      obtain ⟨x, hx⟩ := exists_eq_ciSup_of_finite (f := fun x => κ.meanHittingTime π {x})
-      exact hx.symm.trans_ne (htop x)
+    have hM : M ≠ ⊤ := iSup_ne_top htop
     set t := ⌈(8 * ε ^ 2)⁻¹ * M.toReal⌉₊
     have ht : (8 * ε ^ 2)⁻¹ * M.toReal ≤ t := Nat.le_ceil _
     have hd : κ.tvToStationary π t ≤ ε := by

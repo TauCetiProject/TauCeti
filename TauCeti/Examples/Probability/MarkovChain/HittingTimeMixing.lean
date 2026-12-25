@@ -12,7 +12,6 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Examples.Probability.MarkovChain.Exchange
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
-import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.MarkovChain.RelaxationTime
 
 /-!
@@ -52,57 +51,11 @@ variable {p : unitInterval} (hp : (p : ℝ) = 1 / 2)
 
 include hp
 
-/-- The mean hitting time from `x` to `y` of the walk on the cycle of length `4` with uniform steps
-is `k (4 - k)`, where `k` is the residue of `x - y`. -/
-theorem meanHittingTime_dirac_cycleStep_four (x y : ZMod 4) :
-    (cycleStep 4 p).meanHittingTime (Measure.dirac x) {y} =
-      ((x - y).val * (4 - (x - y).val) : ℕ) := by
-  have hp0 : p ≠ 0 := fun h => by simp [h] at hp
-  have hreach (z w : ZMod 4) : (cycleStep 4 p).Reaches z w := by
-    have h (k : ℕ) : (cycleStep 4 p).Reaches z (z + k) := by
-      induction k with
-      | zero => simp
-      | succ k ih =>
-        rw [Nat.cast_succ, ← add_assoc]
-        refine ih.trans (Kernel.reaches_of_pos (pos_iff_ne_zero.2 ?_))
-        rw [cycleStep_apply]
-        exact bernoulliMeasure_singleton_left_ne_zero (unitInterval.pos_iff_ne_zero.2 hp0)
-    simpa using h (w - z).val
-  have hA (z : ZMod 4) : ∃ k : ℕ, 0 < (cycleStep 4 p ^ k) z {y} :=
-    (Kernel.reaches_def z y).1 (hreach z y)
-  have hsum (h : ZMod 4 → ℝ) (z : ZMod 4) :
-      ∑ w, (cycleStep 4 p z).real {w} * h w = 1 / 2 * h (z + 1) + 1 / 2 * h (z - 1) := by
-    have hi := integral_bernoulliMeasure (z + 1) (z - 1) p h
-    rw [← cycleStep_apply, integral_fintype Integrable.of_finite] at hi
-    simpa [hp, show (1 : ℝ) - 2⁻¹ = 2⁻¹ by norm_num] using hi
-  have hsol := congrFun ((Kernel.eq_toReal_meanHittingTime_iff hA
-    (h := fun z => (((z - y).val * (4 - (z - y).val) : ℕ) : ℝ))).2
-      ⟨by simp, fun z hz => ?_⟩) x
-  · rw [← ENNReal.ofReal_toReal (Kernel.meanHittingTime_dirac_ne_top hA x), ← hsol,
-      ENNReal.ofReal_natCast]
-  · -- The first-step equation is an identity between natural numbers, checked for each residue.
-    have key : ∀ w : ZMod 4, w ≠ 0 → 2 * (w.val * (4 - w.val)) =
-        2 + (w + 1).val * (4 - (w + 1).val) + (w - 1).val * (4 - (w - 1).val) := by decide
-    have hkey := congrArg (Nat.cast (R := ℝ)) (key (z - y) (sub_ne_zero.2 hz))
-    rw [hsum, add_sub_right_comm, sub_right_comm z 1 y]
-    push_cast only [Nat.cast_add, Nat.cast_mul 2, Nat.cast_ofNat] at hkey ⊢
-    linarith
-
 /-- From the uniform law, the lazy walk on the cycle of length `4` with uniform steps has mean
 hitting time `5` to every state. -/
 theorem meanHittingTime_uniformOn_cycleWalk_four (y : ZMod 4) :
     (cycleWalk 4 p).meanHittingTime (uniformOn Set.univ) {y} = 5 := by
-  have hsum : ∑ x : ZMod 4, (x - y).val * (4 - (x - y).val) = 10 := by
-    revert y
-    decide
-  have hmass (x : ZMod 4) : uniformOn (Set.univ : Set (ZMod 4)) {x} = 4⁻¹ := by
-    simp [uniformOn_univ]
-  simp only [cycleWalk_eq_lazyKernel]
-  rw [Kernel.meanHittingTime_lazyKernel _ (measurableSet_singleton y),
-    Kernel.meanHittingTime_eq_sum]
-  simp_rw [meanHittingTime_dirac_cycleStep_four hp, hmass]
-  rw [← Finset.mul_sum, ← Nat.cast_sum, hsum, ← ENNReal.toReal_eq_toReal_iff' (by finiteness)
-    (by finiteness)]
+  rw [meanHittingTime_uniformOn_cycleWalk hp]
   norm_num
 
 /-- The lazy walk on the cycle of length `4` with uniform steps has `t_mix(1/4) = 1`. -/
@@ -126,8 +79,8 @@ theorem mixingTime_cycleWalk_four :
     simp only [hrow, hmass]
     rw [← Equiv.sum_comp (Equiv.addLeft x)]
     simp only [Equiv.coe_addLeft, left_eq_add, add_right_inj, sub_eq_add_neg,
-      show (-1 : ZMod 4) = 3 from rfl]
-    rw [show (Finset.univ : Finset (ZMod 4)) = {0, 1, 2, 3} from rfl,
+      show (-1 : ZMod 4) = 3 by decide]
+    rw [show (Finset.univ : Finset (ZMod 4)) = {0, 1, 2, 3} by decide,
       Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_insert (by decide),
       Finset.sum_singleton]
     norm_num [show (1 : ZMod 4) ≠ 0 by decide, show (2 : ZMod 4) ≠ 0 by decide,
@@ -143,42 +96,6 @@ theorem mixingTime_cycleWalk_four :
 end Square
 
 /-! ### Laziness is needed: the exchange chain -/
-
-section Cycle
-
-variable (n : ℕ) [NeZero n]
-
-/-- The rotation of the cycle of length `n` hits `y` from `x` after exactly `y - x` steps. -/
-theorem meanHittingTime_dirac_cycleKernel (x y : Fin n) :
-    (cycleKernel n).meanHittingTime (Measure.dirac x) {y} = (y - x).val := by
-  rw [Kernel.meanHittingTime_def, lintegral_congr_ae
-    ((ae_hittingAfter_zero_cycleKernel n x y).mono fun ω h => congrArg ENat.toENNReal h)]
-  simp only [lintegral_const, measure_univ, mul_one]
-  exact ENat.toENNReal_coe _
-
-/-- From the uniform law, the rotation of the cycle of length `n` has mean hitting time
-`(n - 1) / 2` to every state. -/
-theorem meanHittingTime_uniformOn_cycleKernel (y : Fin n) :
-    (cycleKernel n).meanHittingTime (uniformOn Set.univ) {y} = ENNReal.ofReal ((n - 1) / 2) := by
-  have hn : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
-  have hsum : ∑ x : Fin n, (((y - x).val : ℕ) : ℝ) = n * (n - 1) / 2 := by
-    rw [show ∑ x : Fin n, (((y - x).val : ℕ) : ℝ) = ∑ k : Fin n, ((k.val : ℕ) : ℝ) from
-      (Equiv.subLeft y).sum_comp fun k : Fin n => ((k.val : ℕ) : ℝ),
-      Fin.sum_univ_eq_sum_range fun k => (k : ℝ), ← Nat.cast_sum, Finset.sum_range_id,
-      Nat.cast_div (Nat.even_mul_pred_self n).two_dvd two_ne_zero, Nat.cast_mul,
-      Nat.cast_pred (NeZero.pos n), Nat.cast_ofNat]
-  have hterm (x : Fin n) : (uniformOn Set.univ) {x} *
-      (cycleKernel n).meanHittingTime (Measure.dirac x) {y} =
-        ENNReal.ofReal ((n : ℝ)⁻¹ * ((y - x).val : ℕ)) := by
-    rw [meanHittingTime_dirac_cycleKernel, ENNReal.ofReal_mul (by positivity),
-      ENNReal.ofReal_natCast, ENNReal.ofReal_inv_of_pos hn, ENNReal.ofReal_natCast]
-    simp [uniformOn_univ]
-  rw [Kernel.meanHittingTime_eq_sum, Finset.sum_congr rfl fun x _ => hterm x,
-    ← ENNReal.ofReal_sum_of_nonneg fun _ _ => by positivity, ← Finset.mul_sum, hsum]
-  congr 1
-  field_simp
-
-end Cycle
 
 /-- **Laziness is needed.** The exchange chain on two states is reversible with respect to the
 uniform law and has `E_π τ_x = 1/2` for both states, but it does not mix, so

@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 public import TauCeti.Probability.Kernel.Posterior
 public import TauCeti.Probability.MarkovChain.ChainPath
 public import TauCeti.Probability.MarkovChain.Invariant
+public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
 public import TauCeti.Probability.MarkovChain.Mixing
 public import TauCeti.Probability.MarkovChain.Occupation
 public import TauCeti.Probability.MarkovChain.Period
@@ -40,8 +41,9 @@ the visit to `y` indexed by `j` occurs at time `(y - x).val + n * j`, every retu
 `n`, and every excursion from `y` is the word `y + 1, …, y + (n - 1)`: the return gap is the
 excursion length plus one, not the excursion length. Every state has mean return
 time `n`, is positive recurrent (hence recurrent and not transient), and has infinite Green
-function. Its cycle occupation measure is counting measure on `Fin n`, whose normalization by
-`1 / n` recovers the uniform invariant probability.
+function. From the uniform law, the mean hitting time of every state is `(n - 1) / 2`
+(`meanHittingTime_uniformOn_cycleKernel`). The cycle occupation measure of a state is counting
+measure on `Fin n`, whose normalization by `1 / n` recovers the uniform invariant probability.
 
 Despite this invariant probability, starting from a point mass does not approach equilibrium in
 total variation unless `n = 1`: at every time the total variation distance is `2 * (1 - 1 / n)`.
@@ -373,6 +375,34 @@ theorem ae_excursion_cycleKernel (x y : Fin n) :
     hittingAfter_one_add_natCast, ite_eq_left rfl]
   exact ENat.toENNReal_coe n
 
+/-- The finite cycle hits `y` from `x` after exactly `(y - x).val` steps. -/
+theorem meanHittingTime_dirac_cycleKernel (x y : Fin n) :
+    (cycleKernel n).meanHittingTime (Measure.dirac x) {y} = (y - x).val := by
+  rw [Kernel.meanHittingTime_def, markovChainLaw_dirac_cycleKernel, lintegral_dirac,
+    hittingAfter_zero_add_natCast]
+  exact ENat.toENNReal_coe _
+
+/-- From the uniform law, the finite cycle has mean hitting time `(n - 1) / 2` to every state. -/
+theorem meanHittingTime_uniformOn_cycleKernel (y : Fin n) :
+    (cycleKernel n).meanHittingTime (uniformOn Set.univ) {y} = ENNReal.ofReal ((n - 1) / 2) := by
+  have hn : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
+  have hsum : ∑ x : Fin n, (((y - x).val : ℕ) : ℝ) = n * (n - 1) / 2 := by
+    rw [show ∑ x : Fin n, (((y - x).val : ℕ) : ℝ) = ∑ k : Fin n, ((k.val : ℕ) : ℝ) from
+      (Equiv.subLeft y).sum_comp fun k : Fin n => ((k.val : ℕ) : ℝ),
+      Fin.sum_univ_eq_sum_range fun k => (k : ℝ), ← Nat.cast_sum, Finset.sum_range_id,
+      Nat.cast_div (Nat.even_mul_pred_self n).two_dvd two_ne_zero, Nat.cast_mul,
+      Nat.cast_pred (NeZero.pos n), Nat.cast_ofNat]
+  have hterm (x : Fin n) : (uniformOn Set.univ) {x} *
+      (cycleKernel n).meanHittingTime (Measure.dirac x) {y} =
+        ENNReal.ofReal ((n : ℝ)⁻¹ * ((y - x).val : ℕ)) := by
+    rw [meanHittingTime_dirac_cycleKernel, ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_natCast, ENNReal.ofReal_inv_of_pos hn, ENNReal.ofReal_natCast]
+    simp [uniformOn_univ]
+  rw [Kernel.meanHittingTime_eq_sum, Finset.sum_congr rfl fun x _ => hterm x,
+    ← ENNReal.ofReal_sum_of_nonneg fun _ _ => by positivity, ← Finset.mul_sum, hsum]
+  congr 1
+  field_simp
+
 /-- Every state of the finite cycle is positive recurrent. -/
 @[simp] theorem cycleKernel_isPositiveRecurrent (x : Fin n) :
     (cycleKernel n).IsPositiveRecurrent x := by
@@ -588,10 +618,9 @@ theorem lintegral_hittingAfter_zero_cycleKernel
     (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P) (y : Fin n) :
     (∫⁻ ω, ENat.toENNReal (Function.hittingAfter (X ω) {y} 0) ∂P) =
       ((y - x).val : ℝ≥0∞) := by
-  rw [(hX.hittingAfter_zero_cycleKernel y).lintegral_comp
-    (f := fun t : WithTop ℕ => ENat.toENNReal t) aemeasurable_dirac,
-    lintegral_dirac (f := fun t : WithTop ℕ => ENat.toENNReal t)]
-  exact ENat.toENNReal_coe _
+  rw [← meanHittingTime_dirac_cycleKernel, Kernel.meanHittingTime_def]
+  exact hX.lintegral_comp ((measurable_of_countable fun t : WithTop ℕ => ENat.toENNReal t).comp
+    (measurable_hittingAfter_coord (measurableSet_singleton y) 0)).aemeasurable
 
 /-- Every realization of the finite cycle started at `x` first visits `y` at positive time `n` when
 `y = x`, and at positive time `(y - x).val` when `y ≠ x`, almost surely. -/

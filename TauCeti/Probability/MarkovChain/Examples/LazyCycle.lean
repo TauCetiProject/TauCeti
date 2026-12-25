@@ -11,8 +11,12 @@ public import TauCeti.Probability.Kernel.Lazy
 public import TauCeti.Probability.Kernel.Posterior
 public import TauCeti.Probability.MarkovChain.Coupling.Coalescing
 public import TauCeti.Probability.MarkovChain.Coupling.Mixing
+public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
 public import TauCeti.Probability.MarkovChain.Mixing
+import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Kernel.Invariance
+import TauCeti.Probability.MarkovChain.MeanHittingTime.LinearSystem
 
 /-!
 # The lazy walk on the cycle
@@ -57,6 +61,10 @@ the initial potential, which is at most `n² / 4`.
 * `TauCeti.Probability.mixingTime_cycleWalk_le`: `t_mix(1/4) ≤ n²`.
 * `TauCeti.Probability.tvToStationary_cycleWalk_eq_zero_of_le_two`: for `n ≤ 2`, `d(t) = 0` for
   every `t ≥ 1`.
+* `TauCeti.Probability.meanHittingTime_dirac_cycleStep`: with uniform steps, the non-lazy walk has
+  `E_x τ_y = k (n - k)`, where `k = (x - y).val`.
+* `TauCeti.Probability.meanHittingTime_uniformOn_cycleWalk`: with uniform steps, the lazy walk has
+  `E_π τ_y = (n² - 1) / 3` from the uniform law `π`.
 
 ## References
 
@@ -412,5 +420,70 @@ theorem tvToStationary_cycleWalk_eq_zero_of_le_two (hn : n ≤ 2) (p : I) {t : �
     (isMarkovCoupling_cycleWalkCoupling p) fun x y ↦ ?_) Kernel.tvToStationary_nonneg
   rw [pow_succ', Kernel.mul_def, measureReal_def, Kernel.comp_apply' _ _ _ hD]
   simp [hstep]
+
+/-- **Hitting times on the cycle.** The mean hitting time from `x` to `y` of the nearest-neighbour
+walk on the cycle with uniform steps is `k (n - k)`, where `k` is the residue of `x - y`. -/
+theorem meanHittingTime_dirac_cycleStep {p : I} (hp : (p : ℝ) = 1 / 2) (x y : ZMod n) :
+    (cycleStep n p).meanHittingTime (Measure.dirac x) {y} =
+      ((x - y).val * (n - (x - y).val) : ℕ) := by
+  have hp0 : p ≠ 0 := fun h ↦ by simp [h] at hp
+  have hreach (z : ZMod n) : (cycleStep n p).Reaches z y := by
+    have h (k : ℕ) : (cycleStep n p).Reaches z (z + k) := by
+      induction k with
+      | zero => simp
+      | succ k ih =>
+        rw [Nat.cast_succ, ← add_assoc]
+        refine ih.trans (Kernel.reaches_of_pos (pos_iff_ne_zero.2 ?_))
+        rw [cycleStep_apply]
+        exact bernoulliMeasure_singleton_left_ne_zero (unitInterval.pos_iff_ne_zero.2 hp0)
+    simpa using h (y - z).val
+  have hA (z : ZMod n) : ∃ k : ℕ, 0 < (cycleStep n p ^ k) z {y} :=
+    (Kernel.reaches_def z y).1 (hreach z)
+  have hsum (h : ZMod n → ℝ) (z : ZMod n) :
+      ∑ w, (cycleStep n p z).real {w} * h w = 1 / 2 * h (z + 1) + 1 / 2 * h (z - 1) := by
+    have hi := integral_bernoulliMeasure (z + 1) (z - 1) p h
+    rw [← cycleStep_apply, integral_fintype Integrable.of_finite] at hi
+    simpa [hp, show (1 : ℝ) - 2⁻¹ = 2⁻¹ by norm_num] using hi
+  have hsol := congrFun ((Kernel.eq_toReal_meanHittingTime_iff hA
+    (h := fun z ↦ (gapPotential (y, z) : ℝ))).2 ⟨by simp, fun z hz ↦ ?_⟩) x
+  · rw [← ENNReal.ofReal_toReal (Kernel.meanHittingTime_dirac_ne_top hA x), ← hsol,
+      ENNReal.ofReal_natCast, gapPotential]
+  · have h := congrArg (Nat.cast (R := ℝ))
+      (gapPotential_add_one_add_gapPotential_sub_one (Ne.symm hz : y ≠ z))
+    rw [hsum]
+    push_cast at h
+    linarith
+
+/-- From the uniform law, the lazy walk on the cycle with uniform steps has mean hitting time
+`(n² - 1) / 3` to every state. -/
+theorem meanHittingTime_uniformOn_cycleWalk {p : I} (hp : (p : ℝ) = 1 / 2) (y : ZMod n) :
+    (cycleWalk n p).meanHittingTime (uniformOn Set.univ) {y} =
+      ENNReal.ofReal (((n : ℝ) ^ 2 - 1) / 3) := by
+  have hn : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
+  have hrange (m : ℕ) : ∑ k ∈ Finset.range m, (k * (n - k) : ℝ) =
+      m * (m - 1) * (3 * n - 2 * m + 1) / 6 := by
+    induction m with
+    | zero => simp
+    | succ m ih => rw [Finset.sum_range_succ, ih]; push_cast; ring
+  have hsum : ∑ x : ZMod n, (((x - y).val * (n - (x - y).val) : ℕ) : ℝ) =
+      n * ((n : ℝ) ^ 2 - 1) / 6 := by
+    rw [ZMod.sum_val_sub_eq_sum_range (fun k ↦ ((k * (n - k) : ℕ) : ℝ)),
+      Finset.sum_congr rfl fun k hk ↦ by
+        rw [Nat.cast_mul, Nat.cast_sub (Finset.mem_range.1 hk).le], hrange]
+    ring
+  have hterm (x : ZMod n) : uniformOn Set.univ {x} *
+      (cycleStep n p).meanHittingTime (Measure.dirac x) {y} =
+        ENNReal.ofReal ((n : ℝ)⁻¹ * ((x - y).val * (n - (x - y).val) : ℕ)) := by
+    rw [meanHittingTime_dirac_cycleStep hp, ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_natCast, ENNReal.ofReal_inv_of_pos hn, ENNReal.ofReal_natCast]
+    simp [uniformOn_univ]
+  simp only [cycleWalk_eq_lazyKernel]
+  rw [Kernel.meanHittingTime_lazyKernel _ (measurableSet_singleton y),
+    Kernel.meanHittingTime_eq_sum, Finset.sum_congr rfl fun x _ ↦ hterm x,
+    ← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity, ← Finset.mul_sum, hsum,
+    ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two]
+  congr 1
+  field_simp
+  ring
 
 end TauCeti.Probability
