@@ -264,18 +264,15 @@ theorem thakurIndices_eq_smallEntryIndices (hq : 0 < q) (hw : w ≤ q) :
     thakurIndices q w = smallEntryIndices q w := by
   refine Set.Subset.antisymm (fun s hs a ha ↦ ?_) (smallEntryIndices_subset_thakurIndices hq)
   refine lt_of_le_of_ne (hs.1 a ha) fun haq ↦ ?_
-  obtain ⟨l₁, l₂, hl⟩ := append_of_mem ha
-  have hsum := s.blocks_sum
-  rw [hl, sum_append, sum_cons] at hsum
   have hle := s.blocks_le ha
-  have h₂ : l₂ = [] := by
-    refine eq_nil_iff_forall_not_mem.mpr fun b hb ↦ ?_
-    have := s.blocks_pos (hl ▸ mem_append_right l₁ (mem_cons_of_mem a hb))
-    have := le_sum_of_mem hb
+  have hw0 : 0 < w := by omega
+  by_cases h : s = Composition.single w hw0
+  · have hlast := hs.2
+    simp [h] at hlast
     omega
-  have hlast := hs.2
-  simp [hl, h₂] at hlast
-  omega
+  · obtain ⟨i, hi⟩ := get_of_mem ha
+    have hlt : s.blocks.get i < w := (Composition.ne_single_iff hw0).mp h i
+    omega
 
 /-! ### The block bijection -/
 
