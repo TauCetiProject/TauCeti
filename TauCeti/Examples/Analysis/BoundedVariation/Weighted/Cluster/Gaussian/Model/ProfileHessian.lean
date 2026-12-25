@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Profile.Hessian
+import TauCeti.Examples.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.MeasureMap.ThreeCells
 import TauCeti.Examples.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.ThreeCells
+import TauCeti.Examples.Analysis.InnerProductSpace.Euclidean.InterfaceOperator
 
 /-!
 # Checks: the gradient and the Hessian of the Gaussian model profile
@@ -53,22 +55,13 @@ theorem modelInterfaceOperatorEquiv_two (t : ℝ) :
     modelInterfaceOperatorEquiv (t • modelInterfaceNormal (1 : Fin 2) 0)
         (modelInterfaceNormal 1 0) =
       (2 * gaussianPDFReal 0 1 t) • modelInterfaceNormal 1 0 := by
-  have hs := mem_simplexTangent.1 (modelInterfaceNormal (1 : Fin 2) 0).property
-  rw [Fin.sum_univ_two] at hs
-  refine Subtype.ext (PiLp.ext fun k => ?_)
-  rw [coe_modelInterfaceOperatorEquiv_apply,
-    interfaceOperator_apply_apply fun i j => by rw [modelInterfaceArea_comm], Submodule.coe_smul,
-    PiLp.smul_apply, smul_eq_mul, Fin.sum_univ_two]
   have hA : (modelInterfaceArea 2 0 1 (t • modelInterfaceNormal 1 0)).toReal =
       gaussianPDFReal 0 1 t := by
     rw [modelInterfaceArea_two_smul, ENNReal.toReal_ofReal (gaussianPDFReal_nonneg 0 1 t)]
-  match k with
-  | 0 =>
-    rw [hA]
-    linear_combination (-gaussianPDFReal 0 1 t) * hs
-  | 1 =>
-    rw [modelInterfaceArea_comm 2 1 0, hA]
-    linear_combination (-gaussianPDFReal 0 1 t) * hs
+  refine Subtype.ext ?_
+  rw [coe_modelInterfaceOperatorEquiv_apply, Submodule.coe_smul, modelInterfaceNormal_def 1 0,
+    Submodule.coe_smul, coe_modelCellNormal, map_smul, InterfaceOperator.interfaceOperator_two,
+    ← modelInterfaceNormal_def, hA, smul_comm]
 
 /-- For two cells, `∂_u² I_m(Ψ(t u)) = −1/(2 φ(t))`. -/
 theorem fderiv_fderiv_modelProfile_two (t : ℝ) :
@@ -88,21 +81,9 @@ theorem fderiv_fderiv_modelProfile_two (t : ℝ) :
 /-- For three cells, `L_{A^m(0)} = 3A Id` with `A = 1/(2√(2π))`. -/
 theorem modelInterfaceOperatorEquiv_three_zero (w : simplexTangent (Fin 3)) :
     modelInterfaceOperatorEquiv 0 w = (3 * (1 / (2 * √(2 * Real.pi)))) • w := by
-  set A := 1 / (2 * √(2 * Real.pi))
-  refine Subtype.ext (PiLp.ext fun k => ?_)
-  have harea (j : Fin 3) : (modelInterfaceArea 3 k j 0).toReal * (w.val k - w.val j) =
-      A * (w.val k - w.val j) := by
-    rcases eq_or_ne k j with rfl | hkj
-    · simp
-    · rw [GaussianModelThreeCells.modelInterfaceArea_three_zero hkj,
-        ENNReal.toReal_ofReal (by positivity)]
-  rw [coe_modelInterfaceOperatorEquiv_apply,
-    interfaceOperator_apply_apply fun i j => by rw [modelInterfaceArea_comm],
-    Finset.sum_congr rfl fun j _ => harea j, ← Finset.mul_sum, Finset.sum_sub_distrib,
-    mem_simplexTangent.1 w.property, Submodule.coe_smul, PiLp.smul_apply]
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, smul_eq_mul]
-  push_cast
-  ring
+  refine Subtype.ext ?_
+  rw [coe_modelInterfaceOperatorEquiv_apply, Submodule.coe_smul,
+    GaussianModelMeasureMapThreeCells.interfaceOperator_modelInterfaceArea_three_zero]
 
 /-- For three cells, the Hessian of the model profile at `(1/3, 1/3, 1/3)` is `−(3A)⁻¹ Id` with
 `A = 1/(2√(2π))`. -/
