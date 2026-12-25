@@ -57,7 +57,7 @@ Grassmannians induced by `SLₙ → PGLₙ` is a monomorphism exactly when `n` i
 theorem mono_loopGrassmannianMap_conjugationMap_iff [NeZero n] {k : Type u} [CommRing k] :
     Mono (conjugationMap n k).loopGrassmannianMap ↔ IsUnit (n : k) := by
   refine ⟨fun h ↦ ?_, fun hn ↦
-    _root_.CommHopfAlgCat.Hom.mono_loopGrassmannianMap_of_formallyUnramified_kernel
+    (conjugationMap n k).mono_loopGrassmannianMap_of_formallyUnramified_kernel
       (finite_conjugationMap n k) (formallyUnramified_quotient_kernelHopfIdeal_conjugationMap hn)⟩
   -- Over the dual numbers of `S = k / n`, the scalar matrix `1 + ε t⁻¹` is a loop of `SLₙ` with
   -- trivial image, so it is a positive loop.
@@ -67,7 +67,7 @@ theorem mono_loopGrassmannianMap_conjugationMap_iff [NeZero n] {k : Type u} [Com
   obtain ⟨g, hg, hgs⟩ := exists_loopGroupFunctor_map_conjugationMap_app_eq_one (k := k) n
     (DualNumber.eps_mul_eps (R := S)) (by rw [← Nat.cast_smul_eq_nsmul S, hn, zero_smul])
   have hpos := mem_range_positiveLoopToLoop_app_iff.1
-    ((_root_.CommHopfAlgCat.Hom.mono_loopGrassmannianMap_iff _).1 h _ g (hg ▸ one_mem _))
+    ((conjugationMap n k).mono_loopGrassmannianMap_iff.1 h _ g (hg ▸ one_mem _))
   -- Its upper left entry is `1 + ε t⁻¹`, so the coefficient `ε` of `t⁻¹` vanishes, and `S = 0`.
   have h0 : (1 + single (-1) DualNumber.eps : (DualNumber S)⸨X⸩).coeff (-1) = 0 := by
     have hentry : (pointsMulEquiv (R := k) (A := (DualNumber S)⸨X⸩) n g).val 0 0 =

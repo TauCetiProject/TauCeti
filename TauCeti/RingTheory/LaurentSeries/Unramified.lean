@@ -59,7 +59,7 @@ theorem map_mem_range_ofPowerSeries_of_formallyUnramified [Algebra.FormallyUnram
     [Algebra.FiniteType S T] [Algebra.IsIntegral S T] (f : T →+* R⸨X⸩)
     (hf : ∀ s, f (algebraMap S T s) ∈ (HahnSeries.ofPowerSeries ℤ R).range) (t : T) :
     f t ∈ (HahnSeries.ofPowerSeries ℤ R).range := by
-  refine Algebra.FormallyUnramified.map_mem_of_forall_exists_isNilpotent_sub f _ hf (fun t ↦ ?_) t
+  refine f.map_mem_of_formallyUnramified_of_forall_exists_isNilpotent_sub _ hf (fun t ↦ ?_) t
   -- The value `f t` is integral over the power series, since `t` is integral over `S`.
   let φ := (f.comp (algebraMap S T)).codRestrictOfInjective _ HahnSeries.ofPowerSeries_injective hf
   have hφ : (algebraMap R⟦X⟧ R⸨X⸩).comp φ = f.comp (algebraMap S T) := RingHom.ext fun s ↦ by

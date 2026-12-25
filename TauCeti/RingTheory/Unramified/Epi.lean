@@ -31,7 +31,8 @@ its elements are constants up to nilpotents, but not all of them are constants.
 * `Algebra.FormallyUnramified.surjective_algebraMap_of_forall_exists_isNilpotent_sub`: a formally
   unramified algebra of finite type whose elements are scalars up to nilpotents is a quotient of the
   base ring.
-* `Algebra.FormallyUnramified.map_mem_of_forall_exists_isNilpotent_sub`: the statement on subrings.
+* `RingHom.map_mem_of_formallyUnramified_of_forall_exists_isNilpotent_sub`: the statement on
+  subrings.
 -/
 
 public section
@@ -75,11 +76,13 @@ theorem surjective_algebraMap_of_forall_exists_isNilpotent_sub
         (g₂ := Algebra.TensorProduct.includeLeft) _ hK fun a ↦ Ideal.Quotient.eq.2 ?_
   exact KaehlerDifferential.one_smul_sub_smul_one_mem_ideal R a
 
+end Algebra.FormallyUnramified
+
 /-- **Unramified algebras do not see nilpotent corrections.** Let `T` be a formally unramified
 `S`-algebra of finite type and `f : T →+* A` a ring homomorphism that carries `S` into a subring
 `B`. If every value of `f` differs from an element of `B` by a nilpotent, then every value of `f`
 lies in `B`. -/
-theorem map_mem_of_forall_exists_isNilpotent_sub
+theorem RingHom.map_mem_of_formallyUnramified_of_forall_exists_isNilpotent_sub
     {S T A : Type*} [CommRing S] [CommRing T] [Algebra S T] [Algebra.FormallyUnramified S T]
     [Algebra.FiniteType S T] [CommRing A] (f : T →+* A) (B : Subring A)
     (hS : ∀ s, f (algebraMap S T s) ∈ B) (hT : ∀ t, ∃ b ∈ B, IsNilpotent (f t - b)) (t : T) :
@@ -92,7 +95,8 @@ theorem map_mem_of_forall_exists_isNilpotent_sub
     Algebra.TensorProduct.lift (Algebra.ofId B A) { f with commutes' := fun _ ↦ rfl }
       fun _ _ ↦ .all _ _
   have hφ (b : B) (t : T) : φ (b ⊗ₜ t) = b * f t := Algebra.TensorProduct.lift_tmul ..
-  have : FormallyUnramified B φ.range := .of_surjective φ.rangeRestrict φ.rangeRestrict_surjective
+  have : Algebra.FormallyUnramified B φ.range :=
+    .of_surjective φ.rangeRestrict φ.rangeRestrict_surjective
   have : Algebra.FiniteType B φ.range := .of_surjective φ.rangeRestrict φ.rangeRestrict_surjective
   have h (x : B ⊗[S] T) : ∃ b : B, IsNilpotent (φ x - b) := by
     induction x with
@@ -107,13 +111,11 @@ theorem map_mem_of_forall_exists_isNilpotent_sub
       refine ⟨b + b', ?_⟩
       rw [map_add, Subring.coe_add, add_sub_add_comm]
       exact (Commute.all _ _).isNilpotent_add hb hb'
-  obtain ⟨b, hb⟩ := surjective_algebraMap_of_forall_exists_isNilpotent_sub (R := B) (A := φ.range)
-    (by
-      rintro ⟨_, x, rfl⟩
-      obtain ⟨b, hb⟩ := h x
-      exact ⟨b, (IsNilpotent.map_iff (f := φ.range.val) Subtype.val_injective).1 hb⟩)
-    ⟨f t, 1 ⊗ₜ t, by simp [hφ]⟩
+  have hsurj : Function.Surjective (algebraMap B φ.range) := by
+    refine Algebra.FormallyUnramified.surjective_algebraMap_of_forall_exists_isNilpotent_sub ?_
+    rintro ⟨_, x, rfl⟩
+    obtain ⟨b, hb⟩ := h x
+    exact ⟨b, (IsNilpotent.map_iff (f := φ.range.val) Subtype.val_injective).1 hb⟩
+  obtain ⟨b, hb⟩ := hsurj ⟨f t, 1 ⊗ₜ t, by simp [hφ]⟩
   have hb : (b : A) = f t := congrArg Subtype.val hb
   exact hb ▸ b.property
-
-end Algebra.FormallyUnramified

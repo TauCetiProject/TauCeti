@@ -58,13 +58,13 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 namespace CommHopfAlgCat.Hom
 
-variable {k : Type u} [CommRing k] {H K : CommHopfAlgCat.{v} k} {φ : H ⟶ K}
+variable {k : Type u} [CommRing k] {H K : CommHopfAlgCat.{v} k} (φ : H ⟶ K)
 
 /-- **Loops in the kernel.** Let `φ` be a morphism of coordinate Hopf algebras. A loop over `R` has
 trivial image under the corresponding homomorphism of affine groups exactly when it is a point over
 `R⸨t⸩` of the closed subgroup cut out by the kernel Hopf ideal of `φ`. -/
 @[simp]
-theorem loopGroupFunctor_map_app_eq_one_iff (φ : H ⟶ K) (R : CommAlgCat.{w} k)
+theorem loopGroupFunctor_map_app_eq_one_iff (R : CommAlgCat.{w} k)
     (g : WithConv (K →ₐ[k] R⸨X⸩)) :
     ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app R g = 1 ↔
       g ∈ TauCeti.CommHopfAlgCat.quotientPointsSubgroup K

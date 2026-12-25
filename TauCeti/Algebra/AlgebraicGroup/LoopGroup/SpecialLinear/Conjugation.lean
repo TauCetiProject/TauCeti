@@ -60,8 +60,7 @@ theorem exists_loopGroupFunctor_map_conjugationMap_app_eq_one {k : Type u} [Comm
   let g := (pointsMulEquiv (R := k) (A := R⸨X⸩) n).symm s
   have hg : pointsMulEquiv (R := k) (A := R⸨X⸩) n g = s := MulEquiv.apply_symm_apply _ s
   refine ⟨g, ?_, congrArg Subtype.val hg⟩
-  refine (_root_.CommHopfAlgCat.Hom.loopGroupFunctor_map_app_eq_one_iff
-    (conjugationMap n k) (.of k R) g).2 ?_
+  refine ((conjugationMap n k).loopGroupFunctor_map_app_eq_one_iff (.of k R) g).2 ?_
   rw [mem_quotientPointsSubgroup_kernelHopfIdeal_conjugationMap_iff, hg]
   exact Matrix.SpecialLinearGroup.mem_center_iff.2 ⟨_, by simpa using hpow, rfl⟩
 

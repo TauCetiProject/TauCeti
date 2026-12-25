@@ -61,22 +61,22 @@ universe u v
 
 namespace CommHopfAlgCat.Hom
 
-variable {k : Type u} [CommRing k] {H K : CommHopfAlgCat.{v} k} {φ : H ⟶ K}
+variable {k : Type u} [CommRing k] {H K : CommHopfAlgCat.{v} k} (φ : H ⟶ K)
 
 /-- **Finite unramified homomorphisms induce monomorphisms of loop Grassmannians.** Here the
 homomorphism of affine groups is given by a finite, formally unramified morphism `φ` of coordinate
 Hopf algebras. -/
 theorem mono_loopGrassmannianMap_of_formallyUnramified (hfin : φ.hom.toAlgHom.Finite)
     (hφ : φ.hom.toAlgHom.toRingHom.FormallyUnramified) : Mono (loopGrassmannianMap φ) :=
-  (mono_loopGrassmannianMap_iff φ).2 fun R g ↦
-    (loopGroupFunctor_map_app_mem_range_positiveLoopToLoop_app_iff hfin hφ R g).1
+  φ.mono_loopGrassmannianMap_iff.2 fun R g ↦
+    (φ.loopGroupFunctor_map_app_mem_range_positiveLoopToLoop_app_iff hfin hφ R g).1
 
 /-- The map of loop Grassmannians induced by a finite unramified homomorphism is injective on
 points over every commutative algebra, nonreduced ones included. -/
 theorem loopGrassmannianMap_app_injective_of_formallyUnramified (hfin : φ.hom.toAlgHom.Finite)
     (hφ : φ.hom.toAlgHom.toRingHom.FormallyUnramified) (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) :
     Function.Injective ((loopGrassmannianMap φ).hom.app A) :=
-  have := mono_loopGrassmannianMap_of_formallyUnramified hfin hφ
+  have := φ.mono_loopGrassmannianMap_of_formallyUnramified hfin hφ
   Sheaf.injective_app_of_mono (loopGrassmannianMap φ) A
 
 /-- **Finite homomorphisms with unramified kernel induce monomorphisms of loop Grassmannians.** The
@@ -84,7 +84,7 @@ homomorphism need not be flat; for a closed immersion the kernel is trivial. -/
 theorem mono_loopGrassmannianMap_of_formallyUnramified_kernel (hfin : φ.hom.toAlgHom.Finite)
     (hker : Algebra.FormallyUnramified k (K ⧸ (TauCeti.CommHopfAlgCat.kernelHopfIdeal φ).toIdeal)) :
     Mono (loopGrassmannianMap φ) :=
-  mono_loopGrassmannianMap_of_formallyUnramified hfin
+  φ.mono_loopGrassmannianMap_of_formallyUnramified hfin
     ((CommHopfAlgCat.formallyUnramified_iff_formallyUnramified_quotient_kernelHopfIdeal φ).2 hker)
 
 end CommHopfAlgCat.Hom
@@ -102,8 +102,7 @@ theorem IsCentralIsogeny.mono_loopGrassmannianMap_of_isUnit_rankAtStalk (hφ : I
     (hn : ∀ p, Module.rankAtStalk (R := k) (K ⧸ (kernelHopfIdeal φ).toIdeal) p = n) :
     Mono φ.loopGrassmannianMap :=
   have := hφ.algebraEtale_quotient_kernelHopfIdeal_of_isUnit_rankAtStalk hu hn
-  _root_.CommHopfAlgCat.Hom.mono_loopGrassmannianMap_of_formallyUnramified_kernel hφ.finite
-    inferInstance
+  φ.mono_loopGrassmannianMap_of_formallyUnramified_kernel hφ.finite inferInstance
 
 end CommRing
 
@@ -117,14 +116,12 @@ theorem IsCentralIsogeny.mono_loopGrassmannianMap_of_natCast_finrank_ne_zero
     (hn : (Module.finrank k (K ⧸ (kernelHopfIdeal φ).toIdeal) : k) ≠ 0) :
     Mono φ.loopGrassmannianMap :=
   have := hφ.algebraEtale_quotient_kernelHopfIdeal_of_natCast_finrank_ne_zero hn
-  _root_.CommHopfAlgCat.Hom.mono_loopGrassmannianMap_of_formallyUnramified_kernel hφ.finite
-    inferInstance
+  φ.mono_loopGrassmannianMap_of_formallyUnramified_kernel hφ.finite inferInstance
 
 /-- In characteristic zero every isogeny induces a monomorphism of loop Grassmannians. -/
 theorem IsIsogeny.mono_loopGrassmannianMap_of_charZero [CharZero k] (hφ : IsIsogeny φ) :
     Mono φ.loopGrassmannianMap :=
   have := hφ.algebraEtale_quotient_kernelHopfIdeal_of_charZero
-  _root_.CommHopfAlgCat.Hom.mono_loopGrassmannianMap_of_formallyUnramified_kernel hφ.finite
-    inferInstance
+  φ.mono_loopGrassmannianMap_of_formallyUnramified_kernel hφ.finite inferInstance
 
 end TauCeti.CommHopfAlgCat
