@@ -64,6 +64,7 @@ that holds only on it.
   `tendsto_const_div_atTop_nhds_zero_nat`, which gives the limit in `𝓝 0`.
 * `TauCeti.tendsto_nat_floor_mul_add_one_div_atTop`: `(⌊c * n⌋₊ + 1) / n → c` for `0 ≤ c`, with
   the `ℝ≥0∞`-valued form `TauCeti.tendsto_ennreal_nat_floor_mul_add_one_div_atTop`.
+* `TauCeti.tendsto_natFloor_div_mul_nhdsGT_zero`: `⌊t / k⌋₊ k → t` as `k → 0⁺`, for `0 ≤ t`.
 * `TauCeti.forall_lt_and_tendsto_zero_of_le_mul`: a nonnegative sequence with `u 0 < r` that
   contracts by a factor `q < 1` at every term below `r` stays below `r` and tends to `0`.
 
@@ -352,6 +353,15 @@ theorem tendsto_ennreal_nat_floor_mul_add_one_div_atTop {c : ℝ} (hc : 0 ≤ c)
   filter_upwards [eventually_gt_atTop 0] with n hn
   rw [ENNReal.ofReal_div_of_pos (by exact_mod_cast hn), ENNReal.ofReal_natCast,
     ENNReal.ofReal_natCast]
+
+open Topology in
+/-- For `0 ≤ t`, the lower node `⌊t / k⌋₊ k` of the grid of step `k` tends to `t` as `k → 0⁺`:
+it is `⌊t k⁻¹⌋₊ / k⁻¹` with `k⁻¹ → ∞`. -/
+theorem tendsto_natFloor_div_mul_nhdsGT_zero {R : Type*} [TopologicalSpace R] [Field R]
+    [LinearOrder R] [IsStrictOrderedRing R] [OrderTopology R] [FloorRing R] {t : R}
+    (ht : 0 ≤ t) : Tendsto (fun k ↦ (⌊t / k⌋₊ : R) * k) (𝓝[>] 0) (𝓝 t) :=
+  ((tendsto_nat_floor_mul_div_atTop ht).comp tendsto_inv_nhdsGT_zero).congr fun k ↦ by
+    simp only [Function.comp_apply, div_eq_mul_inv, inv_inv]
 
 open Topology in
 /-- **Invariance and decay under a conditional contraction.** Let `u` be a nonnegative real

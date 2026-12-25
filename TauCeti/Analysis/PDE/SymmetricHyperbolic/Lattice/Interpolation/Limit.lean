@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Restriction.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.MetricSpace.ProperSpace
+import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
 
 /-!
@@ -134,14 +135,6 @@ theorem continuousOn_of_tendstoUniformlyOn_timeInterp {E : Type*} [AddCommGroup 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {h k : ι → ℝ} {M : ι → ℕ}
   {v : ι → ℕ → (Fin n → ℤ) → E} {u : ℝ → EuclideanSpace ℝ (Fin n) → E} {T : ℝ}
 
-/-- The lower node `⌊t/k⌋₊ k` of the grid of step `k` tends to `t ≥ 0` as `k → 0⁺`: it is
-`⌊t k⁻¹⌋₊ / k⁻¹` with `k⁻¹ → ∞`. -/
-private theorem tendsto_natFloor_div_mul {t : ℝ} (ht : 0 ≤ t) (hk0 : Tendsto k l (𝓝 0))
-    (hk : ∀ᶠ a in l, 0 < k a) : Tendsto (fun a ↦ (⌊t / k a⌋₊ : ℝ) * k a) l (𝓝 t) :=
-  ((tendsto_nat_floor_mul_div_atTop ht).comp (tendsto_inv_nhdsGT_zero.comp
-    (tendsto_nhdsWithin_iff.2 ⟨hk0, hk⟩))).congr fun a ↦ by
-      simp only [comp_apply, div_eq_mul_inv, inv_inv]
-
 /-- **The limit at lattice points.** If the space-time interpolants converge uniformly on
 `[0, T] × ℝⁿ` to `u`, with eventually nonzero meshes and eventually positive time steps tending
 to `0`, and eventually `T ≤ M k`, then for `t ∈ [0, T]` the values at the lattice points
@@ -158,7 +151,7 @@ theorem tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp
   have hu : ContinuousOn (uncurry u) (Icc 0 T ×ˢ Set.univ) :=
     continuousOn_of_tendstoUniformlyOn_timeInterp hU
   -- The lower time node `⌊t/k⌋₊ k` tends to `t`.
-  have hkt := tendsto_natFloor_div_mul ht.1 hk0 hk
+  have hkt := (tendsto_natFloor_div_mul_nhdsGT_zero ht.1).comp (tendsto_nhdsWithin_iff.2 ⟨hk0, hk⟩)
   have hp : Tendsto (fun a ↦ ((⌊t / k a⌋₊ : ℝ) * k a, gridPoint (h a) (interpIndex (h a) x))) l
       (𝓝[Icc 0 T ×ˢ Set.univ] (t, x)) :=
     tendsto_nhdsWithin_iff.2 ⟨hkt.prodMk_nhds
@@ -195,7 +188,7 @@ private theorem sub_eq_integral_of_nonneg [l.NeBot] (hh : ∀ᶠ a in l, 0 < h a
   have hmem (σ : ℝ) : ((t, x + σ • e) : ℝ × EuclideanSpace ℝ (Fin n)) ∈ Icc 0 T ×ˢ Set.univ :=
     ⟨ht, Set.mem_univ _⟩
   -- The left side is the limit of the increments of the interpolants over `⌊s/h⌋` cells.
-  have hhs := tendsto_natFloor_div_mul hs hh0 hh
+  have hhs := (tendsto_natFloor_div_mul_nhdsGT_zero hs).comp (tendsto_nhdsWithin_iff.2 ⟨hh0, hh⟩)
   have hL := (hU.tendsto_comp (hu _ (hmem s)) (tendsto_nhdsWithin_iff.2
     ⟨(hline.tendsto s).comp hhs, Eventually.of_forall fun _ ↦
       hmem _⟩)).sub (hU.tendsto_at (hmem 0))

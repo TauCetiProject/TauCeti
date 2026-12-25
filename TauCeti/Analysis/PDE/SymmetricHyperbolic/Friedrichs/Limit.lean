@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Basic
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.Scheme
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation.Limit
+import TauCeti.Analysis.Normed.Module.RCLike.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
 import TauCeti.Topology.Instances.Matrix
 
@@ -39,7 +40,7 @@ which tends to `u(t, x) − u(0, x)` (`tendsto_apply_floor_of_tendstoUniformlyOn
 
 public section
 
-open Filter Function Matrix Metric Set
+open Filter Function Matrix Set
 open scoped Topology
 
 namespace TauCeti.SymmetricHyperbolic.LatticeGrid
@@ -52,15 +53,6 @@ variable {S : LinearSystem n N} {F u : ℝ → EuclideanSpace ℝ (Fin n) → Fi
   {w : Fin n → ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ} {μ : ℝ}
   {a : ι → ℕ → Fin n → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ}
   {b : ι → ℕ → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ} {g : ι → ℕ → State n N}
-
-/-- The average of two vectors within `δ` of `w` is within `δ` of `w`, by convexity of the
-ball. -/
-private theorem norm_half_smul_add_sub_lt {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    {d d' w : E} {δ : ℝ} (hd : ‖d - w‖ < δ) (hd' : ‖d' - w‖ < δ) :
-    ‖(1 / 2 : ℝ) • (d + d') - w‖ < δ := by
-  have := convex_ball w δ (mem_ball_iff_norm.2 hd) (mem_ball_iff_norm.2 hd')
-    (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
-  rwa [← smul_add, mem_ball_iff_norm] at this
 
 /-- The estimate of the bracket from the estimates of its terms. -/
 private theorem norm_bracket_sub_lt {μ ε : ℝ} (hμ : 0 < μ) {d d' w : Fin n → Fin N → ℝ}
@@ -150,7 +142,7 @@ private theorem eventually_norm_bracket_sub_lt (hμ : 0 < μ) (hh : ∀ᶠ c in 
     (ζ := fun c m ↦ (1 / 2 : ℝ) • (fwdQuotFun (h c) (Pi.single i 1) (V c m) (interpIndex (h c) x)
       + fwdQuotFun (h c) (Pi.single i 1) (V c m) (interpIndex (h c) x - Pi.single i 1)))
     (fun δ hδ ↦ (((eW i) δ hδ).and ((eW' i) δ hδ)).mono fun c hc m hm ↦
-      norm_half_smul_add_sub_lt (hc.1 m hm) (hc.2 m hm)) hε'
+      one_div (2 : ℝ) ▸ norm_two_inv_smul_add_sub_lt (hc.1 m hm) (hc.2 m hm)) hε'
   have eB := eventually_forall_norm_sub_lt_of_continuousOn (φ := fun s y ζ ↦ S.B s y *ᵥ ζ)
     (ContinuousOn.matrix_mulVec
       (A := fun p : (ℝ × EuclideanSpace ℝ (Fin n)) × (Fin N → ℝ) ↦ S.B p.1.1 p.1.2)
