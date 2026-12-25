@@ -84,6 +84,8 @@ presentation, so the geometric results about `TauCeti.FiniteSlopeData.slopeMulti
   coefficients have finite valuation, every finite slope equals `m` exactly when the leading
   point lies on the line of slope `m` through the trailing point and no coefficient point lies
   below that line.
+* `Polynomial.le_of_mem_newtonSlopes`: if the line of slope `σ` through the trailing point lies
+  on or below every coefficient point, every finite slope is at least `σ`.
 * `Polynomial.nonneg_of_mem_newtonSlopes`: if no coefficient has smaller valuation than the
   trailing coefficient, every finite slope is nonnegative.
 * `Polynomial.newtonSlopes_eq_replicate_of_eisenstein`: an Eisenstein polynomial of degree `d`
@@ -554,29 +556,49 @@ theorem forall_mem_newtonSlopes_eq_iff (htr : v f.trailingCoeff ≠ ⊤)
   · rintro ⟨hlead, hle⟩
     exact forall_mem_newtonSlopes_eq_of_forall_le htr hld hlead hle
 
-/-- If no coefficient of `f` has smaller valuation than the trailing coefficient, every finite
-Newton slope of `f` is nonnegative. -/
-theorem nonneg_of_mem_newtonSlopes (h : ∀ n, v f.trailingCoeff ≤ v (f.coeff n)) {m : ℝ}
-    (hm : m ∈ f.newtonSlopes v) : 0 ≤ m := by
+/-- **Lower bound for the slopes.** If the line of slope `σ` through the trailing point of `f` lies
+on or below every coefficient point, every finite Newton slope of `f` is at least `σ`. -/
+theorem le_of_mem_newtonSlopes {σ : ℝ}
+    (h : ∀ n : ℕ, v f.trailingCoeff + ((σ * ((n : ℝ) - f.natTrailingDegree) : ℝ) : WithTop ℝ) ≤
+      v (f.coeff n)) {m : ℝ} (hm : m ∈ f.newtonSlopes v) : σ ≤ m := by
   obtain ⟨k, hk, rfl⟩ := (mem_newtonSlopes f v).mp hm
   have hk' := mem_finiteEdges.mp hk
   have hak : f.natTrailingDegree ≤ k := le_of_not_gt fun hka =>
     hk'.1 (f.newtonPolygon_eq_top_of_lt_natTrailingDegree v hka)
   have htr : v f.trailingCoeff ≠ ⊤ := fun htr =>
-    hk'.1 (top_le_iff.mp (le_newtonPolygon isConvexSeq_top (fun n => htr.symm.le.trans (h n)) k))
+    hk'.1 (top_le_iff.mp (le_newtonPolygon isConvexSeq_top (fun n => by simpa [htr] using h n) k))
   obtain ⟨c, hc⟩ := WithTop.ne_top_iff_exists.mp htr
-  have hle : v f.trailingCoeff ≤ f.newtonPolygon v (f.natTrailingDegree + 1) := by
-    have hline : (fun n : ℕ => ((c + 0 * n : ℝ) : WithTop ℝ)) ≤ f.newtonPolygon v :=
-      le_newtonPolygon (isConvexSeq_affine c 0) fun n => by simpa [hc] using h n
-    simpa [hc] using hline (f.natTrailingDegree + 1)
+  have hline : (fun n : ℕ => ((c - σ * f.natTrailingDegree + σ * n : ℝ) : WithTop ℝ)) ≤
+      f.newtonPolygon v :=
+    le_newtonPolygon (isConvexSeq_affine _ σ) fun n => by
+      have heq : ((c - σ * f.natTrailingDegree + σ * n : ℝ) : WithTop ℝ) =
+          v f.trailingCoeff + ((σ * ((n : ℝ) - f.natTrailingDegree) : ℝ) : WithTop ℝ) := by
+        rw [← hc, ← WithTop.coe_add]
+        congr 1
+        ring
+      exact heq.trans_le (h n)
+  have hle : ((c + σ : ℝ) : WithTop ℝ) ≤ f.newtonPolygon v (f.natTrailingDegree + 1) := by
+    refine le_of_eq_of_le ?_ (hline (f.natTrailingDegree + 1))
+    congr 1
+    push_cast
+    ring
   have ha : f.newtonPolygon v f.natTrailingDegree ≠ ⊤ := by
     rwa [newtonPolygon_natTrailingDegree]
   have ha1 : f.newtonPolygon v (f.natTrailingDegree + 1) ≠ ⊤ :=
     (f.isConvexSeq_newtonPolygon v).ordConnected.out ha hk'.2 ⟨by omega, by omega⟩
   refine le_trans ?_ ((f.isConvexSeq_newtonPolygon v).monotoneOn
     (mem_finiteEdges.mpr ⟨ha, ha1⟩) hk hak)
-  rw [unitSlope_def, sub_nonneg, newtonPolygon_natTrailingDegree]
-  exact WithTop.untop₀_le_untop₀ ha1 hle
+  obtain ⟨d, hd⟩ := WithTop.ne_top_iff_exists.mp ha1
+  rw [← hd, WithTop.coe_le_coe] at hle
+  rw [unitSlope_def, newtonPolygon_natTrailingDegree, ← hc, ← hd, WithTop.untop₀_coe,
+    WithTop.untop₀_coe]
+  linarith
+
+/-- If no coefficient of `f` has smaller valuation than the trailing coefficient, every finite
+Newton slope of `f` is nonnegative. -/
+theorem nonneg_of_mem_newtonSlopes (h : ∀ n, v f.trailingCoeff ≤ v (f.coeff n)) {m : ℝ}
+    (hm : m ∈ f.newtonSlopes v) : 0 ≤ m :=
+  le_of_mem_newtonSlopes (fun n => by simpa using h n) hm
 
 /-- The line from `(0, 1)` to `(d, 0)` lies on or below every coefficient point of an Eisenstein
 polynomial. -/

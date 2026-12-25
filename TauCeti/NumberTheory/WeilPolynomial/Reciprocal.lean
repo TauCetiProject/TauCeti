@@ -35,6 +35,9 @@ Newton slopes in `TauCeti.NumberTheory.WeilPolynomial.NewtonSlopes`.
 
 ## Main statements
 
+* `Polynomial.Splits.C_coeff_zero_mul_reverse_of_roots_map_div`: a split polynomial with nonzero
+  constant term and roots stable under `α ↦ q / α` satisfies
+  `f(0) * reverse f (T) = lc(f) * f(q T)`.
 * `TauCeti.IsWeilPolynomial.C_coeff_zero_mul_reverse`: every Weil `q`-polynomial satisfies
   `P(0) * reverse P (T) = P(q T)`.
 * `TauCeti.IsWeilSymmetric.reflect_comp_C_mul_X`: for `P` symmetric of genus `g`,
@@ -56,68 +59,72 @@ Newton slopes in `TauCeti.NumberTheory.WeilPolynomial.NewtonSlopes`.
 
 public section
 
+namespace Polynomial
+
+/-- **The functional equation of a split polynomial.** Let `f` split over a field, let `f(0) ≠ 0`
+and let the roots of `f` be stable under `α ↦ q / α`. Then `f(0) * reverse f (T) = lc(f) * f(q T)`,
+where `lc(f)` is the leading coefficient. -/
+theorem Splits.C_coeff_zero_mul_reverse_of_roots_map_div {K : Type*} [Field K] {f : K[X]}
+    (hf : f.Splits) {q : K} (h0 : f.coeff 0 ≠ 0) (h : f.roots.map (q / ·) = f.roots) :
+    C (f.coeff 0) * f.reverse = C f.leadingCoeff * f.comp (C q * X) := by
+  have hrev : f.reverse = C f.leadingCoeff * (f.roots.map fun α => 1 - C α * X).prod := by
+    conv_lhs => rw [hf.eq_prod_roots]
+    rw [reverse_mul_of_domain, reverse_C,
+      reverse_multiset_prod_of_monic (by simp [monic_X_sub_C]), Multiset.map_map]
+    exact congrArg _ (congrArg _ (Multiset.map_congr rfl fun α _ => by
+      simpa using reverse_X_sub_C_pow α 1))
+  rw [hrev]
+  rcases eq_or_ne q 0 with rfl | -
+  · -- a polynomial with `f(0) ≠ 0` and roots stable under `α ↦ 0` has no root
+    have hroots : f.roots = 0 := by
+      refine Multiset.eq_zero_of_forall_notMem fun α hα => h0 ?_
+      have hα0 := hα
+      rw [← h] at hα0
+      obtain ⟨β, -, hβ⟩ := Multiset.mem_map.1 hα0
+      rw [zero_div] at hβ
+      subst hβ
+      rw [coeff_zero_eq_eval_zero]
+      exact (mem_roots'.1 hα).2
+    rw [hroots, Multiset.map_zero, Multiset.prod_zero, mul_one, C_0, zero_mul, comp_zero,
+      mul_comm, coeff_zero_eq_eval_zero]
+  have hfac := hf.eq_C_mul_prod_roots_of_coeff_zero_ne_zero h0
+  have hcomp : f.comp (C q * X) =
+      C (f.coeff 0) * (f.roots.map fun α => 1 - C α * X).prod := by
+    conv_lhs => arg 1; rw [hfac]
+    conv_rhs => rw [← h]
+    rw [mul_comp, C_comp, multiset_prod_comp, Multiset.map_map, Multiset.map_map]
+    refine congrArg _ (congrArg _ (Multiset.map_congr rfl fun α _ => ?_))
+    simp only [Function.comp_apply, sub_comp, one_comp, mul_comp, C_comp, X_comp]
+    rw [div_eq_inv_mul, C_mul, mul_assoc]
+  rw [hcomp]
+  ring
+
+end Polynomial
+
 namespace TauCeti
 
 open Polynomial
 
 variable {q g : ℕ} {P : ℤ[X]}
 
-/-- **The functional equation from the stability of the roots.** Let `K` be algebraically closed of
+/-- **The functional equation from the stability of the roots.** Let `P` split over a field `K` of
 characteristic zero. If `P(0) ≠ 0` and the roots of `P` in `K` are stable under `α ↦ q / α`,
 then `P(0) * reverse P (T) = lc(P) * P(q T)`, where `lc(P)` is the leading coefficient. -/
-theorem C_coeff_zero_mul_reverse_of_aroots_map_div {K : Type*} [Field K] [IsAlgClosed K]
-    [CharZero K] (hP0 : P.coeff 0 ≠ 0)
+theorem C_coeff_zero_mul_reverse_of_aroots_map_div {K : Type*} [Field K] [CharZero K]
+    (hs : (P.map (algebraMap ℤ K)).Splits) (hP0 : P.coeff 0 ≠ 0)
     (hP : (P.aroots K).map ((q : K) / ·) = P.aroots K) :
     C (P.coeff 0) * P.reverse = C P.leadingCoeff * P.comp ((q : ℤ[X]) * X) := by
   have hne : P ≠ 0 := by
     rintro rfl
     simp at hP0
-  apply map_injective (Int.castRingHom K) Int.cast_injective
-  set f := P.map (Int.castRingHom K) with hf
-  have h0 : f.coeff 0 ≠ 0 := by simpa [hf, coeff_map] using hP0
-  have hstable : f.roots.map ((q : K) / ·) = f.roots := by
-    simpa only [aroots_def, algebraMap_int_eq, ← hf] using hP
-  have hlc : f.leadingCoeff = P.leadingCoeff := by
-    rw [hf, leadingCoeff_map_of_injective Int.cast_injective, eq_intCast]
-  have hleft : (C (P.coeff 0) * P.reverse).map (Int.castRingHom K) =
-      C (f.coeff 0) * f.reverse := by
-    rw [Polynomial.map_mul, map_C, hf, coeff_map, reverse_map_of_leadingCoeff_ne_zero _
-      ((map_ne_zero_iff _ Int.cast_injective).2 (leadingCoeff_ne_zero.2 hne))]
-  have hright : (C P.leadingCoeff * P.comp ((q : ℤ[X]) * X)).map (Int.castRingHom K) =
-      C f.leadingCoeff * f.comp ((q : K[X]) * X) := by
-    rw [Polynomial.map_mul, map_C, map_comp, Polynomial.map_mul, Polynomial.map_natCast, map_X,
-      hlc, eq_intCast]
-  have hrev : f.reverse = C f.leadingCoeff * (f.roots.map fun α => 1 - C α * X).prod := by
-    conv_lhs => rw [(IsAlgClosed.splits f).eq_prod_roots]
-    rw [reverse_mul_of_domain, reverse_C,
-      reverse_multiset_prod_of_monic (by simp [monic_X_sub_C]), Multiset.map_map]
-    exact congrArg _ (congrArg _ (Multiset.map_congr rfl fun α _ => by
-      simpa using reverse_X_sub_C_pow α 1))
-  rw [hleft, hright, hrev]
-  rcases Nat.eq_zero_or_pos q with rfl | -
-  · -- a polynomial with `P(0) ≠ 0` and roots stable under `α ↦ 0` has no root
-    have hroots : f.roots = 0 := by
-      refine Multiset.eq_zero_of_forall_notMem fun α hα => h0 ?_
-      rw [← hstable] at hα
-      obtain ⟨β, hβ, -⟩ := Multiset.mem_map.1 hα
-      have h : (0 : K) ∈ f.roots := by
-        rw [← hstable]
-        exact Multiset.mem_map.2 ⟨β, hβ, by simp⟩
-      rw [coeff_zero_eq_eval_zero]
-      exact (mem_roots'.1 h).2
-    rw [hroots, Multiset.map_zero, Multiset.prod_zero, mul_one, Nat.cast_zero, zero_mul, comp_zero,
-      mul_comm, coeff_zero_eq_eval_zero]
-  have hfac := (IsAlgClosed.splits f).eq_C_mul_prod_roots_of_coeff_zero_ne_zero h0
-  have hcomp : f.comp ((q : K[X]) * X) =
-      C (f.coeff 0) * (f.roots.map fun α => 1 - C α * X).prod := by
-    conv_lhs => arg 1; rw [hfac]
-    conv_rhs => rw [← hstable]
-    rw [mul_comp, C_comp, multiset_prod_comp, Multiset.map_map, Multiset.map_map]
-    refine congrArg _ (congrArg _ (Multiset.map_congr rfl fun α _ => ?_))
-    simp only [Function.comp_apply, sub_comp, one_comp, mul_comp, C_comp, X_comp]
-    rw [div_eq_inv_mul, C_mul, map_natCast, mul_assoc]
-  rw [hcomp]
-  ring
+  have hinj := RingHom.injective_int (algebraMap ℤ K)
+  apply map_injective (algebraMap ℤ K) hinj
+  have h := hs.C_coeff_zero_mul_reverse_of_roots_map_div (q := (q : K))
+    (by rwa [coeff_map, map_ne_zero_iff _ hinj]) (by simpa only [aroots_def] using hP)
+  rw [coeff_map, leadingCoeff_map_of_injective hinj, reverse_map_of_leadingCoeff_ne_zero _
+    ((map_ne_zero_iff _ hinj).2 (leadingCoeff_ne_zero.2 hne))] at h
+  simpa only [Polynomial.map_mul, map_C, map_comp, Polynomial.map_natCast, map_X, map_natCast]
+    using h
 
 /-- The functional equation of a Weil `q`-polynomial up to the constant term:
 `P(0) * reverse P (T) = P(q T)`. It needs no parity or symmetry hypothesis, so it also holds for
@@ -127,8 +134,8 @@ theorem IsWeilPolynomial.C_coeff_zero_mul_reverse (hP : IsWeilPolynomial q P) :
   rcases Nat.eq_zero_or_pos q with rfl | hq
   · obtain ⟨n, rfl⟩ := isWeilPolynomial_zero_iff_exists_eq_X_pow.1 hP
     rcases n with - | n <;> simp [coeff_X_pow]
-  rw [C_coeff_zero_mul_reverse_of_aroots_map_div (hP.coeff_zero_ne_zero hq.ne') hP.aroots_map_div,
-    hP.monic.leadingCoeff, C_1, one_mul]
+  rw [C_coeff_zero_mul_reverse_of_aroots_map_div (IsAlgClosed.splits _)
+    (hP.coeff_zero_ne_zero hq.ne') hP.aroots_map_div, hP.monic.leadingCoeff, C_1, one_mul]
 
 /-- **The functional equation as a reflection.** For `P` symmetric of genus `g`, the reflection
 `(P(q T)).reflect (2 g)` is `q ^ g * P(T)`, that is, `T ^ (2 g) * P(q / T) = q ^ g * P(T)`. Unlike
