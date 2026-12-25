@@ -28,9 +28,10 @@ open sets, this is the defining property of a space of homogeneous type.
 * `TauCeti.IsDoubling.measure_ball_le_mul_div_rpow_logb_mul`: the growth bound
   `μ(B(x, R)) ≤ D (R / r) ^ (log₂ D) μ(B(x, r))` for `0 < r ≤ R`.
 * `TauCeti.IsDoubling.measure_ball_ne_top`: a locally finite doubling measure is finite on balls.
-* `TauCeti.IsDoubling.encard_le_of_ball_subset_of_subset_ball`: **packing bound**. If the sets
-  `E i`, `i ∈ S`, are measurable, pairwise disjoint and contained in `ball x A`, and each contains
-  `ball (f i) ρ` for a point `f i` of `closedBall x R`, then `S` has at most
+* `TauCeti.IsDoubling.encard_le_of_ball_subset_of_subset_ball`: **packing bound**. If `μ` is
+  doubling, locally finite and positive on nonempty open sets, the sets `E i`, `i ∈ S`, are
+  measurable, pairwise disjoint and contained in `ball x A`, and each contains `ball (f i) ρ` for a
+  point `f i` of `closedBall x R`, where `0 < ρ ≤ A + R`, then `S` has at most
   `D ((A + R) / ρ) ^ (log₂ D)` elements.
 * `TauCeti.IsDoubling.encard_le_of_le_dist_of_subset_closedBall`: **metric doubling**. If open sets
   are measurable and `μ` is doubling, locally finite and positive on nonempty open sets, then points

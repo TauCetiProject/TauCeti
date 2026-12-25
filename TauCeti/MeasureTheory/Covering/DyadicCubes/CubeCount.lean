@@ -16,6 +16,10 @@ finite measure that is positive on nonempty open sets and doubling. For a ball `
 level `k`, the level-`k` cubes meeting `B(x, r)` are pairwise disjoint and lie in a ball about
 `x`, and each contains a ball of radius `c₀ δ ^ k`.
 
+When `r ≤ δ ^ k`, the number of level-`k` cubes meeting `B(x, r)` is bounded by a constant `N(D)`
+depending only on `D`, `c₀` and `C₀`. This is what lets a sum over the cubes meeting a ball be
+controlled by a fixed number of terms.
+
 ## Main results
 
 * `TauCeti.DyadicSystem.encard_setOfPred_cube_inter_ball_nonempty_le`: their number is at most
@@ -40,27 +44,6 @@ namespace TauCeti.DyadicSystem
 
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X}
 variable (𝒟 : DyadicSystem X μ) {D : ℝ≥0}
-
-/-- The centre of a level-`k` cube meeting `B(x, r)` lies in the closed ball of radius
-`r + C₀ δ ^ k` about `x`. -/
-private theorem mem_closedBall_of_cube_inter_ball_nonempty {x : X} {r : ℝ} {k : ℤ}
-    {z : 𝒟.centers k} (hz : (𝒟.cube k z ∩ ball x r).Nonempty) :
-    z.val ∈ closedBall x (r + 𝒟.C₀ * 𝒟.δ ^ k) :=
-  mem_closedBall.2 (add_comm r _ ▸ dist_lt_add_of_nonempty_ball_inter_ball
-    (hz.mono (inter_subset_inter (𝒟.cube_subset_ball k z) Subset.rfl))).le
-
-/-- A level-`k` cube meeting `B(x, r)` lies in the ball of radius
-`c₀ δ ^ k + 3 (r + C₀ δ ^ k)` about `x`. -/
-private theorem cube_subset_ball_of_cube_inter_ball_nonempty {x : X} {r : ℝ} {k : ℤ}
-    {z : 𝒟.centers k} (hz : (𝒟.cube k z ∩ ball x r).Nonempty) :
-    𝒟.cube k z ⊆ ball x (𝒟.c₀ * 𝒟.δ ^ k + 3 * (r + 𝒟.C₀ * 𝒟.δ ^ k)) := by
-  obtain ⟨y, hyc, hyb⟩ := hz
-  have hyx : dist y x < r := mem_ball.1 hyb
-  have hr : 0 < r := dist_nonneg.trans_lt hyx
-  have hc : 0 < 𝒟.c₀ * 𝒟.δ ^ k := mul_pos 𝒟.c₀_pos (𝒟.δ_zpow_pos k)
-  have hC : 0 < 𝒟.C₀ * 𝒟.δ ^ k := mul_pos 𝒟.C₀_pos (𝒟.δ_zpow_pos k)
-  refine (𝒟.cube_subset_ball_of_mem hyc).trans (ball_subset_ball' ?_)
-  linarith
 
 /-- **Bounded number of cubes meeting a ball.** Let `𝒟` be a dyadic system and `ν` a locally
 finite measure that is positive on nonempty open sets and doubling with constant `D`. Then the
@@ -88,7 +71,13 @@ theorem encard_setOfPred_cube_inter_ball_nonempty_le
     (E := 𝒟.cube k) (S := S) (A := ρ + 3 * R) hρ (by linarith)
     ((𝒟.pairwiseDisjoint_cube k).set_pairwise S) (fun z _ ↦ 𝒟.measurableSet_cube k z)
     (fun z _ ↦ 𝒟.ball_subset_cube k z)
-    (fun _ hz ↦ 𝒟.cube_subset_ball_of_cube_inter_ball_nonempty hz)
+    (fun _ hz ↦ by
+      obtain ⟨y, -, hyb⟩ := hz
+      have hr : 0 < r := dist_nonneg.trans_lt (mem_ball.1 hyb)
+      have hc : 0 < 𝒟.c₀ * 𝒟.δ ^ k := mul_pos 𝒟.c₀_pos (𝒟.δ_zpow_pos k)
+      have hC : 0 < 𝒟.C₀ * 𝒟.δ ^ k := mul_pos 𝒟.C₀_pos (𝒟.δ_zpow_pos k)
+      refine (𝒟.cube_subset_ball_of_inter_ball_nonempty hz).trans (ball_subset_ball ?_)
+      linarith)
     (fun _ hz ↦ 𝒟.mem_closedBall_of_cube_inter_ball_nonempty hz)
   rwa [hratio] at h
 
