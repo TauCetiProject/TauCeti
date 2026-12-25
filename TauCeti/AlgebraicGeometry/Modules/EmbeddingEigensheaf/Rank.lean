@@ -93,6 +93,7 @@ section Sections
 eigensheaves `M(σ)`, through the projections `M ⟶ M(σ)`. -/
 def sectionsEmbeddingEquiv (U : S.Opens) :
     Γ(M, U) ≃ₗ[Γ(S, U)] ∀ σ, Γ(embeddingEigensheaf hK hd act σ, U) :=
+  -- The point of `embeddingEigensheafBicone` is `M` by definition (`embeddingEigensheafBicone_pt`).
   sectionsLinearEquivPi (embeddingEigensheafBiconeIsBilimit hK hd act) U
 
 @[simp]
@@ -121,6 +122,8 @@ theorem embeddingEigensheafπ_app_sectionsTensorAction (σ : L →+* K) (U : S.O
     simp only [Hom.comp_app, ConcreteCategory.comp_apply, globalSectionsSmul_app] at h
     rw [sectionsTensorAction_tmul_apply, Hom.app_smul, h, embeddingEval_tmul, mul_smul,
       embeddingRingHom_apply_eq_map_embeddingGlobalSection]
+    -- `smul_apply` evaluates the underlying additive map, which is by definition the evaluation of
+    -- the morphism of `Ab` in the goal.
     exact congrArg (s • ·) (Scheme.Modules.smul_apply _ _)
   | add s t hs ht => rw [map_add, LinearMap.add_apply, map_add, hs, ht, map_add, add_smul]
 
@@ -165,6 +168,7 @@ theorem embeddingEigenRank_def :
 /-- **The ranks of the embedding eigensheaves add up to the rank of `M`.** -/
 theorem sum_embeddingEigenRank_apply (x : S) :
     ∑ τ, embeddingEigenRank hK hd act hM τ x = FiniteLocallyFreeSheaf.rank ⟨M, hM⟩ x :=
+  -- `Iso.refl M` is an isomorphism to the point of the bicone, which is `M` by definition.
   (FiniteLocallyFreeSheaf.rank_apply_eq_sum_of_isBilimit
     (E := fun τ ↦ ⟨embeddingEigensheaf hK hd act τ,
       isFiniteLocallyFree_embeddingEigensheaf hK hd act τ hM⟩)

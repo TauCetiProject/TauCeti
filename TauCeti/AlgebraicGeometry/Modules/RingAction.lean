@@ -120,6 +120,8 @@ theorem tensorToEnd_app_apply [Ring R] (act : R →+* End M) (U : S.Opens) (t : 
     rw [tensorToEnd_tmul_asHom, Hom.comp_app, ConcreteCategory.comp_apply, globalSectionsSmul_app,
       Algebra.TensorProduct.map_tmul, sectionsTensorAction_tmul_apply, RingHom.toIntAlgHom_apply,
       AlgHom.id_apply]
+    -- `smul_apply` evaluates the underlying additive map, which is by definition the evaluation of
+    -- the morphism of `Ab` in the goal.
     exact M.smul_apply _ _
   | add s t hs ht =>
     rw [map_add, map_add, map_add, End.add_asHom, LinearMap.add_apply, ← hs, ← ht, Hom.add_app,

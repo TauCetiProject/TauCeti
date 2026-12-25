@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Products
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 /-!
@@ -48,7 +49,7 @@ theorem rank_apply_eq_sum_of_isBilimit {E : ι → FiniteLocallyFreeSheaf X}
         (F.rankAtStalk_sections_primeIdealOf hU ⟨x, hxU⟩).symm
     _ = Module.rankAtStalk (∀ i, Γ((E i).obj, U)) (hU.primeIdealOf ⟨x, hxU⟩) :=
         congrFun (Module.rankAtStalk_eq_of_equiv
-          (((Scheme.Modules.sectionsFunctor U).mapIso e).toLinearEquiv.trans
+          ((Scheme.Modules.sectionsLinearEquiv e U).trans
             (Scheme.Modules.sectionsLinearEquivPi hb U))) _
     _ = ∑ i, (E i).rank x := by
         rw [Module.rankAtStalk_pi, finsum_eq_sum_of_fintype]

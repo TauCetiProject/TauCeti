@@ -101,11 +101,15 @@ lemma freeSectionsπ_freeSectionsι_of_ne {i j : I} (h : i ≠ j) (r : Γ(X, U))
 a section goes to its coordinates, and a family `v` to `∑ i, ι_i (v i)`. It is the case of the
 biproduct `freeBicone` of `AlgebraicGeometry.Scheme.Modules.sectionsLinearEquivPi`. -/
 def freeSectionsLinearEquiv : Γ((free X I).obj, U) ≃ₗ[Γ(X, U)] (I → Γ(X, U)) :=
+  -- `sectionsLinearEquivPi` is stated for the sections of the point of `freeBicone X I` and of its
+  -- summands `𝟙_ X.Modules`. The point is `(free X I).obj` by definition, and the sections of
+  -- `𝟙_ X.Modules` over `U`, with their module structure, are `Γ(X, U)` by definition.
   sectionsLinearEquivPi (isBilimitFreeBicone X I) U
 
 @[simp]
 lemma freeSectionsLinearEquiv_apply (s : Γ((free X I).obj, U)) (i : I) :
     freeSectionsLinearEquiv I U s i = freeSectionsπ I U i s :=
+  -- The sections are identified by definition as in `freeSectionsLinearEquiv`.
   (sectionsLinearEquivPi_apply (isBilimitFreeBicone X I) U s i).trans
     (sectionsFunctor_map_hom_apply U _ s).symm
 
@@ -120,6 +124,7 @@ lemma freeSectionsLinearEquiv_freeSectionsι [DecidableEq I] (i : I) (r : Γ(X, 
 
 lemma freeSectionsLinearEquiv_symm_apply (v : I → Γ(X, U)) :
     (freeSectionsLinearEquiv I U).symm v = ∑ i, freeSectionsι I U i (v i) :=
+  -- The sections are identified by definition as in `freeSectionsLinearEquiv`.
   (sectionsLinearEquivPi_symm_apply (isBilimitFreeBicone X I) U v).trans
     (Finset.sum_congr rfl fun _ _ ↦ (sectionsFunctor_map_hom_apply U _ _).symm)
 
