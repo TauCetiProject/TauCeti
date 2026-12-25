@@ -366,6 +366,12 @@ theorem PlaneTree.exists_contour_getD_eq_iff [Nonempty α] {n : ℕ} {S : ℕ �
       fun k hk ↦ ?_⟩
     rw [hcontour, hp, hS k hk]
 
+/-- The sum of `m + 1` steps is the sum of the first `m` steps plus the last step. -/
+private theorem sum_eq_sum_filter_val_lt_add_last {m : ℕ} (v : Fin (m + 1) → ℤ) :
+    ∑ i, v i = ∑ i with i.val < m, v i + v (Fin.last m) := by
+  have h := Fin.sum_filter_val_lt_succ v (Nat.lt_succ_self m)
+  rwa [Finset.filter_true_of_mem fun i _ ↦ i.isLt] at h
+
 /-- A walk with steps `1` and `-1` that is nonnegative before the time `2 * n + 1` and at `-1` at
 this time is at `0` at the time `2 * n`, and its last step is `-1`. -/
 private theorem sum_filter_val_lt_eq_zero_and_last {n : ℕ} {v : Fin (2 * n + 1) → ℤ}
@@ -373,8 +379,7 @@ private theorem sum_filter_val_lt_eq_zero_and_last {n : ℕ} {v : Fin (2 * n + 1
     (hend : ∑ i, v i = -1) : ∑ i with i.val < 2 * n, v i = 0 ∧ v (Fin.last _) = -1 := by
   have h0 := hnonneg (2 * n) (Nat.lt_succ_self _)
   have h1 := Int.isUnit_iff.1 (hunit (Fin.last _))
-  have hsum : ∑ i, v i = ∑ i with i.val < 2 * n, v i + v (Fin.last _) := by
-    simp [Fin.sum_univ_castSucc, Finset.sum_filter]
+  rw [sum_eq_sum_filter_val_lt_add_last] at hend
   omega
 
 /-- **Contours of plane trees and their steps.** Send a vector of `2 * n + 1` steps to its partial
@@ -425,9 +430,7 @@ theorem PlaneTree.bijOn_sum_image_contour [Nonempty α] (n : ℕ) :
       · simp [hv, hi]
     · rw [hpath k (Nat.le_of_lt_succ hk)]
       exact hnonneg k (Nat.le_of_lt_succ hk)
-    · have hsum : ∑ i, v i = ∑ i with i.val < 2 * n, v i + v (Fin.last _) := by
-        simp [Fin.sum_univ_castSucc, Finset.sum_filter]
-      rw [hsum, hpath _ le_rfl, hend]
+    · rw [sum_eq_sum_filter_val_lt_add_last, hpath _ le_rfl, hend]
       simp [hv]
 
 end TauCeti

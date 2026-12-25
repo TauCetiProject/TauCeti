@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Tree.Plane.Weight
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 public import Mathlib.Probability.UniformOn
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Simply generated plane trees
@@ -207,15 +208,12 @@ theorem simplyGeneratedLaw_one_eq_uniformOn (n : ℕ) :
   have hle : {t : PlaneTree Unit | t.size ≤ n}.Finite := Set.finite_coe_iff.1 (finite_size_le n)
   have hfin : {t : PlaneTree Unit | t.size = n}.Finite := hle.subset fun _ ht ↦ Eq.le ht
   refine Measure.ext_of_singleton fun t ↦ ?_
-  rw [uniformOn, cond_apply hfin.measurableSet]
+  rw [← hfin.coe_toFinset, Finset.uniformOn_coe_finset_apply_singleton]
   by_cases ht : t.size = n
-  · have hcount : Measure.count {t : PlaneTree Unit | t.size = n} = (catalan (n - 1) : ℝ≥0∞) := by
-      rw [Measure.count_apply hfin.measurableSet, ← hfin.cast_ncard_eq, ENat.toENNReal_coe,
-        ← Nat.card_coe_set_eq]
-      exact congrArg _ (card_planeTree_size (ht ▸ t.size_pos))
-    rw [simplyGeneratedLaw_one_singleton t ht, hcount, Set.inter_singleton_of_mem ht,
-      Measure.count_singleton, mul_one]
-  · rw [simplyGeneratedLaw_singleton, ite_eq_right ht, Set.inter_singleton_of_notMem ht]
-    simp
+  · have hcard : hfin.toFinset.card = catalan (n - 1) := by
+      rw [← Set.ncard_eq_toFinset_card _ hfin, ← Nat.card_coe_set_eq]
+      exact card_planeTree_size (ht ▸ t.size_pos)
+    rw [simplyGeneratedLaw_one_singleton t ht, ite_eq_left (hfin.mem_toFinset.2 ht), hcard]
+  · rw [simplyGeneratedLaw_singleton, ite_eq_right ht, ite_eq_right (mt hfin.mem_toFinset.1 ht)]
 
 end TauCeti.PlaneTree

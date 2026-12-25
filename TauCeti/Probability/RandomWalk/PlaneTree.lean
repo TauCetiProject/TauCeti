@@ -85,8 +85,7 @@ theorem IsSimpleRandomWalk.hasLaw_partialSum_cond_firstPassage (h : IsSimpleRand
       {t | t.size = n + 1} := fun t (ht : t.size = n + 1) u hu htu ↦
     PlaneTree.eq_of_contour_getD_eq (ht.trans hu.symm) fun k hk ↦
       Nat.cast_injective (congrFun htu ⟨k, by omega⟩)
-  have hlaw := (hasLaw_map (X := fun (v : Fin (2 * n + 1) → ℤ) (j : Fin (2 * n + 1)) ↦
-    ∑ i with i.val < j.val, v i) Measurable.of_discrete.aemeasurable).comp hsteps
+  have hlaw := hsteps.fun_comp_uniformOn fun v (j : Fin (2 * n + 1)) ↦ ∑ i with i.val < j.val, v i
   rw [(PlaneTree.bijOn_sum_image_contour (α := Unit) n).map_uniformOn,
     ← hinj.bijOn_image.map_uniformOn] at hlaw
   exact hlaw.congr (.of_forall fun ω ↦ funext fun j ↦ partialSum_eq_sum_fin ξ j.isLt.le ω)
