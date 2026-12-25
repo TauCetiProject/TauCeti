@@ -304,6 +304,7 @@ theorem leftDualEquiv_unitLeftDualIsoDual_inv_apply (M : FiniteHopfModuleCat k H
 
 /-- For the pivotal structure given by `g`, the canonical identification `ᘁM ≅ Mᘁ` of the two
 duals is `unitLeftDualIsoDual`. -/
+@[simp]
 theorem leftDualIsoRightDual_pivotalCategory (hg₁ : IsGroupLikeElem k (g : H))
     (M : FiniteHopfModuleCat k H) :
     letI := rigidCategory (HopfAlgebra.antipode_bijective_of_antipode_antipode hg)

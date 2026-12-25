@@ -67,6 +67,7 @@ def hopfLeftDualEquiv (hq : IsGenericQuantumParameter q) :
 
 /-- The left self-duality is compatible with the pivot: composed with the pivotal comparison it is
 the right self-duality `hopfDualEquiv`. -/
+@[simp]
 theorem unitLeftDualEquivDual_hopfLeftDualEquiv (hq : IsGenericQuantumParameter q)
     (v : LadderModule q m ε) :
     unitLeftDualEquivDual ℂ (UqSl2 q) _ (antipode_bijective q) (kUnit q)⁻¹
