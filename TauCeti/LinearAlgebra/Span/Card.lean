@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import Mathlib.FieldTheory.Finiteness
-import Mathlib.RingTheory.LittleWedderburn
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Submodule
 import TauCeti.LinearAlgebra.Submodule.Basic
 
@@ -52,7 +51,6 @@ theorem natCard_nonempty_span_eq_top (K V : Type*) [DivisionRing K] [Finite K]
         (-1) ^ (finrank K V - k) * (Nat.card K : ℤ) ^ (finrank K V - k).choose 2 *
           (2 ^ Nat.card K ^ k - 1) := by
   classical
-  let : Field K := littleWedderburn K
   have : Finite V := Module.finite_of_finite K
   have := Fintype.ofFinite V
   have := Fintype.ofFinite (Submodule K V)

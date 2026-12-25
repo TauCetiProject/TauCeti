@@ -10,10 +10,8 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.LinearAlgebra.Projection
-import Mathlib.RingTheory.SimpleModule.Rank
 import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
@@ -32,10 +30,10 @@ tuples spanning a given subspace `W` are exactly the linearly independent `k`-tu
 (`Submodule.linearIndependentSpanEqEquiv`). The count follows from the product formula
 `TauCeti.gaussianBinomial_mul_prod_pow_sub_pow`.
 
-A `k`-dimensional subspace `p` of an `n`-dimensional vector space over a field with `q` elements
-has `q ^ (k (n - k))` complements. The complements correspond to the projections onto `p`
-(`Submodule.isComplEquivProj`), and these form a coset of the space of linear maps to `p` that
-vanish on `p`, which has dimension `k (n - k)`.
+A `k`-dimensional subspace `p` of an `n`-dimensional vector space over a division ring with `q`
+elements has `q ^ (k (n - k))` complements. The complements correspond to the projections onto `p`
+(`Submodule.isComplEquivProj`), and these correspond to the linear maps to `p` from a fixed
+complement of `p`, which has dimension `n - k`.
 
 ## Main results
 
@@ -127,8 +125,7 @@ theorem sum_submodule_apply_finrank {K V M : Type*} [DivisionRing K] [AddCommGro
       rw [Fintype.sum_subsingleton _ ⊥]
       simp [finrank_zero_of_subsingleton (R := K) (M := V)]
     · have h1 : finrank K V = 1 := (finrank_eq_one_iff_of_ne_zero v hv0).2 hv
-      have : IsSimpleOrder (Submodule K V) :=
-        (isSimpleModule_iff _ _).1 (isSimpleModule_iff_finrank_eq_one.2 h1)
+      have : IsSimpleOrder (Submodule K V) := is_simple_module_of_finrank_eq_one (K := K) h1
       rw [Fintype.sum_eq_add ⊥ ⊤ bot_ne_top fun U hU ↦
         ((eq_bot_or_eq_top U).elim hU.1 hU.2).elim]
       simp [h1, sum_range_succ]
@@ -174,33 +171,25 @@ end TauCeti
 
 namespace Submodule
 
-variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E] [FiniteDimensional K E]
+variable {K E : Type*} [DivisionRing K] [AddCommGroup E] [Module K E] [FiniteDimensional K E]
 
-/-- **The number of complements of a subspace.** Over a field with `q` elements, a subspace `p`
-of a finite-dimensional space `E` has `q ^ (dim p (dim E - dim p))` complements. Over an infinite
-field `Nat.card K = 0`, and both sides vanish unless `p` is `⊥` or `⊤`. -/
+/-- **The number of complements of a subspace.** Over a division ring with `q` elements, a subspace
+`p` of a finite-dimensional space `E` has `q ^ (dim p (dim E - dim p))` complements. Over an
+infinite division ring `Nat.card K = 0`, and both sides vanish unless `p` is `⊥` or `⊤`. -/
 theorem natCard_isCompl (p : Submodule K E) :
     Nat.card {q : Submodule K E // IsCompl p q} =
       Nat.card K ^ (finrank K p * (finrank K E - finrank K p)) := by
   obtain ⟨q₀, hq₀⟩ := p.exists_isCompl
-  set f₀ := p.projectionOnto q₀ hq₀
-  have hf₀ (x : p) : f₀ x = x := projectionOnto_apply_left hq₀ x
-  -- restriction of maps `E → p` to `p`
-  set r : (E →ₗ[K] p) →ₗ[K] p →ₗ[K] p := LinearMap.lcomp K p p.subtype
-  have hr : Function.Surjective r := fun g ↦ ⟨g ∘ₗ f₀, by ext x; simp [r, hf₀]⟩
-  -- the projections onto `p` form the coset `f₀ + ker r`
-  let e : {f : E →ₗ[K] p // ∀ x : p, f x = x} ≃ LinearMap.ker r :=
-    { toFun f := ⟨f - f₀, by ext x; simp [r, f.property x, hf₀]⟩
-      invFun g := ⟨g + f₀, fun x ↦ by
-        have hg : (g : E →ₗ[K] p) x = 0 := LinearMap.congr_fun (LinearMap.mem_ker.mp g.property) x
-        simp [hg, hf₀]⟩
-      left_inv f := by ext; simp
+  -- a projection onto `p` is determined by its restriction to `q₀`, which is arbitrary
+  let e : {f : E →ₗ[K] p // ∀ x : p, f x = x} ≃ (q₀ →ₗ[K] p) :=
+    { toFun f := f.val.domRestrict q₀
+      invFun g := ⟨LinearMap.ofIsCompl hq₀ .id g, fun x ↦ by simp⟩
+      left_inv f := Subtype.ext (LinearMap.ofIsCompl_eq hq₀ (by simp [f.property]) (by simp))
       right_inv g := by ext; simp }
-  have hrank := LinearMap.finrank_range_add_finrank_ker r
-  rw [LinearMap.range_eq_top.mpr hr, finrank_top, finrank_linearMap, finrank_linearMap] at hrank
-  rw [Nat.card_congr (p.isComplEquivProj.trans e), Module.natCard_eq_pow_finrank (K := K),
-    Nat.mul_sub, mul_comm (finrank K p) (finrank K E)]
-  congr 1
-  omega
+  have hcard : Nat.card (q₀ →ₗ[K] p) = Nat.card K ^ (finrank K p * finrank K q₀) := by
+    rw [Nat.card_congr ((finBasis K q₀).constr ℕ).symm.toEquiv, Nat.card_fun, Nat.card_fin,
+      Module.natCard_eq_pow_finrank (K := K), pow_mul]
+  rw [Nat.card_congr (p.isComplEquivProj.trans e), hcard, ← finrank_add_eq_of_isCompl hq₀,
+    Nat.add_sub_cancel_left]
 
 end Submodule

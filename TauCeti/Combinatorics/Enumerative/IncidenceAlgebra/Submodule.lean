@@ -19,7 +19,7 @@ import TauCeti.Order.Interval.Finset.Basic
 /-!
 # The Möbius function of the lattice of subspaces
 
-Let `K` be a field with `q` elements. In the lattice of subspaces of a `K`-vector space, an
+Let `K` be a division ring with `q` elements. In the lattice of subspaces of a `K`-vector space, an
 interval `[W, W']` with `W' / W` of dimension `m` has Möbius value
 `μ(W, W') = (-1) ^ m * q ^ (m choose 2)`; this is the `q`-analogue of the Möbius function
 `(-1) ^ m` of a boolean algebra.
@@ -36,8 +36,8 @@ are exactly the complements of the line `K ∙ v`, and there are `q ^ (m - 1)` o
 
 The statements only ask for a locally finite order on the lattice in question, and for finitely many
 subspaces where they sum over all of them. A locally finite order forces the dimension to be
-finite, and over an infinite field it exists only in dimension at most `1`, where the formulas hold
-with `q = Nat.card K = 0`.
+finite, and over an infinite division ring it exists only in dimension at most `1`, where the
+formulas hold with `q = Nat.card K = 0`.
 
 ## Main results
 
@@ -81,11 +81,12 @@ theorem mu_bot_eq_mu_bot_top (t : Submodule R M) [LocallyFiniteOrder (Submodule 
 
 end Semiring
 
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
 
 /-- The Möbius function of the lattice of subspaces of a vector space `V` of finite dimension `m`
-over a field with `q` elements: `μ(0, V) = (-1) ^ m * q ^ (m choose 2)`. A locally finite order on
-`Submodule K V` exists only when `V` is finite-dimensional, so no such hypothesis is needed. -/
+over a division ring with `q` elements: `μ(0, V) = (-1) ^ m * q ^ (m choose 2)`. A locally finite
+order on `Submodule K V` exists only when `V` is finite-dimensional, so no such hypothesis is
+needed. -/
 theorem mu_bot_top {𝕜 : Type*} [Ring 𝕜] [LocallyFiniteOrder (Submodule K V)]
     [DecidableEq (Submodule K V)] :
     mu 𝕜 (⊥ : Submodule K V) ⊤ =
@@ -101,19 +102,18 @@ theorem mu_bot_top {𝕜 : Type*} [Ring 𝕜] [LocallyFiniteOrder (Submodule K V
     classical
     have : Nontrivial V := nontrivial_of_finrank_eq_succ hm
     obtain ⟨v, hv⟩ := exists_ne (0 : V)
-    have hbot : (⊥ : Submodule K V) ⋖ K ∙ v := by
-      simpa using covBy_span_singleton_sup (s := ⊥) (show v ∉ (⊥ : Submodule K V) by simpa)
-    rw [mu_eq_neg_sum_filter_covBy hbot le_top]
+    rw [mu_eq_neg_sum_filter_covBy (nonzero_span_atom v hv).bot_covBy le_top]
+    -- The hyperplanes missing `v` are the complements of the line `K ∙ v`.
+    have hmem (t : Submodule K V) :
+        t ∈ {t ∈ Icc (⊥ : Submodule K V) ⊤ | t ⋖ ⊤ ∧ ¬(K ∙ v) ≤ t} ↔ IsCompl (K ∙ v) t := by
+      simp [covBy_top_iff, isCoatom_and_notMem_iff_isCompl_span_singleton hv]
     -- Each hyperplane `t` missing `v` has dimension `n`, and `[0, t]` is the lattice of
     -- subspaces of `t`, so `μ(0, t)` is given by induction.
     have hterm : ∀ t ∈ {t ∈ Icc (⊥ : Submodule K V) ⊤ | t ⋖ ⊤ ∧ ¬(K ∙ v) ≤ t},
         mu 𝕜 ⊥ t = (-1) ^ n * (Nat.card K : 𝕜) ^ n.choose 2 := by
       intro t ht
-      obtain ⟨-, htop, hvt⟩ := by simpa only [mem_filter, mem_Icc] using ht
-      have hcpl := (isCoatom_and_notMem_iff_isCompl_span_singleton hv t).1
-        ⟨covBy_top_iff.1 htop, by rwa [← span_singleton_le_iff_mem]⟩
       have hrank : finrank K t = n := by
-        have := finrank_add_eq_of_isCompl hcpl
+        have := finrank_add_eq_of_isCompl ((hmem t).1 ht)
         rw [finrank_span_singleton hv] at this
         omega
       have : Finite (Submodule K t) :=
@@ -121,15 +121,8 @@ theorem mu_bot_top {𝕜 : Type*} [Ring 𝕜] [LocallyFiniteOrder (Submodule K V
       let : LocallyFiniteOrder (Submodule K t) := .ofFiniteIcc fun _ _ => Set.toFinite _
       rw [mu_bot_eq_mu_bot_top, ih ‹_› inferInstance hrank]
     have hcard : #{t ∈ Icc (⊥ : Submodule K V) ⊤ | t ⋖ ⊤ ∧ ¬(K ∙ v) ≤ t} = Nat.card K ^ n := by
-      rw [← Nat.card_eq_finsetCard]
-      have hcompl : Nat.card {t : Submodule K V //
-          t ∈ {t ∈ Icc (⊥ : Submodule K V) ⊤ | t ⋖ ⊤ ∧ ¬(K ∙ v) ≤ t}} =
-          Nat.card {t : Submodule K V // IsCompl (K ∙ v) t} :=
-        Nat.card_congr (Equiv.subtypeEquivRight fun t => by
-          simp only [mem_filter, mem_Icc, bot_le, le_top, and_self, true_and, covBy_top_iff,
-            span_singleton_le_iff_mem, isCoatom_and_notMem_iff_isCompl_span_singleton hv])
-      rw [hcompl, natCard_isCompl, finrank_span_singleton hv, one_mul,
-        show n = finrank K V - 1 by omega]
+      rw [← Nat.card_eq_finsetCard, Nat.card_congr (Equiv.subtypeEquivRight hmem),
+        natCard_isCompl, finrank_span_singleton hv, one_mul, hm, Nat.add_sub_cancel]
     rw [sum_congr rfl hterm, sum_const, hcard, nsmul_eq_mul, Nat.choose_succ_succ',
       Nat.choose_one_right]
     -- The remaining identity only involves integers.
@@ -142,10 +135,10 @@ end Submodule
 namespace TauCeti
 
 /-- The Möbius function of an interval `[W, W']` of subspaces, with `W' / W` of finite dimension
-`m` over a field with `q` elements: `μ(W, W') = (-1) ^ m * q ^ (m choose 2)`. The interval is a
-poset in its own right; a locally finite order on it exists only when `W' / W` is
+`m` over a division ring with `q` elements: `μ(W, W') = (-1) ^ m * q ^ (m choose 2)`. The interval
+is a poset in its own right; a locally finite order on it exists only when `W' / W` is
 finite-dimensional, so no such hypothesis is needed. -/
-theorem mu_Icc_submodule {K V 𝕜 : Type*} [Field K] [AddCommGroup V] [Module K V] [Ring 𝕜]
+theorem mu_Icc_submodule {K V 𝕜 : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [Ring 𝕜]
     {W W' : Submodule K V} (h : W ≤ W')
     [LocallyFiniteOrder (Set.Icc W W')] [DecidableEq (Set.Icc W W')] :
     mu 𝕜 (⟨W, le_rfl, h⟩ : Set.Icc W W') ⟨W', h, le_rfl⟩ =
@@ -169,11 +162,11 @@ end TauCeti
 
 namespace Submodule
 
-variable {K V 𝕜 : Type*} [Field K] [AddCommGroup V] [Module K V] [Ring 𝕜]
+variable {K V 𝕜 : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [Ring 𝕜]
   [LocallyFiniteOrder (Submodule K V)] [DecidableEq (Submodule K V)]
 
-/-- **The Möbius function of the lattice of subspaces** of a vector space over a field with `q`
-elements: for subspaces `W ≤ W'` whose dimensions differ by `m`,
+/-- **The Möbius function of the lattice of subspaces** of a vector space over a division ring
+with `q` elements: for subspaces `W ≤ W'` whose dimensions differ by `m`,
 `μ(W, W') = (-1) ^ m * q ^ (m choose 2)`. This is `TauCeti.mu_Icc_submodule` with the Möbius
 function of the whole lattice. -/
 theorem mu_of_le {W W' : Submodule K V} (h : W ≤ W') :
@@ -197,7 +190,7 @@ theorem mu_top (W : Submodule K V) :
   simpa using mu_of_le (𝕜 := 𝕜) (le_top (a := W))
 
 /-- For a function `g` of the dimension, the sum of `μ(W, V) g(dim W)` over the subspaces `W` of a
-vector space `V` of dimension `n` over a field with `q` elements is
+vector space `V` of dimension `n` over a division ring with `q` elements is
 `∑_{k ≤ n} [n k]_q (-1) ^ (n - k) q ^ ((n - k) choose 2) g(k)`. By Möbius inversion this is the
 value at `V` of the function on subspaces whose sum over the subspaces of each `W` is
 `g(dim W)`. -/
