@@ -36,7 +36,8 @@ and scalar multiplication.
 
 * `LinearPMap.IsRelativelyBounded V A a b`: `V` is `A`-bounded with constants `a, b`.
 * `LinearPMap.IsRelativelyBounded.mono`: increasing the constants.
-* `LinearPMap.IsRelativelyBounded.trans`: relative bounds compose.
+* `LinearPMap.isRelativelyBounded_refl`, `LinearPMap.IsRelativelyBounded.trans`: a partial linear
+  map is bounded relative to itself, and relative bounds compose.
 * `LinearPMap.IsRelativelyBounded.domain_add`: the domain of `A + V` is the domain of `A`.
 * `LinearPMap.IsRelativelyBounded.norm_sub_apply_le`: the relative bound for a difference.
 * `LinearPMap.IsRelativelyBounded.tendsto_apply`: an `A`-bounded `V` is continuous for the graph
@@ -186,6 +187,11 @@ theorem isRelativelyBounded_self_add {V : E →ₛₗ.[τ] F} (h : V.IsRelativel
     exact h₂
 
 end IsRelativelyBounded
+
+/-- A partial linear map is relatively bounded with respect to itself, with constants `0, 1`. -/
+theorem isRelativelyBounded_refl (A : E →ₛₗ.[τ] F) : A.IsRelativelyBounded A 0 1 where
+  domain_le := le_rfl
+  norm_apply_le x := by simp
 
 /-- The zero map is relatively bounded with constants `0, 0`. -/
 theorem isRelativelyBounded_zero (A : E →ₛₗ.[τ] F) :

@@ -33,7 +33,8 @@ self-adjoint operator, so `H_V` has the domain and the cores of `-Δ`.
 
 For any real potential `V`, `TauCeti.mem_domain_schrodingerOperator_iff` and
 `TauCeti.schrodingerOperator_apply` describe the domain and the action of `H_V`,
-`TauCeti.coeFn_schrodingerOperator_ambientToLp` computes it on test functions, and
+`TauCeti.coeFn_schrodingerOperator_toLp` and `TauCeti.coeFn_schrodingerOperator_ambientToLp`
+compute it on Schwartz functions and on test functions, and
 `TauCeti.mul_norm_sq_le_re_inner_schrodingerOperator` shows that a lower bound `γ ≤ V` gives
 `H_V ≥ γ`, so that `H_V ≥ ess inf V` for a potential bounded below almost everywhere
 (`TauCeti.essInf_mul_norm_sq_le_re_inner_schrodingerOperator`). For a constant potential `c`,
@@ -98,32 +99,35 @@ theorem schrodingerOperator_apply (u : (schrodingerOperator F V).domain) :
             (mem_domain_schrodingerOperator_iff.1 u.property).2⟩ :=
   LinearPMap.add_apply _ _ u
 
+/-- On the class of a Schwartz function `f` in its domain, the operator `-Δ + V` is `-Δf + V f`. -/
+theorem coeFn_schrodingerOperator_toLp (f : 𝓢(E, F))
+    (hf : f.toLp 2 (volume : Measure E) ∈ (schrodingerOperator F V).domain) :
+    schrodingerOperator F V ⟨_, hf⟩ =ᵐ[volume] fun x ↦ -(Δ (f : E → F)) x + (V x : ℂ) • f x := by
+  have hdom := mem_domain_schrodingerOperator_iff.1 hf
+  have hH : freeHamiltonian F (1 / 2) ⟨f.toLp 2 (volume : Measure E), hdom.1⟩ =
+      -(Δ f).toLp 2 volume := by
+    rw [freeHamiltonian_toLp, show (-(2 * ((1 / 2 : ℝ) : ℂ)))⁻¹ = -1 by push_cast; norm_num,
+      neg_one_smul]
+  rw [schrodingerOperator_apply, hH]
+  filter_upwards [Lp.coeFn_add (-(Δ f).toLp 2 (volume : Measure E))
+      (Lp.maximalMultiplication 2 volume (fun x ↦ (V x : ℂ))
+        ⟨_, Lp.mem_domain_maximalMultiplication.2 hdom.2⟩),
+    Lp.coeFn_neg ((Δ f).toLp 2 (volume : Measure E)), (Δ f).coeFn_toLp two_ne_zero volume,
+    Lp.coeFn_maximalMultiplication (⟨_, Lp.mem_domain_maximalMultiplication.2 hdom.2⟩ :
+        (Lp.maximalMultiplication (E := F) 2 (volume : Measure E) fun x ↦ (V x : ℂ)).domain),
+    f.coeFn_toLp two_ne_zero volume] with x h₁ h₃ h₄ h₅ h₆
+  rw [h₁, Pi.add_apply, h₃, Pi.neg_apply, h₄, h₅, h₆, SchwartzMap.laplacian_apply]
+
 /-- On the class of a test function `φ` in its domain, the operator `-Δ + V` is `-Δφ + V φ`. -/
 theorem coeFn_schrodingerOperator_ambientToLp (φ : 𝓓((⊤ : Opens E), F))
     (hφ : TestFunction.ambientToLp ℂ 2 (volume : Measure E) φ ∈ (schrodingerOperator F V).domain) :
     schrodingerOperator F V ⟨_, hφ⟩ =ᵐ[volume] fun x ↦ -(Δ (φ : E → F)) x + (V x : ℂ) • φ x := by
-  have hdom := (mem_domain_schrodingerOperator_iff.1 hφ).1
-  set f : 𝓢(E, F) := TestFunction.toSchwartzMapCLM ℝ φ
-  have hf : TestFunction.ambientToLp ℂ 2 (volume : Measure E) φ = f.toLp 2 volume :=
+  have hf : TestFunction.ambientToLp ℂ 2 (volume : Measure E) φ =
+      (TestFunction.toSchwartzMapCLM ℝ φ).toLp 2 volume :=
     TestFunction.ambientToLp_eq_toLp_toSchwartzMapCLM φ
-  have hfφ : (f : E → F) = φ := TestFunction.coe_toSchwartzMapCLM (𝕜 := ℝ) φ
-  have hH : freeHamiltonian F (1 / 2) ⟨TestFunction.ambientToLp ℂ 2 (volume : Measure E) φ, hdom⟩ =
-      -(Δ f).toLp 2 volume := by
-    have h := freeHamiltonian_toLp (m := 1 / 2) f (hf ▸ hdom)
-    rw [show (-(2 * ((1 / 2 : ℝ) : ℂ)))⁻¹ = -1 by push_cast; norm_num, neg_one_smul] at h
-    rw [← h]
-    exact congrArg _ (Subtype.ext hf)
-  rw [schrodingerOperator_apply, hH]
-  filter_upwards [Lp.coeFn_add (-(Δ f).toLp 2 (volume : Measure E))
-      (Lp.maximalMultiplication 2 volume (fun x ↦ (V x : ℂ))
-        ⟨_, Lp.mem_domain_maximalMultiplication.2 (mem_domain_schrodingerOperator_iff.1 hφ).2⟩),
-    Lp.coeFn_neg ((Δ f).toLp 2 (volume : Measure E)), (Δ f).coeFn_toLp two_ne_zero volume,
-    Lp.coeFn_maximalMultiplication (⟨_, Lp.mem_domain_maximalMultiplication.2
-      (mem_domain_schrodingerOperator_iff.1 hφ).2⟩ :
-        (Lp.maximalMultiplication (E := F) 2 (volume : Measure E) fun x ↦ (V x : ℂ)).domain),
-    TestFunction.coeFn_ambientToLp (𝕜 := ℂ) (p := 2) (ν := (volume : Measure E)) φ]
-    with x h₁ h₃ h₄ h₅ h₆
-  rw [h₁, Pi.add_apply, h₃, Pi.neg_apply, h₄, h₅, h₆, SchwartzMap.laplacian_apply, hfφ]
+  have h := coeFn_schrodingerOperator_toLp _ (hf ▸ hφ)
+  rw [TestFunction.coe_toSchwartzMapCLM] at h
+  simpa only [hf] using h
 
 /-- Without a potential the Schrödinger operator is the free Hamiltonian. -/
 @[simp]

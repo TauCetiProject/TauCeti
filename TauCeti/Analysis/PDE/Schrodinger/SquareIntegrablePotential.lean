@@ -10,7 +10,6 @@ public import TauCeti.Analysis.PDE.Schrodinger.BoundedPotential
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.KatoRellich
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Perturbation
 import TauCeti.Analysis.PDE.Schrodinger.FreeHamiltonian.SupNorm
-import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
 # Schrödinger operators with potentials in `L² + L^∞`
@@ -180,17 +179,6 @@ theorem mem_domain_schrodingerOperator_add_iff_memSobolev (hd : finrank ℝ E < 
   rw [domain_schrodingerOperator_add hd h₂ hb,
     mem_domain_freeHamiltonian_iff_memSobolev (by norm_num)]
 
-/-- Multiplication by the real potential `V₂ + V_b` is symmetric. -/
-private theorem isFormalAdjoint_maximalMultiplication_add (h₂ : MemLp V₂ 2 volume)
-    (hb : MemLp Vb ∞ volume) :
-    (Lp.maximalMultiplication (E := F) 2 (volume : Measure E)
-      fun x ↦ ((V₂ + Vb) x : ℂ)).IsFormalAdjoint
-      (Lp.maximalMultiplication (E := F) 2 (volume : Measure E) fun x ↦ ((V₂ + Vb) x : ℂ)) :=
-  (Lp.isSelfAdjoint_maximalMultiplication
-    (Complex.continuous_ofReal.comp_aestronglyMeasurable
-      (h₂.aestronglyMeasurable.add hb.aestronglyMeasurable))
-    (.of_forall fun _ ↦ Complex.conj_ofReal _)).isFormalAdjoint
-
 /-- **Schrödinger operators with potentials in `L² + L^∞` are self-adjoint** on `H²`, in dimension
 less than four. -/
 theorem isSelfAdjoint_schrodingerOperator_add (hd : finrank ℝ E < 4) (h₂ : MemLp V₂ 2 volume)
@@ -199,7 +187,7 @@ theorem isSelfAdjoint_schrodingerOperator_add (hd : finrank ℝ E < 4) (h₂ : M
     (F := F) hd h₂ hb one_half_pos
   rw [schrodingerOperator_def]
   exact (isSelfAdjoint_freeHamiltonian _).add_of_isRelativelyBounded
-    (isFormalAdjoint_maximalMultiplication_add h₂ hb) h one_half_lt_one
+    (Lp.isFormalAdjoint_maximalMultiplication_ofReal _) h one_half_lt_one
 
 /-- **The graph norms of `-Δ + V₂ + V_b` and of `-Δ` are equivalent**, for `V₂ ∈ L²` and
 `V_b ∈ L^∞` in dimension less than four: each operator is relatively bounded with respect to the
@@ -211,14 +199,13 @@ theorem exists_isRelativelyBounded_schrodingerOperator_add_freeHamiltonian
       (freeHamiltonian F (1 / 2)).IsRelativelyBounded (schrodingerOperator F (V₂ + Vb)) C C := by
   obtain ⟨a, ha, h⟩ := exists_isRelativelyBounded_maximalMultiplication_ofReal_add
     (F := F) hd h₂ hb one_half_pos
-  have hself : (freeHamiltonian (E := E) F (1 / 2)).IsRelativelyBounded
-      (freeHamiltonian F (1 / 2)) 0 1 := ⟨le_rfl, fun x ↦ by simp⟩
   have h' := h.isRelativelyBounded_self_add one_half_lt_one
   have h₁ : a / (1 - 1 / 2) = 2 * a := by ring
   have h₃ : (1 - 1 / 2 : ℝ)⁻¹ = 2 := by norm_num
   rw [h₁, h₃] at h'
   rw [schrodingerOperator_def]
-  exact ⟨2 * a + 2, by positivity, (hself.add h).mono (by linarith) (by linarith),
+  exact ⟨2 * a + 2, by positivity,
+    ((isRelativelyBounded_refl _).add h).mono (by linarith) (by linarith),
     h'.mono (by linarith) (by linarith)⟩
 
 /-- **`-Δ + V₂ + V_b` is bounded below**, for `V₂ ∈ L²` and `V_b ∈ L^∞` in dimension less than
@@ -232,8 +219,8 @@ theorem exists_mul_norm_sq_le_re_inner_schrodingerOperator_add (hd : finrank ℝ
     (F := F) hd h₂ hb one_half_pos
   rw [schrodingerOperator_def]
   exact ⟨_, (isSelfAdjoint_freeHamiltonian _).mul_norm_sq_le_re_inner_add_of_isRelativelyBounded
-    (γ := 0) (isFormalAdjoint_maximalMultiplication_add h₂ hb) h ha one_half_pos.le one_half_lt_one
-    fun u ↦ by
+    (γ := 0) (Lp.isFormalAdjoint_maximalMultiplication_ofReal _) h ha one_half_pos.le
+    one_half_lt_one fun u ↦ by
       rw [zero_mul]
       exact re_inner_freeHamiltonian_self_nonneg (by norm_num) u⟩
 
@@ -249,7 +236,7 @@ theorem hasCore_schrodingerOperator_add (hd : finrank ℝ E < 4) (h₂ : MemLp V
     (F := F) hd h₂ hb one_half_pos
   rw [schrodingerOperator_def]
   exact (isSelfAdjoint_freeHamiltonian _).hasCore_add_of_isRelativelyBounded
-    (isFormalAdjoint_maximalMultiplication_add h₂ hb) h one_half_lt_one hS
+    (Lp.isFormalAdjoint_maximalMultiplication_ofReal _) h one_half_lt_one hS
 
 /-- **Test functions form a core for `-Δ + V₂ + V_b`**, for `V₂ ∈ L²` and `V_b ∈ L^∞` in dimension
 less than four. -/

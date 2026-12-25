@@ -39,10 +39,7 @@ theorem exists_paleyWienerFunction_of_ae_fourier_support {t : ℝ}
     ∃ φ : ℝ → ℂ, MemLp φ 2 (volume.restrict (Ioc (-t) t)) ∧ paleyWienerFunction t φ = F := by
   let g : Lp ℂ 2 (volume : Measure ℝ) := 𝓕 (hL.toLp _)
   have hi := Lp.integrable_of_ae_bandlimited g hs
-  have hg := hi.coeFn_fourierInv_toLp (Lp.memLp g)
-  have hinv : 𝓕⁻ g = hL.toLp _ := by
-    simpa only [g] using fourierInv_fourier_eq (hL.toLp _)
-  rw [Lp.toLp_coeFn, hinv] at hg
+  have hg := Lp.ae_eq_fourierInv_fourier hi
   let φ : ℝ → ℂ := fun s ↦ ((2 * π)⁻¹ : ℝ) • g ((2 * π)⁻¹ * s)
   have hφ : MemLp φ 2 (volume.restrict (Ioc (-t) t)) :=
     ((Lp.memLp g).memLp_scaled_density_and_ae_zero Real.two_pi_pos hs).1.restrict _

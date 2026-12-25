@@ -708,6 +708,14 @@ theorem isFormalAdjoint_maximalMultiplication (f : α → 𝕜) :
   filter_upwards [coeFn_maximalMultiplication x, coeFn_maximalMultiplication y] with t hx hy
   rw [hx, hy, inner_smul_left, inner_smul_right, Pi.star_apply, RCLike.star_def]
 
+/-- Multiplication by a real function `g` is symmetric on its maximal domain, with no measurability,
+completeness, or sigma-finiteness assumptions. -/
+theorem isFormalAdjoint_maximalMultiplication_ofReal (g : α → ℝ) :
+    (maximalMultiplication (E := E) 2 μ fun x ↦ (g x : 𝕜)).IsFormalAdjoint
+      (maximalMultiplication (E := E) 2 μ fun x ↦ (g x : 𝕜)) := by
+  have hg : star (fun x ↦ (g x : 𝕜)) = fun x ↦ (g x : 𝕜) := funext fun x ↦ RCLike.conj_ofReal (g x)
+  simpa only [hg] using isFormalAdjoint_maximalMultiplication (E := E) (μ := μ) fun x ↦ (g x : 𝕜)
+
 /-- For a real symbol `g` and `u` in the domain of multiplication by `g` on `Lᵖ`, the real part of
 the inner product of `(g u) x` and `u x` is `g x * ‖u x‖ ^ 2` for almost every `x`. -/
 theorem re_inner_maximalMultiplication_self_ae {p : ℝ≥0∞} {g : α → ℝ}
