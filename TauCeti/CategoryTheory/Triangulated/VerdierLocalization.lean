@@ -243,8 +243,8 @@ theorem inverseImage_kernel_lift : (lift P L F hF).kernel.inverseImage L = F.ker
 /-- If `F` is itself a Verdier localization at `P`, then the induced functor between the two
 localizations is an equivalence. -/
 instance [F.IsLocalization P.trW] : (lift P L F hF).IsEquivalence :=
-  Functor.isEquivalence_of_iso (Localization.liftNatIso L P.trW F F
-    (Localization.uniq L F P.trW).functor (lift P L F hF) (Iso.refl F))
+  Functor.isEquivalence_of_iso
+    (Localization.isoUniqFunctor L F P.trW (lift P L F hF) (fac P L F hF)).symm
 
 variable [HasShift D ℤ] [L.CommShift ℤ]
 

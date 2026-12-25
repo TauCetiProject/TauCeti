@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Localization.Monoidal.Basic
-public import Mathlib.CategoryTheory.Monoidal.Preadditive
 public import TauCeti.CategoryTheory.Localization.Monoidal.Functor
+public import TauCeti.CategoryTheory.Localization.Monoidal.Preadditive
 public import TauCeti.CategoryTheory.Localization.Triangulated
 public import TauCeti.CategoryTheory.Shift.CommShift.Two
-import TauCeti.CategoryTheory.Monoidal.Preadditive.OfAdditive
 
 /-!
 # Monoidal localizations of triangulated categories
@@ -34,9 +33,7 @@ triangulated localization functor `L`, which carries the triangulated structure 
   commutes with shifts in each variable;
 * `CategoryTheory.Localization.Monoidal.isTriangulated_tensorLeft` and
   `CategoryTheory.Localization.Monoidal.isTriangulated_tensorRight`: exactness of the tensor product
-  of `D`;
-* `CategoryTheory.Localization.Monoidal.monoidalPreadditive`: additivity of the tensor product of
-  `D`.
+  of `D`.
 -/
 
 public section
@@ -54,24 +51,6 @@ variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [Monoida
 section Additive
 
 variable [L.Additive]
-
-include L W in
-/-- The tensor product of a monoidal localization of preadditive categories is additive if the
-tensor product of the source is. -/
-lemma monoidalPreadditive [W.HasLeftCalculusOfFractions] [MonoidalPreadditive C] :
-    MonoidalPreadditive D := by
-  have := essSurj L W
-  have hl (X : D) : (tensorLeft X).Additive := by
-    have : (L ⋙ tensorLeft (L.obj (L.objPreimage X))).Additive :=
-      additive_of_iso (Functor.Monoidal.commTensorLeft L (L.objPreimage X)).symm
-    have := (functor_additive_iff L W (tensorLeft (L.obj (L.objPreimage X)))).2 this
-    exact additive_of_iso ((curriedTensor D).mapIso (L.objObjPreimageIso X))
-  have hr (X : D) : (tensorRight X).Additive := by
-    have : (L ⋙ tensorRight (L.obj (L.objPreimage X))).Additive :=
-      additive_of_iso (Functor.Monoidal.commTensorRight L (L.objPreimage X)).symm
-    have := (functor_additive_iff L W (tensorRight (L.obj (L.objPreimage X)))).2 this
-    exact additive_of_iso ((curriedTensor D).flip.mapIso (L.objObjPreimageIso X))
-  exact TauCeti.monoidalPreadditive_of_additive D
 
 variable [HasShift C ℤ] [HasShift D ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive]
   [∀ n : ℤ, (shiftFunctor D n).Additive] [L.CommShift ℤ] [(curriedTensor C).CommShift₂Int]
@@ -165,19 +144,7 @@ instance instCommShiftToMonoidalCategory [HasShift C ℤ] [L.CommShift ℤ] :
     (toMonoidalCategory L W ε).CommShift ℤ :=
   inferInstanceAs (L.CommShift ℤ)
 
-variable [Preadditive D]
-
-instance instPreadditive : Preadditive (LocalizedMonoidal L W ε) :=
-  inferInstanceAs (Preadditive D)
-
-instance [Preadditive C] [L.Additive] : (toMonoidalCategory L W ε).Additive :=
-  inferInstanceAs L.Additive
-
-instance [Preadditive C] [L.Additive] [W.HasLeftCalculusOfFractions] [MonoidalPreadditive C] :
-    MonoidalPreadditive (LocalizedMonoidal L W ε) :=
-  monoidalPreadditive (toMonoidalCategory L W ε) W
-
-variable [∀ n : ℤ, (shiftFunctor D n).Additive]
+variable [Preadditive D] [∀ n : ℤ, (shiftFunctor D n).Additive]
 
 instance (n : ℤ) : (shiftFunctor (LocalizedMonoidal L W ε) n).Additive :=
   inferInstanceAs (shiftFunctor D n).Additive

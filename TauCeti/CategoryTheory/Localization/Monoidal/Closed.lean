@@ -12,7 +12,11 @@ public import Mathlib.CategoryTheory.Monoidal.Closed.Basic
 import TauCeti.CategoryTheory.Localization.Bousfield
 
 /-!
-# Local equivalences and internal Hom
+# Monoidal morphism properties and internal Hom
+
+In a braided category, a multiplicative morphism property that respects isomorphisms is monoidal if
+it is stable under tensoring on the left
+(`CategoryTheory.MorphismProperty.IsMonoidal.of_whiskerLeft`).
 
 If an object property is closed under internal Hom with a fixed source, its local
 equivalences are stable under tensoring on the left by that source. In a braided closed
@@ -22,6 +26,14 @@ category, closure under all internal Homs gives a monoidal morphism property.
 public section
 
 open CategoryTheory MonoidalCategory
+
+/-- In a braided category, a multiplicative morphism property that respects isomorphisms and is
+stable under left whiskering is monoidal. -/
+theorem CategoryTheory.MorphismProperty.IsMonoidal.of_whiskerLeft {C : Type*} [Category* C]
+    [MonoidalCategory C] [BraidedCategory C] {W : MorphismProperty C} [W.IsMultiplicative]
+    [W.RespectsIso] (h : ∀ (X : C) {Y Z : C} (f : Y ⟶ Z), W f → W (X ◁ f)) : W.IsMonoidal where
+  whiskerLeft X _ _ f hf := h X f hf
+  whiskerRight {X Y} f hf Z := (W.arrow_mk_iso_iff (Arrow.isoMk (β_ X Z) (β_ Y Z))).2 (h Z f hf)
 
 namespace CategoryTheory.ObjectProperty
 
@@ -38,10 +50,7 @@ theorem isLocal_whiskerLeft_of_ihom (P : ObjectProperty C) (X : C) [Closed X]
 Hom in the second variable form a monoidal morphism property. -/
 theorem isLocal_isMonoidal_of_ihom [BraidedCategory C] [MonoidalClosed C]
     (P : ObjectProperty C) (hP : ∀ X ⦃M : C⦄, P M → P ((ihom X).obj M)) :
-    P.isLocal.IsMonoidal where
-  whiskerLeft X _ _ f hf := P.isLocal_whiskerLeft_of_ihom X (hP X) f hf
-  whiskerRight {X Y} f hf Z :=
-    (P.isLocal.arrow_mk_iso_iff (Arrow.isoMk (β_ X Z) (β_ Y Z))).2
-      (P.isLocal_whiskerLeft_of_ihom Z (hP Z) f hf)
+    P.isLocal.IsMonoidal :=
+  .of_whiskerLeft fun X ↦ P.isLocal_whiskerLeft_of_ihom X (hP X)
 
 end CategoryTheory.ObjectProperty

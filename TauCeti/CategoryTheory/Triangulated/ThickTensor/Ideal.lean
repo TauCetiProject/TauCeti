@@ -10,6 +10,7 @@ public import Mathlib.Order.Closure
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import TauCeti.CategoryTheory.Monoidal.TensorIdeal
 public import TauCeti.CategoryTheory.Triangulated.VerdierLocalization
+import TauCeti.CategoryTheory.Localization.Monoidal.Closed
 
 /-!
 # Thick tensor ideals
@@ -222,10 +223,8 @@ left tensor factors, such as a thick tensor ideal, are stable under tensoring in
 provided that the functors `X ⊗ -` are triangle functors. -/
 instance isMonoidal_trW [IsTriangulated C] [P.IsTriangulated]
     [TensorLE (⊤ : ObjectProperty C) P P] [∀ X : C, (tensorLeft X).CommShift ℤ]
-    [∀ X : C, (tensorLeft X).IsTriangulated] : P.trW.IsMonoidal where
-  whiskerLeft X _ _ _ hf := trW_whiskerLeft P X hf
-  whiskerRight {X Y} f hf Z :=
-    (P.trW.arrow_mk_iso_iff (Arrow.isoMk (β_ X Z) (β_ Y Z))).2 (trW_whiskerLeft P Z hf)
+    [∀ X : C, (tensorLeft X).IsTriangulated] : P.trW.IsMonoidal :=
+  .of_whiskerLeft fun X _ _ _ hf ↦ trW_whiskerLeft P X hf
 
 /-- The ideal quotient of a thick tensor ideal by an object `X`, the class of all `Y` with `X ⊗ Y`
 in the ideal, is a thick tensor ideal. -/
