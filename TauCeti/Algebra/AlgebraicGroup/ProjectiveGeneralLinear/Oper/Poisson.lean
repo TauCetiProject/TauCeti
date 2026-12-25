@@ -47,8 +47,9 @@ contains infinite sums such as `Res(q² dX)`, is not treated.
 
 * `TauCeti.ProjectiveGeneralLinear.operPoisson_operFunctional_operFunctional`:
   `{H_a, H_b} = H_(a' b - a b') - (1/2) Res(b a''' dX)`.
-* `TauCeti.ProjectiveGeneralLinear.operPoisson_virasoroFunctional`: the **Virasoro relations**.
-* `TauCeti.ProjectiveGeneralLinear.aeval_operPoisson_operFunctional`:
+* `TauCeti.ProjectiveGeneralLinear.operPoisson_virasoroFunctional_virasoroFunctional`: the
+  **Virasoro relations**.
+* `TauCeti.ProjectiveGeneralLinear.aeval_operPoisson_operFunctional_operFunctional`:
   `{H_a, H_b}(q) = Res(b P_q(a) dX)`.
 * `TauCeti.ProjectiveGeneralLinear.aeval_add_mul_operLieDeriv`,
   `TauCeti.ProjectiveGeneralLinear.aeval_operPullback_infinitesimal`: `{H_a, f}` is the
@@ -113,9 +114,12 @@ field `X ^ (n + 1) ∂_X`. -/
 noncomputable def virasoroFunctional (n : ℤ) : MvPolynomial ℤ R :=
   operFunctional R (.T (n + 1))
 
+theorem virasoroFunctional_def (n : ℤ) :
+    virasoroFunctional R n = operFunctional R (.T (n + 1)) := (rfl)
+
 /-- `L_n` is the coefficient `q_(-n-2)`. -/
 theorem virasoroFunctional_eq_X (n : ℤ) : virasoroFunctional R n = X (-n - 2) := by
-  rw [virasoroFunctional, operFunctional_T]
+  rw [virasoroFunctional_def, operFunctional_T]
   congr 1
   ring
 
@@ -164,7 +168,7 @@ private theorem operPoissonMatrix_jacobi (i j k : ℤ) :
 of the coordinate `q`:
 `{q_i, q_j} = (j - i) q_(i+j+2) + (1/2) (i + 1) (i + 2) (i + 3) δ_(i+j+4, 0)`. It is the bracket
 of the Hamiltonian operator `2 q ∂ + q' - (1/2) ∂³`
-(`TauCeti.ProjectiveGeneralLinear.aeval_operPoisson_operFunctional`). -/
+(`TauCeti.ProjectiveGeneralLinear.aeval_operPoisson_operFunctional_operFunctional`). -/
 noncomputable def operPoisson : PoissonBracket R (MvPolynomial ℤ R) :=
   .mvPolynomial (operPoissonMatrix R)
     (fun i ↦ by
@@ -220,25 +224,19 @@ theorem operPoisson_operFunctional_operFunctional (a b : R[T;T⁻¹]) :
         Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq,
         LaurentPolynomial.derivative_C_mul_T, hmul, map_sub]
       rw [Derivation.map_smul, operPoisson_X_X, ← LaurentPolynomial.single_eq_C_mul_T,
-        AddMonoidAlgebra.coeff_single, Finsupp.single_apply,
-        show -1 - m + (-1 - n) + 2 = -m - n by ring, show -1 - (m - 1 + n) = -m - n by ring,
-        show -1 - (m + (n - 1)) = -m - n by ring, show -1 - n - (-1 - m) = m - n by ring]
-      by_cases h : -1 = n + (m - 1 - 1 - 1)
-      · rw [ite_eq_left h, ite_eq_left (by omega)]
-        simp only [smul_eq_C_mul, mul_add, ← mul_assoc, ← map_mul]
-        push_cast
-        simp only [map_mul, map_add, map_sub, map_neg, map_ofNat, map_one, map_intCast]
-        ring
-      · rw [ite_eq_right h, ite_eq_right (by omega)]
+        AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+      -- the two conditions on the exponents agree, so the mixed cases are impossible
+      split_ifs <;> try omega
+      all_goals
         simp only [smul_eq_C_mul, map_mul, map_zero, mul_zero, sub_zero, add_zero]
         push_cast
-        simp only [map_sub]
-        ring
+        simp only [map_mul, map_add, map_sub, map_neg, map_ofNat, map_one, map_intCast]
+        ring_nf
 
 variable (R) in
 /-- **The Virasoro relations**: `{L_m, L_n} = (m - n) L_(m + n) - (1/2) (m³ - m) δ_(m + n, 0)`. In
 the normalization `(c/12) (m³ - m)` of the cocycle, the central charge is `c = -6`. -/
-theorem operPoisson_virasoroFunctional (m n : ℤ) :
+theorem operPoisson_virasoroFunctional_virasoroFunctional (m n : ℤ) :
     operPoisson R (virasoroFunctional R m) (virasoroFunctional R n) =
       C ((m - n : ℤ) : R) * virasoroFunctional R (m + n) -
         if m + n = 0 then C (⅟(2 : R) * ((m ^ 3 - m : ℤ) : R)) else 0 := by
@@ -277,21 +275,17 @@ theorem aeval_operPoisson_operFunctional_X (a : R[T;T⁻¹]) (q : S⸨X⸩) (j :
       ← smul_eq_C_mul, map_smul, _root_.smul_apply, operPoisson_X_X]
     simp only [HahnSeries.coeff_sub, HahnSeries.coeff_add, HahnSeries.coeff_single_mul,
       LaurentSeries.coeff_derivative, HahnSeries.coeff_single]
-    rw [show -1 - (n + 1) + j + 2 = j - n by ring, show j - (n + 1) + 1 = j - n by ring,
-      show j - (-1 - (n + 1)) = j + n + 2 by ring]
-    by_cases hj : j = n - 2
-    · rw [ite_eq_left hj, ite_eq_left (by omega)]
-      simp only [smul_eq_C_mul, map_mul, map_add, aeval_X, algHom_C, h2, map_intCast, zsmul_eq_mul]
+    -- the two conditions on the exponents agree, so the mixed cases are impossible
+    split_ifs <;> try omega
+    all_goals
+      simp only [smul_eq_C_mul, map_mul, map_add, add_zero, aeval_X, algHom_C, h2, map_intCast,
+        zsmul_eq_mul]
       push_cast
-      ring
-    · rw [ite_eq_right hj, ite_eq_right (by omega)]
-      simp only [smul_eq_C_mul, map_mul, add_zero, aeval_X, algHom_C, map_intCast, zsmul_eq_mul]
-      push_cast
-      ring
+      ring_nf
 
 /-- **The Hamiltonian operator of the bracket**: `{H_a, H_b}(q) = Res(b P_q(a) dX)`, where
 `P_q(a) = 2 q a' + q' a - (1/2) a'''` is `δ_a q`. -/
-theorem aeval_operPoisson_operFunctional (a b : R[T;T⁻¹]) (q : S⸨X⸩) :
+theorem aeval_operPoisson_operFunctional_operFunctional (a b : R[T;T⁻¹]) (q : S⸨X⸩) :
     aeval q.coeff (operPoisson R (operFunctional R a) (operFunctional R b)) =
       LaurentSeries.residueProductPairing S
         (HahnSeries.mapRingHom (algebraMap R S) b.toLaurentSeries)

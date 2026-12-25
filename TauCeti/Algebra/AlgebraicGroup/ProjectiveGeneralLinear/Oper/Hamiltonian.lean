@@ -50,8 +50,8 @@ field**. It is tangent to the gauge classes: its first-order flow is a gauge tra
   transformation `1 - e x_a` sends the oper with coordinate `q` to that with coordinate
   `q + e P_q(a)`.
 * `TauCeti.ProjectiveGeneralLinear.residueProductPairing_operLieDeriv_eq_neg_swap`: `P_q` is skew.
-* `TauCeti.ProjectiveGeneralLinear.coeff_neg_one_trace_matrixAdConnection_mul`: the residue of
-  `tr((∇x) y)`.
+* `TauCeti.ProjectiveGeneralLinear.coeff_neg_one_trace_matrixAdConnection_operMatrix_mul`: the
+  residue of `tr((∇x) y)`.
 * `TauCeti.ProjectiveGeneralLinear.operLieDeriv_two_mul_self`: `P_q(2 q) = 6 q q' - q'''`.
 * `TauCeti.ProjectiveGeneralLinear.residueProductPairing_self_kdv`: the KdV vector field preserves
   `Res(q² dX)` to first order.
@@ -194,17 +194,6 @@ section Laurent
 
 variable {R : Type*} [CommRing R] [Invertible (2 : R)]
 
-/-- The infinitesimal change of coordinate `δ_a q = a q' + 2 a' q - (1/2) a'''`, written with the
-derivation of Laurent series. -/
-theorem operLieDeriv_eq (a q : R⸨X⸩) :
-    operLieDeriv a q =
-      a * laurentSeriesAlgebraDerivation R q + 2 * (laurentSeriesAlgebraDerivation R a * q) -
-        ⅟(2 : R⸨X⸩) * laurentSeriesAlgebraDerivation R (laurentSeriesAlgebraDerivation R
-          (laurentSeriesAlgebraDerivation R a)) := by
-  simp only [operLieDeriv_def, LaurentSeries.lieDerivForm_apply,
-    laurentSeriesAlgebraDerivation_apply, Function.iterate_succ, Function.iterate_zero,
-    Function.comp_apply, id_eq, HahnSeries.invOf_ofNat, map_ofNat]
-
 /-- A gauge transformation of the form `1 - e x_a`, `e² = 0`, sends the oper with coordinate `q` to
 the oper with coordinate `q + e P_q(a)`. -/
 theorem pointGauge_operTangent_infinitesimal {e : R} (he : e ^ 2 = 0) (a q : R⸨X⸩)
@@ -239,37 +228,39 @@ theorem residueProductPairing_operLieDeriv (a b q : R⸨X⸩) :
       LaurentSeries.residueProductPairing R q
           (LaurentSeries.derivative R a * b - a * LaurentSeries.derivative R b) -
         ⅟(2 : R) * LaurentSeries.residuePairing R b ((LaurentSeries.derivative R)^[2] a) := by
-  have h := LaurentSeries.coeff_neg_one_derivative (R := R) (a * b * q)
-  rw [← laurentSeriesDerivation_apply] at h
+  have key : b * operLieDeriv a q =
+      q * (LaurentSeries.derivative R a * b - a * LaurentSeries.derivative R b) -
+        HahnSeries.C ⅟(2 : R) *
+          (b * LaurentSeries.derivative R ((LaurentSeries.derivative R)^[2] a)) +
+        LaurentSeries.derivative R (a * b * q) := by
+    simp only [operLieDeriv_eq, HahnSeries.invOf_ofNat, laurentSeriesAlgebraDerivation_apply,
+      ← laurentSeriesDerivation_apply, Function.iterate_succ, Function.iterate_zero,
+      Function.comp_apply, id_eq, Derivation.leibniz, smul_eq_mul]
+    ring
   rw [LaurentSeries.residuePairing_apply, LaurentSeries.residueProductPairing_apply,
-    LaurentSeries.residueProductPairing_apply, ← sub_eq_zero,
-    ← HahnSeries.coeff_single_zero_mul, ← HahnSeries.C_apply,
-    ← HahnSeries.coeff_sub, ← HahnSeries.coeff_sub, ← h]
-  congr 1
-  simp only [operLieDeriv_eq, HahnSeries.invOf_ofNat, laurentSeriesAlgebraDerivation_apply,
-    ← laurentSeriesDerivation_apply, Function.iterate_succ, Function.iterate_zero,
-    Function.comp_apply, id_eq, Derivation.leibniz, smul_eq_mul]
-  ring
+    LaurentSeries.residueProductPairing_apply,
+    LaurentSeries.coeff_neg_one_eq_of_eq_add_derivative key, HahnSeries.coeff_sub,
+    HahnSeries.C_apply, HahnSeries.coeff_single_zero_mul]
 
 /-- **The Hamiltonian operator is skew**: `Res(b P_q(a) dX) = -Res(a P_q(b) dX)`. -/
 theorem residueProductPairing_operLieDeriv_eq_neg_swap (a b q : R⸨X⸩) :
     LaurentSeries.residueProductPairing R b (operLieDeriv a q) =
       -LaurentSeries.residueProductPairing R a (operLieDeriv b q) := by
   let D := laurentSeriesAlgebraDerivation R
-  have h := LaurentSeries.coeff_neg_one_derivative (R := R)
-    (2 * (a * b * q) - ⅟(2 : R⸨X⸩) * (b * D (D a) - D b * D a + D (D b) * a))
-  rw [← laurentSeriesAlgebraDerivation_apply] at h
-  rw [eq_neg_iff_add_eq_zero, LaurentSeries.residueProductPairing_apply,
-    LaurentSeries.residueProductPairing_apply, ← HahnSeries.coeff_add, ← h]
-  congr 1
-  simp only [operLieDeriv_eq, D, Derivation.leibniz, map_sub, map_add, Derivation.map_ofNat,
-    Derivation.map_invOf_ofNat, smul_eq_mul]
-  ring
+  have key : b * operLieDeriv a q = -(a * operLieDeriv b q) + LaurentSeries.derivative R
+      (2 * (a * b * q) - ⅟(2 : R⸨X⸩) * (b * D (D a) - D b * D a + D (D b) * a)) := by
+    rw [← laurentSeriesAlgebraDerivation_apply]
+    simp only [operLieDeriv_eq, D, Derivation.leibniz, map_sub, map_add, Derivation.map_ofNat,
+      Derivation.map_invOf_ofNat, smul_eq_mul]
+    ring
+  rw [LaurentSeries.residueProductPairing_apply, LaurentSeries.residueProductPairing_apply,
+    LaurentSeries.coeff_neg_one_eq_of_eq_add_derivative key, HahnSeries.coeff_neg]
 
 /-- If `x` is traceless, and `∇x` and `∇y` are upper triangular, the residue of `tr((∇x) y)` is
 `Res(b P_q(a) dX)`, where `a` and `b` are the lower left entries of `x` and `y`. In
 particular it does not depend on the other entries. -/
-theorem coeff_neg_one_trace_matrixAdConnection_mul (q : R⸨X⸩) {x y : Matrix (Fin 2) (Fin 2) R⸨X⸩}
+theorem coeff_neg_one_trace_matrixAdConnection_operMatrix_mul (q : R⸨X⸩)
+    {x y : Matrix (Fin 2) (Fin 2) R⸨X⸩}
     (hx : x.trace = 0)
     (hx' : (laurentSeriesAlgebraDerivation R).matrixAdConnection (operMatrix q) x 1 0 = 0)
     (hy : (laurentSeriesAlgebraDerivation R).matrixAdConnection (operMatrix q) y 1 0 = 0) :
@@ -320,17 +311,16 @@ theorem residueProductPairing_self_kdv {R : Type*} [CommRing R] (q : R⸨X⸩) :
     LaurentSeries.residueProductPairing R q
       (6 * (q * LaurentSeries.derivative R q) - (LaurentSeries.derivative R)^[3] q) = 0 := by
   let D := laurentSeriesAlgebraDerivation R
-  have h := LaurentSeries.coeff_neg_one_derivative (R := R) (2 * q ^ 3 - q * D (D q))
-  have h' := LaurentSeries.residuePairing_self R (D q)
-  rw [LaurentSeries.residuePairing_apply] at h'
-  rw [← laurentSeriesAlgebraDerivation_apply] at h h'
   have key : q * (6 * (q * LaurentSeries.derivative R q) - (LaurentSeries.derivative R)^[3] q) =
-      D (2 * q ^ 3 - q * D (D q)) + D q * D (D q) := by
+      D q * LaurentSeries.derivative R (D q) +
+        LaurentSeries.derivative R (2 * q ^ 3 - q * D (D q)) := by
     simp only [D, map_sub, Derivation.leibniz, Derivation.leibniz_pow, Derivation.map_ofNat,
       ← laurentSeriesAlgebraDerivation_apply, smul_eq_mul, nsmul_eq_mul, Function.iterate_succ,
       Function.iterate_zero, Function.comp_apply, id_eq]
     push_cast
     ring
-  rw [LaurentSeries.residueProductPairing_apply, key, HahnSeries.coeff_add, h, h', add_zero]
+  rw [LaurentSeries.residueProductPairing_apply,
+    LaurentSeries.coeff_neg_one_eq_of_eq_add_derivative key, ← LaurentSeries.residuePairing_apply,
+    LaurentSeries.residuePairing_self]
 
 end TauCeti.ProjectiveGeneralLinear

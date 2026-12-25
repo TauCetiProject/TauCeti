@@ -188,6 +188,17 @@ theorem operLieDeriv_def (a q : R⸨X⸩) :
     operLieDeriv a q = LaurentSeries.lieDerivForm 2 a q -
       HahnSeries.C ⅟(2 : R) * (_root_.LaurentSeries.derivative R)^[3] a := (rfl)
 
+/-- The infinitesimal change of coordinate `δ_a q = a q' + 2 a' q - (1/2) a'''`, written with the
+derivation of Laurent series. -/
+theorem operLieDeriv_eq (a q : R⸨X⸩) :
+    operLieDeriv a q =
+      a * laurentSeriesAlgebraDerivation R q + 2 * (laurentSeriesAlgebraDerivation R a * q) -
+        ⅟(2 : R⸨X⸩) * laurentSeriesAlgebraDerivation R (laurentSeriesAlgebraDerivation R
+          (laurentSeriesAlgebraDerivation R a)) := by
+  simp only [operLieDeriv_def, LaurentSeries.lieDerivForm_apply,
+    laurentSeriesAlgebraDerivation_apply, Function.iterate_succ, Function.iterate_zero,
+    Function.comp_apply, id_eq, HahnSeries.invOf_ofNat, map_ofNat]
+
 @[simp]
 theorem operLieDeriv_zero (q : R⸨X⸩) : operLieDeriv 0 q = 0 := by
   simp [operLieDeriv_def]
