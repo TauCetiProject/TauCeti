@@ -508,6 +508,22 @@ theorem quantumDividedPower_mul_quantumDividedPower {q : K} (x : A) {a b : ℕ}
     quantumBinomial_eq_div hab (Nat.le_add_right a b), Nat.add_sub_cancel_left]
   congr 1; field_simp
 
+/-- A power of a divided power: `(x^(n))^m = (∏_{j < m} [(j + 1) n choose n]) x^(m n)`, when
+`[m n]! ≠ 0`. -/
+theorem quantumDividedPower_pow {q : K} (x : A) {m n : ℕ}
+    (h : quantumFactorial q (m * n) ≠ 0) :
+    quantumDividedPower q x n ^ m =
+      (∏ j ∈ range m, quantumBinomial q ((j + 1) * n) n) • quantumDividedPower q x (m * n) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [Nat.succ_mul] at h
+    have hs := quantumBinomial_symm q (Nat.le_add_left n (m * n))
+    rw [Nat.add_sub_cancel] at hs
+    rw [pow_succ, ih (quantumFactorial_ne_zero_of_le (Nat.le_add_right _ _) h), smul_mul_assoc,
+      quantumDividedPower_mul_quantumDividedPower x h, hs, smul_smul, prod_range_succ,
+      Nat.succ_mul]
+
 /-- `z z^(m) = [m + 1]_q z^(m + 1)` when `[m + 1]_q! ≠ 0`. -/
 theorem mul_quantumDividedPower_self {q : K} (z : A) {m : ℕ}
     (hm : quantumFactorial q (m + 1) ≠ 0) :
