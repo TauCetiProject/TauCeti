@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Gibbs.Specification
 public import Mathlib.Data.Matrix.Mul
-import TauCeti.Probability.Gibbs.Dobrushin
 
 /-!
 # Positive homogeneous Markov specifications on `ℤ`
@@ -299,31 +298,15 @@ private theorem IsPositiveHomogeneousMarkov.exists_pair_weights [Finite E]
   obtain ⟨t₀, t₁, ht⟩ := hg.kernel_pair_apply_singleton_eq_mul a z
   have hp₀ (x y : E) : p x y = ENNReal.ofReal (g a x y) * t₀ y := (ht x y).1
   have hp₁ (x y : E) : p x y = ENNReal.ofReal (g x y z) * t₁ x := (ht x y).2
-  have hsum : ∑ ζ : ({0, 1} : Finset ℤ) → E,
-      γ.kernel {0, 1} (pairBoundary a z)
-        {⟨Function.updateFinset (pairBoundary a z).val {0, 1} ζ, Subshift.mem_top _⟩} = 1 := by
-    have h := congrArg (· univ) (γ.kernel_eq_sum_updateFinset {0, 1} (pairBoundary a z))
-    simpa [Measure.sum_apply, smul_apply] using h.symm
-  obtain ⟨ζ₀, -, hζ₀⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hsum.symm ▸ one_ne_zero)
-  have hcfgζ : (⟨Function.updateFinset (pairBoundary a z).val {0, 1} ζ₀, Subshift.mem_top _⟩ :
-      (⊤ : Subshift (Multiplicative ℤ) ℤ E)) =
-      pairConfig a z (ζ₀ ⟨0, by simp⟩) (ζ₀ ⟨1, by simp⟩) := by
-    ext k
-    by_cases hk1 : k = 1
-    · subst hk1; simp
-    · by_cases hk0 : k = 0
-      · subst hk0; simp
-      · have hk : k ∉ ({0, 1} : Finset ℤ) := by simp [hk0, hk1]
-        simp [pairConfig, hk, hk0, hk1]
-  have hp_pos (x y : E) : p x y ≠ 0 := by
-    have h0 : p (ζ₀ ⟨0, by simp⟩) (ζ₀ ⟨1, by simp⟩) ≠ 0 := by dsimp only [p]; rwa [← hcfgζ]
-    rw [hp₀] at h0
-    have h1 : p x (ζ₀ ⟨1, by simp⟩) ≠ 0 := by
-      rw [hp₀]
-      exact mul_ne_zero (ENNReal.ofReal_pos.2 (hg.pos _ _ _)).ne' (right_ne_zero_of_mul h0)
-    rw [hp₁] at h1
-    rw [hp₁]
-    exact mul_ne_zero (ENNReal.ofReal_pos.2 (hg.pos _ _ _)).ne' (right_ne_zero_of_mul h1)
+  have hp_pos (x y : E) : p x y ≠ 0 :=
+    γ.kernel_apply_singleton_ne_zero
+      (fun i _ η s ↦ by
+        rw [hg.kernel_singleton_apply]
+        exact (ENNReal.ofReal_pos.2 (hg.pos _ _ _)).ne')
+      fun k hk ↦ by
+        have hk0 : k ≠ 0 := fun h ↦ hk (by simp [h])
+        have hk1 : k ≠ 1 := fun h ↦ hk (by simp [h])
+        simp [pairConfig, hk0, hk1]
   have hr₀ (x y : E) : (p x y).toReal = g a x y * (t₀ y).toReal := by
     rw [hp₀, ENNReal.toReal_mul, ENNReal.toReal_ofReal (hg.pos _ _ _).le]
   have hr₁ (x y : E) : (p x y).toReal = g x y z * (t₁ x).toReal := by

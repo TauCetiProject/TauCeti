@@ -191,10 +191,8 @@ theorem hamiltonian_homogeneousPotential_singleton (φ₁ : E → ℝ) (φ₂ : 
     (ω : ℤ → E) :
     (homogeneousPotential φ₁ φ₂).hamiltonian {i} ω =
       φ₁ (ω i) + φ₂ (ω (i - 1)) (ω i) + φ₂ (ω i) (ω (i + 1)) := by
-  have hIcc : Finset.Icc (i - 1) i = {i - 1, i} := by
-    ext k
-    simp only [Finset.mem_Icc, Finset.mem_insert, Finset.mem_singleton]
-    omega
+  have hIcc := Int.Icc_eq_pair (a := i - 1)
+  rw [sub_add_cancel] at hIcc
   rw [← Finset.Icc_self i, hamiltonian_homogeneousPotential_Icc φ₁ φ₂ le_rfl ω,
     Finset.Icc_self, Finset.sum_singleton, hIcc, Finset.sum_pair (by omega : i - 1 ≠ i)]
   ring_nf

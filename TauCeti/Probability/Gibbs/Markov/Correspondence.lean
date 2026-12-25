@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Gibbs.Markov.Chain
 public import TauCeti.Probability.Gibbs.Markov.Specification
 public import TauCeti.Probability.Gibbs.Potential.Homogeneous
+import TauCeti.Data.Int.Interval
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Positive
 import TauCeti.MeasureTheory.Constructions.Cylinder.FullShift
 
@@ -46,6 +47,9 @@ Combining these yields Georgii's Theorem (3.5) and Corollary (3.9).
 * `TauCeti.isPositiveHomogeneousMarkov_gibbsSpecification_neg_log`: the Gibbsian specification of
   `homogeneousPotential 0 (-log P)` is positive homogeneous Markov with determining function
   `P(x, y) P(y, z) / P²(x, z)`.
+* `TauCeti.IsPositiveHomogeneousMarkov.eq_gibbsSpecification_neg_log`: every positive homogeneous
+  Markov specification equals the Gibbsian specification of `homogeneousPotential 0 (-log P)` for
+  `P = transitionOfDetermining g a q r`.
 * `TauCeti.isGibbs_gibbsSpecification_neg_log_of_isStationaryMarkovChain`,
   `TauCeti.isGibbs_gibbsSpecification_neg_log_iff_isStationaryMarkovChain`: the Gibbs probability
   measures of `homogeneousPotential 0 (-log P)` for a positive stochastic matrix `P` are precisely
@@ -134,7 +138,7 @@ theorem isPositiveHomogeneousMarkov_gibbsSpecification_neg_log [Fintype E] {P : 
 Gibbsian specification of `homogeneousPotential 0 (-log P)` for
 `P = transitionOfDetermining g a q r`, for any reference state `a`, positive scalar `q` and
 entrywise positive vector `r`. -/
-private theorem IsPositiveHomogeneousMarkov.eq_gibbsSpecification_neg_log [Finite E]
+theorem IsPositiveHomogeneousMarkov.eq_gibbsSpecification_neg_log [Finite E]
     {γ : Specification (⊤ : Subshift (Multiplicative ℤ) ℤ E)} {g : E → E → E → ℝ}
     (hg : IsPositiveHomogeneousMarkov γ g) (a : E) {q : ℝ} (hq : 0 < q) {r : E → ℝ}
     (hr : ∀ x, 0 < r x) :
@@ -345,9 +349,8 @@ private theorem bind_gibbsSpecification_neg_log_Icc [Fintype E] {P : Matrix E E 
   refine (MeasurableEmbedding.subtypeVal Subshift.measurableSet_coe_top).map_injective ?_
   refine (FullShift.measure_ext_of_cylinder fun U y ↦ ?_).symm
   let m : ℕ := max (U.sup Int.natAbs) n + 1
-  have hUV : U ⊆ Finset.Icc (-(m : ℤ)) m := fun i hi ↦ Finset.mem_Icc.2 <| by
-    have : i.natAbs ≤ U.sup Int.natAbs := Finset.le_sup (f := Int.natAbs) hi
-    omega
+  have hUV : U ⊆ Finset.Icc (-(m : ℤ)) m :=
+    U.subset_Icc_neg_sup_natAbs.trans (Finset.Icc_subset_Icc (by omega) (by omega))
   rw [← Finset.sdiff_sdiff_eq_self hUV,
     FullShift.cylinder_sdiff_eq_iUnion_updateFinset
       (Finset.Icc (-(m : ℤ)) m \ U) (Finset.Icc (-(m : ℤ)) m) y,
@@ -359,19 +362,13 @@ private theorem bind_gibbsSpecification_neg_log_Icc [Fintype E] {P : Matrix E E 
   set x := Function.updateFinset y (Finset.Icc (-(m : ℤ)) m \ U) ζ
   have hC : MeasurableSet (FullShift.cylinder (Finset.Icc (-(m : ℤ)) m) x) :=
     FullShift.measurableSet_cylinder _ _
-  have hmeas : Measurable fun ω : ℤ → E ↦
-      Φ.gibbsDistribution Λ ω (FullShift.cylinder (Finset.Icc (-(m : ℤ)) m) x) :=
-    ((Potential.measurable_gibbsDistribution_apply (Γ := Multiplicative ℤ)
-      (isAbsSummable_homogeneousPotential 0 fun u v ↦ -Real.log (P u v)) ⊤ Λ hC).mono
-      ((⊤ : Subshift (Multiplicative ℤ) ℤ E).exterior_le Λ) le_rfl).comp
-      (Measurable.subtype_mk measurable_id (h := fun _ ↦ Subshift.mem_top _))
   calc (μ.map Subtype.val) (FullShift.cylinder (Finset.Icc (-(m : ℤ)) m) x)
       = ∫⁻ ω, Φ.gibbsDistribution Λ ω (FullShift.cylinder (Finset.Icc (-(m : ℤ)) m) x)
           ∂(μ.map Subtype.val) :=
         (lintegral_gibbsDistribution_neg_log_cylinder_Icc hP hμ (by omega) (by omega)
           (by omega) x).symm
     _ = ∫⁻ ω, Φ.gibbsDistribution Λ ω.val (FullShift.cylinder (Finset.Icc (-(m : ℤ)) m) x) ∂μ :=
-        lintegral_map hmeas measurable_subtypeVal
+        (MeasurableEmbedding.subtypeVal Subshift.measurableSet_coe_top).lintegral_map _
     _ = ∫⁻ ω, γ.kernel Λ ω (Subtype.val ⁻¹' FullShift.cylinder (Finset.Icc (-(m : ℤ)) m) x) ∂μ := by
         simp_rw [γ, Potential.gibbsSpecification_kernel, Potential.gibbsKernel_apply_preimage]; rfl
     _ = (μ.bind (γ.kernel Λ)) (Subtype.val ⁻¹' FullShift.cylinder (Finset.Icc (-(m : ℤ)) m) x) :=
@@ -385,13 +382,9 @@ theorem isGibbs_gibbsSpecification_neg_log_of_isStationaryMarkovChain [Fintype E
     (hP : ∀ x y, 0 < P x y) {μ : Measure (⊤ : Subshift (Multiplicative ℤ) ℤ E)}
     (hμ : IsStationaryMarkovChain P (μ.map Subtype.val)) :
     (Potential.gibbsSpecification (Multiplicative ℤ)
-      (isAbsSummable_homogeneousPotential 0 fun x y ↦ -Real.log (P x y))).IsGibbs μ := by
-  refine Specification.isGibbs_of_forall_exists_subset fun Λ₀ ↦ ?_
-  let n : ℕ := Λ₀.sup Int.natAbs
-  refine ⟨Finset.Icc (-(n : ℤ)) n, fun i hi ↦ Finset.mem_Icc.2 ?_,
-    bind_gibbsSpecification_neg_log_Icc hP hμ n⟩
-  have : i.natAbs ≤ n := Finset.le_sup (f := Int.natAbs) hi
-  omega
+      (isAbsSummable_homogeneousPotential 0 fun x y ↦ -Real.log (P x y))).IsGibbs μ :=
+  Specification.isGibbs_of_forall_exists_subset fun Λ₀ ↦
+    ⟨_, Λ₀.subset_Icc_neg_sup_natAbs, bind_gibbsSpecification_neg_log_Icc hP hμ _⟩
 
 /-- For a positive stochastic matrix `P`, a probability measure on the full shift is Gibbs for the
 specification of `homogeneousPotential 0 (-log P)` if and only if its pushforward to `ℤ → E` is a
