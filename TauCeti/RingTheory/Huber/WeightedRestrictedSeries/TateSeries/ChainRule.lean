@@ -21,6 +21,8 @@ chain rule for such substitutions, and deduces the multiplicativity of the Jacob
   `∂ⱼ(φ f) = ∑ₗ φ(∂ₗ f) * ∂ⱼ(φ Tₗ)`.
 * `TauCeti.Huber.tateSeries.jacobianMatrix_algHom_comp` and
   `TauCeti.Huber.tateSeries.jacobian_algHom_comp`: its matrix and determinant forms.
+* `TauCeti.Huber.tateSeries.apply_jacobian_symm_mul_jacobian`: the Jacobians of a continuous
+  automorphism and of its inverse cancel.
 -/
 
 public section
@@ -29,7 +31,7 @@ namespace TauCeti.Huber
 
 variable {N : ℕ} {A : Type*} [CommRing A] [TopologicalSpace A] [NonarchimedeanRing A]
 
-variable [T0Space A] {M r : ℕ} {φ : tateSeries M A →ₐ[A] tateSeries N A}
+variable [T0Space A] {M : ℕ} {ι : Type*} {φ : tateSeries M A →ₐ[A] tateSeries N A}
 
 /-- **Chain rule** for a continuous `A`-algebra homomorphism
 `φ : A⟨T₁, …, T_M⟩ →ₐ[A] A⟨T₁, …, T_N⟩`. -/
@@ -60,10 +62,10 @@ theorem tateSeries.pderiv_algHom_apply (hφ : Continuous φ) (j : Fin N) (f : ta
       mul_assoc, ← Finset.mul_sum, ← hp]
     simp [tateSeries.pderiv_X, Pi.single_apply, apply_ite φ, ite_mul]
 
-/-- The chain rule for Jacobian matrices: `J(φ ∘ F) = φ(J F) * J(φ ∘ T)`, for `r` series in `M`
-variables: an `r × N` matrix is the product of an `r × M` and an `M × N` matrix. -/
+/-- The chain rule for Jacobian matrices: `J(φ ∘ F) = φ(J F) * J(φ ∘ T)`, for a family `F` of series
+in `M` variables indexed by any type. -/
 theorem tateSeries.jacobianMatrix_algHom_comp (hφ : Continuous φ)
-    (F : Fin r → tateSeries M A) :
+    (F : ι → tateSeries M A) :
     tateSeries.jacobianMatrix (fun i ↦ φ (F i)) =
       (tateSeries.jacobianMatrix F).map φ *
         tateSeries.jacobianMatrix fun l ↦ φ (tateSeries.X M A l) := by
@@ -79,5 +81,18 @@ theorem tateSeries.jacobian_algHom_comp {φ : tateSeries N A →ₐ[A] tateSerie
   rw [tateSeries.jacobian_def, tateSeries.jacobian_def, tateSeries.jacobian_def,
     tateSeries.jacobianMatrix_algHom_comp hφ F, Matrix.det_mul, AlgHom.map_det,
     AlgHom.mapMatrix_apply]
+
+/-- The Jacobians of a continuous automorphism `θ` and of its inverse cancel:
+`θ (det J(θ⁻¹ T)) * det J(θ T) = 1`. -/
+theorem tateSeries.apply_jacobian_symm_mul_jacobian (θ : tateSeries N A ≃A[A] tateSeries N A) :
+    θ (tateSeries.jacobian fun l ↦ θ.symm (tateSeries.X N A l)) *
+      tateSeries.jacobian (fun l ↦ θ (tateSeries.X N A l)) = 1 := by
+  have h := tateSeries.jacobian_algHom_comp (φ := θ.toAlgEquiv.toAlgHom) θ.continuous
+    fun l ↦ θ.symm (tateSeries.X N A l)
+  have hX : (fun l ↦ θ.toAlgEquiv.toAlgHom (θ.symm (tateSeries.X N A l))) =
+      tateSeries.X N A := funext fun l ↦ θ.apply_symm_apply _
+  beta_reduce at h
+  rw [hX, tateSeries.jacobian_X] at h
+  exact h.symm
 
 end TauCeti.Huber

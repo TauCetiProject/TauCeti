@@ -35,7 +35,7 @@ Huber pair `S.weighted isWeightFamily_one_weight`, whose plus ring equals
 * `TauCeti.Huber.tateSeries` and `TauCeti.Huber.tateSeries.X`: `A⟨T₁, …, T_N⟩` and coordinate `Tᵢ`.
 * `TauCeti.Huber.tateSeries.pderiv`: formal partial derivative `∂/∂Tⱼ` on `tateSeries N A`.
 * `TauCeti.Huber.tateSeries.jacobianMatrix` and `TauCeti.Huber.tateSeries.jacobian`: the formal
-  `r × N` Jacobian matrix `(∂Fᵢ/∂Tⱼ)`, and for `r = N` its determinant in `tateSeries N A`.
+  Jacobian matrix `(∂Fᵢ/∂Tⱼ)`, and for `r = N` its determinant in `tateSeries N A`.
 * `TauCeti.Huber.tateSeries.renameAlgHom`, `TauCeti.Huber.tateSeries.castSuccAlgHom`, and
   `TauCeti.Huber.tateSeries.mapRingHom`: variable renaming, `N ↪ N + 1` inclusion, and base change.
 * `TauCeti.Huber.tateSeriesPlus` and `TauCeti.Huber.tateSeriesPair`: the coefficientwise subring
@@ -217,23 +217,22 @@ theorem tateSeries.continuous_pderiv (j : Fin N) :
   filter_upwards [(isOpen_weightedNhd isWeightFamily_one_weight U.isOpen).mem_nhds
     (zero_mem _)] with f hf
   refine mem_weightedNhd.mpr fun ν ↦ ?_
-  have h := mem_weightedNhd.mp hf (ν + Finsupp.single j 1)
-  rw [weightMul_one_weight] at h ⊢
-  rw [tateSeries.coe_pderiv, MvPowerSeries.coeff_pderiv, ← Nat.cast_succ, mul_comm,
-    ← nsmul_eq_mul]
-  exact nsmul_mem h _
+  have h := mem_weightedNhd.mp hf
+  simp only [weightMul_one_weight] at h ⊢
+  rw [tateSeries.coe_pderiv]
+  exact MvPowerSeries.coeff_pderiv_mem h j ν
 
 section Jacobian
 
-/-- **The formal Jacobian matrix `(∂Fᵢ/∂Tⱼ)` of an `r`-tuple of restricted series in `N`
-variables, an `r × N` matrix.** -/
-noncomputable def tateSeries.jacobianMatrix {r : ℕ} (F : Fin r → tateSeries N A) :
-    Matrix (Fin r) (Fin N) (tateSeries N A) :=
+/-- **The formal Jacobian matrix `(∂Fᵢ/∂Tⱼ)` of a family of restricted series in `N`
+variables, indexed by `ι`.** -/
+noncomputable def tateSeries.jacobianMatrix {ι : Type*} (F : ι → tateSeries N A) :
+    Matrix ι (Fin N) (tateSeries N A) :=
   Matrix.of fun i j ↦ tateSeries.pderiv j (F i)
 
 @[simp]
-theorem tateSeries.jacobianMatrix_apply {r : ℕ} (F : Fin r → tateSeries N A)
-    (i : Fin r) (j : Fin N) :
+theorem tateSeries.jacobianMatrix_apply {ι : Type*} (F : ι → tateSeries N A)
+    (i : ι) (j : Fin N) :
     tateSeries.jacobianMatrix F i j = tateSeries.pderiv j (F i) :=
   (rfl)
 
@@ -472,8 +471,8 @@ theorem tateSeries.pderiv_mapRingHom (hφ : Continuous φ) (j : Fin N) (f : tate
 
 /-- The formal Jacobian matrix commutes entrywise with `tateSeries.mapRingHom`. -/
 @[simp]
-theorem tateSeries.jacobianMatrix_mapRingHom (hφ : Continuous φ) {r : ℕ}
-    (F : Fin r → tateSeries N A) :
+theorem tateSeries.jacobianMatrix_mapRingHom (hφ : Continuous φ) {ι : Type*}
+    (F : ι → tateSeries N A) :
     tateSeries.jacobianMatrix (fun i ↦ tateSeries.mapRingHom hφ (F i)) =
       (tateSeries.jacobianMatrix F).map (tateSeries.mapRingHom hφ) := by
   ext i j
