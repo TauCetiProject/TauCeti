@@ -87,6 +87,52 @@ theorem proj_step_of_notMem (n : ℕ) (i j : κ) {x : ι} (hx : x ∉ Set.range 
     proj e V R (n + 1) i j (step R x a b) = 0 := by
   rw [proj, lift_step, dite_eq_right hx, LinearMap.zero_apply, LinearMap.zero_apply]
 
+@[simp]
+theorem incl_prepend (n : ℕ) (i j x : κ) (a : V (e i) (e x))
+    (t : Power R (restrictArrows e V) n x j) :
+    incl e V R (n + 1) i j (prepend (V := restrictArrows e V) n j a t) =
+      prepend n (e j) a (incl e V R n x j t) :=
+  map_prepend (W := V) e (fun _ _ => LinearMap.id) n i j x a t
+
+@[simp]
+theorem proj_prepend (n : ℕ) (i j x : κ) (a : V (e i) (e x))
+    (t : Power R V n (e x) (e j)) :
+    proj e V R (n + 1) i j (prepend n (e j) a t) =
+      prepend (V := restrictArrows e V) n j a (proj e V R n x j t) := by
+  induction n generalizing j with
+  | zero =>
+    obtain ⟨b, rfl⟩ := (arrow (V := V) (i := e x) (j := e j) R).surjective t
+    rw [prepend_arrow, proj_step, proj_arrow, proj_arrow, prepend_arrow]
+  | succ n ih =>
+    induction t using step_induction_on with
+    | zero => simp
+    | add _ _ h k => rw [map_add, map_add, h, k, map_add, map_add]
+    | cons y b t =>
+      rw [prepend_step]
+      by_cases hy : y ∈ Set.range e
+      · obtain ⟨z, rfl⟩ := hy
+        rw [proj_step, ih, proj_step, prepend_step]
+      rw [proj_step_of_notMem e V R _ _ _ hy, proj_step_of_notMem e V R _ _ _ hy, map_zero]
+
+@[simp]
+theorem proj_prepend_of_notMem (n : ℕ) (i j : κ) {x : ι} (hx : x ∉ Set.range e)
+    (a : V (e i) x) (t : Power R V n x (e j)) :
+    proj e V R (n + 1) i j (prepend n (e j) a t) = 0 := by
+  induction n generalizing j with
+  | zero =>
+    obtain ⟨b, rfl⟩ := (arrow (V := V) (i := x) (j := e j) R).surjective t
+    rw [prepend_arrow, proj_step_of_notMem e V R _ _ _ hx]
+  | succ n ih =>
+    induction t using step_induction_on with
+    | zero => simp
+    | add _ _ h k => rw [map_add, map_add, h, k, add_zero]
+    | cons y b t =>
+      rw [prepend_step]
+      by_cases hy : y ∈ Set.range e
+      · obtain ⟨z, rfl⟩ := hy
+        rw [proj_step, ih, map_zero]
+      rw [proj_step_of_notMem e V R _ _ _ hy]
+
 /-- Projecting after inclusion preserves every tensor of the full subquiver. -/
 @[simp]
 theorem proj_incl (n : ℕ) (i j : κ) (t : Power R (restrictArrows e V) n i j) :
