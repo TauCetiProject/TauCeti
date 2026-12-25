@@ -406,8 +406,8 @@ theorem isMinOn_setOf_sub_mem_w1pVanishingOnSubmodule_iff_forall_energyFormH1_eq
   have hset : {v | v - g ∈ w1pVanishingOnSubmodule mu Omega 2 Γ} =
       g +ᵥ (W1pVanishingOn mu Omega 2 Γ : Set (W1p mu Omega 2)) := by
     ext v
-    rw [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub]
-    rfl
+    rw [Set.mem_ofPred_eq, Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub,
+      SetLike.mem_coe, ClosedSubmodule.mem_toSubmodule_iff]
   -- The energy is half of `ContinuousLinearMap.quadraticEnergy`.
   have hJ : (fun v : W1p mu Omega 2 => energyFormH1 a b c v v / 2 - ℓ v) =
       fun v => (energyFormH1L hcoeff).quadraticEnergy ℓ v / 2 := by
