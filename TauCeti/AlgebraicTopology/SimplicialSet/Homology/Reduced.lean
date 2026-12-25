@@ -245,14 +245,7 @@ lemma augmentedChainComplexXZeroIso_inv_augmentedChainComplexFunctor_map_app_f (
       φ ≫ (X.augmentedChainComplexXZeroIso R').inv := by
   simp [augmentedChainComplexXZeroIso, augmentedChainComplex, augmentedChainComplexFunctor]
 
-/-! ### Homology of the augmented complex
-
-By definition `X.augmentedChainComplex R` is the complex `X.chainComplex R` augmented by
-`X.constCochain (𝟙 R)`, the map `augmentedChainComplexMap f R` is the `ChainComplex.augmentMap` of
-`chainComplexMap f R` and `𝟙 R`, and `X.augmentedHomologyι R n` is `ChainComplex.augmentHomologyι`.
-The instances `Mono` and `IsIso`, `augmentedHomologyι_naturality`,
-`augmentedHomologyι_zero_homology₀ε` and `augmentedHomologyιZeroIsKernel` are the statements about
-augmented chain complexes, read through these definitions. -/
+/-! ### Homology of the augmented complex -/
 
 variable [CategoryWithHomology C]
 
@@ -273,12 +266,14 @@ lemma homologyMap_augmentedChainComplexIsoAugment_hom_augmentHomologyι (X : SSe
   -- the isomorphism is the identity by definition
   (congrArg (· ≫ _) (HomologicalComplex.homologyMap_id _ _)).trans (Category.id_comp _)
 
-instance (X : SSet.{w}) (R : C) (n : ℕ) : Mono (X.augmentedHomologyι R n) :=
-  inferInstanceAs (Mono (ChainComplex.augmentHomologyι _ _ (X.d_comp_constCochain (𝟙 R)) n))
+instance (X : SSet.{w}) (R : C) (n : ℕ) : Mono (X.augmentedHomologyι R n) := by
+  rw [← homologyMap_augmentedChainComplexIsoAugment_hom_augmentHomologyι]
+  infer_instance
 
 /-- In positive degrees reduced homology is homology. -/
-instance (X : SSet.{w}) (R : C) (n : ℕ) : IsIso (X.augmentedHomologyι R (n + 1)) :=
-  inferInstanceAs (IsIso (ChainComplex.augmentHomologyι _ _ (X.d_comp_constCochain (𝟙 R)) (n + 1)))
+instance (X : SSet.{w}) (R : C) (n : ℕ) : IsIso (X.augmentedHomologyι R (n + 1)) := by
+  rw [← homologyMap_augmentedChainComplexIsoAugment_hom_augmentHomologyι]
+  infer_instance
 
 /-- The map from reduced homology to homology sends the class of a cycle to the class of the same
 cycle in the chain complex. -/
@@ -299,20 +294,29 @@ lemma liftCycles_homologyπ_augmentedHomologyι (X : SSet.{w}) (R : C) {n : ℕ}
 @[reassoc (attr := simp)]
 lemma augmentedHomologyι_naturality {X Y : SSet.{w}} (f : X ⟶ Y) (R : C) (n : ℕ) :
     HomologicalComplex.homologyMap (augmentedChainComplexMap f R) (n + 1) ≫
-        Y.augmentedHomologyι R n = X.augmentedHomologyι R n ≫ SSet.homologyMap f R n :=
-  ChainComplex.augmentHomologyι_naturality ..
+        Y.augmentedHomologyι R n = X.augmentedHomologyι R n ≫ SSet.homologyMap f R n := by
+  rw [← homologyMap_augmentedChainComplexIsoAugment_hom_augmentHomologyι,
+    ← homologyMap_augmentedChainComplexIsoAugment_hom_augmentHomologyι,
+    ← HomologicalComplex.homologyMap_comp_assoc, augmentedChainComplexIsoAugment_hom_naturality,
+    HomologicalComplex.homologyMap_comp_assoc, ChainComplex.augmentHomologyι_naturality,
+    Category.assoc]
 
 /-- The augmentation vanishes on reduced homology. -/
 @[reassoc (attr := simp)]
 lemma augmentedHomologyι_zero_homology₀ε (X : SSet.{w}) (R : C) :
-    X.augmentedHomologyι R 0 ≫ X.homology₀ε R = 0 :=
-  ChainComplex.augmentHomologyι_zero_comp _ (X.homologyπ_homology₀ε R)
+    X.augmentedHomologyι R 0 ≫ X.homology₀ε R = 0 := by
+  rw [← homologyMap_augmentedChainComplexIsoAugment_hom_augmentHomologyι, Category.assoc,
+    ChainComplex.augmentHomologyι_zero_comp _ (X.homologyπ_homology₀ε R), comp_zero]
 
 /-- The homology of the augmented chain complex in degree `1` is the kernel of the augmentation of
 zeroth homology. -/
 def augmentedHomologyιZeroIsKernel (X : SSet.{w}) (R : C) :
     IsLimit (KernelFork.ofι (X.augmentedHomologyι R 0) (X.augmentedHomologyι_zero_homology₀ε R)) :=
-  ChainComplex.augmentHomologyιIsKernel (X.d_comp_constCochain (𝟙 R)) (X.homologyπ_homology₀ε R)
+  IsLimit.ofIsoLimit
+    (ChainComplex.augmentHomologyιIsKernel (X.d_comp_constCochain (𝟙 R)) (X.homologyπ_homology₀ε R))
+    (Fork.ext (HomologicalComplex.homologyMapIso (X.augmentedChainComplexIsoAugment R) 1).symm
+      (by simp [← homologyMap_augmentedChainComplexIsoAugment_hom_augmentHomologyι,
+        ← HomologicalComplex.homologyMap_comp_assoc]))
 
 @[reassoc (attr := simp)]
 lemma augmentedHomologyι_homologyMap_terminal (X : SSet.{w}) (R : C) (n : ℕ) :
@@ -374,9 +378,8 @@ lemma augmentedChainComplex_exactAt_zero (X : SSet.{w}) [hX : X.Nonempty] (R : C
   have := Preadditive.hasZeroObject_of_hasCoproduct.{w} C
   -- a vertex splits the augmentation
   have : Epi (X.constCochain (𝟙 R)) := epi_of_epi_fac (X.ιChainComplex_constCochain (𝟙 R) x)
-  -- `X.augmentedChainComplex R` is the chain complex augmented by `X.constCochain (𝟙 R)`, by
-  -- definition
-  exact (ChainComplex.augment_exactAt_zero_iff _ _ (X.d_comp_constCochain (𝟙 R))).2 this
+  exact .of_iso ((ChainComplex.augment_exactAt_zero_iff _ _ (X.d_comp_constCochain (𝟙 R))).2 this)
+    (X.augmentedChainComplexIsoAugment R).symm
 
 /-- The reduced homology of the empty simplicial set in degree `-1` is the coefficient object. -/
 lemma isIso_augmentedHomologyZeroπ (X : SSet.{w}) (hX : ¬ X.Nonempty) (R : C) :
