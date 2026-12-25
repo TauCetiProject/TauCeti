@@ -83,6 +83,12 @@ structure Realization where
 
 variable {M k X}
 
+/-- The images of the simple reflections under a homomorphism out of the group of a Coxeter system
+satisfy the Coxeter relations. -/
+private theorem isLiftable_of_monoidHom {W G : Type*} [Group W] [Monoid G] (cs : CoxeterSystem M W)
+    (φ : W →* G) {f : B → G} (h : ∀ s, φ (cs.simple s) = f s) : M.IsLiftable f := fun s t ↦ by
+  rw [← h, ← h, ← map_mul, ← map_pow, cs.simple_mul_simple_pow, map_one]
+
 namespace Realization
 
 variable (P : Realization M k X)
@@ -185,10 +191,8 @@ def dual : Realization M k (Dual k X) where
   root := P.coroot
   coroot s := Dual.eval k X (P.root s)
   coroot_root := P.coroot_root
-  isLiftable s t := by
-    simpa only [map_pow, map_mul, map_one, dual_representation_simple] using
-      congrArg (P.representation M.toCoxeterSystem).dual
-        (M.toCoxeterSystem.simple_mul_simple_pow s t)
+  isLiftable := isLiftable_of_monoidHom M.toCoxeterSystem _
+    (P.dual_representation_simple M.toCoxeterSystem)
 
 /-- The roots of the dual realization are the coroots. -/
 @[simp]
@@ -205,6 +209,7 @@ theorem cartanMatrix_dual : P.dual.cartanMatrix = P.cartanMatrix.transpose := by
   simp [cartanMatrix_apply]
 
 /-- The reflections of the dual realization are the transposes of the reflections. -/
+@[simp]
 theorem reflection_dual (s : B) :
     P.dual.reflection s = Dual.transpose (R := k) (P.reflection s) :=
   (transpose_preReflection _ _).symm
@@ -212,7 +217,7 @@ theorem reflection_dual (s : B) :
 /-- The dual action of a reflection: `s(f) = f - f(α_s) α_s^∨`. -/
 theorem reflection_dual_apply (s : B) (f : Dual k X) :
     P.dual.reflection s f = f - f (P.root s) • P.coroot s := by
-  simp [reflection_apply]
+  rw [P.dual.reflection_apply, coroot_dual, root_dual, Dual.eval_apply]
 
 /-- The representation of the dual realization is the contragredient of the representation of the
 realization. -/
@@ -231,11 +236,10 @@ def baseChange : Realization M A (A ⊗[k] X) where
   coroot s := (P.coroot s).baseChange A
   coroot_root s := by
     rw [Dual.baseChange_apply_tmul, coroot_root, ofNat_smul_eq_nsmul, nsmul_one, Nat.cast_ofNat]
-  isLiftable s t := by
-    simpa only [map_pow, map_mul, map_one, Representation.baseChange_apply, representation_simple,
-      reflection_def, baseChange_preReflection] using
-      congrArg ((P.representation M.toCoxeterSystem).baseChange A)
-        (M.toCoxeterSystem.simple_mul_simple_pow s t)
+  isLiftable := isLiftable_of_monoidHom M.toCoxeterSystem
+    ((P.representation M.toCoxeterSystem).baseChange A) fun s ↦ by
+      rw [Representation.baseChange_apply, representation_simple, reflection_def,
+        baseChange_preReflection]
 
 /-- The roots of the base change. -/
 @[simp]

@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Coxeter.Realization.RankTwo
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.GroupTheory.Coxeter.Length
+import TauCeti.GroupTheory.Coxeter.Basic
 
 /-!
 # Realizations of Coxeter matrices in small cases
@@ -55,21 +56,11 @@ theorem isSymmetric_rankOneRealization : (rankOneRealization M).IsSymmetric :=
 
 variable {M} {W : Type*} [Group W] (cs : CoxeterSystem M W)
 
-/-- A Coxeter group with one simple reflection has no elements but `1` and that reflection. -/
-private theorem eq_one_or_eq_simple (w : W) : w = 1 ∨ w = cs.simple default := by
-  induction w using cs.simple_induction_left with
-  | one => exact .inl rfl
-  | mul_simple_left w i ih =>
-    rw [Unique.eq_default i]
-    rcases ih with rfl | rfl
-    · exact .inr (mul_one _)
-    · exact .inl (cs.simple_mul_simple_self _)
-
 /-- The rank-one realization is faithful. -/
 theorem isFaithful_rankOneRealization : (rankOneRealization M).IsFaithful cs := by
   rw [CoxeterMatrix.Realization.isFaithful_iff]
   intro w hw
-  refine (eq_one_or_eq_simple cs w).resolve_right ?_
+  refine (cs.eq_one_or_eq_simple_of_unique_index w).resolve_right ?_
   rintro rfl
   have h := LinearMap.congr_fun hw 1
   rw [CoxeterMatrix.Realization.representation_simple, reflection_rankOneRealization] at h

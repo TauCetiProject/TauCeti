@@ -52,6 +52,8 @@ agree.
 * `CoxeterSystem.castMatrix_simple` and `CoxeterSystem.wordProd_castMatrix`: `castMatrix` preserves
   simple reflections and word products.
 * `CoxeterSystem.subsingleton_of_isEmpty`: a Coxeter system of rank zero has a trivial group.
+* `CoxeterSystem.eq_one_or_eq_simple_of_unique_index`: a Coxeter group with one simple reflection
+  has no elements but `1` and that reflection.
 * `CoxeterSystem.commute_simple_of_eq_two`: two simple reflections commute when their entry of the
   Coxeter matrix is `2`.
 * `CoxeterSystem.isConj_wordProd_append_comm`: rotating a word `l₁ ++ l₂` to `l₂ ++ l₁` conjugates
@@ -306,19 +308,24 @@ every element is the product of a word in the generators, and the only such word
 theorem subsingleton_of_isEmpty [IsEmpty B] : Subsingleton W :=
   cs.wordProd_surjective.subsingleton
 
+/-- In a Coxeter system with a unique simple reflection, every element is the identity or that
+reflection. -/
+theorem eq_one_or_eq_simple_of_unique_index [Unique B] (w : W) :
+    w = 1 ∨ w = cs.simple default := by
+  induction w using cs.simple_induction_left with
+  | one => exact .inl rfl
+  | mul_simple_left w i ih =>
+    rw [Unique.eq_default i]
+    rcases ih with rfl | rfl
+    · exact .inr (mul_one _)
+    · exact .inl (cs.simple_mul_simple_self _)
+
 /-- A Coxeter system with a unique simple reflection consists of the identity and that
 reflection. -/
 theorem univ_eq_pair_of_unique_index [Fintype W] [DecidableEq W] [Unique B] :
     (Finset.univ : Finset W) = {1, cs.simple (default : B)} := by
-  have hmem : ∀ w : W, w = 1 ∨ w = cs.simple (default : B) := fun w =>
-    cs.simple_induction_left (p := fun v => v = 1 ∨ v = cs.simple (default : B)) w (Or.inl rfl)
-      fun v i hv => by
-        rw [Subsingleton.elim i (default : B)]
-        rcases hv with h | h
-        · exact Or.inr (by rw [h, mul_one])
-        · exact Or.inl (by rw [h, cs.simple_mul_simple_self])
   ext w
-  simpa using hmem w
+  simpa using cs.eq_one_or_eq_simple_of_unique_index w
 
 /-- Two simple reflections commute when their entry of the Coxeter matrix is `2`. -/
 theorem commute_simple_of_eq_two {i i' : B} (h : M i i' = 2) :

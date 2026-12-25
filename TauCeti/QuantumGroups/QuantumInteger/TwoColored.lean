@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Parity
+public import TauCeti.Algebra.LinearRecurrence.Alternating
 public import TauCeti.QuantumGroups.QuantumInteger.Chebyshev
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -40,6 +41,10 @@ a Coxeter system.
 * `TauCeti.twoColoredQInt_self`: with equal colors these are the quantum integers.
 * `TauCeti.twoColoredQInt_comm_of_odd`, `TauCeti.mul_twoColoredQInt_of_even`: `[n]_s = [n]_t` for
   odd `n`, and `[2]_t [n]_s = [2]_s [n]_t` for even `n`.
+* `TauCeti.twoColoredQInt_add_two_eq_ite`: the recursion within one color, whose multiplier
+  alternates between `[2]_s` and `[2]_t`.
+* `TauCeti.twoColoredQInt_eq_rankTwoDenom`: over `ℤ` these are the solution `TauCeti.rankTwoDenom`
+  of the alternating recurrence with initial values `0` and `1`.
 * `TauCeti.twoColoredQInt_neg_neg`: the effect of the sign change of `[2]_s` and `[2]_t` that
   relates the two conventions in the literature.
 * `RingHom.map_twoColoredQInt`: compatibility with ring homomorphisms.
@@ -123,6 +128,23 @@ theorem mul_twoColoredQInt_of_even (x y : R) {n : ℕ} (hn : Even n) :
     y * twoColoredQInt x y n = x * twoColoredQInt y x n := by
   obtain ⟨k, rfl⟩ := hn.exists_two_nsmul
   simpa using (twoColoredQInt_parity x y k).1
+
+/-- The recursion within one color, `[n + 2]_s = m [n + 1]_s - [n]_s`, whose multiplier `m` is
+`[2]_s` for even `n` and `[2]_t` for odd `n`. -/
+theorem twoColoredQInt_add_two_eq_ite (x y : R) (n : ℕ) :
+    twoColoredQInt x y (n + 2) =
+      (if Even n then x else y) * twoColoredQInt x y (n + 1) - twoColoredQInt x y n := by
+  rw [twoColoredQInt_add_two]
+  split_ifs with hn
+  · rw [twoColoredQInt_comm_of_odd y x hn.add_one]
+  · rw [mul_twoColoredQInt_of_even x y (Nat.not_even_iff_odd.mp hn).add_one]
+
+/-- Over `ℤ` the two-colored quantum numbers are the solution of the alternating rank-two
+recurrence with initial values `0` and `1`. -/
+theorem twoColoredQInt_eq_rankTwoDenom (b c : ℤ) :
+    twoColoredQInt b c = rankTwoDenom b c 0 1 :=
+  eq_rankTwoDenom (twoColoredQInt_zero b c) (twoColoredQInt_one b c)
+    (twoColoredQInt_add_two_eq_ite b c)
 
 /-- Negating both `[2]_s` and `[2]_t` multiplies `[n]_s` by `(-1) ^ (n + 1)`. -/
 theorem twoColoredQInt_neg_neg (x y : R) (n : ℕ) :
