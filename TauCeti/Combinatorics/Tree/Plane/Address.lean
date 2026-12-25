@@ -711,6 +711,10 @@ abbrev TreeVertex (t : PlaneTree α) : Type :=
 instance (t : PlaneTree α) : Inhabited (TreeVertex t) :=
   ⟨⟨[], t.nil_mem_vertices⟩⟩
 
+/-- The address of the root is `[]`. -/
+@[simp] theorem TreeVertex.val_default (t : PlaneTree α) :
+    (default : TreeVertex t).val = [] := rfl
+
 /-- A plane tree has `t.size` vertices. -/
 @[simp]
 theorem card_treeVertex (t : PlaneTree α) : Fintype.card (TreeVertex t) = t.size := by

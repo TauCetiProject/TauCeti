@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Digraph.Arborescence
 public import TauCeti.Combinatorics.Quiver.UnderlyingGraph
+public import TauCeti.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.SimpleGraph.RootedForest
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 import TauCeti.Combinatorics.SimpleGraph.Finite
@@ -23,7 +24,8 @@ arborescences and trees on the same vertex type.
 
 A function that vanishes at the root and increases by one along every parent arc measures the
 graph distance from the root, and the degree of a vertex counts its children together with its
-parent when it is not the root.
+parent when it is not the root. The number of children of `v` read from distances,
+`SimpleGraph.childCount`, is the number of vertices other than the root with parent `v`.
 
 The nonroot vertices also biject with the edges of the resulting tree. Consequently,
 the product of symmetric arc weights agrees with the product of the unordered edge
@@ -51,6 +53,15 @@ def parentGraph (r : V) (p : V → V) : SimpleGraph V :=
 theorem parentGraph_adj {a b : V} :
     (parentGraph r p).Adj a b ↔ a ≠ b ∧ ((a ≠ r ∧ p a = b) ∨ (b ≠ r ∧ p b = a)) :=
   SimpleGraph.fromRel_adj _ _ _
+
+/-- Relabelling the vertices by a bijection relabels the parent graph. -/
+theorem map_parentGraph {W : Type*} (r : V) (p : V → V) (e : V ≃ W) :
+    (parentGraph r p).map e = parentGraph (e r) (e.conj p) := by
+  ext a b
+  obtain ⟨a, rfl⟩ := e.surjective a
+  obtain ⟨b, rfl⟩ := e.surjective b
+  rw [← e.coe_toEmbedding, SimpleGraph.map_adj_apply]
+  simp
 
 /-- Every nonroot vertex of an arborescence is adjacent to its parent. -/
 theorem IsArborescence.adj_parentGraph (hp : IsArborescence r p) {v : V} (hv : v ≠ r) :
@@ -145,6 +156,22 @@ theorem dist_parentGraph_root {d : V → ℕ} (hr : d r = 0)
   have := hlow w'
   rw [SimpleGraph.Walk.length_reverse] at hup
   omega
+
+/-- In the tree of an arborescence, a vertex other than the root is one step farther from the root
+than its parent. -/
+theorem IsArborescence.dist_parentGraph_eq_add_one (hp : IsArborescence r p) {v : V}
+    (hv : v ≠ r) : (parentGraph r p).dist r v = (parentGraph r p).dist r (p v) + 1 := by
+  have hT := hp.isTree_parentGraph
+  induction hn : (parentGraph r p).dist r v using Nat.strong_induction_on generalizing v with
+  | ind n ih =>
+    -- The neighbour `y` of `v` closer to the root is `p v`: otherwise `v` would be the parent of
+    -- `y`, hence closer to the root than `y`.
+    obtain ⟨y, ⟨hy, hlt⟩, -⟩ := hT.isAcyclic.existsUnique_adj_dist_lt (hT.connected r v) hv
+    rcases (parentGraph_adj.1 hy).2 with ⟨-, rfl⟩ | ⟨hyr, rfl⟩
+    · have := hT.dist_eq_dist_add_one_of_adj r hy
+      omega
+    · have := ih _ (hn ▸ hlt) hyr rfl
+      omega
 
 /-- Among parent maps fixing the root, the graph of an arborescence determines the parent map.
 In fact, inclusion of the arborescence's graph already suffices. -/
@@ -298,5 +325,22 @@ theorem IsArborescence.prod_symmetric_parentGraph {M : Type*} [CommMonoid M]
   simp
 
 end Finite
+
+/-- In the tree of an arborescence, the number of children of `v` is the number of vertices `u ≠ r`
+with parent `v`. -/
+theorem IsArborescence.childCount_parentGraph (hp : IsArborescence r p) (v : V) :
+    (parentGraph r p).childCount r v = Nat.card {u : V // u ≠ r ∧ p u = v} := by
+  rw [SimpleGraph.childCount_def, ← Set.coe_ofPred, Nat.card_coe_set_eq]
+  congr 1
+  ext u
+  rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨hadj, hlt⟩
+    rcases (parentGraph_adj.1 hadj).2 with ⟨hv, rfl⟩ | h
+    · have := hp.dist_parentGraph_eq_add_one hv
+      omega
+    · exact h
+  · rintro ⟨hu, rfl⟩
+    exact ⟨(hp.adj_parentGraph hu).symm, by rw [hp.dist_parentGraph_eq_add_one hu]; omega⟩
 
 end TauCeti

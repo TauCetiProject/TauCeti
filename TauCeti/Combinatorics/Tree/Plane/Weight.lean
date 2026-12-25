@@ -69,6 +69,12 @@ noncomputable def weight {α : Type*} (w : ℕ → ℝ≥0∞) (t : PlaneTree α
 theorem weight_def {α : Type*} (w : ℕ → ℝ≥0∞) (t : PlaneTree α) :
     t.weight w = (t.degrees.map w).prod := (rfl)
 
+/-- The product weight is the product of the weights of the degrees over the vertices. -/
+theorem weight_eq_prod_degreeAt {α : Type*} (w : ℕ → ℝ≥0∞) (t : PlaneTree α) :
+    t.weight w = ∏ u : TreeVertex t, w (t.degreeAt u.val) := by
+  rw [weight_def, degrees_eq_map_degreeAt, List.map_map, ← List.prod_toFinset _ t.nodup_vertices]
+  exact Finset.prod_subtype _ (fun _ ↦ List.mem_toFinset) _
+
 private theorem prod_map_forest_degrees {α : Type*} (w : ℕ → ℝ≥0∞)
     (ts : PlaneForest α) :
     ((PlaneForest.degrees ts).map w).prod = (ts.map (weight w)).prod := by
