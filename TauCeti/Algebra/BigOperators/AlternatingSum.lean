@@ -15,6 +15,7 @@ public import Mathlib.Order.Filter.EventuallyConst
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Order.Filter.AtTopBot.Finset
 
 /-!
 # Alternating sums
@@ -96,17 +97,10 @@ theorem finiteEulerSum_eq_of_eq_zero (f : ℤ → G) {s t : Finset ℤ}
 degrees exactly when the family has finite support. -/
 theorem eventuallyConst_finiteEulerSum_iff (f : ℤ → G) :
     Filter.EventuallyConst (finiteEulerSum f) Filter.atTop ↔ (Function.support f).Finite := by
-  rw [Filter.eventuallyConst_atTop]
-  constructor
-  · rintro ⟨s, hs⟩
-    refine s.finite_toSet.subset fun n hn ↦ ?_
-    by_contra hns
-    have h := hs _ (Finset.subset_insert n s)
-    rw [finiteEulerSum_insert f hns, add_eq_right] at h
-    rcases Int.units_eq_one_or n.negOnePow with hu | hu <;> simp_all
-  · intro hf
-    exact ⟨hf.toFinset, fun s hs ↦ finiteEulerSum_eq_of_eq_zero f
-      (fun n hn hns ↦ absurd (hs hn) hns) fun n _ hn ↦ by simpa using hn⟩
+  have hsupp : (Function.support fun n : ℤ ↦ (n.negOnePow : ℤ) • f n) = Function.support f := by
+    ext n
+    simp
+  rw [funext (finiteEulerSum_def f), eventuallyConst_finsetSum_iff, hsupp]
 
 /-- Translating the grading by `m` multiplies its Euler sum by `(-1)ᵐ`. The set on the right is
 the corresponding translate of the finite summation range. -/
