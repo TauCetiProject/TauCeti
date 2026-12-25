@@ -411,7 +411,7 @@ theorem laverage_rpow_enorm_rpow_inv_eq_eLpNorm_smul_measure {F : Type*} [Topolo
 
 /-- For `0 < p < ∞`, the `p`-th root of the lower average of `‖f‖ₑ ^ p` is the `Lᵖ` seminorm of
 `f` divided by the `p`-th root of the total mass. -/
-theorem laverage_rpow_enorm_rpow_inv_eq {F : Type*} [NormedAddCommGroup F] {f : X → F}
+theorem laverage_rpow_enorm_rpow_inv_eq {F : Type*} [TopologicalSpace F] [ENorm F] {f : X → F}
     {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) (hf : AEStronglyMeasurable f μ) :
     (⨍⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) ^ p.toReal⁻¹ = eLpNorm f p μ / μ Set.univ ^ p.toReal⁻¹ := by
   rw [laverage_rpow_enorm_rpow_inv_eq_eLpNorm_smul_measure hp0 hp hf,

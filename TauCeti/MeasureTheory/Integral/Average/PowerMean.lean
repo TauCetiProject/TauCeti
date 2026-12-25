@@ -25,6 +25,10 @@ Minkowski's inequality for the normalized measure.
 
 Comparing normalized moments of different orders in this way is how bounds on mean oscillations
 at one exponent pass to smaller exponents.
+
+## References
+
+* L. Grafakos, *Classical Fourier Analysis*, 3rd ed., Springer GTM 249, 2014, §7.5.
 -/
 
 public section
