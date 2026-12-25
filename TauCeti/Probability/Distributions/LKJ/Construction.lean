@@ -84,40 +84,9 @@ theorem iIndepFun.hasLaw_lkjMeasure (h : iIndepFun Y P) (hη : 0 < η)
   exact Subtype.ext (coe_correlationMatrix_correlationCoordinatesOfPartialCorrelation
     (fun ij ↦ (hω ij).le)).symm
 
-/-- Rescaling a partial correlation of an LKJ matrix from `(-1,1)` to `(0,1)` gives a
-symmetric Beta variable with the shape determined by its column. -/
-theorem HasLaw.add_one_div_two_eval_partialCorrelation_lkjMeasure
-    (hR : HasLaw R (lkjMeasure p η) P) (hη : 0 < η) (ij : strictLowerTriangle p) :
-    HasLaw (fun ω ↦
-      (partialCorrelationOfCorrelationCoordinates (correlationCoordinates p (R ω)) ij + 1) / 2)
-      (betaMeasure (lkjPartialCorrelationShape p η ij) (lkjPartialCorrelationShape p η ij)) P := by
-  have h := (hasLaw_map (X := fun z : ℝ ↦ (z + 1) / 2) (by fun_prop)).fun_comp
-    (hR.eval_partialCorrelation_lkjMeasure hη ij)
-  have hinv : (fun z : ℝ ↦ (z + 1) / 2) ∘ (fun y ↦ -1 + 2 * y) = id := by
-    funext y
-    simp only [Function.comp_apply, id_eq]
-    ring
-  rwa [Measure.map_map (by fun_prop) (by fun_prop), hinv, Measure.map_id] at h
-
 end ProbabilityTheory
 
 namespace TauCeti.Probability
-
-/-- Almost surely, an LKJ matrix is the Gram matrix of the triangular factor built from
-its own partial correlations. This reconstruction holds jointly for all entries. -/
-theorem ae_eq_partialCorrelationGram_lkjMeasure (p : ℕ) (η : ℝ) :
-    ∀ᵐ R : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ∂lkjMeasure p η,
-      (R : Matrix (Fin p) (Fin p) ℝ) =
-        partialCorrelationGram (partialCorrelationOfCorrelationCoordinates
-          (correlationCoordinates p R)) := by
-  filter_upwards [ae_posDef_lkjMeasure p η, ae_diag_eq_one_lkjMeasure p η] with R hpos hdiag
-  have hx : correlationCoordinates p R ∈ posDefCorrelationRegion p := by
-    rw [mem_posDefCorrelationRegion, correlationMatrix_correlationCoordinates hdiag]
-    exact hpos
-  rw [← coe_correlationMatrix_correlationCoordinatesOfPartialCorrelation
-    (fun ij ↦ (mapsTo_partialCorrelationOfCorrelationCoordinates hx ij).le),
-    correlationCoordinatesOfPartialCorrelation_partialCorrelationOfCorrelationCoordinates hx,
-    correlationMatrix_correlationCoordinates hdiag]
 
 /-- A random symmetric matrix has the LKJ law exactly when it is almost surely the Gram
 matrix constructed from independent symmetric Beta variables on the same space. -/
