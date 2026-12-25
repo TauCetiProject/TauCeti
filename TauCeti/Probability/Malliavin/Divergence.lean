@@ -34,6 +34,7 @@ Every divergence has mean zero, and `W h` is a divergence of the constant `h`.
 
 ## Main results
 
+* `TauCeti.isDivergence_iff`: the duality formula that defines `TauCeti.IsDivergence`.
 * `TauCeti.IsIsonormal.mem_divergenceDom_iff_exists_abs_inner_le`: the domain is described by the
   bound `|E⟪DF, u⟫| ≤ c ‖F‖₂`, without the generation hypothesis.
 * `TauCeti.IsDivergence.sub_mem_orthogonal`: two divergences of `u` differ by a vector orthogonal
@@ -69,6 +70,13 @@ variable {Ω H : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 /-- `G` is a **divergence** of `u ∈ L²(P; H)`: `E[F G] = E⟪DF, u⟫` for every `F ∈ 𝔻^{1,2}`. -/
 def IsDivergence (W : H → Ω → ℝ) (P : Measure Ω) (u : Lp H 2 P) (G : Lp ℝ 2 P) : Prop :=
   ∀ F ∈ sobolev12 W P, ⟪F, G⟫ = ⟪malliavinDeriv W P F, u⟫
+
+/-- `G` is a divergence of `u` exactly when `E[F G] = E⟪DF, u⟫`, written with the inner products of
+`L²(P)` and `L²(P; H)`, for every `F ∈ 𝔻^{1,2}`. The body of `TauCeti.IsDivergence` is not exposed,
+so this is how other modules prove the relation and use it. -/
+theorem isDivergence_iff :
+    IsDivergence W P u G ↔ ∀ F ∈ sobolev12 W P, ⟪F, G⟫ = ⟪malliavinDeriv W P F, u⟫ :=
+  Iff.rfl
 
 namespace IsDivergence
 
