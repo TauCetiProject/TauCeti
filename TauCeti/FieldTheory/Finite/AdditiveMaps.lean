@@ -9,7 +9,8 @@ public import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.Algebra.Module.ZMod
 import TauCeti.SetTheory.Cardinal.Finite
 import TauCeti.FieldTheory.Finite.Card
-import TauCeti.FieldTheory.Finite.PowNeOne
+import TauCeti.FieldTheory.Finite.Frobenius
+import TauCeti.Algebra.Algebra.Hom.ZMod
 
 /-!
 # Additive maps from a finite field
@@ -37,32 +38,26 @@ theorem existsUnique_sum_frobenius (f : F →+ E) (φ : F →+* E) (hF : Nat.car
   have := charP_of_injective_ringHom φ.injective p
   let := ZMod.algebra F p
   let := ZMod.algebra E p
-  let g (s : Fin r) := (iterateFrobenius E p s.val).comp φ
-  have hinj : Function.Injective (fun s ↦ (g s).toMonoidHom) := by
-    suffices h : ∀ i j : Fin r, i < j → (g i).toMonoidHom ≠ (g j).toMonoidHom by
-      exact fun i j e ↦ le_antisymm (not_lt.mp fun lt ↦ h j i lt e.symm)
-        (not_lt.mp fun lt ↦ h i j lt e)
-    intro i j hij he
-    have hlt := Nat.pow_lt_pow_right hp.out.one_lt j.isLt
-    have hpos := pow_pos hp.out.pos i.val
-    have hij' := Nat.pow_lt_pow_right hp.out.one_lt (Fin.lt_def.mp hij)
-    obtain ⟨x, _, hx⟩ := exists_ne_zero_pow_ne_pow
-      hij' (F := F) (by omega)
-    apply hx
-    apply φ.injective
-    simpa [g, iterateFrobenius_def] using DFunLike.congr_fun he x
-  let v (s : Fin r) := (g s).toAddMonoidHom.toZModLinearMap p
-  have hli : LinearIndependent E v := by
-    apply LinearIndependent.of_comp (LinearMap.ltoFun (ZMod p) F E E)
-    exact (linearIndependent_monoidHom F E).comp _ hinj
+  have hr : r = Module.finrank (ZMod p) F := Nat.pow_right_injective hp.out.one_lt
+    (hF.symm.trans (FiniteField.pow_finrank_eq_natCard p F).symm)
+  let ψ := RingHom.equivZModAlgHom p F E φ
+  let g (s : Fin r) := ψ.comp (FiniteField.frobeniusAlgHom (ZMod p) F ^ s.val)
+  have hinj : Function.Injective g := by
+    intro i j e
+    apply (finCongr hr).injective
+    apply (FiniteField.bijective_frobeniusAlgHom_pow (ZMod p) F).1
+    ext x
+    exact ψ.injective (DFunLike.congr_fun e x)
+  let v (s : Fin r) := (g s).toLinearMap
+  have hli : LinearIndependent E v :=
+    (linearIndependent_algHom_toLinearMap (ZMod p) F E).comp g hinj
   let b := basisOfLinearIndependentOfCardEqFinrank' v hli (by
-    rw [Fintype.card_fin, Module.finrank_linearMap_self]
-    exact Nat.pow_right_injective hp.out.one_lt
-      (hF.symm.trans (FiniteField.pow_finrank_eq_natCard p F).symm))
+    rw [Fintype.card_fin, Module.finrank_linearMap_self, hr])
   have he (c : Fin r → E) (x : F) :
       b.equivFun.symm c x = ∑ s, c s * φ x ^ p ^ s.val := by
     simp [Module.Basis.equivFun_symm_apply, b, coe_basisOfLinearIndependentOfCardEqFinrank',
-      LinearMap.sum_apply, v, g, iterateFrobenius_def]
+      LinearMap.sum_apply, v, g, ψ, -AlgHom.coe_pow, frobeniusAlgHom_pow_apply,
+      Nat.card_eq_fintype_card, ZMod.card, RingHom.equivZModAlgHom_apply_apply]
   refine ⟨b.equivFun (f.toZModLinearMap p), fun x ↦ by simp [← he], fun c hc ↦ ?_⟩
   apply b.equivFun.symm.injective
   ext x
@@ -93,13 +88,13 @@ theorem map_mul_eq_mul_iff_frobenius (f : F →+ E) (φ : F →+* E) (hF : Nat.c
     · simp [hi]
     rw [map_mul, mul_pow, h i hi t, mul_left_comm]
 
-/-- When only the identity Frobenius can have the required weight, every equivariant
-additive map is a scalar multiple of the chosen embedding. -/
-theorem apply_eq_mul_of_frobenius_index_eq_zero (f : F →+ E) (φ : F →+* E)
+/-- When only the Frobenius power indexed by `s₀` can have the required weight, every equivariant
+additive map is a scalar multiple of that power of the embedding. -/
+theorem apply_eq_mul_pow_of_frobenius_index_eq (f : F →+ E) (φ : F →+* E)
     (hF : Nat.card F = p ^ r) {T : Type*} {a : T → F} {χ : T → E}
     (h : ∀ t x, f (a t * x) = χ t * f x)
-    (hχ : ∀ s : Fin r, (∀ t, φ (a t) ^ p ^ s.val = χ t) → s.val = 0) (x : F) :
-    f x = f 1 * φ x := by
+    {s₀ : ℕ} (hχ : ∀ s : Fin r, (∀ t, φ (a t) ^ p ^ s.val = χ t) → s.val = s₀) (x : F) :
+    f x = f 1 * φ x ^ p ^ s₀ := by
   obtain ⟨c, hc, -⟩ := f.existsUnique_sum_frobenius φ hF
   have hw := (f.map_mul_eq_mul_iff_frobenius φ hF hc a χ).mp h
   rw [hc, hc, Finset.sum_mul]

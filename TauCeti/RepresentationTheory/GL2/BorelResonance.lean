@@ -23,7 +23,8 @@ character with a Frobenius power of the second. Thus resonances detect the possi
 nonzero additive maps from the unipotent subgroup to each graded line.
 
 In the affine coordinate Y/X the upper unipotent group acts by translation.
-`exists_eq_taylor_sub_of_resonance_condition` removes the highest coefficient of a normalized
+For `k < p`, assuming every resonance has `s = 0` and `i < k`,
+`exists_eq_taylor_sub_of_forall_isResonance` removes the highest coefficient of a normalized
 cocycle by a monomial coboundary, then repeats in lower degree. The primitive stays
 in the symmetric power because a resonant index is assumed strictly below `k`.
 
@@ -47,6 +48,12 @@ For a field of order `p ^ r`, indexing by `Fin r` avoids repeating Frobenius pow
 def IsResonance (a d : T → Fˣ) (p k : ℕ) (j : ℤ) (i : Fin (k + 1)) (s : Fin r) : Prop :=
   ∀ t, (a t / d t) ^ (p ^ s.val) = a t ^ ((k : ℤ) - i.val + j) * d t ^ ((i.val : ℤ) + j)
 
+/-- Resonance means equality of the two characters on every diagonal element. -/
+theorem isResonance_iff {a d : T → Fˣ} {j : ℤ} {i : Fin (k + 1)} {s : Fin r} :
+    IsResonance a d p k j i s ↔ ∀ t, (a t / d t) ^ p ^ s.val =
+      a t ^ ((k : ℤ) - i.val + j) * d t ^ ((i.val : ℤ) + j) :=
+  Iff.rfl
+
 /-- Resonance can be tested after embedding the scalars into the coefficient field. -/
 theorem isResonance_iff_map (φ : F →+* E) (a d : T → Fˣ) (j : ℤ)
     (i : Fin (k + 1)) (s : Fin r) :
@@ -60,7 +67,7 @@ theorem isResonance_sl2_iff [Finite F] (j : ℤ) (i : Fin (k + 1)) (s : Fin r) :
     IsResonance (id : Fˣ → Fˣ) (·⁻¹) p k j i s ↔
       (k : ℤ) - 2 * i.val ≡ 2 * (p : ℤ) ^ s.val [ZMOD (Nat.card F : ℤ) - 1] := by
   rw [Int.modEq_iff_dvd, ← FiniteField.forall_zpow_eq_one_iff]
-  unfold IsResonance
+  rw [isResonance_iff]
   refine forall_congr' fun a ↦ ?_
   dsimp only [id_eq]
   rw [div_inv_eq_mul, ← sq, ← pow_mul, inv_zpow, ← zpow_sub,
@@ -68,8 +75,8 @@ theorem isResonance_sl2_iff [Finite F] (j : ℤ) (i : Fin (k + 1)) (s : Fin r) :
   rw [show (k : ℤ) - i.val + j - (i.val + j) = k - 2 * i.val by ring]
   norm_cast
 
-/-- In the restricted range, the only possible Frobenius index on the
-determinant-one torus is zero. Over a prime field one extra congruence is possible. -/
+/-- For `p ≥ 5` and `k < p`, resonance on the determinant-one torus requires `s = 0`
+and either `k = 2i + 2` or, when `r = 1`, `k + (p - 1) = 2i + 2`. -/
 theorem isResonance_sl2_iff_of_lt (hF : Nat.card F = p ^ r)
     (hp : 5 ≤ p) (hk : k < p) (j : ℤ) (i : Fin (k + 1)) (s : Fin r) :
     IsResonance (id : Fˣ → Fˣ) (·⁻¹) p k j i s ↔
@@ -112,8 +119,8 @@ theorem isResonance_sl2_iff_of_lt (hF : Nat.card F = p ^ r)
       convert dvd_refl ((p : ℤ) - 1) using 1
       omega
 
-/-- The last monomial, where there is no next monomial to supply a coboundary,
-is resonant exactly in the exceptional prime-field degree. -/
+/-- For `p ≥ 5` and `k < p`, the last monomial on the determinant-one torus
+is resonant exactly when `r = 1` and `k = p - 3`. -/
 theorem isResonance_sl2_last_iff (hF : Nat.card F = p ^ r) (hp : 5 ≤ p) (hk : k < p)
     (j : ℤ) (s : Fin r) :
     IsResonance (id : Fˣ → Fˣ) (·⁻¹) p k j (Fin.last k) s ↔ r = 1 ∧ k = p - 3 := by
@@ -136,20 +143,30 @@ theorem isResonance_gl2_iff [Finite F] (j : ℤ) (i : Fin (k + 1)) (s : Fin r) :
     dsimp only
     rw [div_pow, div_eq_mul_inv, hd, ha]
 
-/-- The adjoint weights over the prime field have just the first monomial resonant.
-The Frobenius index is necessarily zero since it lies in `Fin 1`. -/
-theorem isResonance_gl2_adjoint_iff (hF : Nat.card F = p) (hp : 5 ≤ p)
-    (i : Fin (2 + 1)) (s : Fin 1) :
-    IsResonance (Prod.fst : Fˣ × Fˣ → Fˣ) Prod.snd p 2 (-1) i s ↔ i.val = 0 := by
-  have := Nat.finite_of_card_ne_zero (α := F) (by omega)
-  rw [isResonance_gl2_iff, hF, Fin.val_eq_zero, pow_zero]
-  simp only [Int.modEq_iff_dvd]
+/-- For `p ≥ 5`, the only resonance of the adjoint weights (`k = 2`, `j = -1`)
+on the full diagonal torus is the first monomial with Frobenius index zero. -/
+theorem isResonance_gl2_adjoint_iff (hF : Nat.card F = p ^ r) (hp : 5 ≤ p)
+    (i : Fin (2 + 1)) (s : Fin r) :
+    IsResonance (Prod.fst : Fˣ × Fˣ → Fˣ) Prod.snd p 2 (-1) i s ↔
+      i.val = 0 ∧ s.val = 0 := by
+  have := finite_of_natCard_eq_pow (by omega) hF
+  rw [isResonance_gl2_iff, hF, ← Nat.cast_pow]
   constructor
   · rintro ⟨h, -⟩
+    rw [Int.modEq_iff_dvd] at h
+    have hb : p ^ s.val * p ≤ p ^ r := by
+      rw [← pow_succ]
+      exact Nat.pow_le_pow_right (by omega) s.isLt
+    have hpos : 0 < p ^ s.val := pow_pos (by omega) _
+    have hlt : p ^ s.val + 2 < p ^ r := by nlinarith
     have := Int.eq_zero_of_dvd_of_natAbs_lt_natAbs h (by omega)
+    by_cases hs : s.val = 0
+    · omega
+    have := Nat.pow_lt_pow_right (a := p) (by omega) (show 0 < s.val by omega)
+    rw [pow_zero] at this
     omega
-  · intro h
-    norm_num [h]
+  · rintro ⟨hi, hs⟩
+    norm_num [hi, hs]
 
 /-- The trivial weight never resonates on the full torus when the field has
 more than two elements. -/
@@ -244,21 +261,22 @@ private lemma translation_step (hF : Nat.card F = p ^ r) (hk : k < p)
     fun x m hm ↦ ?_, translation_equivariant φ a d k j n hw _⟩
   rw [coeff_sub]
   rcases hm.eq_or_lt with rfl | h
-  · have hx := g.apply_eq_mul_of_frobenius_index_eq_zero φ hF he (fun s h ↦ (hres s h).1) x
+  · have hx := g.apply_eq_mul_pow_of_frobenius_index_eq φ hF he (fun s h ↦ (hres s h).1) x
     simp only [taylor_monomial, coeff_C_mul, coeff_X_add_C_pow, coeff_monomial,
       Nat.add_sub_cancel_left, pow_one, Nat.choose_succ_self_right,
       Finsupp.single_eq_of_ne (Nat.lt_succ_self n).ne, sub_zero]
     rw [mul_comm (φ x), ← mul_assoc, div_mul_cancel₀ _ hne]
-    exact hx
+    simpa only [pow_zero, pow_one] using! hx
   rw [coeff_taylor_eq_coeff_of_natDegree_le ((natDegree_monomial_le _).trans h),
     sub_self, hd x m h]
 
 /-- The Borel resonance criterion for the restriction of a normalized cocycle to
 the upper unipotent group. In the affine coordinate on the plane, the cocycle law
 is the translation identity `hf`, and normalization to zero on the torus gives
-`ht`. If every resonance is linear and below the last monomial (including when
-there are no resonances), the cocycle is a coboundary of degree at most `k`. -/
-theorem exists_eq_taylor_sub_of_resonance_condition (hF : Nat.card F = p ^ r) (hk : k < p)
+`ht`. Assume `k < p`. If every resonance has Frobenius index `s = 0` and monomial
+index `i < k` (including when there are no resonances), the cocycle is the
+coboundary of a polynomial of degree at most `k`. -/
+theorem exists_eq_taylor_sub_of_forall_isResonance (hF : Nat.card F = p ^ r) (hk : k < p)
     (hr : ∀ (i : Fin (k + 1)) (s : Fin r), IsResonance a d p k j i s →
       s.val = 0 ∧ i.val < k)
     (f : F → E[X]) (hd : ∀ x, (f x).natDegree ≤ k)
