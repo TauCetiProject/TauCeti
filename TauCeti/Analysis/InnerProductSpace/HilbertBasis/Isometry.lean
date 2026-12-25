@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import Mathlib.Analysis.InnerProductSpace.Completion
-import Mathlib.SetTheory.Cardinal.Arithmetic
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 
 /-!
 # Linear isometries out of a Hilbert basis

@@ -320,7 +320,7 @@ variable {Ω Ω' : Type u} {H H' : Type v} [MeasurableSpace Ω] [MeasurableSpace
   [MeasurableSpace H] [BorelSpace H]
   [NormedAddCommGroup H'] [InnerProductSpace ℝ H'] [SeparableSpace H']
   [MeasurableSpace H'] [BorelSpace H']
-  {μ : Measure Ω} {μ' : Measure Ω'} [IsFiniteMeasure μ] [IsFiniteMeasure μ']
+  {μ : Measure Ω} {μ' : Measure Ω'} [IsFiniteMeasure μ]
   {β : Type*} [MeasurableSpace β]
 
 /-- **The law of the array determines the random measure up to isometry**, for random measures `ν`
@@ -347,6 +347,7 @@ theorem ConditionallyIIDWith.identDistrib_of_gram_add_diag (hF : ¬ FiniteDimens
     (hΦ' : ∀ (U : H' →ₗᵢ[ℝ] F) η, Ψ (η.map (Prod.map U id)) = Φ' η) :
     IdentDistrib (fun ω ↦ Φ (ν ω)) (fun ω ↦ Φ' (ν' ω)) μ μ' := by
   obtain ⟨Γ, hΓ, hν⟩ := exists_measurable_forall_ae_eq_map_prodMap hF
+  have := hgram.isFiniteMeasure_snd
   refine (hgram.comp (hΨ.comp hΓ)).congr ?_ ?_
   · filter_upwards [hν h] with ω ⟨U, hU⟩
     simp only [Function.comp_apply, hU, hΦ]
@@ -368,6 +369,7 @@ theorem ConditionallyIIDWith.identDistrib_of_gram (hF : ¬ FiniteDimensional ℝ
     {Φ' : ProbabilityMeasure H' → β} (hΦ' : ∀ (U : H' →ₗᵢ[ℝ] F) η, Ψ (η.map U) = Φ' η) :
     IdentDistrib (fun ω ↦ Φ (ν ω)) (fun ω ↦ Φ' (ν' ω)) μ μ' := by
   obtain ⟨Γ, hΓ, hν⟩ := exists_measurable_forall_ae_eq_map hF
+  have := hgram.isFiniteMeasure_snd
   refine (hgram.comp (hΨ.comp hΓ)).congr ?_ ?_
   · filter_upwards [hν h] with ω ⟨U, hU⟩
     simp only [Function.comp_apply, hU, hΦ]
