@@ -20,11 +20,14 @@ continuous in the sense of Fargues and Scholze: on every compact subset of `W`, 
 `g ↦ ρ g` takes values in a finitely generated `R`-submodule of `End_Λ(M)`, and it is continuous for
 the `R`-module topology of that submodule. Neither `Λ` nor `M` has a topology.
 
-For finitely generated `M` over a noetherian profinite ring `R`, this says that `W` acts on `M` by a
-homomorphism of condensed groups, where the automorphisms of `M` have the relatively discrete
-structure: for every compact space `S` over `W`, the action is a `Λ_S`-linear endomorphism of the
-FG-continuous functions `S → M` (`Representation.isFGContinuous_iff_exists_linearMap`). Here `Λ_S`
-is the ring of FG-continuous functions `S → Λ`.
+For a compact space `S`, write `M_S` for the FG-continuous functions `S → M` and `Λ_S` for the ring
+of FG-continuous functions `S → Λ`. If `ρ` is FG-continuous, then the group of continuous maps
+`S → W` acts on `M_S` by `Λ_S`-linear endomorphisms (`Representation.IsFGContinuous.actionHom`), and
+this action is natural in `S` (`Representation.IsFGContinuous.fgContinuousSubmoduleComap_actionHom`).
+Conversely, let `M` be finitely generated over `Λ`, and `R` noetherian and profinite. Then `ρ` is
+FG-continuous as soon as, for every compact subset `C` of `W`, some `Λ_C`-linear endomorphism of
+`M_C` sends the constant function `m` to `g ↦ ρ g m`, for all `m` in `M`
+(`Representation.isFGContinuous_iff_exists_linearMap`).
 
 The condition lies between smoothness and continuity. A smooth representation on a finitely
 generated module is FG-continuous. For the other comparisons, suppose that the topology of `W` is
@@ -47,8 +50,12 @@ open subgroup need not act trivially.
   open subgroup.
 * `Representation.isFGContinuous_iff_forall_apply`: for finitely generated `M`, over a noetherian
   profinite ring, FG-continuity can be tested on orbit maps.
-* `Representation.isFGContinuous_iff_exists_linearMap`: the description as a homomorphism of
-  condensed groups.
+* `Representation.IsFGContinuous.fgContinuousSubmoduleComap_actionHom`: the action of the continuous
+  maps `S → W` on the FG-continuous functions `S → M` is natural in `S`.
+* `Representation.isFGContinuous_iff_exists_linearMap`: for finitely generated `M`, over a noetherian
+  profinite ring, FG-continuity is the existence, for each compact subset `C` of `W`, of a linear
+  endomorphism of the FG-continuous functions `C → M` that sends each constant function `m` to
+  `g ↦ ρ g m`.
 * `Representation.IsFGContinuous.of_injective`, `Representation.IsFGContinuous.of_surjective`:
   FG-continuity passes to subrepresentations and quotients.
   Equivalent representations are FG-continuous together (`Representation.Equiv.isFGContinuous_iff`).
@@ -227,9 +234,9 @@ theorem isFGContinuous_iff_forall_apply [Module.Finite Λ M] :
   exact ⟨fun h m C hC ↦ h C hC m, fun h C hC m ↦ h m C hC⟩
 
 /-- Let `M` be finitely generated over `Λ` and `R` noetherian and profinite. A representation `ρ` on
-`M` is FG-continuous exactly when, over every compact subset `C` of the group, the action is a map
-of condensed modules: some endomorphism of the FG-continuous functions `C → M`, linear over the
-FG-continuous functions `C → Λ`, is given at each constant function `m` by `g ↦ ρ g m`. -/
+`M` is FG-continuous exactly when, for every compact subset `C` of the group, some endomorphism of
+the FG-continuous functions `C → M`, linear over the FG-continuous functions `C → Λ`, sends each
+constant function `m` to `g ↦ ρ g m`. -/
 theorem isFGContinuous_iff_exists_linearMap [Module.Finite Λ M] :
     IsFGContinuous R ρ ↔ ∀ C : Set W, IsCompact C →
       ∃ F : Module.End (fgContinuousSubalgebra R C Λ) (fgContinuousSubmodule R C M),
