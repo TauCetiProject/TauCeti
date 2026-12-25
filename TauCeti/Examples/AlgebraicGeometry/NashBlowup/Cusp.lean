@@ -47,8 +47,9 @@ theorem isIso_nashBlowupHom_cusp_iff :
     IsIso (nashBlowupHom k (Spec (.of (CuspRing k))) 1) ↔
       HasLocallyFreeQuotientOfDifferentials k (Spec (.of (CuspRing k))) 1 := by
   have : _root_.IsReduced (CuspRing k) := Algebra.isReduced_of_isGeometricallyReduced k
-  have : GeometricallyReduced (Spec (.of (CuspRing k)) ↘ Spec (.of k)) :=
-    geometricallyReduced_specAlgebraMap k (CuspRing k)
+  have : GeometricallyReduced (Spec (.of (CuspRing k)) ↘ Spec (.of k)) := by
+    rw [specOverSpec_over]
+    exact geometricallyReduced_specAlgebraMap k (CuspRing k)
   exact isIso_nashBlowupHom_iff_of_isPureDimensional (isPureDimensional_cusp k)
     (Scheme.Hom.dense_smoothLocus_of_geometricallyReduced _)
 

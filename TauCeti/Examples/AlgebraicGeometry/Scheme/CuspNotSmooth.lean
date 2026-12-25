@@ -154,6 +154,7 @@ theorem mvCuspRingEquiv_symm_cuspY :
 /-- **Check.** The cusp, presented as `Spec (k[x])[y]/(y² − x³)`, is not smooth over `k`. -/
 theorem not_smooth_cusp :
     ¬ Smooth (Spec (.of (CuspDifferentialsExample.CuspRing k)) ↘ Spec (.of k)) := fun h ↦ by
+  rw [specOverSpec_over] at h
   have h' : Algebra.Smooth k (CuspDifferentialsExample.CuspRing k) :=
     RingHom.smooth_algebraMap.mp (HasRingHomProperty.Spec_iff (P := @Smooth) |>.mp h)
   exact not_smooth k (.of_equiv (mvCuspRingEquiv k).symm)

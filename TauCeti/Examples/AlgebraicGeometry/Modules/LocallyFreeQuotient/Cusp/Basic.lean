@@ -101,6 +101,8 @@ instance isGeometricallyReduced_cuspRing : Algebra.IsGeometricallyReduced k (Cus
 theorem isPureDimensional_cusp : IsPureDimensional 1 (Spec (.of (CuspRing k))) :=
   have : Module.Finite k[X] (CuspRing k) :=
     (monic_X_pow_sub_C (X ^ 3) two_ne_zero).finite_adjoinRoot
+  -- The underlying space of `Spec (.of A)` is `PrimeSpectrum A` by definition. The statement for
+  -- `PrimeSpectrum` is separate because the ring-theoretic lemmas below are about `PrimeSpectrum`.
   have h : IsPureDimensional 1 (PrimeSpectrum (CuspRing k)) :=
     (isPureDimensional_primeSpectrum_iff_ringKrullDim_eq.mpr
       (by simp : ringKrullDim k[X] = (1 : ℕ))).of_isIntegral_of_isTorsionFree
