@@ -406,27 +406,6 @@ theorem projectiveMap_appLE_awayXRatio (i j : I) :
     L.coordinateRingHom_X] at h
   rw [h, Iso.inv_hom_id_apply]
 
-/-- Two points of `X` with the same image in projective space have the same ratios of
-coordinates. -/
-theorem appLE_sectionRatio_eq_of_comp_projectiveMap_eq {T : Scheme.{u}} {x y : T ⟶ X}
-    (hxy : x ≫ L.projectiveMap s c hcover = y ≫ L.projectiveMap s c hcover) {i : I}
-    (hx : ⊤ ≤ x ⁻¹ᵁ L.obj.nonvanishingLocus (s i)) (hy : ⊤ ≤ y ⁻¹ᵁ L.obj.nonvanishingLocus (s i))
-    (j : I) :
-    x.appLE (L.obj.nonvanishingLocus (s i)) ⊤ hx (L.sectionRatio s i j) =
-      y.appLE (L.obj.nonvanishingLocus (s i)) ⊤ hy (L.sectionRatio s i j) := by
-  -- the ratio is pulled back from projective space
-  have key {z : T ⟶ X} (hz : ⊤ ≤ z ⁻¹ᵁ L.obj.nonvanishingLocus (s i)) :=
-    Scheme.Hom.appLE_comp_appLE z (L.projectiveMap s c hcover)
-      (Proj.basicOpen (MvPolynomial.homogeneousSubmodule I R) (MvPolynomial.X i))
-      (L.obj.nonvanishingLocus (s i)) ⊤ (L.projectiveMap_preimage_basicOpen s c hcover i).ge hz
-  have hr := L.projectiveMap_appLE_awayXRatio s c hcover i j
-  have h (z : T ⟶ X) (hz : ⊤ ≤ z ⁻¹ᵁ L.obj.nonvanishingLocus (s i)) :
-      z.appLE (L.obj.nonvanishingLocus (s i)) ⊤ hz (L.sectionRatio s i j) =
-        (z ≫ L.projectiveMap s c hcover).appLE _ ⊤ _ _ :=
-    (congrArg _ hr.symm).trans (ConcreteCategory.congr_hom (key hz) _)
-  rw [h x hx, h y hy]
-  exact ConcreteCategory.congr_hom (Scheme.Hom.congr_appLE _ hxy _ _ _ _) _
-
 /-- A pulled back homogeneous coordinate ratio converts its denominator section into its
 numerator section. -/
 theorem projectiveMap_app_awayToSection_smul (i j : I) :

@@ -20,13 +20,13 @@ integral, `F` maps the period lattice of `Y` into that of `Y'`. If `(g'⁻¹ z g
 the scalar `μ > 0`, then `zᴴ β_Y' z = μ β_Y`, and `F` pulls the Riemann form of `Y'` back to `μ`
 times that of `Y`.
 
-Conversely, a real linear map `F : V → V'` that maps `Λ_0` into `Λ'_0` and commutes with
-multiplication by `𝓞_E` is a matrix `z` over `E` in these coordinates: a rational vector is torsion
-modulo `Λ_0`, so its image is rational, and `Eⁿ` spans `(E ⊗ ℝ)ⁿ` over `ℝ`.
-
 So `F` descends to a homomorphism of the complex tori `V / Λ_0 → V' / Λ'_0` that pulls the
 polarization of the second back to `μ` times that of the first: the homomorphisms between the
 abelian varieties uniformised by `Y` and `Y'` that are given by matrices over `E`.
+
+Conversely, a real linear map `F : V → V'` that maps `Λ_0` into `Λ'_0` and commutes with
+multiplication by `𝓞_E` is a matrix `z` over `E` in these coordinates: a rational vector is torsion
+modulo `Λ_0`, so its image is rational, and `Eⁿ` spans `(E ⊗ ℝ)ⁿ` over `ℝ`.
 
 ## Main results
 

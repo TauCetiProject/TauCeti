@@ -62,9 +62,8 @@ theorem MonObj.mulLeft_left_comp_of_mul_left_comp {f : S' ⟶ S} {G' : Over S'} 
     (hμ : μ[G'].left ≫ g = pullback.map _ _ _ _ g g f w.symm w.symm ≫ μ[G].left)
     {z : 𝟙_ (Over S) ⟶ G} {z' : 𝟙_ (Over S') ⟶ G'} (hz : z'.left ≫ g = f ≫ z.left) :
     (MonObj.mulLeft z').left ≫ g = g ≫ (MonObj.mulLeft z).left := by
-  rw [MonObj.mulLeft_def, MonObj.mulLeft_def, Hom.mul_def, Hom.mul_def, Over.comp_left,
-    Over.comp_left, Category.assoc, hμ, Over.lift_left, Over.lift_left, ← Category.assoc,
-    ← Category.assoc]
+  rw [MonObj.mulLeft_def, MonObj.mulLeft_def, Over.mul_left_comp_of_mul_left_comp w hμ]
+  conv_rhs => rw [Hom.mul_def, Over.comp_left, Over.lift_left, ← Category.assoc]
   congr 1
   apply pullback.hom_ext
   · simp [reassoc_of% w, hz]

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.Theta.Coordinates
-import TauCeti.LinearAlgebra.BilinearForm.Dual.Integral
 import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar.CyclotomicCharacter
 
 /-!
@@ -19,9 +18,7 @@ For a polarized period map `Y` for `g`, there is a unit `ε` of `Ô_ℚ` such th
 pairing of the full level structure of a model on `Y`. For a ring map `κ : O →+* ℂ` from an
 integrally closed domain with fraction field `ℂ`, the action of `κ` on these phases, which are roots
 of unity at torsion classes, is multiplication by a unit of `Ô_ℚ` inside `ψ_f`
-(`TauCeti.PolarizedPeriodMap.exists_zhatUnit_forall_exists_circleExp_riemannForm`). On the period
-lattice `Λ_0`, the phase `exp (πi E_B (β₁ l, l))` of the rescaled element `β₁` of `D` agrees with
-that of `β` (`TauCeti.PolarizedPeriodMap.circleExp_riemannForm_scalarAction_rescaledBeta`).
+(`TauCeti.PolarizedPeriodMap.exists_zhatUnit_forall_exists_circleExp_riemannForm`).
 
 ## Main results
 
@@ -29,8 +26,6 @@ that of `β` (`TauCeti.PolarizedPeriodMap.circleExp_riemannForm_scalarAction_res
   period points, through `ψ_f`.
 * `TauCeti.PolarizedPeriodMap.exists_zhatUnit_forall_exists_circleExp_riemannForm`: the action of
   a ring map to `ℂ` on the phases of the Riemann form at torsion classes.
-* `TauCeti.PolarizedPeriodMap.circleExp_riemannForm_scalarAction_rescaledBeta`: the phases of
-  `β₁` and `β` agree on `Λ_0`.
 
 ## References
 
@@ -115,27 +110,5 @@ theorem exists_zhatUnit_forall_exists_circleExp_riemannForm {O : Type*} [CommRin
       -((zhatUnitsMap E εκ : 𝔸ᶠ[E]) * zhatUnitsMap E εf) := by
     simp [coe_zhatUnitsMap]
   rw [hκc, e1, e2, key]
-
-/-- For `l ∈ Λ_0`, `exp (πi E_B (β₁ l, l)) = exp (πi E_B (β l, l))`. -/
-theorem circleExp_riemannForm_scalarAction_rescaledBeta
-    {l : V} (hl : l ∈ Y.periodLattice) :
-    Circle.exp (Real.pi * Y.form.riemannForm
-        (Y.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) l) l) =
-      Circle.exp (Real.pi * Y.form.riemannForm
-        (Y.scalarAction (algebraMap (𝓞 E) E D.beta) l) l) := by
-  -- the two arguments differ by `(#T - 1) E_B (β l, l)`, an even integer
-  obtain ⟨k, hk⟩ := LinearMap.BilinForm.exists_apply_eq_intCast_of_mem_dualSubmodule
-    (Y.latticeOver_le_dualSubmodule_periodLattice bot_le
-      (Y.scalarAction_mem_periodLattice D.beta hl)) hl
-  obtain ⟨t, ht⟩ := D.odd_natCard_dualTorsion
-  rw [Y.scalarAction_rescaledBeta_eq_sub, map_sub, LinearMap.sub_apply]
-  simp only [map_nsmul, LinearMap.smul_apply, ContinuousLinearMap.riemannForm_self, nsmul_eq_mul,
-    mul_zero, sub_zero]
-  rw [hk, ht]
-  have h : Real.pi * (((2 * t + 1 : ℕ) : ℝ) * k) = 2 * Real.pi * ((t * k : ℤ) : ℝ) +
-      Real.pi * k := by
-    push_cast
-    ring
-  rw [h, Circle.exp_add, Circle.exp_two_pi_mul_int, one_mul]
 
 end TauCeti.PolarizedPeriodMap

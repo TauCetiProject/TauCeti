@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.HomogeneousCoordinates
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Lift
 
 /-!
 # Sections that separate the points of a scheme over a base
@@ -115,25 +116,30 @@ theorem separatesPointsOver_iff_mono_projectiveMap
       _ = (y ≫ L.projectiveMap s c hcover) ≫
           Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule I R) := congrArg (· ≫ _) hxy
       _ = y ≫ f := by rw [Category.assoc, h_coeff]
-  -- `T` is covered by the preimages of the loci where `s i` does not vanish, the same for `x`, `y`
-  have hW (i : I) : x ⁻¹ᵁ L.obj.nonvanishingLocus (s i) =
-      y ⁻¹ᵁ L.obj.nonvanishingLocus (s i) := by
-    rw [← L.projectiveMap_preimage_basicOpen s c hcover i, ← Scheme.Hom.comp_preimage, hxy,
-      Scheme.Hom.comp_preimage]
+  -- the sections `s i` are the pull-backs of the coordinates of projective space
+  obtain ⟨Φ, hΦ, hΦs⟩ := L.exists_isSectionLift_projectiveMap c hcover
+  have hs : Φ ∘ (fun j ↦ Proj.polynomialCoordinateSection (R := R) (I := I) ⊤ j) = s :=
+    funext hΦs
   refine (T.openCoverOfIsOpenCover _
     (.mk (x.iSup_preimage_eq_top hcover))).hom_ext _ _ fun (i : I) ↦ ?_
   let ι := (x ⁻¹ᵁ L.obj.nonvanishingLocus (s i)).ι
+  have key (z : (x ⁻¹ᵁ L.obj.nonvanishingLocus (s i)).toScheme ⟶ X)
+      (w : I → Γ((x ⁻¹ᵁ L.obj.nonvanishingLocus (s i)).toScheme, ⊤)) :
+      z.IsHomogeneousCoordinates L.obj s w ↔
+        (z ≫ L.projectiveMap s c hcover).IsHomogeneousCoordinates _
+          (fun j ↦ Proj.polynomialCoordinateSection (R := R) (I := I) ⊤ j) w := by
+    rw [← hΦ.isHomogeneousCoordinates_comp_iff, hs]
   have hx : ⊤ ≤ (ι ≫ x) ⁻¹ᵁ L.obj.nonvanishingLocus (s i) := by
     simp [ι]
-  have hy : ⊤ ≤ (ι ≫ y) ⁻¹ᵁ L.obj.nonvanishingLocus (s i) := by
-    rw [Scheme.Hom.comp_preimage, ← hW]
-    simp [ι]
-  have hratio := L.appLE_sectionRatio_eq_of_comp_projectiveMap_eq s c hcover
-    (x := ι ≫ x) (y := ι ≫ y) (by simp only [Category.assoc, c, hxy]) hx hy
-  refine h.eq_of_isHomogeneousCoordinates (by simp only [Category.assoc, hf])
-    (isHomogeneousCoordinates_appLE_sectionRatio hx) ?_
-  rw [funext hratio]
-  exact isHomogeneousCoordinates_appLE_sectionRatio hy
+  have hx' := isHomogeneousCoordinates_appLE_sectionRatio hx
+  -- `ι ≫ x` and `ι ≫ y` have the same image in projective space, hence the same coordinates
+  refine h.eq_of_isHomogeneousCoordinates (by simp only [Category.assoc, hf]) hx' ((key _ _).2 ?_)
+  have e : (ι ≫ y) ≫ L.projectiveMap s c hcover = (ι ≫ x) ≫ L.projectiveMap s c hcover := by
+    simp only [Category.assoc, c, hxy]
+  -- the cover map at `i` is `ι`
+  change ((ι ≫ y) ≫ L.projectiveMap s c hcover).IsHomogeneousCoordinates _ _ _
+  rw [e]
+  exact (key _ _).1 hx'
 
 end Mono
 

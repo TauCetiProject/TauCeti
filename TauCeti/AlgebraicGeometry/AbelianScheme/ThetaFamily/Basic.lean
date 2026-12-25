@@ -63,7 +63,7 @@ define a projective map.
 
 ## References
 
-* Adapted from `New.ThetaFamily` and `New.ThetaObject` in
+* Adapted from `New.ThetaFamily`, `New.ThetaObject` and `New.ThetaObject.baseHom` in
   `src/Lib/Shimura/ThetaModuli/ThetaFamilyRigidity.lean` of
   https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`
   (Apache 2.0, Copyright 2026 Anthropic, PBC).

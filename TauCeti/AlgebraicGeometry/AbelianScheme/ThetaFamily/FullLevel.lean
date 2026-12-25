@@ -52,7 +52,7 @@ on the products of `m` coordinates up to a scalar `c` with `κ c = ψ_f (ε m ξ
 
 ## References
 
-* Adapted from `New.ThetaObject.baseHom`, `New.ThetaObject.FullLevelStructure`,
+* Adapted from `New.ThetaObject.FullLevelStructure`,
   `New.ThetaObject.FullLevelStructure.exists_isTranslationLift` and
   `New.ThetaObject.FullLevelStructure.exists_pullback` in
   `src/Lib/Shimura/ThetaModuli/ThetaFamilyRigidity.lean` of
