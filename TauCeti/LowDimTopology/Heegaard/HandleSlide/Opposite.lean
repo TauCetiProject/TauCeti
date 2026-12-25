@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.FingerMove.Left
 public import TauCeti.LowDimTopology.Heegaard.HandleSlide.Summand
-public import TauCeti.LowDimTopology.Heegaard.Reverse.Differential
 public import TauCeti.LowDimTopology.Heegaard.Reverse.Summand
 
 /-!
@@ -55,9 +54,7 @@ the old region to the *left* of that arc
 
 * the generators of the new diagram are those of the handle slide of the reversed diagram
   (`TauCeti.HeegaardRegionSystem.oppositeHandleSlideGeneratorEquiv`), joined by the same domains
-  with the same Maslov indices, so that the domains counted by the hat differential and its
-  coefficients are the same
-  (`TauCeti.HeegaardRegionSystem.hatDomains_oppositeHandleSlide_oppositeHandleSlideGeneratorEquiv`);
+  with the same Maslov indices;
 * a domain of the new diagram connects two old generators exactly when it is the transport of its
   restriction to the old regions and that restriction connects them
   (`TauCeti.HeegaardRegionSystem.isDomainBetween_oppositeHandleSlide_iff`);
@@ -114,10 +111,6 @@ reflects lying in the same `ε`-class
 * `TauCeti.HeegaardRegionSystem.maslovIndex_oppositeHandleSlide_handleSlideDomain` and
   `TauCeti.HeegaardRegionSystem.periodicMaslovIndices_oppositeHandleSlide`: Maslov indices are
   unchanged.
-* `TauCeti.HeegaardRegionSystem.hatDomains_oppositeHandleSlide_oppositeHandleSlideGeneratorEquiv`
-  and `hatCoefficient_oppositeHandleSlide_oppositeHandleSlideGeneratorEquiv` in the same namespace:
-  the counted domains and the coefficients after a handle slide over an oppositely oriented curve
-  are those of the handle slide of the diagram with that curve reversed, between any two generators.
 * `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.oppositeHandleSlide`,
   `TauCeti.HeegaardRegionSystem.WeaklyAdmissibleAt.oppositeHandleSlide` and
   `TauCeti.HeegaardRegionSystem.StronglyAdmissible.oppositeHandleSlide`: admissibility is
@@ -469,6 +462,15 @@ theorem coe_oppositeHandleSlideGeneratorEquiv_symm_snd_apply
       g.2 i :=
   ((H.reverseAlpha {H.alpha c}).handleSlide h).coe_reverseAlphaGeneratorEquiv_symm_snd_apply _ g i
 
+/-- The generators of the new diagram come from those of the handle slide of the reversed diagram by
+reversing `α₂` back. The two sides are generators of `H.oppositeHandleSlide h` and of the diagram it
+is by `TauCeti.HeegaardRegionSystem.oppositeHandleSlide_def`. -/
+theorem oppositeHandleSlideGeneratorEquiv_heq
+    (g : ((H.reverseAlpha {H.alpha c}).handleSlide h).Generator) :
+    H.oppositeHandleSlideGeneratorEquiv h g ≍
+      ((H.reverseAlpha {H.alpha c}).handleSlide h).reverseAlphaGeneratorEquiv {H.alpha c} g :=
+  HEq.rfl
+
 /-- A generator of the original diagram is a generator of the diagram after the slide, using none
 of the copies of the points of `α₂`. -/
 noncomputable def oppositeHandleSlideGenerator (x : H.Generator) :
@@ -801,32 +803,6 @@ theorem maslovIndex_oppositeHandleSlide_oppositeHandleSlideGeneratorEquiv
         (H.oppositeHandleSlideGeneratorEquiv h g') =
       ((H.reverseAlpha {H.alpha c}).handleSlide h).maslovIndex χ' g g' :=
   ((H.reverseAlpha {H.alpha c}).handleSlide h).maslovIndex_reverseAlpha _ χ' g g'
-
-variable (h) in
-/-- The domains counted in the new diagram between two generators are those counted in the handle
-slide of the diagram with `α₂` reversed. -/
-@[simp]
-theorem hatDomains_oppositeHandleSlide_oppositeHandleSlideGeneratorEquiv
-    (χ' : Region ⊕
-      {q // (H.reverseAlpha {H.alpha c}).alpha q = (H.reverseAlpha {H.alpha c}).alpha c} → ℤ)
-    (g g' : ((H.reverseAlpha {H.alpha c}).handleSlide h).Generator) :
-    (H.oppositeHandleSlide h).hatDomains χ' (H.oppositeHandleSlideGeneratorEquiv h g)
-        (H.oppositeHandleSlideGeneratorEquiv h g') =
-      ((H.reverseAlpha {H.alpha c}).handleSlide h).hatDomains χ' g g' :=
-  ((H.reverseAlpha {H.alpha c}).handleSlide h).hatDomains_reverseAlpha _ χ' g g'
-
-variable (h) in
-/-- The coefficients of the hat differential of the new diagram are those of the handle slide of the
-diagram with `α₂` reversed. -/
-@[simp]
-theorem hatCoefficient_oppositeHandleSlide_oppositeHandleSlideGeneratorEquiv
-    (χ' : Region ⊕
-      {q // (H.reverseAlpha {H.alpha c}).alpha q = (H.reverseAlpha {H.alpha c}).alpha c} → ℤ)
-    (g g' : ((H.reverseAlpha {H.alpha c}).handleSlide h).Generator) :
-    (H.oppositeHandleSlide h).hatCoefficient χ' (H.oppositeHandleSlideGeneratorEquiv h g)
-        (H.oppositeHandleSlideGeneratorEquiv h g') =
-      ((H.reverseAlpha {H.alpha c}).handleSlide h).hatCoefficient χ' g g' :=
-  ((H.reverseAlpha {H.alpha c}).handleSlide h).hatCoefficient_reverseAlpha _ χ' g g'
 
 variable (h) in
 /-- The periodic Maslov indices at an old generator are unchanged by the slide. -/

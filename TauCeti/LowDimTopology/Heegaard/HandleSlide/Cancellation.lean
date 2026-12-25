@@ -187,8 +187,9 @@ section Cancellation
 
 variable [DecidableEq Region] [Fintype Point] [Fintype Region]
 
-/-- Exactly one domain, a rectangle made of strips along `α₂`, is counted from a generator of the
-source family to its partner, when the original diagram is weakly admissible. -/
+/-- Exactly one domain is counted from a generator of the source family to its partner, when the
+original diagram is weakly admissible. It is the rectangle of
+`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatDomains_handleSlideSwapGenerator`. -/
 theorem WeaklyAdmissible.exists_hatDomains_handleSlideSwapEquiv_eq_singleton
     (hW : H.WeaklyAdmissible) (χ : Region → ℤ) (g : handleSlideSourceGenerators h) :
     ∃ D, (H.handleSlide h).hatDomains (Sum.elim χ 1) g (handleSlideSwapEquiv h g) = {D} := by
