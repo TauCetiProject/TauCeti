@@ -39,8 +39,7 @@ example (hσ : orderOf σ = 2) :
 /-- *galois_extension*: for a cyclic Galois extension of fields, the twisted centralizer over `L`
 is isomorphic to the centralizer of the norm in the group of `L`-valued points. -/
 noncomputable example (hσ : ∀ g, g ∈ Subgroup.zpowers σ) :
-    ↥(fixedSubgroup ((MulAut.conj (mapValue (includeRight : L →ₐ[K] L ⊗[K] L) δ) : _ →* _).comp
-        (mapValue (H := H) (map (.id K L) (MulSemiringAction.toAlgHom K L σ))))) ≃*
+    ↥(AlgHom.twistedCentralizerBaseChange (MulSemiringAction.toAlgHom K L σ) L δ) ≃*
       ↥(Subgroup.centralizer
         {(mapValue (MulSemiringAction.toAlgHom K L σ)).twistedNorm (orderOf σ) δ}) :=
   (TauCeti.HopfAlgebra.tensorFixedSubgroupEquivCentralizer L hσ δ).trans <| .subgroupCongr <| by

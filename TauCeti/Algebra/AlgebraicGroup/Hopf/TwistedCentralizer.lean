@@ -54,6 +54,8 @@ If `c = g * b * σ(g)⁻¹`, conjugation by the image of `g` in `G(A ⊗[R] L)` 
 
 ## Main results
 
+* `AlgHom.mapValue_map_comp_conj_comp`: the inner twists are functorial in the value algebra and
+  in the coefficients.
 * `AlgHom.twistedCentralizer_one`: for `b = 1` the twisted centralizer is the group of points fixed
   by `σ`.
 * `AlgHom.twistedCentralizer_id`: for `σ = id` it is the centralizer of `b`, hence the whole group
@@ -213,8 +215,38 @@ theorem twistedCentralizerBaseChange_id_one :
     Set.singleton_subset_iff]
   exact one_mem _
 
-/-- The map of points along `φ ⊗ id` intertwines the inner twists by the images of `b`. -/
-private theorem mapValue_map_id_comp (b : WithConv (H →ₐ[R] L)) (φ : A →ₐ[R] B) :
+/-- **Functoriality of the inner twists.** Let `φ : A → B` be a homomorphism of `R`-algebras and
+let `ψ : L → L'` intertwine `σ` and `σ'`. Then `G(A ⊗[R] L) → G(B ⊗[R] L')` intertwines the inner
+twist of `id ⊗ σ` by `b` with the inner twist of `id ⊗ σ'` by the image of `b`. -/
+theorem mapValue_map_comp_conj_comp {L' : Type*} [CommSemiring L'] [Algebra R L']
+    {σ' : L' →ₐ[R] L'} {ψ : L →ₐ[R] L'} (hψ : ψ.comp σ = σ'.comp ψ) (φ : A →ₐ[R] B)
+    (b : WithConv (H →ₐ[R] L)) :
+    (mapValue (H := H) (Algebra.TensorProduct.map φ ψ)).comp
+      ((MulAut.conj (mapValue (Algebra.TensorProduct.includeRight : L →ₐ[R] A ⊗[R] L) b) :
+        WithConv (H →ₐ[R] A ⊗[R] L) →* WithConv (H →ₐ[R] A ⊗[R] L)).comp
+          (mapValue (Algebra.TensorProduct.map (AlgHom.id R A) σ))) =
+      ((MulAut.conj (mapValue (Algebra.TensorProduct.includeRight : L' →ₐ[R] B ⊗[R] L')
+          (mapValue ψ b)) :
+        WithConv (H →ₐ[R] B ⊗[R] L') →* WithConv (H →ₐ[R] B ⊗[R] L')).comp
+          (mapValue (Algebra.TensorProduct.map (AlgHom.id R B) σ'))).comp
+        (mapValue (Algebra.TensorProduct.map φ ψ)) := by
+  have h : (mapValue (H := H) (Algebra.TensorProduct.map φ ψ)).comp
+        (mapValue (Algebra.TensorProduct.map (AlgHom.id R A) σ)) =
+      (mapValue (Algebra.TensorProduct.map (AlgHom.id R B) σ')).comp
+        (mapValue (Algebra.TensorProduct.map φ ψ)) := by
+    rw [← mapValue_comp, ← mapValue_comp]
+    simp only [← Algebra.TensorProduct.map_comp, AlgHom.id_comp, AlgHom.comp_id, hψ]
+  have hb : mapValue (Algebra.TensorProduct.map φ ψ)
+        (mapValue (Algebra.TensorProduct.includeRight : L →ₐ[R] A ⊗[R] L) b) =
+      mapValue (Algebra.TensorProduct.includeRight : L' →ₐ[R] B ⊗[R] L') (mapValue ψ b) := by
+    rw [mapValue_mapValue, mapValue_mapValue, Algebra.TensorProduct.map_comp_includeRight]
+  rw [← hb]
+  exact MonoidHom.comp_conj_comp_of_comp_eq _ h _
+
+/-- **Functoriality of the inner twist in the value algebra.** For a homomorphism `φ : A → B` of
+`R`-algebras, `G(A ⊗[R] L) → G(B ⊗[R] L)` commutes with the inner twists of `id ⊗ σ` by `b`. -/
+theorem mapValue_map_id_comp_conj_comp (φ : A →ₐ[R] B) (σ : L →ₐ[R] L)
+    (b : WithConv (H →ₐ[R] L)) :
     (mapValue (H := H) (Algebra.TensorProduct.map φ (AlgHom.id R L))).comp
       ((MulAut.conj (mapValue (Algebra.TensorProduct.includeRight : L →ₐ[R] A ⊗[R] L) b) :
         WithConv (H →ₐ[R] A ⊗[R] L) →* WithConv (H →ₐ[R] A ⊗[R] L)).comp
@@ -223,20 +255,38 @@ private theorem mapValue_map_id_comp (b : WithConv (H →ₐ[R] L)) (φ : A →�
         WithConv (H →ₐ[R] B ⊗[R] L) →* WithConv (H →ₐ[R] B ⊗[R] L)).comp
           (mapValue (Algebra.TensorProduct.map (AlgHom.id R B) σ))).comp
         (mapValue (Algebra.TensorProduct.map φ (AlgHom.id R L))) := by
-  have h : (mapValue (H := H) (Algebra.TensorProduct.map φ (AlgHom.id R L))).comp
-        (mapValue (Algebra.TensorProduct.map (AlgHom.id R A) σ)) =
-      (mapValue (Algebra.TensorProduct.map (AlgHom.id R B) σ)).comp
-        (mapValue (Algebra.TensorProduct.map φ (AlgHom.id R L))) := by
-    rw [← mapValue_comp, ← mapValue_comp]
-    simp only [← Algebra.TensorProduct.map_comp, AlgHom.id_comp, AlgHom.comp_id]
-  rw [MonoidHom.comp_conj_comp_of_comp_eq _ h, mapValue_map_id_includeRight]
+  simpa only [mapValue_id, MonoidHom.id_apply] using
+    mapValue_map_comp_conj_comp (σ := σ) (σ' := σ) (ψ := AlgHom.id R L) (by simp) φ b
+
+/-- The twisted centralizer with coefficients in `A` as the fixed subgroup of the inner twist of
+`id ⊗ σ` by `b`. -/
+theorem twistedCentralizerBaseChange_eq_fixedSubgroup (σ : L →ₐ[R] L)
+    (b : WithConv (H →ₐ[R] L)) :
+    twistedCentralizerBaseChange σ A b =
+      fixedSubgroup ((MulAut.conj
+        (mapValue (Algebra.TensorProduct.includeRight : L →ₐ[R] A ⊗[R] L) b) :
+        WithConv (H →ₐ[R] A ⊗[R] L) →* WithConv (H →ₐ[R] A ⊗[R] L)).comp
+          (mapValue (Algebra.TensorProduct.map (AlgHom.id R A) σ))) :=
+  (rfl)
+
+/-- If `ψ : L → L'` intertwines `σ` and `σ'`, then `φ ⊗ ψ` maps the twisted centralizer of `b`
+into that of the image of `b`. -/
+theorem mapValue_map_mem_twistedCentralizerBaseChange {L' : Type*} [CommSemiring L']
+    [Algebra R L'] {σ' : L' →ₐ[R] L'} {ψ : L →ₐ[R] L'} (hψ : ψ.comp σ = σ'.comp ψ)
+    (φ : A →ₐ[R] B) {b : WithConv (H →ₐ[R] L)} {g : WithConv (H →ₐ[R] A ⊗[R] L)}
+    (hg : g ∈ twistedCentralizerBaseChange σ A b) :
+    mapValue (Algebra.TensorProduct.map φ ψ) g ∈
+      twistedCentralizerBaseChange σ' B (mapValue ψ b) := by
+  rw [twistedCentralizerBaseChange_eq_fixedSubgroup] at hg ⊢
+  simpa only [MonoidHom.coe_fixedSubgroupMap_apply] using
+    (MonoidHom.fixedSubgroupMap _ (mapValue_map_comp_conj_comp σ hψ φ b) ⟨g, hg⟩).property
 
 /-- An algebra homomorphism `φ : A →ₐ[R] B` maps the twisted centralizer with coefficients in `A` to
 that with coefficients in `B`, by post-composition with `φ ⊗ id`. -/
 noncomputable def twistedCentralizerBaseChangeMap (b : WithConv (H →ₐ[R] L)) (φ : A →ₐ[R] B) :
     twistedCentralizerBaseChange σ A b →* twistedCentralizerBaseChange σ B b :=
   (mapValue (H := H) (Algebra.TensorProduct.map φ (AlgHom.id R L))).fixedSubgroupMap
-    (mapValue_map_id_comp σ b φ)
+    (mapValue_map_id_comp_conj_comp φ σ b)
 
 /-- The map of coefficients is post-composition with `φ ⊗ id`: it does not change the factor `L`. -/
 @[simp]
@@ -245,7 +295,8 @@ theorem coe_twistedCentralizerBaseChangeMap_apply (b : WithConv (H →ₐ[R] L))
     (twistedCentralizerBaseChangeMap σ b φ g : WithConv (H →ₐ[R] B ⊗[R] L)) =
       mapValue (Algebra.TensorProduct.map φ (AlgHom.id R L)) g :=
   MonoidHom.coe_fixedSubgroupMap_apply
-    (mapValue (H := H) (Algebra.TensorProduct.map φ (AlgHom.id R L))) (mapValue_map_id_comp σ b φ) g
+    (mapValue (H := H) (Algebra.TensorProduct.map φ (AlgHom.id R L)))
+    (mapValue_map_id_comp_conj_comp φ σ b) g
 
 /-- The identity of the coefficients induces the identity. -/
 @[simp]

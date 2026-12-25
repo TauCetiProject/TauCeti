@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Colimits
 public import TauCeti.AlgebraicGeometry.Modules.SectionEvaluation
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Pullback
+import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 import TauCeti.AlgebraicGeometry.LineBundle.Hom.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Pullback.Dual
@@ -332,11 +333,12 @@ theorem imageIdealSheaf_dualEvaluation_eq_top_iff (ev : F ⟶ L.obj) :
     (L.dualEvaluation ev).imageIdealSheaf = ⊤ ↔ Epi ev := by
   let D := (ihom L.obj).obj (𝟙_ X.Modules)
   let e : L.obj ⊗ D ≅ 𝟙_ X.Modules := L.evaluationDualIsoSheaf
-  have he : (ihom.ev L.obj).app (𝟙_ X.Modules) = e.hom := L.evaluationDualIsoSheaf_hom.symm
   -- `tensorRightDualEquivalence` is stated for `L.dual`, whose underlying sheaf is not
   -- definitionally this internal-Hom dual outside its module, so tensor with `D` directly.
   let T := tensorRightEquivalenceOfIso (β_ D L.obj ≪≫ e) e
-  rw [Hom.imageIdealSheaf_eq_top_iff, dualEvaluation, he, epi_comp_iff_of_isIso _ e.hom]
+  rw [Hom.imageIdealSheaf_eq_top_iff, dualEvaluation_def]
+  have he : (ihom.ev L.obj).app (𝟙_ X.Modules) = e.hom := L.evaluationDualIsoSheaf_hom.symm
+  rw [he, epi_comp_iff_of_isIso _ e.hom]
   exact ⟨fun h ↦ T.functor.epi_of_epi_map h, fun _ ↦ T.functor.map_epi ev⟩
 
 /-- A morphism `ev : F ⟶ L` factors through `J ⊗ L`, where `J` is the image ideal of its pairing
@@ -366,7 +368,6 @@ theorem toImageIdealSheafTensor_comp (ev : F ⟶ L.obj) :
   let e : L.obj ⊗ D ≅ 𝟙_ X.Modules := L.evaluationDualIsoSheaf
   let J := (L.dualEvaluation ev).imageIdealSheaf
   let q := L.toImageIdealSheafTensor ev
-  have he : (ihom.ev L.obj).app (𝟙_ X.Modules) = e.hom := L.evaluationDualIsoSheaf_hom.symm
   have hq : q ▷ D ≫ (α_ J.sheaf L.obj D).hom ≫ J.sheaf ◁ e.hom ≫ (ρ_ J.sheaf).hom =
       (L.dualEvaluation ev).toImageIdealSheaf := L.toImageIdealSheafTensor_whiskerRight ev
   -- Both `q ≫ ι ▷ L` and `ev ≫ λ⁻¹` pair with the dual line bundle to the pairing of `ev`.
@@ -381,7 +382,9 @@ theorem toImageIdealSheafTensor_comp (ev : F ⟶ L.obj) :
     simp only [Category.assoc]
   have h₂ : (ev ≫ (λ_ L.obj).inv) ▷ D ≫ (α_ _ L.obj D).hom ≫ _ ◁ e.hom ≫ (ρ_ _).hom =
       L.dualEvaluation ev := by
-    rw [dualEvaluation, he, comp_whiskerRight, Category.assoc]
+    rw [dualEvaluation_def]
+    have he : (ihom.ev L.obj).app (𝟙_ X.Modules) = e.hom := L.evaluationDualIsoSheaf_hom.symm
+    rw [he, comp_whiskerRight, Category.assoc]
     congr 1
     monoidal
   have h : q ≫ J.sheafιUnit ▷ L.obj = ev ≫ (λ_ L.obj).inv := by
@@ -399,6 +402,58 @@ instance epi_toImageIdealSheafTensor (ev : F ⟶ L.obj) : Epi (L.toImageIdealShe
     (L.toImageIdealSheafTensor_whiskerRight ev).symm ▸ inferInstance
   exact T.functor.epi_of_epi_map ((@epi_comp_iff_of_isIso _ _ _ _ _ _ _
     (α_ _ L.obj D ≪≫ whiskerLeftIso _ e ≪≫ ρ_ _).isIso_hom).mp hepi)
+
+/-- A map to a line bundle is epi if it is epi after pullback to every residue field. -/
+theorem epi_of_forall_epi_pullback_fromSpecResidueField {T : Scheme.{u}}
+    (N : InvertibleSheaf T) {M : T.Modules} [M.IsQuasicoherent] (a : M ⟶ N.obj)
+    (h : ∀ t : T, Epi ((Scheme.Modules.pullback (T.fromSpecResidueField t)).map a)) : Epi a := by
+  let φ := N.dualEvaluation a
+  apply (N.imageIdealSheaf_dualEvaluation_eq_top_iff a).mp
+  apply φ.imageIdealSheaf.eq_top_of_forall_comap_fromSpecResidueField_eq_top
+  intro t
+  let g := T.fromSpecResidueField t
+  let G := Scheme.Modules.pullback g
+  have : Epi (G.map a) := h t
+  have he : IsIso (g.pullbackInternalDualComparison N.obj) :=
+    InvertibleSheaf.isIso_pullbackInternalDualComparison g N
+  have : TauCeti.SheafOfModules.IsInvertible
+      (R := (Spec (T.residueField t)).ringCatSheaf) (G.obj N.obj) :=
+    ((InvertibleSheaf.pullback g).obj N).property
+  have : IsIso ((ihom.ev (G.obj N.obj)).app (𝟙_ (Spec (T.residueField t)).Modules)) :=
+    SheafOfModules.isIso_evaluation_dual_of_isInvertible
+      (R := (Spec (T.residueField t)).sheaf) (G.obj N.obj)
+  rw [← Scheme.Modules.Hom.imageIdealSheaf_pullback]
+  apply (Scheme.Modules.Hom.imageIdealSheaf_eq_top_iff _).mpr
+  -- Expose the dual evaluation as whiskering followed by evaluation to apply base change.
+  rw [show φ = a ▷ (ihom N.obj).obj (𝟙_ T.Modules) ≫ (ihom.ev N.obj).app (𝟙_ T.Modules)
+    from N.dualEvaluation_def a, Functor.map_comp, Category.assoc,
+    ← Scheme.Hom.pullbackInternalDualComparison_evaluation g N.obj,
+    ← Functor.OplaxMonoidal.δ_natural_left_assoc]
+  infer_instance
+
+/-- A nonzero map of quasi-coherent modules to a line bundle over a field is epi. -/
+theorem epi_of_ne_zero_of_isField {R : CommRingCat.{u}} (hR : IsField R)
+    {M : (Spec R).Modules} [M.IsQuasicoherent]
+    (N : InvertibleSheaf (Spec R)) (a : M ⟶ N.obj) (ha : a ≠ 0) : Epi a := by
+  let X := Spec R
+  let D := (ihom N.obj).obj (𝟙_ X.Modules)
+  let e : N.obj ⊗ D ≅ 𝟙_ X.Modules := N.evaluationDualIsoSheaf
+  have : TauCeti.SheafOfModules.IsInvertible (R := X.ringCatSheaf) N.obj := N.property
+  have : IsIso ((ihom.ev N.obj).app (𝟙_ X.Modules)) :=
+    SheafOfModules.isIso_evaluation_dual_of_isInvertible (R := X.sheaf) N.obj
+  have hφ : N.dualEvaluation a ≠ 0 := by
+    intro hz
+    rw [N.dualEvaluation_def, comp_eq_zero_iff_of_mono] at hz
+    let E := tensorRightEquivalenceOfIso (β_ D N.obj ≪≫ e) e
+    have := TauCeti.SheafOfModules.monoidalPreadditive X.sheaf
+    apply ha (E.functor.map_injective ?_)
+    dsimp only [E, tensorRightEquivalenceOfIso_functor]
+    -- The functor of the tensor equivalence acts by right whiskering on the sheaf morphism.
+    change a ▷ D = (0 : M ⟶ N.obj) ▷ D
+    rwa [MonoidalPreadditive.zero_whiskerRight]
+  apply (N.imageIdealSheaf_dualEvaluation_eq_top_iff a).mp
+  exact (Scheme.Modules.Hom.imageIdealSheaf_eq_top_iff _).mpr
+    (Hom.epi_to_unit_of_ne_zero_of_isField hR _ hφ)
 
 end Evaluation
 

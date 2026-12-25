@@ -8,12 +8,13 @@ module
 public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
 public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Basic
 public import TauCeti.KnotTheory.Grid.CyclicInterval.Basic
+import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Columns
 import TauCeti.AlgebraicGeometry.Morphisms.LocalLift
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
+import TauCeti.LinearAlgebra.Span.Pi
 import TauCeti.LinearAlgebra.Unimodular
-import TauCeti.RingTheory.Grassmannian.Chart.Locus
 import TauCeti.RingTheory.MvPolynomial.Quotient.Polystable
 
 /-!
@@ -87,7 +88,6 @@ public section
 universe u
 
 open CategoryTheory Limits _root_.AlgebraicGeometry TensorProduct
-open Module.Grassmannian (ofRow rowForm)
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -172,63 +172,6 @@ theorem prod_eq_and_eq_standardChainRow (hs : ∀ i k, k ∈ standardChainStep a
   simpa using LinearMap.congr_fun this 1
 
 end Row
-
-/-! ### Families of points given by rows -/
-
-section RowFamily
-
-variable {O A : Type u} [CommRing O] [CommRing A] [Algebra O A] (π : O) {a : Fin r → Fin h}
-
-/-- The `i`th transition carries the point with homogeneous coordinates `V` into the point with
-homogeneous coordinates `U` exactly when it pulls `U` back to a multiple of `V`. -/
-private theorem map_transition_ofRow_le_iff (i : Fin r) {U V : Fin h → A}
-    (hU : Ideal.span (Set.range U) = ⊤) (hV : Ideal.span (Set.range V) = ⊤) :
-    (ofRow O V hV).toSubmodule.map ((standardChainTransition O π a i).baseChange A) ≤
-        (ofRow O U hU).toSubmodule ↔
-      ∃ c : A, ∀ k, algebraMap O A (standardChainDiag π a i k) * U k = c * V k := by
-  have (k : Fin h) : standardChainTransition O π a i (Pi.single k 1) =
-      standardChainDiag π a i k • Pi.single k 1 := by
-    ext l
-    rcases eq_or_ne l k with rfl | hl <;> simp [*]
-  simp_rw [Module.Grassmannian.map_toSubmodule_ofRow_le_iff, LinearMap.baseChange_tmul, this,
-    TensorProduct.tmul_smul, ← algebraMap_smul A (standardChainDiag π a i _), map_smul,
-    Module.Grassmannian.rowForm_tmul_single, one_mul, smul_eq_mul]
-
-/-- The point of the incidence scheme given by rows satisfying the equations of the chain. -/
-private noncomputable def rowFamily (U : Fin r → Fin h → A)
-    (hU : ∀ i, Ideal.span (Set.range (U i)) = ⊤)
-    (hc : ∀ i, ∃ c : A, ∀ k, algebraMap O A (standardChainDiag π a i k) * U i k =
-      c * U (finRotate r i) k) :
-    Over.mk (Spec.map (CommRingCat.ofHom (algebraMap O A))) ⟶ standardChainScheme O π 1 a :=
-  transitionSchemeHomEquiv.symm ⟨fun i ↦ ofRow O (U i) (hU i), fun i ↦
-    (map_transition_ofRow_le_iff π i _ _).2 (hc i)⟩
-
-/-- Over a local ring, every point of the incidence scheme is given by rows. -/
-private theorem exists_rowFamily_eq [IsLocalRing A]
-    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap O A))) ⟶
-      standardChainScheme O π 1 a) : ∃ U hU hc, rowFamily π (a := a) U hU hc = g := by
-  obtain ⟨⟨N, hN⟩, rfl⟩ := transitionSchemeHomEquiv.symm.surjective g
-  choose U hU hUN using fun i ↦ Module.Grassmannian.exists_ofRow_eq (N i)
-  obtain rfl : (fun i ↦ ofRow O (U i) (hU i)) = N := funext hUN
-  exact ⟨U, hU, fun i ↦ (map_transition_ofRow_le_iff π i _ _).1 (hN i), rfl⟩
-
-/-- Base change of a point given by rows applies the ring map to the entries. -/
-private theorem specMap_comp_rowFamily {B : Type u} [CommRing B] [Algebra O B] (f : A →ₐ[O] B)
-    {U : Fin r → Fin h → A} {hU : ∀ i, Ideal.span (Set.range (U i)) = ⊤} {hc}
-    {V : Fin r → Fin h → B} {hV : ∀ i, Ideal.span (Set.range (V i)) = ⊤} {hc'}
-    (hf : ∀ i k, f (U i k) = V i k) :
-    Spec.map (CommRingCat.ofHom (f : A →+* B)) ≫ (rowFamily π (a := a) U hU hc).left =
-      (rowFamily π V hV hc').left := by
-  obtain rfl : (fun i ↦ f ∘ U i) = V := funext₂ hf
-  refine transitionScheme_hom_ext ?_ fun i ↦ ?_
-  · rw [Category.assoc, Over.w, Over.w]
-    simp only [Over.mk_hom, ← Spec.map_comp, ← CommRingCat.ofHom_comp, f.comp_algebraMap]
-  · rw [Category.assoc, rowFamily, rowFamily, transitionSchemeHomEquiv_symm_apply_π,
-      transitionSchemeHomEquiv_symm_apply_π]
-    exact (Module.Grassmannian.toSchemeHom_map f _).symm.trans
-      congr(Module.Grassmannian.toSchemeHom $(Module.Grassmannian.map_ofRow f _ (hU i)))
-
-end RowFamily
 
 /-! ### The charts -/
 
@@ -317,15 +260,27 @@ private theorem exists_chart (ha : StrictMono a) {A : Type u} [CommRing A] [IsLo
       (p : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap O B))) ⟶ standardChainScheme O π 1 a)
       (f : B →ₐ[K] A), Module.Flat K B ∧ (_root_.IsReduced K → _root_.IsReduced B) ∧
         Spec.map (CommRingCat.ofHom (f : B →+* A)) ≫ p.left = g.left := by
-  obtain ⟨U, hU, hUc, rfl⟩ := exists_rowFamily_eq π g
+  obtain ⟨U', hU', hUc', rfl⟩ := exists_standardChainSchemeHomOfColumns_eq π g
   rcases Nat.eq_zero_or_pos r with rfl | hr
   · -- for the empty chain there is no condition, and `K` itself is a chart
-    exact ⟨K, _, _, _, inferInstance, rowFamily π nofun nofun nofun, Algebra.ofId K A,
-      inferInstance, id, specMap_comp_rowFamily π ((Algebra.ofId K A).restrictScalars O) nofun⟩
+    exact ⟨K, _, _, _, inferInstance, standardChainSchemeHomOfColumns π nofun nofun nofun,
+      Algebra.ofId K A, inferInstance, id,
+      SpecMap_comp_standardChainSchemeHomOfColumns_left π ((Algebra.ofId K A).restrictScalars O)
+        nofun⟩
   have : NeZero r := ⟨hr.ne'⟩
   choose s hs using existsUnique_mem_standardChainStep ha
   have hs' (i k) : k ∈ standardChainStep a i ↔ i = s k :=
     ⟨(hs k).2 i, fun h ↦ h ▸ (hs k).1⟩
+  -- the columns have one entry; read them as rows `U i` satisfying the equations of the chain
+  let U (i : Fin r) (k : Fin h) : A := U' i k 0
+  have hU (i : Fin r) : Ideal.span (Set.range (U i)) = ⊤ :=
+    Submodule.span_range_eq_top_iff_of_unique.1 (hU' i)
+  have hUc (i : Fin r) : ∃ c : A, ∀ k,
+      algebraMap O A (standardChainDiag π a i k) * U i k = c * U (finRotate r i) k := by
+    obtain ⟨C, hC⟩ := hUc' i
+    refine ⟨C 0 0, fun k ↦ ?_⟩
+    have h := congr_fun (hC k) 0
+    rwa [Pi.smul_apply, smul_eq_mul, Matrix.mulVec_apply_eq_sum, Fin.sum_univ_one] at h
   -- the coordinates of the given point, and an invertible entry in each of its rows
   have ⟨c, hc⟩ := Classical.skolem.1 hUc
   obtain ⟨hprod, hrow⟩ := prod_eq_and_eq_standardChainRow π hs' hc (hU 0)
@@ -336,16 +291,18 @@ private theorem exists_chart (ha : StrictMono a) {A : Type u} [CommRing A] [IsLo
   obtain ⟨f, hf⟩ := exists_chartRing_algHom K π s hprod hκ
   let e : CoordinateRing K π h r →ₐ[O] ChartRing K π s κ := IsScalarTower.toAlgHom O _ _
   refine ⟨ChartRing K π s κ, _, _, _, inferInstance,
-    rowFamily π (fun i k ↦ e (universalRow K π s i k))
-      (fun i ↦ Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span ⟨κ i, rfl⟩)
-        (isUnit_algebraMap_universalRow K π s κ i))
-      (fun i ↦ ⟨e (coordinate K π i), fun k ↦ ?_⟩), f,
+    standardChainSchemeHomOfColumns π (fun i k _ ↦ e (universalRow K π s i k))
+      (fun i ↦ Submodule.span_range_eq_top_iff_of_unique.2 <|
+        Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span ⟨κ i, rfl⟩)
+          (isUnit_algebraMap_universalRow K π s κ i))
+      (fun i ↦ ⟨Matrix.of fun _ _ ↦ e (coordinate K π i), fun k ↦ funext fun _ ↦ ?_⟩), f,
     flat_chartRing K π s κ, fun _ ↦ inferInstance,
-    specMap_comp_rowFamily π (f.restrictScalars O) fun i k ↦ ?_⟩
-  · rw [← e.commutes, ← map_mul, ← map_mul]
+    SpecMap_comp_standardChainSchemeHomOfColumns_left π (f.restrictScalars O) fun i k x ↦ ?_⟩
+  · rw [Pi.smul_apply, smul_eq_mul, Matrix.mulVec_apply_eq_sum, Fin.sum_univ_one, Matrix.of_apply,
+      ← e.commutes, ← map_mul, ← map_mul]
     exact congrArg e
       (algebraMap_standardChainDiag_mul_standardChainRow π hs' (prod_coordinate K π) _ i k)
-  · rw [AlgHom.coe_restrictScalars', IsScalarTower.coe_toAlgHom', hf, ← hrow]
+  · rw [AlgHom.coe_restrictScalars', IsScalarTower.coe_toAlgHom', hf, ← hrow, Subsingleton.elim x 0]
 
 /-- The same factorization in terms of morphisms of schemes over `Spec K`. -/
 private theorem exists_factorization (ha : StrictMono a) {A : CommRingCat.{u}} [IsLocalRing A]
