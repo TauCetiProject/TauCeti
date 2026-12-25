@@ -7,10 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
-import TauCeti.AlgebraicGeometry.Curves.Genus.Etale
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Basic
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Genus
-import TauCeti.AlgebraicGeometry.Morphisms.Finite.Flat.SmoothDescent
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.EtaleImage.Field
 
 /-!
 # Genus of field-valued fibres of finite étale images of elliptic curves
@@ -19,9 +17,10 @@ Let `q : E ⟶ Q` be a finite étale surjection from an elliptic curve over a sc
 any scheme over `S`. Every fibre of `Q` over a field-valued point of `S` then has one-dimensional
 `H¹` of the structure sheaf
 (`EllipticCurveGeom.finrank_cohomology_one_trivial_eq_one_of_isPullback_finite_etale_cover`). The
-proof changes base to the point and applies the unramified genus formula there. No section of `Q` is
-involved; `EtaleImage/Field.lean` treats the case where `S` is a field and gives a Weierstrass model
-with the image of the origin as its origin.
+proof changes base to the point and applies the case of a field there
+(`EllipticCurveGeom.exists_genus_eq_one_of_finite_etale_cover`). No section of `Q` is involved;
+`EtaleImage/Field.lean` also gives a Weierstrass model over a field, with the image of the origin
+as its origin.
 
 ## References
 
@@ -55,18 +54,7 @@ theorem finrank_cohomology_one_trivial_eq_one_of_isPullback_finite_etale_cover {
   have : Etale q' := MorphismProperty.of_isPullback (P := @Etale) hq' inferInstance
   have : IsFinite q' := MorphismProperty.of_isPullback (P := @IsFinite) hq' inferInstance
   have : Surjective q' := MorphismProperty.of_isPullback (P := @Surjective) hq' inferInstance
-  let : A.carrier.Over (Spec (.of k)) := ⟨A.structureMap⟩
-  have : q'.IsOver (Spec (.of k)) := ⟨H.lift_snd _ _ _⟩
-  have : IsProper (A.carrier ↘ Spec (.of k)) := A.proper
-  have : SmoothOfRelativeDimension 1 (A.carrier ↘ Spec (.of k)) := A.smooth
-  have : GeometricallyConnected (A.carrier ↘ Spec (.of k)) :=
-    inferInstanceAs (GeometricallyConnected A.structureMap)
-  have : IsProper (q' ≫ Y ↘ Spec (.of k)) := by rw [comp_over]; infer_instance
-  have : SmoothOfRelativeDimension 1 (q' ≫ Y ↘ Spec (.of k)) := by rw [comp_over]; infer_instance
-  have : GeometricallyConnected (q' ≫ Y ↘ Spec (.of k)) := by rw [comp_over]; infer_instance
-  obtain ⟨_, _, _⟩ :=
-    isProper_and_smoothOfRelativeDimension_and_geometricallyIntegral_of_comp_finite_flat
-      (d := 1) q' (Y ↘ Spec (.of k))
-  simpa only [Scheme.genus_def] using (genus_eq_one_iff_of_etale k q').mp A.genus_eq_one
+  obtain ⟨_, _, _, hg⟩ := A.exists_genus_eq_one_of_finite_etale_cover q' (H.lift_snd _ _ _)
+  simpa only [Scheme.genus_def] using hg
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom

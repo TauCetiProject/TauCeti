@@ -84,16 +84,11 @@ theorem isElliptic_of_algEquiv_functionField {X : Scheme.{u}} [X.Over (Spec (.of
     exact IsScalarTower.algebraMap_apply k (AlgebraicClosure k) F' c
   -- The compositum of `k(W)` with the constants contains the coordinates, so it is everything.
   have htop : constantCompositum W.toAffine.FunctionField (AlgebraicClosure k) F' = ⊤ := by
-    let K := constantCompositum W.toAffine.FunctionField (AlgebraicClosure k) F'
-    let E : IntermediateField (AlgebraicClosure k) F' :=
-      { K.toSubfield with algebraMap_mem' := algebraMap_mem_constantCompositum _ _ _ }
-    have hx : W'.toAffine.genericX ∈ E :=
-      Affine.FunctionField.map_genericX W.toAffine i ▸ K.algebraMap_mem _
-    have hy : W'.toAffine.genericY ∈ E :=
-      Affine.FunctionField.map_genericY W.toAffine i ▸ K.algebraMap_mem _
-    have hE : E = ⊤ := eq_top_iff.mpr <| W'.toAffine.adjoin_genericX_genericY_eq_top.symm.le.trans
-      (IntermediateField.adjoin_le_iff.mpr (Set.insert_subset hx (Set.singleton_subset_iff.mpr hy)))
-    exact eq_top_iff.mpr fun z _ ↦ (hE ▸ IntermediateField.mem_top : z ∈ E)
+    rw [constantCompositum_eq_top_iff_adjoin_range_eq_top, eq_top_iff,
+      ← W'.toAffine.adjoin_genericX_genericY_eq_top]
+    exact IntermediateField.adjoin.mono _ _ _ <| Set.pair_subset
+      ⟨_, Affine.FunctionField.map_genericX W.toAffine i⟩
+      ⟨_, Affine.FunctionField.map_genericY W.toAffine i⟩
   have hF' : genus (AlgebraicClosure k) F' = 1 := by
     rw [genus_eq_genus_of_constantCompositum_eq_top_of_algEquiv e htop, ← hg]
     exact (genus_eq_of_ringEquiv (RingEquiv.refl k) e.toRingEquiv e.commutes).symm

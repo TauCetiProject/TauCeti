@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.RiemannRoch.Finiteness
-import TauCeti.AlgebraicGeometry.Curves.Genus.Zero
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ConstantExtension
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Translation
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral

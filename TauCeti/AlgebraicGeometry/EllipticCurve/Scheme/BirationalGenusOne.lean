@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Birationality
-public import TauCeti.AlgebraicGeometry.Curves.Degree.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ConstantExtension
 import TauCeti.AlgebraicGeometry.Birational.AlgHom
 import TauCeti.FieldTheory.FunctionField.Elliptic.Weierstrass.Model
@@ -85,7 +84,7 @@ theorem isElliptic_and_isIso_of_finrank_adjoin_genericX_le_two (f : X ⟶ W.proj
     W.IsElliptic ∧ IsIso f := by
   have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
   have := Scheme.IsCurveOver.of_smooth k X
-  have hs := W.surjective_functionFieldHom_of_finrank_adjoin_genericX_le_two
+  have hs := W.surjective_of_finrank_adjoin_genericX_le_two
     Scheme.IsCurveOver.isFunctionField
     ((f.functionFieldAlgHom k).comp W.projModelFunctionFieldBaseAlgEquiv.symm.toAlgHom) h
   apply W.isElliptic_and_isIso_of_topologicalDegree_eq_one f hg

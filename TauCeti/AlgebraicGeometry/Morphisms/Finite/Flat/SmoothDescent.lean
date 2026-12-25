@@ -38,7 +38,7 @@ namespace AlgebraicGeometry
 /-- Let `q : X ⟶ Q` be a finite flat surjection of finite presentation and `π : Q ⟶ S` a morphism.
 If `q ≫ π` is proper, smooth of relative dimension `d` and geometrically connected, then `π` is
 proper, smooth of relative dimension `d` and geometrically integral. -/
-theorem isProper_and_smoothOfRelativeDimension_and_geometricallyIntegral_of_comp_finite_flat
+theorem isProper_smoothOfRelativeDimension_geometricallyIntegral_of_comp_isFinite_flat_surjective
     {d : ℕ} {X Q S : Scheme.{u}} (q : X ⟶ Q) (π : Q ⟶ S) [IsFinite q] [Flat q]
     [LocallyOfFinitePresentation q] [Surjective q] [IsProper (q ≫ π)]
     [SmoothOfRelativeDimension d (q ≫ π)] [GeometricallyConnected (q ≫ π)] :
