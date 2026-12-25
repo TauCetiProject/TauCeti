@@ -10,7 +10,6 @@ import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.SlitPlane
-import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Derivative
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.QuadraticCubic
 import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -97,11 +96,9 @@ private theorem hasSum_norlund_aux (a₁ : ℂ) {a b : Multiset ℂ} (h : a.card
     have hw' := one_sub_mem_slitPlane_of_norm_lt_one hw1
     have hmem : -ζ * w / (1 - w) ∈ hgDomain (a₁ ::ₘ a) b := mem_hgDomain.2 fun hc =>
       one_sub_neg_mul_div_one_sub_mem_slitPlane (hζ (by simpa using hc)) hw1
-    have harg : DifferentiableAt ℂ (fun u : ℂ => -ζ * u / (1 - u)) w := by
-      fun_prop (disch := exact slitPlane_ne_zero hw')
-    exact (((differentiableAt_const _).sub differentiableAt_id).cpow_const hw').mul
-      ((analyticOnNhd_regularizedGeneralizedHypergeometric hcard _ hmem).differentiableAt.comp
-        (f := fun u : ℂ => -ζ * u / (1 - u)) w harg) |>.differentiableWithinAt
+    exact (analyticAt_one_sub_cpow_neg_mul_regularizedGeneralizedHypergeometric_comp hcard a₁
+      (f := fun u => -ζ * u / (1 - u)) (by fun_prop (disch := exact slitPlane_ne_zero hw'))
+      hw' hmem).differentiableAt.differentiableWithinAt
   have htaylor {w : ℂ} (hw : w ∈ Metric.ball (0 : ℂ) 1) :
       HasSum (fun n : ℕ => (n ! : ℂ)⁻¹ * iteratedDeriv n f 0 * w ^ n) (f w) := by
     convert hasSum_taylorSeries_on_ball hf hw using 2 with n

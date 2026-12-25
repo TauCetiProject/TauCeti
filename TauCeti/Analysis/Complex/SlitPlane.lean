@@ -680,27 +680,14 @@ theorem one_sub_neg_four_mul_div_one_sub_sq_mem_slitPlane {z : ℂ} (hz : ‖z�
 theorem one_sub_neg_mul_div_one_sub_mem_slitPlane {ζ t : ℂ} (hζ : ‖ζ - 1‖ ≤ 1)
     (ht : ‖t‖ < 1) : 1 - -ζ * t / (1 - t) ∈ slitPlane := by
   have h1t : 1 - t ≠ 0 := slitPlane_ne_zero (one_sub_mem_slitPlane_of_norm_lt_one ht)
-  by_contra hw
-  rw [mem_slitPlane_iff, not_or, not_lt, not_not] at hw
-  -- otherwise the point is `1 + s` with `s ≥ 0`, so that `(1 − ζ + s) t = 1 + s`
-  obtain ⟨s, hs⟩ : ∃ s : ℝ, s = -(1 - -ζ * t / (1 - t)).re := ⟨_, rfl⟩
-  have hs0 : 0 ≤ s := by linarith [hw.1]
-  have hws : 1 - -ζ * t / (1 - t) = -(s : ℂ) := by
-    apply Complex.ext
-    · simp only [hs, ofReal_neg, neg_neg, ofReal_re]
-    · simp only [hw.2, neg_im, ofReal_im, neg_zero]
-  have hmul : (1 - ζ + s) * t = 1 + s := by
-    field_simp at hws
-    linear_combination -hws
-  have hnorm : ‖1 + (s : ℂ)‖ = 1 + s := by
-    rw [← ofReal_one, ← ofReal_add, norm_real, Real.norm_of_nonneg (by linarith)]
-  have hle : ‖1 - ζ + s‖ ≤ 1 + s := by
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_sub_rev, norm_real, Real.norm_of_nonneg hs0]
-    linarith
-  have h := congrArg norm hmul
-  rw [norm_mul, hnorm] at h
-  nlinarith [norm_nonneg t]
+  have h : 1 - -ζ * t / (1 - t) = (1 + (ζ - 1) * t) / (1 - t) := by
+    field_simp
+    ring
+  rw [h]
+  refine TauCeti.div_mem_slitPlane_of_re_pos (TauCeti.re_pos_of_norm_sub_one_lt_one
+    (by rwa [sub_sub_cancel_left, norm_neg])) (TauCeti.re_pos_of_norm_sub_one_lt_one ?_)
+  rw [add_sub_cancel_left, norm_mul]
+  exact (mul_le_of_le_one_left (norm_nonneg t) hζ).trans_lt ht
 
 /-- For `‖z‖ < 1/2`, `1 + 27z/(4(1 − z)³) = p²(p + 3)/4` with `p = (1 + 2z)/(1 − z)` lies in the
 slit plane, since `‖p − 2‖ < 2`: the map `z ↦ −27z/(4(1 − z)³)` sends the disk `‖z‖ < 1/2` into
