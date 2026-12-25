@@ -462,12 +462,7 @@ theorem natCard_nonempty_iso_mul_natCard_iso_self (G : SimpleGraph V) :
   let fiberEquiv (H : {H : SimpleGraph W // Nonempty (G ≃g H)}) :
       {e : V ≃ W // relabel e = H} ≃ (G ≃g H.val) :=
     { toFun := fun e => ⟨e.val, by simp [← e.property, relabel]⟩
-      invFun := fun f => ⟨f.toEquiv, Subtype.ext <| by
-        ext x y
-        obtain ⟨a, rfl⟩ := f.toEquiv.surjective x
-        obtain ⟨b, rfl⟩ := f.toEquiv.surjective y
-        simp only [relabel, comap_adj, Equiv.symm_apply_apply]
-        exact f.map_adj_iff.symm⟩
+      invFun := fun f => ⟨f.toEquiv, Subtype.ext f.symm.toEmbedding.comap_eq⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
   rw [← Nat.card_prod]

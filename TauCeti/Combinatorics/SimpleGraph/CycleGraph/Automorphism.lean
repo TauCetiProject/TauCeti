@@ -91,17 +91,12 @@ theorem natCard_cycleGraph_iso_self (hn : 3 ≤ n) :
       (Sum.elim cycleGraphAddRightIso cycleGraphSubLeftIso :
         Fin n ⊕ Fin n → (cycleGraph n ≃g cycleGraph n)) := by
     constructor
-    · -- a rotation is not a reflection, because `1 + k ≠ k - 1`
+    · -- a rotation is not a reflection, because `k + 1 ≠ k - 1`
       have hne (k l : Fin n) : cycleGraphAddRightIso k ≠ cycleGraphSubLeftIso l := by
         intro h
         have h0 : k = l := by simpa using DFunLike.congr_fun h 0
         have h1 : 1 + k = l - 1 := by simpa using DFunLike.congr_fun h 1
-        have h2 : (1 + 1 : Fin n) = 0 := by
-          rwa [h0, eq_sub_iff_add_eq, add_right_comm, add_eq_right] at h1
-        have h3 : (1 : Fin n).val = 1 := by rw [Fin.val_one', Nat.mod_eq_of_lt (by omega)]
-        have h4 := Fin.val_add_eq_of_add_lt (a := (1 : Fin n)) (b := 1) (by omega)
-        rw [h2, Fin.val_zero, h3] at h4
-        omega
+        exact add_one_ne_sub_one hn l (by rw [← h1, h0, add_comm])
       refine Function.Injective.sumElim (fun k l h ↦ ?_) (fun k l h ↦ ?_) hne
       · simpa using DFunLike.congr_fun h 0
       · simpa using DFunLike.congr_fun h 0
