@@ -7,9 +7,11 @@ module
 
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
+public import TauCeti.Algebra.BigOperators.Pi
 public import TauCeti.NumberTheory.Dwork.ExponentDatum
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.GroupTheory.Coset.Card
+import Mathlib.GroupTheory.Index
 import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.Data.ZMod.Pow
 import TauCeti.RingTheory.RootsOfUnity.Basic
@@ -61,8 +63,10 @@ reversed vector.
   `N`-th roots of unity.
 * `TauCeti.Dwork.SymmetryGroup.character_domRestrict_eq_iff`: `χ_a` and `χ_b` agree on `H₀` if and
   only if `a - b` is constant.
+* `TauCeti.Dwork.ZeroShapedDatum.character_eq_iff`: two zero-shaped data have the same character
+  if and only if their exponent vectors differ by a constant.
 * `TauCeti.Dwork.SymmetryGroup.map_arrowCongr_fiberSubgroup`: permutations of coordinates preserve
-  `H₀`.
+  `H₀`, and `TauCeti.Dwork.SymmetryGroup.map_rev_fiberSubgroup`: so does the reversal.
 * `TauCeti.Dwork.SymmetryGroup.character_arrowCongr`: `χ_a ∘ σ = χ_{a ∘ σ}`, and
   `TauCeti.Dwork.SymmetryGroup.character_rev`: `χ_a ∘ ς` is the character of the reversed vector.
 
@@ -93,7 +97,7 @@ namespace SymmetryGroup
 /-- The **product map** `H → μ_N`, `[ξ] ↦ ∏ ξᵢ`. It is well defined because the diagonal element
 of `ζ` has product `ζ ^ N = 1`. -/
 def prodHom : SymmetryGroup N M →* rootsOfUnity N M :=
-  QuotientGroup.lift _ (∏ i, Pi.evalMonoidHom (fun _ : Fin N ↦ rootsOfUnity N M) i) <| by
+  QuotientGroup.lift _ Fintype.prodMonoidHom <| by
     rintro _ ⟨ζ, rfl⟩
     simp
 
@@ -152,17 +156,12 @@ theorem natCard_fiberSubgroup :
   · have : Subsingleton (SymmetryGroup 0 M) := QuotientGroup.mk_surjective.subsingleton
     simp
   have : NeZero N := ⟨hN.ne'⟩
-  rw [fiberSubgroup_eq_ker]
-  have hG := Subgroup.card_eq_card_quotient_mul_card_subgroup (prodHom N M).ker
-  rw [Nat.card_congr (QuotientGroup.quotientKerEquivOfSurjective _
-    (prodHom_surjective N M)).toEquiv, natCard_eq] at hG
-  have hpos : 0 < Nat.card (rootsOfUnity N M) := Nat.card_pos
+  have hG := Subgroup.card_ker_mul_card_of_surjective (prodHom_surjective N M)
+  rw [← fiberSubgroup_eq_ker, natCard_eq] at hG
   obtain rfl | hN := (NeZero.one_le (n := N)).eq_or_lt
-  · have : Nat.card (rootsOfUnity 1 M) = 1 := Nat.card_unique
-    rw [this, one_mul] at hG
-    simpa [this] using hG.symm
-  apply Nat.eq_of_mul_eq_mul_left hpos
-  rw [← hG, ← pow_succ', show N - 2 + 1 = N - 1 by omega]
+  · simpa using Nat.eq_one_of_mul_eq_one_right hG
+  apply Nat.eq_of_mul_eq_mul_right (Nat.card_pos (α := rootsOfUnity N M))
+  rw [hG, ← pow_succ, show N - 2 + 1 = N - 1 by omega]
 
 end Card
 
@@ -189,7 +188,7 @@ end SymmetryGroup
 /-- The **exponent vectors with sum zero**, the kernel of `∑ : (ℤ/Nℤ)^N → ℤ/Nℤ`. They record the
 characters of the symmetry group of the Dwork pencil. -/
 def sumZeroExponents : AddSubgroup (Fin N → ZMod N) :=
-  (∑ i, Pi.evalAddMonoidHom (fun _ : Fin N ↦ ZMod N) i).ker
+  Fintype.sumAddMonoidHom.ker
 
 variable {N} in
 @[simp]
@@ -198,31 +197,36 @@ theorem mem_sumZeroExponents {a : Fin N → ZMod N} : a ∈ sumZeroExponents N �
 
 section Character
 
-variable [NeZero N]
-
-/-- The monomial character `ξ ↦ ∏ ξᵢ ^ aᵢ` of `μ_N^N`. -/
+/-- The monomial character `ξ ↦ ∏ ξᵢ ^ aᵢ` of `μ_N^N`, the homomorphism whose restriction to the
+`i`-th coordinate is `x ↦ x ^ aᵢ`. -/
 private def monomialChar (a : Fin N → ZMod N) : (Fin N → rootsOfUnity N M) →* rootsOfUnity N M :=
-  ∏ i, (powMonoidHom (a i).val).comp (Pi.evalMonoidHom (fun _ : Fin N ↦ rootsOfUnity N M) i)
+  (Pi.monoidHomMulEquiv _ _).symm fun i ↦ powMonoidHom (a i).val
 
-omit [NeZero N] in
 private theorem monomialChar_apply (a : Fin N → ZMod N) (ξ : Fin N → rootsOfUnity N M) :
     monomialChar N M a ξ = ∏ i, ξ i ^ (a i).val := by
-  simp [monomialChar]
+  simp [monomialChar, Pi.monoidHomMulEquiv]
 
 private theorem monomialChar_add (a b : Fin N → ZMod N) :
     monomialChar N M (a + b) = monomialChar N M a * monomialChar N M b := by
   ext ξ
+  obtain rfl | hN := N.eq_zero_or_pos
+  · -- With no coordinates every monomial character is trivial.
+    simp [monomialChar_apply]
+  have : NeZero N := ⟨hN.ne'⟩
   simp [monomialChar_apply, pow_val_add (rootsOfUnity.pow_eq_one (_ : rootsOfUnity N M)),
     prod_mul_distrib]
 
-omit [NeZero N] in
 private theorem monomialChar_mulSingle (a : Fin N → ZMod N) (i : Fin N) (x : rootsOfUnity N M) :
-    monomialChar N M a (Pi.mulSingle i x) = x ^ (a i).val := by
-  rw [monomialChar_apply, Fintype.prod_eq_single i fun j hj ↦ by simp [hj]]
-  simp
+    monomialChar N M a (Pi.mulSingle i x) = x ^ (a i).val :=
+  -- The restriction of `monomialChar N M a` to the `i`-th coordinate is `x ↦ x ^ aᵢ`.
+  DFunLike.congr_fun (congr_fun ((Pi.monoidHomMulEquiv _ _).apply_symm_apply
+    fun i ↦ (powMonoidHom (a i).val : rootsOfUnity N M →* rootsOfUnity N M)) i) x
 
 private theorem monomialChar_const (a : Fin N → ZMod N) (ζ : rootsOfUnity N M) :
     monomialChar N M a (Pi.constMonoidHom (Fin N) _ ζ) = ζ ^ (∑ i, a i).val := by
+  obtain rfl | hN := N.eq_zero_or_pos
+  · simp [monomialChar_apply]
+  have : NeZero N := ⟨hN.ne'⟩
   simp only [monomialChar_apply, Pi.constMonoidHom_apply, Function.const_apply]
   rw [prod_pow_eq_pow_sum, ← pow_val_natCast (rootsOfUnity.pow_eq_one ζ), Nat.cast_sum]
   simp_rw [ZMod.natCast_zmod_val]
@@ -268,6 +272,12 @@ variable {N M}
 exponent vector `a` with sum zero. -/
 theorem character_bijective [HasEnoughRootsOfUnity M N] :
     Function.Bijective (character N M) := by
+  obtain rfl | hN := N.eq_zero_or_pos
+  · -- With no coordinates, both the exponent vectors and `H` are trivial.
+    have : Subsingleton (SymmetryGroup 0 M) := QuotientGroup.mk_surjective.subsingleton
+    refine ⟨fun a b _ ↦ Subsingleton.elim a b, fun φ ↦ ⟨0, MonoidHom.ext fun x ↦ ?_⟩⟩
+    rw [Subsingleton.elim x 1, map_one, map_one]
+  have : NeZero N := ⟨hN.ne'⟩
   obtain ⟨g, hg, hpow⟩ := HasEnoughRootsOfUnity.exists_orderOf_eq_forall_exists_pow_val M N
   refine ⟨fun a b hab ↦ ?_, fun φ ↦ ?_⟩
   · -- Evaluate at the class of `Pi.mulSingle i g`.
@@ -325,8 +335,11 @@ constant vector. -/
 theorem character_domRestrict_eq_one_iff [HasEnoughRootsOfUnity M N] {a : sumZeroExponents N} :
     (character N M a).domRestrict (fiberSubgroup N M) = 1 ↔
       ∃ c : ZMod N, (a : Fin N → ZMod N) = fun _ ↦ c := by
-  refine ⟨fun h ↦ ⟨a.val 0, funext fun i ↦ ?_⟩,
-    fun ⟨c, hc⟩ ↦ character_domRestrict_eq_one_of_eq_const hc⟩
+  refine ⟨fun h ↦ ?_, fun ⟨c, hc⟩ ↦ character_domRestrict_eq_one_of_eq_const hc⟩
+  obtain rfl | hN := N.eq_zero_or_pos
+  · exact ⟨0, funext fun i ↦ i.elim0⟩
+  have : NeZero N := ⟨hN.ne'⟩
+  refine ⟨a.val 0, funext fun i ↦ ?_⟩
   obtain ⟨g, hg, -⟩ := HasEnoughRootsOfUnity.exists_orderOf_eq_forall_exists_pow_val M N
   -- `Pi.mulSingle i g / Pi.mulSingle 0 g` lies in `H₀` and is sent to `g ^ aᵢ / g ^ a₀`.
   let ξ : Fin N → rootsOfUnity N M := Pi.mulSingle i g / Pi.mulSingle 0 g
@@ -383,6 +396,13 @@ theorem arrowCongr_mul (σ τ : Equiv.Perm (Fin N)) :
   simp [Equiv.Perm.mul_def]
 
 @[simp]
+theorem arrowCongr_symm (σ : Equiv.Perm (Fin N)) :
+    (arrowCongr N M σ).symm = arrowCongr N M σ⁻¹ :=
+  MulEquiv.ext fun x ↦ (MulEquiv.symm_apply_eq _).2 <| by
+    rw [← MulEquiv.trans_apply, ← arrowCongr_mul, mul_inv_cancel, arrowCongr_one,
+      MulEquiv.refl_apply]
+
+@[simp]
 theorem prodHom_arrowCongr (σ : Equiv.Perm (Fin N)) (x : SymmetryGroup N M) :
     prodHom N M (arrowCongr N M σ x) = prodHom N M x := by
   induction x using QuotientGroup.induction_on with | H ξ => ?_
@@ -409,8 +429,23 @@ theorem coe_fiberSubgroupArrowCongr_apply (σ : Equiv.Perm (Fin N)) (x : fiberSu
     (fiberSubgroupArrowCongr N M σ x : SymmetryGroup N M) = arrowCongr N M σ x :=
   (rfl)
 
+@[simp]
+theorem fiberSubgroupArrowCongr_one : fiberSubgroupArrowCongr N M 1 = MulEquiv.refl _ :=
+  MulEquiv.ext fun x ↦ Subtype.ext <| by simp
+
+theorem fiberSubgroupArrowCongr_mul (σ τ : Equiv.Perm (Fin N)) :
+    fiberSubgroupArrowCongr N M (σ * τ) =
+      (fiberSubgroupArrowCongr N M τ).trans (fiberSubgroupArrowCongr N M σ) :=
+  MulEquiv.ext fun x ↦ Subtype.ext <| by simp [arrowCongr_mul]
+
+@[simp]
+theorem fiberSubgroupArrowCongr_symm (σ : Equiv.Perm (Fin N)) :
+    (fiberSubgroupArrowCongr N M σ).symm = fiberSubgroupArrowCongr N M σ⁻¹ :=
+  MulEquiv.ext fun x ↦ (MulEquiv.symm_apply_eq _).2 <| Subtype.ext <| by
+    simp [← arrowCongr_symm]
+
 /-- Precomposing `χ_a` with the permutation `σ` of the coordinates gives `χ_{a ∘ σ}`. -/
-theorem character_arrowCongr [NeZero N] (σ : Equiv.Perm (Fin N)) (a : sumZeroExponents N)
+theorem character_arrowCongr (σ : Equiv.Perm (Fin N)) (a : sumZeroExponents N)
     (x : SymmetryGroup N M) :
     character N M a (arrowCongr N M σ x) =
       character N M ⟨a ∘ σ, mem_sumZeroExponents.2 <|
@@ -423,6 +458,9 @@ theorem character_arrowCongr [NeZero N] (σ : Equiv.Perm (Fin N)) (a : sumZeroEx
 def rev : SymmetryGroup N M ≃* SymmetryGroup N M :=
   arrowCongr N M Fin.revPerm
 
+theorem rev_def : rev N M = arrowCongr N M Fin.revPerm :=
+  (rfl)
+
 @[simp]
 theorem rev_mk (ξ : Fin N → rootsOfUnity N M) :
     rev N M (ξ : SymmetryGroup N M) = ((fun i ↦ ξ i.rev : Fin N → _) : SymmetryGroup N M) := by
@@ -434,8 +472,23 @@ theorem rev_rev (x : SymmetryGroup N M) : rev N M (rev N M x) = x := by
   induction x using QuotientGroup.induction_on with | H ξ => ?_
   simp
 
+@[simp]
+theorem rev_symm : (rev N M).symm = rev N M :=
+  MulEquiv.ext fun x ↦ (MulEquiv.symm_apply_eq _).2 (rev_rev N M x).symm
+
+@[simp]
+theorem prodHom_rev (x : SymmetryGroup N M) : prodHom N M (rev N M x) = prodHom N M x :=
+  prodHom_arrowCongr N M Fin.revPerm x
+
+/-- The reversal `ς` normalises `H₀`. -/
+@[simp]
+theorem map_rev_fiberSubgroup :
+    (fiberSubgroup N M).map (rev N M : SymmetryGroup N M →* SymmetryGroup N M) =
+      fiberSubgroup N M :=
+  map_arrowCongr_fiberSubgroup N M Fin.revPerm
+
 /-- Conjugating by the reversal sends `χ_a` to the character of the reversed vector. -/
-theorem character_rev [NeZero N] (a : sumZeroExponents N) (x : SymmetryGroup N M) :
+theorem character_rev (a : sumZeroExponents N) (x : SymmetryGroup N M) :
     character N M a (rev N M x) =
       character N M ⟨(a : Fin N → ZMod N) ∘ Fin.rev, mem_sumZeroExponents.2 <|
         (Equiv.sum_comp Fin.revPerm (a : Fin N → ZMod N)).trans
@@ -457,8 +510,6 @@ theorem coe_sumZeroExponent (D : ZeroShapedDatum N n) :
     (D.sumZeroExponent : Fin N → ZMod N) = D.a :=
   (rfl)
 
-variable [NeZero N]
-
 /-- The **character of a zero-shaped datum** `a`: the character `χ_a` of the symmetry group,
 restricted to the subgroup `H₀` acting on the fibres of the Dwork pencil. Its isotypic projector
 cuts the eigen-local-system of the datum out of the middle cohomology of the pencil. -/
@@ -470,6 +521,18 @@ def character (D : ZeroShapedDatum N n) :
 theorem character_apply (D : ZeroShapedDatum N n) (x : SymmetryGroup.fiberSubgroup N M) :
     D.character M x = SymmetryGroup.character N M D.sumZeroExponent x :=
   (rfl)
+
+theorem character_def (D : ZeroShapedDatum N n) :
+    D.character M = (SymmetryGroup.character N M D.sumZeroExponent).domRestrict
+      (SymmetryGroup.fiberSubgroup N M) :=
+  (rfl)
+
+/-- When `M` has enough `N`-th roots of unity, two zero-shaped data have the same character if and
+only if their exponent vectors differ by a constant vector. -/
+theorem character_eq_iff [HasEnoughRootsOfUnity M N] {n' : ℕ} {D : ZeroShapedDatum N n}
+    {D' : ZeroShapedDatum N n'} :
+    D.character M = D'.character M ↔ ∃ c : ZMod N, D.a - D'.a = fun _ ↦ c :=
+  SymmetryGroup.character_domRestrict_eq_iff
 
 end ZeroShapedDatum
 

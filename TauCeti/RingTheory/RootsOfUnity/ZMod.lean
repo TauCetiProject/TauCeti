@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import Mathlib.Topology.Instances.AddCircle.Defs
 import TauCeti.Algebra.AddCircle
 import TauCeti.Data.ZMod.OrderOf
+import TauCeti.Data.ZMod.Pow
 
 /-!
 # `ℤ/k` and the `k`-th roots of unity
@@ -183,11 +184,8 @@ theorem exists_orderOf_eq_forall_exists_pow_val (M : Type*) [CommMonoid M] (n : 
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := rootsOfUnity n M)
   have hord : orderOf g = n := by
     rw [orderOf_eq_card_of_forall_mem_zpowers hg, natCard_rootsOfUnity]
-  refine ⟨g, hord, fun x ↦ ?_⟩
-  obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.mp (hg x)
-  refine ⟨k, ?_⟩
-  rw [← zpow_natCast, ZMod.val_intCast,
-    ← zpow_eq_zpow_emod' k (orderOf_dvd_iff_pow_eq_one.1 hord.dvd)]
+  exact ⟨g, hord, fun x ↦ TauCeti.exists_pow_val_eq_of_mem_zpowers
+    (orderOf_dvd_iff_pow_eq_one.1 hord.dvd) (hg x)⟩
 
 end HasEnoughRootsOfUnity
 
