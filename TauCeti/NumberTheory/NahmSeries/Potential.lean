@@ -10,6 +10,8 @@ public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.ExpNeg
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Rogers
 public import TauCeti.NumberTheory.NahmSeries.Equations
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.LinearAlgebra.Matrix.QuadraticForm
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # The Nahm potential
@@ -91,17 +93,15 @@ theorem nahmPotential_add_smul_single [DecidableEq ι] (hA : A.IsSymm) (s : ι �
     (t : ℝ) :
     nahmPotential A (s + t • Pi.single i 1) = nahmPotential A s +
       (t * (A *ᵥ s) i + t ^ 2 * A i i / 2 + (dilogExpNeg (s i + t) - dilogExpNeg (s i))) := by
-  have h₁ : Pi.single i 1 ⬝ᵥ A *ᵥ s = (A *ᵥ s) i := single_one_dotProduct _ _
-  have h₂ : s ⬝ᵥ A *ᵥ Pi.single i 1 = (A *ᵥ s) i := hA.dotProduct_mulVec_comm.trans h₁
-  have h₃ : Pi.single i 1 ⬝ᵥ A *ᵥ Pi.single i (1 : ℝ) = A i i := by
-    simp
   have hsum : ∑ j, dilogExpNeg ((s + t • Pi.single i 1 : ι → ℝ) j) =
       ∑ j, dilogExpNeg (s j) + (dilogExpNeg (s i + t) - dilogExpNeg (s i)) := by
     rw [← sub_eq_iff_eq_add', ← Finset.sum_sub_distrib,
       Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
     simp
-  simp only [nahmPotential_def, hsum, mulVec_add, mulVec_smul, dotProduct_add, add_dotProduct,
-    dotProduct_smul, smul_dotProduct, smul_eq_mul, h₁, h₂, h₃]
+  have hdiag : Pi.single i 1 ⬝ᵥ A *ᵥ Pi.single i (1 : ℝ) = A i i := by
+    simp
+  rw [nahmPotential_def, nahmPotential_def, hsum, hA.dotProduct_mulVec_add_smul,
+    single_one_dotProduct, hdiag]
   ring
 
 /-- The derivative of the Nahm potential of a symmetric matrix along the line through `s` in the
@@ -165,9 +165,9 @@ theorem NahmEq.sum_rogers_add_le_nahmPotential (h : NahmEq A x) (hA : A.IsSymm) 
   rw [Finset.sum_add_distrib] at hsum
   have hdot : ∑ i, (u + l) i * (A *ᵥ l) i = u ⬝ᵥ A *ᵥ l + l ⬝ᵥ A *ᵥ l := by
     rw [← add_dotProduct, dotProduct]
-  rw [← h.nahmPotential_neg_log, nahmPotential_def, nahmPotential_def]
-  simp only [mulVec_neg, neg_dotProduct_neg, mulVec_add, dotProduct_add, add_dotProduct,
-    (hA.dotProduct_mulVec_comm : l ⬝ᵥ A *ᵥ u = _), Pi.neg_apply]
+  rw [← h.nahmPotential_neg_log, nahmPotential_def, nahmPotential_def,
+    hA.add_dotProduct_mulVec_add]
+  simp only [mulVec_neg, neg_dotProduct_neg, Pi.neg_apply]
   linarith
 
 end TauCeti

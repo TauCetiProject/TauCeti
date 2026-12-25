@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Function
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Basic
 import Mathlib.Analysis.Convex.Deriv
+import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.ClosedDisc
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
@@ -98,14 +99,8 @@ theorem convexOn_dilogExpNeg : ConvexOn ℝ (Ici 0) dilogExpNeg := by
 `F(s) + log (1 - exp (-s)) (t - s) ≤ F(t)` for `t ≥ 0`. -/
 theorem dilogExpNeg_add_log_mul_sub_le {s t : ℝ} (hs : 0 < s) (ht : 0 ≤ t) :
     dilogExpNeg s + log (1 - exp (-s)) * (t - s) ≤ dilogExpNeg t := by
-  rcases lt_trichotomy s t with h | rfl | h
-  · have := convexOn_dilogExpNeg.le_slope_of_hasDerivAt hs.le ht h (hasDerivAt_dilogExpNeg hs)
-    rw [slope_def_field, le_div_iff₀ (sub_pos.2 h)] at this
-    linarith
-  · simp
-  · have := convexOn_dilogExpNeg.slope_le_of_hasDerivAt ht hs.le h (hasDerivAt_dilogExpNeg hs)
-    rw [slope_def_field, div_le_iff₀ (sub_pos.2 h)] at this
-    linarith
+  simpa [mul_comm] using convexOn_dilogExpNeg.add_le_of_hasFDerivWithinAt hs.le ht
+    (hasDerivAt_dilogExpNeg hs).hasFDerivAt.hasFDerivWithinAt
 
 /-- Near `t = 0` the function `F(t) = Li₂(exp (-t))` differs from `F(0) = π² / 6` by
 `O(t log (1 / t))`. The bound `π² / 6 - F(t) ≤ t (π² / 6 + log (1 + 1 / t))` holds for all
@@ -121,11 +116,13 @@ theorem pi_sq_div_six_sub_dilogExpNeg_le {t : ℝ} (ht : 0 ≤ t) :
   have hrefl := rogers_add_rogers_one_sub (exp (-t))
   rw [rogers_def, rogers_def, sub_sub_cancel, ← dilogExpNeg_def, log_exp] at hrefl
   have hLi : (polylog 2 (w : ℂ)).re ≤ t * (π ^ 2 / 6) := by
-    have h := polylog_ofReal_re_le_mul le_rfl hw.le (sub_le_self _ (exp_pos (-t)).le)
+    have hnorm : ‖(w : ℂ)‖ = w := Complex.norm_of_nonneg hw.le
+    have h := (Complex.re_le_norm _).trans
+      (norm_polylog_le_mul le_rfl (hnorm.trans_le (sub_le_self _ (exp_pos (-t)).le)))
     have h₁ : (polylog 2 1).re = π ^ 2 / 6 := by
       rw [polylog_two_one]
       norm_cast
-    rw [h₁] at h
+    rw [hnorm, h₁] at h
     exact h.trans (by gcongr)
   have hlog : -log w ≤ log (1 + 1 / t) := by
     rw [← log_inv]

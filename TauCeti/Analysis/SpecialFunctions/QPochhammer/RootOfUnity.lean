@@ -89,7 +89,7 @@ private theorem prod_norm_one_sub_le_mul_exp (hζ : IsPrimitiveRoot ζ m) {a b :
   · rw [h i h']
     exact le_mul_of_one_le_right (norm_nonneg _)
       (Real.one_le_exp (mul_nonneg m.cast_nonneg ((abs_nonneg _).trans (hd i him))))
-  · refine (Complex.norm_one_sub_mul_le_mul_exp him.ne_bot ?_
+  · refine (Complex.norm_one_sub_mul_le_mul_exp (Nat.ne_zero_of_lt him) ?_
       (hζ.pow_ne_one_of_pos_of_lt i.succ_ne_zero h') (a i) (hb i him)).trans ?_
     · rw [pow_right_comm, hζ.pow_eq_one, one_pow]
     · gcongr

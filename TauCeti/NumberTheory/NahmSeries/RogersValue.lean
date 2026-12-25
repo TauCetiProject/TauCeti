@@ -18,8 +18,10 @@ Let `A` be a positive definite real matrix indexed by a finite type `ι` with `N
 
 where `R` is the Rogers dilogarithm on `[0, 1]`, normalised by `R(0) = 0` and `R(1) = π² / 6`. By
 the reflection formula `Λ = N π² / 6 - ∑ i, R(x i)`, so `N π² / 6 - Λ` is the critical value of the
-Nahm potential. The Nahm sum of `A` grows like `exp (Λ / ε)` at `q = exp (-ε)` as `ε → 0⁺`, and
-like `exp (Λ / (m ε))` at `q = ζ exp (-ε / m)` for a primitive `m`-th root of unity `ζ`.
+Nahm potential. The Nahm sum of `A` grows like `exp (Λ / ε)` at `q = exp (-ε)` as `ε → 0⁺`. At
+`q = ζ exp (-ε / m)`, for a primitive `m`-th root of unity `ζ`, the individual terms are bounded by
+a constant multiple of `exp (Λ / (m ε))`. The sum itself can be smaller there, as its terms can
+cancel.
 
 In the literature `Λ` is often written as `∑ i, L(x i)` for the decreasing normalisation
 `L(x) = R(1 - x)`.

@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.NumberTheory.NahmSeries.AnalyticSum.Basic
 public import TauCeti.NumberTheory.NahmSeries.RogersValue
-import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.PolynomialLatticeSum
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
@@ -108,7 +108,7 @@ private theorem norm_nahmSummand_le_exp (D : NahmDatum ℝ ι) {m : ℕ} (hm : m
     rw [hτ]
     field_simp
   have hq : ‖cexp (2 * π * I * τ)‖ < 1 :=
-    UpperHalfPlane.norm_exp_two_pi_I_lt_one ⟨τ, im_pos_of_eq_div hm hε hτ⟩
+    Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.2 (im_pos_of_eq_div hm hε hτ)
   have hP (i : ι) := norm_pos_iff.2 (qPochhammer_ne_zero_of_norm_lt_one hq hq.le (n i))
   have hfactor (i : ι) := hζ.le_log_norm_qPochhammer hm hε (n i)
   simp only [← him, ← Complex.exp_two_pi_mul_I_mul_eq_exp_re_mul_exp_im] at hfactor
@@ -133,16 +133,12 @@ private theorem neg_sqrt_mul_dotProduct_le (B v : ι → ℝ) {ε c : ℝ} (hε 
   rw [dotProduct, Finset.mul_sum, ← Finset.sum_neg_distrib, Finset.mul_sum, Finset.sum_div,
     ← Finset.sum_add_distrib]
   refine Finset.sum_le_sum fun i _ ↦ ?_
-  have hsq : 0 ≤ (c / 2 * v i + √ε * B i) ^ 2 / c := by positivity
+  have hsq := two_mul_le_add_mul_sq (a := v i) (b := -(√ε * B i)) (half_pos hc)
+  rw [neg_sq, mul_pow, Real.sq_sqrt hε.1, inv_div] at hsq
   have hεB : ε * B i ^ 2 / c ≤ B i ^ 2 / c := by
     gcongr
     exact mul_le_of_le_one_left (sq_nonneg _) hε.2
-  have hexp : (c / 2 * v i + √ε * B i) ^ 2 / c =
-      c / 4 * v i ^ 2 + √ε * (B i * v i) + ε * B i ^ 2 / c := by
-    rw [add_sq, mul_pow (√ε), Real.sq_sqrt hε.1]
-    field_simp
-    ring
-  linarith
+  linear_combination hsq / 2 + hεB
 
 /-- For `0 < ε ≤ 1` the exponent of the bound for the terms, multiplied by `m`, is at most
 `Λ / ε - c / 4 ∑ i, v i ^ 2` up to a constant. Here `c ∑ i, v i ^ 2` is a lower bound for the
