@@ -69,11 +69,16 @@ noncomputable def ofPrimitiveElem {f : A} (hf : Bialgebra.IsPrimitiveElem R f) :
   liftBialgHom (LinearMap.toSpanSingleton R A f) fun m ↦
     ⟨by simp [hf.counit_eq_zero], by simp [hf.comul_eq_tmul_add_tmul, TensorProduct.smul_tmul']⟩
 
-/-- `ofPrimitiveElem hf` sends the coordinate of `𝔾ₐ` to `f`. -/
+/-- `ofPrimitiveElem hf` sends the multiple by `r` of the coordinate of `𝔾ₐ` to `r • f`. -/
 @[simp]
+theorem ofPrimitiveElem_ι {f : A} (hf : Bialgebra.IsPrimitiveElem R f) (r : R) :
+    ofPrimitiveElem hf (ι R R r) = r • f := by
+  simp [ofPrimitiveElem]
+
+/-- `ofPrimitiveElem hf` sends the coordinate of `𝔾ₐ` to `f`. -/
 theorem ofPrimitiveElem_ι_one {f : A} (hf : Bialgebra.IsPrimitiveElem R f) :
     ofPrimitiveElem hf (ι R R 1) = f := by
-  simp [ofPrimitiveElem]
+  rw [ofPrimitiveElem_ι, one_smul]
 
 /-- `ofPrimitiveElem hf` is the only bialgebra map sending the coordinate of `𝔾ₐ` to `f`. -/
 theorem eq_ofPrimitiveElem_iff {f : A} (hf : Bialgebra.IsPrimitiveElem R f)

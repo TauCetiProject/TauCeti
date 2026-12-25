@@ -17,8 +17,8 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Primitive
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.ClosedImmersion
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Extension
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.LinearlyReductive
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Solvable.PrimitiveWeight
@@ -79,42 +79,6 @@ namespace TauCeti
 universe u
 
 variable {k : Type u} [Field k]
-
-/-- Let `p` represent a homomorphism from `F` onto `Spec D` with kernel `N`, let `X` represent a
-homomorphism from `N` onto a group `V`, and let `j` represent the quotient of `F` by the kernel `K`
-of `X`. Then `F ⧸ K` is an extension of `Spec D` by `V`. -/
-private theorem exists_isShortExact {F D E V : _root_.CommHopfAlgCat.{u} k} {I : HopfIdeal k F}
-    (p : D ⟶ F) (hp : Function.Injective p.hom) (hpI : CommHopfAlgCat.kernelHopfIdeal p = I)
-    (X : V ⟶ CommHopfAlgCat.quotient F I) (hX : X.hom.toAlgHom.toRingHom.FaithfullyFlat)
-    (j : E ⟶ F) (hj : j.hom.toAlgHom.toRingHom.FaithfullyFlat)
-    (hjK : CommHopfAlgCat.kernelHopfIdeal j = (CommHopfAlgCat.kernelHopfIdeal X).comapOfSurjective
-      (CommHopfAlgCat.mkQuotient F I).hom (CommHopfAlgCat.mkQuotient_surjective F I)) :
-    ∃ (p₁ : D ⟶ E) (i : E ⟶ V), p₁ ≫ j = p ∧ CommHopfAlgCat.IsShortExact p₁ i := by
-  obtain ⟨p₁, hp₁, -⟩ :=
-    (CommHopfAlgCat.existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat j p hj).mpr (by
-      rw [hpI, hjK]
-      exact CommHopfAlgCat.le_comapOfSurjective_mkQuotient _)
-  have hjq : CommHopfAlgCat.kernelHopfIdeal (j ≫ CommHopfAlgCat.mkQuotient F I) =
-      CommHopfAlgCat.kernelHopfIdeal X := by
-    rw [CommHopfAlgCat.kernelHopfIdeal_comp, hjK, HopfIdeal.map_comapOfSurjective]
-  obtain ⟨i, hi, -⟩ :=
-    (CommHopfAlgCat.existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat X _ hX).mpr hjq.le
-  have hp₁inj : Function.Injective p₁.hom := by
-    rw [← hp₁, _root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp] at hp
-    exact hp.of_comp
-  refine ⟨p₁, i, hp₁, p₁.faithfullyFlat_of_injective hp₁inj, ?_, ?_⟩
-  · rw [_root_.CommHopfAlgCat.Hom.surjective_iff_kernelHopfIdeal_eq_augmentation]
-    apply HopfIdeal.map_injective_of_faithfullyFlat X.hom hX
-    beta_reduce
-    rw [← CommHopfAlgCat.kernelHopfIdeal_comp, hi, hjq, CommHopfAlgCat.kernelHopfIdeal_def]
-  · ext x
-    have h1 : i.hom x = 0 ↔ j.hom x ∈ I := by
-      rw [← CommHopfAlgCat.mkQuotient_eq_zero_iff F I, ← map_eq_zero_iff X.hom hX.injective]
-      exact (congrArg (· = 0) congr($(hi).hom x)).to_iff
-    have h2 : j.hom x ∈ I ↔ x ∈ CommHopfAlgCat.kernelHopfIdeal p₁ := by
-      rw [← hpI, ← hp₁, CommHopfAlgCat.kernelHopfIdeal_comp]
-      exact HopfIdeal.mem_map_iff_of_faithfullyFlat j.hom hj
-    exact h1.trans h2
 
 /-- Let `j` represent a quotient `F → E'`, where `E'` is a split extension of `Spec D` by a
 nontrivial group. The preimage in `F` of the section is a proper closed subgroup that still maps
@@ -177,9 +141,11 @@ private theorem exists_ne_bot_injective_comp_mkQuotient [IsAlgClosed k]
   have hK := hI.isNormal.comapOfSurjective_ofPrimitive hprim hweight
   have hj := CommHopfAlgCat.faithfullyFlat_coinvariantsι hK
   -- The extension `1 → 𝔾ₐ → F ⧸ K → F ⧸ N → 1` splits.
-  obtain ⟨p₁, i, hp₁, hex⟩ := exists_isShortExact p hp hpI X hX _ hj (by
-    rw [CommHopfAlgCat.kernelHopfIdeal_coinvariantsι hK,
-      AdditiveGroup.kernelHopfIdeal_ofPrimitiveElem hprim])
+  obtain ⟨p₁, i, hp₁, hex⟩ :=
+    CommHopfAlgCat.exists_isShortExact_of_kernelHopfIdeal_eq_comapOfSurjective
+      p hp hpI X hX _ hj (by
+        rw [CommHopfAlgCat.kernelHopfIdeal_coinvariantsι hK,
+          AdditiveGroup.kernelHopfIdeal_ofPrimitiveElem hprim])
   obtain ⟨σ, hσ⟩ := hex.exists_comp_eq_id_of_isReduced_of_linearlyReductive hD
   rw [← hp₁]
   refine exists_ne_bot_injective_of_comp_eq_id hex (v := SymmetricAlgebra.ι k k 1)
