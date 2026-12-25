@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 
 /-!
@@ -16,6 +18,12 @@ import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 absolute angle is at least the radial decay parameter. The proof follows B. Braams,
 `lean-COMB`, file `COMB/Asymptotics/HardyRamanujan/MinorArc.lean`,
 <https://github.com/bjbraams/lean-COMB>.
+
+At `q = e^{-(t + iθ)}` with `0 < t ≤ 1 / 11` and `t ≤ |θ| ≤ π` it gives
+`‖(1 - q)⁻¹‖ ≤ 10 / (11 t)` (`Complex.norm_inv_one_sub_exp_le`) and, since
+`q / (1 - q²) = (1 / (1 - q) - 1 / (1 + q)) / 2` with `Re (1 / (1 + q)) ≥ 0`,
+`Re (q / (1 - q²)) ≤ 5 / (11 t)` (`Complex.re_exp_div_one_sub_exp_sq_le`). These are the
+estimates on the minor arcs in the circle method for partitions.
 -/
 
 public section
@@ -52,5 +60,37 @@ theorem le_norm_one_sub_exp {t θ : ℝ} (ht : t ≤ 1 / 11) (hθ1 : t ≤ |θ|)
     linarith
   rw [hnorm]
   linarith [sq_nonneg t]
+
+/-- For `0 < t ≤ 1 / 11` and `t ≤ |θ| ≤ π`, `‖(1 - e^{-(t + iθ)})⁻¹‖ ≤ 10 / (11 t)`. -/
+theorem norm_inv_one_sub_exp_le {t θ : ℝ} (ht0 : 0 < t) (ht : t ≤ 1 / 11) (hθ1 : t ≤ |θ|)
+    (hθ2 : |θ| ≤ π) : ‖(1 - cexp (-(t + θ * I)))⁻¹‖ ≤ 10 / (11 * t) := by
+  rw [norm_inv, show 10 / (11 * t) = (11 / 10 * t)⁻¹ by field_simp]
+  exact inv_anti₀ (by positivity) (le_norm_one_sub_exp ht hθ1 hθ2)
+
+/-- For `0 < t ≤ 1 / 11` and `t ≤ |θ| ≤ π`, `Re (q / (1 - q²)) ≤ 5 / (11 t)` at
+`q = e^{-(t + iθ)}`. -/
+theorem re_exp_div_one_sub_exp_sq_le {t θ : ℝ} (ht0 : 0 < t) (ht : t ≤ 1 / 11) (hθ1 : t ≤ |θ|)
+    (hθ2 : |θ| ≤ π) :
+    (cexp (-(t + θ * I)) / (1 - cexp (-(t + θ * I)) ^ 2)).re ≤ 5 / (11 * t) := by
+  set q := cexp (-(t + θ * I))
+  -- `q / (1 - q²) = (1 / (1 - q) - 1 / (1 + q)) / 2`, where `Re (1 / (1 + q)) ≥ 0`.
+  have hq1 : ‖q‖ < 1 := by simpa [norm_exp, q] using ht0
+  have hne : 1 - q ≠ 0 := TauCeti.one_sub_ne_zero_of_norm_lt_one hq1
+  have hne' : 1 + q ≠ 0 := by
+    simpa [sub_eq_add_neg] using
+      TauCeti.one_sub_ne_zero_of_norm_lt_one (x := -q) (by rwa [norm_neg])
+  have hsplit : q / (1 - q ^ 2) = ((1 - q)⁻¹ - (1 + q)⁻¹) / 2 := by
+    rw [show 1 - q ^ 2 = (1 - q) * (1 + q) by ring]
+    field_simp
+    ring
+  have hA := (re_le_norm _).trans (norm_inv_one_sub_exp_le ht0 ht hθ1 hθ2)
+  have hB : 0 ≤ ((1 + q)⁻¹).re := by
+    refine inv_re_nonneg.2 ?_
+    have := neg_le_of_abs_le ((abs_re_le_norm q).trans hq1.le)
+    simp only [add_re, one_re]
+    linarith
+  have : 10 / (11 * t) / 2 = 5 / (11 * t) := by field_simp; norm_num
+  rw [hsplit, div_ofNat_re, sub_re]
+  linarith
 
 end Complex
