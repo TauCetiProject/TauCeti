@@ -41,6 +41,7 @@ invertible `2 × 2` matrix over `k` has nonzero determinant, so the construction
   class of matrices by `Matrix.GeneralLinearGroup.pglEquivAlgEquiv_mk`.
 * `TauCeti.RatFunc.rescale`: the action of units by substitution of `q X` for `X`.
 * `TauCeti.RatFunc.translationAut`: the translation `X ↦ X + b`.
+* `TauCeti.RatFunc.inversionAut`: the inversion `X ↦ q / X` for a unit `q`.
 * `TauCeti.RatFunc.branchPointAut`: the homomorphism `Perm (Fin 3) →* Aut(k(X)/k)` of the six
   substitutions `X`, `1 - X`, `X / (X - 1)`, `1 / X`, `(X - 1) / X` and `1 / (1 - X)` permuting
   `0, 1, ∞`, with its values at `X` on the five nonidentity permutations
@@ -519,6 +520,19 @@ theorem infinite_algEquiv [Infinite K] : Infinite (RatFunc K ≃ₐ[K] RatFunc K
   Infinite.of_injective _ (translationAut_injective (K := K))
 
 end Translation
+
+section Inversion
+
+/-- The **inversion automorphism** `X ↦ q / X` of `k(X)`, for a unit `q`. -/
+noncomputable def inversionAut (q : Kˣ) : RatFunc K ≃ₐ[K] RatFunc K :=
+  mobiusAutOf (a := 0) (b := (q : K)) (c := 1) (d := 0) (by simp)
+
+/-- Inversion sends the rational coordinate to `q / X`. -/
+@[simp]
+theorem inversionAut_X (q : Kˣ) : inversionAut q X = C (q : K) / X := by
+  simp [inversionAut, mobiusOf_def]
+
+end Inversion
 
 section Finite
 
