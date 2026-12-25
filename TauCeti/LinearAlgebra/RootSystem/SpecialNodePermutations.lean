@@ -71,6 +71,8 @@ that construction, stated against the pinned Bourbaki numbering of
   permutation exactly when it is `B₂`, `F₄` or `G₂`.**
 * `TauCeti.DynkinType.IsSpecialNodePerm.unique` and
   `TauCeti.DynkinType.IsSpecialNodePerm.sq_eq_one`: it is then unique, and an involution.
+* `TauCeti.DynkinType.IsSpecialNodePerm.ite_mul_ite`: the exponents `1` at a long and `p` at a short
+  node multiply to `p` at `i` and `σ i`.
 * `TauCeti.DynkinType.exists_prime_rootLength_mul_rootLength`: the two squared lengths it exchanges
   multiply to a prime, which is `2` or `3`.
 * `TauCeti.DynkinType.IsSpecialNodePerm.submatrix_cartanMatrix_ne`: it is never a graph
@@ -132,6 +134,12 @@ theorem cartanMatrix_apply_inv_mul (hσ : t.IsSpecialNodePerm σ) (hτ : t.IsSpe
     t.cartanMatrix ((τ⁻¹ * σ) i) ((τ⁻¹ * σ) j) = t.cartanMatrix i j := by
   simp only [Equiv.Perm.mul_apply]
   rw [hτ.inv.cartanMatrix_apply (σ i) (σ j), hσ.cartanMatrix_apply j i]
+
+/-- **The exponents of a special isogeny multiply to `p`**: of the nodes `i` and `σ i` one is long,
+with exponent `1`, and the other one is short, with exponent `p`. -/
+theorem ite_mul_ite (h : t.IsSpecialNodePerm σ) (p : ℕ) (i : Fin t.rank) :
+    ((if t.IsLongSimpleRoot i then 1 else p) * if t.IsLongSimpleRoot (σ i) then 1 else p) = p := by
+  by_cases hi : t.IsLongSimpleRoot i <;> simp [h.isLongSimpleRoot_apply i, hi]
 
 /-- A type carrying a special node permutation has a short simple root, so it is not simply
 laced. -/
@@ -261,6 +269,11 @@ theorem IsSpecialNodePerm.sq_eq_one {t : DynkinType} (ht : t.Valid)
     nth_rewrite 2 [hinv]
     exact mul_inv_cancel σ
   rwa [pow_two]
+
+/-- A special node permutation is an involution, applied to a node. -/
+theorem IsSpecialNodePerm.apply_apply {t : DynkinType} (ht : t.Valid)
+    {σ : Equiv.Perm (Fin t.rank)} (h : t.IsSpecialNodePerm σ) (i : Fin t.rank) : σ (σ i) = i := by
+  rw [← Equiv.Perm.mul_apply, ← sq, h.sq_eq_one ht, Equiv.Perm.one_apply]
 
 /-- A special node permutation is never a graph automorphism: it transposes the Cartan matrix, and
 for the three types that carry one the transposed matrix is a different matrix. -/

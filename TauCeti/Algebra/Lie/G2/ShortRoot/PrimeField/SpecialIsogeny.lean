@@ -180,11 +180,6 @@ theorem specialIsogenyExponent_inr (i : Fin 2) :
     specialIsogenyExponent (.inr i) = if i = 0 then 3 else 1 := by
   rw [specialIsogenyExponent]
 
-/-- The exponents at a numbered simple root and at its image multiply to `3`. -/
-theorem specialIsogenyExponent_mul_specialIsogenyExponent (k : Fin 2 ⊕ Fin 2) :
-    specialIsogenyExponent k * specialIsogenyExponent (specialIsogenyRootIndex k) = 3 := by
-  rcases k with i | i <;> fin_cases i <;> simp
-
 /-- The exponent at a positive simple root in terms of the root length: `1` at the long and `3` at
 the short simple root. The node has type `Fin DynkinType.G2.rank`, for which the length of a simple
 root is defined. -/

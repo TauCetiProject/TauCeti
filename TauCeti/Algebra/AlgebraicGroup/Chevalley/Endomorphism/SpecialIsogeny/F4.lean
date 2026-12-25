@@ -17,6 +17,7 @@ import Mathlib.Algebra.Algebra.ZMod
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.Restrict
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Perfect
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Comparison
+import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.CharacterMap
 import TauCeti.Algebra.Lie.F4.ShortRoot.Realization
 
@@ -298,14 +299,14 @@ chosen `𝔽₂`-algebra structure. -/
 private def f4SpecialIsogenyAux :
     (F4.scChevalleyDatum ht).elementarySubgroup K →*
       (F4.scChevalleyDatum ht).elementarySubgroup K :=
-  ChevalleyDatum.elementaryRestrict f4ShortRootComparison_injective
-    specialIsogeny_f4ShortRootComparison_mem_range
+  ((F4ShortRoot.PrimeField.specialIsogeny K).comp (f4ShortRootComparison ht K)).codLift _
+    f4ShortRootComparison_injective specialIsogeny_f4ShortRootComparison_mem_range
 
 private theorem f4ShortRootComparison_f4SpecialIsogenyAux
     (g : (F4.scChevalleyDatum ht).elementarySubgroup K) :
     f4ShortRootComparison ht K (f4SpecialIsogenyAux ht K g) =
       F4ShortRoot.PrimeField.specialIsogeny K (f4ShortRootComparison ht K g) :=
-  ChevalleyDatum.apply_elementaryRestrict _ _ g
+  MonoidHom.comp_codLift_apply _ _ f4ShortRootComparison_injective _ g
 
 private theorem f4SpecialIsogenyAux_simpleIndex (i : Fin 4) (u : K) :
     f4SpecialIsogenyAux ht K

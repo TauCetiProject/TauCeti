@@ -171,14 +171,10 @@ the Frobenius `x ↦ x ^ 2` of the matrix entries. -/
 theorem b2ElementarySpecialIsogeny_apply_apply (g : D.elementarySubgroup K) :
     (D.b2ElementarySpecialIsogeny K (D.b2ElementarySpecialIsogeny K g) : D.points K) =
       D.frobenius 2 1 K g := by
-  refine apply_apply_eq_frobenius_of_rootSubgroupPoints
-    (σ := DFunLike.coe (F := Equiv.Perm (Fin (B 2).rank)) lengthPermRankTwo)
-    (e := fun i => if (B 2).IsLongSimpleRoot i then 1 else 2) lengthPermRankTwo_lengthPermRankTwo
-    (fun i => ?_) (D.b2ElementarySpecialIsogeny_simpleIndex K isSpecialNodePerm_B2)
+  exact apply_apply_eq_frobenius_of_rootSubgroupPoints (isSpecialNodePerm_B2.apply_apply ht)
+    (fun i => (isSpecialNodePerm_B2.ite_mul_ite 2 i).trans (pow_one 2).symm)
+    (D.b2ElementarySpecialIsogeny_simpleIndex K isSpecialNodePerm_B2)
     (D.b2ElementarySpecialIsogeny_reflectionPerm_simpleIndex K isSpecialNodePerm_B2) g
-  -- One of the two nodes is long and the other one is short.
-  have h := isSpecialNodePerm_B2.isLongSimpleRoot_apply i
-  by_cases hi : (B 2).IsLongSimpleRoot i <;> simp only [h, hi] <;> decide
 
 /-- **The exceptional isogeny is bijective over a perfect field**, since its square is the
 Frobenius, which is bijective on `E'_D(K)` when `x ↦ x ^ 2` is bijective on `K`. -/
