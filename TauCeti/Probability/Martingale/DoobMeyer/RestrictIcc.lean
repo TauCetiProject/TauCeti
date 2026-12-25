@@ -31,6 +31,9 @@ times, that is, `atTop` is countably generated. The decompositions on the differ
 intervals need not be compatible with each other, and no uniqueness is used: only their increments
 between consecutive horizons `b 0 ≤ b 1 ≤ ⋯` are kept, and these are summed.
 
+The same holds for the decompositions `S = M + A` where the nondecreasing process `A` is not
+required to be predictable (`TauCeti.exists_martingale_monotone_sub_iff_forall_restrictIcc`).
+
 ## Provenance
 
 Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
@@ -205,5 +208,41 @@ theorem exists_doob_meyer_iff_forall_restrictIcc {mΩ : MeasurableSpace Ω} {μ 
       monotone_glue hb hbt hAm, ?_⟩
     rw [glue_eq_sum hb (k := 0) bot_le]
     simpa [increment, IccExtend_left] using hA0 0
+
+/-- **Splitting off a martingale with nondecreasing remainder is local in time.** Suppose that the
+time set has a countable cofinal sequence of times (`atTop` is countably generated) and that the
+measure is σ-finite relative to the filtration. For a real process `S` there is a martingale `M`
+with càdlàg paths and `M ⊥ = S ⊥` such that all paths of `S - M` are nondecreasing if and only if,
+for every `b`, there is one for the restriction of `S` to `[⊥, b]` and the restricted filtration.
+The martingales on the intervals `[⊥, b]` are not assumed to be compatible.
+
+In contrast with `TauCeti.exists_doob_meyer_iff_forall_restrictIcc`, nothing is said here about the
+predictability of `S - M`, and such a martingale `M` is not unique in general. -/
+theorem exists_martingale_monotone_sub_iff_forall_restrictIcc {mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} [TopologicalSpace ι] [OrderClosedTopology ι]
+    [(atTop : Filter ι).IsCountablyGenerated] {ℱ : Filtration ι mΩ} [SigmaFiniteFiltration μ ℱ]
+    {S : ι → Ω → ℝ} :
+    (∃ M : ι → Ω → ℝ, Martingale M ℱ μ ∧ (∀ ω, IsCadlag (M · ω)) ∧ M ⊥ = S ⊥ ∧
+        ∀ ω, Monotone fun t ↦ S t ω - M t ω) ↔
+      ∀ b, ∃ M : Icc ⊥ b → Ω → ℝ, Martingale M (ℱ.restrictIcc b) μ ∧ (∀ ω, IsCadlag (M · ω)) ∧
+        M ⊥ = S ⊥ ∧ ∀ ω, Monotone fun t : Icc ⊥ b ↦ S t ω - M t ω := by
+  constructor
+  · rintro ⟨M, hM, hMc, hM0, hMS⟩ b
+    have hmono : Monotone (Subtype.val : Icc ⊥ b → ι) := Subtype.val_monotone _
+    exact ⟨fun t ↦ M t, hM.comp hmono,
+      fun ω ↦ (hMc ω).comp_monotone hmono continuous_subtypeVal, by simpa using hM0,
+      fun ω ↦ (hMS ω).comp hmono⟩
+  · intro h
+    obtain ⟨b, hb, hbt⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
+    choose M hM hMc hM0 hMS using fun n ↦ h (b n)
+    let A (n : ℕ) (t : Icc ⊥ (b n)) (ω : Ω) : ℝ := S t ω - M n t ω
+    have hS : S = glue M + glue A := glue_add_glue hb hbt fun n ↦ by ext; simp [A]
+    refine ⟨glue M, martingale_glue hb hbt hM, isCadlag_glue hb hbt hMc, ?_, ?_⟩
+    · rw [glue_eq_sum hb (k := 0) bot_le]
+      simpa [increment, IccExtend_left] using hM0 0
+    · intro ω
+      have hA (t : ι) : S t ω - glue M t ω = glue A t ω :=
+        sub_eq_of_eq_add' (congrFun (congrFun hS t) ω)
+      simpa only [hA] using monotone_glue (X := A) hb hbt hMS ω
 
 end TauCeti
