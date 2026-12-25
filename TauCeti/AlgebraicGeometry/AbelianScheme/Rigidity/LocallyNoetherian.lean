@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Noetherian
-public import TauCeti.AlgebraicGeometry.AbelianScheme.Basic
+public import TauCeti.AlgebraicGeometry.AbelianScheme.GlobalSections
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
-import TauCeti.AlgebraicGeometry.Cohomology.Proper.StructureSheaf
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Rigidity.GroupScheme
 
@@ -17,8 +15,8 @@ import TauCeti.AlgebraicGeometry.Rigidity.GroupScheme
 
 Let `π : A ⟶ S` be an abelian scheme over a locally Noetherian scheme `S`. Being proper and flat
 with geometrically reduced and geometrically connected fibres, `π` satisfies `𝒪_S ≅ π_*𝒪_A`
-(`AbelianScheme.isIso_app`). The relative rigidity lemma therefore applies to `A`, with the
-following consequences.
+(`AbelianScheme.isIso_app`, in `TauCeti.AlgebraicGeometry.AbelianScheme.GlobalSections`). The
+relative rigidity lemma therefore applies to `A`, with the following consequences.
 
 * Every morphism of `S`-schemes from `A` to a separated group scheme over `S` is a homomorphism
   followed by a translation, and it is a homomorphism if it preserves the zero sections.
@@ -34,7 +32,6 @@ by its restriction to one fibre in each connected component
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.AbelianScheme.isIso_app`: `Γ(S, V) ≅ Γ(A, π⁻¹ V)` for every open `V`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.existsUnique_isMonHom_comp_leftTranslation_hom_eq`: a
   morphism `f : A ⟶ G` over `S` is a unique homomorphism followed by translation by `f(0)`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.isMonHom_of_zero_preserving`: zero-preserving morphisms
@@ -48,7 +45,6 @@ by its restriction to one fibre in each connected component
 * D. Mumford, J. Fogarty, F. Kirwan, *Geometric Invariant Theory*, Proposition 6.1 and
   Corollaries 6.4–6.5.
 * J. S. Milne, *Abelian Varieties* (2022), Proposition 20.1 and Corollary 20.2.
-* S. Kass, *Rigidity for abelian schemes*, Theorem 1.
 -/
 
 public section
@@ -60,12 +56,6 @@ namespace TauCeti.AlgebraicGeometry.AbelianScheme
 universe u
 
 variable {S : Scheme.{u}} [IsLocallyNoetherian S] (A : AbelianScheme S)
-
-/-- **Regular functions on an abelian scheme come from the base.** Over a locally Noetherian base
-`S`, the structure morphism `π` of an abelian scheme induces isomorphisms
-`Γ(S, V) ≅ Γ(A, π⁻¹ V)` for all opens `V` of `S`, that is, `𝒪_S ≅ π_*𝒪_A`. -/
-theorem isIso_app (V : S.Opens) : IsIso (A.toOver.hom.app V) :=
-  A.toOver.hom.isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected V
 
 /-- **Morphisms out of an abelian scheme are translated homomorphisms.** Over a locally Noetherian
 base, every morphism `f : A ⟶ G` over `S` to a separated group scheme is the composite of a unique
