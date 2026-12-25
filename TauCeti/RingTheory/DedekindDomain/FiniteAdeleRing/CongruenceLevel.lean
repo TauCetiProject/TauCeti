@@ -74,6 +74,8 @@ in `K(N)` for the product `N` of the distinct places `w i`. In particular the ma
   every `N` when `R` is not a field, `map_algebraMap_mem_principalLevel_iff`,
   `map_algebraMap_mem_level1_iff` and `map_algebraMap_mem_level0_iff` give the congruence
   conditions on the entries for the three levels.
+* `IsDedekindDomain.FiniteAdeleRing.neg_one_mem_principalLevel_of_two_mem`: if `2 ∈ N`, then
+  `-1 ∈ K(N)`.
 * `IsDedekindDomain.FiniteAdeleRing.upperRightHom_mem_level1`,
   `upperRightHom_mem_principalLevel_iff` and `upperRightHom_algebraMap_mem_principalLevel_iff`:
   the unipotent matrices `[[1, b], [0, 1]]` in `K₁(N)` and `K(N)`.
@@ -338,6 +340,16 @@ theorem map_algebraMap_mem_principalLevel {N : Ideal R} {g : GL ι R}
     fun i j ↦ ?_⟩
   convert algebraMap_mem_completedIdeal (K := K) (hg i j) using 1
   by_cases hij : i = j <;> ext <;> simp [Matrix.one_apply, hij]
+
+/-- If `2 ∈ N`, the principal level `K(N)` contains `-1`, which is congruent to `1` modulo `2`. -/
+theorem neg_one_mem_principalLevel_of_two_mem {N : Ideal R} (h2 : (2 : R) ∈ N) :
+    (-1 : GL ι 𝔸ᶠ[R, K]) ∈ principalLevel K ι N := by
+  have hmem := map_algebraMap_mem_principalLevel (K := K) (N := N) (g := (-1 : GL ι R))
+    fun i j ↦ by
+      rcases eq_or_ne i j with rfl | hij
+      · simpa [sub_eq_add_neg, ← two_mul, mul_comm] using N.mul_mem_left (-1) h2
+      · simp [hij]
+  rwa [Matrix.GeneralLinearGroup.map_neg, map_one] at hmem
 
 /-- An entry of the diagonal image of a matrix of `GL_n(R)`, read in `Ô`, is the image of the
 entry. -/

@@ -307,19 +307,16 @@ theorem isNeatLevel_comap_principalLevel (L : Type*) [Field L] [Algebra K L] (n 
       isNeat_pointsAction_closureLocalProjection_of_mem_comap_principalLevel hp hpv he hN hg
 
 /-- If `2 ∈ N`, the principal level `K(N) ≤ GLₙ(𝔸_{K,f})` contains the diagonal image of the
-scalar `-1 ∈ GLₙ(K)`: it is that of `-1 ∈ GLₙ(R)`, which is congruent to `1` modulo `2`. -/
+scalar `-1 ∈ GLₙ(K)`: this is the points-level form of
+`IsDedekindDomain.FiniteAdeleRing.neg_one_mem_principalLevel_of_two_mem`. -/
 theorem finiteDiagonal_neg_one_mem_comap_principalLevel_of_two_mem (n : ℕ) {N : Ideal R}
     (h2 : (2 : R) ∈ N) :
     finiteDiagonal R K _ (GeneralLinear.generalLinearToPoint (R := K) n (-1)) ∈
       (FiniteAdeleRing.principalLevel K (Fin n) N).comap
         (GeneralLinear.pointsMulEquiv (R := K) n).toMonoidHom := by
-  have hmem := FiniteAdeleRing.map_algebraMap_mem_principalLevel (K := K) (ι := Fin n) (N := N)
-    (g := -1) fun i j ↦ by
-      rcases eq_or_ne i j with rfl | hij
-      · simpa [sub_eq_add_neg, ← two_mul, mul_comm] using N.mul_mem_left (-1) h2
-      · simp [hij]
   rw [Subgroup.mem_comap]
-  convert hmem using 1
+  convert FiniteAdeleRing.neg_one_mem_principalLevel_of_two_mem (K := K) (ι := Fin n) h2
+    using 1
   ext i j
   rcases eq_or_ne i j with rfl | hij
   · simp [finiteDiagonal_def]
