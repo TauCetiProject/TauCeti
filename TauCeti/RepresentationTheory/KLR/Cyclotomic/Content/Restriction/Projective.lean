@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Concatenation.Finite
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Concatenation.Projective
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Functors
 public import TauCeti.RingTheory.Idempotents.Corner.Projective

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Concatenation.Finite
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Projective
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Symmetries.Concatenation
 
