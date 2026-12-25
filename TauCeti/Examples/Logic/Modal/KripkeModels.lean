@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Logic.Modal.Correspondence
+import TauCeti.Logic.Modal.Semantics
 import Mathlib.Algebra.Group.Fin.Basic
 
 /-!

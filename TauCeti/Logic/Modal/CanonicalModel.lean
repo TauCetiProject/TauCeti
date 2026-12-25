@@ -30,6 +30,8 @@ frame is derivable.
 * `TauCeti.Modal.relPow_canonicalRel_iff` and
   `TauCeti.Modal.relPow_canonicalRel_iff_forall_dia_iterate_mem`: `n`-step canonical accessibility
   in terms of `□ⁿ` and of `◇ⁿ`.
+* `TauCeti.Modal.proves_iff_forall_canonicalWorld_mem`: the theorems are the formulas that belong
+  to every canonical world.
 * `TauCeti.Modal.derives_of_entails`: completeness with respect to any class of frames that
   contains the canonical frame.
 
@@ -156,6 +158,12 @@ theorem derives_of_entails {Γ : Set (Formula α)} {C : (X : Type u) → (X → 
   refine derives_iff_forall_isMaxConsistent.mpr fun Δ hΓ hΔ => ?_
   exact (sat_canonical_iff Ax ⟨Δ, hΔ⟩ φ).mp (entails_iff.mp h _ _ hC (canonicalVal Ax) ⟨Δ, hΔ⟩
     fun ψ hψ => (sat_canonical_iff Ax _ ψ).mpr (hΓ hψ))
+
+/-- A formula is a theorem exactly when it belongs to every world of the canonical model. -/
+theorem proves_iff_forall_canonicalWorld_mem :
+    Proves Ax φ ↔ ∀ Γ : CanonicalWorld Ax, φ ∈ Γ.val := by
+  rw [← derives_empty_iff, derives_iff_forall_isMaxConsistent]
+  exact ⟨fun h Γ => h Γ.val (Set.empty_subset _) Γ.property, fun h Δ _ hΔ => h ⟨Δ, hΔ⟩⟩
 
 /-- The canonical model has no worlds exactly when the extra axioms prove falsity. -/
 theorem isEmpty_canonicalWorld_iff : IsEmpty (CanonicalWorld Ax) ↔ Proves Ax bot := by

@@ -47,13 +47,15 @@ variable {α : Type*} (p : α)
 /-- The valuation making every variable true exactly at the even numbers. -/
 abbrev evens : α → Set ℕ := fun _ => {m | Even m}
 
-/-- `□p` is false at every number `n`, since `2 * n + 1` is an odd successor. -/
+/-- `□p` is false at every number. -/
 theorem not_sat_box (n : ℕ) : ¬Sat (· < ·) evens n (box (var p)) := by
+  -- `2 * n + 1` is an odd successor of `n`.
   simp only [sat_box, sat_var, Set.mem_ofPred_eq, not_forall]
   exact ⟨2 * n + 1, by omega, by simp⟩
 
-/-- `□□p` is false at every number `n`, since `n + 1` is a successor at which `□p` is false. -/
+/-- `□□p` is false at every number. -/
 theorem not_sat_box_box (n : ℕ) : ¬Sat (· < ·) evens n (box (box (var p))) :=
+  -- `□p` is false at the successor `n + 1`.
   fun h => not_sat_box p (n + 1) ((sat_box _ _ _ _).mp h _ (Nat.lt_succ_self n))
 
 variable [DecidableEq α]
@@ -90,22 +92,14 @@ example : Nat.card (Classes p) = 2 := by
 
 /-! ### The finest and Lemmon's filtrations -/
 
-/-- The finest filtration relates every pair of classes: `m` lies below `n + 2 * (m + 1)`, which
-has the parity of `n`. -/
+/-- The finest filtration relates every pair of classes. -/
 theorem relationMap_lt (a b : Classes p) :
     Relation.Map (· < ·) (Quotient.mk _) (Quotient.mk _) a b := by
   induction a, b using Quotient.inductionOn₂ with
   | _ m n =>
+    -- `m` lies below `n + 2 * (m + 1)`, which has the parity of `n`.
     refine ⟨m, n + 2 * (m + 1), by omega, rfl, (mk_eq_mk_iff_even_iff p).mpr ?_⟩
     simp [Nat.even_add]
-
-/-- Lemmon's filtration relates every pair of classes: it is a filtration, so it lies above the
-finest filtration, which already relates every pair. -/
-theorem lemmonFiltration_evens (a b : Classes p) :
-    lemmonFiltration (· < ·) evens (subformulasFour p) a b :=
-  (isFiltration_iff.mp (isFiltration_lemmonFiltration (R := (· < ·)) (V := evens)
-    (Φ := subformulasFour p) (isSubformulaClosed_subformulas _).mem_of_box_mem
-    fun _ _ _ => Nat.lt_trans)).1 a b (relationMap_lt p a b)
 
 -- Both are filtrations through `Φ`: `Φ` contains the argument of each of its boxes, and `<` is
 -- transitive.
@@ -113,10 +107,17 @@ example : IsFiltration (· < ·) evens (subformulasFour p)
     (Relation.Map (· < ·) (Quotient.mk _) (Quotient.mk _)) :=
   isFiltration_map (isSubformulaClosed_subformulas _).mem_of_box_mem
 
-example : IsFiltration (· < ·) evens (subformulasFour p)
+/-- Lemmon's filtration of this model is a filtration through `Φ`. -/
+theorem isFiltration_lemmonFiltration_evens : IsFiltration (· < ·) evens (subformulasFour p)
     (lemmonFiltration (· < ·) evens (subformulasFour p)) :=
   isFiltration_lemmonFiltration (isSubformulaClosed_subformulas _).mem_of_box_mem
     fun _ _ _ => Nat.lt_trans
+
+/-- Lemmon's filtration relates every pair of classes. -/
+theorem lemmonFiltration_evens (a b : Classes p) :
+    lemmonFiltration (· < ·) evens (subformulasFour p) a b :=
+  -- Being a filtration, it lies above the finest filtration, which already relates every pair.
+  (isFiltration_iff.mp (isFiltration_lemmonFiltration_evens p)).1 a b (relationMap_lt p a b)
 
 -- On this model the two filtrations coincide.
 example : Relation.Map (· < ·) (Quotient.mk _) (Quotient.mk _) =
@@ -147,10 +148,8 @@ example (a : Classes p) :
       (imp (box (var p)) (box (box (var p)))) := by
   induction a using Quotient.inductionOn with
   | _ n =>
-    have hS := isFiltration_lemmonFiltration (R := (· < ·)) (V := evens)
-      (Φ := subformulasFour p) (isSubformulaClosed_subformulas _).mem_of_box_mem
-      fun _ _ _ => Nat.lt_trans
-    exact (sat_filtration_iff (isSubformulaClosed_subformulas _) hS (mem_subformulas_self _)
-      n).mpr ((sat_imp _ _ _ _ _).mpr fun h => (not_sat_box p n h).elim)
+    exact (sat_filtration_iff (isSubformulaClosed_subformulas _)
+      (isFiltration_lemmonFiltration_evens p) (mem_subformulas_self _) n).mpr
+      ((sat_imp _ _ _ _ _).mpr fun h => (not_sat_box p n h).elim)
 
 end TauCeti.Examples.ModalFiltration

@@ -68,12 +68,10 @@ example : ∃ Γ Δ : CanonicalWorld (axT : Set (Formula α)),
       frameValid_of_mem_axT (R := fun i j : Fin 3 => i.val ≤ j.val ∧ j.val ≤ i.val + 1)
         (fun i => ⟨le_rfl, Nat.le_succ _⟩) hψ) (fun _ => {0, 1}) 0
     simp [Fin.forall_fin_succ] at this
-  obtain ⟨Γ, hΓ, hφ⟩ : ∃ Γ, IsMaxConsistent axT Γ ∧
-      imp (box (var p)) (box (box (var p))) ∉ Γ := by
-    simpa using mt (derives_iff_forall_isMaxConsistent (Γ := ∅)).mpr (by rwa [derives_empty_iff])
-  rw [hΓ.imp_mem_iff, not_or, not_not] at hφ
-  obtain ⟨Δ, hΔ⟩ := not_forall.mp (mt (box_mem_iff_forall_canonicalRel (Γ := ⟨Γ, hΓ⟩)).mpr hφ.2)
-  exact ⟨⟨Γ, hΓ⟩, Δ, hφ.1, not_imp.mp hΔ⟩
+  obtain ⟨Γ, hφ⟩ := not_forall.mp (mt proves_iff_forall_canonicalWorld_mem.mpr hn)
+  rw [Γ.property.imp_mem_iff, not_or, not_not] at hφ
+  obtain ⟨Δ, hΔ⟩ := not_forall.mp (mt box_mem_iff_forall_canonicalRel.mpr hφ.2)
+  exact ⟨Γ, Δ, hφ.1, not_imp.mp hΔ⟩
 
 /-! ### The canonical model of K4 -/
 
@@ -105,47 +103,39 @@ example : ∃ Γ : CanonicalWorld (ax4 : Set (Formula α)), imp (box (var p)) (v
       frameValid_of_mem_ax4 (R := fun _ _ : Unit => False) (fun _ _ _ h => h.elim) hψ)
       (fun _ => ∅) ()
     simp at this
-  obtain ⟨Γ, hΓ, hφ⟩ : ∃ Γ, IsMaxConsistent ax4 Γ ∧ imp (box (var p)) (var p) ∉ Γ := by
-    simpa using mt (derives_iff_forall_isMaxConsistent (Γ := ∅)).mpr (by rwa [derives_empty_iff])
-  exact ⟨⟨Γ, hΓ⟩, hφ⟩
+  exact not_forall.mp (mt proves_iff_forall_canonicalWorld_mem.mpr hn)
 
 /-! ### The canonical model of S5 -/
 
-/-- The canonical relation of S5, axiomatized by T and 5, is an equivalence relation. -/
-theorem equivalence_canonicalRel :
-    Equivalence (canonicalRel (axT ∪ ax5 : Set (Formula α))) :=
-  equivalence_iff_convergent.mpr
-    ⟨convergent_canonicalRel fun _ hφ => .ax (Or.inl (by simpa using hφ)),
-      convergent_canonicalRel fun _ hφ => .ax (Or.inr (by simpa using hφ))⟩
+-- The canonical relation of S5, axiomatized by T and 5, is an equivalence relation ...
+example : Equivalence (canonicalRel (axT ∪ ax5 : Set (Formula α))) :=
+  equivalence_canonicalRel (fun _ hφ => .ax (Or.inl hφ)) (fun _ hφ => .ax (Or.inr hφ))
 
-/-- Two canonical worlds of S5 are related exactly when they contain the same boxed formulas. -/
-theorem canonicalRel_iff_forall_box_mem_iff {Γ Δ : CanonicalWorld (axT ∪ ax5 : Set (Formula α))} :
-    canonicalRel _ Γ Δ ↔ ∀ φ, box φ ∈ Γ.val ↔ box φ ∈ Δ.val := by
-  have he := equivalence_canonicalRel (α := α)
-  refine ⟨fun h φ => ?_, fun h => canonicalRel_iff.mpr fun φ hφ =>
-    canonicalRel_iff.mp (he.refl Δ) φ ((h φ).mp hφ)⟩
-  simp only [box_mem_iff_forall_canonicalRel]
-  exact ⟨fun hΓ Θ hΔΘ => hΓ Θ (he.trans h hΔΘ), fun hΔ Θ hΓΘ => hΔ Θ (he.trans (he.symm h) hΓΘ)⟩
-
--- For each formula `φ`, the canonical worlds of S5 containing `□φ` are closed under successors
+-- ... so two canonical worlds of S5 are related exactly when they contain the same boxed formulas
 -- ...
-example (φ : Formula α) {Γ Δ : CanonicalWorld (axT ∪ ax5 : Set (Formula α))}
-    (hΓ : box φ ∈ Γ.val) (h : canonicalRel _ Γ Δ) : box φ ∈ Δ.val :=
-  (canonicalRel_iff_forall_box_mem_iff.mp h φ).mp hΓ
+example {Γ Δ : CanonicalWorld (axT ∪ ax5 : Set (Formula α))} :
+    canonicalRel _ Γ Δ ↔ ∀ φ, box φ ∈ Γ.val ↔ box φ ∈ Δ.val :=
+  canonicalRel_iff_forall_box_mem_iff
+    (equivalence_canonicalRel (fun _ hφ => .ax (Or.inl hφ)) (fun _ hφ => .ax (Or.inr hφ)))
 
--- ... so the canonical model restricted to them keeps the truth lemma ...
+-- ... and on each class of the relation it is universal.
+example (Γ Δ Θ : CanonicalWorld (axT ∪ ax5 : Set (Formula α))) (hΔ : canonicalRel _ Γ Δ)
+    (hΘ : canonicalRel _ Γ Θ) : canonicalRel _ Δ Θ :=
+  have he : Equivalence (canonicalRel (axT ∪ ax5 : Set (Formula α))) :=
+    equivalence_canonicalRel (fun _ hφ => .ax (Or.inl hφ)) (fun _ hφ => .ax (Or.inr hφ))
+  he.trans (he.symm hΔ) hΘ
+
+-- For each formula `φ`, the canonical worlds of S5 containing `□φ` are closed under successors,
+-- so the canonical model restricted to them keeps the truth lemma.
 example (φ ψ : Formula α)
     (Γ : {Γ : CanonicalWorld (axT ∪ ax5 : Set (Formula α)) | box φ ∈ Γ.val}) :
     Sat (fun Γ Δ : {Γ : CanonicalWorld (axT ∪ ax5 : Set (Formula α)) | box φ ∈ Γ.val} =>
         canonicalRel _ Γ.val Δ.val) (fun q => Subtype.val ⁻¹' canonicalVal _ q) Γ ψ ↔
       ψ ∈ Γ.val.val :=
+  have he : Equivalence (canonicalRel (axT ∪ ax5 : Set (Formula α))) :=
+    equivalence_canonicalRel (fun _ hφ => .ax (Or.inl hφ)) (fun _ hφ => .ax (Or.inr hφ))
   (sat_subtype_iff (canonicalRel _) (canonicalVal _)
-    (fun _ _ hΓ h => (canonicalRel_iff_forall_box_mem_iff.mp h φ).mp hΓ) Γ ψ).trans
+    (fun _ _ hΓ h => ((canonicalRel_iff_forall_box_mem_iff he).mp h φ).mp hΓ) Γ ψ).trans
     (sat_canonical_iff _ _ _)
-
--- ... and on each class of the relation it is universal.
-example (Γ Δ Θ : CanonicalWorld (axT ∪ ax5 : Set (Formula α))) (hΔ : canonicalRel _ Γ Δ)
-    (hΘ : canonicalRel _ Γ Θ) : canonicalRel _ Δ Θ :=
-  equivalence_canonicalRel.trans (equivalence_canonicalRel.symm hΔ) hΘ
 
 end TauCeti.Examples.ModalCanonical

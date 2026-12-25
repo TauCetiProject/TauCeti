@@ -22,6 +22,11 @@ that a common successor of `y` and `z` must contain are jointly consistent.
 
 * `TauCeti.Modal.convergent_canonicalRel`: if every instance of the Geach schema with parameters
   `(h, i, j, k)` is a theorem, the canonical relation is `(h, i, j, k)`-convergent.
+* `TauCeti.Modal.equivalence_canonicalRel`: if every instance of T and of 5 is a theorem, as in
+  S5, the canonical relation is an equivalence relation.
+* `TauCeti.Modal.canonicalRel_iff_forall_box_mem_iff`: when the canonical relation is an
+  equivalence relation, two canonical worlds are related exactly when they contain the same boxed
+  formulas.
 
 ## References
 
@@ -65,5 +70,22 @@ theorem convergent_canonicalRel {h i j k : ℕ} (hAx : ∀ φ ∈ geachAxioms h 
   obtain ⟨u, hsub, hu⟩ := exists_isMaxConsistent_of_consistent hc
   exact ⟨⟨u, hu⟩, relPow_canonicalRel_iff.mpr fun φ hφ => hsub (Or.inl hφ),
     relPow_canonicalRel_iff.mpr fun φ hφ => hsub (Or.inr hφ)⟩
+
+/-- If every instance of T and of 5 is a theorem, as in S5, the canonical relation is an
+equivalence relation. -/
+theorem equivalence_canonicalRel (hT : ∀ φ ∈ (axT : Set (Formula α)), Proves Ax φ)
+    (h5 : ∀ φ ∈ (ax5 : Set (Formula α)), Proves Ax φ) : Equivalence (canonicalRel Ax) :=
+  equivalence_iff_convergent.mpr ⟨convergent_canonicalRel (geachAxioms_eq_axT (α := α) ▸ hT),
+    convergent_canonicalRel (geachAxioms_eq_ax5 (α := α) ▸ h5)⟩
+
+/-- When the canonical relation is an equivalence relation, as in S5, two canonical worlds are
+related exactly when they contain the same boxed formulas. -/
+theorem canonicalRel_iff_forall_box_mem_iff (he : Equivalence (canonicalRel Ax))
+    {Γ Δ : CanonicalWorld Ax} :
+    canonicalRel Ax Γ Δ ↔ ∀ φ, box φ ∈ Γ.val ↔ box φ ∈ Δ.val := by
+  refine ⟨fun h φ => ?_, fun h => canonicalRel_iff.mpr fun φ hφ =>
+    canonicalRel_iff.mp (he.refl Δ) φ ((h φ).mp hφ)⟩
+  simp only [box_mem_iff_forall_canonicalRel]
+  exact ⟨fun hΓ Θ hΔΘ => hΓ Θ (he.trans h hΔΘ), fun hΔ Θ hΓΘ => hΔ Θ (he.trans (he.symm h) hΓΘ)⟩
 
 end TauCeti.Modal
