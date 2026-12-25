@@ -38,6 +38,9 @@ finite sets.
 * `SimpleGraph.neighborTraces G A`: the subsets `{a ∈ A | G.Adj b a}` of a finite set `A`, for `b`
   a vertex of the whole graph, with `SimpleGraph.mem_neighborTraces` and the restriction law
   `SimpleGraph.image_inter_neighborTraces`.
+* `SimpleGraph.coe_image_mk_subset_edgeSet` and `SimpleGraph.disjoint_coe_image_mk_edgeSet`: the
+  pairs `s(u, x)` with `x ∈ X` are all edges, or none is one, exactly when `u` is adjacent to all,
+  or to none, of the vertices of `X`.
 -/
 
 public section
@@ -214,5 +217,23 @@ theorem image_inter_neighborTraces [DecidableEq V] {A s : Finset V} (hs : s ⊆ 
     rw [key b _ (fun a ↦ Finset.mem_filter), hb]
 
 end NeighborTraces
+
+section Star
+
+variable [DecidableEq V] {G : SimpleGraph V} {u : V} {X : Finset V}
+
+/-- The pairs joining `u` to the vertices of `X` are all edges exactly when `u` is adjacent to
+every vertex of `X`. -/
+theorem coe_image_mk_subset_edgeSet :
+    (X.image (s(u, ·)) : Set (Sym2 V)) ⊆ G.edgeSet ↔ ∀ x ∈ X, G.Adj u x := by
+  simp [Set.subset_def]
+
+/-- No pair joining `u` to a vertex of `X` is an edge exactly when `u` is adjacent to no vertex
+of `X`. -/
+theorem disjoint_coe_image_mk_edgeSet :
+    Disjoint (X.image (s(u, ·)) : Set (Sym2 V)) G.edgeSet ↔ ∀ x ∈ X, ¬ G.Adj u x := by
+  simp [Set.disjoint_left]
+
+end Star
 
 end SimpleGraph

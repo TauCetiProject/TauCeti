@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.ExtensionProperty.Witness
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 public import TauCeti.Probability.Distributions.PoissonBinomial.Count
+import TauCeti.Combinatorics.SimpleGraph.Basic
 
 /-!
 # Witness laws of extension requests in binomial random graphs
@@ -150,20 +151,16 @@ theorem binomialRandom_setOf_isExtensionWitness {s t : Finset V} (hst : Disjoint
     G(V, p) {G | G.IsExtensionWitness s t x} =
       (toNNReal p : ENNReal) ^ #s * (toNNReal (σ p) : ENNReal) ^ #t := by
   classical
-  have hinj : Function.Injective fun u : V => s(x, u) := fun _ _ h => Sym2.congr_right.1 h
-  have hoff (r : Finset V) (hxr : x ∉ r) :
-      ((r.image fun u => s(x, u) : Finset (Sym2 V)) : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ := by
-    intro e he
-    obtain ⟨u, hu, rfl⟩ := Finset.mem_image.1 he
-    simpa using fun h : x = u => hxr (h ▸ hu)
-  have hdisj : Disjoint (s.image fun u => s(x, u)) (t.image fun u => s(x, u)) :=
-    (Finset.disjoint_image hinj).2 hst
+  have hinj : Function.Injective (s(x, ·)) := (Sym2.mkEmbedding x).injective
   have hevent : {G : SimpleGraph V | G.IsExtensionWitness s t x} =
-      {G | ((s.image fun u => s(x, u) : Finset (Sym2 V)) : Set (Sym2 V)) ⊆ G.edgeSet ∧
-        Disjoint ((t.image fun u => s(x, u) : Finset (Sym2 V)) : Set (Sym2 V)) G.edgeSet} := by
+      {G | (s.image (s(x, ·)) : Set (Sym2 V)) ⊆ G.edgeSet ∧
+        Disjoint (t.image (s(x, ·)) : Set (Sym2 V)) G.edgeSet} := by
     ext G
-    simp [isExtensionWitness_def, hxt, Set.subset_def, Set.disjoint_left]
-  rw [hevent, binomialRandom_setOf_subset_and_disjoint_edgeSet p (hoff s hxs) (hoff t hxt) hdisj,
+    simp only [Set.mem_ofPred_eq, isExtensionWitness_def, coe_image_mk_subset_edgeSet,
+      disjoint_coe_image_mk_edgeSet, hxt, not_false_eq_true, true_and]
+  rw [hevent, binomialRandom_setOf_subset_and_disjoint_edgeSet p
+      (Sym2.coe_image_mk_right_subset_compl_diagSet hxs)
+      (Sym2.coe_image_mk_right_subset_compl_diagSet hxt) ((Finset.disjoint_image hinj).2 hst),
     Finset.card_image_of_injective _ hinj, Finset.card_image_of_injective _ hinj]
 
 /-- **Witness probability.** In `G(V, p)` a vertex outside the disjoint request `(s, t)` witnesses
