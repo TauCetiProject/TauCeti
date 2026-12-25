@@ -201,12 +201,6 @@ theorem sugawaraMode_neg_two_notMem_bot [NeZero (2 : K)] [Nontrivial L] :
     limSmul_toCompletedEnveloping, algebraMap_smul]
   exact Submodule.mem_span_singleton.2 ⟨r, rfl⟩
 
-/-- **Away from characteristic two, `S₋₂ ≠ 0` in `Û` when `L` is nontrivial**, at every level `Φ`
-and central value `a`. -/
-theorem sugawaraMode_neg_two_ne_zero [NeZero (2 : K)] [Nontrivial L] :
-    sugawaraMode Φ hΦ hΦs a (-2) ≠ 0 :=
-  fun h0 ↦ sugawaraMode_neg_two_notMem_bot (h0 ▸ Subalgebra.zero_mem ⊥)
-
 /-- **At the critical level `2 a Φ = κ_L`, the completed center `Z(Û)` is strictly larger than the
 scalars `K`** whenever `2 ≠ 0` in `K` and `L` is nontrivial, witnessed by `S₋₂ ∈ Z(Û) \ K`. -/
 theorem center_completedEnveloping_ne_bot [NeZero (2 : K)] [Nontrivial L]

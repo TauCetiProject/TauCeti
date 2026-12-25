@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Order
+public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.Algebra.MvPolynomial.Rename
 public import Mathlib.Topology.Algebra.Algebra
 public import TauCeti.RingTheory.TowerLimit.Topology
+import Mathlib.RingTheory.AlgebraicIndependent.Basic
 
 /-!
 # The coordinate algebra of tuples of Laurent series
@@ -62,6 +64,12 @@ evaluations are then exactly the continuous characters: `q ↦ eval_q` is a bije
 topological algebra `lim_N A_N` represents the ind-affine space of Laurent tuples on discrete test
 algebras.
 
+**The universal property.** More generally, let `S` be a complete Hausdorff linearly topologized
+commutative `k`-algebra. Elements `s i j` of `S` which tend to zero as `j → -∞`, uniformly in `i`,
+define a continuous homomorphism `lim_N A_N → S` with `q_(i,j) ↦ s i j`
+(`TauCeti.LaurentCoordinateAlgebra.lift`), and only one, since the polynomials in the coordinates
+are dense (`TauCeti.LaurentCoordinateAlgebra.algHom_ext_of_continuous`).
+
 For opers on the punctured disc in Drinfeld–Sokolov coordinates, with `ι` indexing the
 coordinates, this is the topological algebra of functions on opers, and evaluation at an oper is
 the character of this algebra attached to that oper.
@@ -81,12 +89,16 @@ the character of this algebra attached to that oper.
   poles.
 * `TauCeti.LaurentCoordinateAlgebra.continuousCharacterEquiv`: tuples of Laurent series are the
   continuous characters.
+* `TauCeti.LaurentCoordinateAlgebra.lift`: the continuous homomorphism to a complete linearly
+  topologized algebra with prescribed values on the coordinates.
 
 ## Main results
 
 * `TauCeti.LaurentCoordinateAlgebra.isRingTowerLimit_proj`: the coordinate algebra is the limit of
   the tower of stages.
 * `TauCeti.LaurentCoordinateAlgebra.proj_surjective`: the projections are surjective.
+* `TauCeti.LaurentCoordinateAlgebra.algebraicIndependent_coord`: the coordinates are algebraically
+  independent.
 * `TauCeti.LaurentCoordinateAlgebra.hasBasis_nhds_zero`: the kernels of the projections form a
   basis of neighbourhoods of zero.
 * `TauCeti.LaurentCoordinateAlgebra.eval_eq_comp`, `TauCeti.LaurentCoordinateAlgebra.eval_coord`,
@@ -95,6 +107,10 @@ the character of this algebra attached to that oper.
 * `TauCeti.LaurentCoordinateAlgebra.continuous_iff_exists_proj_eq_zero`: an additive map with
   discrete values, for instance a character, is continuous exactly when it kills the kernel of some
   projection.
+* `TauCeti.LaurentCoordinateAlgebra.lift_sub_aeval_proj_mem`: modulo a closed ideal containing the
+  prescribed values of low index, the lift is a polynomial substitution in a single stage.
+* `TauCeti.LaurentCoordinateAlgebra.algHom_ext_of_continuous`: continuous homomorphisms are
+  determined by their values on the coordinates.
 
 ## References
 
@@ -315,6 +331,21 @@ theorem proj_stageLift (N : ℕ) (x : Stage ι k N) : proj N (stageLift N x) = x
 theorem proj_surjective (N : ℕ) : Function.Surjective (proj (ι := ι) (k := k) N) :=
   fun x ↦ ⟨stageLift N x, proj_stageLift N x⟩
 
+variable (ι k) in
+/-- The coordinates `q_(i,j)`, for `i : ι` and all integers `j`, are algebraically independent. -/
+theorem algebraicIndependent_coord :
+    AlgebraicIndependent k fun p : ι × ℤ ↦ coord (k := k) p.1 p.2 := by
+  refine algebraicIndependent_of_finite_type fun t ht ↦ ?_
+  -- finitely many coordinates are variables of a common stage
+  obtain ⟨N, hN⟩ := (ht.image fun p ↦ (-p.2).toNat).bddAbove
+  have hN (p : t) : -(N : ℤ) ≤ p.val.2 := by
+    have := hN (Set.mem_image_of_mem _ p.property)
+    omega
+  refine .of_comp (proj N) ?_
+  convert (algebraicIndependent_X (StageIndex ι N) k).comp (fun p : t ↦ ⟨p.val, hN p⟩)
+    fun p q h ↦ Subtype.ext (Subtype.mk.inj h) using 1
+  exact funext fun p ↦ proj_coord_of_le _ (hN p)
+
 /-- The stage `A_N` is the quotient of the coordinate algebra by the kernel of the projection to
 it. -/
 def quotientKerProjEquiv (N : ℕ) :
@@ -469,6 +500,9 @@ instance : UniformSpace (LaurentCoordinateAlgebra ι k) :=
 instance : IsTopologicalRing (LaurentCoordinateAlgebra ι k) :=
   inferInstanceAs (IsTopologicalRing (compatibleSubalgebra ι k).toSubring)
 
+instance : IsUniformAddGroup (LaurentCoordinateAlgebra ι k) :=
+  inferInstanceAs (IsUniformAddGroup (compatibleSubalgebra ι k).toSubring.toAddSubgroup)
+
 instance : T2Space (LaurentCoordinateAlgebra ι k) :=
   inferInstanceAs (T2Space (compatibleSubalgebra ι k))
 
@@ -501,6 +535,118 @@ theorem continuous_iff_exists_proj_eq_zero {G F : Type*} [AddGroup G] [Topologic
   (isRingTowerLimit_proj ι k).continuous_iff_exists_π_eq_zero isUniformInducing_proj.isInducing χ
 
 end Topology
+
+/-! ### The universal property -/
+
+section Lift
+
+variable {S : Type*} [CommRing S] [Algebra k S]
+
+/-- The substitution `q_(i,j) ↦ s i j` in the polynomial stage `N`, precomposed with the projection
+to that stage. -/
+private def partialLift (s : ι → ℤ → S) (N : ℕ) : LaurentCoordinateAlgebra ι k →ₐ[k] S :=
+  (aeval fun p : StageIndex ι N ↦ s p.val.1 p.val.2).comp (proj N)
+
+/-- Modulo an ideal containing all `s i j` with `j < -N`, the substitutions in the later stages
+agree with the one in the stage `N`. -/
+private theorem partialLift_sub_partialLift_mem {s : ι → ℤ → S} {U : Ideal S} {N M : ℕ}
+    (hU : ∀ i, ∀ j < -(N : ℤ), s i j ∈ U) (h : N ≤ M) (x : LaurentCoordinateAlgebra ι k) :
+    partialLift s M x - partialLift s N x ∈ U := by
+  have key : (Ideal.Quotient.mkₐ k U).comp (aeval fun p : StageIndex ι M ↦ s p.val.1 p.val.2) =
+      ((Ideal.Quotient.mkₐ k U).comp (aeval fun p : StageIndex ι N ↦ s p.val.1 p.val.2)).comp
+        (stageRestrict h) := by
+    refine algHom_ext fun p ↦ ?_
+    by_cases hp : -(N : ℤ) ≤ p.val.2
+    · simp [stageRestrict_X_of_le _ _ hp]
+    · simpa [stageRestrict_X_of_lt _ _ (not_le.1 hp), Ideal.Quotient.eq_zero_iff_mem] using
+        hU p.val.1 p.val.2 (not_le.1 hp)
+  rw [← Ideal.Quotient.eq]
+  simpa [partialLift] using AlgHom.congr_fun key (proj M x)
+
+variable [UniformSpace S] [IsUniformAddGroup S] [IsLinearTopology S S] [CompleteSpace S]
+
+private theorem exists_tendsto_partialLift {s : ι → ℤ → S}
+    (hs : ∀ U ∈ 𝓝 (0 : S), ∃ N : ℕ, ∀ i, ∀ j < -(N : ℤ), s i j ∈ U)
+    (x : LaurentCoordinateAlgebra ι k) :
+    ∃ y, Tendsto (fun N ↦ partialLift s N x) atTop (𝓝 y) := by
+  refine cauchySeq_tendsto_of_complete ?_
+  have hb := (IsLinearTopology.hasBasis_ideal (R := S)).uniformity_of_nhds_zero
+  refine hb.cauchySeq_iff'.2 fun U hU ↦ ?_
+  obtain ⟨N, hN⟩ := hs U hU
+  exact ⟨N, fun M hM ↦ by simpa using neg_mem (partialLift_sub_partialLift_mem hN hM x)⟩
+
+variable [IsTopologicalRing S] [T2Space S]
+
+/-- **The universal property of the coordinate algebra.** Let `S` be a complete Hausdorff linearly
+topologized commutative `k`-algebra, and let `s i j`, for `i : ι` and `j : ℤ`, be elements of `S`
+which tend to zero as `j → -∞`, uniformly in `i`. Then the substitution `q_(i,j) ↦ s i j`
+extends to a `k`-algebra homomorphism `lim_N A_N → S`, the limit of the substitutions in the
+stages. It is continuous (`TauCeti.LaurentCoordinateAlgebra.continuous_lift`), and it is the only
+continuous homomorphism with these values on the coordinates
+(`TauCeti.LaurentCoordinateAlgebra.algHom_ext_of_continuous`). -/
+def lift (s : ι → ℤ → S) (hs : ∀ U ∈ 𝓝 (0 : S), ∃ N : ℕ, ∀ i, ∀ j < -(N : ℤ), s i j ∈ U) :
+    LaurentCoordinateAlgebra ι k →ₐ[k] S where
+  toFun x := (exists_tendsto_partialLift hs x).choose
+  map_one' := tendsto_nhds_unique (exists_tendsto_partialLift hs 1).choose_spec (by simp)
+  map_mul' x y := tendsto_nhds_unique (exists_tendsto_partialLift hs _).choose_spec <| by
+    simpa using (exists_tendsto_partialLift hs x).choose_spec.mul
+      (exists_tendsto_partialLift hs y).choose_spec
+  map_zero' := tendsto_nhds_unique (exists_tendsto_partialLift hs 0).choose_spec (by simp)
+  map_add' x y := tendsto_nhds_unique (exists_tendsto_partialLift hs _).choose_spec <| by
+    simpa using (exists_tendsto_partialLift hs x).choose_spec.add
+      (exists_tendsto_partialLift hs y).choose_spec
+  commutes' r := tendsto_nhds_unique (exists_tendsto_partialLift hs _).choose_spec (by simp)
+
+variable {s : ι → ℤ → S} (hs : ∀ U ∈ 𝓝 (0 : S), ∃ N : ℕ, ∀ i, ∀ j < -(N : ℤ), s i j ∈ U)
+
+/-- Modulo a closed ideal containing all `s i j` with `j < -N`, the lift is the substitution
+`q_(i,j) ↦ s i j` in the stage `N`. -/
+theorem lift_sub_aeval_proj_mem {U : Ideal S} (hUc : IsClosed (U : Set S)) {N : ℕ}
+    (hU : ∀ i, ∀ j < -(N : ℤ), s i j ∈ U) (x : LaurentCoordinateAlgebra ι k) :
+    lift s hs x - aeval (fun p : StageIndex ι N ↦ s p.val.1 p.val.2) (proj N x) ∈ U :=
+  hUc.mem_of_tendsto
+    ((exists_tendsto_partialLift hs x).choose_spec.sub_const (partialLift s N x))
+    (eventually_atTop.2 ⟨N, fun _ hM ↦ partialLift_sub_partialLift_mem hU hM x⟩)
+
+/-- The lift sends the coordinate `q_(i,j)` to `s i j`. -/
+@[simp]
+theorem lift_coord (i : ι) (j : ℤ) : lift (k := k) s hs (coord i j) = s i j := by
+  refine tendsto_nhds_unique (exists_tendsto_partialLift hs _).choose_spec
+    (tendsto_const_nhds.congr' (eventually_atTop.2 ⟨(-j).toNat, fun N hN ↦ ?_⟩))
+  simp [partialLift, proj_coord_of_le i (show -(N : ℤ) ≤ j by omega)]
+
+/-- The lift is continuous. -/
+theorem continuous_lift : Continuous (lift (k := k) s hs) := by
+  refine continuous_of_continuousAt_zero _ ?_
+  rw [ContinuousAt, map_zero,
+    hasBasis_nhds_zero.tendsto_iff (IsLinearTopology.hasBasis_open_ideal (R := S))]
+  intro U hU
+  obtain ⟨N, hN⟩ := hs U (hU.mem_nhds U.zero_mem)
+  refine ⟨N, trivial, fun x hx ↦ ?_⟩
+  simpa [show proj N x = 0 from hx] using
+    lift_sub_aeval_proj_mem hs (U.toAddSubgroup.isClosed_of_isOpen hU) hN x
+
+end Lift
+
+/-- Every element of the coordinate algebra is the limit of the polynomials in the coordinates given
+by its projections to the stages. In particular these polynomials are dense. -/
+theorem tendsto_stageLift_proj (x : LaurentCoordinateAlgebra ι k) :
+    Tendsto (fun N ↦ stageLift N (proj N x)) atTop (𝓝 x) := by
+  refine tendsto_sub_nhds_zero_iff.1 (hasBasis_nhds_zero.tendsto_right_iff.2 fun N _ ↦
+    eventually_atTop.2 ⟨N, fun M hM ↦ ?_⟩)
+  rw [Set.mem_ofPred_eq, ← stageRestrict_proj hM, map_sub, proj_stageLift, sub_self, map_zero]
+
+/-- Two continuous algebra homomorphisms from the coordinate algebra to a Hausdorff algebra agree as
+soon as they agree on the coordinates. -/
+theorem algHom_ext_of_continuous {S : Type*} [Semiring S] [Algebra k S] [TopologicalSpace S]
+    [T2Space S] {φ ψ : LaurentCoordinateAlgebra ι k →ₐ[k] S} (hφ : Continuous φ)
+    (hψ : Continuous ψ) (h : ∀ i j, φ (coord i j) = ψ (coord i j)) : φ = ψ := by
+  have hstage (N : ℕ) : φ.comp (stageLift N) = ψ.comp (stageLift N) :=
+    algHom_ext fun p ↦ by simpa using h p.val.1 p.val.2
+  ext x
+  refine tendsto_nhds_unique ((hφ.tendsto x).comp (tendsto_stageLift_proj x))
+    (((hψ.tendsto x).comp (tendsto_stageLift_proj x)).congr fun N ↦ ?_)
+  exact (AlgHom.congr_fun (hstage N) _).symm
 
 /-- Evaluation at a tuple of Laurent series with bounded poles is continuous, for a discrete
 coefficient algebra. -/
