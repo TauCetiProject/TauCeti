@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import Mathlib.Probability.Kernel.Composition.WithDensity
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Integral.Bochner.Holder
+import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
@@ -31,6 +32,9 @@ function `f`, `∫ f d(ν ⊗ₘ κ) = ∫ (dν/dμ)(x) • f(x, y) d(μ ⊗ₘ 
   `MeasureTheory.Measure.integral_compProd_eq_integral_rnDeriv_mul`: the change of measure
   `∫ f d(ν ⊗ₘ κ) = ∫ (dν/dμ)(x) • f(x, y) d(μ ⊗ₘ κ)` for `ν ≪ μ`, for Banach-space-valued and
   for real-valued `f`.
+* `MeasureTheory.Measure.AbsolutelyContinuous.integral_compProd_eq_integral_measureReal_div_smul`,
+  `MeasureTheory.Measure.AbsolutelyContinuous.integral_compProd_eq_integral_measureReal_div_mul`
+  give the change of measure on a countable base using ratios of singleton masses.
 * `MeasureTheory.Measure.lintegral_eNorm_integral_kernel_sq_le`: **Cauchy–Schwarz in the fibres**;
   if `‖f‖²` is measurable, `κ a V ≤ M` and `f (a, b) = 0` for `b ∉ V` almost everywhere, then
   `∫ ‖∫ f (a, b) dκ_a(b)‖² dμ(a) ≤ M · ∫ ‖f‖² d(μ ⊗ₘ κ)`.
@@ -105,6 +109,31 @@ theorem integral_compProd_eq_integral_rnDeriv_mul {α β : Type*} [MeasurableSpa
     [ν.HaveLebesgueDecomposition μ] (κ : Kernel α β) (hac : ν ≪ μ) (f : α × β → ℝ) :
     ∫ z, f z ∂(ν ⊗ₘ κ) = ∫ z, (ν.rnDeriv μ z.1).toReal * f z ∂(μ ⊗ₘ κ) :=
   integral_compProd_eq_integral_rnDeriv_smul μ ν κ hac f
+
+/-- For σ-finite measures `ν ≪ μ` on a countable base with measurable singletons, the integral
+against `ν ⊗ₘ κ` equals the integral against `μ ⊗ₘ κ` weighted by the ratio of singleton masses.
+Both sides vanish when `f` is not integrable against `ν ⊗ₘ κ`. -/
+theorem AbsolutelyContinuous.integral_compProd_eq_integral_measureReal_div_smul
+    {α β E : Type*} [MeasurableSpace α] [MeasurableSingletonClass α] [MeasurableSpace β]
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ ν : Measure α} [SigmaFinite μ] [SigmaFinite ν] {κ : Kernel α β} [Countable α]
+    (hac : ν ≪ μ) (f : α × β → E) :
+    ∫ z, f z ∂(ν ⊗ₘ κ) = ∫ z, (ν.real {z.1} / μ.real {z.1}) • f z ∂(μ ⊗ₘ κ) := by
+  rw [integral_compProd_eq_integral_rnDeriv_smul μ ν κ hac f]
+  refine integral_congr_ae (ae_compProd_of_ae_fst κ
+    (p := fun j ↦ (ν.rnDeriv μ j).toReal = ν.real {j} / μ.real {j})
+    (Set.to_countable _).measurableSet ?_ |>.mono fun z hz ↦ congrArg (· • f z) hz)
+  refine ae_iff_of_countable.mpr fun j hj ↦ ?_
+  rw [rnDeriv_eq_measure_singleton_div hj measure_singleton_lt_top.ne, ENNReal.toReal_div,
+    measureReal_def, measureReal_def]
+
+/-- Real-valued change of measure on a countable base by ratios of singleton masses. -/
+theorem AbsolutelyContinuous.integral_compProd_eq_integral_measureReal_div_mul
+    {α β : Type*} [MeasurableSpace α] [MeasurableSingletonClass α] [MeasurableSpace β]
+    {μ ν : Measure α} [SigmaFinite μ] [SigmaFinite ν] {κ : Kernel α β} [Countable α]
+    (hac : ν ≪ μ) (f : α × β → ℝ) :
+    ∫ z, f z ∂(ν ⊗ₘ κ) = ∫ z, (ν.real {z.1} / μ.real {z.1}) * f z ∂(μ ⊗ₘ κ) :=
+  hac.integral_compProd_eq_integral_measureReal_div_smul f
 
 variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β] [NormedAddCommGroup E]
   [NormedSpace ℝ E] {μ : Measure α} [SFinite μ] {κ : Kernel α β} [IsSFiniteKernel κ]
