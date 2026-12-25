@@ -12,7 +12,6 @@ public import TauCeti.RepresentationTheory.Continuous.FGContinuous
 public import TauCeti.Topology.Algebra.Module.FGContinuous.Basic
 import Mathlib.NumberTheory.Padics.ProperSpace
 import TauCeti.NumberTheory.Padics.Module
-import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.PadicInt.ModuleTopology
 import TauCeti.Topology.Algebra.Ring.Compact
 
