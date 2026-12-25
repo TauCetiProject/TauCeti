@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Connection.BaseChange
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
+public import TauCeti.RingTheory.Derivation.BaseChange
 public import TauCeti.RingTheory.Derivation.PCurvature.Basic
+import TauCeti.LinearAlgebra.LinearMap.BaseChange
 
 /-!
 # Base change of `p`-curvature
@@ -29,6 +32,10 @@ For compatible derivations `D_B : Derivation S B B`, `D_A : Derivation R A A`
   `pCurvature` of a base-changed connection on `b ⊗ₜ m`.
 * `TauCeti.ModuleConnection.pCurvature_baseChange`:
   `(c.baseChange _ _ _).pCurvature p D_B = (c.pCurvature p D_A).baseChange B`.
+* `TauCeti.ModuleConnection.pCurvature_baseChange_eq_zero_iff`: faithfully flat descent of the
+  vanishing of the `p`-curvature along compatible derivations.
+* `TauCeti.ModuleConnection.pCurvature_baseChange_tensorProduct`: change of base ring along
+  `R → S`.
 
 ## References
 
@@ -95,6 +102,41 @@ theorem pCurvature_baseChange (c : ModuleConnection (KaehlerDifferential.D R A) 
   ext m
   simpa using pCurvature_baseChange_tmul c p D_A D_B hD 1 m
 
+
+/-- If `B` is faithfully flat over `A`, the `p`-curvature of the pullback to `B` vanishes along
+`D_B` if and only if the `p`-curvature vanishes along a compatible derivation `D_A` of `A`. -/
+theorem pCurvature_baseChange_eq_zero_iff (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (p : ℕ) [ExpChar A p] [ExpChar B p] [Module.FaithfullyFlat A B]
+    (D_A : Derivation R A A) (D_B : Derivation S B B)
+    (hD : ∀ a : A, D_B (algebraMap A B a) = algebraMap A B (D_A a)) :
+    (c.baseChange (KaehlerDifferential.D S B)
+      ((KaehlerDifferential.map R S A B).liftBaseChange B)
+      (fun a ↦ by simp)).pCurvature p D_B = 0 ↔ c.pCurvature p D_A = 0 := by
+  rw [pCurvature_baseChange c p D_A D_B hD]
+  exact ⟨fun h ↦ LinearMap.baseChange_injective (A := B) (by rwa [LinearMap.baseChange_zero]),
+    fun h ↦ by rw [h, LinearMap.baseChange_zero]⟩
+
 end PCurvatureBaseChange
+
+section TensorProductBaseChange
+
+variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A]
+  [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
+
+attribute [local instance] Algebra.TensorProduct.rightAlgebra in
+/-- Change of the base ring along `R → S` commutes with the `p`-curvature, along the scalar
+extension of a derivation of `A` to `S ⊗[R] A`. -/
+@[simp]
+theorem pCurvature_baseChange_tensorProduct (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (p : ℕ) [ExpChar A p] (S : Type*) [CommRing S] [Algebra R S] [ExpChar (S ⊗[R] A) p]
+    (D : Derivation R A A) :
+    (c.baseChange (KaehlerDifferential.D S (S ⊗[R] A))
+      ((KaehlerDifferential.map R S A (S ⊗[R] A)).liftBaseChange (S ⊗[R] A))
+      (fun a ↦ by simp)).pCurvature p (D.baseChange S) =
+      (c.pCurvature p D).baseChange (S ⊗[R] A) :=
+  pCurvature_baseChange c p D _ fun a ↦ by
+    simp [Algebra.TensorProduct.right_algebraMap_apply]
+
+end TensorProductBaseChange
 
 end TauCeti.ModuleConnection
