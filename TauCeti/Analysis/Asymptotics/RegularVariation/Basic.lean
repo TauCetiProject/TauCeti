@@ -28,8 +28,10 @@ and Tauberian theorems.
 
 ## Main results
 
+* `TauCeti.isRegularlyVarying_log`: the logarithm is slowly varying.
 * `TauCeti.isRegularlyVarying_rpow`, `TauCeti.IsRegularlyVarying.congr`,
   `TauCeti.IsRegularlyVarying.const_mul`, `TauCeti.IsRegularlyVarying.mul`,
+  `TauCeti.IsRegularlyVarying.rpow`,
   `TauCeti.IsRegularlyVarying.inv`: powers are regularly varying, and regular variation is
   stable under eventual equality, positive scalars, products and inverses;
   `TauCeti.IsRegularlyVarying.of_tendsto_div`: a function asymptotic to a positive multiple of a
@@ -100,6 +102,17 @@ theorem isRegularlyVarying_rpow (ρ : ℝ) : IsRegularlyVarying ρ (fun t ↦ t 
     filter_upwards [eventually_gt_atTop 0] with t ht
     rw [Real.mul_rpow ht.le hx.le, mul_div_cancel_left₀ _ (Real.rpow_pos_of_pos ht ρ).ne']
 
+/-- The logarithm is slowly varying, that is, regularly varying with index `0`. -/
+theorem isRegularlyVarying_log : IsRegularlyVarying 0 Real.log where
+  eventually_pos := (eventually_gt_atTop 1).mono fun _ ↦ Real.log_pos
+  tendsto_div x hx := by
+    have h := ((tendsto_const_nhds (x := Real.log x)).div_atTop Real.tendsto_log_atTop).const_add 1
+    rw [add_zero] at h
+    rw [Real.rpow_zero]
+    refine h.congr' ((eventually_gt_atTop 1).mono fun t ht ↦ ?_)
+    dsimp only
+    rw [Real.log_mul (one_pos.trans ht).ne' hx.ne', add_div, div_self (Real.log_pos ht).ne']
+
 /-- If `t ↦ t * x` tends to `∞`, an eventual property of `U` holds at `t * x` eventually. -/
 private theorem eventually_comp_mul {p : ℝ → Prop} (hp : ∀ᶠ t in atTop, p t) {x : ℝ}
     (hx : 0 < x) : ∀ᶠ t in atTop, p (t * x) :=
@@ -136,6 +149,17 @@ theorem IsRegularlyVarying.mul {ρ σ : ℝ} {U V : ℝ → ℝ} (hU : IsRegular
     refine ((hU.tendsto_div x hx).mul (hV.tendsto_div x hx)).congr
       (fun t ↦ ?_)
     rw [mul_div_mul_comm]
+
+/-- A real power of a regularly varying function is regularly varying, and the index is multiplied
+by the exponent. -/
+theorem IsRegularlyVarying.rpow {ρ : ℝ} {U : ℝ → ℝ} (h : IsRegularlyVarying ρ U) (s : ℝ) :
+    IsRegularlyVarying (ρ * s) (fun t ↦ U t ^ s) where
+  eventually_pos := h.eventually_pos.mono fun _ ht ↦ Real.rpow_pos_of_pos ht s
+  tendsto_div x hx := by
+    rw [Real.rpow_mul hx.le]
+    refine ((h.tendsto_div x hx).rpow_const (.inl (Real.rpow_pos_of_pos hx ρ).ne')).congr' ?_
+    filter_upwards [h.eventually_pos, eventually_comp_mul h.eventually_pos hx] with t ht htx
+    exact Real.div_rpow htx.le ht.le s
 
 /-- The reciprocal of a function regularly varying with index `ρ` is regularly varying with
 index `-ρ`. -/

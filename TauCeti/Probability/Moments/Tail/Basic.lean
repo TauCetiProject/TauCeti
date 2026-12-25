@@ -15,8 +15,8 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 An integrable absolute moment of positive order `α` makes the corresponding normalized tail
 vanish. Consequently, adding a random variable with that moment preserves any finite limit of
 `x ^ α * μ.real {ω | x < X ω}`, without an independence assumption. Reflection gives the
-left-tail version. The convolution corollaries express the same fact for measures on the real
-line.
+left-tail version, and comparing `|X + Y|` with `|X| ± |Y|` the version for absolute values. The
+convolution corollaries express the same fact for measures on the real line.
 
 These estimates transfer power-law tail constants from a large-jump component to its sum with a
 remainder having sufficiently many moments. In particular, a finite second moment suffices for
@@ -155,6 +155,64 @@ theorem tendsto_rpow_mul_measureReal_add_lt_neg [IsFiniteMeasure μ] {X Y : Ω �
     tendsto_rpow_mul_measureReal_add_gt (X := fun ω ↦ -X ω) (Y := fun ω ↦ -Y ω) hα
       (by simpa only [lt_neg, neg_neg] using hX)
       (by simpa only [abs_neg] using hY)
+
+/-- The case of a finite measure of `TauCeti.tendsto_rpow_mul_measureReal_abs_add_gt`. -/
+private theorem tendsto_rpow_mul_measureReal_abs_add_gt_of_isFiniteMeasure [IsFiniteMeasure μ]
+    {X Y : Ω → ℝ} {α C : ℝ} (hα : 0 < α)
+    (hX : Tendsto (fun x : ℝ ↦ x ^ α * μ.real {ω | x < |X ω|}) atTop (𝓝 C))
+    (hY : Integrable (fun ω ↦ |Y ω| ^ α) μ) :
+    Tendsto (fun x : ℝ ↦ x ^ α * μ.real {ω | x < |X ω + Y ω|}) atTop (𝓝 C) := by
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le'
+    (tendsto_rpow_mul_measureReal_add_gt hα hX (Y := fun ω ↦ -|Y ω|) (by simpa using hY))
+    (tendsto_rpow_mul_measureReal_add_gt hα hX (Y := fun ω ↦ |Y ω|) (by simpa using hY)) ?_ ?_ <;>
+  filter_upwards [eventually_ge_atTop 0] with x hx <;>
+  refine mul_le_mul_of_nonneg_left (measureReal_mono fun ω hω ↦ ?_) (Real.rpow_nonneg hx _)
+  · rw [mem_ofPred_eq, ← sub_eq_add_neg] at hω
+    exact hω.trans_le (abs_sub_abs_le_abs_add _ _)
+  · rw [mem_ofPred_eq] at hω ⊢
+    exact hω.trans_le (abs_add_le _ _)
+
+/-- Adding a perturbation with a finite absolute `α`th moment preserves a finite tail constant of
+exponent `α > 0` of the absolute value. The variables may be dependent and need not be
+measurable, and the measure may be infinite. -/
+theorem tendsto_rpow_mul_measureReal_abs_add_gt {X Y : Ω → ℝ} {α C : ℝ}
+    (hα : 0 < α) (hX : Tendsto (fun x : ℝ ↦ x ^ α * μ.real {ω | x < |X ω|}) atTop (𝓝 C))
+    (hY : Integrable (fun ω ↦ |Y ω| ^ α) μ) :
+    Tendsto (fun x : ℝ ↦ x ^ α * μ.real {ω | x < |X ω + Y ω|}) atTop (𝓝 C) := by
+  have hY1 : μ {ω | 1 < |Y ω|} ≠ ⊤ := by
+    have h := hY.measure_gt_lt_top one_pos
+    simpa only [one_lt_rpow_iff (abs_nonneg _), hα, hα.not_gt, and_true, and_false, or_false] using
+      h.ne
+  by_cases hfin : ∃ x₀, μ {ω | x₀ < |X ω|} ≠ ⊤
+  · -- All tails above `x₀ + 1` live on a set of finite measure.
+    obtain ⟨x₀, hx₀⟩ := hfin
+    set S := {ω | x₀ < |X ω|} ∪ {ω | 1 < |Y ω|}
+    have : IsFiniteMeasure (μ.restrict S) :=
+      isFiniteMeasure_restrict.2 (measure_union_ne_top hx₀ hY1)
+    have hS {A : Set Ω} (hA : A ⊆ S) : (μ.restrict S).real A = μ.real A := by
+      rw [measureReal_def, Measure.restrict_eq_self μ hA, measureReal_def]
+    refine (tendsto_rpow_mul_measureReal_abs_add_gt_of_isFiniteMeasure (μ := μ.restrict S) (X := X)
+      hα (hX.congr' ?_) hY.restrict).congr' ?_ <;>
+    filter_upwards [eventually_ge_atTop (x₀ + 1)] with x hx
+    · have hsub : {ω | x < |X ω|} ⊆ S := fun ω hω ↦ by
+        simp only [S, mem_union, mem_ofPred_eq] at hω ⊢
+        exact .inl (by linarith)
+      rw [hS hsub]
+    · have hsub : {ω | x < |X ω + Y ω|} ⊆ S := fun ω hω ↦ by
+        by_contra hSω
+        simp only [S, mem_union, mem_ofPred_eq, not_or, not_lt] at hω hSω
+        linarith [abs_add_le (X ω) (Y ω)]
+      rw [hS hsub]
+  · -- Otherwise every tail of `X`, hence of `X + Y`, has infinite measure and real measure `0`.
+    push Not at hfin
+    have hinf (x : ℝ) : μ {ω | x < |X ω + Y ω|} = ⊤ := by
+      have hsub : {ω | x + 1 < |X ω|} ⊆ {ω | x < |X ω + Y ω|} ∪ {ω | 1 < |Y ω|} := fun ω hω ↦ by
+        by_contra hω'
+        simp only [mem_union, mem_ofPred_eq, not_or, not_lt] at hω hω'
+        linarith [abs_sub_abs_le_abs_add (X ω) (Y ω)]
+      by_contra h
+      exact measure_ne_top_of_subset hsub (measure_union_ne_top h hY1) (hfin _)
+    simpa only [measureReal_def, hfin, hinf] using hX
 
 end TauCeti
 
