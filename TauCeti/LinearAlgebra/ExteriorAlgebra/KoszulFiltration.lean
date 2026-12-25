@@ -46,10 +46,11 @@ the extension filtration `Submodule.exteriorPowerFiltration` on `⋀[R]^n M`; se
 * `Submodule.ιMulti_mem_koszulFiltration`: a wedge with at least `p` factors in `N`
   lies in `K^p`.
 * `Submodule.koszulFiltration_range`: `K^p = f(⋀ᵖ M') * ⊤` for `N = range f`.
-* `Submodule.map_mem_koszulFiltration`,
+* `LinearMap.exteriorAlgebra_map_mem_koszulFiltration`,
   `Submodule.map_koszulFiltration_le`: `ExteriorAlgebra.map f` maps `K^p(N)` into
   `K^p(N.map f)`.
-* `Submodule.map_eq_zero_of_mem_koszulFiltration_one`: if `N ≤ LinearMap.ker f`, then
+* `Submodule.exteriorAlgebra_map_eq_zero_of_mem_koszulFiltration_one`: if `N ≤ LinearMap.ker f`,
+  then
   `ExteriorAlgebra.map f` vanishes on `K^1`.
 
 ## References
@@ -307,7 +308,8 @@ theorem koszulFiltration_range_le_iff {M' : Type*} [AddCommGroup M'] [Module R M
     forall_const, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, AlgHom.toLinearMap_apply]
 
 /-- `ExteriorAlgebra.map f` maps `N.koszulFiltration p` into `(N.map f).koszulFiltration p`. -/
-theorem map_mem_koszulFiltration {P : Type*} [AddCommGroup P] [Module R P]
+theorem _root_.LinearMap.exteriorAlgebra_map_mem_koszulFiltration {P : Type*} [AddCommGroup P]
+    [Module R P]
     {N : Submodule R M} (f : M →ₗ[R] P) {p : ℕ} {x : _root_.ExteriorAlgebra R M}
     (hx : x ∈ N.koszulFiltration p) :
     _root_.ExteriorAlgebra.map f x ∈ (N.map f).koszulFiltration p := by
@@ -326,15 +328,16 @@ theorem map_koszulFiltration_le {P : Type*} [AddCommGroup P] [Module R P]
     (N.koszulFiltration p).map (_root_.ExteriorAlgebra.map f).toLinearMap ≤
       (N.map f).koszulFiltration p := by
   rintro _ ⟨x, hx, rfl⟩
-  exact map_mem_koszulFiltration f hx
+  exact f.exteriorAlgebra_map_mem_koszulFiltration hx
 
 /-- For any `R`-linear map `f : M →ₗ[R] P` vanishing on `N`, `ExteriorAlgebra.map f` kills
 `N.koszulFiltration 1`. -/
-theorem map_eq_zero_of_mem_koszulFiltration_one {P : Type*} [AddCommGroup P] [Module R P]
+theorem exteriorAlgebra_map_eq_zero_of_mem_koszulFiltration_one {P : Type*} [AddCommGroup P]
+    [Module R P]
     {N : Submodule R M} {f : M →ₗ[R] P} (hf : N ≤ LinearMap.ker f)
     {x : _root_.ExteriorAlgebra R M} (hx : x ∈ N.koszulFiltration 1) :
     _root_.ExteriorAlgebra.map f x = 0 := by
-  have hmem := map_mem_koszulFiltration f hx
+  have hmem := f.exteriorAlgebra_map_mem_koszulFiltration hx
   have hbot : N.map f ≤ ⊥ := by
     rw [Submodule.map_le_iff_le_comap]
     exact hf

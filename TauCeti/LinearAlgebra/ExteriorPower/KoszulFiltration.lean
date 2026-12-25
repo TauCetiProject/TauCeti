@@ -156,7 +156,8 @@ theorem koszulFiltration_ker_one {P : Type*} [AddCommGroup P] [Module R P] {f : 
     (hf : Function.Surjective f) :
     (LinearMap.ker f).koszulFiltration 1 =
       LinearMap.ker (_root_.ExteriorAlgebra.map f).toLinearMap := by
-  refine le_antisymm (fun x hx ↦ map_eq_zero_of_mem_koszulFiltration_one le_rfl hx) fun x hx ↦ ?_
+  refine le_antisymm (fun x hx ↦
+    exteriorAlgebra_map_eq_zero_of_mem_koszulFiltration_one le_rfl hx) fun x hx ↦ ?_
   rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply] at hx
   refine mem_koszulFiltration_iff.mpr fun n ↦ ?_
   rw [← exteriorPower.ker_map_of_surjective hf, LinearMap.mem_ker]
