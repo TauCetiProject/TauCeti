@@ -13,6 +13,7 @@ public import Mathlib.Order.Interval.Set.OrdConnected
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 public import TauCeti.LinearAlgebra.Matrix.Minor
+public import TauCeti.LinearAlgebra.Matrix.Triangular.VanishesBelow
 import Mathlib.LinearAlgebra.Matrix.Reindex
 import Mathlib.Order.Extension.Linear
 import TauCeti.Algebra.BigOperators.Finset.Filter
@@ -20,7 +21,6 @@ import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
-import TauCeti.LinearAlgebra.Matrix.Triangular.VanishesBelow
 import TauCeti.Logic.Equiv.Basic
 import TauCeti.Order.Preorder.Finite
 
@@ -150,6 +150,8 @@ business importing Lie-algebra theory.
 * `Matrix.BlockTriangular.isIdempotentElem_blockDiagonalPart` — the block-diagonal part of a
   block triangular idempotent is idempotent. The projection `Matrix.blockDiagonalPart` is defined
   in `TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart`.
+* `Matrix.VanishesBelow.blockDiagonalPart` — the block-diagonal part of a matrix vanishing below
+  a superdiagonal vanishes below it.
 * `Matrix.updateCol_mul_updateCol_apply_of_lt` — replacing the same column of both factors of a
   product with an upper-triangular right factor leaves the earlier columns of the product
   unchanged.
@@ -551,6 +553,12 @@ end Nilpotence
 section BlockDiagonalPart
 
 variable {S α : Type*} {b : m → α}
+
+/-- The block-diagonal part of a matrix vanishing below a superdiagonal vanishes below it. -/
+theorem VanishesBelow.blockDiagonalPart [DecidableEq α] [Zero S] {n r : ℕ}
+    {M : Matrix (Fin n) (Fin n) S} (hM : VanishesBelow r M) (b : Fin n → α) :
+    VanishesBelow r (M.blockDiagonalPart b) :=
+  vanishesBelow_iff.2 fun i j hij ↦ by simp [hM.apply_eq_zero hij]
 
 variable [LinearOrder α]
 

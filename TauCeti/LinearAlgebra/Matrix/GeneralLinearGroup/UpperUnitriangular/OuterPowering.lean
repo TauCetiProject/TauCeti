@@ -58,8 +58,9 @@ The statements hold over every ring of characteristic `p`, not only over `𝔽_p
 ## References
 
 * Y. Harpaz and O. Wittenberg, *The Massey vanishing conjecture for number fields*, Duke Math. J.
-  172 (2023), §4, Lemma 4.7, p. 14. The lemma gives the outer exponent `p` also for `p = 2`; the
-  least modulus there is `1`, as every odd power of an element of `U^2` is conjugate to it.
+  172 (2023), 1–41; arXiv:1904.06512v2, §4, Lemma 4.7, p. 14. The lemma gives the outer exponent
+  `p` also for `p = 2`; the least modulus there is `1`, as every odd power of an element of `U^2`
+  is conjugate to it.
 -/
 
 public section
@@ -70,21 +71,9 @@ namespace TauCeti.UpperUnitriangularGroup
 
 variable {R : Type*} [Ring R] {n : ℕ}
 
-/-- Two elements of `U^r` are equal when their matrices are. -/
-private theorem superdiagonalSubgroup_ext {r : ℕ} {g h : superdiagonalSubgroup (R := R) (n := n) r}
-    (hgh : (((g : upperUnitriangularGroup (Fin n) R) : GL (Fin n) R) : Matrix (Fin n) (Fin n) R) =
-      ((h : upperUnitriangularGroup (Fin n) R) : GL (Fin n) R)) : g = h :=
-  Subtype.ext (Subtype.ext (Units.ext hgh))
-
 /-! ### Characteristic two -/
 
 section CharTwo
-
-/-- The block-diagonal part of a matrix vanishing below a superdiagonal vanishes below it. -/
-private theorem vanishesBelow_blockDiagonalPart {α : Type*} [DecidableEq α] (b : Fin n → α) {r : ℕ}
-    {X : Matrix (Fin n) (Fin n) R} (hX : VanishesBelow r X) :
-    VanishesBelow r (X.blockDiagonalPart b) :=
-  vanishesBelow_iff.2 fun i j hij ↦ by simp [hX.apply_eq_zero hij]
 
 /-- For the blocks `{i | i < 4}` and `{i | 4 ≤ i}`, of size at most four, the block-diagonal part of
 a matrix vanishing below the second superdiagonal squares to zero. -/
@@ -96,7 +85,7 @@ private theorem blockDiagonalPart_mul_self_eq_zero (hn : n ≤ 7) {X : Matrix (F
     (blockDiagonalPart_eq_self fun i j hij ↦ by simp [hij])]
   ext i j
   rw [blockDiagonalPart_apply, Matrix.zero_apply, ite_eq_right_iff, decide_eq_decide]
-  exact fun hij ↦ ((vanishesBelow_blockDiagonalPart _ hX).mul hX).apply_eq_zero (by omega)
+  exact fun hij ↦ ((hX.blockDiagonalPart _).mul hX).apply_eq_zero (by omega)
 
 /-- If `X` vanishes below the second superdiagonal and `K` is its block-diagonal part for the blocks
 `{i | i < 4}` and `{i | 4 ≤ i}`, then in characteristic two the matrix `(1 + K) * (1 + X) - 1`
@@ -107,7 +96,7 @@ private theorem blockDiagonalPart_mul_apply_eq_zero [CharP R 2] (hn : n ≤ 7)
     (X.blockDiagonalPart (fun i ↦ decide ((i : ℕ) < 4)) + X +
       X.blockDiagonalPart (fun i ↦ decide ((i : ℕ) < 4)) * X) i j = 0 := by
   rw [Matrix.add_apply, Matrix.add_apply,
-    ((vanishesBelow_blockDiagonalPart _ hX).mul hX).apply_eq_zero (by omega), add_zero,
+    ((hX.blockDiagonalPart _).mul hX).apply_eq_zero (by omega), add_zero,
     blockDiagonalPart_apply]
   split_ifs with h
   · exact CharTwo.add_self_eq_zero _
@@ -137,7 +126,7 @@ theorem isConj_inv_superdiagonalSubgroup_two [CharP R 2] (hn : n ≤ 6)
       Matrix (Fin (n + 1)) (Fin (n + 1)) R) = 1 + X := by rw [hXdef, add_sub_cancel]
   -- `D = 1 + K` is the block-diagonal part of `Q`, for blocks of sizes `4` and `n - 3`.
   set K := X.blockDiagonalPart (fun i ↦ decide ((i : ℕ) < 4))
-  have hXd : VanishesBelow 2 K := vanishesBelow_blockDiagonalPart _ hX
+  have hXd : VanishesBelow 2 K := hX.blockDiagonalPart _
   have hD : (1 + K).IsUpperUnitriangular := by
     refine (isUpperUnitriangular_iff _).2 ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩
     · rw [Matrix.add_apply, Matrix.one_apply_ne hij.ne', hXd.apply_eq_zero (by omega), add_zero]
@@ -154,10 +143,10 @@ theorem isConj_inv_superdiagonalSubgroup_two [CharP R 2] (hn : n ≤ 6)
     rw [← pow_two, add_pow_expChar_of_commute 2 (Commute.one_left Y), one_pow, pow_two, hY,
       add_zero]
   -- Both `D` and `D * Q` are involutions.
-  have hDD : D * D = 1 := superdiagonalSubgroup_ext <| by
+  have hDD : D * D = 1 := Subtype.ext <| Subtype.ext <| Units.ext <| by
     simp only [Subgroup.coe_mul, Units.val_mul, OneMemClass.coe_one, Units.val_one]
     rw [hDX, hinv (blockDiagonalPart_mul_self_eq_zero (by omega) hX)]
-  have hDQ : D * Q * (D * Q) = 1 := superdiagonalSubgroup_ext <| by
+  have hDQ : D * Q * (D * Q) = 1 := Subtype.ext <| Subtype.ext <| Units.ext <| by
     have hDQX : (1 + K) * (1 + X) = 1 + (K + X + K * X) := by
       noncomm_ring
     simp only [Subgroup.coe_mul, Units.val_mul, OneMemClass.coe_one, Units.val_one]
@@ -316,22 +305,8 @@ theorem isConjPowModulus_superdiagonalSubgroup_two (p : ℕ) [Fact p.Prime] [Cha
 for `n ≤ 6`, the outer exponent of the derived subgroup `U^2` of `Uₙ₊₁(R)` is `1`: every odd power
 of an element is conjugate to it. -/
 theorem outerExponent_superdiagonalSubgroup_two_eq_one [CharP R 2] (hn : n ≤ 6) :
-    outerExponent (superdiagonalSubgroup (R := R) (n := n + 1) 2) = 1 := by
-  refine outerExponent_eq_one_iff.2 (isConjPowModulus_iff_pow_eq_self.2 fun a ha _ C ↦ ?_)
-  -- The exponent divides `4`, so a power prime to it is odd unless the exponent is `1`.
-  have hd := exponent_superdiagonalSubgroup_dvd (R := R) (n := n + 1) 2 (r := 2) (m := 2)
-    (by omega)
-  rcases Nat.even_or_odd a with he | ho
-  · have h1 : Monoid.exponent (superdiagonalSubgroup (R := R) (n := n + 1) 2) = 1 := by
-      obtain ⟨k, -, hdk⟩ := (Nat.dvd_prime_pow Nat.prime_two).1 hd
-      rcases k with _ | k
-      · simpa using hdk
-      · refine absurd (Nat.coprime_two_right.1 (Nat.Coprime.coprime_dvd_right ?_ ha))
-          (Nat.not_odd_iff_even.2 he)
-        exact hdk ▸ dvd_pow_self 2 k.succ_ne_zero
-    rw [C.pow_eq_pow_of_modEq (b := 1) (by rw [h1]; exact Nat.modEq_one), C.pow_one]
-  · exact isConjPowModulus_superdiagonalSubgroup_two 2 hn |>.pow_eq_pow C ha
-      (Nat.coprime_one_left _) (Nat.odd_iff.1 ho) |>.trans C.pow_one
+    outerExponent (superdiagonalSubgroup (R := R) (n := n + 1) 2) = 1 :=
+  outerExponent_eq_one_of_isConjPowModulus_two (isConjPowModulus_superdiagonalSubgroup_two 2 hn)
 
 /-- **The outer exponent of `U^2` in odd characteristic.** Over a ring of odd prime
 characteristic `p` and for `2 ≤ n ≤ 6`, the outer exponent of the derived subgroup `U^2` of
