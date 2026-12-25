@@ -9,6 +9,8 @@ public import TauCeti.FieldTheory.FunctionField.Hermitian.Basic
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 import TauCeti.FieldTheory.FunctionField.Radical.Genus
 import TauCeti.FieldTheory.FunctionField.Place.Existence
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Radical
+import TauCeti.FieldTheory.FunctionField.Place.Extension.RatFunc
 import TauCeti.FieldTheory.FunctionField.Radical.Infinity
 import TauCeti.FieldTheory.RatFunc.Transcendental
 
@@ -85,13 +87,13 @@ theorem isIntegrallyClosedIn (hq : 1 < q) : IsIntegrallyClosedIn K F := by
     (adjoin_eq_top_ratFunc_of_adjoin_pair_eq_top h.transcendental_y h.adjoin_eq_top)
     h.rational_equation
 
-/-- At a pole `P` of `x`: `P` is rational, `ord_P y = -(q + 1)`, and `P` is the only pole of
-`x`. A pole of `x` is a pole of `y`, the image of the variable of `K(y)`, so it lies over the
-place at infinity of `K(y)`; that place is totally ramified, with a unique place above it, which
-is rational. -/
-private theorem degree_eq_one_and_ord_y_eq_and_unique (hq : 1 < q) {P : Place K F}
+/-- At a pole `P` of `x`: `P` is rational, `ord_P x = -q`, and `P` is the only pole of `x`. A
+pole of `x` is a pole of `y`, the image of the variable of `K(y)`, so it lies over the place at
+infinity of `K(y)`; that place is totally ramified, with a unique place above it, which is
+rational. -/
+private theorem degree_eq_one_and_ord_x_eq_and_unique (hq : 1 < q) {P : Place K F}
     (hP : P.ord x < 0) :
-    P.degree = 1 ∧ P.ord y = -(q + 1) ∧ ∀ Q : Place K F, Q.ord x < 0 → Q = P := by
+    P.degree = 1 ∧ P.ord x = -q ∧ ∀ Q : Place K F, Q.ord x < 0 → Q = P := by
   let := ratFuncAlgebraOfTranscendental h.transcendental_y
   let := isScalarTower_ratFuncAlgebraOfTranscendental h.transcendental_y
   have hc : (q + 1).Coprime (X ^ q + X : K[X]).natDegree := by rw [radicand_degree hq]; simp
@@ -100,51 +102,42 @@ private theorem degree_eq_one_and_ord_y_eq_and_unique (hq : 1 < q) {P : Place K 
   obtain ⟨P₀, -, hdeg, huniq⟩ :=
     Place.existsUnique_restrict_eq_infty_of_pow_eq_of_coprime hc hgen h.rational_equation
   have hinfty (Q : Place K F) (hQ : Q.ord x < 0) : Q.restrict K (RatFunc K) = Place.infty K := by
-    refine Place.X_notMem_integers_iff_eq_infty.mp fun hX ↦ ?_
-    have hord := Q.ord_algebraMap_restrict K (RatFunc K) RatFunc.X
-    rw [algebraMap_ratFuncAlgebraOfTranscendental_X] at hord
-    have hX' := (Q.restrict K (RatFunc K)).mem_integers_iff_ord_nonneg.mp hX
-    have hy : Q.ord y < 0 := by nlinarith [h.mul_ord_y_eq hq hQ]
-    have he : (0 : ℤ) ≤ Q.ramificationIdx (RatFunc K) := by positivity
-    nlinarith [mul_nonneg he hX']
+    by_contra hne
+    have hX := (Place.algebraMap_X_mem_integers_iff Q).mpr hne
+    rw [algebraMap_ratFuncAlgebraOfTranscendental_X, Q.mem_integers_iff_ord_nonneg] at hX
+    nlinarith [h.mul_ord_y_eq hq hQ]
   have hPP₀ : P = P₀ := huniq P (hinfty P hP)
   refine ⟨hPP₀ ▸ hdeg, ?_, fun Q hQ ↦ (huniq Q (hinfty Q hQ)).trans hPP₀.symm⟩
-  -- The ramification index of `P` over infinity is `[F : K(y)] = q + 1`, and `ord_∞ y = -1`.
-  have htot := P.isTotallyRamified_of_pow_eq_of_coprime hc hgen h.rational_equation (hinfty P hP)
-  have he : P.ramificationIdx (RatFunc K) = q + 1 :=
-    ((Place.isTotallyRamified_iff (RatFunc K)).mp htot).trans
-      (finrank_ratFunc_eq_of_pow_eq_of_coprime hc hgen h.rational_equation)
-  have hord := P.ord_algebraMap_restrict K (RatFunc K) RatFunc.X
-  rw [algebraMap_ratFuncAlgebraOfTranscendental_X, hinfty P hP, Place.ord_infty,
-    RatFunc.intDegree_X, he] at hord
-  rw [hord]
-  push_cast
-  ring
+  -- `P` is totally ramified over infinity, where the radicand `y ^ q + y` has order `-q`.
+  have hx := Place.ord_eq_of_pow_eq_of_gcd_ord_eq_one K (RatFunc K) (P' := P)
+    (finrank_ratFunc_eq_of_pow_eq_of_coprime hc hgen h.rational_equation) h.rational_equation
+    (by omega) (by rw [hinfty P hP]; exact Place.gcd_ord_infty_algebraMap_eq_one_of_coprime hc)
+  rwa [hinfty P hP, Place.ord_infty_algebraMap, radicand_degree hq] at hx
 
 /-- **The pole of `x` is unique**: Hermitian coordinates `y ^ q + y = x ^ (q + 1)` with `q > 1`
 have exactly one place at which `x` has a pole. -/
 theorem existsUnique_ord_x_neg (hq : 1 < q) : ∃! P : Place K F, P.ord x < 0 := by
   obtain ⟨P, hP⟩ := Place.exists_ord_neg h.isFunctionField h.transcendental_x
-  exact ⟨P, hP, (h.degree_eq_one_and_ord_y_eq_and_unique hq hP).2.2⟩
+  exact ⟨P, hP, (h.degree_eq_one_and_ord_x_eq_and_unique hq hP).2.2⟩
 
 /-- **The pole of `x` is rational**: for Hermitian coordinates with `q > 1`, the place at which `x`
 has its pole has degree one. -/
 theorem degree_eq_one_of_ord_x_neg (hq : 1 < q) {P : Place K F} (hP : P.ord x < 0) : P.degree = 1 :=
-  (h.degree_eq_one_and_ord_y_eq_and_unique hq hP).1
-
-/-- **The pole order of `y`**: for Hermitian coordinates with `q > 1`, `y` has a pole of order
-`q + 1` at the pole of `x`. -/
-theorem ord_y_eq_of_ord_x_neg (hq : 1 < q) {P : Place K F} (hP : P.ord x < 0) :
-    P.ord y = -(q + 1) :=
-  (h.degree_eq_one_and_ord_y_eq_and_unique hq hP).2.1
+  (h.degree_eq_one_and_ord_x_eq_and_unique hq hP).1
 
 /-- **The pole order of `x`**: for Hermitian coordinates with `q > 1`, `x` has a pole of order `q`
 at its pole. -/
 theorem ord_x_eq_of_ord_x_neg (hq : 1 < q) {P : Place K F} (hP : P.ord x < 0) :
-    P.ord x = -q := by
+    P.ord x = -q :=
+  (h.degree_eq_one_and_ord_x_eq_and_unique hq hP).2.1
+
+/-- **The pole order of `y`**: for Hermitian coordinates with `q > 1`, `y` has a pole of order
+`q + 1` at the pole of `x`. -/
+theorem ord_y_eq_of_ord_x_neg (hq : 1 < q) {P : Place K F} (hP : P.ord x < 0) :
+    P.ord y = -(q + 1) := by
   have hy := h.mul_ord_y_eq hq hP
-  rw [h.ord_y_eq_of_ord_x_neg hq hP] at hy
-  nlinarith
+  rw [h.ord_x_eq_of_ord_x_neg hq hP] at hy
+  exact mul_left_cancel₀ (by omega : (q : ℤ) ≠ 0) (by linear_combination hy)
 
 end RationalBase
 
