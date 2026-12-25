@@ -43,18 +43,19 @@ end
 variable (A B : Type u) [CommRing A] [CommRing B] [Algebra A B] [Algebra.FormallyUnramified A B]
 
 /-- The de Rham complex of a formally unramified algebra is zero in positive degrees. -/
-theorem isZero_complex_X_succ (n : ℕ) : Limits.IsZero ((complex A B).X (n + 1)) := by
+theorem isZero_complex_X_succ_of_formallyUnramified (n : ℕ) :
+    Limits.IsZero ((complex A B).X (n + 1)) := by
   rw [complex_X]
   exact ModuleCat.isZero_of_subsingleton _
 
 /-- The de Rham complex of a formally unramified algebra has zero differentials. -/
-theorem complex_d_eq_zero (i j : ℕ) : (complex A B).d i j = 0 := by
+theorem complex_d_eq_zero_of_formallyUnramified (i j : ℕ) : (complex A B).d i j = 0 := by
   cases j with
   | zero => exact (complex A B).shape _ _ (by simp)
-  | succ j => exact (isZero_complex_X_succ A B j).eq_of_tgt _ _
+  | succ j => exact (isZero_complex_X_succ_of_formallyUnramified A B j).eq_of_tgt _ _
 
 /-- The de Rham complex of a formally unramified algebra is exact in positive degrees. -/
-theorem exactAt_complex_succ (n : ℕ) : (complex A B).ExactAt (n + 1) :=
-  ShortComplex.exact_of_isZero_X₂ _ (isZero_complex_X_succ A B n)
+theorem exactAt_complex_succ_of_formallyUnramified (n : ℕ) : (complex A B).ExactAt (n + 1) :=
+  HomologicalComplex.ExactAt.of_isZero (isZero_complex_X_succ_of_formallyUnramified A B n)
 
 end TauCeti.DeRham
