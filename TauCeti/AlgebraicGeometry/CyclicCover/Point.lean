@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.RamificationInertia.Inertia
 public import TauCeti.Algebra.Polynomial.Bivariate.Basic
 public import TauCeti.AlgebraicGeometry.CyclicCover.CoordinateRing
 import TauCeti.RingTheory.RamificationInertia.Bijective
+import TauCeti.RingTheory.Ideal.CodimensionOne
 
 /-!
 # Rational points of an affine cyclic cover
@@ -131,5 +132,37 @@ theorem inertiaDeg_pointIdeal :
   -- The composite K[X] → R → K evaluates at a.
   simpa only [RingHom.coe_comp, Function.comp_def, AdjoinRoot.algebraMap_eq, ← mk_C,
     AdjoinRoot.evalEval_mk, evalEval_C] using eval_surjective a
+
+/-- The quotient by a rational point ideal has dimension one over the constant field. -/
+@[simp]
+theorem finrank_quotient_pointIdeal :
+    Module.finrank K (CoordinateRing K n f ⧸ pointIdeal h) = 1 := by
+  have hφ (c : K) : AdjoinRoot.evalEval (evalEval_X_pow_sub_C_eq_zero h)
+      (algebraMap K (CoordinateRing K n f) c) = algebraMap K K c := by
+    rw [AdjoinRoot.algebraMap_eq', RingHom.comp_apply, Polynomial.algebraMap_eq, ← mk_C,
+      AdjoinRoot.evalEval_mk, evalEval_C, eval_C, Algebra.algebraMap_self_apply]
+  let φ : CoordinateRing K n f →ₐ[K] K :=
+    { AdjoinRoot.evalEval (evalEval_X_pow_sub_C_eq_zero h) with commutes' := hφ }
+  rw [pointIdeal_def]
+  exact φ.finrank_quotient_ker
+
+/-- Contracting the ideal of `(a, b)` along the ring automorphism `y ↦ ζ y`
+gives the ideal of `(a, ζ b)`. -/
+theorem comap_pointIdeal (σ : CoordinateRing K n f ≃ₐ[K[X]] CoordinateRing K n f)
+    {ζ : K} (hσ : σ (root _) = algebraMap K _ ζ * root _)
+    (h' : (ζ * b) ^ n = f.eval a) :
+    (pointIdeal h).comap σ.toRingEquiv = pointIdeal h' := by
+  rw [pointIdeal_def, pointIdeal_def, RingHom.comap_ker]
+  congr 1
+  apply AdjoinRoot.ringHom_ext
+  · apply RingHom.ext
+    intro g
+    simp only [RingHom.comp_apply, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv]
+    rw [← AdjoinRoot.algebraMap_eq, σ.commutes, AdjoinRoot.algebraMap_eq, ← mk_C,
+      AdjoinRoot.evalEval_mk, AdjoinRoot.evalEval_mk, evalEval_C, evalEval_C]
+  · simp only [RingHom.comp_apply, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv, hσ, map_mul]
+    rw [IsScalarTower.algebraMap_apply K K[X], Polynomial.algebraMap_eq,
+      AdjoinRoot.algebraMap_eq, ← mk_C, ← mk_X]
+    simp only [AdjoinRoot.evalEval_mk, evalEval_X, evalEval_C, eval_C]
 
 end TauCeti.CyclicCover
