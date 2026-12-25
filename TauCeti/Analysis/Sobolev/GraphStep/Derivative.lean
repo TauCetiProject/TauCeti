@@ -14,7 +14,9 @@ import Mathlib.MeasureTheory.SpecificCodomains.Pi
 For a function `u` on an open set in a finite-dimensional real space and a weak Fréchet
 derivative `D`, membership of `u` in `W^{k+1,p}` is equivalent to membership of `u` in
 `Lᵖ` and of `D` in `W^{k,p}`. This connects the description by individual iterated weak
-directional derivatives with recursive descriptions by weak Fréchet derivatives.
+directional derivatives with recursive descriptions by weak Fréchet derivatives. Likewise `u` is in
+`W^{k+1,p}` exactly when it is in `Lᵖ` and has in every direction a weak derivative in `W^{k,p}`
+(`TauCeti.memWkp_succ_iff_forall_hasWeakLineDerivOn`).
 
 The target may be any real Banach space, and the exponent may be infinity. The measure is
 arbitrary. To lower the order, peel the first direction off each iterated derivative of `u`
@@ -39,6 +41,27 @@ variable {E X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
   [NormedAddCommGroup X] [NormedSpace ℝ X]
   {μ : Measure E} {Ω : Opens E} {p : ℝ≥0∞} {k : ℕ} {u : E → X}
   {D : E → E →L[ℝ] X}
+
+/-- **`W^{k+1,p}` through directional derivatives.** A function is in `W^{k+1,p}(Ω; X)` exactly when
+it is in `Lᵖ` and has in every direction `e` a weak derivative in `W^{k,p}(Ω; X)`. -/
+theorem memWkp_succ_iff_forall_hasWeakLineDerivOn :
+    MemWkp (k + 1) p Ω u μ ↔ MemLp u p (μ.restrict Ω) ∧
+      ∀ e : E, ∃ D : E → X, HasWeakLineDerivOn μ Ω u D e ∧ MemWkp k p Ω D μ := by
+  refine ⟨fun h => ⟨h.memLp, fun e => ?_⟩, fun ⟨hf, h⟩ => memWkp_iff.2 ⟨hf, fun n hn v => ?_⟩⟩
+  · obtain ⟨D, hDp, hD⟩ := h.exists_hasWeakIteratedLineDerivOn (n := 1) (by omega) fun _ => e
+    rw [hasWeakIteratedLineDerivOn_one_iff] at hD
+    refine ⟨D, hD, memWkp_iff.2 ⟨hDp, fun n hn v => ?_⟩⟩
+    obtain ⟨g, hgp, hg⟩ := h.exists_hasWeakIteratedLineDerivOn (Nat.succ_le_succ hn) (Fin.cons e v)
+    exact ⟨g, hgp, hg.of_cons hD⟩
+  · cases n with
+    | zero =>
+      obtain ⟨D, hD, -⟩ := h 0
+      have := hD.completeSpace
+      exact ⟨u, hf, hasWeakIteratedLineDerivOn_self hD.locallyIntegrableOn v⟩
+    | succ n =>
+      obtain ⟨D, hD, hDk⟩ := h (v 0)
+      obtain ⟨g, hgp, hg⟩ := hDk.exists_hasWeakIteratedLineDerivOn (by omega) (Fin.tail v)
+      exact ⟨g, hgp, by simpa only [Fin.cons_self_tail] using hg.cons hD⟩
 
 /-- A weak Fréchet derivative in `W^{k,p}` gives membership of its primitive in `W^{k+1,p}`,
 provided the primitive lies in `Lᵖ`. -/

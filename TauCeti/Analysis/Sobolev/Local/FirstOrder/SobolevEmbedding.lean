@@ -26,6 +26,8 @@ these embeddings and the classes of higher order.
 ## Main results
 
 * `TauCeti.MemW1pLoc.memLpLoc_of_inv_sub_inv_le`: the embedding `W^{1,p}_loc ⊆ L^q_loc`.
+* `TauCeti.MemW1pLoc.memLpLoc_finrank_div_sub_one`: the critical cases
+  `W^{1,d/k}_loc ⊆ L^{d/(k-1)}_loc`, `1 < k ≤ d`.
 * `TauCeti.MemW1pLoc.memLpLoc_finrank`: the case `W^{1,d/2}_loc ⊆ L^d_loc`.
 
 ## References
@@ -71,6 +73,26 @@ theorem MemW1pLoc.memLpLoc_of_inv_sub_inv_le [FiniteDimensional ℝ F] {u : E �
   exact MemLp.of_eval fun i =>
     memLpLoc_iff.1 ((b.memW1pLoc_iff.1 hu i).memLpLoc_real_of_inv_sub_inv_le hp hpq hgap) K hKΩ hK
 
+/-- **The critical embeddings `W^{1,d/k}_loc ⊆ L^{d/(k-1)}_loc`** in dimension `d`, for
+`1 < k ≤ d`. -/
+theorem MemW1pLoc.memLpLoc_finrank_div_sub_one [FiniteDimensional ℝ F] {u : E → F} {k : ℕ}
+    (hk : 1 < k) (hkd : k ≤ finrank ℝ E) (hu : MemW1pLoc (finrank ℝ E / k) Ω u μ) :
+    MemLpLoc (finrank ℝ E / (k - 1 : ℕ)) Ω u μ := by
+  have hd : (0 : ℝ) < finrank ℝ E := by exact_mod_cast (by omega : 0 < finrank ℝ E)
+  have hcoe {i : ℕ} (hi : i ≠ 0) :
+      (finrank ℝ E : ℝ≥0∞) / i = ((finrank ℝ E / i : ℝ≥0) : ℝ≥0∞) := by
+    rw [ENNReal.coe_div (by exact_mod_cast hi), ENNReal.coe_natCast, ENNReal.coe_natCast]
+  have hk0 : (0 : ℝ≥0) < k := by exact_mod_cast (by omega : 0 < k)
+  rw [hcoe (by omega)] at hu ⊢
+  refine hu.memLpLoc_of_inv_sub_inv_le ((one_le_div₀ hk0).2 (by exact_mod_cast hkd)) ?_
+    (le_of_eq ?_)
+  · gcongr
+    · exact_mod_cast (by omega : 0 < k - 1)
+    · omega
+  · simp only [NNReal.coe_div, NNReal.coe_natCast, Nat.cast_sub hk.le, Nat.cast_one]
+    field_simp
+    ring
+
 /-- **The critical embedding `W^{1,d/2}_loc ⊆ L^d_loc`** in dimension `d`. For `d ≤ 1` it only says
 that a map with a weak derivative is locally integrable. -/
 theorem MemW1pLoc.memLpLoc_finrank [FiniteDimensional ℝ F] {u : E → F}
@@ -80,13 +102,6 @@ theorem MemW1pLoc.memLpLoc_finrank [FiniteDimensional ℝ F] {u : E → F}
       let ⟨_, hD, _⟩ := hu.exists_hasWeakFDerivOn
       (memLpLoc_one_iff_locallyIntegrableOn Ω.isOpen.isLocallyClosed).2 hD.locallyIntegrableOn
     exact h1.mono_exponent (by exact_mod_cast Nat.lt_succ_iff.1 hd)
-  have hp : ((finrank ℝ E : ℝ≥0∞) / 2) = ((finrank ℝ E / 2 : ℝ≥0) : ℝ≥0∞) := by
-    rw [ENNReal.coe_div two_ne_zero]; norm_num
-  have hd' : (2 : ℝ≥0) ≤ finrank ℝ E := by exact_mod_cast hd
-  have hd0 : (finrank ℝ E : ℝ) ≠ 0 := by positivity
-  rw [hp] at hu
-  have h := hu.memLpLoc_of_inv_sub_inv_le (q := finrank ℝ E)
-    ((one_le_div₀ two_pos).2 hd') (half_le_self zero_le) (by push_cast; field_simp; norm_num)
-  exact_mod_cast h
+  simpa using MemW1pLoc.memLpLoc_finrank_div_sub_one one_lt_two hd (by simpa using hu)
 
 end TauCeti

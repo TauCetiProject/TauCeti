@@ -22,16 +22,14 @@ inner product space `E` of finite dimension `d`, and let `O ∈ G^{2,d/2}_loc(Ω
 (`ClosedSubgroup.MemWkpLoc`). These are the gauge transformations that act on connections of class
 `W^{1,d/2}_loc`. By the critical Sobolev embedding of its derivative, `O` lies in `G^{1,d}_loc(Ω)`,
 and it is bounded, since its values are unitary. For `d ≥ 3` such maps multiply `W^{1,d/2}_loc`
-(`TauCeti.MemW1pLoc.bilin_of_finrank`), although they need not be continuous. It follows that:
+(`TauCeti.MemW1pLoc.bilin_of_finrank`), although they need not be continuous. It follows that the
+adjoint action `B ↦ Ad(O) B = O B O⁻¹` preserves `W^{1,d/2}_loc`, with
+`∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]` almost everywhere, where `O;v = (∂ᵥO) O⁻¹`.
 
-* products of elements of `G^{2,d/2}_loc(Ω)` are in `G^{2,d/2}_loc(Ω)`;
-* the right Maurer–Cartan form `O;v = (∂ᵥO) O⁻¹` is of class `W^{1,d/2}_loc`;
-* the adjoint action `B ↦ Ad(O) B = O B O⁻¹` preserves `W^{1,d/2}_loc`, with
-  `∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]` almost everywhere.
-
-The first two statements are the case `k = 2` of those for `G^{k,d/k}_loc`, `1 ≤ k < d`, in
-`TauCeti.Analysis.PDE.YangMills.SobolevGauge.Critical` and
-`TauCeti.Analysis.PDE.YangMills.SobolevGauge.MaurerCartan`.
+Products of elements of `G^{2,d/2}_loc(Ω)` are in `G^{2,d/2}_loc(Ω)`, and the right Maurer–Cartan
+form `O;v` of an element is of class `W^{1,d/2}_loc`. These are the cases `k = 2` of
+`ClosedSubgroup.MemWkpLoc.mul_of_critical` and `ClosedSubgroup.MemWkpLoc.memWkp_rightMaurerCartan`,
+which treat `G^{k,d/k}_loc` for `1 ≤ k < d`.
 
 The product and adjoint-action statements for a factor of class `W^{1,d/2}_loc` need only
 `O ∈ G^{1,d}_loc(Ω)`, and are stated in that generality. The Maurer–Cartan form takes values in `𝔤`
@@ -43,8 +41,6 @@ almost everywhere (`ClosedSubgroup.MemWkpLoc.ae_rightMaurerCartan_mem_matrixLieA
   the derivative is in `W^{1,p}_loc`, and `G^{2,d/2}_loc ⊆ G^{1,d}_loc`.
 * `ClosedSubgroup.MemWkpLoc.memW1pLoc_bilin`, `ClosedSubgroup.MemWkpLoc.hasWeakFDerivOn_bilin`:
   products of `O ∈ G^{1,d}_loc` with maps of class `W^{1,d/2}_loc`.
-* `ClosedSubgroup.MemWkpLoc.mul_of_finrank`: products in `G^{2,d/2}_loc`.
-* `ClosedSubgroup.MemWkpLoc.memW1pLoc_rightMaurerCartan`: regularity of the Maurer–Cartan form.
 * `ClosedSubgroup.MemWkpLoc.memW1pLoc_conj`, `ClosedSubgroup.MemWkpLoc.ae_weakDeriv_conj`: the
   adjoint action and its Leibniz rule.
 
@@ -126,33 +122,11 @@ theorem MemWkpLoc.hasWeakFDerivOn_bilin (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O 
     (hB : TauCeti.MemW1pLoc (finrank ℝ E / 2) Ω B μ) :
     TauCeti.HasWeakFDerivOn μ Ω (fun x => L (O x) (B x)) fun x =>
       L.precompL E (D x) (B x) + L.precompR E (O x) (DB x) :=
-  have := ENNReal.HolderTriple.div_two (finrank ℝ E)
-  h.hasWeakFDerivOn_bilin_of_holderTriple (ENNReal.one_lt_natCast_div_two_iff.2 hd) L hD hDB hB
-    hB.memLpLoc_finrank
+  hD.bilin_of_finrank L hd hDB (h.memW1pLoc le_rfl) h.memLp_top.memLpLoc hB
 
 end Bilin
 
-/-- **Products in `G^{2,d/2}_loc`.** In dimension `d ≥ 3`, if `O₁, O₂ ∈ G^{2,d/2}_loc(Ω)`, then
-`O₁ O₂ ∈ G^{2,d/2}_loc(Ω)`. -/
-theorem MemWkpLoc.mul_of_finrank (h₁ : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O₁ μ)
-    (h₂ : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O₂ μ) (hd : 3 ≤ finrank ℝ E) :
-    G.MemWkpLoc 2 (finrank ℝ E / 2) Ω (O₁ * O₂) μ := by
-  simpa only [Nat.cast_ofNat] using MemWkpLoc.mul_of_critical one_le_two hd
-    (by simpa only [Nat.cast_ofNat] using h₁) (by simpa only [Nat.cast_ofNat] using h₂)
-
-/-! ### The Maurer–Cartan form and the adjoint action -/
-
-/-- **The Maurer–Cartan form is of class `W^{1,d/2}_loc`.** In dimension `d ≥ 3`, let
-`O ∈ G^{2,d/2}_loc(Ω)` have weak derivative `D`. Then the one-form `v ↦ O;v = (D v) O⁻¹` is in
-`W^{1,d/2}_loc(Ω)`. -/
-theorem MemWkpLoc.memW1pLoc_rightMaurerCartan (h : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ)
-    (hd : 3 ≤ finrank ℝ E) {D} (hD : TauCeti.HasWeakFDerivOn μ Ω O D) :
-    TauCeti.MemW1pLoc (finrank ℝ E / 2) Ω
-      (fun x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E (D x) (O x)⁻¹) μ :=
-  TauCeti.memW1pLoc_iff_forall_memWkp_one.2 fun _ hW hWΩ => by
-    simpa only [Nat.cast_ofNat, Nat.reduceSub] using
-      MemWkpLoc.memWkp_rightMaurerCartan one_le_two hd
-        (by simpa only [Nat.cast_ofNat] using h) hD hW hWΩ
+/-! ### The adjoint action -/
 
 /-- **The adjoint action preserves `W^{1,d/2}_loc`.** In dimension `d ≥ 3`, if
 `O ∈ G^{1,d}_loc(Ω)` and `B ∈ W^{1,d/2}_loc(Ω; M_n(𝕜))`, then

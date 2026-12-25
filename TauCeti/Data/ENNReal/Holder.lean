@@ -54,6 +54,7 @@ and `2 / θ`.
   `((i / (k p))⁻¹, ((k - i) / (k p))⁻¹, p)`.
 * `ENNReal.HolderTriple.natCast_mul_inv_div_of_le`: for `a ≤ i`, the triple
   `((a / (k p))⁻¹, ((i - a) / (k p))⁻¹, (i / (k p))⁻¹)`.
+* `ENNReal.HolderTriple.natCast_div`: for `d ≠ 0`, the triple `(d / a, d / b, d / (a + b))`.
 * `ENNReal.natCast_mul_inv_inv_div`, `ENNReal.inv_natCast_mul_inv_div_eq_coe`: the exponent
   `q = (i / (k p))⁻¹` satisfies `k / q = i / p`, and equals the finite exponent `k p / i` for
   `i ≠ 0`.
@@ -218,6 +219,15 @@ theorem natCast_mul_inv_div_of_le {p : ℝ≥0∞} {k a i : ℕ} (hai : a ≤ i)
   constructor
   rw [inv_inv, inv_inv, inv_inv, ENNReal.div_add_div_same, ← add_mul, ← Nat.cast_add,
     Nat.add_sub_cancel' hai]
+
+/-- For natural numbers `a`, `b` and `d ≠ 0`, the exponents `d / a`, `d / b` and `d / (a + b)` form
+a Hölder triple. For `a = 0` or `b = 0` the corresponding exponent is `∞`. -/
+theorem natCast_div {d : ℕ} (hd : d ≠ 0) (a b : ℕ) :
+    HolderTriple ((d : ℝ≥0∞) / a) (d / b) (d / (a + b : ℕ)) := by
+  have h (c : ℕ) : ((c : ℝ≥0∞) / d)⁻¹ = d / c :=
+    ENNReal.inv_div (.inl (by simp)) (.inl (by exact_mod_cast hd))
+  simpa only [inv_one, mul_one, h, Nat.add_sub_cancel_left] using
+    natCast_mul_inv_div_of_le (p := 1) (k := d) (Nat.le_add_right a b)
 
 /-- For `p > 2`, the exponents `p` and `2p / (p - 2)` form a Hölder triple with `2`: their
 reciprocals add up to `1 / 2`. -/

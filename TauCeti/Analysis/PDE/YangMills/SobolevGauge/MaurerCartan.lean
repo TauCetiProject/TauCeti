@@ -12,7 +12,7 @@ import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Approximation
 import TauCeti.Analysis.Sobolev.GraphStep.Derivative
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Bilinear
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
-import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Holder
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.NatCastDiv
 
 /-!
@@ -37,6 +37,9 @@ arbitrary open sets. They are instances of the products of `G^{k,d/k}` with Sobo
 
 ## Main results
 
+* `ClosedSubgroup.MemWkp.memWkp_bilin_inv_weakDeriv`,
+  `ClosedSubgroup.MemWkp.tendstoWkp_bilin_inv_weakDeriv` and their local forms: bilinear products of
+  `O⁻¹` with the derivative of `O`, of which the two Maurer–Cartan forms are instances.
 * `ClosedSubgroup.MemWkp.memWkp_rightMaurerCartan`,
   `ClosedSubgroup.MemWkp.tendstoWkp_rightMaurerCartan`, the versions `leftMaurerCartan` and their
   local forms: Maurer–Cartan forms.
@@ -60,7 +63,7 @@ noncomputable section
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 open Bornology ContinuousLinearMap Filter MeasureTheory Module Set TopologicalSpace
-open scoped ENNReal NNReal Matrix.Norms.Frobenius Topology
+open scoped ENNReal Matrix.Norms.Frobenius Topology
 
 namespace ClosedSubgroup
 
@@ -75,6 +78,84 @@ variable {n 𝕜 E E' ι : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] [Nor
 
 /-! ### Maurer–Cartan forms -/
 
+section Bilin
+
+-- The spaces of continuous linear maps carry the topologies of the norms, as in the comment above;
+-- the plain `Matrix n n 𝕜 →L[ℝ] (E →L[ℝ] Matrix n n 𝕜) →L[ℝ] H` would elaborate with the product
+-- topology of the matrices.
+variable {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H] [CompleteSpace H]
+  (L : @ContinuousLinearMap ℝ ℝ _ _ (RingHom.id ℝ) (Matrix n n 𝕜)
+    PseudoMetricSpace.toUniformSpace.toTopologicalSpace _
+    (@ContinuousLinearMap ℝ ℝ _ _ (RingHom.id ℝ) E _ _ (Matrix n n 𝕜)
+      PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ _ _ →L[ℝ] H) _ _ _ _)
+
+/-- **Products of `O⁻¹` and the derivative of `O` are of class `W^{k-1,d/k}`.** On a bounded
+Lipschitz domain, let `1 ≤ k < d` and let `O ∈ G^{k,d/k}(Ω)` have weak derivative `D`. Then
+`L(O⁻¹, D) ∈ W^{k-1,d/k}(Ω)` for every bilinear `L`. -/
+theorem MemWkp.memWkp_bilin_inv_weakDeriv (hΩ : (Ω : Set E).IsLipschitzDomain E')
+    (hb : IsBounded (Ω : Set E)) (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
+    (h : G.MemWkp k (finrank ℝ E / k) Ω O₀ μ) {D} (hD : TauCeti.HasWeakFDerivOn μ Ω O₀ D) :
+    TauCeti.MemWkp (k - 1) (finrank ℝ E / k) Ω (fun x => L (O₀ x)⁻¹ (D x)) μ :=
+  h.inv.memWkp_bilin L hΩ hb (Nat.sub_le k 1) hk hkd (fun h => absurd h (by omega))
+    (TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn (by simpa only [Nat.sub_add_cancel hk] using h.memWkp)
+      hD)
+
+/-- **Products of `O⁻¹` and the derivative of `O` are of class `W^{k-1,d/k}_loc`.** Let `1 ≤ k < d`
+and let `O ∈ G^{k,d/k}_loc(Ω)` have weak derivative `D`. Then `L(O⁻¹, D) ∈ W^{k-1,d/k}(W)` for every
+bilinear `L` and every open `W` with compact closure in `Ω`. -/
+theorem MemWkpLoc.memWkp_bilin_inv_weakDeriv (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
+    (h : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀ μ) {D} (hD : TauCeti.HasWeakFDerivOn μ Ω O₀ D)
+    {W : Opens E} (hW : IsCompact (closure (W : Set E))) (hWΩ : closure (W : Set E) ⊆ Ω) :
+    TauCeti.MemWkp (k - 1) (finrank ℝ E / k) W (fun x => L (O₀ x)⁻¹ (D x)) μ :=
+  h.inv.memWkp_bilin L (Nat.sub_le k 1) hk hkd (fun h => absurd h (by omega))
+    (fun _ hV hVΩ => TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
+      (by simpa only [Nat.sub_add_cancel hk] using h.memWkp hV hVΩ)
+      (hD.mono (subset_closure.trans hVΩ))) hW hWΩ
+
+/-- **Products of `O⁻¹` and the derivative of `O` depend continuously on `O ∈ G^{k,d/k}`.** On a
+bounded Lipschitz domain, let `1 ≤ k < d`. If `O i → O₀` in `G^{k,d/k}(Ω)`, with weak derivatives
+`D i` and `D₀`, then `L((O i)⁻¹, D i) → L(O₀⁻¹, D₀)` in `W^{k-1,d/k}(Ω)` for every bilinear `L`. -/
+theorem MemWkp.tendstoWkp_bilin_inv_weakDeriv (hΩ : (Ω : Set E).IsLipschitzDomain E')
+    (hb : IsBounded (Ω : Set E)) (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
+    (hO : ∀ i, G.MemWkp k (finrank ℝ E / k) Ω (O i) μ) (hO₀ : G.MemWkp k (finrank ℝ E / k) Ω O₀ μ)
+    (h : TauCeti.TendstoWkp k (finrank ℝ E / k) Ω O O₀ l μ) {D : ι → _} {D₀}
+    (hD : ∀ i, TauCeti.HasWeakFDerivOn μ Ω (O i) (D i)) (hD₀ : TauCeti.HasWeakFDerivOn μ Ω O₀ D₀) :
+    TauCeti.TendstoWkp (k - 1) (finrank ℝ E / k) Ω (fun i x => L (O i x)⁻¹ (D i x))
+      (fun x => L (O₀ x)⁻¹ (D₀ x)) l μ :=
+  tendstoWkp_bilin L hΩ hb (Nat.sub_le k 1) hk hkd (fun i => (hO i).inv) hO₀.inv
+    (tendstoWkp_inv hO hO₀ h) (fun h => absurd h (by omega))
+    (fun i => TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
+      (by simpa only [Nat.sub_add_cancel hk] using (hO i).memWkp) (hD i))
+    (TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
+      (by simpa only [Nat.sub_add_cancel hk] using hO₀.memWkp) hD₀)
+    (TauCeti.TendstoWkp.of_hasWeakFDerivOn
+      ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le)
+      (by simpa only [Nat.sub_add_cancel hk] using h) (.of_forall hD) hD₀)
+
+/-- **Products of `O⁻¹` and the derivative of `O` depend continuously on `O ∈ G^{k,d/k}_loc`.** Let
+`1 ≤ k < d`. If `O i → O₀` in `G^{k,d/k}_loc(Ω)`, with weak derivatives `D i` and `D₀`, then
+`L((O i)⁻¹, D i) → L(O₀⁻¹, D₀)` in `W^{k-1,d/k}_loc(Ω)` for every bilinear `L`. -/
+theorem MemWkpLoc.tendstoWkpLoc_bilin_inv_weakDeriv (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
+    (hO : ∀ i, G.MemWkpLoc k (finrank ℝ E / k) Ω (O i) μ)
+    (hO₀ : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀ μ)
+    (h : TauCeti.TendstoWkpLoc k (finrank ℝ E / k) Ω O O₀ l μ) {D : ι → _} {D₀}
+    (hD : ∀ i, TauCeti.HasWeakFDerivOn μ Ω (O i) (D i)) (hD₀ : TauCeti.HasWeakFDerivOn μ Ω O₀ D₀) :
+    TauCeti.TendstoWkpLoc (k - 1) (finrank ℝ E / k) Ω (fun i x => L (O i x)⁻¹ (D i x))
+      (fun x => L (O₀ x)⁻¹ (D₀ x)) l μ :=
+  tendstoWkpLoc_bilin L (Nat.sub_le k 1) hk hkd (fun i => (hO i).inv) hO₀.inv
+    (tendstoWkpLoc_inv hO hO₀ h) (fun h => absurd h (by omega))
+    (fun i _ hW hWΩ => TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
+      (by simpa only [Nat.sub_add_cancel hk] using (hO i).memWkp hW hWΩ)
+      ((hD i).mono (subset_closure.trans hWΩ)))
+    (fun _ hW hWΩ => TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
+      (by simpa only [Nat.sub_add_cancel hk] using hO₀.memWkp hW hWΩ)
+      (hD₀.mono (subset_closure.trans hWΩ)))
+    (TauCeti.TendstoWkpLoc.of_hasWeakFDerivOn
+      ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le)
+      (by simpa only [Nat.sub_add_cancel hk] using h) (.of_forall hD) hD₀)
+
+end Bilin
+
 /-- **The right Maurer–Cartan form is of class `W^{k-1,d/k}`.** On a bounded Lipschitz domain, let
 `1 ≤ k < d` and let `O ∈ G^{k,d/k}(Ω)` have weak derivative `D`. Then the one-form
 `v ↦ O;v = (∂ᵥO) O⁻¹` is in `W^{k-1,d/k}(Ω)`. -/
@@ -83,10 +164,8 @@ theorem MemWkp.memWkp_rightMaurerCartan (hΩ : (Ω : Set E).IsLipschitzDomain E'
     (h : G.MemWkp k (finrank ℝ E / k) Ω O₀ μ) {D} (hD : TauCeti.HasWeakFDerivOn μ Ω O₀ D) :
     TauCeti.MemWkp (k - 1) (finrank ℝ E / k) Ω
       (fun x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E (D x) (O₀ x)⁻¹) μ :=
-  h.inv.memWkp_bilin ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E).flip hΩ hb
-    (Nat.sub_le k 1) hk hkd (fun h => absurd h (by omega))
-    (TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn (by simpa only [Nat.sub_add_cancel hk] using h.memWkp)
-      hD)
+  MemWkp.memWkp_bilin_inv_weakDeriv ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E).flip
+    hΩ hb hk hkd h hD
 
 /-- **The right Maurer–Cartan form is of class `W^{k-1,d/k}_loc`.** Let `1 ≤ k < d` and let
 `O ∈ G^{k,d/k}_loc(Ω)` have weak derivative `D`. Then the one-form `v ↦ O;v = (∂ᵥO) O⁻¹` is in
@@ -96,11 +175,8 @@ theorem MemWkpLoc.memWkp_rightMaurerCartan (hk : 1 ≤ k) (hkd : k < finrank ℝ
     {W : Opens E} (hW : IsCompact (closure (W : Set E))) (hWΩ : closure (W : Set E) ⊆ Ω) :
     TauCeti.MemWkp (k - 1) (finrank ℝ E / k) W
       (fun x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E (D x) (O₀ x)⁻¹) μ :=
-  h.inv.memWkp_bilin ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E).flip
-    (Nat.sub_le k 1) hk hkd (fun h => absurd h (by omega))
-    (fun _ hV hVΩ => TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
-      (by simpa only [Nat.sub_add_cancel hk] using h.memWkp hV hVΩ)
-      (hD.mono (subset_closure.trans hVΩ))) hW hWΩ
+  MemWkpLoc.memWkp_bilin_inv_weakDeriv ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E).flip
+    hk hkd h hD hW hWΩ
 
 /-- **The right Maurer–Cartan form depends continuously on `O ∈ G^{k,d/k}`.** On a bounded
 Lipschitz domain, let `1 ≤ k < d`. If `O i → O₀` in `G^{k,d/k}(Ω)`, then the one-forms
@@ -113,16 +189,8 @@ theorem MemWkp.tendstoWkp_rightMaurerCartan (hΩ : (Ω : Set E).IsLipschitzDomai
     TauCeti.TendstoWkp (k - 1) (finrank ℝ E / k) Ω
       (fun i x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E (D i x) (O i x)⁻¹)
       (fun x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E (D₀ x) (O₀ x)⁻¹) l μ :=
-  tendstoWkp_bilin ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E).flip hΩ hb
-    (Nat.sub_le k 1) hk hkd (fun i => (hO i).inv) hO₀.inv (tendstoWkp_inv hO hO₀ h)
-    (fun h => absurd h (by omega))
-    (fun i => TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
-      (by simpa only [Nat.sub_add_cancel hk] using (hO i).memWkp) (hD i))
-    (TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
-      (by simpa only [Nat.sub_add_cancel hk] using hO₀.memWkp) hD₀)
-    (TauCeti.TendstoWkp.of_hasWeakFDerivOn
-      ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le)
-      (by simpa only [Nat.sub_add_cancel hk] using h) (.of_forall hD) hD₀)
+  MemWkp.tendstoWkp_bilin_inv_weakDeriv ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E).flip
+    hΩ hb hk hkd hO hO₀ h hD hD₀
 
 /-- **The right Maurer–Cartan form depends continuously on `O ∈ G^{k,d/k}_loc`.** Let
 `1 ≤ k < d`. If `O i → O₀` in `G^{k,d/k}_loc(Ω)`, then the one-forms `v ↦ O;v = (∂ᵥO) O⁻¹`
@@ -135,21 +203,8 @@ theorem MemWkpLoc.tendstoWkpLoc_rightMaurerCartan (hk : 1 ≤ k) (hkd : k < finr
     TauCeti.TendstoWkpLoc (k - 1) (finrank ℝ E / k) Ω
       (fun i x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E (D i x) (O i x)⁻¹)
       (fun x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E (D₀ x) (O₀ x)⁻¹) l μ :=
-  tendstoWkpLoc_bilin ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E).flip
-    (Nat.sub_le k 1) hk hkd (fun i => (hO i).inv) hO₀.inv (tendstoWkpLoc_inv hO hO₀ h)
-    (fun h => absurd h (by omega))
-    (fun i _ hW hWΩ => TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
-      (by simpa only [Nat.sub_add_cancel hk] using (hO i).memWkp hW hWΩ)
-      ((hD i).mono (subset_closure.trans hWΩ)))
-    (fun _ hW hWΩ => TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
-      (by simpa only [Nat.sub_add_cancel hk] using hO₀.memWkp hW hWΩ)
-      (hD₀.mono (subset_closure.trans hWΩ)))
-    (TauCeti.tendstoWkpLoc_iff.2 fun W hW hWΩ =>
-      TauCeti.TendstoWkp.of_hasWeakFDerivOn
-        ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le)
-        (by simpa only [Nat.sub_add_cancel hk] using h.tendstoWkp hW hWΩ)
-        (.of_forall fun i => (hD i).mono (subset_closure.trans hWΩ))
-        (hD₀.mono (subset_closure.trans hWΩ)))
+  MemWkpLoc.tendstoWkpLoc_bilin_inv_weakDeriv
+    ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E).flip hk hkd hO hO₀ h hD hD₀
 
 /-- **The left Maurer–Cartan form is of class `W^{k-1,d/k}`.** On a bounded Lipschitz domain, let
 `1 ≤ k < d` and let `O ∈ G^{k,d/k}(Ω)` have weak derivative `D`. Then the one-form
@@ -159,10 +214,8 @@ theorem MemWkp.memWkp_leftMaurerCartan (hΩ : (Ω : Set E).IsLipschitzDomain E')
     (h : G.MemWkp k (finrank ℝ E / k) Ω O₀ μ) {D} (hD : TauCeti.HasWeakFDerivOn μ Ω O₀ D) :
     TauCeti.MemWkp (k - 1) (finrank ℝ E / k) Ω
       (fun x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E (O₀ x)⁻¹ (D x)) μ :=
-  h.inv.memWkp_bilin ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E) hΩ hb
-    (Nat.sub_le k 1) hk hkd (fun h => absurd h (by omega))
-    (TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn (by simpa only [Nat.sub_add_cancel hk] using h.memWkp)
-      hD)
+  MemWkp.memWkp_bilin_inv_weakDeriv ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E)
+    hΩ hb hk hkd h hD
 
 /-- **The left Maurer–Cartan form is of class `W^{k-1,d/k}_loc`.** Let `1 ≤ k < d` and let
 `O ∈ G^{k,d/k}_loc(Ω)` have weak derivative `D`. Then the one-form `v ↦ O⁻¹ ∂ᵥO` is in
@@ -172,11 +225,8 @@ theorem MemWkpLoc.memWkp_leftMaurerCartan (hk : 1 ≤ k) (hkd : k < finrank ℝ 
     {W : Opens E} (hW : IsCompact (closure (W : Set E))) (hWΩ : closure (W : Set E) ⊆ Ω) :
     TauCeti.MemWkp (k - 1) (finrank ℝ E / k) W
       (fun x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E (O₀ x)⁻¹ (D x)) μ :=
-  h.inv.memWkp_bilin ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E)
-    (Nat.sub_le k 1) hk hkd (fun h => absurd h (by omega))
-    (fun _ hV hVΩ => TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
-      (by simpa only [Nat.sub_add_cancel hk] using h.memWkp hV hVΩ)
-      (hD.mono (subset_closure.trans hVΩ))) hW hWΩ
+  MemWkpLoc.memWkp_bilin_inv_weakDeriv ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E)
+    hk hkd h hD hW hWΩ
 
 /-- **The left Maurer–Cartan form depends continuously on `O ∈ G^{k,d/k}`.** On a bounded
 Lipschitz domain, let `1 ≤ k < d`. If `O i → O₀` in `G^{k,d/k}(Ω)`, then the one-forms
@@ -189,16 +239,8 @@ theorem MemWkp.tendstoWkp_leftMaurerCartan (hΩ : (Ω : Set E).IsLipschitzDomain
     TauCeti.TendstoWkp (k - 1) (finrank ℝ E / k) Ω
       (fun i x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E (O i x)⁻¹ (D i x))
       (fun x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E (O₀ x)⁻¹ (D₀ x)) l μ :=
-  tendstoWkp_bilin ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E) hΩ hb
-    (Nat.sub_le k 1) hk hkd (fun i => (hO i).inv) hO₀.inv (tendstoWkp_inv hO hO₀ h)
-    (fun h => absurd h (by omega))
-    (fun i => TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
-      (by simpa only [Nat.sub_add_cancel hk] using (hO i).memWkp) (hD i))
-    (TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
-      (by simpa only [Nat.sub_add_cancel hk] using hO₀.memWkp) hD₀)
-    (TauCeti.TendstoWkp.of_hasWeakFDerivOn
-      ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le)
-      (by simpa only [Nat.sub_add_cancel hk] using h) (.of_forall hD) hD₀)
+  MemWkp.tendstoWkp_bilin_inv_weakDeriv ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E)
+    hΩ hb hk hkd hO hO₀ h hD hD₀
 
 /-- **The left Maurer–Cartan form depends continuously on `O ∈ G^{k,d/k}_loc`.** Let
 `1 ≤ k < d`. If `O i → O₀` in `G^{k,d/k}_loc(Ω)`, then the one-forms `v ↦ O⁻¹ ∂ᵥO`
@@ -211,21 +253,8 @@ theorem MemWkpLoc.tendstoWkpLoc_leftMaurerCartan (hk : 1 ≤ k) (hkd : k < finra
     TauCeti.TendstoWkpLoc (k - 1) (finrank ℝ E / k) Ω
       (fun i x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E (O i x)⁻¹ (D i x))
       (fun x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E (O₀ x)⁻¹ (D₀ x)) l μ :=
-  tendstoWkpLoc_bilin ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E)
-    (Nat.sub_le k 1) hk hkd (fun i => (hO i).inv) hO₀.inv (tendstoWkpLoc_inv hO hO₀ h)
-    (fun h => absurd h (by omega))
-    (fun i _ hW hWΩ => TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
-      (by simpa only [Nat.sub_add_cancel hk] using (hO i).memWkp hW hWΩ)
-      ((hD i).mono (subset_closure.trans hWΩ)))
-    (fun _ hW hWΩ => TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
-      (by simpa only [Nat.sub_add_cancel hk] using hO₀.memWkp hW hWΩ)
-      (hD₀.mono (subset_closure.trans hWΩ)))
-    (TauCeti.tendstoWkpLoc_iff.2 fun W hW hWΩ =>
-      TauCeti.TendstoWkp.of_hasWeakFDerivOn
-        ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le)
-        (by simpa only [Nat.sub_add_cancel hk] using h.tendstoWkp hW hWΩ)
-        (.of_forall fun i => (hD i).mono (subset_closure.trans hWΩ))
-        (hD₀.mono (subset_closure.trans hWΩ)))
+  MemWkpLoc.tendstoWkpLoc_bilin_inv_weakDeriv
+    ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E) hk hkd hO hO₀ h hD hD₀
 
 /-- **The right Maurer–Cartan form is `𝔤`-valued.** Let `1 ≤ k ≤ d` and let `O ∈ G^{k,d/k}_loc(Ω)`
 have weak derivative `D`. For almost every `x ∈ Ω`, the matrices `O;v = (D x v) (O x)⁻¹` lie in the
@@ -236,22 +265,14 @@ theorem MemWkpLoc.ae_rightMaurerCartan_mem_matrixLieAlgebra_of_critical (hk : 1 
     ∀ᵐ x ∂μ.restrict Ω, ∀ v, D x v * (O₀ x)⁻¹ ∈ G.matrixLieAlgebra :=
   (h.critical_of_le le_rfl hk hkd).ae_rightMaurerCartan_mem_matrixLieAlgebra (by simp) hD
 
-/-- **The left Maurer–Cartan form is `𝔤`-valued.** Let `1 ≤ k ≤ d`, `2 ≤ d`, and let
-`O ∈ G^{k,d/k}_loc(Ω)` have weak derivative `D`. For almost every `x ∈ Ω`, the matrices
-`(O x)⁻¹ (D x v)` lie in the Lie algebra of `G`. -/
-theorem MemWkpLoc.ae_leftMaurerCartan_mem_matrixLieAlgebra_of_critical (hd : 2 ≤ finrank ℝ E)
-    (hk : 1 ≤ k) (hkd : k ≤ finrank ℝ E) (h : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀ μ) {D}
+/-- **The left Maurer–Cartan form is `𝔤`-valued.** Let `1 ≤ k ≤ d` and let `O ∈ G^{k,d/k}_loc(Ω)`
+have weak derivative `D`. For almost every `x ∈ Ω`, the matrices `(O x)⁻¹ (D x v)` lie in the Lie
+algebra of `G`. -/
+theorem MemWkpLoc.ae_leftMaurerCartan_mem_matrixLieAlgebra_of_critical (hk : 1 ≤ k)
+    (hkd : k ≤ finrank ℝ E) (h : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀ μ) {D}
     (hD : TauCeti.HasWeakFDerivOn μ Ω O₀ D) :
-    ∀ᵐ x ∂μ.restrict Ω, ∀ v, (O₀ x)⁻¹ * D x v ∈ G.matrixLieAlgebra := by
-  have h1 := h.critical_of_le le_rfl hk hkd
-  -- `-O⁻¹ ∂ᵥO` is the right Maurer–Cartan form of `O⁻¹`.
-  filter_upwards [h1.inv.ae_rightMaurerCartan_mem_matrixLieAlgebra (by simp)
-    (h1.hasWeakFDerivOn_inv (ENNReal.one_lt_natCast_div_natCast_iff.2 hd) hD), h.ae_mem]
-    with x hx hOx v
-  have hdet := isUnit_det_of_mem_image_coe_matrix hOx
-  simpa only [Pi.inv_apply, neg_apply, comp_apply, mulLeftRight_apply, Matrix.neg_mul, neg_mem_iff,
-    Matrix.mul_assoc, Matrix.nonsing_inv_nonsing_inv _ hdet, Matrix.nonsing_inv_mul _ hdet,
-    Matrix.mul_one] using hx v
+    ∀ᵐ x ∂μ.restrict Ω, ∀ v, (O₀ x)⁻¹ * D x v ∈ G.matrixLieAlgebra :=
+  (h.critical_of_le le_rfl hk hkd).ae_leftMaurerCartan_mem_matrixLieAlgebra (by simp) hD
 
 /-! ### The adjoint action -/
 
@@ -405,23 +426,11 @@ theorem MemWkpLoc.ae_weakDeriv_conj_of_critical (hk : 1 ≤ k) (hkd : k < finran
   have hBt : TauCeti.MemLpLoc (finrank ℝ E / (k - 1 : ℕ)) Ω B₀ μ := by
     obtain rfl | hk1 := hk.eq_or_lt
     · simpa [ENNReal.div_zero (Nat.cast_ne_zero.2 (by omega : finrank ℝ E ≠ 0))] using hB₀ rfl
-    · have hd : (0 : ℝ) < finrank ℝ E := by exact_mod_cast (by omega : 0 < finrank ℝ E)
-      have hcoe {i : ℕ} (hi : i ≠ 0) :
-          (finrank ℝ E : ℝ≥0∞) / i = ((finrank ℝ E / i : ℝ≥0) : ℝ≥0∞) := by
-        rw [ENNReal.coe_div (by exact_mod_cast hi), ENNReal.coe_natCast, ENNReal.coe_natCast]
-      rw [hcoe (by omega)] at hB hr ⊢
-      refine hB.memLpLoc_of_inv_sub_inv_le (by exact_mod_cast hr.le) ?_ (le_of_eq ?_)
-      · gcongr
-        · exact_mod_cast (by omega : 0 < k - 1)
-        · omega
-      · simp only [NNReal.coe_div, NNReal.coe_natCast, Nat.cast_sub hk, Nat.cast_one]
-        field_simp
-        ring
-  have hinv (i : ℕ) : ((finrank ℝ E : ℝ≥0∞) / i)⁻¹ = i / finrank ℝ E :=
-    ENNReal.inv_div (.inl (by simp)) (.inr (by exact_mod_cast (by omega : finrank ℝ E ≠ 0)))
+    · exact hB.memLpLoc_finrank_div_sub_one hk1 hkd.le
   have : ENNReal.HolderTriple ((finrank ℝ E : ℝ≥0∞) / (1 : ℕ)) (finrank ℝ E / (k - 1 : ℕ))
-      (finrank ℝ E / k) := ⟨by
-    rw [hinv, hinv, hinv, ← ENNReal.add_div, ← Nat.cast_add, Nat.add_sub_cancel' hk]⟩
+      (finrank ℝ E / k) := by
+    simpa only [Nat.add_sub_cancel' hk] using
+      ENNReal.HolderTriple.natCast_div (by omega : finrank ℝ E ≠ 0) 1 (k - 1)
   exact h1.ae_weakDeriv_conj_of_holderTriple hr hB hBt hD hDB hD'
 
 end Conj

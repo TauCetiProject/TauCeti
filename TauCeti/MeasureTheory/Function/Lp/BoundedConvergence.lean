@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Holder
+import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
@@ -88,8 +89,8 @@ variable {α ι : Type*} [MeasurableSpace α] {μ : Measure α} {l : Filter ι} 
 
 /-- **Bounded convergence in `L^q`.** The functions `f i` and `f₀` lie in `L^q`, the `f i` are
 eventually bounded in `L^q`, and `f i → f₀` in `Lʳ` for every finite `r` with `1 ≤ r ≤ q`. For
-finite `q` the last condition includes convergence in `L^q`; for `q = ∞` convergence in `L^∞` is not
-required. -/
+finite `q ≥ 1` the last condition includes convergence in `L^q`; for `q = ∞` convergence in `L^∞` is
+not required, and for `q < 1` the condition is vacuous. -/
 structure BoundedTendstoLp (q : ℝ≥0∞) (f : ι → α → E) (f₀ : α → E) (l : Filter ι)
     (μ : Measure α) : Prop where
   /-- Every member of the family is in `L^q`. -/
@@ -123,16 +124,6 @@ section Finite
 
 variable [IsFiniteMeasure μ]
 
-/-- On a finite measure space, a family that tends to `0` in `L^q` tends to `0` in `Lᵖ` for every
-`p ≤ q`. -/
-theorem tendsto_eLpNorm_zero_of_exponent_le {h : ι → α → E} (hpq : p ≤ q)
-    (hh : Tendsto (fun i ↦ eLpNorm (h i) q μ) l (𝓝 0)) :
-    Tendsto (fun i ↦ eLpNorm (h i) p μ) l (𝓝 0) := by
-  obtain ⟨c, hc⟩ := exists_eLpNorm_le_mul_eLpNorm_of_le (E := E) (μ := μ) hpq
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (by simpa using ENNReal.Tendsto.const_mul (a := (c : ℝ≥0∞)) hh (.inr ENNReal.coe_ne_top))
-    (fun _ ↦ zero_le) fun i ↦ hc (h i)
-
 /-- On a finite measure space, bounded convergence in `L^q` implies bounded convergence in `Lᵖ` for
 every `p ≤ q`. -/
 theorem BoundedTendstoLp.mono_exponent {f : ι → α → E} {f₀ : α → E}
@@ -163,24 +154,30 @@ theorem boundedTendstoLp_of_tendsto (hq : 1 ≤ q) {f : ι → α → E} {f₀ :
 /-- On a finite measure space, a family of functions in `L^∞` that is eventually bounded in `L^∞`
 and converges in `Lʳ` for one exponent `r ≥ 1` converges boundedly in `L^∞`, that is, it converges
 in every finite `L^s`. -/
-theorem boundedTendstoLp_top_of_tendsto [NormedSpace ℝ E] (hr : 1 ≤ r) {f : ι → α → E} {f₀ : α → E}
+theorem boundedTendstoLp_top_of_tendsto (hr : 1 ≤ r) {f : ι → α → E} {f₀ : α → E}
     (hf : ∀ i, MemLp (f i) ∞ μ) (hf₀ : MemLp f₀ ∞ μ)
     (hbd : ∃ C ≠ ∞, ∀ᶠ i in l, eLpNorm (f i) ∞ μ ≤ C)
     (h : Tendsto (fun i ↦ eLpNorm (f i - f₀) r μ) l (𝓝 0)) : BoundedTendstoLp ∞ f f₀ l μ where
   memLp := hf
   memLp_lim := hf₀
   exists_eLpNorm_le := hbd
-  tendsto s _ _ hs := by
+  tendsto s hs1 _ hs := by
     obtain ⟨C, hC, hfC⟩ := hbd
-    have h1 := tendsto_eLpNorm_zero_of_exponent_le hr h
-    simpa [Pi.sub_def] using (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] E →L[ℝ] E).flip
-      |>.tendsto_eLpNorm_bilin_of_eLpNorm_top_le hs (h := fun i ↦ f i - f₀) (g := fun _ ↦ (1 : ℝ))
-        (C := C + eLpNorm f₀ ∞ μ) (by simpa [hC] using hf₀.eLpNorm_ne_top)
-        (hfC.mono fun i hi ↦ (eLpNorm_sub_le le_top).trans (by gcongr)) h1 (memLp_const 1)
+    have hs0 : s ≠ 0 := (one_pos.trans_le hs1).ne'
+    -- Interpolate between the bound in `L^∞` and the convergence in `L¹`.
+    refine tendsto_eLpNorm_of_eventually_le_of_tendsto_eLpNorm (p₀ := ∞) (p₁ := 1)
+      (θ := s⁻¹.toReal) (C := C + eLpNorm f₀ ∞ μ)
+      ⟨ENNReal.toReal_pos (by simpa using hs) (by simpa using hs0), ?_⟩ ?_
+      (by simpa [hC] using hf₀.eLpNorm_ne_top)
+      (hfC.mono fun i hi ↦ (eLpNorm_sub_le le_top).trans (by gcongr))
+      (tendsto_eLpNorm_zero_of_exponent_le hr h)
+    · simpa using ENNReal.toReal_mono ENNReal.one_ne_top (ENNReal.inv_le_one.2 hs1)
+    · rw [ENNReal.ofReal_toReal (ENNReal.inv_ne_top.2 hs0)]
+      simp
 
 end Finite
 
-/-- Bounded convergence is compatible with addition. -/
+/-- Bounded convergence in `L^q`, `q ≥ 1`, is compatible with addition. -/
 theorem BoundedTendstoLp.add (hq : 1 ≤ q) {f g : ι → α → E} {f₀ g₀ : α → E}
     (hf : BoundedTendstoLp q f f₀ l μ) (hg : BoundedTendstoLp q g g₀ l μ) :
     BoundedTendstoLp q (fun i ↦ f i + g i) (f₀ + g₀) l μ where

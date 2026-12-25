@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.GraphStep.Convergence
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.MeasureTheory.Function.Lp.BoundedConvergence
+import TauCeti.Analysis.Sobolev.GraphStep.Derivative
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Basic
 import TauCeti.Analysis.Sobolev.LipschitzDomain.VectorSobolevEmbedding
 import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Holder
@@ -21,7 +22,7 @@ Let `Ω` be a bounded Lipschitz domain in dimension `d`. The spaces `W^{n, d/(n+
 integer `a` have the same scaling, and the derivatives of order `j ≤ n` of their elements lie in
 `L^{d/(j+a)}(Ω)` by the Sobolev embedding, except that for `a = 0` the function itself need not be
 bounded. This file shows that these spaces multiply as Hölder's inequality suggests: for
-`m ≤ n₁, n₂` and `m + a + b < d`, a bilinear map sends
+`m ≤ n₁, n₂` with `n₁ + a ≤ d`, `n₂ + b ≤ d` and `1 ≤ m + a + b < d`, a bilinear map sends
 
 `W^{n₁, d/(n₁+a)}(Ω) × W^{n₂, d/(n₂+b)}(Ω)` to `W^{m, d/(m+a+b)}(Ω)`,
 
@@ -43,7 +44,8 @@ one.
 * `TauCeti.TendstoWkpLoc.bilin_of_critical`, `TauCeti.memWkp_bilin_of_critical_of_forall`: products
   in the local spaces of an arbitrary open set.
 * `TauCeti.TendstoWkp.critical_of_le`, `TauCeti.MemWkp.critical_of_le`: the embeddings
-  `W^{n, d/(n+a)} ⊆ W^{m, d/(m+a)}`, `m ≤ n`.
+  `W^{n, d/(n+a)} ⊆ W^{m, d/(m+a)}` on a bounded Lipschitz domain, for `m ≤ n`, `1 ≤ m + a` and
+  `n + a ≤ d`, for bounded functions if `a = 0`.
 
 ## References
 
@@ -65,22 +67,6 @@ variable {E E' F G H ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E
   [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
   [NormedAddCommGroup H] [NormedSpace ℝ H]
   {Ω : Opens E} {μ : Measure E} {l : Filter ι} {m n n₁ n₂ a b : ℕ}
-
-/-! ### Exponents -/
-
-private theorem natCast_div_anti {d : ℕ} (hab : a ≤ b) : (d : ℝ≥0∞) / b ≤ d / a := by gcongr
-
-private theorem natCast_div_ne_top {d : ℕ} (ha : a ≠ 0) : (d : ℝ≥0∞) / a ≠ ∞ :=
-  ENNReal.div_ne_top (by simp) (by exact_mod_cast ha)
-
-/-- The exponents `d / a`, `d / b` and `d / (a + b)` form a Hölder triple. For `a = 0` or `b = 0`
-the corresponding exponent is `∞`. -/
-private theorem holderTriple_natCast_div {d : ℕ} (hd : d ≠ 0) (a b : ℕ) :
-    ENNReal.HolderTriple ((d : ℝ≥0∞) / a) (d / b) (d / (a + b : ℕ)) := by
-  have h (c : ℕ) : ((c : ℝ≥0∞) / d)⁻¹ = d / c :=
-    ENNReal.inv_div (.inl (by simp)) (.inl (by exact_mod_cast hd))
-  simpa only [inv_one, mul_one, h, Nat.add_sub_cancel_left] using
-    ENNReal.HolderTriple.natCast_mul_inv_div_of_le (p := 1) (k := d) (Nat.le_add_right a b)
 
 /-! ### The scale of derivatives -/
 
@@ -161,12 +147,13 @@ private theorem hasWeakLineDerivOn_bilin [μ.IsAddHaarMeasure] [CompleteSpace H]
     ⟨(ENNReal.one_le_natCast_div_natCast_iff hd).2 (by omega)⟩
   have : Fact ((1 : ℝ≥0∞) ≤ finrank ℝ E / (b + 1 : ℕ)) :=
     ⟨(ENNReal.one_le_natCast_div_natCast_iff hd).2 (by omega)⟩
-  have hf' := hfa.mono_exponent (natCast_div_anti (le_max_left a 1))
-  have hg' := hgb.mono_exponent (natCast_div_anti (le_max_left b 1))
+  have hne {c : ℕ} (hc : c ≠ 0) := ENNReal.natCast_div_natCast_ne_top (d := finrank ℝ E) hc
+  have hf' := hfa.mono_exponent (ENNReal.div_le_div_left (Nat.cast_le.2 (le_max_left a 1)) _)
+  have hg' := hgb.mono_exponent (ENNReal.div_le_div_left (Nat.cast_le.2 (le_max_left b 1)) _)
   exact hf.bilin_of_memLp B (p := finrank ℝ E / (max a 1 : ℕ)) (p' := finrank ℝ E / (a + 1 : ℕ))
     (q := finrank ℝ E / (max b 1 : ℕ)) (q' := finrank ℝ E / (b + 1 : ℕ))
-    (natCast_div_ne_top (by omega)) (natCast_div_ne_top (by omega)) (natCast_div_ne_top (by omega))
-    (natCast_div_ne_top (by omega)) (hpq (by omega)) (hpq (by omega)) (hpq (by omega)) hg
+    (hne (by omega)) (hne (by omega)) (hne (by omega)) (hne (by omega))
+    (hpq (by omega)) (hpq (by omega)) (hpq (by omega)) hg
     (fun K _ hKΩ => hf'.mono_measure (Measure.restrict_mono_set μ hKΩ))
     (fun K _ hKΩ => hDa.mono_measure (Measure.restrict_mono_set μ hKΩ))
     (fun K _ hKΩ => hg'.mono_measure (Measure.restrict_mono_set μ hKΩ))
@@ -181,10 +168,10 @@ private theorem TendstoScale.bilin [μ.IsAddHaarMeasure] [CompleteSpace H]
   have hd : finrank ℝ E ≠ 0 := by omega
   induction m generalizing a b f f₀ g g₀ with
   | zero =>
-    have := holderTriple_natCast_div hd a b
+    have := ENNReal.HolderTriple.natCast_div hd a b
     exact BoundedTendstoLp.bilin B ((ENNReal.one_le_natCast_div_natCast_iff hd).2 (by omega)) hf hg
   | succ m ih =>
-    have := holderTriple_natCast_div hd a b
+    have := ENNReal.HolderTriple.natCast_div hd a b
     refine ⟨BoundedTendstoLp.bilin B
       ((ENNReal.one_le_natCast_div_natCast_iff hd).2 (by omega)) hf.1 hg.1, fun e => ?_⟩
     obtain ⟨D, D₀, hD, hD₀, hDm⟩ := hf.2 e
@@ -210,9 +197,10 @@ private theorem TendstoScale.tendstoWkp [CompleteSpace F]
       TendstoWkp m (finrank ℝ E / (m + a : ℕ)) Ω u u₀ l μ := by
   have hd : finrank ℝ E ≠ 0 := by omega
   have h1 := (ENNReal.one_le_natCast_div_natCast_iff hd).2 hmad
-  have hle : (finrank ℝ E : ℝ≥0∞) / (m + a : ℕ) ≤ finrank ℝ E / a := natCast_div_anti (by omega)
+  have hle : (finrank ℝ E : ℝ≥0∞) / (m + a : ℕ) ≤ finrank ℝ E / a :=
+    ENNReal.div_le_div_left (Nat.cast_le.2 (by omega)) _
   have hb := h.boundedTendstoLp.mono_exponent hle
-  have htend := hb.tendsto _ h1 le_rfl (natCast_div_ne_top (by omega))
+  have htend := hb.tendsto _ h1 le_rfl (ENNReal.natCast_div_natCast_ne_top (by omega))
   induction m generalizing a u u₀ with
   | zero =>
     have key {w : E → F} (hw : MemLp w (finrank ℝ E / (0 + a : ℕ)) (μ.restrict Ω)) (v : Fin 0 → E) :
@@ -235,10 +223,10 @@ private theorem TendstoScale.tendstoWkp [CompleteSpace F]
           TendstoWkp m (finrank ℝ E / (m + 1 + a : ℕ)) Ω D D₀ l μ := by
       obtain ⟨D, D₀, hD, hD₀, hDm⟩ := h.2 e
       have hle' : (finrank ℝ E : ℝ≥0∞) / (m + (a + 1) : ℕ) ≤ finrank ℝ E / (a + 1 : ℕ) :=
-        natCast_div_anti (by omega)
+        ENNReal.div_le_div_left (Nat.cast_le.2 (by omega)) _
       have hb' := hDm.boundedTendstoLp.mono_exponent hle'
       have := ih (by omega) (by omega) hDm (by rwa [hnat]) hle' hb'
-        (hb'.tendsto _ (by rwa [hnat]) le_rfl (natCast_div_ne_top (by omega)))
+        (hb'.tendsto _ (by rwa [hnat]) le_rfl (ENNReal.natCast_div_natCast_ne_top (by omega)))
       rw [hnat] at this
       exact ⟨D, D₀, hD, hD₀, this⟩
     refine ⟨fun i => memWkp_succ_iff_forall_hasWeakLineDerivOn.2 ⟨hb.memLp i, fun e => ?_⟩,
@@ -248,6 +236,47 @@ private theorem TendstoScale.tendstoWkp [CompleteSpace F]
     · exact ⟨D i, hD i, hDi i⟩
     · exact ⟨D₀, hD₀, hD₀m⟩
     · exact ⟨D, D₀, .of_forall hD, hD₀, hDt⟩
+
+/-- The Sobolev inequality in the scale: for `1 ≤ a < d`, bounded convergence in `L^{d/(a+1)}` of
+functions and of their derivatives along a basis implies bounded convergence of the functions in
+`L^{d/a}`. -/
+private theorem boundedTendstoLp_of_hasWeakLineDerivOn_basis [μ.IsAddHaarMeasure]
+    [FiniteDimensional ℝ F] (hΩ : (Ω : Set E).IsLipschitzDomain E') (hb : IsBounded (Ω : Set E))
+    (ha : a ≠ 0) (had : a + 1 ≤ finrank ℝ E) {f : ι → E → F} {f₀ : E → F}
+    {D : Fin (finrank ℝ E) → ι → E → F} {D₀ : Fin (finrank ℝ E) → E → F}
+    (hf : BoundedTendstoLp (finrank ℝ E / (a + 1 : ℕ)) f f₀ l (μ.restrict Ω))
+    (hD : ∀ j, BoundedTendstoLp (finrank ℝ E / (a + 1 : ℕ)) (D j) (D₀ j) l (μ.restrict Ω))
+    (hfD : ∀ j i, HasWeakLineDerivOn μ Ω (f i) (D j i) (finBasis ℝ E j))
+    (hfD₀ : ∀ j, HasWeakLineDerivOn μ Ω f₀ (D₀ j) (finBasis ℝ E j)) :
+    BoundedTendstoLp (finrank ℝ E / a) f f₀ l (μ.restrict Ω) := by
+  have : IsFiniteMeasure (μ.restrict (Ω : Set E)) := isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  have hd : finrank ℝ E ≠ 0 := by omega
+  have h1 := (ENNReal.one_le_natCast_div_natCast_iff (a := a + 1) hd).2 had
+  have hexp : ((finrank ℝ E : ℝ≥0∞) / a)⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ =
+      ((finrank ℝ E : ℝ≥0∞) / (a + 1 : ℕ))⁻¹ := by
+    simpa using (ENNReal.HolderTriple.natCast_div hd a 1).inv_add_inv_eq_inv
+  obtain ⟨C, hC⟩ := exists_eLpNorm_le_of_hasWeakLineDerivOn_basis (F := F) (μ := μ) h1
+    (ENNReal.natCast_div_natCast_ne_top ha) hexp hΩ hb (finBasis ℝ E)
+  have hmem {w : E → F} {w' : Fin (finrank ℝ E) → E → F}
+      (hw : MemLp w (finrank ℝ E / (a + 1 : ℕ)) (μ.restrict Ω))
+      (hw' : ∀ j, MemLp (w' j) (finrank ℝ E / (a + 1 : ℕ)) (μ.restrict Ω))
+      (hww' : ∀ j, HasWeakLineDerivOn μ Ω w (w' j) (finBasis ℝ E j)) :
+      MemLp w (finrank ℝ E / a) (μ.restrict Ω) :=
+    memLp_iff_eLpNorm_of_isFiniteMeasure.2 <| (hC hw hw' hww').trans_lt <|
+      ENNReal.mul_lt_top ENNReal.coe_lt_top <| ENNReal.add_lt_top.2
+        ⟨hw.eLpNorm_lt_top, ENNReal.sum_lt_top.2 fun j _ => (hw' j).eLpNorm_lt_top⟩
+  refine boundedTendstoLp_of_tendsto ((ENNReal.one_le_natCast_div_natCast_iff hd).2 (by omega))
+    (fun i => hmem (hf.memLp i) (fun j => (hD j).memLp i) fun j => hfD j i)
+    (hmem hf.memLp_lim (fun j => (hD j).memLp_lim) hfD₀) ?_
+  have hne : (finrank ℝ E : ℝ≥0∞) / (a + 1 : ℕ) ≠ ∞ :=
+    ENNReal.natCast_div_natCast_ne_top (by omega)
+  have hlim := ENNReal.Tendsto.const_mul (a := (C : ℝ≥0∞)) ((hf.tendsto _ h1 le_rfl hne).add
+    (tendsto_finsetSum Finset.univ fun j _ => (hD j).tendsto _ h1 le_rfl hne))
+    (.inr ENNReal.coe_ne_top)
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa only [Finset.sum_const_zero, add_zero, mul_zero] using hlim)
+    (fun _ => zero_le) fun i => hC ((hf.memLp i).sub hf.memLp_lim)
+      (fun j => ((hD j).memLp i).sub (hD j).memLp_lim) fun j => (hfD j i).sub (hfD₀ j)
 
 /-- The iterated Sobolev embedding: convergence in `W^{n, d/(n+a)}` on a bounded Lipschitz domain is
 convergence in the scale. For `a = 0` bounded convergence of the functions is an assumption. -/
@@ -290,34 +319,8 @@ private theorem tendstoScale_of_tendstoWkp [μ.IsAddHaarMeasure] [FiniteDimensio
     have hfa := (ih (by omega) (by simp) (fun i => (hf i).of_le n.le_succ) (hf₀.of_le n.le_succ)
       (h.of_le n.le_succ)).boundedTendstoLp
     choose D D₀ hDw hD₀w hDs using fun j => hD (finBasis ℝ E j)
-    have h1 := (ENNReal.one_le_natCast_div_natCast_iff (a := a + 1) hd).2 (by omega)
-    have hexp : ((finrank ℝ E : ℝ≥0∞) / a)⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ =
-        ((finrank ℝ E : ℝ≥0∞) / (a + 1 : ℕ))⁻¹ := by
-      rw [ENNReal.inv_div (by simp) (by simp [ha.ne']), ENNReal.inv_div (by simp) (by simp),
-        ← one_div (finrank ℝ E : ℝ≥0∞), ← ENNReal.add_div, Nat.cast_succ]
-    obtain ⟨C, hC⟩ := exists_eLpNorm_le_of_hasWeakLineDerivOn_basis (F := F) (μ := μ) h1
-      (natCast_div_ne_top ha.ne') hexp hΩ hb (finBasis ℝ E)
-    have hmem {w : E → F} {w' : Fin (finrank ℝ E) → E → F}
-        (hw : MemLp w (finrank ℝ E / (a + 1 : ℕ)) (μ.restrict Ω))
-        (hw' : ∀ j, MemLp (w' j) (finrank ℝ E / (a + 1 : ℕ)) (μ.restrict Ω))
-        (hww' : ∀ j, HasWeakLineDerivOn μ Ω w (w' j) (finBasis ℝ E j)) :
-        MemLp w (finrank ℝ E / a) (μ.restrict Ω) := by
-      exact memLp_iff_eLpNorm_of_isFiniteMeasure.2 <| (hC hw hw' hww').trans_lt <|
-        ENNReal.mul_lt_top ENNReal.coe_lt_top <| ENNReal.add_lt_top.2
-          ⟨hw.eLpNorm_lt_top, ENNReal.sum_lt_top.2 fun j _ => (hw' j).eLpNorm_lt_top⟩
-    refine boundedTendstoLp_of_tendsto ((ENNReal.one_le_natCast_div_natCast_iff hd).2 (by omega))
-      (fun i => hmem (hfa.memLp i) (fun j => (hDs j).boundedTendstoLp.memLp i) fun j => hDw j i)
-      (hmem hfa.memLp_lim (fun j => (hDs j).boundedTendstoLp.memLp_lim) hD₀w) ?_
-    have hne : (finrank ℝ E : ℝ≥0∞) / (a + 1 : ℕ) ≠ ∞ := natCast_div_ne_top (by omega)
-    have hlim := ENNReal.Tendsto.const_mul (a := (C : ℝ≥0∞)) ((hfa.tendsto _ h1 le_rfl hne).add
-      (tendsto_finsetSum Finset.univ fun j _ =>
-        (hDs j).boundedTendstoLp.tendsto _ h1 le_rfl hne)) (.inr ENNReal.coe_ne_top)
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (by simpa only [Finset.sum_const_zero, add_zero, mul_zero] using hlim)
-      (fun _ => zero_le) fun i => ?_
-    exact hC ((hfa.memLp i).sub hfa.memLp_lim)
-      (fun j => ((hDs j).boundedTendstoLp.memLp i).sub (hDs j).boundedTendstoLp.memLp_lim)
-      fun j => (hDw j i).sub (hD₀w j)
+    exact boundedTendstoLp_of_hasWeakLineDerivOn_basis hΩ hb ha.ne' (by omega) hfa
+      (fun j => (hDs j).boundedTendstoLp) hDw hD₀w
 
 /-! ### Products on bounded Lipschitz domains -/
 
@@ -350,10 +353,10 @@ private theorem bilin_of_critical (B : F →L[ℝ] G →L[ℝ] H)
   exact key.2
 
 /-- **Continuity of critical products.** Let `Ω` be a bounded Lipschitz domain in dimension `d`, let
-`m ≤ n₁, n₂` and `1 ≤ m + a + b < d`, and let `B` be bilinear. If `f i → f₀` in
-`W^{n₁, d/(n₁+a)}(Ω)` and `g i → g₀` in `W^{n₂, d/(n₂+b)}(Ω)`, then `B (f i, g i) → B (f₀, g₀)` in
-`W^{m, d/(m+a+b)}(Ω)`. If `a = 0`, the `f i` are moreover assumed to converge boundedly in `L^∞`,
-and likewise for `b = 0` and the `g i`. -/
+`m ≤ n₁, n₂` with `n₁ + a ≤ d`, `n₂ + b ≤ d` and `1 ≤ m + a + b < d`, and let `B` be bilinear. If
+`f i → f₀` in `W^{n₁, d/(n₁+a)}(Ω)` and `g i → g₀` in `W^{n₂, d/(n₂+b)}(Ω)`, then
+`B (f i, g i) → B (f₀, g₀)` in `W^{m, d/(m+a+b)}(Ω)`. If `a = 0`, the `f i` are moreover assumed to
+converge boundedly in `L^∞`, and likewise for `b = 0` and the `g i`. -/
 theorem TendstoWkp.bilin_of_critical (B : F →L[ℝ] G →L[ℝ] H)
     (hΩ : (Ω : Set E).IsLipschitzDomain E') (hb : IsBounded (Ω : Set E))
     (hmn₁ : m ≤ n₁) (hmn₂ : m ≤ n₂) (ha : n₁ + a ≤ finrank ℝ E) (hb' : n₂ + b ≤ finrank ℝ E)
@@ -371,10 +374,10 @@ theorem TendstoWkp.bilin_of_critical (B : F →L[ℝ] G →L[ℝ] H)
       (fun x => B (f₀ x) (g₀ x)) l μ :=
   (TauCeti.bilin_of_critical B hΩ hb hmn₁ hmn₂ ha hb' hm hmd hf0 hg0 hf hf₀ hg hg₀ hft hgt).2
 
-/-- **Critical products.** Let `Ω` be a bounded Lipschitz domain in dimension `d`, let
-`m ≤ n₁, n₂` and `1 ≤ m + a + b < d`, and let `B` be bilinear. If `f ∈ W^{n₁, d/(n₁+a)}(Ω)` and
-`g ∈ W^{n₂, d/(n₂+b)}(Ω)`, then `B (f, g) ∈ W^{m, d/(m+a+b)}(Ω)`, provided that `f` is bounded if
-`a = 0` and `g` is bounded if `b = 0`. -/
+/-- **Critical products.** Let `Ω` be a bounded Lipschitz domain in dimension `d`, let `m ≤ n₁, n₂`
+with `n₁ + a ≤ d`, `n₂ + b ≤ d` and `1 ≤ m + a + b < d`, and let `B` be bilinear. If
+`f ∈ W^{n₁, d/(n₁+a)}(Ω)` and `g ∈ W^{n₂, d/(n₂+b)}(Ω)`, then `B (f, g) ∈ W^{m, d/(m+a+b)}(Ω)`,
+provided that `f` is bounded if `a = 0` and `g` is bounded if `b = 0`. -/
 theorem MemWkp.bilin_of_critical (B : F →L[ℝ] G →L[ℝ] H)
     (hΩ : (Ω : Set E).IsLipschitzDomain E') (hb : IsBounded (Ω : Set E))
     (hmn₁ : m ≤ n₁) (hmn₂ : m ≤ n₂) (ha : n₁ + a ≤ finrank ℝ E) (hb' : n₂ + b ≤ finrank ℝ E)
@@ -422,13 +425,24 @@ end Product
 
 section Local
 
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- Every point of an open set `Ω` lies in a bounded Lipschitz domain, namely a ball, with compact
+closure in `Ω`. -/
+private theorem exists_isLipschitzDomain_mem {ν : E} (hν : ‖ν‖ = 1) {x : E} (hx : x ∈ Ω) :
+    ∃ V : Opens E, x ∈ V ∧ (V : Set E).IsLipschitzDomain (ℝ ∙ ν)ᗮ ∧ IsBounded (V : Set E) ∧
+      IsCompact (closure (V : Set E)) ∧ closure (V : Set E) ⊆ Ω := by
+  obtain ⟨r, hr, hrΩ⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (Ω.isOpen.mem_nhds hx)
+  exact ⟨⟨Metric.ball x r, Metric.isOpen_ball⟩, Metric.mem_ball_self hr,
+    isLipschitzDomain_ball x r hν, Metric.isBounded_ball, Metric.isBounded_ball.isCompact_closure,
+    Metric.closure_ball_subset_closedBall.trans hrΩ⟩
+
 variable [μ.IsAddHaarMeasure] [FiniteDimensional ℝ F] [FiniteDimensional ℝ G] [CompleteSpace H]
 
-/-- **Critical products, locally.** Let `Ω` be an open set in dimension `d`, `m ≤ n₁, n₂` and
-`1 ≤ m + a + b < d`, and let `B` be bilinear. If `f` lies in `W^{n₁, d/(n₁+a)}` and `g` in
-`W^{n₂, d/(n₂+b)}` on every open `W` with compact closure in `Ω`, then `B (f, g)` lies in
-`W^{m, d/(m+a+b)}` on every such `W`, provided that `f` is locally bounded if `a = 0` and `g` is
-locally bounded if `b = 0`. -/
+/-- **Critical products, locally.** Let `Ω` be an open set in dimension `d`, let `m ≤ n₁, n₂` with
+`n₁ + a ≤ d`, `n₂ + b ≤ d` and `1 ≤ m + a + b < d`, and let `B` be bilinear. If `f` lies in
+`W^{n₁, d/(n₁+a)}` and `g` in `W^{n₂, d/(n₂+b)}` on every open `W` with compact closure in `Ω`, then
+`B (f, g)` lies in `W^{m, d/(m+a+b)}` on every such `W`, provided that `f` is locally bounded if
+`a = 0` and `g` is locally bounded if `b = 0`. -/
 theorem memWkp_bilin_of_critical_of_forall (B : F →L[ℝ] G →L[ℝ] H)
     (hmn₁ : m ≤ n₁) (hmn₂ : m ≤ n₂) (ha : n₁ + a ≤ finrank ℝ E) (hb : n₂ + b ≤ finrank ℝ E)
     (hm : 1 ≤ m + a + b) (hmd : m + a + b < finrank ℝ E) {f : E → F} {g : E → G}
@@ -445,17 +459,14 @@ theorem memWkp_bilin_of_critical_of_forall (B : F →L[ℝ] G →L[ℝ] H)
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   obtain ⟨ν, hν⟩ := exists_norm_eq E zero_le_one
   refine memWkp_of_forall_mem_closure hW fun x hx => ?_
-  obtain ⟨r, hr, hrΩ⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (Ω.isOpen.mem_nhds (hWΩ hx))
-  let V : Opens E := ⟨Metric.ball x r, Metric.isOpen_ball⟩
-  have hV : IsCompact (closure (V : Set E)) := Metric.isBounded_ball.isCompact_closure
-  have hVΩ : closure (V : Set E) ⊆ Ω := Metric.closure_ball_subset_closedBall.trans hrΩ
-  exact ⟨V, Metric.mem_ball_self hr, MemWkp.bilin_of_critical B (isLipschitzDomain_ball x r hν)
-    Metric.isBounded_ball hmn₁ hmn₂ ha hb hm hmd (fun h => hf0 h V hV hVΩ)
+  obtain ⟨V, hxV, hVL, hVb, hV, hVΩ⟩ := exists_isLipschitzDomain_mem hν (hWΩ hx)
+  exact ⟨V, hxV, MemWkp.bilin_of_critical B hVL hVb hmn₁ hmn₂ ha hb hm hmd
+    (fun h => hf0 h V hV hVΩ)
     (fun h => hg0 h V hV hVΩ) (hf V hV hVΩ) (hg V hV hVΩ)⟩
 
-/-- **Continuity of critical products, locally.** Let `Ω` be an open set in dimension `d`,
-`m ≤ n₁, n₂` and `1 ≤ m + a + b < d`, and let `B` be bilinear. If `f i → f₀` in
-`W^{n₁, d/(n₁+a)}_loc(Ω)` and `g i → g₀` in `W^{n₂, d/(n₂+b)}_loc(Ω)`, then
+/-- **Continuity of critical products, locally.** Let `Ω` be an open set in dimension `d`, let
+`m ≤ n₁, n₂` with `n₁ + a ≤ d`, `n₂ + b ≤ d` and `1 ≤ m + a + b < d`, and let `B` be bilinear. If
+`f i → f₀` in `W^{n₁, d/(n₁+a)}_loc(Ω)` and `g i → g₀` in `W^{n₂, d/(n₂+b)}_loc(Ω)`, then
 `B (f i, g i) → B (f₀, g₀)` in `W^{m, d/(m+a+b)}_loc(Ω)`. If `a = 0`, the `f i` are moreover assumed
 to converge boundedly in `L^∞` on every open `W` with compact closure in `Ω`, and likewise for
 `b = 0` and the `g i`. -/
@@ -483,12 +494,9 @@ theorem TendstoWkpLoc.bilin_of_critical (B : F →L[ℝ] G →L[ℝ] H)
   obtain ⟨ν, hν⟩ := exists_norm_eq E zero_le_one
   refine tendstoWkpLoc_of_forall_mem
     ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hmd.le) fun x hx => ?_
-  obtain ⟨r, hr, hrΩ⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (Ω.isOpen.mem_nhds hx)
-  let V : Opens E := ⟨Metric.ball x r, Metric.isOpen_ball⟩
-  have hV : IsCompact (closure (V : Set E)) := Metric.isBounded_ball.isCompact_closure
-  have hVΩ : closure (V : Set E) ⊆ Ω := Metric.closure_ball_subset_closedBall.trans hrΩ
-  exact ⟨V, Metric.mem_ball_self hr, TendstoWkp.bilin_of_critical B (isLipschitzDomain_ball x r hν)
-    Metric.isBounded_ball hmn₁ hmn₂ ha hb hm hmd (fun h => hf0 h V hV hVΩ)
+  obtain ⟨V, hxV, hVL, hVb, hV, hVΩ⟩ := exists_isLipschitzDomain_mem hν hx
+  exact ⟨V, hxV, TendstoWkp.bilin_of_critical B hVL hVb hmn₁ hmn₂ ha hb hm hmd
+    (fun h => hf0 h V hV hVΩ)
     (fun h => hg0 h V hV hVΩ) (fun i => hf i V hV hVΩ) (hf₀ V hV hVΩ) (fun i => hg i V hV hVΩ)
     (hg₀ V hV hVΩ) (hft.tendstoWkp hV hVΩ) (hgt.tendstoWkp hV hVΩ)⟩
 

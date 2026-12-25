@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SobolevEmbedding
-import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
@@ -41,13 +40,6 @@ variable {E E' F κ : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {Ω : Opens E} {μ : Measure E} [μ.IsAddHaarMeasure] {p pstar : ℝ≥0∞}
 
-/-- The pointwise form of `MeasureTheory.eLpNorm_sum_le`. -/
-private theorem eLpNorm_fun_sum_le {α V : Type*} [MeasurableSpace α] [NormedAddCommGroup V]
-    {ν : Measure α} [Fintype κ] {f : κ → α → V} (hp : 1 ≤ p) :
-    eLpNorm (fun x => ∑ j, f j x) p ν ≤ ∑ j, eLpNorm (f j) p ν := by
-  rw [← Finset.sum_fn]
-  exact eLpNorm_sum_le hp
-
 /-- The scalar case of `TauCeti.exists_eLpNorm_le_of_hasWeakLineDerivOn_basis`. -/
 private theorem exists_eLpNorm_le_of_hasWeakLineDerivOn_basis_real [Fintype κ] (hp : 1 ≤ p)
     (hpstar : pstar ≠ ∞) (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹)
@@ -78,7 +70,9 @@ private theorem exists_eLpNorm_le_of_hasWeakLineDerivOn_basis_real [Fintype κ] 
       gcongr
       refine (W1p.enorm_le_eLpNorm_add_eLpNorm_of_ae_eq hv hvg).trans ?_
       gcongr
-      exact (eLpNorm_fun_sum_le hp).trans (Finset.sum_le_sum fun j _ => (L j).eLpNorm_comp_le)
+      rw [← Finset.sum_fn]
+      exact (eLpNorm_sum_le (f := fun j x => L j (D j x)) hp).trans
+        (Finset.sum_le_sum fun j _ => (L j).eLpNorm_comp_le)
     _ ≤ C * (M * eLpNorm u p (μ.restrict Ω) + ∑ j, M * eLpNorm (D j) p (μ.restrict Ω)) := by
       gcongr with j
       · exact le_mul_of_one_le_left zero_le (by exact_mod_cast le_self_add)
