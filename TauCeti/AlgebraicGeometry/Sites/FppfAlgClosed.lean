@@ -28,12 +28,12 @@ spaces of affine groups, with the pointwise quotients.
 
 * `AlgebraicGeometry.Scheme.eq_top_of_mem_fppfTopology_of_isAlgClosed`: the only fppf covering
   sieve of `Spec K` is the maximal sieve.
-* `AlgebraicGeometry.Scheme.Cover.exists_comp_eq_id_of_isAlgClosed`: some member of every fppf
-  cover of `Spec K` has a section.
 * `AlgebraicGeometry.Scheme.eq_top_of_mem_fppfTopology_over_of_isAlgClosed`: the same for a
   geometric point `Spec K ⟶ S` in the fppf topology on schemes over `S`.
 * `TauCeti.CommAlgCat.eq_top_of_mem_fppfTopology_of_isAlgClosed`: the same statement on the
   affine fppf site.
+* `AlgebraicGeometry.Scheme.Cover.exists_comp_eq_id_of_isAlgClosed`: some member of every fppf
+  cover of `Spec K` has a section.
 
 ## References
 

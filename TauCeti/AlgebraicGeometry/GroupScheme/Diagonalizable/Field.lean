@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Equivalence
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Basic
 import TauCeti.AlgebraicGeometry.GroupScheme.FppfLocal
-import TauCeti.AlgebraicGeometry.Sites.FppfAlgClosed
 
 /-!
 # Diagonalizable group schemes and groups of multiplicative type over fields
@@ -38,10 +37,13 @@ extension is of multiplicative type and split by that extension, but it is not d
 * `TauCeti.GroupScheme.isMultiplicativeType_iff_isDiagonalizable_of_isAlgClosed` and
   `TauCeti.GroupScheme.isTorus_iff_isSplitTorus_of_isAlgClosed`: over an algebraically closed
   field, groups of multiplicative type are diagonalizable and tori are split.
-* `TauCeti.GroupScheme.isDiagonalizable_hopfSpec_iff` and
-  `TauCeti.GroupScheme.isDiagonalizable_pullback_hopfSpec_iff`: the Hopf spectrum of a finite-type
-  Hopf algebra is diagonalizable, respectively diagonalizable after a field extension, exactly
-  when the Hopf algebra, respectively its base change, is spanned by group-like elements.
+* `TauCeti.GroupScheme.isDiagonalizable_hopfSpec_iff`: over a field, the Hopf spectrum of a
+  finite-type Hopf algebra is diagonalizable exactly when the Hopf algebra is spanned by its
+  group-like elements.
+* `TauCeti.GroupScheme.isDiagonalizable_pullback_hopfSpec_iff`: the Hopf spectrum of a
+  finite-type Hopf algebra over a commutative ring `R` is diagonalizable after base change to a
+  field `L` over `R` exactly when the base change of the Hopf algebra to `L` is spanned by its
+  group-like elements.
 * `TauCeti.GroupScheme.isMultiplicativeType_hopfSpec_iff`: the Hopf spectrum of a finite-type
   Hopf algebra `H` is of multiplicative type exactly when `H` satisfies
   `TauCeti.multiplicativeTypeCommHopfAlgProperty`.
@@ -97,22 +99,14 @@ variable {K : Type u} [Field K] [IsAlgClosed K] {G : Grp (Over (Spec (CommRingCa
 is diagonalizable. -/
 theorem isMultiplicativeType_iff_isDiagonalizable_of_isAlgClosed :
     IsMultiplicativeType G ↔ IsDiagonalizable G :=
-  ⟨fun hG ↦
-    let ⟨𝒰, h⟩ := isMultiplicativeType_iff.mp hG
-    let ⟨i, _, hs⟩ := 𝒰.exists_comp_eq_id_of_isAlgClosed
-    prop_of_baseChange_of_comp_eq_id (P := IsDiagonalizable) (fun e hG ↦ hG.of_iso e)
-      (fun f _ hG ↦ hG.baseChange f) hs (h i),
-    IsDiagonalizable.isMultiplicativeType⟩
+  isMultiplicativeType_iff.trans <| exists_cover_iff_of_isAlgClosed (P := IsDiagonalizable)
+    (fun e hG ↦ hG.of_iso e) fun f _ hG ↦ hG.baseChange f
 
 /-- Over an algebraically closed field, a group scheme is a torus exactly when it is a split
 torus. -/
 theorem isTorus_iff_isSplitTorus_of_isAlgClosed : IsTorus G ↔ IsSplitTorus G :=
-  ⟨fun hG ↦
-    let ⟨𝒰, h⟩ := isTorus_iff.mp hG
-    let ⟨i, _, hs⟩ := 𝒰.exists_comp_eq_id_of_isAlgClosed
-    prop_of_baseChange_of_comp_eq_id (P := IsSplitTorus) (fun e hG ↦ hG.of_iso e)
-      (fun f _ hG ↦ hG.baseChange f) hs (h i),
-    IsSplitTorus.isTorus⟩
+  isTorus_iff.trans <| exists_cover_iff_of_isAlgClosed (P := IsSplitTorus)
+    (fun e hG ↦ hG.of_iso e) fun f _ hG ↦ hG.baseChange f
 
 end IsAlgClosed
 
@@ -134,13 +128,13 @@ theorem isDiagonalizable_hopfSpec_iff (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
     ((finiteTypeCommHopfAlgProperty k).ι.preimageIso
       (hopfSpec.fullyFaithful.preimageIso e).unop).symm hH'
 
-/-- Let `L` be a field extension of `k`. The base change to `L` of the Hopf spectrum of a
-finite-type Hopf algebra `H` over `k` is diagonalizable exactly when the base change of `H` to `L`
-is spanned by its group-like elements. -/
-theorem isDiagonalizable_pullback_hopfSpec_iff (L : Type u) [Field L] [Algebra k L]
-    (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
-    IsDiagonalizable ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap k L)))).mapGrp.obj
-        ((hopfSpec (CommRingCat.of k)).obj (op H.obj))) ↔
+/-- Let `L` be a field which is an algebra over a commutative ring `R`. The base change to `L` of
+the Hopf spectrum of a finite-type Hopf algebra `H` over `R` is diagonalizable exactly when the
+base change of `H` to `L` is spanned by its group-like elements. -/
+theorem isDiagonalizable_pullback_hopfSpec_iff {R : Type u} [CommRing R] (L : Type u) [Field L]
+    [Algebra R L] (H : FiniteTypeCommHopfAlgCat.{u, u} R) :
+    IsDiagonalizable ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R L)))).mapGrp.obj
+        ((hopfSpec (CommRingCat.of R)).obj (op H.obj))) ↔
       groupLikeSpannedProperty L (FiniteTypeCommHopfAlgCat.baseChange (K := L) H) :=
   ⟨fun h ↦ (isDiagonalizable_hopfSpec_iff _).mp
       (h.of_iso (AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso H.obj)),
