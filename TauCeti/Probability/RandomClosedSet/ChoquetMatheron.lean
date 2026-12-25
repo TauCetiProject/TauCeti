@@ -14,13 +14,14 @@ import TauCeti.Topology.Compactness.LocallyCompact
 /-!
 # The Choquet–Matheron theorem
 
-In a locally compact, second-countable Hausdorff space `E`, a functional `T` on the subsets of
+In a locally compact, second-countable `T₁` space `E`, a functional `T` on the subsets of
 `E` that vanishes at `∅`, is upper semicontinuous along decreasing sequences of compact sets and
 is completely alternating on compact sets (`0 ≤ S_k(C_0; C_1, …, C_k)` for the successive
 differences `TauCeti.RandomClosedSet.succDiff`) is the capacity functional of a unique law on the
 closed sets of `E`, for the Fell σ-algebra `TauCeti.fellMeasurableSpace`. The bounds `0 ≤ T ≤ 1`
 on compact sets are consequences of these hypotheses and are not assumed; nothing is claimed about
-the values of `T` off the compact sets.
+the values of `T` off the compact sets. In a Hausdorff space the hypotheses are also necessary
+(`TauCeti.RandomClosedSet.capacity_properties`).
 
 ## Main results
 
@@ -254,12 +255,12 @@ private theorem measure_closedOfMissed_inter_eq_empty [T1Space E] {T : Set E →
   rw [measure_congr hmiss]
   exact tendsto_nhds_unique hlim (ENNReal.tendsto_ofReal (tendsto_const_nhds.sub hT))
 
-/-- **The Choquet–Matheron theorem.** In a locally compact, second-countable Hausdorff space, a
+/-- **The Choquet–Matheron theorem.** In a locally compact, second-countable `T₁` space, a
 functional `T` on the subsets that vanishes at `∅`, is upper semicontinuous along decreasing
 sequences of compact sets and is completely alternating on compact sets is, on the compact sets,
 the capacity functional `C ↦ Q {F | F ∩ C ≠ ∅}` of a unique probability law `Q` on the closed sets
 with the Fell σ-algebra. The bounds `0 ≤ T ≤ 1` on compact sets follow from these hypotheses. -/
-theorem existsUnique_law_of_capacity [LocallyCompactSpace E] [T2Space E]
+theorem existsUnique_law_of_capacity [LocallyCompactSpace E] [T1Space E]
     [SecondCountableTopology E] (T : Set E → ℝ) (hT0 : T ∅ = 0)
     (husc : ∀ C : ℕ → Set E, (∀ n, IsCompact (C n)) → Antitone C →
       Tendsto (fun n ↦ T (C n)) atTop (𝓝 (T (⋂ n, C n))))
