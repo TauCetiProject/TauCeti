@@ -33,11 +33,12 @@ while the associated simplicial complex describes the underlying geometry.
 In dimension zero every simplex is a single point whose open simplex is empty, so the
 disjointness condition is vacuous and a zero-dimensional mesh may repeat the same cell.
 
-We define the mesh domain, its interior, the mesh size, facet adjacency, connected stars,
-shape regularity and quasi-uniformity. The frontier of a positive-dimensional mesh is covered
-by closed facets contained in the frontier. In positive dimension the closed cells overlap only on
-null sets, so the cell decomposition gives an additive formula for integrals over the domain;
-this fails in dimension zero, where repeated cells would be counted more than once.
+We define the mesh domain, its interior, the mesh formed by a subset of the cells, the mesh size,
+facet adjacency, connected stars, shape regularity and quasi-uniformity. The frontier of a
+positive-dimensional mesh is covered by closed facets contained in the frontier. In positive
+dimension the closed cells overlap only on null sets, so the cell decomposition gives an additive
+formula for integrals over the domain; this fails in dimension zero, where repeated cells would be
+counted more than once.
 
 ## References
 
@@ -150,6 +151,36 @@ theorem continuousOn_domain {Y : Type*} [TopologicalSpace Y] {f : EuclideanSpace
   rw [domain]
   exact (locallyFinite_of_finite _).continuousOn_iUnion
     (fun i => (M.cell i).isClosed_closedInterior) hf
+
+/-- The mesh formed by the cells of `M` with indices in the finite set `s`, listed in increasing
+order of their indices. -/
+def restrict (s : Finset (Fin M.numCells)) : SimplicialMesh d where
+  numCells := s.card
+  cell k := M.cell (s.orderEmbOfFin rfl k)
+  disjoint_interior _ _ h := M.disjoint_interior ((s.orderEmbOfFin rfl).injective.ne h)
+  conforming _ _ := M.conforming _ _
+
+@[simp]
+theorem restrict_numCells (s : Finset (Fin M.numCells)) : (M.restrict s).numCells = s.card :=
+  (rfl)
+
+@[simp]
+theorem restrict_cell (s : Finset (Fin M.numCells)) (k : Fin (M.restrict s).numCells) :
+    (M.restrict s).cell k = M.cell (s.orderEmbOfFin rfl (Fin.cast (M.restrict_numCells s) k)) :=
+  (rfl)
+
+/-- The region of the restricted mesh is the union of the selected closed cells. -/
+theorem domain_restrict (s : Finset (Fin M.numCells)) :
+    (M.restrict s).domain = ⋃ i ∈ s, (M.cell i).closedInterior := by
+  ext x
+  simp only [mem_domain, restrict_cell, mem_iUnion, exists_prop]
+  constructor
+  · rintro ⟨k, hk⟩
+    exact ⟨_, s.orderEmbOfFin_mem rfl k, hk⟩
+  · rintro ⟨i, hi, hx⟩
+    obtain ⟨k, rfl⟩ : i ∈ range (s.orderEmbOfFin rfl) := by
+      rwa [Finset.range_orderEmbOfFin, Finset.mem_coe]
+    exact ⟨Fin.cast (M.restrict_numCells s).symm k, hx⟩
 
 /-- The open domain of a mesh, excluding its exterior boundary. -/
 noncomputable def domainOpens : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin d)) :=

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial
+import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!
 # The symmetric interior penalty method and its coercivity
@@ -49,6 +50,17 @@ bilinear by construction and symmetric by `TauCeti.SimplicialMesh.sipgForm_comm`
   most `k`. This is the stability of the method that its well-posedness and error estimates rest
   on. The dimension is at least two: in one dimension a facet is a point, of diameter zero.
 
+* `TauCeti.SimplicialMesh.sipgNormSq_eq_zero_iff`: for `2 ≤ d` the discrete energy norm is
+  definite on all cellwise polynomials, because every set of cells closed under passing to
+  neighbours contains a boundary facet
+  (`TauCeti.SimplicialMesh.exists_isBoundaryFacet_of_neighbor_mem`). With coercivity this makes the
+  form positive on nonzero broken polynomials (`TauCeti.SimplicialMesh.sipgForm_self_pos`).
+
+* `TauCeti.SimplicialMesh.existsUnique_isSipgSolution`: under the same hypotheses, and for a load
+  `f` integrable on every cell, the SIPG discretization (`TauCeti.SimplicialMesh.IsSipgSolution`)
+  of `-Δu = f` with zero boundary values has exactly one solution. Integrability makes the load
+  `v ↦ ∑_K ∫_K f v` linear in the test function.
+
 We sum over oriented facets, with weight one half on each orientation of an interior
 facet. Exchanging the orientations gives a one-sided formula for the total flux term.
 This lets us use the gradient trace inequality on each cell separately, with exactly
@@ -63,6 +75,8 @@ This lets us use the gradient trace inequality on each cell separately, with exa
 public section
 
 noncomputable section
+
+open MeasureTheory
 
 namespace TauCeti.SimplicialMesh
 
@@ -108,6 +122,56 @@ theorem sipgNormSq_apply (v : M.CellPolynomials) :
 theorem sipgNormSq_nonneg (v : M.CellPolynomials) : 0 ≤ M.sipgNormSq v := by
   rw [sipgNormSq_apply]
   exact add_nonneg (M.brokenGradientForm_self_nonneg v) (M.jumpForm_self_nonneg v)
+
+open MvPolynomial in
+/-- For `2 ≤ d` the discrete energy vanishes only at zero, for cellwise polynomials of any
+degree. Zero gradient energy makes each polynomial constant on its cell, zero jumps make the
+constants agree across interior facets and vanish on boundary facets, and every cell is joined
+to a boundary facet through interior facets. -/
+theorem sipgNormSq_eq_zero_iff (hd : 2 ≤ d) {v : M.CellPolynomials} :
+    M.sipgNormSq v = 0 ↔ v = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero]⟩
+  rw [sipgNormSq_apply, add_eq_zero_iff_of_nonneg_left (M.brokenGradientForm_self_nonneg v)
+    (M.jumpForm_self_nonneg v), brokenGradientForm_apply, jumpForm_apply] at h
+  obtain ⟨hg, hj⟩ := h
+  -- Each polynomial is a constant `c i`.
+  obtain ⟨c, rfl⟩ : ∃ c : Fin M.numCells → ℝ, v = fun i ↦ C (c i) := by
+    refine ⟨fun i ↦ constantCoeff (v i), funext fun i ↦ ?_⟩
+    have hi := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦
+      (M.cell i).polynomialGradientForm_self_nonneg (v i)).1 hg i (Finset.mem_univ i)
+    rw [(M.cell i).polynomialGradientForm_self_eq_zero_iff (M.affineSpan_cell_eq_top i)] at hi
+    exact eq_C_constantCoeff_of_forall_pderiv_eq_zero fun l ↦ by
+      rw [← polyGradient_apply, hi, Pi.zero_apply]
+  -- Each jump vanishes, since the facets have positive diameter.
+  have hz (i : Fin M.numCells) (a : Fin (d + 1)) : M.jumpPoly i a (fun i ↦ C (c i)) = 0 := by
+    have : NeZero (d - 1) := ⟨by omega⟩
+    have hnn (i : Fin M.numCells) (a : Fin (d + 1)) := mul_nonneg
+      (div_nonneg (M.faceWeight_pos i a).le ((M.cell i).faceOpposite a).cellDiam_nonneg)
+      (((M.cell i).faceOpposite a).polynomialL2_self_nonneg (M.jumpPoly i a fun i ↦ C (c i)))
+    have hia := (Finset.sum_eq_zero_iff_of_nonneg fun a _ ↦ hnn i a).1
+      ((Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ Finset.sum_nonneg fun a _ ↦ hnn i a).1 hj i
+        (Finset.mem_univ i)) a (Finset.mem_univ a)
+    rw [mul_eq_zero, div_eq_zero_iff, Affine.Simplex.polynomialL2_self_eq_zero_iff] at hia
+    obtain (hw | hw) | hia := hia
+    · exact absurd hw (M.faceWeight_pos i a).ne'
+    · exact absurd hw ((M.cell i).faceOpposite a).cellDiam_pos.ne'
+    have hp := hia (((M.cell i).faceOpposite a).point_mem_closedInterior 0)
+    rw [jumpPoly_apply] at hp ⊢
+    cases hn : M.neighbor i a with
+    | none => simpa [hn] using hp
+    | some j => simpa [hn, sub_eq_zero] using hp
+  -- The cells carrying the value of a given cell are closed under neighbours, so they contain a
+  -- boundary facet, on which the jump is that value.
+  funext i₀
+  obtain ⟨i, hi, a, hb⟩ := M.exists_isBoundaryFacet_of_neighbor_mem (s := {i | c i = c i₀})
+    ⟨i₀, rfl⟩ fun i hi a j hn ↦ by
+      have hij := hz i a
+      rw [M.jumpPoly_of_neighbor_eq_some _ hn, sub_eq_zero, C_inj] at hij
+      exact hij.symm.trans hi
+  have hi0 := hz i a
+  rw [M.jumpPoly_of_isBoundaryFacet _ hb, C_eq_zero] at hi0
+  have hi' : c i = c i₀ := hi
+  simp [← hi', hi0]
 
 /-- In the sum over both orientations the average can be replaced by the derivative
 from the current cell, retaining the same facet weights. -/
@@ -174,5 +238,70 @@ theorem sipgForm_coercive (hd : 2 ≤ d) (htr : M.HasGradTrace k c)
   rw [sipgNormSq_apply, sipgForm_apply]
   apply le_of_mul_le_mul_left _ ht
   linear_combination hf + hg
+
+/-- **Positivity of the symmetric interior penalty form.** For `2 ≤ d` and a penalty above
+`(d + 1) c²`, the form is positive on every nonzero broken polynomial of degree at most `k`. -/
+theorem sipgForm_self_pos (hd : 2 ≤ d) (htr : M.HasGradTrace k c)
+    (hη : (d + 1) * c ^ 2 < η) {v : M.CellPolynomials} (hv : v ∈ M.brokenPoly k) (hv0 : v ≠ 0) :
+    0 < M.sipgForm η v v := by
+  have hb : 0 ≤ (d + 1 : ℝ) * c ^ 2 := by positivity
+  have hα : 0 < (η - (d + 1) * c ^ 2) / (1 + η) := div_pos (sub_pos.2 hη) (by linarith)
+  have hn : 0 < M.sipgNormSq v :=
+    (M.sipgNormSq_nonneg v).lt_of_ne fun h ↦ hv0 ((M.sipgNormSq_eq_zero_iff hd).1 h.symm)
+  exact (mul_pos hα hn).trans_le (M.sipgForm_coercive hd htr hη hv)
+
+variable (M) in
+/-- `u` is the symmetric interior penalty approximation of degree `k`, with penalty parameter `η`,
+of the Dirichlet problem `-Δu = f` with zero boundary values: a broken polynomial of degree at
+most `k` whose SIPG form against every broken polynomial `v` of degree at most `k` is the load
+`∑_K ∫_K f v`. The boundary condition is imposed weakly, through the jumps on boundary facets. -/
+structure IsSipgSolution (k : ℕ) (η : ℝ) (f : EuclideanSpace ℝ (Fin d) → ℝ)
+    (u : M.CellPolynomials) : Prop where
+  /-- The discrete solution is a broken polynomial of degree at most `k`. -/
+  mem : u ∈ M.brokenPoly k
+  /-- The discrete equations, tested against every broken polynomial of degree at most `k`. -/
+  sipgForm_eq : ∀ v ∈ M.brokenPoly k, M.sipgForm η u v =
+    ∑ i, ∫ x in (M.cell i).closedInterior, f x * polynomialEvalₗ (Fin d) (v i) x
+
+/-- **Well-posedness of the symmetric interior penalty method** (Ern–Guermond, Lemma 38.6).
+For `2 ≤ d`, a penalty above `(d + 1) c²` and a load integrable on every cell, the discrete
+problem has exactly one solution. -/
+theorem existsUnique_isSipgSolution (hd : 2 ≤ d) (htr : M.HasGradTrace k c)
+    (hη : (d + 1) * c ^ 2 < η) {f : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hf : ∀ i, IntegrableOn f (M.cell i).closedInterior) :
+    ∃! u, M.IsSipgSolution k η f u := by
+  -- The load is linear in the test function, since `f` is integrable against polynomials.
+  have hint (i : Fin M.numCells) (p : MvPolynomial (Fin d) ℝ) :
+      IntegrableOn (fun x ↦ f x * polynomialEvalₗ (Fin d) p x) (M.cell i).closedInterior :=
+    (hf i).mul_continuousOn (p.contDiff_polynomialEvalₗ (n := 0)).continuous.continuousOn
+      (M.cell i).isCompact_closedInterior
+  let ℓ : M.CellPolynomials →ₗ[ℝ] ℝ :=
+    { toFun v := ∑ i, ∫ x in (M.cell i).closedInterior, f x * polynomialEvalₗ (Fin d) (v i) x
+      map_add' u v := by
+        simp only [Pi.add_apply, map_add, mul_add, ← Finset.sum_add_distrib]
+        exact Finset.sum_congr rfl fun i _ ↦ integral_add (hint i (u i)) (hint i (v i))
+      map_smul' a v := by
+        simp only [Pi.smul_apply, map_smul, smul_eq_mul, mul_left_comm _ a, integral_const_mul,
+          Finset.mul_sum, RingHom.id_apply] }
+  -- On the broken polynomials the form is positive definite, so it identifies them with their
+  -- dual space.
+  let W := M.brokenPoly k
+  let B : LinearMap.BilinForm ℝ W := (M.sipgForm η).domRestrict₁₂ W W
+  have hsep : B.SeparatingLeft := fun w hw ↦ by
+    by_contra h0
+    exact (M.sipgForm_self_pos hd htr hη w.property fun h ↦ h0 (Subtype.ext h)).ne' (hw w)
+  have hnd := LinearMap.BilinForm.Nondegenerate.ofSeparatingLeft hsep
+  obtain ⟨w, hw⟩ := (B.toDual hnd).surjective (ℓ.domRestrict W)
+  have hsol : M.IsSipgSolution k η f w := ⟨w.property, fun v hv ↦ by
+    have h := (LinearMap.BilinForm.toDual_def hnd).symm.trans (LinearMap.congr_fun hw ⟨v, hv⟩)
+    simpa only [B, ℓ, LinearMap.domRestrict₁₂_apply, LinearMap.domRestrict_apply,
+      LinearMap.coe_mk, AddHom.coe_mk] using h⟩
+  refine ⟨w, hsol, fun u hu ↦ ?_⟩
+  -- Two solutions differ by a broken polynomial on which the form vanishes.
+  by_contra hne
+  have hmem := sub_mem hu.mem hsol.mem
+  have h0 : M.sipgForm η (u - w) (u - w) = 0 := by
+    rw [LinearMap.map_sub₂, hu.sipgForm_eq _ hmem, hsol.sipgForm_eq _ hmem, sub_self]
+  exact (M.sipgForm_self_pos hd htr hη hmem (sub_ne_zero.2 hne)).ne' h0
 
 end TauCeti.SimplicialMesh

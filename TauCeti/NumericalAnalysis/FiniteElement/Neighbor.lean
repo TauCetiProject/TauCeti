@@ -37,6 +37,14 @@ cells would meet near the facet (`Affine.Simplex.nonempty_interior_inter_of_inne
 Conformity is what lets the neighbour be characterised by containment of the closed facet
 (`TauCeti.SimplicialMesh.neighbor_eq_some_iff_closedInterior_subset`).
 
+A nonempty set of cells containing the cell across each interior facet of each of its cells has a
+boundary facet (`TauCeti.SimplicialMesh.exists_isBoundaryFacet_of_neighbor_mem`): the cells of the
+set form a mesh (`TauCeti.SimplicialMesh.restrict`) whose region is a nonempty compact subset of
+`ℝᵈ` and so has a frontier, which is covered by boundary facets
+(`TauCeti.SimplicialMesh.frontier_domain_eq_iUnion`). So data that is continuous across interior
+facets and vanishes on boundary facets vanishes on every cell, as for the jumps of a discrete
+function with zero discontinuous Galerkin energy.
+
 ## References
 
 * A. Ern and J.-L. Guermond, *Finite Elements I: Approximation and Interpolation*, Springer,
@@ -243,6 +251,38 @@ theorem faceWeight_pos (i : Fin M.numCells) (a : Fin (d + 1)) : 0 < M.faceWeight
 theorem faceWeight_le_one (i : Fin M.numCells) (a : Fin (d + 1)) : M.faceWeight i a ≤ 1 := by
   rw [faceWeight_def]
   cases M.neighbor i a <;> norm_num
+
+/-- **Every closed union of cells has a boundary facet.** If a nonempty set `s` of cells contains
+the cell across each interior facet of each of its cells, then some cell of `s` has a boundary
+facet. -/
+theorem exists_isBoundaryFacet_of_neighbor_mem {s : Set (Fin M.numCells)} (hs : s.Nonempty)
+    (h : ∀ i ∈ s, ∀ a j, M.neighbor i a = some j → j ∈ s) :
+    ∃ i ∈ s, ∃ a, M.IsBoundaryFacet i a := by
+  classical
+  -- The cells of `s` form a mesh whose region is a nonempty compact subset of `ℝᵈ`, so its
+  -- frontier is nonempty and contains a boundary facet of that mesh.
+  set t := s.toFinset
+  set N := M.restrict t
+  obtain ⟨i₀, hi₀⟩ := hs
+  have hne : N.domain.Nonempty := ⟨_, by
+    rw [M.domain_restrict, mem_iUnion₂]
+    exact ⟨i₀, Set.mem_toFinset.2 hi₀, (M.cell i₀).point_mem_closedInterior 0⟩⟩
+  obtain ⟨x, hx⟩ := nonempty_frontier_iff.2 ⟨hne, N.isCompact_domain.ne_univ⟩
+  obtain ⟨k, a, hb, -⟩ := N.exists_isBoundaryFacet_of_mem_frontier hx
+  set e := t.orderEmbOfFin rfl
+  set k' := Fin.cast (M.restrict_numCells t) k
+  refine ⟨e k', Set.mem_toFinset.1 (t.orderEmbOfFin_mem rfl k'), a, ?_⟩
+  -- A cell of `M` across that facet would lie in `s`, hence be a cell of the restricted mesh.
+  rw [← M.neighbor_eq_none_iff, Option.eq_none_iff_forall_ne_some]
+  intro j hj
+  obtain ⟨hji, hsub⟩ := M.neighbor_eq_some_iff.1 hj
+  obtain ⟨l, rfl⟩ : j ∈ range e := by
+    rw [Finset.range_orderEmbOfFin, Set.coe_toFinset]
+    exact h _ (Set.mem_toFinset.1 (t.orderEmbOfFin_mem rfl k')) a _ hj
+  refine N.isBoundaryFacet_iff.1 hb (Fin.cast (M.restrict_numCells t).symm l)
+    (fun hlk ↦ hji ?_) ?_
+  · simp [k', ← hlk]
+  · simpa [N, k', e] using hsub
 
 end SimplicialMesh
 

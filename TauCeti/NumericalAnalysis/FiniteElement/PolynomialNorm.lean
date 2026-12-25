@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Analysis.MvPolynomial.RaviartThomasTrace
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell
 import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate
+import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.LinearAlgebra.BilinearForm.Prod
@@ -24,7 +25,9 @@ reproduction and inverse estimates. For `1 ≤ p ≤ ∞`, their intrinsic Lᵖ 
 pointwise evaluation, including on the boundary. Under an injective affine change of
 variables the bound scales with the inverse Lipschitz constant. At `p = 2`, this
 also bounds squared polynomial values by the integral of the square. The intrinsic
-`polynomialL2` pairing integrates products on cells and lower-dimensional faces alike.
+`polynomialL2` pairing integrates products on cells and lower-dimensional faces alike; on the
+diagonal it vanishes exactly for polynomials vanishing on the closed simplex, and on a spanning
+simplex the gradient form vanishes on the diagonal exactly for polynomials with zero gradient.
 -/
 
 public section
@@ -231,5 +234,47 @@ theorem exists_sq_le_mul_setIntegral_sq (S : Simplex ℝ (EuclideanSpace ℝ ι)
       simp only [Measure.euclideanHausdorffMeasure_def, Measure.restrict_smul,
         integral_smul_nnreal_measure, Real.norm_eq_abs, sq_abs, NNReal.smul_def, smul_eq_mul,
         mul_assoc, c]
+
+section Definite
+
+open MvPolynomial
+
+/-- The intrinsic `L²` pairing of a polynomial with itself vanishes exactly when the polynomial
+vanishes on the closed simplex, in every dimension of the simplex. -/
+theorem polynomialL2_self_eq_zero_iff (S : Simplex ℝ (EuclideanSpace ℝ ι) m)
+    (p : MvPolynomial ι ℝ) :
+    S.polynomialL2 p p = 0 ↔ EqOn (polynomialEvalₗ ι p) 0 S.closedInterior := by
+  refine ⟨fun h x hx ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨C, -, hC⟩ := S.exists_sq_le_mul_setIntegral_sq p.totalDegree
+    have h0 : ∫ y in S.closedInterior, polynomialEvalₗ ι p y ^ 2 ∂μH[(m : ℝ)] = 0 := by
+      rw [polynomialL2_apply, Measure.euclideanHausdorffMeasure_def, Measure.restrict_smul,
+        integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul, mul_eq_zero,
+        NNReal.coe_eq_zero] at h
+      simpa only [sq] using
+        h.resolve_left (Measure.addHaarScalarFactor_volume_hausdorffMeasure_ne_zero m)
+    have hx2 := hC _ ((polynomialEvalₗ_mem_polynomialsDegLE_iff ι _ p).2 le_rfl) x hx
+    rw [h0, mul_zero] at hx2
+    exact pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm hx2 (sq_nonneg _))
+  · rw [polynomialL2_apply]
+    exact setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ by simp [h hx]
+
+/-- On a simplex spanning the space, the gradient form of a polynomial with itself vanishes
+exactly when the gradient of the polynomial is zero. -/
+theorem polynomialGradientForm_self_eq_zero_iff (K : Simplex ℝ (EuclideanSpace ℝ ι) n)
+    (hK : affineSpan ℝ (range K.points) = ⊤) (p : MvPolynomial ι ℝ) :
+    K.polynomialGradientForm p p = 0 ↔ polyGradient p = 0 := by
+  rw [polynomialGradientForm_apply, Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦
+    K.polynomialL2_self_nonneg _, funext_iff]
+  refine forall_congr' fun l ↦ ?_
+  simp only [Finset.mem_univ, true_implies, polyGradient_apply, Pi.zero_apply,
+    polynomialL2_self_eq_zero_iff]
+  refine ⟨fun h ↦ polynomialEvalₗ_injective ι ?_, fun h ↦ by rw [h, map_zero]; exact eqOn_refl _ _⟩
+  rw [map_zero]
+  exact eq_of_mem_polynomialsDegLE_of_eqOn_isOpen
+    ((polynomialEvalₗ_mem_polynomialsDegLE_iff ι _ _).2 le_rfl) (polynomialsDegLE ι 0).zero_mem
+    isOpen_interior (K.interior_closedInterior_nonempty_iff_affineSpan_eq_top.2 hK)
+    (h.mono interior_subset)
+
+end Definite
 
 end Affine.Simplex
