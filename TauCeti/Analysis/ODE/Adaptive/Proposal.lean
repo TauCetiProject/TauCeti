@@ -145,6 +145,12 @@ theorem mul_le_indicatorProposal (w : ℝ → E → ℝ → ℝ) (σ : ℝ) (r :
   rw [indicatorProposal_def, mul_comm gmin]
   exact mul_le_mul_of_nonneg_left (le_proposalFactor σ r _ hg) hh
 
+/-- For `h ≥ 0` and `0 ≤ gmin ≤ gmax`, the proposal is nonnegative. -/
+theorem indicatorProposal_nonneg (w : ℝ → E → ℝ → ℝ) (σ : ℝ) (r : ℕ) (t : ℝ) (u : E)
+    (hh : 0 ≤ h) (hgmin : 0 ≤ gmin) (hg : gmin ≤ gmax) :
+    0 ≤ indicatorProposal w σ gmin gmax r t u h :=
+  (mul_nonneg hgmin hh).trans (mul_le_indicatorProposal w σ r t u hh hg)
+
 /-- For `h ≥ 0`, the proposal is at most `gmax * h`. -/
 theorem indicatorProposal_le_mul (w : ℝ → E → ℝ → ℝ) (σ gmin gmax : ℝ) (r : ℕ) (t : ℝ) (u : E)
     (hh : 0 ≤ h) : indicatorProposal w σ gmin gmax r t u h ≤ gmax * h := by

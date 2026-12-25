@@ -208,14 +208,25 @@ theorem acceptedStep_le_firstTrial (hθ : 0 ≤ θ) (hθ1 : θ ≤ 1) (hH : 0 �
   · exact h ▸ hH
   · exact h ▸ mul_le_of_le_one_left hH (pow_le_one₀ hθ hθ1)
 
+/-- For `0 ≤ θ ≤ 1`, the accepted step is at most every nonnegative upper bound of the first
+trial. -/
+theorem acceptedStep_le_of_firstTrial_le {b : ℝ} (hθ : 0 ≤ θ) (hθ1 : θ ≤ 1) (hb : 0 ≤ b)
+    (hH : s.firstTrial T ≤ b) : acceptedStep w θ T s ≤ b := by
+  rcases le_total 0 (s.firstTrial T) with h₀ | h₀
+  · exact (acceptedStep_le_firstTrial hθ hθ1 h₀).trans hH
+  · rcases acceptedStep_eq_zero_or_exists (w := w) (θ := θ) (T := T) (s := s) with h | ⟨k, h⟩
+    · exact h ▸ hb
+    · exact h ▸ (mul_nonpos_of_nonneg_of_nonpos (pow_nonneg hθ k) h₀).trans hb
+
+/-- For `0 ≤ θ ≤ 1`, the accepted step is at most every nonnegative upper bound of the proposal. -/
+theorem acceptedStep_le {b : ℝ} (hθ : 0 ≤ θ) (hθ1 : θ ≤ 1) (hb : 0 ≤ b) (hp : s.proposal ≤ b) :
+    acceptedStep w θ T s ≤ b :=
+  acceptedStep_le_of_firstTrial_le hθ hθ1 hb ((s.firstTrial_le_proposal T).trans hp)
+
 /-- For `0 ≤ θ ≤ 1` and `s.time ≤ T`, the accepted step does not pass the final time. -/
 theorem acceptedStep_le_sub (hθ : 0 ≤ θ) (hθ1 : θ ≤ 1) (hs : s.time ≤ T) :
-    acceptedStep w θ T s ≤ T - s.time := by
-  rcases le_total 0 (s.firstTrial T) with hH | hH
-  · exact (acceptedStep_le_firstTrial hθ hθ1 hH).trans (s.firstTrial_le_sub T)
-  · rcases acceptedStep_eq_zero_or_exists (w := w) (θ := θ) (T := T) (s := s) with h | ⟨k, h⟩
-    · exact h ▸ sub_nonneg.mpr hs
-    · exact h ▸ (mul_nonpos_of_nonneg_of_nonpos (pow_nonneg hθ k) hH).trans (sub_nonneg.mpr hs)
+    acceptedStep w θ T s ≤ T - s.time :=
+  acceptedStep_le_of_firstTrial_le hθ hθ1 (sub_nonneg.2 hs) (s.firstTrial_le_sub T)
 
 /-- If `0 < θ < 1`, `s.time < T`, the proposal is positive and every admissible step
 `0 < h ≤ s.firstTrial T` with `h ≤ δ` is accepted for some `δ > 0`, then the accepted step is at
@@ -444,18 +455,14 @@ theorem adaptiveStepSeq_nonneg (hθ : 0 ≤ θ) (hHmax : 0 ≤ Hmax)
     0 ≤ adaptiveStepSeq Φ w P θ T Hmax s₀ n :=
   sub_nonneg.mpr (monotone_adaptiveRun_time hθ hHmax hP hp₀ n.le_succ)
 
-/-- Under the hypotheses of `TauCeti.adaptiveRun_proposal_nonneg`, if moreover `θ ≤ 1` and the
-initial proposal is at most the cap `Hmax`, then the accepted steps of the run are at most
-`Hmax`. -/
-theorem adaptiveStepSeq_le (hθ : 0 ≤ θ) (hθ1 : θ ≤ 1) (hP : ∀ t u h, 0 ≤ h → 0 ≤ P t u h)
-    (hp₀ : 0 ≤ s₀.proposal) (hH₀ : s₀.proposal ≤ Hmax) (n : ℕ) :
-    adaptiveStepSeq Φ w P θ T Hmax s₀ n ≤ Hmax := by
-  have hHmax := hp₀.trans hH₀
+/-- If `0 ≤ θ ≤ 1` and the initial proposal is at most the cap `Hmax ≥ 0`, then the accepted steps
+of the run are at most `Hmax`. The proposal rule is arbitrary: a negative proposal gives a step
+`≤ 0`. -/
+theorem adaptiveStepSeq_le (hθ : 0 ≤ θ) (hθ1 : θ ≤ 1) (hHmax : 0 ≤ Hmax)
+    (hH₀ : s₀.proposal ≤ Hmax) (n : ℕ) : adaptiveStepSeq Φ w P θ T Hmax s₀ n ≤ Hmax := by
   rcases lt_or_ge (adaptiveRun Φ w P θ T Hmax s₀ n).time T with hs | hs
   · rw [adaptiveStepSeq_of_lt hs]
-    exact (acceptedStep_le_firstTrial hθ hθ1 (AdaptiveState.firstTrial_nonneg
-      (adaptiveRun_proposal_nonneg hθ hHmax hP hp₀ n) hs.le)).trans
-      ((AdaptiveState.firstTrial_le_proposal _ _).trans (adaptiveRun_proposal_le hH₀ n))
+    exact acceptedStep_le hθ hθ1 hHmax (adaptiveRun_proposal_le hH₀ n)
   · rwa [adaptiveStepSeq_of_le hs]
 
 /-- The accepted times of the run are the nodes of the mesh with first node `s₀.time` and the

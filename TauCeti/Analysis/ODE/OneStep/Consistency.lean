@@ -37,6 +37,8 @@ Neither step requires the meshes to be uniform.
 * `TauCeti.exists_forall_norm_oneStepDefect_le_of_consistent`: for a method consistent along a
   solution `y`, with `(r, s) ↦ Φ r (y r) s` continuous on `[a, b] × [0, h₀]`, the defect of `y` is
   at most `τ s` for all steps `s` below some `δ > 0`, for every `τ > 0`.
+* `TauCeti.exists_forall_norm_oneStepDefect_le_of_pow`: the same for a defect of at most
+  `C s ^ (p + 1)` with `p ≠ 0`.
 * `TauCeti.exists_forall_norm_sub_oneStepSeq_le_of_forall_norm_oneStepDefect_le`: a method whose
   defect along `y` is `o(s)` uniformly in time, and whose increment function is Lipschitz in the
   state, converges on every family of meshes whose largest step tends to `0`.
@@ -102,6 +104,25 @@ theorem exists_forall_norm_oneStepDefect_le_of_consistent {f : ℝ → E → E} 
     rw [dist_eq_norm, hcons r (hsub hr)] at this
     exact this.le
   simpa only [mul_comm] using norm_oneStepDefect_le_of_isIntegralCurveOn hy ht hs hts hbound
+
+/-- **A defect of positive order is `o(s)`.** If the defect of `y` is at most `C s ^ (p + 1)` with
+`p ≠ 0`, for steps `s ∈ [0, h₀]` inside `[a, b]` with `h₀ > 0`, then for every `τ > 0` it is at most
+`τ s` for all sufficiently small steps. -/
+theorem exists_forall_norm_oneStepDefect_le_of_pow {Φ : ℝ → E → ℝ → E} {y : ℝ → E}
+    {a b h₀ C : ℝ} {p : ℕ} (hp : p ≠ 0) (hh₀ : 0 < h₀)
+    (hdef : ∀ t s, a ≤ t → 0 ≤ s → s ≤ h₀ → t + s ≤ b →
+      ‖oneStepDefect Φ y t s‖ ≤ C * s ^ (p + 1)) {τ : ℝ} (hτ : 0 < τ) :
+    ∃ δ > 0, ∀ t s, a ≤ t → 0 ≤ s → s ≤ δ → t + s ≤ b → ‖oneStepDefect Φ y t s‖ ≤ τ * s := by
+  have hC : Tendsto (fun s : ℝ ↦ C * s ^ p) (𝓝 0) (𝓝 0) := by
+    simpa [zero_pow hp] using ((continuous_pow p).tendsto (0 : ℝ)).const_mul C
+  obtain ⟨δ, hδ, hδτ⟩ := Metric.eventually_nhds_iff.1 (hC.eventually (gt_mem_nhds hτ))
+  refine ⟨min (δ / 2) h₀, by positivity, fun t s ht hs hsδ hts ↦
+    (hdef t s ht hs (hsδ.trans (min_le_right _ _)) hts).trans ?_⟩
+  have h : C * s ^ p < τ := hδτ <| by
+    rw [Real.dist_0_eq_abs, abs_of_nonneg hs]
+    linarith [min_le_left (δ / 2) h₀]
+  calc C * s ^ (p + 1) = C * s ^ p * s := by ring
+    _ ≤ τ * s := by gcongr
 
 /-- **Convergence of methods with defect `o(s)`.** Let the defect of a curve `y` be `o(s)`
 uniformly in time: for every `τ > 0` there is `δ > 0` with `‖oneStepDefect Φ y t s‖ ≤ τ s` for

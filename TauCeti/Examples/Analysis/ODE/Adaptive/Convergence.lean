@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.Adaptive.Completion
 public import TauCeti.Analysis.ODE.Adaptive.Convergence
+public import TauCeti.Analysis.ODE.Adaptive.Reliability
 public import TauCeti.Analysis.ODE.RungeKutta.Embedded
 public import TauCeti.Analysis.ODE.RungeKutta.ExplicitEuler
 import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -40,7 +41,7 @@ open scoped NNReal
 /-- The difference of the outputs of the Heun–Euler pair for the field `f`, divided by the
 tolerance `tol`. -/
 noncomputable def heunEulerIndicator (f : ℝ → ℝ → ℝ) (tol t u h : ℝ) : ℝ :=
-  ‖heunEulerPair.highOutput f t u h - heunEulerPair.lowOutput f t u h‖ / tol
+  ‖embeddedIndicator (heunEulerPair.lowOutput f t u h) (heunEulerPair.highOutput f t u h)‖ / tol
 
 /-- The run for the field `f` on `[0, 1]` with increment `Φ`, tolerance `tol`, step cap and first
 proposal `H`, and the initial state `u₀`. -/
@@ -53,14 +54,8 @@ noncomputable def controlledRun (Φ : ℝ → ℝ → ℝ → ℝ) (f : ℝ → 
 tolerance. -/
 theorem heunEulerIndicator_eq (f : ℝ → ℝ → ℝ) (tol t u h : ℝ) :
     heunEulerIndicator f tol t u h = |h / 2 * (f (t + h) (u + h * f t u) - f t u)| / tol := by
-  rw [heunEulerIndicator, heunEulerPair_highOutput_sub_lowOutput]
+  rw [heunEulerIndicator, embeddedIndicator_def, heunEulerPair_highOutput_sub_lowOutput]
   simp [abs_mul, abs_div]
-
-/-- The proposal rule of `controlledRun` is nonnegative at nonnegative steps. -/
-theorem indicatorProposal_nonneg (w : ℝ → ℝ → ℝ → ℝ) (t u h : ℝ) (hh : 0 ≤ h) :
-    0 ≤ indicatorProposal w 1 (1 / 2) 2 2 t u h :=
-  (by positivity : (0 : ℝ) ≤ 1 / 2 * h).trans
-    (mul_le_indicatorProposal w 1 2 t u hh (by norm_num))
 
 /-! ### Euler steps for `y' = t` with a vanishing step cap -/
 
@@ -89,13 +84,16 @@ theorem exists_tendsto_controlledRun_value {ι : Type*} {l : Filter ι} {tol H :
   refine ⟨N, hN, ?_⟩
   have hy : IsIntegralCurveOn (fun t : ℝ ↦ t ^ 2 / 2) (fun t _ ↦ t) (Icc 0 1) := fun t _ ↦ by
     simpa using ((hasDerivAt_pow 2 t).div_const 2).hasDerivWithinAt
-  have h := tendsto_adaptiveRun_value (y := fun t ↦ t ^ 2 / 2) (a := 0) (T := 1) (L := 0) (p := 1)
-    (C := (1 : ℝ≥0) / 2) (h₀ := 1) (H := H) (s₀ := fun i ↦ ⟨0, 0, H i⟩) (N := N)
+  have h := tendsto_adaptiveRun_value (y := fun t ↦ t ^ 2 / 2) (a := 0) (T := 1) (L := 0) (h₀ := 1)
+    (H := H) (s₀ := fun i ↦ ⟨0, 0, H i⟩) (N := N)
     (θ := fun _ ↦ 1 / 2) (w := fun i ↦ heunEulerIndicator (fun t _ ↦ t) (tol i))
-    one_ne_zero one_pos (fun t h _ _ _ _ ↦ by simp)
-    (fun t h ht hh _ hth ↦ explicitEuler_defect_le hy
-      (LipschitzWith.id.lipschitzOnWith) ⟨ht, by linarith⟩ ⟨by linarith, hth⟩)
-    (.of_forall fun _ ↦ by norm_num) (.of_forall fun i ↦ indicatorProposal_nonneg _)
+    one_pos (fun t h _ _ _ _ ↦ by simp)
+    (fun τ hτ ↦ exists_forall_norm_oneStepDefect_le_of_pow (p := 1) (C := (1 : ℝ≥0) / 2)
+      one_ne_zero one_pos (fun t h ht hh _ hth ↦ explicitEuler_defect_le hy
+        (LipschitzWith.id.lipschitzOnWith) ⟨ht, by linarith⟩ ⟨by linarith, hth⟩) hτ)
+    (.of_forall fun _ ↦ by norm_num)
+    (.of_forall fun i t u h hh ↦
+      indicatorProposal_nonneg _ _ _ t u hh (by norm_num) (by norm_num))
     (.of_forall fun i ↦ ⟨(hH i).le, le_rfl⟩) (.of_forall fun _ ↦ rfl)
     (by simpa using tendsto_const_nhds) hH₀ (.of_forall hN)
   rwa [one_pow] at h
@@ -126,9 +124,9 @@ theorem controlledRun_eq (tol : ℝ) {n : ℕ} (hn : n ≠ 0) :
   rwa [controlledRun, adaptiveRun_eq_of_le_time (n := 1) (T := 1) h₁.1.ge (by lia)]
 
 /-- For `y' = t (1 - t)`, `y 0 = 0` and the constant step cap `1`, the error at the final time is
-`1 / 6` for every tolerance, although every accepted step passes the test of the indicator. So a
-step cap that tends to `0` with the tolerance cannot be dropped from
-`TauCeti.tendsto_adaptiveRun_value`. -/
+`1 / 6` for every tolerance. The indicator of the step `1` is `0`, see the proof of
+`TauCeti.Examples.AdaptiveConvergence.controlledRun_eq`. So a step cap that tends to `0` with the
+tolerance cannot be dropped from `TauCeti.tendsto_adaptiveRun_value`. -/
 theorem norm_sub_controlledRun_value (tol : ℝ) {n : ℕ} (hn : n ≠ 0) :
     ‖(1 / 2 - 1 / 3 : ℝ) - (controlledRun (ButcherTableau.heun.increment fun t _ ↦ t * (1 - t))
       (fun t _ ↦ t * (1 - t)) tol 1 0 n).value‖ = 1 / 6 := by
