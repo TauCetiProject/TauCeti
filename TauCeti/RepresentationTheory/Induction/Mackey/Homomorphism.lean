@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Induction.Basic
 public import TauCeti.RepresentationTheory.Induction.Conjugate
 public import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
 import Mathlib.Tactic.Group
+import TauCeti.RepresentationTheory.EquivariantExtension
 
 /-!
 # The Mackey decomposition along a homomorphism
@@ -133,51 +134,51 @@ theorem mackeyComapInclusion_hom_apply_mk (s : G) (A : Rep.{w} k H) (l : L) (a :
       IndV.mk H.subtype A.ρ (s⁻¹ * f l) a :=
   indMapOfConj_mk ..
 
+/-- The generator maps of the summand of `s` have an extension to `G` that is equivariant for the
+action `h • T = T ∘ A.ρ h⁻¹` of `H`, along `l ↦ s⁻¹ f(l)`. -/
+private theorem cosetCompatible_mk (s : G) (A : Rep.{w} k H) :
+    (linHom A.ρ (Representation.trivial k H (mackeyComapSummand f s A))).CosetCompatible H.subtype
+      (fun l ↦ s⁻¹ * f l) ⊥ (IndV.mk _ (A.ρ.comp (f.mackeyComapToH s H))) := by
+  refine (cosetCompatible_iff ..).mpr fun h l l' e ↦ LinearMap.ext fun a ↦ ?_
+  rw [Subgroup.mem_bot, mul_assoc, inv_mul_eq_one, Subgroup.subtype_apply] at e
+  -- The element `l l'⁻¹` of the inducing subgroup is sent to `h`.
+  have e' : s⁻¹ * f (l * l'⁻¹) * s = h := by
+    rw [map_mul, map_inv, ← mul_assoc, e]
+    group
+  have hm : l * l'⁻¹ ∈ f.mackeyComap s H :=
+    MonoidHom.mem_mackeyComap_iff.mpr (e' ▸ h.property)
+  have hh : f.mackeyComapToH s H ⟨_, hm⟩ = h :=
+    Subtype.ext ((MonoidHom.coe_mackeyComapToH_apply _).trans e')
+  have key := IndV.mk_map_mul (f.mackeyComap s H).subtype
+    (A.ρ.comp (f.mackeyComapToH s H)) ⟨_, hm⟩ l' a
+  rw [MonoidHom.comp_apply, MonoidHom.map_inv, hh, Subgroup.subtype_apply,
+    inv_mul_cancel_right] at key
+  simpa using key.symm
+
 /-- The retraction onto the summand of `s` on the generators `⟦g ⊗ₜ a⟧`: it is `a ↦ ⟦l ⊗ₜ h⁻¹ a⟧`
 if `g = h s⁻¹ f(l)` (`Rep.retractionFamily_mul`), and `0` if `g` has no such factorization. -/
 private noncomputable def retractionFamily (s : G) (A : Rep.{w} k H) :
     G → A →ₗ[k] mackeyComapSummand f s A :=
-  Function.extend (fun p : H × L ↦ (p.1 : G) * s⁻¹ * f p.2)
-    (fun p ↦ IndV.mk _ (A.ρ.comp (f.mackeyComapToH s H)) p.2 ∘ₗ A.ρ p.1⁻¹) 0
+  (linHom A.ρ (Representation.trivial k H (mackeyComapSummand f s A))).cosetExtension H.subtype
+    (fun l ↦ s⁻¹ * f l) ⊥ (IndV.mk _ (A.ρ.comp (f.mackeyComapToH s H)))
 
-/-- The value at `g = h s⁻¹ f(l)` does not depend on the factorization. -/
 private theorem retractionFamily_mul (s : G) (A : Rep.{w} k H) (h : H) (l : L) :
     retractionFamily f s A (h * s⁻¹ * f l) =
       IndV.mk _ (A.ρ.comp (f.mackeyComapToH s H)) l ∘ₗ A.ρ h⁻¹ := by
-  refine Function.FactorsThrough.extend_apply (f := fun p : H × L ↦ (p.1 : G) * s⁻¹ * f p.2)
-    (g := fun p ↦ IndV.mk _ (A.ρ.comp (f.mackeyComapToH s H)) p.2 ∘ₗ A.ρ p.1⁻¹) ?_ 0 (h, l)
-  rintro ⟨h, l⟩ ⟨h', l'⟩ (e : (h : G) * s⁻¹ * f l = h' * s⁻¹ * f l')
-  -- The two factorizations differ by the element `l l'⁻¹` of the inducing subgroup.
-  have e' : s⁻¹ * f (l * l'⁻¹) * s = (h : G)⁻¹ * h' := by
-    rw [map_mul, map_inv, eq_inv_mul_iff_mul_eq, ← mul_assoc, ← mul_assoc, ← mul_assoc, e]
-    group
-  have hm : l * l'⁻¹ ∈ f.mackeyComap s H :=
-    MonoidHom.mem_mackeyComap_iff.mpr (e' ▸ H.mul_mem (H.inv_mem h.property) h'.property)
-  have hh : f.mackeyComapToH s H ⟨_, hm⟩ = h⁻¹ * h' :=
-    Subtype.ext ((MonoidHom.coe_mackeyComapToH_apply _).trans e')
-  refine LinearMap.ext fun a ↦ ?_
-  have ha : A.ρ h'⁻¹ a = A.ρ (h⁻¹ * h')⁻¹ (A.ρ h⁻¹ a) := by simp
-  have key := IndV.mk_map_mul (f.mackeyComap s H).subtype
-    (A.ρ.comp (f.mackeyComapToH s H)) ⟨_, hm⟩ l' (A.ρ h⁻¹ a)
-  rw [MonoidHom.comp_apply, MonoidHom.map_inv, hh, ← ha, Subgroup.subtype_apply,
-    inv_mul_cancel_right] at key
-  exact key
+  rw [mul_assoc]
+  exact (cosetExtension_mul_map _ H.subtype _ ⊥ _ (cosetCompatible_mk f s A) h l).trans
+    (LinearMap.ext fun a ↦ by simp)
 
 private theorem retractionFamily_of_notMem {s : G} (A : Rep.{w} k H) {g : G}
-    (hg : ¬∃ p : H × L, p.1 * s⁻¹ * f p.2 = g) : retractionFamily f s A g = 0 :=
-  Function.extend_apply' _ _ _ hg
+    (hg : ¬∃ p : H × L, p.1 * s⁻¹ * f p.2 = g) : retractionFamily f s A g = 0 := by
+  refine cosetExtension_eq_zero_of_not_exists _ _ _ _ _ fun ⟨h, l, e⟩ ↦ hg ⟨(h, l), ?_⟩
+  rwa [QuotientGroup.eq, Subgroup.mem_bot, inv_mul_eq_one, Subgroup.subtype_apply,
+    ← mul_assoc] at e
 
 private theorem retractionFamily_compat (s : G) (A : Rep.{w} k H) (h : H) (g : G) :
     retractionFamily f s A (H.subtype h * g) ∘ₗ A.ρ h = retractionFamily f s A g := by
-  by_cases hg : ∃ p : H × L, p.1 * s⁻¹ * f p.2 = g
-  · obtain ⟨⟨h', l⟩, rfl⟩ := hg
-    rw [← mul_assoc, ← mul_assoc, Subgroup.subtype_apply, ← Subgroup.coe_mul,
-      retractionFamily_mul, retractionFamily_mul]
-    exact LinearMap.ext fun a ↦ by simp
-  · rw [retractionFamily_of_notMem f A hg, retractionFamily_of_notMem f A, LinearMap.zero_comp]
-    rintro ⟨⟨h', l⟩, e⟩
-    exact hg ⟨(h⁻¹ * h', l), by
-      rw [Subgroup.coe_mul, mul_assoc, mul_assoc, ← mul_assoc (h' : G), e]; simp⟩
+  rw [retractionFamily, cosetExtension_mul_left _ _ _ _ _ (cosetCompatible_mk f s A)]
+  exact LinearMap.ext fun a ↦ by simp
 
 /-- The retraction onto the summand of `s`, as a linear map. -/
 private noncomputable def retractionLinear (s : G) (A : Rep.{w} k H) :

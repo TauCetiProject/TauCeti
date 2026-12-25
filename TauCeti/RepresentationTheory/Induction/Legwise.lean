@@ -444,7 +444,7 @@ end Fusion
 
 section Top
 
-variable (p : (⊤ : Subgroup L) →* Q) (V : Rep.{max u v v' t w} k (I → Q))
+variable (p : (⊤ : Subgroup L) →* Q) (V : Rep.{max u v t w} k (I → Q))
 
 variable (L I) in
 /-- The subgroup `L^I` of `L^I` is the whole group. The underlying homomorphism is the inclusion. -/
@@ -468,26 +468,28 @@ variable (k I) in
 `⟦l ⊗ₜ v⟧ ↦ p(l)⁻¹ v` (`Rep.legwiseIndTopIso_hom_app_hom_mk`). It is the isomorphism
 `TauCeti.Rep.indFunctorMulEquivIso` for the inclusion of the whole group. -/
 noncomputable def legwiseIndTopIso :
-    legwiseInd.{u, v, v', max u v v' t w, t} k p I ≅
+    legwiseInd.{u, v, v', max u v t w, t} k p I ≅
       resFunctor ((p.comp Subgroup.topEquiv.symm.toMonoidHom).compLeft I) :=
   -- `(legwiseTopEquiv L I).toMonoidHom` is `(Subgroup.legwise ⊤ I).subtype` by definition.
   Functor.isoWhiskerLeft (resFunctor (p.legwise I))
-      (TauCeti.Rep.indFunctorMulEquivIso.{u, max t v, max t v, max v' w} (k := k)
+      (TauCeti.Rep.indFunctorMulEquivIso.{u, max t v, max t v, w} (k := k)
         (legwiseTopEquiv L I)) ≪≫
-    TauCeti.Rep.resFunctorCompIso.{u, max t v, max t v, max t v', w} (k := k)
-      (legwiseTopEquiv L I).symm.toMonoidHom (p.legwise I) ≪≫
-    eqToIso (congrArg resFunctor (legwise_comp_legwiseTopEquiv_symm p))
+    eqToIso ((MonoidHom.resFunctor_comp _ _).symm.trans
+      (congrArg resFunctor (legwise_comp_legwiseTopEquiv_symm p)))
 
 /-- The isomorphism `Rep.legwiseIndTopIso` on generators: `⟦l ⊗ₜ v⟧ ↦ p(l)⁻¹ v`. -/
 @[simp↓]
 theorem legwiseIndTopIso_hom_app_hom_mk (l : I → L) (v : V) :
     ((legwiseIndTopIso.{u, v, v', w, t} k I p).hom.app V).hom (legwiseMk p V l v) =
       V.ρ (fun i ↦ p ⟨l i, Subgroup.mem_top _⟩)⁻¹ v := by
-  -- Restriction along equal homomorphisms is the identity on vectors.
-  have transport : ∀ {g g' : (I → L) →* (I → Q)} (h : g = g'),
-      ((eqToIso (congrArg (resFunctor (k := k)) h)).hom.app V).hom v = v := by
-    rintro g _ rfl
-    rw [eqToIso_refl, Iso.refl_hom, NatTrans.id_app, id_apply]
+  -- Restriction along equal homomorphisms is the identity on vectors, and restriction along a
+  -- composite is successive restriction by definition.
+  have transport : ∀ {g : (I → L) →* (I → Q)}
+      (h : (p.legwise I).comp (legwiseTopEquiv L I).symm.toMonoidHom = g),
+      ((eqToIso ((MonoidHom.resFunctor_comp (k := k) _ _).symm.trans
+        (congrArg resFunctor h))).hom.app V).hom v = v := by
+    rintro _ rfl
+    rfl
   have h₁ : ((legwiseIndTopIso.{u, v, v', w, t} k I p).hom.app V).hom (legwiseMk p V 1 v) = v := by
     simp only [legwiseIndTopIso, Iso.trans_hom, NatTrans.comp_app, hom_comp,
       IntertwiningMap.comp_apply]
@@ -495,11 +497,9 @@ theorem legwiseIndTopIso_hom_app_hom_mk (l : I → L) (v : V) :
     -- `(Subgroup.legwise ⊤ I).subtype` of `legwiseMk` by definition. Also by definition, the
     -- whiskered isomorphism has at `V` the component of `indFunctorMulEquivIso` at the restriction
     -- of `V`.
-    have h₂ := TauCeti.Rep.indFunctorMulEquivIso_hom_app_hom_apply_mk_one.{u, max t v, max t v,
-      max v' w} (legwiseTopEquiv L I) ((resFunctor (p.legwise I)).obj V) v
-    exact (congrArg _ ((congrArg _ h₂).trans
-      (TauCeti.Rep.resFunctorCompIso_hom_app_apply _ _ V v))).trans
-        (transport (legwise_comp_legwiseTopEquiv_symm p))
+    have h₂ := TauCeti.Rep.indFunctorMulEquivIso_hom_app_hom_apply_mk_one.{u, max t v, max t v, w}
+      (legwiseTopEquiv L I) ((resFunctor (p.legwise I)).obj V) v
+    exact (congrArg _ h₂).trans (transport (legwise_comp_legwiseTopEquiv_symm p))
   refine (TauCeti.Rep.ind_hom_apply_mk _
     ((legwiseIndTopIso.{u, v, v', w, t} k I p).hom.app V) l v).trans ?_
   exact (congrArg _ h₁).trans ((LinearMap.congr_fun (coe_res_obj_ρ' _ V l⁻¹) v).trans
