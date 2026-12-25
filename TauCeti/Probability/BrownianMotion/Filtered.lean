@@ -39,11 +39,14 @@ produce a new Brownian motion.
   filtration.
 * `ProbabilityTheory.IsPreBrownianReal.hasLaw_sub_of_le`: for `s ≤ t`, the increment
   `W_t - W_s` has law `N(0, t - s)`.
-* `ProbabilityTheory.IsPreBrownianReal.memLp_pow_sub`: every power of an increment has every
-  finite `Lᵖ` moment, in either time order.
+* `ProbabilityTheory.IsPreBrownianReal.memLp_eval`, `ProbabilityTheory.IsPreBrownianReal.memLp_sub`
+  and `ProbabilityTheory.IsPreBrownianReal.memLp_pow_sub`: the values, the increments and the powers
+  of the increments have every finite `Lᵖ` moment, the latter two in either time order.
 * `ProbabilityTheory.IsPreBrownianReal.integral_sq_sub_of_le` and
   `ProbabilityTheory.IsPreBrownianReal.integral_pow_four_sub`: the second moment of an increment
   (for `s ≤ t`) and its fourth moment (in either time order).
+* `ProbabilityTheory.IsPreBrownianReal.lintegral_enorm_sub_sq`: the second moment of an increment
+  as an integral with values in `ℝ≥0∞`, in either time order.
 * `ProbabilityTheory.IsPreBrownianReal.memLp_sq_sub_sub`: the centered square
   `(W_t - W_s)² - (t - s)` has every finite `Lᵖ` moment, in either time order.
 * `ProbabilityTheory.IsPreBrownianReal.integral_sq_sub_sub_eq_zero` and
@@ -195,12 +198,22 @@ theorem memLp_pow_sub (hB : IsPreBrownianReal B P) (s t : ℝ≥0) (n : ℕ) {p 
   exact hpow.congr_norm (h.aestronglyMeasurable.pow n)
     (ae_of_all _ fun ω ↦ by simp [norm_pow])
 
+/-- A pre-Brownian increment has every finite `Lᵖ` moment, in either time order. -/
+theorem memLp_sub (hB : IsPreBrownianReal B P) (s t : ℝ≥0) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp (fun ω ↦ B t ω - B s ω) p P := by
+  simpa using hB.memLp_pow_sub s t 1 hp
+
 /-- Every natural power of a pre-Brownian value has every finite `Lᵖ` moment. -/
 theorem memLp_pow_eval (hB : IsPreBrownianReal B P) (t : ℝ≥0) (n : ℕ) {p : ℝ≥0∞}
     (hp : p ≠ ∞) : MemLp (fun ω ↦ B t ω ^ n) p P := by
   refine (hB.memLp_pow_sub 0 t n hp).ae_eq ?_
   filter_upwards [hB.eval_zero_ae_eq_zero] with ω hω
   simp [hω]
+
+/-- A pre-Brownian value has every finite `Lᵖ` moment. -/
+theorem memLp_eval (hB : IsPreBrownianReal B P) (t : ℝ≥0) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp (B t) p P :=
+  (hB.hasLaw_eval t).memLp (memLp_id_gaussianReal' p hp)
 
 /-- Every natural power of a pre-Brownian value is integrable. -/
 theorem integrable_pow_eval (hB : IsPreBrownianReal B P) (t : ℝ≥0) (n : ℕ) :
@@ -228,6 +241,19 @@ theorem integrable_pow_sub (hB : IsPreBrownianReal B P) (s t : ℝ≥0) (n : ℕ
 theorem integral_sq_sub_of_le (hB : IsPreBrownianReal B P) {s t : ℝ≥0} (hst : s ≤ t) :
     ∫ ω, (B t ω - B s ω) ^ 2 ∂P = (t : ℝ) - s := by
   simpa [NNReal.coe_sub hst] using (hB.hasLaw_sub_of_le hst).integral_sq_gaussianReal
+
+/-- The mean square of a Brownian increment, as an integral with values in `ℝ≥0∞`, is the distance
+of the two times. -/
+theorem lintegral_enorm_sub_sq (hB : IsPreBrownianReal B P) (s t : ℝ≥0) :
+    ∫⁻ ω, ‖B t ω - B s ω‖ₑ ^ 2 ∂P = ENNReal.ofReal (dist s t) := by
+  wlog hst : s ≤ t generalizing s t
+  · simpa only [eNorm_sub_rev, dist_comm] using this t s (le_of_not_ge hst)
+  have hd : dist s t = t - s := by
+    rw [dist_comm, NNReal.dist_eq, abs_of_nonneg (sub_nonneg.2 (NNReal.coe_le_coe.2 hst))]
+  rw [hd, ← hB.integral_sq_sub_of_le hst, ofReal_integral_eq_lintegral_ofReal
+    (hB.integrable_pow_sub s t 2) (ae_of_all _ fun _ ↦ sq_nonneg _)]
+  refine lintegral_congr fun ω ↦ ?_
+  rw [← sq_abs, ENNReal.ofReal_pow (abs_nonneg _), ← Real.eNorm_eq_ofReal_abs]
 
 /-- The fourth moment of a Brownian increment is three times the squared elapsed time, in either
 time order. -/
