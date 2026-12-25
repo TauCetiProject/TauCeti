@@ -34,13 +34,13 @@ three vertices, the graph is an odd cycle.
 
 public section
 
-namespace SimpleGraph
+open SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V} {X Y S : Set V} {a b c d x y : V}
 
 /-- The two disjoint nonempty sets of attachments on a side of a 2-join. -/
 @[ext]
-structure TwoJoinSide (X : Set V) where
+structure Set.TwoJoinSide (X : Set V) where
   /-- The first attachment set. -/
   A : Set V
   /-- The second attachment set. -/
@@ -59,18 +59,18 @@ structure TwoJoinSide (X : Set V) where
 /-- A 2-join with sides `X` and `Y`. The order of the attachment sets on the two sides
 specifies which pairs are complete to one another. -/
 @[ext]
-structure TwoJoin (G : SimpleGraph V) (X Y : Set V) where
+structure SimpleGraph.TwoJoin (G : SimpleGraph V) (X Y : Set V) where
   /-- The attachments on the first side. -/
-  left : TwoJoinSide X
+  left : X.TwoJoinSide
   /-- The attachments on the second side. -/
-  right : TwoJoinSide Y
+  right : Y.TwoJoinSide
   /-- The sides partition the vertices. -/
   isCompl : IsCompl X Y
   /-- Cross edges occur exactly between corresponding attachment sets. -/
   adj_iff : ∀ ⦃x⦄, x ∈ X → ∀ ⦃y⦄, y ∈ Y →
     (G.Adj x y ↔ x ∈ left.A ∧ y ∈ right.A ∨ x ∈ left.B ∧ y ∈ right.B)
 
-namespace TwoJoinSide
+namespace Set.TwoJoinSide
 
 variable {T : TwoJoinSide X} {p : G.Walk a b}
 
@@ -179,9 +179,9 @@ theorem HasWalk.exists_isMarkerPath (h : T.HasWalk G) :
   intro u v hu hv r hr
   exact he.le.trans (Nat.find_min' hex ⟨_, _, r, hu, hv, hr, rfl⟩)
 
-end TwoJoinSide
+end Set.TwoJoinSide
 
-namespace TwoJoin
+namespace SimpleGraph.TwoJoin
 
 variable (J : TwoJoin G X Y) {p : G.Walk a b} {q : G.Walk c d}
 
@@ -335,9 +335,9 @@ theorem even_length_iff_of_hasWalk (hG : G.IsBerge) (hw : J.right.HasWalk G)
   exact (J.even_length_iff hG hp hr.toIsAttachmentPath).trans
     (J.even_length_iff hG hq hr.toIsAttachmentPath).symm
 
-end TwoJoin
+end SimpleGraph.TwoJoin
 
-namespace TwoJoinSide
+namespace Set.TwoJoinSide
 
 variable {T : TwoJoinSide X} {p : G.Walk a b}
 
@@ -392,7 +392,9 @@ theorem IsProper.three_le_encard (h : T.IsProper G) : 3 ≤ X.encard := by
   rw [Set.encard_pair hp.ne] at hlt
   exact (ENat.add_one_le_iff (by simp : (2 : ℕ∞) ≠ ⊤)).2 hlt
 
-end TwoJoinSide
+end Set.TwoJoinSide
+
+namespace SimpleGraph
 
 /-- A proper 2-join admits a choice of attachments making both sides proper. -/
 def IsProperTwoJoin (G : SimpleGraph V) (X Y : Set V) : Prop :=
@@ -466,8 +468,9 @@ theorem IsBlock.exists_isMarkerPath_of_univ (h : J.IsBlock Set.univ) (hY : 3 ≤
     · exact (hn ⟨_, hi⟩).elim
   · exact (hpair c d (hsub hs)).elim
 
-/-- The spanning-block case of the Cornuéjols–Cunningham corollary. A minimal imperfect
-graph with such a block is an odd cycle on at least five vertices. -/
+/-- The spanning-block case of the Cornuéjols–Cunningham corollary. If a block spans a minimal
+imperfect graph and the replaced side has at least three vertices, the graph is an odd cycle
+on at least five vertices. -/
 theorem IsBlock.exists_iso_cycleGraph (h : J.IsBlock Set.univ) (hY : 3 ≤ Y.encard)
     (hG : G.IsMinimalImperfect) : ∃ n, 5 ≤ n ∧ Odd n ∧ Nonempty (G ≃g cycleGraph n) := by
   classical
