@@ -41,7 +41,8 @@ element `g` is a Frobenius.
 
 ## Main results
 
-* `Representation.instIsSmoothToCoinvariants`: coinvariants of a smooth representation are smooth.
+* `Representation.instIsSmoothToCoinvariants`, `Representation.instIsSmoothToCoinvariantsOfEq`:
+  coinvariants of a smooth representation are smooth.
 * `Representation.coinvariantsKer_comp_subtype_of_dense`: a dense subgroup has the same coinvariants
   on a smooth representation.
 * `Representation.Coinvariants.ker_compMap_subtype_of_dense_zpowers`: the kernel of `V_N → V_G` is
@@ -84,6 +85,14 @@ smooth: the quotient map onto them is a surjective intertwining map. -/
 instance instIsSmoothToCoinvariants [IsSmooth ρ] : IsSmooth (ρ.toCoinvariants S) :=
   IsSmooth.of_surjective (ρ := ρ) (ρ.toCoinvariantsMkQ S) (Coinvariants.mk_surjective _)
 
+/-- The coinvariants of a normal subgroup `S` on a smooth representation are smooth, for a
+representation of `S` which is the restriction by a theorem. -/
+instance instIsSmoothToCoinvariantsOfEq [IsSmooth ρ] {ρ' : Representation k S V}
+    (h : ρ' = ρ.comp S.subtype) : IsSmooth (ρ.toCoinvariantsOfEq S h) := by
+  subst h
+  rw [toCoinvariantsOfEq_rfl]
+  infer_instance
+
 omit [S.Normal] in
 /-- **Coinvariants of a dense subgroup.** On a smooth representation of `G`, a dense subgroup has
 the same coinvariant kernel as `G`. -/
@@ -115,9 +124,10 @@ the kernel of `V_S → V_G` is the range of `g - 1` on `V_S`. -/
 theorem Coinvariants.ker_compMap_subtype_of_dense_zpowers [IsSmooth ρ]
     {ρ' : Representation k S V} (h : ρ' = ρ.comp S.subtype) {g : G}
     (hg : Dense (Subgroup.zpowers (g : G ⧸ S) : Set (G ⧸ S))) :
-    LinearMap.ker (compMap ρ S.subtype h) = LinearMap.range (ofNormal ρ S h g - LinearMap.id) := by
+    LinearMap.ker (compMap ρ S.subtype h) =
+      LinearMap.range (ρ.toCoinvariantsOfEq S h g - LinearMap.id) := by
   subst h
-  rw [ker_compMap_subtype, ofNormal_rfl, ← (ρ.toCoinvariants S).ofQuotient_comp_mk' S,
+  rw [ker_compMap_subtype, toCoinvariantsOfEq_rfl, ← (ρ.toCoinvariants S).ofQuotient_comp_mk' S,
     coinvariantsKer_comp_of_surjective _ _ (QuotientGroup.mk'_surjective S),
     coinvariantsKer_eq_range_of_dense_zpowers _ hg, MonoidHom.comp_apply, QuotientGroup.mk'_apply]
 

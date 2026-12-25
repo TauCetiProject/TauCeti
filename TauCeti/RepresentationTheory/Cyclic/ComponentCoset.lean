@@ -45,8 +45,8 @@ permutation module `L` over `ℤ`.
 
 * `MonoidHom.direction_componentCoset`: the direction of a nonempty component coset is the subgroup
   fixed by `τ`, and `MonoidHom.componentCoset_eq_mk'` describes the coset through a chosen solution.
-* `MonoidHom.nonempty_componentCoset_iff`: the component coset is nonempty exactly when `κ b` and
-  `m` agree in the `τ`-coinvariants.
+* `MonoidHom.nonempty_componentCoset_iff`: for an automorphism `τ` of an abelian group, the
+  component coset is nonempty exactly when `κ b` and `m` agree in the `τ`-coinvariants.
 * `MonoidHom.componentCoset_mul_mul_inv_map`: `σ`-conjugation by `g` translates the component coset
   by `κ g`.
 * `MonoidHom.coe_componentCoset_eq_image`: for surjective `κ`, the component coset is the image of

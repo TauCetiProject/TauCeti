@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.MonoidAlgebra.Basic
 public import TauCeti.RepresentationTheory.Coinvariants
 public import TauCeti.RepresentationTheory.IsPermutation
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
 /-!
@@ -36,23 +36,16 @@ namespace Representation
 
 variable (k G X : Type*) [CommRing k] [Group G] [MulAction G X]
 
-/-- The orbit-sum map `k[X] → k[X/G]` induces a bijection on the coinvariants of `k[X]`. -/
-private theorem bijective_lift_mapDomainLinearMap :
-    Function.Bijective (Coinvariants.lift (ofMulAction k G X)
-      (mapDomainLinearMap k k (Quotient.mk (orbitRel G X)))
-      fun g ↦ LinearMap.ext (mapDomainLinearMap_orbitRel_mk_ofMulAction g)) := by
-  refine ⟨(injective_iff_map_eq_zero _).mpr fun c hc ↦ ?_, fun y ↦ ?_⟩
-  · obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective _ c
-    rwa [Coinvariants.lift_mk, ← LinearMap.mem_ker, ← coinvariantsKer_ofMulAction_eq_ker,
-      ← Coinvariants.mk_eq_zero] at hc
-  · obtain ⟨v, rfl⟩ := mapDomain_surjective Quotient.mk_surjective y
-    exact ⟨Coinvariants.mk _ v, Coinvariants.lift_mk ..⟩
-
 /-- **The coinvariants of a permutation representation** are free on the orbits. The class of a
 point goes to its orbit. -/
 noncomputable def ofMulActionCoinvariantsEquiv :
     Coinvariants (ofMulAction k G X) ≃ₗ[k] k[orbitRel.Quotient G X] :=
-  .ofBijective _ (bijective_lift_mapDomainLinearMap k G X)
+  ((Coinvariants.mk (ofMulAction k G X)).quotKerEquivOfSurjective
+      (Coinvariants.mk_surjective _)).symm ≪≫ₗ
+    Submodule.quotEquivOfEq _ _
+      ((Coinvariants.ker_mk _).trans coinvariantsKer_ofMulAction_eq_ker) ≪≫ₗ
+    (mapDomainLinearMap k k (Quotient.mk (orbitRel G X))).quotKerEquivOfSurjective
+      (mapDomain_surjective Quotient.mk_surjective)
 
 variable {k G X}
 
@@ -60,7 +53,9 @@ variable {k G X}
 theorem ofMulActionCoinvariantsEquiv_mk (v : k[X]) :
     ofMulActionCoinvariantsEquiv k G X (Coinvariants.mk _ v) =
       mapDomainLinearMap k k (Quotient.mk (orbitRel G X)) v := by
-  rw [ofMulActionCoinvariantsEquiv, LinearEquiv.ofBijective_apply, Coinvariants.lift_mk]
+  rw [ofMulActionCoinvariantsEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    LinearMap.quotKerEquivOfSurjective_symm_apply, Submodule.quotEquivOfEq_mk]
+  exact LinearMap.quotKerEquivOfSurjective_apply_mk _ _ v
 
 @[simp]
 theorem ofMulActionCoinvariantsEquiv_symm_single (x : X) (r : k) :
