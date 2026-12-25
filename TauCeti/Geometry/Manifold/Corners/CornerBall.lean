@@ -42,8 +42,9 @@ locally modelled on a corner ball.
   `T` open in `N`, embed as an open subset of `ℝ^m × N`
   (`TauCeti.isOpenEmbedding_euclideanQuadrantBoundaryProj_cornerFaces`): the projection of
   `[0, ∞)^ι` along its diagonal maps its boundary homeomorphically onto `ℝ^m`
-  (`TauCeti.orthantBoundaryHomeomorph`). So, for `B` as above and `F` a finite-dimensional normed
-  space, `B` is near its points in `O` a manifold of dimension `|ι| + dim F - 1`
+  (`TauCeti.euclideanQuadrantBoundaryHomeomorph`). So, for `B` as above and `F` a
+  finite-dimensional normed space, `B` is near its points in `O` a manifold of dimension
+  `|ι| + dim F - 1`
   (`IsOpen.exists_openPartialHomeomorph_of_homeomorph_cornerBall`).
 
 Together they produce local collars and charts of a boundary at its corners from an injective
@@ -121,24 +122,29 @@ theorem isOpenEmbedding_euclideanQuadrantBoundaryProj_cornerFaces (e : ι ≃ Fi
     IsOpenEmbedding fun s : cornerFaces ι δ T ↦
       (euclideanQuadrantBoundaryProj m (WithLp.toLp 2 fun j ↦ s.val.val.1 (e.symm j)),
         s.val.val.2) := by
-  have : Finite ι := .of_equiv _ e.symm
-  let j (s : cornerFaces ι δ T) : {a : ι → ℝ // (∀ i, 0 ≤ a i) ∧ ∃ i, a i = 0} × N :=
-    (⟨s.val.val.1, fun i ↦ (s.val.property.1 i (mem_univ i)).1, mem_cornerFaces.1 s.property⟩,
-      s.val.val.2)
+  -- Numbering the coordinates by `e` puts the faces in the boundary of the quadrant.
+  let j (s : cornerFaces ι δ T) : {z : EuclideanQuadrant (m + 1) // ∃ k, z.val k = 0} × N :=
+    (⟨⟨WithLp.toLp 2 fun k ↦ s.val.val.1 (e.symm k),
+        fun k ↦ (s.val.property.1 (e.symm k) (mem_univ _)).1⟩,
+      e.symm.exists_congr_right.2 (mem_cornerFaces.1 s.property)⟩, s.val.val.2)
   have hj : IsOpenEmbedding j := by
     have hval : IsEmbedding fun s : cornerFaces ι δ T ↦ s.val.val :=
       .comp (g := Subtype.val) (f := Subtype.val) .subtypeVal .subtypeVal
-    refine ⟨.of_comp (g := Prod.map Subtype.val id) (by fun_prop) (by fun_prop) hval, ?_⟩
-    have hrange : range j = (Subtype.val ⁻¹' univ.pi fun _ ↦ Iio δ) ×ˢ T := by
-      ext s
-      refine ⟨?_, fun hs ↦ ⟨⟨⟨(s.1.val, s.2), fun i _ ↦ ⟨s.1.property.1 i, hs.1 i (mem_univ i)⟩,
-        hs.2⟩, mem_cornerFaces.2 s.1.property.2⟩, rfl⟩⟩
+    refine ⟨.of_comp (g := fun p ↦ (fun i ↦ p.1.val.val (e i), p.2)) (by fun_prop) (by fun_prop)
+      (by simpa [Function.comp_def, j] using hval), ?_⟩
+    have hrange : range j = {z | ∀ k, z.val.val k < δ} ×ˢ T := by
+      ext p
+      refine ⟨?_, fun hp ↦ ⟨⟨⟨(fun i ↦ p.1.val.val (e i), p.2),
+        fun i _ ↦ ⟨p.1.val.property (e i), hp.1 (e i)⟩, hp.2⟩,
+        mem_cornerFaces.2 (e.exists_congr_right.2 p.1.property)⟩, by simp [j]⟩⟩
       rintro ⟨s, rfl⟩
-      exact ⟨fun i _ ↦ (s.val.property.1 i (mem_univ i)).2, s.val.property.2⟩
+      exact ⟨fun k ↦ (s.val.property.1 (e.symm k) (mem_univ _)).2, s.val.property.2⟩
     rw [hrange]
-    exact ((isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Iio).preimage continuous_subtypeVal).prod hT
+    refine .prod ?_ hT
+    simp only [ofPred_forall]
+    exact isOpen_iInter_of_finite fun k ↦ isOpen_lt (by fun_prop) continuous_const
   simpa [Function.comp_def, j] using
-    ((orthantBoundaryHomeomorph e).prodCongr (.refl N)).isOpenEmbedding.comp hj
+    ((euclideanQuadrantBoundaryHomeomorph m).prodCongr (.refl N)).isOpenEmbedding.comp hj
 
 /-- **A chart of the boundary from a corner-ball chart.** Let `χ` be a homeomorphism from an open
 set `O` of `L` onto the corner ball `[0, δ)^ι × B(0, δ)` in `(ι → ℝ) × F` that carries the points of
