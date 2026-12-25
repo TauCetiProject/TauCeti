@@ -27,8 +27,10 @@ carries the orthogonality to the Dirichlet sine modes `sin (k π (t - a) / (b - 
 
 For the cosine system the file works over the full period `[-π, π]`: it proves
 `∫_{-π}^π cos (m θ) · cos (n θ) dθ = π · (δ_{m,n} + δ_{m,-n})` for all integers `m` and `n`, and
-that convolution over a period with `cos (m ·)`, for `m` an integer, sends every even `2π`-periodic
-function that is integrable over a period to a multiple of `cos (m ·)`.
+that convolution over a period with `cos (m ·)`, for `m` an integer, sends every `2π`-periodic
+function that is integrable over a period, with values in a real normed space, to a combination of
+`cos (m ·)` and `sin (m ·)` with constant vectors as coefficients. If the function is almost
+everywhere even, the `sin (m ·)` term vanishes.
 
 The cosine counterpart on `[0, π]` is recorded in the Chebyshev vocabulary, as
 `TauCeti.integral_chebyshevCosine_mul_chebyshevCosine_eq_ite`
@@ -44,9 +46,12 @@ degree-`0` cosine mode has square norm `π`.
   `k` is zero and `0` otherwise.
 * `TauCeti.integral_cos_int_mul_mul_cos_int_mul_neg_pi_pi`: the orthogonality relation
   `∫_{-π}^π cos (m θ) cos (n θ) dθ = π · (δ_{m,n} + δ_{m,-n})` for all integers `m` and `n`.
-* `TauCeti.integral_cos_int_mul_mul_comp_sub_neg_pi_pi_of_even`: for `m` an integer and `g` even,
-  `2π`-periodic and integrable over `[-π, π]`,
-  `∫_{-π}^π cos (m φ) g (t - φ) dφ = cos (m t) · ∫_{-π}^π cos (m u) g u du`.
+* `Function.Periodic.integral_cos_int_mul_smul_comp_sub_neg_pi_pi`: for `m` an integer and `g`
+  `2π`-periodic and integrable over `[-π, π]`, with values in a real normed space,
+  `∫_{-π}^π cos (m φ) • g (t - φ) dφ` is
+  `cos (m t) • ∫_{-π}^π cos (m u) • g u du + sin (m t) • ∫_{-π}^π sin (m u) • g u du`, and
+  `Function.Periodic.integral_cos_int_mul_smul_comp_sub_neg_pi_pi_of_even`: if moreover `g` is
+  almost everywhere even, it is `cos (m t) • ∫_{-π}^π cos (m u) • g u du`.
 * `TauCeti.integral_zero_two_pi_complex_cos_int_mul`: over the full period `[0, 2π]`, the
   integral of the complex function `cos (k θ)` is `0` for a nonzero integer `k`.
 * `TauCeti.integral_sin_int_mul_mul_sin_int_mul`: the orthogonality relation
@@ -114,37 +119,54 @@ theorem integral_cos_int_mul_mul_cos_int_mul_neg_pi_pi (m n : ℤ) :
   simp only [sub_eq_zero, add_eq_zero_iff_eq_neg]
   split_ifs <;> ring
 
-/-- Convolution over a period with the mode `cos (m ·)`, for an integer `m`, multiplies this mode by
-a cosine integral: for `g : ℝ → ℝ` even, `2π`-periodic and integrable over `[-π, π]`, and every
-real `t`, `∫_{-π}^π cos (m φ) g (t - φ) dφ = cos (m t) · ∫_{-π}^π cos (m u) g u du`. -/
-theorem integral_cos_int_mul_mul_comp_sub_neg_pi_pi_of_even {g : ℝ → ℝ} (heven : Function.Even g)
+/-- Convolution over a period with the mode `cos (m ·)`, for an integer `m`, gives a combination of
+`cos (m ·)` and `sin (m ·)`: for `g : ℝ → E` `2π`-periodic and integrable over `[-π, π]`, with `E` a
+real normed space, and every real `t`,
+`∫_{-π}^π cos (m φ) • g (t - φ) dφ =
+  cos (m t) • ∫_{-π}^π cos (m u) • g u du + sin (m t) • ∫_{-π}^π sin (m u) • g u du`. -/
+theorem _root_.Function.Periodic.integral_cos_int_mul_smul_comp_sub_neg_pi_pi {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {g : ℝ → E}
     (hper : Function.Periodic g (2 * Real.pi))
     (hg : IntervalIntegrable g MeasureTheory.volume (-Real.pi) Real.pi) (m : ℤ) (t : ℝ) :
-    ∫ φ in -Real.pi..Real.pi, Real.cos (m * φ) * g (t - φ) =
-      Real.cos (m * t) * ∫ u in -Real.pi..Real.pi, Real.cos (m * u) * g u := by
-  let h (u : ℝ) : ℝ := Real.cos (m * (t - u)) * g u
+    ∫ φ in -Real.pi..Real.pi, Real.cos (m * φ) • g (t - φ) =
+      Real.cos (m * t) • (∫ u in -Real.pi..Real.pi, Real.cos (m * u) • g u) +
+        Real.sin (m * t) • ∫ u in -Real.pi..Real.pi, Real.sin (m * u) • g u := by
+  let h (u : ℝ) : E := Real.cos (m * (t - u)) • g u
   have hh : Function.Periodic h (2 * Real.pi) := fun u ↦ by
     simp only [h, hper u]
     rw [← Real.cos_sub_int_mul_two_pi (m * (t - u)) m]
     ring_nf
-  have hodd : ∫ u in -Real.pi..Real.pi, Real.sin (m * u) * g u = 0 :=
-    intervalIntegral.integral_eq_zero_of_odd (.of_forall fun u ↦ by simp [heven u]) Real.pi
-  calc ∫ φ in -Real.pi..Real.pi, Real.cos (m * φ) * g (t - φ)
+  calc ∫ φ in -Real.pi..Real.pi, Real.cos (m * φ) • g (t - φ)
       = ∫ φ in -Real.pi..Real.pi, h (t - φ) := by simp only [h, sub_sub_cancel]
     _ = ∫ u in -Real.pi..Real.pi, h u := by
       have hshift := hh.intervalIntegral_add_eq (t - Real.pi) (-Real.pi)
-      rw [show t - Real.pi + 2 * Real.pi = t - -Real.pi by ring,
-        show -Real.pi + 2 * Real.pi = Real.pi by ring] at hshift
+      have h₁ : t - Real.pi + 2 * Real.pi = t - -Real.pi := by ring
+      have h₂ : -Real.pi + 2 * Real.pi = Real.pi := by ring
+      rw [h₁, h₂] at hshift
       rw [intervalIntegral.integral_comp_sub_left h t, hshift]
-    _ = ∫ u in -Real.pi..Real.pi, (Real.cos (m * t) * (Real.cos (m * u) * g u) +
-          Real.sin (m * t) * (Real.sin (m * u) * g u)) := by
-      refine intervalIntegral.integral_congr fun u _ ↦ ?_
-      simp only [h, mul_sub, Real.cos_sub]
-      ring
-    _ = Real.cos (m * t) * ∫ u in -Real.pi..Real.pi, Real.cos (m * u) * g u := by
-      rw [intervalIntegral.integral_add ((hg.continuousOn_mul (by fun_prop)).const_mul _)
-        ((hg.continuousOn_mul (by fun_prop)).const_mul _), intervalIntegral.integral_const_mul,
-        intervalIntegral.integral_const_mul, hodd, mul_zero, add_zero]
+    _ = ∫ u in -Real.pi..Real.pi, (Real.cos (m * t) • Real.cos (m * u) • g u +
+          Real.sin (m * t) • Real.sin (m * u) • g u) := by
+      simp only [h, mul_sub, Real.cos_sub, add_smul, mul_smul]
+    _ = Real.cos (m * t) • (∫ u in -Real.pi..Real.pi, Real.cos (m * u) • g u) +
+          Real.sin (m * t) • ∫ u in -Real.pi..Real.pi, Real.sin (m * u) • g u := by
+      rw [intervalIntegral.integral_add ((hg.continuousOn_smul (by fun_prop)).fun_smul _)
+        ((hg.continuousOn_smul (by fun_prop)).fun_smul _), intervalIntegral.integral_smul,
+        intervalIntegral.integral_smul]
+
+/-- Convolution over a period with the mode `cos (m ·)`, for an integer `m`, multiplies this mode by
+a cosine integral when the function is even: for `g : ℝ → E` almost everywhere even, `2π`-periodic
+and integrable over `[-π, π]`, with `E` a real normed space, and every real `t`,
+`∫_{-π}^π cos (m φ) • g (t - φ) dφ = cos (m t) • ∫_{-π}^π cos (m u) • g u du`. -/
+theorem _root_.Function.Periodic.integral_cos_int_mul_smul_comp_sub_neg_pi_pi_of_even {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {g : ℝ → E}
+    (hper : Function.Periodic g (2 * Real.pi)) (heven : ∀ᵐ u, g (-u) = g u)
+    (hg : IntervalIntegrable g MeasureTheory.volume (-Real.pi) Real.pi) (m : ℤ) (t : ℝ) :
+    ∫ φ in -Real.pi..Real.pi, Real.cos (m * φ) • g (t - φ) =
+      Real.cos (m * t) • ∫ u in -Real.pi..Real.pi, Real.cos (m * u) • g u := by
+  rw [hper.integral_cos_int_mul_smul_comp_sub_neg_pi_pi hg,
+    intervalIntegral.integral_eq_zero_of_odd (g := fun u ↦ Real.sin (m * u) • g u)
+      (heven.mono fun u hu ↦ by simp only [mul_neg, Real.sin_neg, hu, neg_smul]),
+    smul_zero, add_zero]
 
 /-- **Orthogonality of the sine system on `[0, π]`.** For integers `m` and `n`,
 `∫₀^π sin (m θ) sin (n θ) dθ = (π / 2) · (δ_{m,n} - δ_{m,-n})`.

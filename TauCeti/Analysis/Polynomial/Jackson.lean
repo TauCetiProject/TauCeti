@@ -9,9 +9,13 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Analysis.Normed.Module.ModulusOfContinuity
 public import TauCeti.Analysis.Polynomial.BestApproximation
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Analysis.Matrix.TridiagonalToeplitz
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ShiftedResidual
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSub
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.HalfAngle
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # Jackson's theorem
@@ -60,18 +64,18 @@ variable {a b : ℝ} {n : ℕ}
 
 /-! ## Squares of trigonometric sums as kernels -/
 
--- The squared modulus of `∑ k ∈ range (n + 1), c k * exp (k * φ * I)`, as a double sum.
-private def sqKernel (c : ℕ → ℝ) (n : ℕ) (φ : ℝ) : ℝ :=
-  ∑ k ∈ range (n + 1), ∑ l ∈ range (n + 1), c k * c l * cos (((k - l : ℤ) : ℝ) * φ)
+-- The squared modulus of `∑ k, c k * exp (k * φ * I)`, as a double sum.
+private def sqKernel (c : Fin n → ℝ) (φ : ℝ) : ℝ :=
+  ∑ k : Fin n, ∑ l : Fin n, c k * c l * cos (((k - l : ℤ) : ℝ) * φ)
 
 @[fun_prop]
-private theorem continuous_sqKernel (c : ℕ → ℝ) (n : ℕ) : Continuous (sqKernel c n) := by
+private theorem continuous_sqKernel (c : Fin n → ℝ) : Continuous (sqKernel c) := by
   unfold sqKernel
   fun_prop
 
-private theorem sqKernel_nonneg (c : ℕ → ℝ) (n : ℕ) (φ : ℝ) : 0 ≤ sqKernel c n φ := by
-  have h : sqKernel c n φ = (∑ k ∈ range (n + 1), c k * cos (k * φ)) ^ 2 +
-      (∑ k ∈ range (n + 1), c k * sin (k * φ)) ^ 2 := by
+private theorem sqKernel_nonneg (c : Fin n → ℝ) (φ : ℝ) : 0 ≤ sqKernel c φ := by
+  have h : sqKernel c φ = (∑ k : Fin n, c k * cos (k * φ)) ^ 2 +
+      (∑ k : Fin n, c k * sin (k * φ)) ^ 2 := by
     simp only [sqKernel, sq, sum_mul_sum, ← sum_add_distrib]
     refine sum_congr rfl fun k _ ↦ sum_congr rfl fun l _ ↦ ?_
     push_cast
@@ -81,11 +85,11 @@ private theorem sqKernel_nonneg (c : ℕ → ℝ) (n : ℕ) (φ : ℝ) : 0 ≤ s
   positivity
 
 -- Integrating a kernel against an integrable function is done mode by mode.
-private theorem integral_sqKernel_mul (c : ℕ → ℝ) (n : ℕ) {g : ℝ → ℝ}
+private theorem integral_sqKernel_mul (c : Fin n → ℝ) {g : ℝ → ℝ}
     (hg : IntervalIntegrable g volume (-π) π) :
-    ∫ φ in -π..π, sqKernel c n φ * g φ = ∑ k ∈ range (n + 1), ∑ l ∈ range (n + 1),
+    ∫ φ in -π..π, sqKernel c φ * g φ = ∑ k : Fin n, ∑ l : Fin n,
       c k * c l * ∫ φ in -π..π, cos (((k - l : ℤ) : ℝ) * φ) * g φ := by
-  have hint (k l : ℕ) : IntervalIntegrable
+  have hint (k l : Fin n) : IntervalIntegrable
       (fun φ ↦ c k * (c l * (cos (((k - l : ℤ) : ℝ) * φ) * g φ))) volume (-π) π :=
     ((hg.continuousOn_mul (by fun_prop)).const_mul _).const_mul _
   simp only [sqKernel, sum_mul, mul_assoc]
@@ -95,129 +99,100 @@ private theorem integral_sqKernel_mul (c : ℕ → ℝ) (n : ℕ) {g : ℝ → �
   rw [intervalIntegral.integral_finsetSum fun l _ ↦ hint k l]
   simp only [intervalIntegral.integral_const_mul]
 
-private theorem intervalIntegrable_comp_cos_sub {G : ℝ → ℝ}
-    (hG : IntervalIntegrable (fun θ ↦ G (cos θ)) volume (-π) π) (t : ℝ) :
-    IntervalIntegrable (fun φ ↦ G (cos (t - φ))) volume (-π) π := by
-  have hper : Function.Periodic (fun θ ↦ G (cos θ)) (2 * π) := cos_periodic.comp G
-  have h := hper.intervalIntegrable two_pi_pos.ne' (t := -π) (by convert hG using 1; ring)
-    (t + π) (t - π)
-  simpa using h.comp_sub_left t
-
 -- The convolution is a polynomial of degree at most `n` in `cos t`.
-private theorem exists_polynomial_integral_sqKernel (c : ℕ → ℝ) (n : ℕ) {G : ℝ → ℝ}
+private theorem exists_polynomial_integral_sqKernel (c : Fin (n + 1) → ℝ) {G : ℝ → ℝ}
     (hG : IntervalIntegrable (fun θ ↦ G (cos θ)) volume (-π) π) : ∃ p : ℝ[X], p.natDegree ≤ n ∧
-      ∀ t, p.eval (cos t) = ∫ φ in -π..π, sqKernel c n φ * G (cos (t - φ)) := by
-  refine ⟨∑ k ∈ range (n + 1), ∑ l ∈ range (n + 1),
+      ∀ t, p.eval (cos t) = ∫ φ in -π..π, sqKernel c φ * G (cos (t - φ)) := by
+  refine ⟨∑ k : Fin (n + 1), ∑ l : Fin (n + 1),
     C (c k * c l * ∫ u in -π..π, cos (((k - l : ℤ) : ℝ) * u) * G (cos u)) *
       Chebyshev.T ℝ (k - l), ?_, fun t ↦ ?_⟩
-  · refine natDegree_sum_le_of_forall_le _ _ fun k hk ↦
-      natDegree_sum_le_of_forall_le _ _ fun l hl ↦ (natDegree_C_mul_le _ _).trans ?_
+  · refine natDegree_sum_le_of_forall_le _ _ fun k _ ↦
+      natDegree_sum_le_of_forall_le _ _ fun l _ ↦ (natDegree_C_mul_le _ _).trans ?_
     rw [Chebyshev.natDegree_T]
-    have := mem_range.mp hk
-    have := mem_range.mp hl
     omega
-  · have hconv (m : ℤ) := integral_cos_int_mul_mul_comp_sub_neg_pi_pi_of_even
-      (g := fun θ ↦ G (cos θ)) (fun θ ↦ by simp only [cos_neg]) (cos_periodic.comp G) hG m t
-    rw [integral_sqKernel_mul c n (intervalIntegrable_comp_cos_sub hG t)]
+  · have hconv (m : ℤ) := Function.Periodic.integral_cos_int_mul_smul_comp_sub_neg_pi_pi_of_even
+      (g := fun θ ↦ G (cos θ)) (cos_periodic.comp G) (.of_forall fun θ ↦ by rw [cos_neg]) hG m t
+    simp only [smul_eq_mul] at hconv
+    have hint : IntervalIntegrable (fun φ ↦ G (cos (t - φ))) volume (-π) π :=
+      (cos_periodic.comp G).intervalIntegrable_comp_sub_left two_pi_pos.ne' (t := -π)
+        (by rwa [two_mul, neg_add_cancel_left]) t _ _
+    rw [integral_sqKernel_mul c hint]
     simp only [eval_finsetSum, eval_mul, eval_C, Chebyshev.T_real_cos, hconv]
     exact sum_congr rfl fun k _ ↦ sum_congr rfl fun l _ ↦ by ring
 
-/-! ## The kernel with sine weights -/
+/-! ## The kernel with sine weights
 
--- The weights vanish at the two neighbouring indices `-1` and `n + 1`.
-private def sineWeight (n k : ℕ) : ℝ := sin ((k + 1) * (π / (n + 2)))
+The weights `c_k = sin ((k + 1) π / (n + 2))`, `k ≤ n`, are the first discrete sine vector
+`sineVector (n + 1) 0`. -/
 
-private theorem sineWeight_eq_sineVector (n : ℕ) (k : Fin (n + 1)) :
-    sineWeight n k = sineVector (n + 1) 0 k := by
-  rw [sineVector_apply, sineWeight, Fin.val_zero]
-  congr 1
-  push_cast
-  ring
-
-private theorem integral_sqKernel_sineWeight (n : ℕ) :
-    ∫ φ in -π..π, sqKernel (sineWeight n) n φ =
-      ∑ k ∈ range (n + 1), 2 * π * sineWeight n k ^ 2 := by
-  have h := integral_sqKernel_mul (sineWeight n) n (g := fun _ ↦ 1) intervalIntegrable_const
-  simp only [mul_one, integral_cos_int_mul_neg_pi_pi, sub_eq_zero, Nat.cast_inj] at h
+private theorem integral_sqKernel_sineVector (n : ℕ) :
+    ∫ φ in -π..π, sqKernel (sineVector (n + 1) 0) φ =
+      ∑ k, 2 * π * sineVector (n + 1) 0 k ^ 2 := by
+  have h := integral_sqKernel_mul (sineVector (n + 1) 0) (g := fun _ ↦ 1) intervalIntegrable_const
+  simp only [mul_one, integral_cos_int_mul_neg_pi_pi, sub_eq_zero, Nat.cast_inj, Fin.val_inj] at h
   rw [h]
-  refine sum_congr rfl fun k hk ↦ ?_
-  simp only [mul_ite, mul_zero, sum_ite_eq, hk, ite_true]
+  refine sum_congr rfl fun k _ ↦ ?_
+  simp only [mul_ite, mul_zero, sum_ite_eq, mem_univ, ite_true]
   ring
 
-private theorem integral_sqKernel_sineWeight_pos (n : ℕ) :
-    0 < ∫ φ in -π..π, sqKernel (sineWeight n) n φ := by
+private theorem integral_sqKernel_sineVector_pos (n : ℕ) :
+    0 < ∫ φ in -π..π, sqKernel (sineVector (n + 1) 0) φ := by
   have h := sineVector_dotProduct_self (n + 1) 0
-  simp only [dotProduct, ← sineWeight_eq_sineVector, ← sq] at h
-  rw [integral_sqKernel_sineWeight, ← mul_sum, sum_range, h]
+  simp only [dotProduct, ← sq] at h
+  rw [integral_sqKernel_sineVector, ← mul_sum, h]
   positivity
 
 -- The weights are an eigenvector of `tridiagonalToeplitz (n + 1) 0 π`; this is row `k`.
-private theorem sum_sineWeight_mul_neighbors {k : ℕ} (hk : k ∈ range (n + 1)) :
-    ∑ l ∈ range (n + 1), sineWeight n l *
+private theorem sum_sineVector_mul_neighbors (k : Fin (n + 1)) :
+    ∑ l, sineVector (n + 1) 0 l *
       ((if (k - l : ℤ) = 1 then π else 0) + if (k - l : ℤ) = -1 then π else 0) =
-      cos (π / (n + 2)) * (2 * π * sineWeight n k) := by
-  have h := congrFun (tridiagonalToeplitz_mulVec_sineVector (n + 1) 0 π 0).2 ⟨k, mem_range.mp hk⟩
+      cos (π / (n + 2)) * (2 * π * sineVector (n + 1) 0 k) := by
+  have h := congrFun (tridiagonalToeplitz_mulVec_sineVector (n + 1) 0 π 0).2 k
   simp only [Matrix.mulVec, dotProduct, tridiagonalToeplitz_apply, Pi.smul_apply, smul_eq_mul,
-    ← sineWeight_eq_sineVector, Fin.ext_iff] at h
-  rw [sum_range]
+    Fin.ext_iff] at h
   refine (sum_congr rfl fun l _ ↦ ?_).trans (h.trans ?_)
   · grind
   · rw [Fin.val_zero]
     push_cast
     ring_nf
 
-private theorem integral_sqKernel_sineWeight_mul_cos (n : ℕ) :
-    ∫ φ in -π..π, sqKernel (sineWeight n) n φ * cos φ =
-      cos (π / (n + 2)) * ∫ φ in -π..π, sqKernel (sineWeight n) n φ := by
+private theorem integral_sqKernel_sineVector_mul_cos (n : ℕ) :
+    ∫ φ in -π..π, sqKernel (sineVector (n + 1) 0) φ * cos φ =
+      cos (π / (n + 2)) * ∫ φ in -π..π, sqKernel (sineVector (n + 1) 0) φ := by
   have h (m : ℤ) : ∫ φ in -π..π, cos (m * φ) * cos φ =
       (if m = 1 then π else 0) + if m = -1 then π else 0 := by
     simpa only [Int.cast_one, one_mul] using integral_cos_int_mul_mul_cos_int_mul_neg_pi_pi m 1
-  rw [integral_sqKernel_mul _ _ (continuous_cos.intervalIntegrable _ _),
-    integral_sqKernel_sineWeight, mul_sum]
-  refine sum_congr rfl fun k hk ↦ ?_
+  rw [integral_sqKernel_mul _ (continuous_cos.intervalIntegrable _ _),
+    integral_sqKernel_sineVector, mul_sum]
+  refine sum_congr rfl fun k _ ↦ ?_
   simp only [h, mul_assoc]
-  rw [← mul_sum, sum_sineWeight_mul_neighbors hk]
+  rw [← mul_sum, sum_sineVector_mul_neighbors]
   ring
 
 /-! ## The error of the convolution -/
 
--- The left side is at most `2 * |sin (φ / 2)|`, and `4 * η * x ≤ 4 * η ^ 2 + x ^ 2`.
-private theorem abs_cos_sub_sub_cos_le {η : ℝ} (hη : 0 < η) (t φ : ℝ) :
-    |cos (t - φ) - cos t| ≤ η + (1 - cos φ) / (2 * η) := by
-  have hsq : (cos (t - φ) - cos t) ^ 2 ≤ 2 * (1 - cos φ) := by
-    have h := sin_sq_eq_half_sub (φ / 2)
-    rw [mul_div_cancel₀ φ two_ne_zero] at h
-    rw [cos_sub_cos, sub_sub_cancel_left, neg_div, sin_neg]
-    nlinarith [sin_sq_le_one ((t - φ + t) / 2), sq_nonneg (sin (φ / 2))]
-  have h4 : 4 * η * |cos (t - φ) - cos t| ≤ 4 * η * (η + (1 - cos φ) / (2 * η)) := by
-    have : 4 * η * (η + (1 - cos φ) / (2 * η)) = 4 * η ^ 2 + 2 * (1 - cos φ) := by
-      field_simp
-      ring
-    nlinarith [sq_nonneg (|cos (t - φ) - cos t| - 2 * η), sq_abs (cos (t - φ) - cos t)]
-  exact le_of_mul_le_mul_left h4 (by positivity)
-
-private theorem abs_integral_sqKernel_sineWeight_mul_sub_le {G : ℝ → ℝ} {W L : ℝ} (hL : 0 ≤ L)
+private theorem abs_integral_sqKernel_sineVector_mul_sub_le {G : ℝ → ℝ} {W L : ℝ} (hL : 0 ≤ L)
     (h : ∀ u v, |G (cos u) - G (cos v)| ≤ (1 + L * |cos u - cos v|) * W) (n : ℕ) (t : ℝ) :
-    |∫ φ in -π..π, sqKernel (sineWeight n) n φ * (G (cos t) - G (cos (t - φ)))| ≤
-      (∫ φ in -π..π, sqKernel (sineWeight n) n φ) *
+    |∫ φ in -π..π, sqKernel (sineVector (n + 1) 0) φ * (G (cos t) - G (cos (t - φ)))| ≤
+      (∫ φ in -π..π, sqKernel (sineVector (n + 1) 0) φ) *
         ((1 + 2 * L * sin (π / (2 * n + 4))) * W) := by
-  have hMcos := integral_sqKernel_sineWeight_mul_cos n
+  have hMcos := integral_sqKernel_sineVector_mul_cos n
+  have hcos : cos (π / (n + 2)) = 1 - 2 * sin (π / (2 * n + 4)) ^ 2 := by
+    have hhalf : π / (2 * n + 4) = π / (n + 2) / 2 := by field_simp; ring
+    rw [hhalf, sin_half_sq]
+    ring
   set η := sin (π / (2 * n + 4))
   have hη : 0 < η := sin_pos_of_pos_of_lt_pi (by positivity)
     (div_lt_self pi_pos (by linarith [n.cast_nonneg (α := ℝ)]))
-  have hcos : cos (π / (n + 2)) = 1 - 2 * η ^ 2 := by
-    have hhalf : 2 * (π / (2 * n + 4)) = π / (n + 2) := by field_simp; ring
-    rw [sin_sq_eq_half_sub, hhalf]
-    ring
   have hW : 0 ≤ W := by simpa using h 0 0
   -- The pointwise bound, written as a combination of the kernel and the kernel times `cos`.
-  have hbound (φ : ℝ) : ‖sqKernel (sineWeight n) n φ * (G (cos t) - G (cos (t - φ)))‖ ≤
-      (1 + L * (η + 1 / (2 * η))) * W * sqKernel (sineWeight n) n φ -
-        L / (2 * η) * W * (sqKernel (sineWeight n) n φ * cos φ) := by
-    have hK := sqKernel_nonneg (sineWeight n) n φ
+  have hbound (φ : ℝ) : ‖sqKernel (sineVector (n + 1) 0) φ * (G (cos t) - G (cos (t - φ)))‖ ≤
+      (1 + L * (η + 1 / (2 * η))) * W * sqKernel (sineVector (n + 1) 0) φ -
+        L / (2 * η) * W * (sqKernel (sineVector (n + 1) 0) φ * cos φ) := by
+    have hK := sqKernel_nonneg (sineVector (n + 1) 0) φ
     rw [norm_mul, Real.norm_of_nonneg hK, Real.norm_eq_abs, abs_sub_comm]
-    calc sqKernel (sineWeight n) n φ * |G (cos (t - φ)) - G (cos t)|
-        ≤ sqKernel (sineWeight n) n φ *
+    calc sqKernel (sineVector (n + 1) 0) φ * |G (cos (t - φ)) - G (cos t)|
+        ≤ sqKernel (sineVector (n + 1) 0) φ *
             ((1 + L * (η + (1 - cos φ) / (2 * η))) * W) := by
           grw [h, abs_cos_sub_sub_cos_le hη]
       _ = _ := by ring
@@ -236,14 +211,17 @@ private theorem exists_polynomial_abs_sub_le {G : ℝ → ℝ}
     (h : ∀ u v, |G (cos u) - G (cos v)| ≤ (1 + L * |cos u - cos v|) * W) (n : ℕ) :
     ∃ p : ℝ[X], p.natDegree ≤ n ∧
       ∀ t, |G (cos t) - p.eval (cos t)| ≤ (1 + 2 * L * sin (π / (2 * n + 4))) * W := by
-  obtain ⟨p, hp, hpe⟩ := exists_polynomial_integral_sqKernel (sineWeight n) n hG
-  have hM := integral_sqKernel_sineWeight_pos n
-  refine ⟨C (∫ φ in -π..π, sqKernel (sineWeight n) n φ)⁻¹ * p,
+  obtain ⟨p, hp, hpe⟩ := exists_polynomial_integral_sqKernel (sineVector (n + 1) 0) hG
+  have hM := integral_sqKernel_sineVector_pos n
+  refine ⟨C (∫ φ in -π..π, sqKernel (sineVector (n + 1) 0) φ)⁻¹ * p,
     (natDegree_C_mul_le _ _).trans hp, fun t ↦ ?_⟩
-  have herr := abs_integral_sqKernel_sineWeight_mul_sub_le hL h n t
+  have hint : IntervalIntegrable (fun φ ↦ G (cos (t - φ))) volume (-π) π :=
+    (cos_periodic.comp G).intervalIntegrable_comp_sub_left two_pi_pos.ne' (t := -π)
+      (by rwa [two_mul, neg_add_cancel_left]) t _ _
+  have herr := abs_integral_sqKernel_sineVector_mul_sub_le hL h n t
   simp only [mul_sub] at herr
   rw [intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
-    ((intervalIntegrable_comp_cos_sub hG t).continuousOn_mul (by fun_prop)),
+    (hint.continuousOn_mul (by fun_prop)),
     intervalIntegral.integral_mul_const, ← hpe] at herr
   rw [eval_mul, eval_C, ← inv_mul_cancel_left₀ hM.ne' (G (cos t)), ← mul_sub, abs_mul,
     abs_of_pos (inv_pos.2 hM)]
@@ -280,12 +258,13 @@ theorem bestApproxError_le_one_add_mul_modulusOfContinuity (f : C(Set.Icc a b, �
     refine (bestApproxError_le_norm_sub f
       (p := p.comp (C (2 / (b - a)) * X + C (-(a + b) / (b - a)))) ?_).trans
       ((ContinuousMap.norm_le _ ((abs_nonneg _).trans (hpe 0))).2 fun x ↦ ?_)
-    · exact natDegree_comp_le.trans
-        ((Nat.mul_le_mul hp natDegree_linear_le).trans_eq (mul_one n))
-    · obtain ⟨hax, hxb⟩ := x.property
-      obtain ⟨y, hy⟩ : ∃ y : ℝ, y = 2 / (b - a) * x + -(a + b) / (b - a) := ⟨_, rfl⟩
+    · exact (natDegree_comp_le_of_natDegree_le_one natDegree_linear_le).trans hp
+    · obtain ⟨y, hy⟩ : ∃ y : ℝ, y = 2 / (b - a) * x + -(a + b) / (b - a) := ⟨_, rfl⟩
       have hyx : (a + b) / 2 + (b - a) / 2 * y = x := by rw [hy]; field_simp; ring
-      have hcos : cos (arccos y) = y := cos_arccos (by nlinarith) (by nlinarith)
+      have hy1 : |y| ≤ 1 := by
+        have h := TauCeti.abs_add_div_sub_sub_div_mul_le_one x.property
+        rwa [← abs_neg, neg_sub, add_comm b a, sub_eq_add_neg, ← neg_div, ← hy] at h
+      have hcos : cos (arccos y) = y := cos_arccos (abs_le.mp hy1).1 (abs_le.mp hy1).2
       have hGy : G y = f x := by simp only [G, hyx, Set.projIcc_val]
       have heval : (p.comp (C (2 / (b - a)) * X + C (-(a + b) / (b - a)))).eval (x : ℝ) =
           p.eval y := by simp only [eval_comp, eval_add, eval_mul, eval_C, eval_X, hy]
@@ -325,8 +304,11 @@ example (hn : 1 ≤ n) :
   refine (bestApproxError_le_modulusOfContinuity _ hn).trans ?_
   have hδ : (1 - (-1) : ℝ) / (2 * n) = 1 / n := by field_simp; norm_num
   rw [hδ, ← mul_one_div (6 : ℝ)]
-  exact mul_le_mul_of_nonneg_left (modulusOfContinuity_le (by positivity) fun x y hxy ↦
-    (abs_abs_sub_abs_le _ _).trans hxy) (by norm_num)
+  refine mul_le_mul_of_nonneg_left (modulusOfContinuity_le (by positivity) fun x y hxy ↦ ?_)
+    (by norm_num)
+  rw [Subtype.dist_eq, Real.dist_eq] at hxy
+  rw [Real.dist_eq]
+  exact (abs_abs_sub_abs_le (x : ℝ) y).trans hxy
 
 /-- The hypothesis `n ≥ 1` is needed: for `f = x` on `[0, 1]` and `n = 0`, the scale `(b - a) / 0`
 is `0` by convention and `ω(f, 0) = 0`, but `f` is not constant. -/

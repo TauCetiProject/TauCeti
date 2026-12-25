@@ -133,11 +133,12 @@ theorem bestApproxError_toContinuousMapOn {p : ℝ[X]} (hp : p.natDegree ≤ n) 
   Metric.infDist_zero_of_mem (toContinuousMapOn_mem_polyDegLE hp)
 
 /-- If `b ≤ a`, then `[a, b]` has at most one point and `Eₙ(f) = 0` for every `f`. -/
+@[simp]
 theorem bestApproxError_eq_zero_of_le (hba : b ≤ a) (f : C(Icc a b, ℝ)) :
     bestApproxError a b n f = 0 := by
   have := (subsingleton_Icc_of_ge hba).coe_sort
-  obtain ⟨c, hc⟩ : ∃ c, ∀ x, f x = c := (isEmpty_or_nonempty (Icc a b)).elim
-    (fun _ ↦ ⟨0, isEmptyElim⟩) fun ⟨x⟩ ↦ ⟨f x, fun y ↦ by rw [Subsingleton.elim y x]⟩
+  obtain ⟨c, hc⟩ :=
+    Function.isConst_iff_exists_forall_eq.mp (Function.IsConst.of_subsingleton_domain ⇑f)
   have hp : (C c).toContinuousMapOn (Icc a b) = f := by ext x; simp [hc x]
   rw [← hp, bestApproxError_toContinuousMapOn (by simp)]
 
