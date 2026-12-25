@@ -431,7 +431,8 @@ def ricciBilinearSection :
     TauCeti.Manifold.BilinearSection I E (TangentSpace I : M → Type _) ℝ ∞ := by
   letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
   refine ⟨fun x ↦ (g.ricciTensor x).toContinuousBilinearMap, ?_⟩
-  simpa only [ricciTensor_def] using (leviCivitaConnection I M).contMDiff_ricciTensor
+  simpa only [ricciTensor_def] using
+    (CovariantDerivative.leviCivitaConnection I M).contMDiff_ricciTensor
 
 /-- Evaluating the smooth Ricci section gives the Ricci tensor on the fibre. -/
 @[simp]
@@ -444,7 +445,7 @@ theorem ricciBilinearSection_comm (x : M) (u v : TangentSpace I x) :
     g.ricciBilinearSection x u v = g.ricciBilinearSection x v u := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
   simp only [ricciBilinearSection_apply, ricciTensor_def]
-  exact IsMetricCompatible.ricciTensor_comm (cov := leviCivitaConnection I M)
+  exact IsMetricCompatible.ricciTensor_comm (cov := CovariantDerivative.leviCivitaConnection I M)
     (isMetricCompatible_leviCivitaConnection I)
     (torsion_leviCivitaConnection_eq_zero I) x u v
 

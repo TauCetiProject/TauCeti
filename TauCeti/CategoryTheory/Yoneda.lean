@@ -82,6 +82,9 @@ corepresented by its algebra.
   with the maps of the presheaves.
 * `CategoryTheory.Functor.RepresentableBy.homOfNatTrans`: the morphism of representing objects
   classified by a natural transformation, with its action on points and its functoriality.
+* `CategoryTheory.Functor.RepresentableBy.exists_comp_eq_iff_of_homEquiv_comp`: a point of the
+  target representing object lifts through the morphism between representing objects exactly when
+  its classifying element is in the image of the natural transformation.
 * `CategoryTheory.Functor.RepresentableBy.exists_comp_eq_of_homEquiv_comp`: surjectivity at a
   test object gives lifts through the morphism between representing objects.
 * `CategoryTheory.Functor.RepresentableBy.ofShrink`: transport a representation of a presheaf with
@@ -100,6 +103,9 @@ corepresented by its algebra.
   two corepresenting objects classifies the universal element of the second.
 * `CategoryTheory.Functor.CorepresentableBy.homEquiv_uniqueUpToIso_inv_comp`: precomposition with
   the inverse comparison identifies the two corepresentations.
+* `CategoryTheory.Functor.CorepresentableBy.uliftCoyoneda`: the corepresentation of the
+  universe-lifted co-Yoneda functor, with `uliftCoyoneda_homEquiv_apply`,
+  `uliftCoyoneda_homEquiv_symm_apply` and `uliftCoyoneda_map_app_homEquiv`.
 * `CategoryTheory.Functor.CorepresentableBy.unopUnop`: a corepresentation as a representation on
   the opposite category.
 * `CategoryTheory.Functor.CorepresentableBy.opOpCompYonedaObj`: the functor
@@ -184,17 +190,25 @@ namespace CategoryTheory.Functor.RepresentableBy
 
 open Opposite
 
+/-- Let `φ : D ⟶ P` be a morphism of representing objects which induces a natural transformation `α`
+at a test object `T`. A morphism `q : T ⟶ P` lifts through `φ` exactly when the element it
+classifies is in the image of `α` at `T`. -/
+theorem exists_comp_eq_iff_of_homEquiv_comp {C : Type u} [Category.{v} C]
+    {D P : C} {F G : Cᵒᵖ ⥤ Type w} (rD : F.RepresentableBy D) (rP : G.RepresentableBy P)
+    (α : F ⟶ G) (φ : D ⟶ P) {T : C} (hφ : ∀ x : T ⟶ D,
+      rP.homEquiv (x ≫ φ) = α.app (op T) (rD.homEquiv x)) (q : T ⟶ P) :
+    (∃ x : T ⟶ D, x ≫ φ = q) ↔ rP.homEquiv q ∈ Set.range (α.app (op T)) := by
+  rw [← rD.homEquiv.surjective.range_comp, Set.mem_range]
+  exact exists_congr fun x ↦ by rw [Function.comp_apply, ← hφ, rP.homEquiv.apply_eq_iff_eq]
+
 /-- If a natural transformation is surjective at a test object, every morphism from that
 object to the target representing object lifts through the morphism inducing the transformation. -/
 theorem exists_comp_eq_of_homEquiv_comp {C : Type u} [Category.{v} C]
     {D P : C} {F G : Cᵒᵖ ⥤ Type w} (rD : F.RepresentableBy D) (rP : G.RepresentableBy P)
     (α : F ⟶ G) (φ : D ⟶ P) {T : C} (hφ : ∀ x : T ⟶ D,
       rP.homEquiv (x ≫ φ) = α.app (op T) (rD.homEquiv x)) (q : T ⟶ P)
-    (hα : Function.Surjective (α.app (op T))) : ∃ x : T ⟶ D, x ≫ φ = q := by
-  obtain ⟨a, ha⟩ := hα (rP.homEquiv q)
-  refine ⟨rD.homEquiv.symm a, rP.homEquiv.injective ?_⟩
-  rw [hφ, Equiv.apply_symm_apply]
-  exact ha
+    (hα : Function.Surjective (α.app (op T))) : ∃ x : T ⟶ D, x ≫ φ = q :=
+  (exists_comp_eq_iff_of_homEquiv_comp rD rP α φ hφ q).mpr (hα _)
 
 /-- A presheaf with exactly one element at each object is represented by a terminal object. -/
 noncomputable def ofIsTerminal {C : Type u} [Category.{v} C] (F : Cᵒᵖ ⥤ Type w)
@@ -439,16 +453,37 @@ theorem coyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C} (φ 
       (Functor.CorepresentableBy.coyoneda (Opposite.op B)).homEquiv (φ ≫ g) := by
   simp [Functor.CorepresentableBy.coyoneda_homEquiv]
 
+/-- An object corepresents its universe-lifted co-Yoneda functor: `uliftCoyoneda.obj X` is
+corepresented by `X.unop`. -/
+protected def uliftCoyoneda {C : Type u} [Category.{v} C] (X : Cᵒᵖ) :
+    (uliftCoyoneda.{w}.obj X).CorepresentableBy X.unop :=
+  corepresentableByUliftFunctorEquiv.symm (CorepresentableBy.coyoneda X)
+
+/-- The class of a morphism in the corepresentation of `uliftCoyoneda.obj X` is its universe
+lift. -/
+-- Simplify the value before the functor's object type is rewritten by `Functor.comp_obj`.
+@[simp↓]
+theorem uliftCoyoneda_homEquiv_apply {C : Type u} [Category.{v} C] (X : Cᵒᵖ) {T : C}
+    (f : X.unop ⟶ T) :
+    (CorepresentableBy.uliftCoyoneda.{w} X).homEquiv f = ULift.up.{w} f :=
+  (rfl)
+
+/-- The morphism classified by an element of `uliftCoyoneda.obj X` is the underlying morphism. -/
+-- Simplify the value before the functor's object type is rewritten by `Functor.comp_obj`.
+@[simp↓]
+theorem uliftCoyoneda_homEquiv_symm_apply {C : Type u} [Category.{v} C] (X : Cᵒᵖ) {T : C}
+    (f : (uliftCoyoneda.{w}.obj X).obj T) :
+    (CorepresentableBy.uliftCoyoneda.{w} X).homEquiv.symm f = f.down :=
+  (rfl)
+
 /-- Compatibility of `uliftCoyoneda.map φ.op` with the canonical corepresentations of
 `uliftCoyoneda`. -/
 theorem uliftCoyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C} (φ : B ⟶ X)
     (g : X ⟶ A) :
     (uliftCoyoneda.{w}.map φ.op).app A
-        ((Functor.corepresentableByUliftFunctorEquiv.{w}.symm
-          (Functor.CorepresentableBy.coyoneda (Opposite.op X))).homEquiv g) =
-      (Functor.corepresentableByUliftFunctorEquiv.{w}.symm
-        (Functor.CorepresentableBy.coyoneda (Opposite.op B))).homEquiv (φ ≫ g) := by
-  simp [Functor.CorepresentableBy.coyoneda_homEquiv]
+        ((CorepresentableBy.uliftCoyoneda.{w} (Opposite.op X)).homEquiv g) =
+      (CorepresentableBy.uliftCoyoneda.{w} (Opposite.op B)).homEquiv (φ ≫ g) := by
+  simp
 
 /-- A corepresentation of a functor `Y : C ⥤ Type w` by `A` is a representation by `op A` of the
 presheaf `unopUnop C ⋙ Y` on the opposite category `Cᵒᵖ`. -/

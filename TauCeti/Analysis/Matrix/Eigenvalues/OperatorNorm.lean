@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Analysis.Matrix.EuclideanLin
+import Mathlib.Analysis.Matrix.Order
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Normed.Group.Pi
 
@@ -34,6 +37,9 @@ largest eigenvalue, is bounded by the real trace of the same matrix power, again
 matrix is nonempty for the zeroth power.
 A Hermitian matrix whose operator norm is at least `t > 0` has an eigenvalue at least `t`, or its
 negative has one.
+For a positive-semidefinite matrix `z`, `‖z - 1‖ ≤ ‖z * z - 1‖`
+(`Matrix.PosSemidef.l2_opNorm_sub_one_le_norm_mul_self_sub_one`), the matrix case of
+`IsSelfAdjoint.norm_sub_one_le_norm_mul_self_sub_one` for the isometric functional calculus.
 
 Off one eigendirection, the bilinear form of a Hermitian matrix is bounded by the largest
 remaining eigenvalue modulus: if `|μ_j| ≤ β` for every `j ≠ i₀` and `x` is orthogonal to
@@ -241,6 +247,17 @@ theorem IsHermitian.exists_le_mem_spectrum_or_of_le_norm {A : Matrix n n 𝕜} (
   rcases le_abs.1 (Real.norm_eq_abs _ ▸ hi) with h1 | h1
   · exact Or.inl ⟨_, hmem, h1⟩
   · exact Or.inr ⟨_, by rw [← spectrum.neg_eq]; exact Set.neg_mem_neg.2 hmem, h1⟩
+
+open scoped MatrixOrder in
+/-- For a positive semidefinite matrix `z`, `‖z - 1‖ ≤ ‖z * z - 1‖` in the `ℓ²` operator norm.
+This is `IsSelfAdjoint.norm_sub_one_le_norm_mul_self_sub_one` for the matrix functional
+calculus. -/
+theorem PosSemidef.l2_opNorm_sub_one_le_norm_mul_self_sub_one {z : Matrix n n 𝕜}
+    (hz : z.PosSemidef) : ‖z - 1‖ ≤ ‖z * z - 1‖ := by
+  let := Matrix.l2OpNormedAlgebraReal (n := n) (𝕜 := 𝕜)
+  have := Matrix.instNonnegSpectrumClass (n := n) (𝕜 := 𝕜)
+  exact hz.isHermitian.isSelfAdjoint.norm_sub_one_le_norm_mul_self_sub_one
+    fun _ hx ↦ spectrum_nonneg_of_nonneg hz.nonneg hx
 
 namespace IsHermitian
 

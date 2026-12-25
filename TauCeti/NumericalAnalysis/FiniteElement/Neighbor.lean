@@ -30,6 +30,11 @@ each of its two cells. This is the bookkeeping behind the jumps and averages acr
 nonconforming and discontinuous Galerkin methods, and behind the continuity of normal components
 across facets that characterizes the global Raviart–Thomas space.
 
+From any cell, a finite chain of neighbours leads to a boundary facet
+(`TauCeti.SimplicialMesh.exists_reflTransGen_neighbor_isBoundaryFacet`). This allows a boundary
+condition to determine cellwise constants that agree across interior facets, even when the
+mesh domain is disconnected.
+
 Uniqueness of the partner comes from the disjointness of the open cells
 (`TauCeti.SimplicialMesh.disjoint_interior`), not from conformity: two cells other than `i`
 containing the facet would both lie on the side of its hyperplane opposite to `i`, so their open
@@ -172,6 +177,34 @@ theorem sum_elim_neighborFacet_comm {A : Type*} [AddCommMonoid A]
   | none => simp [τ, h]
   | some q => rw [Option.elim_some, hτ p q h, M.neighborFacet_eq_some_symm h, Option.elim_some]
 
+/-- Replacing the values on each interior facet by their mean across its two orientations
+preserves the sum over oriented facets. Boundary values stay unchanged. -/
+theorem sum_elim_neighborFacet_mean {K : Type*} [Field K] [NeZero (2 : K)]
+    (T : Fin M.numCells × Fin (d + 1) → K) :
+    ∑ p, (M.neighborFacet p.1 p.2).elim (T p) (fun q ↦ (T p + T q) / 2) = ∑ p, T p := by
+  have h := M.sum_elim_neighborFacet_comm fun _ q ↦ T q
+  rw [← sub_eq_zero, ← mul_right_inj' (NeZero.ne (2 : K)), mul_zero,
+    ← sub_eq_zero.mpr h, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  cases M.neighborFacet p.1 p.2 with
+  | none => simp only [Option.elim_none, sub_self, mul_zero]
+  | some q =>
+    simp only [Option.elim_some, mul_sub, mul_div_cancel₀ _ (NeZero.ne (2 : K))]
+    ring
+
+/-- For nonnegative data, taking half the mean on each interior facet and leaving boundary
+values unchanged can only decrease the sum over oriented facets. -/
+theorem sum_elim_neighborFacet_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    (T : Fin M.numCells × Fin (d + 1) → K) (hT : ∀ p, 0 ≤ T p) :
+    ∑ p, (M.neighborFacet p.1 p.2).elim (T p) (fun q ↦ (T p + T q) / 4) ≤ ∑ p, T p := by
+  refine le_trans ?_ (M.sum_elim_neighborFacet_mean T).le
+  refine Finset.sum_le_sum fun p _ ↦ ?_
+  cases M.neighborFacet p.1 p.2 with
+  | none => exact le_rfl
+  | some q =>
+    simp only [Option.elim_some]
+    exact div_le_div_of_nonneg_left (add_nonneg (hT p) (hT q)) (by norm_num) (by norm_num)
+
 /-- The cell across the facet of the cell `i` opposite its vertex `a`, or `none` if that facet is
 a boundary facet. -/
 noncomputable def neighbor (i : Fin M.numCells) (a : Fin (d + 1)) : Option (Fin M.numCells) :=
@@ -214,6 +247,69 @@ theorem neighbor_eq_some_iff_closedInterior_subset {i j : Fin M.numCells} {a : F
     M.neighbor i a = some j ↔
       j ≠ i ∧ ((M.cell i).faceOpposite a).closedInterior ⊆ (M.cell j).closedInterior := by
   rw [neighbor_eq_some_iff, closedInterior_faceOpposite_subset_iff]
+
+/-- The weight of the oriented facet `(i, a)`, the facet of the cell `i` opposite its vertex `a`:
+`1 / 2` on an interior facet, which is seen once from each of its two cells, and `1` on a
+boundary facet. -/
+noncomputable def faceWeight (i : Fin M.numCells) (a : Fin (d + 1)) : ℝ :=
+  (M.neighbor i a).elim 1 fun _ ↦ 1 / 2
+
+theorem faceWeight_def (i : Fin M.numCells) (a : Fin (d + 1)) :
+    M.faceWeight i a = (M.neighbor i a).elim 1 fun _ ↦ 1 / 2 := (rfl)
+
+/-- A boundary facet has weight `1`. -/
+@[simp]
+theorem faceWeight_of_isBoundaryFacet {i : Fin M.numCells} {a : Fin (d + 1)}
+    (h : M.IsBoundaryFacet i a) : M.faceWeight i a = 1 := by
+  rw [faceWeight, (M.neighbor_eq_none_iff).2 h, Option.elim_none]
+
+/-- An interior facet has weight `1 / 2` from each of its two cells. -/
+theorem faceWeight_of_neighbor_eq_some {i j : Fin M.numCells} {a : Fin (d + 1)}
+    (h : M.neighbor i a = some j) : M.faceWeight i a = 1 / 2 := by
+  rw [faceWeight, h, Option.elim_some]
+
+/-- Facet weights are positive. -/
+theorem faceWeight_pos (i : Fin M.numCells) (a : Fin (d + 1)) : 0 < M.faceWeight i a := by
+  rw [faceWeight]
+  cases M.neighbor i a <;> norm_num
+
+theorem faceWeight_le_one (i : Fin M.numCells) (a : Fin (d + 1)) : M.faceWeight i a ≤ 1 := by
+  rw [faceWeight_def]
+  cases M.neighbor i a <;> norm_num
+
+/-- Every cell can reach a cell with a boundary facet by crossing shared facets.
+No connectivity assumption on the mesh or its vertex stars is needed. -/
+theorem exists_reflTransGen_neighbor_isBoundaryFacet (i : Fin M.numCells) :
+    ∃ j a, Relation.ReflTransGen (fun k l => ∃ b, M.neighbor k b = some l) i j ∧
+      M.IsBoundaryFacet j a := by
+  classical
+  -- Restrict the mesh to the cells reachable from i, reindexing them by a finite ordinal.
+  let s := {j | Relation.ReflTransGen (fun k l => ∃ b, M.neighbor k b = some l) i j}
+  let e := (Fintype.equivFin s).symm
+  let N : SimplicialMesh d := {
+    numCells := Fintype.card s
+    cell := fun k => M.cell (e k)
+    disjoint_interior := fun _ _ h => M.disjoint_interior
+      ((Subtype.val_injective.comp e.injective).ne h)
+    conforming := fun k l => M.conforming (e k) (e l) }
+  have hne : N.domain.Nonempty := by
+    let k := e.symm ⟨i, Relation.ReflTransGen.refl⟩
+    exact ⟨_, N.closedInterior_subset_domain k ((N.cell k).point_mem_closedInterior 0)⟩
+  obtain ⟨x, hx⟩ := nonempty_frontier_iff.2 ⟨hne, N.isCompact_domain.ne_univ⟩
+  obtain ⟨k, a, ha, -⟩ := N.exists_isBoundaryFacet_of_mem_frontier hx
+  -- Any cell across this facet would itself be reachable, contradicting boundary in N.
+  refine ⟨e k, a, (e k).property, ?_⟩
+  rw [isBoundaryFacet_iff]
+  intro j hj hsub
+  have hstep := M.neighbor_eq_some_iff.2 ⟨hj, hsub⟩
+  have hj' : j ∈ s := Relation.ReflTransGen.tail (e k).property ⟨a, hstep⟩
+  obtain ⟨l, hl⟩ := e.surjective ⟨j, hj'⟩
+  have he : (e l).val = j := congrArg Subtype.val hl
+  apply (N.isBoundaryFacet_iff.1 ha) l
+  · rintro rfl
+    exact hj he.symm
+  · rw [← he] at hsub
+    exact hsub
 
 end SimplicialMesh
 
