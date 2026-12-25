@@ -301,9 +301,9 @@ theorem tateCurveLaurent_eq_map : tateCurveLaurent R =
     tateCurve.map ((HahnSeries.ofPowerSeries ℤ R).comp (map (Int.castRingHom R))) := by
   rw [tateCurveLaurent, WeierstrassCurve.baseChange, WeierstrassCurve.map_map]
   congr 1
-  ext f n
-  simp only [LaurentSeries.coe_algebraMap, RingHom.comp_apply, HahnSeries.coeff_mapRingHom,
-    coeff_coe, apply_ite (Int.castRingHom R), _root_.map_zero, coeff_map]
+  refine RingHom.ext fun f ↦ ?_
+  simp only [RingHom.comp_apply, LaurentSeries.coe_algebraMap, HahnSeries.mapRingHom_apply,
+    HahnSeries.map_ofPowerSeries]
 
 /-- The Tate curve over `R⸨q⸩` is elliptic, since it is so over `ℤ⸨q⸩`. -/
 instance isElliptic_tateCurveLaurent : (tateCurveLaurent R).IsElliptic := by

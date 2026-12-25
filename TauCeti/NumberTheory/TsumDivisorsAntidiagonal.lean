@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.TsumDivisorsAntidiagonal
 public import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 import Mathlib.Analysis.RCLike.Basic
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Regrouping a double series by the product of the indices
@@ -31,6 +32,10 @@ same equivalence `sigmaAntidiagonalEquivProd`.
   `∑_{c, m ≥ 1} f(c, m) r^{c m}` is summable.
 * `Summable.hasSum_sum_divisors_mul_pow`: a summable Lambert-type series
   `∑_{c, m ≥ 1} g(m) r^{c m}` is the power series `∑_n (∑_{m ∣ n} g(m)) rⁿ`.
+* `TauCeti.summable_mul_pow_mul_pow_mul`: for `a` of polynomial growth, `‖q‖ < 1` and `‖q s‖ < 1`,
+  the double series `∑_{c, d ≥ 1} a(d) sᵈ q^{c d}` is summable.
+* `TauCeti.hasSum_sum_divisors_mul_pow_mul_pow`: under the same hypotheses, the power series
+  `∑_n (∑_{d ∣ n} a(d) sᵈ) qⁿ` is `∑_{c ≥ 1} F(q^c s)`, where `F(r) = ∑_{m ≥ 1} a(m) rᵐ`.
 -/
 
 public section
@@ -93,5 +98,59 @@ theorem summable_mul_pow_mul {K : Type*} [SeminormedRing K] [CompleteSpace K] {r
   .of_norm_bounded (g := fun p : ℕ+ × ℕ+ ↦ C * ‖r‖ ^ ((p.1 : ℕ) * p.2))
     (by simpa using (summable_prod_mul_pow 0 (r := ‖r‖) (by simpa using hr)).mul_left C)
     fun p ↦ norm_mul_le_of_le (hf p) (norm_pow_le' _ (mul_pos p.1.property p.2.property))
+
+/-- For `a` of polynomial growth, `‖q‖ < 1` and `‖q s‖ < 1`, the double series
+`∑_{c, d ≥ 1} a(d) sᵈ q^{c d}` is summable. Here `s` may lie outside the closed unit ball. -/
+theorem summable_mul_pow_mul_pow_mul {K : Type*} [SeminormedCommRing K] [CompleteSpace K]
+    {a : ℕ → K} {C : ℝ} {k : ℕ} (ha : ∀ d, ‖a d‖ ≤ C * d ^ k) {q s : K} (hq : ‖q‖ < 1)
+    (hs : ‖q * s‖ < 1) :
+    Summable fun p : ℕ+ × ℕ+ ↦ a p.2 * s ^ (p.2 : ℕ) * q ^ ((p.1 : ℕ) * p.2) := by
+  -- the terms are dominated by `C dᵏ ρ^(c d)` with `ρ = max ‖q‖ ‖q s‖`
+  set ρ := max ‖q‖ ‖q * s‖
+  have hρ (c : ℕ) : ‖q ^ c * (q * s)‖ ≤ ρ ^ (c + 1) := by
+    induction c with
+    | zero =>
+      rw [pow_zero, one_mul, zero_add, pow_one]
+      exact le_max_right _ _
+    | succ c ih =>
+      rw [pow_succ', mul_assoc, pow_succ' ρ]
+      exact norm_mul_le_of_le (le_max_left _ _) ih
+  refine .of_norm_bounded ((summable_prod_mul_pow (𝕜 := ℝ) k (r := ρ)
+    (by rw [Real.norm_of_nonneg (by positivity)]; exact max_lt hq hs)).mul_left C) fun ⟨c, d⟩ ↦ ?_
+  have hc : (c : ℕ) = c - 1 + 1 := (Nat.succ_pred_eq_of_pos c.pos).symm
+  have he : s ^ (d : ℕ) * q ^ ((c : ℕ) * d) = (q ^ ((c : ℕ) - 1) * (q * s)) ^ (d : ℕ) := by
+    conv_lhs => rw [hc]
+    ring
+  have hle : ‖(q ^ ((c : ℕ) - 1) * (q * s)) ^ (d : ℕ)‖ ≤ ρ ^ ((c : ℕ) * d) := by
+    refine (norm_pow_le' _ d.pos).trans ?_
+    rw [pow_mul]
+    refine pow_le_pow_left₀ (norm_nonneg _) ?_ _
+    simpa only [← hc] using hρ (c - 1)
+  rw [mul_assoc, he]
+  exact (norm_mul_le_of_le (ha d) hle).trans_eq (mul_assoc _ _ _)
+
+/-- **Regrouping a Lambert-type series.** Let `a` have polynomial growth, and let `F` be the sum
+of the power series `∑_{m ≥ 1} a(m) rᵐ` on the open unit ball. For `‖q‖ < 1` and `‖q s‖ < 1`, the
+power series `∑_n (∑_{d ∣ n} a(d) sᵈ) qⁿ` sums to `∑_{c ≥ 1} F(q^c s)`. -/
+theorem hasSum_sum_divisors_mul_pow_mul_pow {K : Type*} [NormedCommRing K] [CompleteSpace K]
+    {a : ℕ → K} {C : ℝ} {k : ℕ} (ha : ∀ d, ‖a d‖ ≤ C * d ^ k) {F : K → K}
+    (hF : ∀ r : K, ‖r‖ < 1 → ∑' m : ℕ, a (m + 1) * r ^ (m + 1) = F r) {q s : K} (hq : ‖q‖ < 1)
+    (hs : ‖q * s‖ < 1) :
+    HasSum (fun n : ℕ ↦ (∑ d ∈ n.divisors, a d * s ^ d) * q ^ n)
+      (∑' c : ℕ, F (q ^ (c + 1) * s)) := by
+  have h := (summable_mul_pow_mul_pow_mul ha hq hs).hasSum_sum_divisors_mul_pow
+    (g := fun d ↦ a d * s ^ d)
+  convert h using 1
+  refine tsum_congr fun c ↦ ?_
+  have hr : ‖q ^ (c + 1) * s‖ < 1 := by
+    induction c with
+    | zero => simpa using hs
+    | succ c ih =>
+      rw [pow_succ', mul_assoc]
+      exact norm_mul_lt_one _ _ hq ih.le
+  rw [← hF _ hr]
+  refine tsum_congr fun m ↦ ?_
+  rw [mul_pow, pow_mul]
+  ring
 
 end TauCeti

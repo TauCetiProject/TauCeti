@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Homomorphism
 public import TauCeti.RingTheory.LaurentSeries.Norm
 public import TauCeti.RingTheory.LaurentSeries.PeriodQuotient
+import TauCeti.RingTheory.LaurentSeries.Convergence
 
 /-!
 # The points of the Tate curve over `K⸨q⸩` with constant parameter
@@ -75,7 +76,7 @@ theorem tateCurveAt_unitX
       evalIntSeries ((PowerSeries.X : K⟦X⟧) : K⸨X⸩) xAdicNormedField_norm_X_lt_one := by
     congr 1
     simp
-  rw [tateCurveAt_def, tateCurveLaurent_eq_map, h, evalIntSeries_xAdicNormedField]
+  rw [tateCurveAt_def, tateCurveLaurent_eq_map, h, xAdicNormedField_evalIntSeries_coe_X]
 
 section Points
 
@@ -164,7 +165,7 @@ private theorem eq_ofPowerSeries_of_hasSum {c : Kˣ} {F : (Polynomial ℤ)⟦X�
         (PowerSeries.map (Polynomial.aeval (c : K)).toRingHom F)) := by
   let _ := xAdicNormedField K
   refine hF.unique ?_
-  convert xAdicNormedField_hasSum_coe
+  convert hasSum_laurentSeries_coe_monomial
     (PowerSeries.rescale ((c : K)⁻¹) (PowerSeries.map (Polynomial.aeval (c : K)).toRingHom F))
     using 1
   funext N

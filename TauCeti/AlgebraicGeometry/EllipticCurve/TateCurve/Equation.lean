@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.CoordinateEvaluation
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Parameter
 import Mathlib.Analysis.Normed.Ring.Ultra
-import Mathlib.Analysis.RCLike.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.FormalPoint
 import TauCeti.Analysis.Polynomial.Ultra
 import TauCeti.Analysis.SpecificLimits.Normed
@@ -40,7 +39,7 @@ coefficient of `vᴺ` in `x` is `∑_{d ∣ N} d (uᴺ⁺ᵈ + uᴺ⁻ᵈ - 2u�
 polynomial has norm at most one on the closed unit disc (`Polynomial.norm_aeval_le_one`), so
 `ℤ[u]⟦v⟧` can be evaluated at `u` and `v = q / u` whenever `‖u‖ = 1`. With `v = q / u` the
 coefficient of `qᴺ` in `x` becomes `∑_{d ∣ N} d (uᵈ + u⁻ᵈ - 2)`, and these Lambert series regroup
-(`Summable.hasSum_sum_divisors_mul_pow`) into the bilateral series defining `X(u)`, and likewise
+(`TauCeti.hasSum_sum_divisors_mul_pow_mul_pow`) into the bilateral series defining `X(u)`, and likewise
 for `Y(u)`. Dividing by `(1 - u)⁶ ≠ 0` gives the equation.
 
 ## Main results
@@ -54,8 +53,6 @@ for `Y(u)`. Dividing by `(1 - u)⁶ ≠ 0` gives the equation.
 * `TauCeti.hasSum_aeval_coeff_tateClearedX` and `TauCeti.hasSum_aeval_coeff_tateClearedY`: on the
   annulus `‖q‖ < ‖u‖ < ‖q‖⁻¹`, for `u ≠ 1`, `(1 - u)² X(u)` and `(1 - u)³ Y(u)` are the cleared
   formal coordinates evaluated at `u` and `v = q / u`. The norm need not be ultrametric.
-* `TauCeti.tateUniformizationX_one` and `TauCeti.tateUniformizationY_one`: both coordinate series
-  take the value `0` at the pole `u = 1`.
 
 ## References
 
@@ -125,86 +122,6 @@ private theorem norm_lt_one_of_annulus {q u : Kˣ} (hqu : ‖(q : K) * u‖ < 1)
 
 variable [CompleteSpace K]
 
-/-- The coefficients `d` of the Lambert series of `x` grow at most quadratically. -/
-private theorem abs_natCast_le_sq (d : ℕ) : |(d : ℤ)| ≤ d ^ 2 := by
-  rw [Nat.abs_cast]
-  exact_mod_cast Nat.le_self_pow two_ne_zero d
-
-/-- The double series `∑_{c, d ≥ 1} a(d) sᵈ q^{c d}` converges when `a` grows at most quadratically,
-since its terms are dominated by `d² ρ^{c d}` with `ρ = max ‖q‖ ‖q s‖`. -/
-private theorem summable_intCast_mul_pow_mul_pow_mul {a : ℕ → ℤ} (ha : ∀ d, |a d| ≤ d ^ 2)
-    {q s : K} (hq : ‖q‖ < 1) (hs : ‖q * s‖ < 1) :
-    Summable fun p : ℕ+ × ℕ+ ↦ (a p.2 : K) * s ^ (p.2 : ℕ) * q ^ ((p.1 : ℕ) * p.2) := by
-  refine .of_norm_bounded (summable_prod_mul_pow (𝕜 := ℝ) 2 (r := max ‖q‖ ‖q * s‖)
-    (by rw [Real.norm_of_nonneg (by positivity)]; exact max_lt hq hs)) fun ⟨c, d⟩ ↦ ?_
-  have hc : (c : ℕ) = c - 1 + 1 := (Nat.succ_pred_eq_of_pos c.pos).symm
-  have had : ‖(a d : K)‖ ≤ (d : ℝ) ^ 2 := by
-    refine ((norm_zsmul_le (a d) (1 : K)).trans_eq' (by simp)).trans ?_
-    rw [norm_one, mul_one, Int.norm_eq_abs]
-    exact_mod_cast ha d
-  have he : s ^ (d : ℕ) * q ^ ((c : ℕ) * d) = (q ^ ((c : ℕ) - 1) * (q * s)) ^ (d : ℕ) := by
-    conv_lhs => rw [hc]
-    ring
-  rw [mul_assoc, he, norm_mul, norm_pow, norm_mul, norm_pow, pow_mul]
-  conv_rhs => rw [hc, pow_succ]
-  exact mul_le_mul had (pow_le_pow_left₀ (by positivity) (mul_le_mul
-    (pow_le_pow_left₀ (norm_nonneg _) (le_max_left _ _) _) (le_max_right _ _) (norm_nonneg _)
-      (by positivity)) _) (by positivity) (by positivity)
-
-/-- Regrouping `∑_N (∑_{d ∣ N} a(d) sᵈ) qᴺ` along `N = c d`, when the coefficients `a` grow at most
-quadratically and the series `∑ a(m) rᵐ` has the closed form `F r` on the open unit ball. -/
-private theorem hasSum_sum_divisors_intCast_mul_pow (a : ℕ → ℤ) (ha : ∀ d, |a d| ≤ d ^ 2)
-    (F : K → K) (hF : ∀ r : K, ‖r‖ < 1 → ∑' m : ℕ, (a (m + 1) : K) * r ^ (m + 1) = F r)
-    {q s : K} (hq : ‖q‖ < 1) (hs : ‖q * s‖ < 1) :
-    HasSum (fun N : ℕ ↦ (∑ d ∈ N.divisors, (a d : K) * s ^ d) * q ^ N)
-      (∑' c : ℕ, F (q ^ (c + 1) * s)) := by
-  have h := (summable_intCast_mul_pow_mul_pow_mul ha hq hs).hasSum_sum_divisors_mul_pow
-    (g := fun d ↦ (a d : K) * s ^ d)
-  convert h using 1
-  refine tsum_congr fun c ↦ ?_
-  have hr : ‖q ^ (c + 1) * s‖ < 1 := by
-    rw [pow_succ, mul_assoc, norm_mul, norm_pow]
-    exact (mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hq.le)).trans_lt hs
-  rw [← hF _ hr]
-  refine tsum_congr fun m ↦ ?_
-  rw [mul_pow, pow_mul]
-  ring
-
-/-- The Lambert series `s₁(q) = ∑_{c ≥ 1} q^c / (1 - q^c)²`. -/
-private theorem divisorSumAt_one_eq_tsum {q : K} (hq : ‖q‖ < 1) :
-    divisorSumAt 1 q = ∑' c : ℕ, q ^ (c + 1) / (1 - q ^ (c + 1)) ^ 2 := by
-  have h := hasSum_sum_divisors_intCast_mul_pow (fun d ↦ (d : ℤ)) abs_natCast_le_sq
-    (fun r ↦ r / (1 - r) ^ 2) (fun r hr ↦ by
-      simpa only [Int.cast_natCast] using tsum_natCast_succ_mul_pow_succ r hr) hq (s := 1)
-    (by simpa using hq)
-  simpa [divisorSumAt_def, sigma_one_apply] using h.tsum_eq
-
-/-- The first Tate coordinate series vanishes at the pole `u = 1`, where its central term
-`u / (1 - u)²` is `0` by the convention on division by zero. -/
-@[simp]
-theorem tateUniformizationX_one (q : Kˣ) (hq : ‖(q : K)‖ < 1) : tateUniformizationX q 1 = 0 := by
-  rw [tateUniformizationX_eq_tsum_nat q hq, divisorSumAt_one_eq_tsum hq]
-  simp
-  ring
-
-/-- The second Tate coordinate series vanishes at the pole `u = 1`, where its central term
-`u² / (1 - u)³` is `0` by the convention on division by zero. -/
-@[simp]
-theorem tateUniformizationY_one (q : Kˣ) (hq : ‖(q : K)‖ < 1) : tateUniformizationY q 1 = 0 := by
-  rw [tateUniformizationY_eq_tsum_nat q hq, divisorSumAt_one_eq_tsum hq, add_assoc,
-    ← (summable_tateUniformizationY_nat_neg (q : K) hq _).tsum_add
-      (by simpa using summable_tateUniformizationX_nat (q : K) hq 1), add_assoc,
-    ← (summable_tateUniformizationY_nat (q : K) hq _).tsum_add
-      ((summable_tateUniformizationY_nat_neg (q : K) hq _).add
-        (by simpa using summable_tateUniformizationX_nat (q : K) hq 1))]
-  simp only [Units.val_one, inv_one, mul_one, one_pow, sub_self, ne_eq, OfNat.ofNat_ne_zero,
-    not_false_eq_true, zero_pow, div_zero, zero_add]
-  refine (tsum_congr fun c ↦ ?_).trans tsum_zero
-  have h : (1 : K) - (q : K) ^ (c + 1) ≠ 0 := sub_ne_zero.mpr fun h ↦
-    (pow_lt_one₀ (norm_nonneg (q : K)) hq c.succ_ne_zero).ne (by rw [← norm_pow, ← h, norm_one])
-  field_simp
-  ring
-
 /-- **The cleared Tate coordinate `x` on an annulus.** For `u ≠ 1` with `‖q u‖ < 1` and
 `‖q / u‖ < 1`, the coefficients of `tateClearedX`, evaluated at `u`, against the powers of `q / u`
 sum to `(1 - u)² X(u)`. -/
@@ -213,11 +130,9 @@ theorem hasSum_aeval_coeff_tateClearedX {q u : Kˣ} (hqu : ‖(q : K) * u‖ < 1
     HasSum (fun N ↦ Polynomial.aeval (u : K) (coeff N tateClearedX) * ((q : K) / u) ^ N)
       ((1 - u) ^ 2 * tateUniformizationX q u) := by
   have hq := norm_lt_one_of_annulus hqu hqu'
-  have hF (r : K) (hr : ‖r‖ < 1) :
-      ∑' m : ℕ, (((m + 1 : ℕ) : ℤ) : K) * r ^ (m + 1) = r / (1 - r) ^ 2 := by
-    simpa only [Int.cast_natCast] using tsum_natCast_succ_mul_pow_succ r hr
-  have hA := hasSum_sum_divisors_intCast_mul_pow (fun d ↦ (d : ℤ)) abs_natCast_le_sq _ hF hq hqu
-  have hB := hasSum_sum_divisors_intCast_mul_pow (fun d ↦ (d : ℤ)) abs_natCast_le_sq _ hF hq
+  have ha (d : ℕ) : ‖(d : K)‖ ≤ 1 * d ^ 1 := by simpa using Nat.norm_cast_le (α := K) d
+  have hA := hasSum_sum_divisors_mul_pow_mul_pow ha tsum_natCast_succ_mul_pow_succ hq hqu
+  have hB := hasSum_sum_divisors_mul_pow_mul_pow ha tsum_natCast_succ_mul_pow_succ hq
     (s := (u : K)⁻¹) (by rwa [← div_eq_mul_inv])
   have hS := (summable_divisorSumSeries 1 hq).hasSum
   convert (((hA.add hB).sub (hS.mul_left 2)).mul_left ((1 - (u : K)) ^ 2)).add
@@ -241,19 +156,18 @@ theorem hasSum_aeval_coeff_tateClearedY {q u : Kˣ} (hqu : ‖(q : K) * u‖ < 1
     HasSum (fun N ↦ Polynomial.aeval (u : K) (coeff N tateClearedY) * ((q : K) / u) ^ N)
       ((1 - u) ^ 3 * tateUniformizationY q u) := by
   have hq := norm_lt_one_of_annulus hqu hqu'
-  have hF₁ (r : K) (hr : ‖r‖ < 1) :
-      ∑' m : ℕ, ((((m + 1).choose 2 : ℕ) : ℤ) : K) * r ^ (m + 1) = r ^ 2 / (1 - r) ^ 3 := by
-    simpa only [Int.cast_natCast] using tsum_choose_two_mul_pow_succ r hr
-  have hF₂ (r : K) (hr : ‖r‖ < 1) :
-      ∑' m : ℕ, ((-(m + 1 + 1).choose 2 : ℤ) : K) * r ^ (m + 1) = -r / (1 - r) ^ 3 := by
-    simpa only [Int.cast_neg, Int.cast_natCast] using tsum_neg_choose_two_mul_pow_succ r hr
-  have hA := hasSum_sum_divisors_intCast_mul_pow (fun d ↦ (d.choose 2 : ℤ))
-    (fun d ↦ by rw [Nat.abs_cast]; exact_mod_cast Nat.choose_le_pow d 2) _ hF₁ hq hqu
-  have hB := hasSum_sum_divisors_intCast_mul_pow (fun d ↦ -((d + 1).choose 2 : ℤ))
-    (fun d ↦ by
-      rw [abs_neg, Nat.abs_cast, Nat.choose_two_right]
-      exact_mod_cast Nat.div_le_of_le_mul (by simp; nlinarith)) _ hF₂ hq
-    (s := (u : K)⁻¹) (by rwa [← div_eq_mul_inv])
+  have hnorm {m d : ℕ} (h : m ≤ d ^ 2) : ‖(m : K)‖ ≤ 1 * d ^ 2 := by
+    refine (Nat.norm_cast_le (α := K) m).trans ?_
+    rw [norm_one, mul_one, one_mul]
+    exact_mod_cast h
+  have hchoose (d : ℕ) : (d + 1).choose 2 ≤ d ^ 2 := by
+    rw [Nat.choose_two_right, Nat.add_sub_cancel]
+    exact Nat.div_le_of_le_mul (by nlinarith [Nat.le_mul_self d])
+  have hA := hasSum_sum_divisors_mul_pow_mul_pow (fun d ↦ hnorm (Nat.choose_le_pow d 2))
+    tsum_choose_two_mul_pow_succ hq hqu
+  have hB := hasSum_sum_divisors_mul_pow_mul_pow
+    (a := fun d ↦ -((d + 1).choose 2 : K)) (fun d ↦ (norm_neg _).trans_le (hnorm (hchoose d)))
+    tsum_neg_choose_two_mul_pow_succ hq (s := (u : K)⁻¹) (by rwa [← div_eq_mul_inv])
   have hS := (summable_divisorSumSeries 1 hq).hasSum
   convert (((hA.add hB).add hS).mul_left ((1 - (u : K)) ^ 3)).add
     (hasSum_ite_eq 0 ((u : K) ^ 2)) using 1

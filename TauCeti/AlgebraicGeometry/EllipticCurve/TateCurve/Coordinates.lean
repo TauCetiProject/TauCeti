@@ -271,6 +271,30 @@ theorem tateUniformizationY_eq_tsum_nat (q : Kˣ) (hq : ‖(q : K)‖ < 1) (u : 
       (f := fun n : ℕ ↦ ((q : K) ^ (-(n : ℤ)) * u) ^ 2 / (1 - (q : K) ^ (-(n : ℤ)) * u) ^ 3)]
   simp only [e, zpow_natCast, zpow_zero, one_mul]
 
+/-- The first Tate coordinate series vanishes at the pole `u = 1`, where its central term
+`u / (1 - u)²` is `0` by the convention on division by zero. -/
+@[simp]
+theorem tateUniformizationX_one (q : Kˣ) (hq : ‖(q : K)‖ < 1) : tateUniformizationX q 1 = 0 := by
+  simp [tateUniformizationX_eq_tsum_nat q hq, divisorSumAt_one_eq_tsum hq, two_mul]
+
+/-- The second Tate coordinate series vanishes at the pole `u = 1`, where its central term
+`u² / (1 - u)³` is `0` by the convention on division by zero. -/
+@[simp]
+theorem tateUniformizationY_one (q : Kˣ) (hq : ‖(q : K)‖ < 1) : tateUniformizationY q 1 = 0 := by
+  -- at `u = 1` the terms of index `c` in the three series cancel
+  have h (c : ℕ) : ((q : K) ^ (c + 1) * 1) ^ 2 / (1 - (q : K) ^ (c + 1) * 1) ^ 3 +
+      -((q : K) ^ (c + 1) * 1) / (1 - (q : K) ^ (c + 1) * 1) ^ 3 +
+        (q : K) ^ (c + 1) * 1 / (1 - (q : K) ^ (c + 1) * 1) ^ 2 = 0 := by
+    have h₁ : (1 : K) - (q : K) ^ (c + 1) ≠ 0 :=
+      sub_ne_zero.mpr fun h ↦ (pow_lt_one₀ (norm_nonneg (q : K)) hq c.succ_ne_zero).ne
+        (by rw [← norm_pow, ← h, norm_one])
+    field_simp
+    ring
+  have hs := (((summable_tateUniformizationY_nat (q : K) hq 1).hasSum.add
+    (summable_tateUniformizationY_nat_neg (q : K) hq 1).hasSum).add
+      (summable_tateUniformizationX_nat (q : K) hq 1).hasSum).unique (hasSum_zero.congr_fun h)
+  simpa [tateUniformizationY_eq_tsum_nat q hq, divisorSumAt_one_eq_tsum hq] using hs
+
 /-- Inversion gives the negation formula of the Tate equation `y² + xy = x³ + a₄x + a₆`:
 `Y(u⁻¹) = -Y(u) - X(u)`. -/
 @[simp]

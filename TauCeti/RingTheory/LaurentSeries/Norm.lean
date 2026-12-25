@@ -21,10 +21,9 @@ This file packages the associated normed-field structure `‖f‖ = 2 ^ (-ord f)
 structure `TauCeti.LaurentSeries.xAdicNormedField`, deliberately not an instance, since the base
 `2` is a choice. Its uniform structure is the `X`-adic one, so it is complete and ultrametric.
 
-A power series has norm at most one and is the convergent sum of its monomials
-(`TauCeti.LaurentSeries.xAdicNormedField_hasSum_coe`), and `X` has norm `1 / 2`. In particular,
-evaluating an integral power series at `X` by `TauCeti.evalIntSeries` recovers the series itself
-(`TauCeti.LaurentSeries.evalIntSeries_xAdicNormedField`). This lets constructions made over
+A power series has norm at most one, and `X` has norm `1 / 2`. Evaluating an integral power series
+at `X` by `TauCeti.evalIntSeries` recovers the series itself
+(`TauCeti.LaurentSeries.xAdicNormedField_evalIntSeries_coe_X`). This lets constructions made over
 complete non-archimedean fields with a parameter of norm less than one, such as the specialized
 Tate curve, be compared with formal constructions over `K⸨X⸩`.
 
@@ -35,9 +34,7 @@ Tate curve, be compared with formal constructions over `K⸨X⸩`.
 ## Main results
 
 * `TauCeti.LaurentSeries.xAdicNormedField_norm_eq`: `‖f‖ = 2 ^ (-ord f)` for `f ≠ 0`.
-* `TauCeti.LaurentSeries.xAdicNormedField_hasSum_coe`: a power series is the sum of its
-  monomials.
-* `TauCeti.LaurentSeries.evalIntSeries_xAdicNormedField`: evaluation of integral power series at
+* `TauCeti.LaurentSeries.xAdicNormedField_evalIntSeries_coe_X`: evaluation of integral power series at
   `X` is the coefficientwise cast into `K⸨X⸩`.
 -/
 
@@ -122,18 +119,6 @@ theorem xAdicNormedField_norm_X :
   rw [xAdicNormedField_norm_eq (by simp), PowerSeries.coe_X, HahnSeries.order_single one_ne_zero]
   norm_num
 
-/-- A power series is the `X`-adically convergent sum of its monomials. -/
-theorem xAdicNormedField_hasSum_coe (g : K⟦X⟧) :
-    letI := xAdicNormedField K
-    HasSum (fun n ↦ ((monomial n (coeff n g) : K⟦X⟧) : K⸨X⸩)) (g : K⸨X⸩) := by
-  refine (tendsto_laurentSeries_iff_coeff _ _).mpr ⟨⟨0, .of_forall fun s z hz ↦ ?_⟩, fun z ↦ ?_⟩
-  · rw [← map_sum, coeff_coe, ite_eq_left hz]
-  · filter_upwards [eventually_ge_atTop {z.natAbs}] with s hs
-    rw [← map_sum, coeff_coe, coeff_coe, map_sum]
-    congr 1
-    simp_rw [coeff_monomial]
-    simp [Finset.singleton_subset_iff.mp hs]
-
 /-- The variable lies in the open unit ball of the `X`-adic norm. -/
 theorem xAdicNormedField_norm_X_lt_one :
     letI := xAdicNormedField K
@@ -148,7 +133,7 @@ theorem xAdicNormedField_norm_unitX_lt_one :
 
 /-- Evaluating an integral power series at `X`, for the `X`-adic norm, gives back the series
 with its coefficients cast into `K`. -/
-theorem evalIntSeries_xAdicNormedField :
+theorem xAdicNormedField_evalIntSeries_coe_X :
     letI := xAdicNormedField K
     evalIntSeries ((X : K⟦X⟧) : K⸨X⸩) xAdicNormedField_norm_X_lt_one =
       (HahnSeries.ofPowerSeries ℤ K).comp (PowerSeries.map (Int.castRingHom K)) := by
@@ -157,7 +142,7 @@ theorem evalIntSeries_xAdicNormedField :
   rw [evalIntSeries_apply, RingHom.comp_apply]
   have h : HasSum (fun n : ℕ ↦ ((coeff n f : ℤ) : K⸨X⸩) * ((X : K⟦X⟧) : K⸨X⸩) ^ n)
       (HahnSeries.ofPowerSeries ℤ K (PowerSeries.map (Int.castRingHom K) f)) := by
-    convert xAdicNormedField_hasSum_coe (PowerSeries.map (Int.castRingHom K) f) using 1
+    convert hasSum_laurentSeries_coe_monomial (PowerSeries.map (Int.castRingHom K) f) using 1
     funext n
     simp [monomial_eq_C_mul_X_pow]
   exact h.tsum_eq
