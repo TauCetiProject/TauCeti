@@ -470,9 +470,8 @@ theorem mem_range_scalar_of_sq_mem_range_scalar_of_trace_ne_zero_fin_two
     rw [← hc, scalar_apply, smul_one_eq_diagonal]
   have hA' : A.trace • A = (c + A.det) • (1 : Matrix (Fin 2) (Fin 2) R) := by
     rw [add_smul, ← hc', sq_eq_trace_smul_sub_det_smul_one_fin_two, sub_add_cancel]
-  have h00 : A.trace * A 0 0 = (c + A.det) * (1 : Matrix (Fin 2) (Fin 2) R) 0 0 :=
-    Matrix.ext_iff.mpr hA' 0 0
-  simp only [one_apply_eq, mul_one] at h00
+  have h00 := Matrix.ext_iff.mpr hA' 0 0
+  simp only [Matrix.smul_apply, smul_eq_mul, one_apply_eq, mul_one] at h00
   refine ⟨A 0 0, ?_⟩
   rw [scalar_apply, ← smul_one_eq_diagonal]
   rw [← smul_right_inj htr]

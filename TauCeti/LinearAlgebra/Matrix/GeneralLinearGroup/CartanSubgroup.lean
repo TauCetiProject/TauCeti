@@ -7,8 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonSplitTorus.Basic
-import Mathlib.FieldTheory.Galois.Basic
-import TauCeti.FieldTheory.Finite.PowNeOne
+import TauCeti.Algebra.Ring.Card
+import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.GroupTheory.Index.Two
 import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Centralizer
@@ -104,7 +104,7 @@ variable {R : Type*} [CommRing R] [NoZeroDivisors R]
 /-- **Cartan rigidity.** If an automorphism sends even one element of a
 self-centralizing subgroup with nonscalar square into a Cartan normalizer,
 it sends the whole subgroup onto the Cartan. -/
-theorem smul_eq_of_smul_mem_normalizer_of_sq_notMem_center
+theorem smul_eq_of_smul_mem_normalizer_of_sq_notMem_center_GL_fin_two
     (e : MulAut (GL (Fin 2) R))
     (hC : centralizer (C : Set (GL (Fin 2) R)) = C)
     (hi : C.relIndex (normalizer C) = 2)
@@ -116,7 +116,11 @@ theorem smul_eq_of_smul_mem_normalizer_of_sq_notMem_center
   apply TauCeti.eq_of_mem_normalizer_of_sq_notMem_center_GL_fin_two hC hi hc
     (smul_mem_pointwise_smul _ _ _ hx) h
   rw [← smul_pow']
-  exact fun h ↦ hne (characteristic_iff_comap_le.mp centerCharacteristic e h)
+  intro hs
+  apply hne
+  apply characteristic_iff_comap_le.mp centerCharacteristic e
+  rw [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom]
+  rwa [MulAut.smul_def] at hs
 
 end MulAut
 
@@ -129,16 +133,7 @@ variable {K E : Type*} [Field K] [Field E] [Algebra K E]
 element with nonscalar square, already in the first coordinate half-Cartan. -/
 theorem exists_diagGL_sq_notMem_center (hq : 4 ≤ ENat.card K) :
     ∃ a : Kˣ, GeneralLinearGroup.diagonal ![a, 1] ^ 2 ∉ center (GL (Fin 2) K) := by
-  classical
-  obtain ⟨a, ha0, ha⟩ : ∃ a : K, a ≠ 0 ∧ a ^ 2 ≠ 1 := by
-    cases finite_or_infinite K with
-    | inl h =>
-      rw [ENat.card_eq_coe_natCard] at hq
-      exact FiniteField.exists_ne_zero_pow_ne_one two_ne_zero (by exact_mod_cast hq)
-    | inr h =>
-      obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset ({0, 1, -1} : Finset K)
-      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at ha
-      exact ⟨a, ha.1, fun e ↦ (sq_eq_one_iff.mp e).elim ha.2.1 ha.2.2⟩
+  obtain ⟨a, ha0, ha⟩ := exists_ne_zero_sq_ne_one_of_four_le_enatCard hq
   refine ⟨Units.mk0 a ha0, ?_⟩
   rw [← map_pow, GeneralLinearGroup.mem_center_iff_val_mem_range_scalar]
   apply notMem_range_scalar_diagGL (i := 0) (j := 1)
@@ -148,10 +143,7 @@ theorem exists_diagGL_sq_notMem_center (hq : 4 ≤ ENat.card K) :
 with nonscalar square, even over the field of two elements. -/
 theorem GL2NonSplitTorus.exists_sq_notMem_center [Algebra.IsSeparable K E] :
     ∃ x ∈ GL2NonSplitTorus K E, x ^ 2 ∉ center (GL (Fin 2) K) := by
-  have : Nontrivial (E ≃ₐ[K] E) := Finite.one_lt_card_iff_nontrivial.mp (by
-    rw [IsGalois.card_aut_eq_finrank, Algebra.IsQuadraticExtension.finrank_eq_two]
-    decide)
-  obtain ⟨σ, hσ⟩ := exists_ne (1 : E ≃ₐ[K] E)
+  obtain ⟨σ, hσ⟩ := Algebra.IsQuadraticExtension.exists_algEquiv_ne_one K E
   -- An automorphism fixing all squares fixes both x² and (x + 1)², hence x.
   obtain ⟨x, hx⟩ : ∃ x : E, σ (x ^ 2) ≠ x ^ 2 := by
     by_contra! h
@@ -161,7 +153,7 @@ theorem GL2NonSplitTorus.exists_sq_notMem_center [Algebra.IsSeparable K E] :
     have h₂ := h (x + 1)
     rw [map_pow, sq_eq_sq_iff_eq_or_eq_neg] at h₁
     rw [map_pow, map_add, map_one, sq_eq_sq_iff_eq_or_eq_neg] at h₂
-    change σ x = x
+    rw [AlgEquiv.one_apply]
     grind
   have hx0 : x ≠ 0 := by rintro rfl; simp at hx
   let u := Units.mk0 x hx0
@@ -195,8 +187,8 @@ theorem smul_diagonalTorus_eq_of_forall_mem_normalizer
     rintro rfl
     have h : (![1, 1] : Fin 2 → Kˣ) = 1 := by ext i; fin_cases i <;> rfl
     simp [h] at ha⟩
-  exact e.smul_eq_of_smul_mem_normalizer_of_sq_notMem_center hC hi centralizer_diagonalTorus
-    (mem_diagonalTorus_iff_exists_diagGL.mpr ⟨_, rfl⟩) ha (h a)
+  exact e.smul_eq_of_smul_mem_normalizer_of_sq_notMem_center_GL_fin_two hC hi
+    centralizer_diagonalTorus (mem_diagonalTorus_iff_exists_diagGL.mpr ⟨_, rfl⟩) ha (h a)
 
 /-- **Serre's Proposition 14, non-split case.** A conjugate of the non-split
 torus of a separable quadratic extension inside a Cartan normalizer is the Cartan. -/
@@ -206,7 +198,7 @@ theorem smul_gl2NonSplitTorus_eq_of_le_normalizer [Algebra.IsSeparable K E]
     (hi : C.relIndex (normalizer C) = 2)
     (h : e • GL2NonSplitTorus K E ≤ normalizer C) : e • GL2NonSplitTorus K E = C := by
   obtain ⟨x, hx, hn⟩ := GL2NonSplitTorus.exists_sq_notMem_center (K := K) (E := E)
-  exact e.smul_eq_of_smul_mem_normalizer_of_sq_notMem_center hC hi GL2NonSplitTorus.centralizer_eq
-    hx hn (h (smul_mem_pointwise_smul _ _ _ hx))
+  exact e.smul_eq_of_smul_mem_normalizer_of_sq_notMem_center_GL_fin_two hC hi
+    GL2NonSplitTorus.centralizer_eq hx hn (h (smul_mem_pointwise_smul _ _ _ hx))
 
 end MulAut
