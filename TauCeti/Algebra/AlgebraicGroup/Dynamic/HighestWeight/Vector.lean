@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Top
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight
 import Mathlib.RingTheory.Flat.Domain
@@ -50,6 +51,8 @@ The theorems that use the density of the big cell are in
 
 * `BialgHom.isHighestWeightVector_id_iff`: for `G = D(X)`, the highest weight vectors are the
   nonzero weight vectors.
+* `BialgHom.IsTopWeightVector.isHighestWeightVector`: a weight vector for `D(X)` which is a top
+  weight vector for `ψ` is a highest weight vector.
 * `BialgHom.exists_isHighestWeight`: if `H` is a flat module, a nonzero representation has a highest
   weight.
 * `BialgHom.IsHighestWeightVector.tmul_of_ne_zero`: a nonzero tensor product of highest weight
@@ -139,6 +142,23 @@ theorem map (hv : π.IsHighestWeightVector ψ x v) (φ : Comodule.Hom R H V W) (
   lTensor_coact_eq_tmul_one := φ.lTensor_coact_apply_eq_tmul hv.lTensor_coact_eq_tmul_one
 
 end IsHighestWeightVector
+
+/-- **A weight vector of the top weight of a cocharacter is a highest weight vector.** If all
+weights of `ψ` on the representation `V` are at most `n`, then a vector of weight `n` for `ψ` is
+fixed by the dynamic unipotent subgroup `U(l)`. So a top weight vector for `ψ` is a highest weight
+vector as soon as it is a weight vector for `D(X)`. -/
+theorem IsTopWeightVector.isHighestWeightVector {n : ℤ}
+    (hv : (π.cocharacter ψ).IsTopWeightVector n v) (hx : v ∈ weightSpace V π.toCoalgHom x) :
+    π.IsHighestWeightVector ψ x v where
+  ne_zero := hv.ne_zero
+  mem_weightSpace := hx
+  lTensor_coact_eq_tmul_one := by
+    let I := (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal
+    have h := lTensor_coact_eq_tmul_map_one_of_forall_cocharacterWeightSpace_eq_bot
+      (π.cocharacter ψ) (q := (Ideal.Quotient.mkₐ R I).toLinearMap)
+      (fun h hh ↦ Ideal.Quotient.eq_zero_iff_mem.mpr hh) hv.mem_cocharacterWeightSpace
+      fun m hm ↦ hv.cocharacterWeightSpace_eq_bot m hm
+    rwa [AlgHom.toLinearMap_apply, map_one] at h
 
 /-- A vector is fixed by `U(l)`, for the restriction of functions to `U(l)`, exactly when the
 coaction corestricted to the coordinate ring of `U(l)` takes it to `v ⊗ 1`. -/

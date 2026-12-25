@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Form
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.SlopeTuple
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
+import TauCeti.LinearAlgebra.RootSystem.SimpleReflections
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 
 /-!
@@ -22,12 +23,17 @@ the weight lattice of a root datum `P` whose Weyl group acts on `X` through the 
 A rational cocharacter of `D(X)` is a homomorphism `ν : X →+ ℚ`. If `ν` is dominant and `ν' - ν` is
 a nonnegative rational combination of positive coroots, then in every finite-dimensional
 representation of `G` the decreasing slope tuple of `ν` lies below that of `ν'` in the dominance
-order. The values may lie in any linearly ordered additive group in place of `ℚ`.
+order. The values may lie in any linearly ordered additive group in place of `ℚ`. For smooth
+connected `G` and rational values the converse holds
+(`BialgHom.exists_nonneg_eq_add_sum_coroot'_of_forall_dominates_slopeTuple` in
+`TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.SlopeTuple`).
 
 ## Main results
 
 * `BialgHom.dominates_slopeTuple_of_eq_add_sum_coroot'`: the comparison of slope tuples in every
   representation.
+* `BialgHom.exists_mem_weylGroup_forall_ofAdd_smul`: the hypothesis on the Weyl group needs to be
+  checked only for the simple reflections.
 
 ## References
 
@@ -47,15 +53,33 @@ variable {k : Type u} {H : Type v} {X : Type w} [Field k] [CommRing H] [HopfAlge
   [AddCommGroup X]
 variable (π : H →ₐc[k] MonoidAlgebra k (Multiplicative X)) (hπ : Function.Surjective π)
 
+/-- **The simple reflections suffice.** If the simple reflections of a finite reduced root datum
+with weight lattice `X` act on `X` by elements of the Weyl group of `D(X)` in `G`, then so does
+every element of the Weyl group of the root datum. -/
+theorem exists_mem_weylGroup_forall_ofAdd_smul {ι Y : Type*} [Finite ι] [AddCommGroup Y]
+    {P : RootPairing ι ℤ X Y} [P.IsReduced] (b : P.Base)
+    (hW : ∀ i ∈ b.support, ∃ σ ∈ weylGroup π hπ,
+      ∀ x : X, σ (Multiplicative.ofAdd x) = Multiplicative.ofAdd (P.reflection i x))
+    (w : P.weylGroup) :
+    ∃ σ ∈ weylGroup π hπ,
+      ∀ x : X, σ (Multiplicative.ofAdd x) = Multiplicative.ofAdd (w • x) := by
+  obtain ⟨l, rfl⟩ := exists_wordProd_eq P b w
+  induction l with
+  | nil => exact ⟨1, one_mem _, fun x ↦ by simp⟩
+  | cons i l ih =>
+    obtain ⟨σ, hσ, hσx⟩ := ih
+    obtain ⟨τ, hτ, hτx⟩ := hW i i.property
+    exact ⟨τ * σ, mul_mem hτ hσ, fun x ↦ by simp [hσx, hτx, mul_smul]⟩
+
 /-- **Dominance of cocharacters gives dominance of the slope tuples in every representation.** Let
-`P` be a root datum with weight lattice `X`, whose Weyl group acts on `X` by elements of the Weyl
-group of the closed subgroup `D(X)` of `G`. Let `ν` be nonnegative on the simple roots, and let
+`P` be a root datum with weight lattice `X`, whose simple reflections act on `X` by elements of the
+Weyl group of the closed subgroup `D(X)` of `G`. Let `ν` be nonnegative on the simple roots, and let
 `ν' = ν + ∑ cᵢ αᵢ^∨` with `cᵢ ≥ 0`, the sum over the simple coroots. Then the slope tuple of `ν` in
 a finite-dimensional representation `V` of `G` lies below that of `ν'`. -/
 theorem dominates_slopeTuple_of_eq_add_sum_coroot' {ι Y : Type*} [Finite ι] [AddCommGroup Y]
     {P : RootPairing ι ℤ X Y} [P.IsReduced] (b : P.Base)
-    (hW : ∀ w : P.weylGroup, ∃ σ ∈ weylGroup π hπ,
-      ∀ x : X, σ (Multiplicative.ofAdd x) = Multiplicative.ofAdd (w • x))
+    (hW : ∀ i ∈ b.support, ∃ σ ∈ weylGroup π hπ,
+      ∀ x : X, σ (Multiplicative.ofAdd x) = Multiplicative.ofAdd (P.reflection i x))
     (V : Type x) [AddCommGroup V] [Module k V] [Comodule k H V] [FiniteDimensional k V]
     {M : Type*} [AddCommGroup M] [LinearOrder M] [IsOrderedAddMonoid M] {ν ν' : X →+ M}
     (hν : ∀ i ∈ b.support, 0 ≤ ν (P.root i)) {c : ι → M} (hc : ∀ i ∈ b.support, 0 ≤ c i)
@@ -72,22 +96,15 @@ theorem dominates_slopeTuple_of_eq_add_sum_coroot' {ι Y : Type*} [Finite ι] [A
   obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective g
   obtain ⟨w, hw⟩ := P.exists_mem_dominantChamber_of_finite_weylGroup b x
   rw [RootPairing.mem_dominantChamber] at hw
-  obtain ⟨σ, hσ, hσx⟩ := hW w
+  obtain ⟨σ, hσ, hσx⟩ := exists_mem_weylGroup_forall_ofAdd_smul π hπ b hW w
   refine ⟨σ, mapDomain_formalCharacter_of_mem_weylGroup π hπ V hσ, ?_⟩
   rw [hσx, AddMonoidHom.toMultiplicative_apply_apply, AddMonoidHom.toMultiplicative_apply_apply,
     toAdd_ofAdd, toAdd_ofAdd, toAdd_ofAdd, toAdd_ofAdd]
   -- `w • x - x` is a sum of positive roots, on which `ν` is nonnegative.
-  have hcone : w • x - x ∈ posRootCone P b := by
+  have h₁ : ν x ≤ ν (w • x) := by
+    refine P.map_le_map_of_rootLE b ν hν ((P.rootLE_iff_sub_mem_posRootCone b).mpr ?_)
     simpa only [inv_smul_smul] using sub_weylGroup_smul_mem_posRootCone_of_dominantIntegral
       (fun i hi ↦ ⟨_, (Int.toNat_of_nonneg (hw i hi)).symm⟩) w⁻¹
-  have h₁ : ν x ≤ ν (w • x) := by
-    obtain ⟨f, hf⟩ := (mem_posRootCone P b).mp hcone
-    have h₀ : 0 ≤ ν (w • x - x) := by
-      rw [hf, map_sum]
-      exact Finset.sum_nonneg fun i hi ↦ by
-        rw [map_nsmul]
-        exact nsmul_nonneg (hν i hi) _
-    rwa [map_sub, sub_nonneg] at h₀
   -- The coroots are nonnegative on the dominant weight `w • x`.
   rw [h]
   exact h₁.trans (le_add_of_nonneg_right
