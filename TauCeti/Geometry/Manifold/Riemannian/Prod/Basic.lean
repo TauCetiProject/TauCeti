@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Geometry.Manifold.Riemannian.WarpedProd
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Prod
 
 /-!
 # Products of Riemannian manifolds
@@ -43,7 +44,9 @@ respectively continuous, when the metrics of both factors are. Products such as 
   `TauCeti.Manifold.inner_tangentSpace_prod_zero_mk`: tangent vectors supported in one factor
   have that factor's inner product.
 * `TauCeti.Manifold.tangentSpaceProdLinearIsometryEquiv`: in the product metric, the tangent space
-  of `M × N` is isometric to the `L²` product of the tangent spaces of the factors.
+  of `M × N` is isometric to the `L²` product of the tangent spaces of the factors, so orthonormal
+  tangent vectors of `M` followed by orthonormal tangent vectors of `N` are orthonormal
+  (`TauCeti.Manifold.orthonormal_append_tangentSpaceProdEquiv_symm`).
 * `TauCeti.Manifold.tangentSpaceProdInl`, `TauCeti.Manifold.tangentSpaceProdInr`: the factor
   inclusions `v ↦ (v, 0)` and `w ↦ (0, w)` are linear isometries with orthogonal ranges
   (`TauCeti.Manifold.inner_tangentSpaceProdInl_tangentSpaceProdInr`); they are continuous on total
@@ -293,6 +296,22 @@ theorem tangentSpaceProdLinearIsometryEquiv_symm_apply (p : M × N)
     (v : WithLp 2 (TangentSpace I p.1 × TangentSpace J p.2)) :
     (tangentSpaceProdLinearIsometryEquiv p).symm v = (tangentSpaceProdEquiv p).symm v.ofLp :=
   (rfl)
+
+/-- Orthonormal tangent vectors `b` of `M` at `p.1`, followed by orthonormal tangent vectors `c` of
+`N` at `p.2`, are orthonormal for the product metric. The length `k = m + n` of the combined family
+is a parameter, so that it can be a dimension known only up to equality. -/
+theorem orthonormal_append_tangentSpaceProdEquiv_symm (p : M × N) {m n k : ℕ} (h : k = m + n)
+    {b : Fin m → TangentSpace I p.1} (hb : Orthonormal ℝ b)
+    {c : Fin n → TangentSpace J p.2} (hc : Orthonormal ℝ c) :
+    Orthonormal ℝ (fun r : Fin k ↦ (tangentSpaceProdEquiv (I := I) (J := J) p).symm
+      (Fin.append (fun i ↦ (b i, 0)) (fun j ↦ (0, c j)) (Fin.cast h r))) := by
+  subst h
+  convert (orthonormal_append_toLp_iff.2 ⟨hb, hc⟩).comp_linearIsometryEquiv
+    (tangentSpaceProdLinearIsometryEquiv (I := I) (J := J) p).symm using 1
+  funext r
+  induction r using Fin.addCases <;>
+    simp only [Function.comp_apply, Fin.cast_eq_self, Fin.append_left, Fin.append_right,
+      tangentSpaceProdLinearIsometryEquiv_symm_apply]
 
 /-- The first component of a product tangent vector has norm at most its product norm. -/
 theorem norm_tangentSpaceProdEquiv_fst_le (p : M × N) (v : TangentSpace (I.prod J) p) :
