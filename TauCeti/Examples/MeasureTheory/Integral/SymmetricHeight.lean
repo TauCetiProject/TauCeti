@@ -50,9 +50,10 @@ theorem integrable_multHaar_max_inv_rpow_neg_iff {r : ℝ} :
     Integrable (fun t : ℝ ↦ max t t⁻¹ ^ (-r)) multHaar ↔ 0 < r := by
   rw [integrable_multHaar_iff_of_sq_div (a := 1) (ae_of_all _ (max_inv_rpow_neg_one_sq_div r)),
     ← integrable_indicator_iff measurableSet_Ioi, integrable_multHaar_iff,
-    inv_smul_indicator_max_inv_rpow_neg, IntegrableOn, integrable_indicator_iff measurableSet_Ioi,
-    IntegrableOn, Measure.restrict_restrict_of_subset (Ioi_subset_Ioi zero_le_one),
-    ← IntegrableOn, integrableOn_Ioi_rpow_iff zero_lt_one]
+    inv_smul_indicator_max_inv_rpow_neg,
+    integrableOn_indicator_iff measurableSet_Ioi.nullMeasurableSet,
+    inter_eq_self_of_subset_left (Ioi_subset_Ioi zero_le_one),
+    integrableOn_Ioi_rpow_iff zero_lt_one]
   constructor <;> intro h <;> linarith
 
 /-- **The integral of a negative power of the height `max t t⁻¹`** over the positive reals for the
