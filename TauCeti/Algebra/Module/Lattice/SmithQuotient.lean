@@ -26,7 +26,9 @@ public section
 
 open Module IsLocalRing TauCeti.IsDiscreteValuationRing
 
-namespace Submodule
+namespace Module.Basis
+
+open Submodule
 
 variable {R : Type*} [CommRing R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
@@ -41,7 +43,7 @@ include ht h in
 /-- For bases related by signed powers of a nonzero scalar `t`, the intersection in the
 first module is spanned by its basis vectors `b i` scaled by `t ^ (a i).toNat`, the powers of
 `t` given by the positive parts of the exponents. -/
-private theorem comap_subtype_eq_span_of_basis_zpow_smul_aux :
+private theorem comap_subtype_eq_span_zpow_smul_aux :
     M.comap L.subtype = span R (Set.range fun i ↦ t ^ (a i).toNat • b i) := by
   classical
   have ht₀ := (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr ht
@@ -92,7 +94,7 @@ include h in
 omit [IsFractionRing R K] in
 /-- The positive parts of the signed exponents describe the intersection in the first
 basis. The scalar field may be any extension carrying the two submodules. -/
-theorem comap_subtype_eq_span_of_basis_zpow_smul :
+theorem comap_subtype_eq_span_zpow_smul :
     M.comap L.subtype = span R (Set.range fun i ↦ t ^ (a i).toNat • b i) := by
   classical
   by_cases ha : ∀ i, a i = 0
@@ -100,7 +102,7 @@ theorem comap_subtype_eq_span_of_basis_zpow_smul :
     apply top_unique
     rw [← b.span_eq, span_le]
     rintro _ ⟨i, rfl⟩
-    change (b i : V) ∈ M
+    rw [SetLike.mem_coe, mem_comap, subtype_apply]
     simpa only [h, ha, zpow_zero, one_smul] using (c i).property
   push Not at ha
   obtain ⟨i, hi⟩ := ha
@@ -108,7 +110,7 @@ theorem comap_subtype_eq_span_of_basis_zpow_smul :
   have : FaithfulSMul R K := (faithfulSMul_iff_algebraMap_injective R K).mpr (by
     intro x y he
     have eq : x • b i = y • b i := Subtype.ext (by
-      change x • (b i : V) = y • (b i : V)
+      simp only [Submodule.coe_smul]
       rw [← IsScalarTower.algebraMap_smul K x, he, IsScalarTower.algebraMap_smul])
     simpa using congrArg (fun z ↦ b.repr z i) eq)
   have ht : t ≠ 0 := by
@@ -120,14 +122,14 @@ theorem comap_subtype_eq_span_of_basis_zpow_smul :
   have : IsScalarTower R (FractionRing R) V := by
     apply IsScalarTower.of_algebraMap_smul
     intro r v
-    change algebraMap (FractionRing R) K (algebraMap R (FractionRing R) r) • v = _
+    rw [MulAction.compHom_smul_def, RingHom.coe_toMonoidHom]
     rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_smul]
-  apply comap_subtype_eq_span_of_basis_zpow_smul_aux (K := FractionRing R) ht b c a
+  apply comap_subtype_eq_span_zpow_smul_aux (K := FractionRing R) ht b c a
   intro j
-  change _ = algebraMap (FractionRing R) K (_ ^ a j) • (b j : V)
+  rw [MulAction.compHom_smul_def, RingHom.coe_toMonoidHom]
   rw [map_zpow₀, ← IsScalarTower.algebraMap_apply, h]
 
-end Submodule
+end Module.Basis
 
 namespace Module.Basis
 
@@ -147,19 +149,18 @@ noncomputable def quotientComapSubtypeEquiv (ht' : Irreducible t)
     (h' : ∀ i, (c i : V) = algebraMap R K t ^ a i • (b i : V)) :
     (L ⧸ M.comap L.subtype) ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ (a i).toNat :=
   (Submodule.quotEquivOfEq _ _
-      (Submodule.comap_subtype_eq_span_of_basis_zpow_smul (t := t) b c a h')).trans
+      (b.comap_subtype_eq_span_zpow_smul (t := t) c a h')).trans
     ((b.quotientSpanSMulEquiv fun i ↦ t ^ (a i).toNat).trans
       (LinearEquiv.piCongrRight fun i ↦
         Submodule.quotEquivOfEq _ _ (ht'.span_pow_eq_maximalIdeal_pow (a i).toNat)))
 
 @[simp]
-theorem quotientComapSubtypeEquiv_mk (x : L) (i : ι) :
+theorem quotientComapSubtypeEquiv_mk_apply (x : L) (i : ι) :
     b.quotientComapSubtypeEquiv c a ht h (Submodule.Quotient.mk x) i =
       Ideal.Quotient.mk _ (b.repr x i) := by
   simp only [quotientComapSubtypeEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
     quotientSpanSMulEquiv_mk_apply, LinearEquiv.piCongrRight_apply]
-  -- The quotient class of a coordinate is represented by Ideal.Quotient.mk.
-  rfl
+  simp only [← Ideal.Quotient.mk_eq_mk, Submodule.quotEquivOfEq_mk]
 
 end Module.Basis
 
@@ -204,12 +205,13 @@ theorem lengthIndex_eq_sum_latticeElementaryDivisors :
 /-- Recover all signed elementary divisors from the two finite-length quotients.
 The common rank determines how many zero exponents must be added. -/
 theorem latticeElementaryDivisors_eq_map_add_map_add_replicate :
-    let p := elementaryDivisors R (L ⧸ M.comap L.subtype)
-    let q := elementaryDivisors R (M ⧸ L.comap M.subtype)
     L.latticeElementaryDivisors K M =
-      p.map Nat.cast + q.map (fun n : ℕ ↦ -(n : ℤ)) +
-        Multiset.replicate (finrank K V - p.card - q.card) 0 := by
-  intro p q
+      (elementaryDivisors R (L ⧸ M.comap L.subtype)).map Nat.cast +
+      (elementaryDivisors R (M ⧸ L.comap M.subtype)).map (fun n : ℕ ↦ -(n : ℤ)) +
+      Multiset.replicate (finrank K V - (elementaryDivisors R (L ⧸ M.comap L.subtype)).card -
+        (elementaryDivisors R (M ⧸ L.comap M.subtype)).card) 0 := by
+  set p := elementaryDivisors R (L ⧸ M.comap L.subtype)
+  set q := elementaryDivisors R (M ⧸ L.comap M.subtype)
   have he : L.latticeElementaryDivisors K M =
       p.map Nat.cast + q.map (fun n : ℕ ↦ -(n : ℤ)) +
         Multiset.replicate ((L.latticeElementaryDivisors K M).count 0) 0 := by
