@@ -107,9 +107,9 @@ theorem normalizedJacobiTheta_eq_qTheta {τ : ℂ} (hτ : 0 < τ.im) (z : ℂ) :
     rw [← exp_add]
     ring_nf
   rw [he, show 2 * I * (π * z) = 2 * π * I * z by ring]
-  ring_nf
-  rw [I_sq]
-  ring
+  linear_combination cexp (π * I * (τ / 6 - z)) * cexp (2 * π * I * τ / 24) *
+    qTheta (cexp (2 * π * I * τ)) (cexp (2 * π * I * z)) *
+      (∏' n : ℕ, (1 - cexp (2 * π * I * τ) ^ (n + 1))) * I_sq
 
 /-- **The product formula for `Θ`** in its classical form: with `q = e^{2πiτ}` and `ζ = e^{2πiz}`,
 `Θ(τ, z) = q^{1/12} (ζ^{1/2} - ζ^{-1/2}) ∏_{n ≥ 1} (1 - ζ qⁿ) (1 - ζ⁻¹ qⁿ)`, where
@@ -344,18 +344,19 @@ theorem normalizedJacobiTheta_eq_characteristicTheta (τ z : ℂ) :
     normalizedJacobiTheta τ z =
       cexp (π * I * τ / 4) * (η τ)⁻¹ * characteristicTheta 1 τ (1 / 2) (1 / 2) 0 z := by
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  have hper : jacobiTheta₂ (z + 1 / 2 + τ / 2) τ = jacobiTheta₂ (z + τ / 2 - 1 / 2) τ := by
-    rw [← jacobiTheta₂_add_left (z + τ / 2 - 1 / 2)]
+  have hper : jacobiTheta₂ (z + 1 / 2 + τ / 2) τ = jacobiTheta₂ (z + 1 / 2 * τ - 1 / 2) τ := by
+    rw [← jacobiTheta₂_add_left (z + 1 / 2 * τ - 1 / 2)]
     ring_nf
-  have he : cexp (I * (π * z) + π * I * τ / 4) = cexp (π * I * τ / 4) * cexp (π * I * z) := by
+  have he : cexp (I * (π * z) + π * I * τ / 4) =
+      cexp (π * I * τ / 4) * cexp (2 * π * I * (1 / 2) * z) := by
     rw [← exp_add]
     ring_nf
   rw [normalizedJacobiTheta_def, jacobiThetaOne_def, thetaMultiplier_def,
     mul_div_cancel_left₀ _ hπ, hper, he, characteristicTheta_apply]
   push_cast
-  ring_nf
-  rw [I_sq]
-  ring
+  simp only [zero_add, one_mul]
+  linear_combination -(cexp (π * I * τ / 4) * cexp (2 * π * I * (1 / 2) * z) *
+    jacobiTheta₂ (z + 1 / 2 * τ - 1 / 2) τ * (η τ)⁻¹) * I_sq
 
 /-- `Θ(τ, ·)` is a theta function of level one with characteristics `(1/2, 1/2)`. -/
 theorem normalizedJacobiTheta_mem_thetaSections (τ : ℂ) :
