@@ -29,6 +29,8 @@ in terms of the norm of `x`.
   `padicValRat p y ≤ padicValRat p x`, and likewise for the strict order.
 * `Padic.norm_le_zpow_iff_mulValuation_le_exp`: `‖x‖ ≤ p ^ m` exactly when
   `Padic.mulValuation x ≤ exp m`, with the bound-one case `Padic.mulValuation_le_one_iff`.
+* `Padic.mulValuation_ratCast_of_ne_zero`: `Padic.mulValuation q = exp (-padicValRat p q)` for a
+  nonzero rational number `q`.
 * `Padic.norm_le_norm_iff_mulValuation_le`: `‖x‖ ≤ ‖y‖` exactly when
   `Padic.mulValuation x ≤ Padic.mulValuation y`.
 * `Padic.norm_p_zpow_mul_le_one_iff`: `p^N x ∈ ℤ_p` exactly when `‖x‖ ≤ p^N`.
@@ -84,6 +86,12 @@ theorem norm_le_zpow_iff_mulValuation_le_exp {m : ℤ} :
   · simpa [hx] using (zpow_pos (by positivity : (0 : ℝ) < p) m).le
   · rw [norm_eq_zpow_neg_valuation hx, zpow_le_zpow_iff_right₀ h1p, mulValuation_toFun,
       ite_eq_right hx, exp_le_exp]
+
+/-- The multiplicative `p`-adic valuation on `ℚ_[p]` of a nonzero rational number `q` is
+`exp (-padicValRat p q)`. -/
+theorem mulValuation_ratCast_of_ne_zero {q : ℚ} (hq : q ≠ 0) :
+    mulValuation (q : ℚ_[p]) = exp (-padicValRat p q) := by
+  rw [mulValuation_toFun, ite_eq_right (Rat.cast_ne_zero.mpr hq), valuation_ratCast]
 
 /-- A `p`-adic number has multiplicative valuation at most one exactly when its norm is at most
 one. -/

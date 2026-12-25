@@ -62,6 +62,8 @@ If `v < N` and `v' < N'`, the product certifies the valuation `v + v'` of `x y`.
 
 * `TauCeti.PadicEnclosure.ratCast_mem_closedBall_iff`: a rational `q` lies in the ball exactly
   when `q = c` or `N ≤ v_p(q - c)`.
+* `TauCeti.PadicEnclosure.exists_prec_eq`: every `p`-adic number has an enclosure of every integer
+  precision.
 * `TauCeti.PadicEnclosure.zero_notMem_closedBall_iff`: `0` lies outside the ball exactly when
   `v < N`.
 * `TauCeti.PadicEnclosure.zpow_neg_normalizedVal`: `p ^ (-v) = max (‖c‖, p ^ (-N))`, and
@@ -143,6 +145,12 @@ theorem ofRat_center (q : ℚ) (N : ℤ) : (ofRat (p := p) q N).center = q :=
 @[simp]
 theorem ofRat_prec (q : ℚ) (N : ℤ) : (ofRat (p := p) q N).prec = N :=
   (rfl)
+
+/-- **Enclosures of every precision.** Since `ℚ` is dense in `ℚ_[p]`, every `p`-adic number has a
+rational-centred enclosure of every integer precision. -/
+theorem exists_prec_eq (x : ℚ_[p]) (N : ℤ) : ∃ E : PadicEnclosure p x, E.prec = N := by
+  obtain ⟨c, hc⟩ := Padic.rat_dense p x (zpow_pos (Nat.cast_pos.mpr hp.out.pos : (0 : ℝ) < p) (-N))
+  exact ⟨⟨c, N, hc.le⟩, rfl⟩
 
 /-- Lowering the precision of an enclosure gives an enclosure of the same number. -/
 def ofLE (E : PadicEnclosure p x) (N : ℤ) (h : N ≤ E.prec) : PadicEnclosure p x where
@@ -452,6 +460,14 @@ theorem max_norm_eq_zpow_neg_normalizedVal (E : PadicEnclosure p x) :
     max ‖x‖ ((p : ℝ) ^ (-E.prec)) = (p : ℝ) ^ (-E.normalizedVal) := by
   rw [E.zpow_neg_normalizedVal]
   exact IsUltrametricDist.max_norm_eq_of_norm_sub_le E.norm_sub_le
+
+/-- The valuation component is at least `n` exactly when the precision and the valuation of the
+centre are, with infinite valuation for the centre `0`. -/
+theorem le_normalizedVal_iff (E : PadicEnclosure p x) {n : ℤ} :
+    n ≤ E.normalizedVal ↔ n ≤ E.prec ∧ ‖(E.center : ℚ_[p])‖ ≤ (p : ℝ) ^ (-n) := by
+  have hp1 : (1 : ℝ) < p := Nat.one_lt_cast.mpr hp.out.one_lt
+  rw [← neg_le_neg_iff, ← zpow_le_zpow_iff_right₀ hp1, E.zpow_neg_normalizedVal, max_le_iff,
+    zpow_le_zpow_iff_right₀ hp1, neg_le_neg_iff, and_comm]
 
 /-- **Exclusion of zero, characterised by the enclosed number.** The valuation component of the
 record is smaller than the precision (equivalently, `c ≠ 0` and `v_p(c) < N`, see
