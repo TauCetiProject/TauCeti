@@ -139,20 +139,20 @@ include h
 
 /-- If the time-`t` maps of two conull flows agree almost everywhere, then they are isomorphic
 mod 0. -/
-theorem isIsomorphicModNull_timeMap_congr :
+theorem isIsomorphicModNull_timeMap_of_ae_eq :
     IsIsomorphicModNull (Φ.timeMap t) μ (Ψ.timeMap t) μ :=
   .of_ae_eq (Φ.measurePreserving_timeMap t).quasiMeasurePreserving h
 
 /-- Ergodicity of the time-`t` map does not depend on the carrier or on changes on null sets. -/
 theorem ergodic_timeMap_congr : Ergodic (Φ.timeMap t) μ ↔ Ergodic (Ψ.timeMap t) μ :=
-  (isIsomorphicModNull_timeMap_congr h).ergodic_iff (Φ.measurable_timeMap t)
+  (isIsomorphicModNull_timeMap_of_ae_eq h).ergodic_iff (Φ.measurable_timeMap t)
     (Ψ.measurable_timeMap t)
 
 /-- Mixing of order `k` of the time-`t` map does not depend on the carrier or on changes on null
 sets. -/
 theorem isMixingOfOrder_timeMap_congr {k : ℕ} :
     IsMixingOfOrder (Φ.timeMap t) μ k ↔ IsMixingOfOrder (Ψ.timeMap t) μ k :=
-  (isIsomorphicModNull_timeMap_congr h).isMixingOfOrder_iff (Φ.measurable_timeMap t)
+  (isIsomorphicModNull_timeMap_of_ae_eq h).isMixingOfOrder_iff (Φ.measurable_timeMap t)
     (Ψ.measurable_timeMap t)
 
 /-- For s-finite `μ`, weak mixing of the time-`t` map does not depend on the carrier or on changes
@@ -160,13 +160,13 @@ on null sets. -/
 theorem weakMixingSMul_timeMap_congr [SFinite μ] :
     WeakMixingSMul (IterateMulAct (Φ.timeMap t)) X μ ↔
       WeakMixingSMul (IterateMulAct (Ψ.timeMap t)) X μ :=
-  (isIsomorphicModNull_timeMap_congr h).weakMixingSMul_iterateMulAct_iff (Φ.measurable_timeMap t)
+  (isIsomorphicModNull_timeMap_of_ae_eq h).weakMixingSMul_iterateMulAct_iff (Φ.measurable_timeMap t)
     (Ψ.measurable_timeMap t)
 
 /-- The entropy of the time-`t` map does not depend on the carrier or on changes on null sets. -/
 theorem measureEntropy_timeMap_congr :
     measureEntropy μ (Φ.timeMap t) = measureEntropy μ (Ψ.timeMap t) :=
-  (isIsomorphicModNull_timeMap_congr h).measureEntropy_eq (Φ.measurePreserving_timeMap t)
+  (isIsomorphicModNull_timeMap_of_ae_eq h).measureEntropy_eq (Φ.measurePreserving_timeMap t)
     (Ψ.measurable_timeMap t)
 
 /-- An equation `f ∘ Φ_t = g` almost everywhere, for instance the eigenfunction equation
