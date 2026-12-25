@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.MonoidAlgebra.PiTensor
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.HyperplaneSubgroup
 public import TauCeti.RepresentationTheory.GroupAlgebra.CharIdempotent
+public import Mathlib.NumberTheory.MulChar.Basic
 
 import TauCeti.RepresentationTheory.SubgroupCharSum
 
@@ -28,6 +29,9 @@ hyperplane sums kills `e_1` as soon as the augmentation of one factor vanishes.
 
 ## Main results
 
+* `TauCeti.hyperplaneSum_eq_subgroupCharSum`: over a field, `hyperplaneSum ψ l` is the raw
+  character sum `∑_h χ⁻¹(det h) h` of `χ = MulChar.ofUnitHom ψ`, bridging to the hypothesis form
+  of the good-idempotent annihilation lemmas.
 * `TauCeti.augmentation_hyperplaneSum_eq_zero`: over a domain `O`, the augmentation vanishes for a
   unimodular row and a nontrivial character; by `MonoidAlgebra.augmentation_piTensor` the
   augmentation of `piHyperplaneSum ψ l` is the product of the factors' augmentations.
@@ -81,6 +85,22 @@ theorem hyperplaneSum_coeff (ψ : Kˣ →* Oˣ) (l : r → K) (g : GL r K) :
     (hyperplaneSum ψ l).coeff g = if g ∈ hyperplaneFixingSubgroup l then
       (((ψ (_root_.Matrix.GeneralLinearGroup.det g))⁻¹ : Oˣ) : O) else 0 := by
   simp [hyperplaneSum_def]
+
+/-- The hyperplane sum as a `TauCeti.subgroupCharSum` of the multiplicative character
+`MulChar.ofUnitHom ψ`, over a field target. This bridges `hyperplaneSum` to the raw character-sum
+form `∑_h χ⁻¹(det h) h` with `χ = MulChar.ofUnitHom ψ` that the good-idempotent lemmas take as a
+hypothesis. -/
+theorem hyperplaneSum_eq_subgroupCharSum {O : Type*} [Field O] (ψ : Kˣ →* Oˣ) (l : r → K) :
+    hyperplaneSum ψ l = subgroupCharSum
+      (((MulChar.ofUnitHom ψ)⁻¹ : MulChar K O).toMonoidHom.comp
+        ((Units.coeHom K).comp _root_.Matrix.GeneralLinearGroup.det))
+      (hyperplaneFixingSubgroup l) := by
+  rw [hyperplaneSum_def]
+  congr 1
+  ext g
+  simp only [MonoidHom.comp_apply, Units.coeHom_apply, MulChar.coe_toMonoidHom,
+    MulChar.inv_apply_eq_inv', MulChar.ofUnitHom_coe, _root_.inv_apply,
+    Units.val_inv_eq_inv_val]
 
 /-- At the zero row every matrix of the subgroup is `1`, so the hyperplane sum is `1`. -/
 @[simp]
