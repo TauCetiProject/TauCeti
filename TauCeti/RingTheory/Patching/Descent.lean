@@ -33,10 +33,10 @@ before the Beauville–Laszlo theorem is applied. Then:
   bijection `X → R' ⊗[R] X` (`TauCeti.tensorProduct_mk_bijective_of_isTorsion'`);
 * hence a module `X` with `R' ⊗[R] X = 0` and `R_f ⊗[R] X = 0` vanishes, since the second
   condition says that `X` is `f`-power torsion
-  (`TauCeti.subsingleton_of_subsingleton_tensorProduct`);
+  (`TauCeti.subsingleton_of_baseChange_and_localized_of_quotientMap_bijective`);
 * hence a linear map `g : M → N` to a flat module is bijective as soon as its two scalar
   extensions are, since these vanishing conditions hold for its cokernel and, `N` being flat,
-  for its kernel (`LinearMap.bijective_of_bijective_baseChange`).
+  for its kernel (`LinearMap.bijective_of_baseChange_and_localized_of_quotientMap_bijective`).
 
 These two detection steps live in `TauCeti.RingTheory.FormalGlueing.Detection`, beside their
 flat-base-change versions.
@@ -85,7 +85,7 @@ theorem GlueingPair.bijective_canUnit_of_finite_projective_baseChange (L : Type 
     [Module.Finite R₂ (R₂ ⊗[R] M)] [Module.Projective R₂ (R₂ ⊗[R] M)] :
     Function.Bijective (PatchingData.canUnit R R' R₂ L M) := by
   have := h.projective_sections (PatchingData.can R R' R₂ L M)
-  refine LinearMap.bijective_of_bijective_baseChange (R₂ := R₂)
+  refine LinearMap.bijective_of_baseChange_and_localized_of_quotientMap_bijective (R₂ := R₂)
     (N := (PatchingData.can R R' R₂ L M).sections)
     (PatchingData.canUnit R R' R₂ L M) h.quotientMap_bijective ?_ ?_
   · rw [← (h.bijective_compareLeft _).of_comp_iff', ← LinearMap.coe_comp,

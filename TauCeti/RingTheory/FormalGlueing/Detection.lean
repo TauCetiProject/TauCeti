@@ -28,11 +28,11 @@ For a single element `f`, flatness of `R → S` can be traded for bijectivity of
 `R ⧸ (fⁿ) → S ⧸ (fⁿS)` for every `n`, as for a glueing pair, using that `f`-power torsion modules
 are unchanged by such a base change (`TauCeti.tensorProduct_mk_bijective_of_isTorsion'`). Then a
 module whose extensions to `S` and to a localization `R_f` vanish is zero
-(`TauCeti.subsingleton_of_subsingleton_tensorProduct`), and a linear map to a flat module is
-bijective as soon as its extensions to `S` and `R_f` are
-(`LinearMap.bijective_of_bijective_baseChange`). Flatness of the target is needed there: the unit
-`M → sections (Can M)` of a non-glueable module (Stacks, Example 15.92.12) has bijective extensions
-but is not injective.
+(`TauCeti.subsingleton_of_baseChange_and_localized_of_quotientMap_bijective`), and a linear map
+to a flat module is bijective as soon as its extensions to `S` and `R_f` are
+(`LinearMap.bijective_of_baseChange_and_localized_of_quotientMap_bijective`). Flatness of the
+target is needed there: the unit `M → sections (Can M)` of a non-glueable module (Stacks,
+Example 15.92.12) has bijective extensions but is not injective.
 
 ## References
 
@@ -110,8 +110,8 @@ variable {R₂ : Type*} [CommRing R₂] [Algebra R R₂] [IsLocalization.Away f 
 
 /-- If `R → R'` induces isomorphisms `R ⧸ (fⁿ) ≃ R' ⧸ (f'ⁿ)` for every `n`, for instance for a
 glueing pair, then a module whose extensions of scalars to `R'` and to `R_f` vanish is zero. -/
-theorem subsingleton_of_subsingleton_tensorProduct (h' : Subsingleton (R' ⊗[R] X))
-    (h₂ : Subsingleton (R₂ ⊗[R] X)) : Subsingleton X := by
+theorem subsingleton_of_baseChange_and_localized_of_quotientMap_bijective
+    (h' : Subsingleton (R' ⊗[R] X)) (h₂ : Subsingleton (R₂ ⊗[R] X)) : Subsingleton X := by
   have hX : Module.IsTorsion' X (Submonoid.powers f) := fun x ↦
     let ⟨r, hr, h⟩ := (IsLocalizedModule.subsingleton_iff (.powers f)
       (TensorProduct.mk R R₂ X 1)).mp h₂ x
@@ -181,8 +181,9 @@ theorem bijective_iff_baseChange_and_localized (f : M →ₗ[R] N)
 glueing pair, then an `R`-linear map `g : M → N` to a flat module is bijective as soon as its
 extensions of scalars `R' ⊗[R] M → R' ⊗[R] N` and `R_f ⊗[R] M → R_f ⊗[R] N` are. This needs no
 flatness of `R → R'`, unlike `LinearMap.bijective_iff_baseChange_and_localized`. -/
-theorem bijective_of_bijective_baseChange {R' R₂ : Type*} [CommRing R'] [Algebra R R']
-    [CommRing R₂] [Algebra R R₂] {f : R} [IsLocalization.Away f R₂] [Module.Flat R N]
+theorem bijective_of_baseChange_and_localized_of_quotientMap_bijective {R' R₂ : Type*}
+    [CommRing R'] [Algebra R R'] [CommRing R₂] [Algebra R R₂] {f : R} [IsLocalization.Away f R₂]
+    [Module.Flat R N]
     (g : M →ₗ[R] N)
     (hq : ∀ n : ℕ, Bijective (Ideal.quotientMap
       ((Ideal.span {f ^ n}).map (algebraMap R R')) (algebraMap R R') Ideal.le_comap_map))
@@ -190,7 +191,8 @@ theorem bijective_of_bijective_baseChange {R' R₂ : Type*} [CommRing R'] [Algeb
   -- Both extensions of the cokernel of `g` vanish.
   have hs : Surjective g := by
     rw [← LinearMap.range_eq_top, ← Submodule.Quotient.subsingleton_iff]
-    refine TauCeti.subsingleton_of_subsingleton_tensorProduct hq (R₂ := R₂) ?_ ?_ <;>
+    refine TauCeti.subsingleton_of_baseChange_and_localized_of_quotientMap_bijective hq
+      (R₂ := R₂) ?_ ?_ <;>
     · refine (Submodule.baseChange_eq_top_iff_subsingleton _ (LinearMap.range g)).mp ?_
       rw [← LinearMap.range_baseChange]
       exact LinearMap.range_eq_top.mpr (by first | exact h'.2 | exact h₂.2)
@@ -199,7 +201,8 @@ theorem bijective_of_bijective_baseChange {R' R₂ : Type*} [CommRing R'] [Algeb
   rw [LinearMap.baseChange_eq_lTensor] at h' h₂
   refine ⟨?_, hs⟩
   rw [← LinearMap.ker_eq_bot, ← Submodule.subsingleton_iff_eq_bot]
-  refine TauCeti.subsingleton_of_subsingleton_tensorProduct hq (R₂ := R₂) ?_ ?_ <;>
+  refine TauCeti.subsingleton_of_baseChange_and_localized_of_quotientMap_bijective hq
+    (R₂ := R₂) ?_ ?_ <;>
   · refine subsingleton_of_forall_eq 0 fun y ↦ LinearMap.lTensor_injective_of_exact_of_flat g hs _
       Subtype.val_injective (LinearMap.exact_subtype_ker_map g) _ ?_
     refine (show Injective (g.lTensor _) by first | exact h'.1 | exact h₂.1) ?_
