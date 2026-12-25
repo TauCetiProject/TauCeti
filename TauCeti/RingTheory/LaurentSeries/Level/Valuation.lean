@@ -13,6 +13,9 @@ public import TauCeti.RingTheory.LaurentSeries.Valuation.Ring
 public import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
+import Mathlib.RingTheory.HahnSeries.Valuation
+import TauCeti.RingTheory.Valuation.Orthogonality
+public import TauCeti.RingTheory.Valuation.ToAdditive
 
 /-!
 # Valuation, integers and ramification of the ramified Laurent-series levels
@@ -36,6 +39,7 @@ characteristic. Thus `L / F` is totally ramified, with `e f = d = [L : F]`.
 
 ## Main definitions
 
+* `TauCeti.LaurentSeries.Level.addVal`: the same normalized order written additively.
 * `TauCeti.LaurentSeries.Level.valuation`: the `u`-adic valuation of the level, valued in `ℤᵐ⁰`.
 * `TauCeti.LaurentSeries.Level.integerBasis`: the basis `1, u, ..., u ^ (d - 1)` of the integers
   of the level over the integers of `K⸨X⸩`.
@@ -65,6 +69,52 @@ namespace TauCeti.LaurentSeries.Level
 
 open _root_.LaurentSeries
 
+section Order
+
+variable {k : Type*} [Field k] (r : ℕ+)
+
+/-- The order in the ramified coordinate as an additive valuation. -/
+noncomputable def addVal : AddValuation (Level k r) (WithTop ℤ) :=
+  (HahnSeries.addVal ℤ k).comap (ringEquivLaurentSeries k r).toRingHom
+
+/-- The additive valuation reads the least exponent in the ramified coordinate. -/
+@[simp]
+theorem addVal_apply (x : Level k r) :
+    addVal r x = (ringEquivLaurentSeries k r x).orderTop := (rfl)
+
+/-- The order on the base field scales by the ramification degree, including at zero. -/
+theorem addVal_algebraMap (t : k⸨X⸩) :
+    addVal r (Algebra.algebraMap k⸨X⸩ (Level k r) t) = r.val • t.orderTop := by
+  rw [addVal_apply, Level.algebraMap_apply, _root_.LaurentSeries.orderTop_expand]
+
+/-- Each power basis term has order in the corresponding residue class modulo the degree. -/
+theorem addVal_smul_basis (t : k⸨X⸩) (i : Fin r) :
+    addVal r (t • basis k r i) = r.val • t.orderTop + ↑(i.val : ℤ) := by
+  rw [Level.basis_apply, Algebra.smul_def, AddValuation.map_mul, AddValuation.map_pow]
+  rw [addVal_algebraMap, addVal_apply, Level.ringEquiv_parameter,
+    HahnSeries.orderTop_single one_ne_zero]
+  simp only [← WithTop.coe_nsmul, nsmul_eq_mul, mul_one]
+
+/-- The order in the ramified coordinate is the minimum of the weighted coefficient orders. -/
+theorem orderTop_ringEquivLaurentSeries_basis_equivFun_symm (x : Fin r → k⸨X⸩) :
+    (ringEquivLaurentSeries k r ((basis k r).equivFun.symm x)).orderTop =
+      Finset.univ.inf (fun i => r.val • (x i).orderTop + ↑(i.val : ℤ)) := by
+  rw [← addVal_apply, Basis.equivFun_symm_apply, AddValuation.map_sum_eq_inf_of_ne]
+  · simp_rw [addVal_smul_basis]
+  intro i _ j _ hij hi hj he
+  rw [addVal_smul_basis, addVal_smul_basis] at he
+  have hs := HahnSeries.order_eq_orderTop_of_ne_zero
+    (left_ne_zero_of_smul ((addVal r).ne_top_iff.mp hi))
+  have ht := HahnSeries.order_eq_orderTop_of_ne_zero
+    (left_ne_zero_of_smul ((addVal r).ne_top_iff.mp hj))
+  simp only [← hs, ← ht, ← WithTop.coe_nsmul, ← WithTop.coe_add, WithTop.coe_eq_coe,
+    nsmul_eq_mul] at he
+  apply hij
+  open scoped Fin.CommRing in
+    simpa using congrArg (fun z : ℤ => (z : Fin r)) he
+
+end Order
+
 variable (K : Type*) [Field K] (d : ℕ+)
 
 /-- The valuation of the level `K⸨u⸩`: the `u`-adic valuation of its underlying Laurent series,
@@ -76,6 +126,22 @@ variable {K d} in
 @[simp]
 theorem valuation_apply (x : Level K d) :
     valuation K d x = Valued.v (ringEquivLaurentSeries K d x) := (rfl)
+
+/-- The order on the level is the additive form of its normalized valuation. -/
+@[simp] theorem addVal_valuation : (valuation K d).addVal = addVal d := by
+  ext x
+  rw [Valuation.addVal_apply, valuation_apply, addVal_apply]
+  by_cases h : ringEquivLaurentSeries K d x = 0
+  · simp [h]
+  rw [valuation_eq_exp_neg_order h, WithZero.negLog_exp, neg_neg,
+    ← HahnSeries.order_eq_orderTop_of_ne_zero h]
+
+variable {K d} in
+/-- Additive and multiplicative cutoffs describe the same filtration, including zero. -/
+theorem valuation_le_exp_neg_iff (x : Level K d) (n : ℤ) :
+    valuation K d x ≤ WithZero.exp (-n) ↔ ↑n ≤ addVal d x := by
+  rw [← addVal_valuation, Valuation.addVal_apply, ← WithZero.negLog_le_negLog,
+    WithZero.negLog_exp, neg_neg]
 
 variable {K d} in
 /-- Every automorphism of a ramified Laurent level preserves its normalized valuation.

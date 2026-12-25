@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Data.ZMod.Divisibility
-import TauCeti.Data.ZMod.Units
 public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import Mathlib.RingTheory.Radical.NatInt
 public import TauCeti.Algebra.GroupWithZero.Divisibility
@@ -22,6 +21,7 @@ import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 import TauCeti.RingTheory.PowerSeries.Expand
+import TauCeti.RingTheory.StableRange.Commutative
 
 /-!
 # The level-raising degeneracy maps `V_d`
@@ -157,9 +157,9 @@ The old subspace is spanned by the images of the `V_d`.
   file's `conjScale`, so the statement is phrased with `conjScale` and TauCeti's `Gamma0` API
   rather than porting a second conjugation; the source's `shiftJ`/`shiftJ_spec` pair is not
   ported at all, its Bézout step being TauCeti's existing `ZMod.exists_dvd_sub_val_mul`. The
-  coprime shift `exists_shift_isCoprime` is `IsCoprime.exists_isCoprime_sub_mul` in
-  `TauCeti/Data/ZMod/Units.lean`, proved there from `ZMod.exists_isCoprime_mul_intCast_eq`, so its
-  prime-product supports are not ported.
+  coprime shift `exists_shift_isCoprime` is, up to the sign of the shift, the case of `ℤ` of
+  `IsCoprime.exists_isCoprime_add_mul` in `TauCeti/RingTheory/StableRange/Commutative.lean`, proved
+  there from stable range one of the quotients, so its prime-product supports are not ported.
 * The descent section adapts [AINTLIB](https://github.com/CBirkbeck/AINTLIB) commit
   `2baa76f74`, Apache-2.0, Chris Birkbeck,
   `projects/LeanModularForms/LeanModularForms/Eigenforms/ConductorTheorem.lean` lines 84-137 —
@@ -782,8 +782,10 @@ theorem exists_eq_T_zpow_mul_conjScale_mul_T_zpow (l N : ℕ) (hlN : l ∣ N) (�
   have hdet : γ' 0 0 * γ' 1 1 - γ' 0 1 * γ' 1 0 = 1 :=
     Matrix.SpecialLinearGroup.fin_two_mul_sub_mul_eq_one γ'
   -- move the upper-left entry, along its own column, until it is coprime to `l`
-  obtain ⟨i, hi⟩ := IsCoprime.exists_isCoprime_sub_mul
-    (Matrix.SpecialLinearGroup.isCoprime_col γ' 0) (Int.natCast_ne_zero.mpr hl)
+  obtain ⟨i, hi⟩ : ∃ i : ℤ, IsCoprime (γ' 0 0 - i * γ' 1 0) l := by
+    obtain ⟨k, hk⟩ := (Matrix.SpecialLinearGroup.isCoprime_col γ' 0).exists_isCoprime_add_mul
+      (Int.natCast_ne_zero.mpr hl)
+    exact ⟨-k, by rwa [neg_mul, sub_neg_eq_add]⟩
   -- then clear the upper-right entry modulo `l`, which the previous step made possible
   have hunit : IsUnit ((γ' 0 0 - i * γ' 1 0 : ℤ) : ZMod l) :=
     (ZMod.isUnit_intCast_iff_isCoprime _ _).mpr (isCoprime_comm.mp hi)

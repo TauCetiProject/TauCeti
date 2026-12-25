@@ -57,6 +57,9 @@ faithful flatness of its finite-type stages.
 * `TauCeti.faithfullyFlat_pi_comp_iff_of_surjective`: reindexing the factors along a surjection.
 * `RingHom.FaithfullyFlat.pi_algebraMap_localizationAway`: in particular, the product of the
   localizations away from finitely many elements generating the unit ideal is faithfully flat.
+* `TauCeti.exists_finset_faithfullyFlat_pi_localizationAway`: a property of elements of `R` which
+  holds, for every maximal ideal `m`, for some `s ∉ m` holds on a finite set `t` for which
+  `∏ s ∈ t, R[1/s]` is faithfully flat.
 * `RingHom.FaithfullyFlat.of_flat_of_forall_isMaximal_mem_range_comap`: a flat ring homomorphism
   whose prime-spectrum map hits every maximal ideal is faithfully flat.
 * `RingHom.FaithfullyFlat.isLocalizationAway_lift`: a flat ring homomorphism whose image on prime
@@ -169,10 +172,8 @@ theorem isLocalizationAway_lift {R S : Type*} [CommRing R] [CommRing S] {f : R �
   have hu := (PrimeSpectrum.range_comap_subset_basicOpen_iff f a).1 ha.subset
   have hc : (IsLocalization.Away.lift (S := B) a hu).comp (algebraMap R B) = f :=
     IsLocalization.Away.lift_comp a hu
-  algebraize [f, IsLocalization.Away.lift (S := B) a hu]
-  have : IsScalarTower R B S := .of_algebraMap_eq' hc.symm
-  refine iff_flat_and_comap_surjective.2 ⟨RingHom.flat_algebraMap_iff.2
-    ((Module.flat_iff_of_isLocalization B (.powers a) S).2 inferInstance), fun p ↦ ?_⟩
+  refine iff_flat_and_comap_surjective.2 ⟨
+    (RingHom.flat_comp_algebraMap_iff_of_isLocalization (.powers a)).1 (by rwa [hc]), fun p ↦ ?_⟩
   obtain ⟨q, hq⟩ : PrimeSpectrum.comap (algebraMap R B) p ∈ Set.range (PrimeSpectrum.comap f) := by
     rw [ha, ← PrimeSpectrum.localization_away_comap_range B a]
     exact ⟨p, rfl⟩
@@ -274,6 +275,23 @@ theorem of_basis_mul {R A B ι κ : Type*} [CommRing R] [CommRing A] [CommRing B
 end RingHom.FaithfullyFlat
 
 namespace TauCeti
+
+/-- **From maximal ideals to a finite Zariski cover.** If for every maximal ideal `m` of `R` some
+`s ∉ m` satisfies `P`, there is a finite set `t` of elements satisfying `P` for which the product of
+the localizations `R[1/s]`, `s ∈ t`, is faithfully flat over `R`. -/
+theorem exists_finset_faithfullyFlat_pi_localizationAway {R : Type*} [CommRing R] {P : R → Prop}
+    (h : ∀ m : Ideal R, m.IsMaximal → ∃ s ∉ m, P s) :
+    ∃ t : Finset R, (∀ s ∈ t, P s) ∧
+      Module.FaithfullyFlat R (∀ s : t, Localization.Away (s : R)) := by
+  have hP : Ideal.span {s | P s} = ⊤ := by
+    by_contra hne
+    obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
+    obtain ⟨s, hsm, hs⟩ := h m hm
+    exact hsm (hle (Ideal.subset_span hs))
+  obtain ⟨t, htP, ht⟩ := (Ideal.span_eq_top_iff_finite _).mp hP
+  refine ⟨t, fun s hs ↦ htP hs, ?_⟩
+  rw [← RingHom.faithfullyFlat_algebraMap_iff]
+  exact RingHom.FaithfullyFlat.pi_algebraMap_localizationAway _ (by simpa using ht)
 
 /-- For the algebra structures induced by the components `f i`, faithful flatness of
 `RingHom.pi f : A →+* ∏ Bᵢ` is faithful flatness of the product module `∏ Bᵢ`: the algebra

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import Mathlib.RingTheory.Idempotents
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CrossedCocycle.Basic
 public import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
 public import TauCeti.RingTheory.RingHom.FaithfullyFlat
