@@ -51,6 +51,8 @@ of the target.
   `quasiIso_continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv`, in
   `TauCeti.ContinuationCocycle`: a continuation map followed by these identifications, on the
   underlying functions, and that it is a quasi-isomorphism when the continuation map is.
+* `TauCeti.TwistingCocycle.twistedCochainComplexRestrictScalarsObjIso_trans_eqToIso_hom_naturality`:
+  the naturality over a cocycle equal to the push-forward.
 
 ## References
 
@@ -172,6 +174,24 @@ theorem twistedCochainComplexRestrictScalarsObjIso_inv_naturality
       m.twistedCochainComplexMap _ _ ((DGRightModuleCat.restrictScalars f).map ψ) := by
   rw [Iso.comp_inv_eq, Category.assoc, twistedCochainComplexRestrictScalarsObjIso_hom_naturality,
     Iso.inv_hom_id_assoc]
+
+/-- **The twisted complex with restricted coefficients is natural in the module, over a cocycle
+equal to the push-forward**: the form of
+`twistedCochainComplexRestrictScalarsObjIso_hom_naturality` in which the push-forward `f ∘ m` is
+replaced by a cocycle `m'` equal to it, through the identification of the twisted complexes of equal
+cocycles. -/
+theorem twistedCochainComplexRestrictScalarsObjIso_trans_eqToIso_hom_naturality
+    {m' : TwistingCocycle ℬ dB P ind} (hm : m.map f = m')
+    {M N : DGRightModuleCat.{uR, uB, uM} hB} (ψ : M ⟶ N) :
+    m.twistedCochainComplexMap _ _ ((DGRightModuleCat.restrictScalars f).map ψ) ≫
+      (m.twistedCochainComplexRestrictScalarsObjIso f N ≪≫
+        eqToIso (congrArg (twistedCochainComplex · N.differential N.isDGRightModule) hm)).hom =
+    (m.twistedCochainComplexRestrictScalarsObjIso f M ≪≫
+        eqToIso (congrArg (twistedCochainComplex · M.differential M.isDGRightModule) hm)).hom ≫
+      m'.twistedCochainComplexMap M.isDGRightModule N.isDGRightModule ψ := by
+  subst hm
+  simp only [eqToIso_refl, Iso.trans_refl]
+  exact m.twistedCochainComplexRestrictScalarsObjIso_hom_naturality f ψ
 
 end TwistingCocycle
 
