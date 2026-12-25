@@ -156,14 +156,14 @@ variable [IsZLattice ℝ Λ.toIntSubmodule] (A : FiniteBundleAtlas ℂ (ℂ ⧸ 
 omit [IsZLattice ℝ Λ.toIntSubmodule] [ContMDiffVectorBundle ∞ ℂ V 𝓘(ℝ, ℂ)] in
 /-- **The coefficients in two smooth frames.** For a real Cauchy–Riemann operator `D` on a complex
 line bundle over a torus and two smooth nowhere vanishing sections `e` and `e'`, there is a smooth
-nowhere vanishing function `g` such that the coefficients `ν` and `μ` of `D` read in the frame `e`
-become `ν + ∂bar g / g` and `μ conj g / g` in the frame `e'`: the function with `e' = g e`. -/
+nowhere vanishing function `g` with `e' = g e`, and the coefficients `ν` and `μ` of `D` read in the
+frame `e` become `ν + ∂bar g / g` and `μ conj g / g` in the frame `e'`. -/
 theorem exists_torusCoeff_lineFrameOperator_eq
     (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ (ℂ ⧸ Λ)) D)
     (hes : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ fun y ↦ TotalSpace.mk' ℂ y (e y))
     {e' : Π x, V x} {he' : ∀ x, e' x ≠ 0}
     (he's : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ fun y ↦ TotalSpace.mk' ℂ y (e' y)) :
-    ∃ g : ℂ ⧸ Λ → ℂ, ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ g ∧ (∀ x, g x ≠ 0) ∧
+    ∃ g : ℂ ⧸ Λ → ℂ, ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ g ∧ (∀ x, g x ≠ 0) ∧ (∀ x, e' x = g x • e x) ∧
       (∀ x, torusLinearCoeff (TauCeti.lineFrameOperator e' he' D) x =
         torusLinearCoeff (TauCeti.lineFrameOperator e he D) x +
           (ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction g x (1 : ℂ) / g x) ∧
@@ -177,7 +177,7 @@ theorem exists_torusCoeff_lineFrameOperator_eq
   have hge (x : ℂ ⧸ Λ) : e' x = g x • e x := (VectorBundle.lineCoord_smul_self _ _ _).symm
   have hesd := hes.mdifferentiable (by simp)
   have hgd := hg.mdifferentiable (by simp)
-  exact ⟨g, hg, hg₀, hD.torusLinearCoeff_lineFrameOperator_of_eq_smul hesd hgd hg₀ hge,
+  exact ⟨g, hg, hg₀, hge, hD.torusLinearCoeff_lineFrameOperator_of_eq_smul hesd hgd hg₀ hge,
     hD.torusConjCoeff_lineFrameOperator_of_eq_smul hesd hgd hg₀ hge⟩
 
 /-- **The twisted signs do not depend on the frame.** For a smooth real Cauchy–Riemann operator
@@ -195,7 +195,7 @@ theorem torusTwistSign_lineFrameOperator_eq
         ((hDs.lineFrameOperator he' he's).contMDiff_torusConjCoeff) hp hp_top =
       torusTwistSign A ((hDs.lineFrameOperator he hes).contMDiff_torusLinearCoeff)
         ((hDs.lineFrameOperator he hes).contMDiff_torusConjCoeff) hp hp_top := by
-  obtain ⟨g, hg, hg₀, hν, hμ⟩ := hD.exists_torusCoeff_lineFrameOperator_eq hes he's
+  obtain ⟨g, hg, hg₀, -, hν, hμ⟩ := hD.exists_torusCoeff_lineFrameOperator_eq hes he's
   exact torusTwistSign_eq_of_frame A _ _ _ _ hg hg₀ hν hμ hp hp_top
 
 end Sobolev
@@ -237,7 +237,7 @@ theorem exists_torusCoeff_lineFrameOperator_normalCauchyRiemannOperator_eq
     ∀ {e e' : Π x, (JN).Fiber x} (he : ∀ x, e x ≠ 0) (he' : ∀ x, e' x ≠ 0),
       ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (fun y ↦ TotalSpace.mk' ℂ y (e y)) →
       ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (fun y ↦ TotalSpace.mk' ℂ y (e' y)) →
-      ∃ g : ℂ ⧸ Λ → ℂ, ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ g ∧ (∀ x, g x ≠ 0) ∧
+      ∃ g : ℂ ⧸ Λ → ℂ, ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ g ∧ (∀ x, g x ≠ 0) ∧ (∀ x, e' x = g x • e x) ∧
         (∀ x, torusLinearCoeff (lineFrameOperator e' he' D) x =
           torusLinearCoeff (lineFrameOperator e he D) x +
             (ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction g x (1 : ℂ) / g x) ∧

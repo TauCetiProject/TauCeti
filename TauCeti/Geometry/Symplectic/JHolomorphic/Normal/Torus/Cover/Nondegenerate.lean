@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.TwistSign
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Label
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Quotient
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.PhaseFrame
 
@@ -53,33 +54,6 @@ namespace TauCeti
 
 open SmoothAlmostComplexStructure
 
-/-- If `v` solves `∂bar v + ν v + μ conj v = 0`, then `g⁻¹ v (b + a z)` solves the equation with
-the coefficients `conj a ν (b + a z) + ∂bar g / g` and `conj a μ (b + a z) conj g / g`. -/
-private theorem inv_mul_comp_affine_mem_contDiffCauchyRiemannKernel {ν μ ν' μ' g v : ℂ → ℂ}
-    {a b : ℂ} (hg : ContDiff ℝ 1 g) (hg₀ : ∀ z, g z ≠ 0)
-    (hν' : ∀ z, ν' z = conj a * ν (b + a * z) + conjWirtingerDeriv g z 1 / g z)
-    (hμ' : ∀ z, μ' z = conj a * μ (b + a * z) * conj (g z) / g z)
-    (hv : v ∈ contDiffCauchyRiemannKernel ν μ) :
-    (g⁻¹ * fun z ↦ v (b + a * z)) ∈ contDiffCauchyRiemannKernel ν' μ' := by
-  obtain ⟨hv, hvc⟩ := mem_contDiffCauchyRiemannKernel.1 hv
-  obtain ⟨hvd, hv⟩ := mem_cauchyRiemannKernel.1 hv
-  have hφ : ContDiff ℝ 1 fun z : ℂ ↦ b + a * z :=
-    contDiff_const.add (contDiff_const.mul contDiff_id)
-  have hgw : g * (g⁻¹ * fun z ↦ v (b + a * z)) = fun z ↦ v (b + a * z) :=
-    funext fun z ↦ mul_inv_cancel_left₀ (hg₀ z) _
-  refine mem_contDiffCauchyRiemannKernel.2 ⟨?_, (hg.inv hg₀).mul (hvc.comp hφ)⟩
-  rw [funext hν', funext hμ', ← mul_mem_cauchyRiemannKernel_iff (hg.differentiable one_ne_zero) hg₀
-    (ν := fun z ↦ conj a * ν (b + a * z)) (μ := fun z ↦ conj a * μ (b + a * z)), hgw,
-    mem_cauchyRiemannKernel]
-  refine ⟨(hvc.comp hφ).differentiable one_ne_zero, fun z ↦ ?_⟩
-  have hd : HasDerivAt (fun z : ℂ ↦ b + a * z) a z := by
-    simpa using ((hasDerivAt_id z).const_mul a).const_add b
-  have h := congrArg (fun L : ℂ →L⋆[ℂ] ℂ ↦ L 1) (conjWirtingerDeriv_comp_eq_conj_smul (hvd _) hd)
-  rw [show (fun z ↦ v (b + a * z)) = v ∘ fun z ↦ b + a * z from rfl]
-  refine (congrArg (· + _ + _) h).trans ?_
-  simp only [smul_apply, smul_eq_mul]
-  linear_combination conj a * hv (b + a * z)
-
 namespace NormallyFramedTorus
 
 variable {W H' X : Type*}
@@ -123,19 +97,14 @@ variable [I'.Boundaryless] [IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ 
 private theorem IsNondegenerateOnCovers.of_range_eq {T T' : NormallyFramedTorus J hW}
     (hT' : T'.IsNondegenerateOnCovers)
     (h : range T.toSmoothEmbedding = range T'.toSmoothEmbedding) : T.IsNondegenerateOnCovers := by
-  obtain ⟨a, ha, hΛ, b, g, hg, hg₀, hν', hμ'⟩ := T.exists_torusCoeff_eq_of_range_eq T' h
+  obtain ⟨a, ha, hΛ, b, g, -, hg, hg₀, hν', hμ'⟩ := T.exists_torusCoeff_eq_of_range_eq T' h
   obtain ⟨b, rfl⟩ := QuotientAddGroup.mk_surjective b
   intro Λ₁ hΛ₁ h₁ χ
   -- The cover `ℂ ⧸ Λ₁` of `T` corresponds to the cover `ℂ ⧸ Λ₂` of `T'` with `a Λ₂ = Λ₁`.
-  let m : ℂ →+ ℂ := AddMonoidHom.mulLeft a
+  let m : ℂ →+ ℂ := DistribMulAction.toAddEquiv₀ ℂ a ha
   let Λ₂ : AddSubgroup ℂ := Λ₁.comap m
   have hΛ₂ : Λ₂ ≤ T'.lattice := fun z hz ↦ (hΛ z).1 (hΛ₁ hz)
-  have hmap : T'.lattice.map m = T.lattice := by
-    ext z
-    refine ⟨?_, fun hz ↦ ⟨a⁻¹ * z, (hΛ _).1 (by rwa [mul_inv_cancel_left₀ ha]),
-      mul_inv_cancel_left₀ ha z⟩⟩
-    rintro ⟨w, hw, rfl⟩
-    exact (hΛ w).2 hw
+  have hmap : T'.lattice.map m = T.lattice := AddSubgroup.map_equiv_eq_of_forall_mem_iff _ hΛ
   have h₂ : Λ₂.relIndex T'.lattice ≠ 0 := by rwa [AddSubgroup.relIndex_comap, hmap]
   have hgc : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ fun z : ℂ ↦ g z :=
     hg.comp (T'.lattice.isLocalDiffeomorph_quotientMk (I := 𝓘(ℝ, ℂ)) (n := ∞)).contMDiff
@@ -153,8 +122,12 @@ private theorem IsNondegenerateOnCovers.of_range_eq {T T' : NormallyFramedTorus 
       signTwisted ℝ Λ₂.subtype (χ.comp (m.addSubgroupComap Λ₁)) := by
     refine mem_signTwisted.2 fun w z ↦ ?_
     have h₃ := mem_signTwisted.1 hvχ (m.addSubgroupComap Λ₁ w) (b + a * z)
-    have h₄ : b + a * z + Λ₁.subtype (m.addSubgroupComap Λ₁ w) = b + a * (z + Λ₂.subtype w) :=
-      (add_assoc _ _ _).trans (congrArg (b + ·) (mul_add a z w).symm)
+    -- The point `m.addSubgroupComap Λ₁ w` of `Λ₁` is `a * w` by definition. The `simps` lemma
+    -- `AddMonoidHom.addSubgroupComap_apply_coe` is stated for `AddSubmonoid.comap` and does not
+    -- match the `AddSubgroup.comap` here, so the unfolding is by `rfl`.
+    have hw : Λ₁.subtype (m.addSubgroupComap Λ₁ w) = a * Λ₂.subtype w := rfl
+    have h₄ : b + a * z + Λ₁.subtype (m.addSubgroupComap Λ₁ w) = b + a * (z + Λ₂.subtype w) := by
+      rw [hw, mul_add, add_assoc]
     rw [h₄] at h₃
     rw [Pi.mul_apply, Pi.mul_apply, h₃, Pi.inv_apply, Pi.inv_apply, AddSubgroup.coe_subtype,
       QuotientAddGroup.mk_add_of_mem z (hΛ₂ w.property), AddMonoidHom.comp_apply, Units.smul_def,

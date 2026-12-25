@@ -76,8 +76,8 @@ theorem sectionLinearization_const_smul (c : 𝕜) (hb : ContinuousAt b x)
       with y hy
     exact ((trivializationAt F E (b x)).linear 𝕜 hy).map_smul _ _
   rw [sectionLinearization_def, sectionLinearization_def, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, h.mvfderiv_eq, _root_.mvfderiv_const_smul]
-  exact map_smul _ _ _
+    ContinuousLinearMap.comp_apply, h.mvfderiv_eq, _root_.mvfderiv_const_smul, smul_apply,
+    map_smul]
 
 /-- **The linearization of a multiple of a section at a zero of the factor.** If the scalar
 function `φ` vanishes at `x`, the linearization at `x` of `φ s` sends `v` to `dφ(v) • s x`. -/

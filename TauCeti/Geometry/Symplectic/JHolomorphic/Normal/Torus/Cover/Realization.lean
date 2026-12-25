@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.Nondegenerate
-public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Topology
-public import TauCeti.Geometry.Symplectic.Manifold.Flat
+public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Realization
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.Generic
-import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Realization
 
 /-!
 # Compatible structures whose tori are nondegenerate on all finite covers
@@ -67,38 +65,6 @@ variable {W H' X : Type*}
   [IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y)]
   {J : SmoothAlmostComplexStructure I' X} {hW : finrank ℝ W = 4}
 
-/-- The complex line `ℂ` is the model fibre of the normal line of a curve. -/
-local instance : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) := ⟨by simp⟩
-
-omit [IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y)] in
-/-- **The normal operator of a torus depends only on the almost complex structure near it.** If `J'`
-agrees with `J` near the image of a framed `J`-holomorphic torus `T`, then `T` is the image of a
-framed `J'`-holomorphic torus with the same lattice and the same coefficients of the normal
-operator. -/
-theorem exists_torusCoeff_eq_of_eventuallyEq (T : NormallyFramedTorus J hW)
-    {J' : SmoothAlmostComplexStructure I' X}
-    (h : ∀ᶠ y in 𝓝ˢ (range T.toSmoothEmbedding), J'.toEndomorphism y = J.toEndomorphism y) :
-    ∃ T' : NormallyFramedTorus J' hW, T'.lattice = T.lattice ∧
-      range T'.toSmoothEmbedding = range T.toSmoothEmbedding ∧
-      (∀ z : ℂ, torusLinearCoeff T'.normalOperator z = torusLinearCoeff T.normalOperator z) ∧
-      ∀ z : ℂ, torusConjCoeff T'.normalOperator z = torusConjCoeff T.normalOperator z := by
-  obtain ⟨hJ', e', he', hf', hes', -, hν, hμ⟩ :=
-    T.toSmoothEmbedding.exists_torusCoeff_eq_add_of_one_add_mul_eq (P := ℂ) J (by simp)
-      (by simp [hW]) _ T.isPseudoholomorphic
-      (fun x ↦ h.self_of_nhdsSet _ (mem_range_self x)) (η := 0) (a := 0) (b := 0) (by simp)
-      (by simp) (h.mono fun y hy ↦ by simp [hy]) T.frame_ne_zero T.contMDiff_frame
-      (fun x c ↦ by
-        have h0 : sectionLinearization (F := W →L[ℝ] W)
-            (E := fun y : X ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y) I' _root_.id 0
-            (T.toSmoothEmbedding x) = 0 := sectionLinearization_zero continuousAt_id
-        rw [ContMDiffSection.coe_zero, h0]
-        exact (map_zero _).trans (by simp))
-  refine ⟨⟨T.lattice, T.toSmoothEmbedding, hf', e', he', hes'⟩, rfl, rfl, fun z ↦ ?_, fun z ↦ ?_⟩
-  · rw [normalOperator_def, normalOperator_def]
-    exact (congrFun hν z).trans (add_zero _)
-  · rw [normalOperator_def, normalOperator_def]
-    exact (congrFun hμ z).trans (add_zero _)
-
 variable [T2Space X] [SigmaCompactSpace X] {σ : SmoothTwoForm I' X} {ι : Type*}
   (E : ι → Trivialization (W →L[ℝ] W)
     (π (W →L[ℝ] W) (fun y : X ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y)))
@@ -106,36 +72,6 @@ variable [T2Space X] [SigmaCompactSpace X] {σ : SmoothTwoForm I' X} {ι : Type*
   (U : ι → Opens X) (hU : ∀ i, (U i : Set X) ⊆ (E i).baseSet) (hcover : ∀ y, ∃ i, y ∈ U i)
 
 include hcover
-
-/-- **Shifting the antilinear coefficient by a constant.** Let `J` be compatible with `σ` and let
-`T` be a framed `J`-holomorphic torus, whose normal operator is `∂bar + ν + μ conj`. For every
-neighbourhood `V` of its image there is a `C^∞`-continuous family `J' t`, for `-1 ≤ t ≤ 1`, of
-structures compatible with `σ`, starting at `J' 0 = J` and equal to `J` on the torus and outside
-`V`, for which the torus is pseudoholomorphic with normal operator `∂bar + ν + (μ + t) conj`. -/
-theorem exists_continuousOn_compatible_torusConjCoeff_eq_add (T : NormallyFramedTorus J hW)
-    (h₀ : σ.Compatible J) {V : Set X} (hV : IsOpen V) (hTV : range T.toSmoothEmbedding ⊆ V) :
-    letI := frameTopology E U hU
-    ∃ J' : ℝ → SmoothAlmostComplexStructure I' X, ContinuousOn J' (Icc (-1) 1) ∧ J' 0 = J ∧
-      ∀ t ∈ Icc (-1 : ℝ) 1, σ.Compatible (J' t) ∧
-        (∀ y ∉ V, (J' t).toEndomorphism y = J.toEndomorphism y) ∧
-        (∀ y ∈ range T.toSmoothEmbedding, (J' t).toEndomorphism y = J.toEndomorphism y) ∧
-        ∃ T' : NormallyFramedTorus (J' t) hW, T'.lattice = T.lattice ∧
-          range T'.toSmoothEmbedding = range T.toSmoothEmbedding ∧
-          (∀ z : ℂ, torusLinearCoeff T'.normalOperator z = torusLinearCoeff T.normalOperator z) ∧
-          ∀ z : ℂ, torusConjCoeff T'.normalOperator z = torusConjCoeff T.normalOperator z + t := by
-  obtain ⟨J', hJ'c, hJ'0, hJ'⟩ :=
-    T.toSmoothEmbedding.exists_continuousOn_compatible_torusCoeff_eq_add (P := ℂ) J (by simp)
-      (by simp [hW]) _ E U hU hcover h₀ T.isPseudoholomorphic hV hTV
-      (contMDiff_const (c := (0 : ℂ))) (contMDiff_const (c := (1 : ℂ))) T.frame_ne_zero
-      T.contMDiff_frame
-  refine ⟨J', hJ'c, hJ'0, fun t ht ↦ ?_⟩
-  obtain ⟨hσ, hJV, hval, hJt, e', he', hf', hes', -, hν, hμ⟩ := hJ' t ht
-  refine ⟨hσ, hJV, forall_mem_range.2 hval, ⟨T.lattice, T.toSmoothEmbedding, hf', e', he', hes'⟩,
-    rfl, rfl, fun z ↦ ?_, fun z ↦ ?_⟩
-  · rw [normalOperator_def, normalOperator_def]
-    exact (congrFun hν z).trans ((congrArg (_ + ·) (smul_zero t)).trans (add_zero _))
-  · rw [normalOperator_def, normalOperator_def]
-    exact (congrFun hμ z).trans (congrArg (_ + ·) (Complex.real_smul.trans (mul_one _)))
 
 /-- **One torus can be made nondegenerate on all finite covers.** Let `J` be compatible with `σ` and
 let `T` be a framed `J`-holomorphic torus with image `C`. In every `C^∞` neighbourhood `𝒰` of `J`

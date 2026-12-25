@@ -236,14 +236,16 @@ private theorem exists_diffeomorph_comp_eq (T T' : NormallyFramedTorus J hW)
 
 /-- **The normal operators of two framed tori with the same image.** Let `T` and `T'` be framed
 pseudoholomorphic tori with the same image in `X`. Their parametrizations differ by an affine
-isomorphism `x ↦ b + a x` of `ℂ ⧸ Λ'` onto `ℂ ⧸ Λ`, and their frames by a smooth nowhere vanishing
-function `g`: the coefficients `ν'` and `μ'` of the normal operator of `T'` are
-`conj a ν (b + a x) + ∂bar g / g` and `conj a μ (b + a x) conj g / g`, where `ν` and `μ` are those
-of `T`. -/
+isomorphism `x ↦ b + a x` of `ℂ ⧸ Λ'` onto `ℂ ⧸ Λ`, and there is a smooth nowhere vanishing
+function `g` on `ℂ ⧸ Λ'` such that the coefficients `ν'` and `μ'` of the normal operator of `T'`
+are `conj a ν (b + a x) + ∂bar g / g` and `conj a μ (b + a x) conj g / g`, where `ν` and `μ` are
+those of `T`. -/
 theorem exists_torusCoeff_eq_of_range_eq (T T' : NormallyFramedTorus J hW)
     (h : range T.toSmoothEmbedding = range T'.toSmoothEmbedding) :
     ∃ (a : ℂ) (ha : a ≠ 0) (hΛ : ∀ z, a * z ∈ T.lattice ↔ z ∈ T'.lattice) (b : ℂ ⧸ T.lattice)
-      (g : ℂ ⧸ T'.lattice → ℂ), ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ g ∧ (∀ x, g x ≠ 0) ∧
+      (g : ℂ ⧸ T'.lattice → ℂ), (∀ x, T'.toSmoothEmbedding x =
+        T.toSmoothEmbedding (b + torusDilation T.lattice T'.lattice ha hΛ x)) ∧
+      ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ g ∧ (∀ x, g x ≠ 0) ∧
       (∀ x, torusLinearCoeff T'.normalOperator x =
         conj a * torusLinearCoeff T.normalOperator
             (b + torusDilation T.lattice T'.lattice ha hΛ x) +
@@ -281,11 +283,12 @@ theorem exists_torusCoeff_eq_of_range_eq (T T' : NormallyFramedTorus J hW)
     rw [hd]
     exact congrArg (fun y ↦ T.normalOperator (fun _ ↦ c) y (a * v)) (hb x)
   obtain ⟨hν, hμ⟩ := T.torusCoeff_eq_of_normalOperator T'' ha hΛ b hop
-  obtain ⟨g, hg, hg₀, hgν, hgμ⟩ :=
+  -- The frame of `T'` is `g` times the frame of `T` pulled back along `φ`.
+  obtain ⟨g, hg, hg₀, -, hgν, hgμ⟩ :=
     T'.toSmoothEmbedding.exists_torusCoeff_lineFrameOperator_normalCauchyRiemannOperator_eq J
       (by simp) (by simp [hW]) hJ' T'.isPseudoholomorphic he' T'.frame_ne_zero he's
       T'.contMDiff_frame
-  exact ⟨a, ha, hΛ, b, g, hg, hg₀,
+  exact ⟨a, ha, hΛ, b, g, fun x ↦ (congrFun hcomp x).symm.trans (congrArg _ (hb x)), hg, hg₀,
     fun x ↦ (hgν x).trans (congrArg (· + _) (congrFun hν x)),
     fun x ↦ (hgμ x).trans (congrArg (· * _ / _) (congrFun hμ x))⟩
 
@@ -298,7 +301,7 @@ theorem exists_twistSign_comp_eq_of_range_eq (T T' : NormallyFramedTorus J hW)
     ∃ ε : T'.lattice ≃+ T.lattice, ∀ χ,
       T'.twistSign (χ.comp ε.toAddMonoidHom) = T.twistSign χ := by
   have : Fact ((1 : ℝ≥0∞) ≤ 2) := ⟨one_le_two⟩
-  obtain ⟨a, ha, hΛ, b, g, hg, hg₀, hν', hμ'⟩ := T.exists_torusCoeff_eq_of_range_eq T' h
+  obtain ⟨a, ha, hΛ, b, g, -, hg, hg₀, hν', hμ'⟩ := T.exists_torusCoeff_eq_of_range_eq T' h
   have hν := T.contMDiffCovariantDerivativeOn_normalOperator.contMDiff_torusLinearCoeff
   have hμ := T.contMDiffCovariantDerivativeOn_normalOperator.contMDiff_torusConjCoeff
   have hτ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ fun x ↦ b + x :=

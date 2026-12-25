@@ -162,24 +162,25 @@ private theorem Compatible.exists_continuous_compatible_eq_cayleyParam {ι : Typ
     rw [SmoothAlmostComplexStructure.toContMDiff_almostComplexStructureAt]
     exact (hσ.compatible_iff.mp h₀ x).tames.balanced_compatibleCayleyBall.smul_mem
       (by rw [Real.norm_eq_abs]; exact abs_le.2 t.property) (hζ x)
-  have hu (t : Icc (-1 : ℝ) 1) (x : M) : IsUnit (1 + ((t : ℝ) • ζ) x) :=
-    ContMDiffAlmostComplexStructure.isUnit_one_add_of_mem_compatibleCayleyBall hσ (hball t x)
-  refine ⟨fun t ↦ ((J.toContMDiff ⊤).cayleyParam ((t : ℝ) • ζ) (hu t)).toSmooth, ?_,
-    fun t ↦ ⟨hσ.compatible_iff.mpr fun x ↦ ?_, fun x ↦ ⟨hu t x, by simp⟩⟩⟩
+  -- The family is the compatible Cayley chart at `J` along the segment `t ↦ t ζ`.
+  let C := (J.toContMDiff ⊤).compatibleCayleyEquiv hσ (hσ.compatible_toContMDiff h₀ ⊤)
+  refine ⟨fun t ↦ (C ⟨(t : ℝ) • ζ, hball t⟩).val.toSmooth, ?_,
+    fun t ↦ ⟨hσ.compatible_iff.mpr fun x ↦ ?_, fun x ↦
+      ⟨ContMDiffAlmostComplexStructure.isUnit_one_add_of_mem_compatibleCayleyBall hσ (hball t x),
+        by simp [C]⟩⟩⟩
   · let _ := ContMDiffSection.frameTopology (I := I) (n := ∞) e U hU
     let _ := ContMDiffAlmostComplexStructure.frameTopology (n := ⊤) e U hU
     have := ContMDiffSection.continuousSMul_frameTopology (I := I) (n := ∞) e U hU
     refine ((ContMDiffAlmostComplexStructure.isHomeomorph_smoothEquiv_frameTopology e U hU
-      ).continuous.comp (ContMDiffAlmostComplexStructure.continuous_cayleyParam_frameTopology e U hU
-        hcover (J₀ := fun _ ↦ J.toContMDiff ⊤) hu continuous_const
-        (continuous_subtypeVal.smul continuous_const))).congr fun t ↦ ?_
-    rw [Function.comp_apply, ContMDiffAlmostComplexStructure.smoothEquiv_apply]
+      ).continuous.comp (continuous_subtypeVal.comp
+        ((ContMDiffAlmostComplexStructure.isHomeomorph_compatibleCayleyEquiv_frameTopology e U hU
+          hσ hcover _ (hσ.compatible_toContMDiff h₀ ⊤)).continuous.comp
+          (Continuous.subtype_mk (f := fun t : Icc (-1 : ℝ) 1 ↦ (t : ℝ) • ζ)
+            (continuous_subtypeVal.smul continuous_const) hball)))).congr fun t ↦ ?_
+    simp only [Function.comp_apply, ContMDiffAlmostComplexStructure.smoothEquiv_apply, C]
   · rw [← SmoothAlmostComplexStructure.toContMDiff_almostComplexStructureAt _ (⊤ : ℕ∞),
       ContMDiffAlmostComplexStructure.toSmooth_toContMDiff]
-    exact (ContMDiffAlmostComplexStructure.compatible_cayleyParam_iff hσ
-      (hσ.compatible_toContMDiff h₀ ⊤ x)
-      (ContMDiffAlmostComplexStructure.mul_eq_neg_mul_of_mem_compatibleCayleyBall hσ (hball t x))
-      (hu t)).2 (hball t x)
+    exact (C ⟨(t : ℝ) • ζ, hball t⟩).property x
 
 /-- **Families of compatible structures with prescribed Cayley coordinates near a closed set.** Let
 `J` be compatible with `σ`, and `η` a smooth section of the endomorphisms anticommuting with `J` and

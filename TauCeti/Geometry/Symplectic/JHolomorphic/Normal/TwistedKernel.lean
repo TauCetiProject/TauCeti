@@ -24,7 +24,10 @@ covered tori.
 
 Translations by `Λ` preserve the solutions (`TauCeti.translate_mem_cauchyRiemannKernel`) and
 their `C¹` elements (`TauCeti.contDiffCauchyRiemannKernel`,
-`TauCeti.translate_mem_contDiffCauchyRiemannKernel`), so the
+`TauCeti.translate_mem_contDiffCauchyRiemannKernel`). More generally an affine change of variable
+`z ↦ b + a z` carries solutions to solutions of the operator with coefficients multiplied by
+`conj a` (`TauCeti.comp_affine_mem_cauchyRiemannKernel`,
+`TauCeti.comp_affine_mem_contDiffCauchyRiemannKernel`). So the
 splitting of twisted maps on double covers of
 `TauCeti.Algebra.Module.SignTwisted` applies to them. For a nonzero sign character `ι`, defining
 the double cover `ℂ ⧸ ker ι` of `C`, and every sign character `χ`:
@@ -104,6 +107,24 @@ theorem translate_mem_cauchyRiemannKernel {ω : ℂ} (hν : ∀ z, ν (z + ω) =
   rw [conjWirtingerDeriv_comp_add_right, ← hν z, ← hμ z]
   exact hv.2 (z + ω)
 
+/-- **Affine change of variable.** If `v` solves `∂bar v + ν v + μ conj v = 0`, then
+`z ↦ v (b + a z)` solves the equation with the coefficients `conj a ν (b + a z)` and
+`conj a μ (b + a z)`, since `∂bar` of the composite is `conj a` times `∂bar v` at `b + a z`. -/
+theorem comp_affine_mem_cauchyRiemannKernel {a b : ℂ} (hv : v ∈ cauchyRiemannKernel ν μ) :
+    (fun z ↦ v (b + a * z)) ∈
+      cauchyRiemannKernel (fun z ↦ conj a * ν (b + a * z)) (fun z ↦ conj a * μ (b + a * z)) := by
+  obtain ⟨hvd, hv⟩ := hv
+  have hd (z : ℂ) : HasDerivAt (fun z : ℂ ↦ b + a * z) a z := by
+    simpa using ((hasDerivAt_id z).const_mul a).const_add b
+  refine ⟨fun z ↦ (hvd _).comp z ((hd z).differentiableAt.restrictScalars ℝ), fun z ↦ ?_⟩
+  have h : conjWirtingerDeriv (fun z ↦ v (b + a * z)) z 1 =
+      conj a * conjWirtingerDeriv v (b + a * z) 1 := by
+    have h := conjWirtingerDeriv_comp_eq_conj_smul (hvd _) (hd z)
+    rw [Function.comp_def] at h
+    rw [h, smul_apply, smul_eq_mul]
+  rw [h]
+  linear_combination conj a * hv (b + a * z)
+
 /-- The **`C¹` solutions of the normal Cauchy–Riemann equation**
 `∂bar v + ν v + μ conj v = 0` on the plane: the continuously differentiable elements of
 `TauCeti.cauchyRiemannKernel ν μ`. Lifts of sections of the trivial line over a torus `ℂ ⧸ Λ` in the
@@ -126,6 +147,16 @@ theorem translate_mem_contDiffCauchyRiemannKernel {a : ℂ} (hν : ∀ z, ν (z 
     (hμ : ∀ z, μ (z + a) = μ z) (hv : v ∈ contDiffCauchyRiemannKernel ν μ) :
     (fun z ↦ v (z + a)) ∈ contDiffCauchyRiemannKernel ν μ :=
   ⟨translate_mem_cauchyRiemannKernel hν hμ hv.1, hv.2.comp (contDiff_id.add contDiff_const)⟩
+
+/-- **Affine change of variable.** If `v` is a `C¹` solution of `∂bar v + ν v + μ conj v = 0`,
+then `z ↦ v (b + a z)` is a `C¹` solution of the equation with the coefficients
+`conj a ν (b + a z)` and `conj a μ (b + a z)`. -/
+theorem comp_affine_mem_contDiffCauchyRiemannKernel {a b : ℂ}
+    (hv : v ∈ contDiffCauchyRiemannKernel ν μ) :
+    (fun z ↦ v (b + a * z)) ∈ contDiffCauchyRiemannKernel (fun z ↦ conj a * ν (b + a * z))
+      (fun z ↦ conj a * μ (b + a * z)) :=
+  ⟨comp_affine_mem_cauchyRiemannKernel hv.1,
+    hv.2.comp (contDiff_const.add (contDiff_const.mul contDiff_id))⟩
 
 /-- The `C¹` solutions of an operator whose coefficients are lifted from `ℂ ⧸ Λ` are invariant
 under the translations by `Λ`. -/
