@@ -59,6 +59,54 @@ theorem presentationLimitGlobalGerm_def (x : spa Aplus) :
 
 -- The proof uses `toPresentationLimit` and the rational-germ characterisation of
 -- `presentationLimitStalkValuation`.
+/-- The structure map `A → A⟨p⟩` followed by the rational germ is the global germ. -/
+theorem presentationLimitRationalGerm_comp_toCompletionLoc
+    (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (p : Presentation P)
+    (hp : IsOpen (Ideal.span (p.num : Set A) : Set A)) (x : spa Aplus)
+    (hx : x ∈ spaBasicOpen Aplus p.num p.den) :
+    letI := locUniformSpace P p.num p.den _ p.hasDenominatorPower
+    letI := isUniformAddGroup_locUniformSpace P p.num p.den _ p.hasDenominatorPower
+    letI := isTopologicalRing_locUniformSpace P p.num p.den _ p.hasDenominatorPower
+    (CommRingCat.ofHom (toCompletionLoc P p.num p.den _ p.hasDenominatorPower) ≫
+        (Presentation.completionLocObjCommRingCatIso p).inv ≫
+          presentationLimitRationalGerm hAplus p hp x hx).hom =
+      presentationLimitGlobalGerm P Aplus x := by
+  rw [presentationLimitGlobalGerm]
+  apply congrArg CommRingCat.Hom.hom
+  have hUT : spaBasicOpen Aplus p.num p.den ≤ ⊤ := le_top
+  have hres : (presentationLimitPresheafInCommRingCat P Aplus).germ ⊤ x (Opens.mem_top x) =
+      (presentationLimitPresheafInCommRingCat P Aplus).map (homOfLE hUT).op ≫
+        (presentationLimitPresheafInCommRingCat P Aplus).germ (spaBasicOpen Aplus p.num p.den)
+          x hx :=
+    ((presentationLimitPresheafInCommRingCat P Aplus).germ_res (homOfLE hUT) x hx).symm
+  have hmap : eqToHom (presentationLimitPresheafInCommRingCat_obj P Aplus
+          (Opposite.op ⊤)).symm ≫
+        (presentationLimitPresheafInCommRingCat P Aplus).map (homOfLE hUT).op =
+      (TopCommRingCat.isCompleteSeparated.ι ⋙ forget₂ TopCommRingCat CommRingCat).map
+          (presentationLimitMap (P := P) hUT) ≫
+        eqToHom (presentationLimitPresheafInCommRingCat_obj P Aplus
+          (Opposite.op (spaBasicOpen Aplus p.num p.den))).symm := by
+    rw [eqToHom_comp_iff, ← Category.assoc, ← comp_eqToHom_iff]
+    exact presentationLimitPresheafInCommRingCat_map P Aplus (homOfLE hUT).op
+  have hcanon := congrArg
+    ((TopCommRingCat.isCompleteSeparated.ι ⋙ forget₂ TopCommRingCat CommRingCat).map)
+    (toCompletionLocObjHom_comp_presentationLimitRationalIso_inv Aplus hAplus p hp)
+  rw [Functor.map_comp,
+    ← toPresentationLimit_comp_presentationLimitMap Aplus hUT,
+    Functor.map_comp] at hcanon
+  -- The same identity on germs, without the transport of `A` to global sections.
+  have hgerm := congrArg (· ≫ eqToHom (presentationLimitPresheafInCommRingCat_obj P Aplus
+    (Opposite.op (spaBasicOpen Aplus p.num p.den))).symm ≫
+      (presentationLimitPresheafInCommRingCat P Aplus).germ _ x hx) hcanon
+  simp only [Category.assoc, Functor.comp_map] at hgerm
+  rw [← reassoc_of% hmap, ← hres] at hgerm
+  rw [presentationLimitRationalGerm_def, presentationLimitRationalIsoInCommRingCat_inv]
+  simp only [← Category.assoc]
+  rw [Presentation.ofHom_toCompletionLoc_comp_completionLocObjCommRingCatIso_inv]
+  -- `erw`: the source of the transport of `A` to global sections matches only definitionally.
+  erw [Category.assoc, Category.assoc, Category.assoc, Category.assoc]
+  exact congrArg _ hgerm
+
 /-- Pulling the stalk valuation back along the canonical global germ map recovers the point
 of the original adic spectrum. -/
 -- Not `@[simp]`: simp normalises the underlying presheaf in the stalk type before matching.

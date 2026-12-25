@@ -305,7 +305,8 @@ theorem ker_presentationLimitHomRingHom
     (presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP').inv.val) fun b ↦ ?_)
   exact Iso.hom_inv_id_apply (presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP') b
 
-private theorem globalSectionsPullback_comp_germ
+/-- The global germs commute with the ring map of a morphism of affinoid pre-adic spectra. -/
+theorem presentationLimitGlobalGerm_comp_presentationLimitHomRingHom
     (f : presentationLimitPreAdicSpace P' Bplus hBplus hP' ⟶
       presentationLimitPreAdicSpace P Aplus hAplus hP)
     (x : presentationLimitPreAdicSpace P' Bplus hBplus hP') :
@@ -349,7 +350,8 @@ theorem base_eq_comap_presentationLimitHomRingHom
     _ = comap ((presentationLimitGlobalGerm P' Bplus x).comp
         (presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP' f))
         ((presentationLimitPreAdicSpace P' Bplus hBplus hP').stalkValuation x) := by
-      rw [presentationLimitAppTop_comp_germ, globalSectionsPullback_comp_germ]
+      rw [presentationLimitAppTop_comp_germ,
+        presentationLimitGlobalGerm_comp_presentationLimitHomRingHom]
       rfl
     _ = comap (presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP' f)
         (x : spa Bplus).val :=
