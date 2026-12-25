@@ -47,7 +47,9 @@ the sheafification of the sectionwise extension of scalars, it is
 * `TauCeti.AlgebraicGeometry.Scheme.monoidalEtaleStalk`: the stalk functor
   `TauCeti.AlgebraicGeometry.Scheme.etaleStalk Λ s` is monoidal.
 * `TauCeti.AlgebraicGeometry.Scheme.preservesFiniteLimits_tensorLeft_iff_forall_flat_etaleStalk`:
-  an étale sheaf of `Λ`-modules is flat if and only if its geometric stalks are flat.
+  an étale sheaf of `Λ`-modules is flat if and only if its geometric stalks are flat. In particular
+  every étale sheaf of `Λ`-modules is flat when every `Λ`-module is
+  (`TauCeti.AlgebraicGeometry.Scheme.preservesFiniteLimits_tensorLeft_of_forall_flat`).
 * `CategoryTheory.Sheaf.IsFiniteLisse.tensor`: the tensor product of two finite lisse sheaves is
   finite lisse.
 * `CategoryTheory.Sheaf.isFiniteLisse_tensorUnit`: the unit, the constant sheaf `Λ`
@@ -107,6 +109,14 @@ theorem preservesFiniteLimits_tensorLeft_iff_forall_flat_etaleStalk
     F).2 ?_
   rintro _ ⟨x⟩
   exact h _ _
+
+variable {Λ} in
+/-- If every `Λ`-module is flat, for instance if `Λ` is a field, then every étale sheaf of
+`Λ`-modules is flat. -/
+lemma preservesFiniteLimits_tensorLeft_of_forall_flat [∀ M : ModuleCat.{u} Λ, Module.Flat Λ M]
+    (F : Sheaf (smallEtaleTopology S) (ModuleCat.{u} Λ)) :
+    PreservesFiniteLimits (MonoidalCategory.tensorLeft F) :=
+  (preservesFiniteLimits_tensorLeft_iff_forall_flat_etaleStalk F).2 fun _ _ _ _ ↦ inferInstance
 
 end TauCeti.AlgebraicGeometry.Scheme
 

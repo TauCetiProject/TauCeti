@@ -181,14 +181,10 @@ theorem curvatureTensor_symm_trivializationAt_bundle {x : M}
     have heq : ∀ᶠ y in 𝓝 x, cov (fun z ↦ eV.symm z w) y (eT.symm y v') = eV.symm y (Γ y w v') :=
       Filter.eventually_of_mem (hOopen.mem_nhds hxO) fun y hy ↦
         covariantDerivative_symm_apply_symm_bundle b eT hcov hy.1 hy.2 w v'
-    have hread : ∀ᶠ y in 𝓝 x, (eV ⟨y, eV.symm y (Γ y w v')⟩).2 = Γ y w v' :=
-      Filter.eventually_of_mem (eV.open_baseSet.mem_nhds hxV) fun y hy ↦ by
-        rw [eV.apply_mk_symm hy]
-    have hd₂ : MDiffAt (T% (fun y ↦ eV.symm y (Γ y w v'))) x :=
-      (eV.mdifferentiableAt_section_iff I _ hxV).2 (hL_diff.congr_of_eventuallyEq hread)
     have hd₁ : MDiffAt (T% (fun y ↦ cov (fun z ↦ eV.symm z w) y (eT.symm y v'))) x :=
-      hd₂.congr_of_eventuallyEq (heq.mono fun y hy ↦ by simp only [hy])
-    rw [cov.isCovariantDerivativeOn.congr_of_eventuallyEq hd₁ hd₂ Filter.univ_mem heq,
+      ((cov.contMDiffOn_apply hOopen (hX v') hσw).contMDiffAt
+        (hOopen.mem_nhds hxO)).mdifferentiableAt (by simp)
+    rw [hcov.congr_of_eventuallyEq_of_mem hd₁ heq hxV,
       covariantDerivative_symm_comp_apply_symm_bundle b eT hcov hxV hxT hL_diff v, hL_mv]
   have hsub (A B : F) : eV.symm x A - eV.symm x B = eV.symm x (A - B) := by
     simp only [← eV.symmL_apply (R := ℝ) hxV, map_sub]

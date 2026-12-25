@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Polynomial.Sequence
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.Algebra.MvPolynomial.Variables
+public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.Finrank
 public import TauCeti.LinearAlgebra.Basis.Pi
 import TauCeti.Algebra.MvPolynomial.Degrees
@@ -42,6 +43,14 @@ the monomials may be replaced by products `∏ᵢ Sₖᵢ(Xᵢ)` of the members 
 * `MvPolynomial.totalDegreeLT`, `MvPolynomial.mem_totalDegreeLT`: the polynomials of total degree
   `< m` together with `0`, which is `⊥` for `m = 0` and `restrictTotalDegree σ R (m - 1)`
   otherwise, so finite over a finite set of variables.
+* `MvPolynomial.totalDegreeLE`, `MvPolynomial.totalDegreeLE_natCast`: the polynomials of total
+  degree at most an integer `j`, so that degree bounds can be lowered without truncation; it is
+  `⊥` for `j < 0` and `restrictTotalDegree σ R j` for `j : ℕ`. Multiplication by a variable
+  raises the bound by one (`MvPolynomial.X_mul_mem_totalDegreeLE`), a partial derivative lowers
+  it by one (`MvPolynomial.pderiv_mem_totalDegreeLE`).
+* `MvPolynomial.finite_and_ncard_setOf_totalDegree_le_coeff_mem_le`: in finitely many variables,
+  the polynomials of total degree at most `d` with coefficients in a finite set `Q` are finite in
+  number, at most `#Q` to the power of the number of exponents of degree at most `d`.
 * `MvPolynomial.monomial_mem_restrictTotalDegree`: a monomial of degree at most `m` has total
   degree at most `m`.
 * `MvPolynomial.isHomogeneous_of_mem_restrictTotalDegree`: a polynomial of total degree at most
@@ -96,6 +105,12 @@ the monomials may be replaced by products `∏ᵢ Sₖᵢ(Xᵢ)` of the members 
   bounded-degree polynomials if it does so on basis vectors and bounded-degree monomials.
 * `Module.Basis.constr_X_mul_mem_restrictTotalDegree`: multiplication by a linear form raises
   total degree by at most one.
+
+## Attribution
+
+`MvPolynomial.totalDegreeLE` is adapted from `New.Fischer.polyDegreeLE` in
+`src/Lib/DiscreteSeries/Theta/FockDualPair.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0).
 -/
 
 public section
@@ -177,6 +192,32 @@ theorem coeff_eq_zero_of_mem_restrictTotalDegree {d : ℕ} {p : MvPolynomial σ 
   apply coeff_eq_zero_of_totalDegree_lt
   rw [← Finsupp.degree_apply]
   exact ((mem_restrictTotalDegree σ d p).mp hp).trans_lt ha
+
+/-- In finitely many variables, the polynomials of total degree at most `d` all of whose
+coefficients lie in a finite set `Q` form a finite set with at most `#Q ^ N` elements, where `N`
+is the number of exponents of degree at most `d`: such a polynomial is determined by its
+coefficients at these exponents. -/
+theorem finite_and_ncard_setOf_totalDegree_le_coeff_mem_le [Finite σ] (d : ℕ) {Q : Set R}
+    (hQ : Q.Finite) :
+    {p : MvPolynomial σ R | p.totalDegree ≤ d ∧ ∀ s, p.coeff s ∈ Q}.Finite ∧
+      {p : MvPolynomial σ R | p.totalDegree ≤ d ∧ ∀ s, p.coeff s ∈ Q}.ncard ≤
+        Q.ncard ^ Nat.card {s : σ →₀ ℕ // s.degree ≤ d} := by
+  set S := {p : MvPolynomial σ R | p.totalDegree ≤ d ∧ ∀ s, p.coeff s ∈ Q}
+  have : Finite Q := hQ.to_subtype
+  let f : S → ({s : σ →₀ ℕ // s.degree ≤ d} → Q) :=
+    fun p s ↦ ⟨p.val.coeff s.val, p.property.2 s.val⟩
+  have hf : Function.Injective f := by
+    intro p p' h
+    ext s
+    by_cases hs : s.degree ≤ d
+    · exact congrArg Subtype.val (congrFun h ⟨s, hs⟩)
+    · have hmem (q : S) : q.val ∈ restrictTotalDegree σ R d :=
+        (mem_restrictTotalDegree _ _ _).2 q.property.1
+      rw [coeff_eq_zero_of_mem_restrictTotalDegree (hmem p) (not_le.1 hs),
+        coeff_eq_zero_of_mem_restrictTotalDegree (hmem p') (not_le.1 hs)]
+  refine ⟨Set.finite_coe_iff.1 (Finite.of_injective f hf), ?_⟩
+  rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq Q, ← Nat.card_fun]
+  exact Nat.card_le_card_of_injective f hf
 
 /-- A polynomial of total degree at most `n` whose coefficients vanish at all exponents of
 degree below `n` is homogeneous of degree `n`. -/
@@ -306,6 +347,76 @@ theorem coe_restrictTotalDegreeEquivDegreeLT_symm_apply [Unique σ] (d : ℕ)
     (q : Polynomial.degreeLT R (d + 1)) :
     ((restrictTotalDegreeEquivDegreeLT σ R d).symm q : MvPolynomial σ R) =
       (uniqueAlgEquiv R σ).symm q.val := (rfl)
+
+section TotalDegreeLE
+
+variable (R) in
+/-- The polynomials of total degree at most `j`, for an integer `j`. -/
+noncomputable def totalDegreeLE (j : ℤ) : Submodule R (MvPolynomial σ R) :=
+  restrictSupport R {d : σ →₀ ℕ | (d.degree : ℤ) ≤ j}
+
+theorem mem_totalDegreeLE {j : ℤ} {P : MvPolynomial σ R} :
+    P ∈ totalDegreeLE R j ↔ ∀ d ∈ P.support, (d.degree : ℤ) ≤ j := by
+  simp [totalDegreeLE, mem_restrictSupport_iff, Set.subset_def]
+
+/-- For a natural number `n`, `totalDegreeLE R n` is `restrictTotalDegree σ R n`. -/
+theorem totalDegreeLE_natCast (n : ℕ) :
+    totalDegreeLE (σ := σ) R n = restrictTotalDegree σ R n := by
+  rw [restrictTotalDegree_eq_restrictSupport]
+  simp only [totalDegreeLE, Nat.cast_le]
+
+@[simp]
+theorem mem_totalDegreeLE_natCast {n : ℕ} {P : MvPolynomial σ R} :
+    P ∈ totalDegreeLE R n ↔ P.totalDegree ≤ n := by
+  rw [totalDegreeLE_natCast, mem_restrictTotalDegree]
+
+theorem totalDegreeLE_mono {j k : ℤ} (h : j ≤ k) :
+    totalDegreeLE (σ := σ) R j ≤ totalDegreeLE R k :=
+  restrictSupport_mono R fun _ (hd : _ ≤ j) ↦ hd.trans h
+
+/-- There are no nonzero polynomials of negative degree. -/
+theorem totalDegreeLE_eq_bot {j : ℤ} (hj : j < 0) : totalDegreeLE (σ := σ) R j = ⊥ := by
+  refine eq_bot_iff.2 fun P hP ↦ (Submodule.mem_bot R).2 ?_
+  ext d
+  by_contra hd
+  have := mem_totalDegreeLE.1 hP d (mem_support_iff.2 (Ne.symm hd ∘ Eq.symm))
+  omega
+
+instance [Finite σ] {j : ℤ} : Module.Finite R (totalDegreeLE (σ := σ) R j) := by
+  rcases lt_or_ge j 0 with hj | hj
+  · rw [totalDegreeLE_eq_bot hj]
+    infer_instance
+  · lift j to ℕ using hj
+    rw [totalDegreeLE_natCast]
+    infer_instance
+
+/-- Multiplication by a variable raises the bound on the degree by one. -/
+theorem X_mul_mem_totalDegreeLE {j : ℤ} {P : MvPolynomial σ R}
+    (hP : P ∈ totalDegreeLE R j) (i : σ) : X i * P ∈ totalDegreeLE R (j + 1) := by
+  rw [mem_totalDegreeLE] at hP ⊢
+  intro d hd
+  obtain ⟨e, he, rfl⟩ : ∃ e ∈ P.support, d = Finsupp.single i 1 + e := by
+    have := support_X_mul (R := R) i P ▸ hd
+    simpa [Finset.mem_map, eq_comm, add_comm] using this
+  have := hP e he
+  simp only [map_add, Finsupp.degree_single, Nat.cast_add, Nat.cast_one]
+  omega
+
+/-- A partial derivative lowers the bound on the degree by one. -/
+theorem pderiv_mem_totalDegreeLE {j : ℤ} {P : MvPolynomial σ R}
+    (hP : P ∈ totalDegreeLE R j) (i : σ) : pderiv i P ∈ totalDegreeLE R (j - 1) := by
+  rw [mem_totalDegreeLE] at hP ⊢
+  intro d hd
+  have hd' : d + Finsupp.single i 1 ∈ P.support := by
+    rw [mem_support_iff, coeff_pderiv] at hd
+    rw [mem_support_iff]
+    intro h
+    exact hd (by simp [h])
+  have := hP _ hd'
+  simp only [map_add, Finsupp.degree_single, Nat.cast_add, Nat.cast_one] at this
+  omega
+
+end TotalDegreeLE
 
 section Coordinates
 

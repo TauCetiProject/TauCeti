@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Homology.BifunctorShift
 public import Mathlib.Algebra.Homology.HomotopyCategory.Pretriangulated
 import Mathlib.Algebra.Homology.BifunctorHomotopy
 import TauCeti.Algebra.Homology.Bifunctor.Basic
-import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
+import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 
 /-!
 # Bifunctor totalizations and mapping cones

@@ -207,6 +207,25 @@ theorem systemMatrix_extendScalars :
   exact (congrArg ((extendScalars f h).obj M).frobenius (b.baseChange_apply S i)).trans
     ((extendScalars_frobenius_tmul f h M 1 (b i)).trans key)
 
+variable (M)
+
+/-- A family is fixed after scalar extension exactly when its matrix of columns `X` in
+the extended basis solves `f(A⁻¹) * σ'(X) = X`, where `A` is the original system matrix. -/
+theorem forall_extendScalars_frobenius_eq_self_iff :
+    letI := f.toAlgebra
+    ∀ v : κ → ((extendScalars f h).obj M).carrier,
+      (∀ i, ((extendScalars f h).obj M).frobenius (v i) = v i) ↔
+        f.mapMatrix ((M.systemMatrix b)⁻¹).val *
+          ((b.baseChange S).toMatrix v).map σ' = (b.baseChange S).toMatrix v := by
+  let := f.toAlgebra
+  intro v
+  -- The carrier unfolds to S ⊗[R] M.carrier. Rewriting that dependent type would
+  -- also transport the module structure, so supply the extended basis directly.
+  have hfixed := ((extendScalars f h).obj M).forall_frobenius_eq_self_iff (b.baseChange S) v
+  rw [M.systemMatrix_extendScalars b f h, ← map_inv] at hfixed
+  simp only [Matrix.GeneralLinearGroup.map, Units.coe_map, RingHom.coe_toMonoidHom] at hfixed
+  exact hfixed
+
 end ExtendScalars
 
 end TauCeti.FrobeniusModuleCat
