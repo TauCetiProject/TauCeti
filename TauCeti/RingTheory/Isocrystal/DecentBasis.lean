@@ -151,8 +151,8 @@ theorem hasNewtonSlopes_mulVecSemilinear_toMatrix_iff [Fintype ι] (Φ : V →�
   rw [LinearEquiv.symm_apply_eq, h, LinearEquiv.apply_symm_apply]
 
 /-- Let `r ≠ 0`, and let `A` be the matrix of `Φ` in a basis `e`. If the `r`-fold twisted norm
-`A σ(A) ⋯ σ ^ (r - 1)(A)` is the diagonal matrix of the `π ^ a i`, then `e` is a decent basis and `Φ`
-has the Newton slopes `a i / r`. Conversely, the twisted norm of the matrix in a decent basis is
+`A σ(A) ⋯ σ ^ (r - 1)(A)` is the diagonal matrix of the `π ^ a i`, then `e` is a decent basis and
+`Φ` has the Newton slopes `a i / r`. Conversely, the twisted norm of the matrix in a decent basis is
 computed by `LinearMap.twistedNorm_toMatrix_eq_diagonal`. -/
 theorem hasNewtonSlopes_of_twistedNorm_toMatrix_eq_diagonal [Fintype ι] [DecidableEq ι]
     {Φ : V →ₛₗ[σ] V} (e : Basis ι L V) {π : L} {r : ℕ} (hr : r ≠ 0) {a : ι → ℤ}

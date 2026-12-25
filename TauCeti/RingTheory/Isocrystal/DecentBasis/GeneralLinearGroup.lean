@@ -179,7 +179,8 @@ theorem twistedConjClassesMk_generalLinearGroup_eq_mk_one_of_twistedNorm_eq_one 
         diagonal fun _ ↦ algebraMap O L π ^ (0 : ℤ) := by
       have h := map_twistedNorm (Units.coeHom (Matrix (Fin n) (Fin n) L))
         (τ := GeneralLinearGroup.map σ)
-        (τ' := (σ.mapMatrix : Matrix (Fin n) (Fin n) L →+* _).toMonoidHom) (fun _ ↦ by ext; simp) r c
+        (τ' := (σ.mapMatrix : Matrix (Fin n) (Fin n) L →+* _).toMonoidHom)
+        (fun _ ↦ by ext; simp) r c
       rw [hc, map_one, Units.coeHom_apply] at h
       rw [← h, zpow_zero, diagonal_one]
     -- So the Newton slopes are `0 / r = 0`.

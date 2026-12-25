@@ -59,8 +59,9 @@ the inverse.
 * `AlgHom.mem_mrange_mapValue_iff_mapValue_eq`: when the image of an injective `φ` is the fixed
   ring of an endomorphism `τ`, the points coming from the source of `φ` are those fixed by
   `mapValue τ`.
-* `AlgHom.periodicPts_mapValue_subset_range`: when the image of an injective `φ` contains the periodic
-  points of an endomorphism `τ`, the periodic points of `mapValue τ` come from the source of `φ`.
+* `AlgHom.periodicPts_mapValue_subset_range`: when the image of an injective `φ` contains the
+  periodic points of an endomorphism `τ`, the periodic points of `mapValue τ` come from the source
+  of `φ`.
 * `AlgHom.iterate_mapValue`: the iterates of the action of an endomorphism of the value algebra on
   points are the actions of its powers; `AlgEquiv.iterate_mapValue` is the form for automorphisms.
 * `AlgEquiv.mapValueMulEquiv`: an isomorphism of value algebras induces an isomorphism of

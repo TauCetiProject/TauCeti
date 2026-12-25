@@ -33,9 +33,9 @@ of the class of `1` only, because a matrix `b` as above has all Newton slopes `0
 the image is the class with Newton point `0`, and not all of `B(G_m)`.
 
 The group `G(E^{ur})` with its discrete topology and its Galois action is
-`TauCeti.GaloisPoints E H E^{ur}`. Injectivity and the description of the image need this action to
-be continuous, that is, each point has to be fixed by an open subgroup. This holds when `H` is of
-finite type over `E`.
+`TauCeti.GaloisPoints E H E^{ur}`. Injectivity and the description of the image are proved when this
+action is continuous, that is, when each point is fixed by an open subgroup. This holds when `H` is
+of finite type over `E`.
 
 ## Main definitions
 

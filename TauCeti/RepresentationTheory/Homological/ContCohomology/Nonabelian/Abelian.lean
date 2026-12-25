@@ -274,7 +274,8 @@ theorem isOfFinOrder [IsTopologicalGroup G] [CompactSpace G] [DiscreteTopology A
     (x : NonabelianH1 G A) : IsOfFinOrder x := by
   obtain ⟨U, y, rfl⟩ := exists_mem_range_infl x
   have := U.toSubgroup.quotient_finite_of_isOpen U.isOpen'
-  have hy : IsOfFinOrder y := isOfFinOrder_iff_pow_eq_one.mpr ⟨_, Nat.card_pos, pow_natCard_eq_one y⟩
+  have hy : IsOfFinOrder y :=
+    isOfFinOrder_iff_pow_eq_one.mpr ⟨_, Nat.card_pos, pow_natCard_eq_one y⟩
   have hinfl : infl U.toSubgroup y = mapHom (QuotientTopGroup.mk U.toSubgroup)
       (ContinuousMonoidHom.subgroupSubtype _) (subgroupSubtype_quotientMk_smul U.toSubgroup) y := by
     induction y using induction_on with | mk f => rw [infl_mk, mapHom_apply, map_mk]
