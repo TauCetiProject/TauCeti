@@ -36,7 +36,7 @@ before the Beauville–Laszlo theorem is applied. Then:
   (`TauCeti.subsingleton_of_subsingleton_tensorProduct`);
 * hence a linear map `g : M → N` to a flat module is bijective as soon as its two scalar
   extensions are, since these vanishing conditions hold for its cokernel and, `N` being flat,
-  for its kernel (`TauCeti.bijective_of_bijective_baseChange`).
+  for its kernel (`LinearMap.bijective_of_bijective_baseChange`).
 
 These two detection steps live in `TauCeti.RingTheory.FormalGlueing.Detection`, beside their
 flat-base-change versions.
@@ -71,6 +71,8 @@ variable {R R' R₂ : Type u} [CommRing R] [CommRing R'] [CommRing R₂] [Algebr
   (M : Type u) [AddCommGroup M] [Module R M]
 include h
 
+variable (R₂)
+
 /-- **Finite projective modules are recovered from their canonical data.** For a glueing pair
 `(R → R', f)` and an `R`-module `M` whose extensions of scalars to `R'` and `R_f` are finite
 projective, the unit `M → sections (Can M)`, `m ↦ (1 ⊗ m, 1 ⊗ m)`, is bijective. In particular
@@ -82,9 +84,9 @@ theorem GlueingPair.bijective_canUnit_of_finite_projective (L : Type u) [CommRin
     [Module.Finite R₂ (R₂ ⊗[R] M)] [Module.Projective R₂ (R₂ ⊗[R] M)] :
     Function.Bijective (PatchingData.canUnit R R' R₂ L M) := by
   have := h.projective_sections (PatchingData.can R R' R₂ L M)
-  refine bijective_of_bijective_baseChange h.quotientMap_bijective (R₂ := R₂)
+  refine LinearMap.bijective_of_bijective_baseChange (R₂ := R₂)
     (N := (PatchingData.can R R' R₂ L M).sections)
-    (PatchingData.canUnit R R' R₂ L M) ?_ ?_
+    (PatchingData.canUnit R R' R₂ L M) h.quotientMap_bijective ?_ ?_
   · rw [← (h.bijective_compareLeft _).of_comp_iff', ← LinearMap.coe_comp,
       PatchingData.compareLeft_can_comp_baseChange_canUnit]
     exact Function.bijective_id
@@ -102,7 +104,7 @@ theorem GlueingPair.finite_and_projective_iff :
   refine ⟨fun ⟨_, _⟩ ↦ ⟨⟨inferInstance, inferInstance⟩, inferInstance, inferInstance⟩,
     fun ⟨⟨_, _⟩, _, _⟩ ↦ ?_⟩
   obtain ⟨L, _, _, _, _, _, _, _, -⟩ := h.exists_exactSquare R₂
-  let e := LinearEquiv.ofBijective _ (h.bijective_canUnit_of_finite_projective (R₂ := R₂) M L)
+  let e := LinearEquiv.ofBijective _ (h.bijective_canUnit_of_finite_projective R₂ M L)
   have := h.finite_sections (PatchingData.can R R' R₂ L M)
   have := h.projective_sections (PatchingData.can R R' R₂ L M)
   exact ⟨Module.Finite.equiv e.symm, Module.Projective.of_equiv e.symm⟩
