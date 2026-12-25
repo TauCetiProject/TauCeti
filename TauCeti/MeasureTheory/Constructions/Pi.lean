@@ -806,6 +806,15 @@ theorem quasiMeasurePreserving_piecewise (μ : ∀ i, Measure (α i)) [∀ i, Si
     QuasiMeasurePreserving (fun x : (∀ i, α i) × (∀ i, α i) => s.piecewise x.2 x.1)
       ((Measure.pi μ).prod (Measure.pi μ)) (Measure.pi μ) := by
   -- Split the coordinates along `s`: keep the `s`-half of one point and the `sᶜ`-half of the other.
+  have hfun : (fun x : (∀ i, α i) × (∀ i, α i) => s.piecewise x.2 x.1) = fun x =>
+      (MeasurableEquiv.piEquivPiSubtypeProd α (· ∈ s)).symm
+        ((MeasurableEquiv.piEquivPiSubtypeProd α (· ∈ s) x.2).1,
+          (MeasurableEquiv.piEquivPiSubtypeProd α (· ∈ s) x.1).2) := by
+    ext x i
+    by_cases hi : i ∈ s <;>
+      simp [MeasurableEquiv.piEquivPiSubtypeProd_apply,
+        MeasurableEquiv.piEquivPiSubtypeProd_symm_apply, hi]
+  rw [hfun]
   have he := measurePreserving_piEquivPiSubtypeProd μ (· ∈ s)
   have hs := Measure.quasiMeasurePreserving_fst.comp he.quasiMeasurePreserving
   have hsc := Measure.quasiMeasurePreserving_snd.comp he.quasiMeasurePreserving
