@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Enumerative.Descent.Alternating
 public import TauCeti.Combinatorics.Enumerative.IncreasingTree.Binary
 public import TauCeti.Data.Tree.Subtrees
 import TauCeti.Combinatorics.Enumerative.ListStatistics
+import TauCeti.Data.List.AppendCons
 import TauCeti.Data.List.InductionOnMin
 
 /-!
@@ -66,13 +67,6 @@ namespace List
 open BinaryTree
 
 variable {α : Type*} [LinearOrder α]
-
-/-- The entry `j + 1` places after the entry `b` of `xs ++ b :: ys` is the entry `j` of `ys`. -/
-private theorem getElem_append_cons_add_succ {β : Type*} (xs ys : List β) (b : β) {i j : ℕ}
-    (hi : i = xs.length + j + 1) (hj : j < ys.length) :
-    (xs ++ b :: ys)[i]'(by simp; omega) = ys[j] := by
-  subst hi
-  simp [getElem_append_right, Nat.add_assoc]
 
 /-- The children of the vertex at position `i` of `T(l)`, on both sides at once. -/
 private theorem children_getElem_inorderSubtrees_increasingTree (l : List α) {i : ℕ}

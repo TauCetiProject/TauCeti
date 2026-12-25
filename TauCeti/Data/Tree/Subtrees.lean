@@ -109,8 +109,11 @@ child. -/
 theorem isComplete_def {t : BinaryTree α} :
     t.IsComplete ↔ ∀ s ∈ t.inorderSubtrees, s.left = nil ↔ s.right = nil := Iff.rfl
 
-instance [DecidableEq α] (t : BinaryTree α) : Decidable t.IsComplete :=
-  decidable_of_iff _ isComplete_def.symm
+-- Emptiness of a subtree is tested on its list of labels, so labels are never compared.
+/-- Completeness is decidable for labels of any type. -/
+instance (t : BinaryTree α) : Decidable t.IsComplete :=
+  decidable_of_iff (∀ s ∈ t.inorderSubtrees, s.left.inorder = [] ↔ s.right.inorder = [])
+    (by simp [isComplete_def])
 
 @[simp]
 theorem isComplete_nil : (nil : BinaryTree α).IsComplete := by
