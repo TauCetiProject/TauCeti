@@ -128,9 +128,9 @@ theorem freeWalkStep_eq_uniformOfFinset : freeWalkStep α = uniformOfFinset (sph
   simp
 
 omit [DecidableEq α] in
-/-- Every function into a normed group is integrable against the step law of the simple random
-walk, the uniform law on the finite sphere of radius one. -/
-theorem integrable_freeWalkStep {E : Type*} [NormedAddCommGroup E] (f : FreeGroup α → E) :
+/-- Every function into a seminormed group is integrable against the step law of the simple
+random walk, the uniform law on the finite sphere of radius one. -/
+theorem integrable_freeWalkStep {E : Type*} [SeminormedAddGroup E] (f : FreeGroup α → E) :
     Integrable f (freeWalkStep α) := by
   classical
   rw [freeWalkStep_eq_uniformOfFinset, ← Finset.uniformOn_coe_finset_eq_uniformOfFinset]
@@ -356,9 +356,10 @@ theorem integral_norm_mconvolutionPower_freeWalkStep (n : ℕ) :
   · exact integral_norm_mconvolutionPower_freeWalkStep_of_nonempty n
 
 omit [DecidableEq α] in
-/-- **The return probabilities of the simple random walk decay exponentially.** With `k = |α|`,
-`pₙ = μ^{*n} {1} ≤ (√(2k - 1)/k)ⁿ`. This is the upper bound in Kesten's value `√(2k - 1)/k` of
-the spectral radius of the free group. -/
+/-- **Exponential bound on the return probabilities of the simple random walk.** With
+`k = |α|`, `pₙ = μ^{*n} {1} ≤ (√(2k - 1)/k)ⁿ`. The base is less than one exactly when `k ≥ 2`, so
+the bound gives exponential decay in rank at least two and is trivial in rank one. This is the
+upper bound in Kesten's value `√(2k - 1)/k` of the spectral radius of the free group. -/
 theorem measureReal_mconvolutionPower_freeWalkStep_singleton_one_le (n : ℕ) :
     ((freeWalkStep α).mconvolutionPower n).real {1} ≤
       (√(2 * Fintype.card α - 1) / Fintype.card α) ^ n := by
