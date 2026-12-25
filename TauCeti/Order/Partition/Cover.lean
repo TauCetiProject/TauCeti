@@ -131,16 +131,26 @@ variable {α : Type*} [DecidableEq α] {s b c : Finset α} {P : Finpartition s} 
 
 /-- After merging the parts `b` and `c` of a partition of a finite set, the part through a point of
 `b ∪ c` is `b ∪ c`. -/
+@[simp]
 theorem part_mergeParts_of_mem (hb : b ∈ P.parts) (hc : c ∈ P.parts) (hx : x ∈ b ∪ c) :
     (P.mergeParts hb hc).part x = b ∪ c :=
   part_eq_of_mem _ (by simp) hx
 
 /-- After merging the parts `b` and `c` of a partition `P` of a finite set, two points lie in a
 common part exactly when they do so in `P` or both lie in `b ∪ c`. -/
+@[simp]
 theorem mem_part_mergeParts_iff (hb : b ∈ P.parts) (hc : c ∈ P.parts) :
     y ∈ (P.mergeParts hb hc).part x ↔ y ∈ P.part x ∨ x ∈ b ∪ c ∧ y ∈ b ∪ c := by
   simp only [mem_part_iff_exists, parts_mergeParts]
   grind
+
+/-- Merging the parts `b` and `c` of a partition of a finite set does not change the part through a
+point outside `b ∪ c`. -/
+@[simp]
+theorem part_mergeParts_of_notMem (hb : b ∈ P.parts) (hc : c ∈ P.parts) (hx : x ∉ b ∪ c) :
+    (P.mergeParts hb hc).part x = P.part x := by
+  ext y
+  simp [hx]
 
 end Finset
 
