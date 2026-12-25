@@ -64,7 +64,8 @@ cyclic of order `n` with a distinguished generator, the one of invariant `1 / n`
 * `AddCircle.addOrderOf_period_div_of_ne_zero`: for a nonzero period and positive `n`, the class
   of `p / n` has additive order `n`.
 * `AddCircle.infinite`: the instance that `AddCircle p` is infinite for every period in
-  characteristic zero.
+  characteristic zero, and `AddCircle.exists_zsmul_ne_zero`: there a nonzero integer does not
+  kill `AddCircle p`.
 * `AddCircle.natCard_torsionBy`: for positive `n`, the `n`-torsion of `AddCircle p` has exactly `n`
   elements; for `n = 0` the statement holds only through the junk value `Nat.card = 0` of the
   infinite group.
@@ -467,6 +468,22 @@ instance infinite : Infinite (AddCircle p) := by
     rw [addOrderOf_period_div_of_ne_zero p (Nat.succ_pos _),
       addOrderOf_period_div_of_ne_zero p (Nat.succ_pos _)] at this
     exact Nat.succ_injective this
+
+/-- In characteristic zero, a nonzero integer does not kill `AddCircle p`. For `p ≠ 0` the class
+of `p / (2 |m|)` has additive order `2 |m|`, which does not divide `m`; in the copy `AddCircle 0`
+of `𝕜`, the class of `1` works. -/
+theorem exists_zsmul_ne_zero {m : ℤ} (hm : m ≠ 0) : ∃ x : AddCircle p, m • x ≠ 0 := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · refine ⟨((1 : 𝕜) : AddCircle (0 : 𝕜)), fun h0 ↦ hm ?_⟩
+    obtain ⟨n, hn⟩ := (coe_eq_zero_iff (0 : 𝕜)).1 (by rwa [← coe_zsmul] at h0)
+    rw [smul_zero, eq_comm, zsmul_one] at hn
+    exact_mod_cast hn
+  · have : NeZero p := ⟨hp⟩
+    refine ⟨((p / (2 * m.natAbs : ℕ) : 𝕜) : AddCircle p), fun h0 ↦ ?_⟩
+    rw [← addOrderOf_dvd_iff_zsmul_eq_zero,
+      addOrderOf_period_div_of_ne_zero p (by omega)] at h0
+    have := Nat.le_of_dvd (by omega) (Int.natAbs_dvd_natAbs.2 h0)
+    omega
 
 end Infinite
 

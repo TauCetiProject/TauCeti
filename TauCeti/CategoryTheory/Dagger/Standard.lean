@@ -49,6 +49,12 @@ Standardness is invariant under unitary transport: if the
 comparison `rightDualIso P Q` between the right duals of two exact pairings `P` and `Q` of `X`
 is unitary and `P` is standard, then so is `Q`.
 
+Mates and tensor products are compatible with the dagger of exact pairings: the mate of `(hᘁ)†`
+with respect to the dagger pairings is `h†`
+(`CategoryTheory.ExactPairing.rightMate_dagger_rightMate`), and the dagger of a tensor product
+pairing is the reversed tensor product of the daggers
+(`CategoryTheory.ExactPairing.dagger_tensor`).
+
 ## References
 
 * R. Longo and J. E. Roberts, *A theory of dimension*, §3.
@@ -299,6 +305,54 @@ theorem IsStandard.of_isUnitary_rightDualIso_hom {P : ExactPairing X Y} (hP : P.
   simpa [← (rightDualIso P Q).dagger_hom_eq_inv_of_isUnitary hT, hT.hom_dagger_id] using hP f
 
 end Transport
+
+section DaggerMate
+
+variable [DaggerMonoidalCategory C]
+
+/-- With respect to the dagger pairings, the mate of the dagger of the mate of `h` is the dagger
+of `h`. -/
+@[simp]
+theorem rightMate_dagger_rightMate {X X' Y Y' : C} (pX : ExactPairing X X') (pY : ExactPairing Y Y')
+    (h : Y ⟶ X) :
+    rightMate pY.dagger pX.dagger (dagger (rightMate pY pX h)) = dagger h := by
+  refine @rightHom_ext C _ _ Y' Y X pY.dagger _ _ ?_
+  rw [rightMate_comp_evaluation, dagger_evaluation, dagger_evaluation, ← dagger_whiskerLeft,
+    ← TauCeti.dagger_comp, coevaluation_comp_rightMate, TauCeti.dagger_comp, dagger_whiskerRight]
+
+/-- If the comparison between two right duals of `X` is unitary, then its mate with respect to the
+dagger pairings is the identity. -/
+theorem rightMate_rightDualIso_hom_eq_id_of_isUnitary {X Y₁ Y₂ : C} (p₁ : ExactPairing X Y₁)
+    (p₂ : ExactPairing X Y₂) (h : IsUnitary (rightDualIso p₁ p₂).hom) :
+    rightMate p₁.dagger p₂.dagger (rightDualIso p₁ p₂).hom = 𝟙 X := by
+  have h' : (rightDualIso p₁ p₂).hom = dagger (rightMate p₁ p₂ (𝟙 X)) := by
+    rw [← rightDualIso_inv, ← (rightDualIso p₁ p₂).dagger_hom_eq_inv_of_isUnitary h,
+      dagger_dagger]
+  rw [h', rightMate_dagger_rightMate, dagger_id]
+
+/-- The dagger of the self-pairing of the unit is the self-pairing of the unit. -/
+@[simp]
+theorem dagger_exactPairingUnit :
+    (exactPairingUnit : ExactPairing (𝟙_ C) (𝟙_ C)).dagger = exactPairingUnit := by
+  refine ext_of_evaluation_eq _ _ ?_
+  rw [dagger_evaluation, TauCeti.ExactPairing.unit_coevaluation,
+    TauCeti.ExactPairing.unit_evaluation, dagger_rightUnitor_inv]
+
+/-- The dagger of a tensor product pairing is the tensor product, in the reverse order, of the
+dagger pairings. -/
+@[simp]
+theorem dagger_tensor {X X' Y Y' : C} (pX : ExactPairing X X') (pY : ExactPairing Y Y') :
+    (tensor : ExactPairing (X ⊗ Y) (Y' ⊗ X')).dagger =
+      @tensor C _ _ Y' X' Y X pY.dagger pX.dagger := by
+  refine ext_of_evaluation_eq _ _ ?_
+  rw [dagger_evaluation, tensor_coevaluation_eq_comp,
+    @tensor_evaluation_eq_comp C _ _ Y' X' Y X pY.dagger pX.dagger, dagger_evaluation,
+    dagger_evaluation]
+  simp only [TauCeti.dagger_comp, dagger_whiskerLeft, dagger_whiskerRight, dagger_associator_hom,
+    dagger_associator_inv, dagger_rightUnitor_inv]
+  monoidal
+
+end DaggerMate
 
 variable [Preadditive C] [MonoidalPreadditive C]
 

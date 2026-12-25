@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Computability.TypeTwo.Basic
+public import TauCeti.Computability.TypeTwo.Basic
 
 /-!
 # Regression examples: joins, prefix codes and the continuity criterion
@@ -13,11 +13,16 @@ import TauCeti.Computability.TypeTwo.Basic
 The join of the constant streams `0` and `1` is the parity stream. Prefix codes of different
 lengths differ, even for the zero stream. The map sending the zero stream to `0` and every other
 stream to `1` is not continuous. The map `x ↦ (n ↦ x (x 0))` is continuous, and the prefix length
-the criterion needs at `x` is `max 1 (x 0 + 1)`: no single length serves every input. The shift is
-continuous.
+the criterion needs at `x` is `max 1 (x 0 + 1)`: that length determines the output and no shorter
+one does, so no single length serves every input. The shift and the coordinatewise maps
+`x ↦ (n ↦ g (x n))` are continuous.
 -/
 
+public section
+
 open TauCeti.TypeTwo
+
+namespace TauCeti.Examples.TypeTwo
 
 -- The join of the constant streams `0` and `1` is the parity stream.
 example : join (fun _ => 0) (fun _ => 1) = (· % 2) := by
@@ -35,9 +40,11 @@ example (x : ℕ → ℕ) : prefixCode x 0 = Encodable.encode ([] : List ℕ) :=
 example : prefixCode (fun _ => 0) 1 ≠ prefixCode (fun _ => 0) 2 := fun h =>
   absurd (eq_and_mem_cylinder_of_prefixCode_eq h).1 (by decide)
 
--- The zero test is not continuous: every cylinder around the zero stream contains a nonzero stream.
 open Classical in
-example : ¬ Continuous fun x : ℕ → ℕ => if x = 0 then (fun _ => 0 : ℕ → ℕ) else fun _ => 1 := by
+/-- The zero test is not continuous: every cylinder around the zero stream contains a nonzero
+stream. -/
+theorem not_continuous_zeroTest :
+    ¬ Continuous fun x : ℕ → ℕ => if x = 0 then (fun _ => 0 : ℕ → ℕ) else fun _ => 1 := by
   rw [continuous_iff_forall_exists_cylinder]
   intro h
   obtain ⟨m, hm⟩ := h 0 0
@@ -55,6 +62,22 @@ example : Continuous fun (x : ℕ → ℕ) (_ : ℕ) => x (x 0) := by
   have h0 : y 0 = x 0 := h 0 (by omega)
   rw [h0, h (x 0) (by omega)]
 
+-- The length `max 1 (x 0 + 1)` is the least that determines the output at `x`.
+example (x : ℕ → ℕ) :
+    IsLeast {m | ∀ y ∈ PiNat.cylinder x m, y (y 0) = x (x 0)} (max 1 (x 0 + 1)) := by
+  refine ⟨fun y hy => ?_, fun m hm => not_lt.1 fun hlt => ?_⟩
+  · have h := PiNat.mem_cylinder_iff.1 hy
+    rw [h 0 (by omega), h (x 0) (by omega)]
+  · by_cases h0 : x 0 = 0
+    · -- the empty prefix allows the constant stream `1`
+      have := hm (fun _ => 1) (PiNat.mem_cylinder_iff.2 fun i hi => by omega)
+      simp [h0] at this
+    · -- a prefix of length at most `x 0` allows a change at `x 0`
+      have := hm (Function.update x (x 0) (x (x 0) + 1))
+        (PiNat.mem_cylinder_iff.2 fun i hi => Function.update_of_ne (by omega) _ _)
+      rw [Function.update_of_ne (Ne.symm h0), Function.update_self] at this
+      omega
+
 -- No single prefix length serves every input of `x ↦ (n ↦ x (x 0))`.
 example : ¬ ∃ m, ∀ (x : ℕ → ℕ), ∀ y ∈ PiNat.cylinder x m, y (y 0) = x (x 0) := by
   rintro ⟨m, hm⟩
@@ -69,3 +92,10 @@ example : ¬ ∃ m, ∀ (x : ℕ → ℕ), ∀ y ∈ PiNat.cylinder x m, y (y 0)
 example : Continuous fun (x : ℕ → ℕ) (n : ℕ) => x (n + 1) :=
   continuous_iff_forall_exists_cylinder.2 fun _ n =>
     ⟨n + 2, fun _ hy => PiNat.mem_cylinder_iff.1 hy (n + 1) (by omega)⟩
+
+-- The coordinatewise maps are continuous.
+example (g : ℕ → ℕ) : Continuous fun (x : ℕ → ℕ) (n : ℕ) => g (x n) :=
+  continuous_iff_forall_exists_cylinder.2 fun _ n =>
+    ⟨n + 1, fun _ hy => congrArg g (PiNat.mem_cylinder_iff.1 hy n (by omega))⟩
+
+end TauCeti.Examples.TypeTwo

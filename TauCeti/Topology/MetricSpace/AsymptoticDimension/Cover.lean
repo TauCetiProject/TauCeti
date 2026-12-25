@@ -61,6 +61,24 @@ theorem encard_nonempty_inter_closedBall_le_of_pairwise_lt_dist {ι : Type*} [Fi
     _ ≤ ∑ _i : ι, (1 : ℕ∞) := Finset.sum_le_sum fun i _ ↦ hcard i
     _ = _ := by simp
 
+/-- The union of uniformly bounded families covering the space, with separation greater
+than twice the radius within each family, retains the diameter bound and has ball
+multiplicity at most the number of families. -/
+theorem bounded_cover_iUnion_of_pairwise_lt_dist {ι : Type*} [Fintype ι]
+    {𝒱 : ι → Set (Set X)}
+    (hcov : (⋃ i, ⋃₀ 𝒱 i) = univ)
+    (hdiam : ∀ i, ∀ U ∈ 𝒱 i, ∀ x ∈ U, ∀ y ∈ U, dist x y ≤ D)
+    (hsep : ∀ i, (𝒱 i).Pairwise fun U V ↦ ∀ x ∈ U, ∀ y ∈ V, ↑(r + r) < dist x y) :
+    ⋃₀ (⋃ i, 𝒱 i) = univ ∧
+      (∀ U ∈ ⋃ i, 𝒱 i, ∀ x ∈ U, ∀ y ∈ U, dist x y ≤ D) ∧
+      ∀ x : X, {U ∈ ⋃ i, 𝒱 i | (U ∩ closedBall x r).Nonempty}.encard ≤ Fintype.card ι := by
+  refine ⟨(sUnion_iUnion 𝒱).trans hcov, ?_, ?_⟩
+  · intro U hU
+    obtain ⟨i, hi⟩ := mem_iUnion.mp hU
+    exact hdiam i U hi
+  · simp only [NNReal.coe_add] at hsep
+    exact encard_nonempty_inter_closedBall_le_of_pairwise_lt_dist hsep
+
 /-- If each closed ball of radius `r` meets at most `m` members of a cover with diameter
 bound `D`, there is a cover with point multiplicity at most `m` and diameter bound `D + 2 * r`
 such that every closed ball of radius `r` lies in a member. -/
@@ -151,6 +169,22 @@ theorem exists_separated_refinement_of_closedBall_subset
     rw [hx', hy] at h₂
     exact hne (congrArg (patch i) (Subset.antisymm h₂ h₁))
 
+/-- A cover with diameter bound `D`, point multiplicity at most `m` and Lebesgue number
+at least `m * r` yields a cover in `m` colours with the same diameter bound and separation
+greater than `r` within each colour. -/
+theorem exists_bounded_separated_cover_of_closedBall_subset
+    (hdiam : ∀ U ∈ 𝒰, ∀ x ∈ U, ∀ y ∈ U, dist x y ≤ D)
+    (hm : ∀ x : X, {U ∈ 𝒰 | x ∈ U}.encard ≤ m)
+    (hball : ∀ x : X, ∃ U ∈ 𝒰, closedBall x (m * (r : ℝ)) ⊆ U) :
+    ∃ 𝒱 : Fin m → Set (Set X), (⋃ i, ⋃₀ 𝒱 i) = univ ∧
+      (∀ i, ∀ V ∈ 𝒱 i, ∀ x ∈ V, ∀ y ∈ V, dist x y ≤ D) ∧
+      ∀ i, (𝒱 i).Pairwise fun U V ↦ ∀ x ∈ U, ∀ y ∈ V, (r : ℝ) < dist x y := by
+  obtain ⟨𝒱, hcov, href, hsep⟩ := exists_separated_refinement_of_closedBall_subset hm hball
+  refine ⟨𝒱, hcov, ?_, hsep⟩
+  intro i V hV x hx y hy
+  obtain ⟨U, hU, hsub⟩ := href i V hV
+  exact hdiam U hU x (hsub hx) y (hsub hy)
+
 /-- Uniformly bounded covers of ball multiplicity at most `m` at every scale exist iff
 there are uniformly bounded covers of point multiplicity at most `m` with arbitrarily
 large Lebesgue numbers. Both conditions use closed balls. -/
@@ -170,14 +204,11 @@ theorem exists_cover_encard_nonempty_inter_le_iff_exists_closedBall_subset_cover
     exact exists_closedBall_subset_cover_of_encard_nonempty_inter_le hcov hdiam hm
   · intro h r
     obtain ⟨D, 𝒰, hdiam, hm, hball⟩ := h (m * (r + r))
-    obtain ⟨𝒱, hcov, href, hsep⟩ :=
-      exists_separated_refinement_of_closedBall_subset (r := r + r) hm (by simpa using hball)
-    refine ⟨D, ⋃ i, 𝒱 i, (sUnion_iUnion 𝒱).trans hcov, ?_, ?_⟩
-    · intro V hV x hx y hy
-      obtain ⟨i, hi⟩ := mem_iUnion.mp hV
-      obtain ⟨U, hU, hsub⟩ := href i V hi
-      exact hdiam U hU x (hsub hx) y (hsub hy)
-    · simp only [NNReal.coe_add] at hsep
-      simpa using encard_nonempty_inter_closedBall_le_of_pairwise_lt_dist (r := r) hsep
+    obtain ⟨𝒱, hcov, hdiam', hsep⟩ :=
+      exists_bounded_separated_cover_of_closedBall_subset (r := r + r) hdiam hm
+        (by simpa using hball)
+    refine ⟨D, ⋃ i, 𝒱 i, ?_⟩
+    simpa only [Fintype.card_fin] using
+      bounded_cover_iUnion_of_pairwise_lt_dist (r := r) hcov hdiam' hsep
 
 end Metric

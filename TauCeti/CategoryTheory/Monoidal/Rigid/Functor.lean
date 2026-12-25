@@ -113,7 +113,9 @@ equivalence.
 * `TauCeti.doubleRightDualFunctor_mapRightDualIso`: the comparison is the identity for the double
   right dual functor, so that `CategoryTheory.Iso.hom_app_comp_mapRightDualIso_hom` specializes to
   the Freyd–Yetter identity `CategoryTheory.Iso.hom_app_rightDual` for a monoidal natural
-  isomorphism from the identity to the fourth right dual functor;
+  isomorphism from the identity to the fourth right dual functor, and to
+  `CategoryTheory.Iso.hom_app_rightDual_of_doubleRightDual` for one to the double right dual
+  functor;
 * `CategoryTheory.Functor.mapDoubleRightDualIso`: the bidual comparison
   `F.obj Xᘁᘁ ≅ (F.obj X)ᘁᘁ`, characterized by
   `CategoryTheory.Functor.mapDoubleRightDualIso_hom_whiskerRight_evaluation`, natural by
@@ -911,6 +913,19 @@ open TauCeti
 universe v u
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+
+/-- **The Freyd–Yetter identity**: a monoidal natural isomorphism `e` from the identity to the
+double right dual functor satisfies `e_{Xᘁ} = (e_X⁻¹)ᘁ`. This is `TauCeti.pivotalIsoApp_rightDual`
+for a category which has only chosen right duals, and the case of
+`CategoryTheory.Iso.hom_app_comp_mapRightDualIso_hom` in which both dual comparisons are
+identities, by `CategoryTheory.Functor.mapRightDualIso_id` and
+`TauCeti.doubleRightDualFunctor_mapRightDualIso`. -/
+theorem hom_app_rightDual_of_doubleRightDual (e : 𝟭 C ≅ doubleRightDualFunctor C)
+    [NatTrans.IsMonoidal e.hom] (X : C) : e.hom.app Xᘁ = (e.inv.app X)ᘁ := by
+  have h := e.hom_app_comp_mapRightDualIso_hom X
+  rw [Functor.mapRightDualIso_id, doubleRightDualFunctor_mapRightDualIso] at h
+  -- The identities are those of objects that agree only up to unfolding.
+  exact (Category.comp_id _).symm.trans (h.trans (Category.id_comp _))
 
 /-- **The Freyd–Yetter identity for the fourth dual**: a monoidal natural isomorphism `e` from the
 identity to the fourth right dual functor satisfies `e_{Xᘁ} = (e_X⁻¹)ᘁ`. This is the analogue of
