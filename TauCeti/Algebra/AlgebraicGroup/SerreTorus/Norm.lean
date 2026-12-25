@@ -47,6 +47,7 @@ system whose limit is the Serre protorus.
   composes its equivariant map with `characterMap L i`.
 * `TauCeti.SerreTorus.universalCocharacter_comp_homEquiv_comp_normMap`: the norm map sends the
   universal cocharacter of `S^{L'}` to that of `S^L`.
+* `TauCeti.SerreTorus.characterMap_injective`: the norm map is injective on characters.
 * `TauCeti.SerreTorus.eq_normMap_iff`: the norm map is the unique morphism `S^{L'} → S^L` sending
   the universal cocharacter of `S^{L'}` to that of `S^L`.
 * `TauCeti.SerreTorus.normMap_id` and `TauCeti.SerreTorus.normMap_comp`: functoriality.
@@ -98,6 +99,17 @@ theorem coeff_characterMap (i : L →ₐ[ℚ] L') (χ : (characterSubrep L).toSu
     (ψ : L' →ₐ[ℚ] AlgebraicClosure ℚ) :
     (characterMap L i χ).val.coeff ψ = χ.val.coeff (ψ.comp i) :=
   coeff_comapDomainOfFinite _ χ.val ψ
+
+/-- The norm map is injective on characters, since every embedding of `L` extends to `L'`. -/
+theorem characterMap_injective (i : L →ₐ[ℚ] L') : Function.Injective (characterMap L i) := by
+  intro χ χ' h
+  ext φ
+  let := i.toRingHom.toAlgebra
+  have : IsScalarTower ℚ L L' := .of_algebraMap_eq fun x ↦ (i.commutes x).symm
+  have : Algebra.IsAlgebraic L L' := .tower_top (K := ℚ) L
+  obtain ⟨ψ, hψ⟩ := IsAlgClosed.surjective_domRestrict_of_isAlgebraic (K := ℚ) (E := L') φ
+  have hφ : ψ.comp i = φ := AlgHom.ext fun x ↦ DFunLike.congr_fun hψ x
+  rw [← hφ, ← coeff_characterMap, h, coeff_characterMap]
 
 /-- The norm map along the identity is the identity on characters. -/
 @[simp]
