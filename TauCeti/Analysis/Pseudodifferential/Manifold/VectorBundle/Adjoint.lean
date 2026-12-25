@@ -1020,13 +1020,13 @@ private theorem exists_forall_integral_inner_eq_of_finite [DiscreteTopology M]
       map_add' := Q₀.map_add
       map_smul' := fun c v ↦ hsep _ _ fun u ↦ by
         have h : β (c • Q₀ v) u = β (Q₀ v) ((starRingEnd ℂ c) • u) := by
-          simp only [β, reIntegralInner_apply]
+          simp only [β, reIntegralInner_apply, ContMDiffSection.coe_smul_of_normedAlgebra,
+            Pi.smul_apply]
           congr 1 with x
-          change RCLike.re ⟪c • Q₀ v x, u x⟫_ℂ = RCLike.re ⟪Q₀ v x, (starRingEnd ℂ c) • u x⟫_ℂ
           rw [inner_smul_left, inner_smul_right]
         rw [hQ₀, RingHom.id_apply, h, hQ₀, map_smul]
         congr 1 with x
-        change RCLike.re ⟪P u x, c • v x⟫_ℂ = RCLike.re ⟪(starRingEnd ℂ c) • P u x, v x⟫_ℂ
+        simp only [ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply]
         rw [inner_smul_left, inner_smul_right, Complex.conj_conj] }
   refine ⟨Q, fun u v ↦ ?_⟩
   -- The adjoint identity for the real parts, and at `-i v` for the imaginary parts.
@@ -1066,11 +1066,7 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_i
     -- into a point, and its points have positive measure.
     have : DiscreteTopology M := by
       subst hn
-      refine discreteTopology_iff_isOpen_singleton.2 fun x ↦ ?_
-      convert (chartAt (CoordinateSpace 0) x).open_source using 1
-      ext y
-      exact ⟨by rintro rfl; exact mem_chart_source _ _, fun hy ↦
-        (chartAt (CoordinateSpace 0) x).injOn hy (mem_chart_source _ x) (Subsingleton.elim _ _)⟩
+      exact ChartedSpace.discreteTopology (CoordinateSpace 0) M
     have : Finite M := finite_of_compact_of_discrete
     have : MeasurableSingletonClass M := ⟨fun x ↦ (isOpen_discrete {x}).measurableSet⟩
     have : μ.IsOpenPosMeasure := hμ.isPositiveDensityMeasure.isOpenPosMeasure
