@@ -486,16 +486,18 @@ theorem tendsto_iff_tendsto_toWOT_of_eventually_norm_le {α : Type*} {l : Filter
   · simpa [lp.inner_single_right] using h x (η n)
 
 /-- **Monotone strong limits are ultraweak limits.** A monotone net of operators (in the Loewner
-order) converging strongly to `T` converges to `T` ultraweakly. Beyond any index `i₀` the net lies
-between `f i₀` and its least upper bound `T`, so it is eventually bounded in norm, and on bounded
-sets ultraweak convergence is weak operator convergence. -/
-theorem tendsto_ofCLM_of_monotone {ι : Type*} [Preorder ι] [IsDirectedOrder ι]
+order) converging strongly to `T` converges to `T` ultraweakly. -/
+theorem tendsto_ofCLM_of_monotone {ι : Type*} [Preorder ι]
     {f : ι → F →L[𝕜] F} (hf : Monotone f) {T : F →L[𝕜] F}
     (hT : ∀ x, Tendsto (fun i ↦ f i x) atTop (𝓝 (T x))) :
     Tendsto (fun i ↦ ofCLM (f i)) atTop (𝓝 (ofCLM T)) := by
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · rw [filter_eq_bot_of_isEmpty atTop]
+  -- Beyond any index `i₀` the net lies between `f i₀` and its least upper bound `T`, so it is
+  -- eventually bounded in norm, and on bounded sets ultraweak convergence is weak operator
+  -- convergence.
+  rcases (atTop : Filter ι).eq_or_neBot with hbot | hbot
+  · rw [hbot]
     exact tendsto_bot
+  obtain ⟨hι, _⟩ := atTop_neBot_iff.1 hbot
   obtain ⟨i₀⟩ := id hι
   have hle (i : ι) : f i ≤ T := (ContinuousLinearMap.isLUB_of_tendsto_pointwise hf hT).1 ⟨i, rfl⟩
   refine (tendsto_iff_tendsto_toWOT_of_eventually_norm_le (C := ‖f i₀‖ + ‖T - f i₀‖)

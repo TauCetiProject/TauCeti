@@ -5,33 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.VonNeumannAlgebra.NormalFunctional
+public import TauCeti.Analysis.CStarAlgebra.State.TraceKernel
 public import TauCeti.Analysis.VonNeumannAlgebra.Projection.Basic
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
-import TauCeti.Analysis.VonNeumannAlgebra.NormalFunctional.CompletelyAdditive
 
 /-!
 # Faithful functionals and countably decomposable von Neumann algebras
 
-A linear functional `τ` on a concrete von Neumann algebra `M` is **faithful**
-(`VonNeumannAlgebra.IsFaithfulFunctional`) when it vanishes at no nonzero positive element of
-`M`; equivalently `τ (x⋆ x) = 0` forces `x = 0`
-(`VonNeumannAlgebra.isFaithfulFunctional_iff_star_mul_self`). The algebra `M` is **countably
-decomposable**, or σ-finite (`VonNeumannAlgebra.IsCountablyDecomposable`), when every set of
-pairwise orthogonal nonzero projections of `M` is countable; the same then holds for indexed
+A positive functional `τ` on a concrete von Neumann algebra `M` is **faithful** when it vanishes at
+no nonzero positive element of `M`; this is `PositiveContinuousLinearMap.IsFaithfulTrace` on
+`M.toStarSubalgebra` (see `PositiveContinuousLinearMap.isFaithfulTrace_iff_eq_zero_of_nonneg`). It
+then vanishes at no nonzero projection
+(`PositiveContinuousLinearMap.IsFaithfulTrace.apply_projection_ne_zero`). The algebra `M` is
+**countably decomposable**, or σ-finite (`VonNeumannAlgebra.IsCountablyDecomposable`), when every
+set of pairwise orthogonal nonzero projections of `M` is countable; the same then holds for indexed
 families (`VonNeumannAlgebra.IsCountablyDecomposable.countable`). The zero algebra is countably
 decomposable, having no nonzero projections.
 
-A faithful functional that is positive or normal makes `M` countably decomposable. Its values on
-an orthogonal family of nonzero projections are nonzero by faithfulness, and they form a summable
-family, which therefore has countable support: for a positive functional because the finite sums
-are values at finite joins, bounded by the value at `1`
-(`VonNeumannAlgebra.IsFaithfulFunctional.isCountablyDecomposable_of_nonneg`), and for a normal
-functional by complete additivity
-(`VonNeumannAlgebra.IsFaithfulFunctional.isCountablyDecomposable_of_isNormalFunctional`). The
-converse, the existence of a faithful normal positive functional on a countably decomposable
-algebra, is not proved here.
+A faithful positive functional makes `M` countably decomposable
+(`PositiveContinuousLinearMap.IsFaithfulTrace.isCountablyDecomposable`). Its values on an
+orthogonal family of nonzero projections are positive reals by faithfulness, and their finite sums
+are values at finite joins, bounded by the value at `1`; so the family is summable and has
+countable support. The converse, the existence of a faithful normal positive functional on a
+countably decomposable algebra, is not proved here.
 
 Every von Neumann algebra acting on a separable Hilbert space is countably decomposable
 (`VonNeumannAlgebra.isCountablyDecomposable_of_separableSpace`): unit vectors chosen in the ranges
@@ -57,38 +53,6 @@ namespace VonNeumannAlgebra
 variable {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   {M : VonNeumannAlgebra H}
 
-/-! ### Faithful functionals -/
-
-/-- A linear functional on `M` is **faithful** when it vanishes at no nonzero positive element of
-`M`. -/
-def IsFaithfulFunctional (M : VonNeumannAlgebra H) (τ : M.toStarSubalgebra →ₗ[ℂ] ℂ) : Prop :=
-  ∀ x : M.toStarSubalgebra, 0 ≤ x → τ x = 0 → x = 0
-
-theorem isFaithfulFunctional_def (M : VonNeumannAlgebra H) (τ : M.toStarSubalgebra →ₗ[ℂ] ℂ) :
-    M.IsFaithfulFunctional τ ↔ ∀ x : M.toStarSubalgebra, 0 ≤ x → τ x = 0 → x = 0 :=
-  Iff.rfl
-
-/-- A faithful functional vanishes at a positive element only if it is zero. -/
-theorem IsFaithfulFunctional.eq_zero {τ : M.toStarSubalgebra →ₗ[ℂ] ℂ}
-    (hτ : M.IsFaithfulFunctional τ) {x : M.toStarSubalgebra} (hx : 0 ≤ x) (h : τ x = 0) : x = 0 :=
-  (isFaithfulFunctional_def M τ).1 hτ x hx h
-
-/-- A linear functional on `M` is faithful exactly when `τ (x⋆ x) = 0` forces `x = 0`, since the
-positive elements of `M` are the products `x⋆ x`. -/
-theorem isFaithfulFunctional_iff_star_mul_self {τ : M.toStarSubalgebra →ₗ[ℂ] ℂ} :
-    M.IsFaithfulFunctional τ ↔ ∀ x : M.toStarSubalgebra, τ (star x * x) = 0 → x = 0 := by
-  refine ⟨fun hτ x hx ↦ star_mul_self_eq_zero.1 (hτ.eq_zero (star_mul_self_nonneg x) hx),
-    fun h ↦ (isFaithfulFunctional_def M τ).2 fun x hx hτx ↦ ?_⟩
-  obtain ⟨y, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.1 hx
-  rw [h y hτx, star_zero, zero_mul]
-
-/-- A faithful functional does not vanish at a nonzero projection. -/
-theorem IsFaithfulFunctional.apply_ne_zero {τ : M.toStarSubalgebra →ₗ[ℂ] ℂ}
-    (hτ : M.IsFaithfulFunctional τ) {p : M.Projection} (hp : p ≠ ⊥) : τ ⟨p, p.coe_mem⟩ ≠ 0 :=
-  fun h ↦ hp <| Projection.toNonneg_eq_zero.1 <| Nonneg.ext <|
-    (hτ.eq_zero p.toNonneg.val_nonneg (by rwa [Projection.coe_toNonneg_val])).trans
-      Nonneg.coe_zero.symm
-
 /-! ### Countable decomposability -/
 
 /-- A von Neumann algebra is **countably decomposable** (σ-finite) when every set of pairwise
@@ -113,19 +77,28 @@ theorem IsCountablyDecomposable.countable (hM : M.IsCountablyDecomposable) {ι :
   have := hS.to_subtype
   exact (Set.rangeFactorization_injective.2 hinj).countable
 
-/-- **A faithful positive functional makes `M` countably decomposable.** On a set `S` of pairwise
-orthogonal nonzero projections, the values of a faithful positive functional `τ` are positive
-reals, and their finite sums are the values at finite joins, so they are bounded by `τ 1`. -/
-theorem IsFaithfulFunctional.isCountablyDecomposable_of_nonneg
-    {τ : M.toStarSubalgebra →ₗ[ℂ] ℂ} (hf : M.IsFaithfulFunctional τ)
-    (hpos : ∀ x, 0 ≤ x → 0 ≤ τ x) : M.IsCountablyDecomposable := by
+/-! ### Faithful positive functionals -/
+
+/-- A faithful positive functional on `M` does not vanish at a nonzero projection. -/
+theorem _root_.PositiveContinuousLinearMap.IsFaithfulTrace.apply_projection_ne_zero
+    {τ : M.toStarSubalgebra →P[ℂ] ℂ} (hτ : τ.IsFaithfulTrace) {p : M.Projection} (hp : p ≠ ⊥) :
+    τ ⟨p, p.coe_mem⟩ ≠ 0 :=
+  fun h ↦ hp <| Projection.toNonneg_eq_zero.1 <| Nonneg.ext <|
+    (PositiveContinuousLinearMap.isFaithfulTrace_iff_eq_zero_of_nonneg.1 hτ _
+      p.toNonneg.val_nonneg (by rwa [Projection.coe_toNonneg_val])).trans Nonneg.coe_zero.symm
+
+/-- **A faithful positive functional makes `M` countably decomposable.** -/
+theorem _root_.PositiveContinuousLinearMap.IsFaithfulTrace.isCountablyDecomposable
+    {τ : M.toStarSubalgebra →P[ℂ] ℂ} (hf : τ.IsFaithfulTrace) : M.IsCountablyDecomposable := by
+  -- On a set `S` of pairwise orthogonal nonzero projections the values of `τ` are positive reals,
+  -- and their finite sums are the values at finite joins, so they are bounded by `τ 1`.
   classical
   refine (isCountablyDecomposable_def M).2 fun S hbot hS ↦ ?_
   have hnonneg (p : M.Projection) : 0 ≤ τ ⟨p, p.coe_mem⟩ :=
-    hpos _ (by simpa only [Projection.coe_toNonneg_val] using p.toNonneg.val_nonneg)
+    τ.map_nonneg (by simpa only [Projection.coe_toNonneg_val] using p.toNonneg.val_nonneg)
   have hre (p : S) : 0 < (τ ⟨p, (p : M.Projection).coe_mem⟩).re := by
     have h := hnonneg p
-    refine (Complex.nonneg_iff.1 h).1.lt_of_ne fun h0 ↦ hf.apply_ne_zero
+    refine (Complex.nonneg_iff.1 h).1.lt_of_ne fun h0 ↦ hf.apply_projection_ne_zero
       (fun hp ↦ hbot (hp ▸ p.property)) ?_
     rw [Complex.eq_re_of_ofReal_le h, ← h0, Complex.ofReal_zero]
   -- The partial sums are the values at the finite joins, which lie below `1`.
@@ -134,7 +107,7 @@ theorem IsFaithfulFunctional.isCountablyDecomposable_of_nonneg
     let g : M.Projection := t.sup Subtype.val
     have hg1 : (⟨g, g.coe_mem⟩ : M.toStarSubalgebra) ≤ 1 :=
       Subtype.coe_le_coe.1 (by simpa using Projection.coe_le_coe.2 (le_top : g ≤ ⊤))
-    have h := (Complex.nonneg_iff.1 (hpos _ (sub_nonneg.2 hg1))).1
+    have h := (Complex.nonneg_iff.1 (τ.map_nonneg (sub_nonneg.2 hg1))).1
     rwa [map_sub, Projection.mk_finset_sup_of_pairwise fun p _ q _ hpq ↦
       hS p.property q.property (Subtype.coe_injective.ne hpq), map_sum, Complex.sub_re,
       Complex.re_sum, sub_nonneg] at h
@@ -142,22 +115,14 @@ theorem IsFaithfulFunctional.isCountablyDecomposable_of_nonneg
   rw [Function.support_eq_univ fun p ↦ (hre p).ne'] at hc
   exact Set.countable_coe_iff.1 (Set.countable_univ_iff.1 hc)
 
-/-- **A faithful normal functional makes `M` countably decomposable.** On a set of pairwise
-orthogonal nonzero projections, a normal functional is summable by complete additivity, and a
-faithful one is nonzero at every member, so the set is countable. No positivity is needed. -/
-theorem IsFaithfulFunctional.isCountablyDecomposable_of_isNormalFunctional
-    {τ : M.toStarSubalgebra →ₗ[ℂ] ℂ}
-    (hf : M.IsFaithfulFunctional τ) (hn : M.IsNormalFunctional τ) : M.IsCountablyDecomposable := by
-  refine (isCountablyDecomposable_def M).2 fun S hbot hS ↦ ?_
-  have hc := (hn.hasSum_sSup hS).summable.countable_support
-  rw [Function.support_eq_univ fun p ↦ hf.apply_ne_zero fun h ↦ hbot (h ▸ p.property)] at hc
-  exact Set.countable_coe_iff.1 (Set.countable_univ_iff.1 hc)
+/-! ### Separably acting von Neumann algebras -/
 
-/-- **Separably acting von Neumann algebras are countably decomposable.** Unit vectors in the
-ranges of pairwise orthogonal projections are orthonormal, so in a separable Hilbert space there
-are only countably many of them. -/
+/-- **Separably acting von Neumann algebras are countably decomposable.** Every von Neumann
+algebra on a separable Hilbert space is countably decomposable. -/
 theorem isCountablyDecomposable_of_separableSpace [TopologicalSpace.SeparableSpace H]
     (M : VonNeumannAlgebra H) : M.IsCountablyDecomposable := by
+  -- Unit vectors in the ranges of pairwise orthogonal projections are orthonormal, so in a
+  -- separable Hilbert space there are only countably many of them.
   refine (isCountablyDecomposable_def M).2 fun S hbot hS ↦ ?_
   -- Each nonzero projection `p` fixes the unit vector `‖p w‖⁻¹ • p w` for any `w` with `p w ≠ 0`.
   have hv (p : S) : ∃ v : H, ‖v‖ = 1 ∧ (p : H →L[ℂ] H) v = v := by
