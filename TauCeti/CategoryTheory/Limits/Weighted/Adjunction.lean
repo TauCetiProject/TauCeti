@@ -91,20 +91,35 @@ def weightedLimObjAdjunction : W.copowerDiagram C ⊣ W.weightedLimObj :=
 
 /-- The adjunct of a map out of the diagram of copowers has as its projection at `x : W.obj j` the
 restriction of that map to the summand at `x`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem weightedLimObjAdjunction_homEquiv_π {M : C} {F : J ⥤ C}
     (f : (W.copowerDiagram C).obj M ⟶ F) {j : J} (x : W.obj j) :
-    W.weightedLimObjAdjunction.homEquiv M F f ≫ W.weightedLimObjObjπ F x =
+    dsimp% W.weightedLimObjAdjunction.homEquiv M F f ≫ W.weightedLimObjObjπ F x =
       Sigma.ι (fun _ : W.obj j ↦ M) x ≫ f.app j := by
   simp [weightedLimObjAdjunction, weightedLimObjHomEquiv]
 
 /-- The adjunct of a map into the weighted limit restricts to the summand at `x : W.obj j` as the
 projection of that map at `x`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem ι_weightedLimObjAdjunction_homEquiv_symm_app {M : C} {F : J ⥤ C}
     (g : M ⟶ W.weightedLimObjObj F) {j : J} (x : W.obj j) :
-    Sigma.ι (fun _ : W.obj j ↦ M) x ≫ ((W.weightedLimObjAdjunction.homEquiv M F).symm g).app j =
+    dsimp% Sigma.ι (fun _ : W.obj j ↦ M) x ≫
+      ((W.weightedLimObjAdjunction.homEquiv M F).symm g).app j =
       g ≫ W.weightedLimObjObjπ F x := by
+  simp [weightedLimObjAdjunction, weightedLimObjHomEquiv]
+
+/-- The projections of the unit are the inclusions into the copowers. -/
+@[reassoc (attr := simp)]
+theorem weightedLimObjAdjunction_unit_app_π (M : C) {j : J} (x : W.obj j) :
+    W.weightedLimObjAdjunction.unit.app M ≫
+      W.weightedLimObjObjπ ((W.copowerDiagram C).obj M) x = Sigma.ι (fun _ ↦ M) x := by
+  simp [weightedLimObjAdjunction, weightedLimObjHomEquiv]
+
+/-- On each summand the counit is the corresponding weighted limit projection. -/
+@[reassoc (attr := simp)]
+theorem ι_weightedLimObjAdjunction_counit_app_app (F : J ⥤ C) {j : J} (x : W.obj j) :
+    Sigma.ι (fun _ ↦ W.weightedLimObjObj F) x ≫
+      (W.weightedLimObjAdjunction.counit.app F).app j = W.weightedLimObjObjπ F x := by
   simp [weightedLimObjAdjunction, weightedLimObjHomEquiv]
 
 /-- The weighted limit functor is a right adjoint. -/
@@ -122,6 +137,12 @@ end Functor
 namespace Limits
 
 variable [HasCoproducts.{w} C]
+
+/-- With all small coproducts, the diagram is obtained by restricting Mathlib's copowers
+along the weight. -/
+theorem _root_.CategoryTheory.Functor.copowerDiagram_eq_sigmaConst_comp (W : J ⥤ Type w) :
+    W.copowerDiagram C = sigmaConst ⋙ (Functor.whiskeringLeft J (Type w) C).obj W := by
+  rfl
 
 variable (J C) in
 /-- The diagrams of copowers by the values of a weight, as a functor of the weight. -/
