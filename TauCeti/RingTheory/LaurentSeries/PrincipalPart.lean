@@ -73,22 +73,23 @@ theorem coeff_eq_zero_of_mem_principalPartSubmodule {a n : ℤ} {f : HahnSeries 
 
 /-- The submodules `P_a(V)` increase with `a`. -/
 theorem principalPartSubmodule_monotone : Monotone (principalPartSubmodule R V) :=
-  fun _ _ hab _ hf n hn ↦ hf n (hab.trans hn)
+  fun _ _ hab _ hf ↦ mem_principalPartSubmodule_iff.mpr fun _ hn ↦
+    coeff_eq_zero_of_mem_principalPartSubmodule hf (hab.trans hn)
 
 /-- The monomial `v Xⁿ` lies in `P_a(V)` exactly when `v = 0` or `n < a`. -/
 @[simp]
 theorem single_mem_principalPartSubmodule_iff {a n : ℤ} {v : V} :
     single n v ∈ principalPartSubmodule R V a ↔ v = 0 ∨ n < a := by
   refine ⟨fun h ↦ or_iff_not_imp_right.mpr fun hn ↦ ?_, ?_⟩
-  · simpa using h n (not_lt.mp hn)
-  · rintro (rfl | hn) m hm
+  · simpa using coeff_eq_zero_of_mem_principalPartSubmodule h (not_lt.mp hn)
+  · rintro (rfl | hn)
     · simp
-    · exact coeff_single_of_ne (by omega)
+    · exact mem_principalPartSubmodule_iff.mpr fun m hm ↦ coeff_single_of_ne (by omega)
 
 /-- The truncation of a series below `a` lies in `P_a(V)`. -/
 theorem truncLT_mem_principalPartSubmodule (a : ℤ) (f : HahnSeries ℤ V) :
     truncLT a f ∈ principalPartSubmodule R V a :=
-  fun _ hn ↦ coeff_truncLT_of_le hn f
+  mem_principalPartSubmodule_iff.mpr fun _ hn ↦ coeff_truncLT_of_le hn f
 
 /-- Only the zero series has no terms below `a` and none at or above `a`. -/
 theorem disjoint_lattice_principalPartSubmodule (a : ℤ) :
@@ -96,7 +97,7 @@ theorem disjoint_lattice_principalPartSubmodule (a : ℤ) :
   refine Submodule.disjoint_def.mpr fun f hf hf' ↦ HahnSeries.ext (funext fun n ↦ ?_)
   rcases lt_or_ge n a with hn | hn
   · exact coeff_eq_zero_of_mem_lattice hf hn
-  · exact hf' n hn
+  · exact coeff_eq_zero_of_mem_principalPartSubmodule hf' hn
 
 end Module
 
@@ -134,19 +135,20 @@ theorem one_mem_principalPartSubmodule {a : ℤ} (ha : 0 < a) :
 theorem mul_mem_principalPartSubmodule {a b : ℤ} {f g : R⸨X⸩}
     (hf : f ∈ principalPartSubmodule R R a) (hg : g ∈ principalPartSubmodule R R b) :
     f * g ∈ principalPartSubmodule R R (a + b - 1) := by
-  intro n hn
+  refine mem_principalPartSubmodule_iff.mpr fun n hn ↦ ?_
   rw [coeff_mul]
   refine Finset.sum_eq_zero fun ij hij ↦ ?_
   obtain ⟨hi, hj, hsum⟩ := Finset.mem_antidiagonal.mp hij
   rcases lt_or_ge ij.1 a with h | h
-  · exact absurd (hg ij.2 (by omega)) hj
-  · exact absurd (hf ij.1 h) hi
+  · exact absurd (coeff_eq_zero_of_mem_principalPartSubmodule hg (by omega)) hj
+  · exact absurd (coeff_eq_zero_of_mem_principalPartSubmodule hf h) hi
 
 /-- A ring homomorphism of coefficients preserves the series with terms below `a`. -/
 theorem mapRingHom_mem_principalPartSubmodule {S : Type*} [Semiring S] (f : R →+* S) {a : ℤ}
     {x : R⸨X⸩} (hx : x ∈ principalPartSubmodule R R a) :
     mapRingHom f x ∈ principalPartSubmodule S S a :=
-  fun n hn ↦ by rw [coeff_mapRingHom, hx n hn, map_zero]
+  mem_principalPartSubmodule_iff.mpr fun n hn ↦ by
+    rw [coeff_mapRingHom, coeff_eq_zero_of_mem_principalPartSubmodule hx hn, map_zero]
 
 end Ring
 
@@ -171,7 +173,9 @@ theorem mem_piPrincipalPartSubmodule_iff {a : ℤ} {v : ι → R⸨X⸩} :
 theorem mulVec_mem_piPrincipalPartSubmodule [Fintype ι] {κ : Type*} {a b : ℤ}
     {M : Matrix κ ι R⸨X⸩} (hM : ∀ k i, M k i ∈ principalPartSubmodule R R (a + 1)) {v : ι → R⸨X⸩}
     (hv : v ∈ piPrincipalPartSubmodule R ι b) : M *ᵥ v ∈ piPrincipalPartSubmodule R κ (a + b) := by
-  refine mem_piPrincipalPartSubmodule_iff.mpr fun k ↦ Submodule.sum_mem _ fun i _ ↦ ?_
+  refine mem_piPrincipalPartSubmodule_iff.mpr fun k ↦ ?_
+  simp only [Matrix.mulVec, dotProduct]
+  refine Submodule.sum_mem _ fun i _ ↦ ?_
   have h := mul_mem_principalPartSubmodule (hM k i) (mem_piPrincipalPartSubmodule_iff.mp hv i)
   rwa [add_right_comm, add_sub_cancel_right] at h
 

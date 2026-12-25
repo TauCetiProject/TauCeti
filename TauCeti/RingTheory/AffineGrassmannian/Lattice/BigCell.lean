@@ -250,7 +250,10 @@ private theorem exists_sub_one_mem_and_mulVec_mem
         Submodule.map_span_le]
       rintro _ ⟨i, rfl⟩
       rw [LinearMap.restrictScalars_apply, Matrix.mulVecLin_apply, Matrix.mulVec_single_one]
-      exact mem_toSubmodule.mpr (hlam i)
+      have hcol : (Matrix.of fun j i ↦ lam i j).col i = lam i := by
+        ext j
+        rw [Matrix.col_apply, Matrix.of_apply]
+      exact mem_toSubmodule.mpr (hcol ▸ hlam i)
     exact h (Submodule.mem_map_of_mem hw)
 
 /-- Let `Λ` meet `P_0(A)^ι` only in `0`, and let `M` send `A⟦X⟧^ι` into `Λ`, with `M - 1` having
@@ -315,9 +318,9 @@ private theorem exists_mul_eq_one (hM : ∀ i j, (M - 1) i j ∈ principalPartSu
     simp only [Matrix.mulVec, dotProduct] at h
     simp only [Matrix.of_apply, h, Pi.single_apply, Matrix.one_apply]
     split_ifs <;> simp [single_mul_single]
-  · have h := mul_mem_lattice (single_mem_lattice (le_refl (-(N : ℤ))) (1 : A))
+  · rw [Matrix.smul_apply, Matrix.of_apply, smul_eq_mul]
+    simpa only [add_zero] using mul_mem_lattice (single_mem_lattice (le_refl (-(N : ℤ))) (1 : A))
       (mem_piLattice_iff.mp (hw i) j)
-    rwa [add_zero] at h
 
 /-- If `g` sends `A⟦X⟧^ι` into `Λ`, with `g - 1` having entries in `X⁻¹ A[X⁻¹]`, and `Λ` meets
 `P_0(A)^ι` only in `0`, then `g⁻¹ - 1` also has entries in `X⁻¹ A[X⁻¹]`. Indeed `g⁻¹` preserves
@@ -348,10 +351,10 @@ private theorem inv_sub_one_mem {g : GL ι A⸨X⸩}
     rw [mul_sub, ← Units.val_mul, inv_mul_cancel, Units.val_one, mul_one, neg_sub]
   have hcol : ((g : Matrix ι ι A⸨X⸩) - 1) *ᵥ Pi.single j 1 ∈ piPrincipalPartSubmodule A ι 0 := by
     rw [Matrix.mulVec_single_one]
-    exact mem_piPrincipalPartSubmodule_iff.mpr fun k ↦ hg k j
+    exact mem_piPrincipalPartSubmodule_iff.mpr fun k ↦ by simpa only [Matrix.col_apply] using hg k j
   have hj := neg_mem (hginvN _ hcol)
   rw [Matrix.mulVec_mulVec, ← Matrix.neg_mulVec, ← h, Matrix.mulVec_single_one] at hj
-  exact mem_piPrincipalPartSubmodule_iff.mp hj i
+  simpa only [Matrix.col_apply] using mem_piPrincipalPartSubmodule_iff.mp hj i
 
 /-- In the situation of `exists_mulVec_eq_of_mem_piPrincipalPartSubmodule`, for an invertible `g`,
 if `Xᴺ A⟦X⟧^ι ⊆ Λ` and `g⁻¹` has entries in `X⁻ᴺ A⟦X⟧`, then `Λ = g A⟦X⟧^ι`: a vector `y ∈ Λ` is its
@@ -392,7 +395,8 @@ theorem exists_mem_negativeLoopSubgroup_smul_standard_eq (hΛ : Λ ∈ bigCell A
   obtain ⟨M', hMM', hM'⟩ := exists_mul_eq_one hM hMΛ hdisj (isBounded_iff.mp hN).1
   let g : GL ι A⸨X⸩ := ⟨M, M', hMM', mul_eq_one_comm.mp hMM'⟩
   exact ⟨g, ⟨hM, inv_sub_one_mem (g := g) hM hMΛ hdisj⟩,
-    smul_standard_eq (g := g) hM hMΛ hdisj (isBounded_iff.mp hN).1 hM'⟩
+    smul_standard_eq (g := g) hM hMΛ hdisj (isBounded_iff.mp hN).1
+      (by simpa only [g, Units.inv_mk] using hM')⟩
 
 end Converse
 
