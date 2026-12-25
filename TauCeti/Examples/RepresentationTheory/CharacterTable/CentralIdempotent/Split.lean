@@ -72,8 +72,8 @@ theorem isEmpty_equiv_baseChange :
 
 -- `e₊` and `e₋` are orthogonal.
 example : ePlus * eMinus = 0 :=
-  primitiveCentralIdempotent_mul_primitiveCentralIdempotent_of_baseChange _
-    (AlgebraicClosure ℚ_[2]) _ isEmpty_equiv_baseChange
+  primitiveCentralIdempotent_mul_primitiveCentralIdempotent_eq_zero _ _
+    ⟨fun φ ↦ isEmpty_equiv_baseChange.false (φ.baseChange _)⟩
 
 -- `e₊` is idempotent.
 example : IsIdempotentElem ePlus :=
@@ -160,9 +160,8 @@ theorem isEmpty_equiv_baseChange_cubeCharacter {i j : ℕ} (hi : i < 3) (hj : j 
 example {i j : ℕ} (hi : i < 3) (hj : j < 3) (hij : i ≠ j) :
     primitiveCentralIdempotent (Representation.ofLinearCharacter (cubeCharacter hζ i)) *
       primitiveCentralIdempotent (Representation.ofLinearCharacter (cubeCharacter hζ j)) = 0 :=
-  have := invertibleNatCardCyclicThree hζ
-  primitiveCentralIdempotent_mul_primitiveCentralIdempotent_of_baseChange _ (AlgebraicClosure K) _
-    (isEmpty_equiv_baseChange_cubeCharacter hζ hi hj hij)
+  primitiveCentralIdempotent_mul_primitiveCentralIdempotent_eq_zero _ _
+    ⟨fun φ ↦ (isEmpty_equiv_baseChange_cubeCharacter hζ hi hj hij).false (φ.baseChange _)⟩
 
 -- `e_0 + e_1 + e_2 = 1`: the three characters are a complete list for `C₃`, which has three
 -- classes.

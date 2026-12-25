@@ -89,10 +89,15 @@ completeness of the irreducible characters.
   case.
 * `TauCeti.Representation.asAlgebraHom_primitiveCentralIdempotent`: `e_ρ` acts as the identity on
   `ρ` and as zero on an irreducible representation not isomorphic to `ρ`.
-* `TauCeti.Representation.primitiveCentralIdempotent_mul_primitiveCentralIdempotent`: the
-  idempotents attached to non-isomorphic irreducible representations are orthogonal, with
-  `TauCeti.Representation.isIdempotentElem_primitiveCentralIdempotent` the diagonal case and
-  `TauCeti.Representation.primitiveCentralIdempotent_ne_zero` their nonvanishing.
+* `TauCeti.Representation.primitiveCentralIdempotent_mul_primitiveCentralIdempotent_eq_zero`: over
+  any field, the elements attached to non-isomorphic irreducible representations are orthogonal.
+* `TauCeti.Representation.primitiveCentralIdempotent_mul_primitiveCentralIdempotent`: over an
+  algebraically closed field, `e_ρ e_σ` is `e_σ` or `0` according to whether `ρ` and `σ` are
+  isomorphic, with `TauCeti.Representation.isIdempotentElem_primitiveCentralIdempotent` the
+  diagonal case. Both hold also when `|G|` is zero in `k`, where every `e_ρ` is zero
+  (`TauCeti.Representation.primitiveCentralIdempotent_eq_zero`).
+* `TauCeti.Representation.primitiveCentralIdempotent_ne_zero`: `e_ρ ≠ 0` when `|G|` is invertible
+  in `k`.
 
 ## References
 
@@ -282,6 +287,18 @@ theorem _root_.Representation.IsIrreducible.nonempty_equiv_of_asAlgebraHom_chara
 
 /-! ### Multiplying by a character sum -/
 
+/-- **The character sums of non-isomorphic irreducible representations are orthogonal**, over any
+field. -/
+theorem characterSum_mul_characterSum_eq_zero [Fintype G] [ρ.IsIrreducible] [σ.IsIrreducible]
+    (h : IsEmpty (ρ.Equiv σ)) : characterSum ρ * characterSum σ = 0 := by
+  have hzero : σ.asAlgebraHom (characterSum ρ) = 0 := by
+    by_contra h0
+    exact not_nonempty_iff.2 h
+      (‹ρ.IsIrreducible›.nonempty_equiv_of_asAlgebraHom_characterSum_ne_zero ‹_› h0)
+  ext g
+  rw [σ.mul_characterSum_coeff, hzero, mul_zero, map_zero]
+  rfl
+
 section Product
 
 variable [Fintype G] [FiniteDimensional k W] [IsAlgClosed k] [σ.IsIrreducible]
@@ -374,12 +391,13 @@ For an irreducible representation over an algebraically closed field whose chara
 divide `|G|`, it is the Wedderburn projector onto the block of `ρ`: it acts as the identity on `ρ`
 and as zero on every irreducible representation not isomorphic to `ρ`, by
 `TauCeti.Representation.asAlgebraHom_primitiveCentralIdempotent`, and it is idempotent by
-`TauCeti.Representation.isIdempotentElem_primitiveCentralIdempotent`. More generally, when `|G|`
-is invertible in `k` and `ρ` stays irreducible over an algebraically closed extension of `k`, it is
-idempotent by `Representation.isIdempotentElem_primitiveCentralIdempotent_of_baseChange`. Such
+`TauCeti.Representation.isIdempotentElem_primitiveCentralIdempotent`. More generally, when `ρ`
+stays irreducible over an algebraically closed extension of `k`, it is idempotent by
+`Representation.isIdempotentElem_primitiveCentralIdempotent_of_baseChange`. Such
 hypotheses are carried by the theorems rather than by the definition, which is the bare formula and
 need not be idempotent: the element attached to `ρ ⊕ ρ` is `4 e_ρ`, since its character is `2 χ`.
-When `|G|` is zero in `k` the inverse `(|G| : k)⁻¹` is `0`, so the element is `0`.
+When `|G|` is zero in `k` the inverse `(|G| : k)⁻¹` is `0`, so the element is `0`, by
+`TauCeti.Representation.primitiveCentralIdempotent_eq_zero`.
 Use `TauCeti.Representation.characterSum` for the unnormalized element `∑_g χ(g⁻¹) g`. -/
 noncomputable def primitiveCentralIdempotent : k[G] :=
   ((Nat.card G : k)⁻¹ * ρ.character 1) • characterSum ρ
@@ -388,6 +406,11 @@ noncomputable def primitiveCentralIdempotent : k[G] :=
 theorem _root_.Representation.primitiveCentralIdempotent_eq_smul :
     primitiveCentralIdempotent ρ = ((Nat.card G : k)⁻¹ * ρ.character 1) • characterSum ρ := by
   rfl
+
+/-- If `|G|` is zero in `k`, then the element `e_ρ` is zero. -/
+theorem primitiveCentralIdempotent_eq_zero (h : (Nat.card G : k) = 0) :
+    primitiveCentralIdempotent ρ = 0 := by
+  rw [primitiveCentralIdempotent, h, inv_zero, zero_mul, zero_smul]
 
 /-- The coefficients of the primitive central idempotent.
 
@@ -498,36 +521,49 @@ end Action
 
 section Orthogonality
 
+variable [ρ.IsIrreducible] [σ.IsIrreducible]
+
+/-- **The elements attached to non-isomorphic irreducible representations are orthogonal**, over any
+field. -/
+theorem primitiveCentralIdempotent_mul_primitiveCentralIdempotent_eq_zero
+    (h : IsEmpty (ρ.Equiv σ)) :
+    primitiveCentralIdempotent ρ * primitiveCentralIdempotent σ = 0 := by
+  rw [primitiveCentralIdempotent, primitiveCentralIdempotent, smul_mul_smul_comm,
+    characterSum_mul_characterSum_eq_zero ρ σ h, smul_zero]
+
 variable [IsAlgClosed k]
-variable [Invertible (Nat.card G : k)] [ρ.IsIrreducible] [σ.IsIrreducible]
 
 open scoped Classical in
 /-- **The primitive central idempotents are orthogonal**: `e_ρ e_σ` is `e_σ` when `ρ` and `σ` are
-isomorphic, and `0` otherwise. -/
+isomorphic, and `0` otherwise. If `|G|` is zero in `k`, then both sides are zero. -/
 theorem primitiveCentralIdempotent_mul_primitiveCentralIdempotent :
     primitiveCentralIdempotent ρ * primitiveCentralIdempotent σ =
       if Nonempty (ρ.Equiv σ) then primitiveCentralIdempotent σ else 0 := by
-  have : FiniteDimensional k W := σ.asModuleEquiv.finiteDimensional
-  have hval : ((Nat.card G : k)⁻¹ * ρ.character 1) *
-      centralCharacter σ (characterSumCenter ρ) = if Nonempty (ρ.Equiv σ) then 1 else 0 := by
-    rw [← centralCharacter_primitiveCentralIdempotentCenter ρ σ,
-      primitiveCentralIdempotentCenter_eq_smul, map_smul, smul_eq_mul]
-  rw [primitiveCentralIdempotent, primitiveCentralIdempotent, smul_mul_smul_comm,
-    characterSum_mul_characterSum ρ σ, smul_smul, mul_right_comm, hval]
-  split
-  · rw [one_mul]
-  · rw [zero_mul, zero_smul]
+  split_ifs with h
+  · by_cases h0 : (Nat.card G : k) = 0
+    · simp [primitiveCentralIdempotent_eq_zero _ h0]
+    let := invertibleOfNonzero h0
+    have : FiniteDimensional k W := σ.asModuleEquiv.finiteDimensional
+    have hval : ((Nat.card G : k)⁻¹ * ρ.character 1) *
+        centralCharacter σ (characterSumCenter ρ) = 1 := by
+      rw [← smul_eq_mul, ← map_smul, ← primitiveCentralIdempotentCenter_eq_smul,
+        centralCharacter_primitiveCentralIdempotentCenter ρ σ, ite_eq_left h]
+    rw [primitiveCentralIdempotent, primitiveCentralIdempotent, smul_mul_smul_comm,
+      characterSum_mul_characterSum ρ σ, smul_smul, mul_right_comm, hval, one_mul]
+  · exact primitiveCentralIdempotent_mul_primitiveCentralIdempotent_eq_zero ρ σ
+      (not_nonempty_iff.1 h)
 
-/-- **Each primitive central idempotent is idempotent.** -/
+/-- **Each primitive central idempotent is idempotent.** If `|G|` is zero in `k`, it is zero. -/
 theorem isIdempotentElem_primitiveCentralIdempotent :
     IsIdempotentElem (primitiveCentralIdempotent ρ) := by
   classical
   rw [IsIdempotentElem, primitiveCentralIdempotent_mul_primitiveCentralIdempotent ρ ρ,
     ite_eq_left ⟨_root_.Representation.Equiv.refl ρ⟩]
 
-/-- **A primitive central idempotent is nonzero**: its coefficient at `1` is `χ(1)² / |G|`, and the
-degree of an irreducible representation is a unit. -/
-theorem primitiveCentralIdempotent_ne_zero : primitiveCentralIdempotent ρ ≠ 0 := by
+/-- **A primitive central idempotent is nonzero** when `|G|` is invertible in `k`: its coefficient
+at `1` is `χ(1)² / |G|`, and the degree of an irreducible representation is a unit. -/
+theorem primitiveCentralIdempotent_ne_zero [Invertible (Nat.card G : k)] :
+    primitiveCentralIdempotent ρ ≠ 0 := by
   intro h
   have hcoeff : (primitiveCentralIdempotent ρ).coeff 1 = 0 := by rw [h]; simp
   rw [primitiveCentralIdempotent_coeff, inv_one] at hcoeff
