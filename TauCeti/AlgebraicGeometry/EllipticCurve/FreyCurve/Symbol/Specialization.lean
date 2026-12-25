@@ -58,12 +58,14 @@ variable [(curve u).IsElliptic]
 /-- **The specialization at a point `(a, 0)` other than `(-1, 0)`**: there `w` takes the value
 `1`, so `{v, w}` specializes to zero, and `h` takes the value `u (a + 1) / (a + u)`. -/
 private theorem milnorSpecialization_toK2_candidate {a : F} (hab : (curve u).Nonsingular a 0)
-    (ha : a + 1 ≠ 0) (ha' : a + u ≠ 0) {c : Fˣ} (hc : (c : F) = u * (a + 1) / (a + u))
+    {c : Fˣ} (hc : (c : F) = u * (a + 1) / (a + u))
     {P : Place F (curve u).FunctionField}
     (hP : P = ((curve u).pointEquivDegreeOnePlace (.some a 0 hab)).val)
     {t : (curve u).FunctionFieldˣ} (ht : P.ord (t : (curve u).FunctionField) = 1) :
     P.milnorSpecialization ht (SymbolCandidate.toK2 (candidate u)) =
       MilnorK.map (algebraMap F P.ResidueField) (ofUnit (-1) * ofUnit c) := by
+  obtain ⟨ha, ha'⟩ := div_ne_zero_iff.1 (hc ▸ c.ne_zero)
+  replace ha := right_ne_zero_of_mul ha
   have hw :
       P.valuation ((freyW u : (curve u).FunctionField) - algebraMap F _ ((1 : Fˣ) : F)) < 1 := by
     rw [hP]
@@ -89,7 +91,7 @@ theorem milnorSpecialization_pointZero {t : (curve u).FunctionFieldˣ}
         (SymbolCandidate.toK2 (candidate u)) = 0 := by
   obtain ⟨-, h0, -⟩ := parameter_ne u
   rw [milnorSpecialization_toK2_candidate u (nonsingular_of_sq_eq u (a := 0) (by ring))
-    (by simp) (by simpa using h0) (c := 1) (by simp [h0]) (by rw [pointZero_eq_some]) ht]
+    (c := 1) (by simp [h0]) (by rw [pointZero_eq_some]) ht]
   simp
 
 /-- **The candidate specializes to `{-1, 1 + u}` at `(-u², 0)`**, where `w` takes the value `1`
@@ -103,14 +105,26 @@ theorem milnorSpecialization_pointNegSq {t : (curve u).FunctionFieldˣ}
   have hu := parameter_ne u
   have hu' : -u ^ 2 + u ≠ 0 := by grind
   exact milnorSpecialization_toK2_candidate u (nonsingular_of_sq_eq u (a := -u ^ 2) (by ring))
-    (by grind) hu' (by rw [hc, eq_div_iff hu']; ring) (by rw [pointNegSq_eq_some]) ht
+    (by rw [hc, eq_div_iff hu']; ring) (by rw [pointNegSq_eq_some]) ht
 
+omit [(curve u).IsElliptic] in
 /-- **The candidate is not a constant**: if `{-1, 1 + u} ≠ 0` in `K₂ᴹ(F)`, the class of
-`{v, w} + {-1, h}` does not come from `K_*ᴹ(F)`. -/
+`{v, w} + {-1, h}` does not come from `K_*ᴹ(F)`. The curve is then elliptic, since `1 + u ≠ 0`
+and `{-1, 1 + u}` is zero in characteristic `2` and for `u = 0` and `u = 1`. -/
 theorem toK2_candidate_notMem_range {c : Fˣ} (hc : (c : F) = 1 + u)
     (h : (ofUnit (-1) * ofUnit c : MilnorK F) ≠ 0) :
     (SymbolCandidate.toK2 (candidate u) : MilnorK (curve u).FunctionField) ∉
       Set.range (MilnorK.map (algebraMap F (curve u).FunctionField)) := by
+  have : (curve u).IsElliptic := by
+    refine (isElliptic_curve_iff u).2 ⟨fun h2 ↦ h ?_, ?_, ?_, ?_⟩
+    · have h1 : (-1 : F) = 1 := neg_eq_of_add_eq_zero_left (one_add_one_eq_two.trans h2)
+      rw [show (-1 : Fˣ) = 1 from Units.ext h1, ofUnit_one, zero_mul]
+    · rintro rfl
+      exact h (by rw [show c = 1 from Units.ext (by simpa using hc), ofUnit_one, mul_zero])
+    · rintro rfl
+      exact h (ofUnit_mul_ofUnit_of_add_eq_one (by rw [hc]; simp))
+    · rintro rfl
+      simp at hc
   -- the specializations at `(0, 0)` and `(-u², 0)` agree on constants, but not on the candidate
   rintro ⟨x, hx⟩
   obtain ⟨t₀, ht₀0, ht₀⟩ :=

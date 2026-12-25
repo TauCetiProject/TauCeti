@@ -7,8 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.FreyCurve.Symbol.Divisor
 public import TauCeti.FieldTheory.FunctionField.SymbolCandidate.Certificate
--- Proof-only: the tame value at the origin follows from the others.
-import TauCeti.FieldTheory.FunctionField.SymbolCandidate.Reciprocity
 
 /-!
 # A certificate for `{v, w} + {-1, h}` on `y² = x (x + 1) (x + u²)`
@@ -21,8 +19,7 @@ Away from the eight points `O`, `(0, 0)`, `(-1, 0)`, `(-u², 0)`, `(u, ±(u² + 
 `{v, w}` are `-1, 1, -1, 1, 1, -1, 1, -1`, and those of `{-1, h}`, that is `(-1) ^ ord h`,
 are the same. Since the divisors of `v` and `w` have no point in common, the tame value of
 `{v, w}` is a power of the value of whichever function has order zero: `w = 1` at `(0, 0)` and
-`(-u², 0)`, `w = -1` at `(-1, 0)`, and `v = ±1` at the four points of `(w)`. The value at `O`
-follows from the other seven by Weil reciprocity.
+`(-u², 0)`, `w = -1` at `(-1, 0)` and at `O`, and `v = ±1` at the four points of `(w)`.
 
 ## Main definitions
 
@@ -67,6 +64,13 @@ theorem tame_candidate (P : Place F (curve u).FunctionField) :
       P.tameValue (freyV u) (freyW u) * (-1) ^ P.ord (freyH u : (curve u).FunctionField) := by
   rw [candidate, SymbolCandidate.tame_add, SymbolCandidate.tame_single,
     SymbolCandidate.tame_single, zpow_one, zpow_one, Place.tameValue_neg_one_left]
+
+/-- The tame value of `{v, w}` at the origin is `-1`, whether or not the curve is elliptic. -/
+@[simp]
+theorem tameValue_infinity : (Place.infinity (curve u)).tameValue (freyV u) (freyW u) = -1 := by
+  rw [Place.tameValue_of_valuation_sub_algebraMap_lt_one_right _ _ (-1)
+    (by simpa using valuation_infinity_freyW_add_one_lt_one u), ord_infinity_freyV]
+  simp
 
 variable [(curve u).IsElliptic]
 
@@ -118,15 +122,21 @@ private theorem tameValue_of_freyW_eq_one {a : F} (ha₀ : (curve u).Nonsingular
     (by simpa using valuation_freyW_sub_one_lt_one u ha₀ ha)]
   simp
 
-/-- Where `v` has a value `c ≠ 0`, the tame value of `{v, w}` is `c ^ ord w`. -/
+/-- Where `x + u² = c y` with `c ≠ 0`, the tame value of `{v, w}` is `c ^ ord w`: either `v` has the
+value `c`, or the point is `(-u², 0)`, where `w = 1`. -/
 private theorem tameValue_of_freyV_eq {P : (curve u).Point} {a b : F}
-    {hab : (curve u).Nonsingular a b} (hP : P = .some a b hab) (hb : b ≠ 0) (c : Fˣ)
+    {hab : (curve u).Nonsingular a b} (hP : P = .some a b hab) (c : Fˣ)
     (hc : a + u ^ 2 = c * b) :
     ((curve u).pointEquivDegreeOnePlace P).val.tameValue (freyV u) (freyW u) =
       Units.map
           (algebraMap F ((curve u).pointEquivDegreeOnePlace P).val.ResidueField : F →* _) c ^
         ((curve u).pointEquivDegreeOnePlace P).val.ord (freyW u : (curve u).FunctionField) := by
   subst hP
+  rcases eq_or_ne b 0 with rfl | hb
+  · have hu := parameter_ne u
+    have ha : a ≠ -1 := by grind
+    rw [tameValue_of_freyW_eq_one u hab ha, Place.ord_eq_zero_of_valuation_sub_algebraMap_lt_one _ 1
+      (by simpa using valuation_freyW_sub_one_lt_one u hab ha), zpow_zero]
   exact Place.tameValue_of_valuation_sub_algebraMap_lt_one_left _ c
     ((div_eq_iff hb).2 hc ▸ valuation_freyV_sub_lt_one u hab hb) _
 
@@ -162,16 +172,14 @@ theorem tameValue_pointNegOne :
 @[simp]
 theorem tameValue_pointU :
     ((curve u).pointEquivDegreeOnePlace (pointU u)).val.tameValue (freyV u) (freyW u) = 1 := by
-  have hb : u ^ 2 + u ≠ 0 := by have := parameter_ne u; grind
-  rw [tameValue_of_freyV_eq u (pointU_eq_some u) hb 1 (by rw [Units.val_one]; ring)]
+  rw [tameValue_of_freyV_eq u (pointU_eq_some u) 1 (by rw [Units.val_one]; ring)]
   simp
 
 /-- The tame value of `{v, w}` at `(-u, u² - u)` is `1`. -/
 @[simp]
 theorem tameValue_pointNegU :
     ((curve u).pointEquivDegreeOnePlace (pointNegU u)).val.tameValue (freyV u) (freyW u) = 1 := by
-  have hb : u ^ 2 - u ≠ 0 := by have := parameter_ne u; grind
-  rw [tameValue_of_freyV_eq u (pointNegU_eq_some u) hb 1 (by rw [Units.val_one]; ring)]
+  rw [tameValue_of_freyV_eq u (pointNegU_eq_some u) 1 (by rw [Units.val_one]; ring)]
   simp
 
 /-- The tame value of `{v, w}` at `(u, -(u² + u))` is `-1`. -/
@@ -181,8 +189,7 @@ theorem tameValue_neg_pointU :
   classical
   have hne := nodup_eightPoints u
   have hw := ord_freyW u (-pointU u)
-  have hb : -(u ^ 2 + u) ≠ 0 := by have := parameter_ne u; grind
-  rw [tameValue_of_freyV_eq u (neg_pointU_eq_some u) hb (-1)
+  rw [tameValue_of_freyV_eq u (neg_pointU_eq_some u) (-1)
       (by rw [Units.val_neg, Units.val_one]; ring),
     show Place.ord _ (freyW u : (curve u).FunctionField) = -1 by grind]
   simp
@@ -194,8 +201,7 @@ theorem tameValue_neg_pointNegU :
   classical
   have hne := nodup_eightPoints u
   have hw := ord_freyW u (-pointNegU u)
-  have hb : -(u ^ 2 - u) ≠ 0 := by have := parameter_ne u; grind
-  rw [tameValue_of_freyV_eq u (neg_pointNegU_eq_some u) hb (-1)
+  rw [tameValue_of_freyV_eq u (neg_pointNegU_eq_some u) (-1)
       (by rw [Units.val_neg, Units.val_one]; ring),
     show Place.ord _ (freyW u : (curve u).FunctionField) = 1 by grind]
   simp
@@ -245,41 +251,24 @@ private theorem ord_eq_zero_of_mem_support {Q : Place F (curve u).FunctionField}
 theorem tame_candidate_eq_one (Q : Place F (curve u).FunctionField) :
     SymbolCandidate.tame Q (candidate u) = 1 := by
   classical
-  -- by reciprocity, the origin may be left out
-  have key (Q : Place F (curve u).FunctionField) (hQ : Q ≠ Place.infinity (curve u)) :
-      SymbolCandidate.tame Q (candidate u) = 1 := by
-    by_cases h : ∀ P ∈ points u, Q ≠ ((curve u).pointEquivDegreeOnePlace P).val
-    · exact SymbolCandidate.tame_of_forall_ord_eq_zero Q (ord_eq_zero_of_mem_support u h)
-    push Not at h
-    obtain ⟨P, hP, rfl⟩ := h
-    have hne := nodup_eightPoints u
-    have hh := ord_freyH u P
-    rw [tame_candidate]
-    obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl := (mem_points_iff u).1 hP
-    · rw [Point.zero_def] at hQ
-      exact absurd (coe_pointEquivDegreeOnePlace_zero _) hQ
-    · rw [show Place.ord _ (freyH u : (curve u).FunctionField) = 0 by grind]; simp
-    · rw [show Place.ord _ (freyH u : (curve u).FunctionField) = 1 by grind]; simp
-    · rw [show Place.ord _ (freyH u : (curve u).FunctionField) = 0 by grind]; simp
-    · rw [show Place.ord _ (freyH u : (curve u).FunctionField) = 0 by grind]; simp
-    · rw [show Place.ord _ (freyH u : (curve u).FunctionField) = 1 by grind]; simp
-    · rw [show Place.ord _ (freyH u : (curve u).FunctionField) = 0 by grind]; simp
-    · rw [show Place.ord _ (freyH u : (curve u).FunctionField) = -1 by grind]; simp
-  by_cases hQ : Q = Place.infinity (curve u)
-  · exact hQ ▸ SymbolCandidate.tame_eq_one_of_forall_ne (isFunctionField _) _
-      Place.degree_infinity key
-  · exact key Q hQ
-
-/-- The tame value of `{v, w}` at the origin is `-1`. -/
-@[simp]
-theorem tameValue_infinity : (Place.infinity (curve u)).tameValue (freyV u) (freyW u) = -1 := by
-  classical
+  by_cases h : ∀ P ∈ points u, Q ≠ ((curve u).pointEquivDegreeOnePlace P).val
+  · exact SymbolCandidate.tame_of_forall_ord_eq_zero Q (ord_eq_zero_of_mem_support u h)
+  push Not at h
+  obtain ⟨P, hP, rfl⟩ := h
   have hne := nodup_eightPoints u
-  have hh := ord_freyH u 0
-  have := tame_candidate_eq_one u ((curve u).pointEquivDegreeOnePlace 0).val
-  rw [tame_candidate, show Place.ord _ (freyH u : (curve u).FunctionField) = -1 by grind] at this
-  rw [← coe_pointEquivDegreeOnePlace_zero, ← Point.zero_def]
-  simpa [neg_eq_iff_eq_neg] using this
+  have hh := ord_freyH u P
+  rw [tame_candidate]
+  obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl := (mem_points_iff u).1 hP
+  · rw [show Place.ord _ (freyH u : (curve u).FunctionField) = -1 by grind, Point.zero_def,
+      coe_pointEquivDegreeOnePlace_zero]
+    simp
+  · rw [show Place.ord _ (freyH u : (curve u).FunctionField) = 0 by grind]; simp
+  · rw [show Place.ord _ (freyH u : (curve u).FunctionField) = 1 by grind]; simp
+  · rw [show Place.ord _ (freyH u : (curve u).FunctionField) = 0 by grind]; simp
+  · rw [show Place.ord _ (freyH u : (curve u).FunctionField) = 0 by grind]; simp
+  · rw [show Place.ord _ (freyH u : (curve u).FunctionField) = 1 by grind]; simp
+  · rw [show Place.ord _ (freyH u : (curve u).FunctionField) = 0 by grind]; simp
+  · rw [show Place.ord _ (freyH u : (curve u).FunctionField) = -1 by grind]; simp
 
 /-- **A certificate for `{v, w} + {-1, h}`**, supported on the eight points. -/
 noncomputable def certificate : SymbolCertificate F (candidate u) where

@@ -60,15 +60,12 @@ theorem principal_eq_of_eq_genericX_sub_algebraMap {x y : F} (h : W.Nonsingular 
     Divisor.coeff_principal, hz, WeilDivisor.coeff_sub, WeilDivisor.coeff_add,
     WeilDivisor.coeff_zsmul]
   rcases Q.eq_infinity_or_existsUnique_eq_ofPrime with rfl | ⟨q, rfl, -⟩
-  · have hv : W.infinityPlace (algebraMap F W.FunctionField x) ≤ 1 := by simp
-    rw [WeilDivisor.coeff_ofPoint_self,
+  · rw [WeilDivisor.coeff_ofPoint_self,
       WeilDivisor.coeff_ofPoint_of_ne (Place.infinity_ne_ofPrime _),
       WeilDivisor.coeff_ofPoint_of_ne (Place.infinity_ne_ofPrime _),
       Place.ord_eq_iff_valuation_eq_exp_neg _ (sub_ne_zero.2 (W.genericX_ne_algebraMap x)),
-      Place.valuation_infinity, Valuation.map_sub_eq_of_lt_left, infinityPlace_genericX]
-    · norm_num
-    · rw [infinityPlace_genericX]
-      exact hv.trans_lt (by decide)
+      Place.valuation_infinity, infinityPlace_genericX_sub_algebraMap]
+    norm_num
   · -- the ideal of `x - x₀` is the product of the ideals of `P` and `-P`
     rw [WeilDivisor.coeff_ofPoint_of_ne (Place.infinity_ne_ofPrime _).symm, ← algebraMap_XClass,
       Place.ord_ofPrime_algebraMap, ← CoordinateRing.XIdeal, ← CoordinateRing.XYIdeal_neg_mul h,
@@ -112,11 +109,8 @@ theorem principal_eq_of_eq_genericY_sub_line [DecidableEq F] {x₁ y₁ x₂ y�
         W.infinityPlace W.genericY := by
       rw [infinityPlace_genericY]
       refine W.infinityPlace.map_add_lt ?_ ((hc _).trans_lt h3)
-      rw [map_mul]
-      refine (mul_le_of_le_one_left' (hc ℓ)).trans_lt (W.infinityPlace.map_sub_lt ?_
-        ((hc _).trans_lt h3))
-      rw [infinityPlace_genericX]
-      decide
+      rw [map_mul, infinityPlace_genericX_sub_algebraMap]
+      exact (mul_le_of_le_one_left' (hc ℓ)).trans_lt (by decide)
     rw [WeilDivisor.coeff_ofPoint_self,
       WeilDivisor.coeff_ofPoint_of_ne (Place.infinity_ne_ofPrime _),
       WeilDivisor.coeff_ofPoint_of_ne (Place.infinity_ne_ofPrime _),

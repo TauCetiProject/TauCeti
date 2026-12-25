@@ -54,6 +54,9 @@ its numerator and its denominator.
 * `TauCeti.FreySymbol.valuation_freyW_sub_one_lt_one`,
   `TauCeti.FreySymbol.valuation_pointNegOne_freyW_add_one_lt_one`: `w(a, 0) = 1` for `a ≠ -1`, and
   `w(-1, 0) = -1`.
+* `TauCeti.FreySymbol.ord_infinity_freyV`,
+  `TauCeti.FreySymbol.valuation_infinity_freyW_add_one_lt_one`: at the origin `O`, whether or not
+  the curve is elliptic, `v` has a simple zero and `w` takes the value `-1`.
 * `TauCeti.FreySymbol.map_freyV`, `TauCeti.FreySymbol.map_freyW`, `TauCeti.FreySymbol.map_freyH`: an
   extension of the base field carries the three functions to the same expressions.
 
@@ -158,6 +161,34 @@ theorem coe_freyW_eq_div : (freyW u : (curve u).FunctionField) =
     field_simp
     linear_combination -genericY_sq_curve u
   rw [hxv, coe_freyW, sub_div' hx, add_div' _ _ _ hx, div_div_div_cancel_right₀ hx]
+
+/-- The function `x + c` has a double pole at the origin. -/
+private theorem infinityPlace_X_add (c : F) :
+    (curve u).infinityPlace ((curve u).genericX + algebraMap F _ c) = WithZero.exp 2 := by
+  rw [← infinityPlace_genericX_sub_algebraMap (curve u) (-c), map_neg, sub_neg_eq_add]
+
+/-- The function `v` has a simple zero at the origin. -/
+@[simp]
+theorem ord_infinity_freyV :
+    (Place.infinity (curve u)).ord (freyV u : (curve u).FunctionField) = 1 := by
+  rw [Place.ord_eq_iff_valuation_eq_exp_neg _ (freyV u).ne_zero, Place.valuation_infinity,
+    coe_freyV, map_div₀, infinityPlace_X_add, infinityPlace_genericY, ← WithZero.exp_sub]
+  norm_num
+
+/-- `w = -1` at the origin. -/
+theorem valuation_infinity_freyW_add_one_lt_one :
+    (Place.infinity (curve u)).valuation ((freyW u : (curve u).FunctionField) + 1) < 1 := by
+  have hx (c : F) : (curve u).infinityPlace (algebraMap F _ c * (genericX _ + 1)) <
+      (curve u).infinityPlace (genericY _) := by
+    rw [map_mul, ← map_one (algebraMap F (curve u).FunctionField), infinityPlace_X_add,
+      infinityPlace_genericY]
+    exact (mul_le_of_le_one_left' (Valuation.IsTrivialOn.valuation_algebraMap_le_one _ c)).trans_lt
+      (by decide)
+  -- `w + 1 = 2 u (x + 1) / (u (x + 1) + y)`, and the pole of `y` dominates
+  rw [Place.valuation_infinity, coe_freyW,
+    div_add_one (left_ne_zero_of_mul (line_mul_line_ne_zero u)), sub_add_add_cancel, ← add_mul,
+    ← map_add, map_div₀, Valuation.map_add_eq_of_lt_right _ (hx u)]
+  exact (div_lt_one₀ (zero_le.trans_lt (hx 0))).2 (hx _)
 
 /-- **The curve `y² = x (x + 1) (x + u²)` is elliptic** exactly when the characteristic is not `2`
 and `u ≠ 0, 1, -1`. -/
