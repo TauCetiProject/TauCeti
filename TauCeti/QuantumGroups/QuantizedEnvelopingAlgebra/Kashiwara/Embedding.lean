@@ -35,6 +35,9 @@ which fixes every `θᵢ`.
 ## Main results
 
 * `TauCeti.CartanDatum.kashiwaraExponent_add`: `c(μ + ν) = c(μ) + c(ν) - (μ, ν)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEquiv_negativeHalf_of_mem_halfGradedPiece`,
+  `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEquiv_positiveHalf_of_mem_halfGradedPiece`: the
+  automorphism `Eᵢ ↦ Kᵢ⁻¹ Eᵢ`, `Fᵢ ↦ Fᵢ Kᵢ` on the homogeneous elements of the two halves.
 * `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEmbedding_of_mem_halfGradedPiece`: the degree
   formula.
 * `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEmbedding_injective`: `κ` is injective.
@@ -171,6 +174,68 @@ theorem kashiwaraEquiv_negativeHalf_of_mem_halfGradedPiece {ν : ι →₀ ℕ}
       k_add, simpleK_def, sub_eq_add_neg, zpow_add₀ hq]
     rw [mul_smul_comm, mul_assoc (f D q i), ← mul_assoc (k D q (D.simpleTorus i)), hk]
     simp only [smul_mul_assoc, mul_smul_comm, smul_smul, mul_assoc]
+
+/-- The automorphism `Eᵢ ↦ Kᵢ⁻¹ Eᵢ` multiplies `x⁺`, for `x` of degree `ν`, by
+`q^(-c(ν)) K_(-κν)` on the left. -/
+theorem kashiwaraEquiv_positiveHalf_of_mem_halfGradedPiece {ν : ι →₀ ℕ}
+    {x : Half (cartanBraiding D q) (cartanBraiding_symm D q)}
+    (hx : x ∈ halfGradedPiece _ (cartanBraiding_symm D q) ν) :
+    kashiwaraEquiv D q (positiveHalf D q x) =
+      q ^ (-D.kashiwaraExponent ν) • (k D q (-D.degreeTorus ν) * positiveHalf D q x) := by
+  -- The anti-automorphism `τ = reverse ∘ chevalleyInvolution` takes `x⁺` to some `y⁻` with `y` of
+  -- degree `ν`.
+  obtain ⟨y, hy, hxy⟩ : reverse D q (negativeHalf D q x) ∈
+      (halfGradedPiece _ (cartanBraiding_symm D q) ν).map (negativeHalf D q).toLinearMap := by
+    rw [← range_negativeHalf_inf_gradedPiece]
+    refine ⟨?_, reverse_mem_gradedPiece (negativeHalf_mem_gradedPiece hx)⟩
+    have h := (negativeHalf D q).mem_range_self x
+    rw [range_negativeHalf] at h
+    rw [SetLike.mem_coe, Subalgebra.mem_toSubmodule, range_negativeHalf]
+    refine reverse_mem_adjoin ?_ h
+    rintro _ ⟨i, rfl⟩
+    rw [reverse_f]
+    exact Algebra.subset_adjoin ⟨i, rfl⟩
+  rw [AlgHom.toLinearMap_apply] at hxy
+  have hΦ := kashiwaraEquiv_negativeHalf_of_mem_halfGradedPiece D hy
+  rcases eq_or_ne (q ^ D.kashiwaraExponent ν) 0 with h0 | h0
+  · rw [h0, zero_smul, map_eq_zero_iff _ (kashiwaraEquiv D q).injective, hxy,
+      map_eq_zero_iff _ (reverse D q).injective, ← chevalleyInvolution_positiveHalf,
+      map_eq_zero_iff _ (chevalleyInvolution D q).injective] at hΦ
+    rw [hΦ, map_zero, mul_zero, smul_zero]
+  -- Both sides have the same image under `Φ ∘ τ`, for `Φ = kashiwaraEquiv D q`.
+  apply (chevalleyInvolution D q).injective
+  apply (reverse D q).injective
+  apply (kashiwaraEquiv D q).injective
+  rw [kashiwaraEquiv_reverse_chevalleyInvolution_kashiwaraEquiv, map_smul, map_smul, map_smul,
+    map_mul, reverse_mul, chevalleyInvolution_k, reverse_k, neg_neg,
+    chevalleyInvolution_positiveHalf, ← hxy, map_mul, kashiwaraEquiv_k, hΦ]
+  rw [zpow_neg, smul_mul_assoc, inv_smul_smul₀ h0, mul_assoc, k_mul_k_neg, mul_one]
+
+omit [DecidableEq ι] in
+private theorem zpow_kashiwaraExponent_single (i : ι) (n : ℕ) :
+    q ^ D.kashiwaraExponent (Finsupp.single i n) =
+      (q ^ D.symmetrizer i) ^ (-((n : ℤ) * (n - 1))) := by
+  rw [D.kashiwaraExponent_single, ← zpow_natCast, ← zpow_mul, mul_neg]
+
+/-- For `Φ = kashiwaraEquiv D q`, `Φ(Fᵢ^(n)) = qᵢ^(-n(n - 1)) Fᵢ^(n) K_(n dᵢhᵢ)`. -/
+theorem kashiwaraEquiv_quantumDividedPower_f (i : ι) (n : ℕ) :
+    kashiwaraEquiv D q (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n) =
+      (q ^ D.symmetrizer i) ^ (-((n : ℤ) * (n - 1))) •
+        (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n * k D q (n • D.simpleTorus i)) := by
+  have h := kashiwaraEquiv_negativeHalf_of_mem_halfGradedPiece D (quantumDividedPower_mem_graded
+    (q ^ D.symmetrizer i) (halfGenerator_mem_halfGradedPiece _ (cartanBraiding_symm D q) i) n)
+  rwa [map_quantumDividedPower, negativeHalf_generator, Finsupp.smul_single_one,
+    D.degreeTorus_single, zpow_kashiwaraExponent_single] at h
+
+/-- For `Φ = kashiwaraEquiv D q`, `Φ(Eᵢ^(n)) = qᵢ^(n(n - 1)) K_(-n dᵢhᵢ) Eᵢ^(n)`. -/
+theorem kashiwaraEquiv_quantumDividedPower_e (i : ι) (n : ℕ) :
+    kashiwaraEquiv D q (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n) =
+      (q ^ D.symmetrizer i) ^ ((n : ℤ) * (n - 1)) • (k D q (-(n • D.simpleTorus i)) *
+        quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n) := by
+  have h := kashiwaraEquiv_positiveHalf_of_mem_halfGradedPiece D (quantumDividedPower_mem_graded
+    (q ^ D.symmetrizer i) (halfGenerator_mem_halfGradedPiece _ (cartanBraiding_symm D q) i) n)
+  rwa [map_quantumDividedPower, positiveHalf_generator, Finsupp.smul_single_one,
+    D.degreeTorus_single, zpow_neg, zpow_kashiwaraExponent_single, zpow_neg, inv_inv] at h
 
 /-- **Kashiwara's embedding** `κ : f → U`, the algebra map `θᵢ ↦ fᵢ = Fᵢ Kᵢ` on the half algebra
 of the bicharacter `q^(-(αᵢ, αⱼ))`. -/
