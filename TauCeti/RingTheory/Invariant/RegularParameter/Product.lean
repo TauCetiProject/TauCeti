@@ -234,12 +234,13 @@ theorem isRegularLocalRing_of_pi [∀ i, Finite (H i)]
   let K (i : ι) : Subgroup (H i) := (ρ.comp (MonoidHom.mulSingle H i)).ker
   let q : (∀ i, H i) →* ∀ i, H i ⧸ K i := MonoidHom.piMap fun i ↦ QuotientGroup.mk' (K i)
   have hq : Function.Surjective q := .piMap fun i ↦ QuotientGroup.mk'_surjective (K i)
-  have hq₁ (g : ∀ i, H i) : q g = 1 ↔ ∀ i, ρ (Pi.mulSingle i (g i)) = 1 :=
-    funext_iff.trans <| forall_congr' fun i ↦ QuotientGroup.eq_one_iff (N := K i) (g i)
+  have hq₁ (g : ∀ i, H i) : q g = 1 ↔ ∀ i, ρ (Pi.mulSingle i (g i)) = 1 := by
+    simp [q, K, funext_iff, MonoidHom.mem_ker]
   have hker : q.ker ≤ ρ.ker := fun g hg ↦ Subgroup.pi_mem_of_mulSingle_mem g ((hq₁ g).1 hg)
   let _ : MulSemiringAction (∀ i, H i ⧸ K i) A := .compHom A (q.liftOfSurjective hq ⟨ρ, hker⟩)
-  have hsmul (g : ∀ i, H i) (a : A) : q g • a = g • a := DFunLike.congr_fun
-    (q.liftOfRightInverse_comp_apply _ (Function.rightInverse_surjInv hq) ⟨ρ, hker⟩ g) a
+  have hsmul (g : ∀ i, H i) (a : A) : q g • a = g • a := by
+    rw [MulAction.compHom_smul_def, MonoidHom.liftOfRightInverse_comp_apply, RingAut.smul_def,
+      MulSemiringAction.toRingAut_apply, MulSemiringAction.toRingEquiv_apply_apply]
   have : SMulCommClass (∀ i, H i ⧸ K i) R A := ⟨hq.forall.2 fun g r a ↦ by
     simpa only [hsmul] using smul_comm g r a⟩
   have : Algebra.IsInvariant R A (∀ i, H i ⧸ K i) := ⟨fun a ha ↦
@@ -247,7 +248,10 @@ theorem isRegularLocalRing_of_pi [∀ i, Finite (H i)]
   -- It acts faithfully: if `g` acts trivially, then its component at `i` fixes all the `x j`.
   have : FaithfulSMul (∀ i, H i ⧸ K i) A := by
     refine (faithfulSMul_iff (G := ∀ i, H i ⧸ K i)).2 <| hq.forall.2 fun g hg ↦ (hq₁ g).2 fun i ↦
-      RingEquiv.ext <| smul_eq_self_of_span_range_eq_maximalIdeal hx (hG _) fun j ↦ ?_
+      RingEquiv.ext fun a ↦ ?_
+    rw [MulSemiringAction.toRingAut_apply, MulSemiringAction.toRingEquiv_apply_apply,
+      RingAut.one_apply]
+    refine smul_eq_self_of_span_range_eq_maximalIdeal hx (hG _) (fun j ↦ ?_) a
     obtain rfl | hj := eq_or_ne j i
     · rw [← Pi.smul_eq_mulSingle_smul fun i hi ↦ hfix i j hi.symm, ← hsmul, hg]
     · exact hfix i j hj _
