@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Preadditive.Yoneda.Limits
 public import TauCeti.Algebra.Homology.Ext.Basic
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Exactness of Hom under Ext vanishing
@@ -41,9 +42,8 @@ has no extensions from `T`. The maps are linear over the opposite endomorphism r
 theorem CategoryTheory.ShortComplex.ShortExact.map_preadditiveCoyonedaObj_of_subsingleton_ext
     {S : ShortComplex C} (hS : S.ShortExact) (h : Subsingleton (Ext.{w} T S.X₁ 1)) :
     (S.map (preadditiveCoyonedaObj T)).ShortExact := by
-  have := hS.mono_f
-  refine ShortComplex.ShortExact.mk'
-    (hS.exact.map_of_mono_of_preservesKernel (preadditiveCoyonedaObj T) this inferInstance)
-    (inferInstanceAs (Mono ((preadditiveCoyonedaObj T).map S.f)))
-    ((ModuleCat.epi_iff_surjective _).2 ?_)
-  exact fun f ↦ (hS.mk₀_comp_extClass_eq_zero_iff f).1 (h.elim _ 0)
+  have : Epi ((preadditiveCoyonedaObj T).map S.g) := by
+    -- The coyoneda map is postcomposition by definition, so surjectivity means lifting.
+    exact (ModuleCat.epi_iff_surjective _).2 fun f ↦
+      (hS.mk₀_comp_extClass_eq_zero_iff f).1 (h.elim _ 0)
+  exact hS.map_of_epi (preadditiveCoyonedaObj T)
