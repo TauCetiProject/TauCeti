@@ -19,8 +19,9 @@ factors these are again Vandermonde determinants.
 
 Scaling the rows and columns of the Vandermonde matrix with nodes `q ^ (-2 i)` gives the Gaussian
 matrix `(q ^ (i - j)²)`, which is therefore totally positive for `0 < q < 1`. As `q` tends to `0`
-these matrices tend to the identity, so multiplying by them approximates a matrix while making its
-minors positive.
+these matrices tend to the identity. Multiplying a totally nonnegative matrix by them on both sides
+therefore approximates it, and makes all minors of a given order positive as soon as the matrix has
+one nonzero minor of that order.
 
 ## Main results
 
@@ -69,11 +70,15 @@ theorem isTotallyPos_pow_natAbs_sub_sq {K : Type*} [Field K] [LinearOrder K] [Is
   convert (hV.diagonal_mul (d := fun i ↦ q ^ (i : ℕ) ^ 2) fun i ↦ pow_pos hq _).mul_diagonal
     (d := fun j ↦ q ^ (j : ℕ) ^ 2) fun j ↦ pow_pos hq _ using 1
   ext i j
-  have h : ((i : ℤ) - j).natAbs ^ 2 + 2 * i * j = (i : ℕ) ^ 2 + (j : ℕ) ^ 2 := by
+  have h : q ^ ((i : ℤ) - j).natAbs ^ 2 * q ^ (2 * (i : ℕ) * j) =
+      q ^ (i : ℕ) ^ 2 * q ^ (j : ℕ) ^ 2 := by
+    rw [← pow_add, ← pow_add]
+    congr 1
     zify
     rw [sq_abs]
     ring
-  rw [mul_diagonal, diagonal_mul, vandermonde_apply, of_apply, ← pow_mul, inv_pow,
-    mul_right_comm, ← pow_add, ← h, pow_add, mul_inv_cancel_right₀ (pow_ne_zero _ hq.ne')]
+  simp only [mul_diagonal, diagonal_mul, vandermonde_apply, of_apply, ← pow_mul, inv_pow]
+  field_simp
+  exact h
 
 end Matrix
