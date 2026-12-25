@@ -94,9 +94,8 @@ theorem map_stabilizer_of_isSchur (ρ : Lift ρbar A) (hρ : ρbar.IsSchur) (f :
     apply mem_principalUnitGroup_maximalIdeal_iff.mpr
     apply Units.ext
     simpa using congrArg Units.val (mem_principalUnitGroup_maximalIdeal_iff.mp hu)
-  have hv : GeneralLinearGroup.scalar n v ∈ A.strictKernel n := by
-    rw [mem_strictKernel_iff, ← map_augmentation_map f, hmap]
-    exact mem_strictKernel_iff.mp b.property
+  have hv : GeneralLinearGroup.scalar n v ∈ A.strictKernel n :=
+    (map_mem_strictKernel_iff f).mp (hmap ▸ b.property)
   refine ⟨⟨_, hv⟩, (ρ.mem_stabilizer_iff_of_isSchur hρ).mpr ⟨⟨v, hv₁⟩, rfl⟩, Subtype.ext ?_⟩
   rw [coe_strictKernelMap_apply]
   exact hmap
