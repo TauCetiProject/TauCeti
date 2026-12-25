@@ -101,35 +101,26 @@ theorem exists_isCompatible_refinement_of_locally_eq
       IsCompatible F W.opens (fun x ↦ F.map (homOfLE (hr x)).op (s (r x))) := by
   classical
   obtain ⟨V, hc, hf, hu⟩ := hU
-  choose r hr using hc.exists_mem
   let v (i : ι) := closure (V i : Set T)
-  have hfin : LocallyFinite v := hf.closure
   choose O hi hj hx he using fun (x : T) (i j : ι) (a : x ∈ v i) (b : x ∈ v j) ↦
     h i j x (hu i a) (hu j b)
-  -- A point needs only the finitely many comparisons between members that contain it.
-  have hN (x : T) : ∀ᶠ y in 𝓝 x, ∀ i (a : x ∈ v i) j (b : x ∈ v j), y ∈ O x i j a b := by
+  let N (x : T) : Set T := {y | ∀ i (a : x ∈ v i) j (b : x ∈ v j), y ∈ O x i j a b}
+  have hN (x : T) : N x ∈ 𝓝 x := by
     let I := {i // x ∈ v i}
-    have : Finite I := (hfin.point_finite x).to_subtype
+    have : Finite I := (hf.closure.point_finite x).to_subtype
     have hxy : ∀ᶠ y in 𝓝 x, ∀ i j : I, y ∈ O x i j i.property j.property :=
       Filter.eventually_all.2 fun i ↦ Filter.eventually_all.2 fun j ↦
         (O x i j i.property j.property).isOpen.eventually_mem (hx x i j i.property j.property)
+    change ∀ᶠ y in 𝓝 x, ∀ i (a : x ∈ v i) j (b : x ∈ v j), y ∈ O x i j a b
     exact hxy.mono fun _ hy i a j b ↦ hy ⟨i, a⟩ ⟨j, b⟩
-  -- Avoid all closed members missing the centre, so a meeting member contains the centre
-  -- in its closure.
-  choose D hd hdo hxd using fun x ↦ eventually_nhds_iff.1 <|
-    Filter.inter_mem ((V _).isOpen.mem_nhds (hr x)) (Filter.inter_mem (hN x)
-      (hfin.iInter_compl_mem_nhds (fun _ ↦ isClosed_closure) x))
-  let W : PointOpenCover T := ⟨fun x ↦ ⟨D x, hdo x⟩, hxd⟩
-  have hw (x : T) : W.opens x ≤ V (r x) := fun y hy ↦ (hd x y hy).1
-  refine ⟨W, r, fun x y hy ↦ hu _ (subset_closure (hw x hy)), fun x z ↦ ?_⟩
+  obtain ⟨W, r, hw, hm⟩ := PointOpenCover.exists_refinement_mem_closure_of_mem_of_mem V hc hf hN
+  refine ⟨W, r, fun x y hy ↦ hu _ (subset_closure ((hw x).1 hy)), fun x z ↦ ?_⟩
   by_cases e : ∃ y, y ∈ W.opens x ⊓ W.opens z
   · obtain ⟨y, hy, hz⟩ := e
-    have a : x ∈ v (r x) := subset_closure (hr x)
-    have b : x ∈ v (r z) := by
-      by_contra hn
-      exact Set.mem_iInter₂.1 (hd x y hy).2.2 _ hn (subset_closure (hw z hz))
+    have a : x ∈ v (r x) := subset_closure ((hw x).1 (W.mem_opens x))
+    have b : x ∈ v (r z) := hm x y z hy hz
     have hl : W.opens x ⊓ W.opens z ≤ O x (r x) (r z) a b :=
-      fun t ht ↦ (hd x t ht.1).2.1 _ a _ b
+      fun t ht ↦ (hw x).2 ht.1 (r x) a (r z) b
     exact (F.map_map_apply_eq_map_map_apply _ _ _ (homOfLE hl).op _).trans
       ((congrArg (F.map (homOfLE hl).op) (he x _ _ a b)).trans
         (F.map_map_apply_eq_map_map_apply _ _ _ _ _))
