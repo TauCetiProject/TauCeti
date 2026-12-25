@@ -54,7 +54,7 @@ word backwards, with the order of the letters reversed, exchanges the two
 * `TauCeti.maj_le_choose_two`, `TauCeti.maj_descentSet_le_choose_two`: the major index of a
   set of positions in `{0, …, n - 2}`, such as the descent set of a word of length `n`, is at most
   `C(n, 2)`. The comajor index of any set of positions is too (`Finset.comaj_le_choose_two`).
-* `TauCeti.sum_card_filter_lt_eq_comaj`: `comaj(D)` is the sum over the positions `i < n` of the
+* `Finset.sum_card_filter_lt_eq_comaj`: `comaj(D)` is the sum over the positions `i < n` of the
   number of elements of `D` below `i`.
 * `TauCeti.maj_add_comaj`: `maj(D) + comaj(D) = n |D|` for positions below `n`.
 * `TauCeti.maj_add_maj_sdiff`, `Finset.comaj_add_comaj_sdiff`: the major indices, and the comajor
@@ -245,7 +245,7 @@ theorem comaj_def (D : Finset ℕ) (n : ℕ) : comaj D n = ∑ i ∈ D, (n - 1 -
 /-- **The comajor index by double counting**: the numbers of positions of `D` before `i`, summed
 over the positions `i` of a word of length `n`, add up to `comaj D n`, since a position `k` lies
 before `n - 1 - k` others. -/
-theorem sum_card_filter_lt_eq_comaj (D : Finset ℕ) (n : ℕ) :
+theorem _root_.Finset.sum_card_filter_lt_eq_comaj (D : Finset ℕ) (n : ℕ) :
     ∑ i : Fin n, (D.filter (· < (i : ℕ))).card = comaj D n := by
   simp only [Finset.card_filter, comaj_def]
   rw [Finset.sum_comm]

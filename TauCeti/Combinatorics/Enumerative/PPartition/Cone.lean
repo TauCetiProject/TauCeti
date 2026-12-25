@@ -177,7 +177,7 @@ theorem sum_monotoneStrictAtEquiv_apply (a : Fin n → ℕ) :
     ∑ k, (monotoneStrictAtEquiv D a).val k = comaj D n + ∑ i : Fin n, (n - i) * a i := by
   simp only [monotoneStrictAtEquiv_apply, sum_add_distrib]
   congr 1
-  · exact sum_card_filter_lt_eq_comaj D n
+  · exact D.sum_card_filter_lt_eq_comaj n
   · rw [sum_comm' (s' := fun j => Ici j) (t' := univ) fun i j => by simp]
     simp [Fin.card_Ici]
 
