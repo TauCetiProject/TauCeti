@@ -148,7 +148,7 @@ theorem zpow_mem_picZero_iff {A : AbelianVariety K} {c : LineBundleClass A.toSch
   -- `[n]` is surjective, and by the theorem of the cube the `A`-point `[n] = 𝟙 ^ n` lies in the
   -- kernel `K(c)(A)` exactly when `𝟙` lies in `K(cⁿ)(A)`, which holds for `cⁿ ∈ Pic⁰(A)`.
   have := (isIsogeny_mulBy A hn).surjective
-  rw [MonoidHom.mem_ker, GroupScheme.mumfordClass_eq_one_iff_mem_pairingKernel_of_surjective
+  rw [MonoidHom.mem_ker, GroupScheme.mumfordClass_eq_one_iff_mem_pairingKernel_of_isDominant
     (Hom.toOverHom (mulBy A n)), ← Category.id_comp (Hom.toOverHom (mulBy A n)),
     comp_toOverHom_mulBy, LineBundleClass.zpow_mem_pairingKernel_iff_of_cubeClass_eq_one
       (LineBundleClass.cubeClass_eq_one c)]
