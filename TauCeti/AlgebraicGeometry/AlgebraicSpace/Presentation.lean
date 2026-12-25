@@ -100,8 +100,8 @@ theorem IsAlgebraicSpace.exists_presentation (hF : IsAlgebraicSpace F) :
   exact ⟨U, _, _, _, a, ha, EtaleEquivRel.of_etaleAtlas ha, spacePresentation hF.isSheaf ha,
     π_spacePresentation_hom hF.isSheaf ha⟩
 
-/-- **Algebraic spaces are the quotients of schemes by étale equivalence relations** (Stacks, Spaces,
-Lemma 65.9.1 (0262) and Theorem 65.10.5 (02WW)). -/
+/-- **Algebraic spaces are the quotients of schemes by étale equivalence relations** (Stacks,
+Spaces, Lemma 65.9.1 (0262) and Theorem 65.10.5 (02WW)). -/
 theorem isAlgebraicSpace_iff_exists_quotientSpace :
     IsAlgebraicSpace F ↔
       ∃ (U R : Scheme.{u}) (s t : R ⟶ U), EtaleEquivRel s t ∧ Nonempty (quotientSpace s t ≅ F) := by

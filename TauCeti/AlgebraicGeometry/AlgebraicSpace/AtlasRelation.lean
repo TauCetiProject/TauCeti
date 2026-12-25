@@ -36,11 +36,11 @@ Conversely, let `a : h_U ⟶ F` be fppf locally surjective with kernel pair `h_R
 étale atlas as soon as it is representable by schemes and `s` is étale.
 The base change of the diagonal of `F` along `h_{U × U} ⟶ F × F` is `(t, s) : R ⟶ U × U`, so for
 `x, y : h_T ⟶ F` the base change of the diagonal along `(x, y)` is a morphism of schemes over the
-members of an fppf covering of `T`, namely a base change of `(t, s)`. If `t` is locally of finite
-type, this morphism is a monomorphism locally of finite type, hence separated and locally
-quasi-finite, and such morphisms descend effectively along fppf coverings. So the diagonal of an
-fppf sheaf `F` is representable by schemes, `a` is representable, and if `s` is étale, then `F` is an
-algebraic space. This is the argument of Stacks, Spaces, Theorem 65.10.5 (02WW).
+members of an fppf covering of `T`, namely a base change of `(t, s)`. If `(t, s)` is locally of
+finite type, for instance if `s` or `t` is, this morphism is a monomorphism locally of finite type,
+hence separated and locally quasi-finite, and such morphisms descend effectively along fppf
+coverings. So the diagonal of an fppf sheaf `F` is representable by schemes, `a` is representable,
+and if `s` is étale, then `F` is an algebraic space (Stacks, Spaces, Theorem 65.10.5 (02WW)).
 
 ## Main results
 
@@ -54,8 +54,8 @@ algebraic space. This is the argument of Stacks, Spaces, Theorem 65.10.5 (02WW).
 * `TauCeti.AlgebraicGeometry.Spaces.exists_cover_isPullback_diag_prod_lift`: for an fppf locally
   surjective morphism `h_U ⟶ F` with kernel pair `h_R`, the diagonal of `F` is fppf locally a base
   change of `(t, s) : R ⟶ U × U`.
-* `TauCeti.AlgebraicGeometry.Spaces.exists_cover_isPullback_diag`: if moreover `t` is locally of
-  finite type, the diagonal of `F` is fppf locally representable by monomorphisms of schemes that
+* `TauCeti.AlgebraicGeometry.Spaces.exists_cover_isPullback_diag`: if moreover `(t, s)` is locally
+  of finite type, the diagonal of `F` is fppf locally representable by monomorphisms of schemes that
   are locally of finite type and locally quasi-finite.
 * `TauCeti.AlgebraicGeometry.Spaces.diag_locallyQuasiFinite_of_isKernelPair` and
   `TauCeti.AlgebraicGeometry.Spaces.RepresentableDiagonal.of_isKernelPair`: if moreover `F` is an
@@ -158,13 +158,13 @@ theorem exists_cover_isPullback_diag_prod_lift
   exact ⟨_, _, _, _, _, h₃ ▸ h₂, h₁⟩
 
 /-- **The diagonal is fppf locally representable.** Let `a : h_U ⟶ F` be an fppf locally surjective
-morphism of presheaves whose kernel pair is `h_R` for morphisms `s, t : R ⟶ U` with `t` locally of
-finite type. Then for `x, y : h_T ⟶ F` there is an fppf covering of `T` over whose members the base
-change of the diagonal of `F` along `(x, y)` is a morphism of schemes. This morphism is a
-monomorphism, in particular separated, and it is locally of finite type, hence locally
-quasi-finite. -/
+morphism of presheaves whose kernel pair is `h_R` for morphisms `s, t : R ⟶ U` such that
+`(t, s) : R ⟶ U × U` is locally of finite type, for instance if `t` is. Then for `x, y : h_T ⟶ F`
+there is an fppf covering of `T` over whose members the base change of the diagonal of `F` along
+`(x, y)` is a morphism of schemes. This morphism is a monomorphism, in particular separated, and it
+is locally of finite type, hence locally quasi-finite. -/
 theorem exists_cover_isPullback_diag [Presheaf.IsLocallySurjective Scheme.fppfTopology a]
-    [LocallyOfFiniteType t] (hk : IsKernelPair a (yoneda.map t) (yoneda.map s))
+    [LocallyOfFiniteType (prod.lift t s)] (hk : IsKernelPair a (yoneda.map t) (yoneda.map s))
     {T : Scheme.{u}} (x y : yoneda.obj T ⟶ F) :
     ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage T, ∀ i, ∃ (Z : Scheme.{u}) (p : Z ⟶ 𝒰.X i)
       (q : yoneda.obj Z ⟶ F),
@@ -173,23 +173,19 @@ theorem exists_cover_isPullback_diag [Presheaf.IsLocallySurjective Scheme.fppfTo
   obtain ⟨𝒰, h𝒰⟩ := exists_cover_isPullback_diag_prod_lift hk x y
   refine ⟨𝒰, fun i ↦ ?_⟩
   obtain ⟨Z, p, q, r, c, h, h'⟩ := h𝒰 i
-  -- `(t, s)` is locally of finite type because its composite with the first projection is `t`.
-  have : LocallyOfFiniteType (prod.lift t s ≫ prod.fst) := by
-    rw [prod.lift_fst]
-    infer_instance
-  have : LocallyOfFiniteType (prod.lift t s) := locallyOfFiniteType_of_comp _ prod.fst
-  have : LocallyOfFiniteType p := MorphismProperty.of_isPullback h' this
+  have : LocallyOfFiniteType p := MorphismProperty.of_isPullback h' ‹_›
   -- The base change of the diagonal is a monomorphism, hence locally quasi-finite.
   have : Mono p := yoneda.mono_of_mono_map h.mono_snd_of_mono
   exact ⟨Z, p, q, h, this, inferInstance, inferInstance⟩
 
 /-- **The diagonal of a quotient by a relation locally of finite type.** Let `F` be an fppf sheaf
 with an fppf locally surjective morphism `a : h_U ⟶ F` whose kernel pair is `h_R` for morphisms
-`s, t : R ⟶ U` with `t` locally of finite type. Then the diagonal of `F` is representable by
-monomorphisms of schemes that are locally of finite type, locally quasi-finite and separated.
-Neither `a` nor the diagonal is assumed to be representable. -/
+`s, t : R ⟶ U` such that `(t, s) : R ⟶ U × U` is locally of finite type, for instance if `t` is.
+Then the diagonal of `F` is representable by monomorphisms of schemes that are locally of finite
+type, locally quasi-finite and separated. Neither `a` nor the diagonal is assumed to be
+representable. -/
 theorem diag_locallyQuasiFinite_of_isKernelPair (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
-    [Presheaf.IsLocallySurjective Scheme.fppfTopology a] [LocallyOfFiniteType t]
+    [Presheaf.IsLocallySurjective Scheme.fppfTopology a] [LocallyOfFiniteType (prod.lift t s)]
     (hk : IsKernelPair a (yoneda.map t) (yoneda.map s)) :
     MorphismProperty.presheaf
       (@LocallyOfFiniteType ⊓ @LocallyQuasiFinite ⊓ @IsSeparated ⊓
@@ -209,11 +205,11 @@ theorem diag_locallyQuasiFinite_of_isKernelPair (hF : Presheaf.IsSheaf Scheme.fp
   exact ⟨hd.rep, fun _ _ g fst snd h ↦ ⟨hd.property g fst snd h, hm.property g fst snd h⟩⟩
 
 /-- **Representability of the diagonal of a quotient.** Let `F` be an fppf sheaf with an fppf
-locally surjective morphism `h_U ⟶ F` whose kernel pair is `h_R` for morphisms `s, t : R ⟶ U` with
-`t` locally of finite type, for instance étale. Then the diagonal of `F` is representable by
-schemes. -/
+locally surjective morphism `h_U ⟶ F` whose kernel pair is `h_R` for morphisms `s, t : R ⟶ U` such
+that `(t, s) : R ⟶ U × U` is locally of finite type, for instance if `t` is. Then the diagonal of
+`F` is representable by schemes. -/
 theorem RepresentableDiagonal.of_isKernelPair (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
-    [Presheaf.IsLocallySurjective Scheme.fppfTopology a] [LocallyOfFiniteType t]
+    [Presheaf.IsLocallySurjective Scheme.fppfTopology a] [LocallyOfFiniteType (prod.lift t s)]
     (hk : IsKernelPair a (yoneda.map t) (yoneda.map s)) : RepresentableDiagonal F :=
   representableDiagonal_iff_diag.2 (diag_locallyQuasiFinite_of_isKernelPair hF hk).rep
 
@@ -224,7 +220,12 @@ for morphisms `s, t : R ⟶ U` with `s` étale. Then `F` is an algebraic space. 
 theorem IsAlgebraicSpace.of_isKernelPair (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
     [Presheaf.IsLocallySurjective Scheme.fppfTopology a] [Etale s]
     (hk : IsKernelPair a (yoneda.map t) (yoneda.map s)) : IsAlgebraicSpace F :=
-  have hd := RepresentableDiagonal.of_isKernelPair hF hk.flip
+  -- `(t, s)` is locally of finite type because its composite with the second projection is `s`.
+  have : LocallyOfFiniteType (prod.lift t s ≫ prod.snd) := by
+    rw [prod.lift_snd]
+    infer_instance
+  have : LocallyOfFiniteType (prod.lift t s) := locallyOfFiniteType_of_comp _ prod.snd
+  have hd := RepresentableDiagonal.of_isKernelPair hF hk
   ⟨hF, hd, U, a, .of_isKernelPair hk (hd.relativelyRepresentable a)⟩
 
 end LocallySurjective

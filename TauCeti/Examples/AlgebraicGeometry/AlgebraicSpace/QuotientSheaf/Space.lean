@@ -18,7 +18,7 @@ The quotient sheaf of the kernel pair of an fppf covering of a scheme `X`, such 
 
 The other examples are étale equivalence relations, so that
 `TauCeti.AlgebraicGeometry.Spaces.etaleQuotientTheorem` applies: the kernel pair of an étale
-surjective morphism, the diagonal relation, and the relation `Δ ⊔ Γ` given by the diagonal and the
+morphism, the diagonal relation, and the relation `Δ ⊔ Γ` given by the diagonal and the
 graph of a fixed-point-free involution. A special case of the last is the quotient of the affine
 line by `x ∼ -x` for `x ≠ 0`, over a ring in which `2` is a unit.
 
@@ -43,9 +43,9 @@ theorem isAlgebraicSpace_kernelPair (q : U ⟶ X) [Flat q] [LocallyOfFinitePrese
   (IsAlgebraicSpace.yoneda_obj X).of_iso
     (TauCeti.CategoryTheory.quotientSheaf.yonedaIso (quotientSheaf.kernelPairIso q)).symm
 
-/-- For the kernel pair of an étale surjective morphism, the projection onto the quotient is an
-étale atlas. -/
-theorem etaleAtlas_π_kernelPair (q : U ⟶ X) [Etale q] [Surjective q] :
+/-- For the kernel pair of an étale morphism, surjective or not, the projection onto the quotient is
+an étale atlas. -/
+theorem etaleAtlas_π_kernelPair (q : U ⟶ X) [Etale q] :
     EtaleAtlas (quotientSpace.π (pullback.snd q q) (pullback.fst q q)) :=
   quotientSpace.etaleAtlas_π (.of_isKernelPair (IsPullback.of_hasPullback q q))
 

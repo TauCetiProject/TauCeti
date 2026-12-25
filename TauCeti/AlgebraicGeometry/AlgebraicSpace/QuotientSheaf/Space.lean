@@ -25,10 +25,11 @@ If `s, t` is an étale equivalence relation, then `U/R` is an algebraic space, t
 `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.of_isKernelPair` for the projection, whose proof
 descends the base changes of the diagonal and of the projection along fppf coverings.
 
-The diagonal of `U/R` is representable for every equivalence relation `s, t` with `t` locally of
-finite type, étale or not (`quotientSpace.representableDiagonal`). Its base change along
-`h_{U × U} ⟶ U/R × U/R` is the monomorphism `(t, s) : R ⟶ U × U`, so it is locally of finite type,
-locally quasi-finite and separated (`quotientSpace.diag_locallyQuasiFinite`).
+The diagonal of `U/R` is representable for every equivalence relation `s, t` such that
+`(t, s) : R ⟶ U × U` is locally of finite type (`quotientSpace.representableDiagonal`), whether or
+not `s` and `t` are étale. Its base change along `h_{U × U} ⟶ U/R × U/R` is `(t, s)`, a
+monomorphism, so it is locally of finite type, locally quasi-finite and separated
+(`quotientSpace.diag_locallyQuasiFinite`).
 
 ## Main definitions
 
@@ -39,7 +40,8 @@ locally quasi-finite and separated (`quotientSpace.diag_locallyQuasiFinite`).
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.Spaces.quotientSpace.representableDiagonal`: the diagonal of `U/R` is
-  representable by schemes, for an equivalence relation `s, t` with `t` locally of finite type.
+  representable by schemes, for an equivalence relation `s, t` with `(t, s) : R ⟶ U × U` locally of
+  finite type.
 * `TauCeti.AlgebraicGeometry.Spaces.etaleQuotientTheorem`: the quotient `U/R` by an étale
   equivalence relation is an algebraic space, with étale atlas `h_U ⟶ U/R`, whose kernel pair is
   `R`. The first two parts are also `quotientSpace.isAlgebraicSpace` and
@@ -86,11 +88,11 @@ section EquivalenceRelation
 
 variable {R U : Scheme.{u}} {s t : R ⟶ U}
 
-/-- For an equivalence relation `s, t : R ⟶ U` with `t` locally of finite type, for instance an étale
-equivalence relation, the diagonal of `U/R` is representable by monomorphisms of schemes that are
-locally of finite type, locally quasi-finite and separated. -/
+/-- For an equivalence relation `s, t : R ⟶ U` such that `(t, s) : R ⟶ U × U` is locally of finite
+type, for instance an étale equivalence relation, the diagonal of `U/R` is representable by
+monomorphisms of schemes that are locally of finite type, locally quasi-finite and separated. -/
 theorem quotientSpace.diag_locallyQuasiFinite (h : IsEquivalenceRelation t s)
-    [LocallyOfFiniteType t] :
+    [LocallyOfFiniteType (prod.lift t s)] :
     MorphismProperty.presheaf
       (@LocallyOfFiniteType ⊓ @LocallyQuasiFinite ⊓ @IsSeparated ⊓
         MorphismProperty.monomorphisms Scheme.{u})
@@ -99,9 +101,9 @@ theorem quotientSpace.diag_locallyQuasiFinite (h : IsEquivalenceRelation t s)
     (TauCeti.CategoryTheory.quotientSheaf.isKernelPair_yonedaπ h)
 
 /-- **The diagonal of `U/R` is representable by schemes**, for an equivalence relation
-`s, t : R ⟶ U` with `t` locally of finite type. -/
+`s, t : R ⟶ U` such that `(t, s) : R ⟶ U × U` is locally of finite type. -/
 theorem quotientSpace.representableDiagonal (h : IsEquivalenceRelation t s)
-    [LocallyOfFiniteType t] : RepresentableDiagonal (quotientSpace s t) :=
+    [LocallyOfFiniteType (prod.lift t s)] : RepresentableDiagonal (quotientSpace s t) :=
   representableDiagonal_iff_diag.2 (quotientSpace.diag_locallyQuasiFinite h).rep
 
 end EquivalenceRelation
