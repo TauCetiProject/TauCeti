@@ -35,8 +35,8 @@ Each item rests on an identity of natural numbers, proved in `TauCeti/Data/Nat`:
   `r.choose n * n !` is the falling factorial `r (r - 1) ⋯ (r - n + 1)`, close to `r ^ n`.
 * Products of arithmetic progressions are binomial coefficients modulo a large modulus: if
   `b * q ≡ a [MOD M]` then `∏_{k = 1}^{n} (a + b k) ≡ b ^ n * n ! * (q + n).choose n [MOD M]`
-  (`Nat.prod_range_add_mul_add_one_modEq`), and for `M = b (a + b n) ^ n + 1` the product is less
-  than `M`, so it is a remainder modulo `M`.
+  (`Nat.prod_range_add_mul_add_one_modEq`). If `0 < b` and `M = b (a + b n) ^ n + 1`, the product
+  is less than `M`, so it is a remainder modulo `M`. If `b = 0`, the product is `a ^ n`.
 
 The explicit bounds are chosen for these elementary proofs: `u = 2 ^ n + 1` and
 `r = (n + 1) ^ (n + 2)`, rather than Davis's `r > (2 n) ^ (n + 1)`.
@@ -108,8 +108,8 @@ theorem factorial_dioph (df : DiophFn f) : DiophFn fun v => (f v)! := by
 
 /-- **Products of arithmetic progressions are Diophantine.** For Diophantine functions `a`, `b`
 and `n`, the product `∏_{k = 1}^{n} (a + b k)` is a Diophantine function, with no condition on
-`b`. It is represented through `Nat.prod_range_add_mul_add_one_eq_mod` with the modulus
-`M = b (a + b n) ^ n + 1`. -/
+`b`. For `0 < b` it is the remainder given by `Nat.prod_range_add_mul_add_one_eq_mod` with modulus
+`M = b (a + b n) ^ n + 1`, and for `b = 0` it is `a ^ n`. -/
 theorem prod_range_add_mul_add_one_dioph (df : DiophFn f) (dg : DiophFn g) (dh : DiophFn h) :
     DiophFn fun v => ∏ k ∈ Finset.range (h v), (f v + g v * (k + 1)) :=
   -- Under the existential quantifier the coordinates are `[q, z, a, b, n]`.
