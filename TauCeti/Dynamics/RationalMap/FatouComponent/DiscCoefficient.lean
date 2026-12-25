@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Complex.Wirtinger.Weak
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.AbsMax
-import TauCeti.Analysis.Complex.Wirtinger.ConstantForcing
 import TauCeti.Analysis.Complex.Wirtinger.Weak.ClosedBall
 import TauCeti.Analysis.Complex.Wirtinger.Weyl
 import TauCeti.Analysis.Polynomial.Order

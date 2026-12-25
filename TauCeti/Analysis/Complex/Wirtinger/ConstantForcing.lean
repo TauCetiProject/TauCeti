@@ -44,8 +44,6 @@ bound confines all solutions of the intermediate equations to a fixed ball.
 ## Main results
 
 * `TauCeti.conjWirtingerDeriv_conj_sub_smul_apply_one`: `\bar∂ (conj (w - c) • b) = b`.
-* `TauCeti.conjWirtingerDeriv_conj_sub_pow_apply_one`: more generally for powers,
-  `\bar∂ conj (w - c)^(k+1) = (k + 1) conj (w - c)^k`.
 * `DifferentiableAt.sub_conj_sub_smul`: if `\bar∂u = b` at `z`, then
   `u w - conj (w - c) • b` is complex differentiable at `z`.
 * `TauCeti.harmonicOnNhd_of_conjWirtingerDeriv_apply_one_eq`: a solution of `\bar∂u = b` on an
@@ -92,23 +90,6 @@ theorem conjWirtingerDeriv_conj_sub_smul_apply_one (c : ℂ) (b : E) (z : ℂ) :
   simp only [ContinuousLinearMap.smulRight_apply, ContinuousLinearEquiv.coe_coe, conjCLE_apply,
     map_one, smul_eq_mul, mul_one, conj_I, smul_smul, mul_neg, I_mul_I, neg_neg, one_smul]
   module
-
-/-- The power `w ↦ conj (w - c) ^ (k + 1)` has conjugate Wirtinger derivative
-`(k + 1) conj (w - c) ^ k`: for `k = 0` this is the case `b = 1` of
-`TauCeti.conjWirtingerDeriv_conj_sub_smul_apply_one`. -/
-theorem conjWirtingerDeriv_conj_sub_pow_apply_one (c : ℂ) (k : ℕ) (z : ℂ) :
-    conjWirtingerDeriv (fun w : ℂ ↦ conj (w - c) ^ (k + 1)) z 1 =
-      ((k : ℂ) + 1) * conj (z - c) ^ k := by
-  have hd : DifferentiableAt ℝ (fun w : ℂ ↦ conj (w - c)) z :=
-    (conjCLE.differentiable.comp (differentiable_id.sub_const c)).differentiableAt
-  have hda : DifferentiableAt ℂ (fun w : ℂ ↦ w - c) z := differentiableAt_id.sub_const c
-  have hw : wirtingerDeriv (fun w : ℂ ↦ w - c) z 1 = 1 := by
-    rw [hda.wirtingerDeriv_eq_fderiv]
-    simp
-  rw [conjWirtingerDeriv_fun_pow hd]
-  simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
-  rw [conjWirtingerDeriv_conj_comp_apply, hw]
-  simp
 
 /-- If `u` is real differentiable at `z` with `\bar∂u(z) = b`, then removing the antiholomorphic
 affine part, `w ↦ u w - conj (w - c) • b` is complex differentiable at `z`. -/
