@@ -1,0 +1,194 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Matrix.Cartan.Closed.Conjugation
+public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
+import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
+import TauCeti.Geometry.Lie.Subgroup.Center
+
+/-!
+# Transport of reductive Cartan data by conjugation
+
+Conjugating a Cartan involution by `g` transports its compact subgroup by conjugation
+and its negative eigenspace by `Ad g`. The new datum uses the old matrix group with
+the covering pulled back along conjugation by `g⁻¹`. For a reductive Cartan datum the
+compatible form is unchanged by its invariance under the whole group.
+
+Conjugacy of involutions need not identify independently chosen models or forms.
+Nevertheless, conjugacy under the identity component forces equality of the split
+central parts of the two Cartan decompositions.
+
+See A. W. Knapp, *Lie Groups Beyond an Introduction*, second edition, Chapters VI §2
+and VII §2 for Cartan involutions and reductive groups.
+-/
+
+public section
+
+noncomputable section
+
+open scoped ContDiff Manifold
+
+attribute [local instance] ContMDiffMul.boundarylessManifold
+
+namespace TauCeti.Lie
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+
+namespace CartanInvolution
+
+variable (C : CartanInvolution I G)
+
+/-- Transport a Cartan involution and its chosen global model by conjugation by `g`. -/
+def conj (g : G) : CartanInvolution I G :=
+  have := topologicalGroup_of_lieGroup (G := G) I ∞
+  let e := ContinuousAut.conj g
+  { θ := (e.symm.trans C.θ).trans e
+    model := C.model.conj g
+    map_θ := by
+      intro x
+      simp only [FiniteCartanMatrixModel.conj_π_apply, ContinuousMulEquiv.trans_apply,
+        e, ContinuousAut.conj_apply, ContinuousAut.conj_symm_apply, mul_assoc,
+        inv_mul_cancel_left, inv_mul_cancel, mul_one]
+      exact C.map_θ _
+    θ_of_mem := by
+      intro x hx
+      rw [FiniteCartanMatrixModel.mem_conj_compactSubgroup] at hx
+      simp only [ContinuousMulEquiv.trans_apply, e, ContinuousAut.conj_symm_apply,
+        C.θ_of_mem _ hx, ContinuousAut.conj_apply]
+      group }
+
+@[simp]
+theorem conj_model (g : G) :
+    have := topologicalGroup_of_lieGroup (G := G) I ∞
+    (C.conj g).model = C.model.conj g :=
+  (rfl)
+
+@[simp]
+theorem conj_θ_apply (g x : G) :
+    (C.conj g).θ x = g * C.θ (g⁻¹ * x * g) * g⁻¹ := by
+  simp only [conj, ContinuousMulEquiv.trans_apply, ContinuousAut.conj_apply,
+    ContinuousAut.conj_symm_apply]
+
+@[simp]
+theorem conj_one : C.conj 1 = C := by
+  have := topologicalGroup_of_lieGroup (G := G) I ∞
+  apply ext
+  rw [conj_model, FiniteCartanMatrixModel.conj_one]
+
+/-- Conjugating twice transports the chosen cover by the product. -/
+theorem conj_conj (g h : G) : (C.conj h).conj g = C.conj (g * h) := by
+  have := topologicalGroup_of_lieGroup (G := G) I ∞
+  apply ext
+  rw [conj_model, conj_model, conj_model, FiniteCartanMatrixModel.conj_conj]
+
+/-- The compact subgroup of the transported datum is `g K g⁻¹`. -/
+@[simp]
+theorem conj_fixedSubgroup (g : G) :
+    (C.conj g).fixedSubgroup = C.fixedSubgroup.map (MulAut.conj g) := by
+  rw [fixedSubgroup_def, fixedSubgroup_def]
+  refine (TauCeti.map_fixedSubgroup_eq (MulAut.conj g) ?_).symm
+  ext x
+  simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, MulAut.conj_apply, conj_θ_apply]
+  group
+
+variable [FiniteDimensional ℝ E]
+
+/-- Conjugation of a Cartan involution differentiates to conjugation by `Ad g`. -/
+@[simp]
+theorem conj_differential (g : G) :
+    (C.conj g).differential = (Ad (I := I) g).conj C.differential := by
+  have := I.t2Space_of_lieGroup (G := G) ∞
+  refine LieEquiv.ext fun X ↦ ?_
+  rw [ContinuousMulEquiv.lieEquiv_apply]
+  refine ContinuousMonoidHom.lieMap_apply_eq_of_lieExp _
+    ((Ad (I := I) g).conj C.differential).toLinearEquiv.toLinearMap ?_ X
+  intro Y
+  obtain ⟨Z, rfl⟩ := EquivLike.surjective (Ad (I := I) g) Y
+  simp only [ContinuousMonoidHom.coe_ofClass, LinearEquiv.coe_toLinearMap,
+    LieEquiv.coe_toLinearEquiv,
+    LieEquiv.conj_apply, LieEquiv.symm_apply_apply, ← conj_lieExp, conj_θ_apply,
+    ← C.θ_lieExp]
+  group
+
+/-- Involutions conjugate by an element of the identity component have the same
+split central part. Only the involutions are compared, independently of their covers. -/
+theorem cartanP_inf_center_eq_of_conj [IsTopologicalGroup G] {C' : CartanInvolution I G}
+    {g : G} (hg : g ∈ Subgroup.connectedComponentOfOne G) (h : C'.θ = (C.conj g).θ) :
+    C'.differential.cartanP ⊓ (LieAlgebra.center ℝ (LeftInvariantDerivation I G)).toSubmodule =
+      C.differential.cartanP ⊓ (LieAlgebra.center ℝ (LeftInvariantDerivation I G)).toSubmodule := by
+  have := I.t2Space_of_lieGroup (G := G) ∞
+  have hd : C'.differential = (C.conj g).differential :=
+    congrArg (fun θ : G ≃ₜ* G ↦ θ.lieEquiv I I) h
+  rw [hd, conj_differential]
+  ext X
+  rw [Submodule.mem_inf, Submodule.mem_inf]
+  refine and_congr_left fun hX ↦ ?_
+  have hfix := Ad_apply_eq_self_of_mem_connectedComponentOfOne (I := I) hg (Y := X) hX
+  rw [LieEquiv.mem_cartanP, LieEquiv.mem_cartanP, LieEquiv.conj_apply,
+    (LieEquiv.symm_apply_eq _).2 hfix.symm, ← LieEquiv.eq_symm_apply, map_neg,
+    (LieEquiv.symm_apply_eq _).2 hfix.symm]
+
+end CartanInvolution
+
+namespace ReductiveCartanDatum
+
+variable [FiniteDimensional ℝ E] (D : ReductiveCartanDatum I G)
+
+/-- Transport the full reductive Cartan datum by conjugation. The pullback of the
+form by `Ad (g⁻¹)` is the original form, by `ReductiveCartanDatum.form_Ad`. -/
+def conj (g : G) : ReductiveCartanDatum I G where
+  toCartanInvolution := D.toCartanInvolution.conj g
+  form := D.form
+  isSymm_form := D.isSymm_form
+  form_Ad := D.form_Ad
+  form_differential X Y := by
+    obtain ⟨X, rfl⟩ := EquivLike.surjective (Ad (I := I) g) X
+    obtain ⟨Y, rfl⟩ := EquivLike.surjective (Ad (I := I) g) Y
+    simp [LieEquiv.conj_apply]
+  form_apply_self_neg_of_mem_fixedSubalgebra {X} hX h0 := by
+    obtain ⟨Y, rfl⟩ := EquivLike.surjective (Ad (I := I) g) X
+    rw [D.form_Ad]
+    apply D.form_apply_self_neg_of_mem_fixedSubalgebra _ (by simpa using h0)
+    simpa [LieHom.mem_fixedSubalgebra, LieEquiv.conj_apply] using hX
+  form_apply_self_pos_of_mem_cartanP {X} hX h0 := by
+    obtain ⟨Y, rfl⟩ := EquivLike.surjective (Ad (I := I) g) X
+    rw [D.form_Ad]
+    apply D.form_apply_self_pos_of_mem_cartanP _ (by simpa using h0)
+    rw [CartanInvolution.conj_differential, LieEquiv.mem_cartanP, LieEquiv.conj_apply,
+      LieEquiv.symm_apply_apply, ← map_neg] at hX
+    exact LieEquiv.mem_cartanP.mpr ((Ad (I := I) g).injective hX)
+
+@[simp]
+theorem conj_toCartanInvolution (g : G) :
+    (D.conj g).toCartanInvolution = D.toCartanInvolution.conj g :=
+  (rfl)
+
+@[simp]
+theorem conj_form (g : G) : (D.conj g).form = D.form :=
+  (rfl)
+
+@[simp]
+theorem conj_one : D.conj 1 = D := by
+  apply ext <;> simp
+
+/-- Two successive conjugations act by their product on the full datum. -/
+theorem conj_conj (g h : G) : (D.conj h).conj g = D.conj (g * h) := by
+  apply ext <;> simp [CartanInvolution.conj_conj]
+
+/-- The adjoint map identifies the inner products associated to the two data. -/
+@[simp high]
+theorem conj_innerForm_Ad (g : G) (X Y : LeftInvariantDerivation I G) :
+    (D.conj g).innerForm (Ad (I := I) g X) (Ad (I := I) g Y) = D.innerForm X Y := by
+  rw [innerForm_eq_twistedForm, innerForm_eq_twistedForm, conj_form, conj_toCartanInvolution,
+    CartanInvolution.conj_differential]
+  exact LieEquiv.twistedForm_map_map_of_intertwine _ (D.form_Ad g) (by simp) X Y
+
+end ReductiveCartanDatum
+
+end TauCeti.Lie
