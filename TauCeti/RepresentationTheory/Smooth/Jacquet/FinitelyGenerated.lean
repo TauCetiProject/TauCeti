@@ -47,13 +47,6 @@ universe w u v v'
 
 variable {A : Type u} [CommRing A] {M : Type v'} [Group M] [TopologicalSpace M]
 
-/-- The action of `M` on the Jacquet module is that of `P` on the coinvariants, through `φ`. -/
-private theorem jacquetFunctor_obj_obj_ρ {P : Type v} [Group P] [TopologicalSpace P]
-    [SeparatelyContinuousMul P] (N : Subgroup P) [N.Normal] (φ : M →ₜ* P) (V : SmoothRep.{w} A P) :
-    ((jacquetFunctor A N φ).obj V).obj.ρ = (V.obj.ρ.toCoinvariants N).comp (φ : M →* P) :=
-  MonoidHom.ext fun m ↦ Coinvariants.hom_ext <| LinearMap.ext fun v ↦
-    jacquetFunctor_obj_obj_ρ_apply_mk N φ V m v
-
 /-- **The Jacquet module of a finitely generated representation is finitely generated.** If
 `P = φ(M) N` and the smooth representation `V` is finitely generated over `A[P]`, then `V_N` is
 finitely generated over `A[M]`, by the classes of generators of `V`. -/

@@ -135,16 +135,20 @@ theorem jacquetFunctorTransIso_hom_app_hom_hom_apply_mk_mk (V : SmoothRep.{w} A 
     ((jacquetFunctorTransIso A hN hM).hom.app V).hom.hom (Coinvariants.mk
         (((jacquetFunctor A N φ ⋙ resFunctor A β).obj V).obj.ρ.comp N''.subtype)
         (Coinvariants.mk (V.obj.ρ.comp N.subtype) v)) =
-      Coinvariants.mk (((resFunctor A α).obj V).obj.ρ.comp N'.subtype) v :=
-  jacquetTransEquiv_mk_mk A (χ := χ) (ψ := ψ) hN V v
+      Coinvariants.mk (((resFunctor A α).obj V).obj.ρ.comp N'.subtype) v := by
+  simp only [jacquetFunctorTransIso, NatIso.ofComponents_hom_app]
+  exact (mkIso_hom_hom_hom_apply _ _ _).trans
+    (jacquetTransEquiv_mk_mk A (χ := χ) (ψ := ψ) hN V v)
 
 /-- The inverse of the transitivity isomorphism sends `[v]` to `[[v]]`. -/
 theorem jacquetFunctorTransIso_inv_app_hom_hom_apply_mk (V : SmoothRep.{w} A P) (v : V.obj) :
     ((jacquetFunctorTransIso A hN hM).inv.app V).hom.hom
         (Coinvariants.mk (((resFunctor A α).obj V).obj.ρ.comp N'.subtype) v) =
       Coinvariants.mk (((jacquetFunctor A N φ ⋙ resFunctor A β).obj V).obj.ρ.comp N''.subtype)
-        (Coinvariants.mk (V.obj.ρ.comp N.subtype) v) :=
-  (LinearEquiv.symm_apply_eq _).2 (jacquetTransEquiv_mk_mk A (χ := χ) (ψ := ψ) hN V v).symm
+        (Coinvariants.mk (V.obj.ρ.comp N.subtype) v) := by
+  simp only [jacquetFunctorTransIso, NatIso.ofComponents_inv_app]
+  exact (mkIso_inv_hom_hom_apply _ _ _).trans
+    ((LinearEquiv.symm_apply_eq _).2 (jacquetTransEquiv_mk_mk A (χ := χ) (ψ := ψ) hN V v).symm)
 
 end Hom
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.Basic
 import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import TauCeti.RepresentationTheory.Coinvariants
+import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 
 /-!
 # Examples of Jacquet modules
@@ -36,7 +37,6 @@ variable {A : Type u} [CommRing A] {P : Type v} [Group P] [TopologicalSpace P]
 example (V : SmoothRep.{w} A P) [V.obj.ρ.IsTrivial] :
     Function.Bijective (jacquetMk A N φ V).hom.hom := by
   refine ⟨(injective_iff_map_eq_zero _).2 fun v hv ↦ ?_, jacquetMk_surjective N φ V⟩
-  have : IsTrivial (V.obj.ρ.comp N.subtype) := ⟨fun n ↦ IsTrivial.out (ρ := V.obj.ρ) n⟩
   have h : Coinvariants.ker (V.obj.ρ.comp N.subtype) = ⊥ := coinvariantsKer_eq_bot
   exact (Submodule.mem_bot A).1 (h.le ((jacquetMk_eq_zero_iff N φ V v).1 hv))
 
