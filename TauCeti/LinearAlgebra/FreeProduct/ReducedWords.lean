@@ -58,8 +58,9 @@ property `LinearAlgebra.FreeProduct.lift`, and evaluates at the vacuum vector of
 * `LinearAlgebra.FreeProduct.equivReducedWords φ hφ` — the `R`-linear equivalence between
   `FreeProduct R A` and `⨁ w : ReducedWord I, WordTensor φ w`.
 
-The reduced-word API also includes involutive right steps (`ReducedWord.step`) and free
-reduction by cancellation of adjacent equal letters (`ReducedWord.reduce`).
+The reduced-word API also includes involutive right steps (`ReducedWord.step`), their mirror
+images on the left (`ReducedWord.prepend`), and free reduction by cancellation of adjacent equal
+letters (`ReducedWord.reduce`).
 
 ## Main results
 
@@ -283,6 +284,53 @@ theorem step_inj {j k : K} {w : ReducedWord K} : step j w = step k w ↔ j = k :
       rw [h] at h₁
       simp only [List.length_append, List.length_singleton] at h₁ h₂
       omega
+
+/-- Prepend the letter `k` to the reduced word `w`, cancelling it against the first letter of `w`
+when that letter is `k`. This is the mirror image of `ReducedWord.step k`, which acts on the last
+letter, and it is left multiplication by the generator `k` in the free product of copies of
+`ℤ/2ℤ` indexed by `K`. -/
+def prepend (k : K) (w : ReducedWord K) : ReducedWord K :=
+  (step k w.reverse).reverse
+
+/-- Prepending a letter is the step in that direction on the reversed word. -/
+@[simp]
+theorem reverse_prepend (k : K) (w : ReducedWord K) : (prepend k w).reverse = step k w.reverse :=
+  reverse_reverse _
+
+/-- Prepending the first letter deletes that letter. -/
+@[simp]
+theorem toList_prepend_of_head?_eq {k : K} {w : ReducedWord K} (h : w.toList.head? = some k) :
+    (prepend k w).toList = w.toList.tail := by
+  rw [prepend, toList_reverse,
+    toList_step_of_getLast?_eq (by rwa [toList_reverse, List.getLast?_reverse]),
+    List.dropLast_reverse, List.reverse_reverse]
+
+/-- Prepending a letter other than the first letter adds it at the front. -/
+@[simp]
+theorem toList_prepend_of_head?_ne {k : K} {w : ReducedWord K} (h : w.toList.head? ≠ some k) :
+    (prepend k w).toList = k :: w.toList := by
+  rw [prepend, toList_reverse,
+    toList_step_of_getLast?_ne (by rwa [toList_reverse, List.getLast?_reverse]),
+    List.reverse_append, toList_reverse, List.reverse_reverse, List.reverse_singleton,
+    List.singleton_append]
+
+/-- Prepending a letter other than the first letter is `ReducedWord.cons`. -/
+theorem prepend_eq_cons {k : K} {w : ReducedWord K} (h : w.toList.head? ≠ some k) :
+    prepend k w = w.cons h :=
+  ReducedWord.ext (toList_prepend_of_head?_ne h)
+
+/-- Prepending the same letter twice cancels. -/
+@[simp]
+theorem prepend_prepend (k : K) (w : ReducedWord K) : prepend k (prepend k w) = w := by
+  simp [prepend]
+
+/-- Prepending a letter is an involution on reduced words. -/
+theorem prepend_involutive (k : K) : Function.Involutive (prepend k) :=
+  prepend_prepend k
+
+/-- Prepending distinct letters to the same reduced word gives distinct words. -/
+theorem prepend_left_injective (w : ReducedWord K) : Function.Injective fun k ↦ prepend k w :=
+  fun _ _ h ↦ step_inj.1 (reverse_injective h)
 
 /-- Free reduction of a word: perform its steps in reading order, starting from the empty word.
 Adjacent equal letters cancel. -/

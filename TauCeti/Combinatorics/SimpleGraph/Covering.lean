@@ -52,13 +52,15 @@ connected graph is an isomorphism.
 * `SimpleGraph.Hom.IsCovering.comp`: coverings compose.
 * `SimpleGraph.Hom.surjective_of_surjOn_neighborSet`: a homomorphism from a nonempty graph to a
   preconnected graph that maps neighbourhoods onto neighbourhoods is surjective.
+* `SimpleGraph.Walk.isChain_ne_edges_map`: a homomorphism that is injective on neighbourhoods
+  maps walks without backtracking to walks without backtracking.
 * `SimpleGraph.Hom.injective_of_injOn_neighborSet`: a homomorphism from a preconnected graph to an
   acyclic graph that is injective on neighbourhoods is injective.
 * `SimpleGraph.Hom.IsCovering.isoOfInjective`: an injective covering is an isomorphism.
 * `SimpleGraph.Iso.isCovering_toHom`: graph isomorphisms are coverings.
 
 The definition and the results other than the divisibility, the surjectivity and injectivity
-criteria and the last two are adapted from
+criteria, the walk lemma between them and the last two are adapted from
 `ASGT/ExpanderGraphs/Lifts.lean` (`IsCovering`, `IsCovering.adjMatrix_mulVec_comp`,
 `IsCovering.comp` and `IsCovering.exists_card_fiber_eq`) of the project `lean-ASGT`
 (https://github.com/bjbraams/lean-ASGT).
@@ -233,7 +235,7 @@ theorem exists_card_fiber_eq (hf : f.IsCovering) (hH : H.Preconnected) :
 noncomputable def isoOfInjective (hf : f.IsCovering) (hinj : Function.Injective f) : G ≃g H :=
   RelIso.ofSurjective
     ⟨⟨f, hinj⟩, fun {a b} ↦ ⟨fun h ↦ by
-      obtain ⟨b', hb', hfb'⟩ := (hf.2 a).surjOn (show f b ∈ H.neighborSet (f a) from h)
+      obtain ⟨b', hb', hfb'⟩ := hf.exists_adj_of_adj h rfl
       exact hinj hfb' ▸ hb', f.map_adj⟩⟩ hf.1
 
 /-- The isomorphism given by an injective covering is the covering itself. -/
@@ -262,18 +264,22 @@ theorem surjective_of_surjOn_neighborSet [Nonempty V] (f : G →g H) (hH : H.Pre
 
 /-- A homomorphism that is injective on every neighbourhood maps a walk whose consecutive edges
 are distinct to a walk whose consecutive edges are distinct. -/
-private theorem isChain_edges_map (f : G →g H) (hf : ∀ x, Set.InjOn f (G.neighborSet x)) :
-    ∀ {u v : V} (p : G.Walk u v), p.edges.IsChain (· ≠ ·) → (p.map f).edges.IsChain (· ≠ ·)
-  | _, _, .nil, _ => by simp
-  | _, _, .cons _ .nil, _ => by simp
-  | _, _, .cons h (.cons h' p), hp => by
-    rw [Walk.edges_cons, Walk.edges_cons, List.isChain_cons_cons] at hp
-    rw [Walk.map_cons, Walk.map_cons, Walk.edges_cons, Walk.edges_cons, List.isChain_cons_cons]
-    refine ⟨fun heq ↦ hp.1 ?_, by simpa using isChain_edges_map f hf (.cons h' p) hp.2⟩
-    have hne : f _ ≠ f _ := (f.map_adj h).ne
-    have hfuw := (Sym2.eq_iff.mp heq).resolve_left fun h ↦ hne h.1
-    rw [hf _ (G.mem_neighborSet _ _ |>.2 h.symm) (G.mem_neighborSet _ _ |>.2 h') hfuw.1,
-      Sym2.eq_swap]
+theorem _root_.SimpleGraph.Walk.isChain_ne_edges_map {f : G →g H}
+    (hf : ∀ x, Set.InjOn f (G.neighborSet x)) {u v : V} {p : G.Walk u v}
+    (hp : p.edges.IsChain (· ≠ ·)) : (p.map f).edges.IsChain (· ≠ ·) := by
+  induction p with
+  | nil => simp
+  | cons h p ih =>
+    cases p with
+    | nil => simp
+    | cons h' p =>
+      rw [Walk.edges_cons, Walk.edges_cons, List.isChain_cons_cons] at hp
+      rw [Walk.map_cons, Walk.map_cons, Walk.edges_cons, Walk.edges_cons, List.isChain_cons_cons]
+      refine ⟨fun heq ↦ hp.1 ?_, by simpa using ih hp.2⟩
+      have hne : f _ ≠ f _ := (f.map_adj h).ne
+      have hfuw := (Sym2.eq_iff.mp heq).resolve_left fun h ↦ hne h.1
+      rw [hf _ (G.mem_neighborSet _ _ |>.2 h.symm) (G.mem_neighborSet _ _ |>.2 h') hfuw.1,
+        Sym2.eq_swap]
 
 /-- A homomorphism from a preconnected graph to an acyclic graph that is injective on the
 neighbourhood of every vertex is injective. In particular a covering of an acyclic graph by a
@@ -285,7 +291,7 @@ theorem injective_of_injOn_neighborSet (f : G →g H) (hG : G.Preconnected) (hH 
   intro a b hab
   obtain ⟨p, hp⟩ := (hG a b).some.toPath
   -- The image of a path has no backtracking, so it is a path in the acyclic graph `H`.
-  have hq : (p.map f).IsPath := (hH.isPath_iff_isChain _).2 <| isChain_edges_map f hf _ <|
+  have hq : (p.map f).IsPath := (hH.isPath_iff_isChain _).2 <| Walk.isChain_ne_edges_map hf <|
     (Walk.edges_nodup_of_support_nodup ((Walk.isPath_def _).1 hp)).isChain
   -- A path whose endpoints agree is the empty walk.
   have hnil := Walk.length_eq_zero_iff.2 <|
