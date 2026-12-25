@@ -12,7 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Gaussian.LinePower
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Connection
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.LaplaceForm
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Recurrences
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
 
 /-!
@@ -107,17 +107,6 @@ theorem parabolicCylinderU_eq_integral_vertical {c : ℝ} (hc : 0 < c) (a z : �
     rw [hI]
     linear_combination -hU + z * h₁ + (a + 1 + 1 / 2) * h₂
 
-/-- A principal power of `± i w` for `w` in the open right half-plane:
-`(± i w) ^ p = e^{± i π p/2} w ^ p`. -/
-private theorem sign_mul_I_mul_cpow {ε : ℂ} (hε : ε = 1 ∨ ε = -1) {w : ℂ} (hw : 0 < w.re)
-    (p : ℂ) : (ε * I * w) ^ p = cexp (ε * I * π * (p / 2)) * w ^ p := by
-  have harg := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (Or.inl hw))
-  rcases hε with rfl | rfl
-  · rw [one_mul, Complex.mul_cpow (by rw [arg_I]; constructor <;> linarith), I_cpow]
-    ring_nf
-  · rw [neg_one_mul, Complex.mul_cpow (by rw [arg_neg_I]; constructor <;> linarith), neg_I_cpow]
-    ring_nf
-
 /-- **The integral over one horizontal line**: for `c > 0`, a sign `ε = ± 1` and all complex `a`
 and `z`, `∫_ℝ e^{z w − w²/2} w^{a−½} ds = √(2π) e^{z²/4} e^{ε i π (a/2 − ¼)} U(−a, −ε i z)`, where
 `w = s + ε i c`. -/
@@ -132,6 +121,14 @@ theorem integral_cexp_mul_sub_sq_div_two_mul_cpow {c : ℝ} (hc : 0 < c) (a z ε
     · exact ⟨1, by simp⟩
     · exact ⟨-1, by simp⟩
   have hδ₂ : (δ : ℂ) ^ 2 = 1 := by rcases hδ with rfl | rfl <;> simp
+  have hpow {w : ℂ} (hw : 0 < w.re) : (δ * I * w) ^ (a - 1 / 2) =
+      cexp (δ * I * π * (a / 2 - 1 / 4)) * w ^ (a - 1 / 2) := by
+    have harg := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (Or.inl hw))
+    rcases hδ with rfl | rfl
+    · rw [ofReal_one, one_mul, I_mul_cpow harg.2.le]
+      ring_nf
+    · rw [ofReal_neg, ofReal_one, neg_one_mul, neg_I_mul_cpow harg.1]
+      ring_nf
   -- The quarter turn `w = δ i (c + i y)` with `y = −δ s`.
   let K : ℝ → ℂ := fun y => cexp (-(-δ * I * z) * (c + y * I) + (c + y * I) ^ 2 / 2) *
     (c + y * I) ^ (-(-a) - 1 / 2)
@@ -143,8 +140,7 @@ theorem integral_cexp_mul_sub_sq_div_two_mul_cpow {c : ℝ} (hc : 0 < c) (a z ε
       linear_combination (-(s : ℂ)) * hδ₂ + (δ : ℂ) ^ 2 * s * I_sq
     have hsq : (δ * I) ^ 2 = (-1 : ℂ) := by rw [mul_pow, hδ₂, I_sq, one_mul]
     simp only [K]
-    rw [hw, sign_mul_I_mul_cpow hε (by simpa using hc), neg_neg, mul_left_comm,
-      show (a - 1 / 2) / 2 = a / 2 - 1 / 4 by ring]
+    rw [hw, hpow (by simpa using hc), neg_neg, mul_left_comm]
     congr 3
     linear_combination (-(c + (-δ * s : ℝ) * I : ℂ) ^ 2 / 2) * hsq
   have hsub : ∫ s : ℝ, K (-δ * s) = ∫ y : ℝ, K y := by
