@@ -76,43 +76,18 @@ theorem ratTotalTameHom_steinbergSymbol (a b : ℚˣ) (h : Commute a b) (p : Nat
   rw [← SymbolGroup.equivAlgebraicK2_symbol, ratTotalTameHom_equivAlgebraicK2,
     SymbolGroup.ratTotalTameHom_apply]
 
-/-- **Exactness of `K₂(ℤ) → K₂(ℚ) → ⨁ p, (ZMod p)ˣ`**: an element of `K₂(ℚ)` comes from `K₂(ℤ)`
-exactly when its tame symbol at every prime is trivial. -/
-theorem exact_map_intCast_ratTotalTameHom :
-    Function.Exact (map (Int.castRingHom ℚ)).toAdditive ratTotalTameHom := by
-  have hc : (map (Int.castRingHom ℚ)).toAdditive (.ofMul (steinbergSymbol (-1) (-1) (.refl _))) =
-      SymbolGroup.equivAlgebraicK2 ℚ (SymbolGroup.symbol (-1) (-1)) := by
-    simp
-  intro y
-  obtain ⟨x, rfl⟩ := (SymbolGroup.equivAlgebraicK2 ℚ).surjective y
-  rw [ratTotalTameHom_equivAlgebraicK2, ← AddMonoidHom.mem_ker, SymbolGroup.ker_ratTotalTameHom]
-  constructor
-  · intro hx
-    obtain ⟨k, rfl⟩ := AddSubgroup.mem_zmultiples_iff.1 hx
-    exact ⟨k • _, by rw [map_zsmul, hc, map_zsmul]⟩
-  · rintro ⟨z, hz⟩
-    rcases eq_one_or_eq_steinbergSymbol_neg_one_neg_one_int z.toMul with h | h
-    · obtain rfl : z = 0 := toMul_eq_one.1 h
-      rw [map_zero, eq_comm, map_eq_zero_iff _ (AddEquiv.injective _)] at hz
-      exact hz ▸ zero_mem _
-    · obtain rfl : z = .ofMul (steinbergSymbol (-1) (-1) (.refl _)) := by
-        rw [← h, ofMul_toMul]
-      rw [hc] at hz
-      exact (AddEquiv.injective _ hz) ▸ AddSubgroup.mem_zmultiples _
-
-/-- An element of `K₂(ℚ)` has trivial tame symbol at every prime exactly when it comes from
-`K₂(ℤ)`. -/
-theorem ratTotalTameHom_eq_zero_iff {x : Additive (AlgebraicK2 ℚ)} :
-    ratTotalTameHom x = 0 ↔ x.toMul ∈ (map (Int.castRingHom ℚ)).range := by
-  obtain ⟨y, rfl⟩ := Additive.ofMul.surjective x
-  rw [exact_map_intCast_ratTotalTameHom _, Set.mem_range, MonoidHom.mem_range, Additive.exists]
-  simp only [MonoidHom.toAdditive_apply_apply, toMul_ofMul, EmbeddingLike.apply_eq_iff_eq]
-
 /-- The tame symbols of an element of `K₂(ℤ)` are trivial. -/
 @[simp]
 theorem ratTotalTameHom_map_intCast (x : AlgebraicK2 ℤ) :
-    ratTotalTameHom (.ofMul (map (Int.castRingHom ℚ) x)) = 0 :=
-  ratTotalTameHom_eq_zero_iff.2 ⟨x, by rw [toMul_ofMul]⟩
+    ratTotalTameHom (.ofMul (map (Int.castRingHom ℚ) x)) = 0 := by
+  rcases eq_one_or_eq_steinbergSymbol_neg_one_neg_one_int x with rfl | rfl
+  · simp
+  · have h : .ofMul (map (Int.castRingHom ℚ) (steinbergSymbol (-1) (-1) (.refl _))) =
+        SymbolGroup.equivAlgebraicK2 ℚ (SymbolGroup.symbol (-1) (-1)) := by
+      simp
+    rw [h, ratTotalTameHom_equivAlgebraicK2, ← AddMonoidHom.mem_ker,
+      SymbolGroup.ker_ratTotalTameHom]
+    exact AddSubgroup.mem_zmultiples _
 
 /-- Every family of residues that is trivial at almost all primes is the family of tame symbols of
 an element of `K₂(ℚ)`. -/
@@ -143,6 +118,25 @@ inclusion of the first factor, identified with `K₂(ℤ)` by `TauCeti.Algebraic
 theorem ratEquiv_map_intCast (x : AlgebraicK2 ℤ) :
     ratEquiv (.ofMul (map (Int.castRingHom ℚ) x)) = (.ofMul (intEquiv x), 0) := by
   rw [ratEquiv_apply, toMul_ofMul, signHom_map_intCast, ratTotalTameHom_map_intCast]
+
+/-- **Exactness of `K₂(ℤ) → K₂(ℚ) → ⨁ p, (ZMod p)ˣ`**: an element of `K₂(ℚ)` comes from `K₂(ℤ)`
+exactly when its tame symbol at every prime is trivial. -/
+theorem exact_map_intCast_ratTotalTameHom :
+    Function.Exact (map (Int.castRingHom ℚ)).toAdditive ratTotalTameHom := by
+  refine fun y ↦ ⟨fun hy ↦ ?_, ?_⟩
+  · refine ⟨.ofMul (intEquiv.symm (signHom ℚ y.toMul)), ratEquiv.injective ?_⟩
+    rw [MonoidHom.toAdditive_apply_apply, toMul_ofMul, ratEquiv_map_intCast, ratEquiv_apply, hy,
+      MulEquiv.apply_symm_apply]
+  · rintro ⟨x, rfl⟩
+    rw [MonoidHom.toAdditive_apply_apply, ratTotalTameHom_map_intCast]
+
+/-- An element of `K₂(ℚ)` has trivial tame symbol at every prime exactly when it comes from
+`K₂(ℤ)`. -/
+theorem ratTotalTameHom_eq_zero_iff {x : Additive (AlgebraicK2 ℚ)} :
+    ratTotalTameHom x = 0 ↔ x.toMul ∈ (map (Int.castRingHom ℚ)).range := by
+  obtain ⟨y, rfl⟩ := Additive.ofMul.surjective x
+  rw [exact_map_intCast_ratTotalTameHom _, Set.mem_range, MonoidHom.mem_range, Additive.exists]
+  simp only [MonoidHom.toAdditive_apply_apply, toMul_ofMul, EmbeddingLike.apply_eq_iff_eq]
 
 /-- **`K₂` of the rational numbers, over the odd primes**: the sign homomorphism and the tame
 symbols at the odd primes form an isomorphism `K₂(ℚ) ≃ {±1} × ⨁ p ≠ 2, (ZMod p)ˣ`. -/
@@ -175,6 +169,6 @@ instance : Infinite (AlgebraicK2 ℚ) := by
   have : Infinite (⨁ p : {p : Nat.Primes // (p : ℕ) ≠ 2}, Additive (ZMod p.val)ˣ) :=
     DFinsupp.infinite_of_left
   exact .of_surjective (fun x ↦ (ratEquivOdd (.ofMul x)).2)
-    (Prod.snd_surjective.comp ratEquivOdd.surjective)
+    ((Prod.snd_surjective.comp ratEquivOdd.surjective).comp Additive.ofMul.surjective)
 
 end TauCeti.AlgebraicK2
