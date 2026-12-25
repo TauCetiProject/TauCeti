@@ -469,7 +469,7 @@ private theorem eq_zero_of_endCut
   -- The piece on `U` plus the transfer of the cylinder piece is `ξ`.
   have hTry : ‖Tr y‖ ≤ τ * ‖y‖ := by
     rw [← Submodule.norm_coe (Tr y), hTr, ← Submodule.norm_coe y]
-    exact Φ.norm_transfer_apply_le hβN hτ _
+    exact Φ.norm_transfer_apply_le hτ _
   have hξ : ‖v.1‖ ≤ ‖p₁.1‖ + τ * ‖p₂.1‖ :=
     calc ‖v.1‖ = ‖p₁.1 + Tr y‖ := by rw [sub_add_cancel]
       _ ≤ ‖p₁.1‖ + τ * ‖y‖ := (norm_add_le _ _).trans (add_le_add_right hTry _)
