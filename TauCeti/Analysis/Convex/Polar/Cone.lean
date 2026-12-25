@@ -191,8 +191,11 @@ theorem _root_.ProperCone.coe_innerDual_innerDual (s : Set H) :
 reals is the negative of its inner dual cone. -/
 theorem convexPolar_innerₗ_eq_neg_innerDual {C : Set H}
     (hC : ∀ t : ℝ, 0 < t → ∀ x ∈ C, t • x ∈ C) :
-    convexPolar (innerₗ H) C = -(ProperCone.innerDual C : Set H) :=
-  convexPolar_eq_neg_dual (innerₗ H) hC
+    convexPolar (innerₗ H) C = -(ProperCone.innerDual C : Set H) := by
+  rw [convexPolar_eq_neg_dual (innerₗ H) hC]
+  ext y
+  simp only [Set.mem_neg, SetLike.mem_coe, PointedCone.mem_dual, ProperCone.mem_innerDual,
+    innerₗ_apply_apply]
 
 /-- **The bipolar theorem for cones in a real Hilbert space.** The bipolar of a set stable under
 multiplication by positive reals is the closed convex cone that it generates. -/
