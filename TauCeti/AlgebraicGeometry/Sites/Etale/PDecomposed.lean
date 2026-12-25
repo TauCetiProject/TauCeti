@@ -86,9 +86,9 @@ theorem of_isPullback (hf : IsPDecomposedEtaleCovering P f)
 theorem pullback (hf : IsPDecomposedEtaleCovering P f)
     (hP : {q | q.Prime} ∩ P = ∅ ∨ ({q | q.Prime} \ P).Subsingleton)
     {Y : Scheme.{u}} (g : Y ⟶ S) :
-    IsPDecomposedEtaleCovering P (fun i ↦ Limits.pullback.snd (f i) g) :=
-  hf.of_isPullback hP g _ (fun i ↦ Limits.pullback.fst (f i) g)
-    (fun i ↦ (IsPullback.of_hasPullback (f i) g).flip)
+    IsPDecomposedEtaleCovering P (fun i ↦ Limits.pullback.fst g (f i)) :=
+  hf.of_isPullback hP g _ (fun i ↦ Limits.pullback.snd g (f i))
+    fun i ↦ .of_hasPullback g (f i)
 
 end IsPDecomposedEtaleCovering
 

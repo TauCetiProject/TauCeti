@@ -23,7 +23,7 @@ families need not be closed under composition. The universal property
 `alterationTopology_le_iff` tests just these two classes, with families indexed
 in the universe of scheme points.
 
-`alterationTopology_induction` reduces a property of covering sieves to the two generators,
+`alterationTopology_induction_on` reduces a property of covering sieves to the two generators,
 top, pullback and transitivity.
 
 `exists_isPNumber_of_ofArrows_mem_alterationTopology` gives a necessary generic degree
@@ -81,7 +81,7 @@ theorem generate_singleton_mem_alterationTopology (f : Y ⟶ X)
 étale families indexed in the universe of scheme points and proper
 surjective maximally `P`-finite maps. -/
 @[elab_as_elim]
-theorem alterationTopology_induction {R : Sieve X} (hR : R ∈ S.alterationTopology P X)
+theorem alterationTopology_induction_on {R : Sieve X} (hR : R ∈ S.alterationTopology P X)
     {motive : ∀ X : S.Alt, Sieve X → Prop}
     (etale : ∀ (X : S.Alt) {ι : Type u} {U : ι → S.Alt} (f : ∀ i, U i ⟶ X),
       IsPDecomposedEtaleCovering P (fun i ↦ (f i).hom.left) → motive X (Sieve.ofArrows U f))
@@ -133,7 +133,7 @@ theorem alterationTopology_le_iff (S : Scheme.{u}) (P : Set ℕ)
       exact h _ (generate_singleton_mem_alterationTopology f hf)
   · rintro ⟨he, hp⟩
     intro X R hR
-    exact alterationTopology_induction hR (motive := fun X R ↦ R ∈ J X)
+    exact alterationTopology_induction_on hR (motive := fun X R ↦ R ∈ J X)
       (fun _ _ _ f hf ↦ he f hf) (fun _ _ f ↦ hp f) J.top_mem
       (fun _ _ _ _ g ih ↦ J.pullback_stable g ih)
       (fun _ _ T _ _ ih iht ↦ J.transitive ih T iht)
@@ -180,7 +180,7 @@ theorem exists_isPNumber_of_mem_alterationTopology
     {R : Sieve X} (hR : R ∈ S.alterationTopology P X) :
     ∀ x ∈ genericPoints X.left, ∃ (Y : S.Alt) (f : Y ⟶ X), R f ∧
       ∃ y ∈ genericPoints Y.left, f.hom.left y = x ∧ IsPNumber P (f.hom.left.residueDegree y) := by
-  refine alterationTopology_induction hR ?_ ?_ ?_ ?_ ?_
+  refine alterationTopology_induction_on hR ?_ ?_ ?_ ?_ ?_
   · intro X ι U f hf x hx
     obtain ⟨i, y, rfl, hy⟩ := hf.exists_isPNumber x
     exact ⟨_, f i, Sieve.le_generate _ _ _ (.mk i), y,
