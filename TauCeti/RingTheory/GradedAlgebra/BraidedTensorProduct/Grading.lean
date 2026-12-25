@@ -69,6 +69,7 @@ file equips `BraidedTensorProduct R 𝒜 ℬ χ` with:
 * `TauCeti.BraidedTensorProduct.assocSymmGraded_comp_assocGraded` and
   `TauCeti.BraidedTensorProduct.assocGraded_comp_assocSymmGraded`: `assocGraded` and
   `assocSymmGraded` are mutually inverse `GradedAlgHom`s.
+* `TauCeti.BraidedTensorProduct.assocGraded_comp_mapGraded`: the associator is natural.
 * `TauCeti.BraidedTensorProduct.coassoc_toTensorProduct_of_coassoc`: a braided coassociative graded
   map is coassociative on the underlying tensor products.
 
@@ -839,6 +840,23 @@ theorem assocGraded_tmul_one (u : BraidedTensorProduct R 𝒜 ℬ χ) :
       (includeRightGraded 𝒜 (grading ℬ 𝒞 χ) χ).comp (includeLeftGraded ℬ 𝒞 χ) := by
   rw [← GradedAlgHom.comp_assoc, assocGraded_comp_includeLeftGraded,
     mapGraded_comp_includeRightGraded]
+
+variable {𝒜 ℬ 𝒞} in
+/-- The associator of braided tensor products is natural in its three arguments. -/
+theorem assocGraded_comp_mapGraded {A' B' C' : Type*} [Semiring A'] [Semiring B'] [Semiring C']
+    [Algebra R A'] [Algebra R B'] [Algebra R C'] {𝒜' : G → Submodule R A'}
+    {ℬ' : G → Submodule R B'} {𝒞' : G → Submodule R C'} [GradedAlgebra 𝒜'] [GradedAlgebra ℬ']
+    [GradedAlgebra 𝒞'] (f : 𝒜 →ₐᵍ[R] 𝒜') (g : ℬ →ₐᵍ[R] ℬ') (h : 𝒞 →ₐᵍ[R] 𝒞') :
+    (assocGraded 𝒜' ℬ' 𝒞' χ).comp (mapGraded χ (mapGraded χ f g) h) =
+      (mapGraded χ f (mapGraded χ g h)).comp (assocGraded 𝒜 ℬ 𝒞 χ) := by
+  refine GradedAlgHom.ext fun z ↦ ?_
+  simp only [GradedAlgHom.comp_apply]
+  induction z using inductionOn with
+  | add y z hy hz => simp only [map_add, hy, hz]
+  | tmul y c =>
+    induction y using inductionOn with
+    | add y z hy hz => simp only [add_tmul, map_add, hy, hz]
+    | tmul a b => simp
 
 /-- On underlying tensors, `assocGraded` acts as `TensorProduct.assoc R A B C` conjugated by
 `ofLinearEquiv`. -/
