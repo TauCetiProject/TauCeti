@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors, Claude
 -/
 module
 
-public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Algebra.Polynomial.Degree.Defs
 import Mathlib.Algebra.Polynomial.FieldDivision
+import TauCeti.Algebra.Polynomial.Degree.NextCoeff
 import TauCeti.Algebra.Polynomial.Taylor
 
 /-!
@@ -17,13 +17,15 @@ import TauCeti.Algebra.Polynomial.Taylor
 Let `φ : F → L` be a homomorphism of fields, and suppose that the image over `L` of a polynomial `p`
 over `F` is `q ∘ (X + β)`, where the coefficient of `q` below the leading one vanishes. If `deg p`
 is nonzero in `F`, then the translation `β` lies in `F`: up to the factor `deg p`, it is the
-quotient of the two highest coefficients of `p`. This is used to show that a normal form of `p`
+quotient of the two highest coefficients of `p`. The same holds for `w ∘ q ∘ (X + β)` with any outer
+polynomial `w`, if `q` has degree at least two. This is used to show that a normal form of `p`
 over `L`, such as a power or a Dickson polynomial up to linear changes of variable, is already
 defined over `F`.
 
-## Main result
+## Main results
 
 * `Polynomial.exists_map_eq_of_map_eq_comp_X_add_C`: inner translations descend.
+* `Polynomial.exists_map_eq_of_map_eq_comp_comp_X_add_C`: they descend through an outer polynomial.
 -/
 
 public section
@@ -49,5 +51,15 @@ theorem exists_map_eq_of_map_eq_comp_X_add_C {p : F[X]} {q : L[X]} {β : L}
   have hp0 : p.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr (by rintro rfl; simp at hp)
   refine ⟨p.nextCoeff / (p.natDegree * p.leadingCoeff), ?_⟩
   rw [map_div₀, hnc, mul_div_cancel_left₀ _ ((_root_.map_ne_zero φ).mpr (mul_ne_zero hp hp0))]
+
+/-- **Inner translations descend through an outer polynomial**: if the image of `p` over `L` is
+`w ∘ q ∘ (X + β)`, where `q` has degree at least two and its coefficient below the leading one
+vanishes, and `deg p` is nonzero in `F`, then `β` comes from `F`. For `q = X` this fails: with
+`w = X - β` the composite is `X`, for every `β`. -/
+theorem exists_map_eq_of_map_eq_comp_comp_X_add_C {p : F[X]} {w q : L[X]} {β : L}
+    (hp : (p.natDegree : F) ≠ 0) (hq : 2 ≤ q.natDegree) (hnext : q.nextCoeff = 0)
+    (h : p.map φ = w.comp (q.comp (X + C β))) : ∃ b, φ b = β := by
+  rw [← comp_assoc] at h
+  exact exists_map_eq_of_map_eq_comp_X_add_C hp (by rw [nextCoeff_comp _ hq, hnext, mul_zero]) h
 
 end Polynomial

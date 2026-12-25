@@ -5,10 +5,6 @@ Authors: The Tau Ceti contributors, Claude
 -/
 module
 
-import Mathlib.Algebra.CharP.Two
-import Mathlib.Algebra.Field.ZMod
-import Mathlib.Algebra.Polynomial.Expand
-import Mathlib.Tactic.NormNum
 import TauCeti.Algebra.Polynomial.Ritt.NormalForm
 import TauCeti.FieldTheory.RatFunc.Polynomial.Separated
 

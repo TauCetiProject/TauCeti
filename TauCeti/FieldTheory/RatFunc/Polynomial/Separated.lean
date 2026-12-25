@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors, Claude
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Eval.Degree
 public import Mathlib.FieldTheory.RatFunc.Basic
 import Mathlib.FieldTheory.RatFunc.IntermediateField
-import Mathlib.RingTheory.Polynomial.GaussLemma
 import TauCeti.FieldTheory.Minpoly.BaseChange
 import TauCeti.FieldTheory.RatFunc.Basic
 import TauCeti.FieldTheory.RatFunc.Polynomial.Luroth
@@ -69,8 +67,8 @@ private theorem irreducible_map_sub_C_gen {G H : F[X]} (hG : 0 < G.natDegree)
   have h := (algebraMap F[X] (RatFunc F) G).irreducible_minpolyX (hconst hG)
   rw [← MulEquiv.irreducible_iff (mapEquiv e.toRingEquiv)] at h
   convert h using 1
-  rw [mapEquiv_apply, Polynomial.map_sub, Polynomial.map_mul, RatFunc.num_algebraMap,
-    RatFunc.denom_algebraMap, Polynomial.map_one, Polynomial.map_one, mul_one, map_map, map_C]
+  simp only [mapEquiv_apply, Polynomial.map_sub, RatFunc.num_algebraMap, RatFunc.denom_algebraMap,
+    Polynomial.map_one, mul_one, map_map, map_C]
   exact congrArg₂ (fun f c ↦ G.map f - C c) (by ext x; simp) (Subtype.ext (by simp [e]))
 
 /-- **`G(Y) - H(X)` is irreducible for coprime degrees**: for polynomials `G` and `H` of coprime

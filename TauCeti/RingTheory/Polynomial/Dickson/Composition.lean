@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Dickson
 import TauCeti.NumberTheory.LucasSequence.Specializations
-import TauCeti.RingTheory.Polynomial.Dickson
 
 /-!
 # Composition and derivatives of Dickson polynomials of the first kind
@@ -24,9 +23,9 @@ This too comes from an identity of Lucas sequences, `TauCeti.two_mul_lucasU_succ
 
 ## Main results
 
-* `Polynomial.dickson_one_comp`: `D_m(D_n(X, a), a ^ n) = D_{mn}(X, a)`.
-* `Polynomial.derivative_dickson_one`: the derivative of `D_{n + 1}(X, a)` is `(n + 1) E_n(X, a)`,
-  for the Dickson polynomial `E_n(X, a) = dickson 2 a n` of the second kind.
+* `Polynomial.dickson_one_comp_dickson_one`: `D_m(D_n(X, a), a ^ n) = D_{mn}(X, a)`.
+* `Polynomial.derivative_dickson_one_add_one`: the derivative of `D_{n + 1}(X, a)` is
+  `(n + 1) E_n(X, a)`, for the Dickson polynomial `E_n(X, a) = dickson 2 a n` of the second kind.
 
 ## References
 
@@ -46,16 +45,16 @@ variable {R : Type*} [CommRing R]
 `D_m(D_n(X, a), a ^ n) = D_{mn}(X, a)`. The case `a = 1` is Mathlib's
 `Polynomial.dickson_one_one_mul`; for the values, this is `TauCeti.lucasV_mul`. -/
 @[simp]
-theorem dickson_one_comp (a : R) (m n : ℕ) :
+theorem dickson_one_comp_dickson_one (a : R) (m n : ℕ) :
     (dickson 1 (a ^ n) m).comp (dickson 1 a n) = dickson 1 a (m * n) := by
   have h (b : R) (p : R[X]) (k : ℕ) : TauCeti.lucasV p (C b) k = (dickson 1 b k).comp p := by
     rw [TauCeti.lucasV_eq_dickson_eval, ← map_dickson, eval_map, comp]
   have hmul := TauCeti.lucasV_mul X (C a) n m
-  rwa [← C_pow, h, h, h, comp_X, comp_X, mul_comm, eq_comm] at hmul
+  simpa only [← C_pow, h, comp_X, mul_comm n m] using hmul.symm
 
 /-- **The derivative of a Dickson polynomial of the first kind** is a multiple of one of the second
 kind: `D_{n + 1}' = (n + 1) E_n`. -/
-theorem derivative_dickson_one (a : R) (n : ℕ) :
+theorem derivative_dickson_one_add_one (a : R) (n : ℕ) :
     derivative (dickson 1 a (n + 1)) = (n + 1 : R[X]) * dickson 2 a n := by
   induction n using Nat.twoStepInduction with
   | zero => simp [dickson_zero]; norm_num

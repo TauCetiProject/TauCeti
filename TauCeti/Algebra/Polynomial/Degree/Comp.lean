@@ -46,6 +46,8 @@ compositional inverse.
   of `R[X]` is `X ↦ a X + b` with `a` a unit.
 * `Polynomial.exists_comp_eq_X_of_natDegree_eq_one`: over a field, a polynomial of degree one has
   a two-sided compositional inverse of degree one.
+* `Polynomial.exists_eq_C_mul_X_add_C_of_natDegree_eq_one`: over a field, a polynomial of degree
+  one is a translation followed by a scaling, `k (X + b)`.
 * `Polynomial.comp_right_cancel`: over a domain, `p.comp h = q.comp h` with `h` nonconstant
   implies `p = q`.
 * `Polynomial.Monic.natDegree_comp`, `Polynomial.Monic.leadingCoeff_comp`,
@@ -152,6 +154,13 @@ theorem exists_comp_eq_X_of_natDegree_eq_one {K : Type*} [Field K] {l : K[X]}
   refine ⟨_, ?_, h₁, h₂⟩
   have hdeg := congrArg natDegree h₂
   rwa [natDegree_comp, hl, mul_one, natDegree_X] at hdeg
+
+/-- Over a field, a polynomial of degree one is `k (X + b)` with `k ≠ 0`, a translation followed by
+a scaling. -/
+theorem exists_eq_C_mul_X_add_C_of_natDegree_eq_one {K : Type*} [Field K] {l : K[X]}
+    (hl : l.natDegree = 1) : ∃ k ≠ 0, ∃ b, l = C k * (X + C b) := by
+  obtain ⟨k, hk, c, rfl⟩ := natDegree_eq_one.mp hl
+  exact ⟨k, hk, c / k, by rw [mul_add, ← C_mul, ← mul_div_assoc, mul_div_cancel_left₀ _ hk]⟩
 
 /-- Over a domain, the degree of the value at `X` is multiplicative under composition of
 `R`-algebra endomorphisms of `R[X]`. -/

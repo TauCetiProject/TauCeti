@@ -46,7 +46,7 @@ on homogeneous polynomials of degree `n`.
   the repeated-root case `t² = 4 a`, where the quotient formula says nothing.
 * `Polynomial.dickson_sq_mul_eval_mul`: for every kind `k`,
   `(dickson k (s ^ 2 * a) n).eval (s * t) = s ^ n * (dickson k a n).eval t`; as an identity of
-  polynomials this is `Polynomial.dickson_sq_mul_comp_C_mul_X`.
+  polynomials this is `Polynomial.dickson_sq_mul_comp_C_mul`.
 * `Polynomial.dickson_two_sq_eval_mul`:
   `(dickson 2 (s ^ 2) n).eval (s * t) = s ^ n * (Chebyshev.S R n).eval t`, the division-free form
   of `P_k(t, s²) = s ^ (k - 2) * U_{k-2}(t / (2 s))`.
@@ -236,13 +236,14 @@ theorem dickson_sq_mul_eval_mul (k : ℕ) (s t a : R) (n : ℕ) :
     ring
 
 /-- **The Dickson polynomials are homogeneous**, as an identity of polynomials: for every kind `k`,
-`D_n(s X, s² a) = s ^ n D_n(X, a)`. See `Polynomial.dickson_sq_mul_eval_mul` for the values. -/
+`D_n(s q, s² a) = s ^ n D_n(q, a)` for every polynomial `q`. See
+`Polynomial.dickson_sq_mul_eval_mul` for the values. -/
 @[simp]
-theorem dickson_sq_mul_comp_C_mul_X (k : ℕ) (s a : R) (n : ℕ) :
-    (dickson k (s ^ 2 * a) n).comp (C s * X) = C (s ^ n) * dickson k a n := by
-  have h := dickson_sq_mul_eval_mul k (C s) X (C a) n
-  rw [← C_pow, ← C_mul, ← map_dickson, ← map_dickson, eval_map, eval_map, eval₂_C_X, ← C_pow] at h
-  rw [comp, h]
+theorem dickson_sq_mul_comp_C_mul (k : ℕ) (s a : R) (q : R[X]) (n : ℕ) :
+    (dickson k (s ^ 2 * a) n).comp (C s * q) = C (s ^ n) * (dickson k a n).comp q := by
+  have h (b : R) (p : R[X]) : (dickson k b n).comp p = (dickson k (C b) n).eval p := by
+    rw [← map_dickson, eval_map, comp]
+  simp only [h, C_mul, C_pow, dickson_sq_mul_eval_mul]
 
 /-- **The Dickson polynomials have the parity of their index**, for every kind `k`: negating the
 argument multiplies the value by `(-1) ^ n`. For even `n` the values at `t` and `-t` agree

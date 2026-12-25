@@ -8,12 +8,11 @@ module
 public import Mathlib.RingTheory.Polynomial.Dickson
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.Tactic.FieldSimp
-import TauCeti.Algebra.Polynomial.Comp.Translation
+import TauCeti.Algebra.Polynomial.Comp.Descent
 import TauCeti.Algebra.Polynomial.Comp.XPow
-import TauCeti.Algebra.Polynomial.Degree.Comp
-import TauCeti.Algebra.Polynomial.Degree.NextCoeff
 import TauCeti.RingTheory.Polynomial.Dickson
 import TauCeti.RingTheory.Polynomial.Dickson.Composition
+import TauCeti.RingTheory.Polynomial.Dickson.Descent
 
 /-!
 # The normal forms of Ritt's second theorem
@@ -26,8 +25,8 @@ the first kind. The conditions on the derivatives are automatic in characteristi
 positive characteristic.
 
 This file defines these normal forms and proves that they are solutions. It also proves that, for
-`m > 2`, `n > 1`, `G' ≠ 0` and `H' ≠ 0`, a quadruple over a field `F` is in normal form if it is so
-over a larger field. This reduces Ritt's second theorem to algebraically closed fields.
+`m > 2`, `G' ≠ 0` and `H' ≠ 0`, a quadruple over a field `F` is in normal form if it is so over a
+larger field. This reduces Ritt's second theorem to algebraically closed fields.
 
 ## Main definitions
 
@@ -46,7 +45,7 @@ over a larger field. This reduces Ritt's second theorem to algebraically closed 
   power `X ^ n` up to linear maps, with `n` nonzero in the field, then the quadruple is in normal
   form.
 * `TauCeti.isRittSolution_of_map`: normal forms descend along homomorphisms of fields, for `m > 2`,
-  `n > 1`, `G' ≠ 0` and `H' ≠ 0`.
+  `G' ≠ 0` and `H' ≠ 0`.
 
 ## Implementation notes
 
@@ -145,7 +144,7 @@ theorem IsRittSolution.comp_eq (h : IsRittSolution m n G A H B) : G.comp A = H.c
     rw [comp_assoc, comp_assoc, hA, ← comp_assoc G₀, h₀, comp_assoc, comp_assoc, comp_assoc, hB]
   rcases h with ⟨P, r, -, rfl, rfl, rfl, rfl⟩ | ⟨a, rfl, rfl, rfl, rfl⟩
   · rw [mul_comp, X_pow_comp, X_pow_comp, pow_comp, mul_pow, ← pow_mul, ← pow_mul, mul_comm r]
-  · rw [dickson_one_comp, dickson_one_comp, mul_comm]
+  · rw [dickson_one_comp_dickson_one, dickson_one_comp_dickson_one, mul_comm]
 
 section NoZeroDivisors
 
@@ -216,120 +215,6 @@ section Field
 
 variable {F L : Type*} [Field F] [Field L] {φ : F →+* L} {m n : ℕ} {G A H B : F[X]}
 
-/-- If the image over `L` of a polynomial `p` over `F` is `u ∘ q` with `u` of degree one and `q`
-nonconstant over `F`, then `u` has coefficients in `F`, and `p = u ∘ q` over `F`. -/
-private theorem exists_eq_comp_of_map_eq {p q : F[X]} (hq : q.natDegree ≠ 0) {u : L[X]}
-    (hu : u.natDegree = 1) (h : p.map φ = u.comp (q.map φ)) :
-    ∃ u' : F[X], u'.map φ = u ∧ u'.natDegree = 1 ∧ p = u'.comp q := by
-  obtain ⟨c, -, d, rfl⟩ := natDegree_eq_one.mp hu
-  have hcoeff (i : ℕ) : φ (p.coeff i) = c * φ (q.coeff i) + (C d).coeff i := by
-    rw [← coeff_map, h]
-    simp
-  have hq0 : φ q.leadingCoeff ≠ 0 :=
-    (map_ne_zero φ).mpr (leadingCoeff_ne_zero.mpr (by rintro rfl; simp at hq))
-  obtain ⟨c, rfl⟩ : ∃ c', φ c' = c := by
-    refine ⟨p.coeff q.natDegree / q.leadingCoeff, ?_⟩
-    rw [map_div₀, hcoeff, coeff_C, ite_eq_right hq, add_zero, coeff_natDegree,
-      mul_div_cancel_right₀ _ hq0]
-  obtain ⟨d, rfl⟩ : ∃ d', φ d' = d :=
-    ⟨p.coeff 0 - c * q.coeff 0, by rw [map_sub, map_mul, hcoeff, coeff_C_zero, add_sub_cancel_left]⟩
-  have hmap : (C c * X + C d).map φ = C (φ c) * X + C (φ d) := by simp
-  exact ⟨C c * X + C d, hmap, by rw [← natDegree_map φ, hmap, hu],
-    map_injective φ φ.injective (by rw [h, map_comp, hmap])⟩
-
-/-- Rescaling the variable keeps the degree of a linear polynomial. -/
-private theorem natDegree_comp_C_pow_mul_X {l : L[X]} (hl : l.natDegree = 1) {k : L} (hk : k ≠ 0)
-    (i : ℕ) : (l.comp (C (k ^ i) * X)).natDegree = 1 := by
-  rw [natDegree_comp, hl, natDegree_C_mul_X _ (pow_ne_zero i hk)]
-
-/-- Inner translations descend through an outer linear map: if the image of `p` over `L` is
-`w ∘ q ∘ (X + β)` with `w` of degree one, where `q` has degree at least two, nonzero in `F`, and no
-subleading term, then `β` comes from `F`. -/
-private theorem exists_map_eq_of_map_eq_comp_comp_X_add_C {p : F[X]} {w q : L[X]} {β : L}
-    (hw : w.natDegree = 1) (hq : 2 ≤ q.natDegree) (hqF : (q.natDegree : F) ≠ 0)
-    (hnext : q.nextCoeff = 0) (h : p.map φ = w.comp (q.comp (X + C β))) : ∃ b, φ b = β := by
-  rw [← comp_assoc] at h
-  refine exists_map_eq_of_map_eq_comp_X_add_C ?_ (by rw [nextCoeff_comp _ hq, hnext, mul_zero]) h
-  rwa [← natDegree_map φ, h, natDegree_comp, natDegree_comp, hw, natDegree_X_add_C, one_mul,
-    mul_one]
-
-/-- If the image of `p` over `L` is a power `X ^ n` up to linear maps, with `n ≥ 2` nonzero in `F`,
-then `p` is `X ^ n` up to linear maps over `F`. -/
-private theorem exists_eq_comp_X_pow_comp {p : F[X]} {u v : L[X]} (hu : u.natDegree = 1)
-    (hv : v.natDegree = 1) (hn : 2 ≤ n) (hnF : (n : F) ≠ 0)
-    (h : p.map φ = u.comp ((X ^ n).comp v)) :
-    ∃ u' v' : F[X], u'.natDegree = 1 ∧ v'.natDegree = 1 ∧ p = u'.comp ((X ^ n).comp v') := by
-  -- `v = k (X + β)`
-  obtain ⟨k, hk, c, rfl⟩ := natDegree_eq_one.mp hv
-  obtain ⟨β, rfl⟩ : ∃ β, c = k * β := ⟨c / k, by field_simp⟩
-  replace h : p.map φ = (u.comp (C (k ^ n) * X)).comp ((X ^ n).comp (X + C β)) := by
-    rw [h, comp_assoc]
-    simp [mul_pow, ← mul_add]
-  have hu' := natDegree_comp_C_pow_mul_X hu hk n
-  have hnext : (X ^ n : L[X]).nextCoeff = 0 := by
-    rw [nextCoeff_of_natDegree_pos (by simp; omega), natDegree_X_pow, coeff_X_pow,
-      ite_eq_right (by omega)]
-  obtain ⟨b, rfl⟩ := exists_map_eq_of_map_eq_comp_comp_X_add_C hu' (by simpa) (by simpa) hnext h
-  obtain ⟨u', -, hu'', rfl⟩ := exists_eq_comp_of_map_eq (q := (X ^ n).comp (X + C b))
-    (by simp; omega) hu' (by rw [h]; simp)
-  exact ⟨u', X + C b, hu'', natDegree_X_add_C b, rfl⟩
-
-/-- Normalizing the inner linear map of a Dickson polynomial to a translation: the scaling
-`X ↦ k X` turns the parameter `k ^ 2 x` into `x`. -/
-private theorem comp_dickson_comp_C_mul_X_add_C (l : L[X]) (k x β : L) (j : ℕ) :
-    l.comp ((dickson 1 (k ^ 2 * x) j).comp (C k * (X + C β))) =
-      (l.comp (C (k ^ j) * X)).comp ((dickson 1 x j).comp (X + C β)) := by
-  rw [show C k * (X + C β) = (C k * X).comp (X + C β) by simp, ← comp_assoc _ _ (X + C β),
-    dickson_sq_mul_comp_C_mul_X, comp_assoc]
-  simp
-
-/-- If the image of `p` over `L` is a Dickson polynomial `D_m(X, a)` up to linear maps, with
-`m ≥ 3` nonzero in `F`, then `p` is a Dickson polynomial up to linear maps over `F`. The parameter
-and the inner linear map are determined up to scaling `X`. -/
-private theorem exists_eq_comp_dickson_comp {p : F[X]} {u v : L[X]} {a : L}
-    (hu : u.natDegree = 1) (hv : v.natDegree = 1) (hm : 3 ≤ m) (hmF : (m : F) ≠ 0)
-    (h : p.map φ = u.comp ((dickson 1 a m).comp v)) :
-    ∃ (u' : F[X]) (b e : F) (k : L), u'.map φ = u.comp (C (k ^ m) * X) ∧ u'.natDegree = 1 ∧
-      k ≠ 0 ∧ k ^ 2 * φ e = a ∧ v = C k * (X + C (φ b)) ∧
-      p = u'.comp ((dickson 1 e m).comp (X + C b)) := by
-  obtain ⟨k, hk, c, rfl⟩ := natDegree_eq_one.mp hv
-  obtain ⟨β, rfl⟩ : ∃ β, c = k * β := ⟨c / k, by field_simp⟩
-  have hβ (β : L) : C k * X + C (k * β) = C k * (X + C β) := by rw [C_mul, mul_add]
-  -- normalize the inner linear map to a translation, changing the parameter
-  obtain ⟨a, rfl⟩ : ∃ a', a = k ^ 2 * a' := ⟨a / k ^ 2, by field_simp⟩
-  rw [hβ, comp_dickson_comp_C_mul_X_add_C] at h
-  have hw := natDegree_comp_C_pow_mul_X hu hk m
-  generalize hwu : u.comp (C (k ^ m) * X) = w at h hw
-  obtain ⟨b, rfl⟩ := exists_map_eq_of_map_eq_comp_comp_X_add_C hw
-    (by rw [natDegree_dickson]; omega) (by rwa [natDegree_dickson]) (nextCoeff_dickson 1 a m) h
-  -- the parameter is a quotient of coefficients of `p(X - b)`
-  have hpb : (p.comp (X - C b)).map φ = w.comp (dickson 1 a m) := by
-    rw [map_comp, h, comp_assoc, comp_assoc]
-    simp
-  obtain ⟨c, hc, d, rfl⟩ := natDegree_eq_one.mp hw
-  have hcoeff (j : ℕ) (hj : j ≠ 0) :
-      φ ((p.comp (X - C b)).coeff j) = c * (dickson 1 a m).coeff j := by
-    rw [← coeff_map, hpb]
-    simp [coeff_C, hj]
-  have hc₁ := hcoeff m (by omega)
-  have hc₂ := hcoeff (m - 2) (by omega)
-  rw [coeff_dickson_self 1 a (by omega), mul_one] at hc₁
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' (show 2 ≤ m by omega)
-  rw [Nat.add_sub_cancel, coeff_dickson_add_two] at hc₂
-  have hmL := (map_ne_zero φ).mpr hmF
-  rw [map_natCast] at hmL
-  obtain ⟨e, rfl⟩ : ∃ e, φ e = a := by
-    refine ⟨-(p.comp (X - C b)).coeff j / ((j + 2 : ℕ) * (p.comp (X - C b)).coeff (j + 2)), ?_⟩
-    rw [map_div₀, map_neg, map_mul, map_natCast, hc₁, hc₂]
-    field_simp
-    push_cast
-    ring
-  obtain ⟨u', hu', hu'', rfl⟩ := exists_eq_comp_of_map_eq
-    (q := (dickson 1 e (j + 2)).comp (X + C b))
-    (by rw [natDegree_comp, natDegree_dickson, natDegree_X_add_C]; omega)
-    hw (by rw [h, map_comp, map_dickson]; simp)
-  exact ⟨u', b, e, k, hu'.trans hwu.symm, hu'', hk, rfl, hβ _, rfl⟩
-
 /-- **Normal forms from two of the four polynomials**: if `G ∘ A = H ∘ B`, and `A` and `H` are the
 power `X ^ n` up to linear maps, with `n` nonzero in `F`, then the quadruple is in normal form. The
 proof produces the first of the two normal forms. -/
@@ -368,37 +253,41 @@ theorem isRittSolution_of_comp_eq_of_eq_comp_X_pow {u v u' v' : F[X]} (hu : u.na
     · simp [hdeg, hP rfl, hn0]
     · rw [hdeg, natDegree_X_pow_mul _ (pow_ne_zero n hP0), natDegree_pow, add_comm]
 
-/-- Descent for the first normal form. -/
-private theorem isRittSolution_of_map_X_pow {l₁ l₂ μ ν P : L[X]} {r : ℕ} (hn : 2 ≤ n)
-    (hl₁ : l₁.natDegree = 1) (hl₂ : l₂.natDegree = 1) (hμ : μ.natDegree = 1)
-    (hν : ν.natDegree = 1) (hG' : derivative G ≠ 0) (hH' : derivative H ≠ 0)
-    (hP : r + n * P.natDegree = m) (hG : G.map φ = l₁.comp ((X ^ r * P ^ n).comp μ))
-    (hA : μ.comp (A.map φ) = (X ^ n).comp l₂) (hH : H.map φ = l₁.comp ((X ^ n).comp ν))
-    (h : G.comp A = H.comp B) : IsRittSolution m n G A H B := by
+/-- Descent for the first normal form: the polynomials `A` and `H` suffice. -/
+private theorem isRittSolution_of_map_X_pow {l₁ l₂ μ ν : L[X]} (hl₁ : l₁.natDegree = 1)
+    (hl₂ : l₂.natDegree = 1) (hμ : μ.natDegree = 1) (hν : ν.natDegree = 1)
+    (hH' : derivative H ≠ 0) (hA : μ.comp (A.map φ) = (X ^ n).comp l₂)
+    (hH : H.map φ = l₁.comp ((X ^ n).comp ν)) (h : G.comp A = H.comp B) :
+    IsRittSolution G.natDegree n G A H B := by
   have hnF : (n : F) ≠ 0 := fun h0 ↦ hH' <| map_injective φ φ.injective <| by
-    have : (n : L) = 0 := by rw [← map_natCast φ, h0, map_zero]
-    rw [← derivative_map, hH, derivative_comp, derivative_comp, derivative_X_pow, this]
+    have h0' : (n : L) = 0 := by simpa using congrArg φ h0
+    rw [← derivative_map, hH, derivative_comp, derivative_comp, derivative_X_pow, h0']
     simp
-  have hP0 : P ≠ 0 := by
-    rintro rfl
-    refine hG' <| map_injective φ φ.injective ?_
-    rw [← derivative_map, hG]
-    simp [show n ≠ 0 by omega]
-  have hGm : G.natDegree = m := by
-    rw [← natDegree_map φ, hG, natDegree_comp, natDegree_comp, hl₁, hμ, one_mul, mul_one,
-      natDegree_X_pow_mul _ (pow_ne_zero n hP0), natDegree_pow, add_comm, hP]
   obtain ⟨μ', hμ', -, hμ'μ⟩ := exists_comp_eq_X_of_natDegree_eq_one hμ
   replace hA : A.map φ = μ'.comp ((X ^ n).comp l₂) := by rw [← hA, ← comp_assoc, hμ'μ, X_comp]
-  obtain ⟨u, v, hu, hv, hA'⟩ := exists_eq_comp_X_pow_comp hμ' hl₂ hn hnF hA
-  obtain ⟨u', v', hu', hv', hH''⟩ := exists_eq_comp_X_pow_comp hl₁ hν hn hnF hH
-  exact hGm ▸ isRittSolution_of_comp_eq_of_eq_comp_X_pow hu hv hu' hv' hnF hA' hH'' h
+  obtain ⟨u, v, hu, hv, hA'⟩ := exists_eq_comp_X_pow_comp_of_map_eq hμ' hl₂ hnF hA
+  obtain ⟨u', v', hu', hv', hH''⟩ := exists_eq_comp_X_pow_comp_of_map_eq hl₁ hν hnF hH
+  exact isRittSolution_of_comp_eq_of_eq_comp_X_pow hu hv hu' hv' hnF hA' hH'' h
 
-/-- The scaling `X ↦ k ^ i X` turns the parameter `(k ^ 2 x) ^ i` into `x ^ i`. -/
-private theorem comp_dickson_comp_C_mul_X (l : L[X]) (k x : L) (i j : ℕ) :
-    l.comp ((dickson 1 ((k ^ 2 * x) ^ i) j).comp (C (k ^ i) * X)) =
-      (l.comp (C (k ^ (i * j)) * X)).comp (dickson 1 (x ^ i) j) := by
-  rw [show (k ^ 2 * x) ^ i = (k ^ i) ^ 2 * x ^ i by ring, dickson_sq_mul_comp_C_mul_X, comp_assoc,
-    mul_comp, C_comp, X_comp, ← pow_mul]
+/-- If `G' ≠ 0` and `G` is a Dickson polynomial `D_m(X, a)` up to outer and inner polynomials over
+`L`, then `m ≠ 0` is nonzero in `F`, since `D_m(X, a)' = m E_{m - 1}(X, a)`. -/
+private theorem natCast_ne_zero_of_map_eq_comp_dickson_comp {l μ : L[X]} {a : L} (hm : m ≠ 0)
+    (hG' : derivative G ≠ 0) (hG : G.map φ = l.comp ((dickson 1 a m).comp μ)) : (m : F) ≠ 0 := by
+  refine fun h0 ↦ hG' <| map_injective φ φ.injective ?_
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
+  have h0' : (m + 1 : L[X]) = 0 := by simpa using congrArg (C.comp φ) h0
+  rw [← derivative_map, hG, derivative_comp, derivative_comp, derivative_dickson_one_add_one, h0']
+  simp
+
+/-- If `μ ∘ A = D_n(X, k ^ 2 x) ∘ k (X + β)` and `μ'` is a left inverse of `μ`, then
+`A = μ' ∘ k ^ n X ∘ D_n(X, x) ∘ (X + β)`: homogeneity moves the scaling by `k` to the outside. -/
+private theorem eq_comp_dickson_comp_X_add_C_of_comp_eq {μ μ' A : L[X]} {k x β : L}
+    (hμ : μ'.comp μ = X) (h : μ.comp A = (dickson 1 (k ^ 2 * x) n).comp (C k * (X + C β))) :
+    A = (μ'.comp (C (k ^ n) * X)).comp ((dickson 1 x n).comp (X + C β)) := by
+  calc A = μ'.comp (μ.comp A) := by rw [← comp_assoc, hμ, X_comp]
+    _ = _ := by
+      rw [h]
+      simp only [comp_assoc, dickson_sq_mul_comp_C_mul, mul_comp, C_comp, X_comp]
 
 /-- Descent for the second normal form. -/
 private theorem isRittSolution_of_map_dickson {l₁ l₂ μ ν : L[X]} {a : L} (hm : 3 ≤ m) (hn : n ≠ 0)
@@ -408,37 +297,42 @@ private theorem isRittSolution_of_map_dickson {l₁ l₂ μ ν : L[X]} {a : L} (
     (hA : μ.comp (A.map φ) = (dickson 1 a n).comp l₂)
     (hH : H.map φ = l₁.comp ((dickson 1 (a ^ m) n).comp ν))
     (hB : ν.comp (B.map φ) = (dickson 1 a m).comp l₂) : IsRittSolution m n G A H B := by
-  have hmF : (m : F) ≠ 0 := fun h0 ↦ hG' <| map_injective φ φ.injective <| by
-    have h0' : (m : L) = 0 := by rw [← map_natCast φ, h0, map_zero]
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show m ≠ 0 by omega)
-    have : (m + 1 : L[X]) = 0 := by rw [← map_natCast C, ← C_1, ← C_add, ← Nat.cast_succ, h0', C_0]
-    rw [← derivative_map, hG, derivative_comp, derivative_comp, derivative_dickson_one, this]
-    simp
+  have hmF := natCast_ne_zero_of_map_eq_comp_dickson_comp (by omega) hG' hG
+  -- write `l₂ = k (X + β)` and `a = k ^ 2 x`, and move the scaling by `k` to the outside
+  obtain ⟨k, hk, β, rfl⟩ := exists_eq_C_mul_X_add_C_of_natDegree_eq_one hl₂
+  obtain ⟨x, rfl⟩ : ∃ x, a = k ^ 2 * x := ⟨a / k ^ 2, by field_simp⟩
+  have hpow (y : L) (i : ℕ) : (k ^ 2 * y) ^ i = (k ^ i) ^ 2 * y ^ i := by ring
+  have hkm := pow_ne_zero m hk
+  have hkn := pow_ne_zero n hk
+  have hlin {l : L[X]} (hl : l.natDegree = 1) {c : L} (hc : c ≠ 0) :
+      (l.comp (C c * X)).natDegree = 1 := by rw [natDegree_comp, hl, natDegree_C_mul_X _ hc]
   obtain ⟨μ', hμ', hμμ', hμ'μ⟩ := exists_comp_eq_X_of_natDegree_eq_one hμ
   obtain ⟨ν', hν', hνν', hν'ν⟩ := exists_comp_eq_X_of_natDegree_eq_one hν
-  replace hA : A.map φ = μ'.comp ((dickson 1 a n).comp l₂) := by
-    rw [← hA, ← comp_assoc, hμ'μ, X_comp]
-  replace hB : B.map φ = ν'.comp ((dickson 1 a m).comp l₂) := by
-    rw [← hB, ← comp_assoc, hν'ν, X_comp]
+  replace hA := eq_comp_dickson_comp_X_add_C_of_comp_eq hμ'μ hA
+  replace hB := eq_comp_dickson_comp_X_add_C_of_comp_eq hν'ν hB
   -- `B` determines the parameter `e` and the inner linear map `X + b` over `F`
-  obtain ⟨u, b, e, k, huφ, hu, hk, rfl, rfl, hB'⟩ := exists_eq_comp_dickson_comp hν' hl₂ hm hmF hB
+  obtain ⟨u, e, b, huφ, rfl, rfl, hB'⟩ :=
+    exists_eq_comp_dickson_comp_X_add_C_of_map_eq (hlin hν' hkm) hm hmF hB
   -- so `A` is `D_n(X, e) ∘ (X + b)` up to an outer linear map `t`
-  obtain ⟨t, htφ, ht, hA'⟩ := exists_eq_comp_of_map_eq (φ := φ) (p := A)
-    (q := (dickson 1 e n).comp (X + C b)) (by simpa [natDegree_comp])
-    (natDegree_comp_C_pow_mul_X hμ' hk n) (by
-      rw [hA, comp_dickson_comp_C_mul_X_add_C, map_comp, map_dickson]
-      simp)
+  obtain ⟨t, htφ, hA'⟩ := exists_eq_comp_of_map_eq_comp_map (φ := φ) (p := A)
+    (q := (dickson 1 e n).comp (X + C b)) (u := μ'.comp (C (k ^ n) * X))
+    (by simpa [natDegree_comp]) (by rw [hA, map_comp, map_dickson]; simp)
+  have hμt : μ.comp (t.map φ) = C (k ^ n) * X := by rw [htφ, ← comp_assoc, hμμ', X_comp]
+  have hνu : ν.comp (u.map φ) = C (k ^ m) * X := by rw [huφ, ← comp_assoc, hνν', X_comp]
   -- and `G`, `H` are Dickson polynomials up to linear maps, with one outer linear map `s`
-  obtain ⟨s, hsφ, hs, hG₁⟩ := exists_eq_comp_of_map_eq (φ := φ) (p := G.comp t)
-    (q := dickson 1 (e ^ n) m) (by rw [natDegree_dickson]; omega)
-    (natDegree_comp_C_pow_mul_X hl₁ hk (n * m)) (by
-      rw [map_dickson, map_pow φ, ← comp_dickson_comp_C_mul_X, map_comp, hG, htφ, comp_assoc,
-        comp_assoc, ← comp_assoc μ, hμμ', X_comp])
+  obtain ⟨s, hsφ, hG₁⟩ := exists_eq_comp_of_map_eq_comp_map (φ := φ) (p := G.comp t)
+    (q := dickson 1 (e ^ n) m) (u := l₁.comp (C ((k ^ n) ^ m) * X))
+    (by rw [natDegree_dickson]; omega) (by
+      simp only [Polynomial.map_comp, hG, comp_assoc, hμt, hpow, dickson_sq_mul_comp_C_mul, comp_X,
+        map_dickson, map_pow φ, mul_comp, C_comp, X_comp])
   have hH₁ : H.comp u = s.comp (dickson 1 (e ^ m) n) := map_injective φ φ.injective <| by
-    rw [map_comp φ s, hsφ, map_dickson, map_pow φ, mul_comm n m, ← comp_dickson_comp_C_mul_X,
-      map_comp, hH, huφ, comp_assoc, comp_assoc, ← comp_assoc ν, hνν', X_comp]
-  obtain ⟨t', -, htt', ht't⟩ := exists_comp_eq_X_of_natDegree_eq_one ht
-  obtain ⟨u', -, huu', hu'u⟩ := exists_comp_eq_X_of_natDegree_eq_one hu
+    simp only [Polynomial.map_comp, hH, hsφ, comp_assoc, hνu, hpow, dickson_sq_mul_comp_C_mul,
+      comp_X, map_dickson, map_pow φ, mul_comp, C_comp, X_comp, pow_right_comm k m n]
+  have hs : s.natDegree = 1 := by rw [← natDegree_map φ, hsφ, hlin hl₁ (pow_ne_zero m hkn)]
+  obtain ⟨t', -, htt', ht't⟩ := exists_comp_eq_X_of_natDegree_eq_one
+    (l := t) (by rw [← natDegree_map φ, htφ, hlin hμ' hkn])
+  obtain ⟨u', -, huu', hu'u⟩ := exists_comp_eq_X_of_natDegree_eq_one
+    (l := u) (by rw [← natDegree_map φ, huφ, hlin hν' hkm])
   have hG₂ : G = s.comp ((dickson 1 (e ^ n) m).comp t') := by
     rw [← comp_assoc, ← hG₁, comp_assoc, htt', comp_X]
   have hH₂ : H = s.comp ((dickson 1 (e ^ m) n).comp u') := by
@@ -446,20 +340,25 @@ private theorem isRittSolution_of_map_dickson {l₁ l₂ μ ν : L[X]} {a : L} (
   rw [hG₂, hA', hH₂, hB']
   exact (isRittSolution_dickson m n e).comp_linear hs (natDegree_X_add_C b) ht't hu'u
 
-/-- **Descent of the normal forms of Ritt's second theorem** (Schinzel, §1.4, Lemma 2): let
-`m > 2` and `n > 1`, and let `φ : F → L` be a homomorphism of fields. If `G' ≠ 0`, `H' ≠ 0` and the
-images of `(G, A, H, B)` over `L` are in normal form, then `(G, A, H, B)` is in normal form over
-`F`. This covers the case `m > n > 1` of Ritt's second theorem; the degrees `m` and `n` need not be
-coprime. -/
-theorem isRittSolution_of_map (φ : F →+* L) (hm : 2 < m) (hn : 1 < n) (hG : derivative G ≠ 0)
+/-- **Descent of the normal forms of Ritt's second theorem** (Schinzel, §1.4, Lemma 2): let `m > 2`
+and let `φ : F → L` be a homomorphism of fields. If `G' ≠ 0`, `H' ≠ 0` and the images of
+`(G, A, H, B)` over `L` are in normal form, then `(G, A, H, B)` is in normal form over `F`. This
+covers the case `m > n > 1` of Ritt's second theorem; no condition on `n` is needed, and the degrees
+`m` and `n` need not be coprime. -/
+theorem isRittSolution_of_map (φ : F →+* L) (hm : 2 < m) (hG : derivative G ≠ 0)
     (hH : derivative H ≠ 0) (h : IsRittSolution m n (G.map φ) (A.map φ) (H.map φ) (B.map φ)) :
     IsRittSolution m n G A H B := by
   have hcomp : G.comp A = H.comp B := map_injective φ φ.injective <| by
     simpa only [map_comp] using h.comp_eq
+  have hGm : G.natDegree = m := (natDegree_map φ).symm.trans <| h.natDegree_left_outer <| by
+    rw [natDegree_map]
+    exact fun h0 ↦ hG (derivative_of_natDegree_zero h0)
+  have hn : n ≠ 0 := fun h0 ↦ hH <| derivative_of_natDegree_zero <| by
+    rw [← natDegree_map φ, h.natDegree_right_outer, h0]
   obtain ⟨l₁, l₂, μ, ν, hl₁, hl₂, hμ, hν, G₀, A₀, H₀, B₀, hG₀, hA₀, hH₀, hB₀, h⟩ := h
-  rcases h with ⟨P, r, hP, rfl, rfl, rfl, rfl⟩ | ⟨a, rfl, rfl, rfl, rfl⟩
-  · exact isRittSolution_of_map_X_pow hn hl₁ hl₂ hμ hν hG hH hP hG₀ hA₀ hH₀ hcomp
-  · exact isRittSolution_of_map_dickson hm (by omega) hl₁ hl₂ hμ hν hG hG₀ hA₀ hH₀ hB₀
+  rcases h with ⟨P, r, -, rfl, rfl, rfl, rfl⟩ | ⟨a, rfl, rfl, rfl, rfl⟩
+  · exact hGm ▸ isRittSolution_of_map_X_pow hl₁ hl₂ hμ hν hH hA₀ hH₀ hcomp
+  · exact isRittSolution_of_map_dickson hm hn hl₁ hl₂ hμ hν hG hG₀ hA₀ hH₀ hB₀
 
 end Field
 

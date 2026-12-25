@@ -27,6 +27,8 @@ the invertible factor `g.leadingCoeff * r`. This contradicts the choice of `i`.
 
 * `Polynomial.mem_lifts_of_comp_mem_lifts_left` and
   `Polynomial.mem_lifts_of_comp_mem_lifts_right` descend the two components separately.
+* `Polynomial.exists_eq_comp_of_map_eq_comp_map`: over a field, the outer component descends if
+  the inner one is a nonconstant polynomial over the base field, monic or not.
 * `Polynomial.Indecomposable.map` preserves indecomposability along field embeddings.
 
 ## References
@@ -133,6 +135,25 @@ theorem mem_lifts_of_comp_mem_lifts_right {F K : Type*} [DivisionRing F] [Ring K
   rw [map_mul, hb, ← mul_assoc g.leadingCoeff, ← mul_assoc, hinv, one_mul]
 
 variable {F : Type*} [Field F]
+
+/-- **Outer components descend**: let `φ : F → K` be a homomorphism from a field. If the image over
+`K` of a polynomial `p` over `F` is `u ∘ q` with `q` nonconstant over `F`, then `u` has coefficients
+in `F`, and `p = u ∘ q` over `F`. Unlike in `Polynomial.mem_lifts_of_comp_mem_lifts_left`, the inner
+component need not be monic. -/
+theorem exists_eq_comp_of_map_eq_comp_map {K : Type*} [CommRing K] [Nontrivial K] {φ : F →+* K}
+    {p q : F[X]} {u : K[X]} (hq : q.natDegree ≠ 0) (h : p.map φ = u.comp (q.map φ)) :
+    ∃ u' : F[X], u'.map φ = u ∧ p = u'.comp q := by
+  -- make `q` monic by a linear map `l`, and move the inverse of `l` into the outer component
+  obtain ⟨l, hl, hm, -⟩ := exists_natDegree_eq_one_monic_comp hq
+  obtain ⟨k, -, -, hkl⟩ := exists_comp_eq_X_of_natDegree_eq_one hl
+  have hkl' : (k.map φ).comp (l.map φ) = X := by rw [← map_comp, hkl, map_X]
+  have hc : p.map φ = (u.comp (k.map φ)).comp ((l.comp q).map φ) := by
+    rw [h, map_comp, comp_assoc, ← comp_assoc (k.map φ), hkl', X_comp]
+  obtain ⟨w, hw⟩ := (mem_lifts _).mp <| mem_lifts_of_comp_mem_lifts_left
+    ((mem_lifts _).mpr ⟨p, hc⟩) ((mem_lifts _).mpr ⟨_, rfl⟩) (hm.map φ)
+    (by rwa [hm.natDegree_map, natDegree_comp, hl, one_mul])
+  have hwu : (w.comp l).map φ = u := by rw [map_comp, hw, comp_assoc, hkl', comp_X]
+  exact ⟨w.comp l, hwu, map_injective φ φ.injective (by rw [h, map_comp, hwu])⟩
 
 /-- **Absolute indecomposability** (Schinzel, Theorem 6). An indecomposable polynomial
 whose degree is nonzero in its field of coefficients stays indecomposable under any field

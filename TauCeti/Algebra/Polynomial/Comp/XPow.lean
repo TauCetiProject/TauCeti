@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors, Claude
 module
 
 public import Mathlib.Algebra.Polynomial.Expand
-import Mathlib.Algebra.Ring.GeomSum
-import TauCeti.Algebra.Polynomial.Degree.Comp
+import Mathlib.Algebra.Polynomial.FieldDivision
+import TauCeti.Algebra.Polynomial.Comp.Descent
+import TauCeti.Algebra.Polynomial.Comp.Translation
 
 /-!
-# Polynomials whose `n`-th power is a polynomial in `X ^ n`
+# The power `X ^ n` in decompositions of polynomials
 
 Over a domain in which `n` is nonzero, a polynomial `B` whose `n`-th power is a polynomial in
 `X ^ n` is itself `X ^ r` times a polynomial in `X ^ n`. In the language of decompositions, the
@@ -20,15 +21,22 @@ of the two families in Ritt's second theorem.
 The hypothesis on `n` is needed: in characteristic `p` every `p`-th power is a polynomial in
 `X ^ p`.
 
+Being a power `X ^ n` up to polynomials of degree one descends along a homomorphism of fields, again
+for `n` nonzero in the field.
+
 ## Main results
 
 * `Polynomial.exists_eq_expand_of_pow_eq_expand`: the case `B(0) ≠ 0`, where `r = 0`.
 * `Polynomial.exists_eq_X_pow_mul_of_comp_X_pow_eq`: the solutions of `G ∘ X ^ n = X ^ n ∘ B`.
+* `Polynomial.exists_eq_comp_X_pow_comp_of_map_eq`: a polynomial over a field `F` that is `X ^ n` up
+  to linear maps over a larger field is so over `F`.
 -/
 
 public section
 
 namespace Polynomial
+
+section IsDomain
 
 variable {R : Type*} [CommRing R] [IsDomain R]
 
@@ -102,5 +110,45 @@ theorem exists_eq_X_pow_mul_of_comp_X_pow_eq {n : ℕ} (hn : (n : R) ≠ 0) {B G
       exact this.symm
   obtain ⟨P, hP⟩ := exists_eq_expand_of_pow_eq_expand hn hE0 hEn
   exact ⟨r, P, by rw [← expand_eq_comp_X_pow, ← hP, ← hE]⟩
+
+end IsDomain
+
+section Field
+
+variable {F L : Type*} [Field F] [Field L] {φ : F →+* L}
+
+/-- **Powers up to linear maps descend**: let `φ : F → L` be a homomorphism of fields and `n`
+nonzero in `F`. If the image of `p` over `L` is `u ∘ X ^ n ∘ v` with `u` and `v` of degree one, then
+`p` has this form over `F`. The hypothesis on `n` is needed: if `F` has odd characteristic `ℓ`, and
+`s ^ ℓ` lies in `F` but `s` does not, then
+`X ^ (2 ℓ) + s ^ ℓ X ^ ℓ = (X + s / 2) ^ (2 ℓ) - (s / 2) ^ (2 ℓ)` has this form for `n = 2 ℓ` over
+`F(s)`, but not over `F`. -/
+theorem exists_eq_comp_X_pow_comp_of_map_eq {p : F[X]} {u v : L[X]} {n : ℕ}
+    (hu : u.natDegree = 1) (hv : v.natDegree = 1) (hn : (n : F) ≠ 0)
+    (h : p.map φ = u.comp ((X ^ n).comp v)) :
+    ∃ u' v' : F[X], u'.natDegree = 1 ∧ v'.natDegree = 1 ∧ p = u'.comp ((X ^ n).comp v') := by
+  have hdeg : p.natDegree = n := by
+    rw [← natDegree_map φ, h]
+    simp [natDegree_comp, hu, hv]
+  have hn0 : n ≠ 0 := by rintro rfl; simp at hn
+  rcases eq_or_ne n 1 with rfl | hn1
+  · exact ⟨p, X, hdeg, natDegree_X, by simp⟩
+  -- write `v = k (X + β)` and move the scaling by `k` to the left of `X ^ n`
+  obtain ⟨k, hk, β, rfl⟩ := exists_eq_C_mul_X_add_C_of_natDegree_eq_one hv
+  replace h : p.map φ = (u.comp (C (k ^ n) * X)).comp ((X ^ n).comp (X + C β)) := by
+    rw [h, comp_assoc]
+    simp [mul_pow]
+  have hnext : (X ^ n : L[X]).nextCoeff = 0 := by
+    rw [nextCoeff_of_natDegree_pos (by simp; omega), natDegree_X_pow, coeff_X_pow,
+      ite_eq_right (by omega)]
+  -- the translation by `β` descends, and then so does the outer linear map
+  obtain ⟨b, rfl⟩ := exists_map_eq_of_map_eq_comp_comp_X_add_C (by rwa [hdeg])
+    (by rw [natDegree_X_pow]; omega) hnext h
+  obtain ⟨u', hu', hp⟩ := exists_eq_comp_of_map_eq_comp_map (φ := φ) (p := p)
+    (q := (X ^ n).comp (X + C b)) (u := u.comp (C (k ^ n) * X)) (by simpa) (by rw [h]; simp)
+  refine ⟨u', X + C b, ?_, natDegree_X_add_C b, hp⟩
+  rw [← natDegree_map φ, hu', natDegree_comp, hu, natDegree_C_mul_X _ (pow_ne_zero n hk)]
+
+end Field
 
 end Polynomial
