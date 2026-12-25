@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.IsAlgClosed.Automorphism
-import TauCeti.FieldTheory.AlgebraicClosure
+import Mathlib.FieldTheory.AlgebraicClosure
 
 /-!
 # Embeddings into an algebraically closed field of large transcendence degree

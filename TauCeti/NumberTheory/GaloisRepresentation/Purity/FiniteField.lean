@@ -83,7 +83,7 @@ at `3`, and `u` is a unit, so `padicCharacter u` is such a character.
 * `Representation.exists_isIotaPureOutside_ofLinearCharacter_zHat_iff_of_aeval_minpoly_eq_zero`:
   for an algebraic value `χ gen`, each complex conjugate `z` of it is `ι (χ gen)` for some `ι`, and
   the line of `χ` is then `ι`-pure of weight `r` exactly when `‖z‖ = q ^ (r / 2)`.
-* `exists_isIotaPureOutside_zero_not_isPureOutside_ofLinearCharacter_zHat_of_aeval_eq_zero`:
+* `Representation.exists_isIotaPureOutside_zero_not_isPureOutside_ofLinearCharacter_zHat_of_aeval_eq_zero`:
   if `χ gen` is a root of `X⁴ - X³ - X² - X + 1`, the line of `χ` is `ι`-pure of weight `0` for
   some embedding `ι` and not for another, and pure of no integer weight.
 * `Representation.exists_padicCharacter_isIotaPureOutside_zero_not_isPureOutside`: for `ℓ = 43`,
