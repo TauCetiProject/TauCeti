@@ -5,13 +5,13 @@ Authors: Claude Code
 -/
 module
 
+public import TauCeti.Examples.Probability.MarkovChain.Dobrushin
 public import TauCeti.Probability.MarkovChain.Comparison
 public import TauCeti.Probability.MarkovChain.Examples.LazyCycle
 public import TauCeti.Probability.MarkovChain.Examples.TwoState
 import Mathlib.Tactic.NormNum
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
-import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # Examples: comparison of Dirichlet forms by paths
@@ -62,6 +62,8 @@ noncomputable section
 open MeasureTheory ProbabilityTheory ProbabilityTheory.Kernel TauCeti.Probability unitInterval
 
 namespace TauCeti.Examples.MarkovChainComparison
+
+open TauCeti.Examples.Dobrushin (threeTenths oneTenth coe_threeTenths coe_oneTenth)
 
 variable {S : Type*} [MeasurableSpace S]
 
@@ -146,16 +148,6 @@ example [Fintype S] {κ κ' : Kernel S S} {π π' : Measure S} {ν : S → S →
   nonneg_of_mul_nonneg_left ((hν.edgeLoad_nonneg z w).trans (hB z w hzw hpos)) hpos
 
 /-! ### Two states against the chain that redraws from the uniform law -/
-
-/-- The switching probability `3/10`. -/
-def threeTenths : I := ⟨3 / 10, by norm_num, by norm_num⟩
-
-/-- The switching probability `1/10`. -/
-def oneTenth : I := ⟨1 / 10, by norm_num, by norm_num⟩
-
-@[simp] theorem coe_threeTenths : (threeTenths : ℝ) = 3 / 10 := (rfl)
-
-@[simp] theorem coe_oneTenth : (oneTenth : ℝ) = 1 / 10 := (rfl)
 
 /-- The equilibrium law of the chain `κ(false, true) = 3/10`, `κ(true, false) = 1/10` is
 `(1/4, 3/4)`. -/
@@ -332,11 +324,10 @@ example :
 /-- On the triangle `ZMod 3`, the lazy walk moves to each other state with probability `1/4`. -/
 private theorem cycleWalk_three_half_real_singleton_of_ne {x y : ZMod 3} (hxy : x ≠ y) :
     (cycleWalk 3 half x).real {y} = 1 / 4 := by
-  -- Exactly one of the two neighbours of `x` is `y`.
-  have key : ∀ x y : ZMod 3, x ≠ y → (x + 1 = y ∧ x - 1 ≠ y) ∨ (x - 1 = y ∧ x + 1 ≠ y) := by
-    decide
-  rw [measureReal_def, cycleWalk_apply_singleton, symm_half, toNNReal_half]
-  rcases key x y hxy with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;> simp [hxy, h₁, h₂] <;> norm_num
+  rw [cycleWalk_eq_lazyKernel, lazyKernel_real_apply_of_notMem _ (measurableSet_singleton y)
+    (Set.notMem_singleton_iff.2 hxy), Dobrushin.cycleStep_three_half_real_singleton,
+    ite_eq_right hxy.symm]
+  norm_num
 
 /-- The edge weights of the lazy walk on the triangle are `3/4` of those of the chain that
 redraws from the uniform law. -/
