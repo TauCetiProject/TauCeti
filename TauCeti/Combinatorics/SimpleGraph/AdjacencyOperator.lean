@@ -28,6 +28,8 @@ sharper tool is the weighted Schur test: a positive weight `w` on the vertices w
 
 ## Main results
 
+* `SimpleGraph.adjacencyCLM_apply`, `SimpleGraph.adjacencyCLM_apply_eq_tsum`: its values, as sums
+  over the finset and over the set of neighbours.
 * `SimpleGraph.norm_adjacencyCLM_le_of_sum_le`: the weighted Schur test.
 * `SimpleGraph.norm_adjacencyCLM_le`: the norm is at most any bound on the degrees.
 * `SimpleGraph.isSelfAdjoint_adjacencyCLM`: the adjacency operator is self-adjoint.
@@ -46,12 +48,6 @@ open scoped InnerProductSpace
 namespace SimpleGraph
 
 variable {𝕜 V : Type*} [RCLike 𝕜] (G : SimpleGraph V) [G.LocallyFinite]
-
-variable {G} in
-/-- The degrees of a regular graph are bounded. -/
-theorem IsRegularOfDegree.bddAbove_range_degree {d : ℕ} (h : G.IsRegularOfDegree d) :
-    BddAbove (Set.range (G.degree ·)) :=
-  ⟨d, Set.forall_mem_range.2 fun x ↦ (h x).le⟩
 
 /-- The weighted Schur test on a finite set of vertices. -/
 private theorem sum_norm_sq_sum_neighborFinset_le [DecidableEq V] {w : V → ℝ} {r : ℝ}
@@ -133,6 +129,12 @@ variable {G} (hG : BddAbove (Set.range (G.degree ·)))
 theorem adjacencyCLM_apply (f : lp (fun _ : V ↦ 𝕜) 2) (x : V) :
     G.adjacencyCLM 𝕜 hG f x = ∑ y ∈ G.neighborFinset x, f y :=
   (rfl)
+
+/-- The adjacency operator as a sum over the neighbour set, which does not mention the finiteness
+of the neighbourhoods. -/
+theorem adjacencyCLM_apply_eq_tsum (f : lp (fun _ : V ↦ 𝕜) 2) (x : V) :
+    G.adjacencyCLM 𝕜 hG f x = ∑' y : G.neighborSet x, f y := by
+  rw [adjacencyCLM_apply, ← Finset.tsum_subtype', coe_neighborFinset]
 
 /-- **The weighted Schur test.** If a positive weight `w` satisfies `∑_{y ∼ x} w y ≤ r w x` at
 every vertex `x`, then the adjacency operator has norm at most `r`. -/

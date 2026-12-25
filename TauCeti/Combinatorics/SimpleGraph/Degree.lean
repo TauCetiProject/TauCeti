@@ -67,6 +67,8 @@ over any commutative ring (`SimpleGraph.sum_neighborFinset_degree_add_sum_compl`
   injective `Fin k`-indexed family of neighbours.
 * `SimpleGraph.card_filter_adj_add_card_filter_compl_adj`: the neighbours in `s` of a vertex
   outside `s`, in `G` and in `Gᶜ`, number `#s` together.
+* `SimpleGraph.IsRegularOfDegree.bddAbove_range_degree`: the degrees of a regular graph are
+  bounded.
 * `SimpleGraph.IsRegularOfDegree.succ_le_card`: a `k`-regular graph with a vertex has at
   least `k + 1` vertices.
 * `SimpleGraph.Connected.isRegularOfDegree_one_iff`: a connected graph is regular of degree one
@@ -190,6 +192,11 @@ theorem card_filter_adj_add_card_filter_compl_adj {V : Type*} {G : SimpleGraph V
   congr 2
   refine filter_congr fun w hw ↦ ?_
   simp [compl_adj, show v ≠ w from fun hvw ↦ hv (hvw ▸ hw)]
+
+/-- The degrees of a regular graph are bounded. -/
+theorem IsRegularOfDegree.bddAbove_range_degree {V : Type*} {G : SimpleGraph V} [G.LocallyFinite]
+    {d : ℕ} (h : G.IsRegularOfDegree d) : BddAbove (Set.range (G.degree ·)) :=
+  ⟨d, Set.forall_mem_range.2 fun x ↦ (h x).le⟩
 
 /-- A `k`-regular graph with a vertex has at least `k + 1` vertices. -/
 theorem IsRegularOfDegree.succ_le_card {V : Type*} {G : SimpleGraph V} [Fintype V]
