@@ -47,6 +47,8 @@ representation, and its irreducibility is what the Mackey criterion decides.
 * `Representation.ofLinearCharacter_unitsMap_intCastRingHom`: the sign character of `ℤˣ` gives
   the multiplication action of `ℤˣ` on `k`.
 * `Representation.ofLinearCharacter_injective`: the representation remembers its character.
+* `Representation.aeval_ofLinearCharacter_X_sub_C_eq_zero_iff`: `X - c` kills `g` on the line
+  exactly when `χ g = c`.
 * `Representation.ofLinearCharacter_apply_eq_one_iff`: `g` acts trivially exactly when
   `χ g = 1`.
 * `Representation.ofLinearCharacter_one`: the trivial character carries the trivial
@@ -153,6 +155,14 @@ theorem ofLinearCharacter_apply_eq_one_iff [CommSemiring k] [Monoid G] (χ : G �
     ofLinearCharacter χ g = 1 ↔ χ g = 1 := by
   refine ⟨fun h ↦ Units.ext ?_, fun h ↦ LinearMap.ext fun x ↦ by simp [h]⟩
   simpa using LinearMap.congr_fun h 1
+
+open Polynomial in
+/-- On the line of a linear character `χ`, the polynomial `X - c` kills `g` exactly when
+`χ g = c`. -/
+theorem aeval_ofLinearCharacter_X_sub_C_eq_zero_iff [Field k] [Monoid G] (χ : G →* kˣ) (g : G)
+    (c : k) : aeval (ofLinearCharacter χ g) (X - C c) = 0 ↔ (χ g : k) = c := by
+  rw [map_sub, aeval_X, aeval_C, sub_eq_zero, LinearMap.ext_ring_iff, ofLinearCharacter_apply,
+    mul_one, Module.algebraMap_end_apply, smul_eq_mul, mul_one]
 
 /-- **The trivial linear character carries the trivial representation.** This is the sanity check
 that fixes the convention: `χ = 1` acts by the scalar `1`. -/

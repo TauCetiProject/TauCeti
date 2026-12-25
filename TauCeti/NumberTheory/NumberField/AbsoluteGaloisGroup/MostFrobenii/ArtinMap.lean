@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Basic
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.GlobalArtinMap
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ValuationSubring
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
@@ -36,6 +38,9 @@ local Artin symbol of a uniformizer
 * `TauCeti.GaloisRep.FrobeniusDatum.exists_finiteIdeleArtinMap_eq`: the class in `G_K^ab` of the
   Frobenius element of a Frobenius datum at `w` is the Artin symbol of the finite idele
   concentrated at `w` with some uniformizer `π` of `K_w` as component.
+* `ValuationSubring.LiesOver.exists_finiteIdeleArtinMap_eq_of_isFrob`: more generally, if `s⁻¹`
+  is a Frobenius element for `q_v ^ m` at a place `A` of `Kᵃˡᵍ` over `v`, the class of `s` is the
+  Artin symbol of the finite idele concentrated at `v` with a component of valuation `exp (-m)`.
 
 ## Provenance
 
@@ -100,3 +105,59 @@ theorem FrobeniusDatum.exists_finiteIdeleArtinMap_eq (y : FrobeniusDatum K) :
   exact congrArg _ (inv_inv y.frob)
 
 end TauCeti.GaloisRep
+
+namespace ValuationSubring
+
+open IsDedekindDomain.FiniteAdeleRing TauCeti.ClassFieldTheory
+open scoped Pointwise
+
+attribute [local instance] HeightOneSpectrum.finitePadicExtensionOfLiesOver
+
+variable {K : Type} [Field K] [NumberField K] {v : HeightOneSpectrum (𝓞 K)}
+  {A : ValuationSubring (AlgebraicClosure K)}
+
+/-- **Inverse Frobenius elements at a place over `v` are Artin symbols.** Let `A` be a place of
+`Kᵃˡᵍ` over `v` and let `s⁻¹` be a Frobenius element for `q_v ^ m` at `A`. Then the class of `s`
+in `G_K^ab` is the Artin symbol of the finite idele concentrated at `v` with a component `x` of
+valuation `exp (-m)`. For `m = 0`, `s⁻¹` is an element of the inertia group of `A`; for `m = 1`,
+`s` is a geometric Frobenius element and `x` a uniformizer. -/
+theorem LiesOver.exists_finiteIdeleArtinMap_eq_of_isFrob (hA : A.LiesOver v) {m : ℕ}
+    {s : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K}
+    (hs : A.IsFrob (AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K)
+      (Nat.card (𝓞 K ⧸ v.asIdeal) ^ m) s⁻¹) :
+    ∃ x : (v.adicCompletion K)ˣ, Valued.v (x : v.adicCompletion K) = WithZero.exp (-(m : ℤ)) ∧
+      finiteIdeleArtinMap K (unitsOfAdicCompletion K v x) =
+        (QuotientGroup.mk s : Field.absoluteGaloisGroupAbelianization K) := by
+  have hpv : ((ringChar (𝓞 K ⧸ v.asIdeal) : ℕ) : 𝓞 K) ∈ v.asIdeal :=
+    Ideal.Quotient.eq_zero_iff_mem.mp (by rw [map_natCast, ringChar.Nat.cast_ringChar])
+  have : Fact (ringChar (𝓞 K ⧸ v.asIdeal)).Prime := ⟨CharP.prime_ringChar _⟩
+  -- `A` is the place of a `p`-adic embedding `e`, whose place on `K` is `v`.
+  obtain ⟨e, rfl⟩ := hA.exists_comap_integerValuationSubring_eq _ hpv
+  have hv := LiesOver.unique _ (liesOver_comap_integerValuationSubring _ e rfl) hA
+  rw [isFrob_iff] at hs
+  obtain ⟨hmem, hres⟩ := hs
+  have hmem' : s ∈ ((PadicAlgCl.integerValuationSubring _).comap e).decompositionSubgroup K :=
+    MulAction.mem_stabilizer_iff.mpr
+      ((mem_decompositionGroup_iff _ _).mp (inv_inv s ▸ inv_mem hmem))
+  obtain ⟨x, hx, hxs⟩ :=
+    TauCeti.PadicAlgCl.exists_normalizedValuation_eq_and_geometricArtinMapAt_eq K e
+      (g := ⟨s, hmem'⟩) (n := m) fun y ↦ by
+      rw [HeightOneSpectrum.natCard_residueField_adicCompletion_eq_absNorm, hv,
+        Ideal.absNorm_apply, Submodule.cardQuot_apply]
+      exact (residue_smul_eq_pow_iff _ _ y _).mpr (hres y y.prop)
+  have h :=
+    TauCeti.PadicAlgCl.finiteIdeleArtinMap_unitsOfAdicCompletion_eq_of_geometricArtinMapAt_eq K e
+      AlgEquiv.refl hxs
+  have hx' : Valued.v x.val = WithZero.exp (-(m : ℤ)) := by
+    have h1 : (TauCeti.normalizedValuation _ x : ℤᵐ⁰) = (Valued.v x.val)⁻¹ := by
+      rw [← TauCeti.normalizedValuationWithZero_coe,
+        HeightOneSpectrum.normalizedValuationWithZero_adicCompletion]
+    rw [hx] at h1
+    rw [← inv_inv (Valued.v _), ← h1]
+    rfl
+  clear hxs hx
+  revert x
+  rw [hv]
+  exact fun x h hx ↦ ⟨x, hx, h.trans (by simp)⟩
+
+end ValuationSubring
