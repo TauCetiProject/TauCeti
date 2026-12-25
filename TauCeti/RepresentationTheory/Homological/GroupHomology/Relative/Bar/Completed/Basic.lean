@@ -265,7 +265,8 @@ instance : T2Space (CompletedRelativeBarH1 I H M) :=
   isEmbedding_proj.t2Space
 
 /-- The completed relative homology is compact when all of its levels are finite, for instance for
-a compact group `Γ` and coefficients with finite reductions `M ⧸ Iⁿ M`. -/
+a compact group `Γ` and coefficients with finite reductions `M ⧸ Iⁿ M`; instance search finds the
+finiteness of the levels in that case. -/
 instance [∀ (U : OpenNormalSubgroup Γ) (n : ℕ), Finite (Level (I ^ n) U.toSubgroup H M)] :
     CompactSpace (CompletedRelativeBarH1 I H M) := by
   refine (IsClosedEmbedding.mk isEmbedding_proj ?_).compactSpace
