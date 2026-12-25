@@ -9,7 +9,6 @@ public import Mathlib.FieldTheory.Galois.Abelian
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.FieldTheory.PolynomialGaloisGroup
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
-public import Mathlib.Basic.Real.Basic
 import Mathlib.FieldTheory.AbelRuffini
 import Mathlib.FieldTheory.Isaacs
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
@@ -32,13 +31,13 @@ the following are equivalent, with no assumption on the characteristic:
 
 * `F` is solvably closed;
 * `F` has no Galois extension of prime degree;
-* `F` has no nontrivial abelian extension, finite or infinite.
+* `F` has no nontrivial finite abelian extension.
 
 More generally, a solvably closed field `F` has no nontrivial Galois extension with solvable Galois
 group, and a solvably closed field `Ω` receives, over `F`, every Galois extension with solvable
 group of any subfield `F ⊆ Ω`. A solvably closed field contains a primitive `n`-th root of unity,
 and every element of it has an `n`-th root, for every `n` that is invertible in it; in particular it
-has no ring homomorphism to `ℝ`.
+has no ring homomorphism to `ℝ`, nor to any other ordered ring.
 
 ## Main definitions
 
@@ -48,15 +47,16 @@ has no ring homomorphism to `ℝ`.
 
 * `IsSolvablyClosed.nonempty_algHom`: a Galois extension `E / F` with solvable group embeds over
   `F` in any solvably closed field containing `F`.
-* `IsSolvablyClosed.eq_bot_of_isSolvable`: a solvably closed field has no nontrivial Galois
+* `IsSolvablyClosed.bot_eq_top_of_isSolvable`: a solvably closed field has no nontrivial Galois
   extension with solvable group.
 * `isSolvablyClosed_iff_forall_not_prime_finrank`: a field is solvably closed if and only if it
   has no Galois extension of prime degree.
 * `isSolvablyClosed_iff_forall_finrank_eq_one`: a field is solvably closed if and only if it has
-  no nontrivial abelian extension.
+  no nontrivial finite abelian extension.
 * `IsSolvablyClosed.exists_pow_nat_eq`, `IsSolvablyClosed.hasEnoughRootsOfUnity`: `n`-th roots and
   primitive `n`-th roots of unity, for `n` invertible.
-* `IsSolvablyClosed.isEmpty_ringHom_real`: a solvably closed field has no real embedding.
+* `IsSolvablyClosed.isEmpty_ringHom`: a solvably closed field has no ring homomorphism to an ordered
+  ring, in particular no real embedding.
 
 ## References
 
@@ -69,6 +69,8 @@ public section
 open Polynomial Module IntermediateField
 
 universe u
+
+namespace TauCeti
 
 /-- A field `k` is **solvably closed** if every separable polynomial over `k` whose Galois group
 is solvable splits over `k`. -/
@@ -115,7 +117,7 @@ theorem nonempty_algHom [IsGalois F E] [Group.IsSolvable Gal(E/F)] [IsSolvablyCl
   exact ⟨y, by rwa [eval_map_algebraMap] at hy⟩
 
 /-- A solvably closed field has no nontrivial Galois extension with solvable Galois group. -/
-theorem eq_bot_of_isSolvable [IsSolvablyClosed F] [IsGalois F E] [Group.IsSolvable Gal(E/F)] :
+theorem bot_eq_top_of_isSolvable [IsSolvablyClosed F] [IsGalois F E] [Group.IsSolvable Gal(E/F)] :
     (⊥ : IntermediateField F E) = ⊤ := by
   obtain ⟨φ⟩ := nonempty_algHom F E F
   refine top_unique fun x _ ↦ ?_
@@ -127,7 +129,7 @@ theorem eq_bot_of_isSolvable [IsSolvablyClosed F] [IsGalois F E] [Group.IsSolvab
 theorem not_prime_finrank [IsSolvablyClosed F] [IsGalois F E] : ¬ (finrank F E).Prime := by
   intro hp
   have := IsAbelianGalois.of_prime_finrank hp
-  exact Nat.not_prime_one (bot_eq_top_iff_finrank_eq_one.mp (eq_bot_of_isSolvable F E) ▸ hp)
+  exact Nat.not_prime_one (bot_eq_top_iff_finrank_eq_one.mp (bot_eq_top_of_isSolvable F E) ▸ hp)
 
 end IsSolvablyClosed
 
@@ -145,6 +147,7 @@ theorem IsSolvablyClosed.of_forall_not_prime_finrank (F : Type u) [Field F]
   have hL : finrank F L ≠ 1 := by
     rwa [Ne, ← Subalgebra.bot_eq_top_iff_finrank_eq_one, eq_comm,
       ← IsSplittingField.splits_iff L p]
+  -- `p.Gal` is by definition `Gal(p.SplittingField/F)`, that is `Gal(L/F)`.
   have : Group.IsSolvable Gal(L/F) := hsol
   have : Nontrivial Gal(L/F) := by
     rw [← Finite.one_lt_card_iff_nontrivial, IsGalois.card_aut_eq_finrank]
@@ -161,13 +164,14 @@ theorem isSolvablyClosed_iff_forall_not_prime_finrank (F : Type u) [Field F] :
   ⟨fun _ E _ _ _ ↦ IsSolvablyClosed.not_prime_finrank F E,
     IsSolvablyClosed.of_forall_not_prime_finrank F⟩
 
-/-- A field is solvably closed if and only if it has no nontrivial abelian extension. -/
+/-- A field is solvably closed if and only if it has no nontrivial finite abelian extension. -/
 theorem isSolvablyClosed_iff_forall_finrank_eq_one (F : Type u) [Field F] :
-    IsSolvablyClosed F ↔
-      ∀ (E : Type u) [Field E] [Algebra F E] [IsAbelianGalois F E], finrank F E = 1 := by
-  refine ⟨fun _ E _ _ _ ↦
-    bot_eq_top_iff_finrank_eq_one.mp (IsSolvablyClosed.eq_bot_of_isSolvable F E),
+    IsSolvablyClosed F ↔ ∀ (E : Type u) [Field E] [Algebra F E] [FiniteDimensional F E]
+      [IsAbelianGalois F E], finrank F E = 1 := by
+  refine ⟨fun _ E _ _ _ _ ↦
+    bot_eq_top_iff_finrank_eq_one.mp (IsSolvablyClosed.bot_eq_top_of_isSolvable F E),
     fun h ↦ IsSolvablyClosed.of_forall_not_prime_finrank F fun E _ _ _ hp ↦ ?_⟩
+  have : FiniteDimensional F E := Module.finite_of_finrank_pos hp.pos
   have := IsAbelianGalois.of_prime_finrank hp
   exact Nat.not_prime_one (h E ▸ hp)
 
@@ -205,14 +209,18 @@ instance hasEnoughRootsOfUnity (n : ℕ) [NeZero (n : k)] : HasEnoughRootsOfUnit
     have : NeZero n := .of_neZero_natCast k
     rootsOfUnity.isCyclic k n
 
-/-- A solvably closed field has no real embedding: it contains a square root of `-1`. For a field
-algebraic over `ℚ` this says that it is totally imaginary. -/
-instance isEmpty_ringHom_real : IsEmpty (k →+* ℝ) where
+/-- A solvably closed field has no ring homomorphism to an ordered ring `R`, in particular no real
+embedding: it contains a square root of `-1`. For a field algebraic over `ℚ` this says that it is
+totally imaginary. -/
+instance isEmpty_ringHom {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R] :
+    IsEmpty (k →+* R) where
   false φ := by
     have : CharZero k := φ.charZero
     obtain ⟨i, hi⟩ := exists_pow_nat_eq (-1 : k) 2
     have h := congrArg φ hi
     rw [map_pow, map_neg, map_one] at h
-    linarith [sq_nonneg (φ i)]
+    exact neg_one_lt_zero.not_ge (h ▸ sq_nonneg (φ i))
 
 end IsSolvablyClosed
+
+end TauCeti

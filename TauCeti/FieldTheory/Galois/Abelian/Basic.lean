@@ -22,7 +22,8 @@ family: a compositum of abelian Galois subextensions is abelian Galois.
 
 A separable quadratic extension is abelian, its Galois group being cyclic of order two:
 `Algebra.IsQuadraticExtension.isAbelianGalois`. More generally, a Galois extension of prime degree
-is abelian: `IsAbelianGalois.of_prime_finrank`.
+has cyclic Galois group, `IsGalois.isCyclic_of_prime_finrank`, so it is abelian:
+`IsAbelianGalois.of_prime_finrank`.
 
 For a subgroup `H` of `Gal(L/K)` whose fixed field is abelian over `K`, the restriction of
 `σ ∈ Gal(L/K)` to that fixed field has trivial image in the abelianization exactly when `σ ∈ H`.
@@ -34,6 +35,7 @@ For a subgroup `H` of `Gal(L/K)` whose fixed field is abelian over `K`, the rest
 * `TauCeti.abelianization_of_restrictNormalHom_fixedField_eq_one_iff`
 * `IntermediateField.isAbelianGalois_iSup`
 * `Algebra.IsQuadraticExtension.isAbelianGalois`
+* `IsGalois.isCyclic_of_prime_finrank`
 * `IsAbelianGalois.of_prime_finrank`
 -/
 
@@ -129,11 +131,16 @@ instance Algebra.IsQuadraticExtension.isAbelianGalois (F K : Type*) [Field F] [F
     IsAbelianGalois F K :=
   .of_isCyclic F K
 
+/-- The Galois group of a Galois extension of prime degree is cyclic, of prime order. -/
+theorem IsGalois.isCyclic_of_prime_finrank {F K : Type*} [Field F] [Field K] [Algebra F K]
+    [IsGalois F K] (hp : (Module.finrank F K).Prime) : IsCyclic Gal(K/F) :=
+  have : FiniteDimensional F K := Module.finite_of_finrank_pos hp.pos
+  have : Fact (Module.finrank F K).Prime := ⟨hp⟩
+  isCyclic_of_prime_card (IsGalois.card_aut_eq_finrank F K)
+
 /-- **A Galois extension of prime degree is abelian**, its Galois group being cyclic of prime
 order. -/
 theorem IsAbelianGalois.of_prime_finrank {F K : Type*} [Field F] [Field K] [Algebra F K]
     [IsGalois F K] (hp : (Module.finrank F K).Prime) : IsAbelianGalois F K :=
-  have : FiniteDimensional F K := Module.finite_of_finrank_pos hp.pos
-  have : Fact (Module.finrank F K).Prime := ⟨hp⟩
-  have : IsCyclic Gal(K/F) := isCyclic_of_prime_card (IsGalois.card_aut_eq_finrank F K)
+  have := IsGalois.isCyclic_of_prime_finrank hp
   .of_isCyclic F K
