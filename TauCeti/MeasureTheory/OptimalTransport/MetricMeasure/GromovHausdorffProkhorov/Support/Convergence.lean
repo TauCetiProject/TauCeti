@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.SupportLimit
 import TauCeti.Topology.MetricSpace.GromovHausdorff.Basic
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Topology.MetricSpace.HausdorffDistance.Diameter
 import TauCeti.Topology.MetricSpace.Isometry.Group
 import TauCeti.Topology.MetricSpace.Kuratowski
@@ -119,30 +120,30 @@ theorem tendstoMeasuredGHOnSupports_iff_hausdorffDist {X : ℕ → Type u} [∀ 
         Tendsto (fun n : ℕ ↦ hausdorffDist (φ n '' (μ n : Measure (X n)).support)
           (ψ '' (ν : Measure Y).support)) atTop (𝓝 (0 : ℝ)) ∧
         Tendsto (fun n : ℕ ↦ (μ n).map (φ n)) atTop (𝓝 (ν.map ψ)) := by
+  have hfin {W : Type u} [MetricSpace W] {φ : ∀ n, X n → W} {ψ : Y → W}
+      (hφ : ∀ n, Isometry (φ n)) (hψ : Isometry ψ) (n : ℕ) :
+      hausdorffEDist (φ n '' (μ n : Measure (X n)).support)
+        (ψ '' (ν : Measure Y).support) ≠ ∞ := by
+    apply hausdorffEDist_ne_top_of_nonempty_of_bounded
+    · exact (Measure.nonempty_support (IsProbabilityMeasure.ne_zero _)).image (φ n)
+    · exact (Measure.nonempty_support (IsProbabilityMeasure.ne_zero _)).image ψ
+    · exact (hφ n).lipschitzWith.isBounded_image (Bornology.IsBounded.all _)
+    · exact hψ.lipschitzWith.isBounded_image (Bornology.IsBounded.all _)
   constructor
   · rintro ⟨W, hW, hWm, hWb, φ, ψ, hφ, hψ, hD, hH⟩
     have hlim : Tendsto (fun n : ℕ ↦ (μ n).map (φ n)) atTop (𝓝 (ν.map ψ)) := by
       simpa only [Measure.toProbabilityMeasure_map, ProbabilityMeasure.toProbabilityMeasure_coe]
         using hD.tendsto
-    refine ⟨W, hW, hWm, hWb, φ, ψ, hφ, hψ, ?_, hlim⟩
-    simpa only [Function.comp_def, hausdorffDist, ENNReal.toReal_zero] using
-      (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hH
+    exact ⟨W, hW, hWm, hWb, φ, ψ, hφ, hψ,
+      (tendsto_hausdorffDist_zero_iff (hfin hφ hψ)).2 hH, hlim⟩
   · rintro ⟨W, hW, hWm, hWb, φ, ψ, hφ, hψ, hH, hlim⟩
     have hD : TendstoInDistribution φ atTop ψ (fun n ↦ (μ n : Measure (X n)))
         (ν : Measure Y) := by
       refine ⟨fun n ↦ (hφ n).continuous.aemeasurable, hψ.continuous.aemeasurable, ?_⟩
       simpa only [Measure.toProbabilityMeasure_map, ProbabilityMeasure.toProbabilityMeasure_coe]
         using hlim
-    refine ⟨W, hW, hWm, hWb, φ, ψ, hφ, hψ, hD, ?_⟩
-    have hfin (n : ℕ) : hausdorffEDist (φ n '' (μ n : Measure (X n)).support)
-        (ψ '' (ν : Measure Y).support) ≠ ∞ := by
-      apply hausdorffEDist_ne_top_of_nonempty_of_bounded
-      · exact (Measure.nonempty_support (IsProbabilityMeasure.ne_zero _)).image (φ n)
-      · exact (Measure.nonempty_support (IsProbabilityMeasure.ne_zero _)).image ψ
-      · exact (hφ n).lipschitzWith.isBounded_image (Bornology.IsBounded.all _)
-      · exact hψ.lipschitzWith.isBounded_image (Bornology.IsBounded.all _)
-    apply (ENNReal.tendsto_toReal_zero_iff hfin).1
-    simpa only [hausdorffDist, ENNReal.toReal_zero] using hH
+    exact ⟨W, hW, hWm, hWb, φ, ψ, hφ, hψ, hD,
+      (tendsto_hausdorffDist_zero_iff (hfin hφ hψ)).1 hH⟩
 
 /-- If the pushforwards `(μ n).map (φ n)` along isometries `φ n` converge weakly to `ν.map ψ`
 for an isometry `ψ`, then every point `y` of the support of `ν` is approached by the embedded

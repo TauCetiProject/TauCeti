@@ -45,6 +45,8 @@ approach a compact set `Z`, points `y i ∈ A i` have a cluster point in `Z`
 (`Metric.exists_mem_mapClusterPt_of_tendsto_hausdorffEDist`), so a closed condition holding at the
 points `y i` holds at some point of `Z`. If the `A i` eventually lie in a closed set `F`, then so
 does `Z` (`Metric.subset_of_tendsto_hausdorffEDist`).
+Convergence to zero of the real and of the extended Hausdorff distances is the same when the latter
+are finite (`Metric.tendsto_hausdorffDist_zero_iff`).
 The Hausdorff extended distance between `range T` and `range S` is
 `max (⨆ x, ⨅ y, edist (T x) (S y)) (⨆ y, ⨅ x, edist (T x) (S y))`
 (`Metric.hausdorffEDist_range_eq_max`). For continuous `T` and `S`, it does not change when they are
@@ -261,6 +263,15 @@ theorem hausdorffEDist_range_eq_max {Y Z : Type*} [PseudoEMetricSpace Z] (T : X 
       max (⨆ x, ⨅ y, edist (T x) (S y)) (⨆ y, ⨅ x, edist (T x) (S y)) := by
   simp only [hausdorffEDist_def, iSup_range, infEDist, iInf_range]
   simp_rw [edist_comm (S _) (T _)]
+
+/-- For sets at finite Hausdorff extended distance, the real Hausdorff distances tend to `0` exactly
+when the extended ones do. Finiteness is needed because an infinite extended distance has real
+value `0`. -/
+theorem tendsto_hausdorffDist_zero_iff {X ι : Type*} [PseudoMetricSpace X] {l : Filter ι}
+    {A B : ι → Set X} (h : ∀ i, hausdorffEDist (A i) (B i) ≠ ∞) :
+    Tendsto (fun i ↦ hausdorffDist (A i) (B i)) l (𝓝 0) ↔
+      Tendsto (fun i ↦ hausdorffEDist (A i) (B i)) l (𝓝 0) := by
+  simp only [hausdorffDist, ENNReal.tendsto_toReal_zero_iff h]
 
 /-- The distance functions to two sets differ by at most their Hausdorff distance, when their
 Hausdorff extended distance is finite. -/
