@@ -9,6 +9,7 @@ public import TauCeti.Topology.MetricSpace.GeodesicPath
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Topology.ContinuousMap.Ascoli
 import TauCeti.Topology.MetricSpace.Length.Lipschitz
+import TauCeti.Topology.MetricSpace.Lipschitz.Limit
 
 /-!
 # Proper length spaces are geodesic
@@ -69,12 +70,8 @@ theorem exists_isGeodesicSegment_of_isCompact_closedBall {x y : X} {R : ℝ}
       ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul (R - dist x y))
   have hgLip : LipschitzWith (dist (g 0) (g 1)).toNNReal g := by
     rw [hg0, hg1]
-    refine LipschitzWith.of_dist_le_mul fun s t ↦ ?_
-    rw [Real.coe_toNNReal _ dist_nonneg]
-    refine le_of_tendsto_of_tendsto' ((hpoint s).dist (hpoint t))
-      ((hrlim.comp hφ.tendsto_atTop).mul_const (dist s t)) fun n ↦ ?_
-    simpa only [Function.comp_apply, Real.coe_toNNReal _ (dist_nonneg.trans_lt (hr (φ n))).le]
-      using (hfLip (φ n)).dist_le_mul s t
+    exact lipschitzWith_of_tendsto hpoint (tendsto_real_toNNReal (hrlim.comp hφ.tendsto_atTop))
+      (.of_forall fun n ↦ hfLip (φ n))
   rw [← exists_mem_geodesicPaths_iff]
   exact ⟨g, mem_geodesicPaths_of_lipschitzWith hgLip, hg0, hg1⟩
 

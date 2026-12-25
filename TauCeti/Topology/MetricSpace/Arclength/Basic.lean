@@ -497,15 +497,27 @@ open scoped unitInterval
 
 /-- Rescaling a `1`-Lipschitz map on the length interval `[0, L]` by `L` gives an `L`-Lipschitz
 map on the unit interval, `t ↦ g (L * t)`. -/
-theorem lipschitzWith_comp_mul_unitInterval {X : Type*} [PseudoMetricSpace X] {g : ℝ → X}
+theorem lipschitzWith_comp_mul_unitInterval {X : Type*} [PseudoEMetricSpace X] {g : ℝ → X}
     {L : ℝ} (hL : 0 ≤ L) (hg : LipschitzOnWith 1 g (Icc 0 L)) :
     LipschitzWith L.toNNReal (fun t : I ↦ g (L * (t : ℝ))) := by
   have harg : ∀ t : I, L * (t : ℝ) ∈ Icc 0 L := fun t =>
     ⟨mul_nonneg hL (unitInterval.nonneg t), mul_le_of_le_one_right hL (unitInterval.le_one t)⟩
-  refine LipschitzWith.of_dist_le_mul fun s t ↦ ?_
-  have hd := hg.dist_le_mul _ (harg s) _ (harg t)
-  rw [NNReal.coe_one, one_mul, Real.dist_eq, ← mul_sub, abs_mul, abs_of_nonneg hL] at hd
-  rw [Real.coe_toNNReal L hL, Subtype.dist_eq, Real.dist_eq]
-  exact hd
+  have hargLip : LipschitzWith L.toNNReal (fun t : I => L * (t : ℝ)) := by
+    intro s t
+    have hdist : edist (L * (s : ℝ)) (L * (t : ℝ)) =
+        (L.toNNReal : ℝ≥0∞) * edist s t := by
+      calc edist (L * (s : ℝ)) (L * (t : ℝ))
+          = ENNReal.ofReal L * ENNReal.ofReal |(s : ℝ) - (t : ℝ)| := by
+            rw [edist_dist, Real.dist_eq, ← mul_sub, abs_mul, abs_of_nonneg hL,
+              ENNReal.ofReal_mul hL]
+        _ = (L.toNNReal : ℝ≥0∞) * edist s t := by
+            have hs : edist s t = ENNReal.ofReal |(s : ℝ) - (t : ℝ)| := by
+              rw [Subtype.edist_eq s t, edist_dist, Real.dist_eq]
+            rw [hs]
+            congr 1
+    rw [hdist]
+  have hcomp : LipschitzOnWith (1 * L.toNNReal) (g ∘ fun t : I => L * (t : ℝ)) univ :=
+    hg.comp hargLip.lipschitzOnWith (by intro t _; exact harg t)
+  simpa only [one_mul, Function.comp_def] using lipschitzOnWith_univ.mp hcomp
 
 end TauCeti

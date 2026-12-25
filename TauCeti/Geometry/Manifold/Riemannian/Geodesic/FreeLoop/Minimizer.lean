@@ -321,7 +321,7 @@ theorem exists_length_minimizer_mem_pathComponent
     simpa [freeLoopLength_def] using hγ_len_eq
   refine ⟨γ, hγ_mem, L, hγ_len_eq, hmin, hγ_lip, ?_⟩
   intro s t hst
-  exact eVariationOn_Icc_unitInterval_eq_of_lipschitzOnWith hγ_lip htotal s t hst
+  exact hγ_lip.eVariationOn_Icc_unitInterval_eq htotal s t hst
 
 end Compact
 

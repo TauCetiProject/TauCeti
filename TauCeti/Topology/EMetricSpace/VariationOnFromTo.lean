@@ -33,13 +33,15 @@ Cumulative variation on a subsingleton set vanishes (`variationOnFromTo.eq_zero_
 and on `Icc a b` the cumulative variation from `a` to `b` is the total variation
 (`variationOnFromTo.eq_toReal_eVariationOn_Icc`).
 
-On the unit interval, the cumulative variation of a path at `1` is the `toReal` of its total
-variation (`TauCeti.variationOnFromTo_unitInterval_one`), and for a finite-length path it takes
-values in `[0, L]` (`TauCeti.variationOnFromTo_unitInterval_mem_Icc`). The general factorization
+On a closed interval `[a, b]`, the cumulative variation from `a` to `t` takes values in `[0, L]`,
+where `L` is the total variation on `[a, b]` (`variationOnFromTo.mem_Icc`); on the unit interval,
+the cumulative variation of a path at `1` is the `toReal` of its total variation
+(`TauCeti.variationOnFromTo_unitInterval_one`). The general factorization
 is `LocallyBoundedVariationOn.exists_lipschitzOnWith_comp_variationOnFromTo_eqOn`; the
 interval-image lemma `BoundedVariationOn.image_variationOnFromTo_Icc`, the arclength factorization
-`BoundedVariationOn.exists_arclength_factorization` on `Icc a b`, and the unit-interval
-factorization are in `TauCeti/Topology/MetricSpace/Arclength/Basic.lean`.
+`BoundedVariationOn.exists_arclength_factorization` on `Icc a b` (its unit-interval case has
+`a = 0`, `b = 1`), and the rescaling lemma `TauCeti.lipschitzWith_comp_mul_unitInterval` are in
+`TauCeti/Topology/MetricSpace/Arclength/Basic.lean`.
 
 For real-parameter curves, adding the parameter to cumulative variation gives the strictly
 increasing variation clock `t ↦ variationOnFromTo γ s a t + (t - a)`
@@ -54,8 +56,8 @@ open Filter Set
 
 namespace variationOnFromTo
 
-variable {α β E : Type*} [LinearOrder α] [LinearOrder β] [TopologicalSpace E]
-  [WeakPseudoEMetricSpace E]
+variable {α β E M : Type*} [LinearOrder α] [LinearOrder β] [TopologicalSpace E]
+  [WeakPseudoEMetricSpace E] [PseudoEMetricSpace M]
 
 /-- Cumulative signed variation only depends on the function on `s`. -/
 protected theorem eq_of_eqOn {f f' : α → E} {s : Set α} (h : EqOn f f' s) :
@@ -180,6 +182,19 @@ protected theorem eq_toReal_eVariationOn_Icc (f : α → E) (a b : α) :
   · rw [variationOnFromTo.eq_of_le _ _ hab, inter_self]
   · rw [Icc_eq_empty_of_lt hba, variationOnFromTo.eq_zero_of_subsingleton f subsingleton_empty,
       eVariationOn.subsingleton f subsingleton_empty, ENNReal.toReal_zero]
+
+/-- On `Icc a b`, the cumulative variation from `a` to `t` takes values between `0` and the total
+variation on `Icc a b`. -/
+protected theorem mem_Icc {f : α → M} {a b t : α} (hbv : BoundedVariationOn f (Icc a b))
+    (ht : t ∈ Icc a b) :
+    variationOnFromTo f (Icc a b) a t ∈ Icc 0 (eVariationOn f (Icc a b)).toReal := by
+  have hab : a ≤ b := ht.1.trans ht.2
+  have hmono : MonotoneOn (variationOnFromTo f (Icc a b) a) (Icc a b) :=
+    variationOnFromTo.monotoneOn hbv.locallyBoundedVariationOn (left_mem_Icc.mpr hab)
+  refine ⟨variationOnFromTo.nonneg_of_le f (Icc a b) ht.1, ?_⟩
+  calc variationOnFromTo f (Icc a b) a t ≤ variationOnFromTo f (Icc a b) a b :=
+        hmono ht (right_mem_Icc.mpr hab) ht.2
+    _ = (eVariationOn f (Icc a b)).toReal := variationOnFromTo.eq_toReal_eVariationOn_Icc f a b
 
 end variationOnFromTo
 
@@ -445,19 +460,6 @@ theorem variationOnFromTo_unitInterval_one {f : I → M} :
     variationOnFromTo f univ 0 1 = (eVariationOn f univ).toReal := by
   rw [unitInterval.univ_eq_Icc]
   exact variationOnFromTo.eq_toReal_eVariationOn_Icc f 0 1
-
-/-- The cumulative variation of a finite-length path takes values between zero and its total
-length. -/
-theorem variationOnFromTo_unitInterval_mem_Icc {f : I → M}
-    (hfin : eVariationOn f univ < ⊤) (t : I) :
-    variationOnFromTo f univ 0 t ∈ Icc 0 (eVariationOn f univ).toReal := by
-  have hbv : BoundedVariationOn f univ := ne_of_lt hfin
-  have hvmono : MonotoneOn (variationOnFromTo f univ 0) univ :=
-    variationOnFromTo.monotoneOn hbv.locallyBoundedVariationOn (mem_univ 0)
-  refine ⟨variationOnFromTo.nonneg_of_le f univ unitInterval.nonneg', ?_⟩
-  calc variationOnFromTo f univ 0 t ≤ variationOnFromTo f univ 0 1 :=
-        hvmono (mem_univ t) (mem_univ 1) unitInterval.le_one'
-    _ = (eVariationOn f univ).toReal := variationOnFromTo_unitInterval_one
 
 end UnitIntervalVariation
 
