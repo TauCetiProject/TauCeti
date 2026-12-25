@@ -27,10 +27,13 @@ open Real
 
 namespace TauCeti.Probability
 
+/-- The denominator of the cutoff `8 * p / (π + 2 * (p - 1) * p)` is positive. -/
+private theorem pi_add_two_mul_sub_one_mul_pos (p : ℝ) : 0 < π + 2 * (p - 1) * p := by
+  nlinarith [pi_gt_three, sq_nonneg (p - 1 / 2)]
+
 private theorem one_le_one_sub_mul_exp_planar {p : ℝ} (hp : 0 < p) (hp₂ : p ≤ 1 / 2) :
     1 ≤ (1 - p) * exp (4 * p / (π + 2 * (p - 1) * p)) := by
-  have hD : 0 < π + 2 * (p - 1) * p := by
-    nlinarith [pi_gt_three, sq_nonneg (p - 1 / 2)]
+  have hD := pi_add_two_mul_sub_one_mul_pos p
   have hp₁ : 0 < 1 - p := by linarith
   -- After clearing denominators, the quadratic remainder bound for `-log (1 - p)` suffices.
   have hpoly : (2 - p) * (π + 2 * (p - 1) * p) ≤ 8 * (1 - p) := by
@@ -53,8 +56,7 @@ for `0 < p ≤ 1/2` and `0 ≤ z`,
 This scalar estimate is used in Gaussian perimeter comparison. -/
 public theorem exp_neg_div_two_le_mul_exp_neg_sq_add {p z : ℝ} (hp : 0 < p) (hp₂ : p ≤ 1 / 2)
     (hz : 0 ≤ z) : exp (-z / 2) ≤ p * exp (-π * z ^ 2 / (16 * p ^ 2)) + (1 - p) := by
-  have hD : 0 < π + 2 * (p - 1) * p := by
-    nlinarith [pi_gt_three, sq_nonneg (p - 1 / 2)]
+  have hD := pi_add_two_mul_sub_one_mul_pos p
   suffices h : 1 ≤ p * exp (z / 2 - π * z ^ 2 / (16 * p ^ 2)) +
       (1 - p) * exp (z / 2) by
     have e₁ : exp (-z / 2) * exp (z / 2 - π * z ^ 2 / (16 * p ^ 2)) =
