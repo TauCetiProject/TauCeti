@@ -45,12 +45,13 @@ defect groups `D`, `h(χ) = ν(χ(1)) - (ν |G| - ν |D|)`
 
 ## Main results
 
-* `TauCeti.IsBlockIdempotent.characterHeight_eq`: the height in terms of any defect group.
+* `TauCeti.characterHeight_eq`, `TauCeti.IsBlockIdempotent.characterHeight_eq`: the height in
+  terms of any defect group, for a primitive idempotent of `k[G]^G` and for a block idempotent.
 * `TauCeti.characterHeight_eq_zero_iff`: `h(χ) = 0` exactly when `ν(χ(1)) ≤ a - d`.
 * `TauCeti.characterHeight_le_blockDefect`: `h(χ) ≤ d`, if `ν(χ(1)) ≤ a`.
 * `TauCeti.characterDefect_add_degreeValuation`: `d(χ) + ν(χ(1)) = a`, if `ν(χ(1)) ≤ a`;
   `TauCeti.characterDefect_eq_zero_iff`: `d(χ) = 0` exactly when `a ≤ ν(χ(1))`.
-* `TauCeti.IsBlockIdempotent.characterHeight_domCongr`,
+* `TauCeti.characterHeight_domCongr`, `TauCeti.IsBlockIdempotent.characterHeight_domCongr`,
   `TauCeti.IsBlockIdempotent.mem_heightZeroCharacters_domCongr_iff`: invariance under isomorphisms
   of groups.
 * `TauCeti.characterHeight_mapRingHom`, `TauCeti.characterHeight_ringHom_comp`: invariance under
@@ -234,7 +235,38 @@ theorem heightZeroCharacters_ringHom_comp {k' : Type*} [CommSemiring k'] {f : k 
 
 end HeightZero
 
-/-! ### Heights in a block -/
+/-! ### Heights for primitive idempotents and in a block -/
+
+section Primitive
+
+variable {k G K : Type*} [CommRing k] [IsArtinianRing k] [Group G] [Finite G]
+  [AddMonoidWithOne K] {p : ℕ} [CharP k p] {e : conjInvariants k (⊤ : Subgroup G)}
+
+/-- **The height does not depend on the defect group.** For every defect group `D` of a primitive
+idempotent `e` of `k[G]^G`, with `k` an Artinian ring of characteristic `p`, and every `χ : G → K`,
+the height of `χ` is `ν(χ(1)) - (ν |G| - ν |D|)`. -/
+theorem characterHeight_eq (he : IsPrimitiveIdempotent e) {D : Subgroup G}
+    (hD : IsDefectGroup k p (e : MonoidAlgebra k G) D) (χ : G → K) :
+    characterHeight p (e : MonoidAlgebra k G) χ =
+      degreeValuation p χ - ((Nat.card G).factorization p - (Nat.card D).factorization p) := by
+  by_cases hp : p.Prime
+  swap
+  · simp only [characterHeight_def, degreeValuation_of_not_prime hp, Nat.zero_sub]
+  have := Fact.mk hp
+  rw [characterHeight_def, card_eq_pow_blockDefect he hD, Nat.factorization_pow_self hp]
+
+/-- **Heights are invariant under isomorphisms of groups.** For a primitive idempotent `e` of
+`k[G]^G`, with `k` an Artinian ring of characteristic `p`, and `σ : G ≃* G'`, the height of `χ` in
+the image of `e` along `σ` is the height of `χ ∘ σ` in `e`. -/
+@[simp]
+theorem characterHeight_domCongr {G' : Type*} [Group G'] (he : IsPrimitiveIdempotent e)
+    (σ : G ≃* G') (χ : G' → K) :
+    characterHeight p (MonoidAlgebra.domCongr k k σ (e : MonoidAlgebra k G)) χ =
+      characterHeight p (e : MonoidAlgebra k G) (χ ∘ σ) := by
+  rw [characterHeight_def, characterHeight_def, blockDefect_domCongr he, degreeValuation_comp,
+    Nat.card_congr σ.toEquiv]
+
+end Primitive
 
 namespace IsBlockIdempotent
 
@@ -242,20 +274,13 @@ variable {k G K : Type*} [CommRing k] [IsArtinianRing k] [Group G] [Finite G] {p
   [CharP k p] {b : Subalgebra.center k (MonoidAlgebra k G)}
 
 /-- **The height does not depend on the defect group.** For every defect group `D` of a block
-idempotent `b` of `k[G]` and every `χ` with `χ(1) = n`, the height of `χ` is
-`ν(n) - (ν |G| - ν |D|)`. -/
-theorem characterHeight_eq [AddMonoidWithOne K] [CharZero K] (hb : IsBlockIdempotent b)
-    {D : Subgroup G} (hD : IsDefectGroup k p (b : MonoidAlgebra k G) D) {χ : G → K} {n : ℕ}
-    (hn : χ 1 = n) :
+idempotent `b` of `k[G]` and every `χ : G → K`, the height of `χ` is
+`ν(χ(1)) - (ν |G| - ν |D|)`. -/
+theorem characterHeight_eq [AddMonoidWithOne K] (hb : IsBlockIdempotent b) {D : Subgroup G}
+    (hD : IsDefectGroup k p (b : MonoidAlgebra k G) D) (χ : G → K) :
     characterHeight p (b : MonoidAlgebra k G) χ =
-      n.factorization p - ((Nat.card G).factorization p - (Nat.card D).factorization p) := by
-  by_cases hp : p.Prime
-  swap
-  · simp only [characterHeight_def, degreeValuation_of_not_prime hp,
-      Nat.factorization_eq_zero_of_not_prime _ hp, Nat.zero_sub]
-  have := Fact.mk hp
-  rw [characterHeight_def, degreeValuation_eq hn, hb.card_eq_pow_blockDefect hD,
-    Nat.factorization_pow_self hp]
+      degreeValuation p χ - ((Nat.card G).factorization p - (Nat.card D).factorization p) :=
+  TauCeti.characterHeight_eq hb.isPrimitiveIdempotent_conjInvariants hD χ
 
 /-- **Heights are invariant under isomorphisms of groups.** For `σ : G ≃* G'`, the height of `χ`
 in the image of `b` along `σ` is the height of `χ ∘ σ` in `b`. For `σ` the conjugation by an element
@@ -264,9 +289,8 @@ of a group in which `G` is normal, heights are invariant under conjugation of ch
 theorem characterHeight_domCongr [AddMonoidWithOne K] {G' : Type*} [Group G']
     (hb : IsBlockIdempotent b) (σ : G ≃* G') (χ : G' → K) :
     characterHeight p (MonoidAlgebra.domCongr k k σ (b : MonoidAlgebra k G)) χ =
-      characterHeight p (b : MonoidAlgebra k G) (χ ∘ σ) := by
-  rw [characterHeight_def, characterHeight_def, hb.blockDefect_domCongr, degreeValuation_comp,
-    Nat.card_congr σ.toEquiv]
+      characterHeight p (b : MonoidAlgebra k G) (χ ∘ σ) :=
+  TauCeti.characterHeight_domCongr hb.isPrimitiveIdempotent_conjInvariants σ χ
 
 /-- **`Irr₀(B)` is invariant under isomorphisms of groups.** The characters of height zero of the
 image of `b ∈ O[G]` along `σ : G ≃* G'` are the functions on `G'` whose pullback along `σ` is a
