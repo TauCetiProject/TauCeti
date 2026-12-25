@@ -41,7 +41,7 @@ fails off the nondecreasing tuples: for `f y = y³` the divided difference is `0
 
 * `TauCeti.exists_dividedDifference_eq_iteratedDeriv`: the mean value theorem for divided
   differences.
-* `TauCeti.tendsto_dividedDifference_nhdsWithin_const`: if `f` is of class `C^n` at `c`, the
+* `ContDiffAt.tendsto_dividedDifference_nhdsWithin_const`: if `f` is of class `C^n` at `c`, the
   divided differences on nondecreasing nodes tend to `f⁽ⁿ⁾(c) / n!` as the nodes tend to `c`.
 * `TauCeti.continuousOn_dividedDifference`: the divided difference of a function of class `C^n` on
   an open set `U` is continuous on the nondecreasing tuples of `n + 1` nodes in `U`.
@@ -105,7 +105,7 @@ theorem exists_dividedDifference_eq_iteratedDeriv (f : ℝ → ℝ) (n : ℕ) {x
 
 /-- **Coalescing nodes.** If `f` is of class `C^n` at `c`, the divided differences of `f` on
 nondecreasing nodes `x₀ ≤ ⋯ ≤ xₙ` tend to `f⁽ⁿ⁾(c) / n!` as all the nodes tend to `c`. -/
-theorem tendsto_dividedDifference_nhdsWithin_const {f : ℝ → ℝ} {n : ℕ} {c : ℝ}
+theorem _root_.ContDiffAt.tendsto_dividedDifference_nhdsWithin_const {f : ℝ → ℝ} {n : ℕ} {c : ℝ}
     (hf : ContDiffAt ℝ n f c) :
     Tendsto (dividedDifference f n) (𝓝[{x | Monotone x}] fun _ ↦ c)
       (𝓝 (iteratedDeriv n f c / n.factorial)) := by
@@ -145,8 +145,8 @@ theorem continuousOn_dividedDifference (f : ℝ → ℝ) (n : ℕ) {U : Set ℝ}
     · -- All the nodes agree.
       have hxc : x = fun _ ↦ x 0 := funext (hx.1.eq_apply_zero_of_zero_eq_last h)
       rw [ContinuousWithinAt, dividedDifference_succ_of_eq f h, hxc]
-      exact (tendsto_dividedDifference_nhdsWithin_const
-        (hf.contDiffAt (hU.mem_nhds (hx.2 0)))).mono_left (nhdsWithin_mono _ fun _ hy ↦ hy.1)
+      exact (hf.contDiffAt (hU.mem_nhds (hx.2 0))).tendsto_dividedDifference_nhdsWithin_const
+        |>.mono_left (nhdsWithin_mono _ fun _ hy ↦ hy.1)
     · -- The outer nodes differ, also nearby: the recurrence.
       have ih' := ih (hf.of_le (by exact_mod_cast n.le_succ))
       have htail : ContinuousOn (fun y : Fin (n + 2) → ℝ ↦ dividedDifference f n (Fin.tail y))
