@@ -18,7 +18,6 @@ import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Martingale.DoobMeyer.UniformIntegrable
 import TauCeti.Probability.Process.Predictable.Basic
-import TauCeti.Probability.Process.StoppingApproximation
 import TauCeti.Topology.Order.NextGridPoint
 
 /-!
@@ -422,8 +421,8 @@ theorem tendsto_integral_stoppedValue_gridPredictablePart (hD : IsClassDL X ℱ 
     .ofComp (hg m) (hgN m).le (hτ.count_comp (hg m) (N m)) fun ω ↦
       WithTop.coe_le_coe.2 (Nat.count_le _)
   have hρ (m : ℕ) : (ρ m).val = fun ω ↦
-      (g m (Nat.count (fun k ↦ (g m k : WithTop ι) < τ ω) (N m)) : WithTop ι) :=
-    BoundedStoppingTime.val_ofComp ..
+      (g m (Nat.count (fun k ↦ (g m k : WithTop ι) < τ ω) (N m)) : WithTop ι) := by
+    simp only [ρ, BoundedStoppingTime.val_ofComp, Nat.cast_withTop, WithTop.map_coe]
   have hmono (m : ℕ) : Monotone fun k ↦ (g m k : WithTop ι) := WithTop.coe_mono.comp (hg m)
   have hlim (ω : Ω) : Tendsto (fun m ↦ (ρ m).val ω) atTop (𝓝 (τ ω)) := by
     simp only [hρ]
@@ -436,17 +435,14 @@ theorem tendsto_integral_stoppedValue_gridPredictablePart (hD : IsClassDL X ℱ 
   have hle (m : ℕ) (ω : Ω) : τ ω ≤ (ρ m).val ω := by
     rw [hρ]
     exact (hmono m).le_apply_count ((hτT ω).trans (congrArg _ (hgN m)).ge)
-  have hae := ae_tendsto_stoppedValue_of_tendsto_of_le (.of_forall hτ_top) (.of_forall hlim)
-    (.of_forall fun ω ↦ .of_forall fun m ↦ hle m ω) hX
-  have hui := (hD.uniformIntegrable T).comp ρ
-  have hL1 := tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top
-    hui.aestronglyMeasurable (hui.memLp_of_ae_tendsto hae one_ne_zero) hui.unifIntegrable hae
   have hexp := tendsto_integral_of_L1' _
-    (.of_forall fun m ↦ hD.integrable_stoppedValue (ρ m).property.1 (ρ m).property.2) hL1
+    (.of_forall fun m ↦ hD.integrable_stoppedValue (ρ m).property.1 (ρ m).property.2)
+    (hD.tendsto_eLpNorm_stoppedValue hX (fun m ↦ (ρ m).property.1) (fun m ↦ (ρ m).property.2)
+      (.of_forall hlim) (.of_forall fun ω ↦ .of_forall fun m ↦ hle m ω))
   refine (hexp.sub_const (∫ ω, X r ω ∂μ)).congr fun m ↦ ?_
   rw [(hg m).integral_stoppedValue_gridPredictablePart (fun k ↦ hint _) hτ (.of_forall hτ_top),
     hg0 m, BoundedStoppingTime.stoppedValue_ofComp]
-  rfl
+  simp only [stoppedValue, Nat.cast_withTop, WithTop.untopA, WithTop.untopD_coe]
 
 /-- **Expectations of forward convex combinations of the compensators along refining grids.** In the
 setting of `TauCeti.IsClassDL.tendsto_integral_stoppedValue_gridPredictablePart`, the expectations
@@ -464,17 +460,18 @@ theorem tendsto_integral_stoppedValue_sum_smul_gridPredictablePart
   refine ((hD.tendsto_integral_stoppedValue_gridPredictablePart hX hg hg0 hgN hgrid hτ hrτ
     hτT).sum_weights_smul_of_forall_lt_eq_zero hη).congr fun n ↦ ?_
   have hint (m : ℕ) :
-      Integrable (fun ω ↦ gridPredictablePart X ℱ μ (g m) (N m) (τ ω).untopA ω) μ :=
+      Integrable (fun ω ↦ stoppedValue (gridPredictablePart X ℱ μ (g m) (N m)) τ ω) μ :=
     hτ.integrable_stoppedValue_gridPredictablePart
       (.of_forall fun ω ↦ ne_top_of_le_ne_top WithTop.coe_ne_top (hτT ω))
+  simp only [stoppedValue] at hint
   simp only [Finsupp.sum, stoppedValue, Finset.sum_apply, Pi.smul_apply]
   simp only [integral_finsetSum _ fun m _ ↦ (hint m).fun_smul _, integral_smul]
 
 /-- In the setting of `TauCeti.IsClassDL.tendsto_integral_stoppedValue_gridPredictablePart`, let `M`
 be a martingale with almost surely right-continuous paths and `E[M_r] = E[X_r]`. Then the
 expectations at `τ` of convex combinations of the compensators whose `n`-th weights vanish below `n`
-converge to that of `X - M`. In the Doob–Meyer decomposition `X = M + A`, this is the
-convergence of the approximating compensators to `A` at stopping times. -/
+converge to that of `X - M`. In the Doob–Meyer decomposition `X = M + A`, this says that the
+expectations of the approximating compensators at `τ` converge to `E[A_τ]`. -/
 theorem tendsto_integral_stoppedValue_sum_smul_gridPredictablePart_sub
     [SecondCountableTopology ι] (hD : IsClassDL X ℱ μ)
     (hX : ∀ᵐ ω ∂μ, IsRightContinuous (X · ω)) {M : ι → Ω → E} (hM : Martingale M ℱ μ)
@@ -494,7 +491,8 @@ theorem tendsto_integral_stoppedValue_sum_smul_gridPredictablePart_sub
     rw [h₁, ← h₂, hMr]
   have h := hD.tendsto_integral_stoppedValue_sum_smul_gridPredictablePart hX hg hg0 hgN
     hgrid hη hτ hrτ hτT
-  rwa [← hMτ, ← integral_sub (hD.integrable_stoppedValue hτ hτT)
+  rw [← hMτ, ← integral_sub (hD.integrable_stoppedValue hτ hτT)
     (hM.integrable_stoppedValue hMcont hτ hτT)] at h
+  simpa only [stoppedValue, Pi.sub_apply] using h
 
 end TauCeti.IsClassDL

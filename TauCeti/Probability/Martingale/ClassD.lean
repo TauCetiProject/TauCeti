@@ -46,6 +46,9 @@ stopping times on `[0, ∞)`.
   `TauCeti.IsClassD.uniformIntegrable`, `TauCeti.IsClassDL.uniformIntegrable` and
   `TauCeti.IsClassDL.integrable_stoppedValue`.
 * `TauCeti.IsClassD.isClassDL`: class D implies class DL.
+* `TauCeti.IsClassDL.tendsto_eLpNorm_stoppedValue`: the values of a process of class DL with
+  almost surely right-continuous paths, at stopping times bounded by `T` which tend to `τ` and are
+  eventually above it, converge in `L¹` to its value at `τ`.
 * `MeasureTheory.Martingale.isClassDL_of_ae_isRightContinuous`: a martingale indexed by a
   second-countable linear order, with almost surely right-continuous paths, is of class DL.
 * `TauCeti.isClassD_of_ae_eq_condExp`: a process with almost surely right-continuous paths of the
@@ -205,6 +208,27 @@ private theorem BoundedStoppingTime.exists_seq_countable_range_ae_tendsto
     ae_tendsto_stoppedValue_of_tendsto_of_le
       (.of_forall fun ω ↦ ne_top_of_le_ne_top WithTop.coe_ne_top (τ.property.2 ω))
       (.of_forall hlim) (.of_forall fun ω ↦ .of_forall fun n ↦ hle n ω) hcont⟩
+
+omit [SecondCountableTopology ι] in
+/-- Let `X` be of class DL with almost surely right-continuous paths. If stopping times `ρ a ≤ T`
+almost surely tend to `τ` and are eventually above it, then `X_{ρ a}` converges to `X_τ` in `L¹`.
+The limit `τ` need not be a stopping time. -/
+theorem IsClassDL.tendsto_eLpNorm_stoppedValue {κ : Type*} [IsFiniteMeasure μ] {X : ι → Ω → E}
+    {l : Filter κ} [l.IsCountablyGenerated] {T : ι} {ρ : κ → Ω → WithTop ι} {τ : Ω → WithTop ι}
+    (hD : IsClassDL X ℱ μ) (hX : ∀ᵐ ω ∂μ, IsRightContinuous (X · ω))
+    (hρ : ∀ a, IsStoppingTime ℱ (ρ a)) (hρT : ∀ a ω, ρ a ω ≤ T)
+    (hlim : ∀ᵐ ω ∂μ, Tendsto (ρ · ω) l (𝓝 (τ ω))) (hle : ∀ᵐ ω ∂μ, ∀ᶠ a in l, τ ω ≤ ρ a ω) :
+    Tendsto (fun a ↦ eLpNorm (stoppedValue X (ρ a) - stoppedValue X τ) 1 μ) l (𝓝 0) := by
+  refine tendsto_of_seq_tendsto fun u hu ↦ ?_
+  have hle' : ∀ᵐ ω ∂μ, ∀ᶠ n in atTop, τ ω ≤ ρ (u n) ω := hle.mono fun ω h ↦ hu.eventually h
+  have hτ : ∀ᵐ ω ∂μ, τ ω ≠ ⊤ := hle'.mono fun ω h ↦
+    let ⟨n, hn⟩ := h.exists
+    ne_top_of_le_ne_top WithTop.coe_ne_top (hn.trans (hρT (u n) ω))
+  have hae := ae_tendsto_stoppedValue_of_tendsto_of_le hτ (hlim.mono fun ω h ↦ h.comp hu) hle' hX
+  have hui := (hD.uniformIntegrable T).comp fun n ↦
+    (⟨ρ (u n), hρ (u n), hρT (u n)⟩ : BoundedStoppingTime ℱ T)
+  exact tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top hui.aestronglyMeasurable
+    (hui.memLp_of_ae_tendsto hae one_ne_zero) hui.unifIntegrable hae
 
 variable [IsFiniteMeasure μ] [NormedSpace ℝ E] [CompleteSpace E]
 
