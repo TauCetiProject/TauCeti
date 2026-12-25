@@ -12,7 +12,7 @@ public import TauCeti.CategoryTheory.Monoidal.Rigid.ProjectionFormula
 /-!
 # Projection formula for a right adjoint to the centre forgetful functor
 
-In a rigid monoidal category, any adjunction `Center.forget C ⊣ R` gives the
+When the centre is right rigid, any adjunction `Center.forget C ⊣ R` gives the
 natural isomorphism `Z ⊗ R(X) ≅ R(Z.1 ⊗ X)`. Its forward map is the adjunction
 unit whiskered with `R(X)`, followed by the canonical lax monoidal product.
 At the tensor unit this identifies `Z ⊗ R(𝟙_ C)` with `R(Z.1)`.
@@ -27,7 +27,7 @@ open CategoryTheory MonoidalCategory
 open Functor.Monoidal Functor.OplaxMonoidal
 universe v u
 namespace CategoryTheory.Center
-variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RigidCategory C]
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory (Center C)]
 variable {R : C ⥤ Center C} (adj : Center.forget C ⊣ R)
 
 /-- The projection formula `Z ⊗ R(X) ≅ R(Z.1 ⊗ X)`, natural in `X`. -/
@@ -57,7 +57,7 @@ theorem rightAdjointProjectionIso_hom_app (Z : Center C) (X : C) :
 by the right unitor. The target is the value at `Z` of the monad `Center.forget C ⋙ R`. -/
 def rightAdjointTensorUnitIso (Z : Center C) :
     Z ⊗ R.obj (𝟙_ C) ≅ R.obj Z.1 :=
-  (rightAdjointProjectionIso adj Z).app (𝟙_ C) ≪≫ R.mapIso (ρ_ Z.1)
+  adj.tensorUnitComparisonIso Z Zᘁ
 
 /-- The forward map is the adjunction unit whiskered with `R(𝟙)`, followed by the lax monoidal
 product of `R` and `R` applied to the right unitor. -/
@@ -65,10 +65,7 @@ theorem rightAdjointTensorUnitIso_hom (Z : Center C) :
     let := adj.rightAdjointLaxMonoidal
     (rightAdjointTensorUnitIso adj Z).hom = adj.tensorUnitComparison Z := by
   let := adj.rightAdjointLaxMonoidal
-  simp only [rightAdjointTensorUnitIso, Iso.trans_hom, Iso.app_hom,
-    rightAdjointProjectionIso_hom_app,
-    Adjunction.tensorUnitComparison_def, Functor.rightUnitAction_def]
-  exact Category.assoc _ _ _
+  exact adj.tensorUnitComparisonIso_hom Z Zᘁ
 
 /-- The projection comparison is natural in the central object. -/
 @[reassoc]
@@ -83,26 +80,28 @@ theorem rightAdjointProjectionIso_naturality_left {Z Z' : Center C}
 def rightAdjointTensorUnitNatIso :
     tensorRight (R.obj (𝟙_ C)) ≅ Center.forget C ⋙ R := by
   let := adj.rightAdjointLaxMonoidal
-  exact NatIso.ofComponents (rightAdjointTensorUnitIso adj) fun {Z Z'} f ↦ by
-    rw [rightAdjointTensorUnitIso_hom, rightAdjointTensorUnitIso_hom]
-    simpa only [tensorRight, Functor.flip_obj_map, curriedTensor_map_app,
-      Functor.comp_map, Center.forget_map] using
-      adj.tensorUnitComparison_naturality f
+  letI : ∀ Z : Center C, IsIso (adj.tensorUnitComparison Z) := fun Z ↦ by
+    rw [← adj.tensorUnitComparisonIso_hom Z Zᘁ]
+    infer_instance
+  exact adj.tensorUnitComparisonNatIso
 
 /-- The forward component of the tensor-unit comparison. -/
 @[simp]
 theorem rightAdjointTensorUnitNatIso_hom_app (Z : Center C) :
     (rightAdjointTensorUnitNatIso adj).hom.app Z = (rightAdjointTensorUnitIso adj Z).hom :=
   by
+    let := adj.rightAdjointLaxMonoidal
     unfold rightAdjointTensorUnitNatIso
-    exact NatIso.ofComponents_hom_app _ _ Z
+    rw [Adjunction.tensorUnitComparisonNatIso_hom_app, rightAdjointTensorUnitIso_hom]
 
 /-- The inverse component of the tensor-unit comparison. -/
 @[simp]
 theorem rightAdjointTensorUnitNatIso_inv_app (Z : Center C) :
     (rightAdjointTensorUnitNatIso adj).inv.app Z = (rightAdjointTensorUnitIso adj Z).inv :=
   by
-    unfold rightAdjointTensorUnitNatIso
-    exact NatIso.ofComponents_inv_app _ _ Z
+    have h : (rightAdjointTensorUnitNatIso adj).app Z = rightAdjointTensorUnitIso adj Z := by
+      apply Iso.ext
+      exact rightAdjointTensorUnitNatIso_hom_app adj Z
+    exact congrArg Iso.inv h
 
 end CategoryTheory.Center

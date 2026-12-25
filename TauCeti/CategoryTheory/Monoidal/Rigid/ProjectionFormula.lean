@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Adjunction.Mates
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
+public import TauCeti.CategoryTheory.Monoidal.AdjunctionRetraction
 
 /-!
 # The tensor identity for the right adjoint of a monoidal functor
@@ -25,6 +26,7 @@ a finite locally free sheaf `Y`, it is
 ## Main definitions
 
 * `CategoryTheory.Adjunction.tensorIdentity`: the tensor identity.
+* `CategoryTheory.Adjunction.tensorUnitComparisonIso`: its specialization at the tensor unit.
 
 ## Main results
 
@@ -34,6 +36,8 @@ a finite locally free sheaf `Y`, it is
   component is the adjunction unit followed by the lax monoidal product of the right adjoint.
 * `CategoryTheory.Adjunction.tensorIdentity_naturality_left`: the forward component is natural in
   the dualizable object.
+* `CategoryTheory.Adjunction.tensorUnitComparisonIso_hom`: the forward tensor-unit component is
+  `CategoryTheory.Adjunction.tensorUnitComparison`.
 
 ## References
 
@@ -105,14 +109,7 @@ theorem tensorIdentity_hom_app [R.LaxMonoidal] [adj.IsMonoidal] (N : C) :
     (adj.tensorIdentity Y Y').hom.app N =
       adj.unit.app Y ▷ R.obj N ≫ Functor.LaxMonoidal.μ R (L.obj Y) N := by
   rw [tensorIdentity_hom_app_eq_homEquiv]
-  have h := adj.homEquiv_δ_comp_tensorHom_comp (𝟙 (L.obj Y)) (adj.counit.app N)
-    (𝟙 (L.obj Y ⊗ N))
-  dsimp only [Functor.id_obj] at h
-  have hc : adj.homEquiv (R.obj N) N (adj.counit.app N) = 𝟙 _ := by
-    rw [← adj.homEquiv_symm_id, Equiv.apply_symm_apply]
-  rw [R.map_id, Category.comp_id] at h
-  simpa only [Functor.id_obj, id_tensorHom, Category.comp_id, adj.homEquiv_id, hc,
-    tensorHom_id] using h
+  exact adj.homEquiv_δ_comp_whiskerLeft_counit Y N
 
 /-- The forward component of the tensor identity is natural in the dualizable object. -/
 @[reassoc]
@@ -122,10 +119,21 @@ theorem tensorIdentity_naturality_left [R.LaxMonoidal] [adj.IsMonoidal]
     f ▷ R.obj N ≫ (adj.tensorIdentity Z' W').hom.app N =
       (adj.tensorIdentity Z W).hom.app N ≫ R.map (L.map f ▷ N) := by
   rw [adj.tensorIdentity_hom_app Z' W', adj.tensorIdentity_hom_app Z W]
-  have h : f ≫ adj.unit.app Z' = adj.unit.app Z ≫ R.map (L.map f) := by
-    simpa only [Functor.id_map, Functor.comp_map] using adj.unit.naturality f
-  rw [← Category.assoc, ← comp_whiskerRight, h, comp_whiskerRight, Category.assoc,
-    Functor.LaxMonoidal.μ_natural_left]
-  exact (Category.assoc _ _ _).symm
+  exact adj.unit_app_tensor_comp_μ_naturality_left f N
+
+/-- The tensor-unit projection isomorphism `Y ⊗ R(𝟙_ C) ≅ R(L Y)`, obtained from the
+tensor identity and the right unitor. -/
+def tensorUnitComparisonIso : Y ⊗ R.obj (𝟙_ C) ≅ R.obj (L.obj Y) :=
+  (adj.tensorIdentity Y Y').app (𝟙_ C) ≪≫ R.mapIso (ρ_ (L.obj Y))
+
+/-- The forward map of the tensor-unit projection isomorphism is the existing comparison
+morphism for a monoidal adjunction. -/
+@[simp]
+theorem tensorUnitComparisonIso_hom [R.LaxMonoidal] [adj.IsMonoidal] :
+    (adj.tensorUnitComparisonIso Y Y').hom = adj.tensorUnitComparison Y := by
+  simp only [tensorUnitComparisonIso, Iso.trans_hom, Iso.app_hom,
+    Functor.mapIso_hom, tensorIdentity_hom_app, tensorUnitComparison_def,
+    Functor.rightUnitAction_def]
+  exact Category.assoc _ _ _
 
 end CategoryTheory.Adjunction

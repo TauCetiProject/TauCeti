@@ -59,6 +59,10 @@ of `F` to the lax ones of `G` (`CategoryTheory.Adjunction.homEquiv_η_comp` and
 `CategoryTheory.Adjunction.homEquiv_δ_comp_tensorHom_comp`). These are the equations by which
 transposition preserves morphisms of monoid objects.
 
+The counit specialization `CategoryTheory.Adjunction.homEquiv_δ_comp_whiskerLeft_counit`
+identifies the projection comparison without requiring an exact pairing. Its lax-product formula
+is natural in the first factor (`CategoryTheory.Adjunction.unit_app_tensor_comp_μ_naturality_left`).
+
 **Doctrinal adjunction** for tensorators: if `F ⊣ G` is an adjunction between lax monoidal
 functors whose unit and counit are compatible with the tensorators, then the tensorator of the
 left adjoint `F` is invertible (`CategoryTheory.Adjunction.isIso_μ_of_unit_of_counit`), and its
@@ -546,6 +550,31 @@ theorem homEquiv_δ_comp_tensorHom_comp {M₁ M₂ : C} {N₁ N₂ N : D} (φ₁
       (adj.homEquiv _ _ φ₁ ⊗ₘ adj.homEquiv _ _ φ₂) ≫ μ G N₁ N₂ ≫ G.map n := by
   simp [homEquiv_unit, unit_app_tensor_comp_map_δ_assoc, ← μ_natural_assoc,
     tensorHom_comp_tensorHom_assoc]
+
+/-- Along a monoidal adjunction, the transpose of the oplax tensor comparison followed by
+the counit on the second factor is the unit followed by the right adjoint's lax product.
+No exact pairing or dualizability is required. -/
+theorem homEquiv_δ_comp_whiskerLeft_counit (M : C) (N : D) :
+    adj.homEquiv _ _ (δ F M (G.obj N) ≫ F.obj M ◁ adj.counit.app N) =
+      adj.unit.app M ▷ G.obj N ≫ μ G (F.obj M) N := by
+  have h := adj.homEquiv_δ_comp_tensorHom_comp (𝟙 (F.obj M)) (adj.counit.app N)
+    (𝟙 (F.obj M ⊗ N))
+  dsimp only [Functor.id_obj] at h
+  have hc : adj.homEquiv (G.obj N) N (adj.counit.app N) = 𝟙 _ := by
+    rw [← adj.homEquiv_symm_id, Equiv.apply_symm_apply]
+  rw [G.map_id, Category.comp_id] at h
+  simpa only [Functor.id_obj, id_tensorHom, Category.comp_id, adj.homEquiv_id, hc,
+    tensorHom_id] using h
+
+omit [F.OplaxMonoidal] [adj.IsMonoidal] in
+/-- The unit followed by the right adjoint's lax product is natural in the first factor.
+This requires only the lax monoidal structure on the right adjoint. -/
+@[reassoc]
+theorem unit_app_tensor_comp_μ_naturality_left {M M' : C} (f : M ⟶ M') (N : D) :
+    f ▷ G.obj N ≫ (adj.unit.app M' ▷ G.obj N ≫ μ G (F.obj M') N) =
+      (adj.unit.app M ▷ G.obj N ≫ μ G (F.obj M) N) ≫ G.map (F.map f ▷ N) := by
+  rw [Category.assoc, ← comp_whiskerRight_assoc, ← adj.unit_naturality f,
+    comp_whiskerRight_assoc, μ_natural_left]
 
 end Transpose
 

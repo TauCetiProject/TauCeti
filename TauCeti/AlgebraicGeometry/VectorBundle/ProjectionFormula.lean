@@ -92,8 +92,9 @@ the closed subscheme, seen on `Y`, with the direct image of the pullback of `E`.
 def tensorPushforwardUnitIso :
     E.obj ⊗ (Scheme.Modules.pushforward f).obj (𝟙_ X.Modules) ≅
       (Scheme.Modules.pushforward f).obj ((pullback f).obj E).obj :=
-  (pushforwardTensorLeftIso f E).app (𝟙_ X.Modules) ≪≫
-    (Scheme.Modules.pushforward f).mapIso (ρ_ _)
+  letI := exactPairingObjDual E
+  (pullbackPushforwardAdjunction f).tensorUnitComparisonIso E.obj (dual E).obj ≪≫
+    eqToIso (congrArg (pushforward f).obj (pullback_obj_obj f E).symm)
 
 /-- The structure-sheaf projection isomorphism is the canonical projection morphism
 followed by the right unitor, after identifying the underlying pullback. -/
@@ -103,13 +104,12 @@ theorem tensorPushforwardUnitIso_hom :
       f.tensorPushforwardHom E.obj (𝟙_ X.Modules) ≫
         (pushforward f).map (ρ_ ((Scheme.Modules.pullback f).obj E.obj)).hom ≫
           eqToHom (congrArg (pushforward f).obj (pullback_obj_obj f E).symm) := by
-  simp only [tensorPushforwardUnitIso, Iso.trans_hom, Iso.app_hom,
-    pushforwardTensorLeftIso_hom_app, CategoryTheory.Functor.mapIso_hom, Category.assoc]
-  have h := rightUnitor_naturality (eqToHom (pullback_obj_obj f E).symm)
-  rw [eqToHom_whiskerRight] at h
-  have hm := congrArg (pushforward f).map h
-  simp only [CategoryTheory.Functor.map_comp, eqToHom_map] at hm
-  exact congrArg (f.tensorPushforwardHom E.obj (𝟙_ X.Modules) ≫ ·) hm
+  let := exactPairingObjDual E
+  let adj := pullbackPushforwardAdjunction f
+  rw [tensorPushforwardUnitIso, Iso.trans_hom, adj.tensorUnitComparisonIso_hom,
+    adj.tensorUnitComparison_def, Functor.rightUnitAction_def,
+    Scheme.Hom.tensorPushforwardHom_def, eqToIso.hom]
+  simp only [Category.assoc, adj]
 
 end
 
