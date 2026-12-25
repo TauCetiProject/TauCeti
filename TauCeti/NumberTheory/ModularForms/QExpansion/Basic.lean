@@ -422,9 +422,13 @@ theorem UpperHalfPlane.meromorphicAt_cuspFunction_dotProduct
     (hF : ∀ i, MeromorphicAt (cuspFunction width (fun z ↦ F z i)) 0)
     (hG : ∀ i, MeromorphicAt (cuspFunction width (fun z ↦ G z i)) 0) :
     MeromorphicAt (cuspFunction width (fun z ↦ F z ⬝ᵥ G z)) 0 := by
-  simpa only [_root_.dotProduct, Finset.sum_apply, Pi.mul_apply] using
-    (meromorphicAt_cuspFunction_sum (s := Finset.univ)
-      (fun i _ ↦ meromorphicAt_cuspFunction_mul (hF i) (hG i)))
+  have hsum : (fun z ↦ F z ⬝ᵥ G z) =
+      ∑ i, (fun z ↦ F z i) * (fun z ↦ G z i) := by
+    ext z
+    simp only [_root_.dotProduct, Finset.sum_apply, Pi.mul_apply]
+  rw [hsum]
+  exact meromorphicAt_cuspFunction_sum (s := Finset.univ)
+    (fun i _ ↦ meromorphicAt_cuspFunction_mul (hF i) (hG i))
 
 /-- The cusp function of a finite product is meromorphic at `0` when all the cusp functions of
 the factors are. -/
