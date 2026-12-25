@@ -15,7 +15,6 @@ import TauCeti.AlgebraicGeometry.Morphisms.Modification.Factorization
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.IsoLocus
 import TauCeti.AlgebraicGeometry.Noetherian
-import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
 import TauCeti.AlgebraicGeometry.Scheme.Normal
 
 /-!

@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.ResidueField
 public import Mathlib.AlgebraicGeometry.Stalk
 public import TauCeti.AlgebraicGeometry.ResidueDegree
 import Mathlib.RingTheory.Algebraic.Integral
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 
 /-!
 # Residue fields at closed points are finite over global functions
@@ -136,7 +137,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.eval₂_residueField_map_eq_zero_imp
     refine RingHom.ext fun w ↦ ?_
     obtain ⟨w, rfl⟩ := IsLocalRing.residue_surjective w
     simp only [F, G, RingHom.comp_apply, ResidueField.map_residue]
-    exact congrArg (IsLocalRing.residue V) congr($(Scheme.stalkClosedPointTo_comp s' π).hom w).symm
+    exact congrArg (IsLocalRing.residue V) (Scheme.stalkClosedPointTo_comp_apply s' π w).symm
   have ht : Transcendental (ResidueField (X.presheaf.stalk (π (s' (closedPoint V)))))
       (IsLocalRing.residue V u) :=
     transcendental_iff.mpr fun p hp ↦ hu p (by

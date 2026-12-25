@@ -9,9 +9,9 @@ public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.NormalizedB
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 
 import TauCeti.AlgebraicGeometry.Birational.Irreducible
-import TauCeti.AlgebraicGeometry.Blowup.Tower.Valuation
+import TauCeti.AlgebraicGeometry.Blowup.Point.Valuation
 import TauCeti.AlgebraicGeometry.Fibers.Algebraic
-import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.CommonRefinement
+import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.CommonResolution
 import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.Modification
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Factorization
@@ -22,11 +22,11 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
+import TauCeti.AlgebraicGeometry.Scheme.NonClosedCentre
 import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.FunctionField
 import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
-import TauCeti.RingTheory.LocalRing.ResidueField.Map
 
 /-!
 # Dominating modifications of a normal model by normalized blowups
@@ -67,9 +67,10 @@ transcendental over it, and the step repeats; the valuation cannot drop forever.
 Finitely many such valuations are separated by one sequence
 (`TauCeti.Model.exists_isNormalizedBlowupSequence_forall_lift_not_isClosed`): separate them one at
 a time, lifting those already separated along each new sequence; their centres stay non-closed,
-since a normalized blowup is a closed map. For the domination, apply this to the generic points
-`η` of the finitely many curves contracted by `p`, each with a discrete valuation ring as local
-ring since `W` is normal; a sequence separating them factors through `p`
+since a normalized blowup is a closed map
+(`TauCeti.AlgebraicGeometry.exists_forall_lift_not_isClosed`). For the domination, apply this to
+the generic points `η` of the finitely many curves contracted by `p`, each with a discrete
+valuation ring as local ring since `W` is normal; a sequence separating them factors through `p`
 (`AlgebraicGeometry.Scheme.Hom.exists_comp_eq_of_forall_lift_not_isClosed`).
 
 ## Main definitions and results
@@ -100,7 +101,7 @@ noncomputable section
 
 open CategoryTheory Limits AlgebraicGeometry TauCeti.AlgebraicGeometry IsLocalRing Polynomial
   Order
-open IsDiscreteValuationRing (addVal addVal_eq_top_iff addVal_eq_zero_iff)
+open IsDiscreteValuationRing (addVal)
 
 namespace TauCeti
 
@@ -170,17 +171,10 @@ theorem exists_isNormalizedBlowupSequence_lift_not_isClosed [M.IsProper] (s : Sp
       p.eval₂ (ResidueField.map (Scheme.stalkClosedPointTo s).hom) (residue V u) = 0 → p = 0) :
     ∃ (N : Model R K C toK) (f : N ⟶ M) (t : Spec V ⟶ N.total),
       IsNormalizedBlowupSequence f ∧ t ≫ f.hom = s ∧ ¬ IsClosed {t (closedPoint V)} := by
-  -- Induct on a bound `n` for the valuation of the numerator.
-  obtain ⟨hu', ha, hb'⟩ := isUnit_and_not_isUnit_of_transcendental _ hab hu
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, addVal V ((Scheme.stalkClosedPointTo s).hom a) ≤ n :=
-    ⟨_, (ENat.natCast_toNat (addVal_eq_top_iff.not.mpr (hab ▸ mul_ne_zero hu'.ne_zero hb))).ge⟩
-  clear hu'
-  induction n generalizing M with
-  | zero =>
-    -- The numerator would be a unit, while it lies in the maximal ideal.
-    have := addVal_eq_zero_iff.mp (nonpos_iff_eq_zero.mp (by exact_mod_cast hn))
-    exact (ha ((isUnit_map_iff _ a).mp this)).elim
-  | succ n ih =>
+  -- Induct on the valuation of the numerator, which drops at each normalized blowup.
+  obtain ⟨n, hn⟩ : ∃ n, addVal V ((Scheme.stalkClosedPointTo s).hom a) = n := ⟨_, rfl⟩
+  induction n using WellFoundedLT.induction generalizing M with
+  | ind n ih =>
     by_cases hxc : IsClosed {s (closedPoint V)}
     swap
     · exact ⟨M, 𝟙 M, s, .id, by simp, hxc⟩
@@ -197,9 +191,8 @@ theorem exists_isNormalizedBlowupSequence_lift_not_isClosed [M.IsProper] (s : Sp
     · -- The new centre is closed: continue with the smaller valuation.
       subst ht
       have hu'' := Scheme.Hom.eval₂_residueField_map_eq_zero_imp_eq_zero_of_isClosed _ t hz hu
-      obtain ⟨-, ha', hb''⟩ := isUnit_and_not_isUnit_of_transcendental _ hab' hu''
-      obtain ⟨N, f, t', hf, ht', htc⟩ := ih (M.normalizedBlowup x hx) t hab' hb'0 hu'' ha' hb''
-        ((ENat.lt_add_one_iff (ENat.natCast_ne_top n)).mp (by exact_mod_cast hlt.trans_le hn))
+      obtain ⟨N, f, t', hf, ht', htc⟩ :=
+        ih _ (hn ▸ hlt) (M.normalizedBlowup x hx) t hab' hb'0 hu'' rfl
       exact ⟨N, f ≫ M.normalizedBlowupHom x hx, t', hf₁.trans hf, by simp [reassoc_of% ht'],
         htc⟩
     · exact ⟨_, _, t, hf₁, ht, hz⟩
@@ -250,44 +243,29 @@ theorem exists_isNormalizedBlowupSequence_forall_lift_not_isClosed [M.IsProper] 
           (residue (V i) u) = 0 → p = 0) :
     ∃ (N : Model R K C toK) (f : N ⟶ M), IsNormalizedBlowupSequence f ∧
       ∀ i, ∃ t : Spec (V i) ⟶ N.total, t ≫ f.hom = s i ∧ ¬ IsClosed {t (closedPoint (V i))} := by
-  classical
-  have := Fintype.ofFinite ι
   -- Separate the valuations one at a time, lifting those already separated along each new
   -- sequence.
-  suffices H : ∀ S : Finset ι, ∃ (N : Model R K C toK) (f : N ⟶ M),
-      IsNormalizedBlowupSequence f ∧ ∀ i ∈ S,
-        ∃ t : Spec (V i) ⟶ N.total, t ≫ f.hom = s i ∧ ¬ IsClosed {t (closedPoint (V i))} by
-    obtain ⟨N, f, hf, hS⟩ := H Finset.univ
-    exact ⟨N, f, hf, fun i ↦ hS i (Finset.mem_univ i)⟩
-  intro S
-  induction S using Finset.induction_on with
-  | empty => exact ⟨M, 𝟙 M, .id, by simp⟩
-  | insert j S _ ih =>
-    obtain ⟨N, f, hf, hS⟩ := ih
-    obtain ⟨a, b, u, hab, hb, hu⟩ := h j
-    have := hf.isProper
-    have := isModification_hom f
-    -- Lift `s j` to `N`, then separate it by a second sequence.
-    obtain ⟨t, ht⟩ : ∃ t, t ≫ f.hom = s j :=
-      ⟨IsModification.lift _ (fun _ ↦ inferInstance) (s j), IsModification.lift_fac _ _ _⟩
-    obtain ⟨N', f', t', hf', ht', htc⟩ :=
-      M.exists_isNormalizedBlowupSequence_lift_not_isClosed_of_comp hf (s j) hab hb hu t ht
-    have := hf'.isProper
-    have := isModification_hom f'
-    refine ⟨N', f' ≫ f, hf.trans hf', fun i hi ↦ ?_⟩
-    rcases Finset.mem_insert.mp hi with rfl | hi
-    · exact ⟨t', by rw [comp_hom, reassoc_of% ht', ht], htc⟩
-    -- A centre that is not closed stays so along the second sequence, a closed map.
-    obtain ⟨t₀, ht₀, hc₀⟩ := hS i hi
-    have : IsDominant (t₀ ≫ f.hom) := ht₀ ▸ inferInstance
-    have := IsModification.isDominant_of_isDominant_comp f.hom t₀
-    obtain ⟨t₁, ht₁⟩ : ∃ t₁, t₁ ≫ f'.hom = t₀ :=
-      ⟨IsModification.lift _ (fun _ ↦ inferInstance) t₀, IsModification.lift_fac _ _ _⟩
-    refine ⟨t₁, by rw [comp_hom, reassoc_of% ht₁, ht₀], fun hc ↦ hc₀ ?_⟩
-    have hc' := f'.hom.isClosedMap {t₁ (closedPoint (V i))} hc
-    rw [Set.image_singleton] at hc'
-    rw [← ht₁]
-    exact hc'
+  let A := {f : Σ N : Model R K C toK, N ⟶ M // IsNormalizedBlowupSequence f.snd}
+  have : Nonempty A := ⟨⟨⟨M, 𝟙 M⟩, .id⟩⟩
+  obtain ⟨⟨⟨N, f⟩, hf⟩, hlift⟩ := exists_forall_lift_not_isClosed
+    (Z := fun f : A ↦ f.val.fst.total) (fun f ↦ f.val.snd.hom) s fun f j ↦ by
+      obtain ⟨⟨N, f⟩, hf⟩ := f
+      obtain ⟨a, b, u, hab, hb, hu⟩ := h j
+      have := hf.isProper
+      have := isModification_hom f
+      -- Lift `s j` to `N`, then separate it by a second sequence `f'`.
+      obtain ⟨t, ht⟩ : ∃ t, t ≫ f.hom = s j :=
+        ⟨IsModification.lift _ (fun _ ↦ inferInstance) (s j), IsModification.lift_fac _ _ _⟩
+      obtain ⟨N', f', t', hf', ht', htc⟩ :=
+        M.exists_isNormalizedBlowupSequence_lift_not_isClosed_of_comp hf (s j) hab hb hu t ht
+      have := hf'.isProper
+      have := isModification_hom f'
+      refine ⟨⟨⟨N', f' ≫ f⟩, hf.trans hf'⟩, f'.hom, f'.hom.isClosedMap, (comp_hom f' f).symm,
+        ⟨t', by rw [comp_hom, reassoc_of% ht', ht], htc⟩, fun i t₀ ht₀ _ ↦ ?_⟩
+      have : IsDominant (t₀ ≫ f.hom) := ht₀ ▸ inferInstance
+      have := IsModification.isDominant_of_isDominant_comp f.hom t₀
+      exact ⟨IsModification.lift _ (fun _ ↦ inferInstance) t₀, IsModification.lift_fac _ _ _⟩
+  exact ⟨N, f, hf, hlift⟩
 
 /-- **Modifications of a normal model are dominated by normalized blowups** (Zariski, Lipman).
 Let `M` be a proper model of a smooth curve whose total space `X` is normal and integral, and
@@ -336,31 +314,14 @@ special fibres such that `P` admits a morphism of models to `N`. -/
 theorem exists_isNormalizedBlowupSequence_nonempty_hom [M.IsProper] [IsIntegral M.total]
     [IsNormalScheme M.total] (N : Model R K C toK) [N.IsProper] :
     ∃ (P : Model R K C toK) (f : P ⟶ M), IsNormalizedBlowupSequence f ∧ Nonempty (P ⟶ N) := by
-  have : Smooth toK := SmoothOfRelativeDimension.smooth 1 toK
-  obtain ⟨Q, hQ, ⟨a⟩, ⟨b⟩⟩ := exists_isProper_nonempty_hom M N
-  -- The normalization of the common refinement is a normal proper model mapping to `M`.
-  have : IsNormalScheme Q.normalization.total := Q.isNormalScheme_normalization_of_smooth
-  have := Q.isProper_normalization
-  let e := Q.normalizationHom ≫ a
+  -- A normal proper model `W` maps to `M` and `N`.
+  obtain ⟨W, hW, hWn, ⟨e⟩, ⟨b⟩⟩ := exists_isProper_isNormalScheme_nonempty_hom M N
   have := isModification_hom e
   obtain ⟨P, f, h, hf, hh⟩ := M.exists_isNormalizedBlowupSequence_comp_eq
-    (Q.normalization.topologicalKrullDim_total_le (d := 1)) e.hom
+    (W.topologicalKrullDim_total_le (d := 1)) e.hom
   -- The morphism `h` of total spaces is a morphism of models.
-  have hgen : P.genericι ≫ h = Q.normalization.genericι := by
-    have := M.isOpenImmersion_genericι
-    have := M.nonempty_generic
-    have : IsIntegral C := isIntegral_of_isOpenImmersion M.genericι
-    have : IsDominant ((P.genericι ≫ h) ≫ e.hom) := by
-      rw [Category.assoc, hh, genericι_hom]; infer_instance
-    refine IsModification.hom_ext e.hom ?_
-    rw [Category.assoc, hh, genericι_hom, genericι_hom]
-  let k : P ⟶ Q.normalization :=
-    { hom := h
-      overBase := by
-        rw [← e.overBase, ← f.overBase]
-        exact (reassoc_of% hh) M.toBase
-      genericFiber := genericFiberMapOfHom_genericFiberIso_hom_left _ _ hgen }
-  exact ⟨P, f, hf, ⟨k ≫ Q.normalizationHom ≫ b⟩⟩
+  obtain ⟨k, -⟩ := exists_hom_eq_of_comp_hom_eq e f h hh
+  exact ⟨P, f, hf, ⟨k ≫ b⟩⟩
 
 end Model
 

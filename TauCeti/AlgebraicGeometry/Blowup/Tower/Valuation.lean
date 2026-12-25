@@ -8,13 +8,13 @@ module
 public import TauCeti.AlgebraicGeometry.Blowup.Tower.RegularPoint
 import TauCeti.AlgebraicGeometry.Blowup.Tower.Lift
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
-import TauCeti.AlgebraicGeometry.Blowup.EffectiveCartier
 import TauCeti.AlgebraicGeometry.Blowup.Point.ExceptionalCurve
+import TauCeti.AlgebraicGeometry.Blowup.Point.Valuation
 import TauCeti.AlgebraicGeometry.Blowup.Regular
 import TauCeti.AlgebraicGeometry.Blowup.UniversalProperty
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.PrincipalIdealRing
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
+import TauCeti.AlgebraicGeometry.Scheme.NonClosedCentre
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.FunctionField
 import TauCeti.AlgebraicGeometry.Fibers.Algebraic
 import TauCeti.RingTheory.LocalRing.ResidueField.Map
@@ -57,7 +57,8 @@ at a time: lift the next one along the tower built so far
 (`TauCeti.AlgebraicGeometry.BlowupTower.IsRegularPointTower.exists_lift`); if its centre there is
 closed, it is again a regular surface point with a transcendental residue, so a second tower over
 the top separates it, and the valuations already separated lift along the second tower with
-centres that stay non-closed, since its projection is a closed map. In particular one tower
+centres that stay non-closed, since its projection is a closed map
+(`TauCeti.AlgebraicGeometry.exists_forall_lift_not_isClosed`). In particular one tower
 separates all the curves contracted by a birational morphism, given finitely many of them
 (`AlgebraicGeometry.Scheme.Hom.exists_isRegularPointTower_forall_lift_not_isClosed_of_specializes`).
 
@@ -69,15 +70,13 @@ lifts to the blowup by its universal property. At the new centre `z` the maximal
 generates a principal ideal `(d)`, the local equation of the exceptional divisor, with `d` in the
 maximal ideal of `z`. The transcendence of the residue of `u` forces `a` and `b` to lie in the
 maximal ideal of `x`, so they factor as `a = a' d` and `b = b' d`. The ratio of `a'` and `b'` is
-still `u`, while the valuation of the numerator drops by the positive valuation of `d`. If the
+still `u`, while the valuation of the numerator drops by the positive valuation of `d`
+(`AlgebraicGeometry.Scheme.IdealSheafData.exists_addVal_lt_of_comp_blowupToBase`). If the
 new centre is closed, its residue field is finite over `κ(x)`, so the residue of `u` stays
 transcendental over it, and the step repeats; the valuation of the numerator cannot drop forever.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.IdealSheafData.exists_addVal_lt_of_comp_blowupToBase`: one step of
-  the descent, for the blowup of any scheme in a point; it also drives the descent along
-  normalized blowups of models of curves.
 * `AlgebraicGeometry.Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed`: finitely many
   blowups at the successive centres of a divisorial valuation make its centre non-closed.
 * `AlgebraicGeometry.Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed_of_transcendental`:
@@ -105,7 +104,7 @@ public section
 noncomputable section
 
 open CategoryTheory IsLocalRing Polynomial TauCeti.AlgebraicGeometry
-open IsDiscreteValuationRing (addVal addVal_mul addVal_eq_top_iff addVal_eq_zero_iff)
+open IsDiscreteValuationRing (addVal)
 
 universe u
 
@@ -114,75 +113,6 @@ namespace AlgebraicGeometry
 variable {V : CommRingCat.{u}} [IsDomain V] [IsDiscreteValuationRing V] {X : Scheme.{u}}
 
 open Scheme.IdealSheafData
-
-/-- At a point `z` over `x` of the blowup `π` of `X` at `x`, the maximal ideal of `𝒪_{X,x}`
-generates a principal ideal `(d)` of `𝒪_z` with `d` in the maximal ideal: the image of every
-non-unit of `𝒪_{X,x}` is a multiple of `d`. -/
-private lemma exists_mul_eq_stalkMap {x : X} (P : X.IdealSheafData)
-    (hP : P = vanishingIdeal ⟨closure {x}, isClosed_closure⟩) {z : P.blowup}
-    (hz : P.blowupToBase z = x) :
-    ∃ d ∈ maximalIdeal (P.blowup.presheaf.stalk z),
-      ∀ w, ¬ IsUnit w → ∃ w', w' * d = (P.blowupToBase.stalkMap z).hom w := by
-  -- The exceptional divisor is cut out at `z` by a single equation `d`.
-  obtain ⟨d, -, hd⟩ := P.isEffectiveCartier_comap_blowupToBase.exists_stalkIdeal_eq_span_singleton z
-  have hPz : P.stalkIdeal (P.blowupToBase z) = maximalIdeal _ := by
-    rw [hz, hP]
-    exact stalkIdeal_vanishingIdeal_closure_singleton_self _
-  rw [stalkIdeal_comap, hPz] at hd
-  refine ⟨d, ?_, fun w hw ↦ Ideal.mem_span_singleton'.mp ?_⟩
-  · have : Ideal.span {d} ≤ maximalIdeal _ := by
-      rw [← hd]
-      exact Ideal.map_le_iff_le_comap.mpr fun w hw ↦ map_nonunit _ w hw
-    exact this (Ideal.mem_span_singleton_self d)
-  · rw [← hd]
-    exact Ideal.mem_map_of_mem _ ((mem_maximalIdeal w).mpr hw)
-
-/-- **One step of Zariski's descent.** Let `π` be the blowup of `X` at a point `x`, with its
-reduced structure, and `s'` a morphism from `Spec V` to the blowup whose centre `z` lies over `x`.
-Let `a, b` in `𝒪_{X,x}` satisfy `φ a = u * φ b` for the local homomorphism `φ` defined by
-`s' ≫ π`, with `φ b ≠ 0` and the residue of `u` transcendental over `κ(x)`. Then there are
-`a', b'` in `𝒪_z` with the same ratio `u` and with `ψ a'` of strictly smaller valuation than
-`φ a`, for the local homomorphism `ψ` defined by `s'`: dividing `a` and `b` by a local equation of
-the exceptional divisor lowers the valuation by its positive valuation. -/
-theorem Scheme.IdealSheafData.exists_addVal_lt_of_comp_blowupToBase {x : X}
-    (P : X.IdealSheafData) (hP : P = vanishingIdeal ⟨closure {x}, isClosed_closure⟩)
-    (s' : Spec V ⟶ P.blowup) (hx : P.blowupToBase (s' (closedPoint V)) = x)
-    {a b : X.presheaf.stalk (P.blowupToBase (s' (closedPoint V)))} {u : V}
-    (hab : (Scheme.stalkClosedPointTo (s' ≫ P.blowupToBase)).hom a =
-      u * (Scheme.stalkClosedPointTo (s' ≫ P.blowupToBase)).hom b)
-    (hb : (Scheme.stalkClosedPointTo (s' ≫ P.blowupToBase)).hom b ≠ 0)
-    (hu : ∀ p : (ResidueField (X.presheaf.stalk (P.blowupToBase (s' (closedPoint V)))))[X],
-      p.eval₂ (ResidueField.map (Scheme.stalkClosedPointTo (s' ≫ P.blowupToBase)).hom)
-        (IsLocalRing.residue V u) = 0 → p = 0) :
-    ∃ a' b' : P.blowup.presheaf.stalk (s' (closedPoint V)),
-      (Scheme.stalkClosedPointTo s').hom a' = u * (Scheme.stalkClosedPointTo s').hom b' ∧
-      (Scheme.stalkClosedPointTo s').hom b' ≠ 0 ∧
-      addVal V ((Scheme.stalkClosedPointTo s').hom a') <
-        addVal V ((Scheme.stalkClosedPointTo (s' ≫ P.blowupToBase)).hom a) := by
-  set φ := (Scheme.stalkClosedPointTo (s' ≫ P.blowupToBase)).hom
-  set ψ := (Scheme.stalkClosedPointTo s').hom
-  have hφ (w) : φ w = ψ ((P.blowupToBase.stalkMap (s' (closedPoint V))).hom w) :=
-    congr($(Scheme.stalkClosedPointTo_comp s' P.blowupToBase).hom w)
-  obtain ⟨hu', ha, hb'⟩ := isUnit_and_not_isUnit_of_transcendental φ hab hu
-  -- Divide `a` and `b` by the local equation `d` of the exceptional divisor.
-  obtain ⟨d, hdm, hfac⟩ := exists_mul_eq_stalkMap P hP hx
-  obtain ⟨a', ha'⟩ := hfac a ha
-  obtain ⟨b', hb''⟩ := hfac b hb'
-  have hφa : φ a = ψ a' * ψ d := (hφ a).trans (by rw [← ha', map_mul])
-  have hφb : φ b = ψ b' * ψ d := (hφ b).trans (by rw [← hb'', map_mul])
-  have hψd : ¬ IsUnit (ψ d) := (mem_maximalIdeal _).mp (map_nonunit ψ d hdm)
-  have hψd0 : ψ d ≠ 0 := fun h ↦ hb (by rw [hφb, h, mul_zero])
-  have hab' : ψ a' = u * ψ b' := mul_right_cancel₀ hψd0 (by rw [← hφa, mul_assoc, ← hφb, hab])
-  have hb'0 : ψ b' ≠ 0 := fun h ↦ hb (by rw [hφb, h, zero_mul])
-  refine ⟨a', b', hab', hb'0, ?_⟩
-  -- The valuation drops by the positive valuation of `ψ d`.
-  have h1 : addVal V (ψ a') ≠ ⊤ :=
-    addVal_eq_top_iff.not.mpr (by rw [hab']; exact mul_ne_zero hu'.ne_zero hb'0)
-  have h2 : addVal V (ψ d) ≠ 0 := addVal_eq_zero_iff.not.mpr hψd
-  rw [hφa, addVal_mul]
-  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp h1
-  rw [← hn]
-  simpa using (ENat.add_lt_add_iff_left (ENat.natCast_ne_top n)).mpr (pos_iff_ne_zero.mpr h2)
 
 /-- **One step of Zariski's descent at a regular surface point.** In
 `Scheme.IdealSheafData.exists_addVal_lt_of_comp_blowupToBase`, if `X` is regular of dimension two
@@ -235,17 +165,10 @@ theorem Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed [IsLocallyNoethe
     ∃ (n : ℕ) (Y : Scheme.{u}) (T : BlowupTower X n Y) (t : Spec V ⟶ Y),
       BlowupTower.IsRegularPointTower X T ∧ t ≫ T.toBase = s ∧
         ¬ IsClosed {t (closedPoint V)} := by
-  -- Induct on a bound `N` for the valuation of the numerator.
-  obtain ⟨hu', ha, hb'⟩ := isUnit_and_not_isUnit_of_transcendental _ hab hu
-  obtain ⟨N, hN⟩ : ∃ N : ℕ, addVal V ((Scheme.stalkClosedPointTo s).hom a) ≤ N :=
-    ⟨_, (ENat.natCast_toNat (addVal_eq_top_iff.not.mpr (hab ▸ mul_ne_zero hu'.ne_zero hb))).ge⟩
-  clear hu'
-  induction N generalizing X with
-  | zero =>
-    -- The numerator would be a unit, while it lies in the maximal ideal.
-    have := addVal_eq_zero_iff.mp (nonpos_iff_eq_zero.mp (by exact_mod_cast hN))
-    exact (ha ((isUnit_map_iff _ a).mp this)).elim
-  | succ N ih =>
+  -- Induct on the valuation of the numerator, which drops at each blowup.
+  obtain ⟨n, hn⟩ : ∃ n, addVal V ((Scheme.stalkClosedPointTo s).hom a) = n := ⟨_, rfl⟩
+  induction n using WellFoundedLT.induction generalizing X with
+  | ind n ih =>
     by_cases hxc : IsClosed {s (closedPoint V)}
     swap
     · exact ⟨0, X, .nil, s, .nil, by simp, hxc⟩
@@ -255,6 +178,7 @@ theorem Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed [IsLocallyNoethe
     have hT₁ : BlowupTower.IsRegularPointTower X
         (BlowupTower.nil.snoc (vanishingIdeal ⟨closure {x}, isClosed_closure⟩)) :=
       .snoc .nil x (hxs ▸ hxc) inferInstance (hxs ▸ hdim)
+    obtain ⟨-, -, hb'⟩ := isUnit_and_not_isUnit_of_transcendental _ hab hu
     obtain ⟨s', rfl⟩ :
         ∃ s', s' ≫ (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).blowupToBase = s :=
       ⟨_, blowupLift_blowupToBase _ s (isEffectiveCartier_comap_vanishingIdeal_closure_singleton s
@@ -266,10 +190,8 @@ theorem Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed [IsLocallyNoethe
     by_cases hz : IsClosed {s' (closedPoint V)}
     · -- The new centre is closed: continue with the smaller valuation.
       obtain ⟨hdim', hu''⟩ := hcl hz
-      obtain ⟨-, ha', hb''⟩ := isUnit_and_not_isUnit_of_transcendental _ hab' hu''
-      obtain ⟨n, Y, T, t, hT, ht, htc⟩ := ih s' hdim' hab' hb'0 hu'' ha' hb''
-        ((ENat.lt_add_one_iff (ENat.natCast_ne_top N)).mp (by exact_mod_cast hlt.trans_le hN))
-      refine ⟨1 + n, Y, _, t, hT₁.append hT, ?_, htc⟩
+      obtain ⟨m, Y, T, t, hT, ht, htc⟩ := ih _ (hn ▸ hlt) s' hdim' hab' hb'0 hu'' rfl
+      refine ⟨1 + m, Y, _, t, hT₁.append hT, ?_, htc⟩
       simp [reassoc_of% ht]
     · exact ⟨1, _, _, s', hT₁, by simp, hz⟩
 
@@ -370,39 +292,27 @@ theorem exists_isRegularPointTower_forall_lift_not_isClosed [IsLocallyNoetherian
     ∃ (n : ℕ) (Y : Scheme.{u}) (T : BlowupTower X n Y),
       BlowupTower.IsRegularPointTower X T ∧
         ∀ i, ∃ t : Spec (V i) ⟶ Y, t ≫ T.toBase = s i ∧ ¬ IsClosed {t (closedPoint (V i))} := by
-  classical
-  have := Fintype.ofFinite ι
   -- Separate the valuations one at a time, lifting those already separated along each new tower.
-  suffices H : ∀ S : Finset ι, ∃ (n : ℕ) (Y : Scheme.{u}) (T : BlowupTower X n Y),
-      BlowupTower.IsRegularPointTower X T ∧ ∀ i ∈ S,
-        ∃ t : Spec (V i) ⟶ Y, t ≫ T.toBase = s i ∧ ¬ IsClosed {t (closedPoint (V i))} by
-    obtain ⟨n, Y, T, hT, hS⟩ := H Finset.univ
-    exact ⟨n, Y, T, hT, fun i ↦ hS i (Finset.mem_univ i)⟩
-  intro S
-  induction S using Finset.induction_on with
-  | empty => exact ⟨0, X, .nil, .nil, by simp⟩
-  | insert j S _ ih =>
-    obtain ⟨n, Y, T, hT, hS⟩ := ih
-    obtain ⟨a, b, u, hab, hb, hu⟩ := h j
-    obtain ⟨hu', ha, -⟩ := isUnit_and_not_isUnit_of_transcendental _ hab hu
-    have := T.isLocallyNoetherian
-    -- Lift `s j` to the top of `T`, then separate it by a second tower.
-    obtain ⟨t, ht⟩ := hT.exists_lift (s j) fun _ ↦
-      ⟨a, ha, by rw [hab]; exact mul_ne_zero hu'.ne_zero hb⟩
-    have := hreg j
-    obtain ⟨m, Z, T', t', hT', ht', htc⟩ :=
-      exists_isRegularPointTower_lift_not_isClosed_of_comp hT (s j) (hdim j) hab hb hu t ht
-    refine ⟨n + m, Z, T.append T', hT.append hT', fun i hi ↦ ?_⟩
-    rcases Finset.mem_insert.mp hi with rfl | hi
-    · exact ⟨t', by rw [BlowupTower.toBase_append, reassoc_of% ht', ht], htc⟩
-    -- A centre that is not closed stays so along the second tower.
-    obtain ⟨t₀, ht₀, hc₀⟩ := hS i hi
-    obtain ⟨t₁, ht₁⟩ := hT'.exists_lift t₀ fun hc ↦ (hc₀ hc).elim
-    refine ⟨t₁, by rw [BlowupTower.toBase_append, reassoc_of% ht₁, ht₀], fun hc ↦ hc₀ ?_⟩
-    have hc' := T'.toBase.isClosedMap {t₁ (closedPoint (V i))} hc
-    rw [Set.image_singleton] at hc'
-    rw [← ht₁]
-    exact hc'
+  let A := {T : Σ (n : ℕ) (Y : Scheme.{u}), BlowupTower X n Y //
+    BlowupTower.IsRegularPointTower X T.snd.snd}
+  have : Nonempty A := ⟨⟨⟨0, X, .nil⟩, .nil⟩⟩
+  obtain ⟨⟨⟨n, Y, T⟩, hT⟩, hlift⟩ := exists_forall_lift_not_isClosed
+    (Z := fun T : A ↦ T.val.snd.fst) (fun T ↦ T.val.snd.snd.toBase) s fun T j ↦ by
+      obtain ⟨⟨n, Y, T⟩, hT⟩ := T
+      obtain ⟨a, b, u, hab, hb, hu⟩ := h j
+      obtain ⟨hu', ha, -⟩ := isUnit_and_not_isUnit_of_transcendental _ hab hu
+      have := T.isLocallyNoetherian
+      -- Lift `s j` to the top of `T`, then separate it by a second tower `T'`.
+      obtain ⟨t, ht⟩ := hT.exists_lift (s j) fun _ ↦
+        ⟨a, ha, by rw [hab]; exact mul_ne_zero hu'.ne_zero hb⟩
+      have := hreg j
+      obtain ⟨m, Z, T', t', hT', ht', htc⟩ :=
+        exists_isRegularPointTower_lift_not_isClosed_of_comp hT (s j) (hdim j) hab hb hu t ht
+      exact ⟨⟨⟨n + m, Z, T.append T'⟩, hT.append hT'⟩, T'.toBase, T'.toBase.isClosedMap,
+        (BlowupTower.toBase_append T T').symm,
+        ⟨t', by rw [BlowupTower.toBase_append, reassoc_of% ht', ht], htc⟩,
+        fun i t₀ _ hc₀ ↦ hT'.exists_lift t₀ fun hc ↦ (hc₀ hc).elim⟩
+  exact ⟨n, Y, T, hT, hlift⟩
 
 /-- **The curves contracted by a birational morphism are separated by one tower of point
 blowups.** Let `X` be a locally Noetherian integral scheme and `f : Y ⟶ X` a dominant morphism from
