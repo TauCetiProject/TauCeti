@@ -27,7 +27,8 @@ being partitioned leaves its parts alone, and `TauCeti.sigmaPartition_ext`: part
 different numbers with the same parts are equal in `Σ n, n.Partition`. A partition of `n` has at
 most `n` parts (`Nat.Partition.card_parts_le`), and at most `n / (u + 1)` parts when every part
 exceeds `u` (`Nat.Partition.add_one_mul_card_parts_le`), while every positive power of its parts
-sums to at least `n` (`Nat.Partition.le_sum_pow_parts`). Two partitions, even of different numbers,
+sums to at least `n` (`Nat.Partition.le_sum_pow_parts`). The first column of its Young diagram has
+one cell for each part (`Nat.Partition.sum_map_min_one`). Two partitions, even of different numbers,
 have the same parts exactly when their positive-part counts agree
 (`Nat.Partition.parts_eq_iff_count_succ`); zero never occurs as a part, so filtering the parts by
 positivity keeps them all (`Nat.Partition.filter_pos_parts`), a partition has no parts only when
@@ -190,6 +191,14 @@ theorem add_one_mul_card_parts_le {n u : ℕ} (μ : n.Partition) (h : ∀ i ∈ 
 /-- **A partition of `n` has at most `n` parts**, since every part is at least `1`. -/
 theorem card_parts_le {n : ℕ} (μ : n.Partition) : μ.parts.card ≤ n := by
   simpa using μ.add_one_mul_card_parts_le (u := 0) fun _ hx => μ.parts_pos hx
+
+/-- **The first column of a partition has one cell for each part**: every part is at least `1`, so
+truncating the parts at `1` and summing counts them. -/
+@[simp]
+theorem sum_map_min_one {n : ℕ} (μ : n.Partition) :
+    (μ.parts.map (min 1)).sum = Multiset.card μ.parts := by
+  rw [Multiset.map_congr rfl fun i hi => min_eq_left (μ.parts_pos hi), Multiset.map_const',
+    Multiset.sum_replicate, smul_eq_mul, mul_one]
 
 /-- A partition of `n` has at most one part if and only if it is the coarsest partition
 `Nat.Partition.indiscrete n`. -/
