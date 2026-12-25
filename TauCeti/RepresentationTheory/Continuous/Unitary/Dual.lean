@@ -34,7 +34,9 @@ is the class of the GNS representation of any of its representatives.
 ## Main declarations
 
 * `TauCeti.UnitaryDual`: the unitary dual, with `TauCeti.UnitaryDual.mk` the class of a pure
-  function of positive type and `TauCeti.UnitaryDual.mk_eq_mk_iff`.
+  function of positive type and `TauCeti.UnitaryDual.mk_eq_mk_iff`, and
+  `TauCeti.UnitaryDual.lift`: functions on the dual from invariant functions of pure functions
+  of positive type (`TauCeti.UnitaryDual.lift_mk`).
 * `TauCeti.UnitaryDual.ofRep`: the class `[π]` of an irreducible representation, with
   `TauCeti.UnitaryDual.mk_eq_ofRep`: it is the class of the coefficient of any unit vector.
 * `TauCeti.UnitaryDual.ofRep_eq_ofRep_iff`: `[π] = [ρ]` if and only if `π` and `ρ` are unitarily
@@ -115,6 +117,27 @@ function of positive type holds for every element. -/
 theorem induction_on {p : UnitaryDual G → Prop} (x : UnitaryDual G)
     (h : ∀ φ hφ, p (mk φ hφ)) : p x :=
   mk_out x ▸ h _ _
+
+/-- A function of pure functions of positive type that takes the same value on any two functions
+whose GNS representations are unitarily equivalent, as a function on the unitary dual. -/
+def lift {α : Sort*} (f : ∀ φ : G → ℂ, φ ∈ Set.extremePoints ℝ (positiveTypeOne ℂ G) → α)
+    (hf : ∀ (φ ψ : G → ℂ) (hφ : φ ∈ Set.extremePoints ℝ (positiveTypeOne ℂ G))
+      (hψ : ψ ∈ Set.extremePoints ℝ (positiveTypeOne ℂ G)),
+      (mem_positiveTypeOne.1 hφ.1).2.1.gnsRepresentation.UnitarilyEquivalent
+      (mem_positiveTypeOne.1 hψ.1).2.1.gnsRepresentation → f φ hφ = f ψ hψ) :
+    UnitaryDual G → α :=
+  Quotient.lift (fun φ ↦ f φ.val φ.property) fun φ ψ ↦ hf φ.val ψ.val φ.property ψ.property
+
+/-- The value of a lifted function on the class of a pure function of positive type. -/
+@[simp]
+theorem lift_mk {α : Sort*} (f : ∀ φ : G → ℂ, φ ∈ Set.extremePoints ℝ (positiveTypeOne ℂ G) → α)
+    (hf : ∀ (φ ψ : G → ℂ) (hφ : φ ∈ Set.extremePoints ℝ (positiveTypeOne ℂ G))
+      (hψ : ψ ∈ Set.extremePoints ℝ (positiveTypeOne ℂ G)),
+      (mem_positiveTypeOne.1 hφ.1).2.1.gnsRepresentation.UnitarilyEquivalent
+      (mem_positiveTypeOne.1 hψ.1).2.1.gnsRepresentation → f φ hφ = f ψ hψ)
+    {φ : G → ℂ} (hφ : φ ∈ Set.extremePoints ℝ (positiveTypeOne ℂ G)) :
+    lift f hf (mk φ hφ) = f φ hφ :=
+  (rfl)
 
 /-- The unitary dual of a trivial group has at most one element: the only function in `P₁(G)` is
 the constant function `1`. -/
