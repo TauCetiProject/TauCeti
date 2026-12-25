@@ -133,12 +133,8 @@ theorem span_image_ιMulti_eq_top_iff_of_rankAtStalk_eq [Module.Finite R M]
   intro p
   let K := p.asIdeal.ResidueField
   have hK : finrank K (K ⊗[R] M) = d := by rw [← hd p, rankAtStalk_eq]
-  let W := Submodule.span K (TensorProduct.mk R K M 1 '' s)
-  suffices hW : W = ⊤ by
-    rw [← LinearMap.baseChange_eq_lTensor, ← LinearMap.range_eq_top]
-    refine top_le_iff.1 (hW.symm.trans_le (Submodule.span_le.2 ?_))
-    rintro _ ⟨x, hx, rfl⟩
-    exact ⟨1 ⊗ₜ ⟨x, Submodule.subset_span hx⟩, by simp⟩
+  rw [← LinearMap.baseChange_eq_lTensor, ← LinearMap.range_eq_top,
+    LinearMap.range_baseChange, Submodule.range_subtype, Submodule.baseChange_span]
   by_contra hW
   -- Otherwise the wedges of vectors from `s` vanish in `⋀ᵈ (K ⊗ M)`, a line spanned by them.
   have hwedge (v : Fin d → M) (hv : Set.range v ⊆ s) : (1 : K) ⊗ₜ[R] ιMulti R d v = 0 := by
@@ -149,17 +145,14 @@ theorem span_image_ιMulti_eq_top_iff_of_rankAtStalk_eq [Module.Finite R M]
     refine Submodule.span_mono ?_
     rintro _ ⟨k, rfl⟩
     exact ⟨v k, hv ⟨k, rfl⟩, rfl⟩
-  have h0 : TensorProduct.mk R K (⋀[R]^d M) 1 = 0 :=
-    LinearMap.ext_on h fun _ ⟨v, hv, hx⟩ ↦ hx ▸ hwedge v hv
+  have h0 : (⊤ : Submodule K (K ⊗[R] ⋀[R]^d M)) = ⊥ := by
+    rw [← Submodule.baseChange_top, ← h, Submodule.baseChange_span, Submodule.span_eq_bot]
+    rintro _ ⟨_, ⟨v, hv, rfl⟩, rfl⟩
+    exact hwedge v hv
   have h1 : finrank K (K ⊗[R] ⋀[R]^d M) = 1 := by
     rw [← rankAtStalk_eq, rankAtStalk_eq_choose, hd, Nat.choose_self]
-  have : Subsingleton (K ⊗[R] ⋀[R]^d M) := by
-    refine subsingleton_of_forall_eq 0 fun x ↦ ?_
-    induction x using TensorProduct.inductionOn with
-    | tmul a x =>
-      simpa [TensorProduct.smul_tmul'] using congrArg (a • ·) (LinearMap.congr_fun h0 x)
-    | add x y hx hy => rw [hx, hy, add_zero]
-  simp [finrank_zero_of_subsingleton] at h1
+  rw [← finrank_top, h0, finrank_bot] at h1
+  exact zero_ne_one h1
 
 /-- Let `S` be a finite projective `R`-algebra of constant rank `d`. The top exterior power
 `⋀[R]^d M` of an invertible `S`-module `M`, viewed as an `R`-module, is an invertible `R`-module. -/

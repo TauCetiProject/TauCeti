@@ -102,7 +102,8 @@ theorem lattice_map_mem_schubertCellWittLatticeSubfunctor_iff_exists_ne_zero
           x.filtration.detLine) ≠ 0 := by
   have : (Ideal.span {(p : 𝕎 k)}).IsMaximal :=
     (WittVector.irreducible p (k := k)).maximalIdeal_eq ▸ inferInstance
-  rw [lattice_mem_schubertCellWittLatticeSubfunctor_iff_forall_step_eq]
+  rw [lattice_mem_schubertCellWittLatticeSubfunctor_iff_forall_step_eq,
+    wittDemazureResolution_map_apply]
   exact (x.exists_one_tmul_standardWedge_ne_zero_iff (WittVector.map φ.hom.hom)).symm
 
 end Field

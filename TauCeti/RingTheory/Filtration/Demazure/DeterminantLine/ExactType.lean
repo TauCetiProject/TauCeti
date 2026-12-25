@@ -70,22 +70,23 @@ theorem span_gradedWedge_eq_top_iff {i : ℕ} {S : Set M}
     (Submodule.span_le.1 (hS.trans_le (F.pow_smul_top_le i))), hS]
   exact ⟨fun h ↦ h.antisymm (sup_le (F.pow_smul_top_le i) (F.mono i)), fun h ↦ h.le⟩
 
-/-- **Exact type and the determinant line.** Let `S i` be sets spanning `I ^ i • ⊤`. The tensor
-products of wedges of vectors from the sets `S i` generate the determinant line exactly when the
-filtration is the `I`-adic one. -/
+/-- **Exact type and the determinant line.** Let `S i` be sets spanning `I ^ i • ⊤`, for `i` below
+the largest part of `μ`. The tensor products of wedges of vectors from the sets `S i` generate the
+determinant line exactly when the filtration is the `I`-adic one. -/
 theorem span_detLineWedge_eq_top_iff {S : ℕ → Set M}
-    (hS : ∀ i, Submodule.span A (S i) = I ^ i • ⊤) :
+    (hS : ∀ i < univ.sup μ, Submodule.span A (S i) = I ^ i • ⊤) :
     Submodule.span (A ⧸ I) (F.detLineWedge ''
         {y : ∀ i : Fin (univ.sup μ), Fin #{j | i < μ j} → F.N i |
           ∀ (i : Fin (univ.sup μ)) k, (y i k : M) ∈ S i}) = ⊤ ↔
       ∀ i, F.N i = I ^ i • ⊤ := by
   rw [Filtration.span_detLineWedge_eq_top_iff_forall_N_eq (fun i ↦ F.rankAtStalk_gr i)
-    F.N_sup_eq_bot (fun i _ ↦ Submodule.span_le.1 ((hS i).trans_le (F.pow_smul_top_le i)))
-    fun i _ ↦ by simpa only [hS] using Submodule.smul_mono_left (Ideal.pow_le_pow_right i.le_succ)]
-  simp only [hS]
-  refine ⟨fun h i ↦ ?_, fun h i _ ↦ h i⟩
+    F.N_sup_eq_bot (fun i hi ↦ Submodule.span_le.1 ((hS i hi).trans_le (F.pow_smul_top_le i)))
+    fun i hi ↦ by
+      rw [hS _ hi, hS i (i.lt_succ_self.trans hi)]
+      exact Submodule.smul_mono_left (Ideal.pow_le_pow_right i.le_succ)]
+  refine ⟨fun h i ↦ ?_, fun h i hi ↦ (h i).trans (hS i hi).symm⟩
   obtain hi | hi := lt_or_ge i (univ.sup μ)
-  · exact h i hi
+  · exact (h i hi).trans (hS i hi)
   · exact (((F.antitone hi).trans F.N_sup_eq_bot.le).trans bot_le).antisymm (F.pow_smul_top_le i)
 
 /-! ### The sections of a principal ideal -/
@@ -124,7 +125,7 @@ theorem span_adicWedge_eq_top_iff {a : A} (ha : a ∈ I) (hI : I = Ideal.span {a
   have hS (i : ℕ) : Submodule.span A (Set.range fun j ↦ a ^ i • b j) = I ^ i • ⊤ := by
     rw [hI, Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul, ← hb,
       Submodule.smul_span, Set.smul_set_range]
-  rw [← F.span_detLineWedge_eq_top_iff hS]
+  rw [← F.span_detLineWedge_eq_top_iff fun i _ ↦ hS i]
   refine iff_of_eq (congrArg (Submodule.span (A ⧸ I) · = ⊤) (Set.ext fun w ↦ ⟨?_, ?_⟩))
   · rintro ⟨J, rfl⟩
     exact ⟨_, fun i k ↦ ⟨J i k, rfl⟩, rfl⟩

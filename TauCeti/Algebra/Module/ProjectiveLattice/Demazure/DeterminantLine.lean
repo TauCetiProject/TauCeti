@@ -89,7 +89,7 @@ theorem span_standardWedge_eq_top_iff (ha : a ∈ I) (hI : I = Ideal.span {a}) :
     Submodule.span (B ⧸ I) (Set.range (x.standardWedge ha)) = ⊤ ↔
       ∀ i, x.step i = I ^ i • (standard B K κ).toSubmodule ⊔ x.lattice.toSubmodule := by
   simp_rw [x.step_eq_pow_smul_sup_iff]
-  exact x.filtration.span_adicWedge_eq_top_iff ha hI (span_mk_single_eq_top_relQuotient x.lattice)
+  exact x.filtration.span_adicWedge_eq_top_iff ha hI (span_range_mk_single_eq_top x.lattice)
 
 /-- If `I = (a)` is maximal, some standard section is nonzero exactly when the chain is
 `L i = I ^ i • B^κ + Λ`. -/
@@ -98,7 +98,7 @@ theorem exists_standardWedge_ne_zero_iff [I.IsMaximal] (ha : a ∈ I) (hI : I = 
       ∀ i, x.step i = I ^ i • (standard B K κ).toSubmodule ⊔ x.lattice.toSubmodule := by
   simp_rw [x.step_eq_pow_smul_sup_iff]
   exact x.filtration.exists_adicWedge_ne_zero_iff ha hI
-    (span_mk_single_eq_top_relQuotient x.lattice)
+    (span_range_mk_single_eq_top x.lattice)
 
 end Standard
 
