@@ -81,13 +81,8 @@ theorem IsDeterminantal.of_isProductDensity (hN : Measurable N) (hKm : Measurabl
   measurable := hN
   measurable_kernel := hKm
   ae_det_nonneg := hdet
-  lintegral_factorialCountMoment B c hB hBc hd := by
-    -- Counts of windows with compact closure are finite, so the factorial moment measure of the
-    -- box `∏ᵢ B (c i)` is the expected factorial count moment.
-    have hfin (j) : ∀ᵐ ω ∂P, (N ω : Measure S) (B j) ≠ ∞ :=
-      .of_forall fun ω ↦ ((measure_mono subset_closure).trans_lt (hBc j).measure_lt_top).ne
-    rw [← Measure.factorialMomentMeasure_pi_eq_lintegral_factorialCountMoment hN.aemeasurable hB
-      hfin hd c, (hρ _).factorialMomentMeasure_apply (.univ_pi fun i ↦ hB (c i))]
+  lintegral_factorialCountMoment _ c hB hBc hd :=
+    (hρ _).lintegral_factorialCountMoment hN.aemeasurable hB hBc hd c
 
 /-- **The correlation functions of a determinantal point process.** For a determinantal point
 process with an almost everywhere positive semidefinite kernel `K` and a σ-finite reference
@@ -98,30 +93,20 @@ theorem IsDeterminantal.isProductDensity [SigmaFinite μ] (h : IsDeterminantal P
     (hK : IsAEPSDKernel K μ) (n : ℕ) :
     P.IsProductDensity (fun ω ↦ (N ω : Measure S)) μ n
       fun x ↦ ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det) := by
-  -- Truncate to the windows `W k = closure (compactCovering S k) ∩ spanningSets ν k`, where `ν`
-  -- has the positive part of the real part of the diagonal of `K` as density: they have compact
-  -- closure, and the diagonal has finite integral over each of them.
-  set ν := μ.withDensity fun x ↦ ENNReal.ofReal (RCLike.re (K x x))
-  set W : ℕ → Set S := fun k ↦ closure (compactCovering S k) ∩ spanningSets ν k
-  have hmono : Monotone fun k ↦ closure (compactCovering S k) :=
-    (monotone_closure S).comp (compactCovering_subset S)
+  -- Truncate to bounded windows `W k` covering `S` over which the diagonal of `K` has finite
+  -- integral.
+  obtain ⟨W, hWm, hWc, hWmono, hWU, hWfin⟩ :=
+    exists_exhaustion_setLIntegral_re_apply_self_lt_top K μ
   refine (Measure.isProductDensity_iff_factorialCountMoment h.measurable.aemeasurable μ n
       (RCLike.continuous_re.measurable.comp
         (measurable_det_submatrix h.measurable_kernel)).ennreal_ofReal
-      (fun k ↦ isClosed_closure.measurableSet.inter (measurableSet_spanningSets ν k))
-      (fun k ↦ (isCompact_compactCovering S k).closure.closure_of_subset inter_subset_left)
-      (hmono.inter (monotone_spanningSets ν))
-      (by rw [iUnion_inter_of_monotone hmono (monotone_spanningSets ν),
-        iUnion_closure_compactCovering, iUnion_spanningSets, inter_univ]) fun k ↦ ?_).2
+      hWm hWc hWmono hWU fun k ↦ ?_).2
     fun m B c hB hd ↦ h.lintegral_factorialCountMoment B c (fun j ↦ (hB j).1)
       (fun j ↦ (hB j).2) hd
-  -- Hadamard's inequality bounds the integral over `(W k)ⁿ` by `(∫_{W k} K x x dμ)ⁿ = ν(W k)ⁿ`.
+  -- Hadamard's inequality bounds the integral over `(W k)ⁿ` by `(∫_{W k} K x x dμ)ⁿ`.
   calc _ ≤ ∏ _i : Fin n, ∫⁻ x in W k, ENNReal.ofReal (RCLike.re (K x x)) ∂μ :=
         hK.setLIntegral_ofReal_re_det_le_prod h.measurable_kernel _
-    _ < ∞ := ENNReal.prod_lt_top fun _ _ ↦ by
-        rw [← withDensity_apply _ (isClosed_closure.measurableSet.inter
-          (measurableSet_spanningSets ν k))]
-        exact (measure_mono inter_subset_right).trans_lt (measure_spanningSets_lt_top ν k)
+    _ < ∞ := ENNReal.prod_lt_top fun _ _ ↦ hWfin k
 
 /-- **Agreement with correlation functions** (HKPV (1.2.3)). For an almost everywhere positive
 semidefinite kernel `K` and a σ-finite reference measure `μ`, a point process is determinantal with

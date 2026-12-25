@@ -45,6 +45,8 @@ kernel `φ(x) conj (φ(y))`: the projection process of rank one.
 
 ## Main results
 
+* `TauCeti.exists_exhaustion_setLIntegral_re_apply_self_lt_top`: an increasing covering by
+  bounded windows over which the diagonal of the kernel has finite integral.
 * `TauCeti.IsDeterminantal.isProbabilityMeasure`: the case of no indices.
 * `TauCeti.IsDeterminantal.ae_re_apply_self_nonneg`: with one index, the diagonal `K x x` has
   nonnegative real part at almost every point.
@@ -119,6 +121,30 @@ structure IsDeterminantal (P : Measure Ω) (N : Ω → PointMeasure S) (K : S �
     ∫⁻ ω, (N ω).factorialCountMoment B c ∂P =
       ∫⁻ x in univ.pi fun i ↦ B (c i),
         ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det) ∂(Measure.pi fun _ ↦ μ)
+
+/-- **Bounded windows exhausting the space with finite diagonal integrals.** On a σ-compact R₁
+space whose open sets are measurable, with a σ-finite reference measure `μ`, there is an increasing
+sequence of measurable sets `W k` with compact closure covering `S`, over each of which the
+diagonal `K x x` of any kernel has finite integral, through the positive part of its real part.
+One can take `W k = closure (compactCovering S k) ∩ spanningSets ν k`, where `ν` is `μ` with this
+density. -/
+theorem exists_exhaustion_setLIntegral_re_apply_self_lt_top [R1Space S] [SigmaCompactSpace S]
+    [OpensMeasurableSpace S] (K : S → S → 𝕜) (μ : Measure S) [SigmaFinite μ] :
+    ∃ W : ℕ → Set S, (∀ k, MeasurableSet (W k)) ∧ (∀ k, IsCompact (closure (W k))) ∧
+      Monotone W ∧ ⋃ k, W k = univ ∧
+        ∀ k, ∫⁻ x in W k, ENNReal.ofReal (RCLike.re (K x x)) ∂μ < ∞ := by
+  set ν := μ.withDensity fun x ↦ ENNReal.ofReal (RCLike.re (K x x))
+  have hmono : Monotone fun k ↦ closure (compactCovering S k) :=
+    (monotone_closure S).comp (compactCovering_subset S)
+  have hWm (k : ℕ) : MeasurableSet (closure (compactCovering S k) ∩ spanningSets ν k) :=
+    isClosed_closure.measurableSet.inter (measurableSet_spanningSets ν k)
+  refine ⟨fun k ↦ closure (compactCovering S k) ∩ spanningSets ν k, hWm,
+    fun k ↦ (isCompact_compactCovering S k).closure.closure_of_subset inter_subset_left,
+    hmono.inter (monotone_spanningSets ν), ?_, fun k ↦ ?_⟩
+  · rw [iUnion_inter_of_monotone hmono (monotone_spanningSets ν), iUnion_closure_compactCovering,
+      iUnion_spanningSets, inter_univ]
+  · rw [← withDensity_apply _ (hWm k)]
+    exact (measure_mono inter_subset_right).trans_lt (measure_spanningSets_lt_top ν k)
 
 namespace IsDeterminantal
 
