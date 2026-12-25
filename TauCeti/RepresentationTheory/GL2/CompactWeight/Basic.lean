@@ -207,11 +207,10 @@ theorem compactWeightSpace_gl2CoefficientRep_eq_map (hab : b ≤ a) (i : ℤ) :
     rw [hl']
 
 /-- **The compact weights of `V_(a,b)` have multiplicity one.** -/
-theorem finrank_compactWeightSpace_gl2CoefficientRep (hab : b ≤ a) {i : ℤ} (hi₀ : 0 ≤ i)
-    (hi : i ≤ a - b) :
+theorem finrank_compactWeightSpace_gl2CoefficientRep {i : ℤ} (hi₀ : 0 ≤ i) (hi : i ≤ a - b) :
     finrank ℂ (compactWeightSpace (W := GL2CoefficientSpace ℂ a b) (gl2CoefficientRep ℂ a b)
       (a - b - 2 * i)) = 1 := by
-  rw [compactWeightSpace_gl2CoefficientRep_eq_map hab, ← (Submodule.equivMapOfInjective _
+  rw [compactWeightSpace_gl2CoefficientRep_eq_map (by omega), ← (Submodule.equivMapOfInjective _
     ((gl2CoefficientRep ℂ a b).apply_bijective gl2Cayley).injective _).finrank_eq]
   exact finrank_weightSpace_gl2CoefficientRep weightChar_injective (by simp; omega)
 
