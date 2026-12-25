@@ -18,7 +18,6 @@ import Mathlib.Geometry.Manifold.Notation
 import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
-import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
 import TauCeti.Topology.VectorBundle.Trivialization

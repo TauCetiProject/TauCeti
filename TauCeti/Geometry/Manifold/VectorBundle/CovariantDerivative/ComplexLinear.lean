@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Topology.Algebra.Module.ComplexSmulI
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.LinearAlgebra.Complex.Module
 

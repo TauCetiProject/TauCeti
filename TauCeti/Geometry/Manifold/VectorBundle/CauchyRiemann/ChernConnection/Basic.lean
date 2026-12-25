@@ -59,6 +59,10 @@ The first term is the real part of `∂⟪τ, σ⟫`, for the Hermitian form wit
 ## References
 
 * J.-P. Demailly, *Complex Analytic and Differential Geometry*, Chapter V, (12.1)–(12.4).
+* The construction by tensoriality and Riesz duality follows Mathlib's construction of the
+  Levi-Civita connection (`CovariantDerivative.leviCivitaConnection`, in
+  `Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita`), by Patrick Massot,
+  Michael Rothgang and Heather Macbeth.
 -/
 
 public section

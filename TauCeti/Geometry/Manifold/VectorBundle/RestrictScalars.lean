@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 public import TauCeti.Topology.VectorBundle.RestrictScalars
 import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
-import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
 # Restricting scalars of smooth vector bundles
@@ -52,9 +51,6 @@ has `C^n` complex coordinate changes, as maps into the complex-linear operators 
 (`contMDiffOn_coordChangeL_complex`): each is the complex-linear part
 (`ContinuousLinearMap.complexLinearPartL`) of the real coordinate change.
 
-In terms of the real structure, the multiple `f σ` of a section `σ` by a complex-valued function `f`
-is `(re f) σ + (im f) (i σ)` (`Complex.smul_eq_reCLM_comp_smul_add_imCLM_comp_smul`).
-
 ## References
 
 * Daniel Huybrechts, *Complex Geometry: An Introduction*, Section 2.2, for holomorphic
@@ -74,16 +70,6 @@ variable {𝕜 𝕜' B EB F : Type*} [NontriviallyNormedField 𝕜]
   [IsScalarTower 𝕜 𝕜' EB] [TopologicalSpace B] [ChartedSpace EB B]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace 𝕜' F]
   [IsScalarTower 𝕜 𝕜' F] {n : ℕ∞ω}
-
-/-- The multiple of a section `σ` of complex modules by a complex-valued function `f` is the
-combination of `σ` and `i σ` whose coefficients are the real and imaginary parts of `f`. -/
-theorem Complex.smul_eq_reCLM_comp_smul_add_imCLM_comp_smul {X : Type*} {V : X → Type*}
-    [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)]
-    [∀ x, IsScalarTower ℝ ℂ (V x)] (f : X → ℂ) (σ : Π x, V x) :
-    f • σ = (Complex.reCLM ∘ f) • σ + (Complex.imCLM ∘ f) • (Complex.I • σ) := by
-  funext x
-  simp only [Pi.smul_apply', Pi.add_apply, Pi.smul_apply, Function.comp_apply,
-    Complex.reCLM_apply, Complex.imCLM_apply, Complex.re_smul_add_im_smul]
 
 namespace TauCeti
 
