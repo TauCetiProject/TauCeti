@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
@@ -32,12 +33,10 @@ variable {X K : Type*} [Ring K] [StrongRankCondition K] (V : Submodule K (X → 
 size of that set. -/
 theorem finrank_le_card_of_forall_eq_zero
     (h : ∀ f ∈ V, (∀ x ∈ Y, f x = 0) → f = 0) : Module.finrank K V ≤ #Y := by
-  let r := (LinearMap.funLeft K K ((↑) : Y → X)).domRestrict V
-  have hr : Function.Injective r := by
-    refine (injective_iff_map_eq_zero r).mpr fun f hf ↦ ?_
-    exact Subtype.ext (h f f.property fun x hx ↦ congrFun hf ⟨x, hx⟩)
-  simpa only [Module.finrank_pi, Fintype.card_coe] using
-    LinearMap.finrank_le_finrank_of_injective hr
+  by_contra! hlt
+  obtain ⟨v, hv, h₀⟩ := TauCeti.exists_ne_zero_forall_apply_eq_zero_of_card_lt_finrank
+    (fun x : Y ↦ (LinearMap.proj (R := K) x.val).comp V.subtype) (by simpa using hlt)
+  exact hv (Subtype.ext (h v v.property fun x hx ↦ h₀ ⟨x, hx⟩))
 
 open Classical in
 /-- If each point indicator on a finite set extends to a member of a finitely generated
@@ -47,16 +46,14 @@ theorem card_le_finrank_of_interpolation [Module.Finite K V]
     #Y ≤ Module.finrank K V := by
   classical
   choose f hf he using fun y : Y ↦ h y y.property
-  let r := (LinearMap.funLeft K K ((↑) : Y → X)).domRestrict V
   let v : Y → V := fun y ↦ ⟨f y, hf y⟩
-  have hv : r ∘ v = fun y ↦ Pi.single y 1 := by
-    ext y x
-    change f y x = (Pi.single y 1 : Y → K) x
-    simp only [he y x x.property, Pi.single_apply, Subtype.ext_iff]
   have hi : LinearIndependent K v := by
-    apply LinearIndependent.of_comp r
-    rw [hv]
-    exact Pi.linearIndependent_single_one Y K
+    refine .of_pairwise_dual_eq_zero_one v (fun y ↦ (LinearMap.proj (R := K) y.val).comp
+      V.subtype) ?_ ?_
+    · intro x y hxy
+      exact (he y x x.property).trans (ite_eq_right (fun e ↦ hxy (Subtype.ext e)))
+    · intro y
+      exact (he y y y.property).trans (ite_eq_left rfl)
   simpa only [Fintype.card_coe] using hi.fintype_card_le_finrank
 
 end Submodule
@@ -64,14 +61,6 @@ end Submodule
 namespace Matrix.IsIdempotentElem
 
 variable {X K : Type*} [Fintype X] [CommRing K] {P : Matrix X X K} {Y : Finset X}
-
-/-- The trace counts the dimension of the image over a domain, even when the image
-is not free. -/
-theorem trace_eq_finrank_range [IsDomain K] (hP : IsIdempotentElem P) :
-    P.trace = (Module.finrank K (range P.mulVecLin) : K) := by
-  have h := TauCeti.LinearMap.trace_eq_mul_finrank_range (f := P.mulVecLin) (a := 1) <| by
-    rw [one_smul, Module.End.mul_eq_comp, ← mulVecLin_mul, hP.eq]
-  rwa [trace_mulVecLin_eq, one_mul] at h
 
 /-- If summing squares on `Y` recovers the full sum of squares up to a fixed factor on the
 range of an idempotent matrix, its trace is at most the size of `Y`. -/

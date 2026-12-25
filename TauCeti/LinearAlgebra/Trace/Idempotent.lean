@@ -389,6 +389,15 @@ theorem IsIdempotentElem.rank_eq_of_trace_eq {ι A : Type*} [Fintype ι] [CommRi
     (h : e.trace = k) : e.rank = k := by
   exact_mod_cast (IsIdempotentElem.trace_eq_rank he).symm.trans h
 
+/-- The trace counts the dimension of the image over a domain, even when the image
+is not free. -/
+theorem IsIdempotentElem.trace_eq_finrank_range {X K : Type*} [Fintype X] [CommRing K]
+    [IsDomain K] {P : Matrix X X K} (hP : IsIdempotentElem P) :
+    P.trace = (Module.finrank K (LinearMap.range P.mulVecLin) : K) := by
+  have h := TauCeti.LinearMap.trace_eq_mul_finrank_range (f := P.mulVecLin) (a := 1) <| by
+    rw [one_smul, Module.End.mul_eq_comp, ← mulVecLin_mul, hP.eq]
+  rwa [trace_mulVecLin_eq, one_mul] at h
+
 /-- Over a domain of characteristic zero, an idempotent matrix has trace zero if and only if it
 is zero: its trace is the rank of its range, by `TauCeti.LinearMap.trace_eq_mul_finrank_range`.
 Compare `LinearMap.IsIdempotentElem.trace_eq_zero_iff`, which asks for the range and the kernel to
@@ -397,10 +406,8 @@ theorem IsIdempotentElem.trace_eq_zero_iff {ι R : Type*} [Fintype ι] [CommRing
     [CharZero R] {A : Matrix ι ι R} (hA : IsIdempotentElem A) : A.trace = 0 ↔ A = 0 := by
   classical
   refine ⟨fun htr ↦ mulVecLin_injective ?_, fun h ↦ h ▸ trace_zero ι R⟩
-  have h := TauCeti.LinearMap.trace_eq_mul_finrank_range (f := mulVecLin A) (a := 1) <| by
-    rw [one_smul, Module.End.mul_eq_comp, ← mulVecLin_mul, hA.eq]
-  rw [trace_mulVecLin_eq, htr, one_mul, eq_comm, Nat.cast_eq_zero, Submodule.finrank_eq_zero,
-    LinearMap.range_eq_bot] at h
+  have h := IsIdempotentElem.trace_eq_finrank_range hA
+  rw [htr, eq_comm, Nat.cast_eq_zero, Submodule.finrank_eq_zero, LinearMap.range_eq_bot] at h
   rw [h, mulVecLin_zero]
 
 end Matrix
