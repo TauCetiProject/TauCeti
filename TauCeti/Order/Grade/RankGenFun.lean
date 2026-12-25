@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Data.Finset.Grade
 public import TauCeti.Order.Grade
 import Mathlib.Algebra.Polynomial.Coeff
+import TauCeti.Order.Grade.Height
 
 /-!
 # Rank-generating functions of finite graded orders
@@ -33,6 +34,8 @@ grades by `1` multiplies the polynomial by `X`. When they do have grade `0`, as 
 * `TauCeti.coeff_rankGenFun`: the coefficients count the elements of each grade.
 * `TauCeti.rankGenFun_eq_of_grade_apply_eq`: a bijection that preserves the grade preserves the
   rank-generating function.
+* `TauCeti.rankGenFun_congr`: isomorphic orders, graded by `ℕ` with minimal elements in grade `0`,
+  have the same rank-generating function.
 * `TauCeti.rankGenFun_prod`, `TauCeti.rankGenFun_pi`: the rank-generating function of a product,
   graded by the sum of the grades of the coordinates, is the product of the rank-generating
   functions.
@@ -134,6 +137,17 @@ theorem rankGenFun_finset (α : Type*) [Fintype α] :
   simp
 
 end Semiring
+
+/-- Isomorphic finite orders, graded by `ℕ` with minimal elements in grade zero, have the same
+rank-generating function. In particular the rank-generating function does not depend on the choice
+of such a grading.
+
+This fails for a general `GradeOrder ℕ`, whose grades can be shifted by a constant. -/
+theorem rankGenFun_congr (R : Type*) [Semiring R] {P Q : Type*} [Preorder P] [Preorder Q]
+    [Fintype P] [Fintype Q] [GradeMinOrder ℕ P] [GradeMinOrder ℕ Q] (e : P ≃o Q) :
+    rankGenFun R P = rankGenFun R Q :=
+  rankGenFun_eq_of_grade_apply_eq R e.toEquiv fun a ↦ ENat.natCast_inj.1 <| by
+    simp [grade_eq_height]
 
 /-- The rank-generating function of a product of two graded orders is the product of their
 rank-generating functions. -/
