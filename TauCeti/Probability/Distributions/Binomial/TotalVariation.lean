@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Binomial
 import TauCeti.Data.Nat.Choose.Central
 import TauCeti.Data.Nat.Choose.Unimodal
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
+import TauCeti.Probability.Distributions.Binomial.Basic
 
 /-!
 # Total variation between consecutive fair binomial laws
@@ -17,7 +18,10 @@ import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 The fair binomial law `Bin(n, 1/2)` gives mass `C(n, k) / 2ⁿ` to `k`. One more fair trial moves
 it to `Bin(n + 1, 1/2)`, and by Pascal's rule the difference of the masses at `k + 1` is
 `(C(n, k + 1) - C(n, k)) / 2ⁿ⁺¹`. Since the row `C(n, ·)` rises to its middle coefficient and
-falls back, these differences add up in absolute value to `2 C(n, ⌊n/2⌋) - 2`, and
+falls back, the row differences `|C(n, k + 1) - C(n, k)|` for `k < n` add up to
+`2 C(n, ⌊n/2⌋) - 2`. The mass differences at `0` and at `n + 1` are `± 1 / 2ⁿ⁺¹`, so each adds a
+further `1` to this numerator, and the absolute mass differences add up to
+`2 C(n, ⌊n/2⌋) / 2ⁿ⁺¹`, which gives
 
 ```text
 tvDist Bin(n, 1/2) Bin(n + 1, 1/2) = C(n, ⌊n/2⌋) / 2ⁿ ≤ 1 / √(n + 1),
@@ -30,8 +34,6 @@ mixture of the powers of the moving part with fair binomial weights.
 
 ## Main results
 
-* `TauCeti.Probability.binomial_half_real_singleton`: `Bin(n, 1/2)` gives mass `C(n, k) / 2ⁿ`
-  to `k`.
 * `TauCeti.Probability.tvDist_binomial_half_add_one`:
   `tvDist Bin(n, 1/2) Bin(n + 1, 1/2) = C(n, ⌊n/2⌋) / 2ⁿ`.
 * `TauCeti.Probability.tendsto_tvDist_binomial_half_add_one`: this distance tends to `0`.
@@ -48,16 +50,6 @@ open MeasureTheory ProbabilityTheory Filter Finset
 open scoped Topology
 
 namespace TauCeti.Probability
-
-/-- The fair binomial law `Bin(n, 1/2)` gives mass `C(n, k) / 2ⁿ` to `k`. This includes `k > n`,
-where the binomial coefficient vanishes. -/
-theorem binomial_half_real_singleton (n k : ℕ) :
-    (binomial n unitInterval.half).real {k} = n.choose k / 2 ^ n := by
-  rw [binomial_real_singleton, unitInterval.coe_half]
-  rcases le_or_gt k n with hk | hk
-  · rw [mul_assoc, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ← pow_add, Nat.add_sub_cancel' hk,
-      one_div, inv_pow, div_eq_mul_inv]
-  · simp [Nat.choose_eq_zero_of_lt hk]
 
 /-- **One more fair trial.** The total variation distance between the fair binomial laws with
 `n` and `n + 1` trials is `C(n, ⌊n/2⌋) / 2ⁿ`, in Mathlib's normalization of `tvDist`. -/

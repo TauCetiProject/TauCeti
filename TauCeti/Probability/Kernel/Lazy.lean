@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Kernel.Matrix.Transition
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Kernel.Invariance
 
 /-!
@@ -95,12 +96,10 @@ theorem inv_two_le_lazyKernel_apply_of_mem (κ : Kernel α α) {x : α} {s : Set
 theorem exists_isMarkovKernel_eq_lazyKernel {κ : Kernel α α} [IsMarkovKernel κ]
     (hκ : ∀ x, 2⁻¹ ≤ κ x {x}) : ∃ η : Kernel α α, IsMarkovKernel η ∧ κ = lazyKernel η := by
   have hle (x : α) : Measure.dirac x ≤ (2 : ℝ≥0∞) • κ x := by
-    refine Measure.le_iff.2 fun s hs => ?_
-    by_cases hx : x ∈ s
-    · rw [Measure.dirac_apply_of_mem hx, smul_apply, smul_eq_mul]
-      calc (1 : ℝ≥0∞) = 2 * 2⁻¹ := (ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top).symm
-        _ ≤ 2 * κ x s := by gcongr; exact (hκ x).trans (measure_mono (by simpa using hx))
-    · simp [Measure.dirac_apply' x hs, hx]
+    refine (Measure.dirac_le_iff_one_le_apply_singleton _ x).2 ?_
+    rw [smul_apply, smul_eq_mul]
+    calc (1 : ℝ≥0∞) = 2 * 2⁻¹ := (ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top).symm
+      _ ≤ 2 * κ x {x} := by gcongr; exact hκ x
   let η : Kernel α α :=
     { toFun := fun x => (2 : ℝ≥0∞) • κ x - Measure.dirac x
       measurable' := Measure.measurable_of_measurable_coe _ fun s hs => by

@@ -32,13 +32,14 @@ variation, the laws after `n` and `n + 1` steps are at most as far apart as `Bin
 ‖κⁿ(x) - κⁿ⁺¹(x)‖ ≤ C(n, ⌊n/2⌋) / 2ⁿ → 0.
 ```
 
-A family `Λ n` of bounded functions is *space–time harmonic* when `Λ n y = ∫ Λ (n + 1) dκ(y)` for
-all `n` and `y`. Iterating, `Λ n` and `Λ (n + 1)` integrate the same function `Λ (n + 1 + m)`
-against `κᵐ⁺¹(y)` and `κᵐ(y)`, so for every chain whose consecutive laws merge in total variation,
-in particular every lazy chain, a bounded space–time harmonic family does not depend on the time
-`n`, and its common value is harmonic. A tail event `A` of path space is the preimage of an
-event `A_n` under the `n`-fold shift for every `n`; applied to `Λ n y = Pᵧ(A_n)`, this is what
-makes the tail events of a lazy chain invariant events up to null sets.
+A family `Λ n` of functions, uniformly bounded (in `n` and `y`), is *space–time harmonic* when
+`Λ n y = ∫ Λ (n + 1) dκ(y)` for all `n` and `y`. Iterating, `Λ n` and `Λ (n + 1)` integrate the
+same function `Λ (n + 1 + m)` against `κᵐ⁺¹(y)` and `κᵐ(y)`, so for every chain whose consecutive
+laws merge in total variation, in particular every lazy chain, a bounded space–time harmonic
+family does not depend on the time `n`, and its common value is harmonic. A tail event `A` of
+path space is the preimage of an event `A_n` under the `n`-fold shift for every `n`; applied to
+`Λ n y = Pᵧ(A_n)`, this is what makes the tail events of a lazy chain invariant events up to null
+sets.
 
 ## Main results
 
@@ -47,8 +48,10 @@ makes the tail events of a lazy chain invariant events up to null sets.
 * `ProbabilityTheory.Kernel.tvDist_pow_apply_pow_succ_apply_le_of_lazy`: for a lazy Markov kernel,
   `tvDist ((κ ^ n) x) ((κ ^ (n + 1)) x) ≤ C(n, ⌊n/2⌋) / 2ⁿ`, and
   `ProbabilityTheory.Kernel.tendsto_tvDist_pow_apply_pow_succ_apply_of_lazy`: this tends to `0`.
-* `ProbabilityTheory.Kernel.eq_of_tendsto_tvDist_of_eq_integral_succ`: a bounded space–time
-  harmonic family of a chain whose consecutive laws merge does not depend on time;
+* `ProbabilityTheory.Kernel.eq_of_tendsto_tvDist_of_eq_integral_succ`: a uniformly bounded
+  space–time harmonic family of a chain whose consecutive laws merge does not depend on time, and
+  `ProbabilityTheory.Kernel.eq_integral_of_tendsto_tvDist_of_eq_integral_succ`: its common value
+  is harmonic;
   `ProbabilityTheory.Kernel.eq_of_lazy_of_eq_integral_succ` and
   `ProbabilityTheory.Kernel.eq_integral_of_lazy_of_eq_integral_succ` specialise this to lazy
   kernels, where the common value is harmonic.
@@ -126,25 +129,10 @@ theorem tendsto_tvDist_pow_apply_pow_succ_apply_of_lazy {κ : Kernel α α} [IsM
   rw [TauCeti.Probability.tvDist_binomial_half_add_one]
   exact tvDist_pow_apply_pow_succ_apply_le_of_lazy hκ n x
 
-/-- Iterating a space–time harmonic family: if `Λ n y = ∫ Λ (n + 1) dκ(y)` for all `n` and `y`,
-then `Λ n y = ∫ Λ (n + m) dκᵐ(y)` for all `m`. -/
-private theorem eq_integral_pow_of_eq_integral_succ {κ : Kernel α α} [IsFiniteKernel κ]
-    {Λ : ℕ → α → ℝ} (hm : ∀ n, Measurable (Λ n)) {C : ℝ} (hC : ∀ n y, |Λ n y| ≤ C)
-    (hΛ : ∀ n y, Λ n y = ∫ z, Λ (n + 1) z ∂κ y) (m n : ℕ) (y : α) :
-    Λ n y = ∫ z, Λ (n + m) z ∂(κ ^ m) y := by
-  induction m generalizing n y with
-  | zero => rw [pow_zero, one_apply, add_zero, integral_dirac' _ _ (hm n).stronglyMeasurable]
-  | succ m ih =>
-    have hint : Integrable (Λ (n + (m + 1))) ((κ ^ (m + 1)) y) :=
-      .of_bound (hm _).aestronglyMeasurable C (.of_forall fun z => by simpa using hC _ z)
-    -- `κ ^ (m + 1) = κ ^ m ∘ₖ κ`: first one step, then `m` steps.
-    rw [pow_succ, mul_def] at hint ⊢
-    rw [integral_comp hint, hΛ n y]
-    simp_rw [ih (n + 1), add_assoc, add_comm 1 m]
-
 /-- **Bounded space–time harmonic families do not depend on time**, for a finite kernel whose laws
-after `m` and `m + 1` steps merge in total variation from every start. If `Λ n y` is bounded and
-measurable in `y`, and `Λ n y = ∫ Λ (n + 1) dκ(y)` for all `n` and `y`, then `Λ n = Λ 0`. -/
+after `m` and `m + 1` steps merge in total variation from every start. If each `Λ n` is
+measurable, `|Λ n y| ≤ C` for all `n` and `y`, and `Λ n y = ∫ Λ (n + 1) dκ(y)` for all `n` and
+`y`, then `Λ n = Λ 0`. -/
 theorem eq_of_tendsto_tvDist_of_eq_integral_succ {κ : Kernel α α} [IsFiniteKernel κ]
     (hκ : ∀ y, Tendsto (fun m => tvDist ((κ ^ m) y) ((κ ^ (m + 1)) y)) atTop (𝓝 0))
     {Λ : ℕ → α → ℝ} (hm : ∀ n, Measurable (Λ n)) {C : ℝ} (hC : ∀ n y, |Λ n y| ≤ C)
@@ -162,9 +150,20 @@ theorem eq_of_tendsto_tvDist_of_eq_integral_succ {κ : Kernel α α} [IsFiniteKe
         (hm _).aestronglyMeasurable (.of_forall fun z => hC _ z) (.of_forall fun z => hC _ z)
     exact ge_of_tendsto' (by simpa using (hκ y).const_mul C) hbound
 
+/-- The common value of a bounded space–time harmonic family is harmonic, for a finite kernel
+whose laws after `m` and `m + 1` steps merge in total variation from every start: if each `Λ n`
+is measurable, `|Λ n y| ≤ C` for all `n` and `y`, and `Λ n y = ∫ Λ (n + 1) dκ(y)` for all `n`
+and `y`, then `Λ 0 y = ∫ Λ 0 dκ(y)`. -/
+theorem eq_integral_of_tendsto_tvDist_of_eq_integral_succ {κ : Kernel α α} [IsFiniteKernel κ]
+    (hκ : ∀ y, Tendsto (fun m => tvDist ((κ ^ m) y) ((κ ^ (m + 1)) y)) atTop (𝓝 0))
+    {Λ : ℕ → α → ℝ} (hm : ∀ n, Measurable (Λ n)) {C : ℝ} (hC : ∀ n y, |Λ n y| ≤ C)
+    (hΛ : ∀ n y, Λ n y = ∫ z, Λ (n + 1) z ∂κ y) (y : α) : Λ 0 y = ∫ z, Λ 0 z ∂κ y := by
+  rw [hΛ 0 y, eq_of_tendsto_tvDist_of_eq_integral_succ hκ hm hC hΛ 1]
+
 /-- **Bounded space–time harmonic families of a lazy chain do not depend on time.** For a Markov
-kernel holding every state with probability at least `1 / 2`, if `Λ n y` is bounded and measurable
-in `y`, and `Λ n y = ∫ Λ (n + 1) dκ(y)` for all `n` and `y`, then `Λ n = Λ 0`. -/
+kernel holding every state with probability at least `1 / 2`, if each `Λ n` is measurable,
+`|Λ n y| ≤ C` for all `n` and `y`, and `Λ n y = ∫ Λ (n + 1) dκ(y)` for all `n` and `y`, then
+`Λ n = Λ 0`. -/
 theorem eq_of_lazy_of_eq_integral_succ {κ : Kernel α α} [IsMarkovKernel κ]
     (hκ : ∀ x, 2⁻¹ ≤ κ x {x}) {Λ : ℕ → α → ℝ} (hm : ∀ n, Measurable (Λ n)) {C : ℝ}
     (hC : ∀ n y, |Λ n y| ≤ C) (hΛ : ∀ n y, Λ n y = ∫ z, Λ (n + 1) z ∂κ y) (n : ℕ) :
@@ -173,13 +172,14 @@ theorem eq_of_lazy_of_eq_integral_succ {κ : Kernel α α} [IsMarkovKernel κ]
     hm hC hΛ n
 
 /-- The common value of a bounded space–time harmonic family of a lazy chain is harmonic: for a
-Markov kernel holding every state with probability at least `1 / 2`, if `Λ n y` is bounded and
-measurable in `y`, and `Λ n y = ∫ Λ (n + 1) dκ(y)` for all `n` and `y`, then
+Markov kernel holding every state with probability at least `1 / 2`, if each `Λ n` is measurable,
+`|Λ n y| ≤ C` for all `n` and `y`, and `Λ n y = ∫ Λ (n + 1) dκ(y)` for all `n` and `y`, then
 `Λ 0 y = ∫ Λ 0 dκ(y)`. -/
 theorem eq_integral_of_lazy_of_eq_integral_succ {κ : Kernel α α} [IsMarkovKernel κ]
     (hκ : ∀ x, 2⁻¹ ≤ κ x {x}) {Λ : ℕ → α → ℝ} (hm : ∀ n, Measurable (Λ n)) {C : ℝ}
     (hC : ∀ n y, |Λ n y| ≤ C) (hΛ : ∀ n y, Λ n y = ∫ z, Λ (n + 1) z ∂κ y) (y : α) :
-    Λ 0 y = ∫ z, Λ 0 z ∂κ y := by
-  rw [hΛ 0 y, eq_of_lazy_of_eq_integral_succ hκ hm hC hΛ 1]
+    Λ 0 y = ∫ z, Λ 0 z ∂κ y :=
+  eq_integral_of_tendsto_tvDist_of_eq_integral_succ
+    (tendsto_tvDist_pow_apply_pow_succ_apply_of_lazy hκ) hm hC hΛ y
 
 end ProbabilityTheory.Kernel
