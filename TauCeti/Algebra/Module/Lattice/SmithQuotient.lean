@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors
 public import TauCeti.Algebra.Module.Lattice.LengthIndex
-import TauCeti.Algebra.Module.DiscreteValuationRing.Basic
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Algebra.Order.Group.Multiset
 
@@ -37,7 +37,9 @@ variable [Finite ι] {t : R} (ht : Irreducible t)
     (h : ∀ i, (c i : V) = algebraMap R K t ^ a i • (b i : V))
 
 include ht h in
-private theorem comap_subtype_eq_span :
+/-- For bases related by signed powers of a uniformizer, the intersection in the first
+lattice is spanned by its basis vectors scaled by the positive parts of the exponents. -/
+theorem comap_subtype_eq_span_of_basis_zpow_smul :
     M.comap L.subtype = span R (Set.range fun i ↦ t ^ (a i).toNat • b i) := by
   classical
   let := Fintype.ofFinite ι
@@ -47,9 +49,9 @@ private theorem comap_subtype_eq_span :
       (b.linearIndependent.map' L.subtype (LinearMap.ker_eq_bot.mpr L.subtype_injective))
   ext x
   rw [mem_comap, subtype_apply, b.mem_span_range_smul_iff]
-  simp_rw [← Ideal.mem_span_singleton, ← Ideal.span_singleton_pow,
-    ← (IsDiscreteValuationRing.irreducible_iff_uniformizer t).mp ht,
-    mem_maximalIdeal_pow_toNat_iff (K := K) ht]
+  have hπ : algebraMap R K t = (↑(Units.mk0 _ ht₀) : K) := rfl
+  simp_rw [← Ideal.mem_span_singleton, ht.span_pow_eq_maximalIdeal_pow,
+    ← inv_zpow_mul_algebraMap_mem_range_iff ht hπ, Units.val_mk0, RingHom.mem_range]
   have hx : ∑ i, algebraMap R K (b.repr x i) • (b i : V) = (x : V) := by
     simpa only [map_sum, map_smul, subtype_apply, IsScalarTower.algebraMap_smul] using
       congrArg L.subtype (b.sum_repr x)
@@ -95,11 +97,11 @@ A nonpositive exponent gives a zero module. -/
 noncomputable def quotientComapSubtypeEquiv (ht' : Irreducible t)
     (h' : ∀ i, (c i : V) = algebraMap R K t ^ a i • (b i : V)) :
     (L ⧸ M.comap L.subtype) ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ (a i).toNat :=
-  (Submodule.quotEquivOfEq _ _ (Submodule.comap_subtype_eq_span ht' b c a h')).trans
+  (Submodule.quotEquivOfEq _ _
+      (Submodule.comap_subtype_eq_span_of_basis_zpow_smul ht' b c a h')).trans
     ((b.quotientSpanSMulEquiv fun i ↦ t ^ (a i).toNat).trans
-      (LinearEquiv.piCongrRight fun i ↦ Submodule.quotEquivOfEq _ _ (by
-        rw [(IsDiscreteValuationRing.irreducible_iff_uniformizer t).mp ht',
-          Ideal.span_singleton_pow])))
+      (LinearEquiv.piCongrRight fun i ↦
+        Submodule.quotEquivOfEq _ _ (ht'.span_pow_eq_maximalIdeal_pow (a i).toNat)))
 
 @[simp]
 theorem quotientComapSubtypeEquiv_mk (x : L) (i : ι) :

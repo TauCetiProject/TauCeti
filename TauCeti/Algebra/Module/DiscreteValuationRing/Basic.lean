@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.PID
-public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.LinearAlgebra.Pi
 
@@ -75,32 +74,3 @@ theorem isTorsionFree_iff_isSMulRegular_of_irreducible {ϖ : R} (hϖ : Irreducib
 end Module
 
 end TauCeti
-
-namespace TauCeti.IsDiscreteValuationRing
-
-open IsLocalRing
-
-variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-  {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
-
-/-- Dividing an integral element by a signed power of a uniformizer preserves integrality
-exactly for elements of the corresponding nonnegative ideal power. -/
-theorem mem_maximalIdeal_pow_toNat_iff {t : R} (ht : Irreducible t) (a : ℤ) (x : R) :
-    x ∈ maximalIdeal R ^ a.toNat ↔
-      (algebraMap R K t ^ a)⁻¹ * algebraMap R K x ∈ Set.range (algebraMap R K) := by
-  have ht₀ := (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr ht.ne_zero
-  rw [(IsDiscreteValuationRing.irreducible_iff_uniformizer t).mp ht, Ideal.span_singleton_pow,
-    Ideal.mem_span_singleton]
-  rcases le_total 0 a with ha | ha
-  · lift a to ℕ using ha
-    simp only [Int.toNat_natCast, zpow_natCast, Set.mem_range]
-    apply exists_congr
-    intro y
-    rw [← (IsFractionRing.injective R K).eq_iff, map_mul, map_pow]
-    field_simp
-    grind
-  · rw [Int.toNat_eq_zero.mpr ha, pow_zero]
-    refine iff_of_true (one_dvd _) ⟨t ^ (-a).toNat * x, ?_⟩
-    rw [map_mul, map_pow, ← zpow_natCast, Int.toNat_of_nonneg (neg_nonneg.mpr ha), zpow_neg]
-
-end TauCeti.IsDiscreteValuationRing

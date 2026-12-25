@@ -355,19 +355,35 @@ theorem injective_algebraMap_of_irreducible {K : Type*} [Semiring K] [Nontrivial
 
 end Map
 
+/-- Dividing an element of a discrete valuation ring by a signed power of a uniformizer
+preserves integrality exactly on the corresponding nonnegative power of the maximal ideal.
+The uniformizer need only map to a unit in the ambient field. -/
+theorem inv_zpow_mul_algebraMap_mem_range_iff {K : Type*} [Field K] [Algebra S K] {ϖ : S}
+    (hϖ : Irreducible ϖ) {π : Kˣ} (hπ : algebraMap S K ϖ = π) (a : ℤ) (r : S) :
+    ((π : K) ^ a)⁻¹ * algebraMap S K r ∈ (algebraMap S K).range ↔
+      r ∈ maximalIdeal S ^ a.toNat := by
+  rw [← hϖ.span_pow_eq_maximalIdeal_pow, Ideal.mem_span_singleton, RingHom.mem_range]
+  rcases le_total 0 a with ha | ha
+  · lift a to ℕ using ha
+    simp only [Int.toNat_natCast, zpow_natCast]
+    have hinj := injective_algebraMap_of_irreducible hϖ hπ
+    constructor
+    · rintro ⟨x, hx⟩
+      refine ⟨x, hinj ?_⟩
+      rw [map_mul, map_pow, hπ, hx, mul_inv_cancel_left₀ (pow_ne_zero _ π.ne_zero)]
+    · rintro ⟨x, rfl⟩
+      exact ⟨x, by rw [map_mul, map_pow, hπ, inv_mul_cancel_left₀ (pow_ne_zero _ π.ne_zero)]⟩
+  · rw [Int.toNat_eq_zero.mpr ha, pow_zero]
+    refine iff_of_true ⟨ϖ ^ (-a).toNat * r, ?_⟩ (one_dvd _)
+    rw [map_mul, map_pow, hπ, ← zpow_natCast, Int.toNat_of_nonneg (neg_nonneg.mpr ha), zpow_neg]
+
 /-- Let `ϖ` be a uniformizer of a discrete valuation ring `S` with image the unit `π` of a field
 `K`. Then `π⁻¹ r` lies in the image of `S` exactly when `r` lies in the maximal ideal. -/
 theorem inv_mul_algebraMap_mem_range_iff {K : Type*} [Field K] [Algebra S K] {ϖ : S}
     (hϖ : Irreducible ϖ) {π : Kˣ} (hπ : algebraMap S K ϖ = π) (r : S) :
     (π : K)⁻¹ * algebraMap S K r ∈ (algebraMap S K).range ↔ r ∈ maximalIdeal S := by
-  have hinj := injective_algebraMap_of_irreducible hϖ hπ
-  rw [hϖ.maximalIdeal_eq, Ideal.mem_span_singleton', RingHom.mem_range]
-  constructor
-  · rintro ⟨x, hx⟩
-    refine ⟨x, hinj ?_⟩
-    rw [map_mul, hx, hπ, mul_right_comm, inv_mul_cancel₀ π.ne_zero, one_mul]
-  · rintro ⟨x, rfl⟩
-    exact ⟨x, by rw [map_mul, hπ, mul_comm (algebraMap S K x), inv_mul_cancel_left₀ π.ne_zero]⟩
+  simpa only [Int.toNat_one, pow_one, zpow_one] using
+    inv_zpow_mul_algebraMap_mem_range_iff hϖ hπ 1 r
 
 /-- An integral extension of a ring of dimension at most one in a discrete valuation ring is
 injective: its kernel is a prime strictly below the contraction of the maximal ideal. -/
