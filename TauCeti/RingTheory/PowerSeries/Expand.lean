@@ -44,6 +44,9 @@ finite field with `q` elements, the iterates of `expand q` are the `q ^ j`-th po
   `∑_(k + m = n) yᵏ ∑_(i + j = m, i ≤ k) hᵢ aⱼ` is `(∑ yᵏ Xᵏ) (∑ hᵢ yⁱ X²ⁱ) (∑ aⱼ Xʲ)`.
 * `PowerSeries.coeff_prod_expand`: the `n`-th coefficient of `∏ c ∈ s, f c (X ^ m c)` is the sum
   over `l ∈ s.weightedFinsuppAntidiag m n` of `∏ c ∈ s, coeff (l c) (f c)`.
+* `PowerSeries.coeff_prod_C_mul_X_pow_mul_invOfUnit`: the `n`-th coefficient of
+  `∏ c ∈ s, a c X ^ m c / (1 - a c X ^ m c)` is the sum of `∏ c ∈ s, a c ^ l c` over the
+  `l ∈ s.weightedFinsuppAntidiag m n` that are nonzero on `s`.
 * `PowerSeries.coeff_prod_expand_of_subset`: adjoining factors with `n < m c` and constant term
   `1` does not change the `n`-th coefficient.
 * `PowerSeries.X_pow_dvd_expand_sub_C_constantCoeff`: an expanded series agrees with its
@@ -239,6 +242,19 @@ theorem coeff_prod_expand (s : Finset ι) (m : ι → ℕ+) (f : ι → R⟦X⟧
     simp
   · intro j _
     simp
+
+/-- **Coefficients of a product of geometric series without constant terms**: the `n`-th coefficient
+of `∏ c ∈ s, a c X ^ m c / (1 - a c X ^ m c)` is the sum of the products `∏ c ∈ s, a c ^ l c` over
+all `l ∈ s.weightedFinsuppAntidiag m n` that are nonzero at every element of `s`. -/
+theorem coeff_prod_C_mul_X_pow_mul_invOfUnit (s : Finset ι) (a : ι → R) (m : ι → ℕ+) (n : ℕ) :
+    coeff n (∏ c ∈ s, (C (a c) * X ^ (m c : ℕ) * invOfUnit (1 - C (a c) * X ^ (m c : ℕ)) 1)) =
+      ∑ l ∈ s.weightedFinsuppAntidiag m n with ∀ c ∈ s, l c ≠ 0, ∏ c ∈ s, a c ^ l c := by
+  classical
+  simp_rw [← expand_mk_ite_pow _ (m _).ne_zero]
+  rw [coeff_prod_expand, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  simp_rw [coeff_mk, ← ite_not (_ = 0)]
+  rw [Finset.prod_ite_zero]
 
 /-- **Finite cutoff** for a product of expanded power series: adjoining factors
 `f c (X ^ m c)` with `n < m c` and constant term `1` does not change the `n`-th coefficient. -/

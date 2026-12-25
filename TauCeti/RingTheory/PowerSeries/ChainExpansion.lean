@@ -35,20 +35,6 @@ namespace PowerSeries
 
 variable {α R : Type*} [CommRing R]
 
-/-- The coefficients of `Φ ∏_{F ∈ 𝓕} a_F X^{m_F} / (1 - a_F X^{m_F})`, as sums over the positive
-coefficients `l` on `𝓕` with `∑_F m_F l_F = n`. -/
-private theorem coeff_C_mul_prod_eq (Φ : R) (𝓕 : Finset (Set α))
-    (a : Set α → R) (m : Set α → ℕ+) (n : ℕ) :
-    coeff n (C Φ * ∏ F ∈ 𝓕,
-        (C (a F) * X ^ (m F : ℕ) * invOfUnit (1 - C (a F) * X ^ (m F : ℕ)) 1)) =
-      ∑ l ∈ 𝓕.weightedFinsuppAntidiag m n with ∀ F ∈ 𝓕, l F ≠ 0, Φ * ∏ F ∈ 𝓕, a F ^ l F := by
-  classical
-  simp_rw [← expand_mk_ite_pow _ (m _).ne_zero]
-  rw [coeff_C_mul, coeff_prod_expand, mul_sum, sum_filter]
-  refine sum_congr rfl fun l _ ↦ ?_
-  simp_rw [coeff_mk, ← ite_not (_ = 0)]
-  rw [prod_ite_zero, mul_ite, mul_zero]
-
 /-- A chain of nonempty sets with positive coefficients supported on it is determined by the
 associated sum of indicators. -/
 private theorem sigma_eq_of_sum_indicator_eq {𝓕 𝓖 : Finset (Set α)} {l l' : Set α →₀ ℕ}
@@ -109,8 +95,8 @@ theorem mk_sum_piAntidiag_eq_sum_chains [DecidableEq α] (E : Finset α)
       (ite_eq_left ((Set.ncard_pos (E.finite_toSet.subset hFE)).2 hne))
   ext n
   have hcoeff (𝓕) (h𝓕 : 𝓕 ∈ S) := by
-    have := coeff_C_mul_prod_eq (Φ 𝓕) 𝓕 a m n
-    rwa [prod_congr rfl fun F hF ↦ by rw [hm h𝓕 hF]] at this
+    have := congrArg (Φ 𝓕 * ·) (coeff_prod_C_mul_X_pow_mul_invOfUnit 𝓕 a m n)
+    rwa [prod_congr rfl fun F hF ↦ by rw [hm h𝓕 hF], ← coeff_C_mul, mul_sum] at this
   rw [coeff_mk, map_sum, sum_congr rfl hcoeff, sum_sigma']
   symm
   refine sum_bij (fun x _ ↦ ∑ F ∈ x.1, F.indicator fun _ ↦ x.2 F) ?_ ?_ ?_ ?_
