@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Entropy
-public import TauCeti.LinearAlgebra.Matrix.Trace.Bipartite
+public import TauCeti.LinearAlgebra.Matrix.Trace.RankOne
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
-import TauCeti.Analysis.Matrix.Trace.Gram
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
@@ -49,8 +48,8 @@ satisfy the three triangle inequalities. The normalization `Tr ρ = 1` cannot be
 * H. Araki, E. H. Lieb, *Entropy inequalities*, Comm. Math. Phys. **18** (1970), 160–170.
 * J. Watrous, *The Theory of Quantum Information*, Cambridge University Press, 2018,
   Theorems 2.10, 2.12 and 5.25.
-* I. Bengtsson, K. Zyczkowski, *Geometry of Quantum States*, second edition, Cambridge University
-  Press, 2017, Section 13.4.
+* I. Bengtsson, K. Zyczkowski, *Geometry of Quantum States: An Introduction to Quantum
+  Entanglement*, 2nd ed., Cambridge University Press (2017), (13.21) (p. 361) and (13.32) (p. 363).
 -/
 
 public section
@@ -105,13 +104,6 @@ theorem partialTraceRight_vecMulVec_star_eq_iff [DecidableEq ι] [DecidableEq κ
 /-! ### The two reductions of a pure state -/
 
 variable [DecidableEq ι] [DecidableEq κ]
-
-/-- The Gram matrices `Aᴴ * A` and `A * Aᴴ` of a rectangular matrix have the same von Neumann
-entropy. -/
-theorem vonNeumannEntropy_conjTranspose_mul_self (A : Matrix ι κ 𝕜) :
-    (Aᴴ * A).vonNeumannEntropy = (A * Aᴴ).vonNeumannEntropy := by
-  rw [vonNeumannEntropy_def, trace_cfc_conjTranspose_mul_self A Real.negMulLog_zero,
-    vonNeumannEntropy_def]
 
 /-- **The two halves of a pure state** have the same von Neumann entropy:
 `S(Tr₂ (u uᴴ)) = S(Tr₁ (u uᴴ))` for every vector `u` on `ι × κ`, normalized or not. -/
