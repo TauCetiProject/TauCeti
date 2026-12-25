@@ -30,6 +30,8 @@ powers. It is subexponential in the exponent and does not depend on the number o
 ## Main results
 
 * `TauCeti.exists_sq_le_mul_exp_mul_integral_sq_sum_pow`: the bound for the coefficients.
+* `TauCeti.mem_topologicalClosure_span_rpow_of_hasSum`: a function in `C[0, 1]` that is the sum of a
+  series of multiples of powers `x ^ rₖ`, `rₖ ≥ 0`, on `[0, 1)` lies in their closed span.
 * `TauCeti.mem_topologicalClosure_span_pow_iff`: the Clarkson–Erdős theorem.
 * `TauCeti.pow_mem_topologicalClosure_span_pow_iff`: the power `x ^ m` lies in the closure exactly
   when `m` is one of the `λₖ`.
@@ -192,43 +194,6 @@ private theorem exists_mul_exp_neg_le_prod (hinj : Function.Injective lam)
   rw [mul_add t N, h2] at h1
   linarith
 
-/-- The squared `L²[0, 1]` norm of a combination of distinct powers is at least the square of a
-coefficient times the squared distance from its power to the span of the others. -/
-private theorem sq_mul_prod_le_integral_sq_sum_pow (hinj : Function.Injective lam) {s : Finset ι}
-    {k : ι} (hk : k ∈ s) (c : ι → ℝ) [DecidableEq ι] :
-    c k ^ 2 * ((2 * lam k + 1 : ℝ)⁻¹ *
-        (∏ j ∈ s.erase k, |(lam k : ℝ) - lam j| / (lam k + lam j + 1)) ^ 2) ≤
-      ∫ x in (0 : ℝ)..1, (∑ j ∈ s, c j * x ^ lam j) ^ 2 := by
-  have hneg : ∀ n : ℕ, (-1 / 2 : ℝ) < n := fun n ↦ by linarith [n.cast_nonneg (α := ℝ)]
-  rcases eq_or_ne (c k) 0 with h0 | h0
-  · rw [h0, zero_pow two_ne_zero, zero_mul]
-    exact intervalIntegral.integral_nonneg zero_le_one fun x _ ↦ sq_nonneg _
-  have hdist := iInf_integral_sq_rpow_sub_sum (hneg (lam k))
-    (lam := fun j : s.erase k ↦ (lam j : ℝ)) (fun j ↦ hneg _)
-    (Nat.cast_injective.comp (hinj.comp Subtype.val_injective))
-  have hbdd : BddBelow (Set.range fun d : s.erase k → ℝ ↦
-      ∫ x in (0 : ℝ)..1, (x ^ (lam k : ℝ) - ∑ j, d j * x ^ (lam j : ℝ)) ^ 2) :=
-    ⟨0, by
-      rintro _ ⟨d, rfl⟩
-      exact intervalIntegral.integral_nonneg zero_le_one fun x _ ↦ sq_nonneg _⟩
-  have hle := ciInf_le hbdd fun j ↦ -(c j / c k)
-  rw [hdist, prod_coe_sort (s.erase k)
-    fun j ↦ (((lam k : ℝ) - lam j) / (lam k + lam j + 1)) ^ 2] at hle
-  calc _ = c k ^ 2 * ((2 * lam k + 1 : ℝ)⁻¹ *
-        ∏ j ∈ s.erase k, (((lam k : ℝ) - lam j) / (lam k + lam j + 1)) ^ 2) := by
-        rw [← prod_pow]
-        simp only [div_pow, sq_abs]
-    _ ≤ c k ^ 2 * _ := mul_le_mul_of_nonneg_left hle (sq_nonneg _)
-    _ = _ := by
-        rw [← intervalIntegral.integral_const_mul]
-        congr 1 with x
-        rw [← mul_pow, ← add_sum_erase s _ hk, sum_coe_sort (s.erase k)
-          fun j ↦ -(c j / c k) * x ^ (lam j : ℝ)]
-        simp only [Real.rpow_natCast, neg_mul, sum_neg_distrib, sub_neg_eq_add, mul_add, mul_sum]
-        congr 2
-        refine sum_congr rfl fun j _ ↦ ?_
-        field_simp
-
 /-- **Coefficients of combinations of sparse powers.** Let `λₖ` be distinct natural numbers with
 `∑ₖ 1/λₖ < ∞`. For every `ε > 0` the coefficients of a combination `∑ⱼ cⱼ x ^ λⱼ` satisfy
 `cₖ² ≤ C exp (ε λₖ) ∫₀¹ (∑ⱼ cⱼ x ^ λⱼ)²`, where `C` depends only on `ε` and the family of
@@ -242,9 +207,12 @@ theorem exists_sq_le_mul_exp_mul_integral_sq_sum_pow (hinj : Function.Injective 
   classical
   obtain ⟨C, hC, hprod⟩ := exists_mul_exp_neg_le_prod hinj hsum (ε := ε / 4) (by positivity)
   refine ⟨(1 + 4 / ε) / C ^ 2, by positivity, fun s c k hk ↦ ?_⟩
-  have hle := sq_mul_prod_le_integral_sq_sum_pow hinj hk c
   set I := ∫ x in (0 : ℝ)..1, (∑ j ∈ s, c j * x ^ lam j) ^ 2
   set P := ∏ j ∈ s.erase k, |(lam k : ℝ) - lam j| / (lam k + lam j + 1)
+  have hle : c k ^ 2 * ((2 * lam k + 1 : ℝ)⁻¹ * P ^ 2) ≤ I := by
+    simpa only [I, P, ← prod_pow, div_pow, sq_abs, Real.rpow_natCast] using
+      sq_mul_prod_le_integral_sq_sum_rpow (lam := fun j ↦ (lam j : ℝ))
+        (fun j _ ↦ by linarith [(lam j).cast_nonneg (α := ℝ)]) hk c
   have hP : (C * Real.exp (-(ε / 4 * lam k))) ^ 2 ≤ P ^ 2 :=
     pow_le_pow_left₀ (by positivity) (hprod _ _ fun j hj ↦ hinj.ne (ne_of_mem_erase hj)) 2
   have hlin : (2 * lam k + 1 : ℝ) ≤ (1 + 4 / ε) * Real.exp (ε / 2 * lam k) := by
@@ -376,41 +344,50 @@ private theorem exists_hasSum_of_mem_topologicalClosure (hinj : Function.Injecti
   exact (hgeom.of_norm_bounded fun k ↦ le_of_tendsto ((ha k).mul_const _).norm
     (.of_forall (hdom · k))).hasSum
 
-/-- A continuous function on `[0, 1]` which is the sum of a power series in the powers `x ^ λₖ` on
-`[0, 1)` is a uniform limit of combinations of these powers. -/
-private theorem mem_topologicalClosure_of_hasSum {f : C(Set.Icc (0 : ℝ) 1, ℝ)} {a : ι → ℝ}
-    (ha : ∀ x : Set.Icc (0 : ℝ) 1, (x : ℝ) < 1 → HasSum (fun k ↦ a k * (x : ℝ) ^ lam k) (f x)) :
+/-- A continuous function on `[0, 1]` which is the sum of a series `∑ₖ aₖ x ^ rₖ` with real
+exponents `rₖ ≥ 0` at every `x ∈ [0, 1)` lies in the uniform closure of the span of the powers
+`x ^ rₖ`. No summability of the `1/rₖ` is needed. -/
+theorem mem_topologicalClosure_span_rpow_of_hasSum {r : ι → ℝ} (hr : ∀ k, 0 ≤ r k)
+    {f : C(Set.Icc (0 : ℝ) 1, ℝ)} {a : ι → ℝ}
+    (ha : ∀ x : Set.Icc (0 : ℝ) 1, (x : ℝ) < 1 → HasSum (fun k ↦ a k * (x : ℝ) ^ r k) (f x)) :
     f ∈ (Submodule.span ℝ (Set.range fun k ↦
-      (⟨fun x : Set.Icc (0 : ℝ) 1 ↦ (x : ℝ) ^ lam k, by fun_prop⟩ :
+      (⟨fun x : Set.Icc (0 : ℝ) 1 ↦ (x : ℝ) ^ r k,
+        continuous_subtypeVal.rpow_const fun _ ↦ .inr (hr k)⟩ :
         C(Set.Icc (0 : ℝ) 1, ℝ)))).topologicalClosure := by
-  set v : ι → C(Set.Icc (0 : ℝ) 1, ℝ) := fun k ↦ ⟨fun x ↦ (x : ℝ) ^ lam k, by fun_prop⟩
+  set v : ι → C(Set.Icc (0 : ℝ) 1, ℝ) := fun k ↦
+    ⟨fun x ↦ (x : ℝ) ^ r k, continuous_subtypeVal.rpow_const fun _ ↦ .inr (hr k)⟩
   set S := (Submodule.span ℝ (Set.range v)).topologicalClosure
   -- The dilations `x ↦ f (θ x)`, as a continuous function of `θ ∈ [0, 1]`.
   set F : C(Set.Icc (0 : ℝ) 1, C(Set.Icc (0 : ℝ) 1, ℝ)) :=
     ContinuousMap.curry ⟨fun q ↦ f (q.1 * q.2), by fun_prop⟩
+  have hFapp : ∀ θ x, F θ x = f (θ * x) := fun θ x ↦ by simp [F]
   -- For `θ < 1` the power series of the dilation converges uniformly on `[0, 1]`.
   have hF : ∀ θ ∈ Set.Iio (1 : Set.Icc (0 : ℝ) 1), F θ ∈ S := by
     intro θ hθ
     have hθ0 : (0 : ℝ) ≤ θ := θ.property.1
-    have hsummable : Summable fun k ↦ (a k * (θ : ℝ) ^ lam k) • v k := by
-      refine (ha θ hθ).summable.abs.of_norm_bounded fun k ↦ ?_
+    have hθ1 : (θ : ℝ) < 1 := by
+      rwa [Set.mem_Iio, ← Subtype.coe_lt_coe, Set.Icc.coe_one] at hθ
+    have hsummable : Summable fun k ↦ (a k * (θ : ℝ) ^ r k) • v k := by
+      refine (ha θ hθ1).summable.abs.of_norm_bounded fun k ↦ ?_
       rw [norm_smul, Real.norm_eq_abs]
       refine mul_le_of_le_one_right (abs_nonneg _)
         ((ContinuousMap.norm_le _ zero_le_one).2 fun x ↦ ?_)
-      rw [ContinuousMap.coe_mk, Real.norm_of_nonneg (pow_nonneg x.property.1 _)]
-      exact pow_le_one₀ x.property.1 x.property.2
-    have hsum : HasSum (fun k ↦ (a k * (θ : ℝ) ^ lam k) • v k) (F θ) := by
+      rw [ContinuousMap.coe_mk, Real.norm_of_nonneg (Real.rpow_nonneg x.property.1 _)]
+      exact Real.rpow_le_one x.property.1 x.property.2 (hr k)
+    have hsum : HasSum (fun k ↦ (a k * (θ : ℝ) ^ r k) • v k) (F θ) := by
       convert hsummable.hasSum
       ext x
-      have hθx : ((θ * x : Set.Icc (0 : ℝ) 1) : ℝ) < 1 :=
-        (mul_le_of_le_one_right hθ0 x.property.2).trans_lt hθ
+      have hθx : ((θ * x : Set.Icc (0 : ℝ) 1) : ℝ) < 1 := by
+        rw [Set.Icc.coe_mul]
+        exact (mul_le_of_le_one_right hθ0 x.property.2).trans_lt hθ1
+      rw [hFapp]
       refine (ha (θ * x) hθx).unique ?_
       convert (ContinuousMap.evalCLM ℝ x).hasSum hsummable.hasSum using 2 with k
-      · simp [v, mul_pow, mul_assoc]
+      · simp [v, Real.mul_rpow hθ0 x.property.1, mul_assoc]
       · rw [ContinuousMap.evalCLM_apply]
     exact hsum.mem (Submodule.isClosed_topologicalClosure _) fun k ↦
       S.smul_mem _ (Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨k, rfl⟩))
-  have h1 : F 1 = f := by ext x; simp [F]
+  have h1 : F 1 = f := by ext x; rw [hFapp, one_mul]
   rw [← h1]
   refine (Submodule.isClosed_topologicalClosure _).closure_subset_iff.2
     (Set.image_subset_iff.2 hF) (image_closure_subset_closure_image F.continuous ⟨1, ?_, rfl⟩)
@@ -433,7 +410,11 @@ theorem mem_topologicalClosure_span_pow_iff (hsum : Summable fun k ↦ 1 / (lam 
           C(Set.Icc (0 : ℝ) 1, ℝ)))).topologicalClosure ↔
       ∃ a : ι → ℝ, ∀ x : Set.Icc (0 : ℝ) 1, (x : ℝ) < 1 →
         HasSum (fun k ↦ a k * (x : ℝ) ^ lam k) (f x) := by
-  refine ⟨fun hf ↦ ?_, fun ⟨_, ha⟩ ↦ mem_topologicalClosure_of_hasSum ha⟩
+  refine ⟨fun hf ↦ ?_, fun ⟨a, ha⟩ ↦ ?_⟩
+  swap
+  · simpa only [Real.rpow_natCast] using mem_topologicalClosure_span_rpow_of_hasSum
+      (r := fun k ↦ (lam k : ℝ)) (fun k ↦ (lam k).cast_nonneg) (f := f) (a := a)
+      (by simpa only [Real.rpow_natCast] using ha)
   -- The closed span depends only on the set of the exponents.
   rw [Set.range_comp' (fun n : ℕ ↦ (⟨fun x : Set.Icc (0 : ℝ) 1 ↦ (x : ℝ) ^ n, by fun_prop⟩ :
     C(Set.Icc (0 : ℝ) 1, ℝ))) lam, Set.image_eq_range] at hf
