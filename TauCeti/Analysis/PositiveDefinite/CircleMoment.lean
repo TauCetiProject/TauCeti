@@ -14,6 +14,7 @@ import TauCeti.Algebra.Polynomial.OfFn
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.Measure.Support
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
@@ -89,6 +90,14 @@ theorem circleMoment_eq_zero_of_not_isFiniteMeasure {μ : Measure Circle}
   have h := hint.norm
   simp only [norm_zpow, Circle.norm_coe, one_zpow, integrable_const_iff] at h
   exact h.resolve_left one_ne_zero
+
+/-- If the total mass of a measure is `0` as a real number, so that the measure is `0` or infinite,
+then all its moments vanish. -/
+theorem circleMoment_eq_zero_of_measureReal_univ_eq_zero {μ : Measure Circle}
+    (hμ : μ.real Set.univ = 0) (k : ℤ) : circleMoment μ k = 0 := by
+  rcases eq_zero_or_not_isFiniteMeasure_of_measureReal_univ_eq_zero hμ with rfl | hfin
+  · simp [circleMoment_def]
+  · exact circleMoment_eq_zero_of_not_isFiniteMeasure hfin k
 
 /-- Moments of opposite orders are complex conjugate, since `z⁻¹ = conj z` on the circle. -/
 @[simp]

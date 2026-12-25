@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.BigOperators.Group.List
 public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 
 import TauCeti.Algebra.Star.BigOperators
@@ -23,6 +24,8 @@ so the factor relating the two forms is the product of `χ` over the increasing 
 of the first word. For symmetric `χ`, the forms have the same radical. Thus the halves for the two
 braidings have a canonical algebra equivalence carrying each generator to itself. It preserves
 the multidegree, so it is also a homomorphism of graded algebras (`TauCeti.halfEquivInvGraded`).
+It exchanges the kernels of the left and the right skew derivatives, and the derivatives themselves
+up to a scaling (`TauCeti.halfRemove_halfEquivInv`, `TauCeti.halfRemoveRight_halfEquivInv`).
 This allows both braidings to be used on the same quotient in the pairing of the positive and
 negative halves.
 
@@ -96,6 +99,33 @@ theorem freePairing_prod_ofFn_eq_mul_freePairing_inv_star {n : ℕ}
     exact freePairing_prod_ofFn_inv_rev χ i j
   · rw [freePairing_prod_ofFn_prod_ofFn_eq_zero_of_ne_length _ hn,
       freePairing_prod_ofFn_prod_ofFn_eq_zero_of_ne_length _ hn, mul_zero]
+
+/-- Inverting the braiding and reversing the second argument relates the two forms, with the first
+argument a word given as a list, by the braiding weight `List.pairProd` of the word. -/
+theorem freePairing_list_prod_eq_mul_freePairing_inv_star (w : List I) (z : FreeAlgebra R I) :
+    freePairing (fun a b => (χ a b : R)) (w.map (ι R)).prod z =
+      ↑(w.pairProd χ) *
+        freePairing (fun a b => (↑((χ a b)⁻¹) : R)) (w.map (ι R)).prod (star z) := by
+  have h := freePairing_prod_ofFn_eq_mul_freePairing_inv_star χ (fun a : Fin w.length => w[a]) z
+  simp only [Fin.getElem_fin, List.ofFn_getElem_eq_map] at h
+  rw [h, List.pairProd_eq_prod_prod_Ioi, Finset.prod_filter, Fintype.prod_prod_type]
+  simp only [← Finset.prod_filter, Finset.filter_lt_eq_Ioi, Fin.getElem_fin]
+
+omit χ in
+/-- The forms for a braiding and for its pointwise inverse on a word, with the second argument
+reversed. This is `TauCeti.freePairing_list_prod_eq_mul_freePairing_inv_star` for a braiding with
+values in the ring. -/
+theorem freePairing_list_prod_eq_mul_freePairing_star {χ χ' : I → I → R}
+    (hinv : ∀ i j, χ' i j * χ i j = 1) (w : List I) (y : FreeAlgebra R I) :
+    freePairing χ (w.map (ι R)).prod y =
+      w.pairProd χ * freePairing χ' (w.map (ι R)).prod (star y) := by
+  -- `χ` consists of units with inverses `χ'`.
+  obtain ⟨u, rfl, rfl⟩ : ∃ u : I → I → Rˣ, (fun i j => ↑(u i j)) = χ ∧
+      (fun i j => ↑(u i j)⁻¹) = χ' :=
+    ⟨fun i j => ⟨χ i j, χ' i j, by rw [mul_comm, hinv], hinv i j⟩, rfl, rfl⟩
+  rw [freePairing_list_prod_eq_mul_freePairing_inv_star]
+  -- `Units.coeHom R` is the coercion `Rˣ → R`, by definition
+  exact congrArg (· * _) (map_list_pairProd (Units.coeHom R) u w)
 
 private theorem halfRadical_inv_le (hχ : ∀ i j, χ i j = χ j i) :
     halfRadical (fun i j => (↑((χ i j)⁻¹) : R)) ≤ halfRadical (fun i j => (χ i j : R)) := by
@@ -185,6 +215,50 @@ def halfEquivInvGraded : halfGradedPiece χ hχ →ₐᵍ[K] halfGradedPiece χ'
 @[simp]
 theorem halfEquivInvGraded_apply (x : Half χ hχ) :
     halfEquivInvGraded hχ hχ' hinv x = halfEquivInv hχ hχ' hinv x := (rfl)
+
+/-- **The comparison of the halves exchanges the two skew derivatives**, up to a scaling: with `e`
+the comparison and `L'ᵢ`, `R'ᵢ` the skew derivatives for `χ'`, one has `R'ᵢ (e x) = S'ᵢ (e (Lᵢ x))`
+for the scaling `S'ᵢ : θⱼ ↦ χ' i j θⱼ`. -/
+theorem halfRemoveRight_halfEquivInv (i : I) (x : Half χ hχ) :
+    halfRemoveRight χ' hχ' i (halfEquivInv hχ hχ' hinv x) =
+      halfScale χ' hχ' (χ' i) (halfEquivInv hχ hχ' hinv (halfRemove χ hχ i x)) := by
+  obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
+  rw [halfEquivInv_halfMk, halfRemoveRight_halfMk, halfRemove_halfMk, halfEquivInv_halfMk,
+    halfScale_halfMk,
+    freeRemoveRight_eq_diagScale_freeRemove fun j => (mul_comm _ _).trans (hinv i j)]
+
+/-- **The comparison of the halves exchanges the two skew derivatives**, up to a scaling: with `e`
+the comparison and `L'ᵢ`, `R'ᵢ` the skew derivatives for `χ'`, one has `L'ᵢ (e x) = S'ᵢ (e (Rᵢ x))`
+for the scaling `S'ᵢ : θⱼ ↦ χ' i j θⱼ`. -/
+theorem halfRemove_halfEquivInv (i : I) (x : Half χ hχ) :
+    halfRemove χ' hχ' i (halfEquivInv hχ hχ' hinv x) =
+      halfScale χ' hχ' (χ' i) (halfEquivInv hχ hχ' hinv (halfRemoveRight χ hχ i x)) := by
+  obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
+  rw [halfEquivInv_halfMk, halfRemove_halfMk, halfRemoveRight_halfMk, halfEquivInv_halfMk,
+    halfScale_halfMk,
+    freeRemove_eq_diagScale_freeRemoveRight fun j => (mul_comm _ _).trans (hinv i j)]
+
+private theorem halfScale_halfEquivInv_eq_zero_iff (i : I) (x : Half χ hχ) :
+    halfScale χ' hχ' (χ' i) (halfEquivInv hχ hχ' hinv x) = 0 ↔ x = 0 := by
+  refine ⟨fun h => ?_, fun h => by rw [h, map_zero, map_zero]⟩
+  have h' := congrArg (halfScale χ' hχ' (χ i)) h
+  rw [← AlgHom.comp_apply, halfScale_comp_halfScale, mul_comm,
+    show χ' i * χ i = 1 from funext (hinv i), halfScale_one, AlgHom.id_apply, map_zero] at h'
+  exact (map_eq_zero_iff _ (halfEquivInv hχ hχ' hinv).injective).1 h'
+
+/-- The comparison of the halves carries the kernel of the left skew derivative for `χ` onto the
+kernel of the right skew derivative for `χ'`. -/
+@[simp]
+theorem halfRemoveRight_halfEquivInv_eq_zero_iff (i : I) (x : Half χ hχ) :
+    halfRemoveRight χ' hχ' i (halfEquivInv hχ hχ' hinv x) = 0 ↔ halfRemove χ hχ i x = 0 := by
+  rw [halfRemoveRight_halfEquivInv, halfScale_halfEquivInv_eq_zero_iff]
+
+/-- The comparison of the halves carries the kernel of the right skew derivative for `χ` onto the
+kernel of the left skew derivative for `χ'`. -/
+@[simp]
+theorem halfRemove_halfEquivInv_eq_zero_iff (i : I) (x : Half χ hχ) :
+    halfRemove χ' hχ' i (halfEquivInv hχ hχ' hinv x) = 0 ↔ halfRemoveRight χ hχ i x = 0 := by
+  rw [halfRemove_halfEquivInv, halfScale_halfEquivInv_eq_zero_iff]
 
 /-- The comparison of the halves preserves the augmentation. -/
 @[simp]

@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Integral.ExpDecay
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -39,6 +40,8 @@ product integrability when the exponent depends on a parameter.
 * `TauCeti.integrable_prod_cexp_neg_sub_mul_smul`: for continuous `u` with `Re u(θ) ≤ a < Re s`
   for all `θ` and `G` integrable on `A`, integrability on `(0, ∞) × A` allows the Laplace integral
   to be interchanged with the parameter integral of `e^{t u(θ)} • G(θ)`.
+* `TauCeti.integrableOn_cexp_neg_mul_smul_of_isBigO_exp`: the integrand is integrable on
+  `[a, ∞)` when `f` is locally integrable there, `f(t) = O(e^{ct})` at infinity, and `c < Re s`.
 * `TauCeti.intervalIntegrable_cexp_neg_mul_smul_iff`: multiplying by `t ↦ exp (-s * t)` preserves
   `IntervalIntegrable` for vector-valued functions and arbitrary measures.
 * `TauCeti.intervalIntegrable_of_integrableOn_cexp_neg_mul_smul_Ioi`: integrability of
@@ -165,6 +168,19 @@ theorem integrable_prod_cexp_neg_sub_mul_smul {A : Set ℝ} {u : ℝ → ℂ} {G
   rw [norm_smul, norm_exp, re_mul_ofReal, neg_re, sub_re]
   gcongr
   exact hua p.2
+
+/-- If `f` is locally integrable on `[a, ∞)` and `f(t) = O(e^{ct})` as `t → ∞`, then the Laplace
+integrand `t ↦ e^{-st} f(t)` is integrable on `[a, ∞)` for every `s` with `c < Re s`. This is the
+complex-rate form of Mathlib's `integrableOn_exp_neg_smul_of_isBigO_exp`. -/
+theorem integrableOn_cexp_neg_mul_smul_of_isBigO_exp {f : ℝ → E} {a c : ℝ}
+    (hf : LocallyIntegrableOn f (Ici a))
+    (ho : f =O[Filter.atTop] fun t ↦ Real.exp (c * t)) {s : ℂ} (hs : c < s.re) :
+    IntegrableOn (fun t : ℝ ↦ cexp (-s * t) • f t) (Ici a) := by
+  refine (integrableOn_exp_neg_smul_of_isBigO_exp hf ho hs).norm.mono'
+    ((by fun_prop : Continuous fun t : ℝ ↦ cexp (-s * t)).aestronglyMeasurable.smul
+      hf.aestronglyMeasurable) (ae_of_all _ fun t ↦ ?_)
+  rw [norm_smul, norm_smul, Complex.norm_exp, re_mul_ofReal, neg_re,
+    Real.norm_of_nonneg (Real.exp_pos _).le]
 
 end ExponentialGrowth
 

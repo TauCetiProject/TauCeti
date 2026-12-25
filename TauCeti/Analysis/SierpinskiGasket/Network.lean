@@ -1,0 +1,83 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.SierpinskiGasket.LevelGraph
+public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
+
+/-!
+# Electrical networks on the Sierpiński gasket
+
+The factor `(5/3)^m` in the renormalised energy is the common conductance of the edges
+of `levelNetwork m`. Its graph is connected, so the finite network Dirichlet problem and
+effective resistance apply. Its Laplacian is the same multiple of the graph Laplacian. In
+particular, values at the three corners and a right-hand side at the other vertices of `V_m`
+determine a unique solution of the level-`m` Poisson equation; these level solutions are the
+finite approximations to the Dirichlet problem for the Laplacian on the gasket.
+
+See J. Kigami, *Harmonic calculus on p.c.f. self-similar sets* (1993), Example 8.2.
+-/
+
+public section
+
+noncomputable section
+
+open scoped Matrix NNReal
+
+namespace TauCeti.SierpinskiGasket
+
+open Classical in
+/-- The level network with conductance `(5/3)^m` on each side of a level-`m` cell. -/
+def levelNetwork (m : ℕ) : ElectricalNetwork ↥(vertices m) :=
+  (levelGraph m).unitNetwork.reweight fun _ ↦ (5 / 3 : ℝ≥0) ^ m
+
+/-- Conductance is supported exactly on the unordered edges. -/
+@[simp]
+theorem levelNetwork_cond (m : ℕ) (x y : ↥(vertices m)) :
+    (levelNetwork m).cond x y = if s(x.val, y.val) ∈ edges m then (5 / 3 : ℝ) ^ m else 0 := by
+  simp [levelNetwork, mul_ite]
+
+@[simp↓]
+theorem levelNetwork_cond_self (m : ℕ) (x : ↥(vertices m)) :
+    (levelNetwork m).cond x x = 0 := by
+  simp
+
+/-- Renormalisation preserves the underlying level graph. -/
+@[simp]
+theorem levelNetwork_graph (m : ℕ) : (levelNetwork m).graph = levelGraph m := by
+  unfold levelNetwork
+  rw [ElectricalNetwork.graph_reweight_of_pos, SimpleGraph.graph_unitNetwork]
+  intro e _
+  positivity
+
+/-- Every level network is connected. -/
+theorem connected_levelNetwork (m : ℕ) : (levelNetwork m).graph.Connected := by
+  rw [levelNetwork_graph]
+  exact connected_levelGraph m
+
+/-- The network Laplacian is the renormalised graph Laplacian. -/
+theorem levelNetwork_laplacian (m : ℕ) [DecidableEq ↥(vertices m)]
+    [DecidableRel (levelGraph m).Adj] :
+    (levelNetwork m).laplacian = (5 / 3 : ℝ) ^ m • (levelGraph m).lapMatrix ℝ := by
+  unfold levelNetwork
+  rw [ElectricalNetwork.laplacian_reweight_const, SimpleGraph.laplacian_unitNetwork]
+  simp
+  -- The graph was given classical decidability inside the network construction.
+  congr 1
+
+/-- **The Dirichlet problem for Poisson's equation at level `m`.** For any values `φ` and any
+right-hand side `ρ` on `V_m`, there is exactly one function on `V_m` equal to `φ` at the corners
+`V₀` whose Laplacian in `levelNetwork m` equals `ρ` at every vertex of `V_m` outside `V₀`. -/
+theorem existsUnique_levelNetwork_laplacian_mulVec_eq (m : ℕ) [DecidableEq ↥(vertices m)]
+    (φ ρ : ↥(vertices m) → ℝ) :
+    ∃! g : ↥(vertices m) → ℝ, (∀ x : ↥(vertices m), ↑x ∈ vertices 0 → g x = φ x) ∧
+      ∀ x : ↥(vertices m), ↑x ∉ vertices 0 → ((levelNetwork m).laplacian *ᵥ g) x = ρ x :=
+  (levelNetwork m).existsUnique_eqOn_laplacian_mulVec_eq
+    (B := {x : ↥(vertices m) | (x : Plane) ∈ vertices 0})
+    (fun v ↦ ⟨⟨corner 0, corner_mem_vertices m 0⟩, corner_mem_vertices 0 0,
+      (connected_levelNetwork m).preconnected v _⟩) φ ρ
+
+end TauCeti.SierpinskiGasket

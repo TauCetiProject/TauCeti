@@ -14,6 +14,8 @@ public import TauCeti.RingTheory.Valuation.Discrete.Order
 import Mathlib.FieldTheory.SeparableDegree
 import TauCeti.FieldTheory.Minpoly
 import TauCeti.FieldTheory.Minpoly.DegreeBound
+import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 
 /-!
 # Binomial extensions and valuative irreducibility
@@ -147,8 +149,7 @@ theorem _root_.Valuation.X_pow_sub_C_irreducible_of_gcd_ord_eq_one (v : Valuatio
   rw [natDegree_X_pow_sub_C, hdim]
   -- The norm `N` of a root of `g` satisfies `N ^ n = a ^ deg g`.
   have key : (Algebra.norm F (AdjoinRoot.root g)) ^ n = a ^ g.natDegree := by
-    have := eval₂_eq_zero_of_dvd_of_eval₂_eq_zero _ _ hg' (AdjoinRoot.eval₂_root g)
-    rw [eval₂_sub, eval₂_pow, eval₂_C, eval₂_X, sub_eq_zero] at this
+    have := dvd_X_pow_sub_C_iff_root_pow_eq.mp hg'
     rw [← map_pow, this, ← AdjoinRoot.algebraMap_eq, Algebra.norm_algebraMap, hdim]
   -- Taking orders, `n` divides `deg g · ord_v a`, hence `deg g`.
   have hord : (n : ℤ) * v.ord (Algebra.norm F (AdjoinRoot.root g)) =
@@ -193,8 +194,7 @@ theorem X_pow_sub_C_irreducible_of_irreducible {R K : Type*} [CommRing R] [IsDom
   set v := IsDiscreteValuationRing.maximalIdeal R
   have hord : (v.valuation K).ord (algebraMap R K ϖ) = 1 := by
     rw [Valuation.ord_eq_iff_valuation_eq_exp_neg _ (by simpa using hϖ.ne_zero),
-      IsDedekindDomain.HeightOneSpectrum.valuation_of_algebraMap,
-      v.intValuation_singleton hϖ.ne_zero hϖ.maximalIdeal_eq]
+      TauCeti.IsDiscreteValuationRing.valuation_algebraMap_of_irreducible K hϖ]
   exact (v.valuation K).X_pow_sub_C_irreducible_of_gcd_ord_eq_one hn
     (by rw [hord, Int.gcd_one_right])
 

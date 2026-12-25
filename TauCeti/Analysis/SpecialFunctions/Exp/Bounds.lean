@@ -29,7 +29,7 @@ Comparing a real power `y ^ ε` with an exponential level `exp (-t)` amounts to 
 with the rescaled level `exp (-(t / ε))`. Similarly, a two-sided logarithmic approximation
 `|log x - y| ≤ C` for `0 < x` is equivalent to the multiplicative bounds
 `exp (-C) * exp y ≤ x ≤ exp C * exp y`. For `σ ≥ 0` and `c > 0` the function `x ^ σ exp (-c x)`
-is bounded on `x ≥ 0`.
+is bounded on `x ≥ 0`; for every real `σ` it is bounded on every half-line `x ≥ x₀` with `x₀ > 0`.
 
 ## Main results
 
@@ -46,6 +46,8 @@ is bounded on `x ≥ 0`.
 * `TauCeti.exists_pos_eventually_le_mul_exp_of_neck_of_ends`: exponential bounds on a neck
   `|s - R_k| ≤ R_k - ρ`, beyond it and on a family of ends combine into one, with the slowest rate,
   the largest constant and the largest height.
+* `TauCeti.exists_pos_forall_mem_eventually_le_mul_exp`: exponential bounds on finitely many ends
+  combine into one, with the slowest rate, the largest constant and the largest height.
 * `TauCeti.not_exists_ofReal_mul_exp_le_mul_exp`: for `K > 0` and `k < μ`, `K exp (-k t)` is not
   eventually bounded by `C exp (-μ t)`, so an exponential rate `k` cannot be improved.
 * `TauCeti.exp_neg_le_div_exp_sub_one`: `exp (-x) ≤ x / (exp x - 1)` for `0 < x`.
@@ -64,6 +66,9 @@ is bounded on `x ≥ 0`.
 * `TauCeti.abs_log_sub_le_iff`: `|log x - y| ≤ C ↔ exp (-C) * exp y ≤ x ∧ x ≤ exp C * exp y` for
   `0 < x`.
 * `TauCeti.exp_neg_le_factorial_div_pow`: `exp (-y) ≤ n! / yⁿ` for `0 < y`.
+* `TauCeti.pow_le_factorial_mul_exp_one_pow`: `nⁿ ≤ n! eⁿ` for every natural `n`.
+* `TauCeti.two_mul_sub_one_pow_le_factorial_mul_two_mul_exp_one_pow`: `(2n - 1)ⁿ ≤ n! (2e)ⁿ` for
+  every natural `n`.
 * `TauCeti.pow_mul_factorial_rpow_mul_pow_le_exp`: `A^N (N!)^s r^N ≤ exp (-N)` for `0 ≤ s`,
   `A, r ≥ 0` and `N^s e A r ≤ 1`, the optimal-truncation estimate for Gevrey series.
 * `TauCeti.exp_neg_mul_le_factorial_rpow_mul`:
@@ -72,6 +77,8 @@ is bounded on `x ≥ 0`.
   `|b exp (a + t b)| ≤ δ⁻¹ (exp (a + (t₀ + 2δ) b) + exp (a + (t₀ - 2δ) b))`.
 * `TauCeti.exists_rpow_mul_exp_neg_mul_le`: `x ^ σ exp (-c x)` is bounded on `x ≥ 0`, for `0 ≤ σ`,
   `0 < c`.
+* `TauCeti.exists_rpow_mul_exp_neg_mul_le_of_le`: `x ^ σ exp (-c x)` is bounded on `x ≥ x₀`, for
+  every real `σ` and `0 < c`, `0 < x₀`.
 * `TauCeti.abs_exp_sub_one_le_mul_exp_abs`: `|exp t - 1| ≤ |t| exp |t|` for every real `t`.
 * `TauCeti.exp_neg_mul_abs_sub_le_abs_exp_sub_exp`: `exp (-M) |a - b| ≤ |exp a - exp b|` for
   `a, b ≥ -M`.
@@ -80,6 +87,8 @@ is bounded on `x ≥ 0`.
 * `TauCeti.exists_forall_le_and_mul_sub_eq_mul_exp_sub_exp`: the same, for the values of two
   functions on a set, with the quotient chosen as a function.
 * `TauCeti.abs_exp_sub_one_le_mul_exp`: `|exp t - 1| ≤ a exp b` when `|t| ≤ a` and `|t| ≤ b`.
+* `TauCeti.abs_exp_mul_sub_exp_mul_le`: `|exp a u - exp b v| ≤ exp a (|u - v| + s exp D |v|)`
+  when `|a - b| ≤ s` and `|a - b| ≤ D`.
 * `TauCeti.exp_sub_one_sq_le_two_mul_sq_mul_cosh`: `(exp t - 1)² ≤ 2 t² cosh (2t)` for every real
   `t`.
 * `TauCeti.abs_exp_neg_le_one`: `|exp (-t)| ≤ 1` for `0 ≤ t`, and
@@ -258,6 +267,35 @@ theorem exists_pos_eventually_le_mul_exp_of_neck_of_ends {ι α : Type*} {l : Fi
       ((le_max_right _ _).trans (le_max_left _ _)) hC (min_le_right _ _)
       (hρB.trans (hρB'.trans hs)))
 
+/-- **One choice of constants for finitely many ends.** Eventual bounds
+`h_{r,k}(s, t) ≤ C_r e^{-κ_r s}` for `s ≥ ρ_r` and `t ∈ [0, 1]`, with `κ_r > 0` and `ρ_r ≥ 0`, for
+every member `r` of a finite set `E`, all hold with one constant, the slowest rate and the largest
+height. This merges the bounds on the ends of a punctured surface that do not break. -/
+theorem exists_pos_forall_mem_eventually_le_mul_exp {ι α : Type*} {l : Filter ι}
+    {E : Set α} (hE : E.Finite) {h : α → ι → ℝ → ℝ → ℝ}
+    (hB : ∀ r ∈ E, ∃ C, ∃ κ > 0, ∃ ρ ≥ 0, ∀ᶠ k in l, ∀ s, ρ ≤ s → ∀ t ∈ Set.Icc (0 : ℝ) 1,
+      h r k s t ≤ C * exp (-(κ * s))) :
+    ∃ C, ∃ κ > 0, ∃ ρ ≥ 0, ∀ r ∈ E, ∀ᶠ k in l, ∀ s, ρ ≤ s → ∀ t ∈ Set.Icc (0 : ℝ) 1,
+      h r k s t ≤ C * exp (-(κ * s)) := by
+  induction E, hE using Set.Finite.induction_on with
+  | empty => exact ⟨0, 1, one_pos, 0, le_rfl, fun r hr ↦ absurd hr (Set.notMem_empty r)⟩
+  | @insert a E _ _ ih =>
+    obtain ⟨Ca, κa, hκa, ρa, hρa, ha⟩ := hB a (Set.mem_insert a E)
+    obtain ⟨CE, κE, hκE, ρE, hρE, hE⟩ := ih fun r hr ↦ hB r (Set.mem_insert_of_mem a hr)
+    have hC : 0 ≤ max (max Ca CE) 0 := le_max_right _ _
+    refine ⟨max (max Ca CE) 0, min κa κE, lt_min hκa hκE, max ρa ρE,
+      hρa.trans (le_max_left _ _), fun r hr ↦ ?_⟩
+    -- Each bound holds with the larger constant, the slower rate and the larger height.
+    rcases Set.mem_insert_iff.1 hr with rfl | hr
+    · filter_upwards [ha] with k hk s hs t ht
+      exact (hk s ((le_max_left _ _).trans hs) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
+        ((le_max_left _ _).trans (le_max_left _ _)) hC (min_le_left _ _)
+        (hρa.trans ((le_max_left _ _).trans hs)))
+    · filter_upwards [hE r hr] with k hk s hs t ht
+      exact (hk s ((le_max_right _ _).trans hs) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
+        ((le_max_right _ _).trans (le_max_left _ _)) hC (min_le_right _ _)
+        (hρE.trans ((le_max_right _ _).trans hs)))
+
 /-- **Sharpness of an exponential rate.** For `K > 0` and `k < μ`, the function `K exp (-k t)` is
 not bounded by `C exp (-μ t)` for large `t`, for any `C > 0`. The comparison is stated for
 `ENNReal.ofReal`, the form taken by extended distances decaying at an exponential rate. -/
@@ -394,6 +432,23 @@ theorem exp_neg_le_factorial_div_pow {y : ℝ} (hy : 0 < y) (n : ℕ) :
   rw [exp_neg, ← inv_div]
   exact inv_anti₀ (by positivity) (pow_div_factorial_le_exp y hy.le n)
 
+/-- `nⁿ ≤ n! eⁿ` for every natural `n`: the term `nⁿ / n!` of the exponential series of
+`exp n` is at most `exp n`. -/
+theorem pow_le_factorial_mul_exp_one_pow (n : ℕ) : (n : ℝ) ^ n ≤ n ! * exp 1 ^ n := by
+  have h := pow_div_factorial_le_exp (n : ℝ) (Nat.cast_nonneg n) n
+  rwa [div_le_iff₀ (by positivity), ← exp_one_pow, mul_comm] at h
+
+/-- `(2n - 1)ⁿ ≤ n! (2e)ⁿ` for every natural `n`, from `(2n - 1)ⁿ ≤ 2ⁿ nⁿ` and `nⁿ ≤ n! eⁿ`. -/
+theorem two_mul_sub_one_pow_le_factorial_mul_two_mul_exp_one_pow (n : ℕ) :
+    (2 * n - 1 : ℝ) ^ n ≤ n ! * (2 * exp 1) ^ n := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  calc (2 * n - 1 : ℝ) ^ n ≤ (2 * n : ℝ) ^ n := by gcongr <;> linarith
+    _ = 2 ^ n * (n : ℝ) ^ n := mul_pow _ _ _
+    _ ≤ 2 ^ n * (n ! * exp 1 ^ n) := by grw [pow_le_factorial_mul_exp_one_pow n]
+    _ = n ! * (2 * exp 1) ^ n := by ring
+
 /-- **The optimal-truncation estimate**: for `s ≥ 0`, `A, r ≥ 0` and `N` with
 `N^s · e A r ≤ 1`, `A^N (N!)^s r^N ≤ e^(−N)`, because `(N!)^s ≤ (N^s)^N` and `A N^s r ≤ 1/e`. -/
 theorem pow_mul_factorial_rpow_mul_pow_le_exp {s A r : ℝ} (hs : 0 ≤ s) (hA : 0 ≤ A) (hr : 0 ≤ r)
@@ -479,6 +534,20 @@ theorem exists_rpow_mul_exp_neg_mul_le {σ c : ℝ} (hσ : 0 ≤ σ) (hc : 0 < c
     ∃ M, 0 ≤ M ∧ ∀ x, 0 ≤ x → x ^ σ * exp (-(c * x)) ≤ M :=
   ⟨(σ / (exp 1 * c)) ^ σ, by positivity, fun _ hx ↦ rpow_mul_exp_neg_mul_le hc hσ hx⟩
 
+/-- For `0 < c` and `0 < x₀`, the function `x ↦ x ^ σ exp (-c x)` is bounded on `x ≥ x₀`, for every
+real exponent `σ`. For `0 ≤ σ` it is bounded on `x ≥ 0`, by
+`TauCeti.exists_rpow_mul_exp_neg_mul_le`. -/
+theorem exists_rpow_mul_exp_neg_mul_le_of_le (σ : ℝ) {c x₀ : ℝ} (hc : 0 < c) (hx₀ : 0 < x₀) :
+    ∃ M, 0 ≤ M ∧ ∀ x, x₀ ≤ x → x ^ σ * exp (-(c * x)) ≤ M := by
+  rcases le_total 0 σ with hσ | hσ
+  · obtain ⟨M, hM₀, hM⟩ := exists_rpow_mul_exp_neg_mul_le hσ hc
+    exact ⟨M, hM₀, fun x hx ↦ hM x (hx₀.le.trans hx)⟩
+  · refine ⟨x₀ ^ σ, by positivity, fun x hx ↦ ?_⟩
+    have hx' : 0 < x := hx₀.trans_le hx
+    calc x ^ σ * exp (-(c * x)) ≤ x ^ σ :=
+          mul_le_of_le_one_right (by positivity) (exp_le_one_iff.2 (neg_nonpos.2 (by positivity)))
+      _ ≤ x₀ ^ σ := rpow_le_rpow_of_nonpos hx₀ hx hσ
+
 /-- `|exp t - 1| ≤ |t| exp |t|` for every real `t`, a global form of the mean value inequality for
 the exponential. -/
 theorem abs_exp_sub_one_le_mul_exp_abs (t : ℝ) : |exp t - 1| ≤ |t| * exp |t| := by
@@ -547,6 +616,24 @@ theorem abs_exp_sub_one_le_mul_exp {t a b : ℝ} (hta : |t| ≤ a) (htb : |t| �
     |exp t - 1| ≤ a * exp b :=
   (abs_exp_sub_one_le_mul_exp_abs t).trans <|
     mul_le_mul hta (exp_le_exp.mpr htb) (exp_nonneg _) ((abs_nonneg t).trans hta)
+
+/-- Comparison of two weighted values: if `|a - b| ≤ s` and `|a - b| ≤ D`, then
+`|exp a * u - exp b * v| ≤ exp a * (|u - v| + s * exp D * |v|)`. As in
+`abs_exp_sub_one_le_mul_exp`, the linear error scale `s` is separate from the coarser uniform
+bound `D` inside the exponential factor. -/
+theorem abs_exp_mul_sub_exp_mul_le {a b u v s D : ℝ} (hs : |a - b| ≤ s) (hD : |a - b| ≤ D) :
+    |exp a * u - exp b * v| ≤ exp a * (|u - v| + s * exp D * |v|) := by
+  rw [abs_sub_comm] at hs hD
+  have key : exp a * u - exp b * v = exp a * ((u - v) - (exp (b - a) - 1) * v) := by
+    rw [exp_sub]
+    field_simp
+    ring
+  rw [key, abs_mul, abs_of_pos (exp_pos a)]
+  gcongr
+  refine (abs_sub _ _).trans ?_
+  rw [abs_mul]
+  gcongr
+  exact abs_exp_sub_one_le_mul_exp hs hD
 
 /-- `(exp t - 1)² ≤ 2 t² cosh (2t)` for every real `t`. The right-hand side is the power series
 `∑ 2 · 4ⁿ t ^ (2n + 2) / (2n)!`, so this bounds `(exp t - 1)²` by a series of even powers. -/

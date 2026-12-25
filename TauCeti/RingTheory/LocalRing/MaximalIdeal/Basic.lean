@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.Ideal.Basic
 import Mathlib.RingTheory.IntegralDomain
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
 
 /-!
 # Elements in the maximal ideal of a local ring
@@ -21,7 +22,9 @@ lies in `IsLocalRing.maximalIdeal R` (`Irreducible.mem_maximalIdeal`) and is nev
 elements of `IsLocalRing.maximalIdeal R` (`Irreducible.ne_mul_of_mem_maximalIdeal`).
 
 In a commutative local ring, `1 - xⁿ` is a unit for every `x` in the maximal ideal and every
-`n ≠ 0` (`TauCeti.IsLocalRing.isUnit_one_sub_pow_of_mem_maximalIdeal`).
+`n ≠ 0` (`TauCeti.IsLocalRing.isUnit_one_sub_pow_of_mem_maximalIdeal`). A homomorphism from a
+commutative local ring to a nontrivial semiring sends no element of the maximal ideal to `1`
+(`RingHom.map_ne_one_of_mem_maximalIdeal`).
 
 In a commutative local ring, a minimal nonzero ideal is annihilated by the maximal ideal
 (`IsAtom.maximalIdeal_mul_eq_bot`).
@@ -37,6 +40,29 @@ infinite (`TauCeti.IsLocalRing.infinite_maximalIdeal`).
 public section
 
 namespace TauCeti.IsLocalRing
+
+open _root_.IsLocalRing
+
+/-- A commutative square with vertical ring isomorphisms transports the statement that the
+image of the source maximal ideal generates the target maximal ideal. -/
+theorem _root_.RingHom.map_maximalIdeal_eq_of_comm
+    {A B A' B' : Type*} [CommSemiring A] [CommSemiring B] [CommSemiring A'] [CommSemiring B']
+    [IsLocalRing A] [IsLocalRing B] [IsLocalRing A'] [IsLocalRing B']
+    (f : A' →+* B') (φ : A →+* B) (eL : A' ≃+* A) (eR : B' ≃+* B)
+    (hcomm : eR.toRingHom.comp f = φ.comp eL.toRingHom)
+    (hmax : (maximalIdeal A).map φ = maximalIdeal B) :
+    (maximalIdeal A').map f = maximalIdeal B' := by
+  have hL := Ideal.map_comap_eq_self_of_equiv eL (maximalIdeal A)
+  have hR := Ideal.map_comap_eq_self_of_equiv eR (maximalIdeal B)
+  rw [maximalIdeal_comap] at hL hR
+  apply eR.idealComapOrderIso.symm.injective
+  simp only [RingEquiv.idealComapOrderIso_symm_apply]
+  calc
+    ((maximalIdeal A').map f).map eR =
+        (maximalIdeal A').map (φ.comp eL.toRingHom) := by
+      rw [← RingEquiv.toRingHom_eq_coe, Ideal.map_map, hcomm]
+    _ = (maximalIdeal B').map eR := by
+      rw [← Ideal.map_map, RingEquiv.toRingHom_eq_coe, hL, hmax, hR]
 
 /-- In a commutative local semiring, any element that fails to divide another lies in the maximal
 ideal. -/
@@ -59,6 +85,15 @@ theorem isUnit_one_sub_pow_of_mem_maximalIdeal {R : Type*} [CommRing R] [IsLocal
   _root_.IsLocalRing.isUnit_one_sub_self_of_mem_nonunits _
     ((_root_.IsLocalRing.mem_maximalIdeal _).mp
       (Ideal.pow_mem_of_mem _ hx _ (Nat.pos_of_ne_zero hn)))
+
+/-- A homomorphism from a commutative local ring to a nontrivial semiring sends no element of
+the maximal ideal to `1`. -/
+theorem _root_.RingHom.map_ne_one_of_mem_maximalIdeal {R S : Type*} [CommRing R] [IsLocalRing R]
+    [Semiring S] [Nontrivial S] (f : R →+* S) {a : R}
+    (ha : a ∈ _root_.IsLocalRing.maximalIdeal R) : f a ≠ 1 := fun h ↦
+  ((_root_.IsLocalRing.isUnit_one_sub_self_of_mem_nonunits a
+    ((_root_.IsLocalRing.mem_maximalIdeal a).mp ha)).map f).ne_zero
+    (by rw [sub_eq_add_neg, map_add, map_one, ← h, ← map_add, add_neg_cancel, map_zero])
 
 end TauCeti.IsLocalRing
 

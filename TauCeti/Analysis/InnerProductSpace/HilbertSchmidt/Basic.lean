@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Completion
 public import Mathlib.Analysis.InnerProductSpace.l2Space
+public import TauCeti.Analysis.InnerProductSpace.RankOne
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
 
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
@@ -65,6 +66,8 @@ These are the norm estimates behind the Hilbert–Schmidt class of operators: it
   `ContinuousLinearMap.hilbertSchmidtNorm_rankOne`: the rank-one operator
   `InnerProductSpace.rankOne 𝕜 x y = ⟪y, ·⟫ • x` has energy `‖x‖ₑ² ‖y‖ₑ²` and Hilbert–Schmidt
   norm `‖x‖ ‖y‖`.
+* `ContinuousLinearMap.hilbertSchmidtNorm_rankOneDivNormSq`: the normalized rank-one operator
+  `TauCeti.rankOneDivNormSq 𝕜 y x = ‖x‖⁻² ⟪x, ·⟫ • y` has Hilbert–Schmidt norm `‖y‖ / ‖x‖`.
 * `ContinuousLinearMap.hilbertSchmidtEnergy_id` and `ContinuousLinearMap.hilbertSchmidtNorm_id`:
   the identity has energy `#ι` in a Hilbert basis indexed by `ι`, and in finite dimension
   Hilbert–Schmidt norm `√(finrank 𝕜 E)`.
@@ -77,6 +80,10 @@ These are the norm estimates behind the Hilbert–Schmidt class of operators: it
 * `ContinuousLinearMap.hilbertSchmidtNorm_comp_le_left` and
   `ContinuousLinearMap.hilbertSchmidtNorm_comp_le_right`: the one-sided ideal inequalities
   `‖A T‖_HS ≤ ‖A‖ ‖T‖_HS` and `‖T B‖_HS ≤ ‖T‖_HS ‖B‖` for a finite-energy operator `T`.
+* `ContinuousLinearMap.tsum_enorm_sq_apply_le_hilbertSchmidtEnergy`: for an orthonormal family
+  `v`, `∑' i, ‖T (v i)‖ₑ² ≤ E_b(T)`, for every operator `T`.
+* `ContinuousLinearMap.sum_sq_norm_apply_le_sq_hilbertSchmidtNorm`: for a finite orthonormal
+  family `v`, `∑ i, ‖T (v i)‖² ≤ ‖T‖_HS²` when `T` has finite energy.
 * `ContinuousLinearMap.sum_norm_apply_le_sqrt_card_mul_hilbertSchmidtNorm`: for a finite
   orthonormal family `v` indexed by `κ`, `∑ i, ‖T (v i)‖ ≤ √(card κ) ‖T‖_HS` when `T` has finite
   energy.
@@ -428,6 +435,15 @@ theorem hilbertSchmidtNorm_rankOne (x : F) (y : E) :
     ENNReal.toReal_pow, ENNReal.toReal_mul, toReal_eNorm, toReal_eNorm,
     Real.sqrt_sq (by positivity)]
 
+/-- **Normalized rank-one operators.** The Hilbert–Schmidt norm of
+`TauCeti.rankOneDivNormSq 𝕜 y x = ‖x‖⁻² ⟪x, ·⟫ • y` is `‖y‖ / ‖x‖`, equal to its operator norm
+(`TauCeti.norm_rankOneDivNormSq`). Both sides are `0` for `x = 0`. -/
+@[simp]
+theorem hilbertSchmidtNorm_rankOneDivNormSq (y : F) (x : E) :
+    (TauCeti.rankOneDivNormSq 𝕜 y x).hilbertSchmidtNorm = ‖y‖ / ‖x‖ := by
+  rw [← TauCeti.norm_rankOneDivNormSq (𝕜 := 𝕜), TauCeti.rankOneDivNormSq_def,
+    hilbertSchmidtNorm_smul, hilbertSchmidtNorm_rankOne, norm_smul, InnerProductSpace.norm_rankOne]
+
 /-- In finite dimension the identity has Hilbert–Schmidt norm `√(finrank 𝕜 E)`. (Completeness is
 automatic in finite dimension, `FiniteDimensional.completeSpace`, but is not an instance.) -/
 @[simp]
@@ -468,6 +484,29 @@ theorem norm_le_hilbertSchmidtNorm (T : E →L[𝕜] F) (b : HilbertBasis ι �
     T.sq_hilbertSchmidtNorm b, ← toReal_eNorm, ← ENNReal.toReal_pow]
   exact ENNReal.toReal_mono h (T.enorm_sq_le_hilbertSchmidtEnergy b)
 
+/-- **Bessel's inequality for the columns of an operator.** For an orthonormal family `v` and any
+operator `T`, `∑' i, ‖T (v i)‖ₑ² ≤ E_b(T)` in `ℝ≥0∞`, with no finiteness hypothesis. -/
+theorem tsum_enorm_sq_apply_le_hilbertSchmidtEnergy (T : E →L[𝕜] F) (b : HilbertBasis ι 𝕜 E)
+    {v : κ → E} (hv : Orthonormal 𝕜 v) :
+    ∑' i, ‖T (v i)‖ₑ ^ 2 ≤ T.hilbertSchmidtEnergy b := by
+  -- Extend the range of `v` to a Hilbert basis `c`; the columns `T (v i)` are among its columns.
+  obtain ⟨w, c, hw, hc⟩ := hv.toSubtypeRange.exists_hilbertBasis_extension
+  let f : κ → w := fun i ↦ ⟨v i, hw ⟨i, rfl⟩⟩
+  have hf : Function.Injective f := fun i j hij ↦
+    hv.linearIndependent.injective (congrArg Subtype.val hij)
+  rw [hilbertSchmidtEnergy_indep T b c, hilbertSchmidtEnergy_def, hc]
+  exact tsum_comp_le_tsum_of_injective hf (fun x : w ↦ ‖T x‖ₑ ^ 2)
+
+/-- **Bessel's inequality for the columns of a Hilbert–Schmidt operator.** For a finite orthonormal
+family `v` and an operator `T` of finite energy, `∑ i, ‖T (v i)‖² ≤ ‖T‖_HS²`. -/
+theorem sum_sq_norm_apply_le_sq_hilbertSchmidtNorm [Fintype κ] (T : E →L[𝕜] F)
+    (b : HilbertBasis ι 𝕜 E) (h : T.hilbertSchmidtEnergy b ≠ ∞) {v : κ → E}
+    (hv : Orthonormal 𝕜 v) :
+    ∑ i, ‖T (v i)‖ ^ 2 ≤ T.hilbertSchmidtNorm ^ 2 := by
+  rw [T.sq_hilbertSchmidtNorm b]
+  simpa [tsum_fintype, ENNReal.toReal_sum, ENNReal.toReal_pow] using
+    ENNReal.toReal_mono h (T.tsum_enorm_sq_apply_le_hilbertSchmidtEnergy b hv)
+
 /-- **Cauchy–Schwarz for the columns of a Hilbert–Schmidt operator.** For a finite orthonormal
 family `v` indexed by `κ` and an operator `T` of finite energy,
 `∑ i, ‖T (v i)‖ ≤ √(card κ) ‖T‖_HS`. -/
@@ -475,19 +514,7 @@ theorem sum_norm_apply_le_sqrt_card_mul_hilbertSchmidtNorm [Fintype κ] (T : E �
     (b : HilbertBasis ι 𝕜 E) (h : T.hilbertSchmidtEnergy b ≠ ∞) {v : κ → E}
     (hv : Orthonormal 𝕜 v) :
     ∑ i, ‖T (v i)‖ ≤ √(Fintype.card κ) * T.hilbertSchmidtNorm := by
-  -- Extend the range of `v` to a Hilbert basis `c`; the columns `T (v i)` are among its columns.
-  obtain ⟨w, c, hw, hc⟩ := hv.toSubtypeRange.exists_hilbertBasis_extension
-  let f : κ → w := fun i ↦ ⟨v i, hw ⟨i, rfl⟩⟩
-  have hf : Function.Injective f := fun i j hij ↦
-    hv.linearIndependent.injective (congrArg Subtype.val hij)
-  have hle : ∑ i, ‖T (v i)‖ₑ ^ 2 ≤ T.hilbertSchmidtEnergy c := by
-    rw [hilbertSchmidtEnergy_def, hc]
-    exact (tsum_fintype _).symm.trans_le
-      (tsum_comp_le_tsum_of_injective hf (fun x : w ↦ ‖T x‖ₑ ^ 2))
-  have hsq : ∑ i, ‖T (v i)‖ ^ 2 ≤ T.hilbertSchmidtNorm ^ 2 := by
-    rw [T.sq_hilbertSchmidtNorm c]
-    have := ENNReal.toReal_mono (hilbertSchmidtEnergy_indep T b c ▸ h) hle
-    simpa [ENNReal.toReal_sum, ENNReal.toReal_pow] using this
+  have hsq := T.sum_sq_norm_apply_le_sq_hilbertSchmidtNorm b h hv
   have hsum : (∑ i, ‖T (v i)‖) ^ 2 ≤ Fintype.card κ * T.hilbertSchmidtNorm ^ 2 := by
     refine (sq_sum_le_card_mul_sum_sq ..).trans ?_
     rw [Finset.card_univ]

@@ -85,8 +85,8 @@ theorem isDefectGroup_one_zmod_three_iff {D : Subgroup S₃} :
 
 /-- **The block of `𝔽₃[S₃]` has defect `1`**: its defect group `A₃` has order `3 = 3¹`. -/
 theorem blockDefect_one_zmod_three :
-    blockDefect 3 (1 : MonoidAlgebra (ZMod 3) S₃) = 1 :=
-  blockDefect_eq_of_forall_card (isDefectGroup_one_zmod_three_iff.2 rfl) fun D hD => by
-    rw [isDefectGroup_one_zmod_three_iff.1 hD, card_alternatingGroup_fin_three, pow_one]
+    blockDefect 3 (1 : MonoidAlgebra (ZMod 3) S₃) = 1 := by
+  rw [blockDefect_one, Nat.card_perm, Nat.card_fin, Nat.factorization_def _ Nat.prime_three]
+  exact multiplicity_eq_of_dvd_of_not_dvd (by decide) (by decide)
 
 end TauCeti.Examples.BlockDefectSymmetric

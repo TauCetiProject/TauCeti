@@ -68,7 +68,9 @@ theorem support_matrixNormalMeasure (M : Matrix ι κ ℝ) {U : Matrix ι ι ℝ
         (LinearMap.range (Matrix.toEuclideanLin (V ⊗ₖ U))) :
           Set (EuclideanSpace ℝ (κ × ι)))} =
       Set.range fun B : Matrix ι κ ℝ => M + U * B * V :=
-    Set.ext (hV.isHermitian.isSymm.toLp_vec_mem_mk'_range_toEuclideanLin_kronecker_iff U M)
+    Set.ext fun X ↦ by
+      simpa only [Set.mem_ofPred_eq, SetLike.mem_coe, hV.isHermitian.isSymm.eq] using
+        Matrix.toLp_vec_mem_mk'_range_toLpLin_kronecker_iff 2 2 U V M X
   let e : EuclideanSpace ℝ (κ × ι) ≃ₜ Matrix ι κ ℝ :=
     { toFun := fun x ↦ Matrix.of fun i j ↦ x.ofLp (j, i)
       invFun := fun X ↦ WithLp.toLp 2 X.vec

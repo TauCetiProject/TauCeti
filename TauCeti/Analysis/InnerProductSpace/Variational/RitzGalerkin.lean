@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.CourantFischer
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Ritz–Galerkin approximation of the eigenvalues of a compact form pair
@@ -22,6 +23,8 @@ This file proves that the Ritz values converge to the eigenvalues as the trial s
   (`TauCeti.CompactFormPair.eigenvalue_le_rayleighMinMax`): Ritz values are upper bounds.
 * If `L` contains `u₀, …, uₙ`, the bound is an equality
   (`TauCeti.CompactFormPair.eigenvalue_eq_rayleighMinMax_of_forall_mem`).
+* On the span of `u₀, …, uₙ` every nontrivial combination has `q(v) < (λₙ + ε) ‖j v‖²` for
+  `ε > 0` (`TauCeti.CompactFormPair.energy_sum_smul_lt`).
 * A strict Rayleigh bound `q(v) < C ‖j v‖²` on the nonzero combinations of a finite family is
   preserved under small perturbations of the family
   (`TauCeti.CompactFormPair.eventually_forall_energy_sum_lt`), and any such family of `n + 1`
@@ -134,14 +137,13 @@ section Eigenvectors
 
 /-- On the span of variational eigenvectors `u₀, …, uₙ` with orthonormal images and eigenvalues
 `λᵢ ≤ λₙ`, every nontrivial combination has Rayleigh quotient strictly below `λₙ + ε`. -/
-private theorem energy_sum_smul_lt {u : ℕ → V} {lam : ℕ → ℝ} {n : ℕ} {ε : ℝ} (hε : 0 < ε)
-    (hlam : ∀ i ≤ n, lam i ≤ lam n) (hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k))
-    (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) (c : Fin (n + 1) → 𝕜) (hc : c ≠ 0) :
+theorem energy_sum_smul_lt {u : ℕ → V} {lam : ℕ → ℝ} {n : ℕ} {ε : ℝ} (hε : 0 < ε)
+    (hlam : ∀ i ≤ n, lam i ≤ lam n) (hu : Orthonormal 𝕜 fun i : Fin (n + 1) ↦ P.inclusion (u i))
+    (heq : ∀ k ≤ n, u k ∈ P.formEigenspace (lam k)) (c : Fin (n + 1) → 𝕜) (hc : c ≠ 0) :
     P.energy (∑ i, c i • u i) < (lam n + ε) * ‖P.inclusion (∑ i, c i • u i)‖ ^ 2 := by
   have hv : ∑ i, c i • u i ∈ Submodule.span 𝕜 (Set.range fun i : Fin (n + 1) ↦ u i) :=
     Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-  have hli : LinearIndependent 𝕜 fun i : Fin (n + 1) ↦ P.inclusion (u i) :=
-    (hu.comp _ Fin.val_injective).linearIndependent
+  have hli : LinearIndependent 𝕜 fun i : Fin (n + 1) ↦ P.inclusion (u i) := hu.linearIndependent
   have hj : P.inclusion (∑ i, c i • u i) ≠ 0 := by
     rw [map_sum]
     simp only [map_smul]
@@ -161,7 +163,8 @@ private theorem eventually_exists_forall_mem_energy_sum_lt {α : Type*} {l : Fil
     ∀ᶠ m in l, ∃ w : Fin (n + 1) → V, (∀ i, w i ∈ L m) ∧ ∀ c : Fin (n + 1) → 𝕜, c ≠ 0 →
       P.energy (∑ i, c i • w i) < (lam n + ε) * ‖P.inclusion (∑ i, c i • w i)‖ ^ 2 := by
   obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1
-    (eventually_forall_energy_sum_lt (energy_sum_smul_lt hε hlam hu heq))
+    (eventually_forall_energy_sum_lt
+      (energy_sum_smul_lt hε hlam (hu.comp _ Fin.val_injective) fun k _ ↦ heq k))
   have hclose : ∀ᶠ m in l, ∀ i : Fin (n + 1), infDist (u i) (L m : Set V) < δ :=
     eventually_all.2 fun i ↦ (tendsto_order.1 (hL i i.is_le)).2 δ hδ
   filter_upwards [hclose] with m hm
@@ -225,14 +228,9 @@ theorem tendsto_rayleighMinMax {α : Type*} [Preorder α] {L : α → Submodule 
     (hb : ∀ k, P.inclusion (u k) = b k) (hlam : Monotone lam)
     (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) (hmono : Monotone L)
     (hdense : Dense (⋃ m, (L m : Set V))) (n : ℕ) :
-    Tendsto (fun m ↦ P.rayleighMinMax (L m) n) atTop (𝓝 (lam n)) := by
-  refine tendsto_rayleighMinMax_of_tendsto_infDist b hb hlam heq fun i _ ↦
-    tendsto_order.2 ⟨fun a ha ↦ Eventually.of_forall fun m ↦ ha.trans_le infDist_nonneg,
-      fun ε hε ↦ ?_⟩
-  obtain ⟨w, hw, hwd⟩ := Metric.mem_closure_iff.1 (hdense (u i)) ε hε
-  obtain ⟨m₀, hm₀⟩ := Set.mem_iUnion.1 hw
-  filter_upwards [eventually_ge_atTop m₀] with m hm
-  exact (infDist_le_dist_of_mem (hmono hm hm₀)).trans_lt hwd
+    Tendsto (fun m ↦ P.rayleighMinMax (L m) n) atTop (𝓝 (lam n)) :=
+  tendsto_rayleighMinMax_of_tendsto_infDist b hb hlam heq fun i _ ↦
+    tendsto_infDist_of_mem_closure_iUnion (fun _ _ h ↦ hmono h) (hdense (u i))
 
 end Eigenvectors
 

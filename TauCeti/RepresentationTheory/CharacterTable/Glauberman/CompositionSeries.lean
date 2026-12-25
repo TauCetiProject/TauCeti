@@ -40,6 +40,9 @@ on `Γ`, extended by zero off its subgroup; only its restriction to `C_Γ(S_i)` 
 * `TauCeti.glaubermanStep_mem_irreducibleCharacters` and
   `TauCeti.eqOn_of_eqOn_glaubermanStep`: one step takes irreducible characters to irreducible
   characters, injectively.
+* `TauCeti.restrict_glaubermanStep_mem_invariantIrreducibleCharacters` and
+  `TauCeti.cyclicCorrespondent_restrict_glaubermanStep`: one step is an invariant irreducible
+  character, and its cyclic correspondent is the input.
 * `TauCeti.GroupCompositionSeries.glaubermanStage_apply_of_notMem` and
   `TauCeti.GroupCompositionSeries.glaubermanStage_eq_of_eqOn`: each stage `θ_i` vanishes off
   `C_Γ(S_i)`, so stages are determined by their values on `C_Γ(S_i)`.
@@ -90,6 +93,25 @@ theorem glaubermanStep_apply_coe (U T : Subgroup S) [(U.subgroupOf T).Normal] (�
 theorem glaubermanStep_apply_of_notMem (U T : Subgroup S) [(U.subgroupOf T).Normal] (μ : Γ → k)
     {x : Γ} (hx : x ∉ FixedPoints.subgroup (U.subgroupOf T) Γ) : glaubermanStep U T μ x = 0 :=
   Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)
+
+/-- A step depends only on the restriction of the function to `C_Γ(T)`. -/
+theorem glaubermanStep_congr {U T : Subgroup S} [(U.subgroupOf T).Normal] {μ ν : Γ → k}
+    (h : Set.EqOn μ ν (FixedPoints.subgroup T Γ)) :
+    glaubermanStep U T μ = glaubermanStep U T ν := by
+  funext x
+  by_cases hx : x ∈ FixedPoints.subgroup (U.subgroupOf T) Γ
+  · rw [glaubermanStep_apply_coe U T μ ⟨x, hx⟩, glaubermanStep_apply_coe U T ν ⟨x, hx⟩]
+    congr 1
+    funext t
+    exact h (FixedPoints.mem_subgroup_quotient_iff.1 t.property)
+  · rw [glaubermanStep_apply_of_notMem U T μ hx, glaubermanStep_apply_of_notMem U T ν hx]
+
+/-- A step depends only on the two subgroups, not on the proof of normality. -/
+theorem glaubermanStep_congr_subgroup {U T U' T' : Subgroup S}
+    {_ : (U.subgroupOf T).Normal} [(U'.subgroupOf T').Normal] (hU : U = U') (hT : T = T')
+    (μ : Γ → k) : glaubermanStep U T μ = glaubermanStep U' T' μ := by
+  subst hU hT
+  rfl
 
 /-- For `U ≤ T`, on `C_Γ(U)` the step is the inverse cyclic correspondent of the restriction
 of `μ`. -/
@@ -209,6 +231,40 @@ end GroupCompositionSeries
 
 variable [IsAlgClosed k] [CharZero k] [Finite Γ]
 
+/-- **One step is invariant and irreducible.** If `T ⧸ U` is cyclic and `T` has order coprime to
+`|Γ|`, and the restriction of `μ` to `C_Γ(T)` is an irreducible character, then
+`glaubermanStep U T μ` restricts to a `T ⧸ U`-invariant irreducible character of the fixed subgroup
+of `U`, viewed as a subgroup of `T` (this is `C_Γ(U)` when `U ≤ T`). -/
+theorem restrict_glaubermanStep_mem_invariantIrreducibleCharacters {U T : Subgroup S} [Finite T]
+    [(U.subgroupOf T).Normal] [IsCyclic (T ⧸ U.subgroupOf T)]
+    (hcop : (Nat.card Γ).Coprime (Nat.card T)) {μ : Γ → k}
+    (hμ : (fun x : FixedPoints.subgroup T Γ ↦ μ x) ∈
+      irreducibleCharacters k (FixedPoints.subgroup T Γ)) :
+    (fun x : FixedPoints.subgroup (U.subgroupOf T) Γ ↦ glaubermanStep U T μ x) ∈
+      invariantIrreducibleCharacters k (T ⧸ U.subgroupOf T)
+        (FixedPoints.subgroup (U.subgroupOf T) Γ) := by
+  simp only [glaubermanStep_apply_coe]
+  exact cyclicCorrespondentInv_mem_invariantIrreducibleCharacters
+    (FixedPoints.coprime_natCard_quotient hcop)
+    (Subgroup.restrict_quotientFixedPoints_mem_irreducibleCharacters U T hμ)
+
+/-- **The cyclic correspondent of a step is its input**: under the hypotheses of
+`TauCeti.restrict_glaubermanStep_mem_invariantIrreducibleCharacters`, the cyclic correspondent, for
+`T ⧸ U`, of the restriction of `glaubermanStep U T μ` is the restriction of `μ`. -/
+theorem cyclicCorrespondent_restrict_glaubermanStep {U T : Subgroup S} [Finite T]
+    [(U.subgroupOf T).Normal] [IsCyclic (T ⧸ U.subgroupOf T)]
+    (hcop : (Nat.card Γ).Coprime (Nat.card T)) {μ : Γ → k}
+    (hμ : (fun x : FixedPoints.subgroup T Γ ↦ μ x) ∈
+      irreducibleCharacters k (FixedPoints.subgroup T Γ)) :
+    cyclicCorrespondent (T ⧸ U.subgroupOf T)
+        (fun x : FixedPoints.subgroup (U.subgroupOf T) Γ ↦ glaubermanStep U T μ x) =
+      fun t : FixedPoints.subgroup (T ⧸ U.subgroupOf T)
+        (FixedPoints.subgroup (U.subgroupOf T) Γ) ↦
+          μ ((t : FixedPoints.subgroup (U.subgroupOf T) Γ) : Γ) := by
+  simp only [glaubermanStep_apply_coe]
+  exact cyclicCorrespondent_cyclicCorrespondentInv (FixedPoints.coprime_natCard_quotient hcop)
+    (Subgroup.restrict_quotientFixedPoints_mem_irreducibleCharacters U T hμ)
+
 /-- **One step preserves irreducibility.** If `T ⧸ U` is cyclic and `T` has order coprime to
 `|Γ|`, and the restriction of `μ` to `C_Γ(T)` is an irreducible character, then the restriction
 of `glaubermanStep U T μ` to `C_Γ(U)` is an irreducible character. -/
@@ -221,11 +277,8 @@ theorem glaubermanStep_mem_irreducibleCharacters {U T : Subgroup S} [Finite T]
     (fun x : FixedPoints.subgroup U Γ ↦ glaubermanStep U T μ x) ∈
       irreducibleCharacters k (FixedPoints.subgroup U Γ) := by
   rw [← restrict_mem_irreducibleCharacters_congr (FixedPoints.subgroup_subgroupOf hUT)]
-  simp only [glaubermanStep_apply_coe]
   exact (mem_invariantIrreducibleCharacters_iff.1
-    (cyclicCorrespondentInv_mem_invariantIrreducibleCharacters
-      (FixedPoints.coprime_natCard_quotient hcop)
-      (Subgroup.restrict_quotientFixedPoints_mem_irreducibleCharacters U T hμ))).1
+    (restrict_glaubermanStep_mem_invariantIrreducibleCharacters hcop hμ)).1
 
 /-- **One step is injective.** Two functions whose restrictions to `C_Γ(T)` are irreducible
 characters, and whose steps agree on `C_Γ(U)`, agree on `C_Γ(T)`. -/

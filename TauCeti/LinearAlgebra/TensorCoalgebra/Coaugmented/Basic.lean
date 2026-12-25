@@ -47,17 +47,23 @@ constraint `d ≤ c` as an explicit `if`.  Coassociativity is then `Finset.sum_c
 ## Main results
 
 * `TauCeti.TensorWords.instCoalgebra`: tensor words are a coalgebra.
+* `TauCeti.TensorWords.eq_of_lTensor_deconcatenation_eq`: a linear map is determined on a word by
+  its action on the right halves of the cuts of the word.
 * `TauCeti.TensorWords.isGroupLikeElem_one`: the empty word is group-like.
 * `TauCeti.TensorWords.deconcatenation_comp_reducedInclusion`: on a word of positive length the
   coproduct is the reduced coproduct together with its two degenerate cuts.
+* `TauCeti.TensorWords.comp_reducedInclusion_comp_reducedProjection_add_smulRight` and
+  `TauCeti.TensorWords.linearMap_ext_of_reducedInclusion`: a linear map out of tensor words is
+  determined by its value on the empty word and its restriction to the words of positive length.
 * `TauCeti.TensorWords.ker_counit`: the kernel of the counit is the image of the positive-length
   words under `TauCeti.TensorWords.reducedInclusion`.
 * `TauCeti.TensorWords.map_id`, `TauCeti.TensorWords.map_comp`,
   `TauCeti.TensorWords.deconcatenation_natural` and `TauCeti.TensorWords.counit_comp_map`: the
   letterwise maps are homomorphisms, and deconcatenation and the counit are natural with respect to
   them.
-* `TauCeti.TensorWords.map_comp_reducedInclusion`: on the words of positive length a letterwise map
-  is the inclusion of the corresponding reduced one.
+* `TauCeti.TensorWords.map_comp_reducedInclusion` and
+  `TauCeti.TensorWords.reducedProjection_comp_map`: on the words of positive length a letterwise
+  map is the corresponding reduced one.
 
 ## References
 
@@ -526,6 +532,22 @@ theorem lTensor_counit_comp_deconcatenation :
   · intro h
     exact absurd (Finset.mem_range.2 (by omega)) h
 
+variable {R M} in
+/-- A linear map on tensor words is determined, on a word `w`, by its action on the right halves of
+the cuts of `w`: applying the counit to the left halves recovers `w`. -/
+theorem eq_of_lTensor_deconcatenation_eq {N : Type*} [AddCommMonoid N] [Module R N]
+    {Φ Ψ : TensorWords R M →ₗ[R] N} {w : TensorWords R M}
+    (h : Φ.lTensor (TensorWords R M) (deconcatenation R M w) =
+      Ψ.lTensor (TensorWords R M) (deconcatenation R M w)) : Φ w = Ψ w := by
+  have key (Ξ : TensorWords R M →ₗ[R] N) :
+      TensorProduct.lid R N ((counit R M).rTensor N
+        (Ξ.lTensor (TensorWords R M) (deconcatenation R M w))) = Ξ w := by
+    rw [← LinearMap.comp_apply ((counit R M).rTensor _), LinearMap.rTensor_comp_lTensor,
+      ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply,
+      ← LinearMap.comp_apply ((counit R M).rTensor _), rTensor_counit_comp_deconcatenation]
+    simp
+  rw [← key Φ, h, key]
+
 /-- Deconcatenation and the length-zero coefficient are the coalgebra data of tensor words. -/
 noncomputable instance instCoalgebraStruct : CoalgebraStruct R (TensorWords R M) where
   comul := deconcatenation R M
@@ -733,6 +755,27 @@ theorem reducedInclusion_reducedProjection_add_algebraMap_counit (w : TensorWord
     (reducedInclusion_comp_reducedProjection_add_algebraMap_comp_counit R M) w
   simpa only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.id_apply,
     Algebra.linearMap_apply] using h
+
+section Splitting
+
+variable {R M} {N : Type uN} [AddCommMonoid N] [Module R N]
+
+/-- A linear map out of tensor words is its restriction to the words of positive length, extended
+by its value `F 1` on the empty word. -/
+theorem comp_reducedInclusion_comp_reducedProjection_add_smulRight (F : TensorWords R M →ₗ[R] N) :
+    (F ∘ₗ reducedInclusion R M) ∘ₗ reducedProjection R M + (counit R M).smulRight (F 1) = F :=
+  LinearMap.ext fun w ↦ by
+    conv_rhs => rw [← reducedInclusion_reducedProjection_add_algebraMap_counit R M w]
+    simp [Algebra.algebraMap_eq_smul_one]
+
+/-- Two linear maps out of tensor words agree if they agree on the empty word and on the words of
+positive length. -/
+theorem linearMap_ext_of_reducedInclusion {F F' : TensorWords R M →ₗ[R] N} (h₁ : F 1 = F' 1)
+    (h : F ∘ₗ reducedInclusion R M = F' ∘ₗ reducedInclusion R M) : F = F' := by
+  rw [← comp_reducedInclusion_comp_reducedProjection_add_smulRight F, h, h₁,
+    comp_reducedInclusion_comp_reducedProjection_add_smulRight]
+
+end Splitting
 
 /-- The kernel of the counit is exactly the image of the positive-length words under
 `TauCeti.TensorWords.reducedInclusion`. -/
@@ -996,6 +1039,18 @@ theorem map_comp_reducedInclusion (f : M →ₗ[R] N) :
   refine ReducedTensorWords.linearMap_ext R M fun n z => ?_
   simp only [LinearMap.coe_comp, Function.comp_apply, reducedInclusion_of, map_of,
     ReducedTensorWords.map_of]
+
+/-- Projecting onto the words of positive length commutes with letterwise maps: the projection of
+the image of a word is the reduced letterwise map of its projection. -/
+theorem reducedProjection_comp_map (f : M →ₗ[R] N) :
+    reducedProjection R N ∘ₗ map f =
+      ReducedTensorWords.map (R := R) f ∘ₗ reducedProjection R M := by
+  refine LinearMap.ext fun w ↦ ?_
+  conv_lhs => rw [← reducedInclusion_reducedProjection_add_algebraMap_counit R M w]
+  simp only [Algebra.algebraMap_eq_smul_one, LinearMap.comp_apply, map_add, map_smul, map_one,
+    reducedProjection_one, smul_zero, add_zero]
+  rw [← LinearMap.comp_apply (map f), map_comp_reducedInclusion, LinearMap.comp_apply,
+    reducedProjection_reducedInclusion]
 
 end Map
 

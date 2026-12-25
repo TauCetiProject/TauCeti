@@ -127,7 +127,7 @@ By `TauCeti.Quaternion.mk_ne_one` this is a *nontrivial* class being killed, so 
 `TauCeti.BrauerGroup.baseChange ℝ ℂ` is strictly larger than the trivial subgroup: `ℍ[ℝ]` is not
 already split over `ℝ`. -/
 example : BrauerGroup.baseChange ℝ ℂ (BrauerGroup.mk (CSA.of ℝ ℍ[ℝ])) = 1 := by
-  rw [BrauerGroup.baseChange_eq_one_of_isAlgClosed, MonoidHom.one_apply]
+  rw [BrauerGroup.baseChange_eq_one_of_isAlgClosed, one_apply]
 
 /-- The same class, killed through the splitting field rather than through the triviality of
 `BrauerGroup ℂ`: `TauCeti.Algebra.isSplittingField_of_isSepClosed` says `ℂ` splits every

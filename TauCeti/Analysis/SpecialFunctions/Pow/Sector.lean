@@ -48,6 +48,8 @@ from its principal root is `TauCeti.cpow_inv_cpow_of_arg_mem_Ioc`.
   `m = -1` with `0 < arg z`; in the last two cases `z e^{mπi} = -z`.
 * `Complex.norm_one_add_cpow_le_of_abs_arg_le`: on the sector `|arg u| ≤ π - δ` the power
   `(1 + u) ^ c` grows at most like `(1 + ‖u‖) ^ max 0 c.re`.
+* `Complex.tendsto_cpow_cobounded_sector`: for `r > 0`, `z ↦ z ^ r` carries infinity in the
+  closed sector `|arg z| ≤ θ` to infinity in the closed sector `|arg w| ≤ r θ`.
 -/
 
 public section
@@ -266,6 +268,24 @@ theorem norm_one_add_cpow_le_of_abs_arg_le {u : ℂ} {δ : ℝ} (hδ : 0 < δ)
   gcongr ?_ * ?_ * _
   exact Real.rpow_le_rpow_of_nonpos (TauCeti.sin_half_pos_of_abs_arg_le hδ hu)
     (sin_half_le_cos_half_arg_of_abs_arg_le hδ.le hu) (min_le_left _ _)
+
+open Bornology Filter Topology in
+/-- For `0 < r`, the principal power `z ↦ z ^ r` carries the filter at infinity in the closed
+sector `|arg z| ≤ θ` to the filter at infinity in the closed sector `|arg w| ≤ r θ`. -/
+theorem tendsto_cpow_cobounded_sector {r : ℝ} (hr : 0 < r) (θ : ℝ) :
+    Tendsto (fun z : ℂ => z ^ (r : ℂ)) (cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ θ})
+      (cobounded ℂ ⊓ 𝓟 {w : ℂ | |arg w| ≤ r * θ}) := by
+  refine tendsto_inf.2 ⟨?_, tendsto_principal.2 ?_⟩
+  · rw [← tendsto_norm_atTop_iff_cobounded]
+    exact (((tendsto_rpow_atTop hr).comp tendsto_norm_cobounded_atTop).mono_left
+      inf_le_left).congr fun z => (norm_cpow_real z r).symm
+  filter_upwards [mem_inf_of_right (mem_principal_self _)] with z (hz : |arg z| ≤ θ)
+  rcases lt_or_ge (r * θ) Real.pi with h | h
+  · have harg : arg z * r ∈ Set.Ioc (-Real.pi) Real.pi := ⟨by nlinarith [neg_abs_le (arg z)],
+      by nlinarith [le_abs_self (arg z)]⟩
+    simp only [TauCeti.arg_cpow_of_arg_mul_mem_Ioc harg, abs_mul, abs_of_pos hr]
+    nlinarith
+  · exact (abs_arg_le_pi _).trans h
 
 end Complex
 

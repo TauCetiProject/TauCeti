@@ -61,7 +61,7 @@ theorem map_completion_ne_top_of_isClosed {J : Ideal A} (hclosed : IsClosed (J :
   have : Nontrivial (A ⧸ J) := Ideal.Quotient.nontrivial_iff.mpr hJ
   have honeCompletion : (1 : Completion (A ⧸ J)) ≠ 0 := by
     simpa only [Completion.coe_one, Completion.coe_zero] using
-      (Completion.coe_inj (α := A ⧸ J)).not.mpr one_ne_zero
+      (Completion.coe_inj (X := A ⧸ J)).not.mpr one_ne_zero
   have hle : Ideal.map (Completion.coeRingHom : A →+* Completion A) J ≤
       RingHom.ker F := by
     rw [Ideal.map_le_iff_le_comap]

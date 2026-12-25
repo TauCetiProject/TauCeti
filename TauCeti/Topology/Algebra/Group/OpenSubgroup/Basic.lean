@@ -10,6 +10,7 @@ import Mathlib.Topology.Compactness.LocallyCompact
 import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Topology of open subgroups and their coset spaces
@@ -32,7 +33,9 @@ multiplication makes the target coset spaces discrete; the preimage criterion on
 on the target group of the homomorphism.
 
 A compact set meets only finitely many left cosets of an open subgroup
-(`IsCompact.finite_image_mk`), since the coset space is discrete.
+(`IsCompact.finite_image_mk`), since the coset space is discrete. Hence a map constant on these
+cosets takes only finitely many values at points coming from a compact set
+(`QuotientGroup.finite_range_inter_support`).
 
 ## Main instances and results
 
@@ -45,10 +48,25 @@ A compact set meets only finitely many left cosets of an open subgroup
 * `OpenSubgroup.directedOn_ge_isCompact_and_le`, `OpenSubgroup.isCoinitial_isCompact_and_le`:
   compact open subgroups below a given open subgroup `U₀` are downward-directed, and when `U₀` is
   compact they form a coinitial family in `OpenSubgroup G`.
-* `MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen`: continuity of a homomorphism
-  can be tested on any open subgroup.
+* `MonoidHom.continuous_iff_continuous_comp_of_isOpenEmbedding`, with its additive version:
+  continuity of a homomorphism out of a group can be tested after composition with a homomorphism
+  that is an open embedding. `MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen` is the
+  case of the inclusion of an open subgroup.
+* `MonoidHom.exists_openSubgroup_forall_iff`: a property holds on an open subgroup of the target of
+  a continuous open homomorphism if and only if its pullback holds on an open subgroup of the
+  source.
+* `Subgroup.continuous_iff_forall_continuous_mul_of_isOpen`: continuity of a map can be tested on
+  the right cosets of an open subgroup.
+* `Subgroup.continuous_of_isOpen_of_map_mul_eq_mul`: a choice of representatives of the right
+  cosets of an open subgroup is continuous.
+* `MonoidHom.openSubgroupComapOrderIsoOfSurjective`: the correspondence theorem for a surjective
+  homomorphism with open kernel, between the subgroups of its target and the open subgroups of its
+  source containing the kernel.
 * `IsCompact.finite_image_mk`: a compact set meets only finitely many left cosets of an open
   subgroup.
+* `QuotientGroup.finite_range_inter_support`: if `r` is constant on the left cosets of an open
+  subgroup and every point of its image where `F` does not vanish comes from a compact set, there
+  are finitely many such points.
 * `QuotientGroup.countable_of_isOpen`, `QuotientAddGroup.countable_of_isOpen`: the discrete
   quotient of a separable group by an open subgroup is countable, and
   `QuotientGroup.countable_of_isOpen_of_lindelofSpace`,
@@ -194,17 +212,48 @@ theorem continuous_mk_comap_iff [SeparatelyContinuousMul H] (U : OpenSubgroup H)
 
 end OpenSubgroup
 
-/-- When left translations on the source and target are continuous, a group homomorphism is
-continuous if and only if its restriction to an open subgroup is continuous. -/
-theorem MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen {G A : Type*}
-    [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
+/-- When right translations are continuous, a map out of a group with an open subgroup `H` is
+continuous if and only if its restriction to each right coset `H * x`, read as a map on `H`, is
+continuous. -/
+theorem Subgroup.continuous_iff_forall_continuous_mul_of_isOpen {G X : Type*} [Group G]
+    [TopologicalSpace G] [ContinuousConstSMul Gᵐᵒᵖ G] [TopologicalSpace X] (H : Subgroup G)
+    (hH : IsOpen (H : Set G)) {f : G → X} :
+    Continuous f ↔ ∀ x : G, Continuous fun h : H ↦ f (h * x) := by
+  refine ⟨fun hf x ↦
+    hf.comp ((continuous_const_smul (MulOpposite.op x)).comp continuous_subtypeVal),
+    fun hf ↦ continuous_iff_continuousAt.mpr fun x ↦ ?_⟩
+  have he : Topology.IsOpenEmbedding fun h : H ↦ (h : G) * x :=
+    (Homeomorph.smul (MulOpposite.op x)).isOpenEmbedding.comp hH.isOpenEmbedding_subtypeVal
+  have h₁ : ContinuousAt (fun h : H ↦ f (h * x)) 1 := (hf x).continuousAt
+  simpa using he.continuousAt_iff.mp h₁
+
+/-- When right translations are continuous, a map `r` from a group to an open subgroup `H` with
+`r (h * x) = h * r x` is continuous. Such a map is a choice of the representative `(r x)⁻¹ * x` in
+each right coset `H * x`. -/
+theorem Subgroup.continuous_of_isOpen_of_map_mul_eq_mul {G : Type*} [Group G] [TopologicalSpace G]
+    [ContinuousConstSMul Gᵐᵒᵖ G] (H : Subgroup G) (hH : IsOpen (H : Set G)) {r : G → H}
+    (hr : ∀ (h : H) (x : G), r (h * x) = h * r x) : Continuous r := by
+  rw [H.continuous_iff_forall_continuous_mul_of_isOpen hH]
+  intro x
+  simp only [hr]
+  exact ((continuous_const_smul (MulOpposite.op (r x : G))).comp continuous_subtypeVal).subtype_mk _
+
+/-- When left translations on the source and target are continuous, a homomorphism `ψ` out of a
+group is continuous if and only if `ψ ∘ ι` is continuous, for a homomorphism `ι` that is an open
+embedding.
+The source of `ψ` must be a group: translation from a point to `1` uses inverses. -/
+@[to_additive /-- When left translations on the source and target are continuous, a homomorphism
+`ψ` out of an additive group is continuous if and only if `ψ ∘ ι` is continuous, for a homomorphism
+`ι` that is an open embedding. -/]
+theorem MonoidHom.continuous_iff_continuous_comp_of_isOpenEmbedding {H G A : Type*}
+    [MulOneClass H] [TopologicalSpace H] [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
     [MulOneClass A] [TopologicalSpace A] [ContinuousConstSMul A A]
-    (ψ : G →* A) {H : Subgroup G} (hH : IsOpen (H : Set G)) :
-    Continuous ψ ↔ Continuous (ψ.domRestrict H) := by
-  refine ⟨fun h ↦ h.comp continuous_subtypeVal, fun h ↦ ?_⟩
-  have h₁ : ContinuousAt ψ 1 :=
-    ((continuousWithinAt_iff_continuousAt_domRestrict ψ H.one_mem).mpr
-      (h.continuousAt (x := 1))).continuousAt (hH.mem_nhds H.one_mem)
+    (ψ : G →* A) {ι : H →* G} (hι : Topology.IsOpenEmbedding ι) :
+    Continuous ψ ↔ Continuous (ψ.comp ι) := by
+  refine ⟨fun h ↦ h.comp hι.continuous, fun h ↦ ?_⟩
+  have h₁ : ContinuousAt ψ 1 := by
+    rw [← map_one ι, ← hι.continuousAt_iff]
+    exact h.continuousAt
   refine continuous_iff_continuousAt.mpr fun x ↦ ?_
   have htranslate : ContinuousAt (fun y ↦ x⁻¹ * y) x :=
     (continuous_const_smul x⁻¹).continuousAt
@@ -213,12 +262,98 @@ theorem MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen {G A : Type*}
   simpa [Function.comp_def, smul_eq_mul, ← map_mul, mul_assoc] using
     (continuous_const_smul (ψ x)).continuousAt.comp hpull
 
+/-- When left translations on the source and target are continuous, a group homomorphism is
+continuous if and only if its restriction to an open subgroup is continuous. -/
+theorem MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen {G A : Type*}
+    [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
+    [MulOneClass A] [TopologicalSpace A] [ContinuousConstSMul A A]
+    (ψ : G →* A) {H : Subgroup G} (hH : IsOpen (H : Set G)) :
+    Continuous ψ ↔ Continuous (ψ.domRestrict H) :=
+  ψ.continuous_iff_continuous_comp_of_isOpenEmbedding (ι := H.subtype) hH.isOpenEmbedding_subtypeVal
+
+/-- Let `f : H → G` be a continuous open homomorphism, for example the inclusion of an open
+subgroup. A property holds on an open subgroup of `G` if and only if its pullback along `f` holds on
+an open subgroup of `H`. -/
+@[to_additive /-- Let `f : H → G` be a continuous open homomorphism of additive groups, for example
+the inclusion of an open additive subgroup. A property holds on an open additive subgroup of `G` if
+and only if its pullback along `f` holds on an open additive subgroup of `H`. -/]
+theorem MonoidHom.exists_openSubgroup_forall_iff {G H : Type*} [Group G] [TopologicalSpace G]
+    [Group H] [TopologicalSpace H] (f : H →* G) (hf : Continuous f) (hfo : IsOpenMap f)
+    {p : G → Prop} :
+    (∃ U : OpenSubgroup G, ∀ g ∈ U, p g) ↔ ∃ V : OpenSubgroup H, ∀ h ∈ V, p (f h) := by
+  refine ⟨fun ⟨U, hU⟩ ↦ ⟨U.comap f hf, fun h hh ↦ hU _ hh⟩,
+    fun ⟨V, hV⟩ ↦ ⟨⟨V.toSubgroup.map f, hfo _ V.isOpen⟩, ?_⟩⟩
+  rintro _ ⟨h, hh, rfl⟩
+  exact hV h hh
+
+section Correspondence
+
+variable {G Q : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] [Group Q]
+
+/-- **The correspondence theorem for open subgroups.** For a surjective homomorphism `f : G →* Q`
+whose kernel `U` is open, taking preimages identifies the subgroups of `Q` with the open subgroups
+of `G` containing `U`; the inverse takes images. This is
+`MonoidHom.subgroupComapOrderIsoOfSurjective`, read on open subgroups: a subgroup containing the
+open kernel is open. The kernel is given as a subgroup `U` with `f.ker = U`, so that the
+correspondence can be stated with the caller's own name for it. -/
+noncomputable def MonoidHom.openSubgroupComapOrderIsoOfSurjective (f : G →* Q)
+    (hf : Function.Surjective f) {U : Subgroup G} (hU : f.ker = U) (hUo : IsOpen (U : Set G)) :
+    Subgroup Q ≃o {H : OpenSubgroup G // U ≤ H.toSubgroup} :=
+  (f.subgroupComapOrderIsoOfSurjective hf).trans
+    { toFun K := ⟨⟨K.val, Subgroup.isOpen_mono (hU.symm.trans_le (Set.mem_Ici.mp K.property)) hUo⟩,
+        hU.symm.trans_le (Set.mem_Ici.mp K.property)⟩
+      invFun H := ⟨H.val.toSubgroup, Set.mem_Ici.mpr (hU.trans_le H.property)⟩
+      left_inv _ := rfl
+      right_inv _ := rfl
+      map_rel_iff' := Subtype.mk_le_mk.trans (OpenSubgroup.toSubgroup_le.symm.trans
+        Subtype.coe_le_coe) }
+
+/-- The correspondence for open subgroups takes preimages. -/
+@[simp]
+theorem MonoidHom.coe_openSubgroupComapOrderIsoOfSurjective_apply (f : G →* Q)
+    (hf : Function.Surjective f) {U : Subgroup G} (hU : f.ker = U) (hUo : IsOpen (U : Set G))
+    (K : Subgroup Q) :
+    ((f.openSubgroupComapOrderIsoOfSurjective hf hU hUo K : OpenSubgroup G) : Subgroup G) =
+      K.comap f :=
+  f.coe_subgroupComapOrderIsoOfSurjective_apply hf K
+
+/-- The inverse of the correspondence for open subgroups takes images. -/
+@[simp]
+theorem MonoidHom.openSubgroupComapOrderIsoOfSurjective_symm_apply (f : G →* Q)
+    (hf : Function.Surjective f) {U : Subgroup G} (hU : f.ker = U) (hUo : IsOpen (U : Set G))
+    (H : {H : OpenSubgroup G // U ≤ H.toSubgroup}) :
+    (f.openSubgroupComapOrderIsoOfSurjective hf hU hUo).symm H = H.val.toSubgroup.map f :=
+  f.subgroupComapOrderIsoOfSurjective_symm_apply hf _
+
+end Correspondence
+
 /-- A compact set meets only finitely many left cosets of an open subgroup. -/
 theorem IsCompact.finite_image_mk {G : Type*} [Group G] [TopologicalSpace G]
     [SeparatelyContinuousMul G] {K : Set G} (hK : IsCompact K) (W : OpenSubgroup G) :
     (((↑) : G → G ⧸ (W : Subgroup G)) '' K).Finite := by
   have := QuotientGroup.discreteTopology W.isOpen
   exact (hK.image continuous_quotient_mk').finite_of_discrete
+
+/-- **Finitely many points of a parametrised set come from a compact set.** Let `r` be constant on
+the left cosets of an open subgroup `L`. If every point of the image of `r` where `F` is not zero
+comes from a compact set `C`, there are finitely many such points: `C` meets finitely many cosets
+of `L`.
+
+Adapted from `New.Variety.finite_range_inter_support` in
+`src/Lib/Shimura/TraceFormula/MarkedDefiniteSums.lean` of
+`https://github.com/leanprover-community/riemann-hypothesis` at commit `bc0e48a9c6` (Apache 2.0),
+which descends from `https://github.com/lsernau/grh-lean`, Copyright 2026 Anthropic, PBC. Here
+multiplication is only separately continuous, and `r` need not separate the cosets of `L`. -/
+theorem QuotientGroup.finite_range_inter_support {M X R : Type*} [Group M] [TopologicalSpace M]
+    [SeparatelyContinuousMul M] [Zero R] {L : Subgroup M} {r : M → X} {F : X → R}
+    (hL : IsOpen (L : Set M)) (hr : ∀ m m' : M, m⁻¹ * m' ∈ L → r m = r m') {C : Set M}
+    (hC : IsCompact C) (h_supp : ∀ m : M, F (r m) ≠ 0 → ∃ m' ∈ C, r m' = r m) :
+    (Set.range r ∩ {p : X | F p ≠ 0}).Finite := by
+  refine ((hC.finite_image_mk ⟨L, hL⟩).image
+    (Quotient.lift r fun m m' h ↦ hr m m' (leftRel_apply.1 h))).subset ?_
+  rintro _ ⟨⟨m, rfl⟩, hm⟩
+  obtain ⟨m', hm', h_eq⟩ := h_supp m hm
+  exact ⟨(m' : M ⧸ L), ⟨m', hm', rfl⟩, h_eq⟩
 
 /-- The discrete quotient `G ⧸ J` of a separable group with separately continuous multiplication
 by an open subgroup `J` is countable. -/
@@ -266,3 +401,14 @@ theorem isClosed_of_isOpen_subgroupOf {G : Type*} [Group G] [TopologicalSpace G]
     fun ⟨k, hk, hkg⟩ ↦ hkg ▸ Subgroup.mem_subgroupOf.mp hk⟩
 
 end Subgroup
+
+/-- Composing a homomorphism with any function gives a continuous map if the homomorphism
+is trivial on the intersection of its domain with an open subgroup. -/
+theorem MonoidHom.continuous_comp_of_openSubgroup {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {A Y : Type*} [Monoid A] [TopologicalSpace Y] {K : Subgroup G}
+    (θ : K →* A) (U : OpenSubgroup G) (hθ : ∀ u : K, (u : G) ∈ U → θ u = 1)
+    (f : A → Y) : Continuous fun u : K ↦ f (θ u) := by
+  have hle : U.toSubgroup.subgroupOf K ≤ θ.ker := hθ
+  have hker : IsOpen (θ.ker : Set K) := Subgroup.isOpen_mono hle
+    (U.isOpen.preimage continuous_subtypeVal)
+  exact ((θ.isLocallyConstant_of_isOpen_ker hker).comp f).continuous

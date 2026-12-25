@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Segment
 public import Mathlib.Order.Fin.Basic
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
+public import Mathlib.Topology.LocallyClosed
 public import TauCeti.Topology.Connected.Prod
 import Mathlib.Topology.Algebra.Module.Equiv.Pi
 import Mathlib.Algebra.Order.Interval.Set.Monoid
@@ -63,6 +64,8 @@ cells `TauCeti.stackCells` of the stack in the ambient space.
   `TauCeti.pairwiseDisjoint_biUnion_stackCells`, `TauCeti.isConnected_of_mem_stackCells`: the
   ambient cells of a stack (and of a family of stacks over disjoint bases) partition the cylinder
   over their base, and over a connected base they are connected.
+* `IsLocallyClosed.of_mem_stackCells`: over a locally closed base, the ambient cells of a
+  continuous stack are locally closed.
 * `TauCeti.isPreconnected_setOf_mem_of_mem_stackCells`: lifting a preconnected family of points of
   the base over a stack cell gives a preconnected set.
 * `TauCeti.ordConnected_setOf_cons_mem_of_mem_stackCells`: every ambient cell meets each line
@@ -149,6 +152,13 @@ theorem mem_sectorSet {j : Fin (k + 1)} {z : X × α} :
 theorem sectorSet_fin_zero (θ : Fin 0 → X → α) (j : Fin 1) : sectorSet θ j = univ := by
   ext z
   simp
+
+/-- If the section count is known to be zero, the sole sector fills the cylinder even
+when the indexing type is not definitionally `Fin 0`. -/
+theorem sectorSet_eq_univ_of_eq_zero (hk : k = 0) (θ : Fin k → X → α) (j : Fin (k + 1)) :
+    sectorSet θ j = univ := by
+  subst k
+  exact sectorSet_fin_zero θ j
 
 /-- Sectors pull back along a change of base. -/
 theorem sectorSet_comp (θ : Fin k → X → α) (f : Y → X) (j : Fin (k + 1)) :
@@ -467,6 +477,12 @@ theorem range_cylinder : range (cylinder S) = {y : Fin (n + 1) → α | Fin.tail
   rintro ⟨z, rfl⟩
   simp
 
+/-- With no sections, the ambient sector consists of all points whose tail lies in `S`. -/
+theorem image_cylinder_sectorSet_eq_setOf_tail_mem_of_eq_zero [LinearOrder α] (hk : k = 0)
+    (θ : Fin k → S → α) (j : Fin (k + 1)) :
+    cylinder S '' sectorSet θ j = {y : Fin (n + 1) → α | Fin.tail y ∈ S} := by
+  rw [sectorSet_eq_univ_of_eq_zero hk, image_univ, range_cylinder]
+
 variable [TopologicalSpace α]
 
 /-- The cylinder map is continuous. -/
@@ -778,6 +794,20 @@ theorem eq_stackCells_of_image_cylinder_preimage {𝒞 : Set (Set (Fin (n + 1) �
     rwa [image_cylinder_preimage_eq hE'.2.subset]
 
 end Order
+
+/-- For continuous `θ` over a locally closed base, every cell of the stack is locally closed. -/
+theorem _root_.IsLocallyClosed.of_mem_stackCells [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] {C : Set (Fin n → α)} {θ : Fin k → C → α} (hC : IsLocallyClosed C)
+    (hc : ∀ i, Continuous (θ i)) {E : Set (Fin (n + 1) → α)} (hE : E ∈ stackCells C θ) :
+    IsLocallyClosed E := by
+  -- The cylinder over the locally closed set `C` is an embedding with locally closed range.
+  have hrange : IsLocallyClosed (range (cylinder C)) := by
+    rw [range_cylinder]
+    exact hC.preimage (f := fun x : Fin (n + 1) → α ↦ Fin.tail x) (by fun_prop)
+  have hcyl := isEmbedding_cylinder (S := C) |>.isInducing
+  rcases mem_stackCells.1 hE with ⟨i, rfl⟩ | ⟨j, rfl⟩
+  · exact (isClosed_sectionSet (hc i)).isLocallyClosed.image hcyl hrange
+  · exact (isOpen_sectorSet hc j).isLocallyClosed.image hcyl hrange
 
 /-- For continuous, pointwise strictly monotone real `θ` over a connected base, every cell of the
 stack is connected. -/

@@ -12,8 +12,10 @@ public import Mathlib.Analysis.Normed.Group.Continuity
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.MetricSpace.ProperSpace
+import Mathlib.Order.Filter.AtTopBot.CountablyGenerated
 import Mathlib.Topology.OpenPartialHomeomorph.Continuity
 import Mathlib.Topology.UniformSpace.UniformApproximation
+import TauCeti.Topology.EMetricSpace.Basic
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
@@ -51,11 +53,19 @@ Uniform and locally uniform convergence along a filter `l` pass to any family of
 to `l`, for instance to a subsequence (`TendstoUniformlyOn.comp_tendsto`,
 `TendstoLocallyUniformlyOn.comp_tendsto`, `TendstoLocallyUniformly.comp_tendsto`); along an image
 filter `map g q` locally uniform convergence is convergence of the reindexed family along `q`
-(`TauCeti.tendstoLocallyUniformlyOn_map_iff`). On a locally closed subset of a locally compact
+(`TauCeti.tendstoLocallyUniformlyOn_map_iff`). On a first-countable domain with a countably
+generated index filter, uniform convergence on all compact subsets gives locally uniform
+convergence (`TauCeti.tendstoLocallyUniformlyOn_of_forall_isCompact`).
+On a locally closed subset of a locally compact
 space, a sequence converges locally uniformly when every subsequence has a further subsequence
 converging to the same limit (`TauCeti.tendstoLocallyUniformlyOn_of_forall_exists_subseq`). A
 family that does not depend on its index converges locally uniformly to its constant value
 (`TauCeti.tendstoLocallyUniformly_const`).
+
+A sequence of functions converges locally uniformly as soon as each point has a neighbourhood on
+which consecutive functions are eventually within `d k`, with `d` of finite sum, and the values at
+each point lie in a complete set
+(`TauCeti.exists_tendstoLocallyUniformly_of_edist_le_of_tsum_ne_top`).
 Locally uniform convergence on the whole space gives pointwise convergence
 (`TendstoLocallyUniformly.tendsto_at`), and the pointwise limits of translates at shifts whose
 differences converge are translates of a locally uniform limit
@@ -71,7 +81,8 @@ On an open set on which the limit is continuous, locally uniform convergence is 
 continuous convergence at every point of the set
 (`IsOpen.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn`). In a topological additive
 group it therefore survives translations of the domain that converge, to the translated limit on the
-translated set (`TendstoLocallyUniformlyOn.comp_sub_of_tendsto`), and more generally
+translated set (`TendstoLocallyUniformlyOn.comp_sub_of_tendsto`, and
+`TendstoLocallyUniformly.comp_add_of_tendsto` on the whole group), and more generally
 reparametrizations `gᵢ` converging jointly in the point to `g` carry it to `Fᵢ ∘ gᵢ → f ∘ g`
 (`TendstoLocallyUniformlyOn.comp_of_tendsto`). Rescaling at centres `cᵢ → z₀` by scales
 `εᵢ → 0`, the maps `w ↦ Fᵢ (cᵢ + εᵢ • w)` converge to the constant `f z₀`, uniformly on bounded
@@ -114,6 +125,7 @@ parameter family tending to a point (`Continuous.tendstoLocallyUniformly_of_tend
 public section
 
 open Filter Function Metric Set Topology Uniformity
+open scoped ENNReal
 
 /-- Uniform convergence along `p` passes to any filter `q` that `g` maps into `p`; for instance,
 from a sequence to a subsequence. -/
@@ -183,6 +195,19 @@ theorem TendstoLocallyUniformlyOn.comp_sub_of_tendsto {ι α β : Type*} [AddGro
     (continuous_sub_right o₀).continuousOn (by rintro _ ⟨y, hy, rfl⟩; simpa using hy)
     (g := fun i y ↦ y - o i) (g₀ := fun y ↦ y - o₀) fun _ _ ↦
       tendsto_snd.sub (ho.comp tendsto_fst)
+
+/-- **Locally uniform convergence along converging translations, on the whole group.** If `Fᵢ → f`
+locally uniformly on a topological additive group, with `f` continuous, and `oᵢ → o₀`, then
+`y ↦ Fᵢ (y + oᵢ)` converges to `y ↦ f (y + o₀)` locally uniformly. In particular translations that
+tend to zero do not affect the convergence. -/
+theorem TendstoLocallyUniformly.comp_add_of_tendsto {ι α β : Type*} [AddGroup α]
+    [TopologicalSpace α] [IsTopologicalAddGroup α] [UniformSpace β] {F : ι → α → β} {f : α → β}
+    {l : Filter ι} (h : TendstoLocallyUniformly F f l) (hf : Continuous f) {o : ι → α} {o₀ : α}
+    (ho : Tendsto o l (𝓝 o₀)) :
+    TendstoLocallyUniformly (fun i y ↦ F i (y + o i)) (fun y ↦ f (y + o₀)) l := by
+  refine tendstoLocallyUniformlyOn_univ.1 ?_
+  simpa only [sub_neg_eq_add, image_univ_of_surjective (add_right_surjective (-o₀))] using
+    (tendstoLocallyUniformlyOn_univ.2 h).comp_sub_of_tendsto isOpen_univ hf.continuousOn ho.neg
 
 /-- Points `c i + ε i • w` with `c i → z₀`, `ε i → 0` and `w` in a bounded set `B` converge to
 `z₀`, uniformly in `w ∈ B`. -/
@@ -410,6 +435,26 @@ theorem tendstoLocallyUniformlyOn_map_iff {ι' γ : Type*} [UniformSpace γ] {F 
   ⟨fun h ↦ h.comp_tendsto tendsto_map, fun h u hu x hx ↦
     (h u hu x hx).imp fun _ ⟨ht, hev⟩ ↦ ⟨ht, eventually_map.2 hev⟩⟩
 
+/-- For a countably generated index filter on a first-countable domain, uniform
+convergence on compact subsets implies locally uniform convergence. -/
+theorem tendstoLocallyUniformlyOn_of_forall_isCompact
+    {ι X Y : Type*} [TopologicalSpace X] [FirstCountableTopology X] [UniformSpace Y]
+    {l : Filter ι} [l.IsCountablyGenerated] {U : Set X} {g : ι → X → Y} {p : X → Y}
+    (h : ∀ K, IsCompact K → K ⊆ U → TendstoUniformlyOn g p l K) :
+    TendstoLocallyUniformlyOn g p l U := by
+  refine tendstoLocallyUniformlyOn_iff_filter.mpr fun x hx V hV ↦ ?_
+  refine eventually_iff_seq_eventually.mpr fun z hz ↦ ?_
+  have hxz : Tendsto (fun n ↦ (z n).2) atTop (𝓝[U] x) := tendsto_snd.comp hz
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hxz.eventually self_mem_nhdsWithin)
+  -- The limit and the tail contained in `U` form a compact test set.
+  let K := insert x (range fun n : ℕ ↦ (z (n + N)).2)
+  have htail : Tendsto (fun n : ℕ ↦ (z (n + N)).2) atTop (𝓝 x) :=
+    (hxz.mono_right nhdsWithin_le_nhds).comp (tendsto_add_atTop_nat N)
+  have hKU : K ⊆ U := insert_subset hx (range_subset_iff.mpr fun n ↦ hN (n + N) (by omega))
+  filter_upwards [(tendsto_fst.comp hz).eventually (h K htail.isCompact_insert_range hKU V hV),
+    eventually_ge_atTop N] with n hn hnN
+  exact hn (z n).2 (mem_insert_of_mem _ ⟨n - N, by simp only [Nat.sub_add_cancel hnN]⟩)
+
 /-- **Subsequence principle for locally uniform convergence.** On a locally closed subset of a
 locally compact space, for instance an open or a closed subset, a sequence converges locally
 uniformly to `f` when every subsequence has a further subsequence that does. -/
@@ -463,6 +508,40 @@ theorem tendstoLocallyUniformly_of_forall_continuousAt {δ γ : Type*} [Topologi
   have hlim := (hΦ x).tendsto.comp (hx.prodMk_nhds tendsto_const_nhds)
   have hfam := (hΦ x).tendsto.comp (hx.prodMk_nhds (hp.comp tendsto_fst))
   exact (hlim.prodMk_nhds hfam).mono_right (nhds_le_uniformity _)
+
+/-- **Locally uniform limits from summable errors.** Let `z k` be functions into an extended
+pseudometric space whose values at each point `x` lie in a complete set `C x`. If each point has a
+neighbourhood on which eventually `z k` and `z (k + 1)` are within `d k` of each other, and the
+errors `d k` have finite sum, then `z` converges locally uniformly to a function `y` with
+`y x ∈ C x` for every `x`. -/
+theorem exists_tendstoLocallyUniformly_of_edist_le_of_tsum_ne_top {X Y : Type*}
+    [TopologicalSpace X] [PseudoEMetricSpace Y] {C : X → Set Y} (hC : ∀ x, IsComplete (C x))
+    {z : ℕ → X → Y} (hzC : ∀ k x, z k x ∈ C x) {d : ℕ → ℝ≥0∞} (hd : ∑' k, d k ≠ ∞)
+    (hz : ∀ x, ∃ U ∈ 𝓝 x, ∀ᶠ k in atTop, ∀ t ∈ U, edist (z k t) (z (k + 1) t) ≤ d k) :
+    ∃ y : X → Y, (∀ x, y x ∈ C x) ∧ TendstoLocallyUniformly z y atTop := by
+  -- The errors of the sequence `n ↦ z (n + k) t`, if they are controlled from the index `k` on.
+  have hshift {k : ℕ} {t : X} (h : ∀ j ≥ k, edist (z j t) (z (j + 1) t) ≤ d j) (n : ℕ) :
+      edist (z (n + k) t) (z (n + 1 + k) t) ≤ d (n + k) := by
+    rw [Nat.add_right_comm]
+    exact h (n + k) (Nat.le_add_left k n)
+  have hlim (x : X) : ∃ a ∈ C x, Tendsto (fun k ↦ z k x) atTop (𝓝 a) := by
+    obtain ⟨U, hU, hUz⟩ := hz x
+    obtain ⟨N, hN⟩ := eventually_atTop.1 hUz
+    obtain ⟨a, haC, ha⟩ := cauchySeq_tendsto_of_isComplete (hC x) (fun n ↦ hzC (n + N) x) <|
+      cauchySeq_of_edist_le_of_tsum_ne_top (fun n ↦ d (n + N))
+        (hshift fun j hj ↦ hN j hj x (mem_of_mem_nhds hU))
+        (ne_top_of_le_ne_top hd (tsum_comp_le_tsum_of_injective (add_left_injective N) d))
+    exact ⟨a, haC, (tendsto_add_atTop_iff_nat (f := fun k ↦ z k x) N).1 ha⟩
+  choose y hyC hy using hlim
+  refine ⟨y, hyC, tendstoLocallyUniformly_of_forall_exists_nhds fun x ↦ ?_⟩
+  obtain ⟨U, hU, hUz⟩ := hz x
+  -- On `U`, the distance from `z k` to the limit is at most the tail `∑' m, d (m + k)`.
+  refine ⟨U, hU, tendstoUniformlyOn_of_edist_le (ENNReal.tendsto_sum_nat_add d hd) ?_⟩
+  filter_upwards [eventually_forall_ge_atTop.2 hUz] with k hk t ht
+  simpa only [Nat.zero_add] using edist_le_tsum_of_edist_le_of_tendsto₀
+    (f := fun n ↦ z (n + k) t) (fun m ↦ d (m + k))
+    (hshift fun j hj ↦ hk j hj t ht)
+    ((tendsto_add_atTop_iff_nat (f := fun j ↦ z j t) k).2 (hy t))
 
 /-- **Gluing locally uniform limits.** If `F i` converges locally uniformly to `vⱼ` on each of
 the open sets `Gⱼ`, with values in a Hausdorff uniform space, then it converges locally uniformly

@@ -46,6 +46,8 @@ which is a separate matter and is not proved here; nothing below assumes semisim
   for a braided category.
 * `TauCeti.SplitK0.liftRingHom`: the ring homomorphism induced by a multiplicative, unit-preserving
   biproduct-additive invariant.
+* `TauCeti.SplitK0.mapRingHomOfIso`: the ring homomorphism induced by an additive functor that
+  preserves the tensor unit and tensor products up to unspecified isomorphism.
 * `TauCeti.SplitK0.mapRingHom`: the ring homomorphism induced by a monoidal additive functor.
 
 ## Main results
@@ -149,8 +151,8 @@ exposes the value of an instance, which a private declaration may not enter. -/
 @[reducible]
 private noncomputable def nonUnitalNonAssocRing : NonUnitalNonAssocRing (SplitK0 C) where
   left_distrib a b c := map_add (mulHom C a) b c
-  right_distrib a b c := by rw [mul_def, mul_def, mul_def, map_add, AddMonoidHom.add_apply]
-  zero_mul a := by rw [mul_def, map_zero, AddMonoidHom.zero_apply]
+  right_distrib a b c := by rw [mul_def, mul_def, mul_def, map_add, add_apply]
+  zero_mul a := by rw [mul_def, map_zero, zero_apply]
   mul_zero a := map_zero (mulHom C a)
 
 section Associativity
@@ -174,8 +176,8 @@ of `C`, and the unit laws are its unitors. -/
 noncomputable instance instRing : Ring (SplitK0 C) where
   __ := (inferInstance : AddCommGroup (SplitK0 C))
   left_distrib a b c := map_add (mulHom C a) b c
-  right_distrib a b c := by rw [mul_def, mul_def, mul_def, map_add, AddMonoidHom.add_apply]
-  zero_mul a := by rw [mul_def, map_zero, AddMonoidHom.zero_apply]
+  right_distrib a b c := by rw [mul_def, mul_def, mul_def, map_add, add_apply]
+  zero_mul a := by rw [mul_def, map_zero, zero_apply]
   mul_zero a := map_zero (mulHom C a)
   mul_assoc a b c := by
     simpa only [AddMonoidHom.mulLeft₃_apply, AddMonoidHom.mulRight₃_apply] using
@@ -266,34 +268,60 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [MonoidalCategory C]
   {D : Type u'} [Category.{v'} D] [Preadditive D] [MonoidalCategory D]
   [MonoidalPreadditive D] [HasBinaryBiproducts D] [EssentiallySmall.{w'} D]
 
-/-- The ring homomorphism of split Grothendieck groups induced by a monoidal additive functor:
-the functorial additive map `TauCeti.SplitK0.map`, which the comparison isomorphisms of `F` make
-unit-preserving and multiplicative on tensor products. -/
-noncomputable def mapRingHom (F : C ⥤ D) [F.Additive] [F.Monoidal] :
-    SplitK0 C →+* SplitK0 D where
+section OfIso
+
+variable (F : C ⥤ D) [F.Additive] (hone : Nonempty (F.obj (𝟙_ C) ≅ 𝟙_ D))
+  (hmul : ∀ X Y : C, Nonempty (F.obj (X ⊗ Y) ≅ F.obj X ⊗ F.obj Y))
+
+/-- The ring homomorphism of split Grothendieck groups induced by an additive functor that preserves
+the tensor unit and tensor products up to isomorphism: the functorial additive map
+`TauCeti.SplitK0.map`. The isomorphisms need not be natural or coherent, because split `K₀` only
+sees isomorphism classes. -/
+noncomputable def mapRingHomOfIso : SplitK0 C →+* SplitK0 D where
   toFun := map F
   __ := map F
   map_one' := by
     simp only [one_def, map_of]
-    exact of_congr (Functor.Monoidal.εIso F).symm
+    exact hone.elim of_congr
   map_mul' := by
     rw [AddMonoidHom.map_mul_iff]
     refine hom_ext fun X => hom_ext fun Y => ?_
     simp only [AddMonoidHom.compr₂_apply, AddMonoidHom.mul_apply, AddMonoidHom.compl₂_apply,
       AddMonoidHom.comp_apply, of_mul_of, map_of]
-    exact of_congr (Functor.Monoidal.μIso F X Y).symm
+    exact (hmul X Y).elim of_congr
+
+/-- The additive homomorphism underlying `TauCeti.SplitK0.mapRingHomOfIso` is the functorial map. -/
+@[simp]
+lemma mapRingHomOfIso_toAddMonoidHom :
+    ((mapRingHomOfIso F hone hmul : SplitK0 C →+* SplitK0 D) : SplitK0 C →+ SplitK0 D) = map F :=
+  (rfl)
+
+/-- The induced ring homomorphism takes the class of an object to the class of its image. -/
+@[simp]
+lemma mapRingHomOfIso_of (X : C) :
+    mapRingHomOfIso F hone hmul (of X : SplitK0 C) = of (F.obj X) := by
+  rw [← AddMonoidHom.coe_ofClass, mapRingHomOfIso_toAddMonoidHom, map_of]
+
+end OfIso
+
+/-- The ring homomorphism of split Grothendieck groups induced by a monoidal additive functor:
+the functorial additive map `TauCeti.SplitK0.map`, which the comparison isomorphisms of `F` make
+unit-preserving and multiplicative on tensor products. -/
+noncomputable def mapRingHom (F : C ⥤ D) [F.Additive] [F.Monoidal] :
+    SplitK0 C →+* SplitK0 D :=
+  mapRingHomOfIso F ⟨(Functor.Monoidal.εIso F).symm⟩ fun X Y => ⟨(Functor.Monoidal.μIso F X Y).symm⟩
 
 /-- The additive homomorphism underlying `TauCeti.SplitK0.mapRingHom` is the functorial map. -/
 @[simp]
 lemma mapRingHom_toAddMonoidHom (F : C ⥤ D) [F.Additive] [F.Monoidal] :
     ((mapRingHom F : SplitK0 C →+* SplitK0 D) : SplitK0 C →+ SplitK0 D) = map F :=
-  (rfl)
+  mapRingHomOfIso_toAddMonoidHom F _ _
 
 /-- The induced ring homomorphism takes the class of an object to the class of its image. -/
 @[simp]
 lemma mapRingHom_of (F : C ⥤ D) [F.Additive] [F.Monoidal] (X : C) :
-    mapRingHom F (of X : SplitK0 C) = of (F.obj X) := by
-  rw [← AddMonoidHom.coe_ofClass, mapRingHom_toAddMonoidHom, map_of]
+    mapRingHom F (of X : SplitK0 C) = of (F.obj X) :=
+  mapRingHomOfIso_of F _ _ X
 
 /-- `TauCeti.SplitK0.mapRingHom` sends the identity functor to the identity ring homomorphism. -/
 @[simp]

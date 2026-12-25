@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.InfinitelyDivisible.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 import TauCeti.Probability.Distributions.Affine
+import TauCeti.Probability.InfinitelyDivisible.Existence
+import TauCeti.Probability.InfinitelyDivisible.Uniqueness
 
 /-!
 # Affine images of laws with a Lévy–Khintchine triplet
@@ -33,6 +36,8 @@ The triplet of an `n`-fold convolution power, the other operation of Klenke's Le
 * `TauCeti.HasLevyTriplet.map_mul_add`: the image of a law with triplet `T` under `x ↦ a x + d`
   has triplet `T.mapAffine ha d`.
 * `TauCeti.HasLevyTriplet.map_affine`: the same for `a > 0`, with the components spelled out.
+* `TauCeti.HasLevyTriplet.natCast_smul_eq_mapAffine`: if the sum of `n` independent draws has the
+  law of `a X + b`, then `n T = T.mapAffine ha b`.
 
 ## References
 
@@ -209,6 +214,12 @@ theorem map_affine (h : HasLevyTriplet μ T) {a : ℝ} (ha : 0 < a) (d : ℝ) :
           ∂T.levyMeasure :=
   ⟨T.mapAffine ha.ne' d, h.map_mul_add ha.ne' d, LevyTriplet.coe_mapAffine_gaussVar _ _ _,
     LevyTriplet.mapAffine_levyMeasure _ _ _, by rw [LevyTriplet.mapAffine_drift, abs_of_pos ha]⟩
+
+/-- If the sum of `n` independent draws from `μ` has the law of `a X + b`, where `X` has law `μ` and
+`a ≠ 0`, then `n` times the triplet of `μ` is its image under `x ↦ a x + b`. -/
+theorem natCast_smul_eq_mapAffine (hT : HasLevyTriplet μ T) {n : ℕ} {a b : ℝ} (ha : a ≠ 0)
+    (h : iidSumLaw μ n = μ.map fun x ↦ a * x + b) : (n : ℝ≥0) • T = T.mapAffine ha b :=
+  (hT.iidSumLaw n).unique (h ▸ hT.map_mul_add ha b)
 
 end HasLevyTriplet
 

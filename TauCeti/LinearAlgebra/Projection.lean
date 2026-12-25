@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.Order.SupIndep
+import TauCeti.LinearAlgebra.LinearMap.Comp
 
 /-!
 # Projections onto the summands of an internal direct sum
@@ -58,6 +59,8 @@ remains injective.
   summands commutes with the projections.
 * `Submodule.apply_eq_sum_repr_projectionOnto`: a linear map vanishing on `F₀` is determined by
   its values on a basis of a complement of `F₀`.
+* `LinearMap.isCompl_span_singleton_ker`: if `f v = 1`, then `R ∙ v` and `ker f` are
+  complementary.
 * `Submodule.projection_ker_span_singleton_apply`: the projection onto the kernel of a linear
   form `f` along a vector `v` with `f v = 1` is `w ↦ w - f w • v`.
 * `Submodule.exists_projection_eq_smul`: projecting onto a line `R ∙ r` along the kernel of a
@@ -68,6 +71,8 @@ remains injective.
   `LinearMap.linearProjOfIsCompl` onto the domain of `i` is the projection onto the range of `i`.
 * `TauCeti.injective_sub_smul`: `x ↦ f x - a x • d` is injective when no secant of `f` is a
   multiple of `d`.
+* `Submodule.exists_retraction_preserving` gives a retraction onto one submodule
+  that preserves a second submodule when all submodules have complements.
 
 ## Implementation notes
 
@@ -77,6 +82,21 @@ here needs; `DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top` conve
 -/
 
 public section
+
+section
+
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+
+/-- If a linear functional `f` takes the value one at `v`, then the line `R ∙ v` and the kernel
+of `f` are complementary submodules: every vector `x` is `f x • v` plus a vector of the kernel. -/
+theorem LinearMap.isCompl_span_singleton_ker {f : M →ₗ[R] R} {v : M} (hf : f v = 1) :
+    IsCompl (R ∙ v) (LinearMap.ker f) := by
+  rw [← LinearMap.range_toSpanSingleton]
+  apply LinearMap.isCompl_range_ker_of_leftInverse
+  intro r
+  simp [hf]
+
+end
 
 namespace TauCeti
 
@@ -347,3 +367,22 @@ theorem apply_linearProjOfIsCompl {q : Submodule R V} (i : F →ₗ[R] V) (hi : 
   congrArg Subtype.val ((LinearEquiv.ofInjective i hi).apply_symm_apply _)
 
 end LinearMap
+
+/-- If every submodule has a complement, there is a linear map from `E` to `D`
+that fixes each element of `D` and maps `Z` into `Z`. -/
+theorem Submodule.exists_retraction_preserving {R E : Type*} [Ring R]
+    [AddCommGroup E] [Module R E] [ComplementedLattice (Submodule R E)] (D Z : Submodule R E) :
+    ∃ π : E →ₗ[R] D, π.comp D.subtype = LinearMap.id ∧ ∀ x ∈ Z, (π x).val ∈ Z := by
+  obtain ⟨Q, hQ⟩ := exists_isCompl (D ⊓ Z)
+  have hd : Disjoint (Z ⊓ Q) D := by
+    apply Submodule.disjoint_def.mpr
+    exact fun x hx hx' ↦ Submodule.disjoint_def.mp hQ.disjoint x ⟨hx', hx.1⟩ hx.2
+  obtain ⟨L, hl, hc⟩ := hd.exists_isCompl
+  refine ⟨D.projectionOnto L hc.symm, Submodule.projectionOnto_comp_subtype hc.symm, ?_⟩
+  intro x hx
+  obtain ⟨v, hv, w, hw, rfl⟩ := Submodule.mem_sup.mp
+    (show x ∈ (D ⊓ Z) ⊔ Q by rw [hQ.sup_eq_top]; exact Submodule.mem_top)
+  have hw' : w ∈ L := hl (show w ∈ Z ⊓ Q from ⟨by simpa using Z.sub_mem hx hv.2, hw⟩)
+  rw [map_add, Submodule.projectionOnto_apply_of_mem_right hc.symm hw', add_zero,
+    Submodule.projectionOnto_apply_of_mem_left hc.symm hv.1]
+  exact hv.2

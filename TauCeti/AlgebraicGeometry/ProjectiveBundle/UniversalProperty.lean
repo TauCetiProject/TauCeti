@@ -39,50 +39,29 @@ open _root_.AlgebraicGeometry Scheme.Modules
 
 variable {S T : Scheme.{u}} {f : T ⟶ S} (E : QuasicoherentSheaf S)
 
-private abbrev chart (U : S.AffineZariskiSite) :
-    Proj ((symAlg S E.obj).gradedSectionsGrading U.toOpens) ⟶ projectiveBundle S E.obj :=
-  (symAlg S E.obj).relativeProjCover.f U
-
-private instance (U : S.AffineZariskiSite) : IsOpenImmersion (chart E U) :=
-  (symAlg S E.obj).isOpenImmersion_relativeProjCover_f U
-
 private theorem chart_preimage (U : S.AffineZariskiSite) :
-    chart E U ⁻¹ᵁ (projection S E.obj ⁻¹ᵁ U.toOpens) = ⊤ := by
+    chart S E.obj U ⁻¹ᵁ (projection S E.obj ⁻¹ᵁ U.toOpens) = ⊤ := by
   have h := (symAlg S E.obj).relativeProjToBase_preimage U
   rw [← projection_def S E.obj] at h
-  exact (congrArg (fun W ↦ chart E U ⁻¹ᵁ W) h).trans
-    (Scheme.Hom.preimage_opensRange (chart E U))
+  -- instance search does not find this instance for `E.obj`, whose type is not `S.Modules`
+  have := isOpenImmersion_chart S E.obj U
+  exact (congrArg (fun W ↦ chart S E.obj U ⁻¹ᵁ W) h).trans
+    (Scheme.Hom.preimage_opensRange (chart S E.obj U))
 
 private theorem chartTwistIso_app_pullbackSections (U : S.AffineZariskiSite)
     (s : Γ(E.obj, U.toOpens)) :
     ((symAlg S E.obj).pullbackRelativeProjTwistingSheafIso 1 U).hom.app ⊤
-      ((chart E U).pullbackSectionsLE (twistingSheaf S E.obj 1).obj
+      ((chart S E.obj U).pullbackSectionsLE (twistingSheaf S E.obj 1).obj
         (projection S E.obj ⁻¹ᵁ U.toOpens) ⊤
         (chart_preimage E U).ge
         ((universalQuotient S E.obj).app _ ((projection S E.obj).pullbackSections E.obj _ s))) =
       Proj.toTwistingSheaf _ Nat.cast_one ⊤ (chartDegreeOne S E.obj U s) := by
-  let A := symAlg S E.obj
-  let i := chart E U
-  let W := projection S E.obj ⁻¹ᵁ U.toOpens
-  let htop : ⊤ ≤ i ⁻¹ᵁ W := (chart_preimage E U).ge
-  let e := A.pullbackRelativeProjTwistingSheafIso 1 U
-  let x := (universalQuotient S E.obj).app W ((projection S E.obj).pullbackSections E.obj _ s)
-  have h := π_app_universalQuotient_app_pullbackSectionsLE S E.obj U s (W := W) le_rfl
+  have h := π_app_universalQuotient_app_pullbackSectionsLE S E.obj U s le_rfl
   rw [Scheme.Hom.pullbackSectionsLE_self (projection S E.obj) E.obj U.toOpens s] at h
-  have he := pullbackPushforwardAdjunction_homEquiv_app_apply i e.hom W x
-  have hadj : (pullbackPushforwardAdjunction i).homEquiv _ _ e.hom =
-      (A.relativeProjTwistingSheafGlueData 1).π U := by
-    dsimp only [i, e]
-    rw [A.pullbackRelativeProjTwistingSheafIso_hom 1 U]
-    exact Equiv.apply_symm_apply _ _
-  rw [hadj] at he
-  have hn := Hom.naturality_apply e.hom (homOfLE htop)
-    (i.pullbackSections (twistingSheaf S E.obj 1).obj W x)
-  refine (congrArg (e.hom.app ⊤)
-    (Scheme.Hom.pullbackSectionsLE_apply i (twistingSheaf S E.obj 1).obj W ⊤ htop x)).trans
-    (hn.trans ?_)
-  exact (congrArg (fun y ↦ (Proj.twistingSheaf _ 1).presheaf.map (homOfLE htop).op y)
-    (he.symm.trans h)).trans (Proj.res_toTwistingSheaf Nat.cast_one _ _)
+  rw [(symAlg S E.obj).pullbackRelativeProjTwistingSheafIso_hom 1 U]
+  refine (pullbackPushforwardAdjunction_homEquiv_symm_app_pullbackSectionsLE _ _ _ _
+    (chart_preimage E U).ge _).trans ?_
+  exact (congrArg _ h).trans (Proj.res_toTwistingSheaf Nat.cast_one _ _)
 
 private def chartBaseMap (U : S.AffineZariskiSite) :
     (f ⁻¹ᵁ U.toOpens).toScheme ⟶ Spec Γ(S, U.toOpens) :=
@@ -99,7 +78,7 @@ private def chartLift {a : T ⟶ projectiveBundle S E.obj}
 
 private theorem chartLift_comp_chart {a : T ⟶ projectiveBundle S E.obj}
     (ha : a ≫ projection S E.obj = f) (U : S.AffineZariskiSite) :
-    chartLift E ha U ≫ chart E U = (f ⁻¹ᵁ U.toOpens).ι ≫ a :=
+    chartLift E ha U ≫ chart S E.obj U = (f ⁻¹ᵁ U.toOpens).ι ≫ a :=
   ((symAlg S E.obj).isPullback_relativeProjCover_fromSpec U).lift_snd _ _ _
 
 private theorem exists_chartLiftTwistIso {a : T ⟶ projectiveBundle S E.obj}
@@ -116,7 +95,7 @@ private theorem exists_chartLiftTwistIso {a : T ⟶ projectiveBundle S E.obj}
   let Q := (twistingSheaf S E.obj 1).obj
   let W := projection S E.obj ⁻¹ᵁ U.toOpens
   let V := f ⁻¹ᵁ U.toOpens
-  let i := chart E U
+  let i := chart S E.obj U
   let l := chartLift E ha U
   let t (s : Γ(E.obj, U.toOpens)) : Γ(Q, W) :=
     (universalQuotient S E.obj).app W ((projection S E.obj).pullbackSections E.obj _ s)
@@ -193,7 +172,7 @@ theorem eq_of_quotientOfMap_iso {a b : T ⟶ projectiveBundle S E.obj}
       _).trans ((congrArg (fun x ↦ ((pullback (V U).ι).map e.hom).app ⊤ x) (hea s)).trans
         ((restrict_quotientOfMap_app E ha hb e he U.toOpens s).trans (heb s).symm))
   exact (chartLift_comp_chart E ha U).symm.trans
-    ((congrArg (· ≫ chart E U) hchart).trans (chartLift_comp_chart E hb U))
+    ((congrArg (· ≫ chart S E.obj U) hchart).trans (chartLift_comp_chart E hb U))
 
 /-- A morphism over the base is the classifying map of an invertible quotient precisely
 when its pulled-back tautological quotient identifies with that quotient. -/

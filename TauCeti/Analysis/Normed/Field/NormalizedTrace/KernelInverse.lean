@@ -44,7 +44,8 @@ nonexpanding generator. The coefficient uses the norm of the degree in the exten
 
 The equivariance of normalized trace is developed in `TauCeti.FieldTheory.Trace`. The tower
 propagation follows Tate’s proof of the bounded inverse of `γ - 1`, generalizing the cyclotomic
-estimate over `ℚ_p` in `TauCeti.NumberTheory.Cyclotomic.PadicTower.NormalizedTrace.Level`.
+estimate over `ℚ_p` in
+`TauCeti.NumberTheory.Cyclotomic.PadicTower.NormalizedTrace.Level.Basic`.
 
 ## References
 

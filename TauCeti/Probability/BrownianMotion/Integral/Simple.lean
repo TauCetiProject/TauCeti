@@ -7,12 +7,13 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Integrable
 public import TauCeti.Probability.BrownianMotion.Integral.L2
-public import TauCeti.Probability.StochasticIntegral.Elementary
+public import TauCeti.Probability.Process.SimpleProcess.Grid
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.Probability.BrownianMotion.Integral.Energy.Basic
 import TauCeti.Probability.BrownianMotion.Martingale
 import TauCeti.Probability.Finance.SimpleStrategy.Approximation
+import TauCeti.Probability.Process.SimpleProcess.Martingale
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 
 /-!
@@ -26,7 +27,7 @@ the horizon without moment assumptions on their unused heights.
 
 For any `TauCeti.BrownianIntegrable` integrand, `TauCeti.Probability.SimpleHoldingApprox` and
 `TauCeti.Probability.IsFilteredPreBrownianReal.exists_simpleHoldingApprox` bundle a sequence of
-`TauCeti.ElementaryIntegrand`s on strictly increasing grids starting at zero that approximate the
+real simple processes on strictly increasing grids starting at zero that approximate the
 integrand in `L²` and in square energy in probability while their elementary gains are true
 martingales converging in `L²(P)` to the terminal `L²` integral `hW.l2Integral T`, and
 `TauCeti.Probability.SimpleHoldingApprox.tendsto_eLpNorm_integral_sub` transfers that `L²(P)`
@@ -48,14 +49,14 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Set Filter
-open scoped NNReal ENNReal Topology
+open scoped NNReal ENNReal Topology TauCeti.SimpleProcess
 
 namespace TauCeti.Probability
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   {ℱ : Filtration ℝ≥0 mΩ} {W H : ℝ≥0 → Ω → ℝ}
 
-/-- A bundled sequence of bounded elementary integrands on strictly increasing deterministic grids
+/-- A bundled sequence of real simple processes on strictly increasing deterministic grids
 starting at zero that approximates a `BrownianIntegrable` integrand `H` on every finite horizon in
 `L²` while its elementary integrals form `L²`-martingales converging at every horizon to
 `hW.l2Integral T`. -/
@@ -63,24 +64,24 @@ starting at zero that approximates a `BrownianIntegrable` integrand `H` on every
 structure SimpleHoldingApprox {Ω : Type*} {mΩ : MeasurableSpace Ω}
     (ℱ : Filtration ℝ≥0 mΩ) (P : Measure Ω) (W H : ℝ≥0 → Ω → ℝ)
     (hW : IsFilteredPreBrownianReal ℱ W P) (hH : BrownianIntegrable ℱ P H) where
-  /-- Elementary integrand at approximation stage `m`. -/
-  elem : ℕ → ElementaryIntegrand ℱ
-  /-- Every approximating grid starts at time zero. -/
-  grid_zero : ∀ m, (elem m).grid 0 = 0
-  /-- Every approximating grid is strictly increasing. -/
-  strictMono_grid : ∀ m, StrictMono (elem m).grid
+  /-- Simple process at approximation stage `m`. -/
+  elem : ℕ → SimpleProcess ℝ ℱ
+  /-- Every approximating simple process is built on a strictly increasing grid starting at time
+  zero. -/
+  exists_elem_eq_ofGridSeq : ∀ m, ∃ (n : ℕ) (τ : ℕ → ℝ≥0) (a : ℕ → Ω → ℝ)
+    (hτ : StrictMonoOn τ (Iic n)) (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
+    (hb : ∀ j < n, ∃ C, ∀ ω, ‖a j ω‖ ≤ C),
+    τ 0 = 0 ∧ elem m = SimpleProcess.ofGridSeq τ n a hτ.monotoneOn ha hb
   /-- The elementary integrals of each approximating stage form a martingale. -/
-  martingale : ∀ m, Martingale ((elem m).integral W) ℱ P
+  martingale : ∀ m, Martingale (elem m ● W) ℱ P
   /-- The elementary integrals are square integrable at every time. -/
-  memLp : ∀ m T, MemLp ((elem m).integral W T) 2 P
-  /-- The elementary integrands converge to `H` in `L²((timeMeasure T).prod P)` at every
-  horizon. -/
+  memLp : ∀ m T, MemLp ((elem m ● W) T) 2 P
+  /-- The simple processes converge to `H` in `L²((timeMeasure T).prod P)` at every horizon. -/
   tendsto_holding : ∀ T, Tendsto (fun m ↦ eLpNorm
-    (fun p ↦ (elem m).toProcess p.1 p.2 - H p.1 p.2) 2
+    (fun p ↦ elem m p.1 p.2 - H p.1 p.2) 2
       ((timeMeasure T).prod P)) atTop (𝓝 0)
   /-- The elementary integrals converge in `L²(P)` at every horizon to `hW.l2Integral T`. -/
-  tendsto_l2Integral : ∀ T, Tendsto (fun m ↦ (memLp m T).toLp
-    ((elem m).integral W T)) atTop
+  tendsto_l2Integral : ∀ T, Tendsto (fun m ↦ (memLp m T).toLp ((elem m ● W) T)) atTop
     (𝓝 (hW.l2Integral T ((hH.memLp_predictableMeasure T).toLp (Function.uncurry H))))
 
 namespace SimpleHoldingApprox
@@ -88,32 +89,20 @@ namespace SimpleHoldingApprox
 variable {hW : IsFilteredPreBrownianReal ℱ W P} {hH : BrownianIntegrable ℱ P H}
   (h : SimpleHoldingApprox ℱ P W H hW hH)
 
-/-- Every canonical approximating grid starts at time zero. -/
-@[simp]
-theorem dates_zero (m : ℕ) : (h.elem m).dates 0 = 0 := by
-  simpa [(h.elem m).dates_of_le (Nat.zero_le _)] using h.grid_zero m
-
-/-- Every canonical approximating grid is strictly increasing on `Iic (h.elem m).n`. -/
-theorem strictMonoOn_dates (m : ℕ) : StrictMonoOn (h.elem m).dates (Iic (h.elem m).n) := by
-  intro i hi j hj hij
-  rw [(h.elem m).dates_of_le hi, (h.elem m).dates_of_le hj]
-  exact h.strictMono_grid m hij
-
-/-- The approximating simple holdings converge to `H` in square energy in probability on
+/-- The approximating simple processes converge to `H` in square energy in probability on
 `[0, T]`. -/
 theorem tendsto_energy (T : ℝ≥0) (ε : ℝ≥0∞) (hε : 0 < ε) :
-    Tendsto (fun m ↦ P {ω | ε ≤ ∫⁻ s,
-      ‖(h.elem m).toProcess s ω - H s ω‖ₑ ^ 2 ∂timeMeasure T})
+    Tendsto (fun m ↦ P {ω | ε ≤ ∫⁻ s, ‖h.elem m s ω - H s ω‖ₑ ^ 2 ∂timeMeasure T})
       atTop (𝓝 0) :=
   let := (hW.hasLaw_eval 0).isProbabilityMeasure
   IsStronglyPredictable.tendsto_measure_lintegral_enorm_sub_sq_of_tendsto_eLpNorm
     (fun m ↦ (h.elem m).isStronglyPredictable)
     (fun _ ↦ hH.isStronglyPredictable) (h.tendsto_holding T) hε
 
-/-- The elementary gains of the approximating simple holdings converge in probability at horizon `T`
-to `hW.l2Integral T`. -/
+/-- The elementary integrals of the approximating simple processes converge in probability at
+horizon `T` to `hW.l2Integral T`. -/
 theorem tendstoInMeasure_l2Integral (T : ℝ≥0) :
-    TendstoInMeasure P (fun m ↦ (h.elem m).integral W T) atTop
+    TendstoInMeasure P (fun m ↦ (h.elem m ● W) T) atTop
       (hW.l2Integral T ((hH.memLp_predictableMeasure T).toLp (Function.uncurry H))) :=
   (MeasureTheory.tendstoInMeasure_of_tendsto_Lp (h.tendsto_l2Integral T)).congr_left
     fun m ↦ (h.memLp m T).coeFn_toLp
@@ -122,7 +111,7 @@ theorem tendstoInMeasure_l2Integral (T : ℝ≥0) :
 approximating elementary integrals converge in `L²(P)` to `Z t`. -/
 theorem tendsto_eLpNorm_integral_sub {Z : ℝ≥0 → Ω → ℝ} {t : ℝ≥0}
     (hZeq : Z t =ᵐ[P] hW.l2Integral t ((hH.memLp_predictableMeasure t).toLp (Function.uncurry H))) :
-    Tendsto (fun m ↦ eLpNorm ((h.elem m).integral W t - Z t) 2 P) atTop (𝓝 0) := by
+    Tendsto (fun m ↦ eLpNorm ((h.elem m ● W) t - Z t) 2 P) atTop (𝓝 0) := by
   have hZmem : MemLp (Z t) 2 P := (Lp.memLp _).ae_eq hZeq.symm
   have hZlp : hZmem.toLp (Z t) =
       hW.l2Integral t ((hH.memLp_predictableMeasure t).toLp (Function.uncurry H)) :=
@@ -283,8 +272,8 @@ theorem l2Integral_simpleHolding (hW : IsFilteredPreBrownianReal ℱ W P)
       hg.toLp (Finance.simpleGains τ n a W T) :=
   Lp.ext ((hW.coeFn_l2Integral_simpleHolding hτ ha T hH).trans hg.coeFn_toLp.symm)
 
-/-- Every `BrownianIntegrable` integrand admits a `SimpleHoldingApprox` sequence of bounded
-elementary integrands on strictly increasing grids starting at zero whose elementary integrals are
+/-- Every `BrownianIntegrable` integrand admits a `SimpleHoldingApprox` sequence of real
+simple processes on strictly increasing grids starting at zero whose elementary integrals are
 martingales converging in `L²(P)` at every horizon to `hW.l2Integral T`. -/
 theorem exists_simpleHoldingApprox
     (hW : IsFilteredPreBrownianReal ℱ W P) (hH : BrownianIntegrable ℱ P H) :
@@ -294,24 +283,17 @@ theorem exists_simpleHoldingApprox
   have ha₂ (m j : ℕ) (hj : j < n m) : MemLp (a m j) 2 P :=
     MemLp.of_bound ((ha m j hj).mono (ℱ.le _)).aestronglyMeasurable (C m)
       (.of_forall (hb m j hj))
-  have hb' (m j : ℕ) (hj : j < n m) : ∃ B : ℝ, ∀ ω, |a m j ω| ≤ B :=
-    ⟨C m, fun ω ↦ by simpa [Real.norm_eq_abs] using hb m j hj ω⟩
-  let K (m : ℕ) : ElementaryIntegrand ℱ :=
-    ElementaryIntegrand.ofTotal (n m) (τ m) (a m) (hτ m).monotoneOn (ha m) (hb' m)
-  have hK_proc (m : ℕ) : (K m).toProcess = Finance.simpleHolding (τ m) (n m) (a m) :=
-    ElementaryIntegrand.toProcess_ofTotal (hτ m).monotoneOn (ha m) (hb' m)
-  have hK_int (m : ℕ) : (K m).integral W = Finance.simpleGains (τ m) (n m) (a m) W :=
-    ElementaryIntegrand.integral_ofTotal (hτ m).monotoneOn (ha m) (hb' m) W
-  refine ⟨⟨K,
-    fun m ↦ by rw [ElementaryIntegrand.grid_ofTotal, Fin.val_zero]; exact hτ₀ m,
-    fun m i j hij ↦ by
-      rw [ElementaryIntegrand.grid_ofTotal, ElementaryIntegrand.grid_ofTotal]
-      exact hτ m (Fin.is_le i |>.trans_eq (ElementaryIntegrand.n_ofTotal ..))
-        (Fin.is_le j |>.trans_eq (ElementaryIntegrand.n_ofTotal ..)) hij,
-    fun m ↦ (K m).martingale_integral hW.martingale,
-    fun m T ↦
-      (K m).memLp_integral (fun t ↦ hW.toIsPreBrownianReal.memLp_eval t ENNReal.ofNat_ne_top) T,
-    fun T ↦ by simp_rw [hK_proc]; exact herr T, fun T ↦ ?_⟩⟩
+  let V (m : ℕ) : SimpleProcess ℝ ℱ :=
+    SimpleProcess.ofGridSeq (τ m) (n m) (a m) (hτ m).monotoneOn (ha m) fun j hj ↦ ⟨C m, hb m j hj⟩
+  have hV_proc (m : ℕ) : ⇑(V m) = Finance.simpleHolding (τ m) (n m) (a m) :=
+    SimpleProcess.coe_ofGridSeq ..
+  have hV_int (m : ℕ) : (V m ● W) = Finance.simpleGains (τ m) (n m) (a m) W :=
+    SimpleProcess.integral_ofGridSeq ..
+  refine ⟨⟨V, fun m ↦ ⟨n m, τ m, a m, hτ m, ha m, _, hτ₀ m, rfl⟩,
+    fun m ↦ (V m).martingale_integral hW.martingale,
+    fun m T ↦ (V m).memLp_integral_apply fun t _ ↦
+      hW.toIsPreBrownianReal.memLp_eval t ENNReal.ofNat_ne_top,
+    fun T ↦ by simp_rw [hV_proc]; exact herr T, fun T ↦ ?_⟩⟩
   have hu : Tendsto (fun m ↦ (Finance.memLp_simpleHolding_predictableMeasure (ha m) (ha₂ m) T).toLp
       (Function.uncurry (Finance.simpleHolding (τ m) (n m) (a m)))) atTop
       (𝓝 ((hH.memLp_predictableMeasure T).toLp (Function.uncurry H))) := by
@@ -319,7 +301,8 @@ theorem exists_simpleHoldingApprox
       (fun m ↦ Finance.memLp_simpleHolding_predictableMeasure (ha m) (ha₂ m) T)
       _ (hH.memLp_predictableMeasure T)).mpr ((herr T).congr fun m ↦ ?_)
     rw [ℱ.eLpNorm_predictableMeasure P
-      ((Finance.isStronglyPredictable_simpleHolding (ha m)).sub hH.isStronglyPredictable) T 2]
+      (StronglyMeasurable.sub (Finance.isStronglyPredictable_simpleHolding (ha m))
+        hH.isStronglyPredictable) T 2]
     simp only [Function.uncurry_def, Pi.sub_def]
   refine (((hW.l2Integral T).continuous.tendsto _).comp hu).congr fun m ↦ ?_
   dsimp only [Function.comp_apply]
@@ -327,9 +310,7 @@ theorem exists_simpleHoldingApprox
     (Finance.memLp_simpleHolding_predictableMeasure (ha m) (ha₂ m) T)
     (hW.memLp_simpleGains (hτ m).monotoneOn (ha m) (ha₂ m) T)
   rw [hmem]
-  exact Lp.ext ((MemLp.coeFn_toLp _).trans
-    ((EventuallyEq.of_eq (congrArg (fun f ↦ f T) (hK_int m).symm)).trans
-      (MemLp.coeFn_toLp _).symm))
+  exact MemLp.toLp_congr _ _ (.of_eq (congrFun (hV_int m).symm T))
 
 end IsFilteredPreBrownianReal
 

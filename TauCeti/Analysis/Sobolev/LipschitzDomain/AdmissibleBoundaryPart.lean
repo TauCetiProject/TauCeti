@@ -664,7 +664,7 @@ theorem isAdmissibleBaseRegion_Ioi [Subsingleton E'] (c : ℝ) :
     (Ioi c).IsAdmissibleBaseRegion E' := by
   have : Unique E' := uniqueOfSubsingleton 0
   convert isAdmissibleBaseRegion_preimage_setOf_lt_fst
-    (LinearIsometryEquiv.withLpProdUnique 2 ℝ ℝ E').symm (LipschitzWith.const (α := E') c) using 1
+    (LinearIsometryEquiv.withLpProdUnique 2 ℝ ℝ E').symm (LipschitzWith.const (X := E') c) using 1
   ext s
   simp
 
@@ -675,7 +675,7 @@ theorem isAdmissibleBaseRegion_Iio [Subsingleton E'] (c : ℝ) :
   have : Unique E' := uniqueOfSubsingleton 0
   convert isAdmissibleBaseRegion_preimage_setOf_lt_fst
     ((LinearIsometryEquiv.neg ℝ).trans (LinearIsometryEquiv.withLpProdUnique 2 ℝ ℝ E').symm)
-    (LipschitzWith.const (α := E') (-c)) using 1
+    (LipschitzWith.const (X := E') (-c)) using 1
   ext s
   simp
 

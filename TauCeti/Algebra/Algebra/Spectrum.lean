@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Spectrum.Basic
+public import Mathlib.Algebra.Algebra.Spectrum.Quasispectrum
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
@@ -29,7 +31,12 @@ extending characters from dense homomorphic images of Banach algebras.
 
 Over a field, `1 + k a` is invertible exactly when `1 + k x` does not vanish on the spectrum of
 `a` (`spectrum.isUnit_one_add_smul_iff`): for `k ≠ 0` the spectrum of `1 + k a` is the image of
-that of `a` under `x ↦ 1 + k x`.
+that of `a` under `x ↦ 1 + k x`. In particular `1 + t b` is invertible for a nonnegative `b` and
+`t ≥ 0` over `ℝ` (`spectrum.isUnit_one_add_smul_of_nonneg`).
+
+Over a linearly ordered field, if nonnegative elements have nonnegative spectrum,
+`0 ≤ c` and `0 ≤ a (c - a)`, then the spectrum of `a` lies in `[0, c]`
+(`spectrum.subset_Icc_of_mul_algebraMap_sub_nonneg`).
 
 A scalar `z` lies outside the spectrum of `a` exactly when `z • 1 - a` is a unit
 (`spectrum.notMem_iff_isUnit_smul_one_sub`).
@@ -140,6 +147,27 @@ theorem isUnit_one_add_smul_iff {R A : Type*} [Field R] [Ring A] [Algebra R A] {
     simp only [smul_eq_mul]
   rw [← zero_notMem_iff R, hσ]
   simp
+
+/-- For a nonnegative `b` and `t ≥ 0`, the element `1 + t b` is invertible: `1 + t x` does not
+vanish on the spectrum of `b`. -/
+theorem isUnit_one_add_smul_of_nonneg {A : Type*} [Ring A] [PartialOrder A] [Algebra ℝ A]
+    [NonnegSpectrumClass ℝ A] {b : A} (hb : 0 ≤ b) {t : ℝ} (ht : 0 ≤ t) : IsUnit (1 + t • b) :=
+  isUnit_one_add_smul_iff.2 fun x hx ↦
+    (by have := spectrum_nonneg_of_nonneg hb hx; positivity : (0 : ℝ) < 1 + t * x).ne'
+
+open Polynomial in
+/-- If nonnegative elements have nonnegative spectrum and `0 ≤ c`, then positivity of
+`a (c - a)` confines the spectrum of `a` to `[0, c]`. -/
+theorem subset_Icc_of_mul_algebraMap_sub_nonneg {𝕜 A : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [Ring A] [PartialOrder A] [Algebra 𝕜 A] [NonnegSpectrumClass 𝕜 A]
+    {a : A} {c : 𝕜} (hc : 0 ≤ c) (h : 0 ≤ a * (algebraMap 𝕜 A c - a)) :
+    spectrum 𝕜 a ⊆ Set.Icc 0 c := by
+  intro x hx
+  have hx' := subset_polynomial_aeval a (X * (C c - X)) ⟨x, hx, rfl⟩
+  simp only [eval_mul, eval_X, eval_sub, eval_C, aeval_mul, aeval_X, map_sub, aeval_C] at hx'
+  apply (sub_mul_sub_nonpos_iff x hc).mp
+  rw [sub_zero, ← neg_sub c, mul_neg, neg_nonpos]
+  exact spectrum_nonneg_of_nonneg h hx'
 
 /-- An element of a finite-dimensional algebra over a field has finite spectrum. -/
 theorem finite_of_finiteDimensional {𝕜 A : Type*} [Field 𝕜] [Ring A] [Algebra 𝕜 A]

@@ -39,6 +39,16 @@ predicate.
 * `TauCeti.CMType.exists_hasWeightTamePart`: existence of an automorphic character of given
   weight and tame part.
 * `TauCeti.CMType.HasWeightTamePart.mul`: weights add and tame parts multiply (also `pow`, `zpow`).
+* `TauCeti.CMType.HasWeightTamePart.extendTamePart`: a tame part on `Q` is also one on any finite
+  `S ⊇ Q`, with the trivial character at the places of `S` outside `Q`.
+  `TauCeti.CMType.extendTamePart_mul` and its siblings: the extension commutes with `1`, products,
+  inverses and powers.
+* `TauCeti.CMType.HasWeightTamePart.mul_union`: characters with tame parts on `Q` and `Q'` have a
+  product with a tame part on `Q ∪ Q'`, nontrivial at every place if `Q` and `Q'` are disjoint and
+  both tame parts are nontrivial at every place (`TauCeti.CMType.extendTamePart_mul_ne_one`).
+* `TauCeti.CMType.HasWeightTamePart.apply_eq_one_of_integralUnitsReduction_eq_one`: a character
+  with a weight and a tame part on `Q` is trivial at every norm-one idele with infinite part `1`
+  whose finite part is an everywhere-integral finite idele reducing to `1` at the places of `Q`.
 
 ## References
 
@@ -46,9 +56,18 @@ predicate.
   `New.AutChar.exists_hasWeight_of_prod_eq_one` in `src/Lib/ClassField/HeckeCharacter/Basic.lean`
   of [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis)
   at `bc0e48a9c6` (Apache 2.0), which descends from lsernau/grh-lean.
+* `TauCeti.CMType.HasWeightTamePart.mul_union` and `TauCeti.CMType.extendTamePart_mul_ne_one` are
+  adapted from `New.Data.isTameFor_of_hasWeight` in
+  `src/New/OneLift/ComparisonOperator/ExchangeData.lean` of leanprover-community/riemann-hypothesis
+  at `bc0e48a9c6`, where tame parts are families over all finite places.
 * `TauCeti.CMType.HasWeightTamePart.zpow` has the statement of `New.AutChar.HasWeight.zpow` in
   `grh/src/Lib/ClassField/HeckeCharacter/Basic.lean` of
   [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at `72fead1`; the proof is independent.
+* `TauCeti.CMType.HasWeightTamePart.apply_eq_one_of_integralUnitsReduction_eq_one` is adapted
+  from the unramifiedness step of `New.Exchange.lineFinFactor_mul_finPart` in
+  `src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of
+  [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis)
+  at `bc0e48a9c6` (Apache 2.0), which descends from lsernau/grh-lean.
 * A. Raghuram, *Notes on the Arithmetic of Hecke L-Functions*, arXiv:2207.03399, §4.
 -/
 
@@ -126,7 +145,7 @@ theorem HasWeightTamePart.mul {χ χ' : U →ₜ* Circle} (h : Φ.HasWeightTameP
   intro x hx
   rw [mul_apply, h x hx, h' x hx, normOneWeightCharacter_add,
     mul_apply]
-  simp only [Pi.mul_apply, MonoidHom.mul_apply, Finset.prod_mul_distrib]
+  simp only [Pi.mul_apply, mul_apply, Finset.prod_mul_distrib]
   exact mul_mul_mul_comm _ _ _ _
 
 /-- The inverse of a character of weight `e` and tame part `ψ` has weight `-e` and tame part
@@ -136,7 +155,7 @@ theorem HasWeightTamePart.inv {χ : U →ₜ* Circle} (h : Φ.HasWeightTamePart 
   intro x hx
   rw [inv_apply, h x hx, normOneWeightCharacter_neg,
     inv_apply]
-  simp only [Pi.inv_apply, MonoidHom.inv_apply, Finset.prod_inv_distrib, mul_inv]
+  simp only [Pi.inv_apply, inv_apply, Finset.prod_inv_distrib, mul_inv]
 
 /-- The `n`-th power of a character of weight `e` and tame part `ψ` has weight `n • e` and tame
 part `ψ ^ n`. -/
@@ -153,6 +172,102 @@ theorem HasWeightTamePart.zpow {χ : U →ₜ* Circle} (h : Φ.HasWeightTamePart
   cases n with
   | ofNat n => simpa only [Int.ofNat_eq_natCast, natCast_zsmul, zpow_natCast] using h.pow n
   | negSucc n => simpa only [negSucc_zsmul, zpow_negSucc] using (h.pow (n + 1)).inv
+
+open scoped Classical in
+/-- A tame part `ψ` on `Q`, extended to a finite set `S` of places by the trivial character at the
+places of `S` outside `Q`: the restriction to `S` of `Function.updateFinset 1 Q ψ`. -/
+noncomputable def extendTamePart {S : Finset (HeightOneSpectrum (𝓞 E))}
+    (ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle) :
+    (v : S) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle :=
+  Finset.restrict (π := fun v : HeightOneSpectrum (𝓞 E) ↦
+    (IsLocalRing.ResidueField (v.adicCompletionIntegers E))ˣ →* Circle) S
+    (Function.updateFinset 1 Q ψ)
+
+omit [IsCMField E] in
+/-- At a place of `Q` the extended tame part is `ψ`. -/
+@[simp] theorem extendTamePart_of_mem {S : Finset (HeightOneSpectrum (𝓞 E))} (v : S)
+    (hv : v.val ∈ Q) : extendTamePart (S := S) ψ v = ψ ⟨v.val, hv⟩ := by
+  simp [extendTamePart, Function.updateFinset, hv]
+
+omit [IsCMField E] in
+/-- Off `Q` the extended tame part is trivial. -/
+@[simp] theorem extendTamePart_of_notMem {S : Finset (HeightOneSpectrum (𝓞 E))} (v : S)
+    (hv : v.val ∉ Q) : extendTamePart (S := S) ψ v = 1 := by
+  simp [extendTamePart, Function.updateFinset, hv]
+
+omit [IsCMField E] in
+/-- The extension of the trivial tame part is trivial. -/
+@[simp] theorem extendTamePart_one {S : Finset (HeightOneSpectrum (𝓞 E))} :
+    extendTamePart (Q := Q) (S := S) 1 = 1 := by
+  funext v
+  by_cases hv : v.val ∈ Q <;> simp [hv]
+
+omit [IsCMField E] in
+/-- The extension of a product of tame parts is the product of the extensions. -/
+@[simp] theorem extendTamePart_mul {S : Finset (HeightOneSpectrum (𝓞 E))} :
+    extendTamePart (S := S) (ψ * ψ') = extendTamePart (S := S) ψ * extendTamePart (S := S) ψ' := by
+  funext v
+  by_cases hv : v.val ∈ Q <;> simp [hv]
+
+omit [IsCMField E] in
+/-- The extension of the inverse of a tame part is the inverse of the extension. -/
+@[simp] theorem extendTamePart_inv {S : Finset (HeightOneSpectrum (𝓞 E))} :
+    extendTamePart (S := S) ψ⁻¹ = (extendTamePart (S := S) ψ)⁻¹ := by
+  funext v
+  by_cases hv : v.val ∈ Q <;> simp [hv]
+
+omit [IsCMField E] in
+/-- The extension of a power of a tame part is the power of the extension. -/
+@[simp] theorem extendTamePart_pow {S : Finset (HeightOneSpectrum (𝓞 E))} (n : ℕ) :
+    extendTamePart (S := S) (ψ ^ n) = extendTamePart (S := S) ψ ^ n := by
+  funext v
+  by_cases hv : v.val ∈ Q <;> simp [hv]
+
+omit [IsCMField E] in
+/-- The extension of an integer power of a tame part is the power of the extension. -/
+@[simp] theorem extendTamePart_zpow {S : Finset (HeightOneSpectrum (𝓞 E))} (n : ℤ) :
+    extendTamePart (S := S) (ψ ^ n) = extendTamePart (S := S) ψ ^ n := by
+  funext v
+  by_cases hv : v.val ∈ Q <;> simp [hv]
+
+/-- A character with tame part `ψ` on `Q` has, on any finite set `S ⊇ Q` of places, the tame part
+`ψ` extended by the trivial character. -/
+theorem HasWeightTamePart.extendTamePart {χ : U →ₜ* Circle} (h : Φ.HasWeightTamePart e ψ χ)
+    {S : Finset (HeightOneSpectrum (𝓞 E))} (hQS : Q ⊆ S) :
+    Φ.HasWeightTamePart e (CMType.extendTamePart (S := S) ψ) χ := by
+  refine hasWeightTamePart_iff.2 fun x hx ↦ ?_
+  rw [h.apply x hx]
+  congr 1
+  -- the product over `S` is supported on the image of `Q`, where the factors are those of `ψ`
+  refine Fintype.prod_of_injective (fun v : Q ↦ (⟨v.val, hQS v.property⟩ : S))
+    (fun v w hvw ↦ Subtype.ext (Subtype.mk.inj hvw)) _ _ (fun v hv ↦ ?_) fun v ↦ ?_
+  · have hvQ : v.val ∉ Q := fun hvQ ↦ hv ⟨⟨v.val, hvQ⟩, Subtype.ext rfl⟩
+    simp [hvQ]
+  · simp [v.property]
+
+open scoped Classical in
+/-- The product of characters of weights `e`, `e'` with tame parts `ψ` on `Q` and `ψ'` on `Q'`
+has weight `e + e'` and, on `Q ∪ Q'`, the product of the extended tame parts. -/
+theorem HasWeightTamePart.mul_union {Q' : Finset (HeightOneSpectrum (𝓞 E))}
+    {ψ' : (v : Q') → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+    {χ χ' : U →ₜ* Circle} (h : Φ.HasWeightTamePart e ψ χ) (h' : Φ.HasWeightTamePart e' ψ' χ') :
+    Φ.HasWeightTamePart (e + e')
+      (CMType.extendTamePart (S := Q ∪ Q') ψ * CMType.extendTamePart ψ') (χ * χ') :=
+  (h.extendTamePart Finset.subset_union_left).mul (h'.extendTamePart Finset.subset_union_right)
+
+omit [IsCMField E] in
+open scoped Classical in
+/-- If `Q` and `Q'` are disjoint and the tame parts `ψ` on `Q` and `ψ'` on `Q'` are nontrivial at
+every place, then the product of their extensions to `Q ∪ Q'` is nontrivial at every place. -/
+theorem extendTamePart_mul_ne_one {Q' : Finset (HeightOneSpectrum (𝓞 E))}
+    {ψ' : (v : Q') → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+    (hQQ' : Disjoint Q Q') (hψ : ∀ v, ψ v ≠ 1) (hψ' : ∀ v, ψ' v ≠ 1) (v : (Q ∪ Q' : Finset _)) :
+    (extendTamePart (S := Q ∪ Q') ψ * extendTamePart (S := Q ∪ Q') ψ') v ≠ 1 := by
+  rcases Finset.mem_union.1 v.property with hv | hv
+  · have hv' : v.val ∉ Q' := Finset.disjoint_left.1 hQQ' hv
+    simpa [hv, hv'] using hψ ⟨v.val, hv⟩
+  · have hv' : v.val ∉ Q := Finset.disjoint_right.1 hQQ' hv
+    simpa [hv, hv'] using hψ' ⟨v.val, hv⟩
 
 /-- **Existence of a character of given weight and tame part.** Suppose that
 `∏_w Φ_w(u)^{e(w)} · ∏_{v ∈ Q} ψ_v(u mod v) = 1` for every integer `u` of `E` with `u ū = 1`,
@@ -206,5 +321,35 @@ theorem exists_hasWeightTamePart (Φ : CMType E) (e : InfinitePlace E → ℤ)
   -- On `H` the extension is `χ₀`; `χ.domRestrict H` and `g` evaluate definitionally to `χ x`
   -- and to the finite idele of `x`.
   exact (DFunLike.congr_fun hχH ⟨x, hx⟩).trans (hχ₀ ⟨x, hx⟩)
+
+end TauCeti.CMType
+
+namespace TauCeti.CMType
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Q : Finset (HeightOneSpectrum (𝓞 E))}
+  {Φ : CMType E} {e : InfinitePlace E → ℤ}
+  {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+
+/-- A character `χ` with a weight and a tame part on `Q` is trivial at every norm-one idele `x`
+with infinite part `1` whose finite part is an everywhere-integral finite idele `a` reducing to `1`
+at every place of `Q`. -/
+theorem HasWeightTamePart.apply_eq_one_of_integralUnitsReduction_eq_one
+    {χ : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle}
+    (h : Φ.HasWeightTamePart e ψ χ) (x : normOneIdeles (maximalRealSubfield E) E)
+    (a : integralUnits (𝓞 E) E)
+    (hx : (x : IdeleGroup (𝓞 E) E) = IdeleGroup.ofFiniteIdele (𝓞 E) E a)
+    (hred : ∀ v ∈ Q, v.integralUnitsReduction a = 1) : χ x = 1 := by
+  have hfin : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ integralUnits (𝓞 E) E := by
+    rw [hx, IdeleGroup.toFiniteIdele_ofFiniteIdele]
+    exact a.property
+  have ha : (⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hfin⟩ : integralUnits (𝓞 E) E) = a :=
+    Subtype.ext (by simp only [hx, IdeleGroup.toFiniteIdele_ofFiniteIdele])
+  rw [h.apply_of_integralUnitsReduction_eq_one x hfin fun v ↦ by rw [ha]; exact hred v v.property,
+    normOneWeightCharacter_def, normOneWeightCharacter_apply]
+  refine Finset.prod_eq_one fun w _ ↦ ?_
+  have hw : InfinitePlace.normOneCircleCoord w x = 1 := Circle.ext (by
+    rw [InfinitePlace.coe_normOneCircleCoord, hx, InfinitePlace.ideleInfiniteCoord_ofFiniteIdele]
+    simp)
+  rw [hw, one_zpow]
 
 end TauCeti.CMType

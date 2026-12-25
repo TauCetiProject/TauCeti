@@ -155,6 +155,30 @@ theorem strictAt_localization : (𝓕.strictAt T).localization = 𝓕.localizati
   withLocalConditions_localization _ _
 
 omit [IsTopologicalAddGroup M] [ContinuousSMul G M] in
+/-- Relaxing the local conditions leaves the group homomorphisms unchanged. -/
+@[simp]
+theorem relaxedAt_groupHom : (𝓕.relaxedAt T).groupHom = 𝓕.groupHom :=
+  (rfl)
+
+omit [IsTopologicalAddGroup M] [ContinuousSMul G M] in
+/-- Relaxing the local conditions leaves the coefficient homomorphisms unchanged. -/
+@[simp]
+theorem relaxedAt_coeffHom : (𝓕.relaxedAt T).coeffHom = 𝓕.coeffHom :=
+  (rfl)
+
+omit [IsTopologicalAddGroup M] [ContinuousSMul G M] in
+/-- Tightening the local conditions leaves the group homomorphisms unchanged. -/
+@[simp]
+theorem strictAt_groupHom : (𝓕.strictAt T).groupHom = 𝓕.groupHom :=
+  (rfl)
+
+omit [IsTopologicalAddGroup M] [ContinuousSMul G M] in
+/-- Tightening the local conditions leaves the coefficient homomorphisms unchanged. -/
+@[simp]
+theorem strictAt_coeffHom : (𝓕.strictAt T).coeffHom = 𝓕.coeffHom :=
+  (rfl)
+
+omit [IsTopologicalAddGroup M] [ContinuousSMul G M] in
 /-- At an index of `T`, the relaxed local condition is everything. -/
 @[simp]
 theorem relaxedAt_localCondition_of_mem {i : ι} (hi : i ∈ T) :

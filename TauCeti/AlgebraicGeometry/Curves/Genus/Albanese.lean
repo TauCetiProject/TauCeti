@@ -7,22 +7,22 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Albanese
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Represented
+public import TauCeti.AlgebraicGeometry.BaseChangeSection
 import Mathlib.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.AlgebraicGeometry.AbelianVariety.RationalCurves
+import TauCeti.AlgebraicGeometry.Curves.Cohomology.Disconnected.Basic
 import TauCeti.AlgebraicGeometry.Curves.Genus.Zero
 import TauCeti.AlgebraicGeometry.Descent.Morphism
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
-# The Abel–Jacobi morphism of a curve of genus zero
+# Maps from genus-zero curves to abelian varieties
 
 Every morphism from a smooth proper geometrically integral genus-zero curve over a field
 to an abelian variety is constant. A finite separable extension splits the curve as a
 projective line, and flat descent carries the resulting factorization back to the ground field.
 The unique map from a pointed curve of genus zero to the trivial abelian variety has
-the Albanese property. When the trivial abelian variety represents the degree-zero
-Picard fppf sheaf, this gives the Albanese property of the Abel–Jacobi morphism.
+the Albanese property.
 -/
 
 public section
@@ -38,6 +38,10 @@ universe u
 variable {k : Type u} [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))]
   [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
   [GeometricallyIntegral (X ↘ Spec (.of k))]
+
+local instance :
+    FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) :=
+  Scheme.Modules.finiteDimensional_cohomology_of_smooth (InvertibleSheaf.trivial X).obj 1
 
 /-- Every morphism from a smooth proper geometrically integral curve of genus zero to an
 abelian variety factors through a unique point of the abelian variety over the ground field. -/
@@ -90,18 +94,5 @@ theorem isAlbanese_one_of_genus_eq_zero
   intro A f hf
   obtain ⟨c, hc, _⟩ := X.existsUnique_constant_of_genus_eq_zero hg A f
   exact AbelianVariety.eq_one_of_toUnit_comp_eq hf c hc
-
-/-- For a pointed smooth proper geometrically integral curve of genus zero, the Abel–Jacobi
-morphism has the Albanese property if the trivial abelian variety represents its degree-zero
-Picard fppf sheaf. -/
-theorem isAlbanese_abelJacobi_of_genus_eq_zero
-    (hg : X.genus k = 0) {x₀ : Spec (.of k) ⟶ X} (hx₀ : x₀ ≫ (X ↘ Spec (.of k)) = 𝟙 _)
-    (hPic : ((relativePicardDegreeZeroFppfSheaf (X ↘ Spec (.of k))).obj ⋙
-      CategoryTheory.forget AddCommGrpCat).RepresentableBy (AbelianVariety.trivial k).toOver) :
-    AbelianVariety.IsAlbanese (basePoint hx₀ (𝟙_ (Over (Spec (.of k)))))
-      (abelJacobi (X ↘ Spec (.of k)) hx₀ hPic) := by
-  rw [(AbelianVariety.isTerminalTrivialToOver k).hom_ext
-    (abelJacobi (X ↘ Spec (.of k)) hx₀ hPic) 1]
-  exact X.isAlbanese_one_of_genus_eq_zero hg hx₀
 
 end AlgebraicGeometry.Scheme

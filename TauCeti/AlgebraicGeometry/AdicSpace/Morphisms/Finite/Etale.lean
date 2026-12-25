@@ -9,10 +9,9 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Affinoid.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Finite.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyTate
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.FiniteAlgebra
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Finite.QuasiFinite
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Emptiness
 import TauCeti.RingTheory.Huber.ModuleTopology.FiniteEtale
-import TauCeti.RingTheory.Huber.ModuleTopology.NaturallyComplete
 
 /-!
 # Finite étale morphisms of adic spaces
@@ -35,10 +34,8 @@ A finite étale morphism of Huber pairs over a complete Hausdorff Tate ring is f
 (`TauCeti.Huber.Pair.Hom.IsFiniteEtale.isFinite`), so finite étale morphisms of adic spaces are
 finite in Huber's sense (`TauCeti.AdicSpace.IsFinite`), hence quasi-compact
 (`TauCeti.AdicSpace.IsFinite.quasiCompact`) and of weakly finite type
-(`TauCeti.AdicSpace.IsFinite.isWeaklyFiniteType`). The fibres of `Spa(B, B⁺) → Spa(A, A⁺)` have
-at most as many points as the local rank of `B`
-(`TauCeti.Huber.Pair.Hom.IsFiniteEtale.finite_fibre`), so finite étale morphisms have finite
-fibres.
+(`TauCeti.AdicSpace.IsFinite.isWeaklyFiniteType`). Finite morphisms are quasi-finite
+(`TauCeti.AdicSpace.IsFinite.quasiFinite`), so finite étale morphisms have finite fibres.
 
 ## Main definitions
 
@@ -54,6 +51,8 @@ fibres.
   by a finite étale morphism of complete Hausdorff Huber pairs over a Tate ring, both of whose
   spectra are adic spaces, is finite étale.
 * `TauCeti.AdicSpace.IsFiniteEtale.exists_ofPair_chart`: local refinement to `ofPair` charts.
+* `TauCeti.AdicSpace.IsFiniteEtale.OfPairChart.exists_isPullback`: a chart is a base-change square
+  of `f` along an open immersion through the given point.
 * `TauCeti.AdicSpace.IsFiniteEtale.isFinite`: finite étale morphisms are finite.
 * `TauCeti.AdicSpace.IsFiniteEtale.finite_preimage_singleton`: finite étale morphisms have finite
   fibres.
@@ -63,6 +62,8 @@ fibres.
   noetherian analyticity properties.
 * `TauCeti.AdicSpace.IsFiniteEtale.of_iSup_eq_top`: being finite étale descends along open covers
   of the target.
+* `TauCeti.AdicSpace.IsFiniteEtale.of_forall_exists_isPullback`: being finite étale can be tested
+  after base change to open immersions covering the target.
 * `TauCeti.AdicSpace.IsFiniteEtale.respectsIso`: being finite étale is invariant under isomorphisms
   of the source and of the target.
 * `TauCeti.AdicSpace.isFiniteEtale_id`, `TauCeti.AdicSpace.isFiniteEtale_id_iff`,
@@ -78,10 +79,10 @@ fibres.
 
 `IsFiniteEtale` is the target-local property `TauCeti.AdicSpace.targetLocally` attached to the
 finite étale morphisms of Huber pairs `(A, A⁺) → (B, B⁺)` with `A` a Tate ring, the same shape as
-`TauCeti.AdicSpace.IsFinite` (`Morphisms/Finite/Basic.lean`). Descent along open covers, the
-affinoid case, isomorphism invariance and the identity are specializations of the general results
-for `targetLocally`, and `IsFiniteEtale.isFinite` is its monotonicity in the property of Huber
-pairs.
+`TauCeti.AdicSpace.IsFinite` (`Morphisms/Finite/Basic.lean`). Descent along open covers, the test
+after base change along open immersions, the affinoid case, isomorphism invariance and the identity
+are specializations of the general results for `targetLocally`, and `IsFiniteEtale.isFinite` is its
+monotonicity in the property of Huber pairs.
 
 ## References
 
@@ -169,6 +170,15 @@ theorem IsFiniteEtale.of_iSup_eq_top {f : X ⟶ Y} {ι : Type*} (V : ι → Open
       (ObjectProperty.homMk (f.hom.restrictPreimage (V i)))) :
     IsFiniteEtale f :=
   targetLocally_of_iSup_eq_top V hV hf
+
+/-- **Being finite étale can be tested after base change to an open cover of the target.** If every
+point of `Y` lies in the image of an open immersion along which the base change of `q : X ⟶ Y` is
+finite étale, then `q` is finite étale. -/
+theorem IsFiniteEtale.of_forall_exists_isPullback {q : X ⟶ Y}
+    (h : ∀ y : Y.obj, ∃ (V W : AdicSpace.{u}) (j : W ⟶ X) (q₀ : W ⟶ V) (i : V ⟶ Y),
+      PreAdicSpace.IsOpenImmersion i.hom ∧ y ∈ Set.range i.hom.base ∧ IsPullback j q₀ q i ∧
+        IsFiniteEtale q₀) : IsFiniteEtale q :=
+  targetLocally_of_forall_exists_isPullback h
 
 /-! ### Affinoid morphisms, identities and isomorphisms -/
 
@@ -397,6 +407,31 @@ theorem IsFiniteEtale.OfPairChart.targetHomeomorph_restrictPreimage
       (ht.trans (hpt.trans (congrArg _ hs.symm)))).trans
     (ofPairHomeomorph_comapOfPair_apply _ _ _ _)
 
+/-- **A finite étale chart is a base-change square**: the morphism `Spa(φ)` modelling `f` over the
+neighbourhood `c.V` is the base change of `f` along an open immersion through the given point. -/
+theorem IsFiniteEtale.OfPairChart.exists_isPullback {f : X ⟶ Y} {y : Y.obj}
+    (c : IsFiniteEtale.OfPairChart f y) :
+    ∃ (j : ofPair c.data.sourcePair c.data.isSheafySource ⟶ X)
+      (i : ofPair c.data.targetPair c.data.isSheafyTarget ⟶ Y),
+      PreAdicSpace.IsOpenImmersion i.hom ∧ y ∈ Set.range i.hom.base ∧
+        IsPullback j (comapOfPair c.data.isSheafyTarget c.data.isSheafySource c.data.pairHom)
+          f i := by
+  let eS : ofPair c.data.sourcePair c.data.isSheafySource ≅
+      X.restrict ((Opens.map f.hom.base).obj c.V) :=
+    (ObjectProperty.isoMk PreAdicSpace.isAdic c.sourceIso).symm
+  let eT : ofPair c.data.targetPair c.data.isSheafyTarget ≅ Y.restrict c.V :=
+    (ObjectProperty.isoMk PreAdicSpace.isAdic c.targetIso).symm
+  have hrange : Set.range (eT.hom ≫ Y.ofRestrict c.V).hom.base = c.V :=
+    range_comp_ofRestrict_of_isIso eT.hom
+  have hrange' : Set.range (eS.hom ≫ X.ofRestrict _).hom.base = f.hom.base ⁻¹' c.V := by
+    rw [range_comp_ofRestrict_of_isIso, Opens.map_coe]
+  refine ⟨eS.hom ≫ X.ofRestrict _, eT.hom ≫ Y.ofRestrict c.V, inferInstance,
+    hrange.symm ▸ c.mem, (isPullback_of_isOpenImmersion _ _ _ _ ?_ ?_).flip⟩
+  · ext1
+    simp only [ObjectProperty.FullSubcategory.comp_hom, ofRestrict_hom, Category.assoc, eS, eT]
+    simp [c.fac]
+  · rw [hrange, hrange']
+
 /-- **`Spa(φ)` is finite étale for a finite étale morphism of sheafy Huber pairs** over a complete
 Hausdorff Tate ring (`AdicSpace.comapOfPair`). -/
 theorem isFiniteEtale_comapOfPair {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
@@ -405,16 +440,10 @@ theorem isFiniteEtale_comapOfPair {A : Type u} [CommRing A] [UniformSpace A] [Is
     (hS : IsSheafyForEveryPresentation S.plus) (hT : IsSheafyForEveryPresentation T.plus)
     (φ : Pair.Hom S T) (hφ : φ.IsFiniteEtale) :
     IsFiniteEtale (AdicSpace.comapOfPair hS hT φ) := by
-  let _ : Algebra A B := φ.toRingHom.toAlgebra
-  have _ : Module.Finite A B := hφ.finite
-  have _ : Algebra.Etale A B := hφ.etale
-  have _ : IsModuleTopology A B := hφ.isModuleTopology
-  have _ : Module.FinitePresentation A B := .of_finite_of_finitePresentation A B
-  have _ : Module.Projective A B := Module.Flat.projective_of_finitePresentation
   let _ : UniformSpace B := IsTopologicalAddGroup.rightUniformSpace B
   have _ : IsUniformAddGroup B := isUniformAddGroup_of_addCommGroup
-  obtain ⟨_, _⟩ := isNaturallyComplete_iff.mp (IsNaturallyComplete.of_projective (A := A) (M := B))
   have _ : T2Space A := inferInstance
+  obtain ⟨_, _⟩ := hφ.completeSpace_and_t2Space
   obtain ⟨P, hP, _⟩ := hS.exists_compatible_isSheaf
   obtain ⟨P', hP', _⟩ := hT.exists_compatible_isSheaf
   rw [comapOfPair_iff_comapOfPresentation (fun _ _ f ↦ IsFiniteEtale f) hS hT P hP P' hP' φ,
@@ -425,21 +454,11 @@ theorem isFiniteEtale_comapOfPair {A : Type u} [CommRing A] [UniformSpace A] [Is
 
 /-! ### Finite fibres, empty sources, locally noetherian ascent, and clopen image -/
 
-/-- **The fibres of a finite étale morphism are finite.** Over a chart neighbourhood supplied by
-`IsFiniteEtale.exists_ofPair_chart`, the restricted map agrees under chart homeomorphisms with
-`Pair.Hom.spaComap`, whose fibres are finite
-(`TauCeti.Huber.Pair.Hom.IsFiniteEtale.finite_fibre`). -/
+/-- **The fibres of a finite étale morphism are finite**, since it is finite, hence quasi-finite
+(`TauCeti.AdicSpace.IsFinite.quasiFinite`). -/
 theorem IsFiniteEtale.finite_preimage_singleton {f : X ⟶ Y} (hf : IsFiniteEtale f) (y : Y.obj) :
-    (f.hom.base ⁻¹' {y}).Finite := by
-  obtain ⟨c⟩ := hf.exists_ofPair_chart y
-  have hfin : (c.data.pairHom.spaComap ⁻¹' {c.targetHomeomorph ⟨y, c.mem⟩}).Finite :=
-    (c.data.isFiniteEtale.finite_fibre _).1
-  refine (hfin.image fun w ↦ (c.sourceHomeomorph.symm w).val).subset fun x hx ↦ ?_
-  have hxV : f.hom.base x ∈ c.V := (Set.mem_singleton_iff.mp hx).symm ▸ c.mem
-  refine ⟨c.sourceHomeomorph ⟨x, hxV⟩, ?_,
-    congrArg Subtype.val (c.sourceHomeomorph.symm_apply_apply _)⟩
-  exact (c.targetHomeomorph_restrictPreimage ⟨x, hxV⟩).symm.trans
-    (congrArg c.targetHomeomorph (Subtype.ext hx))
+    (f.hom.base ⁻¹' {y}).Finite :=
+  hf.isFinite.quasiFinite.finite_preimage_singleton y
 
 private theorem isFiniteEtale_of_isEmpty_of_isTateAffinoid (f : X ⟶ Y) [IsEmpty X.obj]
     (hY : isTateAffinoid Y.obj) : IsFiniteEtale f := by

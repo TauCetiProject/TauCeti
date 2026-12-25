@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.Probability.RandomSums.Norm
 
 /-!
 # Moment multipliers for random sums
@@ -29,8 +30,9 @@ finite index type. Larger multipliers are admissible as well (`TauCeti.MomentBou
 A nonzero normed space contains an isometric copy of the scalar field, so its admissible
 multipliers are admissible for scalar-valued sums, in which the fixed vectors are replaced by
 scalars and the coefficient measure stays `ν` (`TauCeti.MomentBound.scalar`). For inner-product
-spaces the converse holds as well, see
-`TauCeti.Probability.RandomSums.MomentBound.InnerProduct`.
+spaces the converse holds as well, see `TauCeti.Probability.RandomSums.MomentBound.InnerProduct`.
+In particular an admissible multiplier bounds the moment ratio `‖z‖_q / ‖z‖_p` of a single
+coefficient `z` with law `ν` (`TauCeti.MomentBound.eLpNorm_id_le`).
 
 ## References
 
@@ -78,6 +80,24 @@ theorem MomentBound.mono {E : Type*} [SeminormedAddCommGroup E] [NormedSpace �
 
 variable [BorelSpace 𝕜]
 
+/-- A moment multiplier on the separation quotient is admissible on the original seminormed
+space, since the quotient map preserves the seminorm of every finite random sum. -/
+theorem MomentBound.of_separationQuotient {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {q p : ℝ≥0∞} {K : ℝ≥0}
+    (h : MomentBound ν (SeparationQuotient E) q p K) : MomentBound ν E q p K := by
+  refine momentBound_iff.2 fun n x ↦ ?_
+  have heq (r : ℝ≥0∞) : eLpNorm (fun z : Fin n → 𝕜 ↦ ∑ i, z i • x i) r (Measure.pi fun _ ↦ ν) =
+      eLpNorm (fun z : Fin n → 𝕜 ↦ ∑ i, z i • SeparationQuotient.mk (x i)) r
+        (Measure.pi fun _ ↦ ν) := by
+    refine eLpNorm_congr_eNorm_ae ?_ ?_ (ae_of_all _ fun z ↦ ?_)
+    · exact Continuous.aestronglyMeasurable (by fun_prop)
+    · exact Continuous.aestronglyMeasurable (by fun_prop)
+    have hz : SeparationQuotient.mk (∑ i, z i • x i) = ∑ i, z i • SeparationQuotient.mk (x i) :=
+      (map_sum (SeparationQuotient.mkCLM 𝕜 E) (fun i ↦ z i • x i) Finset.univ).trans (by simp)
+    rw [← hz, ← ofReal_norm, ← ofReal_norm, SeparationQuotient.norm_mk]
+  rw [heq, heq]
+  exact momentBound_iff.1 h n _
+
 /-- A moment multiplier applies to families indexed by any finite type. -/
 theorem MomentBound.eLpNorm_sum_smul_le [SigmaFinite ν] {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace 𝕜 E] {q p : ℝ≥0∞} {K : ℝ≥0} (h : MomentBound ν E q p K) {ι : Type*}
@@ -119,5 +139,16 @@ theorem MomentBound.scalar {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 
         simp_rw [smul_smul, ← Finset.sum_smul, norm_smul, hu, mul_one, smul_eq_mul])
   rw [heq, heq]
   exact h n fun i ↦ c i • u
+
+/-- A moment multiplier admissible on a nonzero normed space bounds the moment ratio of a single
+coefficient: if `z` has law `ν`, then `‖z‖_q ≤ K * ‖z‖_p`. This is the test with one coefficient
+and one unit vector. -/
+theorem MomentBound.eLpNorm_id_le {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [Nontrivial E] {q p : ℝ≥0∞} {K : ℝ≥0} (h : MomentBound ν E q p K) :
+    eLpNorm (id : 𝕜 → 𝕜) q ν ≤ K * eLpNorm (id : 𝕜 → 𝕜) p ν := by
+  have h₁ := h.scalar 1 fun _ ↦ 1
+  rw [← Measure.lawNorm_def, ← Measure.lawNorm_def, Measure.lawNorm_of_subsingleton 0,
+    Measure.lawNorm_of_subsingleton 0] at h₁
+  simpa using h₁
 
 end TauCeti

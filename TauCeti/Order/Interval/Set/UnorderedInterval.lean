@@ -13,7 +13,8 @@ public import Mathlib.Order.Interval.Set.Disjoint
 
 In a linear order, a point lies in the open unordered interval `Set.uIoo a b` exactly when it
 lies strictly between `a` and `b` in one of the two orders of the endpoints. This is the
-open-interval form of Mathlib's `Set.mem_uIcc`. A function that maps the unordered interval
+open-interval form of Mathlib's `Set.mem_uIcc`; in particular such a point lies below `a` exactly
+when `b` does (`Set.lt_iff_lt_of_mem_uIoo`). A function that maps the unordered interval
 `uIcc a b` into a set still does so after reflecting the argument about the midpoint
 (`Set.MapsTo.comp_const_sub_uIcc`). The unordered intervals along a chain `a, b, c, d` of four
 points together form the closed interval between the least and the greatest of the four
@@ -41,6 +42,12 @@ instance decidableMemUIoo : Decidable (x ∈ uIoo a b) :=
 `a` and `b`, in either order. -/
 theorem mem_uIoo : x ∈ uIoo a b ↔ a < x ∧ x < b ∨ b < x ∧ x < a := by
   simp [uIoo_eq_union]
+
+/-- A point of the open unordered interval `uIoo a b` lies below `a` exactly when `b` does. -/
+theorem lt_iff_lt_of_mem_uIoo (h : x ∈ uIoo a b) : x < a ↔ b < a := by
+  rcases mem_uIoo.1 h with h | h
+  · exact iff_of_false h.1.not_gt (h.1.trans h.2).not_gt
+  · exact iff_of_true h.2 (h.1.trans h.2)
 
 /-- The unordered intervals along a chain `a, b, c, d` of four points together form the closed
 interval between the least and the greatest of the four. -/

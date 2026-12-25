@@ -15,6 +15,8 @@ public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Groupoid
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Pasting
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Symmetry
 
+import TauCeti.CategoryTheory.Bicategory.Functor.Cat
+
 /-!
 # The 2-fiber product of pseudofunctors
 
@@ -74,6 +76,10 @@ values in `Cat.{v', max u' v'}`. For pseudofunctors with values in `Cat.{u, u + 
 * `TauCeti.Stack.twoFiberProduct.full_fst_app`, `TauCeti.Stack.twoFiberProduct.faithful_fst_app`,
   `TauCeti.Stack.twoFiberProduct.full_snd_app`, `TauCeti.Stack.twoFiberProduct.faithful_snd_app`:
   full and faithful functors are stable under 2-base change.
+* `TauCeti.Stack.twoFiberProduct.essImage_fst_app_iff`: the essential image of a component of the
+  first projection consists of the objects which `α` sends into the essential image of `β`.
+* `TauCeti.Stack.twoFiberProduct.essImage_snd_app_iff`: the essential image of a component of the
+  second projection consists of the objects which `β` sends into the essential image of `α`.
 * `TauCeti.Stack.twoFiberProduct.swap`: the symmetry comparison with the factors interchanged.
 * `TauCeti.Stack.twoFiberProduct.pullbackRightPullbackFst`,
   `TauCeti.Stack.twoFiberProduct.isEquivalence_pullbackRightPullbackFst_app`: the pasting law
@@ -237,20 +243,18 @@ def twoFiberProduct : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', max u' v'
       apply CategoricalPullback.hom_ext
       · exact F.mapComp'_hom_app_comp_map_mapComp'_hom_app _ _ _ _ _ _
           (congrArg Quiver.Hom.toLoc hfg) (congrArg Quiver.Hom.toLoc hgh)
-          (congrArg Quiver.Hom.toLoc hfgh)
-          (congrArg Quiver.Hom.toLoc (Category.comp_eq_of_comp_eq hfg hgh hfgh)) _
+          (congrArg Quiver.Hom.toLoc hfgh) _
       · exact G.mapComp'_hom_app_comp_map_mapComp'_hom_app _ _ _ _ _ _
           (congrArg Quiver.Hom.toLoc hfg) (congrArg Quiver.Hom.toLoc hgh)
-          (congrArg Quiver.Hom.toLoc hfgh)
-          (congrArg Quiver.Hom.toLoc (Category.comp_eq_of_comp_eq hfg hgh hfgh)) _)
+          (congrArg Quiver.Hom.toLoc hfgh) _)
     (fun f x ↦ by
       apply CategoricalPullback.hom_ext
-      · exact F.mapComp'_hom_app_comp_map_mapId'_hom_app _ rfl _ (by simp) _
-      · exact G.mapComp'_hom_app_comp_map_mapId'_hom_app _ rfl _ (by simp) _)
+      · exact F.mapComp'_hom_app_comp_map_mapId'_hom_app _ rfl _ _
+      · exact G.mapComp'_hom_app_comp_map_mapId'_hom_app _ rfl _ _)
     (fun f x ↦ by
       apply CategoricalPullback.hom_ext
-      · exact F.mapComp'_hom_app_comp_mapId'_hom_app _ rfl _ (by simp) _
-      · exact G.mapComp'_hom_app_comp_mapId'_hom_app _ rfl _ (by simp) _)
+      · exact F.mapComp'_hom_app_comp_mapId'_hom_app _ rfl _ _
+      · exact G.mapComp'_hom_app_comp_mapId'_hom_app _ rfl _ _)
 
 namespace twoFiberProduct
 
@@ -476,6 +480,27 @@ instance full_fst_app (X : LocallyDiscrete Cᵒᵖ) [(β.app X).toFunctor.Full] 
 instance faithful_fst_app (X : LocallyDiscrete Cᵒᵖ) [(β.app X).toFunctor.Faithful] :
     ((fst α β).app X).toFunctor.Faithful :=
   inferInstanceAs (π₁ (α.app X).toFunctor (β.app X).toFunctor).Faithful
+
+variable {α β} in
+/-- An object `x` of `F` over `X` is isomorphic to a value of the first projection exactly when
+`α x` is isomorphic to a value of `β`. -/
+-- `simp↓`, to apply before `fst_app_toFunctor`: the result of that rewriting has source
+-- `(twoFiberProduct α β).obj X`, which matches `essImage_π₁_iff` only definitionally.
+@[simp↓]
+lemma essImage_fst_app_iff {X : LocallyDiscrete Cᵒᵖ} {x : F.obj X} :
+    ((fst α β).app X).toFunctor.essImage x ↔
+      (β.app X).toFunctor.essImage ((α.app X).toFunctor.obj x) :=
+  essImage_π₁_iff
+
+variable {α β} in
+/-- An object `y` of `G` over `X` is isomorphic to a value of the second projection exactly when
+`β y` is isomorphic to a value of `α`. -/
+-- `simp↓` as for `essImage_fst_app_iff`.
+@[simp↓]
+lemma essImage_snd_app_iff {X : LocallyDiscrete Cᵒᵖ} {y : G.obj X} :
+    ((snd α β).app X).toFunctor.essImage y ↔
+      (α.app X).toFunctor.essImage ((β.app X).toFunctor.obj y) :=
+  essImage_π₂_iff
 
 /-- The `2`-cell `fst ≫ α ≅ snd ≫ β` of the 2-fiber product, with components the structure
 isomorphisms of the objects of the categorical pullbacks. -/

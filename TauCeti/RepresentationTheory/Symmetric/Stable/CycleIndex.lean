@@ -6,14 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.DomAct.Basic
+public import TauCeti.Algebra.GroupAction.PermutationRepresentation
 public import TauCeti.RepresentationTheory.Symmetric.PermutationModule.PowerSum
 public import TauCeti.RepresentationTheory.Symmetric.Stable.FrobeniusCharacteristic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MultiplicativeBasis
 import TauCeti.GroupTheory.DoubleCoset.Orbits
 import TauCeti.GroupTheory.GroupAction.DomAct
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 
 /-!
-# The cycle index of a permutation group
+# The cycle index of a permutation group and of a group action
 
 Let `G` be a subgroup of `Sₙ = Equiv.Perm (Fin n)`. For a partition `μ` of `n` let `o_μ` be the
 number of orbits of the Young subgroup `S_μ` (`TauCeti.youngSubgroup μ`) on the cosets `Sₙ ⧸ G`.
@@ -44,9 +46,19 @@ the permutation character of `Sₙ` on the cosets `Sₙ ⧸ G`. More generally, 
 `Y` is the cycle index of the stabilizer of any point of `Y`, since `Y` is the coset space of that
 stabilizer.
 
+**Actions on a finite set.** Let a group `G` act on a finite set `S` with `n` elements, not
+necessarily faithfully. A numbering of `S` turns the permutations of `S` induced by `G` into a group
+of permutations of `Fin n`, whose cycle index `Z_(G,S)` does not depend on the numbering. Pólya's
+theorem holds for the colourings `S → Fin d`. For finite `G`, Burnside's formula holds with the sum
+over `G` itself, and the resulting count `|G| * #((S → Fin d) / G) = ∑_{g ∈ G} d ^ ℓ(cyc(g))`, with
+`ℓ(cyc(g))` the number of cycles of `g` on `S`, is
+`TauCeti.MulAction.natCard_mul_natCard_orbitRelQuotient_colouring`.
+
 ## Main definitions
 
 * `TauCeti.cycleIndex R G`: the cycle index `Z_G = ∑_μ o_μ m_μ` of a permutation group `G`.
+* `TauCeti.mulActionCycleIndex R G S`: the cycle index `Z_(G,S)` of an action of a group `G` on a
+  finite set `S`.
 
 ## Main results
 
@@ -67,6 +79,17 @@ stabilizer.
   cycle index of `G` is the characteristic of the permutation character on `Sₙ ⧸ G`.
 * `TauCeti.cycleIndex_bot`, `TauCeti.cycleIndex_top`: the cycle index of the trivial group is
   `p_{(1ⁿ)} = p_1ⁿ`, and that of the whole group `Sₙ` is `h_n`.
+* `TauCeti.mulActionCycleIndex_eq_cycleIndex`: the cycle index of an action does not depend on the
+  numbering of the points; `TauCeti.of_mulActionCycleIndex` is the form in the ring of symmetric
+  functions, for a bijection `S ≃ Fin n`.
+* `TauCeti.natCard_smul_mulActionCycleIndex`: Burnside's formula for an action of a finite group.
+* `TauCeti.coe_stableSymmetricProj_mulActionCycleIndex_eq_sum_orbits` and
+  `TauCeti.aeval_stableSymmetricProj_mulActionCycleIndex`: Pólya's theorem for an action;
+  `TauCeti.natCard_orbitRel_quotient_eq_eval_one_mulActionCycleIndex` counts the orbits on
+  colourings.
+* `TauCeti.mulActionCycleIndex_of_smul_eq`, `TauCeti.mulActionCycleIndex_of_surjective`: the cycle
+  index of a trivial action on `n` points is `p_1ⁿ`, and that of an action inducing every
+  permutation of the points is `h_n`.
 
 ## Implementation notes
 
@@ -81,6 +104,10 @@ partition is one of `Fintype.card (Fin n)` rather than of `n`.
   Section 7, for the cycle index of a permutation group.
 * R. P. Stanley, *Enumerative Combinatorics, Vol. 2*, §7.24, for the cycle index and Pólya's
   theorem.
+* C. Defant, *EnumerativeCombinatorics* (AxiomMath, Apache-2.0), commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, file
+  `EnumerativeCombinatorics/SymmetricFunction/PolyaEnumeration.lean`: Pólya's theorem for a group of
+  permutations of an arbitrary finite set is `cycleIndicatorOf_eq_patternInventory` there.
 -/
 
 public section
@@ -179,8 +206,10 @@ theorem coe_stableSymmetricProj_cycleIndex_eq_sum_orbits (d : ℕ)
     simp only [map_nsmul, map_sum, Submodule.coe_smul_of_tower, Submodule.coe_sum,
       coe_stableSymmetricProj_stablePsumPart] at h
     rw [h, ← sum_psumPart_partition_eq_natCard_nsmul_sum_quotient]
-    exact Finset.sum_congr rfl fun g _ => psumPart_eq_psumPart_partition ℕ
-      ((partitionEquivConjClasses n).apply_symm_apply _).symm
+    refine Finset.sum_congr rfl fun g _ => ?_
+    have hg : toPerm g = (g : Perm (Fin n)) := Equiv.ext fun i => by simp [Subgroup.smul_def]
+    rw [hg, psumPart_eq_psumPart_partition ℕ
+      ((partitionEquivConjClasses n).apply_symm_apply _).symm]
   rw [← stableSymmetricMap_cycleIndex G (Nat.castRingHom R),
     coe_stableSymmetricProj_stableSymmetricMap, hℕ]
   simp
@@ -194,13 +223,8 @@ theorem aeval_stableSymmetricProj_cycleIndex {A : Type*} [CommSemiring A] [Algeb
     (hr : ∀ ω, (Quotient.mk'' (r ω) : orbitRel.Quotient Gᵈᵐᵃ (Fin n → Fin d)) = ω) :
     aeval x (stableSymmetricProj R n d (cycleIndex R G) : MvPolynomial (Fin d) R) =
       ∑ ω, ∏ i, x (r ω i) := by
-  rw [coe_stableSymmetricProj_cycleIndex_eq_sum_orbits, map_sum]
-  refine Finset.sum_congr rfl fun ω _ => ?_
-  -- The chosen representative `r ω` and `ω.out` lie in one orbit.
-  obtain ⟨c, hc⟩ : ∃ c : Gᵈᵐᵃ, c • r ω = ω.out :=
-    Quotient.exact' ((Quotient.out_eq' ω).trans (hr ω).symm)
-  rw [← hc, DomMulAct.prod_smul_apply, map_prod]
-  simp
+  simp only [coe_stableSymmetricProj_cycleIndex_eq_sum_orbits, map_sum, map_prod, aeval_X]
+  exact Finset.sum_congr rfl fun ω _ => DomMulAct.prod_quotient_out_eq (hr ω) x
 
 /-- **Counting orbits by the cycle index**: the number of orbits of `G` on the colourings
 `Fin n → Fin d` is the value of `Z_G` at `d` variables equal to `1`. -/
@@ -268,5 +292,150 @@ theorem cycleIndex_top : cycleIndex R (⊤ : Subgroup (Perm (Fin n))) = stableHs
   refine Finset.sum_congr rfl fun μ _ => ?_
   have := QuotientGroup.subsingleton_quotient_top (G := Perm (Fin n))
   rw [Nat.card_eq_one_iff_unique.mpr ⟨inferInstance, inferInstance⟩, one_smul]
+
+/-! ### The cycle index of an action on a finite set -/
+
+section MulAction
+
+variable (R) (G S : Type*) [Group G] [MulAction G S] [Fintype S]
+
+/-- **The cycle index `Z_(G,S)` of an action** of a group `G` on a finite set `S` with `n`
+elements: the cycle index of the group of permutations of `Fin n` induced by `G` through a
+numbering of `S`. It does not depend on the numbering
+(`TauCeti.mulActionCycleIndex_eq_cycleIndex`), and the action need not be faithful. -/
+noncomputable def mulActionCycleIndex : stableSymmetricSubmodule R (Fintype.card S) :=
+  cycleIndex R ((Fintype.equivFin S).permutationRepresentation (G := G)).range
+
+/-- **Changing the coefficients preserves the cycle index of an action.** -/
+@[simp]
+theorem stableSymmetricMap_mulActionCycleIndex {R' : Type*} [CommSemiring R'] (f : R →+* R') :
+    stableSymmetricMap f _ (mulActionCycleIndex R G S) = mulActionCycleIndex R' G S := by
+  simp [mulActionCycleIndex]
+
+variable {S}
+
+/-- For any numbering `β` of `S`, the cycle index of the group of permutations of `Fin n` induced by
+`G` is, in `d` variables, the orbit sum of the colourings of `S` by `Fin d`. The right side does not
+mention `β`. -/
+private theorem coe_stableSymmetricProj_cycleIndex_range_eq_sum_orbits (β : S ≃ Fin n) (d : ℕ)
+    [Fintype (orbitRel.Quotient Gᵈᵐᵃ (S → Fin d))] :
+    (stableSymmetricProj R n d (cycleIndex R (β.permutationRepresentation (G := G)).range) :
+        MvPolynomial (Fin d) R) =
+      ∑ ω : orbitRel.Quotient Gᵈᵐᵃ (S → Fin d), ∏ s, X (ω.out s) := by
+  set ρ := β.permutationRepresentation (G := G)
+  have := Fintype.ofFinite (orbitRel.Quotient ρ.rangeᵈᵐᵃ (Fin n → Fin d))
+  have hρ (g : G) (i : Fin n) : ρ.rangeRestrict g • i = β (g • β.symm i) := by
+    rw [Subgroup.smul_def, MonoidHom.coe_rangeRestrict, Perm.smul_def,
+      permutationRepresentation_apply]
+  -- Renumbering the colourings along `β` is equivariant along the surjection from `G` to its image.
+  let φ : (S → Fin d) →ₑ[fun c : Gᵈᵐᵃ => DomMulAct.mk (ρ.rangeRestrict (DomMulAct.mk.symm c))]
+      (Fin n → Fin d) :=
+    { toFun := fun f => f ∘ β.symm
+      map_smul' := fun c f => funext fun i => by
+        simp [DomMulAct.smul_apply, hρ] }
+  -- `φ` is the map of colourings underlying `β.arrowCongr (.refl _)`.
+  have hφ : Function.Bijective φ := (β.arrowCongr (.refl (Fin d))).bijective
+  rw [coe_stableSymmetricProj_cycleIndex_eq_sum_orbits]
+  have hinj : Function.Injective φ.orbitRelQuotientMap := φ.orbitRelQuotientMap_injective hφ.1
+    (DomMulAct.mk.surjective.comp (ρ.rangeRestrict_surjective.comp DomMulAct.mk.symm.surjective))
+  have hsurj : Function.Surjective φ.orbitRelQuotientMap := Set.range_eq_univ.1 <| by
+    rw [φ.range_orbitRelQuotientMap, hφ.2.range_eq, Set.image_univ, Quotient.mk_surjective.range_eq]
+  refine (Fintype.sum_bijective _ ⟨hinj, hsurj⟩ _ _ fun ω => ?_).symm
+  rw [DomMulAct.prod_quotient_out_eq (f := φ ω.out)
+    (by rw [← φ.orbitRelQuotientMap_mk, Quotient.out_eq])]
+  -- `φ f i` is `f (β.symm i)` by definition.
+  exact (β.symm.prod_comp fun s => X (ω.out s)).symm
+
+/-- **The cycle index of an action does not depend on the numbering**: it is the cycle index of the
+group of permutations of `Fin n` induced by `G` through any bijection `β` of `S` with `Fin n`, for
+`n` the number of elements of `S`. -/
+theorem mulActionCycleIndex_eq_cycleIndex (β : S ≃ Fin (Fintype.card S)) :
+    mulActionCycleIndex R G S = cycleIndex R (β.permutationRepresentation (G := G)).range :=
+  stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
+    have := Fintype.ofFinite (orbitRel.Quotient Gᵈᵐᵃ (S → Fin d))
+    simp only [mulActionCycleIndex, coe_stableSymmetricProj_cycleIndex_range_eq_sum_orbits]
+
+/-- **The cycle index of an action in the ring of symmetric functions**: for a bijection `β` of `S`
+with `Fin n`, the cycle index of the action of `G` on `S` and that of the group of permutations of
+`Fin n` induced by `G` through `β` are the same symmetric function. -/
+theorem of_mulActionCycleIndex (β : S ≃ Fin n) :
+    (DirectSum.of _ _ (mulActionCycleIndex R G S) : SymmetricFunction R) =
+      DirectSum.of _ n (cycleIndex R (β.permutationRepresentation (G := G)).range) := by
+  obtain rfl : Fintype.card S = n := by simpa using Fintype.card_congr β
+  rw [mulActionCycleIndex_eq_cycleIndex R G β]
+
+/-- For a group `G` of permutations of `Fin n`, the cycle index of its action on `Fin n` is the
+cycle index of `G`. -/
+@[simp]
+theorem of_mulActionCycleIndex_fin (G : Subgroup (Perm (Fin n))) :
+    (DirectSum.of _ _ (mulActionCycleIndex R G (Fin n)) : SymmetricFunction R) =
+      DirectSum.of _ n (cycleIndex R G) := by
+  rw [of_mulActionCycleIndex R G (.refl _),
+    permutationRepresentation_eq_of_map_smul (.refl _) (ρ := G.subtype) fun _ _ => by
+      simp [Subgroup.smul_def], G.range_subtype]
+
+variable (S)
+
+/-- **The cycle index of an action in `d` variables is the orbit sum of the colourings**: it is the
+sum, over the orbits of `G` on the colourings `c : S → Fin d`, of the monomial `∏_s x_{c(s)}` of one
+colouring in each orbit. -/
+theorem coe_stableSymmetricProj_mulActionCycleIndex_eq_sum_orbits (d : ℕ)
+    [Fintype (orbitRel.Quotient Gᵈᵐᵃ (S → Fin d))] :
+    (stableSymmetricProj R _ d (mulActionCycleIndex R G S) : MvPolynomial (Fin d) R) =
+      ∑ ω : orbitRel.Quotient Gᵈᵐᵃ (S → Fin d), ∏ s, X (ω.out s) :=
+  coe_stableSymmetricProj_cycleIndex_range_eq_sum_orbits R G _ d
+
+/-- **Burnside's formula for the cycle index of an action** of a finite group `G`:
+`|G| • Z_(G,S) = ∑_{g ∈ G} p_{cyc(g)}`, where the partition `cyc(g)` is the cycle type of the
+permutation of `S` induced by `g`, fixed points included. It holds over every commutative
+semiring. -/
+theorem natCard_smul_mulActionCycleIndex [Fintype G] [DecidableEq S] :
+    Nat.card G • mulActionCycleIndex R G S =
+      ∑ g : G, stablePsumPart R (toPerm g : Perm S).partition := by
+  refine stableSymmetricSubmodule_ext fun d => Subtype.ext ?_
+  have := Fintype.ofFinite (orbitRel.Quotient Gᵈᵐᵃ (S → Fin d))
+  simp only [map_nsmul, map_sum, Submodule.coe_smul_of_tower, Submodule.coe_sum,
+    coe_stableSymmetricProj_stablePsumPart,
+    coe_stableSymmetricProj_mulActionCycleIndex_eq_sum_orbits,
+    sum_psumPart_partition_eq_natCard_nsmul_sum_quotient]
+
+variable {R} in
+/-- **Pólya's theorem for an action on a finite set.** For `x : Fin d → A`, the value of the cycle
+index of the action of `G` on `S` in `d` variables is `∑_c ∏_s x_{c(s)}`, the sum over a set of
+representatives `c` of the orbits of `G` on the colourings `S → Fin d`. -/
+theorem aeval_stableSymmetricProj_mulActionCycleIndex {A : Type*} [CommSemiring A] [Algebra R A]
+    {d : ℕ} [Fintype (orbitRel.Quotient Gᵈᵐᵃ (S → Fin d))] (x : Fin d → A)
+    (r : orbitRel.Quotient Gᵈᵐᵃ (S → Fin d) → S → Fin d)
+    (hr : ∀ ω, (Quotient.mk'' (r ω) : orbitRel.Quotient Gᵈᵐᵃ (S → Fin d)) = ω) :
+    aeval x (stableSymmetricProj R _ d (mulActionCycleIndex R G S) : MvPolynomial (Fin d) R) =
+      ∑ ω, ∏ s, x (r ω s) := by
+  simp only [coe_stableSymmetricProj_mulActionCycleIndex_eq_sum_orbits, map_sum, map_prod, aeval_X]
+  exact Finset.sum_congr rfl fun ω _ => DomMulAct.prod_quotient_out_eq (hr ω) x
+
+/-- **Counting orbits by the cycle index of an action**: the number of orbits of `G` on the
+colourings `S → Fin d` is the value of the cycle index of the action at `d` variables equal
+to `1`. -/
+theorem natCard_orbitRel_quotient_eq_eval_one_mulActionCycleIndex (d : ℕ) :
+    (Nat.card (orbitRel.Quotient Gᵈᵐᵃ (S → Fin d)) : R) =
+      eval 1 (stableSymmetricProj R _ d (mulActionCycleIndex R G S) : MvPolynomial (Fin d) R) := by
+  have := Fintype.ofFinite (orbitRel.Quotient Gᵈᵐᵃ (S → Fin d))
+  rw [coe_stableSymmetricProj_mulActionCycleIndex_eq_sum_orbits, Nat.card_eq_fintype_card]
+  simp
+
+/-- **The cycle index of a trivial action** is the power-sum product `p_{(1ⁿ)} = p_1ⁿ`, for `n` the
+number of points. -/
+theorem mulActionCycleIndex_of_smul_eq (h : ∀ (g : G) (s : S), g • s = s) :
+    mulActionCycleIndex R G S = stablePsumPart R (Nat.Partition.ones (Fintype.card S)) := by
+  rw [mulActionCycleIndex, permutationRepresentation_eq_of_map_smul _ (ρ := 1) fun _ _ => by
+    simp [h], MonoidHom.range_one, cycleIndex_bot]
+
+/-- **The cycle index of an action inducing every permutation** is the complete homogeneous
+symmetric function `h_n`, for `n` the number of points. -/
+theorem mulActionCycleIndex_of_surjective (h : Function.Surjective (toPermHom G S)) :
+    mulActionCycleIndex R G S = stableHsymm R (Fintype.card S) := by
+  rw [mulActionCycleIndex, MonoidHom.range_eq_top.2
+    ((permutationRepresentation_surjective_iff _).2 h), cycleIndex_top]
+
+end MulAction
 
 end TauCeti

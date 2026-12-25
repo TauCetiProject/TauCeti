@@ -13,7 +13,8 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.Topology.LocallyFinsupp.Indicator
 public import TauCeti.Topology.LocallyFinsupp.LocallyFiniteSum
 import TauCeti.AlgebraicGeometry.Chow.DivisorClass
-import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Chow.TopDimension
+import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Restriction
 
 /-!
 # Intersection of a `P`-divisor with cycles
@@ -89,28 +90,29 @@ open Classical in
 /-- **Intersection of a `P`-divisor with an integral closed subscheme** `i : V ⟶ M` (Kresch,
 Definition 1.5). If the generic point of `V` lies in `U'` and the defining function `x` of `D` is a
 unit `a` in the local ring there, then `D · [V]` is the part off `U'` of the pushforward to `M` of
-the principal cycle of the image `x|_V` of `a` in the function field of `V`: the Weil divisor of
-the restriction of `D` to `V`. Otherwise `D · [V] = 0`: then `V` lies in the support of `D`, or
-misses every open on which `D` is cut out by `x`. -/
+the principal cycle of the restriction `x|_V` (`AlgebraicGeometry.Scheme.Hom.restrictFunction`),
+the image of `a` in the function field of `V`: the Weil divisor of the restriction of `D` to `V`.
+Otherwise `D · [V] = 0`: then `V` lies in the support of `D`, or misses every open on which `D` is
+cut out by `x`. -/
 noncomputable def intersectionWithSubscheme : AlgebraicCycle M ℤ :=
-  if h : i (genericPoint V) ∈ D.U' ∧ ∃ a : M.presheaf.stalk (i (genericPoint V)),
+  if i (genericPoint V) ∈ D.U' ∧ ∃ a : M.presheaf.stalk (i (genericPoint V)),
       IsUnit a ∧ algebraMap _ M.functionField a = D.definingFunction then
-    (AlgebraicCycle.map i height height (AlgebraicCycle.div
-      (Units.map (i.stalkMap _).hom.toMonoidHom h.2.choose_spec.1.unit))).indicator (D.U' : Set M)ᶜ
+    (AlgebraicCycle.map i height height
+      (AlgebraicCycle.div (i.restrictFunction D.definingFunction))).indicator (D.U' : Set M)ᶜ
   else 0
 
 /-- `D · [V] = 0` when `V` lies in the support of `D`, that is, when its generic point lies off
 `U'`. -/
 theorem intersectionWithSubscheme_eq_zero_of_notMem (h : i (genericPoint V) ∉ D.U') :
     D.intersectionWithSubscheme i = 0 :=
-  dite_eq_right fun h' ↦ h h'.1
+  ite_eq_right fun h' ↦ h h'.1
 
 /-- `D · [V] = 0` when the defining function of `D` is not a unit at the generic point of `V`. -/
 theorem intersectionWithSubscheme_eq_zero_of_not_isUnit
     (h : ∀ a : M.presheaf.stalk (i (genericPoint V)),
       algebraMap _ M.functionField a = D.definingFunction → ¬IsUnit a) :
     D.intersectionWithSubscheme i = 0 :=
-  dite_eq_right fun ⟨_, a, ha, hax⟩ ↦ h a hax ha
+  ite_eq_right fun ⟨_, a, ha, hax⟩ ↦ h a hax ha
 
 /-- **The formula for `D · [V]`.** If the generic point of `V` lies in `U'` and `a` is a unit germ
 there of the defining function of `D`, then `D · [V]` is the part off `U'` of the pushforward of the
@@ -121,15 +123,8 @@ theorem intersectionWithSubscheme_eq (hV : i (genericPoint V) ∈ D.U')
     (hax : algebraMap _ M.functionField a = D.definingFunction) :
     D.intersectionWithSubscheme i = (AlgebraicCycle.map i height height (AlgebraicCycle.div
       (Units.map (i.stalkMap _).hom.toMonoidHom ha.unit))).indicator (D.U' : Set M)ᶜ := by
-  have h : i (genericPoint V) ∈ D.U' ∧ ∃ a : M.presheaf.stalk (i (genericPoint V)),
-      IsUnit a ∧ algebraMap _ M.functionField a = D.definingFunction := ⟨hV, a, ha, hax⟩
-  rw [intersectionWithSubscheme, dite_eq_left h]
-  -- The chosen germ is `a`, since germs of rational functions on an integral scheme are
-  -- determined by their images in the function field.
-  obtain rfl : h.2.choose = a := FaithfulSMul.algebraMap_injective _ M.functionField
-    (h.2.choose_spec.2.trans hax.symm)
-  -- The units `h.2.choose_spec.1.unit` and `ha.unit` now agree by proof irrelevance.
-  rfl
+  rw [intersectionWithSubscheme, ite_eq_left ⟨hV, a, ha, hax⟩,
+    Scheme.Hom.restrictFunction_eq ha hax]
 
 /-- The coefficients of `D · [V]`: at the image of a point `w` of `V` lying in the support of `D`,
 it is the order at `w` of the restriction to `V` of the defining function. -/
@@ -252,12 +247,9 @@ theorem intersectionWithClosure_genericPoint :
 theorem intersectionWithClosure_mem_cyclesOfDimension (k : Type u) [Field k]
     [M.Over (Spec (.of k))] [LocallyOfFiniteType (M ↘ Spec (.of k))] {j : ℤ} {v : M}
     (hv : v ∈ Chow.pointsOfDimension M (j + 1)) :
-    D.intersectionWithClosure v ∈ Chow.cyclesOfDimension M j := by
-  refine D.intersectionWithSubscheme_mem_cyclesOfDimension _ k ?_
-  obtain ⟨n, hn, hnj⟩ := Chow.mem_pointsOfDimension.mp hv
-  refine Chow.mem_pointsOfDimension.mpr ⟨n, ?_, hnj⟩
-  rw [← (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.height_apply_eq_height,
-    subschemeι_genericPoint_vanishingIdeal_closure_singleton, hn]
+    D.intersectionWithClosure v ∈ Chow.cyclesOfDimension M j :=
+  D.intersectionWithSubscheme_mem_cyclesOfDimension _ k
+    (Chow.genericPoint_subscheme_vanishingIdeal_closure_mem_pointsOfDimension hv)
 
 /-- **Intersection of a `P`-divisor with cycles** (Kresch, Definition 1.5): the additive map
 `α ↦ D · α` on cycles of `M`, the linear extension of `[closure {v}] ↦ D · [closure {v}]`. -/

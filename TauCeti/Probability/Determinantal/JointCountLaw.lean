@@ -583,15 +583,15 @@ theorem isJointCountLaw_map [SigmaFinite μ] (h : IsDeterminantal P N K μ)
   exact h.integral_prod_pow_count_eq_fredholmDet hK hB hBc hd hfin z
 
 /-- **Convergence of the count probabilities of determinantal point processes.** Let `Nᵢ` be
-determinantal point processes with almost everywhere positive semidefinite kernels `Kᵢ` with
-respect to a σ-finite `μ`, and let the windows `B j` be pairwise disjoint, measurable and
-bounded, with `μ` restricted to their union `W` finite and carried by `s`. If the kernels `Kᵢ`
-converge to a measurable `K` uniformly on `s × s`, and `K` is bounded on `s × s`, then `K` has a
-joint count law `Q` on the windows, and the probability that `Nᵢ(B j) = a j` for every `j` tends
-to `Q {a}` for every count vector `a`. -/
+determinantal point processes, on probability spaces that may depend on `i`, with almost
+everywhere positive semidefinite kernels `Kᵢ` with respect to a σ-finite `μ`, and let the windows
+`B j` be pairwise disjoint, measurable and bounded, with `μ` restricted to their union `W` finite
+and carried by `s`. If the kernels `Kᵢ` converge to a measurable `K` uniformly on `s × s`, and `K`
+is bounded on `s × s`, then `K` has a joint count law `Q` on the windows, and the probability that
+`Nᵢ(B j) = a j` for every `j` tends to `Q {a}` for every count vector `a`. -/
 theorem exists_isJointCountLaw_tendsto_measureReal {ι : Type*} {l : Filter ι} [l.NeBot]
-    [l.IsCountablyGenerated] [SigmaFinite μ] {Pᵢ : ι → Measure Ω}
-    {Nᵢ : ι → Ω → PointMeasure S} {Kᵢ : ι → S → S → 𝕜}
+    [l.IsCountablyGenerated] [SigmaFinite μ] {Ωᵢ : ι → Type*} [∀ i, MeasurableSpace (Ωᵢ i)]
+    {Pᵢ : ∀ i, Measure (Ωᵢ i)} {Nᵢ : ∀ i, Ωᵢ i → PointMeasure S} {Kᵢ : ι → S → S → 𝕜}
     (h : ∀ i, IsDeterminantal (Pᵢ i) (Nᵢ i) (Kᵢ i) μ) (hpsd : ∀ i, IsAEPSDKernel (Kᵢ i) μ)
     (hB : ∀ j, MeasurableSet (B j)) (hBc : ∀ j, IsCompact (closure (B j)))
     (hd : Pairwise (Disjoint on B)) [IsFiniteMeasure (μ.restrict (⋃ j, B j))]

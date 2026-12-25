@@ -11,8 +11,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Power
 import TauCeti.AlgebraicGeometry.Cohomology.ConstantField
 import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
-import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.HigherCohomology
-import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
+import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.TwistingSheaf.Basic
 import TauCeti.AlgebraicGeometry.Curves.Degree.Power
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.Data.Nat.Choose.Sum

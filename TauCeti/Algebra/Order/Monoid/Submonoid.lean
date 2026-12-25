@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Submonoid.Basic
 public import Mathlib.Algebra.Order.Hom.Monoid
 public import Mathlib.Algebra.Order.Monoid.Submonoid
+public import Mathlib.Algebra.Order.Monoid.Unbundled.ExistsOfLE
 
 /-!
 # Ordered submonoid homomorphisms and closure bounds
@@ -31,6 +32,9 @@ elements) consists of elements `≥ 1` (resp. nonnegative elements).
 * `Submonoid.oneLE_mul_eq_one_iff`, `AddSubmonoid.nonneg_add_eq_zero_iff`: in `Submonoid.oneLE M`
   (resp. `AddSubmonoid.nonneg M`), a product is `1` (resp. a sum is `0`) iff both factors
   (resp. summands) are.
+* `Submonoid.existsMulOfLE_oneLE`, `AddSubmonoid.existsAddOfLE_nonneg`: in `Submonoid.oneLE G`
+  (resp. `AddSubmonoid.nonneg G`) of an ordered group, a larger element is a smaller one times
+  (resp. plus) an element of the cone.
 -/
 
 public section
@@ -73,15 +77,29 @@ end Preorder
 
 section PartialOrder
 
-variable {M : Type*} [Monoid M] [PartialOrder M] [MulLeftMono M] [MulRightMono M]
+variable {M : Type*} [Monoid M] [PartialOrder M] [MulLeftMono M]
 
 /-- In `Submonoid.oneLE M`, a product is `1` iff both factors are `1`. -/
 @[to_additive
   /-- In the nonnegative cone `AddSubmonoid.nonneg M`, a sum is `0` iff both summands are `0`. -/]
 theorem oneLE_mul_eq_one_iff {a b : oneLE M} : a * b = 1 ↔ a = 1 ∧ b = 1 := by
   simpa only [Subtype.ext_iff, coe_mul, OneMemClass.coe_one] using
-    mul_eq_one_iff_of_one_le a.property b.property
+    mul_eq_one_iff_of_one_le_left a.property b.property
 
 end PartialOrder
+
+section Group
+
+variable {G : Type*} [Group G] [Preorder G] [MulLeftMono G]
+
+/-- In `Submonoid.oneLE G` of an ordered group, `a ≤ b` gives `b = a * c` with `c = a⁻¹ * b`. -/
+@[to_additive /-- In the nonnegative cone `AddSubmonoid.nonneg G` of an ordered additive group,
+`a ≤ b` gives `b = a + c` with `c = -a + b`. -/]
+instance existsMulOfLE_oneLE : ExistsMulOfLE (oneLE G) where
+  exists_mul_of_le {a b} h :=
+    ⟨⟨(a : G)⁻¹ * b, mem_oneLE.2 (le_inv_mul_iff_le.2 h)⟩,
+      Subtype.ext (mul_inv_cancel_left _ _).symm⟩
+
+end Group
 
 end Submonoid

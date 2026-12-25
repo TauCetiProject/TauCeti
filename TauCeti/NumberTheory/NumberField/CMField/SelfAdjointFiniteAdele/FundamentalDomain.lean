@@ -127,15 +127,13 @@ theorem exists_sub_selfAdjointAdeleEmbedding_snd_mem_selfAdjointFiniteAdeleDual
   refine ⟨Algebra.trace E⁺ E x, mem_selfAdjointFiniteAdeleDual_iff.mpr fun u hu ↦
     finiteAdeleAddChar_apply_of_mem_integralAdeles (mul_mem ?_ hu)⟩
   have hz : star (z : 𝔸ᶠ[E]) = z := z.property
-  have h_half : algebraMap E 𝔸ᶠ[E] 2⁻¹ + star (algebraMap E 𝔸ᶠ[E] 2⁻¹) = 1 := by
-    have h : (2⁻¹ : E) + complexConj E 2⁻¹ = 1 := by rw [map_inv₀, map_ofNat]; norm_num
-    rw [← algebraMap_complexConj, ← map_add, h, map_one]
   have h_eq : (z - (selfAdjointAdeleEmbedding E (Algebra.trace E⁺ E x)).2 : 𝔸ᶠ[E]) =
       -((algebraMap E 𝔸ᶠ[E] x - algebraMap E 𝔸ᶠ[E] 2⁻¹ * z) +
         star (algebraMap E 𝔸ᶠ[E] x - algebraMap E 𝔸ᶠ[E] 2⁻¹ * z)) := by
     rw [coe_selfAdjointAdeleEmbedding_snd, coe_trace_maximalRealSubfield_eq_add_complexConj,
       map_add, algebraMap_complexConj, star_sub, star_mul, hz]
-    linear_combination (-(z : 𝔸ᶠ[E])) * h_half
+    linear_combination
+      (-(z : 𝔸ᶠ[E])) * FiniteAdeleRing.algebraMap_inv_two_add_star_algebraMap_inv_two (E := E)
   rw [AddSubgroupClass.coe_sub, h_eq]
   exact neg_mem (add_mem hx (star_mem_integralAdeles_iff.mpr hx))
 
@@ -186,13 +184,10 @@ theorem exists_isAddFundamentalDomain_selfAdjointAdele_of_differentIdeal_eq_top
       IsAddFundamentalDomain (selfAdjointAdeleEmbedding E).range
         (Ω ×ˢ (selfAdjointFiniteAdeleDual E : Set (selfAdjoint 𝔸ᶠ[E])))
         (volume.prod (selfAdjointFiniteAdeleHaar E)) := by
-  have h : √|(discr E : ℝ)| = |(discr E⁺ : ℝ)| := by
-    rw [← Int.cast_abs, abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top hd,
-      Int.cast_pow, Real.sqrt_sq_eq_abs]
   -- the trivial relative different supplies an integer `c` with `c + conj c = 1`
   obtain ⟨c, hc⟩ := exists_add_ringOfIntegersComplexConj_eq_one_of_differentIdeal_eq_top hd
   rw [add_ringOfIntegersComplexConj_eq_one_iff, ← star_eq_complexConj] at hc
-  rw [h]
+  rw [sqrt_abs_discr_eq_abs_discr_maximalRealSubfield_of_differentIdeal_eq_top hd]
   exact exists_isAddFundamentalDomain_selfAdjointAdele E c.isIntegral_coe hc
 
 /-! ### Orthogonality of the character `z ↦ ψ(zβ/2)` -/

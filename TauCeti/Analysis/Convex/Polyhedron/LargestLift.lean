@@ -14,6 +14,7 @@ import TauCeti.Analysis.Convex.Cone.Caratheodory
 import TauCeti.Analysis.Convex.Polyhedron.LinearProgram
 import TauCeti.Analysis.Convex.SubmoduleCover
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.Topology.Algebra.Module.Baire
 import TauCeti.Topology.Separation.Hausdorff
 
@@ -325,12 +326,6 @@ theorem basicLift_apply (e : κ → ι) (r : ι → 𝕜) :
     M.basicLift e r = (M.submatrix e id)⁻¹ *ᵥ (r ∘ e) :=
   (rfl)
 
-omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [DecidableEq κ] in
-/-- Restricting `M` to the rows `e` restricts `M *ᵥ z` to them. -/
-private theorem submatrix_id_mulVec (e : κ → ι) (z : κ → 𝕜) :
-    M.submatrix e id *ᵥ z = (M *ᵥ z) ∘ e :=
-  submatrix_mulVec_equiv M z e (Equiv.refl κ)
-
 omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] in
 /-- If the block `M_e` is invertible, the basic lift is the unique point at which the rows `e` are
 active. -/
@@ -448,7 +443,7 @@ theorem exists_isDualFeasibleBasis_mem_liftChamber [Finite ι] (hM : ∀ v, M *�
     rw [row_transpose, ← mulVec_injective_iff]
     intro u v huv
     exact sub_eq_zero.1 (hM _ (by rw [mulVec_sub, huv, sub_self]))
-  obtain ⟨e, hse, hdet⟩ := exists_det_submatrix_ne_zero_of_linearIndepOn hcols
+  obtain ⟨e, hse, hdet⟩ := hcols.exists_subset_range_det_submatrix_ne_zero
     (s := Function.support y') (by simpa [col_transpose] using hli)
   have hunit : IsUnit (M.submatrix e id).det := by
     rw [isUnit_iff_ne_zero, ← det_transpose, transpose_submatrix]

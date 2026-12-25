@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.DividedDifference
 public import TauCeti.LinearAlgebra.Finsupp.LMapDomain
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.NonZeroDivisors
+import TauCeti.Algebra.MvPolynomial.Rename
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.Ring
@@ -25,7 +26,8 @@ differences of distinct variables are regular.
 The twisted Leibniz rule, square-zero relation, dot relations, commutation for disjoint pairs,
 and braid relation supply the operators in the polynomial action of the nilHecke algebra.
 The adjacent operators on `Fin n` are packaged as `adjDemazure R n r` for
-`r : Fin (n - 1)`.
+`r : Fin (n - 1)`. On monomials, `coeff_demazure_monomial` gives every coefficient of
+`demazure R h (monomial c r)`.
 
 ## References
 
@@ -198,6 +200,13 @@ theorem rename_demazure {τ : Type*} [DecidableEq τ] {e : σ → τ} (h : i ≠
   have key := congrArg (rename e) (X_sub_X_mul_demazure h f)
   simpa only [map_mul, map_sub, rename_X, rename_rename, ← he.swap_comp] using key
 
+/-- Divided differences commute with coefficient ring maps. -/
+@[simp]
+theorem demazure_map {S : Type*} [CommRing S] (φ : R →+* S) (h : i ≠ j) (f : MvPolynomial σ R) :
+    demazure S h (map φ f) = map φ (demazure R h f) := by
+  rw [demazure_eq_iff, ← map_rename, ← map_sub, ← X_sub_X_mul_demazure h f]
+  simp
+
 /-- **A divided difference on one block of variables.** If `i` and `j` are renamed along an
 injection `e`, and the variables of `q` are renamed along `g` away from `e i` and `e j`, the
 divided difference in `e i` and `e j` acts on `rename e p * rename g q` through `p` alone. -/
@@ -364,18 +373,89 @@ monomial whose divided difference is the original monomial. -/
 theorem demazure_monomial_single_add (h : i ≠ j) (d : σ →₀ ℕ) (r : R)
     (hd : d i = d j) :
     demazure R h (monomial (Finsupp.single i 1 + d) r) = monomial d r := by
-  have hfix : rename (Equiv.swap i j) (monomial d r) = monomial d r := by
-    rw [rename_monomial]
-    apply congrArg (fun e : σ →₀ ℕ ↦ monomial e r)
-    ext l
-    simp only [Finsupp.mapDomain_equiv_apply, Equiv.symm_swap]
-    by_cases hi : l = i
-    · subst l; simpa using hd.symm
-    by_cases hj : l = j
-    · subst l; simpa using hd
-    · simp [Equiv.swap_apply_of_ne_of_ne hi hj]
-  rw [monomial_single_add, pow_one, demazure_mul, demazure_X_left,
-    one_mul, (demazure_eq_zero_iff h).mpr hfix, mul_zero, add_zero]
+  rw [monomial_single_add, pow_one, demazure_mul, demazure_X_left, one_mul,
+    (demazure_eq_zero_iff h).mpr (rename_swap_monomial_of_eq d r hd), mul_zero, add_zero]
+
+open scoped Classical in
+/-- The coefficients of the divided difference of a monomial `r xᶜ` with `cⱼ ≤ cᵢ`: it is the sum
+of the monomials `r xᵉ` with `e` equal to `c` away from `i` and `j`, `eᵢ + eⱼ + 1 = cᵢ + cⱼ`, and
+`cⱼ ≤ eᵢ < cᵢ`. -/
+private theorem coeff_demazure_monomial_of_le (h : i ≠ j) {c : σ →₀ ℕ} (hc : c j ≤ c i) (r : R)
+    (e : σ →₀ ℕ) :
+    (demazure R h (monomial c r)).coeff e =
+      if (∀ l, l ≠ i → l ≠ j → e l = c l) ∧ e i + e j + 1 = c i + c j ∧ c j ≤ e i ∧ e i < c i
+      then r else 0 := by
+  -- Split off the excess `xᵢ ^ (cᵢ - cⱼ)`, leaving a monomial fixed by the transposition.
+  set w := c - Finsupp.single i (c i - c j)
+  have hwi : w i = c j := by simp only [w, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+  have hwj : w j = c j := by
+    simp only [w, Finsupp.tsub_apply, Finsupp.single_eq_of_ne h.symm, Nat.sub_zero]
+  have hwl (l : σ) (hl : l ≠ i) : w l = c l := by
+    simp only [w, Finsupp.tsub_apply, Finsupp.single_eq_of_ne hl, Nat.sub_zero]
+  have hcw : Finsupp.single i (c i - c j) + w = c :=
+    add_tsub_cancel_of_le (Finsupp.single_le_iff.2 (Nat.sub_le _ _))
+  -- The exponent vector of the `a`-th monomial of `x^w Δᵢⱼ (xᵢ ^ (cᵢ - cⱼ))`.
+  set E : ℕ → σ →₀ ℕ := fun a ↦ w + Finsupp.single i a + Finsupp.single j (c i - c j - 1 - a)
+  have hEi (a : ℕ) : E a i = c j + a := by simp [E, hwi, Finsupp.single_eq_of_ne h]
+  have hEj (a : ℕ) : E a j = c j + (c i - c j - 1 - a) := by
+    simp [E, hwj, Finsupp.single_eq_of_ne (Ne.symm h)]
+  have hEl (a : ℕ) (l : σ) (hi : l ≠ i) (hj : l ≠ j) : E a l = c l := by
+    simp [E, hwl l hi, Finsupp.single_eq_of_ne hi, Finsupp.single_eq_of_ne hj]
+  have hsum : (demazure R h (monomial c r)).coeff e =
+      ∑ a ∈ Finset.range (c i - c j), if e = E a then r else 0 := by
+    conv_lhs => rw [← hcw]
+    rw [monomial_single_add, mul_comm (X i ^ (c i - c j)) (monomial w r),
+      demazure_mul_of_rename_eq h (rename_swap_monomial_of_eq w r (hwi.trans hwj.symm)),
+      demazure_X_left_pow, Finset.mul_sum, coeff_sum]
+    refine Finset.sum_congr rfl fun a _ ↦ ?_
+    simp only [X_pow_eq_monomial, monomial_mul_monomial, mul_one, coeff_monomial, E, add_assoc]
+  rw [hsum]
+  split_ifs with hP
+  · obtain ⟨hl, hs, hle, hlt⟩ := hP
+    rw [Finset.sum_eq_single_of_mem (e i - c j) (Finset.mem_range.2 (by omega))]
+    · refine ite_eq_left (Finsupp.ext fun l ↦ ?_)
+      by_cases hli : l = i
+      · subst hli; rw [hEi]; omega
+      by_cases hlj : l = j
+      · subst hlj; rw [hEj]; omega
+      · rw [hEl _ l hli hlj, hl l hli hlj]
+    · intro a _ ha
+      refine ite_eq_right fun hae ↦ ha ?_
+      have := congrArg (· i) hae
+      simp only [hEi] at this
+      omega
+  · refine Finset.sum_eq_zero fun a ha ↦ ite_eq_right fun hae ↦ hP ⟨fun l hi hj ↦ ?_, ?_⟩
+    · rw [hae, hEl a l hi hj]
+    · have h1 := congrArg (· i) hae
+      have h2 := congrArg (· j) hae
+      simp only [hEi, hEj] at h1 h2
+      have := Finset.mem_range.1 ha
+      omega
+
+open scoped Classical in
+/-- **The coefficients of the divided difference of a monomial.** The divided difference
+`Δᵢⱼ (r xᶜ)` has coefficient `r` at the exponents `e` that agree with `c` away from `i` and `j`,
+have `eᵢ + eⱼ + 1 = cᵢ + cⱼ`, and satisfy `cⱼ ≤ eᵢ < cᵢ`; it has coefficient `-r` at those
+satisfying `cᵢ ≤ eᵢ < cⱼ` instead, and `0` everywhere else. -/
+theorem coeff_demazure_monomial (h : i ≠ j) (c e : σ →₀ ℕ) (r : R) :
+    (demazure R h (monomial c r)).coeff e =
+      if (∀ l, l ≠ i → l ≠ j → e l = c l) ∧ e i + e j + 1 = c i + c j then
+        if c j ≤ e i ∧ e i < c i then r else if c i ≤ e i ∧ e i < c j then -r else 0
+      else 0 := by
+  rcases le_total (c j) (c i) with hc | hc
+  · rw [coeff_demazure_monomial_of_le h hc]
+    by_cases hl : ∀ l, l ≠ i → l ≠ j → e l = c l
+    · simp only [eq_true hl, true_and]
+      split_ifs <;> first | rfl | (exfalso; omega)
+    · simp [hl]
+  · rw [demazure_reverse h.symm, LinearMap.neg_apply, AddMonoidAlgebra.coeff_neg, neg_apply,
+      coeff_demazure_monomial_of_le h.symm hc]
+    by_cases hl : ∀ l, l ≠ i → l ≠ j → e l = c l
+    · have hl' : ∀ l, l ≠ j → l ≠ i → e l = c l := fun l hj hi ↦ hl l hi hj
+      simp only [eq_true hl, eq_true hl', true_and]
+      split_ifs <;> first | rfl | (exfalso; omega) | simp
+    · have hl' : ¬ ∀ l, l ≠ j → l ≠ i → e l = c l := fun h' ↦ hl fun l hi hj ↦ h' l hj hi
+      simp [hl, hl']
 
 /-- The longest divided difference on three variables sends `X i ^ 2 * X j` to one. -/
 theorem demazure_triple_X_sq_mul_X {k : σ} (hij : i ≠ j) (hjk : j ≠ k) (hik : i ≠ k) :

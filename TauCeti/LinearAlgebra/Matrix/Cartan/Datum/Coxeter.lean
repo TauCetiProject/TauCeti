@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Coxeter.Basic
+public import Mathlib.GroupTheory.Coxeter.Length
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 public import TauCeti.GroupTheory.Coxeter.Artin
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.CoxeterSystem
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Basic
+import TauCeti.GroupTheory.Coxeter.Length
 import TauCeti.LinearAlgebra.Matrix.Cartan.Coxeter.Matrix
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
 import TauCeti.GroupTheory.Coxeter.Geometric.Basic
-import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.CoxeterSystem
-import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Basic
+import TauCeti.LinearAlgebra.LinearIndependent.AddSubmonoidClosure
+import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.RealRoot
 
 /-!
 # The Weyl group of a Cartan datum is a Coxeter group
@@ -56,6 +60,13 @@ on `Y` follows by the perfect pairing.
 * `TauCeti.CartanDatum.orderOf_coreflection_mul_coreflection`: `sᵢ sⱼ` has order exactly `mᵢⱼ`,
   and infinite order when `aᵢⱼ aⱼᵢ ≥ 4`.
 * `TauCeti.CartanDatum.pairing_weightAction`: the Weyl group preserves the pairing.
+* `TauCeti.CartanDatum.coxeterHom_simple_linearCombination_root`: in a realization of the Cartan
+  matrix, simple reflections act on integral combinations of the simple roots by
+  `TauCeti.CartanDatum.rootLatticeReflection`.
+* `TauCeti.CartanDatum.weightAction_root_mem_closure_iff`: the sign criterion, that `w αᵢ` is
+  positive exactly when `i` is not a right descent of `w`.
+* `TauCeti.CartanDatum.reflection_weightAction_root_mem_closure`: `sᵢ` keeps every positive real
+  root other than `αᵢ` positive.
 
 ## References
 
@@ -147,6 +158,22 @@ theorem pairing_weightCoxeterHom_coweightCoxeterHom (w : D.coxeterMatrix.Group) 
   | one => simp
   | mul u v hu hv => simp only [map_mul, mul_apply_eq_comp, hu, hv]
 
+/-- In a realization `R` of the Cartan matrix, the simple reflection `sᵢ` acts on the integral
+combinations of the simple roots as the simple reflection of the root lattice. -/
+theorem coxeterHom_simple_linearCombination_root {K H : Type*} [Field K] [AddCommGroup H]
+    [Module K H] (R : CartanRealization (D.cartan.map (Int.cast : ℤ → K)) H) (i : ι)
+    (c : ι →₀ ℤ) :
+    R.coxeterHom (CartanRealization.diag_map_intCast D.cartan_apply_self) D.cartan_eq_zero_iff
+        (D.coxeterMatrix.simple i) (Finsupp.linearCombination ℤ R.root c) =
+      Finsupp.linearCombination ℤ R.root (D.rootLatticeReflection i c) := by
+  rw [rootLatticeReflection_apply]
+  simp only [CartanRealization.coxeterHom_simple, CartanRealization.simpleReflection_apply,
+    R.linearCombination_root_apply_coroot, map_sub, map_zsmul, Finsupp.linearCombination_single,
+    one_smul]
+  congr 1
+  ext y
+  simp
+
 /-- Every element of the Coxeter group acts on the simple roots of the datum and on those of a
 realization `R` of its Cartan matrix by the same integral matrix. -/
 private theorem exists_weightCoxeterHom_linearCombination_eq {K H : Type*} [Field K]
@@ -158,21 +185,69 @@ private theorem exists_weightCoxeterHom_linearCombination_eq {K H : Type*} [Fiel
           w (Finsupp.linearCombination ℤ R.root c) = Finsupp.linearCombination ℤ R.root c' := by
   induction w using D.coxeterMatrix.toCoxeterSystem.simple_induction generalizing c with
   | simple i =>
-    refine ⟨c - Finsupp.linearCombination ℤ (fun j ↦ D.cartan i j) c • Finsupp.single i 1, ?_, ?_⟩
-    · rw [CoxeterMatrix.toCoxeterSystem_simple, weightCoxeterHom_simple]
-      exact D.reflection_linearCombination_root i c
-    simp only [CoxeterMatrix.toCoxeterSystem_simple, CartanRealization.coxeterHom_simple,
-      CartanRealization.simpleReflection_apply, R.linearCombination_root_apply_coroot, map_sub,
-      map_zsmul, Finsupp.linearCombination_single, one_smul]
-    congr 1
-    ext y
-    simp
+    rw [CoxeterMatrix.toCoxeterSystem_simple]
+    refine ⟨D.rootLatticeReflection i c, ?_, D.coxeterHom_simple_linearCombination_root R i c⟩
+    rw [weightCoxeterHom_simple, rootLatticeReflection_apply]
+    exact D.reflection_linearCombination_root i c
   | one => exact ⟨c, by simp, by simp⟩
   | mul u v hu hv =>
     obtain ⟨c₁, hX₁, hR₁⟩ := hv c
     obtain ⟨c₂, hX₂, hR₂⟩ := hu c₁
     exact ⟨c₂, by rw [map_mul, mul_apply_eq_comp, hX₁, hX₂],
       by rw [map_mul, mul_apply_eq_comp, hR₁, hR₂]⟩
+
+omit [DecidableEq ι] in
+/-- An integral combination of simple roots is nonnegative in the weight lattice exactly when the
+same combination is nonnegative in a realization of the Cartan matrix. -/
+private theorem linearCombination_mem_posRootCone_iff {H : Type*} [AddCommGroup H] [Module ℚ H]
+    (R : CartanRealization (D.cartan.map (Int.cast : ℤ → ℚ)) H) (c : ι →₀ ℤ) :
+    Finsupp.linearCombination ℤ R.root c ∈ R.posRootCone ↔
+      Finsupp.linearCombination ℤ D.root c ∈ AddSubmonoid.closure (Set.range D.root) := by
+  rw [D.linearIndependent_root.linearCombination_mem_addSubmonoidClosure_iff,
+    ← (R.root_linearIndependent.restrict_scalars' ℤ).linearCombination_mem_addSubmonoidClosure_iff,
+    R.posRootCone_def, ← Submodule.span_nat_eq_addSubmonoidClosure, Submodule.mem_toAddSubmonoid]
+
+/-- **The sign criterion** for the Coxeter group: `w αᵢ` is a nonnegative integral combination of
+the simple roots exactly when `i` is not a right descent of `w`. -/
+private theorem weightCoxeterHom_root_mem_closure_iff (w : D.coxeterMatrix.Group) (i : ι) :
+    D.weightCoxeterHom w (D.root i) ∈ AddSubmonoid.closure (Set.range D.root) ↔
+      ¬D.coxeterMatrix.toCoxeterSystem.IsRightDescent w i := by
+  let R := CartanRealization.ofFinsupp (D.cartan.map (Int.cast : ℤ → ℚ))
+  obtain ⟨c, hX, hR⟩ := D.exists_weightCoxeterHom_linearCombination_eq R w (Finsupp.single i 1)
+  simp only [Finsupp.linearCombination_single, one_smul] at hX hR
+  rw [hX, ← D.linearCombination_mem_posRootCone_iff R, ← hR]
+  exact R.coxeterHom_apply_root_mem_posRootCone_iff
+    (CartanRealization.diag_map_intCast D.cartan_apply_self) D.cartan_eq_zero_iff
+    (fun _ _ ↦ D.cartan_nonpos) w i
+
+/-- A simple reflection `sᵢ` keeps `w αⱼ ≠ αᵢ` nonnegative, for the Coxeter group. -/
+private theorem reflection_weightCoxeterHom_root_mem_closure (w : D.coxeterMatrix.Group) {i j : ι}
+    (h : D.weightCoxeterHom w (D.root j) ∈ AddSubmonoid.closure (Set.range D.root))
+    (hne : D.weightCoxeterHom w (D.root j) ≠ D.root i) :
+    D.reflection i (D.weightCoxeterHom w (D.root j)) ∈
+      AddSubmonoid.closure (Set.range D.root) := by
+  let R := CartanRealization.ofFinsupp (D.cartan.map (Int.cast : ℤ → ℚ))
+  have hdiag := CartanRealization.diag_map_intCast (K := ℚ) D.cartan_apply_self
+  obtain ⟨c, hX, hR⟩ := D.exists_weightCoxeterHom_linearCombination_eq R w (Finsupp.single j 1)
+  obtain ⟨c', hX', hR'⟩ := D.exists_weightCoxeterHom_linearCombination_eq R
+    (D.coxeterMatrix.simple i) c
+  simp only [Finsupp.linearCombination_single, one_smul] at hX hR
+  rw [weightCoxeterHom_simple] at hX'
+  rw [CartanRealization.coxeterHom_simple] at hR'
+  rw [hX] at h hne ⊢
+  rw [hX', ← D.linearCombination_mem_posRootCone_iff R, ← hR',
+    ← R.coe_weylSimple hdiag,
+    ← CartanRealization.weylGroup_smul_def]
+  refine R.weylSimple_smul_mem_posRootCone_of_mem_realRoots D.cartan_apply_self
+    (fun _ _ ↦ D.cartan_nonpos) D.cartan_eq_zero_iff ?_
+    ((D.linearCombination_mem_posRootCone_iff R c).mpr h) fun hc ↦ hne ?_
+  · rw [CartanRealization.mem_realRoots_iff, ← hR]
+    exact ⟨R.weylCoxeterHom D.cartan_apply_self D.cartan_eq_zero_iff w, j, by
+      rw [CartanRealization.weylGroup_smul_def, CartanRealization.coe_weylCoxeterHom]⟩
+  · have : c = Finsupp.single i 1 :=
+      (R.root_linearIndependent.restrict_scalars' ℤ).finsuppLinearCombination_injective
+        (by simpa using hc)
+    simp [this]
 
 /-- **The Coxeter group acts faithfully on the weight lattice**: the only element of the Coxeter
 group of `TauCeti.CartanDatum.coxeterMatrix` acting trivially on `X` is `1`. -/
@@ -236,6 +311,11 @@ theorem coe_weylCoxeterEquiv_apply (w : D.coxeterMatrix.Group) :
 noncomputable def weylCoxeterSystem : CoxeterSystem D.coxeterMatrix D.weylGroup :=
   D.coxeterMatrix.toCoxeterSystem.map D.weylCoxeterEquiv
 
+/-- The Coxeter system of the Weyl group is that of the abstract Coxeter group, transported along
+`TauCeti.CartanDatum.weylCoxeterEquiv`. -/
+theorem weylCoxeterSystem_def :
+    D.weylCoxeterSystem = D.coxeterMatrix.toCoxeterSystem.map D.weylCoxeterEquiv := (rfl)
+
 @[simp]
 theorem weylCoxeterSystem_simple (i : ι) :
     D.weylCoxeterSystem.simple i = ⟨D.coreflection i, D.coreflection_mem_weylGroup i⟩ := by
@@ -245,6 +325,19 @@ theorem weylCoxeterSystem_simple (i : ι) :
 theorem coe_weylCoxeterSystem_simple (i : ι) :
     (D.weylCoxeterSystem.simple i : Y ≃ₗ[ℤ] Y) = D.coreflection i := by
   rw [weylCoxeterSystem_simple]
+
+/-- The isomorphism from the Coxeter group to the Weyl group matches the simple generators. -/
+@[simp]
+theorem weylCoxeterEquiv_simple (i : ι) :
+    D.weylCoxeterEquiv (D.coxeterMatrix.simple i) = D.weylCoxeterSystem.simple i := by
+  rw [weylCoxeterSystem_def, CoxeterSystem.map_simple, CoxeterMatrix.toCoxeterSystem_simple]
+
+/-- The isomorphism from the Coxeter group to the Weyl group matches the right descents. -/
+@[simp]
+theorem isRightDescent_weylCoxeterEquiv (w : D.coxeterMatrix.Group) (i : ι) :
+    D.weylCoxeterSystem.IsRightDescent (D.weylCoxeterEquiv w) i ↔
+      D.coxeterMatrix.toCoxeterSystem.IsRightDescent w i := by
+  rw [weylCoxeterSystem_def, CoxeterSystem.isRightDescent_map]
 
 /-- **The order of `sᵢ sⱼ` is `mᵢⱼ`**: `2, 3, 4, 6` for a Cartan product `aᵢⱼ aⱼᵢ = 0, 1, 2, 3`,
 and infinite when it is at least `4`. -/
@@ -285,6 +378,57 @@ theorem pairing_weightAction (w : D.weylGroup) (x : X) (y : Y) :
   rw [weightAction_weylCoxeterEquiv, coe_weylCoxeterEquiv_apply,
     pairing_weightCoxeterHom_coweightCoxeterHom]
 
+/-! ### The sign criterion -/
+
+/-- The simple reflection `sᵢ` negates `αᵢ`, so `w sᵢ` sends `αᵢ` to `-w αᵢ`. -/
+theorem weightAction_mul_simple_root (w : D.weylGroup) (i : ι) :
+    D.weightAction (w * D.weylCoxeterSystem.simple i) (D.root i) =
+      -D.weightAction w (D.root i) := by
+  rw [map_mul, mul_apply_eq_comp, weightAction_weylCoxeterSystem_simple, reflection_root_self,
+    map_neg]
+
+/-- **The sign criterion.** `w αᵢ` is a nonnegative combination of the simple roots exactly when
+`i` is not a right descent of `w`. -/
+theorem weightAction_root_mem_closure_iff (w : D.weylGroup) (i : ι) :
+    D.weightAction w (D.root i) ∈ AddSubmonoid.closure (Set.range D.root) ↔
+      ¬D.weylCoxeterSystem.IsRightDescent w i := by
+  obtain ⟨u, rfl⟩ := D.weylCoxeterEquiv.surjective w
+  rw [weightAction_weylCoxeterEquiv, weightCoxeterHom_root_mem_closure_iff,
+    CoxeterSystem.IsRightDescent, CoxeterSystem.IsRightDescent, weylCoxeterSystem,
+    CoxeterSystem.map_simple, ← map_mul, CoxeterSystem.length_map, CoxeterSystem.length_map]
+
+/-- **The sign criterion.** `-w αᵢ` is a nonnegative combination of the simple roots exactly when
+`i` is a right descent of `w`. -/
+theorem neg_weightAction_root_mem_closure_iff (w : D.weylGroup) (i : ι) :
+    -D.weightAction w (D.root i) ∈ AddSubmonoid.closure (Set.range D.root) ↔
+      D.weylCoxeterSystem.IsRightDescent w i := by
+  rw [← weightAction_mul_simple_root, weightAction_root_mem_closure_iff,
+    ← CoxeterSystem.isRightDescent_iff_not_isRightDescent_mul]
+
+/-- **The sign criterion, positive case.** If `ℓ(w sᵢ) = ℓ(w) + 1`, then `w αᵢ` is a nonnegative
+integral combination of the simple roots. -/
+theorem weightAction_root_mem_closure {w : D.weylGroup} {i : ι}
+    (h : ¬D.weylCoxeterSystem.IsRightDescent w i) :
+    D.weightAction w (D.root i) ∈ AddSubmonoid.closure (Set.range D.root) :=
+  (D.weightAction_root_mem_closure_iff w i).mpr h
+
+/-- **The sign criterion, negative case.** If `ℓ(w sᵢ) + 1 = ℓ(w)`, then `-w αᵢ` is a nonnegative
+integral combination of the simple roots. -/
+theorem neg_weightAction_root_mem_closure {w : D.weylGroup} {i : ι}
+    (h : D.weylCoxeterSystem.IsRightDescent w i) :
+    -D.weightAction w (D.root i) ∈ AddSubmonoid.closure (Set.range D.root) :=
+  (D.neg_weightAction_root_mem_closure_iff w i).mpr h
+
+/-- **A simple reflection keeps the positive real roots other than its own root positive**: if
+`w αⱼ` is positive and is not `αᵢ`, then `sᵢ w αⱼ` is positive. -/
+theorem reflection_weightAction_root_mem_closure {w : D.weylGroup} {i j : ι}
+    (h : D.weightAction w (D.root j) ∈ AddSubmonoid.closure (Set.range D.root))
+    (hne : D.weightAction w (D.root j) ≠ D.root i) :
+    D.reflection i (D.weightAction w (D.root j)) ∈ AddSubmonoid.closure (Set.range D.root) := by
+  obtain ⟨u, rfl⟩ := D.weylCoxeterEquiv.surjective w
+  rw [weightAction_weylCoxeterEquiv] at h hne ⊢
+  exact D.reflection_weightCoxeterHom_root_mem_closure u h hne
+
 end CartanDatum
 
 end TauCeti
@@ -295,36 +439,14 @@ section Checks
 
 open TauCeti CartanDatum
 
-/-- Affine `A₁⁽¹⁾`, with `a₀₁ = a₁₀ = −2`, on `Y = ℤ³` with coroots `e₀`, `e₁` and roots
-`α₀ = 2e₀* − 2e₁* + e₂*`, `α₁ = −2e₀* + 2e₁*`: the Cartan product is `4`, so no braid relation is
-imposed between the two nodes, and `s₀ s₁` has infinite order. -/
+/-- For the datum of affine type `A₁⁽¹⁾`, with `a₀₁ = a₁₀ = −2`, the Cartan product is `4`, so no
+braid relation is imposed between the two nodes, and `s₀ s₁` has infinite order. -/
 example :
-    let D : CartanDatum (Fin 2) (Dual ℤ (Fin 3 → ℤ)) (Fin 3 → ℤ) :=
-      { pairing := .id
-        root := ![2 • LinearMap.proj 0 - 2 • LinearMap.proj 1 + LinearMap.proj 2,
-          2 • LinearMap.proj 1 - 2 • LinearMap.proj 0]
-        coroot i := Pi.single i.castSucc 1
-        linearIndependent_root := by
-          refine Fintype.linearIndependent_iff.mpr fun g hg ↦ ?_
-          have h₂ := LinearMap.congr_fun hg (Pi.single 2 1)
-          have h₀ := LinearMap.congr_fun hg (Pi.single 0 1)
-          simp [Fin.sum_univ_two] at h₀ h₂
-          intro i
-          fin_cases i <;> simp <;> omega
-        linearIndependent_coroot :=
-          (Pi.linearIndependent_single_one (Fin 3) ℤ).comp _ (Fin.castSucc_injective 2)
-        pairing_root_coroot_self i := by fin_cases i <;> simp
-        pairing_root_coroot_nonpos {i j} hij := by
-          fin_cases i <;> fin_cases j <;> simp_all
-        symmetrizer _ := 1
-        symmetrizer_pos _ := one_pos
-        symmetrizer_mul_pairing i j := by fin_cases i <;> fin_cases j <;> simp }
-    D.cartan 0 1 * D.cartan 1 0 = 4 ∧ D.coxeterMatrix 0 1 = 0 ∧
-      orderOf (D.coreflection 0 * D.coreflection 1) = 0 := by
-  intro D
-  have h : D.cartan 0 1 * D.cartan 1 0 = 4 := by simp [D, cartan_apply]
-  have hM : D.coxeterMatrix 0 1 = 0 :=
+    typeAffineA₁.cartan 0 1 * typeAffineA₁.cartan 1 0 = 4 ∧ typeAffineA₁.coxeterMatrix 0 1 = 0 ∧
+      orderOf (typeAffineA₁.coreflection 0 * typeAffineA₁.coreflection 1) = 0 := by
+  have h : typeAffineA₁.cartan 0 1 * typeAffineA₁.cartan 1 0 = 4 := by simp
+  have hM : typeAffineA₁.coxeterMatrix 0 1 = 0 :=
     coxeterMatrixOfGeneralizedCartanMatrix_apply_of_four_le _ (by decide) h.ge
-  exact ⟨h, hM, hM ▸ D.orderOf_coreflection_mul_coreflection 0 1⟩
+  exact ⟨h, hM, hM ▸ typeAffineA₁.orderOf_coreflection_mul_coreflection 0 1⟩
 
 end Checks

@@ -173,6 +173,20 @@ theorem two_mul_le_targetParameter_sub {k κ g i j : ℕ}
       (2 : ℤ) * g ≤ ((j : ℤ) - i) * (2 * g) := by simpa only [one_mul] using hstep
       _ = _ := by ring
 
+/-- If the weight separates the stem from the tail, the entries of the target row before the
+index `k + j - 1` are at most `κ + 2 j g` in absolute value. -/
+theorem abs_targetParameter_le {k κ g i j : ℕ} (hκ : k ≤ k / 2 + κ + 1) (hi : i + 2 ≤ k + j) :
+    |targetParameter k κ g i| ≤ κ + j * (2 * g) := by
+  have hg : (0 : ℤ) ≤ 2 * g := by positivity
+  have hjg := mul_nonneg (Nat.cast_nonneg (α := ℤ) j) hg
+  by_cases his : i + 1 < k
+  · rw [targetParameter_of_succ_lt _ _ his, abs_le]
+    constructor <;> omega
+  · rw [targetParameter_of_le_succ _ _ (by omega), abs_le]
+    have h3 := mul_le_mul_of_nonneg_right (by omega : (i : ℤ) + 2 - k ≤ j) hg
+    have h4 := mul_nonneg (by omega : (0 : ℤ) ≤ (i : ℤ) + 2 - k) hg
+    constructor <;> linarith [Nat.cast_nonneg (α := ℤ) κ]
+
 /-- On the tail, the offset from a negative lift centre is an odd multiple of the half-gap. -/
 @[simp↓]
 theorem targetParameter_add_liftWeight_of_le_succ {k i : ℕ} (κ g j : ℕ)

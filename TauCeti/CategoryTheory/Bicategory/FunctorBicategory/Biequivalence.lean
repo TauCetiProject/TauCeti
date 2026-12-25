@@ -159,7 +159,7 @@ lemma precompIdInv_naturality_inv_as_app {F G : LocallyDiscrete Γ ⥤ᵖ B} (η
 variable (B Γ) in
 /-- Pulling back along the identity functor is equivalent to the identity pseudofunctor of the
 bicategory of families indexed by `Γ`, through `precompIdHom` and `precompIdInv`. The unit and
-counit at `F` and `x` are the inverse and forward left unitor of `𝟙 (F.obj x)`, respectively. -/
+counit at `F` are those of `pullbackIdEquiv F`. -/
 -- The body is exposed so that the types of the components of its unit and counit, which
 -- mention its `1`-morphisms, can be computed.
 @[expose] def precompIdEquiv :
@@ -167,29 +167,20 @@ counit at `F` and `x` are the inverse and forward left unitor of `𝟙 (F.obj x)
       (Pseudofunctor.id (LocallyDiscrete Γ ⥤ᵖ B)) where
   hom := precompIdHom B Γ
   inv := precompIdInv B Γ
-  unit := StrongTrans.isoMk (fun (F : LocallyDiscrete Γ ⥤ᵖ B) ↦
-    StrongTrans.isoMk (fun (x : LocallyDiscrete Γ) ↦ (λ_ (𝟙 (F.obj x))).symm)
-      (fun φ ↦ rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor_inv _))
+  unit := StrongTrans.isoMk (fun (F : LocallyDiscrete Γ ⥤ᵖ B) ↦ (pullbackIdEquiv F).unit)
     (fun η ↦ by
       ext x
       exact rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor_inv (η.app x))
-  counit := StrongTrans.isoMk (fun (F : LocallyDiscrete Γ ⥤ᵖ B) ↦
-    StrongTrans.isoMk (fun (x : LocallyDiscrete Γ) ↦ λ_ (𝟙 (F.obj x)))
-      (fun φ ↦ rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor _))
+  counit := StrongTrans.isoMk (fun (F : LocallyDiscrete Γ ⥤ᵖ B) ↦ (pullbackIdEquiv F).counit)
     (fun η ↦ by
       ext x
       exact rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor (η.app x))
   left_triangle := by
     apply Iso.ext
     apply (left_triangle_iff_components _ _).mpr
-    intro F
-    apply (left_triangle_iff_components _ _).mpr
-    intro x
-    -- Both modifications evaluate at F and x to the left unitors of the identity on F.obj x.
-    let X := F.obj x
-    change leftZigzag (λ_ (𝟙 X)).inv (λ_ (𝟙 X)).hom = _
-    rw [unitors_inv_equal, unitors_equal]
-    exact (Bicategory.Adjunction.id X).left_triangle
+    -- The components at `F` of the unit, the counit and the two `1`-morphisms are those of
+    -- `pullbackIdEquiv F` by definition.
+    exact fun F ↦ (pullbackIdEquiv F).left_triangle_hom
 
 @[simp]
 lemma precompIdEquiv_hom : (precompIdEquiv B Γ).hom = precompIdHom B Γ :=

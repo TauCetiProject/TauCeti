@@ -8,22 +8,22 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Map
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Etale
-import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.RingTheory.RingHom.Quotient
 import Mathlib.RingTheory.RingHom.Finite
 
 /-!
 # Centralizers under separable isogenies
 
-For an isogeny `π : G → G'` of smooth affine groups with étale kernel, the differential
-identifies their Lie algebras. The centralizer of `x` in `G` is the scheme-theoretic inverse
-image of the centralizer of `dπ(x)` in `G'`. This gives a comparison of the actual defining
-ideals, and therefore of their points over every coefficient algebra.
+For an isogeny `π : G → G'` with étale kernel between affine groups with finite-dimensional
+cotangent spaces (automatic for groups of finite type), the differential identifies their Lie
+algebras. The centralizer of `x` in `G` is the scheme-theoretic inverse image of the centralizer
+of `dπ(x)` in `G'`. This gives a comparison of the actual defining ideals, and therefore of their
+points over every coefficient algebra.
 
-In characteristic zero, Cartier's theorem supplies smoothness and reducedness of the finite
-kernel, so no smoothness or étale-kernel hypothesis is required. Centrality, connectedness and
-semisimplicity are not needed either. In particular the comparison applies to central
-isogenies of semisimple complex groups.
+In characteristic zero, under the same finite-dimensional cotangent space hypothesis, Cartier's
+theorem makes the finite kernel étale, so no hypothesis on the kernel is required. Neither group
+needs to be smooth, and centrality, connectedness and semisimplicity are not needed either. In
+particular the comparison applies to central isogenies of semisimple complex groups.
 
 The restricted map `BialgHom.centralizerMap` is itself an isogeny: it is the base change of
 `π` along the closed immersion of the target centralizer. This does not identify the two
@@ -48,11 +48,13 @@ universe u
 
 variable {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{u} k} {f : H ⟶ K}
 
-/-- An isogeny of smooth affine groups with étale kernel pulls a Lie algebra centralizer
-back to the centralizer of the corresponding source element, including its scheme structure.
+/-- An isogeny with étale kernel between affine groups with finite-dimensional cotangent spaces
+pulls a Lie algebra centralizer back to the centralizer of the corresponding source element,
+including its scheme structure. Neither group needs to be smooth.
 The coordinate arrow `f : H ⟶ K` represents `Spec K → Spec H`. -/
 theorem map_centralizerHopfIdeal_of_etaleKernel
-    [Algebra.Smooth k H] [Algebra.Smooth k K] (hf : IsIsogeny f)
+    [Module.Finite k (Bialgebra.CotangentSpace k H)]
+    [Module.Finite k (Bialgebra.CotangentSpace k K)] (hf : IsIsogeny f)
     (hker : Algebra.Etale k (K ⧸ (kernelHopfIdeal f).toIdeal))
     (x : Module.Dual k (Bialgebra.CotangentSpace k K)) :
     (centralizerHopfIdeal H (dualCotangentMap f.hom x)).map f.hom =
@@ -60,22 +62,16 @@ theorem map_centralizerHopfIdeal_of_etaleKernel
   f.hom.map_centralizerHopfIdeal_eq_of_injective
     (hf.dualCotangentMap_bijective_of_etaleKernel hker).injective x
 
-/-- In characteristic zero, every finite-type affine isogeny pulls back centralizers of
-Lie algebra elements. In particular this applies to semisimple central isogenies, without
-asserting that centralizers or component groups are invariant. Finite type of `K` follows
-from finite type of `H` and finiteness of the isogeny. -/
+/-- In characteristic zero, every isogeny between affine groups with finite-dimensional cotangent
+spaces pulls back centralizers of Lie algebra elements. In particular this applies to semisimple
+central isogenies, without asserting that centralizers or component groups are invariant. -/
 theorem map_centralizerHopfIdeal_of_charZero [CharZero k]
-    [Algebra.FiniteType k H] (hf : IsIsogeny f)
+    [Module.Finite k (Bialgebra.CotangentSpace k H)]
+    [Module.Finite k (Bialgebra.CotangentSpace k K)] (hf : IsIsogeny f)
     (x : Module.Dual k (Bialgebra.CotangentSpace k K)) :
-    haveI := hf.finiteType_target
     (centralizerHopfIdeal H (dualCotangentMap f.hom x)).map f.hom =
-      centralizerHopfIdeal K x := by
-  let _ := hf.finiteType_target
-  let _ : Algebra.Smooth k H :=
-    (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k H)
-  let _ : Algebra.Smooth k K :=
-    (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k K)
-  exact hf.map_centralizerHopfIdeal_of_etaleKernel
+      centralizerHopfIdeal K x :=
+  hf.map_centralizerHopfIdeal_of_etaleKernel
     hf.algebraEtale_quotient_kernelHopfIdeal_of_charZero x
 
 private theorem centralizerMap_of_map_eq
@@ -120,24 +116,26 @@ theorem centralizerMap_of_injective
   hf.centralizerMap_of_map_eq x
     (f.hom.map_centralizerHopfIdeal_eq_of_injective hinj x)
 
-/-- A separable isogeny between smooth affine groups restricts to an isogeny on
-Lie-element centralizers. The étale-kernel hypothesis ensures injectivity of the differential. -/
+/-- A separable isogeny between affine groups with finite-dimensional cotangent spaces restricts to
+an isogeny on Lie-element centralizers. Neither group needs to be smooth: the étale-kernel
+hypothesis ensures injectivity of the differential. -/
 theorem centralizerMap_of_etaleKernel
-    [Algebra.Smooth k H] [Algebra.Smooth k K] (hf : IsIsogeny f)
+    [Module.Finite k (Bialgebra.CotangentSpace k H)]
+    [Module.Finite k (Bialgebra.CotangentSpace k K)] (hf : IsIsogeny f)
     (hker : Algebra.Etale k (K ⧸ (kernelHopfIdeal f).toIdeal))
     (x : Module.Dual k (Bialgebra.CotangentSpace k K)) :
     IsIsogeny (_root_.CommHopfAlgCat.ofHom (f.hom.centralizerMap x)) :=
   hf.centralizerMap_of_injective
     (hf.dualCotangentMap_bijective_of_etaleKernel hker).injective x
 
-/-- In characteristic zero, a finite-type affine isogeny restricts to an isogeny on
-centralizers of Lie algebra elements. This includes semisimple central isogenies, but does
-not require centrality, connectedness or semisimplicity. -/
-theorem centralizerMap_of_charZero [CharZero k] [Algebra.FiniteType k H]
-    (hf : IsIsogeny f) (x : Module.Dual k (Bialgebra.CotangentSpace k K)) :
-    haveI := hf.finiteType_target
-    IsIsogeny (_root_.CommHopfAlgCat.ofHom (f.hom.centralizerMap x)) := by
-  let _ := hf.finiteType_target
-  exact hf.centralizerMap_of_map_eq x (hf.map_centralizerHopfIdeal_of_charZero x)
+/-- In characteristic zero, an isogeny between affine groups with finite-dimensional cotangent
+spaces restricts to an isogeny on centralizers of Lie algebra elements. This includes semisimple
+central isogenies, but does not require centrality, connectedness or semisimplicity. -/
+theorem centralizerMap_of_charZero [CharZero k]
+    [Module.Finite k (Bialgebra.CotangentSpace k H)]
+    [Module.Finite k (Bialgebra.CotangentSpace k K)] (hf : IsIsogeny f)
+    (x : Module.Dual k (Bialgebra.CotangentSpace k K)) :
+    IsIsogeny (_root_.CommHopfAlgCat.ofHom (f.hom.centralizerMap x)) :=
+  hf.centralizerMap_of_map_eq x (hf.map_centralizerHopfIdeal_of_charZero x)
 
 end TauCeti.CommHopfAlgCat.IsIsogeny

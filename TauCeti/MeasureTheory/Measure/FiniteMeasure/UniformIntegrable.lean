@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.FiniteMeasure
 import Mathlib.MeasureTheory.Integral.IntegrableOn
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
+import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 
 /-!
 # Integrals of unbounded functions along weakly convergent finite measures
@@ -36,10 +39,15 @@ sufficiency of the tail condition; the necessity needs `∫⁻ g ∂μ ≠ ∞`.
   weakly convergent family give convergence of the integrals;
 * `TauCeti.tendsto_lintegral_of_rpow_bound` — an eventual uniform bound on `∫⁻ g ^ p` for some
   `p > 1`, such as a second-moment bound, gives convergence of the integrals;
+* `TauCeti.tendsto_eLpNorm_of_bound` — an eventual uniform bound on a moment of order `q > p`
+  of a continuous function gives convergence of its `Lᵖ` seminorms;
 * `TauCeti.tendsto_lintegral_ofReal_exp_mul_of_bound` — on `ℝ`, an eventual uniform bound on the
   exponential moments `∫⁻ e^{2 t x}` gives convergence of the exponential moments `∫⁻ e^{t x}`;
 * `TauCeti.tendsto_integral_of_rpow_bound` — the same for the integrals of a continuous real
   function `f` under an eventual uniform bound on `∫⁻ ‖f‖ₑ ^ p`;
+* `Continuous.memLp_of_tendsto_of_rpow_bound` — an eventual uniform bound on `∫⁻ ‖f‖ₑ ^ p` for a
+  continuous `f` passes to the weak limit along a nontrivial filter: `f` belongs to `Lᵖ` of the
+  limit;
 * `TauCeti.exists_setLIntegral_le_of_tendsto_lintegral` — conversely, convergence of the
   integrals to a finite limit gives uniformly integrable tails;
 * `TauCeti.tendsto_lintegral_iff_forall_exists_setLIntegral_le` — the resulting equivalence.
@@ -215,6 +223,36 @@ theorem tendsto_lintegral_of_rpow_bound (hg : Continuous g)
       simpa only [ENNReal.coe_mul] using (ENNReal.coe_le_coe.mpr hCR)
     _ ≤ ε := hδε.le
 
+/-- Along weakly convergent finite measures, an eventual uniform bound on a moment of order `q > p`
+of a continuous function gives convergence of its `Lᵖ` seminorms, for `0 < p`. -/
+theorem tendsto_eLpNorm_of_bound {E : Type*} [SeminormedAddCommGroup E]
+    [SecondCountableTopologyEither Ω E] {G : Ω → E}
+    (hG : Continuous G) (h : Tendsto μs L (𝓝 μ)) {p q : ℝ} (hp : 0 < p) (hpq : p < q) {M : ℝ≥0}
+    (hM : ∀ᶠ i in L, eLpNorm G (.ofReal q) (μs i : Measure Ω) ≤ M) :
+    Tendsto (fun i ↦ eLpNorm G (.ofReal p) (μs i : Measure Ω)) L
+      (𝓝 (eLpNorm G (.ofReal p) (μ : Measure Ω))) := by
+  let g : Ω → ℝ≥0 := fun v ↦ ‖G v‖₊ ^ p
+  have hg : Continuous g := (NNReal.continuous_rpow_const hp.le).comp hG.nnNorm
+  have hgp (v : Ω) : (g v : ℝ≥0∞) = ‖G v‖ₑ ^ p := by
+    rw [ENNReal.coe_rpow_of_nonneg _ hp.le, ← eNorm_eq_nnNorm]
+  have hlint (ν : Measure Ω) {q : ℝ} (hq : 0 < q) :
+      ∫⁻ v, ‖G v‖ₑ ^ q ∂ν = eLpNorm G (.ofReal q) ν ^ q := by
+    simpa only [ENNReal.toReal_ofReal hq.le] using lintegral_rpow_enorm_eq_eLpNorm_rpow
+      (ENNReal.ofReal_pos.2 hq).ne' ENNReal.ofReal_ne_top hG.aestronglyMeasurable (μ := ν)
+  have key := tendsto_lintegral_of_rpow_bound hg h ((lt_div_iff₀ hp).2 (by simpa using hpq))
+    (C := M ^ q)
+    (hM.mono fun i hi ↦ by
+      simp_rw [hgp, ← ENNReal.rpow_mul, mul_div_cancel₀ _ hp.ne']
+      rw [hlint _ (hp.trans hpq), ENNReal.coe_rpow_of_nonneg _ (hp.trans hpq).le]
+      exact ENNReal.rpow_le_rpow hi (hp.trans hpq).le)
+  have hconv : Tendsto (fun i ↦ eLpNorm G (.ofReal p) (μs i : Measure Ω) ^ p) L
+      (𝓝 (∫⁻ v, ‖G v‖ₑ ^ p ∂(μ : Measure Ω))) := by
+    simpa only [hgp, hlint _ hp] using key
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.2 hp).ne'
+    ENNReal.ofReal_ne_top hG.aestronglyMeasurable, ENNReal.toReal_ofReal hp.le, one_div]
+  refine ((ENNReal.continuous_rpow_const (y := p⁻¹)).tendsto _ |>.comp hconv).congr fun i ↦ ?_
+  exact ENNReal.rpow_rpow_inv hp.ne' _
+
 /-- **Convergence of exponential moments.** Along weakly convergent finite measures on `ℝ`, an
 eventual uniform bound on the exponential moments `∫⁻ e^{2 t x} dμᵢ` gives convergence of the
 exponential moments `∫⁻ e^{t x} dμᵢ → ∫⁻ e^{t x} dμ`. This is
@@ -234,6 +272,32 @@ theorem tendsto_lintegral_ofReal_exp_mul_of_bound {ρs : γ → FiniteMeasure �
   exact tendsto_lintegral_of_rpow_bound (g := fun x ↦ (Real.exp (t * x)).toNNReal) (by fun_prop) h
     one_lt_two (by simpa only [hsq] using hC)
 
+/-- **Weak limits inherit bounded moments.** If finite measures `μᵢ → μ` weakly along a nontrivial
+filter and `∫⁻ ‖f‖ₑ ^ p ∂μᵢ` is eventually at most `C` for a continuous function `f` with values in
+a seminormed group, then `f` belongs to `Lᵖ(μ)`. The content is in the case `p > 0`: the exponent
+`ENNReal.ofReal p` is `0` for `p ≤ 0`, and every continuous function belongs to `L⁰(μ)` as `μ` is
+finite. -/
+theorem _root_.Continuous.memLp_of_tendsto_of_rpow_bound [L.NeBot] {E : Type*}
+    [SeminormedAddCommGroup E] [SecondCountableTopologyEither Ω E] {f : Ω → E} (hf : Continuous f)
+    (h : Tendsto μs L (𝓝 μ)) {p : ℝ} {C : ℝ≥0}
+    (hC : ∀ᶠ i in L, ∫⁻ x, ‖f x‖ₑ ^ p ∂(μs i : Measure Ω) ≤ C) :
+    MemLp f (.ofReal p) (μ : Measure Ω) := by
+  rcases le_or_gt p 0 with hp | hp
+  · rw [ENNReal.ofReal_of_nonpos hp, memLp_zero_iff]
+    exact ⟨hf.aestronglyMeasurable, measure_lt_top _ _⟩
+  -- The bound passes to the limit on `ℝ≥0`, for the images of the measures under `x ↦ ‖f x‖₊`.
+  have hφ : Continuous fun t : ℝ≥0 ↦ (t : ℝ≥0∞) ^ p :=
+    ENNReal.continuous_rpow_const.comp ENNReal.continuous_coe
+  have hmap (ρ : FiniteMeasure Ω) : ∫⁻ t : ℝ≥0, (t : ℝ≥0∞) ^ p ∂(ρ.map (‖f ·‖₊) : Measure ℝ≥0) =
+      ∫⁻ x, ‖f x‖ₑ ^ p ∂(ρ : Measure Ω) := by
+    simp only [FiniteMeasure.toMeasure_map, lintegral_map hφ.measurable hf.nnNorm.measurable,
+      eNorm_eq_nnNorm]
+  have hμ := lintegral_le_of_tendsto_finiteMeasure hφ.lowerSemicontinuous
+    (FiniteMeasure.tendsto_map_of_tendsto_of_continuous μs μ h hf.nnNorm)
+    (hC.mono fun i hi ↦ (hmap (μs i)).trans_le hi)
+  exact hf.aestronglyMeasurable.memLp_ofReal_of_lintegral_rpow_eNorm_lt_top hp.le
+    ((hmap μ).symm.trans_le hμ |>.trans_lt ENNReal.coe_lt_top)
+
 /-- **Integrals of a real function under a uniform moment bound.** If a continuous
 `f : Ω → ℝ` satisfies an eventual uniform bound `∫⁻ ‖f‖ₑ ^ p ∂μᵢ ≤ C` for some `p > 1`, then
 its integrals converge along weakly convergent finite measures: `∫ f ∂μᵢ → ∫ f ∂μ`. This is
@@ -246,23 +310,11 @@ theorem tendsto_integral_of_rpow_bound {f : Ω → ℝ} (hf : Continuous f) (h :
   · exact tendsto_bot
   have hp₀ : 0 ≤ p := zero_le_one.trans hp.le
   -- A finite `p`-th moment makes `f` integrable against a finite measure.
+  have hp' : 1 ≤ ENNReal.ofReal p := by simpa using hp.le
   have hint {ρ : Measure Ω} [IsFiniteMeasure ρ] (hρ : ∫⁻ x, ‖f x‖ₑ ^ p ∂ρ ≤ C) :
-      Integrable f ρ := by
-    refine MemLp.integrable (q := ENNReal.ofReal p) (by simpa using hp.le) ?_
-    rw [memLp_iff_lintegral_rpow_eNorm_lt_top
-      (by simpa using zero_lt_one.trans hp) ENNReal.ofReal_ne_top hf.aestronglyMeasurable,
-      ENNReal.toReal_ofReal hp₀]
-    exact hρ.trans_lt ENNReal.coe_lt_top
-  -- The limit inherits the bound: the integrals of `‖f‖ₑ ^ p` can only drop in the limit.
-  have hcoe (x : Ω) : ((‖f x‖₊ ^ p : ℝ≥0) : ℝ≥0∞) = ‖f x‖ₑ ^ p := by
-    rw [ENNReal.coe_rpow_of_nonneg _ hp₀, eNorm_eq_nnNorm]
-  have hμ : ∫⁻ x, ‖f x‖ₑ ^ p ∂(μ : Measure Ω) ≤ C := by
-    by_contra! hlt
-    obtain ⟨i, hi, hiC⟩ := ((eventually_lt_lintegral (g := fun x ↦ ‖f x‖₊ ^ p)
-      ((NNReal.continuous_rpow_const hp₀).comp hf.nnNorm) h
-      (by simpa only [hcoe] using hlt)).and hC).exists
-    simp only [hcoe] at hi
-    exact (hi.trans_le hiC).false
+      Integrable f ρ :=
+    (hf.aestronglyMeasurable.memLp_ofReal_of_lintegral_rpow_eNorm_lt_top hp₀
+      (hρ.trans_lt ENNReal.coe_lt_top)).integrable hp'
   -- The positive and negative parts are dominated by `|f|`, so their integrals converge.
   have hpart {g : Ω → ℝ} (hg : Continuous g) (hgf : ∀ x, g x ≤ |f x|) :
       Tendsto (fun i ↦ ∫⁻ x, ENNReal.ofReal (g x) ∂(μs i : Measure Ω)) L
@@ -272,7 +324,8 @@ theorem tendsto_integral_of_rpow_bound {f : Ω → ℝ} (hf : Continuous f) (h :
       (hC.mono fun i hi ↦ (lintegral_mono fun x ↦ ?_).trans hi)
     rw [Real.eNorm_eq_ofReal_abs]
     exact ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal (hgf x)) hp₀
-  have hμi := hint hμ
+  have hμi : Integrable f (μ : Measure Ω) :=
+    (hf.memLp_of_tendsto_of_rpow_bound h hC).integrable hp'
   rw [integral_eq_lintegral_pos_part_sub_lintegral_neg_part hμi]
   refine (((ENNReal.tendsto_toReal hμi.lintegral_lt_top.ne).comp
     (hpart hf fun x ↦ le_abs_self _)).sub ((ENNReal.tendsto_toReal hμi.neg.lintegral_lt_top.ne).comp

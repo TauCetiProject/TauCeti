@@ -9,8 +9,10 @@ public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Localization.BaseChange
+public import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 public import TauCeti.RingTheory.TensorProduct.Quotient
+import Mathlib.RingTheory.Finiteness.Projective
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 import TauCeti.Algebra.Module.LinearMap.CompHom
 
@@ -52,6 +54,10 @@ For any linear map `f`, a restriction `P → Q` of `f` to submodules is a base c
 `R' ⊗[R] P → R' ⊗[R] M` is injective, the comparison `R' ⊗[R] M → M'` is injective on the
 extension of `P` and `f(P)` spans `Q`.
 
+Over a base-changed algebra: if `φ : A → B` exhibits `B` as `S ⊗[R] A` and the `B`-module `N`
+is `S ⊗[R] M` compatibly with `φ`, every `A`-linear map `f : Aᵏ → M` has a `B`-linear base change
+`f' : Bᵏ → N`, and a finitely generated projective `M` has a finitely generated projective `N`.
+
 Power annihilation of a universal multiplication kernel descends to membership in extended
 ideals after changing the intermediate base, using `Algebra.TensorProduct.baseChangeTensorEquiv`
 from `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
@@ -62,6 +68,9 @@ from `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
   scalars is a base-change map.
 * `Module.Basis.isPushout_of_algebraMap_eq`: compatible bases identify an algebra as the scalar
   extension of an under-semiring model.
+* `Module.Basis.isLocalizedModule_of_map_basis`,
+  `Module.Basis.isLocalizedModule_of_map_basis_of_smul_eq`: a linear map sending a basis to a basis
+  over a localization at the image of a submonoid `T` is a localization at `T`.
 * `IsBaseChange.tensorProduct`: a tensor product of base changes is a base change of the tensor
   product.
 * `IsBaseChange.equiv_toLinearMap`: the underlying `S`-linear map of `hf.equiv` is
@@ -86,6 +95,8 @@ from `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
 * `IsBaseChange.span_range_eq_top`: the image of a base change map spans its target over `R'`.
 * `IsBaseChange.span_image_eq_map_baseChange`: the span of the image of a submodule under a base
   change map is its extension of scalars.
+* `IsBaseChange.equiv_baseChange_lsmul`: `hf.equiv` carries the extension of a scalar action to the
+  corresponding scalar action on the target.
 * `IsBaseChange.restrict_iff_injective_and_injOn_and_eq_span`: the two injectivity conditions
   and the span condition characterizing a restriction that is a base change.
 * `IsBaseChange.cancelBaseChange`: for a base change `f : M → M'` along `R → R'`, a semiring `B`
@@ -101,6 +112,8 @@ from `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
   `R'`-algebra `C` of the span of `f(P)` onto the extension of `P` to `C`.
 * `IsBaseChange.cancelBaseChange_trans_cancelBaseChange`: cancelling two successive base changes
   is cancelling the composite base change.
+* `Algebra.IsPushout.map_range_lTensor`: under `N ⊗[R] A ≃ B ⊗[S] N`, the image of
+  `N ⊗[R] range (algebraMap R A)` corresponds to the image of `n ↦ 1 ⊗ n`.
 * `IsBaseChange.restrictScalars_of_isPushout`: along a pushout `S' = S ⊗[R] R'`, a base change
   from `S` to `S'` is also a base change from `R` to `R'`.
 * `IsBaseChange.tensorEquivOfIsPushout`, `IsBaseChange.tensorEquivOfIsPushout_tmul`: along a
@@ -115,6 +128,12 @@ from `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
 * `IsBaseChange.liftₛₗ`, `IsBaseChange.liftₛₗ_apply`, `IsBaseChange.eq_liftₛₗ_iff`: extending a
   `γ`-semilinear map along a base change `IsBaseChange R' h` to a `γ'`-semilinear map characterized
   by its values on the image of `h`.
+* `IsBaseChange.finitePow_equiv_one_tmul_smul`: the identification `S ⊗[R] Aᶥ ≃ Bᶥ` is compatible
+  with `φ : A → B`.
+* `IsBaseChange.exists_restrictScalars_eq_baseChange`: a map `Aᵏ → M` has a `B`-linear base
+  change `Bᵏ → N`.
+* `IsBaseChange.projective_and_finite_of_equiv`: the base change `N` of a finitely generated
+  projective `A`-module `M` is finitely generated and projective over `B`.
 -/
 
 public section
@@ -144,6 +163,44 @@ theorem Module.Basis.isPushout_of_algebraMap_eq
     (c : Basis ι A C) (b : Basis ι S B)
     (h : ∀ i, algebraMap C B (c i) = b i) : Algebra.IsPushout A S C B :=
   ⟨c.isBaseChange_of_map_basis b (IsScalarTower.toAlgHom A C B).toLinearMap h⟩
+
+/-- Let `T` be a submonoid of `S` and `B` the localization of an `S`-algebra `A` at the image of
+`T`. An `A`-linear map from an `A`-module to a `B`-module that sends a basis over `A` to a basis
+over `B` is, over `S`, a localization at `T`. -/
+theorem Module.Basis.isLocalizedModule_of_map_basis
+    {S A B M N ι : Type*} [CommSemiring S] [CommSemiring A] [CommSemiring B] [Algebra S A]
+    [Algebra A B] (T : Submonoid S) [IsLocalization (Algebra.algebraMapSubmonoid A T) B]
+    [AddCommMonoid M] [Module A M] [Module S M] [IsScalarTower S A M]
+    [AddCommMonoid N] [Module A N] [Module B N] [Module S N] [IsScalarTower A B N]
+    [IsScalarTower S A N] (c : Basis ι A M) (b : Basis ι B N) (f : M →ₗ[A] N)
+    (h : ∀ i, f (c i) = b i) : IsLocalizedModule T (f.restrictScalars S) :=
+  have : IsLocalizedModule (Algebra.algebraMapSubmonoid A T) f :=
+    (isLocalizedModule_iff_isBaseChange (Algebra.algebraMapSubmonoid A T) B f).2 <|
+      c.isBaseChange_of_map_basis b f h
+  IsLocalizedModule.restrictScalars T f
+
+/-- A form of `Module.Basis.isLocalizedModule_of_map_basis` without scalar towers, for modules
+that already carry actions of `S` (for instance a second, unrelated one through `A`). Let `B` be
+the localization of `A` at the image of a submonoid `T` under a ring map `g : S →+* A`, and let `S`
+act on an `A`-module `M` and a `B`-module `N` through `g`. An `S`-linear map `M → N` that is
+semilinear over `A → B` and sends a basis over `A` to a basis over `B` is a localization at `T`. -/
+theorem Module.Basis.isLocalizedModule_of_map_basis_of_smul_eq
+    {S A B M N ι : Type*} [CommSemiring S] [CommSemiring A] [CommSemiring B] [Algebra A B]
+    (g : S →+* A) (T : Submonoid S) [IsLocalization (T.map g) B]
+    [AddCommMonoid M] [Module A M] [Module S M] [AddCommMonoid N] [Module B N] [Module S N]
+    (hM : ∀ (r : S) (x : M), r • x = g r • x)
+    (hN : ∀ (r : S) (x : N), r • x = algebraMap A B (g r) • x)
+    (c : Basis ι A M) (b : Basis ι B N) (f : M →ₗ[S] N)
+    (hf : ∀ (r : A) (x : M), f (r • x) = algebraMap A B r • f x) (h : ∀ i, f (c i) = b i) :
+    IsLocalizedModule T f := by
+  let : Algebra S A := g.toAlgebra
+  let : Module A N := Module.compHom N (algebraMap A B)
+  have : IsScalarTower A B N := .of_algebraMap_smul fun _ _ ↦ rfl
+  have : IsScalarTower S A M := .of_algebraMap_smul fun r x ↦ (hM r x).symm
+  have : IsScalarTower S A N := .of_algebraMap_smul fun r x ↦ (hN r x).symm
+  -- `Algebra.algebraMapSubmonoid A T` is `T.map (algebraMap S A)`, and `algebraMap S A` is `g`.
+  have : IsLocalization (Algebra.algebraMapSubmonoid A T) B := ‹IsLocalization (T.map g) B›
+  exact c.isLocalizedModule_of_map_basis T b { f with map_smul' := hf } h
 
 end Basis
 
@@ -326,6 +383,19 @@ theorem span_image_eq_map_baseChange (hf : IsBaseChange R' f) (P : Submodule R M
   rw [Submodule.baseChange_eq_span, Submodule.map_span, Submodule.map_coe, Set.image_image]
   congr 1
   exact Set.image_congr fun m _ ↦ by simp
+
+/-- Let `f : M → M'` be a base change along `R → R'`, and let the action of `b : B` on `M`
+correspond under `f` to that of `b' : B'` on `M'`. The equivalence `R' ⊗[R] M ≃ M'` carries the
+extension of scalars of the action of `b` to the action of `b'`. -/
+theorem equiv_baseChange_lsmul {B B' : Type*} [Semiring B] [Algebra R B] [Module B M]
+    [IsScalarTower R B M] [Semiring B'] [Algebra R' B'] [Module B' M'] [IsScalarTower R' B' M']
+    (hf : IsBaseChange R' f) {b : B} {b' : B'} (h : ∀ m, f (b • m) = b' • f m)
+    (y : R' ⊗[R] M) :
+    hf.equiv ((Algebra.lsmul R R M b).baseChange R' y) = b' • hf.equiv y := by
+  have hc := LinearMap.liftBaseChange_comp_baseChange R' (h₁ := f) (h₂ := f)
+    (f := Algebra.lsmul R R M b) (f' := Algebra.lsmul R' R' M' b') (LinearMap.ext h)
+  rw [← hf.equiv_toLinearMap] at hc
+  exact LinearMap.congr_fun hc y
 
 /-- A restriction `g : P → Q` of `f` is a base change exactly when tensoring preserves the
 inclusion of `P` into `M`, the induced comparison `R' ⊗[R] M → M'` is injective on the extended
@@ -647,6 +717,32 @@ end IsBaseChange
 
 open TensorProduct
 
+open LinearMap in
+/-- Under `N ⊗[R] A ≃ B ⊗[S] N`, the tensors with second factor in the image of `R`
+generate exactly the image of `N`. -/
+theorem Algebra.IsPushout.map_range_lTensor {R S A B N : Type*}
+    [CommSemiring R] [CommSemiring S] [CommSemiring A] [CommSemiring B]
+    [Algebra R A] [Algebra R S] [Algebra S B] [Algebra R B] [Algebra A B]
+    [IsScalarTower R S B] [IsScalarTower R A B]
+    [AddCommMonoid N] [Module R N] [Module S N] [IsScalarTower R S N]
+    (h : Algebra.IsPushout R S A B) :
+    (range (AlgebraTensorModule.lTensor S N
+      ((range (Algebra.linearMap R A)).subtype.restrictScalars R))).map
+        ((h.out.cancelBaseChange S N).symm.trans (_root_.TensorProduct.comm S N B)).toLinearMap =
+      range (TensorProduct.mk S B N 1) := by
+  have hr : range (AlgebraTensorModule.lTensor S N
+      ((range (Algebra.linearMap R A)).subtype.restrictScalars R)) =
+      range (AlgebraTensorModule.lTensor S N (Algebra.linearMap R A)) := by
+    apply Submodule.restrictScalars_injective R
+    rw [← range_restrictScalars, ← range_restrictScalars,
+      AlgebraTensorModule.restrictScalars_lTensor, AlgebraTensorModule.restrictScalars_lTensor,
+      LinearMap.restrictScalars_self]
+    exact (LinearMap.lTensor_range (Q := N) (g := Algebra.linearMap R A)).symm
+  rw [hr, ← range_comp, ← (AlgebraTensorModule.rid R S N).symm.range_comp]
+  congr 1
+  ext n
+  simp
+
 namespace Algebra.TensorProduct
 
 attribute [local instance] rightAlgebra
@@ -755,3 +851,91 @@ lemma Subalgebra.ker_algebraMap_eq_comap_comap_tensorProductMap_val
     (prime.comap Algebra.TensorProduct.includeLeftRingHom).comap R₁.val.toRingHom at h
   simpa only [RingHom.comap_ker, Ideal.comap_comap, ι, AlgHom.toRingHom_eq_coe,
     Algebra.TensorProduct.map_comp_includeLeftRingHom] using h
+
+section FinitePow
+
+variable {R S A B M N : Type*} [CommRing R] [CommRing S] [Algebra R S] [Ring A] [Algebra R A]
+  [Ring B] [Algebra R B] [Algebra S B] [IsScalarTower R S B] [AddCommGroup M] [Module A M]
+  [Module R M] [IsScalarTower R A M] [AddCommGroup N] [Module B N] [Module S N]
+  [IsScalarTower S B N] {φ : A →ₐ[R] B}
+
+namespace IsBaseChange
+
+open LinearMap TensorProduct
+
+/-- If `φ : A → B` exhibits `B` as the base change `S ⊗[R] A`, the identification
+`S ⊗[R] Aᶥ ≃ Bᶥ` is compatible with `φ`. -/
+theorem finitePow_equiv_one_tmul_smul (hφ : IsBaseChange S φ.toLinearMap) (ι : Type*) [Finite ι]
+    (a : A) (x : ι → A) :
+    (hφ.finitePow ι).equiv (1 ⊗ₜ (a • x)) = φ a • (hφ.finitePow ι).equiv (1 ⊗ₜ x) := by
+  ext
+  simp [IsBaseChange.equiv_tmul]
+
+/-- **Base change of a map from a finite free module.** Let `φ : A → B` exhibit `B` as the base
+change `S ⊗[R] A`, and `e : S ⊗[R] M ≃ N` identify the `B`-module `N` with the base change of the
+`A`-module `M`, compatibly with `φ`. Then every `A`-linear `f : Aᵏ → M` has a `B`-linear base
+change `f' : Bᵏ → N`, which over `S` is `S ⊗[R] f` read through `S ⊗[R] Aᵏ ≃ Bᵏ` and `e`. -/
+theorem exists_restrictScalars_eq_baseChange (hφ : IsBaseChange S φ.toLinearMap)
+    {e : S ⊗[R] M ≃ₗ[S] N} (he : ∀ (a : A) (x : M), e (1 ⊗ₜ (a • x)) = φ a • e (1 ⊗ₜ x))
+    {k : ℕ} (f : (Fin k → A) →ₗ[A] M) :
+    ∃ f' : (Fin k → B) →ₗ[B] N, f'.restrictScalars S =
+      (e.toLinearMap ∘ₗ (f.restrictScalars R).baseChange S) ∘ₗ
+        (hφ.finitePow (Fin k)).equiv.symm.toLinearMap := by
+  -- Send the basis vectors of `Bᵏ` to the images under `e` of the values of `f` on those of `Aᵏ`.
+  refine ⟨Fintype.linearCombination B fun j ↦ e (1 ⊗ₜ f fun i ↦ if j = i then 1 else 0),
+    (LinearEquiv.eq_comp_toLinearMap_symm _ _).mpr (LinearMap.ext fun t ↦ ?_)⟩
+  induction t using TensorProduct.inductionOn with
+  | tmul s x =>
+    simp only [coe_comp, Function.comp_apply, IsBaseChange.equiv_tmul, baseChange_tmul,
+      coe_restrictScalars, LinearEquiv.coe_toLinearMap]
+    rw [pi_apply_eq_sum_univ f x, map_smul_of_tower, ← mul_one s, ← smul_eq_mul, ← smul_tmul',
+      map_smul, tmul_sum, map_sum]
+    simp [Fintype.linearCombination_apply, he]
+  | add t₁ t₂ h₁ h₂ => simp only [map_add, h₁, h₂]
+
+/-- **Base change of finitely generated projective modules.** In the setting of
+`IsBaseChange.exists_restrictScalars_eq_baseChange`, if `M` is finitely generated and projective
+over `A`, then `N` is finitely generated and projective over `B`: the base change of a retraction
+`Aʳ → M` with section `s` is a retraction `Bʳ → N`, whose section is the base change of `s`. No
+flatness is needed, and `A`, `B` need not be commutative. -/
+theorem projective_and_finite_of_equiv [Module.Projective A M] [Module.Finite A M]
+    (hφ : IsBaseChange S φ.toLinearMap) {e : S ⊗[R] M ≃ₗ[S] N}
+    (he : ∀ (a : A) (x : M), e (1 ⊗ₜ (a • x)) = φ a • e (1 ⊗ₜ x)) :
+    Module.Projective B N ∧ Module.Finite B N := by
+  obtain ⟨r, π, s, -, -, hπs⟩ := Module.Finite.exists_comp_eq_id_of_projective A M
+  let c := (hφ.finitePow (Fin r)).equiv
+  obtain ⟨π', hπ'⟩ := hφ.exists_restrictScalars_eq_baseChange he π
+  obtain ⟨p', hp'⟩ :=
+    hφ.exists_restrictScalars_eq_baseChange (hφ.finitePow_equiv_one_tmul_smul (Fin r)) (s ∘ₗ π)
+  -- The base change of `s` is a section of `π'`; it is `B`-linear, as it composes with the
+  -- surjection `π'` to the `B`-linear base change `p'` of `s ∘ π`.
+  let s'' : N →ₗ[S] (Fin r → B) :=
+    c.toLinearMap ∘ₗ (s.restrictScalars R).baseChange S ∘ₗ e.symm.toLinearMap
+  have hs'' (y : Fin r → B) : s'' (π' y) = p' y := by
+    have h₁ := LinearMap.congr_fun hπ' y
+    have h₂ := LinearMap.congr_fun hp' y
+    simp only [coe_restrictScalars] at h₁ h₂
+    simp [s'', h₁, h₂, c, baseChange_comp]
+  have hid : (π.restrictScalars R).baseChange S ∘ₗ (s.restrictScalars R).baseChange S = .id := by
+    rw [← baseChange_comp, ← restrictScalars_comp, hπs]
+    ext
+    simp
+  have hπs' (z : N) : π' (s'' z) = z := by
+    have h₁ := LinearMap.congr_fun hπ' (s'' z)
+    simp only [coe_restrictScalars] at h₁
+    rw [h₁]
+    simp only [s'', c, coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+      LinearEquiv.symm_apply_apply]
+    simpa using congr_arg e (LinearMap.congr_fun hid (e.symm z))
+  have hπ'surj : Function.Surjective π' := Function.RightInverse.surjective hπs'
+  let s' : N →ₗ[B] (Fin r → B) :=
+    { toFun := s''
+      map_add' := map_add s''
+      map_smul' := fun b z ↦ by
+        obtain ⟨y, rfl⟩ := hπ'surj z
+        rw [← map_smul, hs'', hs'', map_smul, RingHom.id_apply] }
+  exact ⟨.of_split s' π' (LinearMap.ext hπs'), .of_surjective π' hπ'surj⟩
+
+end IsBaseChange
+
+end FinitePow

@@ -166,6 +166,31 @@ theorem ncoeff_natCast_bosonField_ι_single_zero (h k : H) (n : ℕ) :
   · rw [ncoeff_bosonField, Nat.cast_succ, modeOperator_natCast_add_one_apply, annihilation_ι_single]
     rcases j with _ | j <;> simp
 
+/-- All nonnegative shifted boson modes on a one-particle state. -/
+theorem modeOperator_natCast_sub_two_apply_ι_single_zero (B : LinearMap.BilinForm R H) (u v : H) (n
+  : ℕ) :
+    modeOperator B ((n : ℤ) - 2) u (ι R (ℕ →₀ H) (Finsupp.single 0 v)) =
+      if n = 0 then ι R (ℕ →₀ H) (Finsupp.single 1 u) *
+        ι R (ℕ →₀ H) (Finsupp.single 0 v)
+      else if n = 1 then ι R (ℕ →₀ H) (Finsupp.single 0 u) *
+        ι R (ℕ →₀ H) (Finsupp.single 0 v)
+      else if n = 3 then (B u v) • (1 : HeisenbergFockSpace R H) else 0 := by
+  rcases n with _ | (_ | (_ | (_ | n)))
+  · simpa using modeOperator_neg_natCast_sub_one_apply B 1 u
+      (ι R (ℕ →₀ H) (Finsupp.single 0 v))
+  · simpa using modeOperator_neg_natCast_sub_one_apply B 0 u
+      (ι R (ℕ →₀ H) (Finsupp.single 0 v))
+  · simp
+  · rw [show ((3 : ℕ) : ℤ) - 2 = (1 : ℤ) by omega]
+    have hh : modeOperator B 1 u (ι R (ℕ →₀ H) (Finsupp.single 0 v)) =
+        algebraMap R (HeisenbergFockSpace R H) (B u v) := by
+      simpa using ncoeff_natCast_bosonField_ι_single_zero B u v 1
+    simpa [Algebra.algebraMap_eq_smul_one] using hh
+  · rw [show ((n + 4 : ℕ) : ℤ) - 2 = ((n + 2 : ℕ) : ℤ) by omega,
+      ← ncoeff_bosonField, ncoeff_natCast_bosonField_ι_single_zero]
+    simp [show n + 2 ≠ 1 by omega, show n + 4 ≠ 3 by omega]
+
+
 /-! ### The Heisenberg vertex algebra -/
 
 section VertexAlgebra

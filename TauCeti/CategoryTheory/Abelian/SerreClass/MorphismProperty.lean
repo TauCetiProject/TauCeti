@@ -17,7 +17,9 @@ about isomorphisms as the zero-object case of their versions modulo a Serre clas
 
 A monomorphism modulo a Serre class `P` into an object of `P` has its source in `P`
 (`CategoryTheory.ObjectProperty.prop_of_monoModSerre`): the source is an extension of a subobject
-of the target by the kernel.
+of the target by the kernel. Dually, the target of an epimorphism modulo `P` from an object of `P`
+is in `P` (`CategoryTheory.ObjectProperty.prop_of_epiModSerre`), so that `P` is invariant under
+isomorphisms modulo `P` (`CategoryTheory.ObjectProperty.prop_iff_of_isoModSerre`).
 -/
 
 public section
@@ -42,5 +44,17 @@ lemma isoModSerre_isZero_iff {X Y : C} (f : X ⟶ Y) :
 lemma prop_of_monoModSerre (P : ObjectProperty C) [P.IsSerreClass] {X Y : C} {f : X ⟶ Y}
     (hf : P.monoModSerre f) (hY : P Y) : P X :=
   P.prop_X₂_of_exact (ShortComplex.exact_kernel f) hf hY
+
+/-- If `f : X ⟶ Y` is an epimorphism modulo a Serre class `P` and `X` lies in `P`, then so does
+`Y`. -/
+lemma prop_of_epiModSerre (P : ObjectProperty C) [P.IsSerreClass] {X Y : C} {f : X ⟶ Y}
+    (hf : P.epiModSerre f) (hX : P X) : P Y :=
+  P.prop_X₂_of_exact (ShortComplex.exact_cokernel f) hX hf
+
+/-- If `f : X ⟶ Y` is an isomorphism modulo a Serre class `P`, then `X` lies in `P` if and only if
+`Y` does. -/
+lemma prop_iff_of_isoModSerre (P : ObjectProperty C) [P.IsSerreClass] {X Y : C} {f : X ⟶ Y}
+    (hf : P.isoModSerre f) : P X ↔ P Y :=
+  ⟨P.prop_of_epiModSerre hf.2, P.prop_of_monoModSerre hf.1⟩
 
 end CategoryTheory.ObjectProperty

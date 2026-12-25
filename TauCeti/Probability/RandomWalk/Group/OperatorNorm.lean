@@ -29,6 +29,8 @@ assumed.
 * `TauCeti.walkSpectralRadius_le_of_forall_finsupp`: for any summable `μ`, if
   `‖μ ⋆ᵣ f‖₂ ≤ r ‖f‖₂` for every finitely supported `f`, then `ρ(μ) ≤ r`.
 * `TauCeti.l2Norm_convPow`: for summable symmetric `μ`, `‖μ^{*n}‖₂ = √p_{2n}`.
+* `TauCeti.abs_tsum_ringConvolution_mul_le_walkSpectralRadius_mul`: the Rayleigh quotients are
+  bounded by the spectral radius, `|⟨μ ⋆ᵣ g, g⟩| ≤ ρ(μ) ‖g‖₂²` for every square-summable `g`.
 
 ## Implementation notes
 
@@ -179,5 +181,17 @@ theorem isLUB_l2Norm_ringConvolution_div (h0 : ∀ g, 0 ≤ μ g) (hμ : Summabl
   · rcases eq_or_ne f 0 with rfl | hf
     · simp
     · exact (div_le_iff₀ (l2Norm_finsupp_pos hf)).1 (hr ⟨f, hf, rfl⟩)
+
+/-- **Rayleigh quotients are at most the spectral radius.** For nonnegative, summable, symmetric
+`μ` on a group and square-summable `g`, `|⟨μ ⋆ᵣ g, g⟩| ≤ ρ(μ) ‖g‖₂²`. -/
+theorem abs_tsum_ringConvolution_mul_le_walkSpectralRadius_mul (h0 : ∀ g, 0 ≤ μ g)
+    (hμ : Summable μ) (hs : ∀ g, μ g⁻¹ = μ g) {g : G → ℝ} (hg : Summable fun x ↦ g x ^ 2) :
+    |∑' x, (μ ⋆ᵣ g) x * g x| ≤ walkSpectralRadius μ * l2Norm g ^ 2 :=
+  calc |∑' x, (μ ⋆ᵣ g) x * g x| ≤ l2Norm (μ ⋆ᵣ g) * l2Norm g :=
+        abs_tsum_mul_le_l2Norm_mul_l2Norm (summable_ringConvolution_sq hμ hg) hg
+    _ ≤ walkSpectralRadius μ * l2Norm g * l2Norm g :=
+        mul_le_mul_of_nonneg_right
+          (l2Norm_ringConvolution_le_walkSpectralRadius_mul h0 hμ hs hg) (l2Norm_nonneg _)
+    _ = walkSpectralRadius μ * l2Norm g ^ 2 := by ring
 
 end TauCeti

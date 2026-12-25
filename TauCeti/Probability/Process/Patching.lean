@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.Indistinguishable
-public import Mathlib.Probability.Process.Stopping
+public import Mathlib.Probability.Process.Predictable
+public import Mathlib.Topology.Order.Cadlag
+public import TauCeti.Probability.Process.StopIndicator
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import TauCeti.Probability.Process.Predictable.Basic
+import TauCeti.Topology.Order.Cadlag
 
 /-!
 # Patching compatible local processes
@@ -26,10 +30,32 @@ filtration is needed. Lifetimes need only tend almost surely to infinity: their 
 and stopping-time property are unnecessary here. In particular one can use the lifetimes of a
 native pre-localizing or localizing sequence.
 
+The second part treats stages stopped by `MeasureTheory.stopIndicator`, the operation through which
+local properties are defined, on a time set with a least element. Processes with the same stopped
+stages along times tending to infinity are indistinguishable (`TauCeti.indist_of_stopIndicator`).
+Along nondecreasing times, stages compatible with their successors are compatible with all later
+stages (`TauCeti.indist_stopIndicator_of_succ`). On a complete filtration, compatible stages glue to
+one process (`TauCeti.exists_patch_stopIndicator`), which is strongly adapted with càdlàg paths when
+all the stages are (`TauCeti.exists_stronglyAdapted_patch_stopIndicator`) and strongly predictable
+when all the stages are (`TauCeti.exists_isStronglyPredictable_patch_stopIndicator`). Here the paths
+are those of the stages for every outcome of an event of full measure and zero for the others, so
+regularity holds for every path and not only almost surely. This is how a decomposition obtained for
+each stopped stage of a process, such as the Doob–Meyer decomposition, yields one for the process.
+
 ## References
 
 * I. Karatzas, S. E. Shreve, *Brownian Motion and Stochastic Calculus*, second edition,
   Springer, 1991, §3.2.D.
+* S. He, J. Wang and J. Yan, *Semimartingale Theory and Stochastic Calculus*, Chapter 7.
+
+## Provenance
+
+The statements of `TauCeti.indist_of_stopIndicator`, `TauCeti.indist_stopIndicator_of_succ`,
+`TauCeti.exists_patch_stopIndicator` and `TauCeti.exists_stronglyAdapted_patch_stopIndicator` follow
+brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0: file
+`BrownianMotion/StochasticIntegral/Locally.lean` by Rémy Degenne and Kexing Ying. No code was
+copied; the proofs are written from the mathematics.
 -/
 
 public section
@@ -45,15 +71,15 @@ variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology
   {mΩ : MeasurableSpace Ω} {P : Measure Ω} {τ : ℕ → Ω → WithTop ι}
   {X Y : ι → Ω → E}
 
-/-- Agreement on stochastic intervals whose lifetimes tend to infinity implies
-indistinguishability. No measurability or path regularity of the processes is required. -/
+/-- Agreement strictly before lifetimes which tend to infinity implies indistinguishability.
+No measurability or path regularity of the processes is required. -/
 theorem indist_of_ae_eq_before_lifetimes
     (hτ : ∀ᵐ ω ∂P, Tendsto (τ · ω) atTop (𝓝 ⊤))
-    (hXY : ∀ n, ∀ᵐ ω ∂P, ∀ t : ι, (t : WithTop ι) ≤ τ n ω → X t ω = Y t ω) :
+    (hXY : ∀ n, ∀ᵐ ω ∂P, ∀ t : ι, (t : WithTop ι) < τ n ω → X t ω = Y t ω) :
     X ≡ᵐ[P] Y := by
   filter_upwards [hτ, ae_all_iff.2 hXY] with ω hτω hω t
   obtain ⟨n, hn⟩ := (hτω.eventually (eventually_gt_nhds (WithTop.coe_lt_top t))).exists
-  exact hω n t hn.le
+  exact hω n t hn
 
 variable [MeasurableSpace ι] [TopologicalSpace E] [Nonempty E]
   [IsCompletelyMetrizableSpace E] {ℱ : Filtration ι mΩ} {U : ℕ → ι → Ω → E}
@@ -122,5 +148,149 @@ theorem exists_isStronglyProgressive_patch_stoppedProcess [Nonempty ι]
     exact hω n t ht
   · rw [stoppedProcess_eq_of_ge ht, stoppedProcess_eq_of_ge ht]
     exact hω n _ (WithTop.coe_untopD_le _ _)
+
+section StopIndicator
+
+variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [Zero E]
+  {mΩ : MeasurableSpace Ω} {P : Measure Ω} {τ : ℕ → Ω → WithTop ι}
+
+/-- Along almost surely nondecreasing random times, compatibility of consecutive stages implies
+compatibility of all stages: if each `stopIndicator (τ n) (X (n + 1))` is indistinguishable from
+`X n`, then so is `stopIndicator (τ n) (X m)` for every `m ≥ n`. The case `m = n` says that stopping
+`X n` at `τ n` and killing it where `τ n = ⊥` changes it only up to indistinguishability. -/
+theorem indist_stopIndicator_of_succ {X : ℕ → ι → Ω → E} (hτ : ∀ᵐ ω ∂P, Monotone (τ · ω))
+    (h : ∀ n, stopIndicator (τ n) (X (n + 1)) ≡ᵐ[P] X n) {n m : ℕ} (hnm : n ≤ m) :
+    stopIndicator (τ n) (X m) ≡ᵐ[P] X n := by
+  induction m, hnm using Nat.le_induction with
+  | base => simpa using ((h n).symm.stopIndicator (τ n)).trans (by simpa using h n)
+  | succ m hnm ih =>
+    -- Stopping at `τ n` is stopping at `τ m` and then at `τ n`.
+    have hstop : stopIndicator (τ n) (X (m + 1)) ≡ᵐ[P]
+        stopIndicator (τ n) (stopIndicator (τ m) (X (m + 1))) := by
+      rw [stopIndicator_stopIndicator]
+      filter_upwards [hτ] with ω hω t
+      exact stopIndicator_apply_congr (inf_eq_left.mpr (hω hnm)).symm fun _ _ ↦ rfl
+    exact (hstop.trans ((h m).stopIndicator (τ n))).trans ih
+
+/-- If `Y t ω` is zero off `G` and eventually equal to `X n t ω` on `G`, then it is the limit of the
+stages `X n` restricted to `G`. -/
+private theorem tendsto_indicator_of_eventually_eq {ι Ω E : Type*} [Zero E] [TopologicalSpace E]
+    {X : ℕ → ι → Ω → E} {Y : ι → Ω → E} {G : Set Ω} {t : ι} {ω : Ω}
+    (h0 : ω ∉ G → Y t ω = 0) (hY : ω ∈ G → ∀ᶠ n in atTop, Y t ω = X n t ω) :
+    Tendsto (fun n ↦ G.indicator (X n t) ω) atTop (𝓝 (Y t ω)) := by
+  by_cases hω : ω ∈ G
+  · exact tendsto_const_nhds.congr' ((hY hω).mono fun n hn ↦ by simpa [hω] using hn)
+  · simpa [hω, h0 hω] using tendsto_const_nhds
+
+variable [TopologicalSpace ι] [OrderTopology ι]
+
+/-- **Separation.** Two processes with indistinguishable `stopIndicator (τ n)` for all `n`, along
+random times tending almost surely to infinity, are indistinguishable. No measurability or path
+regularity is required. -/
+theorem indist_of_stopIndicator {X Y : ι → Ω → E}
+    (hτ : ∀ᵐ ω ∂P, Tendsto (τ · ω) atTop (𝓝 ⊤))
+    (hXY : ∀ n, stopIndicator (τ n) X ≡ᵐ[P] stopIndicator (τ n) Y) : X ≡ᵐ[P] Y :=
+  indist_of_ae_eq_before_lifetimes hτ fun n ↦ by
+    filter_upwards [hXY n] with ω hω t ht
+    simpa only [stopIndicator_apply_of_lt ht] using hω t
+
+variable {ℱ : Filtration ι mΩ} {X : ℕ → ι → Ω → E}
+
+/-- **Gluing.** Let `τ n` be random times tending almost surely to infinity and `X n` processes such
+that every later stage `X m`, stopped at `τ n` and killed where `τ n = ⊥`, is indistinguishable from
+`X n`. On a complete filtration there are an event `G` of full measure, known at the initial time,
+and a process `Y` which vanishes off `G`, whose path on each `[⊥, t]` agrees on `G` with that of
+`X n` for all large `n`, and whose stopped stages `stopIndicator (τ n) Y` are indistinguishable from
+the `X n`. No measurability or path regularity of the stages is required, and `τ n` need not be a
+stopping time. -/
+theorem exists_patch_stopIndicator [ℱ.IsComplete P]
+    (hτ : ∀ᵐ ω ∂P, Tendsto (τ · ω) atTop (𝓝 ⊤))
+    (hcompat : ∀ n m, n ≤ m → stopIndicator (τ n) (X m) ≡ᵐ[P] X n) :
+    ∃ (G : Set Ω) (Y : ι → Ω → E), MeasurableSet[ℱ ⊥] G ∧ (∀ᵐ ω ∂P, ω ∈ G) ∧
+      (∀ ω ∉ G, ∀ t, Y t ω = 0) ∧
+      (∀ ω ∈ G, ∀ t, ∀ᶠ n in atTop, EqOn (Y · ω) (X n · ω) (Iic t)) ∧
+      ∀ n, stopIndicator (τ n) Y ≡ᵐ[P] X n := by
+  classical
+  let G : Set Ω := {ω | Tendsto (τ · ω) atTop (𝓝 ⊤) ∧
+    ∀ n m, n ≤ m → ∀ t, stopIndicator (τ n) (X m) t ω = X n t ω}
+  have hGae : ∀ᵐ ω ∂P, ω ∈ G := hτ.and <|
+    ae_all_iff.2 fun n ↦ ae_all_iff.2 fun m ↦ ae_all_iff.2 (hcompat n m)
+  have hG : MeasurableSet[ℱ ⊥] G := by
+    simpa using (Filtration.IsComplete.measurableSet_of_null (𝓕 := ℱ) (μ := P)
+      (mem_ae_iff.mp hGae) ⊥).compl
+  -- On `G` the stages agree on `[⊥, t]` from the first index whose lifetime exceeds `t`.
+  have hstage : ∀ ω ∈ G, ∀ t : ι, ∃ N, ∀ n ≥ N, EqOn (X n · ω) (X N · ω) (Iic t) := by
+    intro ω hω t
+    obtain ⟨N, hN⟩ := (hω.1.eventually (eventually_gt_nhds (WithTop.coe_lt_top t))).exists
+    refine ⟨N, fun n hn s hs ↦ ?_⟩
+    have hsN : (s : WithTop ι) < τ N ω := (WithTop.coe_le_coe.mpr hs).trans_lt hN
+    exact (stopIndicator_apply_of_lt hsN).symm.trans (hω.2 N n hn s)
+  choose! N hN using hstage
+  let Y : ι → Ω → E := fun t ω ↦ if ω ∈ G then X (N ω t) t ω else 0
+  have hY : ∀ ω ∈ G, ∀ t, ∀ᶠ n in atTop, EqOn (Y · ω) (X n · ω) (Iic t) := by
+    intro ω hω t
+    filter_upwards [eventually_ge_atTop (N ω t)] with n hn s hs
+    -- Compare both stages at a common later index.
+    have h₁ := hN ω hω s (max n (N ω s)) (le_max_right _ _) self_mem_Iic
+    have h₂ := hN ω hω t (max n (N ω s)) (hn.trans (le_max_left _ _)) hs
+    simpa [Y, hω] using h₁.symm.trans (h₂.trans (hN ω hω t n hn hs).symm)
+  refine ⟨G, Y, hG, hGae, fun ω hω t ↦ by simp [Y, hω], hY, fun n ↦ ?_⟩
+  filter_upwards [hGae] with ω hω t
+  obtain ⟨m, hYm, hnm⟩ := ((hY ω hω t).and (eventually_ge_atTop n)).exists
+  rw [← hω.2 n m hnm t]
+  exact stopIndicator_apply_congr rfl fun s hs ↦ hYm hs
+
+variable [TopologicalSpace E]
+
+/-- Gluing of adapted càdlàg processes. On a complete filtration, strongly adapted processes `X n`
+with càdlàg paths which are compatible along random times `τ n` tending almost surely to infinity
+are, up to indistinguishability, the stopped stages of one strongly adapted process `Y` with càdlàg
+paths. Every path of `Y` is either zero or agrees on each `[⊥, t]` with that of `X n` for all large
+`n`, so it inherits path properties of the stages which hold for the zero path and are determined on
+the intervals `[⊥, t]`, such as monotonicity. This process is unique up to indistinguishability, by
+`TauCeti.indist_of_stopIndicator`. -/
+theorem exists_stronglyAdapted_patch_stopIndicator [PseudoMetrizableSpace E] [ℱ.IsComplete P]
+    (hτ : ∀ᵐ ω ∂P, Tendsto (τ · ω) atTop (𝓝 ⊤)) (hX : ∀ n, StronglyAdapted ℱ (X n))
+    (hcadlag : ∀ n ω, IsCadlag (X n · ω))
+    (hcompat : ∀ n m, n ≤ m → stopIndicator (τ n) (X m) ≡ᵐ[P] X n) :
+    ∃ Y : ι → Ω → E, StronglyAdapted ℱ Y ∧ (∀ ω, IsCadlag (Y · ω)) ∧
+      (∀ ω, (∀ t, Y t ω = 0) ∨ ∀ t, ∀ᶠ n in atTop, EqOn (Y · ω) (X n · ω) (Iic t)) ∧
+      ∀ n, stopIndicator (τ n) Y ≡ᵐ[P] X n := by
+  obtain ⟨G, Y, hG, -, h0, hY, hstop⟩ := exists_patch_stopIndicator (ℱ := ℱ) hτ hcompat
+  refine ⟨Y, fun t ↦ ?_, fun ω ↦ ?_, fun ω ↦ ?_, hstop⟩
+  · exact stronglyMeasurable_of_tendsto atTop
+      (fun n ↦ (hX n t).indicator (ℱ.mono bot_le _ hG))
+      (tendsto_pi_nhds.mpr fun ω ↦ tendsto_indicator_of_eventually_eq
+        (fun hω ↦ h0 ω hω t) fun hω ↦ (hY ω hω t).mono fun n hn ↦ hn self_mem_Iic)
+  · by_cases hω : ω ∈ G
+    · refine isCadlag_of_forall_exists_eqOn_Iic fun t ↦ ?_
+      obtain ⟨n, hn⟩ := (hY ω hω t).exists
+      exact ⟨_, hcadlag n ω, hn⟩
+    · simp [h0 ω hω]
+  · by_cases hω : ω ∈ G
+    exacts [Or.inr (hY ω hω), Or.inl (h0 ω hω)]
+
+/-- Gluing of predictable processes. On a complete filtration, strongly predictable processes `X n`
+which are compatible along random times `τ n` tending almost surely to infinity are, up to
+indistinguishability, the stopped stages of one strongly predictable process `Y`. Every path of `Y`
+is either zero or agrees on each `[⊥, t]` with that of `X n` for all large `n`, so it inherits path
+properties of the stages which hold for the zero path and are determined on the intervals `[⊥, t]`,
+such as monotonicity or being càdlàg (through `TauCeti.isCadlag_of_forall_exists_eqOn_Iic`). -/
+theorem exists_isStronglyPredictable_patch_stopIndicator [PseudoMetrizableSpace E]
+    [ℱ.IsComplete P] (hτ : ∀ᵐ ω ∂P, Tendsto (τ · ω) atTop (𝓝 ⊤))
+    (hX : ∀ n, IsStronglyPredictable ℱ (X n))
+    (hcompat : ∀ n m, n ≤ m → stopIndicator (τ n) (X m) ≡ᵐ[P] X n) :
+    ∃ Y : ι → Ω → E, IsStronglyPredictable ℱ Y ∧
+      (∀ ω, (∀ t, Y t ω = 0) ∨ ∀ t, ∀ᶠ n in atTop, EqOn (Y · ω) (X n · ω) (Iic t)) ∧
+      ∀ n, stopIndicator (τ n) Y ≡ᵐ[P] X n := by
+  obtain ⟨G, Y, hG, -, h0, hY, hstop⟩ := exists_patch_stopIndicator (ℱ := ℱ) hτ hcompat
+  refine ⟨Y, ?_, fun ω ↦ ?_, hstop⟩
+  · exact stronglyMeasurable_of_tendsto atTop (fun n ↦ (hX n).indicator_of_bot hG)
+      (tendsto_pi_nhds.mpr fun ⟨t, ω⟩ ↦ tendsto_indicator_of_eventually_eq
+        (fun hω ↦ h0 ω hω t) fun hω ↦ (hY ω hω t).mono fun n hn ↦ hn self_mem_Iic)
+  · by_cases hω : ω ∈ G
+    exacts [Or.inr (hY ω hω), Or.inl (h0 ω hω)]
+
+end StopIndicator
 
 end TauCeti

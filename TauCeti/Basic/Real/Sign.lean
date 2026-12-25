@@ -19,6 +19,7 @@ interval `(a, b)` with half weight at each endpoint (`Real.sign_sub_sub_sign_sub
 sign itself is bounded by one in absolute value (`Real.abs_sign_le_one`), as are its powers
 (`Real.abs_sign_pow_le_one`), with absolute value one away from zero (`Real.abs_sign_of_ne_zero`),
 and `|r| sign r = r` (`Real.abs_mul_sign`), while `r sign r = |r|` (`Real.self_mul_sign`).
+The sign is multiplicative (`Real.sign_mul`).
 Multiplying or dividing by a positive number does not change the sign (`Real.sign_mul_of_pos`,
 `Real.sign_div_of_pos`).
 For a finite family `w` of nonzero reals, `∑ sign wᵢ` is the number of positive `wᵢ` minus
@@ -74,6 +75,14 @@ theorem sign_mul_of_pos {c : ℝ} (hc : 0 < c) (r : ℝ) : sign (c * r) = sign r
   · rw [sign_of_neg h, sign_of_neg (mul_neg_of_pos_of_neg hc h)]
   · rw [mul_zero]
   · rw [sign_of_pos h, sign_of_pos (mul_pos hc h)]
+
+/-- The real sign of a product is the product of the signs. -/
+theorem sign_mul (a b : ℝ) : sign (a * b) = sign a * sign b := by
+  rcases lt_trichotomy a 0 with h | rfl | h
+  · rw [sign_of_neg h, neg_one_mul, ← sign_mul_of_pos (neg_pos.mpr h) b, neg_mul,
+      sign_neg, neg_neg]
+  · simp
+  · rw [sign_mul_of_pos h, sign_of_pos h, one_mul]
 
 /-- Dividing by a positive number does not change the real sign. -/
 theorem sign_div_of_pos {c : ℝ} (hc : 0 < c) (r : ℝ) : sign (r / c) = sign r := by

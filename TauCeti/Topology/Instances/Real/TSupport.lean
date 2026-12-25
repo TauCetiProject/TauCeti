@@ -25,8 +25,9 @@ support in the image of a half-strip `(R, ∞) × X`, along which a continuous f
 with the first coordinate, vanishes on the half-strip beyond some `b`.
 
 A function whose positive closed support `tsupport f ∩ Ioi 0` is compact has that support inside
-an interval `[a, b]` with `0 < a`, and the reflection `y ↦ f y⁻¹` again has compact positive
-closed support. Such a function vanishes eventually at `∞` and on a right neighbourhood of `0`.
+an interval `[a, b]` with `0 < a`, and conversely; moreover the reflection `y ↦ f y⁻¹` again has
+compact positive closed support. Such a function vanishes eventually at `∞` and on a right
+neighbourhood of `0`.
 
 ## Main results
 
@@ -41,6 +42,8 @@ closed support. Such a function vanishes eventually at `∞` and on a right neig
   first coordinate vanishes along `ψ` outside a band `(R, b) × X`.
 * `IsCompact.exists_pos_tsupport_inter_Ioi_subset_Icc`: a compact positive closed support lies in
   some `[a, b]` with `0 < a`.
+* `TauCeti.isCompact_tsupport_inter_Ioi_of_support_inter_Ioi_subset_Icc`: conversely, a function
+  vanishing on `(0, ∞)` off some `[a, b]` with `0 < a` has compact positive closed support.
 * `IsCompact.eventuallyEq_zero_atTop_of_tsupport_inter_Ioi`,
   `IsCompact.eventuallyEq_zero_nhdsGT_of_tsupport_inter_Ioi`: such a function vanishes
   eventually at `∞` and on a right neighbourhood of `0`.
@@ -127,6 +130,20 @@ theorem _root_.IsCompact.exists_pos_tsupport_inter_Ioi_subset_Icc {f : ℝ → F
   · obtain ⟨a, ⟨-, ha⟩, hmin⟩ := hc.exists_isLeast hne
     obtain ⟨b, hb⟩ := hc.bddAbove
     exact ⟨a, b, ha, fun t ht ↦ ⟨hmin ht, hb ht⟩⟩
+
+/-- A function vanishing on `(0, ∞)` off an interval `[a, b]` with `0 < a` has compact positive
+closed support `tsupport f ∩ Ioi 0`. -/
+theorem isCompact_tsupport_inter_Ioi_of_support_inter_Ioi_subset_Icc {f : ℝ → F} {a b : ℝ}
+    (ha : 0 < a) (hf : Function.support f ∩ Ioi 0 ⊆ Icc a b) :
+    IsCompact (tsupport f ∩ Ioi 0) := by
+  -- `Ioi 0` is open, so the positive closed support lies in the closure of the positive support.
+  have hts : tsupport f ∩ Ioi 0 ⊆ Icc a b := by
+    rw [inter_comm]
+    exact isOpen_Ioi.inter_closure.trans (closure_minimal (by rwa [inter_comm]) isClosed_Icc)
+  rw [show tsupport f ∩ Ioi 0 = tsupport f ∩ Icc a b from Subset.antisymm
+    (subset_inter inter_subset_left hts)
+    (inter_subset_inter_right _ fun x hx ↦ ha.trans_le hx.1)]
+  exact isCompact_Icc.inter_left (isClosed_tsupport f)
 
 /-- A function with compact positive closed support vanishes eventually at `∞`. -/
 theorem _root_.IsCompact.eventuallyEq_zero_atTop_of_tsupport_inter_Ioi {f : ℝ → F}

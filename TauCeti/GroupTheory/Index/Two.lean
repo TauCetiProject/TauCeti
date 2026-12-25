@@ -48,6 +48,8 @@ any two elements outside `H` lies in `H` has index dividing two.
   `TauCeti.sum_quotient_eq_add_of_index_two`: a finite sum over them is the sum of two terms.
 * `TauCeti.smul_mk_one_of_notMem_of_index_two` and `TauCeti.smul_mk_of_notMem_of_index_two`: an
   element outside a subgroup of index two exchanges the two cosets.
+* `TauCeti.mul_inv_mem_of_notMem_of_index_two`: two elements outside a subgroup of index two lie in
+  the same right coset.
 * `Subgroup.index_dvd_two_of_mul_mem` and `Subgroup.index_eq_two_of_mul_mem`: if the product of
   any two elements outside a subgroup lies in it, its index divides two, and is two when the
   subgroup is proper.
@@ -99,7 +101,7 @@ theorem monoidHom_sq_eq_one_of_mem_of_conj_eq_inv {M : Type*} [CommMonoid M] {s 
   ext x
   have hx : x ^ 2 = 1 := Subtype.ext
       (by simpa using sq_eq_one_of_mem_of_conj_eq_inv hs hinv x.property)
-  rw [MonoidHom.pow_apply, ← map_pow, hx, map_one, MonoidHom.one_apply]
+  rw [pow_apply, ← map_pow, hx, map_one, one_apply]
 
 /-- **One inverting element outside a subgroup of index two makes every element outside it
 invert.**  If some `s ∉ N` satisfies `s * x * s⁻¹ = x⁻¹` for every `x ∈ N`, then so does every
@@ -198,6 +200,11 @@ theorem smul_mk_of_notMem_of_index_two (hindex : N.index = 2) {s γ : G} (hs : s
     (hγ : γ ∉ N) : γ • (QuotientGroup.mk s : G ⧸ N) = QuotientGroup.mk 1 := by
   rw [MulAction.Quotient.smul_mk, smul_eq_mul, QuotientGroup.eq, mul_one, inv_mem_iff]
   exact (Subgroup.mul_mem_iff_of_index_two hindex).2 (iff_of_false hγ hs)
+
+/-- Two elements outside a subgroup of index two lie in the same right coset. -/
+theorem mul_inv_mem_of_notMem_of_index_two (hindex : N.index = 2) {s : G} (hs : s ∉ N)
+    {g : G} (hg : g ∉ N) : g * s⁻¹ ∈ N :=
+  (Subgroup.mul_mem_iff_of_index_two hindex).2 (iff_of_false hg (mt N.inv_mem_iff.1 hs))
 
 end TauCeti
 

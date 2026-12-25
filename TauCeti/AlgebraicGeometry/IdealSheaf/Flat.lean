@@ -9,10 +9,14 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Colon
 public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
+import TauCeti.RingTheory.Flat.Ideal
 import TauCeti.RingTheory.Flat.QuotientRegular
 
 /-!
-# Flatness of colon subschemes
+# Ideal sheaves and flatness
+
+Pullback of ideal sheaves along a flat morphism preserves binary intersections, that is, unions
+of closed subschemes (`AlgebraicGeometry.Scheme.IdealSheafData.comap_inf_of_flat`).
 
 For a locally principal denominator, flatness of a closed subscheme and its intersection with
 the denominator implies flatness of the colon subscheme. The ideal sheaves need not be Cartier.
@@ -29,6 +33,21 @@ universe u
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {X S : Scheme.{u}}
+
+/-- Pullback along a flat morphism preserves intersections of ideal sheaves: the inverse image of
+the union `V(I ⊓ J)` of two closed subschemes is the union of their inverse images. This applies
+in particular to open immersions. -/
+@[simp]
+theorem comap_inf_of_flat (I J : S.IdealSheafData) (f : X ⟶ S) [Flat f] :
+    (I ⊓ J).comap f = I.comap f ⊓ J.comap f := by
+  refine ext_of_iSup_eq_top
+    (fun V : {V : X.affineOpens // ∃ U : S.affineOpens, V.val ≤ f ⁻¹ᵁ U.val} ↦ V.val)
+    f.iSup_affineOpens_le_preimage_eq_top ?_
+  rintro ⟨V, U, h⟩
+  simp only [ideal_inf, Pi.inf_apply, ideal_comap_of_le _ f U V h]
+  algebraize [(f.appLE U V h).hom]
+  have : Module.Flat Γ(S, U) Γ(X, V) := f.flat_appLE U.property V.property h
+  exact Module.Flat.map_algebraMap_inf (I.ideal U) (J.ideal U)
 
 /-- The residual closed subscheme is flat when the denominator is locally principal and
 both the original subscheme and its intersection with the denominator are flat over the base.

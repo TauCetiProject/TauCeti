@@ -51,6 +51,7 @@ two slice presentations of the same orbit space.
 ## Main declarations
 
 * `CategoryTheory.ActionCategory.map`: the functor induced by an equivariant map.
+* `CategoryTheory.ActionCategory.map_congr`: it depends only on the homomorphism and the map.
 * `CategoryTheory.ActionCategory.map_id`, `CategoryTheory.ActionCategory.map_comp`: it preserves
   identities and composites.
 * `CategoryTheory.ActionCategory.faithful_map_iff`, `CategoryTheory.ActionCategory.faithful_map`:
@@ -66,6 +67,8 @@ two slice presentations of the same orbit space.
   homomorphism and source an image point.
 * `CategoryTheory.ActionCategory.essSurj_map_iff`: for a group action on the target, it is
   essentially surjective exactly when every point lies in the orbit of an image point.
+* `CategoryTheory.ActionCategory.mapEquivalence`: a bijection equivariant along an isomorphism of
+  monoids induces an equivalence, which relabels arrows by the isomorphism.
 * `CategoryTheory.ActionCategory.restrict`: the full inclusion of the action category on an
   invariant subset.
 * `CategoryTheory.ActionCategory.restrictLift`: a functor whose objects lie in the invariant subset
@@ -108,6 +111,12 @@ def map (φ : M →* N) (f : X →ₑ[φ] Y) : ActionCategory M X ⥤ ActionCate
     ((map_smulₛₗ f g.hom a.back).symm.trans (congrArg f g.map_val))
   map_id _ := Functor.Elements.hom_ext (map_one φ)
   map_comp g g' := Functor.Elements.hom_ext (map_mul φ g'.hom g.hom)
+
+/-- Equal homomorphisms and equal equivariant maps induce equal functors. -/
+theorem map_congr {φ φ' : M →* N} {f : X →ₑ[φ] Y} {f' : X →ₑ[φ'] Y} (hφ : φ = φ')
+    (hf : ∀ x, f x = f' x) : map φ f = map φ' f' := by
+  subst hφ
+  rw [MulActionHom.ext hf]
 
 variable (φ : M →* N) (f : X →ₑ[φ] Y)
 
@@ -246,6 +255,71 @@ theorem essSurj_map_iff {H : Type*} [Group H] [MulAction H Y] (ψ : M →* H) (g
     obtain ⟨y, rfl⟩ := (objEquiv H Y).surjective b
     obtain ⟨x, hx⟩ := h y
     exact ⟨objEquiv M X x, by rw [map_obj]; exact isIsomorphic_iff_orbitRel.mpr hx⟩
+
+/-- An isomorphism `φ` of monoids, a map `e` equivariant along `φ` and an inverse `d` of `e` give an
+equivalence of action categories. Its functors relabel arrows by `φ` and by `φ.symm`; for `φ` the
+identity both keep the labels. -/
+def mapEquivalence (φ : M ≃* N) (e : X →ₑ[(φ : M →* N)] Y) (d : Y → X)
+    (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) :
+    ActionCategory M X ≌ ActionCategory N Y := by
+  -- X and Y can lie in different universes, whereas Elements.equivalenceOfIso
+  -- requires both actions to take values in the same category of types.
+  refine ⟨map (φ : M →* N) e, map (φ.symm : N →* M) (e.inverse' d φ.apply_symm_apply hd he),
+    NatIso.ofComponents (fun a ↦ Functor.Elements.isoMk (Iso.refl _)
+      ((one_smul M a.back).trans (hd a.back).symm)) ?_,
+    NatIso.ofComponents (fun b ↦ Functor.Elements.isoMk (Iso.refl _)
+      ((one_smul N (e (d b.back))).trans (he b.back))) ?_, ?_⟩
+  · intro a b f
+    exact Functor.Elements.hom_ext <| (one_mul f.hom).trans <|
+      (φ.symm_apply_apply f.hom).symm.trans (mul_one _).symm
+  · intro a b f
+    exact Functor.Elements.hom_ext <| (one_mul _).trans <|
+      (φ.apply_symm_apply f.hom).trans (mul_one f.hom).symm
+  · intro a
+    exact Functor.Elements.hom_ext ((one_mul _).trans (map_one φ))
+
+/-- The forward functor is the map induced by the equivariant map. -/
+@[simp]
+theorem mapEquivalence_functor (φ : M ≃* N) (e : X →ₑ[(φ : M →* N)] Y) (d : Y → X)
+    (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) :
+    (mapEquivalence φ e d hd he).functor = map (φ : M →* N) e :=
+  (rfl)
+
+/-- The inverse functor is the map induced by the inverse equivariant map. -/
+@[simp]
+theorem mapEquivalence_inverse (φ : M ≃* N) (e : X →ₑ[(φ : M →* N)] Y) (d : Y → X)
+    (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) :
+    (mapEquivalence φ e d hd he).inverse =
+      map (φ.symm : N →* M) (e.inverse' d φ.apply_symm_apply hd he) :=
+  (rfl)
+
+/-- The unit of the equivalence of action categories has label `1`. -/
+@[simp]
+theorem mapEquivalence_unit_app_hom (φ : M ≃* N) (e : X →ₑ[(φ : M →* N)] Y) (d : Y → X)
+    (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) (a : ActionCategory M X) :
+    ((mapEquivalence φ e d hd he).unit.app a).hom = (1 : M) :=
+  (rfl)
+
+/-- The inverse of the unit of the equivalence of action categories has label `1`. -/
+@[simp]
+theorem mapEquivalence_unitInv_app_hom (φ : M ≃* N) (e : X →ₑ[(φ : M →* N)] Y) (d : Y → X)
+    (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) (a : ActionCategory M X) :
+    ((mapEquivalence φ e d hd he).unitInv.app a).hom = (1 : M) :=
+  (rfl)
+
+/-- The counit of the equivalence of action categories has label `1`. -/
+@[simp]
+theorem mapEquivalence_counit_app_hom (φ : M ≃* N) (e : X →ₑ[(φ : M →* N)] Y) (d : Y → X)
+    (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) (a : ActionCategory N Y) :
+    ((mapEquivalence φ e d hd he).counit.app a).hom = (1 : N) :=
+  (rfl)
+
+/-- The inverse of the counit of the equivalence of action categories has label `1`. -/
+@[simp]
+theorem mapEquivalence_counitInv_app_hom (φ : M ≃* N) (e : X →ₑ[(φ : M →* N)] Y) (d : Y → X)
+    (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) (a : ActionCategory N Y) :
+    ((mapEquivalence φ e d hd he).counitInv.app a).hom = (1 : N) :=
+  (rfl)
 
 section SingleObj
 

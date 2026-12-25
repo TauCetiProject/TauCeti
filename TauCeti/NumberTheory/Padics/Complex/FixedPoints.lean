@@ -143,7 +143,7 @@ theorem exists_mem_fixedField_of_forall_smul_eq
   obtain ⟨a, rfl⟩ := mem_range_coe_iff_eventually_smul_eq.mpr
     (Filter.mem_of_superset hH fun σ hσ ↦ hx σ hσ)
   refine ⟨a, (IntermediateField.mem_fixedField_iff _ _).mpr fun σ hσ ↦
-    UniformSpace.Completion.coe_injective (α := PadicAlgCl p) ?_, rfl⟩
+    UniformSpace.Completion.coe_injective (X := PadicAlgCl p) ?_, rfl⟩
   calc ((σ a : PadicAlgCl p) : ℂ_[p])
       = σ • ((a : PadicAlgCl p) : ℂ_[p]) :=
         (UniformSpace.Completion.algEquiv_smul_coe σ a).symm

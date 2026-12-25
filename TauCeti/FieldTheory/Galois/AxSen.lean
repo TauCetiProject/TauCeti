@@ -196,7 +196,7 @@ private theorem exists_norm_sub_pow_le_of_lt_natDegree [IsUltrametricDist E] [Ch
   have : IsAlgClosure F E := ⟨inferInstance, inferInstance⟩
   have hr : ∀ β ∈ P.roots, ‖β - α‖ ≤ r := fun β hβ ↦ by
     rw [mem_roots (map_ne_zero (minpoly.ne_zero hαi)), IsRoot, eval_map_algebraMap] at hβ
-    obtain ⟨σ, rfl⟩ := minpoly.exists_algEquiv_of_root' hαi.isAlgebraic hβ
+    obtain ⟨σ, rfl⟩ := minpoly.exists_algEquiv_of_root' hβ
     exact hα σ
   obtain ⟨β, hβ, hle⟩ := hP.exists_isRoot_hasseDeriv_norm_sub_le (IsAlgClosed.splits P) hr
     (hPdeg ▸ hd) (IsAlgClosed.splits _) (Nat.cast_ne_zero.mpr (Nat.choose_pos (hPdeg ▸ hd).le).ne')
@@ -344,7 +344,7 @@ theorem fixedPoints_algEquiv_completion_eq_closure :
       (neg_nonpos.mpr (div_nonneg (Nat.cast_nonneg _) (sq_nonneg _)))
     set δ := ε / (2 * C)
     have hδ : 0 < δ := by positivity
-    obtain ⟨y, hy⟩ := Metric.denseRange_iff.mp (denseRange_coe (α := E)) x δ hδ
+    obtain ⟨y, hy⟩ := Metric.denseRange_iff.mp (denseRange_coe (X := E)) x δ hδ
     have hconj (σ : Gal(E/F)) : ‖σ • y - y‖ ≤ δ := by
       rw [← dist_eq_norm, ← UniformSpace.Completion.dist_eq, UniformSpace.Completion.coe_smul]
       refine ((isometry_smul (UniformSpace.Completion E) σ).dist_apply_le_max x _).trans

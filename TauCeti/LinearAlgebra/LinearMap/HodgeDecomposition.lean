@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.End.GroupInverse
+import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.LinearAlgebra.Submodule.Compl
 
 /-!
@@ -39,6 +40,14 @@ primitive of every `x` in the range of `P`
 meets `ker P` trivially, it is the only primitive in the range of `P'`
 (`LinearMap.apply_groupInverse_comp_add_comp_apply_of_mem_range`).
 
+The same arguments split `M₂` by a pair `P : M₁ → M₂`, `P' : M₂ → M₁` such that the range and the
+kernel of `P' ∘ P` span `M₁`, as for a formally self-adjoint elliptic operator `P' ∘ P` with `P`
+itself not elliptic. If the range of `P` meets `ker P'` trivially, then `ker (P' ∘ P) = ker P`
+(`LinearMap.ker_comp_eq_ker_of_disjoint`); if moreover the range of `P'` meets `ker P` trivially,
+then `range P' ≤ range (P' ∘ P)` (`LinearMap.range_le_range_comp_of_codisjoint`). So `P'` maps
+`range P` onto its range, that is `range P` and `ker P'` span (`Submodule.map_eq_range_iff`), and
+hence `M₂ = range P ⊕ ker P'` (`LinearMap.isCompl_range_ker_of_codisjoint`).
+
 ## Main results
 
 * `LinearMap.range_sup_ker_inf_ker_sup_range_eq_top_of_codisjoint`: the Hodge splitting.
@@ -51,6 +60,8 @@ meets `ker P` trivially, it is the only primitive in the range of `P'`
   `LinearMap.apply_apply_groupInverse_comp_add_comp_of_mem_range`,
   `LinearMap.apply_groupInverse_comp_add_comp_apply_of_mem_range`: the primitives chosen by the
   group inverse of the Laplacian.
+* `LinearMap.isCompl_range_ker_of_codisjoint`: the splitting `M₂ = range P ⊕ ker P'` when the
+  range and the kernel of `P' ∘ P` span.
 
 ## References
 
@@ -215,5 +226,31 @@ theorem apply_groupInverse_comp_add_comp_apply_of_mem_range
   rw [← sub_eq_zero]
   refine Submodule.disjoint_def.1 hP' _ (sub_mem (mem_range_self P' _) hu) ?_
   rw [mem_ker, map_sub, hprim, sub_self]
+
+/-! ### Splittings from a composite -/
+
+/-- If the range and the kernel of `P' ∘ P` span, the range of `P` meets the kernel of `P'`
+trivially and the range of `P'` meets the kernel of `P` trivially, then the range of `P'` is
+contained in that of `P' ∘ P`. -/
+theorem range_le_range_comp_of_codisjoint (hc : Codisjoint (range (P' ∘ₗ P)) (ker (P' ∘ₗ P)))
+    (hP : Disjoint (range P) (ker P')) (hP' : Disjoint (range P') (ker P)) :
+    range P' ≤ range (P' ∘ₗ P) := by
+  rintro _ ⟨w, rfl⟩
+  -- `P' w = P' P v + z` with `P z = 0`, and `z = P' (w - P v)` lies in the range of `P'`.
+  obtain ⟨_, ⟨v, rfl⟩, z, hz, hvz⟩ :=
+    Submodule.mem_sup.1 (codisjoint_iff.1 hc ▸ Submodule.mem_top (x := P' w))
+  have hz0 : z = 0 := Submodule.disjoint_def.1 hP' z
+    ⟨w - P v, by rw [map_sub, ← hvz, comp_apply, add_sub_cancel_left]⟩
+    (ker_comp_eq_ker_of_disjoint hP ▸ hz)
+  exact ⟨v, by rw [← hvz, hz0, add_zero]⟩
+
+/-- **The splitting `M₂ = range P ⊕ ker P'`.** If the range and the kernel of `P' ∘ P` span, the
+range of `P` meets the kernel of `P'` trivially and the range of `P'` meets the kernel of `P`
+trivially, then the range of `P` and the kernel of `P'` are complementary. -/
+theorem isCompl_range_ker_of_codisjoint (hc : Codisjoint (range (P' ∘ₗ P)) (ker (P' ∘ₗ P)))
+    (hP : Disjoint (range P) (ker P')) (hP' : Disjoint (range P') (ker P)) :
+    IsCompl (range P) (ker P') :=
+  ⟨hP, Submodule.map_eq_range_iff.1 (le_antisymm map_le_range
+    ((range_le_range_comp_of_codisjoint hc hP hP').trans_eq (range_comp P P')))⟩
 
 end LinearMap

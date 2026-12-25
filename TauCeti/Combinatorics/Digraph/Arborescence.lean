@@ -9,10 +9,12 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Ring.Hom.Defs
 public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Data.Fintype.Sigma
 public import Mathlib.Logic.Relation
 import Mathlib.Combinatorics.Quiver.Arborescence
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.Fintype.BigOperators
 import TauCeti.Combinatorics.Quiver.Reachable
 import TauCeti.Dynamics.ForwardOrbit
 
@@ -53,8 +55,11 @@ directed matrix-tree theorem.
   every vertex to the root.
 * `TauCeti.isArborescence_iff_iterate_card_sub_one`: the converse, which makes
   `IsArborescence r` decidable.
+* `TauCeti.card_sigma_isArborescence`: weighting by arrow multiplicities counts arborescences
+  with a choice of one arrow to the parent at each nonroot vertex.
 * `TauCeti.map_arborescenceSum`: a ring homomorphism maps the arborescence sum of `w` to the
-  arborescence sum of the image weights.
+  arborescence sum of the image weights; `TauCeti.natCast_arborescenceSum` is the case of the cast
+  from `ℕ`.
 * `TauCeti.arborescenceSum_of_forall_eq_const`: if the star at `r` is the only arborescence
   converging to `r`, the arborescence sum at `r` is `∏ v ∈ univ.erase r, w v r`.
 * `TauCeti.arborescenceSum_of_subsingleton`: on one vertex the arborescence sum is `1`.
@@ -209,12 +214,28 @@ theorem arborescenceSum_def (w : V → V → R) (r : V) :
     arborescenceSum w r = ∑ p ∈ univ.filter (IsArborescence r), ∏ v ∈ univ.erase r, w v (p v) :=
   (rfl)
 
+/-- For a multidigraph, the arborescence sum with weights given by arrow multiplicities
+counts spanning arborescences with their actual arrows. Parallel arrows give distinct choices
+at each vertex other than the root. -/
+theorem card_sigma_isArborescence (Q : V → V → Type*) [∀ u v, Fintype (Q u v)] (r : V) :
+    Fintype.card (Σ p : {p : V → V // IsArborescence r p}, ∀ x : {x // x ≠ r}, Q x (p.val x)) =
+      arborescenceSum (fun u v ↦ Fintype.card (Q u v)) r := by
+  simp [arborescenceSum_def, ← sum_subtype_eq_sum_filter,
+    prod_subtype (univ.erase r) (p := (· ≠ r)) (by simp)]
+
 /-- A ring homomorphism `f` maps the arborescence sum of `w` at `r` to the arborescence sum of
 the weights `f (w u v)` at `r`. -/
 theorem map_arborescenceSum {F : Type*} [FunLike F R S] [RingHomClass F R S] (f : F)
     (w : V → V → R) (r : V) :
     f (arborescenceSum w r) = arborescenceSum (fun u v ↦ f (w u v)) r := by
   simp [arborescenceSum, map_sum, map_prod]
+
+/-- The arborescence sum of natural-number weights, cast to a commutative semiring, is the
+arborescence sum of the cast weights. -/
+@[simp, norm_cast]
+theorem natCast_arborescenceSum (w : V → V → ℕ) (r : V) :
+    ((arborescenceSum w r : ℕ) : R) = arborescenceSum (fun u v ↦ (w u v : R)) r :=
+  map_arborescenceSum (Nat.castRingHom R) w r
 
 /-- If the constant function with value `r` is the only arborescence converging to `r`, then the
 arborescence sum at `r` is the product of the weights `w v r` over the vertices `v ≠ r`. -/

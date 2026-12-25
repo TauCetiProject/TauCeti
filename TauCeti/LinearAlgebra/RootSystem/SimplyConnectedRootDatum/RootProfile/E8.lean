@@ -1,0 +1,88 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.BigOperators.Fin
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootProfile.Bounds
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E8.Coefficient
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootProfile.Certificate
+-- The finite certificate evaluates the positive coroot table, whose body is not exposed.
+import all TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E8.Basic
+
+/-!
+# Support bounds and injectivity of the E₈ adjoint root profile
+
+The highest-root coefficients `(2, 3, 4, 6, 5, 4, 3, 2)` bound the absolute values of every root
+coefficient. Consequently a diagram with labels `0, 1, 2` has its adjoint profile supported
+between `−58` and `58`. Its nonnegative-degree multiplicity inequalities need only be
+checked from `0` through `58`. These are necessary tests for characteristics of sl₂ triples;
+no assertion that every diagram passing them is realized is made here.
+
+The adjoint root profile separates all `6561` diagrams labelled by `0`, `1`, `2`, with no
+opposition condition (opposition is trivial in type E₈) and without the multiplicity
+inequalities. This holds in particular on the candidate characteristics. The proof is the finite
+certificate of `TauCeti.DynkinType.adjointRootProfile_injective_of_setBits?_isSome`, evaluated by
+the kernel on the positive coroot table.
+
+## References
+
+* N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 4--6*, Plate VII.
+* D. Ciubotaru and M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
+  fields*, arXiv:2311.15300v1, Appendix, Lemma 10.9.
+-/
+
+public noncomputable section
+
+namespace TauCeti.DynkinType
+
+/-- The absolute-value weighting of the highest-root coefficients bounds the support,
+including for negative integral labels. -/
+theorem adjointRootProfile_E8_eq_zero_of_bound_lt_abs (ht : E8.Valid)
+    (a : Fin 8 → ℤ) {m : ℤ} (hm : (∑ i, |a i| * ![2, 3, 4, 6, 5, 4, 3, 2] i) < |m|) :
+    E8.adjointRootProfile ht a m = 0 :=
+  E8.adjointRootProfile_eq_zero_of_bound_lt_abs ht (simpleRootCoefficients_E8_le ht) a hm
+
+/-- The profile of any E₈ diagram labelled by `0, 1, 2` vanishes outside `[-58, 58]`. -/
+theorem adjointRootProfile_E8_eq_zero_of_58_lt_abs (ht : E8.Valid)
+    (a : Fin 8 → Fin 3) {m : ℤ} (hm : 58 < |m|) :
+    E8.adjointRootProfile ht (fun i ↦ (a i : ℤ)) m = 0 := by
+  apply E8.adjointRootProfile_eq_zero_of_two_mul_sum_lt_abs ht
+    (simpleRootCoefficients_E8_le ht) a
+  simpa +instances [rank, Fin.sum_univ_succ] using hm
+
+/-- The adjoint multiplicity inequalities for an E₈ diagram with labels `0, 1, 2` are
+equivalent to the finitely many tests in degrees `0` through `58`. -/
+theorem forall_adjointRootProfile_E8_add_two_le_iff (ht : E8.Valid)
+    (a : Fin 8 → Fin 3) :
+    (∀ m : ℤ, 0 ≤ m → E8.adjointRootProfile ht (fun i ↦ (a i : ℤ)) (m + 2) ≤
+      E8.adjointRootProfile ht (fun i ↦ (a i : ℤ)) m) ↔
+    ∀ m : Fin 59,
+      E8.adjointRootProfile ht (fun i ↦ (a i : ℤ)) ((m : ℤ) + 2) ≤
+        E8.adjointRootProfile ht (fun i ↦ (a i : ℤ)) (m : ℤ) :=
+  E8.forall_adjointRootProfile_add_two_le_iff ht _
+    (fun _ hm ↦ adjointRootProfile_E8_eq_zero_of_58_lt_abs ht a hm)
+
+/-- In E₈ the adjoint root profile separates all diagrams with labels `0`, `1`, `2`, without
+needing the inequalities satisfied by characteristics of triples. -/
+theorem adjointRootProfile_E8_injective (ht : E8.Valid) :
+    Function.Injective fun a : Fin 8 → Fin 3 ↦
+      E8.adjointRootProfile ht (fun i ↦ (a i : ℤ)) := by
+  -- The modulus `1920091` comes from a search; the kernel checks that the remainders modulo it of
+  -- the profile codes of the `6561` label vectors are pairwise distinct.
+  have hpos (k : Fin 120) :
+      (e8Coroot (Fin.castAdd 120 k) : Fin E8.rank → ℤ) = e8PositiveCoroot k :=
+    e8Coroot_castAdd k
+  have hneg (k : Fin 120) :
+      (e8Coroot (Fin.natAdd 120 k) : Fin E8.rank → ℤ) = -e8PositiveCoroot k := by
+    rw [Fin.natAdd_eq_addNat, e8Coroot_addNat]
+  refine E8.adjointRootProfile_injective_of_setBits?_isSome ht e8PositiveCoroot
+    e8PositiveCoroot_nonneg (fun f ↦ ?_) (by decide +kernel) (M := 1920091) (by decide +kernel)
+  -- The roots are listed with the positive ones first, followed by their negatives.
+  calc ∑ k, f (E8.simpleRootCoefficients ht k) = ∑ k : Fin (120 + 120), f (e8Coroot k) :=
+        Finset.sum_congr rfl fun k _ ↦ congrArg f (simpleRootCoefficients_E8 ht k)
+    _ = _ := Fin.sum_comp_eq_sum_add_sum_neg hpos hneg f
+
+end TauCeti.DynkinType

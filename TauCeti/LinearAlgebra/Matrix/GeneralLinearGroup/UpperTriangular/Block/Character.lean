@@ -83,7 +83,7 @@ def detProdCharOn [DecidableEq m] (b : m → α) (s : Finset α) (χ : s → Rˣ
 @[simp] theorem detProdCharOn_apply [DecidableEq m] (b : m → α) (s : Finset α) (χ : s → Rˣ →* A)
     (g : blockTriangularGroup R b) :
     detProdCharOn b s χ g = ∏ a : s, χ a (diagBlock b a.val g).det := by
-  simp only [detProdCharOn, MonoidHom.finsetProd_apply, MonoidHom.comp_apply]
+  simp only [detProdCharOn, prod_apply, MonoidHom.comp_apply]
 
 /-- The selected-block character of the trivial characters is trivial. -/
 @[simp] theorem detProdCharOn_one [DecidableEq m] (b : m → α) (s : Finset α) :
@@ -115,12 +115,9 @@ theorem detProdChar_of_mem_upperTriangularGroup [LinearOrder m] {b : m → α} (
       ∏ i : m, χ (b i) (UpperTriangularGroup.diag ⟨g, hg⟩ i) := by
   rw [detProdChar_apply, ← Fintype.prod_fiberwise b]
   refine Finset.prod_congr rfl fun a _ ↦ ?_
-  have htri : (g.val.toSquareBlock b a).IsUpperTriangular :=
-    (UpperTriangularGroup.mem_iff.mp hg).submatrix
   have hdet : (diagBlock b a ⟨g, upperTriangularGroup_le_blockTriangularGroup hb hg⟩).det =
-      ∏ i : {i // b i = a}, UpperTriangularGroup.diag ⟨g, hg⟩ i.val := by
-    ext
-    simp [coe_diagBlock, Matrix.det_of_isUpperTriangular htri, UpperTriangularGroup.diag_apply_val]
+      ∏ i : {i // b i = a}, UpperTriangularGroup.diag ⟨g, hg⟩ i.val :=
+    det_diagBlock_inclusion hb a ⟨g, hg⟩
   rw [hdet, map_prod]
   exact Finset.prod_congr rfl fun i _ ↦ by rw [i.property]
 

@@ -10,7 +10,10 @@ public import TauCeti.RingTheory.MvPolynomial.Evaluation.Curve
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 public import TauCeti.RingTheory.Polynomial.ContentIdeal
 import Mathlib.Algebra.Polynomial.OfFn
+import TauCeti.Algebra.Polynomial.Bivariate.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.LineRestriction
 
 /-!
 # Polynomial maps to a hypersurface with fixed leading vector
@@ -136,6 +139,13 @@ theorem mappingIdeal_one : mappingIdeal d 1 x = ⊤ := by
 theorem mappingIdeal_C (r : R) : mappingIdeal d (C r) x = Ideal.span {C r} := by
   rw [mappingIdeal_def, mappingEquation_C, Polynomial.contentIdeal_C]
 
+/-- Specializing the coefficients commutes with evaluating the entire equation. -/
+theorem map_mappingEquation (φ : MvPolynomial (Fin d × σ) R →+* S) :
+    (mappingEquation d f x).map φ =
+      eval₂Hom (Polynomial.C.comp (φ.comp C)) (fun j ↦ (mappingPolynomial d x j).map φ) f := by
+  rw [mappingEquation_def, ← Polynomial.coe_mapRingHom, map_eval₂Hom,
+    ← RingHom.comp_assoc, Polynomial.mapRingHom_comp_C, RingHom.comp_assoc]
+
 /-! ## Degree and incidence at infinity -/
 
 theorem natDegree_mappingEquation_le :
@@ -175,14 +185,60 @@ theorem mappingIdeal_eq_top_of_isUnit_eval {k : ℕ} (hd : 0 < d) (hf : f.totalD
   exact Ideal.eq_top_of_isUnit_mem _ (Polynomial.coeff_mem_contentIdeal _ (k * d))
     (by rw [coeff_mappingEquation_mul d f x hd hf]; exact hx.map C)
 
-/-! ## Specialization and change of coefficients -/
+-- Scaling all lower coefficients by a second variable turns the tuple into an affine
+-- line over the polynomial ring in T. Swap the variables to put the scale on the outside.
+private theorem swap_map_mappingPolynomial (j : σ) :
+    Polynomial.Bivariate.swap ((mappingPolynomial d x j).map
+      (eval₂Hom (Polynomial.C.comp C) (fun i ↦ Polynomial.C (X i) * Polynomial.X))) =
+    Polynomial.C (Polynomial.C (C (x j)) * Polynomial.X ^ d) +
+      Polynomial.C (mappingPolynomial d (0 : σ → R) j) * Polynomial.X := by
+  simp only [mappingPolynomial_eq_C_mul_X_pow_add_sum, Polynomial.map_add,
+    Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_C, Polynomial.map_X,
+    Polynomial.map_sum, eval₂Hom_C, RingHom.comp_apply, eval₂Hom_X', map_add, map_mul,
+    map_pow, map_sum, Polynomial.Bivariate.swap_C_C, Polynomial.Bivariate.swap_Y,
+    Polynomial.Bivariate.swap_X, Pi.zero_apply, map_zero, zero_mul, zero_add, Finset.sum_mul]
+  congr 1
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [mul_right_comm]
 
-/-- Specializing the coefficients commutes with evaluating the entire equation. -/
-theorem map_mappingEquation (φ : MvPolynomial (Fin d × σ) R →+* S) :
-    (mappingEquation d f x).map φ =
-      eval₂Hom (Polynomial.C.comp (φ.comp C)) (fun j ↦ (mappingPolynomial d x j).map φ) f := by
-  rw [mappingEquation_def, ← Polynomial.coe_mapRingHom, map_eval₂Hom,
-    ← RingHom.comp_assoc, Polynomial.mapRingHom_comp_C, RingHom.comp_assoc]
+/-- In every coefficient of the mapping equation, the homogeneous part at a bound on
+the degree of `f` is obtained by substituting only the variable part of the tuple into
+the corresponding homogeneous part of `f`. -/
+theorem homogeneousComponent_coeff_mappingEquation {k : ℕ} (hf : f.totalDegree ≤ k) (n : ℕ) :
+    homogeneousComponent k ((mappingEquation d f x).coeff n) =
+      (mappingEquation d (homogeneousComponent k f) 0).coeff n := by
+  let A := MvPolynomial (Fin d × σ) R
+  let scale : A →+* Polynomial A :=
+    eval₂Hom (Polynomial.C.comp C) (fun i ↦ Polynomial.C (X i) * Polynomial.X)
+  have hscale (p : MvPolynomial (Fin d × σ) R) :
+      (scale p).coeff k = homogeneousComponent k p := by
+    have h := coeff_aeval_C_mul_X (map (C : R →+* MvPolynomial (Fin d × σ) R) p) X k
+    rw [← map_homogeneousComponent, eval_map, eval₂_eta, aeval_eq_eval₂Hom,
+      Polynomial.algebraMap_eq, eval₂Hom_map_hom] at h
+    exact h
+  have hline : Polynomial.Bivariate.swap ((mappingEquation d f x).map scale) =
+      eval₂Hom (Polynomial.C.comp (Polynomial.C.comp C))
+        (fun j ↦ Polynomial.C (Polynomial.C (C (x j)) * Polynomial.X ^ d) +
+          Polynomial.C (mappingPolynomial d (0 : σ → R) j) * Polynomial.X) f := by
+    rw [map_mappingEquation, ← AlgEquiv.coe_toRingEquiv, ← RingEquiv.coe_toRingHom,
+      map_eval₂Hom]
+    refine eval₂Hom_congr ?_ (funext (swap_map_mappingPolynomial d x)) rfl
+    ext1 c
+    simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, scale,
+      eval₂Hom_C, Polynomial.Bivariate.swap_C_C]
+  rw [← hscale, ← Polynomial.coeff_map, ← Polynomial.coeff_coeff_swap, hline,
+    coeff_eval₂_C_add_C_mul_X_of_totalDegree_le _ _ _ _ hf, mappingEquation_def,
+    coe_eval₂Hom]
+
+/-- Each coefficient equation has degree in the free variables at most the total degree
+of the original equation, independently of the degree of the tuple. -/
+theorem totalDegree_coeff_mappingEquation_le (n : ℕ) :
+    ((mappingEquation d f x).coeff n).totalDegree ≤ f.totalDegree := by
+  by_contra! h
+  have he := homogeneousComponent_coeff_mappingEquation d f x h.le n
+  rw [homogeneousComponent_eq_zero _ _ h, mappingEquation_zero, Polynomial.coeff_zero] at he
+  exact homogeneousComponent_totalDegree_ne_zero _ (by intro hz; simp [hz] at h) he
+
+/-! ## Specialization and change of coefficients -/
 
 /-- The coefficient assignment kills the ideal precisely when the specialized tuple lies
 on the hypersurface as a polynomial identity. -/

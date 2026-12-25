@@ -9,10 +9,9 @@ public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.Probability.Process.HittingTime
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
-import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Order.SuccPred.ENat
-import TauCeti.Probability.Process.AdditiveDrift
+import TauCeti.Probability.Process.VariableDrift
 
 /-!
 # Multiplicative drift
@@ -34,9 +33,8 @@ almost everywhere on `{t < T}`.
   almost everywhere, then for each `A ∈ ℱ 0`,
   `∫⁻ ω in A, T ω ∂μ ≤ ofReal ((μ.real A + ∫ ω in A, log (X 0 ω / xmin) ∂μ) / δ)`.
 
-The upper bound applies `MeasureTheory.IsStoppingTime.additiveDrift_upper` to the potential
-`1 + log (y / xmin)` for `y ≥ xmin`, extended below `xmin` by the line `y / xmin`; this potential
-has additive drift `δ` before `T`.
+The upper bound specializes `MeasureTheory.Adapted.variableDrift_upper` to `h x = δ * x`.
+Integrating the reciprocal drift from `xmin` to `y ≥ xmin` gives `log (y / xmin) / δ`.
 
 ## References
 
@@ -137,112 +135,6 @@ theorem setIntegral_inter_lt_le_exp_mul [SigmaFiniteFiltration μ ℱ] (hτ : Is
 
 end IsStoppingTime
 
-section Potential
-
-/-- The potential `1 + log (y / xmin)` for `y ≥ xmin`, extended below `xmin` by the tangent line
-`y / xmin`. -/
-private noncomputable def potential (xmin y : ℝ) : ℝ :=
-  1 + Real.log (max y xmin / xmin) + (min y xmin - xmin) / xmin
-
-private theorem potential_of_le {y : ℝ} (hy : xmin ≤ y) :
-    potential xmin y = 1 + Real.log (y / xmin) := by
-  rw [potential, max_eq_left hy, min_eq_right hy, sub_self, zero_div, add_zero]
-
-private theorem potential_of_lt (hxmin : 0 < xmin) {y : ℝ} (hy : y < xmin) :
-    potential xmin y = y / xmin := by
-  rw [potential, max_eq_right hy.le, min_eq_left hy.le, div_self hxmin.ne', Real.log_one, sub_div,
-    div_self hxmin.ne']
-  ring
-
-private theorem potential_nonneg (hxmin : 0 < xmin) {y : ℝ} (hy : 0 ≤ y) :
-    0 ≤ potential xmin y := by
-  rcases le_or_gt xmin y with h | h
-  · rw [potential_of_le h]
-    linarith [Real.log_nonneg ((one_le_div hxmin).mpr h)]
-  · rw [potential_of_lt hxmin h]
-    exact div_nonneg hy hxmin.le
-
-private theorem abs_potential_le (hxmin : 0 < xmin) (y : ℝ) : |potential xmin y| ≤ |y| / xmin := by
-  rcases le_or_gt xmin y with h | h
-  · have hy0 : 0 < y := hxmin.trans_le h
-    have hlog := Real.log_le_sub_one_of_pos (div_pos hy0 hxmin)
-    have hlog0 := Real.log_nonneg ((one_le_div hxmin).mpr h)
-    rw [potential_of_le h, abs_of_pos hy0, abs_of_nonneg (by linarith)]
-    linarith
-  · rw [potential_of_lt hxmin h, abs_div, abs_of_pos hxmin]
-
-/-- The potential lies below each of its tangent lines at points `x ≥ xmin`. -/
-private theorem potential_le (hxmin : 0 < xmin) {x : ℝ} (hx : xmin ≤ x) (y : ℝ) :
-    potential xmin y ≤ potential xmin x - 1 + x⁻¹ * y := by
-  have hx0 : 0 < x := hxmin.trans_le hx
-  rw [potential_of_le hx]
-  rcases le_or_gt xmin y with hy | hy
-  · have hy0 : 0 < y := hxmin.trans_le hy
-    have hlog := Real.log_le_sub_one_of_pos (div_pos hy0 hx0)
-    rw [Real.log_div hy0.ne' hx0.ne', div_eq_inv_mul] at hlog
-    rw [potential_of_le hy, Real.log_div hy0.ne' hxmin.ne', Real.log_div hx0.ne' hxmin.ne']
-    linarith
-  · have hlog := Real.one_sub_inv_le_log_of_pos (div_pos hx0 hxmin)
-    rw [inv_div] at hlog
-    have h1 : xmin / x ≤ 1 := (div_le_one hx0).mpr hx
-    have key : y / xmin ≤ 1 - xmin / x + x⁻¹ * y := by
-      rw [div_le_iff₀ hxmin]
-      have h2 : (1 - xmin / x + x⁻¹ * y) * xmin = xmin + (y - xmin) * (xmin / x) := by ring
-      rw [h2]
-      nlinarith [mul_le_mul_of_nonpos_left h1 (sub_nonpos.mpr hy.le)]
-    rw [potential_of_lt hxmin hy]
-    linarith
-
-@[fun_prop]
-private theorem measurable_potential : Measurable (potential xmin) := by
-  unfold potential; fun_prop
-
-private theorem integrable_potential_comp (hxmin : 0 < xmin) {f : Ω → ℝ} (hf : Integrable f μ) :
-    Integrable (fun ω ↦ potential xmin (f ω)) μ :=
-  (hf.norm.div_const xmin).mono'
-    (measurable_potential.comp_aemeasurable hf.aemeasurable).aestronglyMeasurable
-    (ae_of_all _ fun ω ↦ by simpa only [Real.norm_eq_abs] using abs_potential_le hxmin (f ω))
-
-/-- Under multiplicative drift `δ`, the potential has additive drift `δ` before the first time
-that `X` drops below `xmin`. -/
-private theorem condExp_potential_le [IsFiniteMeasure μ] {t : ℕ} (hX : Measurable[ℱ t] (X t))
-    (hint : Integrable (X t) μ) (hint' : Integrable (X (t + 1)) μ) (hxmin : 0 < xmin)
-    (hdrift : ∀ᵐ ω ∂μ, (t : ℕ∞) < Function.hittingAfter (X · ω) (Set.Iio xmin) 0 →
-      δ * X t ω ≤ X t ω - μ[X (t + 1) | ℱ t] ω) :
-    ∀ᵐ ω ∂μ, (t : ℕ∞) < Function.hittingAfter (X · ω) (Set.Iio xmin) 0 →
-      μ[fun ω ↦ potential xmin (X (t + 1) ω) | ℱ t] ω ≤ potential xmin (X t ω) - δ := by
-  set x : Ω → ℝ := fun ω ↦ max (X t ω) xmin
-  have hxm : Measurable[ℱ t] x := hX.max measurable_const
-  have hinvm : StronglyMeasurable[ℱ t] (fun ω ↦ (x ω)⁻¹) :=
-    (by fun_prop : Measurable[ℱ t] _).stronglyMeasurable
-  have hGm : StronglyMeasurable[ℱ t] (fun ω ↦ potential xmin (x ω) - 1) :=
-    (by fun_prop : Measurable[ℱ t] _).stronglyMeasurable
-  have hxi : Integrable x μ := hint.sup (integrable_const xmin)
-  have hGi : Integrable (fun ω ↦ potential xmin (x ω) - 1) μ :=
-    (integrable_potential_comp hxmin hxi).sub (integrable_const 1)
-  have hprod : Integrable ((fun ω ↦ (x ω)⁻¹) * X (t + 1)) μ := by
-    refine hint'.bdd_mul (c := xmin⁻¹) (hinvm.mono (ℱ.le t)).aestronglyMeasurable
-      (ae_of_all _ fun ω ↦ ?_)
-    rw [Real.norm_eq_abs, abs_inv, abs_of_pos (hxmin.trans_le (le_max_right _ _))]
-    exact inv_anti₀ hxmin (le_max_right _ _)
-  have hle := condExp_mono (m := ℱ t) (integrable_potential_comp hxmin hint')
-    (hGi.add hprod)
-    (ae_of_all _ fun ω ↦ potential_le hxmin (le_max_right (X t ω) xmin) (X (t + 1) ω))
-  have hconst := condExp_of_stronglyMeasurable (ℱ.le t) hGm hGi
-  filter_upwards [hle, condExp_add hGi hprod (ℱ t),
-    condExp_mul_of_stronglyMeasurable_left hinvm hprod hint', hdrift]
-    with ω hω hadd hpull hd hlt
-  have hXt : xmin ≤ X t ω := not_lt.mp (Function.notMem_of_lt_hittingAfter t.zero_le hlt)
-  have hx0 : 0 < X t ω := hxmin.trans_le hXt
-  have hxω : x ω = X t ω := max_eq_left hXt
-  simp only [hadd, Pi.add_apply, hconst, hpull, Pi.mul_apply, hxω] at hω
-  have hstep : (X t ω)⁻¹ * μ[X (t + 1) | ℱ t] ω ≤ 1 - δ := by
-    rw [inv_mul_le_iff₀ hx0]
-    nlinarith [hd hlt]
-  linarith
-
-end Potential
-
 namespace Adapted
 
 /-- **Multiplicative drift, upper tail.** Let `T` be the first time that `X` drops below
@@ -285,20 +177,15 @@ theorem multiplicativeDrift_upper (hX : Adapted ℱ X) (hint : ∀ t, Integrable
     (hA : MeasurableSet[ℱ 0] A) :
     ∫⁻ ω in A, ENat.toENNReal (Function.hittingAfter (X · ω) (Set.Iio xmin) 0) ∂μ ≤
       ENNReal.ofReal ((μ.real A + ∫ ω in A, Real.log (X 0 ω / xmin) ∂μ) / δ) := by
-  -- The start condition and the integrability of `X 0` make the measure finite.
-  have : IsFiniteMeasure μ :=
-    ⟨(measure_mono_ae (s := Set.univ) (hstart.mono fun _ h _ ↦ h)).trans_lt
-      ((hint 0).measure_ge_lt_top hxmin)⟩
-  have hG (t : ℕ) := integrable_potential_comp hxmin (hint t)
-  have hlog : Integrable (fun ω ↦ Real.log (X 0 ω / xmin)) μ :=
-    ((hG 0).sub (integrable_const 1)).congr (hstart.mono fun ω h ↦ by
-      simp only [Pi.sub_apply, potential_of_le h, add_sub_cancel_left])
-  have hT := hX.isStoppingTime_hittingAfter (s := Set.Iio xmin) (n := 0) measurableSet_Iio
-  refine (hT.additiveDrift_upper (X := fun t ω ↦ potential xmin (X t ω)) hG hδ
-    (fun t ↦ (hnonneg t).mono fun ω h hle ↦ potential_nonneg hxmin (h hle))
-    (fun t ↦ condExp_potential_le (hX t) (hint t) (hint (t + 1)) hxmin (hdrift t)) hA).trans_eq ?_
-  rw [setIntegral_congr_ae (ℱ.le 0 _ hA) (hstart.mono fun ω h _ ↦ potential_of_le h),
-    integral_add (integrable_const 1) hlog.integrableOn, setIntegral_const, smul_eq_mul, mul_one]
+  refine (hX.variableDrift_upper (h := fun x ↦ δ * x) hint hxmin Set.ordConnected_univ
+    (Set.mem_univ _) ((monotone_mul_left_of_nonneg hδ.le).monotoneOn _) (mul_pos hδ hxmin)
+    hstart hnonneg (fun _ ↦ ae_of_all _ fun _ _ ↦ Set.mem_univ _) hdrift hA).trans_eq ?_
+  have hlog : ∀ᵐ ω ∂μ, (∫ z in xmin..X 0 ω, (δ * z)⁻¹) = δ⁻¹ * Real.log (X 0 ω / xmin) := by
+    filter_upwards [hstart] with ω hx
+    simp only [mul_inv, intervalIntegral.integral_const_mul, integral_inv_of_pos hxmin
+      (hxmin.trans_le hx)]
+  rw [setIntegral_congr_ae (ℱ.le 0 _ hA) (hlog.mono fun _ h _ ↦ h), integral_const_mul,
+    div_mul_cancel_right₀ hxmin.ne', ← mul_add, inv_mul_eq_div]
 
 /-- The deterministic process `8, 4, 2, 1, 1/2, ...` has multiplicative drift `1/2`, so with
 `xmin = 1` the mean of its hitting time is at most `(1 + log 8) / (1/2)`. -/

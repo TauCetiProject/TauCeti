@@ -54,15 +54,6 @@ section
 
 variable [Preadditive C]
 
-/-- The chain of a vertex in the subcomplex vanishes in relative chains. -/
--- Explicit functors in `app` keep the identity functors in `Q.hom` out of the simp pattern.
-@[reassoc (attr := simp)]
-lemma ιChainComplex_hom_app_comp_chainComplexπ (v : Q.left _⦋0⦌) :
-    Q.right.ιChainComplex (R := R) (Q.hom.app (F := Q.left) (G := Q.right) _ v) ≫
-      (Q.chainComplexπ R).f 0 = 0 := by
-  rw [← SSet.ι_chainComplexMap_f Q.left Q.right Q.hom R v, Category.assoc]
-  simp
-
 include h₀ h₁ in
 /-- A simplex whose endpoints lie in the subcomplex defines a relative cycle. -/
 lemma relClass₁_cycle :
@@ -107,8 +98,7 @@ lemma relClass₁_homologyMap {Q' : SSetPair.{w}} (f : Q ⟶ Q') :
     HomologicalComplex.homologyπ_naturality, ← Category.assoc,
     HomologicalComplex.liftCycles_comp_cyclesMap]
   congr 2
-  rw [Category.assoc, ← HomologicalComplex.comp_f, ← chainComplexπ_naturality,
-    HomologicalComplex.comp_f, ← Category.assoc, SSet.ι_chainComplexMap_f]
+  rw [Category.assoc, ιChainComplex_chainComplexπ_f_chainComplexMap_f]
 
 /-- The relative class of a `1`-simplex whose two faces agree is the image of its absolute
 class. -/

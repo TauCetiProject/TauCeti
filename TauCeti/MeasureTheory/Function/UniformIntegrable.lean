@@ -47,15 +47,26 @@ convergent sequence of their finite `Lᵖ` norms is bounded, and this bound upgr
   also gives a uniform `Lᵖ` bound;
 * `MeasureTheory.UniformIntegrable.ae_mono` — uniform integrability, including a uniform `Lᵖ`
   bound, passes to a family dominated almost everywhere in norm, even with a different codomain;
+* `MeasureTheory.UniformIntegrable.eventually_forall_eLpNorm_sub_indicator_le` — truncating the
+  members of a uniformly integrable family at a large level `R` changes them little in `Lᵖ`,
+  uniformly over the family;
 * `MeasureTheory.MemLp.uniformIntegrable_of_eNorm_le` — a family dominated almost everywhere
   in norm by one `Lᵖ` function is uniformly integrable, with a uniform `Lᵖ` bound;
 * `TauCeti.uniformIntegrable_of_eNorm_rpow_le_of_lintegral_lt_top` — domination of `p`-th powers
   of norms by an integrable extended-real majorant gives uniform integrability and a uniform
   `Lᵖ` bound;
+* `TauCeti.uniformIntegrable_of_eNorm_le_of_integrable` — a family dominated almost everywhere in
+  norm by one integrable extended-real majorant is uniformly integrable, with a uniform `L¹` bound;
 * `TauCeti.uniformIntegrable_of_lintegral_iSup_eNorm_rpow_lt_top` — a countable family with
   integrable supremum of its `p`-th powers of norms is uniformly integrable with a uniform
   `Lᵖ` bound;
 * `MeasureTheory.UniformIntegrable.comp` — uniform integrability passes to reindexed families;
+* `MeasureTheory.UniformIntegrable.add` — the sum of two uniformly integrable families is
+  uniformly integrable, with a uniform `Lᵖ` bound;
+* `MeasureTheory.UniformIntegrable.neg`, `MeasureTheory.UniformIntegrable.sub`,
+  `MeasureTheory.UniformIntegrable.const_smul`, `MeasureTheory.UniformIntegrable.indicator` —
+  uniform integrability, including a uniform `Lᵖ` bound, passes to termwise negatives, differences,
+  multiples by one scalar and restrictions to one set;
 * `TauCeti.uniformIntegrable_of_setIntegral_le` — over a finite measure, a family of
   nonnegative integrable real functions with uniformly small upper-tail integrals is uniformly
   integrable;
@@ -86,6 +97,25 @@ public section
 open Filter MeasureTheory Set Topology
 open scoped ENNReal NNReal
 
+/-- The errors of the truncations `f i 1_{‖f i‖ ≤ R}` of a uniformly integrable family are small in
+`Lᵖ` for large `R`, uniformly over the family. -/
+theorem MeasureTheory.UniformIntegrable.eventually_forall_eLpNorm_sub_indicator_le
+    {α β ι : Type*} [MeasurableSpace α] [NormedAddCommGroup β] {μ : Measure α} {p : ℝ≥0∞}
+    {f : ι → α → β} (hf : UniformIntegrable f p μ) (hp : p ≠ 0) (hp_top : p ≠ ∞) {ε : ℝ≥0∞}
+    (hε : 0 < ε) :
+    ∀ᶠ R : ℝ in atTop, ∀ i, eLpNorm (f i - {x | ‖f i x‖ ≤ R}.indicator (f i)) p μ ≤ ε := by
+  obtain ⟨C, hC⟩ := hf.spec hp hp_top hε
+  filter_upwards [eventually_ge_atTop (C : ℝ)] with R hR i
+  have hfi := hf.aestronglyMeasurable i
+  refine (eLpNorm_mono (hfi.sub (hfi.indicator₀
+    (nullMeasurableSet_le hfi.norm.aemeasurable aemeasurable_const))) fun x ↦ ?_).trans (hC i)
+  by_cases h : ‖f i x‖ ≤ R
+  · simp [h]
+  · have hCx : C ≤ ‖f i x‖₊ := by
+      rw [← NNReal.coe_le_coe, coe_nnNorm]
+      exact hR.trans (not_le.1 h).le
+    simp [h, hCx]
+
 /-- Uniform integrability, including a uniform `Lᵖ` bound, passes to an almost everywhere
 norm-dominated family. The two families may take values in different normed groups. -/
 theorem MeasureTheory.UniformIntegrable.ae_mono {α β γ ι : Type*}
@@ -108,6 +138,61 @@ protected theorem MeasureTheory.UniformIntegrable.comp {α β ι ι' : Type*} [M
     (hf : UniformIntegrable f p μ) : UniformIntegrable (f ∘ g) p μ :=
   ⟨hf.unifIntegrable.comp g,
     (iSup_comp_le (fun i ↦ eLpNorm (f i) p μ) g).trans_lt hf.iSup_eLpNorm_lt⟩
+
+/-- The sum of two uniformly integrable families is uniformly integrable, including the uniform
+`Lᵖ` bound. All exponents and arbitrary measures are allowed. -/
+protected theorem MeasureTheory.UniformIntegrable.add {α β ι : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup β] {μ : Measure α} {p : ℝ≥0∞} {f g : ι → α → β}
+    (hf : UniformIntegrable f p μ) (hg : UniformIntegrable g p μ) :
+    UniformIntegrable (f + g) p μ := by
+  refine ⟨hf.unifIntegrable.add hg.unifIntegrable, lt_of_le_of_lt (iSup_le fun i ↦ ?_)
+    (ENNReal.mul_lt_top p.LpAddConst_lt_top
+      (ENNReal.add_lt_top.2 ⟨hf.iSup_eLpNorm_lt, hg.iSup_eLpNorm_lt⟩))⟩
+  refine (eLpNorm_add_le' p).trans ?_
+  gcongr
+  exacts [le_iSup (fun i ↦ eLpNorm (f i) p μ) i, le_iSup (fun i ↦ eLpNorm (g i) p μ) i]
+
+/-- Uniform integrability, including a uniform `Lᵖ` bound, passes to differences of families. -/
+protected theorem MeasureTheory.UniformIntegrable.sub {α β ι : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup β] {μ : Measure α} {p : ℝ≥0∞} {f g : ι → α → β}
+    (hf : UniformIntegrable f p μ) (hg : UniformIntegrable g p μ) :
+    UniformIntegrable (f - g) p μ := by
+  rw [sub_eq_add_neg]
+  exact hf.add ⟨hg.unifIntegrable.neg, by
+    simpa only [Pi.neg_apply, eLpNorm_neg] using hg.iSup_eLpNorm_lt⟩
+
+namespace MeasureTheory.UniformIntegrable
+
+variable {α β ι : Type*} [MeasurableSpace α] [NormedAddCommGroup β] {μ : Measure α} {p : ℝ≥0∞}
+  {f : ι → α → β}
+
+/-- The termwise negative of a uniformly integrable family is uniformly integrable. -/
+protected theorem neg (hf : UniformIntegrable f p μ) : UniformIntegrable (-f) p μ :=
+  ⟨hf.unifIntegrable.neg, by simpa only [Pi.neg_apply, eLpNorm_neg] using hf.iSup_eLpNorm_lt⟩
+
+/-- Multiplying every member of a uniformly integrable family by one scalar gives a uniformly
+integrable family. -/
+protected theorem const_smul {𝕜 : Type*} [NormedRing 𝕜] [MulActionWithZero 𝕜 β]
+    [IsBoundedSMul 𝕜 β] (hf : UniformIntegrable f p μ) (c : 𝕜) :
+    UniformIntegrable (c • f) p μ := by
+  refine ⟨tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa only [mul_zero] using
+      ENNReal.Tendsto.const_mul (a := ‖c‖ₑ) hf.unifIntegrable (.inr eNorm_ne_top))
+    (fun _ ↦ zero_le) fun ε ↦ ?_, ?_⟩
+  · simp only [ENNReal.mul_iSup]
+    exact iSup_mono fun i ↦ iSup₂_mono fun s _ ↦ eLpNorm_const_smul_le
+  · refine lt_of_le_of_lt ?_ (ENNReal.mul_lt_top (eNorm_lt_top (x := c)) hf.iSup_eLpNorm_lt)
+    rw [ENNReal.mul_iSup]
+    exact iSup_mono fun i ↦ eLpNorm_const_smul_le
+
+/-- Restricting every member of a uniformly integrable family to one null-measurable set gives a
+uniformly integrable family. -/
+protected theorem indicator (hf : UniformIntegrable f p μ) {s : Set α}
+    (hs : NullMeasurableSet s μ) : UniformIntegrable (fun i ↦ s.indicator (f i)) p μ :=
+  ⟨hf.unifIntegrable.indicator hs, (iSup_mono fun i ↦ eLpNorm_indicator_le (f i) hs).trans_lt
+    hf.iSup_eLpNorm_lt⟩
+
+end MeasureTheory.UniformIntegrable
 
 /-- A family dominated almost everywhere in norm by one `Lᵖ` function is uniformly integrable
 in `Lᵖ`, including a uniform bound on its `Lᵖ` norms, for `1 ≤ p < ∞`. -/
@@ -244,6 +329,18 @@ theorem uniformIntegrable_of_eNorm_rpow_le_of_lintegral_lt_top {α β ι : Type*
     filter_upwards [hfinite, hle i] with x hx hi
     rw [Real.eNorm_toReal hx]
     exact (ENNReal.le_rpow_inv_iff hp_pos).2 hi
+
+/-- A family dominated almost everywhere in norm by one integrable function with values in `[0, ∞]`
+is uniformly integrable, with a uniform `L¹` bound. The measure need not be finite, and the index
+type may be arbitrary. -/
+theorem uniformIntegrable_of_eNorm_le_of_integrable {α β ι : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup β] {μ : Measure α} {V : ι → α → β} {G : α → ℝ≥0∞} (hG : Integrable G μ)
+    (hV : ∀ i, AEStronglyMeasurable (V i) μ) (hle : ∀ i, ∀ᵐ x ∂μ, ‖V i x‖ₑ ≤ G x) :
+    UniformIntegrable V 1 μ :=
+  uniformIntegrable_of_eNorm_rpow_le_of_lintegral_lt_top le_rfl ENNReal.one_ne_top hV
+    hG.aestronglyMeasurable.aemeasurable
+    (by simpa only [hasFiniteIntegral_def, eNorm_eq_self] using hG.hasFiniteIntegral)
+    (by simpa only [ENNReal.toReal_one, ENNReal.rpow_one] using hle)
 
 /-- A countable family is uniformly integrable in `Lᵖ`, with a uniform `Lᵖ` bound, if the
 supremum of the `p`-th powers of its norms has finite integral, for `1 ≤ p < ∞`.

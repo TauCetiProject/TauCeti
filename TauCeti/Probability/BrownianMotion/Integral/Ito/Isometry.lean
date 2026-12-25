@@ -67,7 +67,7 @@ public section
 noncomputable section
 
 open MeasureTheory Filter Set ProbabilityTheory
-open scoped ENNReal NNReal Topology InnerProductSpace
+open scoped ENNReal NNReal Topology InnerProductSpace TauCeti.SimpleProcess
 
 namespace TauCeti.Probability
 
@@ -83,26 +83,21 @@ private structure ItoIntegralApprox {Ω : Type*} {mΩ : MeasurableSpace Ω}
   isStronglyPredictable : IsStronglyPredictable ℱ I
   martingale : Martingale I ℱ P
   tendsto_l2_gains : ∀ T : ℝ≥0, Tendsto (fun m ↦
-    eLpNorm ((approx.elem m).integral W T - I T) 2 P) atTop (𝓝 0)
+    eLpNorm ((approx.elem m ● W) T - I T) 2 P) atTop (𝓝 0)
   tendsto_unif_inMeasure : ∀ (T : ℝ≥0) (ε : ℝ≥0), 0 < ε → Tendsto (fun m ↦ P {ω | ∃ t ≤ T,
-    (ε : ℝ) < ‖(approx.elem m).integral W t ω - I t ω‖}) atTop (𝓝 0)
+    (ε : ℝ) < ‖(approx.elem m ● W) t ω - I t ω‖}) atTop (𝓝 0)
   subseq : ℕ → ℕ
   strictMono_subseq : StrictMono subseq
   ae_tendstoUniformlyOn : ∀ᵐ ω ∂P, ∀ T : ℝ≥0, TendstoUniformlyOn (fun m t ↦
-    (approx.elem (subseq m)).integral W t ω) (fun t ↦ I t ω) atTop (Iic T)
+    (approx.elem (subseq m) ● W) t ω) (fun t ↦ I t ω) atTop (Iic T)
 
 private theorem isItoIntegral_of_tendstoInMeasure
     {hW : IsFilteredPreBrownianReal ℱ W P} {hH : BrownianIntegrable ℱ P H}
     (h : SimpleHoldingApprox ℱ P W H hW hH) (hIcont : ∀ᵐ ω ∂P, Continuous fun t ↦ I t ω)
-    (hT : ∀ T : ℝ≥0, TendstoInMeasure P (fun m ↦ Finance.simpleGains (h.elem m).dates
-      (h.elem m).n (h.elem m).positions W T) atTop (I T)) :
+    (hT : ∀ T : ℝ≥0, TendstoInMeasure P (fun m ↦ (h.elem m ● W) T) atTop (I T)) :
     IsItoIntegral ℱ P W H I :=
-  ⟨hH.isStronglyPredictable, hIcont, fun T ↦
-    ⟨fun m ↦ (h.elem m).n, fun m ↦ (h.elem m).dates, fun m ↦ (h.elem m).positions,
-      fun m ↦ (h.strictMonoOn_dates m).monotoneOn, fun m ↦ (h.elem m).measurable_positions,
-      fun ε hε ↦ by
-        simpa only [ElementaryIntegrand.toProcess_eq_simpleHolding] using h.tendsto_energy T ε hε,
-      hT T⟩⟩
+  isItoIntegral_of_exists_simpleProcess_approx hH.isStronglyPredictable hIcont
+    fun T ↦ ⟨h.elem, h.tendsto_energy T, hT T⟩
 
 private theorem exists_itoIntegralApprox
     (hW : IsFilteredPreBrownianReal ℱ W P)
@@ -116,9 +111,8 @@ private theorem exists_itoIntegralApprox
       (fun m ↦ hcont.mono fun _ hω ↦ (h.elem m).continuous_integral hω)
       h.memLp fun T ↦ (h.tendsto_l2Integral T).cauchySeq
   have hIto : IsItoIntegral ℱ P W H I :=
-    isItoIntegral_of_tendstoInMeasure h (hIpath.mono fun _ hpath ↦ hpath.1) fun t ↦ by
-      simpa only [ElementaryIntegrand.integral_eq_simpleGains] using
-        tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero (hIlim t).2
+    isItoIntegral_of_tendstoInMeasure h (hIpath.mono fun _ hpath ↦ hpath.1) fun t ↦
+      tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero (hIlim t).2
   exact ⟨⟨I, h, hIto, hIp, hIm, fun T ↦ (hIlim T).2, hIunif, φ, hφ,
     hIpath.mono fun _ hpath ↦ hpath.2⟩⟩
 
@@ -133,11 +127,11 @@ theorem _root_.TauCeti.BrownianIntegrable.exists_isItoIntegral_approx
     (hH : BrownianIntegrable ℱ P H) :
     ∃ (I : ℝ≥0 → Ω → ℝ) (h : SimpleHoldingApprox ℱ P W H hW hH),
       IsItoIntegral ℱ P W H I ∧ IsStronglyPredictable ℱ I ∧ Martingale I ℱ P ∧
-      (∀ T : ℝ≥0, Tendsto (fun m ↦ eLpNorm ((h.elem m).integral W T - I T) 2 P) atTop (𝓝 0)) ∧
+      (∀ T : ℝ≥0, Tendsto (fun m ↦ eLpNorm ((h.elem m ● W) T - I T) 2 P) atTop (𝓝 0)) ∧
       (∀ (T : ℝ≥0) (ε : ℝ≥0), 0 < ε → Tendsto (fun m ↦
-        P {ω | ∃ t ≤ T, (ε : ℝ) < ‖(h.elem m).integral W t ω - I t ω‖}) atTop (𝓝 0)) ∧
+        P {ω | ∃ t ≤ T, (ε : ℝ) < ‖(h.elem m ● W) t ω - I t ω‖}) atTop (𝓝 0)) ∧
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ᵐ ω ∂P, ∀ T : ℝ≥0,
-        TendstoUniformlyOn (fun m t ↦ (h.elem (φ m)).integral W t ω)
+        TendstoUniformlyOn (fun m t ↦ (h.elem (φ m) ● W) t ω)
           (fun t ↦ I t ω) atTop (Iic T) := by
   obtain ⟨h⟩ := exists_itoIntegralApprox hW hcont hH
   exact ⟨h.I, h.approx, h.isItoIntegral, h.isStronglyPredictable, h.martingale,
@@ -161,13 +155,10 @@ theorem IsItoIntegral.ae_eq_l2Integral (hW : IsFilteredPreBrownianReal ℱ W P)
     I T =ᵐ[P] hW.l2Integral T ((hH.memLp_predictableMeasure T).toLp (Function.uncurry H)) := by
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
   obtain ⟨h⟩ := hW.exists_simpleHoldingApprox hH
-  exact hI.ae_eq_of_tendstoInMeasure hW (fun m ↦ (h.strictMonoOn_dates m).monotoneOn)
-    (fun m ↦ (h.elem m).measurable_positions)
-    (fun ε hε ↦ by
-      simpa only [ElementaryIntegrand.toProcess_eq_simpleHolding] using h.tendsto_energy T ε hε)
-    (by
-      simpa only [ElementaryIntegrand.integral_eq_simpleGains] using
-        h.tendstoInMeasure_l2Integral T)
+  choose n τ a hτ ha hb _ helem using h.exists_elem_eq_ofGridSeq
+  exact hI.ae_eq_of_tendstoInMeasure hW (fun m ↦ (hτ m).monotoneOn) ha
+    (fun ε hε ↦ by simpa only [helem, SimpleProcess.coe_ofGridSeq] using h.tendsto_energy T ε hε)
+    (by simpa only [helem, SimpleProcess.integral_ofGridSeq] using h.tendstoInMeasure_l2Integral T)
 
 /-- **Multiplier rule on `(s, u]` (fixed-time `L²` form).** For a square-integrable
 `ℱ s`-measurable random variable `ξ` (in particular any bounded `ℱ s`-measurable random variable),
@@ -202,9 +193,8 @@ theorem IsFilteredPreBrownianReal.isItoIntegral_iff_ae_eq_l2Integral
         hW.l2Integral T ((hH.memLp_predictableMeasure T).toLp (Function.uncurry H)) := by
   refine ⟨fun hI T ↦ hI.ae_eq_l2Integral hW hH T, fun hT ↦ ?_⟩
   obtain ⟨h⟩ := hW.exists_simpleHoldingApprox hH
-  exact isItoIntegral_of_tendstoInMeasure h hIcont fun T ↦ by
-    simpa only [ElementaryIntegrand.integral_eq_simpleGains] using
-      (h.tendstoInMeasure_l2Integral T).congr_right (hT T).symm
+  exact isItoIntegral_of_tendstoInMeasure h hIcont fun T ↦
+    (h.tendstoInMeasure_l2Integral T).congr_right (hT T).symm
 
 /-- **The martingale property of the Itô integral.** Against a pre-Brownian motion relative to
 the filtration, an adapted Itô integral of a Brownian-integrable integrand is a martingale.

@@ -13,8 +13,8 @@ import Mathlib.Topology.MetricSpace.Isometry
 /-!
 # Basic extended-metric inequalities
 
-This file collects bounds in weak extended pseudometric spaces and a comparison of distance
-kernels in pseudometric spaces.
+This file collects bounds in weak extended pseudometric spaces, a comparison of distance kernels
+in pseudometric spaces, and a criterion for uniform convergence from extended-distance bounds.
 
 * The polygon inequality `edist_le_Ico_sum_edist` of Mathlib bounds the distance between two terms
   of a sequence by the sum of the steps between them when the first index is the smaller. Here the
@@ -30,8 +30,12 @@ kernels in pseudometric spaces.
 
 ## Main results
 
+* `TauCeti.tendstoUniformlyOn_of_edist_le`: a common extended-distance bound that tends to
+  zero gives uniform convergence on a set.
 * `TauCeti.edist_edist_edist_eq_edist_dist`: the real and extended distance kernels have the
   same pairwise discrepancy.
+* `TauCeti.edist_eq_toNNReal_mul_of_dist_eq_mul`: a real distance that is `a` times another one
+  stays so for the extended distances.
 
 * `TauCeti.edist_le_Ico_min_max_sum_edist`: the distance between two terms of a sequence is at most
   the sum of the steps taken between them, whichever index is larger.
@@ -47,9 +51,21 @@ kernels in pseudometric spaces.
 
 public section
 
+open Filter Topology
 open scoped ENNReal
 
 namespace TauCeti
+
+/-- An eventually common vanishing upper bound on extended distances gives uniform convergence. -/
+theorem tendstoUniformlyOn_of_edist_le {ι α Y : Type*} [PseudoEMetricSpace Y]
+    {l : Filter ι} {f : ι → α → Y} {g : α → Y} {s : Set α} {u : ι → ℝ≥0∞}
+    (hu : Tendsto u l (𝓝 0)) (h : ∀ᶠ i in l, ∀ x ∈ s, edist (f i x) (g x) ≤ u i) :
+    TendstoUniformlyOn f g l s := by
+  rw [EMetric.tendstoUniformlyOn_iff]
+  intro ε hε
+  filter_upwards [h, (tendsto_order.mp hu).2 ε hε] with i hi hiε x hx
+  rw [edist_comm]
+  exact (hi x hx).trans_lt hiε
 
 variable {X : Type*} [TopologicalSpace X] [WeakPseudoEMetricSpace X]
 
@@ -121,5 +137,12 @@ theorem ofReal_abs_dist_sub_dist_eq_edist_edist {X Y : Type*}
     [PseudoMetricSpace X] [PseudoMetricSpace Y] (x x' : X) (y y' : Y) :
     ENNReal.ofReal |dist x x' - dist y y'| = edist (edist x x') (edist y y') := by
   rw [edist_edist_edist_eq_edist_dist, edist_dist, Real.dist_eq]
+
+/-- If a real distance is `a` times another one, so are the extended distances, with the factor
+`a.toNNReal`. The sign of `a` does not matter: if `a` is negative, both distances are `0`. -/
+theorem edist_eq_toNNReal_mul_of_dist_eq_mul {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {a : ℝ} {x x' : X} {y y' : Y} (h : dist y y' = a * dist x x') :
+    edist y y' = a.toNNReal * edist x x' := by
+  rw [edist_dist, edist_dist, h, ENNReal.ofReal_mul' dist_nonneg, ENNReal.ofNNReal_toNNReal]
 
 end TauCeti

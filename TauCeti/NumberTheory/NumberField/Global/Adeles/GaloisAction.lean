@@ -7,12 +7,14 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
 /-!
 # Galois action on adeles
@@ -25,7 +27,11 @@ group; the former is the finite component of the latter. Transport of finite ade
 integral finite adeles (`TauCeti.GlobalNumberFields.finiteAdeleEquiv_mem_integralAdeles_iff`),
 inducing `TauCeti.GlobalNumberFields.integralAdeleEquiv` on `integralAdeles`. Transport along
 automorphisms of `K` and `L` compatible with `K → L` commutes with the extension of adeles
-(`TauCeti.GlobalNumberFields.adeleEquiv_adeleExtension`).
+(`TauCeti.GlobalNumberFields.adeleEquiv_adeleExtension`); for finite adeles this also holds
+along isomorphisms `K ≃+* K'` and `L ≃+* L'`
+(`TauCeti.GlobalNumberFields.finiteAdeleEquiv_finiteAdeleExtension`), and so with evaluating
+polynomials over the finite adeles of `K` at finite adeles of `L`
+(`TauCeti.GlobalNumberFields.finiteAdeleEquiv_aeval`).
 
 Place by place, a field isomorphism `e : K ≃+* L` carries a finite place `w` of `K` to the finite
 place `e w` of `L`, the unique finite place with `|e x|_{e w} = |x|_w` for `x ∈ K`
@@ -37,8 +43,18 @@ transport carries the indicator of a set `S` of finite places to the indicator o
 places `e w` for `w ∈ S` (`TauCeti.GlobalNumberFields.finiteAdeleEquiv_indicatorOne`), commutes
 with the diagonal embedding of units
 (`TauCeti.GlobalNumberFields.unitsMap_finiteAdeleEquiv_unitEmbedding`), and transports single-place
-finite ideles via `adicCompletionCongr`
-(`TauCeti.GlobalNumberFields.unitsMap_finiteAdeleEquiv_unitsOfAdicCompletion`).
+finite ideles and finite adeles via `adicCompletionCongr`
+(`TauCeti.GlobalNumberFields.unitsMap_finiteAdeleEquiv_unitsOfAdicCompletion`,
+`TauCeti.GlobalNumberFields.finiteAdeleEquiv_single`), and likewise elements of `GL_ι(𝔸ᶠ)`
+supported at a single place
+(`IsDedekindDomain.FiniteAdeleRing.map_finiteAdeleEquiv_ofAdicCompletionGL`). At a place `u` fixed
+by an automorphism `σ` of `L`, the component at `u` of the transport along `σ ^ i` is the `i`-th
+power of the action of `σ` on `L_u`
+(`TauCeti.GlobalNumberFields.finiteAdeleEquiv_pow_apply_of_valuation_eq`).
+An automorphism of `L` over `K` preserves the place of `K` below a place of `L`
+(`IsDedekindDomain.HeightOneSpectrum.under_equivOfRingEquiv_mapRingEquiv`), so its transport fixes
+the indicator of the places above a set of places of `K`
+(`TauCeti.GlobalNumberFields.finiteAdeleEquiv_indicatorOne_primesAbove`).
 
 The construction uses `finiteAdeleExtension` and `infiniteAdeleExtension` with the algebra
 structure induced by the field isomorphism (for the finite adeles,
@@ -392,6 +408,28 @@ theorem unitsMap_finiteAdeleEquiv_unitEmbedding (e : K ≃+* L) (x : Kˣ) :
   simp [FiniteAdeleRing.unitEmbedding_apply, finiteAdeleEquiv_algebraMap]
 
 variable {K L} in
+/-- A finite adele `a` with component `n` away from `v` transports along `e : K ≃+* L`, carrying the
+`v`-adic valuation to the `w`-adic valuation, to the finite adele `b` with component `n` away from
+`w` and with `b w` the transport of `a v`. -/
+private theorem finiteAdeleEquiv_eq_of_apply_of_ne (e : K ≃+* L) {v : HeightOneSpectrum (𝓞 K)}
+    {w : HeightOneSpectrum (𝓞 L)} (hw : ∀ x, w.valuation L (e x) = v.valuation K x) (n : ℕ)
+    {a : FiniteAdeleRing (𝓞 K) K} {b : FiniteAdeleRing (𝓞 L) L}
+    (hb : b w = HeightOneSpectrum.adicCompletionCongr v w e hw (a v))
+    (ha : ∀ v' ≠ v, a v' = n) (hb' : ∀ w' ≠ w, b w' = n) :
+    finiteAdeleEquiv K L e a = b := by
+  have hweq : w = HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e) v :=
+    (e.eq_equivOfRingEquiv_iff).mpr hw
+  subst hweq
+  refine FiniteAdeleRing.ext L fun w' ↦ ?_
+  obtain ⟨v', rfl⟩ :=
+    (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e)).surjective w'
+  rw [finiteAdeleEquiv_apply_eq_adicCompletionCongr e (e.valuation_equivOfRingEquiv v')]
+  rcases eq_or_ne v' v with rfl | hne
+  · exact hb.symm
+  · rw [ha v' hne, map_natCast,
+      hb' _ ((HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e)).injective.ne hne)]
+
+variable {K L} in
 /-- **Transport of single-place finite ideles.** If `e : K ≃+* L` carries the `v`-adic valuation
 to the `w`-adic valuation, then transporting the finite idele concentrated at `v` with local
 coordinate `x` along `e` gives the finite idele concentrated at `w` with local coordinate
@@ -403,21 +441,38 @@ theorem unitsMap_finiteAdeleEquiv_unitsOfAdicCompletion (e : K ≃+* L)
         (FiniteAdeleRing.unitsOfAdicCompletion K v x) =
       FiniteAdeleRing.unitsOfAdicCompletion L w
         (Units.map (HeightOneSpectrum.adicCompletionCongr v w e hw).toMonoidHom x) := by
-  have hweq : w = HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e) v :=
-    (e.eq_equivOfRingEquiv_iff).mpr hw
-  subst hweq
-  apply Units.ext
-  refine FiniteAdeleRing.ext L fun w' ↦ ?_
-  obtain ⟨v', rfl⟩ :=
-    (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e)).surjective w'
-  rcases eq_or_ne v' v with rfl | hne
-  · simp [finiteAdeleEquiv_apply_eq_adicCompletionCongr e (e.valuation_equivOfRingEquiv v')]
-  · have hne' : HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e) v' ≠
-        HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e) v :=
-      (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e)).injective.ne hne
-    simp [finiteAdeleEquiv_apply_eq_adicCompletionCongr e (e.valuation_equivOfRingEquiv v'),
-      FiniteAdeleRing.ofAdicCompletion_apply_of_ne K hne,
-      FiniteAdeleRing.ofAdicCompletion_apply_of_ne L hne']
+  refine Units.ext <| finiteAdeleEquiv_eq_of_apply_of_ne e hw 1 ?_ (fun v' h ↦ ?_) fun w' h ↦ ?_
+  · simp [FiniteAdeleRing.ofAdicCompletion_apply_self]
+  · simp [FiniteAdeleRing.ofAdicCompletion_apply_of_ne K h]
+  · simp [FiniteAdeleRing.ofAdicCompletion_apply_of_ne L h]
+
+variable {K L} in
+/-- **Transport of single-place finite adeles.** If `e : K ≃+* L` carries the `v`-adic valuation
+to the `w`-adic valuation, then transporting the finite adele concentrated at `v` with component
+`x` along `e` gives the finite adele concentrated at `w` with component
+`adicCompletionCongr v w e hw x`. -/
+theorem finiteAdeleEquiv_single (e : K ≃+* L) {v : HeightOneSpectrum (𝓞 K)}
+    {w : HeightOneSpectrum (𝓞 L)} (hw : ∀ x, w.valuation L (e x) = v.valuation K x)
+    (x : v.adicCompletion K) :
+    finiteAdeleEquiv K L e (FiniteAdeleRing.single K v x) =
+      FiniteAdeleRing.single L w (HeightOneSpectrum.adicCompletionCongr v w e hw x) :=
+  finiteAdeleEquiv_eq_of_apply_of_ne e hw 0
+    (by rw [FiniteAdeleRing.single_apply_self, FiniteAdeleRing.single_apply_self])
+    (fun _ h ↦ by rw [FiniteAdeleRing.single_apply_of_ne h, Nat.cast_zero])
+    fun _ h ↦ by rw [FiniteAdeleRing.single_apply_of_ne h, Nat.cast_zero]
+
+variable {L} in
+/-- At a place `u` fixed by `σ`, the component at `u` of the transport of a finite adele along
+`σ ^ i` is the `i`-th power of the local action of `σ` on `L_u` applied to the component at `u`.
+Adapted from `New.iterate_adeleMap_apply` in `src/Lib/GaloisRep/BaseChange/IwahoriEigenforms.lean`
+of `riemann-hypothesis` (https://github.com/leanprover-community/riemann-hypothesis, commit
+`bc0e48a9c6`, Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem finiteAdeleEquiv_pow_apply_of_valuation_eq {u : HeightOneSpectrum (𝓞 L)} {σ : L ≃+* L}
+    (hσ : ∀ x, u.valuation L (σ x) = u.valuation L x) (i : ℕ) (a : FiniteAdeleRing (𝓞 L) L) :
+    finiteAdeleEquiv L L (σ ^ i) a u =
+      (HeightOneSpectrum.adicCompletionCongr u u σ hσ ^ i) (a u) := by
+  rw [finiteAdeleEquiv_apply_eq_adicCompletionCongr _
+    (HeightOneSpectrum.valuation_pow_apply hσ i), HeightOneSpectrum.adicCompletionCongr_pow]
 
 /-- The ring equivalence of full adele rings induced by a field isomorphism. -/
 noncomputable def adeleEquiv (e : K ≃+* L) : AdeleRing (𝓞 K) K ≃+* AdeleRing (𝓞 L) L :=
@@ -490,6 +545,28 @@ automorphism. -/
 theorem finiteAdeleGaloisAction_apply (σ : L ≃ₐ[K] L) (a : FiniteAdeleRing (𝓞 L) L) :
     finiteAdeleGaloisAction K L σ a = finiteAdeleEquiv L L σ.toRingEquiv a :=
   (rfl)
+
+variable {K L} in
+/-- Transport along an automorphism of `L` over `K` fixes the indicator of the finite places of
+`L` above a set of finite places of `K`. -/
+theorem finiteAdeleEquiv_indicatorOne_primesAbove (σ : L ≃ₐ[K] L)
+    (S : Set (HeightOneSpectrum (𝓞 K))) :
+    finiteAdeleEquiv L L σ.toRingEquiv
+        (FiniteAdeleRing.indicatorOne (HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 L) S)) =
+      FiniteAdeleRing.indicatorOne (HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 L) S) := by
+  rw [finiteAdeleEquiv_indicatorOne]
+  congr 1
+  ext u
+  constructor
+  · rintro ⟨v, hv, rfl⟩
+    simpa only [HeightOneSpectrum.mem_primesAbove_iff,
+      HeightOneSpectrum.under_equivOfRingEquiv_mapRingEquiv] using hv
+  · intro hu
+    let e := HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv σ.toRingEquiv)
+    refine ⟨e.symm u, ?_, e.apply_symm_apply u⟩
+    have h := HeightOneSpectrum.under_equivOfRingEquiv_mapRingEquiv σ (e.symm u)
+    rw [Equiv.apply_symm_apply] at h
+    rwa [HeightOneSpectrum.mem_primesAbove_iff, ← h, ← HeightOneSpectrum.mem_primesAbove_iff]
 
 /-- A power of finite-adele transport along a field automorphism equals transport along the
 corresponding power of the automorphism. Adapted from `New.adeleMap_gal_pow` in
@@ -585,6 +662,43 @@ theorem adeleGaloisAction_fst (σ : L ≃ₐ[K] L) (a : AdeleRing (𝓞 L) L) :
     (adeleGaloisAction K L σ a).1 = infiniteAdeleGaloisAction K L σ a.1 :=
   (rfl)
 
+/-- **Transport commutes with extension of finite adeles.** If ring isomorphisms `e : K ≃+* K'` and
+`f : L ≃+* L'` are compatible with `K → L` and `K' → L'`, then transporting the extension of a
+finite adele `a` along `f` is extending the transport of `a` along `e`. Adapted from the step `θ_T`
+of `New.exists_isSelfAdjoint_principalIdele_of_forall_minimalPeriod` and the step `T_conj` of
+`New.IsStep.exists_isSelfAdjoint_principalIdele_of_dvd_pow` in
+`src/Lib/GaloisRep/BaseChange/GlobalRoot.lean` of `riemann-hypothesis`
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0,
+Copyright 2026 Anthropic, PBC). -/
+theorem finiteAdeleEquiv_finiteAdeleExtension [NumberField K] {K' L' : Type*} [Field K']
+    [NumberField K'] [Field L'] [NumberField L'] [Algebra K' L'] {e : K ≃+* K'} {f : L ≃+* L'}
+    (hef : ∀ x, f (algebraMap K L x) = algebraMap K' L' (e x)) (a : FiniteAdeleRing (𝓞 K) K) :
+    finiteAdeleEquiv L L' f (finiteAdeleExtension (𝓞 K) K (𝓞 L) L a) =
+      finiteAdeleExtension (𝓞 K') K' (𝓞 L') L' (finiteAdeleEquiv K K' e a) :=
+  congrFun ((FiniteAdeleRing.denseRange_algebraMap (𝓞 K) K).equalizer
+    ((continuous_finiteAdeleEquiv L L' f).comp (continuous_finiteAdeleExtension ..))
+    ((continuous_finiteAdeleExtension ..).comp (continuous_finiteAdeleEquiv K K' e))
+    (funext fun x ↦ by simp [finiteAdeleEquiv_algebraMap, finiteAdeleExtension_algebraMap, hef]))
+    a
+
+open scoped NumberField.AdeleRing FiniteAdeleExtension in
+/-- **Transport commutes with evaluation of extended polynomials.** If ring isomorphisms
+`e : K ≃+* K'` and `f : L ≃+* L'` are compatible with `K → L` and `K' → L'`, then transporting the
+value at a finite adele `y` of `L` of a polynomial `q` over the finite adeles of `K` along `f` is
+the value at the transport of `y` of `q` with `e` applied to its coefficients. -/
+theorem finiteAdeleEquiv_aeval [NumberField K] {K' L' : Type*} [Field K'] [NumberField K']
+    [Field L'] [NumberField L'] [Algebra K' L'] {e : K ≃+* K'} {f : L ≃+* L'}
+    (hef : ∀ x, f (algebraMap K L x) = algebraMap K' L' (e x)) (y : 𝔸ᶠ[L]) (q : Polynomial 𝔸ᶠ[K]) :
+    finiteAdeleEquiv L L' f (Polynomial.aeval y q) =
+      Polynomial.aeval (finiteAdeleEquiv L L' f y)
+        (q.map (finiteAdeleEquiv K K' e : 𝔸ᶠ[K] →+* 𝔸ᶠ[K'])) := by
+  have h : (algebraMap 𝔸ᶠ[K'] 𝔸ᶠ[L']).comp (finiteAdeleEquiv K K' e : 𝔸ᶠ[K] →+* 𝔸ᶠ[K']) =
+      (finiteAdeleEquiv L L' f : 𝔸ᶠ[L] →+* 𝔸ᶠ[L']).comp (algebraMap 𝔸ᶠ[K] 𝔸ᶠ[L]) :=
+    RingHom.ext fun a ↦ by
+      simpa only [RingHom.comp_apply, RingHom.coe_coe, algebraMap_finiteAdeleExtensionAlgebra] using
+        (finiteAdeleEquiv_finiteAdeleExtension K L hef a).symm
+  exact Polynomial.map_aeval_eq_aeval_map h q y
+
 /-- **Transport commutes with extension of adeles.** If ring automorphisms `e` of `K` and `f` of
 `L` are compatible with `K → L`, then transporting the extension of an adele `a` along `f` is
 extending the transport of `a` along `e`. -/
@@ -656,3 +770,40 @@ instance [TopologicalSpace (L ≃ₐ[K] L)] [DiscreteTopology (L ≃ₐ[K] L)] :
 end Galois
 
 end TauCeti.GlobalNumberFields
+
+namespace IsDedekindDomain.FiniteAdeleRing
+
+open TauCeti.GlobalNumberFields
+
+variable {K L : Type*} [Field K] [Field L] [NumberField K] [NumberField L]
+
+/-- **Transport of an element of `GL_ι(𝔸ᶠ)` supported at one place.** Let `e : K ≃+* L` carry the
+`v`-adic valuation to the `w`-adic valuation. Transporting along `e` the element of `GL_ι(𝔸ᶠ_K)`
+with component `g` at `v` and `1` elsewhere gives the element of `GL_ι(𝔸ᶠ_L)` with component
+`e g` at `w` and `1` elsewhere. -/
+theorem map_finiteAdeleEquiv_ofAdicCompletionGL {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (e : K ≃+* L) {v : HeightOneSpectrum (𝓞 K)} {w : HeightOneSpectrum (𝓞 L)}
+    (hvw : ∀ x, w.valuation L (e x) = v.valuation K x) (g : GL ι (v.adicCompletion K)) :
+    Matrix.GeneralLinearGroup.map
+        (finiteAdeleEquiv K L e : FiniteAdeleRing (𝓞 K) K →+* FiniteAdeleRing (𝓞 L) L)
+        (ofAdicCompletionGL K v g) =
+      ofAdicCompletionGL L w (Matrix.GeneralLinearGroup.map
+        (HeightOneSpectrum.adicCompletionCongr v w e hvw : _ →+* _) g) := by
+  refine generalLinearGroup_ext fun w' ↦ Matrix.GeneralLinearGroup.ext fun i j ↦ ?_
+  simp only [Matrix.GeneralLinearGroup.map_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    ContinuousAlgHom.coe_coe, proj_apply]
+  by_cases hw' : w' = w
+  · subst hw'
+    rw [finiteAdeleEquiv_apply_eq_adicCompletionCongr e hvw, apply_eq_map_proj_apply,
+      apply_eq_map_proj_apply, map_proj_ofAdicCompletionGL_self, map_proj_ofAdicCompletionGL_self,
+      Matrix.GeneralLinearGroup.map_apply, RingHom.coe_coe]
+  -- The place `v'` of `K` whose image is `w'` is not `v`, since the image of `v` is `w`.
+  have h' := e.valuation_equivOfRingEquiv_symm w'
+  have hne : (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e)).symm w' ≠ v :=
+    fun h ↦ hw' (by rw [e.eq_equivOfRingEquiv_iff.2 hvw, ← h, Equiv.apply_symm_apply])
+  rw [finiteAdeleEquiv_apply_eq_adicCompletionCongr e h', apply_eq_map_proj_apply,
+    apply_eq_map_proj_apply, map_proj_ofAdicCompletionGL_of_ne hne,
+    map_proj_ofAdicCompletionGL_of_ne hw']
+  by_cases hij : i = j <;> simp [hij]
+
+end IsDedekindDomain.FiniteAdeleRing

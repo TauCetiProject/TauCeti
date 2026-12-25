@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.LinearAlgebra.Trace
@@ -23,6 +24,7 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.Deriv.Abs
+import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Congr
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
@@ -116,6 +118,11 @@ open set `U` and mapping it into an open set `V`, with an inverse `Ψ` different
 * `ContinuousLinearEquiv.fderiv_comp_comp_symm_sub`: transporting a map along an affine change
   of variables `x ↦ e₁ x + c` and a linear equivalence `e₂` of the target conjugates its
   derivative, `D(e₂ ∘ u ∘ e₁⁻¹(· - c))(e₁ x + c) = e₂ ∘ Du(x) ∘ e₁⁻¹`.
+* `ContinuousLinearEquiv.uniqueDiffWithinAt_image_add`,
+  `ContinuousLinearEquiv.uniqueDiffOn_image_add` and
+  `ContinuousLinearEquiv.fderivWithin_comp_symm_sub`: the affine change of variables
+  `q ↦ L q + a` preserves unique differentiability, and the derivative of `r ↦ f (L⁻¹ (r - a))`
+  within the image of `D` at `L q + a` is `Df(q) ∘ L⁻¹`, with `Df` taken within `D`.
 * `ContinuousLinearEquiv.trace_fderiv_comp_comp_symm_sub`: for a self-map, this transport
   preserves the trace of the derivative, `tr D(e ∘ u ∘ e⁻¹(· - c))(e x + c) = tr Du(x)`.
 * `LinearIsometryEquiv.fderiv_rigidMotion` and `LinearIsometryEquiv.trace_fderiv_rigidMotion`:
@@ -662,6 +669,43 @@ theorem ContinuousLinearEquiv.fderiv_comp_comp_symm_sub {𝕜 : Type*} [Nontrivi
   rw [h, fderiv_comp_sub, e₂.comp_fderiv, e₁.symm.comp_right_fderiv, add_sub_cancel_right,
     e₁.symm_apply_apply]
 
+section AffineWithin
+
+open scoped Pointwise
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E F G : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G]
+  [NormedSpace 𝕜 G]
+
+/-- An affine change of variables `q ↦ L q + a` preserves unique differentiability at a point. -/
+theorem ContinuousLinearEquiv.uniqueDiffWithinAt_image_add (L : E ≃L[𝕜] F) (a : F) {D : Set E}
+    {q : E} (hD : UniqueDiffWithinAt 𝕜 D q) :
+    UniqueDiffWithinAt 𝕜 ((fun q ↦ L q + a) '' D) (L q + a) :=
+  (L.hasFDerivWithinAt.add_const a).uniqueDiffWithinAt_of_continuousLinearEquiv L hD
+
+/-- An affine change of variables `q ↦ L q + a` preserves sets of unique differentiability. -/
+theorem ContinuousLinearEquiv.uniqueDiffOn_image_add (L : E ≃L[𝕜] F) (a : F) {D : Set E}
+    (hD : UniqueDiffOn 𝕜 D) : UniqueDiffOn 𝕜 ((fun q ↦ L q + a) '' D) :=
+  forall_mem_image.2 fun q hq ↦ L.uniqueDiffWithinAt_image_add a (hD q hq)
+
+/-- **Affine change of variables for derivatives within sets.** The derivative of
+`r ↦ f (L⁻¹ (r - a))` within the image of `D` under `q ↦ L q + a`, at `L q + a`, is the derivative
+of `f` within `D` at `q` composed with `L⁻¹`. This is the form within sets of
+`ContinuousLinearEquiv.fderiv_comp_comp_symm_sub` with `e₂ = id`. -/
+theorem ContinuousLinearEquiv.fderivWithin_comp_symm_sub (L : E ≃L[𝕜] F) (a : F) (f : E → G)
+    {D : Set E} {q : E} (hD : UniqueDiffWithinAt 𝕜 D q) :
+    fderivWithin 𝕜 (fun r ↦ f (L.symm (r - a))) ((fun q ↦ L q + a) '' D) (L q + a) =
+      (fderivWithin 𝕜 f D q).comp (L.symm : F →L[𝕜] E) := by
+  have himage : -a +ᵥ ((fun q ↦ L q + a) '' D) = L.symm ⁻¹' D := by
+    rw [← L.image_eq_preimage_symm, ← image_vadd, image_image]
+    simp
+  have hu : UniqueDiffWithinAt 𝕜 (L.symm ⁻¹' D) (L q) := by
+    simpa [L.image_eq_preimage_symm] using L.uniqueDiffWithinAt_image_add 0 hD
+  rw [fderivWithin_comp_sub (f := fun r ↦ f (L.symm r)), himage, add_sub_cancel_right]
+  simpa [Function.comp_def] using L.symm.comp_right_fderivWithin (f := f) hu
+
+end AffineWithin
+
 /-- Transporting a self-map `u` along the affine map `x ↦ e x + c` preserves the trace of its
 derivative: the derivative of `y ↦ e (u (e⁻¹ (y - c)))` at `e x + c` has the trace of `Du(x)`. No
 differentiability hypothesis is needed. -/
@@ -732,6 +776,20 @@ theorem IsCompact.finite_inter_preimage_of_isInvertible_fderiv
   obtain ⟨L, hL⟩ := hinv x hx
   rw [← hL]
   exact ⟨_, L.antilipschitzWith⟩
+
+/-- A fibre of a curve in a compact set is finite when the curve is continuous on the set
+and its derivative is nonzero at every point of the fibre. -/
+theorem IsCompact.finite_inter_preimage_of_deriv_ne_zero {𝕜 : Type*}
+    [NontriviallyNormedField 𝕜] {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : 𝕜 → F} {K : Set 𝕜} {y : F}
+    (hK : IsCompact K) (hc : ContinuousOn f K)
+    (hne : ∀ x ∈ K ∩ f ⁻¹' {y}, deriv f x ≠ 0) : (K ∩ f ⁻¹' {y}).Finite := by
+  have hclosed := hc.preimage_isClosed_of_isClosed hK.isClosed (isClosed_singleton (x := y))
+  refine (hK.of_isClosed_subset hclosed inter_subset_left).finite (isDiscrete_iff_nhdsNE.2 ?_)
+  intro x hx
+  exact inf_principal_eq_bot.2
+    (((differentiableAt_of_deriv_ne_zero (hne x hx)).hasDerivAt.eventually_ne (c := y)
+      (hne x hx)).mono fun _ hz hzK ↦ hz hzK.2)
 
 /-- **A compact fibre of regular points is finite.** If every point of the fibre of `f` over `y`
 is a point where `f` has an antilipschitz derivative, for instance an invertible derivative between

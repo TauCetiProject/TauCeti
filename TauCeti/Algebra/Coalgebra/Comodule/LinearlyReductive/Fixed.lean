@@ -61,29 +61,11 @@ theorem Hom.exists_fixed_preimage_of_isCompletelyReducible (f : Hom R C M N)
     (hM : IsCompletelyReducible R C M) {n : N}
     (hn : n ∈ fixedSubcomodule R C N) (hnrange : n ∈ LinearMap.range f.toLinearMap) :
     ∃ m ∈ fixedSubcomodule R C M, f m = n := by
-  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
-  let : AddCommGroup N := Module.addCommMonoidToAddCommGroup R
-  obtain ⟨P, hP⟩ := hM.exists_isCompl (Hom.ker f)
-  obtain ⟨m, hm⟩ := hnrange
-  obtain ⟨a, ha, b, hb, hab⟩ :=
-    Submodule.mem_sup.mp (hP.sup_eq_top ▸ (Submodule.mem_top : m ∈ (⊤ : Submodule R M)))
-  have hfb : f b = n := by
-    rw [← hm, ← hab, map_add]
-    simp only [Hom.coe_toLinearMap, Hom.mem_ker.mp ha, zero_add]
-  let : AddCommGroup P := Module.addCommMonoidToAddCommGroup R
-  let i := f.comp P.subtype
-  have hi : Function.Injective i := by
-    have hdisj : Disjoint P.toSubmodule (LinearMap.ker f.toLinearMap) := by
-      simpa only [← Hom.ker_toSubmodule] using hP.disjoint.symm
-    intro z z' h
-    apply Subtype.ext
-    apply (LinearMap.disjoint_ker_iff_injOn.mp hdisj) z.property z'.property
-    simpa only [i, Hom.comp_apply, Subcomodule.subtype_apply, Hom.coe_toLinearMap] using h
-  have hbi : i (⟨b, hb⟩ : P) = n := by
-    simpa [i] using hfb
-  have hbfix : (⟨b, hb⟩ : P) ∈ fixedSubcomodule R C P :=
-    (i.mem_fixedSubcomodule_iff_of_injective hi _).mp (hbi.symm ▸ hn)
-  exact ⟨b, by simpa using P.subtype.mem_fixedSubcomodule hbfix, hfb⟩
+  obtain ⟨P, p, hi, hp⟩ := f.exists_subcomodule_injective_preimage hM hnrange
+  have hpfix : p ∈ fixedSubcomodule R C P := by
+    refine ((f.comp P.subtype).mem_fixedSubcomodule_iff_of_injective hi p).mp ?_
+    rwa [Hom.comp_apply, Subcomodule.subtype_apply, hp]
+  exact ⟨p, by simpa using P.subtype.mem_fixedSubcomodule hpfix, hp⟩
 
 omit [Module.Flat R C] in
 private theorem Hom.map_fixedSubcomodule_of_fixed_preimage (f : Hom R C M N)

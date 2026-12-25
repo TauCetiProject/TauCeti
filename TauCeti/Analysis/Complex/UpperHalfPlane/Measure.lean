@@ -31,7 +31,12 @@ by `g` has density `(Im (g⁻¹ • τ) / Im τ)²`, which for `g ∈ SL(2, ℝ)
 * `UpperHalfPlane.integral_eq_setIntegral_inv_im_sq_smul`: the invariant integral of `φ` is the
   Lebesgue integral of `(Im w)⁻² φ(w)` over the upper half-plane of `ℂ`.
 * `UpperHalfPlane.lintegral_eq_setLIntegral_inv_im_sq_mul`: the same for lower Lebesgue integrals
-  of arbitrary functions `φ : ℍ → ℝ≥0∞`.
+  of arbitrary functions `φ : ℍ → ℝ≥0∞`, with `UpperHalfPlane.setLIntegral_preimage_coe` for the
+  integral over a measurable set.
+* `UpperHalfPlane.setLIntegral_comp_ofComplex_le`: over a set on which `im ≤ M`, the Lebesgue
+  integral is at most `M²` times the invariant one.
+* `UpperHalfPlane.aestronglyMeasurable_comp_ofComplex`: almost everywhere strong measurability
+  passes from the invariant measure to the Lebesgue measure.
 * the `NullSingletonClass` instance for `volume : Measure ℍ`: points, hence countable sets, are
   null.
 * `UpperHalfPlane.volume_setOf_re_mem_and_lt_im`: for `A > 0`, the region
@@ -134,6 +139,36 @@ theorem lintegral_eq_setLIntegral_inv_im_sq_mul (φ : ℍ → ℝ≥0∞) :
   refine lintegral_congr fun τ ↦ ?_
   simp [ofComplex_apply, ← ENNReal.ofReal_coe_nnreal]
 
+/-- **The invariant lintegral over a set as a Lebesgue integral.** For a measurable set `V` in the
+open upper half-plane of `ℂ` and every `φ : ℍ → ℝ≥0∞`, the integral over `V ⊆ ℍ` of `φ` against the
+invariant measure `dx dy / y²` is the Lebesgue integral over `V` of `φ` read through
+`UpperHalfPlane.ofComplex`, weighted by `(Im w)⁻²`. -/
+theorem setLIntegral_preimage_coe {V : Set ℂ} (hVm : MeasurableSet V)
+    (hV : V ⊆ upperHalfPlaneSet) (φ : ℍ → ℝ≥0∞) :
+    ∫⁻ z in UpperHalfPlane.coe ⁻¹' V, φ z =
+      ∫⁻ w in V, ENNReal.ofReal (w.im ^ 2)⁻¹ * φ (ofComplex w) := by
+  rw [← lintegral_indicator (hVm.preimage UpperHalfPlane.continuous_coe.measurable),
+    lintegral_eq_setLIntegral_inv_im_sq_mul]
+  conv_rhs => rw [← inter_eq_left.2 hV, ← setLIntegral_indicator hVm]
+  refine setLIntegral_congr_fun isOpen_upperHalfPlaneSet.measurableSet fun w hw ↦ ?_
+  by_cases hwV : w ∈ V <;> simp [indicator, ofComplex_apply_of_im_pos hw, hwV]
+
+/-- **The Lebesgue lintegral is controlled by the invariant one at bounded height.** On a measurable
+set `V` in the open upper half-plane of `ℂ` on which `im ≤ M`, the Lebesgue integral of `φ`, read
+through `UpperHalfPlane.ofComplex`, is at most `M²` times its integral against the invariant measure
+`dx dy / y²`. -/
+theorem setLIntegral_comp_ofComplex_le {V : Set ℂ} (hVm : MeasurableSet V)
+    (hV : V ⊆ upperHalfPlaneSet) {M : ℝ} (hM : ∀ w ∈ V, w.im ≤ M) (φ : ℍ → ℝ≥0∞) :
+    ∫⁻ w in V, φ (ofComplex w) ≤
+      ENNReal.ofReal (M ^ 2) * ∫⁻ z in UpperHalfPlane.coe ⁻¹' V, φ z := by
+  rw [setLIntegral_preimage_coe hVm hV, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine setLIntegral_mono' hVm fun w hw ↦ ?_
+  have him : 0 < w.im := hV hw
+  rw [← mul_assoc, ← ENNReal.ofReal_mul (sq_nonneg M)]
+  refine le_mul_of_one_le_left' (ENNReal.one_le_ofReal.2 ?_)
+  rw [← div_eq_mul_inv, one_le_div (by positivity)]
+  exact pow_le_pow_left₀ him.le (hM w hw) 2
+
 /-- The region of `ℍ` lying above the height `A > 0` and over a set `S` of real parts has
 invariant measure `volume S * ENNReal.ofReal A⁻¹`. -/
 theorem volume_setOf_re_mem_and_lt_im (S : Set ℝ) {A : ℝ} (hA : 0 < A) :
@@ -151,6 +186,19 @@ theorem volume_setOf_re_mem_and_lt_im (S : Set ℝ) {A : ℝ} (hA : 0 < A) :
   rw [Measure.volume_eq_prod, setLIntegral_prod _ (by fun_prop)]
   simp only
   rw [TauCeti.lintegral_Ioi_inv_sq hA, setLIntegral_const, mul_comm]
+
+/-- A function on `ℍ` that is almost everywhere strongly measurable for the invariant measure is so,
+read through `UpperHalfPlane.ofComplex`, for the Lebesgue measure of the open upper half-plane. -/
+theorem aestronglyMeasurable_comp_ofComplex {E : Type*} [TopologicalSpace E] {f : ℍ → E}
+    (hf : AEStronglyMeasurable f) :
+    AEStronglyMeasurable (f ∘ ofComplex) (volume.restrict upperHalfPlaneSet) := by
+  rw [← range_coe, ← measurableEmbedding_coe.map_comap,
+    measurableEmbedding_coe.aestronglyMeasurable_map_iff]
+  have hcomp : (f ∘ ofComplex) ∘ UpperHalfPlane.coe = f := by
+    funext z
+    simp
+  rw [hcomp]
+  exact hf.mono_ac comap_absolutelyContinuous_volume
 
 /-- The pullback of the Lebesgue measure along `ℍ ↪ ℂ` is the invariant measure weighted by
 `(Im τ)²`. -/

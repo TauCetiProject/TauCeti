@@ -17,7 +17,7 @@ projection is a covering is exactly the set of ambient group elements acting
 trivially downstairs. This identifies conjugated subgroups and the ambiguity of
 lifts between orbit spaces.
 
-The comparison at one fibre followed by uniqueness of covering lifts adapts the
+The proof of `Subgroup.mem_iff_quotient_smul_eq` adapts the
 arguments in `Geometry/Surfaces/Hyperbolic/OriginalMulticutTransportedFrames.lean`
 and `Geometry/Fuchsian/Signature/ActualOrbifoldRigidity.lean`, under
 `LowDimensionalTopology/`, from

@@ -38,10 +38,15 @@ particular, a map on a convex set whose derivative stays within `c < 1` of the i
 injective there, with invertible differential
 (`Convex.injOn_and_isInvertible_of_norm_fderiv_sub_id_le`).
 
-Combining the last two facts, a zero at which a continuous field of operators `D` is invertible
-persists: every map whose derivative stays close to `D` on a small ball around `x`, and which
-nearly vanishes at `x`, has a unique zero in the ball, with invertible derivative and at distance
-linear in its value at `x` (`ContinuousLinearMap.IsInvertible.exists_eq_zero_perturbation`).
+By the mean value inequality and the location of a unique zero
+(`ApproximatesLinearOn.exists_eq_zero_of_two_mul_norm_le`), a zero at which a continuous field of
+operators `D` is invertible persists: every map whose derivative stays close to `D` on a small
+ball around `x`, and which nearly vanishes at `x`, has a unique zero in the ball, with invertible
+derivative and at distance linear in its value at `x`
+(`ContinuousLinearMap.IsInvertible.exists_eq_zero_perturbation`).
+
+For a map approximating the identity, every constant `c < 1` satisfies the smallness condition of
+the inverse function theorem (`TauCeti.subsingleton_or_lt_inv_nnNorm_refl_symm`).
 
 Maps approximating a linear equivalence `L` on one ball with one constant below `‖L⁻¹‖⁻¹` have
 targets containing one common ball around any point near their values at the centre
@@ -330,6 +335,20 @@ end Straightening
 
 end ApproximatesLinearOn
 
+namespace TauCeti
+
+/-- Any constant below `1` is admissible in the inverse function theorem
+(`ApproximatesLinearOn.injOn`, `ApproximatesLinearOn.surjective`) for a map approximating the
+identity. -/
+theorem subsingleton_or_lt_inv_nnNorm_refl_symm {𝕜 E : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {c : ℝ≥0} (hc : c < 1) :
+    Subsingleton E ∨ c < ‖((ContinuousLinearEquiv.refl 𝕜 E).symm : E →L[𝕜] E)‖₊⁻¹ :=
+  (subsingleton_or_nontrivial E).imp id fun (_ : Nontrivial E) ↦ by
+    rwa [ContinuousLinearEquiv.refl_symm, ContinuousLinearEquiv.coe_refl,
+      ContinuousLinearMap.nnNorm_id, inv_one]
+
+end TauCeti
+
 /-- **A map with a derivative within a convex set close to a linear map admitting a continuous
 linear left inverse is injective there.**
 If `P` is a continuous linear left inverse of `A` and a derivative `h'` of `h` within a convex set
@@ -356,9 +375,8 @@ theorem Convex.injOn_and_injective_of_norm_hasFDerivWithin_sub_le {𝕜 E F : Ty
       simpa using hS.norm_image_sub_le_of_norm_hasFDerivWithin_le' (f := fun v => P (h v))
         (fun v hv => P.hasFDerivAt.comp_hasFDerivWithinAt v (hh v hv))
         (fun v hv => (hclose v hv).trans_eq (by simp)) hy hx
-    refine InjOn.of_comp (g := ⇑P) <| happ.injOn <|
-      (subsingleton_or_nontrivial E).imp id fun (_ : Nontrivial E) ↦ ?_
-    simpa [ContinuousLinearMap.nnNorm_id] using NNReal.half_lt_self one_ne_zero
+    exact InjOn.of_comp (g := ⇑P) <| happ.injOn <|
+      TauCeti.subsingleton_or_lt_inv_nnNorm_refl_symm (NNReal.half_lt_self one_ne_zero)
   · -- `P ∘ h' u - id` sends `w` to `-w` and has norm at most `1 / 2`, so `w = 0`.
     have h1 := (P.comp (h' u) - ContinuousLinearMap.id 𝕜 E).le_of_opNorm_le (hclose u hu) w
     have hw' : (P.comp (h' u) - ContinuousLinearMap.id 𝕜 E) w = -w := by simp [hw]
@@ -396,7 +414,8 @@ theorem Convex.injOn_and_isInvertible_of_norm_fderiv_sub_id_le {E : Type*}
     hS.approximatesLinearOn_of_nnnorm_fderiv_sub_le hd fun p hp ↦ by
       rw [← NNReal.coe_le_coe, coe_nnNorm]
       exact (hb p hp).trans (Real.le_coe_toNNReal c)
-  refine ⟨happ.injOn (Or.inr (by simpa using hc1)), fun p hp ↦ ?_⟩
+  refine ⟨happ.injOn (TauCeti.subsingleton_or_lt_inv_nnNorm_refl_symm hc1),
+    fun p hp ↦ ?_⟩
   refine ContinuousLinearMap.isInvertible_of_norm_sub_lt (ContinuousLinearEquiv.refl ℝ E) ?_
   rw [← NNReal.coe_lt_coe]
   simpa [ContinuousLinearMap.norm_id] using (hb p hp).trans_lt hc
