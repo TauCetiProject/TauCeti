@@ -193,11 +193,6 @@ theorem _root_.IsPreconnected.diam_le_diam_of_disjoint (hS : IsPreconnected S) (
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {K : Set E}
 
-/-- A nontrivial real normed space is unbounded. -/
-@[simp]
-theorem not_isBounded_univ_of_nontrivial [Nontrivial E] : ¬ IsBounded (univ : Set E) :=
-  NormedSpace.unbounded_univ ℝ E
-
 variable {x y : E}
 
 /-- **The unbounded component of the complement of a bounded set is unique** in a real normed space
@@ -285,7 +280,8 @@ nontrivial real normed space. -/
 theorem _root_.IsCompact.filledHull_subset_ball [Nontrivial E] {c : E} {r : ℝ}
     (hK : IsCompact K) (hKb : K ⊆ ball c r) : filledHull K ⊆ ball c r := by
   rcases K.eq_empty_or_nonempty with rfl | hne
-  · simp
+  · rw [filledHull_empty (NormedSpace.unbounded_univ ℝ E)]
+    exact empty_subset _
   obtain ⟨x, hxK, hx⟩ := hK.exists_isMaxOn hne (continuous_id.dist continuous_const).continuousOn
   have hsub : K ⊆ closedBall c (dist x c) := fun _ hy => hx hy
   have hconv : closedConvexHull ℝ K ⊆ closedBall c (dist x c) :=

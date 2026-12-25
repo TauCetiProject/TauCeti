@@ -60,7 +60,8 @@ Filled compact exhaustions of open sets in proper real normed spaces are constru
   filling any set in a compact space, and the value of filling the empty set in a noncompact
   preconnected space; the latter two agree with `TauCeti.fillIn_univ` through the `simp` lemmas
   `TauCeti.filledHull_eq_univ` and `TauCeti.filledHull_empty`, whose unboundedness hypothesis in a
-  proper noncompact space is discharged by `TauCeti.not_isBounded_univ`.
+  proper noncompact space is discharged by `NormedSpace.unbounded_univ` and Mathlib's
+  `compactSpace_iff_isBounded_univ`.
 * `IsOpen.fillIn_empty_eq_empty_or_univ`: in a preconnected, locally connected space, filling the
   empty set in an open set yields either nothing or the whole space.
 * `IsOpen.isOpen_fillIn_sdiff`, `IsOpen.frontier_fillIn_subset_frontier`,
@@ -428,12 +429,6 @@ theorem isFilledIn_univ_iff (hK : IsClosed K) : IsFilledIn K univ ↔ filledHull
   exact ⟨fun h => Subset.antisymm
       (fun x hx => by_contra fun hxK => h x ⟨hx, hxK⟩ (subset_univ _)) subset_filledHull,
     fun h x hx _ => hx.2 (h ▸ hx.1)⟩
-
-omit [LocallyConnectedSpace X] in
-/-- A noncompact proper pseudometric space is unbounded. -/
-@[simp]
-theorem not_isBounded_univ [NoncompactSpace X] : ¬ IsBounded (univ : Set X) := fun h =>
-  noncompact_univ X (by simpa using isBounded_iff_isCompact_closure.mp h)
 
 omit [LocallyConnectedSpace X] in
 /-- Filling `K` in the whole space `Set.univ` of a proper pseudometric space equals
