@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.Valuation.Discrete.LocalizationAtCenter
 public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.Basic
 public import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 import TauCeti.RingTheory.Ideal.Height
-import TauCeti.RingTheory.Ideal.MinimalPrime.Localization
 import TauCeti.RingTheory.Intersection.PrincipalDivisor
 import TauCeti.RingTheory.OrderOfVanishing.Basic
 import TauCeti.RingTheory.Valuation.Discrete.SteinbergPairing
@@ -84,72 +83,26 @@ private lemma finite_support_toNat_divisorTerm {a : A} (ha : a ≠ 0) (b : A) :
   (finite_setOf_height_eq_one_and_mem_of_ne_zero ha).subset fun q hq ↦
     not_not.1 fun h ↦ hq (by simp [divisorTerm_eq_zero b h])
 
-/-- The intersection number of the divisors of `a` and `b`, as a sum over the primes of height
-one. -/
-private lemma finsum_divisorTerm {a : A} (ha : a ≠ 0) (b : A) :
-    ∑ᶠ q : {q : PrimeSpectrum A // q.asIdeal.height = 1}, divisorTerm a b q.val =
-      ∑ᶠ (p : PrimeSpectrum A) (_ : p.asIdeal ∈ (span {a}).minimalPrimes),
-        Module.length (Localization.AtPrime p.asIdeal) (Localization.AtPrime p.asIdeal ⧸
-          (span {a}).map (algebraMap A (Localization.AtPrime p.asIdeal))) *
-        Ring.ord (A ⧸ p.asIdeal) (Ideal.Quotient.mk p.asIdeal b) := by
-  have h (p : PrimeSpectrum A) : Module.length (Localization.AtPrime p.asIdeal)
-      (Localization.AtPrime p.asIdeal ⧸
-        (span {a}).map (algebraMap A (Localization.AtPrime p.asIdeal))) *
-      Ring.ord (A ⧸ p.asIdeal) (Ideal.Quotient.mk p.asIdeal b) = divisorTerm a b p := by
-    rw [divisorTerm, Ideal.map_span, Set.image_singleton, Ring.ord, Ring.ord]
-  simp_rw [h]
-  have hmin := forall_mem_minimalPrimes_notMem_of_mem_nonZeroDivisors
-    (mem_nonZeroDivisors_of_ne_zero ha)
-  refine (finsum_set_coe_eq_finsum_mem {q : PrimeSpectrum A | q.asIdeal.height = 1}).trans
-    (finsum_mem_inter_support_eq' _ {q : PrimeSpectrum A | q.asIdeal.height = 1}
-      {q | q.asIdeal ∈ (span {a}).minimalPrimes} fun q hq ↦ ⟨fun hq₁ ↦ ?_, fun hq' ↦
-      height_eq_one_of_mem_minimalPrimes_span_singleton hmin hq'⟩)
-  exact mem_minimalPrimes_span_singleton_of_height_eq_one hmin
-    (not_not.1 fun h ↦ hq (divisorTerm_eq_zero b h)) hq₁
-
 variable [Ring.KrullDimLE 2 A]
-
-private lemma divisorTerm_ne_top {a b : A} (ha : a ≠ 0)
-    (q : {q : PrimeSpectrum A // q.asIdeal.height = 1})
-    [IsDiscreteValuationRing (Localization.AtPrime q.val.asIdeal)]
-    (hab : a ∉ q.val.asIdeal ∨ b ∉ q.val.asIdeal) : divisorTerm a b q.val ≠ ⊤ := by
-  by_cases haq : a ∈ q.val.asIdeal
-  · refine WithTop.mul_ne_top (Ring.ord_ne_top (mem_nonZeroDivisors_of_ne_zero ?_))
-      (Ring.ord_ne_top (mem_nonZeroDivisors_of_ne_zero ?_))
-    · exact (map_ne_zero_iff _
-        (IsLocalization.injective _ q.val.asIdeal.primeCompl_le_nonZeroDivisors)).2 ha
-    · simpa [Ideal.Quotient.eq_zero_iff_mem] using hab.resolve_left (not_not.2 haq)
-  · simp [divisorTerm_eq_zero b haq]
 
 /-- The intersection numbers of the divisors of `a` and `b` in the two orders agree, when no prime
 of height one contains both. -/
 private lemma finsum_toNat_divisorTerm_comm {a b : A} (ha : a ≠ 0) (hb : b ≠ 0)
-    [∀ q : {q : PrimeSpectrum A // q.asIdeal.height = 1},
-      IsDiscreteValuationRing (Localization.AtPrime q.val.asIdeal)]
     (hab : ∀ q : {q : PrimeSpectrum A // q.asIdeal.height = 1},
       a ∉ q.val.asIdeal ∨ b ∉ q.val.asIdeal) :
     ∑ᶠ q : {q : PrimeSpectrum A // q.asIdeal.height = 1}, (divisorTerm a b q.val).toNat =
       ∑ᶠ q : {q : PrimeSpectrum A // q.asIdeal.height = 1}, (divisorTerm b a q.val).toNat := by
-  have hcast {a b : A} (ha : a ≠ 0) (hab : ∀ q : {q : PrimeSpectrum A // q.asIdeal.height = 1},
-      a ∉ q.val.asIdeal ∨ b ∉ q.val.asIdeal) :
-      ((∑ᶠ q : {q : PrimeSpectrum A // q.asIdeal.height = 1}, (divisorTerm a b q.val).toNat : ℕ) :
-        ℕ∞) = ∑ᶠ q : {q : PrimeSpectrum A // q.asIdeal.height = 1}, divisorTerm a b q.val := by
-    refine ((Nat.castAddMonoidHom ℕ∞).map_finsum (finite_support_toNat_divisorTerm ha b)).trans
-      (finsum_congr fun q ↦ ?_)
-    exact ENat.natCast_toNat (divisorTerm_ne_top ha q (hab q))
-  have hdim {a : A} (ha : a ≠ 0) : Ring.KrullDimLE 1 (A ⧸ span {a}) :=
-    krullDimLE_quotient_of_one_le_height
-      (one_le_height_span_singleton_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero ha))
-  have := hdim ha
-  have := hdim hb
-  rw [← Nat.cast_inj (R := ℕ∞), hcast ha hab, hcast hb fun q ↦ (hab q).symm, finsum_divisorTerm ha,
-    finsum_divisorTerm hb]
-  exact finsum_length_mul_ord_comm (mem_nonZeroDivisors_of_ne_zero ha)
-    (mem_nonZeroDivisors_of_ne_zero hb) fun p hp ↦
-      (hab ⟨⟨p, hp.isPrime⟩, height_eq_one_of_mem_minimalPrimes_span_singleton
-        (forall_mem_minimalPrimes_notMem_of_mem_nonZeroDivisors
-          (mem_nonZeroDivisors_of_ne_zero ha)) hp⟩).resolve_left
-            (not_not.2 (hp.le (mem_span_singleton_self a)))
+  have h (a b : A) :
+      ∑ᶠ q : {q : PrimeSpectrum A // q.asIdeal.height = 1}, (divisorTerm a b q.val).toNat =
+        ∑ᶠ (q : PrimeSpectrum A) (_ : q.asIdeal.height = 1),
+          (Ring.ord (Localization.AtPrime q.asIdeal) (algebraMap A _ a)).toNat *
+            (Ring.ord (A ⧸ q.asIdeal) (Ideal.Quotient.mk q.asIdeal b)).toNat :=
+    (finsum_subtype_eq_finsum_cond (f := fun q ↦ (divisorTerm a b q).toNat) _).trans <|
+      finsum_congr fun q ↦ finsum_congr fun _ ↦ by rw [divisorTerm, ENat.toNat_mul]
+  rw [h, h]
+  exact finsum_toNat_ord_localization_mul_toNat_ord_quotient_comm
+    (mem_nonZeroDivisors_of_ne_zero ha) (mem_nonZeroDivisors_of_ne_zero hb)
+    fun q hq h1 haq ↦ (hab ⟨⟨q, hq⟩, h1⟩).resolve_left (not_not.2 haq)
 
 section Reciprocity
 
