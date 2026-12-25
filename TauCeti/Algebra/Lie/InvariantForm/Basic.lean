@@ -75,8 +75,8 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
   `Φ ⁅x, y⁆ = 0`.
 * `LinearMap.BilinForm.lieInvariant.isAdjointPair_toEnd_neg`: for an invariant form the action of
   `-x` is a left adjoint of the action of `x`.
-* `LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_genWeightSpace`: an invariant form pairs
-  the generalized weight spaces of `χ` and `ψ` to zero unless `χ + ψ = 0`.
+* `LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_genWeightSpace_of_add_ne_zero`: an
+  invariant form pairs the generalized weight spaces of `χ` and `ψ` to zero unless `χ + ψ = 0`.
 * `TauCeti.LieModule.traceForm_mem_invariantForms`: the trace form of a Lie module, in particular
   the Killing form, is an invariant symmetric form on the Lie algebra.
 * `TauCeti.LieModule.invariantForms_le_maxTrivSubmodule`: invariant symmetric forms lie in the
@@ -229,10 +229,10 @@ theorem isAdjointPair_toEnd_neg (hΦ : Φ.lieInvariant L) (x : L) :
 
 /-- **An invariant form pairs the generalized weight spaces of `χ` and `ψ` to zero** unless
 `χ + ψ = 0`. -/
-theorem apply_eq_zero_of_mem_genWeightSpace [LieRing.IsNilpotent L] [NoZeroDivisors R]
-    (hΦ : Φ.lieInvariant L) {χ ψ : L → R} (h : χ + ψ ≠ 0) {m n : M}
-    (hm : m ∈ LieModule.genWeightSpace M χ) (hn : n ∈ LieModule.genWeightSpace M ψ) :
-    Φ m n = 0 := by
+theorem apply_eq_zero_of_mem_genWeightSpace_of_add_ne_zero [LieRing.IsNilpotent L]
+    [NoZeroDivisors R] (hΦ : Φ.lieInvariant L) {χ ψ : L → R} {m n : M}
+    (hm : m ∈ LieModule.genWeightSpace M χ) (hn : n ∈ LieModule.genWeightSpace M ψ)
+    (h : χ + ψ ≠ 0) : Φ m n = 0 := by
   obtain ⟨t, ht⟩ := Function.ne_iff.1 h
   obtain ⟨i, hi⟩ := (LieModule.mem_genWeightSpace M χ m).1 hm t
   obtain ⟨j, hj⟩ := (LieModule.mem_genWeightSpace M ψ n).1 hn t

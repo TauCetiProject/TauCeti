@@ -121,8 +121,7 @@ def quotient : PoissonBracket R (A ⧸ I) where
 theorem quotient_mk_mk (a b : A) :
     π.quotient I hI (Ideal.Quotient.mk I a) (Ideal.Quotient.mk I b) =
       Ideal.Quotient.mk I (π a b) := by
-  rw [← quotientDerivation_mk π I hI, ← toDerivation_apply, quotient, Derivation.liftQuotient_mk,
-    Derivation.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]
+  simp [← toDerivation_apply, quotient, quotientDerivation_mk]
 
 /-- The quotient map by a Poisson ideal is a Poisson homomorphism. -/
 theorem isPoissonHom_mkₐ : IsPoissonHom π (π.quotient I hI) (Ideal.Quotient.mkₐ R I) :=
