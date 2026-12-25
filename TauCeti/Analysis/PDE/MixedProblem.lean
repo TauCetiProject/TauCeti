@@ -133,9 +133,10 @@ When `ℓ` is defined on all of `H¹(Ω)`, as for interior and conormal data `f`
   Dirichlet's principle over the affine space `g + H¹_Γ(Ω)`, for a forcing defined on `H¹(Ω)`.
 * `TauCeti.PDE.isMinOn_energyFormH1_sub_setIntegral_add_setIntegral_iff`: Dirichlet's principle
   over `g + H¹_Γ(Ω)` for interior and conormal data on a bounded Lipschitz domain.
-* `existsUnique_sub_mem_isMinOn_energyFormH1_sub_setIntegral_add_setIntegral`, in the namespace
-  `TauCeti.PDE.IsUniformlyEllipticAE`: that energy has exactly one minimizer, on a bounded
-  connected Lipschitz domain with a Dirichlet part of positive surface measure.
+* `existsUnique_sub_mem_isMinOn_energyFormH1_sub_setIntegral_add_setIntegral` in the namespace
+  `TauCeti.PDE`: for a coercive symmetric form that energy has exactly one minimizer, and the
+  theorem of the same name in the namespace `TauCeti.PDE.IsUniformlyEllipticAE`: the same on a
+  bounded connected Lipschitz domain with a Dirichlet part of positive surface measure.
 
 ## References
 
@@ -387,6 +388,7 @@ theorem isMinOn_w1pVanishingOn_iff_forall_energyFormH1_eq
 
 omit hcoercive in
 include hcoeff in
+open scoped Pointwise in
 /-- **Dirichlet's principle for the mixed problem, over the affine space `g + H¹_Γ(Ω)`.** Let the
 energy form be symmetric on `H¹(Ω)` and nonnegative on `H¹_Γ(Ω)`, and let `ℓ` be a bounded
 functional on all of `H¹(Ω)`. Among the functions `v ∈ H¹(Ω)` with `v - g ∈ H¹_Γ(Ω)`, the energy
@@ -401,18 +403,27 @@ theorem isMinOn_setOf_sub_mem_w1pVanishingOnSubmodule_iff_forall_energyFormH1_eq
     IsMinOn (fun v : W1p mu Omega 2 => energyFormH1 a b c v v / 2 - ℓ v)
         {v | v - g ∈ w1pVanishingOnSubmodule mu Omega 2 Γ} u ↔
       ∀ v : W1pVanishingOn mu Omega 2 Γ, energyFormH1 a b c u v = ℓ v := by
-  have key := isMinOn_w1pVanishingOn_iff_forall_energyFormH1_eq hcoeff hsymm hnonneg g
-    (ℓ.comp (W1pVanishingOn mu Omega 2 Γ).subtypeL) ⟨u - g, hu⟩
-  simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, add_sub_cancel] at key
-  rw [← key, isMinOn_iff, isMinOn_univ_iff]
-  -- On `v = g + w` the two energies differ by the constant `ℓ g`.
-  refine ⟨fun h w => ?_, fun h v hv => ?_⟩
-  · have := h (g + w) (by simp)
-    simp only [map_add, map_sub, add_sub_cancel] at this ⊢
-    linarith
-  · have := h ⟨v - g, hv⟩
-    simp only [map_sub, add_sub_cancel] at this
-    linarith
+  have hset : {v | v - g ∈ w1pVanishingOnSubmodule mu Omega 2 Γ} =
+      g +ᵥ (W1pVanishingOn mu Omega 2 Γ : Set (W1p mu Omega 2)) := by
+    ext v
+    rw [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub]
+    rfl
+  -- The energy is half of `ContinuousLinearMap.quadraticEnergy`.
+  have hJ : (fun v : W1p mu Omega 2 => energyFormH1 a b c v v / 2 - ℓ v) =
+      fun v => (energyFormH1L hcoeff).quadraticEnergy ℓ v / 2 := by
+    ext v
+    rw [ContinuousLinearMap.quadraticEnergy_real_apply, energyFormH1L_apply]
+    ring
+  rw [hset, hJ]
+  refine (isMinOn_iff.trans ?_).trans
+    (((energyFormH1L hcoeff).isMinOn_quadraticEnergy_vadd_iff (ℓ := ℓ)
+      (fun v w => (energyFormH1L_apply hcoeff v w).trans
+        ((hsymm v w).trans (energyFormH1L_apply hcoeff w v).symm))
+      (fun w hw => (energyFormH1L_apply hcoeff w w).symm ▸ hnonneg ⟨w, hw⟩)
+      (hset.subst (motive := (u ∈ ·)) hu)).trans
+    ⟨fun h v => (energyFormH1L_apply hcoeff u v).symm.trans (h v v.property),
+      fun h w hw => (energyFormH1L_apply hcoeff u w).trans (h ⟨w, hw⟩)⟩)
+  simp only [isMinOn_iff, div_le_div_iff_of_pos_right (two_pos : (0 : ℝ) < 2)]
 
 /-- **Dirichlet's principle for a coercive symmetric form.** If the energy form is symmetric on
 `H¹(Ω)` and coercive on `H¹_Γ(Ω)`, then `w₀ ∈ H¹_Γ(Ω)` minimizes the energy
@@ -519,6 +530,17 @@ theorem isCoercive_energyFormH1LVanishingOn_of_poincare {P : ℝ}
   isCoercive_energyFormH1LVanishingOn hcoeff (div_pos h.pos (by positivity)) fun w =>
     h.div_mul_norm_sq_le_energyFormH1_self_of_zero_drift ha hcoeff hc hb hc_nonneg
       (hP _ w.property)
+
+omit [mu.IsAddHaarMeasure] in
+/-- With no drift, the essential boundedness of the energy integrand follows from inverse
+coercivity of `a` and essential boundedness of `c`. -/
+private theorem memLp_energyIntegrand_of_ae_eq_zero
+    (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega)) (hc : MemLp c ⊤ (mu.restrict Omega))
+    (hb : b =ᵐ[mu.restrict Omega] 0) :
+    MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega) :=
+  h.memLp_energyIntegrand ha (aestronglyMeasurable_const.congr hb.symm) hc.aestronglyMeasurable
+    (beta := 0) (hb.mono fun x hx => by simp [hx]) (ae_le_lpNorm_exponent_top hc)
 
 end IsUniformlyEllipticAE
 
@@ -645,7 +667,6 @@ theorem existsUnique_w1pVanishingOn_isMinOn_energyFormH1_of_isLipschitzDomain
     (ha_symm : ∀ᵐ x ∂volume.restrict Omega, (a x).IsSymm)
     (hc : MemLp c ⊤ (volume.restrict Omega)) (hb0 : b =ᵐ[volume.restrict Omega] 0)
     (hc_nonneg : ∀ᵐ x ∂volume.restrict Omega, 0 ≤ c x)
-    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (volume.restrict Omega))
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
     (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
@@ -655,6 +676,7 @@ theorem existsUnique_w1pVanishingOn_isMinOn_energyFormH1_of_isLipschitzDomain
     ∃! w₀ : W1pVanishingOn volume Omega 2 Γ, IsMinOn (fun w : W1pVanishingOn volume Omega 2 Γ =>
       energyFormH1 a b c (g + (w : W1p volume Omega 2)) (g + (w : W1p volume Omega 2)) / 2 - ℓ w)
         univ w₀ :=
+  have hcoeff := hA.memLp_energyIntegrand_of_ae_eq_zero ha hc hb0
   existsUnique_w1pVanishingOn_isMinOn_energyFormH1 hcoeff
     (hA.isCoercive_energyFormH1LVanishingOn_of_isLipschitzDomain ha hc hb0 hc_nonneg hcoeff hΩ hb
       hconn hΓ) ((forall_energyFormH1_comm_iff hcoeff ha_symm).2 hb0) g ℓ
@@ -826,6 +848,39 @@ theorem isMinOn_energyFormH1_sub_setIntegral_add_setIntegral_iff
     isMinOn_setOf_sub_mem_w1pVanishingOnSubmodule_iff_forall_energyFormH1_eq hcoeff hsymm hnonneg
       (dataForcingL hΩ hb f h) hu
 
+include hcoercive in
+/-- **The energy of the mixed problem with interior and conormal data has exactly one minimizer,
+for a coercive symmetric form.** Let `Ω ⊆ EuclideanSpace ℝ ι` be a bounded Lipschitz domain,
+`σ = μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1]` the codimension-one Hausdorff (surface) measure on its
+frontier and `T` the trace. If the energy form `B` is symmetric on `H¹(Ω)` and coercive on
+`H¹_Γ(Ω)`, then for every Dirichlet datum `g ∈ H¹(Ω)`, interior datum `f ∈ L²(Ω)` and conormal
+datum `h ∈ L²(∂Ω \ Γ, σ)`, the energy
+
+`B(v, v) / 2 - (∫_Ω f v + ∫_{∂Ω \ Γ} h · T v dσ)`
+
+has exactly one minimizer among the `v ∈ H¹(Ω)` with `v - g ∈ H¹_Γ(Ω)`. By
+`TauCeti.PDE.isMinOn_energyFormH1_sub_setIntegral_add_setIntegral_iff` it is the weak solution of
+the mixed problem with these data. -/
+theorem existsUnique_sub_mem_isMinOn_energyFormH1_sub_setIntegral_add_setIntegral
+    (hsymm : ∀ v w : W1p mu Omega 2, energyFormH1 a b c v w = energyFormH1 a b c w v)
+    (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (g : W1p mu Omega 2)
+    (f : Lp ℝ 2 (mu.restrict Omega))
+    (h : Lp ℝ 2 ((μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] : Measure (EuclideanSpace ℝ ι)).restrict
+      (frontier (Omega : Set (EuclideanSpace ℝ ι)) \ Γ))) :
+    ∃! u : W1p mu Omega 2, u - g ∈ w1pVanishingOnSubmodule mu Omega 2 Γ ∧
+      IsMinOn (fun v : W1p mu Omega 2 => energyFormH1 a b c v v / 2 -
+        ((∫ x in Omega, f x * W1p.value v x ∂mu) +
+          ∫ y in frontier (Omega : Set (EuclideanSpace ℝ ι)) \ Γ, h y *
+            W1p.frontierTraceOfIsLipschitzDomain (mu := mu) (p := 2) ENNReal.ofNat_ne_top hΩ hb v y
+              ∂μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1]))
+        {v | v - g ∈ w1pVanishingOnSubmodule mu Omega 2 Γ} u :=
+  (existsUnique_congr fun _ => and_congr_right fun hu =>
+    isMinOn_energyFormH1_sub_setIntegral_add_setIntegral_iff hcoeff hsymm
+      (fun w => by simpa using hcoercive.apply_self_nonneg w) hΩ hb f h hu).2 <|
+    existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_setIntegral_add_setIntegral
+      hcoeff hcoercive hΩ hb g f h
+
 /-- **The energy estimate for the mixed problem with interior and conormal data.** If
 `C ‖w‖² ≤ B(w, w)` on `H¹_Γ(Ω)` with `0 < C`, the solution `u` for the data `(g, f, h)` satisfies
 `‖u - g‖ ≤ (‖f‖ + ‖T‖ ‖h‖ + ‖B‖ ‖g‖) / C`, where `T` is the trace on `H¹(Ω)` and `‖B‖` the norm of
@@ -903,7 +958,6 @@ theorem existsUnique_sub_mem_isMinOn_energyFormH1_sub_setIntegral_add_setIntegra
     (ha_symm : ∀ᵐ x ∂volume.restrict Omega, (a x).IsSymm)
     (hc : MemLp c ⊤ (volume.restrict Omega)) (hb0 : b =ᵐ[volume.restrict Omega] 0)
     (hc_nonneg : ∀ᵐ x ∂volume.restrict Omega, 0 ≤ c x)
-    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (volume.restrict Omega))
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
     (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
@@ -918,17 +972,11 @@ theorem existsUnique_sub_mem_isMinOn_energyFormH1_sub_setIntegral_add_setIntegra
           ∫ y in frontier (Omega : Set (EuclideanSpace ℝ ι)) \ Γ, h y *
             W1p.frontierTraceOfIsLipschitzDomain (mu := volume) (p := 2) ENNReal.ofNat_ne_top hΩ hb
               v y ∂μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1]))
-        {v | v - g ∈ w1pVanishingOnSubmodule volume Omega 2 Γ} u := by
-  have hcoercive : IsCoercive (energyFormH1LVanishingOn hcoeff Γ) :=
-    hA.isCoercive_energyFormH1LVanishingOn_of_isLipschitzDomain ha hc hb0 hc_nonneg hcoeff hΩ hb
-      hconn hΓ
-  refine (existsUnique_congr fun u => and_congr_right fun hu =>
-    isMinOn_energyFormH1_sub_setIntegral_add_setIntegral_iff hcoeff
-      ((forall_energyFormH1_comm_iff hcoeff ha_symm).2 hb0)
-      (fun w => by simpa using hcoercive.apply_self_nonneg w) hΩ hb f h hu).2 ?_
-  exact
-    existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_setIntegral_add_setIntegral
-      hA ha hc hb0 hc_nonneg hcoeff hΩ hb hconn hΓ g f h
+        {v | v - g ∈ w1pVanishingOnSubmodule volume Omega 2 Γ} u :=
+  have hcoeff := hA.memLp_energyIntegrand_of_ae_eq_zero ha hc hb0
+  PDE.existsUnique_sub_mem_isMinOn_energyFormH1_sub_setIntegral_add_setIntegral hcoeff
+    (hA.isCoercive_energyFormH1LVanishingOn_of_isLipschitzDomain ha hc hb0 hc_nonneg hcoeff hΩ hb
+      hconn hΓ) ((forall_energyFormH1_comm_iff hcoeff ha_symm).2 hb0) hΩ hb g f h
 
 /-- **The mixed problem with a Dirichlet condition on the trace.** Let `Ω` be a bounded connected
 open subset of `EuclideanSpace ℝ ι`, let `σ = μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1]` be
