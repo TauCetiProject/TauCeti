@@ -75,6 +75,35 @@ def differentialFormsSectionsEquiv (X : Scheme.{u}) [X.Over (Spec (.of R))]
       (Scheme.Modules.sectionsLinearEquiv
           (eqToIso (differentialForms_def R X p).symm) U.val))
 
+/-- The affine comparison first takes the exterior power of the comparison in degree one,
+then applies the exterior-power sections map. -/
+theorem differentialFormsSectionsEquiv_apply (X : Scheme.{u}) [X.Over (Spec (.of R))]
+    (U : X.affineOpens) (n : ℕ)
+    (ω : letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
+      DeRham.Forms R Γ(X, U) n) :
+    letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
+    differentialFormsSectionsEquiv R X U n ω =
+      (eqToHom (differentialForms_def R X n).symm).app U.val
+        ((X.relativeDifferentials R).exteriorPowerSections U.val n
+          ((relativeDifferentialsSectionsEquiv R X U).exteriorPower n ω)) := by
+  let : Algebra R Γ(X, U) := X.algebraOfOver R U.val
+  simp only [differentialFormsSectionsEquiv, LinearEquiv.trans_apply]
+  -- The second composite uses the module of sections on the underlying open.
+  erw [Scheme.Modules.sectionsLinearEquiv_apply, Scheme.Modules.exteriorPowerSectionsEquiv_apply,
+    eqToIso.hom]
+
+/-- The affine comparison commutes with transport along equality of form degrees. -/
+theorem differentialFormsSectionsEquiv_cast (X : Scheme.{u}) [X.Over (Spec (.of R))]
+    (U : X.affineOpens) {i j : ℕ} (h : i = j)
+    (α : letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
+      DeRham.Forms R Γ(X, U) i) :
+    letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
+    differentialFormsSectionsEquiv R X U j (cast (congrArg (DeRham.Forms R Γ(X, U)) h) α) =
+      (eqToHom (congrArg (differentialForms R (X ↘ Spec (.of R))) h)).app U.val
+        (differentialFormsSectionsEquiv R X U i α) := by
+  subst j
+  simp [Scheme.Modules.Hom.id_app]
+
 /-- `differentialFormsSectionsEquiv` sends a wedge of Kähler differentials to the corresponding
 sheaf wedge of sections of `Ω_{X/R}`. -/
 lemma differentialFormsSectionsEquiv_ιMulti (X : Scheme.{u}) [X.Over (Spec (.of R))]

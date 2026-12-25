@@ -12,7 +12,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Mul
 
 The comparison from sectionwise exterior powers to their associated sheaves preserves wedge
 products, by monoidality of the sheafification unit. The construction follows the symmetric
-power comparison of `SheafOfModules.symmetricPowerUnit_mul`.
+power comparison in `TauCeti.Algebra.Category.ModuleCat.Sheaf.SymmetricPower.Sections`.
 -/
 
 public section
@@ -46,6 +46,33 @@ theorem exteriorPowerUnit_def (n : ℕ) (M : SheafOfModules.{u} (ringCatSheaf R)
       (TauCeti.SheafOfModules.sheafificationForgetAdjunction R).unit.app _ ≫
         (SheafOfModules.forget (ringCatSheaf R)).map (exteriorPowerIso n M).inv :=
   (rfl)
+
+/-- The exterior-power comparison sends a wedge of sections to the corresponding sheaf wedge. -/
+@[simp]
+theorem exteriorPowerUnit_app (n : ℕ) (M : SheafOfModules.{u} (ringCatSheaf R)) (U : Cᵒᵖ)
+    (m : Fin n → M.val.obj U) :
+    PresheafOfModules.Hom.app' (R := R.obj) (exteriorPowerUnit n M) U
+      (ModuleCat.exteriorPower.mk m) = M.exteriorPowerMk (R := R) U m := by
+  rw [exteriorPowerUnit_def, exteriorPowerMk_def,
+    TauCeti.SheafOfModules.sheafificationForgetAdjunction_unit_app]
+  -- Composition and the forgetful functor evaluate componentwise at the same object.
+  rfl
+
+/-- The exterior-power comparison is natural in the sheaf of modules. -/
+@[reassoc]
+theorem exteriorPowerUnit_naturality (n : ℕ) {M N : SheafOfModules.{u} (ringCatSheaf R)}
+    (φ : M ⟶ N) :
+    (PresheafOfModulesOfCommRing.exteriorPower n).map φ.val ≫ exteriorPowerUnit n N =
+      exteriorPowerUnit n M ≫ ((exteriorPower R n).map φ).val := by
+  let G := SheafOfModules.forget (ringCatSheaf R)
+  let η := (TauCeti.SheafOfModules.sheafificationForgetAdjunction R).unit
+  let f := (PresheafOfModulesOfCommRing.exteriorPower n).map φ.val
+  change f ≫ (η.app _ ≫ G.map (exteriorPowerIso n N).inv) =
+    (η.app _ ≫ G.map (exteriorPowerIso n M).inv) ≫ G.map ((exteriorPower R n).map φ)
+  rw [exteriorPower_map, G.map_comp, G.map_comp]
+  simp only [Category.assoc]
+  rw [← G.map_comp_assoc, Iso.inv_hom_id, G.map_id, Category.id_comp]
+  exact η.naturality_assoc f _
 
 /-- The exterior-power comparison intertwines sectionwise multiplication and sheaf exterior
 multiplication. -/

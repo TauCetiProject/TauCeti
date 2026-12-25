@@ -7,9 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.DeRham
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Mul
-import TauCeti.LinearAlgebra.ExteriorPower.OddSquare
 import all TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Basic
-import all TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.DeRham
 
 /-!
 # Wedge products of relative algebraic differential forms
@@ -40,6 +38,19 @@ local notation "Ωᶠ" => differentialForms R (X ↘ Spec (CommRingCat.of R))
 /-- Wedge product of the sheaves of relative forms, induced by sheaf exterior multiplication. -/
 def differentialFormsWedge (i j : ℕ) : Ωᶠ i ⊗ Ωᶠ j ⟶ Ωᶠ (i + j) :=
   SheafOfModules.exteriorPowerMul (R := X.sheaf) (X.relativeDifferentials R) i j
+
+/-- The wedge of relative forms is sheaf exterior multiplication under the identifications
+of the form sheaves with exterior powers of the relative differentials. -/
+theorem differentialFormsWedge_def (i j : ℕ) :
+    differentialFormsWedge R X i j =
+      (eqToHom (differentialForms_def R X i) ⊗ₘ eqToHom (differentialForms_def R X j)) ≫
+        SheafOfModules.exteriorPowerMul (R := X.sheaf) (X.relativeDifferentials R) i j ≫
+        eqToHom (differentialForms_def R X (i + j)).symm := by
+  -- Each transport is an identity because the corresponding sheaves agree definitionally.
+  have h (n : ℕ) : eqToHom (differentialForms_def R X n) = 𝟙 (Ωᶠ n) := rfl
+  have h' : eqToHom (differentialForms_def R X (i + j)).symm = 𝟙 (Ωᶠ (i + j)) := rfl
+  erw [h, h', tensorHom_id, id_whiskerRight, Category.id_comp, Category.comp_id]
+  rfl
 
 /-- The sheaf wedge product is associative, with the canonical transport of degrees. -/
 @[reassoc]
@@ -86,7 +97,89 @@ theorem differentialFormsWedgeApp_apply {i j : ℕ} (U : X.Opens)
     differentialFormsWedgeApp R X U α β =
       (differentialFormsWedge R X i j).app U (Scheme.Modules.tmulRight (Ωᶠ i) β α) := by
   rw [Scheme.Modules.tmulRight_apply]
+  -- The sections functor evaluates a sheaf morphism by `Scheme.Modules.Hom.app`.
   rfl
+
+/-- Sectionwise wedges are associative, with transport along associativity of degrees. -/
+theorem differentialFormsWedgeApp_assoc {i j k : ℕ} (U : X.Opens)
+    (a : Γ(Ωᶠ i, U)) (b : Γ(Ωᶠ j, U)) (c : Γ(Ωᶠ k, U)) :
+    differentialFormsWedgeApp R X U (differentialFormsWedgeApp R X U a b) c =
+      (eqToHom (congrArg (fun n ↦ Ωᶠ n) (Nat.add_assoc i j k).symm)).app U
+        (differentialFormsWedgeApp R X U a (differentialFormsWedgeApp R X U b c)) := by
+  open Scheme.Modules in
+  simpa only [Hom.comp_app, ConcreteCategory.comp_apply, whiskerRight_app_tmulRight,
+    associator_hom_app_tmulRight, whiskerLeft_app_tmulRight, differentialFormsWedgeApp_apply]
+    using congrArg (fun f ↦ Hom.app f U (tmulRight (Ωᶠ i ⊗ Ωᶠ j) c (tmulRight (Ωᶠ i) b a)))
+      (differentialFormsWedge_assoc R X i j k)
+
+/-- Swapping sectionwise wedge factors introduces the Koszul sign and exchanges the degrees. -/
+theorem differentialFormsWedgeApp_comm {i j : ℕ} (U : X.Opens)
+    (a : Γ(Ωᶠ i, U)) (b : Γ(Ωᶠ j, U)) :
+    differentialFormsWedgeApp R X U b a =
+      (-1 : ℤ) ^ (i * j) •
+        (eqToHom (congrArg (fun n ↦ Ωᶠ n) (Nat.add_comm i j))).app U
+          (differentialFormsWedgeApp R X U a b) := by
+  have hswap : (β_ (Ωᶠ i) (Ωᶠ j)).hom.app U (Scheme.Modules.tmulRight (Ωᶠ i) b a) =
+      Scheme.Modules.tmulRight (Ωᶠ j) a b := by
+    open Scheme.Modules TensorProduct in
+    rw [tmulRight_apply, tmulRight_apply]
+    let S := Scheme.Modules.sectionsFunctor U
+    have h := congrArg (fun f : S.obj (Ωᶠ i) ⊗ S.obj (Ωᶠ j) ⟶ S.obj (Ωᶠ j ⊗ Ωᶠ i) ↦
+      f (TensorProduct.tmul _ a b)) (Functor.LaxBraided.braided (F := S) (Ωᶠ i) (Ωᶠ j))
+    have ht := ModuleCat.MonoidalCategory.braiding_hom_apply
+      (M := S.obj (Ωᶠ i)) (N := S.obj (Ωᶠ j)) a b
+    simp only [ConcreteCategory.comp_apply, ht] at h
+    exact h
+  open Scheme.Modules in
+  have hz (r : ℤ) (f : Ωᶠ i ⊗ Ωᶠ j ⟶ Ωᶠ (j + i)) :
+      (r • f).app U (tmulRight (Ωᶠ i) b a) = r • f.app U (tmulRight (Ωᶠ i) b a) := by
+    let S := Scheme.Modules.sectionsFunctor U
+    change (S.map (r • f)).hom _ = r • (S.map f).hom _
+    rw [Functor.map_zsmul, ModuleCat.hom_zsmul]
+    rfl
+  open Scheme.Modules in
+  simpa only [Hom.comp_app, ConcreteCategory.comp_apply, hswap, hz, differentialFormsWedgeApp_apply]
+    using congrArg (fun f ↦ Hom.app f U (tmulRight (Ωᶠ i) b a))
+      (differentialFormsWedge_comm R X i j)
+
+/-- Wedging a function on the left acts by scalar multiplication, with degree transport. -/
+theorem differentialFormsWedgeApp_one_mul {i : ℕ} (U : X.Opens)
+    (f : Γ(X, U)) (a : Γ(Ωᶠ i, U)) :
+    differentialFormsWedgeApp R X U
+      ((differentialFormsZeroIso R (X ↘ Spec (.of R))).inv.app U f) a =
+      (eqToHom (congrArg (fun n ↦ Ωᶠ n) (Nat.zero_add i).symm)).app U (f • a) := by
+  let g : 𝟙_ X.Modules ⟶ Ωᶠ 0 := (differentialFormsZeroIso R (X ↘ Spec (.of R))).inv
+  open Scheme.Modules in
+  have h := congrArg (fun k ↦ Hom.app k U (tmulRight (𝟙_ X.Modules) a f))
+    (differentialFormsWedge_one_mul R X i)
+  -- The source of the degree-zero comparison is the tensor unit `𝒪_X`.
+  change ((g ▷ Ωᶠ i) ≫ differentialFormsWedge R X 0 i).app U
+    (Scheme.Modules.tmulRight (𝟙_ X.Modules) a f) = _ at h
+  simp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply] at h
+  open Scheme.Modules in
+  erw [whiskerRight_app_tmulRight (𝟙_ X.Modules) (L := Ωᶠ i) g a f,
+    leftUnitor_hom_app_tmulRight f a] at h
+  rw [differentialFormsWedgeApp_apply]
+  exact h
+
+/-- Wedging a function on the right acts by scalar multiplication. -/
+theorem differentialFormsWedgeApp_mul_one {i : ℕ} (U : X.Opens)
+    (f : Γ(X, U)) (a : Γ(Ωᶠ i, U)) :
+    differentialFormsWedgeApp R X U a
+      ((differentialFormsZeroIso R (X ↘ Spec (.of R))).inv.app U f) =
+      f • a := by
+  let g : 𝟙_ X.Modules ⟶ Ωᶠ 0 := (differentialFormsZeroIso R (X ↘ Spec (.of R))).inv
+  open Scheme.Modules in
+  have h := congrArg (fun k ↦ Hom.app k U (tmulRight (Ωᶠ i) (L := 𝟙_ X.Modules) f a))
+    (differentialFormsWedge_mul_one R X i)
+  -- The source of the degree-zero comparison is the tensor unit `𝒪_X`.
+  change ((Ωᶠ i ◁ g) ≫ differentialFormsWedge R X i 0).app U
+    (Scheme.Modules.tmulRight (Ωᶠ i) (L := 𝟙_ X.Modules) f a) = _ at h
+  simp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply] at h
+  open Scheme.Modules in
+  erw [whiskerLeft_app_tmulRight (Ωᶠ i) g f a, rightUnitor_hom_app_tmulRight (Ωᶠ i) f a] at h
+  rw [differentialFormsWedgeApp_apply]
+  exact h
 
 /-- Restricting a wedge product restricts both factors. -/
 @[simp]
@@ -113,15 +206,13 @@ theorem differentialFormsWedgeApp_differentialFormsSectionsEquiv (U : X.affineOp
   let e := relativeDifferentialsSectionsEquiv R X U
   have he (n : ℕ) (ω : DeRham.Forms R Γ(X, U) n) :
       differentialFormsSectionsEquiv R X U n ω =
-        (X.relativeDifferentials R).exteriorPowerSections U.val n (e.exteriorPower n ω) := by
-    -- The comparison ends with transport along the defining equality of the form sheaf.
-    have hi : eqToIso (differentialForms_def R X n).symm = Iso.refl (Ωᶠ n) := rfl
-    unfold differentialFormsSectionsEquiv
-    erw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, hi,
-      Scheme.Modules.sectionsLinearEquiv_apply, Iso.refl_hom, Scheme.Modules.Hom.id_app,
-      ModuleCat.id_apply, Scheme.Modules.exteriorPowerSectionsEquiv_apply]
+        (X.relativeDifferentials R).exteriorPowerSections U.val n (e.exteriorPower n ω) :=
+    -- The comparison's transport is definitionally the identity on the form sheaf.
+    differentialFormsSectionsEquiv_apply R X U n ω
+  -- The comparison uses `Γ(X, U)` while the sectionwise wedge is evaluated on `U.val`.
   erw [differentialFormsWedgeApp_apply, he, he, he]
   unfold differentialFormsWedge
+  -- The form sheaves identify definitionally with the exterior powers in the multiplication law.
   erw [Scheme.Modules.exteriorPowerMul_app_tmulRight]
   exact congrArg ((X.relativeDifferentials R).exteriorPowerSections U.val (i + j))
     (exteriorPower.wedge_map_apply e.toLinearMap α β)
@@ -129,25 +220,28 @@ theorem differentialFormsWedgeApp_differentialFormsSectionsEquiv (U : X.affineOp
 /-- An odd-degree form wedges with itself to zero over every open, in any characteristic. -/
 theorem differentialFormsWedgeApp_self_eq_zero_of_odd {i : ℕ} (hi : Odd i)
     (U : X.Opens) (α : Γ(Ωᶠ i, U)) : differentialFormsWedgeApp R X U α α = 0 := by
-  refine Scheme.Modules.sections_ext_of_isAffineOpen fun V hV hVU ↦ ?_
-  rw [map_differentialFormsWedgeApp, map_zero]
-  let W : X.affineOpens := ⟨V, hV⟩
-  let : Algebra R Γ(X, W) := X.algebraOfOver R W.val
-  obtain ⟨a, ha⟩ := (differentialFormsSectionsEquiv R X W i).surjective
-    ((Ωᶠ i).presheaf.map (homOfLE hVU).op α)
-  rw [← ha]
-  erw [differentialFormsWedgeApp_differentialFormsSectionsEquiv R X W,
-    exteriorPower.wedge_self_eq_zero_of_odd hi, map_zero]
+  rw [differentialFormsWedgeApp_apply]
+  exact (X.relativeDifferentials R).exteriorPowerMul_app_self_eq_zero_of_odd U hi α
 
-private theorem differentialFormsSectionsEquiv_cast (U : X.affineOpens) {i j : ℕ} (h : i = j)
-    (α : letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
-      DeRham.Forms R Γ(X, U) i) :
-    letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
-    differentialFormsSectionsEquiv R X U j (cast (congrArg (DeRham.Forms R Γ(X, U)) h) α) =
-      (eqToHom (congrArg (fun n ↦ Ωᶠ n) h)).app U.val
-        (differentialFormsSectionsEquiv R X U i α) := by
-  subst j
-  simp [Scheme.Modules.Hom.id_app]
+private theorem coe_forms_cast {B : Type u} [CommRing B] [Algebra R B]
+    {m n : ℕ} (h : m = n) (ω : DeRham.Forms R B m) :
+    ((cast (congrArg (DeRham.Forms R B) h) ω : DeRham.Forms R B n) :
+      ExteriorAlgebra B (KaehlerDifferential R B)) = ω := by
+  subst n
+  rfl
+
+private theorem deRham_d_wedge (B : Type u) [CommRing B] [Algebra R B] {i j : ℕ}
+    (a : DeRham.Forms R B i) (b : DeRham.Forms R B j) :
+    DeRham.d R B (i + j) (exteriorPower.wedge B (KaehlerDifferential R B) i j a b) =
+      cast (congrArg (DeRham.Forms R B) (Nat.succ_add i j))
+        (exteriorPower.wedge B (KaehlerDifferential R B) (i + 1) j (DeRham.d R B i a) b) +
+      (-1 : ℤ) ^ i •
+        exteriorPower.wedge B (KaehlerDifferential R B) i (j + 1) a (DeRham.d R B j b) := by
+  apply Subtype.ext
+  -- The rightmost wedge has degree `i + (j + 1)`, definitionally `(i + j) + 1`.
+  erw [AddMemClass.coe_add, coe_forms_cast R (Nat.succ_add i j),
+    Submodule.coe_smul_of_tower, exteriorPower.coe_wedge, exteriorPower.coe_wedge]
+  exact DeRham.d_leibniz a b
 
 /-- The relative de Rham differential satisfies the graded Leibniz rule on any open. The
 first term is transported from degree `(i + 1) + j` to degree `(i + j) + 1`. -/
@@ -170,29 +264,16 @@ theorem differentialFormsDApp_wedge {i j : ℕ} (U : X.Opens)
   obtain ⟨b, hb⟩ := (differentialFormsSectionsEquiv R X W j).surjective
     ((Ωᶠ j).presheaf.map (homOfLE hVU).op β)
   rw [← ha, ← hb]
+  -- The affine formulas evaluate over `W.val`, the underlying open `V`.
   erw [differentialFormsWedgeApp_differentialFormsSectionsEquiv R X W,
     differentialFormsDApp_differentialFormsSectionsEquiv R X W,
     differentialFormsDApp_differentialFormsSectionsEquiv R X W,
     differentialFormsDApp_differentialFormsSectionsEquiv R X W,
     differentialFormsWedgeApp_differentialFormsSectionsEquiv R X W,
     differentialFormsWedgeApp_differentialFormsSectionsEquiv R X W]
-  let B := Γ(X, W)
-  let N := KaehlerDifferential R B
-  have hcast (m n : ℕ) (h : m = n) (ω : DeRham.Forms R B m) :
-      ((cast (congrArg (DeRham.Forms R B) h) ω : DeRham.Forms R B n) :
-        ExteriorAlgebra B N) = (ω : ExteriorAlgebra B N) := by
-    subst n
-    rfl
-  have hd : DeRham.d R B (i + j) (exteriorPower.wedge B N i j a b) =
-      cast (congrArg (DeRham.Forms R B) (Nat.succ_add i j))
-        (exteriorPower.wedge B N (i + 1) j (DeRham.d R B i a) b) +
-      (-1 : ℤ) ^ i • exteriorPower.wedge B N i (j + 1) a (DeRham.d R B j b) := by
-    apply Subtype.ext
-    -- Read both terms in the exterior algebra, where the transports of degrees disappear.
-    erw [AddMemClass.coe_add, hcast _ _ (Nat.succ_add i j),
-      Submodule.coe_smul_of_tower, exteriorPower.coe_wedge, exteriorPower.coe_wedge]
-    exact DeRham.d_leibniz a b
-  rw [hd, map_add, map_zsmul, differentialFormsSectionsEquiv_cast R X W (Nat.succ_add i j)]
+  rw [deRham_d_wedge R, map_add, map_zsmul,
+    differentialFormsSectionsEquiv_cast R X W (Nat.succ_add i j)]
+  -- `i + (j + 1)` and `(i + j) + 1` give the same degree by the definition of addition.
   rfl
 
 end
