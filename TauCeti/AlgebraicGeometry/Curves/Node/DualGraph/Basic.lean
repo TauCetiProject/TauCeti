@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.Curves.DualGraph.Basic
-public import TauCeti.AlgebraicGeometry.Curves.Node.Normalization
+public import TauCeti.AlgebraicGeometry.Curves.Node.Normalization.Basic
 public import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
 import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
@@ -327,7 +327,9 @@ def dualGraph {ι : Type v} (p : ι → (X ↘ Spec (.of K)).smoothLocus) : Dual
   vertexDecidableEq := Classical.decEq _
   vertexNonempty := nonempty_irreducibleComponents_blowup X
   Edge := ↥(((X ↘ Spec (.of K)).smoothLocus : Set X)ᶜ)
-  edgeFintype := (X.finite_compl_smoothLocus (atWorstNodal K X)).fintype
+  edgeFintype :=
+    have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of K))
+    (X.finite_compl_smoothLocus (atWorstNodal K X)).fintype
   edgeDecidableEq := Classical.decEq _
   endpoint e i := irreducibleComponentOf (X.branchPointEquiv e i : (X.singularLocus K).blowup)
   genus v := (X.blowupComponent v).toScheme.genus K

@@ -54,6 +54,9 @@ isomorphism, and on a spectrum they are the inverse of the tilde equivalence (St
 modules with finitely generated global sections is an isomorphism, by the Orzech property of
 commutative rings (`Scheme.Modules.isIso_of_epi_of_iso`).
 
+A quasicoherent module on an affine scheme with free global sections of rank one is
+isomorphic to the structure sheaf (`Scheme.Modules.nonempty_iso_unit_of_finrank_eq_one`).
+
 The file also identifies the global sections of a free module on `Spec R` with a direct sum of
 copies of `R`, and records the base-ring action on affine global sections, the additive
 identification `Scheme.Modules.moduleSpecΓAddEquiv` and `R`-linear identification
@@ -578,6 +581,24 @@ noncomputable section
 open TauCeti.AlgebraicGeometry
 
 variable {X : Scheme.{u}}
+
+open MonoidalCategory in
+/-- A quasicoherent module on an affine scheme is isomorphic to the structure sheaf
+if its global sections are free of rank one. -/
+theorem nonempty_iso_unit_of_finrank_eq_one (M : X.Modules) [IsAffine X] [M.IsQuasicoherent]
+    [Module.Free Γ(X, ⊤) Γ(M, ⊤)] (h : Module.finrank Γ(X, ⊤) Γ(M, ⊤) = 1) :
+    Nonempty (M ≅ 𝟙_ X.Modules) := by
+  obtain ⟨e⟩ : Nonempty (Γ(X, ⊤) ≃ₗ[Γ(X, ⊤)] Γ(M, ⊤)) := by
+    cases subsingleton_or_nontrivial Γ(X, ⊤)
+    · have := Module.subsingleton Γ(X, ⊤) Γ(M, ⊤)
+      exact ⟨LinearEquiv.ofSubsingleton _ _⟩
+    · exact Module.nonempty_linearEquiv_of_finrank_eq_one h
+  -- Sections of the tensor unit carry the regular module structure by definition.
+  obtain ⟨φ, hφ⟩ := (sectionsFunctor_map_top_bijective (𝟙_ X.Modules) M).surjective
+    e.toModuleIso.hom
+  have : IsIso φ := isIso_of_bijective_sectionsFunctor_map_top φ
+    (hφ ▸ ConcreteCategory.bijective_of_isIso e.toModuleIso.hom)
+  exact ⟨(asIso φ).symm⟩
 
 /-- On an affine scheme, a quasicoherent module whose global sections vanish is a zero object. -/
 theorem isZero_of_subsingleton_sections_top (M : X.Modules) [IsAffine X] [M.IsQuasicoherent]
