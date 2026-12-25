@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.MetricSpace.Cover
 import TauCeti.Analysis.Normed.Group.Cover
 import TauCeti.Analysis.Normed.Module.Seminorm.Basic
@@ -14,8 +15,8 @@ import TauCeti.Analysis.Normed.Module.Seminorm.Basic
 /-!
 # Seminorms controlled on a net of the unit sphere
 
-Let `p` be a seminorm on a real seminormed space `E`, bounded by a multiple of the norm, and let
-`N` be a `δ`-net of the unit sphere of `E` with `δ < 1`. If `p ≤ a` on `N`, then
+Let `p` be a seminorm on a seminormed space `E` over `𝕜 = ℝ` or `ℂ`, bounded by a multiple of the
+norm, and let `N` be a `δ`-net of the unit sphere of `E` with `δ < 1`. If `p ≤ a` on `N`, then
 `p x ≤ a / (1 - δ) * ‖x‖` for every `x`; if moreover `b ≤ p` on `N`, then
 `(b - δ a / (1 - δ)) ‖x‖ ≤ p x`. Thus two-sided bounds on finitely many points of a net give
 two-sided bounds on the whole space, losing only a factor depending on `δ`. For a net of radius
@@ -52,7 +53,7 @@ open scoped NNReal
 
 namespace Seminorm
 
-variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] (p : Seminorm ℝ E)
+variable {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] (p : Seminorm 𝕜 E)
   {C a b : ℝ} {δ : ℝ≥0} {N : Set E}
 
 /-- **Upper bound from a net of the sphere.** Let `p` be a seminorm bounded by a multiple of the
@@ -66,7 +67,7 @@ theorem apply_le_div_mul_norm_of_isCover_sphere (hC : ∀ x, p x ≤ C * ‖x‖
   · -- If the sphere is empty, every vector has norm zero, and so `p` vanishes.
     have hx : ‖x‖ = 0 := by
       by_contra hx
-      have hx' : ‖x‖⁻¹ • x ∈ sphere (0 : E) 1 := by simp [norm_smul, hx]
+      have hx' : (‖x‖⁻¹ : 𝕜) • x ∈ sphere (0 : E) 1 := by simp [norm_smul, hx]
       simp [hS] at hx'
     simpa [hx] using hC x
   -- `M` is the supremum of `p` on the sphere.
@@ -79,7 +80,7 @@ theorem apply_le_div_mul_norm_of_isCover_sphere (hC : ∀ x, p x ≤ C * ‖x‖
   have hM (y : E) : p y ≤ M * ‖y‖ := by
     by_cases hy : ‖y‖ = 0
     · simpa [hy] using hC y
-    have hy' : ‖y‖⁻¹ • y ∈ sphere (0 : E) 1 := by simp [norm_smul, hy]
+    have hy' : (‖y‖⁻¹ : 𝕜) • y ∈ sphere (0 : E) 1 := by simp [norm_smul, hy]
     rw [p.apply_eq_norm_mul_apply_inv_norm_smul hy, mul_comm M]
     exact mul_le_mul_of_nonneg_left (le_csSup hbdd ⟨_, hy', rfl⟩) (norm_nonneg y)
   -- Every point of the sphere is within `δ` of the net, so `M ≤ a + M δ`.
@@ -107,8 +108,8 @@ theorem mul_norm_le_apply_of_isCover_sphere (hC : ∀ x, p x ≤ C * ‖x‖)
   have hup := p.apply_le_div_mul_norm_of_isCover_sphere hC hN hδ ha
   by_cases hx : ‖x‖ = 0
   · simp [hx]
-  set y := ‖x‖⁻¹ • x
-  obtain ⟨z, hz, hyz⟩ := hN.exists_norm_sub_le (x := ‖x‖⁻¹ • x) (by simp [norm_smul, hx])
+  set y := (‖x‖⁻¹ : 𝕜) • x
+  obtain ⟨z, hz, hyz⟩ := hN.exists_norm_sub_le (x := y) (by simp [y, norm_smul, hx])
   have hK : 0 ≤ a / (1 - δ) :=
     div_nonneg ((apply_nonneg p z).trans (ha z hz)) (sub_pos.2 hδ').le
   -- On the sphere, `p y ≥ p z - p (z - y) ≥ b - δ a / (1 - δ)`.
@@ -152,7 +153,7 @@ theorem abs_sub_mul_norm_le_of_isCover_sphere {θ η : ℝ} (hC : ∀ x, p x ≤
   · have hpx : p x = 0 := le_antisymm (by simpa [hx] using hC x) (apply_nonneg p x)
     simp [hx, hpx]
   -- Some point of the net is near `‖x‖⁻¹ • x`, and the bound there forces `0 ≤ θ`.
-  obtain ⟨z, hz, -⟩ := hN.exists_norm_sub_le (x := ‖x‖⁻¹ • x) (by simp [norm_smul, hx])
+  obtain ⟨z, hz, -⟩ := hN.exists_norm_sub_le (x := (‖x‖⁻¹ : 𝕜) • x) (by simp [norm_smul, hx])
   have hθ : 0 ≤ θ := by nlinarith [apply_nonneg p z, (abs_le.1 (hp z hz)).2]
   -- Enlarge the radius of the net to `ε = η / 4`.
   set ε : ℝ≥0 := ⟨η / 4, by positivity⟩

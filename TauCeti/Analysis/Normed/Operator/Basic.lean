@@ -726,10 +726,8 @@ theorem norm_apply_bounds_of_net (T : V →L[𝕜] F) {t : Set V} {δ : ℝ}
     obtain ⟨v, -, hwv⟩ := hnear ((‖x‖⁻¹ : 𝕜) • x) (norm_smul_inv_norm hx)
     exact (norm_nonneg _).trans hwv.le
   lift δ to NNReal using hδ
-  -- Apply the net bounds for seminorms to the real seminorm `p v = ‖T v‖`.
-  let _ : NormedSpace ℝ V := NormedSpace.restrictScalars ℝ 𝕜 V
-  have : IsScalarTower ℝ 𝕜 V := .restrictScalars ℝ 𝕜 V
-  let p : Seminorm ℝ V := ((normSeminorm 𝕜 F).comp T.toLinearMap).restrictScalars ℝ
+  -- Apply the net bounds for seminorms to the seminorm `p v = ‖T v‖`.
+  let p : Seminorm 𝕜 V := (normSeminorm 𝕜 F).comp T.toLinearMap
   have hp (v : V) : p v = ‖T v‖ := by simp [p]
   have hC (v : V) : p v ≤ ‖T‖ * ‖v‖ := hp v ▸ T.le_opNorm v
   have hN : Metric.IsCover δ (Metric.sphere (0 : V) 1) t := fun w hw ↦ by
