@@ -13,6 +13,7 @@ public import Mathlib.Analysis.RCLike.Basic
 ## Main results
 
 * `RCLike.norm_natCast_inv_lt_one`: for a natural number `n > 1`, `‖(n : K)⁻¹‖ < 1`.
+* `RCLike.norm_natCast_inv_lt_one_of_ne_one`: for a natural number `n ≠ 1`, `‖(n : K)⁻¹‖ < 1`.
 * `RCLike.re_eq_self_of_im_eq_zero`: a scalar with zero imaginary part equals its real part.
 * `RCLike.re_mul_star_pos`: `re (z * star z) > 0` for a nonzero scalar `z`.
 * `RCLike.re_eq_self_of_nonneg`: a nonnegative scalar equals its real part.
@@ -27,6 +28,7 @@ public import Mathlib.Analysis.RCLike.Basic
   `conj ω * ω = 1` and `conj ω * z = conj z * ω = ‖z‖`.
 * `RCLike.norm_le_abs_re_add_abs_im`: `‖z‖ ≤ |re z| + |im z|`, the `RCLike` counterpart of
   `Complex.norm_le_abs_re_add_abs_im`.
+* `RCLike.abs_re_add_abs_im_le_sqrt_two_mul_norm`: `|re z| + |im z| ≤ √2 * ‖z‖`.
 * `RCLike.continuousSMul_of_continuousConstSMul`: on an `RCLike`-module with continuous addition
   and real scalar multiplication, continuous constant `K`-scalar multiplication upgrades to
   jointly continuous `K`-scalar multiplication.
@@ -102,6 +104,13 @@ theorem norm_le_abs_re_add_abs_im (z : K) : ‖z‖ ≤ |re z| + |im z| := by
   nlinarith [abs_mul_abs_self (re z), abs_mul_abs_self (im z), abs_nonneg (re z),
     abs_nonneg (im z)]
 
+/-- The sum of the absolute real and imaginary parts is at most `√2` times the norm. -/
+theorem abs_re_add_abs_im_le_sqrt_two_mul_norm {𝕜 : Type*} [RCLike 𝕜] (z : 𝕜) :
+    |re z| + |im z| ≤ Real.sqrt 2 * ‖z‖ := by
+  rw [← sq_le_sq₀ (by positivity) (by positivity)]
+  rw [mul_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2), RCLike.norm_sq_eq_def]
+  nlinarith [sq_nonneg (|re z| - |im z|), sq_abs (re z), sq_abs (im z)]
+
 /-- The imaginary unit has norm at most `1`: it is either `0` (as over `ℝ`) or of norm `1` (as over
 `ℂ`). -/
 theorem norm_I_le_one : ‖(I : K)‖ ≤ 1 := by
@@ -112,6 +121,13 @@ theorem norm_I_le_one : ‖(I : K)‖ ≤ 1 := by
 theorem norm_natCast_inv_lt_one {n : ℕ} (hn : 1 < n) : ‖(n : K)⁻¹‖ < 1 := by
   rw [norm_inv, norm_natCast]
   exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hn)
+
+/-- For a natural number `n ≠ 1`, the scalar `(n : K)⁻¹` has norm less than `1`: the case `n = 0`
+holds because `0⁻¹ = 0`. -/
+theorem norm_natCast_inv_lt_one_of_ne_one {n : ℕ} (hn : n ≠ 1) : ‖(n : K)⁻¹‖ < 1 := by
+  rcases Nat.lt_or_gt_of_ne hn with h | h
+  · simp [Nat.lt_one_iff.1 h]
+  · exact norm_natCast_inv_lt_one h
 
 /-- A scalar with zero imaginary part is the image of its real part. -/
 theorem re_eq_self_of_im_eq_zero {z : K} (h : im z = 0) : (re z : K) = z :=

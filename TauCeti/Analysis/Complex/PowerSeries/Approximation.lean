@@ -15,8 +15,14 @@ import Mathlib.Analysis.Normed.Affine.AddTorsor
 /-!
 # Approximating holomorphic functions on a disc or bounded set by Taylor polynomials
 
-By radial dilation, any function continuous on `closedBall c R` and holomorphic on `ball c R`
-is first uniformly approximated on `closedBall c R`
+A holomorphic function on an open disc `ball c s` in `ℂ`, with values in a complex Banach space,
+is the uniform limit on every smaller closed disc `closedBall c r`, `r < s`, of the partial sums of
+its Taylor series at `c`. These partial sums are polynomial in `z - c`, hence entire. So the
+function is uniformly approximated on `closedBall c r` by entire functions. For a scalar entire
+function `f : ℂ → ℂ`, its Taylor series at `0` has infinite radius of convergence, giving uniform
+approximation by `Polynomial ℂ` on every bounded set `K ⊆ ℂ`
+(`Differentiable.exists_polynomial_norm_sub_lt`). By radial dilation, any function continuous on
+`closedBall c R` and holomorphic on `ball c R` is first uniformly approximated on `closedBall c R`
 by a function holomorphic on a strictly larger open disc `ball c R₁` (`R < R₁`)
 (`ContinuousOn.exists_differentiableOn_ball_norm_sub_lt`).
 
@@ -24,14 +30,6 @@ This is the disc case of Runge's approximation theorem. It is the correction ste
 solution of the inhomogeneous Cauchy–Riemann equation on a disc by exhaustion, where local
 solutions on an increasing sequence of discs are made to converge by subtracting entire
 approximations of their holomorphic differences.
-
-A holomorphic function on an open disc `ball c s` in `ℂ`, with values in a complex Banach space,
-is the uniform limit on every smaller closed disc `closedBall c r`, `r < s`, of the partial sums of
-its Taylor series at `c`. These partial sums are polynomial in `z - c`, hence entire. So the
-function is uniformly approximated on `closedBall c r` by entire functions. For a scalar entire
-function `f : ℂ → ℂ`, its Taylor series at `0` has infinite radius of convergence, giving uniform
-approximation by `Polynomial ℂ` on every bounded set `K ⊆ ℂ`
-(`Differentiable.exists_polynomial_norm_sub_lt`).
 
 ## References
 

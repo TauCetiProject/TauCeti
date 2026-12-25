@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Taylor.CauchyEstimate
 public import TauCeti.Analysis.Calculus.DiffContOnCl
 public import TauCeti.Analysis.Fourier.Aliasing
 public import TauCeti.Analysis.Fourier.FourierCoeffOn
@@ -17,7 +16,10 @@ import TauCeti.Analysis.Complex.Taylor.GeometricRemainder
 # Certified alias bounds for the discrete Fourier transform
 
 The normalized DFT of samples on a circle recovers a scaled Taylor coefficient up to a geometric
-alias tail. `norm_normalizedDFT_sub_taylorCoeff_le` gives the error bound for `k < N`.
+alias tail. For `H` holomorphic on `ball 0 ρ`, continuous on its closure and bounded by `M`
+on `sphere 0 ρ`, and `0 ≤ r < ρ`, `norm_normalizedDFT_sub_taylorCoeff_le` bounds the difference
+between the normalized negative-exponent DFT of `H (r * exp (2πi j/N))` and the scaled Taylor
+coefficient `H⁽ᵏ⁾(0) / k! * rᵏ` by `M * (r/ρ)^(k+N) / (1 - (r/ρ)^N)`, for `k < N`.
 -/
 
 public section
@@ -39,7 +41,8 @@ private lemma hasSum_scaledCoeff (H : ℂ → ℂ) (ρ r : ℝ)
     (hH : DiffContOnCl ℂ H (ball (0 : ℂ) ρ)) (hr : 0 ≤ r) (hrρ : r < ρ)
     (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) :
     HasSum (fun n : ℕ ↦ z ^ n * scaledCoeff H r n) (H ((r : ℂ) * z)) := by
-  have hrz := Complex.mapsTo_ofReal_mul_ball hr hrρ hz
+  have hrz := Metric.mapsTo_mul_ball (a := (r : ℂ)) (R := 1)
+    (hr.trans_lt hrρ) (by simpa [abs_of_nonneg hr] using hrρ.le) hz
   have ht := Complex.hasSum_taylorSeries_on_ball hH.differentiableOn hrz
   refine ht.congr_fun fun n ↦ ?_
   simp only [scaledCoeff, sub_zero, smul_eq_mul, div_eq_mul_inv, mul_pow]
@@ -49,14 +52,17 @@ private lemma fourierCoeff_circleRestriction_nat (H : ℂ → ℂ) (ρ r : ℝ)
     (hH : DiffContOnCl ℂ H (ball (0 : ℂ) ρ)) (hr : 0 ≤ r) (hrρ : r < ρ)
     (n : ℕ) :
     AddCircle.fourierCoeffOn Real.two_pi_pos (circleRestriction H r) n = scaledCoeff H r n := by
-  exact (hH.comp_ofReal_mul_ball hr hrρ).fourierCoeffOn_circleMap_eq_of_hasSum
-    (hasSum_scaledCoeff H ρ r hH hr hrρ) n
+  have hscaled := hH.comp_mul_ball (a := (r : ℂ)) (R := 1)
+    (hr.trans_lt hrρ) (by simpa [abs_of_nonneg hr] using hrρ.le)
+  exact hscaled.fourierCoeffOn_circleMap_eq_of_hasSum (hasSum_scaledCoeff H ρ r hH hr hrρ) n
 
 private lemma fourierCoeff_circleRestriction_neg (H : ℂ → ℂ) (ρ r : ℝ)
     (hH : DiffContOnCl ℂ H (ball (0 : ℂ) ρ)) (hr : 0 ≤ r) (hrρ : r < ρ)
     {n : ℤ} (hn : n < 0) :
     AddCircle.fourierCoeffOn Real.two_pi_pos (circleRestriction H r) n = 0 := by
-  have h := (hH.comp_ofReal_mul_ball hr hrρ).fourierCoeff_comp_toCircle_eq_zero hn
+  have hscaled := hH.comp_mul_ball (a := (r : ℂ)) (R := 1)
+    (hr.trans_lt hrρ) (by simpa [abs_of_nonneg hr] using hrρ.le)
+  have h := hscaled.fourierCoeff_comp_toCircle_eq_zero hn
   rw [TauCeti.fourierCoeff_comp_toCircle (fun w ↦ H ((r : ℂ) * w))] at h
   unfold circleRestriction
   exact h
@@ -99,7 +105,9 @@ private lemma summable_circleRestriction (H : ℂ → ℂ) (ρ M r : ℝ)
 private lemma continuousOn_circleRestriction (H : ℂ → ℂ) (ρ r : ℝ)
     (hH : DiffContOnCl ℂ H (ball (0 : ℂ) ρ)) (hr : 0 ≤ r) (hrρ : r < ρ) :
     ContinuousOn (circleRestriction H r) (Set.Icc 0 (2 * π)) := by
-  refine (hH.comp_ofReal_mul_ball hr hrρ).continuousOn_ball.comp (by fun_prop) ?_
+  have hscaled := hH.comp_mul_ball (a := (r : ℂ)) (R := 1)
+    (hr.trans_lt hrρ) (by simpa [abs_of_nonneg hr] using hrρ.le)
+  refine hscaled.continuousOn_ball.comp (by fun_prop) ?_
   intro θ _hθ
   simp only [mem_closedBall_zero_iff, norm_circleMap_zero, abs_one, le_refl]
 
@@ -121,7 +129,10 @@ private lemma sampleDFT_circleRestriction_eq (H : ℂ → ℂ) (r : ℝ)
   rw [TauCeti.sampleDFT_def, hfun]
   simp only [Int.cast_natCast]
 
-/-- Geometric alias remainder for the normalized negative-exponent native DFT. -/
+/-- If `H` is holomorphic on `ball 0 ρ`, continuous on its closure, and bounded by `M` on
+`sphere 0 ρ`, then for `0 ≤ r < ρ` and `k < N` the normalized negative-exponent DFT of the
+`N` samples `H (r * exp (2πi j/N))` differs from `H⁽ᵏ⁾(0) / k! * rᵏ` by at most
+`M * (r/ρ)^(k+N) / (1 - (r/ρ)^N)`. -/
 theorem norm_normalizedDFT_sub_taylorCoeff_le
     (H : ℂ → ℂ) (ρ M r : ℝ)
     (hH : DiffContOnCl ℂ H (ball (0 : ℂ) ρ))

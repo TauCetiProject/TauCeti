@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Normed
-public import TauCeti.Analysis.Complex.Basic
+public import TauCeti.Analysis.RCLike.Basic
 public import TauCeti.LinearAlgebra.Matrix.Realify
 public import Mathlib.Analysis.Matrix.Order
 
@@ -266,7 +266,8 @@ theorem linfty_opNNNorm_le_linfty_opNNNorm_realify
     ‖A‖₊ ≤ ‖A.realify‖₊ := by
   exact_mod_cast linfty_opNorm_le_linfty_opNorm_realify A
 
-/-- Rectangular realification increases the induced infinity norm by at most `√2`. -/
+/-- Rectangular realification increases the induced infinity norm by at most a factor of `√2`:
+`‖A.realify‖ ≤ √2 * ‖A‖`. -/
 theorem linfty_opNorm_realify_le_sqrt_two_mul
     {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] (A : Matrix m n 𝕜) :
     ‖A.realify‖ ≤ Real.sqrt 2 * ‖A‖ := by
