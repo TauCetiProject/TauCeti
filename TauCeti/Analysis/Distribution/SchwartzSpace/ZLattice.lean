@@ -78,15 +78,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 subgroup `L` of a finite-dimensional real normed space. -/
 theorem summable_norm_poisson_left (f : 𝓢(E, F)) (v : E) :
     Summable fun ℓ : L ↦ ‖f (v + ℓ)‖ := by
-  obtain ⟨r, hr⟩ : ∃ r : ℝ, r < -finrank ℤ L := ⟨-finrank ℤ L - 1, by linarith⟩
-  -- The points `v + ℓ` leave every compact set of `E`, because `L` is closed and discrete.
-  have hL : Tendsto ((↑) : L → E) cofinite (cocompact E) :=
-    L.toAddSubgroup.tendsto_coe_cofinite_of_isDiscrete (isDiscrete_iff_discreteTopology.mpr ‹_›)
-  have ht : Tendsto (fun ℓ : L ↦ v + (ℓ : E)) cofinite (cocompact E) :=
-    (Homeomorph.addLeft v).isClosedEmbedding.tendsto_cocompact.comp hL
-  refine summable_of_isBigO ((summable_norm_sub_rpow L r hr (-v)).congr fun ℓ ↦ ?_)
-    ((f.isBigO_cocompact_rpow r).comp_tendsto ht).norm_left
-  simp [add_comm]
+  obtain ⟨C, hC⟩ := f.exists_norm_le_mul_one_add_norm_rpow (-(finrank ℤ L : ℝ) - 1)
+  exact summable_norm_apply_add_of_norm_le L (by linarith) hC v
 
 /-- The translates `ℓ ↦ f (v + ℓ)` of a Schwartz function with values in a Banach space are
 summable over a discrete subgroup `L` of a finite-dimensional real normed space. -/
