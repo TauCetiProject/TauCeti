@@ -72,12 +72,12 @@ theorem acousticalMaterialField_zero_apply (p : U) :
     acousticalMaterialField h (v := fun _ _ ↦ 0) hc hv hc₀ p =
       (staticTimeField hL hL₀ h).restrict U p := by
   apply (openTangentSpaceTimeProdEquiv p).injective
-  rw [openTangentSpaceTimeProdEquiv_acousticalMaterialField]
-  -- The two excluded `simp` lemmas identify different tangent spaces, which hides the splittings.
-  simpa [openTangentSpaceTimeProdEquiv_apply, LorentzianMetric.TimelikeVectorField.restrict_apply,
+  -- Both fields split into the time component `1` and the space component `0`.
+  rw [openTangentSpaceTimeProdEquiv_acousticalMaterialField, openTangentSpaceTimeProdEquiv_apply,
+    LorentzianMetric.TimelikeVectorField.restrict_apply, ContinuousLinearEquiv.apply_symm_apply,
     tangentSpaceTimeProdEquiv_apply, staticTimeField_apply, tangentSpaceProdEquiv_prodVectorField,
-    -tangentSpaceOpenEquiv_symm_apply, -tangentSpaceProdEquiv_apply]
-    using (NormedSpace.fromTangentSpace_apply p.val.1 (1 : ℝ)).symm
+    LorentzianMetric.TimelikeVectorField.const_apply, NormedSpace.fromTangentSpace_apply,
+    Pi.zero_apply]
 
 /-- **The time orientation of a fluid at rest is that of the static spacetime.** A tangent vector is
 future-directed causal for the class of the material field exactly when it is for the restriction of

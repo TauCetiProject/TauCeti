@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.ModelProd
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Basic
 
 /-!
@@ -134,7 +135,7 @@ theorem openTangentSpaceModelSpaceEquiv_symm_apply {U : Opens (𝕜 × E)} (p : 
   (rfl)
 
 /-- The manifold derivative of `f : 𝕜 × E → F`, for the product of the models of `𝕜` and `E`, is the
-derivative of `f`. -/
+derivative of `f`, applied to the components of the tangent vector. -/
 private theorem mfderiv_prod_model_apply (f : 𝕜 × E → F) (q : 𝕜 × E)
     (w : TangentSpace (𝓘(𝕜).prod 𝓘(𝕜, E)) q) :
     mfderiv (𝓘(𝕜).prod 𝓘(𝕜, E)) 𝓘(𝕜, F) f q w =
@@ -142,10 +143,9 @@ private theorem mfderiv_prod_model_apply (f : 𝕜 × E → F) (q : 𝕜 × E)
         NormedSpace.fromTangentSpace q.2 (tangentSpaceTimeProdEquiv q w).2) := by
   simp only [tangentSpaceTimeProdEquiv_apply, tangentSpaceProdEquiv_apply,
     NormedSpace.fromTangentSpace_apply]
-  rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod]
   -- The tangent spaces of the model spaces `𝕜 × E` and `F` are `𝕜 × E` and `F` by definition, so
-  -- `mfderiv_eq_fderiv` applies to `w`, which is the pair of its components by `Prod` eta.
-  exact congr($mfderiv_eq_fderiv w)
+  -- `mfderiv_modelProd_eq_fderiv` applies to `w`, which is the pair of its components by `Prod` eta.
+  exact congr($(mfderiv_modelProd_eq_fderiv f q) w)
 
 /-- The manifold derivative of the restriction of `f : 𝕜 × E → F` to an open subset is the
 derivative of `f`, applied to the components of the tangent vector. -/
