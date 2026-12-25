@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
-public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
 public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 public import TauCeti.Algebra.Homology.Embedding.MapExtend
 import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.MapCoefficients
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Basic
-import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
 
 /-!
 # Cubical chains with coefficients in a module
@@ -40,9 +38,9 @@ simplicial singular chains over `R`, tensored with `N` and followed by the ident
 
 * `TauCeti.quasiIso_cubicalTensorToSingular_app`, `TauCeti.quasiIso_cubicalTensorToSingularExtend`:
   both are quasi-isomorphisms on every space.
-* `TauCeti.cubicalTensorToSingular_naturality`: the comparison is natural in the module `N`.
-* `TauCeti.cubicalTensorToSingularExtend_naturality`,
-  `TauCeti.cubicalTensorToSingularExtend_naturality_coefficient`: the reindexed comparison is
+* `ModuleCat.Hom.cubicalTensorToSingular_naturality`: the comparison is natural in the module `N`.
+* `ModuleCat.cubicalTensorToSingularExtend_naturality`,
+  `ModuleCat.Hom.cubicalTensorToSingularExtend_naturality_coefficient`: the reindexed comparison is
   natural in the space and in the module `N`.
 
 ## References
@@ -59,18 +57,6 @@ open CategoryTheory MonoidalCategory AlgebraicTopology
 universe u
 
 namespace TauCeti
-
-/-- Tensoring complexes of modules with a module is a bifunctor: a chain map `φ : K ⟶ L`, tensored
-with a module, commutes with a linear map `ψ : N ⟶ N'` on the other factor. -/
-@[reassoc]
-theorem map_tensorRight_mapHomologicalComplex_comp_whisker {R : Type u} [CommRing R] {ι : Type*}
-    {c : ComplexShape ι} {N N' : ModuleCat.{u} R} (ψ : N ⟶ N')
-    {K L : HomologicalComplex (ModuleCat.{u} R) c} (φ : K ⟶ L) :
-    ((tensorRight N).mapHomologicalComplex c).map φ ≫
-        (NatTrans.mapHomologicalComplex ((curriedTensor (ModuleCat.{u} R)).flip.map ψ) c).app L =
-      (NatTrans.mapHomologicalComplex ((curriedTensor (ModuleCat.{u} R)).flip.map ψ) c).app K ≫
-        ((tensorRight N').mapHomologicalComplex c).map φ :=
-  (NatTrans.mapHomologicalComplex ((curriedTensor (ModuleCat.{u} R)).flip.map ψ) c).naturality φ
 
 variable (R : Type u) [CommRing R] (N : ModuleCat.{u} R)
 
@@ -114,6 +100,18 @@ theorem cubicalTensorSingularHomotopyEquiv_hom (X : TopCat.{u}) :
   rw [cubicalTensorToSingular_app, ← cubicalSingularHomotopyEquiv_inv]
   rfl
 
+/-- The inverse undoes the coefficient identification and then tensors the map from singular
+to cubical chains with the coefficient module. -/
+@[simp]
+theorem cubicalTensorSingularHomotopyEquiv_inv (X : TopCat.{u}) :
+    (cubicalTensorSingularHomotopyEquiv R N X).inv =
+      (((singularChainComplexFunctor (ModuleCat.{u} R)).map (λ_ N).inv).app X ≫
+        ((tensorRight N).singularChainComplexFunctorObjCompMapIso
+          (𝟙_ (ModuleCat.{u} R))).inv.app X) ≫
+      ((tensorRight N).mapHomologicalComplex (.down ℕ)).map ((singularToCubical R).app X) := by
+  rw [← cubicalSingularHomotopyEquiv_hom]
+  rfl
+
 /-- The comparison map `TauCeti.cubicalTensorToSingular` is a quasi-isomorphism on every space. -/
 instance quasiIso_cubicalTensorToSingular_app (X : TopCat.{u}) :
     QuasiIso ((cubicalTensorToSingular R N).app X) := by
@@ -132,41 +130,23 @@ private theorem singularTensorIso_naturality (ψ : N ⟶ N') (X : TopCat.{u}) :
         ((tensorRight N').singularChainComplexFunctorObjCompMapIso
           (𝟙_ (ModuleCat.{u} R))).hom.app X ≫
           ((singularChainComplexFunctor (ModuleCat.{u} R)).map (λ_ N').hom).app X := by
-  -- On a space, the identification is Mathlib's comparison for the singular simplicial set.
-  have e (N₀ : ModuleCat.{u} R) := (Iso.inv_eq_inv
-    (((tensorRight N₀).singularChainComplexFunctorObjCompMapIso (𝟙_ (ModuleCat.{u} R))).app X)
-    ((SSet.chainComplexFunctorObjCompMapIso (tensorRight N₀) (𝟙_ (ModuleCat.{u} R))).app
-      (TopCat.toSSet.obj X))).1
-        (Functor.singularChainComplexFunctorObjCompMapIso_inv_app (tensorRight N₀) _ X)
-  simp only [Iso.app_hom] at e
-  rw [e, e]
-  refine HomologicalComplex.hom_ext _ _ fun n ↦ (Limits.isColimitOfPreserves (tensorRight N)
-    ((TopCat.toSSet.obj X).isColimitChainComplexXCofan (𝟙_ (ModuleCat.{u} R)) n)).hom_ext
-      fun ⟨σ⟩ ↦ ?_
-  -- On the summand of a singular simplex `σ`, both sides are `y ↦ σ ⊗ ψ y`.
-  have h (N₀ : ModuleCat.{u} R) {Z : ModuleCat.{u} R} (g : _ ⟶ Z) :=
-    (TopCat.toSSet.obj X).map_ιChainComplex_chainComplexFunctorObjCompMapIso_hom_app_f_assoc
-      (tensorRight N₀) (R := 𝟙_ (ModuleCat.{u} R)) (n := n) σ g
-  refine (h N _).trans ((SSet.ιChainComplex_chainComplexFunctor_map_app_f _ σ).trans ?_)
-  refine Eq.trans ?_ (whisker_exchange_assoc
-    ((TopCat.toSSet.obj X).ιChainComplex (R := 𝟙_ (ModuleCat.{u} R)) σ) ψ _)
-  refine Eq.trans ?_ (congrArg (_ ≫ ·) ((h N' _).trans
-    (SSet.ιChainComplex_chainComplexFunctor_map_app_f _ σ)).symm)
-  exact (congrArg (· ≫ _) (leftUnitor_naturality ψ).symm).trans (Category.assoc _ _ _)
+  rw [← leftUnitor_naturality, Functor.map_comp, NatTrans.comp_app]
+  exact NatTrans.singularChainComplexFunctorObjCompMapIso_naturality_assoc
+    (𝟙_ (ModuleCat.{u} R)) ((curriedTensor _).flip.map ψ) X _
 
 /-- **Naturality in the module.** The comparison map `TauCeti.cubicalTensorToSingular` commutes with
 the maps of chains induced by a linear map `ψ : N ⟶ N'`. -/
 @[reassoc]
-theorem cubicalTensorToSingular_naturality (ψ : N ⟶ N') (X : TopCat.{u}) :
+theorem _root_.ModuleCat.Hom.cubicalTensorToSingular_naturality (ψ : N ⟶ N') (X : TopCat.{u}) :
     (cubicalTensorToSingular R N).app X ≫
         ((singularChainComplexFunctor (ModuleCat.{u} R)).map ψ).app X =
       (NatTrans.mapHomologicalComplex ((curriedTensor _).flip.map ψ) (.down ℕ)).app
           ((normalizedCubicalChainComplex R).obj X) ≫
         (cubicalTensorToSingular R N').app X := by
-  have h := map_tensorRight_mapHomologicalComplex_comp_whisker ψ ((cubicalToSingular R).app X)
   rw [cubicalTensorToSingular_app, cubicalTensorToSingular_app, Category.assoc, Category.assoc,
     ← NatTrans.comp_app, ← Functor.map_comp, singularTensorIso_naturality]
-  exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) h).trans (Category.assoc _ _ _))
+  exact NatTrans.mapHomologicalComplex_naturality_assoc
+    ((curriedTensor (ModuleCat.{u} R)).flip.map ψ) ((cubicalToSingular R).app X) _
 
 /-! ### Reindexing as cochain complexes -/
 
@@ -203,7 +183,7 @@ variable {R}
 
 /-- The reindexed comparison map is natural in the space. -/
 @[reassoc]
-theorem cubicalTensorToSingularExtend_naturality {X Y : TopCat.{u}} (f : X ⟶ Y) :
+theorem _root_.ModuleCat.cubicalTensorToSingularExtend_naturality {X Y : TopCat.{u}} (f : X ⟶ Y) :
     ((tensorRight N).mapHomologicalComplex (.up ℤ)).map
           (HomologicalComplex.extendMap ((normalizedCubicalChainComplex R).map f) _) ≫
         cubicalTensorToSingularExtend R N Y =
@@ -220,14 +200,15 @@ variable {N}
 
 /-- The reindexed comparison map is natural in the module. -/
 @[reassoc]
-theorem cubicalTensorToSingularExtend_naturality_coefficient (ψ : N ⟶ N') (X : TopCat.{u}) :
+theorem _root_.ModuleCat.Hom.cubicalTensorToSingularExtend_naturality_coefficient
+    (ψ : N ⟶ N') (X : TopCat.{u}) :
     cubicalTensorToSingularExtend R N X ≫
         HomologicalComplex.extendMap (((singularChainComplexFunctor (ModuleCat.{u} R)).map ψ).app X)
           _ =
       (NatTrans.mapHomologicalComplex ((curriedTensor _).flip.map ψ) (.up ℤ)).app _ ≫
         cubicalTensorToSingularExtend R N' X := by
   rw [cubicalTensorToSingularExtend_def, cubicalTensorToSingularExtend_def, Category.assoc,
-    ← HomologicalComplex.extendMap_comp, cubicalTensorToSingular_naturality,
+    ← HomologicalComplex.extendMap_comp, ModuleCat.Hom.cubicalTensorToSingular_naturality,
     HomologicalComplex.extendMap_comp,
     ← HomologicalComplex.mapExtendIso_hom_natTrans_assoc]
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SingularHomology.Basic
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homology.MapHomologicalComplex
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
 
 /-!
 # Changing the category of coefficients of singular homology
@@ -71,6 +72,31 @@ lemma singularChainComplexFunctorObjCompMapIso_inv_app (X : TopCat.{w}) :
     (singularChainComplexFunctorObjCompMapIso F R).inv.app X =
       (SSet.chainComplexFunctorObjCompMapIso F R).inv.app (TopCat.toSSet.obj X) :=
   (rfl)
+
+variable {F} in
+/-- The comparison of singular chains with a change of coefficients commutes with every
+natural transformation between additive functors preserving the relevant coproducts. -/
+@[reassoc]
+theorem _root_.CategoryTheory.NatTrans.singularChainComplexFunctorObjCompMapIso_naturality
+    {G : C ⥤ D} [G.Additive] [∀ T : Type w, PreservesColimitsOfShape (Discrete T) G]
+    (τ : F ⟶ G) (X : TopCat.{w}) :
+    (F.singularChainComplexFunctorObjCompMapIso R).hom.app X ≫
+        ((singularChainComplexFunctor D).map (τ.app R)).app X =
+      (NatTrans.mapHomologicalComplex τ (.down ℕ)).app
+          (((singularChainComplexFunctor C).obj R).obj X) ≫
+        (G.singularChainComplexFunctorObjCompMapIso R).hom.app X := by
+  refine HomologicalComplex.hom_ext _ _ fun n ↦ (isColimitOfPreserves F
+    ((TopCat.toSSet.obj X).isColimitChainComplexXCofan R n)).hom_ext fun ⟨σ⟩ ↦ ?_
+  have h (L : C ⥤ D) [L.Additive] [∀ T : Type w, PreservesColimitsOfShape (Discrete T) L]
+      {Z : D} (g : _ ⟶ Z) :=
+    (TopCat.toSSet.obj X).map_ιChainComplex_chainComplexFunctorObjCompMapIso_hom_app_f_assoc
+      L (R := R) (n := n) σ g
+  refine (h F _).trans ((SSet.ιChainComplex_chainComplexFunctor_map_app_f _ σ).trans ?_)
+  refine Eq.trans ?_ (τ.naturality_assoc ((TopCat.toSSet.obj X).ιChainComplex (R := R) σ)
+    (((G.singularChainComplexFunctorObjCompMapIso R).hom.app X).f n)).symm
+  exact congrArg (τ.app R ≫ ·)
+    ((TopCat.toSSet.obj X).map_ιChainComplex_chainComplexFunctorObjCompMapIso_hom_app_f
+      G (R := R) (n := n) σ).symm
 
 variable [CategoryWithHomology C] [CategoryWithHomology D] [F.PreservesHomology]
 
