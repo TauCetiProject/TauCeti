@@ -313,8 +313,8 @@ theorem changePolynomialOfResidueField_symm :
     (changePolynomialOfResidueField : T ≃ₐ[O] TwistedPreTilt 𝔭 p f P').symm =
       changePolynomialOfResidueField :=
   AlgEquiv.ext fun x ↦ by
-    rw [changePolynomialOfResidueField_apply, ← changePolynomial_symm]
-    rfl
+    rw [AlgEquiv.symm_apply_eq, changePolynomialOfResidueField_apply,
+      changePolynomialOfResidueField_apply, ← changePolynomial_symm, RingEquiv.symm_apply_apply]
 
 /-- The inverse of the change of polynomial of `O`-algebras is the change of polynomial in the
 reverse direction. -/
