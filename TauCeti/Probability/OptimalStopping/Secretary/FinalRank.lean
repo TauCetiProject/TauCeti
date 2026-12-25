@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.OptimalStopping.Secretary.CountAbove
-import Mathlib.Probability.ConditionalExpectation
 import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.CondExp
@@ -102,27 +101,6 @@ section LinearOrder
 
 variable [LinearOrder α]
 
-/-- A later candidate `j`, not tied with `i`, is better than `i` exactly when its relative rank is
-at most the rank of `i` among the candidates before `j`. -/
-private theorem lt_iff_countAbove_range_le {X : ℕ → Ω → α} {j : ℕ} (hij : i < j)
-    (hne : X i ω ≠ X j ω) :
-    X i ω < X j ω ↔ countAbove X (range j) j ω ≤ countAbove X (range j) i ω := by
-  simp only [countAbove_def]
-  refine ⟨fun h ↦ card_le_card (monotone_filter_right _ fun k _ hk ↦ h.trans hk), fun h ↦ ?_⟩
-  by_contra hlt
-  have hji : X j ω < X i ω := lt_of_le_of_ne (not_lt.1 hlt) hne.symm
-  refine h.not_gt (card_lt_card ?_)
-  rw [Finset.ssubset_iff_of_subset (monotone_filter_right _ fun k _ hk ↦ hji.trans hk)]
-  exact ⟨i, by simpa [hij] using hji, by simp⟩
-
-/-- The rank of candidate `i` after the arrival of a later candidate `j` not tied with `i`. -/
-private theorem countAbove_range_add_one {X : ℕ → Ω → α} {j : ℕ} (hij : i < j)
-    (hne : X i ω ≠ X j ω) :
-    countAbove X (range (j + 1)) i ω = countAbove X (range j) i ω +
-      if countAbove X (range j) j ω ≤ countAbove X (range j) i ω then 1 else 0 := by
-  rw [range_add_one, countAbove_insert X notMem_range_self]
-  simp only [lt_iff_countAbove_range_le hij hne]
-
 /-- If no later candidate among `0, …, i + l` ties with candidate `i`, the rank computed from the
 relative ranks of the qualities `X` is the number of candidates among `0, …, i + l` better than
 `i`. -/
@@ -132,18 +110,25 @@ theorem rankAfter_countAbove {X : ℕ → Ω → α}
   induction l with
   | zero => simp [range_add_one]
   | succ l ih =>
+    -- The new candidate is better than `i` exactly when its relative rank is at most that of `i`.
+    have hlt : X i ω < X (i + l + 1) ω ↔ countAbove X (range (i + l + 1)) (i + l + 1) ω ≤
+        countAbove X (range (i + l + 1)) i ω := by
+      rw [← not_lt, countAbove_lt_countAbove_iff (mem_range.2 (by omega)), not_lt,
+        (hne (i + l + 1) (by omega) le_rfl).le_iff_lt]
     rw [rankAfter_add_one, ih fun j hj hjl ↦ hne j hj (by omega), ← add_assoc,
-      countAbove_range_add_one (by omega) (hne (i + l + 1) (by omega) le_rfl)]
+      range_add_one (n := i + l + 1), countAbove_insert X notMem_range_self]
+    simp only [hlt]
 
-/-- For independent, identically distributed qualities whose law has no atoms, the final rank
-computed from the relative ranks is almost surely the number of candidates better than `i`. -/
+/-- For independent, identically distributed qualities whose law has no atoms, the rank of candidate
+`i` after `l` more arrivals computed from the relative ranks is almost surely the number of
+candidates among `0, …, i + l` better than `i`. For `l = n - 1 - i` this is the final rank. -/
 theorem ae_rankAfter_countAbove_eq [TopologicalSpace α] [OrderClosedTopology α]
     [SecondCountableTopology α] [MeasurableSpace α] [OpensMeasurableSpace α]
     {X : ℕ → Ω → α} (hX : ∀ i, Measurable (X i)) (hind : iIndepFun (fun i : Fin n ↦ X i) μ)
     (hid : ∀ i < n, IdentDistrib (X i) (X 0) μ μ) (hcont : ∀ x, μ {ω | X 0 ω = x} = 0)
-    (hi : i < n) :
-    ∀ᵐ ω ∂μ, rankAfter (fun j ↦ countAbove X (range j) j) i (n - 1 - i) ω =
-      countAbove X (range n) i ω := by
+    (hl : i + l < n) :
+    ∀ᵐ ω ∂μ, rankAfter (fun j ↦ countAbove X (range j) j) i l ω =
+      countAbove X (range (i + l + 1)) i ω := by
   have := hind.isProbabilityMeasure
   have hne : ∀ᵐ ω ∂μ, ∀ j, i < j → j < n → X i ω ≠ X j ω := by
     refine ae_all_iff.2 fun j ↦ ?_
@@ -152,11 +137,11 @@ theorem ae_rankAfter_countAbove_eq [TopologicalSpace α] [OrderClosedTopology α
         rw [(hid j hij.2).map_eq, Measure.map_apply (hX 0) (measurableSet_singleton x)]
         exact hcont x⟩
       have hindep : IndepFun (X i) (X j) μ :=
-        hind.indepFun (i := ⟨i, hi⟩) (j := ⟨j, hij.2⟩) (by simpa using hij.1.ne)
+        hind.indepFun (i := ⟨i, by omega⟩) (j := ⟨j, hij.2⟩) (by simpa using hij.1.ne)
       filter_upwards [hindep.ae_ne (hX i).aemeasurable (hX j).aemeasurable] with ω hω _ _ using hω
     · exact ae_of_all _ fun ω h1 h2 ↦ (hij ⟨h1, h2⟩).elim
   filter_upwards [hne] with ω hω
-  rw [rankAfter_countAbove fun j hj hjl ↦ hω j hj (by omega), show i + (n - 1 - i) + 1 = n by omega]
+  exact rankAfter_countAbove fun j hj hjl ↦ hω j hj (by omega)
 
 end LinearOrder
 

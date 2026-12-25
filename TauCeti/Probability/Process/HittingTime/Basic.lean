@@ -49,6 +49,8 @@ It is a stopping time once the entrance events after `n` are measurable at their
 
 * `Function.hittingAfter_eq_iff`: in well-founded time, a first hit is a hit with no earlier
   visit since the start.
+* `Function.hittingBtwn_eq_iff`: in well-founded time, the hitting time between two times is the
+  first hit, or the final time if there is none before it.
 * `MeasureTheory.hittingAfter_comp`: postcomposing the process pulls back the target set.
 * `Set.MapsTo.hittingAfter_comp_le`: monotonicity under `Set.MapsTo`.
 * `Function.Injective.hittingAfter_singleton`: singleton hitting times under injective state
@@ -92,6 +94,24 @@ theorem Function.hittingAfter_eq_iff {ι α : Type*} [ConditionallyCompleteLinea
   rw [le_antisymm_iff, hittingAfter_le_iff, ← not_lt, hittingAfter_lt_iff]
   simp only [Set.mem_Icc, Set.mem_Ico]
   grind
+
+/-- The hitting time of `A` between `t₀` and `t₁` is `t` exactly when `t ∈ [t₀, t₁]`, the path
+avoids the target from the start up to but excluding `t`, and it is in the target at `t` unless `t`
+is the final time `t₁`. -/
+theorem Function.hittingBtwn_eq_iff {ι α : Type*} [ConditionallyCompleteLinearOrder ι]
+    [WellFoundedLT ι] {f : ι → α} {A : Set α} {t₀ t₁ t : ι} (h : t₀ ≤ t₁) :
+    hittingBtwn f A t₀ t₁ = t ↔
+      t ∈ Set.Icc t₀ t₁ ∧ (t < t₁ → f t ∈ A) ∧ ∀ s ∈ Set.Ico t₀ t, f s ∉ A := by
+  constructor
+  · rintro rfl
+    exact ⟨hittingBtwn_mem_Icc h, hittingBtwn_mem_of_hittingBtwn_lt,
+      fun s hs ↦ notMem_of_lt_hittingBtwn hs.1 hs.2⟩
+  · rintro ⟨ht, hmem, hnot⟩
+    refine le_antisymm ?_ (le_hittingBtwn ht.2 fun s hs hsA ↦
+      not_lt.1 fun hst ↦ hnot s ⟨hs.1, hst⟩ hsA)
+    rcases ht.2.lt_or_eq with hlt | rfl
+    · exact hittingBtwn_le_of_mem ht.1 (hmem hlt)
+    · exact hittingBtwn_le _ _ _ _
 
 /-- Moving the start forward no further than the first hit leaves the hitting time unchanged. -/
 theorem Function.hittingAfter_eq_of_le_hittingAfter {ι α : Type*}

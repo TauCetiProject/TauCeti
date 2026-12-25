@@ -259,34 +259,9 @@ theorem integral_stoppedValue_eq_integral_snellEnvelope
     (hcont : ∀ k < N, ∀ᵐ ω ∂μ, (k : WithTop ℕ) < τ ω →
       snellEnvelope μ 𝓕 Z N k ω = μ[snellEnvelope μ 𝓕 Z N (k + 1) | 𝓕 k] ω) :
     ∫ ω, stoppedValue Z τ ω ∂μ = ∫ ω, snellEnvelope μ 𝓕 Z N 0 ω ∂μ := by
-  set U := snellEnvelope μ 𝓕 Z N
-  have hU (k : ℕ) : Integrable (U k) μ := integrable_snellEnvelope hint k
-  have hUτ : Integrable (stoppedValue U τ) μ :=
-    hτ.integrable_stoppedValue_of_ae_le (fun k _ ↦ hU k) (ae_of_all _ hτN)
-  have hset (k : ℕ) : {ω | ((0 : ℕ) : WithTop ℕ) ≤ k ∧ (k : WithTop ℕ) < τ ω} =
-      {ω | (k : WithTop ℕ) < τ ω} := by
-    ext ω; simp
-  have hmeas (k : ℕ) : MeasurableSet[𝓕 k] {ω | (k : WithTop ℕ) < τ ω} := hτ.measurableSet_gt k
-  have hsum := stoppedValue_sub_eq_sum' (u := U) (τ := fun _ ↦ ((0 : ℕ) : WithTop ℕ)) (π := τ)
-    (fun ω ↦ by simp) hτN
-  have h0 : stoppedValue U (fun _ ↦ ((0 : ℕ) : WithTop ℕ)) = U 0 :=
-    funext fun ω ↦ stoppedValue_of_eq (Nat.cast_withTop 0)
-  rw [h0] at hsum
-  rw [integral_congr_ae hstop, ← sub_eq_zero, ← integral_sub hUτ (hU 0)]
-  refine (integral_congr_ae (ae_of_all _ (congrFun hsum))).trans ?_
-  simp only [hset, Finset.sum_apply]
-  rw [integral_finsetSum _ fun k _ ↦
-    ((hU (k + 1)).sub (hU k)).indicator (𝓕.le k _ (hmeas k))]
-  refine Finset.sum_eq_zero fun k _ ↦ ?_
-  rw [integral_indicator (𝓕.le k _ (hmeas k))]
-  simp only [Pi.sub_apply]
-  rw [integral_sub (hU _).integrableOn (hU _).integrableOn, sub_eq_zero,
-    ← setIntegral_condExp (𝓕.le k) (hU (k + 1)) (hmeas k)]
-  rcases lt_or_ge k N with hk | hk
-  · refine setIntegral_congr_ae (𝓕.le k _ (hmeas k)) ?_
-    filter_upwards [hcont k hk] with ω hω hωτ using (hω hωτ).symm
-  · have : {ω | (k : WithTop ℕ) < τ ω} = ∅ := Set.eq_empty_of_forall_notMem fun ω hω ↦
-      absurd (hω.trans_le (hτN ω)) (not_lt.2 (mod_cast hk))
-    simp [this]
+  rw [integral_congr_ae hstop,
+    ← (isStoppingTime_const 𝓕 0).integral_stoppedValue_eq_of_ae_eq_condExp hτ (fun _ ↦ bot_le) hτN
+      (fun k _ ↦ integrable_snellEnvelope hint k) fun k hk ↦ (hcont k hk).mono fun ω hω _ ↦ hω]
+  exact congrArg (integral μ) (stoppedValue_const _ 0)
 
 end TauCeti

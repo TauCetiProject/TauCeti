@@ -7,11 +7,9 @@ module
 
 public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.OptimalStopping.Secretary.FinalRank
-import Mathlib.Probability.ConditionalExpectation
 import TauCeti.Probability.Martingale.OptionalSampling
 import TauCeti.Probability.OptimalStopping.IndependentReward
 import TauCeti.Probability.Process.HittingTime.Basic
-import TauCeti.Probability.Process.StoppedValue
 
 /-!
 # The postdoc problem
@@ -42,11 +40,13 @@ continuation value, so passing over it loses nothing.
 
 ## Main results
 
-* `TauCeti.integral_stoppedValue_postdocRule` and `TauCeti.isGreatest_postdocReward`: for relative
-  ranks of `n ≥ 2` candidates in uniformly random order, the rule attains the value above, and this
-  is the greatest probability of selecting the second best candidate.
-* `TauCeti.integral_stoppedValue_postdocRule_countAbove` and `TauCeti.postdoc_isGreatest`: the same
-  for the relative ranks of independent, identically distributed qualities without atoms.
+* `TauCeti.integral_stoppedValue_postdocRule` and
+  `TauCeti.isGreatest_integral_stoppedValue_postdocReward`: for relative ranks of `n ≥ 2` candidates
+  in uniformly random order, the rule attains the value above, and this is the greatest probability
+  of selecting the second best candidate.
+* `TauCeti.integral_stoppedValue_postdocRule_countAbove` and
+  `TauCeti.isGreatest_integral_stoppedValue_postdocReward_countAbove`: the same for the relative
+  ranks of independent, identically distributed qualities without atoms.
 
 ## References
 
@@ -313,14 +313,11 @@ theorem integral_stoppedValue_postdocRule (hR : ∀ j, Measurable (R j))
     (fun k _ ↦ (hZ k).measurable.mono ((rankFiltration R hR).le k) le_rfl) hint hind hw
     (ae_of_all _ fun ω ↦ hwN _) (isStoppingTime_postdocRule hR) (postdocRule_le n R)
     (fun k hk ↦ ae_of_all _ fun ω hτ ↦ ?_) fun k hk ↦ ae_of_all _ fun ω hτ ↦ ?_
-  · rw [postdocRule_apply, Nat.cast_inj] at hτ
+  · rw [postdocRule_apply, Nat.cast_inj, Function.hittingBtwn_eq_iff (by omega)] at hτ
+    obtain ⟨⟨hk2, -⟩, hR1, -⟩ := hτ
     rcases hk.lt_or_eq with hk | rfl
     · -- The rule stops before the last candidate only at a candidate who is second best so far.
-      have hR1 : R k ω = 1 := by
-        have := Function.hittingBtwn_mem_of_hittingBtwn_lt (hτ.trans_lt hk)
-        rwa [hτ] at this
-      have hk2 : n / 2 ≤ k := hτ ▸ Function.start_le_hittingBtwn (by omega)
-      rw [max_eq_left (by omega), hR1]
+      rw [max_eq_left (by omega), show R k ω = 1 from hR1 hk]
       exact postdocValue_le_postdocProb_one hn hk2
     · exact hwN _
   · rw [postdocRule_apply, Nat.cast_lt] at hτ
@@ -339,8 +336,8 @@ random order, the greatest probability of selecting the second best candidate, o
 of the rank filtration that stop at one of the candidates, is `⌊n/2⌋ (n - ⌊n/2⌋) / (n (n - 1))`.
 
 See Vanderbei, *The postdoc variant of the secretary problem*, Theorems 1 and 2. -/
-theorem isGreatest_postdocReward (hR : ∀ j, Measurable (R j)) (h : IsRelativeRanks μ n R)
-    (hn : 2 ≤ n) :
+theorem isGreatest_integral_stoppedValue_postdocReward (hR : ∀ j, Measurable (R j))
+    (h : IsRelativeRanks μ n R) (hn : 2 ≤ n) :
     IsGreatest {x | ∃ τ : Ω → WithTop ℕ, IsStoppingTime (rankFiltration R hR) τ ∧
       (∀ ω, τ ω < n) ∧ ∫ ω, stoppedValue (postdocReward n R) τ ω ∂μ = x}
       (((n / 2 : ℕ) : ℝ) * ((n - n / 2 : ℕ) : ℝ) / (n * (n - 1))) := by
@@ -378,8 +375,9 @@ private theorem stoppedValue_postdocReward_countAbove_ae_eq (hX : ∀ i, Measura
   have hrank : ∀ᵐ ω ∂μ, ∀ i, i < n →
       rankAfter (fun j ↦ countAbove X (Finset.range j) j) i (n - 1 - i) ω =
         countAbove X (Finset.range n) i ω :=
-    ae_all_iff.2 fun i ↦ Filter.eventually_imp_distrib_left.2 fun hi ↦
-      ae_rankAfter_countAbove_eq hX hind hid hcont hi
+    ae_all_iff.2 fun i ↦ Filter.eventually_imp_distrib_left.2 fun hi ↦ by
+      have h := ae_rankAfter_countAbove_eq (i := i) (l := n - 1 - i) hX hind hid hcont (by omega)
+      rwa [show i + (n - 1 - i) + 1 = n by omega] at h
   filter_upwards [hrank] with ω hω
   simp only [stoppedValue, postdocReward_def, Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply]
   exact if_congr (and_congr_right fun hi ↦ by rw [hω _ hi]) rfl rfl
@@ -391,9 +389,9 @@ greatest probability of selecting the second best candidate is
 
 See Vanderbei, *The postdoc variant of the secretary problem*, Theorems 1 and 2, and Bayón et al.,
 *The best-or-worst and the postdoc problems*, Theorem 7. -/
-theorem postdoc_isGreatest (hX : ∀ i, Measurable (X i)) (hind : iIndepFun (fun i : Fin n ↦ X i) μ)
-    (hid : ∀ i < n, IdentDistrib (X i) (X 0) μ μ) (hcont : ∀ x, μ {ω | X 0 ω = x} = 0)
-    (hn : 2 ≤ n) :
+theorem isGreatest_integral_stoppedValue_postdocReward_countAbove (hX : ∀ i, Measurable (X i))
+    (hind : iIndepFun (fun i : Fin n ↦ X i) μ) (hid : ∀ i < n, IdentDistrib (X i) (X 0) μ μ)
+    (hcont : ∀ x, μ {ω | X 0 ω = x} = 0) (hn : 2 ≤ n) :
     IsGreatest {x | ∃ τ : Ω → WithTop ℕ,
       IsStoppingTime (rankFiltration (fun i ↦ countAbove X (Finset.range i) i)
         fun i ↦ measurable_countAbove hX _ _) τ ∧ (∀ ω, τ ω < n) ∧
@@ -401,12 +399,13 @@ theorem postdoc_isGreatest (hX : ∀ i, Measurable (X i)) (hind : iIndepFun (fun
         if i < n ∧ countAbove X (Finset.range n) i ω = 1 then (1 : ℝ) else 0) τ ω ∂μ = x}
       (((n / 2 : ℕ) : ℝ) * ((n - n / 2 : ℕ) : ℝ) / (n * (n - 1))) := by
   simpa only [integral_congr_ae (stoppedValue_postdocReward_countAbove_ae_eq hX hind hid hcont _)]
-    using isGreatest_postdocReward (fun i ↦ measurable_countAbove hX _ _)
+    using isGreatest_integral_stoppedValue_postdocReward (fun i ↦ measurable_countAbove hX _ _)
       (isRelativeRanks_countAbove hX hind hid hcont) hn
 
 /-- **The optimal rule of the postdoc problem.** Under the hypotheses of
-`TauCeti.postdoc_isGreatest`, the greatest probability is attained by passing over the first `⌊n/2⌋`
-candidates and then taking the first one who is second best so far. -/
+`TauCeti.isGreatest_integral_stoppedValue_postdocReward_countAbove`, the greatest probability is
+attained by passing over the first `⌊n/2⌋` candidates and then taking the first one who is second
+best so far. -/
 theorem integral_stoppedValue_postdocRule_countAbove (hX : ∀ i, Measurable (X i))
     (hind : iIndepFun (fun i : Fin n ↦ X i) μ) (hid : ∀ i < n, IdentDistrib (X i) (X 0) μ μ)
     (hcont : ∀ x, μ {ω | X 0 ω = x} = 0) (hn : 2 ≤ n) :
