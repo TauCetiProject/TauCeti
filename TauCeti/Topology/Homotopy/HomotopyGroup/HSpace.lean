@@ -82,11 +82,11 @@ instance (priority := 100) IsAbelianSpace.of_hSpace [HSpace X] [PathConnectedSpa
   (isAbelianSpace_iff_forall_smul_eq_self HSpace.e).2 fun _ ↦
     FundamentalGroup.smul_eq_self_of_hSpace
 
-/-- **The fundamental group acts trivially at the unit of an operation that is continuous on families
-of cubes.** Let `e` be a two-sided unit of a binary operation `μ` on `X`. The operation need not be
-jointly continuous: it suffices that `z ↦ μ (f z) (g z)` is continuous for continuous `f` and `g`
-out of the product `I × I^N`. Then every element of `π₁(X, e)` acts trivially on the homotopy group
-at `e` with cube directions `N`. -/
+/-- **The fundamental group acts trivially at the unit of an operation that is continuous on
+families of cubes.** Let `e` be a two-sided unit of a binary operation `μ` on `X`. The operation
+need not be jointly continuous: it suffices that `z ↦ μ (f z) (g z)` is continuous for continuous
+`f` and `g` out of the product `I × I^N`. Then every element of `π₁(X, e)` acts trivially on the
+homotopy group at `e` with cube directions `N`. -/
 theorem _root_.FundamentalGroup.smul_eq_self_of_forall_continuous_map₂ {μ : X → X → X} {e : X}
     (hμe : ∀ x, μ x e = x) (heμ : ∀ x, μ e x = x)
     (hμ : ∀ f g : C(I × (I^N), X), Continuous fun z ↦ μ (f z) (g z))
