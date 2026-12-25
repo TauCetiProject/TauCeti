@@ -159,15 +159,6 @@ theorem reflexDiscr_eq_span_singleton {Φ : CMType E} {k : IntermediateField ℚ
     Submodule.comap_map_eq_of_injective Subtype.val_injective]
   exact Submodule.discrIdeal_span_range b hι ha
 
-/-- If the elements of `O` are algebraic integers, so are the elements of the selected factor
-lying in the reflex order. -/
-theorem isIntegral_int_of_mem_reflexOrder (Φ : CMType E) (k : IntermediateField ℚ ℂ)
-    {O : Subalgebra ℤ E} [Algebra.IsIntegral ℤ O] {y : Φ.typeFactor k}
-    (hy : (y : Φ → ℂ) ∈ Φ.reflexOrder k O) : IsIntegral ℤ y :=
-  -- `y` is integral over `𝓞 k`, hence over `ℤ`.
-  (isIntegral_algHom_iff ((Φ.typeFactor k).val.restrictScalars ℤ) Subtype.val_injective).1
-    (isIntegral_trans (R := ℤ) _ (Φ.isIntegral_of_mem_reflexOrder k hy))
-
 /-- **The discriminants of families in the reflex order are algebraic integers.** If the elements
 of `O` are algebraic integers, the discriminant over `k` of a finite family of elements of the
 selected factor lying in the reflex order comes from `𝓞 k`. -/

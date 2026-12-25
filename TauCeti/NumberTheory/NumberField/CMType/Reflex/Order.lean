@@ -56,6 +56,8 @@ reflex order is the image of `𝓞 k` alone, isomorphic to `𝓞 k` whatever the
 * `TauCeti.CMType.reflexOrder_le_typeFactor`, `TauCeti.CMType.span_reflexOrder`: when `E` is a
   `ℚ`-algebra, `R_Φ` lies in `E_Φ`, and if `O` spans `E` over `ℚ`, then the `k`-span of `R_Φ` is
   `E_Φ`.
+* `TauCeti.CMType.isIntegral_int_of_mem_reflexOrder`: if `O` is integral over `ℤ`, then the
+  elements of `E_Φ` lying in `R_Φ` are integral over `ℤ`.
 * `TauCeti.CMType.span_rat_reflexOrder`: if moreover `k` is algebraic over `ℚ`, then the `ℚ`-span
   of `R_Φ` is `E_Φ`.
 * `TauCeti.CMType.reflexOrder_eq_bot_of_coe_eq_singleton`: for `Φ = {φ}`, `k ⊇ E*` and `O` of
@@ -186,6 +188,15 @@ theorem integralTypeEvaluation_tmul_eq_typeEvaluation (Φ : CMType E)
 theorem reflexOrder_le_typeFactor (Φ : CMType E) (k : IntermediateField ℚ ℂ)
     (O : Subalgebra ℤ E) : Φ.reflexOrder k O ≤ (Φ.typeFactor k).restrictScalars (𝓞 k) :=
   reflexOrder_le_iff.2 fun a _ ↦ ⟨1 ⊗ₜ a, Φ.typeEvaluation_one_tmul k a⟩
+
+/-- If the elements of `O` are algebraic integers, so are the elements of the selected factor
+lying in the reflex order. -/
+theorem isIntegral_int_of_mem_reflexOrder (Φ : CMType E) (k : IntermediateField ℚ ℂ)
+    {O : Subalgebra ℤ E} [Algebra.IsIntegral ℤ O] {y : Φ.typeFactor k}
+    (hy : (y : Φ → ℂ) ∈ Φ.reflexOrder k O) : IsIntegral ℤ y :=
+  -- `y` is integral over `𝓞 k`, hence over `ℤ`.
+  (isIntegral_algHom_iff ((Φ.typeFactor k).val.restrictScalars ℤ) Subtype.val_injective).1
+    (isIntegral_trans (R := ℤ) _ (Φ.isIntegral_of_mem_reflexOrder k hy))
 
 /-- **The reflex order spans the selected factor.** If `O` spans `E` over `ℚ`, then the `k`-span
 of the reflex order is `Φ.typeFactor k`. Here `k` is any subfield of `ℂ`; for `k` algebraic over
