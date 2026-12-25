@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRing.VariableChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.VariableChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Aut
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Differential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Kernel
@@ -64,8 +65,11 @@ one of them: `W.autGroup ≃* (Hom W W)ˣ`.
 
 ## Main results
 
-* `TauCeti.Isogeny.variableChangeIsogeny_comp` and `TauCeti.Isogeny.variableChangeIsogeny_one`:
-  the isogenies of changes of variables compose as the changes of variables multiply.
+* `TauCeti.Isogeny.variableChangeIsogeny_comp`, `TauCeti.Isogeny.variableChangeIsogeny_one`,
+  `TauCeti.Isogeny.variableChangeIsogeny_inv_comp` and
+  `TauCeti.Isogeny.variableChangeIsogeny_comp_inv`: the isogenies of changes of variables compose
+  as the changes of variables multiply, with inverses given by `C⁻¹`.
+* `TauCeti.Isogeny.variableChangeIsogeny_map`: base change commutes with `variableChangeIsogeny`.
 * `TauCeti.Isogeny.degree_variableChangeIsogeny`: they have degree one.
 * `TauCeti.Isogeny.tautologicalPoint_variableChangePullback`: the tautological point of a change of
   variables is the generic point moved by `WeierstrassCurve.pointEquivVariableChange`.
@@ -186,6 +190,35 @@ theorem variableChangeIsogeny_inv_comp (h : C • W₁ = W₂) (h' : C⁻¹ • 
   rw [variableChangeIsogeny_comp C C⁻¹ h h']
   convert variableChangeIsogeny_one (one_smul _ W₁) using 2
   exact inv_mul_cancel C
+
+/-- The isogeny of `C⁻¹` is a right inverse of that of `C`. -/
+theorem variableChangeIsogeny_comp_inv (h : C • W₁ = W₂) (h' : C⁻¹ • W₂ = W₁) :
+    (variableChangeIsogeny C h).comp (variableChangeIsogeny C⁻¹ h') = id W₂ := by
+  rw [variableChangeIsogeny_comp C⁻¹ C h' h]
+  convert variableChangeIsogeny_one (one_smul _ W₂) using 2
+  exact mul_inv_cancel C
+
+/-- **Base change commutes with `variableChangeIsogeny`**: applying a field homomorphism `f` to
+the isogeny of a change of variables `C` gives the isogeny of the mapped change of variables
+`C.map f`. -/
+@[simp]
+theorem variableChangeIsogeny_map {K : Type*} [Field K] (h : C • W₁ = W₂) (f : F →+* K) :
+    (variableChangeIsogeny C h).map f =
+      variableChangeIsogeny (C.map f) (by rw [WeierstrassCurve.map_variableChange, h]) := by
+  refine Isogeny.ext (Affine.CoordinateRing.algHom_ext ?_ ?_)
+  · simp only [map_pullback, CoordinatePullback.map_of_X, variableChangeIsogeny_pullback,
+      variableChangePullback_apply, Affine.FunctionField.map_algebraMap_coordinateRing,
+      variableChangeEquiv_symm_of_X, map_add, map_mul, map_pow,
+      Affine.CoordinateRing.map_of_X, ← IsScalarTower.algebraMap_apply,
+      Affine.FunctionField.map_algebraMap, ← VariableChange.map_inv, VariableChange.map_u,
+      VariableChange.map_r, Units.coe_map, MonoidHom.coe_ofClass]
+  · simp only [map_pullback, CoordinatePullback.map_root, variableChangeIsogeny_pullback,
+      variableChangePullback_apply, Affine.FunctionField.map_algebraMap_coordinateRing,
+      variableChangeEquiv_symm_root, map_add, map_mul, map_pow,
+      Affine.CoordinateRing.map_of_X, Affine.CoordinateRing.map_root,
+      ← IsScalarTower.algebraMap_apply, Affine.FunctionField.map_algebraMap,
+      ← VariableChange.map_inv, VariableChange.map_u, VariableChange.map_s, VariableChange.map_t,
+      Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- **The isogeny of a change of variables has degree one**: it is an isomorphism, with inverse
 the isogeny of the inverse change of variables. -/
