@@ -134,6 +134,7 @@ instance (priority := 100) of_simplyConnectedSpace [SimplyConnectedSpace X] :
 
 /-- In an abelian space, transport along a loop is the identity on the homotopy group indexed by any
 finite type of cube directions. -/
+@[simp]
 theorem homotopyGroupTransport_eq_self [IsAbelianSpace X] {N : Type*} [Fintype N]
     (γ : Path x x) (a : HomotopyGroup N X x) : homotopyGroupTransport γ a = a := by
   rcases isEmpty_or_nonempty N with _ | _
@@ -155,8 +156,7 @@ theorem _root_.ContinuousMap.IsWeakHomotopyEquivalence.isAbelianSpace_iff {Y : T
     have := hf.pathConnectedSpace_iff.1 inferInstance
     obtain ⟨x⟩ := (inferInstance : Nonempty X)
     refine (isAbelianSpace_iff_forall_smul_eq_self (f x)).2 fun n γ a ↦ ?_
-    obtain ⟨γ, rfl⟩ := (HomotopyGroup.surjective_map_iff_surjective_mapOfEq f rfl).1
-      (hf.bijective 1 x).surjective γ
+    obtain ⟨γ, rfl⟩ := (hf.mapOfEq_bijective rfl).surjective γ
     obtain ⟨a, rfl⟩ := (hf.bijective (n + 1) x).surjective a
     rw [FundamentalGroup.mapOfEq_rfl, ← map_fundamentalGroup_smul, IsAbelianSpace.smul_eq_self]
   · have := hf.pathConnectedSpace_iff.2 inferInstance

@@ -62,6 +62,10 @@ Theorem 4.3.
 * `TauCeti.RelHomotopyGroup.mem_range_boundary_iff`: exactness at `π_n(A, a₀)`.
 * `TauCeti.RelHomotopyGroup.joined_of_joined_map_of_subsingleton`: exactness at `π₀(A, a₀)` when
   `π₁(X, A, a₀)` is trivial, in terms of paths.
+* `TauCeti.RelHomotopyGroup.surjective_homotopyGroupMap_of_subsingleton`,
+  `TauCeti.RelHomotopyGroup.injective_homotopyGroupMap_of_subsingleton`: if `π_{n+1}(X, A, a₀)` is
+  trivial, then `π_{n+1}(A, a₀) → π_{n+1}(X, a₀)` is surjective and, for `n ≥ 1`,
+  `π_n(A, a₀) → π_n(X, a₀)` is injective.
 * `TauCeti.RelHomotopyGroup.subsingleton_of_injective_of_surjective`: `π_{n+1}(X, A, a₀)` is
   trivial when `π_n(A, a₀) → π_n(X, a₀)` is injective and `π_{n+1}(A, a₀) → π_{n+1}(X, a₀)` is
   surjective, and `TauCeti.RelHomotopyGroup.subsingleton_of_subsingleton_homotopyGroup` in
@@ -404,6 +408,24 @@ theorem joined_of_joined_map_of_subsingleton [IsEmpty N] (h : Subsingleton (RelH
       HomotopyGroup.mk_eq_mk_iff_joined.2 (by simpa [p] using ha)
   rw [Subsingleton.elim c default, boundary_default] at hc
   simpa [p] using HomotopyGroup.mk_eq_mk_iff_joined.1 hc.symm
+
+/-- If `π_{n+1}(X, A, a₀)` is trivial, then `π_{n+1}(A, a₀) → π_{n+1}(X, a₀)` is surjective. -/
+theorem surjective_homotopyGroupMap_of_subsingleton (h : Subsingleton (RelHomotopyGroup N X)) :
+    Function.Surjective
+      (HomotopyGroup.map (N := Option N) (x := X.basepoint) X.pair.map.hom rfl) :=
+  fun _ ↦ mem_range_homotopyGroupMap_iff.2 (h.elim _ _)
+
+/-- If `π_{n+1}(X, A, a₀)` is trivial and `n ≥ 1`, then `π_n(A, a₀) → π_n(X, a₀)` is injective. -/
+theorem injective_homotopyGroupMap_of_subsingleton [Nonempty N]
+    (h : Subsingleton (RelHomotopyGroup N X)) :
+    Function.Injective (HomotopyGroup.map (N := N) (x := X.basepoint) X.pair.map.hom rfl) := by
+  classical
+  -- The map is a homomorphism, and its kernel consists of boundaries, which are trivial.
+  refine (injective_iff_map_eq_one (HomotopyGroup.mapHom (N := N) X.pair.map.hom rfl)).2
+    fun c hc ↦ ?_
+  rw [HomotopyGroup.mapHom_apply, ← HomotopyGroup.mk_const_eq_one] at hc
+  obtain ⟨r, rfl⟩ := mem_range_boundary_iff.2 hc
+  rw [h.elim r default, boundary_default, HomotopyGroup.mk_const_eq_one]
 
 /-- If the inclusion `A ↪ X` induces an injection `π_n(A, a₀) → π_n(X, a₀)` and a surjection
 `π_{n+1}(A, a₀) → π_{n+1}(X, a₀)`, then the relative homotopy set `π_{n+1}(X, A, a₀)` is

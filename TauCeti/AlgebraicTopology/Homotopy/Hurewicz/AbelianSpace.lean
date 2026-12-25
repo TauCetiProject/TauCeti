@@ -94,7 +94,7 @@ private theorem IsNConnected.succ_of_epi_of_mono [IsAbelianSpace X] [IsAbelianSp
   refine (RelHomotopyGroup.actionSubgroup_eq_top_iff (X := ⟨P, b⟩)).1 <|
     RelHomotopyGroup.actionSubgroup_eq_top_of_isZero_singularHomology e b
       (fun j hj ↦ h j (by lia) b) <|
-    isZero_singularHomology_mappingCylinder_of_epi_of_mono k he fun j hj ↦ ?_
+    isZero_singularHomology_mappingCylinder_of_epi_of_mono _ he fun j hj ↦ ?_
   obtain rfl := Nat.succ_injective hj
   exact hm
 

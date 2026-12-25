@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.JamesReducedProduct.JamesMap
-public import TauCeti.AlgebraicTopology.Singular.Homotopy.ConnectedMap
+public import TauCeti.AlgebraicTopology.Singular.Homotopy.WeakHomotopyEquivalence
 public import TauCeti.Topology.Homotopy.HomotopyGroup.HSpace
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.AbelianSpace
+import TauCeti.AlgebraicTopology.Singular.Reduced
 
 /-!
 # The James map and integral homology

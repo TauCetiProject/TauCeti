@@ -320,6 +320,7 @@ theorem map_fundamentalGroup_smul (F : C(X, Y)) (γ : FundamentalGroup X x)
   rfl
 
 /-- Transport of homotopy classes along a path commutes with reindexing the cube directions. -/
+@[simp]
 theorem homotopyGroupTransport_congrEquiv {M : Type*} [Fintype M] (e : M ≃ N) (γ : Path x x')
     (a : HomotopyGroup M X x) :
     homotopyGroupTransport γ (HomotopyGroup.congrEquiv e a) =
@@ -339,6 +340,7 @@ theorem homotopyGroupTransport_congrEquiv {M : Type*} [Fintype M] (e : M ≃ N) 
   exact ⟨e.symm i, by simpa using hi⟩
 
 /-- The action of the fundamental group commutes with reindexing the cube directions. -/
+@[simp]
 theorem _root_.HomotopyGroup.congrEquiv_smul {M : Type*} [Fintype M] (e : M ≃ N)
     (γ : FundamentalGroup X x) (a : HomotopyGroup M X x) :
     HomotopyGroup.congrEquiv e (γ • a) = γ • HomotopyGroup.congrEquiv e a := by

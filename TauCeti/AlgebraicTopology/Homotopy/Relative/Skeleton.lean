@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicTopology.Homotopy.Relative.ConnectedMap
 public import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Compression
 public import TauCeti.Topology.Homotopy.HomotopyGroup.ConnectedMap.Basic
-public import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
 
 /-!
 # The pair of a CW complex and its skeleton is highly connected

@@ -28,9 +28,6 @@ on path components (`TauCeti.RelHomotopyGroup.joined_of_joined_map_of_subsinglet
 ## Main results
 
 * `TopPair.isNConnected_map_iff`: a pair is `n`-connected exactly when its inclusion is.
-* `TauCeti.RelHomotopyGroup.surjective_homotopyGroupMap_of_subsingleton`,
-  `TauCeti.RelHomotopyGroup.injective_homotopyGroupMap_of_subsingleton`: what a trivial relative
-  homotopy set says about the inclusion of the subspace.
 
 ## References
 
@@ -41,33 +38,7 @@ on path components (`TauCeti.RelHomotopyGroup.joined_of_joined_map_of_subsinglet
 
 public section
 
-open scoped Topology.Homotopy
-
-universe u v
-
-namespace TauCeti.RelHomotopyGroup
-
-variable {N : Type v} {X : BasedTopPair.{u}}
-
-/-- If `π_{n+1}(X, A, a₀)` is trivial, then `π_{n+1}(A, a₀) → π_{n+1}(X, a₀)` is surjective. -/
-theorem surjective_homotopyGroupMap_of_subsingleton (h : Subsingleton (RelHomotopyGroup N X)) :
-    Function.Surjective
-      (HomotopyGroup.map (N := Option N) (x := X.basepoint) X.pair.map.hom rfl) :=
-  fun _ ↦ mem_range_homotopyGroupMap_iff.2 (h.elim _ _)
-
-/-- If `π_{n+1}(X, A, a₀)` is trivial and `n ≥ 1`, then `π_n(A, a₀) → π_n(X, a₀)` is injective. -/
-theorem injective_homotopyGroupMap_of_subsingleton [Nonempty N]
-    (h : Subsingleton (RelHomotopyGroup N X)) :
-    Function.Injective (HomotopyGroup.map (N := N) (x := X.basepoint) X.pair.map.hom rfl) := by
-  classical
-  -- The map is a homomorphism, and its kernel consists of boundaries, which are trivial.
-  refine (injective_iff_map_eq_one (HomotopyGroup.mapHom (N := N) X.pair.map.hom rfl)).2
-    fun c hc ↦ ?_
-  rw [HomotopyGroup.mapHom_apply, ← HomotopyGroup.mk_const_eq_one] at hc
-  obtain ⟨r, rfl⟩ := mem_range_boundary_iff.2 hc
-  rw [h.elim r default, boundary_default, HomotopyGroup.mk_const_eq_one]
-
-end TauCeti.RelHomotopyGroup
+universe u
 
 open TauCeti
 

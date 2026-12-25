@@ -107,7 +107,7 @@ variable {X : Type*} [TopologicalSpace X] {Y : Type*} [TopologicalSpace Y] {f : 
 /-- The inclusion of the bottom face of the mapping cylinder `M_f` is `n`-connected exactly when `f`
 is: composed with the homeomorphism of `X` with the bottom face and with the homotopy equivalence
 `M_f → Y`, it is `f`. -/
-theorem isNConnected_subtypeVal_range_incl_iff {n : ℕ} :
+theorem isNConnected_subtypeVal_range_mappingCylinderIncl_iff {n : ℕ} :
     (ContinuousMap.subtypeVal (range (TauCeti.MappingCylinder.incl f))).IsNConnected n ↔
       f.IsNConnected n := by
   open TauCeti.MappingCylinder in
@@ -124,7 +124,7 @@ theorem IsNConnected.subsingleton_relHomotopyGroup_mappingCylinder {n : ℕ}
     Subsingleton (TauCeti.RelHomotopyGroup N
       ⟨TopPair.ofSubset (X := TopCat.of (TauCeti.MappingCylinder f))
         (range (TauCeti.MappingCylinder.incl f)), b⟩) :=
-  have hι := isNConnected_subtypeVal_range_incl_iff.2 hf
+  have hι := isNConnected_subtypeVal_range_mappingCylinderIncl_iff.2 hf
   TauCeti.RelHomotopyGroup.subsingleton_of_injective_of_surjective
     (hι.map_injective N hN b) (hι.map_surjective (Option N) (by rw [Finite.card_option]; lia) b)
 
@@ -140,7 +140,7 @@ theorem isNConnected_iff_subsingleton_relHomotopyGroup_mappingCylinder {n : ℕ}
             (range (TauCeti.MappingCylinder.incl f)), b⟩) := by
   refine ⟨fun h ↦ ⟨h.exists_joined, fun k hk ↦
     h.subsingleton_relHomotopyGroup_mappingCylinder _ (by simpa using hk)⟩, fun ⟨h₀, h⟩ ↦
-      isNConnected_subtypeVal_range_incl_iff.1 ?_⟩
+      isNConnected_subtypeVal_range_mappingCylinderIncl_iff.1 ?_⟩
   have := (TopPair.isNConnected_map_iff (P := TopPair.ofSubset
     (X := TopCat.of (TauCeti.MappingCylinder f)) (range (TauCeti.MappingCylinder.incl f)))).2
       ⟨fun m ↦ ?_, h⟩
