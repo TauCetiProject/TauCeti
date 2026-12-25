@@ -28,6 +28,9 @@ once in both products, that is `N_{ba}^u = N_{ab}^u = 1`.
 * `TauCeti.FusionBasis.evaluation` and `TauCeti.FusionBasis.coevaluation`: the two morphisms.
 * `TauCeti.FusionBasis.exactPairing`: the exact pairing of `S a` and `S b`, when the zigzag scalar
   is a unit.
+* `TauCeti.FSymbols.IsDuality`: an involution `a ↦ ā` of the labels for which all standard pairings
+  of `S a` and `S ā` exist, with the zigzag scalars `TauCeti.FSymbols.IsDuality.scalar`.
+* `TauCeti.FSymbols.IsDuality.pairing`: the standard pairing of `S a` and `S ā`.
 
 ## Main results
 
@@ -303,5 +306,112 @@ theorem nonempty_exactPairing_simple_iff (P : FSymbols R N) {a b : ι}
       IsUnit (P.F b a b b ⟨N.unit, i, N.unitLeft b⟩ ⟨N.unit, k, N.unitRight b⟩) := by
   have h := P.standardFusionBasis.nonempty_exactPairing_iff Model.isSplitSimpleFamily_simple i k
   rwa [standardFusionBasis_fSymbols] at h
+
+end TauCeti.FSymbols
+
+namespace TauCeti.FSymbols
+
+section IsDuality
+
+variable {ι : Type u} [Fintype ι] [DecidableEq ι] {R : Type v} [CommSemiring R] {N : FusionRules ι}
+
+/-- The involution `a ↦ bar a` of the labels gives duals of the simple objects with
+F-symbols `P`: the unit occurs exactly once in `bar a ⊗ a`, and the zigzag scalar
+`F^{āaā}_ā[(u, 0, 0), (u, 0, 0)]`, `ā = bar a`, is a unit. -/
+structure IsDuality (P : FSymbols R N) (bar : ι → ι) : Prop where
+  /-- The map `bar` is an involution. -/
+  involutive : Function.Involutive bar
+  /-- The unit occurs exactly once in `bar a ⊗ a`. -/
+  N_bar_self_unit (a : ι) : N.N (bar a) a N.unit = 1
+  /-- The zigzag scalar is a unit. -/
+  isUnit (a : ι) (i : Fin (N.N (bar a) a N.unit)) (k : Fin (N.N a (bar a) N.unit)) :
+    IsUnit (P.F (bar a) a (bar a) (bar a) ⟨N.unit, i, N.unitLeft (bar a)⟩
+      ⟨N.unit, k, N.unitRight (bar a)⟩)
+
+/-- The unit occurs exactly once in `a ⊗ bar a`. -/
+theorem IsDuality.N_self_bar_unit {P : FSymbols R N} {bar : ι → ι} (h : P.IsDuality bar) (a : ι) :
+    N.N a (bar a) N.unit = 1 := by
+  simpa only [h.involutive a] using h.N_bar_self_unit (bar a)
+
+/-- The dual of the unit label is the unit label. -/
+theorem IsDuality.bar_unit {P : FSymbols R N} {bar : ι → ι} (h : P.IsDuality bar) :
+    bar N.unit = N.unit := by
+  by_contra hne
+  exact one_ne_zero ((h.N_bar_self_unit N.unit).symm.trans (N.N_unit_right_of_ne _ _ hne))
+
+/-- The unit occurs in `a' ⊗ a` if `a' = bar a`. -/
+theorem IsDuality.N_bar_self_unit_pos {P : FSymbols R N} {bar : ι → ι} (h : P.IsDuality bar)
+    {a a' : ι} (ha : bar a = a') : 0 < N.N a' a N.unit := by
+  subst ha
+  exact (h.N_bar_self_unit a).symm ▸ one_pos
+
+/-- The unit occurs in `a ⊗ a'` if `a' = bar a`. -/
+theorem IsDuality.N_self_bar_unit_pos {P : FSymbols R N} {bar : ι → ι} (h : P.IsDuality bar)
+    {a a' : ι} (ha : bar a = a') : 0 < N.N a a' N.unit := by
+  subst ha
+  exact (h.N_self_bar_unit a).symm ▸ one_pos
+
+/-- The zigzag scalar `s_a = F^{āaā}_ā[(u, 0, 0), (u, 0, 0)]`, as a unit. -/
+def IsDuality.scalar {P : FSymbols R N} {bar : ι → ι} (h : P.IsDuality bar) (a : ι) : Rˣ :=
+  (h.isUnit a ⟨0, h.N_bar_self_unit_pos rfl⟩ ⟨0, h.N_self_bar_unit_pos rfl⟩).unit
+
+private theorem IsDuality.subsingleton_bar_self {P : FSymbols R N} {bar : ι → ι}
+    (h : P.IsDuality bar) {a a' : ι} (ha : bar a = a') : Subsingleton (Fin (N.N a' a N.unit)) := by
+  subst ha
+  exact Fin.subsingleton_iff_le_one.2 (h.N_bar_self_unit a).le
+
+private theorem IsDuality.subsingleton_self_bar {P : FSymbols R N} {bar : ι → ι}
+    (h : P.IsDuality bar) {a a' : ι} (ha : bar a = a') : Subsingleton (Fin (N.N a a' N.unit)) := by
+  subst ha
+  exact Fin.subsingleton_iff_le_one.2 (h.N_self_bar_unit a).le
+
+/-- The defining property of `TauCeti.FSymbols.IsDuality.scalar`. The label `a'` is `bar a`; it is a
+variable, so that the lemma also applies to `bar a` and its dual `a`. -/
+theorem IsDuality.F_unit_eq_scalar {P : FSymbols R N} {bar : ι → ι} (h : P.IsDuality bar)
+    {a a' : ι} (ha : bar a = a') (i : Fin (N.N a' a N.unit)) (k : Fin (N.N a a' N.unit)) :
+    P.F a' a a' a' ⟨N.unit, i, N.unitLeft a'⟩ ⟨N.unit, k, N.unitRight a'⟩ = h.scalar a := by
+  have := h.subsingleton_bar_self ha
+  have := h.subsingleton_self_bar ha
+  subst ha
+  rw [Subsingleton.elim i ⟨0, h.N_bar_self_unit_pos rfl⟩,
+    Subsingleton.elim k ⟨0, h.N_self_bar_unit_pos rfl⟩]
+  -- `scalar` is by definition the unit with this value.
+  rfl
+
+end IsDuality
+
+section Pairing
+
+variable {R : Type w} [CommSemiring R]
+variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear R C] [MonoidalCategory C]
+  [HasFiniteBiproducts C] [MonoidalPreadditive C] [MonoidalLinear R C]
+variable {ι : Type u'} [Fintype ι] [DecidableEq ι] {S : ι → C} {N : FusionRules ι}
+variable {P : FSymbols R N} {bar : ι → ι} (h : P.IsDuality bar) (φ : FusionBasis R S N)
+  (hS : IsSplitSimpleFamily R S) (hP : φ.fSymbols hS = P)
+
+/-- The standard pairing for a fusion basis with F-symbols `P`: `S a'` is a right dual of `S a` if
+`a' = bar a`. -/
+@[instance_reducible]
+def IsDuality.pairing {a a' : ι} (ha : bar a = a') : ExactPairing (S a) (S a') :=
+  φ.exactPairing hS a a' ⟨0, h.N_bar_self_unit_pos ha⟩ ⟨0, h.N_self_bar_unit_pos ha⟩ (h.scalar a)
+    (by rw [hP, h.F_unit_eq_scalar ha])
+
+/-- The evaluation of the standard pairing is the basis vector `φ^{āa→u}`. -/
+theorem IsDuality.pairing_evaluation {a a' : ι} (ha : bar a = a') (i : Fin (N.N a' a N.unit)) :
+    @ExactPairing.evaluation _ _ _ (S a) (S a') (h.pairing φ hS hP ha) = φ.evaluation a a' i := by
+  have := h.subsingleton_bar_self ha
+  rw [Subsingleton.elim i ⟨0, h.N_bar_self_unit_pos ha⟩]
+  exact φ.exactPairing_evaluation ..
+
+/-- The coevaluation of the standard pairing is the dual of the basis vector `φ^{aā→u}`, divided by
+the zigzag scalar. -/
+theorem IsDuality.pairing_coevaluation {a a' : ι} (ha : bar a = a') (k : Fin (N.N a a' N.unit)) :
+    @ExactPairing.coevaluation _ _ _ (S a) (S a') (h.pairing φ hS hP ha) =
+      (↑(h.scalar a)⁻¹ : R) • φ.coevaluation hS a a' k := by
+  have := h.subsingleton_self_bar ha
+  rw [Subsingleton.elim k ⟨0, h.N_self_bar_unit_pos ha⟩]
+  exact φ.exactPairing_coevaluation ..
+
+end Pairing
 
 end TauCeti.FSymbols
