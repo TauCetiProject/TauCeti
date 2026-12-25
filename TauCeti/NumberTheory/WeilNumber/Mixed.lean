@@ -419,8 +419,8 @@ the weight multisets of its coordinates. -/
 theorem weightMultiset_piMap {ι : Type*} [Fintype ι] {M : ι → Type*} [∀ i, AddCommGroup (M i)]
     [∀ i, Module K (M i)] [∀ i, FiniteDimensional K (M i)] (f : ∀ i, End K (M i)) :
     weightMultiset q (LinearMap.piMap f) = ∑ i, weightMultiset q (f i) := by
-  simp only [weightMultiset_def, LinearMap.aroots_charpoly_piMap]
-  exact map_sum (Multiset.mapAddMonoidHom (weilWeight q)) _ _
+  rw [weightMultiset_def, LinearMap.charpoly_piMap,
+    sum_weightMultiset_eq_map_aroots_prod_charpoly (AlgebraicClosure K)]
 
 end Extension
 

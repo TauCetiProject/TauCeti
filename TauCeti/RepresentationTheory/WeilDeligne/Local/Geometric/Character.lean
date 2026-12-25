@@ -18,10 +18,10 @@ Let `L/K` be a finite extension of nonarchimedean local fields with residue fiel
 `q_K` and `q_L = q_K ^ f`. Let `χ : Lˣ → Eˣ` be the smooth character attached by local class field
 theory to a smooth character `ψ` of the Weil group `W_L`
 (`TauCeti.ClassFieldTheory.comapWeilArtinMap`), with values in a field `E` of characteristic zero.
-This file proves the criterion of Ciubotaru and Harris for the representation of `W_K` induced from
-`ψ` to be geometric. That representation stands in for the parameter of `χ` as a character of the
-`K`-points of the torus `Res_{L/K} 𝔾ₘ`; the identification of the two is not formalized here, and
-all results are about the induced representation:
+This file determines when the representation of `W_K` induced from `ψ` is geometric. That
+representation stands in for the parameter of `χ` as a character of the `K`-points of the torus
+`Res_{L/K} 𝔾ₘ`; the identification of the two is not formalized here, and all results are about the
+induced representation:
 
 * the induced representation is geometric relative to `q_K` exactly when `χ(ϖ)` is a Weil
   `q_L`-number of some integer weight, for one uniformizer `ϖ` of `L`

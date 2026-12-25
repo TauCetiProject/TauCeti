@@ -34,7 +34,7 @@ parameter being measured by the residue field of its own local field.
 ## References
 
 * D. Ciubotaru, M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
-  fields*, arXiv:2311.15300, §3.2, proof of Proposition 3.10(2).
+  fields*, arXiv:2311.15300, §3.2, Proposition 3.10(2), for the application to characters of tori.
 -/
 
 public section
