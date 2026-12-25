@@ -35,6 +35,8 @@ is sent to an upper bound.
   embedding exactly when all its elements do.
 * `CategoryTheory.nerve.obj_le_of_isMax`: an element of a chain that is maximal in the preorder is
   the greatest element of the chain.
+* `CategoryTheory.nerve.orderHomEquiv`: the `n`-simplices of the nerve of a preorder are the
+  monotone maps from `Fin (n + 1)`.
 -/
 
 public section
@@ -160,5 +162,41 @@ lemma homEquivOfPreorder_symm_apply (g : {g : X _⦋0⦌ → P // ∀ ⦃x y⦄,
       rw [representableBy_homEquiv_obj, Equiv.apply_symm_apply, nerveEquiv_symm_obj]
       rfl)
     (fun _ _ ↦ Subsingleton.elim _ _)
+
+section OrderHom
+
+variable {n : ℕ} {Q : Type u} [Preorder Q]
+
+/-- The `n`-simplices of the nerve of a preorder are the monotone maps from `Fin (n + 1)`. -/
+def orderHomEquiv : (Fin (n + 1) →o P) ≃ (nerve P) _⦋n⦌ where
+  toFun s := s.monotone.functor
+  invFun x := ⟨x.obj, x.monotone⟩
+  left_inv _ := rfl
+  right_inv x := nerve.ext_of_isThin (x := x) rfl
+
+@[simp]
+lemma orderHomEquiv_obj (s : Fin (n + 1) →o P) (i : Fin (n + 1)) :
+    (orderHomEquiv s).obj i = s i := (rfl)
+
+@[simp]
+lemma orderHomEquiv_symm_apply (x : (nerve P) _⦋n⦌) (i : Fin (n + 1)) :
+    orderHomEquiv.symm x i = x.obj i := (rfl)
+
+/-- The `i`-th face of a chain omits its `i`-th element. -/
+@[simp]
+lemma δ_orderHomEquiv (s : Fin (n + 2) →o P) (i : Fin (n + 2)) :
+    (nerve P).δ i (orderHomEquiv s) = orderHomEquiv (s.comp i.succAboveOrderEmb.toOrderHom) :=
+  nerve.ext_of_isThin <| funext fun j ↦
+    ((δ_obj i (orderHomEquiv s) j).trans (orderHomEquiv_obj s _)).trans
+      (orderHomEquiv_obj (s.comp i.succAboveOrderEmb.toOrderHom) j).symm
+
+@[simp]
+lemma nerveMap_app_orderHomEquiv (f : P →o Q) (s : Fin (n + 1) →o P) :
+    (nerveMap f.monotone.functor).app _ (orderHomEquiv s) = orderHomEquiv (f.comp s) :=
+  nerve.ext_of_isThin <| funext fun i ↦
+    ((nerveMap_app_obj _ (orderHomEquiv s) i).trans (congrArg f (orderHomEquiv_obj s i))).trans
+      (orderHomEquiv_obj (f.comp s) i).symm
+
+end OrderHom
 
 end CategoryTheory.nerve

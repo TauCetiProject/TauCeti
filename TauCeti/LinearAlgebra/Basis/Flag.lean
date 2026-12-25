@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Basis.Flag
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.Data.Fin.Crossing
 import TauCeti.Data.Fin.PrefixCount
 import TauCeti.LinearAlgebra.Basis.Basic
@@ -52,6 +53,11 @@ construct the Schubert cells or their closures as schemes.
 * `Module.Basis.finrank_flag`: the flag subspace `F_k` has dimension `k`.
 * `Module.Basis.flag_eq_span_range_castLE`: `F_j` is the span of the first `j` basis vectors,
   indexed by `Fin j`.
+* `Module.Basis.flag_congr`: the flag depends only on the lines spanned by the basis vectors.
+* `Module.Basis.flag_reindex_eq`: `F_k` is unchanged by a permutation of the basis that preserves
+  the first `k` indices.
+* `Module.Basis.flag_reindex_eq_flag_iff`: a nontrivial permutation of the basis changes the flag.
+* `Module.Basis.flag_mapₛₗ`: the flag of the image of a basis under a semilinear equivalence.
 * `Module.Basis.flag_baseChange`: the flag of a base-changed basis is the base change of the flag.
 * `Module.Basis.finrank_inf_flag`: `dim (W ⊓ F_j)` is the number of pivots of `W` below `j`.
 * `Module.Basis.card_flagPivots`: `W` has `dim W` pivots.
@@ -249,6 +255,46 @@ theorem finrank_flag [StrongRankCondition R] (b : Basis (Fin n) R M) (k : Fin (n
 theorem flag_eq_span_range_castLE (b : Basis (Fin n) R M) {j : ℕ} (hj : j ≤ n) :
     b.flag ⟨j, Nat.lt_succ_of_le hj⟩ = span R (Set.range fun i : Fin j ↦ b (i.castLE hj)) := by
   simp [flag, Set.range_comp' b, Fin.range_castLE, Fin.lt_def]
+
+/-- The flag of a basis depends only on the lines spanned by the basis vectors. -/
+theorem flag_congr {b b' : Basis (Fin n) R M} (h : ∀ i, R ∙ b i = R ∙ b' i) :
+    b.flag = b'.flag := by
+  funext k
+  induction k using Fin.induction with
+  | zero => simp
+  | succ i ih => rw [flag_succ, flag_succ, h, ih]
+
+/-- Reindexing a basis along a permutation that preserves the first `k` indices does not change the
+span of the first `k` basis vectors. -/
+theorem flag_reindex_eq (b : Basis (Fin n) R M) {k : Fin (n + 1)} {e : Equiv.Perm (Fin n)}
+    (he : ∀ i, (e i).castSucc < k ↔ i.castSucc < k) : (b.reindex e).flag k = b.flag k := by
+  have h : e.symm '' {i | i.castSucc < k} = {i | i.castSucc < k} := by
+    ext i
+    simp [Equiv.image_symm_eq_preimage, he]
+  rw [flag, coe_reindex, Set.image_comp, h, flag]
+
+/-- Permuting a basis changes its flag, unless the permutation is trivial. -/
+@[simp]
+theorem flag_reindex_eq_flag_iff [Nontrivial R] (b : Basis (Fin n) R M) {e : Equiv.Perm (Fin n)} :
+    (b.reindex e).flag = b.flag ↔ e = 1 := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have key (i : Fin n) (k : Fin (n + 1)) : (e i).castSucc < k ↔ i.castSucc < k := by
+      rw [← (b.reindex e).self_mem_flag_iff, h, reindex_apply, e.symm_apply_apply,
+        b.self_mem_flag_iff]
+    ext1 i
+    refine le_antisymm ?_ ?_
+    · simpa [Fin.castSucc_lt_succ_iff] using key i i.succ
+    · simpa [Fin.castSucc_lt_succ_iff] using key i (e i).succ
+  · rintro rfl
+    rw [Equiv.Perm.one_def, reindex_refl]
+
+/-- The flag of the image of a basis under a semilinear equivalence consists of the images of the
+subspaces of the flag of the basis. -/
+theorem flag_mapₛₗ {S N : Type*} [Semiring S] [AddCommMonoid N] [Module S N] {σ : R →+* S}
+    {σ' : S →+* R} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ] (b : Basis (Fin n) R M)
+    (e : M ≃ₛₗ[σ] N) (k : Fin (n + 1)) :
+    (b.mapₛₗ e).flag k = (b.flag k).map (e : M →ₛₗ[σ] N) := by
+  simp [flag, Submodule.map_span, Set.image_image]
 
 /-- If `x` lies in the span of basis vectors `b (e j)` whose indices `e j` are all below `k`, then
 every index in the support of `b.repr x` is below `k`. -/
