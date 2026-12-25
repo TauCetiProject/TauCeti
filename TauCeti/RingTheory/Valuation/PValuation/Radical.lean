@@ -18,7 +18,6 @@ import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Henselian
 import TauCeti.RingTheory.Valuation.LinearIndependent
 import TauCeti.RingTheory.Valuation.PValuation.Comap
-import TauCeti.RingTheory.Valuation.PowSubPow
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -45,7 +44,7 @@ public section
 
 namespace TauCeti.IsPValuation
 
-open IsLocalRing Polynomial ValuationSubring
+open ValuationSubring
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] {p d : ℕ}
   {V : ValuationSubring K} {W : ValuationSubring L}
@@ -79,58 +78,6 @@ private theorem exists_valuation_sub_lt_natCast_sq (hV : IsPValuation p d V)
       (W.valuation.pos_iff.mpr (Nat.cast_ne_zero.mpr hW.prime.ne_zero))
       hW.valuation_natCast_lt_one (Nat.lt_succ_self _))
 
--- Newton's lemma descends a unit root once it is sufficiently close to a base-field element.
-private theorem exists_eq_algebraMap_of_pow_eq_of_valuation_sub_lt [HenselianLocalRing V]
-    (hVW : W.comap (algebraMap K L) = V) {n : ℕ} {x : L} {c : K} {a : V}
-    (hxc : x ^ n = algebraMap K L c) (hx : W.valuation x = 1)
-    (ha : W.valuation (x - algebraMap K L a) < W.valuation (n : L) ^ 2) :
-    ∃ b : K, x = algebraMap K L b := by
-  have hle := valuation_algebraMap_le_iff hVW
-  have hn1 : W.valuation (n : L) ≤ 1 := W.valuation.map_natCast_le_one n
-  have hnsq : W.valuation (n : L) ^ 2 ≤ W.valuation (n : L) := by
-    rw [pow_two]
-    exact mul_le_of_le_one_right' hn1
-  have ha1 : W.valuation (algebraMap K L a) = 1 :=
-    (W.valuation.map_eq_of_sub_lt (by
-      rw [hx, W.valuation.map_sub_swap]
-      exact ha.trans_le (hnsq.trans hn1))).trans hx
-  let cV : V := ⟨c, hVW ▸ mem_comap.mpr
-    ((W.valuation_le_one_iff _).mp (by rw [← hxc, map_pow, hx, one_pow]))⟩
-  let f : V[X] := X ^ n - C cV
-  have hf : algebraMap K L (f.eval a : V) = (algebraMap K L a) ^ n - x ^ n := by
-    simp [f, cV, hxc]
-  have hd : W.valuation (algebraMap K L (f.derivative.eval a : V)) = W.valuation (n : L) := by
-    simp [f, derivative_X_pow, ha1]
-  have herr : W.valuation (algebraMap K L (f.eval a : V)) < W.valuation (n : L) ^ 2 := by
-    rw [hf, W.valuation.map_sub_swap]
-    refine lt_of_le_of_lt ?_ ha
-    simpa only [one_pow, mul_one] using W.valuation.map_pow_sub_pow_le (c := 1) hx.le ha1.le n
-  obtain ⟨b, hb, hba⟩ := V.exists_isRoot_of_valuation_eval_lt_sq (f := f) (a := a)
-    ((lt_iff_lt_of_le_iff_le (hle _ _)).mp (by simpa [pow_two, hd] using herr))
-  have hba' := ((hle _ _).mpr hba)
-  simp only [map_mul, map_sub, hd] at hba'
-  have hclose : W.valuation (x - algebraMap K L b) < W.valuation (n : L) := by
-    rw [← sub_add_sub_cancel x (algebraMap K L a)]
-    refine (W.valuation.map_add _ _).trans_lt (max_lt (ha.trans_le hnsq) ?_)
-    rw [W.valuation.map_sub_swap]
-    exact lt_of_mul_lt_mul_right (hba'.trans_lt (by simpa [pow_two] using herr)) zero_le
-  have hb1 : W.valuation (algebraMap K L b) = 1 :=
-    (W.valuation.map_eq_of_sub_lt (by
-      rw [hx, W.valuation.map_sub_swap]
-      exact hclose.trans_le hn1)).trans hx
-  have hb0 := W.valuation.ne_zero_iff.mp (hb1.trans_ne one_ne_zero)
-  have hbpow : (algebraMap K L (b : K)) ^ n = x ^ n := by
-    rw [Polynomial.IsRoot.def] at hb
-    have h := congrArg (fun z : V ↦ algebraMap K L (z : K)) hb
-    simpa [f, cV, hxc, sub_eq_zero] using h
-  -- The ratio of the two roots is too close to one to be a nontrivial root of unity.
-  have hdiv : W.valuation (x / algebraMap K L b - 1) ≤ 0 := by
-    apply W.valuation.map_sub_one_le_of_map_pow_sub_one_le le_rfl
-    · simpa [div_sub_one hb0, map_div₀, hb1] using hclose
-    · rw [div_pow, ← hbpow, div_self (pow_ne_zero n hb0), sub_self, Valuation.map_zero, mul_zero]
-  exact ⟨b, (div_eq_one_iff_eq hb0).mp (sub_eq_zero.mp
-    (W.valuation.zero_iff.mp (nonpos_iff_eq_zero.mp hdiv)))⟩
-
 /-- In a same-p-rank extension of a henselian p-valued field, a radical whose value
 is attained in the base field already belongs to the base field. -/
 theorem exists_eq_algebraMap_of_pow_eq_of_valuation_eq [HenselianLocalRing V]
@@ -147,7 +94,7 @@ theorem exists_eq_algebraMap_of_pow_eq_of_valuation_eq [HenselianLocalRing V]
     rw [div_pow, hxc, map_div₀, map_pow]
   obtain ⟨y, hy⟩ := hV.exists_valuation_sub_lt_natCast_sq hW hVW hn
     ((W.valuation_le_one_iff _).mp hunit.le)
-  obtain ⟨b, hb⟩ := exists_eq_algebraMap_of_pow_eq_of_valuation_sub_lt hVW hpow hunit hy
+  obtain ⟨b, hb⟩ := V.exists_eq_algebraMap_of_pow_eq_of_valuation_sub_lt hVW hpow hunit hy
   exact ⟨b * a, by rw [map_mul, ← hb, div_mul_cancel₀ _ haL]⟩
 
 private noncomputable def radicalToValueQuotient {Γ : Type*} [LinearOrderedCommMonoidWithZero Γ]
