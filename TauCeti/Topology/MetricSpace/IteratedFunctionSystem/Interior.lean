@@ -66,19 +66,18 @@ section Metric
 
 variable {ι X : Type*} [MetricSpace X] {F : IFS ι X} {K : Set X}
 
-/-- If the maps of a system with finitely many maps are open and an attractor has nonempty interior,
-then the attractor is the closure of its interior. -/
-theorem IsAttractor.closure_interior_eq [Finite ι] (hK : F.IsAttractor K)
+/-- If the maps of a system are open and an attractor has nonempty interior, then the attractor is
+the closure of its interior. -/
+theorem IsAttractor.closure_interior_eq (hK : F.IsAttractor K)
     (hF : ∀ i, IsOpenMap (F i)) (h : (interior K).Nonempty) : closure (interior K) = K :=
   (closure_minimal interior_subset hK.isCompact.isClosed).antisymm <|
-    hK.subset_closure_of_mapsTo h fun i ↦ mapsTo_iff_image_subset.2 <|
-      interior_maximal ((image_mono interior_subset).trans (hK.image_subset i))
-        (hF i _ isOpen_interior)
+    hK.subset_closure_of_mapsTo h fun i ↦ (hF i).mapsTo_interior (hK.mapsTo i)
 
-/-- Finitely many images of a compact set `K` with empty interior, under words of ratio comparable
-to `ρ`, leave a ball of radius `δ * ρ` in every ball of radius `ε * ρ`, where `δ` depends only on
-`ε`, on the number of words and on the constant `c` in the comparison. -/
-private theorem IsSimilarity.exists_pos_forall_exists_ball_subset_ball_diff (hF : F.IsSimilarity)
+/-- For a system of surjective similarities, at most `N` images of a compact set `K` with empty
+interior, under words of ratio between `ρ * c` and `ρ`, leave a ball of radius `δ * ρ` in every ball
+of radius `ε * ρ`. Here `δ` depends only on `K`, `ε`, `N` and `c`, and not on `ρ`, on the words or
+on the centre of the ball. -/
+private theorem IsSimilarity.exists_pos_forall_exists_ball_subset_ball_sdiff (hF : F.IsSimilarity)
     (hsurj : ∀ i, Surjective (F i)) (hK : IsCompact K) (hK₀ : interior K = ∅) {c : ℝ≥0}
     (hc : 0 < c) {ε : ℝ} (hε : 0 < ε) (N : ℕ) :
     ∃ δ > 0, ∀ ρ : ℝ≥0, ∀ T : Finset (List ι), T.card ≤ N →
@@ -89,8 +88,8 @@ private theorem IsSimilarity.exists_pos_forall_exists_ball_subset_ball_diff (hF 
   | zero => exact ⟨ε, hε, fun ρ T hT _ x ↦ ⟨x, by simp [Finset.card_eq_zero.1 (Nat.le_zero.1 hT)]⟩⟩
   | succ N ih =>
     obtain ⟨δ, hδ, h⟩ := ih
-    obtain ⟨η, hη, hηK⟩ := hK.totallyBounded.exists_pos_forall_exists_ball_subset_ball_diff
-      (by rwa [IsNowhereDense, hK.isClosed.closure_eq]) hδ
+    obtain ⟨η, hη, hηK⟩ := hK.totallyBounded.exists_pos_forall_exists_ball_subset_ball_sdiff
+      (hK.isClosed.isNowhereDense_iff.2 hK₀) hδ
     refine ⟨min δ (η * c), by positivity, fun ρ T hT hw x ↦ ?_⟩
     obtain rfl | ⟨w, hwT⟩ := T.eq_empty_or_nonempty
     · obtain ⟨y, hy⟩ := h ρ ∅ (by simp) (by simp) x
@@ -129,18 +128,40 @@ variable {ι E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
 /-- The maps of a similarity system on a finite-dimensional real normed space are onto. -/
 protected theorem IsSimilarity.surjective (hF : F.IsSimilarity) (i : ι) : Surjective (F i) := by
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  have h : AntilipschitzWith (F.ratio i)⁻¹ (F i) := fun x y ↦ by
-    rw [hF.edist_image, ← mul_assoc, ← ENNReal.coe_mul, inv_mul_cancel₀ (F.ratio_ne_zero i),
-      ENNReal.coe_one, one_mul]
-  exact h.surjective_of_continuous (E := E) (F := E) (F.continuous i) rfl
+  let f : E →ᵈ E := Dilation.mkOfDistEq (F i) ⟨F.ratio i, F.ratio_ne_zero i, hF.dist_image i⟩
+  exact (Dilation.antilipschitzWith f).surjective_of_continuous (E := E) (F := E) (F.continuous i)
+    rfl
 
 /-- The maps of a similarity system on a finite-dimensional real normed space are open. -/
 protected theorem IsSimilarity.isOpenMap (hF : F.IsSimilarity) (i : ι) : IsOpenMap (F i) :=
   ((F.continuous i).isOpenEmbedding_of_injective (E := E) (F := E) (hF.injective i) rfl).isOpenMap
 
+variable [MeasurableSpace E] [BorelSpace E]
+
+/-- **Uniformly porous sets are null.** Let `μ` be an additive Haar measure on a finite-dimensional
+real normed space and let `δ > 0`. If around every point every small closed ball, of radius `r`,
+contains a ball of radius `δ * r` that misses `s`, then `μ s = 0`. -/
+private theorem measure_eq_zero_of_forall_exists_ball_subset_closedBall_sdiff (μ : Measure E)
+    [μ.IsAddHaarMeasure] {s : Set E} {δ : ℝ} (hδ : 0 < δ)
+    (h : ∀ x, ∀ᶠ r in 𝓝[>] 0, ∃ y, ball y (δ * r) ⊆ closedBall x r \ s) : μ s = 0 := by
+  -- `s` fills at most the fraction `1 - δ ^ n` of every small ball.
+  have hδn : 0 < ENNReal.ofReal (δ ^ finrank ℝ E) := ENNReal.ofReal_pos.2 (by positivity)
+  refine measure_eq_zero_of_forall_measure_inter_closedBall_le μ s
+    (ENNReal.sub_lt_self ENNReal.one_ne_top one_ne_zero hδn.ne') fun x ↦ ?_
+  filter_upwards [h x, self_mem_nhdsWithin] with r ⟨y, hy⟩ (hr : 0 < r)
+  have hball : μ (ball y (δ * r)) = ENNReal.ofReal (δ ^ finrank ℝ E) * μ (closedBall x r) := by
+    rw [Measure.addHaar_ball_mul_of_pos _ _ hδ, Measure.addHaar_closedBall _ _ hr.le,
+      Measure.addHaar_ball_of_pos _ _ hr]
+  rw [ENNReal.sub_mul fun _ _ ↦ measure_closedBall_lt_top.ne, one_mul, ← hball]
+  refine ENNReal.le_sub_of_add_le_right measure_ball_lt_top.ne ?_
+  have hdisj : Disjoint (s ∩ closedBall x r) (ball y (δ * r)) :=
+    disjoint_left.2 fun z hz hzy ↦ (hy hzy).2 hz.1
+  rw [← measure_union hdisj measurableSet_ball]
+  exact measure_mono (union_subset inter_subset_right (hy.trans sdiff_subset))
+
 namespace IsAttractor
 
-variable [Fintype ι] [MeasurableSpace E] [BorelSpace E]
+variable [Fintype ι]
 
 /-- If the similarity dimension is the dimension of the space, the volumes of the images of the
 attractor under any finite set of stopping words at a common scale add up to at most the volume of
@@ -164,7 +185,7 @@ private theorem sum_hausdorffMeasure_wordMap_image_le (hK : F.IsAttractor K) (hF
 /-- If an attractor of positive volume of a similarity system whose similarity dimension is the
 dimension of the space had empty interior, then every ball of radius `ρ < 1` would contain a ball of
 radius `δ * ρ` that misses the attractor, for some `δ > 0` independent of `ρ`. -/
-private theorem exists_pos_forall_exists_ball_subset_ball_diff (hK : F.IsAttractor K)
+private theorem exists_pos_forall_exists_ball_subset_ball_sdiff (hK : F.IsAttractor K)
     (hF : F.IsSimilarity) (hs : ∑ i, F.ratio i ^ (finrank ℝ E : ℝ) = 1)
     (hpos : 0 < μH[finrank ℝ E] K) (hK₀ : interior K = ∅) :
     ∃ δ > 0, ∀ ρ : ℝ≥0, 0 < ρ → ρ < 1 → ∀ x, ∃ y, ball y (δ * ρ) ⊆ ball x ρ \ K := by
@@ -172,7 +193,7 @@ private theorem exists_pos_forall_exists_ball_subset_ball_diff (hK : F.IsAttract
   have : Nonempty ι := hK.nonempty_index
   obtain ⟨N, hN⟩ :=
     hF.exists_card_le_of_sum_hausdorffMeasure_le hK.isCompact.isBounded hpos.ne'
-  obtain ⟨δ, hδ, h⟩ := hF.exists_pos_forall_exists_ball_subset_ball_diff hF.surjective hK.isCompact
+  obtain ⟨δ, hδ, h⟩ := hF.exists_pos_forall_exists_ball_subset_ball_sdiff hF.surjective hK.isCompact
     hK₀ F.iInf_ratio_pos one_pos N
   refine ⟨δ, hδ, fun ρ hρ₀ hρ₁ x ↦ ?_⟩
   -- The stopping words whose image of `K` meets the ball.
@@ -201,26 +222,13 @@ theorem interior_nonempty_iff_hausdorffMeasure_pos (hK : F.IsAttractor K) (hF : 
     (interior K).Nonempty ↔ 0 < μH[finrank ℝ E] K := by
   refine ⟨Measure.measure_pos_of_nonempty_interior _, fun hpos ↦ ?_⟩
   by_contra hK₀
-  obtain ⟨δ, hδ, h⟩ := hK.exists_pos_forall_exists_ball_subset_ball_diff hF hs hpos
+  obtain ⟨δ, hδ, h⟩ := hK.exists_pos_forall_exists_ball_subset_ball_sdiff hF hs hpos
     (not_nonempty_iff_eq_empty.1 hK₀)
-  -- `K` fills at most the fraction `1 - δ ^ n` of every small ball, so it is null.
-  have hδn : 0 < ENNReal.ofReal (δ ^ finrank ℝ E) := ENNReal.ofReal_pos.2 (by positivity)
-  refine hpos.ne' (measure_eq_zero_of_forall_measure_inter_closedBall_le _ K
-    (ENNReal.sub_lt_self ENNReal.one_ne_top one_ne_zero hδn.ne') fun x ↦ ?_)
+  refine hpos.ne' (measure_eq_zero_of_forall_exists_ball_subset_closedBall_sdiff _ hδ fun x ↦ ?_)
   filter_upwards [Ioo_mem_nhdsGT one_pos] with r ⟨hr₀, hr₁⟩
   lift r to ℝ≥0 using hr₀.le
   obtain ⟨y, hy⟩ := h r (by exact_mod_cast hr₀) (by exact_mod_cast hr₁) x
-  have hball : μH[finrank ℝ E] (ball y (δ * r)) =
-      ENNReal.ofReal (δ ^ finrank ℝ E) * μH[finrank ℝ E] (closedBall x r) := by
-    rw [Measure.addHaar_ball_mul_of_pos _ _ hδ, Measure.addHaar_closedBall _ _ hr₀.le,
-      Measure.addHaar_ball_of_pos _ _ hr₀]
-  rw [ENNReal.sub_mul fun _ _ ↦ measure_closedBall_lt_top.ne, one_mul, ← hball]
-  refine ENNReal.le_sub_of_add_le_right measure_ball_lt_top.ne ?_
-  have hdisj : Disjoint (K ∩ closedBall x r) (ball y (δ * r)) :=
-    disjoint_left.2 fun z hz hzy ↦ (hy hzy).2 hz.1
-  rw [← measure_union hdisj measurableSet_ball]
-  exact measure_mono (union_subset inter_subset_right
-    ((hy.trans sdiff_subset).trans ball_subset_closedBall))
+  exact ⟨y, hy.trans (sdiff_subset_sdiff_left ball_subset_closedBall)⟩
 
 /-- **Self-similar sets of positive volume.** For a similarity system with finitely many maps on a
 real normed space `E` of finite dimension `n`, with `∑ i, F.ratio i ^ n = 1`, an attractor of
