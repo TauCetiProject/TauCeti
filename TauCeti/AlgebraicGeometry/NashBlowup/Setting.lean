@@ -27,10 +27,10 @@ dimension.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.locallyOfFiniteType_nashBlowup`,
-  `TauCeti.AlgebraicGeometry.quasiCompact_nashBlowup` and
-  `TauCeti.AlgebraicGeometry.isSeparated_nashBlowup`: finiteness and separatedness pass to the Nash
-  blowup.
+* `TauCeti.AlgebraicGeometry.quasiCompact_nashBlowup` and
+  `TauCeti.AlgebraicGeometry.isSeparated_nashBlowup`: quasi-compactness and separatedness over the
+  base pass to the Nash blowup. That it is locally of finite type is
+  `TauCeti.AlgebraicGeometry.locallyOfFiniteType_nashBlowup`.
 * `TauCeti.AlgebraicGeometry.isReduced_nashBlowup`: the Nash blowup of a reduced scheme is reduced.
 * `TauCeti.AlgebraicGeometry.dense_smoothLocusOfDim_nashBlowup`: the smooth locus of dimension `d`
   of the Nash blowup in dimension `d` is dense.
@@ -58,12 +58,6 @@ section Ring
 variable (R : Type u) [CommRing R] (X : Scheme.{u}) [X.Over (Spec (.of R))]
   [LocallyOfFinitePresentation (X ↘ Spec (.of R))] (d : ℕ)
 
-/-- The Nash blowup is locally of finite type over the base, being proper over `X`. -/
-instance locallyOfFiniteType_nashBlowup :
-    LocallyOfFiniteType (nashBlowup R X d ↘ Spec (.of R)) := by
-  rw [← HomIsOver.comp_over (f := nashBlowupHom R X d) (S := Spec (.of R))]
-  infer_instance
-
 /-- The Nash blowup of a scheme quasi-compact over the base is quasi-compact over the base. -/
 instance quasiCompact_nashBlowup [QuasiCompact (X ↘ Spec (.of R))] :
     QuasiCompact (nashBlowup R X d ↘ Spec (.of R)) := by
@@ -84,42 +78,12 @@ instance isReduced_nashBlowup [IsReduced X] : IsReduced (nashBlowup R X d) :=
 
 variable [IsNoetherianRing R]
 
-/-- The smooth locus of dimension `d` of `X` maps dominantly to the Nash blowup, which is its
-closure. The base ring need not be reduced. -/
-instance isDominant_toNashModification_smoothLocusOfDim :
-    IsDominant (Scheme.Modules.toNashModification (X.relativeDifferentials R) d
-      (smoothLocusOfDim R X d) (isFiniteLocallyFree_pullback_relativeDifferentials R _)
-      (rank_mk_pullback_relativeDifferentials_smoothLocusOfDim R X d _)) :=
-  have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of R))
-  inferInstance
-
-variable {R X d} in
-/-- If the smooth locus of dimension `d` is dense in `X`, the Nash blowup in dimension `d` is a
-modification of `X`. -/
-theorem isModification_nashBlowupHom_of_dense (h : Dense (smoothLocusOfDim R X d : Set X)) :
-    IsModification (nashBlowupHom R X d) :=
-  Scheme.Modules.isModification_nashModificationToBase _ _ _ _ _ h
-
-/-- The Nash blowup in dimension `d` is smooth of relative dimension `d` over the smooth locus of
-dimension `d` of `X`, to which it is isomorphic there. -/
-theorem preimage_smoothLocusOfDim_le_nashBlowup :
-    nashBlowupHom R X d ⁻¹ᵁ smoothLocusOfDim R X d ≤
-      smoothLocusOfDim R (nashBlowup R X d) d := by
-  let V := smoothLocusOfDim R X d
-  have h : (nashBlowupHom R X d ∣_ V) ≫ (V.toScheme ↘ Spec (.of R)) =
-      (nashBlowupHom R X d ⁻¹ᵁ V).toScheme ↘ Spec (.of R) := by
-    rw [← Scheme.Opens.ι_comp_over, ← Scheme.Opens.ι_comp_over, morphismRestrict_ι_assoc,
-      HomIsOver.comp_over]
-  rw [← smoothOfRelativeDimension_iff_le_smoothLocusOfDim, ← h,
-    MorphismProperty.cancel_left_of_respectsIso (@SmoothOfRelativeDimension d)]
-  infer_instance
-
 /-- **The Nash blowup in dimension `d` has dense smooth locus of dimension `d`.** Nothing is assumed
 on the smooth locus of `X`: if it has no point of dimension `d`, then the Nash blowup is empty. -/
 theorem dense_smoothLocusOfDim_nashBlowup :
     Dense (smoothLocusOfDim R (nashBlowup R X d) d : Set (nashBlowup R X d)) :=
   (Scheme.Modules.dense_preimage_nashModificationToBase _ _ _ _ _).mono
-    (preimage_smoothLocusOfDim_le_nashBlowup R X d)
+    (preimage_smoothLocusOfDim_le_smoothLocusOfDim_nashBlowup R X d)
 
 /-- **The Nash blowup in dimension `d` of a smooth scheme is smooth of relative dimension `d`.** The
 scheme may have components of other dimensions, which the Nash blowup discards. -/
@@ -130,7 +94,8 @@ theorem smoothOfRelativeDimension_nashBlowup [Smooth (X ↘ Spec (.of R))] :
     ((isClosed_smoothLocusOfDim R X d).preimage (nashBlowupHom R X d).continuous).closure_eq.symm
       |>.trans (Scheme.Modules.dense_preimage_nashModificationToBase _ _ _ _ _).closure_eq
   exact smoothLocusOfDim_eq_top_iff.mp <| top_le_iff.mp <|
-    (SetLike.coe_injective h).ge.trans (preimage_smoothLocusOfDim_le_nashBlowup R X d)
+    (SetLike.coe_injective h).ge.trans
+      (preimage_smoothLocusOfDim_le_smoothLocusOfDim_nashBlowup R X d)
 
 end Ring
 

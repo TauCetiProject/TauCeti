@@ -70,10 +70,8 @@ theorem isPureDimensional_opens_iff_of_dense {k : Type u} [Field k] {X : Scheme.
       (hne : (Z ∩ V).Nonempty) : topologicalKrullDim ↥(Z ∩ V) = topologicalKrullDim Z :=
     topologicalKrullDim_inter_eq_of_locallyOfFiniteType g hZ.1
       (isClosed_of_mem_irreducibleComponents Z hZ) hV hne
-  refine ⟨fun h ↦ isPureDimensional_iff.mpr fun Z hZ ↦
-    h.topologicalKrullDim_eq_of_isOpenEmbedding hdim U.ι.isOpenEmbedding hZ ?_,
-    fun h ↦ h.of_isOpenEmbedding hdim U.ι.isOpenEmbedding⟩
-  -- The dense open `U` meets every irreducible component `Z`.
+  refine isPureDimensional_iff_of_isOpenEmbedding hdim U.ι.isOpenEmbedding fun Z hZ ↦ ?_
+  -- As `X` is locally Noetherian, the dense open `U` meets every irreducible component `Z`.
   rw [Scheme.Opens.range_ι, Set.inter_comm, ← closure_nonempty_iff,
     U.closure_inter_eq_of_dense hU hZ]
   exact hZ.1.nonempty

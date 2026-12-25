@@ -43,14 +43,24 @@ relative dimension `e ≠ d` all iterates after `X` itself are empty.
 * `TauCeti.AlgebraicGeometry.isPureDimensional_nashIterate` and
   `TauCeti.AlgebraicGeometry.dense_smoothLocus_nashIterate`: over a field, the iterates of a scheme
   pure of dimension `d` with dense smooth locus have the same properties.
-* `TauCeti.AlgebraicGeometry.isModification_nashIterateHom`: the iterates are modifications of `X`.
+* `TauCeti.AlgebraicGeometry.isModification_nashIterateHom`: the iterates are modifications of `X`
+  when `X_sm^{(d)}` is dense.
 * `TauCeti.AlgebraicGeometry.isIso_nashIterateHom`: if `X` is smooth of relative dimension `d`, its
   iterates are all isomorphic to `X`.
 * `TauCeti.AlgebraicGeometry.isEmpty_nashIterate`: in any other dimension they are empty.
 * `TauCeti.AlgebraicGeometry.isIso_nashIterateHom_nashIterate`: once an iterate is smooth, the
-  iteration is stationary.
+  iteration is stationary, when `X_sm^{(d)}` is dense.
 * `TauCeti.AlgebraicGeometry.nashIterationResolves_nashIterate_iff`: the iteration resolves `X` if
   and only if it resolves any given iterate of `X`.
+
+## Implementation notes
+
+`X⁽ⁱ⁺¹⁾` is the Nash blowup of `X⁽ⁱ⁾` by definition (`nashIterate_succ` is `rfl`), and its structure
+morphism to `Spec R` is by definition that of the Nash blowup. The structure morphism is an instance
+depending on the scheme, so one cannot rewrite with `nashIterate_succ`. Instead the inductive steps
+below apply a statement on `nashBlowup R (nashIterate R X d i) d` directly to
+`nashIterate R X d (i + 1)`. Inductions on the maps to `X` rewrite with `nashIterateHom_zero` and
+`nashIterateHom_succ`.
 
 ## References
 
@@ -68,9 +78,9 @@ universe u
 
 noncomputable section
 
-section Noetherian
+section Category
 
-variable (R : Type u) [CommRing R] [IsNoetherianRing R]
+variable (R : Type u) [CommRing R]
 
 /-- The category of schemes locally of finite type over `Spec R`, on which the Nash blowup is
 iterated. Its morphisms are all the morphisms over `Spec R`. -/
@@ -82,6 +92,12 @@ schemes. -/
 abbrev LocallyOfFiniteTypeOver.of (X : Scheme.{u}) [X.Over (Spec (.of R))]
     [h : LocallyOfFiniteType (X ↘ Spec (.of R))] : LocallyOfFiniteTypeOver R :=
   ⟨.mk (X ↘ Spec (.of R)), h⟩
+
+end Category
+
+section Noetherian
+
+variable (R : Type u) [CommRing R] [IsNoetherianRing R]
 
 variable {R} in
 /-- The Nash blowup in dimension `d` as an operation on schemes locally of finite type over
@@ -95,7 +111,6 @@ def nashBlowupOver (d : ℕ) (Y : LocallyOfFiniteTypeOver R) : LocallyOfFiniteTy
 variable {R} in
 /-- The projection of the Nash blowup, as a morphism of schemes locally of finite type over
 `Spec R`. -/
-@[expose]
 def nashBlowupOverHom (d : ℕ) (Y : LocallyOfFiniteTypeOver R) : nashBlowupOver d Y ⟶ Y :=
   letI : Y.obj.left.Over (Spec (.of R)) := ⟨Y.obj.hom⟩
   haveI : LocallyOfFiniteType (Y.obj.left ↘ Spec (.of R)) := Y.property
@@ -120,7 +135,6 @@ instance locallyOfFiniteType_nashIterate (i : ℕ) :
   (iterateObj (nashBlowupOver d) (.of R X) i).property
 
 /-- The composite map `X⁽ⁱ⁾ ⟶ X⁽ⁱ⁻¹⁾ ⟶ ⋯ ⟶ X` from the `i`-th Nash iterate to `X`. -/
-@[expose]
 def nashIterateHom (i : ℕ) : nashIterate R X d i ⟶ X :=
   (iterateHom (nashBlowupOverHom d) (.of R X) i).hom.left
 
@@ -139,14 +153,15 @@ theorem nashIterate_succ (i : ℕ) :
 
 @[simp]
 theorem nashIterateHom_zero : nashIterateHom R X d 0 = 𝟙 X :=
-  rfl
+  congrArg (·.hom.left) (iterateHom_zero (nashBlowupOverHom d) (.of R X))
 
 /-- The map from the `(i + 1)`-th Nash iterate to `X` is the projection of the Nash blowup of the
 `i`-th iterate followed by the map from the `i`-th iterate. -/
+@[simp]
 theorem nashIterateHom_succ (i : ℕ) :
     nashIterateHom R X d (i + 1) =
       nashBlowupHom R (nashIterate R X d i) d ≫ nashIterateHom R X d i :=
-  rfl
+  congrArg (·.hom.left) (iterateHom_succ (nashBlowupOverHom d) (.of R X) i)
 
 /-- The `j`-th Nash iterate of the `i`-th Nash iterate of `X` is the `(i + j)`-th Nash iterate
 of `X`. -/
@@ -172,8 +187,11 @@ instance isOver_nashIterateAddIso_hom (i j : ℕ) :
 /-- The map from a Nash iterate to `X` is proper. -/
 instance isProper_nashIterateHom (i : ℕ) : IsProper (nashIterateHom R X d i) := by
   induction i with
-  | zero => exact inferInstanceAs (IsProper (𝟙 X))
+  | zero =>
+    rw [nashIterateHom_zero]
+    exact inferInstanceAs (IsProper (𝟙 X))
   | succ i ih =>
+    rw [nashIterateHom_succ]
     exact inferInstanceAs
       (IsProper (nashBlowupHom R (nashIterate R X d i) d ≫ nashIterateHom R X d i))
 
@@ -194,11 +212,14 @@ Nash iterate of `X` in dimension `d` maps isomorphically to `X`. -/
 instance isIso_nashIterateHom [SmoothOfRelativeDimension d (X ↘ Spec (.of R))] (i : ℕ) :
     IsIso (nashIterateHom R X d i) := by
   induction i with
-  | zero => exact inferInstanceAs (IsIso (𝟙 X))
+  | zero =>
+    rw [nashIterateHom_zero]
+    exact inferInstanceAs (IsIso (𝟙 X))
   | succ i ih =>
     have : SmoothOfRelativeDimension d (nashIterate R X d i ↘ Spec (.of R)) := by
       rwa [← HomIsOver.comp_over (f := nashIterateHom R X d i) (S := Spec (.of R)),
         MorphismProperty.cancel_left_of_respectsIso (@SmoothOfRelativeDimension d)]
+    rw [nashIterateHom_succ]
     exact inferInstanceAs
       (IsIso (nashBlowupHom R (nashIterate R X d i) d ≫ nashIterateHom R X d i))
 
@@ -254,6 +275,14 @@ theorem nashIterationResolves_nashIterate_iff (i : ℕ) :
   refine ⟨fun ⟨j, hj⟩ ↦ ⟨i + j, (key j).mp hj⟩, fun ⟨j, _⟩ ↦ ⟨j, (key j).mpr ?_⟩⟩
   exact smooth_nashIterate_of_le R X d (Nat.le_add_left j i)
 
+/-- The Nash iteration resolves `X` exactly when some iterate is smooth of relative dimension `d`:
+if an iterate is smooth, the next one is smooth of relative dimension `d`. -/
+theorem nashIterationResolves_iff_exists_smoothOfRelativeDimension :
+    NashIterationResolves R X d ↔
+      ∃ i, SmoothOfRelativeDimension d (nashIterate R X d i ↘ Spec (.of R)) :=
+  ⟨fun ⟨i, _⟩ ↦ ⟨i + 1, smoothOfRelativeDimension_nashBlowup R (nashIterate R X d i) d⟩,
+    fun ⟨i, _⟩ ↦ ⟨i, SmoothOfRelativeDimension.smooth d _⟩⟩
+
 section Dense
 
 variable {R X d} (h : Dense (smoothLocusOfDim R X d : Set X))
@@ -271,9 +300,12 @@ theorem dense_smoothLocusOfDim_nashIterate (i : ℕ) :
 dense. -/
 theorem isModification_nashIterateHom (i : ℕ) : IsModification (nashIterateHom R X d i) := by
   induction i with
-  | zero => exact inferInstanceAs (IsModification (𝟙 X))
+  | zero =>
+    rw [nashIterateHom_zero]
+    exact inferInstanceAs (IsModification (𝟙 X))
   | succ i ih =>
-    have := isModification_nashBlowupHom_of_dense (dense_smoothLocusOfDim_nashIterate h i)
+    have := isModification_nashBlowupHom (dense_smoothLocusOfDim_nashIterate h i)
+    rw [nashIterateHom_succ]
     exact inferInstanceAs
       (IsModification (nashBlowupHom R (nashIterate R X d i) d ≫ nashIterateHom R X d i))
 
@@ -284,14 +316,16 @@ theorem smoothOfRelativeDimension_nashIterate (i : ℕ)
     SmoothOfRelativeDimension d (nashIterate R X d i ↘ Spec (.of R)) :=
   smoothOfRelativeDimension_of_dense_smoothLocusOfDim (dense_smoothLocusOfDim_nashIterate h i)
 
-/-- **The Nash iteration is stationary once it reaches a smooth scheme.** If the `i`-th iterate is
-smooth, its own iterates all map isomorphically to it. -/
+/-- **The Nash iteration is stationary once it reaches a smooth scheme.** If the smooth
+locus of dimension `d` of `X` is dense and the `i`-th iterate is smooth, the iterates of the `i`-th
+iterate all map isomorphically to it. -/
 theorem isIso_nashIterateHom_nashIterate (i : ℕ) [Smooth (nashIterate R X d i ↘ Spec (.of R))]
     (j : ℕ) : IsIso (nashIterateHom R (nashIterate R X d i) d j) :=
   have := smoothOfRelativeDimension_nashIterate h i
   inferInstance
 
-/-- If the `i`-th Nash iterate is smooth, every later iterate is isomorphic to it over `X`. -/
+/-- If the smooth locus of dimension `d` of `X` is dense and the `i`-th Nash iterate is smooth,
+every later iterate is isomorphic to it over `X`. -/
 theorem exists_iso_nashIterate_of_smooth {i j : ℕ} (hij : i ≤ j)
     [Smooth (nashIterate R X d i ↘ Spec (.of R))] :
     ∃ e : nashIterate R X d j ≅ nashIterate R X d i,
@@ -301,14 +335,6 @@ theorem exists_iso_nashIterate_of_smooth {i j : ℕ} (hij : i ≤ j)
   refine ⟨(nashIterateAddIso R X d i j).symm ≪≫ asIso (nashIterateHom R _ d j), ?_⟩
   rw [Iso.trans_hom, Iso.symm_hom, asIso_hom, Category.assoc, Iso.inv_comp_eq,
     nashIterateAddIso_hom_nashIterateHom]
-
-/-- The Nash iteration resolves `X` exactly when some iterate is smooth of relative dimension `d`,
-for `X` with dense smooth locus of dimension `d`. -/
-theorem nashIterationResolves_iff_exists_smoothOfRelativeDimension :
-    NashIterationResolves R X d ↔
-      ∃ i, SmoothOfRelativeDimension d (nashIterate R X d i ↘ Spec (.of R)) :=
-  ⟨fun ⟨i, _⟩ ↦ ⟨i, smoothOfRelativeDimension_nashIterate h i⟩,
-    fun ⟨i, _⟩ ↦ ⟨i, SmoothOfRelativeDimension.smooth d _⟩⟩
 
 end Dense
 

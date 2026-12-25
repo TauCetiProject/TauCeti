@@ -87,19 +87,18 @@ variable {F} (ε : ∀ X, F X ⟶ X)
 
 /-- The composite map `X⁽ⁱ⁾ ⟶ X⁽ⁱ⁻¹⁾ ⟶ ⋯ ⟶ X` from the `i`-th iterate of `X` to `X`, for a
 construction `F` on objects with maps `ε X : F X ⟶ X`. -/
-@[expose]
 def iterateHom (X : C) : ∀ i, iterateObj F X i ⟶ X
   | 0 => 𝟙 X
   | i + 1 => ε (iterateObj F X i) ≫ iterateHom X i
 
 @[simp]
 theorem iterateHom_zero (X : C) : iterateHom ε X 0 = 𝟙 X :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem iterateHom_succ (X : C) (i : ℕ) :
     iterateHom ε X (i + 1) = ε (iterateObj F X i) ≫ iterateHom ε X i :=
-  rfl
+  (rfl)
 
 /-- The identification of the `j`-th iterate of `X⁽ⁱ⁾` with `X⁽ⁱ⁺ʲ⁾` is compatible with the maps to
 `X`. -/
