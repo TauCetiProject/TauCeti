@@ -38,17 +38,20 @@ open ContCohomology
 universe u
 
 /-- Let `y` be a class of `H²(Gal(Kˢ/K), μₙ)` whose image in `H²(G_K, μₙ)` restricts to zero
-over an extension `L` of `K`. Then `L` splits the Brauer class of `y`. -/
+over an extension `L` of `K`. Then `L` splits the Brauer class of `y`. The restriction is that of
+`μₙ` as a representation over any ring `R` of scalars. -/
 theorem brBaseChange_h2MuToBr_eq_zero_of_resMap_eq_zero {K L : Type u} [Field K] [Field L]
-    [Algebra K L] {n : ℕ} {y : H2 (AbsoluteGaloisGroup K) (KummerCoeff K n)}
+    [Algebra K L] {n : ℕ} {R : Type*} [Ring R] [TopologicalSpace R] [Module R (KummerCoeff K n)]
+    [SMulCommClass (AbsoluteGaloisGroup K) R (KummerCoeff K n)] [ContinuousSMul R (KummerCoeff K n)]
+    {y : H2 (AbsoluteGaloisGroup K) (KummerCoeff K n)}
     (hy : (_root_.ContinuousCohomology.resMap (Field.absoluteGaloisGroup.map (algebraMap K L))
-      (𝟙 _) 2).hom (galRepOfModuleH2Equiv ℤ K (KummerCoeff K n) y) = 0) :
+      (𝟙 _) 2).hom (galRepOfModuleH2Equiv R K (KummerCoeff K n) y) = 0) :
     brBaseChange K L (h2MuToBr n K (galRepOfModuleH2Equiv (ZMod n) K (KummerCoeff K n) y)) = 0 := by
   obtain ⟨τ, hτ⟩ := exists_absoluteGaloisGroupMap_eq_map K L
   have hlocal : explicitMap2 (AbsoluteGaloisGroup K) (KummerCoeff K n) (AbsoluteGaloisGroup L)
       (KummerCoeff L n) (absoluteGaloisGroupMap τ) (kummerCoeffBaseChange n τ)
       continuous_of_discreteTopology (kummerCoeffBaseChange_smul n τ) y = 0 :=
-    explicitMap2_eq_zero_of_resMap_eq_zero ℤ hτ (kummerCoeffBaseChange n τ)
+    explicitMap2_eq_zero_of_resMap_eq_zero R hτ (kummerCoeffBaseChange n τ)
       (kummerCoeffBaseChange_smul n τ) hy
   rw [brBaseChange_h2MuToBr_galRepOfModuleH2Equiv n τ, hlocal, map_zero, map_zero]
 

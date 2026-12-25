@@ -8,6 +8,9 @@ module
 public import Mathlib.NumberTheory.LSeries.Dirichlet
 public import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 public import TauCeti.Analysis.Meromorphic.Divisor
+public import Mathlib.Analysis.Calculus.LogDeriv
+import TauCeti.Analysis.Calculus.LogDeriv
+import TauCeti.Analysis.Complex.VerticalStrip.Line.Basic
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 -- `re_mem_Ioo_of_riemannZeta_eq_zero` confines the zeros of `Λ` to the open critical strip.
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
@@ -34,6 +37,9 @@ from `0` and `1`, and has a simple pole, of order exactly `-1`, at each of `0` a
   `0 < re s < 1`.
 * `TauCeti.completedRiemannZeta_ne_zero_of_one_le_re`: `Λ` does not vanish on `1 ≤ re s`,
   including its totalized value at `s = 1`.
+* `TauCeti.analyticAt_logDeriv_completedRiemannZeta_of_one_le_re`,
+  `TauCeti.continuous_logDeriv_completedRiemannZeta_add_mul_I`: hence `Λ'/Λ` is analytic on
+  `1 ≤ re s` away from `s = 1`, and continuous along every vertical line `re s = σ > 1`.
 * `TauCeti.completedRiemannZeta_two`: the value `Λ(2) = π / 6`.
 -/
 
@@ -93,6 +99,23 @@ theorem completedRiemannZeta_ne_zero_of_one_le_re {s : ℂ} (hs : 1 ≤ s.re) :
   intro h
   apply riemannZeta_ne_zero_of_one_le_re hs
   rw [riemannZeta_def_of_ne_zero hs0, h, zero_div]
+
+/-- On the closed half-plane `1 ≤ re s`, away from the pole `s = 1`, the logarithmic derivative
+of the completed Riemann zeta function is analytic. -/
+theorem analyticAt_logDeriv_completedRiemannZeta_of_one_le_re {s : ℂ} (hs : 1 ≤ s.re)
+    (h₁ : s ≠ 1) : AnalyticAt ℂ (logDeriv completedRiemannZeta) s := by
+  have h₀ : s ≠ 0 := fun h ↦ by norm_num [h] at hs
+  exact (analyticAt_completedRiemannZeta h₀ h₁).logDeriv
+    (completedRiemannZeta_ne_zero_of_one_le_re hs)
+
+/-- Along a vertical line `re s = σ` with `σ > 1`, the logarithmic derivative of the completed
+Riemann zeta function is continuous. -/
+theorem continuous_logDeriv_completedRiemannZeta_add_mul_I {σ : ℝ} (hσ : 1 < σ) :
+    Continuous fun y : ℝ ↦ logDeriv completedRiemannZeta (σ + y * I) := by
+  refine Complex.continuous_comp_ofReal_add_mul_I fun y ↦ ?_
+  have hs : 1 < ((σ : ℂ) + y * I).re := by simpa using hσ
+  exact (analyticAt_logDeriv_completedRiemannZeta_of_one_le_re hs.le
+    fun h ↦ by simp [h] at hs).continuousAt
 
 /-- The completed Riemann zeta function does not vanish at the trivial zeros of `riemannZeta`. -/
 theorem completedRiemannZeta_neg_two_mul_nat_add_one_ne_zero (n : ℕ) :

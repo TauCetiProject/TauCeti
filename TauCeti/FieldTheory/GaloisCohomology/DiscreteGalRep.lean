@@ -31,7 +31,6 @@ ring `R`:
   `galRepOfModuleEquiv_smul`, and `galRepOfModuleH0Equiv` / `H1Equiv` / `H2Equiv`.
 * `TauCeti.galRepOfModuleMap`: the morphism of an equivariant `R`-linear map, with
   `galRepOfModuleH1Equiv_explicitCoeff1` its effect on degree-one cohomology.
-* `TauCeti.galRepOfModuleIso`: the isomorphism of an equivariant `R`-linear equivalence.
 -/
 
 public noncomputable section
@@ -140,34 +139,6 @@ theorem galRepOfModuleMap_comp_galRepOfModuleMap (f : M →ₗ[R] N)
     (hf' : ∀ (g : AbsoluteGaloisGroup F) (x : N), f' (g • x) = g • f' x) :
     galRepOfModuleMap f hf ≫ galRepOfModuleMap f' hf' =
       galRepOfModuleMap (f'.comp f) (fun g x ↦ by simp only [LinearMap.comp_apply, hf, hf']) :=
-  (rfl)
-
-/-- The isomorphism of representations of `Field.absoluteGaloisGroup F` given by an
-`AbsoluteGaloisGroup F`-equivariant `R`-linear equivalence of discrete modules. -/
-def galRepOfModuleIso (e : M ≃ₗ[R] N)
-    (he : ∀ (g : AbsoluteGaloisGroup F) (x : M), e (g • x) = g • e x) :
-    galRepOfModule R F M ≅ galRepOfModule R F N where
-  hom := galRepOfModuleMap (e : M →ₗ[R] N) he
-  inv := galRepOfModuleMap (e.symm : N →ₗ[R] M) fun g x ↦ by
-    simp [e.symm_apply_eq, he]
-  hom_inv_id := by
-    rw [galRepOfModuleMap_comp_galRepOfModuleMap]
-    simp only [LinearEquiv.symm_comp, galRepOfModuleMap_id]
-  inv_hom_id := by
-    rw [galRepOfModuleMap_comp_galRepOfModuleMap]
-    simp only [LinearEquiv.comp_symm, galRepOfModuleMap_id]
-
-@[simp]
-theorem galRepOfModuleIso_hom (e : M ≃ₗ[R] N)
-    (he : ∀ (g : AbsoluteGaloisGroup F) (x : M), e (g • x) = g • e x) :
-    (galRepOfModuleIso e he).hom = galRepOfModuleMap (e : M →ₗ[R] N) he :=
-  (rfl)
-
-@[simp]
-theorem galRepOfModuleIso_inv (e : M ≃ₗ[R] N)
-    (he : ∀ (g : AbsoluteGaloisGroup F) (x : M), e (g • x) = g • e x) :
-    (galRepOfModuleIso e he).inv =
-      galRepOfModuleMap (e.symm : N →ₗ[R] M) (fun g x ↦ by simp [e.symm_apply_eq, he]) :=
   (rfl)
 
 end Map

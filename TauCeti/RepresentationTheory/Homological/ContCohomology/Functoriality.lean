@@ -759,6 +759,22 @@ theorem resMap_hom_eq_zero {k : Type w} {G H : Type u} [Ring k] [TopologicalSpac
   rw [_root_.ContinuousCohomology.resMap_eq_comp, TopModuleCat.hom_comp,
     ContinuousLinearMap.comp_apply, hz, map_zero]
 
+/-- **A morphism of coefficients preserves the classes that restrict to zero** along a group
+homomorphism `φ : H → G`: if `z ∈ Hⁿ(G, X)` restricts to zero in `Hⁿ(H, X)`, then its image under
+`a : X ⟶ X'` restricts to zero in `Hⁿ(H, X')`. -/
+theorem resMap_id_coeffMap_eq_zero {k : Type w} {G H : Type u} [Ring k] [TopologicalSpace k]
+    [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup H] (φ : H →ₜ* G) {X X' : TopRep k G} (a : X ⟶ X') (n : ℕ)
+    {z : continuousCohomology n X}
+    (hz : (_root_.ContinuousCohomology.resMap φ (𝟙 _) n).hom z = 0) :
+    (_root_.ContinuousCohomology.resMap φ (𝟙 _) n).hom
+      (((continuousCohomologyFunctor k G n).map a).hom z) = 0 := by
+  have h := congr(($(map_comp_coeffMap φ (𝟙 _) (𝟙 _) a ((TopRep.resFunctor (φ : H →* G)).map a)
+    ((Category.comp_id _).trans (Category.id_comp _).symm) n)).hom z)
+  rw [TopModuleCat.hom_comp, TopModuleCat.hom_comp, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, hz, map_zero] at h
+  exact h.symm
+
 end ResMapZero
 
 end ContinuousCohomology
