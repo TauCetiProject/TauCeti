@@ -12,6 +12,7 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Order.Interval.Set.Prod
 public import TauCeti.Order.LeftStep
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import TauCeti.Algebra.Notation.Indicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Topology.Order.LeftStep
@@ -250,13 +251,9 @@ initial time preserves strong predictability. -/
 theorem MeasureTheory.IsStronglyPredictable.indicator_of_bot [TopologicalSpace E] [Zero E]
     {H : ι → Ω → E} (hH : IsStronglyPredictable ℱ H) {A : Set Ω}
     (hA : MeasurableSet[ℱ ⊥] A) : IsStronglyPredictable ℱ (fun t ↦ A.indicator (H t)) := by
-  have he : Function.uncurry (fun t ↦ A.indicator (H t)) =
-      (univ ×ˢ A).indicator (Function.uncurry H) := by
-    ext ⟨t, ω⟩
-    by_cases hω : ω ∈ A <;> simp [hω]
   unfold IsStronglyPredictable at *
-  rw [he]
-  exact hH.indicator (measurableSet_predictable_univ_prod hA)
+  rw [uncurry_indicator]
+  exact hH.indicator (ℱ.measurable_snd_predictable hA)
 
 end Initial
 
