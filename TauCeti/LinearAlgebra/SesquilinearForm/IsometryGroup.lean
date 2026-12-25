@@ -54,8 +54,7 @@ similitude group `GU(0)` is `Sˣ` rather than trivial.
   multiplier of a similitude, as group homomorphisms.
 * `LinearMap.isometryToSimilitude`: an isometry is a similitude of multiplier `1`.
 * `LinearEquiv.isometryGroupCongrOfSMul`: conjugation when the forms agree up to a unit.
-  `LinearEquiv.isometryGroupCongrOfSMul_one` recovers ordinary isometry transport,
-  `LinearEquiv.isometryGroupCongrOfSMul_coe_eq_conj` gives inner conjugation, and
+  `LinearEquiv.isometryGroupCongrOfSMul_one` recovers ordinary isometry transport, and
   `LinearEquiv.isometryGroupCongrOfSMul_refl_eq_subgroupCongr` identifies pure rescaling.
 * `LinearMap.isometryGroupCongr`: conjugation by a linear equivalence carrying `B` to `B'`, an
   isomorphism of isometry groups (`LinearMap.map_isometryGroup_autCongr`). It respects identities,
@@ -433,14 +432,6 @@ theorem isometryGroupCongr_trans {M'' : Type*} [AddCommMonoid M''] [Module R M''
 theorem isometryGroupCongr_coe_eq_conj (g : B.isometryGroup) :
     isometryGroupCongr (g : M ≃ₗ[R] M) (mem_isometryGroup_iff.1 g.prop) = MulAut.conj g :=
   MulEquiv.ext fun _ ↦ Subtype.ext (LinearEquiv.ext fun _ ↦ by simp)
-
-/-- Multiplier-one transport by an isometry of the form is inner conjugation. -/
-theorem _root_.LinearEquiv.isometryGroupCongrOfSMul_coe_eq_conj
-    {S : Type*} [Monoid S] [DistribMulAction S N] [SMulCommClass R S N]
-    (g : B.isometryGroup) :
-    (g : M ≃ₗ[R] M).isometryGroupCongrOfSMul (B := B) (B' := B) (1 : Sˣ)
-      (by simpa using mem_isometryGroup_iff.mp g.prop) = MulAut.conj g := by
-  simp
 
 end Congr
 
