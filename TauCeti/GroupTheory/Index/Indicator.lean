@@ -34,6 +34,8 @@ sign-valued character used to prove bimultiplicativity of the Hilbert symbol.
 ## Main declarations
 
 * `Subgroup.signIndicator`: the function equal to `1` on a subgroup and `-1` off it.
+* `Subgroup.signIndicator_comap`, `Subgroup.signIndicator_subgroupOf`: the sign indicator of a
+  preimage subgroup, such as `H.subgroupOf K`, is the pullback of the sign indicator of `H`.
 * `Subgroup.signIndicator_mul_iff_index_dvd_two`: the unrestricted multiplicativity
   criterion.
 * `Subgroup.signIndicator_mul_iff_index_le_two`: the finite-index form of the criterion.
@@ -85,6 +87,18 @@ theorem signIndicator_eq_one_iff (H : Subgroup G) {x : G} :
 theorem signIndicator_eq_neg_one_iff (H : Subgroup G) {x : G} :
     H.signIndicator x = -1 ↔ x ∉ H := by
   by_cases hx : x ∈ H <;> simp [hx, Units.ext_iff]
+
+/-- The sign indicator of a preimage subgroup is the pullback of the sign indicator. -/
+@[simp]
+theorem signIndicator_comap {G' : Type*} [Group G'] (H : Subgroup G) (f : G' →* G) (x : G') :
+    (H.comap f).signIndicator x = H.signIndicator (f x) := by
+  by_cases hx : f x ∈ H <;> simp [hx]
+
+/-- The sign indicator of `H` viewed inside `K` is the sign indicator of `H` on `K`. -/
+@[simp]
+theorem signIndicator_subgroupOf (H K : Subgroup G) (x : K) :
+    (H.subgroupOf K).signIndicator x = H.signIndicator x :=
+  H.signIndicator_comap K.subtype x
 
 /-- **The sign indicator is multiplicative exactly when the subgroup index divides two.**
 
