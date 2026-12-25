@@ -48,6 +48,8 @@ in the opposite order, so the Möbius part is a homomorphism to `GL₂(R)ᵐᵒ�
   `Δ(γ • W) = e^{-4(2g+1)} det(M)^{(2g+1)(2g+2)} Δ(W)`, valid in every characteristic.
 * `Model.weierstrassForm_transform`, `Model.map_transform`, `Model.Δ_transform`: the same results
   for `Model.transform` with an arbitrary matrix and scalar.
+* `Model.exists_map_transform`: every `Model.transform` is the image under a ring homomorphism of
+  one over a domain of characteristic zero.
 * `CoordChange.scalar_smul`, `Model.involution_smul`: these changes of coordinates fix the model.
 
 ## Implementation notes
@@ -56,7 +58,8 @@ The transformation law is first proved for arbitrary `M`, `u` in place of `e⁻�
 domain of characteristic zero, where it follows from the covariance of the binary-form
 discriminant (`Polynomial.formDiscr_homogSubst`) after cancelling the power of `2` relating `Δ` to
 `disc_{2g+2}(4f + h²)`. It is then specialised from the polynomial ring over `ℤ` in all the
-coefficients, which reaches characteristic `2` as well.
+coefficients, which reaches characteristic `2` as well; `Model.exists_map_transform` packages this
+specialisation step for reuse.
 
 ## References
 

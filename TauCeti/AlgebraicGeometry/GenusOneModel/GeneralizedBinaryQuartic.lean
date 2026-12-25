@@ -33,7 +33,10 @@ it is defined over every commutative ring. The discriminant is the hyperelliptic
 `TauCeti.HyperellipticCurve.Model.Δ`, and `c₄³ - c₆² = 1728 Δ`. The three invariants are relative
 invariants of weights `4`, `6` and `12` for the determinant character, and they restrict to
 Mathlib's `c₄`, `c₆` and `Δ` on the model of a Weierstrass curve and to `2⁴ I`, `2⁵ J` and `2⁴ Δ`
-on the model `y² = g(x, z)` of a binary quartic `g`.
+on the model `y² = g(x, z)` of a binary quartic `g`. Finally, each `γ ∈ GL₂(R)` gives the
+determinant-one change of coordinates `(γᵀ, det γ, 0)`, which acts on the models `(0, g)` by the
+twisted action `γ ⋆ g = (det γ)⁻² (γ · g)` of binary quartics
+(`TauCeti.BinaryQuartic.twistedSMul`).
 
 ## Main definitions
 
@@ -44,6 +47,8 @@ on the model `y² = g(x, z)` of a binary quartic `g`.
 * `TauCeti.HyperellipticCurve.Model.c₄`, `TauCeti.HyperellipticCurve.Model.c₆`: the invariants of
   a genus-one model.
 * `TauCeti.HyperellipticCurve.Model.ofBinaryQuartic`: the model `y² = g(x, z)` of a binary quartic.
+* `TauCeti.HyperellipticCurve.CoordChange.ofGL`: the monoid hom `γ ↦ (γᵀ, det γ, 0)` from
+  `GL₂(R)` to the changes of coordinates of genus one.
 
 ## Main results
 
@@ -64,6 +69,9 @@ on the model `y² = g(x, z)` of a binary quartic `g`.
 * `TauCeti.HyperellipticCurve.CoordChange.det_scalar`,
   `TauCeti.HyperellipticCurve.CoordChange.det_ofVariableChange`: the central scalar triples have
   determinant one, and Mathlib's variable change `(u, r, s, t)` has determinant `u⁻¹`.
+* `TauCeti.HyperellipticCurve.CoordChange.det_ofGL`,
+  `TauCeti.HyperellipticCurve.CoordChange.ofGL_smul_ofBinaryQuartic`: the changes of coordinates
+  `(γᵀ, det γ, 0)` have determinant one and send the model `(0, g)` to `(0, γ ⋆ g)`.
 
 ## Implementation notes
 
