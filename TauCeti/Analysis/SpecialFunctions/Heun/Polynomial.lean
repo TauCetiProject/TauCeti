@@ -83,8 +83,8 @@ have exponent `-(σ₀ + σ₁ + σ_a + n)` at `∞`, which must be `α` or `β`
 * `TauCeti.isHeunSolutionOn_one_iff`: the constant `1` is a solution if and only if `q = 0` and
   `αβ = 0`.
 * `TauCeti.differentiable_heunLocal_of_eval_charpoly_eq_zero`,
-  `TauCeti.isHeunSolutionOn_heunLocal_of_eval_charpoly_eq_zero`: a Heun polynomial is entire and
-  solves Heun's equation on every set avoiding `0`, `1` and `a`.
+  `TauCeti.isHeunSolutionOn_heunLocal_of_eval_charpoly_eq_zero`: a Heun polynomial is entire and,
+  for `a ≠ 0`, solves Heun's equation on every set avoiding `0`, `1` and `a`.
 * `TauCeti.exists_isHeunSolutionOn_fHomotopicComp_eval_iff`: the eight classes, each the
   polynomial problem for the parameters of an F-homotopic transformation.
 * `TauCeti.eval_charpoly_heunPolyMatrix_eq_zero_iff_exists_isHeunSolutionOn_fHomotopicComp`: the

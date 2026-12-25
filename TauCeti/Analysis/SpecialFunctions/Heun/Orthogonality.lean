@@ -17,7 +17,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Complex.OfReal
 import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 
 /-!
-# The Lagrange identity for Heun's equation and orthogonality on `[0, 1]`
+# Green's identity for Heun's equation, moment relations, and orthogonality on `[0, 1]`
 
 With `ε = α + β + 1 - γ - δ`, Heun's equation with accessory parameter `q` is the eigenvalue
 equation `D w = q w` of Heun's operator `TauCeti.heunOperator`
