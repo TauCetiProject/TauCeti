@@ -31,6 +31,7 @@ When `N¹(X/S)` is finite-dimensional, the cone `Nef(X/S)` is closed for its Euc
 ## Main declarations
 
 * `LineBundleClass.relNefCone f`: the relative nef cone `Nef(X/S)`, with
+  `LineBundleClass.relNefCone_eq_dual` presenting it as the dual of the cone of curves,
   `LineBundleClass.mem_relNefCone_iff` and
   `LineBundleClass.mem_relNefCone_iff_forall_degree_nonneg`;
 * `LineBundleClass.one_tmul_mk_mem_relNefCone_iff`: the class of a line bundle lies in the cone iff
@@ -69,6 +70,11 @@ variable {X X' S : Scheme.{u}} (f : X ⟶ S) [IsProper f]
 the intersection pairing. -/
 def relNefCone : PointedCone ℝ (RelRealNumericalClasses f) :=
   PointedCone.dual (relCurvePairing f).flip (relCurveCone f)
+
+/-- The relative nef cone is the dual of the cone of curves under the intersection pairing. -/
+theorem relNefCone_eq_dual :
+    relNefCone f = PointedCone.dual (relCurvePairing f).flip (relCurveCone f) := by
+  rw [relNefCone]
 
 variable {f}
 
