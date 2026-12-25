@@ -12,7 +12,7 @@ import TauCeti.Analysis.Real.Sqrt
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
-import TauCeti.MeasureTheory.Measure.Dirac
+public import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.MulAction
@@ -82,6 +82,9 @@ for set and probability integrals.
   of its values over `s`. Its measure-level facts are in `TauCeti.MeasureTheory.Measure.Dirac`.
 * `Multiset.integral_sum_map_dirac_eq_zero_of_forall_mem`: a function vanishing on `s` has
   integral zero against that counting measure, with no measurability assumption on singletons.
+* `TauCeti.integral_finiteBoltzmannMeasure`: for a weight `f` nonnegative on a finite set `S`,
+  the integral against `TauCeti.finiteBoltzmannMeasure` is the weighted average
+  `Σ_{ω ∈ S} (f ω / Σ_{ω' ∈ S} f ω') • g ω`.
 
 ## Measures carried by the roots of a polynomial
 
@@ -413,6 +416,20 @@ theorem integral_sum_map_dirac [NormedSpace ℝ E] [CompleteSpace E] (s : Multis
 end Multiset
 
 namespace TauCeti
+
+/-- **Expectations under a finite Boltzmann measure**: for a weight `f` nonnegative on `S`, the
+integral of `g` is the sum over `S` of `(f ω / Σ_{ω' ∈ S} f ω') • g ω`. -/
+theorem integral_finiteBoltzmannMeasure {α E : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {S : Set α} (hS : S.Finite) {f : α → ℝ} (hf : ∀ ω ∈ S, 0 ≤ f ω) (g : α → E) :
+    ∫ ω, g ω ∂finiteBoltzmannMeasure hS f =
+      ∑ ω ∈ hS.toFinset, (f ω / ∑ ω' ∈ hS.toFinset, f ω') • g ω := by
+  have hf' : ∀ ω ∈ hS.toFinset, 0 ≤ f ω := fun ω hω => hf ω (hS.mem_toFinset.1 hω)
+  rw [finiteBoltzmannMeasure_def, integral_finsetSum_measure fun ω _ =>
+    (integrable_dirac eNorm_lt_top).smul_measure ENNReal.ofReal_ne_top]
+  refine Finset.sum_congr rfl fun ω hω => ?_
+  rw [integral_smul_measure, integral_dirac,
+    ENNReal.toReal_ofReal (div_nonneg (hf' ω hω) (Finset.sum_nonneg hf'))]
 
 /-- On a finite measure space, an a.e. norm bound bounds the second moment by the squared
 bound times the total mass. No measurability assumption is needed for this upper bound. -/

@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import TauCeti.Combinatorics.ElectricalNetwork.SpanningTree
-public import TauCeti.MeasureTheory.Measure.Dirac
+public import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # The weighted uniform spanning tree
@@ -116,11 +115,9 @@ theorem isProbabilityMeasure_ust (hN : N.graph.Connected) : IsProbabilityMeasure
 /-- The weighted uniform spanning tree is a finite measure: its total mass is `1` on a connected
 network and `0` otherwise. -/
 instance isFiniteMeasure_ust : IsFiniteMeasure N.ust := by
-  by_cases hN : N.graph.Connected
-  · have := N.isProbabilityMeasure_ust hN
-    infer_instance
-  · rw [N.ust_eq_zero_of_not_connected hN]
-    infer_instance
+  classical
+  rw [ust_eq_finiteBoltzmannMeasure]
+  infer_instance
 
 section Apply
 
@@ -184,10 +181,8 @@ theorem integral_ust [DecidableRel N.graph.Adj] {E : Type*} [NormedAddCommGroup 
     [NormedSpace ℝ E] [CompleteSpace E] (f : Finset (Sym2 V) → E) :
     ∫ T, f T ∂N.ust = ∑ T ∈ N.graph.spanningTrees,
       ((∏ e ∈ T, N.edgeCond e) / ∑ T' ∈ N.graph.spanningTrees, ∏ e ∈ T', N.edgeCond e) • f T := by
-  rw [integral_fintype .of_finite]
-  refine (sum_subset (subset_univ _) fun T _ hT => ?_).symm.trans
-    (sum_congr rfl fun T hT => by rw [N.ust_real_singleton_of_mem hT])
-  rw [N.ust_real_singleton_of_notMem hT, zero_smul]
+  rw [ust_eq_finiteBoltzmannMeasure, integral_finiteBoltzmannMeasure _
+    (fun T _ => prod_nonneg fun e _ => N.edgeCond_nonneg e), finite_toSet_toFinset]
 
 /-- The weighted uniform spanning tree is the zero measure exactly on a disconnected network. -/
 @[simp]
