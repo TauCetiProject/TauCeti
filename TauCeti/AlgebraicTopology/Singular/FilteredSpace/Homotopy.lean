@@ -9,7 +9,6 @@ public import Mathlib.AlgebraicTopology.SingularHomology.HomotopyInvariance
 public import TauCeti.Algebra.Homology.Embedding.HomotopyEquiv
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Homotopy
 public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Basic
-import TauCeti.Algebra.Homology.SpectralSequence.Comparison
 import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 
 /-!

@@ -34,7 +34,7 @@ space into the `0`-skeleton cannot leave such a subset whose complement there is
 (`TauCeti.forall_mem_of_subset_skeletonLT_one`). The preimages of the skeleta under a map into the
 ambient space form an increasing filtration (`TauCeti.preimageSkeleton`), carried along any map over
 a map of bases that preserves the skeleta (`TauCeti.mapsTo_preimageSkeleton_of_mapsTo_skeletonLT`).
-A map that raises the skeleta by at most `s` shifts the filtration by `s`
+A map preserving the relative bases and raising skeleta by at most `s` shifts the filtration by `s`
 (`TauCeti.mapsTo_preimageSkeleton_add`).
 
 The mathematical source is Hatcher, *Algebraic Topology*, Section 2.2.
@@ -506,13 +506,13 @@ lemma mapsTo_preimageSkeleton_add {E' X' : Type*} [TopologicalSpace X'] [T2Space
     (hD : ∀ e, p e ∈ D → p' (f e) ∈ D')
     (hf : ∀ (n : ℕ) e, p e ∈ skeletonLT C n → p' (f e) ∈ skeletonLT C' ((n + s : ℕ) : ℕ∞))
     (q : ℤ) : MapsTo f (preimageSkeleton C p q) (preimageSkeleton C' p' (q + s)) := fun e he ↦ by
-  rw [mem_preimageSkeleton_iff] at he ⊢
+  rw [mem_preimageSkeleton_iff]
   rcases le_or_gt 0 (q + 1) with hq | hq
-  · have h := hf (q + 1).toNat e he
+  · rw [mem_preimageSkeleton_iff] at he
+    have h := hf (q + 1).toNat e he
     rwa [show (q + 1).toNat + s = (q + s + 1).toNat by lia] at h
   · -- Below dimension `0` the skeleton of `C` is its base.
-    rw [Int.toNat_of_nonpos hq.le, Nat.cast_zero, ← SetLike.mem_coe,
-      skeletonLT_zero_eq_base] at he
+    rw [preimageSkeleton_of_neg p (show q < 0 by lia), Set.mem_preimage] at he
     exact Subcomplex.base_subset _ (hD e he)
 
 end TauCeti

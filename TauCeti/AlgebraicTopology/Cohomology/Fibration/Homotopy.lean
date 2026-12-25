@@ -25,16 +25,18 @@ needed.
   (`TauCeti.TopCat.serreCohomologySpectralSequenceMap_hom_eq_of_homotopy`).
   The condition on `D` matters only for `s ≥ 2`: for `s ≤ 1` it follows from the others.
 * **Cellular homotopies.** If `p' ∘ H` carries the part of `E` over the `n`-skeleton of `C` into the
-  `(n + 1)`-skeleton of `C'` for every `n`, the maps agree from `E₂` on
+  `(n + 1)`-skeleton of `C'` for every `n ≥ -1`, the maps agree from `E₂` on
   (`TauCeti.TopCat.serreCohomologySpectralSequenceMap_hom_eq_of_mapsTo_skeletonLT_succ`).
   This holds in particular when `H` covers a homotopy from `g₀` to `g₁` which carries the
-  `n`-skeleton into the `(n + 1)`-skeleton for every `n`.
+  `n`-skeleton into the `(n + 1)`-skeleton for every `n ≥ -1`. The bound at `-1` sends
+  the relative base `D` into the target zero-skeleton.
 * **Homotopies over the base.** If `f₀` and `f₁` cover the same map `g`, and `H` covers the constant
   homotopy at `g`, the two morphisms of spectral sequences are equal on every page
   (`TauCeti.TopCat.serreCohomologySpectralSequenceMap_eq_of_homotopy`).
 
 Consequently a homotopy equivalence `E ⟶ E'` over a cellular map, whose inverse preserves the
-preimages of the skeleta and whose two homotopies raise the skeleta by at most `s`, induces
+preimages of the skeleta and whose two homotopies preserve the preimages of the relative bases
+and raise the skeleta by at most `s`, induces
 isomorphisms on the pages `E_r` with `r ≥ s + 1`
 (`TauCeti.TopCat.isIso_serreCohomologySpectralSequenceMap_hom_of_homotopy`), and a fibre homotopy
 equivalence over `B` induces an isomorphism of spectral sequences
@@ -108,10 +110,9 @@ variable {f₀ f₁ : E ⟶ E'} {g₀ g₁ : B ⟶ B'}
 /-- **Cellularly homotopic maps agree from the second page on.** Let `f₀ f₁ : E ⟶ E'` lie over
 cellular maps `g₀ g₁ : B ⟶ B'`, and let `H` be a homotopy from `f₀` to `f₁` such that, at every
 time, `p' ∘ H` carries the part of `E` over the `n`-skeleton of `C` into the `(n + 1)`-skeleton of
-`C'` for every `n`. Then `f₀` and `f₁` induce the same map on every page `E_r` with `r ≥ 2` of the
-cohomological Serre spectral sequences. No condition on the bases of the relative CW complexes is
-needed: `p' ∘ H` automatically carries the part of `E` over the base of `C` into the base of
-`C'`. -/
+`C'` for every `n ≥ -1`. In particular, the part over `D` must map into the target zero-skeleton.
+Under this bound the homotopy automatically carries the part over `D` into `D'`. Then `f₀` and `f₁`
+induce the same map on each page `E_r` with `r ≥ 2` of the cohomological Serre sequences. -/
 theorem serreCohomologySpectralSequenceMap_hom_eq_of_mapsTo_skeletonLT_succ
     (H : TopCat.Homotopy f₀ f₁)
     (hfg₀ : f₀ ≫ p' = p ≫ g₀) (hg₀ : ∀ n : ℕ, MapsTo g₀ (skeletonLT C n) (skeletonLT C' n))
