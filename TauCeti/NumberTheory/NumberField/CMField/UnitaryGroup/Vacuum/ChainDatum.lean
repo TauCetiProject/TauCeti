@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Group.Finsupp
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.GluedTensor
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.WeilRep
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Basic
@@ -48,8 +49,8 @@ sense of `Representation.CoindKernel.IsJointlyInvariant`.
   `TauCeti.WeilData.IsChainDatum.mono`.
 * `TauCeti.WeilData.ChainTensor.isInvariant_plainVacuum_zero`: at the trivial characters and
   integral levels, the plain vacuum of the zero translation is jointly invariant.
-* `TauCeti.WeilData.gluedVacuum_empty`, `TauCeti.WeilData.isChainDatum_single_zero`: with no
-  places to glue at, the coefficient `1` at the zero translation is a chain datum.
+* `TauCeti.WeilData.isChainDatum_single_zero`: with no places to glue at, the coefficient `1` at
+  the zero translation is a chain datum.
 * `TauCeti.WeilData.isWeakChainDatum_zero`, `TauCeti.WeilData.IsWeakChainDatum.mono`.
 * `TauCeti.WeilData.IsWeakChainDatum.sum_compUpTo_eq_finsum`: at free levels, the combination of
   the chains of a weak chain datum is a plain sum over tuples of double-coset classes.
@@ -134,8 +135,9 @@ def ChainTensor.IsInvariant (K : ∀ j, Subgroup (finiteAdelicUnitaryGroup E (X 
 
 /-- At the trivial characters, `ω_j(g_j, g_{j+1})` fixes the integral vacuum of every scale when
 `g_j` and `g_{j+1}` are integral points. -/
-theorem chainWeilOp_one_one_integralVacuum (c : ℂ) {g : ∀ j, finiteAdelicUnitaryGroup E (X j)}
-    {j : ℕ} (hg : g j ∈ integralAdelicUnitaryGroup E (X j))
+theorem chainWeilOp_one_one_integralVacuum_eq_self (c : ℂ)
+    {g : ∀ j, finiteAdelicUnitaryGroup E (X j)} {j : ℕ}
+    (hg : g j ∈ integralAdelicUnitaryGroup E (X j))
     (hg' : g (j + 1) ∈ integralAdelicUnitaryGroup E (X (j + 1))) :
     W.chainWeilOp σ 1 1 h₄ h₇ g j (W.integralVacuum c (chainSigns σ j)) =
       W.integralVacuum c (chainSigns σ j) := by
@@ -183,36 +185,11 @@ theorem ChainTensor.isInvariant_plainVacuum_zero
     (hK : ∀ j, K j ≤ integralAdelicUnitaryGroup E (X j)) (c : ℂ) :
     ChainTensor.IsInvariant W σ 1 1 h₄ h₇ K p (W.plainVacuum c (chainSigns σ) p 0) :=
   fun g hg _ ↦ by
-    have h (j : ℕ) :=
-      W.chainWeilOp_one_one_integralVacuum σ h₄ h₇ c (hK j (hg j)) (hK (j + 1) (hg (j + 1)))
+    have h (j : ℕ) := W.chainWeilOp_one_one_integralVacuum_eq_self σ h₄ h₇ c (hK j (hg j))
+      (hK (j + 1) (hg (j + 1)))
     simp only [plainVacuum_zero, chainTensorWeilOp_tprod, TensorProduct.map_tmul, h]
 
 end Invariant
-
-section SumNorm
-
-variable {E : Type*} [Field E] [NumberField E] {X : ℕ → Type*}
-
-/-- The sum of the sizes `‖τ (Ψ₁ x + Ψ₂ x)‖` over the support of `Ψ₁ + Ψ₂` is at most the sum of
-the sums over the supports of `Ψ₁` and `Ψ₂`. -/
-private theorem sum_norm_add_le (τ : ℂ ≃+* ℂ) (Ψ₁ Ψ₂ : ChainTranslation E X →₀ ℂ) :
-    ∑ x ∈ (Ψ₁ + Ψ₂).support, ‖τ ((Ψ₁ + Ψ₂) x)‖ ≤
-      ∑ x ∈ Ψ₁.support, ‖τ (Ψ₁ x)‖ + ∑ x ∈ Ψ₂.support, ‖τ (Ψ₂ x)‖ := by
-  classical
-  have hz (Ψ : ChainTranslation E X →₀ ℂ) (x : ChainTranslation E X) (hx : x ∉ Ψ.support) :
-      ‖τ (Ψ x)‖ = 0 := by
-    rw [Finsupp.notMem_support_iff.1 hx, map_zero, norm_zero]
-  calc ∑ x ∈ (Ψ₁ + Ψ₂).support, ‖τ ((Ψ₁ + Ψ₂) x)‖
-      ≤ ∑ x ∈ Ψ₁.support ∪ Ψ₂.support, ‖τ ((Ψ₁ + Ψ₂) x)‖ :=
-        Finset.sum_le_sum_of_subset_of_nonneg Finsupp.support_add fun _ _ _ ↦ norm_nonneg _
-    _ ≤ ∑ x ∈ Ψ₁.support ∪ Ψ₂.support, (‖τ (Ψ₁ x)‖ + ‖τ (Ψ₂ x)‖) :=
-        Finset.sum_le_sum fun x _ ↦ by rw [add_apply, map_add]; exact norm_add_le _ _
-    _ = _ := by
-        rw [Finset.sum_add_distrib,
-          ← Finset.sum_subset Finset.subset_union_left fun x _ ↦ hz Ψ₁ x,
-          ← Finset.sum_subset Finset.subset_union_right fun x _ ↦ hz Ψ₂ x]
-
-end SumNorm
 
 section ChainDatum
 
@@ -256,23 +233,6 @@ theorem isChainDatum_zero (hB : 0 ≤ B) :
   sum_le _ _ := by simpa using hB
   isInvariant := by rw [map_zero]; exact ChainTensor.isInvariant_zero
 
-/-- With no places to glue at, the glued vacuum of a translation is its plain vacuum. -/
-theorem gluedVacuum_empty (c : ℂ) (s : ∀ j, X (j + 1) × X j → ℤˣ) (last : ∀ i, X (2 * i))
-    (p : ℕ) (x : ChainTranslation E X) :
-    W.gluedVacuum ∅ N c s last p x = W.plainVacuum c s p x := by
-  simp_rw [gluedVacuum_def, plainVacuum_def, doubleLiftGluing_tmul]
-  congr 1
-  funext i
-  rw [Fintype.sum_subsingleton _ 0]
-  have hC : poleColumn ∅ N (last i)
-      (0 : X (2 * i + 1) → (∅ : Finset (HeightOneSpectrum (𝓞 E))) → ZMod N) = 0 :=
-    funext fun q ↦ by simp [poleColumn_apply, residueOverN_zero]
-  have hR : poleRow ∅ N (last ((i : ℕ) + 1))
-      (0 : X (2 * i + 1) → (∅ : Finset (HeightOneSpectrum (𝓞 E))) → ZMod N) = 0 :=
-    funext fun q ↦ by simp [poleRow_apply, residueOverN_zero]
-  rw [hC, hR, finHeisenbergOp_zero, finHeisenbergOp_zero]
-  rfl
-
 /-- **A nonzero chain datum**: with no places to glue at, the trivial characters and levels `K_j`
 inside the integral points, the coefficient `1` at the zero translation is a chain datum for every
 bound `B ≥ 1`. -/
@@ -309,8 +269,15 @@ theorem IsChainDatum.add (h₁ : IsChainDatum W σ a b h₄ h₇ P N c last p K 
   isSupportedOn x hx :=
     (Finset.mem_union.1 (Finsupp.support_add hx)).elim (h₁.isSupportedOn x) (h₂.isSupportedOn x)
   mem_subring x := add_mem (h₁.mem_subring x) (h₂.mem_subring x)
-  sum_le hQ τ :=
-    (sum_norm_add_le τ Ψ₁ Ψ₂).trans (add_le_add (h₁.sum_le hQ τ) (h₂.sum_le hQ τ))
+  sum_le hQ τ := by
+    have e (Ψ : ChainTranslation E X →₀ ℂ) :
+        ∑ x ∈ Ψ.support, ‖τ (Ψ x)‖ = (Ψ.mapRange τ (map_zero τ)).sum fun _ a ↦ ‖a‖ := by
+      rw [Finsupp.sum_norm_eq_sum_of_support_subset _ Finsupp.support_mapRange]
+      simp
+    rw [e, Finsupp.mapRange_add (map_add τ)]
+    refine (Finsupp.sum_norm_add_le _ _).trans ?_
+    rw [← e, ← e]
+    exact add_le_add (h₁.sum_le hQ τ) (h₂.sum_le hQ τ)
   isInvariant := by rw [map_add]; exact h₁.isInvariant.add h₂.isInvariant
 
 end ChainDatum

@@ -46,6 +46,8 @@ translations, the *plain tensor* and the *glued tensor* are `∑_x Ψ(x) • pla
   `TauCeti.WeilData.gluedTensor_eq_chainGluing_comp_plainTensor`: the glued vacuum and glued
   tensor are the images of the plain vacuum and plain tensor under `chainGluing`.
 * `TauCeti.WeilData.gluedVacuum_eq_sum`: expanding the glued vacuum over tuples of residue classes.
+* `TauCeti.WeilData.gluedVacuum_empty`: with no places to glue at, the glued vacuum is the plain
+  vacuum.
 
 ## Provenance
 
@@ -218,6 +220,23 @@ theorem gluedVacuum_eq_sum (c : ℂ) (s : ∀ j, X (j + 1) × X j → ℤˣ) (la
   simp_rw [gluedVacuum_def, doubleLiftGluing_tmul]
   rw [MultilinearMap.map_sum_finset]
   simp only [Fintype.piFinset_univ]
+
+/-- With no places to glue at, the glued vacuum of a translation is its plain vacuum. -/
+theorem gluedVacuum_empty (c : ℂ) (s : ∀ j, X (j + 1) × X j → ℤˣ) (last : ∀ i, X (2 * i))
+    (p : ℕ) (x : ChainTranslation E X) :
+    W.gluedVacuum ∅ N c s last p x = W.plainVacuum c s p x := by
+  simp_rw [gluedVacuum_def, plainVacuum_def, doubleLiftGluing_tmul]
+  congr 1
+  funext i
+  rw [Fintype.sum_subsingleton _ 0]
+  have hC : poleColumn ∅ N (last i)
+      (0 : X (2 * i + 1) → (∅ : Finset (HeightOneSpectrum (𝓞 E))) → ZMod N) = 0 :=
+    funext fun q ↦ by simp [poleColumn_apply, residueOverN_zero]
+  have hR : poleRow ∅ N (last ((i : ℕ) + 1))
+      (0 : X (2 * i + 1) → (∅ : Finset (HeightOneSpectrum (𝓞 E))) → ZMod N) = 0 :=
+    funext fun q ↦ by simp [poleRow_apply, residueOverN_zero]
+  rw [hC, hR, finHeisenbergOp_zero, finHeisenbergOp_zero]
+  rfl
 
 /-- The **glued tensor** of a finitely supported coefficient function `Ψ` on translations:
 `Glue(Ψ) = ∑_x Ψ(x) • gluedVacuum(x)`. -/
