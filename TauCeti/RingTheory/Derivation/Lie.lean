@@ -23,6 +23,8 @@ derivations and powers in the associative algebra `Module.End R A`.
   morphism of Lie algebras.
 * `Derivation.toLinearMapLieHom_injective`: this morphism is injective.
 * `Derivation.lie_smul_smul`: the bracket `⁅a • D, b • D⁆ = (a * D b - b * D a) • D`.
+* `Derivation.Compatible.iterate_apply`: iterates of a compatible derivation pair intertwine
+  `algebraMap R S`.
 * `Derivation.Compatible.smul`: scaling a compatible derivation pair `P : Derivation.couple k R S`
   by `r : R` to `(algebraMap R S r • P.val.1, r • P.val.2)`.
 -/
@@ -91,6 +93,11 @@ theorem Compatible.smul_fst (r : R) (P : Derivation.couple k R S) :
 theorem Compatible.smul_snd (r : R) (P : Derivation.couple k R S) :
     (Compatible.smul r P).val.2 = r • P.val.2 :=
   (rfl)
+
+/-- Iterates of a compatible derivation pair intertwine `algebraMap R S`. -/
+theorem Compatible.iterate_apply (P : Derivation.couple k R S) (n : ℕ) (r : R) :
+    P.val.1^[n] (algebraMap R S r) = algebraMap R S (P.val.2^[n] r) :=
+  (Function.Semiconj.iterate_right (fun a ↦ (Compatible.apply P a).symm) n r).symm
 
 end Compatible
 
