@@ -26,8 +26,11 @@ Applications*, Birkhäuser, 2025, Definition 6.1 and Remark 6.2, p. 125, and Lem
 
 * `TauCeti.mellinWeightedENorm`: the norm `‖f‖_{X_c} = ∫₀^∞ x^{c-1} ‖f(x)‖ dx` in `ℝ≥0∞`.
 * `TauCeti.mellinWeightedENorm_zero`, `TauCeti.mellinWeightedENorm_congr_ae`,
-  `TauCeti.mellinWeightedENorm_add_le`, `TauCeti.mellinWeightedENorm_const_smul`: the norm laws
-  (zero, a.e. congruence, triangle inequality, homogeneity).
+  `TauCeti.mellinWeightedENorm_add_le`, `TauCeti.mellinWeightedENorm_neg`,
+  `TauCeti.mellinWeightedENorm_const_smul`: the norm laws (zero, a.e. congruence, triangle
+  inequality, negation, homogeneity).
+* `TauCeti.mellinWeightedENorm_eq_zero_iff`: definiteness; for a.e.-strongly measurable `f`, the
+  norm vanishes iff `f = 0` a.e. on `(0, ∞)`.
 * `TauCeti.mellinWeightedENorm_eq_lintegral_eNorm`: `‖f‖_{X_{Re s}}` is the lower integral of the
   extended norm of the Mellin integrand at `s`.
 * `MellinConvergent.mellinWeightedENorm_lt_top`: a function in `X_{Re s}` has finite norm.
@@ -65,6 +68,26 @@ theorem mellinWeightedENorm_zero (c : ℝ) : mellinWeightedENorm c (0 : ℝ → 
 theorem mellinWeightedENorm_congr_ae {f g : ℝ → E} (c : ℝ)
     (h : f =ᵐ[volume.restrict (Ioi 0)] g) : mellinWeightedENorm c f = mellinWeightedENorm c g :=
   lintegral_congr_ae (h.mono fun x hx ↦ by simp only [hx])
+
+/-- **Definiteness of the weighted norm**: for `f` a.e.-strongly measurable on `(0, ∞)`,
+`‖f‖_{X_c} = 0` exactly when `f = 0` almost everywhere on `(0, ∞)`. -/
+theorem mellinWeightedENorm_eq_zero_iff {f : ℝ → E} (c : ℝ)
+    (hf : AEStronglyMeasurable f (volume.restrict (Ioi 0))) :
+    mellinWeightedENorm c f = 0 ↔ f =ᵐ[volume.restrict (Ioi 0)] 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ (mellinWeightedENorm_congr_ae c h).trans (mellinWeightedENorm_zero c)⟩
+  rw [mellinWeightedENorm_def] at h
+  have h0 := (lintegral_eq_zero_iff'
+    ((Measurable.ennreal_ofReal (by fun_prop)).aemeasurable.mul hf.eNorm)).1 h
+  filter_upwards [h0, ae_restrict_mem measurableSet_Ioi] with x hx hx0
+  have hw : ENNReal.ofReal (x ^ (c - 1)) ≠ 0 := by
+    simpa using Real.rpow_pos_of_pos hx0 (c - 1)
+  simpa using (mul_eq_zero.1 hx).resolve_left hw
+
+/-- The weighted norm is invariant under negation. -/
+@[simp]
+theorem mellinWeightedENorm_neg (c : ℝ) (f : ℝ → E) :
+    mellinWeightedENorm c (-f) = mellinWeightedENorm c f := by
+  simp [mellinWeightedENorm_def]
 
 /-- Triangle inequality for the weighted norm, for `f` a.e.-strongly measurable on `(0, ∞)`. -/
 theorem mellinWeightedENorm_add_le {f : ℝ → E} (g : ℝ → E) (c : ℝ)
