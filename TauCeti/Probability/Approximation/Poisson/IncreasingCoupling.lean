@@ -41,8 +41,8 @@ Total variation is Mathlib's `MeasureTheory.tvDist`, which on probability measur
 Write `pᵢ` for the probability that the `i`-th indicator is `true`. Under the coupling `γ` for the
 index `i`, with pairs `(x, y)`, the identity `E[xᵢ g] = pᵢ E[g | xᵢ = true]` gives
 `E[pᵢ f(W + 1) - xᵢ f(W)] = pᵢ E_γ[f(W(x) + 1) - f(W(y))]`, so the summand is at most
-`D pᵢ E_γ|W(x) + 1 - W(y)|` (`TauCeti.Probability.abs_integral_stein_summand_le_of_isCoupling`,
-shared with the monotone case). Since `yᵢ = true` and `xⱼ ≤ yⱼ` for `j ≠ i`, the difference
+`D pᵢ E_γ|W(x) + 1 - W(y)|` (`TauCeti.Probability.abs_integral_stein_summand_le_of_isCoupling`).
+Since `yᵢ = true` and `xⱼ ≤ yⱼ` for `j ≠ i`, the difference
 `W(x) + 1 - W(y)` is at most `xᵢ`, so its absolute value is at most `W(y) - W(x) - 1 + 2 xᵢ`.
 With the Lipschitz constant `D` of `f` each summand is therefore at most
 `D (2 pᵢ² - (pᵢ (λ + 1) - E[xᵢ W]))` in absolute value. The terms `pᵢ (λ + 1) - E[xᵢ W]` add up
@@ -98,7 +98,9 @@ private theorem abs_integral_stein_summand_le_of_increasing {ξ : Measure (ι �
         ∫ x, ((x i).toNat : ℝ) * occurrences x ∂ξ)) := by
   rcases eq_or_ne (ξ {x | x i = true}) 0 with h0 | h0
   · have hp : ξ.real {x | x i = true} = 0 := by simp [measureReal_def, h0]
-    simp [hp, integral_neg, integral_toNat_mul_eq_measureReal_mul_integral_cond]
+    have hz := integral_toNat_smul_eq_measureReal_smul_integral_cond (E := ℝ) ξ i
+    simp only [hp, smul_eq_mul, zero_mul] at hz
+    simp [hp, integral_neg, hz]
   obtain ⟨γ, hγ, hle⟩ := hc h0
   have := hγ.isProbabilityMeasure
   have hD : 0 ≤ D := by simpa using (abs_nonneg _).trans (hf 1 0)
