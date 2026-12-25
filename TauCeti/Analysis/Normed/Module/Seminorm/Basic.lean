@@ -23,6 +23,8 @@ This file collects basic lemmas for `Seminorm` complementing Mathlib:
   the step that turns estimates of the parts of a sum into a continuous seminorm.
 * `Seminorm.apply_sum_sum_le`: a seminorm of a double sum over a finite type `ι` whose terms are
   at most `B` is at most `(card ι)² B`.
+* `Seminorm.lipschitzWith_of_le_mul_norm`: a seminorm on a seminormed space bounded by `L` times
+  the norm is `L`-Lipschitz.
 -/
 
 public section
@@ -68,5 +70,12 @@ theorem apply_sum_sum_le {ι : Type*} [Fintype ι] (p : Seminorm 𝕜 E) (f : ι
             Finset.le_sum_of_subadditive _ (map_zero _).le (map_add_le_add _) _ _)
     _ ≤ ∑ _i : ι, ∑ _j : ι, B := Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => h i j
     _ = _ := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
+
+/-- A seminorm on a seminormed space that is bounded by `L` times the norm is `L`-Lipschitz. -/
+theorem lipschitzWith_of_le_mul_norm {F : Type*} [SeminormedAddCommGroup F] [Module 𝕜 F]
+    (p : Seminorm 𝕜 F) {L : NNReal} (hp : ∀ x, p x ≤ L * ‖x‖) : LipschitzWith L p :=
+  .of_dist_le_mul fun x y ↦ by
+    rw [Real.dist_eq, dist_eq_norm]
+    exact (abs_sub_map_le_sub p x y).trans (hp _)
 
 end Seminorm
