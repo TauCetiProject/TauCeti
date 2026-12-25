@@ -109,8 +109,7 @@ theorem IsExpansive.exists_forall_dist_iterate_lt {T : Equiv.Perm X} {δ : ℝ} 
   obtain ⟨h₁, h₂⟩ := abs_le.1 hk
   obtain ⟨l, hl⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ k + i by omega)
   have hshift (z : X) : (T ^ k) (T^[i] z) = T^[l] z := by
-    rw [Equiv.Perm.iterate_eq_pow, Equiv.Perm.iterate_eq_pow, ← zpow_natCast, ← zpow_natCast,
-      ← Equiv.Perm.mul_apply, ← zpow_add, hl]
+    simp [Equiv.Perm.iterate_eq_pow, ← zpow_natCast, ← Equiv.Perm.mul_apply, ← zpow_add, hl]
   rw [hshift, hshift]
   exact hxy l (by omega)
 

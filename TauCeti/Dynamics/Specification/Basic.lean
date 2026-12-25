@@ -46,6 +46,8 @@ closeness at its start.
   specification.
 * `TauCeti.HasWeakSpecification.nonempty`, `Flow.HasWeakSpecification.nonempty`: a system with
   weak specification lives on a nonempty space.
+* `TauCeti.HasWeakSpecification.exists_shadow_three`: the form of weak specification for three
+  orbit segments, with explicit gaps.
 * `TauCeti.HasWeakSpecification.isTopologicallyTransitive_fromIter`,
   `Flow.HasWeakSpecification.isTopologicallyTransitive_restrictNonneg`: weak specification
   gives transitivity in forward time, through a visit at a positive time
@@ -178,6 +180,27 @@ theorem HasWeakSpecification.nonempty {T : X → X} (h : HasWeakSpecification T)
   obtain ⟨_, hglue⟩ := h 1 one_pos
   obtain ⟨y, _, _, _, _⟩ := hglue 0 Fin.elim0 Fin.elim0
   exact ⟨y⟩
+
+/-- Weak specification for three segments: an orbit follows `u` for `a` steps, then, after a gap
+`g ≤ τ`, `x` for `n` steps and, after a gap `g' ≤ τ`, `v` for `b` steps. -/
+theorem HasWeakSpecification.exists_shadow_three {T : X → X} (h : HasWeakSpecification T)
+    {δ : ℝ} (hδ : 0 < δ) :
+    ∃ τ : ℕ, ∀ (u x v : X) (a n b : ℕ), ∃ (z : X) (g g' : ℕ), g ≤ τ ∧ g' ≤ τ ∧
+      (∀ i < a, dist (T^[i] z) (T^[i] u) < δ) ∧
+      (∀ i < n, dist (T^[i] (T^[a + g] z)) (T^[i] x) < δ) ∧
+      ∀ i < b, dist (T^[i] (T^[a + g + n + g'] z)) (T^[i] v) < δ := by
+  obtain ⟨τ, hτ⟩ := hasWeakSpecification_iff.1 h δ hδ
+  refine ⟨τ, fun u x v a n b ↦ ?_⟩
+  obtain ⟨z, gap, hgap, hz⟩ := hτ 3 ![u, x, v] ![a, n, b]
+  have h₀ : Finset.Iio (0 : Fin 3) = ∅ := by decide
+  have h₁ : Finset.Iio (1 : Fin 3) = {0} := by decide
+  have h₂ : Finset.Iio (2 : Fin 3) = {0, 1} := by decide
+  refine ⟨z, gap 0, gap 1, hgap 0, hgap 1, fun i hi ↦ ?_, fun i hi ↦ ?_, fun i hi ↦ ?_⟩
+  · simpa [h₀] using hz 0 i hi
+  · rw [← iterate_add_apply, add_comm i]
+    simpa [h₁] using hz 1 i hi
+  · rw [← iterate_add_apply, add_comm i]
+    simpa [h₂, add_assoc] using hz 2 i hi
 
 /-- Weak specification gives a positive-time visit from any nonempty open set to any other. -/
 theorem HasWeakSpecification.exists_pos_iterate_mem {T : X → X}

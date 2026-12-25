@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Rel.Separated
 public import Mathlib.Dynamics.TopologicalEntropy.NetEntropy
 import Mathlib.Basic.Rel.Cover
+import TauCeti.Basic.Rel.Separated
 
 /-!
 # Dynamically separated sets
@@ -52,9 +53,9 @@ theorem finite_of_isSeparated_dynEntourage {X : Type*} [UniformSpace X] {T : X �
 /-- The points of a dynamical net are separated for the dynamical entourage. -/
 theorem IsDynNetIn.isSeparated {X : Type*} {T : X → X} {F : Set X} {U : SetRel X X} [U.IsRefl]
     {n : ℕ} {s : Set X} (h : IsDynNetIn T F U n s) :
-    SetRel.IsSeparated (dynEntourage T U n) s := fun x hx y hy hne hxy ↦
-  Set.disjoint_left.1 (h.2 hx hy hne) (show (x, y) ∈ dynEntourage T U n from hxy)
-    (show (y, y) ∈ dynEntourage T U n from SetRel.rfl _)
+    SetRel.IsSeparated (dynEntourage T U n) s := fun _ hx _ hy hne hxy ↦
+  Set.disjoint_left.1 (h.2 hx hy hne) (SetRel.mem_ball.2 (SetRel.mem_inv.2 hxy))
+    (SetRel.mem_ball.2 (SetRel.mem_inv.2 (SetRel.rfl _)))
 
 /-- Points separated for the dynamical entourage of `U ○ U` have disjoint Bowen balls for `U`. -/
 theorem isDynNetIn_of_isSeparated {X : Type*} {T : X → X} {F : Set X} {U : SetRel X X} [U.IsSymm]
@@ -73,9 +74,8 @@ theorem exists_isSeparated_isDynCoverOf {X : Type*} [UniformSpace X] {T : X → 
     ∃ s : Finset X, (s : Set X) ⊆ F ∧ SetRel.IsSeparated (dynEntourage T U n) s ∧
       IsDynCoverOf T F U n s := by
   have : U.IsRefl := ⟨fun _ ↦ refl_mem_uniformity hU⟩
-  obtain ⟨s, hs⟩ := zorn_subset {s | s ⊆ F ∧ SetRel.IsSeparated (dynEntourage T U n) s}
-    fun c hc hchain ↦ ⟨⋃₀ c, ⟨sUnion_subset fun s hs ↦ (hc hs).1,
-      (pairwise_sUnion hchain.directedOn).2 fun s hs ↦ (hc hs).2⟩, fun s ↦ subset_sUnion_of_mem⟩
+  obtain ⟨s, -, hs⟩ :=
+    (SetRel.IsSeparated.empty (R := dynEntourage T U n)).exists_le_maximal (empty_subset F)
   have hfin := finite_of_isSeparated_dynEntourage hF hT hU hs.prop.1 hs.prop.2
   refine ⟨hfin.toFinset, ?_⟩
   rw [hfin.coe_toFinset]

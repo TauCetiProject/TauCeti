@@ -21,6 +21,7 @@ import TauCeti.Dynamics.Expansive.FiniteWindow
 import TauCeti.Dynamics.Expansive.Pressure.LowerBound
 import TauCeti.Dynamics.TopologicalEntropy.Separated
 import TauCeti.MeasureTheory.Measure.Portmanteau
+import TauCeti.Topology.Homeomorph.Semiconj
 
 /-!
 # Existence of Gibbs measures under expansiveness and specification
@@ -178,26 +179,6 @@ private theorem add_add_le_birkhoffSum {M : ℝ} (hM : ∀ x, 0 ≤ φ x + M) {a
   push_cast
   linarith [hlow g (T^[a] y), hlow g' (T^[a + g + n] y), hlow c (T^[a + g + n + g' + b] y)]
 
-/-- Weak specification for three segments: an orbit follows `u` for `a` steps, then, after a gap
-`g ≤ τ`, `x` for `n` steps and, after a gap `g' ≤ τ`, `v` for `b` steps. -/
-private theorem exists_shadow_three (h : HasWeakSpecification T) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ τ : ℕ, ∀ (u x v : X) (a n b : ℕ), ∃ (z : X) (g g' : ℕ), g ≤ τ ∧ g' ≤ τ ∧
-      (∀ i < a, dist (T^[i] z) (T^[i] u) < δ) ∧
-      (∀ i < n, dist (T^[i] (T^[a + g] z)) (T^[i] x) < δ) ∧
-      ∀ i < b, dist (T^[i] (T^[a + g + n + g'] z)) (T^[i] v) < δ := by
-  obtain ⟨τ, hτ⟩ := hasWeakSpecification_iff.1 h δ hδ
-  refine ⟨τ, fun u x v a n b ↦ ?_⟩
-  obtain ⟨z, gap, hgap, hz⟩ := hτ 3 ![u, x, v] ![a, n, b]
-  have h₀ : Finset.Iio (0 : Fin 3) = ∅ := by decide
-  have h₁ : Finset.Iio (1 : Fin 3) = {0} := by decide
-  have h₂ : Finset.Iio (2 : Fin 3) = {0, 1} := by decide
-  refine ⟨z, gap 0, gap 1, hgap 0, hgap 1, fun i hi ↦ ?_, fun i hi ↦ ?_, fun i hi ↦ ?_⟩
-  · simpa [h₀] using hz 0 i hi
-  · rw [← iterate_add_apply, add_comm i]
-    simpa [h₁] using hz 1 i hi
-  · rw [← iterate_add_apply, add_comm i]
-    simpa [h₂, add_assoc] using hz 2 i hi
-
 /-- One step of the lower bound: for all `u`, `v`, a point of a spanning set `s` follows `u`, then
 `x`, then `v`, and its weight is at least a constant times the product of the three weights. -/
 private theorem exists_mem_cover_shadow {δ ρ η K M : ℝ} (hδρ : δ ≤ ρ) {τ m : ℕ}
@@ -277,9 +258,8 @@ private theorem sum_comp_le_mul_sum_range {ι : Type*} {Q : Finset ι} {y : ι �
   rw [← Finset.sum_fiberwise_of_maps_to hmaps]
   refine (Finset.sum_le_sum fun r _ ↦ hfiber r).trans_eq ?_
   rw [Finset.sum_product]
-  simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul, ← Finset.mul_sum]
-  push_cast
-  rfl
+  simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul, ← Finset.mul_sum,
+    Nat.cast_add_one]
 
 /-- **Spanning orbits through a Bowen ball.** Let `s` span at the scale `ρ` up to the time
 `a + n + b + 2 τ`, and let `A g` contain the points of `s` whose orbits stay `(η + δ)`-close to the
@@ -439,9 +419,7 @@ private theorem le_measureOrbitAverage_real (hT : Continuous T) {E : ℝ} {τ l 
         rw [Finset.sum_comm]
         exact Finset.sum_le_sum hcol
     _ = _ := by
-        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-        push_cast
-        rfl
+        simp only [t, Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_add_one]
 
 /-- The lower bound over a window of `τ + 1` times: the Gibbs probability of a spanning set gives
 the preimages under `T^[a + g]`, `g ≤ τ`, of a set containing a Bowen ball around `x` a total mass
@@ -514,36 +492,6 @@ section ClusterPoints
 
 variable {X : Type*} [PseudoMetricSpace X] {T : X → X} {φ : X → ℝ}
 
-/-- A set spanning at the scale `ρ` carries at least a constant multiple of the sum over every set
-separated at the scale `4 ρ`. -/
-private theorem sum_exp_le_mul_sum_of_cover {ρ K : ℝ} (hρ : 0 ≤ ρ) {n : ℕ}
-    (hK : ∀ x y : X, (∀ j < n, dist (T^[j] x) (T^[j] y) ≤ 2 * ρ) →
-      birkhoffSum T φ n x ≤ birkhoffSum T φ n y + K)
-    {E s : Finset X}
-    (hE : SetRel.IsSeparated (dynEntourage T {p | dist p.1 p.2 ≤ 2 * (2 * ρ)} n) (E : Set X))
-    (hs : IsDynCoverOf T univ {p | dist p.1 p.2 ≤ ρ} n (s : Set X)) :
-    ∑ y ∈ E, Real.exp (birkhoffSum T φ n y) ≤
-      Real.exp K * ∑ y ∈ s, Real.exp (birkhoffSum T φ n y) := by
-  classical
-  choose e he hd using fun y ↦ hs (mem_univ y)
-  simp only [mem_dynEntourage, mem_ofPred_eq] at hd
-  have hd' (y : X) (i : ℕ) (hi : i < n) : dist (T^[i] y) (T^[i] (e y)) ≤ 2 * ρ := by
-    linarith [hd y i hi]
-  have hinj : (E : Set X).InjOn e := fun y hy y' hy' h ↦ by_contra fun hne ↦
-    hE hy hy' hne (mem_dynEntourage.2 fun i hi ↦
-      dist_le_two_mul (hd' y i hi) (h ▸ hd' y' i hi))
-  calc ∑ y ∈ E, Real.exp (birkhoffSum T φ n y)
-      ≤ ∑ y ∈ E, Real.exp K * Real.exp (birkhoffSum T φ n (e y)) :=
-        Finset.sum_le_sum fun y _ ↦ by
-          rw [← Real.exp_add, add_comm]
-          exact Real.exp_le_exp.2 (hK _ _ (hd' y))
-    _ ≤ _ := by
-        rw [← Finset.mul_sum, ← Finset.sum_image
-          (f := fun y ↦ Real.exp (birkhoffSum T φ n y)) hinj]
-        exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum_of_subset_of_nonneg
-          (Finset.image_subset_iff.2 fun y _ ↦ he y) fun _ _ _ ↦ (Real.exp_pos _).le)
-          (Real.exp_pos _).le
-
 variable [CompactSpace X] [MeasurableSpace X] [BorelSpace X] {ρ K M : ℝ} {s : ℕ → Finset X}
   {F : Filter ℕ} {ν : ProbabilityMeasure X}
 
@@ -572,8 +520,13 @@ private theorem exists_real_le_of_mapClusterPt (hT : Continuous T) {r c p : ℝ}
   have : 0 < D := by positivity
   refine ⟨2 * D, by positivity, fun ε hε x n ↦ ?_⟩
   let E := Real.exp (-(n * p) + birkhoffSum T φ n x)
-  have hB : IsOpen ((dynEntourage T {p | dist p.1 p.2 < ε} n).ball x) :=
-    (isOpen.dynEntourage hT (isOpen_lt continuous_dist continuous_const) n).preimage
+  have hB : IsOpen ((dynEntourage T {p | dist p.1 p.2 < ε} n).ball x) := by
+    have h : (dynEntourage T {p | dist p.1 p.2 < ε} n).ball x =
+        (·, x) ⁻¹' dynEntourage T {p | dist p.1 p.2 < ε} n := by
+      ext y
+      simp only [SetRel.mem_ball, mem_preimage]
+    rw [h]
+    exact (isOpen.dynEntourage hT (isOpen_lt continuous_dist continuous_const) n).preimage
       (Continuous.prodMk_left x)
   have hlim : ∀ᶠ N : ℕ in atTop, (n : ℝ) / (N + 1 : ℕ) < D * E :=
     ((tendsto_const_div_atTop_nhds_zero_nat (n : ℝ)).comp
@@ -611,7 +564,7 @@ private theorem exists_le_real_of_mapClusterPt (hT : Continuous T) (hspec : HasW
     ∃ D > 0, ∀ (x : X) (n : ℕ), Real.exp (-(n * p) + birkhoffSum T φ n x) ≤
       D * (ν : Measure X).real ((dynEntourage T {p | dist p.1 p.2 < ε} n).ball x) := by
   let δ := min ρ (ε / 4)
-  obtain ⟨τ, hτ⟩ := exists_shadow_three hspec (show 0 < δ by positivity)
+  obtain ⟨τ, hτ⟩ := hspec.exists_shadow_three (show 0 < δ by positivity)
   obtain ⟨m, hm⟩ := hwin (ε / 4) (by positivity)
   let D := c * c * Real.exp (3 * K + 2 * τ * M) * (τ + 1) * C * Real.exp (2 * τ * p)
   have hD : 0 < D := by positivity
@@ -706,8 +659,11 @@ private theorem isGibbsMeasure_of_mapClusterPt (hT : Continuous T) (hspec : HasW
       obtain ⟨E, hE, hle⟩ := hE (n + 1)
       refine hle.trans ?_
       rw [mul_assoc (2 * c)]
-      exact mul_le_mul_of_nonneg_left
-        (sum_exp_le_mul_sum_of_cover hρ.le (hK (n + 1)) hE (hcov n)) (by positivity)) hF hν
+      refine mul_le_mul_of_nonneg_left (sum_exp_birkhoffSum_le_mul_sum_of_isDynCoverOf
+        (fun x y h ↦ hK (n + 1) x y fun j hj ↦ (h j hj).trans (by linarith)) (subset_univ _)
+        (hE.mono_left (dynEntourage_monotone T _ fun q hq ↦ ?_)) (hcov n)) (by positivity)
+      rw [mem_ofPred_eq] at hq ⊢
+      linarith) hF hν
   refine isGibbsMeasure_iff_le.2 ⟨ρ / 2, half_pos hρ, fun ε hε hle ↦ ?_⟩
   obtain ⟨D₂, _, hlo⟩ := exists_le_real_of_mapClusterPt hT hspec hρ hC₀
     (show 0 < 2 * c by positivity) hK hM hwin hE hne hcov (fun n ↦ hCρ _ _ (hs n)) hF hν hε
@@ -841,11 +797,7 @@ theorem IsExpansive.exists_isGibbsMeasure_isEquilibriumState {T : Equiv.Perm X}
   have : Nonempty X := hspec.nonempty
   have : T0Space X := ⟨fun x y hxy ↦ h.eq_of_forall_dist_le fun n ↦ by
     have hc : Continuous (T ^ n) := by
-      cases n with
-      | ofNat n => simpa [← Equiv.Perm.iterate_eq_pow] using hT.iterate n
-      | negSucc n =>
-        rw [zpow_negSucc, ← inv_pow, ← Equiv.Perm.iterate_eq_pow]
-        exact Continuous.iterate hT' (n + 1)
+      simpa only [Homeomorph.coe_zpow] using ((⟨T, hT, hT'⟩ : X ≃ₜ X) ^ n).continuous
     exact (Metric.inseparable_iff.1 (hxy.map hc)).trans_le hδ.le⟩
   exists_isGibbsMeasure_of_forall hT φ
     (h.exists_forall_isGibbsMeasure_of_mapClusterPt hδ hT hT' hspec φ hφ)

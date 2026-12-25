@@ -23,6 +23,9 @@ are in terms of real sums.
   sums over separated sets at twice the scale.
 * `TauCeti.exists_isSeparated_of_lt_pressureNetSum`: a lower bound for the pressure sum gives a
   separated set with a large sum.
+* `TauCeti.sum_exp_birkhoffSum_le_mul_sum_of_isDynCoverOf`: for a potential of bounded distortion,
+  the sum over a separated set is at most a constant times the sum over a spanning set at half the
+  scale.
 -/
 
 public section
@@ -31,13 +34,6 @@ open Dynamics Set
 open scoped ENNReal
 
 namespace TauCeti
-
-/-- A number below the pressure sum is below the sum over some net. -/
-theorem exists_isDynNetIn_of_lt_pressureNetSum {X : Type*} {T : X → X} {φ : X → ℝ} {U : SetRel X X}
-    {n : ℕ} {a : ℝ≥0∞} (h : a < pressureNetSum T φ U n) :
-    ∃ s : Finset X, IsDynNetIn T univ U n s ∧
-      a < ∑ x ∈ s, ENNReal.ofReal (Real.exp (birkhoffSum T φ n x)) := by
-  simpa only [pressureNetSum_def, lt_iSup_iff, exists_prop] using h
 
 variable {X : Type*} [PseudoMetricSpace X] {T : X → X} {φ : X → ℝ}
 
@@ -67,9 +63,42 @@ theorem exists_isSeparated_of_lt_pressureNetSum {ε a : ℝ} {n : ℕ}
   obtain ⟨s, hs, hlt⟩ := exists_isDynNetIn_of_lt_pressureNetSum h
   refine ⟨s, fun x hx y hy hne hxy ↦ ?_, ?_⟩
   · have hxy' := mem_dynEntourage.1 hxy
-    refine Set.disjoint_left.1 (hs.2 hx hy hne) hxy (mem_dynEntourage.2 fun k hk ↦ ?_)
+    refine Set.disjoint_left.1 (hs.2 hx hy hne) (SetRel.mem_ball.2 (SetRel.mem_inv.2 hxy))
+      (SetRel.mem_ball.2 (SetRel.mem_inv.2 (mem_dynEntourage.2 fun k hk ↦ ?_)))
     simpa using dist_nonneg.trans (hxy' k hk)
   · rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ Real.exp_nonneg _] at hlt
     exact (ENNReal.ofReal_lt_ofReal_iff'.1 hlt).1
+
+/-- Suppose that `S_n φ` varies by at most `K` between points whose orbits stay `ρ`-close for `n`
+steps. Then the sum of `exp (S_n φ)` over a `(n, 2 ρ)`-separated subset of `F` is at most `exp K`
+times the sum over a set that `(n, ρ)`-spans `F`. -/
+theorem sum_exp_birkhoffSum_le_mul_sum_of_isDynCoverOf {ρ K : ℝ} {n : ℕ} {F : Set X}
+    (hK : ∀ x y : X, (∀ j < n, dist (T^[j] x) (T^[j] y) ≤ ρ) →
+      birkhoffSum T φ n x ≤ birkhoffSum T φ n y + K)
+    {E s : Finset X} (hEF : (E : Set X) ⊆ F)
+    (hE : SetRel.IsSeparated (dynEntourage T {p | dist p.1 p.2 ≤ 2 * ρ} n) (E : Set X))
+    (hs : IsDynCoverOf T F {p | dist p.1 p.2 ≤ ρ} n (s : Set X)) :
+    ∑ y ∈ E, Real.exp (birkhoffSum T φ n y) ≤
+      Real.exp K * ∑ y ∈ s, Real.exp (birkhoffSum T φ n y) := by
+  classical
+  choose! e he hd using fun y (hy : y ∈ E) ↦ hs (hEF hy)
+  simp only [mem_dynEntourage, mem_ofPred_eq] at hd
+  -- Points of `E` followed by the same point of `s` are `2 ρ`-close, hence equal.
+  have hinj : (E : Set X).InjOn e := fun y hy y' hy' h ↦ by_contra fun hne ↦
+    hE hy hy' hne <| mem_dynEntourage.2 fun i hi ↦ by
+      have h₁ := hd y hy i hi
+      have h₂ := hd y' hy' i hi
+      rw [← h] at h₂
+      exact (dist_triangle_right _ _ _).trans (by linarith)
+  calc ∑ y ∈ E, Real.exp (birkhoffSum T φ n y)
+      ≤ ∑ y ∈ E, Real.exp K * Real.exp (birkhoffSum T φ n (e y)) :=
+        Finset.sum_le_sum fun y hy ↦ by
+          rw [← Real.exp_add, add_comm]
+          exact Real.exp_le_exp.2 (hK _ _ (hd y hy))
+    _ ≤ _ := by
+        rw [← Finset.mul_sum, ← Finset.sum_image
+          (f := fun y ↦ Real.exp (birkhoffSum T φ n y)) hinj]
+        exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum_of_subset_of_nonneg
+          (Finset.image_subset_iff.2 he) fun _ _ _ ↦ (Real.exp_pos _).le) (Real.exp_pos _).le
 
 end TauCeti

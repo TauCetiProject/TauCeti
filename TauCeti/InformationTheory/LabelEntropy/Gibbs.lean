@@ -104,13 +104,12 @@ theorem measureReal_gibbsFinsetProbability {s : Finset X} (hs : s.Nonempty) (W :
     (hA : MeasurableSet A) [DecidablePred (· ∈ A)] :
     (gibbsFinsetProbability s hs W : Measure X).real A =
       (∑ x ∈ s with x ∈ A, Real.exp (W x)) / ∑ x ∈ s, Real.exp (W x) := by
+  rw [Finset.sum_filter, Finset.sum_div, ← Finset.sum_coe_sort s]
   rw [coe_gibbsFinsetProbability, measureReal_def, sum_apply,
-    ENNReal.toReal_sum fun x _ ↦ measure_ne_top _ _, Finset.sum_filter, Finset.sum_div,
-    ← Finset.sum_coe_sort s]
+    ENNReal.toReal_sum fun x _ ↦ measure_ne_top _ _]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
-  rw [smul_apply, Measure.dirac_apply' _ hA, ENNReal.smul_def, smul_eq_mul,
-    ENNReal.toReal_mul, ENNReal.coe_toReal, gibbsFinsetWeight_coe]
-  by_cases hx : (x : X) ∈ A <;> simp [hx]
+  by_cases hx : (x : X) ∈ A <;>
+    simp [Measure.dirac_apply' _ hA, gibbsFinsetWeight_coe, hx]
 
 /-- The Gibbs law attains the log-sum-exp bound when the label distinguishes the atoms. -/
 theorem labelEntropy_add_integral_gibbsFinsetProbability
