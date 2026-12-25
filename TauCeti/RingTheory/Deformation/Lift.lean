@@ -235,14 +235,8 @@ theorem exists_generalLinearGroup_map_pullback_eq {a : GL n A₁.obj.left} {b : 
   -- The carrier of `pullback f g hg` is the algebra pullback by definition.
   obtain ⟨(c : GL n (pullback f g hg).obj.left), hc₁, hc₂⟩ :=
     AlgHom.exists_generalLinearGroup_map_pullback_eq f.hom.left.hom g.hom.left.hom hab
-  have h₁ : (pullbackFst f g hg).hom.left.hom = f.hom.left.hom.pullbackFst g.hom.left.hom :=
-    AlgHom.ext fun x ↦ (pullbackFst_hom_left_hom_apply f g hg x).trans
-      (AlgHom.pullbackFst_apply _ _ x).symm
-  have h₂ : (pullbackSnd f g hg).hom.left.hom = f.hom.left.hom.pullbackSnd g.hom.left.hom :=
-    AlgHom.ext fun x ↦ (pullbackSnd_hom_left_hom_apply f g hg x).trans
-      (AlgHom.pullbackSnd_apply _ _ x).symm
-  rw [← h₁] at hc₁
-  rw [← h₂] at hc₂
+  rw [← pullbackFst_hom_left_hom f g hg] at hc₁
+  rw [← pullbackSnd_hom_left_hom f g hg] at hc₂
   exact ⟨c, hc₁, hc₂⟩
 
 /-- Compatible strict changes of basis glue over a fibre product whose second leg is surjective. -/
@@ -387,38 +381,16 @@ section Glue
 variable {A₁ A₂ : ArtinLocalAlg Λ k} (f : A₁ ⟶ A) (g : A₂ ⟶ A)
   (hg : Function.Surjective g.hom.left.hom)
 
-/-- The ring pullback `A₁ ×_A A₂` of the underlying ring maps is the carrier of the fibre product
-in `C_Λ`. -/
-private noncomputable def pullbackRingEquiv :
-    (f.hom.left.hom : A₁.obj.left →+* A.obj.left).pullback
-        (g.hom.left.hom : A₂.obj.left →+* A.obj.left) ≃+* (pullback f g hg).obj.left :=
-  f.hom.left.hom.pullbackRingEquiv g.hom.left.hom
-
-/-- `pullbackRingEquiv` respects the first projections. -/
-private theorem pullbackFst_comp_pullbackRingEquiv :
-    ((pullbackFst f g hg).hom.left.hom : _ →+* A₁.obj.left).comp
-        (pullbackRingEquiv f g hg : _ →+* (pullback f g hg).obj.left) =
-      (f.hom.left.hom : A₁.obj.left →+* A.obj.left).pullbackFst
-        (g.hom.left.hom : A₂.obj.left →+* A.obj.left) :=
-  RingHom.ext fun x ↦ (pullbackFst_hom_left_hom_apply f g hg _).trans
-    (congrArg Prod.fst (AlgHom.coe_pullbackRingEquiv_apply _ _ x))
-
-/-- `pullbackRingEquiv` respects the second projections. -/
-private theorem pullbackSnd_comp_pullbackRingEquiv :
-    ((pullbackSnd f g hg).hom.left.hom : _ →+* A₂.obj.left).comp
-        (pullbackRingEquiv f g hg : _ →+* (pullback f g hg).obj.left) =
-      (f.hom.left.hom : A₁.obj.left →+* A.obj.left).pullbackSnd
-        (g.hom.left.hom : A₂.obj.left →+* A.obj.left) :=
-  RingHom.ext fun x ↦ (pullbackSnd_hom_left_hom_apply f g hg _).trans
-    (congrArg Prod.snd (AlgHom.coe_pullbackRingEquiv_apply _ _ x))
-
 variable {f g hg} in
 /-- The homomorphism `G →* GL n (A₁ ×_A A₂)` underlying the gluing of two lifts: `(ρ₁, ρ₂)` takes
 values in the fibre product of `GL n A₁` and `GL n A₂` over `GL n A`, which
 `RingHom.pullbackGLEquiv` identifies with `GL n (A₁ ×_A A₂)`. -/
 private noncomputable def glueHom {ρ₁ : Lift ρbar A₁} {ρ₂ : Lift ρbar A₂}
     (h : ρ₁.map f = ρ₂.map g) : G →* GL n (pullback f g hg).obj.left :=
-  (GeneralLinearGroup.map (pullbackRingEquiv f g hg : _ →+* (pullback f g hg).obj.left)).comp <|
+  -- The carrier of `pullback f g hg` is the algebra pullback by definition; naming it as the
+  -- codomain keeps the type of `glueHom` in terms of `pullback f g hg`.
+  (GeneralLinearGroup.map (RingEquiv.toRingHom (S := (pullback f g hg).obj.left)
+    (f.hom.left.hom.pullbackRingEquiv g.hom.left.hom))).comp <|
     (RingHom.pullbackGLEquiv (f.hom.left.hom : A₁.obj.left →+* A.obj.left)
       (g.hom.left.hom : A₂.obj.left →+* A.obj.left) n).symm.toMonoidHom.comp <|
       (ρ₁.toMonoidHom.prod ρ₂.toMonoidHom).codRestrict _ fun σ ↦ by
@@ -433,8 +405,10 @@ private theorem map_pullbackFst_glueHom {ρ₁ : Lift ρbar A₁} {ρ₂ : Lift 
     GeneralLinearGroup.map ((pullbackFst f g hg).hom.left.hom : _ →+* A₁.obj.left)
       (glueHom h σ) = ρ₁ σ := by
   rw [glueHom, MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp_apply,
-    ← GeneralLinearGroup.map_comp, pullbackFst_comp_pullbackRingEquiv]
-  exact RingHom.unitsMap_pullbackFst_pullbackGLEquiv_symm _ _ _
+    ← GeneralLinearGroup.map_comp, pullbackFst_hom_left_hom]
+  exact (congrArg (GeneralLinearGroup.map · _)
+    (AlgHom.pullbackFst_comp_pullbackRingEquiv _ _)).trans
+      (RingHom.unitsMap_pullbackFst_pullbackGLEquiv_symm _ _ _)
 
 variable {f g hg} in
 /-- The second projection of `glueHom h σ` is `ρ₂ σ`. -/
@@ -443,8 +417,10 @@ private theorem map_pullbackSnd_glueHom {ρ₁ : Lift ρbar A₁} {ρ₂ : Lift 
     GeneralLinearGroup.map ((pullbackSnd f g hg).hom.left.hom : _ →+* A₂.obj.left)
       (glueHom h σ) = ρ₂ σ := by
   rw [glueHom, MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp_apply,
-    ← GeneralLinearGroup.map_comp, pullbackSnd_comp_pullbackRingEquiv]
-  exact RingHom.unitsMap_pullbackSnd_pullbackGLEquiv_symm _ _ _
+    ← GeneralLinearGroup.map_comp, pullbackSnd_hom_left_hom]
+  exact (congrArg (GeneralLinearGroup.map · _)
+    (AlgHom.pullbackSnd_comp_pullbackRingEquiv _ _)).trans
+      (RingHom.unitsMap_pullbackSnd_pullbackGLEquiv_symm _ _ _)
 
 /-- **Gluing lifts.** Lifts `ρ₁` to `A₁` and `ρ₂` to `A₂` with the same pushforward to `A` glue
 to a lift to the fibre product `A₁ ×_A A₂`, whose projections are `ρ₁` and `ρ₂`
