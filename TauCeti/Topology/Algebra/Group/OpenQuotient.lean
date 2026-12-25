@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Basic
+import Mathlib.Topology.Algebra.Group.Pointwise
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Open quotients of topological groups
@@ -20,6 +22,8 @@ its target, by Mathlib's `MonoidHom.isOpenQuotientMap_of_isQuotientMap`.
 
 ## Main results
 
+* `MonoidHom.isOpenMap_of_isQuotientMap`, `AddMonoidHom.isOpenMap_of_isQuotientMap`: a homomorphism
+  which is a quotient map is open, if the multiplication of its domain is separately continuous.
 * `IsOpenQuotientMap.isTopologicalGroup`, `IsOpenQuotientMap.isTopologicalAddGroup`: the target
   of an open quotient homomorphism out of a topological group is a topological group.
 * `IsOpenQuotientMap.dense_mul_ker_iff`, `IsOpenQuotientMap.dense_add_ker_iff`: the product of a
@@ -30,6 +34,18 @@ its target, by Mathlib's `MonoidHom.isOpenQuotientMap_of_isQuotientMap`.
 public section
 
 open scoped Pointwise
+
+/-- A homomorphism which is a quotient map is open. Mathlib's
+`MonoidHom.isOpenQuotientMap_of_isQuotientMap` needs a jointly continuous multiplication; here it is
+only separately continuous. -/
+@[to_additive /-- A homomorphism of additive groups which is a quotient map is open. Mathlib's
+`AddMonoidHom.isOpenQuotientMap_of_isQuotientMap` needs a jointly continuous addition; here it is
+only separately continuous. -/]
+theorem MonoidHom.isOpenMap_of_isQuotientMap {G H : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [Group H] [TopologicalSpace H] {f : G →* H}
+    (hf : Topology.IsQuotientMap f) : IsOpenMap f := fun U hU ↦ by
+  rw [← hf.isOpen_preimage, MonoidHom.preimage_image_eq_mul_ker]
+  exact IsOpen.mul_right hU
 
 /-- **An open quotient of a topological group is a topological group.** If `f : G → H` is a
 homomorphism that is an open quotient map and `G` is a topological group, then multiplication and
@@ -60,13 +76,4 @@ dense. -/]
 theorem IsOpenQuotientMap.dense_mul_ker_iff {G H : Type*} [Group G] [TopologicalSpace G]
     [Group H] [TopologicalSpace H] {f : G →* H} (hf : IsOpenQuotientMap f) (s : Set G) :
     Dense (s * (f.ker : Set G)) ↔ Dense (f '' s) := by
-  have h : s * (f.ker : Set G) = f ⁻¹' (f '' s) := by
-    ext x
-    simp only [Set.mem_mul, SetLike.mem_coe, MonoidHom.mem_ker, Set.mem_preimage, Set.mem_image]
-    constructor
-    · rintro ⟨a, ha, b, hb, rfl⟩
-      exact ⟨a, ha, by rw [map_mul, hb, mul_one]⟩
-    · rintro ⟨a, ha, hax⟩
-      exact ⟨a, ha, a⁻¹ * x, by rw [map_mul, map_inv, hax, inv_mul_cancel],
-        mul_inv_cancel_left a x⟩
-  rw [h, hf.dense_preimage_iff]
+  rw [← MonoidHom.preimage_image_eq_mul_ker, hf.dense_preimage_iff]

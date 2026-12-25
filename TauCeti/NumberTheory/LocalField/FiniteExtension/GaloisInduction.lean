@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.FiniteExtension.IntermediateField
 public import Mathlib.FieldTheory.Galois.Basic
-import TauCeti.GroupTheory.Solvable.Basic
+import TauCeti.FieldTheory.Galois.PrimeDegree
 import TauCeti.NumberTheory.LocalField.Solvable
 
 /-!
@@ -36,13 +36,12 @@ theorem exists_prime_degree_intermediateField (K : Type u) (L : Type v)
     [Nontrivial (L ≃ₐ[K] L)] :
     ∃ F : IntermediateField K L, IsGalois K F ∧ (finrank K F).Prime ∧
       finrank F L < finrank K L := by
-  obtain ⟨H, hH, hp⟩ := Group.IsSolvable.exists_normal_index_prime (L ≃ₐ[K] L)
-  let F := IntermediateField.fixedField H
-  have hF : finrank K F = H.index := by
-    rw [IntermediateField.finrank_eq_fixingSubgroup_index,
-      IntermediateField.fixingSubgroup_fixedField]
-  refine ⟨F, inferInstance, hF ▸ hp, ?_⟩
-  rw [← Module.finrank_mul_finrank K F L, hF]
+  have hL : finrank K L ≠ 1 := by
+    rw [← IsGalois.card_aut_eq_finrank]
+    exact Finite.one_lt_card.ne'
+  obtain ⟨F, hF, hp⟩ := exists_isGalois_finrank_prime_of_isSolvable K L hL
+  refine ⟨F, hF, hp, ?_⟩
+  rw [← Module.finrank_mul_finrank K F L]
   have := hp.two_le
   have := Module.finrank_pos (R := F) (M := L)
   nlinarith

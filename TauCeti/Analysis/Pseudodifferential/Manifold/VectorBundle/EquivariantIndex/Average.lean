@@ -147,10 +147,10 @@ theorem averageOperator_sectionChartSobolevExtension_comp_eq
         (LinearPMap.graphSpaceRepresentation _ _ _ hAf)
         (continuous_graphSpaceRepresentation_apply hAf hcE
           (Ψ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace n) hμG
-            ENNReal.ofNat_ne_top hcont))
+            ENNReal.ofNat_ne_top (fun u ↦ hcont u u.contMDiff.continuous)))
         (Ψ.lpSectionRepresentation hμG 2)
         (Ψ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace n) hμG
-          ENNReal.ofNat_ne_top hcont)
+          ENNReal.ofNat_ne_top (fun u ↦ hcont u u.contMDiff.continuous))
         (((sectionChartSobolevSpaceZeroEquivLpSection μ he' φ t' χ hχ b' hμ hφ hχφ :
             sectionChartSobolevSpace he' φ t' χ hχ b' 0 →L[ℂ] LpSection ℂ W F 2 μ) ∘L
           sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P m 0) ∘L
@@ -253,16 +253,16 @@ theorem exists_pos_sectionChartSobolevEquivariantIndex_eq_of_norm_sub_lt
               IsometricBundleAction.apply_eq_apply_inv_smul_of_forall_apply_eq_integral hσΦ hQP g
                 hv y) hcE
             (Ψ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace n) hμG
-              ENNReal.ofNat_ne_top hcont) =
+              ENNReal.ofNat_ne_top (fun u ↦ hcont u u.contMDiff.continuous)) =
           (graphSndIntertwiningMap hAf).equivariantIndex hAF
             (continuous_graphSpaceRepresentation_apply hAf hcE
               (Ψ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace n) hμG
-                ENNReal.ofNat_ne_top hcont))
+                ENNReal.ofNat_ne_top (fun u ↦ hcont u u.contMDiff.continuous)))
             (Ψ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace n) hμG
-              ENNReal.ofNat_ne_top hcont) := by
+              ENNReal.ofNat_ne_top (fun u ↦ hcont u u.contMDiff.continuous)) := by
   have hcF : ∀ f, Continuous fun g ↦ Ψ.lpSectionRepresentation hμG 2 g f :=
     Ψ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace n) hμG ENNReal.ofNat_ne_top
-      hcont
+      (fun u ↦ hcont u u.contMDiff.continuous)
   have hΦ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
       ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)) :=
     ⟨σ g⁻¹ u, fun y ↦ by rw [hσΦ, inv_inv g]⟩

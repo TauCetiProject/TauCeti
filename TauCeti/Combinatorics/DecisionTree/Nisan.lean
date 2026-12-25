@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.DecisionTree.Sensitivity
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Order.Minimal
 
 /-!
@@ -17,10 +16,11 @@ complexity by the sensitivity and the block sensitivity: `C(f) ≤ s(f) · bs(f)
 
 A block `B` whose flip changes the value of `f` at `x`, but such that no proper sub-block does, is
 small: every variable of `B` is sensitive at `flipBlock x B`, since flipping it there gives the
-flip of a proper sub-block of `B`. So such a block has at most `s(f)` variables. Shrinking each of
-`bs(f, x)` pairwise disjoint sensitive blocks at `x` to such a minimal sensitive block, the union of
-the shrunken blocks is a certificate at `x`: an input agreeing with `x` on the union but with the
-other value differs from `x` on one more sensitive block, disjoint from all of them.
+flip of a proper sub-block of `B`. So such a block has at most `s(f)` variables. Some set of at most
+`s(f) · bs(f, x)` variables meets every sensitive block at `x` with at most `s(f)` variables
+(`TauCeti.exists_card_le_mul_blockSensitivityAt`). It is a certificate at `x`: the variables where
+an input with the other value differs from `x` form a sensitive block, which contains one with at
+most `s(f)` variables, so the input differs from `x` on the set.
 
 ## Main results
 
@@ -81,34 +81,14 @@ variable (f x) in
 /-- The certificate complexity at `x` is at most `s(f)` times the block sensitivity at `x`. -/
 theorem certComplexityAt_le_sensitivity_mul_blockSensitivityAt :
     certComplexityAt f x ≤ sensitivity f * blockSensitivityAt f x := by
-  classical
-  obtain ⟨𝓑, h𝓑, hf, hcard⟩ := exists_card_eq_blockSensitivityAt f x
-  -- Shrink each block of a largest disjoint family of sensitive blocks to at most `s(f)`
-  -- variables; the union `S` of the shrunken blocks is the certificate.
-  choose! g hgB hg hgs using fun B (hB : B ∈ 𝓑) => exists_subset_card_le_sensitivity (hf B hB)
-  have hgdisj : ∀ B ∈ 𝓑, ∀ C ∈ 𝓑, B ≠ C → Disjoint (g B) (g C) :=
-    fun B hB C hC hBC => (h𝓑 hB hC hBC).mono (hgB B hB) (hgB C hC)
-  refine certComplexityAt_le_iff.2 ⟨𝓑.biUnion g, isCertificate_iff.2 fun y hy => ?_, ?_⟩
-  · -- Otherwise the variables where `y` differs from `x` form one more sensitive block.
-    by_contra hne
-    have hinj : Set.InjOn g 𝓑 := fun B hB C hC hBC => by
-      by_contra h
-      have := hgdisj B hB C hC h
-      rw [hBC, disjoint_self] at this
-      exact (nonempty_of_flipBlock_ne (hg C hC)).ne_empty this
-    have hlt := card_lt_blockSensitivityAt (f := f) (x := x) (𝓑 := 𝓑.image g) (D := {i | x i ≠ y i})
-      ?_ ?_ (by rwa [flipBlock_filter_ne]) ?_
-    · rw [card_image_of_injOn hinj, hcard] at hlt
-      exact hlt.false
-    · rw [coe_image]
-      rintro _ ⟨B, hB, rfl⟩ _ ⟨C, hC, rfl⟩ hBC
-      exact hgdisj B hB C hC (ne_of_apply_ne g hBC)
-    · simpa using hg
-    · simp only [mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
-      exact fun B hB => disjoint_left.2 fun i hi hiB =>
-        (mem_filter.1 hi).2 (hy i (mem_biUnion.2 ⟨B, hB, hiB⟩)).symm
-  · rw [mul_comm, ← hcard]
-    exact card_biUnion_le_card_mul _ _ _ hgs
+  obtain ⟨S, hS, hhit⟩ := exists_card_le_mul_blockSensitivityAt f x (sensitivity f)
+  refine certComplexityAt_le_iff.2 ⟨S, isCertificate_iff.2 fun y hy => ?_, hS⟩
+  -- Otherwise the variables where `y` differs from `x` contain a small sensitive block missing `S`.
+  by_contra hne
+  obtain ⟨C, hCD, hC, hcard⟩ := exists_subset_card_le_sensitivity (f := f) (x := x)
+    (B := {i | x i ≠ y i}) (by rwa [flipBlock_filter_ne])
+  exact hhit C hcard hC (disjoint_left.2 fun i hi hiS =>
+    (mem_filter.1 (hCD hi)).2 (hy i hiS).symm)
 
 variable (f) in
 /-- **Nisan's bound.** Certificate complexity is at most sensitivity times block sensitivity:

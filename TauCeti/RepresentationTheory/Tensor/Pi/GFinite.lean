@@ -19,6 +19,8 @@ tensor product of the individual orbit spans. It follows that finite tensor
 products of locally finite actions are locally finite for both the diagonal
 action (`Representation.isGFinite_piTensorProduct`) and the external action
 of the product monoid (`Representation.isGFinite_piExternalTensor`).
+For a single pure tensor, `Representation.isGFinite_piExternalTensor_tprod`
+only needs finiteness of the chosen vectors.
 For pullback along a monoid homomorphism see `Representation.IsGFinite.comp`.
 
 For infinitely many two-dimensional factors over 𝔽₂, independent coordinate swaps
@@ -58,16 +60,20 @@ theorem isGFinite_piTensorProduct
   | smul_tprod c f => exact (isGFinite_piTensorProduct_tprod (fun i ↦ h i (f i))).smul c
   | add x y hx hy => exact hx.add hy
 
+variable {G : ι → Type*} [∀ i, Monoid (G i)] {σ : ∀ i, Representation k (G i) (V i)}
+
+/-- A pure tensor of locally finite vectors is locally finite for the product monoid. -/
+theorem isGFinite_piExternalTensor_tprod {v : ∀ i, V i}
+    (h : ∀ i, (σ i).IsGFinite (v i)) :
+    (piExternalTensor σ).IsGFinite (PiTensorProduct.tprod k v) := by
+  rw [piExternalTensor_eq_piTensorProduct]
+  exact isGFinite_piTensorProduct_tprod (fun i ↦ (h i).comp (Pi.evalMonoidHom G i))
+
 /-- An external tensor product of a finite family of locally finite actions is locally finite. -/
-theorem isGFinite_piExternalTensor {G : ι → Type*} [∀ i, Monoid (G i)]
-    {σ : ∀ i, Representation k (G i) (V i)}
+theorem isGFinite_piExternalTensor
     (h : ∀ i, ∀ v, (σ i).IsGFinite v) (x : ⨂[k] i, V i) :
     (piExternalTensor σ).IsGFinite x := by
-  have he : piExternalTensor σ = piTensorProduct (fun i ↦ (σ i).comp (Pi.evalMonoidHom G i)) :=
-    MonoidHom.ext fun g ↦ by
-      simp only [piExternalTensor_apply, piTensorProduct_apply, MonoidHom.comp_apply,
-        Pi.evalMonoidHom_apply]
-  rw [he]
+  rw [piExternalTensor_eq_piTensorProduct]
   exact isGFinite_piTensorProduct (fun i v ↦ (h i v).comp (Pi.evalMonoidHom G i)) x
 
 end Representation
