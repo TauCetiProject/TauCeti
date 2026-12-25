@@ -125,7 +125,7 @@ energy. -/
 theorem energy_one_ruleExtension_coord_cornerBasis_zero :
     energy 1 (ruleExtension 0 (cornerBasis.coord 0)) = 2 := by
   rw [energy_succ_ruleExtension, energy_zero_eq_two] <;>
-    simp [coord_cornerBasis_corner, -corner_zero, -corner_one, -corner_two]
+    simp [coord_cornerBasis_corner]
 
 /-- The unrenormalised level-`1` energy of the rule extension of `cornerBasis.coord 0` is
 `6/5`. -/
@@ -194,7 +194,7 @@ theorem energy_one_eq_two_iff {g : Plane → ℝ} (h₀ : g (corner 0) = 1) (h�
       show (2 : Fin 3) + 1 = 0 from rfl, show (2 : Fin 3) + 2 = 1 from rfl, h₀, h₁, h₂] at e₀ e₁ e₂
     exact ⟨by linarith, by linarith, by linarith⟩
   · rintro ⟨e₀, e₁, e₂⟩ i
-    fin_cases i <;> simp [h₀, h₁, h₂, e₀, e₁, e₂, -corner_zero, -corner_one, -corner_two]
+    fin_cases i <;> simp [h₀, h₁, h₂, e₀, e₁, e₂]
 
 /-! ### Linear interpolation -/
 
@@ -205,7 +205,7 @@ at level `1` this is `5/2`, more than `2`, the least value of `(5/3) ∑ᵢ E₀
 theorem energy_coord_cornerBasis_zero (m : ℕ) :
     energy m (cornerBasis.coord 0) = 2 * (5 / 4) ^ m := by
   rw [energy_affineMap, energy_zero_eq_two, mul_comm] <;>
-    simp [coord_cornerBasis_corner, -corner_zero, -corner_one, -corner_two]
+    simp [coord_cornerBasis_corner]
 
 /-- The barycentric coordinate `cornerBasis.coord 0` takes at each side midpoint the average of
 its values at the two ends: `1/2, 1/2, 0` at `q₂, q₁, q₀`. -/

@@ -52,7 +52,7 @@ def cornerBasis : AffineBasis (Fin 3) ℝ Plane :=
 
 /-- The points of `cornerBasis` are the corners. -/
 @[simp]
-theorem cornerBasis_apply (i : Fin 3) : cornerBasis i = corner i := by
+theorem coe_cornerBasis : ⇑cornerBasis = corner := by
   rfl
 
 /-- The barycentric coordinate `cornerBasis.coord i` is `1` at the corner `pᵢ` and `0` at the
@@ -60,6 +60,6 @@ other two. -/
 @[simp]
 theorem coord_cornerBasis_corner (i j : Fin 3) :
     cornerBasis.coord i (corner j) = if i = j then 1 else 0 := by
-  rw [← cornerBasis_apply, AffineBasis.coord_apply]
+  rw [← coe_cornerBasis, AffineBasis.coord_apply]
 
 end TauCeti.SierpinskiGasket
