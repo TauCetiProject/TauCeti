@@ -17,9 +17,6 @@ A Serre fibration lifts homotopies on the product of a cube with any finite simp
 retract of a cube, hence on any finite simplex, and admits lifts relative to every horn. The horn
 is a zero-set strong deformation retract, so the relative lifting theorem applies to this pair.
 
-Homotopies are also lifted on the product of a cube and a finite simplex, so composition with a
-Serre fibration is a Serre fibration between the spaces of maps out of a finite simplex.
-
 ## References
 
 * J. Lurie, [*Kerodon*, Proposition 3.6.6.5](https://kerodon.net/tag/021V),
@@ -74,13 +71,5 @@ theorem exists_lift_horn_of_mem_serreFibrations (hp : serreFibrations p)
   exact (hasHomotopyLiftingProperty_stdSimplex hp ι).zeroSetSDR_liftingInclusion
     (hornReturnTime a) (fun _ ↦ hornReturnTime_eq_zero_iff)
     (hornRetraction a) ⟨hornDeformationRetraction a⟩ f g h
-
-/-- Composition with a Serre fibration is a Serre fibration between spaces of maps out of a finite
-simplex. -/
-theorem mem_serreFibrations_postcomp_stdSimplex (hp : serreFibrations p) (ι : Type) [Finite ι] :
-    serreFibrations
-      (_root_.TopCat.ofHom ⟨fun f : C(StdSimplex ℝ ι, E) ↦ p.hom.comp f, by fun_prop⟩) := by
-  rw [mem_serreFibrations_iff_cube]
-  exact fun n ↦ (hasHomotopyLiftingProperty_cube_prod_stdSimplex hp n ι).postcomp
 
 end TauCeti.TopCat
