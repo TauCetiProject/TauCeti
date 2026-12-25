@@ -10,17 +10,20 @@ public import TauCeti.Algebra.TemperleyLieb.Category.DetGraded.Lift
 public import TauCeti.Algebra.TemperleyLieb.Category.Rigid
 public import TauCeti.Algebra.TemperleyLieb.Category.TensorPow
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Two
+import TauCeti.CategoryTheory.Monoidal.EqToHom
 
 /-!
 # Functors out of the determinant-graded Temperley–Lieb category from an object and lines
 
 Let `W : A ⥤ D` be a braided `R`-linear functor between braided `R`-linear monoidal categories, and
-let `G : TLCat R δ ⥤ D` be a monoidal functor with `G (of 1) ≅ W V` for an object `V` of `A`.
+let `G : TLCat R δ ⥤ D` be a monoidal `R`-linear functor with `G (of 1) ≅ W V` for an object `V` of
+`A`.
 Suppose that `A` has objects `L a`, `a ∈ ℤ`, with `L a ⊗ L b ≅ L (a + b)` and `𝟙_ A ≅ L 0`, which
 `W` sends to the unit, compatibly with these isomorphisms. If the cap and the cup of `G` come from
 morphisms `V ⊗ V ⟶ L 1` and `L 1 ⟶ V ⊗ V` of `A`, then the objects `V^⊗n ⊗ L a` and these morphisms
-are lifting data in the sense of `TauCeti.TLDetCat.LiftData`. So if `W` is faithful there is a
-monoidal functor `TLDetCat R δ ⥤ A` over `G` with value `V^⊗n ⊗ L a` at `(n, a)`.
+are lifting data in the sense of `TauCeti.TLDetCat.LiftData`. So if `W` is faithful,
+`TauCeti.TLDetCat.LiftData.functor` is a monoidal functor `TLDetCat R δ ⥤ A` over `G` with value
+`V^⊗n ⊗ L a` at `(n, a)`. The lifting data themselves need neither the linearity nor `W` faithful.
 
 The example in mind is the restriction `W` from the representations of `GL₂` to those of `SL₂`, with
 `V` the standard representation of `GL₂` and `L a` the `a`-th power of the determinant.
@@ -43,13 +46,15 @@ to the unit object, compatibly with the unit and the multiplication. -/
 structure Lines (W : A ⥤ D) [W.Monoidal] where
   /-- The line in degree `a`. -/
   obj : ℤ → A
-  /-- The value of `W` on a line is the unit object. -/
+  /-- `W` sends each line to the unit object, up to isomorphism. -/
   iso (a : ℤ) : W.obj (obj a) ≅ 𝟙_ D
-  /-- The line in degree `0` is the unit object. -/
+  /-- The line in degree `0` is the unit object, up to isomorphism. -/
   one : 𝟙_ A ≅ obj 0
   /-- Lines multiply by addition of degrees. -/
   mul (a b : ℤ) : obj a ⊗ obj b ≅ obj (a + b)
+  /-- The isomorphism `one` lies over the identity of the unit object. -/
   ε_comp_map_one : ε W ≫ W.map one.hom ≫ (iso 0).hom = 𝟙 (𝟙_ D)
+  /-- The isomorphisms `mul` lie over the unitor of the unit object. -/
   μ_comp_map_mul (a b : ℤ) : μ W _ _ ≫ W.map (mul a b).hom ≫ (iso (a + b)).hom =
     ((iso a).hom ⊗ₘ (iso b).hom) ≫ (λ_ (𝟙_ D)).hom
 
@@ -68,15 +73,6 @@ private theorem lineCmp_hom {X K : A} {x : D} (p : W.obj X ≅ x) (k : W.obj K �
 private theorem μ_comp_lineCmp_hom {X K : A} {x : D} (p : W.obj X ≅ x) (k : W.obj K ≅ 𝟙_ D) :
     μ W X K ≫ (lineCmp W p k).hom = (p.hom ⊗ₘ k.hom) ≫ (ρ_ x).hom := by
   rw [lineCmp_hom, μ_δ_assoc]
-
-/-- Morphisms on both factors. -/
-private theorem map_tensorHom_comp_lineCmp_hom {X Y K L : A} {x y : D} (p : W.obj X ≅ x)
-    (q : W.obj Y ≅ y) (k : W.obj K ≅ 𝟙_ D) (l : W.obj L ≅ 𝟙_ D) (f : X ⟶ Y) (g : K ⟶ L)
-    (φ : x ⟶ y) (hf : W.map f ≫ q.hom = p.hom ≫ φ) (hg : W.map g ≫ l.hom = k.hom) :
-    W.map (f ⊗ₘ g) ≫ (lineCmp W q l).hom = (lineCmp W p k).hom ≫ φ := by
-  rw [lineCmp_hom, lineCmp_hom, ← δ_natural_assoc, tensorHom_comp_tensorHom_assoc, hf, hg,
-    Category.assoc, Category.assoc, ← rightUnitor_naturality, ← tensorHom_id,
-    tensorHom_comp_tensorHom_assoc, Category.comp_id]
 
 /-- The comparison for `𝟙_ A ⊗ K`, composed with the left unitor of `K`. -/
 private theorem map_leftUnitor_inv_comp_lineCmp_hom {K : A} {x : D} (p : W.obj (𝟙_ A) ≅ x)
@@ -162,16 +158,6 @@ private theorem map_eqToHom_comp_powCmp_hom {n m : ℕ} (h : n = m) :
   subst h
   simp
 
-private theorem tensorPowAddIso_hom_comp_mapObjIso_inv (n m : ℕ) :
-    (tensorPowAddIso (G.obj (TLCat.of 1)) n m).hom ≫ (TLCat.mapObjIso G (m + n)).inv ≫
-        G.map (eqToHom (congrArg TLCat.of (Nat.add_comm m n))) =
-      ((TLCat.mapObjIso G n).inv ⊗ₘ (TLCat.mapObjIso G m).inv) ≫
-        μ G (TLCat.of n) (TLCat.of m) := by
-  rw [← cancel_epi ((TLCat.mapObjIso G n).hom ⊗ₘ (TLCat.mapObjIso G m).hom),
-    ← reassoc_of% TLCat.μ_comp_mapObjIso_hom G n m, Iso.hom_inv_id_assoc, ← G.map_comp,
-    eqToHom_trans, eqToHom_refl, G.map_id, tensorHom_comp_tensorHom_assoc, Iso.hom_inv_id,
-    Iso.hom_inv_id, id_tensorHom_id, Category.id_comp, Category.comp_id]
-
 private theorem μ_comp_powCmp_hom (n m : ℕ) :
     μ W (tensorPow V n) (tensorPow V m) ≫ W.map ((tensorPowAddIso V n m).hom ≫
         eqToHom (congrArg (tensorPow V) (Nat.add_comm m n))) ≫ (powCmp W G e (n + m)).hom =
@@ -180,7 +166,7 @@ private theorem μ_comp_powCmp_hom (n m : ℕ) :
     powCmp_hom, powCmp_hom, powCmp_hom]
   simp only [Category.assoc]
   rw [W.μ_comp_map_tensorPowAddIso_hom_comp_mapTensorPowIso_hom_assoc,
-    ← tensorPowAddIso_hom_naturality_assoc, tensorPowAddIso_hom_comp_mapObjIso_inv,
+    ← tensorPowAddIso_hom_naturality_assoc, TLCat.tensorPowAddIso_hom_comp_mapObjIso_inv,
     tensorHom_comp_tensorHom_assoc, tensorHom_comp_tensorHom_assoc, Category.assoc, Category.assoc]
 
 private theorem powCmp_zero_hom : (powCmp W G e 0).hom = η W ≫ ε G := by
@@ -195,23 +181,26 @@ private theorem powCmp_two_hom : (powCmp W G e 2).hom =
 
 end Powers
 
-/-- Objects and morphisms of `A` from which `TauCeti.TLDetCat.PowerData.liftData` constructs a
-functor `TLDetCat R δ ⥤ A` over `G : TLCat R δ ⥤ D`: an object `V` over the value of `G` at one
-point, lines `L a`, and morphisms `V ⊗ V ⟶ L 1` and `L 1 ⟶ V ⊗ V` over the values of `G` on the cap
-and the cup. -/
+/-- The input of `TauCeti.TLDetCat.PowerData.liftData`: an object `V` of `A` over the value of
+`G : TLCat R δ ⥤ D` at one point, lines `L a`, and morphisms `V ⊗ V ⟶ L 1` and `L 1 ⟶ V ⊗ V` over
+the values of `G` on the cap and the cup. For `W` braided, `liftData` constructs lifting data
+(`TauCeti.TLDetCat.LiftData`) from it. These give a functor `TLDetCat R δ ⥤ A` over `G`, by
+`TauCeti.TLDetCat.LiftData.functor`, when moreover `W` is faithful and `G` and `W` are linear. -/
 structure PowerData (G : TLCat R δ ⥤ D) [G.Monoidal] (W : A ⥤ D) [W.Monoidal] extends
     Lines W where
-  /-- The value at the object `(1, 0)`. -/
+  /-- The generating object `V`. -/
   gen : A
-  /-- The value at `(1, 0)` lies over the value of `G` at one point. -/
+  /-- `V` lies over the value of `G` at one point. -/
   genIso : G.obj (TLCat.of 1) ≅ W.obj gen
-  /-- The value on the cap. -/
+  /-- The morphism `V ⊗ V ⟶ L 1` over the value of `G` on the cap. -/
   cap : gen ⊗ gen ⟶ obj 1
-  /-- The value on the cup. -/
+  /-- The morphism `L 1 ⟶ V ⊗ V` over the value of `G` on the cup. -/
   cup : obj 1 ⟶ gen ⊗ gen
+  /-- `cap` lies over the value of `G` on the cap, by `genIso` and `iso 1`. -/
   map_cap : W.map cap ≫ (iso 1).hom = Functor.OplaxMonoidal.δ W gen gen ≫
     (genIso.inv ⊗ₘ genIso.inv) ≫
     μ G (TLCat.of 1) (TLCat.of 1) ≫ G.map (ε_ (TLCat.of 1) (TLCat.of 1)) ≫ η G
+  /-- `cup` lies over the value of `G` on the cup, by `genIso` and `iso 1`. -/
   map_cup : (iso 1).inv ≫ W.map cup = ε G ≫ G.map (η_ (TLCat.of 1) (TLCat.of 1)) ≫
     Functor.OplaxMonoidal.δ G (TLCat.of 1) (TLCat.of 1) ≫ (genIso.hom ⊗ₘ genIso.hom) ≫ μ W gen gen
 
@@ -233,14 +222,21 @@ private theorem μ_comp_map_mul_eqToHom {a b c : ℤ} (h : a + b = c) :
       ((P.iso a).hom ⊗ₘ (P.iso b).hom) ≫ (λ_ (𝟙_ D)).hom := by
   rw [W.map_comp, Category.assoc, P.map_eqToHom_comp_iso_hom h, P.μ_comp_map_mul]
 
-/-- The value on the object `(n, a)` lies over the value of `G` on `of n`. -/
+/-- The object `V^⊗n ⊗ L a` lies over the value of `G` on `of n`. -/
 private noncomputable def cmp (n : ℕ) (a : ℤ) :
     W.obj (tensorPow P.gen n ⊗ P.obj a) ≅ G.obj (TLCat.of n) :=
   lineCmp W (powCmp W G P.genIso n) (P.iso a)
 
+private theorem cmp_hom (n : ℕ) (a : ℤ) : (P.cmp n a).hom =
+    Functor.OplaxMonoidal.δ W (tensorPow P.gen n) (P.obj a) ≫ (((W.mapTensorPowIso P.gen n).hom ≫
+      tensorPowMap P.genIso.inv n ≫ (TLCat.mapObjIso G n).inv) ⊗ₘ (P.iso a).hom) ≫
+        (ρ_ (G.obj (TLCat.of n))).hom := by
+  rw [cmp, lineCmp_hom, powCmp_hom]
+
 private theorem map_leftUnitor_inv_comp_cmp_hom (a : ℤ) :
-    W.map (λ_ (P.obj a)).inv ≫ (P.cmp 0 a).hom = (P.iso a).hom ≫ ε G :=
-  map_leftUnitor_inv_comp_lineCmp_hom W _ _ (powCmp_zero_hom W G P.genIso) _
+    W.map (λ_ (P.obj a)).inv ≫ (P.cmp 0 a).hom = (P.iso a).hom ≫ ε G := by
+  rw [cmp]
+  exact map_leftUnitor_inv_comp_lineCmp_hom W _ _ (powCmp_zero_hom W G P.genIso) _
 
 /-- The cap `V^⊗2 ⊗ L a ⟶ V^⊗0 ⊗ L b` for `1 + a = b`. -/
 private noncomputable def capHom {a b : ℤ} (h : 1 + a = b) :
@@ -287,6 +283,11 @@ private theorem map_cupHom {a b : ℤ} (h : 1 + a = b) :
 private noncomputable def unitIso {a : ℤ} (h : 0 = a) : 𝟙_ A ≅ tensorPow P.gen 0 ⊗ P.obj a :=
   (P.one ≪≫ eqToIso (congrArg P.obj h)) ≪≫ (λ_ (P.obj a)).symm
 
+private theorem unitIso_hom {a : ℤ} (h : 0 = a) : (P.unitIso h).hom =
+    P.one.hom ≫ (λ_ (P.obj 0)).inv ≫ eqToHom (congrArg (𝟙_ A ⊗ P.obj ·) h) := by
+  subst h
+  simp [unitIso]
+
 private theorem ε_comp_map_unitIso_hom {a : ℤ} (h : 0 = a) :
     ε W ≫ W.map (P.unitIso h).hom ≫ (P.cmp 0 a).hom = ε G := by
   rw [unitIso, Iso.trans_hom, W.map_comp, Iso.symm_hom, Category.assoc,
@@ -297,26 +298,39 @@ end
 
 variable [BraidedCategory A] [BraidedCategory D] [W.Braided] (P : PowerData G W)
 
+-- In the definitions and proofs below the number of strands changes by definition:
+-- `(X ⊗ Y).strands` reduces to `X.strands + Y.strands`, `(𝟙_ _).strands` to `0` and
+-- `(mk n a).strands` to `n`; see `strands_tensorObj`, `strands_tensorUnit` and `strands_mk`. Also
+-- `(forget R δ).obj X` is `TLCat.of X.strands` by definition (`forget_obj`). The exponent of the
+-- determinant does not reduce in this way, so only `detExponent` needs a transport.
+
 /-- The tensor comparison: exchange the two inner factors, then multiply powers and lines. -/
 private noncomputable def tensorIso (X Y : TLDetCat R δ) :
     (tensorPow P.gen X.strands ⊗ P.obj X.detExponent) ⊗
         (tensorPow P.gen Y.strands ⊗ P.obj Y.detExponent) ≅
       tensorPow P.gen (X ⊗ Y).strands ⊗ P.obj (X ⊗ Y).detExponent :=
-  { hom := tensorμ _ _ _ _
-    inv := tensorδ _ _ _ _
-    hom_inv_id := tensorμ_tensorδ _ _ _ _
-    inv_hom_id := tensorδ_tensorμ _ _ _ _ } ≪≫
+  μIso (tensor A) (tensorPow P.gen X.strands, P.obj X.detExponent)
+    (tensorPow P.gen Y.strands, P.obj Y.detExponent) ≪≫
   ((tensorPowAddIso P.gen X.strands Y.strands ≪≫
       eqToIso (congrArg (tensorPow P.gen) (Nat.add_comm Y.strands X.strands))) ⊗ᵢ
     (P.mul X.detExponent Y.detExponent ≪≫
       eqToIso (congrArg P.obj (detExponent_tensorObj X Y).symm)))
 
+private theorem tensorIso_hom (X Y : TLDetCat R δ) : (P.tensorIso X Y).hom =
+    tensorμ (tensorPow P.gen X.strands) (P.obj X.detExponent) (tensorPow P.gen Y.strands)
+        (P.obj Y.detExponent) ≫
+      (((tensorPowAddIso P.gen X.strands Y.strands).hom ≫
+          eqToHom (congrArg (tensorPow P.gen) (Nat.add_comm Y.strands X.strands))) ⊗ₘ
+        ((P.mul X.detExponent Y.detExponent).hom ≫
+          eqToHom (congrArg P.obj (detExponent_tensorObj X Y).symm))) := rfl
+
 private theorem μ_comp_map_tensorIso_hom (X Y : TLDetCat R δ) :
     μ W _ _ ≫ W.map (P.tensorIso X Y).hom ≫
         (P.cmp (X.strands + Y.strands) (X ⊗ Y).detExponent).hom =
       ((P.cmp X.strands X.detExponent).hom ⊗ₘ (P.cmp Y.strands Y.detExponent).hom) ≫
-        μ G (TLCat.of X.strands) (TLCat.of Y.strands) :=
-  μ_comp_map_tensorμ_comp_lineCmp_hom W _ _ _ _ _ _ _ _ _
+        μ G (TLCat.of X.strands) (TLCat.of Y.strands) := by
+  rw [tensorIso_hom, cmp, cmp, cmp]
+  exact μ_comp_map_tensorμ_comp_lineCmp_hom W _ _ _ _ _ _ _ _ _
     (μ_comp_powCmp_hom W G P.genIso X.strands Y.strands)
     (P.μ_comp_map_mul_eqToHom (detExponent_tensorObj X Y).symm)
 
@@ -344,43 +358,98 @@ noncomputable def liftData : LiftData R δ G W where
 theorem liftData_obj (X : TLDetCat R δ) :
     P.liftData.obj X = (tensorPow P.gen X.strands ⊗ P.obj X.detExponent) := (rfl)
 
+/-- The isomorphism of `W (V^⊗n ⊗ L a)` with `G (of n)`: the comparison of `W` with tensor powers
+and `genIso` on `V^⊗n`, and `iso` on `L a`. -/
+theorem liftData_iso_hom (X : TLDetCat R δ) :
+    (P.liftData.iso X).hom = eqToHom (congrArg W.obj (P.liftData_obj X)) ≫
+      Functor.OplaxMonoidal.δ W (tensorPow P.gen X.strands) (P.obj X.detExponent) ≫
+        (((W.mapTensorPowIso P.gen X.strands).hom ≫ tensorPowMap P.genIso.inv X.strands ≫
+          (TLCat.mapObjIso G X.strands).inv) ⊗ₘ (P.iso X.detExponent).hom) ≫
+            (ρ_ (G.obj (TLCat.of X.strands))).hom :=
+  -- `liftData_obj` holds by definition, so the transport is an identity.
+  (P.cmp_hom X.strands X.detExponent).trans (Category.id_comp _).symm
+
+/-- The unit comparison is `one : 𝟙_ A ≅ L 0`, followed by the inverse left unitor of `L 0`. -/
+theorem liftData_unitIso_hom :
+    P.liftData.unitIso.hom ≫ eqToHom (P.liftData_obj (𝟙_ (TLDetCat R δ))) =
+      P.one.hom ≫ (λ_ (P.obj 0)).inv ≫
+        eqToHom (by rw [strands_tensorUnit, detExponent_tensorUnit, tensorPow_zero]) :=
+  -- `liftData_obj` holds by definition, so the transport on the left is an identity.
+  (Category.comp_id _).trans (P.unitIso_hom detExponent_tensorUnit.symm)
+
+/-- The tensor comparison exchanges the two inner factors of `(V^⊗n ⊗ L a) ⊗ (V^⊗m ⊗ L b)`, and then
+multiplies the tensor powers and the lines. -/
+theorem liftData_tensorIso_hom (X Y : TLDetCat R δ) :
+    (P.liftData.tensorIso X Y).hom ≫ eqToHom (P.liftData_obj (X ⊗ Y)) =
+      (eqToHom (P.liftData_obj X) ⊗ₘ eqToHom (P.liftData_obj Y)) ≫
+        tensorμ (tensorPow P.gen X.strands) (P.obj X.detExponent) (tensorPow P.gen Y.strands)
+            (P.obj Y.detExponent) ≫
+          ((tensorPowAddIso P.gen X.strands Y.strands).hom ⊗ₘ
+              (P.mul X.detExponent Y.detExponent).hom) ≫
+            eqToHom (by
+              rw [strands_tensorObj, detExponent_tensorObj, Nat.add_comm Y.strands X.strands]) := by
+  have h := P.tensorIso_hom X Y
+  rw [← tensorHom_comp_tensorHom, eqToHom_tensorHom_eqToHom] at h
+  rw [eqToHom_tensorHom_eqToHom]
+  -- `liftData_obj` holds by definition, so the transports along it are identities.
+  exact (Category.comp_id _).trans (h.trans (Category.id_comp _).symm)
+
+private theorem liftData_cap : P.liftData.cap =
+    P.capHom (a := (TLDetCat.mk 2 0 : TLDetCat R δ).detExponent)
+      (b := (TLDetCat.mk 0 1 : TLDetCat R δ).detExponent) (by simp) := rfl
+
+private theorem liftData_cup : P.liftData.cup =
+    P.cupHom (a := (TLDetCat.mk 2 0 : TLDetCat R δ).detExponent)
+      (b := (TLDetCat.mk 0 1 : TLDetCat R δ).detExponent) (by simp) := rfl
+
 private theorem eqToHom_comp_capHom {a a' b b' : ℤ} (ha : a = a') (hb : b = b') (h : 1 + a = b)
     (h' : 1 + a' = b') :
-    tensorPow P.gen 2 ◁ eqToHom (congrArg P.obj ha.symm) ≫ P.capHom h ≫
-      tensorPow P.gen 0 ◁ eqToHom (congrArg P.obj hb) = P.capHom h' := by
+    eqToHom (congrArg (tensorPow P.gen 2 ⊗ P.obj ·) ha.symm) ≫ P.capHom h ≫
+      eqToHom (congrArg (tensorPow P.gen 0 ⊗ P.obj ·) hb) = P.capHom h' := by
   subst ha hb
   simp
 
 private theorem eqToHom_comp_cupHom {a a' b b' : ℤ} (ha : a = a') (hb : b = b') (h : 1 + a = b)
     (h' : 1 + a' = b') :
-    tensorPow P.gen 0 ◁ eqToHom (congrArg P.obj hb.symm) ≫ P.cupHom h ≫
-      tensorPow P.gen 2 ◁ eqToHom (congrArg P.obj ha) = P.cupHom h' := by
+    eqToHom (congrArg (tensorPow P.gen 0 ⊗ P.obj ·) hb.symm) ≫ P.cupHom h ≫
+      eqToHom (congrArg (tensorPow P.gen 2 ⊗ P.obj ·) ha) = P.cupHom h' := by
   subst ha hb
   simp
 
 /-- The value of the lifting data at `(n, a)` is `V^⊗n ⊗ L a`, as an isomorphism. -/
 noncomputable def liftDataMkIso (n : ℕ) (a : ℤ) :
     P.liftData.obj (TLDetCat.mk n a) ≅ tensorPow P.gen n ⊗ P.obj a :=
-  whiskerLeftIso (tensorPow P.gen n)
-    (eqToIso (congrArg P.obj (detExponent_mk (R := R) (δ := δ) n a)))
+  eqToIso ((P.liftData_obj _).trans (by rw [strands_mk, detExponent_mk]))
+
+/-- `liftDataMkIso` is the transport along `liftData_obj`, `strands_mk` and `detExponent_mk`. -/
+theorem liftDataMkIso_hom (n : ℕ) (a : ℤ) : (P.liftDataMkIso n a).hom =
+    eqToHom ((P.liftData_obj _).trans (by rw [strands_mk, detExponent_mk])) := (rfl)
+
+/-- The inverse of `liftDataMkIso` is the transport in the other direction. -/
+theorem liftDataMkIso_inv (n : ℕ) (a : ℤ) : (P.liftDataMkIso n a).inv =
+    eqToHom ((P.liftData_obj _).trans (by rw [strands_mk, detExponent_mk])).symm := (rfl)
 
 /-- **The value on the cap** `(2, 0) ⟶ (0, 1)` is the given morphism `V ⊗ V ⟶ L 1`, tensored with
 `L 0` and followed by the multiplication of lines. -/
 theorem liftDataMkIso_inv_comp_cap :
     (P.liftDataMkIso 2 0).inv ≫ P.liftData.cap ≫ (P.liftDataMkIso 0 1).hom =
       (((tensorPowTwoIso P.gen).hom ≫ P.cap) ▷ P.obj 0 ≫ (P.mul 1 0).hom ≫
-        eqToHom (congrArg P.obj (add_zero 1))) ≫ (λ_ (P.obj 1)).inv :=
-  P.eqToHom_comp_capHom (detExponent_mk (R := R) (δ := δ) 2 0)
-    (detExponent_mk (R := R) (δ := δ) 0 1) (by simp) (add_zero 1)
+        eqToHom (congrArg P.obj (add_zero 1))) ≫ (λ_ (P.obj 1)).inv := by
+  rw [liftDataMkIso_inv, liftDataMkIso_hom, liftData_cap, ← capHom]
+  -- The objects on the left are written with `(mk 2 0).strands` and `(mk 0 1).strands`, which are
+  -- `2` and `0` by definition, so `rw` does not find the left side of `eqToHom_comp_capHom`.
+  exact P.eqToHom_comp_capHom (detExponent_mk 2 0) (detExponent_mk 0 1) _ (add_zero 1)
 
 /-- **The value on the cup** `(0, 1) ⟶ (2, 0)` is the given morphism `L 1 ⟶ V ⊗ V`, tensored with
 `L 0` and preceded by the inverse of the multiplication of lines. -/
 theorem liftDataMkIso_inv_comp_cup :
     (P.liftDataMkIso 0 1).inv ≫ P.liftData.cup ≫ (P.liftDataMkIso 2 0).hom =
       (λ_ (P.obj 1)).hom ≫ (eqToHom (congrArg P.obj (add_zero 1).symm) ≫ (P.mul 1 0).inv) ≫
-        (P.cup ≫ (tensorPowTwoIso P.gen).inv) ▷ P.obj 0 :=
-  P.eqToHom_comp_cupHom (detExponent_mk (R := R) (δ := δ) 2 0)
-    (detExponent_mk (R := R) (δ := δ) 0 1) (by simp) (add_zero 1)
+        (P.cup ≫ (tensorPowTwoIso P.gen).inv) ▷ P.obj 0 := by
+  rw [liftDataMkIso_inv, liftDataMkIso_hom, liftData_cup]
+  -- As for the cap, the numbers of strands on the left are `0` and `2` by definition.
+  refine (P.eqToHom_comp_cupHom (detExponent_mk 2 0) (detExponent_mk 0 1) _ (add_zero 1)).trans ?_
+  rw [cupHom, Iso.trans_inv, eqToIso.inv]
 
 /-- Let `W` be braided, faithful and linear, and `G` linear. The functor given by an object and
 lines is full if `G` is full and `A` has no nonzero morphisms between the objects `V^⊗n ⊗ L a` of
