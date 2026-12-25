@@ -138,6 +138,12 @@ def normalIioOpens (ε : ℝ) : TopologicalSpace.Opens (EuclideanHalfSpace 1) :=
 theorem mem_normalIioOpens {ε : ℝ} {t : EuclideanHalfSpace 1} :
     t ∈ normalIioOpens ε ↔ t.val 0 < ε := mem_normalIio
 
+/-- The normal coordinate of a point of the open initial segment `normalIioOpens ε` lies in
+`[0, ε)`. -/
+theorem val_zero_mem_Ico_of_mem_normalIioOpens {ε : ℝ} {t : EuclideanHalfSpace 1}
+    (ht : t ∈ normalIioOpens ε) : t.val 0 ∈ Set.Ico (0 : ℝ) ε :=
+  ⟨t.property, mem_normalIioOpens.1 ht⟩
+
 /-- An initial segment of positive height contains the origin.
 
 Not `@[simp]`: `mem_normalIio` and `val_zero_apply` already reduce this to `0 < ε`. -/

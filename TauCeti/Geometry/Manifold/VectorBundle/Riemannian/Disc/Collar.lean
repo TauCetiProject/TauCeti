@@ -47,8 +47,8 @@ the midpoint.
   same fibre.
 * `TauCeti.SmoothCollar.norm_discBundle_apply`: the vector at depth `t` over `b` has length
   `(1 - t) r b`.
-* `TauCeti.SmoothCollar.range_discBundle`: the image of the collar is the set of nonzero vectors of
-  the disc bundle.
+* `TauCeti.SmoothCollar.range_discBundle`, `TauCeti.SmoothCollar.mem_opensRange_discBundle`: the
+  image of the collar is the set of nonzero vectors of the disc bundle.
 * `TauCeti.SmoothCollar.depth_discBundle`, `TauCeti.SmoothCollar.coe_retraction_discBundle`: the
   depth and the retraction of the collar.
 
@@ -86,10 +86,6 @@ local notation "T" => normalIioOpens 1
 
 /-! ### The radial collar map -/
 
-/-- The depth coordinate of a point of `normalIioOpens 1` lies in `[0, 1)`. -/
-private theorem depth_mem_Ico (t : T) : (t : EuclideanHalfSpace 1).val 0 ∈ Ico (0 : ℝ) 1 :=
-  ⟨(t : EuclideanHalfSpace 1).property, mem_normalIioOpens.1 t.property⟩
-
 omit [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
   [FiniteDimensional ℝ F] in
@@ -115,34 +111,37 @@ private theorem norm_snd_of_mem_boundary (x : letI := CS; BDr) :
 private def collarFun : letI := CS; BDr × T → Dr :=
   letI := CS
   fun p ↦ ⟨⟨(p.1 : Dr).val.proj, (1 - (p.2 : EuclideanHalfSpace 1).val 0) • (p.1 : Dr).val.snd⟩,
-    norm_smul_le_of_mem_discBundle (p.1 : Dr) (sub_nonneg.2 (depth_mem_Ico p.2).2.le)
-      (sub_le_self _ (depth_mem_Ico p.2).1)⟩
+    norm_smul_le_of_mem_discBundle (p.1 : Dr)
+      (sub_nonneg.2 (val_zero_mem_Ico_of_mem_normalIioOpens p.2.property).2.le)
+      (sub_le_self _ (val_zero_mem_Ico_of_mem_normalIioOpens p.2.property).1)⟩
 
 local notation "cF" => collarFun (F := F) (V := V) hr hn hrpos hdim
+
+omit [IsManifold I n B] [ContMDiffVectorBundle n F V I] in
+/-- The radial collar sends `(v, t)` to `(1 - t) • v`, in the fibre of `v`. -/
+private theorem coe_collarFun (p : letI := CS; BDr × T) :
+    ((cF p : Dr) : TotalSpace F V) =
+      ⟨(p.1 : Dr).val.proj, (1 - (p.2 : EuclideanHalfSpace 1).val 0) • (p.1 : Dr).val.snd⟩ :=
+  (rfl)
 
 /-- The radial collar has length `(1 - t) r b` over the base point `b`. -/
 private theorem norm_collarFun (p : letI := CS; BDr × T) :
     ‖(cF p).val.snd‖ = (1 - (p.2 : EuclideanHalfSpace 1).val 0) * r (p.1 : Dr).val.proj := by
-  -- The fibre component of `cF p` is `(1 - t) • v`, read in the fibre over the base point of `v`.
-  have h : ‖(cF p).val.snd‖ = ‖(1 - (p.2 : EuclideanHalfSpace 1).val 0) • (p.1 : Dr).val.snd‖ :=
-    (rfl)
-  rw [h, norm_smul, Real.norm_of_nonneg (sub_nonneg.2 (depth_mem_Ico p.2).2.le),
+  rw [coe_collarFun, norm_smul,
+    Real.norm_of_nonneg (sub_nonneg.2 (val_zero_mem_Ico_of_mem_normalIioOpens p.2.property).2.le),
     norm_snd_of_mem_boundary hr hn hrpos hdim p.1]
 
 /-- The radial collar misses the zero section. -/
 private theorem collarFun_ne_zero (p : letI := CS; BDr × T) : (cF p).val.snd ≠ 0 := by
   rw [← norm_ne_zero_iff, norm_collarFun]
-  exact mul_ne_zero (sub_pos.2 (depth_mem_Ico p.2).2).ne' (hrpos _).ne'
+  exact mul_ne_zero (sub_pos.2 (val_zero_mem_Ico_of_mem_normalIioOpens p.2.property).2).ne'
+    (hrpos _).ne'
 
 omit [IsManifold I n B] [ContMDiffVectorBundle n F V I] in
 /-- At depth zero the radial collar is the inclusion of the boundary. -/
 private theorem collarFun_zero (x : letI := CS; BDr) : cF (x, normalIioOpensZero one_pos) = x := by
   apply Subtype.ext
-  -- At depth zero the collar point is `(1 - 0) • v` over the base point of `v`.
-  change (⟨(x : Dr).val.proj,
-    (1 - ((normalIioOpensZero one_pos : T) : EuclideanHalfSpace 1).val 0) • (x : Dr).val.snd⟩ :
-      TotalSpace F V) = ((x : Dr) : TotalSpace F V)
-  rw [coe_normalIioOpensZero]
+  rw [coe_collarFun, coe_normalIioOpensZero]
   simp
 
 /-- The radial collar is `C^n`. -/
@@ -254,34 +253,24 @@ private theorem collarInv_of_ne_zero (p₀ : letI := CS; BDr × T) {q : Dr} (hq 
 private theorem collarInv_collarFun (p₀ p : letI := CS; BDr × T) : cJ p₀ (cF p) = p := by
   let := CS
   have hnorm := norm_collarFun hr hn hrpos hdim p
-  have ht := sub_pos.2 (depth_mem_Ico p.2).2
+  have ht := sub_pos.2 (val_zero_mem_Ico_of_mem_normalIioOpens p.2.property).2
   have hrp := hrpos (p.1 : Dr).val.proj
   rw [collarInv_of_ne_zero hr hn hrpos hdim p₀ (collarFun_ne_zero hr hn hrpos hdim p)]
   refine Prod.ext (Subtype.ext (Subtype.ext ?_)) (normalIioOpens_ext ?_)
-  · rw [coe_collarInvAux_fst]
-    -- The collar point is `(1 - t) • v` over the base point of `v`.
-    change (⟨(p.1 : Dr).val.proj, (r (p.1 : Dr).val.proj / ‖(cF p).val.snd‖) •
-        (1 - (p.2 : EuclideanHalfSpace 1).val 0) • (p.1 : Dr).val.snd⟩ : TotalSpace F V) = _
+  · rw [coe_collarInvAux_fst, hnorm, coe_collarFun hr hn hrpos hdim p]
     have hc : r (p.1 : Dr).val.proj / ((1 - (p.2 : EuclideanHalfSpace 1).val 0) *
         r (p.1 : Dr).val.proj) * (1 - (p.2 : EuclideanHalfSpace 1).val 0) = 1 := by
       field_simp
-    rw [hnorm, smul_smul, hc, one_smul]
-  · rw [collarInvAux_snd_apply_zero, hnorm]
-    -- The base point of `cF p` is that of `v`.
-    change 1 - (1 - (p.2 : EuclideanHalfSpace 1).val 0) * r (p.1 : Dr).val.proj /
-      r (p.1 : Dr).val.proj = (p.2 : EuclideanHalfSpace 1).val 0
-    rw [mul_div_cancel_right₀ _ hrp.ne', sub_sub_cancel]
+    rw [smul_smul, hc, one_smul]
+  · rw [collarInvAux_snd_apply_zero, hnorm, coe_collarFun hr hn hrpos hdim p,
+      mul_div_cancel_right₀ _ hrp.ne', sub_sub_cancel]
 
 /-- The radial collar undoes the inverse on the punctured disc bundle. -/
 private theorem collarFun_collarInv (p₀ : letI := CS; BDr × T) {q : Dr} (hq : q.val.snd ≠ 0) :
     cF (cJ p₀ q) = q := by
   rw [collarInv_of_ne_zero hr hn hrpos hdim p₀ hq]
   refine Subtype.ext ?_
-  -- The collar point is `(1 - t) • w` for the radial projection `w` of `q`, over the base point of
-  -- `q`.
-  change (⟨q.val.proj, (1 - ((cI q hq).2 : EuclideanHalfSpace 1).val 0) •
-    (r q.val.proj / ‖q.val.snd‖) • q.val.snd⟩ : TotalSpace F V) = q.val
-  rw [collarInvAux_snd_apply_zero, sub_sub_cancel, smul_smul,
+  rw [coe_collarFun, coe_collarInvAux_fst, collarInvAux_snd_apply_zero, sub_sub_cancel, smul_smul,
     div_mul_div_cancel₀ (hrpos _).ne', div_self (norm_ne_zero_iff.2 hq), one_smul]
 
 /-- The radial collar as a partial diffeomorphism onto the punctured disc bundle, with inverse
@@ -327,7 +316,7 @@ local notation "cD" => SmoothCollar.discBundle (F := F) (V := V) hr hn hrpos hdi
 theorem SmoothCollar.coe_discBundle_apply (p : letI := CS; BDr × T) :
     ((cD p : Dr) : TotalSpace F V) =
       ⟨(p.1 : Dr).val.proj, (1 - (p.2 : EuclideanHalfSpace 1).val 0) • (p.1 : Dr).val.snd⟩ :=
-  (rfl)
+  coe_collarFun hr hn hrpos hdim p
 
 /-- The radial collar sends depth `t` over the base point `b` to a vector of length
 `(1 - t) r b`. -/
@@ -348,32 +337,33 @@ theorem SmoothCollar.range_discBundle : range cD = {q : Dr | q.val.snd ≠ 0} :=
   rintro ⟨p, rfl⟩
   exact collarFun_ne_zero hr hn hrpos hdim p
 
-/-- A point of the image of the radial collar is a nonzero vector. -/
-private theorem snd_ne_zero_of_mem_opensRange (q : letI := CS; (cD).opensRange) :
-    (q : Dr).val.snd ≠ 0 := by
+/-- A vector of the disc bundle lies in the open image of the radial collar exactly when it is
+nonzero. -/
+theorem SmoothCollar.mem_opensRange_discBundle {q : Dr} :
+    letI := CS
+    q ∈ (cD).opensRange ↔ q.val.snd ≠ 0 := by
   let := CS
-  have hq : (q : Dr) ∈ range cD := by
-    rw [← SmoothCollar.coe_opensRange]
-    exact q.property
-  rwa [SmoothCollar.range_discBundle] at hq
+  rw [← SetLike.mem_coe, SmoothCollar.coe_opensRange, SmoothCollar.range_discBundle, mem_ofPred_eq]
 
 /-- The depth of a vector `v` in the image of the radial collar is `1 - ‖v‖ / r (π v)`. -/
+@[simp]
 theorem SmoothCollar.depth_discBundle (q : letI := CS; (cD).opensRange) :
     letI := CS
     (cD).depth q = 1 - ‖(q : Dr).val.snd‖ / r (q : Dr).val.proj := by
   let := CS
-  have hq := snd_ne_zero_of_mem_opensRange hr hn hrpos hdim q
+  have hq := (SmoothCollar.mem_opensRange_discBundle hr hn hrpos hdim).1 q.property
   rw [(cD).depth_eq_of_apply_eq (discBundle_collarInvAux hr hn hrpos hdim _ hq),
     collarInvAux_snd_apply_zero]
 
 /-- The retraction of the radial collar is the radial projection `v ↦ (r (π v) / ‖v‖) • v` onto
 the boundary sphere bundle. -/
+@[simp]
 theorem SmoothCollar.coe_retraction_discBundle (q : letI := CS; (cD).opensRange) :
     letI := CS
     (((cD).retraction q : Dr) : TotalSpace F V) =
       ⟨(q : Dr).val.proj, (r (q : Dr).val.proj / ‖(q : Dr).val.snd‖) • (q : Dr).val.snd⟩ := by
   let := CS
-  have hq := snd_ne_zero_of_mem_opensRange hr hn hrpos hdim q
+  have hq := (SmoothCollar.mem_opensRange_discBundle hr hn hrpos hdim).1 q.property
   rw [(cD).retraction_eq_of_apply_eq (discBundle_collarInvAux hr hn hrpos hdim _ hq),
     coe_collarInvAux_fst]
 

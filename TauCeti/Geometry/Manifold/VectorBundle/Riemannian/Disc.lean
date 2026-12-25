@@ -153,26 +153,6 @@ theorem interior_discBundle (hr : ContMDiff I 𝓘(ℝ) n r) (hn : 1 ≤ n)
   simp only [mem_compl_iff, mem_ofPred_eq]
   exact ⟨hp.lt_of_ne, ne_of_lt⟩
 
-/-- The inclusion of a positive-radius closed disc bundle into the total space is `C^n`, also
-along the boundary sphere bundle. -/
-theorem contMDiff_subtypeVal_discBundle (hr : ContMDiff I 𝓘(ℝ) n r) (hn : 1 ≤ n)
-    (hrpos : ∀ b, 0 < r b) (hdim : Module.finrank ℝ (E × F) = d + 1) :
-    letI := discBundleChartedSpace (F := F) (V := V) hr hn hrpos hdim
-    ContMDiff (𝓡∂ (d + 1)) (I.prod 𝓘(ℝ, F)) n
-      (Subtype.val : {p : TotalSpace F V // ‖p.snd‖ ≤ r p.proj} → TotalSpace F V) := by
-  let : IsContMDiffRiemannianBundle I 1 F V := .of_le hn
-  let hreg := isRegularValue_sphereBundleEquation (F := F) (V := V)
-    (hr.of_le hn) (fun b => (hrpos b).ne')
-  let := scalarRegularSublevelChartedSpace
-    ((contMDiff_sphereBundleEquation hr).of_le hn) hreg hdim
-  let e := discSublevelHomeomorph (F := F) (V := V) hrpos
-  let := e.pullbackChartedSpace (H := EuclideanHalfSpace (d + 1))
-  have h := (contMDiff_subtypeVal_scalarRegularSublevel hreg hdim hn
-    (contMDiff_sphereBundleEquation hr)).comp (e.pullbackDiffeomorph (𝓡∂ (d + 1)) n).contMDiff
-  rw [Homeomorph.coe_pullbackDiffeomorph] at h
-  -- The set congruence `e` keeps the total-space point, so `Subtype.val ∘ e = Subtype.val`.
-  exact h
-
 /-- **Maps into a closed disc bundle.** A map `g` into a positive-radius closed disc bundle is
 `C^k`, `k ≤ n`, within a set at a point exactly when its composite with the inclusion into the
 total space is, also where `g` meets the boundary sphere bundle. -/
@@ -211,5 +191,15 @@ theorem contMDiff_subtypeVal_comp_discBundle_iff (hr : ContMDiff I 𝓘(ℝ) n r
     letI := discBundleChartedSpace (F := F) (V := V) hr hn hrpos hdim
     ContMDiff J (I.prod 𝓘(ℝ, F)) k (Subtype.val ∘ g) ↔ ContMDiff J (𝓡∂ (d + 1)) k g :=
   forall_congr' fun _ ↦ contMDiffWithinAt_subtypeVal_comp_discBundle_iff hr hn hrpos hdim hk
+
+/-- The inclusion of a positive-radius closed disc bundle into the total space is `C^n`, also
+along the boundary sphere bundle. -/
+theorem contMDiff_subtypeVal_discBundle (hr : ContMDiff I 𝓘(ℝ) n r) (hn : 1 ≤ n)
+    (hrpos : ∀ b, 0 < r b) (hdim : Module.finrank ℝ (E × F) = d + 1) :
+    letI := discBundleChartedSpace (F := F) (V := V) hr hn hrpos hdim
+    ContMDiff (𝓡∂ (d + 1)) (I.prod 𝓘(ℝ, F)) n
+      (Subtype.val : {p : TotalSpace F V // ‖p.snd‖ ≤ r p.proj} → TotalSpace F V) :=
+  letI := discBundleChartedSpace (F := F) (V := V) hr hn hrpos hdim
+  (contMDiff_subtypeVal_comp_discBundle_iff hr hn hrpos hdim le_rfl).2 contMDiff_id
 
 end TauCeti

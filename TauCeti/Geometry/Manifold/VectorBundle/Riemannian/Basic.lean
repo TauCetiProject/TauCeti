@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
-import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Geometry.Manifold.ContMDiff.Sqrt
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
@@ -205,13 +205,10 @@ theorem contMDiff_norm_sq_bundle :
 /-- In a `C^n` Riemannian bundle, the fibre norm is `C^n` on the total space away from the zero
 section. -/
 theorem contMDiffAt_norm_bundle {z : TotalSpace F E} (hz : z.snd ≠ 0) :
-    ContMDiffAt (IB.prod 𝓘(ℝ, F)) 𝓘(ℝ) n (fun z : TotalSpace F E ↦ ‖z.snd‖) z := by
-  have hne : ‖z.snd‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.2 hz)
-  refine ((Real.contDiffAt_sqrt hne).comp_contMDiffAt
-    (f := fun z : TotalSpace F E ↦ ‖z.snd‖ ^ 2)
-      (contMDiff_norm_sq_bundle IB n F E z)).congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun z ↦ ?_)
-  exact (Real.sqrt_sq (norm_nonneg z.snd)).symm
+    ContMDiffAt (IB.prod 𝓘(ℝ, F)) 𝓘(ℝ) n (fun z : TotalSpace F E ↦ ‖z.snd‖) z :=
+  ((contMDiff_norm_sq_bundle IB n F E z).sqrt (pow_ne_zero 2 (norm_ne_zero_iff.2 hz)))
+    |>.congr_of_eventuallyEq
+      (Filter.Eventually.of_forall fun z ↦ (Real.sqrt_sq (norm_nonneg z.snd)).symm)
 
 /-- A finite sum of fixed vectors weighted by fibrewise inner products of regular maps
 is regular at the given parameter. -/
