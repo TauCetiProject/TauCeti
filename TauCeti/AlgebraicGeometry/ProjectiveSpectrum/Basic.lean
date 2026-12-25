@@ -439,8 +439,8 @@ theorem basicOpen_eq_bot_iff_isNilpotent {f : A} {m : ℕ} (hf : f ∈ 𝒜 m) (
   · simpa [hn] using le_basicOpen_pow 𝒜 f n
 
 variable (𝒜) in
-/-- The standard chart `Spec A_{(f)} ⟶ Proj A` does not depend on the degree in which `f` is regarded
-as homogeneous. (Only `f = 0` is homogeneous of two different degrees.) -/
+/-- The standard chart `Spec A_{(f)} ⟶ Proj A` does not depend on the degree in which `f` is
+regarded as homogeneous. (Only `f = 0` is homogeneous of two different degrees.) -/
 theorem awayι_eq_awayι {f : A} {m n : ℕ} (hf : f ∈ 𝒜 m) (hm : 0 < m) (hf' : f ∈ 𝒜 n) (hn : 0 < n) :
     awayι 𝒜 f hf hm = awayι 𝒜 f hf' hn := by
   rw [← basicOpenIsoSpec_inv_ι, ← basicOpenIsoSpec_inv_ι, Iso.inv_comp_eq, basicOpenIsoSpec_hom,
