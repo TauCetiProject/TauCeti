@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Orthogonal.TypeD.SpinCarrier.TorusCentralizer
 public import TauCeti.Algebra.Lie.Orthogonal.TypeD.SpinCarrier.StandardComodule
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Functorial
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Centralizer
 
 /-!

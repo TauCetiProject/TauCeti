@@ -39,6 +39,8 @@ Kottwitz's set `B(GL_n)`.
 * `LinearEquiv.forall_apply_eq_iff_toMatrixGL_mul_mul_inv_eq`: the criterion `G A σ(G)⁻¹ = B`.
 * `LinearEquiv.exists_forall_apply_eq_iff_mk_toMatrixGLₛₗ_eq`: `Φ` and `Ψ` are isomorphic exactly
   when their matrices are `σ`-conjugate.
+* `Matrix.GeneralLinearGroup.mul_map_eq_mul_diagonal_iff`: `b σ(P) = Q diag(d)` says that
+  `x ↦ b σ(x)` sends each column of `P` to the multiple by `d i` of the corresponding column of `Q`.
 * `LinearEquiv.mk_toMatrixGLₛₗ_eq_mk`: the twisted conjugacy class of the matrix of `Φ` does not
   depend on the basis.
 
@@ -195,5 +197,19 @@ theorem mulVecSemilinearEquiv_toMatrixGLₛₗ (Φ : (ι → R) ≃ₛₗ[σ] (�
       funext (Pi.basisFun_repr R ι y)
     simpa only [mulVecSemilinearEquiv_apply, h] using
       Φ.toMatrixGLₛₗ_mulVec_repr (Pi.basisFun R ι) x
+
+/-- The columns of `b σ(P) = Q diag(d)`: the map `x ↦ b σ(x)` takes the `i`-th column of `P` to
+`d i` times the `i`-th column of `Q`. -/
+theorem mul_map_eq_mul_diagonal_iff {R S : Type*} [CommRing R] [CommRing S] {σ : R →+* S}
+    {b Q : GL ι S} {P : GL ι R} {d : ι → Sˣ} :
+    b * GeneralLinearGroup.map σ P = Q * GeneralLinearGroup.diagonal d ↔
+      ∀ i, b.val.mulVecSemilinear σ ((P • Pi.basisFun R ι) i) =
+        (d i : S) • (Q • Pi.basisFun S ι) i := by
+  rw [← Units.val_inj, ← col_inj, funext_iff]
+  refine forall_congr' fun i => ?_
+  rw [Units.val_mul, col_mul_eq_mulVec_col, val_map_apply, col_map, ← mulVecSemilinear_apply,
+    Units.val_mul _ (GeneralLinearGroup.diagonal _), col_mul_eq_mulVec_col,
+    coe_diagonal_apply, col_diagonal, mulVec_single, op_smul_eq_smul, coe_smul_basisFun,
+    coe_smul_basisFun]
 
 end Matrix.GeneralLinearGroup

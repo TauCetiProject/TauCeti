@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.E6.DoubledMinuscule.MaximalTorus
 public import TauCeti.Algebra.Lie.E6.DoubledMinuscule.StandardComodule
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Functorial
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Centralizer
 import TauCeti.Algebra.Lie.E6.DoubledMinuscule.PointsFunctor
 

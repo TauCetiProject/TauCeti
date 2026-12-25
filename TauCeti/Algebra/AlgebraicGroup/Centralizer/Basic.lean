@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Centralizer
+import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Representability
 import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.LinearAlgebra.TensorProduct.Separation
@@ -36,6 +38,14 @@ exactly when it commutes with every point of `L` after every extension of `A`.
   exactly when it commutes with every point of `L` over every extension of its value algebra.
 * `BialgHom.mem_centralizerPointsSubgroup_iff`: the same statement for the subgroup of points cut
   out by the centralizer ideal.
+* `BialgHom.centralizerHopfIdeal_comp_le`: the centralizer of a composite `L' → L → G` contains the
+  centralizer of `L`.
+* `BialgHom.centralizerHopfIdeal_comp_le_ker`: a homomorphism `G → G'` sends the centralizer of `L`
+  in `G` into its centralizer in `G'`.
+* `BialgHom.centralizerHopfIdeal_comp_le_ker_iff`: for a closed immersion `G → G'`, the centralizer
+  in `G` is the inverse image of the centralizer in `G'`.
+* `BialgHom.centralizerHopfIdeal_eq_bot_iff_isCentral`: the centralizer of a closed subgroup is the
+  whole group exactly when the subgroup is central.
 * `BialgHom.centralizerHopfIdeal_le_ker_iff_comp_pointConjugationAlgHom_eq`: a rational point lies
   in the centralizer exactly when conjugation by it fixes `π`.
 * `TauCeti.HopfIdeal.mem_centralizerPoints_iff_centralizerHopfIdeal_le_ker`: for a closed subgroup,
@@ -289,6 +299,107 @@ theorem mem_centralizerPointsSubgroup_iff (A : CommAlgCat.{x} R) (g : WithConv (
         Commute (AlgHom.mapValue φ g) (BialgHom.mapDomain π t) := by
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, AlgHom.toRingHom_eq_coe,
     centralizerHopfIdeal_le_ker_iff]
+
+/-! ## Functoriality -/
+
+/-- **A smaller subgroup has a larger centralizer.** If `L' → G` factors through `L → G` along the
+homomorphism `L' → L` with coordinate map `ψ`, then every point of `G` centralizing `L` centralizes
+`L'`. -/
+theorem centralizerHopfIdeal_comp_le {C' : Type y} [CommRing C'] [Bialgebra R C']
+    [Module.Projective R C'] (ψ : C →ₐc[R] C') :
+    centralizerHopfIdeal (ψ.comp π) ≤ centralizerHopfIdeal π := by
+  -- Test on the quotient point of `H` by the centralizer ideal of `L`.
+  let g : WithConv (H →ₐ[R] H ⧸ (centralizerHopfIdeal π).toIdeal) :=
+    toConv (Ideal.Quotient.mkₐ R (centralizerHopfIdeal π).toIdeal)
+  have hker : RingHom.ker (g.ofConv : H →+* H ⧸ (centralizerHopfIdeal π).toIdeal) =
+      (centralizerHopfIdeal π).toIdeal :=
+    Ideal.Quotient.mkₐ_ker R _
+  have hg : (centralizerHopfIdeal π).toIdeal ≤
+      RingHom.ker (g.ofConv : H →+* H ⧸ (centralizerHopfIdeal π).toIdeal) := hker.ge
+  have hg' : (centralizerHopfIdeal (ψ.comp π)).toIdeal ≤
+      RingHom.ker (g.ofConv : H →+* H ⧸ (centralizerHopfIdeal π).toIdeal) := by
+    rw [centralizerHopfIdeal_le_ker_iff]
+    intro B _ _ φ t
+    rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+    exact commute_mapValue_mapDomain_of_centralizerHopfIdeal_le_ker π hg φ _
+  rwa [hker, HopfIdeal.toIdeal_le_toIdeal] at hg'
+
+section Ambient
+
+variable {K : Type y} [CommRing K] [HopfAlgebra R K]
+
+/-- A homomorphism `G → G'` with coordinate map `ρ` sends the centralizer of `L → G` into the
+centralizer of the composite `L → G → G'`. -/
+theorem centralizerHopfIdeal_comp_le_ker (ρ : K →ₐc[R] H) {A : Type x} [CommRing A] [Algebra R A]
+    {g : WithConv (H →ₐ[R] A)}
+    (hg : (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (g.ofConv : H →+* A)) :
+    (centralizerHopfIdeal (π.comp ρ)).toIdeal ≤
+      RingHom.ker ((mapDomain ρ g).ofConv : K →+* A) := by
+  rw [centralizerHopfIdeal_le_ker_iff]
+  intro B _ _ φ t
+  rw [← mapDomain_mapValue_apply, mapDomain_comp, MonoidHom.comp_apply]
+  exact (commute_mapValue_mapDomain_of_centralizerHopfIdeal_le_ker π hg φ t).map (mapDomain ρ)
+
+/-- A closed immersion `G → G'` detects membership in the centralizer of `L → G`, over every value
+algebra. Here `ρ` is the surjective coordinate map of the immersion. So the centralizer of `L` in
+`G` is the inverse image of its centralizer in `G'`. -/
+theorem centralizerHopfIdeal_comp_le_ker_iff (ρ : K →ₐc[R] H) (hρ : Function.Surjective ρ)
+    (π : H →ₐc[R] C) {A : Type x} [CommRing A] [Algebra R A] (g : WithConv (H →ₐ[R] A)) :
+    (centralizerHopfIdeal (π.comp ρ)).toIdeal ≤
+        RingHom.ker ((mapDomain ρ g).ofConv : K →+* A) ↔
+      (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (g.ofConv : H →+* A) := by
+  refine ⟨fun hg ↦ ?_, centralizerHopfIdeal_comp_le_ker π ρ⟩
+  rw [centralizerHopfIdeal_le_ker_iff]
+  intro B _ _ φ t
+  have h := commute_mapValue_mapDomain_of_centralizerHopfIdeal_le_ker (π.comp ρ) hg φ t
+  rw [← mapDomain_mapValue_apply, mapDomain_comp, MonoidHom.comp_apply] at h
+  exact (commute_map_iff (mapDomain_injective_of_surjective ρ hρ)).mp h
+
+end Ambient
+
+/-! ## Central subgroups -/
+
+/-- **The centralizer of a closed subgroup is the whole group exactly when the subgroup is
+central.** -/
+theorem centralizerHopfIdeal_eq_bot_iff_isCentral {C : Type w} [CommRing C] [HopfAlgebra R C]
+    [Module.Projective R C] (π : H →ₐc[R] C) (hπ : Function.Surjective π) :
+    centralizerHopfIdeal π = ⊥ ↔ (HopfIdeal.kerOfSurjective π hπ).IsCentral := by
+  constructor
+  · intro h
+    rw [CommHopfAlgCat.isCentral_iff_forall_isCentralPoint (CommHopfAlgCat.of R H)]
+    intro A g hg
+    obtain ⟨t, rfl⟩ : g ∈ (BialgHom.mapDomain (A := A) π).range :=
+      HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range π hπ A ▸ hg
+    rw [HopfAlgebra.isCentralPoint_def]
+    intro B _ _ φ u
+    have hu : (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (u.ofConv : H →+* B) := by
+      rw [h, HopfIdeal.bot_toIdeal]
+      exact bot_le
+    have hcomm := commute_mapValue_mapDomain_of_centralizerHopfIdeal_le_ker π hu (AlgHom.id R B)
+      (AlgHom.mapValue φ t)
+    rw [AlgHom.mapValue_id, MonoidHom.id_apply, ← MonoidHom.comp_apply,
+      BialgHom.mapValue_mapDomain, MonoidHom.comp_apply] at hcomm
+    exact hcomm.symm
+  · intro hI
+    let A := CommAlgCat.of R (H ⊗[R] C)
+    have hmem : BialgHom.mapDomain π (toConv ((AlgHom.id R _).comp
+        (Algebra.TensorProduct.includeRight : C →ₐ[R] A))) ∈
+        CommHopfAlgCat.quotientPointsSubgroup (CommHopfAlgCat.of R H)
+          (HopfIdeal.kerOfSurjective π hπ) A := by
+      rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
+      intro x hx
+      rw [HopfIdeal.mem_kerOfSurjective] at hx
+      simp [BialgHom.mapDomain_apply, hx]
+    have hid : (centralizerHopfIdeal π).toIdeal ≤
+        RingHom.ker ((toConv (AlgHom.id R H)).ofConv : H →+* H) :=
+      (centralizerHopfIdeal_le_ker_iff_commute_of_injective π (toConv (AlgHom.id R H))
+        (AlgHom.id R _) Function.injective_id).mpr
+        ((CommHopfAlgCat.isCentralPoint_of_mem_quotientPointsSubgroup (CommHopfAlgCat.of R H) _
+          hI A hmem).commute _).symm
+    rw [eq_bot_iff]
+    intro x hx
+    rw [HopfIdeal.mem_bot]
+    exact RingHom.mem_ker.mp (hid (HopfIdeal.mem_toIdeal.mpr hx))
 
 /-! ## Rational points -/
 

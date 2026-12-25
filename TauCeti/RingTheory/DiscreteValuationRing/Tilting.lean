@@ -10,10 +10,10 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Length
 
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Length
 import TauCeti.RingTheory.DiscreteValuationRing.Polynomial
+import TauCeti.RingTheory.LocalRing.Card
 import TauCeti.RingTheory.Length
 
 /-!
@@ -46,6 +46,9 @@ residual polynomial of degree at most `d`, whose roots form the bad residue clas
   kernel-length bound.
 * `LinearMap.exists_finset_length_ker_smul_sub_le_pi_quotient`: specialization to
   `N = ι → O ⧸ I` for any nonzero ideal `I : Ideal O`.
+* `LinearMap.exists_finset_length_inf_ker_smul_sub_le` and
+  `LinearMap.exists_finset_length_inf_ker_smul_sub_le_pi_quotient`: the same, with the kernels
+  cut down to a submodule `C` of `M`.
 
 ## Provenance
 
@@ -53,6 +56,10 @@ Adapted from `New.Selmer.tilting` in `src/New/Congruences/Selmer/Descent.lean` o
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
 generalized from `N = (Fin (2 * n) → O ⧸ Ideal.span {ϖ ^ k})` and finite-length `M` to arbitrary
 source modules `M` and arbitrary finite-length quotients of `ι → O`.
+`LinearMap.exists_finset_length_inf_ker_smul_sub_le` is the form in which the descent of
+`src/New/Congruences/Selmer/Descent.lean` applies the lemma, inside a submodule, as in
+leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0; descends from
+lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 
 ## References
 
@@ -74,6 +81,22 @@ section LengthHelpers
 variable {O M N ι : Type*} [CommRing O] [AddCommGroup M] [Module O M]
   [AddCommGroup N] [Module O N]
 
+/-- The inequality of the tilting lemma for the restrictions of `f` and `g` to a submodule `C`
+is the same inequality with the kernels cut down to `C`. -/
+private theorem length_inf_ker_smul_sub_le_of_domRestrict (f g : M →ₗ[O] N) (C : Submodule O M)
+    (a : O) (h : Module.length O (LinearMap.ker (a • f.domRestrict C - g.domRestrict C)) ≤
+      Module.length O ↥(LinearMap.ker (f.domRestrict C) ⊓
+        Submodule.comap (g.domRestrict C) (LinearMap.range (f.domRestrict C)))) :
+    Module.length O ↥(C ⊓ ker (a • f - g)) ≤
+      Module.length O ↥(C ⊓ ker f ⊓ (C.map f).comap g) := by
+  have hker : (ker (a • f - g)).submoduleOf C = ker (a • f.domRestrict C - g.domRestrict C) := by
+    ext; simp [submoduleOf]
+  have hrhs : (ker f ⊓ (C.map f).comap g).submoduleOf C =
+      ker (f.domRestrict C) ⊓ (range (f.domRestrict C)).comap (g.domRestrict C) := by
+    rw [range_domRestrict]; ext; simp [submoduleOf]
+  rwa [← (submoduleOfEquivInf _ C).length_eq, hker, inf_assoc,
+    ← (submoduleOfEquivInf _ C).length_eq, hrhs]
+
 private theorem length_ker_smul_sub_le_of_quotient_le (f g : M →ₗ[O] N)
     (hN : Module.length O N ≠ ⊤) (a : O)
     (hquot :
@@ -89,10 +112,8 @@ private theorem length_ker_smul_sub_le_of_quotient_le (f g : M →ₗ[O] N)
   have hker_dom (k : M →ₗ[O] N) :
       Module.length O ↥(LinearMap.ker k ⊓ M₀) =
         Module.length O ↥(LinearMap.ker (k.domRestrict M₀)) := by
-    have hsub : (LinearMap.ker k ⊓ M₀).comap M₀.subtype = LinearMap.ker (k.domRestrict M₀) := by
-      rw [Submodule.comap_inf, Submodule.comap_subtype_self, inf_top_eq, LinearMap.ker_domRestrict]
-    rw [← hsub]
-    exact (Submodule.comapSubtypeEquivOfLe (inf_le_right : _ ≤ M₀)).length_eq.symm
+    rw [inf_comm, LinearMap.ker_domRestrict]
+    exact (submoduleOfEquivInf (ker k) M₀).length_eq.symm
   have hker_le : LinearMap.ker (a • f - g) ≤ M₀ := fun x hx ↦
     ⟨a • x, (map_smul f a x).trans (sub_eq_zero.mp hx)⟩
   have hker_eq : Module.length O (LinearMap.ker (a • f - g)) =
@@ -293,25 +314,10 @@ theorem exists_unit_length_ker_smul_sub_le (f g : M →ₗ[O] N) (hN : Module.le
     ∃ a : Oˣ,
       Module.length O (LinearMap.ker ((a : O) • f - g)) ≤
         Module.length O ↥(LinearMap.ker f ⊓ Submodule.comap g (LinearMap.range f)) := by
-  classical
   obtain ⟨B, hB_card, hB⟩ := exists_finset_length_ker_smul_sub_le f g hN π hπ
-  have hlt : ((insert (0 : ResidueField O) B).card : ℕ∞) < ENat.card (ResidueField O) := by
-    calc ((insert (0 : ResidueField O) B).card : ℕ∞)
-        ≤ (B.card + 1 : ℕ) := Nat.cast_le.mpr (Finset.card_insert_le _ _)
-      _ ≤ (Fintype.card ι + 1 : ℕ) := Nat.cast_le.mpr (Nat.add_le_add_right hB_card 1)
-      _ < ENat.card (ResidueField O) := hcard
-  have hne : ((insert (0 : ResidueField O) B : Finset (ResidueField O)) : Set (ResidueField O)) ≠
-      Set.univ := by
-    intro huniv
-    have hcard_eq : ((insert (0 : ResidueField O) B).card : ℕ∞) = ENat.card (ResidueField O) := by
-      rw [← Set.encard_coe_eq_coe_finsetCard, huniv, Set.encard_univ]
-    exact hlt.ne hcard_eq
-  obtain ⟨r, hr⟩ := Set.nonempty_compl.mpr hne
-  obtain ⟨a, rfl⟩ := residue_surjective r
-  have hr0 : residue O a ≠ 0 := fun h0 ↦ hr (h0 ▸ Finset.mem_insert_self 0 B)
-  have hrB : residue O a ∉ B := fun h ↦ hr (Finset.mem_insert_of_mem h)
-  obtain ⟨u, rfl⟩ := (IsLocalRing.residue_ne_zero_iff_isUnit a).mp hr0
-  exact ⟨u, hB u hrB⟩
+  obtain ⟨u, hu⟩ := TauCeti.IsLocalRing.exists_unit_residue_notMem (bad := B)
+    (lt_of_le_of_lt (by exact_mod_cast Nat.add_le_add_right hB_card 1) hcard)
+  exact ⟨u, hB u hu⟩
 
 /-- **Tilting lemma for finite products of quotients `ι → O ⧸ I`.** For any nonzero ideal `I` of a
 discrete valuation ring `O` and `f, g : M →ₗ[O] (ι → O ⧸ I)`, at most `Fintype.card ι` residue
@@ -336,6 +342,33 @@ theorem exists_finset_length_ker_smul_sub_le_pi_quotient {I : Ideal O}
     rw [Module.length_pi, ENat.card_eq_coe_fintype_card]
     exact WithTop.mul_ne_top (ENat.natCast_ne_top _) hq_fin
   exact exists_finset_length_ker_smul_sub_le f g hN π hπ
+
+/-- **Tilting on a submodule.** Under the hypotheses of `exists_finset_length_ker_smul_sub_le`,
+let `C` be a submodule of `M`. For `a` outside at most `card ι` residue classes, the kernel of
+`a • f - g` on `C` is no longer than the part of the kernel of `f` on `C` that `g` maps into
+`f(C)`. -/
+theorem exists_finset_length_inf_ker_smul_sub_le (f g : M →ₗ[O] N) (hN : Module.length O N ≠ ⊤)
+    (π : (ι → O) →ₗ[O] N) (hπ : Function.Surjective π) (C : Submodule O M) :
+    ∃ bad : Finset (ResidueField O), bad.card ≤ Fintype.card ι ∧
+      ∀ a : O, residue O a ∉ bad →
+        Module.length O ↥(C ⊓ ker (a • f - g)) ≤
+          Module.length O ↥(C ⊓ ker f ⊓ (C.map f).comap g) := by
+  obtain ⟨bad, hcard, hbad⟩ :=
+    exists_finset_length_ker_smul_sub_le (f.domRestrict C) (g.domRestrict C) hN π hπ
+  exact ⟨bad, hcard, fun a ha ↦ length_inf_ker_smul_sub_le_of_domRestrict f g C a (hbad a ha)⟩
+
+/-- **Tilting on a submodule, for `ι → O ⧸ I`.** For `f, g : M → (O/I)^ι` over a discrete
+valuation ring `O`, with `I ≠ 0`, and a submodule `C` of `M`, the conclusion of
+`exists_finset_length_inf_ker_smul_sub_le` holds. -/
+theorem exists_finset_length_inf_ker_smul_sub_le_pi_quotient {I : Ideal O} (hI : I ≠ ⊥)
+    (f g : M →ₗ[O] ι → O ⧸ I) (C : Submodule O M) :
+    ∃ bad : Finset (ResidueField O), bad.card ≤ Fintype.card ι ∧
+      ∀ a : O, residue O a ∉ bad →
+        Module.length O ↥(C ⊓ ker (a • f - g)) ≤
+          Module.length O ↥(C ⊓ ker f ⊓ (C.map f).comap g) := by
+  obtain ⟨bad, hcard, hbad⟩ :=
+    exists_finset_length_ker_smul_sub_le_pi_quotient (f.domRestrict C) (g.domRestrict C) hI
+  exact ⟨bad, hcard, fun a ha ↦ length_inf_ker_smul_sub_le_of_domRestrict f g C a (hbad a ha)⟩
 
 end Tilting
 

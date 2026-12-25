@@ -185,14 +185,10 @@ theorem formallySmooth_quotient_centralizerHopfIdeal_of_retraction [Algebra.Form
   -- centralizer in `G'`.
   obtain ⟨g, rfl⟩ := Algebra.FormallySmooth.comp_surjective R H I hI g₀
   obtain ⟨h, hhZ, hh⟩ := Algebra.FormallySmooth.exists_le_ker_comp_eq
-    (Z := (centralizerHopfIdeal (π.comp φ)).toIdeal) hI
-    (mapDomain φ (toConv ((Ideal.Quotient.mkₐ R I).comp g))).ofConv (by
-      have h := ((centralizerHopfIdeal_le_ker_iff_commute_of_injective π
-        (toConv ((Ideal.Quotient.mkₐ R I).comp g)) (AlgHom.id R _)
-        Function.injective_id).mp hg₀).map (mapDomain φ)
-      rw [mapDomain_mapValue_apply] at h
-      rwa [centralizerHopfIdeal_le_ker_iff_commute_of_injective (π.comp φ) _ (AlgHom.id R _)
-        Function.injective_id, mapDomain_comp, MonoidHom.comp_apply])
+    (Z := (centralizerHopfIdeal (π.comp φ)).toIdeal) ⟨2, hI⟩
+    (mapDomain φ (toConv ((Ideal.Quotient.mkₐ R I).comp g))).ofConv
+    (centralizerHopfIdeal_comp_le_ker π φ
+      (g := toConv ((Ideal.Quotient.mkₐ R I).comp g)) hg₀)
   -- The universal point of `L` has values in `B ⊗[R] C`.
   let i : B →ₐ[R] B ⊗[R] C := Algebra.TensorProduct.includeLeft
   let t : WithConv (C →ₐ[R] B ⊗[R] C) := toConv Algebra.TensorProduct.includeRight

@@ -13,7 +13,8 @@ public import Mathlib.RingTheory.Smooth.Basic
 Let `Z` be an ideal of an `R`-algebra `A`. The algebra maps out of `A ⧸ Z` are the algebra maps out
 of `A` that are zero on `Z`. This file states the lifting property of a formally smooth quotient
 `A ⧸ Z` for these maps. For the functor of points of a closed subscheme `V(Z)` of `Spec A`, it says
-that the points of `V(Z)` lift along ideals of square zero.
+that the points of `V(Z)` lift along nilpotent ideals. For the converse, ideals of square zero are
+enough.
 
 ## Main declarations
 
@@ -31,13 +32,13 @@ universe u v w
 variable {R : Type u} {A : Type v} [CommRing R] [CommRing A] [Algebra R A] {Z : Ideal A}
 
 /-- If `A ⧸ Z` is formally smooth, then an algebra map `A → B ⧸ I` that is zero on `Z` lifts to an
-algebra map `A → B` that is zero on `Z`, for each ideal `I` of square zero. -/
+algebra map `A → B` that is zero on `Z`, for each nilpotent ideal `I`. -/
 theorem exists_le_ker_comp_eq [Algebra.FormallySmooth R (A ⧸ Z)] {B : Type w} [CommRing B]
-    [Algebra R B] {I : Ideal B} (hI : I ^ 2 = ⊥) (f : A →ₐ[R] B ⧸ I)
+    [Algebra R B] {I : Ideal B} (hI : IsNilpotent I) (f : A →ₐ[R] B ⧸ I)
     (hf : Z ≤ RingHom.ker (f : A →+* B ⧸ I)) :
     ∃ g : A →ₐ[R] B, Z ≤ RingHom.ker (g : A →+* B) ∧ (Ideal.Quotient.mkₐ R I).comp g = f := by
   have hf' : ∀ a ∈ Z, f a = 0 := fun a ha ↦ RingHom.mem_ker.mp (hf ha)
-  obtain ⟨g, hg⟩ := comp_surjective R (A ⧸ Z) I hI (Ideal.Quotient.liftₐ Z f hf')
+  obtain ⟨g, hg⟩ := exists_lift (R := R) I hI (Ideal.Quotient.liftₐ Z f hf')
   refine ⟨g.comp (Ideal.Quotient.mkₐ R Z), fun a ha ↦ ?_, ?_⟩
   · simp [Ideal.Quotient.eq_zero_iff_mem.mpr ha]
   · rw [← AlgHom.comp_assoc, hg]

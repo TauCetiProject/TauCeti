@@ -35,7 +35,8 @@ to turn the coefficient-natural adjoint action into an action on one fixed finit
 * `TauCeti.Bialgebra.groupLikeCotangentHom`: the additive map `g ↦ [g - 1]` from group-like
   elements to the cotangent space.
 * `Derivation.cotangentLinearEquiv`: the duality between the cotangent
-  space and counit-valued derivations.
+  space and counit-valued derivations, natural in the coefficient algebra
+  (`Derivation.mapValue_cotangentLinearEquiv`).
 * `Derivation.tangentScalarExtensionEquiv`: scalar extension of the
   cotangent dual when the cotangent space is finite projective.
 * `TauCeti.Bialgebra.cotangentSpaceMap` maps cotangent spaces covariantly under bialgebra
@@ -546,6 +547,27 @@ lemma cotangentLinearEquiv_symm_toCotangent
       Bialgebra.CounitAlgebra.algEquivSelf R A B (d x) := by
   exact toCotangentLinearMap_toCotangent d x
 
+/-- Cotangent duality is natural in the coefficient algebra: postcomposing the derivation of a
+functional `f` on the cotangent space with a homomorphism `φ` of coefficient algebras gives the
+derivation of `φ ∘ f`. -/
+@[simp]
+theorem mapValue_cotangentLinearEquiv {C : Type*} [Ring C] [Algebra R C] (φ : B →ₐ[R] C)
+    (f : Bialgebra.CotangentSpace R A →ₗ[R] B) :
+    mapValue φ (cotangentLinearEquiv f) = cotangentLinearEquiv (φ.toLinearMap ∘ₗ f) := by
+  ext a
+  apply (Bialgebra.CounitAlgebra.algEquivSelf R A C).injective
+  rw [← mapValueLinear_toLinearMap, algEquivSelf_mapValueLinear_apply,
+    algEquivSelf_cotangentLinearEquiv_apply, algEquivSelf_cotangentLinearEquiv_apply,
+    LinearMap.comp_apply]
+
+/-- The functional on the cotangent space of the postcomposition of a derivation `d` with a
+homomorphism `φ` of coefficient algebras is `φ` composed with the functional of `d`. -/
+@[simp]
+theorem cotangentLinearEquiv_symm_mapValue {C : Type*} [Ring C] [Algebra R C] (φ : B →ₐ[R] C)
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
+    cotangentLinearEquiv.symm (mapValue φ d) = φ.toLinearMap ∘ₗ cotangentLinearEquiv.symm d := by
+  rw [LinearEquiv.symm_apply_eq, ← mapValue_cotangentLinearEquiv, LinearEquiv.apply_symm_apply]
+
 end Ring
 
 section Functoriality
@@ -825,12 +847,10 @@ private lemma tangentScalarExtensionEquiv_eq_dualTensorHom
     (z : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R A)) :
     tangentScalarExtensionEquiv (R := R) (A := A) (B := B) z =
       cotangentLinearEquiv (dualTensorHom R (Bialgebra.CotangentSpace R A) B
-        (TensorProduct.comm R B _ z)) := by
-  have h : (dualTensorHomEquiv R (Bialgebra.CotangentSpace R A) B).toLinearMap =
-      dualTensorHom R (Bialgebra.CotangentSpace R A) B :=
-    TensorProduct.ext' fun f b ↦ by simp
+        (TensorProduct.comm R B _ z)) :=
   -- The equivalence has the same values as its version over the base ring.
-  exact congrArg cotangentLinearEquiv (LinearMap.congr_fun h (TensorProduct.comm R B _ z))
+  congrArg cotangentLinearEquiv
+    (LinearMap.congr_fun (toLinearMap_dualTensorHomEquiv ..) (TensorProduct.comm R B _ z))
 
 /-- For a linear map `s` of cotangent spaces, the scalar extension of the transpose of `s` is
 composition with `s` on tangent vectors, seen as linear maps on the cotangent spaces. -/
