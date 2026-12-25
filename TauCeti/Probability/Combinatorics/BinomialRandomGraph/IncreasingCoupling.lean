@@ -22,8 +22,9 @@ random graph has the law of `G ⊔ H`.
 Since `G ≤ G ⊔ H`, the pair `(G, G ⊔ H)` couples `G(V, p)` with `G(V, p)` conditioned on
 containing `H`, and the second coordinate lies above the first. Pushed forward along a family
 `F` of indicators of graph events, for instance the indicators of the copies of a fixed
-subgraph, this is a coupling of the law of the indicators with their law given that a chosen
-indicator is `true`; when the indicators are increasing in the graph, the coupling is increasing.
+subgraph, this is a coupling of the law of the indicators with their law given that the indicator
+of the event `H ≤ G`, assumed to be a member of the family, is `true`; when the indicators are
+increasing in the graph, the coupling is increasing.
 This is the coupling that Poisson approximation by increasing couplings consumes for counts of
 copies of a fixed subgraph in `G(V, p)`, such as the number of triangles.
 
@@ -32,15 +33,13 @@ copies of a fixed subgraph in `G(V, p)`, such as the number of triangles.
 * `SimpleGraph.binomialRandom_restrict_Ici`: restricted to the event that `G` contains `H`, the
   binomial random graph is the probability of that event times the law of `G ⊔ H`;
 * `SimpleGraph.binomialRandom_cond_Ici`: the conditional form;
-* `SimpleGraph.binomialRandom_Ici`: `G(V, p)` contains a graph with finitely many edges `e(H)`
-  with probability `p ^ e(H)`;
 * `SimpleGraph.isCoupling_binomialRandom_map_sup`: the pair `(G, G ⊔ H)` couples `G(V, p)` with
   `G(V, p)` conditioned on containing `H`;
 * `SimpleGraph.isCoupling_map_binomialRandom_map_sup`: the same coupling pushed forward along a
   measurable map `F` for which containing `H` is the event that `F G` lies in a measurable set;
-* `SimpleGraph.exists_isCoupling_cond_decide_le`: the joint law of the indicators that `G(V, p)`
-  contains each member of a countable family of graphs has, for each index, an increasing coupling
-  with its law given that the indicator of that index is `true`.
+* `SimpleGraph.exists_isCoupling_map_binomialRandom_cond_ae_le`: the joint law of the indicators
+  that `G(V, p)` contains each member of a countable family of graphs has, for each index, an
+  increasing coupling with its law given that the indicator of that index is `true`.
 
 ## References
 
@@ -118,34 +117,6 @@ theorem binomialRandom_cond_Ici {H : SimpleGraph V} (hH : G(V, p) (Set.Ici H) �
   rw [ProbabilityTheory.cond, binomialRandom_restrict_Ici, smul_smul,
     ENNReal.inv_mul_cancel hH (measure_ne_top _ _), one_smul]
 
-/-- The binomial random graph contains a graph `H` with finitely many edges with probability
-`p ^ e(H)`, where `e(H)` is the number of edges of `H`. -/
-@[simp]
-theorem binomialRandom_Ici {H : SimpleGraph V} (hH : H.edgeSet.Finite) :
-    G(V, p) (Set.Ici H) = (toNNReal p : ℝ≥0∞) ^ H.edgeSet.ncard := by
-  have hset : Set.Ici H = {G : SimpleGraph V | ((hH.toFinset : Finset (Sym2 V)) : Set (Sym2 V)) ⊆
-      G.edgeSet ∧ Disjoint ((∅ : Finset (Sym2 V)) : Set (Sym2 V)) G.edgeSet} := by
-    ext G
-    simp
-  rw [hset, binomialRandom_setOf_subset_and_disjoint_edgeSet p
-    (by simp) (by simp) (Finset.disjoint_empty_right _),
-    Set.ncard_eq_toFinset_card H.edgeSet hH]
-  simp
-
-/-- The binomial random graph contains a graph `H` with finitely many edges with probability
-`p ^ e(H)`, where `e(H)` is the number of edges of `H`. -/
-@[simp]
-theorem binomialRandom_real_Ici {H : SimpleGraph V} (hH : H.edgeSet.Finite) :
-    G(V, p).real (Set.Ici H) = (p : ℝ) ^ H.edgeSet.ncard := by
-  simp [measureReal_def, binomialRandom_Ici p hH]
-
-/-- For a positive edge probability, the binomial random graph contains a graph with finitely
-many edges with positive probability. -/
-theorem binomialRandom_Ici_ne_zero (hp : p ≠ 0) {H : SimpleGraph V} (hH : H.edgeSet.Finite) :
-    G(V, p) (Set.Ici H) ≠ 0 := by
-  rw [binomialRandom_Ici p hH]
-  exact pow_ne_zero _ (by simpa [← NNReal.coe_eq_zero] using hp)
-
 /-- **The increasing coupling.** If the binomial random graph contains `H` with positive
 probability, the pair `(G, G ⊔ H)` couples `G(V, p)` with `G(V, p)` conditioned on containing `H`;
 its second coordinate always lies above the first, as `G ≤ G ⊔ H`. -/
@@ -168,23 +139,13 @@ theorem isCoupling_map_binomialRandom_map_sup {β : Type*} [MeasurableSpace β]
     ← hFs, map_cond_preimage hF.aemeasurable hs.nullMeasurableSet] at h
 
 open Classical in
-/-- The indicators that a graph contains each member of a family of graphs depend measurably on
-the graph. -/
-theorem measurable_decide_le {ι : Type*} (K : ι → SimpleGraph V) :
-    Measurable fun (G : SimpleGraph V) (j : ι) ↦ decide (K j ≤ G) :=
-  measurable_pi_iff.2 fun j ↦ measurable_to_bool <| by
-    convert measurableSet_Ici (K j) using 1
-    ext G
-    simp
-
-open Classical in
 /-- **Increasing couplings for containment indicators.** Let `K` be a countable family of graphs
 and `ξ` the joint law under `G(V, p)` of the indicators that `G` contains `K j`. For each index `i`
 whose indicator is `true` with positive probability, some coupling of `ξ` with `ξ` conditioned on
-the `i`-th indicator being `true` has, almost surely, its first coordinate below its second: the
-law of the indicators of `G` and of `G ⊔ K i`. -/
-theorem exists_isCoupling_cond_decide_le {ι : Type*} [Countable ι] (K : ι → SimpleGraph V)
-    {i : ι} (hi : (G(V, p).map fun G j ↦ decide (K j ≤ G)) {x | x i = true} ≠ 0) :
+the `i`-th indicator being `true` has, almost surely, its first coordinate below its second. -/
+theorem exists_isCoupling_map_binomialRandom_cond_ae_le {ι : Type*} [Countable ι]
+    (K : ι → SimpleGraph V) {i : ι}
+    (hi : (G(V, p).map fun G j ↦ decide (K j ≤ G)) {x | x i = true} ≠ 0) :
     ∃ γ : Measure ((ι → Bool) × (ι → Bool)),
       IsCoupling γ (G(V, p).map fun G j ↦ decide (K j ≤ G))
         ((G(V, p).map fun G j ↦ decide (K j ≤ G))[|{x | x i = true}]) ∧

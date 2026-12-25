@@ -48,6 +48,8 @@ its cylinder masses are.
   the edge indicator of one pair, or of all pairs, is measurable;
 * `SimpleGraph.measurable_fromEdgeSet_setOf` — the graph spanned by a family of truth values
   indexed by the pairs depends measurably on the family;
+* `SimpleGraph.measurable_decide_le` — on a countable vertex type, the indicators that a graph
+  contains each member of a family of graphs depend measurably on the graph;
 * `SimpleGraph.isPiSystem_restrictFinCylinders` and
   `SimpleGraph.generateFrom_restrictFinCylinders` — the window cylinders are a π-system
   generating the sigma-algebra on `SimpleGraph ℕ`;
@@ -161,6 +163,16 @@ theorem measurable_adjArray {V : Type*} :
     simp only [adjArray_apply]
     exact (measurable_of_countable (fun q : Prop => decide q)).comp
       (measurable_iff_adj.1 measurable_id i j)
+
+open Classical in
+/-- The indicators that a graph contains each member of a family of graphs depend measurably on
+the graph. -/
+theorem measurable_decide_le [Countable V] {ι : Type*} (K : ι → SimpleGraph V) :
+    Measurable fun (G : SimpleGraph V) (j : ι) ↦ decide (K j ≤ G) :=
+  measurable_pi_iff.2 fun j ↦ measurable_to_bool <| by
+    convert measurableSet_Ici (K j) using 1
+    ext G
+    simp
 
 /-! ### Window cylinders -/
 
