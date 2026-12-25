@@ -30,12 +30,29 @@ averaging, and every functional on `V^G` extends through the averaging projectio
 * `Representation.IntertwiningMap.invariantsMap_surjective_of_isUnit_ncard_range`: the map induced
   on invariants by a surjective intertwining map is surjective, if the number of operators through
   which the group acts on the source is invertible.
-* `Representation.bijective_dualRestrict_comp_subtype_invariants_dual`: if the number of operators
-  is invertible, restriction to the invariants is a bijection from the invariant functionals onto
-  the functionals on the invariants.
+* `Representation.dualRestrict_comp_subtype_bijective_of_isUnit_ncard_range`: if the number of
+  operators is invertible, restriction to the invariants is a bijection from the invariant
+  functionals onto the functionals on the invariants.
 -/
 
 public section
+
+namespace Representation
+
+/-- If `G` acts through a finite set of operators whose cardinality is invertible in a nontrivial
+ring `k`, then `G ⧸ ker ρ` is a finite group whose order is invertible in `k`, so that one can
+average over it. -/
+private theorem exists_fintype_invertible_card_quotient_ker {k G V : Type*} [CommRing k]
+    [Nontrivial k] [Group G] [AddCommGroup V] [Module k V] {ρ : Representation k G V}
+    (h : IsUnit ((Set.range ρ).ncard : k)) :
+    ∃ _ : Fintype (G ⧸ ρ.ker), Nonempty (Invertible (Fintype.card (G ⧸ ρ.ker) : k)) := by
+  rw [← Subgroup.index_ker_eq_ncard_range, Subgroup.index] at h
+  have : Finite (G ⧸ ρ.ker) := Nat.finite_of_card_ne_zero fun h0 ↦ by simp [h0] at h
+  let _ := Fintype.ofFinite (G ⧸ ρ.ker)
+  rw [Nat.card_eq_fintype_card] at h
+  exact ⟨_, ⟨h.invertible⟩⟩
+
+end Representation
 
 namespace Representation.IntertwiningMap
 
@@ -57,16 +74,7 @@ theorem invariantsMap_surjective_of_isUnit_ncard_range (f : ρ.IntertwiningMap �
   -- The action factors through the finite group `G ⧸ ker ρ`, over which one can average.
   let τ : Representation k (G ⧸ ρ.ker) V := ρ.ofQuotient ρ.ker
   have hτ (g : G) : τ g = ρ g := LinearMap.ext (ρ.ofQuotient_coe_apply ρ.ker g)
-  have hinj : Function.Injective τ := (ρ.injective_ofQuotient_iff ρ.ker).2 rfl
-  have hrange : Set.range τ = Set.range ρ :=
-    (QuotientGroup.mk_surjective.range_comp τ).symm.trans <| congrArg _ (funext hτ)
-  have hcard : Nat.card (G ⧸ ρ.ker) = (Set.range ρ).ncard := by
-    rw [← hrange, Set.ncard_range_of_injective hinj]
-  rw [← hcard] at h
-  have : Finite (G ⧸ ρ.ker) := Nat.finite_of_card_ne_zero fun h0 ↦ by simp [h0] at h
-  let _ := Fintype.ofFinite (G ⧸ ρ.ker)
-  rw [Nat.card_eq_fintype_card] at h
-  let _ := h.invertible
+  obtain ⟨_, ⟨_⟩⟩ := exists_fintype_invertible_card_quotient_ker h
   have hx (q : G ⧸ ρ.ker) : f (τ q x) = f x := by
     induction q using QuotientGroup.induction_on with
     | H g => rw [hτ, f.isIntertwining, hy g]
@@ -89,7 +97,7 @@ set of operators whose cardinality is invertible in `k`: restricting an invarian
 `G ⧸ ker ρ`, whose averaging projection onto `V^G` leaves every invariant functional unchanged and
 extends every functional on `V^G` to an invariant one. The hypothesis `h` includes finiteness
 unless `k` is the zero ring, as the `Set.ncard` of an infinite set is `0`. -/
-theorem bijective_dualRestrict_comp_subtype_invariants_dual (ρ : Representation k G V)
+theorem dualRestrict_comp_subtype_bijective_of_isUnit_ncard_range (ρ : Representation k G V)
     (h : IsUnit ((Set.range ρ).ncard : k)) :
     Function.Bijective (ρ.invariants.dualRestrict ∘ₗ ρ.dual.invariants.subtype) := by
   cases subsingleton_or_nontrivial k
@@ -99,11 +107,7 @@ theorem bijective_dualRestrict_comp_subtype_invariants_dual (ρ : Representation
   -- The action factors through the finite group `G ⧸ ker ρ`, over which one can average.
   let τ : Representation k (G ⧸ ρ.ker) V := ρ.ofQuotient ρ.ker
   have hτ (g : G) : τ g = ρ g := LinearMap.ext (ρ.ofQuotient_coe_apply ρ.ker g)
-  rw [← Subgroup.index_ker_eq_ncard_range, Subgroup.index] at h
-  have : Finite (G ⧸ ρ.ker) := Nat.finite_of_card_ne_zero fun h0 ↦ by simp [h0] at h
-  let _ := Fintype.ofFinite (G ⧸ ρ.ker)
-  rw [Nat.card_eq_fintype_card] at h
-  let _ := h.invertible
+  obtain ⟨_, ⟨_⟩⟩ := exists_fintype_invertible_card_quotient_ker h
   let e := ρ.dualInvariantsEquivOfProjection (p := τ.averageMap)
     (invariants_ofQuotient ρ ρ.ker ▸ τ.isProj_averageMap)
     (fun g v ↦ by rw [← hτ]; exact LinearMap.congr_fun (τ.averageMap_comp_ρ _) v)

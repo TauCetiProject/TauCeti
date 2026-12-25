@@ -28,10 +28,10 @@ acts on them componentwise.
 
 For the contragredient, inertia acts through finitely many operators, so restriction identifies
 the inertia-invariant functionals with the functionals on the inertia invariants
-(`Representation.bijective_dualRestrict_comp_subtype_invariants_dual`). Under this identification
-Frobenius on the contragredient becomes the transpose of the inverse Frobenius operator. That
-operator has finite order, and the characteristic polynomial of the inverse of such an operator
-is the complex conjugate of its characteristic polynomial
+(`Representation.dualRestrict_comp_subtype_bijective_of_isUnit_ncard_range`). Under this
+identification Frobenius on the contragredient becomes the transpose of the inverse Frobenius
+operator. That operator has finite order, and the characteristic polynomial of the inverse of such
+an operator is the complex conjugate of its characteristic polynomial
 (`Module.End.map_conj_charpoly_eq_charpoly_pow_sub_one`).
 
 ## Main results
@@ -131,7 +131,7 @@ def dualInertiaInvariantsEquiv (ρ : ArtinRep F V) (Q : Ideal O) :
     ρ.dual.inertiaInvariants Q ≃ₗ[ℂ] Module.Dual ℂ (ρ.inertiaInvariants Q) :=
   (LinearMap.toContinuousLinearMap.symm.ofSubmodules _ _ (map_inertiaInvariants_dual ρ Q)).trans
     ((LinearEquiv.ofBijective _
-      (Representation.bijective_dualRestrict_comp_subtype_invariants_dual _
+      (Representation.dualRestrict_comp_subtype_bijective_of_isUnit_ncard_range _
         (isUnit_ncard_range_inertia ρ Q))).trans
       (LinearEquiv.ofEq _ _ (inertiaInvariants_def ρ Q)).dualMap)
 
@@ -157,14 +157,10 @@ theorem charpoly_frobeniusOnInertiaInvariants_dual (ρ : ArtinRep F V) {Q : Idea
   -- Restricted to `Vᴵ`, Frobenius on `ρ.dual` is the transpose of `σ⁻¹`, acting as `σ ^ (n - 1)`.
   refine LinearEquiv.charpoly_eq_of_semiconj (ρ.dualInertiaInvariantsEquiv Q)
     fun f ↦ LinearMap.ext fun x ↦ ?_
-  have hx : ρ.toRepresentation (σ ^ n) x = x := by
-    rw [← coe_frobeniusOnInertiaInvariants_pow_apply ρ hσ n x, hpow, one_apply_eq_self]
+  have hx : ((ρ σ : V →ₗ[ℂ] V) ^ n) x = x := by simpa using congr(($hpow x : V))
   have hinv : σ⁻¹ * σ ^ n = σ ^ (n - 1) := by
     rw [inv_mul_eq_iff_eq_mul, ← pow_succ', Nat.sub_add_cancel hn]
-  rw [LinearMap.dualMap_apply, dualInertiaInvariantsEquiv_apply_apply,
-    dualInertiaInvariantsEquiv_apply_apply, coe_frobeniusOnInertiaInvariants_apply,
-    coe_frobeniusOnInertiaInvariants_pow_apply ρ hσ (n - 1) x, ← hinv, map_mul,
-    mul_apply_eq_comp, hx, toRepresentation_apply, toRepresentation_apply, dual_apply_apply]
+  simp [← hinv, hx]
 
 /-! ### Local polynomials -/
 

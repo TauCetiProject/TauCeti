@@ -321,9 +321,11 @@ theorem map_conj_charpoly_eq_charpoly_pow_sub_one {f : End ℂ V} {n : ℕ} (hn 
     ← Matrix.charpoly_map]
   refine Matrix.charpoly_eq_of_trace_pow_eq rfl fun j _ _ ↦ ?_
   have hj : (f ^ j) ^ n = 1 := by rw [← pow_mul, mul_comm, pow_mul, hf, one_pow]
-  rw [← Matrix.map_pow, ← AddMonoidHom.map_trace, LinearMap.toMatrix_pow, LinearMap.toMatrix_pow,
-    ← LinearMap.trace_eq_matrix_trace, ← LinearMap.trace_eq_matrix_trace,
-    conj_trace_eq_trace_pow_sub_one hn hj, ← pow_mul, ← pow_mul, mul_comm]
+  have htr : starRingEnd ℂ (LinearMap.trace ℂ V (f ^ j)) =
+      LinearMap.trace ℂ V ((f ^ (n - 1)) ^ j) := by
+    rw [conj_trace_eq_trace_pow_sub_one hn hj, ← pow_mul, ← pow_mul, mul_comm]
+  simpa [← Matrix.map_pow, ← AddMonoidHom.map_trace, ← LinearMap.toMatrix_pow,
+    LinearMap.trace_eq_matrix_trace ℂ b] using htr
 
 /-- **An endomorphism of finite order whose trace has the largest possible absolute value is a
 scalar.** The eigenvalues of `f` are `n`-th roots of unity and the trace is their sum, weighted by

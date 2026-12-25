@@ -83,11 +83,9 @@ theorem coe_frobeniusOnInertiaInvariants_pow_apply (ρ : ArtinRep F V) {Q : Idea
     {σ : Field.absoluteGaloisGroup F} (hσ : IsArithFrobAtIntegralPrime σ Q) (m : ℕ)
     (x : ρ.inertiaInvariants Q) :
     ((ρ.frobeniusOnInertiaInvariants hσ ^ m) x : V) = ρ.toRepresentation (σ ^ m) x := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [pow_succ', mul_apply_eq_comp, coe_frobeniusOnInertiaInvariants_apply, ih, pow_succ',
-      map_mul, mul_apply_eq_comp]
+  have h := map_pow (Representation.toInvariants (ρ.toRepresentation.comp
+    (decompositionGroup F Q).subtype) (Q.inertia (decompositionGroup F Q))) ⟨σ, hσ.mem_stabilizer⟩ m
+  exact congr(($h x : V)).symm
 
 /-- The Frobenius operator on inertia invariants is independent of the lift at a fixed prime. -/
 theorem frobeniusOnInertiaInvariants_eq (ρ : ArtinRep F V) {Q : Ideal O} [Q.IsPrime]
