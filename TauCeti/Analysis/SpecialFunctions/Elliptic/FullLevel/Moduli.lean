@@ -53,8 +53,6 @@ are compatible: the map `Γ(N) \ ℍ → Γ₁(N) \ ℍ` corresponds to forgetti
 
 ## Main results
 
-* `PeriodPair.smul_mk_weierstrassPoint_weierstrassPoint`: rescaling a lattice by `c` carries the
-  frame of `(z, w)` to the frame of `(c z, c w)`.
 * `UpperHalfPlane.framedWeierstrassCurve_mem_weilPairingEq`: the frame `(z / N, 1 / N)` has Weil
   pairing `ζ_N`.
 * `UpperHalfPlane.smul_mk_weierstrassPoint_num_div_denom_div`: rescaling by `(c z + d)⁻¹` carries
@@ -74,8 +72,10 @@ are compatible: the map `Γ(N) \ ℍ → Γ₁(N) \ ℍ` corresponds to forgetti
 * `TauCeti.FramedWeierstrassCurve.weilPairingEq`, the sub-action of frames with prescribed Weil
   pairing, and `TauCeti.FramedWeierstrassCurve.sndExactOrder`, retaining the second point, come
   from `TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Framed`.
-* `UpperHalfPlane.smul_mk_weierstrassPoint_denom_div` and `TauCeti.gamma1QuotientEquivExactOrder`
-  come from `TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Moduli`.
+* `PeriodPair.smul_mk_weierstrassPoint_weierstrassPoint`, the rescaling of a lattice curve with an
+  ordered pair of points, comes from `TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization`.
+* `TauCeti.gamma1QuotientEquivExactOrder` comes from
+  `TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Moduli`.
 
 ## References
 
@@ -89,21 +89,6 @@ public section
 
 open Complex UpperHalfPlane WeierstrassCurve CongruenceSubgroup TauCeti TauCeti.Isogeny
 open scoped Real MatrixGroups
-
-/-- **Rescaling lattices is an isomorphism of framed curves.** If `Λ' = c Λ`, the change of
-variables with `u = c` and `r = s = t = 0` carries `E_Λ` with the points of `z` and `w` to `E_{Λ'}`
-with the points of `c z` and `c w`. -/
-theorem PeriodPair.smul_mk_weierstrassPoint_weierstrassPoint {L L' : PeriodPair} {c : ℂˣ}
-    (h : L'.lattice = (c • L).lattice) (z w : ℂ) :
-    (⟨c, 0, 0, 0⟩ : VariableChange ℂ) •
-        (⟨L.weierstrassCurve, L.weierstrassPoint z, L.weierstrassPoint w⟩ :
-          FramedWeierstrassCurve ℂ) =
-      ⟨L'.weierstrassCurve, L'.weierstrassPoint (c * z), L'.weierstrassPoint (c * w)⟩ :=
-  FramedWeierstrassCurve.ext_toPointed
-    (by simp only [FramedWeierstrassCurve.toPointedFst_smul,
-      FramedWeierstrassCurve.toPointedFst_mk, smul_mk_weierstrassPoint h])
-    (by simp only [FramedWeierstrassCurve.toPointedSnd_smul,
-      FramedWeierstrassCurve.toPointedSnd_mk, smul_mk_weierstrassPoint h])
 
 namespace UpperHalfPlane
 
@@ -159,6 +144,8 @@ theorem framedWeierstrassCurve_mem_weilPairingEq [NeZero N] (z : ℍ) :
       FramedWeierstrassCurve.weilPairingEq ℂ N (NeZero.ne _) (cexp (2 * π * I / N)) := by
   rw [framedWeierstrassCurve_eq_mk_torsionEquivCoordinates_symm,
     FramedWeierstrassCurve.mk_mem_weilPairingEq_iff]
+  -- The torsion coordinates use `AddSubgroup.torsionBy`, the underlying additive subgroup of the
+  -- `Submodule.torsionBy ℤ` in the pairing formula.
   exact z.weilPairing_periodPair_standard N
 
 variable (N) in
@@ -261,12 +248,17 @@ theorem exists_smul_framedWeierstrassCurve_eq [NeZero N] {X : FramedWeierstrassC
   have hY := (FramedWeierstrassCurve.weilPairingEq ℂ N (NeZero.ne _)
     (cexp (2 * π * I / N))).smul_mem C⁻¹ hX
   rw [hPQ] at hY
-  obtain ⟨_, hP, hQ, hζ⟩ := (FramedWeierstrassCurve.mem_weilPairingEq_iff _).mp hY
-  obtain ⟨γ, hP', hQ'⟩ := exists_eq_weierstrassPoint_of_weilPairing_eq N τ hζ
+  obtain ⟨_, hP, hQ, -⟩ := (FramedWeierstrassCurve.mem_weilPairingEq_iff _).mp hY
+  lift P to AddSubgroup.torsionBy τ.periodPair.weierstrassCurve.toAffine.Point (N : ℤ) using
+    (Submodule.mem_toAddSubgroup _).mpr ((Submodule.mem_torsionBy_iff _ _).mpr hP)
+  lift Q to AddSubgroup.torsionBy τ.periodPair.weierstrassCurve.toAffine.Point (N : ℤ) using
+    (Submodule.mem_toAddSubgroup _).mpr ((Submodule.mem_torsionBy_iff _ _).mpr hQ)
+  -- The torsion coordinates use `AddSubgroup.torsionBy`, the underlying additive subgroup of the
+  -- `Submodule.torsionBy ℤ` in the pairing formula, so `P` and `Q` serve as points of both.
+  obtain ⟨γ, hP', hQ'⟩ := exists_eq_weierstrassPoint_of_weilPairing_eq N τ
+    ((FramedWeierstrassCurve.mk_mem_weilPairingEq_iff P Q).mp hY)
   -- Rescaling by `(c τ + d)⁻¹` carries this frame to the standard frame of `E_{γ τ}`.
   refine ⟨γ • τ, (⟨(Units.mk0 _ (denom_ne_zero γ τ))⁻¹, 0, 0, 0⟩ * C⁻¹)⁻¹, ?_⟩
-  replace hP' : P = _ := hP'
-  replace hQ' : Q = _ := hQ'
   rw [inv_smul_eq_iff, mul_smul, hPQ, hP', hQ', smul_mk_weierstrassPoint_num_div_denom_div]
 
 /-- **Isomorphic frames `(E_z, z / N, 1 / N)` are `Γ(N)`-equivalent**: `(E_z, z / N, 1 / N)` and

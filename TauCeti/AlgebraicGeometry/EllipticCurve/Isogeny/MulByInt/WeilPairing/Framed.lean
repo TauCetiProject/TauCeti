@@ -87,6 +87,8 @@ unity, then `Q` has exact order `N`. -/
 theorem addOrderOf_snd_of_mem_weilPairingEq (hζ : IsPrimitiveRoot ζ N)
     {X : FramedWeierstrassCurve F} (hX : X ∈ weilPairingEq F N hN ζ) : addOrderOf X.snd = N := by
   obtain ⟨_, _, _, hX⟩ := (mem_weilPairingEq_iff X).mp hX
+  -- `AddSubgroup.addOrderOf_mk` needs an additive subgroup: `AddSubgroup.torsionBy` is the one
+  -- underlying the `Submodule.torsionBy ℤ` on which the Weil pairing is defined.
   exact (AddSubgroup.addOrderOf_mk (H := AddSubgroup.torsionBy _ (N : ℤ)) _ _).symm.trans
     (IsPrimitiveRoot.addOrderOf_right_of_weilPairing (hX ▸ hζ))
 
