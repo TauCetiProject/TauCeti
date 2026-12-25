@@ -62,28 +62,29 @@ open Polynomial
 
 variable {q g : ℕ} {P : ℤ[X]}
 
-/-- **The functional equation from the stability of the roots.** If `P(0) ≠ 0` and the complex
-roots of `P` are stable under `α ↦ q / α`, then `P(0) * reverse P (T) = lc(P) * P(q T)`, where
-`lc(P)` is the leading coefficient. -/
-theorem C_coeff_zero_mul_reverse_of_aroots_map_div (hP0 : P.coeff 0 ≠ 0)
-    (hP : (P.aroots ℂ).map ((q : ℂ) / ·) = P.aroots ℂ) :
+/-- **The functional equation from the stability of the roots.** Let `K` be algebraically closed of
+characteristic zero. If `P(0) ≠ 0` and the roots of `P` in `K` are stable under `α ↦ q / α`,
+then `P(0) * reverse P (T) = lc(P) * P(q T)`, where `lc(P)` is the leading coefficient. -/
+theorem C_coeff_zero_mul_reverse_of_aroots_map_div {K : Type*} [Field K] [IsAlgClosed K]
+    [CharZero K] (hP0 : P.coeff 0 ≠ 0)
+    (hP : (P.aroots K).map ((q : K) / ·) = P.aroots K) :
     C (P.coeff 0) * P.reverse = C P.leadingCoeff * P.comp ((q : ℤ[X]) * X) := by
   have hne : P ≠ 0 := by
     rintro rfl
     simp at hP0
-  apply map_injective (Int.castRingHom ℂ) Int.cast_injective
-  set f := P.map (Int.castRingHom ℂ) with hf
+  apply map_injective (Int.castRingHom K) Int.cast_injective
+  set f := P.map (Int.castRingHom K) with hf
   have h0 : f.coeff 0 ≠ 0 := by simpa [hf, coeff_map] using hP0
-  have hstable : f.roots.map ((q : ℂ) / ·) = f.roots := by
+  have hstable : f.roots.map ((q : K) / ·) = f.roots := by
     simpa only [aroots_def, algebraMap_int_eq, ← hf] using hP
   have hlc : f.leadingCoeff = P.leadingCoeff := by
     rw [hf, leadingCoeff_map_of_injective Int.cast_injective, eq_intCast]
-  have hleft : (C (P.coeff 0) * P.reverse).map (Int.castRingHom ℂ) =
+  have hleft : (C (P.coeff 0) * P.reverse).map (Int.castRingHom K) =
       C (f.coeff 0) * f.reverse := by
     rw [Polynomial.map_mul, map_C, hf, coeff_map, reverse_map_of_leadingCoeff_ne_zero _
       ((map_ne_zero_iff _ Int.cast_injective).2 (leadingCoeff_ne_zero.2 hne))]
-  have hright : (C P.leadingCoeff * P.comp ((q : ℤ[X]) * X)).map (Int.castRingHom ℂ) =
-      C f.leadingCoeff * f.comp ((q : ℂ[X]) * X) := by
+  have hright : (C P.leadingCoeff * P.comp ((q : ℤ[X]) * X)).map (Int.castRingHom K) =
+      C f.leadingCoeff * f.comp ((q : K[X]) * X) := by
     rw [Polynomial.map_mul, map_C, map_comp, Polynomial.map_mul, Polynomial.map_natCast, map_X,
       hlc, eq_intCast]
   have hrev : f.reverse = C f.leadingCoeff * (f.roots.map fun α => 1 - C α * X).prod := by
@@ -99,7 +100,7 @@ theorem C_coeff_zero_mul_reverse_of_aroots_map_div (hP0 : P.coeff 0 ≠ 0)
       refine Multiset.eq_zero_of_forall_notMem fun α hα => h0 ?_
       rw [← hstable] at hα
       obtain ⟨β, hβ, -⟩ := Multiset.mem_map.1 hα
-      have h : (0 : ℂ) ∈ f.roots := by
+      have h : (0 : K) ∈ f.roots := by
         rw [← hstable]
         exact Multiset.mem_map.2 ⟨β, hβ, by simp⟩
       rw [coeff_zero_eq_eval_zero]
@@ -107,7 +108,7 @@ theorem C_coeff_zero_mul_reverse_of_aroots_map_div (hP0 : P.coeff 0 ≠ 0)
     rw [hroots, Multiset.map_zero, Multiset.prod_zero, mul_one, Nat.cast_zero, zero_mul, comp_zero,
       mul_comm, coeff_zero_eq_eval_zero]
   have hfac := (IsAlgClosed.splits f).eq_C_mul_prod_roots_of_coeff_zero_ne_zero h0
-  have hcomp : f.comp ((q : ℂ[X]) * X) =
+  have hcomp : f.comp ((q : K[X]) * X) =
       C (f.coeff 0) * (f.roots.map fun α => 1 - C α * X).prod := by
     conv_lhs => arg 1; rw [hfac]
     conv_rhs => rw [← hstable]
