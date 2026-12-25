@@ -180,6 +180,14 @@ variable {A B : Type t} [AddCommGroup A] [Module k A] [AddCommGroup B] [Module k
   {ρ : Representation k G A} {ρ' : Representation k G B} {σ : Representation k G' A}
   {σ' : Representation k G' B}
 
+/-- As a morphism, `Representation.indEquivOfConj` is `Representation.indMapOfConj` for the square
+with the identity of `H`. -/
+private theorem mkIso_indEquivOfConj_hom (hσ : ∀ x, σ x = ρ (e x)) :
+    (mkIso (Representation.indEquivOfConj he s hs hσ)).hom =
+      ofHom (Representation.indMapOfConj e (MonoidHom.id H) s hs hσ) :=
+  hom_ext (Representation.IntertwiningMap.ext (LinearMap.ext
+    (Representation.indEquivOfConj_apply he s hs hσ)))
+
 /-- `Representation.indEquivOfConj` is natural in the representation: it commutes with the
 morphisms induced from `f` and `g` if `f` and `g` have the same underlying function. -/
 theorem indMap_comp_mkIso_indEquivOfConj_hom (hσ : ∀ x, σ x = ρ (e x)) (hσ' : ∀ x, σ' x = ρ' (e x))
@@ -187,11 +195,8 @@ theorem indMap_comp_mkIso_indEquivOfConj_hom (hσ : ∀ x, σ x = ρ (e x)) (hσ
     indMap ψ f ≫ (mkIso (Representation.indEquivOfConj he s hs hσ')).hom =
       (mkIso (Representation.indEquivOfConj he s hs hσ)).hom ≫
         indMap (A := of ρ) (B := of ρ') φ g := by
-  refine ind_hom_ext fun h a ↦ ?_
-  rw [hom_comp, hom_comp, Representation.IntertwiningMap.comp_apply,
-    Representation.IntertwiningMap.comp_apply, indMap_hom_mk, mkIso_hom_hom, mkIso_hom_hom,
-    Representation.Equiv.coe_toIntertwiningMap, Representation.Equiv.coe_toIntertwiningMap,
-    Representation.indEquivOfConj_mk, Representation.indEquivOfConj_mk, indMap_hom_mk, hfg]
+  rw [mkIso_indEquivOfConj_hom, mkIso_indEquivOfConj_hom, ← resMap_id (indMap φ g)]
+  exact indMap_comp_ofHom_indMapOfConj e (MonoidHom.id H) s hs hσ hσ' f g hfg
 
 /-- `Representation.indCongr` is natural in the representation: it commutes with the morphisms
 induced from `f` and `g` if `f` and `g` have the same underlying function. -/

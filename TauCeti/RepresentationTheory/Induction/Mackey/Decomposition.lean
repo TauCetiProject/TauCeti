@@ -324,7 +324,7 @@ theorem mackeyDecomposition_hom_hom_apply_mk (D : DoubleCoset.Quotient (K : Set 
     rw [← IndV.mk_map_mul, Subgroup.subtype_apply, mul_assoc]
   exact (congrArg (mackeyDecomposition A).hom.hom
     (e.trans (mackeyDecomposition_inv_hom_apply_lof A D u _).symm)).trans
-      congr($((mackeyDecomposition (K := K) A).inv_hom_id).hom _)
+      (hom_inv_apply _ _ (mackeyDecomposition A) _)
 
 variable (H K) in
 /-- **The Mackey decomposition, naturally in the representation**: the functor

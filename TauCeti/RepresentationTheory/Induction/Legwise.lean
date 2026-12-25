@@ -351,33 +351,32 @@ theorem legwiseFusion_app_legwiseFusionRetraction_app (V : Rep.{w} k (I → Q)) 
   rw [hom_comp, IntertwiningMap.comp_apply, legwiseFusion_app_hom_mk, h]
   exact (id_apply _ _).symm
 
+private theorem legwiseFusionRetraction_app_hom_legwiseFusion_app_hom (V : Rep.{w} k (I → Q))
+    (x : (resFunctor (funLeftMonoidHom Q ζ) ⋙ legwiseInd k p J).obj V) :
+    ((legwiseFusionRetraction k p hζ).app V).hom (((legwiseFusion k p ζ).app V).hom x) = x := by
+  rw [← IntertwiningMap.comp_apply, ← hom_comp, legwiseFusion_app_legwiseFusionRetraction_app,
+    hom_id, IntertwiningMap.id_apply]
+
 include hζ in
 /-- For surjective `ζ`, the fusion map is injective. -/
 theorem legwiseFusion_app_injective (V : Rep.{w} k (I → Q)) :
     Function.Injective ((legwiseFusion k p ζ).app V).hom :=
-  Function.LeftInverse.injective (g := ((legwiseFusionRetraction k p hζ).app V).hom) fun x ↦
-    congr($(legwiseFusion_app_legwiseFusionRetraction_app p hζ V).hom x)
+  Function.LeftInverse.injective
+    (legwiseFusionRetraction_app_hom_legwiseFusion_app_hom p hζ V)
 
 variable (ζ) in
 /-- The fusion map is surjective if `P = L` or no legs are fused. -/
 theorem legwiseFusion_app_surjective (V : Rep.{w} k (I → Q)) (h : P = ⊤ ∨ Function.Injective ζ) :
     Function.Surjective ((legwiseFusion k p ζ).app V).hom := by
-  intro y
-  -- Read `y` in the carrier of the induced representation, which is the same type.
-  change IndV (P.legwise I).subtype (V.ρ.comp (p.legwise I)) at y
-  induction y using IndV.induction_on with
-  | add y z hy hz =>
-    obtain ⟨y, rfl⟩ := hy
-    obtain ⟨z, rfl⟩ := hz
-    exact ⟨y + z, map_add _ _ _⟩
-  | mk g v =>
-    obtain ⟨l, hl⟩ := Subgroup.forall_exists_mul_inv_comp_mem_iff.mpr h g
-    let x : P.legwise I := ⟨g * (l ∘ ζ)⁻¹, fun i _ ↦ hl i⟩
-    refine ⟨legwiseMk p ((resFunctor (funLeftMonoidHom Q ζ)).obj V) l
-      (V.ρ (p.legwise I x⁻¹) v), (legwiseFusion_app_hom_mk p ζ V l _).trans ?_⟩
-    refine (IndV.mk_map_mul (P.legwise I).subtype (V.ρ.comp (p.legwise I))
-      x (l ∘ ζ) v).symm.trans ?_
-    rw [Subgroup.subtype_apply, inv_mul_cancel_right]
+  refine IndV.surjective_of_forall_exists_eq_mk ((legwiseFusion k p ζ).app V).hom.toLinearMap
+    fun g v ↦ ?_
+  obtain ⟨l, hl⟩ := Subgroup.forall_exists_mul_inv_comp_mem_iff.mpr h g
+  let x : P.legwise I := ⟨g * (l ∘ ζ)⁻¹, fun i _ ↦ hl i⟩
+  refine ⟨legwiseMk p ((resFunctor (funLeftMonoidHom Q ζ)).obj V) l
+    (V.ρ (p.legwise I x⁻¹) v), (legwiseFusion_app_hom_mk p ζ V l _).trans ?_⟩
+  refine (IndV.mk_map_mul (P.legwise I).subtype (V.ρ.comp (p.legwise I))
+    x (l ∘ ζ) v).symm.trans ?_
+  rw [Subgroup.subtype_apply, inv_mul_cancel_right]
 
 include hζ in
 /-- **Legwise induction does not commute with fusion.** For a surjective map of legs `ζ` and a
@@ -406,8 +405,8 @@ theorem finrank_ker_legwiseFusionRetraction {k : Type u} [Field k] [Fintype I] [
     Module.finrank k (LinearMap.ker ((legwiseFusionRetraction k p hζ).app V).hom.toLinearMap) =
       (P.index ^ Fintype.card I - P.index ^ Fintype.card J) * Module.finrank k V := by
   have hli : Function.LeftInverse ((legwiseFusionRetraction k p hζ).app V).hom
-      ((legwiseFusion k p ζ).app V).hom := fun x ↦
-    congr($(legwiseFusion_app_legwiseFusionRetraction_app p hζ V).hom x)
+      ((legwiseFusion k p ζ).app V).hom :=
+    legwiseFusionRetraction_app_hom_legwiseFusion_app_hom p hζ V
   by_cases hV : FiniteDimensional k V
   · -- Restriction does not change the underlying module, so the ranks of the legwise inductions are
     -- the ranks of the source and target of the retraction.
@@ -492,6 +491,9 @@ theorem legwiseIndTopIso_hom_app_hom_mk (l : I → L) (v : V) :
   have h₁ : ((legwiseIndTopIso.{u, v, v', w, t} k I p).hom.app V).hom (legwiseMk p V 1 v) = v := by
     simp only [legwiseIndTopIso, Iso.trans_hom, NatTrans.comp_app, hom_comp,
       IntertwiningMap.comp_apply]
+    -- `h₂` is about the generator along `(legwiseTopEquiv L I).toMonoidHom`, which is the inclusion
+    -- `(Subgroup.legwise ⊤ I).subtype` of `legwiseMk` by definition. Also by definition, the whiskered
+    -- isomorphism has at `V` the component of `indFunctorMulEquivIso` at the restriction of `V`.
     have h₂ := TauCeti.Rep.indFunctorMulEquivIso_hom_app_hom_apply_mk_one.{u, max t v, max t v,
       max v' w} (legwiseTopEquiv L I) ((resFunctor (p.legwise I)).obj V) v
     exact (congrArg _ ((congrArg _ h₂).trans

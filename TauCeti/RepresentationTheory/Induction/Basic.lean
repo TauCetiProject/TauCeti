@@ -395,10 +395,13 @@ with `τ`. -/
 theorem IndV.lift_comp_ind {τ : Representation k H B} (f : A →ₗ[k] B)
     (hf : ∀ g : G, f ∘ₗ ρ g = τ (φ g) ∘ₗ f) (h : H) :
     IndV.lift φ f hf ∘ₗ ind φ ρ h = τ h ∘ₗ IndV.lift φ f hf := by
-  refine IndV.hom_ext φ ρ fun h' ↦ LinearMap.ext fun a ↦ ?_
-  rw [LinearMap.comp_apply (_ ∘ₗ _), LinearMap.comp_apply (_ ∘ₗ _),
-    LinearMap.comp_apply (IndV.lift φ f hf), LinearMap.comp_apply (τ h), ind_mk, IndV.lift_mk,
-    IndV.lift_mk, mul_inv_rev, inv_inv, map_mul, mul_apply_eq_comp]
+  refine LinearMap.ext fun x ↦ ?_
+  rw [LinearMap.comp_apply, LinearMap.comp_apply]
+  induction x using IndV.induction_on with
+  | mk h' a =>
+    rw [ind_mk, IndV.lift_mk, IndV.lift_mk]
+    simp
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 namespace IntertwiningMap
 

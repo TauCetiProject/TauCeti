@@ -258,8 +258,9 @@ theorem mackeyComapInclusion_mackeyComapRetraction_of_ne {s t : G}
 /-- The inclusion of the summand of `s` is injective, for every `s`. -/
 theorem mackeyComapInclusion_injective (s : G) (A : Rep.{w} k H) :
     Function.Injective (mackeyComapInclusion f s A).hom :=
-  Function.LeftInverse.injective (g := (mackeyComapRetraction f s A).hom) fun x ↦
-    congr($(mackeyComapInclusion_mackeyComapRetraction f s A).hom x)
+  Function.LeftInverse.injective (g := (mackeyComapRetraction f s A).hom) fun x ↦ by
+    rw [← IntertwiningMap.comp_apply, ← hom_comp, mackeyComapInclusion_mackeyComapRetraction,
+      hom_id, IntertwiningMap.id_apply]
 
 variable (k H) in
 /-- The Mackey summand of `s` along `f`, as a functor of the representation of `H`. -/
