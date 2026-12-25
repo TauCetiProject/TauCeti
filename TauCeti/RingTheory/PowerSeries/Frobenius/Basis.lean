@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.PowerSeries.Cartier
 
 import TauCeti.RingTheory.MvPowerSeries.Expand
 import TauCeti.LinearAlgebra.SModEq.Basic
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.Dvd
 
@@ -154,12 +155,9 @@ theorem natCast_dvd_pow_sub_frobeniusSubst [Fact p.Prime] (hF : ∀ r : R, (p : 
     -- `PowerSeries.expand` is by definition `MvPowerSeries.expand` in one variable.
     exact h
   -- Modulo `p`, `φ` is the expansion by `p`.
-  have hpS : (p : R ⧸ Ideal.span {(p : R)}) = 0 := by
-    rw [← map_natCast (Ideal.Quotient.mk _), Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.mem_span_singleton_self _
   have h₂ : (p : R⟦X⟧) ∣ expand p hp g - frobeniusSubst R p g := by
     rw [← map_natCast C, C_dvd_iff_map_mk_eq_zero, map_sub, map_frobeniusSubst,
-      frobeniusSubst_eq_expand p hpS, map_expand, sub_self]
+      frobeniusSubst_eq_expand p (Ideal.Quotient.natCast_singleton_self p), map_expand, sub_self]
   simpa using dvd_add h₁ h₂
 
 /-! ### The Frobenius scalar algebra -/
@@ -235,11 +233,8 @@ private theorem map_mk_frobeniusAssembly [Fact p.Prime] (a : Fin p → R⟦X⟧)
     map (Ideal.Quotient.mk (Ideal.span {(p : R)})) (frobeniusAssembly R p a) =
       ∑ i : Fin p, (1 + X) ^ (i : ℕ) *
         expand p (Fact.out : p.Prime).ne_zero (map (Ideal.Quotient.mk _) (a i)) := by
-  have hp : (p : R ⧸ Ideal.span {(p : R)}) = 0 := by
-    rw [← map_natCast (Ideal.Quotient.mk _), Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.mem_span_singleton_self _
   rw [map_frobeniusAssembly, frobeniusAssembly_apply]
-  simp [frobeniusSubst_eq_expand p hp]
+  simp [frobeniusSubst_eq_expand p (Ideal.Quotient.natCast_singleton_self (R := R) p)]
 
 /-- **Coordinates modulo `p`.** Every series is a Frobenius assembly up to a multiple of `p`. -/
 theorem exists_frobeniusAssembly_add_natCast_mul [Fact p.Prime] (f : R⟦X⟧) :

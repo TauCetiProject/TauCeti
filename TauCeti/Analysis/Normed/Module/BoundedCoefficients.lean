@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Real
+import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.Analysis.Normed.Module.RCLike.Basic
 
 /-!
@@ -72,6 +73,10 @@ index sets.
 If the bound `S` holds for all scalar phases, coefficients of norm at most `t` give `t * S`
 over either field (`TauCeti.norm_sum_smul_le_of_forall_norm_eq_one`). Thus passing from scalar
 phases to the closed scalar unit ball preserves the constant.
+
+The reflection estimate
+`TauCeti.two_mul_sub_mul_norm_le_norm_sum_smul` turns an upper bound in the coefficient sup
+norm and lower bounds on vector lengths into a lower bound in the same norm.
 
 ## References
 
@@ -226,6 +231,34 @@ theorem norm_sum_smul_le_of_forall_norm_eq_one
         (fun i ↦ by simp [norm_mul, hε i, hc i])) ht
     (fun i hi ↦ by simpa only [abs_norm] using ha i hi)
   simpa only [← mul_smul, mul_comm _ (c _), hca] using h
+
+/-- If `‖∑ aᵢ xᵢ‖ ≤ U ‖a‖` for all coefficients, where `‖a‖` is the supremum norm, and every
+vector has length at least `ℓ`, then `(2 ℓ - U) ‖a‖ ≤ ‖∑ aᵢ xᵢ‖`. -/
+theorem two_mul_sub_mul_norm_le_norm_sum_smul [Fintype ι] {x : ι → E} {ℓ U : ℝ}
+    (hℓ : ∀ i, ℓ ≤ ‖x i‖) (hU : ∀ a : ι → 𝕜, ‖∑ i, a i • x i‖ ≤ U * ‖a‖) (a : ι → 𝕜) :
+    (2 * ℓ - U) * ‖a‖ ≤ ‖∑ i, a i • x i‖ := by
+  classical
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp [Subsingleton.elim a 0]
+  -- Reflect a coordinate `k` of maximal modulus.
+  obtain ⟨k, hak⟩ := (IsGreatest.pi_norm a).1
+  dsimp only at hak
+  set a' : ι → 𝕜 := (fun i ↦ if i = k then -1 else 1) * a
+  have ha' : ‖a'‖ = ‖a‖ :=
+    Pi.norm_mul_of_forall_norm_eq_one (fun i ↦ by split_ifs <;> simp) a
+  have hdiff : ∑ i, a i • x i - ∑ i, a' i • x i = (2 * a k) • x k := by
+    rw [← Finset.sum_sub_distrib]
+    simp_rw [← sub_smul]
+    rw [Finset.sum_eq_single k (fun i _ hi ↦ by simp [a', hi]) (by simp)]
+    simp only [a', Pi.mul_apply, ite_eq_left, neg_one_mul]
+    ring_nf
+  have h1 : 2 * ‖a‖ * ‖x k‖ ≤ ‖∑ i, a i • x i‖ + U * ‖a‖ := by
+    have := norm_sub_le (∑ i, a i • x i) (∑ i, a' i • x i)
+    rw [hdiff, norm_smul, norm_mul, hak, RCLike.norm_ofNat] at this
+    have h2 := hU a'
+    rw [ha'] at h2
+    linarith
+  nlinarith [mul_le_mul_of_nonneg_left (hℓ k) (norm_nonneg a)]
 
 /-- If every `±1`-signed combination `∑ i ∈ s, ε i • v i` with `|ε i| = 1` has norm at most `S`,
 then any subsum over `u ⊆ s` has norm at most `(‖∑ i ∈ s, v i‖ + S) / 2`. -/
