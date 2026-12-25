@@ -12,7 +12,7 @@ import Mathlib.RingTheory.Localization.Algebra
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
-# Standard étale algebras and quotients of the base
+# Standard étale algebras and quotients
 
 Let `P` be a standard étale pair over a ring `A`, let `J` be an ideal of `A`, and suppose the
 generator of `P.Ring` is congruent to an element `a` of `A` modulo the extended ideal. Then
