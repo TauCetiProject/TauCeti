@@ -102,13 +102,9 @@ theorem moduleFinite_iff_exists_forall_subquotientHull {C : Type v} [AddCommGrou
   · rintro ⟨X, hX⟩
     have htop : Comodule.matrixCoefficientSubmodule (R := K) (C := C) (M := X) = ⊤ := by
       refine eq_top_iff.2 fun c _ ↦ ?_
-      obtain ⟨N, hN, hc⟩ := Subcomodule.exists_finite_subcomodule_mem (R := K) (C := C) (M := C) c
-      have : Module.Finite K N := hN
-      refine subquotientHull_iff_matrixCoefficientSubmodule_le.1 (hX (.of (R := K) (C := C) N)) ?_
-      have h := Comodule.matrixCoefficient_mem_submodule (R := K) (C := C)
-        ((Coalgebra.counit (R := K) (A := C)).comp N.subtype.toLinearMap) (⟨c, hc⟩ : N)
-      rwa [← Comodule.matrixCoefficient_map, Subcomodule.subtype_apply,
-        Comodule.matrixCoefficient_counit_self] at h
+      obtain ⟨M, φ, m, rfl⟩ := exists_matrixCoefficient_eq (K := K) c
+      exact subquotientHull_iff_matrixCoefficientSubmodule_le.1 (hX M)
+        (Comodule.matrixCoefficient_mem_submodule (R := K) (C := C) φ m)
     have : Module.Finite K (⊤ : Submodule K C) := htop ▸ inferInstance
     exact .equiv Submodule.topEquiv
 

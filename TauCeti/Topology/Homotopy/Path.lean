@@ -1328,6 +1328,27 @@ theorem refl_of_compact_nullhomotopic.{u} {X : Type u} [TopologicalSpace X]
   exact refl_of_forall_mem_of_nullhomotopic
     (hnull (ContinuousMap.subtypeVal (Set.range γ))) γ Set.mem_range_self
 
+/-- If `f` carries `γ` to `γ'` and `g` carries `γ'` to `γ''`, each up to homotopy after recasting
+the endpoints, then `k = g ∘ f` carries `γ` to `γ''`. -/
+theorem cast_map_comp {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [TopologicalSpace Z] {f : C(X, Y)} {g : C(Y, Z)} {k : C(X, Z)} (hk : g.comp f = k)
+    {x₀ x₁ : X} {y₀ y₁ : Y} {z₀ z₁ : Z} {γ : Path x₀ x₁} {γ' : Path y₀ y₁} {γ'' : Path z₀ z₁}
+    {hf₀ : y₀ = f x₀} {hf₁ : y₁ = f x₁} {hg₀ : z₀ = g y₀} {hg₁ : z₁ = g y₁}
+    (hf : ((γ.map f.continuous).cast hf₀ hf₁).Homotopic γ')
+    (hg : ((γ'.map g.continuous).cast hg₀ hg₁).Homotopic γ'') (hk₀ : z₀ = k x₀)
+    (hk₁ : z₁ = k x₁) :
+    ((γ.map k.continuous).cast hk₀ hk₁).Homotopic γ'' := by
+  subst hk hf₀ hf₁ hg₀ hg₁
+  rw [Path.cast_rfl_rfl] at hf hg
+  -- Mapping along `g ∘ f` is mapping along `f` and then along `g`.
+  have hmap : (γ.map (g.comp f).continuous).cast hk₀ hk₁ =
+      (γ.map f.continuous).map g.continuous := by
+    rw [Path.map_map]
+    ext t
+    simp
+  rw [hmap]
+  exact (hf.map g).trans hg
+
 end Path.Homotopic
 
 namespace TauCeti

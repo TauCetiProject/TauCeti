@@ -200,6 +200,15 @@ theorem endOfPoint_mapValue_algebraOfId_tmul
   rw [AlgHom.mapValue_apply, WithConv.ofConv_toConv, endOfPoint_tmul, ← h]
   simp [TensorProduct.smul_tmul']
 
+/-- A constant algebra-valued point acts by the scalar extension of the base-valued action. -/
+theorem endOfPoint_mapValue_algebraOfId
+    {A : Type*} [CommSemiring A] [Algebra R A] (g : WithConv (H →ₐ[R] R)) :
+    endOfPoint M (AlgHom.mapValue (Algebra.ofId R A) g).ofConv =
+      (basePointsRepresentation (H := H) M g).baseChange A := by
+  refine LinearMap.restrictScalars_injective R (TensorProduct.ext' fun a m ↦ ?_)
+  rw [LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply,
+    endOfPoint_mapValue_algebraOfId_tmul, LinearMap.baseChange_tmul]
+
 /-- Evaluating a matrix coefficient at a base-valued point pairs the functional with the
 point's action on the vector. -/
 @[simp]
