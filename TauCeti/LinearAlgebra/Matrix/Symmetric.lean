@@ -75,6 +75,8 @@ preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) =
 * `Matrix.isSymm_vecMulVec_self`: the outer product `v vᵀ` of a vector with itself is symmetric.
 * `Function.Even.isSymm_of_sub`: for an even function `γ` the matrix `(γ(xᵢ - xⱼ))` is symmetric.
 * `Matrix.IsSymm.mul_mul_transpose`: a congruence `P A Pᵀ` of a symmetric matrix is symmetric.
+* `Matrix.IsSymm.mul_transpose_sub_transpose_mul_eq_neg_smul`: for symmetric `H`, transposition
+  takes an eigenvector `X` of `X ↦ H * X - X * H` to an eigenvector for the opposite eigenvalue.
 * `Matrix.IsSymm.inv_transpose_mul_mul`: if `A` is symmetric, then so is `(Fᵀ A F)⁻¹`.
 * `Matrix.IsSymm.of_mul_eq_smul_one`: if `G` is symmetric and `G * H = a • 1` with `a` regular,
   then `H` is symmetric.
@@ -128,6 +130,13 @@ open Finset
 theorem isSymm_vecMulVec_self {n α : Type*} [CommMagma α] (v : n → α) :
     (vecMulVec v v).IsSymm :=
   transpose_vecMulVec v v
+
+/-- If `H` is symmetric and `X` is an eigenvector of the commutator with `H`, then `Xᵀ` is an
+eigenvector for the opposite eigenvalue. -/
+theorem IsSymm.mul_transpose_sub_transpose_mul_eq_neg_smul {n R S : Type*} [Fintype n]
+    [AddCommGroup R] [CommMagma R] [SMul S R] {H X : Matrix n n R} (hH : H.IsSymm) {c : S}
+    (h : H * X - X * H = c • X) : H * Xᵀ - Xᵀ * H = -(c • Xᵀ) := by
+  rw [← transpose_smul, ← h, transpose_sub, transpose_mul, transpose_mul, hH.eq, neg_sub]
 
 /-- For an even `γ` and points `x : ι → G`, the matrix `(γ(xᵢ - xⱼ))` is symmetric. -/
 theorem _root_.Function.Even.isSymm_of_sub {G R ι : Type*} [SubtractionMonoid G] {γ : G → R}

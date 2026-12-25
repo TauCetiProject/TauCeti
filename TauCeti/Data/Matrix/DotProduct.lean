@@ -91,6 +91,7 @@ the same affine change of the bilinear form of `A`.
   in `d`.
 * `Matrix.abs_dotProduct_mulVec_le_of_abs_le`: bounds a bilinear form using entrywise
   domination of its matrix and the entrywise absolute values of its arguments.
+* `Matrix.indicator_dotProduct`: either factor may be restricted to a set `s` of indices.
 * `Matrix.dotProduct_indicator_one`: the dot product with the characteristic vector of a finset
   `s` is the sum over `s`.
 * `Matrix.intCast_dotProduct`: the dot product of the casts of integer vectors is the cast of their
@@ -112,6 +113,8 @@ the same affine change of the bilinear form of `A`.
   satisfies `v ⬝ᵥ x v = 0` when `2 ≠ 0` in the domain of coefficients.
 * `Matrix.dotProduct_self_eq_zero_of_transpose_eq_neg_of_mulVec_eq_smul`: an eigenvector of a
   skew-symmetric matrix for a nonzero eigenvalue is isotropic.
+* `Matrix.dotProduct_snoc`: a dot product with `Fin.snoc v a` splits off the last entry.
+* `Matrix.comp_dotProduct_comp_snoc`: the same after applying maps to both vectors.
 * `TauCeti.dotProduct_pos`: the dot product of a strictly positive vector with a nonzero
   nonnegative vector is strictly positive.
 * `TauCeti.dotProduct_eq_zero_iff_of_pos`: a nonnegative vector is zero if and only if its pairing
@@ -220,6 +223,11 @@ theorem abs_dotProduct_mulVec_le_of_abs_le {R : Type*}
   simp only [abs_mul]
   gcongr
   exact h i j
+
+/-- Restricting either factor of a dot product to a set `s` of indices gives the same value. -/
+theorem indicator_dotProduct {R : Type*} [NonUnitalNonAssocSemiring R] (s : Set m) (x y : m → R) :
+    s.indicator x ⬝ᵥ y = x ⬝ᵥ s.indicator y :=
+  Finset.sum_congr rfl fun i _ ↦ by by_cases h : i ∈ s <;> simp [h]
 
 /-- The dot product of `x` with the characteristic vector of a finset `s` is the sum of `x`
 over `s`. -/
@@ -449,6 +457,22 @@ theorem dotProduct_self_eq_zero_of_transpose_eq_neg_of_mulVec_eq_smul {R : Type*
   have h := dotProduct_mulVec_self_eq_zero_of_transpose_eq_neg hx v
   rw [hv, dotProduct_smul, smul_eq_mul] at h
   exact (mul_eq_zero.1 h).resolve_left hc
+
+/-- The dot product of `l` with `Fin.snoc v a` splits off the last entry: it is the dot product of
+`Fin.init l` with `v`, plus `l (Fin.last d) * a`. -/
+@[simp]
+theorem dotProduct_snoc {d : ℕ} {α : Type*} [Mul α] [AddCommMonoid α] (l : Fin (d + 1) → α)
+    (v : Fin d → α) (a : α) :
+    l ⬝ᵥ Fin.snoc (α := fun _ ↦ α) v a = Fin.init l ⬝ᵥ v + l (Fin.last d) * a := by
+  simp only [dotProduct, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, Fin.init]
+
+/-- The dot product of `f ∘ l` with `g ∘ Fin.snoc v a` splits off the last entry: it is the dot
+product of `f ∘ Fin.init l` with `g ∘ v`, plus `f (l (Fin.last d)) * g a`. -/
+theorem comp_dotProduct_comp_snoc {d : ℕ} {α β γ : Type*} [Mul α] [AddCommMonoid α] (f : γ → α)
+    (g : β → α) (l : Fin (d + 1) → γ) (v : Fin d → β) (a : β) :
+    (fun j ↦ f (l j)) ⬝ᵥ (fun j ↦ g (Fin.snoc (α := fun _ ↦ β) v a j)) =
+      (fun j ↦ f (Fin.init l j)) ⬝ᵥ (fun j ↦ g (v j)) + f (l (Fin.last d)) * g a :=
+  (congrArg _ (Fin.comp_snoc g v a)).trans (dotProduct_snoc _ _ _)
 
 end Matrix
 

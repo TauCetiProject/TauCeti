@@ -48,7 +48,8 @@ this to the dehomogenization `F(X, 1)`), `hp.homogeneousComponent_mul_right` rec
 multiplying on the right by a homogeneous polynomial of degree `d` shifts homogeneous components
 by `d`, and `hp.not_dvd_X` records that without zero divisors a homogeneous polynomial of degree at
 least two divides no variable. Without zero divisors, the factors of a homogeneous product are
-homogeneous when the other factor is nonzero (`hp.of_mul_left`, `hp.of_mul_right`), and mapping
+homogeneous when the other factor is nonzero (`hp.of_mul_left`, `hp.of_mul_right`), of degrees
+adding up to that of a nonzero product (`hp.exists_add_eq_of_mul`), and mapping
 coefficients along an additive monoid homomorphism preserves homogeneity
 (`hp.addMonoidAlgebra_map`).
 `TauCeti.eval_coe_homogeneousSubmodule_eq_sum` restates the expansion of values for `eval` on
@@ -113,7 +114,9 @@ shifts the grading by `i • r` (`hp.aeval_smul_mem`). Finally, `MvPolynomial.ho
 the truncated degree-`d` homogenization `∑ m ≤ d, L ^ (d - m) * homogeneousComponent m p` with
 respect to a degree-`1` form `L`, with defining equation `MvPolynomial.homogenizeWith_def`,
 homogeneity `MvPolynomial.isHomogeneous_homogenizeWith`, and dehomogenization
-`MvPolynomial.apply_homogenizeWith_eq_of_map_eq_one`.
+`MvPolynomial.apply_homogenizeWith_eq_of_map_eq_one`; homogenizing a polynomial of degree at
+most `D` with respect to a coordinate `v j` puts `v j ^ D` times its value at `y` in
+`span (range v) ^ D` when `v = v j • y` (`TauCeti.pow_mul_aeval_mem_span_range_pow`).
 -/
 
 public section
@@ -354,6 +357,15 @@ homogeneous, of degree its total degree. -/
 theorem of_mul_right {σ R : Type*} [CommSemiring R] [NoZeroDivisors R] {p q : MvPolynomial σ R}
     {n : ℕ} (h : (p * q).IsHomogeneous n) (hp : p ≠ 0) : q.IsHomogeneous q.totalDegree :=
   of_mul_left (mul_comm p q ▸ h) hp
+
+/-- Without zero divisors, the factors of a nonzero homogeneous product are homogeneous, and their
+degrees add up to the degree of the product. -/
+theorem exists_add_eq_of_mul {σ R : Type*} [CommSemiring R] [NoZeroDivisors R]
+    {p q : MvPolynomial σ R} {n : ℕ} (h : (p * q).IsHomogeneous n) (h0 : p * q ≠ 0) :
+    ∃ a b, p.IsHomogeneous a ∧ q.IsHomogeneous b ∧ a + b = n :=
+  have hp := h.of_mul_left (right_ne_zero_of_mul h0)
+  have hq := h.of_mul_right (left_ne_zero_of_mul h0)
+  ⟨_, _, hp, hq, (hp.mul hq).inj_right h h0⟩
 
 /-- Mapping coefficients along an additive monoid homomorphism preserves homogeneity. -/
 protected theorem addMonoidAlgebra_map {σ R S : Type*} [CommSemiring R] [CommSemiring S]
@@ -798,6 +810,23 @@ theorem map_homogeneousSubmodule_aeval_eq_span_range_pow {k F ι : Type*} [CommS
       Submodule.span k (Set.range x) ^ m := by
   rw [← homogeneousSubmodule_one_pow, Submodule.map_pow, homogeneousSubmodule_one_eq_span_X]
   simp [Submodule.map_span, ← Set.range_comp, Function.comp_def]
+
+/-- **Homogenization.** Let `y j = 1` and `v l = v j * y l` for every `l`. If the polynomial `P`
+has total degree at most `D`, then `v j ^ D` times the value of `P` at `y` is the value at `v` of
+a form of degree `D`. -/
+theorem pow_mul_aeval_mem_span_range_pow {k F ι : Type*} [CommSemiring k] [CommSemiring F]
+    [Algebra k F] {v y : ι → F} {j : ι} (hy : y j = 1) (hvy : ∀ l, v l = v j * y l)
+    {P : MvPolynomial ι k} {D : ℕ} (hD : P.totalDegree ≤ D) :
+    v j ^ D * aeval y P ∈ Submodule.span k (Set.range v) ^ D := by
+  have hQ : (P.homogenizeWith (MvPolynomial.X j) D).IsHomogeneous D :=
+    isHomogeneous_homogenizeWith (isHomogeneous_X k j)
+  have hQv : aeval v (P.homogenizeWith (MvPolynomial.X j) D) = v j ^ D * aeval y P := by
+    rw [aeval_def]
+    conv_lhs => rw [show v = fun l ↦ v j * y l from funext hvy]
+    rw [hQ.eval₂_const_mul, ← aeval_def,
+      apply_homogenizeWith_eq_of_map_eq_one (aeval y) (by simp [hy]) hD]
+  have := (map_homogeneousSubmodule_aeval_eq_span_range_pow (k := k) v D).le ⟨_, hQ, rfl⟩
+  rwa [AlgHom.toLinearMap_apply, hQv] at this
 
 end TauCeti
 

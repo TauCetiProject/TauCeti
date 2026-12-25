@@ -21,6 +21,7 @@ the unit recovers the scalar, so both are injective. In a braided category they 
 The left action on a tensor product `X ⊗ Y` is the action on `X` whiskered by `Y`, and the right
 action is the action on `Y` whiskered by `X`. A scalar `r` acts nilpotently on `X` through the
 right action exactly when `X ◁ rⁿ = 0` for some `n`.
+An additive monoidal functor induces a ring homomorphism between the central rings.
 The construction extends `TauCeti.WeakSymmetricTensorStructure.unitEndAction`, which gives
 a left monoid action, to additive left and right actions in monoidal categories.
 
@@ -134,3 +135,36 @@ theorem isNilpotentOn_scalarRightRingHom_iff {r : End (𝟙_ C)} {X : C} :
 end RightAdditive
 
 end TauCeti
+
+namespace CategoryTheory.Functor
+
+open LaxMonoidal OplaxMonoidal
+
+variable {C D E : Type*} [Category* C] [Category* D] [Category* E] [MonoidalCategory C]
+  [MonoidalCategory D] [MonoidalCategory E] [Preadditive C] [Preadditive D] [Preadditive E]
+
+/-- The ring homomorphism between central rings induced by an additive monoidal functor `F`: it
+applies `F` to an endomorphism of the unit and conjugates by the comparison of the units. -/
+def mapEndTensorUnit (F : C ⥤ D) [F.Monoidal] [F.Additive] : End (𝟙_ C) →+* End (𝟙_ D) :=
+  (Monoidal.εIso F).symm.endRingEquiv.toRingHom.comp (F.mapEndRingHom (𝟙_ C))
+
+/-- The morphism underlying the image of a scalar under `F.mapEndTensorUnit`. -/
+@[simp]
+theorem mapEndTensorUnit_apply_asHom (F : C ⥤ D) [F.Monoidal] [F.Additive] (r : End (𝟙_ C)) :
+    (F.mapEndTensorUnit r).asHom = ε F ≫ F.map r.asHom ≫ η F := by
+  simp [mapEndTensorUnit]
+
+/-- The identity functor induces the identity of the central ring. -/
+@[simp]
+theorem mapEndTensorUnit_id : (𝟭 C).mapEndTensorUnit = RingHom.id (End (𝟙_ C)) := by
+  ext r
+  simp
+
+/-- A composite of additive monoidal functors induces the composite ring homomorphism. -/
+theorem mapEndTensorUnit_comp (F : C ⥤ D) [F.Monoidal] [F.Additive] (G : D ⥤ E) [G.Monoidal]
+    [G.Additive] :
+    (F ⋙ G).mapEndTensorUnit = G.mapEndTensorUnit.comp F.mapEndTensorUnit := by
+  ext r
+  simp
+
+end CategoryTheory.Functor
