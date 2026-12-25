@@ -55,6 +55,7 @@ most two, so when it has no zeros it is the exponential of a polynomial of degre
 
 ## Main results
 
+* `TauCeti.complexMGF_id_neg`: the complex moment-generating function of an even measure is even.
 * `TauCeti.eqOn_complexMGF_of_eqOn_mgf`: an analytic function agreeing with `mgf X μ` on an open
   convex set of reals inside the exponential-integrability domain agrees with `complexMGF X μ` on
   the vertical strip above that set.
@@ -101,6 +102,12 @@ theorem continuousOn_complexMGF_of_nonneg {Ω : Type*} [MeasurableSpace Ω] {μ 
     (fun z hz ↦ ?_) (integrable_const 1) (ae_of_all _ fun _ ↦ by fun_prop)
   filter_upwards [hpos] with ω hω
   simpa [Complex.norm_exp] using mul_nonpos_of_nonpos_of_nonneg hz hω
+
+/-- The complex moment-generating function of an even measure is even. -/
+theorem complexMGF_id_neg {μ : Measure ℝ} [μ.IsNegInvariant] (z : ℂ) :
+    complexMGF id μ (-z) = complexMGF id μ z := by
+  rw [complexMGF, ← integral_neg_eq_self]
+  simp [complexMGF]
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → ℝ}
 
