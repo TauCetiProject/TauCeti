@@ -88,8 +88,9 @@ the first factor before that of the second (`Module.Basis.coe_reindex_prod_finPr
   the first component of the product of the unit basis and a coordinate basis gives the coordinate
   basis.
 * `Module.Basis.coe_prod_reindex_finSumFinEquiv_finCongr`,
-  `Module.Basis.coe_prod_reindex_finSumFinEquiv_cycleRange`: the product basis beginning with the
-  first vector of the first or of the second factor.
+  `Module.Basis.coe_prod_reindex_finSumFinEquiv_cycleRange`,
+  `Module.Basis.coe_prod_reindex_finSumFinEquiv_finCongr_cycleRange`: the product basis beginning
+  with the first vector of the first or of the second factor.
 * `Module.Basis.coe_reindex_finProdFinEquiv`: a basis indexed by `Fin n × Fin 2` in the
   interleaved order.
 * `Module.Basis.coe_reindex_prod_finProdFinEquiv`: the interleaved product of two bases indexed by
@@ -249,6 +250,26 @@ theorem coe_prod_reindex_finSumFinEquiv_cycleRange (b : Basis (Fin m) R M)
         rw [← finSumFinEquiv_symm_apply_natAdd]
         exact congrArg _ (Fin.ext (by simp; omega))
       simp [Fin.cycleRange_symm_succ, Fin.succAbove_of_le_castSucc _ _ hle, this, prod_apply]
+
+/-- The form of `Module.Basis.coe_prod_reindex_finSumFinEquiv_cycleRange` for an index type
+`Fin (k + 1)` with `m + (n + 1) = k + 1`: moving `(0, c 0)` to the front of the product basis of
+`b` and `c`, reindexed by `Fin (k + 1)`, gives `(0, c 0)` followed by
+`(b 0, 0), …, (b (m - 1), 0), (0, c 1), …, (0, c n)` read through `Fin.cast`. -/
+theorem coe_prod_reindex_finSumFinEquiv_finCongr_cycleRange {k : ℕ} (b : Basis (Fin m) R M)
+    (c : Basis (Fin (n + 1)) R N) (h : m + (n + 1) = k + 1) (hm : m < k + 1) :
+    ⇑((((b.prod c).reindex finSumFinEquiv).reindex (finCongr h)).reindex
+        (⟨m, hm⟩ : Fin (k + 1)).cycleRange) =
+      Fin.cons (0, c 0) fun j ↦
+        Fin.append (fun i ↦ (b i, 0)) (fun j ↦ (0, c j.succ)) (Fin.cast (by omega) j) := by
+  obtain rfl : k = m + n := by omega
+  have hb : ((b.prod c).reindex finSumFinEquiv).reindex (finCongr h) =
+      (b.prod c).reindex finSumFinEquiv :=
+    eq_of_apply_eq fun i ↦ by
+      rw [reindex_apply]
+      -- `Fin.cast` along `m + n + 1 = m + n + 1` is the identity by definition.
+      rfl
+  rw [hb, coe_prod_reindex_finSumFinEquiv_cycleRange]
+  rfl
 
 /-- A basis indexed by `Fin n × Fin 2`, reindexed by `Fin k` for `n * 2 = k` through
 `finProdFinEquiv`, lists its vectors in the interleaved order

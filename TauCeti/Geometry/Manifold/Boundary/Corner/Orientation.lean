@@ -39,6 +39,8 @@ The orientation is glued (`TauCeti.Manifold.Orientation.glue`) from two pieces:
 
 * `TauCeti.reindexedProdOrientation_def`, `TauCeti.orientationAt_reindexedProdOrientation`: the
   reindexed product orientation and its tangent orientations.
+* `TauCeti.orientation_eq_orientationAt_reindexedProdOrientation_iff`: a reindexed product basis is
+  oriented exactly when its two factors are both oriented or both not.
 * `TauCeti.isOrientationPreservingAt_id_roundedOrientation`: off the corner, the identity
   preserves orientations from the rounded orientation to the product orientation.
 * `TauCeti.eq_roundedOrientation_iff`: this property at the interior points characterizes the
@@ -175,6 +177,22 @@ theorem orientationAt_reindexedProdOrientation (x : M × N) :
   -- The tangent space of `M × N` is definitionally the product of the tangent spaces of `M` and
   -- `N`, with its module structures.
   rfl
+
+/-- A product basis of the tangent space of `M × N`, reindexed like the rounded product, is oriented
+for `TauCeti.reindexedProdOrientation o₁ o₂` exactly when its two factors are both oriented or both
+not. -/
+theorem orientation_eq_orientationAt_reindexedProdOrientation_iff (z : M × N)
+    (BM : Module.Basis (Fin (p + 1)) ℝ (TangentSpace (𝓡∂ (p + 1)) z.1))
+    (BN : Module.Basis (Fin (q + 1)) ℝ (TangentSpace (𝓡∂ (q + 1)) z.2)) :
+    ((((BM.prod BN).reindex finSumFinEquiv).reindex
+        (finCongr (by omega : p + 1 + (q + 1) = p + q + 1 + 1))) :
+        Module.Basis (Fin (p + q + 1 + 1)) ℝ
+          (TangentSpace ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) z)).orientation =
+        (reindexedProdOrientation o₁ o₂).orientationAt z ↔
+      (BM.orientation = o₁.orientationAt z.1 ↔ BN.orientation = o₂.orientationAt z.2) := by
+  rw [reindexedProdOrientation_def]
+  exact ((o₁.prod o₂).orientation_reindex_eq_orientationAt_reindex_iff _ _).trans
+    (Manifold.Orientation.orientation_eq_orientationAt_prod_iff o₁ o₂ (x := z) BM BN)
 
 /-- Reversing the first factor reverses the reindexed product orientation of `M × N` in the
 product atlas. -/

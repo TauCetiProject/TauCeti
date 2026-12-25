@@ -281,6 +281,7 @@ def outwardBasis (x : (𝓡∂ (n + 1)).boundary M)
 
 omit [IsManifold (𝓡∂ (n + 1)) 1 M] in
 /-- The outward-first basis is `-e₀` followed by the image of `b`. -/
+@[simp]
 theorem coe_outwardBasis (x : (𝓡∂ (n + 1)).boundary M)
     (b : Module.Basis (Fin n) ℝ (TangentSpace (𝓡 n) x)) :
     ⇑(outwardBasis x b) =
