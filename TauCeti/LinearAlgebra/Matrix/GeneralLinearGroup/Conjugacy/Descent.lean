@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.RingTheory.Jacobson.Ring
+import TauCeti.Algebra.Group.Conj
 import TauCeti.LinearAlgebra.Matrix.AEvalBaseChange
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.RingTheory.KrullSchmidt.DirectSum
 
@@ -36,6 +38,8 @@ of this algebra is a finite extension of `k₀` over which the two matrices are 
   `GL_n(k₀)` for each nonzero commutative `k₀`-algebra `k'`.
 * `Matrix.GeneralLinearGroup.isConj_map_iff`: two elements of `GL_n(k₀)` are conjugate in
   `GL_n(k')` if and only if they are conjugate in `GL_n(k₀)`.
+* `Matrix.GeneralLinearGroup.exists_isConj_map_iff`: an invertible matrix is conjugate to an
+  invertible matrix over a smaller field exactly when it is conjugate to some matrix over it.
 
 ## References
 
@@ -105,10 +109,14 @@ theorem exists_gl_mul_eq_mul_of_map {A B : Matrix n n k₀}
   -- The matrix `P` is defined over a subalgebra `S` of finite type.
   obtain ⟨S, hS, hle⟩ := GeneralLinearGroup.exists_fg_le_range_map_val (R := k₀)
     (inferInstance : (Subgroup.zpowers P).FG)
-  obtain ⟨P', rfl⟩ : ∃ P' : GL n S, P'.map (algebraMap S k') = P := hle (Subgroup.mem_zpowers P)
+  have hval : (S.val : S →+* k') = algebraMap S k' := by
+    rw [Subalgebra.algebraMap_eq, Algebra.algebraMap_self, RingHom.id_comp]
+  rw [hval] at hle
+  obtain ⟨P', rfl⟩ := hle (Subgroup.mem_zpowers P)
   have : Algebra.FiniteType k₀ S := S.fg_iff_finiteType.mp hS
   have hP' : P'.val * A.map (algebraMap k₀ S) = B.map (algebraMap k₀ S) * P'.val := by
-    refine Matrix.map_injective (f := algebraMap S k') Subtype.val_injective ?_
+    refine Matrix.map_injective (f := algebraMap S k')
+      (FaithfulSMul.algebraMap_injective S k') ?_
     simpa [Matrix.map_mul, Function.comp_def, ← IsScalarTower.algebraMap_apply] using hP
   -- Specialize the intertwining matrix at a maximal ideal of `S`.
   obtain ⟨m, hm⟩ := Ideal.exists_maximal S
@@ -136,6 +144,19 @@ theorem isConj_of_isConj_map {γ₁ γ₂ : GL n k₀}
 theorem isConj_map_iff {γ₁ γ₂ : GL n k₀} :
     IsConj (γ₁.map (algebraMap k₀ k')) (γ₂.map (algebraMap k₀ k')) ↔ IsConj γ₁ γ₂ :=
   ⟨isConj_of_isConj_map, fun h ↦ (GeneralLinearGroup.map (algebraMap k₀ k')).map_isConj h⟩
+
+omit [Nontrivial k'] [Algebra k₀ k'] in
+/-- Let `f : k₀ →+* k'` be a homomorphism from a field. An invertible matrix over `k'` is conjugate
+to the image of an invertible matrix over `k₀` exactly when it is conjugate to the image of some
+square matrix over `k₀`. -/
+theorem exists_isConj_map_iff {f : k₀ →+* k'} {u : GL n k'} :
+    (∃ v : GL n k₀, IsConj (v.map f) u) ↔ ∃ C : Matrix n n k₀, IsConj (C.map f) u.val := by
+  refine ⟨fun ⟨v, hv⟩ ↦ ⟨v.val, IsConj.units_val_iff.mpr hv⟩, fun ⟨C, c, hc⟩ ↦ ?_⟩
+  have hw : (c⁻¹ * u * c).val = C.map f := by
+    rw [mul_assoc, Units.val_mul, Units.val_mul, ← hc.eq, Units.inv_mul_cancel_left]
+  obtain ⟨v, hv⟩ : c⁻¹ * u * c ∈ (map f).range :=
+    mem_range_map_iff.mpr fun i j ↦ ⟨C i j, by rw [hw, Matrix.map_apply]⟩
+  exact ⟨v, hv ▸ isConj_iff.mpr ⟨c, by group⟩⟩
 
 end GeneralLinearGroup
 

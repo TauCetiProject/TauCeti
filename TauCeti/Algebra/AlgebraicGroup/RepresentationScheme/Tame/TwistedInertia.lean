@@ -26,6 +26,9 @@ scheme of the tame group is the twisted inertia (`TauCeti.twistedInertia`) of th
 * `TauCeti.RepresentationScheme.tameIsoTwistedInertia_hom_toGroup`,
   `TauCeti.RepresentationScheme.tameIsoTwistedInertia_hom_toSpace`: its two components are the
   values of the universal homomorphism at `F` and at `τ`.
+* `TauCeti.RepresentationScheme.tameIsoTwistedInertia_inv_arithFrob`,
+  `TauCeti.RepresentationScheme.tameIsoTwistedInertia_inv_τ`: the inverse pulls these values back to
+  the two projections.
 
 ## References
 
@@ -97,6 +100,23 @@ theorem tameIsoTwistedInertia_hom_toSpace :
     (tameIsoTwistedInertia (R := R) (A := A) hs).hom ≫ twistedInertia.toSpace _ _ =
       Spec.mapMulEquiv (universalHom R A hs (.τ q)) ≫ (ConjSpace.iso _).inv :=
   twistedInertia.lift_toSpace ..
+
+/-- The inverse of `tameIsoTwistedInertia` pulls the value of the universal homomorphism at
+Frobenius back to the first projection. -/
+@[reassoc (attr := simp)]
+theorem tameIsoTwistedInertia_inv_arithFrob :
+    (tameIsoTwistedInertia (R := R) (A := A) hs).inv ≫
+      Spec.mapMulEquiv (universalHom R A hs (.arithFrob q)) = twistedInertia.toGroup _ _ := by
+  rw [Iso.inv_comp_eq, tameIsoTwistedInertia_hom_toGroup]
+
+/-- The inverse of `tameIsoTwistedInertia` pulls the value of the universal homomorphism at tame
+inertia back to the second projection. -/
+@[reassoc (attr := simp)]
+theorem tameIsoTwistedInertia_inv_τ :
+    (tameIsoTwistedInertia (R := R) (A := A) hs).inv ≫
+      Spec.mapMulEquiv (universalHom R A hs (.τ q)) =
+        twistedInertia.toSpace _ _ ≫ (ConjSpace.iso _).hom := by
+  rw [Iso.inv_comp_eq, tameIsoTwistedInertia_hom_toSpace_assoc, Iso.inv_hom_id, Category.comp_id]
 
 end RepresentationScheme
 

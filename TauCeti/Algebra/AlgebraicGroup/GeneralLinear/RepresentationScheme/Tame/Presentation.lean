@@ -179,14 +179,22 @@ variable (R) in
 /-- **A presentation of the scheme of representations of the tame group in `GLₙ`.** Over each
 commutative ring, the representing algebra has a presentation with `2 * n ^ 2 + 1` generators and
 `n ^ 2 + 1` relations. The generators other than the one for `none` are the entries of the universal
-matrices for Frobenius (`true`) and for tame inertia (`false`). -/
+matrices for Frobenius (`true`) and for tame inertia (`false`). For the generic matrices `Y = M true`
+and `X = M false` the relations are `det Y * det X * t = 1`, where `t` is the generator for `none`,
+and the entries of `Y * X = X ^ q * Y`. -/
 theorem exists_presentation_representationAlgebra_tameGroup :
+    let M (b : Bool) : Matrix (Fin n) (Fin n) (MvPolynomial (Option (Bool × Fin n × Fin n)) R) :=
+      Matrix.of fun i j ↦ .X (some (b, i, j))
     ∃ P : Algebra.Presentation R (RepresentationAlgebra R (coordinateHopfAlgebra R n) s)
         (Option (Bool × Fin n × Fin n)) (Option (Fin n × Fin n)),
-      ∀ b i j, P.val (some (b, i, j)) =
-        representationEquiv n hs (AlgHom.id R _) (cond b (.arithFrob q) (.τ q)) i j := by
+      (∀ b i j, P.val (some (b, i, j)) =
+        representationEquiv n hs (AlgHom.id R _) (cond b (.arithFrob q) (.τ q)) i j) ∧
+      P.relation none = (M true).det * (M false).det * .X none - 1 ∧
+      ∀ i j, P.relation (some (i, j)) = (M true * M false - M false ^ q * M true) i j := by
   obtain ⟨e, he⟩ := exists_tameQuotient_algEquiv (R := R) n hs
-  refine ⟨(Algebra.Presentation.naive (v := tameRelation R n q)).ofAlgEquiv e, fun b i j ↦ ?_⟩
+  refine ⟨(Algebra.Presentation.naive (v := tameRelation R n q)).ofAlgEquiv e, fun b i j ↦ ?_,
+    -- `ofAlgEquiv` and `naive` keep the relations, and `tameRelation` is defined by these formulas.
+    rfl, fun _ _ ↦ rfl⟩
   rw [Algebra.Presentation.ofAlgEquiv_toGenerators, Algebra.Generators.ofAlgEquiv_val,
     Algebra.Presentation.naive_toGenerators, Function.comp_apply, Algebra.Generators.naive_val, he,
     tameEval_X_some]

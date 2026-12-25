@@ -20,6 +20,8 @@ of invertible matrices over `B`.
 * `TauCeti.GeneralLinear.representationEquiv`: algebra homomorphisms from the representing algebra
   to `B` are homomorphisms `Γ →* GLₙ(B)`.
 * `TauCeti.GeneralLinear.representationEquiv_comp`: this is natural in `B`.
+* `TauCeti.GeneralLinear.representationEquiv_apply_val_apply`: the matrices attached to a point are
+  the images of the universal matrices.
 * `TauCeti.GeneralLinear.map_representationEquiv_symm`: the algebra homomorphism attached to `ρ`
   carries the universal matrices to the values of `ρ`.
 -/
@@ -57,6 +59,16 @@ theorem representationEquiv_comp (φ : B →ₐ[R] C)
       GeneralLinearGroup.map (φ : B →+* C) (representationEquiv n hs f γ) := by
   rw [representationEquiv_apply, homEquiv_comp, representationEquiv_apply, MonoidHom.comp_apply,
     pointsMulEquiv_mapValue]
+
+/-- The entries of the matrices attached to a point `f` are the images under `f` of the entries of
+the universal matrices. This is not a `simp` lemma, because for `f = AlgHom.id R _` the right side
+simplifies to the left side. -/
+theorem representationEquiv_apply_val_apply
+    (f : RepresentationAlgebra R (coordinateHopfAlgebra R n) s →ₐ[R] B) (γ : Γ) (i j : Fin n) :
+    (representationEquiv n hs f γ).val i j =
+      f ((representationEquiv n hs (AlgHom.id R _) γ).val i j) := by
+  rw [← AlgHom.comp_id f, representationEquiv_comp, AlgHom.comp_id, GeneralLinearGroup.map_apply,
+    RingHom.coe_coe]
 
 /-- **The universal property of the universal matrices.** The algebra homomorphism attached to a
 homomorphism `ρ : Γ →* GLₙ(B)` carries the universal matrix at `γ` to `ρ γ`. -/
