@@ -12,9 +12,9 @@ public import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.Order.Int.LeastGreatest
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
-import TauCeti.Algebra.Lie.AdjointAction.GradingAut
 import TauCeti.Algebra.Lie.Sl2.BaseChange
 import TauCeti.LinearAlgebra.Eigenspace.BaseChange
+import TauCeti.LinearAlgebra.Eigenspace.IntCast
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.LinearAlgebra.Eigenspace.Smul
 
@@ -378,7 +378,7 @@ theorem charZero_of_isInternal_eigenspace_ad_inv_two_smul (t : IsSl2Triple h e f
     (hρ : DirectSum.IsInternal fun j : ℤ ↦ (ad K L ((2 : K)⁻¹ • h)).eigenspace (j : K)) :
     CharZero K :=
   have : Nontrivial L := ⟨h, 0, t.h_ne_zero⟩
-  TauCeti.charZero_of_isInternal_eigenspace hρ
+  Module.End.charZero_of_isInternal_eigenspace hρ
 
 /-- The nilpositive element is an eigenvector of `ad (h / 2)` with eigenvalue `1`. -/
 theorem e_mem_eigenspace_ad_inv_two_smul [NeZero (2 : K)] (t : IsSl2Triple h e f) :

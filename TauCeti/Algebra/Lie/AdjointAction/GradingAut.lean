@@ -42,9 +42,6 @@ contracting action on a Slodowy slice (`TauCeti.Algebra.Lie.Sl2.SlodowySlice.Bas
 * `TauCeti.gradingAut_apply_of_mem`: the characterizing property of `TauCeti.gradingAut`.
 * `TauCeti.gradingAut_mul_apply`, `TauCeti.gradingAut_one_apply` and `TauCeti.gradingAut_symm`:
   `s ↦ gradingAut hh s` is a group homomorphism from `Rˣ` to the automorphisms of `L`.
-* `TauCeti.subsingleton_of_isInternal_eigenspace_of_charP_pos`: in positive characteristic the
-  grading forces `L` to be trivial, so for nontrivial `L` it forces characteristic zero
-  (`TauCeti.charZero_of_isInternal_eigenspace`).
 * `LieHom.map_gradingAut`: a Lie algebra homomorphism `φ` with `φ h = h'` intertwines the
   grading automorphisms of `h` and of `h'`. In particular Lie endomorphisms fixing `h` commute
   with the grading automorphisms.
@@ -65,35 +62,6 @@ section Grading
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] {h : L}
   (hh : DirectSum.IsInternal fun j : ℤ ↦ (ad R L h).eigenspace (j : R))
-
-include hh in
-/-- **In positive characteristic the grading forces `L` to be trivial.** In characteristic `q > 0`,
-the eigenspaces of `ad h` at the integers `j` and `j + q` coincide for every `j`, so independence of
-the integer eigenspaces makes them all trivial, and `L` is trivial. -/
-theorem subsingleton_of_isInternal_eigenspace_of_charP_pos {q : ℕ} [CharP R q] (hq : 0 < q) :
-    Subsingleton L := by
-  -- The eigenspaces at the integers `j` and `j + q` coincide, so independence kills them all.
-  have hbot (j : ℤ) : (ad R L h).eigenspace (j : R) = ⊥ := by
-    have hne : j ≠ j + q := by omega
-    have hcoe : (((j + q : ℤ)) : R) = (j : R) := by
-      push_cast
-      rw [CharP.cast_eq_zero, add_zero]
-    have hd := hh.submodule_iSupIndep.pairwiseDisjoint hne
-    simp only [Function.onFun, hcoe] at hd
-    exact disjoint_self.mp hd
-  have htop := hh.submodule_iSup_eq_top
-  simp only [hbot, iSup_bot] at htop
-  exact (Submodule.subsingleton_iff R).mp (subsingleton_of_bot_eq_top htop)
-
-include hh in
-/-- **The grading forces characteristic zero.** If the integer eigenspaces of `ad h` decompose a
-nontrivial Lie algebra over `R`, then `R` has characteristic zero. -/
-theorem charZero_of_isInternal_eigenspace [Nontrivial L] : CharZero R := by
-  obtain ⟨q, hq⟩ := CharP.exists R
-  obtain rfl | hq0 := q.eq_zero_or_pos
-  · exact CharP.charP_to_charZero R
-  · exact absurd (subsingleton_of_isInternal_eigenspace_of_charP_pos hh hq0)
-      (not_subsingleton L)
 
 /-- The linear endomorphism of `L` acting on the `j`-eigenspace of `ad h` by `s ^ j`: decompose,
 scale each component, and add the components back up. -/

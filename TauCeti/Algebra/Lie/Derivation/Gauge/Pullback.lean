@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Lie.Filtration.Eigenvalue
 public import TauCeti.RingTheory.Derivation.LogDeriv
 import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.RestrictScalars
+import TauCeti.LinearAlgebra.Eigenspace.IntCast
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
@@ -172,7 +173,7 @@ theorem gradedPullback_mem_baseChange_layer {K 𝔤 B B' : Type*} [Field K] [Lie
   obtain _ | _ := subsingleton_or_nontrivial 𝔤
   · rw [Subsingleton.elim z 0, map_zero]
     exact zero_mem _
-  have := charZero_of_isInternal_eigenspace hρ
+  have := Module.End.charZero_of_isInternal_eigenspace hρ
   refine gradedPullback_mem_baseChange hρ σ v (fun x hx ↦ ?_) hz
   have hh : h ∈ (LieFiltration.ofEigenspaceAd K h).layer 0 :=
     LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer h le_rfl (by simp)

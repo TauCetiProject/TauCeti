@@ -13,6 +13,7 @@ import TauCeti.Algebra.Lie.Dual
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Eigenspace
 import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 import TauCeti.LinearAlgebra.Dual.Exp
+import TauCeti.LinearAlgebra.Eigenspace.IntCast
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Exp
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
 
@@ -179,7 +180,7 @@ theorem map_dualMap_gradingAut_apply {p : _root_.SymmetricAlgebra K (Dual K L)}
       refine algHom_ext (LinearMap.ext fun φ ↦ ?_)
       simp [Subsingleton.elim _ φ]
     simp [hid]
-  have : CharZero K := charZero_of_isInternal_eigenspace hh
+  have : CharZero K := Module.End.charZero_of_isInternal_eigenspace hh
   -- A functional of weight `j` for the coadjoint action of `h` vanishes outside `L(-j)`, so the
   -- transpose of the grading automorphism at `s` scales it by `s⁻¹ ^ j`.
   have hg (j : ℤ) (φ : Dual K L)
