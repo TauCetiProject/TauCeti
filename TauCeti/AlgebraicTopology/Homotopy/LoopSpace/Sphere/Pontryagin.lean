@@ -10,8 +10,8 @@ public import TauCeti.AlgebraicTopology.Singular.Fibration.Sphere.Basic
 public import TauCeti.Topology.PathSpace.Moore.Replacement.Equiv
 public import TauCeti.AlgebraicTopology.Singular.Pontryagin.Cubical
 public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.Sphere.Basic
-import TauCeti.Analysis.InnerProductSpace.LinearIsometry.ApplyEq
 import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
+import TauCeti.Geometry.Sphere.LinearIsometry
 
 /-!
 # Multiplication by the boundary loops of the top cell on the homology of `Ω Sⁿ⁺¹`
@@ -42,10 +42,11 @@ Read in singular homology through the comparison with cubical homology, which ca
 product of cycles to the Pontryagin product
 (`TauCeti.singularCubicalHomologyIso_inv_homologyπ_mulCycles`), right multiplication by the class
 `y` of the boundary loops (`TauCeti.sphereBoundaryLoopClass`) is a bijection
-`H_q(Ω Sⁿ⁺¹; k) ≅ H_{q+n}(Ω Sⁿ⁺¹; k)` (`TauCeti.bijective_pontryaginMul_sphereBoundaryLoopClass`).
-With integral coefficients, `Hₙ(Ω Sⁿ⁺¹; ℤ)` and `H_{2n}(Ω Sⁿ⁺¹; ℤ)` are infinite cyclic, so the
-Pontryagin product of two nonzero classes of degree `n` is nonzero, on the Moore loops at any point
-of the unit sphere of any real normed space of dimension `n + 2`
+`H_q(Ω Sⁿ⁺¹; k) ≅ H_{q+n}(Ω Sⁿ⁺¹; k)` for `q + n ≥ 1`
+(`TauCeti.bijective_pontryaginMul_sphereBoundaryLoopClass`). For `n ≥ 1` and integral
+coefficients, `Hₙ(Ω Sⁿ⁺¹; ℤ)` and `H_{2n}(Ω Sⁿ⁺¹; ℤ)` are infinite cyclic, so the Pontryagin
+product of two nonzero classes of degree `n` is nonzero, on the Moore loops at any point of the unit
+sphere of any real normed space of dimension `n + 2`
 (`TauCeti.pontryaginMul_ne_zero_mooreLoopSpace_sphere`).
 
 This is the multiplicative form of the Wang sequence of the path fibration of a sphere, the input
@@ -70,9 +71,10 @@ for the computation of the Pontryagin ring of `Ω Sⁿ⁺¹` as a polynomial rin
   `TauCeti.homologyπ_eq_zero_of_mulCycles_sphereBoundaryLoopCycle`: right multiplication by the
   boundary loops is onto and injective on homology.
 * `TauCeti.bijective_pontryaginMul_sphereBoundaryLoopClass`: right Pontryagin multiplication by
-  the boundary loops is bijective on singular homology.
-* `TauCeti.pontryaginMul_ne_zero_mooreLoopSpace_sphere`: the Pontryagin product of two nonzero
-  integral classes of degree `n` of `Ω Sⁿ⁺¹` is nonzero.
+  the boundary loops is bijective on singular homology, from degree `q` to `q + n`, for
+  `q + n ≥ 1`.
+* `TauCeti.pontryaginMul_ne_zero_mooreLoopSpace_sphere`: for `n ≥ 1`, the Pontryagin product of
+  two nonzero integral classes of degree `n` of `Ω Sⁿ⁺¹` is nonzero.
 
 ## References
 
@@ -451,6 +453,7 @@ theorem bijective_pontryaginMul_sphereBoundaryLoopClass (q : ℕ) (hq : q + n �
     (TopCat.of (MooreLoopSpace (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h)))
   set W := MoorePathPullback.wangMap (fun _ hd ↦ sphereTopCellCube_of_mem_boundary h hd)
     (sphereTopCellPaths h) (source_sphereTopCellPaths h) (target_sphereTopCellPaths h) k q
+  have hsq : (-1 : k) ^ q * (-1) ^ q = 1 := by rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
   -- On a class `z`, right multiplication is `(-1) ^ q` times the Wang map, read through `Φ`.
   have key : ∀ z, TopCat.pontryaginMul k
       (TopCat.of (MooreLoopSpace (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h))) q n
@@ -464,13 +467,12 @@ theorem bijective_pontryaginMul_sphereBoundaryLoopClass (q : ℕ) (hq : q + n �
         (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h)))).homologyπ q c) := by
       rw [hc]
       exact (ConcreteCategory.congr_hom (Φ q).hom_inv_id z).symm
-    rw [← hc, wangMap_homologyπ_sphere, smul_smul, ← pow_add, ← two_mul, pow_mul, neg_one_sq,
-      one_pow, one_smul, hz, sphereBoundaryLoopClass_def,
-      ← singularCubicalHomologyIso_inv_homologyπ_mulCycles]
+    rw [← hc, wangMap_homologyπ_sphere, smul_smul, hsq, one_smul]
+    rw [hz, sphereBoundaryLoopClass_def, ← singularCubicalHomologyIso_inv_homologyπ_mulCycles]
   have hs : Function.Involutive fun w : ((normalizedCubicalChainComplex k).obj (TopCat.of
       (MooreLoopSpace (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h)))).homology
         (q + n) ↦ (-1 : k) ^ q • w := fun w ↦ by
-    simp only [smul_smul, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, one_smul]
+    simp only [smul_smul, hsq, one_smul]
   rw [funext key]
   exact (ConcreteCategory.bijective_of_isIso _).comp
     ((hs.bijective.comp (bijective_wangMap_sphere h k q hq)).comp
@@ -548,16 +550,10 @@ theorem pontryaginMul_ne_zero_mooreLoopSpace_sphere {E : Type} [NormedAddCommGro
   -- A homeomorphism of the spheres sending `x` to the pole, as a pair of inverse based maps.
   let g₀ := sphereHomeomorphOfFinrankEq (E := E) (F := EuclideanSpace ℝ (Fin (m + 2)))
     (by rw [hE, finrank_euclideanSpace_fin])
-  obtain ⟨L, hL⟩ := exists_linearIsometryEquiv_apply_eq (E := EuclideanSpace ℝ (Fin (m + 2)))
-    (F := EuclideanSpace ℝ (Fin (m + 2))) rfl (v := (g₀ x : EuclideanSpace ℝ (Fin (m + 2))))
-    (w := spherePole hc) (by
-      rw [norm_eq_of_mem_sphere (g₀ x), ← coe_spherePolePoint hc,
-        norm_eq_of_mem_sphere (spherePolePoint hc)])
-  let φ : C(sphere (0 : E) 1, sphere (0 : EuclideanSpace ℝ (Fin (m + 2))) 1) :=
-    ⟨fun y ↦ ⟨L (g₀ y), by simp⟩, by fun_prop⟩
-  let ψ : C(sphere (0 : EuclideanSpace ℝ (Fin (m + 2))) 1, sphere (0 : E) 1) :=
-    ⟨fun y ↦ g₀.symm ⟨L.symm y, by simp⟩, by fun_prop⟩
-  have hφ : φ x = spherePolePoint hc := Subtype.ext (hL.trans (coe_spherePolePoint hc).symm)
+  obtain ⟨e, he⟩ := Sphere.exists_homeomorph_apply_eq (g₀ x) (spherePolePoint hc)
+  let φ := (g₀.trans e).toContinuousMap
+  let ψ := (g₀.trans e).symm.toContinuousMap
+  have hφ : φ x = spherePolePoint hc := he
   have hψφ : ψ.comp φ = ContinuousMap.id _ := by
     ext1 y
     simp [φ, ψ]
