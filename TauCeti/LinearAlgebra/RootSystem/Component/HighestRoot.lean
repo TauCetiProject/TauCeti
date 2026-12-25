@@ -8,9 +8,10 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Component.Base
 public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Short
 public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
-import TauCeti.Algebra.Order.Monoid.Submonoid
+import TauCeti.Algebra.Order.Monoid.Submonoid.Map
 import TauCeti.LinearAlgebra.RootSystem.Dominance
 import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.Positive.Criteria
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!

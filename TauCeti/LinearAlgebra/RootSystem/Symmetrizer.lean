@@ -40,8 +40,8 @@ inversely proportional to every symmetrizer of the flip `P.flip`.
 * `RootPairing.IsSymmetrizer.apply_reflectionPerm`: a symmetrizer is reflection invariant.
 * `RootPairing.IsSymmetrizer.gcd_dvd_gcd_mul_pairingIn`: for every `ℓ`, `gcd(ℓ, dⱼ)` divides
   `gcd(ℓ, dᵢ) ⟨αⱼ, αᵢ^∨⟩`.
-* `RootPairing.IsSymmetrizer.nsmul_coroot_sub_mem_closure`: if `α - β` is a sum of roots `αₖ`, then
-  `d_α α^∨ - d_β β^∨` is a sum of the scaled coroots `dₖ αₖ^∨`.
+* `RootPairing.IsSymmetrizer.nsmul_coroot_sub_mem_closure`: if `α - β` is a sum of roots `αₖ`
+  with `k ∈ s`, then `d_α α^∨ - d_β β^∨` is a sum of the scaled coroots `dₖ αₖ^∨` with `k ∈ s`.
 * `RootPairing.IsSymmetrizer.mul_eq_mul`: `dᵢ eⱼ = dⱼ eᵢ` for two symmetrizers `d` and `e` of an
   irreducible root pairing.
 * `RootPairing.IsSymmetrizer.mul_eq_mul_of_flip`: `dᵢ eᵢ = dⱼ eⱼ` for a symmetrizer `d` of an
@@ -97,8 +97,8 @@ theorem apply_reflectionPerm (i j : ι) : d (P.reflectionPerm i j) = d j := by
         hd.mul_pairingIn i j
     exact_mod_cast mul_right_cancel₀ hp h₃
 
-/-- For a symmetrizer `d`, a relation `α - β = ∑ nₖ αₖ` between roots gives the relation
-`d_α α^∨ - d_β β^∨ = ∑ nₖ dₖ αₖ^∨` between coroots. -/
+/-- For a symmetrizer `d`, if `α - β` is a sum of roots `αₖ` with `k ∈ s`, then `d_α α^∨ - d_β β^∨`
+is a sum of the scaled coroots `dₖ αₖ^∨` with `k ∈ s`. -/
 theorem nsmul_coroot_sub_mem_closure [Finite ι] [IsDomain R] {s : Set ι} {i j : ι}
     (h : P.root i - P.root j ∈ AddSubmonoid.closure (P.root '' s)) :
     d i • P.coroot i - d j • P.coroot j ∈

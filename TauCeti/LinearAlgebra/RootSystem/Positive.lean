@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.RootSystem.Base
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Height
 import TauCeti.Algebra.Group.Submonoid.GroupCompletion
-import TauCeti.LinearAlgebra.RootSystem.IsValuedIn
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
@@ -56,9 +55,6 @@ positive root is a nonnegative integer combination of the simple coroots.
   `TauCeti.reflectionPerm_self_notMem_posRoots`, `TauCeti.reflectionPerm_self_notMem_negRoots` say
   neither contains a root together with its negative, and `TauCeti.not_isPos_of_root_eq_neg` says
   a root whose negative is positive is not positive.
-* `RootPairing.Base.isPos_of_height_reflectionPerm_self_le` says a root at least as high as its
-  negative is positive, and `RootPairing.Base.isPos_of_forall_pairingIn_nonneg` says a root pairing
-  nonnegatively with every simple coroot is positive.
 * `TauCeti.eq_of_isPos_of_reflection_eq` says that, in a reduced root pairing, a positive root is
   determined by the effect of its reflection on any weight it moves;
   `RootPairing.ker_coroot'_eq_iff_of_mem_posRoots` and
@@ -315,15 +311,6 @@ lemma isPos_reflectionPerm_self_iff_mem_negRoots (i : ι) :
   rw [← RootPairing.indexNeg_neg, mem_negRoots]
   exact RootPairing.Base.IsPos.neg_iff_not b i
 
-variable {P} in
-/-- A root at least as high as its negative is positive. -/
-theorem _root_.RootPairing.Base.isPos_of_height_reflectionPerm_self_le {i : ι}
-    (h : b.height (P.reflectionPerm i i) ≤ b.height i) : b.IsPos i := by
-  let := P.indexNeg
-  have h' := b.height_reflectionPerm_self i
-  rw [RootPairing.indexNeg_neg] at h'
-  exact b.isPos_iff'.mpr (by omega)
-
 /-- The negative of a negative root is positive. -/
 lemma reflectionPerm_self_mem_posRoots_iff_mem_negRoots (i : ι) :
     P.reflectionPerm i i ∈ posRoots P b ↔ i ∈ negRoots P b := by
@@ -457,27 +444,6 @@ lemma exists_root_eq_sum_nat_of_mem_posRoots {i : ι} (hi : i ∈ posRoots P b) 
     have hnonpos : ∑ j ∈ b.support, g j ≤ 0 :=
       Finset.sum_nonpos fun j _ ↦ by simp [g]
     exact (not_lt_of_ge hnonpos hi).elim
-
-variable {P} in
-/-- **A dominant root is positive**: a root pairing nonnegatively with every simple coroot is a
-positive root. -/
-theorem _root_.RootPairing.Base.isPos_of_forall_pairingIn_nonneg [Finite ι] [P.IsCrystallographic]
-    {i : ι} (h : ∀ k ∈ b.support, 0 ≤ P.pairingIn ℤ i k) : b.IsPos i := by
-  -- were `-α` positive, `⟨-α, α^∨⟩ = -2` would be a natural combination of the `⟨αₖ, α^∨⟩`, which
-  -- are nonnegative since the `⟨α, αₖ^∨⟩` are
-  by_contra hi
-  let := P.indexNeg
-  obtain ⟨g, -, hg⟩ := exists_root_eq_sum_nat_of_mem_posRoots P b
-    ((mem_posRoots P b _).mpr ((RootPairing.Base.IsPos.neg_iff_not b i).mpr hi))
-  have hgz : P.root (-i) = ∑ k ∈ b.support, (g k : ℤ) • P.root k := by simpa using hg
-  have h2 := RootPairing.pairingIn_eq_sum_of_root_eq_sum hgz i
-  have hneg : P.pairingIn ℤ (-i) i = -2 := by
-    rw [RootPairing.indexNeg_neg, RootPairing.pairingIn_reflectionPerm_self_left,
-      RootPairing.pairingIn_same]
-  have hnn : 0 ≤ ∑ k ∈ b.support, (g k : ℤ) * P.pairingIn ℤ k i :=
-    Finset.sum_nonneg fun k hk ↦ mul_nonneg (by positivity)
-      (not_lt.mp fun hlt ↦ (h k hk).not_gt ((P.pairingIn_lt_zero_iff ℤ).mp hlt))
-  omega
 
 /-! ### The cone of nonnegative combinations of the simple roots -/
 
