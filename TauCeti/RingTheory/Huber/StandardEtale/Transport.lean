@@ -56,9 +56,19 @@ noncomputable def compContinuousAlgEquiv (P : StandardEtalePresentation Aplus ϖ
   k := P.k
   π := P.π.comp θ.toAlgEquiv.toAlgHom
   isQuotientMap_π := P.isQuotientMap_π.comp θ.toHomeomorph.isQuotientMap
-  ker_π := tateSeries.ker_comp_continuousAlgEquiv P.π θ P.ker_π
+  ker_π := AlgHom.ker_comp_continuousAlgEquiv P.π θ P.ker_π
   mem_plus_iff c := by
-    rw [tateSeries.map_tateSeriesPlus_comp P.π θ hθ]
+    -- `θ` preserves `A⁺⟨T⟩` in both directions, so `π ∘ θ` and `π` map it to the same subring
+    have hcomap : (tateSeriesPlus P.N A Aplus.plus).comap
+        (θ.toAlgEquiv.toAlgHom : tateSeries P.N A →+* tateSeries P.N A) =
+          tateSeriesPlus P.N A Aplus.plus := by
+      ext f
+      exact hθ f
+    have hmap := Subring.map_comap_eq_self_of_surjective
+      (f := (θ.toAlgEquiv.toAlgHom : tateSeries P.N A →+* tateSeries P.N A)) θ.surjective
+      (tateSeriesPlus P.N A Aplus.plus)
+    rw [hcomap] at hmap
+    rw [AlgHom.comp_toRingHom, ← Subring.map_map, hmap]
     exact P.mem_plus_iff c
   -- The new unit is `u * π (θ (det J(θ⁻¹ T)))`; its inverse is bounded because the second factor
   -- has the integral inverse `π (det J(θ T))`.

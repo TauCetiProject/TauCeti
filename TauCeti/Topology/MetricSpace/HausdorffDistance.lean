@@ -10,6 +10,8 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 import Mathlib.Analysis.Normed.Group.Continuity
 import Mathlib.Topology.Order.Compact
+import TauCeti.Topology.Closure
+import TauCeti.Topology.Sets.OuterInnerLimit
 
 /-!
 # Distances to sets
@@ -31,7 +33,9 @@ mutual distance at least `δ`, the distances from any point to the two sets add 
 complement is bounded (`Bornology.IsBounded.exists_forall_infDist_compl_le`), and at a point of an
 open set with nonempty complement it is positive (`IsOpen.infDist_compl_pos`).
 The distance from the center to a nonempty sphere is its radius
-(`Metric.infDist_center_sphere`).
+(`Metric.infDist_center_sphere`). For an increasing family of sets `s i`, the distances from a point
+of the closure of `⋃ i, s i` to the sets `s i` tend to `0`
+(`Metric.tendsto_infDist_of_mem_closure_iUnion`).
 
 Hausdorff convergence to zero passes along chains of sets: if `A i` approaches `B i` and `B i`
 approaches `Z` in the Hausdorff extended distance, then `A i` approaches `Z`
@@ -43,7 +47,8 @@ points `y i` holds at some point of `Z`. If the `A i` eventually lie in a closed
 does `Z` (`Metric.subset_of_tendsto_hausdorffEDist`).
 The Hausdorff extended distance between `range T` and `range S` is
 `max (⨆ x, ⨅ y, edist (T x) (S y)) (⨆ y, ⨅ x, edist (T x) (S y))`
-(`Metric.hausdorffEDist_range_eq_max`).
+(`Metric.hausdorffEDist_range_eq_max`). For continuous `T` and `S`, it does not change when they are
+restricted to the points of dense ranges (`DenseRange.hausdorffEDist_range_comp`).
 
 The distance functions to two sets with finite Hausdorff extended distance differ pointwise by at
 most their Hausdorff distance (`Metric.abs_infDist_sub_infDist_le_hausdorffDist`). For nonempty
@@ -154,6 +159,16 @@ theorem le_mul_infDist_add_mul_infDist {X Y : Type*} [PseudoMetricSpace X]
     have := le_mul_infDist hs fun y hy ↦ sub_le_iff_le_add.2 (h y hy y' hy')
     linarith
   linarith [le_mul_infDist ht h']
+
+/-- For an increasing family of sets `s i`, the distances from a point of the closure of the union
+to the sets `s i` tend to `0`. -/
+theorem tendsto_infDist_of_mem_closure_iUnion {X ι : Type*} [PseudoMetricSpace X] [Preorder ι]
+    {s : ι → Set X} (hs : Monotone s) {x : X} (hx : x ∈ closure (⋃ i, s i)) :
+    Tendsto (fun i ↦ infDist x (s i)) atTop (𝓝 0) := by
+  refine tendsto_order.2 ⟨fun a ha ↦ .of_forall fun i ↦ ha.trans_le infDist_nonneg, fun ε hε ↦ ?_⟩
+  filter_upwards [hs.isKuratowskiLimit_closure_iUnion.eventually_inter_nonempty x hx _
+    (ball_mem_nhds x hε)] with i ⟨y, hy, hxy⟩
+  exact (infDist_le_dist_of_mem hy).trans_lt (mem_ball'.1 hxy)
 
 /-- If every point of a nonempty set `s` is at distance at least `δ` from every point of a nonempty
 set `t`, then every point `x` is at total distance at least `δ` from the two sets:
@@ -289,6 +304,16 @@ theorem iSup_abs_infDist_sub_eq_hausdorffDist {X : Type*} [PseudoMetricSpace X] 
   · exact hB' x hx ▸ le_ciSup hbdd x
 
 end Metric
+
+open Metric in
+/-- The Hausdorff edistance between the ranges of two continuous maps does not change when each map
+is restricted to the points of a dense range. -/
+theorem DenseRange.hausdorffEDist_range_comp {A B X Y Z : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [PseudoEMetricSpace Z] {g : A → X} {h : B → Y} (hg : DenseRange g)
+    (hh : DenseRange h) {T : X → Z} {S : Y → Z} (hT : Continuous T) (hS : Continuous S) :
+    hausdorffEDist (range (T ∘ g)) (range (S ∘ h)) = hausdorffEDist (range T) (range S) := by
+  rw [← hausdorffEDist_closure, range_comp, range_comp, hT.closure_image_of_dense hg,
+    hS.closure_image_of_dense hh, hausdorffEDist_closure]
 
 namespace LipschitzWith
 
