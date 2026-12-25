@@ -36,10 +36,9 @@ condition on where `u` takes its values. For solutions in a symplectic vector sp
 compact set this is `TauCeti.Floer.exists_contDiffOn_update_of_finite_energy`.
 
 Pseudoholomorphic maps are the case of zero perturbation and a fixed smooth structure `J₀`, where
-the extension is smooth
-(`IsNondegenerate.exists_contMDiffOn_update_of_perturbedMFDeriv_zero_of_finite_energy`, in the
-namespace `TauCeti.SmoothTwoForm`): this is the removal of singularities for pseudoholomorphic
-curves in a closed manifold.
+the extension is smooth (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
+`exists_contMDiffOn_update_of_isComplexLinearMap_perturbedMFDeriv_zero_of_finite_energy`):
+this is the removal of singularities for pseudoholomorphic curves in a closed manifold.
 
 The proof first finds the limit of `u` at the puncture, and then works in one chart.
 
@@ -307,6 +306,8 @@ theorem IsNondegenerate.exists_contMDiffOn_update_of_finite_energy (hω : ω.IsN
   exact ⟨q, hq, ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_ball hJ hXs hXt hv hon,
     hon⟩
 
+namespace IsNondegenerate
+
 open Classical in
 /-- **Removal of a finite-energy puncture of a pseudoholomorphic map in a closed manifold.** Let
 `ω` be a nondegenerate two-form on a compact Hausdorff manifold `M` without boundary taming a smooth
@@ -314,7 +315,7 @@ almost complex structure `J₀`. Let `u` be `C¹` and `J₀`-holomorphic on a pu
 `B_R(z₀) \ {z₀}` of `ℝ × ℝ`, with integrable energy density `ω(∂ₛu, ∂ₜu)` on `B_R(z₀)`. Then `u` has
 a limit `q ∈ M` at `z₀`, and updating `u` at `z₀` to `q` gives a smooth, `J₀`-holomorphic map on
 `B_R(z₀)`. -/
-theorem IsNondegenerate.exists_contMDiffOn_update_of_perturbedMFDeriv_zero_of_finite_energy
+theorem exists_contMDiffOn_update_of_isComplexLinearMap_perturbedMFDeriv_zero_of_finite_energy
     (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M)
     (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) {u : ℝ × ℝ → M}
     {z₀ : ℝ × ℝ} {R : ℝ} (hR : 0 < R) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u (ball z₀ R \ {z₀}))
@@ -332,5 +333,7 @@ theorem IsNondegenerate.exists_contMDiffOn_update_of_perturbedMFDeriv_zero_of_fi
       (prod_mono (subset_univ _) subset_rfl))
     (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α)
     (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α) (fun _ _ ↦ hJ₀) hu hhol hint
+
+end IsNondegenerate
 
 end TauCeti.SmoothTwoForm

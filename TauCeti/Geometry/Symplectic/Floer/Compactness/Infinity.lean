@@ -92,8 +92,8 @@ differentiable map `e : M → F`, such as the Whitney embedding.
 For maps into a closed manifold `M` the `C³` regularity of `wₖ` at `0` follows from the hypotheses
 on `uₖ` once these are `C¹` outside the disc of radius `T`, by the removal of finite-energy
 punctures in a closed manifold
-(`IsNondegenerate.exists_contMDiffOn_update_of_perturbedMFDeriv_zero_of_finite_energy`, in the
-namespace `TauCeti.SmoothTwoForm`, from
+(in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
+`exists_contMDiffOn_update_of_isComplexLinearMap_perturbedMFDeriv_zero_of_finite_energy`, from
 `TauCeti.Geometry.Symplectic.Floer.Compactness.RemovableSingularity`) applied in the chart at
 infinity, where the inversion `y ↦ y⁻¹` carries the neighbourhoods of infinity to the punctured
 neighbourhoods of `0` (`TauCeti.Complex.tendsto_realChart_inv_cocompact`).
@@ -693,9 +693,10 @@ theorem IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv
     rw [mem_ball_zero_iff] at hy
     rw [mem_preimage, mem_ball_zero_iff]
     linarith [norm_equivRealProdCLM_symm_le_two_mul y]
-  obtain ⟨q, hq, hcont, -⟩ := hω.exists_contMDiffOn_update_of_perturbedMFDeriv_zero_of_finite_energy
-    J₀ hJ₀ hρ (hwD1.mono (sdiff_subset_sdiff_left hBD)) (fun y hy ↦ hholw y ⟨hBD hy.1, hy.2⟩)
-    (hintw isOpen_ball hBD)
+  obtain ⟨q, hq, hcont, -⟩ :=
+    hω.exists_contMDiffOn_update_of_isComplexLinearMap_perturbedMFDeriv_zero_of_finite_energy
+      J₀ hJ₀ hρ (hwD1.mono (sdiff_subset_sdiff_left hBD))
+      (fun y hy ↦ hholw y ⟨hBD hy.1, hy.2⟩) (hintw isOpen_ball hBD)
   -- The filled map is smooth on `D`: at `0` by the removal of singularities, elsewhere it is `w`.
   have hcontD : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (update w 0 q) D :=
     contMDiffOn_update_of_contMDiffOn_diff_singleton hDo hwD

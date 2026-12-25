@@ -75,8 +75,8 @@ of the composed rescalings off finitely many points is, in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`,
 `exists_pos_forall_tendstoLocallyUniformlyOn_comp_rescale_subseq_off_finset_parametric`, and the
 limit extends across its bubbling points by the removal of singularities
-(`IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_of_perturbedMFDeriv_zero_of_finite`, in the
-namespace `TauCeti.SmoothTwoForm`).
+(in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
+`exists_eventuallyEq_and_contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero_of_finite`).
 
 Taking `a = m - δ / 2` when `δ < 2 m`, every bubbling point of a level carries at least `δ`
 and at most `m - δ / 2`, so its mass is at least `δ / 2` below `m`. The threshold `δ` depends on
@@ -511,8 +511,8 @@ theorem exists_pos_forall_exists_rescale_of_tendsto_setIntegral_ball_add_smul
   have : T2Space M :=
     .of_injective_continuous he_inj (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt)
   obtain ⟨w, hwv, hwC, hwhol, hintw, hwR, hwz⟩ :=
-    hω.exists_eventuallyEq_and_contMDiffOn_of_perturbedMFDeriv_zero_of_finite J₀
-      (fun x ↦ hJ₀ x ▸ hJt p₀ hp₀ z₀ hz₀ x) isOpen_ball hZ hvC1
+    hω.exists_eventuallyEq_and_contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero_of_finite
+      J₀ (fun x ↦ hJ₀ x ▸ hJt p₀ hp₀ z₀ hz₀ x) isOpen_ball hZ hvC1
       (fun y hy ↦ hJ₀ (v y) ▸ hveq y hy) hintv
   -- Every bubbling point of the rescaled maps carries at most `a`.
   have hma (z : ℝ × ℝ) (hz : z ∈ Z) : m' z ≤ a :=

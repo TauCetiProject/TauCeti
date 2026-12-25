@@ -34,8 +34,8 @@ solutions, such as the core of a broken configuration, solves the Floer equation
 points, and extends to a solution across them. The limit of rescaled solutions at a bubbling point
 is holomorphic for the smooth structure frozen there off its own bubbling points, and extends across
 them to a smooth holomorphic map; this is the case of zero perturbation and a fixed structure
-(`IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_of_perturbedMFDeriv_zero_of_finite`, in the
-namespace `TauCeti.SmoothTwoForm`).
+(in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
+`exists_eventuallyEq_and_contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero_of_finite`).
 
 Each point `z` of `Z` in `U` has a punctured disc `B_R(z) \ {z}` in `U \ Z`, across which the
 removal of one puncture
@@ -200,6 +200,8 @@ theorem IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_of_finite_energy_of_
     setIntegral_nonneg measurableSet_ball fun y hy ↦ ?_⟩
   exact floerEnergyDensity_nonneg hω (hJt y (hsub hy).1 _) (hwfl y (hsub hy).1)
 
+namespace IsNondegenerate
+
 /-- **Smooth removal of finitely many finite-energy punctures of a pseudoholomorphic map, with
 areas.** This is `IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_of_finite_energy_of_finite`
 for the zero perturbation and a fixed smooth structure `J₀`, tamed by `ω`. Let `v` be `C¹` and
@@ -207,7 +209,7 @@ for the zero perturbation and a fixed smooth structure `J₀`, tamed by `ω`. Le
 finite set `Z ⊆ U`. Then `v` has the germ, off `Z`, of a map `w` which is smooth and
 `J₀`-holomorphic on `U`, with the area of `v`, and with the area of `v` over small punctured discs
 about the points of `Z`. -/
-theorem IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_of_perturbedMFDeriv_zero_of_finite
+theorem exists_eventuallyEq_and_contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero_of_finite
     (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M)
     (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) (hU : IsOpen U)
     {Z : Finset (ℝ × ℝ)} (hZ : ↑Z ⊆ U) {v : ℝ × ℝ → M}
@@ -234,5 +236,7 @@ theorem IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_of_perturbedMFDeriv_
       (prod_mono (subset_univ _) subset_rfl))
     (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α)
     (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α) (fun _ _ ↦ hJ₀) hZ hv hhol hint
+
+end IsNondegenerate
 
 end TauCeti.SmoothTwoForm
