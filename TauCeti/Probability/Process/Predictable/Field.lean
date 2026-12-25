@@ -9,6 +9,7 @@ public import TauCeti.Probability.Process.Predictable.Basic
 public import TauCeti.Probability.Process.TimeMeasure
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 import TauCeti.Probability.Process.AccumulatedEnergy
 
 /-!
@@ -35,7 +36,10 @@ most `c`, and it is the original field on the event where the energy up to `T` i
 ## Main results
 
 * `TauCeti.IsPredictableField.measurable_fieldEnergy`: the energy up to `T` is known at time `T`.
-* `TauCeti.IsPredictableField.lintegral_fieldEnergy`: the mean energy is a squared `L²` norm.
+* `MeasureTheory.Filtration.predictable_prod_eq_generateFrom`: for a σ-finite measure on `E`, the
+  products of elementary predictable sets and sets of finite measure generate the σ-algebra of the
+  predictable fields.
+* `TauCeti.lintegral_fieldEnergy`: the mean energy is a squared `L²` norm.
 * `TauCeti.IsPredictableField.fieldEnergyCutoff`: the cutoff field is predictable.
 * `TauCeti.fieldEnergy_fieldEnergyCutoff_le`: its energy is at most `c`.
 * `TauCeti.tendstoInFieldEnergy_of_tendsto_lintegral` and
@@ -63,6 +67,26 @@ theorem isPredictableField_iff : IsPredictableField ℱ g ↔
     Measurable[ℱ.predictable.prod inferInstance] fun p : (ℝ≥0 × Ω) × E ↦ g p.1.1 p.2 p.1.2 :=
   Iff.rfl
 
+/-- The products `R ×ˢ A` of elementary predictable sets and measurable sets of finite measure
+generate the σ-algebra for which predictable fields are measurable, if the measure on `E` is
+σ-finite. -/
+theorem _root_.MeasureTheory.Filtration.predictable_prod_eq_generateFrom {ι : Type*} [LinearOrder ι]
+    [OrderBot ι] [(atTop : Filter ι).IsCountablyGenerated] (ℱ : Filtration ι mΩ) (ν : Measure E)
+    [SigmaFinite ν] : ℱ.predictable.prod ‹MeasurableSpace E› = MeasurableSpace.generateFrom
+      (image2 (· ×ˢ ·) ℱ.elementarySets {A | MeasurableSet A ∧ ν A < ∞}) := by
+  have h := generateFrom_prod_eq ℱ.isCountablySpanning_elementarySets
+    ν.isCountablySpanning_measurableSet_measure_lt_top
+  rwa [← ℱ.predictable_eq_generateFrom_elementarySets,
+    ν.generateFrom_measurableSet_measure_lt_top] at h
+
+/-- The products `R ×ˢ A` of elementary predictable sets and measurable sets of finite measure form
+a π-system. -/
+theorem _root_.MeasureTheory.Filtration.isPiSystem_image2_prod_elementarySets {ι : Type*}
+    [LinearOrder ι] [OrderBot ι] (ℱ : Filtration ι mΩ) (ν : Measure E) :
+    IsPiSystem (image2 (· ×ˢ ·) ℱ.elementarySets {A | MeasurableSet A ∧ ν A < ∞}) :=
+  ℱ.isPiSystem_elementarySets.prod
+    fun _ hA _ hB _ ↦ ⟨hA.1.inter hB.1, (measure_mono inter_subset_left).trans_lt hA.2⟩
+
 /-- The **energy** `∫_(0,T] ∫_E g(s, y)² ν(dy) ds` of a random field on `(0, T] × E`, as a lower
 integral, so that it is infinite when `g` is not square integrable. -/
 noncomputable def fieldEnergy (ν : Measure E) (g : ℝ≥0 → E → Ω → ℝ) (T : ℝ≥0) (ω : Ω) : ℝ≥0∞ :=
@@ -86,47 +110,66 @@ noncomputable def fieldEnergyCutoff (ν : Measure E) (c : ℝ≥0∞) (g : ℝ�
     ℝ≥0 → E → Ω → ℝ :=
   fun s y ω ↦ {r | fieldEnergy ν g r ω ≤ c}.indicator (fun r ↦ g r y ω) s
 
+/-- The sections of a jointly measurable field at a sample point are measurable in time and
+space. -/
+private theorem measurable_section_of_measurable
+    (hg : Measurable fun p : (ℝ≥0 × Ω) × E ↦ g p.1.1 p.2 p.1.2) (ω : Ω) :
+    Measurable fun z : ℝ≥0 × E ↦ g z.1 z.2 ω :=
+  hg.comp ((measurable_fst.prodMk measurable_const).prodMk measurable_snd)
+
 namespace IsPredictableField
 
-/-- The product of a predictable process and a function on `E` is a predictable field. -/
-theorem mul_of_measurable {H : ℝ≥0 → Ω → ℝ} (hH : IsStronglyPredictable ℱ H) {f : E → ℝ}
-    (hf : Measurable f) : IsPredictableField ℱ fun s y ω ↦ H s ω * f y := by
-  let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
-  exact (hH.stronglyMeasurable_uncurry.measurable.comp measurable_fst).mul (hf.comp measurable_snd)
+/-- A predictable process, constant in space, is a predictable field. -/
+theorem of_isStronglyPredictable {H : ℝ≥0 → Ω → ℝ} (hH : IsStronglyPredictable ℱ H) :
+    IsPredictableField ℱ fun s (_ : E) ω ↦ H s ω := by
+  rw [isPredictableField_iff]
+  exact hH.stronglyMeasurable_uncurry.measurable.comp measurable_fst
+
+/-- A measurable function on `E`, constant in time and in the sample point, is a predictable
+field. -/
+theorem of_measurable {f : E → ℝ} (hf : Measurable f) : IsPredictableField ℱ fun _ y _ ↦ f y := by
+  rw [isPredictableField_iff]
+  exact hf.comp measurable_snd
 
 /-- The zero field is predictable. -/
-protected theorem zero : IsPredictableField ℱ (0 : ℝ≥0 → E → Ω → ℝ) :=
-  @measurable_const _ _ _ (ℱ.predictable.prod inferInstance) _
+protected theorem zero : IsPredictableField ℱ (0 : ℝ≥0 → E → Ω → ℝ) := by
+  simp only [isPredictableField_iff, Pi.zero_apply]
+  exact measurable_const
 
 /-- Sums of predictable fields are predictable. -/
 protected theorem add (hg : IsPredictableField ℱ g) (hh : IsPredictableField ℱ h) :
-    IsPredictableField ℱ (g + h) :=
-  Measurable.add hg hh
+    IsPredictableField ℱ (g + h) := by
+  simp only [isPredictableField_iff, Pi.add_apply] at *
+  exact hg.add hh
 
 /-- Differences of predictable fields are predictable. -/
 protected theorem sub (hg : IsPredictableField ℱ g) (hh : IsPredictableField ℱ h) :
-    IsPredictableField ℱ (g - h) :=
-  Measurable.sub hg hh
+    IsPredictableField ℱ (g - h) := by
+  simp only [isPredictableField_iff, Pi.sub_apply] at *
+  exact hg.sub hh
 
 /-- Constant multiples of predictable fields are predictable. -/
-protected theorem const_smul (hg : IsPredictableField ℱ g) (c : ℝ) : IsPredictableField ℱ (c • g) :=
-  Measurable.const_smul hg c
+protected theorem const_smul (hg : IsPredictableField ℱ g) (c : ℝ) :
+    IsPredictableField ℱ (c • g) := by
+  simp only [isPredictableField_iff, Pi.smul_apply] at *
+  exact hg.const_smul c
 
-/-- A predictable process times a predictable field is a predictable field. -/
-theorem process_mul {H : ℝ≥0 → Ω → ℝ} (hH : IsStronglyPredictable ℱ H)
-    (hg : IsPredictableField ℱ g) : IsPredictableField ℱ fun s y ω ↦ H s ω * g s y ω := by
-  let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
-  exact (hH.stronglyMeasurable_uncurry.measurable.comp measurable_fst).mul hg
+/-- Products of predictable fields are predictable. -/
+protected theorem mul (hg : IsPredictableField ℱ g) (hh : IsPredictableField ℱ h) :
+    IsPredictableField ℱ fun s y ω ↦ g s y ω * h s y ω := by
+  rw [isPredictableField_iff] at *
+  exact hg.mul hh
 
 /-- A predictable field is jointly measurable. -/
 theorem measurable (hg : IsPredictableField ℱ g) :
     Measurable fun p : (ℝ≥0 × Ω) × E ↦ g p.1.1 p.2 p.1.2 :=
-  Measurable.mono hg (sup_le_sup_right (MeasurableSpace.comap_mono ℱ.predictable_le_prod) _) le_rfl
+  (isPredictableField_iff.1 hg).mono
+    (sup_le_sup_right (MeasurableSpace.comap_mono ℱ.predictable_le_prod) _) le_rfl
 
 /-- The sections of a predictable field at a sample point are measurable in time and space. -/
 theorem measurable_section (hg : IsPredictableField ℱ g) (ω : Ω) :
     Measurable fun z : ℝ≥0 × E ↦ g z.1 z.2 ω :=
-  hg.measurable.comp (((measurable_fst).prodMk measurable_const).prodMk measurable_snd)
+  measurable_section_of_measurable hg.measurable ω
 
 end IsPredictableField
 
@@ -168,39 +211,42 @@ theorem fieldEnergyCutoff_of_le [SFinite ν] {c : ℝ≥0∞} {s T : ℝ≥0} (h
 variable [SFinite ν]
 
 /-- The energy as an iterated integral. -/
-theorem IsPredictableField.fieldEnergy_eq_setLIntegral (hg : IsPredictableField ℱ g) (T : ℝ≥0)
-    (ω : Ω) : fieldEnergy ν g T ω = ∫⁻ s in Ioc 0 T, ∫⁻ y, ‖g s y ω‖ₑ ^ 2 ∂ν ∂nnvolume := by
+theorem fieldEnergy_eq_setLIntegral {ω : Ω} (hg : Measurable fun z : ℝ≥0 × E ↦ g z.1 z.2 ω)
+    (T : ℝ≥0) : fieldEnergy ν g T ω = ∫⁻ s in Ioc 0 T, ∫⁻ y, ‖g s y ω‖ₑ ^ 2 ∂ν ∂nnvolume := by
   rw [fieldEnergy_def,
-    lintegral_prod _ ((hg.measurable_section ω).eNorm.pow_const 2).aemeasurable,
+    lintegral_prod _ (hg.eNorm.pow_const 2).aemeasurable,
     Probability.timeMeasure_eq_nnvolume_restrict]
 
-/-- The mean energy of a predictable field is its squared `L²` norm in time, sample point and
+/-- The mean energy of a jointly measurable field is its squared `L²` norm in time, sample point and
 space. -/
-theorem IsPredictableField.lintegral_fieldEnergy (hg : IsPredictableField ℱ g) (P : Measure Ω)
-    [SFinite P] (T : ℝ≥0) : ∫⁻ ω, fieldEnergy ν g T ω ∂P =
+theorem lintegral_fieldEnergy
+    (hg : Measurable fun p : (ℝ≥0 × Ω) × E ↦ g p.1.1 p.2 p.1.2)
+    (P : Measure Ω) [SFinite P] (T : ℝ≥0) : ∫⁻ ω, fieldEnergy ν g T ω ∂P =
       ∫⁻ z, ‖g z.1.1 z.2 z.1.2‖ₑ ^ 2 ∂((Probability.timeMeasure T).prod P).prod ν := by
-  have hm := hg.measurable.eNorm.pow_const 2
+  have hm := hg.eNorm.pow_const 2
   rw [lintegral_prod _ hm.aemeasurable, lintegral_prod_symm' _ hm.lintegral_prod_right']
   refine lintegral_congr fun ω ↦ ?_
   rw [fieldEnergy_def,
-    lintegral_prod _ ((hg.measurable_section ω).eNorm.pow_const 2).aemeasurable]
+    lintegral_prod _ ((measurable_section_of_measurable hg ω).eNorm.pow_const 2).aemeasurable]
 
-/-- The squared `L²` norm of a predictable field in time, sample point and space is its mean
+/-- The squared `L²` norm of a jointly measurable field in time, sample point and space is its mean
 energy. -/
-theorem IsPredictableField.eLpNorm_two_sq (hg : IsPredictableField ℱ g) (P : Measure Ω)
-    [SFinite P] (T : ℝ≥0) :
+theorem eLpNorm_two_sq_eq_lintegral_fieldEnergy
+    (hg : Measurable fun p : (ℝ≥0 × Ω) × E ↦ g p.1.1 p.2 p.1.2)
+    (P : Measure Ω) [SFinite P] (T : ℝ≥0) :
     eLpNorm (fun z : (ℝ≥0 × Ω) × E ↦ g z.1.1 z.2 z.1.2) 2
       (((Probability.timeMeasure T).prod P).prod ν) ^ 2 = ∫⁻ ω, fieldEnergy ν g T ω ∂P := by
-  rw [eLpNorm_two_sq_eq_lintegral hg.measurable.aestronglyMeasurable, hg.lintegral_fieldEnergy]
+  rw [eLpNorm_two_sq_eq_lintegral hg.aestronglyMeasurable, lintegral_fieldEnergy hg]
 
-/-- A predictable field is square integrable in time, sample point and space exactly when its mean
-energy is finite. -/
-theorem IsPredictableField.memLp_two_iff (hg : IsPredictableField ℱ g) (P : Measure Ω)
-    [SFinite P] (T : ℝ≥0) :
+/-- A jointly measurable field is square integrable in time, sample point and space exactly when its
+mean energy is finite. -/
+theorem memLp_two_iff_lintegral_fieldEnergy_ne_top
+    (hg : Measurable fun p : (ℝ≥0 × Ω) × E ↦ g p.1.1 p.2 p.1.2)
+    (P : Measure Ω) [SFinite P] (T : ℝ≥0) :
     MemLp (fun z : (ℝ≥0 × Ω) × E ↦ g z.1.1 z.2 z.1.2) 2
       (((Probability.timeMeasure T).prod P).prod ν) ↔ ∫⁻ ω, fieldEnergy ν g T ω ∂P ≠ ∞ := by
-  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, ← hg.eLpNorm_two_sq, lt_top_iff_ne_top, ne_eq,
-    ne_eq, ENNReal.pow_eq_top_iff]
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, ← eLpNorm_two_sq_eq_lintegral_fieldEnergy hg,
+    lt_top_iff_ne_top, ne_eq, ne_eq, ENNReal.pow_eq_top_iff]
   simp
 
 /-- The energy of a predictable field is a predictable process in the horizon. -/
@@ -215,7 +261,7 @@ theorem IsPredictableField.measurable_uncurry_fieldEnergy (hg : IsPredictableFie
   have h := (hF.isStronglyProgressive.isProgressive.isStronglyPredictable_setLIntegral_Iic
     nnvolume).stronglyMeasurable_uncurry.measurable
   convert h using 2 with p
-  rw [hg.fieldEnergy_eq_setLIntegral]
+  rw [fieldEnergy_eq_setLIntegral (hg.measurable_section _)]
   exact setLIntegral_congr ((Ioc_ae_eq_Icc (μ := nnvolume)).trans (by rw [← bot_eq_zero, Icc_bot]))
 
 /-- The energy up to the time `T` is known at the time `T`. -/
@@ -226,25 +272,33 @@ theorem IsPredictableField.measurable_fieldEnergy (hg : IsPredictableField ℱ g
 /-- Switching a predictable field off when its energy exceeds a level leaves it predictable. -/
 theorem IsPredictableField.fieldEnergyCutoff (hg : IsPredictableField ℱ g) (c : ℝ≥0∞) :
     IsPredictableField ℱ (fieldEnergyCutoff ν c g) := by
-  let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
-  exact Measurable.indicator hg
-    ((hg.measurable_uncurry_fieldEnergy.comp measurable_fst) measurableSet_Iic)
+  have hpred := hg.measurable_uncurry_fieldEnergy (ν := ν)
+  rw [isPredictableField_iff] at hg ⊢
+  convert hg.indicator (s := {p | fieldEnergy ν g p.1.1 p.1.2 ≤ c})
+    ((hpred.comp measurable_fst) measurableSet_Iic) using 1
+  ext p
+  simp only [fieldEnergyCutoff_def, indicator_apply, mem_ofPred_eq]
 
 /-- The energy of the cutoff field is at most the level, at every horizon. -/
-theorem fieldEnergy_fieldEnergyCutoff_le (hg : IsPredictableField ℱ g) (c : ℝ≥0∞) (T : ℝ≥0)
-    (ω : Ω) : fieldEnergy ν (fieldEnergyCutoff ν c g) T ω ≤ c := by
+theorem fieldEnergy_fieldEnergyCutoff_le {ω : Ω}
+    (hg : Measurable fun z : ℝ≥0 × E ↦ g z.1 z.2 ω) (c : ℝ≥0∞) (T : ℝ≥0) :
+    fieldEnergy ν (fieldEnergyCutoff ν c g) T ω ≤ c := by
   let L : Set ℝ≥0 := {s | fieldEnergy ν g s ω ≤ c}
   have hL : IsLowerSet L := fun s t hts hs ↦ (monotone_fieldEnergy ν g ω hts).trans hs
+  have hcut : Measurable fun z : ℝ≥0 × E ↦ fieldEnergyCutoff ν c g z.1 z.2 ω := by
+    convert hg.indicator (hL.ordConnected.measurableSet.preimage measurable_fst) using 1
+    ext z
+    by_cases hz : fieldEnergy ν g z.1 ω ≤ c <;> simp [fieldEnergyCutoff_def, L, hz]
   calc fieldEnergy ν (fieldEnergyCutoff ν c g) T ω
       = ∫⁻ s in Ioc 0 T, L.indicator (fun s ↦ ∫⁻ y, ‖g s y ω‖ₑ ^ 2 ∂ν) s ∂nnvolume := by
-        rw [(hg.fieldEnergyCutoff c).fieldEnergy_eq_setLIntegral]
+        rw [fieldEnergy_eq_setLIntegral hcut]
         refine lintegral_congr fun s ↦ ?_
         by_cases hs : fieldEnergy ν g s ω ≤ c <;> simp [fieldEnergyCutoff_def, L, hs]
     _ = ∫⁻ s in L ∩ Iic T ∩ Ioi 0, ∫⁻ y, ‖g s y ω‖ₑ ^ 2 ∂ν ∂nnvolume := by
         rw [setLIntegral_indicator hL.ordConnected.measurableSet, inter_assoc, Iic_inter_Ioi]
     _ ≤ c := by
         rw [(hL.inter (IsLowerSet.Iic T)).setLIntegral_inter_Ioi_eq_iSup]
-        exact iSup₂_le fun t ht ↦ (hg.fieldEnergy_eq_setLIntegral t ω).symm.trans_le ht.1
+        exact iSup₂_le fun t ht ↦ (fieldEnergy_eq_setLIntegral hg t).symm.trans_le ht.1
 
 /-! ### Convergence in energy, in probability -/
 
@@ -316,14 +370,14 @@ theorem of_forall_eq_zero [SFinite ν] {S : ℝ≥0} (h : TendstoInFieldEnergy P
   simp only [h']
 
 /-- Fields that converge in energy may be added. -/
-protected theorem add (hfg : ∀ᶠ i in l, ∀ ω, AEMeasurable (fun z : ℝ≥0 × E ↦ (f i - g) z.1 z.2 ω)
-      ((Probability.timeMeasure T).prod ν))
+protected theorem add
+    (hfg : ∀ i, Measurable fun p : (ℝ≥0 × Ω) × E ↦ (f i - g) p.1.1 p.2 p.1.2)
     (h₁ : TendstoInFieldEnergy P ν T f l g) (h₂ : TendstoInFieldEnergy P ν T f' l h) :
     TendstoInFieldEnergy P ν T (fun i ↦ f i + f' i) l (g + h) := fun ε hε ↦ by
   simp only [TendstoInFieldEnergy, fieldEnergy_def] at h₁ h₂
   simp only [add_sub_add_comm, fieldEnergy_def]
-  exact tendsto_measure_lintegral_enorm_add_sq
-    (hfg.mono fun i hi ω ↦ (hi ω).eNorm.pow_const 2) h₁ h₂ hε
+  exact tendsto_measure_lintegral_enorm_add_sq (.of_forall fun i ω ↦
+    ((measurable_section_of_measurable (hfg i) ω).eNorm.pow_const 2).aemeasurable) h₁ h₂ hε
 
 /-- Multiplying by a bounded process that does not depend on the index preserves convergence in
 energy. -/
@@ -342,6 +396,13 @@ theorem bdd_mul {H : ℝ≥0 → Ω → ℝ} {C : ℝ} (hC : ∀ s ω, |H s ω| 
 protected theorem const_smul (c : ℝ) (h : TendstoInFieldEnergy P ν T f l g) :
     TendstoInFieldEnergy P ν T (fun i ↦ c • f i) l (c • g) :=
   h.bdd_mul (H := fun _ _ ↦ c) fun _ _ ↦ le_rfl
+
+/-- Fields that converge in energy may be subtracted. -/
+protected theorem sub
+    (hfg : ∀ i, Measurable fun p : (ℝ≥0 × Ω) × E ↦ (f i - g) p.1.1 p.2 p.1.2)
+    (h₁ : TendstoInFieldEnergy P ν T f l g) (h₂ : TendstoInFieldEnergy P ν T f' l h) :
+    TendstoInFieldEnergy P ν T (fun i ↦ f i - f' i) l (g - h) := by
+  simpa [← sub_eq_add_neg] using h₁.add hfg (h₂.const_smul (-1))
 
 end TendstoInFieldEnergy
 

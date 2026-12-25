@@ -117,9 +117,7 @@ theorem tendstoInMeasure_of_mem [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P 
     TendstoInMeasure P (fun n ↦ (p n).2 T) atTop I := by
   obtain ⟨hg, q, hq, hqg, hqI⟩ := hI
   have hpq : TendstoInFieldEnergy P ν T (fun n ↦ (p n - q n).1) atTop 0 := by
-    have h' := h.add (.of_forall fun n ω ↦ (((elementaryWalsh.isPredictableField (hp n)).sub
-      hg).measurable_section ω).aemeasurable) (hqg.const_smul (-1))
-    simpa [← sub_eq_add_neg] using h'
+    simpa using h.sub (fun n ↦ ((elementaryWalsh.isPredictableField (hp n)).sub hg).measurable) hqg
   simpa using (elementaryWalsh.tendstoInMeasure_integral_zero hW
     (fun n ↦ sub_mem (hp n) (hq n)) hpq).add hqI
 
@@ -152,8 +150,8 @@ protected theorem add (hI : IsWalshIntegral ℱ t₀ W P T g I)
   obtain ⟨hg, p, hp, hpg, hpI⟩ := hI
   obtain ⟨hh, q, hq, hqh, hqJ⟩ := hJ
   exact ⟨hg.add hh, fun n ↦ p n + q n, fun n ↦ add_mem (hp n) (hq n),
-    hpg.add (.of_forall fun n ω ↦ (((elementaryWalsh.isPredictableField (hp n)).sub
-      hg).measurable_section ω).aemeasurable) hqh, hpI.add hqJ⟩
+    hpg.add (fun n ↦ ((elementaryWalsh.isPredictableField (hp n)).sub hg).measurable) hqh,
+    hpI.add hqJ⟩
 
 /-- The Walsh integral is homogeneous in the integrand. -/
 protected theorem const_smul (hI : IsWalshIntegral ℱ t₀ W P T g I) (c : ℝ) :
@@ -205,8 +203,8 @@ private theorem exists_elementary_seq (hK : ∀ n, IsWalshIntegral ℱ t₀ W P 
       filter_upwards [hr₀.eventually_le_const hε] with n hn
       simp only [sub_zero]
       exact (measure_mono fun ω hω ↦ hn.trans hω).trans (hqG n)
-    simpa using h₀.add (.of_forall fun n ω ↦ ((((elementaryWalsh.isPredictableField (hq n)).sub
-      (hK n).1).sub .zero).measurable_section ω).aemeasurable) hG
+    simpa using h₀.add (fun n ↦ (((elementaryWalsh.isPredictableField (hq n)).sub
+      (hK n).1).sub .zero).measurable) hG
   · refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hr₀
       (.of_forall fun _ ↦ zero_le) ?_
     filter_upwards [hr₀.eventually_le_const hε] with n hn
@@ -240,7 +238,8 @@ private theorem indicator_mul_of_bdd [SFinite ν] {u v : ℝ≥0}
       (F * (I - J)) := by
   obtain ⟨hg, p, hp, hpg, hpI⟩ := hI
   have hpJ := hJ.tendstoInMeasure_of_mem hW hp (hpg.mono_horizon huv)
-  refine ⟨hg.process_mul (isStronglyPredictable_indicator_Ioc_mul hF.stronglyMeasurable v), _,
+  refine ⟨.mul (.of_isStronglyPredictable
+    (isStronglyPredictable_indicator_Ioc_mul hF.stronglyMeasurable v)) hg, _,
     fun n ↦ elementaryWalsh.indicator_mul_mem (hp n) huv hF ⟨C, hC⟩, ?_, ?_⟩
   · refine (hpg.bdd_mul (H := fun s ω ↦ (Ioc u v).indicator 1 s * F ω) (C := C)
       fun s ω ↦ ?_).of_forall_eq_zero hv
@@ -271,8 +270,8 @@ theorem indicator_mul [SFinite ν] {u v : ℝ≥0}
   have hev (ω : Ω) : ∀ᶠ n : ℕ in atTop, F' n ω = F ω := by
     filter_upwards [eventually_ge_atTop ⌈|F ω|⌉₊] with n hn
     exact indicator_of_mem (Nat.ceil_le.1 hn) F
-  have hg := hI.isPredictableField.process_mul
-    (isStronglyPredictable_indicator_Ioc_mul hF.stronglyMeasurable v)
+  have hg := (IsPredictableField.of_isStronglyPredictable
+    (isStronglyPredictable_indicator_Ioc_mul hF.stronglyMeasurable v)).mul hI.isPredictableField
   refine of_tendsto hcut hg (tendstoInFieldEnergy_of_ae_tendsto (fun n ↦ ?_)
     (.of_forall fun ω ↦ tendsto_nhds_of_eventually_eq ((hev ω).mono fun n hn ↦ ?_)))
     (tendstoInMeasure_of_tendsto_ae (fun n ↦ (hcut n).aestronglyMeasurable hW.toIsIsonormal)
@@ -287,9 +286,9 @@ theorem mul_of_forall_eq_zero [SFinite ν] {r : ℝ≥0} (hI : IsWalshIntegral �
     (hg : ∀ s y ω, s ≤ r → g s y ω = 0) :
     IsWalshIntegral ℱ t₀ W P T (fun s y ω ↦ F ω * g s y ω) (F * I) := by
   have hpred : IsPredictableField ℱ fun s y ω ↦ F ω * g s y ω := by
-    convert hI.isPredictableField.process_mul
-      ((isStronglyPredictable_const ℱ (1 : ℝ)).indicator_Ioi_mul hF.stronglyMeasurable)
-      using 4 with s y ω
+    convert (IsPredictableField.of_isStronglyPredictable
+      ((isStronglyPredictable_const ℱ (1 : ℝ)).indicator_Ioi_mul hF.stronglyMeasurable)).mul
+      hI.isPredictableField using 4 with s y ω
     by_cases hs : s ≤ r <;> simp [hs, hg, not_le.1]
   have h₀ (S : ℝ≥0) (hS : S ≤ r) : IsWalshIntegral ℱ t₀ W P S g 0 :=
     IsWalshIntegral.zero.congr hI.isPredictableField (.of_forall fun ω ↦

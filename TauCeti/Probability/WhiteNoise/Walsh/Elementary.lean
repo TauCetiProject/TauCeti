@@ -108,13 +108,14 @@ them if it holds for the integrals of `1_{(r, r']}(s) a(ω) 1_A(y)` and for zero
 sums and constant multiples. -/
 @[elab_as_elim]
 theorem induction_on {motive : ∀ p, p ∈ elementaryWalsh ℱ t₀ W → Prop}
+    (hp : p ∈ elementaryWalsh ℱ t₀ W)
     (step : ∀ (r r' : ℝ≥0) (h : r ≤ r') (a : Ω → ℝ) (hC : ∃ C, ∀ ω, |a ω| ≤ C)
       (ha : Measurable[ℱ r] a) (A : Set E) (hA : MeasurableSet A) (hνA : ν A ≠ ∞),
       motive _ (step_mem h hC ha hA hνA))
     (zero : motive 0 (zero_mem _))
     (add : ∀ p q hp hq, motive p hp → motive q hq → motive (p + q) (add_mem hp hq))
-    (smul : ∀ (c : ℝ) p hp, motive p hp → motive (c • p) (Submodule.smul_mem _ c hp))
-    (hp : p ∈ elementaryWalsh ℱ t₀ W) : motive p hp := by
+    (smul : ∀ (c : ℝ) p hp, motive p hp → motive (c • p) (Submodule.smul_mem _ c hp)) :
+    motive p hp := by
   induction hp using Submodule.span_induction with
   | mem p hp =>
     obtain ⟨r, r', h, a, hC, ha, A, hA, hνA, rfl⟩ := hp
@@ -128,8 +129,9 @@ theorem isPredictableField (hp : p ∈ elementaryWalsh ℱ t₀ W) :
     IsPredictableField ℱ p.1 := by
   induction hp using elementaryWalsh.induction_on with
   | step r r' _ a _ ha A hA _ =>
-    exact .mul_of_measurable (isStronglyPredictable_indicator_Ioc_mul ha.stronglyMeasurable r')
-      (measurable_one.indicator hA)
+    exact (IsPredictableField.of_isStronglyPredictable
+      (isStronglyPredictable_indicator_Ioc_mul ha.stronglyMeasurable r')).mul
+      (.of_measurable (measurable_one.indicator hA))
   | zero => exact .zero
   | add p q _ _ hp hq => exact hp.add hq
   | smul c p _ hp => exact hp.const_smul c
@@ -193,14 +195,13 @@ theorem indicator_mul_mem (hp : p ∈ elementaryWalsh ℱ t₀ W) {u v : ℝ≥0
         simp only [Pi.mul_apply, ← hf]
         ring
     · convert Submodule.zero_mem (elementaryWalsh ℱ t₀ W) using 1
-      ext t
-      · rename_i y ω
-        have ht : t ∉ Ioc r r' ∩ Ioc u v := by
+      refine Prod.ext (funext fun t ↦ funext fun y ↦ funext fun ω ↦ ?_)
+        (funext fun t ↦ funext fun ω ↦ ?_)
+      · have ht : t ∉ Ioc r r' ∩ Ioc u v := by
           rw [Ioc_inter_Ioc, Ioc_eq_empty (fun hlt ↦ h hlt.le)]
           exact notMem_empty t
         rcases not_and_or.1 ht with ht | ht <;> simp [ht]
-      · rename_i ω
-        have hf := sub_min_sub_sub_min (martingaleMeasure W t₀ · hA hνA ω) hr huv t
+      · have hf := sub_min_sub_sub_min (martingaleMeasure W t₀ · hA hνA ω) hr huv t
         rw [ite_eq_right h] at hf
         simp only [← mul_sub, hf, mul_zero, Prod.snd_zero, Pi.zero_apply]
   | zero => convert Submodule.zero_mem (elementaryWalsh ℱ t₀ W) using 1; ext <;> simp
@@ -363,7 +364,8 @@ theorem lintegral_enorm_integral_sq [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ
     (hp : p ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) :
     ∫⁻ ω, ‖p.2 T ω‖ₑ ^ 2 ∂P = ∫⁻ ω, fieldEnergy ν p.1 T ω ∂P := by
   have := hW.isProbabilityMeasure
-  rw [← (isPredictableField hp).eLpNorm_two_sq, ← eLpNorm_integral hW hp,
+  rw [← eLpNorm_two_sq_eq_lintegral_fieldEnergy (isPredictableField hp).measurable,
+    ← eLpNorm_integral hW hp,
     eLpNorm_two_sq_eq_lintegral
       (measurable hW.toIsIsonormal hp T).aestronglyMeasurable]
 
@@ -419,11 +421,12 @@ private theorem slabEnergy_add (g : ℝ≥0 → E → Ω → ℝ) {u v : ℝ≥0
     ((Ioc_disjoint_Ioc_of_le le_rfl).set_prod_left _ _), ← union_prod,
     Ioc_union_Ioc_eq_Ioc zero_le huv]
 
-private theorem slabEnergy_le [SFinite ν] {g : ℝ≥0 → E → Ω → ℝ} (hg : IsPredictableField ℱ g)
-    {K : ℝ≥0} (hK : ∀ s ω, ∫⁻ y, ‖g s y ω‖ₑ ^ 2 ∂ν ≤ K) (u v : ℝ≥0) (ω : Ω) :
+private theorem slabEnergy_le [SFinite ν] {g : ℝ≥0 → E → Ω → ℝ} {ω : Ω}
+    (hg : Measurable fun z : ℝ≥0 × E ↦ g z.1 z.2 ω)
+    {K : ℝ≥0} (hK : ∀ s ω, ∫⁻ y, ‖g s y ω‖ₑ ^ 2 ∂ν ≤ K) (u v : ℝ≥0) :
     slabEnergy ν g u v ω ≤ K * (v - u : ℝ≥0) := by
   rw [slabEnergy, ← Measure.prod_restrict, Measure.restrict_univ,
-    lintegral_prod _ ((hg.measurable_section ω).eNorm.pow_const 2).aemeasurable]
+    lintegral_prod _ (hg.eNorm.pow_const 2).aemeasurable]
   refine (lintegral_mono fun s ↦ hK s ω).trans_eq ?_
   simp
 
@@ -450,8 +453,8 @@ private theorem exists_mem_cutoff [SFinite ν] (hp : p ∈ elementaryWalsh ℱ t
     have hsub : v - u = κ := by simp [u, v, add_mul]
     let F : Set Ω := {ω | fieldEnergy ν p.1 u ω ≤ δ}
     have hF : MeasurableSet[ℱ u] F := hpm.measurable_fieldEnergy u measurableSet_Iic
-    have hr := indicator_mul_mem hp huv (ξ := F.indicator 1)
-      ((@measurable_one ℝ Ω _ (ℱ u) _).indicator hF)
+    have hr := indicator_mul_mem hp huv (ξ := F.indicator fun _ ↦ 1)
+      ((measurable_const : Measurable[ℱ u] fun _ ↦ (1 : ℝ)).indicator hF)
       ⟨1, fun ω ↦ by by_cases h : ω ∈ F <;> simp [h]⟩
     refine ⟨_, add_mem hq hr, fun t ω hvt hω ↦ ?_, fun s y ω hs ↦ ?_, fun ω ↦ ?_⟩
     · have hωF : fieldEnergy ν p.1 u ω ≤ δ := (monotone_fieldEnergy ν p.1 ω huv).trans hω
@@ -471,7 +474,8 @@ private theorem exists_mem_cutoff [SFinite ν] (hp : p ∈ elementaryWalsh ℱ t
           · simp [hz]
         refine hle.trans (le_min ?_ ?_)
         · rw [fieldEnergy_eq_slabEnergy, fieldEnergy_eq_slabEnergy, slabEnergy_add _ huv]
-        · exact add_le_add hωF ((slabEnergy_le hpm hK u v ω).trans_eq (by rw [hsub]))
+        · exact add_le_add hωF
+            ((slabEnergy_le (hpm.measurable_section ω) hK u v).trans_eq (by rw [hsub]))
       · simpa [hωF] using ⟨(hen ω).trans ((min_le_left _ _).trans
           (monotone_fieldEnergy ν p.1 ω huv)), (hen ω).trans (min_le_right _ _)⟩
 

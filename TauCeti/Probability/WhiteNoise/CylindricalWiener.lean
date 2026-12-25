@@ -323,7 +323,7 @@ private theorem integral_mul_cylindricalWiener_sub_mul_of_le (hW : IsSpaceTimeWh
 /-- **The isometry for weighted increments.** For `X` known at the time `r` and `Y` known at the
 time `s`, the products of `X` with the increment of `W_r(φ)` over `(r, r']` and of `Y` with the
 increment of `W_s(ψ)` over `(s, s']` have the scalar product
-`E[X Y] ⟪1_{(r, r']} ⊗ φ, 1_{(s, s']} ⊗ ψ⟫`. The two intervals may overlap. -/
+`E[X Y] ⟪1_{(t₀ + r, t₀ + r']} ⊗ φ, 1_{(t₀ + s, t₀ + s']} ⊗ ψ⟫`. The two intervals may overlap. -/
 theorem integral_mul_cylindricalWiener_sub_mul (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
     {r r' s s' : ℝ≥0} (hr : r ≤ r') (hs : s ≤ s') {X Y : Ω → ℝ}
     (hX : Measurable[ℱ r] X) (hY : Measurable[ℱ s] Y) (hX₂ : MemLp X 2 P) (hY₂ : MemLp Y 2 P)
