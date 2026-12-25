@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.TrivSqZeroExt.Basic
 public import TauCeti.Algebra.TrivSqZeroExt.Dual.Pairing
 
 /-!
@@ -28,19 +29,10 @@ variable {k A B C : Type*} [CommSemiring k] [Semiring A] [Semiring B] [Semiring 
   [Algebra k A] [Algebra k B] [Algebra k C]
 
 private def dualCongrLinearEquiv (e : A ≃ₐ[k] B) :
-    TrivSqZeroExt A (Dual k A) ≃ₗ[k] TrivSqZeroExt B (Dual k B) where
-  toFun x := inl (e x.fst) + inr (e.symm.toLinearEquiv.dualMap x.snd)
-  invFun y := inl (e.symm y.fst) + inr (e.toLinearEquiv.dualMap y.snd)
-  left_inv x := by
-    apply TrivSqZeroExt.ext
-    · simp
-    · exact LinearMap.ext fun a => by simp
-  right_inv y := by
-    apply TrivSqZeroExt.ext
-    · simp
-    · exact LinearMap.ext fun b => by simp
-  map_add' x y := by apply TrivSqZeroExt.ext <;> simp
-  map_smul' c x := by apply TrivSqZeroExt.ext <;> simp
+    TrivSqZeroExt A (Dual k A) ≃ₗ[k] TrivSqZeroExt B (Dual k B) :=
+  linearEquivProd k A (Dual k A) ≪≫ₗ
+    e.toLinearEquiv.prodCongr e.symm.toLinearEquiv.dualMap ≪≫ₗ
+    (linearEquivProd k B (Dual k B)).symm
 
 private theorem fst_dualCongrLinearEquiv (e : A ≃ₐ[k] B) (x : TrivSqZeroExt A (Dual k A)) :
     (dualCongrLinearEquiv e x).fst = e x.fst := by
