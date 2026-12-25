@@ -21,9 +21,10 @@ Let `X` be a locally Noetherian scheme. The projection of the cube `𝔸ⁿ⁺¹
 coordinate `i` is a relative affine line, so it pulls a cycle on the smaller cube back to a cycle on
 the larger one, of dimension one more. This file shows that the pullback of a face-admissible cycle
 is face-admissible, and so defines the degeneracy maps
-`σ_i : cubicalCycles X j n →+ cubicalCycles X j (n + 1)` (`Chow.cubicalCyclesDegen`). The cycles in
-their images are the degenerate cycles, by which one divides to obtain the cubical higher Chow
-groups.
+`σ_i : cubicalCycles X j n →+ cubicalCycles X j (n + 1)` (`Chow.cubicalCyclesDegen`). Their images
+generate the subgroups of degenerate cycles. With the differential given by the face maps, which are
+not constructed here, the quotients by these subgroups form the normalized cubical cycle complex,
+whose homology groups are the cubical higher Chow groups.
 
 Admissibility holds because the faces of an inverse image `π_i⁻¹(Z)` are `Z` itself, for the two
 faces in the coordinate `i`, and the inverse images of the faces of `Z` for the others. The fibres
