@@ -9,10 +9,8 @@ public import TauCeti.MeasureTheory.Integral.MaximalFunction
 -- `TauCeti.MeasureTheory.Integral.Average` is imported privately: it supplies
 -- `TauCeti.setLAverage_le_div_mul_setLAverage_of_subset`, `TauCeti.ofReal_setAverage_norm_rpow`
 -- and `TauCeti.laverage_enorm_add_le`, used only in proofs.
--- `TauCeti.MeasureTheory.Covering.Vitali` is imported privately: it supplies
--- `TauCeti.mul_measure_biUnion_ball_le_lintegral`, used only in the covering reduction.
-import TauCeti.MeasureTheory.Covering.Vitali
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.PowerMean
 
 /-!
 # The uncentred maximal function
@@ -45,9 +43,6 @@ the value `1 / x`.
 * `TauCeti.lowerSemicontinuous_uncenteredMaximalFunction`,
   `TauCeti.measurable_uncenteredMaximalFunction`: the superlevel sets of `M_u f` are open, so it is
   Borel measurable.
-* `TauCeti.mul_measure_lt_uncenteredMaximalFunction_le_lintegral`: the Vitali covering reduction
-  of a bound `s ν({M_u f > t}) ≤ ∫ g dμ`, for a measure `ν` whose null open balls are `μ`-null,
-  to an estimate on each ball on which the average of `‖f‖ₑ` exceeds `t`.
 * `TauCeti.maximalFunction_le_uncenteredMaximalFunction`: `M f ≤ M_u f`.
 * `TauCeti.uncenteredMaximalFunction_le_eLpNormEssSup`: the pointwise bound `M_u f ≤ ‖f‖_∞`.
 * `TauCeti.eLpNorm_top_uncenteredMaximalFunction_le`: `‖M_u f‖_∞ ≤ ‖f‖_∞` for every measure
@@ -62,7 +57,9 @@ the value `1 / x`.
   `|M_u f - M_u g| ≤ M_u (f - g)` where `M_u f` and `M_u (f - g)` are finite.
 * `TauCeti.uncenteredMaximalFunction_const_smul`: homogeneity, `M_u (c • f) = ‖c‖ₑ M_u f` for
   a scalar `c` of finite enorm.
-* `TauCeti.uncenteredMaximalFunction_tsum_le`: countable subadditivity,
+* `TauCeti.uncenteredMaximalFunction_tsum_rpow_rpow_inv_le`: countable subadditivity of
+  `f ↦ (M_u (f ^ p)) ^ (1 / p)` for `1 ≤ p` and a.e. measurable functions with values in `ℝ≥0∞`.
+* `TauCeti.uncenteredMaximalFunction_tsum_le`: the case `p = 1`,
   `M_u (∑ᵢ fᵢ) ≤ ∑ᵢ M_u fᵢ` for a.e. measurable functions `fᵢ` with values in `ℝ≥0∞`.
 * `TauCeti.lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero`: if `M_u f` vanishes at
   one point, then `‖f‖ₑ` has integral zero, provided the balls about that point have finite
@@ -185,34 +182,6 @@ theorem measurable_uncenteredMaximalFunction [OpensMeasurableSpace X] (μ : Meas
     (f : X → F) : Measurable (uncenteredMaximalFunction μ f) :=
   (lowerSemicontinuous_uncenteredMaximalFunction μ f).measurable
 
-/-- **Covering reduction for the superlevel sets of the uncentred maximal function.** Let `ν` be a
-measure such that every `ν`-null open ball is `μ`-null, and let `τ > 3`. If every ball `B(y, r)`
-with `0 < r` on which the
-`μ`-average of `‖f‖ₑ` exceeds `t` satisfies `s * ν (B(y, τ * r)) ≤ ∫⁻ z in B(y, r), g z ∂μ`,
-then `s * ν {M_u f > t} ≤ ∫⁻ z, g z ∂μ`. The superlevel set is the union of these balls, so this
-is the Vitali covering estimate `TauCeti.mul_measure_biUnion_ball_le_lintegral`; it reduces
-unweighted (`ν = μ`) and weighted (`ν = μ.withDensity w`) weak-type bounds for `M_u` to
-estimates on single balls. -/
-theorem mul_measure_lt_uncenteredMaximalFunction_le_lintegral [OpensMeasurableSpace X]
-    {ν : Measure X} {τ : ℝ} (hτ : 3 < τ) (hμν : ∀ y r, ν (ball y r) = 0 → μ (ball y r) = 0)
-    (f : X → F) {s : ℝ≥0∞} {g : X → ℝ≥0∞}
-    (hball : ∀ y r, 0 < r → t < ⨍⁻ z in ball y r, ‖f z‖ₑ ∂μ →
-      s * ν (ball y (τ * r)) ≤ ∫⁻ z in ball y r, g z ∂μ) :
-    s * ν {x | t < uncenteredMaximalFunction μ f x} ≤ ∫⁻ z, g z ∂μ := by
-  let I : Set (X × ℝ) := {p | t < ⨍⁻ z in ball p.1 p.2, ‖f z‖ₑ ∂μ}
-  have hU : {x | t < uncenteredMaximalFunction μ f x} = ⋃ p ∈ I, ball p.1 p.2 := by
-    ext x
-    simp only [mem_ofPred_eq, mem_iUnion, exists_prop, Prod.exists,
-      lt_uncenteredMaximalFunction_iff, I]
-    exact ⟨fun ⟨y, r, hx, ht⟩ ↦ ⟨y, r, ht, hx⟩, fun ⟨y, r, ht, hx⟩ ↦ ⟨y, r, hx, ht⟩⟩
-  have hr (p : X × ℝ) (hp : p ∈ I) : 0 < p.2 :=
-    nonempty_ball.1 (nonempty_of_measure_ne_zero (measure_pos_of_lt_setLAverage hp).ne')
-  rw [hU]
-  refine mul_measure_biUnion_ball_le_lintegral (I := I) (c := Prod.fst) (r := Prod.snd) hτ
-    (fun p hp ↦ hball p.1 p.2 (hr p hp) hp) fun p hp ↦ pos_iff_ne_zero.2 fun h0 ↦ ?_
-  exact (measure_pos_of_lt_setLAverage hp).ne' <| measure_mono_null
-    (ball_subset_ball (by nlinarith [hr p hp])) (hμν p.1 (τ * p.2) h0)
-
 /-- The centred maximal function is at most the uncentred one. -/
 theorem maximalFunction_le_uncenteredMaximalFunction (μ : Measure X) (f : X → F) (x : X) :
     maximalFunction μ f x ≤ uncenteredMaximalFunction μ f x :=
@@ -314,19 +283,30 @@ theorem uncenteredMaximalFunction_const_smul {𝕜 : Type*} [ENorm 𝕜] [SMul �
   exact iSup_congr fun y ↦ iSup_congr fun r ↦ iSup_congr fun _ ↦
     laverage_const_mul hc _
 
+/-- **Minkowski's inequality for the uncentred maximal function**: for `1 ≤ p` the operator
+`f ↦ (M_u (f ^ p)) ^ (1 / p)` is countably subadditive on a.e. measurable functions with values in
+`ℝ≥0∞`. -/
+theorem uncenteredMaximalFunction_tsum_rpow_rpow_inv_le {ι : Type*} [Countable ι]
+    {f : ι → X → ℝ≥0∞} (hf : ∀ i, AEMeasurable (f i) μ) {p : ℝ} (hp : 1 ≤ p) (x : X) :
+    uncenteredMaximalFunction μ (fun y ↦ (∑' i, f i y) ^ p) x ^ p⁻¹ ≤
+      ∑' i, uncenteredMaximalFunction μ (fun y ↦ f i y ^ p) x ^ p⁻¹ := by
+  have hp0 : 0 < p := zero_lt_one.trans_le hp
+  rw [ENNReal.rpow_inv_le_iff hp0]
+  refine uncenteredMaximalFunction_le fun y r hx ↦ ?_
+  simp only [eNorm_eq_self]
+  rw [← ENNReal.rpow_inv_le_iff hp0]
+  refine (laverage_tsum_rpow_rpow_inv_le (fun i ↦ (hf i).restrict) hp).trans
+    (tsum_le_tsum fun i ↦ ENNReal.rpow_le_rpow ?_ (inv_nonneg.2 hp0.le))
+  simpa only [eNorm_eq_self] using
+    setLAverage_le_uncenteredMaximalFunction μ (fun z ↦ f i z ^ p) hx
+
 /-- **Countable subadditivity of the uncentred maximal function**: `M_u (∑ᵢ fᵢ) ≤ ∑ᵢ M_u fᵢ` for a
 countable family of a.e. measurable functions with values in `ℝ≥0∞`. -/
 theorem uncenteredMaximalFunction_tsum_le {ι : Type*} [Countable ι] {f : ι → X → ℝ≥0∞}
     (hf : ∀ i, AEMeasurable (f i) μ) (x : X) :
     uncenteredMaximalFunction μ (fun y ↦ ∑' i, f i y) x ≤
       ∑' i, uncenteredMaximalFunction μ (f i) x := by
-  refine uncenteredMaximalFunction_le fun y r hx ↦ ?_
-  simp only [eNorm_eq_self]
-  rw [setLAverage_eq, lintegral_tsum fun i ↦ (hf i).restrict, ENNReal.div_eq_inv_mul,
-    ← ENNReal.tsum_mul_left]
-  exact tsum_le_tsum fun i ↦ by
-    simpa only [setLAverage_eq, ENNReal.div_eq_inv_mul, eNorm_eq_self] using
-      setLAverage_le_uncenteredMaximalFunction μ (f i) hx
+  simpa using uncenteredMaximalFunction_tsum_rpow_rpow_inv_le hf le_rfl x
 
 /-- At a point where `M_u f` and `M_u (f - g)` are finite, the real values of `M_u f` and `M_u g`
 differ by at most the real value of `M_u (f - g)`. -/

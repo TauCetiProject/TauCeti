@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Average
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Average
 
 /-!
@@ -18,7 +19,9 @@ is `(⨍⁻ x, u x ^ p ∂μ) ^ p⁻¹`. For every exponent it is monotone in `u
 (`TauCeti.laverage_rpow_rpow_inv_le_of_exponent_le`): this is Jensen's inequality
 `TauCeti.rpow_laverage_le_laverage_rpow` for the convex power `t ↦ t ^ (r / p)` applied to `u ^ p`.
 No measurability of `u` and no finiteness of the measure is needed; when the measure is zero or
-infinite, every average vanishes and both sides are zero.
+infinite, every average vanishes and both sides are zero. For `p ≥ 1` it is countably subadditive on
+almost everywhere measurable functions (`TauCeti.laverage_tsum_rpow_rpow_inv_le`): this is
+Minkowski's inequality for the normalized measure.
 
 Comparing normalized moments of different orders in this way is how bounds on mean oscillations
 at one exponent pass to smaller exponents.
@@ -60,5 +63,21 @@ theorem laverage_rpow_rpow_inv_le_of_exponent_le {u : X → ℝ≥0∞} {p r : �
         congr 1
         field_simp
     _ ≤ (⨍⁻ x, u x ^ r ∂μ) ^ r⁻¹ := ENNReal.rpow_le_rpow hJ (inv_nonneg.2 hr.le)
+
+/-- **Minkowski's inequality for power means.** For `1 ≤ p`, the `p`-th power mean of the sum of a
+countable family of almost everywhere measurable functions with values in `[0, ∞]` is at most the
+sum of their `p`-th power means. -/
+theorem laverage_tsum_rpow_rpow_inv_le {ι : Type*} [Countable ι] {f : ι → X → ℝ≥0∞}
+    (hf : ∀ i, AEMeasurable (f i) μ) {p : ℝ} (hp : 1 ≤ p) :
+    (⨍⁻ x, (∑' i, f i x) ^ p ∂μ) ^ p⁻¹ ≤ ∑' i, (⨍⁻ x, f i x ^ p ∂μ) ^ p⁻¹ := by
+  have hp0 : 0 < p := zero_lt_one.trans_le hp
+  have h {u : X → ℝ≥0∞} (hu : AEMeasurable u μ) :
+      (⨍⁻ x, u x ^ p ∂μ) ^ p⁻¹ = eLpNorm u (.ofReal p) ((μ Set.univ)⁻¹ • μ) := by
+    simpa only [eNorm_eq_self, ENNReal.toReal_ofReal hp0.le] using
+      laverage_rpow_enorm_rpow_inv_eq_eLpNorm_smul_measure (ENNReal.ofReal_pos.2 hp0).ne'
+        ENNReal.ofReal_ne_top hu.aestronglyMeasurable
+  rw [h (.tsum hf)]
+  simp_rw [h (hf _)]
+  exact eLpNorm_tsum_le (fun i ↦ (hf i).smul_measure _) (ENNReal.one_le_ofReal.2 hp)
 
 end TauCeti
