@@ -55,6 +55,8 @@ results assume `[I.Boundaryless] [IsManifold I 1 X]`; a Riemann surface is the c
 * `TauCeti.RiemannSurface.LocalFactorSpace.sectionGraphData`: the section-graph data of local
   factors, with `sectionGraphData_isSection`, `sectionGraphData_proj`, `sectionGraphData_value` and
   `sectionGraphData_graph` characterizing its fields.
+* `TauCeti.RiemannSurface.LocalFactorSpace.topology_eq`: the topology of the space is the graph
+  topology of `sectionGraphData`.
 * `TauCeti.RiemannSurface.LocalFactorSpace.isOpen_range_graph`,
   `TauCeti.RiemannSurface.LocalFactorSpace.mem_range_graph_iff` and
   `TauCeti.RiemannSurface.LocalFactorSpace.mk_proj_value`: the graph API of the space.
@@ -321,10 +323,16 @@ theorem sectionGraphData_graph (ρ : X → ℝ) {f : X → ℂ} {V : Set X}
 
 end LocalFactorSpace
 
-/-- The topology on `LocalFactorSpace I ρ` is the graph topology of `sectionGraphData I ρ`. -/
+/-- The graph topology on `LocalFactorSpace I ρ`. -/
 instance instTopologicalSpaceLocalFactorSpace (I : ModelWithCorners ℂ E H) (ρ : X → ℝ) :
     TopologicalSpace (LocalFactorSpace I ρ) :=
   (LocalFactorSpace.sectionGraphData I ρ).topology
+
+/-- The topology on `LocalFactorSpace I ρ` is the graph topology of `sectionGraphData I ρ`. -/
+theorem LocalFactorSpace.topology_eq {ρ : X → ℝ} :
+    (instTopologicalSpaceLocalFactorSpace I ρ : TopologicalSpace (LocalFactorSpace I ρ)) =
+      (LocalFactorSpace.sectionGraphData I ρ).topology :=
+  (rfl)
 
 /-- The circle acts freely on the values of a local factor of a positive modulus. -/
 private theorem localFactorCover_free (hρ : ∀ x, 0 < ρ x) {f : X → ℂ} {V : Set X}
@@ -382,7 +390,7 @@ theorem isOpen_range_graph {f : X → ℂ} {V : Set X} (hf : IsHolomorphicFactor
   have hfD : (sectionGraphData I ρ).IsSection f V := by rwa [sectionGraphData_isSection]
   have h := (sectionGraphData I ρ).isOpen_range_graph hfD
   rw [sectionGraphData_graph (I := I) ρ hfD] at h
-  exact h
+  rwa [← topology_eq] at h
 
 /-- The graph of a local factor of a **positive** modulus is continuous. -/
 theorem continuous_graph [I.Boundaryless] [IsManifold I 1 X] {f : X → ℂ} {V : Set X}
@@ -393,7 +401,7 @@ theorem continuous_graph [I.Boundaryless] [IsManifold I 1 X] {f : X → ℂ} {V 
     rw [sectionGraphData_isSection] at hg
     exact hf.eventuallyEq_of_eq (hρ x hxV) hg hxV hxW hfg)
   rw [sectionGraphData_graph (I := I) ρ hfD] at hcont
-  exact hcont
+  rwa [← topology_eq] at hcont
 
 /-- A map into `LocalFactorSpace I ρ` whose projection is continuous at a parameter and whose value
 agrees near it with a local factor at a point where the modulus is positive is continuous there. -/
@@ -416,7 +424,7 @@ theorem continuousAt_of_eventually_value_eq [I.Boundaryless] [IsManifold I 1 X] 
       have hfg' : f (proj (Γ t)) = g (proj (Γ t)) := by
         simpa only [sectionGraphData_proj] using hfg
       simpa only [sectionGraphData_proj] using hf.eventuallyEq_of_eq hρ hg ht hxW' hfg') hval'
-  exact hcont
+  rwa [← topology_eq] at hcont
 
 /-- **Runs along a unit multiple of a local factor.** A map `Γ` into `LocalFactorSpace I ρ` which
 is continuous at `t` runs, near `t`, along the graph of a unit multiple of any local factor `f`
@@ -436,8 +444,10 @@ theorem exists_circle_eventually_value_eq {Y : Type*} [TopologicalSpace Y]
     simpa only [sectionGraphData_proj, sectionGraphData_value] using hc
   have ht' : (sectionGraphData I ρ).proj (Γ t) ∈ V := by
     simpa only [sectionGraphData_proj] using ht
+  have hΓ' : @ContinuousAt Y (LocalFactorSpace I ρ) _ (sectionGraphData I ρ).topology Γ t := by
+    rwa [topology_eq] at hΓ
   have henv := (sectionGraphData I ρ).eventually_value_eq_of_continuousAt (Γ := Γ) (t := t)
-    hΓ hf'D ht' hval_t
+    hΓ' hf'D ht' hval_t
   filter_upwards [henv] with s hs
   simpa only [sectionGraphData_proj, sectionGraphData_value] using hs
 
@@ -454,6 +464,7 @@ theorem continuous_value_of_forall_exists_isHolomorphicFactorOn
       have htrans := exists_value_eq_smul_of_proj_mem hf x.property he'
       simpa only [sectionGraphData_value] using htrans)
     (by simpa only [sectionGraphData_isSection] using hloc)
+  rw [topology_eq]
   simpa only [sectionGraphData_value] using h
 
 /-- **The covering space of local factors.** Let `ρ` be a positive modulus on a complex manifold
@@ -481,6 +492,7 @@ theorem isCoveringMap_proj_of_forall_exists_isHolomorphicFactorOn [I.Boundaryles
       have htrans := exists_value_eq_smul_of_proj_mem hf x.property he'
       simpa only [sectionGraphData_value] using htrans)
     (by simpa only [sectionGraphData_isSection] using hloc)
+  rw [topology_eq]
   simpa only [sectionGraphData_proj] using hcov
 
 end LocalFactorSpace
