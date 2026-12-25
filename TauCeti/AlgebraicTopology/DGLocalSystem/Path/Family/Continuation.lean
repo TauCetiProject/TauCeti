@@ -35,10 +35,16 @@ complexes with pulled-back coefficients.
 * `TauCeti.BimoduleContinuationCocycle.comp_continuationHom_eq_of_forall_ν_eq`: the continuation map
   of a cocycle whose entries are push-forwards, through any maps which are the identity of the
   underlying families.
-* `TauCeti.BimoduleContinuationCocycle.restrictScalarsObjIso_hom_comp_continuationHom_mapPathChain`:
-  the continuation map of the push-forward.
+* `twistedCochainComplexRestrictScalarsObjIso_hom_comp_continuationHom_mapPathChain`, in the
+  namespace `TauCeti.BimoduleContinuationCocycle`: the continuation map of the push-forward.
 * `TauCeti.BimoduleContinuationCocycle.cubicalChainModuleAugmentation_mapPathChain_ν`: its entries
   have the augmentations of the entries of the original cocycle.
+
+## References
+
+* J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
+  coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, §5.3, Chapter 6 and §7.1, for
+  continuation cocycles, their pullback and the change of basepoint.
 -/
 
 public section
@@ -75,9 +81,9 @@ def mapPathChain (β : BimoduleContinuationCocycle mP mQ (pathChainBimodule B' a
     (β.ν x y)
   mem_graded x y := cubicalChainModuleLinearMap_mem _ (β.mem_graded x y)
   continuation x y := by
-    refine (cubicalChainModuleDifferential_linearMap (MoorePathBetween.map f) (β.ν x y)).trans ?_
-    refine (congrArg _ (β.continuation x y)).trans ?_
-    rw [map_add, map_sum, map_sum]
+    have h := β.continuation x y
+    rw [pathChainBimodule_differential] at h ⊢
+    rw [cubicalChainModuleDifferential_linearMap, h, map_add, map_sum, map_sum]
     refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun z _ ↦ ?_) (Finset.sum_congr rfl fun z _ ↦ ?_)
     · rw [TwistingCocycle.map_m]
       exact cubicalChainModuleLinearMap_moorePathBetweenMap_smul f _ _
@@ -180,7 +186,7 @@ through the identifications `TwistingCocycle.twistedCochainComplexRestrictScalar
 continuation map of the cocycle with pulled-back coefficients, followed by the comparison
 `f^* M ⊗ C_*(P_{a→b} B') → f^* (M ⊗ C_*(P_{f a→f b} B))` of the coefficients. -/
 @[reassoc]
-theorem restrictScalarsObjIso_hom_comp_continuationHom_mapPathChain
+theorem twistedCochainComplexRestrictScalarsObjIso_hom_comp_continuationHom_mapPathChain
     (β : BimoduleContinuationCocycle mP mQ (pathChainBimodule B' a b R)) (f : C(B', B))
     (M : DGLocalSystem.{max (max u w) v} B (f a) R) :
     (mP.twistedCochainComplexRestrictScalarsObjIso (loopChainMap R f rfl) M).hom ≫
@@ -195,10 +201,10 @@ theorem restrictScalarsObjIso_hom_comp_continuationHom_mapPathChain
     (mP.twistedCochainComplexXEquiv_twistedCochainComplexRestrictScalarsObjIso_hom_f _ M)
     (mQ.twistedCochainComplexXEquiv_twistedCochainComplexRestrictScalarsObjIso_hom_f _ _)
 
-/-- The form of `restrictScalarsObjIso_hom_comp_continuationHom_mapPathChain` for the inverse
-identifications. -/
+/-- The form of `twistedCochainComplexRestrictScalarsObjIso_hom_comp_continuationHom_mapPathChain`
+for the inverse identifications. -/
 @[reassoc]
-theorem continuationHom_mapPathChain_comp_restrictScalarsObjIso_inv
+theorem continuationHom_mapPathChain_comp_twistedCochainComplexRestrictScalarsObjIso_inv
     (β : BimoduleContinuationCocycle mP mQ (pathChainBimodule B' a b R)) (f : C(B', B))
     (M : DGLocalSystem.{max (max u w) v} B (f a) R) :
     continuationHom.{w, max u w, max u w, v, max u w, uP} M (β.mapPathChain f) ≫
@@ -210,7 +216,7 @@ theorem continuationHom_mapPathChain_comp_restrictScalarsObjIso_inv
           ((DGLocalSystem.pullback R f rfl).obj M) β ≫
         mQ.twistedCochainComplexMap _ _ (DGLocalSystem.changeBasepointPullbackHom f M) := by
   rw [Iso.comp_inv_eq, Category.assoc, Category.assoc, Iso.eq_inv_comp]
-  exact restrictScalarsObjIso_hom_comp_continuationHom_mapPathChain β f M
+  exact twistedCochainComplexRestrictScalarsObjIso_hom_comp_continuationHom_mapPathChain β f M
 
 end BimoduleContinuationCocycle
 

@@ -90,6 +90,8 @@ homotopic transposed continuation maps
 
 * `TauCeti.TwistingCocycle.transpose`: the transpose `mᵀ` over the graded opposite, on the
   reversed grading.
+* `TauCeti.TwistingCocycle.IsTranspose`: a twisting cocycle is the transpose of another one, read
+  through a map of the algebras into another algebra, such as a reversal of loops.
 * `TauCeti.ContinuationCocycle.transpose`: the transpose `νᵀ : mQᵀ → mPᵀ` of a continuation
   cocycle `ν : mP → mQ`.
 * `TauCeti.ParametrizedCocycle.transpose`: the transpose of a parametrized cocycle, between the
@@ -254,6 +256,39 @@ theorem twistedDifferential_transpose_single_apply [DecidableEq P]
 end LeftModule
 
 end TwistingCocycle
+
+/-! ### Transposes read through a map of the algebras -/
+
+section IsTranspose
+
+open InternalGrading
+
+variable {R : Type uR} [CommRing R]
+  {A : Type uA} [Ring A] [Algebra R A] {𝒜 : ℤ → Submodule R A} {dA : A →ₗ[R] A}
+  {A' : Type uB} [Ring A'] [Algebra R A'] {𝒜' : ℤ → Submodule R A'} {dA' : A' →ₗ[R] A'}
+  {P : Type uP} [Fintype P] {ind ind' : P → ℤ}
+
+/-- A twisting cocycle `m'` over `𝒜'` **is the transpose** of the twisting cocycle `m` over `𝒜`,
+read through the map `r : A → A'`: it is graded by minus the grading of `m`, and its entry from `y`
+to `x` is `-(-1) ^ ((ind x - ind y) choose 2) • r (m x y)`. -/
+structure TwistingCocycle.IsTranspose (r : A → A') (m : TwistingCocycle 𝒜 dA P ind)
+    (m' : TwistingCocycle 𝒜' dA' P ind') : Prop where
+  /-- The transpose is graded by minus the grading. -/
+  ind_eq : ∀ x, ind' x = -ind x
+  /-- The entries of the transpose. -/
+  m_eq : ∀ x y, m'.m y x = -((quadraticExponent (ind x - ind y)).negOnePow • r (m.m x y))
+
+/-- **Being a transpose is symmetric**: if `m'` is the transpose of `m` through `r`, then `m` is the
+transpose of `m'` through every linear left inverse of `r`. -/
+theorem TwistingCocycle.IsTranspose.symm {r : A → A'} {m : TwistingCocycle 𝒜 dA P ind}
+    {m' : TwistingCocycle 𝒜' dA' P ind'} (h : m.IsTranspose r m') {r' : A' →ₗ[R] A}
+    (hr : Function.LeftInverse r' r) : m'.IsTranspose r' m where
+  ind_eq x := by rw [h.ind_eq, neg_neg]
+  m_eq y x := by
+    rw [h.m_eq, map_neg, map_zsmul_unit, hr, h.ind_eq, h.ind_eq, neg_sub_neg, smul_neg, neg_neg,
+      smul_smul, Int.units_mul_self, one_smul]
+
+end IsTranspose
 
 /-! ### Transposing continuation and parametrized cocycles -/
 

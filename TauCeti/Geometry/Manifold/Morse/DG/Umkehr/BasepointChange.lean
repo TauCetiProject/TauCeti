@@ -14,6 +14,7 @@ import TauCeti.Algebra.Homology.HomologicalComplex.HomologyMapComp
 import TauCeti.Algebra.Homology.HomotopyCategory.ShiftedConjugate
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.BasepointChange.Augmentation
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Family.Continuation
+import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Reversal
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Pairing.Augmentation
 import TauCeti.Geometry.Manifold.Morse.DG.Cochain.Augmentation
 
@@ -78,6 +79,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapters 6, 7, 9 and 10.
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
   Applications to cotangent bundles*, arXiv:2404.07953, §2.4.
+* E. H. Brown, *Twisted tensor products, I*, Ann. of Math. (2) 69 (1959), 223–246, for the
+  twisting cocycles of a Brown model.
 -/
 
 public section
@@ -168,10 +171,10 @@ private theorem nonempty_bimoduleParametrizedCocycle_morseDirectCochainCocycle {
         (hX₀.barraudCorneaCocycle hf₀ hdense₀ (comp_apply_criticalPoints_eq hθ₀' g rfl) hc₀
           S₀) := by
     rw [map_loopChainMap_barraudCorneaCochainCocycle]
-    exact hX₀.isTranspose_barraudCorneaCochainCocycle hf₀ hdense₀ hc₀ _ S₀
+    exact hX₀.isTranspose_barraudCorneaCochainCocycle hf₀ hdense₀ _ hc₀ S₀
   refine BimoduleContinuationCocycle.nonempty_bimoduleParametrizedCocycle_of_transpose
     isReversal_pathChainReversal
-    (hX₁.isTranspose_barraudCorneaCochainCocycle hf₁ hdense₁ hc₁ hθ S₁) hQ
+    (hX₁.isTranspose_barraudCorneaCochainCocycle hf₁ hdense₁ hθ hc₁ S₁) hQ
     isReversal_pathChainReversal loopChainReversalLinearMap_loopChainReversalLinearMap
     loopChainReversalLinearMap_loopChainReversalLinearMap pathChainReversal_pathChainReversal
     (𝓜.nonempty_bimoduleParametrizedCocycle_of_forall_augmentation_eq h𝓜 _ _ fun x y _ _ ↦ ?_)
@@ -233,8 +236,9 @@ theorem nonempty_homotopy_dgMorseCochainComplexBasepointHom_comp_dgMorseCochainP
   -- complexes these unfold to, so they are matched in term mode.
   exact ⟨((Homotopy.ofEq (Category.assoc _ _ _).symm).trans (h.symm.compRight _)).trans
     (Homotopy.ofEq ((Category.assoc _ _ _).trans ((whisker_eq _
-      (BimoduleContinuationCocycle.continuationHom_mapPathChain_comp_restrictScalarsObjIso_inv
-        (hX₀.barraudCorneaCochainBasepointCocycle hf₀ hdense₀ hc₀ hθ₀ hθ₀' K₀ T₀) g 𝓕)).trans
+      ((hX₀.barraudCorneaCochainBasepointCocycle hf₀ hdense₀ hc₀ hθ₀ hθ₀' K₀
+        T₀).continuationHom_mapPathChain_comp_twistedCochainComplexRestrictScalarsObjIso_inv
+          g 𝓕)).trans
           (Category.assoc _ _ _).symm)))⟩
 
 /-- **The cochain pullback is natural in the basepoint, in cohomology**: the form of

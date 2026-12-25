@@ -49,6 +49,8 @@ reversal. The antipode keeps the sum of the coefficients, so reversal preserves 
 * `TauCeti.loopChainReversal B b R`: the morphism of DG algebras
   `C_*(Ω_b B; R) → C_*(Ω_b B; R)ᵒᵖ` induced by the reversal of loops.
 * `TauCeti.loopChainOpReversal B b R`: the inverse morphism `C_*(Ω_b B; R)ᵒᵖ → C_*(Ω_b B; R)`.
+* `TauCeti.loopChainReversalLinearMap B b R`: the reversal of loops as a linear endomorphism of
+  `C_*(Ω_b B; R)`.
 
 ## Main results
 
@@ -56,6 +58,10 @@ reversal. The antipode keeps the sum of the coefficients, so reversal preserves 
 * `TauCeti.loopChainReversal_cubicalChainPoint`: it sends `[γ]` to `op [γ.symm]`.
 * `TauCeti.unop_loopChainReversal_unop_loopChainReversal`: it is an involution.
 * `TauCeti.loopChainReversal_loopChainMap`: it is natural in based maps.
+* `TauCeti.loopChainReversalLinearMap_apply`,
+  `TauCeti.loopChainReversalLinearMap_loopChainReversalLinearMap`,
+  `TauCeti.loopChainAugmentation_loopChainReversalLinearMap`: the linear reversal of loops is the
+  reversal read out of the graded opposite, it is an involution, and it preserves the augmentation.
 * `TauCeti.loopChainOpReversal_loopChainReversal`, `TauCeti.loopChainReversal_loopChainOpReversal`:
   the two morphisms are mutually inverse.
 * `TauCeti.loopChainToGroupAlgebra_unop_loopChainReversal`: in the group ring, reversal is the
@@ -167,6 +173,62 @@ theorem loopChainReversal_loopChainMap {B' : Type*} [TopologicalSpace B'] {b' : 
           (cubicalChainInternalGrading (MooreLoopSpace B b) R) (loopChainReversal B b R a))) := by
   rw [loopChainMap_def, loopChainReversal, loopChainReversal]
   exact cubicalChainReverseDGAlgHom_cubicalChainDGAlgHom (ContinuousMap.ext fun γ ↦ by simp) a
+
+variable (B b R) in
+/-- **The reversal of loops as a linear endomorphism** of `C_*(Ω_b B; R)`: the morphism
+`TauCeti.loopChainReversal` read out of the graded opposite. -/
+def loopChainReversalLinearMap : loopChainAlgebra B b R →ₗ[R] loopChainAlgebra B b R :=
+  cubicalChainSumMap R MooreLoopSpace.symmHom.unopContinuousMap ∘ₗ
+    cubicalChainSumReverse (MooreLoopSpace B b) R
+
+/-- The linear reversal of loops on a chain of dimension `n`: the signed reversal of the
+coordinates, followed by the push-forward along the reversal of loops. -/
+@[simp]
+theorem loopChainReversalLinearMap_lof (n : ℕ)
+    (c : NormalizedCubicalChain (MooreLoopSpace B b) R n) :
+    loopChainReversalLinearMap B b R (cubicalChainLof (MooreLoopSpace B b) R n c) =
+      cubicalChainLof (MooreLoopSpace B b) R n
+        (map R MooreLoopSpace.symmHom.unopContinuousMap n
+          (reverse (MooreLoopSpace B b) R n c)) := by
+  rw [loopChainReversalLinearMap, LinearMap.comp_apply, cubicalChainSumReverse_lof,
+    cubicalChainSumMap_lof]
+
+/-- The linear reversal of loops is `TauCeti.loopChainReversal`, read out of the graded opposite. -/
+theorem loopChainReversalLinearMap_apply (x : loopChainAlgebra B b R) :
+    loopChainReversalLinearMap B b R x =
+      GradedOpposite.unop (cubicalChainInternalGrading (MooreLoopSpace B b) R)
+        (loopChainReversal B b R x) := by
+  rw [loopChainReversal, unop_cubicalChainReverseDGAlgHom, loopChainReversalLinearMap,
+    LinearMap.comp_apply]
+
+/-- The linear reversal of loops is an involution. -/
+@[simp]
+theorem loopChainReversalLinearMap_loopChainReversalLinearMap (x : loopChainAlgebra B b R) :
+    loopChainReversalLinearMap B b R (loopChainReversalLinearMap B b R x) = x := by
+  rw [loopChainReversalLinearMap_apply, loopChainReversalLinearMap_apply,
+    unop_loopChainReversal_unop_loopChainReversal]
+
+/-- The linear reversal of loops preserves degrees. -/
+theorem loopChainReversalLinearMap_mem {p : ℤ} {x : loopChainAlgebra B b R}
+    (hx : x ∈ cubicalChainGrading (MooreLoopSpace B b) R p) :
+    loopChainReversalLinearMap B b R x ∈ cubicalChainGrading (MooreLoopSpace B b) R p :=
+  cubicalChainSumMap_mem _ (cubicalChainSumReverse_mem hx)
+
+/-- **The linear reversal of loops preserves the augmentation.** -/
+@[simp]
+theorem loopChainAugmentation_loopChainReversalLinearMap (x : loopChainAlgebra B b R) :
+    loopChainAugmentation B b R (loopChainReversalLinearMap B b R x) =
+      loopChainAugmentation B b R x := by
+  induction x using DirectSum.induction_on with
+  | zero => simp
+  | of n c =>
+    rw [← DirectSum.lof_eq_of R, loopChainReversalLinearMap_lof]
+    cases n with
+    | zero =>
+      rw [loopChainAugmentation_lof_zero, loopChainAugmentation_lof_zero, reverse_zero,
+        LinearMap.id_apply, ← LinearMap.comp_apply, augment_map]
+    | succ k => rw [loopChainAugmentation_lof_succ, loopChainAugmentation_lof_succ]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-! ### Reversal in degree zero -/
 

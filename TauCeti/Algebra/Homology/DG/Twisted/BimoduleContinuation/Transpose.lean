@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.BimoduleContinuation.Homotopy
+public import TauCeti.Algebra.Homology.DG.Twisted.Transpose
 
 /-!
 # Transposes of continuation cocycles through a bimodule
@@ -32,14 +33,15 @@ parametrized cocycle as soon as their transposes are.
 
 ## Main definitions
 
-* `TauCeti.TwistingCocycle.IsTranspose`: a twisting cocycle is the transpose of another one, read
-  through a map of the algebras.
 * `TauCeti.DGBimoduleCat.IsReversal`: a linear map of DG bimodules exchanging the two actions.
 * `TauCeti.BimoduleContinuationCocycle.transpose`, `TauCeti.BimoduleParametrizedCocycle.transpose`:
   the transposes.
 
 ## Main results
 
+* `TauCeti.BimoduleContinuationCocycle.transpose_transpose`,
+  `TauCeti.BimoduleParametrizedCocycle.transpose_transpose_h`: transposing twice returns the
+  original cocycle.
 * `TauCeti.BimoduleContinuationCocycle.nonempty_bimoduleParametrizedCocycle_of_transpose`: a
   parametrized cocycle between the transposes gives one between the cocycles.
 
@@ -68,27 +70,6 @@ variable {R : Type uR} [CommRing R]
   {dB' : B' →ₗ[R] B'}
   {P : Type uP} [Fintype P] {ind ind' : P → ℤ} {Q : Type uP} [Fintype Q] {indQ indQ' : Q → ℤ}
 
-/-- A twisting cocycle `m'` over `𝒜'` **is the transpose** of the twisting cocycle `m` over `𝒜`,
-read through the map `r : A → A'`: it is graded by minus the grading of `m`, and its entry from `y`
-to `x` is `-(-1) ^ ((ind x - ind y) choose 2) • r (m x y)`. -/
-structure TwistingCocycle.IsTranspose (r : A → A') (m : TwistingCocycle 𝒜 dA P ind)
-    (m' : TwistingCocycle 𝒜' dA' P ind') : Prop where
-  /-- The transpose is graded by minus the grading. -/
-  ind_eq : ∀ x, ind' x = -ind x
-  /-- The entries of the transpose. -/
-  m_eq : ∀ x y, m'.m y x = -((quadraticExponent (ind x - ind y)).negOnePow • r (m.m x y))
-
-omit [GradedAlgebra 𝒜] [GradedAlgebra 𝒜'] in
-/-- **Being a transpose is symmetric**: if `m'` is the transpose of `m` through `r`, then `m` is the
-transpose of `m'` through every linear left inverse of `r`. -/
-theorem TwistingCocycle.IsTranspose.symm {r : A → A'} {m : TwistingCocycle 𝒜 dA P ind}
-    {m' : TwistingCocycle 𝒜' dA' P ind'} (h : m.IsTranspose r m') {r' : A' →ₗ[R] A}
-    (hr : Function.LeftInverse r' r) : m'.IsTranspose r' m where
-  ind_eq x := by rw [h.ind_eq, neg_neg]
-  m_eq y x := by
-    rw [h.m_eq, map_neg, map_zsmul_unit, hr, h.ind_eq, h.ind_eq, neg_sub_neg, smul_neg, neg_neg,
-      smul_smul, Int.units_mul_self, one_smul]
-
 variable {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra ℬ dB} {hA' : IsDGAlgebra 𝒜' dA'}
   {hB' : IsDGAlgebra ℬ' dB'}
 
@@ -109,21 +90,51 @@ structure DGBimoduleCat.IsReversal {N : DGBimoduleCat.{uR, uA, uB, uN} hA hB}
   map_op_smul_of_mem : ∀ {p q : ℤ} {b : B} {n : N}, b ∈ ℬ p → n ∈ N.grading q →
     ρ (op b • n) = (p * q).negOnePow • (rB b • ρ n)
 
-/-- The transpose sign of `a + b` is the product of those of `a` and `b`, up to the Koszul sign
-`(-1) ^ (a * b)`, which is absorbed when it is compared with other signs. -/
-private theorem quadraticExponent_sign {a b e e' : ℤ} (h : Even (a * b + e - e')) :
-    (quadraticExponent (a + b)).negOnePow * e.negOnePow =
-      e'.negOnePow * ((quadraticExponent a).negOnePow * (quadraticExponent b).negOnePow) := by
-  rw [quadraticExponent_add]
-  simp only [← Int.negOnePow_add, Int.negOnePow_eq_iff]
-  convert h using 1
-  ring
-
 variable {N : DGBimoduleCat.{uR, uA, uB, uN} hA hB} {N' : DGBimoduleCat.{uR, uB', uA', uN'} hB' hA'}
   {rA : A → A'} {rB : B → B'} {ρ : N →ₗ[R] N'} (hρ : DGBimoduleCat.IsReversal rA rB ρ)
   {mP : TwistingCocycle 𝒜 dA P ind} {mQ : TwistingCocycle ℬ dB Q indQ}
   {mP' : TwistingCocycle 𝒜' dA' P ind'} {mQ' : TwistingCocycle ℬ' dB' Q indQ'}
   (hP : mP.IsTranspose rA mP') (hQ : mQ.IsTranspose rB mQ')
+
+/-! ### The transposed summands -/
+
+include hρ in
+/-- **A reversed right action, with the transpose sign.** For an entry `b` of degree `k - j + 1`
+and an element `n` of degree `j - i + c`, the transpose sign of `i - k` times `ρ (n • b)` is the
+transposed entry `-(-1) ^ ((j - k) choose 2) • rB b` acting on the left on
+`(-1) ^ ((i - j) choose 2) • ρ n`, up to the sign `(-1) ^ (i - j + c (j - k + 1) + 1)`. Since
+`(u + v choose 2) = (u choose 2) + (v choose 2) + u v`, the transpose signs absorb the Koszul sign
+of the reversal, up to the degree offset `c`. -/
+private theorem transposeSign_smul_map_op_smul {i j k c : ℤ} {b : B} {n : N}
+    (hb : b ∈ ℬ (k - j + 1)) (hn : n ∈ N.grading (j - i + c)) :
+    (quadraticExponent (i - k)).negOnePow • ρ (op b • n) =
+      (i - j + c * (j - k + 1) + 1).negOnePow •
+        (-((quadraticExponent (j - k)).negOnePow • rB b) •
+          (quadraticExponent (i - j)).negOnePow • ρ n) := by
+  rw [hρ.map_op_smul_of_mem hb hn, neg_smul, smul_assoc, smul_comm (rB b), smul_smul,
+    ← Units.neg_smul, smul_smul, smul_smul, show i - k = (i - j) + (j - k) by ring,
+    quadraticExponent_add]
+  congr 1
+  simp only [← Int.negOnePow_add, ← Int.negOnePow_succ, Int.negOnePow_eq_iff]
+  exact ⟨(i - j) * (j - k) - (i - j) - c * (j - k) - 1, by ring⟩
+
+include hρ in
+/-- **A reversed left action, with the transpose sign.** For an entry `a` of degree `j - i + 1` and
+an element `n` of degree `k - j + c`, the transpose sign of `i - k` times `ρ (a • n)` is the
+transposed entry `-(-1) ^ ((i - j) choose 2) • rA a` acting on the right on
+`(-1) ^ ((j - k) choose 2) • ρ n`, up to the sign `(-1) ^ (j - k + c (i - j + 1) + 1)`. -/
+private theorem transposeSign_smul_map_smul {i j k c : ℤ} {a : A} {n : N}
+    (ha : a ∈ 𝒜 (j - i + 1)) (hn : n ∈ N.grading (k - j + c)) :
+    (quadraticExponent (i - k)).negOnePow • ρ (a • n) =
+      (j - k + c * (i - j + 1) + 1).negOnePow •
+        (op (-((quadraticExponent (i - j)).negOnePow • rA a)) •
+          (quadraticExponent (j - k)).negOnePow • ρ n) := by
+  rw [hρ.map_smul_of_mem ha hn, op_neg, op_smul, neg_smul, smul_assoc, smul_comm (op (rA a)),
+    smul_smul, ← Units.neg_smul, smul_smul, smul_smul, show i - k = (i - j) + (j - k) by ring,
+    quadraticExponent_add]
+  congr 1
+  simp only [← Int.negOnePow_add, ← Int.negOnePow_succ, Int.negOnePow_eq_iff]
+  exact ⟨(i - j) * (j - k) - (j - k) - (i - j) * c - 1, by ring⟩
 
 /-! ### The transpose of a continuation cocycle -/
 
@@ -144,19 +155,15 @@ def transpose (ν : BimoduleContinuationCocycle mP mQ N) :
       map_sum, map_sum, smul_add, Finset.smul_sum, Finset.smul_sum, add_comm]
     congr 1 <;> refine Finset.sum_congr rfl fun z _ ↦ ?_
     · -- The summand through `z : Q`, from `ν x z • mQ z y`.
-      rw [map_zsmul_unit, hρ.map_op_smul_of_mem (mQ.mem_graded z y) (ν.mem_graded x z), hQ.m_eq,
-        neg_smul, smul_comm (_ • rB _), smul_assoc, smul_smul, smul_smul, smul_smul,
-        ← Units.neg_smul, ← sub_add_sub_cancel (ind x) (indQ z) (indQ y), mul_assoc,
-        ← Int.negOnePow_add, quadraticExponent_sign (e' := 1) ⟨(ind x - indQ z) *
-          (indQ z - indQ y) - 1, by ring⟩]
-      simp
+      rw [map_zsmul_unit, smul_comm, transposeSign_smul_map_op_smul hρ (mQ.mem_graded z y)
+        (c := 0) (by rw [add_zero]; exact ν.mem_graded x z), ← hQ.m_eq, smul_smul,
+        ← Int.negOnePow_add, Int.negOnePow_even _ ⟨ind x - indQ z, by ring⟩, one_smul]
     · -- The summand through `z : P`, from `mP x z • ν z y`.
-      rw [hρ.map_smul_of_mem (mP.mem_graded x z) (ν.mem_graded z y), hP.m_eq, hP.ind_eq, hQ.ind_eq,
-        op_neg, neg_smul, op_smul, smul_comm (_ • op (rA _)), smul_assoc, smul_neg, smul_smul,
-        smul_smul, smul_smul, ← Units.neg_smul, ← sub_add_sub_cancel (ind x) (ind z) (indQ y),
-        quadraticExponent_sign (e' := ind z - indQ y) ⟨(ind x - ind z) * (ind z - indQ y) -
-          (ind z - indQ y), by ring⟩, neg_sub_neg, Int.negOnePow_sub _ 1]
-      simp [mul_comm, mul_left_comm]
+      rw [transposeSign_smul_map_smul hρ (mP.mem_graded x z) (c := 0)
+        (by rw [add_zero]; exact ν.mem_graded z y), ← hP.m_eq, hP.ind_eq, hQ.ind_eq]
+      congr 1
+      rw [Int.negOnePow_eq_iff]
+      exact ⟨1, by ring⟩
 
 /-- The entries of the transpose of a continuation cocycle through a bimodule. -/
 @[simp]
@@ -164,6 +171,18 @@ theorem transpose_ν (ν : BimoduleContinuationCocycle mP mQ N) (y : Q) (x : P) 
     (ν.transpose hρ hP hQ).ν y x =
       (quadraticExponent (ind x - indQ y)).negOnePow • ρ (ν.ν x y) :=
   (rfl)
+
+/-- **Transposing twice returns the original cocycle**, for a reversal `ρ` with a left inverse `ρ'`
+which is a reversal over linear left inverses of the maps of algebras: the two transpose signs
+cancel. -/
+theorem transpose_transpose {rA' : A' →ₗ[R] A} {rB' : B' →ₗ[R] B} {ρ' : N' →ₗ[R] N}
+    (hρ' : DGBimoduleCat.IsReversal rB' rA' ρ') (hA'A : Function.LeftInverse rA' rA)
+    (hB'B : Function.LeftInverse rB' rB) (hρρ : Function.LeftInverse ρ' ρ)
+    (ν : BimoduleContinuationCocycle mP mQ N) :
+    (ν.transpose hρ hP hQ).transpose hρ' (hQ.symm hB'B) (hP.symm hA'A) = ν := by
+  ext x y
+  rw [transpose_ν, transpose_ν, map_zsmul_unit, hρρ, hP.ind_eq, hQ.ind_eq, neg_sub_neg,
+    smul_smul, Int.units_mul_self, one_smul]
 
 end BimoduleContinuationCocycle
 
@@ -190,28 +209,35 @@ def transpose (η : BimoduleParametrizedCocycle ν₀ ν₁) :
     refine congrArg₂ (· + ·) (congrArg₂ (· + ·) rfl ?_) ?_ <;>
       refine Finset.sum_congr rfl fun z _ ↦ ?_
     · -- The summand through `z : Q`, from `η x z • mQ z y`.
-      rw [map_zsmul_unit, hρ.map_op_smul_of_mem (mQ.mem_graded z y) (η.mem_graded x z), hQ.m_eq,
-        hQ.ind_eq, hQ.ind_eq, neg_smul, smul_comm (_ • rB _), smul_assoc, smul_neg, smul_smul,
-        smul_smul, smul_smul, smul_smul, ← Units.neg_smul,
-        ← sub_add_sub_cancel (ind x) (indQ z) (indQ y), mul_assoc, ← Int.negOnePow_add,
-        quadraticExponent_sign (e' := indQ z - indQ y - 1) ⟨(ind x - indQ z) * (indQ z - indQ y),
-          by ring⟩, neg_sub_neg, Int.negOnePow_sub _ 1]
-      simp [mul_assoc]
+      rw [map_zsmul_unit, smul_comm, transposeSign_smul_map_op_smul hρ (mQ.mem_graded z y)
+        (c := -1) (by rw [← sub_eq_add_neg]; exact η.mem_graded x z), ← hQ.m_eq, smul_smul,
+        ← Int.negOnePow_add, hQ.ind_eq, hQ.ind_eq]
+      congr 1
+      rw [Int.negOnePow_eq_iff]
+      exact ⟨ind x - 2 * indQ z + indQ y, by ring⟩
     · -- The summand through `z : P`, from `mP x z • η z y`.
-      rw [map_zsmul_unit, hρ.map_smul_of_mem (mP.mem_graded x z) (η.mem_graded z y), hP.m_eq,
-        hP.ind_eq, hQ.ind_eq, op_neg, neg_smul, op_smul, smul_comm (_ • op (rA _)), smul_assoc,
-        smul_neg, smul_smul, smul_smul, smul_smul, smul_smul, ← Units.neg_smul,
-        ← sub_add_sub_cancel (ind x) (ind z) (indQ y), mul_assoc, ← Int.negOnePow_add,
-        quadraticExponent_sign (e' := ind z - indQ y - 1)
-          ⟨(ind x - ind z) * (ind z - indQ y) + (ind x - ind z) - (ind z - indQ y), by ring⟩,
-        neg_sub_neg, Int.negOnePow_sub _ 1]
-      simp [mul_comm, mul_left_comm]
+      rw [map_zsmul_unit, smul_comm, transposeSign_smul_map_smul hρ (mP.mem_graded x z)
+        (c := -1) (by rw [← sub_eq_add_neg]; exact η.mem_graded z y), ← hP.m_eq, smul_smul,
+        ← Int.negOnePow_add, hP.ind_eq, hQ.ind_eq]
+      congr 1
+      rw [Int.negOnePow_eq_iff]
+      exact ⟨0, by ring⟩
 
 /-- The entries of the transpose of a parametrized cocycle through a bimodule. -/
 @[simp]
 theorem transpose_h (η : BimoduleParametrizedCocycle ν₀ ν₁) (y : Q) (x : P) :
     (η.transpose hρ hP hQ).h y x = (quadraticExponent (ind x - indQ y)).negOnePow • ρ (η.h x y) :=
   (rfl)
+
+/-- **Transposing twice returns the original entries** of a parametrized cocycle, for a reversal `ρ`
+with a left inverse `ρ'` which is a reversal over linear left inverses of the maps of algebras. -/
+theorem transpose_transpose_h {rA' : A' →ₗ[R] A} {rB' : B' →ₗ[R] B} {ρ' : N' →ₗ[R] N}
+    (hρ' : DGBimoduleCat.IsReversal rB' rA' ρ') (hA'A : Function.LeftInverse rA' rA)
+    (hB'B : Function.LeftInverse rB' rB) (hρρ : Function.LeftInverse ρ' ρ)
+    (η : BimoduleParametrizedCocycle ν₀ ν₁) (x : P) (y : Q) :
+    ((η.transpose hρ hP hQ).transpose hρ' (hQ.symm hB'B) (hP.symm hA'A)).h x y = η.h x y := by
+  rw [transpose_h, transpose_h, map_zsmul_unit, hρρ, hP.ind_eq, hQ.ind_eq, neg_sub_neg,
+    smul_smul, Int.units_mul_self, one_smul]
 
 end BimoduleParametrizedCocycle
 
@@ -228,14 +254,10 @@ theorem BimoduleContinuationCocycle.nonempty_bimoduleParametrizedCocycle_of_tran
     (h : Nonempty (BimoduleParametrizedCocycle (ν₀.transpose hρ hP hQ)
       (ν₁.transpose hρ hP hQ))) :
     Nonempty (BimoduleParametrizedCocycle ν₀ ν₁) := by
-  have htt (ν : BimoduleContinuationCocycle mP mQ N) :
-      (ν.transpose hρ hP hQ).transpose hρ' (hQ.symm hB'B) (hP.symm hA'A) = ν := by
-    ext x y
-    rw [transpose_ν, transpose_ν, map_zsmul_unit, hρρ, hP.ind_eq, hQ.ind_eq, neg_sub_neg,
-      smul_smul, Int.units_mul_self, one_smul]
   obtain ⟨η⟩ := h
   have η' := η.transpose hρ' (hQ.symm hB'B) (hP.symm hA'A)
-  rw [htt, htt] at η'
+  rw [transpose_transpose hρ hP hQ hρ' hA'A hB'B hρρ,
+    transpose_transpose hρ hP hQ hρ' hA'A hB'B hρρ] at η'
   exact ⟨η'⟩
 
 end TauCeti

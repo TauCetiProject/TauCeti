@@ -29,8 +29,6 @@ continuation cocycles through the chains of paths from `b` to `a`
 
 ## Main definitions
 
-* `TauCeti.loopChainReversalLinearMap`: the reversal of loops as a linear endomorphism of
-  `C_*(Ω_b B)`.
 * `TauCeti.pathChainReversal`: the reversal of paths on cubical chains.
 
 ## Main results
@@ -53,61 +51,7 @@ namespace TauCeti
 
 open MulOpposite NormalizedCubicalChain
 
-namespace NormalizedCubicalChain
-
-variable {G G' Y Y' : Type*} [Monoid G] [TopologicalSpace G] [Monoid G']
-  [TopologicalSpace G'] [TopologicalSpace Y] [TopologicalSpace Y']
-  {R : Type*} [CommRing R]
-
-/-- **Reversal exchanges a left action with a right action.** Let `f : Y → Y'` and `φ : G → G'` turn
-the left action of `G` on `Y` into the right action of `G'` on `Y'`. Then pushing forward along `f`
-the signed reversal of `a · c`, for a `p`-chain `a` of `G` and a `q`-chain `c` of `Y`, gives
-`(-1) ^ (p * q)` times the product of the reversed push-forwards in the other order. -/
-theorem map_reverse_leftAct [MulAction G Y] [ContinuousSMul G Y] [MulAction G'ᵐᵒᵖ Y']
-    [ContinuousSMul G'ᵐᵒᵖ Y'] (f : C(Y, Y')) (φ : C(G, G'))
-    (hf : ∀ (g : G) (y : Y), f (g • y) = op (φ g) • f y) {p q : ℕ}
-    (a : NormalizedCubicalChain G R p) (c : NormalizedCubicalChain Y R q) :
-    map R f (p + q) (reverse Y R (p + q) (leftAct G Y R p q a c)) =
-      (-1 : R) ^ (p * q) • cast R (Nat.add_comm q p)
-        (act Y' G' R q p (map R f q (reverse Y R q c)) (map R φ p (reverse G R p a))) := by
-  have key : (f.comp (leftActMap G Y)).comp (Homeomorph.prodComm Y G).toContinuousMap =
-      (actMap Y' G').comp (f.prodMap φ) := by
-    ext x
-    simp [hf]
-  rw [leftAct_def, ← map_reverse, map_map, reverse_crossProduct, map_smul, map_map, key, map_comp,
-    LinearMap.comp_apply, map_cast, map_crossProduct, act_def, map_cast]
-
-end NormalizedCubicalChain
-
-variable (B : Type*) [TopologicalSpace B] (a b : B) (R : Type*) [CommRing R]
-
-/-- **The reversal of loops as a linear endomorphism** of `C_*(Ω_b B; R)`: the morphism
-`TauCeti.loopChainReversal` read out of the graded opposite. -/
-def loopChainReversalLinearMap : loopChainAlgebra B b R →ₗ[R] loopChainAlgebra B b R :=
-  cubicalChainSumMap R MooreLoopSpace.symmHom.unopContinuousMap ∘ₗ
-    cubicalChainSumReverse (MooreLoopSpace B b) R
-
-variable {B a b R}
-
-/-- The linear reversal of loops is `TauCeti.loopChainReversal`, read out of the graded opposite. -/
-theorem loopChainReversalLinearMap_apply (x : loopChainAlgebra B b R) :
-    loopChainReversalLinearMap B b R x =
-      GradedOpposite.unop (cubicalChainInternalGrading (MooreLoopSpace B b) R)
-        (loopChainReversal B b R x) := by
-  induction x using DirectSum.induction_on with
-  | zero => simp
-  | of n c =>
-    rw [← DirectSum.lof_eq_of R, loopChainReversal_lof, GradedOpposite.unop_op,
-      loopChainReversalLinearMap, LinearMap.comp_apply, cubicalChainSumReverse_lof,
-      cubicalChainSumMap_lof]
-  | add x y hx hy => rw [map_add, map_add, hx, hy, GradedOpposite.unop_add]
-
-/-- The linear reversal of loops is an involution. -/
-@[simp]
-theorem loopChainReversalLinearMap_loopChainReversalLinearMap (x : loopChainAlgebra B b R) :
-    loopChainReversalLinearMap B b R (loopChainReversalLinearMap B b R x) = x := by
-  rw [loopChainReversalLinearMap_apply, loopChainReversalLinearMap_apply,
-    unop_loopChainReversal_unop_loopChainReversal]
+variable {B : Type*} [TopologicalSpace B] {a b : B} {R : Type*} [CommRing R]
 
 variable (B a b R) in
 /-- **The reversal of paths on cubical chains**: the linear map
@@ -162,23 +106,16 @@ theorem cubicalChainModuleAugmentation_pathChainReversal
     | zero => rw [reverse_zero, LinearMap.id_apply]
     | succ k => simp
 
-/-- The linear reversal of loops preserves degrees. -/
-theorem loopChainReversalLinearMap_mem {p : ℤ} {x : loopChainAlgebra B b R}
-    (hx : x ∈ cubicalChainGrading (MooreLoopSpace B b) R p) :
-    loopChainReversalLinearMap B b R x ∈ cubicalChainGrading (MooreLoopSpace B b) R p :=
-  cubicalChainSumMap_mem _ (cubicalChainSumReverse_mem hx)
-
 /-- The reversal of paths preserves degrees. -/
 theorem pathChainReversal_mem {q : ℤ}
     {x : cubicalChainModule (MoorePathBetween B a b) (MooreLoopSpace B b) R}
     (hx : x ∈ cubicalChainModuleGrading (MoorePathBetween B a b) (MooreLoopSpace B b) R q) :
     pathChainReversal B a b R x ∈
       cubicalChainModuleGrading (MoorePathBetween B b a) (MooreLoopSpace B a) R q := by
-  rcases mem_cubicalChainModuleGrading_iff.1 hx with rfl | ⟨n, c, hc, rfl⟩
-  · rw [map_zero]
-    exact zero_mem _
-  · rw [pathChainReversal_lof]
-    exact mem_cubicalChainModuleGrading_iff.2 (Or.inr ⟨n, _, hc, rfl⟩)
+  rw [pathChainReversal, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply]
+  refine cubicalChainModuleLinearMap_mem _ (mem_cubicalChainModuleGrading.2 ?_)
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+  exact cubicalChainSumReverse_mem (mem_cubicalChainModuleGrading.1 hx)
 
 /-- **The reversal of paths turns loops acting in front into loops acting behind**, with the Koszul
 sign. -/
@@ -198,8 +135,7 @@ theorem pathChainReversal_smul_of_mem {p q : ℤ} {x : loopChainAlgebra B a R}
   rw [lof_smul_cubicalChainModuleLof, pathChainReversal_lof, pathChainReversal_lof,
     map_reverse_leftAct _ MooreLoopSpace.symmHom.unopContinuousMap
       (fun g y ↦ MoorePathBetween.ext (by simp [MoorePath.symm_trans])), map_smul,
-    cubicalChainModuleLof_cast, loopChainReversalLinearMap, LinearMap.comp_apply,
-    cubicalChainSumReverse_lof, cubicalChainSumMap_lof, op_lof_smul_cubicalChainModuleLof,
+    cubicalChainModuleLof_cast, loopChainReversalLinearMap_lof, op_lof_smul_cubicalChainModuleLof,
     neg_mul_neg, ← Nat.cast_mul, Units.smul_def, ← Int.cast_smul_eq_zsmul R,
     Int.cast_negOnePow_natCast]
 
@@ -227,15 +163,11 @@ theorem isReversal_pathChainReversal :
       (pathChainReversal B a b R) where
   map_mem := pathChainReversal_mem
   map_differential x := by
+    -- The signed reversal and the push-forward are both chain maps.
     rw [pathChainBimodule_differential, pathChainBimodule_differential]
-    induction x using cubicalChainModule.induction_on with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | lof n c =>
-      cases n with
-      | zero => simp
-      | succ k =>
-        rw [cubicalChainModuleDifferential_lof_succ, pathChainReversal_lof, pathChainReversal_lof,
-          cubicalChainModuleDifferential_lof_succ, ← boundary_reverse, map_boundary_apply]
+    simp only [pathChainReversal, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+    rw [cubicalChainModuleDifferential_linearMap, ← cubicalChainModuleEquiv_symm_differential,
+      cubicalChainDifferential_cubicalChainSumReverse, ← cubicalChainModuleEquiv_differential]
   map_smul_of_mem := pathChainReversal_smul_of_mem
   map_op_smul_of_mem := pathChainReversal_op_smul_of_mem
 

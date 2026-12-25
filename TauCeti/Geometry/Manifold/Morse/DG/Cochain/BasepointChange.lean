@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Reversal
 public import TauCeti.Geometry.Manifold.Morse.DG.BasepointChange
 public import TauCeti.Geometry.Manifold.Morse.DG.Opposite.Poincare.Duality
 import TauCeti.Geometry.Manifold.Morse.DG.BasepointChange.Naturality
@@ -33,13 +32,13 @@ correspond to each other under the chain-level Poincaré dualities.
 
 ## Main results
 
-* `TauCeti.IsAdaptedPseudoGradient.isTranspose_barraudCorneaCochainCocycle`: the Barraud–Cornea
-  cocycle is the transpose of the cochain cocycle through the reversal of loops.
 * `cubicalChainModuleAugmentation_barraudCorneaCochainBasepointCocycle_ν`, in the namespace
   `TauCeti.IsAdaptedPseudoGradient`: the entries of the continuation cocycle have the augmentations
   of the identity matrix.
 * `dgMorsePoincareDualityIso_hom_comp_dgMorseCochainComplexBasepointHom`, in the same namespace:
   Poincaré duality intertwines the two changes of basepoint.
+* `quasiIso_dgMorseCochainComplexBasepointHom`, in the same namespace: under the Morse–Smale
+  condition, the change of basepoint of DG Morse cochain complexes is a quasi-isomorphism.
 
 ## References
 
@@ -68,21 +67,6 @@ namespace IsAdaptedPseudoGradient
 variable (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
   (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
   (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-
-/-- **The Barraud–Cornea cocycle is the transpose of the cochain cocycle**, through the reversal of
-loops. -/
-theorem isTranspose_barraudCorneaCochainCocycle {Y : Type*} [TopologicalSpace Y] {θ : C(M, Y)}
-    {y₀ : Y} (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀) {R : Type*} [CommRing R]
-    [Fintype (criticalPoints 𝓘(ℝ, E) f)] {ind : criticalPoints 𝓘(ℝ, E) f → ℤ}
-    (S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R) :
-    (hX.barraudCorneaCochainCocycle hf hdense hθ hc S).IsTranspose
-      (loopChainReversalLinearMap Y y₀ R) (hX.barraudCorneaCocycle hf hdense hθ hc S) :=
-  have h : (hX.barraudCorneaCocycle hf hdense hθ hc S).IsTranspose
-      (loopChainReversalLinearMap Y y₀ R) (hX.barraudCorneaCochainCocycle hf hdense hθ hc S) :=
-    { ind_eq := fun _ ↦ rfl
-      m_eq := fun x y ↦ by
-        rw [barraudCorneaCochainCocycle_m, loopChainReversalLinearMap_apply] }
-  h.symm loopChainReversalLinearMap_loopChainReversalLinearMap
 
 variable {Y : Type u} [TopologicalSpace Y] {θ₀ θ₁ : C(M, Y)} {y₀ y₁ : Y}
   (hθ₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ₀ x = y₀)
@@ -226,8 +210,20 @@ theorem dgMorsePoincareDualityIso_hom_comp_dgMorseCochainComplexBasepointHom
   rw [LinearMapClass.map_smul_of_tower]
   refine congrArg _ (funext fun y ↦ ?_)
   exact (bimoduleContinuationMap_apply _ _ _).trans
-    ((Fintype.sum_equiv (Set.equivOfEq criticalPoints_neg).symm _ _ fun _ ↦ rfl).trans
+    ((Fintype.sum_equiv (Set.equivOfEq criticalPoints_neg).symm _ _ fun _ ↦ by
+      rw [barraudCorneaCochainBasepointCocycle_ν, Function.comp_apply]).trans
       (bimoduleContinuationMap_apply _ _ _).symm)
+
+/-- **The change of basepoint of DG Morse cochain complexes is a quasi-isomorphism**, under the
+Morse–Smale condition: through the Poincaré dualities, it is the shift of the change of basepoint of
+the DG Morse complexes of `-f`, which is a quasi-isomorphism. -/
+theorem quasiIso_dgMorseCochainComplexBasepointHom (hMS : hX.IsMorseSmale)
+    (𝓕 : DGLocalSystem.{max u v} Y y₀ R) :
+    QuasiIso (hX.dgMorseCochainComplexBasepointHom hf hdense hc hθ₀ hθ₁ H T 𝓕) := by
+  rw [← CochainComplex.quasiIso_shift_iff _ (Module.finrank ℝ E : ℤ),
+    ← quasiIso_iff_comp_left (hX.dgMorsePoincareDualityIso hf hdense hθ₀ hc S 𝓕).hom,
+    dgMorsePoincareDualityIso_hom_comp_dgMorseCochainComplexBasepointHom, quasiIso_iff_comp_right]
+  exact (hX.neg hf).quasiIso_dgMorseComplexBasepointHom hf.neg _ _ _ _ H (hMS.neg hf) T 𝓕
 
 end IsAdaptedPseudoGradient
 
