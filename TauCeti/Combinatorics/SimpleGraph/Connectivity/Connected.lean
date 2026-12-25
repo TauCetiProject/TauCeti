@@ -86,6 +86,8 @@ every edge contains every vertex.
   of the vertices reachable from `v`.
 * `SimpleGraph.ConnectedComponent.exists_adj_toSimpleGraph`: in a nontrivial connected component,
   every vertex is adjacent to another vertex of the component.
+* `SimpleGraph.exists_mem_ne_reachable`: a finite set with an even number of points in the
+  component of one of its points has another point in this component.
 * `SimpleGraph.nontrivial_supp_connectedComponentMk_iff`: the component of a vertex is nontrivial
   exactly when the vertex lies in the support of the graph.
 * `SimpleGraph.ConnectedComponent.infinite_supp_map`: an injective homomorphism maps a component
@@ -172,6 +174,21 @@ theorem ConnectedComponent.exists_adj_toSimpleGraph {V : Type*} {G : SimpleGraph
 theorem ConnectedComponent.mem_supp_connectedComponentMk_iff {V : Type*} {G : SimpleGraph V}
     {v w : V} : w ∈ (G.connectedComponentMk v).supp ↔ G.Reachable v w := by
   rw [mem_supp_iff, ConnectedComponent.eq, reachable_comm]
+
+open scoped Finset in
+/-- A finite set with an even number of points in the connected component of one of its points `x`
+has another point in this component. -/
+theorem exists_mem_ne_reachable {V : Type*} {G : SimpleGraph V} [DecidableEq G.ConnectedComponent]
+    {D : Finset V} {x : V} (hx : x ∈ D)
+    (hD : Even #{y ∈ D | G.connectedComponentMk y = G.connectedComponentMk x}) :
+    ∃ y ∈ D, y ≠ x ∧ G.Reachable x y := by
+  have hpos : 0 < #{y ∈ D | G.connectedComponentMk y = G.connectedComponentMk x} :=
+    Finset.card_pos.2 ⟨x, Finset.mem_filter.2 ⟨hx, rfl⟩⟩
+  have hcard : 1 < #{y ∈ D | G.connectedComponentMk y = G.connectedComponentMk x} := by
+    grind
+  obtain ⟨y, hy, hyx⟩ := Finset.exists_mem_ne hcard x
+  rw [Finset.mem_filter] at hy
+  exact ⟨y, hy.1, hyx, (ConnectedComponent.exact hy.2).symm⟩
 
 /-- The connected component of `v` has at least two vertices exactly when `v` has a neighbour. -/
 @[simp]
