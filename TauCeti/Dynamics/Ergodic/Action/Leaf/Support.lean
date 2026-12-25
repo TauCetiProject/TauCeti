@@ -36,9 +36,11 @@ variable [MeasurableSpace X] [TopologicalSpace X] [T2Space X] [LocallyCompactSpa
   (A : ExpandingAction μ V) (η : SubordinatePartition H μ W Y)
 
 include hi ha in
-/-- An increasing partition on the larger group restricts to an increasing
-partition on the smaller group. Its entropy bounds the entropy on the
-smaller leaves and agrees with it under the orbit support condition. -/
+/-- Suppose `W` acts almost everywhere freely. Restrict an increasing subordinate
+partition to `V`. Almost every new atom is the intersection of the old atom with
+the `V`-orbit. The new conditional entropy is at most the old one and at most the
+logarithm of the Haar character of `A.D`. It attains the latter bound exactly for
+`V`-invariant measures. Under the orbit support condition the two entropies agree. -/
 theorem _root_.MonoidHom.contracting_leaf_support_reduction [Nonempty Y]
     (hfree : ∀ᵐ x ∂μ, Function.Injective (fun w : W ↦ w • x)) (hinc : η.Increasing A.T) :
     ∃ ξ : SubordinatePartition G μ V (Y × (ℕ → ℝ≥0∞)),

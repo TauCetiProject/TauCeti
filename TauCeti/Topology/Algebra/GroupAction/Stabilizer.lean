@@ -51,16 +51,17 @@ instance _root_.Subgroup.discreteTopology_stabilizer_quotient (Γ : Subgroup G) 
 end TauCeti
 
 open MulAction in
-/-- An embedding compatible with two actions transfers discreteness of stabilizers. -/
-theorem _root_.Topology.IsEmbedding.discreteTopology_stabilizer
+/-- A continuous injection compatible with two actions transfers discreteness
+of the stabilizer from the target group to the source group. -/
+theorem TauCeti.discreteTopology_stabilizer_of_continuous_injective
     {X V W : Type*} [Group V] [Group W] [TopologicalSpace V] [TopologicalSpace W]
-    [MulAction V X] [MulAction W X] {ι : V → W} (hi : Topology.IsEmbedding ι)
-    (ha : ∀ (v : V) (x : X), ι v • x = v • x) (x : X)
+    [MulAction V X] [MulAction W X] {ι : V → W} (hc : Continuous ι)
+    (hi : Function.Injective ι) (ha : ∀ (v : V) (x : X), ι v • x = v • x) (x : X)
     [DiscreteTopology (stabilizer W x)] :
     DiscreteTopology (stabilizer V x) := by
-  have he := hi.comp
-    (Topology.IsEmbedding.subtypeVal (p := fun v ↦ v ∈ stabilizer V x))
-  apply (he.codRestrict (stabilizer W x) ?_).discreteTopology
-  intro v
-  rw [SetLike.mem_coe, Function.comp_apply, MulAction.mem_stabilizer_iff, ha]
-  exact MulAction.mem_stabilizer_iff.mp v.property
+  have h : (stabilizer V x : Set V) = ι ⁻¹' (stabilizer W x : Set W) := by
+    ext v
+    simp only [Set.mem_preimage, SetLike.mem_coe, mem_stabilizer_iff, ha]
+  change DiscreteTopology (stabilizer V x : Set V)
+  rw [h]
+  exact DiscreteTopology.preimage_of_continuous_injective (stabilizer W x : Set W) hc hi

@@ -39,7 +39,8 @@ theorem exists_stable_bump (C : SplitCoordinates F.D E ι) (ha : 0 < a) (ha1 : a
     ∃ r : ℝ, 0 < r ∧ StableCoordinateOn A a univ (C.bump L r) := by
   obtain ⟨r, hr, U, hu, hstay⟩ := C.exists_bump_radius L hk
   refine ⟨r, hr, (stableCoordinateOn_iff _ _ _ _).mpr fun ε hε ↦ ?_⟩
-  filter_upwards [C.eventually_variation L ha ha1 h hu (mul_pos hr hε)] with v hv
+  filter_upwards [C.eventually_mem_and_norm_coord_lift_smul_sub_lt L ha ha1 h hu
+    (mul_pos hr hε)] with v hv
   intro j x _ _
   set w := A.D.symm^[j] v with hw
   by_cases hpos : 0 < C.bump L r x ∨ 0 < C.bump L r (w • x)

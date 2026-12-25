@@ -38,7 +38,9 @@ variable {H : Type*} [Group H] [TopologicalSpace H] [MulAction H X] {W : Subgrou
   (η : SubordinatePartition H μ W Y)
 
 include hi ha hfree in
-/-- A larger increasing partition suffices for the lower bound. -/
+/-- Suppose `μ` is invariant under `V`. If the larger group acts almost everywhere freely
+and has an increasing subordinate partition, then the measure entropy of `A.T.symm`
+is at least the logarithm of the Haar character of `A.D`. -/
 theorem log_haarChar_le_measureEntropy_of_embedding (hinc : η.Increasing A.T)
     (h : SMulInvariantMeasure V X μ) :
     ENNReal.ofReal (Real.log A.haarChar.toReal) ≤ TauCeti.measureEntropy μ A.T.symm := by
@@ -49,8 +51,10 @@ theorem log_haarChar_le_measureEntropy_of_embedding (hinc : η.Increasing A.T)
     (SubordinatePartition.increasing_iff.mp hξ)
 
 include hi ha hfree in
-/-- Under the support condition the entropy bound uses the smaller
-group. Equality is equivalent to invariance under this group. -/
+/-- Suppose the larger group acts almost everywhere freely and has an increasing
+subordinate partition whose conditional entropy equals the measure entropy.
+Under the orbit support condition, the logarithm of the Haar character of `A.D`
+bounds the measure entropy from above. Equality holds exactly for `V`-invariant measures. -/
 theorem measureEntropy_le_log_haarChar_and_eq_iff_of_support (hinc : η.Increasing A.T)
     (hfull : conditionalLabelEntropy μ (η.label ∘ A.T) η.label = TauCeti.measureEntropy μ A.T.symm)
     {s : Set X} (hs : ∀ᵐ x ∂μ, x ∈ s) (h : ∀ x ∈ s, ∀ y ∈ s, y ∈ orbit W x → y ∈ orbit V x) :

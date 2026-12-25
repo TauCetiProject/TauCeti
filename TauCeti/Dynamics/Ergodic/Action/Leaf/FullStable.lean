@@ -42,7 +42,7 @@ structure FullStableAction (A : ExpandingAction μ V) (G : Type*) [Group G]
   /-- The two actions agree. -/
   action : ∀ (v : V) (x : X), ι v • x = v • x
   /-- The two automorphisms agree on the subgroup. -/
-  commute : ∀ v, D (ι v) = ι (A.D.symm v)
+  map_ι : ∀ v, D (ι v) = ι (A.D.symm v)
   /-- Every contracting element belongs to the subgroup. -/
   full : ∀ g : G, Tendsto (fun n ↦ D^[n] g) atTop (𝓝 1) → g ∈ range ι
   /-- The ambient action intertwines with the dynamics. -/
@@ -53,13 +53,13 @@ namespace FullStableAction
 variable {A} (F : FullStableAction A G) {B : Set X} {L : LocalBox G X}
 
 /-- Iteration on the subgroup agrees with the ambient automorphism. -/
-theorem commute_iterate (n : ℕ) (v : V) : F.D^[n] (F.ι v) = F.ι (A.D.symm^[n] v) := by
-  have h : Function.Semiconj F.ι A.D.symm F.D := fun w ↦ (F.commute w).symm
+theorem iterate_ι (n : ℕ) (v : V) : F.D^[n] (F.ι v) = F.ι (A.D.symm^[n] v) := by
+  have h : Function.Semiconj F.ι A.D.symm F.D := fun w ↦ (F.map_ι w).symm
   exact (h.iterate_right n v).symm
 
 /-- Each element of the subgroup contracts in the ambient group. -/
 theorem contracting (v : V) : Tendsto (fun n ↦ F.D^[n] (F.ι v)) atTop (𝓝 1) := by
-  simp_rw [F.commute_iterate]
+  simp_rw [F.iterate_ι]
   have ht := (F.closed.continuous.tendsto 1).comp (A.contracting v)
   rw [map_one] at ht
   exact ht

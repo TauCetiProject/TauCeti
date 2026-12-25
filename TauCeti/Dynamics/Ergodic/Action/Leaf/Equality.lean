@@ -44,8 +44,9 @@ include hfree
 
 omit [LocallyCompactSpace X] [T2Space X] [T2Space V] in
 include A in
-/-- The conditional measures are Haar exactly when the full leaf group
-preserves the measure. The partition need not be increasing here. -/
+/-- If the leaf action is almost everywhere free, the conditional measures are
+Haar exactly when the full leaf group preserves the measure. This does not require
+an increasing partition. -/
 theorem hasNormalizedLeafConditionals_iff_smulInvariantMeasure [IsFiniteMeasure μ] :
     Measure.HasNormalizedLeafConditionals m η ↔ SMulInvariantMeasure V X μ := by
   have := A.isMulRightInvariant m
@@ -58,7 +59,8 @@ theorem hasNormalizedLeafConditionals_iff_smulInvariantMeasure [IsFiniteMeasure 
       (Measure.leafAverage_eq_of_invariant m η.measurable_label (η.ae_leafVolume_ne_zero m)
         (η.ae_leafVolume_ne_top m hfree))
 
-/-- **Leaf entropy bound and equality.** The entropy of the translated
+/-- **Leaf entropy bound and equality.** Suppose that the leaf action is almost everywhere
+free and the subordinate partition is increasing. The entropy of the translated
 partition given the current one is at most the logarithm of the expanding
 Haar modulus. Equality holds precisely for Haar conditional probabilities,
 or equivalently for probabilities invariant under the leaf group. -/

@@ -28,7 +28,7 @@ for the atom, which matters when the orbit map has a noncompact stabilizer.
 
 * `TauCeti.SubordinatePartition.Increasing` requires the transformed label to refine
   the original label almost everywhere.
-* `TauCeti.SubordinatePartition.tendsto_measure_change` shows that as translations tend
+* `TauCeti.SubordinatePartition.tendsto_measure_label_smul_ne` shows that as translations tend
   to the identity, the measure of points that change their label tends to zero.
 * `TauCeti.SubordinatePartition.ae_atom_subset_orbit`: almost every atom lies in one `V`-orbit.
 * `TauCeti.SubordinatePartition.relabel`: relabeling by a measurable equivalence of standard Borel
@@ -209,7 +209,7 @@ variable {X G Y : Type*} [Group G] [TopologicalSpace G] [MulAction G X] {V : Sub
 
 /-- The measure of leaving the current atom tends to zero under translations
 that tend to the identity. -/
-theorem SubordinatePartition.tendsto_measure_change [MeasurableConstSMul V X]
+theorem SubordinatePartition.tendsto_measure_label_smul_ne [MeasurableConstSMul V X]
     {v : ℕ → V} (hv : Tendsto v atTop (𝓝 1)) :
     Tendsto (fun n ↦ μ {x | η.label (v n • x) ≠ η.label x}) atTop (𝓝 0) := by
   let E (n : ℕ) := {x | η.label (v n • x) ≠ η.label x}

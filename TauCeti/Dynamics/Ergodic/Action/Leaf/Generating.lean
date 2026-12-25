@@ -69,7 +69,7 @@ theorem ExpandingAction.ae_ae_conditionalMeasure_eq_self_of_orbit (ha : Measurab
 /-- Suppose the label partition is invariant and equal labels force a common
 contracting orbit on a conull set. Each measurable set then agrees up to a null set
 with a set measurable for the label. -/
-theorem ExpandingAction.generating_of_orbit (ha : Measurable a)
+theorem ExpandingAction.exists_measurableSet_comap_ae_eq_of_mem_orbit (ha : Measurable a)
     (hi : ∀ x y, a (A.T.symm y) = a (A.T.symm x) ↔ a y = a x) {u : Set X} (hu : ∀ᵐ x ∂μ, x ∈ u)
     (ho : ∀ x ∈ u, ∀ y ∈ u, a y = a x → y ∈ orbit V x) (s : Set X) (hs : MeasurableSet s) :
     ∃ t : Set X, MeasurableSet[mY.comap a] t ∧ s =ᵐ[μ] t := by

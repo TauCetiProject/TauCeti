@@ -29,7 +29,9 @@ variable {G E ι X : Type*} [Group G] [TopologicalSpace G]
   [NormedRing E] [NormedAlgebra ℝ E] [Fintype ι] [MulAction G X]
   {D : G ≃ₜ* G} (C : SplitCoordinates D E ι) (L : LocalBox G X) {r : ℝ}
 
-/-- A clipped radial function supported inside the closed box. -/
+/-- For `r > 0`, this function is one inside the box where the coordinate norm
+of the lift is at most `r`. It decreases linearly to zero at norm `2 * r` and
+vanishes beyond that radius and outside the box. -/
 noncomputable def bump (r : ℝ) : X → ℝ :=
   L.domain.indicator fun x ↦ 1 - ramp r r ‖C.coord (L.lift x)‖
 
@@ -57,11 +59,13 @@ theorem measurable_bump [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [Bo
   exact (measurable_const.sub ((continuous_ramp r r).measurable.comp h)).indicator
     L.isCompact_domain.isClosed.measurableSet
 
-theorem bump_eq_one_of_small {g : G} (hg : g ∈ L.K) (hr : 0 < r)
+/-- A translation of the center with coordinate norm below `r` lies on the plateau. -/
+theorem bump_smul_center_eq_one {g : G} (hg : g ∈ L.K) (hr : 0 < r)
     (h : ‖C.coord g‖ < r) : C.bump L r (g • L.center) = 1 := by
   have hmem : g • L.center ∈ L.domain := L.mem_domain.mpr ⟨g, hg, rfl⟩
   rw [bump, indicator_of_mem hmem, L.lift_smul hg, ramp_eq_zero hr.le h.le, sub_zero]
 
+/-- On the box the function is Lipschitz in the coordinates with constant `1 / r`. -/
 theorem bump_sub_le (hr : 0 < r) {x y : X} (hx : x ∈ L.domain) (hy : y ∈ L.domain) :
     |C.bump L r y - C.bump L r x| ≤
       ‖C.coord (L.lift y) - C.coord (L.lift x)‖ / r := by
@@ -73,6 +77,8 @@ theorem bump_sub_le (hr : 0 < r) {x y : X} (hx : x ∈ L.domain) (hy : y ∈ L.d
   rw [NNReal.coe_inv, coe_nnNorm, Real.norm_of_nonneg hr.le, div_eq_inv_mul]
   exact mul_le_mul_of_nonneg_left (abs_norm_sub_norm_le _ _) (by positivity)
 
+/-- If the center belongs to the support and the orbit map is open, the plateau
+has positive measure for a box that contains a neighborhood of the identity. -/
 theorem measure_bump_one_ne_zero [TopologicalSpace X] [MeasurableSpace X]
     {μ : Measure X} (hz : L.center ∈ μ.support) (hk : L.K ∈ 𝓝 1)
     (ho : IsOpenMap (fun g : G ↦ g • L.center)) (hr : 0 < r) :
@@ -84,7 +90,7 @@ theorem measure_bump_one_ne_zero [TopologicalSpace X] [MeasurableSpace X]
   rw [one_smul] at hm
   apply Filter.mem_of_superset hm
   rintro _ ⟨g, ⟨hg, hgr⟩, rfl⟩
-  exact C.bump_eq_one_of_small L hg hr hgr
+  exact C.bump_smul_center_eq_one L hg hr hgr
 
 variable [IsTopologicalGroup G]
 

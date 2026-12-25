@@ -86,6 +86,7 @@ theorem one_le_haarChar : 1 ≤ A.haarChar :=
 
 omit [m.Regular] in
 include A in
+/-- A Haar measure on a group with a contracting automorphism is right invariant. -/
 theorem isMulRightInvariant : m.IsMulRightInvariant :=
   Measure.isMulRightInvariant_of_tendsto_iterate_symm m (D := A.D) A.contracting
 
@@ -93,7 +94,8 @@ theorem isMulRightInvariant : m.IsMulRightInvariant :=
 theorem measure_preimage_D (s : Set V) : m (A.D ⁻¹' s) = m s / A.haarChar := by
   rw [A.haarChar_def, Measure.measure_preimage_mulEquiv]
 
-/-- The Haar volume of a translated atom. -/
+/-- The leaf volume of `a ∘ A.T` at `x` equals the leaf volume of `a` at `A.T x`
+divided by the Haar character of `A.D`. -/
 theorem leafVolume_comp (a : X → Y) (x : X) :
     leafVolume m (a ∘ A.T) x = leafVolume m a (A.T x) / A.haarChar := by
   have he : leafSet V (a ∘ A.T) x = A.D ⁻¹' leafSet V a (A.T x) := by
@@ -103,7 +105,8 @@ theorem leafVolume_comp (a : X → Y) (x : X) :
 
 variable [MeasurableSMul₂ V X]
 
-/-- Normalization cancels the Haar volume factor. -/
+/-- The expanding map takes the normalized leaf law of `a ∘ A.T` at `x`
+to the normalized leaf law of `a` at `A.T x`. -/
 theorem normalizedLeaf_comp_preimage (a : X → Y) (x : X) {s : Set X} (hs : MeasurableSet s) :
     normalizedLeaf m (a ∘ A.T) x (A.T ⁻¹' s) = normalizedLeaf m a (A.T x) s := by
   have he : {v : V | v • x ∈ A.T ⁻¹' s ∧ (a ∘ A.T) (v • x) = (a ∘ A.T) x} =

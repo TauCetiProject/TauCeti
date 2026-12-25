@@ -78,7 +78,8 @@ theorem FullStableAction.measureEntropy_le_log_haarChar_and_eq_iff [T2Space V]
     (TauCeti.measureEntropy μ A.T.symm = ENNReal.ofReal (Real.log A.haarChar.toReal) ↔
       SMulInvariantMeasure V X μ) := by
   obtain ⟨η, hinc, he⟩ := F.contracting_subordinate_entropy C hscale hT
-  have (x : X) := F.closed.isEmbedding.discreteTopology_stabilizer F.action x
+  have (x : X) := discreteTopology_stabilizer_of_continuous_injective
+    F.closed.continuous F.closed.injective F.action x
   have hf := A.ae_smul_left_injective (Filter.Eventually.of_forall fun x ↦ inferInstance)
   obtain ⟨hle, -, hiff⟩ := leaf_entropy_bound_and_equality A Measure.haar η hf hinc
   rw [← he]

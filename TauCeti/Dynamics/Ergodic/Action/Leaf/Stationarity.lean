@@ -41,7 +41,7 @@ include hfree
 /-- Suppose the partition is increasing and the two laws have the same fine labels
 (`SameFineLaw`). Averaging on each fine atom under the conditional law then gives
 the normalized law of the coarse atom. -/
-theorem ae_average_fine_eq (hinc : η.Increasing A.T) (he : SameFineLaw A m η)
+theorem ae_lintegral_normalizedLeaf_comp_eq (hinc : η.Increasing A.T) (he : SameFineLaw A m η)
     {s : Set X} (hs : MeasurableSet s) :
     ∀ᵐ x ∂μ, ∫⁻ y, normalizedLeaf m (η.label ∘ A.T) y s ∂conditionalMeasure μ η.label x =
       normalizedLeaf m η.label x s := by
@@ -73,7 +73,7 @@ theorem ae_average_fine_eq (hinc : η.Increasing A.T) (he : SameFineLaw A m η)
 
 /-- If the partition is increasing and the two laws have the same fine labels
 (`SameFineLaw`), refinement preserves the average Haar law. -/
-theorem leafAverage_fine_eq (hinc : η.Increasing A.T) (he : SameFineLaw A m η) :
+theorem leafAverage_comp_eq (hinc : η.Increasing A.T) (he : SameFineLaw A m η) :
     Measure.leafAverage μ m (η.label ∘ A.T) = Measure.leafAverage μ m η.label := by
   have ha := η.measurable_label
   have hb := ha.comp A.T.measurable
@@ -81,7 +81,8 @@ theorem leafAverage_fine_eq (hinc : η.Increasing A.T) (he : SameFineLaw A m η)
   rw [Measure.leafAverage_apply _ m hb hs, Measure.leafAverage_apply _ m ha hs,
     ← lintegral_conditionalMeasure ha
       (Measure.measurable_measure.mp (measurable_normalizedLeaf m hb) s hs)]
-  exact lintegral_congr_ae (ae_average_fine_eq A m η hfree hinc he hs)
+  exact lintegral_congr_ae
+    (ae_lintegral_normalizedLeaf_comp_eq A m η hfree hinc he hs)
 
 /-- Suppose the partition is increasing and the conditional and normalized leaf laws
 have the same fine labels (`SameFineLaw`). Then the expanding map preserves the average
@@ -93,7 +94,7 @@ theorem measurePreserving_leafAverage (hinc : η.Increasing A.T) (he : SameFineL
   have hb := ha.comp A.T.measurable
   ext s hs
   rw [Measure.map_apply A.T.measurable hs]
-  conv_lhs => rw [← leafAverage_fine_eq A m η hfree hinc he]
+  conv_lhs => rw [← leafAverage_comp_eq A m η hfree hinc he]
   rw [Measure.leafAverage_apply _ m hb (A.T.measurable hs), Measure.leafAverage_apply _ m ha hs]
   simp_rw [A.normalizedLeaf_comp_preimage m η.label _ hs]
   exact A.preserving.lintegral_comp

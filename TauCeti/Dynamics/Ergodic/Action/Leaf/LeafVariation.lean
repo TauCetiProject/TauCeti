@@ -33,7 +33,7 @@ variable {G E ι X V : Type*} [Group G] [TopologicalSpace G]
 /-- Small stable displacements stay in the requested neighborhood, and
 the local representative varies geometrically whenever both points
 are inside the box. -/
-theorem eventually_variation (ha : 0 < a) (ha1 : a < 1) (h : C.HasRate a)
+theorem eventually_mem_and_norm_coord_lift_smul_sub_lt (ha : 0 < a) (ha1 : a < 1) (h : C.HasRate a)
     {U : Set G} (hU : U ∈ 𝓝 1) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ v : V in 𝓝 1, ∀ n : ℕ, F.ι (A.D.symm^[n] v) ∈ U ∧
       ∀ x ∈ L.domain, A.D.symm^[n] v • x ∈ L.domain →
@@ -46,7 +46,7 @@ theorem eventually_variation (ha : 0 < a) (ha1 : a < 1) (h : C.HasRate a)
   filter_upwards [hsmall] with v hv
   intro n
   have hcon : ‖C.coord (F.ι (A.D.symm^[n] v))‖ ≤ a ^ n * ‖C.coord (F.ι v)‖ := by
-    rw [← F.commute_iterate]
+    rw [← F.iterate_ι]
     exact (C.hasRate_iff _).mp h _ (F.contracting v) n
   have hmem := hball _ ((hcon.trans
     (mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ ha.le ha1.le))).trans_lt
@@ -71,7 +71,8 @@ theorem stableCoordinateOn_scalar (ha : 0 < a) (ha1 : a < 1) (h : C.HasRate a) (
     StableCoordinateOn A a L.domain (C.scalar L i) := by
   rw [stableCoordinateOn_iff]
   intro ε hε
-  filter_upwards [C.eventually_variation L ha ha1 h univ_mem hε] with v hv
+  filter_upwards [C.eventually_mem_and_norm_coord_lift_smul_sub_lt L ha ha1 h
+    univ_mem hε] with v hv
   intro j x hx hy
   rw [C.scalar_sub, ← Real.norm_eq_abs]
   exact (norm_le_pi_norm _ i).trans_lt ((hv j).2 _ hx hy)

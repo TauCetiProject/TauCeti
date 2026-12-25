@@ -61,6 +61,7 @@ theorem ExpandingAction.measureEntropy_eq_partitionEntropyRate_of_support (hb : 
   apply TauCeti.measureEntropy_eq_partitionEntropyRate_of_twoSidedGenerator
     A.T.symm A.preserving_symm hb hfin
   rw [← he]
-  exact A.generating_of_orbit (A.T.symm.measurable_twoSidedLabel hb) hi hu hs
+  exact A.exists_measurableSet_comap_ae_eq_of_mem_orbit
+    (A.T.symm.measurable_twoSidedLabel hb) hi hu hs
 
 end TauCeti

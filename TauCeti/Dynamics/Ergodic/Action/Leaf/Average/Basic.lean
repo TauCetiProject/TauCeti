@@ -57,10 +57,8 @@ noncomputable def leafKernel (ha : Measurable a) : Kernel X X :=
 instance : IsFiniteKernel (leafKernel m ha) where
   exists_univ_le := by
     refine ⟨1, ENNReal.one_lt_top, fun x ↦ ?_⟩
-    rw [leafKernel_apply]
-    rw [normalizedLeaf_eq_inv_smul_leafMeasure, smul_apply, smul_eq_mul, leafMeasure_univ,
-      mul_comm, ← div_eq_mul_inv]
-    exact ENNReal.div_self_le_one
+    rw [leafKernel_apply, normalizedLeaf_def]
+    exact prob_le_one
 
 end Kernel
 

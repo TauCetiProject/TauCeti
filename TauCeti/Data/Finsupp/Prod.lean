@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finsupp.Basic
+public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
@@ -24,6 +25,8 @@ the image under `Finsupp.embDomain` of a function on `s × β`.
 
 * `Finsupp.mapDomain_fst_apply` (for finite `β`), `Finsupp.mapDomain_snd_apply` (for finite
   `α`): the values of the push-forwards along the two projections.
+* `Finsupp.mapDomain_fst_uncurry_apply`, `Finsupp.mapDomain_snd_uncurry`: the push-forwards of an
+  uncurried function `f : α →₀ β →₀ M`, with no finiteness condition on `α` or `β`.
 * `Finsupp.mapDomain_fst_eq_mapDomain_snd_of_support_subset_diagonal`: a function on `α × α`
   supported on the diagonal has equal push-forwards along the two projections.
 * `Finsupp.mapDomain_fst_embDomain_prodMap`, `Finsupp.mapDomain_snd_embDomain_prodMap`: the
@@ -79,6 +82,23 @@ theorem mapDomain_snd_apply [Fintype α] (f : α × β →₀ M) (b : β) :
   | single p m =>
     obtain ⟨a', b'⟩ := p
     simp [mapDomain_single, single_apply, Prod.ext_iff, ite_and]
+
+/-- Pushing forward the uncurried function `f.uncurry` along the first projection adds up each of
+the functions `f a`. -/
+theorem mapDomain_fst_uncurry_apply (f : α →₀ β →₀ M) (a : α) :
+    f.uncurry.mapDomain Prod.fst a = (f a).degree := by
+  have h : f.uncurry.mapDomain Prod.fst = f.sum fun a' g ↦ single a' g.degree := by
+    rw [mapDomain, sum_uncurry_index]
+    exact sum_congr fun a' _ ↦ by rw [degree_apply, single_finsetSum, sum]
+  rw [h, ← sum_mapRange_index (hf := map_zero degree) fun _ ↦ single_zero _, sum_single,
+    mapRange_apply]
+
+/-- Pushing forward the uncurried function `f.uncurry` along the second projection adds up the
+functions `f a`. -/
+theorem mapDomain_snd_uncurry (f : α →₀ β →₀ M) :
+    f.uncurry.mapDomain Prod.snd = f.sum fun _ g ↦ g := by
+  rw [mapDomain, sum_uncurry_index]
+  exact sum_congr fun a _ ↦ sum_single _
 
 /-- A finitely supported function on `α × α` whose support lies on the diagonal has the same
 push-forward along both projections. -/

@@ -47,7 +47,7 @@ private theorem normalizedLeaf_smul_le (ha : Measurable a) (v : V) (x : X)
   exact ⟨hgs, hga.trans hg⟩
 
 omit [IsFiniteMeasure μ] in
-/-- The mass gained by translating a set is bounded by the probability
+/-- If `μ` equals its leaf average, the mass gained by translation is bounded by the probability
 of leaving the current atom, uniformly over all measurable sets. -/
 theorem _root_.MeasureTheory.Measure.measure_preimage_smul_le_add (ha : Measurable a)
     (he : Measure.leafAverage μ m a = μ) (v : V) {s : Set X} (hs : MeasurableSet s) :
@@ -90,7 +90,7 @@ theorem smulInvariantMeasure_of_leafAverage_eq (he : Measure.leafAverage μ m η
     apply Measure.le_iff.mpr
     intro U hU
     rw [Measure.map_apply hv hU]
-    have ht := η.tendsto_measure_change (A.contracting v)
+    have ht := η.tendsto_measure_label_smul_ne (A.contracting v)
     have hl := (tendsto_const_nhds (x := μ U)).add ht
     rw [add_zero] at hl
     apply ge_of_tendsto hl
