@@ -203,6 +203,14 @@ theorem limπ_toLevelDeformation (n : ℕ) (b : UE) :
         (extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs)) n b := by
   rw [coe_toLevelDeformation, ← LinearMap.comp_apply, ModuleTower.limπ_comp_toLimQuotients]
 
+variable {Φ hΦ hΦs a} in
+/-- The image in the deformation of an element of `J_n` has vanishing coordinate of index `n`. -/
+theorem limπ_toLevelDeformation_eq_zero_of_mem {n : ℕ} {b : UE}
+    (hb : b ∈ extensionOrderLeftIdeal Φ hΦ hΦs n) :
+    (levelDeformationTower Φ hΦ hΦs a).limπ n (toLevelDeformation Φ hΦ hΦs a b) = 0 := by
+  rw [limπ_toLevelDeformation, ModuleTower.quotientsπ_eq_zero_iff]
+  exact ModuleTower.le_supPow n hb
+
 /-- The canonical map `U(ĝ) → A_ℏ` has dense range. -/
 theorem denseRange_toLevelDeformation : DenseRange (toLevelDeformation Φ hΦ hΦs a) := by
   simpa only [coe_toLevelDeformation] using ModuleTower.denseRange_toLimQuotients _ _

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Current.CentralExtension
 public import TauCeti.Algebra.Lie.Current.Topology
 public import TauCeti.Algebra.Lie.Extension.Topology
 public import TauCeti.Algebra.Lie.Abelian
+import TauCeti.LinearAlgebra.Submodule.Compl
 
 /-!
 # Canonical splittings over nonnegative-order currents
@@ -75,15 +76,17 @@ theorem isCompl_map_truncSubmodule_orderExtensionLieSubalgebra (n : ℕ) :
     IsCompl ((truncSubmodule R L n).map ((ofProdLinearEquiv c).toLinearMap ∘ₗ
         LinearMap.inl R C (TrivialLieModule R C R)))
       (orderExtensionLieSubalgebra Φ hΦ hΦs n : Submodule R E) := by
-  have h := isCompl_truncSubmodule_orderSubmodule R L n
-  refine ⟨Submodule.disjoint_def.2 ?_, codisjoint_iff.2 (eq_top_iff.2 fun x _ ↦ ?_)⟩
-  · rintro _ ⟨u, hu, rfl⟩ hu'
-    rw [Submodule.disjoint_def.1 h.disjoint u hu (by simpa [coe_ofProdLinearEquiv] using hu'),
-      map_zero]
-  · obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd c).surjective x
-    obtain ⟨p, hp, q, hq, rfl⟩ := Submodule.mem_sup.1 (h.sup_eq_top ▸ Submodule.mem_top (x := u))
-    refine Submodule.mem_sup.2 ⟨_, ⟨p, hp, rfl⟩, ofProd c (q, z), by simpa using hq, ?_⟩
-    simp [coe_ofProdLinearEquiv, ← of_add]
+  have hord : (orderExtensionLieSubalgebra Φ hΦ hΦs n : Submodule R E) =
+      ((orderSubmodule R L n).prod ⊤).map (ofProdLinearEquiv c).toLinearMap := by
+    ext x
+    obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd c).surjective x
+    trans u ∈ orderSubmodule R L n
+    · simp
+    · rw [← coe_ofProdLinearEquiv]
+      simp [Submodule.mem_map_equiv]
+  rw [hord, Submodule.map_comp, Submodule.map_inl]
+  exact Submodule.isCompl_map _
+    ((isCompl_truncSubmodule_orderSubmodule R L n).prod isCompl_bot_top)
 
 /-- The residue cocycle vanishes on every nonnegative-order current subalgebra. -/
 theorem twoCocycleOfBilinear_eq_zero_of_mem_orderLieSubalgebra (n : ℕ)

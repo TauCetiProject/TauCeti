@@ -34,8 +34,9 @@ the map from `W` to `A_ℏ` is continuous for the topology induced from `Û_a`, 
 in general; the failure to first order in `ℏ` is `TauCeti.CurrentAlgebra.levelProductDefect`. It is
 defined through the ordered basis `b`. The estimate
 `TauCeti.CurrentAlgebra.levelSection_mem_closure` says that it maps the kernel of
-`Û_a → U(ĝ) / (J_n + ℏ U(ĝ))` into the closure of `J_n`, so that it is compatible with the
-projections to `U(ĝ) / (J_n + ℏʳ U(ĝ))` for all `n` and `r` at once.
+`Û_a → U(ĝ) / (J_n + ℏ U(ĝ))` into the closure of `J_n`, without multiples of `ℏ`. In particular
+it maps this kernel into the kernel of `A_ℏ → U(ĝ) / (J_n + ℏⁿ U(ĝ))`
+(`TauCeti.CurrentAlgebra.limπ_levelSection_eq_zero`).
 
 ## Main definitions
 
@@ -122,8 +123,9 @@ private theorem continuous_toLevelDeformation_comp_subtype :
   rw [Set.mem_preimage, SetLike.mem_coe, spanToCompleted_apply,
     toCompletedEnveloping_mem_completedOrderLeftIdeal_iff,
     mk_mem_orderLeftIdeal_iff_of_mem_orderedMonomialSpan w.property] at hw
-  simpa [limπ_toLevelDeformation, -coe_toLevelDeformation, -ModuleTower.limπ_apply] using
-    ModuleTower.le_supPow n hw
+  rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.comp_apply, Submodule.subtype_apply,
+    AlgHom.toLinearMap_apply]
+  exact limπ_toLevelDeformation_eq_zero_of_mem hw
 
 /-- **The ordered PBW section** `s : Û_a → A_ℏ` of the specialization at `ℏ = 0`, for an ordered
 basis `b` of `L`: the continuous linear map which sends the image of each ordered monomial in the
@@ -196,8 +198,8 @@ theorem levelSection_injective : Function.Injective (levelSection Φ hΦ hΦs a 
 
 /-- **The section is compatible with the stage kernels.** If the coordinate of `z ∈ Û_a` in
 `U_a / I_n = U(ĝ) / (J_n + ℏ U(ĝ))` vanishes, then `s z` lies in the closure of the image of `J_n`,
-without multiples of `ℏ`. So for all `n` and `r` the section induces a map
-`U_a / I_n → U(ĝ) / (J_n + ℏʳ U(ĝ))`. -/
+without multiples of `ℏ`. The consequence for the coordinates of `A_ℏ` is
+`TauCeti.CurrentAlgebra.limπ_levelSection_eq_zero`. -/
 theorem levelSection_mem_closure {n : ℕ} {z : CompletedEnveloping Φ hΦ hΦs a}
     (hz : z ∈ completedOrderLeftIdeal Φ hΦ hΦs a n) :
     levelSection Φ hΦ hΦs a b z ∈
@@ -219,9 +221,8 @@ theorem limπ_levelSection_eq_zero {n : ℕ} {z : CompletedEnveloping Φ hΦ hΦ
   refine closure_minimal ?_ ((levelDeformationTower Φ hΦ hΦs a).isClosed_ker_limπ n)
     (levelSection_mem_closure (mem_completedOrderLeftIdeal.2 hz))
   rintro _ ⟨w, hw, rfl⟩
-  rw [SetLike.mem_coe, LinearMap.mem_ker, limπ_toLevelDeformation,
-    ModuleTower.quotientsπ_eq_zero_iff]
-  exact ModuleTower.le_supPow n hw
+  rw [SetLike.mem_coe, LinearMap.mem_ker]
+  exact limπ_toLevelDeformation_eq_zero_of_mem hw
 
 /-- **The coordinates of the section**: if a linear combination `w` of ordered monomials represents
 the coordinate of `z` of index `n`, it represents the coordinate of `s z` of index `n`. -/

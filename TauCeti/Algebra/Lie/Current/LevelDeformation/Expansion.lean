@@ -20,8 +20,8 @@ ordered PBW section for an ordered basis of `L` (`TauCeti.CurrentAlgebra.levelSe
 
 and the coefficients `xⱼ` depend continuously on `x`. Together these say that `x ↦ (xⱼ)ⱼ` is an
 isomorphism of topological vector spaces from `A_ℏ` to the space of sequences in `Û_a`
-(`TauCeti.CurrentAlgebra.levelExpansion`), under which multiplication by `ℏ` becomes the shift. So
-`A_ℏ` is topologically free over the power series in `ℏ`.
+(`TauCeti.CurrentAlgebra.levelExpansion`). Multiplication by `ℏ` shifts the coefficients
+(`TauCeti.CurrentAlgebra.levelCoeff_succ_levelParameter_mul`).
 
 The coefficients are computed by the division `D x = (x - s (π x)) / ℏ`
 (`TauCeti.CurrentAlgebra.levelDivision`), as `xⱼ = π (Dʲ x)`. The division is continuous by an
@@ -185,6 +185,7 @@ theorem eq_sum_levelParameter_pow_mul_levelSection_add (x : Aℏ) (n : ℕ) :
     exact ih
 
 /-- **The expansion of an element of `A_ℏ` in powers of `ℏ`**, `x = ∑ⱼ ℏʲ s(xⱼ)`. -/
+@[simp]
 theorem tsum_levelParameter_pow_mul_levelSection_levelCoeff (x : Aℏ) :
     ∑' i, ℏ ^ i * s (levelCoeff Φ hΦ hΦs a b i x) = x := by
   refine ModuleTower.lim_ext _ fun n ↦ ?_
@@ -193,6 +194,7 @@ theorem tsum_levelParameter_pow_mul_levelSection_levelCoeff (x : Aℏ) :
     limπ_levelParameter_pow_mul_eq_zero le_rfl, limπ_levelParameter_pow_mul_eq_zero le_rfl]
 
 /-- **Uniqueness of the expansion**: the coefficients of `∑ⱼ ℏʲ s(gⱼ)` are the `gⱼ`. -/
+@[simp]
 theorem levelCoeff_tsum (g : ℕ → Û) (j : ℕ) :
     levelCoeff Φ hΦ hΦs a b j (∑' i, ℏ ^ i * s (g i)) = g j := by
   have h (g : ℕ → Û) : ∑' i, ℏ ^ i * s (g i) = s (g 0) + ℏ * ∑' i, ℏ ^ i * s (g (i + 1)) := by
@@ -210,8 +212,12 @@ private def levelExpansionLinear : Aℏ ≃ₗ[K] (ℕ → Û) where
   left_inv x := tsum_levelParameter_pow_mul_levelSection_levelCoeff x
   right_inv g := funext fun j ↦ levelCoeff_tsum g j
 
+private theorem levelExpansionLinear_symm_apply (g : ℕ → Û) :
+    (levelExpansionLinear Φ hΦ hΦs a b).symm g = ∑' i, ℏ ^ i * s (g i) :=
+  (rfl)
+
 variable (Φ hΦ hΦs a b) in
-/-- **The deformation is topologically free over the power series in `ℏ`**: sending `x` to the
+/-- **The expansion in powers of `ℏ` as a topological isomorphism**: sending `x` to the
 sequence of its coefficients is an isomorphism of topological vector spaces from `A_ℏ` to the space
 of sequences in `Û_a`, with inverse `g ↦ ∑ⱼ ℏʲ s(gⱼ)`. -/
 def levelExpansion : Aℏ ≃L[K] (ℕ → Û) where
@@ -225,10 +231,10 @@ def levelExpansion : Aℏ ≃L[K] (ℕ → Û) where
     have h0 := hP.tendsto 0 ((levelDeformationTower Φ hΦ hΦs a).isOpen_ker_limπ n |>.mem_nhds
       (by simp))
     filter_upwards [h0] with g hg
-    rw [SetLike.mem_coe, LinearMap.mem_ker]
-    refine .trans ?_ hg
-    refine (congrArg _ (tsum_levelParameter_pow_mul_eq_sum_add (fun i ↦ s (g i)) n)).trans ?_
-    rw [map_add, limπ_levelParameter_pow_mul_eq_zero le_rfl, add_zero]
+    rw [Set.mem_preimage, SetLike.mem_coe, LinearMap.mem_ker] at hg
+    rw [SetLike.mem_coe, LinearMap.mem_ker, levelExpansionLinear_symm_apply,
+      tsum_levelParameter_pow_mul_eq_sum_add _ n, map_add,
+      limπ_levelParameter_pow_mul_eq_zero le_rfl, add_zero, hg]
 
 /-- The expansion is the sequence of the coefficients. -/
 @[simp]
