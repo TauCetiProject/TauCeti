@@ -15,7 +15,8 @@ The underlying graded right module is an object of the existing graded module ca
 the opposite algebra. Forgetting the differential of a closed map gives a faithful additive
 linear functor which reflects isomorphisms. Cohomological shift by `n` corresponds to grading
 shift by `-n`, since both
-replace the degree-`p` piece by the degree-`(p + n)` piece.
+replace the degree-`p` piece by the degree-`(p + n)` piece. A surjective closed map is surjective on
+homogeneous pieces (`exists_mem_grading_closedHom_eq`), as for graded modules.
 
 This functor detects the graded splittings used in the Frobenius exact structure on curved
 right modules. A graded splitting need not commute with the differentials.
@@ -120,6 +121,20 @@ theorem forgetDifferential_map_hom {M N : CurvedDGRightModuleCat.{u, u, u} h}
       ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) N) :
     ((forgetDifferential (h := h)).map f).hom = closedHom f :=
   (rfl)
+
+/-- A surjective closed morphism is surjective on homogeneous pieces. -/
+theorem exists_mem_grading_closedHom_eq {M N : CurvedDGRightModuleCat.{u, u, u} h}
+    {f : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) N}
+    (hf : Function.Surjective (closedHom f)) {p : ℤ} {y : N} (hy : y ∈ N.grading p) :
+    ∃ x ∈ M.grading p, closedHom f x = y := by
+  -- The underlying graded map, typed between the underlying graded modules
+  -- (`forgetDifferential_obj_of`).
+  let g : toGradedModuleCat M ⟶ toGradedModuleCat N := forgetDifferential.map f
+  have hg : g.hom = closedHom f := forgetDifferential_map_hom f
+  obtain ⟨x, hx, hxy⟩ := GradedModuleCat.exists_mem_piece_of_surjective g (by rwa [hg]) p
+    (by rwa [toGradedModuleCat_piece])
+  exact ⟨x, by rwa [toGradedModuleCat_piece] at hx, by rwa [hg] at hxy⟩
 
 instance : (forgetDifferential (h := h)).Faithful where
   map_injective hfg := closedHom_injective (congrArg GradedModuleCat.Hom.hom hfg)

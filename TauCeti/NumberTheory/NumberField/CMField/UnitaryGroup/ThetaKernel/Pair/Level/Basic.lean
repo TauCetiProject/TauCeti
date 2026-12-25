@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.WeilAction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.NamedData
 
 /-!
 # The integral level of the kernel modulo an ideal
@@ -33,6 +32,8 @@ needed. Here `x ↦ [k′]⁻¹ x [k]` is the Kronecker matrix `[k′]⁻¹ ⊗ 
 * `TauCeti.WeilData.pairWeilRep_ofFinite_modDatum`: `K₀` acts on the datum modulo `𝔪` through `Ψ`,
   with `TauCeti.WeilData.pairWeilRep_ofFinite_left_modDatum` and
   `TauCeti.WeilData.pairWeilRep_ofFinite_right_modDatum` for one of the two groups alone.
+* `TauCeti.WeilData.exists_openSubgroup_pairWeilRep_ofFinite_modDatum`: data modulo `𝔪` are fixed
+  by open subgroups of the finite points of both groups.
 * `TauCeti.WeilData.modKernel_mul_ofFinite_left`, `TauCeti.WeilData.modKernel_mul_ofFinite_right`:
   right translation by `K₀` in either variable.
 * `TauCeti.WeilData.modKernel_mul_ofFinite_left_of_mem_principalUnitaryLevel`,
@@ -52,6 +53,8 @@ and `New.Exchange.pairWeil_modDatum_single_mul_left` in
 point masses to all functions of residues. The invariance under the principal level is adapted from
 `New.Rows.modKernel_mul_of_reductionGL_eq_one` in `src/Lib/Weil/DualPair/HolomorphicData.lean` of
 the same repository and commit, which descends from grh-lean.
+`exists_openSubgroup_pairWeilRep_ofFinite_modDatum` is the level step of `New.IsEdge.isArrow` in
+`src/Lib/Weil/Lift.lean` of the same repository and commit.
 -/
 
 public noncomputable section
@@ -135,48 +138,21 @@ theorem pairWeilRep_ofFinite_modDatum {k : finiteAdelicUnitaryGroup E n}
   set S := (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))
   obtain ⟨g, hg, hgbar⟩ :=
     adelicUnitaryGroup.exists_integralGL_eq_inv_finitePart_onHom (𝔪 := 𝔪) (s := s) (s' := s') hk hk'
-  -- Integral matrices act on vectors through their entries.
-  have hact (h : GL (n' × n) (integralAdeles (𝓞 E) E)) (y : n' × n → 𝔸ᶠ[E]) :
-      integralGL E (n' × n) h • y =
-        (h : Matrix _ _ _).map (integralAdeles (𝓞 E) E).val.toRingHom *ᵥ y := by
-    rw [Units.smul_def, coe_integralGL, Matrix.smul_eq_mulVec]
-  have hsmul (y : n' × n → 𝔸ᶠ[E]) : u⁻¹ • y =
-      (g : Matrix _ _ _).map (integralAdeles (𝓞 E) E).val.toRingHom *ᵥ y := by
-    rw [Subgroup.smul_def, ← hg, hact]
-  -- `u` preserves the box above `𝔪`, by `indicator_integralBox_map_mulVec` at `g⁻¹`.
-  have hbox (y : n' × n → 𝔸ᶠ[E]) :
-      (integralBox (K := E) (ι := n' × n) S : Set (n' × n → 𝔸ᶠ[E])).indicator
-        (fun _ ↦ (1 : ℂ)) (u • y) =
-          (integralBox (K := E) (ι := n' × n) S : Set _).indicator (fun _ ↦ 1) y := by
-    rw [← inv_inv u, Subgroup.smul_def, InvMemClass.coe_inv, ← hg, ← map_inv, hact]
-    exact Matrix.GeneralLinearGroup.indicator_integralBox_map_mulVec g⁻¹ _ y
-  -- `u` moves the lift of `Ψ` to the lift of `Ψ′`.
+  -- `u` moves the lift of `Ψ` to the lift of `Ψ′`: `u⁻¹` acts through the integral matrix `g`.
   have hlift (y : n' × n → 𝔸ᶠ[E]) : integralBoxResidueLift S 𝔪.finitePart Ψ (u⁻¹ • y) =
       integralBoxResidueLift S 𝔪.finitePart (fun r ↦ Ψ
           ((((integralAdelicUnitaryReduction E n' 𝔪.finitePart ⟨k', hk'⟩)⁻¹ : GL n' _) :
             Matrix n' n' _) ⊗ₖ
             ((integralAdelicUnitaryReduction E n 𝔪.finitePart ⟨k, hk⟩ : GL n _) :
               Matrix n n _)ᵀ *ᵥ r)) y := by
-    rw [hsmul, integralBoxResidueLift_map_mulVec, hgbar]
+    rw [Subgroup.smul_def, ← hg, Units.smul_def, coe_integralGL, Matrix.smul_eq_mulVec,
+      integralBoxResidueLift_map_mulVec, hgbar]
   rw [modDatum_eq_realIntegrated, modDatum_eq_realIntegrated,
-    pairWeilRep_ofFinite_realIntegrated, pairWeilRep_apply,
-    W.dataWeilRep_schrodingerOp h₄ h₇ _
-      (isSchwartzBruhatAbove_integralBoxResidueLift _ 𝔪.finitePart_ne_bot Ψ), map_smul, ← hu_def]
-  -- The box indicator names the vacuum projection, and the lift of `Ψ` moves to that of `Ψ′`.
-  have hc := h𝔪.indicatorOne_support_mul_star_eq_zero
-  have hname {f₁ f₂ : (n' × n → 𝔸ᶠ[E]) → ℂ}
-      (h₁ : f₁ ∈ LinearMap.range (W.schrodingerCombination S))
-      (h₂ : f₂ ∈ LinearMap.range (W.schrodingerCombination S)) (h : f₁ = f₂) :
-      W.schrodingerOp (pairSigns s' s) hc ⟨f₁, h₁⟩ = W.schrodingerOp (pairSigns s' s) hc ⟨f₂, h₂⟩ :=
-    congrArg _ (Subtype.ext h)
-  rw [hname _ (W.mem_range_schrodingerCombination hc (by
-      simpa only [OpenAddSubgroup.coe_toAddSubgroup] using isSchwartzBruhatAbove_integralBox S))
-      (funext hbox), schrodingerOp_indicator, projOn_dataVacuum,
-    ← ofFinite_finitePart_onHom_ofFinite,
-    W.dataWeilRep_ofFinite_dataVacuum_eq_self_of_mem_integralAdelicUnitaryGroup h₄ h₇
-      (finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup hk hk'),
-    hname _ (W.mem_range_schrodingerCombination hc
-      (isSchwartzBruhatAbove_integralBoxResidueLift _ 𝔪.finitePart_ne_bot _)) (funext hlift)]
+    W.pairWeilRep_ofFinite_realIntegrated_schrodingerOp_dataVacuum a b h₄ h₇ hk hk'
+      h𝔪.indicatorOne_support_mul_star_eq_zero
+      (isSchwartzBruhatAbove_integralBoxResidueLift _ 𝔪.finitePart_ne_bot Ψ), ← hu_def]
+  congr 5
+  exact funext hlift
 
 /-- **Integral finite points of the first group act on the datum modulo `𝔪` through `Ψ`**: for
 `k ∈ K₀(n)`, `ω_{a,b}((1, k), 1)(v ⊗ (lift Ψ · vac))` is `b(det k)⁻¹` times `v ⊗ (lift Ψ′ · vac)`,
@@ -214,6 +190,23 @@ theorem pairWeilRep_ofFinite_right_modDatum {k : finiteAdelicUnitaryGroup E n'}
     pairCharacter_apply]
   -- The trivial factor contributes `b(det 1) = 1` and `[1] = 1`.
   simp only [map_one, Units.val_one, inv_one, mul_one, transpose_one]
+
+/-- **Levels of data modulo `𝔪`**: there are open subgroups of the finite points of both groups
+whose action by `ω_{a,b}` fixes the datum modulo `𝔪` of every Fock vector. -/
+theorem exists_openSubgroup_pairWeilRep_ofFinite_modDatum
+    (Ψ : (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ) :
+    ∃ (K : OpenSubgroup (finiteAdelicUnitaryGroup E n))
+      (K' : OpenSubgroup (finiteAdelicUnitaryGroup E n')), ∀ k ∈ K, ∀ k' ∈ K', ∀ v,
+        W.pairWeilRep s s' a b h₄ h₇ (ofFinite E s k, ofFinite E s' k')
+          (W.modDatum (ε := pairSigns s' s) h𝔪 Ψ v) = W.modDatum h𝔪 Ψ v := by
+  -- The datum modulo `𝔪` is the real insertion of `v` into a datum of the finite part.
+  obtain ⟨K, K', hK⟩ := W.exists_openSubgroup_pairWeilRep_ofFinite_eq_self (a := a) (b := b) h₄ h₇
+    (W.schrodingerOp_mem_finitePart _ _ (W.dataVacuum_mem_finitePart (pairSigns s' s)) :
+      W.schrodingerOp (pairSigns s' s) h𝔪.indicatorOne_support_mul_star_eq_zero
+        (W.integralBoxResidueLiftRange h𝔪.indicatorOne_support_mul_star_eq_zero
+          𝔪.finitePart_ne_bot Ψ) (W.dataVacuum (pairSigns s' s)) ∈ W.finitePart _)
+  refine ⟨K, K', fun k hk k' hk' v ↦ ?_⟩
+  rw [modDatum_def, pairWeilRep_ofFinite_realIntegrated, hK k hk k' hk']
 
 variable (θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ)
 

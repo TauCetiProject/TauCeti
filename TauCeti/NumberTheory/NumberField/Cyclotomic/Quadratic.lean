@@ -16,6 +16,7 @@ Let `K` be an `n`-th cyclotomic extension of `ℚ` and `ζ` a primitive `n`-th r
 
 * `IsPrimitiveRoot.exists_intCast_add_intCast_mul_toInteger_eq`: if `φ n ≤ 2`, every element of
   `𝓞 K` is `a + b ζ` for integers `a` and `b`;
+* `IsPrimitiveRoot.intCast_add_intCast_mul_toInteger_inj`: if `2 ≤ φ n`, the coordinates are unique;
 * `IsPrimitiveRoot.intCast_dvd_intCast_add_intCast_mul_toInteger_iff`: if `2 ≤ φ n`, an integer
   divides `a + b ζ` exactly when it divides both `a` and `b`. This holds in the ring of integers
   of any field `K` of characteristic zero containing `ζ`, since `𝓞 K ∩ ℚ(ζ) = ℤ[ζ]`.
@@ -86,5 +87,13 @@ theorem intCast_dvd_intCast_add_intCast_mul_toInteger_iff (hn : 2 ≤ n.totient)
     rw [← hy'] at hyK
     exact Dvd.intro y' <| RingOfIntegers.ext <| Subtype.ext <| by simpa [hζK] using hyK.symm
   · exact dvd_add (Int.cast_dvd_cast _ _ ha) (dvd_mul_of_dvd_left (Int.cast_dvd_cast _ _ hb) _)
+
+/-- The coordinates of an integral linear combination of `1` and `ζ` are unique if `2 ≤ φ n`. -/
+theorem intCast_add_intCast_mul_toInteger_inj (hn : 2 ≤ n.totient) {a b c d : ℤ} :
+    (a : 𝓞 K) + b * hζ.toInteger = c + d * hζ.toInteger ↔ a = c ∧ b = d := by
+  have h := hζ.intCast_dvd_intCast_add_intCast_mul_toInteger_iff hn
+    (m := 0) (a := a - c) (b := b - d)
+  simpa only [Int.cast_zero, zero_dvd_iff, Int.cast_sub, sub_mul, sub_add_sub_comm, sub_eq_zero]
+    using h
 
 end IsPrimitiveRoot

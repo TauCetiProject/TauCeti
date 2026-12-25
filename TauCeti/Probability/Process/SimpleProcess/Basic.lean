@@ -56,6 +56,8 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.coe_add`, `coe_smul`: the coercion to processes is linear.
 * `TauCeti.SimpleProcess.integral_add_left`, `integral_add_right`, …: the elementary integral is
   bilinear in the simple process and in the integrator.
+* `TauCeti.SimpleProcess.integral_ite_le_apply`: the elementary integral against a process with one
+  jump `ξ` at a time `s > ⊥` is `1_{s ≤ t} B (V s) ξ`.
 * `TauCeti.SimpleProcess.integral_apply_congr`: `(V ●[B] X) t ω` depends only on the path of `X`
   at `ω` up to time `t`.
 * `TauCeti.SimpleProcess.integral_apply_sub_integral_apply_eq_sum`: the increments of the elementary
@@ -74,6 +76,8 @@ semimartingales extend.
   `(V ●[B] X) t`; `TauCeti.SimpleProcess.integrable_integral_apply` is the case `p = 1`, and
   `TauCeti.SimpleProcess.memLp_integral_apply_sub` is the version for increments.
 * `TauCeti.SimpleProcess.isStronglyPredictable`: simple processes are strongly predictable.
+* `TauCeti.SimpleProcess.integral_apply_eq_sum_range`: on `ℕ`, the elementary integral at time `t`
+  is `∑_{k < t} B (V (k + 1)) (X (k + 1) - X k)`.
 * `TauCeti.SimpleProcess.integral_ofNat_apply`: on `ℕ`, the elementary integral is the discrete
   martingale transform `∑_{k < min n t} B (W (k + 1)) (X (k + 1) - X k)`.
 * `TauCeti.SimpleProcess.integral_real_ofNat`, `integral_real_ofNat_apply`,
@@ -544,6 +548,23 @@ theorem integral_sub_const_right (V : SimpleProcess E 𝓕) (X : ι → Ω → F
   ext t ω
   simp [integral_apply]
 
+/-! #### Integrators with one jump -/
+
+/-- The elementary integral against the process `t ↦ 1_{s ≤ t} ξ`, for `⊥ < s`. -/
+theorem integral_ite_le_apply (V : SimpleProcess E 𝓕) {s : ι} (hs : ⊥ < s) (ξ : Ω → F) (t : ι)
+    (ω : Ω) :
+    (V ●[B] fun t ω ↦ if s ≤ t then ξ ω else 0) t ω = if s ≤ t then B (V s ω) (ξ ω) else 0 := by
+  rw [integral_apply]
+  split_ifs with hst
+  · rw [V.apply_of_ne_bot hs.ne', map_sum, FunLike.coe_sum, Finset.sum_apply]
+    refine Finset.sum_congr rfl fun q hq ↦ ?_
+    -- The increment over `(q.1, q.2]` is `ξ` if this interval contains `s`, and `0` otherwise.
+    have hle := V.le_of_mem_support_value q hq
+    by_cases h1 : q.1 < s
+    · by_cases h2 : s ≤ q.2 <;> simp [h1, h2, hst, h1.not_ge]
+    · simp [h1, hst, not_lt.1 h1, (not_lt.1 h1).trans hle]
+  · simp [hst]
+
 /-! #### Pathwise dependence -/
 
 /-- `(V ●[B] X) t ω` depends only on the path of `X` at `ω` on `[⊥, t]`. -/
@@ -745,6 +766,24 @@ theorem isStronglyPredictable (V : SimpleProcess E 𝓕) : IsStronglyPredictable
 section Nat
 
 variable {𝓕 : Filtration ℕ mΩ}
+
+/-- On `ℕ`, the elementary integral of a simple process is the discrete stochastic integral
+`∑_{k < t} B (V (k + 1)) (X (k + 1) - X k)`. -/
+theorem integral_apply_eq_sum_range (V : SimpleProcess E 𝓕) (X : ℕ → Ω → F) (t : ℕ) (ω : Ω) :
+    (V ●[B] X) t ω = ∑ k ∈ Finset.range t, B (V (k + 1) ω) (X (k + 1) ω - X k ω) := by
+  refine (Finset.sum_range_induction _ (fun k ↦ (V ●[B] X) k ω)
+    (by simpa only [Nat.bot_eq_zero, Pi.zero_apply] using congrFun (V.integral_bot X) ω)
+    t fun k _ ↦ ?_).symm
+  rw [← sub_eq_iff_eq_add', V.integral_apply_sub_integral_apply_eq_sum X k.le_succ,
+    V.apply_of_ne_bot (by simp : k + 1 ≠ ⊥), map_sum, _root_.sum_apply]
+  refine Finset.sum_congr rfl fun p hp ↦ ?_
+  have hp := V.le_of_mem_support_value p hp
+  by_cases h : k + 1 ∈ Set.Ioc p.1 p.2
+  · rw [Set.indicator_of_mem h, show max k (min p.2 (k + 1)) = k + 1 by grind,
+      show max k (min p.1 (k + 1)) = k by grind]
+  · rw [Set.indicator_of_notMem h,
+      show max k (min p.2 (k + 1)) = max k (min p.1 (k + 1)) by grind]
+    simp
 
 omit [NormedSpace ℝ E] in
 /-- The heights of `ofNat W n` at `p`: `W (k + 1)` at `(k, k + 1)` for `k < n`, and `0`

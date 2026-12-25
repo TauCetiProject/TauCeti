@@ -68,7 +68,9 @@ equal weights both nonzero maps and nonsplit extensions occur.
   which `F` is pure of weight `n`.
 * `TauCeti.isInternal_weightPart`: if every characteristic root is a Weil number, `V` is the
   internal direct sum of the weight parts of `F`.
-* `TauCeti.map_weightPart_le`: equivariant maps preserve weight parts.
+* `LinearMap.map_weightPart_le`: equivariant maps preserve weight parts.
+* `LinearMap.map_weightPart_of_surjective`: a surjective equivariant map carries the weight-`n` part
+  onto the weight-`n` part.
 * `TauCeti.eq_zero_of_comp_eq_of_isPure`, `TauCeti.eq_zero_of_comp_eq_of_isIotaPure`: there are
   no nonzero equivariant maps between pure spaces of different weights.
 * `TauCeti.existsUnique_isCompl_of_isPure`: an invariant subspace pure of weight `n` with
@@ -348,10 +350,13 @@ section Map
 
 variable {W : Type*} [AddCommGroup W] [Module K W] [FiniteDimensional K W] {G : End K W}
 
+-- In the next two lemmas `u` is bound before `F` and `G`: dot notation `u.map_weightPart_le` would
+-- otherwise fill the implicit endomorphism `F`, whose type unfolds to a type of linear maps.
+
 /-- **Functoriality of the weight decomposition.** A linear map intertwining `F` and `G` carries
 the weight-`n` part of `F` into the weight-`n` part of `G`. -/
-theorem map_weightPart_le (u : V →ₗ[K] W) (hu : G ∘ₗ u = u ∘ₗ F) :
-    (weightPart q n F).map u ≤ weightPart q n G := by
+theorem _root_.LinearMap.map_weightPart_le (u : V →ₗ[K] W) {F : End K V} {G : End K W}
+    (hu : G ∘ₗ u = u ∘ₗ F) : (weightPart q n F).map u ≤ weightPart q n G := by
   obtain ⟨B, hB, -⟩ := exists_charpoly_eq_weightFactor_mul (q := q) (n := n) (F := G)
   rw [Submodule.map_le_iff_le_comap]
   intro x hx
@@ -360,11 +365,31 @@ theorem map_weightPart_le (u : V →ₗ[K] W) (hu : G ∘ₗ u = u ∘ₗ F) :
   rw [LinearMap.mem_ker, ← LinearMap.comp_apply, Module.End.aeval_comp_of_comp_eq hu,
     LinearMap.comp_apply, (mem_weightPart.1 hx), map_zero]
 
+/-- **Exactness of the weight decomposition.** A surjective linear map intertwining `F` and `G`
+carries the weight-`n` part of `F` onto the weight-`n` part of `G`. -/
+theorem _root_.LinearMap.map_weightPart_of_surjective (u : V →ₗ[K] W) {F : End K V} {G : End K W}
+    (hu : G ∘ₗ u = u ∘ₗ F) (hsurj : Function.Surjective u) :
+    (weightPart q n F).map u = weightPart q n G := by
+  refine le_antisymm (u.map_weightPart_le hu) ?_
+  obtain ⟨B, hB, s, t, hst⟩ := exists_charpoly_eq_weightFactor_mul (q := q) (n := n) (F := F)
+  -- The characteristic polynomial of `F` kills `G`, so its weight-`n` factor kills the
+  -- weight-`n` part of `G`.
+  have hG : aeval G (weightFactor q n F.charpoly * B) = 0 := by
+    rw [← hB, ← LinearMap.cancel_right hsurj, Module.End.aeval_comp_of_comp_eq hu,
+      LinearMap.aeval_self_charpoly, LinearMap.comp_zero, LinearMap.zero_comp]
+  refine (Module.End.ker_aeval_le_ker_aeval_of_isCoprime hG
+    (isCoprime_weightFactor_of_eq_mul F.charpoly_monic.ne_zero hB G.charpoly)).trans_eq ?_
+  -- Both kernels are ranges of the same polynomial, which commutes with `u`.
+  rw [weightPart, ← Module.End.range_aeval_mul_eq_ker_aeval hst hG,
+    ← Module.End.range_aeval_mul_eq_ker_aeval hst (hB ▸ F.aeval_self_charpoly),
+    ← LinearMap.range_comp, ← Module.End.aeval_comp_of_comp_eq hu,
+    LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2 hsurj)]
+
 /-- There is no nonzero linear map intertwining an endomorphism pure of weight `n` with one pure
 of a different weight `m`. -/
 theorem eq_zero_of_comp_eq_of_isPure (hF : IsPure q n F) (hG : IsPure q m G) (hnm : n ≠ m)
     {u : V →ₗ[K] W} (hu : G ∘ₗ u = u ∘ₗ F) : u = 0 := by
-  have h := map_weightPart_le (q := q) (n := n) u hu
+  have h := u.map_weightPart_le (q := q) (n := n) hu
   rw [weightPart_eq_top_iff.2 hF, Submodule.map_top, weightPart_eq_bot_of_isPure hG hnm,
     le_bot_iff, LinearMap.range_eq_bot] at h
   exact h
@@ -390,7 +415,7 @@ end Map
 which is therefore the largest such subspace. -/
 theorem le_weightPart_of_isPure {U : Submodule K V} (hU : U ≤ U.comap F)
     (h : IsPure q n (F.restrict hU)) : U ≤ weightPart q n F := by
-  have := map_weightPart_le (q := q) (n := n) (F := F.restrict hU) (G := F) U.subtype
+  have := U.subtype.map_weightPart_le (q := q) (n := n) (F := F.restrict hU) (G := F)
     (by ext; simp)
   rwa [weightPart_eq_top_iff.2 h, Submodule.map_top, Submodule.range_subtype] at this
 
