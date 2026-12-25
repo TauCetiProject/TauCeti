@@ -101,29 +101,45 @@ private noncomputable def baseChange (P : FrobeniusTorsor H σ) (σ' : L' →ₐ
 
 /-- The map `a ↦ 1 ⊗ a`, as a map of algebras over `k`. -/
 private noncomputable def baseChangeInclude (P : FrobeniusTorsor H σ) :
-    P.carrier →ₐ[k] L' ⊗[L] P.carrier where
-  toRingHom := (Algebra.TensorProduct.includeRight (R := L) (A := L')).toRingHom
-  commutes' r := by
-    change (1 : L') ⊗ₜ[L] algebraMap k P.carrier r = algebraMap k L' r ⊗ₜ[L] 1
-    rw [IsScalarTower.algebraMap_apply k L P.carrier, IsScalarTower.algebraMap_apply k L L',
-      Algebra.algebraMap_eq_smul_one (A := P.carrier), Algebra.algebraMap_eq_smul_one (A := L'),
-      TensorProduct.smul_tmul]
+    P.carrier →ₐ[k] L' ⊗[L] P.carrier :=
+  (Algebra.TensorProduct.includeRight : P.carrier →ₐ[L] L' ⊗[L] P.carrier).restrictScalars k
 
+private theorem baseChangeInclude_apply (P : FrobeniusTorsor H σ) (a : P.carrier) :
+    P.baseChangeInclude (L' := L') a = 1 ⊗ₜ a := by
+  simp [baseChangeInclude]
+
+private theorem baseChangeInclude_algebraMap (P : FrobeniusTorsor H σ) (l : L) :
+    P.baseChangeInclude (algebraMap L P.carrier l) =
+      algebraMap L' (L' ⊗[L] P.carrier) (algebraMap L L' l) := by
+  rw [baseChangeInclude_apply, ← IsScalarTower.algebraMap_apply,
+    Algebra.TensorProduct.algebraMap_apply']
+
+private theorem coact_baseChangeInclude (P : FrobeniusTorsor H σ) (a : P.carrier) :
+    letI := ComoduleAlgebra.baseChange L' P.isTorsor.algebraMap_mem
+    Comodule.coact (R := k) (C := H) (P.baseChangeInclude (L' := L') a) =
+      Algebra.TensorProduct.map P.baseChangeInclude (AlgHom.id k H)
+        (Comodule.coact (R := k) (C := H) a) := by
+  simp only [baseChangeInclude_apply, ComoduleAlgebra.coact_baseChange,
+    ComoduleAlgebra.baseChangeCoact_tmul_eq_rTensor]
+  induction Comodule.coact (R := k) (C := H) a with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a h => simp [baseChangeInclude_apply]
+
+private theorem baseChangeInclude_frob (P : FrobeniusTorsor H σ) (σ' : L' →ₐ[k] L')
+    (h : ∀ l, σ' (algebraMap L L' l) = algebraMap L L' (σ l)) (a : P.carrier) :
+    P.baseChangeInclude (P.frob a) = P.baseChangeFrob σ' h (P.baseChangeInclude a) := by
+  simp [baseChangeInclude_apply, baseChangeFrob_tmul]
+
+-- The coordinate ring of `P.baseChange σ' h` is by definition `L' ⊗[L] P.carrier`, with the
+-- structures for which the three lemmas above are stated.
 /-- The map `a ↦ 1 ⊗ a` to the base change. -/
 private noncomputable def toBaseChange (P : FrobeniusTorsor H σ) (σ' : L' →ₐ[k] L')
     (h : ∀ l, σ' (algebraMap L L' l) = algebraMap L L' (σ l)) :
     SemilinearHom (IsScalarTower.toAlgHom k L L') P (P.baseChange σ' h) where
   toAlgHom := P.baseChangeInclude
-  map_algebraMap l := (Algebra.TensorProduct.includeRight (R := L) (A := L')).commutes l
-  coact_map a := by
-    refine (ComoduleAlgebra.baseChangeCoact_tmul_eq_rTensor P.isTorsor.algebraMap_mem 1 a).trans ?_
-    induction Comodule.coact (R := k) (C := H) a with
-    | add x y hx hy => exact (map_add _ x y).trans ((congrArg₂ _ hx hy).trans (map_add _ x y).symm)
-    | tmul a h => rfl
-  map_frob a := by
-    refine Eq.trans ?_ (P.baseChangeFrob_tmul σ' h 1 a).symm
-    rw [map_one]
-    rfl
+  map_algebraMap := P.baseChangeInclude_algebraMap
+  coact_map := P.coact_baseChangeInclude
+  map_frob := P.baseChangeInclude_frob σ' h
 
 private theorem baseChange_induction {P : FrobeniusTorsor H σ} {σ' : L' →ₐ[k] L'}
     {h : ∀ l, σ' (algebraMap L L' l) = algebraMap L L' (σ l)}
@@ -141,19 +157,19 @@ private noncomputable def baseChangeDescAlgHom {P : FrobeniusTorsor H σ} {B : T
     (huv : ∀ l, u (algebraMap L L' l) = v (algebraMap L P.carrier l)) :
     L' ⊗[L] P.carrier →ₐ[k] B :=
   letI := (u.toRingHom.comp (algebraMap L L')).toAlgebra
-  { toRingHom := (Algebra.TensorProduct.lift (R := L) (S := L)
-        { toRingHom := u.toRingHom, commutes' := fun _ ↦ rfl }
-        { toRingHom := v.toRingHom, commutes' := fun l ↦ (huv l).symm }
-        fun _ _ ↦ Commute.all _ _).toRingHom
-    commutes' r := by
-      change u (algebraMap k L' r) * v 1 = _
-      simp }
+  haveI : IsScalarTower k L B := .of_algebraMap_eq fun r ↦ by
+    simp [RingHom.algebraMap_toAlgebra, ← IsScalarTower.algebraMap_apply]
+  (Algebra.TensorProduct.lift (R := L) (S := L)
+    { u.toRingHom with commutes' := fun l ↦ by simp [RingHom.algebraMap_toAlgebra] }
+    { v.toRingHom with commutes' := fun l ↦ by simp [RingHom.algebraMap_toAlgebra, huv] }
+    fun _ _ ↦ Commute.all _ _).restrictScalars k
 
 private theorem baseChangeDescAlgHom_tmul {P : FrobeniusTorsor H σ} {B : Type*} [CommRing B]
     [Algebra k B] (u : L' →ₐ[k] B) (v : P.carrier →ₐ[k] B)
     (huv : ∀ l, u (algebraMap L L' l) = v (algebraMap L P.carrier l)) (l : L') (a : P.carrier) :
     baseChangeDescAlgHom u v huv (l ⊗ₜ a) = u l * v a :=
-  rfl
+  letI := (u.toRingHom.comp (algebraMap L L')).toAlgebra
+  Algebra.TensorProduct.lift_tmul (R := L) (S := L) _ _ (fun _ _ ↦ Commute.all _ _) l a
 
 /-- The universal property of the base change. -/
 private noncomputable def baseChangeDesc {P : FrobeniusTorsor H σ} {S : FrobeniusTorsor H σ''}
@@ -168,21 +184,22 @@ private noncomputable def baseChangeDesc {P : FrobeniusTorsor H σ} {S : Frobeni
     (baseChangeDescAlgHom_tmul _ _ _ l 1).trans (by simp)
   have hf' (a) : f ((P.toBaseChange σ' h).toAlgHom a) = φ.toAlgHom a :=
     (baseChangeDescAlgHom_tmul _ _ _ 1 a).trans (by simp)
+  have hf'' : f.comp (P.toBaseChange σ' h).toAlgHom = φ.toAlgHom := AlgHom.ext hf'
+  have hcoact (y) : Algebra.TensorProduct.map f (AlgHom.id k H)
+      (Algebra.TensorProduct.map (P.toBaseChange σ' h).toAlgHom (AlgHom.id k H) y) =
+        Algebra.TensorProduct.map φ.toAlgHom (AlgHom.id k H) y := by
+    rw [← hf'', ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, AlgHom.id_comp]
   { toAlgHom := f
     map_algebraMap := hf
     coact_map x := by
       induction x using baseChange_induction with
       | mul l a =>
-        rw [map_mul, ComoduleAlgebra.coact_mul, ComoduleAlgebra.coact_mul, map_mul, hf, hf',
-          S.isTorsor.coact_algebraMap, (P.baseChange σ' h).isTorsor.coact_algebraMap,
-          SemilinearHom.coact_map, SemilinearHom.coact_map, Algebra.TensorProduct.map_tmul, hf,
-          map_one, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, AlgHom.id_comp,
-          show f.comp (P.toBaseChange σ' h).toAlgHom = φ.toAlgHom from AlgHom.ext hf']
+        simp [hf, hf', hcoact, ComoduleAlgebra.coact_mul, SemilinearHom.coact_map,
+          S.isTorsor.coact_algebraMap, (P.baseChange σ' h).isTorsor.coact_algebraMap]
       | add x y hx hy => simp only [map_add, hx, hy]
     map_frob x := by
       induction x using baseChange_induction with
-      | mul l a => rw [map_mul, map_mul, map_mul, map_mul, frob_algebraMap, hf, hf, hf',
-          frob_algebraMap, hσ, ← SemilinearHom.map_frob, hf', SemilinearHom.map_frob]
+      | mul l a => simp [hf, hf', hσ, ← SemilinearHom.map_frob]
       | add x y hx hy => simp only [map_add, hx, hy] }
 
 private theorem baseChangeDesc_toBaseChange {P : FrobeniusTorsor H σ} {S : FrobeniusTorsor H σ''}
@@ -342,6 +359,13 @@ theorem pullbackId_hom_apply (P : FrobeniusTorsor H σ) {ι : L →ₐ[k] L} (h�
     (P.pullbackId hι h).hom.comorphism.toAlgHom a = (P.toPullback ι h).toAlgHom a := by
   simp [pullbackId]
 
+/-- The isomorphism of the pullback along the identity with the given torsor is natural. -/
+@[reassoc]
+theorem pullbackId_hom_naturality {P Q : FrobeniusTorsor H σ} (f : P ⟶ Q) {ι : L →ₐ[k] L}
+    (hι : ι = AlgHom.id k L) (h : σ.comp ι = ι.comp σ) :
+    pullbackMap f ι h ≫ (Q.pullbackId hι h).hom = (P.pullbackId hι h).hom ≫ f :=
+  hom_ext fun a ↦ by simp
+
 /-- The pullback along a composite is isomorphic to the iterated pullback. -/
 noncomputable def pullbackComp (P : FrobeniusTorsor H σ) (h : σ'.comp θ = θ.comp σ)
     (h' : σ''.comp θ' = θ'.comp σ') (h'' : σ''.comp θ'' = θ''.comp σ) (hθ : θ'.comp θ = θ'') :
@@ -370,6 +394,15 @@ theorem hom_pullback_pullback_ext {P : FrobeniusTorsor H σ} {h : σ'.comp θ = 
   induction x using pullback_induction with
   | mul l a => simp [H]
   | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- The isomorphism of the pullback along a composite with the iterated pullback is natural. -/
+@[reassoc]
+theorem pullbackComp_hom_naturality {P Q : FrobeniusTorsor H σ} (f : P ⟶ Q)
+    (h : σ'.comp θ = θ.comp σ) (h' : σ''.comp θ' = θ'.comp σ') (h'' : σ''.comp θ'' = θ''.comp σ)
+    (hθ : θ'.comp θ = θ'') :
+    pullbackMap f θ'' h'' ≫ (Q.pullbackComp h h' h'' hθ).hom =
+      (P.pullbackComp h h' h'' hθ).hom ≫ pullbackMap (pullbackMap f θ h) θ' h' :=
+  hom_pullback_pullback_ext fun a ↦ by simp
 
 /-- The two isomorphisms from the pullback along a threefold composite to the threefold iterated
 pullback agree. -/
@@ -408,19 +441,18 @@ theorem pullbackComp_id_right (P : FrobeniusTorsor H σ) {ι : L' →ₐ[k] L'}
 @[simps!, expose]
 noncomputable def pullbackIdIso {ι : L →ₐ[k] L} (hι : ι = AlgHom.id k L)
     (h : σ.comp ι = ι.comp σ) : pullbackFunctor (H := H) ι h ≅ 𝟭 (FrobeniusTorsor H σ) :=
-  NatIso.ofComponents (fun P ↦ P.pullbackId hι h) fun {P Q} f ↦
-    show pullbackMap f ι h ≫ (Q.pullbackId hι h).hom = (P.pullbackId hι h).hom ≫ f from
-      hom_ext fun a ↦ by simp
+  NatIso.ofComponents (fun P ↦ P.pullbackId hι h) fun f ↦ by
+    rw [pullbackFunctor_map, Functor.id_map]
+    exact pullbackId_hom_naturality f hι h
 
 /-- Pullback along a composite is isomorphic to the composite of the pullbacks. -/
 @[simps!, expose]
 noncomputable def pullbackCompIso (h : σ'.comp θ = θ.comp σ) (h' : σ''.comp θ' = θ'.comp σ')
     (h'' : σ''.comp θ'' = θ''.comp σ) (hθ : θ'.comp θ = θ'') :
     pullbackFunctor (H := H) θ'' h'' ≅ pullbackFunctor θ h ⋙ pullbackFunctor θ' h' :=
-  NatIso.ofComponents (fun P ↦ P.pullbackComp h h' h'' hθ) fun {P Q} f ↦
-    show pullbackMap f θ'' h'' ≫ (Q.pullbackComp h h' h'' hθ).hom =
-        (P.pullbackComp h h' h'' hθ).hom ≫ pullbackMap (pullbackMap f θ h) θ' h' from
-      hom_pullback_pullback_ext fun a ↦ by simp
+  NatIso.ofComponents (fun P ↦ P.pullbackComp h h' h'' hθ) fun f ↦ by
+    rw [pullbackFunctor_map, Functor.comp_map, pullbackFunctor_map, pullbackFunctor_map]
+    exact pullbackComp_hom_naturality f h h' h'' hθ
 
 end Functor
 
@@ -431,6 +463,8 @@ section Pseudofunctor
 variable {k : Type w} [CommRing k] {C : Type u₁} [Category.{v₁} C]
   (H : Type v) [Semiring H] [Bialgebra k H] (F : C ⥤ CommAlgCat.{u} k) (φ : F ⟶ F)
 
+-- The body is exposed so that the objects of `(pseudofunctor H F φ).obj R` are seen to be the
+-- torsors with a Frobenius. The statements of the lemmas on `mapId` and `mapComp` below need this.
 /-- **Coherent pullback of torsors with a Frobenius.** For a functor `F` to commutative algebras
 over `k` with an endomorphism `φ`, the groupoids of torsors over the `F.obj R` with a Frobenius
 over `φ.app R`, with their pullback functors, form a pseudofunctor. -/
@@ -461,9 +495,51 @@ theorem pseudofunctor_obj (R : LocallyDiscrete C) :
   rfl
 
 /-- The pseudofunctor sends a map of `C` to the pullback functor. -/
+@[simp]
 theorem pseudofunctor_map_toFunctor {R S : LocallyDiscrete C} (f : R ⟶ S) :
     ((pseudofunctor H F φ).map f).toFunctor = pullbackFunctor (F.map f.as).hom
       (congrArg CommAlgCat.Hom.hom (φ.naturality f.as)) :=
+  rfl
+
+/-- The unit isomorphisms of the pseudofunctor are the isomorphisms `pullbackId`. -/
+@[simp]
+theorem pseudofunctor_mapId_hom_toNatTrans_app (R : LocallyDiscrete C)
+    (P : FrobeniusTorsor H (φ.app R.as).hom) :
+    ((pseudofunctor H F φ).mapId R).hom.toNatTrans.app P =
+      (P.pullbackId (congrArg CommAlgCat.Hom.hom (F.map_id R.as))
+        (congrArg CommAlgCat.Hom.hom (φ.naturality (𝟙 R.as)))).hom :=
+  rfl
+
+/-- The inverses of the unit isomorphisms of the pseudofunctor are those of `pullbackId`. -/
+@[simp]
+theorem pseudofunctor_mapId_inv_toNatTrans_app (R : LocallyDiscrete C)
+    (P : FrobeniusTorsor H (φ.app R.as).hom) :
+    ((pseudofunctor H F φ).mapId R).inv.toNatTrans.app P =
+      (P.pullbackId (congrArg CommAlgCat.Hom.hom (F.map_id R.as))
+        (congrArg CommAlgCat.Hom.hom (φ.naturality (𝟙 R.as)))).inv :=
+  rfl
+
+/-- The composition isomorphisms of the pseudofunctor are the isomorphisms `pullbackComp`. -/
+@[simp]
+theorem pseudofunctor_mapComp_hom_toNatTrans_app {R S T : LocallyDiscrete C} (f : R ⟶ S)
+    (g : S ⟶ T) (P : FrobeniusTorsor H (φ.app R.as).hom) :
+    ((pseudofunctor H F φ).mapComp f g).hom.toNatTrans.app P =
+      (P.pullbackComp (congrArg CommAlgCat.Hom.hom (φ.naturality f.as))
+        (congrArg CommAlgCat.Hom.hom (φ.naturality g.as))
+        (congrArg CommAlgCat.Hom.hom (φ.naturality (f.as ≫ g.as)))
+        (congrArg CommAlgCat.Hom.hom (F.map_comp f.as g.as)).symm).hom :=
+  rfl
+
+/-- The inverses of the composition isomorphisms of the pseudofunctor are those of
+`pullbackComp`. -/
+@[simp]
+theorem pseudofunctor_mapComp_inv_toNatTrans_app {R S T : LocallyDiscrete C} (f : R ⟶ S)
+    (g : S ⟶ T) (P : FrobeniusTorsor H (φ.app R.as).hom) :
+    ((pseudofunctor H F φ).mapComp f g).inv.toNatTrans.app P =
+      (P.pullbackComp (congrArg CommAlgCat.Hom.hom (φ.naturality f.as))
+        (congrArg CommAlgCat.Hom.hom (φ.naturality g.as))
+        (congrArg CommAlgCat.Hom.hom (φ.naturality (f.as ≫ g.as)))
+        (congrArg CommAlgCat.Hom.hom (F.map_comp f.as g.as)).symm).inv :=
   rfl
 
 end Pseudofunctor

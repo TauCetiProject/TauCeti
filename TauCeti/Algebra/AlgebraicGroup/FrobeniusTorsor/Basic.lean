@@ -13,13 +13,14 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.Torsor
 
 Let `G = Spec H` be an affine group over `k`, let `L` be a commutative `k`-algebra and let `σ` be a
 `k`-algebra endomorphism of `L`. A **`σ`-torsor** is a `G`-torsor `P` over `Spec L` together with an
-isomorphism `σ^* P ≅ P` of `G`-torsors. When `L` is the ring of Witt vectors of a perfect ring with
-`p` inverted and `σ` is its Frobenius, these are the `G`-isocrystals.
+isomorphism `P ≅ σ^* P` of `G`-torsors. For a nonarchimedean local field `k` with uniformizer `π`,
+the case `L = k ⊗ W_π(R)`, for a perfect algebra `R` over the residue field of `k`, with its
+Frobenius `σ`, gives the families of `G`-isocrystals over `R`.
 
 On coordinate rings, `P` is a comodule algebra `A` with `TauCeti.ComoduleAlgebra.IsTorsor k H L A`,
-and a map `σ^* P → P` is a `σ`-semilinear endomorphism `frob` of the `k`-algebra `A` that
-intertwines the coactions. A map of torsors is an isomorphism, so nothing more has to be required:
-the linearization `L ⊗[L, σ] A → A` of `frob` is bijective.
+and a map `P → σ^* P` is a `σ`-semilinear endomorphism `frob` of the `k`-algebra `A` that
+intertwines the coactions: its linearization `L ⊗[L, σ] A → A` is the map of coordinate rings. A map
+of torsors is an isomorphism, so nothing more has to be required: the linearization is bijective.
 
 More generally, let `θ : L → L'` be a map to the base of a second `σ'`-torsor. The maps of torsors
 covering `Spec L' → Spec L` and commuting with the Frobenii are the `θ`-semilinear maps of
@@ -56,8 +57,8 @@ variable {k : Type w} [CommSemiring k]
 
 /-- **A `G`-torsor with a Frobenius**, for the affine group `G = Spec H` over `k`, and for an
 endomorphism `σ` of a `k`-algebra `L`: a `G`-torsor `P` over `Spec L` with an isomorphism
-`σ^* P ≅ P`. It is given by the coordinate ring of `P` and the `σ`-semilinear endomorphism of it
-whose linearization is the isomorphism. -/
+`P ≅ σ^* P`. It is given by the coordinate ring of `P` and the `σ`-semilinear endomorphism of it
+whose linearization is the map of coordinate rings of the isomorphism. -/
 structure FrobeniusTorsor (H : Type v) [Semiring H] [Bialgebra k H] {L : Type u} [CommRing L]
     [Algebra k L] (σ : L →ₐ[k] L) where
   /-- The coordinate ring of the torsor. -/
@@ -180,7 +181,7 @@ theorem bijective {P Q : FrobeniusTorsor H σ} (φ : SemilinearHom (AlgHom.id k 
 noncomputable def symm {P Q : FrobeniusTorsor H σ} (φ : SemilinearHom (AlgHom.id k L) P Q) :
     SemilinearHom (AlgHom.id k L) Q P :=
   let e := AlgEquiv.ofBijective φ.toAlgHom φ.bijective
-  have he (a : P.carrier) : e a = φ.toAlgHom a := rfl
+  have he (a : P.carrier) : e a = φ.toAlgHom a := AlgEquiv.ofBijective_apply ..
   { toAlgHom := e.symm.toAlgHom
     map_algebraMap l := e.symm_apply_eq.2 (φ.map_algebraMap l).symm
     coact_map a := by
