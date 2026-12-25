@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
 import TauCeti.Analysis.Calculus.Deriv.Mul
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
 
 /-!
@@ -31,10 +32,8 @@ instead has half these derivatives.
 
 * `TauCeti.hasDerivAt_cpow_mul_Gammaℂ_mul_of_eq_zero`: the derivative of the completion at a zero
   `s₀` of `L` with `Γ_ℂ(s₀) ≠ 0`.
-* `TauCeti.ofReal_cpow_one_div_two_mul_Gammaℂ_one`: the completion factor at `s = 1` is
-  `√N / π`.
-* `TauCeti.hasDerivAt_cpow_mul_Gammaℂ_mul_one_of_eq_zero` and
-  `TauCeti.deriv_cpow_mul_Gammaℂ_mul_one_of_eq_zero`: at a zero of `L` at `s = 1`, the
+* `TauCeti.hasDerivAt_cpow_mul_Gammaℂ_mul_at_one_of_eq_zero` and
+  `TauCeti.deriv_cpow_mul_Gammaℂ_mul_at_one_of_eq_zero`: at a zero of `L` at `s = 1`, the
   completion has derivative `√N L'(1) / π`.
 * `TauCeti.hasDerivAt_cpow_mul_Gammaℂ_mul_comp_sub_half_of_eq_zero`: the same constant for the
   completion of the motivic shift `s ↦ L(s - 1/2)` of a function vanishing at `1/2`.
@@ -71,32 +70,24 @@ theorem hasDerivAt_cpow_mul_Gammaℂ_mul_of_eq_zero {N s₀ : ℂ} (hΓ : Gamma�
     ring
   · ring
 
-/-- The completion factor at the motivic centre: for a real `N ≥ 0`,
-`N^(1/2) Γ_ℂ(1) = √N / π`. -/
-theorem ofReal_cpow_one_div_two_mul_Gammaℂ_one {N : ℝ} (hN : 0 ≤ N) :
-    (N : ℂ) ^ ((1 : ℂ) / 2) * Gammaℂ 1 = Real.sqrt N / Real.pi := by
-  rw [Gammaℂ_one, Real.sqrt_eq_rpow, ofReal_cpow hN]
-  push_cast
-  ring
-
 /-- **The completed L-function at a central zero `s = 1`.** For a real `N ≥ 0` and a function `L`
 with derivative `L'` at a zero `s = 1`, the completion `λ(s) = N^(s/2) Γ_ℂ(s) L(s)` has
 derivative `√N L' / π` at `1`. -/
-theorem hasDerivAt_cpow_mul_Gammaℂ_mul_one_of_eq_zero {N : ℝ} (hN : 0 ≤ N)
+theorem hasDerivAt_cpow_mul_Gammaℂ_mul_at_one_of_eq_zero {N : ℝ} (hN : 0 ≤ N)
     (hL : HasDerivAt L L' 1) (hL1 : L 1 = 0) :
     HasDerivAt (fun s ↦ (N : ℂ) ^ (s / 2) * Gammaℂ s * L s) (Real.sqrt N * L' / Real.pi) 1 := by
   have hΓ : Gammaℂ 1 ≠ 0 := by simp [Gammaℂ_one, Real.pi_ne_zero]
   convert hasDerivAt_cpow_mul_Gammaℂ_mul_of_eq_zero (N := N) hΓ hL hL1 using 1
-  rw [ofReal_cpow_one_div_two_mul_Gammaℂ_one hN]
+  rw [← Complex.ofReal_sqrt_eq_cpow hN, Gammaℂ_one]
   ring
 
 /-- **The completed L-function at a central zero `s = 1`**, as a value of `deriv`: for a real
 `N ≥ 0` and `L` differentiable at a zero `s = 1`, `λ'(1) = √N L'(1) / π`. -/
-theorem deriv_cpow_mul_Gammaℂ_mul_one_of_eq_zero {N : ℝ} (hN : 0 ≤ N)
+theorem deriv_cpow_mul_Gammaℂ_mul_at_one_of_eq_zero {N : ℝ} (hN : 0 ≤ N)
     (hL : DifferentiableAt ℂ L 1) (hL1 : L 1 = 0) :
     deriv (fun s ↦ (N : ℂ) ^ (s / 2) * Gammaℂ s * L s) 1 =
       Real.sqrt N * deriv L 1 / Real.pi :=
-  (hasDerivAt_cpow_mul_Gammaℂ_mul_one_of_eq_zero hN hL.hasDerivAt hL1).deriv
+  (hasDerivAt_cpow_mul_Gammaℂ_mul_at_one_of_eq_zero hN hL.hasDerivAt hL1).deriv
 
 /-- **From the unitary centre to the motivic centre.** If `L` has derivative `L'` at a zero
 `s = 1/2`, then the completion of its motivic shift, `N^(s/2) Γ_ℂ(s) L(s - 1/2)`, has derivative
@@ -106,7 +97,7 @@ theorem hasDerivAt_cpow_mul_Gammaℂ_mul_comp_sub_half_of_eq_zero {N : ℝ} (hN 
     HasDerivAt (fun s ↦ (N : ℂ) ^ (s / 2) * Gammaℂ s * L (s - 1 / 2))
       (Real.sqrt N * L' / Real.pi) 1 := by
   have hhalf : (1 : ℂ) - 1 / 2 = 1 / 2 := by norm_num
-  refine hasDerivAt_cpow_mul_Gammaℂ_mul_one_of_eq_zero (L := fun s ↦ L (s - 1 / 2)) hN ?_ ?_
+  refine hasDerivAt_cpow_mul_Gammaℂ_mul_at_one_of_eq_zero (L := fun s ↦ L (s - 1 / 2)) hN ?_ ?_
   · exact HasDerivAt.comp_sub_const 1 (1 / 2) (by rwa [hhalf])
   · rwa [hhalf]
 

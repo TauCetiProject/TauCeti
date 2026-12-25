@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.LFunction.FunctionalEquation
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
 import TauCeti.NumberTheory.LSeries.CentralDerivative
 
@@ -51,7 +52,7 @@ private theorem frickeCompletedL_eventuallyEq (f : CuspForm Γ k) (N : ℕ+) (hk
     frickeCompletedL f N =ᶠ[𝓝 s₀]
       fun s ↦ ((N : ℕ) : ℂ) ^ (s / 2) * Gammaℂ s * ModularForm.L hk f s / 2 := by
   filter_upwards [(Complex.continuousAt_Gammaℂ hΓ).eventually_ne hΓ] with s hs
-  exact frickeCompletedL_eq_cpow_mul_Gammaℂ_mul_L f N hk hs
+  exact frickeCompletedL_eq_cpow_mul_Gammaℂ_mul_L_div_two f N hk hs
 
 /-- **The derivative of the completed L-function at a zero.** If `L(s₀, f) = 0` and
 `Γ_ℂ(s₀) ≠ 0`, the level-`N` completed L-function has derivative
@@ -73,8 +74,7 @@ theorem hasDerivAt_frickeCompletedL_one_of_L_eq_zero (f : CuspForm Γ k) (N : �
       (Real.sqrt (N : ℕ) * deriv (ModularForm.L hk f) 1 / (2 * Real.pi)) 1 := by
   convert hasDerivAt_frickeCompletedL_of_L_eq_zero f N hk
     (by simp [Gammaℂ_one, Real.pi_ne_zero]) hL using 1
-  rw [← Complex.ofReal_natCast,
-    TauCeti.ofReal_cpow_one_div_two_mul_Gammaℂ_one (Nat.cast_nonneg _)]
+  rw [Complex.natCast_cpow_one_half, Gammaℂ_one]
   ring
 
 /-- **The completed L-function at a central zero `s = 1`**, as a value of `deriv`: if
