@@ -11,7 +11,6 @@ public import Mathlib.Topology.Path
 import Mathlib.Data.Fintype.Order
 import Mathlib.Geometry.Manifold.HasGroupoid
 import Mathlib.Topology.Separation.Hausdorff
-import TauCeti.Topology.Order.Interval.Basic
 import TauCeti.Topology.Path.RealCoordinate
 import TauCeti.Topology.UnitInterval.PathConnected
 
@@ -230,38 +229,20 @@ theorem _root_.Topology.IsOpenEmbedding.locallyPathCovered_of_chartedSpace {H : 
   have hxW : x ∈ W := mem_chart_source H x
   have hg : IsOpenEmbedding (W.domRestrict g) := hφ.comp e.isOpenEmbedding_restrict
   have hginj : InjOn g W := injOn_iff_injective.2 hg.isEmbedding.injective
-  -- Enlarge the point `g x` to a closed interval `[c, d]` inside the open image `g '' W`.
-  have himg : IsOpen (g '' W) := range_domRestrict (s := W) g ▸ hg.isOpen_range
-  have hIcc : uIcc (g x) (g x) ⊆ g '' W := by
-    rw [uIcc_self]
-    exact singleton_subset_iff.2 (mem_image_of_mem g hxW)
-  obtain ⟨c₀, d₀, hgxIoo, hcdW₀⟩ := himg.exists_Ioo_subset_of_uIcc_subset hIcc
-  rw [uIcc_self] at hgxIoo
-  obtain ⟨c, d, hcd, hcd₀⟩ :=
-    isCompact_singleton.exists_Icc_between (singleton_nonempty (g x)) hgxIoo
-  have hcx : c < g x := (hcd (mem_singleton (g x))).1
-  have hxd : g x < d := (hcd (mem_singleton (g x))).2
-  obtain ⟨γ, hγW, hγg⟩ :=
-    hg.isEmbedding.exists_path_apply_eq (le_of_lt (lt_trans hcx hxd)) (hcd₀.trans hcdW₀)
-  let U : Set X := W ∩ g ⁻¹' Ioo c d
+  -- A path in `W` running from below `x` to above it in the coordinate `g`.
+  obtain ⟨γ, hγW, hγ⟩ :=
+    hg.exists_path_forall_lt_and_lt isCompact_singleton isPreconnected_singleton
+      (singleton_nonempty x) (singleton_subset_iff.2 hxW)
+  have hxγ := hγ x (mem_singleton x)
+  let U : Set X := W ∩ g ⁻¹' Ioo (g (γ 0)) (g (γ 1))
   have hUopen : IsOpen U :=
     e.isOpen_inter_preimage (isOpen_Ioo.preimage hφ.continuous)
-  refine ⟨U, hUopen, ⟨hxW, hcx, hxd⟩, γ, ?_⟩
+  refine ⟨U, hUopen, ⟨hxW, hxγ.1, hxγ.2⟩, γ, ?_⟩
   rintro y ⟨hyW, hyIoo⟩
-  obtain ⟨hgyc, hgyd⟩ := hyIoo
-  have hcd_lt : c < d := lt_trans hcx hxd
-  have hdc : d - c ≠ 0 := sub_ne_zero.2 (ne_of_gt hcd_lt)
-  -- Read the parameter off the linear coordinate: `γ t = y` for `t = (g y - c) / (d - c)`.
-  let t : I := ⟨(g y - c) / (d - c), by
-    constructor
-    · exact div_nonneg (sub_nonneg.2 hgyc.le) (sub_nonneg.2 hcd_lt.le)
-    · rw [div_le_one (sub_pos.2 hcd_lt)]
-      exact sub_le_sub_right hgyd.le c⟩
-  refine ⟨t, hginj (hγW t) hyW ?_⟩
-  rw [hγg t]
-  have ht : (t : ℝ) = (g y - c) / (d - c) := rfl
-  rw [ht, div_mul_cancel₀ (g y - c) hdc]
-  ring
+  -- The intermediate value theorem supplies `t` with `g (γ t) = g y`.
+  obtain ⟨t, ht⟩ := mem_range_of_exists_le_of_exists_ge
+    (hg.continuous.comp (γ.continuous.subtype_mk hγW)) ⟨0, hyIoo.1.le⟩ ⟨1, hyIoo.2.le⟩
+  exact ⟨t, hginj (hγW t) hyW (by simpa using ht)⟩
 
 /-- **An open subset of a space modelled on a space admitting an open embedding into `ℝ` is
 locally path-covered.** Every point of `C` has a neighbourhood open in `C` and contained in the
