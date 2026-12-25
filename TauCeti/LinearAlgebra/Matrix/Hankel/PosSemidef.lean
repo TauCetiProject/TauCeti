@@ -136,7 +136,7 @@ theorem posDef_hankelMatrix_iff_forall_hankelDet_pos {K : Type*} [Field K] [Part
     (hankelMatrix m n).PosDef ↔ ∀ k ≤ n, 0 < hankelDet m k := by
   rw [posDef_iff_forall_det_leadingMinor_pos (isHermitian_hankelMatrix m n)]
   refine forall₂_congr fun k hk => ?_
-  rw [← det_hankelMatrix, show (hankelMatrix m n).leadingBlock k hk = hankelMatrix m k by ext; simp]
+  rw [leadingBlock_hankelMatrix, det_hankelMatrix]
 
 private theorem hankelForm_self_nonneg {m : ℕ → R} {n : ℕ} (hm : (hankelMatrix m n).PosSemidef)
     (p : degreeLT R n) : 0 ≤ hankelForm m n p p := by

@@ -75,10 +75,12 @@ The finite-support moment determinacy theorem
   represents its moment sequence.
 * `TauCeti.represents_of_isCompact_support`: a finite measure with compact support represents its
   moment sequence.
-* `TauCeti.Represents.posSemidef_hankel_rieszFunctional_mul_X_pow`: the Hankel matrix of the
-  localized sequence `k ↦ ∫ q(x) x ^ k ∂μ` is positive semidefinite when `q ≥ 0` almost everywhere;
-  `TauCeti.Represents.rieszFunctional_pos` is the strict positivity behind it when the support is
+* `TauCeti.Represents.rieszFunctional_nonneg`: the Riesz functional of a represented sequence is
+  nonnegative on the polynomials that are nonnegative almost everywhere;
+  `TauCeti.Represents.rieszFunctional_pos`: it is positive on the nonzero ones when the support is
   infinite.
+* `TauCeti.Represents.posSemidef_hankel_rieszFunctional_mul_X_pow`: the Hankel matrix of the
+  localized sequence `k ↦ ∫ q(x) x ^ k ∂μ` is positive semidefinite when `q ≥ 0` almost everywhere.
 * `TauCeti.Represents.eq_of_isCompact`: a measure carried by a compact set is the only measure
   representing its moment sequence.
 * `TauCeti.eq_of_representsUpTo_of_not_posDef`: uniqueness of the representing measure for a

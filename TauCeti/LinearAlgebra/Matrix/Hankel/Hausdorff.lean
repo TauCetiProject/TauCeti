@@ -156,7 +156,8 @@ theorem isCompletelyMonotoneSeq_iff_exists_represents (m : ℕ → ℝ) :
   ⟨IsCompletelyMonotoneSeq.exists_represents, fun ⟨_, h, hμ⟩ => h.isCompletelyMonotoneSeq hμ⟩
 
 /-- **Uniqueness in Hausdorff's theorem.** A completely monotone sequence is represented by exactly
-one measure on `ℝ`; that measure is carried by `[0, 1]`. -/
+one measure on `ℝ`, namely the one carried by `[0, 1]` that
+`TauCeti.IsCompletelyMonotoneSeq.exists_represents` provides. -/
 theorem IsCompletelyMonotoneSeq.existsUnique_represents (h : IsCompletelyMonotoneSeq m) :
     ∃! μ : Measure ℝ, Represents μ m := by
   obtain ⟨μ, hμ, hμI⟩ := h.exists_represents

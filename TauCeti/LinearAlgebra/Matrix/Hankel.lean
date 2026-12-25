@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Vandermonde
+public import TauCeti.LinearAlgebra.Matrix.LU
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.RingTheory.Artinian.Module
@@ -140,6 +141,14 @@ theorem submatrix_hankel_eq_hankelMatrix (m : ℕ → R) (n : ℕ) :
     (Matrix.of fun i j : ℕ => m (i + j)).submatrix (fun i : Fin n => (i : ℕ))
       (fun i : Fin n => (i : ℕ)) = hankelMatrix m n :=
   (rfl)
+
+/-- The leading principal block of order `k` of a Hankel section is the Hankel section of
+size `k`. -/
+@[simp]
+theorem leadingBlock_hankelMatrix (m : ℕ → R) {k n : ℕ} (hk : k ≤ n) :
+    (hankelMatrix m n).leadingBlock k hk = hankelMatrix m k := by
+  ext i j
+  simp
 
 @[simp]
 theorem hankelMatrix_map {S : Type*} (m : ℕ → R) (n : ℕ) (f : R → S) :
@@ -377,6 +386,7 @@ theorem rieszFunctional_mul_X_pow (m : ℕ → R) (p : R[X]) (i : ℕ) :
       rieszFunctional_monomial]
 
 /-- The Riesz functional of the localized sequence `k ↦ L_m (q * X ^ k)` is `p ↦ L_m (q * p)`. -/
+@[simp]
 theorem rieszFunctional_rieszFunctional_mul_X_pow (m : ℕ → R) (q p : R[X]) :
     rieszFunctional (fun k => rieszFunctional m (q * X ^ k)) p = rieszFunctional m (q * p) :=
   LinearMap.congr_fun (rieszFunctional_moments ((rieszFunctional m).comp (LinearMap.mulLeft R q))) p
