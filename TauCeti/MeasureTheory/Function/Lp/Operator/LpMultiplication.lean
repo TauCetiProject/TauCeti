@@ -66,7 +66,8 @@ converge strongly to the identity (`tendsto_indicatorMultiplication_spanningSets
 almost-everywhere equal sets induce equal operators (`indicatorMultiplication_congr`) and
 conversely on finite-measure sets (`ae_eq_of_indicatorMultiplication_eq`,
 `indicatorMultiplication_inj`), and it is self-adjoint on `L²`
-(`inner_indicatorMultiplication_left`, `adjoint_indicatorMultiplication`).
+(`inner_indicatorMultiplication_left`, `adjoint_indicatorMultiplication`), where its quadratic form
+at `f` is the integral of `‖f‖²` over `s` (`inner_indicatorMultiplication_self`).
 
 Compare `MeasureTheory.Lp.multiplicationOperator` and `BoundedContinuousFunction.mulLp`.
 -/
@@ -574,6 +575,20 @@ theorem inner_indicatorMultiplication_left (hs : MeasurableSet s) (f g : Lp E 2 
   filter_upwards [indicatorMultiplication_ae (𝕜 := 𝕜) hs f,
     indicatorMultiplication_ae (𝕜 := 𝕜) hs g] with x hf hg
   by_cases hx : x ∈ s <;> simp [hf, hg, hx]
+
+/-- The quadratic form of multiplication by the indicator of `s` on `L²` is the mass of `s` for the
+measure `‖f‖² μ`: `⟪f, 1_s f⟫ = ∫_s ‖f‖² dμ`. -/
+theorem inner_indicatorMultiplication_self (hs : MeasurableSet s) (f : Lp E 2 μ) :
+    ⟪f, indicatorMultiplication 𝕜 2 hs f⟫_𝕜 =
+      (((μ.withDensity fun x ↦ ‖f x‖ₑ ^ 2) s).toReal : 𝕜) := by
+  have h : (fun x ↦ ⟪f x, indicatorMultiplication 𝕜 2 hs f x⟫_𝕜) =ᵐ[μ]
+      s.indicator fun x ↦ ((‖f x‖ₑ ^ 2).toReal : 𝕜) := by
+    filter_upwards [indicatorMultiplication_ae (𝕜 := 𝕜) hs f] with x hx
+    by_cases hxs : x ∈ s <;> simp [hx, hxs, inner_self_eq_norm_sq_to_K]
+  have hmeas : AEMeasurable (fun x ↦ ‖f x‖ₑ ^ 2) (μ.restrict s) :=
+    ((Lp.aestronglyMeasurable f).eNorm.pow_const 2).restrict
+  rw [L2.inner_def, integral_congr_ae h, integral_indicator hs, integral_ofReal,
+    withDensity_apply _ hs, integral_toReal hmeas (ae_of_all _ fun x ↦ by simp)]
 
 /-- Postcomposition by a skew-adjoint operator `J` (`⟪J u, v⟫ = -⟪u, J v⟫`) is skew-adjoint on
 `L²`: `⟪J ∘ f, g⟫ = -⟪f, J ∘ g⟫`. -/

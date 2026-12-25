@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Ergodic.MeasureEntropy.TwoSidedGenerator
 public import TauCeti.Dynamics.Expansive
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.MeasureTheory.Constructions.Polish.SeparatesPoints
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # Small generating partitions for expansive dynamics
@@ -58,14 +59,9 @@ theorem IsExpansive.iSup_comap_zpow_eq [MeasurableSpace.CountablySeparated ι] {
     (h : IsExpansive e.toEquiv δ) {ξ : X → ι} (hξ : Measurable ξ)
     (hsmall : ∀ x y, ξ x = ξ y → dist x y ≤ δ) :
     (⨆ k : ℤ, MeasurableSpace.comap (fun x ↦ ξ ((e.toEquiv ^ k) x)) inferInstance) = mX := by
-  have hem (k : ℤ) : Measurable (fun x ↦ (e.toEquiv ^ k) x) := by
-    obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg k
-    · simpa [Equiv.Perm.coe_pow] using e.measurable.iterate n
-    · simpa [zpow_neg, ← inv_pow, Equiv.Perm.coe_pow, Equiv.Perm.inv_def] using
-        e.symm.measurable.iterate n
   symm
   exact measurableSpace_eq_iSup_comap_of_separatesPoints (β := fun _ : ℤ ↦ ι)
-    (fun k ↦ hξ.comp (hem k))
+    (fun k ↦ hξ.comp (e.measurable_toEquiv_zpow k))
     (fun _ _ hxy ↦ h.eq_of_forall_dist_le fun k ↦ hsmall _ _ (hxy k))
 
 variable [MeasurableSingletonClass ι] {μ : Measure X} [IsProbabilityMeasure μ]

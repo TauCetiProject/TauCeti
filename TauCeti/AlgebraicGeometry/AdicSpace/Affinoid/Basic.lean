@@ -55,6 +55,8 @@ that it is fully faithful on complete Hausdorff sheafy Huber pairs
 
 * `TauCeti.AdicSpace.exists_restrict_iso_ofPair`: a complete affinoid open of an adic space is an
   `ofPair` chart on its image.
+* `TauCeti.AdicSpace.IsLocallyStablySheafy.exists_ofPair_isOpenImmersion`: every neighbourhood of a
+  point of a locally stably sheafy adic space contains a stably sheafy `ofPair` chart around it.
 * `TauCeti.AdicSpace.isAnalytic_ofPair_iff` and `TauCeti.AdicSpace.IsAnalytic.ofPair`: analyticity
   criterion for `ofPair` and automatic analyticity over Tate rings.
 * `TauCeti.AdicSpace.isOpenImmersion_comapOfPair_toCompletionLocHom` and
@@ -562,6 +564,27 @@ theorem isLocallyStablySheafy_ofPair {B : Type u} [CommRing B] [UniformSpace B]
     (hT : IsSheafyForEveryPresentation T.plus) (hB : IsStablySheafyRing.{u, u} B) :
     (ofPair T hT).IsLocallyStablySheafy :=
   IsLocallyStablySheafy.spa hB T _ hT.exists_compatible_isSheaf.choose_spec.1
+
+/-- **Stably sheafy affinoid neighbourhoods as open immersions.** Every neighbourhood `U` of a point
+`y` of a locally stably sheafy adic space contains the image of an open immersion from `Spa(C, C⁺)`
+through `y`, for a complete Hausdorff Huber pair `(C, C⁺)` with `C` stably sheafy. -/
+theorem IsLocallyStablySheafy.exists_ofPair_isOpenImmersion {Y : AdicSpace.{u}}
+    (hY : Y.IsLocallyStablySheafy) {y : Y.obj} {U : Opens Y.obj} (hy : y ∈ U) :
+    ∃ (C : Type u) (_ : CommRing C) (_ : UniformSpace C) (_ : IsUniformAddGroup C)
+      (_ : IsTopologicalRing C) (_ : CompleteSpace C) (_ : T2Space C) (_ : IsHuberRing C)
+      (_ : IsStablySheafyRing.{u, u} C) (R : Pair C) (hR : IsSheafyForEveryPresentation R.plus)
+      (i : ofPair R hR ⟶ Y), PreAdicSpace.IsOpenImmersion i.hom ∧
+        y ∈ Set.range i.hom.base ∧ Set.range i.hom.base ⊆ U := by
+  obtain ⟨W, hW, hyW, hWU⟩ := Opens.isBasis_iff_nbhd.mp hY.isBasis_stablySheafyAffinoidOpens hy
+  obtain ⟨C, _, _, _, _, _, _, _, hC, R, P, hP, ⟨e₀⟩⟩ :=
+    (isStablySheafyAffinoid_iff _).mp ((mem_propOpens_iff _).mp hW)
+  have hR := hC.isSheafyRing.isSheafyForEveryPresentation R.isRingOfIntegralElements
+  let e : ofPair R hR ≅ Y.restrict W :=
+    ofPairIsoOfPresentation R hR P hP ≪≫ (ObjectProperty.isoMk PreAdicSpace.isAdic e₀).symm
+  have hrange : Set.range (e.hom ≫ Y.ofRestrict W).hom.base = W :=
+    range_comp_ofRestrict_of_isIso e.hom
+  exact ⟨C, _, _, ‹_›, ‹_›, ‹_›, ‹_›, ‹_›, hC, R, hR, e.hom ≫ Y.ofRestrict W, inferInstance,
+    hrange.symm.subset hyW, hrange.trans_subset hWU⟩
 
 /-- **`AdicSpace.ofPair S hS` is analytic if and only if `spaAnalytic S.plus = spa S.plus`.** -/
 theorem isAnalytic_ofPair_iff (S : Pair A) (hS : IsSheafyForEveryPresentation S.plus) :

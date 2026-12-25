@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Analytic.Constructions
 public import Mathlib.Analysis.Convex.Contractible
 public import Mathlib.Analysis.Normed.Algebra.Exponential
+public import Mathlib.Analysis.Complex.Exponential
+import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
@@ -94,6 +96,26 @@ include 𝕂 in
 /-- An element of square zero has exponential `1 + a`. -/
 theorem exp_eq_one_add_of_sq_eq_zero {a : A} (ha : a ^ 2 = 0) : exp a = 1 + a := by
   simp [exp_eq_sum_of_pow_eq_zero 𝕂 ha, sum_range_succ]
+
+/-- In a complete normed complex algebra, the exponential of a scalar multiple of a
+scalar-plus-nilpotent element is a scalar exponential times a finite exponential series. -/
+theorem exp_smul_eq_exp_smul_sum_of_pow_eq_zero {B : Type*} [NormedRing B]
+    [NormedAlgebra ℂ B] [CompleteSpace B] (c r : ℂ) (a n : B) (ell : ℕ)
+    (ha : a = r • (1 : B) + n) (hn : n ^ ell = 0) :
+    exp (c • a) =
+      Complex.exp (c * r) • ∑ j ∈ range ell, (j.factorial : ℂ)⁻¹ • (c ^ j • n ^ j) := by
+  let := NormedAlgebra.restrictScalars ℚ ℂ B
+  have hcomm : Commute (c • (r • (1 : B))) (c • n) :=
+    (((Commute.one_left n).smul_left r).smul_left c).smul_right c
+  have hscalar : exp ((c * r) • (1 : B)) = Complex.exp (c * r) • 1 := by
+    rw [← Algebra.algebraMap_eq_smul_one, ← Algebra.algebraMap_eq_smul_one,
+      Complex.exp_eq_exp_ℂ]
+    exact (algebraMap_exp_comm (𝔸 := B) (c * r)).symm
+  rw [ha, smul_add, exp_add_of_commute hcomm,
+    exp_eq_sum_of_pow_eq_zero ℂ (a := c • n) (n := ell)
+      (by rw [smul_pow, hn, smul_zero]),
+    smul_smul, hscalar, Algebra.smul_mul_assoc, one_mul]
+  simp only [smul_pow]
 
 end NormedSpace
 

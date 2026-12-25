@@ -43,7 +43,7 @@ theorem coe_periodStripRepresentative (w : ℝ) (z : ℍ) :
   rw [periodStripRepresentative_def, coe_vadd]
 
 /-- Its real part is the usual remainder after division by the width. -/
-theorem periodStripRepresentative_re (w : ℝ) (z : ℍ) :
+@[simp] theorem periodStripRepresentative_re (w : ℝ) (z : ℍ) :
     (periodStripRepresentative w z).re = z.re - ⌊z.re / w⌋ * w := by
   simp only [periodStripRepresentative_def, vadd_re, Int.cast_neg]
   ring

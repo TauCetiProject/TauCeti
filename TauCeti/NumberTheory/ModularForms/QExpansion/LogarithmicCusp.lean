@@ -10,11 +10,11 @@ public import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodStrip
-public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent.FiniteFamily
+public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.Topology.Algebra.IsUniformGroup.Basic
 public import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Topology.Instances.Matrix
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 
 /-!
@@ -69,24 +69,6 @@ theorem logarithmicCuspLaurent_def (w : ℝ) (A : Matrix ι ι ℂ) (F : ℍ →
       UpperHalfPlane.laurentQExpansion w (fun z ↦ logarithmicCuspGauge w A F z i) :=
   (rfl)
 
-private theorem exp_smul_eq_exp_smul_sum_of_pow_eq_zero
-    (c r : ℂ) (A N : Matrix ι ι ℂ) (ell : ℕ)
-    (hA : A = r • (1 : Matrix ι ι ℂ) + N) (hN : N ^ ell = 0) :
-    NormedSpace.exp (c • A) =
-      Complex.exp (c * r) • ∑ j ∈ Finset.range ell, (j.factorial : ℚ)⁻¹ • (c ^ j • N ^ j) := by
-  have hcomm : Commute (c • (r • (1 : Matrix ι ι ℂ))) (c • N) :=
-    (((Commute.one_left N).smul_left r).smul_left c).smul_right c
-  have hscalar : NormedSpace.exp ((c * r) • (1 : Matrix ι ι ℂ)) =
-      Complex.exp (c * r) • 1 := by
-    rw [← Algebra.algebraMap_eq_smul_one, ← Algebra.algebraMap_eq_smul_one,
-      Complex.exp_eq_exp_ℂ]
-    exact (NormedSpace.algebraMap_exp_comm (𝔸 := Matrix ι ι ℂ) (c * r)).symm
-  rw [hA, smul_add, Matrix.exp_add_of_commute _ _ hcomm,
-    NormedSpace.exp_eq_sum_of_pow_eq_zero ℚ (a := c • N) (n := ell)
-      (by rw [smul_pow, hN, smul_zero]),
-    smul_smul, hscalar, smul_mul, one_mul]
-  simp only [smul_pow]
-
 /-- With a supplied scalar-plus-nilpotent decomposition, the negative-exponent cusp gauge applied
 to `F` is a scalar complex exponential times a finite matrix polynomial acting on `F`. -/
 theorem logarithmicCuspGauge_eq_exp_smul_sum_mulVec (w : ℝ) (A N : Matrix ι ι ℂ)
@@ -94,9 +76,11 @@ theorem logarithmicCuspGauge_eq_exp_smul_sum_mulVec (w : ℝ) (A N : Matrix ι �
     (hN : N ^ ell = 0) (z : ℍ) :
     logarithmicCuspGauge w A F z =
       (Complex.exp (-(2 * Real.pi * Complex.I * (z : ℂ) / w) * r) •
-        (∑ j ∈ Finset.range ell, (j.factorial : ℚ)⁻¹ •
+        (∑ j ∈ Finset.range ell, (j.factorial : ℂ)⁻¹ •
           (((-(2 * Real.pi * Complex.I * (z : ℂ) / w)) ^ j) • N ^ j))).mulVec (F z) := by
-  rw [logarithmicCuspGauge_def, exp_smul_eq_exp_smul_sum_of_pow_eq_zero _ r A N ell hA hN]
+  rw [logarithmicCuspGauge_def]
+  erw [NormedSpace.exp_smul_eq_exp_smul_sum_of_pow_eq_zero
+    (-(2 * Real.pi * Complex.I * (z : ℂ) / w)) r A N ell hA hN]
 
 private theorem mdifferentiableAt_logarithmicCuspGauge_scalar (w : ℝ) (z : ℍ) :
     MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ)
@@ -233,29 +217,6 @@ theorem exists_isBigO_exp_logarithmicCuspGauge_of_isBigO_periodStripRepresentati
     congr 1
     ring
 
-/-- The inverse logarithmic cusp gauge matrix factors into a scalar exponential and a finite
-matrix polynomial when the supplied logarithm has a scalar-plus-nilpotent decomposition. -/
-theorem logarithmicCusp_exp_eq_exp_smul_sum
-    (w : ℝ) (A N : Matrix ι ι ℂ) (r : ℂ) (ell : ℕ)
-    (hA : A = r • (1 : Matrix ι ι ℂ) + N) (hN : N ^ ell = 0) (z : ℍ) :
-    NormedSpace.exp ((2 * Real.pi * Complex.I * (z : ℂ) / w) • A) =
-      Complex.exp ((2 * Real.pi * Complex.I * (z : ℂ) / w) * r) •
-        ∑ j ∈ Finset.range ell, (j.factorial : ℚ)⁻¹ •
-          (((2 * Real.pi * Complex.I * (z : ℂ) / w) ^ j) • N ^ j) :=
-  exp_smul_eq_exp_smul_sum_of_pow_eq_zero _ r A N ell hA hN
-
-/-- The explicit finite scalar-plus-nilpotent factor recovers the original function from its
-logarithmic gauge, at every point of the upper half-plane. -/
-theorem exp_smul_sum_mulVec_logarithmicCuspGauge_eq
-    (w : ℝ) (A N : Matrix ι ι ℂ) (r : ℂ) (ell : ℕ) (F : ℍ → ι → ℂ)
-    (hA : A = r • (1 : Matrix ι ι ℂ) + N) (hN : N ^ ell = 0) (z : ℍ) :
-    (Complex.exp ((2 * Real.pi * Complex.I * (z : ℂ) / w) * r) •
-      (∑ j ∈ Finset.range ell, (j.factorial : ℚ)⁻¹ •
-        (((2 * Real.pi * Complex.I * (z : ℂ) / w) ^ j) • N ^ j))).mulVec
-      (logarithmicCuspGauge w A F z) = F z := by
-  rw [← logarithmicCusp_exp_eq_exp_smul_sum w A N r ell hA hN z,
-    exp_mulVec_logarithmicCuspGauge]
-
 private theorem tendstoLocallyUniformlyOn_logarithmicCuspCoordinate
     (w : ℝ) (A : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) (K : ℕ) (Y : ℝ)
     (R : ENNReal) (i : ι) (hw : 0 < w)
@@ -278,24 +239,6 @@ private theorem tendstoLocallyUniformlyOn_logarithmicCuspCoordinate
   simpa only [Function.comp_apply] using
     (eq_cuspFunction z hw.ne'
       (UpperHalfPlane.periodic_qParam_pow_mul_comp_ofComplex hper K))
-
-omit [DecidableEq ι] in
-private theorem tendstoLocallyUniformlyOn_mulVec
-    (P : ℍ → Matrix ι ι ℂ) (hP : Continuous P) {s : Set ℍ}
-    {u : ℕ → ℍ → ι → ℂ} {v : ℍ → ι → ℂ}
-    (hu : ∀ n i, Continuous (fun z ↦ u n z i))
-    (hv : ∀ i, TendstoLocallyUniformlyOn (fun n z ↦ u n z i) (fun z ↦ v z i) atTop s) :
-    TendstoLocallyUniformlyOn (fun n z ↦ (P z).mulVec (u n z))
-      (fun z ↦ (P z).mulVec (v z)) atTop s := by
-  apply tendstoLocallyUniformlyOn_pi
-  intro i
-  have hterm (a : ι) : TendstoLocallyUniformlyOn (fun n z ↦ P z i a * u n z a)
-      (fun z ↦ P z i a * v z a) atTop s :=
-    ((TauCeti.tendstoUniformlyOn_const (fun z ↦ P z i a) atTop s).tendstoLocallyUniformlyOn).mul₀
-      (hv a) ((continuous_apply a).comp ((continuous_apply i).comp hP)).continuousOn
-      ((hv a).continuousOn (Eventually.of_forall fun n ↦ (hu n a).continuousOn).frequently)
-  simpa only [Matrix.mulVec, dotProduct] using
-    TendstoLocallyUniformlyOn.finsetSum Finset.univ (fun a _ha ↦ hterm a)
 
 /-- For positive width and periodic gauge coordinates with meromorphic cusp functions, one
 common power of the cusp parameter clears every gauge pole. After multiplication by the
@@ -384,13 +327,14 @@ theorem eventually_eq_exp_smul_sum_mulVec_tsum_logarithmicCuspLaurent
       MeromorphicAt (cuspFunction w fun z ↦ logarithmicCuspGauge w A F z i) 0) :
     ∀ᶠ z : ℍ in atImInfty, F z =
       (Complex.exp ((2 * Real.pi * Complex.I * (z : ℂ) / w) * r) •
-        (∑ j ∈ Finset.range ell, (j.factorial : ℚ)⁻¹ •
+        (∑ j ∈ Finset.range ell, (j.factorial : ℂ)⁻¹ •
           (((2 * Real.pi * Complex.I * (z : ℂ) / w) ^ j) • N ^ j))).mulVec
         (fun i ↦ ∑' n : ℤ, (logarithmicCuspLaurent w A F i).coeff n *
           Function.Periodic.qParam w z ^ n) := by
   filter_upwards [eventually_eq_exp_mulVec_tsum_logarithmicCuspLaurent w A F hw hper hmer]
     with z hz
-  rw [logarithmicCusp_exp_eq_exp_smul_sum w A N r ell hA hN z] at hz
+  erw [NormedSpace.exp_smul_eq_exp_smul_sum_of_pow_eq_zero
+    (2 * Real.pi * Complex.I * (z : ℂ) / w) r A N ell hA hN] at hz
   exact hz
 
 /-- For positive width and any matrix logarithm, monodromy, holomorphy near the cusp and
