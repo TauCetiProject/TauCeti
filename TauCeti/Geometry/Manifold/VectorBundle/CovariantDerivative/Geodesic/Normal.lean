@@ -34,6 +34,8 @@ notion with the exponential map a diffeomorphism; the comparison is
 
 * `CovariantDerivative.IsNormalDomain`: **normal domains.**
 * `CovariantDerivative.log`: the inverse of the exponential map on a normal domain.
+* `CovariantDerivative.IsNormalDomain.toOpenPartialHomeomorph`: the exponential map and the
+  logarithm as a homeomorphism from a normal domain onto its normal neighbourhood.
 * `CovariantDerivative.positionField`: the position vector field of a normal neighbourhood.
 
 ## Main results
@@ -207,6 +209,47 @@ theorem continuousOn_log (h : cov.IsNormalDomain p U) :
   rintro _ ⟨w, hw, rfl⟩
   rw [mem_preimage, h.log_exp (hOW hw).2]
   exact (hOW hw).1
+
+/-- **The exponential homeomorphism** of a normal domain `U`: the exponential map and the logarithm
+as an open partial homeomorphism from `U` onto the normal neighbourhood `exp_p '' U`. -/
+def toOpenPartialHomeomorph (h : cov.IsNormalDomain p U) :
+    OpenPartialHomeomorph (TangentSpace I p) M where
+  toFun := cov.exp p
+  invFun := cov.log p U
+  source := U
+  target := cov.exp p '' U
+  map_source' _ := mem_image_of_mem _
+  map_target' _ := log_mem
+  left_inv' _ := h.log_exp
+  right_inv' _ := CovariantDerivative.exp_log
+  open_source := h.isOpen
+  open_target := h.isOpen_image
+  continuousOn_toFun := h.continuousOn_exp
+  continuousOn_invFun := h.continuousOn_log
+
+/-- The source of the exponential homeomorphism is the normal domain. -/
+@[simp]
+theorem toOpenPartialHomeomorph_source (h : cov.IsNormalDomain p U) :
+    h.toOpenPartialHomeomorph.source = U :=
+  (rfl)
+
+/-- The target of the exponential homeomorphism is the normal neighbourhood. -/
+@[simp]
+theorem toOpenPartialHomeomorph_target (h : cov.IsNormalDomain p U) :
+    h.toOpenPartialHomeomorph.target = cov.exp p '' U :=
+  (rfl)
+
+/-- The forward map of the exponential homeomorphism is the exponential map. -/
+@[simp]
+theorem coe_toOpenPartialHomeomorph (h : cov.IsNormalDomain p U) :
+    ⇑h.toOpenPartialHomeomorph = cov.exp p :=
+  (rfl)
+
+/-- The inverse of the exponential homeomorphism is the logarithm. -/
+@[simp]
+theorem coe_toOpenPartialHomeomorph_symm (h : cov.IsNormalDomain p U) :
+    ⇑h.toOpenPartialHomeomorph.symm = cov.log p U :=
+  (rfl)
 
 end IsNormalDomain
 

@@ -87,10 +87,14 @@ theorem IsLeviCivitaConnection.mfderivExp_const
     (p v w : E) : (cov.mfderivExp p v w : E) = w := by
   have hexp : (fun w : E ↦ cov.exp p ((tangentSpaceCastModel 𝓘(ℝ, E) p).symm w)) = (p + ·) :=
     funext fun w ↦ h.exp_const p _
-  have hd : HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E) (p + ·) v (.id ℝ E) :=
-    ((hasFDerivAt_id v).const_add p).hasMFDerivAt
+  let L := tangentSpaceCastModel 𝓘(ℝ, E) p
+  have hd : HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E) (p + ·) (L v) (.id ℝ E) :=
+    ((hasFDerivAt_id (L v)).const_add p).hasMFDerivAt
   rw [← hexp] at hd
-  exact (cov.mfderivExp_apply p v w).trans (DFunLike.congr_fun hd.mfderiv w)
+  -- `mfderivExp_apply` evaluates the derivative at `L v` on `L w`; the last step is `L w = w`, as
+  -- `tangentSpaceCastModel` is the identity on a model space.
+  exact ((cov.mfderivExp_apply p v w).trans (DFunLike.congr_fun hd.mfderiv (L w))).trans
+    (rfl : L w = w)
 
 /-- **The whole tangent space is a normal domain** of a constant metric. -/
 theorem IsLeviCivitaConnection.isNormalDomain_univ_const

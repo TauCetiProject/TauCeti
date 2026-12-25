@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.LeviCivita
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Gauss
 
 /-!
@@ -70,18 +69,13 @@ theorem inner_mfderiv_riemannianExp_radial [I.Boundaryless]
   have hg := isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M
   have h := hg.apply_mfderivExp_radial
     (by rwa [← expDomain_eq_expDomain_leviCivitaConnection] : v ∈ _) w
-  rw [ContMDiffNondegenerateMetric.ofRiemannianBundle_apply,
-    ContMDiffNondegenerateMetric.ofRiemannianBundle_apply] at h
   -- The two exponential maps are equal, and so are their differentials, read on the model space.
-  have hcongr {y : M} (hy : riemannianExp I M p v = y) (a b : TangentSpace I y)
-      (ha : (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v v : E) = a)
-      (hb : (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v w : E) = b) :
-      inner ℝ (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v v)
-        (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v w) = inner ℝ a b := by
-    subst hy
-    exact congrArg₂ (inner ℝ) ha hb
-  exact (hcongr (congrFun (riemannianExp_eq_exp_leviCivitaConnection p) v) _ _
-    (mfderiv_riemannianExp_eq_mfderivExp hv v) (mfderiv_riemannianExp_eq_mfderivExp hv w)).trans h
+  rw [← ContMDiffNondegenerateMetric.apply_congr _
+      (congrFun (riemannianExp_eq_exp_leviCivitaConnection p) v)
+      (mfderiv_riemannianExp_eq_mfderivExp hv v) (mfderiv_riemannianExp_eq_mfderivExp hv w),
+    ContMDiffNondegenerateMetric.ofRiemannianBundle_apply,
+    ContMDiffNondegenerateMetric.ofRiemannianBundle_apply] at h
+  exact h
 
 /-- **Radial norm preservation.** The differential of the Riemannian exponential map preserves
 the norm of the radial direction at every vector in its natural domain. -/

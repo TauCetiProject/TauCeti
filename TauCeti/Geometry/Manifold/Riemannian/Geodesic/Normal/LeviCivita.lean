@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Normal
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.LeviCivita
 
 /-!
 # Riemannian normal domains and normal domains of the Levi-Civita connection
@@ -63,7 +62,7 @@ theorem isNormalDomain_iff_leviCivitaConnection :
         ((leviCivitaConnection I M).mfderivExp p v).IsInvertible := by
       refine (leviCivitaConnection I M).isInvertible_mfderivExp_of_isLocalDiffeomorphAt
         (n := ∞) (by simp) ?_
-      rw [exp_comp_tangentSpaceCastModel_symm]
+      rw [exp_leviCivitaConnection_comp_tangentSpaceCastModel_symm]
       exact IsLocalDiffeomorphAt.comp (hf := hLsymm (L v))
         (hg := by simpa only [L, ContinuousLinearEquiv.symm_apply_apply] using
           h.isLocalDiffeomorphOn ⟨v, hv⟩)
@@ -76,7 +75,7 @@ theorem isNormalDomain_iff_leviCivitaConnection :
       riemannianExp_eq_exp_leviCivitaConnection (I := I) (M := M) p ▸ h.injOn, fun v ↦ ?_⟩
     have hloc := (leviCivitaConnection I M).isLocalDiffeomorphAt_exp (n := ⊤) le_top
       (h.subset_expDomain v.property) (hinv v v.property)
-    rw [exp_comp_tangentSpaceCastModel_symm] at hloc
+    rw [exp_leviCivitaConnection_comp_tangentSpaceCastModel_symm] at hloc
     have hcomp := IsLocalDiffeomorphAt.comp (hf := hL v) (hg := hloc)
     rwa [comp_assoc, L.symm_comp_self, comp_id] at hcomp
 

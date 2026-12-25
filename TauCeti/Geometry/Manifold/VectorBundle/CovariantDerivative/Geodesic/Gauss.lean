@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Normal
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Gradient
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.MetricVariation
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.NondegenerateMetric.Variation
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 
 /-!
@@ -51,7 +51,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   Ch. 3: geodesics and the exponential map of a semi-Riemannian metric.
 * E. Minguzzi, *Lorentzian causality theory*, Living Reviews in Relativity 22 (2019), 3,
   Theorem 2.6, p. 27: the Gauss lemma and the position vector field.
-* The proof of the Gauss lemma is that of the Riemannian case, whose organization follows
+* The proof of the Gauss lemma, the radial-variation argument of the Riemannian Gauss lemma
+  generalized to a metric of any signature, follows the organization of
   `DoCarmoLib/Riemannian/Exponential/GaussLemma.lean` in the Apache-2.0
   [`frenzymath/Poincare-Conjecture`](https://github.com/frenzymath/Poincare-Conjecture)
   repository, revision `24f32e4d600878bfaac6bc2f2f9324175571c321`.
@@ -98,14 +99,6 @@ variable [T2Space M] [I.Boundaryless]
   {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
   {p : M} {U : Set (TangentSpace I p)} {v w : TangentSpace I p} {t : ℝ}
 
-omit [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless] in
-/-- The pairing at two equal points of vectors which are equal in the model space. -/
-private theorem apply_congr (g : ContMDiffNondegenerateMetric (I := I) (M := M)) {x y : M}
-    (h : x = y) {a b : TangentSpace I x} {a' b' : TangentSpace I y} (ha : (a : E) = a')
-    (hb : (b : E) = b') : g x a b = g y a' b' := by
-  subst h ha hb
-  rfl
-
 /-- **The squared speed of a maximal geodesic** is that of its initial velocity:
 `g(γ_v'(t), γ_v'(t)) = g_p(v, v)`, for a `C¹` connection compatible with `g`. -/
 theorem IsMetricCompatible.apply_curveVelocity_maximalGeodesic_self
@@ -120,7 +113,7 @@ theorem IsMetricCompatible.apply_curveVelocity_maximalGeodesic_self
   rw [curveVelocityWithin_of_mem_nhds (hopen.mem_nhds ht),
     curveVelocityWithin_of_mem_nhds (hopen.mem_nhds h0),
     CovariantDerivative.curveVelocity_maximalGeodesic_zero] at hconst
-  exact hconst.trans (apply_congr g (cov.maximalGeodesic_zero p v) rfl rfl)
+  exact hconst.trans (g.apply_congr (cov.maximalGeodesic_zero p v) rfl rfl)
 
 /-- Along the radial variation, `g(V, γ')` has derivative `g_p(v, w)`. -/
 private theorem IsLeviCivitaConnection.hasDerivAt_radialVariation
@@ -135,24 +128,17 @@ private theorem IsLeviCivitaConnection.hasDerivAt_radialVariation
   have hsurface : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) (0, t) :=
     cov.contMDiffAt_radialVariation (n := 2) (mod_cast one_le_two) hF hdom
   -- For small `u` the curve `F u` still reaches time `t`, with squared speed that of `v + u w`.
-  have hnear : ∀ᶠ u in 𝓝 (0 : ℝ), t ∈ cov.geodesicInterval p (v + u • w) := by
-    have hcont : Continuous fun u : ℝ ↦ t • (v + u • w) := by fun_prop
-    filter_upwards [hcont.continuousAt.preimage_mem_nhds ((cov.isOpen_expDomain p).mem_nhds hdom)]
-      with u hu using cov.smul_mem_expDomain_iff.1 hu
   have hspeed : (fun u ↦ g (F u t) (curveVelocity I (F u) t) (curveVelocity I (F u) t)) =ᶠ[𝓝 0]
       fun u : ℝ ↦ g p (v + u • w) (v + u • w) := by
-    filter_upwards [hnear] with u hu
+    filter_upwards [cov.eventually_mem_geodesicInterval_add_smul ht] with u hu
     rw [cov.radialVariation_eq_maximalGeodesic hF u,
       h.isMetricCompatible.apply_curveVelocity_maximalGeodesic_self hu]
   have htransverse := mul_left_cancel₀ two_ne_zero
     ((h.hasDerivAt_apply_curveVelocity_self hsurface).unique
       ((g.hasDerivAt_apply_add_smul_self v w).congr_of_eventuallyEq hspeed))
   rw [← variationField_def] at htransverse
-  have hacc : acceleration cov (F 0) t = 0 := by
-    have hv : t ∈ cov.geodesicInterval p (v + (0 : ℝ) • w) := by simpa using ht
-    rw [cov.radialVariation_eq_maximalGeodesic hF 0]
-    exact ((isGeodesicOn_iff_of_isOpen (cov.isOpen_geodesicInterval p _)).1
-      (cov.isGeodesicOn_maximalGeodesic p _)).2 t hv
+  have hacc : acceleration cov (F 0) t = 0 :=
+    cov.acceleration_radialVariation_eq_zero hF (cov.smul_mem_expDomain_iff.1 hdom)
   have hprod := h.isMetricCompatible.hasDerivAt_apply_variationField_curveVelocity hsurface
   rwa [hacc, map_zero, add_zero, htransverse] at hprod
 
@@ -183,7 +169,7 @@ theorem IsLeviCivitaConnection.apply_mfderivExp_radial (h : g.IsLeviCivitaConnec
   rw [one_smul ℝ v, one_smul ℝ w] at hV
   have hvel := cov.curveVelocity_maximalGeodesic h1
   rw [one_smul, ← hradial] at hvel
-  rw [one_mul, apply_congr g hbase hV hvel] at hone
+  rw [one_mul, g.apply_congr hbase hV hvel] at hone
   rw [g.apply_comm, hone]
 
 /-- **The differential of the exponential map preserves the squared length of the radial

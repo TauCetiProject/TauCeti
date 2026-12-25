@@ -41,6 +41,8 @@ construction of the Levi-Civita connection for an indefinite metric.
   form of class `C^k`.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.toContMDiffSection_apply`: evaluation of the
   underlying smooth section agrees with evaluation of the metric.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.apply_congr`: the pairing at two equal points of
+  vectors which are equal in the model space.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.apply_add_smul_self` and
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.hasDerivAt_apply_add_smul_self`: the squared
   length along an affine line of a tangent space, and its derivative at `0`.
@@ -181,6 +183,14 @@ protected theorem continuous_apply (g : ContMDiffNondegenerateMetric (I := I) (M
 theorem apply_comm (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
     (x : M) (v w : TangentSpace I x) : g x v w = g x w v :=
   (g.symm x).eq v w
+
+/-- The pairings of a metric at two equal points agree on vectors which are equal in the model
+space. -/
+theorem apply_congr (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) {x y : M} (h : x = y)
+    {v w : TangentSpace I x} {v' w' : TangentSpace I y} (hv : (v : E) = v') (hw : (w : E) = w') :
+    g x v w = g y v' w' := by
+  subst h hv hw
+  rfl
 
 /-- The squared length `g(v + u w, v + u w)` along an affine line of a tangent space, as a
 polynomial in `u`. -/

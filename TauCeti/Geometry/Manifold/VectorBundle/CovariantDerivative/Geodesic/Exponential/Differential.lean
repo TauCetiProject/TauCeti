@@ -39,6 +39,9 @@ point of the curve and has to be rewritten with it.
 * `CovariantDerivative.mfderivExp_zero`: the differential at the origin is the identity.
 * `CovariantDerivative.isLocalDiffeomorphAt_exp`: the exponential map is a local diffeomorphism
   where its differential is invertible.
+* `CovariantDerivative.contMDiffAt_radialVariation` and
+  `CovariantDerivative.eventually_acceleration_radialVariation_eq_zero`: the radial variation is a
+  family of geodesics, as regular as the connection.
 * `CovariantDerivative.variationField_radialVariation`: the variation field of the radial variation.
 
 ## References
@@ -46,11 +49,10 @@ point of the curve and has to be rewritten with it.
 * S. Kobayashi, K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Wiley, 1963, Ch. III.
 * B. O'Neill, *Semi-Riemannian Geometry with Applications to Relativity*, Academic Press, 1983,
   Ch. 3.
-* `TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential`: the exponential map of a Riemannian
-  metric. The statements and proofs about velocities through the exponential map and about radial
-  variations are adapted from that file, which draws on
-  https://github.com/frenzymath/lean-eval-submissions and
-  https://github.com/frenzymath/PoincareConjecture.
+* https://github.com/frenzymath/lean-eval-submissions and
+  https://github.com/frenzymath/PoincareConjecture: the statements and proofs about velocities
+  through the exponential map and about radial variations generalize to an arbitrary connection
+  arguments for the Riemannian exponential map which draw on these repositories.
 -/
 
 public section
@@ -92,21 +94,6 @@ end Definition
 variable [T2Space M] [IsManifold I ∞ M] [I.Boundaryless]
   (cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x))
   [ContMDiffCovariantDerivative cov 1] {p : M} {v w : TangentSpace I p} {t : ℝ}
-
-/-- The exponential map, read on the model space, is differentiable on its domain. -/
-theorem mdifferentiableAt_exp (hv : v ∈ cov.expDomain p) :
-    MDifferentiableAt 𝓘(ℝ, E) I (fun w : E ↦ cov.exp p ((tangentSpaceCastModel I p).symm w))
-      (tangentSpaceCastModel I p v) :=
-  ((cov.contMDiffOn_exp (n := 1) le_rfl p).contMDiffAt
-    (((cov.isOpen_expDomain p).preimage (tangentSpaceCastModel I p).symm.continuous).mem_nhds
-      (by simpa using hv))).mdifferentiableAt one_ne_zero
-
-/-- The exponential map is continuous on its domain. -/
-protected theorem continuousOn_exp (p : M) : ContinuousOn (cov.exp p) (cov.expDomain p) := by
-  have h := (cov.contMDiffOn_exp (n := 1) le_rfl p).continuousOn.comp
-    (tangentSpaceCastModel I p).continuous.continuousOn (s := cov.expDomain p)
-    fun v hv ↦ by simpa using hv
-  exact h.congr fun v _ ↦ by simp
 
 /-- The exponential map is differentiable along the affine line `s ↦ v + s w` of the tangent space,
 as long as the line stays in the domain. -/
@@ -221,6 +208,32 @@ theorem contMDiffAt_radialVariation {n : ℕ∞} (hn : 1 ≤ n) [ContMDiffCovari
       (((cov.isOpen_expDomain p).preimage L.symm.continuous).mem_nhds (by simpa using hut))
   refine (hexp.comp (u, t) hinput).congr_of_eventuallyEq (.of_forall fun z ↦ ?_)
   simp only [hF, Function.comp_apply, map_smul, map_add, L.symm_apply_apply]
+
+/-- A time of the maximal geodesic interval of `v` stays in the maximal geodesic interval of
+`v + u w` for all `u` near `0`. -/
+theorem eventually_mem_geodesicInterval_add_smul (ht : t ∈ cov.geodesicInterval p v) :
+    ∀ᶠ u in 𝓝 (0 : ℝ), t ∈ cov.geodesicInterval p (v + u • w) := by
+  have hcont : Continuous fun u : ℝ ↦ t • (v + u • w) := by fun_prop
+  filter_upwards [hcont.continuousAt.preimage_mem_nhds
+    ((cov.isOpen_expDomain p).mem_nhds (by simpa using ht))] with u hu
+    using cov.smul_mem_expDomain_iff.1 hu
+
+/-- The covariant acceleration of each curve of the radial variation vanishes on its maximal
+interval. -/
+theorem acceleration_radialVariation_eq_zero
+    (hF : ∀ u t : ℝ, F u t = cov.exp p (t • (v + u • w))) {u : ℝ}
+    (ht : t ∈ cov.geodesicInterval p (v + u • w)) : acceleration cov (F u) t = 0 := by
+  rw [cov.radialVariation_eq_maximalGeodesic hF u]
+  exact ((isGeodesicOn_iff_of_isOpen (cov.isOpen_geodesicInterval p _)).1
+    (cov.isGeodesicOn_maximalGeodesic p _)).2 t ht
+
+/-- At a time of the central geodesic, the curves of the radial variation near the central one have
+vanishing covariant acceleration. -/
+theorem eventually_acceleration_radialVariation_eq_zero
+    (hF : ∀ u t : ℝ, F u t = cov.exp p (t • (v + u • w))) (ht : t ∈ cov.geodesicInterval p v) :
+    ∀ᶠ u in 𝓝 (0 : ℝ), acceleration cov (F u) t = 0 :=
+  (cov.eventually_mem_geodesicInterval_add_smul ht).mono fun _ hu ↦
+    cov.acceleration_radialVariation_eq_zero hF hu
 
 /-- **The variation field of the radial variation** at time `t` is `d(exp_p)_{t v} (t w)`. -/
 theorem variationField_radialVariation

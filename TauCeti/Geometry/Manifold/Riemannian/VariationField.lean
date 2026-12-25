@@ -27,7 +27,8 @@ of the squared speed of the curves `F s` in the ambient or a bundled metric, and
 for `⟪V, γ'⟫` along `γ`.  They are the pointwise content of the first variation of energy
 (`TauCeti.Geometry.Manifold.Riemannian.FirstVariation.Basic`).  The versions for a nondegenerate
 metric of any signature, from which the Gauss lemma is proved, are in
-`TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.MetricVariation`.
+`AlongCurve/NondegenerateMetric/Variation.lean`, in the directory
+`TauCeti/Geometry/Manifold/VectorBundle/CovariantDerivative`.
 
 ## Main results
 
