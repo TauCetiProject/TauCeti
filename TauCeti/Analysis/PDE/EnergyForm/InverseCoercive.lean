@@ -54,8 +54,9 @@ the energy form is bounded and satisfies Gårding's inequality with the constant
 
 * `TauCeti.PDE.IsUniformlyEllipticAE.memLp_energyIntegrand`: the energy density is essentially
   bounded by `Λ + β + γ`;
-* `TauCeti.PDE.IsUniformlyEllipticAE.memLp_energyIntegrand_of_ae_eq_zero`: the energy density is
-  essentially bounded when the drift vanishes almost everywhere and `c` is essentially bounded;
+* `TauCeti.PDE.IsUniformlyEllipticAE.memLp_energyIntegrand_of_drift_ae_eq_zero`: the energy
+  density is essentially bounded when the drift vanishes almost everywhere and `c` is essentially
+  bounded;
 * `TauCeti.PDE.IsUniformlyEllipticAE.norm_energyFormH1_le`:
   `|a(u, v)| ≤ (Λ + β + γ) ‖u‖_{H¹} ‖v‖_{H¹}`, with the inverse-coercive `Λ`;
 * `TauCeti.PDE.IsUniformlyEllipticAE.garding_energyFormH1_self_norm_of_norm_le`:
@@ -341,7 +342,7 @@ omit [mu.IsAddHaarMeasure] in
 measurable inverse-coercive principal coefficient `a`, a drift vanishing almost everywhere on `Ω`
 and an essentially bounded mass coefficient `c`, the pointwise energy forms are essentially bounded
 on `Ω`. -/
-theorem memLp_energyIntegrand_of_ae_eq_zero
+theorem memLp_energyIntegrand_of_drift_ae_eq_zero
     (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega)) (hc : MemLp c ⊤ (mu.restrict Omega))
     (hb : b =ᵐ[mu.restrict Omega] 0) :

@@ -665,7 +665,7 @@ theorem existsUnique_w1pVanishingOn_isMinOn_energyFormH1_of_isLipschitzDomain
     ∃! w₀ : W1pVanishingOn volume Omega 2 Γ, IsMinOn (fun w : W1pVanishingOn volume Omega 2 Γ =>
       energyFormH1 a b c (g + (w : W1p volume Omega 2)) (g + (w : W1p volume Omega 2)) / 2 - ℓ w)
         univ w₀ :=
-  have hcoeff := hA.memLp_energyIntegrand_of_ae_eq_zero ha hc hb0
+  have hcoeff := hA.memLp_energyIntegrand_of_drift_ae_eq_zero ha hc hb0
   existsUnique_w1pVanishingOn_isMinOn_energyFormH1 hcoeff
     (hA.isCoercive_energyFormH1LVanishingOn_of_isLipschitzDomain ha hc hb0 hc_nonneg hcoeff hΩ hb
       hconn hΓ) ((forall_energyFormH1_comm_iff hcoeff ha_symm).2 hb0) g ℓ
@@ -962,7 +962,7 @@ theorem existsUnique_sub_mem_isMinOn_energyFormH1_sub_setIntegral_add_setIntegra
             W1p.frontierTraceOfIsLipschitzDomain (mu := volume) (p := 2) ENNReal.ofNat_ne_top hΩ hb
               v y ∂μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1]))
         {v | v - g ∈ w1pVanishingOnSubmodule volume Omega 2 Γ} u :=
-  have hcoeff := hA.memLp_energyIntegrand_of_ae_eq_zero ha hc hb0
+  have hcoeff := hA.memLp_energyIntegrand_of_drift_ae_eq_zero ha hc hb0
   PDE.existsUnique_sub_mem_isMinOn_energyFormH1_sub_setIntegral_add_setIntegral hcoeff
     (hA.isCoercive_energyFormH1LVanishingOn_of_isLipschitzDomain ha hc hb0 hc_nonneg hcoeff hΩ hb
       hconn hΓ) ((forall_energyFormH1_comm_iff hcoeff ha_symm).2 hb0) hΩ hb g f h
