@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.ObjectProperty.Map
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Filtration.Map
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Metric
+public import TauCeti.CategoryTheory.Triangulated.Slicing.Relabel
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
 /-!
@@ -31,6 +32,7 @@ and composites need no further data. For `Φ : C ≌ D`, take `F = Φ.functor`.
 
 * `TauCeti.Slicing.map_id`, `TauCeti.Slicing.map_comp`, `TauCeti.Slicing.map_congr`: `s.map` is
   compatible with identity functors, with composition and with isomorphisms of functors.
+* `TauCeti.Slicing.map_smul`: taking images commutes with relabelling the phases.
 * `TauCeti.Slicing.phiPlus_map_obj`, `TauCeti.Slicing.phiMinus_map_obj`: the extreme phases of
   `F.obj E` for `s.map F` are those of `E` for `s`.
 * `TauCeti.Slicing.isometry_map`: `s ↦ s.map F` is an isometry for the generalised metric on
@@ -48,7 +50,8 @@ and composites need no further data. For `Φ : C ≌ D`, take `F = Φ.functor`.
   `Slicing.mapEquiv_trans` in `Symmetry/Autoequivalence/Stability/Composition.lean` is that of
   `Slicing.map_comp`; `mapEquiv_phiPlus`, `mapEquiv_phiMinus` and `mapEquiv_slicingDist` in
   `Metric/Isometry/Phase.lean` are those of `Slicing.phiPlus_map_obj`, `phiMinus_map_obj` and
-  `edist_map_map`. For two categories, `Slicing.preimage` in `Phase/Transfer/Basic.lean` pulls a
+  `edist_map_map`; `relabel_mapEquiv` in `Symmetry/Combined/Action.lean` is that of
+  `Slicing.map_smul`. For two categories, `Slicing.preimage` in `Phase/Transfer/Basic.lean` pulls a
   slicing back along a functor.
 -/
 
@@ -113,6 +116,13 @@ theorem map_congr {F' : C ⥤ D} [F'.IsEquivalence] [F'.CommShift ℤ] [F'.IsTri
     (h : ∀ X : C, Nonempty (F.obj X ≅ F'.obj X)) : s.map F = s.map F' := by
   ext φ : 2
   rw [map_P, map_P, (s.P φ).map_congr fun X _ ↦ h X]
+
+/-- Taking the image of a slicing under a triangulated equivalence commutes with relabelling its
+phases by an invertible lift `f` of a degree one circle map. -/
+@[simp]
+protected theorem map_smul (f : CircleDeg1Liftˣ) : (f • s).map F = f • s.map F := by
+  ext φ : 2
+  simp
 
 variable (E : C)
 

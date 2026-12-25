@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Map
-public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.SupportProperty
+public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.Action
+public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.Metric
 
 /-!
 # The image of a stability condition under a triangulated equivalence
@@ -39,6 +40,10 @@ the one underlying `TriangulatedK0.mapEquiv Φ`, so `g` is compatible with `Φ.f
 * `TauCeti.PreStabilityCondition.map_id`, `TauCeti.PreStabilityCondition.map_map`,
   `TauCeti.PreStabilityCondition.map_congr` and the same for `TauCeti.StabilityCondition`:
   compatibility with the identity, with composition of pairs and with isomorphisms of functors.
+* `TauCeti.PreStabilityCondition.map_smul`, `TauCeti.StabilityCondition.map_smul`: taking images
+  commutes with the action of the universal cover `TauCeti.GL2PlusCover` of `GL⁺(2, ℝ)`.
+* `TauCeti.PreStabilityCondition.edist_map_map`, `TauCeti.StabilityCondition.edist_map_map`: taking
+  images is an isometry for Bridgeland's generalised metric.
 * `TauCeti.PreStabilityCondition.mass_map_obj`: the mass of `F.obj E` for the image of `σ` is the
   mass of `E` for `σ`. The extreme phases are treated in `TauCeti.Slicing.phiPlus_map_obj` and
   `TauCeti.Slicing.phiMinus_map_obj`.
@@ -55,9 +60,11 @@ the one underlying `TriangulatedK0.mapEquiv Φ`, so `g` is compatible with `Φ.f
   `map_congr`; `hlam_trans` and `actStabAut_trans` in
   `Symmetry/Autoequivalence/Stability/Composition.lean` are those of `TriangulatedK0.comp_map_comp`
   and `StabilityCondition.map_map`; `AutPair.act_charge` and `act_stabilityMass_functor_obj` in
-  `Mass/Basic.lean` are those of `PreStabilityCondition.map_Z_obj` and `mass_map_obj`. Its stability
-  conditions are the locally finite ones, and its action is not stated for the support property; the
-  nearest counterparts of `PreStabilityCondition.SupportProperty.map` are
+  `Mass/Basic.lean` are those of `PreStabilityCondition.map_Z_obj` and `mass_map_obj`;
+  `gltilde_autPair_smul_comm` in `Symmetry/Combined/Action.lean` and `act_stabilityDist` in
+  `Metric/Isometry/Full.lean` are those of `StabilityCondition.map_smul` and `edist_map_map`. Its
+  stability conditions are the locally finite ones, and its action is not stated for the support
+  property; the nearest counterparts of `PreStabilityCondition.SupportProperty.map` are
   `HasSupportProperty.preimage` and `QuadraticSupportData.preimage` in `Support/Transfer.lean`, for
   the preimage of a pre-stability condition under a functor between two categories, with the same
   quadratic form.
@@ -86,7 +93,7 @@ section AddZeroClass
 variable {Λ Λ' Λ'' : Type*} [AddZeroClass Λ] [AddZeroClass Λ'] [AddZeroClass Λ'']
   {v : TriangulatedK0.{w} C →+ Λ} {v' : TriangulatedK0.{w'} D →+ Λ'}
   {v'' : TriangulatedK0.{w''} D' →+ Λ''}
-  (σ : PreStabilityCondition v) (F : C ⥤ D) [F.IsEquivalence] [F.CommShift ℤ] [F.IsTriangulated]
+  (σ τ : PreStabilityCondition v) (F : C ⥤ D) [F.IsEquivalence] [F.CommShift ℤ] [F.IsTriangulated]
   (g : Λ ≃+ Λ') (h : v'.comp (TriangulatedK0.map F) = (g : Λ →+ Λ').comp v)
 
 /-- The image of a pre-stability condition `σ = (Z, P)` under a triangulated equivalence `F` and an
@@ -138,6 +145,12 @@ theorem map_congr {F' : C ⥤ D} [F'.IsEquivalence] [F'.CommShift ℤ] [F'.IsTri
     σ.map F g h = σ.map F' g (TriangulatedK0.map_congr F e ▸ h) :=
   PreStabilityCondition.ext (by simpa using σ.slicing.map_congr F e) (by simp)
 
+/-- Taking images under a compatible pair `(F, g)` commutes with the action of the universal cover
+of `GL⁺(2, ℝ)`: the pair acts on objects and classes, and `a` on phases and on `ℂ`. -/
+@[simp]
+protected theorem map_smul (a : GL2PlusCover) : (a • σ).map F g h = a • σ.map F g h :=
+  PreStabilityCondition.ext (by simp) (by ext; simp)
+
 /-- The mass of `F.obj E` for `σ.map F g h` is the mass of `E` for `σ`. -/
 @[simp]
 theorem mass_map_obj (E : C) : (σ.map F g h).mass (F.obj E) = σ.mass E := by
@@ -146,6 +159,17 @@ theorem mass_map_obj (E : C) : (σ.map F g h).mass (F.obj E) = σ.mass E := by
     mass_eq_sum_factor _ (G.map F fun i ↦ by simpa using G.mem_factor i)]
   exact Fintype.sum_equiv (finCongr (G.map_n F _)) _ _ fun i ↦ by
     rw [G.map_factor, map_Z_obj, finCongr_apply]
+
+/-- Taking images under a compatible pair does not change Bridgeland's generalised distance of two
+pre-stability conditions. -/
+@[simp]
+theorem edist_map_map : edist (σ.map F g h) (τ.map F g h) = edist σ τ := by
+  rw [edist_eq_max, edist_eq_max, map_slicing, map_slicing, Slicing.edist_map_map]
+  congr 1
+  refine le_antisymm (iSup_le fun Y ↦ le_iSup_of_le (F.objPreimage Y) ?_)
+    (iSup_le fun E ↦ le_iSup_of_le (F.obj E) (by simp))
+  have e := F.objObjPreimageIso Y
+  rw [← mass_congr _ e, ← mass_congr _ e, mass_map_obj, mass_map_obj]
 
 end AddZeroClass
 
@@ -207,7 +231,7 @@ namespace StabilityCondition
 variable {Λ Λ' Λ'' : Type*} [AddCommGroup Λ] [AddCommGroup Λ'] [AddCommGroup Λ'']
   {v : TriangulatedK0.{w} C →+ Λ} {v' : TriangulatedK0.{w'} D →+ Λ'}
   {v'' : TriangulatedK0.{w''} D' →+ Λ''}
-  (σ : StabilityCondition v) (F : C ⥤ D) [F.IsEquivalence] [F.CommShift ℤ] [F.IsTriangulated]
+  (σ τ : StabilityCondition v) (F : C ⥤ D) [F.IsEquivalence] [F.CommShift ℤ] [F.IsTriangulated]
   (g : Λ ≃+ Λ') (h : v'.comp (TriangulatedK0.map F) = (g : Λ →+ Λ').comp v)
 
 /-- The image of a stability condition `σ = (Z, P)` under a triangulated equivalence `F` and an
@@ -246,6 +270,18 @@ theorem map_congr {F' : C ⥤ D} [F'.IsEquivalence] [F'.CommShift ℤ] [F'.IsTri
     (e : ∀ X : C, Nonempty (F.obj X ≅ F'.obj X)) :
     σ.map F g h = σ.map F' g (TriangulatedK0.map_congr F e ▸ h) :=
   StabilityCondition.ext (by simpa using σ.slicing.map_congr F e) (by simp)
+
+/-- Taking images under a compatible pair `(F, g)` commutes with the action of the universal cover
+of `GL⁺(2, ℝ)` on stability conditions. -/
+@[simp]
+protected theorem map_smul (a : GL2PlusCover) : (a • σ).map F g h = a • σ.map F g h :=
+  toPreStabilityCondition_injective (by simp)
+
+/-- Taking images under a compatible pair does not change Bridgeland's generalised distance of two
+stability conditions. -/
+@[simp]
+theorem edist_map_map : edist (σ.map F g h) (τ.map F g h) = edist σ τ := by
+  simp [← edist_toPreStabilityCondition]
 
 end StabilityCondition
 

@@ -21,7 +21,7 @@ finds which values of a fully faithful functor it contains.
 
 * `CategoryTheory.ObjectProperty.prop_map_obj_iff`: for `F` fully faithful and `P` closed under
   isomorphisms, `F.obj X` lies in `P.map F` exactly when `X` lies in `P`.
-* `CategoryTheory.ObjectProperty.map_id`, `CategoryTheory.ObjectProperty.map_map`: the essential
+* `CategoryTheory.ObjectProperty.map_id`, `CategoryTheory.ObjectProperty.map_comp`: the essential
   images under an identity functor and under a composite.
 * `CategoryTheory.ObjectProperty.map_congr`: functors with isomorphic values on the objects of `P`
   have the same essential image of `P`.
