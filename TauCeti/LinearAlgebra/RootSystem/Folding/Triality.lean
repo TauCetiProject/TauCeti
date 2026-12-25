@@ -7,8 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.Basic
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Orthogonal
-import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Basic
-import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.G2.Basic
+import TauCeti.LinearAlgebra.RootSystem.FiniteType.NumberOfRoots
 
 /-!
 # Folding `D₄` by triality
@@ -62,7 +61,7 @@ theorem orbitIndices_center_of_triality : P.orbitIndices σ (e 2) = {(e 2 : ι)}
 theorem orbitSum_center_of_triality : P.orbitSum σ (e 2) = P.root (e 2) :=
   orbitSum_eq_root_of_indexEquiv_eq (by rw [htri, trialityPermD4_apply_two])
 
-/-- The root orbit of an outer node under triality consists of the three outer nodes. -/
+/-- The root orbit of the outer node `0` under triality consists of the three outer nodes. -/
 theorem orbitIndices_outer_of_triality [DecidableEq ι] :
     P.orbitIndices σ (e 0) = {(e 0 : ι), (e 3 : ι), (e 1 : ι)} := by
   rw [orbitIndices_eq_triple (by simp [htri]), htri, htri]
@@ -177,16 +176,19 @@ variable [IsDomain R] [CharZero R]
 
 /-- The central folded simple coroot evaluates on a fixed weight as the central original coroot. -/
 theorem coroot'_trialitySupportEquiv_zero (x : LinearMap.fixedSubmodule σ.weightMap) :
-    F.pairing.coroot' (F.trialitySupportEquiv htri 0) x = P.coroot' (e 2) (x : M) :=
-  F.coroot'_orbitSum_of_pairwise (pairwise_isOrthogonal_center htri) x
+    F.pairing.coroot' (F.trialitySupportEquiv htri 0) x = P.coroot' (e 2) (x : M) := by
+  rw [coe_trialitySupportEquiv_zero]
+  exact F.coroot'_orbitSum_of_pairwise (pairwise_isOrthogonal_center htri) x
 
 variable [P.IsCrystallographic] (he : ∀ i j, b.cartanMatrix (e i) (e j) = CartanMatrix.D 4 i j)
 
 include he in
-/-- The outer folded simple coroot evaluates on a fixed weight as the coroot of any outer node. -/
+/-- The outer folded simple coroot evaluates on a fixed weight as the coroot of the outer node `0`;
+by `RootPairing.coroot'_eq_of_mem_orbitIndices` the other outer nodes give the same value. -/
 theorem coroot'_trialitySupportEquiv_one (x : LinearMap.fixedSubmodule σ.weightMap) :
-    F.pairing.coroot' (F.trialitySupportEquiv htri 1) x = P.coroot' (e 0) (x : M) :=
-  F.coroot'_orbitSum_of_pairwise (pairwise_isOrthogonal_outer htri he) x
+    F.pairing.coroot' (F.trialitySupportEquiv htri 1) x = P.coroot' (e 0) (x : M) := by
+  rw [coe_trialitySupportEquiv_one]
+  exact F.coroot'_orbitSum_of_pairwise (pairwise_isOrthogonal_outer htri he) x
 
 include he in
 /-- The folded Cartan matrix in the order (central, outer), with root rows and coroot columns, is
@@ -215,11 +217,9 @@ theorem hasCartanType_G2_of_triality : HasCartanType F.pairing F.base .G2 := by
 
 include F he in
 /-- There are twelve distinct orbit sums under triality on `D₄`, as many as roots of `G₂`. -/
-theorem natCard_foldedIndices_of_triality : Nat.card (P.foldedIndices σ) = 12 := by
-  obtain ⟨f, hf⟩ := (F.hasCartanType_G2_of_triality htri he).exists_supportEquiv_cartanMatrix_eq
-    DynkinType.hasCartanType_g2SimplyConnectedRootDatum
-  rw [Nat.card_congr (F.base.indexEquivOfCartanMatrixEq DynkinType.g2SimplyConnectedBase f hf),
-    Nat.card_fin]
+theorem natCard_foldedIndices_of_triality : Nat.card (P.foldedIndices σ) = 12 :=
+  ((F.hasCartanType_G2_of_triality htri he).natCard_eq_numRoots DynkinType.valid_G2).trans
+    DynkinType.numRoots_G2
 
 end OrbitSumRealization
 
