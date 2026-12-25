@@ -93,21 +93,6 @@ theorem directSumMatrixCoefficientTensor_lof (i : ι) (z : Module.Dual R (M i) �
       matrixCoefficientTensor (R := R) (C := C) z := by
   rw [directSumMatrixCoefficientTensor, DirectSum.toModule_lof]
 
-/-- The coefficient map of `Mᵢ`, with its codomain restricted to the coefficient space. -/
-private def matrixCoefficientTensorCodRestrict (i : ι) :
-    Module.Dual R (M i) ⊗[R] M i →ₗ[R] matrixCoefficientSubmodule (R := R) (C := C) (M := M i) :=
-  (matrixCoefficientTensor (R := R) (C := C) (M := M i)).codRestrict _ fun z ↦ by
-    rw [← range_matrixCoefficientTensor]
-    exact LinearMap.mem_range_self _ z
-
-/-- The assembled coefficient map factors through the direct sum of the coefficient spaces. -/
-private theorem directSumMatrixCoefficientTensor_eq_comp :
-    directSumMatrixCoefficientTensor (C := C) M =
-      DirectSum.coeLinearMap (fun i ↦ matrixCoefficientSubmodule (R := R) (C := C) (M := M i)) ∘ₗ
-        DirectSum.lmap (matrixCoefficientTensorCodRestrict (R := R) (C := C) M) := by
-  ext i z
-  simp [matrixCoefficientTensorCodRestrict]
-
 /-- The range of the assembled coefficient map is the sum of the coefficient spaces. -/
 theorem range_directSumMatrixCoefficientTensor :
     LinearMap.range (directSumMatrixCoefficientTensor (C := C) M) =
@@ -187,16 +172,17 @@ theorem directSumMatrixCoefficientTensor_eq_zero_iff {ι : Type*} [DecidableEq �
     directSumMatrixCoefficientTensor (C := C) M x = 0 ↔
       ∀ i, x i ∈ balancingSubmodule k C (M i) := by
   have hinj : Function.Injective (DirectSum.coeLinearMap fun i ↦
-      matrixCoefficientSubmodule (R := k) (C := C) (M := M i)) :=
-    (iSupIndep_matrixCoefficientSubmodule M hM).dfinsupp_lsum_injective
-  rw [directSumMatrixCoefficientTensor_eq_comp, LinearMap.comp_apply, map_eq_zero_iff _ hinj,
-    DirectSum.ext_iff]
+      LinearMap.range (matrixCoefficientTensor (R := k) (C := C) (M := M i))) :=
+    iSupIndep.dfinsupp_lsum_injective <| by
+      simpa only [range_matrixCoefficientTensor] using iSupIndep_matrixCoefficientSubmodule M hM
+  rw [directSumMatrixCoefficientTensor, ← DirectSum.coeLinearMap_comp_lmap_rangeRestrict,
+    LinearMap.comp_apply, map_eq_zero_iff _ hinj, DirectSum.ext_iff]
   refine forall_congr' fun i ↦ ?_
   have : Module.Finite k (M i) := finite_of_isSimpleOrder (C := C)
   rw [DirectSum.lmap_apply, DirectSum.zero_apply,
     ← ker_matrixCoefficientTensor isCompletelyReducible_of_isSimpleOrder, LinearMap.mem_ker,
     Subtype.ext_iff]
-  simp [matrixCoefficientTensorCodRestrict]
+  simp
 
 /-- **The balanced coefficient maps of non-isomorphic simple comodules are jointly injective.**
 Over any field, for a family of simple comodules with no nonzero morphism between distinct
