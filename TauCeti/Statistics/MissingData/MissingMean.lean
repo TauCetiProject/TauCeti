@@ -92,19 +92,13 @@ theorem marMean_map_observe (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure Q]
     simp only [h]
     field_simp [hw.ne']
   have hYh : Integrable (fun w ↦ w.2.2 * h w.2.1) μ :=
-    (hmar.integrable_cond_iff (measurable_snd.mul (hh.comp measurable_fst))).2
-      (hY.congr (hinv Prod.snd).symm)
-  have hmh : Integrable (fun w ↦ m w.2.1 * h w.2.1) μ := by
-    refine integrable_condExp.congr ((condExp_mul_of_aestronglyMeasurable_right
-      (hh.stronglyMeasurable.aestronglyMeasurable.comp_ae_measurable' hX.aemeasurable)
-      hYh hYμ).trans ?_)
-    exact (condExp_ae_eq_integral_condDistrib' hX hYμ).mul (Filter.EventuallyEq.rfl)
+    (hmar.integrable_cond_iff fun z ↦ z.2 * h z.1).2 (hY.congr (hinv Prod.snd).symm)
   have hkey : ∫ w, m w.2.1 * h w.2.1 ∂μ = ∫ w, w.2.2 * h w.2.1 ∂μ :=
-    integral_condDistrib_smul hX hYμ hh.stronglyMeasurable.aestronglyMeasurable hYh
-  have hYe := hmar.toNNReal_smul_integral_cond_eq (fun z ↦ z.2 * h z.1)
-    (measurable_snd.mul (hh.comp measurable_fst)) hYh
-  have hme := hmar.toNNReal_smul_integral_cond_eq (fun z ↦ m z.1 * h z.1)
-    ((hm.comp measurable_fst).mul (hh.comp measurable_fst)) hmh
+    integral_condDistrib_smul hX.aemeasurable hYμ.aemeasurable
+      hh.stronglyMeasurable.aestronglyMeasurable hYh
+  have hYe := hmar.toNNReal_smul_integral_cond_eq fun z ↦ z.2 * h z.1
+  have hme := hmar.toNNReal_smul_integral_cond_eq fun z ↦ m z.1 * h z.1
+  simp only [smul_eq_mul] at hYe hme
   rw [hmarm, ← integral_congr_ae (hinv Prod.snd), ← integral_congr_ae (hinv (fun z ↦ m z.1)),
     ← hYe, ← hme, hkey]
 
