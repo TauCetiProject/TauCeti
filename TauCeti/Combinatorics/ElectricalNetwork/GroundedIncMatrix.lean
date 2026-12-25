@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.ElectricalNetwork.SpanningTree
 public import TauCeti.Combinatorics.ElectricalNetwork.TransferCurrent
 public import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 import TauCeti.Order.Hom.PowersetCard
+import TauCeti.Probability.Determinantal.Kernel.Matrix
 
 /-!
 # The weighted grounded incidence matrix of a network
@@ -210,26 +211,24 @@ theorem det_submatrix_transpose_groundedIncMatrix_mul_inv_mul_add_diagonal [Fint
         N.groundedIncMatrix O z + diagonal x).submatrix f f).det =
       (((Matrix.of fun d d' : O.carrier => N.transferCurrent d.val.toProd d'.val.toProd) +
         diagonal x).submatrix f f).det := by
-  set g : ι → ℝ := fun i => √(N.edgeCond (f i).val.edge)
-  have hg (i : ι) : g i ≠ 0 :=
-    (Real.sqrt_pos.2 (N.edgeCond_pos_of_mem_edgeSet (f i).val.edge_mem)).ne'
-  -- Conjugating by `diag(√c)` fixes `diag(x)`, and restricts to `f` as conjugation by `diag(g)`.
-  have hconj : ((N.groundedIncMatrix O z)ᵀ *
+  have hh (d : O.carrier) : √(N.edgeCond d.val.edge) ≠ 0 :=
+    (Real.sqrt_pos.2 (N.edgeCond_pos_of_mem_edgeSet d.val.edge_mem)).ne'
+  -- Conjugating by `diag(√c)` fixes `diag(x)`, so the left matrix is a gauge change of the right.
+  have hconj : (N.groundedIncMatrix O z)ᵀ *
       (N.groundedIncMatrix O z * (N.groundedIncMatrix O z)ᵀ)⁻¹ * N.groundedIncMatrix O z +
-        diagonal x).submatrix f f =
-      diagonal g * (((Matrix.of fun d d' : O.carrier =>
-        N.transferCurrent d.val.toProd d'.val.toProd) + diagonal x).submatrix f f) *
-          diagonal fun i => (g i)⁻¹ := by
-    ext i j
+        diagonal x =
+      Matrix.of fun d d' : O.carrier => √(N.edgeCond d.val.edge) *
+        ((Matrix.of fun d d' : O.carrier => N.transferCurrent d.val.toProd d'.val.toProd) +
+          diagonal x) d d' * (√(N.edgeCond d'.val.edge))⁻¹ := by
+    ext d d'
     rw [transpose_groundedIncMatrix_mul_inv_mul_eq]
-    by_cases hij : f i = f j
-    · have hj := hg j
-      simp only [g] at hj
-      simp [g, mul_diagonal, diagonal_mul, hij]
+    by_cases hdd : d = d'
+    · subst hdd
+      have hd := hh d
+      simp [mul_diagonal, diagonal_mul]
       field_simp
-    · simp [g, mul_diagonal, diagonal_mul, hij]
+    · simp [mul_diagonal, diagonal_mul, hdd]
   rw [hconj]
-  exact det_conj_of_mul_eq_one (by simp [diagonal_mul_diagonal, hg])
-    (by simp [diagonal_mul_diagonal, hg])
+  exact det_submatrix_gauge _ hh f
 
 end TauCeti.ElectricalNetwork
