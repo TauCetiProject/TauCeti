@@ -24,11 +24,12 @@ columns have height at most `r` (`AdmissibleData.colLen_zero_diagramMinus_le`), 
 count is at most the gap `2 r ^ 8` of the target row (`AdmissibleData.colsMinusAt_le`).
 
 So the hook number `hk` of `μ⁻`, the product over the places of the hook numbers in a rank
-`N ≥ r`, is positive and at most `exp (x ^ 999)` (`AdmissibleData.hookNumberMinus_le`), and so
-is the number of tableau coordinates of `μ⁻` in a rank `N ≤ 6 r`
-(`AdmissibleData.card_tableaux_diagramMinus_le`). These bounds control the size of the gluing
-map of the descent pair, where `N` is the rank of the definite space `V°` of rank `t - 9 m - 1`
-that receives the second factor of the seesaw, `m = 2 ^ e`; that rank lies between `r` and `6 r`.
+`N ≥ r`, is positive (`AdmissibleData.hookNumberMinus_pos`) and at most `exp (x ^ 999)`
+(`AdmissibleData.hookNumberMinus_le`), and the number of tableau coordinates of `μ⁻` in a rank
+`N ≤ 6 r` is also at most `exp (x ^ 999)` (`AdmissibleData.card_tableaux_diagramMinus_le`).
+These bounds control the size of the gluing map of the descent pair, where `N` is the rank of the
+definite space `V°` of rank `t - 9 m - 1` that receives the second factor of the seesaw,
+`m = 2 ^ e`; that rank lies between `r` and `6 r`.
 
 ## Main results
 
