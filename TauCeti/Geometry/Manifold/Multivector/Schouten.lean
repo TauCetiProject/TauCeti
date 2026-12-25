@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent
 public import TauCeti.Geometry.Manifold.Multivector.Bivector
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Contract
 import Mathlib.Data.Fin.Tuple.Reflection
 import TauCeti.Data.Fin.VecNotation
 import TauCeti.LinearAlgebra.Alternating.Basic
+import TauCeti.LinearAlgebra.Alternating.OfCyclic
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 
 /-!
@@ -74,45 +76,31 @@ local notation "𝔛" => Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯
 
 /-! ### Auxiliary operations on covector fields -/
 
-/-- The smooth function `α(X)` pairing a covector field with a vector field. -/
-private def pairing (α : Ω¹) (X : 𝔛) : C^∞⟮I, M; ℝ⟯ :=
-  ((degreeOneEquiv I M).symm X).evalAlternating ![α]
-
-@[simp]
-private theorem pairing_apply (α : Ω¹) (X : 𝔛) (x : M) : pairing α X x = α x (X x) := by
-  simp [pairing]
-
-private theorem pairing_add_right (α : Ω¹) (X Y : 𝔛) :
-    pairing α (X + Y) = pairing α X + pairing α Y := by
+omit [FiniteDimensional ℝ E] in
+/-- Contracting with a sum of covector fields is the sum of the contractions. -/
+private theorem contractSection_add_left (α β : Ω¹) (X : 𝔛) :
+    contractSection (α + β).contMDiff X = contractSection α.contMDiff X +
+      contractSection β.contMDiff X := by
   ext x; simp
 
-private theorem pairing_sub_right (α : Ω¹) (X Y : 𝔛) :
-    pairing α (X - Y) = pairing α X - pairing α Y := by
-  ext x; simp
-
-private theorem pairing_smul_right (α : Ω¹) (u : C^∞⟮I, M; ℝ⟯) (X : 𝔛) :
-    pairing α (u • X) = u * pairing α X := by
-  ext x; simp
-
-private theorem pairing_add_left (α β : Ω¹) (X : 𝔛) :
-    pairing (α + β) X = pairing α X + pairing β X := by
-  ext x; simp
-
-private theorem pairing_smul_left (u : C^∞⟮I, M; ℝ⟯) (α : Ω¹) (X : 𝔛) :
-    pairing (u • α) X = u * pairing α X := by
+omit [FiniteDimensional ℝ E] in
+/-- Contracting with `u • α` multiplies the contraction with `α` by `u`. -/
+private theorem contractSection_smul_left (u : C^∞⟮I, M; ℝ⟯) (α : Ω¹) (X : 𝔛) :
+    contractSection (u • α).contMDiff X = u * contractSection α.contMDiff X := by
   ext x; simp
 
 /-- `β(π♯α) = π(α, β)`. -/
-private theorem pairing_sharp (π : MultivectorField I M 2) (α β : Ω¹) :
-    pairing β (π.sharp α) = π.evalAlternating ![α, β] := by
+private theorem contractSection_sharp (π : MultivectorField I M 2) (α β : Ω¹) :
+    contractSection β.contMDiff (π.sharp α) = π.evalAlternating ![α, β] := by
   ext x
-  simp only [pairing_apply, apply_sharp_apply, ContMDiffSection.evalAlternating_apply]
+  simp only [contractSection_apply, apply_sharp_apply, ContMDiffSection.evalAlternating_apply]
   congr 1
   exact (Matrix.comp_vec2 (fun s : Ω¹ ↦ s x) α β).symm
 
 /-- The differential `df` pairs with a vector field `X` to the derivative `X f`. -/
-private theorem pairing_mvfderivDerivation (f : C^∞⟮I, M; ℝ⟯) (X : 𝔛) :
-    pairing (mvfderivDerivation I M f) X = (LieAlgebroid.tangent I M).anchorDeriv X f := by
+private theorem contractSection_mvfderivDerivation (f : C^∞⟮I, M; ℝ⟯) (X : 𝔛) :
+    contractSection (mvfderivDerivation I M f).contMDiff X =
+      (LieAlgebroid.tangent I M).anchorDeriv X f := by
   ext x; simp
 
 /-- The derivative of `g` along `π♯df` is the bracket `{f, g}`. -/
@@ -129,8 +117,8 @@ theorem anchorDeriv_sharp_mvfderivDerivation (π : MultivectorField I M 2)
 /-- One of the three cyclic blocks of the Schouten bracket of `π` and `σ` on covector fields:
 `α([π♯β, σ♯γ] + [σ♯β, π♯γ]) - (π♯α)(σ(β, γ)) - (σ♯α)(π(β, γ))`. -/
 private def schoutenTerm (π σ : MultivectorField I M 2) (α β γ : Ω¹) : C^∞⟮I, M; ℝ⟯ :=
-  pairing α ((LieAlgebroid.tangent I M).bracket (π.sharp β) (σ.sharp γ)) +
-    pairing α ((LieAlgebroid.tangent I M).bracket (σ.sharp β) (π.sharp γ)) -
+  contractSection α.contMDiff ((LieAlgebroid.tangent I M).bracket (π.sharp β) (σ.sharp γ)) +
+    contractSection α.contMDiff ((LieAlgebroid.tangent I M).bracket (σ.sharp β) (π.sharp γ)) -
     (LieAlgebroid.tangent I M).anchorDeriv (π.sharp α) (σ.evalAlternating ![β, γ]) -
     (LieAlgebroid.tangent I M).anchorDeriv (σ.sharp α) (π.evalAlternating ![β, γ])
 
@@ -151,8 +139,8 @@ private theorem schoutenFun_comm (π σ : MultivectorField I M 2) (α β γ : Ω
 
 private theorem schoutenFun_add_left (π σ : MultivectorField I M 2) (α α' β γ : Ω¹) :
     schoutenFun π σ (α + α') β γ = schoutenFun π σ α β γ + schoutenFun π σ α' β γ := by
-  simp only [schoutenFun, schoutenTerm, map_add, LinearMap.add_apply, pairing_add_right,
-    pairing_add_left, AlternatingMap.map_vecCons_add, AlternatingMap.map_vecCons_add_right,
+  simp only [schoutenFun, schoutenTerm, map_add, LinearMap.add_apply, contractSection_add,
+    contractSection_add_left, AlternatingMap.map_vecCons_add, AlternatingMap.map_vecCons_add_right,
     LieAlgebroid.anchorDeriv_add_left, LieAlgebroid.anchorDeriv_add_right]
   abel
 
@@ -161,8 +149,8 @@ private theorem schoutenFun_smul_left (π σ : MultivectorField I M 2) (u : C^�
   -- Expanding by the Leibniz rules, the terms differentiating `u` cancel in pairs by the
   -- antisymmetry of `π` and `σ`.
   simp only [schoutenFun, schoutenTerm, map_smul, LieAlgebroid.bracket_smul_right,
-    LieAlgebroid.bracket_smul_left, pairing_add_right, pairing_sub_right, pairing_smul_right,
-    pairing_smul_left, pairing_sharp, AlternatingMap.map_vecCons_smul_right,
+    LieAlgebroid.bracket_smul_left, contractSection_add, contractSection_sub, contractSection_smul,
+    contractSection_smul_left, contractSection_sharp, AlternatingMap.map_vecCons_smul_right,
     AlternatingMap.map_vecCons_smul, smul_eq_mul, LieAlgebroid.anchorDeriv_smul_left,
     LieAlgebroid.anchorDeriv_mul_right]
   linear_combination
@@ -174,8 +162,8 @@ private theorem schoutenFun_smul_left (π σ : MultivectorField I M 2) (u : C^�
 private theorem schoutenFun_self_left (π σ : MultivectorField I M 2) (α γ : Ω¹) :
     schoutenFun π σ α α γ = 0 := by
   have hb (X Y : 𝔛) (β : Ω¹) :
-      pairing β ((LieAlgebroid.tangent I M).bracket X Y) =
-        -pairing β ((LieAlgebroid.tangent I M).bracket Y X) := by
+      contractSection β.contMDiff ((LieAlgebroid.tangent I M).bracket X Y) =
+        -contractSection β.contMDiff ((LieAlgebroid.tangent I M).bracket Y X) := by
     ext x; simp [(LieAlgebroid.tangent I M).bracket_swap X Y]
   simp only [schoutenFun, schoutenTerm, AlternatingMap.map_vecCons_self,
     LieAlgebroid.anchorDeriv_zero_right, AlternatingMap.map_vecCons_swap _ α γ,
@@ -214,15 +202,9 @@ private def schoutenAlternating (π σ : MultivectorField I M 2) :
     obtain rfl : ‹DecidableEq (Fin 3)› = instDecidableEqFin 3 := Subsingleton.elim _ _
     fin_cases i <;>
       simp [schoutenFun_smul_left, schoutenFun_smul_mid, schoutenFun_smul_right]
-  map_eq_zero_of_eq' v i j hij hne := by
-    fin_cases i <;> fin_cases j <;> simp only [Fin.reduceFinMk, Fin.isValue] at hij hne ⊢ <;>
-      try contradiction
-    · rw [hij, schoutenFun_self_left]
-    · rw [hij, ← schoutenFun_rotate, schoutenFun_self_left]
-    · rw [hij, schoutenFun_self_left]
-    · rw [hij, schoutenFun_rotate, schoutenFun_self_left]
-    · rw [hij, ← schoutenFun_rotate, schoutenFun_self_left]
-    · rw [hij, schoutenFun_rotate, schoutenFun_self_left]
+  map_eq_zero_of_eq' _ _ _ hij hne :=
+    apply_eq_zero_of_cyclic_of_apply_self (schoutenFun_rotate π σ) (schoutenFun_self_left π σ)
+      hij hne
 
 private theorem schoutenAlternating_apply (π σ : MultivectorField I M 2) (v : Fin 3 → Ω¹) :
     schoutenAlternating π σ v = schoutenFun π σ (v 0) (v 1) (v 2) :=
@@ -264,7 +246,7 @@ theorem schoutenBracket_apply (π σ : MultivectorField I M 2) (α β γ : Ω¹)
     (Matrix.comp_vec3 (fun s : Ω¹ ↦ s x) α β γ).symm
   rw [hv, ← ContMDiffSection.evalAlternating_apply, evalAlternating_schoutenBracket]
   simp only [schoutenFun, schoutenTerm, ContMDiffMap.coe_add, ContMDiffMap.coe_sub, Pi.add_apply,
-    Pi.sub_apply, pairing_apply, LieAlgebroid.tangent_bracket_apply,
+    Pi.sub_apply, contractSection_apply, LieAlgebroid.tangent_bracket_apply,
     LieAlgebroid.anchorDeriv_apply, LieAlgebroid.tangent_anchor_apply, map_add]
 
 /-- **The Schouten bracket of two bivector fields on differentials.** On the differentials of
@@ -284,7 +266,7 @@ theorem evalAlternating_schoutenBracket_mvfderivDerivation (π σ : MultivectorF
       π.poissonBracket a (σ.poissonBracket c b) = -π.poissonBracket a (σ.poissonBracket b c) := by
     rw [← poissonBracket_skew σ b c, poissonBracket_neg_right, neg_neg]
   rw [evalAlternating_schoutenBracket]
-  simp only [schoutenFun, schoutenTerm, pairing_mvfderivDerivation,
+  simp only [schoutenFun, schoutenTerm, contractSection_mvfderivDerivation,
     LieAlgebroid.anchorDeriv_bracket, anchorDeriv_sharp_mvfderivDerivation, ← poissonBracket_def]
   rw [key σ π h f g, key π σ h f g, key σ π f g h, key π σ f g h, key σ π g h f, key π σ g h f]
   ring

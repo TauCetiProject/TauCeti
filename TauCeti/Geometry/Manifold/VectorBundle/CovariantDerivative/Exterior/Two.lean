@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.ContMDiff.ContinuousAlternatingMap
+import TauCeti.LinearAlgebra.Alternating.OfCyclic
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -134,14 +135,6 @@ private theorem exteriorTwoValue_cyclic (α : SmoothBundleForm I F V 2) (x : M)
   dsimp only [exteriorTwoValue]
   abel
 
-private theorem exteriorTwoValue_self_last (α : SmoothBundleForm I F V 2) (x : M)
-    (u v : TangentSpace I x) : exteriorTwoValue cov covT α x u v v = 0 := by
-  rw [exteriorTwoValue_cyclic, exteriorTwoValue_self]
-
-private theorem exteriorTwoValue_self_outer (α : SmoothBundleForm I F V 2) (x : M)
-    (u v : TangentSpace I x) : exteriorTwoValue cov covT α x u v u = 0 := by
-  rw [exteriorTwoValue_cyclic, exteriorTwoValue_self_last]
-
 private def exteriorTwoAlternating (α : SmoothBundleForm I F V 2) (x : M) :
     TangentSpace I x [⋀^Fin 3]→L[ℝ] V x := by
   -- Cache the iterated Hom norms before checking the multilinearity laws.
@@ -161,17 +154,10 @@ private def exteriorTwoAlternating (α : SmoothBundleForm I F V 2) (x : M) :
           intro v i c a
           rcases i with ⟨i, hi⟩
           interval_cases i <;> simp [exteriorTwoValue, smul_apply, map_smul, smul_add])
-       map_eq_zero_of_eq' v i j hij hne := by
+       map_eq_zero_of_eq' _ _ _ hij hne := by
         dsimp only [MultilinearMap.mk']
-        rcases i with ⟨i, hi⟩
-        rcases j with ⟨j, hj⟩
-        interval_cases i <;> interval_cases j <;> norm_num at hij hne
-        · rw [hij]; exact exteriorTwoValue_self cov covT α x _ _
-        · rw [hij]; exact exteriorTwoValue_self_outer cov covT α x _ _
-        · rw [hij]; exact exteriorTwoValue_self cov covT α x _ _
-        · rw [hij]; exact exteriorTwoValue_self_last cov covT α x _ _
-        · rw [hij]; exact exteriorTwoValue_self_outer cov covT α x _ _
-        · rw [hij]; exact exteriorTwoValue_self_last cov covT α x _ _
+        exact apply_eq_zero_of_cyclic_of_apply_self (exteriorTwoValue_cyclic cov covT α x)
+          (exteriorTwoValue_self cov covT α x) hij hne
       } : TangentSpace I x [⋀^Fin 3]→ₗ[ℝ] V x)
 
 private theorem exteriorTwoValue_apply (α : SmoothBundleForm I F V 2)
