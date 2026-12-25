@@ -155,9 +155,10 @@ theorem hasGoodReduction_iff_of_isIso (e : X ⟶ X') [IsIso e] (he : e ≫ p' = 
   have := isIso_subschemeMap_of_map_eq hJ
   rw [hasGoodReduction_iff, hasGoodReduction_iff, ← he,
     ← subschemeMap_subschemeι_assoc (J.map ι) (J'.map ι') e hJ.ge]
-  refine ⟨fun _ ↦ inferInstance, fun _ ↦ ?_⟩
-  rw [← IsIso.inv_hom_id_assoc a ((J'.map ι').subschemeι ≫ p')]
-  infer_instance
+  -- Instance search does not find this instance for `@Smooth`.
+  have : MorphismProperty.RespectsIso @Smooth :=
+    MorphismProperty.IsStableUnderBaseChange.respectsIso
+  exact (MorphismProperty.cancel_left_of_respectsIso @Smooth a _).symm
 
 end Iso
 
