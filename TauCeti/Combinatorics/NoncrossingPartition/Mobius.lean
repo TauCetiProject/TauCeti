@@ -216,10 +216,8 @@ theorem mu_bot_eq_prod [CommRing 𝕜] (π : NoncrossingPartition s) :
 `μ(π, 1̂) = μ(0̂, K(π))` on `NC(s)`. -/
 theorem mu_top_eq_mu_bot_kreweras [AddCommGroup 𝕜] [One 𝕜] (π : NoncrossingPartition s) :
     mu 𝕜 π ⊤ = mu 𝕜 ⊥ (kreweras π) := by
-  -- `mu_toDual` needs a ring, so compare over `ℤ` and transport along `k ↦ k • 1`.
-  have h := OrderIso.mu_map (𝕜 := ℤ) (krewerasOrderIso s) π ⊤
-  simp only [krewerasOrderIso_apply, kreweras_top, mu_toDual] at h
-  simpa using congrArg (zmultiplesHom 𝕜 1) h.symm
+  rw [← (krewerasOrderIso s).mu_map, krewerasOrderIso_apply, krewerasOrderIso_apply, kreweras_top,
+    mu_toDual_toDual]
 
 /-- The blockwise formula for the Möbius function of `NC(s)` on upper intervals: `μ(π, 1̂)` is the
 product over the parts `B` of the Kreweras complement `K(π)` of `(-1)^(|B|-1) C_(|B|-1)`. -/

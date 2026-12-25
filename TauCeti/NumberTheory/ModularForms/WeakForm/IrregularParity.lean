@@ -14,7 +14,7 @@ import TauCeti.NumberTheory.ModularForms.QExpansion.Affine
 import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
-import TauCeti.Analysis.Complex.Periodic.Basic
+import Mathlib.Analysis.Complex.Periodic
 
 /-!
 # Parity of principal parts of weak forms at irregular cusps
@@ -131,9 +131,6 @@ theorem principalSign_involutive : Involutive principalSign := fun p ↦ by
   rw [principalSign_apply, principalSign_apply, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg,
     one_pow, one_mul]
 
-theorem neg_neg_one_zpow_mul_self (k : ℤ) : -(-1 : ℂ) ^ k * -(-1 : ℂ) ^ k = 1 := by
-  rw [neg_mul_neg, TauCeti.neg_one_zpow_mul_neg_one_zpow]
-
 /-- The parity projections commute with every twist. -/
 theorem eigenProjOfInvolutive_principalTwist {μ : ℂ} (hμ : μ * μ = 1) (u : ℂˣ) (p : ℕ →₀ ℂ) :
     (Module.End.eigenProjOfInvolutive principalSign_involutive hμ (principalTwist u p) :
@@ -153,43 +150,6 @@ theorem principalPart_eq_principalTwist_of_laurentQExpansion_eq_rescale {h : ℝ
   ext n
   rw [principalPart_apply, hG, TauCeti.LaurentSeries.coeff_rescale, principalTwist_apply,
     principalPart_apply]
-
-/-- Translation by half a period is `q ↦ -q`: `𝕢 (2h) h = -1`. -/
-theorem qParam_two_mul_self {h : ℝ} (hh : h ≠ 0) : Periodic.qParam (2 * h) h = -1 := by
-  have H := TauCeti.Periodic.qParam_add_half (h := 2 * h) (mul_ne_zero two_ne_zero hh) 0
-  have h2 : (0 : ℂ) + ((2 * h : ℝ) : ℂ) / 2 = (h : ℂ) := by push_cast; ring
-  rw [h2] at H
-  rw [H, Periodic.qParam, mul_zero, zero_div, Complex.exp_zero]
-
-/-- If `F (h + τ) = c F τ` and `F` has period `2h`, then rescaling the Laurent expansion of `F` at
-period `2h` by `-1` multiplies it by `c`. -/
-theorem laurentQExpansion_rescale_neg_one_eq_smul {h : ℝ} (hh : 0 < h) {F : ℍ → ℂ} {c : ℂ}
-    (hper : Periodic (F ∘ ofComplex) ((2 * h : ℝ) : ℂ))
-    (hF : MeromorphicAt (cuspFunction (2 * h) F) 0)
-    (hshift : ∀ τ, F (h +ᵥ τ) = c * F τ) :
-    TauCeti.LaurentSeries.rescale (-1) (laurentQExpansion (2 * h) F) =
-      c • laurentQExpansion (2 * h) F := by
-  have hv := laurentQExpansion_vadd (by positivity) hper hF h
-  have hfun : (fun τ ↦ F (h +ᵥ τ)) = c • F := funext fun τ ↦ by
-    rw [hshift, Pi.smul_apply, smul_eq_mul]
-  have hu : Units.mk0 (Periodic.qParam (2 * h) h) (Periodic.qParam_ne_zero _) = -1 :=
-    Units.ext (by rw [Units.val_mk0, qParam_two_mul_self hh.ne', Units.val_neg, Units.val_one])
-  rw [hfun, laurentQExpansion_smul hF, hu] at hv
-  exact hv.symm
-
-/-- Under `F (h + τ) = c F τ`, the Laurent coefficient `aₙ` at period `2h` satisfies
-`(-1)ⁿ aₙ = c aₙ`. -/
-theorem neg_one_zpow_mul_laurentQExpansion_coeff {h : ℝ} (hh : 0 < h) {F : ℍ → ℂ} {c : ℂ}
-    (hper : Periodic (F ∘ ofComplex) ((2 * h : ℝ) : ℂ))
-    (hF : MeromorphicAt (cuspFunction (2 * h) F) 0)
-    (hshift : ∀ τ, F (h +ᵥ τ) = c * F τ) (n : ℤ) :
-    (-1 : ℂ) ^ n * (laurentQExpansion (2 * h) F).coeff n =
-      c * (laurentQExpansion (2 * h) F).coeff n := by
-  have H := congrArg (fun x ↦ HahnSeries.coeff x n)
-    (laurentQExpansion_rescale_neg_one_eq_smul hh hper hF hshift)
-  simp only [TauCeti.LaurentSeries.coeff_rescale, HahnSeries.coeff_smul, smul_eq_mul,
-    Units.val_zpow_eq_zpow_val, Units.val_neg, Units.val_one] at H
-  exact H
 
 end TauCeti.UpperHalfPlane
 
@@ -291,9 +251,25 @@ theorem neg_one_zpow_mul_laurentQExpansion_coeff_slash (hf : IsWeakForm Γ k f)
       · simp [hk.neg_one_zpow, HahnSeries.C_apply, HahnSeries.coeff_single_of_ne hn]
     · rw [hf.eq_zero_of_neg_one_mem hneg hk]
       simp
-  exact TauCeti.UpperHalfPlane.neg_one_zpow_mul_laurentQExpansion_coeff (by exact_mod_cast hh)
-    (hf.periodic_slash_two_mul hΓ) (hf.meromorphicAt_cuspFunction_slash_two_mul hΓ)
-    (hf.slash_vadd_eq_of_conj_neg_T_pow_mem hΓ) n
+  have hv := laurentQExpansion_vadd (by positivity) (hf.periodic_slash_two_mul hΓ)
+    (hf.meromorphicAt_cuspFunction_slash_two_mul hΓ) (h : ℝ)
+  have hfun : (fun τ : ℍ ↦ (f ∣[k] g) ((h : ℝ) +ᵥ τ)) =
+      (-1 : ℂ) ^ k • (f ∣[k] g) := by
+    funext τ
+    simpa only [Pi.smul_apply, smul_eq_mul] using
+      hf.slash_vadd_eq_of_conj_neg_T_pow_mem hΓ τ
+  have hq : Periodic.qParam (2 * (h : ℝ)) (h : ℝ) = -1 := by
+    simpa [Periodic.qParam] using
+      Periodic.qParam_add_half_period (h := (h : ℝ)) (by exact_mod_cast hh.ne') (0 : ℂ)
+  have hu : Units.mk0 (Periodic.qParam (2 * (h : ℝ)) (h : ℝ))
+      (Periodic.qParam_ne_zero _) = -1 :=
+    Units.ext (by
+      rw [Units.val_mk0, hq,
+        Units.val_neg, Units.val_one])
+  rw [hfun, laurentQExpansion_smul (hf.meromorphicAt_cuspFunction_slash_two_mul hΓ), hu] at hv
+  have H := congrArg (fun x ↦ HahnSeries.coeff x n) hv.symm
+  simpa only [TauCeti.LaurentSeries.coeff_rescale, HahnSeries.coeff_smul, smul_eq_mul,
+    Units.val_zpow_eq_zpow_val, Units.val_neg, Units.val_one] using H
 
 /-- **Fourier parity at the cusp.** At a cusp where `Γ` contains `g (-Tʰ) g⁻¹`, the Laurent
 coefficient `aₙ` of `f ∣[k] g` in `exp (2 π i τ / 2h)` vanishes unless `n ≡ k` modulo `2`. This
@@ -342,7 +318,8 @@ theorem eigenProj_principalPart_slash (hf : IsWeakForm Γ k f)
 width. -/
 theorem eigenProj_neg_principalPart_slash (hf : IsWeakForm Γ k f)
     (hΓ : g * -(ModularGroup.T ^ h) * g⁻¹ ∈ Γ) :
-    Module.End.eigenProjOfInvolutive principalSign_involutive (neg_neg_one_zpow_mul_self k)
+    Module.End.eigenProjOfInvolutive (μ := -(-1 : ℂ) ^ k) principalSign_involutive
+      (by simpa only [neg_mul_neg] using TauCeti.neg_one_zpow_mul_neg_one_zpow k)
       (principalPart (2 * (h : ℝ)) (f ∣[k] g)) = 0 :=
   Module.End.eigenProjOfInvolutive_apply_of_mem_neg _ _
     (by rw [neg_mul, TauCeti.neg_one_zpow_mul_neg_one_zpow])
@@ -445,7 +422,8 @@ theorem range_principalMap_le_eigenspace_of_neg_T_pow_mem
 /-- If `Γ` contains `-Tʰ`, the opposite parity projection kills the principal map. -/
 theorem eigenProj_neg_comp_principalMap_of_neg_T_pow_mem
     (hΓ : -(ModularGroup.T ^ h) ∈ Γ) :
-    Module.End.eigenProjOfInvolutive principalSign_involutive (neg_neg_one_zpow_mul_self k) ∘ₗ
+    Module.End.eigenProjOfInvolutive (μ := -(-1 : ℂ) ^ k) principalSign_involutive
+      (by simpa only [neg_mul_neg] using TauCeti.neg_one_zpow_mul_neg_one_zpow k) ∘ₗ
       principalMap (2 * (h : ℝ)) (weakFormCarrier Γ k) hW = 0 := by
   ext1 F
   exact Module.End.eigenProjOfInvolutive_apply_of_mem_neg _ _

@@ -28,18 +28,13 @@ open scoped MatrixGroups ModularForm
 
 namespace TauCeti.Examples.IrregularParity
 
-/-- Every representative of the cusp `1/2` sees the negative translation `-T`. -/
-theorem conj_mem {γ : SL(2, ℤ)} (hγ : ((γ 1 0 : ℤ) : ZMod 4) = 2) :
-    γ * -(T ^ 1) * γ⁻¹ ∈ Gamma1 4 := by
-  rw [pow_one]
-  exact mul_neg_T_mul_inv_mem_Gamma1_four hγ
-
 /-- At every representative of the cusp `1/2` of `Γ₁(4)`, an odd-weight weak form has vanishing
 Laurent coefficients in even degrees, in `exp (π i τ)`. -/
 example {k : ℤ} (hk : Odd k) {f : ℍ → ℂ} (hf : IsWeakForm (Gamma1 4) k f) {γ : SL(2, ℤ)}
     (hγ : ((γ 1 0 : ℤ) : ZMod 4) = 2) {n : ℤ} (hn : Even n) :
     (laurentQExpansion 2 (f ∣[k] γ)).coeff n = 0 := by
-  have H := hf.laurentQExpansion_coeff_slash_eq_zero (h := 1) (conj_mem hγ) (n := n)
+  have H := hf.laurentQExpansion_coeff_slash_eq_zero (h := 1) (n := n)
+    (by simpa only [pow_one] using mul_neg_T_mul_inv_mem_Gamma1_four hγ)
     (by simp [hn, Int.not_even_iff_odd.mpr hk])
   simpa using H
 
@@ -51,7 +46,8 @@ example {k : ℤ} (hk : Odd k) {f : ℍ → ℂ} (hf : IsWeakForm (Gamma1 4) k f
       Module.End.eigenProjOfInvolutive principalSign_involutive (one_mul 1)
         (principalPart 2 (f ∣[k] γ)) = 0 := by
   have h2 : (2 : ℝ) = 2 * ((1 : ℕ) : ℝ) := by norm_num
-  have hmem := hf.principalPart_slash_mem_eigenspace (h := 1) (conj_mem hγ)
+  have hmem := hf.principalPart_slash_mem_eigenspace (h := 1)
+    (by simpa only [pow_one] using mul_neg_T_mul_inv_mem_Gamma1_four hγ)
   rw [hk.neg_one_zpow, ← h2] at hmem
   exact ⟨hmem, Module.End.eigenProjOfInvolutive_apply_of_mem_neg _ _ (by norm_num) ⟨_, hmem⟩⟩
 
@@ -62,12 +58,17 @@ example {k : ℤ} (hk : Odd k) {f : ℍ → ℂ} (hf : IsWeakForm (Gamma1 4) k f
     principalPart 2 (f ∣[k] (-γ)) = -principalPart 2 (f ∣[k] γ) ∧
       principalPart 2 (f ∣[k] (γ * T ^ (1 : ℤ))) = -principalPart 2 (f ∣[k] γ) := by
   have h2 : (2 : ℝ) = 2 * ((1 : ℕ) : ℝ) := by norm_num
-  have hneg := hf.principalPart_slash_neg (h := 1) (conj_mem hγ)
-  have htw := hf.principalPart_slash_mul_T_zpow one_pos (conj_mem hγ) 1
-  have hsign := hf.principalSign_principalPart_slash (h := 1) (conj_mem hγ)
+  have hΓ : γ * -(T ^ 1) * γ⁻¹ ∈ Gamma1 4 := by
+    simpa only [pow_one] using mul_neg_T_mul_inv_mem_Gamma1_four hγ
+  have hneg := hf.principalPart_slash_neg (h := 1) hΓ
+  have htw := hf.principalPart_slash_mul_T_zpow one_pos hΓ 1
+  have hsign := hf.principalSign_principalPart_slash (h := 1) hΓ
+  have hq : Function.Periodic.qParam 2 1 = -1 := by
+    simpa [Function.Periodic.qParam] using
+      Function.Periodic.qParam_add_half_period (h := 1) one_ne_zero (0 : ℂ)
   have hu : Units.mk0 (Function.Periodic.qParam (2 * ((1 : ℕ) : ℝ)) ((1 : ℤ) : ℝ))
       (Function.Periodic.qParam_ne_zero _) = -1 :=
-    Units.ext (by simpa using qParam_two_mul_self (h := 1) one_ne_zero)
+    Units.ext (by simpa using hq)
   rw [hu, principalTwist_neg_one] at htw
   rw [hk.neg_one_zpow, neg_one_smul] at hneg hsign
   rw [← h2] at hneg htw hsign
