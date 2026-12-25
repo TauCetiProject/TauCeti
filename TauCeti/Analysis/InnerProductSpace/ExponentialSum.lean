@@ -25,10 +25,11 @@ sum is real. Both hypotheses are needed: see
 
 ## Main results
 
+* `TauCeti.linearCombination_innerProbChar_apply`: the value `∑ₙ cₙ exp (i ⟪x, θₙ⟫)` at `x`.
 * `TauCeti.norm_linearCombination_innerProbChar_le`: the bound by `∑ₙ ‖cₙ‖`.
 * `TauCeti.contDiff_linearCombination_innerProbChar`: exponential sums are smooth.
-* `TauCeti.conj_linearCombination_innerProbChar`: exponential sums with conjugate symmetric
-  coefficients are real.
+* `TauCeti.conj_linearCombination_innerProbChar`: exponential sums with `θ₋ₙ = -θₙ` and
+  conjugate symmetric coefficients are real.
 -/
 
 public section
@@ -44,6 +45,12 @@ section Seminormed
 
 variable [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
 
+/-- The value of an exponential sum at a point. -/
+theorem linearCombination_innerProbChar_apply (θ : ι → E) (c : ι →₀ ℂ) (x : E) :
+    Finsupp.linearCombination ℂ (fun n ↦ innerProbChar (θ n)) c x =
+      c.sum fun n a ↦ a * exp (⟪x, θ n⟫ * I) := by
+  simp [Finsupp.linearCombination_apply, Finsupp.sum, innerProbChar_apply]
+
 /-- An exponential sum is bounded by the sum of the norms of its coefficients. -/
 theorem norm_linearCombination_innerProbChar_le (θ : ι → E) (c : ι →₀ ℂ) :
     ‖Finsupp.linearCombination ℂ (fun n ↦ innerProbChar (θ n)) c‖ ≤ ∑ n ∈ c.support, ‖c n‖ := by
@@ -51,18 +58,17 @@ theorem norm_linearCombination_innerProbChar_le (θ : ι → E) (c : ι →₀ �
   refine mul_le_of_le_one_right (norm_nonneg _) ((norm_le zero_le_one).2 fun x ↦ ?_)
   rw [innerProbChar_apply, norm_exp_ofReal_mul_I]
 
-/-- **Exponential sums with conjugate symmetric coefficients are real**: if `θ₋ₙ = -θₙ` and `c₋ₙ`
-is the conjugate of `cₙ`, then the exponential sum equals its conjugate. -/
+/-- **Exponential sums with `θ₋ₙ = -θₙ` and conjugate symmetric coefficients are real**: if
+`θ₋ₙ = -θₙ` and `c₋ₙ` is the conjugate of `cₙ`, then the exponential sum equals its conjugate. -/
 theorem conj_linearCombination_innerProbChar [InvolutiveNeg ι] {θ : ι → E} {c : ι →₀ ℂ}
     (hθ : ∀ n, θ (-n) = -θ n) (hc : ∀ n, c (-n) = conj (c n)) (x : E) :
     conj (Finsupp.linearCombination ℂ (fun n ↦ innerProbChar (θ n)) c x) =
       Finsupp.linearCombination ℂ (fun n ↦ innerProbChar (θ n)) c x := by
-  simp only [Finsupp.linearCombination_apply, Finsupp.sum, FunLike.coe_sum, Finset.sum_apply,
-    map_sum]
+  simp only [linearCombination_innerProbChar_apply, Finsupp.sum, map_sum]
   refine sum_nbij' (-·) (-·) ?_ ?_ (fun n _ ↦ neg_neg n) (fun n _ ↦ neg_neg n) fun n _ ↦ ?_
   · simp [hc]
   · simp [hc]
-  · simp [hc, hθ, innerProbChar_apply, ← exp_conj]
+  · simp [hc, hθ, ← exp_conj]
 
 end Seminormed
 
@@ -70,8 +76,8 @@ end Seminormed
 theorem contDiff_linearCombination_innerProbChar [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (θ : ι → E) (c : ι →₀ ℂ) {m : WithTop ℕ∞} :
     ContDiff ℝ m (Finsupp.linearCombination ℂ (fun n ↦ innerProbChar (θ n)) c) := by
-  simp only [Finsupp.linearCombination_apply, Finsupp.sum, FunLike.coe_sum, Finset.sum_fn]
-  refine ContDiff.sum fun n _ ↦ contDiff_const.smul (ContDiff.cexp ?_)
+  rw [funext (linearCombination_innerProbChar_apply θ c)]
+  refine ContDiff.sum fun n _ ↦ contDiff_const.mul (ContDiff.cexp ?_)
   exact (ofRealCLM.contDiff.comp (contDiff_id.inner ℝ contDiff_const)).mul contDiff_const
 
 end TauCeti

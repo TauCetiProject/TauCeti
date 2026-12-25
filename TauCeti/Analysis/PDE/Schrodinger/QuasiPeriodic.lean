@@ -36,14 +36,25 @@ need the symmetry.
   the coefficients are conjugate symmetric.
 * `TauCeti.abs_quasiPeriodicPotential_le`, `TauCeti.contDiff_quasiPeriodicPotential`,
   `TauCeti.memLp_top_quasiPeriodicPotential`: the potential is bounded and smooth.
-* `TauCeti.isSelfAdjoint_schrodingerOperator_quasiPeriodicPotential`,
-  `TauCeti.mem_domain_schrodingerOperator_quasiPeriodicPotential_iff`: `-Δ + V` is self-adjoint on
-  `H²`.
-* `TauCeti.hasCore_schrodingerOperator_quasiPeriodicPotential_testFunction`,
-  `TauCeti.hasCore_schrodingerOperator_quasiPeriodicPotential_schwartzMap`: `-Δ + V` is essentially
-  self-adjoint on test functions and on Schwartz functions.
 * `TauCeti.realSpectrum_schrodingerOperator_quasiPeriodicPotential_subset_Ici`:
   `σ(-Δ + V) ⊆ [-∑ₙ ‖cₙ‖, ∞)`.
+
+The other statements about `-Δ + V` are those for bounded potentials, applied to
+`TauCeti.memLp_top_quasiPeriodicPotential ω c volume`:
+
+* `TauCeti.isSelfAdjoint_schrodingerOperator` and
+  `TauCeti.mem_domain_schrodingerOperator_iff_memSobolev`: `-Δ + V` is self-adjoint on `H²`.
+* `TauCeti.hasCore_schrodingerOperator_testFunction` and
+  `TauCeti.hasCore_schrodingerOperator_schwartzMap`: `-Δ + V` is essentially self-adjoint on test
+  functions and on Schwartz functions.
+
+## References
+
+* Yu. Karpeshina, L. Parnovski, R. Shterenberg, *Bethe–Sommerfeld conjecture and absolutely
+  continuous spectrum of multi-dimensional quasi-periodic Schrödinger operators*, Ann. of Math. 203
+  (2026), arXiv:2010.05881, (1.1)–(1.6), for the potential.
+* G. Teschl, *Mathematical Methods in Quantum Mechanics*, Theorem 6.4 and Section 7.2, for bounded
+  perturbations of `-Δ`.
 -/
 
 public section
@@ -52,16 +63,16 @@ noncomputable section
 
 namespace TauCeti
 
-open BoundedContinuousFunction Complex Finset MeasureTheory TemperedDistribution TopologicalSpace
-open scoped ComplexConjugate Distributions ENNReal RealInnerProductSpace SchwartzMap
+open BoundedContinuousFunction Complex Finset MeasureTheory
+open scoped ComplexConjugate ENNReal RealInnerProductSpace
 
 section Potential
 
 variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- The **quasi-periodic trigonometric potential** `x ↦ ∑ₙ cₙ exp (i ⟪x, ∑ⱼ nⱼ ωⱼ⟫)` with basic
-frequencies `ω` and coefficients `c`. The real part makes it a real function for all `c`; the sum is
-real when `c₋ₙ` is the conjugate of `cₙ` (`TauCeti.ofReal_quasiPeriodicPotential`). -/
+/-- The **quasi-periodic trigonometric potential** `x ↦ Re (∑ₙ cₙ exp (i ⟪x, ∑ⱼ nⱼ ωⱼ⟫))` with
+basic frequencies `ω` and coefficients `c`. It equals the full sum when `c₋ₙ` is the conjugate of
+`cₙ` (`TauCeti.ofReal_quasiPeriodicPotential`). -/
 def quasiPeriodicPotential (ω : ι → E) (c : (ι → ℤ) →₀ ℂ) (x : E) : ℝ :=
   (Finsupp.linearCombination ℂ (fun n ↦ innerProbChar (Fintype.linearCombination ℤ ω n)) c x).re
 
@@ -79,8 +90,7 @@ theorem ofReal_quasiPeriodicPotential (ω : ι → E) {c : (ι → ℤ) →₀ �
       ∑ n ∈ c.support, c n * exp (⟪x, ∑ j, n j • ω j⟫ * I) := by
   rw [quasiPeriodicPotential_apply,
     conj_eq_iff_re.1 (conj_linearCombination_innerProbChar (map_neg _) hc x)]
-  simp [Finsupp.linearCombination_apply, Finsupp.sum, innerProbChar_apply,
-    Fintype.linearCombination_apply]
+  simp only [linearCombination_innerProbChar_apply, Finsupp.sum, Fintype.linearCombination_apply]
 
 /-- A quasi-periodic potential is bounded by the sum of the norms of its coefficients. -/
 theorem abs_quasiPeriodicPotential_le (ω : ι → E) (c : (ι → ℤ) →₀ ℂ) (x : E) :
@@ -114,41 +124,14 @@ variable {ι E F : Type*} [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F]
   [InnerProductSpace ℂ F] [CompleteSpace F]
 
-/-- **`-Δ + V` is self-adjoint** for a quasi-periodic potential `V`. -/
-theorem isSelfAdjoint_schrodingerOperator_quasiPeriodicPotential (ω : ι → E)
-    (c : (ι → ℤ) →₀ ℂ) :
-    IsSelfAdjoint (schrodingerOperator F (quasiPeriodicPotential ω c)) :=
-  isSelfAdjoint_schrodingerOperator (memLp_top_quasiPeriodicPotential ω c volume)
-
-/-- The domain of `-Δ + V` is the Sobolev space `H²` for a quasi-periodic potential `V`. -/
-theorem mem_domain_schrodingerOperator_quasiPeriodicPotential_iff (ω : ι → E)
-    (c : (ι → ℤ) →₀ ℂ) {u : Lp F 2 (volume : Measure E)} :
-    u ∈ (schrodingerOperator F (quasiPeriodicPotential ω c)).domain ↔
-      MemSobolev 2 2 (u : 𝓢'(E, F)) :=
-  mem_domain_schrodingerOperator_iff_memSobolev (memLp_top_quasiPeriodicPotential ω c volume)
-
-/-- **Test functions form a core for `-Δ + V`** for a quasi-periodic potential `V`. -/
-theorem hasCore_schrodingerOperator_quasiPeriodicPotential_testFunction (ω : ι → E)
-    (c : (ι → ℤ) →₀ ℂ) :
-    (schrodingerOperator F (quasiPeriodicPotential ω c)).HasCore
-      (LinearMap.range (TestFunction.ambientToLp ℂ 2 (volume : Measure E) :
-        𝓓((⊤ : Opens E), F) →L[ℂ] Lp F 2 (volume : Measure E)).toLinearMap) :=
-  hasCore_schrodingerOperator_testFunction (memLp_top_quasiPeriodicPotential ω c volume)
-
-/-- **Schwartz functions form a core for `-Δ + V`** for a quasi-periodic potential `V`. -/
-theorem hasCore_schrodingerOperator_quasiPeriodicPotential_schwartzMap (ω : ι → E)
-    (c : (ι → ℤ) →₀ ℂ) :
-    (schrodingerOperator F (quasiPeriodicPotential ω c)).HasCore
-      (LinearMap.range (SchwartzMap.toLpCLM ℂ F 2 (volume : Measure E)).toLinearMap) :=
-  hasCore_schrodingerOperator_schwartzMap (memLp_top_quasiPeriodicPotential ω c volume)
-
 /-- **The spectrum of `-Δ + V` lies in `[-∑ₙ ‖cₙ‖, ∞)`** for the quasi-periodic potential `V` with
 coefficients `c`. -/
 theorem realSpectrum_schrodingerOperator_quasiPeriodicPotential_subset_Ici (ω : ι → E)
     (c : (ι → ℤ) →₀ ℂ) :
     LinearPMap.realSpectrum (schrodingerOperator F (quasiPeriodicPotential ω c)) ⊆
       Set.Ici (-∑ n ∈ c.support, ‖c n‖) :=
-  (isSelfAdjoint_schrodingerOperator_quasiPeriodicPotential ω c).realSpectrum_subset_Ici
+  have hV := memLp_top_quasiPeriodicPotential ω c volume
+  (isSelfAdjoint_schrodingerOperator hV).realSpectrum_subset_Ici
     (mul_norm_sq_le_re_inner_schrodingerOperator
       (.of_forall fun x ↦ (abs_le.1 (abs_quasiPeriodicPotential_le ω c x)).1))
 

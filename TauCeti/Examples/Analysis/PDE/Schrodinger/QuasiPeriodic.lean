@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Schrodinger.QuasiPeriodic
-public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.MeasureTheory.Function.EssSup
 import TauCeti.MeasureTheory.Function.EssSup.Basic
 import Mathlib.NumberTheory.Real.Irrational
@@ -31,7 +30,7 @@ public section
 noncomputable section
 
 open BoundedContinuousFunction Complex Filter MeasureTheory Set
-open scoped ComplexConjugate
+open scoped ComplexConjugate RealInnerProductSpace
 
 namespace TauCeti.Examples.QuasiPeriodic
 
@@ -48,12 +47,19 @@ theorem linearCombination_coeff (x : ℝ) :
     Finsupp.linearCombination ℂ
         (fun n ↦ innerProbChar (Fintype.linearCombination ℤ ![(1 : ℝ), √2] n)) coeff x =
       ((Real.cos x + Real.cos (√2 * x) : ℝ) : ℂ) := by
-  simp only [coeff, map_add, FunLike.coe_add, Pi.add_apply, Finsupp.linearCombination_single,
-    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, innerProbChar_apply,
-    Fintype.linearCombination_apply, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
-    RCLike.inner_apply, conj_trivial, ofReal_add, ofReal_cos, Complex.cos, zsmul_eq_mul]
+  have h₁ : ⟪x, Fintype.linearCombination ℤ ![(1 : ℝ), √2] ![1, 0]⟫ = x := by
+    simp [Fintype.linearCombination_apply]
+  have h₂ : ⟪x, Fintype.linearCombination ℤ ![(1 : ℝ), √2] ![-1, 0]⟫ = -x := by
+    simp [Fintype.linearCombination_apply]
+  have h₃ : ⟪x, Fintype.linearCombination ℤ ![(1 : ℝ), √2] ![0, 1]⟫ = √2 * x := by
+    simp [Fintype.linearCombination_apply]
+  have h₄ : ⟪x, Fintype.linearCombination ℤ ![(1 : ℝ), √2] ![0, -1]⟫ = -(√2 * x) := by
+    simp [Fintype.linearCombination_apply]
+  rw [linearCombination_innerProbChar_apply, coeff]
+  simp only [Finsupp.sum_add_index', Finsupp.sum_single_index, zero_mul, add_mul, implies_true,
+    h₁, h₂, h₃, h₄]
   push_cast
-  ring_nf
+  linear_combination -(1 / 2 : ℂ) * two_cos (x : ℂ) - (1 / 2 : ℂ) * two_cos (√2 * x : ℂ)
 
 theorem potential_apply (x : ℝ) : potential x = Real.cos x + Real.cos (√2 * x) := by
   rw [potential, quasiPeriodicPotential_apply, linearCombination_coeff, ofReal_re]
@@ -116,6 +122,7 @@ theorem essInf_potential : essInf potential volume = -2 := by
   obtain ⟨x, hx⟩ := exists_potential_lt ha
   have ho : IsOpen {x | potential x < a} :=
     isOpen_lt (continuous_quasiPeriodicPotential _ _) continuous_const
+  rw [essInf]
   refine liminf_le_of_frequently_le (frequently_ae_iff.2 fun h ↦ ?_) hV
   exact (ho.measure_pos volume ⟨x, hx⟩).ne' (measure_mono_null (fun y (hy : _ < a) ↦ hy.le) h)
 
@@ -131,11 +138,12 @@ theorem linearCombination_of_not_conj_symmetric (x : ℝ) :
     Finsupp.linearCombination ℂ (fun n : ℤ ↦ innerProbChar (n : ℝ))
         (.single 1 I + .single (-1) I) x =
       2 * I * Real.cos x := by
-  simp only [map_add, FunLike.coe_add, Pi.add_apply, Finsupp.linearCombination_single,
-    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, innerProbChar_apply, RCLike.inner_apply,
-    conj_trivial, ofReal_cos, Complex.cos]
+  have h₁ : ⟪x, ((1 : ℤ) : ℝ)⟫ = x := by simp
+  have h₂ : ⟪x, ((-1 : ℤ) : ℝ)⟫ = -x := by simp
+  rw [linearCombination_innerProbChar_apply, Finsupp.sum_add_index' (by simp) (by simp [add_mul]),
+    Finsupp.sum_single_index (zero_mul _), Finsupp.sum_single_index (zero_mul _), h₁, h₂]
   push_cast
-  ring_nf
+  linear_combination -I * two_cos (x : ℂ)
 
 /-- The exponential sum with coefficient `i` at the frequencies `±1` is not real. -/
 theorem conj_linearCombination_ne_of_not_conj_symmetric :
@@ -159,10 +167,11 @@ theorem conj_linearCombination_ne_of_not_neg :
       (.single 1 (1 / 2) + .single (-1) (1 / 2)) (Real.pi / 2) = (I - 1) / 2 := by
     have h1 : ((Real.pi / 2 : ℝ) : ℂ) * I = Real.pi / 2 * I := by push_cast; ring
     have h2 : ((2 * (Real.pi / 2) : ℝ) : ℂ) * I = Real.pi * I := by push_cast; ring
-    simp only [map_add, FunLike.coe_add, Pi.add_apply, Finsupp.linearCombination_single,
-      FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, innerProbChar_apply, RCLike.inner_apply,
-      conj_trivial, ite_true, show ¬ (-1 : ℤ) = 1 by norm_num, ite_false, one_mul, h1, h2,
-      exp_pi_mul_I, exp_pi_div_two_mul_I]
+    rw [linearCombination_innerProbChar_apply,
+      Finsupp.sum_add_index' (by simp) (by simp [add_mul]), Finsupp.sum_single_index (zero_mul _),
+      Finsupp.sum_single_index (zero_mul _)]
+    simp only [RCLike.inner_apply, conj_trivial, ite_true, show ¬ (-1 : ℤ) = 1 by norm_num,
+      ite_false, one_mul, h1, h2, exp_pi_mul_I, exp_pi_div_two_mul_I]
     ring
   rw [h, Ne, conj_eq_iff_im]
   norm_num
