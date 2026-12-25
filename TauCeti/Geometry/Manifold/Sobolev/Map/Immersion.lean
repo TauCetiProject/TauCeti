@@ -144,6 +144,8 @@ theorem HasWeakMFDerivMap.exists_of_comp_of_isImmersionAt
       (hr x) hn (hWo x) fun z ↦ hUW x z.property
     have heq : r x ∘ (ι ∘ f) ∘ ((↑) : V x → M) = f ∘ ((↑) : V x → M) :=
       funext fun z ↦ hrι x z.property
+    -- `TangentSpace J (r x (ι (f z)))` and `TangentSpace J (f z)` are both definitionally `E'`,
+    -- so rewriting the base map keeps the differential family well-typed without a cast.
     rwa [heq] at hcomp
   obtain ⟨Df, hDf, -⟩ := exists_hasWeakMFDerivMap_of_iSup_eq_top hf hV_top hD_loc
   have hDf_comp := hDf.contMDiffOn_comp hf (t := {y | IsImmersionAt J K n ι y})

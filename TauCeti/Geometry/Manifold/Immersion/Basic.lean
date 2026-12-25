@@ -493,6 +493,13 @@ theorem _root_.Manifold.IsImmersionAtOfComplement.codChart_extend_apply {x y : M
   simpa only [(h.domChart.extend I).left_inv hy'] using
     (h.mem_codChart_source_and_extend_eq ((h.domChart.extend I).map_source hy')).2.1
 
+private theorem proj_codChart_extend_apply {x y : M}
+    (h : IsImmersionAtOfComplement F I J n f x) (hy : y ∈ h.domChart.source) :
+    ((ContinuousLinearMap.fst 𝕜 E F).comp h.equiv.symm.toContinuousLinearMap)
+      (h.codChart.extend J (f y)) = h.domChart.extend I y := by
+  rw [h.codChart_extend_apply hy]
+  simp
+
 /-! ### The complement and the range of the derivative -/
 
 /-- **The derivative of an immersion is an inclusion.** If `f` is a `C^n` immersion at `x`,
@@ -711,13 +718,9 @@ theorem _root_.ContMDiffWithinAt.iff_comp_isImmersionAtOfComplement {φ : N → 
   let proj : E'' →L[𝕜] E' :=
     (ContinuousLinearMap.fst 𝕜 E' F).comp hφ.equiv.symm.toContinuousLinearMap
   have hproj := proj.contDiff.contDiffWithinAt.comp (extChartAt I x x) h'u.2 (Set.mapsTo_univ _ _)
-  have key {z : M} (hz : f z ∈ hφ.domChart.source) :
-      proj (hφ.codChart.extend J' (φ (f z))) = hφ.domChart.extend J (f z) := by
-    rw [hφ.codChart_extend_apply hz]
-    simp [proj]
-  refine hproj.congr (fun y hy ↦ (key hy.1.2).symm) ?_
-  simpa [(extChartAt I x).left_inv (mem_extChartAt_source x)] using
-    (key hφ.mem_domChart_source).symm
+  refine hproj.congr (fun y hy ↦ (proj_codChart_extend_apply hφ hy.1.2).symm) ?_
+  simpa [proj, (extChartAt I x).left_inv (mem_extChartAt_source x)] using
+    (proj_codChart_extend_apply hφ hφ.mem_domChart_source).symm
 
 /-- A function `f : M → N` is `C^n` within `s` at `x` if and only if it is continuous within `s` at
 `x` and its composite `φ ∘ f` with a `C^n` immersion `φ : N → N'` at `f x` is `C^n` within `s` at
@@ -779,24 +782,26 @@ theorem _root_.Manifold.IsImmersionAtOfComplement.exists_contMDiffOn_leftInverse
   let W : Set N :=
     h.codChart.source ∩ (h.codChart.extend J) ⁻¹' (proj ⁻¹' (h.domChart.extend I).target)
   let r : N → M := (h.domChart.extend I).symm ∘ proj ∘ h.codChart.extend J
+  have hkey {z : M} (hz : z ∈ h.domChart.source) :
+      proj (h.codChart.extend J (f z)) = h.domChart.extend I z :=
+    proj_codChart_extend_apply h hz
+  have hsrc {z : M} (hz : z ∈ h.domChart.source) : z ∈ (h.domChart.extend I).source := by
+    rwa [OpenPartialHomeomorph.extend_source]
   refine ⟨W, r, fun hT ↦
     (h.codChart.contMDiffOn_extend h.codChart_mem_maximalAtlas).continuousOn.isOpen_inter_preimage
       h.codChart.open_source (hT.preimage proj.continuous),
     fun z hz ↦ ⟨h.source_subset_preimage_source hz, by
-      simp only [Set.mem_preimage, h.codChart_extend_apply hz, proj,
-        ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst',
-        ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply]
-      exact (h.domChart.extend I).map_source (by simpa using hz)⟩,
+      rw [Set.mem_preimage, Set.mem_preimage, hkey hz]
+      exact (h.domChart.extend I).map_source (hsrc hz)⟩,
     (h.domChart.extend_target' (I := I) ▸
       contMDiffOn_extend_symm h.domChart_mem_maximalAtlas).comp
       (proj.contDiff.contMDiff.comp_contMDiffOn
         ((h.codChart.contMDiffOn_extend h.codChart_mem_maximalAtlas).mono Set.inter_subset_left))
       fun _ hw ↦ hw.2,
     fun z hz ↦ by
-      simp only [r, Function.comp_apply, id_eq, h.codChart_extend_apply hz, proj,
-        ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst',
-        ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply]
-      exact (h.domChart.extend I).left_inv (by simpa using hz)⟩
+      dsimp only [r, Function.comp_apply, id_eq]
+      rw [hkey hz]
+      exact (h.domChart.extend I).left_inv (hsrc hz)⟩
 
 /-- **Local left inverse of an immersion.** A `C^n` immersion `f : M → N` at `x` from a
 boundaryless manifold admits a `C^n` left inverse `r : N → M` defined on an open neighbourhood
