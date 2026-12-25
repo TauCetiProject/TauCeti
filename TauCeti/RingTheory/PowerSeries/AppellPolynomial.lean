@@ -42,6 +42,9 @@ between power series over `R`.
 ## References
 
 * S. Roman, *The Umbral Calculus*, Academic Press, 1984, Chapter 2 (Appell sequences).
+* B. Braams, `lean-COMB` (<https://github.com/bjbraams/lean-COMB>),
+  `COMB/Bernoulli/HigherOrder.lean`: the definition, the generating function and the addition
+  formula are adapted from there.
 -/
 
 public section
