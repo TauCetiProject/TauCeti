@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Deformed.SpectralLimit
-import TauCeti.Analysis.Complex.HalfPlaneSeparable
+import TauCeti.Analysis.Complex.HalfPlane.Separable
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Analysis.Matrix.Resolvent.UniformConvergence
@@ -128,7 +128,7 @@ theorem ae_tendsto_star_dotProduct_inv_add_smul_gaussianEnsemble_sub
       (tendsto_norm_integral_inv_add_smul_gaussianEnsemble_sub (β := β) hG hD hν hz hm)
   filter_upwards [hfluct] with ω hω
   refine (add_zero (0 : ℂ) ▸ hω.add hmean).congr fun n ↦ ?_
-  rw [integral_dotProduct_mulVec (hint n)]
+  rw [integral_dotProduct_matrix_mulVec (hint n)]
   simp only [sub_mulVec, dotProduct_sub]
   ring
 

@@ -84,18 +84,38 @@ private def deformedResolvent (β : ℕ) (D : Matrix (Fin n) (Fin n) ℂ) (s : �
     (g : Fin n × Fin n → ℝ) : Matrix (Fin n) (Fin n) ℂ :=
   (D + s • gaussianEnsemble β n g - z • 1)⁻¹
 
+private theorem deformedResolvent_apply (β : ℕ) (D : Matrix (Fin n) (Fin n) ℂ) (s : ℝ) (z : ℂ)
+    (g : Fin n × Fin n → ℝ) :
+    deformedResolvent β D s z g = (D + s • gaussianEnsemble β n g - z • 1)⁻¹ := by
+  rw [deformedResolvent]
+
+private theorem normalizedTraceCLM_deformedResolvent (β : ℕ) (D : Matrix (Fin n) (Fin n) ℂ)
+    (s : ℝ) (z : ℂ) (g : Fin n × Fin n → ℝ) :
+    normalizedTraceCLM (deformedResolvent β D s z g) =
+      (D + s • gaussianEnsemble β n g).normalizedResolventTrace z := by
+  rw [deformedResolvent_apply, normalizedResolventTrace_eq_normalizedTraceCLM]
+
 private theorem continuous_add_smul_gaussianEnsemble (β : ℕ) (D : Matrix (Fin n) (Fin n) ℂ)
     (s : ℝ) : Continuous fun g ↦ D + s • gaussianEnsemble β n g := by
   fun_prop
 
 private theorem continuous_deformedResolvent (β : ℕ) (hD : D.IsHermitian) (s : ℝ)
-    (hz : z.im ≠ 0) : Continuous (deformedResolvent β D s z) :=
-  (continuous_add_smul_gaussianEnsemble β D s).matrix_inv_sub_smul_one
+    (hz : z.im ≠ 0) : Continuous (deformedResolvent β D s z) := by
+  unfold deformedResolvent
+  exact (continuous_add_smul_gaussianEnsemble β D s).matrix_inv_sub_smul_one
+    (isHermitian_add_smul_gaussianEnsemble hD β s) hz
+
+private theorem integrable_deformedResolvent (β : ℕ) (hD : D.IsHermitian) (s : ℝ)
+    (hz : z.im ≠ 0) :
+    Integrable (deformedResolvent β D s z) (Measure.pi fun _ ↦ gaussianReal 0 1) := by
+  unfold deformedResolvent
+  exact (continuous_add_smul_gaussianEnsemble β D s).integrable_inv_sub_smul_one
     (isHermitian_add_smul_gaussianEnsemble hD β s) hz
 
 private theorem norm_deformedResolvent_le (β : ℕ) (hD : D.IsHermitian) (s : ℝ) (hz : z.im ≠ 0)
-    (g : Fin n × Fin n → ℝ) : ‖deformedResolvent β D s z g‖ ≤ |z.im|⁻¹ :=
-  (isHermitian_add_smul_gaussianEnsemble hD β s g).l2_opNorm_inv_sub_smul_one_le hz
+    (g : Fin n × Fin n → ℝ) : ‖deformedResolvent β D s z g‖ ≤ |z.im|⁻¹ := by
+  rw [deformedResolvent_apply]
+  exact (isHermitian_add_smul_gaussianEnsemble hD β s g).l2_opNorm_inv_sub_smul_one_le hz
 
 /-- The derivative of the resolvent along the coordinate `ab` is `-s R E R`, where `E` is the
 corresponding direction of the ensemble. -/
@@ -107,6 +127,7 @@ private theorem hasFDerivAt_deformedResolvent (β : ℕ) (hD : D.IsHermitian) (s
   have hA : HasFDerivAt (fun g ↦ D + s • gaussianEnsemble β n g)
       (s • gaussianEnsembleCLM β n) g := by
     simpa using ((s • gaussianEnsembleCLM β n).hasFDerivAt (x := g)).const_add D
+  unfold deformedResolvent
   exact hA.matrix_inv_sub_smul_one
     ((isHermitian_add_smul_gaussianEnsemble hD β s g).isUnit_sub_smul_one_of_im_ne_zero hz)
 
@@ -222,18 +243,16 @@ private theorem mul_integral_deformedResolvent (β : ℕ) (hD : D.IsHermitian) (
           deformedResolvent β D s z g +
         covarianceRemainder β (deformedResolvent β D s z g) * deformedResolvent β D s z g)
         ∂(Measure.pi fun _ ↦ gaussianReal 0 1) := by
-  set R := deformedResolvent β D s z
-  have hR : Integrable R (Measure.pi fun _ ↦ gaussianReal 0 1) :=
-    (continuous_add_smul_gaussianEnsemble β D s).integrable_inv_sub_smul_one
-      (isHermitian_add_smul_gaussianEnsemble hD β s) hz
-  obtain ⟨hi, he⟩ := integral_gaussianEnsemble_mul_deformedResolvent β hD s hz
   -- The defining equation `(D + s H - z) R = 1` of the resolvent.
-  have hdef (g : Fin n × Fin n → ℝ) :
-      (D - z • 1) * R g = 1 - s • (gaussianEnsemble β n g * R g) := by
+  have hdef (g : Fin n × Fin n → ℝ) : (D - z • 1) * deformedResolvent β D s z g =
+      1 - s • (gaussianEnsemble β n g * deformedResolvent β D s z g) := by
     have hu := (isUnit_iff_isUnit_det _).1
       ((isHermitian_add_smul_gaussianEnsemble hD β s g).isUnit_sub_smul_one_of_im_ne_zero hz)
-    rw [eq_sub_iff_add_eq, ← smul_mul_assoc, ← add_mul, sub_add_eq_add_sub]
-    exact mul_nonsing_inv _ hu
+    rw [eq_sub_iff_add_eq, ← smul_mul_assoc, ← add_mul, sub_add_eq_add_sub,
+      deformedResolvent_apply, mul_nonsing_inv _ hu]
+  have hR := integrable_deformedResolvent β hD s hz
+  obtain ⟨hi, he⟩ := integral_gaussianEnsemble_mul_deformedResolvent β hD s hz
+  set R := deformedResolvent β D s z
   have hL := (ContinuousLinearMap.mul ℝ (Matrix (Fin n) (Fin n) ℂ) (D - z • 1))
     |>.integral_comp_comm hR
   simp only [ContinuousLinearMap.mul_apply', hdef] at hL
@@ -337,14 +356,12 @@ private theorem norm_integral_smul_add_covarianceRemainder_mul_le (β : ℕ) (hD
     simpa only [abs_of_pos hz] using norm_deformedResolvent_le β hD s hz.ne' g
   have hm : Integrable (fun g ↦ normalizedTraceCLM (R g)) γ :=
     (normalizedTraceCLM (n := Fin n) (𝕜 := ℂ)).integrable_comp
-      ((continuous_add_smul_gaussianEnsemble β D s).integrable_inv_sub_smul_one
-        (isHermitian_add_smul_gaussianEnsemble hD β s) hz.ne')
+      (integrable_deformedResolvent β hD s hz.ne')
   have hdev : ∫ g, ‖normalizedTraceCLM (R g) - M‖ ∂γ ≤ 2 * |s| / (n * z.im ^ 2) := by
     have h := (HasLaw.id (μ := γ))
       |>.integral_norm_normalizedResolventTrace_add_smul_gaussianEnsemble_sub_le (β := β) hD s
         hz.ne'
-    simp only [normalizedResolventTrace_eq_normalizedTraceCLM, id_eq] at h
-    exact h
+    simpa only [← normalizedTraceCLM_deformedResolvent, id_eq] using h
   have hdi : Integrable (fun g ↦ ‖normalizedTraceCLM (R g) - M‖) γ :=
     (hm.sub (integrable_const M)).norm
   have hint : Integrable
@@ -379,13 +396,12 @@ private theorem mul_integral_deformedResolvent_eq_one_add (β : ℕ) (hD : D.IsH
   set γ : Measure (Fin n × Fin n → ℝ) := Measure.pi fun _ ↦ gaussianReal 0 1
   set R := deformedResolvent β D s z
   set M := ∫ g', normalizedTraceCLM (R g') ∂γ
-  have hA := continuous_add_smul_gaussianEnsemble β D s
-  have hAH := isHermitian_add_smul_gaussianEnsemble hD β s
-  have hR : Integrable R γ := hA.integrable_inv_sub_smul_one hAH hz
+  have hR : Integrable R γ := integrable_deformedResolvent β hD s hz
   have hmR : Integrable (fun g ↦ normalizedTraceCLM (R g) • R g) γ := by
-    have h := hA.integrable_normalizedResolventTrace_smul_inv_sub_smul_one (ρ := γ) hAH hz
-    simp only [normalizedResolventTrace_eq_normalizedTraceCLM] at h
-    exact h
+    have h := (continuous_add_smul_gaussianEnsemble β D s)
+      |>.integrable_normalizedResolventTrace_smul_inv_sub_smul_one (ρ := γ)
+        (isHermitian_add_smul_gaussianEnsemble hD β s) hz
+    simpa only [← normalizedTraceCLM_deformedResolvent, ← deformedResolvent_apply] using h
   have hrem : Integrable (fun g ↦ covarianceRemainder β (R g) * R g) γ := by
     have hRc : Continuous R := continuous_deformedResolvent β hD s hz
     refine Integrable.of_bound (((continuous_covarianceRemainder β).comp hRc).mul
@@ -420,7 +436,7 @@ private theorem norm_integral_deformedResolvent_sub_le (β : ℕ) (hD : D.IsHerm
   have hΔ := mul_integral_deformedResolvent_eq_one_add β hD s hz.ne'
   have hM := (continuous_add_smul_gaussianEnsemble β D s).im_integral_normalizedResolventTrace_pos
     (ρ := Measure.pi fun _ ↦ gaussianReal 0 1) (isHermitian_add_smul_gaussianEnsemble hD β s) hz
-  simp only [normalizedResolventTrace_eq_normalizedTraceCLM] at hM
+  simp only [← normalizedTraceCLM_deformedResolvent] at hM
   set M := ∫ g, normalizedTraceCLM (deformedResolvent β D s z g)
     ∂(Measure.pi fun _ ↦ gaussianReal 0 1)
   set w := z + s ^ 2 * M with hw_def
@@ -482,8 +498,8 @@ theorem norm_integral_inv_add_smul_gaussianEnsemble_sub_le
     (normalizedTraceCLM.continuous.comp hRc).aestronglyMeasurable
   have h := norm_integral_deformedResolvent_sub_le β hD s hz
   rw [← h₁, ← h₂] at h
-  simp only [normalizedResolventTrace_eq_normalizedTraceCLM]
-  exact h
+  simpa only [Function.comp_apply, deformedResolvent_apply,
+    normalizedResolventTrace_eq_normalizedTraceCLM] using h
 
 /-- **The approximate Pastur equation in finite dimension.** Let `G` have independent standard
 Gaussian coordinates, let `D` be a Hermitian `n × n` matrix and let `Im z > 0`. The mean `M` of the

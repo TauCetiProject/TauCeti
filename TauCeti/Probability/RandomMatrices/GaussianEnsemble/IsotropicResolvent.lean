@@ -200,8 +200,8 @@ theorem integral_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulVec
     ∫ ω, star u ⬝ᵥ (gaussianEnsemble β n (G ω) - z • 1)⁻¹ *ᵥ u ∂P =
       (star u ⬝ᵥ u) * ∫ ω, (gaussianEnsemble β n (G ω)).normalizedResolventTrace z ∂P := by
   have hR := integrable_inv_gaussianEnsemble_sub_smul_one (β := β) hG hz
-  rw [integral_dotProduct_mulVec hR, hG.integral_inv_gaussianEnsemble_sub_smul_one hz, smul_mulVec,
-    one_mulVec, dotProduct_smul, smul_eq_mul, mul_comm]
+  rw [integral_dotProduct_matrix_mulVec hR, hG.integral_inv_gaussianEnsemble_sub_smul_one hz,
+    smul_mulVec, one_mulVec, dotProduct_smul, smul_eq_mul, mul_comm]
 
 end ProbabilityTheory.HasLaw
 

@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.MellinTransform
 public import TauCeti.Analysis.Meromorphic.ZeroFree
 import Mathlib.Analysis.Complex.Convex
-import TauCeti.Analysis.Complex.HalfPlaneIdentity
+import TauCeti.Analysis.Complex.HalfPlane.Identity
 import TauCeti.Analysis.Complex.VerticalStrip.Line.Basic
 import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.Meromorphic.Identity

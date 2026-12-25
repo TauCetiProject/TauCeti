@@ -21,8 +21,8 @@ the Bochner integral of an integrable matrix-valued function is computed entry b
 ## Main results
 
 * `MeasureTheory.integral_matrix_apply`: `(∫ ω, F ω ∂μ) i j = ∫ ω, F ω i j ∂μ`.
-* `MeasureTheory.integral_dotProduct_mulVec`: the bilinear form `u ⬝ᵥ M *ᵥ v` commutes with the
-  integral.
+* `MeasureTheory.integral_dotProduct_matrix_mulVec`: the bilinear form `u ⬝ᵥ M *ᵥ v` commutes with
+  the integral.
 * `MeasureTheory.integrable_matrix_iff`: a matrix-valued function is integrable exactly when its
   entries are.
 * `MeasureTheory.integral_fromBlocks`: the integral of a block matrix-valued function is the block
@@ -62,8 +62,8 @@ theorem integral_matrix_apply {F : Ω → Matrix m n 𝕜}
 open scoped Matrix in
 /-- The bilinear form `u ⬝ᵥ M *ᵥ v` of a matrix commutes with the Bochner integral of an integrable
 matrix-valued function. -/
-theorem integral_dotProduct_mulVec {F : Ω → Matrix m n 𝕜} (hF : Integrable F μ) (u : m → 𝕜)
-    (v : n → 𝕜) : ∫ ω, u ⬝ᵥ F ω *ᵥ v ∂μ = u ⬝ᵥ (∫ ω, F ω ∂μ) *ᵥ v := by
+theorem integral_dotProduct_matrix_mulVec {F : Ω → Matrix m n 𝕜} (hF : Integrable F μ)
+    (u : m → 𝕜) (v : n → 𝕜) : ∫ ω, u ⬝ᵥ F ω *ᵥ v ∂μ = u ⬝ᵥ (∫ ω, F ω ∂μ) *ᵥ v := by
   let q : Matrix m n 𝕜 →ₗ[ℝ] 𝕜 :=
     { toFun := fun A ↦ u ⬝ᵥ A *ᵥ v
       map_add' := fun A B ↦ by rw [Matrix.add_mulVec, dotProduct_add]
