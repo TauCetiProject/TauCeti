@@ -359,7 +359,9 @@ variable {O : Type u} [CommRing O] (π : O) {a : Fin r → Fin h} {s : Fin h →
   {κ : Fin r → Fin h}
 
 /-- The chart of the incidence scheme at a pivot family `κ`: the point with values in the chart ring
-given by the universal rows. It is an open immersion with image `standardChainPivotOpen π a κ`. -/
+given by the universal rows. For `r ≥ 1` it is an open immersion with image
+`standardChainPivotOpen π a κ`; see `isOpenImmersion_standardChainChart_left` and
+`opensRange_standardChainChart_left`. -/
 noncomputable def standardChainChart (hs : ∀ i k, k ∈ standardChainStep a i ↔ i = s k)
     (hκ : IsStandardChainPivot s κ) :
     Over.mk (Spec.map (CommRingCat.ofHom (S := StandardChainChartRing π s κ) (algebraMap O _))) ⟶
@@ -588,7 +590,7 @@ theorem exists_range_subset_standardChainPivotOpen
     (range_standardChainSchemeHomOfRows_left_π_subset_iff π).2 (hκU i)⟩
 
 /-- **The charts cover.** Every point of the incidence scheme in quotient rank one lies in the open
-subscheme attached to some pivot family, which is the image of a chart by
+subscheme attached to some pivot family. For `r ≥ 1` this open subscheme is the image of a chart, by
 `opensRange_standardChainChart_left`. -/
 theorem exists_mem_standardChainPivotOpen
     (hs : ∀ i k, k ∈ standardChainStep a i ↔ i = s k) (x : (standardChainScheme O π 1 a).left) :

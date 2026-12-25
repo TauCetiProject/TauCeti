@@ -183,9 +183,7 @@ private theorem map_C_span_singleton :
     (Ideal.span {ϖ}).map (C : R →+* MvPolynomial {i // i ∉ s} R) =
       ((Ideal.span {C ϖ}).map (Ideal.Quotient.mk (Ideal.span (X '' s)))).map
         (MvPolynomial.quotientSpanXImageEquiv R s : _ →+* _) := by
-  simp only [Ideal.map_span, Set.image_singleton]
-  congr 2
-  exact ((MvPolynomial.quotientSpanXImageEquiv R s).commutes ϖ).symm
+  simp [Ideal.map_span, MvPolynomial.quotientSpanXImageEquiv_mk]
 
 /-- **Quotients of a polystable block by coordinates.** The quotient of the block
 `R[X_i : i ∈ σ] / (∏ i, X_i - ϖ)` by the coordinates in a nonempty set `s` is the polynomial ring
@@ -207,9 +205,12 @@ reduces the coefficients modulo `ϖ`. -/
 theorem quotientSpanXImageEquiv_mk_mk (hs : s.Nonempty) (p : P) :
     quotientSpanXImageEquiv hs (Ideal.Quotient.mk _ ((π ϖ) p)) =
       map (Ideal.Quotient.mk _) (killCompl (Subtype.val_injective (p := (· ∉ s))) p) := by
-  rw [← MvPolynomial.quotientSpanXImageEquiv_mk, ← quotientEquivQuotientMvPolynomial_symm_mk]
-  -- every isomorphism in the definition is computed on representatives
-  rfl
+  simp only [quotientSpanXImageEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
+    DoubleQuot.coe_quotQuotEquivQuotSupₐ, DoubleQuot.coe_quotQuotEquivQuotSupₐ_symm]
+  rw [← RingHom.comp_apply, ← DoubleQuot.quotQuotMk, DoubleQuot.quotQuotEquivQuotSup_quotQuotMk,
+    Ideal.quotientEquivAlgOfEq_mk, DoubleQuot.quotQuotEquivQuotSup_symm_quotQuotMk,
+    DoubleQuot.quotQuotMk, RingHom.comp_apply, Ideal.quotientEquivAlg_mk,
+    MvPolynomial.quotientSpanXImageEquiv_mk, quotientEquivQuotientMvPolynomial_symm_mk]
 
 /-- A coordinate outside `s` maps to the corresponding variable. -/
 @[simp]
