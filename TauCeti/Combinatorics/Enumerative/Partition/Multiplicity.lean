@@ -66,6 +66,20 @@ theorem fst_sigmaPartitionEquivFinsupp_symm (d : ℕ →₀ ℕ) :
   rw [← (sigmaPartitionEquivFinsupp.symm d).2.parts_sum,
     parts_sigmaPartitionEquivFinsupp_symm, Finsupp.sum_map_toMultiset, Finsupp.weight_apply]
 
+/-- The size of a partition is the weight of its multiplicity vector, the multiplicity of `r + 1`
+being weighted by `r + 1`. -/
+theorem weight_sigmaPartitionEquivFinsupp (μ : Σ n, Nat.Partition n) :
+    Finsupp.weight (· + 1) (sigmaPartitionEquivFinsupp μ) = μ.1 := by
+  rw [← fst_sigmaPartitionEquivFinsupp_symm, Equiv.symm_apply_apply]
+
+/-- The multiplicity vector of a partition vanishes exactly when the partition is the empty
+partition, of size `0`. -/
+@[simp]
+theorem sigmaPartitionEquivFinsupp_eq_zero_iff {μ : Σ n, Nat.Partition n} :
+    sigmaPartitionEquivFinsupp μ = 0 ↔ μ.1 = 0 := by
+  have := Finsupp.nonTorsionWeight_of ℕ (fun i : ℕ ↦ i + 1) Nat.succ_ne_zero
+  rw [← weight_sigmaPartitionEquivFinsupp, Finsupp.weight_eq_zero_iff_eq_zero]
+
 /-- The multiplicity vector of a partition `μ` takes at `r` the number of parts of `μ` equal to
 `r + 1`. -/
 @[simp]
