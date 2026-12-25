@@ -45,6 +45,8 @@ these local quotients, and so computes `dim_k (A_F(E) / A_F(D)) = deg E - deg D`
 
 * `TauCeti.Place.rank_quotient_filtration_add_one`: one step of the filtration has the rank of the
   residue field.
+* `TauCeti.Place.forall_mem_filtration_iff_mul_mem_iff`: multiplication by `s ≠ 0` identifies
+  `𝔪_P^a` with `𝔪_P^b` exactly when `ord_P s = b - a`.
 * `TauCeti.Place.mem_maximalIdeal_pow_iff_coe_mem_filtration`: the positive part of the place
   filtration is the maximal-ideal filtration of the valuation ring.
 * `TauCeti.Place.finrank_quotient_filtration_add` and
@@ -187,6 +189,30 @@ theorem mul_mem_filtration {a b : ℤ} {z w : F} (hz : z ∈ P.filtration a)
     (hw : w ∈ P.filtration b) : z * w ∈ P.filtration (a + b) := by
   rw [mem_filtration_iff, map_mul, neg_add, WithZero.exp_add]
   exact mul_le_mul' (P.mem_filtration_iff.mp hz) (P.mem_filtration_iff.mp hw)
+
+/-- Multiplication by a nonzero function shifts the filtration by its order. -/
+theorem mul_mem_filtration_add_ord_iff {s z : F} (hs : s ≠ 0) {a : ℤ} :
+    s * z ∈ P.filtration (a + P.ord s) ↔ z ∈ P.filtration a := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp
+  · rw [P.mem_filtration_iff_le_ord (mul_ne_zero hs hz), P.mem_filtration_iff_le_ord hz,
+      P.ord_mul hs hz, add_comm a, add_le_add_iff_left]
+
+/-- Multiplication by a nonzero function `s` identifies `𝔪_P^a` with `𝔪_P^b` exactly when `s` has
+order `b - a`. -/
+theorem forall_mem_filtration_iff_mul_mem_iff {s : F} (hs : s ≠ 0) {a b : ℤ} :
+    (∀ z, z ∈ P.filtration a ↔ s * z ∈ P.filtration b) ↔ P.ord s = b - a := by
+  refine ⟨fun h ↦ ?_, fun h z ↦ ?_⟩
+  · obtain ⟨y, hy, hya⟩ := P.exists_ne_zero_ord_eq a
+    obtain ⟨z, hz, hzb⟩ := P.exists_ne_zero_ord_eq (b - P.ord s)
+    have hy' := h y
+    have hz' := h z
+    rw [P.mem_filtration_iff_le_ord hy, P.mem_filtration_iff_le_ord (mul_ne_zero hs hy),
+      P.ord_mul hs hy] at hy'
+    rw [P.mem_filtration_iff_le_ord hz, P.mem_filtration_iff_le_ord (mul_ne_zero hs hz),
+      P.ord_mul hs hz] at hz'
+    omega
+  · rw [← P.mul_mem_filtration_add_ord_iff hs, h, add_sub_cancel]
 
 /-- A finite product of functions of orders at least `a i` has order at least `∑ a i`. -/
 theorem prod_mem_filtration {ι : Type*} (s : Finset ι) {a : ι → ℤ} {z : ι → F}

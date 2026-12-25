@@ -54,6 +54,8 @@ this quotient plus the degree of the torsion.
   and degree are well defined.
 * `TauCeti.StalkFamily.subsingleton_ofTorsion_hom`: there are no nonzero morphisms from a torsion
   family to a torsion-free one.
+* `TauCeti.StalkFamily.isoEquivOfInjective`: the isomorphisms of torsion-free families are the
+  linear equivalences of the generic stalks which preserve the lattices.
 * `TauCeti.StalkFamily.nonempty_iso_ofBases_biprod_ofTorsion`: the torsion is a direct summand.
 * `TauCeti.coherentSheafOfDegree_iff_exists_iso`: the coherent sheaves of rank `r` and degree `d`
   are the sums of a vector bundle of rank `r` and degree `d - l` and a torsion sheaf of degree `l`.
@@ -352,6 +354,65 @@ theorem subsingleton_ofTorsion_hom (hE : ∀ P, Injective (E.toGeneric P))
   have hl (f : (ofTorsion k F).obj T ⟶ E) (P x) : (f.left P).hom x = 0 :=
     hE P (by rw [← right_toGeneric, hr, map_zero])
   exact ⟨fun f g ↦ hom_ext (fun P x ↦ by rw [hl, hl]) fun v ↦ by rw [hr, hr]⟩
+
+/-! ### Torsion-free families -/
+
+/-- Morphisms into a torsion-free family are determined by the map on generic stalks. -/
+theorem hom_ext_of_injective (hE' : ∀ P, Injective (E'.toGeneric P)) {f g : E ⟶ E'}
+    (h : f.right = g.right) : f = g :=
+  hom_ext (fun P x ↦ hE' P (by rw [← right_toGeneric, ← right_toGeneric, h])) fun v ↦ by rw [h]
+
+/-- A linear map of generic stalks which maps the images of the stalks into each other comes from a
+morphism, if the target is torsion-free. -/
+def homOfInjective (hE' : ∀ P, Injective (E'.toGeneric P)) (g : E.right →ₗ[F] E'.right)
+    (h : ∀ P x, g (E.toGeneric P x) ∈ Set.range (E'.toGeneric P)) : E ⟶ E' :=
+  homMk (fun P ↦
+    { toFun x := (h P x).choose
+      map_add' x y := hE' P <| (h P (x + y)).choose_spec.trans <| by
+        rw [map_add, map_add, map_add, (h P x).choose_spec, (h P y).choose_spec]
+      map_smul' a x := hE' P <| (h P (a • x)).choose_spec.trans <| by
+        rw [(E.toGeneric P).map_smulₛₗ, (E'.toGeneric P).map_smulₛₗ, g.map_smul,
+          (h P x).choose_spec, RingHom.id_apply] }) g
+    fun P x ↦ (h P x).choose_spec.symm
+
+@[simp]
+theorem homOfInjective_right (hE' : ∀ P, Injective (E'.toGeneric P)) (g : E.right →ₗ[F] E'.right)
+    (h : ∀ P x, g (E.toGeneric P x) ∈ Set.range (E'.toGeneric P)) :
+    (homOfInjective hE' g h).right = ModuleCat.ofHom g := (rfl)
+
+/-- The isomorphisms between torsion-free families are the linear equivalences of the generic stalks
+which map the lattices onto each other. -/
+def isoEquivOfInjective (hE : ∀ P, Injective (E.toGeneric P))
+    (hE' : ∀ P, Injective (E'.toGeneric P)) : (E ≅ E') ≃ {g : E.right ≃ₗ[F] E'.right //
+      ∀ P v, v ∈ Set.range (E.toGeneric P) ↔ g v ∈ Set.range (E'.toGeneric P)} where
+  toFun e := ⟨((Comma.snd _ _).mapIso e).toLinearEquiv, fun P v ↦ by
+    refine ⟨?_, ?_⟩
+    · rintro ⟨x, rfl⟩
+      exact ⟨(e.hom.left P).hom x, (right_toGeneric e.hom x).symm⟩
+    · rintro ⟨y, hy⟩
+      refine ⟨(e.inv.left P).hom y, ?_⟩
+      rw [← right_toGeneric, hy]
+      exact ((Comma.snd _ _).mapIso e).toLinearEquiv.symm_apply_apply v⟩
+  invFun g :=
+    { hom := homOfInjective hE' g.val fun P x ↦ (g.property P _).mp ⟨x, rfl⟩
+      inv := homOfInjective hE g.val.symm fun P y ↦ (g.property P _).mpr
+        ⟨y, (g.val.apply_symm_apply _).symm⟩
+      hom_inv_id := hom_ext_of_injective hE <| ModuleCat.hom_ext <| LinearMap.ext fun v ↦
+        g.val.symm_apply_apply v
+      inv_hom_id := hom_ext_of_injective hE' <| ModuleCat.hom_ext <| LinearMap.ext fun v ↦
+        g.val.apply_symm_apply v }
+  left_inv e := Iso.ext (hom_ext_of_injective hE' rfl)
+  right_inv g := rfl
+
+@[simp]
+theorem isoEquivOfInjective_apply (hE : ∀ P, Injective (E.toGeneric P))
+    (hE' : ∀ P, Injective (E'.toGeneric P)) (e : E ≅ E') (v : E.right) :
+    (isoEquivOfInjective hE hE' e).val v = e.hom.right.hom v := (rfl)
+
+@[simp]
+theorem isoEquivOfInjective_symm_apply_hom_right (hE : ∀ P, Injective (E.toGeneric P))
+    (hE' : ∀ P, Injective (E'.toGeneric P)) (g) :
+    ((isoEquivOfInjective hE hE').symm g).hom.right = ModuleCat.ofHom g.val.toLinearMap := (rfl)
 
 /-! ### Local bases -/
 
