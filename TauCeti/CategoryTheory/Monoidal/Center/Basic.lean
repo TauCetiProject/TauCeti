@@ -15,7 +15,9 @@ A half-braiding `b : HalfBraiding X` on an object `X` of a monoidal category `C`
 family of isomorphisms `b.β U : X ⊗ U ≅ U ⊗ X`, monoidal in `U`. This file records consequences of
 these axioms that Mathlib does not state: the component at the unit object is forced to be the
 composite of the unitors, the inverse components are again monoidal and natural in `U`, and
-contracting `U ⊗ X ⊗ V` against the unit does not depend on which way `X` is moved out.
+contracting `U ⊗ X ⊗ V` against the unit does not depend on which way `X` is moved out. It also
+gives basic facts about the Drinfeld centre: its forgetful functor is faithful, and its braiding is
+computed by half-braidings.
 
 The basic constructions also transport half-braidings along an isomorphism and pull them back
 along a fully faithful monoidal functor. Commutation can be checked on an essentially surjective
@@ -40,6 +42,7 @@ family of objects or reflected along a faithful monoidal functor.
 * `CategoryTheory.HalfBraiding.inv_whiskerRight_comp_whiskerLeft`: for `g : U ⊗ V ⟶ 𝟙_ C`,
   contracting `U ⊗ X ⊗ V` with `g` after moving `X` to the left of `U` agrees with doing so after
   moving `X` to the right of `V`;
+* `CategoryTheory.Center.instFaithfulForget`: the forgetful functor from the centre is faithful;
 * `CategoryTheory.Center.mkIso`: an isomorphism in the centre from an isomorphism of underlying
   objects commuting with the half-braidings;
 * `CategoryTheory.Center.braiding_hom_f'` and `CategoryTheory.Center.braiding_inv_f'`: the
@@ -281,6 +284,11 @@ end
 end HalfBraiding
 
 namespace Center
+
+/-- The forgetful functor from the centre is faithful: a morphism of the centre is determined by
+its underlying morphism. -/
+instance instFaithfulForget : (forget C).Faithful where
+  map_injective h := ext _ _ h
 
 /-- An identity commutes with equal components of half-braidings. -/
 lemma id_whiskerRight_comp_eq {X U : C} {f g : X ⊗ U ⟶ U ⊗ X} (h : f = g) :
