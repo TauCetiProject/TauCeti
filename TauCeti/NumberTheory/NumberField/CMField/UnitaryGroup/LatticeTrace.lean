@@ -42,6 +42,16 @@ namespace TauCeti.WeilData
 variable {K E : Type*} [Field K] [NumberField K] [Field E] [NumberField E] [Algebra K E]
   [IsCMField E] {Φ : CMType E}
 
+/-- The image under `ι` of the relative trace `Tr_{E/K}(x · star y)` is the finite sum over the
+CM type `Φ` of `φ x · conj (φ y)`, when `Φ` consists of all extensions of `ι`. -/
+theorem apply_trace_mul_star_eq_finsum (ι : K →+* ℂ)
+    (hΦ : (Φ : Set (E →+* ℂ)) = {φ | φ.comp (algebraMap K E) = ι}) (x y : E) :
+    ι (Algebra.trace K E (x * star y)) = ∑ᶠ φ ∈ (Φ : Set (E →+* ℂ)), φ x * star (φ y) := by
+  let : FiniteDimensional K E := FiniteDimensional.right ℚ K E
+  rw [ι.apply_trace_eq_finsum, hΦ]
+  refine finsum_mem_congr rfl fun φ _ ↦ ?_
+  simp only [map_mul, star_eq_complexConj, complexEmbedding_complexConj, Complex.star_def]
+
 /-- The complex Hermitian pairing in the CM coordinates of the Weil lattice is the image of a
 base integer if the imaginary scalar generates the extended absolute inverse different of the
 base and the CM type consists of all extensions of the chosen base embedding. -/
@@ -55,13 +65,27 @@ theorem exists_apply_ringOfIntegers_eq_finsum_mul_star (W : WeilData Φ)
   let : FiniteDimensional K E := FiniteDimensional.right ℚ K E
   have hint := W.isIntegral_trace_mul_star_of_mem_weil_lattice hbase hx hy
   refine ⟨⟨Algebra.trace K E (x * star y), hint⟩, ?_⟩
-  rw [hΦ]
   calc
     ι (↑(⟨Algebra.trace K E (x * star y), hint⟩ : 𝓞 K)) =
         ι (Algebra.trace K E (x * star y)) := congrArg ι (RingOfIntegers.coe_mk hint)
-    _ = _ := by
-      simpa only [map_mul, star_eq_complexConj, complexEmbedding_complexConj, Complex.star_def]
-        using ι.apply_trace_eq_finsum (x * star y)
+    _ = _ := apply_trace_mul_star_eq_finsum ι hΦ x y
+
+/-- **Torsion points from ring-of-integers stability.** If `Λ ⊂ ℂ` is stable under the integers
+of the number field `K` acting through `ι : K →+* ℂ`, and `p ∈ Λ`, then `ι t * p` is a torsion
+point modulo `Λ` for every `t ∈ K`: a nonzero multiple of `t` is a base integer, which clears the
+denominator of `t`. -/
+theorem mem_torsionPoints_of_ringOfIntegers_stable (ι : K →+* ℂ) {Λ : Submodule ℤ ℂ}
+    (hΛ : ∀ a : 𝓞 K, ∀ l ∈ Λ, ι (a : K) * l ∈ Λ) {p : ℂ} (hp : p ∈ Λ) (t : K) :
+    ι t * p ∈ Λ.torsionPoints := by
+  obtain ⟨m, hm, hint⟩ := exists_integral_multiples ℤ ℚ ({t} : Finset K)
+  have hintt : IsIntegral ℤ (m • t) := hint _ (Finset.mem_singleton_self _)
+  have hmem : m • (ι t * p) ∈ Λ := by
+    have hcoe : ((⟨m • t, hintt⟩ : 𝓞 K) : K) = m • t := RingOfIntegers.coe_mk hintt
+    have heq : m • (ι t * p) = ι ((⟨m • t, hintt⟩ : 𝓞 K) : K) * p := by
+      rw [hcoe, map_zsmul, zsmul_eq_mul, zsmul_eq_mul, mul_assoc]
+    rw [heq]
+    exact hΛ ⟨m • t, hintt⟩ p hp
+  exact Submodule.mem_torsionPoints_of_zsmul_mem hm hmem
 
 /-- **Periods of the frame forms.** Suppose the imaginary scalar generates the extended absolute
 inverse different of the base and the CM type consists of all extensions of `ι : K →+* ℂ`. Let
@@ -104,29 +128,17 @@ theorem frameMatrix_mulVec_realImage_mem_torsionPoints {n I : Type*} [Fintype n]
     {b : ℂ} {c : K} (hc : c ≠ 0) (hb : b * ι c ∈ Λ) {w : I → E} {γ : n → E} (i : I × n) :
     (W.frameMatrix n b w *ᵥ W.realImage γ) i ∈ Λ.torsionPoints := by
   obtain ⟨j, k⟩ := i
+  set t : K := Algebra.trace K E (γ k * star (w j)) with ht
   -- The Hermitian pairing in the complex coordinates is the image of the relative trace `t`.
-  have hsum : ∑ τ, Φ.embedding τ (γ k) * conj (Φ.embedding τ (w j)) =
-      ι (Algebra.trace K E (γ k * star (w j))) := by
-    rw [ι.apply_trace_eq_finsum, ← hΦ, Φ.finsum_mem_eq_sum_embedding]
-    simp only [map_mul, star_eq_complexConj, complexEmbedding_complexConj]
-  rw [frameMatrix_mulVec_realImage, hsum, Submodule.mem_torsionPoints_iff]
-  -- Clear the denominator of `t / c` to a base integer `a`; then `m • (b * ι t) = ι a * (b * ι c)`.
-  set t : K := Algebra.trace K E (γ k * star (w j))
-  obtain ⟨m, hm, hint⟩ := exists_integral_multiples ℤ ℚ ({t / c} : Finset K)
+  have hsum : ∑ τ, Φ.embedding τ (γ k) * conj (Φ.embedding τ (w j)) = ι t := by
+    rw [ht, apply_trace_mul_star_eq_finsum ι hΦ, Φ.finsum_mem_eq_sum_embedding]
+    refine Finset.sum_congr rfl fun τ _ ↦ ?_
+    rw [Complex.star_def]
+  rw [frameMatrix_mulVec_realImage, hsum]
+  -- Write `b * ι t` as `ι (t / c) · (b * ι c)` and apply the general torsion lemma.
   have hιc : ι c ≠ 0 := by simpa using (map_ne_zero_iff ι ι.injective).2 hc
-  have hintc : IsIntegral ℤ (m • (t / c)) := hint _ (Finset.mem_singleton_self _)
-  set x : K := m • (t / c) with hx
-  have hcoe : ((⟨x, hintc⟩ : 𝓞 K) : K) = x := RingOfIntegers.coe_mk hintc
-  have hz : (m : ℤ) • (b * ι t) = ι x * (b * ι c) := by
-    rw [hx, zsmul_eq_mul, zsmul_eq_mul, map_mul, map_intCast, map_div₀]
-    field_simp
-  have hmem : (m : ℤ) • (b * ι t) ∈ Λ := by
-    rw [hz, ← hcoe]; exact hΛ ⟨x, hintc⟩ _ hb
-  refine ⟨m.natAbs, Int.natAbs_ne_zero.mpr hm, ?_⟩
-  have h2 : (m.natAbs : ℤ) • (b * ι t) ∈ Λ := by
-    rcases Int.natAbs_eq m with h | h
-    · rw [← h]; exact hmem
-    · rw [show (m.natAbs : ℤ) = -m by omega, neg_zsmul]; exact Λ.neg_mem hmem
-  rwa [natCast_zsmul] at h2
+  have hcancel : b * ι t = ι (t / c) * (b * ι c) := by rw [map_div₀]; field_simp
+  rw [hcancel]
+  exact mem_torsionPoints_of_ringOfIntegers_stable ι hΛ hb _
 
 end TauCeti.WeilData

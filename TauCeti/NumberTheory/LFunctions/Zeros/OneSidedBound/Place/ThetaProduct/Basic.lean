@@ -20,13 +20,13 @@ with CM type `Φ = P.hostCMType s` and Weil data `W = P.hostWeilData s`, and let
 bound `q₁` (`TauCeti.OneSidedBound.Parameters.sum_embedding_pow_mul_conj_of_isPrimitiveRoot`).
 
 For a normalised CM point `(L, t, a₁)` whose covolume fits the scale `b` and whose lattice
-contains the base period `b * conj δ`, this file packages, as a single nonzero datum, a resolution
+contains the base period `b * conj δ`, this file packages, as a single datum, a resolution
 product of the degree-one theta sections of `(L, t)` along that frame
-(`TauCeti.OneSidedBound.Parameters.exists_isResolutionProduct_framePow`): a vector `F` of the
-finite part whose rational theta functions factor along the frame, whose jet series obey the
-product translation law, whose theta function is invariant under the signed translations by the
+(`TauCeti.OneSidedBound.Parameters.exists_isResolutionProduct_pow_of_isPrimitiveRoot`): a vector
+`F` of the finite part whose rational theta functions factor along the frame, whose jet series obey
+the product translation law, whose theta function is invariant under the signed translations by the
 starred ideal lattice `star δ • 𝔞₀ⁿ`, and whose finite adelic theta values are integral at every
-ultrametric place where `‖ι a₁ ^ 4 - 64‖ = 1`. Such a nonzero datum with integral, lattice-period
+ultrametric place where `‖ι a₁ ^ 4 - 64‖ = 1`. Such a datum with integral, lattice-period
 finite values is the input from which a lattice-invariant form acquires a vacuum scale.
 
 The period input is the membership
@@ -62,13 +62,13 @@ variable (P : Parameters) (s : ℕ) {n : Type*} [Fintype n] [DecidableEq n]
 point of the quadratic base, `z` a primitive `q₁`-th root of unity of the host, `b` a scale whose
 squared norm fits the covolume of `L` against the frame bound `q₁`, and `δ ≠ 0` an element of the
 quadratic base with `b * conj δ` in the lattice `L.lattice`, which is stable under the base
-integers; suppose moreover that the frame vectors `z ^ k` lie in the Weil lattice `𝔞₀`. For every
-lattice-invariant form `θ` of the standard host space of rank `n` with
+integers. For every lattice-invariant form `θ` of the standard host space of rank `n` with
 `Θ_vac ≠ 0`, there is a vector `F` of the finite part that is a resolution product of the
 degree-one theta sections of `(L, t)` along the powers `z ^ k`, whose theta function is invariant
 under the signed translations by `star δ • 𝔞₀ⁿ`, and whose finite adelic theta values are integral
-at every ultrametric place sending `a₁ ^ 4 - 64` to a unit. -/
-theorem exists_isResolutionProduct_framePow
+at every ultrametric place sending `a₁ ^ 4 - 64` to a unit. The frame vectors `z ^ k`, as powers
+of a root of unity, are algebraic integers and so lie in the Weil lattice `𝔞₀`. -/
+theorem exists_isResolutionProduct_pow_of_isPrimitiveRoot
     {L : PeriodPair} {t a₁ : ℂ} (hcm : L.IsCMPoint P.d t) (hnp : L.IsNormalizedPointed t a₁)
     {z : P.hostField s} (hz : IsPrimitiveRoot z (P.q₁ s)) {b : ℂ}
     (harea : ∀ τ : InfinitePlace (P.hostField s),
@@ -79,10 +79,7 @@ theorem exists_isResolutionProduct_framePow
     (hne : (P.hostWeilData s).entireTheta θ ((P.hostWeilData s).dataVacuum 1) ≠ 0)
     {δ : P.baseField} (hδ : δ ≠ 0)
     (hΛ : ∀ a : 𝓞 P.baseField, ∀ l ∈ L.lattice, ((a : P.baseField) : ℂ) * l ∈ L.lattice)
-    (hperiod : b * conj (δ : ℂ) ∈ L.lattice)
-    (hwmem : ∀ k : Fin (P.q₁ s), (z ^ (k : ℕ) : P.hostField s) ∈
-      (toFractionalIdeal (P.hostWeilData s).α :
-        FractionalIdeal (𝓞 (P.hostField s))⁰ (P.hostField s))) :
+    (hperiod : b * conj (δ : ℂ) ∈ L.lattice) :
     ∃ F : (P.hostWeilData s).spaceOfData (1 : n → ℤˣ),
       (P.hostWeilData s).IsResolutionProduct L b (fun k : Fin (P.q₁ s) ↦ z ^ (k : ℕ))
         (fun _ ↦ 1) θ (fun _ ↦ L.monomialSection t a₁ 1 0 0) F ∧
@@ -114,7 +111,9 @@ theorem exists_isResolutionProduct_framePow
       have hcoord : γ₀ i.2 ∈ (toFractionalIdeal (P.hostWeilData s).α :
           FractionalIdeal (𝓞 (P.hostField s))⁰ (P.hostField s)) :=
         (Submodule.mem_pi.1 (((P.hostWeilData s).idealLattice_eq_pi).le hγ₀)) i.2 (Set.mem_univ _)
-      exact P.frameMatrix_mulVec_realImage_star_smul_mem s hΛ hperiod i (hwmem i.1) hcoord)
+      exact P.frameMatrix_mulVec_realImage_star_smul_mem s hΛ hperiod i
+        (P.mem_toFractionalIdeal_hostWeilData_α_of_isIntegral s
+          ((hz.isIntegral (A := ℤ) (P.q₁_pos s)).pow _)) hcoord)
   refine ⟨F, hF, fun γ₀ hγ₀ ↦ hinv _ (Set.smul_mem_smul_set hγ₀),
     fun A _ _ ι hdisc y ↦ ?_⟩
   -- Integrality of the finite values, from the torsion periods of the frame.

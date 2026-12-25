@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.ThetaProducts
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.ThetaProduct.Conjugation
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Rename
 
 /-!

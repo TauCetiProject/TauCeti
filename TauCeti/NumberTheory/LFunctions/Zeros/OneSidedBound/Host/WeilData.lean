@@ -212,7 +212,23 @@ theorem traceOne_hostWeilData : (P.hostWeilData s).traceOne = P.hostTraceOne s :
 section Frame
 
 open IsDedekindDomain.FiniteAdeleRing _root_.Matrix
-open scoped ComplexConjugate
+open scoped ComplexConjugate nonZeroDivisors
+
+/-- The fractional ideal of the host Weil idele contains every algebraic integer of the host:
+its inverse idele `α⁻¹` is integral at every finite place, and an algebraic integer has local
+valuation at most one there. -/
+theorem mem_toFractionalIdeal_hostWeilData_α_of_isIntegral {a : P.hostField s}
+    (ha : IsIntegral ℤ a) :
+    a ∈ (toFractionalIdeal (P.hostWeilData s).α :
+      FractionalIdeal (𝓞 (P.hostField s))⁰ (P.hostField s)) := by
+  rw [mem_toFractionalIdeal_iff]
+  intro v
+  apply mul_mem
+  · rw [show (P.hostWeilData s).α = finiteWeilIdele (P.hostField s) (P.hostTraceOne s)
+        (P.hostCyclotomicDerivative_ne_zero s) from P.hostWeilData_α s]
+    exact mem_integralAdeles.mp (inv_finiteWeilIdele_mem_integralAdeles (P.hostField s)
+      (P.hostTraceOne s) (P.hostCyclotomicDerivative_ne_zero s)) v
+  · exact v.coe_mem_adicCompletionIntegers (K := P.hostField s) ⟨a, ha⟩
 
 /-- Every embedding of the host CM type sends the trace-one element of the host Weil data to
 `ω = (1 + √-d) / 2`. -/
