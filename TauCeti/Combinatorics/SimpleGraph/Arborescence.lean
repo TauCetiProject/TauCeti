@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Quiver.UnderlyingGraph
 public import TauCeti.Combinatorics.SimpleGraph.RootedForest
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 import TauCeti.Combinatorics.SimpleGraph.Finite
+import TauCeti.Combinatorics.SimpleGraph.Prufer
 import TauCeti.Dynamics.ForwardOrbit
 
 /-!
@@ -19,7 +20,8 @@ The graph `TauCeti.parentGraph r p` has the unordered edges `{v, p v}` for `v �
 If `p` is an arborescence converging to `r`, this graph is a tree. Conversely, every tree
 has exactly one parent-function arborescence converging to a specified root whose arcs
 are edges of the tree. Thus forgetting directions gives a bijection between these
-arborescences and trees on the same vertex type.
+arborescences and trees on the same vertex type, so by Cayley's formula there are `n ^ (n - 2)`
+arborescences converging to any root of a vertex type with `n` elements.
 
 A function that vanishes at the root and increases by one along every parent arc measures the
 graph distance from the root, and the degree of a vertex counts its children together with its
@@ -242,6 +244,16 @@ theorem edgeFinset_parentGraph_arborescenceEquivSpanningTree_symm (r : V)
     (F : {F : Finset (Sym2 V) // F ∈ (⊤ : SimpleGraph V).spanningTrees}) :
     (parentGraph r ((arborescenceEquivSpanningTree r).symm F).val).edgeFinset = F.val :=
   congrArg Subtype.val ((arborescenceEquivSpanningTree r).apply_symm_apply F)
+
+/-- **Cayley's formula for arborescences.** On a finite vertex type with `n` elements, there are
+`n ^ (n - 2)` spanning arborescences converging to any root: forgetting directions is a bijection
+onto the trees on the vertex type. -/
+@[simp]
+theorem card_isArborescence (r : V) :
+    Fintype.card {p : V → V // IsArborescence r p} = Fintype.card V ^ (Fintype.card V - 2) := by
+  have : Nonempty V := ⟨r⟩
+  rw [← Nat.card_eq_fintype_card, Nat.card_congr (arborescenceEquivTree r),
+    SimpleGraph.card_isTree, Nat.card_eq_fintype_card]
 
 open Finset in
 /-- **Degrees in the parent graph.** A vertex of an arborescence is adjacent to its children,
