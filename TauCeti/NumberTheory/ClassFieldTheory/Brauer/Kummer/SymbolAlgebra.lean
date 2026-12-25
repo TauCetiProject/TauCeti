@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.Basic
 import TauCeti.Algebra.CrossedProduct.Cyclic
 import TauCeti.Algebra.SymbolAlgebra.CrossedProduct
 import TauCeti.Algebra.SymbolAlgebra.MatrixCorner
-import TauCeti.FieldTheory.Galois.Cyclic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.Kummer.Cyclic
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.CyclicClass
@@ -91,8 +90,8 @@ theorem brauerGroupEquivBr_brauerClass {n : ℕ} [NeZero n] {ζ : K} (hζ : IsPr
   obtain ⟨g, hg, hdvd, hgs⟩ := exists_forall_mem_zpowers_apply_eq hζ hroot hgen
   obtain ⟨c, hs, hca⟩ := exists_pow_finrank_eq_algebraMap hζ hroot hgen
   -- the cyclic cocycle of `b` at `g` has the carry values of `b` below `d = [E : K]`
-  have hord : orderOf g = finrank K E :=
-    AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hg
+  have hord : orderOf g = finrank K E := by
+    rw [orderOf_eq_card_of_forall_mem_zpowers hg, IsGalois.card_aut_eq_finrank]
   have hz : ∀ i j, i < orderOf g → j < orderOf g →
       (TwoCocycle.cyclic hg b).toFun (g ^ i) (g ^ j) =
         if orderOf g ≤ i + j then Units.map (algebraMap K E : K →* E) b else 1 :=

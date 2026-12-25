@@ -9,7 +9,6 @@ public import TauCeti.FieldTheory.GaloisCohomology.Cyclic
 public import TauCeti.FieldTheory.KrullTopology
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CarryCocycle
-import TauCeti.FieldTheory.Galois.Cyclic
 
 /-!
 # Brauer classes split by a cyclic extension are carry classes
@@ -78,8 +77,8 @@ theorem relBrInfl_cyclicClass
         (χ.comp (AlgEquiv.restrictNormalHom (K₁ := SeparableClosure K) E).toAdditive)
         (E.isOpen_ker_comp_restrictNormalHom χ) (baseUnitsEquivInvariants K (.ofMul a))) := by
   set n := Module.finrank K E
-  have horder : orderOf g = n :=
-    AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hg
+  have horder : orderOf g = n := by
+    rw [orderOf_eq_card_of_forall_mem_zpowers hg, IsGalois.card_aut_eq_finrank]
   have hpow (i : ℕ) : χ (.ofMul (g ^ i)) = ((i / n : ℚ) : AddCircle (1 : ℚ)) := by
     rw [ofMul_pow, map_nsmul, hχ, ← AddCircle.coe_nsmul, nsmul_eq_mul, mul_one_div]
   set b : Eˣ := Units.map (algebraMap K E : K →* E) a

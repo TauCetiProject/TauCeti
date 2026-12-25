@@ -13,7 +13,6 @@ import TauCeti.Algebra.Group.End
 import TauCeti.LinearAlgebra.Matrix.Kronecker.TwistedTrace
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms
 import TauCeti.NumberTheory.NumberField.CMType.Induced.Cyclic
-import TauCeti.FieldTheory.Galois.Cyclic
 
 /-!
 # Twisted characters of base changed weights
@@ -125,7 +124,7 @@ theorem exists_trace_comp_coefficientRep_schurWeightRep_eq [IsGalois K L]
     rw [hG, hi u, hω_coe, ← GeneralLinearGroup.map_comp_apply,
       ← GeneralLinearGroup.map_comp, ComplexEmbedding.conjugate_comp]
   have hω (δ : unitaryGroupOf (standard L (Fin n)).gram) : ω^[finrank K L] δ = δ := by
-    rw [← AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers ((Subgroup.eq_top_iff' _).1 hσ)]
+    rw [← (orderOf_eq_card_of_zpowers_eq_top hσ).trans (IsGalois.card_aut_eq_finrank K L)]
     simpa only [ω, MulEquiv.coe_toMonoidHom] using
       (standardGaloisAction K (Fin n)).iterate_mulAut_orderOf_apply σ δ
   refine ⟨c.conj S.mulVecLin, fun δ ↦ ?_, fun δ γ h ↦ ?_⟩

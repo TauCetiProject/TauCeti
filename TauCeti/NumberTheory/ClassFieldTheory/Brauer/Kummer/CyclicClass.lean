@@ -12,7 +12,6 @@ import TauCeti.Algebra.CrossedProduct.Cyclic
 import TauCeti.Algebra.Group.Pow
 import TauCeti.FieldTheory.AlgHom
 import TauCeti.FieldTheory.Galois.Basic
-import TauCeti.FieldTheory.Galois.Cyclic
 import TauCeti.FieldTheory.Kummer.Cyclic
 
 /-!
@@ -305,8 +304,8 @@ theorem kummerBrauerClass_eq_neg_relBrInfl_cyclicClass (a b : Kˣ) {s : L}
   -- `L` embeds into `Kˢ`, so it is separable, and Galois over `K`
   have := Algebra.IsSeparable.of_algHom K (SeparableClosure K) ι
   have : IsGalois K L := ⟨⟩
-  have hord : orderOf g = finrank K L :=
-    AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hg
+  have hord : orderOf g = finrank K L := by
+    rw [orderOf_eq_card_of_forall_mem_zpowers hg, IsGalois.card_aut_eq_finrank]
   -- the cyclic class is the class of the cyclic cocycle, whose inflation has carry values
   rw [← TwoCocycle.cohomologyClass_cyclic hg a, TwoCocycle.cohomologyClass_def, relBrInfl_H2π]
   refine kummerBrauerClass_eq_neg_unitsRepH2Equiv hζ a b hs hd hgs ι _

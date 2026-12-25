@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.Symbol
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.RootsOfUnity
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Symbol
 public import TauCeti.NumberTheory.LocalField.NormResidueSymbol.SymbolGroup
-import TauCeti.FieldTheory.Galois.Cyclic
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CharacterFormula
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.CyclicClass
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Steinberg
@@ -162,8 +161,8 @@ theorem invMap_kummerBrauerClass_of_normResidueSymbol_eq_zpow (a b : Kˣ) {k : �
   have hgen : K⟮s⟯ = ⊤ := adjoin_adjoinSimple_gen_eq_top (β : SeparableClosure K)
   have := isGalois_of_pow_eq_of_adjoin_eq_top hζ hs hgen
   obtain ⟨g, hg, hd, hgs⟩ := exists_forall_mem_zpowers_apply_eq hζ hs hgen
-  have hord : orderOf g = finrank K L :=
-    AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hg
+  have hord : orderOf g = finrank K L := by
+    rw [orderOf_eq_card_of_forall_mem_zpowers hg, IsGalois.card_aut_eq_finrank]
   -- the Kummer character of `b` is `p / d` on `σ` restricting to `g ^ p`
   have hχ (σ : AbsoluteGaloisGroup K) (p : ℕ) (hp : p < finrank K L)
       (hpσ : L.val.restrictNormalHom σ = g ^ p) :

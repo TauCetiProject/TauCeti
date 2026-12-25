@@ -9,7 +9,6 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import TauCeti.NumberTheory.NumberField.CMType.Basic
 import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
-import TauCeti.FieldTheory.Galois.Cyclic
 
 /-!
 # Induced CM types along Galois extensions
@@ -96,7 +95,7 @@ theorem exists_bijective_embedding_induced_of_zpowers_eq_top [FiniteDimensional 
         (φ (u.comap (algebraMap K L))).comp ((σ ^ (i u : ℕ) : Gal(L/K)) : L →+* L) := by
   obtain ⟨g, hg, hgφ⟩ := Φ.exists_bijective_embedding_induced hφ
   have hcard : orderOf σ = finrank K L :=
-    AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers ((Subgroup.eq_top_iff' _).1 hσ)
+    (orderOf_eq_card_of_zpowers_eq_top hσ).trans (IsGalois.card_aut_eq_finrank K L)
   -- `t ↦ σ ^ t` is a bijection from `Fin [L : K]` to `Gal(L/K)`.
   let e : Fin (finrank K L) ≃ Gal(L/K) := (finCongr hcard.symm).trans
     ((finEquivZPowers (isOfFinOrder_of_finite σ)).trans
