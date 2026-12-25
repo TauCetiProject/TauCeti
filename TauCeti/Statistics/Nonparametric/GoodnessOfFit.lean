@@ -190,8 +190,8 @@ open TauCeti
 /-- The Cramér–von Mises statistic is a measurable function of the sample. -/
 theorem measurable_cvmStatistic (P : Measure ℝ) [SFinite P] :
     Measurable (cvmStatistic P : (κ → ℝ) → ℝ) := by
-  have h : Measurable fun z : (κ → ℝ) × ℝ ↦ (empiricalCdf z.1 z.2 - cdf P z.2) ^ 2 :=
-    (measurable_uncurry_empiricalCdf.sub ((cdf P).mono.measurable.comp measurable_snd)).pow_const 2
+  have h := (measurable_uncurry_empiricalCdf_sub_cdf (κ := κ) P).pow_const 2
+  simp only [Function.uncurry_def, Pi.sub_apply] at h
   exact measurable_const.mul (h.stronglyMeasurable.integral_prod_right' (ν := P)).measurable
 
 /-- For a probability law `P` with continuous distribution function, the Cramér–von Mises
@@ -265,7 +265,6 @@ theorem map_ksTwoSample_pi_eq_volume_Ioo (P : Measure ℝ) [IsProbabilityMeasure
       ((Measure.pi fun _ : κ ↦ volume.restrict (Ioo (0 : ℝ) 1)).prod
         (Measure.pi fun _ : κ' ↦ volume.restrict (Ioo (0 : ℝ) 1))).map
         (fun z ↦ ksTwoSample z.1 z.2) := by
-  have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
   have hQ : Measurable fun (u : κ → ℝ) (i : κ) ↦ P.quantile (u i) := by fun_prop
   have hQ' : Measurable fun (u : κ' → ℝ) (i : κ') ↦ P.quantile (u i) := by fun_prop
   rw [← map_pi_quantile_volume_Ioo P κ, ← map_pi_quantile_volume_Ioo P κ',

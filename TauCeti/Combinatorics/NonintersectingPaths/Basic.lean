@@ -9,13 +9,17 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Combinatorics.Quiver.Path.Vertices
 public import Mathlib.Combinatorics.Quiver.Path.Weight
 public import Mathlib.LinearAlgebra.Matrix.Defs
+public import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Combinatorics.Quiver.Path.Weight
 
 /-!
 # Weighted quiver paths and vertex-disjoint families
 
 Using `Quiver.Path.weight` and `Quiver.Path.vertices`, we define the path matrix `pathMatrix`,
 the predicate `IsVertexDisjoint`, and the total family weight `disjointWeight`. Both sums use
-`finsum`: each sum is zero if infinitely many summands are nonzero.
+`finsum`: each sum is zero if infinitely many summands are nonzero. With unit weights the entries
+of `pathMatrix` are numbers of paths (`pathMatrix_one_apply`).
 
 The Lindström–Gessel–Viennot lemma relates the determinant of `pathMatrix` to a signed sum of
 `disjointWeight` over endpoint permutations. See B. Lindström, *On the vector representations
@@ -48,6 +52,12 @@ noncomputable def pathMatrix [AddCommMonoid R] [Monoid R]
     (w : ∀ {x y : V}, (x ⟶ y) → R) (a : ι → V) (b : κ → V) (i : ι) (j : κ) :
     pathMatrix w a b i j = ∑ᶠ p : Path (a i) (b j), p.weight w := by
   rw [pathMatrix, Matrix.of_apply]
+
+/-- With unit arrow weights, the entry `(i, j)` of `pathMatrix` is the number of paths from `a i` to
+`b j`. No finiteness is needed: if there are infinitely many paths, both sides are zero. -/
+theorem pathMatrix_one_apply [Semiring R] (a : ι → V) (b : κ → V) (i : ι) (j : κ) :
+    pathMatrix (fun _ ↦ (1 : R)) a b i j = Nat.card (Path (a i) (b j)) := by
+  simp only [pathMatrix_apply, Path.weight_const, one_pow, finsum_const, nsmul_one]
 
 /-- Equal sources in `a` give equal rows of `pathMatrix`. -/
 theorem pathMatrix_row_eq_of_source_eq [AddCommMonoid R] [Monoid R]
@@ -148,6 +158,23 @@ theorem disjointWeight_eq_sum_filter [AddCommMonoid R] [CommMonoid R] [Fintype �
   rw [disjointWeight_def, finsum_eq_sum_of_fintype]
   exact (Finset.sum_subtype _ (fun P ↦ by simp)
     fun P : ∀ i, Path (a i) (b i) ↦ ∏ i, (P i).weight w).symm
+
+/-- Reindexing the sources and the sinks along an equivalence `e` does not change
+`disjointWeight`. -/
+theorem disjointWeight_comp_equiv [AddCommMonoid R] [CommMonoid R] [Fintype ι] [Fintype κ]
+    (w : ∀ {x y : V}, (x ⟶ y) → R) (e : κ ≃ ι) (a b : ι → V) :
+    disjointWeight w (a ∘ e) (b ∘ e) = disjointWeight w a b := by
+  let E := Equiv.piCongrLeft (fun i ↦ Path (a i) (b i)) e
+  have hE (P : ∀ k, Path (a (e k)) (b (e k))) (k : κ) : E P (e k) = P k :=
+    Equiv.piCongrLeft_apply_apply (fun i ↦ Path (a i) (b i)) e P k
+  have hdisj (P : ∀ k, Path (a (e k)) (b (e k))) : IsVertexDisjoint P ↔ IsVertexDisjoint (E P) := by
+    rw [isVertexDisjoint_iff, isVertexDisjoint_iff,
+      ← e.bijective.pairwise_comp_iff (r := fun i j ↦ (E P i).vertices.Disjoint (E P j).vertices)]
+    simp only [Pairwise, Function.onFun_apply, hE]
+  rw [disjointWeight_def, disjointWeight_def, ← finsum_comp_equiv (E.subtypeEquiv hdisj)]
+  refine finsum_congr fun P ↦ ?_
+  rw [Equiv.subtypeEquiv_apply, ← e.prod_comp]
+  exact Finset.prod_congr rfl fun k _ ↦ congrArg (fun p ↦ p.weight w) (hE P.val k).symm
 
 /-- With no indices, only the empty family contributes to `disjointWeight`, with weight one. -/
 @[simp] theorem disjointWeight_of_isEmpty [AddCommMonoid R] [CommMonoid R] [Fintype ι]

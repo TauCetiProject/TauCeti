@@ -21,9 +21,13 @@ For an injective tuple `b` in a linear order, the increasing rearrangement `b �
 the increasing enumeration of the set of entries of `b`, so it only depends on that set. The entry
 `b k` sits at position `(Tuple.sort b).symm k`, the number of entries below `b k`. For every tuple,
 deleting the entry at `k` from `b` deletes the entry at that position from the rearrangement.
+Since `Tuple.sort` is stable, sorting the first coordinates of pairs whose second coordinates are
+weakly increasing wherever the first ones agree lists the pairs in lexicographic order.
 
 ## Main results
 
+* `Tuple.ofFn_comp_sort`: the increasing rearrangement, as a list, is the merge sort of the list of
+  entries.
 * `Tuple.comp_sort_eq_comp_sort_of_range_eq`: injective tuples with the same set of entries have
   the same increasing rearrangement.
 * `Tuple.val_sort_symm_apply`: the position of an entry `b k` that occurs only once in the
@@ -33,6 +37,10 @@ deleting the entry at `k` from `b` deletes the entry at that position from the r
 * `Tuple.sort_comp_swap`, `Tuple.sign_sort_comp_swap`: exchanging two adjacent entries with
   different values composes the sorting permutation with their transposition, so it changes the
   sign of the sorting permutation.
+* `Tuple.isStable_sort_of_le`: if `v` is weakly increasing on each fibre of `u`, then the stable
+  sort of `v` keeps the positions in each fibre of `u` in increasing order.
+* `Tuple.monotone_toLex_sort`: if `u` is weakly increasing on each fibre of `v`, then the stable
+  sort of `v` lists the pairs `(v k, u k)` in lexicographic order.
 * `Tuple.monotone_sortReading`: following the sorting permutation for a fixed number of steps
   gives lexicographically ordered lists as the starting rank increases.
 -/
@@ -68,6 +76,21 @@ theorem strictMono_comp_perm_iff_sort_eq {b : Fin m → β} (hb : Function.Injec
 /-- Rearranging a tuple does not change its set of entries. -/
 theorem range_comp_sort (b : Fin m → β) : Set.range (b ∘ sort b) = Set.range b :=
   (sort b).surjective.range_comp b
+
+/-- The increasing rearrangement of a tuple, as a list, is the merge sort of its list of entries. -/
+theorem ofFn_comp_sort (b : Fin m → β) :
+    List.ofFn (b ∘ sort b) = (List.ofFn b).mergeSort (· ≤ ·) :=
+  (((sort b).ofFn_comp_perm b).trans (List.mergeSort_perm _ _).symm).eq_of_sortedLE
+    (monotone_sort b).sortedLE_ofFn List.sortedLE_mergeSort
+
+/-- The `k`-th entry of the merge sort of a list is read off at the position where the stable sort
+of its entries sends `k`. -/
+theorem _root_.List.getElem_mergeSort (l : List β) (k : ℕ)
+    (hk : k < (l.mergeSort (· ≤ ·)).length) :
+    (l.mergeSort (· ≤ ·))[k] = l.get (sort l.get ⟨k, by simpa using hk⟩) := by
+  have h := ofFn_comp_sort l.get
+  rw [List.ofFn_get] at h
+  simp [← h]
 
 /-- The increasing rearrangement of an injective tuple only depends on its set of entries. -/
 theorem comp_sort_eq_comp_sort_of_range_eq {b b' : Fin m → β} (hb : Function.Injective b)
@@ -143,6 +166,34 @@ theorem sign_sort_comp_swap {b : Fin m → β} {i j : Fin m} (hij : (j : ℕ) = 
     Equiv.Perm.sign (sort (b ∘ Equiv.swap i j)) = -Equiv.Perm.sign (sort b) := by
   rw [sort_comp_swap hij hb, Equiv.Perm.sign_mul, Equiv.Perm.sign_swap
     (fun h ↦ by simp [h] at hij), neg_one_mul]
+
+section Stable
+
+variable {α : Type*} {u : Fin m → α} {v : Fin m → β}
+
+/-- If `v` is weakly increasing on each fibre of `u`, for instance if the pairs `(u k, v k)` are in
+lexicographic order, then `Tuple.sort v`, which is stable for `v`, is also stable for `u`: it lists
+the positions in each fibre of `u` in increasing order. -/
+theorem isStable_sort_of_le (h : ∀ ⦃i j⦄, i ≤ j → u i = u j → v i ≤ v j) :
+    IsStable u (sort v) := by
+  intro i j hij huij
+  by_contra hlt
+  rw [not_le] at hlt
+  -- Otherwise `h` forces `v (sort v j) ≤ v (sort v i)`, so the two values are equal, and
+  -- stability of the sort contradicts `sort v j < sort v i`.
+  exact hlt.not_ge (isStable_sort v hij (le_antisymm (monotone_sort v hij) (h hlt.le huij.symm)))
+
+/-- If `u` is weakly increasing on each fibre of `v`, for instance if `u` is weakly increasing,
+then the pairs `(v k, u k)`, rearranged by the stable sort `Tuple.sort v` of their first
+coordinates, are in lexicographic order. -/
+theorem monotone_toLex_sort [Preorder α] (h : ∀ ⦃i j⦄, i ≤ j → v i = v j → u i ≤ u j) :
+    Monotone fun j => toLex (v (sort v j), u (sort v j)) := by
+  intro i j hij
+  rcases (monotone_sort v hij).lt_or_eq with hlt | heq
+  · exact (Prod.Lex.toLex_lt_toLex.mpr (.inl hlt)).le
+  · exact Prod.Lex.toLex_le_toLex.mpr (.inr ⟨heq, h (isStable_sort v hij heq) heq⟩)
+
+end Stable
 
 /-- The next `k` entries of `i` obtained by iterating the stable sorting permutation
 from `x`, beginning at `sort i x`. -/

@@ -95,6 +95,12 @@ theorem IsCharacteristic.prod {C : BilinForm R M'} {v : M'} (hw : B.IsCharacteri
     (hv : C.IsCharacteristic v) : (B.prod C).IsCharacteristic (w, v) :=
   isCharacteristic_prod_iff.mpr ⟨hw, hv⟩
 
+/-- A characteristic vector lying in a submodule is characteristic for the restriction of the form
+to that submodule. -/
+theorem IsCharacteristic.restrict (hw : B.IsCharacteristic w) {N : Submodule R M} (hwN : w ∈ N) :
+    (B.restrict N).IsCharacteristic ⟨w, hwN⟩ := fun x ↦ by
+  simpa only [restrict_apply, LinearMap.domRestrict_apply] using hw x
+
 /-- Zero is characteristic exactly when every self-pairing is even. -/
 @[simp]
 theorem isCharacteristic_zero_iff : B.IsCharacteristic 0 ↔ ∀ x, (2 : R) ∣ B x x := by

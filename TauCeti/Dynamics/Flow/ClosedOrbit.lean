@@ -93,6 +93,8 @@ iterates.
 
 ## Main results
 
+* `Flow.isClosed_setOf_exists_apply_eq`: on a compact Hausdorff space the periods of all points
+  together form a closed set of times.
 * `Flow.periods_eq_zmultiples_minimalPeriod`: off rest points, the periods are the integer
   multiples of the minimal period.
 * `Flow.minimalPeriod_pos_iff`: the minimal period is positive exactly at periodic points which are
@@ -161,6 +163,25 @@ theorem coe_periods (x : α) : (ϕ.periods x : Set τ) = (fun t ↦ ϕ t x) ⁻�
 theorem isClosed_periods [T1Space α] (x : α) : IsClosed (ϕ.periods x : Set τ) := by
   rw [coe_periods]
   exact isClosed_singleton.preimage (ϕ.continuous continuous_id continuous_const)
+
+/-- **The periods of a flow on a compact Hausdorff space form a closed set**: the set of all times
+`t` with `ϕ t x = x` for some point `x` is closed. For a noncompact space only the periods of a
+single point (`Flow.isClosed_periods`) are closed in general. -/
+theorem isClosed_setOf_exists_apply_eq [T2Space α] [CompactSpace α] :
+    IsClosed {t : τ | ∃ x, ϕ t x = x} := by
+  have : {t : τ | ∃ x, ϕ t x = x} = Prod.fst '' {p : τ × α | ϕ p.1 p.2 = p.2} := by
+    ext t
+    simp
+  rw [this]
+  exact isClosedMap_fst_of_compactSpace _ (isClosed_eq ϕ.cont' continuous_snd)
+
+/-- An injective map intertwining two flows preserves the periods of every point. -/
+theorem periods_eq_of_injective_semiconj {β : Type*} [TopologicalSpace β] {ψ : Flow τ β}
+    {f : α → β} (hf : Function.Injective f) (h : ∀ t, Function.Semiconj f (ϕ t) (ψ t)) (x : α) :
+    ϕ.periods x = ψ.periods (f x) := by
+  ext t
+  rw [mem_periods, mem_periods, ← h t x]
+  exact hf.eq_iff.symm
 
 end AddGroup
 
@@ -287,6 +308,12 @@ theorem minimalPeriod_eq_of_periods_eq_zmultiples (h : ϕ.periods x = AddSubgrou
     rwa [← mem_periods, h, AddSubgroup.zmultiples_zero_eq_bot, AddSubgroup.mem_bot] at hT
   rw [minimalPeriod, h]
   exact (AddSubgroup.isLeast_of_closure_iff_eq_abs.2 ⟨(abs_of_pos ht).symm, ht⟩).csInf_eq
+
+/-- An injective map intertwining two real flows preserves the minimal period of every point. -/
+theorem minimalPeriod_eq_of_injective_semiconj {β : Type*} [TopologicalSpace β] {ψ : Flow ℝ β}
+    {f : α → β} (hf : Function.Injective f) (h : ∀ t, Function.Semiconj f (ϕ t) (ψ t)) (x : α) :
+    ϕ.minimalPeriod x = ψ.minimalPeriod (f x) := by
+  rw [minimalPeriod, minimalPeriod, ϕ.periods_eq_of_injective_semiconj hf h]
 
 /-- The minimal period is positive exactly at periodic points which are not rest points. -/
 theorem minimalPeriod_pos_iff [T1Space α] :

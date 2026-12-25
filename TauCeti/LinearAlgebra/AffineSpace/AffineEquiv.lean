@@ -50,6 +50,8 @@ module `V` itself and `a = 0`, the stabilizer consists of the maps `e.toAffineEq
   `W` under the linear part.
 * `AffineEquiv.apply_eq_linear_vsub_vadd`: an affine equivalence is determined by its linear part
   and its value at a base point, `f x = f.linear (x -ᵥ a) +ᵥ f a`.
+* `AffineEquiv.trans_constVAdd_vsub_eq_of_linear_eq`: two affine equivalences with the same linear
+  part differ by a translation.
 * `AffineEquiv.apply_eq_linear_add`: an affine equivalence between modules is its linear part
   followed by the translation by the image of `0`.
 * `AffineEquiv.toAffineEquiv_linear_eq_self_iff`: an affine equivalence `g` between modules is
@@ -61,12 +63,17 @@ module `V` itself and `a = 0`, the stabilizer consists of the maps `e.toAffineEq
 * The instances `MulAction.IsPretransitive (AffineEquiv.constVAddHom k P).range P` and
   `IsCancelSMul (AffineEquiv.constVAddHom k P).range P`: the translations act regularly on `P`.
 * `AffineEquiv.linearHom_surjective`: every linear automorphism is a linear part.
+* `AffineEquiv.mul_mul_inv_apply_of_apply_eq_sub_smul`: conjugation by `g` carries the affine
+  reflection `x ↦ x - ℓ x • v` to the one with equation `ℓ ∘ g⁻¹` and direction `g.linear v`.
 * `AffineEquiv.mul_constVAdd_mul_inv`: conjugation by `g` carries the translation by `v` to the
   translation by `g.linear v`.
 * `AffineEquiv.autCongr`: conjugation by an affine equivalence `e : P₁ ≃ᵃ[k] P₂`, as an isomorphism
   `(P₁ ≃ᵃ[k] P₁) ≃* (P₂ ≃ᵃ[k] P₂)`. It carries the translation by `v` to the translation by
   `e.linear v` (`AffineEquiv.autCongr_constVAdd`), and the group of translations of `P₁` onto that
   of `P₂` (`AffineEquiv.map_autCongr_range_constVAddHom`).
+* `AffineEquiv.dotAction`: the dot action `f ⬝ x = f (x + ρ) - ρ` on affine automorphisms of a
+  module, the conjugation by the translation by `-ρ`; it keeps linear parts
+  (`AffineEquiv.linear_dotAction`) and fixes translations (`AffineEquiv.dotAction_constVAdd`).
 * `TauCeti.coe_stabilizer_affineEquiv`, `TauCeti.coe_stabilizer_affineEquiv_zero`: the stabilizer
   of `a` in `P ≃ᵃ[k] P` is the range of `e ↦ AffineEquiv.ofLinearEquiv e a a`, and the stabilizer
   of `0` in `V ≃ᵃ[k] V` is the range of `LinearEquiv.toAffineEquiv`.
@@ -95,6 +102,15 @@ theorem apply_eq_linear_vsub_vadd {P₁ P₂ : Type*} [AddTorsor V₁ P₁] [Add
     (f : P₁ ≃ᵃ[k] P₂) (a x : P₁) : f x = f.linear (x -ᵥ a) +ᵥ f a := by
   rw [← f.map_vadd, vsub_vadd]
 
+/-- Two affine equivalences with the same linear part differ by the translation by the difference of
+their values at any point `a`. -/
+theorem trans_constVAdd_vsub_eq_of_linear_eq {P₁ P₂ : Type*} [AddTorsor V₁ P₁] [AddTorsor V₂ P₂]
+    {f g : P₁ ≃ᵃ[k] P₂} (h : f.linear = g.linear) (a : P₁) :
+    g.trans (constVAdd k P₂ (f a -ᵥ g a)) = f :=
+  AffineEquiv.ext fun x ↦ by
+    rw [trans_apply, constVAdd_apply, apply_eq_linear_vsub_vadd g a x,
+      apply_eq_linear_vsub_vadd f a x, h, vadd_comm, vsub_vadd]
+
 /-- An affine equivalence between modules is its linear part followed by the translation by
 `f 0`; this is `AffineMap.decomp` evaluated at a point. -/
 theorem apply_eq_linear_add (f : V₁ ≃ᵃ[k] V₂) (x : V₁) : f x = f.linear x + f 0 :=
@@ -105,6 +121,16 @@ theorem apply_eq_linear_add (f : V₁ ≃ᵃ[k] V₂) (x : V₁) : f x = f.linea
 theorem symm_apply_zero (f : V₁ ≃ᵃ[k] V₂) : f.symm 0 = f.linear.symm (-f 0) := by
   rw [LinearEquiv.eq_symm_apply]
   exact eq_neg_of_add_eq_zero_left (by rw [← apply_eq_linear_add, apply_symm_apply])
+
+/-- Conjugating an affine map `x ↦ x - ℓ x • v` of a module, such as the affine reflection with
+equation `ℓ`, by an affine automorphism `g` gives the map `x ↦ x - ℓ (g.symm x) • g.linear v`. -/
+theorem mul_mul_inv_apply_of_apply_eq_sub_smul (g : V₁ ≃ᵃ[k] V₁) (ℓ : V₁ →ᵃ[k] k) (v : V₁)
+    {s : V₁ ≃ᵃ[k] V₁} (hs : ∀ x, s x = x - ℓ x • v) (x : V₁) :
+    (g * s * g⁻¹) x = x - ℓ (g.symm x) • g.linear v :=
+  calc (g * s * g⁻¹) x = g (g.symm x - ℓ (g.symm x) • v) := by simp [mul_def, inv_def, hs]
+    _ = x - ℓ (g.symm x) • g.linear v := by
+      rw [apply_eq_linear_add, map_sub, map_smul, sub_add_eq_add_sub, ← apply_eq_linear_add,
+        apply_symm_apply]
 
 /-- **The semidirect product `L ⋊ W` in the affine group.** For a group `W` of linear automorphisms
 of a module `V` and an additive subgroup `L` stable under `W`, the affine automorphisms of `V`
@@ -335,6 +361,33 @@ theorem map_autCongr_range_constVAddHom (e : P₁ ≃ᵃ[k] P₂) :
     fun ⟨v, h⟩ ↦ ⟨.ofAdd (e.linear.symm v.toAdd), by simpa using h⟩⟩
 
 end AutCongr
+
+section DotAction
+
+variable {V : Type*} [AddCommGroup V] [Module k V]
+
+/-- **The dot action** `f ⬝ x = f (x + ρ) - ρ` of an affine automorphism of a module: `f`
+conjugated by the translation by `-ρ`, as a group homomorphism. -/
+def dotAction (ρ : V) : (V ≃ᵃ[k] V) →* (V ≃ᵃ[k] V) :=
+  (autCongr (constVAdd k V (-ρ))).toMonoidHom
+
+@[simp]
+theorem dotAction_apply (ρ : V) (f : V ≃ᵃ[k] V) (x : V) :
+    dotAction ρ f x = f (x + ρ) - ρ := by
+  simp [dotAction, vadd_eq_add, add_comm, sub_eq_neg_add]
+
+/-- The dot action keeps the linear part. -/
+@[simp]
+theorem linear_dotAction (ρ : V) (f : V ≃ᵃ[k] V) : (dotAction ρ f).linear = f.linear := by
+  ext v
+  simp [dotAction]
+
+/-- The dot action fixes the translations. -/
+@[simp]
+theorem dotAction_constVAdd (ρ v : V) : dotAction ρ (constVAdd k V v) = constVAdd k V v := by
+  simp [dotAction]
+
+end DotAction
 
 section Ring
 

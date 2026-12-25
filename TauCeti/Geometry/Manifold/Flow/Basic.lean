@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.IntegralCurve.Flow
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Manifold.RegularValue
 import TauCeti.Dynamics.Flow.PeriodBound
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 
 /-!
@@ -37,6 +38,7 @@ compact set.
   `TauCeti.flowOf_of_notMem`.
 * `TauCeti.ordConnected_setOf_mem_flowDomain`: the times of the flow through a point form an
   interval, and `TauCeti.isLUB_setOf_mem_flowDomain_of_notMem` identifies a finite right endpoint.
+* `TauCeti.flowOf_mem_connectedComponent`: the flow keeps every point in its connected component.
 * `TauCeti.isMIntegralCurveAt_flowOf`: a trajectory is an integral curve near every time in its
   domain.
 * `TauCeti.mfderiv_flowOf_trajectory_apply`, `TauCeti.mfderiv_flowOf_trajectory_zero_apply`: the
@@ -51,7 +53,8 @@ compact set.
 * `TauCeti.flowOf_neg_flowOf`: flowing backwards undoes flowing forwards.
 * `TauCeti.mem_flowDomain_of_flowOf_eq_of_ne_zero`: a trajectory with a nonzero return time is
   defined for all real time, and (`TauCeti.periodic_flowOf_of_flowOf_eq`) is periodic with that
-  period.
+  period, so (`TauCeti.mapsTo_flowOf_univ`) a closed orbit that stays in a set up to a positive
+  return time stays in it at all times.
 * `TauCeti.exists_natCast_mul_eq_of_flowOf_eq`: the positive return times of a point of least
   period `T₀` are the positive multiples of `T₀`.
 * `TauCeti.flowOf_ne_flowOf_of_lt`: a trajectory that does not return to its base point on
@@ -94,14 +97,20 @@ compact set.
 * `TauCeti.mfderiv_flowOf_neg_mfderiv_flowOf_apply`,
   `TauCeti.mfderiv_flowOf_mfderiv_flowOf_neg_apply`: the differential of the time-`(-t)` map at
   `φₜ x` is a two-sided inverse of the differential of the time-`t` map at `x`, so the latter is
-  bijective (`TauCeti.bijective_mfderiv_flowOf`), even for incomplete fields.
+  bijective (`TauCeti.bijective_mfderiv_flowOf`), even for incomplete fields, and indeed an
+  invertible continuous linear map (`TauCeti.isInvertible_mfderiv_flowOf`).
 * `TauCeti.exists_pos_period_le_nhds_flowOf`: positive return times near a point where the field
   is nonzero are bounded away from zero.
 * `TauCeti.exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne`: a point of nonzero velocity
   that returns to itself has a least positive return time.
 * `TauCeti.eventually_flowOf_notMem`: escape from compact sets at a finite right endpoint.
 * `TauCeti.mem_flowDomain_of_isCompact_of_mapsTo`: a trajectory that stays in a compact set on
-  `[0, t)` is defined at time `t`.
+  `[0, t)` is defined at time `t`, and `TauCeti.mem_flowDomain_of_mapsTo` the same on `[0, t]`.
+* `IsMIntegralCurveOn.mem_flowDomain_and_flowOf_eq`: an integral curve of a `C¹` field on a closed
+  time segment is a trajectory of the maximal flow, which is therefore defined at its endpoint.
+* `TauCeti.isClosed_setOf_mapsTo`: the pairs `(t, x)` whose trajectory stays in a compact set on
+  `[0, t]` form a closed set, and `TauCeti.isClosed_setOf_mapsTo_flowOf_eq` so do the closed orbits
+  among them through points with velocity in a closed set.
 
 ## References
 
@@ -199,6 +208,21 @@ it is defined. -/
 theorem uIcc_subset_setOf_mem_flowDomain {v : (x : M) → TangentSpace I x} {t : ℝ} {x : M}
     (ht : (t, x) ∈ flowDomain v) : uIcc 0 t ⊆ {s | (s, x) ∈ flowDomain v} :=
   (ordConnected_setOf_mem_flowDomain v x).uIcc_subset (mem_flowDomain_zero_of_mem ht) ht
+
+/-- The maximal flow keeps every point in its connected component. At a time of the flow domain,
+the point and its image lie on a common integral curve; at any other time the flow takes the junk
+value `x`. No hypothesis on `M` or `v` is needed. -/
+theorem flowOf_mem_connectedComponent (v : (x : M) → TangentSpace I x) (t : ℝ) (x : M) :
+    flowOf v t x ∈ connectedComponent x := by
+  by_cases ht : (t, x) ∈ flowDomain v
+  · obtain ⟨γ, a, b, hγ, rfl, h0, htab, hγt⟩ :=
+      exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.1 ht)
+    rw [flowOf_apply, hγt]
+    exact (isPreconnected_uIcc.image γ (hγ.continuousOn.mono
+      (ordConnected_Ioo.uIcc_subset h0 htab))).subset_connectedComponent
+      ⟨0, left_mem_uIcc, rfl⟩ ⟨t, right_mem_uIcc, rfl⟩
+  · rw [flowOf_of_notMem ht]
+    exact mem_connectedComponent
 
 /-- If a trajectory is defined on `(0, b)` with `0 < b` but not at `b`, then `b` is the least
 upper bound of its flow-domain times. -/
@@ -461,6 +485,16 @@ theorem periodic_flowOf_of_flowOf_eq
   · rcases eq_or_ne s 0 with rfl | hs0
     · rw [add_zero]
     · exact absurd (mem_flowDomain_of_flowOf_eq_of_ne_zero hv hs hx hs0 t) ht
+
+/-- A closed orbit that stays in a set `K` up to a positive return time stays in `K` at all
+times. -/
+theorem mapsTo_flowOf_univ
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {K : Set M} {t : ℝ} {x : M}
+    (ht : 0 < t) (hD : (t, x) ∈ flowDomain v) (hper : flowOf v t x = x)
+    (hmaps : MapsTo (fun s ↦ flowOf v s x) (Icc 0 t) K) :
+    MapsTo (fun s ↦ flowOf v s x) univ K := fun s _ ↦ by
+  obtain ⟨r, hr, hsr⟩ := (periodic_flowOf_of_flowOf_eq hv hD hper).exists_mem_Ico₀ ht s
+  simpa only [hsr] using hmaps (Ico_subset_Icc_self hr)
 
 /-- **Return times of a point of least period.** If `x` returns to itself at time `T₀ > 0` and not
 at any time in `(0, T₀)`, then its returns to itself at positive times are at the multiples
@@ -914,6 +948,15 @@ theorem bijective_mfderiv_flowOf
       (mfderiv_flowOf_neg_mfderiv_flowOf_apply hv ht),
     Function.RightInverse.surjective (mfderiv_flowOf_mfderiv_flowOf_neg_apply hv ht)⟩
 
+/-- The differential of the time-`t` map of a local flow at a point where it is defined is an
+invertible continuous linear map, with inverse the differential of the time-`(-t)` map. -/
+theorem isInvertible_mfderiv_flowOf
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {t : ℝ} {x : M}
+    (ht : (t, x) ∈ flowDomain v) : (mfderiv I I (flowOf v t) x).IsInvertible :=
+  .of_inverse (g := mfderiv I I (flowOf v (-t)) (flowOf v t x))
+    (ContinuousLinearMap.ext (mfderiv_flowOf_mfderiv_flowOf_neg_apply hv ht))
+    (ContinuousLinearMap.ext (mfderiv_flowOf_neg_mfderiv_flowOf_apply hv ht))
+
 private def flowOfPeriods
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (x : M) : AddSubgroup ℝ where
   carrier := {t | (t, x) ∈ flowDomain v ∧ flowOf v t x = x}
@@ -1007,6 +1050,86 @@ theorem mem_flowDomain_of_isCompact_of_mapsTo
     (t, x) ∈ flowDomain v :=
   mem_flowDomain.2 (mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ico hv hK ht
     fun _ hs ↦ hmem ⟨mem_flowDomain.2 hs.1, hs.2⟩)
+
+/-- A trajectory that stays in the compact set `K` up to time `t ≥ 0` is defined up to time `t`. -/
+theorem mem_flowDomain_of_mapsTo
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {K : Set M} (hK : IsCompact K)
+    {t : ℝ} {x : M} (ht : 0 ≤ t) (hmaps : MapsTo (fun s ↦ flowOf v s x) (Icc 0 t) K) :
+    (t, x) ∈ flowDomain v :=
+  mem_flowDomain_of_isCompact_of_mapsTo hv hK ht fun _ hs ↦ hmaps (Ico_subset_Icc_self hs.2)
+
+/-- **An integral curve on a closed time segment is a trajectory of the maximal flow.** Let `v` be
+a `C¹` field on a manifold modelled on a complete space, with maximal flow `ψ`. If `γ` is an
+integral curve of `v` on `[[0, t]]` with `γ 0 = y`, then `ψₜ y` is defined and equals `γ t`. -/
+theorem _root_.IsMIntegralCurveOn.mem_flowDomain_and_flowOf_eq {γ : ℝ → M} {t : ℝ} {y : M}
+    (hγ : IsMIntegralCurveOn γ v (uIcc 0 t))
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (h0 : γ 0 = y) :
+    (t, y) ∈ flowDomain v ∧ flowOf v t y = γ t := by
+  -- By uniqueness, the trajectory of `v` through `y` agrees with `γ` wherever it is defined.
+  have heq : EqOn (fun τ ↦ flowOf v τ y) γ ({τ | (τ, y) ∈ flowDomain v} ∩ uIcc 0 t) :=
+    ((isMIntegralCurveOn_flowOf hv y).mono inter_subset_left).eqOn_of_isPreconnected
+      (hγ.mono inter_subset_right)
+      ((ordConnected_setOf_mem_flowDomain v y).inter ordConnected_uIcc).isPreconnected
+      ⟨mem_flowDomain_zero (hv y), left_mem_uIcc⟩ (fun _ _ ↦ hv _) (by rw [flowOf_zero, h0])
+  -- So it stays in the compact set `γ [[0, t]]` and cannot escape before time `t`.
+  have hmaps : MapsTo (maximalIntegralCurve v y) (maximalIntegralCurveInterval v y ∩ uIcc 0 t)
+      (γ '' uIcc 0 t) := fun τ hτ ↦
+    ⟨τ, hτ.2, (heq ⟨mem_flowDomain.2 hτ.1, hτ.2⟩).symm.trans (flowOf_apply v τ y)⟩
+  have hK := isCompact_uIcc.image_of_continuousOn hγ.continuousOn
+  have ht : (t, y) ∈ flowDomain v := by
+    rw [mem_flowDomain]
+    rcases le_total 0 t with h | h
+    · exact mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ico hv hK h
+        (hmaps.mono_left (inter_subset_inter_right _ fun τ hτ ↦ Icc_subset_uIcc ⟨hτ.1, hτ.2.le⟩))
+    · exact mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ioc hv hK h
+        (hmaps.mono_left (inter_subset_inter_right _ fun τ hτ ↦ Icc_subset_uIcc' ⟨hτ.1.le, hτ.2⟩))
+  exact ⟨ht, heq ⟨ht, right_mem_uIcc⟩⟩
+
+/-- The pairs `(t, x)`, `t ≥ 0`, whose trajectory stays in the compact set `K` up to time `t` form
+a closed set. -/
+theorem isClosed_setOf_mapsTo
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {K : Set M} (hK : IsCompact K) :
+    IsClosed {y : ℝ × M | 0 ≤ y.1 ∧ MapsTo (fun s ↦ flowOf v s y.2) (Icc 0 y.1) K} := by
+  set R := {y : ℝ × M | 0 ≤ y.1 ∧ MapsTo (fun s ↦ flowOf v s y.2) (Icc 0 y.1) K}
+  refine isClosed_of_closure_subset fun y hy ↦ ?_
+  have : (𝓝[R] y).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hy
+  have hy0 : 0 ≤ y.1 := (isClosed_le continuous_const continuous_fst).closure_subset
+    (closure_mono (s := R) (t := {z : ℝ × M | 0 ≤ z.1}) (fun _ hz ↦ hz.1) hy)
+  -- A defined time `s ∈ [0, y.1]` is the limit of the times `min s z.1 ∈ [0, z.1]`, `z ∈ R`.
+  have hmem : ∀ s ∈ Icc 0 y.1, (s, y.2) ∈ flowDomain v → flowOf v s y.2 ∈ K := by
+    intro s hs hsD
+    have hcont : ContinuousAt (fun z : ℝ × M ↦ flowOf v z.1 z.2) (s, y.2) :=
+      (contMDiffOn_flowOf le_rfl hv).continuousOn.continuousAt
+        ((isOpen_flowDomain hv).mem_nhds hsD)
+    have hmin : Tendsto (fun z : ℝ × M ↦ (min s z.1, z.2)) (𝓝[R] y) (𝓝 (s, y.2)) := by
+      have h := (((continuous_const (y := s)).min continuous_fst).prodMk continuous_snd).tendsto y
+      rw [min_eq_left hs.2] at h
+      exact h.mono_left nhdsWithin_le_nhds
+    exact hK.isClosed.mem_of_tendsto (hcont.tendsto.comp hmin)
+      (eventually_nhdsWithin_of_forall (s := R) fun z hz ↦
+        hz.2 ⟨le_min hs.1 hz.1, min_le_right _ _⟩)
+  have hD : y ∈ flowDomain v :=
+    mem_flowDomain_of_isCompact_of_mapsTo hv hK hy0 fun s hs ↦
+      hmem s (Ico_subset_Icc_self hs.2) hs.1
+  exact ⟨hy0, fun s hs ↦ hmem s hs (uIcc_subset_setOf_mem_flowDomain hD (Icc_subset_uIcc hs))⟩
+
+/-- The closed orbits contained in the compact set `K` and through points with velocity in the
+closed set `L` form a closed set of pairs `(t, x)`. -/
+theorem isClosed_setOf_mapsTo_flowOf_eq
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {K : Set M} (hK : IsCompact K)
+    {L : Set (TangentBundle I M)} (hL : IsClosed L) :
+    IsClosed {y : ℝ × M | 0 ≤ y.1 ∧ MapsTo (fun s ↦ flowOf v s y.2) (Icc 0 y.1) K ∧
+      flowOf v y.1 y.2 = y.2 ∧ (⟨y.2, v y.2⟩ : TangentBundle I M) ∈ L} := by
+  set R := {y : ℝ × M | 0 ≤ y.1 ∧ MapsTo (fun s ↦ flowOf v s y.2) (Icc 0 y.1) K}
+  have hcont : ContinuousOn (fun y : ℝ × M ↦ (flowOf v y.1 y.2, y.2)) R :=
+    ((contMDiffOn_flowOf le_rfl hv).continuousOn.mono (t := R)
+      fun y hy ↦ mem_flowDomain_of_mapsTo hv hK hy.1 hy.2).prodMk continuous_snd.continuousOn
+  have h := (hcont.preimage_isClosed_of_isClosed (isClosed_setOf_mapsTo hv hK)
+    isClosed_diagonal).inter (hL.preimage (hv.continuous.comp continuous_snd))
+  convert h using 1
+  ext y
+  simp only [R, mem_ofPred_eq, mem_inter_iff, mem_preimage, mem_diagonal_iff, Function.comp_apply,
+    and_assoc]
 
 end C1
 

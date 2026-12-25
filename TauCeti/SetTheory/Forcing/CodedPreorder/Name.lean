@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.SetTheory.Rank
 public import TauCeti.SetTheory.Forcing.CodedPreorder
+public import TauCeti.SetTheory.Forcing.CodedPreorder.Definable
 public import TauCeti.SetTheory.Forcing.PName
 public import TauCeti.SetTheory.ZFC.Basic
 public import TauCeti.SetTheory.ZFC.Rank
@@ -73,10 +74,19 @@ exactly the ordinals of `M` (`ZFSet.IsTransitive.mem_iff_mem_toZFSet_rank`), and
 `M` is the valuation of a ground name, so the extension and the ground have the same ordinals
 (`TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_mk_val_eq_iff`).
 
+Over a transitive model `M` of ZF, being a name code is definable over `M`
+(`TauCeti.Forcing.CodedPreorder.definable_isNameCode`): whether an element of `M` is a name code is
+decided by the name codes of smaller rank, so the internal recursion on rank
+`ZFSet.IsTransitive.definable_of_rank_recursion` applies. Quantifiers over the ground names are
+quantifiers over the name codes in `M` (`TauCeti.Forcing.CodedPreorder.forall_groundNames_iff`,
+`TauCeti.Forcing.CodedPreorder.exists_groundNames_iff`), and therefore quantifiers over a definable
+set of elements of `M`, as the definability of forcing over the ground requires.
+
 ## Main declarations
 
 * `TauCeti.Forcing.CodedPreorder.IsNameCode`: name codes, characterized by
-  `TauCeti.Forcing.CodedPreorder.isNameCode_iff`.
+  `TauCeti.Forcing.CodedPreorder.isNameCode_iff`; over a transitive model of ZF they are definable
+  (`TauCeti.Forcing.CodedPreorder.definable_isNameCode`).
 * `TauCeti.Forcing.CodedPreorder.decodeName`: the poset name coded by a set, characterized by
   `TauCeti.Forcing.CodedPreorder.exists_child_decodeName_iff`; quantifiers over its children are
   quantifiers over the pairs of the code
@@ -103,6 +113,9 @@ exactly the ordinals of `M` (`ZFSet.IsTransitive.mem_iff_mem_toZFSet_rank`), and
   `TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_forall_mem_mk_val_iff`: the elements of a
   transitive model of ZF, and the set of codes of the generic filter, are valuations of ground
   names.
+* `TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_forall_mem_mk_val_iff_exists_pair_mem`:
+  over a transitive model of ZF, the section `{z | ∃ p ∈ G, ⟨p, z⟩ ∈ X}` of an element `X` of the
+  model over a set `G` of conditions is the valuation at `G` of a ground name.
 * `TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_mk_val_eq_iff`: over a transitive model of
   ZF, the extension has the same ordinals as the ground.
 
@@ -344,6 +357,33 @@ theorem decodeName_mem_groundNames (hxM : x ∈ M) (hx : P.IsNameCode x) :
     P.decodeName x ∈ P.groundNames :=
   ⟨x, ⟨hxM, hx⟩, rfl⟩
 
+/-- A universal quantifier over the ground names is a universal quantifier over the name codes in
+`M`. -/
+theorem forall_groundNames_iff {Φ : P.groundNames → Prop} :
+    (∀ τ, Φ τ) ↔ ∀ x : M, ∀ hx : P.IsNameCode x,
+      Φ ⟨P.decodeName x, decodeName_mem_groundNames x.prop hx⟩ := by
+  refine ⟨fun h x hx ↦ h _, fun h ⟨τ, hτ⟩ ↦ ?_⟩
+  obtain ⟨x, hxM, hx, rfl⟩ := mem_groundNames_iff.1 hτ
+  exact h ⟨x, hxM⟩ hx
+
+/-- An existential quantifier over the ground names is an existential quantifier over the name
+codes in `M`. -/
+theorem exists_groundNames_iff {Φ : P.groundNames → Prop} :
+    (∃ τ, Φ τ) ↔ ∃ x : M, ∃ hx : P.IsNameCode x,
+      Φ ⟨P.decodeName x, decodeName_mem_groundNames x.prop hx⟩ := by
+  refine ⟨fun ⟨⟨τ, hτ⟩, h⟩ ↦ ?_, fun ⟨x, hx, h⟩ ↦ ⟨_, h⟩⟩
+  obtain ⟨x, hxM, hx, rfl⟩ := mem_groundNames_iff.1 hτ
+  exact ⟨⟨x, hxM⟩, hx, h⟩
+
+/-- Every family of ground names has a family of codes in `M`. -/
+theorem exists_isNameCode_decodeName_eq {β : Type*} (τ : β → P.groundNames) :
+    ∃ c : β → M, ∀ i, P.IsNameCode (c i) ∧ P.decodeName (c i) = τ i := by
+  have h (i : β) : ∃ x : M, P.IsNameCode x ∧ P.decodeName x = τ i := by
+    obtain ⟨x, hxM, hx, he⟩ := mem_groundNames_iff.1 (τ i).prop
+    exact ⟨⟨x, hxM⟩, hx, he⟩
+  choose c hc using h
+  exact ⟨c, hc⟩
+
 /-- **The ground names are closed under subnames.** Over a transitive set, every child of a ground
 name is a ground name. -/
 theorem subnameClosed_groundNames (hM : M.IsTransitive) : PName.SubnameClosed P.groundNames := by
@@ -464,6 +504,40 @@ open FirstOrder Language
 variable (hM : M.IsTransitive) [M ⊨ Theory.zf]
 include hM
 
+/-- **Name codes are definable over the ground.** Over a transitive model `M` of ZF, being a name
+code, for an element of `M`, is definable over `M`, with the set of conditions as a parameter. -/
+theorem definable_isNameCode :
+    (Set.univ : Set M).Definable Language.set {v : Fin 1 → M | P.IsNameCode (v 0)} := by
+  -- Being a name code is determined by the name codes of smaller rank.
+  refine hM.definable_of_rank_recursion (R := fun x S ↦
+    ∀ z ∈ x, ∃ σ, ∃ p ∈ (P.carrier : ZFSet.{u}), z = pair σ p ∧ σ ∈ S) (fun x hx ↦ ?_) ?_
+  · rw [isNameCode_iff]
+    refine forall₂_congr fun z hz ↦ exists_congr fun σ ↦ exists_congr fun p ↦
+      and_congr_right fun _ ↦ and_congr_right fun he ↦ ?_
+    subst he
+    rw [mem_sep, mem_inter, mem_vonNeumann]
+    exact ⟨fun h ↦ ⟨⟨hM.mem_of_pair_mem_left (hM.mem_trans hz hx),
+      (rank_lt_rank_pair_left _ _).trans (rank_lt_of_mem hz)⟩, h⟩, fun h ↦ h.2⟩
+  · have hdef : (Set.univ : Set M).Definable Language.set {v : Fin 2 → M | ∀ z : M,
+        (z : ZFSet.{u}) ∈ (v 0 : ZFSet.{u}) → ∃ σ p : M, (p : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}) ∧
+          (z : ZFSet.{u}) = pair (σ : ZFSet.{u}) p ∧ (σ : ZFSet.{u}) ∈ (v 1 : ZFSet.{u})} :=
+      Set.Definable.ofPred_forall (L := Language.set) <| (definable_mem _ _ _).ofPred_imp <|
+        Set.Definable.ofPred_exists (L := Language.set) <|
+        Set.Definable.ofPred_exists (L := Language.set) <| (P.definable_mem_carrier _).inter <|
+        (hM.definable_eq_pair _ _ _ _).inter (definable_mem _ _ _)
+    convert hdef using 1
+    ext v
+    simp only [Set.mem_ofPred_eq]
+    constructor
+    · intro h z hz
+      obtain ⟨σ, p, hp, he, hσ⟩ := h z hz
+      have hpM := hM.mem_trans hz (v 0).prop
+      rw [he] at hpM
+      exact ⟨⟨σ, hM.mem_of_pair_mem_left hpM⟩, ⟨p, hM.mem_of_pair_mem_right hpM⟩, hp, he, hσ⟩
+    · intro h z hz
+      obtain ⟨σ, p, hp, he, hσ⟩ := h ⟨z, hM.mem_trans hz (v 0).prop⟩ hz
+      exact ⟨σ, p, hp, he, hσ⟩
+
 /-- **The generic code in a transitive model of ZF.** Relative to an element `o` of a transitive
 model `M` of ZF, the code of the canonical name of the generic filter is an element of `M`. -/
 theorem genericCode_mem (ho : o ∈ M) : P.genericCode o ∈ M := by
@@ -519,6 +593,78 @@ theorem exists_mem_groundNames_forall_mem_mk_val_iff {G : Set P.Cond} (hG : G.No
   obtain ⟨o, ho⟩ := hG
   exact ⟨_, decodeName_genericCode_mem_groundNames hM o.mem_carrier,
     fun _ ↦ mem_mk_val_decodeName_genericCode_iff ho⟩
+
+/-- In a transitive model of ZF, for elements `o` and `X` of the model, the condition that
+`w = ⟨checkCode o z, p⟩` for some pair `⟨p, z⟩ ∈ X` is definable over the model. -/
+private theorem definable_exists_eq_pair_checkCode_and_pair_mem (hoM : o ∈ M) {X : ZFSet.{u}}
+    (hX : X ∈ M) : (Set.univ : Set M).Definable Language.set {v : Fin 1 → M |
+      ∃ p z : ZFSet.{u}, (v 0 : ZFSet.{u}) = pair (checkCode o z) p ∧ pair p z ∈ X} := by
+  have hcheck : (Set.univ : Set M).Definable Language.set
+      {w : ((Fin 1 ⊕ Unit) ⊕ Unit) ⊕ Unit → M |
+        (w (Sum.inr ()) : ZFSet.{u}) = checkCode o (w (Sum.inl (Sum.inr ())))} := by
+    simpa using (definable_eq_checkCode hM hoM).preimage_comp
+      ![Sum.inl (Sum.inr ()), Sum.inr ()]
+  have hXdef : (Set.univ : Set M).Definable Language.set
+      {w : ((Fin 1 ⊕ Unit) ⊕ Unit) ⊕ Unit → M |
+        pair (w (Sum.inl (Sum.inl (Sum.inr ()))) : ZFSet.{u}) (w (Sum.inl (Sum.inr ()))) ∈ X} :=
+    Set.Definable.ofPred_const (L := Language.set)
+      (p := fun (w : ((Fin 1 ⊕ Unit) ⊕ Unit) ⊕ Unit → M) (Y : M) ↦
+        pair (w (Sum.inl (Sum.inl (Sum.inr ()))) : ZFSet.{u}) (w (Sum.inl (Sum.inr ()))) ∈
+          (Y : ZFSet.{u}))
+      (hM.definable_pair_mem _ _ _ _) (Set.mem_univ ⟨X, hX⟩)
+  have h : (Set.univ : Set M).Definable Language.set {v : Fin 1 → M | ∃ p z c : M,
+      (c : ZFSet.{u}) = checkCode o z ∧ (v 0 : ZFSet.{u}) = pair (c : ZFSet.{u}) p ∧
+        pair (p : ZFSet.{u}) z ∈ X} :=
+    .ofPred_exists <| .ofPred_exists <| .ofPred_exists <|
+      hcheck.inter ((hM.definable_eq_pair _ _ _ _).inter hXdef)
+  convert h using 1
+  ext v
+  simp only [Set.mem_ofPred_eq]
+  refine ⟨fun ⟨p, z, hv, hpz⟩ ↦ ?_, fun ⟨p, z, _, hc, hv, hpz⟩ ↦ ⟨p, z, hc ▸ hv, hpz⟩⟩
+  have hpzM := hM.mem_trans hpz hX
+  exact ⟨⟨p, hM.mem_of_pair_mem_left hpzM⟩, ⟨z, hM.mem_of_pair_mem_right hpzM⟩,
+    ⟨_, checkCode_mem hM hoM (hM.mem_of_pair_mem_right hpzM)⟩, rfl, hv, hpz⟩
+
+/-- In a transitive model `M` of ZF, the **section** `{z | ⟨p, z⟩ ∈ X for some p ∈ G}` of an
+element `X` of `M` over a set `G` of conditions, such as a filter, is the valuation at `G` of a
+ground name. For nonempty `G` this is the name with a child, the canonical name of `z` built from a
+member of `G`, carrying the condition `p` for each `⟨p, z⟩ ∈ X`; for empty `G` both sides are
+empty. Hence it belongs to the generic extension. -/
+theorem exists_mem_groundNames_forall_mem_mk_val_iff_exists_pair_mem {G : Set P.Cond}
+    {X : ZFSet.{u}} (hX : X ∈ M) :
+    ∃ τ ∈ P.groundNames, ∀ z, z ∈ ZFSet.mk (τ.val G) ↔ ∃ p ∈ G, pair p.val z ∈ X := by
+  obtain rfl | ⟨o, ho⟩ := G.eq_empty_or_nonempty
+  · -- At the empty set of conditions, every name has empty valuation.
+    exact ⟨_, decodeName_mem_groundNames hM.empty_mem isNameCode_empty, fun z ↦ by
+      simp [mem_mk_val_decodeName_iff]⟩
+  have hoM := o.val_mem hM
+  -- The check codes of the second entries of the pairs in `X`.
+  set Ch := range fun z : ⋃₀ ⋃₀ X ↦ checkCode o.val z.val
+  have hChM : Ch ∈ M :=
+    hM.range_mem_of_definable (definable_eq_checkCode hM hoM) (hM.sUnion_mem (hM.sUnion_mem hX))
+      fun z hz ↦ checkCode_mem hM hoM (hM.mem_trans hz (hM.sUnion_mem (hM.sUnion_mem hX)))
+  have hsnd {p z : ZFSet.{u}} (h : pair p z ∈ X) : checkCode o.val z ∈ Ch :=
+    mem_range.2 ⟨⟨z, mem_sUnion_of_mem (mem_pair.2 (.inr rfl))
+      (mem_sUnion_of_mem (pair_mem_pair p z) h)⟩, rfl⟩
+  -- The code of the name: the pairs `⟨checkCode o z, p⟩` for `⟨p, z⟩ ∈ X`.
+  set y := (ZFSet.prod Ch P.carrier).sep fun w ↦ ∃ p z, w = pair (checkCode o.val z) p ∧
+    pair p z ∈ X
+  have hyM : y ∈ M := hM.sep_mem_of_definable
+    (definable_exists_eq_pair_checkCode_and_pair_mem hM hoM hX) (hM.prod_mem hChM P.carrier.prop)
+  have hy : P.IsNameCode y := isNameCode_iff.2 fun w hw ↦ by
+    obtain ⟨hw, p, z, rfl, -⟩ := mem_sep.1 hw
+    exact ⟨_, p, (pair_mem_prod.1 hw).2, rfl, isNameCode_checkCode o.mem_carrier z⟩
+  refine ⟨_, decodeName_mem_groundNames hyM hy, fun z ↦ ?_⟩
+  rw [mem_mk_val_decodeName_iff]
+  constructor
+  · rintro ⟨σ, q, hq, hσ, rfl⟩
+    obtain ⟨-, p, z, he, hpz⟩ := mem_sep.1 hσ
+    obtain ⟨rfl, rfl⟩ := pair_inj.1 he
+    exact ⟨q, hq, by rwa [mk_val_decodeName_checkCode ho]⟩
+  · rintro ⟨p, hp, hpz⟩
+    exact ⟨checkCode o.val z, p, hp,
+      mem_sep.2 ⟨pair_mem_prod.2 ⟨hsnd hpz, p.mem_carrier⟩, p.val, z, rfl, hpz⟩,
+      (mk_val_decodeName_checkCode ho z).symm⟩
 
 /-- **The extension has the same ordinals as the ground.** Over a transitive model `M` of ZF, at a
 nonempty set `G` of conditions, such as a filter, a von Neumann ordinal is the valuation of a

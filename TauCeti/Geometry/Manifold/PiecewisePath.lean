@@ -38,11 +38,19 @@ bundled paths carrying irrelevant partition data.
 * `TauCeti.Manifold.IsPiecewiseContMDiffOn.trans`: glue adjacent piecewise restrictions.
 * `TauCeti.Manifold.IsPiecewiseContMDiffOn.congr`: piecewise `C^n` regularity on `[a, b]` only
   depends on the values of the path on `[a, b]`.
+* `TauCeti.Manifold.IsPiecewiseContMDiffOn.exists_contMDiffOn_Icc_right` and
+  `TauCeti.Manifold.IsPiecewiseContMDiffOn.exists_contMDiffOn_Icc_left`: the pieces on either side
+  of a parameter, so that for `n ≠ 0` the path has one-sided derivatives
+  (`TauCeti.Manifold.IsPiecewiseContMDiffOn.mdifferentiableWithinAt_Ici` and
+  `TauCeti.Manifold.IsPiecewiseContMDiffOn.mdifferentiableWithinAt_Iic`).
+* `TauCeti.Manifold.IsPiecewiseContMDiffOn.if_le` and
+  `TauCeti.Manifold.IsPiecewiseContMDiffOn.comp_neg`: concatenation of two paths and reversal.
 * `TauCeti.Manifold.eventually_isPiecewiseContMDiffOn_of_two_pieces`: the nearby curves of a
   family of curves broken at one parameter, whose two pieces are jointly `C^k` along the central
   curve for a natural number `k`, are piecewise `C^k`.
 * `TauCeti.Manifold.IsPiecewiseContMDiffOn.prodMk`: pair curves with possibly different
   witnessing partitions, obtaining a common smooth partition for both.
+* `ContMDiff.comp_isPiecewiseContMDiffOn`: the image of a piecewise `C^n` path under a `C^n` map.
 
 This is a metric-independent finite-partition regularity API for curves in a manifold: it only
 involves the differentiable structure, so that Riemannian length and distance comparisons can be
@@ -201,6 +209,81 @@ theorem IsPiecewiseContMDiffOn.congr {δ : ℝ → M} (h : IsPiecewiseContMDiffO
     (fun _ _ _ huv hvw ih₁ ih₂ he ↦ (ih₁ (he.mono (Icc_subset_Icc le_rfl hvw.le))).trans
       (ih₂ (he.mono (Icc_subset_Icc huv.le le_rfl)))) he
 
+section OneSidedAndConcatenation
+
+variable {δ : ℝ → M} {c t : ℝ}
+
+/-! ### One-sided regularity -/
+
+/-- A piecewise `C^n` curve on `[a, b]` is `C^n` on a closed interval to the right of each
+parameter `t < b`. -/
+theorem IsPiecewiseContMDiffOn.exists_contMDiffOn_Icc_right
+    (h : IsPiecewiseContMDiffOn I n γ a b) (ht : t ∈ Ico a b) :
+    ∃ u, t < u ∧ u ≤ b ∧ ContMDiffOn 𝓘(ℝ, ℝ) I n γ (Icc t u) :=
+  h.induction_on (P := fun x y ↦ t ∈ Ico x y →
+      ∃ u, t < u ∧ u ≤ y ∧ ContMDiffOn 𝓘(ℝ, ℝ) I n γ (Icc t u))
+    (fun _ y _ hγ ht ↦ ⟨y, ht.2, le_rfl, hγ.mono (Icc_subset_Icc_left ht.1)⟩)
+    (fun _ y _ _ hyz ih₁ ih₂ ht ↦ by
+      rcases lt_or_ge t y with hty | hyt
+      · obtain ⟨u, htu, huy, hu⟩ := ih₁ ⟨ht.1, hty⟩
+        exact ⟨u, htu, huy.trans hyz.le, hu⟩
+      · exact ih₂ ⟨hyt, ht.2⟩) ht
+
+/-- A piecewise `C^n` curve on `[a, b]` is `C^n` on a closed interval to the left of each
+parameter `a < t`. -/
+theorem IsPiecewiseContMDiffOn.exists_contMDiffOn_Icc_left
+    (h : IsPiecewiseContMDiffOn I n γ a b) (ht : t ∈ Ioc a b) :
+    ∃ u, u < t ∧ a ≤ u ∧ ContMDiffOn 𝓘(ℝ, ℝ) I n γ (Icc u t) :=
+  h.induction_on (P := fun x y ↦ t ∈ Ioc x y →
+      ∃ u, u < t ∧ x ≤ u ∧ ContMDiffOn 𝓘(ℝ, ℝ) I n γ (Icc u t))
+    (fun x _ _ hγ ht ↦ ⟨x, ht.1, le_rfl, hγ.mono (Icc_subset_Icc_right ht.2)⟩)
+    (fun _ y _ hxy _ ih₁ ih₂ ht ↦ by
+      rcases le_or_gt t y with hty | hyt
+      · exact ih₁ ⟨ht.1, hty⟩
+      · obtain ⟨u, hut, hyu, hu⟩ := ih₂ ⟨hyt, ht.2⟩
+        exact ⟨u, hut, hxy.le.trans hyu, hu⟩) ht
+
+/-- A piecewise `C^n` curve on `[a, b]`, `n ≠ 0`, is differentiable from the right at each
+parameter `t < b`. -/
+theorem IsPiecewiseContMDiffOn.mdifferentiableWithinAt_Ici
+    (h : IsPiecewiseContMDiffOn I n γ a b) (hn : n ≠ 0) (ht : t ∈ Ico a b) :
+    MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ (Ici t) t := by
+  obtain ⟨u, htu, -, hu⟩ := h.exists_contMDiffOn_Icc_right ht
+  exact ((hu t (left_mem_Icc.2 htu.le)).mdifferentiableWithinAt hn).mono_of_mem_nhdsWithin
+    (Icc_mem_nhdsGE htu)
+
+/-- A piecewise `C^n` curve on `[a, b]`, `n ≠ 0`, is differentiable from the left at each
+parameter `a < t`. -/
+theorem IsPiecewiseContMDiffOn.mdifferentiableWithinAt_Iic
+    (h : IsPiecewiseContMDiffOn I n γ a b) (hn : n ≠ 0) (ht : t ∈ Ioc a b) :
+    MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ (Iic t) t := by
+  obtain ⟨u, hut, -, hu⟩ := h.exists_contMDiffOn_Icc_left ht
+  exact ((hu t (right_mem_Icc.2 hut.le)).mdifferentiableWithinAt hn).mono_of_mem_nhdsWithin
+    (Icc_mem_nhdsLE hut)
+
+/-! ### Concatenation and reversal -/
+
+/-- **Concatenation of piecewise `C^n` curves.** If `γ` is piecewise `C^n` on `[a, b]`, `δ` is
+piecewise `C^n` on `[b, c]` and `γ b = δ b`, then the curve that follows `γ` up to the parameter
+`b` and `δ` afterwards is piecewise `C^n` on `[a, c]`. -/
+theorem IsPiecewiseContMDiffOn.if_le (hγ : IsPiecewiseContMDiffOn I n γ a b)
+    (hδ : IsPiecewiseContMDiffOn I n δ b c) (hb : γ b = δ b) :
+    IsPiecewiseContMDiffOn I n (fun t ↦ if t ≤ b then γ t else δ t) a c :=
+  (hγ.congr fun _ ht ↦ ite_eq_left ht.2).trans <| hδ.congr fun t ht ↦ by
+    rcases ht.1.eq_or_lt with rfl | hbt
+    · simpa using hb
+    · exact ite_eq_right hbt.not_ge
+
+/-- **Reversal of a piecewise `C^n` curve.** -/
+theorem IsPiecewiseContMDiffOn.comp_neg (h : IsPiecewiseContMDiffOn I n γ a b) :
+    IsPiecewiseContMDiffOn I n (fun t ↦ γ (-t)) (-b) (-a) :=
+  h.induction_on (P := fun x y ↦ IsPiecewiseContMDiffOn I n (fun t ↦ γ (-t)) (-y) (-x))
+    (fun _ _ hxy hγ ↦ .of_contMDiffOn (neg_lt_neg hxy) <|
+      hγ.comp contDiff_neg.contMDiff.contMDiffOn fun _ ht ↦ ⟨le_neg.1 ht.2, neg_le.1 ht.1⟩)
+    (fun _ _ _ _ _ ih₁ ih₂ ↦ ih₂.trans ih₁)
+
+end OneSidedAndConcatenation
+
 /-- Let `G₁` and `G₂` be two-parameter families of curves which are jointly `C^k`, for a natural
 number `k`, along their central curves on `[a, c]` and on `[c, b]` respectively, where
 `a < c < b`. If for parameters `q` near `0` the curve `F q` agrees with `G₁ q` on `[a, c]` and
@@ -254,5 +337,11 @@ theorem IsPiecewiseContMDiffOn.prodMk (hγ : IsPiecewiseContMDiffOn I n γ a b)
     (fun _ _ _ hγ hη ↦ hη.prodMk_of_contMDiffOn hγ)
     (fun _ _ _ huv hvw ih₁ ih₂ hη ↦ (ih₁ (hη.mono le_rfl huv hvw.le)).trans
       (ih₂ (hη.mono huv.le hvw le_rfl))) hη
+
+/-- The image of a piecewise `C^n` curve under a `C^n` map is piecewise `C^n`. -/
+theorem _root_.ContMDiff.comp_isPiecewiseContMDiffOn {f : M → N} (hf : ContMDiff I J n f)
+    (h : IsPiecewiseContMDiffOn I n γ a b) : IsPiecewiseContMDiffOn J n (f ∘ γ) a b :=
+  h.induction_on (fun _ _ huv hγ ↦ .of_contMDiffOn huv (hf.comp_contMDiffOn hγ))
+    fun _ _ _ _ _ ih₁ ih₂ ↦ ih₁.trans ih₂
 
 end TauCeti.Manifold

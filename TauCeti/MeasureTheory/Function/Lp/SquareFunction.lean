@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.MeanInequalities
-import TauCeti.MeasureTheory.Function.Lp.Duality
+import TauCeti.MeasureTheory.Function.Lp.Duality.L2
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!

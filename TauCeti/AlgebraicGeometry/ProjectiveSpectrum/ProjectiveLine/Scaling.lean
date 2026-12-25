@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Points
 public import Mathlib.Algebra.Polynomial.Laurent
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.CoordinateMap
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Coordinate.Map
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.GlobalCoordinates
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
@@ -269,6 +269,11 @@ lemma polynomialPoint_scaling (f : LaurentPolynomial R →+* A) (a : A) :
 /-- The parameter section `t = 1`. -/
 noncomputable def scalingUnit : Spec (.of R) ⟶ scalingBase R :=
   Spec.map (CommRingCat.ofHom (LaurentPolynomial.eval₂ (RingHom.id R) 1))
+
+/-- The parameter section `t = 1` is the spectrum of evaluation at one. -/
+lemma scalingUnit_def :
+    scalingUnit R = Spec.map (CommRingCat.ofHom (LaurentPolynomial.eval₂ (RingHom.id R) 1)) := by
+  rw [scalingUnit]
 
 /-- Evaluation at one is a section of the parameter projection. -/
 @[reassoc (attr := simp)]

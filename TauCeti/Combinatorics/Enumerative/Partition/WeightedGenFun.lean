@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.QCalculus.FormalProduct
 
 import Mathlib.Combinatorics.Enumerative.Partition.GenFun
 import TauCeti.Data.Finsupp.Multiset
-import TauCeti.RingTheory.PowerSeries.Jet
+import TauCeti.RingTheory.PowerSeries.Jet.Basic
 
 /-!
 # Part-count weighted partition series
@@ -127,7 +127,7 @@ theorem distinctPartGenFun_eq_formalQPochhammerTail {R : Type*} [CommRing R] (a 
       simp [w, hj])]
     simp [w, PowerSeries.smul_eq_C_mul, sub_eq_add_neg]
   rw [hgen]
-  have hh := hasProd_genFun w
+  have hh := hasProd_genFun' w
   rw [funext hfactor] at hh
   exact hh.unique (hasProd_formalQPochhammerTail (-a))
 

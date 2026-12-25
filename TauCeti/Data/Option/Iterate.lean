@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Monoid.Unbundled.WithTop
+public import Mathlib.Algebra.Order.Ring.Int
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Data.Option.Basic
 
@@ -14,7 +16,16 @@ public import Mathlib.Data.Option.Basic
 Iterating a map `α → Option α` returns `none` as soon as one application is undefined.
 The bind composition law and the two successor equations support both recursive proofs
 and concatenation of partial trajectories. This supplies the common iteration used by
-crystal strings and path root operators.
+crystal strings and path root operators. A function lowered by one along each step measures the
+lengths of the trajectories exactly when it is nonnegative and vanishes exactly where the map is
+undefined (`Option.isSome_iterate_iff_forall`). Partial maps that are inverse to each other have
+iterates that are inverse to each other (`Option.iterate_eq_some_iff_iterate_eq_some`), and the
+iterates of a map that is defined everywhere are defined everywhere (`Option.isSome_iterate`).
+
+A property that holds at the start and passes along each step holds at the end of a trajectory
+(`Option.iterate_induction`). So a function that grows by `d` along each step grows by `n • d` along
+`n` steps (`Option.eq_add_nsmul_of_iterate_eq_some`), and a function that no step lowers is not
+lowered along a trajectory (`Option.le_of_iterate_eq_some`).
 -/
 
 public section
@@ -53,5 +64,89 @@ theorem iterate_succ' (f : α → Option α) (n : ℕ) (x : α) :
     iterate f (n + 1) x = (iterate f n x).bind f := by
   have hfun : iterate f 1 = f := funext (iterate_one f)
   simpa only [hfun] using iterate_add f n 1 x
+
+/-- **Induction along a trajectory.** If `p 0` holds at `x`, and `p n y` implies `p (n + 1) z`
+whenever `f` sends `y` to `z`, then `p n` holds at the value of the `n`-th iterate at `x`. -/
+theorem iterate_induction {f : α → Option α} {x : α} {p : ℕ → α → Prop} (h0 : p 0 x)
+    (hs : ∀ n y z, f y = some z → p n y → p (n + 1) z) {n : ℕ} {y : α}
+    (h : iterate f n x = some y) : p n y := by
+  induction n generalizing y with
+  | zero =>
+    rw [iterate_zero, Option.some_inj] at h
+    exact h ▸ h0
+  | succ n ih =>
+    rw [iterate_succ', Option.bind_eq_some_iff] at h
+    obtain ⟨z, hz, hzy⟩ := h
+    exact hs n z y hzy (ih hz)
+
+/-- If the partial maps `g` and `g'` are inverse to each other, then so are their iterates. -/
+theorem iterate_eq_some_iff_iterate_eq_some {g g' : α → Option α}
+    (h : ∀ x y, g x = some y ↔ g' y = some x) {n : ℕ} {x y : α} :
+    iterate g n x = some y ↔ iterate g' n y = some x := by
+  induction n generalizing x with
+  | zero => simp [eq_comm]
+  | succ n ih =>
+    rw [iterate_succ, iterate_succ', Option.bind_eq_some_iff, Option.bind_eq_some_iff]
+    exact exists_congr fun z => by rw [ih, h, and_comm]
+
+/-- If a function `s` grows by `d` along each step of a partial map `g`, then it grows by `n • d`
+along `n` steps. -/
+theorem eq_add_nsmul_of_iterate_eq_some {A : Type*} [AddMonoid A] {g : α → Option α} {s : α → A}
+    {d : A} (hs : ∀ x y, g x = some y → s y = s x + d) {n : ℕ} {x y : α}
+    (h : iterate g n x = some y) : s y = s x + n • d :=
+  iterate_induction (p := fun n y => s y = s x + n • d) (by rw [zero_nsmul, add_zero])
+    (fun n y z hyz hy => by rw [hs y z hyz, hy, succ_nsmul, add_assoc]) h
+
+/-- If no step of a partial map `g` lowers a function `s`, then its iterates do not lower `s`. -/
+theorem le_of_iterate_eq_some {β : Type*} [Preorder β] {g : α → Option α} {s : α → β}
+    (hs : ∀ x y, g x = some y → s x ≤ s y) {n : ℕ} {x y : α} (h : iterate g n x = some y) :
+    s x ≤ s y :=
+  iterate_induction (p := fun _ y => s x ≤ s y) le_rfl (fun _ y z hyz hy => hy.trans (hs y z hyz)) h
+
+/-- The iterates of a map that is defined everywhere are defined everywhere. -/
+theorem isSome_iterate {g : α → Option α} (h : ∀ x, (g x).isSome) (n : ℕ) (x : α) :
+    (iterate g n x).isSome := by
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    obtain ⟨y, hy⟩ := Option.isSome_iff_exists.1 (h x)
+    rw [iterate_succ, hy, Option.bind_some]
+    exact ih y
+
+/-- For a partial self-map `g` lowering a function `s` by one along each step, `s` measures the
+length of the `g`-trajectories (`iterate g n x` is defined exactly when `n ≤ s x`) exactly when it
+is nonnegative and vanishes exactly where `g` is undefined. -/
+theorem isSome_iterate_iff_forall {g : α → Option α} {s : α → WithBot ℤ}
+    (hs : ∀ {x y}, g x = some y → s y + 1 = s x) :
+    (∀ n x, (iterate g n x).isSome ↔ (n : WithBot ℤ) ≤ s x) ↔
+      ∀ x, 0 ≤ s x ∧ (g x = none ↔ s x = 0) := by
+  constructor
+  · intro h x
+    have h0 : 0 ≤ s x := by simpa using h 0 x
+    have h1 := h 1 x
+    rw [iterate_one, Nat.cast_one] at h1
+    refine ⟨h0, ?_⟩
+    rw [← Option.not_isSome_iff_eq_none, h1]
+    generalize s x = a at h0 ⊢
+    induction a using WithBot.recBotCoe <;> simp_all
+    omega
+  · intro h n
+    induction n with
+    | zero => simpa using fun x => (h x).1
+    | succ n ih =>
+      intro x
+      rw [iterate_succ]
+      cases hg : g x with
+      | none =>
+        have h0 := (h x).2.1 hg
+        simp only [Option.bind_none, Option.isSome_none, Bool.false_eq_true, false_iff, not_le, h0]
+        exact WithBot.coe_lt_coe.2 (by omega)
+      | some y =>
+        rw [Option.bind_some, ih, ← hs hg]
+        obtain ⟨a, ha⟩ :=
+          WithBot.ne_bot_iff_exists.1 (ne_bot_of_le_ne_bot WithBot.zero_ne_bot (h y).1)
+        rw [← ha]
+        norm_cast
+        omega
 
 end Option

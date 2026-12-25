@@ -102,6 +102,12 @@ theorem mem_weightSpace_iff {μ : Module.Dual K H} {m : M} :
     m ∈ weightSpace R M μ ↔ ∀ x : H, ⁅cartanElement R x, m⁆ = μ x • m := by
   simp [weightSpace]
 
+/-- A weight vector of weight `μ` is an eigenvector of each Cartan element `x` with eigenvalue
+`μ x`. -/
+theorem weightSpace_le_eigenspace (μ : Module.Dual K H) (x : H) :
+    weightSpace R M μ ≤ (toEnd K (PresentedLieAlgebra R) M (cartanElement R x)).eigenspace (μ x) :=
+  iInf_le _ x
+
 variable (R M) in
 /-- Weight spaces of distinct weights are supremum-independent. -/
 theorem iSupIndep_weightSpace : iSupIndep (weightSpace R M) :=
@@ -254,6 +260,77 @@ theorem _root_.LieSubmodule.coe_mem_kacMoodyWeightSpace_iff
     (P : LieSubmodule K (PresentedLieAlgebra R) M) {μ : Module.Dual K H} {m : P} :
     (m : M) ∈ weightSpace R M μ ↔ m ∈ weightSpace R P μ :=
   P.incl.apply_mem_kacMoodyWeightSpace_iff Subtype.val_injective
+
+/-- An injective module homomorphism maps each weight space onto the trace of the ambient
+weight space in its range. -/
+theorem _root_.LieModuleHom.map_kacMoodyWeightSpace_of_injective {N : Type*}
+    [AddCommGroup N] [Module K N] [LieRingModule (PresentedLieAlgebra R) N]
+    [LieModule K (PresentedLieAlgebra R) N] (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N)
+    (hf : Function.Injective f) (μ : Module.Dual K H) :
+    (weightSpace R M μ).map (f : M →ₗ[K] N) =
+      f.range.toSubmodule ⊓ weightSpace R N μ := by
+  ext n
+  simp only [Submodule.mem_map, Submodule.mem_inf, LieModuleHom.coe_toLinearMap]
+  constructor
+  · rintro ⟨m, hm, rfl⟩
+    exact ⟨⟨m, rfl⟩, f.apply_mem_kacMoodyWeightSpace hm⟩
+  · rintro ⟨⟨m, rfl⟩, hm⟩
+    exact ⟨m, (f.apply_mem_kacMoodyWeightSpace_iff hf).1 hm, rfl⟩
+
+/-- Weight spanning pulls back along injective module homomorphisms. -/
+theorem _root_.LieModuleHom.iSup_kacMoodyWeightSpace_eq_top_of_injective {N : Type*}
+    [AddCommGroup N] [Module K N] [LieRingModule (PresentedLieAlgebra R) N]
+    [LieModule K (PresentedLieAlgebra R) N] (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N)
+    (hf : Function.Injective f) (hN : (⨆ μ, weightSpace R N μ) = ⊤) :
+    (⨆ μ, weightSpace R M μ) = ⊤ := by
+  apply Submodule.map_injective_of_injective hf
+  rw [Submodule.map_iSup]
+  simp_rw [f.map_kacMoodyWeightSpace_of_injective hf]
+  rw [← f.range.inf_iSup_kacMoodyWeightSpace, hN, inf_top_eq,
+    Submodule.map_top, LieModuleHom.toSubmodule_range]
+
+/-- A surjective image of a weight module is a weight module. -/
+theorem _root_.LieModuleHom.iSup_kacMoodyWeightSpace_eq_top_of_surjective {N : Type*}
+    [AddCommGroup N] [Module K N] [LieRingModule (PresentedLieAlgebra R) N]
+    [LieModule K (PresentedLieAlgebra R) N] (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N)
+    (hf : Function.Surjective f) (hM : (⨆ μ, weightSpace R M μ) = ⊤) :
+    (⨆ μ, weightSpace R N μ) = ⊤ := by
+  have hmap : (⨆ μ, (weightSpace R M μ).map (f : M →ₗ[K] N)) = ⊤ := by
+    rw [← Submodule.map_iSup, hM, Submodule.map_top, LinearMap.range_eq_top.mpr hf]
+  rw [eq_top_iff, ← hmap]
+  exact iSup_mono fun μ => Submodule.map_le_iff_le_comap.mpr
+    fun _ hm => f.apply_mem_kacMoodyWeightSpace hm
+
+/-- A surjective homomorphism out of a weight module maps every weight space onto the
+corresponding weight space. No finite-dimensionality is required. -/
+theorem _root_.LieModuleHom.map_kacMoodyWeightSpace_of_surjective {N : Type*}
+    [AddCommGroup N] [Module K N] [LieRingModule (PresentedLieAlgebra R) N]
+    [LieModule K (PresentedLieAlgebra R) N] (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N)
+    (hf : Function.Surjective f) (hM : (⨆ μ, weightSpace R M μ) = ⊤)
+    (μ : Module.Dual K H) :
+    (weightSpace R M μ).map (f : M →ₗ[K] N) = weightSpace R N μ := by
+  have hle (ν : Module.Dual K H) :
+      (weightSpace R M ν).map (f : M →ₗ[K] N) ≤ weightSpace R N ν :=
+    Submodule.map_le_iff_le_comap.mpr fun _ hm => f.apply_mem_kacMoodyWeightSpace hm
+  have hmap : (⨆ ν, (weightSpace R M ν).map (f : M →ₗ[K] N)) = ⊤ := by
+    rw [← Submodule.map_iSup, hM, Submodule.map_top, LinearMap.range_eq_top.mpr hf]
+  exact congr_fun (((iSupIndep_weightSpace R N).le_iff_eq_of_iSup_eq_top hmap).1 hle) μ
+
+/-- Mapping a submodule's weight space into the ambient module gives its intersection with
+the ambient weight space. -/
+theorem _root_.LieSubmodule.map_kacMoodyWeightSpace
+    (N : LieSubmodule K (PresentedLieAlgebra R) M) (μ : Module.Dual K H) :
+    (weightSpace R N μ).map N.toSubmodule.subtype =
+      N.toSubmodule ⊓ weightSpace R M μ := by
+  simpa only [LieSubmodule.incl_coe, LieSubmodule.range_incl] using
+    N.incl.map_kacMoodyWeightSpace_of_injective N.injective_incl μ
+
+/-- A Lie submodule of a module spanned by its weight spaces is spanned by its weight spaces. -/
+theorem _root_.LieSubmodule.iSup_kacMoodyWeightSpace_eq_top
+    (N : LieSubmodule K (PresentedLieAlgebra R) M)
+    (hM : (⨆ μ, weightSpace R M μ) = ⊤) :
+    (⨆ μ, weightSpace R N μ) = ⊤ :=
+  N.incl.iSup_kacMoodyWeightSpace_eq_top_of_injective N.injective_incl hM
 
 /-! ## Lowering words -/
 
@@ -418,6 +495,17 @@ theorem weightSpace_self_eq_span_singleton [CharZero K] : weightSpace R M lam = 
     ext w
     simpa using R.root_linearIndependent.sum_map_eq_sum_map_iff (l₁ := w) (l₂ := [])
   rw [hS, Set.image_singleton, negativeWord_nil]
+
+/-- **No weight lies a simple root above the highest weight.** Over a field of characteristic
+zero, `lam + αᵢ` is not a weight of a module generated by a highest-weight vector of weight
+`lam`. -/
+theorem weightSpace_add_root_eq_bot [CharZero K] (i : I) :
+    weightSpace R M (lam + R.root i) = ⊥ := by
+  by_contra h
+  have h₁ := rootLE_of_weightSpace_ne_bot hv hpos hgen h
+  have h₂ : R.RootLE lam (lam + R.root i) := by
+    simpa using R.rootLE_sub_root (lam + R.root i) i
+  exact R.root_linearIndependent.ne_zero i (by simpa using h₁.antisymm h₂)
 
 /-- **Weight spaces of a highest-weight module are finite-dimensional** over a field of
 characteristic zero, since only finitely many words have simple roots summing to a given element. -/

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.QuasilinearSection
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation.CompactSupport
@@ -78,7 +79,11 @@ Sard–Smale theorems are applied for Floer solutions on surfaces with cylindric
   (`TauCeti.SymplecticForm.continuous_inv_sqrt_smul_fderiv_hamiltonianVectorField`), hence bounded
   and uniformly equicontinuous in the target. So the variation keeps the controls on the
   coefficients under which the section is `C¹`
-  (`TauCeti.SymplecticForm.contDiff_floerConformalSection_add`).
+  (`TauCeti.SymplecticForm.contDiff_floerConformalSection_add`). For a jointly `C³` variation the
+  second target derivative `-ρ^(-1/2) d²X_{δK}` is continuous with compact support as well, so
+  the variation keeps the controls under which the section is `C²`
+  (`TauCeti.SymplecticForm.contDiff_two_floerConformalSection_add`; on the cylinder,
+  `TauCeti.SymplecticForm.contDiff_two_floerSection_add`).
 * **The derivative is the linearized operator.** The `W^{1,p}` realization of the linearized Floer
   operator `D_u ξ = ∂s ξ + J(u) ∂t ξ + C ξ` acts on orthonormal jets through the same coefficient
   field `(a, b, c) ↦ b + J(u) c + ρ^(-1/2) C a` as the `W^{1,2}` realization on the jets
@@ -183,6 +188,55 @@ theorem continuousOn_floerConformalZerothOrder (ω : SymplecticForm V) {U : Set 
   exact ((continuousOn_inv_sqrt_fst hρc hρ).smul hG).congr fun q _ ↦
     ω.floerConformalZerothOrder_def ρ J Ks Kt q.1 q.2
 
+/-- **The derivatives of the data in the target point are continuous on an open set.** For a
+weight `ρ` continuous and positive on an open set `U`, structures `J` of class `C¹` and Hamiltonians
+`K_s`, `K_t` of class `C²` on `U × V`, the derivatives `J'` of `J` and `G'` of the zeroth-order term
+`ρ^(-1/2) G` in the orthonormal frame, in the target point, are continuous jointly in the domain
+and the target point on `U × V`: `J'` is the derivative of the `y`-slices of the `C¹` map `J`, and
+`G'` is `ρ^(-1/2)` times that of the `C¹` unweighted term `G`. -/
+theorem continuousOn_fderiv_structure_and_floerConformalZerothOrder (ω : SymplecticForm V)
+    {U : Set (ℝ × ℝ)} (hU : IsOpen U) {ρ : ℝ × ℝ → ℝ} (hρc : ContinuousOn ρ U)
+    (hρ : ∀ z ∈ U, 0 < ρ z) {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
+    (hJ1 : ContDiffOn ℝ 1 (uncurry J) (U ×ˢ Set.univ))
+    (hKs : ContDiffOn ℝ 2 (uncurry Ks) (U ×ˢ Set.univ))
+    (hKt : ContDiffOn ℝ 2 (uncurry Kt) (U ×ˢ Set.univ)) {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
+    {G' : ℝ × ℝ → V → V →L[ℝ] V} (hJ : ∀ z ∈ U, ∀ y, HasFDerivAt (J z) (J' z y) y)
+    (hG : ∀ z ∈ U, ∀ y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y) :
+    ContinuousOn (uncurry J') (U ×ˢ Set.univ) ∧ ContinuousOn (uncurry G') (U ×ˢ Set.univ) := by
+  have hW : IsOpen (U ×ˢ (Set.univ : Set V)) := hU.prod isOpen_univ
+  have hG1 := ω.contDiffOn_uncurry_floerZerothOrder hU hJ1 hKs hKt
+  -- `ContDiffOn.fderiv_right` asks for smoothness of order `n + 1`; restate `C¹` with `n = 0`.
+  have hJ1' : ContDiffOn ℝ (0 + 1) (uncurry J) (U ×ˢ Set.univ) := by rwa [zero_add]
+  have hG1' : ContDiffOn ℝ (0 + 1) (uncurry (ω.floerZerothOrder J Ks Kt)) (U ×ˢ Set.univ) := by
+    rwa [zero_add]
+  refine ⟨((hJ1'.fderiv_right isOpen_univ).continuousOn).congr
+    fun q hq ↦ (hJ q.1 hq.1 q.2).fderiv.symm, ?_⟩
+  refine ((continuousOn_inv_sqrt_fst hρc hρ).smul
+    (hG1'.fderiv_right isOpen_univ).continuousOn).congr fun q hq ↦ ?_
+  -- The `y`-slice of the `C¹` unweighted term `G` through `q` is differentiable.
+  have h := ((hG1.differentiableOn one_ne_zero q hq).differentiableAt
+    (hW.mem_nhds hq)).comp q.2 (differentiableAt_const q.1 |>.prodMk differentiableAt_id)
+  exact (hG q.1 hq.1 q.2).unique (ω.hasFDerivAt_floerConformalZerothOrder ρ h.hasFDerivAt)
+
+/-- **The derivatives of the data in the target point are continuous.** For a continuous positive
+weight `ρ`, structures `J` of class `C¹` and Hamiltonians `K_s`, `K_t` of class `C²`, the
+derivatives `J'` of `J` and `G'` of the zeroth-order term `ρ^(-1/2) G` in the orthonormal frame,
+in the target point, are continuous jointly in the domain and the target point: `J'` is the
+derivative of the `y`-slices of the `C¹` map `J`, and `G'` is `ρ^(-1/2)` times that of the `C¹`
+unweighted term `G`. -/
+theorem continuous_fderiv_structure_and_floerConformalZerothOrder (ω : SymplecticForm V)
+    {ρ : ℝ × ℝ → ℝ} (hρc : Continuous ρ) (hρ : ∀ z, 0 < ρ z) {J : ℝ × ℝ → V → V →L[ℝ] V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} (hJ1 : ContDiff ℝ 1 (uncurry J)) (hKs : ContDiff ℝ 2 (uncurry Ks))
+    (hKt : ContDiff ℝ 2 (uncurry Kt)) {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
+    {G' : ℝ × ℝ → V → V →L[ℝ] V} (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y)
+    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y) :
+    Continuous (uncurry J') ∧ Continuous (uncurry G') := by
+  have h := ω.continuousOn_fderiv_structure_and_floerConformalZerothOrder isOpen_univ
+    hρc.continuousOn (fun z _ ↦ hρ z) hJ1.contDiffOn hKs.contDiffOn hKt.contDiffOn
+    (fun z _ ↦ hJ z) (fun z _ ↦ hG z)
+  rw [Set.univ_prod_univ] at h
+  exact ⟨continuousOn_univ.1 h.1, continuousOn_univ.1 h.2⟩
+
 /-- Adding a variation `δK` to `K_s` changes the zeroth-order term `ρ^(-1/2) G` of the Floer
 operator in the orthonormal frame by `-ρ^(-1/2) X_{δK}`. -/
 theorem floerConformalZerothOrder_add_apply (ω : SymplecticForm V) (ρ : ℝ × ℝ → ℝ)
@@ -254,6 +308,42 @@ theorem hasFDerivAt_floerConformalZerothOrder_add {G' : V → V →L[ℝ] V} {z 
   rw [heq]
   exact (hG y).sub ((hX y).hasFDerivAt.const_smul _)
 
+omit [NormedSpace ℝ V] [FiniteDimensional ℝ V] in
+/-- A continuous family `F` on `(ℝ × ℝ) × V` whose support lies over `U`, multiplied by
+`ρ(z)^(-1/2)` for a conformal weight `ρ` on `U`, is continuous on all of `(ℝ × ℝ) × V`: it is
+continuous over `U`, where `ρ` is positive, and vanishes off the support of `F`. -/
+private theorem continuous_inv_sqrt_smul_of_tsupport_subset {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (hρ : IsWeight U ρ) {F : (ℝ × ℝ) × V → E} (hF : Continuous F)
+    (hFU : tsupport F ⊆ U ×ˢ Set.univ) :
+    Continuous fun q : (ℝ × ℝ) × V ↦ (√(ρ q.1))⁻¹ • F q :=
+  ContinuousOn.continuous_of_tsupport_subset
+    ((continuousOn_inv_sqrt_fst hρ.continuousOn hρ.pos).smul hF.continuousOn)
+    (hρ.isOpen.prod isOpen_univ) ((tsupport_smul_subset_right _ _).trans hFU)
+
+omit [NormedSpace ℝ V] [FiniteDimensional ℝ V] in
+/-- A continuous family `F` on `(ℝ × ℝ) × V` with compact support lying over `U`, multiplied by
+`ρ(z)^(-1/2)` for a conformal weight `ρ` on `U`, is bounded uniformly in `(z, y)`. -/
+private theorem exists_bound_inv_sqrt_smul_of_hasCompactSupport {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (hρ : IsWeight U ρ) {F : (ℝ × ℝ) × V → E}
+    (hF : Continuous F) (hFc : HasCompactSupport F) (hFU : tsupport F ⊆ U ×ˢ Set.univ) :
+    ∃ M : ℝ≥0, ∀ z y, ‖(√(ρ z))⁻¹ • F (z, y)‖ ≤ M := by
+  obtain ⟨M, hM⟩ := Continuous.bounded_above_of_compact_support
+    (continuous_inv_sqrt_smul_of_tsupport_subset hρ hF hFU)
+    (hFc.smul_left (f := fun q : (ℝ × ℝ) × V ↦ (√(ρ q.1))⁻¹))
+  exact ⟨M.toNNReal, fun z y ↦ (hM (z, y)).trans (Real.le_coe_toNNReal M)⟩
+
+omit [NormedSpace ℝ V] [FiniteDimensional ℝ V] in
+/-- A continuous family `F` on `(ℝ × ℝ) × V` with compact support lying over `U`, multiplied by
+`ρ(z)^(-1/2)` for a conformal weight `ρ` on `U`, is uniformly equicontinuous in `y` over all
+`z`. -/
+private theorem uniformEquicontinuous_inv_sqrt_smul_of_hasCompactSupport {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (hρ : IsWeight U ρ) {F : (ℝ × ℝ) × V → E}
+    (hF : Continuous F) (hFc : HasCompactSupport F) (hFU : tsupport F ⊆ U ×ˢ Set.univ) :
+    UniformEquicontinuous fun z y ↦ (√(ρ z))⁻¹ • F (z, y) :=
+  UniformContinuous.uniformEquicontinuous_curry <| HasCompactSupport.uniformContinuous_of_continuous
+    (hFc.smul_left (f := fun q : (ℝ × ℝ) × V ↦ (√(ρ q.1))⁻¹))
+    (continuous_inv_sqrt_smul_of_tsupport_subset hρ hF hFU)
+
 /-- **The target derivatives of a variation in the orthonormal frame are continuous.** For a
 conformal weight `ρ` on `U` and a jointly `C²` family `δK` of Hamiltonians whose support lies over
 `U`, the map `(z, y) ↦ ρ(z)^(-1/2) dX_{δK(z)}(y)` is continuous on all of `(ℝ × ℝ) × V`: it is
@@ -262,24 +352,10 @@ theorem continuous_inv_sqrt_smul_fderiv_hamiltonianVectorField (ω : SymplecticF
     (hρ : IsWeight U ρ) (hδK : ContDiff ℝ 2 (uncurry δK))
     (hδKU : tsupport (uncurry δK) ⊆ U ×ˢ Set.univ) :
     Continuous fun q : (ℝ × ℝ) × V ↦
-      (√(ρ q.1))⁻¹ • fderiv ℝ (ω.hamiltonianVectorField (δK q.1)) q.2 := by
-  -- The derivatives of `X_{δK}` vanish off the support of `δK`, which lies over `U`.
-  have hX : tsupport (fun q : (ℝ × ℝ) × V ↦ ω.hamiltonianVectorField (δK q.1) q.2) ⊆
-      tsupport (uncurry δK) := by
-    simp only [hamiltonianVectorField_def]
-    exact Set.Subset.trans
-      (tsupport_comp_subset (g := ω.toBilinForm.toContinuousBilinearMap.inverse) (map_zero _)
-        fun q : (ℝ × ℝ) × V ↦ fderiv ℝ (δK q.1) q.2)
-      (tsupport_fderiv_slice_right_subset (𝕜 := ℝ) δK)
-  have hsub : tsupport (fun q : (ℝ × ℝ) × V ↦
-      (√(ρ q.1))⁻¹ • fderiv ℝ (ω.hamiltonianVectorField (δK q.1)) q.2) ⊆ U ×ˢ Set.univ :=
-    Set.Subset.trans (tsupport_smul_subset_right _ _) (Set.Subset.trans
-      (tsupport_fderiv_slice_right_subset (𝕜 := ℝ) fun a ↦ ω.hamiltonianVectorField (δK a))
-      (Set.Subset.trans hX hδKU))
-  exact ContinuousOn.continuous_of_tsupport_subset
-    ((continuousOn_inv_sqrt_fst hρ.continuousOn hρ.pos).smul
-      (ω.continuous_fderiv_hamiltonianVectorField_uncurry hδK).continuousOn)
-    (hρ.isOpen.prod isOpen_univ) hsub
+      (√(ρ q.1))⁻¹ • fderiv ℝ (ω.hamiltonianVectorField (δK q.1)) q.2 :=
+  continuous_inv_sqrt_smul_of_tsupport_subset hρ
+    (ω.continuous_fderiv_hamiltonianVectorField_uncurry hδK)
+    ((ω.tsupport_fderiv_hamiltonianVectorField_uncurry_subset δK).trans hδKU)
 
 /-- **A uniform bound for variations in the orthonormal frame.** For a conformal weight `ρ` on `U`
 and a jointly `C²` family `δK` of Hamiltonians with compact support lying over `U`, the target
@@ -287,12 +363,11 @@ derivatives `ρ(z)^(-1/2) dX_{δK(z)}(y)` are bounded uniformly in `(z, y)`. -/
 theorem exists_bound_inv_sqrt_smul_fderiv_hamiltonianVectorField (ω : SymplecticForm V)
     (hρ : IsWeight U ρ) (hδK : ContDiff ℝ 2 (uncurry δK)) (hδKc : HasCompactSupport (uncurry δK))
     (hδKU : tsupport (uncurry δK) ⊆ U ×ˢ Set.univ) :
-    ∃ M : ℝ≥0, ∀ z y, ‖(√(ρ z))⁻¹ • fderiv ℝ (ω.hamiltonianVectorField (δK z)) y‖ ≤ M := by
-  obtain ⟨M, hM⟩ := Continuous.bounded_above_of_compact_support
-    (ω.continuous_inv_sqrt_smul_fderiv_hamiltonianVectorField hρ hδK hδKU)
-    ((ω.hasCompactSupport_fderiv_hamiltonianVectorField_uncurry hδKc).smul_left
-      (f := fun q : (ℝ × ℝ) × V ↦ (√(ρ q.1))⁻¹))
-  exact ⟨M.toNNReal, fun z y ↦ (hM (z, y)).trans (Real.le_coe_toNNReal M)⟩
+    ∃ M : ℝ≥0, ∀ z y, ‖(√(ρ z))⁻¹ • fderiv ℝ (ω.hamiltonianVectorField (δK z)) y‖ ≤ M :=
+  exists_bound_inv_sqrt_smul_of_hasCompactSupport hρ
+    (ω.continuous_fderiv_hamiltonianVectorField_uncurry hδK)
+    (ω.hasCompactSupport_fderiv_hamiltonianVectorField_uncurry hδKc)
+    ((ω.tsupport_fderiv_hamiltonianVectorField_uncurry_subset δK).trans hδKU)
 
 /-- **Uniform equicontinuity of variations in the orthonormal frame.** For a conformal weight `ρ`
 on `U` and a jointly `C²` family `δK` of Hamiltonians with compact support lying over `U`, the maps
@@ -301,10 +376,10 @@ theorem uniformEquicontinuous_inv_sqrt_smul_fderiv_hamiltonianVectorField (ω : 
     (hρ : IsWeight U ρ) (hδK : ContDiff ℝ 2 (uncurry δK)) (hδKc : HasCompactSupport (uncurry δK))
     (hδKU : tsupport (uncurry δK) ⊆ U ×ˢ Set.univ) :
     UniformEquicontinuous fun z y ↦ (√(ρ z))⁻¹ • fderiv ℝ (ω.hamiltonianVectorField (δK z)) y :=
-  UniformContinuous.uniformEquicontinuous_curry <| HasCompactSupport.uniformContinuous_of_continuous
-    ((ω.hasCompactSupport_fderiv_hamiltonianVectorField_uncurry hδKc).smul_left
-      (f := fun q : (ℝ × ℝ) × V ↦ (√(ρ q.1))⁻¹))
-    (ω.continuous_inv_sqrt_smul_fderiv_hamiltonianVectorField hρ hδK hδKU)
+  uniformEquicontinuous_inv_sqrt_smul_of_hasCompactSupport hρ
+    (ω.continuous_fderiv_hamiltonianVectorField_uncurry hδK)
+    (ω.hasCompactSupport_fderiv_hamiltonianVectorField_uncurry hδKc)
+    ((ω.tsupport_fderiv_hamiltonianVectorField_uncurry_subset δK).trans hδKU)
 
 /-- **The zeroth-order term of a variation in the orthonormal frame is Lipschitz.** For a conformal
 weight `ρ` on `U`, if the zeroth-order term `ρ^(-1/2) G` of `(J, K_s, K_t)` in the orthonormal
@@ -629,6 +704,94 @@ theorem contDiff_two_floerConformalSection
     (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ w (0, 1)) hwB hJC hJ hJ'K hJ' hJ''K hJ''u hG
     hG'K hG' hG''K hG''u
 
+/-- **The conformal Floer section of a variation is `C²`.** Let the data `(J, K_s, K_t)` satisfy
+the hypotheses of `TauCeti.SymplecticForm.contDiff_two_floerConformalSection`, for a conformal
+weight `ρ` on `U` and with `K_s(z)` differentiable. Then for every jointly `C³` variation `δK` with
+compact support lying over `U`, the conformal Floer section of `(J, K_s + δK, K_t)` around `w` is
+`C²`: the change `-ρ^(-1/2) X_{δK}` of the zeroth-order term in the orthonormal frame has first and
+second target derivatives that are continuous with compact support over `U`, so the variation keeps
+their bounds and the uniform equicontinuity of the second derivative. -/
+theorem contDiff_two_floerConformalSection_add (hρU : IsWeight U ρ)
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    (hU : ∀ᵐ z ∂μ, z ∈ U)
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    {J'' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V →L[ℝ] V} {G'' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
+    (hJc : ContinuousOn (uncurry J) (U ×ˢ Set.univ))
+    (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ Set.univ))
+    (hJ'c : ContinuousOn (uncurry J') (U ×ˢ Set.univ))
+    (hG'c : ContinuousOn (uncurry G') (U ×ˢ Set.univ))
+    (hJ''c : ContinuousOn (uncurry J'') (U ×ˢ Set.univ))
+    (hG''c : ContinuousOn (uncurry G'') (U ×ˢ Set.univ))
+    (hρ : AEMeasurable ρ μ) (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K L M N : ℝ≥0}
+    (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hJ' : ∀ z y, HasFDerivAt (J' z) (J'' z y) y) (hJ''K : ∀ z y, ‖J'' z y‖ ≤ M)
+    (hJ''u : UniformEquicontinuous J'')
+    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG' : ∀ z y, HasFDerivAt (G' z) (G'' z y) y)
+    (hG''K : ∀ z y, ‖G'' z y‖ ≤ N) (hG''u : UniformEquicontinuous G'')
+    (hKs : ∀ z, Differentiable ℝ (Ks z)) {δK : ℝ × ℝ → V → ℝ} (hδK : ContDiff ℝ 3 (uncurry δK))
+    (hδKc : HasCompactSupport (uncurry δK)) (hδKU : tsupport (uncurry δK) ⊆ U ×ˢ Set.univ) :
+    ContDiff ℝ 2 (ω.floerConformalSection ρ e J (fun z y ↦ Ks z y + δK z y) Kt w) := by
+  have hδK₂ : ContDiff ℝ 2 (uncurry δK) := hδK.of_le (by norm_num)
+  -- The second target derivatives `d²X_{δK(z)}(y)` are continuous with compact support over `U`.
+  have hX₂ := ω.continuous_fderiv_fderiv_hamiltonianVectorField_uncurry hδK
+  have hX₂c := ω.hasCompactSupport_fderiv_fderiv_hamiltonianVectorField_uncurry hδKc
+  have hX₂U : tsupport (fun q : (ℝ × ℝ) × V ↦
+      fderiv ℝ (fderiv ℝ (ω.hamiltonianVectorField (δK q.1))) q.2) ⊆ U ×ˢ Set.univ :=
+    (ω.tsupport_fderiv_fderiv_hamiltonianVectorField_uncurry_subset δK).trans hδKU
+  obtain ⟨M₁, hM₁⟩ := ω.exists_bound_inv_sqrt_smul_fderiv_hamiltonianVectorField hρU hδK₂ hδKc hδKU
+  obtain ⟨M₂, hM₂⟩ := exists_bound_inv_sqrt_smul_of_hasCompactSupport hρU hX₂ hX₂c hX₂U
+  exact contDiff_two_floerConformalSection he hU hJc
+    (continuousOn_floerConformalZerothOrder_add hρU hGc hKs (hδK.of_le (by norm_num))) hJ'c
+    (G' := fun z y ↦ G' z y - (√(ρ z))⁻¹ • fderiv ℝ (ω.hamiltonianVectorField (δK z)) y)
+    (hG'c.sub (ω.continuous_inv_sqrt_smul_fderiv_hamiltonianVectorField hρU hδK₂
+      hδKU).continuousOn) hJ''c
+    (G'' := fun z y ↦
+      G'' z y - (√(ρ z))⁻¹ • fderiv ℝ (fderiv ℝ (ω.hamiltonianVectorField (δK z))) y)
+    (hG''c.sub (continuous_inv_sqrt_smul_of_tsupport_subset hρU hX₂ hX₂U).continuousOn)
+    hρ hw hwB hJC hJ hJ'K hJ' hJ''K hJ''u
+    (fun z ↦ hasFDerivAt_floerConformalZerothOrder_add (hG z) (hKs z) hδK₂)
+    (L := L + M₁) (fun z y ↦ (norm_sub_le _ _).trans (add_le_add (hG'K z y) (hM₁ z y)))
+    (fun z y ↦ (hG' z y).sub
+      ((ω.differentiable_fderiv_hamiltonianVectorField_of_contDiff_uncurry hδK z
+        y).hasFDerivAt.const_smul (√(ρ z))⁻¹))
+    (N := N + M₂) (fun z y ↦ (norm_sub_le _ _).trans (add_le_add (hG''K z y) (hM₂ z y)))
+    (hG''u.sub (uniformEquicontinuous_inv_sqrt_smul_of_hasCompactSupport hρU hX₂ hX₂c hX₂U))
+
+/-- **The Floer section of a variation is `C²`.** Let the data `(J, K_s, K_t)` satisfy the
+hypotheses of `TauCeti.SymplecticForm.contDiff_two_floerSection`, with `K_s(z)` differentiable. Then
+for every jointly `C³` variation `δK` with compact support, the Floer section of
+`(J, K_s + δK, K_t)` around `w` is `C²`. This is the case of the weight
+`ρ = 1` on the plane. -/
+theorem contDiff_two_floerSection_add
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    {J'' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V →L[ℝ] V} {G'' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
+    (hJc : Continuous (uncurry J))
+    (hGc : Continuous (uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hJ'c : Continuous (uncurry J')) (hG'c : Continuous (uncurry G'))
+    (hJ''c : Continuous (uncurry J'')) (hG''c : Continuous (uncurry G''))
+    (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K L M N : ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hJ' : ∀ z y, HasFDerivAt (J' z) (J'' z y) y) (hJ''K : ∀ z y, ‖J'' z y‖ ≤ M)
+    (hJ''u : UniformEquicontinuous J'')
+    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG' : ∀ z y, HasFDerivAt (G' z) (G'' z y) y)
+    (hG''K : ∀ z y, ‖G'' z y‖ ≤ N) (hG''u : UniformEquicontinuous G'')
+    (hKs : ∀ z, Differentiable ℝ (Ks z)) {δK : ℝ × ℝ → V → ℝ} (hδK : ContDiff ℝ 3 (uncurry δK))
+    (hδKc : HasCompactSupport (uncurry δK)) :
+    ContDiff ℝ 2 (ω.floerSection e J (fun z y ↦ Ks z y + δK z y) Kt w) := by
+  simp only [← floerConformalZerothOrder_one] at hGc hG
+  rw [← floerConformalSection_one]
+  exact contDiff_two_floerConformalSection_add
+    ⟨isOpen_univ, continuousOn_const, fun _ _ ↦ one_pos⟩ he (.of_forall Set.mem_univ)
+    hJc.continuousOn hGc.continuousOn hJ'c.continuousOn hG'c.continuousOn hJ''c.continuousOn
+    hG''c.continuousOn
+    aemeasurable_const hw (by simpa using hwB) hJC hJ hJ'K hJ' hJ''K hJ''u hG hG'K hG' hG''K hG''u
+    hKs hδK hδKc (by simp)
+
 end ContDiffTwo
 
 end Section
@@ -749,6 +912,39 @@ theorem floerConformalW1pOperator_toW1p_ae_eq (ω : SymplecticForm V) (hρ : IsW
 
 variable {ω : SymplecticForm V} {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
   {w : ℝ × ℝ → V} {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+
+/-- **A bound on the linearized Floer operator of a conformal metric.** Let `ρ` be a weight on
+`U`, let `J` be bounded by `C`, and let `J'`, `G'` be derivatives in `y` of `J` and of the
+zeroth-order term `ρ^(-1/2) G` in the orthonormal frame, bounded by `K` and `L`, with `J`, `J'`,
+`G'` continuous in `(z, y)` on `U × V` and the Hamiltonian vector fields differentiable. Along an
+almost everywhere strongly measurable map `w` with `ρ^(-1/2) ∂t w` essentially bounded by `B`,
+the realization `D_w : W^{1,p}_0(U, V) → Lᵖ(U, ρ ds dt)` of the linearized Floer operator has norm
+at most `1 + C + (K B + L)`. The bound depends on `w` only through `B`, so it is uniform over
+families of maps, such as pre-glued maps, with a common bound on `ρ^(-1/2) ∂t w`. -/
+theorem norm_floerConformalW1pOperator_apply_le (hρ : IsWeight U ρ)
+    (hJc : ContinuousOn (uncurry J) (U ×ˢ Set.univ))
+    (hJ'c : ContinuousOn (uncurry J') (U ×ˢ Set.univ))
+    (hG'c : ContinuousOn (uncurry G') (U ×ˢ Set.univ))
+    (hw : AEStronglyMeasurable w (areaMeasure U ρ)) {B C : ℝ} {K L : ℝ≥0}
+    (hJC : ∀ z y, ‖J z y‖ ≤ C) (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y)
+    (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
+    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
+    (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
+    (hwB : ∀ᵐ z ∂areaMeasure U ρ, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B) (y : W1p V U ρ p) :
+    ‖ω.floerConformalW1pOperator U ρ p J Ks Kt w y‖ ≤ (1 + C + (K * B + L)) * ‖y‖ := by
+  have hM := ω.memLp_top_floerConformalJetCoeff (ae_areaMeasure_mem hρ.isOpen.measurableSet)
+    hJc hJ'c hG'c hρ.aemeasurable hw hJC hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _)
+    (fun z ↦ hKs z _) (fun z ↦ hKt z _) hwB
+  -- At every point the coefficient field is `(J, J'(·) (ρ^(-1/2) ∂t w) + G')`.
+  have hcoeff : ∀ᵐ z ∂areaMeasure U ρ,
+      ‖ω.floerConformalJetCoeff ρ J Ks Kt w z‖ ≤ 1 + C + (K * B + L) := by
+    filter_upwards [hwB] with z hz
+    rw [ω.floerConformalJetCoeff_eq_firstOrderJetCoeff (hJ z _) (hG z _) (hKs z _) (hKt z _)]
+    exact norm_firstOrderJetCoeff_flip_add_le (hJC z _) (hJ'K z _) (hG'K z _) hz
+  rw [floerConformalW1pOperator_def, ContinuousLinearMap.comp_apply]
+  exact norm_jetOperator_apply_le hM hcoeff _
 
 /-- **The linearization of the conformal Floer coefficients is the linearized Floer operator.**
 Let `2 < p < ∞` and let `ρ` have bounded geometry on `U`. Let `ρ^(-1/2) ∂t w` be bounded, let `J`

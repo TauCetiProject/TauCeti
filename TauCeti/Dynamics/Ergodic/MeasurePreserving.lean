@@ -5,6 +5,7 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Algebra.Group.End
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Measure.Trim
 public import Mathlib.MeasureTheory.Measure.OpenPos
@@ -25,6 +26,8 @@ import Mathlib.Order.SuccPred.IntervalSucc
   `t = f ⁻¹' s` and `s`.
 * `MeasureTheory.MeasurePreserving.isFiniteMeasure` — a finite source measure makes the target of
   a measure-preserving map finite.
+* `MeasureTheory.MeasurePreserving.neZero` — the source of a measure-preserving map onto a nonzero
+  measure is nonzero.
 * `MeasureTheory.MeasurePreserving.trim_comap` — a measure-preserving map preserves the measures
   trimmed to a target sub-σ-algebra and its pullback on the source.
 * `MeasureTheory.MeasurePreserving.preimage_ae_eq_preimage_iff` — a measure-preserving map
@@ -32,11 +35,16 @@ import Mathlib.Order.SuccPred.IntervalSucc
 * `MeasureTheory.MeasurePreserving.comp_ae_eq_comp_iff` — a measure-preserving measurable
   equivalence identifies almost-everywhere equality of functions with that of their compositions
   with it.
+* `MeasureTheory.MeasurePreserving.toEquiv_zpow` — integer powers of a measure-preserving
+  automorphism preserve the measure.
 * `MeasureTheory.MeasurePreserving.piecewise` — gluing two measure-preserving maps `f` and `g`
   along a set `s` preserves the measure when both pull a measurable set back to `s`; for
   instance, swapping the coordinates of a product `μ.prod μ` exactly off a swap-invariant set.
 * `MeasureTheory.MeasurePreserving.of_countable_fibers` — gluing measure-preserving maps between
   corresponding fibers of measurable countable-valued index maps preserves the measure.
+* `MeasureTheory.MeasurePreserving.measure_le_two_mul_measure_inter` — the reflection principle:
+  if a measure-preserving self-map `ρ` maps `B` into itself and every point of `B` lies in `C` or
+  is mapped into `C`, then `ν B ≤ 2 ν (B ∩ C)`.
 * `MeasureTheory.MeasurePreserving.isFixedPt_of_strictMono` — a strictly increasing map of a
   densely ordered space preserving a locally finite measure of full support fixes every point
   between two of its fixed points.
@@ -67,6 +75,10 @@ theorem symm_restrict_of_preimage_eq (e : α ≃ᵐ β) (he : MeasurePreserving 
 theorem isFiniteMeasure [IsFiniteMeasure μ] (hf : MeasurePreserving f μ ν) : IsFiniteMeasure ν :=
   hf.map_eq ▸ Measure.isFiniteMeasure_map μ f
 
+/-- The source of a measure-preserving map onto a nonzero measure is nonzero. -/
+theorem neZero [NeZero ν] (hf : MeasurePreserving f μ ν) : NeZero μ :=
+  ⟨fun h ↦ NeZero.ne ν (by rw [← hf.map_eq, h, Measure.map_zero])⟩
+
 /-- A measure-preserving map also preserves the measures trimmed to a sub-σ-algebra of the target
 and its pullback on the source. -/
 theorem trim_comap (hg : MeasurePreserving g μ ν) (hm : m ≤ mβ) :
@@ -94,6 +106,18 @@ theorem comp_ae_eq_comp_iff {γ : Type*} {e : α ≃ᵐ β} (he : MeasurePreserv
     {g₁ g₂ : β → γ} : g₁ ∘ e =ᵐ[μ] g₂ ∘ e ↔ g₁ =ᵐ[ν] g₂ := by
   refine ⟨fun h ↦ ?_, he.quasiMeasurePreserving.ae_eq_comp⟩
   simpa [Function.comp_def] using (he.symm e).quasiMeasurePreserving.ae_eq_comp h
+
+/-- Integer powers of a measure-preserving automorphism preserve the measure. -/
+theorem toEquiv_zpow {e : α ≃ᵐ α} (he : MeasurePreserving e μ μ) (n : ℤ) :
+    MeasurePreserving ⇑(e.toEquiv ^ n) μ μ := by
+  refine zpow_induction_right (P := fun σ : Equiv.Perm α ↦ MeasurePreserving ⇑σ μ μ) ?_
+    (fun σ hσ ↦ ?_) (fun σ hσ ↦ ?_) n
+  · rw [Equiv.Perm.coe_one]
+    exact .id μ
+  · rw [Equiv.Perm.coe_mul, MeasurableEquiv.coe_toEquiv]
+    exact hσ.comp he
+  · rw [Equiv.Perm.coe_mul, Equiv.Perm.coe_inv, MeasurableEquiv.coe_toEquiv_symm]
+    exact hσ.comp (he.symm e)
 
 /-- Gluing two measure-preserving maps along a set preserves the measure when both maps pull the
 same measurable set `t` back to the gluing set `s`: on `s` the map `f` sends `μ` to `ν` restricted
@@ -128,6 +152,17 @@ theorem of_countable_fibers {ι : Type*} [MeasurableSpace ι] [MeasurableSinglet
   funext i
   exact ((hf i).congr hm ((μ.ae_restrict_preimage_singleton hi i).mono fun x hx ↦ by
     simp only [hx])).map_eq
+
+/-- **The reflection principle.** Let `ρ` preserve `ν` and map `B` into itself. If every point
+of `B` lies in `C` or is mapped by `ρ` into `C`, then `ν B ≤ 2 ν (B ∩ C)`. -/
+theorem measure_le_two_mul_measure_inter {ρ : β → β} {B C : Set β} (hρ : MeasurePreserving ρ ν ν)
+    (hB : Set.MapsTo ρ B B) (hcover : B ⊆ C ∪ ρ ⁻¹' C) : ν B ≤ 2 * ν (B ∩ C) := by
+  have hsub : B ⊆ (B ∩ C) ∪ ρ ⁻¹' (B ∩ C) := fun x hx ↦
+    (hcover hx).imp (fun hC ↦ ⟨hx, hC⟩) fun hC ↦ ⟨hB hx, hC⟩
+  calc ν B ≤ ν (B ∩ C) + ν (ρ ⁻¹' (B ∩ C)) := (measure_mono hsub).trans (measure_union_le _ _)
+    _ ≤ 2 * ν (B ∩ C) := by
+        rw [two_mul]
+        exact add_le_add_right (hρ.measure_preimage_le _) _
 
 section StrictMono
 

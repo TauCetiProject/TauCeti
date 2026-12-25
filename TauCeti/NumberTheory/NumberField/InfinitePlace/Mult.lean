@@ -40,6 +40,7 @@ The same grouping applies to the complex embeddings of a single number field: an
 ## Main results
 
 * `NumberField.InfinitePlace.mem_placesOver`: `w ∈ v.placesOver L ↔ w.LiesOver v`.
+* `NumberField.InfinitePlace.mult_smul`: `m_{σ • w} = m_w` for `σ` in `Aut(L/K)`.
 * `NumberField.InfinitePlace.mult_dvd_mult_of_liesOver`: `m_v ∣ m_w` for `w ∣ v`.
 * `NumberField.InfinitePlace.prod_placesOver_pow_mult_eq_apply_norm`:
   `∏_{w ∣ v} w(y) ^ m_w = v(N_{L/K} y) ^ m_v`.
@@ -71,6 +72,12 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 theorem mem_placesOver {v : InfinitePlace K} {w : InfinitePlace L} :
     w ∈ v.placesOver L ↔ w.LiesOver v :=
   Iff.rfl
+
+/-- The multiplicity of an infinite place is invariant under `Aut(L/K)`: `σ • w` is real exactly
+when `w` is. -/
+@[simp]
+theorem mult_smul (σ : L ≃ₐ[K] L) (w : InfinitePlace L) : (σ • w).mult = w.mult := by
+  rw [mult, mult, isReal_smul_iff]
 
 /-- The multiplicity of an infinite place divides the multiplicity of every infinite place above
 it: a complex place has only complex places above it. -/
@@ -202,6 +209,8 @@ theorem prod_placesAbove_pow_mult {M : Type*} [CommMonoid M] (S : Finset (Infini
 /-- Grouping the complex embeddings of a number field by their infinite place: since the place `w`
 comes from exactly `m_w` embeddings, a product over the embeddings `φ` of `g (w_φ)` is the
 product over the infinite places `w` of `g w ^ m_w`. -/
+@[to_additive /-- Group a sum over complex embeddings by infinite place, weighting each
+summand by the multiplicity of its place. -/]
 theorem prod_comp_mk {M : Type*} [CommMonoid M] (g : InfinitePlace K → M) :
     ∏ φ : K →+* ℂ, g (mk φ) = ∏ w : InfinitePlace K, g w ^ w.mult := by
   classical

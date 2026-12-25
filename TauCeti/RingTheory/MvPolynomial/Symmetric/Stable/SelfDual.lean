@@ -43,6 +43,11 @@ The antipode is `S f = (-1)^n ω f` in degree `n` (`TauCeti.SymmetricFunction.an
   `h_a ⊗ h_b` reads off the coefficient of `x^a y^b` in the split specialization.
 * `TauCeti.SymmetricFunction.hallInner_mul`: `⟨f g, h⟩ = ⟨f ⊗ g, Δ h⟩`.
 * `TauCeti.SymmetricFunction.hallInner_antipode`: `⟨S f, g⟩ = ⟨f, S g⟩`.
+* `TauCeti.SymmetricFunction.tmul_hallInner_comm`,
+  `TauCeti.SymmetricFunction.tmul_hallInner_map_omega`: the swap of the tensor factors and `id ⊗ ω`
+  are self-adjoint for the tensor square of the Hall inner product.
+* `TauCeti.SymmetricFunction.tensorProduct_schurBasis_repr`: the coordinates of `Λ_R ⊗ Λ_R` in the
+  basis `(s_α ⊗ s_β)` are the pairings with `s_α ⊗ s_β`.
 
 ## References
 
@@ -118,21 +123,13 @@ on `Λ_R ⊗ Λ_R` being the tensor square of the Hall inner product. -/
 theorem hallInner_mul (f g x : SymmetricFunction R) :
     hallInner R (f * g) x =
       (hallInner R).tmul (hallInner R) (f ⊗ₜ g) (Coalgebra.comul x) := by
-  have key (μ : Σ n : ℕ, n.Partition) : ∃ (d : ℕ) (a : Fin d →₀ ℕ),
-      hsymmPartBasis R μ = ∏ i, of _ (a i) (stableHsymm R (a i)) :=
-    ⟨μ.1, rowLenWeight μ.1 (YoungDiagram.ofPartition μ.2), by
-      rw [hsymmPartBasis_apply,
-        prod_of_stableHsymm R _ (degree_rowLenWeight_ofPartition μ.2 μ.2.card_parts_le),
-        weightPartition_rowLenWeight μ.2 μ.2.card_parts_le]⟩
   have h : (LinearMap.mul R (SymmetricFunction R)).compr₂ ((hallInner R).flip x) =
       (TensorProduct.mk R _ _).compr₂
         (((hallInner R).tmul (hallInner R)).flip (Coalgebra.comul x)) :=
     LinearMap.ext_basis (hsymmPartBasis R) (hsymmPartBasis R) fun μ ν => by
-      obtain ⟨d, a, ha⟩ := key μ
-      obtain ⟨e, b, hb⟩ := key ν
       simp only [LinearMap.compr₂_apply, LinearMap.mul_apply', LinearMap.flip_apply,
-        TensorProduct.mk_apply, ha, hb]
-      exact hallInner_prod_mul_prod a b x
+        TensorProduct.mk_apply, hsymmPartBasis_eq_prod]
+      exact hallInner_prod_mul_prod _ _ x
   exact LinearMap.congr_fun₂ h f g
 
 /-- **The antipode is self-adjoint**: `⟨S f, g⟩ = ⟨f, S g⟩`. In degree `n` the antipode is
@@ -154,6 +151,43 @@ theorem hallInner_antipode (x y : SymmetricFunction R) :
     rw [hallInner_of_of, hallInner_of_of, ← stableHallInner_stableOmega (f := stableOmega R m f),
       stableOmega_stableOmega]
   · simp [h]
+
+/-- **Swapping the tensor factors is self-adjoint for the tensor square of the Hall inner
+product**: swapping the factors of an element of `Λ_R ⊗ Λ_R` swaps the factors of the pure
+tensors it is paired with. -/
+theorem tmul_hallInner_comm (x y : SymmetricFunction R)
+    (t : SymmetricFunction R ⊗[R] SymmetricFunction R) :
+    (hallInner R).tmul (hallInner R) (x ⊗ₜ y) (Algebra.TensorProduct.comm R _ _ t) =
+      (hallInner R).tmul (hallInner R) (y ⊗ₜ x) t := by
+  induction t using TensorProduct.inductionOn with
+  | tmul u v => simp [mul_comm]
+  | add s t hs ht => rw [map_add, map_add, map_add, hs, ht]
+
+/-- **`id ⊗ ω` is self-adjoint for the tensor square of the Hall inner product**: applying it to
+an element of `Λ_R ⊗ Λ_R` applies `ω` to the second factor of the pure tensors it is paired
+with. -/
+theorem tmul_hallInner_map_omega (x y : SymmetricFunction R)
+    (t : SymmetricFunction R ⊗[R] SymmetricFunction R) :
+    (hallInner R).tmul (hallInner R) (x ⊗ₜ y)
+        (Algebra.TensorProduct.map (AlgHom.id R _) (omega R).toAlgHom t) =
+      (hallInner R).tmul (hallInner R) (x ⊗ₜ omega R y) t := by
+  induction t using TensorProduct.inductionOn with
+  | tmul u v => simp [hallInner_omega_left]
+  | add s t hs ht => rw [map_add, map_add, map_add, hs, ht]
+
+/-- **The coordinates in the basis of tensor products of Schur functions are pairings**: the
+coordinate of an element of `Λ_R ⊗ Λ_R` at `s_α ⊗ s_β` is its pairing with `s_α ⊗ s_β` for the
+tensor square of the Hall inner product. -/
+theorem tensorProduct_schurBasis_repr (t : SymmetricFunction R ⊗[R] SymmetricFunction R)
+    (α β : Σ n : ℕ, n.Partition) :
+    ((schurBasis R).tensorProduct (schurBasis R)).repr t (α, β) =
+      (hallInner R).tmul (hallInner R) (schurBasis R α ⊗ₜ schurBasis R β) t := by
+  induction t using TensorProduct.inductionOn with
+  | tmul u v =>
+    rw [Module.Basis.tensorProduct_repr_tmul_apply, LinearMap.BilinForm.tensorDistrib_tmul,
+      hallInner_def, Module.Basis.toDual_apply_right, Module.Basis.toDual_apply_right, smul_eq_mul,
+      mul_comm]
+  | add s t hs ht => rw [map_add, map_add, _root_.add_apply, hs, ht]
 
 end SymmetricFunction
 

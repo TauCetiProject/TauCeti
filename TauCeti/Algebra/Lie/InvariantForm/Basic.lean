@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.Algebra.Lie.TraceForm
+public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import TauCeti.Algebra.Lie.Dual
+import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
+import TauCeti.Algebra.Lie.Solvable.Basic
 
 /-!
 # Invariant bilinear forms on Lie modules
@@ -43,6 +47,10 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
 
 ## Main results
 
+* `LinearMap.BilinForm.apply_toEnd_pow_apply_of_lieInvariant`: moving an action power across an
+  invariant form gives `B(xᵏ u, v) = (-1)ᵏ B(u, xᵏ v)`.
+* `LinearMap.BilinForm.lieInvariant.isSkewAdjoint_toEnd`: every element of the Lie algebra acts by
+  a skew-adjoint endomorphism for an invariant form.
 * `LinearMap.BilinForm.center_le_orthogonal_derivedSeries_one`: for any invariant form over a
   commutative ring, the centre is contained in the orthogonal complement of the derived ideal.
 * `LinearMap.BilinForm.orthogonal_derivedSeries_one_eq_center`: for a right-separating invariant
@@ -55,6 +63,7 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
 * `LinearMap.BilinForm.lieInvariant.compl₁₂`: pullback along a Lie homomorphism preserves
   invariance.
 * `LinearMap.BilinMap.compl₁₂_lieInvariant`: the same for bilinear maps with values in a module.
+* `LinearMap.BilinForm.lieInvariant.baseChange`: extension of scalars preserves invariance.
 * `LinearMap.BilinForm.lieInvariant_of_isTrivial`: every form on a trivial Lie module is
   invariant.
 * `LinearMap.BilinForm.lieInvariant.apply_lie_cyclic`: a symmetric invariant form satisfies
@@ -63,6 +72,8 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
   its dual, `⁅x, Φ y⁆ = Φ ⁅x, y⁆`.
 * `LinearMap.BilinForm.lieInvariant.mem_lieAnnihilator_iff`: `x` stabilizes `Φ y` exactly when
   `Φ ⁅x, y⁆ = 0`.
+* `LinearMap.BilinForm.lieInvariant.isAdjointPair_toEnd_neg`: for an invariant form the action of
+  `-x` is a left adjoint of the action of `x`.
 * `TauCeti.LieModule.traceForm_mem_invariantForms`: the trace form of a Lie module, in particular
   the Killing form, is an invariant symmetric form on the Lie algebra.
 * `TauCeti.LieModule.invariantForms_le_maxTrivSubmodule`: invariant symmetric forms lie in the
@@ -85,6 +96,30 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
 -/
 
 public section
+
+namespace LinearMap.BilinForm
+
+open LieModule Module
+
+variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+  [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M] {B : LinearMap.BilinForm R M}
+
+/-- Every element acts by a skew-adjoint endomorphism for an invariant form. In particular
+`LinearMap.IsSkewAdjoint.apply_eq_zero_of_mem_genEigenspace` applies to its eigenspaces. -/
+theorem lieInvariant.isSkewAdjoint_toEnd (hB : B.lieInvariant L) (x : L) :
+    B.IsSkewAdjoint (toEnd R L M x) := fun u v ↦ by simpa using hB x u v
+
+/-- **Moving a power across an invariant form.** For an invariant bilinear form `B` on a Lie
+module, `B(xᵏ u, v) = (-1)ᵏ B(u, xᵏ v)`. -/
+theorem apply_toEnd_pow_apply_of_lieInvariant (hB : B.lieInvariant L) (x : L) (k : ℕ)
+    (u v : M) :
+    B ((toEnd R L M x ^ k) u) v = (-1) ^ k * B u ((toEnd R L M x ^ k) v) := by
+  -- Invariance says that `x` and `-x` act as an adjoint pair for `B`.
+  rw [LinearMap.IsAdjointPair.pow (g := -toEnd R L M x) (hB.isSkewAdjoint_toEnd x) k u v,
+    ← neg_one_smul R (toEnd R L M x), smul_pow]
+  simp
+
+end LinearMap.BilinForm
 
 /-- The pullback `B(φ ·, φ ·)` of a bilinear map `B` invariant under the adjoint action along a
 Lie algebra morphism `φ` is again invariant. This is the version of
@@ -110,6 +145,25 @@ theorem LinearMap.BilinForm.lieInvariant_of_isTrivial {R L M : Type*} [CommRing 
     [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule.IsTrivial L M]
     (Φ : LinearMap.BilinForm R M) : Φ.lieInvariant L := fun x y z ↦ by
   rw [trivial_lie_zero, trivial_lie_zero, map_zero, LinearMap.zero_apply, map_zero, neg_zero]
+
+open scoped TensorProduct in
+/-- Extension of scalars preserves invariance of a bilinear form. -/
+theorem LinearMap.BilinForm.lieInvariant.baseChange {R L M : Type*} (S : Type*) [CommRing R]
+    [CommRing S] [Algebra R S] [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M]
+    [LieRingModule L M] [LieModule R L M] {B : LinearMap.BilinForm R M}
+    (hB : B.lieInvariant L) :
+    (LinearMap.BilinForm.baseChange S B).lieInvariant (S ⊗[R] L) := fun x y z ↦ by
+  induction x using TensorProduct.inductionOn with
+  | add x x' hx hx' => simp only [add_lie, map_add, LinearMap.add_apply, hx, hx', neg_add]
+  | tmul s x =>
+  induction y using TensorProduct.inductionOn with
+  | add y y' hy hy' => simp only [lie_add, map_add, LinearMap.add_apply, hy, hy', neg_add]
+  | tmul t y =>
+  induction z using TensorProduct.inductionOn with
+  | add z z' hz hz' => simp only [lie_add, map_add, hz, hz', neg_add]
+  | tmul u z =>
+  simp only [LieAlgebra.ExtendScalars.bracket_tmul, LinearMap.BilinForm.baseChange_tmul, hB x y z,
+    neg_smul, mul_left_comm t s u, mul_assoc]
 
 open Module (Dual finrank)
 
@@ -163,6 +217,13 @@ theorem mem_lieAnnihilator_iff (hΦ : Φ.lieInvariant L) {x : L} {y : M} :
     x ∈ TauCeti.lieAnnihilator R L (Φ y) ↔ Φ ⁅x, y⁆ = 0 := by
   rw [TauCeti.mem_lieAnnihilator, hΦ.lie_apply_eq]
 
+/-- For an invariant form the action of `-x` is a left adjoint of the action of `x`:
+`Φ ⁅-x, y⁆ z = Φ y ⁅x, z⁆`. This is the adjoint hypothesis of
+`LieSubmodule.orthogonalOfAdjointClosed`. -/
+theorem isAdjointPair_toEnd_neg (hΦ : Φ.lieInvariant L) (x : L) :
+    LinearMap.IsAdjointPair Φ Φ (LieModule.toEnd R L M (-x)) (LieModule.toEnd R L M x) :=
+  fun y z ↦ by simpa using hΦ.isSkewAdjoint_toEnd (-x) y z
+
 end LinearMap.BilinForm.lieInvariant
 
 namespace LinearMap.BilinForm
@@ -180,13 +241,8 @@ theorem center_le_orthogonal_derivedSeries_one (B : LinearMap.BilinForm K L)
   rw [LieAlgebra.InvariantForm.mem_orthogonal]
   intro d hd
   rw [LieModule.mem_maxTrivSubmodule] at hz
-  have hker : (derivedSeries K L 1).toSubmodule ≤ LinearMap.ker (B.flip z) := by
-    rw [← LieIdeal.toLieSubalgebra_toSubmodule, coe_derivedSeries_one_eq]
-    refine Submodule.span_le.mpr ?_
-    rintro _ ⟨x, y, rfl⟩
-    rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.BilinForm.flip_apply, hinv, hz x,
-      map_zero, neg_zero]
-  simpa only [LinearMap.mem_ker, LinearMap.BilinForm.flip_apply] using hker hd
+  refine derivedSeries_one_le_ker (B.flip z) (fun x y ↦ ?_) hd
+  rw [LinearMap.BilinForm.flip_apply, hinv, hz x, map_zero, neg_zero]
 
 /-- The orthogonal complement of the derived ideal for a right-separating invariant form
 is the centre. -/

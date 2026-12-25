@@ -6,7 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 import Mathlib.Algebra.Ring.Int.Units
+import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Compact and noncompact block parts of matrices for a sign assignment
@@ -26,6 +31,8 @@ When `ε : n → ℤˣ` and `A` preserves the diagonal sign form `J = diagonal (
 * `Matrix.compactPart_add_noncompactPart`: `compactPart ε A + noncompactPart ε A = A`.
 * `Matrix.conjTranspose_compactPart`, `Matrix.conjTranspose_noncompactPart`:
   commutation with `ᴴ`.
+* `Matrix.PosDef.posDef_compactPart`: the compact part of a positive definite matrix is positive
+  definite.
 * `Matrix.compactPart_add`, `Matrix.compactPart_smul`,
   `Matrix.compactPart_compactPart`, `Matrix.compactPart_noncompactPart` and their
   `noncompactPart` counterparts: additivity, idempotence and complementarity.
@@ -36,11 +43,15 @@ When `ε : n → ℤˣ` and `A` preserves the diagonal sign form `J = diagonal (
   `compactPart` and `noncompactPart` under multiplication by block-diagonal matrices
   (`compactPart ε K = K`): multiplying on either side by such a `K` (for instance an element
   of the maximal compact subgroup) commutes with `compactPart` and `noncompactPart`.
+* `Matrix.noncompactPart_eq_zero_of_sub_one_eq_submatrix_one_mul`: the noncompact part of `K` is
+  zero when `K - 1` is supported on a block of coordinates of one sign.
 * `Matrix.compactPart_diagonal_mul_mul_diagonal`, `Matrix.noncompactPart_diagonal_mul_mul_diagonal`:
   conjugation by `J = diagonal (fun i ↦ (ε i : R))` fixes the compact part and negates the
   noncompact part.
 * `Matrix.sub_diagonal_mul_mul_diagonal_eq_two_nsmul_noncompactPart`:
   subtracting the conjugate by `J` gives twice the noncompact part.
+* `Matrix.diagonal_mul_conjTranspose_mul_diagonal_mul_self`: `J * Aᴴ * J * A = 1` when `A` preserves
+  the form of `J`.
 * `Matrix.conjTranspose_compactPart_mul_compactPart_of_conjTranspose_mul_diagonal_mul_eq`:
   `(compactPart ε A)ᴴ * compactPart ε A = 1 + (noncompactPart ε A)ᴴ * noncompactPart ε A`.
 
@@ -50,11 +61,18 @@ When `ε : n → ℤˣ` and `A` preserves the diagonal sign form `J = diagonal (
   <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
   (Apache 2.0, Copyright 2026 Anthropic, PBC): `Matrix.noncompactPart` is adapted from
   `New.DiscreteSeries.noncompactPart` in `src/New/Appendix/DiscreteSeries/Localization.lean`,
-  generalized to arbitrary sign types and star-rings. The four
-  `*_mul_of_compactPart_eq_left/right` lemmas are adapted from
-  `New.DiscreteSeries.blockDiagPart_mul_left` and
-  `New.DiscreteSeries.norm_noncompactPart_mul_of_mem_blockDiagAlg` in the same file,
-  generalized to left and right multiplication over any `NonUnitalNonAssocSemiring`.
+  generalized to arbitrary sign types and star-rings. The noncompact-part multiplication
+  lemmas generalize the multiplication identity used in
+  `New.DiscreteSeries.norm_noncompactPart_mul_of_mem_blockDiagAlg` in the same file.
+  The compact-part multiplication lemmas delegate to the corresponding
+  `Matrix.blockDiagonalPart_mul_of_blockDiagonalPart_eq_left/right` lemmas in
+  `TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart`, which carries the adapted block-diagonal
+  proofs.
+* `Matrix.noncompactPart_eq_zero_of_sub_one_eq_submatrix_one_mul` is adapted from
+  `New.DiscreteSeries.mem_blockDiagAlg_of_sub_one_eq_inclMatrix` in
+  `src/New/Appendix/DiscreteSeries/Localization.lean` of
+  <https://github.com/leanprover-community/riemann-hypothesis> at commit bc0e48a9c6 (Apache 2.0),
+  which descends from grh-lean.
 -/
 
 public section
@@ -67,7 +85,11 @@ variable {n α R : Type*} [DecidableEq α]
 
 /-- The **compact part** of `A` for `ε : n → α`: entries `(i, j)` with `ε i = ε j`. -/
 def compactPart [Zero R] (ε : n → α) (A : Matrix n n R) : Matrix n n R :=
-  Matrix.of fun i j ↦ if ε i = ε j then A i j else 0
+  A.blockDiagonalPart ε
+
+/-- The compact part is the block-diagonal projection for the sign assignment. -/
+theorem compactPart_eq_blockDiagonalPart [Zero R] (ε : n → α) (A : Matrix n n R) :
+    compactPart ε A = A.blockDiagonalPart ε := (rfl)
 
 /-- The **noncompact part** of `A` for `ε : n → α`: entries `(i, j)` with `ε i ≠ ε j`. -/
 def noncompactPart [Zero R] (ε : n → α) (A : Matrix n n R) : Matrix n n R :=
@@ -75,7 +97,8 @@ def noncompactPart [Zero R] (ε : n → α) (A : Matrix n n R) : Matrix n n R :=
 
 /-- Entry formula for `compactPart`. -/
 @[simp] theorem compactPart_apply [Zero R] (ε : n → α) (A : Matrix n n R) (i j : n) :
-    compactPart ε A i j = if ε i = ε j then A i j else 0 := by rfl
+    compactPart ε A i j = if ε i = ε j then A i j else 0 :=
+  blockDiagonalPart_apply A ε i j
 
 /-- Entry formula for `noncompactPart`. -/
 @[simp] theorem noncompactPart_apply [Zero R] (ε : n → α) (A : Matrix n n R) (i j : n) :
@@ -89,12 +112,20 @@ theorem compactPart_add_noncompactPart [AddZeroClass R] (ε : n → α) (A : Mat
 /-- Conjugate transpose commutes with `compactPart`. -/
 @[simp] theorem conjTranspose_compactPart [AddMonoid R] [StarAddMonoid R] (ε : n → α)
     (A : Matrix n n R) : (compactPart ε A)ᴴ = compactPart ε Aᴴ := by
-  ext i j; by_cases h : ε i = ε j <;> simp [h, eq_comm]
+  simp only [compactPart_eq_blockDiagonalPart, conjTranspose_blockDiagonalPart]
 
 /-- Conjugate transpose commutes with `noncompactPart`. -/
 @[simp] theorem conjTranspose_noncompactPart [AddMonoid R] [StarAddMonoid R] (ε : n → α)
     (A : Matrix n n R) : (noncompactPart ε A)ᴴ = noncompactPart ε Aᴴ := by
   ext i j; by_cases h : ε i = ε j <;> simp [h, eq_comm]
+
+/-- The compact part of a positive definite matrix is positive definite, for every labelling `ε` of
+the indices. -/
+theorem PosDef.posDef_compactPart [Finite n] [Ring R] [PartialOrder R] [StarRing R]
+    [IsOrderedCancelAddMonoid R] {A : Matrix n n R} (hA : A.PosDef) (ε : n → α) :
+    (compactPart ε A).PosDef := by
+  rw [compactPart_eq_blockDiagonalPart]
+  exact hA.blockDiagonalPart ε
 
 /-- The compact part of `0` is `0`. -/
 @[simp] theorem compactPart_zero [Zero R] (ε : n → α) : compactPart ε (0 : Matrix n n R) = 0 := by
@@ -160,19 +191,8 @@ theorem noncompactPart_smul {S : Type*} [Zero R] [SMulZeroClass S R] (ε : n →
 theorem compactPart_mul_of_compactPart_eq_left [Fintype n] [NonUnitalNonAssocSemiring R]
     {ε : n → α} {K : Matrix n n R} (hK : compactPart ε K = K) (A : Matrix n n R) :
     compactPart ε (K * A) = K * compactPart ε A := by
-  ext i j
-  rw [compactPart_apply, ← hK, Matrix.mul_apply, Matrix.mul_apply]
-  by_cases hij : ε i = ε j
-  · simp only [hij, ↓reduceIte]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    by_cases hik : ε i = ε k
-    · simp [← hik, hij]
-    · simp [hik]
-  · simp only [hij, ↓reduceIte]
-    refine (Finset.sum_eq_zero fun k _ ↦ ?_).symm
-    by_cases hik : ε i = ε k
-    · simp [← hik, hij]
-    · simp [hik]
+  simp only [compactPart_eq_blockDiagonalPart] at hK ⊢
+  exact blockDiagonalPart_mul_of_blockDiagonalPart_eq_left hK A
 
 /-- Left multiplication by a block-diagonal matrix (`compactPart ε K = K`) commutes with
 `noncompactPart ε`. -/
@@ -198,15 +218,8 @@ theorem noncompactPart_mul_of_compactPart_eq_left [Fintype n] [NonUnitalNonAssoc
 theorem compactPart_mul_of_compactPart_eq_right [Fintype n] [NonUnitalNonAssocSemiring R]
     {ε : n → α} {K : Matrix n n R} (hK : compactPart ε K = K) (A : Matrix n n R) :
     compactPart ε (A * K) = compactPart ε A * K := by
-  ext i j
-  rw [compactPart_apply, ← hK, Matrix.mul_apply, Matrix.mul_apply]
-  by_cases hij : ε i = ε j
-  · simp only [hij, ↓reduceIte]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    by_cases hkj : ε k = ε j <;> simp [hkj, hij]
-  · simp only [hij, ↓reduceIte]
-    refine (Finset.sum_eq_zero fun k _ ↦ ?_).symm
-    by_cases hkj : ε k = ε j <;> simp [hkj, hij]
+  simp only [compactPart_eq_blockDiagonalPart] at hK ⊢
+  exact blockDiagonalPart_mul_of_blockDiagonalPart_eq_right hK A
 
 /-- Right multiplication by a block-diagonal matrix (`compactPart ε K = K`) commutes with
 `noncompactPart ε`. -/
@@ -222,6 +235,23 @@ theorem noncompactPart_mul_of_compactPart_eq_right [Fintype n] [NonUnitalNonAsso
   · simp only [hij, ne_eq, not_false_eq_true, ↓reduceIte]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     by_cases hkj : ε k = ε j <;> simp [hkj, hij]
+
+/-- If `K - 1` is supported on the block `σ(m) × σ(m)` and `ε` is constant on `σ(m)`, then the
+noncompact part of `K` is zero. -/
+theorem noncompactPart_eq_zero_of_sub_one_eq_submatrix_one_mul {m : Type*} [Fintype m]
+    [DecidableEq n] [NonAssocRing R] {ε : n → α} {σ : m → n} {c : α} (hσ : ∀ x, ε (σ x) = c)
+    {M : Matrix m m R} {K : Matrix n n R}
+    (hK : K - 1 = (1 : Matrix n n R).submatrix id σ * (M * (1 : Matrix n n R).submatrix σ id)) :
+    noncompactPart ε K = 0 := by
+  ext i j
+  rw [noncompactPart_apply]
+  split_ifs with hij
+  · -- `i` and `j` have different signs, so they are not both of the form `σ x`
+    refine apply_eq_zero_of_sub_one_eq_submatrix_one_mul hK (fun h ↦ hij (by rw [h])) ?_
+    by_contra! h
+    obtain ⟨⟨x, rfl⟩, ⟨y, rfl⟩⟩ := h
+    exact hij (by rw [hσ, hσ])
+  · rfl
 
 /-- Conjugation by `J = diagonal (fun i ↦ (ε i : R))` fixes the compact part. -/
 @[simp] theorem compactPart_diagonal_mul_mul_diagonal [Fintype n] [DecidableEq n] [NonAssocRing R]
@@ -258,6 +288,15 @@ theorem sub_diagonal_mul_mul_diagonal_eq_two_nsmul_noncompactPart [Fintype n] [D
   rw [hconj, two_nsmul]
   nth_rw 1 [← compactPart_add_noncompactPart ε A]
   rw [sub_sub_eq_add_sub, add_assoc, add_comm (compactPart ε A), add_sub_cancel_right]
+
+/-- If `A` preserves `J = diagonal (fun i ↦ (ε i : R))` (`Aᴴ * J * A = J`), then `J * Aᴴ * J` is a
+left inverse of `A`. -/
+theorem diagonal_mul_conjTranspose_mul_diagonal_mul_self [Fintype n] [DecidableEq n] [Ring R]
+    [StarRing R] (ε : n → ℤˣ) {A : Matrix n n R}
+    (hA : Aᴴ * diagonal (fun i ↦ (ε i : R)) * A = diagonal (fun i ↦ (ε i : R))) :
+    diagonal (fun i ↦ (ε i : R)) * Aᴴ * diagonal (fun i ↦ (ε i : R)) * A = 1 := by
+  rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc Aᴴ, hA,
+    TauCeti.diagonal_intCast_units_mul_self]
 
 /-- For `A` preserving `J = diagonal (fun i ↦ (ε i : R))` (`Aᴴ * J * A = J`),
 `(compactPart ε A)ᴴ * compactPart ε A = 1 + (noncompactPart ε A)ᴴ * noncompactPart ε A`. -/

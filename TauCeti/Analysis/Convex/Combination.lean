@@ -16,6 +16,7 @@ import Mathlib.Tactic.Module
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Instances.Sign
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
 /-!
 # Convex combinations: weighted-mean bounds, sub-convex combinations, centroids, and simplices
@@ -57,7 +58,9 @@ independent set under any map injective on its convex hull and affine there
 (`AffineIndependent.image_of_injOn`). A map which agrees with an affine map on the convex
 hull of a set carries that hull onto the convex hull of the image (`Set.EqOn.image_convexHull`).
 These are what make the image of a simplex under a map affine on it, and injective on it, again a
-simplex.
+simplex. A convex set contains every convex combination whose points of nonzero weight lie in the
+set (`Convex.sum_mem_of_ne_zero`), and the average of finitely many of its points
+(`Convex.inv_card_smul_sum_mem`; `Convex.inv_smul_sum_range_mem` for points indexed by `t < T`).
 
 The closed interior of a simplex is the convex hull of its vertices
 (`Affine.Simplex.convexHull_eq_closedInterior`), so it is convex
@@ -148,6 +151,31 @@ variable {𝕜 E ι : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRin
 namespace Convex
 
 variable {s : Set E}
+
+/-- A convex set contains every convex combination whose points of nonzero weight lie in the set.
+Mathlib's `Convex.sum_mem` asks for all the points to lie in the set. -/
+theorem sum_mem_of_ne_zero (hs : Convex 𝕜 s) {t : Finset ι} {w : ι → 𝕜} {z : ι → E}
+    (hw₀ : ∀ i ∈ t, 0 ≤ w i) (hw₁ : ∑ i ∈ t, w i = 1) (hz : ∀ i ∈ t, w i ≠ 0 → z i ∈ s) :
+    ∑ i ∈ t, w i • z i ∈ s := by
+  classical
+  rw [← Finset.sum_filter_of_ne (p := (w · ≠ 0)) fun i _ hi h => hi (by rw [h, zero_smul])]
+  refine hs.sum_mem (fun i hi => hw₀ i (Finset.mem_filter.1 hi).1)
+    (by rw [Finset.sum_filter_ne_zero, hw₁]) fun i hi => ?_
+  exact hz i (Finset.mem_filter.1 hi).1 (Finset.mem_filter.1 hi).2
+
+/-- A convex set contains the average `(#t)⁻¹ • ∑ i ∈ t, z i` of finitely many of its points. -/
+theorem inv_card_smul_sum_mem (hs : Convex 𝕜 s) {t : Finset ι} {z : ι → E} (ht : t.Nonempty)
+    (hz : ∀ i ∈ t, z i ∈ s) : (t.card : 𝕜)⁻¹ • ∑ i ∈ t, z i ∈ s := by
+  rw [Finset.smul_sum]
+  refine hs.sum_mem (fun _ _ ↦ inv_nonneg.2 (Nat.cast_nonneg _)) ?_ hz
+  rw [Finset.sum_const, nsmul_eq_mul, mul_inv_cancel₀ (Nat.cast_ne_zero.2 ht.card_ne_zero)]
+
+/-- A convex set contains the average `(T : 𝕜)⁻¹ • ∑ t ∈ range T, z t` of its points `z t` over
+the times `t < T`, for `T ≠ 0`. -/
+theorem inv_smul_sum_range_mem (hs : Convex 𝕜 s) {z : ℕ → E} {T : ℕ} (hT : T ≠ 0)
+    (hz : ∀ t < T, z t ∈ s) : (T : 𝕜)⁻¹ • ∑ t ∈ range T, z t ∈ s := by
+  simpa only [card_range] using
+    hs.inv_card_smul_sum_mem (nonempty_range_iff.2 hT) fun t ht ↦ hz t (mem_range.1 ht)
 
 /-- A convex set containing `0` contains every combination of its points with nonnegative
 weights of total at most `1`. -/
@@ -345,7 +373,7 @@ theorem eq_zero_of_injOn_convexHull (f : E →ᵃ[𝕜] F) {s : Set E}
     module
   rw [hpt] at hmem
   have heq : ε • v + c = c := hf hmem (t.centroid_mem_convexHull ht) <| by
-    rw [← vadd_eq_add, map_vadd, map_smul, hfv, smul_zero, zero_vadd]
+    rw [add_comm, f.map_add_smul, hfv, smul_zero, add_zero]
   simpa [hε.ne'] using heq
 
 /-- An affine map is injective on the affine span of a set as soon as it is injective on its convex
@@ -398,6 +426,13 @@ theorem AffineIndependent.image_of_injOn {F : Type*} [AddCommGroup F] [Module �
   rwa [Set.range_comp, Subtype.range_coe] at this
 
 namespace Affine.Simplex
+
+/-- A one-dimensional simplex with vertices `v₀, v₁` is the image of `[0, 1]` under
+the parametrization `t ↦ v₀ + t • (v₁ - v₀)`. -/
+theorem closedInterior_eq_image_add_smul_sub {R F : Type*} [Ring R] [PartialOrder R]
+    [IsOrderedRing R] [AddCommGroup F] [Module R F] (K : Simplex R F 1) :
+    K.closedInterior = (fun t : R ↦ K.points 0 + t • (K.points 1 - K.points 0)) '' Set.Icc 0 1 := by
+  rw [K.closedInterior_eq_affineSegment, affineSegment_eq_segment, segment_eq_image']
 
 /-- The closed interior of a simplex whose vertices are the images of points `x i` of a vector space
 under an affine map `f` is the image under `f` of the convex hull of the `x i`. -/

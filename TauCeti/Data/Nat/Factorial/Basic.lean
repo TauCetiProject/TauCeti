@@ -30,6 +30,7 @@ termwise comparison of the power series of `x * exp (x ^ 2 / 6)` and `sinh x`;
 termwise comparison that sums moment bounds `((n + 1)!)² aⁿ` against the series of `cosh`;
 `Nat.pow_three_le_two_mul_descFactorial_three`, `n ^ 3 ≤ 2 * (n)₃` for `6 ≤ n`, comparing the
 number of triples of `n` elements with the number of injective ones;
+`Nat.pow_le_two_pow_mul_descFactorial`, `n ^ k ≤ 2 ^ k * (n)ₖ` for `2 * k ≤ n`;
 `Nat.pow_three_le_factorial`, `n ^ 3 ≤ n !` for `6 ≤ n`;
 `Nat.factorial_le_pow_sub_one`, `n ! ≤ n ^ (n - 1)`;
 `Nat.pow_dvd_factorial_of_mul_le`, the elementary divisibility `p ^ m ∣ j!` whenever `p * m ≤ j`
@@ -42,9 +43,12 @@ which splits the factorial of a sum at the cost of a geometric factor;
 of arithmetic and geometric means for a rising factorial of even length;
 `Nat.factorial_div_mul_factorial_div_dvd`, `(i / d)! * (j / d)! ∣ ((i + j) / d)!`;
 `Nat.dvd_factorial_sub_one_add_one`, `n ∣ (n - 1 + 1)!` for `n ≠ 0`, which exhibits `n!` as a
-factorial of the form `(i + 1)!` divisible by `n`; and
+factorial of the form `(i + 1)!` divisible by `n`;
 `Nat.succ_dvd_factorial_succ_div_factorial`, `N + 1 ∣ (N + 1)! / n !` for `n ≤ N`, used to clear
-denominators in linear combinations of `ξ ^ n / n!`.
+denominators in linear combinations of `ξ ^ n / n!`; and
+`Nat.le_three_of_factorial_le_mul_sub_one`, `n! ≤ n (n - 1) → n ≤ 3`, so that a ring of order `n`,
+which has at most `n (n - 1)` invertible affine maps when `n ≥ 2`, can realize all `n!` permutations
+only for `n ≤ 3`.
 -/
 
 public section
@@ -162,6 +166,14 @@ theorem pow_three_le_two_mul_descFactorial_three {n : ℕ} (hn : 6 ≤ n) :
   simp only [descFactorial_succ, descFactorial_zero]
   grind
 
+/-- For `2 * k ≤ n`, the falling factorial `(n)ₖ` is at least `(n / 2) ^ k`:
+`n ^ k ≤ 2 ^ k * (n)ₖ`. -/
+theorem pow_le_two_pow_mul_descFactorial {n k : ℕ} (hk : 2 * k ≤ n) :
+    n ^ k ≤ 2 ^ k * n.descFactorial k :=
+  calc n ^ k ≤ (2 * (n + 1 - k)) ^ k := Nat.pow_le_pow_left (by omega) k
+    _ = 2 ^ k * (n + 1 - k) ^ k := Nat.mul_pow 2 _ k
+    _ ≤ 2 ^ k * n.descFactorial k := Nat.mul_le_mul_left _ (Nat.pow_sub_le_descFactorial n k)
+
 /-- From `n = 6` on, the cube of `n` is at most `n!`: `n ^ 3 ≤ n !`. -/
 theorem pow_three_le_factorial {n : ℕ} (hn : 6 ≤ n) : n ^ 3 ≤ n ! := by
   have h2 : 2 ≤ (n - 3)! := Nat.factorial_two ▸ Nat.factorial_le (by omega)
@@ -203,5 +215,16 @@ theorem succ_dvd_factorial_succ_div_factorial {N n : ℕ} (hn : n ≤ N) :
   refine Nat.dvd_div_of_mul_dvd ?_
   rw [Nat.factorial_succ, mul_comm]
   exact mul_dvd_mul_left _ (Nat.factorial_dvd_factorial hn)
+
+/-- If `n! ≤ n (n - 1)` then `n ≤ 3`: from `n = 4` on, the factorial outgrows the product of its
+two largest factors. -/
+theorem le_three_of_factorial_le_mul_sub_one {n : ℕ} (h : n ! ≤ n * (n - 1)) : n ≤ 3 := by
+  by_contra! hn
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
+  -- `(m + 2)! = (m + 2) (m + 1) m!` with `m! > 1`.
+  have hm : 1 < m ! := Nat.one_lt_factorial.2 (by omega)
+  rw [Nat.factorial_succ, Nat.factorial_succ, Nat.add_succ_sub_one] at h
+  refine hm.not_ge (Nat.le_of_mul_le_mul_left ?_ (show 0 < (m + 2) * (m + 1) by positivity))
+  linarith
 
 end Nat

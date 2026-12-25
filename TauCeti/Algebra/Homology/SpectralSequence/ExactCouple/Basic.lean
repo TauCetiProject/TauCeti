@@ -500,6 +500,14 @@ lemma iterate_zero_E : (X.iterate 0).E = X.E :=
 lemma iterate_zero_D : (X.iterate 0).D = X.D :=
   rfl
 
+@[simp]
+lemma iterate_zero_i ⦃x y : κ⦄ (h : x + a = y) : (X.iterate 0).i h = X.i h :=
+  rfl
+
+@[simp]
+lemma iterate_zero_k ⦃x y : κ⦄ (h : x + c = y) : (X.iterate 0).k h = X.k h :=
+  rfl
+
 lemma iterate_succ (n : ℕ) :
     X.iterate (n + 1) = (X.iterate n).derived _ (by rw [succ_nsmul]; abel) :=
   rfl

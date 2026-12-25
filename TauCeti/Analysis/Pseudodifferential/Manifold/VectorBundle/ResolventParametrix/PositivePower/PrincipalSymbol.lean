@@ -55,8 +55,8 @@ sections `Op_χ(d)` is the sum `Q` of the chart quantizations
 (`OpenPartialHomeomorph.sectionChartQuantization`) of the `dᵢ`, a classical operator of order
 `2 σ`. Read back through the charts and frames, the chart principal symbols add up to
 `∑ᵢ φᵢ(eᵢ x) (-r(x, ξ)) ^ σ • id = (-r(x, ξ)) ^ σ • id`
-(`TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization`): in each chart,
-`qᵢ(eᵢ x, η) = -r(x, ξ)` at the frequency `η` dual to `ξ ∘ (deᵢ)⁻¹`
+(`TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_neg_rpow_smul`):
+in each chart, `qᵢ(eᵢ x, η) = -r(x, ξ)` at the frequency `η` dual to `ξ ∘ (deᵢ)⁻¹`
 (`TauCeti.apply_eq_neg_of_sectionPrincipalSymbol_eq_smul`).
 
 ## Main results
@@ -202,31 +202,18 @@ theorem exists_sectionClassicalPrincipalSymbol_eq_rpow_and_posPow_eq_sub
     exists_posPow_sectionChartSobolevRealization_eq_quantization_classicalSymbol_sub b he₀ hρ₀
       hφ₀ hρ₀φ₀ he ht hρ hμ g hP hφ hφψ hθψ hρθ σ hA h hpos hker
   -- The cutoffs `θᵢ` and `φᵢ` are supported in the chart targets, where `ρᵢ = 1`.
-  have hθt (i : γ) : (e i).symm '' tsupport (θ i) ⊆ ((t i).complexification).baseSet := by
-    rw [Trivialization.baseSet_complexification]
-    exact (image_mono (θ i).tsupport_subset).trans
-      ((e i).symm_image_target_eq_source.subset.trans (ht i))
+  have hθt := symm_image_tsupport_subset_baseSet_complexification ht θ
+  have hφt := symm_image_tsupport_subset_baseSet_complexification ht φ
   have hφθ (i : γ) : tsupport (φ i) ⊆ tsupport (θ i) := fun y hy ↦ by
     have hψy : y ∈ tsupport (ψ i) := subset_tsupport _ (by simp [(hφψ i).self_of_nhdsSet y hy])
     exact subset_tsupport _ (by simp [hθψ i y hψy])
-  have hφt (i : γ) : (e i).symm '' tsupport (φ i) ⊆ ((t i).complexification).baseSet :=
-    (image_mono (hφθ i)).trans (hθt i)
   -- The operator `Q = ∑ᵢ Op(dᵢ)` on smooth sections, of order `2 σ`.
   refine ⟨∑ i, (e i).sectionChartQuantization (he i) (t i).complexification
     (t i).complexification (θ i) (φ i) (hθt i) (hφt i) ((d i).map Φ),
-    Submodule.sum_mem _ fun i _ ↦
-      (e i).sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators (he i)
-        (t i).complexification (t i).complexification (θ i) (φ i) (hθt i) (hφt i) ((d i).map Φ),
-    fun x ξ hξ r hr ↦ ?_, fun s ↦ ?_⟩
-  · -- On a zero fibre there is nothing to prove; otherwise the model fibre is nonzero.
-    rcases subsingleton_or_nontrivial (ℂ ⊗[ℝ] V x) with hV | hV
-    · exact LinearMap.ext fun _ ↦ Subsingleton.elim _ _
-    have : Nontrivial (Complexification F) :=
-      ((trivializationAt (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) x).linearEquivAt ℂ x
-        (FiberBundle.mem_baseSet_trivializationAt _ _ x)).injective.nontrivial
-    have : Nonempty ι := b.complexification.index_nonempty
-    exact sectionClassicalPrincipalSymbol_sum_sectionChartQuantization b he ht g hφ hφψ hθψ hθt hφt
-      hb' hk' hpq heq hprin x hξ hr
+    sum_sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators b he g hθt hφt d,
+    fun x ξ hξ r hr ↦
+      sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_neg_rpow_smul b he ht g hφ
+        hφψ hθψ hθt hφt hb' hk' hpq heq hprin x hξ hr, fun s ↦ ?_⟩
   · -- Apply Seeley's description to the chart readings of order `2 σ` of `u`, whose class in `L²`
     -- is that of `u`, and compose its remainder `L² → H^{2 (s / 2)}` with the inclusion into
     -- `H^s`.
@@ -283,18 +270,14 @@ theorem IsSectionLaplaceType.exists_sectionClassicalPrincipalSymbol_eq_and_posPo
               s.coe_nonneg (S (ContMDiffSection.toLp 2 μ u)) := by
   intro hA h hpos hker
   refine withComplexifiedMetric F V n g in ?_
-  have hP (y : M) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ) (hζ : ζ ≠ 0) :
-      ∃ q : ℝ, q < 0 ∧ sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n)
-        BoundarylessManifold.isInteriorPoint P ζ = q • LinearMap.id :=
-    ⟨-(c * ‖ζ‖ ^ 2), neg_neg_of_pos (mul_pos hL.pos
-      (pow_pos ((norm_pos_iff (E := TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ)).2 hζ) 2)),
-      hL.sectionPrincipalSymbol_eq BoundarylessManifold.isInteriorPoint ζ⟩
   obtain ⟨Q, hQ, hQσ, hS⟩ := exists_sectionClassicalPrincipalSymbol_eq_rpow_and_posPow_eq_sub hμ b
-    he₀ hρ₀ hφ₀ hρ₀φ₀ he ht hρ g hP hφ hφψ hθψ hρθ σ hA h hpos hker
+    he₀ hρ₀ hφ₀ hρ₀φ₀ he ht hρ g
+    (fun _ _ ↦ hL.exists_neg_sectionPrincipalSymbol_eq_smul_id BoundarylessManifold.isInteriorPoint)
+    hφ hφψ hθψ hρθ σ hA h hpos hker
   refine ⟨Q, hQ, fun x ξ hξ ↦ ?_, hS⟩
   rw [hQσ x hξ (hL.sectionPrincipalSymbol_eq BoundarylessManifold.isInteriorPoint ξ), neg_neg,
-    Real.mul_rpow hL.pos.le (by positivity),
-    ← Real.rpow_natCast, ← Real.rpow_mul (x := ‖ξ‖) (by positivity), Nat.cast_ofNat]
+    Real.mul_rpow hL.pos.le (by positivity), ← Real.rpow_natCast_mul (norm_nonneg ξ),
+    Nat.cast_ofNat]
 
 end LaplaceType
 

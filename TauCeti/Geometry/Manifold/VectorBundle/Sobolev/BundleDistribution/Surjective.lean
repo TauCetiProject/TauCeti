@@ -70,6 +70,8 @@ The isomorphism then follows from the open mapping theorem.
   of a Sobolev section whose support lies inside one chart.
 * `TauCeti.FiniteBundleAtlas.exists_ofSection_eq_of_memBesselPotential`: an `H^{0,p}`
   distributional section is the distributional section of a locally integrable section.
+* `TauCeti.SquareChartPartition.exists_ofSection_eq_toDistribution`: its consequence that every
+  element of `H^s(V)`, `s ≥ 0`, is given by a locally integrable section.
 * `TauCeti.SobolevSection.exists_toBundleDistribution_eq`: an `H^{k,p}` distributional section is
   the distributional section of an element of `W^{k,p}(V)`, and
   `TauCeti.SobolevSection.memBesselPotential_iff_exists_toBundleDistribution_eq` the resulting
@@ -279,6 +281,31 @@ theorem exists_ofSection_eq_of_memBesselPotential [SigmaCompactSpace M] {p : ℝ
 
 end TauCeti.FiniteBundleAtlas
 
+namespace TauCeti.SquareChartPartition
+
+variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
+  [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M] [CompactSpace M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
+
+/-- **Elements of `H^s`, `s ≥ 0`, are sections.** On a compact manifold the distributional section
+of every element of `H^s(V)`, `s ≥ 0`, is that of a locally integrable section. -/
+theorem exists_ofSection_eq_toDistribution {κ : Type*} [Fintype κ]
+    (P : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
+    {s : ℝ} (hs : 0 ≤ s) (u : P.sobolevSpace s) :
+    ∃ v : ∀ x, V x, LocallyIntegrableSection 𝓘(ℝ, E) F v ∧
+      BundleDistribution.ofSection 𝓘(ℝ, E) F v = P.toDistribution s u := by
+  obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := E) (M := M) (F := F) (V := V)
+  rw [← P.toDistribution_inclusion hs u]
+  exact A.exists_ofSection_eq_of_memBesselPotential ENNReal.one_lt_two ENNReal.ofNat_ne_top P
+    (P.memBesselPotential_two_iff_memSobolev.2 (P.memSobolev_toDistribution _ _))
+
+end TauCeti.SquareChartPartition
+
 /-! ### `H^{k,p}` distributional sections are `W^{k,p}` sections -/
 
 namespace TauCeti.SobolevSection
@@ -313,10 +340,11 @@ theorem exists_toBundleDistribution_eq {T : BundleDistribution 𝓘(ℝ, E) M F 
     have hcα : ∀ x ∈ (A.dualDensityCenterChart i).source,
         A.dualDensityCenterChart i x = extChartAt 𝓘(ℝ, E) (A.center i) x :=
       fun x _ ↦ A.dualDensityCenterChart_apply i x
+    have ht := baseSetChart_target_dualDensity (I := 𝓘(ℝ, E)) (G := F) (W := V) (A.center i)
     have hf : LocallyIntegrableOn (fun y ↦ ℓ (FirstJetBundle.localRep 𝓘(ℝ, E) F s (A.center i) y))
         (A.dualDensityCenterChart i).target volume :=
-      (ℓ.locallyIntegrableOn_comp (hs.locallyIntegrableOn_target _
-        (baseSetChart_source_subset _ _) hcα)).of_isAddHaarMeasure volume
+      (ℓ.locallyIntegrableOn_comp ((hs.locallyIntegrableOn _).mono_set ht.le)).of_isAddHaarMeasure
+        volume
     -- The component is `H^{k,p}` near every point of the compact closure of the chart image.
     obtain ⟨U, hKU, -, u, hu⟩ := (Distribution.forall_isLocallyMemSobolevAt_ofFun_iff_exists_wkp
       hp hp_top k hf (A.isCompact_closure_image i)).1 fun y hy ↦ by
@@ -325,7 +353,7 @@ theorem exists_toBundleDistribution_eq {T : BundleDistribution 𝓘(ℝ, E) M F 
         exact (BundleDistribution.isLocallyMemSobolevAt_ofSection_iff hp hp_top hs
           (contMDiffOn_baseSetChart _ _) (contMDiffOn_baseSetChart_symm _ _)
           (baseSetChart_source_subset _ _) hcα
-          (A.closure_dom_subset_baseSetChart_source i hx)).1 (hloc x) ℓ
+          (A.closure_dom_subset_dualDensityCenterChart_source i hx)).1 (hloc x) ℓ
     have hiU : A.image i ≤ U := subset_closure.trans hKU
     refine ⟨Wkp.restrictL hiU k u, ?_⟩
     filter_upwards [Wkp.value_restrictL_ae hiU k u,

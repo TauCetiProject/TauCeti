@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.HeisenbergModel.Fock.EntireHilbertSpace
-public import TauCeti.Analysis.InnerProductSpace.StrongUnitary.Basic
+public import TauCeti.Analysis.HeisenbergModel.CompletionRepresentation
+public import TauCeti.Analysis.HeisenbergModel.Fock.Completion
 
 /-!
 # The Weil representation on the Bargmann space
@@ -16,32 +16,44 @@ Let `ℬ` be the Bargmann space of entire functions on `ι → ℂ` (`TauCeti.Fo
 `⟨·, ·⟩` of the Fock space to that of `ℬ` and has dense range. So every operator `T` of `𝓕(ε)`
 that preserves `⟨·, ·⟩` gives a bounded operator of `ℬ`, the unique one sending `𝔟 v` to `𝔟 (T v)`.
 
-* The Heisenberg operators `ϱ(y)` give operators `ϱ_ℬ(y)` of `ℬ`, which act on entire functions by
+* The Heisenberg representation `ϱ_ℬ` of `ℬ` is the transport of the Heisenberg representation
+  `ϱ_ℋ` of the completion `ℋ` of `𝓕(ε)` along the unitary isomorphism `ℋ ≃ ℬ` extending `𝔟`.
+  Its operators `ϱ_ℬ(y)` send `𝔟 v` to `𝔟 (ϱ(y) v)` and act on entire functions by
   `(ϱ_ℬ(y) F)(z) = exp (∑ i, conj (ζ(y) i) z i - |y|² / 2) F(z - ζ(y))`, where `ζ` is the
   holomorphic coordinate map.
+  The constant function `𝔟 e = 1` is a vacuum vector of `ϱ_ℬ`: `⟨1, ϱ_ℬ(y) 1⟩ = e(y)` for the
+  Gaussian `e(y) = exp (-|y|² / 2)`.
 * The Weil operators `ω_ε(u)`, `u ∈ U(ε)`, give a homomorphism `ω_ℬ` from `U(ε)` to the unitary
   operators of `ℬ`: `ω_ℬ(u⁻¹)` is the adjoint of `ω_ℬ(u)` because `ω_ε(u⁻¹)` is the adjoint of
   `ω_ε(u)` for `⟨·, ·⟩`. It is continuous into the unitary group with the strong operator
   topology, since `u ↦ 𝔟 (ω_ε(u) v)` is continuous and the range of `𝔟` is dense.
+  The unitary isomorphism `U : ℋ ≃ ℬ` carries the Weil representation `ω_ℋ` of `ℋ` to `ω_ℬ`:
+  `ω_ℬ(u) U = U ω_ℋ(u)`.
 * `ω_ℬ(u) ϱ_ℬ(y) = ϱ_ℬ(u • y) ω_ℬ(u)`, and the coefficient of `ω_ℬ` at the vacuum `𝔟 e = 1` is
   `⟨1, ω_ℬ(u) 1⟩ = det(u₋₋)⁻¹`, the inverse determinant of the block of `u` on the coordinates of
   sign `-1`.
 
 ## Main definitions
 
-* `TauCeti.Fock.bargmannHeisenbergRep`: the Heisenberg operators `ϱ_ℬ(y)` on `ℬ`.
+* `TauCeti.Fock.bargmannHeisenbergRep`: the Heisenberg representation `ϱ_ℬ` on `ℬ`, the transport
+  of `ϱ_ℋ` (`TauCeti.Fock.bargmannHeisenbergRep_eq_conj`).
 * `TauCeti.Fock.bargmannWeilRep`: the unitary representation `ω_ℬ` of `U(ε)` on `ℬ`.
 * `TauCeti.Fock.bargmannWeilStrongUnitary`: `ω_ℬ` with values in `TauCeti.StrongUnitary ℂ ℬ`.
 
 ## Main results
 
+* `TauCeti.Fock.bargmannHeisenbergRep_bargmannUnitary`,
+  `TauCeti.Fock.bargmannUnitary_symm_bargmannHeisenbergRep`: `ϱ_ℬ(y) (U f) = U (ϱ_ℋ(y) f)` and
+  `U⁻¹ (ϱ_ℬ(y) F) = ϱ_ℋ(y) (U⁻¹ F)` for `U : ℋ ≃ ℬ`.
 * `TauCeti.Fock.bargmannHeisenbergRep_bargmannL2`, `TauCeti.Fock.bargmannWeilRep_bargmannL2`:
   `ϱ_ℬ(y) (𝔟 v) = 𝔟 (ϱ(y) v)` and `ω_ℬ(u) (𝔟 v) = 𝔟 (ω_ε(u) v)`.
 * `TauCeti.Fock.representative_bargmannHeisenbergRep`: the action of `ϱ_ℬ(y)` on entire functions.
+* `TauCeti.Fock.bargmannWeilRep_bargmannUnitary`: `ω_ℬ(u) (U f) = U (ω_ℋ(u) f)`.
 * `TauCeti.Fock.bargmannWeilRep_bargmannHeisenbergRep`: `ω_ℬ(u) ϱ_ℬ(y) = ϱ_ℬ(u • y) ω_ℬ(u)`.
 * `TauCeti.Fock.continuous_bargmannWeilStrongUnitary`,
   `TauCeti.Fock.continuous_bargmannWeilRep_apply`: `ω_ℬ` is strongly continuous; `u ↦ ω_ℬ(u) F`
   is continuous for every `F`.
+* `TauCeti.Fock.inner_bargmannL2_vacuum_bargmannHeisenbergRep`: `⟨𝔟 e, ϱ_ℬ(y) (𝔟 e)⟩ = e(y)`.
 * `TauCeti.Fock.inner_bargmannL2_vacuum_bargmannWeilRep`: `⟨𝔟 e, ω_ℬ(u) (𝔟 e)⟩ = det(u₋₋)⁻¹`.
 
 ## References
@@ -59,7 +71,7 @@ open scoped ComplexConjugate InnerProductSpace
 
 namespace TauCeti.Fock
 
-open ReproducingModel (innerSL heisenbergRep vacuum innerSL_heisenbergRep innerSL_vacuum)
+open ReproducingModel (innerSL heisenbergRep vacuum innerSL_vacuum)
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
 
@@ -110,17 +122,47 @@ private theorem inner_extendOp {T S : FockSpace ε →L[ℂ] FockSpace ε}
 /-! ### The Heisenberg operators -/
 
 variable (ε) in
-/-- The *Heisenberg operator* `ϱ_ℬ(y)` of the Bargmann space: the bounded operator with
+/-- The *Heisenberg representation* `ϱ_ℬ` of the Bargmann space: the transport
+`y ↦ U ϱ_ℋ(y) U⁻¹` of the Heisenberg representation `ϱ_ℋ` of the completion `ℋ` of `𝓕(ε)`
+(`TauCeti.ReproducingModel.hilbertHeisenbergRep`) along the unitary isomorphism `U : ℋ ≃ ℬ`
+extending `𝔟` (`TauCeti.Fock.bargmannUnitary`). Its operator `ϱ_ℬ(y)` is the bounded operator with
 `ϱ_ℬ(y) (𝔟 v) = 𝔟 (ϱ(y) v)` (`TauCeti.Fock.bargmannHeisenbergRep_bargmannL2`). -/
-def bargmannHeisenbergRep (y : ι → ℂ) : bargmannSpace ι →L[ℂ] bargmannSpace ι :=
-  extendOp ε (heisenbergRep (β := heisenbergDatum ε) (μ := measure ι) (e := gaussian ι) y)
+def bargmannHeisenbergRep : (heisenbergDatum ε).Representation (bargmannSpace ι) :=
+  (ReproducingModel.hilbertHeisenbergRep (heisenbergDatum ε) (measure ι) (gaussian ι)).conj
+    (bargmannUnitary ε)
+
+/-- `ϱ_ℬ` is the transport of the Heisenberg representation `ϱ_ℋ` of `ℋ` along `U : ℋ ≃ ℬ`. -/
+theorem bargmannHeisenbergRep_eq_conj :
+    bargmannHeisenbergRep ε =
+      (ReproducingModel.hilbertHeisenbergRep (heisenbergDatum ε) (measure ι) (gaussian ι)).conj
+        (bargmannUnitary ε) :=
+  (rfl)
+
+/-- The unitary isomorphism `U : ℋ ≃ ℬ` intertwines the Heisenberg operators:
+`ϱ_ℬ(y) (U f) = U (ϱ_ℋ(y) f)`. -/
+@[simp]
+theorem bargmannHeisenbergRep_bargmannUnitary (y : ι → ℂ)
+    (f : ReproducingModel.HilbertCompletion (heisenbergDatum ε) (measure ι) (gaussian ι)) :
+    bargmannHeisenbergRep ε y (bargmannUnitary ε f) =
+      bargmannUnitary ε (ReproducingModel.hilbertHeisenbergRep _ _ _ y f) := by
+  simp [bargmannHeisenbergRep_eq_conj]
+
+/-- The inverse of `U : ℋ ≃ ℬ` intertwines the Heisenberg operators:
+`U⁻¹ (ϱ_ℬ(y) F) = ϱ_ℋ(y) (U⁻¹ F)`. -/
+@[simp]
+theorem bargmannUnitary_symm_bargmannHeisenbergRep (y : ι → ℂ) (f : bargmannSpace ι) :
+    (bargmannUnitary ε).symm (bargmannHeisenbergRep ε y f) =
+      ReproducingModel.hilbertHeisenbergRep _ _ _ y ((bargmannUnitary ε).symm f) := by
+  rw [LinearIsometryEquiv.symm_apply_eq, ← bargmannHeisenbergRep_bargmannUnitary,
+    LinearIsometryEquiv.apply_symm_apply]
 
 /-- `ϱ_ℬ(y)` extends the Heisenberg operator `ϱ(y)` of the Fock space:
 `ϱ_ℬ(y) (𝔟 v) = 𝔟 (ϱ(y) v)`. -/
 @[simp]
 theorem bargmannHeisenbergRep_bargmannL2 (y : ι → ℂ) (v : FockSpace ε) :
-    bargmannHeisenbergRep ε y (bargmannL2 ε v) = bargmannL2 ε (heisenbergRep y v) :=
-  extendOp_bargmannL2 (fun w ↦ innerSL_heisenbergRep w w y) v
+    bargmannHeisenbergRep ε y (bargmannL2 ε v) = bargmannL2 ε (heisenbergRep y v) := by
+  -- `ϱ_ℬ(y) (𝔟 v) = U (ϱ_ℋ(y) (U⁻¹ (𝔟 v)))`, with `U⁻¹ (𝔟 v) = j v` and `U (j w) = 𝔟 w`.
+  simp [bargmannHeisenbergRep_eq_conj]
 
 /-- **The Heisenberg operators on entire functions**: the entire representative of `ϱ_ℬ(y) F` is
 `z ↦ exp (∑ i, conj (ζ(y) i) z i - |y|² / 2) F(z - ζ(y))`. -/
@@ -181,6 +223,18 @@ theorem bargmannWeilRep_bargmannL2 (u : unitaryGroup ε) (v : FockSpace ε) :
       bargmannL2 ε (weilRep ε u v) :=
   extendOp_weilRep_bargmannL2 u v
 
+/-- The unitary isomorphism `U : ℋ ≃ ℬ` intertwines the Weil operators:
+`ω_ℬ(u) (U f) = U (ω_ℋ(u) f)`. -/
+@[simp]
+theorem bargmannWeilRep_bargmannUnitary (u : unitaryGroup ε)
+    (f : ReproducingModel.HilbertCompletion (heisenbergDatum ε) (measure ι) (gaussian ι)) :
+    (bargmannWeilRep ε u : bargmannSpace ι →L[ℂ] bargmannSpace ι) (bargmannUnitary ε f) =
+      bargmannUnitary ε
+        ((ReproducingModel.hilbertWeilRep (multiplier ε) cocycle_multiplier u : _ →L[ℂ] _) f) := by
+  refine ReproducingModel.denseRange_toHilbertCompletion.induction_on f
+    (isClosed_eq (by fun_prop) (by fun_prop)) fun v ↦ ?_
+  simp
+
 /-- **The Weil operators move the Heisenberg operators**: `ω_ℬ(u) ϱ_ℬ(y) = ϱ_ℬ(u • y) ω_ℬ(u)`. -/
 theorem bargmannWeilRep_bargmannHeisenbergRep (u : unitaryGroup ε) (y : ι → ℂ)
     (f : bargmannSpace ι) :
@@ -230,6 +284,17 @@ theorem continuous_bargmannWeilRep_apply (f : bargmannSpace ι) :
     (continuous_bargmannWeilStrongUnitary (ε := ε)) f
 
 /-! ### The vacuum coefficient -/
+
+/-- **The vacuum vector of the Bargmann space**: the constant function `𝔟 e = 1` is a vacuum vector
+of the Heisenberg operators of `ℬ`, `⟨𝔟 e, ϱ_ℬ(y) (𝔟 e)⟩ = e(y)` for the Gaussian
+`e(y) = exp (-|y|² / 2)`. -/
+theorem inner_bargmannL2_vacuum_bargmannHeisenbergRep (y : ι → ℂ) :
+    ⟪bargmannL2 ε (vacuum : FockSpace ε),
+        bargmannHeisenbergRep ε y (bargmannL2 ε vacuum)⟫_ℂ = gaussian ι y := by
+  -- `⟨e, ϱ(y) e⟩ = conj (e y)`, and `e` is real.
+  rw [bargmannHeisenbergRep_bargmannL2, inner_bargmannL2,
+    ReproducingModel.innerSL_heisenbergRep_vacuum_right]
+  simpa using HeisenbergDatum.IsVacuum.conj_apply (heisenbergDatum ε) (measure ι) y
 
 /-- **The vacuum coefficient of `ω_ℬ`**: `⟨𝔟 e, ω_ℬ(u) (𝔟 e)⟩ = det(u₋₋)⁻¹`, where `u₋₋` is the
 block of `u` on the coordinates of sign `-1`. The vector `𝔟 e` is the constant function `1`

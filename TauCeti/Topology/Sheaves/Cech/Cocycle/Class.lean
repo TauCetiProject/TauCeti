@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Sheaves.Cech.Cocycle.Basic
 public import TauCeti.Topology.Sheaves.Cech.Cofinal
+public import Mathlib.Topology.DiscreteSubset
 import Mathlib.CategoryTheory.Limits.ConcreteCategory.WithAlgebraicStructures
 import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 import TauCeti.Topology.Sets.OpenCover
@@ -24,10 +25,11 @@ cover (`TauCeti.Topology.CechOne.toHomology`), and through the structure map
   `c` to some point-neighbourhood refinement of `U` is a coboundary
   (`TauCeti.Topology.CechOne.exists_d₀₁_eq_cochainsMap₁_of_toCechCohomology_eq_zero`).
 * For a sheaf `F`, a cocycle which becomes a coboundary on a refinement is already a coboundary
-  (`TauCeti.Topology.CechOne.exists_d₀₁_eq_of_d₀₁_eq_cochainsMap₁`). Hence the map
-  `H¹(U, F) → H¹(X, F)` is injective for every open cover `U`: the class of `c` in `H¹(X, F)`
-  vanishes exactly when `c` is a coboundary for `U`
-  (`TauCeti.Topology.CechOne.toCechCohomology_toHomology_eq_zero_iff`).
+  (`TauCeti.Topology.CechOne.exists_d₀₁_eq_of_d₀₁_eq_cochainsMap₁`). Hence the class of `c` in
+  `H¹(X, F)` vanishes exactly when `c` is a coboundary for `U`
+  (`TauCeti.Topology.CechOne.toCechCohomology_toHomology_eq_zero_iff`): the map
+  `H¹(U, F) → H¹(X, F)` is injective for every open cover `U`
+  (`TopCat.Sheaf.toCechCohomology_app_one_injective`).
 * Conversely, every element of `H¹(X, P)` is the class of a cocycle for some point-neighbourhood
   cover (`TauCeti.Topology.CechOne.exists_toCechCohomology_toHomology_eq`).
 
@@ -46,11 +48,18 @@ have the same class in `H¹(X, P)`
   whose class in the Čech cohomology of `X` vanishes is a coboundary on some refinement.
 * `TauCeti.Topology.CechOne.toCechCohomology_toHomology_eq_zero_iff`: for a sheaf, the class of a
   cocycle in the Čech cohomology of `X` vanishes exactly when it is a coboundary.
+* `TopCat.Sheaf.toCechCohomology_app_one_injective`: for a sheaf, `H¹(U, F) → H¹(X, F)` is injective
+  for every open cover `U`.
 * `TauCeti.Topology.CechOne.exists_toCechCohomology_toHomology_eq`: every class in the Čech
   cohomology of `X` is the class of a cocycle on a point-neighbourhood cover.
+* `TauCeti.Topology.CechOne.exists_forall_toCechCohomology_toHomology_eq`: finitely many classes
+  are classes of cocycles on a single point-neighbourhood cover.
 * `TauCeti.Topology.CechOne.toCechCohomology_toHomology_eq_of_toHomology_inf_eq`: cocycles on two
   covers whose restrictions to the pairwise intersections have the same class there have the same
   class in the Čech cohomology of `X`.
+* `TauCeti.Topology.CechOne.map_cechCohomology_one_surjective_of_mem_codiscrete`: a morphism of
+  presheaves which is bijective on the sections over every open subset of a codiscrete set is onto
+  on `H¹(X, -)`.
 
 ## References
 
@@ -108,7 +117,7 @@ theorem exists_d₀₁_eq_cochainsMap₁_of_toCechCohomology_eq_zero
 /-- **For a sheaf, the Čech class of a cocycle vanishes exactly when it is a coboundary.** Let `F`
 be a sheaf of modules on `X` and `c` a one-cocycle of `F` for an open cover `U` of `X`. Its class
 in the degree one Čech cohomology of `X` vanishes if and only if `c` is the coboundary of a
-zero-cochain for `U`: the map `H¹(U, F) → H¹(X, F)` is injective. -/
+zero-cochain for `U`. -/
 theorem toCechCohomology_toHomology_eq_zero_iff (F : TopCat.Sheaf (ModuleCat.{max u v} R) X)
     {ι : Type u} {U : ι → Opens X} (hU : IsOpenCover U) (c : cocycles₁ F.obj U) :
     (toCechCohomology (ModuleCat.{max u v} R) 1 U hU).app F.obj (toHomology F.obj U c) = 0 ↔
@@ -117,6 +126,16 @@ theorem toCechCohomology_toHomology_eq_zero_iff (F : TopCat.Sheaf (ModuleCat.{ma
   · obtain ⟨V, φ, b, hb⟩ := exists_d₀₁_eq_cochainsMap₁_of_toCechCohomology_eq_zero hU h
     exact exists_d₀₁_eq_of_d₀₁_eq_cochainsMap₁ F V.isOpenCover φ c.property hb
   · rw [(toHomology_eq_zero_iff _ _ _).2 h, map_zero]
+
+/-- **`H¹(U, F)` embeds in `H¹(X, F)`.** For a sheaf of modules `F` on `X` and any open cover `U` of
+`X`, the map from the degree one Čech cohomology of the cover to that of `X` is injective. -/
+theorem _root_.TopCat.Sheaf.toCechCohomology_app_one_injective
+    (F : TopCat.Sheaf (ModuleCat.{max u v} R) X) {ι : Type u} {U : ι → Opens X}
+    (hU : IsOpenCover U) :
+    Function.Injective ((toCechCohomology (ModuleCat.{max u v} R) 1 U hU).app F.obj) := by
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+  obtain ⟨c, rfl⟩ := toHomology_surjective F.obj U x
+  exact (toHomology_eq_zero_iff _ _ _).2 ((toCechCohomology_toHomology_eq_zero_iff F hU c).1 hx)
 
 /-- **Every degree one Čech class is the class of a cocycle.** Every element of the degree one Čech
 cohomology of a presheaf of modules `P` on `X` is the class of a one-cocycle of `P` for some
@@ -135,6 +154,21 @@ theorem exists_toCechCohomology_toHomology_eq {P : (Opens X)ᵒᵖ ⥤ ModuleCat
   refine ⟨V, c, ?_⟩
   rw [toCechCohomology_opens, cechCohomologyι_app]
   exact ha
+
+/-- **Finitely many degree one Čech classes live on one cover.** For a finite family of elements of
+the degree one Čech cohomology of a presheaf of modules `P` on `X` there is a single
+point-neighbourhood cover on which all of them are classes of one-cocycles. -/
+theorem exists_forall_toCechCohomology_toHomology_eq {P : (Opens X)ᵒᵖ ⥤ ModuleCat.{max u v} R}
+    {κ : Type*} [Finite κ] (x : κ → (cechCohomology X (ModuleCat.{max u v} R) 1).obj P) :
+    ∃ (V : PointOpenCover X) (c : κ → cocycles₁ P V.opens), ∀ k,
+      (toCechCohomology (ModuleCat.{max u v} R) 1 V.opens V.isOpenCover).app P
+        (toHomology P V.opens (c k)) = x k := by
+  choose W c hc using fun k ↦ exists_toCechCohomology_toHomology_eq (x k)
+  obtain ⟨V, hV⟩ := Finite.exists_le W
+  refine ⟨V, fun k ↦ cocyclesMap₁ (hV k).some (c k), fun k ↦ ?_⟩
+  rw [toHomology_cocyclesMap₁, ← ConcreteCategory.comp_apply,
+    homologyMap_cechComplexMap_comp_toCechCohomology_app _ _ _ (W k).isOpenCover V.isOpenCover,
+    hc]
 
 /-- **Comparing cocycles on two covers.** Let `c` and `c'` be one-cocycles of a presheaf of modules
 `P` for open covers `U` and `V` of `X`. If their restrictions to the cover by the pairwise
@@ -156,5 +190,34 @@ theorem toCechCohomology_toHomology_eq_of_toHomology_inf_eq
       ⟨Prod.snd, fun _ ↦ homOfLE inf_le_right⟩ hV (hU.inf hV),
     ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, ← toHomology_cocyclesMap₁,
     ← toHomology_cocyclesMap₁, h]
+
+/-- **A morphism bijective off isolated points is onto on degree one cohomology.** Let `α : P ⟶ Q`
+be a morphism of presheaves of modules which is bijective on the sections over every open subset
+of a codiscrete set `s`. Then the induced map `H¹(X, P) → H¹(X, Q)` is surjective: in a cover by
+neighbourhoods `V x ⊆ s ∪ {x}` the intersection of two distinct members lies in `s`. -/
+theorem map_cechCohomology_one_surjective_of_mem_codiscrete
+    {P Q : (Opens X)ᵒᵖ ⥤ ModuleCat.{max u v} R} (α : P ⟶ Q) {s : Set X}
+    (hs : s ∈ Filter.codiscrete X)
+    (hα : ∀ W : Opens X, (W : Set X) ⊆ s → Function.Bijective (α.app (op W))) :
+    Function.Surjective ((cechCohomology X (ModuleCat.{max u v} R) 1).map α) := by
+  intro x
+  obtain ⟨V, c, rfl⟩ := exists_toCechCohomology_toHomology_eq x
+  let W : PointOpenCover X :=
+    { opens x := V.opens x ⊓ ⟨interior (insert x s), isOpen_interior⟩
+      mem_opens x := ⟨V.mem_opens x, mem_interior_iff_mem_nhds.2
+        (insert_mem_nhds_iff.2 (mem_codiscrete_iff_forall_mem_nhdsNE.1 hs x))⟩ }
+  let φ : FormalCoproduct.mk X W.opens ⟶ FormalCoproduct.mk X V.opens :=
+    ⟨id, fun x ↦ homOfLE inf_le_left⟩
+  have hW (x y : X) (hxy : x ≠ y) : ((W.opens x ⊓ W.opens y : Opens X) : Set X) ⊆ s := by
+    rintro z ⟨⟨-, hx⟩, -, hy⟩
+    rcases interior_subset hx with rfl | hz
+    · exact (interior_subset hy).resolve_left hxy
+    · exact hz
+  obtain ⟨b, hb⟩ := exists_cocyclesMap₁OfHom_eq α (U := W.opens)
+    (fun x y hxy O hO ↦ hα O (subset_trans hO (hW x y hxy))) (cocyclesMap₁ φ c)
+  refine ⟨(toCechCohomology _ 1 W.opens W.isOpenCover).app P (toHomology P W.opens b), ?_⟩
+  rw [← homologyMap_cechComplexMap_comp_toCechCohomology_app _ _ φ V.isOpenCover W.isOpenCover,
+    ConcreteCategory.comp_apply, ← toHomology_cocyclesMap₁, ← hb, toHomology_cocyclesMap₁OfHom]
+  exact (NatTrans.naturality_apply (toCechCohomology _ 1 W.opens W.isOpenCover) α _).symm
 
 end TauCeti.Topology.CechOne

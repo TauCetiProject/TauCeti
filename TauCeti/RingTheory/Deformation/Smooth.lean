@@ -16,10 +16,15 @@ surjection of Artinian local coefficient algebras admits a solution. It suffices
 extensions, since surjections with nonzero kernel factor into small extensions, and the lifting
 property over an isomorphism follows from naturality.
 
+If the source of a smooth morphism satisfies Schlessinger's condition (H1), so does the
+target. In particular, a versal formal element `h_R ⟶ G` gives (H1) for `G`, since `h_R`
+satisfies the Rim–Schlessinger condition.
+
 ## Main declarations
 
 * `TauCeti.Deformation.relativeLiftingMap`: the map to the fibre product in the lifting condition.
 * `TauCeti.Deformation.IsSmoothMorphism`: smoothness of a natural transformation.
+* `TauCeti.Deformation.IsSmoothMorphism.satisfiesH1`: descent of (H1) along a smooth morphism.
 * `TauCeti.Deformation.isSmoothMorphism_iff_smallExtensions`: the small-extension criterion.
 
 ## References
@@ -27,6 +32,10 @@ property over an isomorphism follows from naturality.
 * [Stacks Project, Tag 06HG](https://stacks.math.columbia.edu/tag/06HG)
 * [Stacks Project, Tag 06HH](https://stacks.math.columbia.edu/tag/06HH)
 * [Stacks Project, Tag 06HJ](https://stacks.math.columbia.edu/tag/06HJ)
+* [Stacks Project, Tag 06IV](https://stacks.math.columbia.edu/tag/06IV) for the necessary
+  conditions for a hull.
+* M. Schlessinger, *Functors of Artin rings*, Trans. Amer. Math. Soc. 130 (1968), 208–222,
+  Theorem 2.11 for the hull criterion.
 * [AxiomMath Stacks, SmoothMorphisms.lean](https://github.com/AxiomMath/Stacks/blob/c496df0d9beea9deaeabcea8492605f9a0a2313b/StacksFrontier/Deformation/SchlessingerConditions/SmoothMorphisms.lean)
 -/
 
@@ -112,6 +121,24 @@ theorem IsSmoothMorphism.app_surjective {η : F ⟶ G} (h : IsSmoothMorphism η)
     (toResidue_surjective B) x y (Subsingleton.elim _ _)
   exact ⟨z, hz⟩
 
+/-- Schlessinger's condition (H1) descends along a smooth morphism of predeformation
+functors. For any morphism `A' ⟶ A` and small extension `A'' ⟶ A`, every compatible pair
+of points in `G(A')` and `G(A'')` comes from a point in `G(A' ×_A A'')`. -/
+theorem IsSmoothMorphism.satisfiesH1 [F.SatisfiesH1] {η : F ⟶ G}
+    (h : IsSmoothMorphism η) : G.SatisfiesH1 where
+  surjective_fiberProductMap {A' A'' A} f g hg := by
+    rintro ⟨⟨x, y⟩, hxy⟩
+    obtain ⟨x', rfl⟩ := h.app_surjective A' x
+    -- Lift y over the reduction of x' so that the two lifts agree over A.
+    rw [← η.hom.naturality_apply] at hxy
+    obtain ⟨y', hy', rfl⟩ := (isSmoothMorphism_iff_lifts η).mp h g hg.surjective _ y hxy
+    obtain ⟨z, hz⟩ := PredeformationFunctor.SatisfiesH1.surjective_fiberProductMap
+      (F := F) f g hg ⟨(x', y'), hy'.symm⟩
+    refine ⟨η.hom.app _ z, ?_⟩
+    simp only [Subtype.ext_iff, Prod.ext_iff, PredeformationFunctor.fiberProductMap_fst,
+      PredeformationFunctor.fiberProductMap_snd, ← η.hom.naturality_apply] at hz ⊢
+    exact ⟨congrArg (η.hom.app A') hz.1, congrArg (η.hom.app A'') hz.2⟩
+
 /-- The lifting map over an isomorphism of coefficient algebras is surjective. -/
 theorem relativeLiftingMap_surjective_of_isIso (η : F ⟶ G) {B A : ArtinLocalAlg Λ k}
     (f : B ⟶ A) [IsIso f] : Function.Surjective (relativeLiftingMap η f) := by
@@ -140,18 +167,15 @@ theorem relativeLiftingMap_surjective_comp (η : F ⟶ G) {C B A : ArtinLocalAlg
 theorem isSmoothMorphism_iff_smallExtensions (η : F ⟶ G) :
     IsSmoothMorphism η ↔ ∀ ⦃B A : ArtinLocalAlg Λ k⦄ (f : B ⟶ A), IsSmallExtension f →
       Function.Surjective (relativeLiftingMap η f) := by
-  refine ⟨fun h _ _ f hf ↦ h f hf.surjective, ?_⟩
-  intro h B A f hf
-  by_cases hker : RingHom.ker (f.hom.left.hom : B.obj.left →+* A.obj.left) = ⊥
-  · have := ArtinLocalAlg.isIso_of_bijective f ⟨(RingHom.injective_iff_ker_eq_bot _).mpr hker, hf⟩
-    exact relativeLiftingMap_surjective_of_isIso η f
-  · have hfactor := multiplicativeClosure_smallExtension f hf hker
-    clear hf hker
-    induction hfactor with
-    | of _ hg => exact h _ ((smallExtension_iff _).mp hg)
-    | id _ => exact relativeLiftingMap_surjective_of_isIso η _
-    | comp_of _ _ _ hg ih =>
-      exact relativeLiftingMap_surjective_comp η _ _ ih (h _ ((smallExtension_iff _).mp hg))
+  refine ⟨fun h _ _ f hf ↦ h f hf.surjective, fun h _ _ f hf ↦ ?_⟩
+  -- The morphisms along which the lifting map is surjective are stable under composition.
+  let W : MorphismProperty (ArtinLocalAlg Λ k) := fun _ _ g ↦
+    Function.Surjective (relativeLiftingMap η g)
+  have : W.IsStableUnderComposition :=
+    ⟨fun g₁ g₂ h₁ h₂ ↦ relativeLiftingMap_surjective_comp η g₁ g₂ h₁ h₂⟩
+  exact mem_of_surjective_of_smallExtension_le W
+    (fun _ _ g (_ : IsIso g) ↦ relativeLiftingMap_surjective_of_isIso η g)
+    (fun _ _ g hg ↦ h g ((smallExtension_iff g).mp hg)) hf
 
 /-- An isomorphism of predeformation functors is smooth. -/
 theorem IsSmoothMorphism.of_isIso (η : F ⟶ G) [IsIso η] : IsSmoothMorphism η := by

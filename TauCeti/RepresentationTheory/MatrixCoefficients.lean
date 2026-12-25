@@ -8,12 +8,16 @@ module
 -- `Representation.IntertwiningMap` occurs in the statements below, and this module supplies
 -- `Representation` itself together with `Representation.tprod`.
 public import Mathlib.RepresentationTheory.Intertwining
+-- `TensorProduct.dualDistrib` occurs in the statement about tensor products.
+public import Mathlib.LinearAlgebra.Dual.Lemmas
 -- `LinearMap.toMatrix` and `Module.Basis.tensorProduct` occur in the statements below, and
 -- `TensorProduct.toMatrix_map` is what computes the entries of a tensor product.
 public import Mathlib.LinearAlgebra.TensorProduct.Matrix
 -- `Basis.piTensorProduct`, the basis of pure tensors the tensor-power entries are read
 -- against.
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
+-- `Representation.IntertwiningMap.dualMap` occurs in the statements below.
+public import TauCeti.RepresentationTheory.Intertwining
 -- `Representation.tensorPower` occurs in the statements below.
 public import TauCeti.RepresentationTheory.Tensor.Power
 -- `PiTensorProduct.toMatrix_map` computes the entries of a tensor power.
@@ -22,13 +26,19 @@ import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 /-!
 # Matrix coefficients of a representation
 
-The **matrix coefficients** of a representation `ρ` against a basis `b` of its carrier are the
+The **matrix coefficient** of a representation `ρ` at a linear form `ξ` and a vector `x` is the
+function `g ↦ ξ (ρ g x)` on the group. If `ξ` and `x` are invariant under an element `k`, then it
+does not change when `g` is conjugated by `k`. For a representation of a power `I → G` and a
+diagonal element this is invariance under simultaneous conjugation. So, if `ξ` and `x` are fixed by
+every diagonal element, the coefficient is a function on tuples up to simultaneous conjugation.
+
+The matrix coefficients of a representation `ρ` against a basis `b` of its carrier are the
 functions `g ↦ LinearMap.toMatrix b b (ρ g) i j` on the group.  A property of a representation is
 often expressed by asking that all of them lie in some fixed algebra `A` of functions on the group:
 that they are polynomial in the entries of `g`, say, or bounded, or continuous.
 
-This file collects the closure properties of such a condition that hold for *every* subalgebra `A`,
-so that a proof of the condition never has to be repeated for each choice:
+This file also collects the closure properties of such a condition that hold for *every* subalgebra
+`A`, so that a proof of the condition never has to be repeated for each choice:
 
 * a surjective intertwining map carries the condition from source to target, because a basis vector
   of the target lifts to a vector of the source, and the entries against the target basis are then
@@ -46,6 +56,18 @@ off `TensorProduct.toMatrix_map`, which Mathlib states over a commutative ring.
 
 ## Main results
 
+* `Representation.matrixCoefficient`: the function `g ↦ ξ (ρ g x)`.
+* `Representation.matrixCoefficient_conj`: invariance under conjugation by an element that fixes
+  the linear form and the vector.
+* `Representation.matrixCoefficient_conj_const`: the same for simultaneous conjugation of tuples.
+* `Representation.IntertwiningMap.matrixCoefficient_dualMap`: the matrix coefficients of the
+  transpose of an intertwining map.
+* `Representation.matrixCoefficient_prod`: the coefficient of a direct sum is the sum of the
+  coefficients of the two summands.
+* `Representation.matrixCoefficient_tprod`: the coefficient of a tensor product of representations
+  at pure tensors is the product of the coefficients.
+* `Representation.toMatrix_apply_eq_matrixCoefficient`: the entries of the matrix of `ρ g` against
+  a basis are the matrix coefficients at the coordinate forms and the basis vectors.
 * `Representation.toMatrix_mem_of_toMatrix_mem_of_surjective`: the matrix coefficients of a
   quotient representation stay inside any subalgebra containing those of the source.
 * `Representation.toMatrix_mem_of_toMatrix_mem`: changing basis keeps the matrix
@@ -57,6 +79,11 @@ off `TensorProduct.toMatrix_map`, which Mathlib states over a commutative ring.
 * `Representation.toMatrix_tprod` and `Representation.toMatrix_tprod_mem`: the
   matrix coefficients of a tensor product are products of matrix coefficients, hence stay inside
   any subalgebra containing those of the two factors.
+
+## References
+
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
+  arXiv:2102.13459 (2021), Section VIII.3, for coefficients of representations of `I → G`.
 -/
 
 public section
@@ -64,6 +91,146 @@ public section
 universe u v w x y z
 
 namespace Representation
+
+section Coefficient
+
+variable {R G V U : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V]
+  [AddCommMonoid U] [Module R U]
+
+section Monoid
+
+variable [Monoid G] (ρ : Representation R G V) (ξ ξ' : Module.Dual R V) (x x' : V)
+
+/-- The matrix coefficient of a representation at a linear form `ξ` and a vector `x`: the function
+`g ↦ ξ (ρ g x)`. -/
+def matrixCoefficient (g : G) : R := ξ (ρ g x)
+
+/-- The value of a matrix coefficient. -/
+theorem matrixCoefficient_apply (g : G) : ρ.matrixCoefficient ξ x g = ξ (ρ g x) := (rfl)
+
+/-- The value of a matrix coefficient at the identity. -/
+@[simp]
+theorem matrixCoefficient_one : ρ.matrixCoefficient ξ x 1 = ξ x := by
+  simp [matrixCoefficient_apply]
+
+/-- A matrix coefficient is additive in the linear form. -/
+@[simp]
+theorem matrixCoefficient_add_left (g : G) :
+    ρ.matrixCoefficient (ξ + ξ') x g = ρ.matrixCoefficient ξ x g + ρ.matrixCoefficient ξ' x g := by
+  simp [matrixCoefficient_apply]
+
+/-- A matrix coefficient is additive in the vector. -/
+@[simp]
+theorem matrixCoefficient_add_right (g : G) :
+    ρ.matrixCoefficient ξ (x + x') g = ρ.matrixCoefficient ξ x g + ρ.matrixCoefficient ξ x' g := by
+  simp [matrixCoefficient_apply]
+
+/-- A matrix coefficient is homogeneous in the linear form. -/
+@[simp]
+theorem matrixCoefficient_smul_left (c : R) (g : G) :
+    ρ.matrixCoefficient (c • ξ) x g = c * ρ.matrixCoefficient ξ x g := by
+  simp [matrixCoefficient_apply]
+
+/-- A matrix coefficient is homogeneous in the vector. -/
+@[simp]
+theorem matrixCoefficient_smul_right (c : R) (g : G) :
+    ρ.matrixCoefficient ξ (c • x) g = c * ρ.matrixCoefficient ξ x g := by
+  simp [matrixCoefficient_apply]
+
+/-- The matrix coefficient at the zero linear form is zero. -/
+@[simp]
+theorem matrixCoefficient_zero_left (g : G) : ρ.matrixCoefficient 0 x g = 0 := by
+  simp [matrixCoefficient_apply]
+
+/-- The matrix coefficient at the zero vector is zero. -/
+@[simp]
+theorem matrixCoefficient_zero_right (g : G) : ρ.matrixCoefficient ξ 0 g = 0 := by
+  simp [matrixCoefficient_apply]
+
+/-- A matrix coefficient of the trivial representation is constant. -/
+@[simp]
+theorem matrixCoefficient_trivial (g : G) :
+    (Representation.trivial R G V).matrixCoefficient ξ x g = ξ x := by
+  simp [matrixCoefficient_apply]
+
+/-- If `k` fixes the vector, then right multiplication by `k` does not change the coefficient. -/
+theorem matrixCoefficient_mul_right {k : G} (hx : ρ k x = x) (g : G) :
+    ρ.matrixCoefficient ξ x (g * k) = ρ.matrixCoefficient ξ x g := by
+  simp [matrixCoefficient_apply, hx]
+
+/-- If `k` fixes the linear form, then left multiplication by `k` does not change the
+coefficient. -/
+theorem matrixCoefficient_mul_left {k : G} (hξ : ξ ∘ₗ ρ k = ξ) (g : G) :
+    ρ.matrixCoefficient ξ x (k * g) = ρ.matrixCoefficient ξ x g := by
+  simpa [matrixCoefficient_apply] using LinearMap.congr_fun hξ (ρ g x)
+
+/-- The matrix coefficient of a tensor product of representations at pure tensors is the product
+of the matrix coefficients. -/
+@[simp]
+theorem matrixCoefficient_tprod (σ : Representation R G U) (η : Module.Dual R U) (y : U) (g : G) :
+    (ρ.tprod σ).matrixCoefficient (TensorProduct.dualDistrib R V U (ξ ⊗ₜ η)) (x ⊗ₜ y) g =
+      ρ.matrixCoefficient ξ x g * σ.matrixCoefficient η y g := by
+  simp [matrixCoefficient_apply]
+
+/-- The entries of the matrix of `ρ g` against a basis are the matrix coefficients at the
+coordinate forms and the basis vectors. -/
+theorem toMatrix_apply_eq_matrixCoefficient {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι R V) (g : G) (i j : ι) :
+    LinearMap.toMatrix b b (ρ g) i j = ρ.matrixCoefficient (b.coord i) (b j) g := by
+  rw [LinearMap.toMatrix_apply, matrixCoefficient_apply, Module.Basis.coord_apply]
+
+end Monoid
+
+section Group
+
+variable [Group G]
+
+/-- The matrix coefficients of the transpose of an intertwining map `f`: the coefficient at
+`f.dualMap ξ` and `x` is the coefficient of the target at `ξ` and `f x`. -/
+@[simp]
+theorem IntertwiningMap.matrixCoefficient_dualMap {ρ : Representation R G V}
+    {σ : Representation R G U} (f : ρ.IntertwiningMap σ) (ξ : Module.Dual R U) (x : V) :
+    ρ.matrixCoefficient (f.dualMap ξ) x = σ.matrixCoefficient ξ (f x) :=
+  funext fun g ↦ by
+    rw [matrixCoefficient_apply, matrixCoefficient_apply, f.dualMap_apply_apply, f.isIntertwining]
+
+/-- A matrix coefficient of a direct sum is the sum of the matrix coefficients of the two summands
+at the restrictions of the linear form. -/
+theorem matrixCoefficient_prod {ρ : Representation R G V} {σ : Representation R G U}
+    (ξ : Module.Dual R (V × U)) (x : V × U) :
+    (ρ.prod σ).matrixCoefficient ξ x =
+      ρ.matrixCoefficient ((IntertwiningMap.inl R ρ σ).dualMap ξ) x.1 +
+        σ.matrixCoefficient ((IntertwiningMap.inr R ρ σ).dualMap ξ) x.2 := by
+  -- `inl` and `inr` are the maps `v ↦ (v, 0)` and `u ↦ (0, u)`.
+  have hx : x = IntertwiningMap.inl R ρ σ x.1 + IntertwiningMap.inr R ρ σ x.2 :=
+    Prod.ext (add_zero _).symm (zero_add _).symm
+  funext g
+  rw [Pi.add_apply, IntertwiningMap.matrixCoefficient_dualMap,
+    IntertwiningMap.matrixCoefficient_dualMap, ← matrixCoefficient_add_right, ← hx]
+
+/-- If `k` fixes the linear form and the vector, then conjugation by `k` does not change the
+matrix coefficient. -/
+theorem matrixCoefficient_conj (ρ : Representation R G V) {ξ : Module.Dual R V} {x : V} {k : G}
+    (hξ : ξ ∘ₗ ρ k = ξ) (hx : ρ k x = x) (g : G) :
+    ρ.matrixCoefficient ξ x (k * g * k⁻¹) = ρ.matrixCoefficient ξ x g := by
+  have hx' : ρ k⁻¹ x = x := by
+    simpa using congrArg (ρ k⁻¹) hx.symm
+  rw [matrixCoefficient_mul_right ρ ξ x hx', matrixCoefficient_mul_left ρ ξ x hξ]
+
+/-- If the diagonal element of `h` fixes the linear form and the vector, then simultaneous
+conjugation of a tuple by `h` does not change the matrix coefficient. -/
+theorem matrixCoefficient_conj_const {I : Type*} (ρ : Representation R (I → G) V)
+    {ξ : Module.Dual R V} {x : V} {h : G} (hξ : ξ ∘ₗ ρ (Function.const I h) = ξ)
+    (hx : ρ (Function.const I h) x = x) (g : I → G) :
+    ρ.matrixCoefficient ξ x (fun i ↦ h * g i * h⁻¹) = ρ.matrixCoefficient ξ x g := by
+  have e : (fun i ↦ h * g i * h⁻¹) = Function.const I h * g * (Function.const I h)⁻¹ := by
+    ext i
+    simp
+  rw [e, matrixCoefficient_conj ρ hξ hx]
+
+end Group
+
+end Coefficient
 
 section CommSemiring
 

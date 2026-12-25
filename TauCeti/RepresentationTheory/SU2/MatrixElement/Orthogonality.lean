@@ -31,6 +31,7 @@ conjugate; Plancherel in the form above is Parseval for `conj f`, whose `L²` no
 * `TauCeti.SU2.integrable_matrixElement_mul_conj`: the products `D^j_{m'm} conj D^{j'}_{n'n}`
   are integrable.
 * `TauCeti.SU2.integral_matrixElement_mul_conj`: Schur orthogonality of the matrix elements.
+* `TauCeti.SU2.integral_normSq_apply_zero_zero_pow`: the Haar moments `∫ |g₀₀|^{2n} = (n + 1)⁻¹`.
 * `TauCeti.SU2.hasSum_plancherel`: the Plancherel formula on `SU(2)` in matrix elements.
 
 ## References
@@ -88,6 +89,20 @@ theorem integral_matrixElement_mul_conj (d d' : ℕ) (i k : Fin (d + 1)) (i' k' 
     simp only [ContRepresentation.inner_matrixCoeffLp, inner_unitaryModel_single_single,
       Complex.conj_conj] at h
     simp_rw [mul_comm (matrixElement d i k _), h, hd, false_and, ite_false]
+
+/-- **The Haar moments of the top-left entry.** For the normalized Haar measure of `SU(2)`,
+`∫ |g₀₀|^{2n} = (n + 1)⁻¹`. -/
+theorem integral_normSq_apply_zero_zero_pow (n : ℕ) :
+    ∫ g, Complex.normSq ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) ^ n ∂haarProb SU2 =
+      ((n : ℝ) + 1)⁻¹ := by
+  have h := integral_matrixElement_mul_conj n n (Fin.last n) (Fin.last n) (Fin.last n)
+    (Fin.last n)
+  simp only [matrixElement_last_last, Complex.mul_conj, and_self, ite_true] at h
+  rw [integral_complex_ofReal] at h
+  simp only [map_pow] at h
+  apply Complex.ofReal_injective
+  rw [h]
+  norm_num
 
 /-- The Fourier coefficient of `conj f` in the Peter–Weyl basis of the skeleton `irrepModel` at
 the normalized matrix coefficient of `(d, k, i)` is `conj (√(d + 1) ∫ f conj D_{ik})`. -/

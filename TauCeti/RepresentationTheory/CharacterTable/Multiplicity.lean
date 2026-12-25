@@ -69,7 +69,9 @@ non-isomorphic.
   `∑ᵢ m_ρ(i) • χᵢ`.
 * `Representation.character_eq_iff_forall_intrinsicMultiplicity_modEq`: in characteristic `p`,
   two finite-dimensional representations have the same character exactly when their
-  multiplicities are congruent modulo `p`.
+  multiplicities are congruent modulo `p`; in characteristic zero,
+  `Representation.intrinsicMultiplicity_eq_iff_character_eq`, exactly when their multiplicities
+  agree.
 * `Representation.intrinsicMultiplicity_leftRegular`: `Zᵢ` occurs in the left regular
   representation with multiplicity its degree.
 
@@ -295,6 +297,18 @@ theorem character_eq_iff_forall_intrinsicMultiplicity_modEq (p : ℕ) [CharP k p
     rw [← Nat.cast_smul_eq_nsmul k, ← Nat.cast_smul_eq_nsmul k,
       (CharP.natCast_eq_natCast k p).mpr (h i)]
 
+variable {ρ} in
+/-- **In characteristic zero the character determines the multiplicities**: two
+finite-dimensional representations have the same intrinsic multiplicities exactly when they have
+the same character. This is the case `p = 0` of
+`Representation.character_eq_iff_forall_intrinsicMultiplicity_modEq`. -/
+theorem intrinsicMultiplicity_eq_iff_character_eq [CharZero k] [FiniteDimensional k V]
+    {W : Type w'} [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+    {σ : Representation k G W} :
+    ρ.intrinsicMultiplicity = σ.intrinsicMultiplicity ↔ ρ.character = σ.character := by
+  rw [ρ.character_eq_iff_forall_intrinsicMultiplicity_modEq 0 σ, funext_iff]
+  simp only [Nat.modEq_zero_iff]
+
 /-- **The regular multiplicity**: the `i`-th irreducible representation occurs in the left regular
 representation `k[G]` with multiplicity its degree, in every characteristic not dividing `|G|`. -/
 @[simp]
@@ -306,3 +320,55 @@ theorem intrinsicMultiplicity_leftRegular (i : Fin (Nat.card (ConjClasses G))) :
     (leftRegularMapEquiv (irreducibleRepresentation k i)).finrank_eq, finrank_fin_fun]
 
 end Representation
+
+namespace FDRep
+
+open TauCeti _root_.Representation
+
+variable {k G : Type*} [Field k] [IsAlgClosed k] [CharZero k] [Group G] [Finite G]
+
+open scoped Classical in
+/-- An integer-coefficient irreducible remainder formula gives a corresponding formula for
+every irreducible multiplicity `m`, with a nonnegative integer remainder coefficient `n`.
+The distinguished coefficient contributes only at the specified irreducible character. -/
+theorem exists_pairing_eq_ite_add_mul (V W : FDRep k G) {θ : G → k}
+    (hθ : θ ∈ irreducibleCharacters k G) (a : ℤ) (d : ℕ)
+    (h : V.character - (a : k) • θ = d • W.character) :
+    ∀ μ ∈ irreducibleCharacters k G, ∃ m n : ℕ,
+      (Nat.card G : k)⁻¹ * ∑ᶠ t : G, V.character t * μ t⁻¹ = m ∧
+      (m : ℤ) = (if μ = θ then a else 0) + d * n := by
+  classical
+  let : Fintype G := Fintype.ofFinite G
+  let : Invertible (Nat.card G : k) :=
+    invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
+  obtain ⟨i, hi⟩ := exists_irreducibleCharacter_eq k hθ
+  have hCF : ClassFunction.ofFDRep V -
+      (a : k) • ClassFunction.ofCharacter (irreducibleRepresentation k i) =
+      (d : k) • ClassFunction.ofFDRep W := by
+    apply Subtype.ext
+    funext x
+    simp only [Submodule.coe_sub, Submodule.coe_smul, Pi.sub_apply, Pi.smul_apply,
+      ClassFunction.ofFDRep_apply, coe_ofCharacter_irreducibleRepresentation, hi]
+    simpa only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, nsmul_eq_mul] using congrFun h x
+  intro μ hμ
+  obtain ⟨j, rfl⟩ := exists_irreducibleCharacter_eq k hμ
+  have hm := characterPairing_ofCharacter_irreducibleRepresentation_eq_intrinsicMultiplicity
+    V.ρ j
+  have hn := characterPairing_ofCharacter_irreducibleRepresentation_eq_intrinsicMultiplicity
+    W.ρ j
+  rw [← ClassFunction.ofFDRep_eq_ofCharacter] at hm hn
+  refine ⟨intrinsicMultiplicity V.ρ j,
+    intrinsicMultiplicity W.ρ j, ?_, ?_⟩
+  · simpa only [ClassFunction.characterPairing_apply, ClassFunction.ofFDRep_apply,
+      coe_ofCharacter_irreducibleRepresentation, finsum_eq_sum_of_fintype] using hm
+  · have hpair := congrArg (fun f ↦ ClassFunction.characterPairing f
+      (ClassFunction.ofCharacter (irreducibleRepresentation k j))) hCF
+    simp only [map_sub, LinearMap.sub_apply, map_smul, LinearMap.smul_apply, hm, hn,
+      characterPairing_ofCharacter_irreducibleRepresentation_orthonormal, smul_eq_mul] at hpair
+    have hij : (irreducibleCharacter k j = θ) ↔ i = j := by
+      rw [← hi, (irreducibleCharacter_injective (k := k)).eq_iff, eq_comm]
+    rw [hij]
+    split_ifs with h <;> simp_all only [↓reduceIte, mul_one, mul_zero, sub_zero]
+    all_goals exact Int.cast_injective (α := k) (by push_cast; linear_combination hpair)
+
+end FDRep

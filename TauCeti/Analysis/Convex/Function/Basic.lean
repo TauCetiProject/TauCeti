@@ -22,12 +22,19 @@ injective affine pullback preserves strict convexity (`StrictConvexOn.comp_affin
 this is used to restrict a strictly convex function to a line before applying the strict tangent
 inequality.
 
+The contact set of an affine minorant of a convex function is convex
+(`ConvexOn.convex_contact`). A function with a strictly supporting plane at every point of a convex
+set is strictly convex there (`Convex.strictConvexOn_of_forall_exists_add_lt`), and conversely an
+affine minorant of a strictly convex function touches it at most once
+(`StrictConvexOn.add_lt_of_forall_add_le`).
+
 A strictly convex function of one variable takes each value at most twice
 (`StrictConvexOn.eq_or_eq_of_apply_eq`), since its slopes on adjacent intervals strictly increase.
 The increments of a convex function of one variable over a fixed width `c ≥ 0` increase
 (`ConvexOn.sub_le_sub_of_le`). A convex function of one variable below a value `m` at `x` and
 above it at `x ± ε` stays above `m` at distance at least `ε` from `x`
-(`ConvexOn.lt_of_le_abs_sub`).
+(`ConvexOn.lt_of_le_abs_sub`). If a step of size `τ` in a direction does not increase a convex
+function, neither does any shorter step in that direction (`ConvexOn.map_add_smul_le_of_le`).
 
 A convex function lies below its chords at the midpoint (`ConvexOn.map_midpoint_le`), and its
 values at two complementary points `lineMap p q t` and `lineMap q p t` of a segment add up to at
@@ -35,7 +42,9 @@ most `f p + f q` (`ConvexOn.map_lineMap_add_map_lineMap_le`). On an interval `[a
 ordered field these give `2 φ ((a + b) / 2) ≤ φ x + φ (a + b - x) ≤ φ a + φ b`
 (`ConvexOn.two_mul_map_add_div_two_le`, `ConvexOn.map_add_map_add_sub_le`).
 
-A finite sum of convex functions is convex on a convex set (`TauCeti.convexOn_sum`).
+A finite sum of convex functions is convex on a convex set (`TauCeti.convexOn_sum`), and the
+positive part `x ↦ max (x - t) 0` of `x - t` is convex on a linearly ordered ring
+(`TauCeti.convexOn_max_sub_zero`).
 
 `StrictConvexOn.comp_affineMap_of_injective` is extracted from the tangent argument adapted
 from the [KLS formalization](https://github.com/human-ai-mathematics/kls-lean/blob/e60bc39b18ef691263c66e2dba8d64726f18060d/formalization/FunctionalInequalities/Analysis/Convex/ContactMeasure.lean#L993).
@@ -56,6 +65,66 @@ theorem AffineMap.concaveOn {𝕜 E β : Type*} [Ring 𝕜] [PartialOrder 𝕜] 
     [AddCommGroup β] [PartialOrder β] [Module 𝕜 E] [Module 𝕜 β] (f : E →ᵃ[𝕜] β) {s : Set E}
     (hs : Convex 𝕜 s) : ConcaveOn 𝕜 s f :=
   ⟨hs, fun _ _ _ _ _ _ _ _ hab => (Convex.combo_affine_apply hab).ge⟩
+
+/-- The contact set of an affine function below a convex function is convex. -/
+theorem ConvexOn.convex_contact {𝕜 E β : Type*} [Semiring 𝕜] [PartialOrder 𝕜]
+    [AddCommMonoid E] [Module 𝕜 E] [AddCommGroup β] [PartialOrder β] [IsOrderedAddMonoid β]
+    [Module 𝕜 β] [PosSMulMono 𝕜 β] {Ω : Set E} {u : E → β} {ℓ : E →ₗ[𝕜] β} {c : β}
+    (hu : ConvexOn 𝕜 Ω u) (hℓ : ∀ y ∈ Ω, ℓ y + c ≤ u y) : Convex 𝕜 {y ∈ Ω | u y = ℓ y + c} := by
+  have h : {y ∈ Ω | u y = ℓ y + c} = {y ∈ Ω | (u - ⇑ℓ) y ≤ c} := by
+    ext y
+    simp only [mem_ofPred_eq, Pi.sub_apply, sub_le_iff_le_add', and_congr_right_iff]
+    exact fun hy => ⟨Eq.le, fun h => h.antisymm (hℓ y hy)⟩
+  rw [h]
+  exact (hu.sub (ℓ.concaveOn hu.1)).convex_le c
+
+/-- **Strict convexity from strictly supporting planes.** If at every point `x` of a convex set `s`
+some affine function equal to `f x` at `x` lies strictly below `f` at the other points of `s`, then
+`f` is strictly convex on `s`. -/
+theorem Convex.strictConvexOn_of_forall_exists_add_lt {𝕜 E β : Type*} [Ring 𝕜]
+    [PartialOrder 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddCommGroup β] [PartialOrder β]
+    [IsOrderedAddMonoid β] [Module 𝕜 β] [PosSMulStrictMono 𝕜 β] {s : Set E} {f : E → β}
+    (hs : Convex 𝕜 s)
+    (h : ∀ x ∈ s, ∃ ℓ : E →ₗ[𝕜] β, ∀ y ∈ s, y ≠ x → f x + ℓ (y - x) < f y) :
+    StrictConvexOn 𝕜 s f := by
+  refine ⟨hs, fun x hx y hy hxy a b ha hb hab => ?_⟩
+  set z := a • x + b • y with hz
+  obtain ⟨ℓ, hℓ⟩ := h z (hs hx hy ha.le hb.le hab)
+  have hle (w : E) (hw : w ∈ s) : f z + ℓ (w - z) ≤ f w := by
+    rcases eq_or_ne w z with rfl | hne
+    · simp
+    · exact (hℓ w hw hne).le
+  -- The plane at `z = a x + b y` averages to `f z` over `x` and `y`, and one of them is not `z`.
+  have key : a • (f z + ℓ (x - z)) + b • (f z + ℓ (y - z)) = f z := by
+    let A : E →ᵃ[𝕜] β := .mk' (fun w => f z + ℓ (w - z)) ℓ z fun w => by simp [add_comm]
+    simpa [A, ← hz] using (Convex.combo_affine_apply (f := A) (x := x) (y := y) hab).symm
+  rw [← key]
+  rcases eq_or_ne x z with hxz | hxz
+  · exact add_lt_add_of_le_of_lt (smul_le_smul_of_nonneg_left (hle x hx) ha.le)
+      (smul_lt_smul_of_pos_left (hℓ y hy (hxz ▸ hxy.symm)) hb)
+  · exact add_lt_add_of_lt_of_le (smul_lt_smul_of_pos_left (hℓ x hx hxz) ha)
+      (smul_le_smul_of_nonneg_left (hle y hy) hb.le)
+
+/-- **An affine minorant of a strictly convex function touches it at most once.** If `f` is strictly
+convex on `s` and an affine function equal to `f x` at `x ∈ s` lies below `f` on `s`, then it lies
+strictly below `f` at the other points of `s`. -/
+theorem StrictConvexOn.add_lt_of_forall_add_le {𝕜 E β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddCommGroup β] [PartialOrder β]
+    [IsOrderedAddMonoid β] [Module 𝕜 β] [PosSMulMono 𝕜 β] {s : Set E} {f : E → β}
+    (hf : StrictConvexOn 𝕜 s f) {ℓ : E →ₗ[𝕜] β} {x y : E} (hx : x ∈ s)
+    (hℓ : ∀ z ∈ s, f x + ℓ (z - x) ≤ f z) (hy : y ∈ s) (hne : y ≠ x) :
+    f x + ℓ (y - x) < f y := by
+  refine (hℓ y hy).lt_of_ne fun heq => hne ?_
+  -- Both `x` and `y` minimize the strictly convex function `f - ℓ` on `s`.
+  have hmin (z : E) (hz : z ∈ s) : (f - ℓ) x ≤ (f - ℓ) z := by
+    have h := hℓ z hz
+    rw [map_sub, add_sub_left_comm, ← le_sub_iff_add_le'] at h
+    simpa only [Pi.sub_apply] using h
+  have hxy : (f - ℓ) y = (f - ℓ) x := by
+    simp only [Pi.sub_apply, ← heq, map_sub]
+    abel
+  exact (hf.sub_concaveOn (ℓ.concaveOn hf.1)).eq_of_isMinOn
+    (fun z hz => hxy.trans_le (hmin z hz)) hmin hy hx
 
 /-- An injective affine change of variables preserves strict convexity on the preimage. -/
 theorem StrictConvexOn.comp_affineMap_of_injective
@@ -132,6 +201,21 @@ theorem ConvexOn.lt_of_le_abs_sub {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
       exact hu.trans (hφ.lt_right_of_left_lt hx ha hz (hφx.trans hu))
     · exact hu
 
+/-- If a step of size `τ` in the direction `y` from `x` does not increase a convex function `f`,
+then neither does a step of any size `0 ≤ σ ≤ τ`: the point `x + σ • y` lies on the segment from `x`
+to `x + τ • y`, so it lies in the sublevel set `{z ∈ s | f z ≤ f x}`. -/
+theorem ConvexOn.map_add_smul_le_of_le {𝕜 E β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddCommMonoid β] [PartialOrder β]
+    [IsOrderedAddMonoid β] [Module 𝕜 β] [PosSMulMono 𝕜 β] {s : Set E} {f : E → β}
+    (hf : ConvexOn 𝕜 s f) {x y : E} {σ τ : 𝕜} (hx : x ∈ s) (hτ : x + τ • y ∈ s)
+    (hfτ : f (x + τ • y) ≤ f x) (hσ : 0 ≤ σ) (hστ : σ ≤ τ) : f (x + σ • y) ≤ f x := by
+  rcases hσ.eq_or_lt with rfl | hσ
+  · simp
+  have hτ0 : 0 < τ := hσ.trans_le hστ
+  have h := (hf.convex_le (f x)).add_smul_mem ⟨hx, le_rfl⟩ ⟨hτ, hfτ⟩
+    ⟨div_nonneg hσ.le hτ0.le, div_le_one_of_le₀ hστ hτ0.le⟩
+  simpa [smul_smul, div_mul_cancel₀ σ hτ0.ne'] using h.2
+
 /-- A convex function at the midpoint of two points of its domain is at most the midpoint of its
 values there. -/
 theorem ConvexOn.map_midpoint_le {𝕜 E β : Type*} [Ring 𝕜] [LinearOrder 𝕜]
@@ -189,5 +273,11 @@ theorem convexOn_sum {𝕜 E β ι : Type*} [Semiring 𝕜] [PartialOrder 𝕜] 
   have h := Finset.sum_induction F (ConvexOn 𝕜 s) (fun _ _ => ConvexOn.add)
     (convexOn_const 0 hs) hF
   rwa [Finset.sum_fn] at h
+
+/-- The positive part `x ↦ max (x - t) 0` of `x - t` is convex. -/
+theorem convexOn_max_sub_zero {𝕜 : Type*} [Ring 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    (t : 𝕜) : ConvexOn 𝕜 univ fun x : 𝕜 ↦ max (x - t) 0 :=
+  ((convexOn_id convex_univ).sub (concaveOn_const t convex_univ)).sup
+    (convexOn_const 0 convex_univ)
 
 end TauCeti

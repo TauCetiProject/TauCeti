@@ -39,6 +39,11 @@ law `μ`.
 * `TauCeti.Probability.PatternRace.correlation_eq_of_isSuffix`: if `u` is a suffix of `s`, and
   either `v` is not longer than `u` or `u` is not a factor of `v`, then
   `correlation μ s v = correlation μ u v`.
+* `TauCeti.Probability.PatternRace.correlation_append_singleton` and
+  `TauCeti.Probability.PatternRace.one_add_correlation_eq_sum_range`: the correlation after one
+  more letter, term by term. When `v` is not a suffix of `w` and every letter of `v` has
+  positive probability, averaging the first over the law of the new letter gives the second,
+  which is the fair-game step of the gamblers.
 * `TauCeti.Probability.PatternRace.correlation_uniformOn_bool_add_two_le`: for a fair coin,
   `correlation u v + 2 ≤ 2 ^ (v.length + 1)`.
 
@@ -283,5 +288,57 @@ theorem correlation_eq_of_isSuffix (μ : Measure α) {u s v : List α}
           (by rw [List.length_rtake]; omega)
       rw [heq] at hsuf
       exact hv (hsuf.isInfix.trans (List.take_prefix k v).isInfix)
+
+/-- The correlation as a sum over `k < min u.length v.length` of the terms of length `k + 1`. -/
+theorem correlation_eq_sum_range (μ : Measure α) (u v : List α) :
+    correlation μ u v = ∑ k ∈ Finset.range (min u.length v.length),
+      if u.rtake (k + 1) = v.take (k + 1) then chainPayoff μ (v.take (k + 1)) else 0 := by
+  rw [correlation_def, Finset.range_eq_Ico, Finset.sum_Ico_add'
+    (fun k ↦ if u.rtake k = v.take k then chainPayoff μ (v.take k) else 0) 0 _ 1, zero_add,
+    Finset.Ico_add_one_right_eq_Icc]
+
+/-- The correlation of `u` with `v` is at most the sum of the fair payoffs of the nonempty
+prefixes of `v`. -/
+theorem correlation_le_sum_chainPayoff_take (μ : Measure α) (u v : List α) :
+    correlation μ u v ≤ ∑ k ∈ Finset.range v.length, chainPayoff μ (v.take (k + 1)) := by
+  rw [correlation_eq_sum_range]
+  refine (Finset.sum_le_sum fun k _ ↦ ?_).trans (Finset.sum_le_sum_of_subset_of_nonneg
+    (Finset.range_subset_range.2 (min_le_right _ _)) fun k _ _ ↦ chainPayoff_nonneg μ _)
+  split_ifs
+  · exact le_rfl
+  · exact chainPayoff_nonneg μ _
+
+/-- The correlation of `w ++ [x]` with `v`: its term of length `k + 1` is present exactly when
+the last `k` letters of `w` are the first `k` letters of `v` and `x` is the letter of `v` at
+index `k`. -/
+theorem correlation_append_singleton (μ : Measure α) (w v : List α) (x : α) :
+    correlation μ (w ++ [x]) v = ∑ k ∈ Finset.range (min (w.length + 1) v.length),
+      if w.rtake k = v.take k ∧ v[k]? = some x then chainPayoff μ (v.take (k + 1)) else 0 := by
+  rw [correlation_eq_sum_range, List.length_append, List.length_singleton]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have hkv : k < v.length := by
+    rw [Finset.mem_range] at hk
+    omega
+  simp only [List.rtake_concat_succ, List.take_add_one, List.getElem?_eq_getElem hkv,
+    Option.toList_some, List.append_singleton_inj, Option.some_inj, eq_comm (a := x)]
+
+/-- If `v` is not a suffix of `w`, then `1 + correlation μ w v` is the sum, over the lengths
+`k < min (w.length + 1) v.length` for which the last `k` letters of `w` are the first `k` letters
+of `v`, of the fair payoff of those letters. The term `k = 0` contributes the `1`. -/
+theorem one_add_correlation_eq_sum_range (μ : Measure α) {w v : List α} (hvw : ¬ v <:+ w) :
+    1 + correlation μ w v = ∑ k ∈ Finset.range (min (w.length + 1) v.length),
+      if w.rtake k = v.take k then chainPayoff μ (v.take k) else 0 := by
+  obtain ⟨L, hL⟩ : ∃ L, v.length = L + 1 := Nat.exists_eq_succ_of_ne_zero fun h ↦
+    hvw (List.length_eq_zero_iff.1 h ▸ List.nil_suffix)
+  rw [correlation_eq_sum_range]
+  rcases le_or_gt v.length w.length with hle | hlt
+  · have hlast : ¬ w.rtake (L + 1) = v.take (L + 1) := by
+      rw [← hL, List.take_length]
+      exact fun h ↦ hvw (h ▸ List.rtake_suffix w _)
+    rw [min_eq_right (a := w.length + 1) (by omega), min_eq_right hle, hL, Finset.sum_range_succ,
+      Finset.sum_range_succ']
+    simp [hlast, add_comm]
+  · rw [min_eq_left (a := w.length + 1) (by omega), min_eq_left hlt.le, Finset.sum_range_succ']
+    simp [add_comm]
 
 end TauCeti.Probability.PatternRace

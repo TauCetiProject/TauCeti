@@ -13,7 +13,7 @@ import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.Algebra.Group.Submonoid.MulAction
 import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.Algebra.Group.Action.MulDistribMulAction
-public import TauCeti.RepresentationTheory.Coinduced.Semilinear
+public import TauCeti.RepresentationTheory.Coinduced.Semilinear.Basic
 
 /-!
 # `(φ, N, G)`-modules and their endomorphism algebras
@@ -198,7 +198,8 @@ theorem linearIndependent_of_homSubmodule
     (hfix : ∀ x : L, σ x = x → x ∈ (algebraMap F L).range)
     {ι : Type*} {f : ι → M.homSubmodule M'} (hf : LinearIndependent F f) :
     LinearIndependent L fun i ↦ (f i : D →ₗ[L] D') :=
-  linearIndependent_of_intertwining hfix M.frobenius_bijective.surjective (ψ := M'.frobenius)
+  linearIndependent_of_intertwining hfix
+    (by rw [M.frobenius_bijective.surjective.range_eq, Submodule.span_univ]) (ψ := M'.frobenius)
     (fun i ↦ (f i).property.1) <| hf.map' (M.homSubmodule M').subtype (Submodule.ker_subtype _)
 
 /-- If every element of `L` fixed by `σ` comes from `F`, then
@@ -206,7 +207,8 @@ theorem linearIndependent_of_homSubmodule
 theorem rank_homSubmodule_le [FiniteDimensional L D] [FiniteDimensional L D']
     (hfix : ∀ x : L, σ x = x → x ∈ (algebraMap F L).range) :
     Module.rank F (M.homSubmodule M') ≤ (finrank L D * finrank L D' : ℕ) :=
-  rank_le_of_intertwining hfix M.frobenius_bijective.surjective fun _ hf ↦ hf.1
+  rank_le_of_intertwining hfix
+    (by rw [M.frobenius_bijective.surjective.range_eq, Submodule.span_univ]) fun _ hf ↦ hf.1
 
 end Hom
 
@@ -484,6 +486,12 @@ theorem tensorUnit_frobenius_apply (a : L) : (tensorUnit c hσ).frobenius a = σ
 
 @[simp]
 theorem tensorUnit_monodromy : (tensorUnit c hσ).monodromy = 0 := (rfl)
+
+/-- The unit module restricted to a submonoid `H` of `G` is the unit module of `H`. -/
+@[simp]
+theorem restrictSubmonoid_tensorUnit {S : Type*} [SetLike S G] [SubmonoidClass S G] (H : S) :
+    (tensorUnit c hσ).restrictSubmonoid H = tensorUnit c fun (h : H) a ↦ hσ h a := by
+  ext <;> simp
 
 variable [SMulCommClass G F L]
 

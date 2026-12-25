@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.Algebra.CharP.CharAndCard
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.Algebra.Group.Pow
@@ -26,6 +27,8 @@ characteristic: multiplication by `q` is injective on such torsion.
   and `n` are coprime.
 * `TauCeti.FiniteField.natCard_eq_ringChar_pow_log`: the order of a finite field is the
   indicated power of its characteristic.
+* `TauCeti.FiniteField.charP_of_natCard_eq_prime_pow`: a domain with `p ^ f` elements, `p` prime,
+  has characteristic `p`.
 * `TauCeti.FiniteField.odd_card_of_not_isSquare`: a finite field with a nonsquare has odd order.
 * `TauCeti.FiniteField.ringChar_ne_two_of_odd_card`: a finite field of odd order does not have
   characteristic two.
@@ -38,6 +41,8 @@ characteristic: multiplication by `q` is injective on such torsion.
   every element is fixed by `x ↦ x ^ p ^ m` exactly when `n ∣ m`.
 * `TauCeti.FiniteField.card_sub_one_dvd_card_sub_one`: in a finite extension `F'/F` of finite
   fields, `#F - 1 ∣ #F' - 1`.
+* `TauCeti.FiniteField.natCast_natCard_units_ne_zero`: the order of `Kˣ` is nonzero in `K` if `Kˣ`
+  is finite and `K` is a nontrivial ring without zero divisors.
 * `TauCeti.FiniteField.dvd_natCard_units_of_natCard_modEq`: if a nontrivial monoid with zero with
   left cancellation (`IsLeftCancelMulZero`) has `Nat.card ≡ 1 (mod m)`, then `m` divides the order
   of its unit group.
@@ -65,6 +70,15 @@ theorem natCard_coprime_of_natCast_ne_zero {K : Type*} [Field K] [Finite K] {n :
   obtain ⟨k, hp, hcard⟩ := FiniteField.card K (ringChar K)
   rw [Nat.card_eq_fintype_card, hcard]
   exact Nat.Coprime.pow_left _ (hp.coprime_iff_not_dvd.2 fun h ↦ hn ((ringChar.spec K n).2 h))
+
+/-- A commutative domain with `p ^ f` elements, `p` prime, has characteristic `p`. This is the
+`Nat.card` form of Mathlib's `charP_of_card_eq_prime_pow`; the cardinality equation already makes
+the domain finite. -/
+theorem charP_of_natCard_eq_prime_pow {R : Type*} [CommRing R] [IsDomain R] {p f : ℕ}
+    [hp : Fact p.Prime] (hR : Nat.card R = p ^ f) : CharP R p := by
+  have := finite_of_natCard_eq_pow hp.out.ne_zero hR
+  let := Fintype.ofFinite R
+  exact charP_of_card_eq_prime_pow (Fintype.card_eq_nat_card.trans hR)
 
 variable {F : Type*} [Field F] [Finite F]
 
@@ -170,6 +184,15 @@ theorem card_div_two_eq_mul_card_div_two (hF : Odd (Nat.card F)) :
 end Extension
 
 section Units
+
+/-- The order of the unit group `Kˣ` is nonzero in `K`, for a nontrivial ring `K` without zero
+divisors whose unit group is finite. For a finite field with `q` elements it is `q - 1 = -1`. -/
+theorem natCast_natCard_units_ne_zero (K : Type*) [Ring K] [NoZeroDivisors K] [Nontrivial K]
+    [Finite Kˣ] : (Nat.card Kˣ : K) ≠ 0 := by
+  classical
+  have := Fintype.ofFinite Kˣ
+  simpa [Nat.card_eq_fintype_card] using
+    FiniteField.card_cast_subgroup_card_ne_zero (⊤ : Subgroup Kˣ)
 
 /-- If a nontrivial monoid with zero with left cancellation (`IsLeftCancelMulZero`) has
 `Nat.card ≡ 1 (mod m)`, then `m` divides the order of its unit group. `Nat.card` is `0` on an

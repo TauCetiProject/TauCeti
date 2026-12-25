@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Homology.HomotopyCategory.SpectralObject
 public import Mathlib.Algebra.Homology.SpectralObject.FirstPage
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.CategoryTheory.Subobject.Lattice
-public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
+public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 public import TauCeti.Algebra.Homology.HomotopyCategory.Triangulated
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
@@ -368,6 +368,12 @@ lemma filtrationFunctor_map_comp_objIso_hom {a b : EInt} (f : a ⟶ b) :
 /-- The object at `⊥` of the functor of a filtration is zero. -/
 lemma isZero_filtrationFunctor_obj_bot : IsZero ((filtrationFunctor F hF).obj ⊥) := by
   rw [filtrationFunctor_obj, filtrationEInt_bot]
+  exact IsZero.of_iso (isZero_zero _) Subobject.botCoeIsoZero
+
+/-- The object at `q` of the functor of a filtration vanishes when the piece `F_q` is `⊥`. -/
+lemma isZero_filtrationFunctor_obj_coe_of_eq_bot {q : ℤ} (hq : F q = ⊥) :
+    IsZero ((filtrationFunctor F hF).obj (q : EInt)) := by
+  rw [filtrationFunctor_obj_coe, hq]
   exact IsZero.of_iso (isZero_zero _) Subobject.botCoeIsoZero
 
 /-- The maps `F_⊥ ⟶ F_a` of the functor of a filtration vanish, their source being zero. -/

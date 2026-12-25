@@ -25,10 +25,10 @@ show how this notion sits between injectivity and multiple covering.
   other. Simplicity is therefore weaker than injectivity. The class of the cubic has Fubini–Study
   area `3` (`sphereIntegral_fubiniStudyForm_nodalCubic`).
 * **The double line** `z ↦ [1 : z² : 0]` is the line `z ↦ [1 : z : 0]` composed with the power map
-  `z ↦ z²` of the sphere (`doubleLine_eq_line_comp`). The line is simple
-  (`isSimpleSphere_line`) and the double line is not (`not_isSimpleSphere_doubleLine`), as it
-  factors through a map of degree `2`; accordingly its class has area `2`, twice the area `1` of
-  the line (`sphereIntegral_fubiniStudyForm_doubleLine`,
+  `z ↦ z²` of the sphere (`doubleLine_eq_line_comp`). The line is injective
+  (`line_injective`), hence simple (`isSimpleSphere_line`), and the double line is not
+  (`not_isSimpleSphere_doubleLine`), as it factors through a map of degree `2`; accordingly its
+  class has area `2`, twice the area `1` of the line (`sphereIntegral_fubiniStudyForm_doubleLine`,
   `sphereIntegral_fubiniStudyForm_line`). The simple factor of the double line is the line itself.
 
 ## References
@@ -234,8 +234,8 @@ theorem doubleLine_eq_line_comp : doubleLine = line ∘ OnePoint.map fun z : ℂ
     funext j
     fin_cases j <;> simp [doubleLinePoly, linePoly]
 
-/-- **The line is simple**: it is injective. -/
-theorem isSimpleSphere_line : IsSimpleSphere line := by
+/-- **The line is injective**: distinct points of the sphere have distinct images. -/
+theorem line_injective : Injective line := by
   -- A finite point `z` and `∞` have distinct images: the first coordinate of `[1 : z : 0]` is
   -- nonzero while that of `[0 : 1 : 0]` vanishes.
   have hinf (z : ℂ) : line ∞ ≠ line z := by
@@ -245,24 +245,27 @@ theorem isSimpleSphere_line : IsSimpleSphere line := by
     have h0 : a = 0 := by simpa [linePoly, Polynomial.coeff_one] using congr_fun ha 0
     have h1 : a * z = 1 := by simpa [linePoly, coeff_X] using congr_fun ha 1
     simp [h0] at h1
-  have hinj : Injective line := by
-    intro x y hxy
-    induction x using OnePoint.rec with
-    | infty =>
-      induction y using OnePoint.rec with
-      | infty => rfl
-      | coe w => exact absurd hxy (hinf w)
-    | coe z =>
-      induction y using OnePoint.rec with
-      | infty => exact absurd hxy.symm (hinf z)
-      | coe w =>
-        rw [line, polynomialSphere_coe, polynomialSphere_coe] at hxy
-        obtain ⟨a, ha⟩ := (mk_eq_mk_iff' _ _ _ _ _).1 hxy
-        have h0 : a = 1 := by simpa [linePoly] using congr_fun ha 0
-        have h1 : a * w = z := by simpa [linePoly] using congr_fun ha 1
-        rw [h0, one_mul] at h1
-        rw [h1]
-  exact isSimpleSphere_of_injOn (z := ∞) Filter.univ_mem hinj.injOn fun _ hw ↦ hinj hw
+  intro x y hxy
+  induction x using OnePoint.rec with
+  | infty =>
+    induction y using OnePoint.rec with
+    | infty => rfl
+    | coe w => exact absurd hxy (hinf w)
+  | coe z =>
+    induction y using OnePoint.rec with
+    | infty => exact absurd hxy.symm (hinf z)
+    | coe w =>
+      rw [line, polynomialSphere_coe, polynomialSphere_coe] at hxy
+      obtain ⟨a, ha⟩ := (mk_eq_mk_iff' _ _ _ _ _).1 hxy
+      have h0 : a = 1 := by simpa [linePoly] using congr_fun ha 0
+      have h1 : a * w = z := by simpa [linePoly] using congr_fun ha 1
+      rw [h0, one_mul] at h1
+      rw [h1]
+
+/-- **The line is simple**: it is injective. -/
+theorem isSimpleSphere_line : IsSimpleSphere line :=
+  isSimpleSphere_of_injOn (z := ∞) Filter.univ_mem line_injective.injOn
+    fun _ hw ↦ line_injective hw
 
 /-- **The double line is not simple**: it factors through the power map `z ↦ z²` of the sphere,
 of degree `2`, over the simple line. -/

@@ -7,9 +7,13 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
+public import Mathlib.LinearAlgebra.Semisimple
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.StdBasis
+import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
+import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.Eigenspace.Split
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
@@ -24,12 +28,15 @@ exactly when `f` is semisimple (`Module.End.IsSemisimple.iSup_eigenspace_eq_top`
 into a matrix `P` of determinant one with `A * P = P * diagonal d`. So a diagonalizable matrix is
 conjugate to a diagonal matrix inside the special linear group, not merely inside the general
 linear group: a column of `P` may be rescaled by the inverse of the determinant without changing
-the eigenvector it holds.
+the eigenvector it holds. Conversely, a matrix conjugate to a diagonal matrix is semisimple, over
+any field: the columns of the conjugating matrix are eigenvectors spanning the space.
 
 ## Main results
 
 * `Matrix.exists_mul_eq_mul_diagonal_of_iSup_eigenspace_eq_top`: a diagonalizable square matrix is
   conjugate to a diagonal matrix by an element of the special linear group.
+* `Matrix.isSemisimple_toLin'_of_inv_mul_mul_eq_diagonal`: a square matrix conjugate to a
+  diagonal matrix is semisimple.
 -/
 
 public section
@@ -70,5 +77,21 @@ theorem exists_mul_eq_mul_diagonal_of_iSup_eigenspace_eq_top {A : Matrix n n K}
   dsimp only
   rw [← mul_assoc, hQ, mul_assoc, mul_assoc, diagonal_mul_diagonal, diagonal_mul_diagonal]
   exact congrArg (Q * ·) (congrArg diagonal (funext fun i => mul_comm _ _))
+
+/-- **A matrix conjugate to a diagonal matrix is semisimple**: if `E⁻¹ * B * E = diagonal d` for
+an invertible `E`, the columns of `E` are eigenvectors of `B` forming a basis. -/
+theorem isSemisimple_toLin'_of_inv_mul_mul_eq_diagonal {B : Matrix n n K} {E : GL n K}
+    {d : n → K} (h : (↑E⁻¹ : Matrix n n K) * B * E = diagonal d) :
+    Module.End.IsSemisimple (toLin' B) := by
+  have hBE : B * E = E * diagonal d := by
+    simp [← h, mul_assoc]
+  -- The basis of columns of `E`.
+  let b := (Pi.basisFun K n).map (GeneralLinearGroup.toLin E).toLinearEquiv
+  refine TauCeti.isSemisimple_of_iSup_eigenspace_eq_top
+    (b.iSup_eigenspace_eq_top (a := d) fun j ↦ ?_)
+  -- Column `j` of `E` is an eigenvector of `B` with eigenvalue `d j`.
+  have hcol : B *ᵥ (E *ᵥ Pi.single j 1) = E *ᵥ (diagonal d *ᵥ Pi.single j 1) := by
+    simp only [mulVec_mulVec, hBE]
+  simpa [b, mulVec_smul] using hcol
 
 end Matrix

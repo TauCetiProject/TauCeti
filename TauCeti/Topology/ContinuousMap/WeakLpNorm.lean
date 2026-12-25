@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Lp.Weak
+public import TauCeti.Analysis.Normed.Lp.Weak.Isometry
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Topology.ContinuousMap.PiLp
 import TauCeti.Topology.ContinuousMap.Compact
@@ -23,6 +23,11 @@ reverse inequality, so `TauCeti.weakLpNorm p f` equals the supremum over `x : K`
 `ℓᵖ` norms. At `p = 2`, a family of weak `L²` norm at most `1` therefore has square function
 `∑ i, ‖f i x‖ ^ 2 ≤ 1` everywhere on `K`.
 
+For a space represented by a linear isometric embedding into `C(K, 𝕜)`, the same
+formula computes the weak norm in the original space. When `K` is nonempty, some
+point attains this weak norm. These formulas turn weak-norm tests for operators
+on subspaces of `C(K, 𝕜)` into pointwise scalar tests.
+
 ## Main declarations
 
 * `ContinuousMap.norm_toLp_apply_le_weakLpNorm`: pointwise `ℓᵖ` bound by `TauCeti.weakLpNorm`.
@@ -31,6 +36,14 @@ reverse inequality, so `TauCeti.weakLpNorm p f` equals the supremum over `x : K`
 * `ContinuousMap.sum_norm_apply_sq_le_weakLpNorm_two`: pointwise square-function bound at `p = 2`.
 * `ContinuousMap.weakLpNorm_eq_norm_piLp`: over `RCLike` scalars, `TauCeti.weakLpNorm p f` equals
   `‖ContinuousMap.piLp p f‖`.
+* `LinearIsometry.weakLpNorm_eq_iSup_norm_toLp`: the evaluation formula for any isometric
+  representation in `C(K, 𝕜)`.
+* `LinearIsometry.exists_norm_toLp_apply_eq_weakLpNorm`: attainment on nonempty `K`.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
+  Springer, 2017, §7.2, pp. 74–75.
 -/
 
 public section
@@ -134,3 +147,44 @@ theorem weakLpNorm_eq_norm_piLp (f : ι → C(K, 𝕜)) :
 end RCLike
 
 end ContinuousMap
+
+namespace LinearIsometry
+
+variable {K 𝕜 E ι : Type*} [TopologicalSpace K] [CompactSpace K] [RCLike 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
+
+/-- In an isometric representation inside `C(K, 𝕜)`, a finite family's weak `Lᵖ` norm
+is the uniform norm of its pointwise `ℓᵖ` norms. No completeness or closedness of the
+represented space is required. -/
+theorem weakLpNorm_eq_norm_piLp (f : E →ₗᵢ[𝕜] C(K, 𝕜))
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] (x : ι → E) :
+    TauCeti.weakLpNorm (𝕜 := 𝕜) p x = ‖ContinuousMap.piLp p (f ∘ x)‖ := by
+  rw [← f.weakLpNorm_comp p x, ContinuousMap.weakLpNorm_eq_norm_piLp]
+
+/-- Point evaluations compute the weak `Lᵖ` norm on any space embedded isometrically
+into `C(K, 𝕜)`. This includes the exponent `∞` and empty index or compact spaces. -/
+theorem weakLpNorm_eq_iSup_norm_toLp (f : E →ₗᵢ[𝕜] C(K, 𝕜))
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] (x : ι → E) :
+    TauCeti.weakLpNorm (𝕜 := 𝕜) p x = ⨆ t : K, ‖WithLp.toLp p (fun i ↦ f (x i) t)‖ := by
+  rw [f.weakLpNorm_eq_norm_piLp p x, ContinuousMap.norm_eq_iSup_norm]
+  simp only [ContinuousMap.piLp_apply, Function.comp_apply]
+
+/-- A bound on the weak norm in an isometric `C(K, 𝕜)` representation is equivalent
+to the same bound on all pointwise `ℓᵖ` norms. -/
+theorem weakLpNorm_le_iff_forall (f : E →ₗᵢ[𝕜] C(K, 𝕜))
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] (x : ι → E) {C : ℝ} (hC : 0 ≤ C) :
+    TauCeti.weakLpNorm (𝕜 := 𝕜) p x ≤ C ↔
+      ∀ t : K, ‖WithLp.toLp p (fun i ↦ f (x i) t)‖ ≤ C := by
+  rw [f.weakLpNorm_eq_norm_piLp p x, ContinuousMap.norm_le _ hC]
+  simp only [ContinuousMap.piLp_apply, Function.comp_apply]
+
+/-- On a nonempty compact space the evaluation formula is a maximum: some point
+attains the weak `Lᵖ` norm of any finite family in an isometrically embedded space. -/
+theorem exists_norm_toLp_apply_eq_weakLpNorm [Nonempty K] (f : E →ₗᵢ[𝕜] C(K, 𝕜))
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] (x : ι → E) :
+    ∃ t : K, ‖WithLp.toLp p (fun i ↦ f (x i) t)‖ = TauCeti.weakLpNorm (𝕜 := 𝕜) p x := by
+  rw [f.weakLpNorm_eq_norm_piLp p x]
+  simpa only [ContinuousMap.piLp_apply, Function.comp_apply] using
+    (ContinuousMap.piLp p (f ∘ x)).exists_norm_coe_eq_norm
+
+end LinearIsometry

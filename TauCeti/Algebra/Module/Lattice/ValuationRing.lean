@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.Algebra.Module.Lattice
 import Mathlib.RingTheory.Finiteness.Cofinite
 import TauCeti.RingTheory.Valuation.ValuationRing.Free
@@ -25,10 +26,14 @@ nonzero multiple in `S`. Every lattice over `R` is free, so these lattices are f
 ## Main results
 
 * `Submodule.IsLattice.free_of_valuationRing`: a lattice over a valuation ring is free.
+* `Submodule.IsFullLattice.finrank_residueField_tensorProduct`: the reduction `κ ⊗[R] L` of a full
+  lattice `L` in `V` over the residue field `κ` of a valuation ring has dimension `dim V`.
 * `Submodule.isComplemented_comap_subtype_of_valuationRing`: for a finitely generated
   `R`-submodule `S` and a `K`-subspace `Z`, `S ∩ Z` is a direct summand of `S`, for any algebra
   map `R → K` (`R` acts on `V` through its image in `K`, again a valuation ring).
 * `Submodule.fg_inf_restrictScalars_of_valuationRing`: `S ∩ Z` is finitely generated.
+* `Submodule.IsFullLattice.inf_of_valuationRing`: the intersection of two full lattices is a full
+  lattice.
 * `Submodule.isFullLattice_comap_of_valuationRing`: the pullback of a full lattice along an
   injective `K`-linear map is a full lattice; the instance
   `Submodule.isFullLattice_comap_subtype_of_valuationRing` is the case of a subspace `Z`.
@@ -45,7 +50,8 @@ nonzero multiple in `S`. Every lattice over `R` is free, so these lattices are f
 
 public section
 
-open Module
+open IsLocalRing Module
+open scoped TensorProduct
 
 namespace Submodule
 
@@ -61,6 +67,15 @@ theorem IsLattice.free_of_valuationRing [FaithfulSMul R K] (M : Submodule R V) [
     Module.Free R M :=
   have := Module.IsTorsionFree.trans_faithfulSMul R K V
   free_of_fg_of_valuationRing (IsLattice.fg K M)
+
+variable (K) in
+/-- **The reduction of a full lattice.** For a full lattice `L` in `V` over a valuation ring `R`
+with residue field `κ`, the `κ`-vector space `κ ⊗[R] L ≅ L ⧸ 𝔪 L` has dimension `dim V`. -/
+theorem IsFullLattice.finrank_residueField_tensorProduct [IsFractionRing R K] (L : Submodule R V)
+    [L.IsFullLattice K] :
+    finrank (ResidueField R) (ResidueField R ⊗[R] L) = finrank K V := by
+  have := IsLattice.free_of_valuationRing K L
+  rw [finrank_baseChange, IsFullLattice.finrank_eq K L]
 
 /-- Over a valuation ring `R` with an algebra map to a field `K` (not necessarily injective), for a
 finitely generated `R`-submodule `S` and a `K`-subspace `Z` of `V`, the part `S ∩ Z` of `S` lying
@@ -92,6 +107,13 @@ theorem fg_inf_restrictScalars_of_valuationRing {S : Submodule R V} (hS : S.FG)
   obtain ⟨_, h⟩ := isComplemented_comap_subtype_of_valuationRing hS Z
   rw [← map_comap_subtype]
   exact (CoFG.fg_of_isCompl h.symm CoFG.of_finite).map S.subtype
+
+/-- Over a valuation ring `R` with fraction field `K`, the intersection of two full lattices is a
+full lattice. -/
+instance IsFullLattice.inf_of_valuationRing [IsFractionRing R K] (S T : Submodule R V)
+    [S.IsFullLattice K] [T.IsFullLattice K] : (S ⊓ T).IsFullLattice K :=
+  have := Module.IsTorsionFree.trans_faithfulSMul R K V
+  IsFullLattice.inf_of_fg S T ((IsLattice.fg K S).inf_of_valuationRing (IsLattice.fg K T))
 
 /-- Over a valuation ring `R` with fraction field `K`, the pullback of a full lattice `S` of `V`
 along an injective `K`-linear map `f : W → V` is a full lattice of `W`. -/

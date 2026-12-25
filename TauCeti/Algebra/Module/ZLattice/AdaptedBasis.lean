@@ -257,10 +257,6 @@ theorem exists_basis_sum_inl_eq (Δ : Submodule ℤ E) [Module.Finite ℤ Δ] (W
     {ι : Type*} (c : Basis ι ℤ (ZLattice.comap ℝ Δ W.subtype)) :
     ∃ (s : ℕ) (b : Basis (ι ⊕ Fin s) ℤ Δ),
       Nat.card ι + s = finrank ℤ Δ ∧ ∀ i, (b (.inl i) : E) = c i := by
-  have : IsTorsionFree ℤ (Δ ⧸ (W.restrictScalars ℤ).comap Δ.subtype) :=
-    Submodule.isTorsionFree_quotient_iff.mpr fun n x hn hx ↦ by
-      have hx' : (n : ℝ) • (x : E) ∈ W := by simpa [Int.cast_smul_eq_zsmul] using hx
-      simpa using (W.smul_mem_iff (Int.cast_ne_zero.2 hn.ne_zero)).1 hx'
   have : Module.Free ℤ (Δ ⧸ (W.restrictScalars ℤ).comap Δ.subtype) :=
     Module.free_of_finite_type_torsion_free'
   let b := (c.map (comapSubtypeEquiv Δ W).symm).sumQuot

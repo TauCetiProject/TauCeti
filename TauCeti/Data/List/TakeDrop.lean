@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.List.TakeDrop
+public import Mathlib.Order.Monotone.Basic
+import Mathlib.Data.Fintype.Fin
 
 /-!
 # Prefixes and suffixes of lists
@@ -29,13 +31,18 @@ holds for all lists dominating one bound along their prefixes (`List.exists_boun
 If a predicate `p` holds of an entry whenever it holds of a later one (for instance `· ≤ x` on a
 weakly increasing list), the entries satisfying `p` form a prefix of the list: the first
 `l.countP p` entries are `l.filter p` (`List.take_countP_eq_filter`), and the remaining ones are
-those failing `p` (`List.drop_countP_eq_filter`).
+those failing `p` (`List.drop_countP_eq_filter`). So the entry at position `k` satisfies `p`
+exactly when `k < l.countP p` (`List.lt_countP_iff_getElem`).
 
 Reading the last `m` entries of `W` followed by `W` reads `W` cyclically from position
 `|W| - m` (`List.getElem?_drop_append_self`).
 
 The first `r` entries of `List.finRange n` are the letters below `r`, and the entries after them
 are at least `r` (`List.val_lt_of_mem_take_finRange`, `List.le_val_of_mem_drop_finRange`).
+
+The values of a function `f` into a preorder at the prefixes of `l ++ [a]` are monotone in the
+prefix length exactly when those at the prefixes of `l` are and `f l ≤ f (l ++ [a])`
+(`List.monotone_take_append_singleton_iff`).
 -/
 
 public section
@@ -124,6 +131,17 @@ theorem drop_countP_eq_filter {l : List α} {p : α → Bool}
   rw [filter_eq_nil_iff.2 fun _ _ ↦ by simp, nil_append,
     filter_eq_self.2 fun b hb ↦ by simpa using countP_eq_zero.1 hdrop b hb]
 
+/-- If `p` holds of an entry whenever it holds of a later one, the entry at position `k` satisfies
+`p` exactly when more than `k` entries do. -/
+theorem lt_countP_iff_getElem {l : List α} {p : α → Bool}
+    (h : l.Pairwise fun a b ↦ p b → p a) {k : ℕ} (hk : k < l.length) :
+    k < l.countP p ↔ p l[k] := by
+  have hc := countP_ofFn l.get p
+  rw [ofFn_get] at hc
+  rw [hc]
+  exact Fin.lt_card_filter_univ_iff_apply_of_imp (j := ⟨k, hk⟩) (fun i ↦ p (l.get i))
+    fun i j hji hp ↦ hji.eq_or_lt.elim (· ▸ hp) fun hlt ↦ h.rel_get_of_lt hlt hp
+
 /-- Reading the last `m` letters of `W` followed by `W` is reading `W` cyclically from
 position `|W| - m` on. -/
 theorem getElem?_drop_append_self {W : List α} {m t : ℕ}
@@ -149,5 +167,31 @@ theorem le_val_of_mem_drop_finRange {n r : ℕ} {j : Fin n} (hj : j ∈ (finRang
   obtain ⟨t, ht, rfl⟩ := mem_drop_iff_getElem.mp hj
   simp only [getElem_finRange, Fin.val_cast]
   omega
+
+/-- The values of `f` at the prefixes of `l ++ [a]` are monotone in the prefix length if and
+only if those at the prefixes of `l` are and `f l ≤ f (l ++ [a])`. -/
+theorem monotone_take_append_singleton_iff {γ : Type*} [Preorder γ] {f : List α → γ}
+    {l : List α} {a : α} : (Monotone fun n ↦ f ((l ++ [a]).take n)) ↔
+      (Monotone fun n ↦ f (l.take n)) ∧ f l ≤ f (l ++ [a]) := by
+  have hlow (n : ℕ) (hn : n ≤ l.length) : (l ++ [a]).take n = l.take n :=
+    take_append_of_le_length hn
+  have hhigh (n : ℕ) (hn : l.length < n) : (l ++ [a]).take n = l ++ [a] :=
+    take_of_length_le (by simp; omega)
+  constructor
+  · intro hf
+    refine ⟨?_, ?_⟩
+    · have hg : (fun n ↦ f (l.take n)) = fun n ↦ f ((l ++ [a]).take (min n l.length)) := by
+        ext n
+        rw [hlow _ (min_le_right _ _), ← take_take, take_length]
+      rw [hg]
+      exact fun m n h ↦ hf (by omega)
+    · simpa [hlow _ le_rfl, hhigh _ (Nat.lt_succ_self _)] using hf (Nat.le_succ l.length)
+  · rintro ⟨hf, hl⟩
+    refine monotone_nat_of_le_succ fun n ↦ ?_
+    rcases lt_trichotomy n l.length with hn | rfl | hn
+    · rw [hlow _ hn.le, hlow _ hn]
+      exact hf (Nat.le_succ n)
+    · rwa [hlow _ le_rfl, hhigh _ (Nat.lt_succ_self _), take_length]
+    · rw [hhigh _ hn, hhigh _ (Nat.lt_succ_of_lt hn)]
 
 end List

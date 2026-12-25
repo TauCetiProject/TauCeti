@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.RepresentationTheory.Compact.Circle
 public import TauCeti.RepresentationTheory.RepresentationRing.Compact
+import TauCeti.Topology.Instances.AddCircle.DiscontinuousCharacter
 
 /-!
 # The representation ring of the circle group is the ring of Laurent polynomials
@@ -39,6 +40,9 @@ of a compact group (`TauCeti.repRingCharacter_contRepRingToRepRing_injective`):
 
 * `TauCeti.contRepRingAddCircleEquiv_symm_T` and `TauCeti.contRepRingAddCircleEquiv_of_fourierRep`:
   the isomorphism matches `t ^ n` with the class of `fourierRep T n`.
+* `TauCeti.not_surjective_contRepRingToRepRing_addCircle`: forgetting continuity
+  `R(S¹) → repRing ℂ S¹` is not surjective, because the abstract circle group has a discontinuous
+  character.
 
 ## References
 
@@ -175,5 +179,23 @@ theorem contRepRingAddCircleEquiv_of_fourierRep (n : ℤ) :
         (SplitK0.of (ContFDRep.ofContRepresentation (fourierRep T n) (continuous_fourierRep T n))) =
       LaurentPolynomial.T n := by
   rw [← contRepRingAddCircleEquiv_symm_T, RingEquiv.apply_symm_apply]
+
+/-- **Forgetting continuity is not surjective for the circle group.** The circle group
+`Multiplicative (AddCircle T)` has a character `χ` that is not continuous
+(`AddCircle.exists_monoidHom_circle_not_continuous`). The class of its one-dimensional
+representation in `repRing ℂ` has the discontinuous character `χ`, so it is not the image of a
+class of `R(S¹)`
+(`TauCeti.splitK0Of_notMem_range_contRepRingToRepRing_of_not_continuous_character`).
+Unlike for a discrete group (`TauCeti.contRepRingEquivRepRing`), `R(S¹)` is a proper part of the
+representation ring of the abstract circle group. -/
+theorem not_surjective_contRepRingToRepRing_addCircle :
+    ¬Function.Surjective (contRepRingToRepRing ℂ (Multiplicative (AddCircle T))) := by
+  obtain ⟨χ, hχ⟩ := AddCircle.exists_monoidHom_circle_not_continuous T
+  refine fun h ↦ splitK0Of_notMem_range_contRepRingToRepRing_of_not_continuous_character
+    (fun hc ↦ hχ ?_) (h (SplitK0.of (FDRep.ofLinearCharacter (Circle.toUnits.comp χ))))
+  have hc' : Continuous fun x ↦ (χ x : ℂ) := by
+    simpa [funext (FDRep.char_ofLinearCharacter (Circle.toUnits.comp χ))] using hc
+  -- `Circle` carries the subspace topology of `ℂ`.
+  exact continuous_induced_rng.2 hc'
 
 end TauCeti

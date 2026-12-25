@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Pi
 public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Algebra.Order.Group.OrderIso
 public import Mathlib.Data.Fintype.Lattice
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # The smallest and the largest coordinate
@@ -18,8 +20,15 @@ coordinate by `c` translates both by `c` (`TauCeti.minCoord_add`, `TauCeti.maxCo
 subtracting the smallest coordinate lands on a point with nonnegative coordinates, one of which
 vanishes (`TauCeti.sub_minCoord_nonneg`, `TauCeti.exists_sub_minCoord_eq_zero`). They are the
 depth coordinates of the diagonal collars of the quadrant
-(`TauCeti.euclideanQuadrantBoundaryProdHomeomorph`) and of the corner ball
-(`TauCeti.cornerBallFacesCollar`). Their continuity is in `TauCeti.Topology.Order.MinCoord`.
+(`TauCeti.euclideanQuadrantBoundaryProdHomeomorph`) and of the faces of a corner
+(`TauCeti.cornerFacesCollar`). Their continuity is in `TauCeti.Topology.Order.MinCoord`.
+
+When addition is monotone on both sides, `TauCeti.le_minCoord_add` gives
+superadditivity of the minimum and `TauCeti.maxCoord_add_le` gives subadditivity of the maximum.
+In an additive group with monotone right translations, `TauCeti.le_maxCoord_add_sub_of_eq_maxCoord`
+bounds the change from below at a maximizing coordinate. In a linearly ordered additive
+commutative group, `Finset.sum_maxCoord_sub_maxCoord_sum_erase_le` bounds the sum of the
+differences obtained by omitting each summand in turn.
 -/
 
 public section
@@ -88,6 +97,20 @@ theorem maxCoord_eq_of_forall_le {a : ι → α} {b : α} (h : ∀ i, a i ≤ b)
     maxCoord a = b :=
   le_antisymm (maxCoord_le_iff.2 h) (hi ▸ le_maxCoord a i)
 
+/-- If addition is monotone on both sides, the smallest coordinate of a sum is at least
+the sum of the smallest coordinates. -/
+theorem le_minCoord_add [Add α] [AddLeftMono α] [AddRightMono α] (a b : ι → α) :
+    minCoord a + minCoord b ≤ minCoord (a + b) := by
+  simp only [le_minCoord_iff, Pi.add_apply]
+  exact fun i ↦ add_le_add (minCoord_le a i) (minCoord_le b i)
+
+/-- If addition is monotone on both sides, the largest coordinate of a sum is at most
+the sum of the largest coordinates. -/
+theorem maxCoord_add_le [Add α] [AddLeftMono α] [AddRightMono α] (a b : ι → α) :
+    maxCoord (a + b) ≤ maxCoord a + maxCoord b := by
+  simp only [maxCoord_le_iff, Pi.add_apply]
+  exact fun i ↦ add_le_add (le_maxCoord a i) (le_maxCoord b i)
+
 end LinearOrder
 
 section OrderedGroup
@@ -120,6 +143,26 @@ theorem exists_sub_minCoord_eq_zero (a : ι → α) : ∃ i, a i - minCoord a = 
   let ⟨i, hi⟩ := exists_eq_minCoord a
   ⟨i, sub_eq_zero.2 hi⟩
 
+/-- In an additive group with monotone right translations, adding `b` on the left increases
+the largest coordinate by at least `b i` at any maximizing coordinate `i` of `a`. -/
+theorem le_maxCoord_add_sub_of_eq_maxCoord {a : ι → α} {i : ι} (hi : a i = maxCoord a)
+    (b : ι → α) : b i ≤ maxCoord (b + a) - maxCoord a := by
+  rw [le_sub_iff_add_le, ← hi]
+  simpa only [Pi.add_apply] using le_maxCoord (b + a) i
+
 end OrderedGroup
+
+/-- In a linearly ordered additive commutative group, the sum of the changes in the largest
+coordinate when removing each summand in turn is at most the largest coordinate of the sum. -/
+theorem _root_.Finset.sum_maxCoord_sub_maxCoord_sum_erase_le {κ : Type*} [DecidableEq κ]
+    [AddCommGroup α] [LinearOrder α] [AddLeftMono α] (u : Finset κ) (x : κ → ι → α) :
+    ∑ i ∈ u, (maxCoord (∑ j ∈ u, x j) - maxCoord (∑ j ∈ u.erase i, x j)) ≤
+      maxCoord (∑ j ∈ u, x j) := by
+  obtain ⟨s, hs⟩ := exists_eq_maxCoord (∑ i ∈ u, x i)
+  rw [Finset.sum_apply] at hs
+  refine (sum_le_sum (g := fun i ↦ x i s) fun i hi ↦ ?_).trans_eq hs
+  rw [sub_le_iff_le_add, ← hs, ← add_sum_erase _ _ hi]
+  refine add_le_add le_rfl ?_
+  simpa only [Finset.sum_apply] using le_maxCoord (∑ j ∈ u.erase i, x j) s
 
 end TauCeti

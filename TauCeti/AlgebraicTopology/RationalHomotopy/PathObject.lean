@@ -38,6 +38,8 @@ inverse on cohomology.
 
 * `TauCeti.PolynomialInterval.tensorIntegralFrom`: integration `∫ₐᵗ` from `a` in the interval
   factor of `A ⊗ Λ(t, dt)`.
+* `TauCeti.PolynomialInterval.tensorLinearContraction`: the contraction of `A ⊗ Λ(t, dt)` onto
+  `A`, with inclusion `ι`, projection `id_A ⊗ ε_a`, and homotopy `∫ₐᵗ`.
 
 ## Main results
 
@@ -165,6 +167,47 @@ theorem dgTensorDifferential_tensorIntegralFrom_add_tensorIntegralFrom_dgTensorD
   exact congrArg _
     (by simpa [c] using LinearMap.congr_fun c.dM_comp_homotopy_add_homotopy_comp_dM w)
 
+/-- The native polynomial path-object homotopy, packaged with its constant inclusion and
+evaluation as contraction data. -/
+noncomputable def tensorLinearContraction [CharZero K] (hA : IsDGAlgebra 𝒜 dA) (a : K) :
+    LinearContraction
+      (dgTensorDifferential 𝒜 (trivSqZeroExtGrading K K[X] K[X]) dA
+        (derivative' (R := K)).trivSqZeroExtDifferential) dA where
+  incl := (dgTensorIncludeLeft hA (isDGAlgebra K)).toGradedAlgHom.toAlgHom.toLinearMap
+  proj := (tensorEval hA a).toGradedAlgHom.toAlgHom.toLinearMap
+  homotopy := tensorIntegralFrom 𝒜 a
+  dM_comp_incl := LinearMap.ext fun x => (dgTensorIncludeLeft hA (isDGAlgebra K)).map_d x
+  proj_comp_dM := LinearMap.ext fun x => ((tensorEval hA a).map_d x).symm
+  proj_comp_incl := by
+    apply LinearMap.ext
+    intro x
+    -- The contraction stores the underlying linear maps of the bundled DG-algebra maps;
+    -- exposing their application lets the existing bundled retraction theorem close the goal.
+    change tensorEval hA a (dgTensorIncludeLeft hA (isDGAlgebra K) x) = x
+    simp
+  dM_comp_homotopy_add_homotopy_comp_dM := LinearMap.ext fun z =>
+    dgTensorDifferential_tensorIntegralFrom_add_tensorIntegralFrom_dgTensorDifferential hA a z
+
+/-- The inclusion of the polynomial path-object contraction is the constant-family inclusion. -/
+@[simp]
+theorem tensorLinearContraction_incl [CharZero K] (hA : IsDGAlgebra 𝒜 dA) (a : K) :
+    (tensorLinearContraction hA a).incl =
+      (dgTensorIncludeLeft hA (isDGAlgebra K)).toGradedAlgHom.toAlgHom.toLinearMap := by
+  simp [tensorLinearContraction]
+
+/-- The projection of the polynomial path-object contraction is evaluation at the base point. -/
+@[simp]
+theorem tensorLinearContraction_proj [CharZero K] (hA : IsDGAlgebra 𝒜 dA) (a : K) :
+    (tensorLinearContraction hA a).proj =
+      (tensorEval hA a).toGradedAlgHom.toAlgHom.toLinearMap := by
+  simp [tensorLinearContraction]
+
+/-- The homotopy of the polynomial path-object contraction is signed interval integration. -/
+@[simp]
+theorem tensorLinearContraction_homotopy [CharZero K] (hA : IsDGAlgebra 𝒜 dA) (a : K) :
+    (tensorLinearContraction hA a).homotopy = tensorIntegralFrom 𝒜 a := by
+  simp [tensorLinearContraction]
+
 /-- On cohomology every evaluation `id_A ⊗ ε_a : A ⊗ Λ(t, dt) → A` is a left inverse of the
 inclusion `ι : A → A ⊗ Λ(t, dt)`, since `(id ⊗ ε_a) ∘ ι` is the identity. -/
 theorem leftInverse_cohomologyMap_tensorEval_dgTensorIncludeLeft (hA : IsDGAlgebra 𝒜 dA)
@@ -179,7 +222,8 @@ theorem cohomologyMap_dgTensorIncludeLeft_comp_tensorEval [CharZero K] (hA : IsD
     (a : K) : ((dgTensorIncludeLeft hA (isDGAlgebra K)).comp (tensorEval hA a)).cohomologyMap =
       GradedAlgHom.id K (isDGAlgebra_gradedTensorGrading hA (isDGAlgebra K)).cohomologyGrading := by
   rw [← DGAlgHom.cohomologyMap_id]
-  refine (DGAlgHom.cohomologyMap_eq_of_homotopy _ _ (tensorIntegralFrom 𝒜 a) fun z ↦ ?_).symm
+  refine (DGAlgHom.cohomologyMap_eq_of_homotopy _ _
+    (tensorLinearContraction hA a).homotopy fun z ↦ ?_).symm
   simp [dgTensorDifferential_tensorIntegralFrom_add_tensorIntegralFrom_dgTensorDifferential hA a z]
 
 /-- In characteristic zero every evaluation `id_A ⊗ ε_a : A ⊗ Λ(t, dt) → A` is a

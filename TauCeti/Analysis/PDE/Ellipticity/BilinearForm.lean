@@ -17,6 +17,7 @@ public import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Tactic.Positivity.Finset
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # The matrix bilinear form on Euclidean space
@@ -35,6 +36,8 @@ in `TauCeti.Analysis.PDE.Ellipticity.Basic`.
   a coefficient matrix.
 * `TauCeti.PDE.norm_matrixBilinearForm_transpose`: transposing the coefficient matrix does not
   change the operator norm of the attached bilinear form.
+* `TauCeti.PDE.matrixBilinearForm_submatrix_apply`: relabelling the rows and columns of the
+  coefficient matrix relabels the coordinates of both arguments.
 * `TauCeti.PDE.matrixBilinearFormLinear`: the coefficient matrix-to-bilinear-form map as a
   continuous linear map.
 * `TauCeti.PDE.aestronglyMeasurable_norm_matrixBilinearForm_sub`: the deviation
@@ -61,6 +64,10 @@ in `TauCeti.Analysis.PDE.Ellipticity.Basic`.
   `λ ‖ξ‖² ≤ ξᵀ A ξ ≤ Λ ‖ξ‖²` force `λ ≤ Λ`.
 * `TauCeti.PDE.mul_sq_mul_norm_sq_le_matrixBilinearForm_add`: the pointwise absorption
   estimate used in Caccioppoli inequalities.
+* `TauCeti.PDE.norm_matrixBilinearForm_smul`: the operator norm is absolutely homogeneous in
+  the coefficient matrix; `TauCeti.PDE.norm_matrixBilinearForm_inv_smul_le_of_le_mul` divides a
+  matrix bounded by `ratio · λ` by `λ`, and `TauCeti.PDE.norm_matrixBilinearForm_inv_smul_le`
+  divides a coefficient field bounded by `Λ ≤ ratio · λ` by `λ`.
 * `TauCeti.PDE.opNorm_matrixBilinearForm_smul_one_le`: the bilinear form of `c • 1` has
   operator norm at most any bound for `|c|`.
 -/
@@ -133,6 +140,17 @@ lemma norm_matrixBilinearForm_transpose (A : Matrix n n ℝ) :
   ext η ξ
   exact matrixBilinearForm_transpose_apply A η ξ
 
+/-- Relabelling the rows and columns of the coefficient matrix by `σ : m ≃ n` relabels the
+coordinates of both arguments of the bundled matrix bilinear form. -/
+lemma matrixBilinearForm_submatrix_apply {m : Type*} [Fintype m] (σ : m ≃ n) (A : Matrix n n ℝ)
+    (η ξ : EuclideanSpace ℝ m) :
+    matrixBilinearForm (A.submatrix σ σ) η ξ =
+      matrixBilinearForm A (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ η)
+        (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ ξ) := by
+  rw [matrixBilinearForm_apply, matrixBilinearForm_apply, LinearIsometryEquiv.ofLp_piLpCongrLeft,
+    LinearIsometryEquiv.ofLp_piLpCongrLeft, ← comp_equiv_symm_dotProduct_reindex_mulVec σ σ]
+  simp
+
 /-- The bundled bilinear form of the symmetric part is the average of the original bilinear
 form and its transpose. -/
 lemma matrixBilinearForm_coefficientSymmetricPart_apply (A : Matrix n n ℝ)
@@ -183,6 +201,29 @@ lemma matrixBilinearForm_add (A B : Matrix n n ℝ) :
 lemma matrixBilinearForm_smul (c : ℝ) (A : Matrix n n ℝ) :
     matrixBilinearForm (c • A) = c • matrixBilinearForm A := by
   simp only [← matrixBilinearFormLinear_apply, map_smul]
+
+/-- The operator norm of the matrix bilinear form is absolutely homogeneous in the coefficient
+matrix. -/
+lemma norm_matrixBilinearForm_smul (c : ℝ) (A : Matrix n n ℝ) :
+    ‖matrixBilinearForm (c • A)‖ = |c| * ‖matrixBilinearForm A‖ := by
+  rw [matrixBilinearForm_smul, ← Real.norm_eq_abs]
+  -- Instance search does not find `NormSMulClass` on the space of bilinear forms, so it is passed
+  -- explicitly.
+  exact @norm_smul _ _ _ _ _ NormedSpace.toNormSMulClass c (matrixBilinearForm A)
+
+/-- **Normalizing a bound on a coefficient matrix.** If the bilinear form of `A` has operator norm
+at most `ratio · λ`, with `λ > 0`, then that of `λ⁻¹ A` has operator norm at most `ratio`. -/
+lemma norm_matrixBilinearForm_inv_smul_le_of_le_mul {A : Matrix n n ℝ} {lam ratio : ℝ}
+    (hlam : 0 < lam) (hA : ‖matrixBilinearForm A‖ ≤ ratio * lam) :
+    ‖matrixBilinearForm (lam⁻¹ • A)‖ ≤ ratio := by
+  rwa [norm_matrixBilinearForm_smul, abs_of_pos (inv_pos.2 hlam), inv_mul_le_iff₀ hlam, mul_comm]
+
+/-- Dividing a coefficient field bounded by `Λ ≤ ratio · λ` by `λ > 0` gives one bounded by
+`ratio`. -/
+lemma norm_matrixBilinearForm_inv_smul_le {X : Type*} {lam Lam ratio : ℝ} {a : X → Matrix n n ℝ}
+    (hlam : 0 < lam) (hratio : Lam ≤ ratio * lam) (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam)
+    (x : X) : ‖matrixBilinearForm ((lam⁻¹ • a) x)‖ ≤ ratio :=
+  norm_matrixBilinearForm_inv_smul_le_of_le_mul hlam ((hbd x).trans hratio)
 
 /-- The zero coefficient matrix has the zero bilinear form. -/
 @[simp]

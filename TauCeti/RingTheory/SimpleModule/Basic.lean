@@ -47,6 +47,8 @@ finite-generation hypothesis.
   simple module is a prime ring.
 * `TauCeti.smul_eq_zero_of_forall_commutator_smul_eq_zero`: in a simple module, an element of `R`
   that commutes with `R` modulo the annihilator and kills one nonzero element kills every element.
+* `TauCeti.exists_linearEquiv_of_forall_isMaximal`: a family containing every quotient of `R` by a
+  maximal left ideal contains every simple module, up to isomorphism.
 * `IsSemisimpleModule.prod`: a product of two semisimple modules is semisimple.
 * `LinearMap.exists_isIdempotentElem_comp_eq_disjoint_ker`: a linear map out of a semisimple
   module is unchanged by an idempotent endomorphism whose range meets the kernel trivially.
@@ -108,6 +110,16 @@ theorem smul_eq_zero_of_forall_commutator_smul_eq_zero [IsSimpleModule R M] {m�
   rw [LinearMap.toSpanSingleton_apply, smul_smul, ← sub_add_cancel (a * r) (r * a), add_smul,
     hra, zero_add, mul_smul, ha, smul_zero]
 
+/-- A family of modules containing every quotient of `R` by a maximal left ideal, up to isomorphism,
+contains every simple module up to isomorphism. -/
+theorem exists_linearEquiv_of_forall_isMaximal {ι : Type*} {T : ι → Type*}
+    [∀ i, AddCommGroup (T i)] [∀ i, Module R (T i)]
+    (hT : ∀ I : Ideal R, I.IsMaximal → ∃ i, Nonempty ((R ⧸ I) ≃ₗ[R] T i)) [IsSimpleModule R M] :
+    ∃ i, Nonempty (M ≃ₗ[R] T i) := by
+  obtain ⟨I, hI, ⟨e⟩⟩ := isSimpleModule_iff_quot_maximal.mp ‹IsSimpleModule R M›
+  obtain ⟨i, ⟨f⟩⟩ := hT I hI
+  exact ⟨i, ⟨e.trans f⟩⟩
+
 end SimpleModule
 
 /-- **A product of two semisimple modules is semisimple.** -/
@@ -118,7 +130,7 @@ instance _root_.IsSemisimpleModule.prod [IsSemisimpleModule R M] [IsSemisimpleMo
   have hsup := IsSemisimpleModule.sup
     (IsSemisimpleModule.range (LinearMap.inl R M N))
     (IsSemisimpleModule.range (LinearMap.inr R M N))
-  rw [LinearMap.sup_range_inl_inr] at hsup
+  rw [LinearMap.range_inl, LinearMap.range_inr, Submodule.fst_sup_snd] at hsup
   exact .congr Submodule.topEquiv.symm
 
 /-- **A semisimple module has an idempotent endomorphism cutting out a complement of a kernel.**

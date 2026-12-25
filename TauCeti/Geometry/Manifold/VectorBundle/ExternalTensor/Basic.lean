@@ -79,6 +79,11 @@ instance (p : M × N) : TopologicalSpace (ExternalTensor 𝕜 V W p) :=
 instance (p : M × N) : IsModuleTopology 𝕜 (ExternalTensor 𝕜 V W p) :=
   ⟨rfl⟩
 
+/-- The fibre of `V ⊠ W` over `(x, y)` is finite-dimensional when `V x` and `W y` are. -/
+instance (p : M × N) [FiniteDimensional 𝕜 (V p.1)] [FiniteDimensional 𝕜 (W p.2)] :
+    FiniteDimensional 𝕜 (ExternalTensor 𝕜 V W p) :=
+  inferInstanceAs (FiniteDimensional 𝕜 (V p.1 ⊗[𝕜] W p.2))
+
 variable {𝕜 V W} in
 /-- Scalars pull out of both factors of a pure tensor in a fibre of `V ⊠ W`:
 `(a • v) ⊗ (b • w) = (a * b) • (v ⊗ w)` for `v ∈ V x` and `w ∈ W y`. The fibres of `V ⊠ W` are
@@ -171,6 +176,17 @@ theorem ExternalTensor.tmul_smul (a : 𝕜) (v : V p.1) (w : W p.2) :
     (v ⊗ₜ[𝕜] (a • w) : ExternalTensor 𝕜 V W p) = a • (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) :=
   map_smul (TensorProduct.mk 𝕜 (((ContinuousMap.fst : C(M × N, M)) *ᵖ V) p)
     (((ContinuousMap.snd : C(M × N, N)) *ᵖ W) p) v) a w
+
+/-- Two linear maps out of a fibre of `V ⊠ W` agree when they agree on the pure tensors `v ⊗ w` of
+vectors `v ∈ V x` and `w ∈ W y`. This is `TensorProduct.ext'` stated for vectors of `V p.1` and
+`W p.2` rather than of the pullback fibres. -/
+@[ext]
+theorem ExternalTensor.linearMap_ext {P : Type*} [AddCommMonoid P] [Module 𝕜 P]
+    {f g : ExternalTensor 𝕜 V W p →ₗ[𝕜] P}
+    (h : ∀ (v : V p.1) (w : W p.2),
+      f (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) = g (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p)) :
+    f = g :=
+  TensorProduct.ext' h
 
 variable [∀ x, TopologicalSpace (V x)] [∀ y, TopologicalSpace (W y)]
   {A : Type*} [Semiring A] [Algebra 𝕜 A] [TopologicalSpace A] [ContinuousAdd A]

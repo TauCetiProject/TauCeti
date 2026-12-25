@@ -170,8 +170,8 @@ private theorem regularMap_inclusion (S S' : FiniteRegular (k := k) B)
     (Subcomodule.inclusion hT)
     ((Coalgebra.counit (R := k) (A := B)).comp (SMulMemClass.subtype S'.val))
     ((Coalgebra.counit (R := k) (A := C)).comp (SMulMemClass.subtype T'.val)) s t
-  rw [LinearMap.comp_assoc, Subcomodule.subtype_comp_inclusion,
-    LinearMap.comp_assoc, Subcomodule.subtype_comp_inclusion] at hc
+  rw [LinearMap.comp_assoc, Subcomodule.subtype_comp_inclusion_toLinearMap,
+    LinearMap.comp_assoc, Subcomodule.subtype_comp_inclusion_toLinearMap] at hc
   rw [Subcomodule.inclusion_apply hS s, Subcomodule.inclusion_apply hT t] at hc
   exact hc
 

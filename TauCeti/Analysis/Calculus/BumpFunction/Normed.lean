@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.Calculus.BumpFunction.Basic
 public import TauCeti.MeasureTheory.Measure.Comap
 public import Mathlib.MeasureTheory.Measure.WithDensity
+import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Bochner.Set
@@ -25,6 +26,10 @@ For every measure, `f.normed μ` is integrable and supported in the open ball of
 A bound on the distance between two functions on that ball bounds the distance between
 their weighted integrals if their difference is a.e. strongly measurable
 (`ContDiffBump.dist_integral_normed_smul_le`).
+
+For a locally finite measure positive on nonempty open sets, every ball of positive radius
+contains the support of a smooth bump of mass one. This works in any real normed space with
+smooth bumps, even if the ball itself has infinite mass.
 
 Now let `f` be a smooth bump centred at `c` in a finite-dimensional real normed space, with
 a locally finite measure positive on nonempty open sets. Its normalized
@@ -50,6 +55,10 @@ infinity, since its integral is one over a ball of vanishing measure.
 
 * `ContDiffBump.integrable_normed'`, `ContDiffBump.hasCompactSupport_normed'`: integrability
   and, in finite dimension, compact support for arbitrary measures.
+* `MeasureTheory.exists_contDiff_bump` gives a nonnegative smooth bump of mass one supported
+  inside any ball of positive radius.
+* `MeasureTheory.exists_contDiff_hasCompactSupport_integral_eq_one`: in finite dimension, a smooth
+  complex function with compact support and integral one.
 * `ContDiffBump.integrable_normed_smul`: bump-weighted continuous functions are integrable.
 * `ContDiffBump.integrable_normed_mul_id`, `ContDiffBump.integral_normed_mul_id`,
   `ContDiffBump.integral_normed_mul_sub`: a centered real bump has zero first moment,
@@ -63,8 +72,10 @@ infinity, since its integral is one over a ball of vanishing measure.
   `ContDiffBump.ae_mem_closedBall_normedMeasure`.
 * `ContDiffBump.tendsto_normed_center_atTop`: normalized bumps with outer radii tending to zero
   tend to infinity at their centre.
-* `ContDiffBump.setIntegral_normed`: for a locally finite measure `μ` positive on nonempty open
-  sets, integrating `f.normed μ` over any superset of `Metric.closedBall c f.rOut` yields `1`.
+* `ContDiffBump.setIntegral_normed_of_integral_ne_zero`: if the normalizing integral is nonzero,
+  integrating `f.normed μ` over any superset of `Metric.ball c f.rOut` yields `1`.
+* `ContDiffBump.setIntegral_normed`: the closed-ball version for locally finite measures positive
+  on nonempty open sets in finite dimension.
 * `ContDiffBump.integral_abs_normed_add_mul_le`,
   `ContDiffBump.abs_integral_normed_add_mul_sub_one_le`: perturbing `f.normed μ` (for `f` centred
   at `0`) by a continuous linear form `ℓ` to `(1 + ℓ) * f.normed μ` changes its integral by at most
@@ -77,6 +88,10 @@ infinity, since its integral is one over a ball of vanishing measure.
   `M f.rOut ^ finrank ℝ E μ (closedBall 0 1)`.
 * `ContDiffBump.norm_normed_le`: explicit `O(f.rOut ^ (-finrank ℝ E))` pointwise bound on
   `f.normed μ` when `f.rOut ≤ K * f.rIn`.
+* `ContDiffBump.normed_sub_eq_zero_of_notMem_ball`,
+  `ContDiffBump.norm_normed_sub_le_div_measureReal_ball`, `ContDiffBump.integral_normed_sub`: the
+  kernel `z ↦ f.normed μ (x - z)` of the mollification at `x` is a weight of integral `1` on the
+  ball of radius `f.rOut` about `x`, bounded by a multiple of the uniform one.
 * `TauCeti.tsupport_normed_ballBump_subset_ball`, `TauCeti.norm_normed_ballBump_le`,
   `TauCeti.exists_norm_normed_ballBump_le`: support containment inside `Metric.ball x₀ ρ` and
   explicit `O(ρ ^ (-finrank ℝ E))` pointwise bound for `(ballBump x₀ hρ).normed μ`.
@@ -145,6 +160,14 @@ variable {μ : Measure E}
 theorem normed_eq_zero_of_integral_eq_zero (h : ∫ t, f t ∂μ = 0) : f.normed μ = 0 := by
   ext t
   simp [normed_def, h]
+
+/-- If the normalizing integral is nonzero, the normalized bump has integral one on every
+set containing its support. No finite-dimensionality or regularity of the measure is needed. -/
+theorem setIntegral_normed_of_integral_ne_zero (h : ∫ t, f t ∂μ ≠ 0) {s : Set E}
+    (hs : ball c f.rOut ⊆ s) : ∫ y in s, f.normed μ y ∂μ = 1 := by
+  rw [setIntegral_eq_integral_of_forall_compl_eq_zero
+    (Function.support_subset_iff'.1 ((f.support_normed_subset μ).trans hs))]
+  simp only [normed_def, integral_div, div_self h]
 
 /-- The normalized bump is integrable for every measure, since it vanishes when the
 original bump is not integrable. -/
@@ -282,16 +305,19 @@ theorem tendsto_normed_center_atTop [Nontrivial E] [μ.IsAddHaarMeasure] {ι : T
 end
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [HasContDiffBump E]
-  [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E]
 
 /-- For a locally finite measure `μ` positive on nonempty open sets, integrating `f.normed μ` over
 any set `s` containing `Metric.closedBall c f.rOut` yields `1`. -/
-theorem setIntegral_normed {c : E} (f : ContDiffBump c) (μ : Measure E)
+theorem setIntegral_normed [OpensMeasurableSpace E] [FiniteDimensional ℝ E]
+    {c : E} (f : ContDiffBump c) (μ : Measure E)
     [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] {s : Set E} (hs : closedBall c f.rOut ⊆ s) :
-    ∫ y in s, f.normed μ y ∂μ = 1 := by
-  rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun y hys ↦
-    image_eq_zero_of_notMem_tsupport (by rw [f.tsupport_normed_eq]; exact fun h ↦ hys (hs h))]
-  exact f.integral_normed
+    ∫ y in s, f.normed μ y ∂μ = 1 :=
+  f.setIntegral_normed_of_integral_ne_zero
+    (f.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero f.hasCompactSupport f.nonneg'
+      (f.eventuallyEq_one.eq_of_nhds.trans_ne one_ne_zero)).ne' (ball_subset_closedBall.trans hs)
+
+variable [BorelSpace E] [FiniteDimensional ℝ E]
 
 /-- On the support of the normalized bump `f.normed μ` centred at `0`, a continuous linear form
 `ℓ` is bounded by `‖ℓ‖ * f.rOut`, so `|ℓ y * f.normed μ y| ≤ ‖ℓ‖ * f.rOut * f.normed μ y`. -/
@@ -362,6 +388,35 @@ theorem norm_normed_le {c : E} (f : ContDiffBump c) (μ : Measure E) [μ.IsAddHa
     Real.rpow_natCast]
   ring
 
+omit [BorelSpace E] [FiniteDimensional ℝ E] in
+/-- The kernel `z ↦ f.normed μ (x - z)` of the mollification at `x` by a bump `f` centred at `0`
+vanishes off the ball of radius `f.rOut` about `x`. -/
+theorem normed_sub_eq_zero_of_notMem_ball (f : ContDiffBump (0 : E)) (μ : Measure E) {x z : E}
+    (hz : z ∉ ball x f.rOut) : f.normed μ (x - z) = 0 := by
+  refine Function.notMem_support.1 fun h ↦ hz ?_
+  rw [mem_ball, dist_comm, dist_eq_norm]
+  exact mem_ball_zero_iff.1 (f.support_normed_subset μ h)
+
+/-- If `f.rOut ≤ K f.rIn`, the kernel `z ↦ f.normed μ (x - z)` of the mollification at `x` is at
+most `K ^ n / μ(B)`, where `B` is the ball of radius `f.rOut` about `x` and `n = finrank ℝ E`. The
+constant is a nonnegative real, as in `TauCeti.infEDist_integral_smul_le` and the other bounds for
+weighted averages. -/
+theorem norm_normed_sub_le_div_measureReal_ball (f : ContDiffBump (0 : E)) (μ : Measure E)
+    [μ.IsAddHaarMeasure] {K : ℝ} (hK : f.rOut ≤ K * f.rIn) (x z : E) :
+    ‖f.normed μ (x - z)‖ ≤ (K ^ finrank ℝ E).toNNReal / μ.real (ball x f.rOut) := by
+  have hK0 : 0 < K := pos_of_mul_pos_left (f.rOut_pos.trans_le hK) f.rIn_pos.le
+  have hball : μ.real (ball x f.rOut) = μ.real (closedBall (0 : E) f.rOut) := by
+    rw [measureReal_def, measureReal_def, Measure.addHaar_ball_of_pos μ x f.rOut_pos,
+      Measure.addHaar_closedBall μ 0 f.rOut_pos.le]
+  rw [Real.norm_of_nonneg (f.nonneg_normed _), hball, Real.coe_toNNReal _ (by positivity)]
+  exact f.normed_le_div_measure_closedBall_rOut μ K hK _
+
+/-- The kernel `z ↦ f.normed μ (x - z)` of the mollification at `x` has integral `1`. -/
+@[simp]
+theorem integral_normed_sub (f : ContDiffBump (0 : E)) (μ : Measure E) [μ.IsAddHaarMeasure]
+    (x : E) : ∫ z, f.normed μ (x - z) ∂μ = 1 := by
+  rw [integral_sub_left_eq_self (f.normed μ) μ x, f.integral_normed]
+
 /-- If `∫ f dν ≤ M ∫ f dμ` for a smooth bump `f` centred at `c` and an additive Haar measure `μ`,
 then `ν (closedBall c f.rIn) ≤ M f.rOut ^ n μ (closedBall 0 1)`, where `n = finrank ℝ E`. -/
 theorem measure_closedBall_le_ofReal_of_integral_le {c : E} (f : ContDiffBump c)
@@ -377,6 +432,44 @@ theorem measure_closedBall_le_ofReal_of_integral_le {c : E} (f : ContDiffBump c)
 end AddHaar
 
 end ContDiffBump
+
+/-- In a space admitting smooth bumps, every ball of positive radius contains the support
+of a nonnegative smooth function with integral one on every set containing the ball. -/
+theorem MeasureTheory.exists_contDiff_bump {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [HasContDiffBump E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    (μ : Measure E) [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] (a : E) {r : ℝ} (hr : 0 < r) :
+    ∃ β : E → ℝ, ContDiff ℝ ∞ β ∧ (∀ x, 0 ≤ β x) ∧ tsupport β ⊆ ball a r ∧
+      ∀ U, ball a r ⊆ U → ∫⁻ x in U, ENNReal.ofReal (β x) ∂μ = 1 := by
+  -- The prescribed ball can have infinite mass. Choose a neighbourhood of finite mass.
+  obtain ⟨s, hs, hμs⟩ := μ.finiteAt_nhds a
+  obtain ⟨δ, hδ, hδs⟩ := Metric.mem_nhds_iff.1 (Filter.inter_mem (ball_mem_nhds a hr) hs)
+  obtain ⟨b, hb⟩ := TauCeti.exists_contDiffBump_tsupport_subset_ball a hδ
+  obtain ⟨hbr, hbs⟩ := subset_inter_iff.1 (hb.trans hδs)
+  have hi : Integrable b μ :=
+    (integrableOn_iff_integrable_of_support_subset ((subset_tsupport b).trans hbs)).1
+      (Measure.integrableOn_of_bounded hμs.ne b.continuous.aestronglyMeasurable
+        (ae_of_all _ fun _ ↦ (Real.norm_of_nonneg b.nonneg).trans_le b.le_one))
+  have hpos := integral_pos_of_integrable_nonneg_ne_zero b.continuous hi b.nonneg'
+    (b.eventuallyEq_one.eq_of_nhds.trans_ne one_ne_zero)
+  rw [b.tsupport_eq] at hbr
+  refine ⟨b.normed μ, b.contDiff_normed, b.nonneg_normed, (b.tsupport_normed_subset μ).trans hbr,
+    fun U hU ↦ ?_⟩
+  rw [← ofReal_integral_eq_lintegral_ofReal (b.integrable_normed' μ).integrableOn
+    (ae_of_all _ b.nonneg_normed),
+    b.setIntegral_normed_of_integral_ne_zero hpos.ne' (ball_subset_closedBall.trans (hbr.trans hU)),
+    ENNReal.ofReal_one]
+
+/-- In a finite-dimensional real normed space with a locally finite measure positive on nonempty
+open sets, there is a smooth complex function with compact support and integral one (a normalized
+bump function). -/
+theorem MeasureTheory.exists_contDiff_hasCompactSupport_integral_eq_one {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] (μ : Measure E) [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] :
+    ∃ τ : E → ℂ, ContDiff ℝ ∞ τ ∧ HasCompactSupport τ ∧ ∫ x, τ x ∂μ = 1 := by
+  let f : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
+  refine ⟨fun x ↦ (f.normed μ x : ℂ), Complex.ofRealCLM.contDiff.comp f.contDiff_normed,
+    f.hasCompactSupport_normed.comp_left Complex.ofReal_zero, ?_⟩
+  rw [integral_complex_ofReal, f.integral_normed, Complex.ofReal_one]
 
 namespace TauCeti
 

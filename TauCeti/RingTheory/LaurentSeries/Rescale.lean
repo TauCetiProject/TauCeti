@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.Monomial
+
 public import TauCeti.RingTheory.HahnSeries.Twist
 public import TauCeti.RingTheory.LaurentSeries.Ramified
+import TauCeti.RingTheory.HahnSeries.Map
 
 /-!
 # Rescaling formal Laurent series
@@ -20,10 +23,20 @@ zero.
 The construction is the twist `HahnSeries.twistEquiv` by the character `n ↦ a ^ n`.
 This makes rescaling available without a fraction field or a field of coefficients.
 
+Coefficient changes commute with rescaling by the image unit. After coefficient change,
+refinement by `d` and unit rescaling, the order is at least `d` times the original order.
+Equality holds when the coefficient map reflects zero. By `HahnSeries.le_orderTop_iff_forall`,
+a lower exponent bound `m` then corresponds to the refined bound `d * m`. Holomorphy and
+cuspidality of the original series correspond to `m = 0` and `m = 1`, respectively, with
+refined bounds `0` and `d`.
+
 Rescaling an expanded series `f (X ^ d)` by `a` is expansion of the series rescaled by
 `a ^ d`. Consequently, rescaling by a `d`-th root of unity fixes every expanded series.
 
 ## Main definitions
+
+* `Equiv.monomialRescaleEquiv`: rescale each series, multiply by a
+  monomial unit and reindex the coordinates.
 
 * `TauCeti.LaurentSeries.rescale`: rescaling by units, as a homomorphism to the algebra
   automorphisms of `R⸨X⸩`.
@@ -43,6 +56,13 @@ Rescaling an expanded series `f (X ^ d)` by `a` is expansion of the series resca
   order.
 * `TauCeti.LaurentSeries.rescale_coe`: compatibility with rescaling power series.
 * `TauCeti.LaurentSeries.rescale_expand`: compatibility with exponent expansion `X ↦ X ^ d`.
+* `TauCeti.LaurentSeries.rescale_expand_mapRingHom_of_pow_eq`: rescaling commutes with
+  refinement and coefficient change when the refined unit raised to the `d`-th power is the
+  image of the original unit.
+* `TauCeti.LaurentSeries.orderTop_nsmul_le_orderTop_rescale_expand_mapRingHom` gives the lower
+  bound on the refined order for any coefficient map.
+* `TauCeti.LaurentSeries.orderTop_rescale_expand_mapRingHom` gives equality when the
+  coefficient map reflects zero.
 * `TauCeti.LaurentSeries.rescale_expand_of_pow_eq_one`: rescaling by a `d`-th root of unity
   fixes the image of expansion by `d`.
 -/
@@ -73,6 +93,13 @@ noncomputable def rescale : Rˣ →* (R⸨X⸩ ≃ₐ[R] R⸨X⸩) where
 theorem coeff_rescale (a : Rˣ) (f : R⸨X⸩) (n : ℤ) :
     (rescale a f).coeff n = ↑(a ^ n) * f.coeff n := by
   simp [rescale]
+
+/-- A rescaling eigenvector has zero coefficients away from its eigenvalue. -/
+theorem coeff_eq_zero_of_rescale_eq_smul [IsCancelMulZero R] {p : Rˣ} {f : R⸨X⸩}
+    {u : R} {k : ℤ} (h : rescale p f = u • f) (hne : ↑(p ^ k) ≠ u) : f.coeff k = 0 := by
+  have hk := congrArg (fun x : R⸨X⸩ ↦ x.coeff k) h
+  rw [coeff_rescale, HahnSeries.coeff_smul, smul_eq_mul] at hk
+  exact (mul_eq_mul_right_iff.mp hk).resolve_left hne
 
 /-- Rescaling sends the monomial `c Xⁿ` to `a ^ n c Xⁿ`. -/
 @[simp]
@@ -155,6 +182,48 @@ theorem rescale_expand (a : Rˣ) (d : ℕ+) (f : R⸨X⸩) :
     rw [coeff_expand_mul, coeff_expand_mul, coeff_rescale, zpow_mul, zpow_natCast]
   · rw [coeff_expand_of_not_dvd d f hn, coeff_expand_of_not_dvd d _ hn, mul_zero]
 
+/-- A coefficient homomorphism transports a unit change of parameter to its image. -/
+@[simp]
+theorem mapRingHom_rescale {S : Type*} [CommSemiring S] (φ : R →+* S) (a : Rˣ) (f : R⸨X⸩) :
+    mapRingHom φ (rescale a f) = rescale (Units.map φ.toMonoidHom a) (mapRingHom φ f) := by
+  ext n
+  simp [← map_zpow]
+
+/-- A rescaling of a refined parameter is compatible with the original rescaling
+when its `d`-th power is the image of the original unit. -/
+theorem rescale_expand_mapRingHom_of_pow_eq {S : Type*} [CommSemiring S] (φ : R →+* S)
+    {a : Rˣ} {b : Sˣ} {d : ℕ+} (h : b ^ (d : ℕ) = Units.map φ.toMonoidHom a) (f : R⸨X⸩) :
+    rescale b (expand S d (mapRingHom φ f)) = mapRingHom φ (expand R d (rescale a f)) := by
+  simp [rescale_expand, h]
+
+section
+
+variable {A S : Type*} [NonAssocSemiring A] [CommSemiring S]
+
+/-- Refinement and a unit change of parameter preserve the constant coefficient
+up to the given map of coefficient rings. -/
+theorem coeff_zero_rescale_expand_mapRingHom (φ : A →+* S)
+    (b : Sˣ) (d : ℕ+) (f : A⸨X⸩) :
+    (rescale b (expand S d (mapRingHom φ f))).coeff 0 = φ (f.coeff 0) := by
+  simpa using coeff_expand_mul d (mapRingHom φ f) 0
+
+/-- After coefficient change, refinement by `d` and rescaling, the order is at least
+`d` times the original order. It can increase further if the leading coefficient maps to zero. -/
+theorem orderTop_nsmul_le_orderTop_rescale_expand_mapRingHom (φ : A →+* S)
+    (b : Sˣ) (d : ℕ+) (f : A⸨X⸩) :
+    (d : ℕ) • f.orderTop ≤ (rescale b (expand S d (mapRingHom φ f))).orderTop := by
+  rw [orderTop_rescale, orderTop_expand]
+  exact nsmul_le_nsmul_right (orderTop_le_orderTop_mapRingHom f φ) _
+
+/-- If the coefficient map reflects zero, refinement by `d` followed by unit rescaling
+multiplies the order by `d`, including for the zero series. -/
+theorem orderTop_rescale_expand_mapRingHom {φ : A →+* S} (hφ : ∀ x : A, φ x = 0 → x = 0)
+    (b : Sˣ) (d : ℕ+) (f : A⸨X⸩) :
+    (rescale b (expand S d (mapRingHom φ f))).orderTop = (d : ℕ) • f.orderTop := by
+  rw [orderTop_rescale, orderTop_expand, mapRingHom_apply, orderTop_map_eq _ hφ]
+
+end
+
 /-- Rescaling by a `d`-th root of unity fixes every series expanded by `X ↦ X ^ d`. -/
 theorem rescale_expand_of_pow_eq_one {a : Rˣ} {d : ℕ+} (ha : a ^ (d : ℕ) = 1) (f : R⸨X⸩) :
     rescale a (expand R d f) = expand R d f := by
@@ -169,7 +238,7 @@ theorem valuation_rescale {K : Type*} [Field K] (a : Kˣ) (f : K⸨X⸩) :
   intro γ
   rcases eq_or_ne γ 0 with rfl | hγ
   · simp
-  · simp [valuation_le_iff_coeff_lt_log_eq_zero K hγ, zpow_ne_zero]
+  · simp [valuation_le_iff_coeff_lt_log_eq_zero K hγ]
 
 /-- The cyclic `Multiplicative ℤ`-action on `R⸨X⸩` generated by the rescaling automorphism
 `f (X) ↦ f (q X)`. -/
@@ -194,3 +263,43 @@ theorem zpowersRescaleAction_smul (q : Rˣ) (a : Multiplicative ℤ) (f : R⸨X�
   rw [hpow, AlgEquiv.coe_toRingEquiv]
 
 end TauCeti.LaurentSeries
+
+namespace Equiv
+
+open HahnSeries TauCeti TauCeti.LaurentSeries
+open scoped LaurentSeries
+
+variable {ι κ R : Type*} [CommSemiring R]
+
+/-- Rescale each argument, multiply each component by a monomial unit, and permute. -/
+noncomputable def monomialRescaleEquiv (σ : ι ≃ κ) (e : ι → ℤ) (a q : ι → Rˣ) :
+    (ι → R⸨X⸩) ≃ₗ[R] (κ → R⸨X⸩) :=
+  (LinearEquiv.piCongrRight fun i ↦ (rescale (q i)).toLinearEquiv).trans
+    ((monomialEquiv (fun i ↦ Units.map (C : R →+* R⸨X⸩).toMonoidHom (a i) *
+      unitX ^ e i) σ).restrictScalars R)
+
+/-- The output at the permuted index uses the monomial and dilation of the input index. -/
+@[simp] theorem monomialRescaleEquiv_apply_apply (σ : ι ≃ κ) (e : ι → ℤ) (a q : ι → Rˣ)
+    (x : ι → R⸨X⸩) (i : ι) :
+    monomialRescaleEquiv σ e a q x (σ i) =
+      single (e i) (a i : R) * rescale (q i) (x i) := by
+  simp [monomialRescaleEquiv, LinearEquiv.piCongrRight_apply, val_unitX_zpow,
+    C_apply, single_mul_single]
+
+/-- Evaluate at any output index by taking its inverse image under the permutation. -/
+theorem monomialRescaleEquiv_apply (σ : ι ≃ κ) (e : ι → ℤ) (a q : ι → Rˣ)
+    (x : ι → R⸨X⸩) (i : κ) :
+    monomialRescaleEquiv σ e a q x i = single (e (σ.symm i)) (a (σ.symm i) : R) *
+      rescale (q (σ.symm i)) (x (σ.symm i)) := by
+  simpa only [Equiv.apply_symm_apply] using monomialRescaleEquiv_apply_apply σ e a q x (σ.symm i)
+
+/-- Remove the monomial from the permuted component before reversing the dilation. -/
+@[simp] theorem monomialRescaleEquiv_symm_apply (σ : ι ≃ κ) (e : ι → ℤ) (a q : ι → Rˣ)
+    (y : κ → R⸨X⸩) (i : ι) :
+    (monomialRescaleEquiv σ e a q).symm y i =
+      rescale (q i)⁻¹ (single (-e i) (↑(a i)⁻¹ : R) * y (σ i)) := by
+  simp [monomialRescaleEquiv, LinearEquiv.piCongrRight_symm,
+    LinearEquiv.piCongrRight_apply,
+    ← zpow_neg, val_unitX_zpow, C_apply, single_mul_single, AlgEquiv.aut_inv]
+
+end Equiv

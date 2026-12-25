@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import TauCeti.Algebra.Coalgebra.Comodule.ContravariantDual
 public import TauCeti.Algebra.Coalgebra.Comodule.Dual
 public import TauCeti.Algebra.Coalgebra.Star
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Dual
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Submodule
+import TauCeti.Algebra.Coalgebra.Subcomodule.Corestrict
 import TauCeti.Algebra.HopfAlgebra.Star
 import TauCeti.LinearAlgebra.Dual.Annihilator
 
@@ -45,6 +47,8 @@ common kernel uses only injectivity of the antipode.
 * `TauCeti.Subcomodule.dualAnnihilator_surjective`, `TauCeti.Subcomodule.isSimpleOrder_dual_iff`,
   and `TauCeti.Subcomodule.isSimpleOrder_dual_iff_of_starCoalgebra`: surjectivity of
   `dualAnnihilator` and transport of simplicity between `M` and `M*`.
+* `TauCeti.Subcomodule.isSimpleOrder_contravariantDual_iff`: the contravariant dual of `M` with
+  respect to an injective coalgebra endomorphism is simple precisely when `M` is simple.
 
 ## References
 
@@ -239,6 +243,25 @@ theorem isSimpleOrder_dual_iff_of_starCoalgebra [StarRing k] [StarRing H]
     [StarModule k H] [StarCoalgebra k H] :
     IsSimpleOrder (Subcomodule k H (Module.Dual k M)) ↔ IsSimpleOrder (Subcomodule k H M) :=
   isSimpleOrder_dual_iff TauCeti.HopfAlgebra.antipode_bijective.injective
+
+/-- Over a field, when the antipode is injective, the contravariant dual of a finite-dimensional
+comodule `M` with respect to an injective coalgebra endomorphism `θ` is simple if and only if `M`
+is simple.
+
+For a coalgebra endomorphism that is not injective the statement fails: corestricting along
+`a ↦ ε(a) 1` gives the trivial coaction, for which every subspace is a subcomodule. -/
+theorem isSimpleOrder_contravariantDual_iff
+    (hS : Function.Injective (HopfAlgebra.antipode k : H → H)) {θ : H →ₗc[k] H}
+    (hθ : Function.Injective θ) :
+    (letI : Comodule k H (Module.Dual k M) := Comodule.contravariantDual M θ
+     IsSimpleOrder (Subcomodule k H (Module.Dual k M))) ↔
+      IsSimpleOrder (Subcomodule k H M) := by
+  -- The contravariant dual is the dual comodule corestricted along `θ`, and corestriction along
+  -- an injective coalgebra morphism over a field does not change the subcomodules.
+  obtain ⟨r, hr⟩ := θ.toLinearMap.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hθ)
+  rw [Comodule.contravariantDual_def]
+  exact (corestrictOrderIsoOfSplit (V := Module.Dual k M) θ r hr).isSimpleOrder_iff.symm.trans
+    (isSimpleOrder_dual_iff hS)
 
 end Ring
 

@@ -7,11 +7,13 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Derivative
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Chart
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Linear.Basic
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Local
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.OpenEmbedding
 public import TauCeti.Geometry.Manifold.Orientation.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Data.SignType.Basic
+import TauCeti.Topology.ContinuousMap.Basic
 
 /-!
 # Smooth orientations are homological orientations
@@ -78,8 +80,13 @@ preserves them.
   `localOrientationOfManifoldOrientation_eq_localOrientationOfOrientedChart_transHomeomorph` and
   `localOrientationOfManifoldOrientation_eq`.
 * `TauCeti.Manifold.Orientation.toHomologicalOrientation`: the homological orientation of a smooth
-  orientation, with `toHomologicalOrientation_apply`, `toHomologicalOrientation_neg` and
-  `toHomologicalOrientation_injective`.
+  orientation, with `toHomologicalOrientation_apply`, `toHomologicalOrientation_neg`,
+  `toHomologicalOrientation_injective` and, for the constant orientation of a real inner product
+  space, `toHomologicalOrientation_model_zero`.
+* `TauCeti.localHomologyMap_chartAt_transHomeomorph_toHomologicalOrientation`: the preferred chart
+  followed by a continuous linear equivalence `Λ` carries the homological orientation of `o` at a
+  point to the local orientation of the target selected by the orientation of the tangent space
+  transported along `Λ`.
 
 ## References
 
@@ -454,8 +461,8 @@ theorem _root_.OpenPartialHomeomorph.localHomologyMap_restrict_localOrientationO
     _ hSχ hχw
   have hfW : (f.restrict U).comp (ContinuousMap.inclusion hWU) =
       (ContinuousMap.subtypeVal χ.source).comp fχ := rfl
-  have hiU : ContinuousMap.inclusion hWU ⁻¹' {⟨a, haU⟩} ⊆ {⟨a, haW⟩} := fun x hx ↦
-    Subtype.ext (congrArg (fun y : U ↦ y.val) (mem_singleton_iff.1 hx))
+  have hiU : ContinuousMap.inclusion hWU ⁻¹' {⟨a, haU⟩} ⊆ {⟨a, haW⟩} :=
+    (ContinuousMap.preimage_inclusion_singleton hWU ⟨a, haW⟩).subset
   have hcomp := (localHomologyMap_comp Z (ContinuousMap.inclusion hWU) (f.restrict U) hiU
     (fun z hz ↦ Subtype.ext (hU z z.property (by simpa using hz))) (n + 1)).trans
     ((localHomologyMap_congr Z hfW _ (n + 1)).trans
@@ -1033,6 +1040,64 @@ theorem toHomologicalOrientation_injective :
           (singularHomologyComplSingletonIsoOfFinrankEq _ (chartAt E x) (mem_chart_source E x) hE)
           (localOrientationOfNormedChart _ _ _ hE).property)
 
+/-- On a real inner product space `V`, the constant manifold orientation of `ω` selects at the
+origin the local orientation of `V` selected by `ω`. -/
+theorem toHomologicalOrientation_model_zero {V : Type w} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {k : ℕ}
+    (ω : _root_.Orientation ℝ V (Fin (k + 1))) (hV : finrank ℝ V = k + 1) :
+    (Manifold.Orientation.model (I := 𝓘(ℝ, V)) ω (by simp [hV])).toHomologicalOrientation hV 0 =
+      ω.localOrientation hV := by
+  rw [toHomologicalOrientation_apply, localOrientationOfManifoldOrientation_eq,
+    orientationAt_model,
+    _root_.Orientation.localOrientation_eq_localOrientationOfOrientedChart_refl]
+  -- The preferred chart of the model space `V` at `0` is the identity chart; `simp` rewrites it
+  -- inside the dependent membership proof, where `rw` cannot.
+  simp only [chartAt_self_eq]
+
 end Manifold.Orientation
+
+section ChartLinearEquiv
+
+variable {X M : Type w} [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X]
+  [TopologicalSpace M] [ChartedSpace X M] [T2Space M] [IsManifold 𝓘(ℝ, X) 1 M] {n : ℕ}
+  (hX : finrank ℝ X = n + 1) {F : Type w} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  (hF : finrank ℝ F = n + 1) (oM : Manifold.Orientation 𝓘(ℝ, X) M (Fin (n + 1)))
+
+/-- The preferred chart at `z` followed by a linear equivalence `Λ` to a normed space `F`, centred
+at `z`, carries the local orientation at `z` of the homological orientation of `oM` to the local
+orientation of `F` at the origin selected by the orientation `ν` of `T_z M` transported along `Λ`.
+-/
+theorem localHomologyMap_chartAt_transHomeomorph_toHomologicalOrientation
+    {z : M} {ν : _root_.Orientation ℝ X (Fin (n + 1))} (hν : oM.orientationAt z = ν)
+    (Λ : X ≃L[ℝ] F) (hz : z ∈ ((chartAt X z).transHomeomorph Λ.toHomeomorph).source) :
+    localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ))
+        (⟨fun x : ((chartAt X z).transHomeomorph Λ.toHomeomorph).source ↦
+            (chartAt X z).transHomeomorph Λ.toHomeomorph x -
+              (chartAt X z).transHomeomorph Λ.toHomeomorph z,
+          ((chartAt X z).transHomeomorph Λ.toHomeomorph).continuousOn.domRestrict.sub
+            continuous_const⟩ : C(((chartAt X z).transHomeomorph Λ.toHomeomorph).source, F))
+        (((chartAt X z).transHomeomorph Λ.toHomeomorph).preimage_sub_zero_subset hz) (n + 1)
+        ((((chartAt X z).transHomeomorph Λ.toHomeomorph).open_source.isOpenEmbedding_subtypeVal
+          |>.localOrientationEquiv ⟨z, hz⟩ (n + 1)).symm (oM.toHomologicalOrientation hX z)).val =
+      ((ν.map _ Λ.toLinearEquiv).localOrientation hF).val := by
+  -- Read the chart in a Euclidean model `K` of `X`, where oriented charts select local
+  -- orientations.
+  have hK : finrank ℝ (NormedModel.{w} n) = n + 1 := finrank_euclideanSpace_ulift_fin (n + 1)
+  let L : X ≃L[ℝ] NormedModel.{w} n := .ofFinrankEq (hX.trans hK.symm)
+  let ψ := (chartAt X z).transHomeomorph ((𝓘(ℝ, X)).toHomeomorph.trans L.toHomeomorph)
+  have hzψ : z ∈ ψ.source := mem_chart_source X z
+  have hψ := ψ.localHomologyMap_chart_sub_localOrientationOfOrientedChart hzψ
+    (ν.map _ L.toLinearEquiv) hK
+  rw [← localOrientationOfManifoldOrientation_eq_localOrientationOfOrientedChart_transHomeomorph
+      oM hX z hν L hK, ← Manifold.Orientation.toHomologicalOrientation_apply] at hψ
+  -- The chart followed by `Λ` is `ψ` followed by the linear equivalence `L⁻¹ Λ`.
+  have h := ψ.localHomologyMap_of_eqOn_continuousLinearEquiv_comp hzψ (L.symm.trans Λ) _ _ hK hF hψ
+    ((chartAt X z).transHomeomorph Λ.toHomeomorph) rfl (fun x _ ↦ by simp [ψ]) hz
+  have hL : L.toLinearEquiv.trans (L.symm.trans Λ).toLinearEquiv = Λ.toLinearEquiv := by
+    ext v
+    simp
+  rw [h, ← Orientation.map_trans, hL]
+
+end ChartLinearEquiv
 
 end TauCeti

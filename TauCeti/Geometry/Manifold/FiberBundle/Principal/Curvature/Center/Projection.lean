@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.CenterProjection
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
+import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.MapCoeff
 
 /-!
 # The central part of the curvature for a compact structure group
@@ -26,6 +28,12 @@ action on `𝔷` factors through the component group `K ⧸ K⁰`
 acts on `𝔷 = 𝔰𝔬(2)` by `-1`. So `𝔷_P` is a flat bundle that need not be trivial, and the results
 of `TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central`, which concern
 `Ad`-invariant maps, do not apply to `p_𝔷`.
+
+Under a bilinear form `κ` on `𝔨` invariant under the adjoint action, the centre is orthogonal to
+the derived algebra (`LinearMap.BilinForm.center_le_orthogonal_derivedSeries_one`). So the
+invariant pairing `κ(η ∧ ξ)_B` of a tensorial form `η` with a tensorial form `ξ` with central values
+only sees the central part of `η`, `κ(p_𝔷 η ∧ ξ)_B = κ(η ∧ ξ)_B`
+(`TauCeti.PrincipalBundle.adPairing_adCenterProjection_left`).
 
 This file studies the **central part** `F^𝔷_A = p_𝔷 ∘ F_A` of the curvature of a connection
 form `A`, a tensorial two-form with central values.
@@ -68,6 +76,12 @@ form `A`, a tensorial two-form with central values.
   exactly when `η` has central values.
 * `TauCeti.PrincipalBundle.adCenterProjection_eq_zero_iff`: the central part of `η` vanishes
   exactly when `η` has values in the derived algebra.
+* `TauCeti.PrincipalBundle.adPairing_adCenterProjection_left`: `κ(p_𝔷 η ∧ ξ)_B = κ(η ∧ ξ)_B` when
+  `ξ` has central values.
+* `TauCeti.PrincipalBundle.adPairing_adCenterProjection_left_eq_zero`: `κ(p_𝔷 η ∧ ξ)_B = 0` when
+  `ξ` has values in the derived algebra.
+* `TauCeti.PrincipalBundle.adCenterProjection_baseFormSMul`: the central part commutes with
+  products `(π^* c) ξ` by real forms on the base.
 * `TauCeti.PrincipalBundle.coe_adCovariantExtDeriv_adCenterProjection`: `d^𝔷 = d` on central
   tensorial one-forms, for every connection.
 * `TauCeti.PrincipalBundle.adCenterProjection_adCovariantExtDeriv`: `p_𝔷 ∘ d_A = d^𝔷 ∘ p_𝔷`.
@@ -76,6 +90,10 @@ form `A`, a tensorial two-form with central values.
 * `TauCeti.PrincipalBundle.coe_adCenterProjection_adCurvature`: `F^𝔷_A = d(p_𝔷 ∘ A)`.
 * `TauCeti.PrincipalBundle.adCenterProjection_adCurvature_add`:
   `F^𝔷_(A + a) = F^𝔷_A + d^𝔷 a_𝔷`.
+* `TauCeti.PrincipalBundle.adCenterProjection_adCurvature_eq_self_iff`: `F^𝔷_A = F_A` exactly when
+  the curvature brackets to zero with `𝔨`.
+* `TauCeti.PrincipalBundle.apply_gaugeCurvature_eq_zero_of_adCurvature_eq_baseFormSMul`: a
+  curvature `F_A = (π^* c) ξ`, for a section `ξ` with central values, brackets to zero with `𝔨`.
 * `TauCeti.PrincipalBundle.adCenterProjection_adCurvature_mpullback_gaugeMap`:
   `F^𝔷_(Φ_u^* A) = Φ_u^* F^𝔷_A`.
 
@@ -178,6 +196,17 @@ theorem adCenterProjection_adCenterProjection (η : adTensorialForms G P IB IG k
 
 variable [PrincipalBundle G P]
 
+/-- The central part of a product `(π^* c) ξ` of a real form `c` on the base with a section `ξ` of
+`ad P` is the product of `c` with the central part of `ξ`. -/
+theorem adCenterProjection_baseFormSMul {l : ℕ} (c : SmoothForm IB B ℝ l)
+    (ξ : adTensorialForms G P IB IG 0) :
+    adCenterProjection G P IB IG l (baseFormSMul c ξ) =
+      baseFormSMul c (adCenterProjection G P IB IG 0 ξ) :=
+  adTensorialForms_ext fun x v ↦ by
+    rw [adCenterProjection_val_apply, baseFormSMul_apply, baseFormSMul_apply,
+      adCenterProjection_val_apply]
+    exact (Lie.centerProjection IG G).map_smul _ _
+
 /-- The central part commutes with the pullback by gauge transformations. -/
 theorem adCenterProjection_gaugePullback (u : gaugeGroup G P IB IG)
     (η : adTensorialForms G P IB IG k) :
@@ -186,6 +215,58 @@ theorem adCenterProjection_gaugePullback (u : gaugeGroup G P IB IG)
   Subtype.ext <| by
     rw [coe_adCenterProjection, coe_gaugePullback, coe_gaugePullback, coe_adCenterProjection]
     exact (SmoothForm.mpullback_mapCoeff (F := EG) (G := EG) (Lie.centerProjection IG G) _ _ _).symm
+
+section Pairing
+
+variable [IB.Boundaryless] [IG.Boundaryless] {κ : EG →L[ℝ] EG →L[ℝ] ℝ}
+  {hκ : ∀ (g : G) (u v : EG), κ (Lie.adjointContinuousLinearMap (I := IG) g u)
+    (Lie.adjointContinuousLinearMap (I := IG) g v) = κ u v}
+
+/-- **An invariant pairing with a central form only sees the central part**: if `ξ` has central
+values, then `κ(p_𝔷 η ∧ ξ)_B = κ(η ∧ ξ)_B` for every tensorial form `η`. -/
+theorem adPairing_adCenterProjection_left (η : adTensorialForms G P IB IG k) {l : ℕ}
+    {ξ : adTensorialForms G P IB IG l} (hξ : adCenterProjection G P IB IG l ξ = ξ) :
+    adPairing κ hκ (adCenterProjection G P IB IG k η) ξ = adPairing κ hκ η ξ := by
+  -- `κ (p_𝔷 X) (p_𝔷 Y) = κ X (p_𝔷 Y)`, as `p_𝔷 Y` is central.
+  have hp (X Y : GroupLieAlgebra IG G) :
+      κ (Lie.centerProjection IG G X) (Lie.centerProjection IG G Y) =
+        κ X (Lie.centerProjection IG G Y) :=
+    Lie.apply_centerProjection_left_of_mem_center hκ X (Lie.centerProjection_apply_mem_center Y)
+  refine eq_adPairing_iff.2 ?_
+  rw [mpullback_proj_adPairing, ← hξ, coe_adCenterProjection, coe_adCenterProjection]
+  -- The type arguments are explicit, as `Lie.centerProjection` is typed on `GroupLieAlgebra IG G`.
+  refine (SmoothForm.mapCoeff_wedgeWith_mapCoeff (G₁ := EG) (G₂ := EG) κ
+    (Lie.centerProjection IG G) (Lie.centerProjection IG G) _ _).trans (.trans ?_
+      (SmoothForm.wedgeWith_mapCoeff_right (G₂ := EG) κ (Lie.centerProjection IG G) _ _).symm)
+  refine congrArg (fun μ : EG →L[ℝ] EG →L[ℝ] ℝ ↦ SmoothForm.wedgeWith μ
+    (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k)
+    (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG l)) ?_
+  ext X Y
+  exact hp X Y
+
+/-- **The central part of a form is orthogonal to the forms with values in the derived algebra**: if
+`p_𝔷 ξ = 0`, then `κ(p_𝔷 η ∧ ξ)_B = 0` for every tensorial form `η` and every invariant `κ`. -/
+theorem adPairing_adCenterProjection_left_eq_zero (η : adTensorialForms G P IB IG k) {l : ℕ}
+    {ξ : adTensorialForms G P IB IG l} (hξ : adCenterProjection G P IB IG l ξ = 0) :
+    adPairing κ hκ (adCenterProjection G P IB IG k η) ξ = 0 := by
+  -- `κ(p_𝔷 X, Y) = κ(p_𝔷 X, p_𝔷 Y)`, by the invariance of the flipped form, and `p_𝔷 Y = 0`. The
+  -- steps are terms, not `rw [hY, map_zero]`: `p_𝔷` is typed on `GroupLieAlgebra IG G` and `κ` on
+  -- its model space `EG`, and rewriting does not see through this identification.
+  have hp (X Y : EG) (hY : (Lie.centerProjection IG G Y : EG) = 0) :
+      κ (Lie.centerProjection IG G X : EG) Y = 0 :=
+    calc κ (Lie.centerProjection IG G X : EG) Y
+        = κ (Lie.centerProjection IG G X : EG) (Lie.centerProjection IG G Y : EG) :=
+          (Lie.apply_centerProjection_left_of_mem_center (b := κ.flip) (fun g u v ↦ hκ g v u) Y
+            (Lie.centerProjection_apply_mem_center X)).symm
+      _ = κ (Lie.centerProjection IG G X : EG) 0 := congrArg (κ _) hY
+      _ = 0 := map_zero _
+  refine (eq_adPairing_iff.2 (SmoothBundleForm.ext fun x v ↦ ?_)).symm
+  rw [map_zero, SmoothForm.wedgeWith_apply]
+  refine (smul_eq_zero_of_right _ (Finset.sum_eq_zero fun σ _ ↦ smul_eq_zero_of_right _ ?_)).symm
+  rw [adCenterProjection_val_apply]
+  exact hp _ _ (Lie.centerProjection_apply_eq_zero_iff.2 (adCenterProjection_eq_zero_iff.1 hξ x _))
+
+end Pairing
 
 section Connection
 
@@ -301,6 +382,25 @@ theorem adCenterProjection_adCurvature_eq_add (hA : IsConnectionForm A)
     rw [Submodule.coe_add, coe_adCovariantExtDeriv_adCenterProjection,
       coe_adCenterProjection_adCurvature, coe_adCenterProjection_adCurvature, ← map_add, ← map_add,
       add_sub_cancel]
+
+/-- **A curvature equal to its central part**: `F^𝔷_A = F_A` if and only if the curvature of `A`
+takes central values, `[F_A(v, w), z] = 0` for all `z`. -/
+theorem adCenterProjection_adCurvature_eq_self_iff (hA : IsConnectionForm A) :
+    adCenterProjection G P IB IG 2 (adCurvature hβ hA) = adCurvature hβ hA ↔
+      ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0 := by
+  rw [adCenterProjection_eq_self_iff, coe_adCurvature]
+  exact forall₂_congr fun _ _ ↦ Lie.mem_center_iff_of_eq_lie hβ
+
+/-- **A curvature `(π^* c) ξ` with `ξ` central has central values.** If the curvature of `A` is
+`F_A = (π^* c) ξ` for a real two-form `c` on the base and a section `ξ` of `ad P` with central
+values, then `[F_A(v, w), z] = 0` for all `z`. -/
+theorem apply_gaugeCurvature_eq_zero_of_adCurvature_eq_baseFormSMul (hA : IsConnectionForm A)
+    {c : SmoothForm IB B ℝ 2} {ξ : adTensorialForms G P IB IG 0}
+    (hξ : adCenterProjection G P IB IG 0 ξ = ξ) (h : adCurvature hβ hA = baseFormSMul c ξ)
+    (x : ManifoldTotalSpace G P) (v : Fin 2 → TangentSpace (IB.prod IG) x) (z : EG) :
+    β ((gaugeCurvature β A).val x v) z = 0 :=
+  (adCenterProjection_adCurvature_eq_self_iff hβ hA).1
+    (by rw [h, adCenterProjection_baseFormSMul, hξ]) x v z
 
 /-- **The central curvature under gauge transformations**: `F^𝔷_(Φ_u^* A) = Φ_u^* F^𝔷_A`. -/
 theorem adCenterProjection_adCurvature_mpullback_gaugeMap (hA : IsConnectionForm A)

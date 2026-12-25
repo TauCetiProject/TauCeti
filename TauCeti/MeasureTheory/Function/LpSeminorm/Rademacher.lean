@@ -8,6 +8,8 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 public import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.Algebra.BigOperators.GroupWithZero.Action
+import TauCeti.Data.Fin.Extend
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.LpSeminorm.DisjointSum
@@ -22,11 +24,12 @@ independent fair real signs have been inserted. It is defined by first taking th
 seminorm on the original space and then on the finite sign cube. For a.e. strongly measurable
 summands and an s-finite original measure, this is exactly the seminorm on the product measure.
 
-Fixed sign changes preserve this quantity. Uniform upper bounds on the signed sums,
-and, for `p ≠ 0`, uniform lower bounds in multiplied form, pass to the randomized seminorm. These
-facts compare deterministic and randomized martingale transform tests without changing
-their one-sided constants. Extending a family by zero along any finite coordinate embedding
-preserves the randomized seminorm. In a real seminormed space (`[NormedSpace ℝ E]`),
+Fixed sign changes preserve this quantity, and so does multiplying each summand, pulled back
+to the product with the sign cube, by its own coordinate sign. Uniform upper bounds on the
+signed sums, and, for `p ≠ 0`, uniform lower bounds in multiplied form, pass to the randomized
+seminorm. These facts compare deterministic and randomized martingale transform tests without
+changing their one-sided constants. Extending a family by zero along any finite coordinate
+embedding preserves the randomized seminorm. In a real seminormed space (`[NormedSpace ℝ E]`),
 restricting to any embedded subfamily decreases it for `1 ≤ p`.
 
 The sign-cube construction extends `TauCeti.rademacherMoment` to function families and
@@ -224,6 +227,27 @@ theorem rademacherELpNorm_eq_of_ae_eq_or_eq_neg {d' : ι → Ω → E}
   simp_rw [he]
   exact eLpNorm_sum_units_smul_units_smul p δ id (fun i ↦ d i ω)
 
+/-- Pulling a family back to the product with the uniform sign cube and multiplying each summand
+by its own coordinate sign preserves the randomized seminorm: at each point of the product the
+signs only flip summands, and the pullback along the second projection preserves the measure. -/
+theorem rademacherELpNorm_units_smul_prod [SFinite μ] (hd : ∀ i, AEStronglyMeasurable (d i) μ) :
+    rademacherELpNorm (fun i (z : (ι → ℤˣ) × Ω) ↦ z.1 i • d i z.2) p
+      ((uniformOn Set.univ).prod μ) = rademacherELpNorm d p μ := by
+  have hsnd := measurePreserving_snd (μ := uniformOn (Set.univ : Set (ι → ℤˣ))) (ν := μ)
+  have hd' (i : ι) : AEStronglyMeasurable (fun z : (ι → ℤˣ) × Ω ↦ d i z.2)
+      ((uniformOn Set.univ).prod μ) :=
+    (hd i).comp_quasiMeasurePreserving hsnd.quasiMeasurePreserving
+  rw [rademacherELpNorm_eq_of_ae_eq_or_eq_neg (fun i (z : (ι → ℤˣ) × Ω) ↦ d i z.2) p _
+    (d' := fun i (z : (ι → ℤˣ) × Ω) ↦ z.1 i • d i z.2) hd'
+    (fun i ↦ ((StronglyMeasurable.of_discrete (f := fun ε : ι → ℤˣ ↦ ε i)).comp_measurable
+      measurable_fst).aestronglyMeasurable.smul (hd' i))
+    (.of_forall fun z i ↦ by rcases Int.units_eq_one_or (z.1 i) with h | h <;> simp [h])]
+  simp only [rademacherELpNorm_def]
+  congr 1
+  funext ε
+  exact eLpNorm_comp_measurePreserving (Finset.aestronglyMeasurable_fun_sum _
+    fun i _ ↦ (hd i).const_smul (ε i)) hsnd
+
 /-- Extending a finite family by zero along a coordinate embedding preserves its randomized
 seminorm, at every extended exponent. -/
 @[simp]
@@ -236,9 +260,8 @@ theorem rademacherELpNorm_extend_zero {κ : Type*} [Fintype κ] (e : ι ↪ κ) 
       (fun _ : κ ↦ uniformOn (Set.univ : Set ℤˣ)) e
   have hsum (ε : κ → ℤˣ) (ω : Ω) :
       ∑ i, ε (e i) • d i ω = ∑ j, ε j • Function.extend e d 0 j ω := by
-    refine Fintype.sum_of_injective e e.injective _ _ (fun j hj ↦ ?_) (fun i ↦ ?_)
-    · simp [Function.extend_apply' _ _ _ hj]
-    · rw [e.injective.extend_apply]
+    simpa only [Finset.sum_apply, Pi.smul_apply] using
+      congrFun (e.injective.sum_smul_extend_zero ε d).symm ω
   simpa only [rademacherELpNorm_def, Function.comp_def, hsum] using
     (eLpNorm_comp_measurePreserving
       (.of_discrete : AEStronglyMeasurable
@@ -250,13 +273,8 @@ unchanged, at every extended exponent. -/
 @[simp]
 theorem rademacherELpNorm_fin_cons_zero {n : ℕ} (d : Fin n → Ω → E) :
     rademacherELpNorm (Fin.cons 0 d) p μ = rademacherELpNorm d p μ := by
-  have hext : Function.extend (Fin.succEmb n) d 0 = Fin.cons 0 d := by
-    funext i
-    refine Fin.cases ?_ (fun j ↦ ?_) i
-    · simp [Function.extend_apply', Fin.coe_succEmb]
-    · simpa only [Fin.coe_succEmb, Fin.cons_succ] using
-        (Fin.succEmb n).injective.extend_apply d 0 j
-  rw [← hext, rademacherELpNorm_extend_zero]
+  simpa only [Fin.coe_succEmb, Fin.extend_succ, Pi.zero_apply] using
+    rademacherELpNorm_extend_zero d p μ (Fin.succEmb n)
 
 /-- In a real seminormed space, restricting a finite family along a coordinate embedding
 decreases its randomized seminorm for `1 ≤ p`, without any integrability or finiteness

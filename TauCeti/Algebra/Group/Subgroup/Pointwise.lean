@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.GroupTheory.Coset.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
@@ -41,8 +42,12 @@ form of that computation: every element of `H ⊔ K` is a product `x * t` with `
 * `Subgroup.conjAct_inv_smul_inf_conjAct_smul`, `Subgroup.conjAct_inv_smul_inf_conjAct_smul_le`:
   the intersection `U ∩ gUg⁻¹`, conjugated back by `g⁻¹`, is `g⁻¹Ug ∩ U`, so it lies in `U`.
 * `Subgroup.subset_mul_inf_of_subset_mul`: if `V ≤ U` and `U ⊆ V K`, then `U ⊆ V (U ∩ K)`.
+* `Subgroup.equivSMul_conj_symm_apply_coe`: pulling an element of `sHs⁻¹` back to `H` along
+  `Subgroup.equivSMul (MulAut.conj s) H` is conjugation by `s⁻¹`.
 * `Subgroup.mem_sup_of_right_le_normalizer_left`: if `K` normalizes `H`, an element of `H ⊔ K` is
   a product of an element of `H` followed by an element of `K`.
+* `Subgroup.exists_mul_eq_of_mul_eq_univ`: if `G = H K`, every element of `G` is a product of an
+  element of `H` followed by an element of `K`.
 * `Subgroup.conj_smul_eq_of_conj_smul_subgroupOf_eq`: subgroups of `L` that are conjugate inside
   `L` are conjugate in `G`.
 * `Subgroup.conj_smul_sup_eq_sup_of_map_mk'`, `Subgroup.exists_conj_smul_eq_of_map_mk'`: if the
@@ -54,6 +59,9 @@ form of that computation: every element of `H ⊔ K` is a product `x * t` with `
   versions `TauCeti.neg_add_mem_of_mem_vadd_set` and `TauCeti.sub_mem_of_mem_vadd_set`): two
   elements in the same left coset `g • (H : Set G)` satisfy `x⁻¹ * y ∈ H`, and `x / y ∈ H` in a
   commutative group.
+* `Subgroup.Normal.pow_subset_pow_smul_of_subset_smul` (with additive version
+  `AddSubgroup.Normal.nsmul_subset_nsmul_vadd_of_subset_vadd`): if `S` lies in the coset `g • N` of
+  a normal subgroup `N`, then `S ^ t` lies in the coset `g ^ t • N`.
 -/
 
 public section
@@ -125,6 +133,13 @@ end TauCeti
 
 namespace Subgroup
 
+/-- Pulling an element of `gHg⁻¹` back to `H` along `equivSMul (MulAut.conj g) H` is conjugation
+by `g⁻¹`. -/
+theorem equivSMul_conj_symm_apply_coe {G : Type*} [Group G] (H : Subgroup G) (g : G)
+    (x : ↥(MulAut.conj g • H)) :
+    ((equivSMul (MulAut.conj g) H).symm x : G) = g⁻¹ * x * g :=
+  (equivSMul_symm_apply_coe _ _ _).trans (MulAut.conj_inv_apply g x)
+
 variable {G : Type*} [Group G] {H K : Subgroup G}
 
 /-- An element of `H ⊔ K` is a product of an element of `H` followed by an element of `K`, as soon
@@ -154,6 +169,15 @@ theorem subset_mul_inf_of_subset_mul {U V : Subgroup G} (hle : V ≤ U)
   rw [inf_comm, mul_inf_assoc V K U hle]
   exact Set.subset_inter h subset_rfl
 
+/-- If `G = H K`, every element of `G` is a product of an element of `H` followed by an element of
+`K`. -/
+@[to_additive /-- If `G = H + K`, every element of `G` is a sum of an element of `H` followed by an
+element of `K`. -/]
+theorem exists_mul_eq_of_mul_eq_univ (hHK : (H : Set G) * (K : Set G) = Set.univ) (g : G) :
+    ∃ (h : H) (k : K), (h * k : G) = g := by
+  obtain ⟨h, hh, k, hk, rfl⟩ := Set.mem_mul.1 (by rw [hHK]; exact Set.mem_univ g)
+  exact ⟨⟨h, hh⟩, ⟨k, hk⟩, rfl⟩
+
 /-- A point lies in the translate `H • t` of a set `t` by a subgroup `H` exactly when some element
 of `H` moves it into `t`. -/
 @[to_additive /-- A point lies in the translate `H +ᵥ t` of a set `t` by an additive subgroup `H`
@@ -166,6 +190,21 @@ theorem mem_smul_set_iff_exists_smul_mem {α : Type*} [MulAction G α] {t : Set 
     exact ⟨g⁻¹, H.inv_mem hg, by rwa [inv_smul_smul]⟩
   · rintro ⟨g, hg, hx⟩
     exact ⟨g⁻¹, H.inv_mem hg, g • x, hx, inv_smul_smul g x⟩
+
+/-- If a set `S` lies in the left coset `g • N` of a normal subgroup `N`, then every product of `t`
+elements of `S` lies in the coset `g ^ t • N`. -/
+@[to_additive /-- If a set `S` lies in the left coset `g +ᵥ N` of a normal additive subgroup `N`,
+then every sum of `t` elements of `S` lies in the coset `t • g +ᵥ N`. -/]
+theorem Normal.pow_subset_pow_smul_of_subset_smul {N : Subgroup G} (hN : N.Normal) {S : Set G}
+    {g : G} (h : S ⊆ g • (N : Set G)) (t : ℕ) : S ^ t ⊆ g ^ t • (N : Set G) := by
+  -- The coset `a • N` is the fibre over `a` of the quotient map `G → G ⧸ N`, a homomorphism.
+  have hfib (a : G) : a • (N : Set G) = QuotientGroup.mk' N ⁻¹' {(a : G ⧸ N)} := by
+    ext x
+    rw [← QuotientGroup.eq_class_eq_leftCoset, Set.mem_ofPred_eq, Set.mem_preimage,
+      Set.mem_singleton_iff, QuotientGroup.mk'_apply]
+  rw [hfib] at h
+  rw [hfib, QuotientGroup.mk_pow, ← Set.singleton_pow]
+  exact (Set.pow_subset_pow_left h).trans (Set.preimage_pow_subset _ _ t)
 
 /-- Subgroups `X, Y ≤ L` whose versions in `L` are conjugate by `y ∈ L` are conjugate by `y` in
 `G`. -/

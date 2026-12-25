@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Pi
+public import Mathlib.Order.Filter.Germ.Algebra
 public import Mathlib.Order.Filter.Germ.Basic
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 
@@ -13,9 +14,9 @@ public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 # Algebras of germs
 
 Composition along a map or germ tending to a filter is a ring or algebra homomorphism on germs.
-Germs of algebra-valued functions inherit the pointwise scalar algebra structure.
-The projection from functions to germs is an algebra homomorphism. This lets subalgebras
-of germs retain the same scalars as their representatives. Along a nontrivial filter the
+For germs of algebra-valued functions this file uses Mathlib's pointwise algebra structure
+`Filter.Germ.instAlgebra` and the projection `Filter.Germ.coeAlgHom`, so subalgebras of germs
+retain the same scalars as their representatives. Along a nontrivial filter the
 canonical map into germs is a local homomorphism, and constant germs of regular elements remain
 regular.
 -/
@@ -46,25 +47,9 @@ theorem compTendstoRingHom_apply {α β R : Type*} [Semiring R]
 variable {α R A : Type*} {l : Filter α}
   [CommSemiring R] [Semiring A] [Algebra R A]
 
-/-- The pointwise algebra structure on germs, compatible with their existing scalar action. -/
-instance algebra : Algebra R (Germ l A) where
-  algebraMap := (coeRingHom l).comp (algebraMap R (α → A))
-  commutes' r g := inductionOn g fun f ↦
-    (congrArg (fun f : α → A ↦ (f : Germ l A)) (Algebra.commutes r f))
-  smul_def' r g := inductionOn g fun f ↦
-    (congrArg (fun f : α → A ↦ (f : Germ l A)) (Algebra.smul_def r f))
-
 /-- The scalar map to germs is represented by the pointwise scalar map. -/
 theorem algebraMap_eq (r : R) :
     algebraMap R (Germ l A) r = (fun _ : α ↦ algebraMap R A r : Germ l A) := (rfl)
-
-/-- Projection of algebra-valued functions to their germs. -/
-def coeAlgHom (l : Filter α) : (α → A) →ₐ[R] Germ l A where
-  __ := coeRingHom l
-  commutes' _ := rfl
-
-@[simp]
-theorem coeAlgHom_apply (f : α → A) : coeAlgHom (R := R) l f = (f : Germ l A) := (rfl)
 
 /-- Composition of algebra-valued germs along a germ tending to the target filter, as an algebra
 homomorphism. -/

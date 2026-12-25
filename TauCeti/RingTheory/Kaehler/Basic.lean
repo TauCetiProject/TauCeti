@@ -21,6 +21,8 @@ along derivations of `S`):
 
 * `KaehlerDifferential.inductionOn`: `S`-linear span induction on `Ω[S⁄R]` with cases
   `D R S s`, `s • ω`, and `ω₁ + ω₂`.
+* `Derivation.liftKaehlerDifferential_zero`: the zero derivation induces the zero linear form on
+  `Ω[S⁄R]`.
 * `TauCeti.KaehlerDifferential.span_image_D_eq_top_of_adjoin_eq_top`: the differentials of a set
   of `R`-algebra generators of `S` span `Ω[S⁄R]`.
 * `TauCeti.KaehlerDifferential.map_eq_zero_of_mem_kerTotal`: proves an additive map on `S →₀ S`
@@ -54,6 +56,20 @@ theorem inductionOn {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
   exact D s
 
 end KaehlerDifferential
+
+namespace Derivation
+
+/-- The zero derivation induces the zero linear form on `Ω[S⁄R]`. -/
+@[simp]
+theorem liftKaehlerDifferential_zero {R S M : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [AddCommGroup M] [Module S M] [Module R M] [IsScalarTower R S M] :
+    (0 : Derivation R S M).liftKaehlerDifferential = 0 :=
+  liftKaehlerDifferential_unique _ _ <| by
+    rw [liftKaehlerDifferential_comp]
+    ext
+    simp
+
+end Derivation
 
 namespace TauCeti.KaehlerDifferential
 

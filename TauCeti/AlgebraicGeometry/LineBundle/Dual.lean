@@ -9,9 +9,11 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.Dual
 public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 public import TauCeti.AlgebraicGeometry.Modules.Dual
 public import TauCeti.AlgebraicGeometry.Modules.Sections
+public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 import Mathlib.CategoryTheory.Monoidal.Closed.Braided
-import TauCeti.CategoryTheory.Monoidal.InvertibleObject
+import TauCeti.CategoryTheory.Monoidal.Closed.Basic
+import TauCeti.CategoryTheory.Monoidal.Rigid.OfClosed
 
 /-!
 # Duals of line bundles
@@ -32,6 +34,8 @@ or is a monomorphism exactly when `φ` does, and whose cokernel is `(cokernel φ
 * `InvertibleSheaf.tensorDualIso` identifies `L ⊗ L.dual` with the trivial line bundle;
 * `InvertibleSheaf.tensorDualIhomIso` identifies `N ⊗ L.dual` with `𝓗om(L, N)`, and
   `InvertibleSheaf.tensorDualEvaluation` evaluates this internal Hom on the line bundle;
+* `AlgebraicGeometry.Scheme.Modules.monoidalIsInvertible`: an invertible `𝒪_X`-module is an
+  invertible object of the monoidal category `X.Modules`;
 * `InvertibleSheaf.tensorRightDualEquivalence` is the autoequivalence `- ⊗ L.dual` of `X.Modules`;
 * `InvertibleSheaf.homEquivUnitHom` identifies morphisms `L ⟶ M` with morphisms
   `𝒪_X ⟶ M ⊗ L.dual`;
@@ -79,10 +83,9 @@ lemma dual_obj (L : InvertibleSheaf X) :
 
 /-- The sheaf isomorphism underlying transport through duality. -/
 def dualCongrIso {L K : InvertibleSheaf X} (e : L ≅ K) :
-    @Iso (SheafOfModules X.ringCatSheaf) _ (dual L).obj (dual K).obj :=
+    @Iso X.Modules _ (dual L).obj (dual K).obj :=
   eqToIso (dual_obj L) ≪≫
-    SheafOfModules.dualIso (R := X.sheaf)
-      ((SheafOfModules.isInvertible X).ι.mapIso e) ≪≫
+    ((SheafOfModules.isInvertible X).ι.mapIso e).ihomCongrLeft.app (𝟙_ X.Modules) ≪≫
     (eqToIso (dual_obj K)).symm
 
 /-- The forward map of `dualCongrIso` is the internal-Hom map induced by precomposition with the
@@ -90,8 +93,7 @@ inverse isomorphism, transported to the underlying sheaves of the dual line bund
 lemma dualCongrIso_hom {L K : InvertibleSheaf X} (e : L ≅ K) :
     (dualCongrIso e).hom =
       (eqToIso (dual_obj L)).hom ≫
-        (SheafOfModules.dualIso (R := X.sheaf)
-          ((SheafOfModules.isInvertible X).ι.mapIso e)).hom ≫
+        (((SheafOfModules.isInvertible X).ι.mapIso e).ihomCongrLeft.app (𝟙_ X.Modules)).hom ≫
         (eqToIso (dual_obj K)).inv :=
   (rfl)
 
@@ -100,8 +102,7 @@ forward isomorphism, transported to the underlying sheaves of the dual line bund
 lemma dualCongrIso_inv {L K : InvertibleSheaf X} (e : L ≅ K) :
     (dualCongrIso e).inv =
       (eqToIso (dual_obj K)).hom ≫
-        (SheafOfModules.dualIso (R := X.sheaf)
-          ((SheafOfModules.isInvertible X).ι.mapIso e)).inv ≫
+        (((SheafOfModules.isInvertible X).ι.mapIso e).ihomCongrLeft.app (𝟙_ X.Modules)).inv ≫
         (eqToIso (dual_obj L)).inv :=
   (rfl)
 
@@ -125,9 +126,8 @@ lemma dualCongr_refl (L : InvertibleSheaf X) :
     dualCongr (Iso.refl L) = Iso.refl L.dual := by
   apply Iso.ext
   apply ObjectProperty.hom_ext
-  simp only [dualCongr_hom_hom, dualCongrIso_hom]
-  -- The two sheaf presentations of `X.Modules` agree only after unfolding.
-  erw [_root_.SheafOfModules.dualIso_refl (R := X.sheaf)]
+  simp only [dualCongr_hom_hom, dualCongrIso_hom, Functor.mapIso_refl, Iso.ihomCongrLeft_refl]
+  -- The transports along `dual_obj` are identities by the definition of the dual bundle.
   rfl
 
 /-- Transport through duality preserves composition of isomorphisms. -/
@@ -137,9 +137,9 @@ lemma dualCongr_trans {L K M : InvertibleSheaf X} (e : L ≅ K) (e' : K ≅ M) :
   apply Iso.ext
   apply ObjectProperty.hom_ext
   simp only [dualCongr_hom_hom, dualCongrIso_hom, Iso.trans_hom,
-    ObjectProperty.FullSubcategory.comp_hom]
-  -- First compose isomorphisms in the sheaf presentation, before forgetting their types.
-  erw [Functor.mapIso_trans, _root_.SheafOfModules.dualIso_trans (R := X.sheaf)]
+    ObjectProperty.FullSubcategory.comp_hom, Functor.mapIso_trans,
+    Iso.ihomCongrLeft_trans, NatIso.trans_app]
+  -- The transports along `dual_obj` are identities by the definition of the dual bundle.
   rfl
 
 /-- Evaluation of a line bundle against its internal-Hom dual, as an isomorphism of sheaves. -/
@@ -224,6 +224,26 @@ lemma evaluationDualIso_inv (L : InvertibleSheaf X) :
       (evaluationDualIsoSheaf L).inv ≫ (eqToIso (congrArg (L.obj ⊗ ·) (dual_obj L))).inv :=
   (rfl)
 
+private theorem evaluation_congr (M N : X.Modules) (e : M ≅ N) {M' N' : X.Modules}
+    (hM : M' = (ihom M).obj (𝟙_ X.Modules)) (hN : N' = (ihom N).obj (𝟙_ X.Modules)) :
+    (e.hom ⊗ₘ (eqToHom hM ≫ e.ihomCongrLeft.hom.app (𝟙_ X.Modules) ≫ eqToHom hN.symm)) ≫
+        eqToHom (congrArg (N ⊗ ·) hN) ≫ (ihom.ev N).app (𝟙_ X.Modules) =
+      eqToHom (congrArg (M ⊗ ·) hM) ≫ (ihom.ev M).app (𝟙_ X.Modules) := by
+  subst M' N'
+  simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using
+    e.ihomCongrLeft_hom_app_comp_ev (𝟙_ X.Modules)
+
+/-- Evaluation on underlying modules commutes with transport by a line bundle isomorphism
+and the induced isomorphism of its duals. -/
+@[reassoc]
+theorem evaluationDualIso_naturality {L K : InvertibleSheaf X} (e : L ≅ K) :
+    (e.hom.hom ⊗ₘ (dualCongr e).hom.hom) ≫ (evaluationDualIso K).hom =
+      (evaluationDualIso L).hom := by
+  simp only [dualCongr_hom_hom, dualCongrIso_hom, Iso.app_hom,
+    evaluationDualIso_hom, evaluationDualIsoSheaf_hom, eqToIso.hom]
+  exact evaluation_congr L.obj K.obj ((SheafOfModules.isInvertible X).ι.mapIso e)
+    (dual_obj L) (dual_obj K)
+
 section Evaluation
 
 open AlgebraicGeometry.Scheme.Modules
@@ -262,8 +282,7 @@ theorem evaluationEquiv_smul (a : Γ(X, ⊤)) (s : Γ(L.obj, ⊤)) :
     L.evaluationEquiv (a • s) = L.evaluationEquiv s ≫ globalSectionsSmul _ a := by
   let t := L.obj.unitHomEquivTop.symm s
   have h : L.obj.unitHomEquivTop.symm (a • s) = t ≫ L.obj.globalSectionsSmul a := by
-    rw [Equiv.symm_apply_eq, unitHomEquivTop_comp, Equiv.apply_symm_apply,
-      globalSectionsSmul_app_top_apply]
+    rw [unitHomEquivTop_symm_comp, globalSectionsSmul_app_top_apply]
   -- The two sides are compared in `𝟙_ X.Modules ⟶ L.obj`, which `rw` does not identify with the
   -- type of morphisms out of `SheafOfModules.unit`.
   refine (congrArg (dualHomUnitEquiv L.obj).symm h).trans
@@ -313,6 +332,14 @@ lemma tensorDualEvaluation_def (L : InvertibleSheaf X) (N : X.Modules) :
       L.obj ◁ (L.tensorDualIhomIso N).hom ≫ (ihom.ev (C := X.Modules) L.obj).app N :=
   (rfl)
 
+/-- An invertible `𝒪_X`-module is an invertible object of the monoidal category `X.Modules`: its
+tensor inverse is the dual. -/
+instance (priority := 100) _root_.AlgebraicGeometry.Scheme.Modules.monoidalIsInvertible
+    (M : X.Modules) [SheafOfModules.isInvertible X M] :
+    MonoidalCategory.IsInvertible (C := X.Modules) M :=
+  let L : InvertibleSheaf X := ⟨M, inferInstance⟩
+  .of_tensorIso (evaluationDualIso L) (β_ L.dual.obj M ≪≫ evaluationDualIso L)
+
 /-- Tensoring on the right by the dual of a line bundle is an autoequivalence of `X.Modules`,
 with inverse given by tensoring on the right by the line bundle itself. -/
 def tensorRightDualEquivalence (L : InvertibleSheaf X) : X.Modules ≌ X.Modules :=
@@ -326,16 +353,16 @@ lemma tensorRightDualEquivalence_functor (L : InvertibleSheaf X) :
     (tensorRightDualEquivalence L).functor = tensorRight (dual L).obj :=
   (rfl)
 
-/-- Tensoring on the right by the dual of a line bundle is an equivalence. -/
-instance (L : InvertibleSheaf X) : (tensorRight L.dual.obj).IsEquivalence := by
-  rw [← tensorRightDualEquivalence_functor]
-  infer_instance
-
 /-- The inverse functor of `tensorRightDualEquivalence L` is tensoring on the right by `L.obj`. -/
 @[simp]
 lemma tensorRightDualEquivalence_inverse (L : InvertibleSheaf X) :
     (tensorRightDualEquivalence L).inverse = tensorRight L.obj :=
   (rfl)
+
+/-- Tensoring on the right by a line bundle is an equivalence. -/
+instance (L : InvertibleSheaf X) : (tensorRight L.obj).IsEquivalence := by
+  rw [← tensorRightDualEquivalence_inverse]
+  infer_instance
 
 /-- Tensoring with the dual of a line bundle `L` identifies morphisms `L ⟶ M` with morphisms
 `𝒪_X ⟶ M ⊗ L^∨`, that is with global sections of the twist `M ⊗ L^∨`. -/
@@ -354,6 +381,77 @@ lemma homEquivUnitHom_symm_apply (L : InvertibleSheaf X) {M : X.Modules}
     (t : 𝟙_ X.Modules ⟶ M ⊗ L.dual.obj) :
     (L.homEquivUnitHom M).symm t = (ρ_ L.obj).inv ≫ L.obj ◁ t ≫ L.tensorDualEvaluation M := by
   simp [homEquivUnitHom, uncurry', uncurry_eq, tensorDualEvaluation_def, whiskerLeft_comp]
+
+/-- The identity of a line bundle corresponds under the Hom comparison to the inverse of
+evaluation. -/
+@[simp]
+theorem homEquivUnitHom_id (L : InvertibleSheaf X) :
+    L.homEquivUnitHom L.obj (𝟙 L.obj) = (evaluationDualIso L).inv := by
+  apply (L.homEquivUnitHom L.obj).symm.injective
+  rw [Equiv.symm_apply_apply, homEquivUnitHom_symm_apply, tensorDualEvaluation_def,
+    tensorDualIhomIso_hom]
+  simp only [whiskerLeft_comp, Category.assoc]
+  -- The dual and the internal-Hom dual are definitionally equal, so the transport
+  -- introduced by `tensorDualIhomIso_hom` is an identity in the sheaf category.
+  erw [eqToHom_refl, Category.id_comp,
+    TauCeti.whiskerLeft_dualTensorIhom_app_comp_ev]
+  -- The braiding moves the first factor past the inverse evaluation; its self-braiding
+  -- is the identity, so the hexagon reduces to the evaluation followed by a unitor.
+  let e := evaluationDualIso L
+  have hb : (β_ L.obj (L.obj ⊗ L.dual.obj)).hom =
+      L.obj ◁ (β_ L.obj L.dual.obj).hom ≫ (α_ L.obj L.dual.obj L.obj).inv := by
+    simp only [BraidedCategory.braiding_tensor_right_hom, braiding_self_hom, id_whiskerRight,
+      Category.id_comp, Iso.inv_hom_id_assoc]
+  have he := BraidedCategory.braiding_naturality_right L.obj e.hom
+  rw [braiding_tensorUnit_right] at he
+  have hEval : e.hom = (ihom.ev L.obj).app (𝟙_ X.Modules) := by
+    dsimp only [e]
+    rw [evaluationDualIso_hom, evaluationDualIsoSheaf_hom]
+    -- The line-bundle dual is definitionally the internal Hom into the tensor unit.
+    erw [eqToIso.hom, eqToHom_refl, Category.id_comp]
+    -- The tensor unit of scheme modules is the unit sheaf of modules.
+    rfl
+  rw [← hEval]
+  -- Express the composite using the evaluation isomorphism and its inverse.
+  change _ = (ρ_ L.obj).inv ≫ L.obj ◁ e.inv ≫
+    L.obj ◁ (β_ L.obj L.dual.obj).hom ≫ (α_ L.obj L.dual.obj L.obj).inv ≫
+      e.hom ▷ L.obj ≫ (λ_ L.obj).hom
+  rw [← Category.assoc (L.obj ◁ (β_ L.obj L.dual.obj).hom), ← hb, ← reassoc_of% he]
+  simp only [← whiskerLeft_comp_assoc, Iso.inv_hom_id, whiskerLeft_id,
+    Category.id_comp, Iso.inv_hom_id_assoc, Iso.inv_hom_id]
+
+/-- The trivialization of the tensor product with the dual is the tensor comparison followed
+by evaluation and the identification of the tensor unit. -/
+theorem tensorDualIsoSheaf_eq (L : InvertibleSheaf X) :
+    tensorDualIsoSheaf L =
+      tensorProductObjIso L L.dual ≪≫ evaluationDualIso L ≪≫ (trivialObjIsoUnit X).symm := by
+  have hc : SheafOfModules.tensorProductCongrRight X.sheaf (M := L.obj)
+      (eqToIso (dual_obj L)) = Iso.refl _ :=
+    -- Transport the reflexive dual isomorphism through the right-factor congruence.
+    -- The explicit type of `e` fixes the sheaf and module-category presentations,
+    -- which are definitionally equal but do not match under `rw`'s transparency.
+    (congrArg (fun e : L.dual.obj ≅ L.dual.obj ↦
+      SheafOfModules.tensorProductCongrRight X.sheaf (M := L.obj) e)
+      (eqToIso_refl (dual_obj L))).trans
+      (SheafOfModules.tensorProductCongrRight_refl X.sheaf L.obj L.dual.obj)
+  have hr : eqToIso (congrArg (L.obj ⊗ ·) (dual_obj L)) =
+      Iso.refl (L.obj ⊗ L.dual.obj) := eqToIso_refl _
+  apply Iso.ext
+  rw [tensorDualIsoSheaf_hom, Iso.trans_hom, Iso.trans_hom, tensorProductObjIso_hom,
+    evaluationDualIso_hom]
+  simp only [hc, hr, Iso.symm_hom, Iso.refl_hom, evaluationDualIsoSheaf_hom]
+  -- The equations use both `X.Modules` and its underlying sheaf category presentation.
+  erw [Category.id_comp, Category.id_comp, eqToIso.hom]
+  symm
+  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Category.assoc _ _ _))
+
+/-- The tensor comparison identifies inverse evaluation with the inverse trivialization. -/
+theorem homEquivUnitHom_id_comp_tensorProductObjIso_inv (L : InvertibleSheaf X) :
+    L.homEquivUnitHom L.obj (𝟙 L.obj) ≫ (tensorProductObjIso L L.dual).inv =
+      (trivialObjIsoUnit X).inv ≫ (tensorDualIso L).inv.hom := by
+  rw [homEquivUnitHom_id, tensorDualIso_inv_hom, tensorDualIsoSheaf_eq]
+  simp only [Iso.trans_inv, Iso.symm_inv, ← Category.assoc, Iso.inv_hom_id,
+    Category.id_comp]
 
 /-- The inverse of `homEquivUnitHom` is natural in the target. -/
 @[simp]

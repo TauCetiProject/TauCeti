@@ -7,12 +7,10 @@ module
 
 public import Mathlib.GroupTheory.Sylow
 public import TauCeti.RingTheory.Huber.Pair.Invariant
-public import TauCeti.RingTheory.Perfectoid.PerfectRing
 public import TauCeti.RingTheory.Perfectoid.PseudoUniformizerRoots.Existence
-import Mathlib.Algebra.CharP.Subring
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.GroupTheory.Coset.Basic
-import TauCeti.RingTheory.Perfect.Action
+import TauCeti.RingTheory.Invariant.Frobenius
 
 /-!
 # Invariants of perfectoid Tate rings under finite groups
@@ -20,15 +18,15 @@ import TauCeti.RingTheory.Perfect.Action
 Let a finite group `G` act on a complete Hausdorff Tate ring `A` by continuous ring automorphisms,
 and let `Aᴳ` be the fixed subring with the subspace topology, a complete Tate ring
 (`TauCeti.Huber.isTateRing_fixedPoints`). When `A` is perfectoid, so is `Aᴳ`, with no condition
-on the order of `G`. This file proves the parts of that theorem that do not need tilting:
+on the order of `G`. The proof works directly in `A°`, without tilting.
 
-* **An invariant pseudouniformiser with `ϖ ^ p ∣ p`.** If `u ∈ A°` is a pseudouniformiser with
-  `u ^ p ^ (n + 1) ∣ p` in `A°` and `|G| ≤ p ^ n`, then the orbit product `N(u) = ∏ g, g • u` is
-  an invariant pseudouniformiser whose `p`-th power divides `p` in `(Aᴳ)°`
-  (`TauCeti.Perfectoid.exists_isPseudoUniformizer_fixedPoints_pow_dvd_natCast`). Indeed
-  `N(u) ^ p ^ (n + 1)` divides `p ^ |G|`, hence `p ^ p ^ n`, so `(p / N(u) ^ p) ^ p ^ n` is
-  power-bounded, and `A°` is integrally closed in `A`. In a perfectoid ring the `p ^ n`-th roots of
-  a pseudouniformiser supply `u`.
+* **Invariant pseudouniformisers.** If `(u ^ n) ^ m ∣ p` in `A°` and `|G| ≤ n`, then the orbit
+  product `N(u) = ∏ g, g • u` satisfies `N(u) ^ m ∣ p` in `(Aᴳ)°`: the divisibility holds after
+  raising both sides to the `n`-th power, and `A°` is integrally closed in `A`.
+* **Groups of order `p ^ k`.** Take `m = p ^ (k + 1)` and `ϖ = N(u)` as above. For `x ∈ (Aᴳ)°`,
+  take a `p ^ (k + 1)`-st root `y` of `x` modulo `p` in `A°`. The translates of `y ^ p` agree
+  modulo `ϖ ^ p`, so `N(y) ^ p` agrees with `x` modulo `ϖ ^ p`. This gives Frobenius
+  surjectivity in the fixed ring.
 * **Descent along a subgroup of index prime to `p`.** If `H ≤ G` has index `m` prime to `p` and
   `Aᴴ` is perfectoid, then so is `Aᴳ`
   (`TauCeti.Perfectoid.IsPerfectoidTateRing.fixedPoints_of_not_dvd_index`). The invariant
@@ -36,28 +34,18 @@ on the order of `G`. This file proves the parts of that theorem that do not need
   Frobenius, write `x ∈ (Aᴳ)°` as `y ^ p + p z` in `(Aᴴ)°` and apply the relative trace
   `T(a) = ∑ q : G ⧸ H, q.out • a`, which takes `Aᴴ` to `Aᴳ`: `m x = ∑ (q.out • y) ^ p + p T(z)`,
   and `∑ (q.out • y) ^ p ≡ T(y) ^ p` modulo `p`. Since `m` is a unit modulo `p`, `x` is a `p`-th
-  power modulo `ϖ ^ p` in `(Aᴳ)°`. Taking `H` a Sylow `p`-subgroup, `Aᴳ` is perfectoid as soon as
-  `Aᴾ` is (`TauCeti.Perfectoid.IsPerfectoidTateRing.fixedPoints_of_sylow`); taking `H = ⊥`, `Aᴳ`
-  is perfectoid when `p` does not divide `|G|`
-  (`TauCeti.Perfectoid.IsPerfectoidTateRing.fixedPoints_of_not_dvd_card`).
-* **Characteristic `p`.** There, perfectoid means perfect, and a `p`-th root of an invariant
-  element is invariant, so `Aᴳ` is perfectoid for every finite `G`
-  (`TauCeti.Perfectoid.IsPerfectoidTateRing.fixedPoints_of_charP`).
-
-The remaining case, a `p`-group acting on a perfectoid ring of mixed characteristic, needs the
-tilt.
+  power modulo `ϖ ^ p` in `(Aᴳ)°`. Taking `H` a Sylow `p`-subgroup finishes the proof.
 
 ## Main results
 
 * `TauCeti.Perfectoid.exists_isPseudoUniformizer_fixedPoints_pow_dvd_natCast`: an invariant
-  pseudouniformiser `ϖ ∈ (Aᴳ)°` with `ϖ ^ p ∣ p`, for any finite `G`.
+  pseudouniformiser with a prescribed power dividing `p` given a sufficiently deep root in `A`.
+* `TauCeti.Perfectoid.exists_dvd_sub_pow_fixedPoints_of_card_eq_prime_pow`: Frobenius
+  surjectivity for `p`-group invariants.
 * `TauCeti.Perfectoid.exists_dvd_sub_pow_fixedPoints_of_not_dvd_index`: Frobenius surjectivity
   descends from `(Aᴴ)° ⧸ p` to `(Aᴳ)° ⧸ ϖ ^ p` along a subgroup of index prime to `p`.
-* `TauCeti.Perfectoid.IsPerfectoidTateRing.fixedPoints_of_not_dvd_index`,
-  `TauCeti.Perfectoid.IsPerfectoidTateRing.fixedPoints_of_sylow`,
-  `TauCeti.Perfectoid.IsPerfectoidTateRing.fixedPoints_of_not_dvd_card`,
-  `TauCeti.Perfectoid.IsPerfectoidTateRing.fixedPoints_of_charP`: cases in which `Aᴳ` is a
-  perfectoid Tate ring.
+* `TauCeti.Perfectoid.IsPerfectoidTateRing.fixedPoints`: invariants of perfectoid Tate rings
+  under arbitrary finite groups are perfectoid.
 
 ## References
 
@@ -78,48 +66,36 @@ section Topological
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A]
   {G : Type*} [Group G] [Finite G] [MulSemiringAction G A] [ContinuousConstSMul G A]
 
-/-- **An invariant pseudouniformiser whose `p`-th power divides `p`.** Let `u ∈ A°` be a
-pseudouniformiser with `u ^ p ^ (n + 1) ∣ p` in `A°`, for some `n` with `|G| ≤ p ^ n`. Then `Aᴳ`
-has a pseudouniformiser `ϖ ∈ (Aᴳ)°`, namely the orbit product `∏ g, g • u`, with `ϖ ^ p ∣ p` in
-`(Aᴳ)°`. No hypothesis is made on the order of `G`. -/
-theorem exists_isPseudoUniformizer_fixedPoints_pow_dvd_natCast {p : ℕ}
-    {u : powerBoundedSubring A} (hu : IsPseudoUniformizer (u : A)) {n : ℕ}
-    (hn : Nat.card G ≤ p ^ n) (hdvd : u ^ p ^ (n + 1) ∣ (p : powerBoundedSubring A)) :
+/-- If a pseudouniformiser `u ∈ A°` satisfies `(u ^ n) ^ m ∣ p` with `|G| ≤ n`, there is an
+invariant pseudouniformiser `ϖ ∈ (Aᴳ)°` with `ϖ ^ m ∣ p` in `(Aᴳ)°`. -/
+theorem exists_isPseudoUniformizer_fixedPoints_pow_dvd_natCast {p m n : ℕ}
+    {u : powerBoundedSubring A} (hu : IsPseudoUniformizer (u : A))
+    (hn : Nat.card G ≤ n) (hdvd : (u ^ n) ^ m ∣ (p : powerBoundedSubring A)) :
     ∃ ϖ : powerBoundedSubring (FixedPoints.subring A G),
       IsPseudoUniformizer (ϖ : FixedPoints.subring A G) ∧
-        ϖ ^ p ∣ (p : powerBoundedSubring (FixedPoints.subring A G)) := by
+        ϖ ^ m ∣ (p : powerBoundedSubring (FixedPoints.subring A G)) := by
   have := Fintype.ofFinite G
-  have hpn : p ^ n ≠ 0 := (Nat.card_pos.trans_le hn).ne'
-  obtain ⟨c, hc⟩ := hdvd
-  set w : A := orbitProd G (u : A) with hw_def
-  have hw : IsPseudoUniformizer w := hu.orbitProd G
-  have hwpb : IsPowerBounded w := .of_isTopologicallyNilpotent hw.isTopologicallyNilpotent
-  -- Applying every `g` to `p = u ^ p ^ (n + 1) * c` and multiplying gives `p ^ |G| = w ^ _ * C`.
-  have hgc (g : G) : (p : A) = (g • (u : A)) ^ p ^ (n + 1) * g • (c : A) := by
-    have hgp : g • (p : A) = p := map_natCast (MulSemiringAction.toRingHom G A g) p
-    have h := congrArg (fun z : powerBoundedSubring A ↦ g • (z : A)) hc
-    simpa [smul_mul', smul_pow', hgp] using h
-  set C : A := ∏ g : G, g • (c : A)
-  have hCpb : IsPowerBounded C := by
-    rw [← mem_powerBoundedSubring]
-    exact Subring.prod_mem _ fun g _ ↦
-      mem_powerBoundedSubring.mpr ((mem_powerBoundedSubring.mp c.property).smul g)
-  have hprod : (p : A) ^ Nat.card G = w ^ p ^ (n + 1) * C := by
-    rw [Nat.card_eq_fintype_card, ← Finset.card_univ, ← Finset.prod_const, hw_def,
-      orbitProd_def, ← Finset.prod_pow, ← Finset.prod_mul_distrib]
-    exact Finset.prod_congr rfl fun g _ ↦ hgc g
-  -- Hence `(w ^ p) ^ p ^ n ∣ p ^ p ^ n` in `A°`, and integral closedness removes the exponent.
-  set W : powerBoundedSubring A := ⟨w, mem_powerBoundedSubring.mpr hwpb⟩
-  have hW : (W ^ p) ^ p ^ n ∣ (p : powerBoundedSubring A) ^ p ^ n := by
-    refine Dvd.dvd.trans ⟨⟨C, mem_powerBoundedSubring.mpr hCpb⟩, ?_⟩ (pow_dvd_pow _ hn)
-    rw [← pow_mul, mul_comm p, ← pow_succ]
-    exact Subtype.ext (by simpa using hprod)
-  obtain ⟨d, hd⟩ := (IsIntegrallyClosedIn.pow_dvd_pow_iff (A := A) hpn
-    (hw.isUnit.pow p)).mp hW
-  refine ⟨⟨⟨w, orbitProd_mem_subring G _⟩,
-    mem_powerBoundedSubring_fixedPoints.mpr hwpb⟩, hu.orbitProd_fixedPoints G, ?_⟩
-  exact (dvd_powerBoundedSubring_fixedPoints_iff (hw.isUnit.pow p)).mpr
-    ⟨_, mem_powerBoundedSubring.mp d.property, by simpa using congrArg Subtype.val hd⟩
+  have hn0 : n ≠ 0 := (Nat.card_pos.trans_le hn).ne'
+  have hw := hu.orbitProd G
+  -- Multiply divisibilities in `A°`, then remove the common exponent `n`.
+  have hprod : (orbitProd G u ^ m) ^ n ∣ (p : powerBoundedSubring A) ^ n := by
+    refine Dvd.dvd.trans ?_ (pow_dvd_pow _ hn)
+    have hp (g : G) : g • (p : powerBoundedSubring A) = p :=
+      map_natCast (MulSemiringAction.toRingHom G (powerBoundedSubring A) g) p
+    rw [pow_right_comm, ← orbitProd_pow, ← orbitProd_pow, Nat.card_eq_fintype_card,
+      ← orbitProd_eq_pow_card G hp]
+    obtain ⟨c, hc⟩ := hdvd
+    exact ⟨orbitProd G c, by rw [hc, orbitProd_mul]⟩
+  have hunit : IsUnit (algebraMap (powerBoundedSubring A) A (orbitProd G u ^ m)) := by
+    rw [Algebra.algebraMap_ofSubsemiring_apply, Subring.coe_pow, coe_orbitProd]
+    exact hw.isUnit.pow m
+  obtain ⟨d, hd⟩ := (IsIntegrallyClosedIn.pow_dvd_pow_iff hn0 hunit).mp hprod
+  refine ⟨powerBoundedOrbitProd G u, ?_, (dvd_powerBoundedSubring_fixedPoints_iff ?_).mpr
+    ⟨_, mem_powerBoundedSubring.mp d.property, ?_⟩⟩
+  · rw [coe_powerBoundedOrbitProd]
+    exact hu.orbitProd_fixedPoints G
+  · simpa using hw.isUnit.pow m
+  · simpa using congrArg Subtype.val hd
 
 end Topological
 
@@ -206,6 +182,42 @@ theorem exists_dvd_sub_pow_fixedPoints_of_not_dvd_index {p : ℕ} [hp : Fact p.P
   push_cast
   rw [hD, he', mul_assoc]
 
+/-- **Frobenius for `p`-group invariants.** Suppose `|G| = p ^ k` and Frobenius is surjective
+on `A° ⧸ p`. For any power-bounded invariant unit `ϖ` of `A` with `ϖ ^ p ^ (k + 1) ∣ p` in
+`(Aᴳ)°`, every element of `(Aᴳ)°` is a `p`-th power modulo `ϖ ^ p` there. No choice of
+compatible roots of `ϖ` is required. -/
+theorem exists_dvd_sub_pow_fixedPoints_of_card_eq_prime_pow {p k : ℕ} [Fact p.Prime]
+    (hG : Nat.card G = p ^ k)
+    (hfrob : ∀ x : powerBoundedSubring A, ∃ y, (p : powerBoundedSubring A) ∣ x - y ^ p)
+    {ϖ : powerBoundedSubring (FixedPoints.subring A G)}
+    (hϖ : IsUnit ((ϖ : FixedPoints.subring A G) : A))
+    (hdvd : ϖ ^ p ^ (k + 1) ∣ (p : powerBoundedSubring (FixedPoints.subring A G)))
+    (x : powerBoundedSubring (FixedPoints.subring A G)) : ∃ y, ϖ ^ p ∣ x - y ^ p := by
+  have := Fintype.ofFinite G
+  have hx (g : G) : g • powerBoundedSubringInclusion G x = powerBoundedSubringInclusion G x := by
+    apply Subtype.ext
+    rw [IsInvariantSubring.coe_smul, coe_powerBoundedSubringInclusion]
+    exact (x : FixedPoints.subring A G).property g
+  have hd : (powerBoundedSubringInclusion G ϖ ^ p) ^ p ^ k ∣ (p : powerBoundedSubring A) := by
+    simpa only [map_pow, map_natCast, pow_succ' p k, pow_mul] using
+      map_dvd (powerBoundedSubringInclusion G) hdvd
+  -- Take an approximate root upstairs, then descend its orbit product.
+  have hs := ((surjective_pow_modP_iff _).mpr hfrob).iterate (k + 1)
+  rw [pow_iterate] at hs
+  obtain ⟨y, hy⟩ := hs (Ideal.Quotient.mk _ (powerBoundedSubringInclusion G x))
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
+  have hy' : (p : powerBoundedSubring A) ∣ powerBoundedSubringInclusion G x - y ^ p ^ (k + 1) := by
+    rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq, map_pow]
+    exact hy.symm
+  obtain ⟨z, hz⟩ := dvd_sub_orbitProd_pow_of_card_eq_prime_pow (A := A) hG
+    (a := powerBoundedSubringInclusion G ϖ ^ p) (by
+      rw [Algebra.algebraMap_ofSubsemiring_apply, Subring.coe_pow, coe_powerBoundedSubringInclusion]
+      exact hϖ.pow p) hd hx hy'
+  refine ⟨powerBoundedOrbitProd G y,
+    (dvd_powerBoundedSubring_fixedPoints_iff (hϖ.pow p)).mpr
+      ⟨z, mem_powerBoundedSubring.mp z.property, ?_⟩⟩
+  simpa using congrArg Subtype.val hz
+
 end FrobeniusModP
 
 section Perfectoid
@@ -213,12 +225,6 @@ section Perfectoid
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
   [IsTopologicalRing A] [IsTateRing A] [CompleteSpace A] [T2Space A]
   {G : Type*} [Group G] [Finite G] [MulSemiringAction G A] [ContinuousConstSMul G A]
-
-/-- The inclusion `(Aᴴ)° → A°` of power-bounded subrings. -/
-private def powerBoundedSubringInclusion (H : Subgroup G) :
-    powerBoundedSubring (FixedPoints.subring A H) →+* powerBoundedSubring A :=
-  ((FixedPoints.subring A H).subtype.comp (powerBoundedSubring _).subtype).codRestrict _
-    fun x ↦ mem_powerBoundedSubring.mpr (mem_powerBoundedSubring_fixedPoints.mp x.property)
 
 /-- **Invariants under a subgroup of index prime to `p`.** Let a finite group `G` act on a complete
 Hausdorff Tate ring `A` by continuous ring automorphisms, and let `H ≤ G` be a subgroup whose index
@@ -236,14 +242,15 @@ theorem IsPerfectoidTateRing.fixedPoints_of_not_dvd_index (H : Subgroup G) (hH :
   -- `|G| ≤ p ^ n`, gives an invariant pseudouniformiser with `ϖ ^ p ∣ p` in `(Aᴳ)°`.
   obtain ⟨ϖH⟩ := PseudoUniformizerRoots.nonempty (p := p) (R := FixedPoints.subring A H)
   have hn : Nat.card G ≤ p ^ Nat.card G := (Nat.lt_pow_self hp.one_lt).le
-  set u := powerBoundedSubringInclusion H (ϖH.rootPB (Nat.card G))
+  set u := powerBoundedSubringInclusion H (ϖH.rootPB (Nat.card G)) with hu_def
   have hu : IsPseudoUniformizer (u : A) := by
-    have h := (ϖH.isPseudoUniformizer_root (Nat.card G)).map
+    rw [hu_def, coe_powerBoundedSubringInclusion, PseudoUniformizerRoots.coe_rootPB]
+    exact (ϖH.isPseudoUniformizer_root (Nat.card G)).map
       (φ := (FixedPoints.subring A H).subtype) continuous_subtypeVal
-    rwa [← PseudoUniformizerRoots.coe_rootPB] at h
-  have hdvd : u ^ p ^ (Nat.card G + 1) ∣ (p : powerBoundedSubring A) := by
-    rw [← map_pow, pow_succ, pow_mul, ϖH.rootPB_pow, ← map_natCast (powerBoundedSubringInclusion H)]
-    exact map_dvd _ (ϖH.rootPB_pow_dvd 0)
+  have hdvd : (u ^ p ^ Nat.card G) ^ p ∣ (p : powerBoundedSubring A) := by
+    rw [hu_def, ← map_pow, ϖH.rootPB_pow]
+    simpa only [map_pow, map_natCast] using
+      map_dvd (powerBoundedSubringInclusion H) (ϖH.rootPB_pow_dvd 0)
   obtain ⟨ϖ, hϖ, hϖp⟩ := exists_isPseudoUniformizer_fixedPoints_pow_dvd_natCast hu hn hdvd
   exact .of_surjective ϖ hϖ hϖp <| exists_dvd_sub_pow_fixedPoints_of_not_dvd_index hH
     IsPerfectoidTateRing.exists_natCast_dvd_sub_pow
@@ -256,24 +263,31 @@ theorem IsPerfectoidTateRing.fixedPoints_of_sylow (P : Sylow p G)
     IsPerfectoidTateRing p (FixedPoints.subring A G) :=
   fixedPoints_of_not_dvd_index (P : Subgroup G) P.not_dvd_index
 
-/-- **Invariants under a group of order prime to `p`.** If `A` is a perfectoid Tate ring and `p`
-does not divide the order of `G`, then `Aᴳ` is a perfectoid Tate ring. -/
-theorem IsPerfectoidTateRing.fixedPoints_of_not_dvd_card [IsPerfectoidTateRing p A]
-    (hG : ¬p ∣ Nat.card G) : IsPerfectoidTateRing p (FixedPoints.subring A G) := by
-  -- The trivial subgroup fixes everything, so its fixed subring is `A`.
-  let e : A ≃+* FixedPoints.subring A (⊥ : Subgroup G) :=
-    Subring.topEquiv.symm.trans (RingEquiv.subringCongr (fixedPoints_subring_bot A G).symm)
-  have := IsPerfectoidTateRing.of_ringEquiv (p := p) e (continuous_id.subtype_mk _)
-    continuous_subtypeVal
-  exact fixedPoints_of_not_dvd_index ⊥ (by rwa [Subgroup.index_bot])
+variable [IsPerfectoidTateRing p A]
 
-/-- **Invariants in characteristic `p`.** A perfectoid Tate ring of characteristic `p` is perfect,
-and the `p`-th root of an invariant element is invariant, so for every finite group `G` the fixed
-subring `Aᴳ` is a perfectoid Tate ring. -/
-theorem IsPerfectoidTateRing.fixedPoints_of_charP [CharP A p] [IsPerfectoidTateRing p A] :
-    IsPerfectoidTateRing p (FixedPoints.subring A G) := by
-  have := IsPerfectoidTateRing.perfectRing (p := p) (R := A)
-  exact .of_perfectRing
+/-- **Invariants of a perfectoid Tate ring under a finite group are perfectoid**
+(Kedlaya–Liu, Theorem 3.3.26). The action need only be continuous, with no restriction on
+`|G|` and no perfectoid base field. -/
+instance IsPerfectoidTateRing.fixedPoints : IsPerfectoidTateRing p (FixedPoints.subring A G) := by
+  obtain ⟨P⟩ := (Sylow.nonempty : Nonempty (Sylow p G))
+  suffices IsPerfectoidTateRing p (FixedPoints.subring A (P : Subgroup G)) from
+    fixedPoints_of_sylow P
+  obtain ⟨k, hk⟩ := IsPGroup.iff_card.mp P.isPGroup
+  have hp : p.Prime := Fact.out
+  have : NeZero p := ⟨hp.ne_zero⟩
+  have := IsPerfectoidTateRing.isUniform p (R := A)
+  -- Taking the orbit product costs `k` root levels; Frobenius descent needs another `k`.
+  obtain ⟨t⟩ := PseudoUniformizerRoots.nonempty (p := p) (R := A)
+  have hd : (t.rootPB (k + k) ^ p ^ k) ^ p ^ (k + 1) ∣ (p : powerBoundedSubring A) := by
+    rw [t.rootPB_add_pow, pow_succ, pow_mul, t.rootPB_pow]
+    exact t.rootPB_pow_dvd 0
+  obtain ⟨ϖ, hϖ, hdvd⟩ := exists_isPseudoUniformizer_fixedPoints_pow_dvd_natCast
+    (G := (P : Subgroup G)) (u := t.rootPB (k + k))
+    (by rw [t.coe_rootPB]; exact t.isPseudoUniformizer_root _) hk.le hd
+  have hϖp := (pow_dvd_pow ϖ (Nat.le_self_pow (Nat.succ_ne_zero k) p)).trans hdvd
+  exact .of_surjective ϖ hϖ hϖp (exists_dvd_sub_pow_fixedPoints_of_card_eq_prime_pow hk
+    IsPerfectoidTateRing.exists_natCast_dvd_sub_pow
+    (hϖ.isUnit.map (FixedPoints.subring A (P : Subgroup G)).subtype) hdvd)
 
 end Perfectoid
 

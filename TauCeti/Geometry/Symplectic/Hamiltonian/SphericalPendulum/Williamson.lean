@@ -19,20 +19,20 @@ The phase space of the spherical pendulum is `T*S² = {(q, p) : ‖q‖ = 1, ⟪
 `ℝ³ × ℝ³` (`TauCeti.sphericalPendulumPhaseSpace`), a smooth four-manifold with the restriction
 `σ` of the standard symplectic form of `ℝ³ × ℝ³` (`TauCeti.sphericalPendulumSymplecticForm`), and
 its energy–momentum map is `F = (H, J)`, `H(q, p) = ‖p‖² / 2 + q₃` and `J(q, p) = q₁ p₂ - q₂ p₁`
-(`TauCeti.sphericalPendulumEnergyMomentum`). Its rank-zero points on the phase space are the two
+(`TauCeti.sphericalPendulumEnergyMomentumMap`). Its rank-zero points on the phase space are the two
 equilibria at rest at the poles, `(-e₃, 0)` and `(e₃, 0)`
-(`TauCeti.mvfderiv_sphericalPendulumEnergyMomentum_eq_zero_iff`). This file determines their types
-in Williamson's classification:
+(`TauCeti.mvfderiv_sphericalPendulumEnergyMomentumMap_eq_zero_iff`). This file determines their
+types in Williamson's classification:
 
 * the stable equilibrium `(-e₃, 0)` at the south pole is a nondegenerate point of type
   `(2, 0, 0)`, elliptic–elliptic
-  (`TauCeti.hasWilliamsonTypeAt_sphericalPendulumEnergyMomentum_two_zero_zero`);
+  (`TauCeti.hasWilliamsonTypeAt_sphericalPendulumEnergyMomentumMap_two_zero_zero`);
 * the unstable equilibrium `(e₃, 0)` at the north pole is a nondegenerate point of type
   `(0, 0, 1)`, focus–focus
-  (`TauCeti.hasWilliamsonTypeAt_sphericalPendulumEnergyMomentum_zero_zero_one`).
+  (`TauCeti.hasWilliamsonTypeAt_sphericalPendulumEnergyMomentumMap_zero_zero_one`).
 
 The same holds for the integrable system `![H, J]`
-(`TauCeti.sphericalPendulumEnergyMomentumVec`), whose type at a point is that of `(H, J)`.
+(`TauCeti.sphericalPendulumEnergyMomentumMapVec`), whose type at a point is that of `(H, J)`.
 
 The types are computed in canonical coordinates. Near each pole, the cotangent lift of the graph
 parametrization of the hemisphere, `TauCeti.sphericalPendulumLowerParam` near the south pole and
@@ -43,8 +43,8 @@ and `J` read in it span the space of the two elliptic blocks of a Darboux basis 
 the south pole, and near the north pole one half of each of them, `½ Hess H` and `½ Hess J`, form
 the focus–focus block `q₁ p₁ + q₂ p₂`, `q₁ p₂ - q₂ p₁` of a Darboux basis, since their Hamiltonian
 endomorphisms are commuting square roots of `1` and `-1`. These are the linear types
-(`hasWilliamsonTypeAt_sphericalPendulumEnergyMomentum_comp_sphericalPendulumLowerParam` and
-`hasWilliamsonTypeAt_sphericalPendulumEnergyMomentum_comp_sphericalPendulumUpperParam`). The
+(`hasWilliamsonTypeAt_sphericalPendulumEnergyMomentumMap_comp_sphericalPendulumLowerParam` and
+`hasWilliamsonTypeAt_sphericalPendulumEnergyMomentumMap_comp_sphericalPendulumUpperParam`). The
 Williamson type does not depend on the choice of symplectic coordinates
 (`TauCeti.SymplecticForm.hasWilliamsonTypeAt_comp_right_iff`), so it transfers to the phase space
 along the lift of each parametrization into `T*S²`: the phase space is smoothly embedded in
@@ -53,13 +53,13 @@ is injective, hence invertible.
 
 ## Main results
 
-* `TauCeti.hasWilliamsonTypeAt_sphericalPendulumEnergyMomentum_two_zero_zero`: the south pole at
+* `TauCeti.hasWilliamsonTypeAt_sphericalPendulumEnergyMomentumMap_two_zero_zero`: the south pole at
   rest is elliptic–elliptic.
-* `TauCeti.hasWilliamsonTypeAt_sphericalPendulumEnergyMomentum_zero_zero_one`: the north pole at
+* `TauCeti.hasWilliamsonTypeAt_sphericalPendulumEnergyMomentumMap_zero_zero_one`: the north pole at
   rest is focus–focus.
-* `TauCeti.hasWilliamsonTypeAt_sphericalPendulumEnergyMomentumVec_two_zero_zero`,
-  `TauCeti.hasWilliamsonTypeAt_sphericalPendulumEnergyMomentumVec_zero_zero_one`: the same for the
-  integrable system `![H, J]`.
+* `TauCeti.hasWilliamsonTypeAt_sphericalPendulumEnergyMomentumMapVec_two_zero_zero`,
+  `TauCeti.hasWilliamsonTypeAt_sphericalPendulumEnergyMomentumMapVec_zero_zero_one`: the same for
+  the integrable system `![H, J]`.
 
 ## References
 
@@ -82,33 +82,33 @@ namespace TauCeti
 /-- **The stable equilibrium in canonical coordinates is elliptic–elliptic.** Read in the canonical
 coordinates `TauCeti.sphericalPendulumLowerParam` near the south pole `(-e₃, 0)`, the
 energy–momentum map has a nondegenerate point of Williamson type `(2, 0, 0)` at the origin. -/
-theorem hasWilliamsonTypeAt_sphericalPendulumEnergyMomentum_comp_sphericalPendulumLowerParam :
+theorem hasWilliamsonTypeAt_sphericalPendulumEnergyMomentumMap_comp_sphericalPendulumLowerParam :
     (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).HasWilliamsonTypeAt
-      (sphericalPendulumEnergyMomentum ∘ sphericalPendulumLowerParam) 0 2 0 0 := by
-  have hF : ContDiffAt ℝ 2 (sphericalPendulumEnergyMomentum ∘ sphericalPendulumLowerParam) 0 :=
-    contDiff_sphericalPendulumEnergyMomentum.contDiffAt.comp 0
+      (sphericalPendulumEnergyMomentumMap ∘ sphericalPendulumLowerParam) 0 2 0 0 := by
+  have hF : ContDiffAt ℝ 2 (sphericalPendulumEnergyMomentumMap ∘ sphericalPendulumLowerParam) 0 :=
+    contDiff_sphericalPendulumEnergyMomentumMap.contDiffAt.comp 0
       (contDiffAt_sphericalPendulumLowerParam (by simp))
   obtain ⟨b, hb, hspan⟩ :=
     exists_isDarbouxBasis_span_hessian_sphericalPendulumLowerParam_eq_span_elliptic
   rw [SymplecticForm.hasWilliamsonTypeAt_iff_of_fderiv_eq_zero
-    fderiv_sphericalPendulumEnergyMomentum_comp_sphericalPendulumLowerParam_zero]
-  refine
-    ⟨isNondegenerateRankZeroPoint_sphericalPendulumEnergyMomentum_comp_sphericalPendulumLowerParam,
-      (SymplecticForm.hasWilliamsonType_iff_of_span_eq ?_).2 hb.hasWilliamsonType_elliptic⟩
+    fderiv_sphericalPendulumEnergyMomentumMap_comp_sphericalPendulumLowerParam_zero]
+  refine And.intro
+    isNondegenerateRankZeroPoint_sphericalPendulumEnergyMomentumMap_comp_sphericalPendulumLowerParam
+      ((SymplecticForm.hasWilliamsonType_iff_of_span_eq ?_).2 hb.hasWilliamsonType_elliptic)
   rw [span_range_hessianQuadraticForm_prod hF, ← hspan]
-  simp only [Function.comp_def, fst_sphericalPendulumEnergyMomentum,
-    snd_sphericalPendulumEnergyMomentum]
+  simp only [Function.comp_def, fst_sphericalPendulumEnergyMomentumMap,
+    snd_sphericalPendulumEnergyMomentumMap]
 
 /-- **The unstable equilibrium in canonical coordinates is focus–focus.** Read in the canonical
 coordinates `TauCeti.sphericalPendulumUpperParam` near the north pole `(e₃, 0)`, the
 energy–momentum map has a nondegenerate point of Williamson type `(0, 0, 1)` at the origin: one half
 of each of the Hessians of `H` and `J` there, `½ Hess H` and `½ Hess J`, form the focus–focus block
 of a Darboux basis. -/
-theorem hasWilliamsonTypeAt_sphericalPendulumEnergyMomentum_comp_sphericalPendulumUpperParam :
+theorem hasWilliamsonTypeAt_sphericalPendulumEnergyMomentumMap_comp_sphericalPendulumUpperParam :
     (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).HasWilliamsonTypeAt
-      (sphericalPendulumEnergyMomentum ∘ sphericalPendulumUpperParam) 0 0 0 1 := by
-  have hF : ContDiffAt ℝ 2 (sphericalPendulumEnergyMomentum ∘ sphericalPendulumUpperParam) 0 :=
-    contDiff_sphericalPendulumEnergyMomentum.contDiffAt.comp 0
+      (sphericalPendulumEnergyMomentumMap ∘ sphericalPendulumUpperParam) 0 0 0 1 := by
+  have hF : ContDiffAt ℝ 2 (sphericalPendulumEnergyMomentumMap ∘ sphericalPendulumUpperParam) 0 :=
+    contDiff_sphericalPendulumEnergyMomentumMap.contDiffAt.comp 0
       (contDiffAt_sphericalPendulumUpperParam (by simp))
   set QH := hessianQuadraticForm (sphericalPendulumHamiltonian ∘ sphericalPendulumUpperParam) 0
   set QJ := hessianQuadraticForm (angularMomentum (EuclideanSpace.single 0 1)
@@ -133,16 +133,16 @@ theorem hasWilliamsonTypeAt_sphericalPendulumEnergyMomentum_comp_sphericalPendul
         quadraticPoissonBracket_hessianQuadraticForm_comp_sphericalPendulumUpperParam_eq_zero)
         |>.smul_left _ |>.smul_right _⟩
   rw [SymplecticForm.hasWilliamsonTypeAt_iff_of_fderiv_eq_zero
-    fderiv_sphericalPendulumEnergyMomentum_comp_sphericalPendulumUpperParam_zero]
-  refine
-    ⟨isNondegenerateRankZeroPoint_sphericalPendulumEnergyMomentum_comp_sphericalPendulumUpperParam,
-      (SymplecticForm.hasWilliamsonType_iff_of_span_eq ?_).2 hb.hasWilliamsonType_focusFocus⟩
+    fderiv_sphericalPendulumEnergyMomentumMap_comp_sphericalPendulumUpperParam_zero]
+  refine And.intro
+    isNondegenerateRankZeroPoint_sphericalPendulumEnergyMomentumMap_comp_sphericalPendulumUpperParam
+      ((SymplecticForm.hasWilliamsonType_iff_of_span_eq ?_).2 hb.hasWilliamsonType_focusFocus)
   -- The Hessians of the functions `ℓ ∘ F` span the same space as `QH` and `QJ`, hence as
   -- `½ QH` and `½ QJ`.
   rw [span_range_hessianQuadraticForm_prod hF, hbQ, ← Matrix.smul_vec2, Pi.smul_def,
     Set.range_smul, Submodule.span_smul_eq_of_isUnit _ _ (by norm_num)]
-  simp only [QH, QJ, Function.comp_def, fst_sphericalPendulumEnergyMomentum,
-    snd_sphericalPendulumEnergyMomentum]
+  simp only [QH, QJ, Function.comp_def, fst_sphericalPendulumEnergyMomentumMap,
+    snd_sphericalPendulumEnergyMomentumMap]
 
 /-! ### Transfer to the phase space -/
 
@@ -158,9 +158,9 @@ private theorem hasWilliamsonTypeAt_of_comp
     (hω : ∀ u w, stdSymplecticForm (fderiv ℝ P y u) (fderiv ℝ P y w) = stdSymplecticForm u w)
     {kₑ kₕ k_f : ℕ}
     (h : (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).HasWilliamsonTypeAt
-      (sphericalPendulumEnergyMomentum ∘ P) y kₑ kₕ k_f) :
+      (sphericalPendulumEnergyMomentumMap ∘ P) y kₑ kₕ k_f) :
     isSymplectic_sphericalPendulumSymplecticForm.isNondegenerate.HasWilliamsonTypeAt
-      (fun x : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentum x) x kₑ kₕ k_f := by
+      (fun x : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentumMap x) x kₑ kₕ k_f := by
   classical
   -- Lift `P` to a map into the phase space, with an arbitrary value where `P` leaves it.
   set φ : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) → sphericalPendulumPhaseSpace :=
@@ -200,68 +200,68 @@ private theorem hasWilliamsonTypeAt_of_comp
     exact h.symm
   have hinv := (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq (by simp)).2 hinj
   have hF : ContMDiffAt 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, ℝ × ℝ) 2
-      (fun x : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentum x) (φ y) :=
-    (contDiff_sphericalPendulumEnergyMomentum.contMDiff.comp hemb.contMDiff).contMDiffAt.of_le
+      (fun x : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentumMap x) (φ y) :=
+    (contDiff_sphericalPendulumEnergyMomentumMap.contMDiff.comp hemb.contMDiff).contMDiffAt.of_le
       (by norm_num)
   rw [← hφy, ← SymplecticForm.hasWilliamsonTypeAt_comp_right_iff stdSymplecticForm
     (hφs.of_le (by norm_num)) hinv hσ hF]
   exact h.congr_of_eventuallyEq
-    (hφ.mono fun z hz ↦ congrArg sphericalPendulumEnergyMomentum hz.symm)
+    (hφ.mono fun z hz ↦ congrArg sphericalPendulumEnergyMomentumMap hz.symm)
 
 /-- **The stable equilibrium of the spherical pendulum is elliptic–elliptic.** The equilibrium at
 rest at the south pole, `(q, p) = (-e₃, 0)`, is a nondegenerate point of the energy–momentum map
 `F = (H, J)` on the phase space `T*S²`, of Williamson type `(2, 0, 0)`. -/
-theorem hasWilliamsonTypeAt_sphericalPendulumEnergyMomentum_two_zero_zero
+theorem hasWilliamsonTypeAt_sphericalPendulumEnergyMomentumMap_two_zero_zero
     {x : sphericalPendulumPhaseSpace}
     (hx : (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) =
       (-EuclideanSpace.single 2 1, 0)) :
     isSymplectic_sphericalPendulumSymplecticForm.isNondegenerate.HasWilliamsonTypeAt
-      (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentum y) x 2 0 0 :=
+      (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentumMap y) x 2 0 0 :=
   hasWilliamsonTypeAt_of_comp (sphericalPendulumLowerParam_zero.trans hx.symm)
     (contDiffAt_sphericalPendulumLowerParam (by simp))
     ((continuous_fst.norm.tendsto 0).eventually (eventually_le_nhds (by simp)) |>.mono fun _ ↦
       sphericalPendulumLowerParam_mem_sphericalPendulumPhaseSpace)
     (stdSymplecticForm_fderiv_sphericalPendulumLowerParam (by simp))
-    hasWilliamsonTypeAt_sphericalPendulumEnergyMomentum_comp_sphericalPendulumLowerParam
+    hasWilliamsonTypeAt_sphericalPendulumEnergyMomentumMap_comp_sphericalPendulumLowerParam
 
 /-- **The unstable equilibrium of the spherical pendulum is focus–focus.** The equilibrium at rest
 at the north pole, `(q, p) = (e₃, 0)`, is a nondegenerate point of the energy–momentum map
 `F = (H, J)` on the phase space `T*S²`, of Williamson type `(0, 0, 1)`. -/
-theorem hasWilliamsonTypeAt_sphericalPendulumEnergyMomentum_zero_zero_one
+theorem hasWilliamsonTypeAt_sphericalPendulumEnergyMomentumMap_zero_zero_one
     {x : sphericalPendulumPhaseSpace}
     (hx : (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) =
       (EuclideanSpace.single 2 1, 0)) :
     isSymplectic_sphericalPendulumSymplecticForm.isNondegenerate.HasWilliamsonTypeAt
-      (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentum y) x 0 0 1 :=
+      (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentumMap y) x 0 0 1 :=
   hasWilliamsonTypeAt_of_comp (sphericalPendulumUpperParam_zero.trans hx.symm)
     (contDiffAt_sphericalPendulumUpperParam (by simp))
     ((continuous_fst.norm.tendsto 0).eventually (eventually_le_nhds (by simp)) |>.mono fun _ ↦
       sphericalPendulumUpperParam_mem_sphericalPendulumPhaseSpace)
     (stdSymplecticForm_fderiv_sphericalPendulumUpperParam (by simp))
-    hasWilliamsonTypeAt_sphericalPendulumEnergyMomentum_comp_sphericalPendulumUpperParam
+    hasWilliamsonTypeAt_sphericalPendulumEnergyMomentumMap_comp_sphericalPendulumUpperParam
 
 /-- The stable equilibrium `(-e₃, 0)` is a nondegenerate point of type `(2, 0, 0)` of the integrable
 system `![H, J]` of the spherical pendulum. -/
-theorem hasWilliamsonTypeAt_sphericalPendulumEnergyMomentumVec_two_zero_zero
+theorem hasWilliamsonTypeAt_sphericalPendulumEnergyMomentumMapVec_two_zero_zero
     {x : sphericalPendulumPhaseSpace}
     (hx : (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) =
       (-EuclideanSpace.single 2 1, 0)) :
     isSymplectic_sphericalPendulumSymplecticForm.isNondegenerate.HasWilliamsonTypeAt
-      sphericalPendulumEnergyMomentumVec x 2 0 0 := by
-  rw [sphericalPendulumEnergyMomentumVec_eq_finTwoArrow_symm_comp,
+      sphericalPendulumEnergyMomentumMapVec x 2 0 0 := by
+  rw [sphericalPendulumEnergyMomentumMapVec_eq_finTwoArrow_symm_comp,
     SmoothTwoForm.IsNondegenerate.hasWilliamsonTypeAt_continuousLinearEquiv_comp_iff]
-  exact hasWilliamsonTypeAt_sphericalPendulumEnergyMomentum_two_zero_zero hx
+  exact hasWilliamsonTypeAt_sphericalPendulumEnergyMomentumMap_two_zero_zero hx
 
 /-- The unstable equilibrium `(e₃, 0)` is a nondegenerate point of type `(0, 0, 1)` of the
 integrable system `![H, J]` of the spherical pendulum. -/
-theorem hasWilliamsonTypeAt_sphericalPendulumEnergyMomentumVec_zero_zero_one
+theorem hasWilliamsonTypeAt_sphericalPendulumEnergyMomentumMapVec_zero_zero_one
     {x : sphericalPendulumPhaseSpace}
     (hx : (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) =
       (EuclideanSpace.single 2 1, 0)) :
     isSymplectic_sphericalPendulumSymplecticForm.isNondegenerate.HasWilliamsonTypeAt
-      sphericalPendulumEnergyMomentumVec x 0 0 1 := by
-  rw [sphericalPendulumEnergyMomentumVec_eq_finTwoArrow_symm_comp,
+      sphericalPendulumEnergyMomentumMapVec x 0 0 1 := by
+  rw [sphericalPendulumEnergyMomentumMapVec_eq_finTwoArrow_symm_comp,
     SmoothTwoForm.IsNondegenerate.hasWilliamsonTypeAt_continuousLinearEquiv_comp_iff]
-  exact hasWilliamsonTypeAt_sphericalPendulumEnergyMomentum_zero_zero_one hx
+  exact hasWilliamsonTypeAt_sphericalPendulumEnergyMomentumMap_zero_zero_one hx
 
 end TauCeti

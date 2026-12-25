@@ -63,16 +63,6 @@ variable {k R M : Type u} [CommRing k] [CommRing R] [Algebra k R]
   [AddCommGroup M] [Module R M] [Module Rᵐᵒᵖ M] [IsCentralScalar R M]
   [Module k M] [IsScalarTower k R M]
 
-variable (k R M) in
-private noncomputable def tangentTestOverIso :
-    Over.mk (Spec.algebraMap k (TrivSqZeroExt R M)) ≅
-      (Over.map (Spec.algebraMap k R)).obj (tangentTest R M) :=
-  Over.isoMk (Iso.refl _) (by
-    simp only [Over.map_obj_hom, tangentTest, Over.mk_hom, Iso.refl_hom, Category.id_comp,
-      Spec.algebraMap, ← Spec.map_comp]
-    exact congrArg Spec.map (CommRingCat.hom_ext
-      (IsScalarTower.algebraMap_eq k R (TrivSqZeroExt R M)).symm))
-
 variable (R M) in
 /-- Identification of `tangentTest R M`-points of the base change of a group scheme `A` over
 `Spec k` to `Spec R` with `(TrivSqZeroExt R M)`-points of `A`, as a group isomorphism. -/
@@ -80,7 +70,7 @@ noncomputable def tangentTestBaseChangePointsMulEquiv (A : Over (Spec (.of k))) 
     (tangentTest R M ⟶ ((Over.pullback (Spec.algebraMap k R)).mapGrp.obj (Grp.mk A)).X) ≃*
       Points (R := TrivSqZeroExt R M) A.hom :=
   (baseChangePointMulEquivOfIso (Spec.algebraMap k R) (Grp.mk A)
-    (tangentTestOverIso k R M)).trans
+    (overMapObjOverMkIsoOverMk k R (TrivSqZeroExt R M)).symm).trans
     (overHomMulEquiv (TrivSqZeroExt R M) A)
 
 /-- Evaluating `tangentTestBaseChangePointsMulEquiv` gives the underlying scheme morphism
@@ -92,7 +82,7 @@ theorem tangentTestBaseChangePointsMulEquiv_apply_val (A : Over (Spec (.of k))) 
       y.left ≫ pullback.fst A.hom (Spec.algebraMap k R) := by
   rw [tangentTestBaseChangePointsMulEquiv, MulEquiv.trans_apply, coe_overHomMulEquiv,
     overHomEquiv_apply_val, baseChangePointMulEquivOfIso_apply_left]
-  simp [tangentTestOverIso]
+  simp
 
 /-- Reducing a `tangentTest R M`-point of the base change of `A` along `tangentTestReduction R M`
 corresponds, under `baseChangeSectionMulEquiv` and `overHomMulEquiv`, to reducing the corresponding

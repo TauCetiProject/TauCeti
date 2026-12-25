@@ -382,7 +382,7 @@ private theorem projected_inequalities_innerCovariantDerivative {C : ℝ}
   -- The twisted connection is metric, and it differentiates `P` as the reference connection does.
   have hcov' : cov'.IsMetricCompatible :=
     hcov.addOneForm_smulRightOneForm θ fun y ↦
-      inner_apply_eq_neg_inner_apply_of_isometry (κ y) (hκJ y)
+      inner_apply_eq_neg_inner_apply_of_isometry (κ y).toLinearIsometry (hκJ y)
   have hP₁' (y : M) : ‖cov'.hom cov' P y‖ ≤ c₁ := by
     rw [hom_addOneForm_smulRightOneForm cov θ J ((hP y).mdifferentiableAt (by simp)) (hPJ y)]
     exact hP₁ y
@@ -713,7 +713,7 @@ theorem sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le_of_diracOper
             (fun z ↦ P z (σ z)) (fun z ↦ P z (σ z)) x ∂riemannianVolume I M) +
           √(2 * riemannianTotalVolume I M)) := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x⟩⟩
-  · simp [integral_of_isEmpty, riemannianTotalVolume_def, Set.univ_eq_empty_iff.2 hM]
+  · simp [integral_of_isEmpty]
   obtain ⟨hC0, -⟩ := projected_inequalities o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd
     hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC x
   have hCr : 8 * C ≤ r := by nlinarith [sq_nonneg C]

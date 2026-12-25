@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
+public import TauCeti.Topology.VectorBundle.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
@@ -47,6 +48,11 @@ copies of `M` are related by the identity diffeomorphism
   without a differentiability hypothesis.
 * `TauCeti.WithMetric.inner_def`: the inner product of the copy is `g` evaluated on the
   transported tangent vectors.
+* `TauCeti.WithMetric.norm_sq_eq_inner`,
+  `TauCeti.WithMetric.norm_sq_mfderiv_diffeomorphWithMetric`: the squared norms of a tangent vector
+  for the metrics of two copies.
+* `TauCeti.WithMetric.seminorm_mfderiv_ofWithMetric`: the norm of a tangent vector of the copy is
+  its norm for `g`.
 * `TauCeti.WithMetric.mfderiv_ofWithMetric_chartLocalFrame`: the chart frames of the copy are
   those of `M`.
 -/
@@ -244,6 +250,19 @@ theorem extChartAt_symm_apply (α : WithMetric g) (z : E) :
     (extChartAt I α).symm z = toWithMetric g ((extChartAt I α.ofWithMetric).symm z) :=
   (rfl)
 
+/-- The preferred extended charts of the copy have the targets of those of `M`. -/
+theorem extChartAt_target_ofWithMetric (α : WithMetric g) :
+    (extChartAt I α).target = (extChartAt I α.ofWithMetric).target := by
+  simp only [extChartAt_target, chartAt_eq, Homeomorph.transOpenPartialHomeomorph_target]
+
+variable (g) in
+/-- The preferred extended charts of the copy, read through `toWithMetric`, have the sources of
+those of `M`. -/
+theorem preimage_toWithMetric_extChartAt_source (α : M) :
+    toWithMetric g ⁻¹' (extChartAt I (toWithMetric g α)).source = (extChartAt I α).source := by
+  ext x
+  simp only [extChartAt_source, mem_preimage, mem_chartAt_source_iff]
+
 /-- The tangent trivializations of the copy read a tangent vector in the same coordinates as
 those of `M`. -/
 theorem trivializationAt_apply_snd (α x : WithMetric g) (v : TangentSpace I x) :
@@ -392,6 +411,23 @@ theorem mfderiv_comp_ofWithMetric (u : M → M') (x : WithMetric g) :
   · rw [mfderiv_zero_of_not_mdifferentiableAt h, ContinuousLinearMap.zero_comp,
       mfderiv_zero_of_not_mdifferentiableAt (mdifferentiableAt_comp_ofWithMetric_iff.not.2 h)]
 
+/-- Viewing a map on the copies with specified metrics preserves its differential
+on model tangent vectors. -/
+theorem mfderiv_toWithMetric_comp_ofWithMetric_apply
+    {m : ℕ∞ω} [IsManifold I' 1 M']
+    (h : ContMDiffRiemannianMetric I' m E' (fun y : M' ↦ TangentSpace I' y))
+    {u : M → M'} (x : WithMetric g)
+    (v : TangentSpace I x) :
+    mfderiv I I' (toWithMetric h ∘ (u ∘ ofWithMetric)) x v = mfderiv I I' u x.ofWithMetric v := by
+  have hcomp := Diffeomorph.mfderiv_diffeomorph_comp (K := I) (diffeomorph h 1).symm
+    one_ne_zero (u ∘ ofWithMetric) x
+  rw [coe_diffeomorph_symm (g := h) 1] at hcomp
+  rw [hcomp]
+  simp only [ContinuousLinearMap.comp_apply, mfderiv_comp_ofWithMetric, mfderiv_ofWithMetric_apply,
+    mfderiv_toWithMetric_apply]
+  -- The tangent spaces over both metric copies are definitionally the model spaces.
+  rfl
+
 /-- The differential of a vector-valued function pulls back along `ofWithMetric`, without
 any differentiability hypothesis on the function. -/
 theorem mvfderiv_comp_ofWithMetric {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -413,29 +449,33 @@ end Derivatives
 
 section DiffeomorphWithMetric
 
+variable {n' n'' : ℕ∞ω}
+
 variable (g) in
-/-- The identity diffeomorphism from the copy of `M` carrying `g` to the copy carrying `g'`. -/
+/-- The identity diffeomorphism from the copy of `M` carrying `g` to the copy carrying `g'`.
+The two metrics may have different regularities. -/
 def diffeomorphWithMetric
-    (g' : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω) :
+    (g' : ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω) :
     WithMetric g ≃ₘ^k⟮I, I⟯ WithMetric g' :=
   (diffeomorph g k).trans (diffeomorph g' k).symm
 
 @[simp]
 theorem diffeomorphWithMetric_apply
-    (g' : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω)
+    (g' : ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω)
     (x : WithMetric g) :
     diffeomorphWithMetric g g' k x = toWithMetric g' x.ofWithMetric := by
   simp [diffeomorphWithMetric]
 
 @[simp]
 theorem diffeomorphWithMetric_symm
-    (g' : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω) :
+    (g' : ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω) :
     (diffeomorphWithMetric g g' k).symm = diffeomorphWithMetric g' g k :=
   Diffeomorph.ext fun _ ↦ (diffeomorphWithMetric g g' k).injective (by simp)
 
 @[simp]
 theorem diffeomorphWithMetric_trans
-    (g' g'' : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω) :
+    (g' : ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x))
+    (g'' : ContMDiffRiemannianMetric I n'' E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω) :
     (diffeomorphWithMetric g g' k).trans (diffeomorphWithMetric g' g'' k) =
       diffeomorphWithMetric g g'' k :=
   Diffeomorph.ext fun _ ↦ by simp
@@ -443,7 +483,7 @@ theorem diffeomorphWithMetric_trans
 /-- The differential of the identity diffeomorphism between two copies of `M` is the identity of
 the model space. -/
 theorem mfderiv_diffeomorphWithMetric
-    (g' : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω)
+    (g' : ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω)
     (x : WithMetric g) :
     mfderiv I I (diffeomorphWithMetric g g' k) x = ContinuousLinearMap.id ℝ (TangentSpace I x) := by
   rw [show ⇑(diffeomorphWithMetric g g' k) = toWithMetric g' ∘ ofWithMetric from
@@ -454,7 +494,7 @@ theorem mfderiv_diffeomorphWithMetric
 `mfderiv I I ofWithMetric`, transported along `(diffeomorphWithMetric g g' k x).ofWithMetric =
 x.ofWithMetric`. -/
 theorem mfderiv_ofWithMetric_diffeomorphWithMetric
-    (g' : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω) (hk : k ≠ 0)
+    (g' : ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω) (hk : k ≠ 0)
     (x : WithMetric g) (v : TangentSpace I x) :
     tangentSpaceCast I (diffeomorphWithMetric g g' k x).ofWithMetric x.ofWithMetric
         (mfderiv I I ofWithMetric (diffeomorphWithMetric g g' k x)
@@ -472,7 +512,7 @@ theorem mfderiv_ofWithMetric_diffeomorphWithMetric
 reduces evaluation at `(diffeomorphWithMetric g g' k x).ofWithMetric` to evaluation at
 `x.ofWithMetric`. -/
 theorem congr_mfderiv_ofWithMetric_diffeomorphWithMetric {α : Sort*}
-    (g' : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω) (hk : k ≠ 0)
+    (g' : ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω) (hk : k ≠ 0)
     (F : ∀ b : M, TangentSpace I b → α) (x : WithMetric g) (v : TangentSpace I x) :
     F (diffeomorphWithMetric g g' k x).ofWithMetric
         (mfderiv I I ofWithMetric (diffeomorphWithMetric g g' k x)
@@ -513,6 +553,32 @@ theorem inner_def (x : WithMetric g) (v w : TangentSpace I x) :
       g.inner x.ofWithMetric (mfderiv I I ofWithMetric x v) (mfderiv I I ofWithMetric x w) :=
   ContMDiffRiemannianMetric.pullback_inner _ _ _ _ x v w
 
+/-- The squared norm of a tangent vector of the copy of `M` carrying `g` is `g` evaluated on the
+corresponding tangent vector of `M`. -/
+theorem norm_sq_eq_inner (x : WithMetric g) (v : TangentSpace I x) :
+    ‖v‖ ^ 2 =
+      g.inner x.ofWithMetric (mfderiv I I ofWithMetric x v) (mfderiv I I ofWithMetric x v) := by
+  rw [← real_inner_self_eq_norm_sq, inner_def]
+
+/-- The norm of a tangent vector of the copy of `M` carrying `g` is the norm for `g` of the
+corresponding tangent vector of `M`. -/
+theorem seminorm_mfderiv_ofWithMetric (x : WithMetric g) (v : TangentSpace I x) :
+    g.toRiemannianMetric.seminorm x.ofWithMetric (mfderiv I I ofWithMetric x v) = ‖v‖ := by
+  refine (RiemannianMetric.seminorm_apply _ _ _).trans ?_
+  exact (congrArg Real.sqrt (norm_sq_eq_inner x v)).symm.trans (Real.sqrt_sq (norm_nonneg v))
+
+/-- The squared norm of the image of a tangent vector under the identity diffeomorphism from the
+copy of `M` carrying `g` to the copy carrying `g'` is `g'` evaluated on the corresponding tangent
+vector of `M`. The two metrics may have different regularities. -/
+theorem norm_sq_mfderiv_diffeomorphWithMetric {n' : ℕ∞ω}
+    (g' : ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x)) {k : ℕ∞ω} (hk : k ≠ 0)
+    (x : WithMetric g) (v : TangentSpace I x) :
+    ‖mfderiv I I (diffeomorphWithMetric g g' k) x v‖ ^ 2 =
+      g'.inner x.ofWithMetric (mfderiv I I ofWithMetric x v) (mfderiv I I ofWithMetric x v) := by
+  rw [norm_sq_eq_inner]
+  simpa only [← ContinuousLinearEquiv.coe_coe, Diffeomorph.mfderivToContinuousLinearEquiv_coe] using
+    congr_mfderiv_ofWithMetric_diffeomorphWithMetric g' k hk (fun y w ↦ g'.inner y w w) x v
+
 variable (g) in
 /-- The tangent inner product at the copy of `x` in `WithMetric g` is `g.inner x`. -/
 @[simp]
@@ -528,9 +594,19 @@ theorem norm_mfderiv_ofWithMetric_le_mul {C : ℝ≥0} {x : WithMetric g}
     (hg : ‖mfderiv I I ofWithMetric x v‖ ^ 2 ≤ (C : ℝ) ^ 2 *
       g.inner x.ofWithMetric (mfderiv I I ofWithMetric x v) (mfderiv I I ofWithMetric x v)) :
     ‖mfderiv I I ofWithMetric x v‖ ≤ C * ‖v‖ := by
-  rw [← inner_def, real_inner_self_eq_norm_sq, ← mul_pow] at hg
+  rw [← norm_sq_eq_inner, ← mul_pow] at hg
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) (mul_nonneg C.coe_nonneg (norm_nonneg _))
     two_ne_zero).1 hg
+
+variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
+/-- A pointwise upper bound on `g` by `C²` times the original squared tangent norm bounds the
+differential of `toWithMetric` by `C` times the original norm. -/
+theorem norm_mfderiv_toWithMetric_le_mul {C : ℝ≥0} {x : M} {v : TangentSpace I x}
+    (hg : g.inner x v v ≤ (C : ℝ) ^ 2 * ‖v‖ ^ 2) :
+    ‖mfderiv I I (toWithMetric g) x v‖ ≤ C * ‖v‖ := by
+  apply (pow_le_pow_iff_left₀ (norm_nonneg _)
+    (mul_nonneg C.coe_nonneg (norm_nonneg _)) two_ne_zero).1
+  rwa [norm_sq_eq_inner, mfderiv_ofWithMetric_mfderiv_toWithMetric, mul_pow]
 
 /-- The chart frames of the copy of `M` are those of `M`. -/
 theorem mfderiv_ofWithMetric_chartLocalFrame (α x : WithMetric g)

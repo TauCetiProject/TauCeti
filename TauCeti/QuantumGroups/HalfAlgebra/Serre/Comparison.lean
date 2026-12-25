@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.QuantumGroups.HalfAlgebra.Hopf
 public import TauCeti.QuantumGroups.HalfAlgebra.Presentation
+public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Coproduct
 
 import TauCeti.Algebra.Coalgebra.Graded.Primitive
 import TauCeti.Algebra.DirectSum.Supported
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
+import TauCeti.QuantumGroups.HalfAlgebra.Serre.Decomposition
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.Obstruction
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.Pairing
 
@@ -21,6 +24,13 @@ quantum Serre elements. A hypothetical nonzero kernel of the comparison from the
 presentation has a homogeneous vector of least height. The coproduct and counit force
 it to be primitive, so the antipode square fixes it. The Cartan weight bounds on the vector
 make this impossible. The argument works over fields of arbitrary characteristic.
+
+The resulting algebra isomorphism intertwines the braided coproduct of the Serre presentation
+with the braided coproduct of Lusztig's half. The comparison map preserves the multidegree
+(`TauCeti.halfSerreToHalf_mem_halfGradedPiece`).
+
+At generic simple-root parameters, right multiplication by a simple generator is injective on the
+Serre presentation, hence on Lusztig's half (`TauCeti.isRightRegular_halfGenerator`).
 
 See G. Lusztig, *Introduction to Quantum Groups*, §1.2 and Theorem 33.1.3, for the radical
 construction and the Serre presentation over the rational function field.
@@ -45,6 +55,12 @@ local notation "G" => halfSerreGradedPiece D q
 local notation "p" => halfSerreToHalf D q hfac
 local notation "S" => halfSerreAntipode D q
 local notation "𝒢" => InternalGrading.ofDecomposition G
+
+/-- The comparison map from the Serre presentation to Lusztig's half preserves the multidegree. -/
+theorem halfSerreToHalf_mem_halfGradedPiece {ν : I →₀ ℕ} {x : H} (hx : x ∈ G ν) :
+    p x ∈ halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) ν :=
+  GradedAlgebra.map_mem_of_mem_wordSpan p (AddMonoidHom.id _)
+    (fun i => by simpa using halfGenerator_mem_halfGradedPiece _ (cartanBraiding_symm D q) i) hx
 
 private theorem halfSerreCoalgebra_comul_mem (hq : q ≠ 0) {ν : I →₀ ℕ} {x : H}
     (hx : x ∈ G ν) :
@@ -101,13 +117,9 @@ private theorem halfSerreToHalf_injective_of_generic (hq : IsGenericQuantumParam
   obtain ⟨ν, x, hx, hn, hker, hdeg, _, _, hcartan, hmin⟩ :=
     exists_halfSerreToHalf_eq_zero_of_not_injective hfac hq hf
   have hν : ν ≠ 0 := fun h => by simp [h] at hdeg
-  have hεx := halfSerreAugmentation_eq_zero_of_mem D q hν hx
   have hp := halfSerreCoalgebra_isSkewPrimitiveElem_of_least_kernel D q hfac hq hx
     (by omega) hker hmin
-  let := halfSerreCoalgebra D q hq.ne_zero hfac
-  have hc := halfSerreAntipode_rTensor_comul D q hq.ne_zero hfac x
-  have hc' : x + S x = 0 := by simpa [hp.comul_eq_tmul_add_tmul, hεx] using hc
-  have hs : S x = -x := eq_neg_iff_add_eq_zero.mpr (by simpa only [add_comm] using hc')
+  have hs := halfSerreAntipode_eq_neg_of_isSkewPrimitiveElem D q hq.ne_zero hfac hp
   apply hn (eq_zero_of_halfSerreAntipode_halfSerreAntipode_eq_self D q hq hx hν hcartan ?_)
   rw [hs, map_neg, hs, neg_neg]
 
@@ -125,14 +137,7 @@ theorem halfSerreToHalf_injective (hgen : ∀ i, IsGenericQuantumParameter (q ^ 
       (fun j => isEmptyElim j)
     rwa [halfSerreIdeal_eq_bot, ← h, mem_halfIdeal]
   · obtain ⟨i⟩ := hI
-    have hq : IsGenericQuantumParameter q := by
-      refine isGenericQuantumParameter_iff.mpr ⟨?_, fun n hn hpow => ?_⟩
-      · intro he
-        have hne := (hgen i).ne_zero
-        rw [he, zero_pow (D.symmetrizer_pos i).ne'] at hne
-        exact hne rfl
-      · apply (hgen i).pow_ne_one hn
-        rw [← pow_mul, Nat.mul_comm, pow_mul, hpow, one_pow]
+    have hq : IsGenericQuantumParameter q := (hgen i).of_pow
     exact halfSerreToHalf_injective_of_generic D q hfac hq
 
 /-- At generic simple-root parameters, the radical ideal of Lusztig's form is generated
@@ -178,5 +183,60 @@ theorem halfSerreEquivHalf_symm_halfGenerator
         (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i) =
       halfSerreGenerator D q i :=
   (halfSerreEquivHalf D q hgen).symm_apply_eq.mpr (by simp)
+
+/-- At generic simple-root parameters, right multiplication by a simple generator is injective on
+Lusztig's half. -/
+theorem isRightRegular_halfGenerator (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    (i : I) : IsRightRegular (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i) := by
+  intro x y hxy
+  apply (halfSerreEquivHalf D q hgen).symm.injective
+  refine isRightRegular_halfSerreGenerator
+    (fun i j _ => quantumFactorial_ne_zero (hgen i) (D.serreLength i j)) i
+    (geom_sum_cartanBraiding_self_ne_zero (hgen i)) ?_
+  simpa only [map_mul, halfSerreEquivHalf_symm_halfGenerator] using
+    congrArg (halfSerreEquivHalf D q hgen).symm hxy
+
+section Coproduct
+
+variable (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i))
+variable (χ : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) K))
+variable (hχ : ∀ i j, χ (Finsupp.single i 1) (Finsupp.single j 1) = cartanBraiding D q i j)
+
+/-- The comparison isomorphism preserves the multidegree. -/
+private def halfSerreEquivHalfGraded :
+    G →ₐᵍ[K] halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) where
+  toAlgHom := (halfSerreEquivHalf D q hgen).toAlgHom
+  map_mem hx := halfSerreToHalf_mem_halfGradedPiece D q
+    (fun i j _ => quantumFactorial_ne_zero (hgen i) (D.serreLength i j)) hx
+
+private theorem halfSerreEquivHalfGraded_apply (x : H) :
+    halfSerreEquivHalfGraded D q hgen x = halfSerreEquivHalf D q hgen x :=
+  rfl
+
+/-- The isomorphism from the Serre presentation to Lusztig's half intertwines the two braided
+coproducts on the underlying tensor squares. -/
+theorem halfComul_halfSerreEquivHalf (x : H) :
+    (halfComul (cartanBraiding D q) (cartanBraiding_symm D q) χ hχ
+        (halfSerreEquivHalf D q hgen x)).toTensorProduct =
+      TensorProduct.map (halfSerreEquivHalf D q hgen).toLinearMap
+        (halfSerreEquivHalf D q hgen).toLinearMap
+        (halfSerreComul D q χ hχ (fun i j _ => quantumFactorial_ne_zero (hgen i) _)
+          x).toTensorProduct := by
+  let e := halfSerreEquivHalfGraded D q hgen
+  have h : (halfComul (cartanBraiding D q) (cartanBraiding_symm D q) χ hχ).toAlgHom.comp
+      (halfSerreEquivHalf D q hgen).toAlgHom = (mapGraded χ e e).toAlgHom.comp
+        (halfSerreComul D q χ hχ
+          (fun i j _ => quantumFactorial_ne_zero (hgen i) (D.serreLength i j))).toAlgHom := by
+    apply AlgHom.ext_of_adjoin_eq_top (adjoin_range_halfSerreGenerator D q)
+    rintro _ ⟨i, rfl⟩
+    simp [e, halfSerreEquivHalfGraded_apply]
+  have he : (GradedAlgHom.toAlgHom e).toLinearMap = (halfSerreEquivHalf D q hgen).toLinearMap :=
+    LinearMap.ext fun y => by simp [e, halfSerreEquivHalfGraded_apply]
+  have hx := congrArg BraidedTensorProduct.toTensorProduct (DFunLike.congr_fun h x)
+  simp only [AlgHom.comp_apply, GradedAlgHom.coe_toAlgHom, AlgEquiv.coe_toAlgHom,
+    toTensorProduct_mapGraded, he] at hx
+  exact hx
+
+end Coproduct
 
 end TauCeti

@@ -8,9 +8,12 @@ module
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Algebra.Polynomial.Taylor
+public import Mathlib.Topology.Instances.ENat
 public import TauCeti.RingTheory.Henselian.Basic
+public import TauCeti.RingTheory.Polynomial.NewtonStep
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Polynomial.FieldDivision
+import TauCeti.RingTheory.Henselian.Newton
 
 /-!
 # Hensel's lemma with an estimate over a discrete valuation ring
@@ -31,7 +34,7 @@ derivative, then every `g` whose coefficients differ from those of `f` by elemen
 than `2 v(β)` has as many roots as `f`: each root of `f` lifts to a root of `g` close to it, and
 conversely.
 
-Three parts of the argument need no Henselian hypothesis and are stated separately. Two distinct
+The following estimates hold over any discrete valuation ring. Two distinct
 roots `z ≠ z'` of `F` satisfy `v(z' − z) ≤ v(F'(z))`, by the Taylor expansion of `F` at `z`;
 the order of `F'` is constant on the ball `v(y' − y) > v(F'(y))`; and a root at distance of
 order at least `r ≥ d` from `x`, with `v(F'(x)) ≥ d`, forces `v(F(x)) ≥ r + d`.
@@ -48,6 +51,17 @@ order at least `r ≥ d` from `x`, with `v(F'(x)) ≥ d`, forces `v(F(x)) ≥ r 
   `v(F(y₀)) = v(F'(y₀)) + v(z − y₀)`.
 * `Polynomial.existsUnique_isRoot_addVal_lt`: that root is the unique root of `F` in the ball
   `v(z − y₀) > v(F'(y₀))`.
+* `Polynomial.addVal_derivative_eval_iterate_newtonStep` and
+  `Polynomial.derivative_eval_iterate_newtonStep_dvd_eval` show that if `2 d < v(F(y₀))`
+  with `d = v(F'(y₀))`, the derivative has order `d` and divides the value at every iterate
+  of the imported `Polynomial.newtonStep`.
+* `Polynomial.le_addVal_sub_iterate_newtonStep` bounds the error order below by `d + 2 ^ n * e`
+  after `n` steps for any root `z` with `v(z − y₀) > d` and `d + e ≤ v(z − y₀)` over any
+  discrete valuation ring.
+* `Polynomial.tendsto_addVal_sub_iterate_newtonStep` gives convergence to any such root
+  over an arbitrary discrete valuation ring.
+* `Polynomial.exists_isRoot_tendsto_addVal_sub_iterate_newtonStep` gives convergence to the
+  estimated root under Hensel's strict inequality and Henselianity, without completeness.
 * `Polynomial.existsUnique_isRoot_le_addVal_iff`: a closed ball of order `r > v(F'(y₀))`
   contains exactly one root if and only if `r + v(F'(y₀)) ≤ v(F(y₀))`.
 * `Polynomial.addVal_derivative_eval_le_of_lt`: if `U F + V F' = β`, the order of `F'` is at most
@@ -61,13 +75,9 @@ order at least `r ≥ d` from `x`, with `v(F'(x)) ≥ d`, forces `v(F(x)) ≥ r 
 
 ## Implementation notes
 
-Write `d = F'(y₀)`. The polynomial `F(y₀ + d X)` has all its coefficients divisible by `d²`: its
-constant coefficient `F(y₀)` by the hypothesis, its linear coefficient `d · d`, and its higher
-coefficients through the factor `dᵏ`. The quotient `G` satisfies `G(0) = F(y₀) / d² ∈ 𝔪` and
-`G'(0) = 1`, so Hensel's lemma without monicity
-(`HenselianRing.exists_isRoot`) gives a root `t ∈ 𝔪` of `G`.
-Writing `0 = G(t) = G(0) + t + k t²` shows `v(t) = v(G(0))`, which is the estimate for
-`z = y₀ + d t`.
+Write `d = F'(y₀)`. The hypothesis makes `F(y₀) = d² c` with `c ∈ 𝔪`, so Newton's lemma
+(`TauCeti.HenselianRing.exists_isRoot_add_mul_of_eval_eq_mul`) gives a root `z = y₀ + d c s` of
+`F` with `s` a unit. Then `v(z - y₀) = v(d) + v(c)`, which is the estimate.
 
 ## References
 
@@ -135,57 +145,23 @@ theorem exists_isRoot_addVal_eval_eq [HenselianLocalRing A] (F : A[X]) (y₀ : A
       addVal A (F.eval y₀)) :
     ∃ z : A, F.IsRoot z ∧
       addVal A (F.eval y₀) = addVal A (F.derivative.eval y₀) + addVal A (z - y₀) := by
-  set d := F.derivative.eval y₀ with hd_def
-  have hd : d ≠ 0 := by
-    rintro hd0
-    rw [hd0, addVal_zero, top_add] at hlt
-    exact not_top_lt hlt
-  -- The polynomial `F (y₀ + d X)` is `d²` times a polynomial `G`.
-  have hdvd : C (d * d) ∣ (taylor y₀ F).comp (C d * X) := by
-    refine (C_dvd_iff_dvd_coeff _ _).mpr fun k ↦ ?_
-    rw [comp_C_mul_X_coeff]
-    rcases k with _ | _ | k
-    · rw [taylor_coeff_zero, pow_zero, mul_one, ← addVal_le_iff_dvd, addVal_mul]
-      exact hlt.le
-    · rw [taylor_coeff_one, pow_one]
-    · exact (Dvd.intro (d ^ k) (by ring)).mul_left _
-  obtain ⟨G, hG⟩ := hdvd
-  have hGeval : ∀ t, d * d * G.eval t = F.eval (d * t + y₀) := fun t ↦ by
-    rw [← eval_C (a := d * d) (x := t), ← eval_mul, ← hG, eval_comp, taylor_eval]
-    simp
-  have hG0 : d * d * G.eval 0 = F.eval y₀ := by simpa using hGeval 0
-  have hG'0 : G.derivative.eval 0 = 1 := by
-    have h := congrArg (fun p ↦ p.derivative.coeff 0) hG
-    simp only [coeff_derivative, comp_C_mul_X_coeff, derivative_C_mul, coeff_C_mul] at h
-    rw [← coeff_zero_eq_eval_zero, coeff_derivative]
-    refine (mul_left_cancel₀ (mul_ne_zero hd hd) ?_).symm
-    simpa using h
-  have hval : addVal A (F.eval y₀) = addVal A d + addVal A d + addVal A (G.eval 0) := by
-    rw [← hG0, addVal_mul, addVal_mul]
-  -- Hensel's lemma at the approximate root `0` of `G`, whose derivative there is `1`.
-  have hG0m : G.eval 0 ∈ IsLocalRing.maximalIdeal A := by
+  set d := F.derivative.eval y₀
+  -- Newton's lemma applies with `F(y₀) = d² c`, where `c` lies in the maximal ideal.
+  obtain ⟨c, hc⟩ : d * d ∣ F.eval y₀ := by
+    rw [← addVal_le_iff_dvd, addVal_mul]
+    exact hlt.le
+  have hval : addVal A (F.eval y₀) = addVal A d + addVal A d + addVal A c := by
+    rw [hc, addVal_mul, addVal_mul]
+  have hcm : c ∈ IsLocalRing.maximalIdeal A := by
     rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, ← addVal_eq_zero_iff]
     intro h0
     rw [hval, h0, add_zero] at hlt
     exact hlt.false
-  obtain ⟨t, ht, htm⟩ := HenselianRing.exists_isRoot (f := G) hG0m
-    (by simp [hG'0])
-  rw [sub_zero] at htm
-  refine ⟨d * t + y₀, ?_, ?_⟩
-  · rw [IsRoot, ← hGeval, ht.eq_zero, mul_zero]
-  -- From `0 = G(t) = G(0) + t + k t²` with `t ∈ 𝔪`, the orders of `t` and `G(0)` agree.
-  obtain ⟨k, hk⟩ := exists_mul_sq_add_linear_part_eq_eval_add G 0 t
-  rw [zero_add, ht.eq_zero, hG'0, one_mul] at hk
-  have htpos : 0 < addVal A t := by
-    rw [pos_iff_ne_zero, Ne, addVal_eq_zero_iff]
-    exact htm
-  have hunit : addVal A (1 + k * t) = 0 := by
-    refine ((addVal A).map_add_eq_of_lt_left ?_).trans addVal_one
-    rw [addVal_one, addVal_mul]
-    exact htpos.trans_le le_add_self
-  have hGt : G.eval 0 = -(t * (1 + k * t)) := by linear_combination hk
-  rw [hval, hGt, (addVal A).map_neg, addVal_mul, hunit, add_zero, add_sub_cancel_right,
-    addVal_mul, add_assoc]
+  obtain ⟨s, hs, hroot⟩ := TauCeti.HenselianRing.exists_isRoot_add_mul_of_eval_eq_mul hcm
+    (f := F) (a := y₀) (by rw [hc, sq])
+  refine ⟨_, hroot, ?_⟩
+  rw [add_sub_cancel_left, hval, addVal_mul, addVal_mul, addVal_eq_zero_iff.mpr hs, add_zero,
+    add_assoc]
 
 /-- **Hensel's lemma with uniqueness** over a Henselian discrete valuation ring. If the order of
 `F` at `y₀` exceeds twice the order of its derivative there, then `F` has exactly one root `z`
@@ -221,6 +197,112 @@ theorem le_addVal_eval_of_isRoot {F : A[X]} {x z : A} {d r : ℕ∞}
       _ ≤ addVal A k + (addVal A (z - x) + addVal A (z - x)) := le_add_self
   · rw [addVal_mul, add_comm r]
     exact add_le_add hd hball
+
+section
+variable (F : A[X]) {a : A}
+    (h : addVal A (F.derivative.eval a) + addVal A (F.derivative.eval a) < addVal A (F.eval a))
+include h
+
+private theorem newtonStep_invariant (n : ℕ) :
+    addVal A (F.derivative.eval (F.newtonStep^[n] a)) = addVal A (F.derivative.eval a) ∧
+    addVal A (F.derivative.eval a) + addVal A (F.derivative.eval a) <
+      addVal A (F.eval (F.newtonStep^[n] a)) := by
+  induction n with
+  | zero => simpa using h
+  | succ n ih =>
+    rw [Function.iterate_succ_apply']
+    set x := F.newtonStep^[n] a
+    by_cases hroot : F.eval x = 0
+    · simpa only [F.newtonStep_apply_of_eval_eq_zero hroot] using ih
+    obtain ⟨hd, hx⟩ := ih
+    have hdvd := addVal_le_iff_dvd.mp (hd.le.trans (le_self_add.trans hx.le))
+    rw [F.eval_eq_derivative_eval_mul_sub_newtonStep hdvd, addVal_mul, hd,
+      (addVal A).map_sub_swap x] at hx
+    have hstep := lt_of_add_lt_add_left hx
+    refine ⟨(F.addVal_derivative_eval_eq_of_lt (hd.trans_lt hstep)).trans hd, ?_⟩
+    have hsq := F.sub_sq_dvd_eval_sub_mul_sub_newtonStep hdvd (F.newtonStep x)
+    simp only [sub_self, mul_zero, sub_zero, ← addVal_le_iff_dvd, addVal_pow, two_nsmul] at hsq
+    exact (ENat.add_lt_add hstep hstep).trans_le hsq
+
+/-- Under Hensel's strict inequality the derivative keeps its initial order at every iterate. -/
+theorem addVal_derivative_eval_iterate_newtonStep (n : ℕ) :
+    addVal A (F.derivative.eval (F.newtonStep^[n] a)) = addVal A (F.derivative.eval a) :=
+  (F.newtonStep_invariant h n).1
+
+/-- Hensel's strict inequality holds at every Newton iterate if it holds at the start. -/
+theorem addVal_derivative_eval_add_lt_addVal_eval_iterate_newtonStep (n : ℕ) :
+    addVal A (F.derivative.eval (F.newtonStep^[n] a)) +
+      addVal A (F.derivative.eval (F.newtonStep^[n] a)) <
+      addVal A (F.eval (F.newtonStep^[n] a)) := by
+  simpa only [F.addVal_derivative_eval_iterate_newtonStep h] using (F.newtonStep_invariant h n).2
+
+/-- Under Hensel's strict inequality no Newton iterate is a zero of the derivative. -/
+theorem derivative_eval_iterate_newtonStep_ne_zero (n : ℕ) :
+    F.derivative.eval (F.newtonStep^[n] a) ≠ 0 := by
+  rw [ne_eq, ← addVal_eq_top_iff, F.addVal_derivative_eval_iterate_newtonStep h]
+  exact ne_top_of_lt (le_self_add.trans_lt h)
+
+/-- Under Hensel's strict inequality the derivative divides the value at every iterate. -/
+theorem derivative_eval_iterate_newtonStep_dvd_eval (n : ℕ) :
+    F.derivative.eval (F.newtonStep^[n] a) ∣ F.eval (F.newtonStep^[n] a) :=
+  addVal_le_iff_dvd.mp (le_self_add.trans
+    (F.addVal_derivative_eval_add_lt_addVal_eval_iterate_newtonStep h n).le)
+
+/-- Under Hensel's strict inequality the correction at each step solves the linearized equation. -/
+theorem eval_iterate_newtonStep_eq_derivative_eval_mul_sub (n : ℕ) :
+    F.eval (F.newtonStep^[n] a) =
+      F.derivative.eval (F.newtonStep^[n] a) * (F.newtonStep^[n] a - F.newtonStep^[n + 1] a) := by
+  rw [Function.iterate_succ_apply']
+  exact F.eval_eq_derivative_eval_mul_sub_newtonStep
+    (F.derivative_eval_iterate_newtonStep_dvd_eval h n)
+
+end
+
+/-- For a root in the Hensel ball, an initial error of order at least `d + e`, where
+`d = v(F'(a))`, gives an error of order at least `d + 2 ^ n * e` after `n` Newton steps. -/
+theorem le_addVal_sub_iterate_newtonStep (F : A[X]) {a z : A} (hz : F.IsRoot z)
+    (ha : addVal A (F.derivative.eval a) < addVal A (z - a)) {e : ℕ∞}
+    (he : addVal A (F.derivative.eval a) + e ≤ addVal A (z - a)) (n : ℕ) :
+    addVal A (F.derivative.eval a) + 2 ^ n * e ≤ addVal A (z - F.newtonStep^[n] a) := by
+  set d := addVal A (F.derivative.eval a)
+  have hd := ne_top_of_lt ha
+  have h : d + d < addVal A (F.eval a) :=
+    ((ENat.add_lt_add_iff_right hd).2 ha).trans_le (le_addVal_eval_of_isRoot le_rfl ha.le hz le_rfl)
+  induction n with
+  | zero => simpa using he
+  | succ n ih =>
+    rw [Function.iterate_succ_apply']
+    have hsq := F.sub_sq_dvd_eval_sub_mul_sub_newtonStep
+      (F.derivative_eval_iterate_newtonStep_dvd_eval h n) z
+    rw [hz.eq_zero, zero_sub, dvd_neg, ← addVal_le_iff_dvd] at hsq
+    rw [addVal_pow, two_nsmul, addVal_mul, F.addVal_derivative_eval_iterate_newtonStep h] at hsq
+    apply (ENat.add_le_add_iff_left hd).1
+    exact le_trans (le_of_eq (by ring)) ((add_le_add ih ih).trans hsq)
+
+open Filter Topology in
+/-- Over any discrete valuation ring, the Newton iterates from `a` converge in the maximal-ideal
+topology to a given root `z` if `v(z - a) > v(F'(a))`. -/
+theorem tendsto_addVal_sub_iterate_newtonStep (F : A[X]) {a z : A} (hz : F.IsRoot z)
+    (ha : addVal A (F.derivative.eval a) < addVal A (z - a)) :
+    Tendsto (fun n ↦ addVal A (z - F.newtonStep^[n] a)) atTop (𝓝 ⊤) := by
+  refine tendsto_nhds_top_mono' ENat.tendsto_natCast_nhds_top fun n ↦ ?_
+  have hbound := F.le_addVal_sub_iterate_newtonStep hz ha (Order.add_one_le_of_lt ha) n
+  rw [mul_one] at hbound
+  exact le_trans (by exact_mod_cast (Nat.lt_two_pow_self (n := n)).le)
+    (le_add_self.trans hbound)
+
+open Filter Topology in
+/-- Under Hensel's strict inequality the Newton iterates converge in the maximal-ideal topology
+to the root of `exists_isRoot_addVal_eval_eq`. -/
+theorem exists_isRoot_tendsto_addVal_sub_iterate_newtonStep [HenselianLocalRing A]
+    (F : A[X]) (a : A)
+    (h : addVal A (F.derivative.eval a) + addVal A (F.derivative.eval a) < addVal A (F.eval a)) :
+    ∃ z : A, F.IsRoot z ∧
+      addVal A (F.eval a) = addVal A (F.derivative.eval a) + addVal A (z - a) ∧
+      Tendsto (fun n ↦ addVal A (z - F.newtonStep^[n] a)) atTop (𝓝 ⊤) := by
+  obtain ⟨z, hz, he⟩ := F.exists_isRoot_addVal_eval_eq a h
+  rw [he] at h
+  exact ⟨z, hz, he, F.tendsto_addVal_sub_iterate_newtonStep hz (lt_of_add_lt_add_left h)⟩
 
 /-- A closed ball strictly smaller than the derivative scale contains exactly one root
 precisely when evaluation at its center has the corresponding extra order. Radius orders

@@ -723,7 +723,8 @@ the reduction of `F` modulo `p` is a unit of `AdjoinRoot p`. -/
 theorem IsEntire.isCoprime_polynomialHom_iff_isUnit_mkAdjoinRoot (hp : p.Monic)
     {F : IsEntire.subring R} :
     IsCoprime (IsEntire.polynomialHom p) F ↔ IsUnit (IsEntire.mkAdjoinRoot hp F) := by
-  rw [← Ideal.Quotient.isUnit_mk_span_singleton_iff, ← IsEntire.ker_mkAdjoinRoot hp,
+  rw [← Ideal.Quotient.isUnit_mk_span_singleton_iff, Ideal.submodule_span_eq,
+    ← IsEntire.ker_mkAdjoinRoot hp,
     ← RingHom.quotientKerEquivOfSurjective_apply_mk (IsEntire.mkAdjoinRoot_surjective hp),
     MulEquiv.isUnit_map]
 

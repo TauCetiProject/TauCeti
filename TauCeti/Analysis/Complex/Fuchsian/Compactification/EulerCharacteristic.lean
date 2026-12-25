@@ -55,6 +55,8 @@ cocompact groups, independent of the branched-cover Morse proof in
   the topological genus `g` of `X(Γ)`.
 * `Subgroup.covolume_eq_two_pi_mul_two_mul_genus_sub_two_add`: the signature area formula
   `covolume Γ = 2π (2g - 2 + ∑ₑ (1 - 1 / mₑ))`.
+* `Subgroup.covolume_eq_four_pi_mul_genus_sub_one`: a freely acting cocompact Fuchsian group
+  has covolume `4π (g - 1)`.
 * `Subgroup.eulerChar_compactifiedQuotient_lt_finsum_mem_ellipticOrbits`: the hyperbolicity
   inequality `χ(X(Γ)) < ∑ₑ (1 - 1 / mₑ)`.
 * `Subgroup.eulerChar_sub_finsum_mem_ellipticOrbits_eq_index_mul`: multiplicativity of the
@@ -158,6 +160,21 @@ theorem covolume_eq_two_pi_mul_two_mul_genus_sub_two_add :
     eulerChar_compactifiedQuotient_eq_two_sub_two_mul_genus]
   congr 1
   push_cast
+  ring
+
+variable (Γ) in
+/-- A discrete cocompact subgroup acting freely on `ℍ` has covolume `4π (g - 1)`, where `g`
+is the topological genus of its compactified quotient. -/
+theorem covolume_eq_four_pi_mul_genus_sub_one [IsCancelSMul Γ ℍ] :
+    covolume Γ ℍ = ENNReal.ofReal
+      (4 * π * ((RiemannSurface.genus Γ.CompactifiedQuotient : ℝ) - 1)) := by
+  have hE : Γ.ellipticOrbits = ∅ := by
+    ext q
+    induction q using Quotient.inductionOn with
+    | h z => simp [mem_freeLocus, IsCancelSMul.stabilizer_eq_bot]
+  rw [covolume_eq_two_pi_mul_two_mul_genus_sub_two_add, hE]
+  simp only [finsum_mem_empty, add_zero]
+  congr 1
   ring
 
 /-- **Multiplicativity of the orbifold Euler characteristic for cocompact groups.** Let `Γ` be a

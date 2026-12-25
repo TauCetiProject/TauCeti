@@ -18,8 +18,9 @@ let `Δ_t` be the self-adjoint Witten Laplacian on the space `L²Ωᵏ(M)` of sq
 `k`-forms (`TauCeti.L2Form.wittenLaplacian`). This file proves that `Δ_t` gains two Sobolev orders,
 locally and in the sense of distributions, that its eigenforms are smooth, and that on a closed
 manifold it has compact resolvent. Compact resolvent and smoothness of eigenforms are the inputs
-for a Hilbert basis of `L²Ωᵏ(M)` consisting of smooth eigenforms of `Δ_t`, the setting of Witten's
-count of the low-lying eigenvalues of `Δ_t` as `t → ∞`; that Hilbert basis is not derived here.
+for a Hilbert basis of `L²Ωᵏ(M)` consisting of smooth eigenforms of `Δ_t`
+(`TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Witten.Eigenbasis`), the setting of Witten's
+count of the low-lying eigenvalues of `Δ_t` as `t → ∞`.
 
 An `L²` form `u` acts on test forms through the metric, `β ↦ ⟪u, β⟫`
 (`TauCeti.L2Form.testPairing`). For `u` in the domain of `Δ_t`, the transpose of the Witten
@@ -38,11 +39,15 @@ therefore applies to `Δ_t`, in every degree and for every `t`:
 * `u` is `H^(s + 2)` wherever `Δ_t u` is `H^s`
   (`TauCeti.L2Form.isLocallySobolevAt_testPairing_of_wittenLaplacian`), so the domain of `Δ_t` lies
   in `H²_loc` (`TauCeti.L2Form.isLocallySobolevAt_two_testPairing_wittenLaplacian`); the general
-  lemmas also give the exact shift of `H^s` singular supports and hypoellipticity;
+  lemmas also give the exact shift of `H^s` singular supports and hypoellipticity, so `u` is smooth
+  exactly when `Δ_t u` is (`TauCeti.L2Form.exists_smoothForm_ae_eq_iff_wittenLaplacian`, and
+  `TauCeti.L2Form.mem_range_toL2Form_iff_wittenLaplacian` on a compact manifold);
 * an eigenform, `Δ_t u = μ u`, is `H^s` near every point for every `s`, by bootstrapping two orders
   at a time, so it agrees almost everywhere with a smooth form
   (`TauCeti.L2Form.exists_smoothForm_ae_eq_of_wittenLaplacian_eq_smul`); on a compact manifold it is
-  the class of a smooth form (`TauCeti.L2Form.mem_range_toL2Form_of_wittenLaplacian_eq_smul`).
+  the class of a smooth form (`TauCeti.L2Form.mem_range_toL2Form_of_wittenLaplacian_eq_smul`), which
+  is an eigenform of the Witten Laplacian of smooth forms
+  (`TauCeti.L2Form.exists_toL2Form_eq_of_wittenLaplacian_eq_smul`).
 
 On a compact manifold the domain of `Δ_t`, lying in `H²_loc`, lies in `H²`, and `-1` is in the
 resolvent set of the nonnegative self-adjoint `Δ_t`, so `Δ_t` has compact resolvent
@@ -59,8 +64,12 @@ Witten-harmonic `k`-forms, is finite-dimensional
   `L²` forms gains two Sobolev orders.
 * `TauCeti.L2Form.isLocallySobolevAt_two_testPairing_wittenLaplacian`: the domain of `Δ_t` lies in
   `H²_loc`.
+* `TauCeti.L2Form.exists_smoothForm_ae_eq_iff_wittenLaplacian`,
+  `TauCeti.L2Form.mem_range_toL2Form_iff_wittenLaplacian`: `u` in the domain of `Δ_t` is smooth
+  exactly when `Δ_t u` is.
 * `TauCeti.L2Form.exists_smoothForm_ae_eq_of_wittenLaplacian_eq_smul`,
-  `TauCeti.L2Form.mem_range_toL2Form_of_wittenLaplacian_eq_smul`: its eigenforms are smooth.
+  `TauCeti.L2Form.mem_range_toL2Form_of_wittenLaplacian_eq_smul`,
+  `TauCeti.L2Form.exists_toL2Form_eq_of_wittenLaplacian_eq_smul`: its eigenforms are smooth.
 * `TauCeti.L2Form.hasCompactResolvent_wittenLaplacian`: on a closed manifold it has compact
   resolvent.
 * `TauCeti.L2Form.finiteDimensional_ker_wittenLaplacian`: on a closed manifold its kernel is
@@ -147,6 +156,34 @@ theorem isLocallySobolevAt_two_testPairing_wittenLaplacian (hkl : k + l = m)
     (isSectionLaplaceType_wittenLaplacianSection o f t hkl).isSectionElliptic
     (localOperatorDualCLM_wittenLaplacianSection_testPairing o f t hkl) u x
 
+/-- **An element of the domain of the Witten Laplacian is smooth exactly when its Witten Laplacian
+is.** For `u` in the domain of the Witten Laplacian on `L²` forms, `u` agrees almost everywhere with
+a smooth form exactly when `Δ_t u` does. -/
+theorem exists_smoothForm_ae_eq_iff_wittenLaplacian (hkl : k + l = m)
+    (u : (wittenLaplacian o f t hkl).domain) :
+    (∃ α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k,
+        ∀ᵐ x ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M,
+          (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k) x =
+            WithFiberMetric.toWithFiberMetric _ x (α.val x)) ↔
+      ∃ α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k,
+        ∀ᵐ x ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M,
+          wittenLaplacian o f t hkl u x = WithFiberMetric.toWithFiberMetric _ x (α.val x) :=
+  exists_smoothForm_ae_eq_iff_of_isSectionElliptic
+    (isSectionLaplaceType_wittenLaplacianSection o f t hkl).isSectionElliptic
+    (localOperatorDualCLM_wittenLaplacianSection_testPairing o f t hkl) u
+
+/-- **On a closed manifold, an element of the domain of the Witten Laplacian is a smooth form
+exactly when its Witten Laplacian is.** On a compact manifold, for `u` in the domain of the Witten
+Laplacian on `L²` forms, `u` is the class of a smooth form exactly when `Δ_t u` is. -/
+theorem mem_range_toL2Form_iff_wittenLaplacian [CompactSpace M] (hkl : k + l = m)
+    (u : (wittenLaplacian o f t hkl).domain) :
+    (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k) ∈
+        LinearMap.range (compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k) ↔
+      wittenLaplacian o f t hkl u ∈
+        LinearMap.range (compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k) := by
+  rw [← exists_smoothForm_ae_eq_iff_mem_range_toL2Form,
+    ← exists_smoothForm_ae_eq_iff_mem_range_toL2Form, exists_smoothForm_ae_eq_iff_wittenLaplacian]
+
 /-! ### Eigenforms -/
 
 /-- **Eigenforms of the Witten Laplacian are smooth.** If `u` lies in the domain of the Witten
@@ -172,6 +209,27 @@ theorem mem_range_toL2Form_of_wittenLaplacian_eq_smul [CompactSpace M] (hkl : k 
       LinearMap.range (compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k) :=
   (exists_smoothForm_ae_eq_iff_mem_range_toL2Form _).1
     (exists_smoothForm_ae_eq_of_wittenLaplacian_eq_smul o f t hkl hu)
+
+/-- **On a closed manifold, eigenforms of the Witten Laplacian are smooth eigenforms.** On a compact
+manifold, if `u` lies in the domain of the Witten Laplacian on `L²` forms and `Δ_t u = μ u`, then
+`u` is the class of a smooth form `α` with `Δ_t α = μ α`. This is the Witten analogue of
+`TauCeti.L2Form.exists_toL2Form_eq_of_hodgeLaplacian_eq_smul`, with the same proof. -/
+theorem exists_toL2Form_eq_of_wittenLaplacian_eq_smul [CompactSpace M] (hkl : k + l = m)
+    {u : (wittenLaplacian o f t hkl).domain} {μ : ℝ}
+    (hu : wittenLaplacian o f t hkl u = μ • (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) :
+    ∃ α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k,
+      compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k
+          (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k α) = u ∧
+        TauCeti.wittenLaplacian o f t hkl α = μ • α := by
+  obtain ⟨β, hβ⟩ := mem_range_toL2Form_of_wittenLaplacian_eq_smul o f t hkl hu
+  refine ⟨β, by simpa using hβ, ?_⟩
+  -- `[Δ_t β] = Δ_t [β] = Δ_t u = μ • u = [μ • β]`, and taking classes is injective.
+  have hβu : (⟨_, hβ ▸ u.property⟩ : (wittenLaplacian o f t hkl).domain) = u := Subtype.ext hβ
+  have h : compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k
+      (compactlySupportedForms.wittenLaplacian o f t hkl β) =
+        compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k (μ • β) := by
+    rw [← wittenLaplacian_toL2Form o f t hkl β (hβ ▸ u.property), map_smul, hβu, hu, hβ]
+  simpa using congrArg Subtype.val (compactlySupportedForms.toL2Form_injective h)
 
 /-! ### Compact resolvent -/
 

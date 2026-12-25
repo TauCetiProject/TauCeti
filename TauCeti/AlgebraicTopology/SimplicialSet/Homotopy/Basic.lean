@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homotopy
 public import Mathlib.AlgebraicTopology.SimplicialSet.SSetPair
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.OfEdge
 
 /-!
 # Homotopies of simplicial sets and of pairs of simplicial sets
@@ -589,6 +590,14 @@ end SSet.Homotopy
 
 namespace SSet
 
+/-- An edge determines a homotopy between the corresponding maps out of a point. -/
+@[simps! h]
+noncomputable def Homotopy.ofEdge {X : SSet.{w}} {f g : Δ[0] ⟶ X}
+    (e : Edge (yonedaEquiv f) (yonedaEquiv g)) : Homotopy f g :=
+  .mk' (snd _ _ ≫ yonedaEquiv.symm e.edge)
+    (by rw [e.ι₀_snd_yonedaEquiv_symm_edge]; exact yonedaEquiv.injective (yonedaEquiv_const _))
+    (by rw [e.ι₁_snd_yonedaEquiv_symm_edge]; exact yonedaEquiv.injective (yonedaEquiv_const _))
+
 section MappingSpace
 
 open MonoidalClosed
@@ -637,6 +646,20 @@ lemma ihomEdgeEquiv_apply_h
 lemma ihomEdgeEquiv_symm_apply_edge (H : Homotopy f g) :
     ((ihomEdgeEquiv f g).symm H).edge = yonedaEquiv (curry H.h) :=
   (rfl)
+
+/-- The degenerate edge of `Fun(X, Z)` at the vertex given by `f` is the constant homotopy
+at `f`. -/
+lemma σ_zero_ihomObj₀Equiv_symm :
+    ((ihom X).obj Z).σ 0 ((ihomObj₀Equiv X Z).symm f) =
+      yonedaEquiv (curry (fst X Δ[1] ≫ f)) := by
+  rw [σ_zero_eq_yonedaEquiv_const, const_ihomObj₀Equiv_symm]
+
+variable {f g} in
+/-- The image under `Fun(X, Z) ⟶ Fun(X, Z')` of the edge given by a homotopy is the edge given by
+the image of the homotopy. -/
+lemma ihom_map_app_ihomEdgeEquiv_symm_edge {Z' : SSet.{w}} (p : Z ⟶ Z') (H : Homotopy f g) :
+    ((ihom X).map p).app _ ((ihomEdgeEquiv f g).symm H).edge = yonedaEquiv (curry (H.h ≫ p)) := by
+  rw [ihomEdgeEquiv_symm_apply_edge, ← yonedaEquiv_comp, ← curry_natural_right]
 
 end MappingSpace
 

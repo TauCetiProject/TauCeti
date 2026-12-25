@@ -12,6 +12,7 @@ public import TauCeti.Probability.Distributions.Bernoulli.Basic
 public import TauCeti.Probability.Moments.Basic
 public import TauCeti.Probability.Quantile
 import Mathlib.Probability.Independence.Integration
+import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.Probability.Distributions.Bernoulli.Cdf
 import TauCeti.Probability.Moments.IntegrableExpMul
 
@@ -305,11 +306,35 @@ theorem ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure {Ω : Type*} [Measur
   rw [← h] at hae
   exact (ae_map_iff hε hset).1 hae
 
+/-- A finite sum of Rademacher variables has integer values almost surely, so its law
+is not absolutely continuous with respect to Lebesgue measure. No independence is needed. -/
+theorem not_absolutelyContinuous_map_sum_of_hasLaw_rademacherMeasure
+    {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω} [NeZero P] {X : ι → Ω → ℝ}
+    {s : Finset ι} (hX : ∀ i ∈ s, HasLaw (X i) rademacherMeasure P) :
+    ¬ P.map (fun ω ↦ ∑ i ∈ s, X i ω) ≪ volume :=
+  not_absolutelyContinuous_map_comp_sum_of_ae_int (fun i hi ↦ (hX i hi).aemeasurable)
+    (fun i hi ↦ (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (hX i hi).map_eq).mono
+      fun ω h ↦ h.elim (fun h ↦ ⟨1, by simp [h]⟩) fun h ↦ ⟨-1, by simp [h]⟩) id
+
 /-- A real variable with law `rademacherMeasure` has norm one almost surely. -/
 theorem _root_.ProbabilityTheory.HasLaw.ae_norm_eq_one_of_rademacherMeasure
     {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {ε : Ω → ℝ}
     (h : HasLaw ε rademacherMeasure μ) :
     ∀ᵐ ω ∂μ, ‖ε ω‖ = 1 :=
+  (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure h.map_eq).mono fun ω hω ↦ by
+    rcases hω with hω | hω <;> simp [hω]
+
+/-- Real signs, viewed as complex scalars, have modulus one almost surely. -/
+theorem ae_norm_eq_one_map_ofReal_rademacherMeasure :
+    ∀ᵐ c ∂rademacherMeasure.map Complex.ofReal, ‖c‖ = 1 := by
+  apply (ae_map_iff (by fun_prop) (measurableSet_eq_fun measurable_norm measurable_const)).2
+  simpa only [Complex.norm_real, id_eq] using HasLaw.id.ae_norm_eq_one_of_rademacherMeasure
+
+/-- A real variable with law `rademacherMeasure` squares to one almost surely. -/
+theorem _root_.ProbabilityTheory.HasLaw.ae_sq_eq_one_of_rademacherMeasure
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {ε : Ω → ℝ}
+    (h : HasLaw ε rademacherMeasure μ) :
+    ∀ᵐ ω ∂μ, ε ω ^ 2 = 1 :=
   (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure h.map_eq).mono fun ω hω ↦ by
     rcases hω with hω | hω <;> simp [hω]
 
@@ -424,6 +449,13 @@ theorem measure_inter_add_measure_inter_neg_of_rademacherMeasure
   simp only [Set.mem_compl_iff, Set.mem_union, Set.mem_ofPred_eq, not_not]
   rcases hc with rfl | rfl <;> rcases hω with h | h <;> simp [h]
 
+/-- A Rademacher random variable is bounded by one, so it lies in every `Lᵖ`. -/
+theorem memLp_rademacherMeasure (hX : HasLaw X rademacherMeasure P) (p : ℝ≥0∞) :
+    MemLp X p P := by
+  have := hX.isProbabilityMeasure
+  exact .of_bound hX.aemeasurable.aestronglyMeasurable 1
+    (hX.ae_norm_eq_one_of_rademacherMeasure.mono fun _ h ↦ h.le)
+
 /-- The natural raw moments of a Rademacher random variable alternate between zero and one. -/
 theorem integral_pow_rademacherMeasure (hX : HasLaw X rademacherMeasure P) (n : ℕ) :
     ∫ omega, X omega ^ n ∂P = if Even n then 1 else 0 := by
@@ -471,6 +503,12 @@ variable {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {ε : Ω → ι 
 theorem HasKWiseIndepSigns.mono {n : ℕ} (hε : HasKWiseIndepSigns μ ε n) (hmn : m ≤ n) :
     HasKWiseIndepSigns μ ε m :=
   ⟨hε.hasLaw, fun s hs ↦ hε.iIndepFun s (hs.trans hmn)⟩
+
+/-- Mutually independent Rademacher signs are `m`-wise independent signs for every `m`. -/
+theorem HasKWiseIndepSigns.of_iIndepFun {X : ι → Ω → ℝ} (h : ProbabilityTheory.iIndepFun X μ)
+    (hX : ∀ j, HasLaw (X j) rademacherMeasure μ) (k : ℕ) :
+    HasKWiseIndepSigns μ (fun ω j ↦ X j ω) k :=
+  ⟨hX, fun _ _ ↦ h.precomp Subtype.val_injective⟩
 
 /-- Under `HasKWiseIndepSigns`, the random sign vector is almost everywhere measurable. -/
 theorem HasKWiseIndepSigns.aemeasurable [Countable ι] (hε : HasKWiseIndepSigns μ ε m) :

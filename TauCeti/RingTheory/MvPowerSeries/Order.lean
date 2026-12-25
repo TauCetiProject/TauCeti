@@ -49,7 +49,8 @@ polynomial evaluated at the linear parts of the `a i`
 needed, since a constant term contributes nothing (`MvPowerSeries.homogeneousComponent_one_subst`).
 Homogeneous components and total-degree truncations also commute with variable renaming
 (`MvPowerSeries.rename_homogeneousComponent`, `MvPowerSeries.rename_homogeneousComponentPolynomial`,
-`MvPowerSeries.rename_truncTotal`).
+`MvPowerSeries.rename_truncTotal`), and homogeneous components commute with setting variables to
+zero (`MvPowerSeries.killCompl_homogeneousComponent`).
 
 Products and powers of close series are close: the order of `x y - x' y'` is bounded through
 those of `x - x'` and `y - y'` (`MvPowerSeries.le_order_mul_sub_mul`), and if `x` and `y` have
@@ -555,6 +556,15 @@ theorem rename_homogeneousComponent {σ τ R : Type*} [CommSemiring R] (e : σ �
     have hdeg : u.degree ≠ m := fun h ↦ hd (by rw [← hmap, Finsupp.degree_mapDomain, h])
     rw [coeff_homogeneousComponent, ite_eq_right hdeg]
 
+/-- Setting the variables outside the range of an embedding to zero commutes with taking a
+homogeneous component. -/
+theorem killCompl_homogeneousComponent {σ τ R : Type*} [CommSemiring R] (e : σ ↪ τ) (m : ℕ)
+    (f : MvPowerSeries τ R) :
+    killCompl e (homogeneousComponent m f) = homogeneousComponent m (killCompl e f) := by
+  ext d
+  simp only [coeff_killCompl, coeff_homogeneousComponent, Finsupp.embDomain_eq_mapDomain,
+    Finsupp.degree_mapDomain]
+
 section Polynomial
 
 variable {σ τ R : Type*} [Finite σ]
@@ -732,6 +742,25 @@ theorem le_order_subst_sub_subst {S : Type*} [CommRing S] [Algebra R S]
   · rw [coeff_of_lt_order (hH.trans_lt' (by exact_mod_cast hdk)), zero_smul]
   · rw [coeff_of_lt_order ((le_order_prod_pow_sub_prod_pow ha₀ hb₀ hab d).trans_lt'
       (by exact_mod_cast (by omega : e.degree < n + d.degree - 1))), smul_zero]
+
+/-- **Multiplying a substitution by a series without constant term gains one order.** If `s` has
+zero constant coefficient, and `a` and `b` are families that can be substituted such that every
+`a i - b i` has order at least `n`, then `s H(a) - s H(b)` has order at least `n + 1`. The constant
+coefficients of `a i` and `b i` need not be zero, and no condition on `H` is needed. -/
+theorem le_order_mul_subst_sub_mul_subst {S : Type*} [CommRing S] [Algebra R S]
+    (H : MvPowerSeries σ R) {s : MvPowerSeries τ S} (hs : constantCoeff s = 0)
+    {a b : σ → MvPowerSeries τ S} (ha : HasSubst a) (hb : HasSubst b)
+    (hab : ∀ i, (n : ℕ∞) ≤ (a i - b i).order) :
+    ((n + 1 : ℕ) : ℕ∞) ≤ (s * H.subst a - s * H.subst b).order := by
+  -- order at least `m` means that the coefficient at `e` lies in the ideal `0 ^ (m - |e|)`
+  have key (m : ℕ) (f : MvPowerSeries τ S) :
+      (m : ℕ∞) ≤ f.order ↔ ∀ e, coeff e f ∈ (⊥ : Ideal S) ^ (m - e.degree) := by
+    refine le_order_iff.trans (forall_congr' fun e ↦ ?_)
+    rcases lt_or_ge e.degree m with h | h
+    · simp [h, Ideal.bot_pow (Nat.sub_ne_zero_of_lt h)]
+    · simp [h.not_gt, Nat.sub_eq_zero_of_le h]
+  exact (key _ _).2 (coeff_mul_subst_sub_mul_subst_mem_pow H (Ideal.mem_bot.2 hs) ha hb
+    fun i ↦ (key _ _).1 (hab i))
 
 /-- **The linear part of a difference of substitutions.** If the series `a i` and `b i` have zero
 constant coefficient and `a i - b i` has order at least `n`, then in degrees at most `n` the

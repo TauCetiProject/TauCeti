@@ -43,6 +43,8 @@ missing from Mathlib.
   trivial Lie module, in particular in an abelian Lie algebra, every element acts by zero.
 * `LieModule.commute_toEnd_of_isLieAbelian`: the actions of two elements of an abelian Lie
   algebra commute on every Lie module.
+* `TauCeti.lie_lie_comm_of_lie_eq_zero` and `LieModule.commute_toEnd_of_lie_eq_zero`: two elements
+  whose bracket vanishes have commuting actions on every Lie module.
 * `LieSubalgebra.lie_eq_zero_of_mem` and `LieIdeal.lie_eq_zero_of_mem`: two elements of an
   abelian Lie subalgebra, or of an abelian Lie ideal, have zero bracket in the ambient Lie algebra.
 * `LieIdeal.lie_eq_zero_of_disjoint`: the bracket vanishes between Lie ideals with trivial
@@ -207,6 +209,12 @@ theorem isTrivial_of_forall_lie_eq_zero_of_lieSpan_eq_top {R : Type u} {L : Type
     eq_top_iff, ← hgen, LieSubmodule.lieSpan_le]
   exact fun v hv ↦ (LieModule.mem_maxTrivSubmodule R L M v).mpr (h v hv)
 
+/-- Two elements whose bracket vanishes act on every Lie module by commuting maps:
+`⁅x, ⁅y, m⁆⁆ = ⁅y, ⁅x, m⁆⁆`. -/
+theorem lie_lie_comm_of_lie_eq_zero {L M : Type*} [LieRing L] [AddCommGroup M] [LieRingModule L M]
+    {x y : L} (h : ⁅x, y⁆ = 0) (m : M) : ⁅x, ⁅y, m⁆⁆ = ⁅y, ⁅x, m⁆⁆ := by
+  rw [leibniz_lie, h, zero_lie, zero_add]
+
 /-- An additive map between Lie rings that respects the bracket on a pair `(v, w)` respects it on
 the swapped pair. -/
 theorem map_lie_swap {F L M : Type*} [LieRing L] [LieRing M] [FunLike F L M]
@@ -215,6 +223,12 @@ theorem map_lie_swap {F L M : Type*} [LieRing L] [LieRing M] [FunLike F L M]
   rw [← lie_skew w v, map_neg, h, lie_skew]
 
 end TauCeti
+
+/-- Two elements whose bracket vanishes have commuting actions on every Lie module. -/
+theorem LieModule.commute_toEnd_of_lie_eq_zero {R L : Type*} (M : Type*) [CommRing R] [LieRing L]
+    [LieAlgebra R L] [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M] {x y : L}
+    (h : ⁅x, y⁆ = 0) : Commute (LieModule.toEnd R L M x) (LieModule.toEnd R L M y) :=
+  LinearMap.ext fun m ↦ by simpa using TauCeti.lie_lie_comm_of_lie_eq_zero h m
 
 end Actions
 
@@ -603,6 +617,22 @@ theorem apply_lie_eq_zero_of_lieAnnihilator_eq_top {ν : Module.Dual R L}
     (hν : lieAnnihilator R L ν = ⊤) (x y : L) : ν ⁅x, y⁆ = 0 := by
   have := LinearMap.congr_fun ((lieAnnihilator_eq_top_iff R L).1 hν x) y
   rwa [Module.Dual.lie_apply, LinearMap.zero_apply, neg_eq_zero] at this
+
+variable {R L} in
+/-- **Annihilating a functional modulo a supplement of its annihilator.** Let `𝔮 ⊆ L` be a
+submodule with `L_ν + 𝔮 = L`, where `L_ν` is the annihilator of `ν` in the coadjoint module
+`Module.Dual R L`. If `ν ⁅y, η⁆ = 0` for every `η ∈ 𝔮`, then `y` annihilates `ν`: on `L_ν` the
+functional `ν ⁅y, ·⁆` vanishes by antisymmetry. -/
+theorem mem_lieAnnihilator_of_forall_apply_lie_eq_zero {ν : Module.Dual R L} {𝔮 : Submodule R L}
+    (h𝔮 : Codisjoint (lieAnnihilator R L ν).toSubmodule 𝔮) {y : L}
+    (hy : ∀ η ∈ 𝔮, ν ⁅y, η⁆ = 0) : y ∈ lieAnnihilator R L ν := by
+  rw [mem_lieAnnihilator]
+  ext ξ
+  obtain ⟨z, hz, η, hη, rfl⟩ := Submodule.mem_sup.1 (h𝔮.eq_top ▸ Submodule.mem_top : ξ ∈ _)
+  have hz' : ν ⁅y, z⁆ = 0 := by
+    rw [← lie_skew, map_neg, neg_eq_zero]
+    simpa [Module.Dual.lie_apply] using LinearMap.congr_fun ((mem_lieAnnihilator R L).1 hz) y
+  simp [Module.Dual.lie_apply, hz', hy η hη]
 
 /-- **A vector is annihilated by a generated Lie subalgebra if and only if it is annihilated by
 the generating set.** -/

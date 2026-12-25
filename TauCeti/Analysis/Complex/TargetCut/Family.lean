@@ -11,6 +11,8 @@ public import TauCeti.LinearAlgebra.AffineSpace.MarkingStabilizer
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Data.Set.Pairwise
+import TauCeti.Logic.Equiv.Set
 
 /-!
 # Transverse target cuts along families of sphere maps
@@ -163,18 +165,15 @@ private theorem isTransverseCutAt_and_exists_equiv {v : ℂ → X} {Z : Set ℂ}
     (∀ z ∈ v ⁻¹' D, IsTransverseCutAt v D z) ∧ ∃ e : Z ≃ v ⁻¹' D, ∀ z, dist (e z : ℂ) z ≤ r := by
   choose! ψ hψ htr using hloc
   have hψmem (z) (hz : z ∈ Z) : ψ z ∈ v ⁻¹' D ∩ closedBall z r := (hψ z hz).symm ▸ rfl
-  -- Every cut point of `v` is `ψ z` for the ball around some `z ∈ Z` containing it.
-  have hψ' (w) (hw : w ∈ v ⁻¹' D) : ∃ z ∈ Z, ψ z = w := by
-    obtain ⟨z, hz, hwz⟩ := hcover w hw
-    have hw' : w ∈ v ⁻¹' D ∩ closedBall z r := ⟨hw, hwz⟩
-    rw [hψ z hz] at hw'
-    exact ⟨z, hz, hw'.symm⟩
-  have hbij : BijOn ψ Z (v ⁻¹' D) := ⟨fun z hz ↦ (hψmem z hz).1,
-    fun z hz z' hz' hzz' ↦ hdisj.elim hz hz' (not_disjoint_iff.2 ⟨ψ z, (hψmem z hz).2,
-      hzz' ▸ (hψmem z' hz').2⟩), fun w hw ↦ hψ' w hw⟩
-  refine ⟨fun w hw ↦ ?_, hbij.equiv ψ, fun z ↦ mem_closedBall.1 (hψmem z z.property).2⟩
-  obtain ⟨z, hz, rfl⟩ := hψ' w hw
-  exact htr z hz
+  have hbij : BijOn ψ Z (v ⁻¹' D) :=
+    hdisj.bijOn (fun z hz ↦ (hψmem z hz).1) (fun z hz ↦ (hψmem z hz).2) (fun z hz w hw hwz ↦ by
+      rw [← mem_singleton_iff, ← hψ z hz]
+      exact ⟨hw, hwz⟩) hcover
+  refine ⟨fun w hw ↦ ?_, hbij.equiv ψ, fun z ↦ ?_⟩
+  · obtain ⟨z, hz, rfl⟩ := hbij.surjOn hw
+    exact htr z hz
+  · rw [BijOn.equiv_apply]
+    exact mem_closedBall.1 (hψmem z z.property).2
 
 /-- **Transverse target cuts persist along families of sphere maps.** Let `u p : ℂ → X` be maps,
 continuous jointly in `(p, z)` for `p ∈ s`, that for `p` near `p₀` do not meet the closed set `D`

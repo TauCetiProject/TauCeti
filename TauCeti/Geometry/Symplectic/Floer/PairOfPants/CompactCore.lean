@@ -38,6 +38,8 @@ symplectic vector space target is its specialization to the constant form
   equal to `H_q(t) dt` beyond the height `2` on such an end.
 * `Floer.exists_forall_eq_pairOfPantsPerturbation_add`: the same for a family of core
   perturbations vanishing off a common set, beyond any height `T ≥ 2`.
+* `Floer.exists_forall_eq_pairOfPantsPerturbation_add_of_forall_puncture`: the same for a
+  parameter family vanishing off a common set for the parameters of a window, on all three ends.
 * `Floer.contMDiffAt_pairOfPantsPerturbation_add`: the perturbed datum `K + δ` is `C^n` on `S × M`
   when the Hamiltonians and the perturbation are.
 * `SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_add_le`: for a
@@ -125,6 +127,29 @@ theorem exists_forall_eq_pairOfPantsPerturbation_add {ι M : Type*} {H : Punctur
         K i w x = H q (q.endCoord w).im x • q.endAngularForm w := by
   choose K hK1 hKI hKH using fun i ↦ exists_eq_pairOfPantsPerturbation_add hcore (hs i) (ht i)
   exact ⟨K, hK1, hKI, fun i w x hw ↦ hKH i w x (hT.trans hw)⟩
+
+/-- **A parameter family of core-perturbed data as one-forms, on every end.** If the core
+perturbations `δ_p = δ_{s,p} ds + δ_{t,p} dt` with `p ∈ A` all vanish off the same set `D` on which
+the signed longitudinal coordinate of every end is at most `1`, then the data `K + δ_p` are
+one-forms on `ℂ`, for every parameter `p`, whose `ds` and `dt` components are `K_s + δ_{s,p}` and
+`K_t + δ_{t,p}` in the real coordinates of `S`, and which for `p ∈ A` are `H_q(t) dt` beyond the
+height `2` of every end `q`. -/
+theorem exists_forall_eq_pairOfPantsPerturbation_add_of_forall_puncture {P M : Type*}
+    {H : Puncture → ℝ → M → ℝ} {δs δt : P → ℝ × ℝ → M → ℝ} {A : Set P} {D : Set (ℝ × ℝ)}
+    (hcore : ∀ z ∈ D, ∀ q : Puncture, (positiveEndCoord q z).1 ≤ 1)
+    (hs : ∀ p ∈ A, ∀ z ∉ D, δs p z = 0) (ht : ∀ p ∈ A, ∀ z ∉ D, δt p z = 0) :
+    ∃ K : P → ℂ → M → ℂ →L[ℝ] ℝ,
+      (∀ p z x, K p (Complex.equivRealProdCLM.symm z) x 1 =
+        pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs p z x) ∧
+      (∀ p z x, K p (Complex.equivRealProdCLM.symm z) x Complex.I =
+        pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt p z x) ∧
+      ∀ p ∈ A, ∀ q w x, 2 ≤ q.endSign * (q.endCoord w).re →
+        K p w x = H q (q.endCoord w).im x • q.endAngularForm w :=
+  ⟨fun p w x ↦ pairOfPantsPerturbation H w x + (δs p (Complex.equivRealProdCLM w) x •
+      Complex.reCLM + δt p (Complex.equivRealProdCLM w) x • Complex.imCLM),
+    fun _ _ _ ↦ by simp, fun _ _ _ ↦ by simp,
+    fun p hp q _ x hw ↦ pairOfPantsPerturbation_add_eq_smul_endAngularForm
+      (fun z hz ↦ hcore z hz q) (hs p hp) (ht p hp) hw x⟩
 
 /-- **A core-perturbed datum is smooth.** For Hamiltonians of period one which are `C^n` on
 `ℝ × M` and a perturbation `δ = δ_s ds + δ_t dt` whose components are `C^n` on `(ℝ × ℝ) × M`, the

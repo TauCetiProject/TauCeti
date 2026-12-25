@@ -7,10 +7,14 @@ module
 
 public import TauCeti.RingTheory.RegularLocalRing.RegularAlgebraMap.Basic
 import TauCeti.Algebra.DualNumber.Basic
+import TauCeti.RingTheory.RegularLocalRing.RegularAlgebraMap.BaseChange
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
+import TauCeti.RingTheory.Noetherian.Localization
+import TauCeti.RingTheory.Spectrum.Prime.BasicOpenCover
+import Mathlib.RingTheory.Localization.LocalizationLocalization
 
 /-!
 # G-rings
@@ -28,6 +32,10 @@ G-ring is the first half of quasi-excellence; the second is the J-2 condition on
   fibres are geometrically regular; flatness of the completions is automatic.
 * `TauCeti.Excellence.IsGRing.of_ringEquiv`: being a G-ring is invariant under ring isomorphisms.
 * `TauCeti.Excellence.IsGRing.of_isLocalization`: a localization of a G-ring is a G-ring.
+* `TauCeti.Excellence.IsGRing.quotient`, `TauCeti.Excellence.IsGRing.of_surjective`: a quotient of
+  a G-ring is a G-ring.
+* `TauCeti.Excellence.isGRing_iff_of_span_eq_top` checks the G-ring property on a principal
+  open cover given by `Ideal.span s = ⊤`.
 * `TauCeti.Excellence.IsGRing.of_isArtinianRing`: an Artinian ring is a G-ring, as each of its
   local rings is its own completion. This covers fields, the zero ring and the dual numbers.
 * `TauCeti.Excellence.IsGRing.of_isAdicComplete`: a complete Noetherian local ring of dimension at
@@ -100,6 +108,29 @@ theorem of_isLocalization [Algebra R S] [IsGRing R] (M : Submonoid R) [IsLocaliz
 instance localization [IsGRing R] (M : Submonoid R) : IsGRing (Localization M) :=
   of_isLocalization M
 
+/-- A quotient of a G-ring is a G-ring. The local ring of `R ⧸ I` at a prime `q` is `R_p ⧸ I R_p`
+for the prime `p` of `R` below `q`, and its completion is the base change of `R_p → R̂_p` along
+`R_p → R_p ⧸ I R_p` (`Ideal.regularAlgebraMap_adicCompletion_quotient`). -/
+instance quotient [IsGRing R] (I : Ideal R) : IsGRing (R ⧸ I) where
+  isNoetherianRing := inferInstance
+  regularAlgebraMap_adicCompletion q _ := by
+    let p := q.comap (Ideal.Quotient.mk I)
+    let J := I.map (algebraMap R (Localization.AtPrime p))
+    have hsub : Algebra.algebraMapSubmonoid (R ⧸ I) p.primeCompl = q.primeCompl :=
+      q.map_primeCompl_comap_of_surjective (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective
+    have : IsLocalization q.primeCompl (Localization.AtPrime p ⧸ J) := hsub ▸ inferInstance
+    let e := (IsLocalization.algEquiv q.primeCompl (Localization.AtPrime p ⧸ J)
+      (Localization.AtPrime q)).toRingEquiv
+    have := (maximalIdeal (Localization.AtPrime p)).regularAlgebraMap_adicCompletion_quotient J
+    refine e.regularAlgebraMap_adicCompletion
+      (I := (maximalIdeal (Localization.AtPrime p)).map (Ideal.Quotient.mk J)) ?_
+    rw [Ideal.map_map]
+    exact map_maximalIdeal_of_surjective _ (e.surjective.comp Ideal.Quotient.mk_surjective)
+
+/-- The target of a surjective ring homomorphism from a G-ring is a G-ring. -/
+theorem of_surjective [IsGRing R] (f : R →+* S) (hf : Function.Surjective f) : IsGRing S :=
+  of_ringEquiv (RingHom.quotientKerEquivOfSurjective hf)
+
 /-- An Artinian ring is a G-ring. This covers fields and the zero ring. -/
 instance (priority := 100) of_isArtinianRing [IsArtinianRing R] : IsGRing R where
   isNoetherianRing := inferInstance
@@ -126,6 +157,20 @@ theorem of_isAdicComplete [IsLocalRing R] [IsNoetherianRing R] [Ring.KrullDimLE 
         |>.regularAlgebraMap_adicCompletion (map_ringEquiv_maximalIdeal _)
 
 end IsGRing
+
+/-- The G-ring condition can be checked on a principal open cover. -/
+theorem isGRing_iff_of_span_eq_top {R : Type u} [CommRing R] {s : Set R}
+    (hs : Ideal.span s = ⊤) :
+    IsGRing R ↔ ∀ f ∈ s, IsGRing (Localization.Away f) := by
+  refine ⟨fun _ _ _ ↦ inferInstance, fun h ↦
+    ⟨isNoetherianRing_of_span_eq_top hs fun f hf ↦ (h f hf).isNoetherianRing, ?_⟩⟩
+  intro p hp
+  obtain ⟨f, hf, q, rfl⟩ := p.exists_comap_away_of_span_eq_top hs
+  let e := (IsLocalization.localizationLocalizationAtPrimeIsoLocalization
+    (Submonoid.powers f) q.asIdeal).symm.toRingEquiv
+  have := h f hf
+  exact e.regularAlgebraMap_adicCompletion
+    (map_ringEquiv_maximalIdeal _)
 
 /-! ### Checks -/
 

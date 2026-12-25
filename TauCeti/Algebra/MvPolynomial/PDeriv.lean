@@ -12,6 +12,7 @@ import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.RingTheory.MvPowerSeries.Derivative
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Algebra.MvPolynomial.HasseDeriv.Basic
+import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.Data.Finsupp.DivMod
 import TauCeti.Data.Finsupp.Pointwise
 
@@ -85,6 +86,7 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   `D p = ∑ i ∈ p.vars, pderiv i p • D (X i)`.
 * `MvPolynomial.X_mul_pderiv_prod_X_pow`: the Euler operator `Xⱼ ∂/∂Xⱼ` multiplies the monomial
   `∏ₖ Xₖ ^ βₖ` by `βⱼ`.
+* `MvPolynomial.X_pow_succ_mul_pderiv_monomial`: `Xᵢ ^ (k + 1) ∂/∂Xᵢ (r X^m) = mᵢ r X^(m + k eᵢ)`.
 * `MvPolynomial.mul_eval_pderiv_eq_sum`: expansion of `x j * (∂P/∂Xⱼ)(x)` over the monomials of
   `P`.
 * `MvPolynomial.coeff_pderiv_nonneg`, `MvPolynomial.eval_pderiv_nonneg_of_coeff_nonneg`,
@@ -109,6 +111,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
 * `MvPolynomial.iterate_pderiv_map`: iterated partial derivatives commute with coefficient maps.
 * `MvPolynomial.iterate_pderiv_monomial`: the `k`-th iterated partial derivative along `Xᵢ` of the
   monomial `a X^m` is `a mᵢ (mᵢ - 1) ⋯ (mᵢ - k + 1) X^(m - k eᵢ)`.
+* `MvPolynomial.eval_iterate_pderiv_X_pow_mul`: where `Xᵢ` vanishes, `∂ⁿ/∂Xᵢⁿ (Xᵢⁿ q)` takes the
+  value `n! q`.
 * `MvPolynomial.iterate_pderiv_prod_aeval_X`: on a separated product `∏ⱼ Qⱼ(Xⱼ)` of one-variable
   polynomials, the `k`-th iterated partial derivative along `Xᵢ` is `Qᵢ⁽ᵏ⁾(Xᵢ) ∏_{j ≠ i} Qⱼ(Xⱼ)`.
 * `MvPolynomial.pderiv_surjective`: over a `ℚ≥0`-algebra every polynomial has an antiderivative
@@ -126,7 +130,9 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
 * `MvPolynomial.sq_dvd_aeval_add_smul_sub_sum_pderiv`: the first-order estimate modulo `d ^ 2`
   along the translates `a + d • b` at points of an algebra over the coefficient ring.
 * `MvPolynomial.aeval_add_smul_of_sq_eq_zero`: the exact first-order expansion
-  `p(a + d b) = p(a) + d ∑ⱼ ∂ⱼp(a) bⱼ` when `d ^ 2 = 0`.
+  `p(a + d b) = p(a) + d ∑ⱼ ∂ⱼp(a) bⱼ` when `d ^ 2 = 0`; by
+  `MvPolynomial.aeval_add_smul_eq_self_of_sq_eq_zero`, `p(a + d b) = p(a)` when moreover `d`
+  annihilates every partial derivative `∂ⱼp(a)`.
 * `MvPolynomial.mem_range_expand_of_forall_pderiv_eq_zero`: over a commutative semiring of
   characteristic `p` without zero divisors, a polynomial with zero partial derivatives is a
   polynomial in the `X i ^ p`.
@@ -265,12 +271,13 @@ theorem derivation_apply_eq_sum [Fintype σ] {M : Type*} [AddCommMonoid M] [Modu
 theorem X_mul_pderiv_prod_X_pow [Fintype σ] (β : σ → ℕ) (j : σ) :
     X j * pderiv j (∏ k, X k ^ β k : MvPolynomial σ R) =
       (β j : MvPolynomial σ R) * ∏ k, X k ^ β k := by
-  have hm : (∏ k, X k ^ β k : MvPolynomial σ R) =
-      monomial (Finsupp.equivFunOnFinite.symm β) 1 := by
-    rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ (by simp)]
-    simp
-  rw [hm, X_mul_pderiv_monomial, nsmul_eq_mul]
+  rw [prod_univ_X_pow_eq_monomial, X_mul_pderiv_monomial, nsmul_eq_mul]
   simp
+
+/-- `Xᵢ ^ (k + 1) ∂/∂Xᵢ (r X^m) = mᵢ r X^(m + k eᵢ)`. -/
+theorem X_pow_succ_mul_pderiv_monomial (i : σ) (k : ℕ) (m : σ →₀ ℕ) (r : R) :
+    X i ^ (k + 1) * pderiv i (monomial m r) = m i • monomial (Finsupp.single i k + m) r := by
+  rw [pow_succ, mul_assoc, X_mul_pderiv_monomial, mul_smul_comm, monomial_single_add]
 
 /-- Expansion of `x j * (∂P/∂Xⱼ)(x)` over the monomials of `P`. -/
 theorem mul_eval_pderiv_eq_sum (P : MvPolynomial σ R) (x : σ → R) (j : σ) :
@@ -460,6 +467,24 @@ theorem iterate_pderiv_monomial (i : σ) (k : ℕ) (m : σ →₀ ℕ) (a : R) :
     congr 1
     simp [Nat.descFactorial_succ]
     ring
+
+/-- At a point where `Xᵢ` vanishes, `∂ⁿ/∂Xᵢⁿ (Xᵢⁿ q)` takes the value `n! q`. -/
+theorem eval_iterate_pderiv_X_pow_mul {i : σ} {a : σ → R} (ha : a i = 0) (n : ℕ)
+    (q : MvPolynomial σ R) :
+    eval a ((pderiv i)^[n] (X i ^ n * q)) = n.factorial • eval a q := by
+  classical
+  induction q using MvPolynomial.induction_on' with
+  | monomial m c =>
+    simp only [X_pow_eq_monomial, monomial_mul_monomial, one_mul, iterate_pderiv_monomial,
+      add_tsub_cancel_left, eval_monomial, add_apply, Finsupp.single_eq_same]
+    obtain hm | hm := eq_or_ne (m i) 0
+    · simp only [hm, add_zero, Nat.descFactorial_self, nsmul_eq_mul]
+      ring
+    -- The monomial `X ^ m` contains `Xᵢ`, so it vanishes at `a`.
+    have h0 : m.prod (fun j e => a j ^ e) = 0 :=
+      Finset.prod_eq_zero (Finsupp.mem_support_iff.2 hm) (by simp [ha, hm])
+    simp [h0]
+  | add p q hp hq => rw [mul_add, iterate_map_add, map_add, hp, hq, map_add, smul_add]
 
 /-- Iterated partial differentiation along `Xᵢ` of a one-variable polynomial in `Xᵢ` is iterated
 differentiation of the polynomial. -/
@@ -717,6 +742,18 @@ theorem aeval_add_smul_of_sq_eq_zero {R S : Type*} [CommSemiring R] [CommRing S]
     aeval (a + d • b) p = aeval a p + d * ∑ j, aeval a (pderiv j p) * b j := by
   have h := sq_dvd_aeval_add_smul_sub_sum_pderiv p d a b
   rwa [hd, zero_dvd_iff, sub_sub, sub_eq_zero] at h
+
+/-- **Invariance along a square-zero direction killing the gradient.** For a polynomial `p` over
+`R`, points `a, b` of a commutative `R`-algebra `S` and `d ∈ S` with `d ^ 2 = 0` and
+`d ∂ⱼp(a) = 0` for every `j`, the linear term of the Taylor expansion vanishes:
+`p(a + d b) = p(a)`. -/
+theorem aeval_add_smul_eq_self_of_sq_eq_zero {R S : Type*} [CommSemiring R] [CommRing S]
+    [Algebra R S] [Finite σ] (p : MvPolynomial σ R) {d : S} (hd : d ^ 2 = 0) {a : σ → S}
+    (ha : ∀ j, d * aeval a (pderiv j p) = 0) (b : σ → S) :
+    aeval (a + d • b) p = aeval a p := by
+  cases nonempty_fintype σ
+  simp only [aeval_add_smul_of_sq_eq_zero p hd, Finset.mul_sum, ← mul_assoc, ha, zero_mul,
+    Finset.sum_const_zero, add_zero]
 
 end CommRing
 

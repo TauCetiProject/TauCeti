@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.AppellHumbert.Torsion.NormalGeneration
+public import TauCeti.Analysis.Complex.AppellHumbert.Torsion.NormBall
 import TauCeti.Algebra.Module.ZLattice.BilinFormDual
 import TauCeti.Analysis.Complex.NoZeroDivisors
 
@@ -27,7 +27,7 @@ reduction at the trivial valuation (`TauCeti.AppellHumbertData.HasGoodReduction`
   the trivial valuation.
 * `TauCeti.AppellHumbertData.thetaNorm_one_eq_one`: a nonzero continuous function has theta norm
   `1` at the trivial valuation.
-* `TauCeti.AppellHumbertData.mem_thetaBall_one`: at the trivial valuation, the ball of a nonzero
+* `TauCeti.AppellHumbertData.mem_normBall_one`: at the trivial valuation, the ball of a nonzero
   continuous function consists of all theta functions.
 * `TauCeti.AppellHumbertData.hasMultiplicativeThetaNorm_one`: the theta norm on a full lattice is
   multiplicative at the trivial valuation.
@@ -74,9 +74,9 @@ theorem thetaNorm_one_eq_one (hf : Continuous f) (hf0 : f ≠ 0) : thetaNorm L 1
 
 /-- At the trivial valuation, the ball of a nonzero continuous function `f` consists of all theta
 functions. -/
-theorem mem_thetaBall_one {D : AppellHumbertData L} (hf : Continuous f) (hf0 : f ≠ 0) :
-    g ∈ D.thetaBall 1 f ↔ g ∈ D.thetaSpace := by
-  refine mem_thetaBall.trans ⟨And.left, fun hg ↦ ⟨hg, ?_⟩⟩
+theorem mem_normBall_one {D : AppellHumbertData L} (hf : Continuous f) (hf0 : f ≠ 0) :
+    g ∈ D.normBall 1 f ↔ g ∈ D.thetaSpace := by
+  refine mem_normBall.trans ⟨And.left, fun hg ↦ ⟨hg, ?_⟩⟩
   rw [thetaNorm_one_eq_one hf hf0]
   exact thetaNorm_one_le_one _ _
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 public import TauCeti.RingTheory.DedekindDomain.Ideal.Away
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 
 /-!
 # Integral ideals of integral finite ideles
@@ -24,8 +25,18 @@ Restricting further to ideles that are local units on a finite set `S` gives
 A nonzero integral ideal `N` is defined by an integral finite idele that is `1` at the places
 not dividing `N` (`IsDedekindDomain.FiniteAdeleRing.exists_toIntegralIdeal_eq_and_apply_eq_one`).
 
+A finite idele `t` whose fractional ideal is a nonzero integral ideal `N` is a local unit at the
+places not dividing `N`
+(`IsDedekindDomain.FiniteAdeleRing.valued_coe_units_apply_eq_one_of_toFractionalIdeal_eq`), so if
+`t y` is integral then `y` is integral away from any set `S` containing the places that divide `N`
+(`one_sub_indicatorOne_mul_mem_integralAdeles_of_toFractionalIdeal_eq`).
+
 An element of `K` lies in the fractional ideal of a finite idele `x` exactly when it is
 divisible by `x_v` in `𝒪_v` at every finite place `v`.
+
+As divisibility of ideals is well founded, a nonempty set of finite ideles integral outside a set
+`S` of places has a member minimal for divisibility outside `S`
+(`IsDedekindDomain.FiniteAdeleRing.exists_mem_forall_eq_mul_imp_mem_sIntegralUnits`).
 
 The construction uses `FiniteAdeleRing.toFractionalIdeal` and Mathlib's
 `FractionalIdeal.le_one_iff_exists_coeIdeal`.
@@ -79,6 +90,33 @@ theorem toFractionalIdeal_le_one_iff (x : 𝔸ᶠ[R, K]ˣ) :
     rw [Units.val_zpow_eq_zpow_val, coe_unitOfPrime,
       ← Int.toNat_of_nonneg hv, zpow_natCast]
     exact pow_le_one FractionalIdeal.coeIdeal_le_one _
+
+/-- A finite idele whose fractional ideal is a nonzero integral ideal `N` is a local unit at every
+finite place that does not divide `N`. -/
+theorem valued_coe_units_apply_eq_one_of_toFractionalIdeal_eq {N : Ideal R} (hN : N ≠ ⊥)
+    {t : 𝔸ᶠ[R, K]ˣ}
+    (ht : toFractionalIdeal t = FractionalIdeal.mk0 K ⟨N, mem_nonZeroDivisors_of_ne_zero hN⟩)
+    {v : HeightOneSpectrum R} (hv : ¬v.asIdeal ∣ N) : Valued.v ((t : 𝔸ᶠ[R, K]) v) = 1 := by
+  rw [← adicOrd_eq_zero_iff, ← count_coe_toFractionalIdeal, ht, FractionalIdeal.coe_mk0,
+    FractionalIdeal.count_coeIdeal_eq_zero_iff hN]
+  exact hv
+
+/-- Let `t` be a finite idele whose fractional ideal is a nonzero integral ideal `N`, and let `S`
+contain the finite places that divide `N`. If `t y` is integral, then `y` is integral away from
+`S`. -/
+theorem one_sub_indicatorOne_mul_mem_integralAdeles_of_toFractionalIdeal_eq {N : Ideal R}
+    (hN : N ≠ ⊥) {t : 𝔸ᶠ[R, K]ˣ}
+    (ht : toFractionalIdeal t = FractionalIdeal.mk0 K ⟨N, mem_nonZeroDivisors_of_ne_zero hN⟩)
+    {S : Set (HeightOneSpectrum R)} (hS : ∀ v : HeightOneSpectrum R, v.asIdeal ∣ N → v ∈ S)
+    {y : 𝔸ᶠ[R, K]} (hy : (t : 𝔸ᶠ[R, K]) * y ∈ integralAdeles R K) :
+    (1 - indicatorOne (K := K) S) * y ∈ integralAdeles R K := by
+  rw [one_sub_indicatorOne, indicatorOne_mul_mem_integralAdeles_iff]
+  intro v hv
+  have h := mem_integralAdeles.1 hy v
+  rw [mem_adicCompletionIntegers]
+  rwa [mul_apply, mem_adicCompletionIntegers, map_mul,
+    valued_coe_units_apply_eq_one_of_toFractionalIdeal_eq hN ht fun h ↦ hv (hS v h),
+    one_mul] at h
 
 /-- **Membership in the fractional ideal of a finite idele.** An element `a` of `K` lies in the
 fractional ideal of `x` exactly when `x_v⁻¹ a` is integral at every finite place, that is, when
@@ -209,6 +247,37 @@ theorem toIntegralIdeal_eq_iff (x y : integralFiniteIdeles R K) :
     apply FractionalIdeal.coeIdeal_injective (K := K)
     dsimp only
     rw [coe_toIntegralIdeal, coe_toIntegralIdeal, h]
+
+/-- **Minimal finite ideles.** A nonempty set `Q` of finite ideles integral outside `S` has a member
+`u` minimal for divisibility outside `S`: if `u = u' n` with `u' ∈ Q` and `n` integral outside `S`,
+then `n` is a unit outside `S`. -/
+theorem exists_mem_forall_eq_mul_imp_mem_sIntegralUnits {S : Set (HeightOneSpectrum R)}
+    {Q : Set 𝔸ᶠ[R, K]ˣ} (hQ : Q.Nonempty)
+    (h_int : ∀ u ∈ Q, (u : 𝔸ᶠ[R, K]) ∈ sIntegralAdeles R K S) :
+    ∃ u ∈ Q, ∀ u' ∈ Q, ∀ n : 𝔸ᶠ[R, K]ˣ, (n : 𝔸ᶠ[R, K]) ∈ sIntegralAdeles R K S →
+      u = u' * n → n ∈ sIntegralUnits R K S := by
+  -- cut to the places outside `S`, the members of `Q` define integral ideals
+  let m : 𝔸ᶠ[R, K]ˣ →* 𝔸ᶠ[R, K]ˣ := Units.map (mulIndicator Sᶜ)
+  have h_mem {u : 𝔸ᶠ[R, K]ˣ} (hu : (u : 𝔸ᶠ[R, K]) ∈ sIntegralAdeles R K S) :
+      m u ∈ integralFiniteIdeles R K :=
+    mem_integralFiniteIdeles.2 (mulIndicator_mem_integralAdeles.2 fun v hv ↦
+      mem_sIntegralAdeles.1 hu v hv)
+  let I (u : Q) : Ideal R := toIntegralIdeal ⟨m u, h_mem (h_int u u.property)⟩
+  have : Nonempty Q := hQ.to_subtype
+  -- choose `u` with ideal minimal for proper divisibility
+  obtain ⟨-, ⟨u, rfl⟩, hu⟩ := (wellFounded_dvdNotUnit (α := Ideal R)).has_min (Set.range I)
+    (Set.range_nonempty I)
+  refine ⟨u, u.property, fun u' hu' n hn h ↦ ?_⟩
+  have hI : I u = I ⟨u', hu'⟩ * toIntegralIdeal ⟨m n, h_mem hn⟩ := by
+    simp only [I, ← Submonoid.coe_mul, ← map_mul, Submonoid.mk_mul_mk, h]
+  -- by minimality the ideal of `n` is trivial
+  have hn1 : m n ∈ integralUnits R K := by
+    rw [← toIntegralIdeal_eq_one_iff ⟨m n, h_mem hn⟩]
+    by_contra h1
+    exact hu _ ⟨⟨u', hu'⟩, rfl⟩ ⟨nonZeroDivisors.coe_ne_zero _, _, fun hunit ↦
+      h1 (Subtype.ext ((Ideal.isUnit_iff.1 hunit).trans Ideal.one_eq_top.symm)), hI⟩
+  refine mem_sIntegralUnits_iff.2 fun v hv ↦ ?_
+  simpa [m, mulIndicator_apply_of_mem _ (Set.mem_compl hv)] using mem_integralUnits_iff.1 hn1 v
 
 end IsDedekindDomain.FiniteAdeleRing
 

@@ -43,7 +43,8 @@ several do.
 ## Powers equal to a scalar
 
 A power `α ^ n` of an element of an algebra into which the base ring embeds equals the image of a
-scalar `a ≠ 1` only when `n ≠ 0`.
+scalar `a ≠ 1` only when `n ≠ 0`. In particular `α ^ (e * n) = u * ϖ ^ e` with `ϖ` not a unit and
+`e ≠ 0` forces `n ≠ 0`.
 
 ## Main results
 
@@ -68,6 +69,8 @@ scalar `a ≠ 1` only when `n ≠ 0`.
   finite-dimensional simple algebra, such as a division algebra, to an algebra of the same finrank
   is bijective, hence an algebra equivalence. It is the algebra analogue of Mathlib's
   `LinearMap.linearEquivOfInjective`, with injectivity supplied by the simple source.
+* `AlgHom.instModuleFiniteRange`: the range of an algebra homomorphism out of a finite module is
+  finite.
 * `AlgHom.range_comp_left_of_injective`, `AlgHom.exists_comp_eq_of_range_subset`,
   `AlgHom.range_comp_left_eq_of_adjoin_eq_top` and
   `AlgHom.range_comp_right_of_surjective`: ranges of composition maps on algebra homomorphisms,
@@ -264,12 +267,18 @@ theorem AlgHom.algEquivOfFinrankEq_apply (f : L →ₐ[K] M)
 
 end FinrankEq
 
-/-! ### Ranges of composition maps -/
+/-! ### Ranges of algebra homomorphisms and of composition maps -/
 
 section Ranges
 
 variable {k A R S : Type*} [CommSemiring k]
   [Semiring A] [Algebra k A] [Semiring R] [Algebra k R] [Semiring S] [Algebra k S]
+
+/-- The range of an algebra homomorphism out of a finite module is finite. This is the
+`Subalgebra` form of Mathlib's `Module.Finite.range` for linear maps. -/
+instance AlgHom.instModuleFiniteRange [Module.Finite k R] (f : R →ₐ[k] S) :
+    Module.Finite k f.range :=
+  .of_surjective f.rangeRestrict.toLinearMap f.rangeRestrict_surjective
 
 /-- A homomorphism lifts through an injective coefficient map exactly when all its values lie
 in the image. -/
@@ -391,6 +400,15 @@ theorem Algebra.ne_zero_of_pow_eq_algebraMap_of_injective
     (hα : α ^ n = algebraMap R S a) : n ≠ 0 := by
   rintro rfl
   exact ha (hinj (by rw [map_one]; simpa using hα.symm))
+
+/-- If `R` embeds into `S`, `ϖ` is not a unit and `e ≠ 0`, then `α ^ (e * n)` can equal the image
+of `u * ϖ ^ e` only for `n ≠ 0`, since `u * ϖ ^ e` is not a unit. -/
+theorem Algebra.ne_zero_of_pow_mul_eq_algebraMap_mul_pow_of_injective
+    (hinj : Function.Injective (algebraMap R S))
+    {u ϖ : R} (hϖ : ¬IsUnit ϖ) {e n : ℕ} (he : e ≠ 0) {α : S}
+    (hα : α ^ (e * n) = algebraMap R S (u * ϖ ^ e)) : n ≠ 0 :=
+  right_ne_zero_of_mul (Algebra.ne_zero_of_pow_eq_algebraMap_of_injective hinj
+    (fun h ↦ hϖ ((isUnit_pow_iff he).mp (isUnit_of_mul_isUnit_right (h ▸ isUnit_one)))) hα)
 
 end PowEqAlgebraMap
 

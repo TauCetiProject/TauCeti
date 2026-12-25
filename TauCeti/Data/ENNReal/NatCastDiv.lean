@@ -15,12 +15,16 @@ import Mathlib.Basic.ENNReal.BigOperators
 
 * `ENNReal.natCast_div_natCast_lt_ofReal_iff`: for a positive natural number `n`, the quotient
   `m / n` in `ℝ≥0∞` is below `ENNReal.ofReal ε` exactly when `m < ε * n` in `ℝ`.
+* `ENNReal.one_lt_natCast_div_two_iff`: the quotient `d / 2` in `ℝ≥0∞` exceeds `1` exactly when
+  `3 ≤ d`.
 * `ENNReal.sum_natCast_div_natCast_le_ofReal_iff`: for positive natural denominators `d h`, a
   finite sum of quotients `a h / d h` in `ℝ≥0∞` is at most `ofReal θ`, for `θ ≥ 0`, exactly when
   the same sum in `ℝ` is at most `θ`. This reads a weighted order computed in `ℝ≥0∞` back in `ℝ`.
 * `ENNReal.natCast_mul_ofReal_le_ofReal_iff`: for `b ≥ 0`, the multiple `n * ofReal a` in `ℝ≥0∞`
   is at most `ofReal b` exactly when `n * a ≤ b` in `ℝ`. This reads a bound `#Z * δ ≤ E` on a
   number of points carrying a quantum `δ` of energy back in `ℝ`.
+* `ENNReal.natCast_mul_inv_pow_le_one`: if `a ≤ d ^ n`, then `a * d⁻¹ ^ n ≤ 1` in `ℝ≥0∞`.
+  This bounds the total weight of the labels at one depth.
 * `ENNReal.pow_sub_mul_inv_pow`: for `a ≠ 0, ∞` and `j ≤ K`, `a ^ (K - j) * a⁻¹ ^ K = a⁻¹ ^ j`.
 * `ENNReal.le_and_eq_two_pow_sub_of_natCast_mul_inv_two_pow_eq`: if `N * 2⁻¹ ^ b = 2⁻¹ ^ a` for a
   natural number `N`, then `a ≤ b` and `N = 2 ^ (b - a)`. This counts the cells of a dyadic
@@ -36,6 +40,14 @@ open scoped ENNReal
 
 namespace ENNReal
 
+/-- If a natural number is bounded by a power, its product with the
+corresponding power of the reciprocal is at most one. -/
+theorem natCast_mul_inv_pow_le_one {a d n : ℕ} (h : a ≤ d ^ n) :
+    (a : ℝ≥0∞) * (d : ℝ≥0∞)⁻¹ ^ n ≤ 1 := by
+  rw [← ENNReal.inv_pow]
+  refine le_trans (mul_le_mul_left ?_ _) (ENNReal.mul_inv_le_one _)
+  exact_mod_cast h
+
 /-- For a positive natural number `n`, the quotient `m / n` in `ℝ≥0∞` is below `ENNReal.ofReal ε`
 exactly when `m < ε * n` in `ℝ`. -/
 theorem natCast_div_natCast_lt_ofReal_iff {m n : ℕ} (hn : 0 < n) {ε : ℝ} :
@@ -44,6 +56,11 @@ theorem natCast_div_natCast_lt_ofReal_iff {m n : ℕ} (hn : 0 < n) {ε : ℝ} :
   rw [ENNReal.div_lt_iff (by simp [hn.ne']) (by simp), ← ENNReal.ofReal_natCast n,
     ← ENNReal.ofReal_mul' (Nat.cast_nonneg n)]
   exact ENNReal.natCast_lt_ofReal
+
+/-- For a natural number `d`, the quotient `d / 2` in `ℝ≥0∞` exceeds `1` exactly when `3 ≤ d`. -/
+theorem one_lt_natCast_div_two_iff {d : ℕ} : (1 : ℝ≥0∞) < d / 2 ↔ 3 ≤ d := by
+  rw [ENNReal.lt_div_iff_mul_lt (by simp) (by simp), one_mul]
+  exact_mod_cast Nat.lt_iff_add_one_le
 
 /-- For positive natural denominators `d h` and `θ ≥ 0`, a finite sum of quotients `a h / d h` of
 natural numbers is at most `ofReal θ` in `ℝ≥0∞` exactly when it is at most `θ` in `ℝ`. -/

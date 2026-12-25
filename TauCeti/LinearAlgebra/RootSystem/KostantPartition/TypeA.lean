@@ -147,6 +147,29 @@ theorem rootCoefficients_typeAPosRootEquiv (p : PositiveInterval (n + 1)) (k : F
   rw [← rootCoefficients_pinnedIndexEquiv he, pinnedIndexEquiv_typeAPosRootEquiv]
   exact rootCoefficients_pinned_interval p k
 
+/-- The positive root labelled by `(a, c)` is the sum of the simple roots from `a` up to
+but excluding `c`. -/
+theorem root_typeAPosRootEquiv (p : PositiveInterval (n + 1)) :
+    P.root (typeAPosRootEquiv he p) =
+      ∑ k : Fin n, if p.val.1.val ≤ k.val ∧ k.val < p.val.2.val then P.root (e k) else 0 := by
+  rw [← b.sum_rootCoefficients_smul_root, ← e.sum_comp]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [rootCoefficients_typeAPosRootEquiv, intervalMatrix_apply]
+  split <;> simp
+
+/-- Reversing the simple chain sends the positive root `eₐ - eᵦ` to
+`e_{n-b} - e_{n-a}` in the interval labelling of `TauCeti.typeAPosRootEquiv`. -/
+theorem _root_.RootPairing.Base.indexEquiv_typeAPosRootEquiv_of_rev {σ : P.Aut}
+    (hr : ∀ i, σ.indexEquiv (e i) = e i.rev) {a c : Fin (n + 1)} (hac : a < c) :
+    σ.indexEquiv (typeAPosRootEquiv he ⟨(a, c), hac⟩) =
+      typeAPosRootEquiv he ⟨(c.rev, a.rev), Fin.rev_lt_rev.mpr hac⟩ := by
+  apply P.root.injective
+  rw [← RootPairing.Hom.root_weightMap_apply, root_typeAPosRootEquiv, root_typeAPosRootEquiv,
+    map_sum]
+  refine Fintype.sum_equiv Fin.revPerm _ _ fun k ↦ ?_
+  simp only [Fin.revPerm_apply, Fin.val_rev]
+  split_ifs <;> first | omega | simp [RootPairing.Hom.root_weightMap_apply, hr]
+
 /-- A positive root has interval label `p` exactly when its simple-root coefficient column is the
 interval column of `p`. -/
 theorem typeAPosRootEquiv_symm_apply_eq_iff (i : posRootsFinset P b)

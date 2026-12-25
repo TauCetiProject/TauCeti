@@ -16,6 +16,12 @@ Iterating this extension realizes every complete type in finitely many variables
 parameter family. By compactness, it also realizes every finitely satisfiable partial type in
 finitely many variables over that family.
 
+In one variable, saturation is the same as realizing partial types, with formulas of `L` over
+the parameters and one further variable: a `κ`-saturated structure realizes every finitely
+satisfiable set of such formulas over fewer than `κ` parameters
+(`FirstOrder.Language.IsSaturated.exists_realize`), and conversely a nonempty structure that does
+so is `κ`-saturated (`FirstOrder.Language.IsSaturated.of_forall_exists_realize`).
+
 The one-element extension is the type-realization argument used in Marker,
 *Model Theory: An Introduction*, Lemma 4.3.17.
 -/
@@ -146,5 +152,67 @@ theorem realize_partial_fin (h : L.IsSaturated κ M) (hκ : ℵ₀ ≤ κ)
     obtain ⟨y, hy⟩ := h.realize_fin hκ a hι ((L[[ι]].completeTheory M).typeOf x)
     exact ⟨y, fun φ hφ => Theory.CompleteType.formula_mem_typeOf.mp
       (hy ▸ Theory.CompleteType.formula_mem_typeOf.mpr (hx φ hφ))⟩
+
+/-- A `κ`-saturated structure realizes every finitely satisfiable set of formulas in one variable
+with fewer than `κ` parameters. -/
+theorem exists_realize (h : L.IsSaturated κ M) {ι : Type w} (a : ι → M)
+    (hι : Cardinal.mk ι < κ) (Φ : Set (L.Formula (ι ⊕ Unit)))
+    (hΦ : ∀ s : Finset (L.Formula (ι ⊕ Unit)), ↑s ⊆ Φ →
+      ∃ x : M, ∀ φ ∈ s, φ.Realize (Sum.elim a fun _ => x)) :
+    ∃ y : M, ∀ φ ∈ Φ, φ.Realize (Sum.elim a fun _ => y) := by
+  classical
+  let : (constantsOn ι).Structure M := constantsOn.structure a
+  obtain ⟨x₀, -⟩ := hΦ ∅ (by simp)
+  let : Nonempty M := ⟨x₀⟩
+  let T := L[[ι]].completeTheory M
+  let E : L[[ι]][[Unit]].Sentence ≃ L.Formula (ι ⊕ Unit) :=
+    Formula.equivSentence.symm.trans BoundedFormula.constantsVarsEquiv
+  -- By compactness the sentences corresponding to `Φ` lie in a complete type, which is realized.
+  obtain ⟨N, z, hz⟩ := Theory.exists_modelType_forall_realize_of_finset (T := T)
+    (Formula.equivSentence.symm '' (E.symm '' Φ)) fun s hs => by
+      obtain ⟨t, ht, rfl⟩ := Finset.subset_set_image_iff.1 hs
+      obtain ⟨t', ht', rfl⟩ := Finset.subset_set_image_iff.1 ht
+      obtain ⟨x, hx⟩ := hΦ t' ht'
+      refine ⟨Theory.ModelType.of T M, fun _ => x, fun ψ hψ => ?_⟩
+      obtain ⟨σ, hσ, rfl⟩ := Finset.mem_image.1 hψ
+      obtain ⟨φ, hφ, rfl⟩ := Finset.mem_image.1 hσ
+      have hM : Formula.Realize (M := M) (Formula.equivSentence.symm (E.symm φ)) fun _ => x :=
+        Theory.CompleteType.mem_typeOf.1
+          ((Theory.CompleteType.mem_typeOf_iff_realize_constantsVarsEquiv a _ _).2
+            (by simpa [E] using hx φ hφ))
+      -- The carrier of `Theory.ModelType.of T M` is `M` by definition, with the same structure.
+      exact hM
+  obtain ⟨_, v, hv⟩ := h.realize a hι (T.typeOf z)
+  refine ⟨v (), fun φ hφ => ?_⟩
+  have hmem : E.symm φ ∈ T.typeOf v :=
+    hv ▸ Theory.CompleteType.mem_typeOf.2 (hz _ ⟨_, ⟨φ, hφ, rfl⟩, rfl⟩)
+  simpa [E] using
+    (Theory.CompleteType.mem_typeOf_iff_realize_constantsVarsEquiv a (E.symm φ) v).1 hmem
+
+/-- **Saturation from realization of partial types.** A nonempty structure is `κ`-saturated if
+every set of formulas in one variable with fewer than `κ` parameters that is finitely satisfiable
+in it is realized in it. -/
+theorem of_forall_exists_realize [Nonempty M]
+    (h : ∀ {ι : Type w} (a : ι → M), Cardinal.mk ι < κ → ∀ Φ : Set (L.Formula (ι ⊕ Unit)),
+      (∀ s : Finset (L.Formula (ι ⊕ Unit)), ↑s ⊆ Φ →
+        ∃ x : M, ∀ φ ∈ s, φ.Realize (Sum.elim a fun _ => x)) →
+      ∃ y : M, ∀ φ ∈ Φ, φ.Realize (Sum.elim a fun _ => y)) :
+    L.IsSaturated κ M := by
+  classical
+  refine ⟨fun {ι} a hι p => ⟨inferInstance, ?_⟩⟩
+  let : (constantsOn ι).Structure M := constantsOn.structure a
+  let E : L[[ι]][[Unit]].Sentence ≃ L.Formula (ι ⊕ Unit) :=
+    Formula.equivSentence.symm.trans BoundedFormula.constantsVarsEquiv
+  -- The formulas of the type are finitely satisfiable, so they are realized; a complete type
+  -- contained in the type of an element is that type.
+  obtain ⟨y, hy⟩ := h a hι (E '' (p : Set L[[ι]][[Unit]].Sentence)) fun s hs => by
+    obtain ⟨t, ht, rfl⟩ := Finset.subset_set_image_iff.1 hs
+    obtain ⟨x, hx⟩ := p.exists_forall_mem_typeOf t ht
+    refine ⟨x (), fun φ hφ => ?_⟩
+    obtain ⟨σ, hσ, rfl⟩ := Finset.mem_image.1 hφ
+    exact (Theory.CompleteType.mem_typeOf_iff_realize_constantsVarsEquiv a σ x).1 (hx σ hσ)
+  exact ⟨fun _ => y, (Theory.CompleteType.eq_of_subset fun σ hσ =>
+    (Theory.CompleteType.mem_typeOf_iff_realize_constantsVarsEquiv a σ _).2
+      (hy _ ⟨σ, hσ, rfl⟩)).symm⟩
 
 end FirstOrder.Language.IsSaturated

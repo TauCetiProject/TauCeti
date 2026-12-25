@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.CharacterSubgroupConductor
-public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RealCyclotomicConductor
+public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RealCyclotomic.Conductor
 public import TauCeti.NumberTheory.DirichletCharacter.Quadratic
 public import TauCeti.NumberTheory.FrobeniusRiesz.Host.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Quadratic

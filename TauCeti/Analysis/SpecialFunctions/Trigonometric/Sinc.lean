@@ -22,13 +22,19 @@ function `sin`. Away from the origin its derivative is `cos x / x - sin x / x²`
 `sinc` is nonnegative on `[-π, π]`, complementing Mathlib's `Real.sinc_pos` on `(-π, π)`, is at
 least `2 / π` on `[-π / 2, π / 2]` by Jordan's inequality (`Real.two_div_pi_le_sinc`), and its
 square has the integrable majorant `2 / (1 + x²)` (`Real.sinc_sq_le_two_div_one_add_sq`). Near
-zero it is quadratically close to one, `|sinc x - 1| ≤ x² / 6`, and it factors the remainder of
-the cosine, `1 - cos x = (x² / 2) sinc (x / 2)²`. Consequently `sinc x` is at least `23 / 24`
+zero it is quadratically close to one, `|sinc x - 1| ≤ x² / 6`, with `(1 - sinc x) / x² → 1 / 6`
+(`Real.tendsto_one_sub_sinc_div_sq`), and it factors the remainder of the cosine,
+`1 - cos x = (x² / 2) sinc (x / 2)²`. Conversely `1 - sinc x` is at least `min 1 (x²) / 14`
+(`Real.min_one_sq_le_mul_one_sub_sinc`). Consequently `sinc x` is at least `23 / 24`
 while `|x| ≤ 1 / 2` (`TauCeti.le_sinc_of_abs_le_half`). At the half-integers,
 `|sinc (π (1 / 2 + m))| = (2 / π) |2 m + 1|⁻¹` (`Real.abs_sinc_pi_mul_one_half_add_intCast`), so
 `sinc (π (1 / 2 + m)) ^ 2 = (2 / π) ^ 2 / (2 m + 1) ^ 2`
 (`Real.sinc_pi_mul_one_half_add_intCast_sq`), and at the nonzero integers `sinc (π m) = 0`
-(`Real.sinc_pi_mul_intCast`).
+(`Real.sinc_pi_mul_intCast`). The even powers decay like the inverse square,
+`sinc x ^ (2m) ≤ x⁻²` for `m ≥ 1` (`Real.sinc_pow_two_mul_le_inv_sq`), and for `|u| < 1` and a
+nonzero integer `r` the shift by `π r` gives
+`sinc (π(u + r))^{2m} ≤ (|u| / (1 - |u|))^{2m} r⁻² sinc (πu)^{2m}`
+(`Real.sinc_pi_mul_add_intCast_pow_le`); these are the aliasing estimates of B-spline windows.
 
 Since `cos (π x / 2)` vanishes at `x = ±1`, `sin (π x / 2)² - 1 = -cos (π x / 2)²` is the product
 of `x² - 1` with the continuous function `(π / 2)² sinc (π (1 - x) / 2) sinc (π (1 + x) / 2)`
@@ -84,6 +90,10 @@ theorem sinc_lt_one {x : ℝ} (hx : x ≠ 0) : sinc x < 1 := by
   refine (le_abs_self _).trans_lt ?_
   rw [sinc_of_ne_zero hx, abs_div, div_lt_one (abs_pos.mpr hx)]
   exact abs_sin_lt_abs hx
+
+/-- Away from the origin, `1 - sinc x` is positive. -/
+theorem one_sub_sinc_pos {x : ℝ} (hx : x ≠ 0) : 0 < 1 - sinc x :=
+  sub_pos.2 (sinc_lt_one hx)
 
 /-- The bound `sinc² x ≤ 2 / (1 + x²)`, from `sinc² ≤ 1` and `x² sinc² x = sin² x ≤ 1`. -/
 theorem sinc_sq_le_two_div_one_add_sq (x : ℝ) : sinc x ^ 2 ≤ 2 / (1 + x ^ 2) := by
@@ -177,6 +187,54 @@ theorem abs_sinc_sub_one_le (x : ℝ) : |sinc x - 1| ≤ x ^ 2 / 6 := by
   calc |x - sin x| ≤ |x| ^ 3 / 6 := abs_sub_sin_le x
     _ = x ^ 2 / 6 * |x| := by rw [← sq_abs x]; ring
 
+/-- `1 - sinc x` is bounded below by a multiple of `min 1 (x ^ 2)`: it is quadratic at the
+origin and bounded away from zero off the interval `(-1, 1)`. -/
+theorem min_one_sq_le_mul_one_sub_sinc (x : ℝ) : min 1 (x ^ 2) ≤ 14 * (1 - sinc x) := by
+  -- Reduce to `y = |x|`, using that `sinc` and `min 1 (x ^ 2)` are even.
+  have hy : sinc x = sinc |x| ∧ x ^ 2 = |x| ^ 2 := by
+    rcases abs_cases x with ⟨h, -⟩ | ⟨h, -⟩ <;> simp [h, sinc_neg]
+  rw [hy.1, hy.2]
+  rcases (abs_nonneg x).eq_or_lt with h0 | hpos
+  · simp [← h0]
+  set y := |x|
+  rw [sinc_of_ne_zero hpos.ne', ← mul_le_mul_iff_of_pos_right hpos,
+    show 14 * (1 - sin y / y) * y = 14 * (y - sin y) by field_simp]
+  have hsin1 : sin 1 ≤ 1 - 1 / 6 + 1 / 100 := by
+    have := (abs_le.1 (sin_bound (x := 1) (by norm_num))).2
+    norm_num at this ⊢
+    linarith
+  rcases le_total y 1 with hy1 | hy1
+  · -- Near the origin, `y - sin y ≥ y ^ 3 / 6 - y ^ 5 / 100`.
+    have hb := (abs_le.1 (sin_bound (x := y) (by rwa [abs_of_pos hpos]))).2
+    rw [abs_of_pos hpos] at hb
+    have hy2 : y ^ 2 ≤ 1 := by nlinarith
+    rw [min_eq_right hy2]
+    nlinarith [pow_pos hpos 3, mul_le_mul_of_nonneg_left hy2 (pow_pos hpos 3).le]
+  · -- Off `(-1, 1)`, `y - sin y ≥ 1 - sin 1` and `y - sin y ≥ y - 1`.
+    have hlip := (abs_le.1 (abs_sin_sub_sin_le y 1)).2
+    rw [abs_of_nonneg (by linarith)] at hlip
+    rw [min_eq_left (by nlinarith), one_mul]
+    linarith [sin_le_one y]
+
+/-- Near the origin, `1 - sinc x` is asymptotic to `x ^ 2 / 6`. -/
+theorem tendsto_one_sub_sinc_div_sq :
+    Filter.Tendsto (fun x ↦ (1 - sinc x) / x ^ 2) (nhdsWithin 0 {0}ᶜ) (nhds (1 / 6)) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero' (Filter.Eventually.of_forall fun _ ↦ norm_nonneg _) ?_
+    ((((continuous_pow 2).div_const 100).tendsto' 0 0 (by simp)).mono_left nhdsWithin_le_nhds)
+  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Metric.closedBall_mem_nhds 0 one_pos)]
+    with x (hx : x ≠ 0) hx1
+  rw [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs] at hx1
+  have hx0 : 0 < |x| := abs_pos.2 hx
+  have hb := sin_bound hx1
+  rw [sinc_of_ne_zero hx, Real.norm_eq_abs,
+    show 1 - sin x / x = (x - sin x) / x by field_simp [hx],
+    show (x - sin x) / x / x ^ 2 - 1 / 6 = -(sin x - (x - x ^ 3 / 6)) / x ^ 3 by
+      field_simp [hx]; ring,
+    abs_div, abs_neg, abs_pow, div_le_iff₀ (pow_pos hx0 3)]
+  calc |sin x - (x - x ^ 3 / 6)| ≤ |x| ^ 5 / 100 := hb
+    _ = x ^ 2 / 100 * |x| ^ 3 := by rw [← sq_abs x]; ring
+
 /-- `1 - cos x = (x² / 2) sinc (x / 2)²` for every real `x`. -/
 theorem one_sub_cos_eq_sq_div_two_mul_sinc_sq (x : ℝ) :
     1 - cos x = x ^ 2 / 2 * sinc (x / 2) ^ 2 := by
@@ -208,6 +266,64 @@ theorem sinc_pi_mul_one_half_add_intCast_sq (m : ℤ) :
 theorem sinc_pi_mul_intCast {m : ℤ} (hm : m ≠ 0) : sinc (π * m) = 0 := by
   rw [sinc_of_ne_zero (mul_ne_zero pi_ne_zero (Int.cast_ne_zero.mpr hm)), mul_comm π,
     sin_int_mul_pi, zero_div]
+
+/-- The even powers of `sinc` decay like the inverse square: `sinc x ^ (2m) ≤ x⁻²` for `m ≥ 1` and
+`x ≠ 0`. -/
+theorem sinc_pow_two_mul_le_inv_sq {m : ℕ} (hm : 1 ≤ m) {x : ℝ} (hx : x ≠ 0) :
+    sinc x ^ (2 * m) ≤ (x ^ 2)⁻¹ := by
+  have h1 : sinc x ^ 2 ≤ 1 := by
+    rw [← sq_abs]
+    exact pow_le_one₀ (abs_nonneg _) (abs_sinc_le_one x)
+  rw [pow_mul]
+  refine (pow_le_of_le_one (sq_nonneg _) h1 (by omega)).trans ?_
+  rw [sinc_of_ne_zero hx, div_pow, div_eq_mul_inv]
+  exact mul_le_of_le_one_left (by positivity) (sin_sq_le_one x)
+
+/-- **Aliasing of even powers of `sinc`.** For `|u| < 1`, a nonzero integer `r` and `m ≥ 1`, the
+shifted value `sinc (π(u + r))^{2m}` is at most `(|u| / (1 - |u|))^{2m} r⁻²` times
+`sinc (πu)^{2m}`. -/
+theorem sinc_pi_mul_add_intCast_pow_le {u : ℝ} (hu : |u| < 1) {r : ℤ} (hr : r ≠ 0) {m : ℕ}
+    (hm : 1 ≤ m) :
+    sinc (π * (u + r)) ^ (2 * m) ≤
+      (|u| / (1 - |u|)) ^ (2 * m) * ((r : ℝ) ^ 2)⁻¹ * sinc (π * u) ^ (2 * m) := by
+  have hr1 : (1 : ℝ) ≤ |(r : ℝ)| := by exact_mod_cast Int.one_le_abs hr
+  have hev : Even (2 * m) := even_two_mul m
+  rcases eq_or_ne u 0 with rfl | hu0
+  · rw [zero_add, sinc_pi_mul_intCast hr, abs_zero, zero_div, zero_pow (by omega), zero_mul,
+      zero_mul]
+  have hur : 0 < |u + r| := by
+    refine abs_pos.2 fun h ↦ ?_
+    have hru : (r : ℝ) = -u := by linarith
+    have : |(r : ℝ)| = |u| := by rw [hru, abs_neg]
+    linarith
+  -- in absolute values, `|sinc (π(u + r))| = |sin (πu)| / (π|u + r|)`
+  have hsinc (v : ℝ) (hv : v ≠ 0) : |sinc (π * v)| = |sin (π * v)| / (π * |v|) := by
+    rw [sinc_of_ne_zero (mul_ne_zero pi_ne_zero hv), abs_div, abs_mul, abs_of_pos pi_pos]
+  have hsin : |sin (π * (u + r))| = |sin (π * u)| := by
+    rw [mul_add, mul_comm π (r : ℝ), sin_add_int_mul_pi, abs_mul, abs_zpow, abs_neg, abs_one,
+      one_zpow, one_mul]
+  rw [← hev.pow_abs, ← hev.pow_abs (sinc (π * u)), hsinc _ (abs_pos.1 hur), hsinc _ hu0, hsin]
+  -- the key inequality `(1 - |u|)|r| ≤ |u + r|`
+  have hkey : (1 - |u|) * |(r : ℝ)| ≤ |u + r| := by
+    have := abs_sub_abs_le_abs_sub (r : ℝ) (-u)
+    rw [sub_neg_eq_add, abs_neg, add_comm (r : ℝ)] at this
+    nlinarith [abs_nonneg u]
+  set S := |sin (π * u)|
+  have hS : |u| / (1 - |u|) * (1 / |(r : ℝ)|) * (S / (π * |u|)) =
+      S / (π * ((1 - |u|) * |(r : ℝ)|)) := by
+    field_simp
+  have hbase : S / (π * |u + r|) ≤ |u| / (1 - |u|) * (1 / |(r : ℝ)|) * (S / (π * |u|)) := by
+    rw [hS]
+    gcongr
+  calc (S / (π * |u + r|)) ^ (2 * m)
+      ≤ (|u| / (1 - |u|) * (1 / |(r : ℝ)|) * (S / (π * |u|))) ^ (2 * m) := by gcongr
+    _ = (|u| / (1 - |u|)) ^ (2 * m) * (1 / |(r : ℝ)|) ^ (2 * m) * (S / (π * |u|)) ^ (2 * m) := by
+        rw [mul_pow, mul_pow]
+    _ ≤ (|u| / (1 - |u|)) ^ (2 * m) * ((r : ℝ) ^ 2)⁻¹ * (S / (π * |u|)) ^ (2 * m) := by
+        gcongr
+        rw [← sq_abs (r : ℝ), ← inv_pow, ← one_div]
+        exact pow_le_pow_of_le_one (by positivity) (div_le_one_of_le₀ hr1 (by positivity))
+          (by omega)
 
 /-- On `(0, π / 2]`, `1 / sin x ≤ 1 / x + π² / 24`: the gap `(1 - sinc x) / (x sinc x)` is at most
 `(x² / 6) / (2 x / π) ≤ π² / 24`. -/

@@ -11,13 +11,15 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
+public import TauCeti.NumberTheory.NumberField.TotallyPositive
+public import TauCeti.NumberTheory.Padics.PrincipalUnits
 public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
 public import TauCeti.RingTheory.Norm.Units
 public import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 public import Mathlib.Topology.Algebra.Nonarchimedean.TotallyDisconnected
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.NumberTheory.Padics.ProperSpace
-import Mathlib.NumberTheory.Padics.RingHoms
 import Mathlib.RingTheory.Filtration
 import Mathlib.RingTheory.Flat.Basic
 import Mathlib.Topology.Algebra.Algebra
@@ -25,8 +27,12 @@ import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.RingTheory.Ideal.GoingUp
+import TauCeti.RingTheory.Norm.Congruence
 import TauCeti.RingTheory.NormTrace.BaseChange
 import TauCeti.RingTheory.NormTrace.Pi
+import TauCeti.RingTheory.QuotSMulTop
+import TauCeti.Topology.Algebra.Algebra.Norm
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
@@ -78,20 +84,37 @@ group.
   tensor product `ℤ_p ⊗[ℤ] 𝓞 K`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.liftEquiv`: `ℤ_p`-algebra maps out of `O_p` are ring
   maps out of `𝓞 K`.
+* `TauCeti.NumberField.PadicIntegralAlgebra.liftUnitsHom`: the continuous homomorphism
+  `O_pˣ →ₜ* Eˣ` on units induced by a ring map `𝓞 K →+* E`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.principalUnits K p r`: the principal unit group `H_r`.
+* `TauCeti.NumberField.PadicIntegralAlgebra.normUnitsContinuous`: the continuous norm on units
+  `O_pˣ →ₜ* ℤ_pˣ`.
+* `TauCeti.NumberField.PadicIntegralAlgebra.ratAlgEquiv`,
+  `TauCeti.NumberField.PadicIntegralAlgebra.ratUnitsEquiv`, the algebra and unit group
+  identifications for `K = ℚ`.
 
 ## Main results
 
+* `TauCeti.NumberField.PadicIntegralAlgebra.normUnitsContinuous_mem_unitsPrincipal`:
+  `N_p` maps the principal unit group `H_r` into `1 + pʳ ℤ_p`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.finrank_eq`: `O_p` has rank `[K : ℚ]` over `ℤ_p`, so
   the norm of a scalar `a` is `a ^ [K : ℚ]`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.tendsto_prime_pow_atTop_nhds_zero`: `pⁿ → 0` in
   `O_p`.
+* `TauCeti.NumberField.PadicIntegralAlgebra.span_le_jacobson`: `p` lies in the Jacobson radical
+  of `O_p`.
+* `TauCeti.NumberField.PadicIntegralAlgebra.isLeftRegular_natCast`: for `K` of characteristic
+  zero, a nonzero natural number is a nonzerodivisor of `O_p`.
+* `TauCeti.NumberField.PadicIntegralAlgebra.natCard_quotient_span_pow`: `O_p ⧸ pᵏ O_p` has
+  `p ^ ([K : ℚ] k)` elements.
 * `TauCeti.NumberField.PadicIntegralAlgebra.norm_algebraMap_ringOfIntegers`,
   `TauCeti.NumberField.PadicIntegralAlgebra.normUnits_unitsMap_algebraMap`: the norm of `1 ⊗ x`
   is the global norm of `x`, for integers and for units.
 * `TauCeti.NumberField.PadicIntegralAlgebra.algebraMap_norm_eq_prod_embeddings`: over a splitting
   field of characteristic zero, the norm is the product over all embeddings of `K`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.mem_principalUnits_iff`: `u ∈ H_r ↔ pʳ ∣ u - 1`.
+* `TauCeti.NumberField.PadicIntegralAlgebra.pow_mem_principalUnits_succ`: for `s ≥ 1`, the
+  `p`-th power map sends `H_s` into `H_(s+1)`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.isOpen_principalUnits` and the `FiniteIndex`
   instance: each `H_r` is an open subgroup of finite index.
 * `TauCeti.NumberField.PadicIntegralAlgebra.iInf_principalUnits`: the `H_r` meet in `1`.
@@ -204,6 +227,25 @@ theorem algHom_ext {f g : PadicIntegralAlgebra K p →ₐ[ℤ_[p]] E}
     (h : ∀ x : 𝓞 K, f (algebraMap (𝓞 K) _ x) = g (algebraMap (𝓞 K) _ x)) : f = g :=
   (liftEquiv K p E).symm.injective <| RingHom.ext fun x ↦ by simpa using h x
 
+variable [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℤ_[p] E]
+
+/-- Every `ℤ_p`-algebra homomorphism `O_p →ₐ[ℤ_p] E` induced by `σ : 𝓞 K →+* E` is continuous for
+the module topology on `O_p`. -/
+@[continuity, fun_prop]
+theorem continuous_liftEquiv (σ : 𝓞 K →+* E) : Continuous (liftEquiv K p E σ) :=
+  IsModuleTopology.continuous_of_linearMap (liftEquiv K p E σ).toLinearMap
+
+/-- The continuous homomorphism `O_pˣ →ₜ* Eˣ` on units induced by a ring homomorphism
+`σ : 𝓞 K →+* E` via `liftEquiv`. -/
+noncomputable def liftUnitsHom (σ : 𝓞 K →+* E) : (PadicIntegralAlgebra K p)ˣ →ₜ* Eˣ :=
+  ContinuousMonoidHom.unitsMap
+    ⟨(liftEquiv K p E σ : PadicIntegralAlgebra K p →* E), continuous_liftEquiv σ⟩
+
+@[simp]
+theorem coe_liftUnitsHom_apply (σ : 𝓞 K →+* E) (x : (PadicIntegralAlgebra K p)ˣ) :
+    (liftUnitsHom (K := K) (p := p) σ x : E) = liftEquiv K p E σ x := by
+  simp [liftUnitsHom]
+
 end Lift
 
 /-- The powers of `p` tend to `0` in `O_p`. -/
@@ -213,6 +255,32 @@ theorem tendsto_prime_pow_atTop_nhds_zero :
     tendsto_pow_atTop_nhds_zero_of_norm_lt_one PadicInt.norm_p_lt_one
   simpa [Function.comp_def] using
     ((continuous_algebraMap ℤ_[p] (PadicIntegralAlgebra K p)).tendsto 0).comp h
+
+variable {K p} in
+/-- If `K` has characteristic zero, a nonzero natural number is a nonzerodivisor of `O_p`: the
+ring of integers is torsion-free, hence flat, over `ℤ`, so `O_p` is flat over the domain `ℤ_p`. -/
+theorem isLeftRegular_natCast [CharZero K] {n : ℕ} (hn : n ≠ 0) :
+    IsLeftRegular (n : PadicIntegralAlgebra K p) := by
+  have : Module.Flat ℤ_[p] (PadicIntegralAlgebra K p) :=
+    Module.Flat.of_linearEquiv (tensorProductEquiv K p).symm.toLinearEquiv
+  have h := Module.Flat.isSMulRegular_of_isRegular (M := PadicIntegralAlgebra K p)
+    (IsRegular.of_ne_zero (Nat.cast_ne_zero.mpr hn : (n : ℤ_[p]) ≠ 0))
+  simpa only [map_natCast] using
+    ((isSMulRegular_algebraMap_iff (PadicIntegralAlgebra K p)).mpr h).isLeftRegular
+
+/-- `O_p` is integral over `ℤ_p`: it is the base change of `𝓞 K`, which is integral over `ℤ`. -/
+instance : Algebra.IsIntegral ℤ_[p] (PadicIntegralAlgebra K p) :=
+  inferInstanceAs (Algebra.IsIntegral ℤ_[p] (ℤ_[p] ⊗[ℤ] 𝓞 K))
+
+/-- **`p` lies in the Jacobson radical of `O_p`.** The algebra `O_p` is integral over the local
+ring `ℤ_p`, whose maximal ideal is generated by `p`. Consequently `1 + p a` is a unit of `O_p` for
+every `a`. -/
+theorem span_le_jacobson :
+    Ideal.span {(p : PadicIntegralAlgebra K p)} ≤ Ring.jacobson (PadicIntegralAlgebra K p) := by
+  have h := Ideal.map_le_ringJacobson_of_isIntegral (B := PadicIntegralAlgebra K p)
+    (I := Ideal.span {(p : ℤ_[p])})
+    ((Ideal.span_singleton_le_iff_mem _).mpr PadicInt.p_mem_jacobson)
+  rwa [Ideal.map_span, Set.image_singleton, map_natCast] at h
 
 section NumberField
 
@@ -241,6 +309,18 @@ whatever the decomposition of `p` in `K`. In particular a scalar `a ∈ ℤ_p` h
 theorem finrank_eq : Module.finrank ℤ_[p] (PadicIntegralAlgebra K p) = Module.finrank ℚ K := by
   rw [← (tensorProductEquiv K p).toLinearEquiv.finrank_eq, Module.finrank_baseChange,
     NumberField.RingOfIntegers.rank]
+
+/-- The quotient `O_p ⧸ pᵏ O_p` has `p ^ (d k)` elements, where `d = [K : ℚ]`. -/
+theorem natCard_quotient_span_pow (k : ℕ) :
+    Nat.card (PadicIntegralAlgebra K p ⧸ Ideal.span {(p : PadicIntegralAlgebra K p)} ^ k) =
+      p ^ (Module.finrank ℚ K * k) := by
+  -- `O_p` is free of rank `d` over `ℤ_p`, so the quotient is `(ℤ_p ⧸ pᵏ) ^ d`.
+  have hp0 : (p : ℤ_[p]) ^ k ≠ 0 :=
+    pow_ne_zero _ (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
+  rw [Ideal.span_singleton_pow, ← map_natCast (algebraMap ℤ_[p] (PadicIntegralAlgebra K p)),
+    ← map_pow, TauCeti.natCard_quotient_span_singleton_algebraMap,
+    PadicInt.natCard_quotient_span hp0, PadicInt.valuation_pow, PadicInt.valuation_p, mul_one,
+    finrank_eq, ← pow_mul, mul_comm]
 
 /-- The inclusion `𝓞 K → O_p`, `x ↦ 1 ⊗ x`, is injective. -/
 theorem algebraMap_ringOfIntegers_injective :
@@ -314,14 +394,18 @@ congruent to `1` modulo the ideal generated by `p ^ r`. For `r = 0` it is all of
 noncomputable def principalUnits (r : ℕ) : Subgroup (PadicIntegralAlgebra K p)ˣ :=
   (Ideal.span {(p : PadicIntegralAlgebra K p)} ^ r).principalUnitGroup
 
+/-- `H_r` is the principal unit group of the `r`-th power of the ideal generated by `p`. -/
+theorem principalUnits_def (r : ℕ) :
+    principalUnits K p r = (Ideal.span {(p : PadicIntegralAlgebra K p)} ^ r).principalUnitGroup :=
+  (rfl)
+
 variable {K p} in
 /-- A unit lies in `H_r` exactly when `p ^ r` divides `u - 1`. -/
 @[simp]
 theorem mem_principalUnits_iff {r : ℕ} {u : (PadicIntegralAlgebra K p)ˣ} :
     u ∈ principalUnits K p r ↔
       (p : PadicIntegralAlgebra K p) ^ r ∣ (u : PadicIntegralAlgebra K p) - 1 := by
-  rw [principalUnits, Ideal.mem_principalUnitGroup, Ideal.span_singleton_pow,
-    Ideal.mem_span_singleton]
+  rw [principalUnits_def, Ideal.mem_principalUnitGroup_span_singleton_pow]
 
 /-- `H_r` is the kernel of reduction of units modulo the ideal generated by `p ^ r`. -/
 theorem principalUnits_eq_ker (r : ℕ) :
@@ -338,6 +422,13 @@ theorem principalUnits_zero : principalUnits K p 0 = ⊤ := by
 theorem principalUnits_antitone : Antitone (principalUnits K p) :=
   Ideal.principalUnitGroup_pow_antitone _
 
+variable {K p} in
+/-- **The `p`-th power map climbs the principal unit filtration.** For `s ≥ 1`, the `p`-th power
+of a unit of `H_s = 1 + pˢ O_p` lies in `H_(s+1)`. -/
+theorem pow_mem_principalUnits_succ {s : ℕ} (hs : s ≠ 0) {u : (PadicIntegralAlgebra K p)ˣ}
+    (hu : u ∈ principalUnits K p s) : u ^ p ∈ principalUnits K p (s + 1) :=
+  Ideal.pow_mem_principalUnitGroup_pow_succ (Ideal.mem_span_singleton_self _) hs hu
+
 /-- The ideal of `O_p` generated by `p ^ r`, as a `ℤ_p`-submodule, is `pʳ ℤ_p • O_p`. -/
 private theorem restrictScalars_span_pow (r : ℕ) :
     (Ideal.span {(p : PadicIntegralAlgebra K p)} ^ r).restrictScalars ℤ_[p] =
@@ -351,8 +442,8 @@ private theorem isOpen_span_pow (r : ℕ) :
     IsOpen ((Ideal.span {(p : PadicIntegralAlgebra K p)} ^ r : Ideal (PadicIntegralAlgebra K p)) :
       Set (PadicIntegralAlgebra K p)) := by
   have h : IsOpen ((Ideal.span {(p : ℤ_[p])} ^ r : Ideal ℤ_[p]) : Set ℤ_[p]) := by
-    rw [Ideal.span_singleton_pow, ← PadicInt.ker_toZModPow]
-    exact (isOpen_discrete {0}).preimage (PadicInt.continuous_toZModPow r)
+    rw [Ideal.span_singleton_pow]
+    exact PadicInt.isOpen_span_pow r
   have h' := IsModuleTopology.isOpen_smul_top (M := PadicIntegralAlgebra K p) h
   rwa [← restrictScalars_span_pow, Submodule.coe_restrictScalars] at h'
 
@@ -423,6 +514,164 @@ theorem tendsto_pow_prime_pow_of_mem_principalUnits {u : (PadicIntegralAlgebra K
   exact principalUnits_antitone K p (by omega : r ≤ n + 1) h
 
 end PrincipalUnits
+
+/-! ### The continuous norm on `O_pˣ` -/
+
+section NormUnits
+
+/-- The **continuous norm on units** `N_p : O_pˣ →ₜ* ℤ_pˣ`, given by `TauCeti.Algebra.normUnits`
+equipped with continuity from the module topology on `O_p`. -/
+noncomputable def normUnitsContinuous : (PadicIntegralAlgebra K p)ˣ →ₜ* ℤ_[p]ˣ :=
+  ContinuousMonoidHom.unitsMap
+    ⟨Algebra.norm ℤ_[p], TauCeti.continuous_algebraNorm ℤ_[p] (PadicIntegralAlgebra K p)⟩
+
+variable {K p}
+
+@[simp]
+theorem toMonoidHom_normUnitsContinuous :
+    (normUnitsContinuous K p : (PadicIntegralAlgebra K p)ˣ →* ℤ_[p]ˣ) =
+      TauCeti.Algebra.normUnits ℤ_[p] :=
+  MonoidHom.ext fun x ↦ Units.ext <| by simp [normUnitsContinuous]
+
+@[simp]
+theorem coe_normUnitsContinuous_apply (x : (PadicIntegralAlgebra K p)ˣ) :
+    (normUnitsContinuous K p x : ℤ_[p]) = Algebra.norm ℤ_[p] (x : PadicIntegralAlgebra K p) := by
+  simp [normUnitsContinuous]
+
+/-- The norm maps the principal unit group `H_r = 1 + pʳ O_p` into the principal unit group
+`1 + pʳ ℤ_p`. -/
+theorem normUnitsContinuous_mem_unitsPrincipal {r : ℕ} {u : (PadicIntegralAlgebra K p)ˣ}
+    (hu : u ∈ principalUnits K p r) :
+    normUnitsContinuous K p u ∈ TauCeti.unitsPrincipal p r := by
+  rw [TauCeti.mem_unitsPrincipal_iff, coe_normUnitsContinuous_apply, ← Ideal.mem_span_singleton]
+  have h1 : (1 : ℤ_[p]) = Algebra.norm ℤ_[p] (1 : PadicIntegralAlgebra K p) :=
+    (map_one (Algebra.norm ℤ_[p] : PadicIntegralAlgebra K p →* ℤ_[p])).symm
+  rw [h1]
+  refine Algebra.norm_sub_norm_mem_of_sub_mem_map ?_
+  rw [Ideal.map_span, Set.image_singleton, map_pow, map_natCast, Ideal.mem_span_singleton]
+  exact mem_principalUnits_iff.mp hu
+
+section NumberField
+
+variable [NumberField K]
+
+/-- On a scalar unit `a ∈ ℤ_pˣ`, the norm is `a ^ [K : ℚ]`. -/
+@[simp]
+theorem normUnitsContinuous_unitsMap_algebraMap_padicInt (a : ℤ_[p]ˣ) :
+    normUnitsContinuous K p
+        (Units.map (algebraMap ℤ_[p] (PadicIntegralAlgebra K p) : ℤ_[p] →* _) a) =
+      a ^ Module.finrank ℚ K := by
+  rw [← finrank_eq K p]
+  exact (DFunLike.congr_fun (toMonoidHom_normUnitsContinuous (K := K) (p := p)) _).trans
+    (TauCeti.Algebra.normUnits_unitsMap_algebraMap ℤ_[p] a)
+
+/-- The norm of `-1 ∈ O_pˣ` is `(-1) ^ [K : ℚ]`. -/
+@[simp]
+theorem normUnitsContinuous_neg_one :
+    normUnitsContinuous K p (-1) = (-1 : ℤ_[p]ˣ) ^ Module.finrank ℚ K := by
+  have h : (-1 : (PadicIntegralAlgebra K p)ˣ) =
+      Units.map (algebraMap ℤ_[p] (PadicIntegralAlgebra K p) : ℤ_[p] →* _) (-1) :=
+    Units.ext (by simp)
+  rw [h, normUnitsContinuous_unitsMap_algebraMap_padicInt]
+
+/-- On the image of a global unit `u ∈ (𝓞 K)ˣ`, the norm is `N_{K/ℚ}(u)` read in `ℤ_pˣ`. -/
+@[simp]
+theorem normUnitsContinuous_unitsMap_algebraMap_ringOfIntegers (u : (𝓞 K)ˣ) :
+    normUnitsContinuous K p
+        (Units.map (algebraMap (𝓞 K) (PadicIntegralAlgebra K p) : 𝓞 K →* _) u) =
+      Units.map (Int.castRingHom ℤ_[p] : ℤ →* ℤ_[p]) (TauCeti.Algebra.normUnits ℤ u) :=
+  (DFunLike.congr_fun (toMonoidHom_normUnitsContinuous (K := K) (p := p)) _).trans
+    (normUnits_unitsMap_algebraMap K p u)
+
+/-- A global unit of norm `1` has norm `1` in `O_pˣ`. -/
+theorem normUnitsContinuous_unitsMap_algebraMap_eq_one_of_norm_eq_one {u : (𝓞 K)ˣ}
+    (hu : Algebra.norm ℤ (u : 𝓞 K) = 1) :
+    normUnitsContinuous K p
+        (Units.map (algebraMap (𝓞 K) (PadicIntegralAlgebra K p) : 𝓞 K →* _) u) = 1 :=
+  Units.ext <| by simp [hu]
+
+/-- A global unit of norm `-1` has norm `-1` in `O_pˣ`. -/
+theorem normUnitsContinuous_unitsMap_algebraMap_eq_neg_one_of_norm_eq_neg_one {u : (𝓞 K)ˣ}
+    (hu : Algebra.norm ℤ (u : 𝓞 K) = -1) :
+    normUnitsContinuous K p
+        (Units.map (algebraMap (𝓞 K) (PadicIntegralAlgebra K p) : 𝓞 K →* _) u) = -1 :=
+  Units.ext <| by simp [hu]
+
+/-- A totally positive global unit has norm `1` in `O_pˣ`. -/
+theorem normUnitsContinuous_unitsMap_algebraMap_eq_one_of_isTotallyPositive {u : (𝓞 K)ˣ}
+    (hu : NumberField.IsTotallyPositive ((u : 𝓞 K) : K)) :
+    normUnitsContinuous K p
+        (Units.map (algebraMap (𝓞 K) (PadicIntegralAlgebra K p) : 𝓞 K →* _) u) = 1 :=
+  normUnitsContinuous_unitsMap_algebraMap_eq_one_of_norm_eq_one
+    (Units.norm_eq_one_of_isTotallyPositive u hu)
+
+/-- A global unit congruent to `1` modulo an integer `N` not dividing `2` (in particular any
+`N ≥ 4`) has norm `1` in `O_pˣ`, with no total-positivity or prime-to-`p` hypothesis. -/
+theorem normUnitsContinuous_unitsMap_algebraMap_eq_one_of_congruent_one {u : (𝓞 K)ˣ} {N : ℤ}
+    (hN : ¬ N ∣ (2 : ℤ)) (hu : (u : 𝓞 K) - 1 ∈ Ideal.span {(N : 𝓞 K)}) :
+    normUnitsContinuous K p
+        (Units.map (algebraMap (𝓞 K) (PadicIntegralAlgebra K p) : 𝓞 K →* _) u) = 1 :=
+  normUnitsContinuous_unitsMap_algebraMap_eq_one_of_norm_eq_one
+    (Units.norm_eq_one_of_congruent_one u hN hu)
+
+end NumberField
+
+end NormUnits
+
+section Rat
+
+/-- For `K = ℚ`, the integral `p`-adic algebra `ℤ_p ⊗[ℤ] 𝓞 ℚ` is canonically isomorphic as a
+`ℤ_p`-algebra to `ℤ_p`. -/
+noncomputable def ratAlgEquiv : PadicIntegralAlgebra ℚ p ≃ₐ[ℤ_[p]] ℤ_[p] :=
+  (tensorProductEquiv ℚ p).symm.trans <|
+    (Algebra.TensorProduct.congr AlgEquiv.refl Rat.ringOfIntegersEquiv.toIntAlgEquiv).trans
+      (Algebra.TensorProduct.rid ℤ ℤ_[p] ℤ_[p])
+
+@[simp]
+theorem ratAlgEquiv_symm_apply (a : ℤ_[p]) :
+    (ratAlgEquiv p).symm a = algebraMap ℤ_[p] (PadicIntegralAlgebra ℚ p) a := by
+  simpa using (ratAlgEquiv p).symm.commutes a
+
+@[simp]
+theorem ratAlgEquiv_algebraMap_ringOfIntegers (x : 𝓞 ℚ) :
+    ratAlgEquiv p (algebraMap (𝓞 ℚ) (PadicIntegralAlgebra ℚ p) x) =
+      (Rat.ringOfIntegersEquiv x : ℤ_[p]) := by
+  rw [← tensorProductEquiv_one_tmul]
+  simp [ratAlgEquiv, -tensorProductEquiv_tmul]
+
+/-- For `K = ℚ`, the continuous isomorphism of unit groups `O_pˣ ≃ₜ* ℤ_pˣ`. -/
+noncomputable def ratUnitsEquiv : (PadicIntegralAlgebra ℚ p)ˣ ≃ₜ* ℤ_[p]ˣ :=
+  Units.mapContinuousMulEquiv
+    { toMulEquiv := (ratAlgEquiv p).toMulEquiv
+      continuous_toFun := IsModuleTopology.continuous_of_linearMap (ratAlgEquiv p).toLinearMap
+      continuous_invFun :=
+        IsModuleTopology.continuous_of_linearMap (ratAlgEquiv p).symm.toLinearMap }
+
+@[simp]
+theorem coe_ratUnitsEquiv_apply (x : (PadicIntegralAlgebra ℚ p)ˣ) :
+    (ratUnitsEquiv p x : ℤ_[p]) = ratAlgEquiv p x := by
+  simp only [ratUnitsEquiv, Units.mapContinuousMulEquiv_apply, Units.coe_map,
+    MonoidHom.coe_ofClass, ContinuousMulEquiv.coe_toMulEquiv]
+  -- The continuous equivalence uses the forward function of ratAlgEquiv by construction.
+  rfl
+
+@[simp]
+theorem coe_ratUnitsEquiv_symm_apply (a : ℤ_[p]ˣ) :
+    ((ratUnitsEquiv p).symm a : PadicIntegralAlgebra ℚ p) =
+      algebraMap ℤ_[p] (PadicIntegralAlgebra ℚ p) a := by
+  apply (ratAlgEquiv p).injective
+  rw [← coe_ratUnitsEquiv_apply, ContinuousMulEquiv.apply_symm_apply, AlgEquiv.commutes]
+  simp
+
+/-- For `K = ℚ`, the continuous norm on `O_pˣ` is the canonical identification `O_pˣ ≃ₜ* ℤ_pˣ`. -/
+@[simp]
+theorem normUnitsContinuous_rat (x : (PadicIntegralAlgebra ℚ p)ˣ) :
+    normUnitsContinuous ℚ p x = ratUnitsEquiv p x := by
+  refine Units.ext ?_
+  rw [coe_normUnitsContinuous_apply, coe_ratUnitsEquiv_apply,
+    ← Algebra.norm_eq_of_algEquiv (ratAlgEquiv p), Algebra.norm_self, MonoidHom.id_apply]
+
+end Rat
 
 end PadicIntegralAlgebra
 

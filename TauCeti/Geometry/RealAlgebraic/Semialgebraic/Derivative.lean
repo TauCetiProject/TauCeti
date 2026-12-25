@@ -200,7 +200,7 @@ section ComplexDerivatives
 /-- A complex-differentiable map between finite complex coordinate spaces with semialgebraic
 realified graph on an open set `V` has semialgebraic realified directional derivative in every
 fixed direction `v`. -/
-theorem IsSemialgebraicOn.fderiv_complex_apply {ι κ : Type*} [Fintype ι] [Fintype κ]
+theorem IsSemialgebraicOn.fderiv_complex_apply {ι κ : Type*} [Finite ι] [Finite κ]
     {V : Set (ι → ℂ)} {G : (ι → ℂ) → (κ → ℂ)}
     (hGS : IsSemialgebraicOn (fun a ↦ complexToRealPi κ (G ((complexToRealPi ι).symm a)))
       ((complexToRealPi ι).symm ⁻¹' V))
@@ -208,6 +208,8 @@ theorem IsSemialgebraicOn.fderiv_complex_apply {ι κ : Type*} [Fintype ι] [Fin
     IsSemialgebraicOn
       (fun a ↦ complexToRealPi κ (fderiv ℂ G ((complexToRealPi ι).symm a) v))
       ((complexToRealPi ι).symm ⁻¹' V) := by
+  let := Fintype.ofFinite ι
+  let := Fintype.ofFinite κ
   let e := complexToRealPi ι
   let e' := complexToRealPi κ
   let S := e.symm ⁻¹' V

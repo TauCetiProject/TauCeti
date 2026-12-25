@@ -62,8 +62,8 @@ and resolvent methods:
   (`memLp_wignerMatrix_apply`), bounded corner entries of
   second absolute moment at most `σ ^ 2` give matrix entries whose higher absolute moments are
   controlled by the entry bound and `σ ^ 2 / n` (`integral_norm_wignerMatrix_apply_pow_add_two_le`),
-  and a product of `k` matrix entries is integrable when the corner entries lie in `Lᵏ`
-  (`integrable_prod_wignerMatrix_apply`);
+  and a product of `k` entries of matrices of a family is integrable when the corner entries lie
+  in `Lᵏ` (`integrable_prod_wignerMatrix_family_apply`);
 * the normalisation check `E trₙ Hₙ² = (σ² + (n - 1) s)/n` when the diagonal entries have second
   moment `σ²` and the off-diagonal ones second absolute moment `s`
   (`integral_re_trace_wignerMatrix_mul_self`);
@@ -762,6 +762,33 @@ theorem iIndepFun_sumElim_ofReal_subtype_lt {n : ℕ}
   simpa only [Function.comp_def, Sum.elim_map] using
     hindep.precomp (Subtype.val_injective.sumMap Subtype.val_injective)
 
+/-- The corner entries of a family of infinite Wigner arrays inherit joint independence. -/
+theorem iIndepFun_prod_sumElim_ofReal_subtype_lt {κ : Type*} {n : ℕ}
+    {ξ : κ → StrictUpper → Ω → ℂ} {η : κ → ℕ → Ω → ℝ}
+    (hindep : iIndepFun
+      (fun r : κ × (StrictUpper ⊕ ℕ) ↦ Sum.elim (ξ r.1) (fun i ω ↦ (η r.1 i ω : ℂ)) r.2) P) :
+    iIndepFun
+      (fun r : κ × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) ↦
+        Sum.elim (fun ij ↦ ξ r.1 ij.val) (fun i ω ↦ (η r.1 i.val ω : ℂ)) r.2) P := by
+  have hinj : Function.Injective
+      (Prod.map id (Sum.map Subtype.val Subtype.val) :
+        κ × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) → κ × (StrictUpper ⊕ ℕ)) :=
+    Function.injective_id.prodMap (Subtype.val_injective.sumMap Subtype.val_injective)
+  refine (hindep.precomp hinj).congr fun r ↦ ?_
+  rcases r with ⟨a, ij | i⟩ <;> rfl
+
+/-- View independent corner entries of one Wigner array as a family indexed by `Unit`. -/
+theorem iIndepFun_unit_family_of_iIndepFun {n : ℕ}
+    (hindep : iIndepFun
+      (fun r : {ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n} ↦
+        Sum.elim (fun ij ↦ ξ ij.val) (fun i ω ↦ (η i.val ω : ℂ)) r) P) :
+    iIndepFun
+      (fun r : Unit × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) ↦
+        Sum.elim (fun ij ↦ (fun _ : Unit ↦ ξ) r.1 ij.val)
+          (fun i ω ↦ ((fun _ : Unit ↦ η) r.1 i.val ω : ℂ)) r.2) P := by
+  refine (hindep.precomp (fun _ _ h ↦ Prod.ext (Subsingleton.elim _ _) h)).congr fun r ↦ ?_
+  rcases r with ⟨a, ij | i⟩ <;> rfl
+
 end Independence
 
 section IndependentEdges
@@ -924,15 +951,17 @@ theorem integrable_norm_wignerMatrix_sq {n : ℕ}
       (memLp_wignerMatrix_apply hξ hη i j).aestronglyMeasurable).mp
         (memLp_wignerMatrix_apply hξ hη i j)
 
-/-- A product of `k` entries of an `n × n` Wigner matrix, indexed by a finite type `ι` of
-cardinality `k`, is integrable when the corner entries of size `n` lie in `Lᵏ`. -/
-theorem integrable_prod_wignerMatrix_apply [IsFiniteMeasure P] {ι : Type*} [Fintype ι] {n : ℕ}
-    (hξ : ∀ ij : StrictUpper, ij.val.2 < n → MemLp (ξ ij) (Fintype.card ι) P)
-    (hη : ∀ i < n, MemLp (η i) (Fintype.card ι) P) (u v : ι → Fin n) :
-    Integrable (fun ω ↦ ∏ s, wignerMatrix ξ η n ω (u s) (v s)) P :=
+/-- A product of `k` entries of matrices of a family of `n × n` Wigner matrices, indexed by a
+finite type `ι` of cardinality `k`, the factor `s` reading the matrix of index `c s`, is integrable
+when the corner entries of size `n` lie in `Lᵏ`. The positions and indices may repeat. -/
+theorem integrable_prod_wignerMatrix_family_apply [IsFiniteMeasure P] {κ ι : Type*} [Fintype ι]
+    {ξ : κ → StrictUpper → Ω → ℂ} {η : κ → ℕ → Ω → ℝ} {n : ℕ}
+    (hξ : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → MemLp (ξ a ij) (Fintype.card ι) P)
+    (hη : ∀ a, ∀ i < n, MemLp (η a i) (Fintype.card ι) P) (c : ι → κ) (u v : ι → Fin n) :
+    Integrable (fun ω ↦ ∏ s, wignerMatrix (ξ (c s)) (η (c s)) n ω (u s) (v s)) P :=
   integrable_fun_prod_of_memLp_card fun s _ ↦ by
     rw [Finset.card_univ]
-    exact memLp_wignerMatrix_apply hξ hη (u s) (v s)
+    exact memLp_wignerMatrix_apply (hξ (c s)) (hη (c s)) (u s) (v s)
 
 end Entries
 

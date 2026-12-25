@@ -50,7 +50,13 @@ equivariant index of `P`
 
 These are the equivariant forms of the index statements of
 `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Index`. They do not show that the
-composites are classical pseudodifferential operators.
+composites are classical pseudodifferential operators. For the second normalization
+`P (1 + P' P)^{-1/2} A^τ` this, and its principal symbol, are in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Normalization`
+(`exists_mem_sectionClassicalPseudodifferentialOperators_comp_negPow_id_add_comp_comp_posPow` in
+the namespace `TauCeti.IsSectionClassicalElliptic`). That the classical operators so obtained are
+equivariant and elliptic, with the equivariant index of `P`, is in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Normalization.EquivariantIndex`.
 
 ## Main results
 
@@ -204,12 +210,9 @@ theorem IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_eq
   have hAπ := hQe.isEquivariant_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ
     b hψ hρψ hd Φ Φ hμG hQ hΦ hQG
   -- The domain of the realization of `P`, `H^m(M; E)`, is that of `A^σ`, `H^{σ d}(M; E)`.
-  have hdom : R.domain = (A.posPow hA h σ).domain := by
-    ext f
-    rw [mem_domain_sectionChartSobolevRealization_iff,
-      hQe.domain_posPow_sectionChartSobolevRealization hA h hpos hQ hker σ, LinearMap.mem_range]
-    exact Set.ext_iff.1 (range_sectionChartSobolevToLpSection_congr he ψ t ρ hρ b hμ hψ hρψ hσ.symm
-      hm (mul_nonneg σ.coe_nonneg hd)) f
+  have hdom : R.domain = (A.posPow hA h σ).domain :=
+    ((posPow_domain σ).trans
+      (hQe.range_negPow_eq_domain_sectionChartSobolevRealization hA h hpos hQ hker hσ)).symm
   set eq := negPowGraphSpaceEquiv hAπ hpos hker (hPe.isClosed_sectionChartSobolevRealization hμ he
     ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm hP) hR hdom
   have hF : (graphSndIntertwiningMap hR).toContinuousLinearMap.IsFredholm := by
@@ -242,8 +245,8 @@ theorem IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_graphFst_
     ∃ T : ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
         hd).posPow hA h τ).graphSpaceRepresentation (Φ.lpSectionRepresentation hμG 2)
           (Φ.lpSectionRepresentation hμG 2)
-          (hQe.isEquivariant_posPow_sectionChartSobolevRealization Φ hμG hQ hΦ hQG hA h hpos hker
-            τ) →ⁱL Ψ.lpSectionRepresentation hμG 2,
+          (hQe.isEquivariant_posPow_sectionChartSobolevRealization Φ hμG hQ hΦ hQG hA h τ)
+            →ⁱL Ψ.lpSectionRepresentation hμG 2,
       (∀ z, ∃ hz : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
           hd).negPow hA h σ (((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b
             hψ hρψ Q hd).posPow hA h τ).graphFst z) ∈
@@ -323,22 +326,11 @@ theorem IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_id_add_co
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   have hP' := mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hE hF
     hP hPP'
-  -- `1 + P' P` commutes with the actions, since `P` does and hence so does its formal adjoint
-  -- `P'`.
-  have hQG (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
-      (hv : ∀ y, v y = Φ g y (u (g⁻¹ • y))) (y : M) :
-      (LinearMap.id + P' ∘ₗ P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
-        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) v y =
-        Φ g y ((LinearMap.id + P' ∘ₗ P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
-          Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) u (g⁻¹ • y)) := by
-    simp only [LinearMap.add_apply, LinearMap.id_apply, LinearMap.comp_apply,
-      ContMDiffSection.coe_add, Pi.add_apply, hv y,
-      IsometricBundleAction.formalAdjoint_apply_eq Φ Ψ hμG hPP' hΦ hPG (hPG g u v hv) y,
-      _root_.map_add]
   exact hPe.exists_equivariantIndex_comp_negPow_eq hP hΦ hPG hcE hcF
     (id_add_comp_mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hE
       hF hP hPP' (hk.trans (Nat.cast_succ k).symm))
-    (hPe.id_add_comp_of_forall_integral_inner_eq hμ hE hF hP hPP' hk) hQG _ _
+    (hPe.id_add_comp_of_forall_integral_inner_eq hμ hE hF hP hPP' hk)
+    (Φ.id_add_comp_apply_eq_of_forall_integral_inner_eq Ψ hμG hΦ hPG hPP') _ _
     (re_inner_nonneg_sectionChartSobolevRealization_id_add_comp (add_nonneg hm hm) hP hP' hPP')
     (ker_sectionChartSobolevRealization_id_add_comp (add_nonneg hm hm) hP hP' hPP')
     (by push_cast; ring)
@@ -390,8 +382,8 @@ theorem IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_id_add_co
     ∃ T : ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
         hd).posPow hA h τ).graphSpaceRepresentation (Φ.lpSectionRepresentation hμG 2)
           (Φ.lpSectionRepresentation hμG 2)
-          (hQe.isEquivariant_posPow_sectionChartSobolevRealization Φ hμG hQ hΦ hQG hA h hpos hker
-            τ) →ⁱL Ψ.lpSectionRepresentation hμG 2,
+          (hQe.isEquivariant_posPow_sectionChartSobolevRealization Φ hμG hQ hΦ hQG hA h τ)
+            →ⁱL Ψ.lpSectionRepresentation hμG 2,
       (∀ z, ∃ hz : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
           (LinearMap.id + P' ∘ₗ P) (add_nonneg hm hm)).negPow
             (hPe.isSelfAdjoint_sectionChartSobolevRealization_id_add_comp (add_nonneg hm hm) hE hF

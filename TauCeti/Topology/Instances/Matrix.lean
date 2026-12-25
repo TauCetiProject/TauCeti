@@ -7,14 +7,18 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Univ
 public import Mathlib.LinearAlgebra.Vandermonde
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.MvPolynomial
+public import Mathlib.Topology.ContinuousMap.Algebra
 public import Mathlib.Topology.UniformSpace.Matrix
+public import TauCeti.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.TensorProduct
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 public import TauCeti.LinearAlgebra.Pi
 public import TauCeti.Topology.Algebra.IsOpenUnits
 public import TauCeti.Topology.PiCurry
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
+import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
 /-!
 # Topological properties of matrices
@@ -36,8 +40,14 @@ Square matrices act jointly continuously on column vectors by `Matrix.mulVec`, t
 A matrix-valued function is continuous on a set when each of its entries is
 (`TauCeti.continuousOn_matrix`). Left and right multiplication by a constant matrix preserve
 continuity under continuous addition and separately continuous multiplication
-(`Continuous.matrix_const_mul`, `Continuous.matrix_mul_const`). The Vandermonde matrix varies
-continuously with its nodes (`Continuous.matrix_vandermonde`).
+(`Continuous.matrix_const_mul`, `Continuous.matrix_mul_const`), and the product of two
+matrix-valued functions continuous on a set is continuous there (`ContinuousOn.matrix_mul`). So are
+the dot product of two vector-valued functions (`ContinuousOn.dotProduct`) and the product of a
+matrix-valued and a vector-valued function (`ContinuousOn.matrix_mulVec`). The Vandermonde matrix
+varies continuously with its nodes (`Continuous.matrix_vandermonde`).
+
+Matrices whose entries are continuous functions are equal when their values at every point are
+(`Matrix.ext_map_evalRingHom`).
 
 The same product topology gives entrywise control of a matrix-valued map into any pseudo-metric
 space near a point of continuity, again without a matrix norm
@@ -84,15 +94,23 @@ any pair of finite bases converge exactly when the forms converge on all pairs o
 (`LinearMap.tendsto_toMatrix₂_iff`). Square matrices tending to a matrix with nonzero determinant
 eventually have nonzero determinant (`Filter.Tendsto.eventually_matrix_det_ne_zero`), and over an
 ordered ring the matrices close to the identity have `det (1 + Q) > 0`
-(`Matrix.eventually_det_one_add_pos`). The matrices with nonnegative diagonal form a closed set
-(`Matrix.isClosed_setOfPred_nonneg_diag`), and over a T₁ space so do the matrices with prescribed
-entries at the positions satisfying a predicate (`Matrix.isClosed_setOfPred_forall_apply_eq`).
+(`Matrix.eventually_det_one_add_pos`), as do the matrices close to a `2 × 2` matrix `P` of
+determinant one without the eigenvalue `-1` some nonzero power of which has the eigenvalue `1`
+(`Matrix.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero`), in particular the matrices close
+to a `2 × 2` matrix of determinant one with the eigenvalue `1`
+(`Matrix.eventually_det_one_add_pos_of_det_one_sub_eq_zero`). The matrices with nonnegative
+diagonal form a closed set (`Matrix.isClosed_setOfPred_nonneg_diag`), and over a T₁ space so do the
+matrices with prescribed entries at the positions satisfying a predicate
+(`Matrix.isClosed_setOfPred_forall_apply_eq`).
 
 The matrices whose entries all lie in a dense set are dense (`Dense.matrix`), the dense
 counterpart of Mathlib's `IsOpen.matrix`.
 
 `Matrix.replicateColHomeomorph` bundles `Matrix.replicateCol` as a homeomorphism from vectors to
-matrices with a single column, whose inverse reads that column. Flattening a family of matrices
+matrices with a single column, whose inverse reads that column. Appending a column to a matrix is
+continuous (`Matrix.continuous_snocCol`). Reading a matrix as the family of its columns, and
+conjugate transposition, are additive homeomorphisms (`Matrix.colContinuousAddEquiv`,
+`Matrix.conjTransposeContinuousAddEquiv`). Flattening a family of matrices
 `(i : ι) → Matrix (κ i) (μ i) α` to `(Σ i, κ i × μ i) → α` is a homeomorphism for the entrywise
 product topologies (`TauCeti.piMatrixHomeomorph`), matching `TauCeti.piMatrixLinearEquiv` as a
 bijection and yielding continuity of `piMatrixLinearEquiv` and its inverse.
@@ -118,6 +136,12 @@ instance {m n α : Type*} [Countable m] [Countable n] [TopologicalSpace α]
     TopologicalSpace.pseudoMetrizableSpaceUniformity_countably_generated α
   -- The topology of `Matrix m n α` is by definition the product topology on `m → n → α`.
   inferInstanceAs (TopologicalSpace.PseudoMetrizableSpace (m → n → α))
+
+/-- Matrices with countably many rows and columns over a first-countable space are
+first countable. -/
+instance {m n α : Type*} [Countable m] [Countable n] [TopologicalSpace α]
+    [FirstCountableTopology α] : FirstCountableTopology (Matrix m n α) :=
+  inferInstanceAs (FirstCountableTopology (m → n → α))
 
 /-- Matrices with countably many rows and columns over a second-countable space are
 second countable. -/
@@ -166,6 +190,12 @@ end TauCeti
 
 namespace Matrix
 
+/-- Matrices of continuous functions are equal when their values at every point are. -/
+theorem ext_map_evalRingHom {X m n A : Type*} [TopologicalSpace X] [NonAssocSemiring A]
+    [TopologicalSpace A] [IsTopologicalSemiring A] {M N : Matrix m n C(X, A)}
+    (h : ∀ x, M.map (FunLike.evalRingHom _ x) = N.map (FunLike.evalRingHom _ x)) : M = N :=
+  Matrix.ext fun i j ↦ ContinuousMap.ext fun x ↦ by simpa using congr_fun₂ (h x) i j
+
 /-- Reading a vector as a matrix with a single column, as a homeomorphism. Its inverse reads the
 single column of a matrix as a vector. -/
 def replicateColHomeomorph (m ι α : Type*) [Unique ι] [TopologicalSpace α] :
@@ -186,6 +216,59 @@ def replicateColHomeomorph (m ι α : Type*) [Unique ι] [TopologicalSpace α] :
 /-- The inverse of `Matrix.replicateColHomeomorph` reads the single column of a matrix. -/
 @[simp] theorem replicateColHomeomorph_symm_apply {m ι α : Type*} [Unique ι] [TopologicalSpace α]
     (M : Matrix m ι α) : (replicateColHomeomorph m ι α).symm M = fun i ↦ M i default := (rfl)
+
+/-- Appending a column to a matrix is jointly continuous in the matrix and the column. -/
+@[fun_prop]
+theorem continuous_snocCol {m α : Type*} {n : ℕ} [TopologicalSpace α] :
+    Continuous fun p : Matrix m (Fin n) α × (m → α) ↦ snocCol p.1 p.2 :=
+  continuous_matrix fun i j ↦ by
+    induction j using Fin.lastCases <;> simp only [snocCol_apply_last, snocCol_apply_castSucc] <;>
+      fun_prop
+
+/-- A matrix as the family of its columns: `Matrix.colAddEquiv` as an additive homeomorphism. -/
+def colContinuousAddEquiv (m n α : Type*) [TopologicalSpace α] [Add α] :
+    Matrix m n α ≃ₜ+ (n → m → α) where
+  __ := colAddEquiv m n α
+  continuous_toFun := continuous_pi fun j ↦ continuous_pi fun i ↦ by
+    simpa using continuous_id.matrix_elem i j
+  continuous_invFun := continuous_matrix fun i j ↦ by
+    have h_symm (f : n → m → α) : (colEquiv m n α).symm f = (of f)ᵀ :=
+      (Equiv.symm_apply_eq _).2 (by simp)
+    simpa [h_symm] using continuous_apply_apply j i
+
+/-- `Matrix.colContinuousAddEquiv` sends a matrix to the family of its columns. -/
+@[simp]
+theorem colContinuousAddEquiv_apply {m n α : Type*} [TopologicalSpace α] [Add α]
+    (A : Matrix m n α) : colContinuousAddEquiv m n α A = A.col := by
+  simp [colContinuousAddEquiv]
+
+/-- The inverse of `Matrix.colContinuousAddEquiv` sends a family of columns to the matrix with these
+columns. -/
+@[simp]
+theorem colContinuousAddEquiv_symm_apply {m n α : Type*} [TopologicalSpace α] [Add α]
+    (f : n → m → α) : (colContinuousAddEquiv m n α).symm f = (of f)ᵀ :=
+  (colContinuousAddEquiv m n α).symm_apply_eq.2 (by ext; simp)
+
+/-- Conjugate transposition: `Matrix.conjTransposeAddEquiv` as an additive homeomorphism. -/
+def conjTransposeContinuousAddEquiv (m n α : Type*) [TopologicalSpace α] [AddMonoid α]
+    [StarAddMonoid α] [ContinuousStar α] : Matrix m n α ≃ₜ+ Matrix n m α where
+  __ := conjTransposeAddEquiv m n α
+  continuous_toFun := continuous_id.matrix_conjTranspose.congr fun A ↦ by simp
+  continuous_invFun := continuous_id.matrix_conjTranspose.congr fun A ↦ by simp
+
+/-- `Matrix.conjTransposeContinuousAddEquiv` sends `A` to `Aᴴ`. -/
+@[simp]
+theorem conjTransposeContinuousAddEquiv_apply {m n α : Type*} [TopologicalSpace α] [AddMonoid α]
+    [StarAddMonoid α] [ContinuousStar α] (A : Matrix m n α) :
+    conjTransposeContinuousAddEquiv m n α A = Aᴴ := by
+  simp [conjTransposeContinuousAddEquiv]
+
+/-- The inverse of `Matrix.conjTransposeContinuousAddEquiv` sends `A` to `Aᴴ`. -/
+@[simp]
+theorem conjTransposeContinuousAddEquiv_symm_apply {m n α : Type*} [TopologicalSpace α]
+    [AddMonoid α] [StarAddMonoid α] [ContinuousStar α] (A : Matrix n m α) :
+    (conjTransposeContinuousAddEquiv m n α).symm A = Aᴴ :=
+  (conjTransposeContinuousAddEquiv m n α).symm_apply_eq.2 (by simp)
 
 end Matrix
 
@@ -420,6 +503,35 @@ theorem Continuous.matrix_mul_const {X l m n R : Type*} [TopologicalSpace X] [To
   continuous_matrix fun i j ↦
     continuous_finsetSum _ fun k _ ↦ (hA.matrix_elem i k).mul_const (M k j)
 
+/-- The product of two matrix-valued functions that are continuous on a set is continuous there,
+the `ContinuousOn` counterpart of Mathlib's `Continuous.matrix_mul`. -/
+@[fun_prop]
+theorem ContinuousOn.matrix_mul {X l m n R : Type*} [TopologicalSpace X] [TopologicalSpace R]
+    [Fintype m] [Mul R] [AddCommMonoid R] [ContinuousAdd R] [ContinuousMul R]
+    {A : X → Matrix l m R} {B : X → Matrix m n R} {s : Set X} (hA : ContinuousOn A s)
+    (hB : ContinuousOn B s) : ContinuousOn (fun x ↦ A x * B x) s :=
+  (continuous_fst.matrix_mul continuous_snd).comp_continuousOn (hA.prodMk hB)
+
+open scoped Matrix in
+/-- The dot product of two vector-valued functions that are continuous on a set is continuous there,
+the `ContinuousOn` counterpart of Mathlib's `Continuous.dotProduct`. -/
+@[fun_prop]
+protected theorem ContinuousOn.dotProduct {X n R : Type*} [TopologicalSpace X] [TopologicalSpace R]
+    [Fintype n] [Mul R] [AddCommMonoid R] [ContinuousAdd R] [ContinuousMul R]
+    {v w : X → n → R} {s : Set X} (hv : ContinuousOn v s) (hw : ContinuousOn w s) :
+    ContinuousOn (fun x ↦ v x ⬝ᵥ w x) s :=
+  (continuous_fst.dotProduct continuous_snd).comp_continuousOn (hv.prodMk hw)
+
+open scoped Matrix in
+/-- The product of a matrix-valued and a vector-valued function that are continuous on a set is
+continuous there, the `ContinuousOn` counterpart of Mathlib's `Continuous.matrix_mulVec`. -/
+@[fun_prop]
+theorem ContinuousOn.matrix_mulVec {X m n R : Type*} [TopologicalSpace X] [TopologicalSpace R]
+    [Fintype n] [NonUnitalNonAssocSemiring R] [ContinuousAdd R] [ContinuousMul R]
+    {A : X → Matrix m n R} {v : X → n → R} {s : Set X} (hA : ContinuousOn A s)
+    (hv : ContinuousOn v s) : ContinuousOn (fun x ↦ A x *ᵥ v x) s :=
+  (continuous_fst.matrix_mulVec continuous_snd).comp_continuousOn (hA.prodMk hv)
+
 /-- The Vandermonde matrix of a continuous family of nodes is continuous. -/
 @[continuity, fun_prop]
 theorem Continuous.matrix_vandermonde {X R : Type*} [TopologicalSpace X] [CommRing R]
@@ -532,6 +644,32 @@ theorem eventually_det_one_add_pos {n R : Type*} [Fintype n] [DecidableEq n] [Co
     positivity
   exact (continuous_const.add continuous_id).matrix_det.continuousAt.eventually
     (eventually_gt_nhds hpos)
+
+open Filter Topology in
+/-- **`det (1 + Q) > 0` near a matrix with a power of eigenvalue `1`.** Let `P` be a `2 × 2` matrix
+of determinant one over a linearly ordered ring with `det (1 - P ^ n) = 0` for some `n ≠ 0`. Then
+`|trace P| ≤ 2`, so `det (1 + P) = 2 + trace P ≥ 0`
+(`Matrix.det_one_add_nonneg_of_det_one_sub_pow_eq_zero`), and if `-1` is not an eigenvalue of `P`,
+then `det (1 + Q) > 0` for every `Q` close to `P`. -/
+theorem eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero {R : Type*} [CommRing R]
+    [LinearOrder R] [IsStrictOrderedRing R] [TopologicalSpace R] [IsTopologicalRing R]
+    [ClosedIicTopology R] {P : Matrix (Fin 2) (Fin 2) R} (hdet : P.det = 1) {n : ℕ} (hn : n ≠ 0)
+    (h : (1 - P ^ n).det = 0) (hP : (1 + P).det ≠ 0) : ∀ᶠ Q in 𝓝 P, 0 < (1 + Q).det :=
+  (continuous_const.add continuous_id).matrix_det.continuousAt.eventually <| eventually_gt_nhds <|
+    (det_one_add_nonneg_of_det_one_sub_pow_eq_zero hdet hn h).lt_of_ne hP.symm
+
+open Filter Topology in
+/-- **`det (1 + Q) > 0` near a determinant-one matrix with eigenvalue `1`.** If a `2 × 2` matrix `P`
+over a linearly ordered ring has determinant one and eigenvalue `1`, so that `det (1 - P) = 0`,
+then `trace P = 2` and `det (1 + P) = 4` (`Matrix.det_one_add_eq_four_of_det_one_sub_eq_zero`),
+and `det (1 + Q) > 0` for every `Q` close to `P`: the case `n = 1` of
+`Matrix.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero`. -/
+theorem eventually_det_one_add_pos_of_det_one_sub_eq_zero {R : Type*} [CommRing R]
+    [LinearOrder R] [IsStrictOrderedRing R] [TopologicalSpace R] [IsTopologicalRing R]
+    [ClosedIicTopology R] {P : Matrix (Fin 2) (Fin 2) R} (hdet : P.det = 1)
+    (hP : (1 - P).det = 0) : ∀ᶠ Q in 𝓝 P, 0 < (1 + Q).det :=
+  eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero hdet one_ne_zero (by rwa [pow_one])
+    (by rw [det_one_add_eq_four_of_det_one_sub_eq_zero hdet hP]; norm_num)
 
 /-- The matrices with nonnegative diagonal form a closed set. -/
 theorem isClosed_setOfPred_nonneg_diag {n R : Type*} [TopologicalSpace R] [Zero R] [Preorder R]
