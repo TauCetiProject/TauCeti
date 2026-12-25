@@ -26,15 +26,14 @@ sum of the signs of these crossings (`TauCeti.OrientedPDCode.writhe_reverseCompo
 
 For a planar code this gives a parity statement in the spirit of the Jordan curve theorem.
 Two oriented codes on the same planar code have the same number of negative crossings modulo `2`
-(`TauCeti.OrientedPDCode.negativeCrossingCount_mod_two_congr_toPDCode`), and reversing the
-selected components changes that number by the number of crossings between selected and
-unselected components modulo `2`. So in a planar code the selected components cross the others
-an even number of times (`TauCeti.OrientedPDCode.even_card_apply_crossingComponentOfHalfEdge_ne`).
-As every sign is `1` or `-1`, the sum of the signs of these crossings is even as well
-(`TauCeti.OrientedPDCode.even_sum_crossingSign_apply_crossingComponentOfHalfEdge_ne`), so half of
-it is an integer, and the writhe changes by a multiple of `4`
-(`TauCeti.OrientedPDCode.four_dvd_writhe_reverseComponents_sub`). Selecting a single component,
-it crosses the rest of the diagram an even number of times.
+(`TauCeti.OrientedPDCode.negativeCrossingCount_mod_two_congr_toPDCode`). Together with the
+positive/negative crossing-count formulas, this says that reversal changes the writhe by a
+multiple of `4` (`TauCeti.OrientedPDCode.four_dvd_writhe_reverseComponents_sub`). The writhe
+formula then makes the signed mixed-crossing count even
+(`TauCeti.OrientedPDCode.even_sum_crossingSign_apply_crossingComponentOfHalfEdge_ne`). As every
+sign is `1` or `-1`, Mathlib's finite-sum parity lemma makes the number of mixed crossings even as
+well (`TauCeti.OrientedPDCode.even_card_apply_crossingComponentOfHalfEdge_ne`). Selecting a single
+component, it crosses the rest of the diagram an even number of times.
 
 Without planarity both statements fail. In the one-crossing code whose two arcs join opposite
 slots, two circles meeting in a single crossing, one component crosses the other exactly once
@@ -45,12 +44,18 @@ Viro.
 ## Main definitions
 
 * `TauCeti.OrientedPDCode.reverseComponents`: reverse the selected crossing-bearing components.
+* `TauCeti.OrientedPDCode.reverseComponentsCrossingComponentEquiv`: transport crossing-bearing
+  components through reversal.
 
 ## Main results
 
 * `TauCeti.OrientedPDCode.crossingSign_reverseComponents`: a crossing changes sign exactly when
   one of its two strands is reversed.
 * `TauCeti.OrientedPDCode.writhe_reverseComponents`: the resulting change of the writhe.
+* `TauCeti.OrientedPDCode.reverseComponents_reverseComponents`: successive selectors compose by
+  pointwise exclusive-or; reversing the same components twice is the identity.
+* `TauCeti.OrientedPDCode.sum_crossingSign_reverseComponents_apply_crossingComponentOfHalfEdge_ne`:
+  reversal negates the signed mixed-crossing count.
 * `TauCeti.OrientedPDCode.even_card_apply_crossingComponentOfHalfEdge_ne`: in a planar code, the
   number of crossings between selected and unselected components is even.
 * `TauCeti.OrientedPDCode.even_sum_crossingSign_apply_crossingComponentOfHalfEdge_ne`: in a planar
@@ -106,9 +111,64 @@ variable (D : OrientedPDCode n) (S : D.CrossingComponent → Bool)
 @[simp] theorem reverseComponents_crossinglessComponents :
     (D.reverseComponents S).crossinglessComponents = D.crossinglessComponents := (rfl)
 
+/-- Reversing orientations preserves crossing-bearing components, with the component of each
+half-edge transported to the component of the same half-edge. -/
+def reverseComponentsCrossingComponentEquiv :
+    D.CrossingComponent ≃ (D.reverseComponents S).CrossingComponent where
+  toFun := D.liftCrossingComponent
+    (D.reverseComponents S).crossingComponentOfHalfEdge
+    (fun h ↦ by
+      simpa using (D.reverseComponents S).crossingComponentOfHalfEdge_crossingTurn h)
+    (fun h ↦ by
+      simpa using (D.reverseComponents S).crossingComponentOfHalfEdge_edgePair h)
+  invFun := (D.reverseComponents S).liftCrossingComponent D.crossingComponentOfHalfEdge
+    (fun h ↦ by simp)
+    (fun h ↦ by simp)
+  left_inv c := by
+    obtain ⟨h, rfl⟩ := Quotient.mk_surjective c
+    simp only [liftCrossingComponent_mk, liftCrossingComponent_crossingComponentOfHalfEdge,
+      crossingComponentOfHalfEdge_of_outgoing D h h.property]
+  right_inv c := by
+    obtain ⟨h, rfl⟩ := Quotient.mk_surjective c
+    simp only [liftCrossingComponent_mk, liftCrossingComponent_crossingComponentOfHalfEdge,
+      crossingComponentOfHalfEdge_of_outgoing (D.reverseComponents S) h h.property]
+
+/-- Component transport through reversal sends each half-edge's component to the component of
+the same half-edge. -/
+@[simp] theorem reverseComponentsCrossingComponentEquiv_crossingComponentOfHalfEdge
+    (h : Fin (4 * n)) :
+    D.reverseComponentsCrossingComponentEquiv S (D.crossingComponentOfHalfEdge h) =
+      (D.reverseComponents S).crossingComponentOfHalfEdge h := by
+  simp [reverseComponentsCrossingComponentEquiv]
+
+/-- Inverse component transport through reversal sends each half-edge's component back to the
+component of the same half-edge. -/
+@[simp] theorem reverseComponentsCrossingComponentEquiv_symm_crossingComponentOfHalfEdge
+    (h : Fin (4 * n)) :
+    (D.reverseComponentsCrossingComponentEquiv S).symm
+        ((D.reverseComponents S).crossingComponentOfHalfEdge h) =
+      D.crossingComponentOfHalfEdge h := by
+  apply (D.reverseComponentsCrossingComponentEquiv S).injective
+  simp
+
 /-- Selecting no component changes nothing. -/
 @[simp] theorem reverseComponents_false : D.reverseComponents (fun _ ↦ false) = D := by
   ext <;> simp
+
+/-- Reversing by `S`, then by the transported selector `T`, reverses the components selected by
+the pointwise exclusive-or of `S` and `T`. -/
+theorem reverseComponents_reverseComponents (T : D.CrossingComponent → Bool) :
+    (D.reverseComponents S).reverseComponents
+        (fun c ↦ T ((D.reverseComponentsCrossingComponentEquiv S).symm c)) =
+      D.reverseComponents (fun c ↦ (S c).xor (T c)) := by
+  ext <;> simp
+
+/-- Reversing the same crossing-bearing components twice returns the original oriented code. -/
+@[simp] theorem reverseComponents_reverseComponents_same :
+    (D.reverseComponents S).reverseComponents
+        (fun c ↦ S ((D.reverseComponentsCrossingComponentEquiv S).symm c)) = D := by
+  rw [reverseComponents_reverseComponents]
+  simp
 
 /-- Selecting every component reverses the direction at every half-edge, as
 `TauCeti.OrientedPDCode.reverse` does. -/
@@ -133,11 +193,6 @@ theorem crossingSign_reverseComponents (i : Fin n) :
     cases S (D.crossingComponentOfHalfEdge (D.crossing i 1)) <;>
     cases D.overPair i <;> simp
 
-/-- The crossings at which exactly one of the two strands lies on a selected component. -/
-private abbrev mixedCrossings : Finset (Fin n) :=
-  {i | S (D.crossingComponentOfHalfEdge (D.crossing i 0)) ≠
-    S (D.crossingComponentOfHalfEdge (D.crossing i 1))}
-
 /-- **Reversing components changes the writhe by twice the mixed signs.** The writhe drops by
 twice the sum of the signs of the crossings between selected and unselected components. -/
 theorem writhe_reverseComponents :
@@ -153,63 +208,34 @@ theorem writhe_reverseComponents :
   · simp only [crossingSign_reverseComponents, h, ne_eq, not_false_eq_true, ↓reduceIte]
     ring
 
-/-- **Planar codes have an even number of mixed crossings.** In a planar code, the number of
-crossings between the selected components and the others is even. In particular, selecting a
-single component, it crosses the rest of the diagram an even number of times. -/
-theorem even_card_apply_crossingComponentOfHalfEdge_ne (hD : D.toPDCode.IsPlanar) :
-    Even #{i | S (D.crossingComponentOfHalfEdge (D.crossing i 0)) ≠
-      S (D.crossingComponentOfHalfEdge (D.crossing i 1))} := by
-  -- Both orientations have the same number of negative crossings modulo `2`, and reversing the
-  -- selected components exchanges the positive and negative mixed crossings.
+/-- **Reversing components negates the signed mixed-crossing count.** -/
+theorem sum_crossingSign_reverseComponents_apply_crossingComponentOfHalfEdge_ne :
+    (∑ i with S (D.crossingComponentOfHalfEdge (D.crossing i 0)) ≠
+        S (D.crossingComponentOfHalfEdge (D.crossing i 1)),
+      (D.reverseComponents S).crossingSign i) =
+      -(∑ i with S (D.crossingComponentOfHalfEdge (D.crossing i 0)) ≠
+        S (D.crossingComponentOfHalfEdge (D.crossing i 1)), D.crossingSign i) := by
+  rw [sum_filter, sum_filter, ← Finset.sum_neg_distrib]
+  refine sum_congr rfl fun i _ ↦ ?_
+  by_cases h : S (D.crossingComponentOfHalfEdge (D.crossing i 0)) =
+      S (D.crossingComponentOfHalfEdge (D.crossing i 1))
+  · simp only [h, ne_eq, not_true_eq_false, ↓reduceIte, neg_zero]
+  · simp only [crossingSign_reverseComponents, h, ne_eq, not_false_eq_true, ↓reduceIte]
+
+/-- **Planar codes: reversing components changes the writhe by a multiple of `4`.** -/
+theorem four_dvd_writhe_reverseComponents_sub (hD : D.toPDCode.IsPlanar) :
+    (4 : ℤ) ∣ (D.reverseComponents S).writhe - D.writhe := by
   have hmod := negativeCrossingCount_mod_two_congr_toPDCode hD
     (D.reverseComponents_toPDCode S).symm
-  have hsplit (E : OrientedPDCode n) : E.negativeCrossingCount =
-      #{i ∈ D.mixedCrossings S | E.crossingSign i = -1} +
-        #{i ∈ (D.mixedCrossings S)ᶜ | E.crossingSign i = -1} := by
-    rw [negativeCrossingCount_def, ← card_union_of_disjoint
-      (disjoint_filter_filter (disjoint_compl_right))]
-    congr 1
-    ext i
-    simp only [mem_filter, mem_univ, true_and, mem_union, mem_compl]
-    tauto
-  have hmixed : #{i ∈ D.mixedCrossings S | (D.reverseComponents S).crossingSign i = -1} =
-      #{i ∈ D.mixedCrossings S | D.crossingSign i = 1} := by
-    congr 1
-    refine filter_congr fun i hi ↦ ?_
-    simp only [crossingSign_reverseComponents, (mem_filter.mp hi).2, ↓reduceIte, neg_inj]
-  have hkept : #{i ∈ (D.mixedCrossings S)ᶜ | (D.reverseComponents S).crossingSign i = -1} =
-      #{i ∈ (D.mixedCrossings S)ᶜ | D.crossingSign i = -1} := by
-    congr 1
-    refine filter_congr fun i hi ↦ ?_
-    have hi' : S (D.crossingComponentOfHalfEdge (D.crossing i 0)) =
-        S (D.crossingComponentOfHalfEdge (D.crossing i 1)) := by
-      simpa using hi
-    simp only [crossingSign_reverseComponents, hi', ↓reduceIte]
-  have hall : #{i ∈ D.mixedCrossings S | D.crossingSign i = 1} +
-      #{i ∈ D.mixedCrossings S | D.crossingSign i = -1} = #(D.mixedCrossings S) := by
-    rw [← card_union_of_disjoint (disjoint_filter.mpr fun i _ h ↦ by rw [h]; decide)]
-    congr 1
-    ext i
-    simp only [mem_union, mem_filter]
-    rcases D.crossingSign_eq_one_or_neg_one i with h | h <;> simp [h]
-  have h₁ := hsplit D
-  have h₂ := hsplit (D.reverseComponents S)
-  have hM : #(D.mixedCrossings S) = #{i | S (D.crossingComponentOfHalfEdge (D.crossing i 0)) ≠
-      S (D.crossingComponentOfHalfEdge (D.crossing i 1))} := rfl
-  rw [Nat.even_iff]
+  have hcountD := D.positiveCrossingCount_add_negativeCrossingCount
+  have hcountR := (D.reverseComponents S).positiveCrossingCount_add_negativeCrossingCount
+  have hwritheD := D.writhe_eq_positiveCrossingCount_sub_negativeCrossingCount
+  have hwritheR := (D.reverseComponents S).writhe_eq_positiveCrossingCount_sub_negativeCrossingCount
+  refine ⟨(D.negativeCrossingCount / 2 : ℤ) -
+    ((D.reverseComponents S).negativeCrossingCount / 2 : ℤ), ?_⟩
+  have hdivD := Nat.mod_add_div D.negativeCrossingCount 2
+  have hdivR := Nat.mod_add_div (D.reverseComponents S).negativeCrossingCount 2
   omega
-
-/-- A sum of crossing signs, each `1` or `-1`, has the parity of the number of its terms. -/
-private theorem even_sum_crossingSign_sub_card (T : Finset (Fin n)) :
-    Even (∑ i ∈ T, D.crossingSign i - #T) := by
-  induction T using Finset.induction_on with
-  | empty => simp
-  | @insert a T ha ih =>
-    obtain ⟨m, hm⟩ := ih
-    rw [sum_insert ha, card_insert_of_notMem ha, Nat.cast_add, Nat.cast_one]
-    rcases D.crossingSign_eq_one_or_neg_one a with h | h <;> rw [h]
-    · exact ⟨m, by omega⟩
-    · exact ⟨m - 1, by omega⟩
 
 /-- **Planar codes: the mixed signs have an even sum.** In a planar code, the sum of the signs of
 the crossings between the selected components and the others is even, so half of it is an
@@ -217,16 +243,30 @@ integer. -/
 theorem even_sum_crossingSign_apply_crossingComponentOfHalfEdge_ne (hD : D.toPDCode.IsPlanar) :
     Even (∑ i with S (D.crossingComponentOfHalfEdge (D.crossing i 0)) ≠
       S (D.crossingComponentOfHalfEdge (D.crossing i 1)), D.crossingSign i) := by
-  obtain ⟨k, hk⟩ := D.even_card_apply_crossingComponentOfHalfEdge_ne S hD
-  obtain ⟨m, hm⟩ := D.even_sum_crossingSign_sub_card (D.mixedCrossings S)
-  exact ⟨m + k, by rw [sum_filter] at hm ⊢; push_cast [hk] at hm; omega⟩
+  obtain ⟨m, hm⟩ := D.four_dvd_writhe_reverseComponents_sub S hD
+  rw [writhe_reverseComponents] at hm
+  exact ⟨-m, by omega⟩
 
-/-- **Planar codes: reversing components changes the writhe by a multiple of `4`.** -/
-theorem four_dvd_writhe_reverseComponents_sub (hD : D.toPDCode.IsPlanar) :
-    (4 : ℤ) ∣ (D.reverseComponents S).writhe - D.writhe := by
-  obtain ⟨m, hm⟩ := D.even_sum_crossingSign_apply_crossingComponentOfHalfEdge_ne S hD
-  rw [writhe_reverseComponents, hm]
-  exact ⟨-m, by ring⟩
+/-- A sum of crossing signs, each `1` or `-1`, has the parity of the number of its terms. -/
+private theorem even_sum_crossingSign_sub_card (T : Finset (Fin n)) :
+    Even (∑ i ∈ T, D.crossingSign i - #T) := by
+  rw [Finset.card_eq_sum_ones, Nat.cast_sum, ← Finset.sum_sub_distrib]
+  exact Finset.even_sum (fun i ↦ D.crossingSign i - 1) fun i _ ↦ by
+    rcases D.crossingSign_eq_one_or_neg_one i with h | h <;> rw [h] <;> decide
+
+/-- **Planar codes have an even number of mixed crossings.** In a planar code, the number of
+crossings between the selected components and the others is even. In particular, selecting a
+single component, it crosses the rest of the diagram an even number of times. -/
+theorem even_card_apply_crossingComponentOfHalfEdge_ne (hD : D.toPDCode.IsPlanar) :
+    Even #{i | S (D.crossingComponentOfHalfEdge (D.crossing i 0)) ≠
+      S (D.crossingComponentOfHalfEdge (D.crossing i 1))} := by
+  obtain ⟨m, hm⟩ := D.even_sum_crossingSign_sub_card
+    {i | S (D.crossingComponentOfHalfEdge (D.crossing i 0)) ≠
+      S (D.crossingComponentOfHalfEdge (D.crossing i 1))}
+  obtain ⟨k, hk⟩ := D.even_sum_crossingSign_apply_crossingComponentOfHalfEdge_ne S hD
+  rw [Nat.even_iff]
+  rw [sum_filter] at hm hk
+  omega
 
 /-! ### Two circles meeting in a single crossing -/
 
