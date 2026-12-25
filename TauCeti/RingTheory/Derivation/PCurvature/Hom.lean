@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Connection.Dual
+public import TauCeti.RingTheory.Connection.Hom
 public import TauCeti.RingTheory.Derivation.PCurvature.Basic
 import TauCeti.Algebra.CharP.LinearMaps
 import TauCeti.Data.Nat.Choose.Dvd
