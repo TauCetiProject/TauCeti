@@ -19,6 +19,12 @@ In an `R`-algebra `A`, the product of a list is affine in each factor. In partic
 factor `a` by the scalar `algebraMap R A c` changes the product by `c` times the product of the
 list with that factor deleted. This is the step that centres one letter of a word at a time.
 
+The products of a list `w = l₁ ⋯ lₖ` at two families `f` and `g` of elements of a ring differ by a
+sum that telescopes over the entries:
+
+$$g(l_1) \cdots g(l_k) - f(l_1) \cdots f(l_k) =
+  \sum_i f(l_1) \cdots f(l_{i-1}) \, (g(l_i) - f(l_i)) \, g(l_{i+1}) \cdots g(l_k).$$
+
 A map `δ` of a possibly noncommutative, nonassociative semiring with cancellative addition
 obeying the Leibniz rule `δ (a * b) = δ a * b + a * δ b` sends an ordered product
 `f 0 * ⋯ * f (n - 1)`, bracketed to the right, to the sum, over the positions `k`, of the same
@@ -43,6 +49,7 @@ generator of an exterior algebra, kills every product in which it occurs twice.
 
 * `List.prod_append_sub_algebraMap_cons`:
   `(l₁ ++ (a - algebraMap R A c) :: l₂).prod = (l₁ ++ a :: l₂).prod - c • (l₁ ++ l₂).prod`.
+* `List.prod_map_sub_prod_map`: the telescoping formula for `(w.map g).prod - (w.map f).prod`.
 * `TauCeti.map_prod_ofFn_of_leibniz`: the Leibniz rule for an ordered product of `n` factors.
 * `TauCeti.map_list_prod_ofFn_sub_smul_one`: a ring homomorphism sending each `c i • 1` to
   `d i • 1` maps `∏ (M i - c i • 1)` to `∏ (φ (M i) - d i • 1)`, in order.
@@ -75,6 +82,27 @@ theorem prod_append_sub_algebraMap_cons (l₁ l₂ : List A) (a : A) (c : R) :
   simp only [prod_append, prod_cons, sub_mul, mul_sub, Algebra.smul_def, Algebra.left_comm _ c]
 
 end Algebra
+
+section Telescope
+
+variable {ι R : Type*} [Ring R]
+
+/-- **Telescoping the difference of two list products.** The products over a list `w` of two
+families `f` and `g` of elements of a ring differ by the sum, over the entries of `w`, of the
+products with `f` before the entry, the difference `g - f` at the entry, and `g` after it. -/
+theorem prod_map_sub_prod_map (f g : ι → R) (w : List ι) :
+    (w.map g).prod - (w.map f).prod = ∑ i : Fin w.length,
+      ((w.take i).map f).prod * (g (w.get i) - f (w.get i)) * ((w.drop (i + 1)).map g).prod := by
+  induction w with
+  | nil => simp
+  | cons a w ih =>
+    have key : g a * (w.map g).prod - f a * (w.map f).prod =
+        (g a - f a) * (w.map g).prod + f a * ((w.map g).prod - (w.map f).prod) := by
+      rw [sub_mul, mul_sub, sub_add_sub_cancel]
+    rw [map_cons, map_cons, prod_cons, prod_cons, key, ih, Finset.mul_sum]
+    simp [Fin.sum_univ_succ, mul_assoc]
+
+end Telescope
 
 section Anticommute
 

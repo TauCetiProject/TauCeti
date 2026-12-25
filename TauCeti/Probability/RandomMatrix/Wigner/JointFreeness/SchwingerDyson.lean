@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Probability.Independence.Integration
 import TauCeti.Algebra.BigOperators.Finset.Pairs.Diagonal
+import TauCeti.Algebra.BigOperators.Ring.List
 import TauCeti.Analysis.Normed.Ring.WordDifference
 import TauCeti.Probability.Concentration.EfronStein
 import TauCeti.Probability.Independence.Update

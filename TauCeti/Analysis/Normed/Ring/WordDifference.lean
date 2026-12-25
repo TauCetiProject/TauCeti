@@ -5,24 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Analysis.Normed.Ring.Basic
+import TauCeti.Algebra.BigOperators.Ring.List
 
 /-!
-# Comparing the values of a word in a noncommutative ring
+# Comparing the values of a word in a seminormed ring
 
-A word `w = l₁ ⋯ lₖ` takes the value `f l₁ * ⋯ * f lₖ` at a family `f` of elements of a ring. This
-file compares the values at two families `f` and `g`. The difference telescopes over the letters:
-
-$$g(l_1) \cdots g(l_k) - f(l_1) \cdots f(l_k) =
-  \sum_i f(l_1) \cdots f(l_{i-1}) \, (g(l_i) - f(l_i)) \, g(l_{i+1}) \cdots g(l_k).$$
-
-In a seminormed ring this bounds the difference of the values by the largest difference between
-corresponding letters.
+A word `w = l₁ ⋯ lₖ` takes the value `f l₁ * ⋯ * f lₖ` at a family `f` of elements of a ring. In a
+seminormed ring, this file bounds the difference of the values at two families `f` and `g` by the
+largest difference between corresponding letters. The difference telescopes over the letters by
+`List.prod_map_sub_prod_map`.
 
 ## Main results
 
-* `List.prod_map_sub_prod_map`: the telescoping identity.
 * `List.norm_prod_map_le_pow_length`: a word of length `k` in letters of norm at most `M` has norm
   at most `M ^ k`.
 * `List.norm_prod_map_sub_prod_map_le`: if moreover corresponding letters differ by at most `r`,
@@ -36,24 +31,7 @@ public section
 
 namespace List
 
-variable {ι R : Type*}
-
-/-- **Telescoping the difference of two values of a word.** The values of the word `w` at two
-families `f` and `g` of elements of a ring differ by the sum, over the letters of `w`, of the
-products with `f` before the letter, the difference `g - f` at the letter, and `g` after it. -/
-theorem prod_map_sub_prod_map [Ring R] (f g : ι → R) (w : List ι) :
-    (w.map g).prod - (w.map f).prod = ∑ i : Fin w.length,
-      ((w.take i).map f).prod * (g (w.get i) - f (w.get i)) * ((w.drop (i + 1)).map g).prod := by
-  induction w with
-  | nil => simp
-  | cons a w ih =>
-    have key : g a * (w.map g).prod - f a * (w.map f).prod =
-        (g a - f a) * (w.map g).prod + f a * ((w.map g).prod - (w.map f).prod) := by
-      rw [sub_mul, mul_sub, sub_add_sub_cancel]
-    rw [map_cons, map_cons, prod_cons, prod_cons, key, ih, Finset.mul_sum]
-    simp [Fin.sum_univ_succ, mul_assoc]
-
-variable [SeminormedRing R] {f g : ι → R} {M : ℝ} {w : List ι}
+variable {ι R : Type*} [SeminormedRing R] {f g : ι → R} {M : ℝ} {w : List ι}
 
 /-- The value of a word of length `k` in letters of norm at most `M` has norm at most `M ^ k`. -/
 theorem norm_prod_map_le_pow_length (h1 : ‖(1 : R)‖ ≤ 1) (hf : ∀ l ∈ w, ‖f l‖ ≤ M) :
