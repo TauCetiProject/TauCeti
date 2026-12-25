@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.CStarAlgebra.BoundedProduct.NoLifting
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Lifting.Nuclear
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Nuclear.Commutative
 public import TauCeti.Analysis.CStarAlgebra.Quotient
@@ -15,12 +16,13 @@ import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 # Checks for the Choi–Effros lifting theorem
 
 The theorem is applied to the quotient map `B → B ⧸ J` by a closed ideal, to a nuclear domain in
-place of a nuclear map, and to surjections onto `C[0,1]`, which is separable and nuclear.
+place of a nuclear map, and to surjections onto `C[0,1]`, which is separable and nuclear. The
+quotient map `ℓ^∞ → ℓ^∞/c₀` shows that separability cannot be dropped.
 -/
 
 public section
 
-open scoped CStarAlgebra ComplexOrder
+open scoped CStarAlgebra ComplexOrder ENNReal
 
 namespace TauCeti.LiftingExample
 
@@ -49,5 +51,20 @@ example {B : Type*} [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
     (q : B →⋆ₐ[ℂ] C(unitInterval, ℂ)) (hq : Function.Surjective q) :
     ∃ ψ : C(unitInterval, ℂ) →CP B, ψ 1 = 1 ∧ Function.RightInverse ψ q :=
   TauCeti.CStarAlgebra.IsNuclear.exists_unital_rightInverse q hq
+
+/-- Separability cannot be dropped: the identity of `ℓ^∞/c₀` is a nuclear contraction, but it has no
+completely positive lifting to `ℓ^∞`. -/
+example :
+    let _ := CStarAlgebra.spectralOrder (lp (fun _ : ℕ => ℂ) ∞)
+    let _ := CStarAlgebra.spectralOrderedRing (lp (fun _ : ℕ => ℂ) ∞)
+    let _ := CStarAlgebra.spectralOrder (lp.QuotientC0 fun _ : ℕ => ℂ)
+    let _ := CStarAlgebra.spectralOrderedRing (lp.QuotientC0 fun _ : ℕ => ℂ)
+    (CompletelyPositiveMap.id (lp.QuotientC0 fun _ : ℕ => ℂ)).IsNuclearContraction ∧
+      ¬ ∃ ψ : lp.QuotientC0 (fun _ : ℕ => ℂ) →CP lp (fun _ : ℕ => ℂ) ∞,
+        ∀ x, lp.QuotientC0.mk (fun _ : ℕ => ℂ) (ψ x) = CompletelyPositiveMap.id _ x := by
+  intro _ _ _ _
+  exact ⟨TauCeti.CStarAlgebra.IsNuclear.isNuclearContraction_id, by
+    simpa [Function.RightInverse, Function.LeftInverse] using
+      lp.QuotientC0.not_exists_completelyPositiveMap_rightInverse_mk⟩
 
 end TauCeti.LiftingExample
