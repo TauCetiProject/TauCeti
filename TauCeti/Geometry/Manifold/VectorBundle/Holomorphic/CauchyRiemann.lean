@@ -100,6 +100,16 @@ variable {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, Topologic
   [FiberBundle F V] [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [∀ x, Module ℝ (V x)]
   [VectorBundle ℝ F V] [VectorBundle ℂ F V] {σ : Π x : M, V x} {x : M}
 
+omit [IsManifold 𝓘(ℂ, E) ∞ M] [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [∀ x, Module ℝ (V x)]
+  [VectorBundle ℝ F V] [VectorBundle ℂ F V] in
+/-- A section of a fibre bundle over a complex manifold, with a complex normed space as model fibre,
+which is complex differentiable at a point is real differentiable there. -/
+theorem _root_.MDifferentiableAt.restrictScalars_section
+    (hσ : MDifferentiableAt 𝓘(ℂ, E) (𝓘(ℂ, E).prod 𝓘(ℂ, F)) (T% σ) x) :
+    MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% σ) x := by
+  simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
+    hσ.restrictScalars ℝ
+
 variable [∀ x, IsScalarTower ℝ ℂ (V x)] [ContMDiffVectorBundle 1 F V 𝓘(ℂ, E)]
 
 /-- The underlying real `C¹` vector bundle of the holomorphic vector bundle `V`. -/
@@ -229,9 +239,7 @@ theorem dbarSection_eq_zero_iff
 theorem _root_.MDifferentiableAt.dbarSection_eq_zero
     (hσ : MDifferentiableAt 𝓘(ℂ, E) (𝓘(ℂ, E).prod 𝓘(ℂ, F)) (T% σ) x) :
     dbarSection E F σ x = 0 :=
-  (dbarSection_eq_zero_iff (by
-    simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
-      hσ.restrictScalars ℝ)).2 hσ
+  (dbarSection_eq_zero_iff hσ.restrictScalars_section).2 hσ
 
 /-- **`∂bar` in any trivialization.** On a holomorphic vector bundle, at a point `x` of the base
 set of any trivialization `e` of the atlas where the section is real differentiable, `∂bar` is the
