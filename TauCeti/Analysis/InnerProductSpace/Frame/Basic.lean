@@ -491,9 +491,10 @@ theorem inner_eq_sum_mul_inner_mul_inner {v : ι → E} {c : ι → ℝ}
   conv_lhs => rw [← hdec x]
   simp only [sum_inner, inner_smul_left, RCLike.conj_ofReal, inner_conj_symm, mul_assoc]
 
-/-- **The weights of a decomposition of the identity add up to the dimension.** If
-`∑ᵢ cᵢ ⟪vᵢ, x⟫ vᵢ = x` for every `x`, then `∑ᵢ cᵢ ‖vᵢ‖² = finrank 𝕜 E`: this is the trace of the
-identity. The decomposition forces `E` to be finite-dimensional. -/
+/-- **The weighted squared norms of a decomposition of the identity add up to the dimension.**
+If `∑ᵢ cᵢ ⟪vᵢ, x⟫ vᵢ = x` for every `x`, then `∑ᵢ cᵢ ‖vᵢ‖² = finrank 𝕜 E`: this is the trace of
+the identity. For unit vectors `vᵢ` it says `∑ᵢ cᵢ = finrank 𝕜 E`. The decomposition forces `E`
+to be finite-dimensional. -/
 theorem sum_mul_norm_sq_eq_finrank {v : ι → E} {c : ι → ℝ}
     (hdec : ∀ x, ∑ i, (c i : 𝕜) • ⟪v i, x⟫_𝕜 • v i = x) :
     ∑ i, c i * ‖v i‖ ^ 2 = finrank 𝕜 E := by
