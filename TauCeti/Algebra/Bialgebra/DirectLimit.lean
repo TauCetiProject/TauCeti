@@ -38,11 +38,12 @@ proalgebraic group, such as the group of arcs of an algebraic group, is presente
 groups. Directed systems indexed by `ℕ` are usually given by their maps `Aₙ → Aₙ₊₁`; their
 composites `BialgHom.natLERec` form the directed system.
 
-Bialgebra morphisms from a finitely presented bialgebra `B` commute with directed colimits: a
-morphism `B → colim Aᵢ` factors through a stage, and two morphisms from `B` to a stage which agree
-in the colimit agree at a later stage. For affine groups this says that a homomorphism from an
-inverse limit of affine groups to a finitely presented one factors through a finite level, uniquely
-up to passing to a higher level.
+Bialgebra morphisms from a finitely presented bialgebra `B` over a commutative ring `R` commute with
+directed colimits of commutative bialgebras: a morphism `B → colim Aᵢ` factors through a stage, and
+two morphisms from `B` to a stage which agree in the colimit agree at a later stage. The second
+statement holds for all `R` and `Aᵢ`, and for `B` of finite type. For affine groups this says that a
+homomorphism from an inverse limit of affine groups to a finitely presented one factors through a
+finite level, uniquely up to passing to a higher level.
 
 Scalar extension commutes with directed colimits of bialgebras: `K ⊗ colim Aᵢ` is the colimit of
 the `K`-bialgebras `K ⊗ Aᵢ`.
@@ -70,8 +71,8 @@ The Hopf algebra structure of a directed colimit of Hopf algebras is in
 * `DirectLimit.exists_tensorProductMap_eq_of_tensorProductMap_of_eq`: two elements of the tensor
   square of a stage with the same image in the tensor square of the colimit agree in the tensor
   square of a later stage.
-* `DirectLimit.Bialgebra.exists_of_comp_eq`: a bialgebra morphism from a finitely presented
-  bialgebra into the colimit factors through a stage.
+* `DirectLimit.Bialgebra.exists_of_comp_eq`: over a commutative ring, a bialgebra morphism from a
+  finitely presented bialgebra into a colimit of commutative bialgebras factors through a stage.
 * `DirectLimit.Bialgebra.exists_comp_eq_comp`: two bialgebra morphisms from a bialgebra of finite
   type into a stage which agree in the colimit agree at a later stage.
 * `BialgHom.mem_pointsLimit_natLERec_iff`: for the directed system `BialgHom.natLERec g`
@@ -500,8 +501,8 @@ private theorem exists_algebraOf_comp_eq (φ : B →ₐ[R] DirectLimit A f) :
   rw [← algebraDirectLimitEquiv_comp_of, AlgHom.comp_assoc] at hψ
   exact ⟨i, ψ, AlgHom.ext fun x ↦ (algebraDirectLimitEquiv f).injective congr($hψ x).symm⟩
 
-/-- **Finite-level factorization.** A bialgebra morphism from a finitely presented bialgebra into a
-directed colimit of commutative bialgebras factors through a stage. -/
+/-- **Finite-level factorization.** Over a commutative ring, a bialgebra morphism from a finitely
+presented bialgebra into a directed colimit of commutative bialgebras factors through a stage. -/
 theorem Bialgebra.exists_of_comp_eq (φ : B →ₐc[R] DirectLimit A f) :
     ∃ i, ∃ ψ : B →ₐc[R] A i, (Bialgebra.of A f i).comp ψ = φ := by
   obtain ⟨i, ψ, hψ⟩ := exists_algebraOf_comp_eq (φ : B →ₐ[R] DirectLimit A f)

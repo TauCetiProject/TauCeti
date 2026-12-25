@@ -218,11 +218,6 @@ theorem characterLattice_obj :
     (characterLattice L).obj = Rep.of (characterSubrep L).toRepresentation :=
   (rfl)
 
-/-- The Galois action on `characterLattice L` is that of `characterSubrep L`. -/
-theorem characterLattice_obj_ρ :
-    (characterLattice L).obj.ρ = (characterSubrep L).toRepresentation :=
-  Rep.of_ρ _ _
-
 /-- **The weight** of a character of `S^L`: the common value of the sums `χ(φ) + χ(φ ∘ c)`. -/
 noncomputable def weight : (characterSubrep L).toSubmodule →ₗ[ℤ] ℤ :=
   let φ₀ := Classical.arbitrary (L →ₐ[ℚ] AlgebraicClosure ℚ)

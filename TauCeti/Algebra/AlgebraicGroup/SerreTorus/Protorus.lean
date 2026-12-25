@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Dir
 public import TauCeti.Algebra.AlgebraicGroup.SerreTorus.Cocharacter
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.GaloisCMSubfield
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
+import TauCeti.FieldTheory.IntermediateField.Inclusion
 
 /-!
 # The Serre protorus
@@ -32,10 +33,10 @@ necessarily unique, if and only if
 ```
 (σ - 1)(τ + 1) μ_T = 0 = (τ + 1)(σ - 1) μ_T   for all σ ∈ Gal(ℚ^al/ℚ).
 ```
-For the proof, the two relations say that `στ μ_T = τσ μ_T` for all `σ`. All complex conjugations
-are conjugate to `τ`, so they all act on `μ_T` as `τ` does, and the product of any two of them fixes
-`μ_T`. The stabilizer of `μ_T` is open, so `μ_T` is defined over a finite Galois CM field `L`, and
-the universal property of `(S^L, μ^L)` applies.
+The two relations imply that `στ μ_T = τσ μ_T` for all `σ`, and this weaker condition already forces
+`μ_T` to be defined over a finite Galois CM field `L`
+(`exists_galoisCMSubfield_characterDualRepresentation_eq_of_smul_embedding_eq`). The universal
+property of `S` thus follows from that of the `(S^L, μ^L)`.
 
 ## Main definitions
 
@@ -43,6 +44,8 @@ the universal property of `(S^L, μ^L)` applies.
 * `TauCeti.SerreProtorus.proj L`: the projection `S → S^L`.
 * `TauCeti.SerreProtorus.lift`: the homomorphism into `S` attached to a compatible family of
   homomorphisms into the `S^L`.
+* `TauCeti.SerreProtorus.pointsMulEquiv`: the points of `S` are the compatible families of points of
+  the `S^L`.
 * `TauCeti.SerreProtorus.cocharacter` and `TauCeti.SerreProtorus.weight`: the universal cocharacter
   and the weight of `S`.
 
@@ -105,15 +108,25 @@ theorem cocharacter_comp_additiveCharacterMap_levelMap
     SerreTorus.cocharacter L'.val L'.embedding ∘ₗ additiveCharacterMap (levelMap L L' h).hom.hom =
       SerreTorus.cocharacter L.val L.embedding := by
   rw [levelMap_eq_normMap, cocharacter_comp_additiveCharacterMap_normMap,
-    GaloisCMSubfield.embedding_comp_inclusion]
+    IntermediateField.val_comp_inclusion]
+
+/-- On geometric characters, the norm map `S^{L'} → S^L` is `characterMap` along the inclusion
+`L ⊆ L'`. -/
+@[simp]
+theorem characterEquiv_additiveCharacterMap_levelMap
+    {L L' : GaloisCMSubfield (AlgebraicClosure ℚ)} (h : L ≤ L')
+    (x : additiveCharacterGroup (torus L.val).obj.obj) :
+    characterEquiv L'.val (additiveCharacterMap (levelMap L L' h).hom.hom x) =
+      characterMap L.val (IntermediateField.inclusion h) (characterEquiv L.val x) := by
+  rw [levelMap_eq_normMap, characterEquiv_additiveCharacterMap_normMap]
 
 /-- The norm map `S^{L'} → S^L` sends the weight of `S^{L'}` to that of `S^L`. -/
 @[simp]
-theorem cocharacterWeight_comp_additiveCharacterMap_levelMap
+theorem weightCocharacter_comp_additiveCharacterMap_levelMap
     {L L' : GaloisCMSubfield (AlgebraicClosure ℚ)} (h : L ≤ L') :
-    cocharacterWeight L'.val ∘ₗ additiveCharacterMap (levelMap L L' h).hom.hom =
-      cocharacterWeight L.val := by
-  rw [levelMap_eq_normMap, cocharacterWeight_comp_additiveCharacterMap_normMap]
+    weightCocharacter L'.val ∘ₗ additiveCharacterMap (levelMap L L' h).hom.hom =
+      weightCocharacter L.val := by
+  rw [levelMap_eq_normMap, weightCocharacter_comp_additiveCharacterMap_normMap]
 
 /-- The coordinate Hopf algebras of the Serre tori form a directed system along the norm maps. -/
 instance : DirectedSystem (fun L : GaloisCMSubfield (AlgebraicClosure ℚ) ↦ (torus L.val).obj.obj)
@@ -169,6 +182,47 @@ theorem proj_lift (g : ∀ L : GaloisCMSubfield (AlgebraicClosure ℚ), (torus L
   directLimitι_comp_directLimitDesc _ g hg L
 
 end Lift
+
+section Points
+
+variable (R : Type*) [CommSemiring R] [Algebra ℚ R]
+
+/-- **The points of the Serre protorus.** The `R`-points of `S` are the families of `R`-points of
+the Serre tori `S^L` compatible with the norm maps. -/
+noncomputable def pointsMulEquiv : WithConv (protorus →ₐ[ℚ] R) ≃*
+    DirectLimit.pointsLimit (fun (L L' : GaloisCMSubfield (AlgebraicClosure ℚ)) h ↦
+      (levelMap L L' h).hom.hom.hom) R :=
+  DirectLimit.pointsMulEquiv _ R
+
+variable {R}
+
+/-- The component at `L` of the family of a point of `S` is its image under the projection
+`S → S^L`. -/
+@[simp]
+theorem pointsMulEquiv_apply (x : WithConv (protorus →ₐ[ℚ] R))
+    (L : GaloisCMSubfield (AlgebraicClosure ℚ)) :
+    (pointsMulEquiv R x).val L = BialgHom.mapDomain (proj L).hom x :=
+  (DirectLimit.pointsMulEquiv_apply x L).trans <|
+    congr(BialgHom.mapDomain
+      $(hom_directLimitι (fun L L' h ↦ (levelMap L L' h).hom.hom.hom) L) x).symm
+
+/-- The projection `S → S^L` sends the point of `S` attached to a compatible family to the member of
+the family at `L`. -/
+@[simp]
+theorem mapDomain_proj_pointsMulEquiv_symm
+    (c : DirectLimit.pointsLimit (fun (L L' : GaloisCMSubfield (AlgebraicClosure ℚ)) h ↦
+      (levelMap L L' h).hom.hom.hom) R) (L : GaloisCMSubfield (AlgebraicClosure ℚ)) :
+    BialgHom.mapDomain (proj L).hom ((pointsMulEquiv R).symm c) = c.val L := by
+  rw [← pointsMulEquiv_apply, MulEquiv.apply_symm_apply]
+
+/-- `pointsMulEquiv` is natural in the ring `R`. -/
+theorem pointsMulEquiv_mapValue {R' : Type*} [CommSemiring R'] [Algebra ℚ R'] (φ : R →ₐ[ℚ] R')
+    (x : WithConv (protorus →ₐ[ℚ] R)) (L : GaloisCMSubfield (AlgebraicClosure ℚ)) :
+    (pointsMulEquiv R' (AlgHom.mapValue φ x)).val L =
+      AlgHom.mapValue φ ((pointsMulEquiv R x).val L) :=
+  DirectLimit.pointsMulEquiv_mapValue φ x L
+
+end Points
 
 /-- **Finite-level factorization.** Every homomorphism from the Serre protorus to a `ℚ`-torus
 factors through some `S^L`. -/
@@ -230,20 +284,20 @@ theorem cocharacter_comp_additiveCharacterMap_proj (L : GaloisCMSubfield (Algebr
 /-- **The weight** of the Serre protorus, as a functional on its geometric characters. On the
 characters of `S^L` it is the weight of `S^L`. -/
 noncomputable def weight : Module.Dual ℤ (additiveCharacterGroup protorus) :=
-  liftAdditiveCharacter _ (fun L ↦ cocharacterWeight L.val) fun _ _ h ↦ by
-    rw [_root_.CommHopfAlgCat.ofHom_hom, cocharacterWeight_comp_additiveCharacterMap_levelMap h]
+  liftAdditiveCharacter _ (fun L ↦ weightCocharacter L.val) fun _ _ h ↦ by
+    rw [_root_.CommHopfAlgCat.ofHom_hom, weightCocharacter_comp_additiveCharacterMap_levelMap h]
 
 /-- On the characters of `S^L`, the weight of `S` is that of `S^L`. -/
 @[simp]
 theorem weight_additiveCharacterMap_proj (L : GaloisCMSubfield (AlgebraicClosure ℚ))
     (x : additiveCharacterGroup (torus L.val).obj.obj) :
-    weight (additiveCharacterMap (proj L) x) = cocharacterWeight L.val x :=
+    weight (additiveCharacterMap (proj L) x) = weightCocharacter L.val x :=
   liftAdditiveCharacter_directLimitι (fun L L' h ↦ (levelMap L L' h).hom.hom.hom) _ _ L x
 
 /-- The projection `S → S^L` sends the weight of `S` to the weight of `S^L`. -/
 @[simp]
 theorem weight_comp_additiveCharacterMap_proj (L : GaloisCMSubfield (AlgebraicClosure ℚ)) :
-    weight ∘ₗ additiveCharacterMap (proj L) = cocharacterWeight L.val :=
+    weight ∘ₗ additiveCharacterMap (proj L) = weightCocharacter L.val :=
   LinearMap.ext (weight_additiveCharacterMap_proj L)
 
 /-- Two functionals on the geometric characters of the Serre protorus agree when they agree on the
@@ -258,7 +312,7 @@ theorem characterDualRepresentation_weight (σ : Field.absoluteGaloisGroup ℚ) 
     characterDualRepresentation protorus σ weight = weight :=
   dual_ext fun L ↦ by
     rw [← characterDualRepresentation_comp_additiveCharacterMap,
-      weight_comp_additiveCharacterMap_proj, characterDualRepresentation_cocharacterWeight]
+      weight_comp_additiveCharacterMap_proj, characterDualRepresentation_weightCocharacter]
 
 variable {v : InfinitePlace ℚ} {τ : Field.absoluteGaloisGroup ℚ}
 
