@@ -66,29 +66,32 @@ private theorem exists_representatives [Finite Φ]
   have hle : L.lattice ≤ M.lattice := fun z hz ↦
     (hΦ z).mp (by rw [L.weierstrassPoint_of_mem hz, map_zero]; exact Φ.zero_mem)
   -- The class of `l` corresponds to the point of `-l`, whose translate is its summand.
-  let e : M.lattice.toAddSubgroup ⧸ L.lattice.toAddSubgroup.addSubgroupOf M.lattice.toAddSubgroup →
-      Φ := fun q ↦ ⟨Point.equivBaseChangeSelf _
-        (L.weierstrassPoint (-(q.out : M.lattice.toAddSubgroup))),
-      (hΦ _).mpr (neg_mem q.out.property)⟩
-  have he : Function.Bijective e := by
-    constructor
-    · intro q r h
-      have h' := (Point.equivBaseChangeSelf _).injective (congrArg Subtype.val h)
-      rw [weierstrassPoint_eq_weierstrassPoint_iff] at h'
-      rw [← QuotientAddGroup.out_eq' q, ← QuotientAddGroup.out_eq' r, QuotientAddGroup.eq]
-      simpa [AddSubgroup.mem_addSubgroupOf] using h'
-    · rintro ⟨P, hP⟩
-      obtain ⟨P, rfl⟩ := (Point.equivBaseChangeSelf _).surjective P
-      obtain ⟨z, rfl⟩ := L.weierstrassPoint_surjective P
-      let l : M.lattice.toAddSubgroup := ⟨-z, neg_mem ((hΦ z).mp hP)⟩
-      refine ⟨QuotientAddGroup.mk l, Subtype.ext (congrArg (Point.equivBaseChangeSelf _)
-        (L.weierstrassPoint_eq_weierstrassPoint_iff.mpr ?_))⟩
-      have h := QuotientAddGroup.eq.mp (QuotientAddGroup.out_eq' (QuotientAddGroup.mk
-        (s := L.lattice.toAddSubgroup.addSubgroupOf M.lattice.toAddSubgroup) l))
-      simpa [l, AddSubgroup.mem_addSubgroupOf, sub_eq_add_neg] using h
-  let e := Equiv.ofBijective e he
-  refine ⟨fun P ↦ -((e.symm P).out : M.lattice.toAddSubgroup),
-    fun P ↦ congrArg Subtype.val (e.apply_symm_apply P), fun z ↦ ?_, fun z ↦ ?_⟩
+  let ψ : M.lattice.toAddSubgroup →+ (L.weierstrassCurve⁄ℂ).toAffine.Point :=
+    -(Point.equivBaseChangeSelf _).toAddMonoidHom.comp
+      (L.weierstrassPointHom.comp M.lattice.toAddSubgroup.subtype)
+  have hψ (l : M.lattice.toAddSubgroup) :
+      ψ l = Point.equivBaseChangeSelf _ (L.weierstrassPoint (-l)) := by
+    simp [ψ, ← weierstrassPointHom_apply]
+  let φ : M.lattice.toAddSubgroup →+ Φ := ψ.codRestrict Φ fun l ↦ by
+    rw [hψ, hΦ]
+    exact neg_mem l.property
+  have hφ : Function.Surjective φ := by
+    rintro ⟨P, hP⟩
+    obtain ⟨P, rfl⟩ := (Point.equivBaseChangeSelf _).surjective P
+    obtain ⟨z, rfl⟩ := L.weierstrassPoint_surjective P
+    exact ⟨⟨-z, neg_mem ((hΦ z).mp hP)⟩, Subtype.ext ((hψ _).trans (by simp))⟩
+  have hker : L.lattice.toAddSubgroup.addSubgroupOf M.lattice.toAddSubgroup = φ.ker := by
+    ext l
+    rw [AddMonoidHom.mem_ker, ← Subtype.coe_inj]
+    refine Iff.trans ?_ (iff_of_eq (congrArg (· = 0) (hψ l))).symm
+    simp [AddSubgroup.mem_addSubgroupOf]
+  let e := (QuotientAddGroup.liftEquiv _ hφ hker).toEquiv
+  have he (P : Φ) : Point.equivBaseChangeSelf _
+      (L.weierstrassPoint (-((e.symm P).out : M.lattice.toAddSubgroup))) = P := by
+    have h := QuotientAddGroup.liftEquiv_mk _ hφ hker (e.symm P).out
+    rw [QuotientAddGroup.out_eq'] at h
+    exact (hψ _).symm.trans (congrArg Subtype.val (h.symm.trans (e.apply_symm_apply P)))
+  refine ⟨fun P ↦ -((e.symm P).out : M.lattice.toAddSubgroup), he, fun z ↦ ?_, fun z ↦ ?_⟩
   · rw [weierstrassP_eq_tsum_quotient hle, ← e.symm.tsum_eq, tsum_fintype]
     simp only [sub_eq_add_neg]
   · rw [derivWeierstrassP_eq_tsum_quotient hle, ← e.symm.tsum_eq, tsum_fintype]
