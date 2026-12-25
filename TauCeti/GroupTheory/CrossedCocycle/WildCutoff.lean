@@ -211,18 +211,18 @@ theorem isOpen_wildCutoff_subgroupOf [TopologicalSpace H] [T1Space H] [Topologic
   rw [hcut]
   exact hc₁.inter hη₁
 
-/-- If the wild cutoff of `c` is open in `P`, then `c` is locally constant on `P`: the wild cutoff
-in `P` is the kernel of the lift `γ ↦ (c γ, η γ)` restricted to `P`. -/
+/-- If the wild cutoff of `c` is open in `P`, then `c` is locally constant on `P`. -/
 theorem isLocallyConstant_of_isOpen_wildCutoff_subgroupOf [SeparatelyContinuousMul P]
     (h : IsOpen ((c.wildCutoff P).subgroupOf P : Set P)) : IsLocallyConstant fun p : P ↦ c p := by
+  -- The wild cutoff in `P` is the kernel of the lift `γ ↦ (c γ, η γ)` restricted to `P`.
   have hker : (c.toSemidirectHom.comp P.subtype).ker = (c.wildCutoff P).subgroupOf P := by
     ext p
     simp [Subgroup.mem_subgroupOf, SemidirectProduct.ext_iff]
   have h' := (c.toSemidirectHom.comp P.subtype).isLocallyConstant_of_isOpen_ker (hker ▸ h)
   simpa [Function.comp_def] using h'.comp SemidirectProduct.left
 
-/-- If `P` is compact and the wild cutoff of `c` is open in `P`, then `c` has finite image on `P`,
-because it is locally constant there. -/
+/-- If `P` is compact and the wild cutoff of `c` is open in `P`, then `c` has finite image on
+`P`. -/
 theorem finite_image_of_isOpen_wildCutoff_subgroupOf [SeparatelyContinuousMul P]
     (hP : IsCompact (P : Set Γ)) (h : IsOpen ((c.wildCutoff P).subgroupOf P : Set P)) :
     (c '' P).Finite := by

@@ -21,7 +21,8 @@ set of positive integers, such as those of index at most `n` (`Subgroup.finite_s
 A subgroup `H` of index `n ≠ 0` is the stabilizer of the coset `H` for the action of `G` on the
 `n` cosets of `H`, so it is the preimage of a point stabilizer of `Equiv.Perm (Fin n)` under a
 homomorphism `G →* Equiv.Perm (Fin n)`; a finitely generated group has only finitely many such
-homomorphisms (`IsMulFG.finite_monoidHom`).
+homomorphisms (`IsMulFG.finite_monoidHom`). In any group, only finitely many subgroups
+contain a given subgroup of finite index (`Subgroup.finite_Ici`).
 
 The second half bounds the index of a normal core read through a homomorphism. If `H ≤ K` has
 finite index `d`, its normal core `C` is the kernel of the action of `K` on the `d` cosets of `H`,
@@ -40,6 +41,7 @@ subgroups whose regular finite covers carry the overgroups' extra symmetries.
 
 ## Main results
 
+* `Subgroup.finite_Ici`: only finitely many subgroups contain a given subgroup of finite index.
 * `Subgroup.finite_setOf_index_eq`: a finitely generated group has finitely many subgroups of each
   index `n ≠ 0`.
 * `Subgroup.finite_setOf_index_mem`: a finitely generated group has finitely many subgroups whose
@@ -61,6 +63,22 @@ public section
 open Nat
 
 namespace Subgroup
+
+/-- Only finitely many subgroups contain a given subgroup of finite index. -/
+@[to_additive /-- Only finitely many additive subgroups contain a given additive subgroup of finite
+index. -/]
+theorem finite_Ici {G : Type*} [Group G] (H : Subgroup G) [H.FiniteIndex] :
+    (Set.Ici H).Finite := by
+  -- A subgroup that contains `H` is the preimage of its image in the finite set `G ⧸ H`.
+  have h (K : Subgroup G) (hK : H ≤ K) (g : G) :
+      (g : G ⧸ H) ∈ (QuotientGroup.mk '' K : Set (G ⧸ H)) ↔ g ∈ K := by
+    rw [← Set.mem_preimage, QuotientGroup.preimage_image_mk]
+    simp [K.mul_mem_cancel_right (hK (SetLike.coe_mem _))]
+  refine .of_finite_image (f := fun K : Subgroup G ↦ (QuotientGroup.mk '' K : Set (G ⧸ H)))
+    (Set.toFinite _) fun K hK L hL hKL ↦ ?_
+  ext g
+  rw [← h K hK, ← h L hL]
+  exact Set.ext_iff.1 hKL g
 
 section Finiteness
 

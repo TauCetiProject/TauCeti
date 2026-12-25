@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.FGContinuous
 public import TauCeti.RepresentationTheory.Smooth.UnitProOrder
 public import Mathlib.Algebra.DualNumber
 public import Mathlib.NumberTheory.Padics.ProperSpace

@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 public import TauCeti.Topology.Algebra.Module.FGContinuous.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
 import Mathlib.RingTheory.AdicCompletion.Noetherian
+import TauCeti.GroupTheory.Index.Bounded
 import TauCeti.RepresentationTheory.RestrictScalars
 import TauCeti.RingTheory.Filtration.FinitePeriod
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.FiniteModule
@@ -28,10 +29,10 @@ This generalizes the classical fact that a continuous image of a pro-`p` group i
 congruence subgroup is trivial, so that its continuous image in `GL_n(ℤ_ℓ)` is finite. The argument
 is as follows. An FG-continuous orbit spans a finitely generated `R`-module `V` on which `P` acts
 `I`-adically continuously. Let `N` be the kernel of the action on `V / IV`. If `x ∈ N`, then `x`
-acts on `V / IⁿV` with finite period, equal to the index of an open normal subgroup, so invertible
-in `R`. An endomorphism of `V / IⁿV` of invertible period that is the identity modulo `I` is the
-identity (`Module.End.sub_mem_pow_smul_top_of_pow_eq_one`). So `N` acts trivially on `V`, and `N` is
-open.
+acts on `V / IⁿV` with finite period dividing the index of an open normal subgroup, so invertible in
+`R`. An endomorphism of `V / IⁿV` of invertible period that is the identity modulo `I` is the
+identity (`Module.End.eq_one_of_pow_eq_one_of_sub_mem_smul_top`). So `N` acts trivially on `V`, and
+`N` is open.
 
 The hypothesis on the pro-order cannot be omitted: `ℤ_ℓ` acts continuously and faithfully on `ℤ_ℓ²`
 by unipotent matrices.
@@ -64,9 +65,7 @@ variable {R P V : Type*} [CommRing R] [Group P] [AddCommGroup V] [Module R V]
 /-- Let `ρ` be a representation of `P` on a finitely generated module `V` that is Hausdorff for the
 `I`-adic topology, and suppose that the pro-order of `P` is invertible in the coefficient ring. If
 the reductions of `ρ` modulo all powers of `I` are smooth, then `ρ` is smooth. In other words, every
-`I`-adically continuous action of `P` on `V` is trivial on an open subgroup.
-
-The proof shows that the kernel of `ρ` modulo `I` acts trivially on `V`. -/
+`I`-adically continuous action of `P` on `V` is trivial on an open subgroup. -/
 theorem isSmooth_of_forall_isSmooth_quotientSMulTop [TopologicalSpace P] [IsHausdorff I V]
     [Module.Finite R V] (hP : HasUnitProOrder R P)
     (hρ : ∀ n : ℕ, IsSmooth (ρ.quotientSMulTop (I ^ n))) : IsSmooth ρ := by
@@ -82,17 +81,12 @@ theorem isSmooth_of_forall_isSmooth_quotientSMulTop [TopologicalSpace P] [IsHaus
     hP.isUnit_index_openNormalSubgroup ⟨⟨N n, (hρ n).isOpen_ker⟩, inferInstance⟩
   -- An element `x` of `N 1` lies in every `N n`: on `V / I ^ n V` it acts by an automorphism of
   -- period invertible in `R` that is the identity modulo `I`.
-  have hle (n : ℕ) : N 1 ≤ N n := by
-    intro x hx
-    refine MonoidHom.mem_ker.2 (LinearMap.ext fun w ↦ sub_eq_zero.1 ?_)
-    have h := Module.End.sub_mem_pow_smul_top_of_pow_eq_one I (ρ.quotientSMulTop (I ^ n) x) (hu n)
+  have hle (n : ℕ) : N 1 ≤ N n := fun x hx ↦
+    MonoidHom.mem_ker.2 <| Module.End.eq_one_of_pow_eq_one_of_sub_mem_smul_top I (hu n)
       (by rw [← map_pow]; exact MonoidHom.mem_ker.1 ((N n).pow_index_mem x))
       ((Submodule.mkQ_surjective _).forall.2 fun v ↦ by
-        simpa [Submodule.map_smul''] using Submodule.mem_map_of_mem (f := Submodule.mkQ _)
-          (show ρ x v - v ∈ I • (⊤ : Submodule R V) by simpa using hN.1 hx v)) w n
-    rw [Ideal.stableFiltration_N, ← Submodule.range_mkQ, LinearMap.range_eq_map,
-      ← Submodule.map_smul'', Submodule.mkQ_map_self] at h
-    simpa using h
+        have hv : ρ x v - v ∈ I • (⊤ : Submodule R V) := by simpa using hN.1 hx v
+        simpa using Submodule.smul_top_le_comap_smul_top I (Submodule.mkQ _) hv)
   refine ⟨fun v ↦ ?_⟩
   -- The stabilizer of `v` is the intersection of the open stabilizers `S n` of `v` modulo `I ^ n`.
   -- They contain `N 1`, which has finite index, so there are only finitely many of them.
@@ -105,13 +99,9 @@ theorem isSmooth_of_forall_isSmooth_quotientSMulTop [TopologicalSpace P] [IsHaus
     exact ⟨fun h n ↦ by simp [h], fun h ↦
       sub_eq_zero.1 (IsHausdorff.haus ‹_› _ fun n ↦ SModEq.zero.2 (h n))⟩
   have : (N 1).FiniteIndex := ⟨fun h ↦ by simpa [h] using hu 1⟩
-  have hfin : (Set.range fun n ↦ (S n : Set P)).Finite := by
-    refine (Set.finite_range fun T : Subgroup (P ⧸ N 1) ↦
-      (T.comap (QuotientGroup.mk' (N 1)) : Set P)).subset ?_
-    rintro _ ⟨n, rfl⟩
-    refine ⟨(S n).map (QuotientGroup.mk' (N 1)), ?_⟩
-    have h : N 1 ≤ S n := fun x hx ↦ hS.2 (hN.1 (hle n hx) v)
-    simp only [Subgroup.comap_map_eq_self ((QuotientGroup.ker_mk' (N 1)).trans_le h)]
+  have hfin : (Set.range fun n ↦ (S n : Set P)).Finite :=
+    ((N 1).finite_Ici.image _).subset <| Set.range_subset_iff.2 fun n ↦
+      ⟨S n, fun _ hx ↦ hS.2 (hN.1 (hle n hx) v), rfl⟩
   rw [hstab]
   refine hfin.isOpen_sInter ?_
   rintro _ ⟨n, rfl⟩

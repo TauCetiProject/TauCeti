@@ -203,9 +203,9 @@ instance IsSmooth.finiteIndex_stabilizer [SeparatelyContinuousMul G] [CompactSpa
   have := (ρ.stabilizer v).quotient_finite_of_isOpen (IsSmooth.isOpen_stabilizer v)
   Subgroup.finiteIndex_of_finite_quotient
 
-/-- A smooth representation on a finitely generated module has open kernel: the kernel is the
-intersection of the stabilizers of finitely many generators. -/
+/-- A smooth representation on a finitely generated module has open kernel. -/
 theorem IsSmooth.isOpen_ker [IsSmooth ρ] [Module.Finite A V] : IsOpen (ρ.ker : Set G) := by
+  -- The kernel is the intersection of the stabilizers of finitely many generators.
   obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A) (M := V)
   have h : ρ.ker = ⨅ v ∈ (s : Set V), ρ.stabilizer v := by
     rw [← biInf_stabilizer_span (R := A), hs]

@@ -404,9 +404,7 @@ theorem _root_.IsAdic.fgContinuous_iff {R S M : Type*} [CommRing R] [Topological
   have : Module.Finite R N := .of_fg hN
   rw [hI.adicModuleTopology_eq_moduleTopology]
 
-/-- Over a noetherian `I`-adic ring, FG-continuity can be tested after an injective linear map: by
-the Artin–Rees lemma, the `I`-adic topology of a submodule of a finitely generated module is the
-subspace topology. -/
+/-- Over a noetherian `I`-adic ring, FG-continuity can be tested after an injective linear map. -/
 theorem _root_.IsAdic.fgContinuous_comp_iff_of_injective {R S M M' : Type*} [CommRing R]
     [TopologicalSpace R] [IsNoetherianRing R] [TopologicalSpace S] [AddCommGroup M] [Module R M]
     [AddCommGroup M'] [Module R M'] {I : Ideal R} (hI : IsAdic I) {f : S → M} (φ : M →ₗ[R] M')
@@ -420,6 +418,7 @@ theorem _root_.IsAdic.fgContinuous_comp_iff_of_injective {R S M M' : Type*} [Com
   let _ : TopologicalSpace N := I.adicModuleTopology N
   let _ : TopologicalSpace P := I.adicModuleTopology P
   have : IsModuleTopology R P := ⟨hI.adicModuleTopology_eq_moduleTopology⟩
+  -- By the Artin–Rees lemma, the `I`-adic topology of `P` is the subspace topology.
   have hP : IsEmbedding P.subtype := P.isEmbedding_subtype_adicModuleTopology I
   have hg : Continuous fun s ↦ (⟨⟨φ (f s), h s⟩, f s, rfl⟩ : P) := hP.continuous_iff.2 hf
   let ψ : P →ₗ[R] M := (LinearEquiv.ofInjective φ hφ).symm ∘ₗ
