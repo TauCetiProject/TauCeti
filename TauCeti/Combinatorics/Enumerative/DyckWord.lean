@@ -17,7 +17,9 @@ The numbers of up and down steps of a list of Dyck steps add up to its length
 (`DyckWord.toList_add`, `DyckWord.toList_nest`). A Dyck word of semilength `0` is empty
 (`DyckWord.semilength_eq_zero_iff`, `DyckWord.sum_semilength_zero`), and a sum over the Dyck words
 of semilength `n + 1` splits by the first-return decomposition `U p D q` into a sum over pairs of
-Dyck words of semilengths adding up to `n` (`DyckWord.sum_semilength_succ`).
+Dyck words of semilengths adding up to `n` (`DyckWord.sum_semilength_succ`). The walks with the
+steps of the Dyck words, `1` for `U` and `-1` for `D`, are the nonnegative walks with steps `1` and
+`-1` that start and end at `0` (`DyckWord.exists_count_sub_count_eq_iff`).
 -/
 
 public section
@@ -83,5 +85,50 @@ theorem sum_semilength_succ {M : Type*} [AddCommMonoid M] (n : ℕ) (g : DyckWor
       (sum_congr rfl fun l _ => h ij.2 fun q => g ((ofTree l).nest + q))).symm
   · simp_rw [Set.PairwiseDisjoint, Set.Pairwise, Function.onFun, disjoint_left]
     aesop
+
+/-- **The walks of Dyck words are the Dyck paths.** The heights `S 0, …, S (2 * n)` of a walk are
+the numbers of steps `U` minus the numbers of steps `D` in the prefixes of a Dyck word of semilength
+`n` exactly when the walk starts and ends at `0`, has steps `1` and `-1`, and stays nonnegative. -/
+theorem exists_count_sub_count_eq_iff {n : ℕ} {S : ℕ → ℤ} :
+    (∃ p : DyckWord, p.semilength = n ∧ ∀ k ≤ 2 * n,
+        ((p.toList.take k).count DyckStep.U : ℤ) - (p.toList.take k).count DyckStep.D = S k) ↔
+      S 0 = 0 ∧ (∀ k < 2 * n, |S (k + 1) - S k| = 1) ∧ (∀ k ≤ 2 * n, 0 ≤ S k) ∧
+        S (2 * n) = 0 := by
+  constructor
+  · rintro ⟨p, rfl, hp⟩
+    have hlen := p.two_mul_semilength_eq_length
+    refine ⟨by simpa using (hp 0 (Nat.zero_le _)).symm, fun k hk ↦ ?_, fun k hk ↦ ?_, ?_⟩
+    · have hkl : k < p.toList.length := by omega
+      rw [← hp k hk.le, ← hp (k + 1) hk, List.take_succ_eq_append_getElem hkl]
+      cases p.toList[k] <;> simp
+    · have := p.count_D_le_count_U k
+      rw [← hp k hk]
+      omega
+    · rw [← hp _ le_rfl, hlen, List.take_length, p.count_U_eq_count_D, sub_self]
+  · rintro ⟨h0, hstep, hnonneg, hend⟩
+    set l : List DyckStep :=
+      List.ofFn fun i : Fin (2 * n) ↦ if S (i + 1) - S i = 1 then DyckStep.U else DyckStep.D with hl
+    have hlen : l.length = 2 * n := by simp [hl]
+    have hcount (k : ℕ) (hk : k ≤ 2 * n) :
+        ((l.take k).count DyckStep.U : ℤ) - (l.take k).count DyckStep.D = S k := by
+      induction k with
+      | zero => simp [h0]
+      | succ k ih =>
+        have hget : l[k]? = some (if S (k + 1) - S k = 1 then DyckStep.U else DyckStep.D) := by
+          simp [hl, Nat.lt_of_succ_le hk]
+        have ih := ih (Nat.le_of_succ_le hk)
+        rw [List.take_add_one, hget]
+        rcases eq_or_eq_neg_of_abs_eq (hstep k hk) with h | h <;> simp [h] <;> omega
+    have hU : l.count DyckStep.U = l.count DyckStep.D := by
+      have := hcount _ le_rfl
+      rw [← hlen, List.take_length, hlen, hend] at this
+      omega
+    refine ⟨⟨l, hU, fun k ↦ ?_⟩, Nat.eq_of_mul_eq_mul_left two_pos
+      (two_mul_semilength_eq_length.trans hlen), hcount⟩
+    rcases le_total k (2 * n) with hk | hk
+    · have := hcount k hk
+      have := hnonneg k hk
+      omega
+    · rw [List.take_of_length_le (hlen.trans_le hk), hU]
 
 end DyckWord

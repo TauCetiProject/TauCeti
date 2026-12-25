@@ -30,10 +30,11 @@ The main results give the defining equations, the two zero endpoints and unit st
 the maximum contour height with `PlaneTree.height`. Read with `List.getD` and the default `0`, two
 successive heights differ by at most one, also past the end
 (`PlaneTree.abs_contour_getD_succ_sub_le_one`). The contour determines an unlabelled plane tree
-(`PlaneTree.contour_injective`). A forest contour splits into the contours of its trees at the
-steps from `0` to `0` (`PlaneForest.splitBy_contour`), so it determines an unlabelled plane forest
-(`PlaneForest.contour_injective`). This file contains only the discrete sequence,
-not interpolation, address-valued walks, first visits, mirrors or the Dyck bijection.
+(`PlaneTree.contour_injective`), and so do its heights at the times `0, …, 2 * (n - 1)` when the
+size `n` is known (`PlaneTree.eq_of_contour_getD_eq`). A forest contour splits into the contours of
+its trees at the steps from `0` to `0` (`PlaneForest.splitBy_contour`), so it determines an
+unlabelled plane forest (`PlaneForest.contour_injective`). This file contains only the discrete
+sequence, not interpolation, address-valued walks, first visits, mirrors or the Dyck bijection.
 
 ## References
 
@@ -230,6 +231,18 @@ theorem contour_injective [Subsingleton α] :
     have hts : ts = ts' := List.eq_of_flatMap_append_singleton_eq (by simp)
       (fun t ht t' _ h' ↦ ih t ht (List.map_injective_iff.2 Nat.succ_injective h')) h
     rw [hts, Subsingleton.elim a b]
+
+/-- Two unlabelled plane trees with `n` vertices whose contours agree at the times
+`0, …, 2 * (n - 1)` are equal. -/
+theorem eq_of_contour_getD_eq [Subsingleton α] {t u : PlaneTree α} (hsize : t.size = u.size)
+    (h : ∀ k ≤ 2 * (t.size - 1), t.contour.getD k 0 = u.contour.getD k 0) : t = u := by
+  have hlen : t.contour.length = u.contour.length := by
+    rw [length_contour, length_contour, hsize]
+  refine contour_injective (List.ext_getElem hlen fun k hk hk' ↦ ?_)
+  have hle : k ≤ 2 * (t.size - 1) := by
+    rw [length_contour] at hk
+    omega
+  simpa only [List.getD_eq_getElem _ _ hk, List.getD_eq_getElem _ _ hk'] using h k hle
 
 end PlaneTree
 
