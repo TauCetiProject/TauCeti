@@ -36,8 +36,8 @@ For a probability measure `μ` other than the point mass at `0`, it follows that
 cannot be of an order `|t| ^ α` with `α > 2`; it cannot be of an order with `α ≤ 0` either, by
 continuity at `0` (`TauCeti.mem_Ioc_of_tendsto_one_sub_charFun_div`).
 
-In the other direction, an absolute moment of order `p ∈ [0, 1]` of a measure `μ` gives
-the bound `‖charFun μ t - μ(ℝ)‖ ≤ 2 |t| ^ p ∫ |x| ^ p dμ`
+In the other direction, an absolute moment of order `p ∈ [0, 1]` of a measure `μ` on a real inner
+product space `E` gives the bound `‖charFun μ t - μ(E)‖ ≤ 2 ‖t‖ ^ p ∫ ‖x‖ ^ p dμ`
 (`MeasureTheory.norm_charFun_sub_measureReal_univ_le_rpow`).
 
 For higher orders, if `μ` has a moment of order `2k`, the finite measure `x ^ (2k) • μ` has the
@@ -76,34 +76,32 @@ namespace TauCeti
 
 variable {μ : Measure ℝ} [IsFiniteMeasure μ]
 
-omit [IsFiniteMeasure μ] in
-/-- **Absolute moments of order at most `1` and the characteristic function.** If a measure `μ` on
-`ℝ` has an absolute moment of order `p`, where `0 ≤ p ≤ 1`, then
-`‖charFun μ t - μ(ℝ)‖ ≤ 2 |t| ^ p ∫ |x| ^ p dμ` for every `t`, where `μ(ℝ)` is read as `0` if it is
+/-- **Absolute moments of order at most `1` and the characteristic function.** If a measure `μ` on a
+real inner product space `E` has an absolute moment of order `p`, where `0 ≤ p ≤ 1`, then
+`‖charFun μ t - μ(E)‖ ≤ 2 ‖t‖ ^ p ∫ ‖x‖ ^ p dμ` for every `t`, where `μ(E)` is read as `0` if it is
 infinite; the characteristic function is then `0` as well. -/
-theorem _root_.MeasureTheory.norm_charFun_sub_measureReal_univ_le_rpow {p : ℝ} (hp0 : 0 ≤ p)
-    (hp1 : p ≤ 1) (hint : Integrable (fun x ↦ |x| ^ p) μ) (t : ℝ) :
-    ‖charFun μ t - μ.real univ‖ ≤ 2 * |t| ^ p * ∫ x, |x| ^ p ∂μ := by
+theorem _root_.MeasureTheory.norm_charFun_sub_measureReal_univ_le_rpow {E : Type*}
+    [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {μ : Measure E} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hint : Integrable (fun x ↦ ‖x‖ ^ p) μ)
+    (t : E) : ‖charFun μ t - μ.real univ‖ ≤ 2 * ‖t‖ ^ p * ∫ x, ‖x‖ ^ p ∂μ := by
   by_cases hμ : IsFiniteMeasure μ
   swap
-  · -- The exponential has modulus one, so it is not integrable.
-    have hnot : ¬Integrable (fun x : ℝ ↦ cexp (t * x * I)) μ := fun h ↦ hμ <| by
-      have h1 : Integrable (fun _ : ℝ ↦ (1 : ℝ)) μ := h.norm.congr <| .of_forall fun x ↦ by
-        simp [Complex.norm_exp]
-      exact (integrable_const_iff.1 h1).resolve_left one_ne_zero
-    rw [charFun_apply_real, integral_undef hnot, measureReal_def,
-      not_ne_iff.1 fun h ↦ hμ ⟨h.lt_top⟩]
-    simpa using mul_nonneg (by positivity : 0 ≤ 2 * |t| ^ p)
-      (integral_nonneg fun x ↦ by positivity : 0 ≤ ∫ x, |x| ^ p ∂μ)
-  have hexp : Integrable (fun x : ℝ ↦ cexp (t * x * I)) μ := by
-    simpa [mul_comm] using integrable_exp_inner_mul_I (μ := μ) t
-  have h : charFun μ t - μ.real univ = ∫ x, (cexp (t * x * I) - 1) ∂μ := by
-    rw [integral_sub hexp (integrable_const _), ← charFun_apply_real]
+  · rw [charFun_of_not_isFiniteMeasure hμ, Pi.zero_apply, measureReal_def,
+      not_isFiniteMeasure_iff.1 hμ]
+    simpa using mul_nonneg (by positivity : 0 ≤ 2 * ‖t‖ ^ p)
+      (integral_nonneg fun x ↦ by positivity : 0 ≤ ∫ x, ‖x‖ ^ p ∂μ)
+  have h : charFun μ t - μ.real univ = ∫ x, (cexp (inner ℝ x t * I) - 1) ∂μ := by
+    rw [integral_sub (integrable_exp_inner_mul_I t) (integrable_const _), ← charFun_apply]
     simp
   rw [h, ← integral_const_mul]
   refine norm_integral_le_of_norm_le (hint.const_mul _) (.of_forall fun x ↦ ?_)
-  have hx := (t * x).norm_exp_ofReal_mul_I_sub_one_le_rpow hp0 hp1
-  rwa [abs_mul, Real.mul_rpow (abs_nonneg _) (abs_nonneg _), ofReal_mul, ← mul_assoc] at hx
+  calc ‖cexp (inner ℝ x t * I) - 1‖ ≤ 2 * |inner ℝ x t| ^ p :=
+        (inner ℝ x t).norm_exp_ofReal_mul_I_sub_one_le_rpow hp0 hp1
+    _ ≤ 2 * (‖t‖ * ‖x‖) ^ p := by
+        gcongr
+        exact (abs_real_inner_le_norm x t).trans_eq (mul_comm _ _)
+    _ = 2 * ‖t‖ ^ p * ‖x‖ ^ p := by
+        rw [Real.mul_rpow (norm_nonneg _) (norm_nonneg _), mul_assoc]
 
 /-- **Fatou's bound for the second moment.** For a finite measure `μ` on `ℝ`, the second moment
 of `μ` is at most the `liminf` of `2 (μ(ℝ) - Re (charFun μ t)) / t²` as `t → 0` with `t ≠ 0`. -/

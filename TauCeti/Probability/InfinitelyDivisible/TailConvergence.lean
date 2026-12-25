@@ -13,18 +13,20 @@ import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cdf
 /-!
 # Convergence of infinitely divisible laws through the tails of their Lévy measures
 
-Weak convergence of infinitely divisible laws `μ n` with triplets `(b n, σ² n, ν n)` is
-characterized in `TauCeti.tendsto_iff_levyTriplet` by convergence of the drifts, of the truncated
-second moments `σ² + ∫_{|x| ≤ 1} x² dν`, and of the Lévy measures against test functions that
-vanish near the origin. For limit theorems one usually knows the tails `ν n (x, ∞)` and
-`ν n (-∞, -x)` instead. This file gives a sufficient condition in terms of the tails:
+When the limiting Lévy measure does not charge `{|x| = 1}`, weak convergence of infinitely divisible
+laws `μ n` with triplets `(b n, σ² n, ν n)` is characterized in `TauCeti.tendsto_iff_levyTriplet` by
+convergence of the drifts, of the truncated second moments `σ² + ∫_{|x| ≤ 1} x² dν`, and of the Lévy
+measures against test functions that vanish near the origin. For limit theorems one usually knows
+the tails `ν n (x, ∞)` and `ν n (-∞, -x)` instead. This file gives a sufficient condition in terms
+of the tails:
 
 * the tails converge, for every `x > 0`, to those of the limit;
 * they are at most `C x ^ (-α)` on `(0, 1)`, uniformly in large `n`, for some `α < 2`;
 * the Gaussian variances and the drifts converge.
 
-The limiting Lévy measure may charge `{|x| = 1}`, where the drift is truncated, since the tails are
-assumed to converge at every `x > 0` (`TauCeti.tendsto_of_tendsto_levyTriplet`).
+This criterion does not need the hypothesis on `{|x| = 1}`, where the drift is truncated: the
+limiting Lévy measure may charge this set, since the tails are assumed to converge at every `x > 0`
+(`TauCeti.tendsto_of_tendsto_levyTriplet`).
 
 The uniform bound rules out an accumulation of small jumps, which would add to the Gaussian
 variance of the limit. The exponent `2` is critical: if `ν n` has density

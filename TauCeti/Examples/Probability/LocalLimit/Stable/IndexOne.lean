@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.LocalLimit.Stable.IndexOne
+public import TauCeti.Probability.LocalLimit.Stable.TailAttraction
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Probability.Cdf
@@ -217,7 +217,12 @@ theorem localLimit_mul_floor_pareto (d : ℕ) {Ω : Type*} [MeasurableSpace Ω] 
   have hX0 : IdentDistrib (fun ω ↦ (X 0 ω : ℝ)) (fun y : ℝ ↦ (d * ⌊y⌋ : ℝ)) P
       (paretoMeasure 1 1) := by
     simpa [Function.comp_def] using (hX 0).comp (u := (Int.cast : ℤ → ℝ)) (by fun_prop)
-  have hreal {A : Set ℝ} (hA : MeasurableSet A) := congrArg ENNReal.toReal (hX0.measure_mem_eq hA)
+  have hR (x : ℝ) : P.real {ω | x < X 0 ω} = (paretoMeasure 1 1).real {y : ℝ | x < d * ⌊y⌋} := by
+    simpa only [measureReal_def, preimage, mem_Ioi] using
+      congrArg ENNReal.toReal (hX0.measure_mem_eq (measurableSet_Ioi (a := x)))
+  have hL (x : ℝ) : P.real {ω | X 0 ω < -x} = (paretoMeasure 1 1).real {y : ℝ | d * ⌊y⌋ < -x} := by
+    simpa only [measureReal_def, preimage, mem_Iio] using
+      congrArg ENNReal.toReal (hX0.measure_mem_eq (measurableSet_Iio (a := -x)))
   have hintegral (n : ℕ) := (hX0.comp (measurable_truncate n)).integral_eq
   simp only [Function.comp_apply] at hintegral
   have h := hindep.localLimit_lattice_of_tendsto_tails_one (fun i ↦ (hX i).trans (hX 0).symm)
@@ -238,11 +243,10 @@ theorem localLimit_mul_floor_pareto (d : ℕ) {Ω : Type*} [MeasurableSpace Ω] 
   · rw [coe_toNNReal _ hs.le]
     refine ((tendsto_mul_pareto_real_lt hd).congr fun x ↦ ?_).trans_eq
       (congrArg 𝓝 (by field_simp; ring))
-    exact congrArg (x * ·) (hreal (measurableSet_Ioi (a := x))).symm
+    rw [hR]
   · rw [sub_self, mul_zero, zero_div]
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [eventually_ge_atTop 0] with x hx
-    exact ((congrArg (x * ·) ((hreal (measurableSet_Iio (a := -x))).trans
-      (pareto_real_lt_neg hx))).trans (mul_zero x)).symm
+    rw [hL, pareto_real_lt_neg hx, mul_zero]
 
 end TauCeti.Examples.LocalLimitStableIndexOne

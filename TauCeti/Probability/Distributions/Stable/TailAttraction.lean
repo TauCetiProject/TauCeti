@@ -18,7 +18,6 @@ import TauCeti.Probability.InfinitelyDivisible.Poisson
 import TauCeti.Probability.InfinitelyDivisible.TailConvergence
 import TauCeti.Probability.InfinitelyDivisible.Gaussian
 import TauCeti.Probability.Moments.PowerTail
-import TauCeti.Probability.Distributions.Stable.Asymptotics
 
 /-!
 # Attraction to stable laws through power tails
@@ -145,9 +144,9 @@ private theorem tendsto_natCast_mul_sq_norm_charFun_sub_one (hα : α ∈ Ioo 0 
   refine squeeze_zero' (.of_forall fun n ↦ by positivity) ?_ hlim
   filter_upwards [eventually_gt_atTop 0] with n hn
   have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
-  have h := norm_charFun_sub_measureReal_univ_le_rpow hp0.le hp1.le (hint p hp0 hpα)
-    (t / (n : ℝ) ^ α⁻¹)
-  rw [probReal_univ, Complex.ofReal_one] at h
+  have h := norm_charFun_sub_measureReal_univ_le_rpow hp0.le hp1.le
+    (by simpa only [norm_eq_abs] using hint p hp0 hpα) (t / (n : ℝ) ^ α⁻¹)
+  simp only [probReal_univ, Complex.ofReal_one, norm_eq_abs] at h
   have hpow : |t / (n : ℝ) ^ α⁻¹| ^ p = |t| ^ p * (n : ℝ) ^ (-(p / α)) := by
     rw [abs_div, abs_of_pos (rpow_pos_of_pos hn' _), div_rpow (abs_nonneg t) (by positivity),
       ← rpow_mul hn'.le, rpow_neg hn'.le, div_eq_mul_inv, inv_mul_eq_div]
@@ -185,12 +184,9 @@ private theorem exists_levyMeasure_real_rowTriplet_abs_gt_le {c₁ c₂ : ℝ} (
     (hleft : Tendsto (fun x : ℝ ↦ x ^ α * μ.real (Iio (-x))) atTop (𝓝 c₂)) (b : ℕ → ℝ) :
     ∃ C, ∀ n > 0, ∀ x > 0,
       (rowTriplet μ n ((n : ℝ) ^ α⁻¹) (b n)).levyMeasure.real {y | x < |y|} ≤ C * x ^ (-α) := by
-  have hneg (x : ℝ) : (μ.map Neg.neg).real (Ioi x) = μ.real (Iio (-x)) := by
-    rw [map_measureReal_apply measurable_neg measurableSet_Ioi]
-    simp
   obtain ⟨C₁, hC₁⟩ := Measure.exists_rpow_mul_real_Ioi_le μ hα.le hright
-  obtain ⟨C₂, hC₂⟩ := Measure.exists_rpow_mul_real_Ioi_le (μ.map Neg.neg) hα.le
-    (by simpa only [hneg])
+  obtain ⟨C₂, hC₂⟩ := Measure.exists_rpow_mul_real_Ioi_le (μ.map (fun y ↦ -y)) hα.le
+    (by simpa only [Measure.map_neg_real_Ioi] using hleft)
   refine ⟨C₁ + C₂, fun n hn x hx ↦ ?_⟩
   have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
   have ha : 0 < (n : ℝ) ^ α⁻¹ := by positivity
@@ -200,36 +196,13 @@ private theorem exists_levyMeasure_real_rowTriplet_abs_gt_le {c₁ c₂ : ℝ} (
     rwa [rpow_neg hx.le, ← div_eq_mul_inv, le_div_iff₀' (rpow_pos_of_pos hx α)]
   have h₁ := hscale (hC₁ _ (mul_pos hx ha))
   have h₂ := hscale (hC₂ _ (mul_pos hx ha))
-  rw [hneg] at h₂
+  rw [Measure.map_neg_real_Ioi] at h₂
   rw [LevyTriplet.measureReal_abs_gt_eq_add _ hx, add_mul,
     levyMeasure_real_rowTriplet n _ _ measurableSet_Ioi (by simpa using hx.le),
     levyMeasure_real_rowTriplet n _ _ measurableSet_Iio (by simpa using hx.le)]
   refine add_le_add (le_of_eq_of_le ?_ h₁) (le_of_eq_of_le ?_ h₂) <;> congr 2 <;> ext y
   · simp [lt_div_iff₀ ha]
   · simp [div_lt_iff₀ ha]
-
-/-- If `x ^ α μ(x, ∞)` and `x ^ α μ(-∞, -x)` have finite limits, which may be `0`, then `μ` has
-absolute moments of all orders `p ∈ (0, α)`. The threshold for nonzero limits is applied to the sum
-of `μ` and a stable law. -/
-private theorem integrable_abs_rpow_of_tendsto_tails {c₁ c₂ p : ℝ} (hα : α ∈ Ioo 0 2)
-    (hright : Tendsto (fun x : ℝ ↦ x ^ α * μ.real (Ioi x)) atTop (𝓝 c₁))
-    (hleft : Tendsto (fun x : ℝ ↦ x ^ α * μ.real (Iio (-x))) atTop (𝓝 c₂)) (hp : 0 < p)
-    (hpα : p < α) : Integrable (fun x ↦ |x| ^ p) μ := by
-  have h0 : |(0 : ℝ)| ≤ 1 := by simp
-  have : IsProbabilityMeasure (stableMeasure α 0 1 0) :=
-    isProbabilityMeasure_stableMeasure_iff.2 ⟨Ioo_subset_Ioc_self hα, h0⟩
-  have hR := hright.add (tendsto_rpow_mul_stableMeasure_real_Ioi (s := 1) (m := 0) hα h0)
-  have hL := hleft.add (tendsto_rpow_mul_stableMeasure_real_Iio_neg (s := 1) (m := 0) hα h0)
-  have hc₁ : 0 ≤ c₁ := ge_of_tendsto hright <| (eventually_ge_atTop 0).mono fun x hx ↦ by positivity
-  have hc₂ : 0 ≤ c₂ := ge_of_tendsto hleft <| (eventually_ge_atTop 0).mono fun x hx ↦ by positivity
-  have hC := stableTailConstant_pos hα
-  have hadd (A : Set ℝ) : (μ + stableMeasure α 0 1 0).real A =
-      μ.real A + (stableMeasure α 0 1 0).real A := measureReal_add_apply
-  simp only [← mul_add, ← hadd] at hR hL
-  refine ((integrable_abs_rpow_iff_of_tendsto_tails (μ := μ + stableMeasure α 0 1 0)
-    aemeasurable_id' hp ?_ hR hL).2 hpα).left_of_add_measure
-  simp only [NNReal.coe_one, one_rpow, mul_one, add_zero, sub_zero]
-  positivity
 
 section PowerTails
 
@@ -281,7 +254,8 @@ private theorem tendsto_charFun_pow_of_tendsto_tails
     (tendsto_exp_exponent_rowTriplet hα hT₀ hg hR hL hright hleft hb t)
   refine squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) ?_
     (tendsto_natCast_mul_sq_norm_charFun_sub_one (μ := μ) hα
-      (fun p ↦ integrable_abs_rpow_of_tendsto_tails hα hright hleft) t)
+      (fun p hp hpα ↦
+        aemeasurable_id'.integrable_abs_rpow_of_tendsto_tails hp.le hpα hright hleft) t)
   filter_upwards [eventually_gt_atTop 0] with n hn
   have hsplit : Complex.exp ((rowTriplet μ n ((n : ℝ) ^ α⁻¹) (b n)).exponent t) =
       Complex.exp (-(b n / ((n : ℝ) ^ α⁻¹ : ℝ) * t) * Complex.I) *
