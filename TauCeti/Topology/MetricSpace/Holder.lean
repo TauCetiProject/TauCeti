@@ -104,6 +104,8 @@ every compact subset of an open subset of a locally compact space is continuous 
   `M` is Hölder of any exponent at most one with constant `L + 2 M`;
   `TauCeti.holderWith_of_norm_le_of_norm_sub_le` is the same bound for a function on a subset of
   a seminormed group, with real constants and the Lipschitz bound stated with norms.
+* `TauCeti.exists_holderOnWith_of_lipschitzOnWith`: for `α < 1`, an `L`-Lipschitz function with a
+  small enough bound has an arbitrarily small `α`-Hölder constant.
 * `LocallyLipschitzOn.exists_holderOnWith_of_isCompact`: a function locally Lipschitz on `s` is
   Hölder of any exponent at most one on each compact subset of `s`.
 * `HolderOnWith.of_dist_lt_of_dist_le`: a function satisfying a Hölder bound with constant `K`
@@ -483,6 +485,30 @@ theorem holderWith_of_norm_le_of_norm_sub_le {V E : Type*} [SeminormedAddCommGro
     exact (hL z w).trans (by gcongr; exact Real.le_coe_toNNReal L)
   exact holderOnWith_univ.mp (hLip.lipschitzOnWith.holderOnWith_of_norm_le
     (fun z _ ↦ (hM z).trans (Real.le_coe_toNNReal M)) hα)
+
+/-- **A small Lipschitz function has a small Hölder constant.** For `α < 1`, a Lipschitz constant
+`L` and `ε > 0`, there is `δ > 0` such that every `L`-Lipschitz function on a set `s` bounded by
+`δ` there is `α`-Hölder on `s` with constant `ε`. -/
+theorem exists_holderOnWith_of_lipschitzOnWith {X Y : Type*} [PseudoMetricSpace X]
+    [SeminormedAddCommGroup Y] {α : ℝ≥0} (hα1 : α < 1) (L : ℝ≥0) {ε : ℝ≥0} (hε : 0 < ε) :
+    ∃ δ : ℝ≥0, 0 < δ ∧ ∀ ⦃g : X → Y⦄ ⦃s : Set X⦄, LipschitzOnWith L g s →
+      (∀ x ∈ s, ‖g x‖ ≤ δ) → HolderOnWith ε α g s := by
+  have h1 : Tendsto (fun r : ℝ≥0 ↦ L * r ^ (1 - α : ℝ)) (𝓝[>] 0) (𝓝 0) := by
+    have hpos : (0 : ℝ) < 1 - α := sub_pos.2 (by exact_mod_cast hα1)
+    have h := ((NNReal.continuous_rpow_const hpos.le).const_mul L).tendsto 0
+    rw [NNReal.zero_rpow hpos.ne', mul_zero] at h
+    exact h.mono_left nhdsWithin_le_nhds
+  obtain ⟨r, hr, hr0⟩ := ((h1.eventually (gt_mem_nhds (half_pos hε))).and
+    self_mem_nhdsWithin).exists
+  have hr0 : 0 < r := hr0
+  refine ⟨ε / 4 * r ^ (α : ℝ), by positivity, fun g s hg hb ↦ ?_⟩
+  refine (hg.holderOnWith.of_le_of_norm_le hb hα1.le hr0).mono_const ?_
+  have h2 : 2 * (ε / 4 * r ^ (α : ℝ)) * r ^ (-(α : ℝ)) = ε / 2 := by
+    rw [mul_assoc, mul_assoc, ← NNReal.rpow_add hr0.ne', add_neg_cancel, NNReal.rpow_zero]
+    ring
+  rw [h2]
+  calc _ ≤ ε / 2 + ε / 2 := by gcongr; exact_mod_cast hr.le
+    _ = ε := add_halves ε
 
 end TauCeti
 

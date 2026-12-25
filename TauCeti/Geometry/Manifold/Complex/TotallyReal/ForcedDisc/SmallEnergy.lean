@@ -12,6 +12,7 @@ import TauCeti.Analysis.Complex.Conformal.Area
 import TauCeti.Analysis.Complex.Conformal.BlaschkeProduct
 import TauCeti.Analysis.Complex.Conformal.Moebius
 import TauCeti.Analysis.Complex.OperatorNorm
+import TauCeti.Analysis.Calculus.ContDiff.Lipschitz
 import TauCeti.Analysis.Complex.UnitDisc.TotallyRealBoundary.LocalEstimate
 import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.Normed.Operator.Holder
@@ -38,11 +39,14 @@ As a consequence, let `G` depend on a parameter `p` and vanish for `p = p₀`. T
 theorem describes the forced discs with `u(1) = ι x₀` near the constant disc `ι x₀`: they form
 the graph of a map `u = U(p)`
 (`TauCeti.IsTotallyRealEmbedding.exists_contDiffAt_isForcedDisc_and_eq_iff`). For `p` close to `p₀`,
-there are no others of small energy, near the constant disc or not
-(`TauCeti.IsTotallyRealEmbedding.exists_eventually_isForcedDisc_and_forall_eq`). In Gromov's proof
-that a compact Lagrangian submanifold of `ℂⁿ` bounds a nonconstant holomorphic disc, the energy of
-the discs with contractible boundary loop is bounded by the square of the forcing. Hence near
-`λ = 0` the space of solutions `(λ, u)`, `λ ≥ 0`, with `u(1) = ι x₀` is the curve `u = U(λ)`.
+there are no others of small energy with values in a given compact neighbourhood `K` of `ι x₀`,
+near the constant disc or not
+(`TauCeti.IsTotallyRealEmbedding.exists_eventually_isForcedDisc_and_forall_eq`). This is the
+confinement step of Gromov's proof that a compact Lagrangian submanifold of `ℂⁿ` bounds a
+nonconstant holomorphic disc. There the energy of the discs with contractible boundary loop is
+bounded by the square of the forcing; once that bound is available for discs in `C^{1,α}(D, E)`
+with values in `K`, it follows that near `λ = 0` these solutions `(λ, u)`, `λ ≥ 0`, with
+`u(1) = ι x₀` lie on the curve `u = U(λ)`. That energy bound is not proved here.
 
 **Proof.** The localized `C^{1,α}` estimate of
 `TauCeti.IsMaximalTotallyReal.exists_holderOnWith_fderiv_of_straightening` holds along `ι(N)` with
@@ -63,7 +67,8 @@ constant of `Du`.
 * `TauCeti.IsTotallyRealEmbedding.exists_norm_sub_const_closureExtend_lt`: forced discs with small
   energy and small forcing are `C^{1,α}`-close to the constant disc at their value at `1`.
 * `TauCeti.IsTotallyRealEmbedding.exists_eventually_isForcedDisc_and_forall_eq`: near a parameter
-  with zero forcing, the forced discs of small energy with a fixed value at `1` form a graph.
+  with zero forcing, the forced discs of small energy with a fixed value at `1` and with values in
+  a given compact neighbourhood `K` of that value form a graph.
 
 ## References
 
@@ -156,6 +161,16 @@ variable [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [F
   [TopologicalSpace H] {I' : ModelWithCorners ℝ F H} [I'.Boundaryless] [TopologicalSpace N]
   [ChartedSpace H N] {ι : N → E}
 
+omit [I'.Boundaryless] in
+/-- The tangent space of a totally real embedding into `E` is a maximal totally real subspace. -/
+private theorem IsTotallyRealEmbedding.isMaximalTotallyReal_range_mfderiv
+    (h : IsTotallyRealEmbedding I' 𝓘(ℝ, E) 2
+      (fun _ ↦ AlmostComplexStructure.ofComplexModule E) ι) (x₀ : N) :
+    IsMaximalTotallyReal ((LinearMap.lsmul ℂ E I).restrictScalars ℝ)
+      (mfderiv I' 𝓘(ℝ, E) ι x₀).range := by
+  rw [← AlmostComplexStructure.ofComplexModule_toLinearMap E]
+  exact isMaximalTotallyRealMap_iff.1 h.isMaximalTotallyRealMap x₀
+
 /-- The localized estimate holds uniformly along a compact totally real submanifold. -/
 private theorem IsTotallyRealEmbedding.hasLocalEstimate [CompactSpace N]
     (h : IsTotallyRealEmbedding I' 𝓘(ℝ, E) 2
@@ -170,9 +185,7 @@ private theorem IsTotallyRealEmbedding.hasLocalEstimate [CompactSpace N]
   rintro _ ⟨x₀, rfl⟩
   have hιs := h.isSmoothEmbedding.contMDiff.contMDiffAt (x := x₀)
   let D : F →L[ℝ] E := mfderiv I' 𝓘(ℝ, E) ι x₀
-  have hDΛ : IsMaximalTotallyReal ((LinearMap.lsmul ℂ E I).restrictScalars ℝ) D.range := by
-    rw [← AlmostComplexStructure.ofComplexModule_toLinearMap E]
-    exact isMaximalTotallyRealMap_iff.1 h.isMaximalTotallyRealMap x₀
+  have hDΛ := h.isMaximalTotallyReal_range_mfderiv x₀
   obtain ⟨Φ, a, h0, hΦ0, hΦ, hΦs, hΦD, -, -, -, hΦΛ, -⟩ :=
     exists_openPartialHomeomorph_mem_range_iff (by simp) h.isSmoothEmbedding.isEmbedding.isInducing
       hιs (D := D) (hιs.mdifferentiableAt (by simp)).hasMFDerivAt
@@ -193,9 +206,7 @@ private theorem hasLocalEstimate_singleton_zero [Nonempty N]
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   let x₀ : N := Classical.arbitrary N
   let D : F →L[ℝ] E := mfderiv I' 𝓘(ℝ, E) ι x₀
-  have hDΛ : IsMaximalTotallyReal ((LinearMap.lsmul ℂ E I).restrictScalars ℝ) D.range := by
-    rw [← AlmostComplexStructure.ofComplexModule_toLinearMap E]
-    exact isMaximalTotallyRealMap_iff.1 h.isMaximalTotallyRealMap x₀
+  have hDΛ := h.isMaximalTotallyReal_range_mfderiv x₀
   obtain ⟨r, hr, hest⟩ := exists_hasLocalEstimate_of_straightening (R := {0}) hDΛ hα0 hα1
     (Φ := .refl E) (mem_univ _) contDiffAt_id contDiffAt_id (hasFDerivAt_id _)
     (.of_forall fun y hy ↦ by
@@ -519,6 +530,9 @@ private def moveToOne (τ : ℝ) (z : ℂ) : ℂ := (z + τ) / (1 + τ * z)
 /-- The part of the plane in which the rescaling `moveToOne` is controlled. -/
 private def rightPart : Set ℂ := {z | -(1 / 2) < z.re}
 
+private theorem mem_rightPart {z : ℂ} : z ∈ rightPart ↔ -(1 / 2) < z.re :=
+  Iff.rfl
+
 section MoveToOne
 
 variable {τ : ℝ} {z w : ℂ}
@@ -526,7 +540,7 @@ variable {τ : ℝ} {z w : ℂ}
 private theorem half_le_norm_one_add (hτ0 : 0 ≤ τ) (hτ1 : τ ≤ 1) (hz : z ∈ rightPart) :
     1 / 2 ≤ ‖1 + τ * z‖ := by
   refine le_trans ?_ (re_le_norm _)
-  have h1 : -(1 / 2) < z.re := hz
+  have h1 := mem_rightPart.1 hz
   simp only [add_re, one_re, re_ofReal_mul]
   nlinarith
 
@@ -603,15 +617,13 @@ private theorem isRescaling_moveToOne {e : ℂ} (he : ‖e‖ = 1) {d : ℝ≥0}
   · rw [mem_ball_zero_iff, norm_mul, he, one_mul, moveToOne_eq_blaschkeFactor hτ0 hτ1]
     exact norm_blaschkeFactor_lt_one (by simpa [abs_of_nonneg hτ0] using hτ1)
       (mem_ball_zero_iff.1 hz.2)
-  · intro z hz w hw h
-    have h1 := mul_left_cancel₀ he0 h
-    rw [moveToOne, moveToOne, div_eq_div_iff (one_add_ne_zero hτ0 hτ1.le hz.1)
-      (one_add_ne_zero hτ0 hτ1.le hw.1)] at h1
-    have h2 : ((1 - τ ^ 2 : ℝ) : ℂ) * (z - w) = 0 := by
-      push_cast
-      linear_combination h1
-    refine sub_eq_zero.1 ((mul_eq_zero.1 h2).resolve_left ?_)
-    exact_mod_cast (by nlinarith : (1 - τ ^ 2 : ℝ) ≠ 0)
+  · have hinj : InjOn (moveToOne τ) (rightPart ∩ ball 0 1) := by
+      have hf : moveToOne τ = fun z : ℂ ↦ (z - -(τ : ℂ)) / (1 - (starRingEnd ℂ) (-(τ : ℂ)) * z) :=
+        funext fun z ↦ by simp [moveToOne]
+      rw [hf]
+      exact (leftInvOn_unitDiscMoebiusFormula_of_norm_lt_one
+        (by simpa [abs_of_nonneg hτ0] using hτ1)).injOn.mono inter_subset_right
+    exact fun z hz w hw h ↦ hinj hz hw (mul_left_cancel₀ he0 h)
   · rw [norm_mul, he, one_mul]
     exact (norm_deriv_moveToOne_le hτ0 hτ1.le hz.1).trans_eq (by rw [← hτ]; ring)
   · refine Convex.lipschitzOnWith_of_nnNorm_hasDerivWithin_le
@@ -620,8 +632,10 @@ private theorem isRescaling_moveToOne {e : ℂ} (he : ‖e‖ = 1) {d : ℝ≥0}
       fun z hz ↦ ?_
     have h1 := half_le_norm_one_add hτ0 hτ1.le hz.1
     have h2 := norm_deriv_moveToOne_le hτ0 hτ1.le hz.1
-    rw [← NNReal.coe_le_coe, coe_nnNorm, norm_mul, he, one_mul, norm_div, norm_mul, norm_neg,
-      norm_mul, Complex.norm_ofNat, Complex.norm_of_nonneg hτ0, div_le_iff₀ (by linarith)]
+    rw [← NNReal.coe_le_coe, coe_nnNorm]
+    simp only [norm_mul, norm_div, norm_neg, he, one_mul, Complex.norm_ofNat,
+      Complex.norm_of_nonneg hτ0] at h2 ⊢
+    rw [div_le_iff₀ (by linarith)]
     push_cast
     calc 2 * τ * _ ≤ 2 * 1 * (8 * (1 - τ)) := by gcongr
       _ = 32 * d * (1 / 2) := by rw [← hτ]; ring
@@ -666,16 +680,13 @@ private theorem exists_moveToOne_eq {s : ℝ} (hτ0 : 0 ≤ τ) (hτ1 : τ < 1) 
   have h1 : 0 < 1 - τ * s := by nlinarith
   refine ⟨(s - τ) / (1 - τ * s), div_nonneg (by linarith) h1.le,
     (div_lt_one h1).2 (by nlinarith), ?_⟩
-  have h2 : (1 - τ * s : ℝ) ≠ 0 := h1.ne'
-  have h4 : (1 - s * τ : ℝ) ≠ 0 := by rwa [mul_comm]
-  have h3 : (1 + τ * ((s - τ) / (1 - τ * s)) : ℝ) ≠ 0 := by
-    have : 0 ≤ (s - τ) / (1 - τ * s) := div_nonneg (by linarith) h1.le
-    positivity
-  rw [moveToOne]
-  norm_cast
-  rw [div_eq_iff h3]
-  field_simp
-  ring
+  have hden : 1 - (starRingEnd ℂ) (τ : ℂ) * s ≠ 0 := by
+    rw [conj_ofReal]
+    exact_mod_cast h1.ne'
+  have hnorm : 1 - (starRingEnd ℂ) (τ : ℂ) * τ ≠ 0 := by
+    rw [conj_ofReal]
+    exact_mod_cast (by nlinarith : (1 - τ * τ : ℝ) ≠ 0)
+  simpa [moveToOne] using unitDiscMoebiusFormula_neg_apply_unitDiscMoebiusFormula hden hnorm
 
 /-- Near a point of `[0, 1)`, the right half of the disc contains balls of comparable size. -/
 private theorem exists_ball_subset_right {t r : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) (hr0 : 0 < r)
@@ -711,9 +722,7 @@ private theorem IsDiscSolution.mono {L : ℝ≥0} {δ δ' : ℝ} {u g : ℂ → 
 private theorem IsDiscSolution.lipschitzOnWith_self {L c : ℝ≥0} {δ : ℝ} {u g : ℂ → E}
     (hu : IsDiscSolution α L δ u g) (huc : ∀ z ∈ ball (0 : ℂ) 1, ‖fderiv ℝ u z‖ ≤ c) :
     LipschitzOnWith c u (ball 0 1) :=
-  Convex.lipschitzOnWith_of_nnNorm_fderiv_le (𝕜 := ℝ)
-    (fun _ hz ↦ (hu.contDiffOn.contDiffAt (isOpen_ball.mem_nhds hz)).differentiableAt one_ne_zero)
-    huc (convex_ball _ _)
+  hu.contDiffOn.lipschitzOnWith_of_norm_fderiv_le isOpen_ball (convex_ball _ _) huc
 
 /-- Rescaling where the derivative is almost maximal, at a point away from the circle. -/
 private theorem HasEnergyBound.lt_lintegral_of_norm_add_le {L η κ δ c d : ℝ≥0}
@@ -773,7 +782,7 @@ private theorem HasEnergyBound.lt_lintegral_of_lt_norm_add {R : Set E} {L η κ 
     have : ‖(t : ℂ)‖ < 1 := by rwa [Complex.norm_of_nonneg ht0]
     exact ⟨⟨mem_closedBall_zero_iff.2 this.le, by simpa using ht0⟩, mem_ball_zero_iff.2 this⟩
   have htr : (t : ℂ) ∈ rightPart := by
-    simp only [rightPart, mem_ofPred_eq, ofReal_re]
+    rw [mem_rightPart, ofReal_re]
     linarith
   obtain ⟨v₀, hv₀, hlim⟩ := hbd e (mem_sphere_zero_iff_norm.2 he)
   refine h (b := 0) hφ hdc hc hu huc hv₀ (fun z hz ↦ ?_) (fun w hw ↦ ?_) htS ?_
@@ -813,7 +822,7 @@ private theorem exists_forall_norm_fderiv_le {R : Set E} (hb : HasLocalEstimate 
   obtain ⟨κ₁, hκ₁, hκη, h₁⟩ := hb.exists_hasEnergyBound hα0 hα1
     ((isCompact_closedBall (0 : ℂ) 1).inter_right (isClosed_le continuous_const continuous_re))
     isOpen_rightPart convex_rightPart
-    (fun z hz ↦ (by norm_num : -(1 / 2 : ℝ) < 0).trans_le hz.2) L hη
+    (fun z hz ↦ mem_rightPart.2 ((by norm_num : -(1 / 2 : ℝ) < 0).trans_le hz.2)) L hη
   obtain ⟨κ₂, hκ₂, -, h₂⟩ := hi.exists_hasEnergyBound hα0 hα1 (isCompact_closedBall (0 : ℂ) (1 / 2))
     (isOpen_ball (x := 0) (ε := 3 / 4)) (convex_ball _ _)
     (closedBall_subset_ball (by norm_num)) L hη
@@ -852,36 +861,6 @@ private theorem exists_forall_norm_fderiv_le {R : Set E} (hb : HasLocalEstimate 
 
 /-! ### Forced discs of small energy -/
 
-omit [NormedSpace ℂ E] in
-/-- A small bound makes the Hölder constant of a Lipschitz function small. -/
-private theorem exists_holderOnWith_of_lipschitzOnWith (hα1 : α < 1) (L : ℝ≥0) {ε : ℝ≥0}
-    (hε : 0 < ε) :
-    ∃ δ : ℝ≥0, 0 < δ ∧ ∀ ⦃g : ℂ → E⦄ ⦃s : Set ℂ⦄, LipschitzOnWith L g s → (∀ z ∈ s, ‖g z‖ ≤ δ) →
-      HolderOnWith ε α g s := by
-  have h1 : Tendsto (fun r : ℝ≥0 ↦ L * r ^ (1 - α : ℝ)) (𝓝[>] 0) (𝓝 0) := by
-    have hpos : (0 : ℝ) < 1 - α := sub_pos.2 (by exact_mod_cast hα1)
-    have h := ((NNReal.continuous_rpow_const hpos.le).const_mul L).tendsto 0
-    rw [NNReal.zero_rpow hpos.ne', mul_zero] at h
-    exact h.mono_left nhdsWithin_le_nhds
-  obtain ⟨r, hr, hr0⟩ := ((h1.eventually (gt_mem_nhds (half_pos hε))).and
-    self_mem_nhdsWithin).exists
-  have hr0 : 0 < r := hr0
-  refine ⟨ε / 4 * r ^ (α : ℝ), by positivity, fun g s hg hb ↦ ?_⟩
-  refine (hg.holderOnWith.of_le_of_norm_le hb hα1.le hr0).mono_const ?_
-  have h2 : 2 * (ε / 4 * r ^ (α : ℝ)) * r ^ (-(α : ℝ)) = ε / 2 := by
-    rw [mul_assoc, mul_assoc, ← NNReal.rpow_add hr0.ne', add_neg_cancel, NNReal.rpow_zero]
-    ring
-  rw [h2]
-  calc _ ≤ ε / 2 + ε / 2 := by gcongr; exact_mod_cast hr.le
-    _ = ε := add_halves ε
-
-private theorem tendsto_extend_of_mem_sphere [CompleteSpace E]
-    (u : CkHolderSpaceOn 1 α (unitBallOpens ℂ) E) {w : ℂ} (hw : w ∈ sphere (0 : ℂ) 1) :
-    Tendsto u.extend (𝓝[ball 0 1] w) (𝓝 (u.closureExtend w)) := by
-  rw [← coe_unitBallOpens]
-  exact tendsto_closureExtend (k := 0) (convex_unitBallOpens ℂ) u
-    (closure_unitBallOpens ℂ ▸ sphere_subset_closedBall hw)
-
 private theorem IsForcedDisc.isDiscSolution {ι : N → E} {G : ℂ × E → E} {L : ℝ≥0} {δ : ℝ}
     {K : Set E} {u : CkHolderSpaceOn 1 α (unitBallOpens ℂ) E} (hu : IsForcedDisc ι G u)
     (hG : LipschitzOnWith L G (ball 0 1 ×ˢ K)) (hGb : ∀ x ∈ ball (0 : ℂ) 1 ×ˢ K, ‖G x‖ ≤ δ)
@@ -898,9 +877,7 @@ private theorem IsForcedDisc.isDiscSolution {ι : N → E} {G : ℂ × E → E} 
   · have h := hu.equation ⟨z, mem_unitBallOpens_iff_mem_ball.2 hz⟩
     rwa [← u.extend_apply] at h
   · have h1 : LipschitzOnWith c u.extend (ball 0 1) :=
-      Convex.lipschitzOnWith_of_nnNorm_fderiv_le (𝕜 := ℝ) (fun z hz ↦
-        (hC.contDiffAt (isOpen_ball.mem_nhds hz)).differentiableAt one_ne_zero) hc
-        (convex_ball _ _)
+      hC.lipschitzOnWith_of_norm_fderiv_le isOpen_ball (convex_ball _ _) hc
     refine (hG.comp (LipschitzWith.id.lipschitzOnWith.prodMk h1) fun z hz ↦
       ⟨hz, hmem hz⟩).weaken ?_
     gcongr
@@ -936,28 +913,6 @@ private theorem IsDiscSolution.isLocalSolution {R : Set E} {L η : ℝ≥0} {δ 
   · exact hg
   · exact hu.equation
   · exact hbd
-
-/-- The `C^{1,α}` distance of a disc to a constant, in terms of its derivative. -/
-private theorem norm_sub_const_le {u : CkHolderSpaceOn 1 α (unitBallOpens ℂ) E} {v₀ : E} {A : ℝ≥0}
-    (h₀ : ∀ z ∈ ball (0 : ℂ) 1, dist (u.extend z) v₀ ≤ A)
-    (h₁ : ∀ z ∈ ball (0 : ℂ) 1, ‖fderiv ℝ u.extend z‖ ≤ A)
-    (hH : HolderOnWith A α (fderiv ℝ u.extend) (ball 0 1)) :
-    ‖u - const 1 α (unitBallOpens ℂ) v₀‖ ≤ 3 * A := by
-  have hfd : fderiv ℝ (fun z ↦ u.extend z - v₀) = fderiv ℝ u.extend := by
-    funext z
-    exact fderiv_sub_const v₀
-  have h := norm_le_of_forall_norm_iteratedFDeriv_le
-    (f := u - const 1 α (unitBallOpens ℂ) v₀) (g := fun z ↦ u.extend z - v₀) (N := A)
-    (fun z ↦ by simp [coe_sub, u.extend_apply]) (fun i hi z ↦ ?_) ?_
-  · exact h.trans_eq (by norm_num)
-  · have hz := mem_unitBallOpens_iff_mem_ball.1 z.property
-    interval_cases i
-    · rw [_root_.norm_iteratedFDeriv_zero, ← dist_eq_norm]
-      exact h₀ z hz
-    · rw [_root_.norm_iteratedFDeriv_one, hfd]
-      exact h₁ z hz
-  · rw [holderOnWith_iteratedFDeriv_one_iff, hfd, coe_unitBallOpens]
-    exact hH
 
 variable [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [TopologicalSpace H] {I' : ModelWithCorners ℝ F H} [I'.Boundaryless] [TopologicalSpace N]
@@ -1000,13 +955,17 @@ theorem IsTotallyRealEmbedding.exists_norm_sub_const_closureExtend_lt
     exact ⟨η, h5, h3, h4⟩
   obtain ⟨δ₁, hδ₁, h₁⟩ := exists_forall_norm_fderiv_le hest
     (hasLocalEstimate_singleton_zero h hα0 hα1) hα0 hα1.le L hη
-  obtain ⟨δ₂, hδ₂, h₂⟩ := exists_holderOnWith_of_lipschitzOnWith (E := E) hα1 (L * (1 + η))
-    (show 0 < 2 * η by positivity)
+  obtain ⟨δ₂, hδ₂, h₂⟩ := exists_holderOnWith_of_lipschitzOnWith (X := ℂ) (Y := E) hα1
+    (L * (1 + η)) (show 0 < 2 * η by positivity)
   refine ⟨min (min δ₁ δ₂) η, by positivity, fun K G u hG hGb hu huK hE ↦ ?_⟩
   have hsol := hu.isDiscSolution hG hGb huK
+  have htend {w : ℂ} (hw : w ∈ closedBall (0 : ℂ) 1) :
+      Tendsto u.extend (𝓝[ball 0 1] w) (𝓝 (u.closureExtend w)) := by
+    rw [← coe_unitBallOpens]
+    exact tendsto_closureExtend (k := 0) (convex_unitBallOpens ℂ) u (closure_unitBallOpens ℂ ▸ hw)
   have hbd (w : ℂ) (hw : w ∈ sphere (0 : ℂ) 1) :
       ∃ l ∈ range ι, Tendsto u.extend (𝓝[ball 0 1] w) (𝓝 l) :=
-    ⟨_, hu.boundary w hw, tendsto_extend_of_mem_sphere u hw⟩
+    ⟨_, hu.boundary w hw, htend (sphere_subset_closedBall hw)⟩
   have hd := h₁ (hsol.mono (by exact_mod_cast (min_le_left _ _).trans (min_le_left _ _))) hbd
     (hE.trans (by exact_mod_cast (min_le_left _ _).trans (min_le_left _ _)))
   have hg := h₂ (hsol.lipschitzOnWith η hd) fun z hz ↦ (hsol.norm_le z hz).trans
@@ -1014,14 +973,17 @@ theorem IsTotallyRealEmbedding.exists_norm_sub_const_closureExtend_lt
   have hloc := hsol.isLocalSolution (R := range ι) (hδ := by
     have : (min (min δ₁ δ₂) η : ℝ≥0) ≤ 2 * η := (min_le_right _ _).trans (by
       rw [two_mul]; exact le_self_add)
-    exact_mod_cast this) hd hg (tendsto_extend_of_mem_sphere u (by simp)) hbd
+    exact_mod_cast this) hd hg (htend (by simp)) hbd
   have hH := hC hηρ (hu.boundary 1 (by simp)) hloc
   rw [inter_eq_right.2 ball_subset_closedBall] at hH
   have hA : 2 * η ≤ (1 + C) * (2 * η) := le_mul_of_one_le_left zero_le le_self_add
-  refine (norm_sub_const_le (A := (1 + C) * (2 * η)) (fun z hz ↦ ?_) (fun z hz ↦ ?_)
-    (hH.mono_const (by gcongr; exact le_add_self))).trans_lt (by exact_mod_cast hηε)
-  · exact (hloc.dist_le z ⟨mem_univ _, hz⟩).trans (by exact_mod_cast hA)
-  · exact (hloc.norm_fderiv_le z ⟨mem_univ _, hz⟩).trans (by exact_mod_cast hA)
+  have hmem {z : ℂ} (hz : z ∈ unitBallOpens ℂ) : z ∈ univ ∩ ball 0 1 :=
+    ⟨mem_univ _, mem_unitBallOpens_iff_mem_ball.1 hz⟩
+  refine (norm_sub_const_le (A := (1 + C) * (2 * η))
+    (fun z hz ↦ (hloc.dist_le z (hmem hz)).trans (by exact_mod_cast hA))
+    (fun z hz ↦ (hloc.norm_fderiv_le z (hmem hz)).trans (by exact_mod_cast hA))
+    (coe_unitBallOpens ℂ ▸ hH.mono_const (by gcongr; exact le_add_self))).trans_lt
+    (by exact_mod_cast hηε)
 
 omit [FiniteDimensional ℝ E] in
 /-- A forcing that is `C¹` near the points `(p₀, z, w)`, `|z| ≤ 1`, `w ∈ K`, and vanishes at them is

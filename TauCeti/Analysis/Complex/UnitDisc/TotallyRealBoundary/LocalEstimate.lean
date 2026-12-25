@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.UnitDisc.TotallyRealBoundary.Holder
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
+import TauCeti.Analysis.Calculus.ContDiff.Lipschitz
 import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Topology.MetricSpace.Holder
@@ -78,19 +79,6 @@ section Cutoff
 
 variable {χ : ℂ → ℝ} {T : Set ℂ} {y : ℂ → E} {X : ℝ≥0}
 
-/-- A cutoff supported in `T` extends the product rule for `χ • y` from `T` to the whole disc. -/
-private theorem hasFDerivAt_smul_of_tsupport_subset (hχ : ContDiff ℝ 1 χ) (hT : IsOpen T)
-    (hχT : tsupport χ ⊆ T) (hy : ContDiffOn ℝ 1 y (T ∩ ball 0 1)) {z : ℂ}
-    (hz : z ∈ ball (0 : ℂ) 1) :
-    HasFDerivAt (fun x ↦ χ x • y x) (χ z • fderiv ℝ y z + (fderiv ℝ χ z).smulRight (y z)) z := by
-  by_cases hzT : z ∈ T
-  · exact (hχ.differentiable one_ne_zero z).hasFDerivAt.smul ((hy.contDiffAt
-      ((hT.inter isOpen_ball).mem_nhds ⟨hzT, hz⟩)).differentiableAt one_ne_zero).hasFDerivAt
-  · have h0 : χ =ᶠ[𝓝 z] 0 := notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hzT (hχT h)
-    rw [h0.fderiv_eq, h0.eq_of_nhds]
-    simpa using (hasFDerivAt_const (0 : E) z).congr_of_eventuallyEq
-      (h0.mono fun x hx ↦ by simp [hx])
-
 /-- The bounds on a cutoff `χ` supported in `T` that enter the estimates below. -/
 private structure IsHolderCutoff (α : ℝ≥0) (χ : ℂ → ℝ) (T : Set ℂ) (X : ℝ≥0) : Prop where
   isOpen : IsOpen T
@@ -111,6 +99,16 @@ private theorem IsHolderCutoff.eq_zero (hχ : IsHolderCutoff α χ T X) {z : ℂ
 private abbrev discPart (T : Set ℂ) : Set (unitBallOpens ℂ) := {z | (z : ℂ) ∈ T}
 
 variable {m Ky Kd : ℝ≥0}
+
+/-- Multiplication by a cutoff supported in `T` extends a bound on `T` to the whole disc. -/
+private theorem norm_smul_le_of_isHolderCutoff (hχ : IsHolderCutoff α χ T X) {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ℂ → F} (hf : ∀ z ∈ discPart T, ‖f z‖ ≤ m)
+    (z : unitBallOpens ℂ) : ‖χ z • f z‖ ≤ X * m := by
+  by_cases hz : (z : ℂ) ∈ T
+  · rw [norm_smul]
+    exact mul_le_mul (hχ.norm_le z) (hf z hz) (norm_nonneg _) X.coe_nonneg
+  · rw [(hχ.eq_zero hz).1, zero_smul, norm_zero]
+    positivity
 
 /-- The Hölder bound and the bound of the zero-order term `dχ ⊗ y` of the derivative of `χ • y`. -/
 private theorem holderWith_smulRight (hχ : IsHolderCutoff α χ T X)
@@ -143,17 +141,15 @@ private theorem exists_eq_smul (hχ : IsHolderCutoff α χ T X)
     ∃ W : CkHolderSpaceOn 1 α (unitBallOpens ℂ) E, (∀ z, W z = χ z • y z) ∧
       ∀ z : unitBallOpens ℂ,
         fderiv ℝ W.extend z = χ z • fderiv ℝ y z + (fderiv ℝ χ z).smulRight (y z) := by
-  have hD (z : unitBallOpens ℂ) := (hasFDerivAt_smul_of_tsupport_subset hχ.contDiff hχ.isOpen
-    hχ.tsupport_subset hy (mem_unitBallOpens_iff_mem_ball.1 z.property)).fderiv
+  have hD (z : unitBallOpens ℂ) := (hasFDerivAt_smul_of_tsupport_subset
+    (hχ.contDiff.differentiable one_ne_zero z)
+    ((hy.differentiableOn one_ne_zero).mono (inter_comm _ _).subset) isOpen_ball hχ.isOpen
+    hχ.tsupport_subset (mem_unitBallOpens_iff_mem_ball.1 z.property)).fderiv
   obtain ⟨hSH, hSb⟩ := holderWith_smulRight hχ hyb hyH
   have hPH := HolderWith.smul_of_eq_zero hχ.holderWith hydH (fun z ↦ hχ.norm_le z) hyd
     fun z hz ↦ (hχ.eq_zero hz).1
-  have hPb (z : unitBallOpens ℂ) : ‖χ z • fderiv ℝ y z‖ ≤ X * m := by
-    by_cases hz : (z : ℂ) ∈ T
-    · rw [norm_smul]
-      exact mul_le_mul (hχ.norm_le z) (hyd z hz) (norm_nonneg _) X.coe_nonneg
-    · rw [(hχ.eq_zero hz).1, zero_smul, norm_zero]
-      positivity
+  have hPb (z : unitBallOpens ℂ) : ‖χ z • fderiv ℝ y z‖ ≤ X * m :=
+    norm_smul_le_of_isHolderCutoff hχ hyd z
   let W : CkHolderSpaceOn 1 α (unitBallOpens ℂ) E := ofContDiffOn (fun x ↦ χ x • y x)
     (by
       rw [coe_unitBallOpens]
@@ -163,11 +159,7 @@ private theorem exists_eq_smul (hχ : IsHolderCutoff α χ T X)
       interval_cases i
       · refine ⟨X * m, fun z ↦ ?_⟩
         rw [_root_.norm_iteratedFDeriv_zero]
-        by_cases hz : (z : ℂ) ∈ T
-        · rw [norm_smul]
-          exact mul_le_mul (hχ.norm_le z) (hyb z hz) (norm_nonneg _) X.coe_nonneg
-        · rw [(hχ.eq_zero hz).1, zero_smul, norm_zero]
-          positivity
+        exact norm_smul_le_of_isHolderCutoff hχ hyb z
       · refine ⟨X * m + X * m, fun z ↦ ?_⟩
         rw [_root_.norm_iteratedFDeriv_one, hD]
         exact (norm_add_le _ _).trans (add_le_add (hPb z) (hSb z)))
@@ -235,23 +227,6 @@ section Estimate
 variable {χ : ℂ → ℝ} {T : Set ℂ} {y g : ℂ → E} {a : ℂ → (ℂ →L[ℝ] E) →L[ℝ] E}
   {X m ε M : ℝ≥0} {W : CkHolderSpaceOn 1 α (unitBallOpens ℂ) E}
 
-/-- On an element of `C^{1,α}`, the derivative has Hölder constant at most the norm. -/
-private theorem holderWith_fderiv_extend (W : CkHolderSpaceOn 1 α (unitBallOpens ℂ) E) :
-    HolderWith ‖W‖₊ α fun z : unitBallOpens ℂ ↦ fderiv ℝ W.extend z :=
-  (holderOnWith_iteratedFDeriv_one_iff.1 (W.holderOnWith_iteratedFDeriv_extend.mono_const
-    (show _ ≤ ‖W‖₊ from W.nnHolderNorm_iteratedFDeriv_le))).holderWith
-
-/-- Applying a family of continuous linear maps, bounded and Hölder on `s`, to a Hölder function
-that vanishes off `s`. -/
-private theorem holderWith_clm_apply_of_eq_zero {Z F G : Type*} [PseudoMetricSpace Z]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
-    {Kf Kg Mf Mg : ℝ≥0} {f : Z → F →L[ℝ] G} {h : Z → F} {s : Set Z} (hf : HolderOnWith Kf α f s)
-    (hh : HolderWith Kg α h) (hfb : ∀ x ∈ s, ‖f x‖ ≤ Mf) (hhb : ∀ x ∈ s, ‖h x‖ ≤ Mg)
-    (hh0 : ∀ x ∉ s, h x = 0) :
-    HolderWith (Mf * Kg + Mg * Kf) α fun x ↦ f x (h x) :=
-  ((ContinuousLinearMap.id ℝ (F →L[ℝ] G)).holderWith_comp₂_of_eq_zero hf hh hfb hhb hh0).mono
-    (mul_le_of_le_one_left zero_le ContinuousLinearMap.norm_id_le)
-
 /-- The Cauchy–Riemann operator of `W = χ • y`, if `y_s + i y_t = g + a (Dy)` where `χ` does not
 vanish. -/
 private theorem two_smul_conjWirtingerDerivL_apply_of_eq_smul (hχ : IsHolderCutoff α χ T X)
@@ -261,24 +236,17 @@ private theorem two_smul_conjWirtingerDerivL_apply_of_eq_smul (hχ : IsHolderCut
     (z : unitBallOpens ℂ) :
     ((2 : ℝ) • conjWirtingerDerivL α (unitBallOpens ℂ) E W) z =
       χ z • g z + a z (χ z • fderiv ℝ y z) + crL ((fderiv ℝ χ z).smulRight (y z)) := by
+  have h2 (x : E) : (2 : ℝ) • ((2 : ℂ)⁻¹ • x) = x := by
+    rw [← Complex.coe_smul, smul_smul]
+    norm_num
   rw [HolderSpace.smul_apply, conjWirtingerDerivL_apply_eq_conjWirtingerDeriv_extend,
-    conjWirtingerDeriv_apply_one_eq_of_fderiv_one_add_I_smul_fderiv_I_eq rfl, ← crL_apply, hW,
-    ← Complex.coe_smul, smul_smul, ofReal_ofNat, mul_inv_cancel₀ two_ne_zero, one_smul, map_add]
+    conjWirtingerDeriv_apply_one_eq_of_fderiv_one_add_I_smul_fderiv_I_eq rfl, ← crL_apply, h2, hW,
+    map_add]
   congr 1
   by_cases hz : (z : ℂ) ∈ T
   · rw [map_smul, crL_apply, heq z hz, smul_add, ← map_smul]
   · rw [(hχ.eq_zero hz).1]
     simp
-
-/-- Multiplication by a cutoff supported in `T` extends a bound on `T` to the whole disc. -/
-private theorem norm_smul_le_of_isHolderCutoff (hχ : IsHolderCutoff α χ T X) {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ℂ → F} (hf : ∀ z ∈ discPart T, ‖f z‖ ≤ m)
-    (z : unitBallOpens ℂ) : ‖χ z • f z‖ ≤ X * m := by
-  by_cases hz : (z : ℂ) ∈ T
-  · rw [norm_smul]
-    exact mul_le_mul (hχ.norm_le z) (hf z hz) (norm_nonneg _) X.coe_nonneg
-  · rw [(hχ.eq_zero hz).1, zero_smul, norm_zero]
-    positivity
 
 /-- If `y_s + i y_t = g + a (Dy)` on the part of the disc in `T`, with a coefficient `a` of norm at
 most `ε`, then the Cauchy–Riemann derivative of `W = χ • y` is bounded by `ε ‖W‖`, up to terms that
@@ -311,7 +279,7 @@ private theorem norm_conjWirtingerDerivL_le_of_eq_smul (hχ : IsHolderCutoff α 
   -- The three contributions to `W_s + i W_t`.
   have hgχ := HolderWith.smul_of_eq_zero hχ.holderWith hgH (fun z ↦ hχ.norm_le z) hgb
     fun z hz ↦ (hχ.eq_zero hz).1
-  have haP := holderWith_clm_apply_of_eq_zero haH hPH hab (fun z _ ↦ hPb z) hP0
+  have haP := hPH.clm_apply_of_eq_zero haH hab (fun z _ ↦ hPb z) hP0
   have hS := (crL (E := E)).holderWith_comp hSH
   have hR (z : unitBallOpens ℂ) : ((2 : ℝ) • conjWirtingerDerivL α (unitBallOpens ℂ) E W) z =
       χ z • g z + a z (P z) + crL (S z) :=
@@ -367,36 +335,20 @@ private theorem closureExtend_mem_and_norm_le_of_eq_smul [CompleteSpace E] {Λ :
         (by filter_upwards [nhdsWithin_le_nhds h0] with z hz; simp [hz]))]
       exact Λ.zero_mem
   · filter_upwards [self_mem_nhdsWithin] with z hz
-    by_cases hzT : z ∈ T
-    · rw [norm_smul]
-      exact mul_le_mul (hχ.norm_le z) (hyb ⟨z, hz⟩ hzT) (norm_nonneg _) X.coe_nonneg
-    · rw [(hχ.eq_zero hzT).1, zero_smul, norm_zero]
-      positivity
+    exact norm_smul_le_of_isHolderCutoff hχ hyb ⟨z, hz⟩
 
 /-- A `C²` function with compact support has all the bounds in `IsHolderCutoff`. -/
 private theorem exists_isHolderCutoff (hα1 : α ≤ 1) (hT : IsOpen T) (hχ : ContDiff ℝ 2 χ)
     (hχc : HasCompactSupport χ) (hχT : tsupport χ ⊆ T) :
     ∃ X, IsHolderCutoff α χ T X := by
-  have hd : ContDiff ℝ 1 (fderiv ℝ χ) := hχ.fderiv_right (by norm_num)
   have hc1 : ContDiff ℝ 1 χ := hχ.of_le (by norm_num)
-  obtain ⟨C₀, h₀⟩ := hχc.exists_bound_of_continuous hχ.continuous
-  obtain ⟨C₁, h₁⟩ := (hχc.fderiv (𝕜 := ℝ)).exists_bound_of_continuous hd.continuous
-  obtain ⟨L₀, hL₀⟩ := hc1.lipschitzWith_of_hasCompactSupport hχc one_ne_zero
-  obtain ⟨L₁, hL₁⟩ := hd.lipschitzWith_of_hasCompactSupport (hχc.fderiv (𝕜 := ℝ)) one_ne_zero
-  have h₀' (z : ℂ) : ‖χ z‖ ≤ C₀.toNNReal := (h₀ z).trans (Real.le_coe_toNNReal _)
-  have h₁' (z : ℂ) : ‖fderiv ℝ χ z‖ ≤ C₁.toNNReal := (h₁ z).trans (Real.le_coe_toNNReal _)
-  have H₀ := (hL₀.lipschitzOnWith (s := (unitBallOpens ℂ : Set ℂ))).holderOnWith_of_norm_le
-    (fun z _ ↦ h₀' z) hα1
-  have H₁ := (hL₁.lipschitzOnWith (s := (unitBallOpens ℂ : Set ℂ))).holderOnWith_of_norm_le
-    (fun z _ ↦ h₁' z) hα1
-  refine ⟨(L₀ + 2 * C₀.toNNReal) + (L₁ + 2 * C₁.toNNReal), hT, hc1, hχT, fun z ↦ (h₀' z).trans ?_,
-    fun z ↦ (h₁' z).trans ?_, H₀.holderWith.mono le_self_add, H₁.holderWith.mono le_add_self⟩ <;>
-  · push_cast
-    have := L₀.coe_nonneg
-    have := L₁.coe_nonneg
-    have := C₀.toNNReal.coe_nonneg
-    have := C₁.toNNReal.coe_nonneg
-    linarith
+  obtain ⟨C₀, H₀, b₀⟩ := hc1.exists_holderWith_and_norm_le_of_hasCompactSupport hχc hα1
+  obtain ⟨C₁, H₁, b₁⟩ := ContDiff.exists_holderWith_and_norm_le_of_hasCompactSupport
+    (hχ.fderiv_right (m := 1) (by norm_num)) (hχc.fderiv (𝕜 := ℝ)) hα1
+  refine ⟨C₀ + C₁, hT, hc1, hχT, fun z ↦ (b₀ z).trans (by exact_mod_cast le_self_add),
+    fun z ↦ (b₁ z).trans (by exact_mod_cast le_add_self),
+    ((H₀.holderOnWith (unitBallOpens ℂ : Set ℂ)).holderWith).mono le_self_add,
+    ((H₁.holderOnWith (unitBallOpens ℂ : Set ℂ)).holderWith).mono le_add_self⟩
 
 /-- **The localized `C^{1,α}` estimate up to a totally real boundary.** Let `Λ` be a maximal totally
 real subspace of `E`. There is `ε > 0` with the following property. Let `S` be a compact subset of
@@ -432,10 +384,8 @@ theorem IsMaximalTotallyReal.exists_holderOnWith_fderiv [FiniteDimensional ℂ E
   rintro m y g a hy ⟨K, hK⟩ hb haH hgH heq hyΛ
   have hsub {z : unitBallOpens ℂ} (hz : z ∈ discPart T) : (z : ℂ) ∈ T ∩ ball 0 1 :=
     ⟨hz, mem_unitBallOpens_iff_mem_ball.1 z.property⟩
-  have hyL : LipschitzOnWith m y (T ∩ ball 0 1) :=
-    Convex.lipschitzOnWith_of_nnNorm_fderiv_le (𝕜 := ℝ)
-      (fun z hz ↦ (hy.contDiffAt ((hT.inter isOpen_ball).mem_nhds hz)).differentiableAt
-        one_ne_zero) (fun z hz ↦ (hb z hz).2.1) (hTc.inter (convex_ball 0 1))
+  have hyL : LipschitzOnWith m y (T ∩ ball 0 1) := hy.lipschitzOnWith_of_norm_fderiv_le
+    (hT.inter isOpen_ball) (hTc.inter (convex_ball 0 1)) fun z hz ↦ (hb z hz).2.1
   have hyH : HolderOnWith (3 * m) α y (T ∩ ball 0 1) :=
     (hyL.holderOnWith_of_norm_le (fun z hz ↦ (hb z hz).1) hα1.le).mono_const
       (le_of_eq (by ring))
@@ -488,8 +438,9 @@ private theorem straighteningCoeff_apply (B : E →L[ℝ] E) (A : ℂ →L[ℝ] 
 private theorem norm_straighteningCoeff_sub_le (B B' : E →L[ℝ] E) :
     ‖straighteningCoeff B - straighteningCoeff B'‖ ≤ 2 * ‖B - B'‖ := by
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun A ↦ ?_
-  rw [sub_apply, straighteningCoeff_apply, straighteningCoeff_apply, sub_sub_sub_cancel_left,
-    ← map_sub, ← ContinuousLinearMap.sub_comp, norm_sub_rev B B']
+  have h : (straighteningCoeff B - straighteningCoeff B') A = crL ((B' - B) ∘L A) := by
+    simp [straighteningCoeff_apply, ContinuousLinearMap.sub_comp]
+  rw [h, norm_sub_rev B B']
   refine (norm_crL_apply_le _).trans ?_
   rw [mul_assoc]
   gcongr
@@ -501,16 +452,6 @@ private theorem norm_straighteningCoeff_le (B : E →L[ℝ] E) :
     ext A
     simp [straighteningCoeff_apply]
   simpa [h] using norm_straighteningCoeff_sub_le B (.id ℝ E)
-
-/-- Near a point where `f` is of class `C²`, it is differentiable with Lipschitz derivative. -/
-private theorem exists_eventually_lipschitzOnWith_fderiv {f : E → E} {x : E}
-    (hf : ContDiffAt ℝ 2 f x) :
-    ∃ L : ℝ≥0, ∃ t ∈ 𝓝 x, LipschitzOnWith L (fderiv ℝ f) t ∧ ∀ z ∈ t, ContDiffAt ℝ 1 f z := by
-  obtain ⟨L, t, ht, hL⟩ :=
-    ContDiffAt.exists_lipschitzOnWith (hf.fderiv_right (m := 1) (by norm_num))
-  have h1 := (hf.of_le (show (1 : WithTop ℕ∞) ≤ 2 by norm_num)).eventually (by simp)
-  exact ⟨L, t ∩ {z | ContDiffAt ℝ 1 f z}, inter_mem ht h1, hL.mono inter_subset_left,
-    fun z hz ↦ hz.2⟩
 
 /-- On the ball of radius `r` around `Φ 0`, the change of coordinates `Φ`, with inverse `Ψ`, carries
 `Λ` onto `R`, has derivative `ε`-close to the identity, and has all the bounds of a `C²` map with
@@ -531,8 +472,8 @@ private theorem exists_isStraightening {Φ Ψ : E → E} {R Λ : Set E}
     (hΨ0 : Ψ (Φ 0) = 0) (hΦΨ : ∀ᶠ x in 𝓝 (Φ 0), Φ (Ψ x) = x)
     (hR : ∀ᶠ x in 𝓝 (Φ 0), x ∈ R → Ψ x ∈ Λ) {ε : ℝ} (hε : 0 < ε) :
     ∃ r > 0, ∃ L : ℝ≥0, IsStraightening Φ Ψ R Λ r ε L := by
-  obtain ⟨L₁, t₁, ht₁, hL₁, hd₁⟩ := exists_eventually_lipschitzOnWith_fderiv hΦ
-  obtain ⟨L₂, t₂, ht₂, hL₂, hd₂⟩ := exists_eventually_lipschitzOnWith_fderiv hΨ
+  obtain ⟨L₁, t₁, ht₁, hL₁, hd₁⟩ := hΦ.exists_lipschitzOnWith_fderiv
+  obtain ⟨L₂, t₂, ht₂, hL₂, hd₂⟩ := hΨ.exists_lipschitzOnWith_fderiv
   have hΨt : Tendsto Ψ (𝓝 (Φ 0)) (𝓝 0) := by simpa [hΨ0] using hΨ.continuousAt.tendsto
   have hcΨ : ContinuousAt (fderiv ℝ Ψ) (Φ 0) :=
     (hΨ.fderiv_right (m := 1) (by norm_num)).continuousAt
@@ -584,17 +525,6 @@ private theorem fderiv_one_add_I_smul_fderiv_I_eq_of_comp {A A' : ℂ →L[ℝ] 
   rw [straighteningCoeff_apply, ← hA, ← h, ← crL_apply, ← crL_apply]
   abel
 
-/-- Composition of families of continuous linear maps that are bounded and Hölder on `s`. -/
-private theorem holderOnWith_clm_comp {Z F G H : Type*} [PseudoMetricSpace Z]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
-    [NormedAddCommGroup H] [NormedSpace ℝ H]
-    {Kf Kg Mf Mg : ℝ≥0} {f : Z → G →L[ℝ] H} {g : Z → F →L[ℝ] G} {s : Set Z}
-    (hf : HolderOnWith Kf α f s) (hg : HolderOnWith Kg α g s) (hfb : ∀ x ∈ s, ‖f x‖ ≤ Mf)
-    (hgb : ∀ x ∈ s, ‖g x‖ ≤ Mg) :
-    HolderOnWith (Mf * Kg + Mg * Kf) α (fun x ↦ f x ∘L g x) s :=
-  ((ContinuousLinearMap.compL ℝ F G H).holderOnWith_comp₂ hf hg hfb hgb).mono_const
-    (mul_le_of_le_one_left zero_le (ContinuousLinearMap.norm_compL_le ℝ F G H))
-
 /-- A map continuous at `l` transports the boundary value `l ∈ R` of `v` to one in `Λ`. -/
 private theorem exists_tendsto_straighten {Ψ : E → E} {R : Set E} {Λ : Submodule ℝ E} {v : ℂ → E}
     {v₀ l : E} {m : ℝ} {F : Filter ℂ} [F.NeBot] (hl : l ∈ R) (hvl : Tendsto v F (𝓝 l))
@@ -629,8 +559,7 @@ private theorem comp_bounds (h : IsStraightening Φ Ψ R Λ r ε L) (hU : IsOpen
           fderiv ℝ Φ (Ψ (v z)) ∘L fderiv ℝ (fun w ↦ Ψ (v w) - Ψ v₀) z := by
   have hvd {z : ℂ} (hz : z ∈ U) : DifferentiableAt ℝ v z :=
     (hv.contDiffAt (hU.mem_nhds hz)).differentiableAt one_ne_zero
-  have hvL : LipschitzOnWith m v U :=
-    Convex.lipschitzOnWith_of_nnNorm_fderiv_le (𝕜 := ℝ) (fun z hz ↦ hvd hz) hvm hUc
+  have hvL : LipschitzOnWith m v U := hv.lipschitzOnWith_of_norm_fderiv_le hU hUc hvm
   refine ⟨fun z hz ↦ (((h.contDiffAt _ (hvU hz)).comp z (hv.contDiffAt (hU.mem_nhds hz))).sub
       contDiffAt_const).contDiffWithinAt, ?_, fun z hz ↦ ?_⟩
   · refine LipschitzOnWith.of_dist_le_mul fun z hz w hw ↦
@@ -663,7 +592,7 @@ private theorem exists_holderOnWith_fderiv_comp (h : IsStraightening Φ Ψ R Λ 
   obtain ⟨K, hK⟩ := hvH
   have h1 := LipschitzOnWith.holderOnWith_of_norm_le (h.lipschitzOnWith_fderiv.comp hvL hvU)
     (fun z hz ↦ h.norm_fderiv_le _ (hvU hz)) hα1
-  exact ⟨_, (holderOnWith_clm_comp h1 hK (fun z hz ↦ h.norm_fderiv_le _ (hvU hz)) hvm).congr
+  exact ⟨_, (h1.clm_comp hK (fun z hz ↦ h.norm_fderiv_le _ (hvU hz)) hvm).congr
     fun z hz ↦ (hy z hz).symm⟩
 
 /-- In the coordinates `y = Ψ ∘ v - Ψ v₀` the boundary values lie in `Λ`. -/
@@ -742,10 +671,8 @@ theorem IsMaximalTotallyReal.exists_holderOnWith_fderiv_of_straightening [Finite
     mem_ball.2 ((dist_triangle _ v₀ _).trans_lt
       (by linarith [(NNReal.coe_le_coe.2 hm).trans hρ]))
   have hvU : MapsTo v (T ∩ ball 0 1) (ball (Φ 0) r) := fun z hz ↦ hball (hb z hz).1
-  have hvL : LipschitzOnWith m v (T ∩ ball 0 1) :=
-    Convex.lipschitzOnWith_of_nnNorm_fderiv_le (𝕜 := ℝ)
-      (fun z hz ↦ (hv.contDiffAt ((hT.inter isOpen_ball).mem_nhds hz)).differentiableAt
-        one_ne_zero) (fun z hz ↦ (hb z hz).2.1) (hTc.inter (convex_ball 0 1))
+  have hvL : LipschitzOnWith m v (T ∩ ball 0 1) := hv.lipschitzOnWith_of_norm_fderiv_le
+    (hT.inter isOpen_ball) (hTc.inter (convex_ball 0 1)) fun z hz ↦ (hb z hz).2.1
   obtain ⟨hyC, hBL, hy⟩ := hL.comp_bounds (hT.inter isOpen_ball) (hTc.inter (convex_ball 0 1))
     hm1 hv (hball (by simp)) hvU (fun z hz ↦ (hb z hz).1) fun z hz ↦ (hb z hz).2.1
   set y : ℂ → E := fun w ↦ Ψ (v w) - Ψ v₀
@@ -760,7 +687,7 @@ theorem IsMaximalTotallyReal.exists_holderOnWith_fderiv_of_straightening [Finite
     fun w hw ↦ hL.exists_tendsto_comp hT hball hv₀ (fun z hz ↦ (hb z hz).1) hw (hbd w hw)
   · -- `Dv = B ∘ Dy` on `S ∩ D`.
     have hsub : S ∩ ball 0 1 ⊆ T ∩ ball 0 1 := inter_subset_inter_left _ hST
-    refine ((holderOnWith_clm_comp (hBH.mono hsub) hdy (fun z hz ↦ hB1 z (hsub hz))
+    refine (((hBH.mono hsub).clm_comp hdy (fun z hz ↦ hB1 z (hsub hz))
       fun z hz ↦ (by exact_mod_cast (hy z (hsub hz)).2.1 : _ ≤ ((L * m : ℝ≥0) : ℝ))).congr
       fun z hz ↦ ((hy z (hsub hz)).2.2.2).symm).mono_const (le_of_eq (by ring))
   · refine fun z hz ↦ ⟨(hy z hz).1.trans ?_, (hy z hz).2.1.trans ?_, (hb z hz).2.2.trans ?_,
