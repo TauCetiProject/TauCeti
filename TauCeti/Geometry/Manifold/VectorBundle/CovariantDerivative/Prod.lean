@@ -7,7 +7,11 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.CliffordCompatible
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
 public import TauCeti.Geometry.Manifold.VectorBundle.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
 # The direct sum of two connections
@@ -25,7 +29,10 @@ its constructions of connections.
 
 * **Curvature.** The curvature of the direct sum is the direct sum of the curvatures,
   `R^{∇¹ ⊕ ∇²}(X, Y) (σ₁, σ₂) = (R^{∇¹}(X, Y) σ₁, R^{∇²}(X, Y) σ₂)`
-  (`CovariantDerivative.curvatureOperator_prod_apply`).
+  (`CovariantDerivative.curvatureOperator_prod_apply`), and pointwise for the curvature tensor
+  (`CovariantDerivative.curvatureTensor_prod_apply`).
+* **Smoothness.** The direct sum of smooth connections is smooth
+  (`CovariantDerivative.contMDiffCovariantDerivative_prod`).
 * **Gradings.** The direct-sum connection commutes with the grading `(σ₁, σ₂) ↦ (σ₁, -σ₂)` of
   `V₁ ⊕ V₂` (`CovariantDerivative.prod_apply_neg_snd`): it preserves the summands.
 * **Odd Clifford multiplications.** Let `c` be a multiplication of `V₁ ⊕ V₂` by the vectors of a
@@ -33,9 +40,9 @@ its constructions of connections.
   `c₁(w) : V₂ → V₁` and `c₂(w) : V₁ → V₂`. If both pieces satisfy the Leibniz rule for a connection
   `∇ᵂ` on `W`, `∇¹_v (c₁(Y) s) = c₁(∇ᵂ_v Y) s + c₁(Y) ∇²_v s` and symmetrically, then `∇¹ ⊕ ∇²` is
   Clifford compatible with `c` (`CovariantDerivative.isCliffordCompatibleAt_prod`, with the global
-  form `CovariantDerivative.isCliffordCompatible_prod`). This is the
-  situation of the spinor bundle `W = W⁺ ⊕ W⁻` of an even-dimensional manifold, on which Clifford
-  multiplication by a vector exchanges the half-spinor bundles.
+  form `CovariantDerivative.isCliffordCompatible_prod`). This is the situation of the spinor bundle
+  `W = W⁺ ⊕ W⁻` of an even-dimensional manifold, on which Clifford multiplication by a vector
+  exchanges the half-spinor bundles.
 
 ## References
 
@@ -178,5 +185,67 @@ theorem isCliffordCompatible_prod {c : Π x, W x →L[𝕜] V₁ x × V₂ x →
     isCliffordCompatibleAt_prod hc (fun _ _ hY hs ↦ h₁ hY hs) fun _ _ hY hs ↦ h₂ hY hs
 
 end Clifford
+
+end CovariantDerivative
+
+end
+
+/-! ### Smoothness and the curvature tensor -/
+
+noncomputable section
+
+open FiberBundle
+
+namespace CovariantDerivative
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
+  {V₁ : M → Type*} [TopologicalSpace (TotalSpace F₁ V₁)]
+  [∀ x, AddCommGroup (V₁ x)] [∀ x, Module ℝ (V₁ x)]
+  [∀ x, TopologicalSpace (V₁ x)] [∀ x, IsTopologicalAddGroup (V₁ x)]
+  [∀ x, ContinuousSMul ℝ (V₁ x)] [FiberBundle F₁ V₁] [VectorBundle ℝ F₁ V₁]
+  {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
+  {V₂ : M → Type*} [TopologicalSpace (TotalSpace F₂ V₂)]
+  [∀ x, AddCommGroup (V₂ x)] [∀ x, Module ℝ (V₂ x)]
+  [∀ x, TopologicalSpace (V₂ x)] [∀ x, IsTopologicalAddGroup (V₂ x)]
+  [∀ x, ContinuousSMul ℝ (V₂ x)] [FiberBundle F₂ V₂] [VectorBundle ℝ F₂ V₂]
+  [IsManifold I ∞ M]
+  (cov₁ : _root_.CovariantDerivative I F₁ V₁) (cov₂ : _root_.CovariantDerivative I F₂ V₂)
+  [ContMDiffCovariantDerivative cov₁ ∞] [ContMDiffCovariantDerivative cov₂ ∞]
+
+/-- **The direct sum of smooth connections is smooth.** -/
+instance contMDiffCovariantDerivative_prod [FiniteDimensional ℝ E] [T2Space M]
+    [ContMDiffVectorBundle ∞ F₁ V₁ I] [ContMDiffVectorBundle ∞ F₂ V₂ I] :
+    ContMDiffCovariantDerivative (cov₁.prod cov₂) ∞ where
+  contMDiff.contMDiff {σ} hσ := by
+    rw [contMDiffOn_univ] at hσ ⊢
+    have hσ' := fun y ↦ Bundle.contMDiffAt_section_prod_iff.1 (hσ y)
+    refine (TauCeti.Manifold.contMDiff_hom_iff _).2 fun X hX x ↦
+      Bundle.contMDiffAt_section_prod_iff.2 ⟨?_, ?_⟩
+    · simpa only [prod_apply] using cov₁.contMDiff_apply hX (fun y ↦ (hσ' y).1) x
+    · simpa only [prod_apply] using cov₂.contMDiff_apply hX (fun y ↦ (hσ' y).2) x
+
+section Curvature
+
+variable [FiniteDimensional ℝ E] [T2Space M] [FiniteDimensional ℝ F₁] [FiniteDimensional ℝ F₂]
+  [ContMDiffVectorBundle ∞ F₁ V₁ I] [ContMDiffVectorBundle ∞ F₂ V₂ I]
+
+/-- **The curvature tensor of a direct sum** is the direct sum of the curvature tensors:
+`R(u, v) (w₁, w₂) = (R¹(u, v) w₁, R²(u, v) w₂)`. -/
+@[simp]
+theorem curvatureTensor_prod_apply (x : M) (u v : TangentSpace I x) (w : V₁ x × V₂ x) :
+    (cov₁.prod cov₂).curvatureTensor x u v w =
+      (cov₁.curvatureTensor x u v w.1, cov₂.curvatureTensor x u v w.2) := by
+  obtain ⟨X, hX, rfl⟩ := exists_contMDiff_section_eq I E ∞ u
+  obtain ⟨Y, hY, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
+  obtain ⟨σ, hσ, rfl⟩ := exists_contMDiff_section_eq (V := V₁ ×ᵇ V₂) I (F₁ × F₂) ∞ w
+  have hσ' := fun y ↦ Bundle.contMDiffAt_section_prod_iff.1 (hσ y)
+  rw [curvatureTensor_apply _ x hX hY hσ, curvatureOperator_prod_apply,
+    curvatureTensor_apply cov₁ x hX hY fun y ↦ (hσ' y).1,
+    curvatureTensor_apply cov₂ x hX hY fun y ↦ (hσ' y).2]
+
+end Curvature
 
 end CovariantDerivative

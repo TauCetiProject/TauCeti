@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Naturality
+import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Trace
 public import TauCeti.Topology.VectorBundle.SpinStructure.TwoForm
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.Square
 
 /-!
 # The Clifford map and the quadratic two-form on the half-spinors of a `Spinᶜ` structure
@@ -80,6 +82,13 @@ smoothness of `C_x` and `q_x` along smooth sections is in
 * `TauCeti.SpinCStructure.norm_quadraticTwoForm_sq`: `‖q_x(ψ)‖² = ‖ψ‖⁴ / 8`.
 * `TauCeti.SpinCStructure.cliffordRestriction_ιMulti_apply_of_inner_eq_zero`:
   `C_x(a ∧ b) ψ = i c(a) c(b) ψ` for `⟪a, b⟫ = 0`.
+* `TauCeti.SpinCStructure.sum_sum_inner_smul_cliffordMul_cliffordMul`:
+  `i ∑ⱼ ∑ₖ ⟪α, eⱼ ∧ eₖ⟫ c(eⱼ) c(eₖ) ψ = 2 C_x(α) ψ` for an orthonormal basis `eᵢ` of `E x`.
+* `TauCeti.SpinCStructure.norm_cliffordRestriction_apply_le`: `‖C_x(α) ψ‖ ≤ √2 ‖α‖ ‖ψ‖`.
+* `TauCeti.SpinCStructure.apply_cliffordRestriction_of_forall_apply_cliffordMul`: an endomorphism
+  of `W⁺_x` commuting with all products `c(u) c(w)` commutes with every `C_x(α)`.
+* `TauCeti.SpinCStructure.eq_trace_div_two_smul_of_forall_apply_cliffordMul`: the commutant of
+  Clifford multiplication on `W⁺` is `ℂ`.
 * `TauCeti.OrthonormalFrameLift.Equiv.cliffordRestriction_associatedContinuousLinearEquiv`,
   `TauCeti.OrthonormalFrameLift.Equiv.quadraticTwoForm_associatedContinuousLinearEquiv`:
   equivalences of `Spinᶜ` structures intertwine `C_x` and preserve `q_x`.
@@ -465,6 +474,78 @@ theorem cliffordRestriction_ιMulti_apply_of_inner_eq_zero (s : SpinCStructure F
     LinearIsometryEquiv.coe_toLinearEquiv,
     SeibergWitten.coe_cliffordRestriction_ιMulti_apply_of_inner_eq_zero o ρ hQ h']
   simp [map_mul]
+
+/-- **The Clifford map as a contraction**: for an orthonormal basis `eᵢ` of `E x`,
+`i ∑ⱼ ∑ₖ ⟪α, eⱼ ∧ eₖ⟫ c(eⱼ) c(eₖ) ψ = 2 C_x(α) ψ`. This is how the curvature term of a Weitzenböck
+formula acts through the Clifford map. -/
+theorem sum_sum_inner_smul_cliffordMul_cliffordMul (s : SpinCStructure F E 4) {x : X}
+    [FiniteDimensional ℝ (E x)] {κ : Type*} [Fintype κ] (e : OrthonormalBasis κ ℝ (E x))
+    (α : ⋀[ℝ]^2 (E x)) (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    ∑ j, ∑ k, ⟪α, exteriorPower.ιMulti ℝ 2 ![e j, e k]⟫_ℝ •
+        Complex.I • s.cliffordMul o hQ b ρ hρ (ε := (-1 : ℂ)) (neg_neg (1 : ℂ)).symm x (e j)
+          (s.cliffordMul o hQ b ρ hρ (ε := (1 : ℂ)) rfl x (e k) ψ) =
+      (2 : ℝ) • s.cliffordRestriction o hQ b ρ hρ x α ψ := by
+  rw [← _root_.smul_apply, ← _root_.map_smul, ← e.sum_sum_inner_smul_ιMulti_two α]
+  simp only [_root_.map_sum, _root_.map_smul, _root_.sum_apply, _root_.smul_apply]
+  refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
+  rcases eq_or_ne j k with rfl | hjk
+  · -- The diagonal terms vanish on both sides.
+    rw [exteriorPower.ιMulti_two_self, inner_zero_right, zero_smul, zero_smul]
+  · rw [cliffordRestriction_ιMulti_apply_of_inner_eq_zero s (e.orthonormal.2 hjk)]
+
+/-- **The Clifford map is bounded**: `‖C_x(α) ψ‖ ≤ √2 ‖α‖ ‖ψ‖`. -/
+theorem norm_cliffordRestriction_apply_le (s : SpinCStructure F E 4) {x : X}
+    [FiniteDimensional ℝ (E x)] (α : ⋀[ℝ]^2 (E x)) (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    ‖s.cliffordRestriction o hQ b ρ hρ x α ψ‖ ≤ √2 * ‖α‖ * ‖ψ‖ := by
+  obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
+  rw [cliffordRestriction_mk, AssociatedBundle.norm_mk, AssociatedBundle.norm_mk,
+    LinearIsometryEquiv.norm_map, ← (toPositiveHalfSpinors o hQ b ρ hρ).norm_map ψ,
+    ← exteriorPower.norm_map_linearIsometryEquiv (s.vectorFrame b p) α]
+  exact SeibergWitten.norm_cliffordRestriction_apply_le o hQ hρ _ _
+
+/-- An endomorphism of `W⁺_x` commuting with all products `c(u) c(w)` commutes with the Clifford map
+`C_x` of every two-vector: the two-vectors `u ∧ w` with `u ⟂ w` span. -/
+theorem apply_cliffordRestriction_of_forall_apply_cliffordMul (s : SpinCStructure F E 4)
+    {x : X} {T : Module.End ℂ (s.halfSpinorBundle o hQ b ρ hρ 1 x)}
+    (hT : ∀ (u w : E x) φ, T (s.cliffordMul o hQ b ρ hρ (neg_neg (1 : ℂ)).symm x u
+        (s.cliffordMul o hQ b ρ hρ rfl x w φ)) =
+      s.cliffordMul o hQ b ρ hρ (neg_neg (1 : ℂ)).symm x u
+        (s.cliffordMul o hQ b ρ hρ rfl x w (T φ)))
+    (α : ⋀[ℝ]^2 (E x)) (φ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    T (s.cliffordRestriction o hQ b ρ hρ x α φ) = s.cliffordRestriction o hQ b ρ hρ x α (T φ) := by
+  induction exteriorPower.mem_span_ιMulti α using Submodule.span_induction with
+  | mem α hα =>
+    obtain ⟨v, rfl⟩ := hα
+    obtain ⟨w, hperp, hw⟩ := exteriorPower.exists_inner_eq_zero_and_ιMulti_two_eq (v 0) (v 1)
+    have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
+    rw [hv, hw, cliffordRestriction_ιMulti_apply_of_inner_eq_zero s hperp,
+      cliffordRestriction_ιMulti_apply_of_inner_eq_zero s hperp, _root_.map_smul, hT]
+  | zero => simp
+  | add α β _ _ hα hβ => simp only [_root_.map_add, _root_.add_apply, hα, hβ]
+  | smul r α _ hα =>
+    simp only [_root_.map_smul, _root_.smul_apply, ← Complex.coe_smul r, hα]
+
+/-- **The commutant of Clifford multiplication on `W⁺` is `ℂ`.** When `W⁺` has complex rank two, an
+endomorphism of `W⁺_x` commuting with all products `c(u) c(w)` of two Clifford multiplications is
+half its trace. -/
+theorem eq_trace_div_two_smul_of_forall_apply_cliffordMul
+    (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (s : SpinCStructure F E 4)
+    {x : X} {T : Module.End ℂ (s.halfSpinorBundle o hQ b ρ hρ 1 x)}
+    (hT : ∀ (u w : E x) φ, T (s.cliffordMul o hQ b ρ hρ (neg_neg (1 : ℂ)).symm x u
+        (s.cliffordMul o hQ b ρ hρ rfl x w φ)) =
+      s.cliffordMul o hQ b ρ hρ (neg_neg (1 : ℂ)).symm x u
+        (s.cliffordMul o hQ b ρ hρ rfl x w (T φ))) :
+    T = (LinearMap.trace ℂ _ T / 2) • 1 := by
+  -- `C_x(q(ψ)) = Q₀(ψ)`, so `T` commutes with every `Q₀(ψ)`.
+  obtain ⟨a, ha⟩ := SeibergWitten.exists_eq_smul_one_of_forall_apply_quadraticEnd (T := T)
+    fun ψ ↦ by
+      rw [← cliffordRestriction_quadraticTwoForm h₂]
+      exact apply_cliffordRestriction_of_forall_apply_cliffordMul s hT _ _
+  have hrank : finrank ℂ (s.halfSpinorBundle o hQ b ρ hρ 1 x) = 2 := by
+    rw [finrank_halfSpinorBundle, ← positiveHalfSpinors_eq_eigenspace, h₂]
+  have htr : LinearMap.trace ℂ _ T = a * 2 := by
+    rw [ha, _root_.map_smul, LinearMap.trace_one, hrank, smul_eq_mul, Nat.cast_ofNat]
+  rw [htr, mul_div_cancel_right₀ _ two_ne_zero, ← ha]
 
 end TauCeti.SpinCStructure
 

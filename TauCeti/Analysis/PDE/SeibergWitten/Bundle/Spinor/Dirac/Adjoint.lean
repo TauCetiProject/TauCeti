@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Basic
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 
 /-!
 # The chiral `Spinᶜ` Dirac operators are formal adjoints of each other
@@ -140,11 +141,7 @@ theorem integral_re_inner_halfSpinorDiracOperator_left_eq_right_of_isCompact_lef
   let (δ : ℂ) : InnerProductSpace ℝ (o.HalfSpinModel hQ b ρ hρ δ) :=
     InnerProductSpace.complexToReal
   have hre {δ : ℂ} {x : B} (u v : s.halfSpinorBundle o hQ b ρ hρ δ x) :
-      ⟪u, v⟫_ℝ = (⟪u, v⟫_ℂ).re := by
-    obtain ⟨p, u, rfl⟩ := AssociatedBundle.exists_mk u
-    obtain ⟨v, rfl⟩ := (AssociatedBundle.mk_bijective (G := SpinC) p).2 v
-    rw [AssociatedBundle.inner_mk, AssociatedBundle.inner_mk]
-    exact real_inner_eq_re_inner ℂ u v
+      ⟪u, v⟫_ℝ = (⟪u, v⟫_ℂ).re := inner_real_eq_re_inner ℂ u v
   have := AssociatedBundle.contMDiffVectorBundle (n := ∞) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
     (P := s.P) (F := o.HalfSpinModel hQ b ρ hρ ε)
   have := AssociatedBundle.contMDiffVectorBundle (n := ∞) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
