@@ -64,6 +64,8 @@ and Siegel functions on the upper half-plane, the exact zero-set characterizatio
   upper bounds in terms of `exp (∑' i, ‖f i‖)`.
 * `TauCeti.tprod_one_add_eq_zero_iff`, `TauCeti.tprod_one_sub_eq_zero_iff`: an absolutely
   convergent product `∏' i, (1 ± f i)` vanishes if and only if one factor vanishes.
+* `TauCeti.hasProd_one_sub_zero_iff`: for `u i ∈ [0, 1]`, the partial products of the `1 - u i`
+  tend to `0` if and only if one factor vanishes or `∑ i, u i` diverges.
 * `TauCeti.prod_mul_tprod_compl_one_add`: finite-head times cofinite-tail factorization of an
   absolutely convergent product `∏' i, (1 + f i)` in any complete normed commutative ring.
 
@@ -296,6 +298,24 @@ theorem prod_mul_tprod_compl_one_add [CompleteSpace R] {f : ι → R}
   rwa [heq] at hmul
 
 end NormedCommRing
+
+/-- For real numbers `u i ∈ [0, 1]`, the partial products of the `1 - u i` tend to `0` if and only
+if some `u i` is `1` or `∑ i, u i` diverges. -/
+theorem hasProd_one_sub_zero_iff {ι : Type*} {u : ι → ℝ} (h0 : ∀ i, 0 ≤ u i) (h1 : ∀ i, u i ≤ 1) :
+    HasProd (fun i ↦ 1 - u i) 0 ↔ (∃ i, u i = 1) ∨ ¬Summable u := by
+  refine ⟨fun h ↦ or_iff_not_imp_right.2 fun hu ↦
+    (tprod_one_sub_eq_zero_iff (not_not.1 hu).norm).1 h.tprod_eq, ?_⟩
+  rintro (⟨i, hi⟩ | hu)
+  · exact hasProd_zero_of_exists_eq_zero ⟨i, by rw [hi, sub_self]⟩
+  -- The partial products are at most `exp (-∑ i ∈ s, u i)`.
+  have hsum : Tendsto (fun s : Finset ι ↦ ∑ i ∈ s, u i) atTop atTop :=
+    tendsto_atTop_atTop_of_monotone (Finset.sum_mono_set_of_nonneg h0) fun B ↦ by
+      by_contra! hB
+      exact hu (summable_of_sum_le h0 fun s ↦ (hB s).le)
+  refine squeeze_zero (fun s ↦ Finset.prod_nonneg fun i _ ↦ sub_nonneg.2 (h1 i)) (fun s ↦ ?_)
+    (Real.tendsto_exp_neg_atTop_nhds_zero.comp hsum)
+  rw [Function.comp_apply, ← Finset.sum_neg_distrib, Real.exp_sum]
+  exact Finset.prod_le_prod₀ (fun i _ ↦ sub_nonneg.2 (h1 i)) fun i _ ↦ Real.one_sub_le_exp_neg _
 
 end TauCeti
 

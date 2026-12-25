@@ -24,7 +24,8 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 On an interval `(0, c)`, the power `t ↦ t ^ s` is in `Lᵖ` for a finite exponent `p` exactly when
 `-1 < s p` (`TauCeti.memLp_rpow_restrict_Ioo_iff`), the `Lᵖ` form of Mathlib's
 `intervalIntegral.integrableOn_Ioo_rpow_iff`; so `t ↦ t ^ (-a)` is in `Lᵖ` when `a p < 1`
-(`TauCeti.memLp_rpow_neg_restrict_Ioo`). For `a = 1 / 2` this shows that the derivative
+(`TauCeti.memLp_rpow_neg_restrict_Ioo`), and `t ↦ t ^ r` is in `L²(0, 1)` when `-1/2 < r`
+(`TauCeti.memLp_two_rpow_restrict_Ioo_zero_one`). For `a = 1 / 2` this shows that the derivative
 `(2 √t)⁻¹` of `t ↦ √t` is in `Lᵖ(0, c)` for `p < 2`. More generally, the `i`-th derivative of
 `t ↦ t ^ s` is `s (s - 1) ⋯ (s - i + 1) t ^ (s - i)`, so it is in `Lᵖ(0, c)` exactly when this
 coefficient vanishes or `-1 < (s - i) p`
@@ -74,6 +75,12 @@ theorem memLp_rpow_restrict_Ioo_iff {s c : ℝ} {p : ENNReal} (hc : 0 < c) (hp :
   rw [← integrable_norm_rpow_iff hmeas hp0 hp, ← intervalIntegral.integrableOn_Ioo_rpow_iff hc]
   refine integrableOn_congr_fun (fun t ht => ?_) measurableSet_Ioo
   rw [Real.norm_of_nonneg (Real.rpow_nonneg ht.1.le _), ← Real.rpow_mul ht.1.le]
+
+/-- For `r > -1/2` the power `x ↦ x ^ r` is in `L²(0, 1)`. -/
+theorem memLp_two_rpow_restrict_Ioo_zero_one {r : ℝ} (hr : -1 / 2 < r) :
+    MemLp (fun x : ℝ ↦ x ^ r) 2 (volume.restrict (Ioo 0 1)) :=
+  (memLp_rpow_restrict_Ioo_iff zero_lt_one ENNReal.ofNat_ne_top).2
+    (by rw [ENNReal.toReal_ofNat]; linarith)
 
 /-- On `(0, b)`, the `i`-th derivative `s (s - 1) ⋯ (s - i + 1) x ^ (s - i)` of `x ^ s` lies in
 `Lᵖ` for a finite exponent `p` exactly when its coefficient vanishes or `-1 < (s - i) p`. -/
