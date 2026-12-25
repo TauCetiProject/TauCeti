@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.AbelianVariety.NeronSeveri.Tensor
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.FieldExtension
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 import Mathlib.RingTheory.Flat.Localization
 
 /-!
@@ -57,31 +58,16 @@ open scoped CategoryTheory.Obj
 
 variable {K : Type u} [Field K] (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L]
 
-/-- Descent of `Pic⁰` for an object of `CommGrp` equal to the base change of `A`, stated for an
-arbitrary such object so that the equation can be eliminated. -/
-private theorem mumfordClass_pullback_eqToHom_fst_eq_one_iff {F : Type u} [Field F]
-    (g : Spec (.of F) ⟶ Spec (.of K)) (Q : CommGrp (Over (Spec (.of F))))
-    (h : Q = (Over.pullback g).mapCommGrp.obj (CommGrp.mk A.toOver))
-    (c : LineBundleClass A.toScheme) :
-    GroupScheme.mumfordClass Q.X (LineBundleClass.pullback
-      (eqToHom (congrArg (fun Q : CommGrp (Over (Spec (.of F))) ↦ Q.X.left) h) ≫
-        Limits.pullback.fst A.toOver.hom g) c) = 1 ↔ GroupScheme.mumfordClass A.toOver c = 1 := by
-  subst h
-  simp only [eqToHom_refl]
-  -- The object `((Over.pullback g).mapCommGrp.obj _).X` is `(Over.pullback g).obj A.toOver` by
-  -- definition; state it in that form so that `Category.id_comp` applies.
-  change GroupScheme.mumfordClass ((Over.pullback g).obj A.toOver)
-    (LineBundleClass.pullback (𝟙 _ ≫ Limits.pullback.fst A.toOver.hom g) c) = 1 ↔ _
-  rw [Category.id_comp]
-  exact GroupScheme.mumfordClass_pullback_fst_eq_one_iff g
-
 /-- **`Pic⁰` descends along a field extension.** A line-bundle class on an abelian variety `A`
 over `K` is algebraically trivial exactly when its pullback to the base change `A_L` is. -/
 theorem pullback_baseChangeπ_mem_picZero_iff {c : LineBundleClass A.toScheme} :
     LineBundleClass.pullback (A.baseChangeπ L) c ∈ (A.baseChange L).picZero ↔ c ∈ A.picZero := by
-  rw [baseChangeπ_def, MonoidHom.mem_ker, MonoidHom.mem_ker]
-  exact mumfordClass_pullback_eqToHom_fst_eq_one_iff A _ (CommGrp.mk (A.baseChange L).toOver)
-    (commGrpMk_baseChange_toOver A L) c
+  rw [baseChangeπ_def, ← Over.eqToHom_left (baseChange_toOver A L), ← LineBundleClass.pullback_comp,
+    MonoidHom.mem_ker, MonoidHom.mem_ker]
+  exact (GroupScheme.mumfordClass_pullback_eq_one_iff_of_isIso
+    (eqToHom (baseChange_toOver A L)).left ((Category.comp_id _).trans (Over.w _).symm)
+    ((Over.one_hom_left _).trans (Category.id_comp _).symm) (Over.mul_hom_left _) _).trans
+    (GroupScheme.mumfordClass_pullback_fst_eq_one_iff _)
 
 namespace NeronSeveri
 
