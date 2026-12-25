@@ -78,6 +78,7 @@ definition.
 public section
 
 open CategoryTheory Limits MonObj
+open scoped CategoryTheory.MonObj
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -200,6 +201,23 @@ theorem jacobianRepresentableBy_homEquiv {T : Over (Spec (.of k))}
       (picardComponentZeroRepresentableBy f).homEquiv (φ ≫ eqToHom (jacobian_toOver f)) :=
   -- `jacobian_toOver` holds by `rfl`, so its `eqToHom` is the identity.
   congrArg _ (Category.comp_id φ).symm
+
+/-- Multiplication of points on the Jacobian represents addition of degree-zero Picard
+sections, which is given by tensor product of line bundles. -/
+theorem jacobianRepresentableBy_homEquiv_mul {T : Over (Spec (.of k))}
+    (x y : T ⟶ (jacobian f).toOver) :
+    (jacobianRepresentableBy f).homEquiv (x * y) =
+      (jacobianRepresentableBy f).homEquiv x + (jacobianRepresentableBy f).homEquiv y := by
+  rw [jacobianRepresentableBy_homEquiv _ (x * y), jacobianRepresentableBy_homEquiv _ x,
+    jacobianRepresentableBy_homEquiv _ y]
+  let e : CommGrp.mk (jacobian f).toOver ⟶ CommGrp.mk (picardComponent f 0) :=
+    eqToHom (commGrpMk_jacobian_toOver f)
+  have he : e.hom.hom.hom = eqToHom (jacobian_toOver f) :=
+    eqToHom_map (CommGrp.forget _) (commGrpMk_jacobian_toOver f)
+  rw [← he, MonObj.mul_comp]
+  simp only [← picardComponentZeroHomMulEquiv_toAdd, map_mul]
+  -- Writing the Picard sections multiplicatively changes their notation, not their values.
+  rfl
 
 /-- The representation of the degree-zero Picard sheaf, written multiplicatively, by the Jacobian:
 the group law of the Jacobian is tensor product of line-bundle classes of degree zero. This is the
