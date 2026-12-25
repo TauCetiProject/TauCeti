@@ -11,8 +11,9 @@ import TauCeti.Data.Fin.PrefixCount
 import TauCeti.MeasureTheory.Constructions.Pi.Real
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Distributions.Poisson.Basic
+import TauCeti.MeasureTheory.Constructions.Cylinder.Events
+import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.Map
-import TauCeti.Probability.Independence.Pi
 
 /-!
 # Poisson approximation of the number of head runs
@@ -190,9 +191,15 @@ private theorem indepFun_headRunStarts (k : ℕ) (p : unitInterval) (i : Fin n) 
     funext j
     exact dependsOn_headRunStarts k j.val fun l hl ↦ h l (Finset.mem_coe.2
       (Finset.mem_biUnion.2 ⟨j.val, by simpa using j.property, hl⟩))
-  exact (iIndepFun_pi (X := fun _ ↦ id) fun _ ↦ aemeasurable_id).indepFun_of_dependsOn
-    (fun j ↦ (measurable_pi_apply j).aemeasurable) hST (measurable_of_finite _)
-    (measurable_of_finite _) (dependsOn_headRunStarts k i) hT
+  -- the σ-algebra of a block of coordinates is `cylinderEvents` of that block, by definition
+  have hblock (U : Set (Fin n)) :
+      blockSigma (fun j (y : Fin n → Bool) ↦ y j) U = cylinderEvents U := by
+    rw [blockSigma_def]; rfl
+  exact indepFun_of_measurable_blockSigma
+    ((iIndepFun_pi (X := fun _ ↦ id) fun _ ↦ aemeasurable_id).precomp Subtype.val_injective)
+    (fun j _ ↦ measurable_pi_apply j) hST
+    (hblock _ ▸ (dependsOn_headRunStarts k i).measurable_cylinderEvents (Finset.finite_toSet _))
+    (hblock _ ▸ hT.measurable_cylinderEvents (Finset.finite_toSet _))
 
 /-! ### The probabilities of run starts -/
 
