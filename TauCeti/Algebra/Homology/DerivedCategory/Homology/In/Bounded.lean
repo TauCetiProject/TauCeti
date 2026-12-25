@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.HomologyIn
+public import TauCeti.Algebra.Homology.DerivedCategory.Homology.In
 
 /-!
 # Bounded objects of the derived category with homology in a given class
