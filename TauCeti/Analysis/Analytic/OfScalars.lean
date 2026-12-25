@@ -18,6 +18,7 @@ import TauCeti.Analysis.Normed.Field.NatCast
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Module.Multilinear.Basic
 import TauCeti.Data.Finset.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # Scalar formal multilinear series
@@ -447,7 +448,6 @@ theorem _root_.HasFPowerSeriesOnBall.comp_pow_ofScalars {𝕂 A : Type*} [Nontri
     (hf : HasFPowerSeriesOnBall f (ofScalars A c) 0 r) (hr : r ≤ 1) {m : ℕ} (hm : 0 < m) :
     HasFPowerSeriesOnBall (fun z ↦ f (z ^ m))
       (ofScalars A fun n ↦ if m ∣ n then c (n / m) else 0) 0 r := by
-  have hinj : Function.Injective fun k : ℕ ↦ m * k := fun _ _ e ↦ Nat.eq_of_mul_eq_mul_left hm e
   refine ⟨ENNReal.le_of_forall_nnreal_lt fun ρ hρ ↦ ?_, hf.r_pos, fun {y} hy ↦ ?_⟩
   · -- the expanded series is dominated termwise by the original one, as `ρ < r ≤ 1`
     obtain ⟨C, -, hC⟩ := (ofScalars A c).norm_mul_pow_le_of_lt_radius (hρ.trans_le hf.r_le)
@@ -479,11 +479,10 @@ theorem _root_.HasFPowerSeriesOnBall.comp_pow_ofScalars {𝕂 A : Type*} [Nontri
         _ < r := mem_eball_zero_iff.mp hy
     have hs := hf.hasSum hym
     simp only [ofScalars_apply_eq, zero_add] at hs ⊢
-    refine (hinj.hasSum_iff fun n hn ↦ ?_).mp (hs.congr_fun fun k ↦ ?_)
-    · split_ifs with h
-      · exact absurd ⟨n / m, Nat.mul_div_cancel' h⟩ hn
-      · exact zero_smul _ _
+    refine ((TauCeti.hasSum_ite_dvd_iff hm.ne' (fun n ↦ c (n / m) • y ^ n) _).mp
+      (hs.congr_fun fun k ↦ ?_)).congr_fun fun n ↦ ?_
     · simp [Nat.mul_div_cancel_left _ hm, ← pow_mul]
+    · simp only [ite_smul, zero_smul]
 
 /-- **Convergence at a point bounds the radius below.** If the scalar series converges at `z`,
 then `‖z‖₊` is at most the radius of convergence. -/
