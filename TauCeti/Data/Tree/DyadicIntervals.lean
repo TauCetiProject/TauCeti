@@ -9,6 +9,7 @@ public import Mathlib.Data.Finset.Defs
 public import Mathlib.Data.Tree.Basic
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import TauCeti.Data.List.Consecutive
+public import TauCeti.Data.Tree.Perfect
 public import TauCeti.Data.Real.Dyadic
 import Mathlib.Order.Filter.AtTopBot.Finset
 import Mathlib.Tactic.FieldSimp
@@ -37,7 +38,6 @@ such an element maps the intervals of one tree affinely onto the intervals of th
   endpoints, is a subdivision of `[0, 1]` into consecutive standard dyadic intervals
   (`List.IsConsecutive L 0 1`), so listed from left to right.
 * `BinaryTree.dyadicIntervals T`: the intervals of the leaves of `T`, from left to right.
-* `BinaryTree.perfect n`: the perfect binary tree of height `n`, without labels.
 
 ## Main results
 
@@ -173,21 +173,6 @@ theorem exists_eq_of_mem_dyadicIntervals {T : BinaryTree α} {I : ℝ × ℝ}
       push_cast
       constructor <;> field_simp <;> ring
 
-/-- The intervals of a binary tree have positive length. -/
-theorem fst_lt_snd_of_mem_dyadicIntervals {T : BinaryTree α} {I : ℝ × ℝ}
-    (hI : I ∈ T.dyadicIntervals) : I.1 < I.2 := by
-  obtain ⟨a, n, -, rfl⟩ := exists_eq_of_mem_dyadicIntervals hI
-  exact div_two_pow_lt_add_one_div _ n
-
-/-- The intervals of a binary tree lie in `[0, 1]`. -/
-theorem mem_Icc_of_mem_dyadicIntervals {T : BinaryTree α} {I : ℝ × ℝ}
-    (hI : I ∈ T.dyadicIntervals) : I.1 ∈ Icc (0 : ℝ) 1 ∧ I.2 ∈ Icc (0 : ℝ) 1 := by
-  obtain ⟨a, n, ha, rfl⟩ := exists_eq_of_mem_dyadicIntervals hI
-  have h2 : (0 : ℝ) < 2 ^ n := by positivity
-  have ha' : (a : ℝ) + 1 ≤ 2 ^ n := by exact_mod_cast ha
-  refine ⟨⟨by positivity, ?_⟩, ⟨by positivity, ?_⟩⟩ <;>
-    rw [div_le_one h2] <;> linarith
-
 private theorem isConsecutive_dyadicIntervals (T : BinaryTree α) :
     T.dyadicIntervals.IsConsecutive 0 1 := by
   induction T with
@@ -206,6 +191,16 @@ theorem isDyadicSubdivision_dyadicIntervals (T : BinaryTree α) :
   exists_eq I hI := by
     obtain ⟨a, n, -, rfl⟩ := exists_eq_of_mem_dyadicIntervals hI
     exact ⟨a, n, by simp⟩
+
+/-- The intervals of a binary tree have positive length. -/
+theorem fst_lt_snd_of_mem_dyadicIntervals {T : BinaryTree α} {I : ℝ × ℝ}
+    (hI : I ∈ T.dyadicIntervals) : I.1 < I.2 :=
+  (isDyadicSubdivision_dyadicIntervals T).fst_lt_snd I hI
+
+/-- The intervals of a binary tree lie in `[0, 1]`. -/
+theorem mem_Icc_of_mem_dyadicIntervals {T : BinaryTree α} {I : ℝ × ℝ}
+    (hI : I ∈ T.dyadicIntervals) : I.1 ∈ Icc (0 : ℝ) 1 ∧ I.2 ∈ Icc (0 : ℝ) 1 :=
+  (isDyadicSubdivision_dyadicIntervals T).mem_Icc I hI
 
 /-- The intervals of the left subtree of a node, halved, start before `1 / 2`, and those of the
 right subtree start at or after `1 / 2`. So the two halves of the intervals of a node can be
@@ -400,32 +395,6 @@ theorem _root_.List.IsDyadicSubdivision.existsUnique_dyadicIntervals_eq {L : Lis
   exact ⟨T, hT, fun T' hT' ↦ dyadicIntervals_injective (hT'.trans hT.symm)⟩
 
 /-! ### Perfect trees and the endpoints of their intervals -/
-
-/-- The perfect binary tree of height `n`: all its `2 ^ n` leaves have depth `n`. -/
-def perfect : ℕ → BinaryTree Unit
-  | 0 => nil
-  | n + 1 => perfect n △ perfect n
-
-@[simp]
-theorem perfect_zero : perfect 0 = nil := by
-  rw [perfect]
-
-theorem perfect_succ (n : ℕ) : perfect (n + 1) = perfect n △ perfect n := by
-  rw [perfect]
-
-/-- The perfect binary tree of height `n` has `2 ^ n` leaves. -/
-@[simp]
-theorem numLeaves_perfect (n : ℕ) : (perfect n).numLeaves = 2 ^ n := by
-  induction n with
-  | zero => simp [numLeaves]
-  | succ n ih => rw [perfect_succ, numLeaves, ih, pow_succ, mul_two]
-
-/-- The perfect binary tree of height `n` has height `n`. -/
-@[simp]
-theorem height_perfect (n : ℕ) : (perfect n).height = n := by
-  induction n with
-  | zero => simp [height]
-  | succ n ih => rw [perfect_succ, height, ih, max_self]
 
 /-- The intervals of the perfect tree of height `n` are the `[a / 2 ^ n, (a + 1) / 2 ^ n]`,
 `a < 2 ^ n`. -/
