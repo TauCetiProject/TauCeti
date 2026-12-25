@@ -15,6 +15,7 @@ import Mathlib.RingTheory.MvPowerSeries.Expand
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.Substitution
@@ -155,10 +156,8 @@ the maximal ideal. -/
 theorem IsLubinTateSeries.map_eq_X_pow {π : O} {q : ℕ} {f : O⟦X⟧} (hf : IsLubinTateSeries π q f)
     {S : Type*} [CommRing S] {φ : O →+* S} (hφ : maximalIdeal O ≤ RingHom.ker φ) :
     f.map φ = X ^ q := by
-  -- The residue map is by definition the quotient map by the maximal ideal, so `φ` factors
-  -- through it.
   obtain ⟨ψ, rfl⟩ : ∃ ψ : ResidueField O →+* S, ψ.comp (residue O) = φ :=
-    ⟨Ideal.Quotient.lift (maximalIdeal O) φ fun _ h ↦ hφ h, Ideal.Quotient.lift_comp_mk _ _ _⟩
+    ⟨residueFieldLift φ hφ, RingHom.ext (residueFieldLift_residue φ hφ)⟩
   rw [PowerSeries.map_comp, RingHom.comp_apply, hf.map_residue, map_pow, map_X]
 
 /-- Mapping the coefficients of a Lubin–Tate series along a local ring homomorphism `φ` that sends

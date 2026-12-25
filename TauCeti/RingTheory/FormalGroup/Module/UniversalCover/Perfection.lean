@@ -30,8 +30,8 @@ the addition of the universal cover is not compared with that of the perfection.
 
 * `TauCeti.FormalModule.coeff_universalCoverHomeomorphTopNilpotentPerfection`: the `n`-th coordinate
   in the universal cover is the coordinate of index `n * f` in the perfection.
-* `TauCeti.FormalModule.coe_universalCoverHomeomorphTopNilpotentPerfection_smul`: the scalar `a` acts
-  as the `f`-th power of Frobenius on the perfection.
+* `TauCeti.FormalModule.coe_universalCoverHomeomorphTopNilpotentPerfection_smul`: the scalar `a`
+  acts as the `f`-th power of Frobenius on the perfection.
 * `TauCeti.FormalModule.coe_universalCoverHomeomorphTopNilpotentPerfection_mapUniversalCover`: the
   identification is natural in `T`.
 

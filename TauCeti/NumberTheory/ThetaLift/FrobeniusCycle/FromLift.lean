@@ -11,6 +11,7 @@ import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.Data.ZMod.Two
 import TauCeti.Dynamics.PeriodicPts.Chain
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Frobenius cycles from a lift over a local ring
@@ -45,8 +46,7 @@ def ofFrobeniusLift (τ : W →+* W) (ι₀ : W →+* R) (w : R)
     (hι : ∀ x ∈ maximalIdeal W, (p : R) ∣ ι₀ x)
     (hτ : ∀ x, residue W (τ x) = (residue W x) ^ (p ^ e)) :
     FrobeniusCycle W R N := by
-  have : NeZero N := ⟨fun h ↦ not_subsingleton (ResidueField W) <|
-    (Nat.card_eq_one_iff_unique.mp (by simpa [h] using hcard)).1⟩
+  have : NeZero N := ⟨ne_zero_of_natCard_eq_pow hcard⟩
   refine
     { p := p
       prime := hp

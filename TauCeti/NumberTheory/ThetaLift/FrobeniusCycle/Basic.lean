@@ -19,6 +19,7 @@ import Mathlib.Algebra.CharP.CharAndCard
 import Mathlib.Data.Nat.Prime.Int
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.Periodic
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Frobenius cycles, letter matrices, depth and defect
@@ -193,11 +194,8 @@ theorem card_residueField_eq_q : Nat.card (ResidueField W) = T.q := by
 
 include T in
 /-- A Frobenius cycle has at least one letter. -/
-theorem neZero : NeZero N := by
-  refine ⟨fun hN ↦ ?_⟩
-  have hpow : ∀ a : ℕ, a ^ N = 1 := fun a ↦ by rw [hN, pow_zero]
-  have h : Nat.card (ResidueField W) = 1 := T.card_residueField.trans (hpow _)
-  exact not_subsingleton (ResidueField W) (Nat.card_eq_one_iff_unique.mp h).1
+theorem neZero : NeZero N :=
+  ⟨ne_zero_of_natCard_eq_pow T.card_residueField⟩
 
 /-- `q ≥ 5`. -/
 theorem five_le_q : 5 ≤ T.q := by
