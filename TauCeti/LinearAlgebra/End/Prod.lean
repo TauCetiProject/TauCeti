@@ -266,8 +266,8 @@ theorem _root_.Module.End.iSup_maxGenEigenspace_prodMap (f : Module.End K V) (g 
 theorem _root_.Submodule.conj_prodEquivOfIsCompl_prodMap_restrict {p q : Submodule K V}
     (h : IsCompl p q) {f : Module.End K V} (hp : p ∈ f.invtSubmodule) (hq : q ∈ f.invtSubmodule) :
     (p.prodEquivOfIsCompl q h).conj ((f.restrict hp).prodMap (f.restrict hq)) = f := by
-  rw [← Submodule.conj_symm_prodEquivOfIsCompl_eq_prodMap_restrict h hp hq]
-  exact (p.prodEquivOfIsCompl q h).conj.apply_symm_apply f
+  rw [← Submodule.conj_symm_prodEquivOfIsCompl_eq_prodMap_restrict h hp hq,
+    LinearEquiv.conj_conj_symm]
 
 /-- The componentwise product of two semisimple endomorphisms is semisimple. -/
 theorem _root_.Module.End.IsSemisimple.prodMap {f : Module.End K V} {g : Module.End K W}

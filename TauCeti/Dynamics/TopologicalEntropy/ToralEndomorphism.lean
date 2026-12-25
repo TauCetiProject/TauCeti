@@ -56,8 +56,9 @@ theorem volume_bowenBall_mulVec_le_toralEndomorphism {r : ℝ} (hr : r ≤ 1 / 2
       {p | dist p.1 p.2 < r} n).ball 0) ≤
     volume ((dynEntourage (toralEndomorphism A) {p | dist p.1 p.2 < r} n).ball 0) := by
   rw [volume_bowenBall_toralEndomorphism_eq_volume_preimage_inter]
+  simp only [Int.coe_castRingHom]
   refine measure_mono fun x hx ↦ ?_
-  have hnorm : ∀ k < n, ‖(fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x)^[k] x‖ < r :=
+  have hnorm : ∀ k < n, ‖(fun x : ι → ℝ ↦ (A.map ((↑) : ℤ → ℝ)).mulVec x)^[k] x‖ < r :=
     (dynEntourage_dist_lt_ball_zero (Matrix.mulVec_zero _) r n).le hx
   refine ⟨(dynEntourage_dist_lt_ball_zero (map_zero (toralEndomorphism A)) r n).ge
     fun k hk ↦ ?_, fun i _ ↦ ?_⟩
@@ -79,9 +80,10 @@ theorem volume_bowenBall_toralEndomorphism_le_mulVec {r : ℝ}
     volume ((dynEntourage (fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x)
       {p | dist p.1 p.2 < r} n).ball 0) := by
   rw [volume_bowenBall_toralEndomorphism_eq_volume_preimage_inter]
+  simp only [Int.coe_castRingHom] at hA ⊢
   refine measure_mono fun x hx ↦ ?_
   obtain ⟨hxC, hxQ⟩ := hx
-  set L := fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x
+  set L := fun x : ι → ℝ ↦ (A.map ((↑) : ℤ → ℝ)).mulVec x
   -- As long as the orbit of the lift `x` has norms at most `1 / 2`, these are the norms of the
   -- orbit in the torus.
   have hlt (k : ℕ) (hk : k < n) (h : ‖L^[k] x‖ ≤ 1 / 2) : ‖L^[k] x‖ < r := by
