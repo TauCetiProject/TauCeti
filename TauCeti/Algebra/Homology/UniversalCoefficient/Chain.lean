@@ -20,9 +20,9 @@ projective dimension at most one, then the **universal coefficient sequence**
 
 `0 ⟶ Hₙ₊₁(K) ⊗ M ⟶ Hₙ₊₁(K ⊗ M) ⟶ Tor₁(Hₙ(K), M) ⟶ 0`
 
-is exact (`HomologicalComplex.homologyTensorShortComplex_shortExact`), and it splits
-(`HomologicalComplex.homologyTensorShortComplexSplitting`). No hypothesis is imposed on `M`. The
-splitting depends on choices.
+is exact (`HomologicalComplex.homologyUniversalCoefficientShortComplex_shortExact`), and it splits
+(`HomologicalComplex.homologyUniversalCoefficientShortComplexSplitting`). No hypothesis is imposed
+on `M`. The splitting depends on choices.
 
 The first map `HomologicalComplex.homologyTensorToHomology` sends the class of a cycle `z`, tensored
 with `m`, to the class of `z ⊗ m`. The file
@@ -36,13 +36,16 @@ cross product with `M = H₀(M[0])` (`HomologicalComplex.homologyTensorToHomolog
 and the second map `HomologicalComplex.homologyTensorToTor` is the map
 `HomologicalComplex.homologyToTorLeft` to the Künneth `Tor` term
 (`HomologicalComplex.homologyTensorToTor_eq_homologyToTorLeft`), which is `Tor₁(Hₙ(K), M)` by
-`HomologicalComplex.homologyTorLeftSingleIso`.
+`HomologicalComplex.homologyTorLeftSingleIso`. The isomorphism of the two short complexes is
+`HomologicalComplex.homologyKunnethShortComplexLeftSingleIso`.
 
 Both maps are natural in `K` and in `M`. For the second map see
 `HomologicalComplex.homologyTensorToTor_naturality_left` and
-`HomologicalComplex.homologyTensorToTor_naturality_right`. The file
-`TauCeti.Algebra.Homology.UniversalCoefficient.Tensor` treats `M[0] ⊗ L` for a cochain complex `L`
-indexed by `ℤ`.
+`HomologicalComplex.homologyTensorToTor_naturality_right`. So a chain map and a linear map induce a
+morphism of the sequences (`HomologicalComplex.homologyUniversalCoefficientShortComplexMap`).
+
+The file `TauCeti.Algebra.Homology.UniversalCoefficient.Tensor` treats `M[0] ⊗ L` for a cochain
+complex `L` indexed by `ℤ`.
 
 ## References
 
@@ -66,13 +69,39 @@ variable {R : Type u} [CommRing R] {I : Type*} [AddRightCancelMonoid I] [One I] 
   [DecidableEq I] (K : ChainComplex (ModuleCat.{u} R) I) (M : ModuleCat.{u} R)
 
 /-- The first term `⨁_{p + q = n} Hₚ(K) ⊗ H_q(M[0])` of the Künneth sequence of `K` and `M[0]` is
-`Hₙ(K) ⊗ M`. -/
-private def kunnethTensorIso (n : I) :
+`Hₙ(K) ⊗ M`. On the summand with `q = 0` it is the identification of `H₀(M[0])` with `M`; see
+`HomologicalComplex.ι_homologyKunnethLeftSingleIso_hom`. -/
+def homologyKunnethLeftSingleIso (n : I) :
     GradedObject.mapBifunctorMapObj (curriedTensor (ModuleCat.{u} R)) (fun x ↦ x.1 + x.2)
         (fun p ↦ K.homology p) (fun q ↦ ((single _ (.down I) 0).obj M).homology q) n ≅
       K.homology n ⊗ M :=
   mapBifunctorMapObjHomologySingleIso _ (fun p ↦ K.homology p) M (curriedTensor _)
     (fun X _ hZ ↦ (tensorLeft X).map_isZero hZ) n
+
+/-- On the summand with `q = 0`, the identification
+`HomologicalComplex.homologyKunnethLeftSingleIso` is `Hₙ(K)` tensored with the identification of
+`H₀(M[0])` with `M`. -/
+@[reassoc (attr := simp)]
+lemma ι_homologyKunnethLeftSingleIso_hom (n : I) :
+    GradedObject.ιMapBifunctorMapObj (curriedTensor (ModuleCat.{u} R)) (fun x : I × I ↦ x.1 + x.2)
+        (fun p ↦ K.homology p) (fun q ↦ ((single _ (.down I) 0).obj M).homology q) n 0 n
+          (add_zero n) ≫ (homologyKunnethLeftSingleIso K M n).hom =
+      K.homology n ◁ (singleObjHomologySelfIso (.down I) 0 M).hom :=
+  ι_mapBifunctorMapObjHomologySingleIso_hom _ _ _ _ _ n
+
+variable {K M} in
+/-- The identification `HomologicalComplex.homologyKunnethLeftSingleIso` is natural in `K` and in
+`M`: the map induced by `Hₚ(φ)` and `H_q(f[0])` corresponds to `Hₙ(φ) ⊗ f`. -/
+@[reassoc]
+lemma homologyKunnethLeftSingleIso_hom_naturality {K' : ChainComplex (ModuleCat.{u} R) I}
+    {M' : ModuleCat.{u} R} (φ : K ⟶ K') (f : M ⟶ M') (n : I) :
+    GradedObject.Monoidal.tensorHom (fun p ↦ homologyMap φ p)
+        (fun q ↦ homologyMap ((single _ (.down I) 0).map f) q) n ≫
+      (homologyKunnethLeftSingleIso K' M' n).hom =
+    (homologyKunnethLeftSingleIso K M n).hom ≫ (homologyMap φ n ▷ M) ≫ (K'.homology n ◁ f) :=
+  -- `GradedObject.Monoidal.tensorHom` is by definition `GradedObject.mapBifunctorMapMap` for the
+  -- bifunctor `curriedTensor _`
+  mapBifunctorMapObjHomologySingleIso_hom_naturality _ _ _ (fun p ↦ homologyMap φ p) f n
 
 /-- The third term `⨁_{p + q = n} Tor'₁(Hₚ(K), H_q(M[0]))` of the Künneth sequence of `K` and `M[0]`
 is `Tor₁(Hₙ(K), M)`. On the summand with `q = 0` it is the balance `TauCeti.torIsoTor'` of `Tor`;
@@ -121,12 +150,14 @@ variable {R : Type u} [CommRing R] {I : Type*} [AddCancelCommMonoid I] [One I] [
   [DecidableEq I] (K : ChainComplex (ModuleCat.{u} R) I) (M : ModuleCat.{u} R)
   [(ComplexShape.down I).TensorSigns]
 
-/-- The map `HomologicalComplex.homologyTensorToHomology` is the Künneth map of `K` and `M[0]`. -/
-private lemma homologyTensorToHomology_eq_homologyKunneth (n : I) :
-    homologyTensorToHomology K M n = (kunnethTensorIso K M n).inv ≫
+/-- The map `HomologicalComplex.homologyTensorToHomology` is the Künneth map
+`HomologicalComplex.homologyKunneth` of `K` and `M[0]`, under the identifications
+`HomologicalComplex.homologyKunnethLeftSingleIso` and `HomologicalComplex.tensorSingleIso`. -/
+lemma homologyTensorToHomology_eq_homologyKunneth (n : I) :
+    homologyTensorToHomology K M n = (homologyKunnethLeftSingleIso K M n).inv ≫
       homologyKunneth K ((single _ (.down I) 0).obj M) n ≫
         homologyMap (tensorSingleIso K M).inv n := by
-  rw [kunnethTensorIso, mapBifunctorMapObjHomologySingleIso_inv,
+  rw [homologyKunnethLeftSingleIso, mapBifunctorMapObjHomologySingleIso_inv,
     homologyTensorToHomology_eq_homologyCross, ← ι_homologyKunneth]
   simp only [Category.assoc]
   -- Both sides agree by definition: `GradedObject.Monoidal.ιTensorObj` is
@@ -199,18 +230,92 @@ lemma homologyTensorToHomology_homologyTensorToTor (n : I) :
   simp [reassoc_of% h]
 
 /-- The universal coefficient short complex `Hₙ₊₁(K) ⊗ M ⟶ Hₙ₊₁(K ⊗ M) ⟶ Tor₁(Hₙ(K), M)`. -/
-abbrev homologyTensorShortComplex (n : I) : ShortComplex (ModuleCat.{u} R) :=
+abbrev homologyUniversalCoefficientShortComplex (n : I) : ShortComplex (ModuleCat.{u} R) :=
   ShortComplex.mk _ _ (homologyTensorToHomology_homologyTensorToTor K M n)
 
-/-- The Künneth short complex of `K` and `M[0]` is the universal coefficient short complex. -/
-private def kunnethShortComplexIso (n : I) :
+section Map
+
+variable {K M} {K' : ChainComplex (ModuleCat.{u} R) I} [∀ p, Projective (cokernel (K'.iCycles p))]
+  [∀ p, Projective (K'.cycles p)] {M' : ModuleCat.{u} R} (φ : K ⟶ K') (f : M ⟶ M') (n : I)
+
+/-- **Naturality of the universal coefficient sequence**: a chain map `φ : K ⟶ K'` and a linear map
+`f : M ⟶ M'` induce a morphism of the universal coefficient short complexes. -/
+def homologyUniversalCoefficientShortComplexMap :
+    homologyUniversalCoefficientShortComplex K M n ⟶
+      homologyUniversalCoefficientShortComplex K' M' n where
+  τ₁ := (homologyMap φ (n + 1) ▷ M) ≫ (K'.homology (n + 1) ◁ f)
+  τ₂ := homologyMap (((tensorRight M).mapHomologicalComplex _).map φ) (n + 1) ≫
+    homologyMap ((NatTrans.mapHomologicalComplex ((tensoringRight _).map f) _).app K') (n + 1)
+  τ₃ := ((Tor (ModuleCat.{u} R) 1).map (homologyMap φ n)).app M ≫
+    ((Tor (ModuleCat.{u} R) 1).obj (K'.homology n)).map f
+  comm₁₂ := by
+    rw [Category.assoc, homologyTensorToHomology_naturality_right,
+      homologyTensorToHomology_naturality_left_assoc]
+  comm₂₃ := by
+    rw [Category.assoc, homologyTensorToTor_naturality_right,
+      homologyTensorToTor_naturality_left_assoc]
+
+/-- On `Hₙ₊₁(K) ⊗ M`, the morphism of universal coefficient sequences is `Hₙ₊₁(φ) ⊗ f`. -/
+@[simp]
+lemma homologyUniversalCoefficientShortComplexMap_τ₁ :
+    (homologyUniversalCoefficientShortComplexMap φ f n).τ₁ =
+      (homologyMap φ (n + 1) ▷ M) ≫ (K'.homology (n + 1) ◁ f) :=
+  (rfl)
+
+/-- On `Hₙ₊₁(K ⊗ M)`, the morphism of universal coefficient sequences is induced by `φ ⊗ f`. -/
+@[simp]
+lemma homologyUniversalCoefficientShortComplexMap_τ₂ :
+    (homologyUniversalCoefficientShortComplexMap φ f n).τ₂ =
+      homologyMap (((tensorRight M).mapHomologicalComplex _).map φ) (n + 1) ≫
+        homologyMap ((NatTrans.mapHomologicalComplex ((tensoringRight _).map f) _).app K')
+          (n + 1) :=
+  (rfl)
+
+/-- On `Tor₁(Hₙ(K), M)`, the morphism of universal coefficient sequences is `Tor₁(Hₙ(φ), f)`. -/
+@[simp]
+lemma homologyUniversalCoefficientShortComplexMap_τ₃ :
+    (homologyUniversalCoefficientShortComplexMap φ f n).τ₃ =
+      ((Tor (ModuleCat.{u} R) 1).map (homologyMap φ n)).app M ≫
+        ((Tor (ModuleCat.{u} R) 1).obj (K'.homology n)).map f :=
+  (rfl)
+
+end Map
+
+/-- The Künneth short complex of `K` and `M[0]` is isomorphic to the universal coefficient short
+complex, through `HomologicalComplex.homologyKunnethLeftSingleIso`,
+`HomologicalComplex.tensorSingleIso` and `HomologicalComplex.homologyTorLeftSingleIso`. -/
+def homologyKunnethShortComplexLeftSingleIso (n : I) :
     homologyKunnethShortComplexLeft K ((single _ (.down I) 0).obj M) n ≅
-      homologyTensorShortComplex K M n :=
-  ShortComplex.isoMk (kunnethTensorIso K M (n + 1))
+      homologyUniversalCoefficientShortComplex K M n :=
+  ShortComplex.isoMk (homologyKunnethLeftSingleIso K M (n + 1))
     (homologyMapIso (tensorSingleIso K M).symm (n + 1)) (homologyTorLeftSingleIso K M n)
     ((congrArg _ (homologyTensorToHomology_eq_homologyKunneth K M (n + 1))).trans
       (Iso.hom_inv_id_assoc _ _))
     (Iso.inv_hom_id_assoc (homologyMapIso (tensorSingleIso K M) (n + 1)) _)
+
+/-- On the first terms, `HomologicalComplex.homologyKunnethShortComplexLeftSingleIso` is
+`HomologicalComplex.homologyKunnethLeftSingleIso`. -/
+@[simp]
+lemma homologyKunnethShortComplexLeftSingleIso_hom_τ₁ (n : I) :
+    (homologyKunnethShortComplexLeftSingleIso K M n).hom.τ₁ =
+      (homologyKunnethLeftSingleIso K M (n + 1)).hom :=
+  (rfl)
+
+/-- On the middle terms, `HomologicalComplex.homologyKunnethShortComplexLeftSingleIso` is induced by
+`HomologicalComplex.tensorSingleIso`. -/
+@[simp]
+lemma homologyKunnethShortComplexLeftSingleIso_hom_τ₂ (n : I) :
+    (homologyKunnethShortComplexLeftSingleIso K M n).hom.τ₂ =
+      homologyMap (tensorSingleIso K M).inv (n + 1) :=
+  (rfl)
+
+/-- On the third terms, `HomologicalComplex.homologyKunnethShortComplexLeftSingleIso` is
+`HomologicalComplex.homologyTorLeftSingleIso`. -/
+@[simp]
+lemma homologyKunnethShortComplexLeftSingleIso_hom_τ₃ (n : I) :
+    (homologyKunnethShortComplexLeftSingleIso K M n).hom.τ₃ =
+      (homologyTorLeftSingleIso K M n).hom :=
+  (rfl)
 
 /-- **The universal coefficient theorem for chain complexes.** Let `K` be a chain complex of
 modules over a commutative ring whose cycles `Zₙ(K)` and quotients `Kₙ / Zₙ(K)` are projective, for
@@ -219,19 +324,21 @@ instance a complex of projective modules over a principal ideal domain. For ever
 `0 ⟶ Hₙ₊₁(K) ⊗ M ⟶ Hₙ₊₁(K ⊗ M) ⟶ Tor₁(Hₙ(K), M) ⟶ 0`
 
 is exact. -/
-theorem homologyTensorShortComplex_shortExact (n : I) :
-    (homologyTensorShortComplex K M n).ShortExact :=
-  ShortComplex.shortExact_of_iso (kunnethShortComplexIso K M n)
+theorem homologyUniversalCoefficientShortComplex_shortExact (n : I) :
+    (homologyUniversalCoefficientShortComplex K M n).ShortExact :=
+  ShortComplex.shortExact_of_iso (homologyKunnethShortComplexLeftSingleIso K M n)
     (homologyKunnethShortComplexLeft_shortExact K _ n)
 
 /-- **The universal coefficient sequence of a chain complex splits.** The splitting is built from
 chosen splittings of the cycles of `K` and need not be natural. -/
-def homologyTensorShortComplexSplitting (n : I) : (homologyTensorShortComplex K M n).Splitting :=
+def homologyUniversalCoefficientShortComplexSplitting (n : I) :
+    (homologyUniversalCoefficientShortComplex K M n).Splitting :=
   haveI (q : I) : IsSplitMono (((single (ModuleCat.{u} R) (.down I) 0).obj M).iCycles q) :=
     haveI := ((single (ModuleCat.{u} R) (.down I) 0).obj M).isIso_iCycles q _ rfl
       (single_obj_d _ _ _ _ _)
     IsSplitMono.of_iso _
-  (homologyKunnethShortComplexLeftSplitting K _ n).ofIso (kunnethShortComplexIso K M n)
+  (homologyKunnethShortComplexLeftSplitting K _ n).ofIso
+    (homologyKunnethShortComplexLeftSingleIso K M n)
 
 end Projective
 

@@ -38,6 +38,8 @@ degree `0`, and it is an isomorphism in all degrees when `A` is flat.
   `A` (`groupHomology.homologyToTor_naturality`).
 * `groupHomology.universalCoefficientShortComplexMap`: the morphism of universal coefficient
   sequences induced by a linear map `A ⟶ B`.
+* `groupHomology.homologyUniversalCoefficientShortComplexIso`: the isomorphism with the
+  algebraic sequence of the chains `C(G; k)`.
 * `groupHomology.universalCoefficientShortComplex_shortExact` and
   `groupHomology.universalCoefficientShortComplexSplitting`: the sequence is exact and splits.
 * `groupHomology.isIso_tensorToHomology_zero` and `groupHomology.isIso_tensorToHomology_of_flat`:
@@ -240,14 +242,39 @@ lemma universalCoefficientShortComplexMap_τ₃ :
 
 end Map
 
-/-- The universal coefficient short complex of the chains `C(G; k)` is that of `G`. -/
-private def tensorShortComplexIso (n : ℕ) :
-    homologyTensorShortComplex (inhomogeneousChains (Rep.trivial k G k)) (ModuleCat.of k A) n ≅
+/-- The universal coefficient short complex
+`HomologicalComplex.homologyUniversalCoefficientShortComplex` of the chains `C(G; k)` is isomorphic
+to that of `G`, through `groupHomology.trivialChainsTensorIso`. -/
+def homologyUniversalCoefficientShortComplexIso (n : ℕ) :
+    homologyUniversalCoefficientShortComplex (inhomogeneousChains (Rep.trivial k G k))
+        (ModuleCat.of k A) n ≅
       universalCoefficientShortComplex k G A n :=
   ShortComplex.isoMk (Iso.refl _) (homologyMapIso (trivialChainsTensorIso k G A) (n + 1))
     (Iso.refl _) (Category.id_comp _)
     ((Iso.hom_inv_id_assoc (homologyMapIso (trivialChainsTensorIso k G A) (n + 1)) _).trans
       (Category.comp_id _).symm)
+
+/-- On `Hₙ₊₁(G, k) ⊗ A`, `groupHomology.homologyUniversalCoefficientShortComplexIso` is the
+identity. -/
+@[simp]
+lemma homologyUniversalCoefficientShortComplexIso_hom_τ₁ (n : ℕ) :
+    (homologyUniversalCoefficientShortComplexIso k G A n).hom.τ₁ = 𝟙 _ :=
+  (rfl)
+
+/-- On the middle terms, `groupHomology.homologyUniversalCoefficientShortComplexIso` is induced by
+`groupHomology.trivialChainsTensorIso`. -/
+@[simp]
+lemma homologyUniversalCoefficientShortComplexIso_hom_τ₂ (n : ℕ) :
+    (homologyUniversalCoefficientShortComplexIso k G A n).hom.τ₂ =
+      homologyMap (trivialChainsTensorIso k G A).hom (n + 1) :=
+  (rfl)
+
+/-- On `Tor₁(Hₙ(G, k), A)`, `groupHomology.homologyUniversalCoefficientShortComplexIso` is the
+identity. -/
+@[simp]
+lemma homologyUniversalCoefficientShortComplexIso_hom_τ₃ (n : ℕ) :
+    (homologyUniversalCoefficientShortComplexIso k G A n).hom.τ₃ = 𝟙 _ :=
+  (rfl)
 
 /-- **The universal coefficient theorem for group homology**: if every `k`-module has projective
 dimension at most one and `G` acts trivially on `A`, then
@@ -255,16 +282,16 @@ dimension at most one and `G` acts trivially on `A`, then
 `groupHomology.universalCoefficientShortComplexSplitting`. -/
 theorem universalCoefficientShortComplex_shortExact (n : ℕ) :
     (universalCoefficientShortComplex k G A n).ShortExact :=
-  ShortComplex.shortExact_of_iso (tensorShortComplexIso k G A n)
-    (homologyTensorShortComplex_shortExact (inhomogeneousChains (Rep.trivial k G k))
+  ShortComplex.shortExact_of_iso (homologyUniversalCoefficientShortComplexIso k G A n)
+    (homologyUniversalCoefficientShortComplex_shortExact (inhomogeneousChains (Rep.trivial k G k))
       (ModuleCat.of k A) n)
 
 /-- **The universal coefficient sequence for group homology splits.** The splitting is built from
 chosen splittings of the cycles of `C(G; k)` and need not be natural. -/
 def universalCoefficientShortComplexSplitting (n : ℕ) :
     (universalCoefficientShortComplex k G A n).Splitting :=
-  (homologyTensorShortComplexSplitting (inhomogeneousChains (Rep.trivial k G k))
-    (ModuleCat.of k A) n).ofIso (tensorShortComplexIso k G A n)
+  (homologyUniversalCoefficientShortComplexSplitting (inhomogeneousChains (Rep.trivial k G k))
+    (ModuleCat.of k A) n).ofIso (homologyUniversalCoefficientShortComplexIso k G A n)
 
 /-- The hypothesis on projective dimension holds for `k = ℤ`, by instance search. -/
 example (G A : Type) [Group G] [AddCommGroup A] (n : ℕ) :
