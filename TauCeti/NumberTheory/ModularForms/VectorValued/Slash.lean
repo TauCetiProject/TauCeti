@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
+import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
@@ -14,16 +15,18 @@ import Mathlib.Analysis.Normed.Operator.Asymptotics
 import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
-# Slash actions on vector-valued modular forms
+# Slash actions and covariance for vector-valued modular forms
 
 The right slash action, covariance under a coefficient representation and exponential growth
-on bounded vertical strips at the rational cusps.
+on bounded vertical strips at the rational cusps. For complex coordinate families, the
+componentwise scalar slash law can be expressed by matrix multiplication; square families then
+give a determinant transformation law.
 -/
 
 public noncomputable section
 
-open Asymptotics Complex Filter Matrix Matrix.SpecialLinearGroup UpperHalfPlane
-open scoped Manifold MatrixGroups
+open Asymptotics Complex Filter Matrix Matrix.SpecialLinearGroup ModularForm UpperHalfPlane
+open scoped Manifold MatrixGroups Pointwise
 
 namespace TauCeti.VectorValuedModularForm
 
@@ -219,4 +222,78 @@ theorem HasCuspExponentialGrowth.smul (k : ℤ) {f : ℍ → V}
 
 end Analytic
 
+variable {ι : Type*} [Fintype ι] {A : Matrix ι ι ℂ} {γ : SL(2, ℤ)}
+  {k r : ℤ} {F G : ℍ → ι → ℂ}
+
+/-- The componentwise slash identity at a point is equivalent to the direct weight
+transformation law at that point. -/
+theorem slash_apply_eq_mulVec_iff (τ : ℍ) :
+    (∀ i, ((fun z ↦ F z i) ∣[k] γ) τ = (A *ᵥ F τ) i) ↔
+      F (γ • τ) = denom γ τ ^ k • (A *ᵥ F τ) := by
+  rw [funext_iff]
+  apply forall_congr'
+  intro i
+  rw [SL_slash_apply, _root_.zpow_neg, ← div_eq_mul_inv,
+    div_eq_iff (zpow_ne_zero _ (denom_ne_zero γ τ)), Pi.smul_apply, smul_eq_mul, mul_comm]
+
+/-- The componentwise slash identity for a fixed matrix is preserved by addition. -/
+theorem add_slash_eq_mulVec (τ : ℍ)
+    (hF : ∀ i, ((fun z ↦ F z i) ∣[k] γ) τ = (A *ᵥ F τ) i)
+    (hG : ∀ i, ((fun z ↦ G z i) ∣[k] γ) τ = (A *ᵥ G τ) i) (i : ι) :
+    ((fun z ↦ F z i + G z i) ∣[k] γ) τ = (A *ᵥ (F τ + G τ)) i := by
+  have h : (fun z ↦ F z i + G z i) = (fun z ↦ F z i) + fun z ↦ G z i := by
+    funext z
+    simp only [Pi.add_apply]
+  rw [h, SlashAction.add_slash, Matrix.mulVec_add, Pi.add_apply, Pi.add_apply, hF i, hG i]
+
+/-- Multiplying by a scalar function invariant at `τ` under the weight-`r` slash by `γ`
+preserves the componentwise matrix identity and adds `r` to the weight. -/
+theorem smul_slash_eq_mulVec {s : ℍ → ℂ} (τ : ℍ) (hs : (s ∣[r] γ) τ = s τ)
+    (hF : ∀ i, ((fun z ↦ F z i) ∣[k] γ) τ = (A *ᵥ F τ) i) (i : ι) :
+    ((fun z ↦ s z • F z i) ∣[r + k] γ) τ = (A *ᵥ (s τ • F τ)) i := by
+  have h : (fun z ↦ s z • F z i) = s * fun z ↦ F z i := by
+    funext z
+    simp only [Pi.mul_apply, smul_eq_mul]
+  rw [h, mul_slash_SL2, Pi.mul_apply, hs, hF i, Matrix.mulVec_smul, Pi.smul_apply, smul_eq_mul]
+
 end TauCeti.VectorValuedModularForm
+
+namespace TauCeti
+
+/-- The matrix whose columns are the supplied vector-valued functions evaluated at `τ`. -/
+def frameMatrix {ι κ : Type*} (J : κ → ℍ → ι → ℂ) (τ : ℍ) : Matrix ι κ ℂ :=
+  Matrix.of fun i j ↦ J j τ i
+
+@[simp]
+theorem frameMatrix_apply {ι κ : Type*} (J : κ → ℍ → ι → ℂ) (τ : ℍ) (i : ι) (j : κ) :
+    frameMatrix J τ i j = J j τ i := (rfl)
+
+/-- Extracting a column recovers the corresponding vector-valued function at the given point. -/
+@[simp]
+theorem frameMatrix_col {ι κ : Type*} (J : κ → ℍ → ι → ℂ) (τ : ℍ) (j : κ) :
+    (frameMatrix J τ).col j = J j τ := by
+  funext i
+  simp only [Matrix.col_apply, frameMatrix_apply]
+
+/-- If the columns satisfy the slash law with the same matrix `A` and respective
+weights `w j`, their determinant transforms with weight `∑ j, w j` and multiplier
+`A.det`. Constant column weights give `Fintype.card ι * w` by `Finset.sum_const`. -/
+theorem det_frameMatrix_smul {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (G : ι → ℍ → ι → ℂ) (w : ι → ℤ) {γ : SL(2, ℤ)} (τ : ℍ) {A : Matrix ι ι ℂ}
+    (hG : ∀ j i, ((fun z ↦ G j z i) ∣[w j] γ) τ = (A *ᵥ G j τ) i) :
+    (frameMatrix G (γ • τ)).det =
+      denom γ τ ^ (∑ j, w j) * A.det * (frameMatrix G τ).det := by
+  have hmat : frameMatrix G (γ • τ) =
+      Matrix.of fun i j ↦ denom γ τ ^ w j * (A * frameMatrix G τ) i j := by
+    ext i j
+    simp only [frameMatrix_apply, Matrix.of_apply]
+    have hmul := congrFun
+      (Matrix.col_mul_eq_mulVec_col (M := A) (N := frameMatrix G τ) (i := j)) i
+    rw [Matrix.col_apply, frameMatrix_col] at hmul
+    rw [hmul]
+    simpa only [Pi.smul_apply, smul_eq_mul] using
+      congrFun ((VectorValuedModularForm.slash_apply_eq_mulVec_iff τ).mp (hG j)) i
+  rw [hmat, Matrix.det_mul_row, Matrix.det_mul,
+    Finset.prod_zpow_eq_zpow_sum_of_isUnit _ (denom_ne_zero γ τ).isUnit, mul_assoc]
+
+end TauCeti
