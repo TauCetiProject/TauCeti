@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Bar
-public import TauCeti.QuantumGroups.HalfAlgebra.BaseChange
-public import TauCeti.QuantumGroups.HalfAlgebra.InverseBraiding
 public import TauCeti.QuantumGroups.HalfAlgebra.Normalization
 
 /-!
@@ -27,7 +25,8 @@ derivatives for `χ` and `χ'`, then `e'ᵢ (bar x) = bar (ᵢr x)`. If `(·, ·
 
 * `TauCeti.halfRemove_halfEquivInv_halfBar`, `TauCeti.halfRemoveRight_halfEquivInv_halfBar`: the
   bar map exchanges the skew derivatives.
-* `TauCeti.halfRemove_eq_halfBar_halfRemove_halfBar`: `ᵢr = bar ∘ e'ᵢ ∘ bar`.
+* `TauCeti.halfRemove_eq_halfBar_halfRemove_halfBar`: `ᵢr = bar ∘ e'ᵢ ∘ bar`, and
+  `TauCeti.halfRemoveRight_eq_halfBar_halfRemoveRight_halfBar` for the right skew derivatives.
 * `TauCeti.halfPairing_halfEquivInv_halfBar`: the bar map exchanges the forms of unit norms.
 * `TauCeti.CartanDatum.lusztigHalfPairing_eq_mul_halfPairing_halfBar`: Lusztig's form in terms of
   Kashiwara's.
@@ -43,44 +42,6 @@ public section
 
 namespace TauCeti
 
-section RingHom
-
-variable {R S I : Type*} [CommRing R] [CommRing S] [DecidableEq I] (χ : I → I → R)
-  (hχ : ∀ i j, χ i j = χ j i) (τ : R →+* S)
-
-private theorem halfMapRingHom_eq_halfMap (x : Half χ hχ) :
-    halfMapRingHom χ hχ τ x =
-      letI := τ.toAlgebra
-      halfMap S χ hχ x := by
-  let := τ.toAlgebra
-  exact RingHom.congr_fun (halfMapRingHom_algebraMap_eq_halfMap χ hχ) x
-
-/-- Extension of scalars along `τ` commutes with the left skew derivatives. -/
-theorem halfRemove_halfMapRingHom (i : I) (x : Half χ hχ) :
-    halfRemove (fun i j => τ (χ i j)) (fun i j => congrArg τ (hχ i j)) i
-      (halfMapRingHom χ hχ τ x) = halfMapRingHom χ hχ τ (halfRemove χ hχ i x) := by
-  let := τ.toAlgebra
-  rw [halfMapRingHom_eq_halfMap, halfMapRingHom_eq_halfMap]
-  exact halfRemove_halfMap S χ hχ i x
-
-/-- Extension of scalars along `τ` commutes with the right skew derivatives. -/
-theorem halfRemoveRight_halfMapRingHom (i : I) (x : Half χ hχ) :
-    halfRemoveRight (fun i j => τ (χ i j)) (fun i j => congrArg τ (hχ i j)) i
-      (halfMapRingHom χ hχ τ x) = halfMapRingHom χ hχ τ (halfRemoveRight χ hχ i x) := by
-  let := τ.toAlgebra
-  rw [halfMapRingHom_eq_halfMap, halfMapRingHom_eq_halfMap]
-  exact halfRemoveRight_halfMap S χ hχ i x
-
-/-- Extension of scalars along `τ` applies `τ` to the values of the form. -/
-theorem halfPairing_halfMapRingHom (x y : Half χ hχ) :
-    halfPairing (fun i j => τ (χ i j)) (fun i j => congrArg τ (hχ i j))
-      (halfMapRingHom χ hχ τ x) (halfMapRingHom χ hχ τ y) = τ (halfPairing χ hχ x y) := by
-  let := τ.toAlgebra
-  rw [halfMapRingHom_eq_halfMap, halfMapRingHom_eq_halfMap]
-  exact halfPairing_halfMap S χ hχ x y
-
-end RingHom
-
 variable {R I : Type*} [CommRing R] [DecidableEq I] {χ χ' : I → I → R}
   (hχ : ∀ i j, χ i j = χ j i) (hχ' : ∀ i j, χ' i j = χ' j i) (hinv : ∀ i j, χ' i j * χ i j = 1)
   (τ : R →+* R) (hτ : ∀ i j, τ (χ i j) * χ i j = 1)
@@ -90,16 +51,6 @@ include hinv hτ in
 /-- A second inverse of the braiding is its image under `τ`. -/
 private theorem eq_map_braiding : χ' = fun i j => τ (χ i j) :=
   funext₂ fun i j => left_inv_eq_right_inv (hinv i j) ((mul_comm _ _).trans (hτ i j))
-
-/-- After the identification of the two halves, the bar map is the extension of scalars along
-`τ`. -/
-private theorem halfEquivInv_halfBar (x : Half χ hχ) :
-    halfEquivInv hχ (fun i j => congrArg τ (hχ i j)) hτ (halfBar χ hχ τ hτ x) =
-      halfMapRingHom χ hχ τ x := by
-  have h : (halfEquivInv hχ (fun i j => congrArg τ (hχ i j)) hτ : Half χ hχ →+* _).comp
-      (halfBar χ hχ τ hτ) = halfMapRingHom χ hχ τ :=
-    half_ringHom_ext χ hχ (fun r => by simp) fun i => by simp
-  exact RingHom.congr_fun h x
 
 /-- **The bar map exchanges the left skew derivatives** of the two normalizations:
 `e'ᵢ (bar x) = bar (ᵢr x)`. -/
@@ -131,6 +82,15 @@ theorem halfRemove_eq_halfBar_halfRemove_halfBar (hinvol : Function.Involutive �
     halfRemove χ hχ i x = halfBar χ hχ τ hτ ((halfEquivInv hχ hχ' hinv).symm
       (halfRemove χ' hχ' i (halfEquivInv hχ hχ' hinv (halfBar χ hχ τ hτ x)))) := by
   rw [halfRemove_halfEquivInv_halfBar, AlgEquiv.symm_apply_apply, halfBar_halfBar _ _ _ _ hinvol]
+
+/-- **The right skew derivative for `χ` is the bar conjugate of the one for `χ'`**, for an
+involution `τ`. -/
+theorem halfRemoveRight_eq_halfBar_halfRemoveRight_halfBar (hinvol : Function.Involutive τ) (i : I)
+    (x : Half χ hχ) :
+    halfRemoveRight χ hχ i x = halfBar χ hχ τ hτ ((halfEquivInv hχ hχ' hinv).symm
+      (halfRemoveRight χ' hχ' i (halfEquivInv hχ hχ' hinv (halfBar χ hχ τ hτ x)))) := by
+  rw [halfRemoveRight_halfEquivInv_halfBar, AlgEquiv.symm_apply_apply,
+    halfBar_halfBar _ _ _ _ hinvol]
 
 namespace CartanDatum
 
