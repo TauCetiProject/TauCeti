@@ -26,6 +26,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
 ## Main results
 
 * `bernoulliMeasure_eq_smul_add_smul`: the law `Ber(x, y, p)` is affine in its parameter `p`;
+* `two_smul_bernoulliMeasure_half`: scaling a fair Bernoulli law `Ber(x, y, 1/2)` by `2` gives
+  the counting measure `δ_x + δ_y`;
 * `bernoulliMeasure_singleton_left_ne_zero` and `bernoulliMeasure_singleton_right_ne_zero`:
   `Ber(x, y, p)` charges `x` when `0 < p` and `y` when `p < 1`;
 * `Bool.bernoulliMeasure_half_singleton`: the fair Boolean Bernoulli law gives each outcome the mass
@@ -44,9 +46,10 @@ This file computes the elementary moments and transforms of the real-valued Bern
 * `measureReal_bernoulliMeasure_sigmoid_singleton`: the Boolean Bernoulli law with success
   probability `sigmoid x` gives `b` the mass `sigmoid (±x)`, with sign `+` when `b` is true;
 * `measureReal_pi_bernoulliMeasure_eval_eq_true`, `measureReal_pi_bernoulliMeasure_singleton`,
-  `map_pi_bernoulliMeasure` and `iIndepFun_pi_bernoulliMeasure_indicator_eval` give the coordinate
-  marginals, the point masses, coordinatewise pushforwards and the independence of the coordinate
-  indicators under a product of Bernoulli laws;
+  `map_pi_bernoulliMeasure`, `integrable_pi_bernoulliMeasure` and
+  `iIndepFun_pi_bernoulliMeasure_indicator_eval` give the coordinate marginals, the point masses,
+  coordinatewise pushforwards, integrability of every observable, and the independence of the
+  coordinate indicators under a product of Bernoulli laws;
 * `eq_pi_bernoulliMeasure_of_ae_forall_ne_eq`: a law on `α → Bool` concentrated on an edge of
   the cube is the product of its marginals;
 * `pgf_bernoulliMeasure` computes the probability-generating function on the native carrier;
@@ -73,7 +76,7 @@ noncomputable section
 
 open MeasureTheory ProbabilityTheory
 
-open scoped ProbabilityTheory unitInterval
+open scoped ProbabilityTheory unitInterval ENNReal NNReal
 
 namespace TauCeti
 
@@ -104,6 +107,16 @@ theorem bernoulliMeasure_eq_smul_add_smul {α : Type*} [MeasurableSpace α] (x y
     linear_combination -hst'
   simp only [bernoulliMeasure_def, h₁, h₂, add_smul, mul_smul, smul_add]
   abel
+
+/-- Scaling a fair Bernoulli law `Ber(x, y, 1/2)` by `2` gives the counting measure
+`δ_x + δ_y`. -/
+theorem two_smul_bernoulliMeasure_half {α : Type*} [MeasurableSpace α] (x y : α) :
+    (2 : ℝ≥0∞) • Ber(x, y, unitInterval.half) = Measure.dirac x + Measure.dirac y := by
+  simp only [bernoulliMeasure_def, unitInterval.symm_half, unitInterval.toNNReal_half,
+    ENNReal.smul_def, smul_add, smul_smul]
+  rw [show (2 : ℝ≥0∞) * ((2⁻¹ : ℝ≥0) : ℝ≥0∞) = 1 by
+    rw [← ENNReal.coe_ofNat, ← ENNReal.coe_mul, mul_inv_cancel₀ two_ne_zero, ENNReal.coe_one]]
+  simp
 
 /-- The Bernoulli law `Ber(x, y, p)` gives positive mass to `x` when `0 < p`. -/
 theorem bernoulliMeasure_singleton_left_ne_zero {α : Type*} [MeasurableSpace α]
@@ -190,6 +203,27 @@ theorem map_pi_bernoulliMeasure {ι : Type*} {α β : ι → Type*} [Fintype ι]
       Measure.pi fun i ↦ Ber(f i (a i), f i (b i), q i) :=
   (measurePreserving_pi _ _ (f := f) fun i ↦
     ⟨hf i, map_bernoulliMeasure' (a i) (b i) (hf i) (q i)⟩).map_eq
+
+/-- Every function on a finite product of Bernoulli laws on spaces with measurable singletons is
+integrable. -/
+theorem integrable_pi_bernoulliMeasure {ι : Type*} [Fintype ι] {X : ι → Type*} {E : Type*}
+    [∀ i, MeasurableSpace (X i)] [∀ i, MeasurableSingletonClass (X i)]
+    [NormedAddCommGroup E] (a b : ∀ i, X i) (p : ι → I) (f : (∀ i, X i) → E) :
+    Integrable f (Measure.pi fun i ↦ Ber(a i, b i, p i)) := by
+  set μ := Measure.pi fun i ↦ Ber(a i, b i, p i)
+  set S : Set (∀ i, X i) := Set.univ.pi fun i ↦ ({a i, b i} : Set (X i))
+  have hSfin : S.Finite := Set.Finite.pi fun i ↦ (Set.finite_singleton (b i)).insert (a i)
+  have hSc : μ Sᶜ = 0 := by
+    have hSm : MeasurableSet S := MeasurableSet.univ_pi fun i ↦
+      (measurableSet_singleton (b i)).insert (a i)
+    have hS1 : μ S = 1 := by
+      rw [Measure.pi_pi]
+      refine Finset.prod_eq_one fun i _ ↦ ?_
+      exact bernoulliMeasure_apply_of_mem_of_mem (p i)
+        ((measurableSet_singleton (b i)).insert (a i)) (Or.inl rfl) (Or.inr rfl)
+    rw [measure_compl hSm (measure_ne_top μ S), measure_univ, hS1, tsub_self]
+  rw [← integrableOn_univ]
+  exact (IntegrableOn.of_finite hSfin).congr_set_ae (ae_eq_univ.2 hSc).symm
 
 /-- A probability measure on `α → Bool` concentrated on an edge of the cube, the set of `x` that
 agree with `y` at every coordinate other than `b`, is the product of its one-dimensional

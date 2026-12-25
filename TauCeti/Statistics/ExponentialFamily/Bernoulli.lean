@@ -9,15 +9,13 @@ public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.Probability.Distributions.Binomial
 public import TauCeti.Statistics.ExponentialFamily.MaximumLikelihood
 
-import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
-import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.MeasureTheory.Measure.Dirac
-import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Probability.Distributions.Bernoulli.Basic
+import TauCeti.Probability.Distributions.Bernoulli.Support
 import TauCeti.Probability.Distributions.Binomial.Basic
 import TauCeti.Probability.Distributions.Binomial.Support
 import TauCeti.Probability.Distributions.Tilted
+import TauCeti.Statistics.ExponentialFamily.Pi
 import TauCeti.Topology.UnitInterval.Half
 
 /-!
@@ -28,18 +26,22 @@ With a real binomial reference law `Bin(ℝ, n, p)` (and in particular the Berno
 parameter space is all of `ℝ`, so the family is regular. It is minimal exactly when `0 < n` and
 `p ∉ {0, 1}`. Exponential tilting shifts the log-odds by the natural parameter: for an interior
 reference probability `p`, tilting by `η` gives the binomial law with success probability
-`unitInterval.sigmoid (η + log (p / (1 - p)))`. Taking `p = unitInterval.half`, or equivalently
-the counting base measure `δ₀ + δ₁` for a single trial, recovers the classical logit
-parametrization `η = log (p / (1 - p))`, with log partition function `η ↦ log (1 + exp η)` and
-mean map `Real.sigmoid`.
+`unitInterval.sigmoid (η + log (p / (1 - p)))`. For a single trial (`n = 1`), taking
+`p = unitInterval.half` or the counting base measure `δ₀ + δ₁` gives the same tilted Bernoulli
+laws `Ber((1 : ℝ), 0, unitInterval.sigmoid η)`, recovering the classical logit parametrization
+`η = log (p / (1 - p))` with mean map `Real.sigmoid`; the counting base `δ₀ + δ₁` has log
+partition function `η ↦ log (1 + exp η)`, whereas the fair Bernoulli reference
+`Ber((1 : ℝ), 0, unitInterval.half)` has log partition function
+`η ↦ log ((1 + exp η) / 2) = log (1 + exp η) - log 2`.
 
 Applying the exponential-family maximum likelihood theory
 (`TauCeti.isMaxOn_logLikelihood_iff_integral_exponentialFamilyMeasure_eq` and
-`TauCeti.exists_isMaxOn_logLikelihood_iff_mem_interior_convexHull_support`), the log likelihood
-of an observation `t` attains its maximum on `ℝ` if and only if `t` lies in the open interval
-`(0, n)` — the interior of the convex hull of the support — with unique maximizer
-`log (t / (n - t)) - log (p / (1 - p))`. The same formulas transfer to a finite sample of
-independent Bernoulli observations with canonical statistic the sample sum `x ↦ ∑ i, x i`.
+`TauCeti.exists_isMaxOn_logLikelihood_iff_mem_interior_convexHull_support`), for `0 < n` and an
+interior reference probability `p ∉ {0, 1}`, the log likelihood of an observation `t` attains its
+maximum on `ℝ` if and only if `t` lies in the open interval `(0, n)` — the interior of the convex
+hull of the support — with unique maximizer `log (t / (n - t)) - log (p / (1 - p))`. The same
+formulas transfer to a finite sample of independent Bernoulli observations with canonical
+statistic the sample sum `x ↦ ∑ i, x i`.
 
 ## Main results
 
@@ -60,8 +62,13 @@ independent Bernoulli observations with canonical statistic the sample sum `x �
   `TauCeti.exponentialFamilyMeasure_pi_bernoulliMeasure_sum`: tilting acts by shifting the
   log-odds.
 * `TauCeti.integral_exponentialFamilyMeasure_map_cast_binomial`,
+  `TauCeti.integral_exponentialFamilyMeasure_map_cast_binomial_eq_mul_sigmoid`,
   `TauCeti.integral_exponentialFamilyMeasure_bernoulliMeasure`,
-  `TauCeti.integral_sum_exponentialFamilyMeasure_pi_bernoulliMeasure`: the mean maps.
+  `TauCeti.integral_exponentialFamilyMeasure_bernoulliMeasure_eq_sigmoid`,
+  `TauCeti.integral_exponentialFamilyMeasure_dirac_zero_add_dirac_one`,
+  `TauCeti.integral_sum_exponentialFamilyMeasure_pi_bernoulliMeasure`,
+  `TauCeti.integral_sum_exponentialFamilyMeasure_pi_bernoulliMeasure_eq_mul_sigmoid`: the mean
+  maps in rational and sigmoid forms.
 * `TauCeti.isMaxOn_logLikelihood_map_cast_binomial_iff`,
   `TauCeti.isMaxOn_logLikelihood_bernoulliMeasure_iff`,
   `TauCeti.isMaxOn_logLikelihood_dirac_zero_add_dirac_one_iff`,
@@ -69,8 +76,9 @@ independent Bernoulli observations with canonical statistic the sample sum `x �
   maximum likelihood estimator.
 * `TauCeti.interior_convexHull_support_map_cast_binomial`,
   `TauCeti.interior_convexHull_support_bernoulliMeasure`,
-  `TauCeti.interior_convexHull_support_dirac_zero_add_dirac_one`: the interior of the convex hull
-  of the support is `(0, n)` (respectively `(0, 1)`).
+  `TauCeti.interior_convexHull_support_dirac_zero_add_dirac_one`: for interior `p` (in the
+  binomial and Bernoulli laws), the interior of the convex hull of the support is `(0, n)`
+  (respectively `(0, 1)`).
 
 ## References
 
@@ -83,7 +91,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Real Set
-open scoped unitInterval RealInnerProductSpace ENNReal NNReal
+open scoped unitInterval RealInnerProductSpace
 
 namespace TauCeti
 
@@ -162,8 +170,7 @@ theorem exponentialFamilyMeasure_map_cast_binomial_half (n : ℕ) (η : ℝ) :
     exponentialFamilyMeasure Bin(ℝ, n, unitInterval.half) id η =
       Bin(ℝ, n, unitInterval.sigmoid η) := by
   rw [exponentialFamilyMeasure_map_cast_binomial n unitInterval.half_ne_zero
-    (ne_of_lt (show (unitInterval.half : I) < 1 from by
-      rw [← Subtype.coe_lt_coe]; norm_num [unitInterval.coe_half])) η]
+    unitInterval.half_ne_one η]
   norm_num [unitInterval.coe_half]
 
 /-- The mean map of the real binomial exponential family `Bin(ℝ, n, p)`, valid including the
@@ -172,9 +179,7 @@ theorem integral_exponentialFamilyMeasure_map_cast_binomial (n : ℕ) (p : I) (�
     ∫ x, x ∂exponentialFamilyMeasure Bin(ℝ, n, p) id η =
       n * ((p : ℝ) * exp η / (1 - p + p * exp η)) := by
   have hD : 0 < 1 - (p : ℝ) + p * exp η := by
-    rcases p.property.1.eq_or_lt with hp | hp
-    · simp [← hp]
-    · linarith [p.property.2, mul_pos hp (exp_pos η)]
+    simpa only [mgf_id_bernoulliMeasure] using mgf_id_bernoulliMeasure_pos p η
   let q : I := ⟨(p : ℝ) * exp η / (1 - p + p * exp η),
     div_nonneg (mul_nonneg p.property.1 (exp_pos η).le) hD.le,
     (div_le_one hD).2 (by linarith [p.property.2])⟩
@@ -249,8 +254,7 @@ section Bernoulli
 @[simp]
 theorem isMinimalExponentialFamily_bernoulliMeasure_iff (p : I) :
     IsMinimalExponentialFamily Ber((1 : ℝ), 0, p) id ↔ p ≠ 0 ∧ p ≠ 1 := by
-  have h1 : Ber((1 : ℝ), 0, p) = Bin(ℝ, 1, p) := by simp [map_bernoulliMeasure]
-  rw [h1, isMinimalExponentialFamily_map_cast_binomial_iff]
+  rw [← map_cast_binomial_one_eq_bernoulliMeasure, isMinimalExponentialFamily_map_cast_binomial_iff]
   simp
 
 /-- Every statistic of a Bernoulli law on a space with measurable singletons has full natural
@@ -266,8 +270,7 @@ theorem naturalParameterSpace_bernoulliMeasure {X E : Type*} [MeasurableSpace X]
 @[simp]
 theorem logPartition_bernoulliMeasure (p : I) :
     logPartition Ber((1 : ℝ), 0, p) id = fun η ↦ log (1 - p + p * exp η) := by
-  have h1 : Ber((1 : ℝ), 0, p) = Bin(ℝ, 1, p) := by simp [map_bernoulliMeasure]
-  rw [h1, logPartition_map_cast_binomial]
+  rw [← map_cast_binomial_one_eq_bernoulliMeasure, logPartition_map_cast_binomial]
   simp
 
 /-- Exponential tilting of `Ber((1 : ℝ), 0, p)` by `η` yields `Ber((1 : ℝ), 0, q)` where
@@ -275,16 +278,16 @@ theorem logPartition_bernoulliMeasure (p : I) :
 theorem exponentialFamilyMeasure_bernoulliMeasure_of_eq (p : I) (η : ℝ) {q : I}
     (hq : (q : ℝ) = p * exp η / (1 - p + p * exp η)) :
     exponentialFamilyMeasure Ber((1 : ℝ), 0, p) id η = Ber((1 : ℝ), 0, q) := by
-  have h1 (r : I) : Ber((1 : ℝ), 0, r) = Bin(ℝ, 1, r) := by simp [map_bernoulliMeasure]
-  rw [h1 p, h1 q, exponentialFamilyMeasure_map_cast_binomial_of_eq 1 p η hq]
+  rw [← map_cast_binomial_one_eq_bernoulliMeasure p, ← map_cast_binomial_one_eq_bernoulliMeasure q,
+    exponentialFamilyMeasure_map_cast_binomial_of_eq 1 p η hq]
 
 /-- Exponential tilting of `Ber((1 : ℝ), 0, p)` with interior reference probability `p` shifts its
 log-odds by `η`. -/
 theorem exponentialFamilyMeasure_bernoulliMeasure {p : I} (hp0 : p ≠ 0) (hp1 : p ≠ 1) (η : ℝ) :
     exponentialFamilyMeasure Ber((1 : ℝ), 0, p) id η =
       Ber((1 : ℝ), 0, unitInterval.sigmoid (η + log ((p : ℝ) / (1 - p)))) := by
-  have h1 (r : I) : Ber((1 : ℝ), 0, r) = Bin(ℝ, 1, r) := by simp [map_bernoulliMeasure]
-  rw [h1 p, h1 _, exponentialFamilyMeasure_map_cast_binomial 1 hp0 hp1 η]
+  rw [← map_cast_binomial_one_eq_bernoulliMeasure p, ← map_cast_binomial_one_eq_bernoulliMeasure _,
+    exponentialFamilyMeasure_map_cast_binomial 1 hp0 hp1 η]
 
 /-- Exponential tilting of the fair real Bernoulli law `Ber((1 : ℝ), 0, 1/2)` by `η` gives the
 Bernoulli law with success probability `unitInterval.sigmoid η`. -/
@@ -292,15 +295,25 @@ Bernoulli law with success probability `unitInterval.sigmoid η`. -/
 theorem exponentialFamilyMeasure_bernoulliMeasure_half (η : ℝ) :
     exponentialFamilyMeasure Ber((1 : ℝ), 0, unitInterval.half) id η =
       Ber((1 : ℝ), 0, unitInterval.sigmoid η) := by
-  have h1 (r : I) : Ber((1 : ℝ), 0, r) = Bin(ℝ, 1, r) := by simp [map_bernoulliMeasure]
-  rw [h1 _, h1 _, exponentialFamilyMeasure_map_cast_binomial_half]
+  rw [← map_cast_binomial_one_eq_bernoulliMeasure _, ← map_cast_binomial_one_eq_bernoulliMeasure _,
+    exponentialFamilyMeasure_map_cast_binomial_half]
 
 /-- The mean map of the Bernoulli exponential family `Ber((1 : ℝ), 0, p)`. -/
 theorem integral_exponentialFamilyMeasure_bernoulliMeasure (p : I) (η : ℝ) :
     ∫ x, x ∂exponentialFamilyMeasure Ber((1 : ℝ), 0, p) id η =
       (p : ℝ) * exp η / (1 - p + p * exp η) := by
-  have h1 : Ber((1 : ℝ), 0, p) = Bin(ℝ, 1, p) := by simp [map_bernoulliMeasure]
-  rw [h1, integral_exponentialFamilyMeasure_map_cast_binomial]
+  rw [← map_cast_binomial_one_eq_bernoulliMeasure,
+    integral_exponentialFamilyMeasure_map_cast_binomial]
+  simp
+
+/-- For an interior reference probability `p`, the mean map of `Ber((1 : ℝ), 0, p)` is
+`η ↦ Real.sigmoid (η + log (p / (1 - p)))`. -/
+theorem integral_exponentialFamilyMeasure_bernoulliMeasure_eq_sigmoid {p : I}
+    (hp0 : p ≠ 0) (hp1 : p ≠ 1) (η : ℝ) :
+    ∫ x, x ∂exponentialFamilyMeasure Ber((1 : ℝ), 0, p) id η =
+      Real.sigmoid (η + log ((p : ℝ) / (1 - p))) := by
+  rw [← map_cast_binomial_one_eq_bernoulliMeasure,
+    integral_exponentialFamilyMeasure_map_cast_binomial_eq_mul_sigmoid 1 hp0 hp1 η]
   simp
 
 /-- For an interior reference probability `p`, the Bernoulli log likelihood of `t` attains its
@@ -310,17 +323,15 @@ theorem isMaxOn_logLikelihood_bernoulliMeasure_iff {p : I} (hp0 : p ≠ 0) (hp1 
     {η t : ℝ} :
     IsMaxOn (fun ζ ↦ ζ * t - logPartition Ber((1 : ℝ), 0, p) id ζ) univ η ↔
       t ∈ Ioo 0 1 ∧ η = log (t / (1 - t)) - log ((p : ℝ) / (1 - p)) := by
-  have h1 : Ber((1 : ℝ), 0, p) = Bin(ℝ, 1, p) := by simp [map_bernoulliMeasure]
-  rw [h1]
+  rw [← map_cast_binomial_one_eq_bernoulliMeasure]
   simpa using isMaxOn_logLikelihood_map_cast_binomial_iff one_pos hp0 hp1 (η := η) (t := t)
 
 /-- For an interior reference probability `p`, the interior of the convex hull of the support of
 `Ber((1 : ℝ), 0, p)` is the open unit interval `(0, 1)`. -/
 theorem interior_convexHull_support_bernoulliMeasure {p : I} (hp0 : p ≠ 0) (hp1 : p ≠ 1) :
     interior (convexHull ℝ Ber((1 : ℝ), 0, p).support) = Ioo 0 1 := by
-  have h1 : Ber((1 : ℝ), 0, p) = Bin(ℝ, 1, p) := by simp [map_bernoulliMeasure]
-  rw [h1]
-  simpa using interior_convexHull_support_map_cast_binomial 1 hp0 hp1
+  rw [support_bernoulliMeasure, ite_eq_right hp0, ite_eq_right hp1, pair_comm, convexHull_pair,
+    segment_eq_Icc zero_le_one, interior_Icc]
 
 end Bernoulli
 
@@ -332,20 +343,19 @@ section CountingBase
 @[simp]
 theorem isMinimalExponentialFamily_dirac_zero_add_dirac_one :
     IsMinimalExponentialFamily (Measure.dirac (0 : ℝ) + Measure.dirac 1) id := by
-  rw [isMinimalExponentialFamily_iff]
-  intro u hu c hc
-  have h0 : ⟪u, (0 : ℝ)⟫ = c := by simpa using (ae_add_measure_iff.1 hc).1
-  have h1 : ⟪u, (1 : ℝ)⟫ = c := by simpa using (ae_add_measure_iff.1 hc).2
-  simp only [Real.inner_apply, mul_zero, mul_one] at h0 h1
-  exact hu (h1.trans h0.symm)
+  rw [add_comm, ← two_smul_bernoulliMeasure_half,
+    isMinimalExponentialFamily_smul_measure_iff (by norm_num),
+    isMinimalExponentialFamily_bernoulliMeasure_iff]
+  exact ⟨unitInterval.half_ne_zero, unitInterval.half_ne_one⟩
 
 /-- The Bernoulli family with counting reference measure `δ₀ + δ₁` has full natural parameter space
 `univ`. -/
 @[simp]
 theorem naturalParameterSpace_dirac_zero_add_dirac_one :
     naturalParameterSpace (Measure.dirac (0 : ℝ) + Measure.dirac 1) id = univ := by
-  ext η
-  simp [mem_naturalParameterSpace, integrable_add_measure, integrable_dirac]
+  rw [add_comm, ← two_smul_bernoulliMeasure_half,
+    naturalParameterSpace_smul_measure (by norm_num) (by norm_num),
+    naturalParameterSpace_bernoulliMeasure]
 
 /-- The log partition function of the Bernoulli family with counting reference measure `δ₀ + δ₁`
 is `η ↦ log (1 + exp η)`. -/
@@ -353,9 +363,14 @@ is `η ↦ log (1 + exp η)`. -/
 theorem logPartition_dirac_zero_add_dirac_one :
     logPartition (Measure.dirac (0 : ℝ) + Measure.dirac 1) id = fun η ↦ log (1 + exp η) := by
   funext η
-  rw [logPartition_def, integral_add_measure (integrable_dirac (by simp))
-    (integrable_dirac (by simp)), integral_dirac, integral_dirac]
-  simp
+  rw [add_comm, ← two_smul_bernoulliMeasure_half,
+    logPartition_smul_measure (by norm_num) (by norm_num) (by simp),
+    logPartition_bernoulliMeasure, ENNReal.toReal_ofNat,
+    ← log_mul two_ne_zero (by simpa only [mgf_id_bernoulliMeasure] using
+      (mgf_id_bernoulliMeasure_pos unitInterval.half η).ne')]
+  congr 1
+  norm_num [unitInterval.coe_half]
+  ring
 
 /-- Tilting the counting reference measure `δ₀ + δ₁` by `η` gives the real Bernoulli law with
 success probability `unitInterval.sigmoid η`. -/
@@ -363,15 +378,17 @@ success probability `unitInterval.sigmoid η`. -/
 theorem exponentialFamilyMeasure_dirac_zero_add_dirac_one (η : ℝ) :
     exponentialFamilyMeasure (Measure.dirac (0 : ℝ) + Measure.dirac 1) id η =
       Ber((1 : ℝ), 0, unitInterval.sigmoid η) := by
-  have hμ : Measure.dirac (0 : ℝ) + Measure.dirac 1 =
-      (2 : ℝ≥0∞) • Ber((1 : ℝ), 0, unitInterval.half) := by
-    simp only [bernoulliMeasure_def, unitInterval.symm_half, unitInterval.toNNReal_half,
-      ENNReal.smul_def, smul_add, smul_smul]
-    rw [show (2 : ℝ≥0∞) * ((2⁻¹ : ℝ≥0) : ℝ≥0∞) = 1 by
-      rw [← ENNReal.coe_ofNat, ← ENNReal.coe_mul, mul_inv_cancel₀ two_ne_zero, ENNReal.coe_one]]
-    simp [add_comm]
-  rw [hμ, exponentialFamilyMeasure_def, Measure.tilted_smul_measure _ _ (by norm_num) (by norm_num),
-    ← exponentialFamilyMeasure_def, exponentialFamilyMeasure_bernoulliMeasure_half]
+  rw [add_comm, ← two_smul_bernoulliMeasure_half,
+    exponentialFamilyMeasure_smul_measure (by norm_num) (by norm_num),
+    exponentialFamilyMeasure_bernoulliMeasure_half]
+
+/-- The mean map of the canonical Bernoulli family with reference measure `δ₀ + δ₁` is
+`Real.sigmoid`. -/
+theorem integral_exponentialFamilyMeasure_dirac_zero_add_dirac_one (η : ℝ) :
+    ∫ x, x ∂exponentialFamilyMeasure (Measure.dirac (0 : ℝ) + Measure.dirac 1) id η =
+      Real.sigmoid η := by
+  rw [exponentialFamilyMeasure_dirac_zero_add_dirac_one, integral_id_bernoulliMeasure,
+    unitInterval.coe_sigmoid]
 
 /-- At the logit natural parameter `log (p / (1 - p))`, the canonical Bernoulli family recovers
 `Ber((1 : ℝ), 0, p)` for every interior success probability `p`. -/
@@ -390,32 +407,28 @@ theorem isMaxOn_logLikelihood_dirac_zero_add_dirac_one_iff {η t : ℝ} :
     IsMaxOn (fun ζ ↦ ζ * t - logPartition (Measure.dirac (0 : ℝ) + Measure.dirac 1) id ζ)
         univ η ↔
       t ∈ Ioo 0 1 ∧ η = log (t / (1 - t)) := by
-  have he := isMaxOn_logLikelihood_iff_integral_exponentialFamilyMeasure_eq
-    (ν := Measure.dirac (0 : ℝ) + Measure.dirac 1) (T := id) (η := η) (t := t) (by simp)
-  simp only [naturalParameterSpace_dirac_zero_add_dirac_one, id_eq, mul_comm t,
-    RCLike.inner_apply, conj_trivial, exponentialFamilyMeasure_dirac_zero_add_dirac_one,
-    integral_id_bernoulliMeasure, unitInterval.coe_sigmoid] at he
-  rw [he]
-  constructor
-  · rintro rfl
-    exact ⟨⟨Real.sigmoid_pos η, Real.sigmoid_lt_one η⟩, (Real.log_sigmoid_div_one_sub η).symm⟩
-  · rintro ⟨⟨ht0, ht1⟩, rfl⟩
-    exact Real.sigmoid_log_div_one_sub ht0 ht1
+  have hsub (ζ : ℝ) :
+      ζ * t - logPartition (Measure.dirac (0 : ℝ) + Measure.dirac 1) id ζ =
+        (ζ * t - logPartition Ber((1 : ℝ), 0, unitInterval.half) id ζ) - log 2 := by
+    rw [add_comm, ← two_smul_bernoulliMeasure_half,
+      logPartition_smul_measure (by norm_num) (by norm_num) (by simp), ENNReal.toReal_ofNat]
+    ring
+  have hiff :
+      IsMaxOn (fun ζ ↦ ζ * t - logPartition (Measure.dirac (0 : ℝ) + Measure.dirac 1) id ζ)
+          univ η ↔
+        IsMaxOn (fun ζ ↦ ζ * t - logPartition Ber((1 : ℝ), 0, unitInterval.half) id ζ) univ η := by
+    simp only [hsub, IsMaxOn, IsMaxFilter, Filter.eventually_principal, sub_le_sub_iff_right]
+  rw [hiff, isMaxOn_logLikelihood_bernoulliMeasure_iff unitInterval.half_ne_zero
+    unitInterval.half_ne_one]
+  norm_num [unitInterval.coe_half]
 
 /-- The interior of the convex hull of the support of `δ₀ + δ₁` is the open unit interval
 `(0, 1)`. -/
 theorem interior_convexHull_support_dirac_zero_add_dirac_one :
     interior (convexHull ℝ (Measure.dirac (0 : ℝ) + Measure.dirac 1).support) = Ioo 0 1 := by
-  have hne : (Measure.dirac (0 : ℝ) + Measure.dirac 1) ≠ 0 := by
-    intro h
-    have := congrArg (fun μ : Measure ℝ ↦ μ univ) h
-    simp at this
-  ext x
-  rw [← exists_isMaxOn_logLikelihood_iff_mem_interior_convexHull_support _
-    hne isMinimalExponentialFamily_dirac_zero_add_dirac_one (by simp)]
-  simp only [naturalParameterSpace_dirac_zero_add_dirac_one, RCLike.inner_apply, conj_trivial,
-    mul_comm x, isMaxOn_logLikelihood_dirac_zero_add_dirac_one_iff]
-  simp
+  rw [add_comm, ← two_smul_bernoulliMeasure_half, Measure.support_smul_measure _ _ (by norm_num)]
+  exact interior_convexHull_support_bernoulliMeasure
+    unitInterval.half_ne_zero unitInterval.half_ne_one
 
 end CountingBase
 
@@ -432,29 +445,8 @@ theorem naturalParameterSpace_pi_bernoulliMeasure {X : ι → Type*} {E : Type*}
     [∀ i, MeasurableSpace (X i)] [∀ i, MeasurableSingletonClass (X i)]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (a b : ∀ i, X i) (p : ι → I) (T : (∀ i, X i) → E) :
-    naturalParameterSpace (Measure.pi fun i ↦ Ber(a i, b i, p i)) T = univ := by
-  refine eq_univ_of_forall fun η ↦ mem_naturalParameterSpace.2 ?_
-  set μ := Measure.pi fun i ↦ Ber(a i, b i, p i)
-  set S : Set (∀ i, X i) := Set.univ.pi fun i ↦ ({a i, b i} : Set (X i))
-  have hSfin : S.Finite := Set.Finite.pi fun i ↦ (Set.finite_singleton (b i)).insert (a i)
-  have hSc : μ Sᶜ = 0 := by
-    have hSm : MeasurableSet S := MeasurableSet.univ_pi fun i ↦
-      (measurableSet_singleton (b i)).insert (a i)
-    have hS1 : μ S = 1 := by
-      rw [Measure.pi_pi]
-      refine Finset.prod_eq_one fun i _ ↦ ?_
-      exact bernoulliMeasure_apply_of_mem_of_mem (p i)
-        ((measurableSet_singleton (b i)).insert (a i)) (Or.inl rfl) (Or.inr rfl)
-    rw [measure_compl hSm (measure_ne_top μ S), measure_univ, hS1, tsub_self]
-  have hOn : IntegrableOn (fun x ↦ exp ⟪η, T x⟫) S μ := by
-    have : Finite S := hSfin.to_subtype
-    have hU : S = ⋃ x : S, ({x.val} : Set (∀ i, X i)) := by
-      ext x
-      simp
-    rw [hU]
-    exact integrableOn_finite_iUnion.2 fun x ↦ integrableOn_singleton
-  rw [← integrableOn_univ]
-  exact hOn.congr_set_ae (ae_eq_univ.2 hSc).symm
+    naturalParameterSpace (Measure.pi fun i ↦ Ber(a i, b i, p i)) T = univ :=
+  eq_univ_of_forall fun _ ↦ mem_naturalParameterSpace.2 (integrable_pi_bernoulliMeasure a b p _)
 
 /-- The log partition function of an i.i.d. Bernoulli sample with canonical statistic the sum
 `x ↦ ∑ i, x i` is `η ↦ Fintype.card ι * log (1 - p + p * exp η)`. -/
@@ -463,14 +455,8 @@ theorem logPartition_pi_bernoulliMeasure_sum (p : I) :
     logPartition (Measure.pi fun _ : ι ↦ Ber((1 : ℝ), 0, p)) (fun x ↦ ∑ i, x i) =
       fun η ↦ (Fintype.card ι : ℝ) * log (1 - p + p * exp η) := by
   funext η
-  rw [logPartition_def]
-  have hexp (x : ι → ℝ) : exp ⟪η, ∑ i, x i⟫ = ∏ i, exp (η * x i) := by
-    rw [Real.inner_apply, Finset.mul_sum, exp_sum]
-  simp_rw [hexp]
-  rw [integral_fintype_prod_eq_pow (fun y : ℝ ↦ exp (η * y)), log_pow]
-  have hmgf : ∫ y : ℝ, exp (η * y) ∂Ber((1 : ℝ), 0, p) = 1 - p + p * exp η := by
-    simpa [mgf] using mgf_id_bernoulliMeasure p η
-  rw [hmgf]
+  simpa only [id_eq, logPartition_bernoulliMeasure] using
+    logPartition_pi_sum (ι := ι) Ber((1 : ℝ), 0, p) id η
 
 /-- Exponential tilting of an i.i.d. Bernoulli sample along the sum statistic tilts each coordinate
 to `Ber((1 : ℝ), 0, q)` where `q = p * exp η / (1 - p + p * exp η)`. -/
@@ -479,15 +465,8 @@ theorem exponentialFamilyMeasure_pi_bernoulliMeasure_sum_of_eq (p : I) (η : ℝ
     exponentialFamilyMeasure (Measure.pi fun _ : ι ↦ Ber((1 : ℝ), 0, p))
         (fun x ↦ ∑ i, x i) η =
       Measure.pi fun _ : ι ↦ Ber((1 : ℝ), 0, q) := by
-  have hsum (x : ι → ℝ) : ⟪η, ∑ i, x i⟫ = ∑ i, ⟪η, x i⟫ := by
-    simp only [Real.inner_apply, Finset.mul_sum]
-  rw [exponentialFamilyMeasure_def]
-  simp_rw [hsum]
-  rw [← Measure.pi_tilted]
-  congr 1
-  funext _
-  exact (exponentialFamilyMeasure_def Ber((1 : ℝ), 0, p) id η).symm.trans
-    (exponentialFamilyMeasure_bernoulliMeasure_of_eq p η hq)
+  simpa only [id_eq, exponentialFamilyMeasure_bernoulliMeasure_of_eq p η hq] using
+    exponentialFamilyMeasure_pi_sum (fun _ : ι ↦ Ber((1 : ℝ), 0, p)) (fun _ ↦ (id : ℝ → ℝ)) η
 
 /-- Exponential tilting of an i.i.d. Bernoulli sample with interior reference probability `p` along
 the sum statistic shifts the coordinate log-odds by `η`. -/
@@ -497,9 +476,8 @@ theorem exponentialFamilyMeasure_pi_bernoulliMeasure_sum {p : I} (hp0 : p ≠ 0)
         (fun x ↦ ∑ i, x i) η =
       Measure.pi fun _ : ι ↦
         Ber((1 : ℝ), 0, unitInterval.sigmoid (η + log ((p : ℝ) / (1 - p)))) := by
-  refine exponentialFamilyMeasure_pi_bernoulliMeasure_sum_of_eq p η ?_
-  rw [← integral_id_bernoulliMeasure, ← exponentialFamilyMeasure_bernoulliMeasure hp0 hp1 η,
-    integral_exponentialFamilyMeasure_bernoulliMeasure]
+  simpa only [id_eq, exponentialFamilyMeasure_bernoulliMeasure hp0 hp1] using
+    exponentialFamilyMeasure_pi_sum (fun _ : ι ↦ Ber((1 : ℝ), 0, p)) (fun _ ↦ (id : ℝ → ℝ)) η
 
 /-- Exponential tilting of a fair i.i.d. Bernoulli sample along the sum statistic gives an i.i.d.
 Bernoulli sample with success probability `unitInterval.sigmoid η`. -/
@@ -509,8 +487,7 @@ theorem exponentialFamilyMeasure_pi_bernoulliMeasure_half_sum (η : ℝ) :
         (fun x ↦ ∑ i, x i) η =
       Measure.pi fun _ : ι ↦ Ber((1 : ℝ), 0, unitInterval.sigmoid η) := by
   rw [exponentialFamilyMeasure_pi_bernoulliMeasure_sum unitInterval.half_ne_zero
-    (ne_of_lt (show (unitInterval.half : I) < 1 from by
-      rw [← Subtype.coe_lt_coe]; norm_num [unitInterval.coe_half])) η]
+    unitInterval.half_ne_one η]
   norm_num [unitInterval.coe_half]
 
 /-- The i.i.d. Bernoulli sample with canonical sum statistic is minimal exactly when the index
@@ -519,64 +496,34 @@ type is nonempty and `p` is neither `0` nor `1`. -/
 theorem isMinimalExponentialFamily_pi_bernoulliMeasure_sum_iff (p : I) :
     IsMinimalExponentialFamily (Measure.pi fun _ : ι ↦ Ber((1 : ℝ), 0, p)) (fun x ↦ ∑ i, x i) ↔
       Nonempty ι ∧ p ≠ 0 ∧ p ≠ 1 := by
-  classical
-  rw [isMinimalExponentialFamily_iff]
-  constructor
-  · intro h
-    refine ⟨?_, ?_, ?_⟩
-    · by_contra hne
-      have : IsEmpty ι := not_nonempty_iff.1 hne
-      exact h 1 one_ne_zero 0 (by simp)
-    · rintro rfl
-      exact h 1 one_ne_zero 0 (by simp [Measure.pi_dirac])
-    · rintro rfl
-      exact h 1 one_ne_zero (Fintype.card ι) (by simp [Measure.pi_dirac])
-  · rintro ⟨⟨i₀⟩, hp0, hp1⟩ u hu c hc
-    have hpos (x : ι → ℝ) (hx : ∀ i, x i = 0 ∨ x i = 1) :
-        (Measure.pi fun _ : ι ↦ Ber((1 : ℝ), 0, p)) {x} ≠ 0 := by
-      rw [Measure.pi_singleton]
-      refine Finset.prod_ne_zero_iff.2 fun i _ ↦ ?_
-      rcases hx i with hi | hi <;> rw [hi]
-      · exact bernoulliMeasure_singleton_right_ne_zero (unitInterval.lt_one_iff_ne_one.2 hp1)
-      · exact bernoulliMeasure_singleton_left_ne_zero (unitInterval.pos_iff_ne_zero.2 hp0)
-    have hev (x : ι → ℝ) (hx : ∀ i, x i = 0 ∨ x i = 1) : ⟪u, ∑ i, x i⟫ = c := by
-      by_contra hne
-      have hsub : ({x} : Set (ι → ℝ)) ⊆ {y | ¬ ⟪u, ∑ i, y i⟫ = c} :=
-        Set.singleton_subset_iff.2 hne
-      exact hpos x hx (measure_mono_null hsub (ae_iff.1 hc))
-    have h0 := hev (fun _ ↦ 0) fun _ ↦ Or.inl rfl
-    have h1 := hev (Pi.single i₀ 1) fun i ↦ by
-      by_cases hi : i = i₀ <;> simp [hi]
-    simp only [Finset.sum_const_zero, Finset.sum_pi_single', Finset.mem_univ, ↓reduceIte,
-      Real.inner_apply, mul_zero, mul_one] at h0 h1
-    exact hu (h1.trans h0.symm)
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp only [not_nonempty_iff.2 hι, false_and, iff_false, isMinimalExponentialFamily_iff]
+    push Not
+    exact ⟨1, one_ne_zero, 0, by simp⟩
+  · simpa only [id_eq, hι, true_and, isMinimalExponentialFamily_bernoulliMeasure_iff] using
+      isMinimalExponentialFamily_pi_sum_iff (ι := ι) Ber((1 : ℝ), 0, p) id
 
 /-- The expected sum of an i.i.d. Bernoulli sample under the exponential-family law at `η`. -/
 theorem integral_sum_exponentialFamilyMeasure_pi_bernoulliMeasure (p : I) (η : ℝ) :
     ∫ x, (∑ i, x i) ∂exponentialFamilyMeasure (Measure.pi fun _ : ι ↦ Ber((1 : ℝ), 0, p))
         (fun x ↦ ∑ i, x i) η =
       Fintype.card ι * ((p : ℝ) * exp η / (1 - p + p * exp η)) := by
-  rcases eq_or_ne p 0 with rfl | hp0
-  · rw [exponentialFamilyMeasure_pi_bernoulliMeasure_sum_of_eq 0 η (q := 0) (by simp)]
-    simp [Measure.pi_dirac]
-  rcases eq_or_ne p 1 with rfl | hp1
-  · rw [exponentialFamilyMeasure_pi_bernoulliMeasure_sum_of_eq 1 η (q := 1) (by simp)]
-    simp [Measure.pi_dirac]
-  rw [exponentialFamilyMeasure_pi_bernoulliMeasure_sum hp0 hp1 η]
-  set q := unitInterval.sigmoid (η + log ((p : ℝ) / (1 - p)))
-  rw [integral_finsetSum Finset.univ fun i _ ↦
-    integrable_comp_eval (i := i) (integrable_bernoulliMeasure (1 : ℝ) 0 q fun y ↦ y)]
-  have hcoord (i : ι) :
-      ∫ x : ι → ℝ, x i ∂(Measure.pi fun _ : ι ↦ Ber((1 : ℝ), 0, q)) = (q : ℝ) := by
-    have hmap :=
-      (integral_map (μ := Measure.pi fun _ : ι ↦ Ber((1 : ℝ), 0, q)) (φ := fun x : ι → ℝ ↦ x i)
-        (measurable_pi_apply i).aemeasurable aestronglyMeasurable_id).symm.trans
-        (congrArg (∫ y, y ∂·)
-          (measurePreserving_eval (fun _ : ι ↦ Ber((1 : ℝ), 0, q)) i).map_eq)
-    simpa only [id_eq, integral_id_bernoulliMeasure] using hmap
-  simp only [hcoord, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, q]
-  rw [← integral_id_bernoulliMeasure, ← exponentialFamilyMeasure_bernoulliMeasure hp0 hp1 η,
-    integral_exponentialFamilyMeasure_bernoulliMeasure]
+  have hT : Integrable (id : ℝ → ℝ) (exponentialFamilyMeasure Ber((1 : ℝ), 0, p) id η) :=
+    (integrable_exponentialFamilyMeasure_iff (by simp)).2 (integrable_bernoulliMeasure _ _ _ _)
+  simpa only [id_eq, integral_exponentialFamilyMeasure_bernoulliMeasure, nsmul_eq_mul] using
+    integral_sum_exponentialFamilyMeasure_pi (ι := ι) hT
+
+/-- For an interior reference probability `p`, the expected sum of an i.i.d. Bernoulli sample under
+the exponential-family law at `η` is `Fintype.card ι * Real.sigmoid (η + log (p / (1 - p)))`. -/
+theorem integral_sum_exponentialFamilyMeasure_pi_bernoulliMeasure_eq_mul_sigmoid {p : I}
+    (hp0 : p ≠ 0) (hp1 : p ≠ 1) (η : ℝ) :
+    ∫ x, (∑ i, x i) ∂exponentialFamilyMeasure (Measure.pi fun _ : ι ↦ Ber((1 : ℝ), 0, p))
+        (fun x ↦ ∑ i, x i) η =
+      Fintype.card ι * Real.sigmoid (η + log ((p : ℝ) / (1 - p))) := by
+  have hT : Integrable (id : ℝ → ℝ) (exponentialFamilyMeasure Ber((1 : ℝ), 0, p) id η) :=
+    (integrable_exponentialFamilyMeasure_iff (by simp)).2 (integrable_bernoulliMeasure _ _ _ _)
+  simpa only [id_eq, integral_exponentialFamilyMeasure_bernoulliMeasure_eq_sigmoid hp0 hp1,
+    nsmul_eq_mul] using integral_sum_exponentialFamilyMeasure_pi (ι := ι) hT
 
 /-- For a nonempty finite sample of i.i.d. Bernoulli trials with interior reference probability `p`,
 the log likelihood of a total success count `t` attains its maximum on `ℝ` if and only if
