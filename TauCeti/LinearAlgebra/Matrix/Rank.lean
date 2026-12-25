@@ -14,6 +14,7 @@ import Mathlib.Algebra.Module.Projective
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
+import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
@@ -59,6 +60,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   to the independent rows of a matrix `A`, with complementary sizes, the kernel of `A` is the span
   of `x`.
 * `Matrix.rank_map`: the rank is unchanged by a homomorphism of fields applied to the entries.
+* `Matrix.rank_eq_card_iff_det_ne_zero`: over an integral domain, a square matrix has full rank
+  exactly when its determinant is nonzero.
 * `Matrix.rank_mul_eq_left_of_mul_mul_eq_self`: for an inner inverse `D` of `A` (`A D A = A`),
   the product `A D` has the rank of `A`.
 * `Matrix.le_rank_map_intCast_of_isUnit_submatrix`: an integer matrix with a square submatrix of
@@ -580,6 +583,14 @@ theorem rank_eq_card_iff_mulVec_injective (B : Matrix m n R) :
     linearIndependent_iff_card_eq_finrank_span, Set.finrank, eq_comm]
 
 end FullColumnRank
+
+/-- Over an integral domain, a square matrix has full rank exactly when its determinant is
+nonzero. -/
+theorem rank_eq_card_iff_det_ne_zero {R n : Type*} [CommRing R] [IsDomain R] [Fintype n]
+    [DecidableEq n] (A : Matrix n n R) : A.rank = Fintype.card n ↔ A.det ≠ 0 := by
+  refine ⟨fun h hdet ↦ ?_, rank_of_det_ne_zero⟩
+  obtain ⟨v, hv, hAv⟩ := exists_mulVec_eq_zero_iff.2 hdet
+  exact hv ((rank_eq_card_iff_mulVec_injective A).1 h (hAv.trans (mulVec_zero A).symm))
 
 section LeftInverse
 
