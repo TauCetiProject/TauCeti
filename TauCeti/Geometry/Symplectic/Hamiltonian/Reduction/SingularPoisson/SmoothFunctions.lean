@@ -39,7 +39,8 @@ whose pullback to `μ⁻¹(O)` is the restriction of a smooth `G`-invariant func
   `reducedPoissonBracket_mul_right`), and satisfies the Jacobi identity
   (`reducedPoissonBracket_jacobi`). Thanks to the value `0` off `C^∞(X)`, each law
   assumes only the smoothness it needs; the alternating law, antisymmetry, homogeneity and the
-  Jacobi identity assume none.
+  Jacobi identity assume none. The alternating law and antisymmetry assume nothing on `σ` or `M`
+  either, since both sides use the same chosen lifts.
 * **The quotient description.** Passing to reduced functions identifies `C^∞(X)` with the quotient
   `C^∞(M)^G / I_Z` of the invariant Poisson Lie subalgebra by the vanishing ideal of
   `Z = μ⁻¹(O)` (`TauCeti.SmoothTwoForm.IsMomentMap.levelVanishingLieIdeal`), and the reduced bracket
@@ -192,6 +193,19 @@ theorem reducedPoissonBracket_self (F : orbitRel.Quotient G (h.orbitPreimageSubM
     exact poissonBracket_self σ _ (q.out : M)
   · exact h.reducedPoissonBracket_of_notMem_left hF
 
+/-- **The reduced bracket is antisymmetric**, `-{F₂, F₁} = {F₁, F₂}`. Both brackets use the same
+chosen lifts, so this holds for every two-form `σ`. -/
+theorem neg_reducedPoissonBracket
+    {F₁ F₂ : orbitRel.Quotient G (h.orbitPreimageSubMulAction c) → ℝ} :
+    -h.reducedPoissonBracket c F₂ F₁ = h.reducedPoissonBracket c F₁ F₂ := by
+  by_cases hF : F₁ ∈ h.reducedSmoothFunctions c ∧ F₂ ∈ h.reducedSmoothFunctions c
+  · ext q
+    rw [Pi.neg_apply, reducedPoissonBracket, reducedPoissonBracket, dite_eq_left hF,
+      dite_eq_left hF.symm]
+    exact neg_poissonBracket σ _ _ (q.out : M)
+  · rw [h.reducedPoissonBracket_of_notMem hF, h.reducedPoissonBracket_of_notMem (hF ∘ And.symm),
+      neg_zero]
+
 variable [BoundarylessManifold I' M]
 
 /-- Two smooth functions agreeing on `μ⁻¹(O)` have the same Poisson bracket there with a smooth
@@ -288,18 +302,6 @@ section PoissonAlgebra
 
 variable {F F₁ F₂ F₃ : orbitRel.Quotient G (h.orbitPreimageSubMulAction c) → ℝ}
 
-/-- **The reduced bracket is antisymmetric**, `-{F₂, F₁} = {F₁, F₂}`. -/
-theorem neg_reducedPoissonBracket (hσ : σ.IsNondegenerate) :
-    -h.reducedPoissonBracket c F₂ F₁ = h.reducedPoissonBracket c F₁ F₂ := by
-  by_cases hF : F₁ ∈ h.reducedSmoothFunctions c ∧ F₂ ∈ h.reducedSmoothFunctions c
-  · obtain ⟨⟨f₁, hf₁, hf₁G, hF₁⟩, ⟨f₂, hf₂, hf₂G, hF₂⟩⟩ := hF
-    ext q
-    rw [Pi.neg_apply, h.reducedPoissonBracket_eq_poissonBracket_out hσ hf₂ hf₂G hF₂ hf₁ hf₁G hF₁,
-      h.reducedPoissonBracket_eq_poissonBracket_out hσ hf₁ hf₁G hF₁ hf₂ hf₂G hF₂]
-    exact neg_poissonBracket σ f₁ f₂ (q.out : M)
-  · rw [h.reducedPoissonBracket_of_notMem hF, h.reducedPoissonBracket_of_notMem (hF ∘ And.symm),
-      neg_zero]
-
 /-- **Constants are central for the reduced bracket**: the bracket with a constant function on the
 right is `0`. -/
 @[simp]
@@ -318,7 +320,7 @@ left is `0`. -/
 @[simp]
 theorem reducedPoissonBracket_const_left (hσ : σ.IsNondegenerate) (r : ℝ) :
     h.reducedPoissonBracket c (fun _ ↦ r) F = 0 := by
-  rw [← h.neg_reducedPoissonBracket hσ, h.reducedPoissonBracket_const_right hσ, neg_zero]
+  rw [← h.neg_reducedPoissonBracket, h.reducedPoissonBracket_const_right hσ, neg_zero]
 
 /-- The reduced bracket with `0` on the right is `0`. -/
 @[simp]
@@ -355,10 +357,10 @@ theorem reducedPoissonBracket_add_right (hσ : σ.IsNondegenerate)
     (hF₂ : F₂ ∈ h.reducedSmoothFunctions c) (hF₃ : F₃ ∈ h.reducedSmoothFunctions c) :
     h.reducedPoissonBracket c F₁ (F₂ + F₃) =
       h.reducedPoissonBracket c F₁ F₂ + h.reducedPoissonBracket c F₁ F₃ := by
-  rw [← h.neg_reducedPoissonBracket hσ (F₁ := F₁) (F₂ := F₂ + F₃),
+  rw [← h.neg_reducedPoissonBracket (F₁ := F₁) (F₂ := F₂ + F₃),
     h.reducedPoissonBracket_add_left hσ hF₂ hF₃, neg_add,
-    h.neg_reducedPoissonBracket hσ (F₁ := F₁) (F₂ := F₂),
-    h.neg_reducedPoissonBracket hσ (F₁ := F₁) (F₂ := F₃)]
+    h.neg_reducedPoissonBracket (F₁ := F₁) (F₂ := F₂),
+    h.neg_reducedPoissonBracket (F₁ := F₁) (F₂ := F₃)]
 
 /-- The reduced bracket is homogeneous in its first argument. -/
 theorem reducedPoissonBracket_smul_left (hσ : σ.IsNondegenerate) (r : ℝ) :
@@ -385,9 +387,9 @@ theorem reducedPoissonBracket_smul_left (hσ : σ.IsNondegenerate) (r : ℝ) :
 /-- The reduced bracket is homogeneous in its second argument. -/
 theorem reducedPoissonBracket_smul_right (hσ : σ.IsNondegenerate) (r : ℝ) :
     h.reducedPoissonBracket c F₁ (r • F₂) = r • h.reducedPoissonBracket c F₁ F₂ := by
-  rw [← h.neg_reducedPoissonBracket hσ (F₁ := F₁) (F₂ := r • F₂),
+  rw [← h.neg_reducedPoissonBracket (F₁ := F₁) (F₂ := r • F₂),
     h.reducedPoissonBracket_smul_left hσ, ← smul_neg,
-    h.neg_reducedPoissonBracket hσ (F₁ := F₁) (F₂ := F₂)]
+    h.neg_reducedPoissonBracket (F₁ := F₁) (F₂ := F₂)]
 
 /-- **The Leibniz rule** for the reduced bracket in its second argument:
 `{F₁, F₂ F₃} = F₂ {F₁, F₃} + F₃ {F₁, F₂}`. -/
@@ -418,10 +420,10 @@ theorem reducedPoissonBracket_mul_left (hσ : σ.IsNondegenerate)
     (hF₁ : F₁ ∈ h.reducedSmoothFunctions c) (hF₂ : F₂ ∈ h.reducedSmoothFunctions c) :
     h.reducedPoissonBracket c (F₁ * F₂) F₃ =
       F₁ * h.reducedPoissonBracket c F₂ F₃ + F₂ * h.reducedPoissonBracket c F₁ F₃ := by
-  rw [← h.neg_reducedPoissonBracket hσ (F₁ := F₁ * F₂) (F₂ := F₃),
+  rw [← h.neg_reducedPoissonBracket (F₁ := F₁ * F₂) (F₂ := F₃),
     h.reducedPoissonBracket_mul_right hσ hF₁ hF₂, neg_add, ← mul_neg, ← mul_neg,
-    h.neg_reducedPoissonBracket hσ (F₁ := F₂) (F₂ := F₃),
-    h.neg_reducedPoissonBracket hσ (F₁ := F₁) (F₂ := F₃)]
+    h.neg_reducedPoissonBracket (F₁ := F₂) (F₂ := F₃),
+    h.neg_reducedPoissonBracket (F₁ := F₁) (F₂ := F₃)]
 
 /-- **The Jacobi identity** for the reduced bracket,
 `{F₁, {F₂, F₃}} + {F₂, {F₃, F₁}} + {F₃, {F₁, F₂}} = 0`. -/
