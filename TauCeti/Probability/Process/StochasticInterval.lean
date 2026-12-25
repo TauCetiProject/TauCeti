@@ -207,6 +207,23 @@ theorem stochGraph_piecewise_top (τ : Ω → WithTop ι) (A : Set Ω) [Decidabl
   ext p
   by_cases hp : p.2 ∈ A <;> simp [hp]
 
+/-- The graph of the infinite random time is empty. -/
+@[simp]
+theorem stochGraph_top : stochGraph (fun _ : Ω ↦ (⊤ : WithTop ι)) = ∅ := by
+  ext p
+  simp
+
+/-- Restricting each time of a sequence to the event where it differs from all the previous ones
+makes the graphs disjoint: the graph of the `n`-th restricted time is the `n`-th disjointed
+graph. -/
+theorem stochGraph_piecewise_ne_top_eq_disjointed (σ : ℕ → Ω → WithTop ι) (n : ℕ)
+    [DecidablePred (· ∈ {ω | ∀ m < n, σ m ω ≠ σ n ω})] :
+    stochGraph ({ω | ∀ m < n, σ m ω ≠ σ n ω}.piecewise (σ n) fun _ ↦ ⊤) =
+      disjointed (fun n ↦ stochGraph (σ n)) n := by
+  rw [stochGraph_piecewise_top, disjointed_eq_inter_compl]
+  ext p
+  simp +contextual [eq_comm]
+
 end Graph
 
 section LinearOrder
