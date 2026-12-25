@@ -11,8 +11,8 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Mul
 # Multiplicativity of the exterior-power sheafification map
 
 The comparison from sectionwise exterior powers to their associated sheaves preserves wedge
-products, by monoidality of the sheafification unit. The construction follows the symmetric
-power comparison in `TauCeti.Algebra.Category.ModuleCat.Sheaf.SymmetricPower.Sections`.
+products, by the monoidality of the sheafification unit shared with the symmetric power
+comparison in `TauCeti.Algebra.Category.ModuleCat.Sheaf.SymmetricPower.Sections`.
 -/
 
 public section
@@ -67,6 +67,8 @@ theorem exteriorPowerUnit_naturality (n : ℕ) {M N : SheafOfModules.{u} (ringCa
   let G := SheafOfModules.forget (ringCatSheaf R)
   let η := (TauCeti.SheafOfModules.sheafificationForgetAdjunction R).unit
   let f := (PresheafOfModulesOfCommRing.exteriorPower n).map φ.val
+  rw [exteriorPowerUnit_def, exteriorPowerUnit_def]
+  -- The underlying presheaf morphism is the image under the forgetful functor.
   change f ≫ (η.app _ ≫ G.map (exteriorPowerIso n N).inv) =
     (η.app _ ≫ G.map (exteriorPowerIso n M).inv) ≫ G.map ((exteriorPower R n).map φ)
   rw [exteriorPower_map, G.map_comp, G.map_comp]
@@ -82,26 +84,9 @@ theorem exteriorPowerUnit_mul (M : SheafOfModules.{u} (ringCatSheaf R)) (i j : �
         Functor.LaxMonoidal.μ (SheafOfModules.forget (ringCatSheaf R)) _ _ ≫
           (exteriorPowerMul M i j).val =
       PresheafOfModulesOfCommRing.exteriorPowerMul M.val i j ≫ exteriorPowerUnit (i + j) M := by
-  let G := SheafOfModules.forget (ringCatSheaf R)
-  let S := PresheafOfModules.sheafification (𝟙 (ringCatSheaf R).obj)
-  let P := fun n ↦ (PresheafOfModulesOfCommRing.exteriorPower n).obj M.val
-  let η := (TauCeti.SheafOfModules.sheafificationForgetAdjunction R).unit
-  -- Expose the unit of sheafification and express underlying morphisms through the forgetful
-  -- functor so the monoidal naturality laws apply.
-  change ((η.app (P i) ≫ G.map (exteriorPowerIso i M).inv) ⊗ₘ
-      (η.app (P j) ≫ G.map (exteriorPowerIso j M).inv)) ≫
-      Functor.LaxMonoidal.μ G _ _ ≫ G.map (exteriorPowerMul M i j) = _
-  rw [exteriorPowerMul_def, G.map_comp, G.map_comp, G.map_comp,
-    ← Functor.LaxMonoidal.μ_natural_assoc, tensorHom_comp_tensorHom_assoc]
-  simp only [Category.assoc, ← G.map_comp, Iso.inv_hom_id]
-  have h : η.app (P i ⊗ P j) = (η.app (P i) ⊗ₘ η.app (P j)) ≫
-      Functor.LaxMonoidal.μ G _ _ ≫ G.map (Functor.LaxMonoidal.μ S (P i) (P j)) :=
-    (Category.id_comp _).symm.trans (NatTrans.IsMonoidal.tensor (τ := η) (P i) (P j))
-  -- The commutative-ring and ring presentations coincide after unfolding the ring sheaf.
-  erw [CategoryTheory.Functor.map_id, Category.comp_id,
-    CategoryTheory.Functor.map_id, Category.comp_id]
-  simp only [CategoryTheory.Functor.map_comp]
-  erw [← reassoc_of% h]
-  exact (η.naturality_assoc (PresheafOfModulesOfCommRing.exteriorPowerMul M.val i j) _).symm
+  rw [exteriorPowerUnit_def, exteriorPowerUnit_def, exteriorPowerMul_def, exteriorPowerUnit_def]
+  exact TauCeti.SheafOfModules.sheafificationUnit_tensor_comp (R := R)
+    (exteriorPowerIso i M) (exteriorPowerIso j M) (exteriorPowerIso (i + j) M)
+    (PresheafOfModulesOfCommRing.exteriorPowerMul M.val i j)
 
 end SheafOfModules

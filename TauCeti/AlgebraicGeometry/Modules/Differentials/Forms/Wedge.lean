@@ -119,26 +119,16 @@ theorem differentialFormsWedgeApp_comm {i j : ℕ} (U : X.Opens)
       (-1 : ℤ) ^ (i * j) •
         (eqToHom (congrArg (fun n ↦ Ωᶠ n) (Nat.add_comm i j))).app U
           (differentialFormsWedgeApp R X U a b) := by
-  have hswap : (β_ (Ωᶠ i) (Ωᶠ j)).hom.app U (Scheme.Modules.tmulRight (Ωᶠ i) b a) =
-      Scheme.Modules.tmulRight (Ωᶠ j) a b := by
-    open Scheme.Modules TensorProduct in
-    rw [tmulRight_apply, tmulRight_apply]
-    let S := Scheme.Modules.sectionsFunctor U
-    have h := congrArg (fun f : S.obj (Ωᶠ i) ⊗ S.obj (Ωᶠ j) ⟶ S.obj (Ωᶠ j ⊗ Ωᶠ i) ↦
-      f (TensorProduct.tmul _ a b)) (Functor.LaxBraided.braided (F := S) (Ωᶠ i) (Ωᶠ j))
-    have ht := ModuleCat.MonoidalCategory.braiding_hom_apply
-      (M := S.obj (Ωᶠ i)) (N := S.obj (Ωᶠ j)) a b
-    simp only [ConcreteCategory.comp_apply, ht] at h
-    exact h
   open Scheme.Modules in
   have hz (r : ℤ) (f : Ωᶠ i ⊗ Ωᶠ j ⟶ Ωᶠ (j + i)) :
       (r • f).app U (tmulRight (Ωᶠ i) b a) = r • f.app U (tmulRight (Ωᶠ i) b a) := by
-    let S := Scheme.Modules.sectionsFunctor U
-    change (S.map (r • f)).hom _ = r • (S.map f).hom _
-    rw [Functor.map_zsmul, ModuleCat.hom_zsmul]
+    rw [← sectionsFunctor_map_hom_apply, ← sectionsFunctor_map_hom_apply,
+      Functor.map_zsmul, ModuleCat.hom_zsmul]
+    -- Integer scalar multiplication of the underlying linear map is pointwise.
     rfl
   open Scheme.Modules in
-  simpa only [Hom.comp_app, ConcreteCategory.comp_apply, hswap, hz, differentialFormsWedgeApp_apply]
+  simpa only [Hom.comp_app, ConcreteCategory.comp_apply, braiding_hom_app_tmulRight,
+    hz, differentialFormsWedgeApp_apply]
     using congrArg (fun f ↦ Hom.app f U (tmulRight (Ωᶠ i) b a))
       (differentialFormsWedge_comm R X i j)
 
@@ -223,26 +213,6 @@ theorem differentialFormsWedgeApp_self_eq_zero_of_odd {i : ℕ} (hi : Odd i)
   rw [differentialFormsWedgeApp_apply]
   exact (X.relativeDifferentials R).exteriorPowerMul_app_self_eq_zero_of_odd U hi α
 
-private theorem coe_forms_cast {B : Type u} [CommRing B] [Algebra R B]
-    {m n : ℕ} (h : m = n) (ω : DeRham.Forms R B m) :
-    ((cast (congrArg (DeRham.Forms R B) h) ω : DeRham.Forms R B n) :
-      ExteriorAlgebra B (KaehlerDifferential R B)) = ω := by
-  subst n
-  rfl
-
-private theorem deRham_d_wedge (B : Type u) [CommRing B] [Algebra R B] {i j : ℕ}
-    (a : DeRham.Forms R B i) (b : DeRham.Forms R B j) :
-    DeRham.d R B (i + j) (exteriorPower.wedge B (KaehlerDifferential R B) i j a b) =
-      cast (congrArg (DeRham.Forms R B) (Nat.succ_add i j))
-        (exteriorPower.wedge B (KaehlerDifferential R B) (i + 1) j (DeRham.d R B i a) b) +
-      (-1 : ℤ) ^ i •
-        exteriorPower.wedge B (KaehlerDifferential R B) i (j + 1) a (DeRham.d R B j b) := by
-  apply Subtype.ext
-  -- The rightmost wedge has degree `i + (j + 1)`, definitionally `(i + j) + 1`.
-  erw [AddMemClass.coe_add, coe_forms_cast R (Nat.succ_add i j),
-    Submodule.coe_smul_of_tower, exteriorPower.coe_wedge, exteriorPower.coe_wedge]
-  exact DeRham.d_leibniz a b
-
 /-- The relative de Rham differential satisfies the graded Leibniz rule on any open. The
 first term is transported from degree `(i + 1) + j` to degree `(i + j) + 1`. -/
 theorem differentialFormsDApp_wedge {i j : ℕ} (U : X.Opens)
@@ -271,7 +241,7 @@ theorem differentialFormsDApp_wedge {i j : ℕ} (U : X.Opens)
     differentialFormsDApp_differentialFormsSectionsEquiv R X W,
     differentialFormsWedgeApp_differentialFormsSectionsEquiv R X W,
     differentialFormsWedgeApp_differentialFormsSectionsEquiv R X W]
-  rw [deRham_d_wedge R, map_add, map_zsmul,
+  rw [DeRham.d_wedge, map_add, map_zsmul,
     differentialFormsSectionsEquiv_cast R X W (Nat.succ_add i j)]
   -- `i + (j + 1)` and `(i + j) + 1` give the same degree by the definition of addition.
   rfl

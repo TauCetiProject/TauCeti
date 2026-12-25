@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
+import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
@@ -30,12 +31,9 @@ theorem wedge_self_eq_zero_of_odd (hn : Odd n) (x : ⋀[R]^n M) : wedge R M n n 
     obtain ⟨v, rfl⟩ := hy
     rw [wedge_ιMulti]
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by have := hn.pos; omega⟩
-    exact (ιMulti R ((k + 1) + (k + 1))).map_eq_zero_of_not_injective _ (fun h ↦ by
-      have he := h (show Fin.append v v (Fin.castAdd (k + 1) 0) =
-          Fin.append v v (Fin.natAdd (k + 1) 0) by rw [Fin.append_left, Fin.append_right])
-      have hval := congrArg Fin.val he
-      simp only [Fin.val_castAdd, Fin.val_zero, Fin.val_natAdd, add_zero] at hval
-      omega)
+    exact (ιMulti R ((k + 1) + (k + 1))).map_eq_zero_of_eq _
+      (i := Fin.castAdd (k + 1) 0) (j := Fin.natAdd (k + 1) 0)
+      (by rw [Fin.append_left, Fin.append_right]) (Fin.castAdd_ne_natAdd _ _)
   | zero => simp
   | add y z _ _ hy hz =>
     simp only [map_add, LinearMap.add_apply, hy, hz, zero_add, add_zero]

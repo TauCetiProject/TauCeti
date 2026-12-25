@@ -117,11 +117,7 @@ lemma differentialFormsSectionsEquiv_ιMulti (X : Scheme.{u}) [X.Over (Spec (.of
           (ModuleCat.exteriorPower.mk (fun k ↦
             relativeDifferentialsSectionsEquiv R X U (ω k)))) := by
   let : Algebra R Γ(X, U) := X.algebraOfOver R U.val
-  simp only [differentialFormsSectionsEquiv, LinearEquiv.trans_apply,
-    LinearEquiv.exteriorPower_apply_ιMulti]
-  -- The second composite uses the module of sections on the underlying open.
-  erw [LinearEquiv.trans_apply, Scheme.Modules.sectionsLinearEquiv_apply,
-    Scheme.Modules.exteriorPowerSectionsEquiv_apply, eqToIso.hom]
+  rw [differentialFormsSectionsEquiv_apply, LinearEquiv.exteriorPower_apply_ιMulti]
   -- ModuleCat.exteriorPower.mk is ιMulti applied to the coordinatewise composite.
   rfl
 

@@ -377,6 +377,38 @@ lemma forget_μ_comp_map {M N P : _root_.SheafOfModules.{u} (ringCatSheaf R)} (p
   -- as the tensor product of the images of `M` and `N` under `forget`.
   rfl
 
+/-- The sheafification unit transports a binary presheaf operation to its sheafification,
+expressed on sheaves identified with the sheafified source and target presheaves. -/
+theorem sheafificationUnit_tensor_comp {P Q T : PresheafOfModules.{u} (ringCatSheaf R).obj}
+    {M N L : _root_.SheafOfModules.{u} (ringCatSheaf R)}
+    (eM : M ≅ (PresheafOfModules.sheafification (𝟙 (ringCatSheaf R).obj)).obj P)
+    (eN : N ≅ (PresheafOfModules.sheafification (𝟙 (ringCatSheaf R).obj)).obj Q)
+    (eL : L ≅ (PresheafOfModules.sheafification (𝟙 (ringCatSheaf R).obj)).obj T)
+    (m : P ⊗ Q ⟶ T) :
+    let S := PresheafOfModules.sheafification (𝟙 (ringCatSheaf R).obj)
+    let G := _root_.SheafOfModules.forget (ringCatSheaf R)
+    let η := (sheafificationForgetAdjunction R).unit
+    ((η.app P ≫ G.map eM.inv) ⊗ₘ (η.app Q ≫ G.map eN.inv)) ≫
+        Functor.LaxMonoidal.μ G M N ≫
+        G.map ((eM.hom ⊗ₘ eN.hom) ≫ Functor.LaxMonoidal.μ S P Q ≫ S.map m ≫ eL.inv) =
+      m ≫ η.app T ≫ G.map eL.inv := by
+  dsimp only
+  let G := _root_.SheafOfModules.forget (ringCatSheaf R)
+  let S := PresheafOfModules.sheafification (𝟙 (ringCatSheaf R).obj)
+  let η := (sheafificationForgetAdjunction R).unit
+  rw [G.map_comp, G.map_comp, G.map_comp, ← Functor.LaxMonoidal.μ_natural_assoc,
+    tensorHom_comp_tensorHom_assoc]
+  simp only [Category.assoc, ← Functor.map_comp, Iso.inv_hom_id]
+  -- The ring and commutative-ring presentations of the identity agree after reduction.
+  erw [CategoryTheory.Functor.map_id, Category.comp_id,
+    CategoryTheory.Functor.map_id, Category.comp_id]
+  have h : η.app (P ⊗ Q) = (η.app P ⊗ₘ η.app Q) ≫
+      Functor.LaxMonoidal.μ G _ _ ≫ G.map (Functor.LaxMonoidal.μ S P Q) :=
+    (Category.id_comp _).symm.trans (NatTrans.IsMonoidal.tensor (τ := η) P Q)
+  simp only [Functor.map_comp]
+  erw [← reassoc_of% h]
+  exact (η.naturality_assoc m _).symm
+
 /-- Under `tensorUnderlyingIso`, the tensor map of the forgetful functor is the
 sheafification unit on the sectionwise tensor product. -/
 lemma forget_μ_comp_tensorUnderlyingIso_hom (R : Sheaf J CommRingCat.{u})

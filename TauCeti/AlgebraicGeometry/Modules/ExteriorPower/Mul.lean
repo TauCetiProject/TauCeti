@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Sections
+import TauCeti.AlgebraicGeometry.Modules.LocallyBijective
 import TauCeti.LinearAlgebra.ExteriorPower.OddSquare
 import all TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Sections
 
@@ -21,7 +22,7 @@ multiplicative comparison isomorphism for quasi-coherent modules.
 
 public section
 
-open CategoryTheory MonoidalCategory Opposite TensorProduct
+open CategoryTheory MonoidalCategory Opposite TensorProduct TopologicalSpace
 
 universe u
 
@@ -71,17 +72,38 @@ theorem exteriorPowerMul_app_tmulRight (U : X.Opens) (i j : ℕ)
     (PresheafOfModulesOfCommRing.obj (R := X.presheaf) M.val (op U)) x y).trans
       (exteriorPower.coe_wedge x y).symm
 
-/-- Over any open, an odd-degree exterior section of a quasi-coherent module has square zero. -/
-theorem exteriorPowerMul_app_self_eq_zero_of_odd [M.IsQuasicoherent] (U : X.Opens)
+/-- Over any open, an odd-degree exterior section has square zero. -/
+theorem exteriorPowerMul_app_self_eq_zero_of_odd (U : X.Opens)
     {i : ℕ} (hi : Odd i) (s : Γ((SheafOfModules.exteriorPower X.sheaf i).obj M, U)) :
     Hom.app (SheafOfModules.exteriorPowerMul (R := X.sheaf) M i i) U (tmulRight _ s s) = 0 := by
-  refine sections_ext_of_isAffineOpen fun V hV hVU ↦ ?_
-  -- The exterior powers use the ring sheaf obtained from `X.sheaf`, namely `X.ringCatSheaf`.
-  erw [← Hom.naturality_apply, map_tmulRight, map_zero]
-  let E : X.Modules := (SheafOfModules.exteriorPower X.sheaf i).obj M
-  obtain ⟨a, ha⟩ := (M.bijective_exteriorPowerSections hV i).surjective
-    (E.presheaf.map (homOfLE hVU).op s)
-  erw [← ha, exteriorPowerMul_app_tmulRight, exteriorPower.wedge_self_eq_zero_of_odd hi, map_zero]
-  rfl
+  let P := (PresheafOfModulesOfCommRing.exteriorPower (R := X.presheaf) i).obj M.val
+  let F := PresheafOfModules.toPresheaf X.ringCatSheaf.obj
+  let G := SheafOfModules.forget X.ringCatSheaf
+  let η := (PresheafOfModules.sheafificationAdjunction (𝟙 X.ringCatSheaf.obj)).unit.app P
+  let e := (G ⋙ F).mapIso (SheafOfModules.exteriorPowerIso (R := X.sheaf) i M)
+  let φ := F.map (SheafOfModules.exteriorPowerUnit (R := X.sheaf) i M)
+  have hη : Presheaf.IsLocallySurjective (Opens.grothendieckTopology X) (F.map η) :=
+    P.isLocallySurjective_sheafification_unit
+  have hφ : Presheaf.IsLocallySurjective (Opens.grothendieckTopology X) φ := by
+    -- The ring sheaf underlying `X.sheaf` is `X.ringCatSheaf`.
+    change Presheaf.IsLocallySurjective _
+      (F.map (SheafOfModules.exteriorPowerUnit (R := X.sheaf) i M))
+    erw [SheafOfModules.exteriorPowerUnit_def (R := X.sheaf),
+      TauCeti.SheafOfModules.sheafificationForgetAdjunction_unit_app (R := X.sheaf), F.map_comp]
+    have he : Presheaf.IsLocallySurjective (Opens.grothendieckTopology X) e.inv :=
+      Presheaf.isLocallySurjective_of_iso _ e.inv
+    exact @Presheaf.isLocallySurjective_comp _ _ (Opens.grothendieckTopology X)
+      _ _ _ _ _ _ _ _ _ (F.map η) e.inv hη he
+  -- The image sieve covers `U` because `φ` is the sheafification unit followed by an isomorphism.
+  let D : X.Modules := (SheafOfModules.exteriorPower X.sheaf i).obj M
+  let E : X.Modules := (SheafOfModules.exteriorPower X.sheaf (i + i)).obj M
+  refine E.isSheaf.isSeparated _ _ (hφ.imageSieve_mem s) _ _ fun V f ⟨a, ha⟩ ↦ ?_
+  have hLift : M.exteriorPowerSections V i a = D.presheaf.map f.op s :=
+    (ConcreteCategory.congr_hom (M.exteriorPowerUnit_app_eq_exteriorPowerSections V i) a).symm.trans
+      ha
+  -- Naturality identifies restriction in the ring-valued presentation of the sheaves.
+  erw [← Hom.naturality_apply, map_tmulRight, map_zero, ← hLift,
+    exteriorPowerMul_app_tmulRight, exteriorPower.wedge_self_eq_zero_of_odd hi]
+  exact (M.exteriorPowerSections V (i + i)).hom.map_zero
 
 end AlgebraicGeometry.Scheme.Modules
