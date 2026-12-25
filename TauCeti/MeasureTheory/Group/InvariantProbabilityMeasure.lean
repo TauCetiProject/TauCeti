@@ -110,8 +110,9 @@ theorem mconv_eq_right_of_isMulLeftInvariant (ν μ : Measure M) [IsProbabilityM
 
 /-- A left-invariant probability measure is idempotent under convolution: each of its convolution
 powers of positive order is the measure itself. -/
-@[to_additive /-- A left-invariant probability measure is idempotent under convolution: each of
-its convolution powers of positive order is the measure itself. -/]
+@[to_additive convolutionPower_eq_self_of_isAddLeftInvariant
+  /-- A left-invariant probability measure is idempotent under convolution: each of its convolution
+  powers of positive order is the measure itself. -/]
 theorem mconvolutionPower_eq_self_of_isMulLeftInvariant (μ : Measure M) [IsProbabilityMeasure μ]
     [μ.IsMulLeftInvariant] {n : ℕ} (hn : n ≠ 0) : μ.mconvolutionPower n = μ := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn

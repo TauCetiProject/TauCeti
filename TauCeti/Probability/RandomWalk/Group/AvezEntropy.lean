@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.PartitionEntropy.Convolution
-public import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
+public import TauCeti.MeasureTheory.Group.Convolution.Countable
 import TauCeti.Analysis.Subadditive
 import TauCeti.InformationTheory.PartitionEntropy.Finite
-import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Topology.Instances.ENNReal
 
 /-!
@@ -30,9 +29,9 @@ Fekete's lemma turns subadditivity into the convergence of `H(μ^{*n}) / n` to `
 `H(μ) = ∞`, monotonicity makes every `H(μ^{*n})` with `n ≥ 1` infinite, and `h(μ) = ∞`.
 
 On a finite monoid every `H(μ^{*n})` is at most `log |M|`, so `h(μ) = 0`. On a finite group the
-uniform law `uniformOn univ` is its own convolution power at every positive time, so its walk has
-entropy `log |G|` at every positive time and the pathwise entropy `-(1/n) log pₙ(xₙ)` equals
-`log |G| / n` along every path `(xₙ)`.
+uniform law `uniformOn univ` is its own convolution power at every positive time
+(`MeasureTheory.Measure.measureReal_mconvolutionPower_uniformOn_univ_singleton`), so the pathwise
+entropy `-(1/n) log pₙ(xₙ)` of its walk equals `log |G| / n` along every path `(xₙ)`.
 
 ## Main definitions and results
 
@@ -42,10 +41,9 @@ entropy `log |G|` at every positive time and the pathwise entropy `-(1/n) log p�
 * `MeasureTheory.Measure.avezEntropy_eq_top_iff`: `h(μ) = ∞` exactly when `H(μ) = ∞`.
 * `MeasureTheory.Measure.avezEntropy_dirac`: a walk with deterministic steps has Avez entropy `0`.
 * `MeasureTheory.Measure.avezEntropy_eq_zero_of_finite`: on a finite monoid, `h(μ) = 0`.
-* `MeasureTheory.Measure.countablePartitionEntropy_mconvolutionPower_uniformOn_univ`,
-  `MeasureTheory.Measure.tendsto_neg_log_measureReal_mconvolutionPower_uniformOn_univ_div`: the
-  uniform walk on a finite group has entropy `log |G|` at every positive time, and its pathwise
-  entropy `-(1/n) log pₙ(xₙ)` tends to `0` along every path.
+* `MeasureTheory.Measure.tendsto_neg_log_measureReal_mconvolutionPower_uniformOn_univ_div`: the
+  pathwise entropy `-(1/n) log pₙ(xₙ)` of the uniform walk on a finite group tends to `0` along
+  every path.
 
 ## References
 
@@ -152,6 +150,7 @@ variable [MeasurableSingletonClass M]
 
 /-- On a finite monoid the Avez entropy of a probability measure (or of the zero measure) is zero:
 every convolution power has entropy at most `log |M|`, so `H(μ^{*n}) / n → 0`. -/
+@[simp]
 theorem avezEntropy_eq_zero_of_finite [Finite M] (μ : Measure M) [IsZeroOrProbabilityMeasure μ] :
     μ.avezEntropy = 0 := by
   cases nonempty_fintype M
@@ -170,24 +169,7 @@ section Uniform
 
 open ProbabilityTheory
 
-variable {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableSingletonClass G]
-
-/-- On a finite group, the walk with uniform steps has the uniform law at every positive time, so
-its entropy at time `n ≥ 1` is `log |G|`. -/
-theorem countablePartitionEntropy_mconvolutionPower_uniformOn_univ [Fintype G] {n : ℕ}
-    (hn : n ≠ 0) :
-    countablePartitionEntropy ((uniformOn (Set.univ : Set G)).mconvolutionPower n) id =
-      ENNReal.ofReal (Real.log (Fintype.card G)) := by
-  rw [mconvolutionPower_eq_self_of_isMulLeftInvariant _ hn,
-    countablePartitionEntropy_uniformOn_univ_id]
-
-/-- On a finite group, the walk with uniform steps gives mass `1 / |G|` to every point at every
-positive time. -/
-theorem measureReal_mconvolutionPower_uniformOn_univ_singleton [Fintype G] {n : ℕ} (hn : n ≠ 0)
-    (g : G) :
-    ((uniformOn (Set.univ : Set G)).mconvolutionPower n).real {g} = (Fintype.card G : ℝ)⁻¹ := by
-  rw [mconvolutionPower_eq_self_of_isMulLeftInvariant _ hn, measureReal_def, uniformOn_univ]
-  simp
+variable {G : Type*} [Group G] [MeasurableSpace G] [MeasurableSingletonClass G]
 
 /-- **Pathwise entropy of the uniform walk.** On a finite group, write `pₙ` for the law at time `n`
 of the walk with uniform steps. Along every sequence `(xₙ)` in the group, in particular along every
