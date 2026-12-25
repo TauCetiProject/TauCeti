@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Reduced
 public import TauCeti.AlgebraicTopology.TitsBuilding.SteinbergModule
 public import TauCeti.LinearAlgebra.Basis.Flag
 import Mathlib.RingTheory.Length
+import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Apartment classes in the Steinberg module
@@ -89,7 +91,8 @@ lemma apartmentChain_eq_of_span_singleton_eq {b b' : Basis (Fin (n + 1)) K V}
   refine Finset.sum_congr rfl fun π _ ↦ ?_
   have : (b.reindex π).properFlag = (b'.reindex π).properFlag := by
     ext i : 3
-    simp [Basis.flag_congr (b := b.reindex π) (b' := b'.reindex π) fun i ↦ by simp [h]]
+    simp [Basis.flag_eq_of_span_singleton_eq (b := b.reindex π) (b' := b'.reindex π)
+      fun i ↦ by simp [h]]
   rw [this]
 
 /-- Permuting a basis multiplies the fundamental chain of its apartment by the sign. -/
@@ -97,15 +100,15 @@ lemma apartmentChain_reindex (b : Basis (Fin (n + 1)) K V) (π : Perm (Fin (n + 
     apartmentChain R (b.reindex π) = (Perm.sign π : ℤ) • apartmentChain R b := by
   rw [apartmentChain_def, apartmentChain_def, Finset.smul_sum]
   refine Fintype.sum_equiv (Equiv.mulRight π) _ _ fun τ ↦ ?_
-  have : (b.reindex π).reindex τ = b.reindex (τ * π) := by ext; simp [Perm.mul_def]
   have hsign : Perm.sign τ = Perm.sign π * Perm.sign (τ * π) := by
     rw [Perm.sign_mul, mul_left_comm, Int.units_mul_self, mul_one]
-  rw [this, smul_smul, hsign, Units.val_mul, Equiv.coe_mulRight]
+  rw [b.reindex_reindex, ← Perm.mul_def, smul_smul, hsign, Units.val_mul, Equiv.coe_mulRight]
 
 /-- A semilinear equivalence `e` carries the fundamental chain of the apartment of `b` to that of
 the apartment of `e ∘ b`. -/
 @[reassoc (attr := simp)]
-lemma apartmentChain_map (b : Basis (Fin (n + 1)) K V) (e : V ≃ₛₗ[σ] W) :
+lemma apartmentChain_augmentedChainComplexMap_congr_hom_f (b : Basis (Fin (n + 1)) K V)
+    (e : V ≃ₛₗ[σ] W) :
     apartmentChain R b ≫ (SSet.augmentedChainComplexMap (congr e).hom R).f n =
       apartmentChain R (b.mapₛₗ e) := by
   simp only [apartmentChain_def, congr_hom, Preadditive.sum_comp, Preadditive.zsmul_comp,
@@ -131,16 +134,16 @@ lemma apartmentChain_d (b : Basis (Fin (n + 1)) K V) (j : ℕ) :
   have hflag (π : Perm (Fin (j + 1 + 1))) :
       (b.reindex (swap i.castSucc i.succ * π)).properFlag.comp i.succAboveOrderEmb.toOrderHom =
         (b.reindex π).properFlag.comp i.succAboveOrderEmb.toOrderHom := by
-    have h : b.reindex (swap i.castSucc i.succ * π) =
-        (b.reindex π).reindex (swap i.castSucc i.succ) := by ext; simp [Perm.mul_def]
+    rw [Perm.mul_def, ← b.reindex_reindex]
     ext l : 2
-    simpa [h] using (b.reindex π).properFlag_reindex_swap (i.succAbove_ne l)
+    exact (b.reindex π).properFlag_reindex_swap (i.succAbove_ne l)
   -- The faces omitting the `i`-th subspace cancel in pairs: exchanging the basis vectors
   -- `i` and `i + 1` changes only that subspace.
-  refine Finset.sum_ninvolution (fun π ↦ swap i.castSucc i.succ * π) (fun π ↦ ?_) (fun π _ h ↦ ?_)
-    (fun _ ↦ Finset.mem_univ _) fun π ↦ by simp [← mul_assoc]
-  · simp [hflag, Perm.sign_mul, Perm.sign_swap (Fin.castSucc_lt_succ (i := i)).ne]
-  · exact (Fin.castSucc_lt_succ (i := i)).ne (swap_eq_one_iff.1 (mul_eq_right.1 h))
+  rw [← Equiv.sum_comp (Equiv.inv _)]
+  simpa [Units.smul_def] using sum_sign_smul_eq_zero_of_mul_swap
+    (fun π ↦ (-1 : ℤ) ^ (i : ℕ) • nerve.ιChain (R := R)
+      ((b.reindex π⁻¹).properFlag.comp i.succAboveOrderEmb.toOrderHom))
+    i.castSucc i.succ i.castSucc_lt_succ.ne fun π ↦ by rw [mul_inv_rev, swap_inv, hflag]
 
 /-- The coefficient of the flag of `b` in the fundamental chain of its apartment is one. -/
 @[reassoc (attr := simp)]
@@ -203,7 +206,7 @@ lemma apartmentClass_congr_hom (b : Basis (Fin (n + 1)) K V) (e : V ≃ₛₗ[σ
   rw [← cancel_mono (homologyIso R hW).hom, Category.assoc, congr_hom_homologyIso_hom,
     apartmentClass_homologyIso_hom, apartmentClass_homologyIso_hom_assoc R b hV,
     HomologicalComplex.homologyπ_naturality, HomologicalComplex.liftCycles_comp_cyclesMap_assoc]
-  simp only [titsBuilding.apartmentChain_map]
+  simp only [titsBuilding.apartmentChain_augmentedChainComplexMap_congr_hom_f]
 
 /-- The apartment class is a split monomorphism: the coefficient of the flag of the basis descends
 to homology and retracts it. -/

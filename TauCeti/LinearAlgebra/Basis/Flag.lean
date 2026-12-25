@@ -54,7 +54,8 @@ construct the Schubert cells or their closures as schemes.
 * `Module.Basis.finrank_flag`: the flag subspace `F_k` has dimension `k`.
 * `Module.Basis.flag_eq_span_range_castLE`: `F_j` is the span of the first `j` basis vectors,
   indexed by `Fin j`.
-* `Module.Basis.flag_congr`: the flag depends only on the lines spanned by the basis vectors.
+* `Module.Basis.flag_eq_of_span_singleton_eq`: the flag depends only on the lines spanned by the
+  basis vectors.
 * `Module.Basis.flag_reindex_eq`: `F_k` is unchanged by a permutation of the basis that preserves
   the first `k` indices.
 * `Module.Basis.flag_reindex_eq_flag_iff`: a nontrivial permutation of the basis changes the flag.
@@ -259,7 +260,7 @@ theorem flag_eq_span_range_castLE (b : Basis (Fin n) R M) {j : ℕ} (hj : j ≤ 
   simp [flag, Set.range_comp' b, Fin.range_castLE, Fin.lt_def]
 
 /-- The flag of a basis depends only on the lines spanned by the basis vectors. -/
-theorem flag_congr {b b' : Basis (Fin n) R M} (h : ∀ i, R ∙ b i = R ∙ b' i) :
+theorem flag_eq_of_span_singleton_eq {b b' : Basis (Fin n) R M} (h : ∀ i, R ∙ b i = R ∙ b' i) :
     b.flag = b'.flag := by
   funext k
   induction k using Fin.induction with

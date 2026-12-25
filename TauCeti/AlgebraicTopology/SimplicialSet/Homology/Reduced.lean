@@ -305,17 +305,17 @@ lemma augmentedHomologyZeroπ_naturality {X Y : SSet.{w}} (f : X ⟶ Y) (R : C) 
   simp only [Category.assoc, HomologicalComplex.homologyπ_naturality]
   rw [ChainComplex.cycles₀Iso_inv_naturality_assoc]
 
+omit [CategoryWithHomology C] in
 /-- The augmented chain complex of a nonempty simplicial set is exact in degree `0`. -/
 lemma augmentedChainComplex_exactAt_zero (X : SSet.{w}) [hX : X.Nonempty] (R : C) :
     (X.augmentedChainComplex R).ExactAt 0 := by
   obtain ⟨x⟩ := hX
-  rw [HomologicalComplex.exactAt_iff_isZero_homology]
-  refine IsZero.of_epi_eq_zero (X.augmentedHomologyZeroπ R) ?_
-  have h : (X.augmentedChainComplex R).d 1 0 ≫ (X.augmentedChainComplex R).cycles₀Iso.inv =
-      (X.augmentedChainComplex R).toCycles 1 0 := by
-    simp [← cancel_mono ((X.augmentedChainComplex R).iCycles 0)]
-  rw [augmentedHomologyZeroπ, ← ιAugmentedChainComplex_d_zero x, Category.assoc, reassoc_of% h,
-    HomologicalComplex.toCycles_comp_homologyπ, comp_zero]
+  have := Preadditive.hasZeroObject_of_hasCoproduct.{w} C
+  -- a vertex splits the augmentation
+  have : Epi (X.constCochain (𝟙 R)) := epi_of_epi_fac (X.ιChainComplex_constCochain (𝟙 R) x)
+  -- `X.augmentedChainComplex R` is the chain complex augmented by `X.constCochain (𝟙 R)`, by
+  -- definition
+  exact (ChainComplex.augment_exactAt_zero_iff _ _ (X.d_comp_constCochain (𝟙 R))).2 this
 
 /-- The reduced homology of the empty simplicial set in degree `-1` is the coefficient object. -/
 lemma isIso_augmentedHomologyZeroπ (X : SSet.{w}) (hX : ¬ X.Nonempty) (R : C) :
