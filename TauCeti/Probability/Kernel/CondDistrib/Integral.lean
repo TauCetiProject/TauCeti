@@ -22,15 +22,16 @@ open MeasureTheory
 namespace ProbabilityTheory
 
 /-- The conditional mean of a real response can replace it in an integral weighted by a
-measurable function of the covariate, provided the weighted response is integrable. -/
+function measurable almost everywhere under the covariate law, provided the weighted
+response is integrable. -/
 theorem integral_condDistrib_smul {Ω β E : Type*} [MeasurableSpace Ω] [MeasurableSpace β]
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     {μ : Measure Ω} [IsFiniteMeasure μ] {X : Ω → β} {Y : Ω → ℝ} {h : β → E}
-    (hX : Measurable X) (hY : Integrable Y μ) (hh : StronglyMeasurable h)
+    (hX : Measurable X) (hY : Integrable Y μ) (hh : AEStronglyMeasurable h (μ.map X))
     (hYh : Integrable (fun ω ↦ Y ω • h (X ω)) μ) :
     ∫ ω, (∫ y, y ∂condDistrib Y X μ (X ω)) • h (X ω) ∂μ = ∫ ω, Y ω • h (X ω) ∂μ := by
   refine Eq.trans ?_ (TauCeti.MeasureTheory.integral_condExp_smul hX.comap_le hY
-    (hh.comp_measurable (comap_measurable X)).aestronglyMeasurable hYh)
+    (hh.comp_ae_measurable' hX.aemeasurable) hYh)
   exact integral_congr_ae ((condExp_ae_eq_integral_condDistrib' hX hY).symm.mono
     fun ω hω ↦ congrArg (· • h (X ω)) hω)
 
