@@ -129,12 +129,12 @@ private theorem permSES_shortExact {X : Type u} [MulAction G X] (A : Rep.{u} k G
   { exact := ShortComplex.exact_kernel _ }
 
 /-- An endomorphism of `G` acting trivially on `X` and on `A` does so on `k[X] ⊗ A`. -/
-private theorem ρ_permSES_X₂ {X : Type u} [MulAction G X] (A : Rep.{u} k G) (f : G →* G)
+private theorem ρ_ofMulAction_tensor {X : Type u} [MulAction G X] (A : Rep.{u} k G) (f : G →* G)
     (hX : ∀ g (x : X), f g • x = g • x) (hA : ∀ g, A.ρ (f g) = A.ρ g) (g : G) :
-    (permSES X A).X₂.ρ (f g) = (permSES X A).X₂.ρ g := by
-  have h : Representation.ofMulAction k G X (f g) = Representation.ofMulAction k G X g :=
+    (Rep.ofMulAction k G X ⊗ A).ρ (f g) = (Rep.ofMulAction k G X ⊗ A).ρ g := by
+  have h : (Rep.ofMulAction k G X).ρ (f g) = (Rep.ofMulAction k G X).ρ g :=
     (MonoidAlgebra.basis X k).ext fun x ↦ by simp [hX]
-  exact congrArg₂ TensorProduct.map h (hA g)
+  rw [tensor_ρ, Representation.tprod_apply, Representation.tprod_apply, h, hA]
 
 /-- An endomorphism of `G` acting trivially on `X` and on `A` does so on the kernel of
 `k[X] ⊗ A ⟶ A`. -/
@@ -144,7 +144,7 @@ private theorem ρ_permSES_X₁ {X : Type u} [MulAction G X] (A : Rep.{u} k G) (
   have hinj : Function.Injective (permSES X A).f.hom :=
     (Rep.mono_iff_injective _).1 (inferInstanceAs (Mono (kernel.ι (permProj X A))))
   refine LinearMap.ext fun a ↦ hinj ?_
-  rw [hom_comm_apply, hom_comm_apply, ρ_permSES_X₂ A f hX hA]
+  rw [hom_comm_apply, hom_comm_apply, ρ_ofMulAction_tensor A f hX hA]
 
 /-- The connecting map of `0 ⟶ I ⟶ k[X] ⊗ A ⟶ A ⟶ 0` commutes with the endomorphisms of `G`
 acting trivially on `X` and on `A`. -/
@@ -154,7 +154,7 @@ private theorem δ_permSES_naturality {X : Type u} [MulAction G X] (A : Rep.{u} 
       map f (selfRes f A hA) (n + 1) ≫ δ (permSES_shortExact A x) (n + 1) n rfl :=
   δ_naturality f (permSES_shortExact A x) (permSES_shortExact A x)
     { τ₁ := selfRes f _ (ρ_permSES_X₁ A f hX hA)
-      τ₂ := selfRes f _ (ρ_permSES_X₂ A f hX hA)
+      τ₂ := selfRes f _ (ρ_ofMulAction_tensor A f hX hA)
       τ₃ := selfRes f A hA
       -- on elements, all the vertical maps are the identity
       comm₁₂ := by ext; rfl

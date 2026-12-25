@@ -49,12 +49,16 @@ With trivial coefficients in a fixed `k`-module `V`, Mathlib's change-of-group m
   and a coefficient map act as `Group.Abelianization.map f ⊗ φ`.
 * `TauCeti.groupHomology.trivialFunctor`: group homology `Hₙ(G, V)` with trivial coefficients, as
   a functor of the group `G`.
+* `TauCeti.groupHomology.mulAutRepresentation`: the representation of `L` on `Hₙ(N, V)`, for a group
+  `L` acting by automorphisms on a group `N`.
 * `TauCeti.groupHomology.d₂₁_trivial_mapDomain`: for trivial coefficients, `d₂₁` commutes with the
   maps of chains induced by a group homomorphism.
 * `TauCeti.groupHomology.chainsMap₂_trivial_hom_apply`: a map of trivial coefficients fixing `1`
   acts on `2`-chains by `mapDomain`.
 * `TauCeti.groupHomology.chainsMap_comp_chainsMap_of_comm`: a commutative square of groups and
   coefficients induces a commutative square of complexes of inhomogeneous chains.
+* `MulEquiv.isIso_groupHomology_map`: with trivial coefficients, an isomorphism of groups induces
+  isomorphisms on homology.
 * `MulEquiv.subsingleton_groupHomology`: vanishing of group homology
   with trivial coefficients is invariant under group isomorphisms.
 * `Rep.chainsMap_inclusion_comp_chainsMap_subtype`: the maps of inhomogeneous
@@ -219,6 +223,19 @@ theorem _root_.MulEquiv.subsingleton_groupHomology (e : G ≃* H) {n : ℕ}
 
 end IsTrivial
 
+/-- With trivial coefficients, an isomorphism of groups induces isomorphisms on homology. -/
+theorem _root_.MulEquiv.isIso_groupHomology_map {k G H : Type u} [CommRing k] [Group G] [Group H]
+    (e : G ≃* H) (V : Type u) [AddCommGroup V] [Module k V] (n : ℕ) :
+    IsIso (_root_.groupHomology.map (e : G →* H)
+      (Rep.isIntertwiningMap_trivial (R := k) V _).toRes n) := by
+  let i := _root_.groupHomology.mapIso (A := Rep.trivial k G V) (B := Rep.trivial k H V) e
+    (LinearEquiv.refl k V) (fun _ ↦ by ext; simp) n
+  have h : _root_.groupHomology.map (e : G →* H)
+      (Rep.isIntertwiningMap_trivial (R := k) V _).toRes n = i.hom :=
+    _root_.groupHomology.map_congr rfl (by ext; simp) n
+  rw [h]
+  infer_instance
+
 /-- **Group homology with trivial coefficients is a functor of the group.** For a fixed `k`-module
 `V`, a group `G` goes to `Hₙ(G, V)` with `G` acting trivially on `V`, and a homomorphism `φ` to
 Mathlib's change-of-group map `groupHomology.map φ (𝟙 _)`, which is the identity on the
@@ -244,6 +261,28 @@ theorem map_trivial_comp_map {k G H K : Type u} [CommRing k] [Group G] [Group H]
       _root_.groupHomology.map (ψ.comp φ) (Rep.isIntertwiningMap_trivial (R := k) V _).toRes n := by
   rw [← _root_.groupHomology.map_comp]
   exact _root_.groupHomology.map_congr rfl (by ext; simp) n
+
+/-- An action `φ` of `L` by automorphisms of a group `N` makes the homology `Hₙ(N, V)` with trivial
+coefficients a representation of `L`. -/
+def mulAutRepresentation (k : Type u) [CommRing k] {L N : Type u} [Group L] [Group N]
+    (φ : L →* MulAut N) (V : Type u) [AddCommGroup V] [Module k V] (n : ℕ) :
+    Representation k L (groupHomology (Rep.trivial k N V) n) where
+  toFun l := (_root_.groupHomology.map (φ l).toMonoidHom
+    (Rep.isIntertwiningMap_trivial (R := k) V (φ l).toMonoidHom).toRes n).hom
+  map_one' := by
+    rw [Module.End.one_eq_id, ← ModuleCat.hom_id, ← _root_.groupHomology.map_id]
+    exact congrArg _ (_root_.groupHomology.map_congr (by ext; simp) (by ext; simp) n)
+  map_mul' l l' := by
+    rw [Module.End.mul_eq_comp, ← ModuleCat.hom_comp, map_trivial_comp_map]
+    exact congrArg _ (_root_.groupHomology.map_congr (by ext; simp) (by ext; simp) n)
+
+/-- An element `l` acts on `Hₙ(N, V)` by the map induced by the automorphism `φ l` of `N`. -/
+@[simp]
+theorem mulAutRepresentation_apply {k L N : Type u} [CommRing k] [Group L] [Group N]
+    (φ : L →* MulAut N) (V : Type u) [AddCommGroup V] [Module k V] (n : ℕ) (l : L) :
+    mulAutRepresentation k φ V n l = (_root_.groupHomology.map (φ l).toMonoidHom
+      (Rep.isIntertwiningMap_trivial (R := k) V (φ l).toMonoidHom).toRes n).hom :=
+  (rfl)
 
 section Chains
 

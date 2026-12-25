@@ -50,18 +50,12 @@ namespace TauCeti.groupHomology
 section Block
 
 variable {n m : Type v} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
-  {S R k : Type (max u v)} [CommRing S] [Ring R] [Algebra S R] [CommRing k]
-
-/-- The scalar matrix of the image in `R` of a unit of `S` commutes with all matrices over `R`. -/
-private theorem scalar_algebraMap_mem_center (c : Sˣ) :
-    GeneralLinearGroup.scalar n (Units.map (algebraMap S R : S →* R) c) ∈
-      Subgroup.center (GL n R) :=
-  Subgroup.mem_center_iff.2 fun g ↦ Units.ext
-    (Matrix.scalar_commute _ (fun r ↦ Algebra.commutes (c : S) r) (g : Matrix n n R)).symm
+  {R k : Type (max u v)} [Ring R] [CommRing k]
 
 /-- The representation of `G₁ × G₂` on `M` by `(g₁, g₂) u = g₁ u g₂⁻¹`. -/
-private def blockRepresentation (G₁ : Subgroup (GL n R)) (G₂ : Subgroup (GL m R))
-    (M : Submodule S (Matrix n m R)) (hG₁ : ∀ g ∈ G₁, ∀ u ∈ M, (g : Matrix n n R) * u ∈ M)
+private def blockRepresentation {S : Type*} [CommRing S] [Algebra S R] (G₁ : Subgroup (GL n R))
+    (G₂ : Subgroup (GL m R)) (M : Submodule S (Matrix n m R))
+    (hG₁ : ∀ g ∈ G₁, ∀ u ∈ M, (g : Matrix n n R) * u ∈ M)
     (hG₂ : ∀ g ∈ G₂, ∀ u ∈ M, u * (g : Matrix m m R) ∈ M) : Representation S (G₁ × G₂) M where
   toFun g := (mulLeftLinearMap m S ((g.1 : GL n R) : Matrix n n R) ∘ₗ
     mulRightLinearMap n S (((g.2⁻¹ : G₂) : GL m R) : Matrix m m R)).restrict fun u hu ↦
@@ -76,8 +70,9 @@ multiplication by `G₁` and right multiplication by `G₂`. If `G₁` or `G₂`
 matrices of the units of `S`, then the inclusion of the block diagonal matrices `(g₁ 0; 0 g₂)` in
 the group of the matrices `(g₁ u; 0 g₂)`, `u ∈ M`, induces isomorphisms on homology with trivial
 coefficients. -/
-theorem isIso_map_blockExtensionGroup_diagonalHom [HasUnitSubsetSums S] {G₁ : Subgroup (GL n R)}
-    {G₂ : Subgroup (GL m R)} {M : Submodule S (Matrix n m R)}
+theorem isIso_map_blockExtensionGroup_diagonalHom {S : Type*} [CommRing S] [Algebra S R]
+    [HasUnitSubsetSums S] {G₁ : Subgroup (GL n R)} {G₂ : Subgroup (GL m R)}
+    {M : Submodule S (Matrix n m R)}
     (hG₁ : ∀ g ∈ G₁, ∀ u ∈ M, (g : Matrix n n R) * u ∈ M)
     (hG₂ : ∀ g ∈ G₂, ∀ u ∈ M, u * (g : Matrix m m R) ∈ M)
     (h : (∀ c : Sˣ, GeneralLinearGroup.scalar n (Units.map (algebraMap S R : S →* R) c) ∈ G₁) ∨
@@ -85,15 +80,11 @@ theorem isIso_map_blockExtensionGroup_diagonalHom [HasUnitSubsetSums S] {G₁ : 
     (V : Type (max u v)) [AddCommGroup V] [Module k V] (i : ℕ) :
     IsIso (groupHomology.map (blockExtensionGroup.diagonalHom G₁ G₂ M.toAddSubgroup hG₁ hG₂)
       (isIntertwiningMap_trivial (R := k) V _).toRes i) := by
-  refine isIso_map_splitting (blockRepresentation G₁ G₂ M hG₁ hG₂)
-    (blockExtensionGroup.splitting G₁ G₂ M.toAddSubgroup hG₁ hG₂) (fun g u ↦ ?_) (fun c ↦ ?_) V i
-  · -- the inclusion of the extension is `unipotentHom`, and its splitting is `diagonalHom`
-    change blockExtensionGroup.unipotentHom _ _ _ _ _ _ =
-      blockExtensionGroup.diagonalHom _ _ _ _ _ g * blockExtensionGroup.unipotentHom _ _ _ _ _ _ *
-        (blockExtensionGroup.diagonalHom _ _ _ _ _ g)⁻¹
-    rw [eq_mul_inv_iff_mul_eq]
-    exact Subtype.ext (Units.ext (by
-      simp [fromBlocks_multiply, blockRepresentation, Matrix.mul_assoc]))
+  rw [← blockExtensionGroup.splitting_toMonoidHom G₁ G₂ M.toAddSubgroup hG₁ hG₂]
+  refine isIso_map_splitting (blockRepresentation G₁ G₂ M hG₁ hG₂) _ (fun g u ↦ ?_) (fun c ↦ ?_) V i
+  · rw [blockExtensionGroup.toGroupExtension_inl, blockExtensionGroup.splitting_apply]
+    -- the elements of `M` are those of `M.toAddSubgroup` by definition
+    exact blockExtensionGroup.unipotentHom_eq_conj (by simp [blockRepresentation, Matrix.mul_assoc])
   · rcases h with h | h
     · refine ⟨(⟨_, h c⟩, 1), Subgroup.mem_center_iff.2 fun g ↦ Prod.ext (Subtype.ext ?_) (by simp),
         fun u ↦ ?_⟩
@@ -104,12 +95,11 @@ theorem isIso_map_blockExtensionGroup_diagonalHom [HasUnitSubsetSums S] {G₁ : 
       · exact Subgroup.mem_center_iff.1 (scalar_algebraMap_mem_center c) _
       · ext; simp [blockRepresentation, Algebra.smul_def, Algebra.commutes]
 
-variable (S) in
-/-- Over an algebra `R` over a commutative ring `S` with unit subset sums, the inclusion
+/-- Over an algebra `R` over a commutative semiring `S` with unit subset sums, the inclusion
 `GL n R → A_{n,m}(R)`, `g ↦ (g 0; 0 1)`, induces isomorphisms on homology with trivial
 coefficients. For commutative `R` see `isIso_map_affineInclusion`. -/
-theorem isIso_map_affineInclusion_of_algebra [HasUnitSubsetSums S] (V : Type (max u v))
-    [AddCommGroup V] [Module k V] (i : ℕ) :
+theorem isIso_map_affineInclusion_of_algebra (S : Type*) [CommSemiring S] [Algebra S R]
+    [HasUnitSubsetSums S] (V : Type (max u v)) [AddCommGroup V] [Module k V] (i : ℕ) :
     IsIso (groupHomology.map (affineInclusion R n m)
       (isIntertwiningMap_trivial (R := k) V _).toRes i) := by
   let ρ : Representation S (GL n R) (Matrix m n R) :=

@@ -8,8 +8,10 @@ module
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.RingTheory.Spectrum.Maximal.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Basic
-import Mathlib.RingTheory.Artinian.Module
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.RingTheory.Ideal.Nonunits
+import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Rings with families of elements whose partial sums are units
@@ -19,7 +21,7 @@ elements `a₁, …, a_m` of `R` such that `∑_(i ∈ I) aᵢ` is a unit for ev
 indices. For a commutative ring this says that `R` is an `S(m)`-ring, in the terminology of
 Nesterenko and Suslin, for every `m`. Over such a ring the homology of the units of `R` with
 coefficients in the positive homology of the additive group of an `R`-module vanishes; see
-`TauCeti.groupHomology.isZero_mulAutRepresentation_units`.
+`TauCeti.groupHomology.isZero_groupHomology_mulAutRepresentation_units`.
 
 ## Main definitions
 
@@ -33,6 +35,9 @@ coefficients in the positive homology of the additive group of an `R`-module van
   finitely many maximal ideals, all with infinite residue field.
 * `TauCeti.HasUnitSubsetSums.infinite`: a nontrivial ring with unit subset sums is infinite,
   so that finite fields do not have unit subset sums.
+* `TauCeti.HasUnitSubsetSums.apply_zero_eq_of_forall_units`: a function which is constant on the
+  units and whose alternating sums over the partial sums of families of a fixed length vanish takes
+  the same value at `0`.
 
 ## References
 
@@ -63,6 +68,23 @@ theorem exists_isUnit_sum (R : Type*) [Semiring R] [HasUnitSubsetSums R] (ι : T
   obtain ⟨a, ha⟩ := exists_fin R m
   refine ⟨a ∘ e, fun I hI ↦ ?_⟩
   simpa using ha (I.map e.toEmbedding) (by simpa using hI)
+
+/-- Let `F` be a function on a ring with unit subset sums. If the alternating sums
+`∑_I (-1)^|I| F(∑_(i ∉ I) aᵢ)` over families `a` indexed by a nonempty finite type vanish, and `F`
+takes the value `e` at every unit, then `F 0 = e`: all terms but the one with `I` everything are
+known. -/
+theorem apply_zero_eq_of_forall_units {R : Type*} [Semiring R] [HasUnitSubsetSums R] {ι : Type*}
+    [Fintype ι] [DecidableEq ι] [Nonempty ι] {M : Type*} [AddCommGroup M] (F : R → M)
+    (hF : ∀ a : ι → R, ∑ I : Finset ι, (-1 : ℤ) ^ #I • F (∑ i ∈ Iᶜ, a i) = 0) {e : M}
+    (he : ∀ c : Rˣ, F c = e) : F 0 = e := by
+  obtain ⟨a, ha⟩ := exists_isUnit_sum R ι
+  have h : ∑ I : Finset ι, (-1 : ℤ) ^ #I • (F (∑ i ∈ Iᶜ, a i) - e) = 0 := by
+    simp_rw [smul_sub, sum_sub_distrib, hF, ← sum_smul, ← powerset_univ]
+    rw [sum_powerset_neg_one_pow_card_of_nonempty univ_nonempty, zero_smul, sub_zero]
+  rw [sum_eq_single_of_mem univ (mem_univ _) fun I _ hI ↦ ?_] at h
+  · simpa [sub_eq_zero, IsUnit.smul_eq_zero] using h
+  · obtain ⟨c, hc⟩ := ha Iᶜ (by rwa [← ne_empty_iff_nonempty, Ne, compl_eq_empty_iff])
+    rw [← hc, he, sub_self, smul_zero]
 
 /-- The property of having unit subset sums passes along ring homomorphisms. -/
 theorem of_ringHom {R S : Type*} [Semiring R] [Semiring S] [HasUnitSubsetSums R] (f : R →+* S) :

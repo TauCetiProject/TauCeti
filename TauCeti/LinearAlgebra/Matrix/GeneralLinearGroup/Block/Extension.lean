@@ -29,6 +29,7 @@ Let `G₁` and `G₂` be subgroups of `GL n R` and `GL m R`, and let `M` be an a
 
 * `TauCeti.blockExtensionGroup.mem_iff`: membership in terms of the blocks.
 * `TauCeti.blockExtensionGroup.diag_eq_of_coe_eq`: `diag` reads off the diagonal blocks.
+* `TauCeti.blockExtensionGroup.unipotentHom_eq_conj`: `(g₁, g₂)` acts on `M` by `u ↦ g₁ u g₂⁻¹`.
 -/
 
 public section
@@ -108,6 +109,18 @@ theorem coe_unipotentHom (u : Multiplicative M) :
   upperBlockGLHom_apply _
 
 variable {G₁ G₂ M hG₁ hG₂} in
+/-- Conjugation by the block diagonal matrix `(g₁ 0; 0 g₂)` sends the block unipotent matrix of `u`
+to that of `g₁ u g₂⁻¹`. -/
+theorem unipotentHom_eq_conj {g : G₁ × G₂} {u v : M}
+    (h : (v : Matrix n m R) =
+      ((g.1 : GL n R) : Matrix n n R) * (u : Matrix n m R) *
+        (((g.2 : GL m R)⁻¹ : GL m R) : Matrix m m R)) :
+    unipotentHom G₁ G₂ M hG₁ hG₂ (ofAdd v) = diagonalHom G₁ G₂ M hG₁ hG₂ g *
+      unipotentHom G₁ G₂ M hG₁ hG₂ (ofAdd u) * (diagonalHom G₁ G₂ M hG₁ hG₂ g)⁻¹ := by
+  rw [eq_mul_inv_iff_mul_eq]
+  exact Subtype.ext (Units.ext (by simp [fromBlocks_multiply, h, Matrix.mul_assoc]))
+
+variable {G₁ G₂ M hG₁ hG₂} in
 /-- An element of `blockExtensionGroup G₁ G₂ M` in block form. -/
 private theorem exists_eq_fromBlocks (A : blockExtensionGroup G₁ G₂ M hG₁ hG₂) :
     ∃ g : G₁ × G₂, ∃ u ∈ M, ((A : GL (n ⊕ m) R) : Matrix (n ⊕ m) (n ⊕ m) R) =
@@ -155,7 +168,6 @@ theorem diag_diagonalHom (g : G₁ × G₂) :
 
 /-- The group of block triangular matrices `(g₁ u; 0 g₂)` as an extension of `G₁ × G₂` by the
 additive group `M`. -/
-@[expose, simps]
 def toGroupExtension :
     GroupExtension (Multiplicative M) (blockExtensionGroup G₁ G₂ M hG₁ hG₂) (G₁ × G₂) where
   inl := unipotentHom G₁ G₂ M hG₁ hG₂
@@ -173,11 +185,34 @@ def toGroupExtension :
       exact ⟨ofAdd ⟨u, hu⟩, Subtype.ext (Units.ext (by simp [h]))⟩
   rightHom_surjective g := ⟨_, diag_diagonalHom G₁ G₂ M hG₁ hG₂ g⟩
 
+/-- The inclusion of the kernel of the extension `toGroupExtension` is `unipotentHom`. -/
+@[simp]
+theorem toGroupExtension_inl :
+    (toGroupExtension G₁ G₂ M hG₁ hG₂).inl = unipotentHom G₁ G₂ M hG₁ hG₂ :=
+  (rfl)
+
+/-- The projection of the extension `toGroupExtension` is `diag`. -/
+@[simp]
+theorem toGroupExtension_rightHom :
+    (toGroupExtension G₁ G₂ M hG₁ hG₂).rightHom = diag G₁ G₂ M hG₁ hG₂ :=
+  (rfl)
+
 /-- The block diagonal matrices split the extension `toGroupExtension`. -/
-@[expose, simps! toMonoidHom]
 def splitting : (toGroupExtension G₁ G₂ M hG₁ hG₂).Splitting where
   __ := diagonalHom G₁ G₂ M hG₁ hG₂
   rightInverse_rightHom := diag_diagonalHom G₁ G₂ M hG₁ hG₂
+
+/-- The homomorphism underlying the splitting of `toGroupExtension` is `diagonalHom`. -/
+@[simp]
+theorem splitting_toMonoidHom :
+    (splitting G₁ G₂ M hG₁ hG₂).toMonoidHom = diagonalHom G₁ G₂ M hG₁ hG₂ :=
+  (rfl)
+
+/-- The splitting sends `(g₁, g₂)` to the block diagonal matrix `(g₁ 0; 0 g₂)`. -/
+@[simp]
+theorem splitting_apply (g : G₁ × G₂) :
+    splitting G₁ G₂ M hG₁ hG₂ g = diagonalHom G₁ G₂ M hG₁ hG₂ g :=
+  (rfl)
 
 end blockExtensionGroup
 
