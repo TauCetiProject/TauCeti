@@ -159,40 +159,29 @@ private theorem isPathConnected_fst_of_interior_cover [PathConnectedSpace X] {A 
   refine ⟨z, hzA, fun y hy => ?_⟩
   let f : X → Prop := fun w => JoinedIn A z w ∨ JoinedIn B z w
   have hfz : f z := Or.inl (JoinedIn.refl hzA)
+  -- A point of `A` (resp. `B`) satisfying `f` is joined to `z` inside `A` (resp. `B`),
+  -- because otherwise it lies in `A ∩ B`.
+  have hfA : ∀ ⦃w⦄, w ∈ A → f w → JoinedIn A z w := fun w hw h =>
+    h.elim id fun h => (hAB.joinedIn z ⟨hzA, hzB⟩ w ⟨hw, h.target_mem⟩).mono inter_subset_left
+  have hfB : ∀ ⦃w⦄, w ∈ B → f w → JoinedIn B z w := fun w hw h =>
+    h.elim (fun h => (hAB.joinedIn z ⟨hzA, hzB⟩ w ⟨h.target_mem, hw⟩).mono inter_subset_right) id
   -- Near each point `w`, the set `f` is constant on pairs joined inside `A` or inside `B`.
   have hloc : ∀ w, ∃ N ∈ 𝓝 w, ∀ ⦃a b⦄, JoinedIn N a b → f a = f b := fun w => by
     have hw : w ∈ interior A ∪ interior B := by rw [hcover]; exact mem_univ w
     rcases hw with hw | hw
     · refine ⟨A, Filter.mem_of_superset (isOpen_interior.mem_nhds hw) interior_subset, ?_⟩
       intro a b hab
-      refine propext ⟨fun ha => ?_, fun hb => ?_⟩
-      · rcases ha with hza | hza
-        · exact Or.inl (hza.trans hab)
-        · exact Or.inl (((hAB.joinedIn z ⟨hzA, hzB⟩ a ⟨hab.source_mem, hza.target_mem⟩).mono
-            inter_subset_left).trans hab)
-      · rcases hb with hzb | hzb
-        · exact Or.inl (hzb.trans hab.symm)
-        · exact Or.inl (((hAB.joinedIn z ⟨hzA, hzB⟩ b ⟨hab.target_mem, hzb.target_mem⟩).mono
-            inter_subset_left).trans hab.symm)
+      exact propext ⟨fun h => .inl ((hfA hab.source_mem h).trans hab),
+        fun h => .inl ((hfA hab.target_mem h).trans hab.symm)⟩
     · refine ⟨B, Filter.mem_of_superset (isOpen_interior.mem_nhds hw) interior_subset, ?_⟩
       intro a b hab
-      refine propext ⟨fun ha => ?_, fun hb => ?_⟩
-      · rcases ha with hza | hza
-        · exact Or.inr (((hAB.joinedIn z ⟨hzA, hzB⟩ a ⟨hza.target_mem, hab.source_mem⟩).mono
-            inter_subset_right).trans hab)
-        · exact Or.inr (hza.trans hab)
-      · rcases hb with hzb | hzb
-        · exact Or.inr (((hAB.joinedIn z ⟨hzA, hzB⟩ b ⟨hzb.target_mem, hab.target_mem⟩).mono
-            inter_subset_right).trans hab.symm)
-        · exact Or.inr (hzb.trans hab.symm)
+      exact propext ⟨fun h => .inr ((hfB hab.source_mem h).trans hab),
+        fun h => .inr ((hfB hab.target_mem h).trans hab.symm)⟩
   -- Along any path from `z` to `y`, `f` is locally constant, so `f y` holds.
   have hfy : f y := by
     have h := (PathConnectedSpace.somePath z y).eq_of_joinedIn_nhds hloc
     exact h ▸ hfz
-  -- Either `z` and `y` are joined in `A`, or both lie in `A ∩ B` and are joined there.
-  rcases hfy with h | h
-  · exact h
-  · exact (hAB.joinedIn z ⟨hzA, hzB⟩ y ⟨hy, h.target_mem⟩).mono inter_subset_left
+  exact hfA hy hfy
 
 /-- **Path connectedness from an interior cover.** If the interiors of two sets cover a
 path-connected space and their intersection is path connected, then both sets are path
