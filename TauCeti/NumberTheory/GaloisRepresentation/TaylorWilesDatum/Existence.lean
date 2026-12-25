@@ -63,11 +63,11 @@ of the Taylor–Wiles data by putting it into `S`.
 ## Main results
 
 * `TauCeti.GaloisRep.exists_frobeniusPrimeSet_forall_of_le_ker`: for `σ` with trivial cyclotomic
-  character mod `p ^ N` and a small enough open subgroup `U`, every place `v ∤ p` of some Chebotarev
-  set has norm `≡ 1 (mod p ^ N)`, is unramified in `ρbar`, has the characteristic polynomial of
-  `ρbar σ` at its Frobenius lifts, and has a Frobenius lift in `σ U`.
+  character mod `m` and a small enough open subgroup `U`, every place `v ∤ m` of some Chebotarev
+  set has norm `≡ 1 (mod m)`, is unramified in `ρbar`, has the characteristic polynomial of `ρbar σ`
+  at its Frobenius lifts, and has a Frobenius lift in `σ U`.
 * `TauCeti.GaloisRep.exists_frobeniusPrimeSet_forall_explicitRes1_ne_zero`: for a class detected by
-  `σ`, every place `v ∤ p` of some Chebotarev set has the first three of these properties, and the
+  `σ`, every place `v ∤ m` of some Chebotarev set has the first three of these properties, and the
   class restricts to a nonzero class on every decomposition group above `v`.
 * `TauCeti.GaloisRep.TaylorWilesDatum.exists_of_evalCoinvariants_ne_zero`: Taylor–Wiles data
   detecting a space of classes each of which is detected by some element.
@@ -94,21 +94,21 @@ namespace TauCeti.GaloisRep
 section Places
 
 variable {F : Type*} [Field F] [NumberField F] {n R : Type*} [Fintype n] [DecidableEq n]
-  [CommRing R] {ρbar : Field.absoluteGaloisGroup F →* GL n R} {p N : ℕ} [NeZero p]
+  [CommRing R] {ρbar : Field.absoluteGaloisGroup F →* GL n R} {m : ℕ} [NeZero m]
 
 /-- **Frobenius places near `σ`.** Let `ρbar` be a homomorphism from `G_F` to `GL_n(R)`, let `U` be
-an open subgroup of `G_F` on which `ρbar` and the cyclotomic character mod `p ^ N` are trivial, and
-let `σ ∈ G_F` have trivial cyclotomic character. Then there is a Chebotarev set each place `v ∤ p`
-of which has norm `≡ 1 (mod p ^ N)`, is unramified in `ρbar`, has the characteristic polynomial of
-`ρbar σ` at all its Frobenius lifts, and has a Frobenius lift in `σ U` at some maximal ideal above
-it. -/
+an open subgroup of `G_F` on which `ρbar` and the cyclotomic character mod `m` are trivial, and let
+`σ ∈ G_F` have trivial cyclotomic character mod `m`. Then there is a Chebotarev set each place
+`v ∤ m` of which has norm `≡ 1 (mod m)`, is unramified in `ρbar`, has the characteristic polynomial
+of `ρbar σ` at all its Frobenius lifts, and has a Frobenius lift in `σ U` at some maximal ideal
+above it. -/
 theorem exists_frobeniusPrimeSet_forall_of_le_ker {U : Subgroup (Field.absoluteGaloisGroup F)}
     (hU : IsOpen (U : Set (Field.absoluteGaloisGroup F))) (hUρ : U ≤ ρbar.ker)
-    (hUχ : U ≤ (localModularCyclotomicCharacter F (p ^ N)).ker)
-    {σ : Field.absoluteGaloisGroup F} (hσ : localModularCyclotomicCharacter F (p ^ N) σ = 1) :
+    (hUχ : U ≤ (localModularCyclotomicCharacter F m).ker)
+    {σ : Field.absoluteGaloisGroup F} (hσ : localModularCyclotomicCharacter F m σ = 1) :
     ∃ (L : FiniteGaloisIntermediateField F (AlgebraicClosure F)) (C : ConjClasses (L ≃ₐ[F] L)),
-      ∀ v ∈ Chebotarev.frobeniusPrimeSet F L C, (p : 𝓞 F) ∉ v.asIdeal →
-        Nat.card (𝓞 F ⧸ v.asIdeal) ≡ 1 [MOD p ^ N] ∧
+      ∀ v ∈ Chebotarev.frobeniusPrimeSet F L C, (m : 𝓞 F) ∉ v.asIdeal →
+        Nat.card (𝓞 F ⧸ v.asIdeal) ≡ 1 [MOD m] ∧
         (∀ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal →
           Q.under (𝓞 F) = v.asIdeal → inertiaGroup F Q ≤ ρbar.ker) ∧
         (∀ τ ∈ frobeniusSet {v},
@@ -117,7 +117,7 @@ theorem exists_frobeniusPrimeSet_forall_of_le_ker {U : Subgroup (Field.absoluteG
           Q.under (𝓞 F) = v.asIdeal ∧ ∃ τ, IsArithFrobAtIntegralPrime τ Q ∧ σ⁻¹ * τ ∈ U := by
   obtain ⟨L, C, hLC⟩ :=
     exists_frobeniusPrimeSet_forall_isArithFrobAtIntegralPrime_mem_of_isOpen hU σ
-  refine ⟨L, C, fun v hv hp ↦ ?_⟩
+  refine ⟨L, C, fun v hv hm ↦ ?_⟩
   obtain ⟨Q, hQ, hQv, hIU, hfrob⟩ := hLC v hv
   have := hQ.isPrime
   have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
@@ -129,14 +129,13 @@ theorem exists_frobeniusPrimeSet_forall_of_le_ker {U : Subgroup (Field.absoluteG
     have := hQ'.isPrime
     inertiaGroup_le_of_under_eq (hQv.trans hQ'v.symm) (hIU.trans hUρ)
   refine ⟨?_, hin, fun τ' hτ' ↦ ?_, Q, hQ, hQv, τ, hτ, hστ⟩
-  · -- The cyclotomic character at the Frobenius lift `τ` is trivial, and it is `Nv` mod `p ^ N`.
-    have hχ : localModularCyclotomicCharacter F (p ^ N) τ = 1 := by
+  · -- The cyclotomic character at the Frobenius lift `τ` is trivial, and it is `Nv` mod `m`.
+    have hχ : localModularCyclotomicCharacter F m τ = 1 := by
       rw [← mul_inv_cancel_left σ τ, map_mul, hσ, one_mul]
       exact hUχ hστ
-    have hpQ : ((p ^ N : ℕ) : integralClosure (𝓞 F) (AlgebraicClosure F)) ∉ Q := fun h ↦ hp <| by
-      rw [← hQv, Ideal.under_def, Ideal.mem_comap, map_natCast]
-      exact hQ.isPrime.mem_of_pow_mem N (by rwa [Nat.cast_pow] at h)
-    have h := localModularCyclotomicCharacter_eq_absNorm (p ^ N) hτ hpQ
+    have hmQ : (m : integralClosure (𝓞 F) (AlgebraicClosure F)) ∉ Q := fun h ↦ hm <| by
+      rwa [← hQv, Ideal.under_def, Ideal.mem_comap, map_natCast]
+    have h := localModularCyclotomicCharacter_eq_absNorm m hτ hmQ
     rw [hχ, Units.val_one, hQv, ← Nat.cast_one, Ideal.absNorm_eq_natCard] at h
     exact (ZMod.natCast_eq_natCast_iff _ _ _).1 h.symm
   · rw [charpoly_apply_eq_of_mem_frobeniusSet hin hτ'
@@ -148,18 +147,18 @@ variable {M : Type*} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
 
 /-- **Frobenius places at which a class does not vanish.** Let `M` be a discrete `G_F`-module on
 which the open subgroup `ker ρbar` acts trivially, and let `x ∈ H¹(G_F, M)` be detected by `σ`:
-the cyclotomic character mod `p ^ N` is trivial at `σ` and `H1.evalCoinvariants σ x ≠ 0`. Then
-there is a Chebotarev set each place `v ∤ p` of which has norm `≡ 1 (mod p ^ N)`, is unramified in
-`ρbar`, has the characteristic polynomial of `ρbar σ` at all its Frobenius lifts, and is such that
-`x` restricts to a nonzero class on every decomposition group above `v`. -/
+the cyclotomic character mod `m` is trivial at `σ` and `H1.evalCoinvariants σ x ≠ 0`. Then there is
+a Chebotarev set each place `v ∤ m` of which has norm `≡ 1 (mod m)`, is unramified in `ρbar`, has
+the characteristic polynomial of `ρbar σ` at all its Frobenius lifts, and is such that `x` restricts
+to a nonzero class on every decomposition group above `v`. -/
 theorem exists_frobeniusPrimeSet_forall_explicitRes1_ne_zero
     (hρ : IsOpen (ρbar.ker : Set (Field.absoluteGaloisGroup F)))
-    (hM : ∀ g ∈ ρbar.ker, ∀ m : M, g • m = m) {x : H1 (Field.absoluteGaloisGroup F) M}
-    {σ : Field.absoluteGaloisGroup F} (hσ : localModularCyclotomicCharacter F (p ^ N) σ = 1)
+    (hM : ∀ g ∈ ρbar.ker, ∀ a : M, g • a = a) {x : H1 (Field.absoluteGaloisGroup F) M}
+    {σ : Field.absoluteGaloisGroup F} (hσ : localModularCyclotomicCharacter F m σ = 1)
     (hx : H1.evalCoinvariants σ x ≠ 0) :
     ∃ (L : FiniteGaloisIntermediateField F (AlgebraicClosure F)) (C : ConjClasses (L ≃ₐ[F] L)),
-      ∀ v ∈ Chebotarev.frobeniusPrimeSet F L C, (p : 𝓞 F) ∉ v.asIdeal →
-        Nat.card (𝓞 F ⧸ v.asIdeal) ≡ 1 [MOD p ^ N] ∧
+      ∀ v ∈ Chebotarev.frobeniusPrimeSet F L C, (m : 𝓞 F) ∉ v.asIdeal →
+        Nat.card (𝓞 F ⧸ v.asIdeal) ≡ 1 [MOD m] ∧
         (∀ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal →
           Q.under (𝓞 F) = v.asIdeal → inertiaGroup F Q ≤ ρbar.ker) ∧
         (∀ τ ∈ frobeniusSet {v},
@@ -171,16 +170,16 @@ theorem exists_frobeniusPrimeSet_forall_explicitRes1_ne_zero
   | H z =>
   -- `z` vanishes on an open subgroup of `ker ρbar ∩ ker χ`, since `M` is discrete.
   have hz := mem_Z1_iff.1 z.property
-  have hU : IsOpen ((ρbar.ker ⊓ (localModularCyclotomicCharacter F (p ^ N)).ker ⊓
+  have hU : IsOpen ((ρbar.ker ⊓ (localModularCyclotomicCharacter F m).ker ⊓
       groupCohomology.zeroLocus hz.2 : Subgroup (Field.absoluteGaloisGroup F)) :
         Set (Field.absoluteGaloisGroup F)) := by
     rw [Subgroup.coe_inf, Subgroup.coe_inf, groupCohomology.coe_zeroLocus]
-    exact (hρ.inter (isOpen_ker_localModularCyclotomicCharacter F (p ^ N))).inter
+    exact (hρ.inter (isOpen_ker_localModularCyclotomicCharacter F m)).inter
       (hz.1.isOpen_preimage {0} (isOpen_discrete _))
   obtain ⟨L, C, h⟩ := exists_frobeniusPrimeSet_forall_of_le_ker hU
     (inf_le_left.trans inf_le_left) (inf_le_left.trans inf_le_right) hσ
-  refine ⟨L, C, fun v hv hp ↦ ?_⟩
-  obtain ⟨hcard, hin, hchar, Q, hQ, hQv, τ, hτ, hστ⟩ := h v hv hp
+  refine ⟨L, C, fun v hv hm ↦ ?_⟩
+  obtain ⟨hcard, hin, hchar, Q, hQ, hQv, τ, hτ, hστ⟩ := h v hv hm
   refine ⟨hcard, hin, hchar, fun Q' hQ' hQ'v h0 ↦ hx ?_⟩
   -- Otherwise `x` evaluates to zero at `τ ∈ D_Q`, hence at `σ`, since `z` vanishes at `σ⁻¹ τ`.
   have := hQ.isPrime
@@ -229,11 +228,11 @@ theorem TaylorWilesDatum.exists_of_evalCoinvariants_ne_zero [Module k M]
         Q.IsMaximal ∧ Q.under (𝓞 F) = v.asIdeal ∧
           explicitRes1 (Field.absoluteGaloisGroup F) M (decompositionGroup F Q) x = 0) → x = 0 := by
   classical
-  -- Exclude the places in `S` and those above `p`.
-  have hP : {v : HeightOneSpectrum (𝓞 F) | (p : 𝓞 F) ∈ v.asIdeal}.Finite :=
-    finite_setOf_mem_asIdeal (Nat.cast_ne_zero.2 (NeZero.ne p))
+  -- Exclude the places in `S` and those containing `p ^ N`.
+  have hP : {v : HeightOneSpectrum (𝓞 F) | ((p ^ N : ℕ) : 𝓞 F) ∈ v.asIdeal}.Finite :=
+    finite_setOf_mem_asIdeal (Nat.cast_ne_zero.2 (NeZero.ne (p ^ N)))
   have hE {v : HeightOneSpectrum (𝓞 F)} (hv : v ∉ hS.toFinset ∪ hP.toFinset) :
-      v ∉ S ∧ (p : 𝓞 F) ∉ v.asIdeal := by
+      v ∉ S ∧ ((p ^ N : ℕ) : 𝓞 F) ∉ v.asIdeal := by
     simpa [not_or] using hv
   -- Localize at a chosen maximal ideal above each place.
   have hex (v : HeightOneSpectrum (𝓞 F)) : ∃ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)),

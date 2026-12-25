@@ -13,6 +13,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 import Mathlib.Algebra.CharP.Algebra
 import TauCeti.GroupTheory.IsPerfect
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -147,15 +148,13 @@ theorem exists_charpoly_apply_eq_of_range_mapGL_le {k K G : Type*} [Field k] [Co
       (by rw [← map_ofNat f, ← map_mul, mul_inv_cancel₀ h2k, map_one])
   obtain ⟨g, hg⟩ := exists_innerAut_map_eq_of_range_mapGL_le hρ
     ⟨!![2, 0; 0, 2⁻¹], by simp [Matrix.det_fin_two, h2]⟩
-  refine ⟨g, Polynomial.map_injective f f.injective ?_⟩
-  have hdiag : (Q : Matrix (Fin 2) (Fin 2) K) * (ρ g : Matrix (Fin 2) (Fin 2) k).map f *
-      (Q : Matrix (Fin 2) (Fin 2) K)⁻¹ = Matrix.diagonal ![2, f 2⁻¹] := by
-    rw [GeneralLinearGroup.innerAut_apply, Matrix.coe_units_inv] at hg
-    rw [hg]
+  have hdiag : (Matrix.diagonal ![2, 2⁻¹] : Matrix (Fin 2) (Fin 2) k).map f =
+      Q * (ρ g : Matrix (Fin 2) (Fin 2) k).map f * (Q⁻¹ : GL (Fin 2) K) := by
+    rw [← GeneralLinearGroup.innerAut_apply, hg]
     ext i j
     fin_cases i <;> fin_cases j <;> simp [map_ofNat, ← hinv]
-  have hchar := congrArg Matrix.charpoly hdiag
-  rw [Matrix.charpoly_units_conj, Matrix.charpoly_map, Matrix.charpoly_diagonal] at hchar
-  simpa [Fin.prod_univ_two, map_ofNat] using hchar
+  refine ⟨g, ?_⟩
+  rw [← Matrix.charpoly_eq_of_map_eq_conj f.injective hdiag, Matrix.charpoly_diagonal]
+  simp [Fin.prod_univ_two]
 
 end TauCeti
