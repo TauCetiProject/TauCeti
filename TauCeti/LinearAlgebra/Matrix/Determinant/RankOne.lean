@@ -10,6 +10,7 @@ import Mathlib.Algebra.Polynomial.Eval.SMul
 import Mathlib.Data.Finset.Piecewise
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
@@ -39,11 +40,21 @@ all-ones matrix `J = vecMulVec 1 1` it gives `det (a • 1 + b • J) = a ^ n + 
 Consequently a square matrix with Gram matrix `N Nᵀ = m • 1 + ℓ • J`, such as the incidence matrix
 of a symmetric design, has `(det N)² = m ^ n + n ℓ m ^ (n - 1)`
 (`Matrix.det_sq_of_mul_transpose_eq`).
+
+A ring homomorphism applied to the entries of `A - vecMulVec 1 b`, where the constant `b j` is
+subtracted from the column `j`, gives a matrix of the same form (`Matrix.map_sub_vecMulVec_one`).
 -/
 
 public section
 
 namespace Matrix
+
+/-- A ring homomorphism applied to the entries of the rank-one perturbation `A - vecMulVec 1 b`
+gives `A.map f - vecMulVec 1 (f ∘ b)`. -/
+theorem map_sub_vecMulVec_one {R S m n : Type*} [NonAssocRing R] [NonAssocRing S] (f : R →+* S)
+    (A : Matrix m n R) (b : n → R) :
+    (A - vecMulVec 1 b).map f = A.map f - vecMulVec 1 (f ∘ b) := by
+  rw [Matrix.map_sub _ (map_sub f), map_vecMulVec f, Pi.comp_one, map_one, Function.const_one]
 
 variable {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
 

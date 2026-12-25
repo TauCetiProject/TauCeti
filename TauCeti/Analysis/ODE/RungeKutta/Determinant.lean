@@ -16,7 +16,6 @@ import TauCeti.Analysis.Analytic.DilationEquation.Linear
 import TauCeti.Analysis.ODE.RungeKutta.Stability.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Exp.ExponentialPolynomial
 import TauCeti.Data.Matrix.DotProduct
-import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
@@ -64,14 +63,11 @@ variable {s : ℕ} (T : ButcherTableau s)
 private noncomputable def realStabAux : ℝ[X] :=
   (C ∘ T.b) ⬝ᵥ (1 - (X : ℝ[X]) • T.A.map C).adjugate *ᵥ 1
 
-/-- The numerator `P = Q + X bᵀ adj (1 - X A) 𝟙` of the stability function, whose denominator is
-`Q = A.charpolyRev`. -/
+/-- The numerator `P = det (1 - X A + X 𝟙 bᵀ)` of the stability function equals
+`Q + X bᵀ adj (1 - X A) 𝟙`, where `Q = A.charpolyRev` is the denominator. -/
 private theorem realStabNum_eq_add : T.realStabNum = T.A.charpolyRev + X * T.realStabAux := by
-  rw [realStabNum_def, charpolyRev, Matrix.map_sub _ (map_sub C), Matrix.map_vecMulVec C,
-    smul_sub, ← sub_add, ← smul_vecMulVec, det_add_vecMulVec, mulVec_smul, dotProduct_smul,
-    smul_eq_mul, charpolyRev, realStabAux]
-  simp only [Function.comp_def, Pi.one_apply, map_one]
-  rfl
+  rw [realStabNum_def, charpolyRev, map_sub_vecMulVec_one, smul_sub, ← sub_add, ← smul_vecMulVec,
+    det_add_vecMulVec, mulVec_smul, dotProduct_smul, smul_eq_mul, charpolyRev, realStabAux]
 
 /-- `bᵀ adj (1 - X A) 𝟙` evaluated at `x`. -/
 private theorem eval_realStabAux (x : ℝ) :
@@ -107,10 +103,6 @@ private theorem stage_and_eq_div {x : ℝ} (hx : T.A.charpolyRev.eval x ≠ 0) :
       rw [hu_def, inv_def, Ring.inverse_eq_inv', smul_mulVec, dotProduct_smul, smul_eq_mul]
     rw [← dotProduct, hw]
     field_simp
-
-/-- `P(0) = 1`. -/
-private theorem eval_zero_realStabNum : T.realStabNum.eval 0 = 1 := by
-  rw [eval_realStabNum, zero_smul, sub_zero, det_one, zero_mul, add_zero]
 
 /-- The stability function `R = P / Q`. -/
 private noncomputable def realStab (x : ℝ) : ℝ := T.realStabNum.eval x / T.A.charpolyRev.eval x

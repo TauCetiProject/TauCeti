@@ -7,8 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import TauCeti.Analysis.ODE.RungeKutta.Stability.Function
-import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
+import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 
 /-!
 # The numerator and denominator of the stability function
@@ -33,11 +33,16 @@ With `charpolyRev M = det (1 - X M)`, the polynomials are `P = charpolyRev (A - 
 
 ## Main results
 
+* `TauCeti.ButcherTableau.stabNum_eq_map_realStabNum`,
+  `TauCeti.ButcherTableau.stabDen_eq_map_charpolyRev`: both polynomials are images of polynomials
+  over `ℝ`, and `TauCeti.ButcherTableau.stabNum_eq_charpolyRev`: the numerator as a reversed
+  characteristic polynomial over `ℂ`.
 * `TauCeti.ButcherTableau.stabNum_eq_det`, `TauCeti.ButcherTableau.stabDen_eq_det`: the two
   determinants of polynomial matrices.
 * `TauCeti.ButcherTableau.eval_stabNum`, `TauCeti.ButcherTableau.eval_stabDen`: the values as
   determinants of complex matrices, and `TauCeti.ButcherTableau.eval_zero_stabNum`,
-  `TauCeti.ButcherTableau.eval_zero_stabDen`: both are `1` at `0`.
+  `TauCeti.ButcherTableau.eval_zero_stabDen`: both are `1` at `0`, as is the numerator over `ℝ`
+  (`TauCeti.ButcherTableau.eval_zero_realStabNum`).
 * `TauCeti.ButcherTableau.natDegree_stabNum_le`, `TauCeti.ButcherTableau.natDegree_stabDen_le`:
   the degrees are at most `s`.
 * `TauCeti.ButcherTableau.stabilityFunction_eq_eval_stabNum_div_eval_stabDen`: `R z = P z / Q z`
@@ -60,12 +65,19 @@ namespace TauCeti.ButcherTableau
 
 variable {s : ℕ} (T : ButcherTableau s)
 
-/-- The real stability numerator, shared with the determinant-preservation argument. -/
+/-- The **numerator of the stability function over `ℝ`**, the polynomial `det (1 - X A + X 𝟙 bᵀ)`,
+written as the reversed characteristic polynomial of `A - 𝟙 bᵀ`. Its image over `ℂ` is
+`stabNum`. -/
 noncomputable def realStabNum : ℝ[X] := (T.A - vecMulVec 1 T.b).charpolyRev
 
 /-- The real numerator as a reversed characteristic polynomial. -/
 theorem realStabNum_def : T.realStabNum = (T.A - vecMulVec 1 T.b).charpolyRev :=
   (rfl)
+
+/-- The numerator over `ℝ` has value `1` at `0`. -/
+@[simp]
+theorem eval_zero_realStabNum : T.realStabNum.eval 0 = 1 := by
+  rw [realStabNum_def, eval_charpolyRev]
 
 /-- The **numerator of the stability function**, the polynomial `det (1 - X A + X 𝟙 bᵀ)` over `ℂ`,
 obtained by extending the coefficients of `realStabNum`. -/
@@ -81,25 +93,27 @@ theorem stabNum_eq_map_realStabNum : T.stabNum = T.realStabNum.map Complex.ofRea
   (rfl)
 
 /-- The numerator as a reversed characteristic polynomial over `ℂ`. -/
-theorem stabNum_def :
+theorem stabNum_eq_charpolyRev :
     T.stabNum = (T.A.map ((↑) : ℝ → ℂ) - vecMulVec 1 fun j ↦ (T.b j : ℂ)).charpolyRev := by
-  rw [stabNum_eq_map_realStabNum, realStabNum_def, ← charpolyRev_map,
-    Matrix.map_sub _ (map_sub Complex.ofRealHom), Matrix.map_vecMulVec Complex.ofRealHom]
-  simp only [Function.comp_def, Pi.one_apply, map_one]
-  rfl
+  rw [stabNum_eq_map_realStabNum, realStabNum_def, ← charpolyRev_map, map_sub_vecMulVec_one,
+    funext Complex.ofRealHom_eq_coe, Function.comp_def]
 
 /-- Unfolding `stabDen`. -/
 theorem stabDen_def : T.stabDen = (T.A.map ((↑) : ℝ → ℂ)).charpolyRev :=
   (rfl)
+
+/-- The denominator is the image over `ℂ` of the reversed characteristic polynomial of `A`, the
+denominator over `ℝ`. -/
+theorem stabDen_eq_map_charpolyRev : T.stabDen = T.A.charpolyRev.map Complex.ofRealHom := by
+  rw [stabDen_def, ← charpolyRev_map, funext Complex.ofRealHom_eq_coe]
 
 /-- The numerator of the stability function is the determinant `det (1 - X A + X 𝟙 bᵀ)` of a
 matrix of polynomials. -/
 theorem stabNum_eq_det :
     T.stabNum = (1 - (X : ℂ[X]) • T.A.map (fun a ↦ C (a : ℂ)) +
       (X : ℂ[X]) • vecMulVec (fun _ ↦ 1) fun j ↦ C (T.b j : ℂ)).det := by
-  rw [stabNum_def, charpolyRev, Matrix.map_sub _ (map_sub C),
-    Matrix.map_vecMulVec C, Matrix.map_map, smul_sub, sub_add]
-  simp [Function.comp_def]
+  rw [stabNum_eq_charpolyRev, charpolyRev, map_sub_vecMulVec_one, Matrix.map_map, smul_sub, sub_add]
+  simp only [Function.comp_def, Pi.one_def]
 
 /-- The denominator of the stability function is the determinant `det (1 - X A)` of a matrix of
 polynomials. -/
@@ -112,7 +126,8 @@ theorem eval_stabNum (z : ℂ) :
     T.stabNum.eval z = (1 - z • T.A.map ((↑) : ℝ → ℂ) +
       vecMulVec (fun _ ↦ z) fun j ↦ (T.b j : ℂ)).det := by
   have h : (fun _ : Fin s ↦ z) = z • 1 := by ext; simp
-  rw [stabNum_def, eval_charpolyRev_eq_det_one_sub_smul, h, smul_vecMulVec, smul_sub, sub_add]
+  rw [stabNum_eq_charpolyRev, eval_charpolyRev_eq_det_one_sub_smul, h, smul_vecMulVec,
+    smul_sub, sub_add]
 
 /-- The value of the denominator of the stability function at `z` is `det (1 - z A)`. -/
 theorem eval_stabDen (z : ℂ) : T.stabDen.eval z = (1 - z • T.A.map ((↑) : ℝ → ℂ)).det := by
@@ -121,7 +136,7 @@ theorem eval_stabDen (z : ℂ) : T.stabDen.eval z = (1 - z • T.A.map ((↑) : 
 /-- The numerator of the stability function has value `1` at `0`. -/
 @[simp]
 theorem eval_zero_stabNum : T.stabNum.eval 0 = 1 := by
-  rw [stabNum_def, eval_charpolyRev]
+  rw [stabNum_eq_charpolyRev, eval_charpolyRev]
 
 /-- The denominator of the stability function has value `1` at `0`. -/
 @[simp]
@@ -130,7 +145,7 @@ theorem eval_zero_stabDen : T.stabDen.eval 0 = 1 := by
 
 /-- The numerator of the stability function of a tableau with `s` stages has degree at most `s`. -/
 theorem natDegree_stabNum_le : T.stabNum.natDegree ≤ s := by
-  rw [stabNum_def]
+  rw [stabNum_eq_charpolyRev]
   exact (natDegree_charpolyRev_le _).trans_eq (Fintype.card_fin s)
 
 /-- The denominator of the stability function of a tableau with `s` stages has degree at most
