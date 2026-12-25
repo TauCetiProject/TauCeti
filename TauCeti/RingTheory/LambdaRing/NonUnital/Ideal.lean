@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.LambdaRing.NonUnital.Basic
+public import TauCeti.RingTheory.LambdaRing.NonUnital.Gamma
 
 /-!
 # λ-ideals as nonunital λ-algebras
@@ -74,6 +74,13 @@ theorem unitizationAdd_apply (x : Unitization R I) :
 theorem coe_nonUnitalRestrict_adams (n : ℕ) (x : I) :
     ((Λ.nonUnitalRestrict I hI).adams n x : R) = Λ.adams n x := by
   simpa [-PreLambdaHom.map_adams] using (Λ.unitizationAdd I hI).map_adams n (x : Unitization R I)
+
+/-- For `n ≥ 1`, the operation `γⁿ` of a λ-ideal is that of the ambient ring. -/
+@[simp]
+theorem coe_nonUnitalRestrict_gamma_lambda {n : ℕ} (hn : n ≠ 0) (x : I) :
+    ((Λ.nonUnitalRestrict I hI).gamma.lambda n x : R) = Λ.gamma.lambda n x := by
+  simpa [hn, -PreLambdaHom.map_gamma_lambda] using
+    PreLambdaHom.map_gamma_lambda _ (Λ.unitizationAdd I hI) n (x : Unitization R I)
 
 /-- The morphism `R ⊕ I → R × R`, `a + x ↦ (a, a + x)`, identifying the unitization of a λ-ideal
 with a λ-subring of `R × R` (`TauCeti.PreLambdaStructure.unitizationFstProdAdd_injective`,

@@ -47,6 +47,10 @@ therefore defined for every nonunital pre-λ ring, through its unitization over 
 * `TauCeti.PreLambdaStructure.unitization_adams`: `ψⁿ (a + x) = ψⁿ a + ψⁿ x`.
 * `TauCeti.NonUnitalPreLambdaStructure.isSpecialOver_iff_totalSeries`: the identities on `I` that
   characterize nonunital λ-algebras.
+* `TauCeti.NonUnitalPreLambdaStructure.IsSpecialOver.adams_mul`,
+  `TauCeti.NonUnitalPreLambdaStructure.IsSpecialOver.adams_smul`,
+  `TauCeti.NonUnitalPreLambdaStructure.IsSpecialOver.adams_adams`: `ψⁿ (x y) = ψⁿ x ψⁿ y`,
+  `ψⁿ (a • x) = ψⁿ a • ψⁿ x` and `ψⁿ (ψᵐ x) = ψⁿᵐ x` in a nonunital λ-algebra.
 * `TauCeti.NonUnitalPreLambdaStructure.IsSpecialOver.restrictScalars`: restriction of scalars.
 
 ## References
@@ -281,7 +285,15 @@ theorem unitizationLift_apply (f : PreLambdaHom Λ Λ') (g : I →ₙ+* S)
     unitizationLift f g hsmul hg x = f x.fst + g x.snd := by
   simp [unitizationLift, RingHom.algebraMap_toAlgebra]
 
+@[simp]
+theorem unitizationLift_comp_unitizationInl (f : PreLambdaHom Λ Λ') (g : I →ₙ+* S)
+    (hsmul : ∀ (a : R) (x : I), g (a • x) = f a * g x)
+    (hg : ∀ n, n ≠ 0 → ∀ x, g (N.lambda n x) = Λ'.lambda n (g x)) :
+    (unitizationLift f g hsmul hg).comp (Λ.unitizationInl N) = f :=
+  PreLambdaHom.ext fun a => by simp
+
 /-- A morphism out of the unitization is determined by its restrictions to `R` and to `I`. -/
+@[ext 1100]
 theorem unitization_hom_ext {φ ψ : PreLambdaHom (Λ.unitization N) Λ'}
     (hinl : φ.comp (Λ.unitizationInl N) = ψ.comp (Λ.unitizationInl N))
     (hinr : ∀ x : I, φ (x : Unitization R I) = ψ x) : φ = ψ := by
@@ -527,6 +539,27 @@ theorem isSpecialOver_iff_totalSeries : N.IsSpecialOver Λ ↔ Λ.IsSpecial ∧
           hΛ.isLine_one.totalSeries_eq]
         simp
       · rw [Λ.unitization_lambda_inr N hm, hlam m hm]
+
+/-- The Adams operations of a nonunital λ-algebra are multiplicative: `ψⁿ (x y) = ψⁿ x ψⁿ y`. -/
+theorem IsSpecialOver.adams_mul (h : N.IsSpecialOver Λ) (n : ℕ) (x y : I) :
+    N.adams n (x * y) = N.adams n x * N.adams n y :=
+  inr_injective (R := R) <| by
+    simpa [← inr_mul] using
+      (isSpecialOver_iff_unitization.1 h).adams_mul n (x : Unitization R I) y
+
+/-- The Adams operations of a nonunital λ-algebra over `R` are semilinear along those of `R`:
+`ψⁿ (a • x) = ψⁿ a • ψⁿ x`. -/
+theorem IsSpecialOver.adams_smul (h : N.IsSpecialOver Λ) (n : ℕ) (a : R) (x : I) :
+    N.adams n (a • x) = Λ.adams n a • N.adams n x :=
+  inr_injective (R := R) <| by
+    simpa [inl_mul_inr, -inr_smul] using
+      (isSpecialOver_iff_unitization.1 h).adams_mul n (inl a) (x : Unitization R I)
+
+/-- **Composition of Adams operations** in a nonunital λ-algebra: `ψⁿ (ψᵐ x) = ψⁿᵐ x`. -/
+theorem IsSpecialOver.adams_adams (h : N.IsSpecialOver Λ) (n m : ℕ) (x : I) :
+    N.adams n (N.adams m x) = N.adams (n * m) x :=
+  inr_injective (R := R) <| by
+    simpa using (isSpecialOver_iff_unitization.1 h).adams_adams n m (x : Unitization R I)
 
 /-- **Restriction of scalars**: a nonunital λ-algebra over `S` is one over every special λ-ring `R`
 with a morphism `R → S`. -/

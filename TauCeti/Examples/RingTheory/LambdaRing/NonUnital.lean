@@ -34,10 +34,7 @@ variable {I : Type*} [NonUnitalCommRing I] (h : ∀ x y : I, x * y = 0)
 /-- `F¹ I = I` in the weight-one structure. -/
 example : (PreLambdaStructure.binomial ℤ).nonUnitalGammaFiltration (weightOne h)
     ((⊥ : Ideal ℤ).comap (fstHom ℤ I)) 1 = ⊤ :=
-  eq_top_iff.2 fun x _ => by
-    simpa using PreLambdaStructure.gamma_lambda_mem_nonUnitalGammaFiltration
-      (Λ := PreLambdaStructure.binomial ℤ) (N := weightOne h) (n := 1)
-      (K := (⊥ : Ideal ℤ).comap (fstHom ℤ I)) (x := x) (by simp)
+  PreLambdaStructure.nonUnitalGammaFiltration_comap_fst_one ⊥
 
 /-- `F² I = 0` in the weight-one structure. -/
 example : (PreLambdaStructure.binomial ℤ).nonUnitalGammaFiltration (weightOne h)
@@ -60,9 +57,9 @@ def constant : NonUnitalPreLambdaStructure I where
 /-- The structure `λⁿ x = x` is not special as soon as `8 x ≠ 0` for some `x`. -/
 example (x : I) (hx : 8 • x ≠ 0) :
     ¬ (constant h).IsSpecialOver (PreLambdaStructure.binomial ℤ) := fun hs => hx <| by
-  have hadams := (isSpecialOver_iff_unitization.1 hs).adams_adams 2 2 (x : Unitization ℤ I)
-  simp only [PreLambdaStructure.unitization_adams_inr, adams_of_mul_eq_zero _ h, constant] at hadams
-  have h4 : (4 : ℤ) • x = (-4 : ℤ) • x := by simpa [smul_smul] using inr_injective hadams
+  have hadams := hs.adams_adams 2 2 x
+  simp only [adams_of_mul_eq_zero _ h, constant] at hadams
+  have h4 : (4 : ℤ) • x = (-4 : ℤ) • x := by simpa [smul_smul] using hadams
   rw [← natCast_zsmul, show ((8 : ℕ) : ℤ) = 4 - (-4) by norm_num, sub_smul, h4, sub_self]
 
 end TauCeti.NonUnitalPreLambdaStructure.Examples

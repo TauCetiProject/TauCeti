@@ -29,12 +29,15 @@ elements `a • γʲ x` with `a ∈ Fⁱ R` and `i + j ≥ n`.
 ## Main definitions
 
 * `TauCeti.NonUnitalPreLambdaStructure.gamma`: the γ-operations of a nonunital pre-λ ring.
+* `TauCeti.NonUnitalPreLambdaHom.gamma`: a morphism, as a morphism of the γ-structures.
 * `TauCeti.PreLambdaStructure.nonUnitalGammaFiltration`: the filtration `Fⁿ I = I ∩ Fⁿ`.
 
 ## Main results
 
 * `TauCeti.PreLambdaStructure.gamma_unitization`: the γ-operations of the unitization.
 * `TauCeti.PreLambdaStructure.mem_nonUnitalGammaFiltration_one`: `F¹ I = I ∩ K` for a λ-ideal `K`.
+* `TauCeti.PreLambdaStructure.nonUnitalGammaFiltration_comap_fst_one`: `F¹ I = I` if the
+  augmentation vanishes on `I`.
 * `TauCeti.PreLambdaStructure.smul_mem_nonUnitalGammaFiltration`: `Fᵐ R • Fⁿ I ⊆ Fᵐ⁺ⁿ I`.
 * `TauCeti.NonUnitalPreLambdaHom.map_mem_nonUnitalGammaFiltration`: naturality.
 * `NonUnitalPreLambdaStructure.IsSpecialOver.adams_sub_pow_smul_mem_nonUnitalGammaFiltration`:
@@ -87,6 +90,31 @@ def NonUnitalPreLambdaStructure.gamma : NonUnitalPreLambdaStructure I :=
 theorem NonUnitalPreLambdaStructure.gamma_lambda_succ (n : ℕ) (x : I) :
     N.gamma.lambda (n + 1) x = ∑ j ∈ range (n + 1), n.choose j • N.lambda (j + 1) x := by
   rw [gamma, PreLambdaStructure.nonUnitalComap_lambda, Nat.add_sub_cancel]
+
+omit [IsScalarTower R I I] [SMulCommClass R I I] in
+/-- Morphisms of nonunital pre-λ algebras commute with the γ-operations. -/
+@[simp]
+theorem NonUnitalPreLambdaHom.map_gamma_lambda [NonUnitalCommRing J] [Module R J]
+    {N : NonUnitalPreLambdaStructure I} {N' : NonUnitalPreLambdaStructure J}
+    (f : NonUnitalPreLambdaHom R N N') (n : ℕ) (x : I) :
+    f (N.gamma.lambda n x) = N'.gamma.lambda n (f x) := by
+  cases n with
+  | zero => simp
+  | succ n => simp [NonUnitalPreLambdaStructure.gamma_lambda_succ, map_sum]
+
+/-- A morphism of nonunital pre-λ algebras, as a morphism of their γ-structures. -/
+def NonUnitalPreLambdaHom.gamma [NonUnitalCommRing J] [Module R J]
+    {N : NonUnitalPreLambdaStructure I} {N' : NonUnitalPreLambdaStructure J}
+    (f : NonUnitalPreLambdaHom R N N') : NonUnitalPreLambdaHom R N.gamma N'.gamma where
+  __ := f.toNonUnitalAlgHom
+  map_lambda' := f.map_gamma_lambda
+
+omit [IsScalarTower R I I] [SMulCommClass R I I] in
+@[simp]
+theorem NonUnitalPreLambdaHom.coe_gamma [NonUnitalCommRing J] [Module R J]
+    {N : NonUnitalPreLambdaStructure I} {N' : NonUnitalPreLambdaStructure J}
+    (f : NonUnitalPreLambdaHom R N N') : ⇑f.gamma = f :=
+  (rfl)
 
 /-- The γ-operations of the unitization are those of `R` and of `I`. -/
 @[simp]
@@ -159,6 +187,16 @@ theorem gamma_lambda_mem_nonUnitalGammaFiltration (hx : (x : Unitization R I) �
   · simp
   · rw [mem_nonUnitalGammaFiltration, ← Λ.gamma.unitization_lambda_inr _ hn, ← gamma_unitization]
     exact gamma_lambda_mem_gammaFiltration hx n
+
+/-- If the augmentation of `R ⊕ I` vanishes on `I`, that is, `K` is the preimage of an ideal `K₀` of
+`R`, then `F¹ I = I`. -/
+@[simp]
+theorem nonUnitalGammaFiltration_comap_fst_one (K₀ : Ideal R) :
+    Λ.nonUnitalGammaFiltration N (K₀.comap (fstHom R I)) 1 = ⊤ :=
+  eq_top_iff.2 fun x _ => by
+    simpa only [N.gamma.lambda_one] using
+      gamma_lambda_mem_nonUnitalGammaFiltration (Λ := Λ) (N := N) (n := 1) (x := x)
+        (K := K₀.comap (fstHom R I)) (by simp)
 
 /-- Morphisms of nonunital pre-λ algebras compatible with the ideals preserve the filtration. -/
 theorem _root_.TauCeti.NonUnitalPreLambdaHom.map_mem_nonUnitalGammaFiltration [NonUnitalCommRing J]
