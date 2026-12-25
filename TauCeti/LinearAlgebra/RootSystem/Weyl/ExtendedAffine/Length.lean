@@ -297,7 +297,7 @@ theorem coe_extendedAffineSimple (k : Option b.support) :
 omit [Archimedean R] in
 /-- An affine simple reflection is its own inverse. -/
 @[simp]
-theorem extendedAffineSimple_inv (k : Option b.support) :
+theorem inv_extendedAffineSimple (k : Option b.support) :
     (b.extendedAffineSimple k)⁻¹ = b.extendedAffineSimple k := by
   rw [extendedAffineSimple_def, ← map_inv, CoxeterSystem.inv_simple]
 
@@ -306,7 +306,7 @@ omit [Archimedean R] in
 @[simp]
 theorem extendedAffineSimple_mul_self (k : Option b.support) :
     b.extendedAffineSimple k * b.extendedAffineSimple k = 1 :=
-  mul_eq_one_iff_eq_inv.mpr (b.extendedAffineSimple_inv k).symm
+  mul_eq_one_iff_eq_inv.mpr (b.inv_extendedAffineSimple k).symm
 
 omit [Archimedean R] in
 /-- Multiplying twice on the left by an affine simple reflection changes nothing. -/
