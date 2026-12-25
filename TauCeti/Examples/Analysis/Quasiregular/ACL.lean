@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Quasiregular.Dilatation.ACL
-import Mathlib.Analysis.Calculus.Deriv.Abs
+import TauCeti.Analysis.Calculus.ACL.Algebra
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Examples.Analysis.Matrix.SpectralGradient
 
 /-!
 # Checks for the definition of Martio, Rickman and Väisälä
@@ -15,7 +16,7 @@ import TauCeti.Analysis.InnerProductSpace.PiL2
 Checks for `TauCeti.isQuasiregularOn_iff_isACLpOn` and for the dilatations.
 
 * The condition `1 ≤ K` is not a consequence of the others: a constant map is `ACLⁿ` and satisfies
-  `‖f'‖ⁿ ≤ 0 · det f'` for `n ≥ 1` (`TauCeti.QuasiregularChecks.isACLpOn_const`,
+  `‖f'‖ⁿ ≤ 0 · det f'` for `n ≥ 1` (`TauCeti.isACLpOn_const`,
   `TauCeti.QuasiregularChecks.norm_formalDeriv_const_pow_le`), but no map is `0`-quasiregular
   (`TauCeti.QuasiregularChecks.not_isQuasiregularOn_zero`).
 * In dimension one, `t ↦ max 0 t` is `1`-quasiregular on `ℝ`
@@ -34,10 +35,6 @@ namespace TauCeti.QuasiregularChecks
 section Const
 
 variable {n : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin n))} (c : EuclideanSpace ℝ (Fin n))
-
-/-- A constant map is `ACLⁿ` on every open set. -/
-theorem isACLpOn_const : IsACLpOn (fun _ : EuclideanSpace ℝ (Fin n) ↦ c) n Ω :=
-  contDiffOn_const.isACLpOn Ω.isOpen n
 
 /-- A constant map satisfies the outer inequality with constant `0` in positive dimension. -/
 theorem norm_formalDeriv_const_pow_le [NeZero n] (x : EuclideanSpace ℝ (Fin n)) :
@@ -99,14 +96,8 @@ theorem formalDeriv_posPart_of_nonpos {x : ℝ¹} (hx : x 0 ≤ 0) : formalDeriv
         (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).differentiableAt.comp 0 h
       have hi : i = 0 := Subsingleton.elim _ _
       simpa [posPart_apply, hx, hi] using h1
-    refine not_differentiableAt_abs_zero ?_
-    have h2 : (abs : ℝ → ℝ) = fun t ↦ 2 * max 0 t - t := by
-      funext t
-      rcases le_total 0 t with ht | ht
-      · rw [abs_of_nonneg ht, max_eq_right ht]; ring
-      · rw [abs_of_nonpos ht, max_eq_left ht]; ring
-    rw [h2]
-    exact (h0.const_mul 2).sub differentiableAt_id
+    exact SpectralGradientExamples.not_differentiableAt_one_add_max_zero
+      (by simpa only [max_comm] using h0.const_add 1)
 
 /-- **Check.** In dimension one, `t ↦ max 0 t` is `1`-quasiregular on `ℝ`: it is `ACL¹`, and its
 formal derivative satisfies `|f'| = f'` everywhere. -/

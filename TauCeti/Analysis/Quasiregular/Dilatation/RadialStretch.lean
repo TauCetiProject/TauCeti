@@ -75,11 +75,7 @@ private theorem innerDilatationOn_norm_rpow_smul_self_eq [Nontrivial E] {c : ℝ
     have := ae_restrict_neBot.2 (Ω.isOpen.measure_pos volume hΩ).ne'
     obtain ⟨x, hx, hle⟩ := (hne.and (isLeast_innerDilatationOn hq hDu).1.2).exists
     rw [← fderiv_norm_rpow_smul_self_of_ne (a - 1) hx] at hle
-    have hdet : 0 < LinearMap.det
-        (fderiv ℝ (fun y : E ↦ ‖y‖ ^ (a - 1) • y) x : E →ₗ[ℝ] E) := by
-      rw [det_fderiv_norm_rpow_smul_self a hx]
-      have := norm_pos_iff.2 hx
-      positivity
+    have hdet := det_fderiv_norm_rpow_smul_self_pos ha hx
     rw [h x hx] at hle hdet
     exact le_of_mul_le_mul_right hle (pos_of_mul_pos_right hdet (zero_le_one.trans hc))
 
