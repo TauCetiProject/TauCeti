@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Projectivization.LineBundle
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
-import TauCeti.Geometry.Manifold.Projectivization.Polynomial
-
 /-!
 # Direct sums of the line bundles `𝒪(k)` on projective space
 
@@ -327,7 +325,7 @@ theorem contMDiff_homogeneousSumSection (hp : ∀ l, (p l).IsHomogeneous (d l)) 
       ((twistSumCore (𝕜 := 𝕜) (n := n) fun l ↦ (d l : ℤ)).localTriv j) := ⟨⟨j, rfl⟩⟩
   rw [((twistSumCore _).localTriv j).contMDiffAt_section_iff
     (by rwa [twistSumCore_localTriv_baseSet])]
-  exact ((TauCeti.contMDiffOn_eval_dehomogenize_affineChart p j r).contMDiffAt
+  exact ((contMDiffOn_eval_dehomogenize_affineChart p j r).contMDiffAt
     ((isOpen_affineOpen j).mem_nhds hx)).congr_of_eventuallyEq
       (eventuallyEq_twistSumCore_localTriv_homogeneousSumSection hp hx)
 

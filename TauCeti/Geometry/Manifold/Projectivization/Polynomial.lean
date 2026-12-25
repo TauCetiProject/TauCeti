@@ -90,16 +90,6 @@ theorem surjective_fderiv_eval_dehomogenize_affineChart_iff [Finite ι]
   rw [hchart]
   exact surjective_fderiv_eval_dehomogenize_div_iff i hp hi' hb
 
-/-- The chart equations of a polynomial family in the chart `j` are `C^r` on its domain. -/
-theorem contMDiffOn_eval_dehomogenize_affineChart [Fintype ι]
-    (p : ι → MvPolynomial (Fin (n + 1)) 𝕜) (j : Fin (n + 1)) (r : ℕ∞ω) :
-    ContMDiffOn 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜, ι → 𝕜) r
-      (fun w ↦ fun l ↦ eval (Projectivization.affineChart j w) (dehomogenize j (p l)))
-      (Projectivization.affineOpen j) :=
-  ((contDiff_pi.2 fun l ↦ (AnalyticOnNhd.eval_continuousLinearMap
-    (ContinuousLinearMap.id 𝕜 (Fin n → 𝕜)) (dehomogenize j (p l))).contDiff).contMDiff
-      |>.comp_contMDiffOn (Projectivization.contMDiffOn_affineChart j r) :)
-
 /-- **Full rank on projective space.** At a point `L` of the native complex projective zero locus
 of a homogeneous family `p` in the standard affine open `U_i`, the manifold differential of the
 chart equations at `L` is surjective exactly when the cone Jacobian of `p` is surjective. -/

@@ -53,7 +53,8 @@ identifies the normal space of `s` with the fibre of `⨁ₗ 𝒪(d l)`.
 * `Projectivization.projectiveDifferential_apply`: it is the differential of the chart equations
   in the preferred chart at `x`.
 * `Projectivization.twistTransition_mul_projectiveDifferential_apply`: at a zero, it is the
-  differential of the chart equations in any ratio chart, read in the frame of that chart.
+  differential of the chart equations in any ratio chart containing the point, read in the frame
+  of that chart.
 * `Projectivization.mfderiv_eval_dehomogenize_affineChart_apply_eq_twistTransition_mul`: the
   coordinate-change formula.
 * `Projectivization.projectiveDifferential_mfderivMk_apply`: agreement with the cone Jacobian.
@@ -91,8 +92,8 @@ variable (d p) in
 a point `x` of projective space: the intrinsic linearization (`TauCeti.sectionLinearization`) of
 the section `homogeneousSumSection d p` of `⨁ₗ 𝒪(d l)` at `x`, a continuous linear map from the
 tangent space at `x` to the fibre of `⨁ₗ 𝒪(d l)` at `x`. At a common zero of `p` it is the
-differential of the chart equations of `p` in any ratio chart, read in the frame of that chart
-(`Projectivization.twistTransition_mul_projectiveDifferential_apply`). -/
+differential of the chart equations of `p` in any ratio chart containing the point, read in the
+frame of that chart (`Projectivization.twistTransition_mul_projectiveDifferential_apply`). -/
 def projectiveDifferential (x : ℙ 𝕜 (Fin (n + 1) → 𝕜)) :
     TangentSpace 𝓘(𝕜, Fin n → 𝕜) x →L[𝕜] (twistSumCore (𝕜 := 𝕜) fun l ↦ (d l : ℤ)).Fiber x :=
   TauCeti.sectionLinearization (F := κ → 𝕜) 𝓘(𝕜, Fin n → 𝕜) id (homogeneousSumSection d p) x
@@ -111,7 +112,7 @@ private theorem mdifferentiableAt_twistSumCore_localTriv_homogeneousSumSection
     MDifferentiableAt 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜, κ → 𝕜)
       (fun y ↦ ((twistSumCore fun l ↦ (d l : ℤ)).localTriv j
         ⟨y, homogeneousSumSection d p y⟩).2) x :=
-  (((TauCeti.contMDiffOn_eval_dehomogenize_affineChart p j 1).contMDiffAt
+  (((contMDiffOn_eval_dehomogenize_affineChart p j 1).contMDiffAt
     ((isOpen_affineOpen j).mem_nhds hx)).mdifferentiableAt one_ne_zero).congr_of_eventuallyEq
       (eventuallyEq_twistSumCore_localTriv_homogeneousSumSection hp hx)
 
