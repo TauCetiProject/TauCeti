@@ -6,17 +6,29 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Adjunction.CompositionIso
-public import Mathlib.CategoryTheory.Shift.CommShift
-import Mathlib.CategoryTheory.Shift.Adjunction
+public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
+public import Mathlib.CategoryTheory.Shift.Adjunction
 
 /-!
-# Shift compatibility of conjugate natural transformations
+# Adjunctions and shifts
+
+## Shift compatibility of conjugate natural transformations
 
 For adjunctions `L₁ ⊣ R₁` and `L₂ ⊣ R₂`, Mathlib's `CategoryTheory.conjugateEquiv` sends
 a transformation `L₂ ⟶ L₁` to one from `R₁` to `R₂`. Its inverse preserves shift compatibility
 when the first unit and the second counit respect shifts. In particular, a shift-compatible
 isomorphism of a right adjoint with the identity induces a shift-compatible isomorphism
 `CategoryTheory.Adjunction.leftAdjointIdIso` if the counit respects shifts.
+
+## Morphisms from shifts
+
+Let `F ⊣ G` be an adjunction between categories with shifts, with `F` commuting with the shifts.
+
+* `CategoryTheory.Adjunction.forall_shift_hom_eq_zero_iff`: every morphism from `X⟦a⟧` to `G.obj Y`
+  vanishes if and only if every morphism from `(F.obj X)⟦a⟧` to `Y` does.
+* `CategoryTheory.Adjunction.forall_shift_hom_eq_zero_iff_of_isIso_unit_app`: if the unit at `Y` is
+  an isomorphism, every morphism from `X⟦a⟧` to `Y` vanishes if and only if every morphism from
+  `(F.obj X)⟦a⟧` to `F.obj Y` does.
 -/
 
 public section
@@ -47,5 +59,29 @@ instance leftAdjointIdIso_hom_commShift {C : Type*} [Category* C] {F G : C ⥤ C
     [NatTrans.CommShift e.hom A] : NatTrans.CommShift (adj.leftAdjointIdIso e).hom A :=
   -- By definition the forward map is the conjugate of e.inv.
   conjugateEquiv_symm_commShift .id adj e.inv A
+
+open Limits
+
+variable {C D : Type*} [Category* C] [Category* D] [HasZeroMorphisms C] [HasZeroMorphisms D]
+  {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G) {A : Type*} [AddMonoid A] [HasShift C A] [HasShift D A]
+  [F.CommShift A]
+
+include adj in
+/-- For an adjunction `F ⊣ G` with `F` commuting with the shifts, every morphism from `X⟦a⟧` to
+`G.obj Y` vanishes if and only if every morphism from `(F.obj X)⟦a⟧` to `Y` does. -/
+theorem forall_shift_hom_eq_zero_iff (X : C) (Y : D) (a : A) :
+    (∀ φ : X⟦a⟧ ⟶ G.obj Y, φ = 0) ↔ ∀ φ : (F.obj X)⟦a⟧ ⟶ Y, φ = 0 := by
+  rw [← subsingleton_iff_forall_eq, ← subsingleton_iff_forall_eq]
+  exact ((adj.homEquiv _ _).symm.trans
+    ((F.commShiftIso a).app X).homFromEquiv).subsingleton_congr
+
+/-- For an adjunction `F ⊣ G` with `F` commuting with the shifts, and an object `Y` at which the
+unit is an isomorphism, every morphism from `X⟦a⟧` to `Y` vanishes if and only if every morphism
+from `(F.obj X)⟦a⟧` to `F.obj Y` does. -/
+theorem forall_shift_hom_eq_zero_iff_of_isIso_unit_app (X Y : C) [IsIso (adj.unit.app Y)] (a : A) :
+    (∀ φ : X⟦a⟧ ⟶ Y, φ = 0) ↔ ∀ φ : (F.obj X)⟦a⟧ ⟶ F.obj Y, φ = 0 := by
+  rw [← adj.forall_shift_hom_eq_zero_iff, ← subsingleton_iff_forall_eq,
+    ← subsingleton_iff_forall_eq]
+  exact (asIso (adj.unit.app Y)).homToEquiv.subsingleton_congr
 
 end CategoryTheory.Adjunction

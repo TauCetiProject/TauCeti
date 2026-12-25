@@ -40,6 +40,8 @@ The content `YoungDiagram.cellContent` of a cell is defined in
 
 * `YoungDiagram.isAddable_iff_isLowerSet`: a cell outside `μ` is addable exactly when adding it
   to `μ` gives a Young diagram.
+* `YoungDiagram.exists_isAddable_of_not_le`: a diagram not containing `ν` has an addable cell in
+  `ν`.
 * `YoungDiagram.addCell_le_iff`: `addCell μ c` is the least diagram containing `μ` and `c`.
 * `YoungDiagram.IsAddable.rowLen_addCell` and `YoungDiagram.IsAddable.colLen_addCell`: adding an
   addable cell lengthens its row and its column by one and leaves the others unchanged.
@@ -62,6 +64,12 @@ The content `YoungDiagram.cellContent` of a cell is defined in
   the Jucys–Murphy elements.
 * A. Ram, *Seminormal representations of Weyl groups and Iwahori-Hecke algebras*, Proc. London
   Math. Soc. 75 (1997), 99–133, for the Hecke eigenvalues `Q ^ content`.
+* Axiom Math, *Stanley's Enumerative Combinatorics formalized in Lean 4*
+  (https://github.com/AxiomMath/EnumerativeCombinatorics, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, Apache-2.0), by Colin Defant, file
+  `EnumerativeCombinatorics/YoungTableau/YoungDiagramCover.lean`. In
+  `YoungDiagram.exists_isAddable_of_not_le`, the choice of a minimal cell of `ν` outside `μ`
+  follows its `YoungDiagram.covBy_iff_exists_insert`.
 -/
 
 public section
@@ -162,6 +170,15 @@ theorem isAddable_transpose : IsAddable μ.transpose c ↔ IsAddable μ c.swap :
   simp only [isAddable_def, mem_transpose]
   refine and_congr Iff.rfl ⟨fun h d hd ↦ ?_, fun h d hd ↦ h d.swap (Prod.swap_lt_swap.mpr hd)⟩
   simpa using h d.swap (by simpa using Prod.swap_lt_swap.mpr hd)
+
+/-- A Young diagram that does not contain `ν` has an addable cell lying in `ν`. -/
+theorem exists_isAddable_of_not_le {ν : YoungDiagram} (h : ¬ ν ≤ μ) : ∃ c ∈ ν, IsAddable μ c := by
+  obtain ⟨c, hc, hmin⟩ := (ν.cells \ μ.cells).exists_minimal
+    (Finset.sdiff_nonempty.mpr (mt cells_subset_iff.mp h))
+  simp only [Finset.mem_sdiff, mem_cells] at hc hmin
+  refine ⟨c, hc.1, (isAddable_def _ _).mpr ⟨hc.2, fun d hd ↦ ?_⟩⟩
+  by_contra hdμ
+  exact hd.not_ge (hmin ⟨ν.isLowerSet hd.le hc.1, hdμ⟩ hd.le)
 
 /-! ### Adding a cell -/
 
