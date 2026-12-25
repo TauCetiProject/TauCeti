@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularForm
 public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Weight
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Weierstrass
+import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.HopfAlgebroid
 
 /-!
 # Weak arithmetic modular forms on `Γ₁(N)`
@@ -27,8 +29,10 @@ power series in `q`. The word *weak* records this, as it does for `TauCeti.IsWea
 upper half-plane.
 
 The weak arithmetic modular forms of weight `k` form a `K`-module
-`TauCeti.weakArithmeticForms K N k`, and weights add under multiplication. The coefficients `c₄`,
-`c₆` and `Δ` of the curve are examples of weights `4`, `6` and `12`.
+`TauCeti.weakArithmeticForms K N k`, and weights add under multiplication. Every integral modular
+form of weight `k`, a polynomial in the coefficients of the curve, is an example
+(`WeierstrassCurve.IsIntegralModularForm.isWeakArithmeticForm`); so are `c₄`, `c₆` and `Δ`, of
+weights `4`, `6` and `12`.
 
 ## Implementation notes
 
@@ -131,22 +135,27 @@ theorem IsWeakArithmeticForm.of_curve
     simp only [MuMarkedWeierstrassCurve.smul_curve, hf]
   apply_map φ X := by simp only [MuMarkedWeierstrassCurve.map_curve, hmap]
 
+/-- **Integral modular forms are weak arithmetic modular forms** of the same weight and of every
+level `N`: the value at a marked curve is the value at the underlying curve. -/
+theorem _root_.WeierstrassCurve.IsIntegralModularForm.isWeakArithmeticForm {m : ℕ}
+    {p : MvPolynomial Coeff ℤ} (hp : IsIntegralModularForm m p) :
+    IsWeakArithmeticForm (K := K) (N := N) m fun _ X ↦ X.curve.specialize p :=
+  .of_curve (f := fun _ W _ ↦ W.specialize p) (fun _ C W _ ↦ hp.hasWeight_specialize.apply_smul C W)
+    fun _ _ _ ↦ by simp
+
 /-- The coefficient `c₄` is a weak arithmetic modular form of weight `4`. -/
 theorem isWeakArithmeticForm_c₄ :
-    IsWeakArithmeticForm (K := K) (N := N) 4 fun _ X ↦ X.curve.c₄ :=
-  .of_curve (f := fun _ W _ ↦ W.c₄) (fun _ C W _ ↦ by simp [variableChange_c₄])
-    fun φ W _ ↦ W.map_c₄ _
+    IsWeakArithmeticForm (K := K) (N := N) 4 fun _ X ↦ X.curve.c₄ := by
+  simpa using isIntegralModularForm_c₄.isWeakArithmeticForm (K := K) (N := N)
 
 /-- The coefficient `c₆` is a weak arithmetic modular form of weight `6`. -/
 theorem isWeakArithmeticForm_c₆ :
-    IsWeakArithmeticForm (K := K) (N := N) 6 fun _ X ↦ X.curve.c₆ :=
-  .of_curve (f := fun _ W _ ↦ W.c₆) (fun _ C W _ ↦ by simp [variableChange_c₆])
-    fun φ W _ ↦ W.map_c₆ _
+    IsWeakArithmeticForm (K := K) (N := N) 6 fun _ X ↦ X.curve.c₆ := by
+  simpa using isIntegralModularForm_c₆.isWeakArithmeticForm (K := K) (N := N)
 
 /-- The discriminant is a weak arithmetic modular form of weight `12`. -/
 theorem isWeakArithmeticForm_Δ :
-    IsWeakArithmeticForm (K := K) (N := N) 12 fun _ X ↦ X.curve.Δ :=
-  .of_curve (f := fun _ W _ ↦ W.Δ) (fun _ C W _ ↦ by simp [variableChange_Δ])
-    fun φ W _ ↦ W.map_Δ _
+    IsWeakArithmeticForm (K := K) (N := N) 12 fun _ X ↦ X.curve.Δ := by
+  simpa using isIntegralModularForm_Δ.isWeakArithmeticForm (K := K) (N := N)
 
 end TauCeti

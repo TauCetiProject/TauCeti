@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Moduli
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.ZSMul
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Comparison
+import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.HopfAlgebroid
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.WeakForm
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.DivisionValues.WeakForm
 
@@ -49,9 +50,10 @@ separate treatment beyond `N = 1`, where the marked point is the point at infini
 
 ## Normalization
 
-The avatars of `c₄`, `c₆` and `Δ` are `E₄`, `-E₆` and the discriminant `Δ(z) = q ∏ (1 - qⁿ)²⁴`, with
-no powers of `π` (`TauCeti.analyticAvatar_c₄`, `TauCeti.analyticAvatar_c₆`,
-`TauCeti.analyticAvatar_Δ`).
+The avatar of an integral modular form is its value on the curve of `2 π i (ℤ z + ℤ)`, the model of
+`E_z` adapted to the differential `2 π i du` (`TauCeti.analyticAvatar_specialize`). So the avatars
+of `c₄`, `c₆` and `Δ` are `E₄`, `-E₆` and the discriminant `Δ(z) = q ∏ (1 - qⁿ)²⁴`, with no powers
+of `π` (`TauCeti.analyticAvatar_c₄`, `TauCeti.analyticAvatar_c₆`, `TauCeti.analyticAvatar_Δ`).
 
 ## References
 
@@ -63,7 +65,6 @@ public section
 
 open Complex UpperHalfPlane WeierstrassCurve CongruenceSubgroup TauCeti ModularForm
 open CategoryTheory AlgebraicGeometry TauCeti.MuMarkedWeierstrassCurve TauCeti.UpperHalfPlane
-open TauCeti.WeierstrassCurve
 open scoped MatrixGroups
 
 namespace UpperHalfPlane
@@ -139,6 +140,16 @@ theorem analyticAvatar_zero : analyticAvatar (N := N) k 0 = 0 :=
 @[simp]
 theorem analyticAvatar_add : analyticAvatar k (f + g) = analyticAvatar k f + analyticAvatar k g :=
   funext fun _ ↦ by simp [analyticAvatar_apply, mul_add]
+
+/-- The avatar commutes with negation. -/
+@[simp]
+theorem analyticAvatar_neg : analyticAvatar k (-f) = -analyticAvatar k f :=
+  funext fun _ ↦ by simp [analyticAvatar_apply]
+
+/-- The avatar commutes with subtraction. -/
+@[simp]
+theorem analyticAvatar_sub : analyticAvatar k (f - g) = analyticAvatar k f - analyticAvatar k g :=
+  funext fun _ ↦ by simp [analyticAvatar_apply, mul_sub]
 
 /-- The avatar commutes with scalar multiplication. -/
 @[simp]
@@ -354,40 +365,36 @@ theorem IsWeakArithmeticForm.apply_eq_of_analyticAvatar_eq (hf : IsWeakArithmeti
       simp [hz]
   exact sub_eq_zero.mp ((ofPoint_bijective hζ).surjective.injective_comp_right h0)
 
-/-- **The normalization of the avatar**: for a rule `s` of weight `k` on Weierstrass curves over `ℂ`,
-multiplying the value at `E_z` by `(2 π i)⁻ᵏ` gives the value at the curve of `2 π i (ℤ z + ℤ)`, the
-model adapted to the differential `2 π i du`. -/
-private theorem two_pi_I_zpow_neg_mul_apply_weierstrassCurve {s : WeierstrassCurve ℂ → ℂ}
-    (hs : HasWeight k s) (z : ℍ) :
-    (2 * Real.pi * I) ^ (-k) * s z.periodPair.weierstrassCurve =
-      s (Units.mk0 (2 * Real.pi * I) two_pi_I_ne_zero • z.periodPair).weierstrassCurve := by
-  rw [PeriodPair.weierstrassCurve_smul, hs.apply_smul, Units.val_zpow_eq_zpow_val, Units.val_mk0]
+/-- **The normalization of the avatar**: the avatar of an integral modular form `p` of weight `m` is
+the value of `p` at the curve of `2 π i (ℤ z + ℤ)`, the model of `E_z` adapted to the differential
+`2 π i du`. -/
+theorem analyticAvatar_specialize {m : ℕ} {p : MvPolynomial Coeff ℤ}
+    (hp : IsIntegralModularForm m p) (z : ℍ) :
+    analyticAvatar (N := N) m (fun _ X ↦ X.curve.specialize p) z =
+      (Units.mk0 (2 * Real.pi * I) two_pi_I_ne_zero •
+        z.periodPair).weierstrassCurve.specialize p := by
+  rw [analyticAvatar_apply, muMarkedWeierstrassCurve_curve, PeriodPair.weierstrassCurve_smul,
+    hp.hasWeight_specialize.apply_smul, Units.val_zpow_eq_zpow_val, Units.val_mk0]
 
 /-- The avatar of `c₄` is the normalized Eisenstein series `E₄`. -/
 theorem analyticAvatar_c₄ :
-    analyticAvatar (N := N) 4 (fun _ X ↦ X.curve.c₄) = E₄ := by
-  ext z
-  rw [analyticAvatar_apply, muMarkedWeierstrassCurve_curve,
-    two_pi_I_zpow_neg_mul_apply_weierstrassCurve (s := c₄)
-      (hasWeight_iff.mpr fun C W ↦ by simp [variableChange_c₄]),
-    weierstrassCurve_c₄_two_pi_I_smul_periodPair]
+    analyticAvatar (N := N) 4 (fun _ X ↦ X.curve.c₄) = E₄ :=
+  funext fun z ↦ by
+    simpa only [specialize_c₄, Nat.cast_ofNat, weierstrassCurve_c₄_two_pi_I_smul_periodPair] using
+      analyticAvatar_specialize (N := N) isIntegralModularForm_c₄ z
 
 /-- The avatar of `c₆` is `-E₆`, for the normalized Eisenstein series `E₆`. -/
 theorem analyticAvatar_c₆ :
-    analyticAvatar (N := N) 6 (fun _ X ↦ X.curve.c₆) = -E₆ := by
-  ext z
-  rw [analyticAvatar_apply, muMarkedWeierstrassCurve_curve,
-    two_pi_I_zpow_neg_mul_apply_weierstrassCurve (s := c₆)
-      (hasWeight_iff.mpr fun C W ↦ by simp [variableChange_c₆]),
-    weierstrassCurve_c₆_two_pi_I_smul_periodPair, Pi.neg_apply]
+    analyticAvatar (N := N) 6 (fun _ X ↦ X.curve.c₆) = -E₆ :=
+  funext fun z ↦ by
+    simpa only [specialize_c₆, Nat.cast_ofNat, weierstrassCurve_c₆_two_pi_I_smul_periodPair,
+      Pi.neg_apply] using analyticAvatar_specialize (N := N) isIntegralModularForm_c₆ z
 
 /-- The avatar of the discriminant of the curve is the modular discriminant. -/
 theorem analyticAvatar_Δ :
-    analyticAvatar (N := N) 12 (fun _ X ↦ X.curve.Δ) = discriminant := by
-  ext z
-  rw [analyticAvatar_apply, muMarkedWeierstrassCurve_curve,
-    two_pi_I_zpow_neg_mul_apply_weierstrassCurve (s := Δ)
-      (hasWeight_iff.mpr fun C W ↦ by simp [variableChange_Δ]),
-    weierstrassCurve_Δ_two_pi_I_smul_periodPair]
+    analyticAvatar (N := N) 12 (fun _ X ↦ X.curve.Δ) = discriminant :=
+  funext fun z ↦ by
+    simpa only [specialize_Δ, Nat.cast_ofNat, weierstrassCurve_Δ_two_pi_I_smul_periodPair] using
+      analyticAvatar_specialize (N := N) isIntegralModularForm_Δ z
 
 end TauCeti
