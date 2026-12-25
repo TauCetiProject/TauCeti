@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Measure.Regular
 import Mathlib.Probability.ConditionalProbability
 import Mathlib.Topology.UrysohnsLemma
 import TauCeti.Basic.ENNReal.Real
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Affine
@@ -249,12 +250,10 @@ private theorem measureReal_le_add_of_tvSteinClass (μ : Measure ℝ) [IsProbabi
   have hi (ρ : Measure ℝ) [IsProbabilityMeasure ρ] : Integrable h ρ :=
     Integrable.of_mem_Icc 0 1 h.continuous.aemeasurable (ae_of_all _ h01)
   have hμ : μ.real F ≤ ∫ x, h x ∂μ :=
-    ENNReal.toReal_le_of_le_ofReal (integral_nonneg fun x ↦ (h01 x).1)
-      ((hi μ).measure_le_integral (ae_of_all _ fun x ↦ (h01 x).1)
-        fun x hx ↦ (h1 hx).ge)
+    (hi μ).measureReal_le_integral (ae_of_all _ fun x ↦ (h01 x).1) fun _ hx ↦ (h1 hx).ge
   have hγ : ∫ y, h y ∂gaussianReal 0 v ≤ (gaussianReal 0 v).real U :=
-    (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top (gaussianReal 0 v) U)).1
-      (integral_le_measure (fun x _ ↦ (h01 x).2) fun x hx ↦ (h0 hx).le)
+    integral_le_measureReal (measure_ne_top _ _)
+      (ae_of_all _ (Set.le_indicator (fun x _ ↦ (h01 x).2) fun _ hx ↦ (h0 hx).le))
   -- turn `ρ X < ρ Y + ε / 2` in `ℝ≥0∞` into a bound on real masses, for `μ` and `γ_v`
   have hreal (ρ : Measure ℝ) [IsProbabilityMeasure ρ] {X Y : Set ℝ}
       (hXY : ρ X < ρ Y + (ε / 2 : ℝ≥0)) : ρ.real X ≤ ρ.real Y + (ε / 2 : ℝ≥0) := by
