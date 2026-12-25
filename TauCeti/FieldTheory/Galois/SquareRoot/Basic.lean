@@ -20,6 +20,7 @@ import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Separable.PrimeDegree
+import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Tactic.IntervalCases
@@ -117,13 +118,8 @@ theorem mem_range_algebraMap_of_sq_eq_of_forall_apply_eq {K L : Type*} [Field K]
     [Algebra K L] [Normal K L] {a : L} {c : K} (ha : a ^ 2 = algebraMap K L c)
     (h2 : (2 : K) ≠ 0) (hfix : ∀ g : L ≃ₐ[K] L, g a = a) :
     a ∈ Set.range (algebraMap K L) := by
-  by_cases hc : c = 0
-  · subst hc
-    exact ⟨0, by rw [map_zero, eq_comm, ← pow_eq_zero_iff two_ne_zero, ha, map_zero]⟩
-  -- `a` is a root of the separable polynomial `X² - c`, and it lies in the perfect closure
-  have hsep : IsSeparable K a :=
-    (Polynomial.separable_X_pow_sub_C c (by exact_mod_cast h2) hc).of_dvd
-      (minpoly.dvd K a (by simp [ha]))
+  -- `a` is separable, being a square root of `c`, and it lies in the perfect closure
+  have hsep : IsSeparable K a := isSeparable_of_pow_eq_algebraMap (by exact_mod_cast h2) ha
   have hmem : a ∈ separableClosure K L ⊓ perfectClosure K L :=
     ⟨mem_separableClosure_iff.mpr hsep, mem_perfectClosure_iff_fixed.mpr hfix⟩
   rw [separableClosure_inf_perfectClosure] at hmem
