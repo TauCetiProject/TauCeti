@@ -102,6 +102,8 @@ theorem normalizeWordIso_tensor (A B : S.FreeMonoidal) :
   simp only [FreeMonoidalCategory.projectObjIsoListTensor_tensor, Iso.trans_hom, tensorIso_hom]
   -- The types of the composites use the computed word of a tensor.
   erw [← Category.assoc, tensorHom_comp_tensorHom]
+  -- Reduce the homs of the composite isomorphisms and identify boundaryWord A and B
+  -- with the words of the underlying formal expressions.
   rfl
 
 /-- The normalization functor acts on a morphism by changing its two parenthesized boundaries
@@ -160,23 +162,38 @@ noncomputable instance : Functor.Monoidal (D := no_index S.WordModel)
 instance : S.wordModelEquiv.IsMonoidal := by
   infer_instance
 
+/-- The comparison with the parenthesized category removes the normalization. In an
+arbitrary monoidal target, applying a strong monoidal functor to this map gives the comparison
+of evaluations by `CategoryTheory.Equivalence.invFunIdAssoc`. -/
+@[simp]
+theorem wordModelEquiv_counitIso_hom_app (A : S.FreeMonoidal) :
+    S.wordModelEquiv.counitIso.hom.app A = (S.normalizeWordIso A).inv :=
+  InducedCategory.retractionEquivalence_counitIso_hom_app _ _ _ A
+
 open Functor.LaxMonoidal Functor.OplaxMonoidal in
 @[simp]
 theorem toWordModel_ε : ε S.toWordModel = 𝟙 _ := by
   apply InducedCategory.hom_ext
-  have h : (ε S.toWordModel).hom ≫ (S.normalizeWordIso (𝟙_ S.FreeMonoidal)).inv = 𝟙 _ :=
-    S.wordModelEquiv.functor_map_ε_inverse_comp_counitIso_hom_app
-  rw [normalizeWordIso_tensorUnit, Iso.refl_inv] at h
+  have h := S.wordModelEquiv.functor_map_ε_inverse_comp_counitIso_hom_app
+  -- Identify the equivalence functors and their instances with evaluation and normalization.
+  change (ListTensorCategory.eval FreeMonoidal.of).map (ε S.toWordModel) ≫
+    S.wordModelEquiv.counitIso.hom.app _ = η (ListTensorCategory.eval FreeMonoidal.of) at h
+  rw [inducedFunctor_map, wordModelEquiv_counitIso_hom_app, ListTensorCategory.eval_η,
+    normalizeWordIso_tensorUnit, Iso.refl_inv] at h
   exact (Category.comp_id _).symm.trans h
 
 open Functor.LaxMonoidal Functor.OplaxMonoidal in
 @[simp]
 theorem toWordModel_μ (A B : S.FreeMonoidal) : μ S.toWordModel A B = 𝟙 _ := by
   apply InducedCategory.hom_ext
-  have h : (μ S.toWordModel A B).hom ≫ (S.normalizeWordIso (A ⊗ B)).inv =
-      (listTensorAppendIso FreeMonoidal.of (S.boundaryWord A) (S.boundaryWord B)).hom ≫
-        ((S.normalizeWordIso A).inv ⊗ₘ (S.normalizeWordIso B).inv) :=
-    S.wordModelEquiv.functor_map_μ_inverse_comp_counitIso_hom_app_tensor A B
+  have h := S.wordModelEquiv.functor_map_μ_inverse_comp_counitIso_hom_app_tensor A B
+  -- Identify the equivalence functors and their instances with evaluation and normalization.
+  change (ListTensorCategory.eval FreeMonoidal.of).map (μ S.toWordModel A B) ≫
+    S.wordModelEquiv.counitIso.hom.app (A ⊗ B) =
+      δ (ListTensorCategory.eval FreeMonoidal.of) (S.boundaryWord A) (S.boundaryWord B) ≫
+        (S.wordModelEquiv.counitIso.hom.app A ⊗ₘ S.wordModelEquiv.counitIso.hom.app B) at h
+  rw [inducedFunctor_map, wordModelEquiv_counitIso_hom_app, ListTensorCategory.eval_δ,
+    wordModelEquiv_counitIso_hom_app, wordModelEquiv_counitIso_hom_app] at h
   have hinv : (S.normalizeWordIso (A ⊗ B)).inv =
       (listTensorAppendIso FreeMonoidal.of (S.boundaryWord A) (S.boundaryWord B)).hom ≫
         ((S.normalizeWordIso A).inv ⊗ₘ (S.normalizeWordIso B).inv) :=
@@ -239,14 +256,6 @@ theorem eval_comp_toWordModel :
     ListTensorCategory.eval FreeMonoidal.of ⋙ S.toWordModel = 𝟭 S.WordModel :=
   TauCeti.InducedCategory.inducedFunctor_comp_retraction _ _ _
     S.boundaryWord_listTensor (fun l ↦ congrArg Iso.hom (S.normalizeWordIso_listTensor l))
-
-/-- The comparison with the parenthesized category removes the normalization. In an
-arbitrary monoidal target, applying a strong monoidal functor to this map gives the comparison
-of evaluations by `CategoryTheory.Equivalence.invFunIdAssoc`. -/
-@[simp]
-theorem wordModelEquiv_counitIso_hom_app (A : S.FreeMonoidal) :
-    S.wordModelEquiv.counitIso.hom.app A = (S.normalizeWordIso A).inv :=
-  InducedCategory.retractionEquivalence_counitIso_hom_app _ _ _ A
 
 @[simp]
 theorem wordModelEquiv_counitIso_inv_app (A : S.FreeMonoidal) :
@@ -461,6 +470,8 @@ theorem toWordFunctorCompIso_hom_app (σ : Substitution S T) (τ : Substitution 
     Functor.whiskerLeft_app, Functor.whiskerRight_app, eqToIso.hom, eqToHom_app, NatTrans.comp_app,
     Iso.symm_hom, Functor.associator_hom_app, Functor.associator_inv_app, Functor.map_comp,
     Category.comp_id]
+  -- With toWordFunctor unfolded in the indices, reduce the hom of the symmetric
+  -- comparison to the inverse of toWordFunctorCompEvalIso.
   rfl
 
 @[simp]
@@ -476,6 +487,8 @@ theorem toWordFunctorCompIso_inv_app (σ : Substitution S T) (τ : Substitution 
     Functor.whiskerLeft_app, Functor.whiskerRight_app, eqToIso.inv, eqToHom_app, NatTrans.comp_app,
     Iso.symm_inv, Functor.associator_hom_app, Functor.associator_inv_app, Functor.map_comp,
     Category.id_comp]
+  -- With toWordFunctor unfolded in the indices, reduce the inverse of the symmetric
+  -- comparison to the hom of toWordFunctorCompEvalIso.
   rfl
 
 end Substitution
