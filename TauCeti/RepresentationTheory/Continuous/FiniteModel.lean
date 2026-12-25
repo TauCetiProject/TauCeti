@@ -15,8 +15,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 A model records a finite coefficient field and a continuous matrix action over it. The
 coordinates are fixed throughout. In particular, two models over the same subfield agree,
 and a continuous representation has a model exactly when the entries generate a finite
-extension. This gives the coefficient data used to test de Rhamness in §5.1 of
-GaloisParametersForLAlgebraicRepresentations.
+extension. For a p-adic Galois representation, the model lets one test the de Rham
+condition on a continuous representation over a finite extension of the p-adic numbers.
 -/
 
 public section
@@ -46,11 +46,18 @@ structure FiniteModel where
   /-- Extension of scalars recovers the original matrices, without a change of basis. -/
   agrees : ∀ g, GeneralLinearGroup.map (algebraMap field K) (matrices g) = ρ g
 
+attribute [instance] FiniteModel.finite
 attribute [simp] FiniteModel.agrees
 
 namespace FiniteModel
 
 variable {F ρ}
+
+/-- The entries of the model are the original entries, viewed in the chosen subfield. -/
+@[simp]
+theorem coe_matrices_apply (M : FiniteModel F ρ) (g : Γ) (i j : n) :
+    ((M.matrices g).val i j : K) = (ρ g).val i j :=
+  congrArg (fun a : GL n K ↦ a.val i j) (M.agrees g)
 
 /-- A continuous model over a subfield makes the original action continuous. -/
 theorem continuous (M : FiniteModel F ρ) : Continuous ρ := by
@@ -83,7 +90,7 @@ theorem entryField_le (M : FiniteModel F ρ) : entryField F ρ ≤ M.field := by
   rw [entryField_le_iff]
   intro x hx
   obtain ⟨g, i, j, rfl⟩ := mem_entries_iff.mp hx
-  rw [← M.agrees g]
+  rw [← M.coe_matrices_apply g i j]
   exact ((M.matrices g).val i j).property
 
 /-- Descend a continuous representation to any finite subextension containing its entries. -/
@@ -110,7 +117,6 @@ theorem nonempty_iff :
     Nonempty (FiniteModel F ρ) ↔ Continuous ρ ∧ FiniteDimensional F (entryField F ρ) := by
   constructor
   · rintro ⟨M⟩
-    have := M.finite
     exact ⟨M.continuous, FiniteDimensional.of_injective
       (IntermediateField.inclusion M.entryField_le).toLinearMap
       (IntermediateField.inclusion M.entryField_le).injective⟩
