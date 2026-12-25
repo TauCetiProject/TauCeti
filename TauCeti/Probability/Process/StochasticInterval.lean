@@ -31,7 +31,9 @@ the event that `τ` is finite (and that `(τ ω, ω) ∈ B`); the graph of the r
 event `A` (equal to `⊤` off `A`) is the part of the graph of `τ` over `A`. In particular the graphs
 of a sequence of random times can be made disjoint, without changing their union, by restricting
 each time to the event that it differs from the previous ones
-(`MeasureTheory.stochGraph_piecewise_top_eq_disjointed`).
+(`MeasureTheory.stochGraph_piecewise_top_eq_disjointed`). Two processes agree almost surely at `τ`,
+on the event that `τ` is finite, if and only if the set where they differ meets the graph of `τ` in
+an evanescent set (`MeasureTheory.measure_snd_image_stochGraph_inter_ne_eq_zero_iff`).
 
 For stopping times `σ` and `τ` on a raw filtration, the stochastic intervals `(σ,τ]`
 and `[0,τ]` are predictable. An event known at `σ` can also be imposed on `(σ,τ]`.
@@ -197,6 +199,18 @@ and `(τ ω, ω)` lies in the set. -/
 theorem snd_image_of_subset_stochGraph {B : Set (ι × Ω)} (hB : B ⊆ stochGraph τ) :
     Prod.snd '' B = {ω | ∃ t : ι, (t : WithTop ι) = τ ω ∧ (t, ω) ∈ B} := by
   rw [← snd_image_stochGraph_inter, inter_eq_right.mpr hB]
+
+/-- The set where two processes differ meets the graph of a random time `τ` in an evanescent set if
+and only if the processes agree almost surely at `τ`, on the event that `τ` is finite. No
+measurability is assumed. -/
+theorem measure_snd_image_stochGraph_inter_ne_eq_zero_iff [Nonempty ι] {E : Type*}
+    {_ : MeasurableSpace Ω} {P : Measure Ω} {X Y : ι → Ω → E} :
+    P (Prod.snd '' (stochGraph τ ∩ {p | X p.1 p.2 ≠ Y p.1 p.2})) = 0 ↔
+      ∀ᵐ ω ∂P, τ ω ≠ ⊤ → stoppedValue X τ ω = stoppedValue Y τ ω := by
+  rw [snd_image_stochGraph_inter, ae_iff]
+  congr! 2
+  ext ω
+  cases h : τ ω <;> simp [stoppedValue, h]
 
 /-- Two graphs meet over the event that the two random times are equal and finite. -/
 theorem snd_image_stochGraph_inter_stochGraph (σ τ : Ω → WithTop ι) :
