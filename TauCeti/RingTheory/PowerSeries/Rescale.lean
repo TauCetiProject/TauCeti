@@ -43,6 +43,7 @@ normed-ring case, `c ≠ 0` and `‖c‖ ≠ 1`, is in `TauCeti.RingTheory.Power
 * `PowerSeries.rescale_neg_one_rescale_neg_one`: rescaling the variable by `-1` is an involution.
 * `PowerSeries.constantCoeff_rescale`: rescaling the variable keeps the constant coefficient.
 * `PowerSeries.constantCoeff_evalNegHom`: negating the variable keeps the constant coefficient.
+* `PowerSeries.rescaleAlgEquiv`: rescaling the variable by a unit is an algebra automorphism.
 * `PowerSeries.rescale_smul`, `PowerSeries.evalNegHom_smul`: rescaling and negating the variable
   commute with scalar multiplication.
 * `PowerSeries.rescale_subst_eq_subst_rescale`: if `T(a X) = c • V`, then `F(T(a X)) = F(c X)(V)`.
@@ -259,5 +260,28 @@ theorem rescale_eq_smul_iff_eq_C_mul_X {R : Type*} [CommSemiring R] [IsCancelMul
     rescale c f = c • f ↔ f = C (coeff 1 f) * X := by
   simpa only [pow_one] using
     rescale_eq_pow_smul_iff_eq_C_mul_X_pow f (c := c) (k := 1) (by simpa only [pow_one] using hc)
+
+section Unit
+
+variable {R : Type*} [CommRing R]
+
+/-- **Rescaling by a unit.** The algebra automorphism `f(X) ↦ f(u X)` of `R⟦X⟧`, for a unit `u`
+of `R`. Its inverse is rescaling by `u⁻¹`. -/
+noncomputable def rescaleAlgEquiv (u : Rˣ) : R⟦X⟧ ≃ₐ[R] R⟦X⟧ :=
+  AlgEquiv.ofAlgHom (rescaleAlgHom (u : R)) (rescaleAlgHom ((u⁻¹ : Rˣ) : R))
+    (AlgHom.toRingHom_injective <| by
+      simp [AlgHom.comp_toRingHom, coe_rescaleAlgHom, ← rescale_mul])
+    (AlgHom.toRingHom_injective <| by
+      simp [AlgHom.comp_toRingHom, coe_rescaleAlgHom, ← rescale_mul])
+
+@[simp]
+theorem rescaleAlgEquiv_apply (u : Rˣ) (f : R⟦X⟧) : rescaleAlgEquiv u f = rescale (u : R) f :=
+  congr($(coe_rescaleAlgHom (u : R)) f)
+
+@[simp]
+theorem rescaleAlgEquiv_symm (u : Rˣ) : (rescaleAlgEquiv u).symm = rescaleAlgEquiv u⁻¹ :=
+  AlgEquiv.ext fun f ↦ (rescaleAlgEquiv u).symm_apply_eq.mpr (by simp [rescale_rescale])
+
+end Unit
 
 end PowerSeries

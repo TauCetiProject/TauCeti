@@ -84,7 +84,8 @@ and the product topology on the coefficients, with discrete `A_m(R)`. Indeed `ι
   in `H_{R,N}` exactly when `ι(x)` lies in `P_{R,N}`, and the finite Taylor map at precision `N` is
   injective.
 * `TauCeti.CycloCompletion.iota_injective`: the joint Taylor map is injective over a ring that is
-  torsion-free as a `ℤ`-module.
+  torsion-free as a `ℤ`-module. So an element of the completion is determined by its additive Taylor
+  expansions at the `z_m` (`TauCeti.CycloCompletion.eq_of_forall_taylorAt_eq`).
 * `TauCeti.CycloCompletion.mem_range_iota_iff_forall_exists_sub_mem`: over such a ring, a Taylor
   collection lies in the image of `ι` exactly when it does modulo every `P_{R,N}`.
 * `TauCeti.CycloCompletion.gradedIota_surjective`,
@@ -326,6 +327,13 @@ theorem iota_injective [Module.IsTorsionFree ℤ R] : Function.Injective (iota R
   rw [← Ideal.mem_bot, ← iInf_factorialIdeal]
   exact Ideal.mem_iInf.2 fun N ↦ (iota_mem_weightIdeal_iff
     (isRegular_natCast_of_ne_zero (N - 1).factorial_ne_zero).left).1 (hx ▸ Ideal.zero_mem _)
+
+/-- Over a ring that is torsion-free as a `ℤ`-module, an element of the completion is determined by
+its additive Taylor expansions at the universal roots of all orders. -/
+theorem eq_of_forall_taylorAt_eq [Module.IsTorsionFree ℤ R] {x y : CycloCompletion R {n | 0 < n}}
+    (h : ∀ m : ℕ+, taylorAt m.pos _ (aeval_root_cyclotomic R R m) x =
+      taylorAt m.pos _ (aeval_root_cyclotomic R R m) y) : x = y :=
+  iota_injective R <| by simp only [iota_eq_multiplicativeCoordinates, h]
 
 /-- **The image is determined at finite precision.** Over a ring that is torsion-free as a
 `ℤ`-module, a Taylor collection is the Taylor collection of an element of the completion exactly

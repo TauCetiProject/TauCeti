@@ -51,6 +51,8 @@ exponential characteristic of `R`.
   natural number `n` is complete and separated for the ideal it generates in the completion.
 * `AdicCompletion.natCast_pow_dvd_algebraMap_iff`: in this completion, the image of `x ∈ R` is
   divisible by `n ^ k` if and only if `x` is.
+* `AdicCompletion.natCast_dvd_iff_forall_prime_dvd_algebraMap`: divisibility by a nonzero natural
+  number can be tested in the `p`-adic completions of `R`, for all primes `p`.
 * `AdicCompletion.of_smul`: the canonical map `N → N̂` from an `R̂`-module to its `I`-adic
   completion is `R̂`-linear. The bundled map is `AdicCompletion.ofCompletionLinearMap`,
   an equivalence `AdicCompletion.ofCompletionLinearEquiv` for complete modules.
@@ -216,6 +218,23 @@ theorem natCast_pow_dvd_algebraMap_iff {n k : ℕ} {x : R} :
   simpa only [Ideal.span_singleton_pow, Ideal.map_span, Set.image_singleton, map_pow, map_natCast,
     Ideal.mem_span_singleton] using
       algebraMap_mem_map_pow_iff (I := Ideal.span {(n : R)}) k (x := x)
+
+/-- **Divisibility is local at the primes.** An element of `R` is divisible by a nonzero natural
+number `n` if and only if its image in the `p`-adic completion of `R` is, for every prime `p`. -/
+theorem natCast_dvd_iff_forall_prime_dvd_algebraMap {n : ℕ} (hn : n ≠ 0) {x : R} :
+    (n : R) ∣ x ↔ ∀ p : ℕ, p.Prime →
+      (n : AdicCompletion (Ideal.span {(p : R)}) R) ∣ algebraMap R _ x := by
+  refine ⟨fun h p _ ↦ by
+    simpa using map_dvd (algebraMap R (AdicCompletion (Ideal.span {(p : R)}) R)) h, fun h ↦ ?_⟩
+  -- The prime powers in the factorization of `n` are pairwise coprime, so each is tested alone.
+  rw [← n.prod_factorization_pow_eq_self hn, Finsupp.prod, Nat.cast_prod]
+  refine Finset.prod_dvd_of_coprime (fun p hp q hq hpq ↦ ?_) fun p hp ↦ ?_
+  · exact_mod_cast (Nat.coprime_pow_primes _ _ (Nat.prime_of_mem_primeFactors hp)
+      (Nat.prime_of_mem_primeFactors hq) hpq).cast (R := R)
+  · rw [Nat.cast_pow, ← natCast_pow_dvd_algebraMap_iff]
+    have hd := Nat.cast_dvd_cast (α := AdicCompletion (Ideal.span {(p : R)}) R) (n.ordProj_dvd p)
+    rw [Nat.cast_pow] at hd
+    exact hd.trans (h p (Nat.prime_of_mem_primeFactors hp))
 
 /-- For a finitely generated ideal `I` and a module `N` over the completion `R̂` (with compatible
 `R`-module structure), the canonical map `N → N̂` into the `I`-adic completion of `N` is
