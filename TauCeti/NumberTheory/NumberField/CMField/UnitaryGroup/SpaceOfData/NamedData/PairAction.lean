@@ -51,6 +51,9 @@ infinite part `1`. The determinant of `g` is `d / conj d`
 * `TauCeti.WeilData.pairWeilRep_ofFinite_schrodingerOp_eq_ofNormOneHom`: the same multiplier
   written as `a_{|n|}(d′) b_{|n′|}(d)⁻¹ |d|^{|n′|/2} |d′|^{−|n|/2}` for the ideles `d`, `d′` with
   finite parts `det k_S`, `det k′_S`, where `a_m = a(· / conj ·) υ^{−m}`.
+* `TauCeti.WeilData.pairWeilRep_ofFinite_schrodingerOp_inv_mul_mul`: the same with the new name
+  written on matrices as `X ↦ Ψ(k′⁻¹ X k)`, by
+  `TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_inv_smul_eq_uncurry`.
 
 ## Attribution
 
@@ -204,5 +207,58 @@ theorem pairWeilRep_ofFinite_schrodingerOp_eq_ofNormOneHom
     ← ofNormOneHom_apply_mk, _root_.mul_apply, _root_.pow_apply, _root_.inv_apply]
   simp only [mul_pow, inv_pow, mul_inv, inv_inv]
   ring
+
+/-- For finite points `(1, k)` and `(1, k′)`, the inverse of the finite part of
+`x ↦ (1, k′) x (1, k)⁻¹` acts on a vector on `n′ × n`, read as a matrix `X`, by `X ↦ k′⁻¹ X k`. -/
+theorem _root_.TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_inv_smul_eq_uncurry
+    (k : finiteAdelicUnitaryGroup E n) (k' : finiteAdelicUnitaryGroup E n')
+    (x : n' × n → 𝔸ᶠ[E]) :
+    (adelicUnitaryGroup.finitePart E (pairSigns s' s) (adelicUnitaryGroup.onHom E s s'
+        (adelicUnitaryGroup.ofFinite E s k, adelicUnitaryGroup.ofFinite E s' k')))⁻¹ • x =
+      Function.uncurry ((((k' : GL n' 𝔸ᶠ[E])⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) *
+        Matrix.of (Function.curry x) * ((k : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])) := by
+  simp only [adelicUnitaryGroup.finitePart_onHom_inv_smul_eq_uncurry,
+    adelicUnitaryGroup.coe_ofFinite]
+
+/-- **Finite pairs supported on `S ∪ conj S` on named data, on matrices.** Let `S` be disjoint from
+its conjugate, `Ψ` Schwartz–Bruhat above `S`, and `k ∈ G_f(n)`, `k′ ∈ G_f(n′)` equal to `1` outside
+`S ∪ conj S`. Let `d` and `d′` be the ideles with finite parts `det k_S` and `det k′_S` and infinite
+parts `1`, where `k_S` is the matrix equal to `k` at the places of `S` and to `1` elsewhere.
+Reading a vector on `n′ × n` as a matrix `X`, `ω_{a,b}((1, k), (1, k′))(Ψ·f)` is
+`a_{|n|}(d′) b_{|n′|}(d)⁻¹ |d|^{|n′|/2} |d′|^{−|n|/2} · (X ↦ Ψ(k′⁻¹ X k))·f`, where
+`a_m = a(· / conj ·) υ^{−m}`. -/
+theorem pairWeilRep_ofFinite_schrodingerOp_inv_mul_mul
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
+    {Ψ : (n' × n → 𝔸ᶠ[E]) → ℂ} (hΨ : IsSchwartzBruhatAbove S Ψ) {k : finiteAdelicUnitaryGroup E n}
+    (hk : k ∈ finiteAdelicUnitaryGroup.supportedOn E n (S ∪ conjPlace ⁻¹' S))
+    {k' : finiteAdelicUnitaryGroup E n'}
+    (hk' : k' ∈ finiteAdelicUnitaryGroup.supportedOn E n' (S ∪ conjPlace ⁻¹' S))
+    (f : W.spaceOfData (pairSigns s' s)) :
+    W.pairWeilRep s s' a b h₄ h₇ (adelicUnitaryGroup.ofFinite E s k,
+        adelicUnitaryGroup.ofFinite E s' k')
+        (W.schrodingerOp _ hc ⟨Ψ, W.mem_range_schrodingerCombination hc hΨ⟩ f) =
+      (((ofNormOneHom a * W.υ⁻¹ ^ Fintype.card n) (IdeleGroup.ofFiniteIdele (𝓞 E) E
+          (Matrix.GeneralLinearGroup.det
+            ((isIdempotentElem_indicatorOne S).cutGL (k' : GL n' 𝔸ᶠ[E])))) : ℂ) *
+        ((ofNormOneHom b * W.υ⁻¹ ^ Fintype.card n') (IdeleGroup.ofFiniteIdele (𝓞 E) E
+          (Matrix.GeneralLinearGroup.det
+            ((isIdempotentElem_indicatorOne S).cutGL (k : GL n 𝔸ᶠ[E])))) : ℂ)⁻¹ *
+        (√((ideleNorm (IdeleGroup.ofFiniteIdele (𝓞 E) E (Matrix.GeneralLinearGroup.det
+          ((isIdempotentElem_indicatorOne S).cutGL (k : GL n 𝔸ᶠ[E])))) : NNReal) : ℝ) : ℂ) ^
+            Fintype.card n' *
+        ((√((ideleNorm (IdeleGroup.ofFiniteIdele (𝓞 E) E (Matrix.GeneralLinearGroup.det
+          ((isIdempotentElem_indicatorOne S).cutGL (k' : GL n' 𝔸ᶠ[E])))) : NNReal) : ℝ) : ℂ) ^
+            Fintype.card n)⁻¹) •
+        W.schrodingerOp _ hc ⟨fun x ↦ Ψ (Function.uncurry
+            ((((k' : GL n' 𝔸ᶠ[E])⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) *
+              Matrix.of (Function.curry x) *
+              ((k : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]))),
+          W.mem_range_schrodingerCombination hc ((congrArg (IsSchwartzBruhatAbove S)
+            (funext fun x ↦ congrArg Ψ
+              (adelicUnitaryGroup.finitePart_onHom_ofFinite_inv_smul_eq_uncurry (s := s) (s' := s')
+                k k' x))).mp (hΨ.comp_smul _))⟩ f := by
+  rw [W.pairWeilRep_ofFinite_schrodingerOp_eq_ofNormOneHom a b h₄ h₇ hc hΨ hk hk']
+  exact congrArg (_ • W.schrodingerOp _ hc · f) (Subtype.ext (funext fun x ↦ congrArg Ψ
+    (adelicUnitaryGroup.finitePart_onHom_ofFinite_inv_smul_eq_uncurry (s := s) (s' := s') k k' x)))
 
 end TauCeti.WeilData

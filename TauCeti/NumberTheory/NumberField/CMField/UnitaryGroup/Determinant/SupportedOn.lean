@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CutGL
 
 /-!
 # Determinants of finite points supported on a set of places and its conjugate
@@ -63,17 +64,9 @@ theorem det_cutGL_union_preimage_conjPlace
       GeneralLinearGroup.det ((isIdempotentElem_indicatorOne S).cutGL (g : GL n 𝔸ᶠ[E])) /
         star (GeneralLinearGroup.det
           ((isIdempotentElem_indicatorOne S).cutGL (g : GL n 𝔸ᶠ[E]))) := by
-  -- The cut along `S ∪ conj S` is the product of the cuts along `S` and `conj S`.
-  have hcut : (isIdempotentElem_indicatorOne (S ∪ conjPlace ⁻¹' S)).cutGL (g : GL n 𝔸ᶠ[E]) =
-      (isIdempotentElem_indicatorOne S).cutGL (g : GL n 𝔸ᶠ[E]) *
-        (isIdempotentElem_indicatorOne (conjPlace ⁻¹' S)).cutGL (g : GL n 𝔸ᶠ[E]) := by
-    have h0 : indicatorOne (K := E) S * indicatorOne (conjPlace ⁻¹' S) = 0 := by
-      rwa [← star_indicatorOne]
-    ext : 1
-    rw [← IsIdempotentElem.cutGL_add_of_mul_eq_zero _ _ h0, IsIdempotentElem.val_cutGL,
-      IsIdempotentElem.val_cutGL, indicatorOne_union_preimage_conjPlace_of_mul_star_eq_zero hS,
-      star_indicatorOne]
-  rw [hcut, map_mul, div_eq_mul_inv, ← star_inv, ← star_det_cutGL_preimage_conjPlace, star_star]
+  rw [cutGL_indicatorOne_union_of_disjoint (Set.disjoint_left.2 fun v hv hcv ↦
+      indicatorOne_mul_star_eq_zero_iff.1 hS v hv hcv), map_mul, div_eq_mul_inv, ← star_inv,
+    ← star_det_cutGL_preimage_conjPlace, star_star]
 
 /-- **The determinant of a finite point supported on `S ∪ conj S`**: for `S` disjoint from its
 conjugate and `g ∈ G_f` equal to `1` outside `S ∪ conj S`, `det g = det g_S / conj (det g_S)`,
