@@ -31,7 +31,7 @@ structure comes from `HopfIdeal.ofIdealOfPointsSubgroup`.
 
 Over a field, `BialgHom.normalizerHopfIdeal_eq_normalizer` identifies this explicit normalizer
 with the normalizer `TauCeti.HopfIdeal.normalizer` of an arbitrary closed subgroup, applied to
-the kernel of `D(X) → G`. Both are characterized by the same points, so they agree.
+`TauCeti.HopfIdeal.kerOfSurjective π`, the Hopf ideal cutting out `D(X)` in `G`.
 
 ## References
 

@@ -55,9 +55,9 @@ normalizer of a horospherical subgroup.
   rational points, `N_G(gKg⁻¹) = g N_G(K) g⁻¹`.
 * `TauCeti.HopfIdeal.normalizer_map_le`: the inverse image of a normalizer under a homomorphism
   normalizes the inverse image of the subgroup.
-* `TauCeti.HopfIdeal.normalizer_map_of_surjective`: for closed subgroups `K ⊆ G' ⊆ G`, the
-  normalizer of `K` in `G'` is `G' ∩ N_G(K)`. In particular the normalizer does not depend on
-  how `G` is embedded as a closed subgroup of a larger group.
+* `TauCeti.HopfIdeal.normalizer_map_eq_of_kerOfSurjective_le`: for closed subgroups
+  `K ⊆ G' ⊆ G`, the normalizer of `K` in `G'` is `G' ∩ N_G(K)`. In particular the normalizer
+  does not depend on how `G` is embedded as a closed subgroup of a larger group.
 
 ## Implementation notes
 
@@ -415,37 +415,6 @@ section Functoriality
 
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{v} k}
 
-/-- **Conjugation equivariance of the normalizer.** For a rational point `g` and the closed
-subgroup `K` cut out by `J`, the normalizer of the conjugate `gKg⁻¹` is the conjugate of the
-normalizer: `N_G(gKg⁻¹) = g N_G(K) g⁻¹`. -/
-theorem normalizer_conjugate (J : HopfIdeal k H) (g : WithConv (H →ₐ[k] k)) :
-    (J.conjugate g).normalizer = J.normalizer.conjugate g := by
-  refine eq_of_forall_quotientPointsSubgroup_eq fun A ↦ Subgroup.ext fun x ↦ ?_
-  rw [← CommHopfAlgCat.extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate,
-    mem_quotientPointsSubgroup_normalizer_iff.{u, v, v},
-    mem_quotientPointsSubgroup_normalizer_iff.{u, v, v}]
-  refine forall₂_congr fun C ψ ↦ ?_
-  rw [map_mul, map_mul, map_inv, HopfAlgebra.mapPoints_extendPoint]
-  set e := HopfAlgebra.extendPoint H C g
-  set y := HopfAlgebra.mapPoints ψ x
-  -- Reindex the points of `G(C)` by conjugation with the image `e` of `g`; a point `h` of `gKg⁻¹`
-  -- corresponds to the point `e⁻¹ h e` of `K`.
-  rw [← (MulAut.conj e).toEquiv.forall_congr_right]
-  refine forall_congr' fun h ↦ ?_
-  rw [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, MulAut.conj_apply,
-    ← CommHopfAlgCat.extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate,
-    ← CommHopfAlgCat.extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate]
-  have h₁ : e⁻¹ * (e * h * e⁻¹) * e = h := by group
-  have h₂ : e⁻¹ * (y * (e * h * e⁻¹) * y⁻¹) * e = e⁻¹ * y * e * h * (e⁻¹ * y * e)⁻¹ := by group
-  rw [h₁, h₂]
-
-/-- Pulling a point back along a coordinate morphism commutes with changing the value algebra. -/
-private theorem mapPoints_mapDomain {K : _root_.CommHopfAlgCat.{v} k} (φ : H ⟶ K)
-    {A C : CommAlgCat.{v} k} (ψ : A ⟶ C) (g : HopfAlgebra.points (H := K) A) :
-    HopfAlgebra.mapPoints ψ (BialgHom.mapDomain (A := A) φ.hom g) =
-      BialgHom.mapDomain (A := C) φ.hom (HopfAlgebra.mapPoints ψ g) :=
-  (DFunLike.congr_fun (BialgHom.mapValue_mapDomain φ.hom ψ.hom) g).symm
-
 /-- **The inverse image of the normalizer normalizes the inverse image.** Let `f : G' → G` be the
 homomorphism with coordinate morphism `φ : H ⟶ K`, and `N ⊆ G` the closed subgroup cut out by
 `J`. Then `f⁻¹(N_G(N)) ⊆ N_{G'}(f⁻¹(N))`; on defining ideals, inverse images are images under
@@ -459,7 +428,8 @@ theorem normalizer_map_le {K : _root_.CommHopfAlgCat.{v} k} (φ : H ⟶ K) (J : 
   rw [mem_quotientPointsSubgroup_normalizer_iff.{u, v, v}]
   intro C ψ h
   rw [CommHopfAlgCat.quotientPointsSubgroup_map_eq_comap, Subgroup.mem_comap,
-    Subgroup.mem_comap, map_mul, map_mul, map_inv, ← mapPoints_mapDomain]
+    Subgroup.mem_comap, map_mul, map_mul, map_inv, HopfAlgebra.mapPoints_apply,
+    ← AlgHom.mapValue_apply, BialgHom.mapDomain_mapValue_apply]
   exact hg C ψ _
 
 /-- **The normalizer in a closed subgroup.** Let `φ : H ⟶ K` be surjective, so that it identifies
@@ -467,7 +437,7 @@ theorem normalizer_map_le {K : _root_.CommHopfAlgCat.{v} k} (φ : H ⟶ K) (J : 
 `J` lie in `G'`, that is, `J` contains the kernel of `φ`. Then the normalizer of `N` in `G'` is
 `G' ∩ N_G(N)`, cut out in `K` by the image of `J.normalizer`. In particular, for an isomorphism
 `φ` the normalizer does not depend on the presentation of the ambient group. -/
-theorem normalizer_map_of_surjective {K : _root_.CommHopfAlgCat.{v} k} (φ : H ⟶ K)
+theorem normalizer_map_eq_of_kerOfSurjective_le {K : _root_.CommHopfAlgCat.{v} k} (φ : H ⟶ K)
     (hφ : Function.Surjective φ.hom) {J : HopfIdeal k H} (hJ : kerOfSurjective φ.hom hφ ≤ J) :
     (J.map φ.hom).normalizer = J.normalizer.map φ.hom := by
   refine le_antisymm (normalizer_map_le φ J) ?_
@@ -497,14 +467,34 @@ theorem normalizer_map_of_surjective {K : _root_.CommHopfAlgCat.{v} k} (φ : H �
       map_inv] at this
   refine mem_quotientPointsSubgroup_normalizer_of_conj_mem.{u, v, v} J A _
     (fun C ψ x hx ↦ ?_) (fun C ψ x hx ↦ ?_)
-  · rw [mapPoints_mapDomain]
+  · rw [HopfAlgebra.mapPoints_apply, ← AlgHom.mapValue_apply, ← BialgHom.mapDomain_mapValue_apply]
     exact hconj C _ (fun y hy ↦ (hg C ψ y).mp hy) x hx
-  · set b := HopfAlgebra.mapPoints ψ g
-    rw [mapPoints_mapDomain]
+  · rw [HopfAlgebra.mapPoints_apply, ← AlgHom.mapValue_apply, ← BialgHom.mapDomain_mapValue_apply]
+    set b := HopfAlgebra.mapPoints ψ g
     have hb := hconj C b⁻¹ (fun y hy ↦ ?_) x hx
     · rwa [map_inv, inv_inv] at hb
     refine (hg C ψ (b⁻¹ * y * b⁻¹⁻¹)).mpr ?_
-    rwa [inv_inv, mul_assoc, mul_assoc, mul_inv_cancel, mul_one, mul_inv_cancel_left]
+    have hy' : b * (b⁻¹ * y * b⁻¹⁻¹) * b⁻¹ = y := by group
+    rwa [hy']
+
+/-- **Conjugation equivariance of the normalizer.** For a rational point `g` and the closed
+subgroup `K` cut out by `J`, the normalizer of the conjugate `gKg⁻¹` is the conjugate of the
+normalizer: `N_G(gKg⁻¹) = g N_G(K) g⁻¹`. -/
+theorem normalizer_conjugate (J : HopfIdeal k H) (g : WithConv (H →ₐ[k] k)) :
+    (J.conjugate g).normalizer = J.normalizer.conjugate g := by
+  let φ : H ⟶ H :=
+    _root_.CommHopfAlgCat.ofHom (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom
+  have hφ : Function.Bijective φ.hom :=
+    EquivLike.bijective (HopfAlgebra.pointConjugationBialgEquiv g)
+  -- The coordinate automorphism `φ` carries the ideal of `gKg⁻¹` to the ideal of `K`.
+  have hJ : (J.conjugate g).map φ.hom = J := by
+    rw [conjugate_eq_comapOfSurjective]
+    exact map_comapOfSurjective J φ.hom hφ.surjective
+  have h := normalizer_map_eq_of_kerOfSurjective_le φ hφ.surjective (J := J.conjugate g)
+    (by rw [(kerOfSurjective_eq_bot_iff φ.hom hφ.surjective).mpr hφ.injective]; exact bot_le)
+  rw [hJ] at h
+  rw [h, conjugate_eq_comapOfSurjective (map _ _)]
+  exact (comapOfSurjective_map_of_bijective _ φ.hom hφ).symm
 
 end Functoriality
 
