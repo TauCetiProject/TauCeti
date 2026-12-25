@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.Complex.CFlat.Integers
+public import TauCeti.NumberTheory.Padics.Complex.WittCFlat
+public import TauCeti.RingTheory.Perfectoid.PreTilt.ValuationRing
 public import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.RingTheory.WittVector.Ideal.Basic
 public import TauCeti.RingTheory.WittVector.Ideal.TensorModPow
@@ -16,6 +17,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.TensorProduct.Quotient
 import TauCeti.RingTheory.LocalRing.Pointwise
 import TauCeti.RingTheory.Valuation.Integral.Basic
+import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 import TauCeti.RingTheory.WittVector.ArtinSchreier.TensorModPow
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
@@ -88,6 +90,9 @@ namespace TauCeti.PadicComplexInt
 
 variable {p : ℕ} [Fact p.Prime]
 
+local notation "𝒪♭" =>
+  Valuation.integer (ValuationRing.valuation (PreTilt 𝓞_ℂ_[p] p) (CFlat p))
+
 variable (p) in
 /-- The underlying `ℤ`-module `W(C♭) ⊗ ℤ/p^m` of the Tate twist `W(C♭) ⊗ ℤ/p^m(1)`, with the
 twisted Galois action `WittTateTwist.gal` and the Frobenius `WittTateTwist.frob`. -/
@@ -97,36 +102,16 @@ namespace WittTateTwist
 
 variable (p) {Γ : Type*} [Group Γ] (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (m : ℕ)
 
-/-- `σ ⊗ χ(σ)` on `W(C♭) ⊗ ℤ/p^m`, as a `ℤ`-linear map. -/
-private def galMap (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :
-    WittTateTwist p m →ₗ[ℤ] WittTateTwist p m :=
-  TensorProduct.map (DistribSMul.toLinearMap ℤ (WittVector p (CFlat p)) σ)
-    (LinearMap.mulLeft ℤ (cyclotomicCharacterModPow p ℚ_[p] (PadicAlgCl p) m σ : ZMod (p ^ m)))
-
-private theorem galMap_tmul (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)
-    (w : WittVector p (CFlat p)) (t : ZMod (p ^ m)) :
-    galMap p m σ (w ⊗ₜ t) =
-      (σ • w) ⊗ₜ ((cyclotomicCharacterModPow p ℚ_[p] (PadicAlgCl p) m σ : ZMod (p ^ m)) * t) := by
-  rw [galMap, TensorProduct.map_tmul, DistribSMul.toLinearMap_apply, LinearMap.mulLeft_apply]
-
-private theorem galMap_mul (σ τ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :
-    galMap p m (σ * τ) = galMap p m σ ∘ₗ galMap p m τ :=
-  TensorProduct.ext' fun w t ↦ by
-    rw [LinearMap.comp_apply, galMap_tmul, galMap_tmul, galMap_tmul, map_mul, Units.val_mul,
-      mul_smul, mul_assoc]
-
-private theorem galMap_one : galMap p m 1 = LinearMap.id :=
-  TensorProduct.ext' fun w t ↦ by
-    rw [galMap_tmul, map_one, Units.val_one, one_smul, one_mul, LinearMap.id_apply]
-
 /-- The action `g ↦ j g ⊗ χ(j g)` of `Γ` on `W(C♭) ⊗ ℤ/p^m`, `χ` the cyclotomic character modulo
 `p ^ m`. -/
 def gal : Γ →* (WittTateTwist p m ≃ₗ[ℤ] WittTateTwist p m) where
-  toFun g := LinearEquiv.ofLinearMap (galMap p m (j g)) (galMap p m (j g⁻¹))
-    (by rw [← galMap_mul, ← map_mul, mul_inv_cancel, map_one, galMap_one])
-    (by rw [← galMap_mul, ← map_mul, inv_mul_cancel, map_one, galMap_one])
-  map_one' := LinearEquiv.ext fun x ↦ by simp [galMap_one]
-  map_mul' g h := LinearEquiv.ext fun x ↦ by simp [galMap_mul]
+  toFun g := TensorProduct.congr (DistribMulAction.toModuleAut ℤ _ (j g))
+    (DistribMulAction.toModuleAut ℤ (ZMod (p ^ m))
+      (cyclotomicCharacterModPow p ℚ_[p] (PadicAlgCl p) m (j g)))
+  map_one' := by
+    rw [map_one, map_one, map_one, map_one, LinearEquiv.one_eq_refl, LinearEquiv.one_eq_refl,
+      TensorProduct.congr_refl_refl, LinearEquiv.one_eq_refl]
+  map_mul' g h := by rw [map_mul, map_mul, map_mul, map_mul, TensorProduct.congr_mul]
 
 variable {p j m} in
 @[simp]
@@ -134,7 +119,10 @@ theorem gal_tmul (g : Γ) (w : WittVector p (CFlat p)) (t : ZMod (p ^ m)) :
     gal p j m g (w ⊗ₜ t) =
       (j g • w) ⊗ₜ ((cyclotomicCharacterModPow p ℚ_[p] (PadicAlgCl p) m (j g) : ZMod (p ^ m)) *
         t) := by
-  rw [gal, MonoidHom.coe_mk, OneHom.coe_mk, LinearEquiv.coe_ofLinearMap, galMap_tmul]
+  rw [gal, MonoidHom.coe_mk, OneHom.coe_mk, TensorProduct.congr_tmul,
+    DistribMulAction.toModuleAut_apply, DistribMulAction.toModuleAut_apply,
+    DistribMulAction.toLinearEquiv_apply, DistribMulAction.toLinearEquiv_apply, Units.smul_def,
+    smul_eq_mul]
 
 /-- The Frobenius `φ ⊗ id`. -/
 def frob : WittTateTwist p m ≃ₗ[ℤ] WittTateTwist p m :=
@@ -146,6 +134,12 @@ variable {p m} in
 theorem frob_tmul (w : WittVector p (CFlat p)) (t : ZMod (p ^ m)) :
     frob p m (w ⊗ₜ t) = WittVector.frobeniusEquiv p (CFlat p) w ⊗ₜ t :=
   LinearEquiv.rTensor_tmul _ _ _ _
+
+variable {p m} in
+@[simp]
+theorem frob_symm_tmul (w : WittVector p (CFlat p)) (t : ZMod (p ^ m)) :
+    (frob p m).symm (w ⊗ₜ t) = (WittVector.frobeniusEquiv p (CFlat p)).symm w ⊗ₜ t := by
+  rw [LinearEquiv.symm_apply_eq, frob_tmul, RingEquiv.apply_symm_apply]
 
 /-- The small part `W(𝔪♭)·(1 ⊗ 1)`, `𝔪♭` the maximal ideal of the tilt of `𝓞_ℂ_[p]`. -/
 def smallPart : Submodule (WittVector p (PreTilt 𝓞_ℂ_[p] p)) (WittTateTwist p m) :=
@@ -160,11 +154,15 @@ def quotEquiv :
 
 variable {p j m}
 
+private theorem mem_smallPart_iff_smul {x : WittTateTwist p m} :
+    x ∈ smallPart p m ↔ ∃ a ∈ WittVector.ideal p (IsLocalRing.maximalIdeal (PreTilt 𝓞_ℂ_[p] p)),
+      a • ((1 : WittVector p (CFlat p)) ⊗ₜ (1 : ZMod (p ^ m))) = x := by
+  simp only [smallPart, Submodule.mem_map, LinearMap.toSpanSingleton_apply]
+
 theorem mem_smallPart {x : WittTateTwist p m} :
     x ∈ smallPart p m ↔ ∃ a ∈ WittVector.ideal p (IsLocalRing.maximalIdeal (PreTilt 𝓞_ℂ_[p] p)),
       algebraMap _ (WittVector p (CFlat p)) a ⊗ₜ (1 : ZMod (p ^ m)) = x := by
-  simp only [smallPart, Submodule.mem_map, LinearMap.toSpanSingleton_apply, smul_tmul',
-    Algebra.smul_def, mul_one]
+  simp only [mem_smallPart_iff_smul, smul_tmul', Algebra.smul_def, mul_one]
 
 theorem gal_smul (g : Γ) (r : WittVector p (PreTilt 𝓞_ℂ_[p] p)) (x : WittTateTwist p m) :
     gal p j m g (r • x) = (j g • r) • gal p j m g x := by
@@ -191,6 +189,12 @@ theorem quotEquiv_tmul (w : WittVector p (CFlat p)) (t : ZMod (p ^ m)) :
     quotEquiv p m (w ⊗ₜ t) = w ⊗ₜ (Int.quotientSpanPowEquivZMod p m).symm t := by
   rw [quotEquiv, LinearEquiv.lTensor_tmul, AddEquiv.coe_toIntLinearEquiv,
     RingEquiv.toAddEquiv_eq_coe, RingEquiv.coe_toAddEquiv]
+
+@[simp]
+theorem quotEquiv_symm_tmul (w : WittVector p (CFlat p))
+    (t : ℤ ⧸ Ideal.span {(p : ℤ) ^ m}) :
+    (quotEquiv p m).symm (w ⊗ₜ t) = w ⊗ₜ Int.quotientSpanPowEquivZMod p m t := by
+  rw [LinearEquiv.symm_apply_eq, quotEquiv_tmul, RingEquiv.symm_apply_apply]
 
 /-- `φ ⊗ id` corresponds under `quotEquiv` to the Frobenius of the general results. -/
 theorem quotEquiv_frob (x : WittTateTwist p m) :
@@ -226,9 +230,9 @@ theorem exists_eq_frob_sub (x : WittTateTwist p m) : ∃ y, x = frob p m y - y :
 
 theorem gal_mem_smallPart (g : Γ) {x : WittTateTwist p m} (h : x ∈ smallPart p m) :
     gal p j m g x ∈ smallPart p m := by
-  obtain ⟨a, ha, rfl⟩ := h
+  obtain ⟨a, ha, rfl⟩ := mem_smallPart_iff_smul.mp h
   have hga : j g • a ∈ WittVector.ideal p (IsLocalRing.maximalIdeal (PreTilt 𝓞_ℂ_[p] p)) := by
-    rw [SetLike.mem_coe, WittVector.mem_ideal_iff] at ha
+    rw [WittVector.mem_ideal_iff] at ha
     refine WittVector.mem_ideal_iff.mpr fun n ↦ ?_
     rw [WittVector.coeff_smul, ← pow_one (IsLocalRing.maximalIdeal _),
       TauCeti.IsLocalRing.smul_mem_maximalIdeal_pow_iff, pow_one]
@@ -238,32 +242,24 @@ theorem gal_mem_smallPart (g : Γ) {x : WittTateTwist p m} (h : x ∈ smallPart 
       (c.val : ℤ) • ((1 : WittVector p (CFlat p)) ⊗ₜ[ℤ] (1 : ZMod (p ^ m))) := by
     rw [← tmul_smul ((c.val : ℕ) : ℤ), Int.smul_one_eq_cast, Int.cast_natCast,
       ZMod.natCast_zmod_val]
-  refine ⟨(c.val : ℤ) • j g • a, Submodule.smul_of_tower_mem _ _ hga, ?_⟩
-  rw [LinearMap.toSpanSingleton_apply, LinearMap.toSpanSingleton_apply, gal_smul, gal_tmul,
-    smul_one, mul_one, ← hcdef, hc, smul_assoc, smul_comm (j g • a)]
+  refine mem_smallPart_iff_smul.mpr
+    ⟨(c.val : ℤ) • j g • a, Submodule.smul_of_tower_mem _ _ hga, ?_⟩
+  rw [gal_smul, gal_tmul, smul_one, mul_one, ← hcdef, hc, smul_assoc, smul_comm (j g • a)]
 
 theorem frob_mem_smallPart {x : WittTateTwist p m} (h : x ∈ smallPart p m) :
     frob p m x ∈ smallPart p m := by
-  obtain ⟨a, ha, rfl⟩ := h
-  refine ⟨WittVector.frobeniusEquiv p _ a, WittVector.mem_ideal_iff.mpr fun n ↦ ?_, ?_⟩
-  · rw [WittVector.frobeniusEquiv_apply, WittVector.coeff_frobenius_charP]
-    exact Ideal.pow_mem_of_mem _ (WittVector.mem_ideal_iff.mp ha n) p (Fact.out : p.Prime).pos
-  · rw [LinearMap.toSpanSingleton_apply, LinearMap.toSpanSingleton_apply, frob_smul, frob_tmul,
-      map_one]
-
-/-- `ℤ_[p]` acts on `W(C♭) ⊗ ℤ/p^m` through `ℤ_[p] → ℤ/p^m`. -/
-theorem padicInt_smul_tmul (c : ℤ_[p]) (w : WittVector p (CFlat p)) (t : ZMod (p ^ m)) :
-    c • (w ⊗ₜ t : WittTateTwist p m) = w ⊗ₜ (PadicInt.toZModPow m c * t) := by
-  have hx : (p : ℤ_[p]) ^ m • (w ⊗ₜ t : WittTateTwist p m) = 0 := by
-    rw [← Nat.cast_pow, Nat.cast_smul_eq_nsmul, pow_nsmul_eq_zero]
-  rw [c.smul_eq_appr_nsmul hx, PadicInt.toZModPow_eq_natCast_appr, ← nsmul_eq_mul,
-    ← TensorProduct.tmul_smul]
+  obtain ⟨a, ha, rfl⟩ := mem_smallPart_iff_smul.mp h
+  refine mem_smallPart_iff_smul.mpr ⟨WittVector.frobeniusEquiv p _ a, ?_, ?_⟩
+  · rw [WittVector.frobeniusEquiv_apply]
+    exact WittVector.frobenius_mem_ideal ha
+  · rw [frob_smul, frob_tmul, map_one]
 
 /-- An element lies in the small part exactly when it corresponds under `quotEquiv` to an element
 of `W(𝔪♭) · (1 ⊗ 1)` in the sense of `TauCeti.WittVector.tensorIdealModPow`. -/
 theorem mem_smallPart_iff_quotEquiv_mem (x : WittTateTwist p m) :
     x ∈ smallPart p m ↔
-      quotEquiv p m x ∈ TauCeti.WittVector.tensorIdealModPow p ℤ (tiltMaximalIdeal p) m := by
+      quotEquiv p m x ∈
+        TauCeti.WittVector.tensorIdealModPow p ℤ (IsLocalRing.maximalIdeal 𝒪♭) m := by
   let e := WittVector.mapEquiv (p := p) (ValuationRing.equivInteger (PreTilt 𝓞_ℂ_[p] p) (CFlat p))
   have he (a : WittVector p (PreTilt 𝓞_ℂ_[p] p)) :
       WittVector.map (Subring.subtype _) (e a) = algebraMap _ (WittVector p (CFlat p)) a := by
@@ -274,12 +270,14 @@ theorem mem_smallPart_iff_quotEquiv_mem (x : WittTateTwist p m) :
   constructor
   · rintro ⟨a, ha, rfl⟩
     refine ⟨e a, WittVector.mem_ideal_iff.mpr fun n ↦ ?_, ?_⟩
-    · rw [WittVector.coeff_mapEquiv, equivInteger_mem_tiltMaximalIdeal_iff]
+    · rw [WittVector.coeff_mapEquiv, ValuationRing.equivInteger_mem_maximalIdeal_iff]
       exact WittVector.mem_ideal_iff.mp ha n
     · rw [he, quotEquiv_tmul, map_one]
   · rintro ⟨u, hu, he'⟩
     refine ⟨e.symm u, WittVector.mem_ideal_iff.mpr fun n ↦ ?_, (quotEquiv p m).injective ?_⟩
-    · rw [WittVector.mapEquiv_symm, WittVector.coeff_mapEquiv, ← mem_tiltMaximalIdeal_iff]
+    · rw [WittVector.mapEquiv_symm, WittVector.coeff_mapEquiv,
+        ← ValuationRing.equivInteger_mem_maximalIdeal_iff (K := CFlat p),
+        RingEquiv.apply_symm_apply]
       exact WittVector.mem_ideal_iff.mp hu n
     · rw [quotEquiv_tmul, map_one, ← he, RingEquiv.apply_symm_apply, he']
 
@@ -287,7 +285,7 @@ theorem mem_smallPart_iff_quotEquiv_mem (x : WittTateTwist p m) :
 @[simp]
 theorem tmul_one_mem_smallPart_iff (w : WittVector p (CFlat p)) :
     w ⊗ₜ (1 : ZMod (p ^ m)) ∈ smallPart p m ↔
-      w ∈ TauCeti.WittVector.idealModPow p (tiltMaximalIdeal p) m := by
+      w ∈ TauCeti.WittVector.idealModPow p (IsLocalRing.maximalIdeal 𝒪♭) m := by
   rw [mem_smallPart_iff_quotEquiv_mem, quotEquiv_tmul, map_one,
     TauCeti.WittVector.tmul_one_mem_tensorIdealModPow_iff]
 

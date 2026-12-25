@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.Complex.CFlat.Integers
+public import TauCeti.NumberTheory.Padics.Complex.WittCFlat
+public import TauCeti.RingTheory.Perfectoid.PreTilt.ValuationRing
 public import TauCeti.RingTheory.WittVector.Ideal.Topology
 public import Mathlib.Topology.Algebra.Valued.ValuationTopology
 
 import TauCeti.NumberTheory.Padics.Complex.PreTilt.Continuity
 import Mathlib.RingTheory.Valuation.Integers
+import TauCeti.Topology.Algebra.Valued.Integer
 
 /-!
 # The valuation topology on `C♭` and the Galois action
@@ -18,7 +20,8 @@ import Mathlib.RingTheory.Valuation.Integers
 We give `C♭`, the fraction field of the tilt of `𝓞_ℂ_[p]`, the topology of the valuation of its
 valuation ring, and show that `σ ↦ σ • y` is continuous on `Gal(PadicAlgCl p / ℚ_p)` for each
 `y ∈ C♭`. On Witt vectors this gives: for `σ` near `1`,
-`(σ a - a) d ∈ W(𝔪♭) + p^m W(C♭)`, `𝔪♭` the maximal ideal of the tilt.
+`(σ a - a) d ∈ W(𝔪♭) + p^m W(C♭)`, `𝔪♭` the maximal ideal of the integers of `C♭`, the image
+of the tilt.
 
 ## Main definitions
 
@@ -28,8 +31,6 @@ valuation ring, and show that `σ ↦ σ • y` is continuous on `Gal(PadicAlgCl
 
 * `TauCeti.PadicComplexInt.continuous_smul_cFlat`: `σ ↦ σ • y` is continuous on the Galois group
   of `ℚ_p` for the valuation topology on `C♭`.
-* `TauCeti.PadicComplexInt.setOf_tiltMaximalIdeal_mem_nhds`: the image of `𝔪♭` is a
-  neighbourhood of `0`.
 * `TauCeti.PadicComplexInt.eventually_smul_sub_mul_mem_idealModPow`: for `σ` near `1`,
   `(σ a - a) d ∈ W(𝔪♭) + p^m W(C♭)`.
 
@@ -64,7 +65,7 @@ theorem valuedCFlat_v_eq :
   (rfl)
 
 /-- For the valuation topology on `C♭`, the orbit map of an element of the tilt is continuous. -/
-theorem continuous_algebraMap_smul (x : PreTilt 𝓞_ℂ_[p] p) :
+private theorem continuous_algebraMap_smul (x : PreTilt 𝓞_ℂ_[p] p) :
     Continuous fun g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p ↦
       algebraMap (PreTilt 𝓞_ℂ_[p] p) (CFlat p) (g • x) := by
   have hv := ValuationRing.integers (PreTilt 𝓞_ℂ_[p] p) (CFlat p)
@@ -110,25 +111,16 @@ theorem continuous_smul_cFlat (y : CFlat p) :
   rw [smul_ne_zero_iff_ne]
   exact IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors he
 
-/-- The image in `C♭` of the maximal ideal of the tilt is a neighbourhood of `0`. -/
-theorem setOf_tiltMaximalIdeal_mem_nhds :
-    {x : CFlat p | ∃ c ∈ tiltMaximalIdeal p, (c : CFlat p) = x} ∈ 𝓝 (0 : CFlat p) := by
-  have hv := ValuationRing.integers (PreTilt 𝓞_ℂ_[p] p) (CFlat p)
-  refine Valued.mem_nhds_zero.mpr ⟨1, fun x hx ↦ ?_⟩
-  rw [Set.mem_ofPred_eq, Units.val_one, Valuation.restrict_lt_one_iff, valuedCFlat_v_eq] at hx
-  obtain ⟨a, rfl⟩ := (ValuationRing.mem_integer_iff _ _ x).mp hx.le
-  refine ⟨ValuationRing.equivInteger _ _ a, (equivInteger_mem_tiltMaximalIdeal_iff a).mpr ?_,
-    ValuationRing.coe_equivInteger_apply _ _ a⟩
-  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-  exact fun hu ↦ hx.ne (hv.one_of_isUnit hu)
-
 /-- Continuity of the Galois action on `W(C♭)`: for `σ` near `1`,
 `(σ a - a) d ∈ W(𝔪♭) + p^m W(C♭)`. -/
 theorem eventually_smul_sub_mul_mem_idealModPow (a d : WittVector p (CFlat p)) (m : ℕ) :
     ∀ᶠ σ in 𝓝 (1 : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p),
-      (σ • a - a) * d ∈ TauCeti.WittVector.idealModPow p (tiltMaximalIdeal p) m := by
+      (σ • a - a) * d ∈ TauCeti.WittVector.idealModPow p
+        (IsLocalRing.maximalIdeal
+          (ValuationRing.valuation (PreTilt 𝓞_ℂ_[p] p) (CFlat p)).integer) m := by
+  rw [← valuedCFlat_v_eq]
   simpa only [← WittVector.smul_def] using
     TauCeti.WittVector.eventually_map_sub_mul_mem_idealModPow continuous_smul_cFlat
-      setOf_tiltMaximalIdeal_mem_nhds a d m
+      TauCeti.setOf_maximalIdeal_integer_mem_nhds_zero a d m
 
 end TauCeti.PadicComplexInt

@@ -35,6 +35,7 @@ roots modulo `N` of its minimal polynomial.
 ## Main results
 
 * `Int.quotientSpanNatPowEquivZMod_mk`: it sends the class of `k` to `(k : ZMod (p ^ n))`.
+* `Int.quotientSpanPowEquivZMod_mk`: so does `Int.quotientSpanPowEquivZMod p n`.
 * `Ideal.nonempty_quotient_ringEquiv_zmod_iff`: `R ⧸ I ≃+* ZMod n` exactly when `I` is the kernel
   of a ring homomorphism `R →+* ZMod n`.
 * `Ideal.exists_nonempty_quotient_ringEquiv_zmod_iff`: some quotient of `R` is `ZMod n` exactly
@@ -69,6 +70,18 @@ theorem quotientSpanNatPowEquivZMod_symm_intCast (p n : ℕ) (k : ℤ) :
 noncomputable def quotientSpanPowEquivZMod (p n : ℕ) :
     ℤ ⧸ Ideal.span {(p : ℤ) ^ n} ≃+* ZMod (p ^ n) :=
   (Ideal.quotEquivOfEq (by rw [Nat.cast_pow])).trans (Int.quotientSpanNatEquivZMod (p ^ n))
+
+/-- `Int.quotientSpanPowEquivZMod p n` sends the class of `k` to `(k : ZMod (p ^ n))`. Not a simp
+lemma, for the same reason as `Int.quotientSpanNatPowEquivZMod_mk`. -/
+theorem quotientSpanPowEquivZMod_mk (p n : ℕ) (k : ℤ) :
+    quotientSpanPowEquivZMod p n (Ideal.Quotient.mk _ k) = (k : ZMod (p ^ n)) := by
+  simp
+
+/-- The inverse of `Int.quotientSpanPowEquivZMod p n` sends `(k : ZMod (p ^ n))` to the class of
+`k`. Not a simp lemma, for the same reason as `Int.quotientSpanNatPowEquivZMod_mk`. -/
+theorem quotientSpanPowEquivZMod_symm_intCast (p n : ℕ) (k : ℤ) :
+    (quotientSpanPowEquivZMod p n).symm (k : ZMod (p ^ n)) = Ideal.Quotient.mk _ k := by
+  rw [RingEquiv.symm_apply_eq, quotientSpanPowEquivZMod_mk]
 
 end Int
 
