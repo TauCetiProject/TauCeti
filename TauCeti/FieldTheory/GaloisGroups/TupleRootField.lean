@@ -14,7 +14,7 @@ public import TauCeti.FieldTheory.GaloisGroups.RootTuple
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.FieldTheory.GaloisGroups.Orbits
-import TauCeti.GroupTheory.GroupAction.MultipleTransitivity
+import TauCeti.GroupTheory.GroupAction.FixingSubgroup
 import TauCeti.RingTheory.Polynomial.Roots
 
 /-!

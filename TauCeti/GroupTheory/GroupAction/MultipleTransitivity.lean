@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.GroupAction.Transitive
 import Mathlib.GroupTheory.GroupAction.Blocks
 import TauCeti.Algebra.Group.Subgroup.Finite
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
+import TauCeti.GroupTheory.Perm.PermCongr
 
 /-!
 # Criteria for multiple transitivity
@@ -130,14 +131,6 @@ theorem exists_mem_smul_set_and_mem_smul_set [IsMultiplyPretransitive G α 2] {s
   · obtain ⟨g, rfl, rfl⟩ := is_two_pretransitive_iff.mp ‹_› hbc hxy
     exact ⟨g, Set.smul_mem_smul_set hb, Set.smul_mem_smul_set hc⟩
 
-/-- An element fixes a tuple of distinct points exactly when it fixes each of its points. -/
-@[to_additive /-- An element fixes a tuple of distinct points exactly when it fixes each of its
-points. -/]
-theorem stabilizer_embedding_eq_fixingSubgroup_range {ι : Type*} (x : ι ↪ α) :
-    stabilizer G x = fixingSubgroup G (Set.range x) := by
-  ext g
-  simp [mem_fixingSubgroup_iff, DFunLike.ext_iff, smul_apply]
-
 /-- **Multiple transitivity through tuple fixators.** For `k` at most the cardinality of `α`, an
 action is `k`-pretransitive exactly when, for every `j < k` and every tuple `x` of `j` distinct
 points, the elements fixing the points of `x` act transitively on the remaining points.
@@ -193,9 +186,7 @@ theorem alternatingGroup_le_range_toPermHom_iff [Fintype α] [DecidableEq α] :
     alternatingGroup α ≤ (toPermHom G α).range ↔
       IsMultiplyPretransitive G α (Nat.card α - 2) := by
   -- The group and its image in the permutations of `α` have the same orbits on tuples.
-  rw [IsMultiplyPretransitive, IsPretransitive.of_embedding_congr
-    (f := (⟨id, fun _ _ ↦ rfl⟩ : α →ₑ[(toPermHom G α).rangeRestrict] α))
-    (toPermHom G α).rangeRestrict_surjective Function.bijective_id]
+  rw [← isMultiplyPretransitive_range_toPermHom_iff]
   refine ⟨fun h ↦ ?_, IsMultiplyPretransitive.alternatingGroup_le α _⟩
   -- A subgroup containing the alternating group inherits its `(Nat.card α - 2)`-transitivity.
   have := alternatingGroup.isMultiplyPretransitive α
