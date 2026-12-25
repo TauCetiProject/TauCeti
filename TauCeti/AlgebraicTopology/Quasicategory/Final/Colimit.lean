@@ -37,10 +37,20 @@ vertices.
 For instance, if `x` is a terminal vertex of `L`, a cocone under a diagram on `L` is a colimit
 cocone exactly when its edge at `x` is an equivalence
 (`SSet.IsTerminalVertex.isColimit_iff_isEquivalence_edge`), and dually for limit cones and initial
-vertices (`SSet.IsInitialVertex.isLimit_iff_isEquivalence_edge`). Finality cannot be dropped: the
-inclusion of the vertex `0` into `Δ[1]` is not final, the identity of `Δ[1]` has a colimit cocone
-(`SSet.stdSimplex.exists_isColimit_id_one`), and its restriction to the vertex `0` is not a colimit
-cocone (`SSet.stdSimplex.not_isColimit_map_const_zero`).
+vertices (`SSet.IsInitialVertex.isLimit_iff_isEquivalence_edge`). Let moreover `f : K ⟶ L` be final.
+Then every cocone under `f` with cone point `x` is a colimit cocone
+(`SSet.IsTerminalVertex.isColimit_of_isFinal`), and it remains one after applying any map
+`X : L ⟶ C` to a quasicategory (`SSet.IsTerminalVertex.isColimit_map_of_isFinal`). Such cocones
+exist, so that `X x` is a colimit of `f ≫ X` (`SSet.IsTerminalVertex.exists_isColimit_of_isFinal`).
+Dually for cones with an initial cone point over a map whose opposite is final
+(`SSet.IsInitialVertex.isLimit_of_isFinal_op`, `SSet.IsInitialVertex.isLimit_map_of_isFinal_op`,
+`SSet.IsInitialVertex.exists_isLimit_of_isFinal_op`).
+
+Finality cannot be dropped: the inclusion of the vertex `0` into `Δ[1]` is not final, the identity
+of `Δ[1]` has a colimit cocone (`SSet.stdSimplex.exists_isColimit_id_one`), and its restriction to
+the vertex `0` is not a colimit cocone (`SSet.stdSimplex.not_isColimit_map_const_zero`). In the same
+way, no cocone under this inclusion with cone point the terminal vertex `1` is a colimit cocone
+(`SSet.stdSimplex.not_isColimit_const_zero_of_π_app_eq_one`).
 
 ## References
 
@@ -221,12 +231,71 @@ theorem isColimit_iff_isEquivalence_edge (hx : L.IsTerminalVertex x) {p : L ⟶ 
   rw [← coslice.isColimit_map_iff_of_isFinal hx.isFinal_const rfl,
     coslice.isColimit_map_const_iff_isEquivalence_edge]
 
+/-- The image under a map `X : L ⟶ C` of quasicategories of a cocone under the identity of `L` with
+terminal cone point is a colimit cocone. -/
+private lemma isColimit_map_id (hx : L.IsTerminalVertex x) {c : (coslice (𝟙 L)) _⦋0⦌}
+    (hc : (coslice.π (𝟙 L)).app _ c = x) (X : L ⟶ C) (h : 𝟙 L ≫ 𝟙 L ≫ X = X) :
+    coslice.IsColimit X ((coslice.map (𝟙 L) X h).app _ c) := by
+  subst hc
+  -- The edge of `c` at its cone point is an edge between terminal vertices.
+  obtain ⟨I⟩ := hx.nonempty_invStruct hx (coslice.edge c _)
+  refine (hx.isColimit_iff_isEquivalence_edge _).2 ?_
+  exact (Edge.isEquivalence_iff_of_edge_eq (coslice.edge_map_app (𝟙 L) X h c _)).2
+    (I.isEquivalence.map X)
+
+/-- **Cocones with a terminal cone point under a final map are absolute colimits**: let `x` be a
+terminal vertex of a quasicategory `L`, and `c` a cocone with cone point `x` under a final map
+`f : K ⟶ L`. For every map `X : L ⟶ C` to a quasicategory, the image of `c` under `X` is a colimit
+cocone under `f ≫ X`. -/
+theorem isColimit_map_of_isFinal (hx : L.IsTerminalVertex x) (hf : IsFinal f)
+    {c : (coslice f) _⦋0⦌} (hc : (coslice.π f).app _ c = x) (X : L ⟶ C) {r : K ⟶ C}
+    (h : 𝟙 K ≫ f ≫ X = r) : coslice.IsColimit r ((coslice.map (𝟙 K) X h).app _ c) := by
+  obtain ⟨c₀, hc₀⟩ := hx.exists_coslice_π_app_eq (𝟙 L)
+  -- Compare `c` with the restriction along `f` of a cocone under the identity of `L`.
+  let d := (coslice.map (q := f) f (𝟙 L) (by simp)).app _ c₀
+  have hdπ : (coslice.π f).app _ d = x := by
+    rw [← hc₀, ← NatTrans.comp_app_apply, coslice.map_π, Category.comp_id]
+  have hd : coslice.IsColimit f d := by
+    have h₁ := hx.isColimit_map_id hc₀ (𝟙 L) (by simp)
+    rw [coslice.map_id, NatTrans.id_app, types_id_apply] at h₁
+    exact (coslice.isColimit_map_iff_of_isFinal hf _ _).2 h₁
+  have hd' : coslice.IsColimit r ((coslice.map (𝟙 K) X h).app _ d) := by
+    have h₁ := (coslice.isColimit_map_iff_of_isFinal hf (p := X) (r := r) (by simp [← h]) _).2
+      (hx.isColimit_map_id hc₀ X (by simp))
+    rw [← NatTrans.comp_app_apply, coslice.map_comp] at h₁
+    rw [← NatTrans.comp_app_apply, coslice.map_comp]
+    simpa using h₁
+  obtain ⟨e⟩ := hd.nonempty_edge c
+  -- On cone points the comparison is the image of an edge between terminal vertices.
+  obtain ⟨I⟩ := (hdπ ▸ hx).nonempty_invStruct (hc ▸ hx) (e.map (coslice.π f))
+  refine (hd'.isColimit_iff_isEquivalence_map_π (e.map (coslice.map (𝟙 K) X h))).2 ?_
+  refine (Edge.isEquivalence_iff_of_edge_eq ?_).1 (I.isEquivalence.map X)
+  simp only [Edge.map_edge, ← NatTrans.comp_app_apply, coslice.map_π]
+
+/-- A cocone under a final map `f : K ⟶ L` to a quasicategory whose cone point is a terminal vertex
+of `L` is a colimit cocone. -/
+theorem isColimit_of_isFinal (hx : L.IsTerminalVertex x) (hf : IsFinal f)
+    {c : (coslice f) _⦋0⦌} (hc : (coslice.π f).app _ c = x) : coslice.IsColimit f c := by
+  have h := hx.isColimit_map_of_isFinal hf hc (𝟙 L) (r := f) (by simp)
+  rwa [coslice.map_id, NatTrans.id_app, types_id_apply] at h
+
+/-- For a final map `f : K ⟶ L`, a terminal vertex `x` of `L` and a map `X : L ⟶ C` of
+quasicategories, the vertex `X x` is a colimit of `f ≫ X`. -/
+theorem exists_isColimit_of_isFinal (hx : L.IsTerminalVertex x) (hf : IsFinal f) (X : L ⟶ C) :
+    ∃ c, (coslice.π (f ≫ X)).app _ c = X.app _ x ∧ coslice.IsColimit (f ≫ X) c := by
+  obtain ⟨c, hc⟩ := hx.exists_coslice_π_app_eq f
+  refine ⟨_, ?_, hx.isColimit_map_of_isFinal hf hc X (Category.id_comp _)⟩
+  rw [← NatTrans.comp_app_apply, coslice.map_π, NatTrans.comp_app_apply, hc]
+
 end IsTerminalVertex
+
+namespace IsInitialVertex
+
+variable [Quasicategory L] [Quasicategory C] {x : L _⦋0⦌}
 
 /-- For an initial vertex `x` of a quasicategory `L`, a cone over a diagram `p : L ⟶ C` in a
 quasicategory is a limit cone exactly when its edge at `x` is an equivalence. -/
-theorem IsInitialVertex.isLimit_iff_isEquivalence_edge [Quasicategory L] [Quasicategory C]
-    {x : L _⦋0⦌} (hx : L.IsInitialVertex x) {p : L ⟶ C} (c : (slice p) _⦋0⦌) :
+theorem isLimit_iff_isEquivalence_edge (hx : L.IsInitialVertex x) {p : L ⟶ C} (c : (slice p) _⦋0⦌) :
     slice.IsLimit p c ↔ (slice.edge c x).IsEquivalence := by
   have hf : IsFinal (opFunctor.map (const x : Δ[0] ⟶ L)) := by
     -- The opposite of the inclusion of `x` is the inclusion of the terminal vertex `x` of `Lᵒᵖ`.
@@ -237,6 +306,64 @@ theorem IsInitialVertex.isLimit_iff_isEquivalence_edge [Quasicategory L] [Quasic
     rw [e, isFinal_precomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ _)]
     exact ((isInitialVertex_iff_isTerminalVertex_op x).1 hx).isFinal_const
   rw [← slice.isLimit_map_iff_of_isFinal_op hf rfl, slice.isLimit_map_const_iff_isEquivalence_edge]
+
+/-- The image under a map `X : L ⟶ C` of quasicategories of a cone over the identity of `L` with
+initial cone point is a limit cone. -/
+private lemma isLimit_map_id (hx : L.IsInitialVertex x) {c : (slice (𝟙 L)) _⦋0⦌}
+    (hc : (slice.π (𝟙 L)).app _ c = x) (X : L ⟶ C) (h : 𝟙 L ≫ 𝟙 L ≫ X = X) :
+    slice.IsLimit X ((slice.map (𝟙 L) X h).app _ c) := by
+  subst hc
+  -- The edge of `c` at its cone point is an edge between initial vertices.
+  obtain ⟨I⟩ := hx.nonempty_invStruct hx (slice.edge c _)
+  refine (hx.isLimit_iff_isEquivalence_edge _).2 ?_
+  exact (Edge.isEquivalence_iff_of_edge_eq (slice.edge_map_app (𝟙 L) X h c _)).2
+    (I.isEquivalence.map X)
+
+/-- **Cones with an initial cone point are absolute limits**, dually to
+`SSet.IsTerminalVertex.isColimit_map_of_isFinal`: let `x` be an initial vertex of a quasicategory
+`L`, and `c` a cone with cone point `x` over a map `f : K ⟶ L` whose opposite is final. For every
+map `X : L ⟶ C` to a quasicategory, the image of `c` under `X` is a limit cone over `f ≫ X`. -/
+theorem isLimit_map_of_isFinal_op (hx : L.IsInitialVertex x) (hf : IsFinal (opFunctor.map f))
+    {c : (slice f) _⦋0⦌} (hc : (slice.π f).app _ c = x) (X : L ⟶ C) {r : K ⟶ C}
+    (h : 𝟙 K ≫ f ≫ X = r) : slice.IsLimit r ((slice.map (𝟙 K) X h).app _ c) := by
+  obtain ⟨c₀, hc₀⟩ := hx.exists_slice_π_app_eq (𝟙 L)
+  -- Compare `c` with the restriction along `f` of a cone over the identity of `L`.
+  let d := (slice.map (q := f) f (𝟙 L) (by simp)).app _ c₀
+  have hdπ : (slice.π f).app _ d = x := by
+    rw [← hc₀, ← NatTrans.comp_app_apply, slice.map_π, Category.comp_id]
+  have hd : slice.IsLimit f d := by
+    have h₁ := hx.isLimit_map_id hc₀ (𝟙 L) (by simp)
+    rw [slice.map_id, NatTrans.id_app, types_id_apply] at h₁
+    exact (slice.isLimit_map_iff_of_isFinal_op hf _ _).2 h₁
+  have hd' : slice.IsLimit r ((slice.map (𝟙 K) X h).app _ d) := by
+    have h₁ := (slice.isLimit_map_iff_of_isFinal_op hf (p := X) (r := r) (by simp [← h]) _).2
+      (hx.isLimit_map_id hc₀ X (by simp))
+    rw [← NatTrans.comp_app_apply, slice.map_comp] at h₁
+    rw [← NatTrans.comp_app_apply, slice.map_comp]
+    simpa using h₁
+  obtain ⟨e⟩ := hd.nonempty_edge c
+  -- On cone points the comparison is the image of an edge between initial vertices.
+  obtain ⟨I⟩ := (hc ▸ hx).nonempty_invStruct (hdπ ▸ hx) (e.map (slice.π f))
+  refine (hd'.isLimit_iff_isEquivalence_map_π (e.map (slice.map (𝟙 K) X h))).2 ?_
+  refine (Edge.isEquivalence_iff_of_edge_eq ?_).1 (I.isEquivalence.map X)
+  simp only [Edge.map_edge, ← NatTrans.comp_app_apply, slice.map_π]
+
+/-- A cone over a map `f : K ⟶ L` to a quasicategory whose opposite is final is a limit cone if its
+cone point is an initial vertex of `L`. -/
+theorem isLimit_of_isFinal_op (hx : L.IsInitialVertex x) (hf : IsFinal (opFunctor.map f))
+    {c : (slice f) _⦋0⦌} (hc : (slice.π f).app _ c = x) : slice.IsLimit f c := by
+  have h := hx.isLimit_map_of_isFinal_op hf hc (𝟙 L) (r := f) (by simp)
+  rwa [slice.map_id, NatTrans.id_app, types_id_apply] at h
+
+/-- For a map `f : K ⟶ L` whose opposite is final, an initial vertex `x` of `L` and a map
+`X : L ⟶ C` of quasicategories, the vertex `X x` is a limit of `f ≫ X`. -/
+theorem exists_isLimit_of_isFinal_op (hx : L.IsInitialVertex x) (hf : IsFinal (opFunctor.map f))
+    (X : L ⟶ C) : ∃ c, (slice.π (f ≫ X)).app _ c = X.app _ x ∧ slice.IsLimit (f ≫ X) c := by
+  obtain ⟨c, hc⟩ := hx.exists_slice_π_app_eq f
+  refine ⟨_, ?_, hx.isLimit_map_of_isFinal_op hf hc X (Category.id_comp _)⟩
+  rw [← NatTrans.comp_app_apply, slice.map_π, NatTrans.comp_app_apply, hc]
+
+end IsInitialVertex
 
 namespace stdSimplex
 
@@ -261,6 +388,18 @@ theorem not_isColimit_map_const_zero (c : (coslice (𝟙 (Δ[1] : SSet.{u}))) _�
   have h₁ := (nonempty_edge_iff _ _).1 ⟨he⟩
   have h₂ := (nonempty_edge_iff _ _).1 ⟨he'⟩
   exact absurd (h₁.trans h₂) (by decide)
+
+/-- Finality cannot be dropped in `SSet.IsTerminalVertex.isColimit_of_isFinal`: a cocone under the
+inclusion of the vertex `0` into `Δ[1]`, which is not final, is not a colimit cocone if its cone
+point is the terminal vertex `1`. -/
+theorem not_isColimit_const_zero_of_π_app_eq_one
+    {c : (coslice (SSet.const (obj₀Equiv.symm 0) : Δ[0] ⟶ (Δ[1] : SSet.{u}))) _⦋0⦌}
+    (hc : (coslice.π _).app _ c = obj₀Equiv.symm 1) : ¬ coslice.IsColimit _ c := by
+  intro h
+  -- The inverse of the edge of `c` would be an edge from `1` to `0`.
+  have e := ((coslice.isColimit_iff_isEquivalence_edge c (obj₀Equiv.symm 0)).1 h).invStruct.inv
+  have he := (nonempty_edge_iff _ _).1 ⟨e.ofEq (y₁ := obj₀Equiv.symm 0) hc (by simp)⟩
+  exact absurd he (by decide)
 
 end stdSimplex
 

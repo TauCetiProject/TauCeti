@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.PExtension.Closed
+import TauCeti.GroupTheory.Divisible.Prime
 
 /-!
 # Irreducible polynomials over a `P`-closed field
@@ -53,17 +54,10 @@ theorem isPClosed_iff_forall_monic_irreducible :
 /-- Every element of a `P`-closed field is an `n`-th power for each `P`-number `n`. -/
 theorem IsPClosed.surjective_pow (h : IsPClosed P K) {n : ℕ} (hn : IsPNumber P n) :
     Function.Surjective fun x : K ↦ x ^ n := by
-  induction n using Nat.recOnMul with
-  | zero => exact (not_isPNumber_zero hn).elim
-  | one => exact fun x ↦ ⟨x, pow_one x⟩
-  | prime p hp =>
-    intro a
-    by_contra! ha
-    have hirr := irreducible_X_pow_sub_C_of_prime hp ha
-    have hd : (X ^ p - C a).natDegree = p := natDegree_X_pow_sub_C a
-    exact hp.ne_one (hd.symm.trans (h.natDegree_eq_one hirr (hd.symm ▸ hn)))
-  | mul a b ha hb =>
-    obtain ⟨hna, hnb⟩ := isPNumber_mul_iff.mp hn
-    simpa only [Function.comp_def, pow_mul] using (hb hnb).comp (ha hna)
+  refine surjective_pow_of_forall_prime_dvd hn.ne_zero fun p hp hpn a ↦ ?_
+  by_contra! ha
+  have hirr := irreducible_X_pow_sub_C_of_prime hp ha
+  have hd : (X ^ p - C a).natDegree = p := natDegree_X_pow_sub_C a
+  exact hp.ne_one (hd.symm.trans (h.natDegree_eq_one hirr (hd.symm ▸ hn.of_dvd hpn)))
 
 end TauCeti

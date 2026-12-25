@@ -133,11 +133,9 @@ theorem sectionChartSobolevExtension_complexifyLinearMap_comp_self
       fun x ↦ ℂ ⊗[ℝ] E x⟯ →ₗ[ℂ] _) ∈ sectionClassicalPseudodifferentialOperators 0 :=
     id_mem_sectionClassicalPseudodifferentialOperators
   rw [sectionChartSobolevExtension_comp_of_mem hK hK hψ hρψ hψ hρψ (by simp) (by simp),
-    ← complexifyLinearMap_comp, hKK, map_neg, complexifyLinearMap_id, ← neg_one_smul ℂ,
-    sectionChartSobolevExtension_smul_of_mem (-1 : ℂ) hid hψ hρψ (by simp),
+    ← complexifyLinearMap_comp, hKK, map_neg, complexifyLinearMap_id,
+    sectionChartSobolevExtension_neg_of_mem hid hψ hρψ (by simp),
     sectionChartSobolevExtension_id_self]
-  ext1 x
-  simp
 
 variable (he ψ t ρ hρ b)
 
