@@ -9,6 +9,8 @@ public import TauCeti.Probability.Moments.Determinacy
 import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import TauCeti.MeasureTheory.Function.WeightL2Isometry
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Density of polynomials and moment determinacy
@@ -34,9 +36,6 @@ transform.
 
 * `MeasureTheory.Measure.polynomialsDense_iff_exists_tendsto`: density in terms of sequences of
   polynomials.
-* `TauCeti.integral_eval_eq_of_forall_integral_pow_eq`,
-  `TauCeti.eLpNorm_two_eval_eq_of_forall_integral_pow_eq`: measures with the same finite moments
-  agree on the integrals and on the `L²` norms of polynomials.
 * `MeasureTheory.Measure.IsMomentDeterminate.of_polynomialsDense`: a measure with finite moments is
   moment-determinate if the polynomials are dense in `L²((1 + x²) μ)`.
 
@@ -50,7 +49,7 @@ transform.
 public section
 
 open Filter MeasureTheory Polynomial Topology
-open scoped ComplexConjugate ENNReal
+open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
@@ -76,100 +75,27 @@ theorem polynomialsDense_iff_exists_tendsto {μ : Measure ℝ} : μ.PolynomialsD
   · choose p hp using fun n : ℕ ↦ h (n + 1 : ℝ≥0∞)⁻¹ (by simp [ENNReal.add_eq_top])
     refine ⟨p, tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_
       (fun _ ↦ zero_le) fun n ↦ (hp n).le⟩
-    exact_mod_cast (tendsto_add_atTop_iff_nat 1).2 ENNReal.tendsto_inv_nat_nhds_zero
+    exact ENNReal.tendsto_inv_natCast_add_nhds_zero 1
   · exact (hp.eventually_lt_const hε).exists.imp' p fun _ ↦ id
 
 end MeasureTheory.Measure
 
 namespace TauCeti
 
-variable {μ ν : Measure ℝ}
-
-section Moments
-
-variable {𝕜 : Type*} [RCLike 𝕜]
-
-/-- Measures on `ℝ` with the same finite moments agree on the integrals of polynomials. -/
-theorem integral_eval_eq_of_forall_integral_pow_eq
-    (hμ : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) μ)
-    (hν : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) ν)
-    (h : ∀ n : ℕ, ∫ x, x ^ n ∂ν = ∫ x, x ^ n ∂μ) (q : 𝕜[X]) :
-    ∫ x : ℝ, q.eval (x : 𝕜) ∂ν = ∫ x : ℝ, q.eval (x : 𝕜) ∂μ := by
-  rw [integral_eval_eq_sum_support (g := fun x : ℝ ↦ (x : 𝕜))
-      fun n _ ↦ by simpa using (hν n).ofReal (𝕜 := 𝕜),
-    integral_eval_eq_sum_support (g := fun x : ℝ ↦ (x : 𝕜))
-      fun n _ ↦ by simpa using (hμ n).ofReal (𝕜 := 𝕜)]
-  simp only [← RCLike.ofReal_pow, integral_ofReal, h]
-
-/-- Measures on `ℝ` with the same finite moments agree on the `L²` norms of polynomials. -/
-theorem eLpNorm_two_eval_eq_of_forall_integral_pow_eq
-    (hμ : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) μ)
-    (hν : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) ν)
-    (h : ∀ n : ℕ, ∫ x, x ^ n ∂ν = ∫ x, x ^ n ∂μ) (q : 𝕜[X]) :
-    eLpNorm (fun x : ℝ ↦ q.eval (x : 𝕜)) 2 ν = eLpNorm (fun x : ℝ ↦ q.eval (x : 𝕜)) 2 μ := by
-  have hL {ρ : Measure ℝ} (hρ : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) ρ) :
-      MemLp (fun x : ℝ ↦ q.eval (x : 𝕜)) 2 ρ :=
-    memLp_eval_of_forall_integrable_pow (g := fun x : ℝ ↦ (x : 𝕜)) (fun x _ _ ↦ norm_pow x _)
-      ENNReal.ofNat_ne_top (fun n ↦ by simpa using (hρ n).ofReal (𝕜 := 𝕜)) q
-  -- On the real line, `‖q‖²` is the product of `q` and the polynomial with conjugate coefficients.
-  have hsq (x : ℝ) : ((‖q.eval (x : 𝕜)‖ ^ 2 : ℝ) : 𝕜) =
-      (q.map (starRingEnd 𝕜) * q).eval (x : 𝕜) := by
-    have hconj : (q.map (starRingEnd 𝕜)).eval (x : 𝕜) = conj (q.eval (x : 𝕜)) := by
-      rw [eval_map, ← eval₂_hom, RCLike.conj_ofReal]
-    rw [eval_mul, hconj, RCLike.conj_mul, RCLike.ofReal_pow]
-  have hint : ∫ x : ℝ, ‖q.eval (x : 𝕜)‖ ^ 2 ∂ν = ∫ x : ℝ, ‖q.eval (x : 𝕜)‖ ^ 2 ∂μ := by
-    refine RCLike.ofReal_injective (K := 𝕜) ?_
-    simp only [← integral_ofReal, hsq]
-    exact integral_eval_eq_of_forall_integral_pow_eq hμ hν h _
-  rw [(hL hν).eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top,
-    (hL hμ).eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top]
-  simp only [ENNReal.toReal_ofNat, Real.rpow_ofNat, hint]
-
-end Moments
-
-/-- The value at `w` of the polynomial `1 - (X - z) q`. -/
-private theorem eval_one_sub_X_sub_C_mul (z w : ℂ) (q : ℂ[X]) :
-    (1 - (X - C z) * q).eval w = 1 - (w - z) * q.eval w := by
-  simp
-
 /-- For a nonreal `z`, the residual `1 - (x - z) w` is `x - z` times the error `(x - z)⁻¹ - w`. -/
 private theorem one_sub_sub_mul_eq {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) (w : ℂ) :
     1 - ((x : ℂ) - z) * w = ((x : ℂ) - z) * (resolvent z x - w) := by
-  have hx : (x : ℂ) - z ≠ 0 := fun h ↦ hz (by simpa using congrArg Complex.im h)
-  rw [Complex.resolvent_real_eq_inv, mul_sub, mul_inv_cancel₀ hx]
+  have h := (spectrum.resolvent_eq_iff_mul_left_eq_one (Complex.mem_resolventSet_real hz x)).mp rfl
+  rw [Complex.coe_algebraMap] at h
+  rw [mul_sub, h]
 
-/-- For a nonreal `z` and any measure `μ`, the distance from `∫ (x - z)⁻¹ dμ(x)` to `∫ q dμ` is at
-most `|Im z|⁻¹` times the `L¹(μ)` norm of `1 - (x - z) q`. -/
-private theorem edist_resolventTransform_integral_eval_le (μ : Measure ℝ) {z : ℂ}
-    (hz : z.im ≠ 0) (q : ℂ[X]) :
-    edist (resolventTransform μ z) (∫ x : ℝ, q.eval (x : ℂ) ∂μ) ≤
-      ENNReal.ofReal |z.im|⁻¹ *
-        eLpNorm (fun x : ℝ ↦ 1 - ((x : ℂ) - z) * q.eval (x : ℂ)) 1 μ := by
-  have hmeas : AEStronglyMeasurable (fun x : ℝ ↦ resolvent z x - q.eval (x : ℂ)) μ :=
-    ((Complex.continuous_resolvent_real hz).sub (by fun_prop)).aestronglyMeasurable
-  have hle : eLpNorm (fun x : ℝ ↦ resolvent z x - q.eval (x : ℂ)) 1 μ ≤
-      ENNReal.ofReal |z.im|⁻¹ * eLpNorm (fun x : ℝ ↦ 1 - ((x : ℂ) - z) * q.eval (x : ℂ)) 1 μ := by
-    refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul hmeas (.of_forall fun x ↦ ?_) 1
-    rw [one_sub_sub_mul_eq hz, norm_mul, le_inv_mul_iff₀ (abs_pos.2 hz)]
-    gcongr
-    simpa using Complex.abs_im_le_norm ((x : ℂ) - z)
-  refine le_trans ?_ hle
-  by_cases hd : Integrable (fun x : ℝ ↦ resolvent z x - q.eval (x : ℂ)) μ
-  · rw [resolventTransform_apply, eLpNorm_one_eq_lintegral_eNorm hmeas]
-    by_cases hres : Integrable (resolvent (R := ℝ) z) μ
-    · have hq : Integrable (fun x : ℝ ↦ q.eval (x : ℂ)) μ := 
-        (hres.sub hd).congr (.of_forall fun x ↦ by simp)
-      rw [eDist_eq_eNorm_sub, ← integral_sub hres hq]
-      exact eNorm_integral_le_lintegral_eNorm _
-    · -- Neither function is integrable, and both integrals are `0`.
-      have hq : ¬ Integrable (fun x : ℝ ↦ q.eval (x : ℂ)) μ := fun hq ↦
-        hres ((hd.add hq).congr (.of_forall fun x ↦ by simp))
-      rw [integral_undef hres, integral_undef hq, edist_self]
-      exact zero_le
-  · have htop : eLpNorm (fun x : ℝ ↦ resolvent z x - q.eval (x : ℂ)) 1 μ = ∞ := by
-      rwa [← memLp_one_iff_integrable, memLp_iff_eLpNorm_of_ne_zero one_ne_zero, not_lt,
-        top_le_iff] at hd
-    exact htop ▸ le_top
+/-- For a nonreal `z`, the distance from `w` to `(x - z)⁻¹` is at most `|Im z|⁻¹` times the
+residual `‖1 - (x - z) w‖`. -/
+private theorem norm_resolvent_sub_le {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) (w : ℂ) :
+    ‖resolvent z x - w‖ ≤ |z.im|⁻¹ * ‖1 - ((x : ℂ) - z) * w‖ := by
+  rw [one_sub_sub_mul_eq hz, norm_mul, le_inv_mul_iff₀ (abs_pos.2 hz)]
+  gcongr
+  simpa using Complex.abs_im_le_norm ((x : ℂ) - z)
 
 /-- For a nonreal `z` and any measure `μ`, the `L²(μ)` norm of `1 - (x - z) q` is at most
 `(1 + |z|²)^(1/2)` times the `L²((1 + x²) μ)` norm of `(x - z)⁻¹ - q`. -/
@@ -216,30 +142,33 @@ theorem IsMomentDeterminate.of_polynomialsDense {μ : Measure ℝ}
     tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (by simpa using ENNReal.Tendsto.const_mul hq (.inr ENNReal.ofReal_ne_top))
       (fun _ ↦ zero_le) fun n ↦ eLpNorm_one_sub_sub_mul_eval_le μ hz.ne' (q n)
-  -- So they tend to `0` in `L¹(ρ)` for every finite measure `ρ` with the moments of `μ`.
+  -- So they tend to `0` in `L¹(ρ)` for every finite measure `ρ` with the moments of `μ`, and the
+  -- integrals of `q n` tend to the resolvent transform of `ρ` at `z`.
   have hlim (ρ : Measure ℝ) [IsFiniteMeasure ρ]
       (hρ : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) ρ)
       (hρμ : ∀ n : ℕ, ∫ x, x ^ n ∂ρ = ∫ x, x ^ n ∂μ) :
       Tendsto (fun n ↦ ∫ x : ℝ, (q n).eval (x : ℂ) ∂μ) atTop (𝓝 (resolventTransform ρ z)) := by
     have hPρ (n : ℕ) : eLpNorm (P n) 2 ρ = eLpNorm (P n) 2 μ := by
-      simp only [P, ← eval_one_sub_X_sub_C_mul]
-      exact eLpNorm_two_eval_eq_of_forall_integral_pow_eq hμ hρ hρμ _
+      have h := eLpNorm_two_eval_eq_of_forall_integral_pow_eq (q := 1 - (X - C z) * q n)
+        (fun k _ ↦ hμ k) (fun k _ ↦ hρ k) fun k _ ↦ hρμ k
+      simp only [eval_sub, eval_one, eval_mul, eval_X, eval_C] at h
+      exact h
     have hI (n : ℕ) : ∫ x : ℝ, (q n).eval (x : ℂ) ∂ρ = ∫ x : ℝ, (q n).eval (x : ℂ) ∂μ :=
-      integral_eval_eq_of_forall_integral_pow_eq hμ hρ hρμ (q n)
-    rw [tendsto_iff_edist_tendsto_0]
+      integral_eval_eq_of_forall_integral_pow_eq (fun k _ ↦ hμ k) (fun k _ ↦ hρ k) fun k _ ↦ hρμ k
+    have h1 : Tendsto (fun n ↦ eLpNorm (P n) 1 ρ) atTop (𝓝 0) :=
+      TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm one_le_two
+        (hP.congr fun n ↦ (hPρ n).symm)
+    simp only [← hI, resolventTransform_apply]
+    refine tendsto_integral_of_L1' _ (.of_forall fun n ↦ integrable_eval_of_forall_integrable_pow
+      (g := fun x : ℝ ↦ (x : ℂ)) (fun k ↦ by simpa using (hρ k).ofReal (𝕜 := ℂ)) (q n)) ?_
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (h := fun n ↦ ENNReal.ofReal |z.im|⁻¹ * (eLpNorm (P n) 2 μ *
-        ρ Set.univ ^ (1 / (1 : ℝ≥0∞).toReal - 1 / (2 : ℝ≥0∞).toReal))) ?_ (fun _ ↦ zero_le)
-      fun n ↦ ?_
-    · have hU : ρ Set.univ ^ (1 / (1 : ℝ≥0∞).toReal - 1 / (2 : ℝ≥0∞).toReal) ≠ ∞ := by
-        norm_num
-      simpa using ENNReal.Tendsto.const_mul (ENNReal.Tendsto.mul_const hP (.inr hU))
-        (.inr ENNReal.ofReal_ne_top)
-    · beta_reduce
-      rw [edist_comm, ← hI, ← hPρ]
-      grw [edist_resolventTransform_integral_eval_le ρ hz.ne' (q n)]
-      gcongr
-      exact eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos one_le_two one_pos
+      (h := fun n ↦ ENNReal.ofReal |z.im|⁻¹ * eLpNorm (P n) 1 ρ)
+      (by simpa using ENNReal.Tendsto.const_mul h1 (.inr ENNReal.ofReal_ne_top))
+      (fun _ ↦ zero_le) fun n ↦ ?_
+    rw [eLpNorm_sub_comm]
+    exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul
+      ((Complex.continuous_resolvent_real hz.ne').sub (by fun_prop)).aestronglyMeasurable
+      (.of_forall fun x ↦ norm_resolvent_sub_le hz.ne' x _) 1
   exact tendsto_nhds_unique (hlim ν hν hmom) (hlim μ hμ fun _ ↦ rfl)
 
 end MeasureTheory.Measure
