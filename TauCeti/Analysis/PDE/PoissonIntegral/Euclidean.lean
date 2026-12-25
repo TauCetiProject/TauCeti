@@ -98,7 +98,8 @@ theorem euclideanPoissonKernel_le_of_norm_le {t : ℝ} (ht : 0 ≤ t) {x y : Euc
     (h : ‖x‖ ≤ ‖y‖) : euclideanPoissonKernel t y ≤ euclideanPoissonKernel t x := by
   rcases ht.eq_or_lt with rfl | ht
   · simp
-  have _hΓ : 0 < Real.Gamma (((n : ℝ) + 1) / 2) := Real.Gamma_pos_of_pos (by positivity)
+  -- `gcongr` needs the sign of the Gamma factor.
+  have hΓ : 0 < Real.Gamma (((n : ℝ) + 1) / 2) := Real.Gamma_pos_of_pos (by positivity)
   rw [euclideanPoissonKernel_def, euclideanPoissonKernel_def]
   gcongr
 

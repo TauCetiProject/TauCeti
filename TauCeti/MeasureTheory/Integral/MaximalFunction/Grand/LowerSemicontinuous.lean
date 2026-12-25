@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.Grand
-public import Mathlib.Topology.Semicontinuity.Basic
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Convolution.Convergence
@@ -138,8 +136,8 @@ theorem grandMaximalFunction_le_liminf (N : ℕ) (hf : ∀ᶠ i in l, AEStrongly
       (liminf_le_liminf (.of_forall fun i ↦
         nontangentialSmoothMaximalFunction_le_grandMaximalFunction 𝕜 hφ (f i) x))
 
-omit [BorelSpace E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] [NormedSpace ℝ E]
-  [NormedSpace ℝ F] in
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] [BorelSpace E] [FiniteDimensional ℝ E]
+  [μ.IsAddHaarMeasure] [NormedSpace ℝ F] in
 /-- Fatou's lemma along an arbitrary filter, for an operator `T` with measurable values that is
 pointwise lower semicontinuous at `g` along `f` under `L¹` convergence. -/
 private theorem lintegral_le_liminf_of_forall_le_liminf {T : (E → F) → E → ℝ≥0∞}

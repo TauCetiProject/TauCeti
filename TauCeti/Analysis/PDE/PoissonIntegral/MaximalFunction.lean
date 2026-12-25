@@ -63,7 +63,7 @@ theorem lintegral_smoothMaximalFunction_euclideanPoissonKernel_eq_top [NeZero n]
   have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
     Module.nontrivial_of_finrank_pos (R := ℝ) (by simpa using NeZero.pos n)
   have hc : Continuous (euclideanPoissonKernel 1 : EuclideanSpace ℝ (Fin n) → ℝ) := by fun_prop
-  refine lintegral_smoothMaximalFunction_eq_top
+  refine MemLp.lintegral_smoothMaximalFunction_eq_top
     (memLp_top_of_bound hc.aestronglyMeasurable (euclideanPoissonKernel 1 0)
       (ae_of_all _ fun x => ?_)) hc.continuousAt (euclideanPoissonKernel_pos one_pos 0).ne' hf0
   rw [Real.norm_of_nonneg (euclideanPoissonKernel_nonneg zero_le_one x)]

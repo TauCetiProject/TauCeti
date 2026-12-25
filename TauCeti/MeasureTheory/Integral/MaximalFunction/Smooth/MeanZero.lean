@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.Smooth
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
-import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.Topology.Instances.RealVectorSpace
 
@@ -22,14 +21,14 @@ is not integrable in positive dimension.
 
 ## Main results
 
-* `TauCeti.tendsto_integral_comp_sub_smul_smul`: `∫ φ (z - s • y) • f y ∂y → φ 0 • ∫ f` as
-  `s → 0⁺` and `z → 0`.
-* `TauCeti.exists_forall_ofReal_mul_norm_rpow_le_smoothMaximalFunction`: the lower bound for
-  `M_φ f x` at large `x`.
-* `TauCeti.lintegral_smoothMaximalFunction_eq_top`: `∫⁻ M_φ f = ∞` if `∫ f ≠ 0` and `E` is
-  nontrivial.
-* `TauCeti.integral_eq_zero_of_lintegral_smoothMaximalFunction_ne_top`: hence `∫ f = 0` if
-  `∫⁻ M_φ f` is finite.
+* `MeasureTheory.MemLp.tendsto_integral_comp_sub_smul_smul`: `∫ φ (z - s • y) • f y ∂y` converges to
+  `φ 0 • ∫ f` as `s → 0⁺` and `z → 0`.
+* `MeasureTheory.MemLp.exists_forall_ofReal_mul_norm_rpow_le_smoothMaximalFunction`: the lower
+  bound for `M_φ f x` at large `x`.
+* `MeasureTheory.MemLp.lintegral_smoothMaximalFunction_eq_top`: `∫⁻ M_φ f = ∞` if `∫ f ≠ 0` and
+  `E` is nontrivial.
+* `MeasureTheory.MemLp.integral_eq_zero_of_lintegral_smoothMaximalFunction_ne_top`: hence
+  `∫ f = 0` if `∫⁻ M_φ f` is finite.
 
 ## References
 
@@ -52,13 +51,13 @@ variable {E 𝕜 F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Measurab
 
 /-- Let `φ` be essentially bounded and continuous at `0`, and let `f` be integrable. Then
 `∫ φ (z - s • y) • f y ∂y` converges to `φ 0 • ∫ f` as `s → 0⁺` and `z → 0`. -/
-theorem tendsto_integral_comp_sub_smul_smul (hφ : MemLp φ ∞ μ) (hφc : ContinuousAt φ 0)
-    (hf : Integrable f μ) :
+theorem _root_.MeasureTheory.MemLp.tendsto_integral_comp_sub_smul_smul
+    (hφ : MemLp φ ∞ μ) (hφc : ContinuousAt φ 0) (hf : Integrable f μ) :
     Tendsto (fun p : ℝ × E ↦ ∫ y, φ (p.2 - p.1 • y) • f y ∂μ) (𝓝[>] 0 ×ˢ 𝓝 0)
       (𝓝 (φ 0 • ∫ y, f y ∂μ)) := by
   have : SMulCommClass ℝ 𝕜 F := (ContinuousConstSMul.smulCommClass_real 𝕜 F).symm
   have hq {p : ℝ × E} (hp : 0 < p.1) :
-      Measure.QuasiMeasurePreserving (fun y ↦ p.2 - p.1 • y) μ μ :=
+      QuasiMeasurePreserving (fun y ↦ p.2 - p.1 • y) μ μ :=
     (Measure.measurePreserving_sub_left μ p.2).quasiMeasurePreserving.comp
       (Measure.quasiMeasurePreserving_smul μ hp.ne')
   have hpos : ∀ᶠ p : ℝ × E in 𝓝[>] 0 ×ˢ 𝓝 0, 0 < p.1 :=
@@ -81,14 +80,14 @@ theorem tendsto_integral_comp_sub_smul_smul (hφ : MemLp φ ∞ μ) (hφc : Cont
 at `0` with `φ 0 ≠ 0`, and let `∫ f ≠ 0`; in particular `f` is integrable. Then there are
 `c, R > 0` with `c * ‖x‖ ^ (-n) ≤ M_φ f x` for all `x` with `R < ‖x‖`, where `n` is the dimension
 of `E`. -/
-theorem exists_forall_ofReal_mul_norm_rpow_le_smoothMaximalFunction (hφ : MemLp φ ∞ μ)
-    (hφc : ContinuousAt φ 0) (hφ0 : φ 0 ≠ 0) (hf0 : ∫ y, f y ∂μ ≠ 0) :
+theorem _root_.MeasureTheory.MemLp.exists_forall_ofReal_mul_norm_rpow_le_smoothMaximalFunction
+    (hφ : MemLp φ ∞ μ) (hφc : ContinuousAt φ 0) (hφ0 : φ 0 ≠ 0) (hf0 : ∫ y, f y ∂μ ≠ 0) :
     ∃ c > 0, ∃ R > 0, ∀ x : E, R < ‖x‖ →
       ENNReal.ofReal (c * ‖x‖ ^ (-(finrank ℝ E : ℝ))) ≤ smoothMaximalFunction μ φ f x := by
   have : IsScalarTower ℝ 𝕜 F := ContinuousSMul.isScalarTower_real 𝕜 F
   have hv : 0 < ‖φ 0 • ∫ y, f y ∂μ‖ := norm_pos_iff.2 (smul_ne_zero hφ0 hf0)
   obtain ⟨pa, ha, pb, hb, h⟩ := eventually_prod_iff.1
-    ((tendsto_integral_comp_sub_smul_smul hφ hφc
+    ((hφ.tendsto_integral_comp_sub_smul_smul hφc
       (.of_integral_ne_zero hf0)).norm.eventually_const_lt (half_lt_self hv))
   obtain ⟨u, hu, hua⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 ha
   obtain ⟨ε, hε, hεb⟩ := Metric.eventually_nhds_iff.1 hb
@@ -125,15 +124,15 @@ theorem exists_forall_ofReal_mul_norm_rpow_le_smoothMaximalFunction (hφ : MemLp
 /-- **The smooth maximal function of a function with nonzero mean is not integrable.** Let `E` be
 nontrivial, `φ` essentially bounded and continuous at `0` with `φ 0 ≠ 0`, and `∫ f ≠ 0`; in
 particular `f` is integrable. Then `∫⁻ M_φ f = ∞`. -/
-theorem lintegral_smoothMaximalFunction_eq_top [Nontrivial E] (hφ : MemLp φ ∞ μ)
-    (hφc : ContinuousAt φ 0) (hφ0 : φ 0 ≠ 0) (hf0 : ∫ y, f y ∂μ ≠ 0) :
+theorem _root_.MeasureTheory.MemLp.lintegral_smoothMaximalFunction_eq_top [Nontrivial E]
+    (hφ : MemLp φ ∞ μ) (hφc : ContinuousAt φ 0) (hφ0 : φ 0 ≠ 0) (hf0 : ∫ y, f y ∂μ ≠ 0) :
     ∫⁻ x, smoothMaximalFunction μ φ f x ∂μ = ∞ := by
   obtain ⟨c, hc, R, hR, h⟩ :=
-    exists_forall_ofReal_mul_norm_rpow_le_smoothMaximalFunction hφ hφc hφ0 hf0
+    hφ.exists_forall_ofReal_mul_norm_rpow_le_smoothMaximalFunction hφc hφ0 hf0
   by_contra htop
   have hint : Integrable (fun x : E ↦ c * ‖x‖ ^ (-(finrank ℝ E : ℝ)))
       (μ.restrict (closedBall 0 R)ᶜ) := by
-    refine (ENNReal.lintegral_ofReal_ne_top_iff_integrable
+    refine (lintegral_ofReal_ne_top_iff_integrable
       (Measurable.aestronglyMeasurable (by fun_prop)) (ae_of_all _ fun x ↦ ?_)).1 ?_
     · change 0 ≤ c * ‖x‖ ^ (-(finrank ℝ E : ℝ))
       positivity
@@ -145,9 +144,9 @@ theorem lintegral_smoothMaximalFunction_eq_top [Nontrivial E] (hφ : MemLp φ �
 /-- **Mean zero.** Let `E` be nontrivial, `φ` essentially bounded and continuous at `0` with
 `φ 0 ≠ 0`. If `∫⁻ M_φ f` is finite, then `∫ f = 0`; no integrability of `f` is assumed, and the
 Bochner integral of a non-integrable function is `0` by convention. -/
-theorem integral_eq_zero_of_lintegral_smoothMaximalFunction_ne_top [Nontrivial E]
-    (hφ : MemLp φ ∞ μ) (hφc : ContinuousAt φ 0) (hφ0 : φ 0 ≠ 0)
+theorem _root_.MeasureTheory.MemLp.integral_eq_zero_of_lintegral_smoothMaximalFunction_ne_top
+    [Nontrivial E] (hφ : MemLp φ ∞ μ) (hφc : ContinuousAt φ 0) (hφ0 : φ 0 ≠ 0)
     (h : ∫⁻ x, smoothMaximalFunction μ φ f x ∂μ ≠ ∞) : ∫ y, f y ∂μ = 0 :=
-  by_contra fun hf0 ↦ h (lintegral_smoothMaximalFunction_eq_top hφ hφc hφ0 hf0)
+  by_contra fun hf0 ↦ h (hφ.lintegral_smoothMaximalFunction_eq_top hφc hφ0 hf0)
 
 end TauCeti
