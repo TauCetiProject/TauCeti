@@ -35,17 +35,14 @@ def corner : Fin 3 → Plane :=
   ![WithLp.toLp 2 ![0, 0], WithLp.toLp 2 ![1, 0], WithLp.toLp 2 ![1 / 2, Real.sqrt 3 / 2]]
 
 /-- The first corner is the origin. -/
-@[simp]
 theorem corner_zero : corner 0 = WithLp.toLp 2 ![0, 0] := by
   rfl
 
 /-- The second corner has coordinates `(1, 0)`. -/
-@[simp]
 theorem corner_one : corner 1 = WithLp.toLp 2 ![1, 0] := by
   rfl
 
 /-- The third corner has coordinates `(1 / 2, √3 / 2)`. -/
-@[simp]
 theorem corner_two : corner 2 = WithLp.toLp 2 ![1 / 2, Real.sqrt 3 / 2] := by
   rfl
 
