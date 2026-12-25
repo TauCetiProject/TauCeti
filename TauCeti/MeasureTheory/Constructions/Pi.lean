@@ -5,7 +5,9 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Logic.Function.DependsOn
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.MeasureTheory.MeasurableSpace.Pi.SplitAt
 
 -- Access the outer-measure construction of `Measure.pi`, for product measures of non-σ-finite
@@ -63,9 +65,11 @@ with its own law; it is then the two-variable companion of Mathlib's `measurePre
 predicate and leaves both halves as products over subtypes; a construction that singles out one
 index wants the one-element half collapsed to the factor itself.
 
-**Shearing one coordinate by another.** For a right-invariant measure on an additive group,
-`x ↦ Function.update x j (x j - x i)` with `i ≠ j` preserves the product of copies of it: in the
-splitting at `j` it is a skew product whose fibre maps are translations.
+**Shearing one coordinate by the others.** If the factor at `i` is right invariant, multiplying the
+coordinate `i` on the right by a measurable function of the other coordinates preserves the product
+measure: in the splitting at `i` it is a skew product whose fibre maps are translations. In
+particular, for a right-invariant measure on an additive group,
+`x ↦ Function.update x j (x j - x i)` with `i ≠ j` preserves the product of copies of it.
 Followed by the splitting at `i`, the shear of `i` by `j` gives the relative coordinates
 `MeasurableEquiv.piSplitAtSub`, `x ↦ (x i - x j, x restricted to the indices other than i)`,
 which carry the product of copies of `μ` to `μ` times the product over the other indices.
@@ -169,6 +173,9 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   measure preserving;
 * `TauCeti.measurePreserving_piFinsetSplitAt` — separating the coordinate `i ∈ s` of a product
   indexed by a finset `s` from its coordinates on `s.erase i` is measure preserving;
+* `TauCeti.measurePreserving_update_mul_of_dependsOn` and its additive form
+  `TauCeti.measurePreserving_update_add_of_dependsOn` — multiplying one coordinate by a measurable
+  function of the others preserves a product measure whose factor there is right invariant;
 * `TauCeti.measurePreserving_update_sub` — subtracting one coordinate from another preserves a
   product of copies of a right-invariant measure;
 * `TauCeti.pi_sub_mem_sub_mem_le` — the assignments whose coordinates `j` and `k` lie in a set `S`
@@ -590,28 +597,53 @@ theorem measurePreserving_piFinsetSplitAt (μ : ∀ j, Measure (α j)) [∀ j, S
     (measurePreserving_piCongrLeft (fun j : s.erase i ↦ μ j) _)).comp
     (measurePreserving_piSplitAt (fun j : s ↦ μ j) ⟨i, hi⟩)
 
+/-- Multiplying the coordinate `i` on the right by a measurable function of the other coordinates
+preserves a finite product measure whose factor at `i` is right invariant. -/
+@[to_additive /-- Adding to the coordinate `i`, on the right, a measurable function of the other
+coordinates preserves a finite product measure whose factor at `i` is right invariant. -/]
+theorem measurePreserving_update_mul_of_dependsOn (μ : ∀ i, Measure (α i))
+    [∀ i, SigmaFinite (μ i)] (i : ι) [Mul (α i)] [MeasurableMul₂ (α i)]
+    [(μ i).IsMulRightInvariant] {g : (∀ j, α j) → α i} (hg : Measurable g)
+    (hgi : DependsOn g {i}ᶜ) :
+    MeasurePreserving (fun x ↦ update x i (x i * g x)) (Measure.pi μ) (Measure.pi μ) := by
+  rcases isEmpty_or_nonempty (α i) with _ | ⟨⟨c⟩⟩
+  · have : IsEmpty (∀ j, α j) := ⟨fun x ↦ isEmptyElim (x i)⟩
+    convert MeasurePreserving.id (Measure.pi μ)
+  let e := MeasurableEquiv.piSplitAt i α
+  have he : MeasurePreserving e (Measure.pi μ)
+      ((μ i).prod (Measure.pi fun j : {j // j ≠ i} ↦ μ j)) := measurePreserving_piSplitAt μ i
+  -- In the split coordinates `(r, y)` the map is a translation of `y` by a function of `r`.
+  have hskew := (MeasurePreserving.id (Measure.pi fun j : {j // j ≠ i} ↦ μ j)).skew_product
+    (g := fun r y ↦ y * g (e.symm (c, r))) (by fun_prop)
+    (.of_forall fun r ↦ (measurePreserving_mul_right (μ i) (g (e.symm (c, r)))).map_eq)
+  have hshear := (Measure.measurePreserving_swap.comp hskew).comp Measure.measurePreserving_swap
+  convert (MeasurePreserving.symm e he).comp (hshear.comp he) using 1
+  funext x
+  have hx : g (e.symm (c, (e x).2)) = g x := hgi fun j hj ↦ by
+    simp [e, MeasurableEquiv.piSplitAt_symm_apply_ne _ _ j hj]
+  funext j
+  by_cases hj : j = i
+  · subst hj
+    simp [e, ← hx]
+  · simp [e, hj, MeasurableEquiv.piSplitAt_symm_apply_ne _ _ j hj]
+
 /-- **Shearing one coordinate by another.** Subtracting the coordinate `i` from a different
-coordinate `j` preserves a finite product of copies of a right-invariant measure: after separating
-the coordinate `j` with `MeasurableEquiv.piSplitAt`, the map translates each fibre over the
-remaining coordinates. -/
+coordinate `j` preserves a finite product of copies of a right-invariant measure. This is
+`TauCeti.measurePreserving_update_add_of_dependsOn` for the function `x ↦ -x i`. -/
 theorem measurePreserving_update_sub {β : Type*} [MeasurableSpace β] [AddGroup β]
-    [MeasurableAdd β] [MeasurableSub₂ β] (μ : Measure β) [SigmaFinite μ] [μ.IsAddRightInvariant]
+    [MeasurableSub₂ β] (μ : Measure β) [SigmaFinite μ] [μ.IsAddRightInvariant]
     {i j : ι} (hij : i ≠ j) :
     MeasurePreserving (fun x : ι → β => update x j (x j - x i))
       (Measure.pi fun _ => μ) (Measure.pi fun _ => μ) := by
-  let e := MeasurableEquiv.piSplitAt j fun _ : ι => β
-  have he : MeasurePreserving e (Measure.pi fun _ => μ)
-      (μ.prod (Measure.pi fun _ : {l // l ≠ j} => μ)) := measurePreserving_piSplitAt _ j
-  have hskew := (MeasurePreserving.id (Measure.pi fun _ : {l // l ≠ j} => μ)).skew_product
-    (g := fun r y => y - r ⟨i, hij⟩) (by fun_prop)
-    (.of_forall fun r => (measurePreserving_sub_right μ (r ⟨i, hij⟩)).map_eq)
-  have hshear := (Measure.measurePreserving_swap.comp hskew).comp Measure.measurePreserving_swap
-  convert (MeasurePreserving.symm e he).comp (hshear.comp he) using 1
-  funext x l
-  by_cases hl : l = j
-  · subst hl
-    simp [e]
-  · simp [e, hl, MeasurableEquiv.piSplitAt_symm_apply_ne _ _ l hl]
+  have hneg : Measurable fun y : β ↦ -y := by
+    have : Measurable fun y : β ↦ 0 - y := by fun_prop
+    simpa using this
+  have : MeasurableAdd₂ β := ⟨by
+    have : Measurable fun p : β × β ↦ p.1 - -p.2 := measurable_fst.sub (hneg.comp measurable_snd)
+    simpa using this⟩
+  simpa only [sub_eq_add_neg] using measurePreserving_update_add_of_dependsOn (fun _ : ι ↦ μ) j
+    (g := fun x ↦ -x i) (hneg.comp (measurable_pi_apply i))
+    fun x y hxy ↦ congrArg Neg.neg (hxy i hij)
 
 /-- **Relative coordinates preserve a product of copies of a right-invariant measure**: for
 distinct `i` and `j`, `MeasurableEquiv.piSplitAtSub` pushes `Measure.pi fun _ ↦ μ` forward to
@@ -633,8 +665,8 @@ assignments with all values in `K` whose coordinates `j` and `k` differ from the
 elements of `S` have measure at most `μ K ^ (card ι - 2) * μ S ^ 2`, for distinct `i`, `j`, `k`.
 Shearing `j` and `k` by `i` (`TauCeti.measurePreserving_update_sub`) carries these assignments into
 the box with sides `S` at `j` and `k` and `K` elsewhere. -/
-theorem pi_sub_mem_sub_mem_le {β : Type*} [MeasurableSpace β] [AddGroup β] [MeasurableAdd β]
-    [MeasurableSub₂ β] (μ : Measure β) [SigmaFinite μ] [μ.IsAddRightInvariant] {i j k : ι}
+theorem pi_sub_mem_sub_mem_le {β : Type*} [MeasurableSpace β] [AddGroup β] [MeasurableSub₂ β]
+    (μ : Measure β) [SigmaFinite μ] [μ.IsAddRightInvariant] {i j k : ι}
     (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) (K S : Set β) :
     Measure.pi (fun _ ↦ μ) {x : ι → β | (∀ l, x l ∈ K) ∧ x j - x i ∈ S ∧ x k - x i ∈ S} ≤
       μ K ^ (Fintype.card ι - 2) * μ S ^ 2 := by

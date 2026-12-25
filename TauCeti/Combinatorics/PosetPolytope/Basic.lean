@@ -25,6 +25,9 @@ Both are cut out by finitely many linear inequalities when `P` is finite. Stanle
 Stanley uses it to show that the two polytopes have the same lattice-point counts and the same
 volume.
 
+The chain polytope depends only on which pairs of elements are comparable
+(`TauCeti.comp_mem_chainPolytope_iff`).
+
 The definitions only need the order relation, so they are stated for a preorder and a relation
 `≤` respectively; the transfer map needs a partial order, and its inverse identities a finite
 one.
@@ -67,5 +70,17 @@ theorem mem_chainPolytope [LE P] {g : P → ℝ} :
     g ∈ chainPolytope P ↔
       (∀ x, 0 ≤ g x) ∧ ∀ s : Finset P, IsChain (· ≤ ·) (s : Set P) → ∑ x ∈ s, g x ≤ 1 :=
   Iff.rfl
+
+/-- **The chain polytope depends only on comparability**: relabelling the coordinates along a
+bijection that preserves and reflects comparability identifies the two chain polytopes. -/
+theorem comp_mem_chainPolytope_iff {Q : Type*} [LE P] [LE Q] (σ : P ≃ Q)
+    (hσ : ∀ x y, Relation.SymmGen (· ≤ ·) (σ x) (σ y) ↔ Relation.SymmGen (· ≤ ·) x y)
+    {g : Q → ℝ} : g ∘ σ ∈ chainPolytope P ↔ g ∈ chainPolytope Q := by
+  simp only [mem_chainPolytope, Function.comp_apply, σ.forall_congr_left, σ.apply_symm_apply]
+  refine and_congr_right fun _ ↦ (Equiv.finsetCongr σ).forall_congr fun {s} ↦ imp_congr ?_ ?_
+  · rw [Equiv.finsetCongr_apply, Finset.coe_map]
+    exact (σ.injective.injOn.pairwise_image.trans <| forall₂_congr fun x _ ↦
+      forall₂_congr fun y _ ↦ forall_congr' fun _ ↦ hσ x y).symm
+  · simp
 
 end TauCeti

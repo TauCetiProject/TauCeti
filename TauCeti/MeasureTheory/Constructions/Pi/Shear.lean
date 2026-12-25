@@ -17,16 +17,14 @@ Let `ι` be a finite type with a well-founded relation `<`. A *triangular shear*
 `∀ i, α i` multiplies the coordinate `x i` on the right by an element `h i x` that depends only on
 the coordinates `x j` with `j < i`. The functions `h i` need only be measurable. Such a map
 preserves every product of σ-finite right-invariant measures: it is a composite of maps that
-change one coordinate each, and each of these translates every fibre over the other coordinates.
+change one coordinate each, and each of these preserves the product measure by
+`TauCeti.measurePreserving_update_mul_of_dependsOn`.
 
 For copies of `ℝ` this says that a measurable map of unitriangular shape preserves Lebesgue
 measure, with no differentiability assumption.
 
 ## Main results
 
-* `TauCeti.measurePreserving_update_mul_of_dependsOn`: multiplying one coordinate by a function of
-  the others preserves the product measure; its additive form is
-  `TauCeti.measurePreserving_update_add_of_dependsOn`.
 * `TauCeti.measurePreserving_pi_mul_of_dependsOn`: a triangular shear preserves the product
   measure; its additive form is `TauCeti.measurePreserving_pi_add_of_dependsOn`.
 -/
@@ -39,35 +37,6 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
   (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
-
-/-- Multiplying the coordinate `i` on the right by a measurable function of the other coordinates
-preserves a finite product measure whose factor at `i` is right invariant. -/
-@[to_additive /-- Adding to the coordinate `i`, on the right, a measurable function of the other
-coordinates preserves a finite product measure whose factor at `i` is right invariant. -/]
-theorem measurePreserving_update_mul_of_dependsOn [DecidableEq ι] (i : ι) [Mul (α i)]
-    [MeasurableMul₂ (α i)] [(μ i).IsMulRightInvariant] {g : (∀ j, α j) → α i} (hg : Measurable g)
-    (hgi : DependsOn g {i}ᶜ) :
-    MeasurePreserving (fun x ↦ update x i (x i * g x)) (Measure.pi μ) (Measure.pi μ) := by
-  rcases isEmpty_or_nonempty (α i) with _ | ⟨⟨c⟩⟩
-  · have : IsEmpty (∀ j, α j) := ⟨fun x ↦ isEmptyElim (x i)⟩
-    convert MeasurePreserving.id (Measure.pi μ)
-  let e := MeasurableEquiv.piSplitAt i α
-  have he : MeasurePreserving e (Measure.pi μ)
-      ((μ i).prod (Measure.pi fun j : {j // j ≠ i} ↦ μ j)) := measurePreserving_piSplitAt μ i
-  -- In the split coordinates `(r, y)` the map is a translation of `y` by a function of `r`.
-  have hskew := (MeasurePreserving.id (Measure.pi fun j : {j // j ≠ i} ↦ μ j)).skew_product
-    (g := fun r y ↦ y * g (e.symm (c, r))) (by fun_prop)
-    (.of_forall fun r ↦ (measurePreserving_mul_right (μ i) (g (e.symm (c, r)))).map_eq)
-  have hshear := (Measure.measurePreserving_swap.comp hskew).comp Measure.measurePreserving_swap
-  convert (MeasurePreserving.symm e he).comp (hshear.comp he) using 1
-  funext x
-  have hx : g (e.symm (c, (e x).2)) = g x := hgi fun j hj ↦ by
-    simp [e, MeasurableEquiv.piSplitAt_symm_apply_ne _ _ j hj]
-  funext j
-  by_cases hj : j = i
-  · subst hj
-    simp [e, ← hx]
-  · simp [e, hj, MeasurableEquiv.piSplitAt_symm_apply_ne _ _ j hj]
 
 /-- **A triangular shear preserves product measures.** Let `<` be a well-founded relation on a
 finite type `ι`, and let `h i x` be measurable in `x` and depend only on the coordinates `x j` with

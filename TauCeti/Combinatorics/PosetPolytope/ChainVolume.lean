@@ -9,10 +9,10 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.Combinatorics.PosetPolytope.Transfer
 public import TauCeti.Combinatorics.PosetPolytope.Volume
 import Mathlib.SetTheory.Ordinal.Rank
-import Mathlib.Topology.Order.Lattice
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Pi.Shear
+import TauCeti.Topology.Order.Lattice
 
 /-!
 # The volume of the chain polytope
@@ -53,27 +53,13 @@ variable {P : Type*}
 
 /-! ### Continuity of the transfer map and its inverse -/
 
-/-- The maximum of `0` and finitely many continuous real functions is continuous. -/
-private theorem continuous_sSup_insert_zero_image {X : Type*} [TopologicalSpace X]
-    {F : X → P → ℝ} {s : Set P} (hs : s.Finite) (hF : ∀ y ∈ s, Continuous fun a ↦ F a y) :
-    Continuous fun a ↦ sSup (insert 0 (F a '' s)) := by
-  classical
-  induction s, hs using Set.Finite.induction_on with
-  | empty => simpa using continuous_const
-  | @insert y s _ hs ih =>
-  have h (a : X) : sSup (insert 0 (F a '' insert y s)) = F a y ⊔ sSup (insert 0 (F a '' s)) := by
-    rw [image_insert_eq, insert_comm,
-      csSup_insert ((hs.image _).insert 0).bddAbove (insert_nonempty 0 _)]
-  simp_rw [h]
-  exact (hF y (mem_insert y s)).sup (ih fun z hz ↦ hF z (mem_insert_of_mem y hz))
-
 /-- The transfer map of a finite type is continuous. -/
 @[fun_prop]
 theorem continuous_transfer [Finite P] [LT P] : Continuous (transfer : (P → ℝ) → P → ℝ) :=
   continuous_pi fun x ↦ by
-    simp_rw [transfer_apply]
-    exact (continuous_apply x).sub
-      (continuous_sSup_insert_zero_image (toFinite _) fun y _ ↦ continuous_apply y)
+    simp_rw [transfer_apply, image_eq_range, ← Option.range_elim]
+    exact (continuous_apply x).sub (continuous_ciSup_of_finite (Option.forall.2
+      ⟨continuous_const, fun y ↦ continuous_apply y.val⟩))
 
 /-- The inverse transfer map of a finite partial order is continuous. -/
 @[fun_prop]
@@ -82,8 +68,9 @@ theorem continuous_inverseTransfer [Finite P] [PartialOrder P] :
   continuous_pi fun x ↦ by
     induction x using WellFoundedLT.induction with
     | _ x ih =>
-    simp_rw [inverseTransfer_eq_add _ x]
-    exact (continuous_apply x).add (continuous_sSup_insert_zero_image (toFinite _) ih)
+    simp_rw [inverseTransfer_eq_add _ x, image_eq_range, ← Option.range_elim]
+    exact (continuous_apply x).add (continuous_ciSup_of_finite (Option.forall.2
+      ⟨continuous_const, fun y ↦ ih y.val y.property⟩))
 
 /-! ### Linearity on cells and invariance of volume -/
 
@@ -130,8 +117,10 @@ theorem measurePreserving_transfer [Fintype P] [LT P] [WellFoundedLT P] :
     MeasurePreserving (transfer : (P → ℝ) → P → ℝ) volume volume := by
   have h := measurePreserving_pi_add_of_dependsOn (fun _ : P ↦ (volume : Measure ℝ))
     (h := fun x f ↦ -sSup (insert 0 (f '' {y | y < x})))
-    (fun x ↦ (continuous_sSup_insert_zero_image (toFinite _)
-      fun y _ ↦ continuous_apply y).neg.measurable)
+    (fun x ↦ by
+      -- The shear in the coordinate `x` is `f ↦ transfer f x - f x`.
+      have : Continuous fun f : P → ℝ ↦ transfer f x - f x := by fun_prop
+      simpa [transfer_apply] using this.measurable)
     (fun x f g hfg ↦ congrArg (fun s ↦ -sSup (insert 0 s)) (image_congr hfg))
   simpa only [volume_pi, ← sub_eq_add_neg, ← transfer_apply] using! h
 
@@ -163,25 +152,11 @@ theorem volume_chainPolytope [PartialOrder P] [Fintype P] :
 
 /-! ### Comparability invariance -/
 
-variable {Q : Type*}
-
-/-- **The chain polytope depends only on comparability**: relabelling the coordinates along a
-bijection that preserves and reflects comparability identifies the two chain polytopes. -/
-theorem comp_mem_chainPolytope_iff [LE P] [LE Q] (σ : P ≃ Q)
-    (hσ : ∀ x y, Relation.SymmGen (· ≤ ·) (σ x) (σ y) ↔ Relation.SymmGen (· ≤ ·) x y)
-    {g : Q → ℝ} : g ∘ σ ∈ chainPolytope P ↔ g ∈ chainPolytope Q := by
-  simp only [mem_chainPolytope, Function.comp_apply, σ.forall_congr_left, σ.apply_symm_apply]
-  refine and_congr_right fun _ ↦ (Equiv.finsetCongr σ).forall_congr fun {s} ↦ imp_congr ?_ ?_
-  · rw [Equiv.finsetCongr_apply, Finset.coe_map]
-    exact (σ.injective.injOn.pairwise_image.trans <| forall₂_congr fun x _ ↦
-      forall₂_congr fun y _ ↦ forall_congr' fun _ ↦ hσ x y).symm
-  · simp
-
 /-- **The number of linear extensions is a comparability invariant**: two finite partial orders
 with the same comparability graph, up to a bijection of their elements, have equally many linear
 extensions. -/
-theorem card_linearExtension_eq_of_symmGen_iff [PartialOrder P] [Fintype P] [PartialOrder Q]
-    [Fintype Q] (σ : P ≃ Q)
+theorem card_linearExtension_eq_of_symmGen_iff {Q : Type*} [PartialOrder P] [Fintype P]
+    [PartialOrder Q] [Fintype Q] (σ : P ≃ Q)
     (hσ : ∀ x y, Relation.SymmGen (· ≤ ·) (σ x) (σ y) ↔ Relation.SymmGen (· ≤ ·) x y) :
     Nat.card {e : P ≃ Fin (Fintype.card P) // Monotone e} =
       Nat.card {e : Q ≃ Fin (Fintype.card Q) // Monotone e} := by
