@@ -109,19 +109,8 @@ theorem inv_mul_sum_norm_gainMatrix_smul_one_const_sub_inv_le {a η : ℝ} (ha :
   · simp [Subsingleton.elim _ (0 : Matrix n n ℝ), hrhs]
   -- `∑ i < t, r ^ (t - i) = ∑ k ∈ [1, t], r ^ k ≤ r / (1 - r)`
   have hgeom : ∑ i ∈ range t, r ^ (t - i) ≤ r / (1 - r) := by
-    have hrefl := sum_range_reflect (fun j ↦ r ^ (j + 1)) t
-    have hIco := sum_Ico_eq_sum_range (fun k ↦ r ^ k) 1 (t + 1)
-    rw [Nat.add_sub_cancel] at hIco
-    calc ∑ i ∈ range t, r ^ (t - i) = ∑ j ∈ range t, r ^ (t - 1 - j + 1) :=
-          sum_congr rfl fun j hj ↦ by
-            have := mem_range.mp hj
-            congr 1
-            omega
-      _ = ∑ k ∈ Ico 1 (t + 1), r ^ k := by
-          rw [hrefl, hIco]
-          exact sum_congr rfl fun j _ ↦ by rw [Nat.add_comm]
-      _ ≤ r ^ 1 / (1 - r) := geom_sum_Ico_le_of_lt_one hr0 h
-      _ = r / (1 - r) := by rw [pow_one]
+    rw [range_eq_Ico, sum_Ico_reflect _ _ t.le_succ, Nat.add_sub_cancel_left, Nat.sub_zero]
+    simpa using geom_sum_Ico_le_of_lt_one (m := 1) (n := t + 1) hr0 h
   simp_rw [norm_gainMatrix_smul_one_const_sub_inv ha, ← sum_div]
   calc (t : ℝ)⁻¹ * ((∑ i ∈ range t, r ^ (t - i)) / a) ≤ (t : ℝ)⁻¹ * (r / (1 - r) / a) := by
         gcongr
