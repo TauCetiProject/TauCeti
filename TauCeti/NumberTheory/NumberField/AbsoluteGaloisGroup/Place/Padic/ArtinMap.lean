@@ -16,7 +16,6 @@ import TauCeti.NumberTheory.LocalField.PowerSubgroup.Continuous
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Frobenius
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
-import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 
 /-!
 # The local Artin map at a place of an algebraic closure
@@ -313,14 +312,11 @@ private theorem apply_eq_pow_of_isFrob_restrictScalarsAutCongr {τ : Field.absol
     rw [zero_pow hn]
     exact map_zero (F := Gal(AlgebraicClosure Kᵥ/Kᵥ)) τ
   set ι := algebraicClosureEquiv K e
-  have : CharP (IsLocalRing.ResidueField (integerValuationSubring p)) p := by
-    rw [_root_.PadicAlgCl.integerValuationSubring_eq_normedField_valuationSubring]
-    exact _root_.PadicAlgCl.instCharPResidueField (p := p)
   have := charP_residueField Kᵥ p
-  have hN : (integerValuationSubring p).valuation (Nat.card 𝓀[Kᵥ] ^ f - 1 : ℕ) = 1 := by
-    rw [ValuationSubring.valuation_natCast_eq_one_iff, ringChar.eq _ p]
-    simpa [ringChar.eq 𝓀[Kᵥ] p] using
-      IsLocalRing.isUnit_natCast_iff_not_dvd.mp (isUnit_natCast_natCard_pow_sub_one Kᵥ hf)
+  have hN : (integerValuationSubring p).valuation (Nat.card 𝓀[Kᵥ] ^ f - 1 : ℕ) = 1 :=
+    TauCeti.PadicAlgCl.valuation_natCast_eq_one_of_not_dvd (by
+      simpa [ringChar.eq 𝓀[Kᵥ] p] using
+        IsLocalRing.isUnit_natCast_iff_not_dvd.mp (isUnit_natCast_natCard_pow_sub_one Kᵥ hf))
   have hy : ι x ^ (Nat.card 𝓀[Kᵥ] ^ f - 1) = 1 := by
     rw [← map_pow, TauCeti.pow_sub_one_eq_one_of_pow_eq_self hx0 hx, map_one]
   refine ι.injective (((AlgEquiv.restrictScalarsAutCongr_apply_apply _ _ τ _).trans

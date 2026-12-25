@@ -25,8 +25,6 @@ shows that the bound is attained.
 
 ## Main results
 
-* `Polynomial.exists_map_intCast_eq_factorial_smul_of_forall_eval_natCast`: multiplying an
-  integer-valued polynomial by its degree factorial clears denominators.
 * `TauCeti.forall_dvd_sum_mul_choose_iff_forall_dvd`: a common divisor of the values of an integral
   binomial expansion is exactly a common divisor of its coordinates.
 * `Polynomial.dvd_factorial_mul_coeff_of_forall_le_dvd_eval`: a common divisor of `f(0), …, f(m)`
@@ -49,6 +47,18 @@ public section
 open Finset
 open scoped fwdDiff Nat
 
+namespace TauCeti
+
+private theorem dvd_fwdDiff_iter_of_forall_dvd {M R : Type*} [AddCommMonoid M] [Ring R]
+    {f : M → R} {x h : M} {k : ℕ} {d : R} (hd : ∀ n ≤ k, d ∣ f (x + n • h)) :
+    d ∣ Δ_[h]^[k] f x := by
+  rw [fwdDiff_iter_eq_sum_shift]
+  refine dvd_sum fun j hj ↦ ?_
+  rw [zsmul_eq_mul']
+  exact (hd j (Nat.le_of_lt_succ (mem_range.mp hj))).mul_right _
+
+end TauCeti
+
 namespace Polynomial
 
 /-- If `d` divides the values `f(0), …, f(m)` of a polynomial `f` of degree at most `m`, it divides
@@ -62,10 +72,8 @@ theorem dvd_factorial_mul_coeff_of_forall_le_dvd_eval {R : Type*} [Ring R] (f : 
   rw [AddMonoidAlgebra.coeff_smul_apply, AddMonoidAlgebra.coeff_smul_apply, nsmul_eq_mul',
     smul_eq_mul]
   refine ((?_ : d ∣ _).mul_right _).mul_right _
-  rw [fwdDiff_iter_eq_sum_shift]
-  refine dvd_sum fun j hj ↦ ?_
-  rw [zsmul_eq_mul', zero_add, nsmul_one]
-  exact (hd j (by rw [mem_range] at hj hk; omega)).mul_right _
+  refine TauCeti.dvd_fwdDiff_iter_of_forall_dvd fun j hj ↦ ?_
+  simpa only [zero_add, nsmul_one] using hd j (by rw [mem_range] at hk; omega)
 
 /-- If `d` divides the values `f(0), …, f(deg f)` of a primitive polynomial `f` over a ring with
 greatest common divisors, it divides `(deg f)!`. -/
@@ -85,22 +93,6 @@ theorem IsPrimitive.dvd_factorial_of_forall_dvd_eval {f : ℤ[X]} (hf : f.IsPrim
     (hd : ∀ n : ℤ, d ∣ f.eval n) : d ∣ (f.natDegree ! : ℤ) := by
   exact_mod_cast hf.dvd_factorial_of_forall_le_dvd_eval fun n _ ↦ hd n
 
-/-- **Clearing denominators** (Pólya–Szegő, Problem 86). If a polynomial takes integer values
-at natural numbers, multiplying by its degree factorial gives a polynomial over the integers.
-In particular this applies to integer-valued rational polynomials. -/
-theorem exists_map_intCast_eq_factorial_smul_of_forall_eval_natCast {R : Type*} [Ring R]
-    (f : R[X]) (hf : ∀ n : ℕ, ∃ z : ℤ, f.eval (n : R) = z) :
-    ∃ g : ℤ[X], g.map (Int.castRingHom R) = f.natDegree ! • f := by
-  choose v hv using hf
-  refine ⟨∑ k ∈ range (f.natDegree + 1),
-    (f.natDegree ! / k !) • (Δ_[1]^[k] v 0 • descPochhammer ℤ k), ?_⟩
-  rw [factorial_smul_eq_sum_fwdDiff_iter_smul_descPochhammer f le_rfl, Polynomial.map_sum]
-  refine sum_congr rfl fun k _ ↦ ?_
-  have h : Δ_[1]^[k] (fun x ↦ f.eval x) 0 = (Δ_[1]^[k] v 0 : ℤ) := by
-    simp [fwdDiff_iter_eq_sum_shift, hv, zsmul_eq_mul]
-  simp only [h, nsmul_eq_mul, smul_eq_C_mul, Polynomial.map_mul, Polynomial.map_natCast,
-    map_C, Int.coe_castRingHom, descPochhammer_map]
-
 end Polynomial
 
 namespace TauCeti
@@ -113,9 +105,8 @@ theorem forall_dvd_sum_mul_choose_iff_forall_dvd {s : Finset ℕ} {c : ℕ → �
   let v : ℕ → ℤ := ∑ j ∈ s, c j • (fun n : ℕ ↦ (n.choose j : ℤ))
   have hv (n : ℕ) : d ∣ v n := by
     simpa [v, Finset.sum_apply, Ring.choose_natCast] using h n
-  have hd : d ∣ Δ_[1]^[k] v 0 := by
-    rw [fwdDiff_iter_eq_sum_shift]
-    exact dvd_sum fun j _ ↦ by rw [zsmul_eq_mul]; exact (hv _).mul_left _
+  have hd : d ∣ Δ_[1]^[k] v 0 :=
+    dvd_fwdDiff_iter_of_forall_dvd fun _ _ ↦ hv _
   simp only [v, fwdDiff_iter_finsetSum, fwdDiff_iter_const_smul, Finset.sum_apply,
     Pi.smul_apply, fwdDiff_iter_choose_zero] at hd
   simpa [hk] using hd

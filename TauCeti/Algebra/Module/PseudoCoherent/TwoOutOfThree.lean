@@ -37,6 +37,9 @@ coherent.
   `(m - 1)`-pseudocoherent module into an `m`-pseudocoherent module is `m`-pseudocoherent.
 * `TauCeti.Huber.IsPseudoCoherentOver.kernel`: the kernel of a surjection from an
   `m`-pseudocoherent module onto an `(m + 1)`-pseudocoherent module is `m`-pseudocoherent.
+* `TauCeti.Huber.IsPseudoCoherentOver.prod_iff`: a product of two modules is `m`-pseudocoherent
+  exactly when both factors are. In particular a direct summand of an `m`-pseudocoherent module is
+  `m`-pseudocoherent.
 
 ## References
 
@@ -156,6 +159,30 @@ theorem kernel (hf : Function.Injective f) (hfg : Function.Exact f g)
   exact hM.ker_of_projective hπ
 
 end ShortExact
+
+/-- **A product is `m`-pseudocoherent exactly when both factors are.** -/
+theorem prod_iff {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    {m : ℕ∞} : IsPseudoCoherentOver R (M × N) m ↔
+      IsPseudoCoherentOver R M m ∧ IsPseudoCoherentOver R N m := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.1.prod h.2⟩
+  -- Each factor is the cokernel of the inclusion of the other one, so the degrees of both can be
+  -- raised by one as long as the product allows it.
+  have hnat (n : ℕ) (h : IsPseudoCoherentOver R (M × N) n) :
+      IsPseudoCoherentOver R M n ∧ IsPseudoCoherentOver R N n := by
+    induction n with
+    | zero =>
+      have := h.finite
+      exact ⟨zero_iff.mpr (.of_surjective (fst R M N) fst_surjective),
+        zero_iff.mpr (.of_surjective (snd R M N) snd_surjective)⟩
+    | succ n ih =>
+      obtain ⟨hM, hN⟩ := ih (h.mono (by gcongr; exact n.le_succ))
+      exact ⟨.cokernel inr_injective .inr_fst fst_surjective (fun _ ↦ by simpa using hN) h,
+        .cokernel inl_injective .inl_snd snd_surjective (fun _ ↦ by simpa using hM) h⟩
+  induction m using ENat.recTopCoe with
+  | top =>
+    rw [top_iff] at h
+    exact ⟨top_iff.mpr fun n ↦ (hnat n (h n)).1, top_iff.mpr fun n ↦ (hnat n (h n)).2⟩
+  | coe n => exact hnat n h
 
 end TauCeti.Huber.IsPseudoCoherentOver
 

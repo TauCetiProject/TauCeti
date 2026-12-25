@@ -17,8 +17,11 @@ For a locally compact regular space `X`, for instance a locally compact Hausdorf
 multiplier algebra of `C₀(X, ℂ)` is the algebra of bounded continuous functions on `X`:
 `ZeroAtInftyContinuousMap.multiplierStarAlgEquiv X : 𝓜(ℂ, C₀(X, ℂ)) ≃⋆ₐ[ℂ] (X →ᵇ ℂ)`.
 
-* A bounded continuous function `g` acts on `C₀(X, ℂ)` by pointwise multiplication on both sides
-  (`BoundedContinuousFunction.multiplierStarAlgEquiv_symm_apply_fst_apply`,
+* On any topological space `X`, a bounded continuous function `g` acts on `C₀(X, ℂ)` by pointwise
+  multiplication on both sides, as the multiplier `BoundedContinuousFunction.toMultiplier g`; for
+  `X` locally compact and regular this is the inverse isomorphism
+  (`ZeroAtInftyContinuousMap.multiplierStarAlgEquiv_symm_apply`,
+  `BoundedContinuousFunction.multiplierStarAlgEquiv_symm_apply_fst_apply`,
   `BoundedContinuousFunction.multiplierStarAlgEquiv_symm_apply_snd_apply`).
 * The function `g` of a multiplier `m` satisfies `g x * f x = m.fst f x` and
   `f x * g x = m.snd f x` (`DoubleCentralizer.multiplierStarAlgEquiv_apply_mul_apply`,
@@ -62,40 +65,51 @@ private theorem fst_apply_mul_apply_comm (m : 𝓜(ℂ, C₀(X, ℂ))) (f h : C�
     rw [← DoubleCentralizer.fst_mul, mul_comm, DoubleCentralizer.fst_mul]
   simpa using congrArg (· x) hfh
 
-/-- Bounded continuous functions act on `C₀(X, ℂ)` by multiplication, through the universal
-property of the multiplier algebra among ideal extensions. -/
-private def bcfToMultiplier : (X →ᵇ ℂ) →⋆ₙₐ[ℂ] 𝓜(ℂ, C₀(X, ℂ)) :=
+/-- **Bounded continuous functions as multipliers.** A bounded continuous function `g` on `X` is
+the multiplier of `C₀(X, ℂ)` that multiplies by `g` on both sides
+(`BoundedContinuousFunction.toMultiplier_apply_fst_apply`,
+`BoundedContinuousFunction.toMultiplier_apply_snd_apply`). -/
+def _root_.BoundedContinuousFunction.toMultiplier : (X →ᵇ ℂ) →⋆ₙₐ[ℂ] 𝓜(ℂ, C₀(X, ℂ)) :=
   (toBCFNonUnitalStarAlgHom ℂ).idealToMultiplier
     (by rw [coe_toBCFNonUnitalStarAlgHom]; exact toBCF_injective X ℂ)
     (by
       rw [coe_toBCFNonUnitalStarAlgHom]
       exact BoundedContinuousFunction.mul_toBCF_mem_range_toBCF)
 
-private theorem bcfToMultiplier_fst_apply (g : X →ᵇ ℂ) (f : C₀(X, ℂ)) (x : X) :
-    (bcfToMultiplier g).fst f x = g x * f x := by
-  rw [← toBCF_apply ((bcfToMultiplier g).fst f) x, ← toBCFNonUnitalStarAlgHom_apply ℂ,
-    bcfToMultiplier, NonUnitalStarAlgHom.map_idealToMultiplier_fst, mul_apply,
-    toBCFNonUnitalStarAlgHom_apply, toBCF_apply]
+@[simp]
+theorem _root_.BoundedContinuousFunction.toMultiplier_apply_fst_apply (g : X →ᵇ ℂ) (f : C₀(X, ℂ))
+    (x : X) : g.toMultiplier.fst f x = g x * f x := by
+  rw [← toBCF_apply (g.toMultiplier.fst f) x, ← toBCFNonUnitalStarAlgHom_apply ℂ,
+    BoundedContinuousFunction.toMultiplier, NonUnitalStarAlgHom.map_idealToMultiplier_fst,
+    mul_apply, toBCFNonUnitalStarAlgHom_apply, toBCF_apply]
 
-private theorem bcfToMultiplier_snd_apply (g : X →ᵇ ℂ) (f : C₀(X, ℂ)) (x : X) :
-    (bcfToMultiplier g).snd f x = f x * g x := by
-  rw [← toBCF_apply ((bcfToMultiplier g).snd f) x, ← toBCFNonUnitalStarAlgHom_apply ℂ,
-    bcfToMultiplier, NonUnitalStarAlgHom.map_idealToMultiplier_snd, mul_apply,
-    toBCFNonUnitalStarAlgHom_apply, toBCF_apply]
+@[simp]
+theorem _root_.BoundedContinuousFunction.toMultiplier_apply_snd_apply (g : X →ᵇ ℂ) (f : C₀(X, ℂ))
+    (x : X) : g.toMultiplier.snd f x = f x * g x := by
+  rw [← toBCF_apply (g.toMultiplier.snd f) x, ← toBCFNonUnitalStarAlgHom_apply ℂ,
+    BoundedContinuousFunction.toMultiplier, NonUnitalStarAlgHom.map_idealToMultiplier_snd,
+    mul_apply, toBCFNonUnitalStarAlgHom_apply, toBCF_apply]
+
+/-- The multiplier of a function vanishing at infinity is that function. -/
+@[simp]
+theorem _root_.BoundedContinuousFunction.toMultiplier_toBCF (f : C₀(X, ℂ)) :
+    f.toBCF.toMultiplier = f := by
+  rw [BoundedContinuousFunction.toMultiplier, ← toBCFNonUnitalStarAlgHom_apply ℂ,
+    NonUnitalStarAlgHom.idealToMultiplier_apply_map]
 
 variable [LocallyCompactSpace X] [RegularSpace X]
 
-private theorem bcfToMultiplier_injective :
-    Function.Injective (bcfToMultiplier : (X →ᵇ ℂ) → 𝓜(ℂ, C₀(X, ℂ))) := by
-  rw [bcfToMultiplier, NonUnitalStarAlgHom.idealToMultiplier_injective_iff]
+private theorem toMultiplier_injective :
+    Function.Injective (BoundedContinuousFunction.toMultiplier : (X →ᵇ ℂ) → 𝓜(ℂ, C₀(X, ℂ))) := by
+  rw [BoundedContinuousFunction.toMultiplier, NonUnitalStarAlgHom.idealToMultiplier_injective_iff]
   intro g hg
   ext x
   obtain ⟨u, hu, -⟩ := exists_eventually_eq_one_norm_le_one (R := ℂ) x
   simpa [hu.self_of_nhds] using congrArg (· x) (hg u)
 
-private theorem bcfToMultiplier_bijective :
-    Function.Bijective (bcfToMultiplier : (X →ᵇ ℂ) → 𝓜(ℂ, C₀(X, ℂ))) := by
-  refine ⟨bcfToMultiplier_injective, fun m => ?_⟩
+private theorem toMultiplier_bijective :
+    Function.Bijective (BoundedContinuousFunction.toMultiplier : (X →ᵇ ℂ) → 𝓜(ℂ, C₀(X, ℂ))) := by
+  refine ⟨toMultiplier_injective, fun m => ?_⟩
   choose u hu hu1 using exists_eventually_eq_one_norm_le_one (R := ℂ) (X := X)
   -- the value at `y` may be computed with any function equal to `1` at `y`
   have hval (y : X) {v : C₀(X, ℂ)} (hv : v y = 1) : m.fst (u y) y = m.fst v y := by
@@ -110,7 +124,7 @@ private theorem bcfToMultiplier_bijective :
         (norm_nonneg _)
       _ = ‖m‖ := mul_one _
   refine ⟨BoundedContinuousFunction.ofNormedAddCommGroup _ hcont ‖m‖ hbound, ?_⟩
-  rw [eq_comm, bcfToMultiplier, NonUnitalStarAlgHom.eq_idealToMultiplier_iff]
+  rw [eq_comm, BoundedContinuousFunction.toMultiplier, NonUnitalStarAlgHom.eq_idealToMultiplier_iff]
   intro f
   ext x
   simpa [(hu x).self_of_nhds] using fst_apply_mul_apply_comm m f (u x) x
@@ -120,18 +134,24 @@ variable (X) in
 algebra of `C₀(X, ℂ)` is star-isomorphic to the algebra of bounded continuous functions on `X`;
 a bounded continuous function acts by pointwise multiplication. -/
 def multiplierStarAlgEquiv : 𝓜(ℂ, C₀(X, ℂ)) ≃⋆ₐ[ℂ] (X →ᵇ ℂ) :=
-  (StarAlgEquiv.ofBijective bcfToMultiplier bcfToMultiplier_bijective).symm
+  (StarAlgEquiv.ofBijective BoundedContinuousFunction.toMultiplier toMultiplier_bijective).symm
 
-private theorem multiplierStarAlgEquiv_symm_apply (g : X →ᵇ ℂ) :
-    (multiplierStarAlgEquiv X).symm g = bcfToMultiplier g := by
+/-- The inverse isomorphism sends a bounded continuous function to its multiplier. -/
+theorem multiplierStarAlgEquiv_symm_apply (g : X →ᵇ ℂ) :
+    (multiplierStarAlgEquiv X).symm g = g.toMultiplier := by
   rw [multiplierStarAlgEquiv, StarAlgEquiv.symm_symm, StarAlgEquiv.ofBijective_apply]
+
+/-- The bounded continuous function of the multiplier of `g` is `g`. -/
+@[simp]
+theorem multiplierStarAlgEquiv_toMultiplier (g : X →ᵇ ℂ) :
+    multiplierStarAlgEquiv X g.toMultiplier = g := by
+  rw [← multiplierStarAlgEquiv_symm_apply, StarAlgEquiv.apply_symm_apply]
 
 /-- The multiplier of a function vanishing at infinity is that function. -/
 @[simp]
 theorem multiplierStarAlgEquiv_symm_toBCF (f : C₀(X, ℂ)) :
     (multiplierStarAlgEquiv X).symm f.toBCF = f := by
-  rw [multiplierStarAlgEquiv_symm_apply, bcfToMultiplier, ← toBCFNonUnitalStarAlgHom_apply ℂ,
-    NonUnitalStarAlgHom.idealToMultiplier_apply_map]
+  rw [multiplierStarAlgEquiv_symm_apply, BoundedContinuousFunction.toMultiplier_toBCF]
 
 /-- On `C₀(X, ℂ)` the isomorphism is the inclusion into the bounded continuous functions. -/
 @[simp]
@@ -151,13 +171,13 @@ variable [LocallyCompactSpace X] [RegularSpace X]
 @[simp]
 theorem multiplierStarAlgEquiv_symm_apply_fst_apply (g : X →ᵇ ℂ) (f : C₀(X, ℂ)) (x : X) :
     ((multiplierStarAlgEquiv X).symm g).fst f x = g x * f x := by
-  rw [multiplierStarAlgEquiv_symm_apply, bcfToMultiplier_fst_apply]
+  rw [multiplierStarAlgEquiv_symm_apply, toMultiplier_apply_fst_apply]
 
 /-- The multiplier of a bounded continuous function `g` multiplies on the right by `g`. -/
 @[simp]
 theorem multiplierStarAlgEquiv_symm_apply_snd_apply (g : X →ᵇ ℂ) (f : C₀(X, ℂ)) (x : X) :
     ((multiplierStarAlgEquiv X).symm g).snd f x = f x * g x := by
-  rw [multiplierStarAlgEquiv_symm_apply, bcfToMultiplier_snd_apply]
+  rw [multiplierStarAlgEquiv_symm_apply, toMultiplier_apply_snd_apply]
 
 /-- **Multipliers in `C₀(X)`.** The multiplier of a bounded continuous function `g` lies in
 `C₀(X, ℂ)` exactly when `g` vanishes at infinity. -/

@@ -60,6 +60,8 @@ symmetric function.
 * `TauCeti.SymmetricFunction.isSymmetric_toMvPowerSeries`,
   `TauCeti.SymmetricFunction.homogeneousComponent_toMvPowerSeries`: the image is symmetric, and the
   map preserves homogeneous components.
+* `TauCeti.SymmetricFunction.isHomogeneous_toMvPowerSeries_of`: the power series of a symmetric
+  function of degree `n` is homogeneous of degree `n`.
 * `TauCeti.SymmetricFunction.mem_range_toMvPowerSeries_iff`: **the image is the set of symmetric
   power series of bounded degree.**
 * `TauCeti.SymmetricFunction.coeff_toMvPowerSeries`: over a commutative ring, the coefficients are
@@ -161,6 +163,12 @@ theorem homogeneousComponent_toMvPowerSeries (n : ℕ) (x : SymmetricFunction R)
   simp only [← toMvPowerSeries_toQuasisymmetricFunction,
     QuasisymmetricFunction.homogeneousComponent_toMvPowerSeries, toQuasisymmetricFunction_apply,
     toQuasisymmetricFunction_of]
+
+/-- **The power series of a symmetric function of degree `n` is homogeneous of degree `n`.** -/
+theorem isHomogeneous_toMvPowerSeries_of {n : ℕ} (f : stableSymmetricSubmodule R n) :
+    (toMvPowerSeries R (DirectSum.of _ n f)).IsHomogeneous n :=
+  MvPowerSeries.isHomogeneous_iff_eq_homogeneousComponent.mpr <| by
+    rw [homogeneousComponent_toMvPowerSeries, DirectSum.of_eq_same]
 
 /-- **The coefficients of the power series of a symmetric function by degree**: the coefficient at
 `s` is that of the power series of the homogeneous component of degree `|s|`. -/

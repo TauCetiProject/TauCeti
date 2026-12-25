@@ -40,8 +40,9 @@ permanence of the Haagerup property under increasing unions and finite-index ove
 
 ## Main declarations
 
-* `Matrix.PosSemidef.re_apply_one_nonneg`, `Matrix.PosSemidef.ofReal_re_apply_one` and
-  `Matrix.PosSemidef.eq_zero_of_apply_one_eq_zero`: the value at `1`.
+* `Matrix.PosSemidef.re_apply_one_nonneg`, `Matrix.PosSemidef.ofReal_re_apply_one`,
+  `Matrix.PosSemidef.eq_zero_of_apply_one_eq_zero` and
+  `Matrix.PosSemidef.norm_apply_le_re_apply_one`: the value at `1`.
 * `Matrix.PosSemidef.inv_mul_add` and `Matrix.PosSemidef.inv_mul_smul`: sums and nonnegative
   real multiples.
 * `Matrix.PosSemidef.comp_monoidHom`: restriction along a group homomorphism.
@@ -87,6 +88,13 @@ theorem ofReal_re_apply_one : (RCLike.re (φ 1) : 𝕜) = φ 1 := by
 theorem eq_zero_of_apply_one_eq_zero (h : φ 1 = 0) : φ = 0 :=
   funext fun g ↦ by
     simpa using hφ.eq_zero_of_apply_self_eq_zero_left (a := 1) (b := g) (by simpa using h)
+
+/-- A positive-definite function is bounded by its value at `1`: `‖φ s‖ ≤ re (φ 1)`. -/
+theorem norm_apply_le_re_apply_one (s : G) : ‖φ s‖ ≤ RCLike.re (φ 1) := by
+  have h := hφ.normSq_le 1 s
+  simp only [of_apply, inv_one, one_mul, inv_mul_cancel] at h
+  rw [← sq_le_sq₀ (norm_nonneg _) hφ.re_apply_one_nonneg, ← RCLike.normSq_eq_def', sq]
+  exact h
 
 end ApplyOne
 

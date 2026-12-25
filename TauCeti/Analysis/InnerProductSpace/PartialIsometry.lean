@@ -52,6 +52,8 @@ orthogonal projection onto `(ker u)ᗮ`, or merely some star projection.
   iff `u† u` is a star projection.
 * `ContinuousLinearMap.isPartialIsometry_adjoint_iff`, `LinearMap.isPartialIsometry_adjoint_iff`:
   the adjoint of a partial isometry is a partial isometry.
+* `LinearMap.adjointIsometryOfCompAdjointEqId`: the adjoint of a finite-dimensional co-isometry
+  `u u† = 1` is a linear isometry.
 * `ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry`,
   `LinearMap.isPartialIsometry_iff_isStarPartialIsometry`: on endomorphisms the rectangular
   predicate agrees with Mathlib's star-monoid predicate `IsStarPartialIsometry`.
@@ -416,6 +418,24 @@ theorem IsPartialIsometry.adjoint (hu : u.IsPartialIsometry) : u.adjoint.IsParti
 @[simp]
 theorem isPartialIsometry_adjoint_iff : u.adjoint.IsPartialIsometry ↔ u.IsPartialIsometry :=
   ⟨fun h => by simpa only [adjoint_adjoint] using h.adjoint, IsPartialIsometry.adjoint⟩
+
+/-- The adjoint of a co-isometry `u` (that is, `u u† = 1`), as a linear isometry. -/
+noncomputable def adjointIsometryOfCompAdjointEqId (hu : u ∘ₗ u.adjoint = LinearMap.id) :
+    F →ₗᵢ[𝕜] E :=
+  u.adjoint.isometryOfInner fun x y ↦ by
+    rw [adjoint_inner_left, ← comp_apply u u.adjoint, hu, id_apply]
+
+/-- The underlying linear map of `LinearMap.adjointIsometryOfCompAdjointEqId` is the adjoint. -/
+@[simp]
+theorem adjointIsometryOfCompAdjointEqId_toLinearMap (hu : u ∘ₗ u.adjoint = LinearMap.id) :
+    (adjointIsometryOfCompAdjointEqId hu).toLinearMap = u.adjoint :=
+  isometryOfInner_toLinearMap _ _
+
+/-- As a function, `LinearMap.adjointIsometryOfCompAdjointEqId` is the adjoint. -/
+@[simp]
+theorem coe_adjointIsometryOfCompAdjointEqId (hu : u ∘ₗ u.adjoint = LinearMap.id) :
+    ⇑(adjointIsometryOfCompAdjointEqId hu) = u.adjoint :=
+  coe_isometryOfInner _ _
 
 /-- A finite-dimensional linear map is a partial isometry iff `u† u` is a star projection. -/
 theorem isPartialIsometry_iff_isStarProjection_adjoint_comp_self :

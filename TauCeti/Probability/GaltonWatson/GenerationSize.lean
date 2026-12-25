@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Probability.GaltonWatson.Extinction
 public import TauCeti.Probability.GaltonWatson.Tree
+import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Independence.IdenticallyDistributed
 
 /-!
@@ -31,6 +33,12 @@ process: the least fixed point in `[0, 1]` of the generating function of `ν`.
   form of this transition law, on any event determined by the truncation at height `n`.
 * `MeasureTheory.Measure.isGaltonWatson_generationSize`: under `bgwLaw ν`, the generation sizes
   are a BGW process with offspring law `ν`.
+* `MeasureTheory.Measure.bgwLaw_setOf_generationSize_ne_zero`: the BGW tree reaches generation
+  `n` with probability `1 - f^[n] 0`, where `f` is the generating function of `ν`.
+* `MeasureTheory.Measure.bgwLaw_setOf_generationSize_ne_zero_eq_zero_iff`: this probability is
+  zero exactly when `n ≠ 0` and the offspring mean is `0`.
+* `MeasureTheory.Measure.cond_generationSize_ne_zero_bgwLaw_eq_self`: if no individual is
+  childless, conditioning on `{Z_n ≠ 0}` does not change the BGW law.
 * `MeasureTheory.Measure.bgwLaw_isFinite`: the BGW tree is finite with probability
   `ν.extinctionProb`.
 * `MeasureTheory.Measure.ae_isFinite_bgwLaw_iff`: the BGW tree is almost surely finite exactly
@@ -81,8 +89,7 @@ theorem bgwLaw_setOf_truncate_eq_and_generationSize_succ_mem (n : ℕ) (t : Plan
   have hiid := ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := List ℕ)
   have hlaw : HasLaw S (ν.gwKernel (t.generationSize n)) (infinitePi fun _ : List ℕ ↦ ν) := by
     rw [gwKernel_apply, ← hcard]
-    simpa only [Finset.sum_fn] using
-      hiid.iIndepFun.hasLaw_finset_sum_convolutionPower hiid.hasLaw G
+    exact ν.hasLaw_finset_sum_infinitePi_convolutionPower G
   have hVS : IndepFun (fun (d : List ℕ → ℕ) (u : V) ↦ d u) S (infinitePi fun _ : List ℕ ↦ ν) := by
     simpa only [Function.comp_def, id_eq, Finset.sum_coe_sort G] using
       (hiid.iIndepFun.indepFun_finset V G hVG hiid.measurable).comp measurable_id
@@ -162,5 +169,45 @@ theorem ae_isFinite_bgwLaw_iff :
   rw [← extinctionProb_eq_one_iff, ← bgwLaw_isFinite, measureReal_def,
     ENNReal.toReal_eq_one_iff,
     ae_iff_prob_eq_one (measurableSet_setOfPred.1 measurableSet_setOf_isFinite)]
+
+section Survival
+
+variable {ν}
+
+/-- The BGW tree reaches generation `n` with probability `1 - f^[n] 0`, where `f` is the generating
+function of the offspring law. -/
+theorem bgwLaw_setOf_generationSize_ne_zero (n : ℕ) :
+    bgwLaw ν {T : LocallyFiniteTree | T.generationSize n ≠ 0} =
+      ENNReal.ofReal (1 - (pgf id ν)^[n] 0) := by
+  simpa only [Nat.pos_iff_ne_zero] using (isGaltonWatson_generationSize ν).measure_pos n
+
+/-- The BGW tree has probability zero of reaching generation `n` exactly when `n ≠ 0` and the
+offspring mean is zero. -/
+theorem bgwLaw_setOf_generationSize_ne_zero_eq_zero_iff {n : ℕ} :
+    bgwLaw ν {T : LocallyFiniteTree | T.generationSize n ≠ 0} = 0 ↔
+      n ≠ 0 ∧ ν.offspringMean = 0 := by
+  simpa only [Nat.pos_iff_ne_zero] using
+    (isGaltonWatson_generationSize ν).measure_pos_eq_zero_iff (n := n)
+
+/-- If no individual is childless, the BGW tree reaches every generation, so conditioning it to
+reach generation `n` does not change its law. -/
+@[simp]
+theorem cond_generationSize_ne_zero_bgwLaw_eq_self (h0 : ν {0} = 0) (n : ℕ) :
+    (bgwLaw ν)[|{T : LocallyFiniteTree | T.generationSize n ≠ 0}] = bgwLaw ν := by
+  have hf : pgf id ν 0 = 0 := by simp [pgf_zero, measureReal_def, h0]
+  have hS : bgwLaw ν {T : LocallyFiniteTree | T.generationSize n ≠ 0} = 1 := by
+    simp [bgwLaw_setOf_generationSize_ne_zero, Function.iterate_fixed hf]
+  have hae : {T : LocallyFiniteTree | T.generationSize n ≠ 0} =ᵐ[bgwLaw ν] Set.univ :=
+    ae_eq_univ.2 ((prob_compl_eq_zero_iff
+      (measurable_generationSize n (measurableSet_singleton 0)).compl).2 hS)
+  rw [cond_congr_ae hae, cond_univ]
+
+/-- When the offspring mean is `0`, no individual has children, every generation `n ≥ 1` is empty,
+and conditioning on reaching it gives the zero measure. -/
+theorem cond_generationSize_ne_zero_bgwLaw_eq_zero (hm0 : ν.offspringMean = 0) {n : ℕ}
+    (hn : n ≠ 0) : (bgwLaw ν)[|{T : LocallyFiniteTree | T.generationSize n ≠ 0}] = 0 :=
+  cond_eq_zero_of_meas_eq_zero (bgwLaw_setOf_generationSize_ne_zero_eq_zero_iff.2 ⟨hn, hm0⟩)
+
+end Survival
 
 end MeasureTheory.Measure

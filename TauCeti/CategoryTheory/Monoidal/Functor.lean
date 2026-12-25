@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import Mathlib.CategoryTheory.Functor.TwoSquare
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 
+import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
 import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 
 /-!
@@ -29,6 +30,9 @@ A lax monoidal structure transports along a natural isomorphism of functors
 (`CategoryTheory.Functor.LaxMonoidal.transport`), in the same way as Mathlib's
 `CategoryTheory.Functor.Monoidal.transport` transports a monoidal structure. This is how a
 functor isomorphic to a composite of lax monoidal functors inherits a lax monoidal structure.
+
+The unit comparison of a lax monoidal functor `F` is a split monomorphism if the unit object is a
+retract of an object `F.obj X` (`CategoryTheory.Functor.LaxMonoidal.isSplitMono_ε_of_retract`).
 
 An oplax monoidal structure passes to a retract `G` of an oplax monoidal functor `F` whose
 idempotent does not change the counit and the comultiplication followed by the retraction
@@ -260,6 +264,15 @@ lemma transport_ε {F G : C ⥤ D} [F.LaxMonoidal] (i : F ≅ G) : letI := trans
 lemma transport_μ {F G : C ⥤ D} [F.LaxMonoidal] (i : F ≅ G) (X Y : C) : letI := transport i
     μ G X Y = (i.inv.app X ⊗ₘ i.inv.app Y) ≫ μ F X Y ≫ i.hom.app (X ⊗ Y) :=
   (rfl)
+
+/-- The unit comparison `𝟙_ D ⟶ F.obj (𝟙_ C)` of a lax monoidal functor `F` is a split monomorphism
+if the unit object is a retract of an object `F.obj X`. The unit law of `F` gives the retraction. -/
+theorem isSplitMono_ε_of_retract (F : C ⥤ D) [F.LaxMonoidal] {X : C}
+    (r : Retract (𝟙_ D) (F.obj X)) : IsSplitMono (ε F) :=
+  .mk' ⟨(λ_ _).inv ≫ r.i ▷ _ ≫ μ F X (𝟙_ C) ≫ F.map (ρ_ X).hom ≫ r.r, by
+    rw [leftUnitor_inv_naturality_assoc, whisker_exchange_assoc,
+      ← reassoc_of% (right_unitality F X), rightUnitor_naturality_assoc, r.retract,
+      Category.comp_id, ← unitors_equal, Iso.inv_hom_id]⟩
 
 end LaxMonoidal
 
