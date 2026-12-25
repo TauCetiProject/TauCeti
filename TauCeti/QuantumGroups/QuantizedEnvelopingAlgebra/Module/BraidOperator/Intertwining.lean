@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BraidOperator
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BraidOperator.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ChevalleyTwist
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.AdString
