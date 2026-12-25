@@ -12,7 +12,7 @@ public import Mathlib.Condensed.Functors
 public import TauCeti.Topology.Category.Profinite.Basic
 
 /-!
-# Finite sets as discrete condensed sets
+# Discrete condensed sets: finite sets and morphisms from compact Hausdorff spaces
 
 For a finite set `T`, the condensed set represented by the finite profinite set `T` is the
 discrete condensed set on `T` (`TauCeti.toProfiniteCompProfiniteToCondensedIso`, natural in `T`):
@@ -30,7 +30,7 @@ public section
 
 universe u
 
-open CategoryTheory Functor
+open CategoryTheory Functor Opposite
 
 noncomputable section
 
@@ -85,6 +85,26 @@ on `A` are the locally constant maps `S → A`. -/
 def toCondensedHomEquiv {S : CompHaus.{u}} :
     (S.toCondensed ⟶ functor.obj A) ≃ LocallyConstant S A :=
   (coherentTopology CompHaus.{u}).uliftYonedaEquiv.{u + 1}
+
+/-- `CondensedSet.LocallyConstant.toCondensedHomEquiv` is Mathlib's Yoneda equivalence for
+sheaves on compact Hausdorff spaces. -/
+theorem toCondensedHomEquiv_apply {S : CompHaus.{u}} (F : S.toCondensed ⟶ functor.obj A) :
+    toCondensedHomEquiv F = (coherentTopology CompHaus.{u}).uliftYonedaEquiv.{u + 1} F :=
+  (rfl)
+
+/-- The locally constant map corresponding to a morphism `F` is the section of `F` over `S` at the
+identity of `S`. -/
+theorem toCondensedHomEquiv_eq_hom_app {S : CompHaus.{u}} (F : S.toCondensed ⟶ functor.obj A) :
+    toCondensedHomEquiv F = F.hom.app (op S) ⟨𝟙 S⟩ :=
+  (rfl)
+
+/-- Composing with the morphism `functor.map g` induced by a map `g : A ⟶ B` composes the
+corresponding locally constant map with `g`. -/
+@[simp]
+theorem toCondensedHomEquiv_comp_map {B : Type (u + 1)} {S : CompHaus.{u}}
+    (F : S.toCondensed ⟶ functor.obj A) (g : A ⟶ B) :
+    toCondensedHomEquiv (F ≫ functor.map g) = (toCondensedHomEquiv F).map g :=
+  (rfl)
 
 /-- Composing with a continuous map `α` composes the corresponding locally constant map with `α`. -/
 @[simp]

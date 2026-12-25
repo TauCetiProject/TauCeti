@@ -99,10 +99,12 @@ section IsDiscrete
 variable (X : CondensedSet.{u}) [X.IsDiscrete]
 
 /-- A discrete condensed set is quasiseparated. -/
+@[simp]
 theorem isQuasiseparated_of_isDiscrete : IsQuasiseparated X :=
   (LocallyConstant.isQuasiseparated_functor_obj _).of_mono (locallyConstantFunctorObjIso X).inv
 
 /-- A discrete condensed set is quasicompact if and only if its underlying set is finite. -/
+@[simp]
 theorem isQuasicompact_iff_finite_of_isDiscrete :
     IsQuasicompact X ↔ Finite ((Condensed.underlying _).obj X) :=
   (isQuasicompact_iff_of_iso (locallyConstantFunctorObjIso X)).symm.trans

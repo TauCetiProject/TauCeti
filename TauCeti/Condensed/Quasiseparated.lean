@@ -10,7 +10,7 @@ public import TauCeti.Condensed.Projective
 public import TauCeti.Condensed.Quasicompact
 
 /-!
-# Quasiseparated condensed sets: colimits, products, equalizers and points
+# Quasiseparated condensed sets: colimits, products, equalizers, points and Hausdorff spaces
 
 This file proves properties of quasiseparated condensed sets from Paškūnas–Quast, Appendix A,
 on top of the criteria of `TauCeti.Condensed.Quasicompact`.
@@ -296,6 +296,7 @@ theorem quasicompact_ι_of_isLimit {Y Z : CondensedSet.{u}} (hZ : IsQuasiseparat
 end CondensedSet
 
 /-- The condensed set of a Hausdorff topological space is quasiseparated. -/
+@[simp]
 theorem TopCat.isQuasiseparated_toCondensedSet (X : TopCat.{u + 1}) [T2Space X] :
     IsQuasiseparated X.toCondensedSet := by
   rw [CondensedSet.isQuasiseparated_iff_isQuasicompact_pullback_compHaus]
