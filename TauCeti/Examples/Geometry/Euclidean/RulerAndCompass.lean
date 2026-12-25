@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Transcendental.Liouville.LiouvilleNumber
 public import TauCeti.Geometry.Euclidean.RulerAndCompass
 import Mathlib.RingTheory.Localization.Integral
+import all TauCeti.Geometry.Euclidean.RulerAndCompass
 
 /-!
 # Tests of ruler-and-compass constructibility
@@ -46,25 +47,28 @@ theorem isRulerCompassConstructible_apex {s : ℝ} (hs : s ^ 2 = 3) :
     IsRulerCompassConstructible ((1 + s * I) / 2) := by
   refine .circleCircle .zero .zero .one .one .zero .one zero_ne_one zero_ne_one
     (fun h ↦ zero_ne_one (Prod.ext_iff.1 h).1) ?_ ?_ <;>
-  · rw [mem_sphere_iff_norm, dist_zero_left, norm_one, ← sq_eq_sq₀ (norm_nonneg _) zero_le_one,
-      Complex.sq_norm, normSq_apply]
+  · rw [dist_zero_left, norm_one, mem_sphere_iff_re_im zero_le_one]
     norm_num
     linarith
 
-example : IsRulerCompassConstructible ((1 + √3 * I) / 2) :=
+/-- **Check.** The upper apex is constructible. -/
+theorem isRulerCompassConstructible_one_add_sqrt_three_mul_I_div_two :
+    IsRulerCompassConstructible ((1 + √3 * I) / 2) :=
   isRulerCompassConstructible_apex (Real.sq_sqrt (by norm_num))
 
-example : IsRulerCompassConstructible ((1 - √3 * I) / 2) := by
+/-- **Check.** The lower apex is constructible. -/
+theorem isRulerCompassConstructible_one_sub_sqrt_three_mul_I_div_two :
+    IsRulerCompassConstructible ((1 - √3 * I) / 2) := by
   simpa [sub_eq_add_neg] using
     isRulerCompassConstructible_apex (s := -√3) (by rw [neg_sq, Real.sq_sqrt (by norm_num)])
 
 /-- **Check.** The points of the first steps are in `constructibleField`. -/
 example : (-1 : ℂ) ∈ constructibleField ∧ (2 : ℂ) ∈ constructibleField ∧
-    (1 + √3 * I) / 2 ∈ constructibleField :=
+    (1 + √3 * I) / 2 ∈ constructibleField ∧ (1 - √3 * I) / 2 ∈ constructibleField :=
   ⟨isRulerCompassConstructible_iff.1 isRulerCompassConstructible_neg_one,
     isRulerCompassConstructible_iff.1 isRulerCompassConstructible_two,
-    isRulerCompassConstructible_iff.1 <|
-      isRulerCompassConstructible_apex (Real.sq_sqrt (by norm_num))⟩
+    isRulerCompassConstructible_iff.1 isRulerCompassConstructible_one_add_sqrt_three_mul_I_div_two,
+    isRulerCompassConstructible_iff.1 isRulerCompassConstructible_one_sub_sqrt_three_mul_I_div_two⟩
 
 /-- **Check.** `I` is constructible. -/
 example : IsRulerCompassConstructible I :=
@@ -88,9 +92,8 @@ theorem not_isRulerCompassConstructible_liouvilleNumber :
     ¬ IsRulerCompassConstructible (liouvilleNumber 2) := by
   rw [isRulerCompassConstructible_iff]
   intro h
-  have hQ : IsAlgebraic ℚ (algebraMap ℝ ℂ (liouvilleNumber 2)) :=
-    isAlgebraic_of_mem_constructibleField h
-  rw [isAlgebraic_algebraMap_iff (algebraMap ℝ ℂ).injective,
+  have hQ := isAlgebraic_of_mem_constructibleField h
+  rw [← Complex.coe_algebraMap, isAlgebraic_algebraMap_iff (algebraMap ℝ ℂ).injective,
     ← IsFractionRing.isAlgebraic_iff ℤ ℚ ℝ] at hQ
   exact transcendental_liouvilleNumber le_rfl (by simpa using hQ)
 

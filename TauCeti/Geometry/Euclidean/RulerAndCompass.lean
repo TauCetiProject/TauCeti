@@ -76,6 +76,11 @@ inductive IsRulerCompassConstructible : ℂ → Prop
       (c, dist d e) ≠ (c', dist d' e') → z ∈ Metric.sphere c (dist d e) →
       z ∈ Metric.sphere c' (dist d' e') → IsRulerCompassConstructible z
 
+/-- The equation of a circle, in real coordinates. -/
+private theorem mem_sphere_iff_re_im {c z : ℂ} {r : ℝ} (hr : 0 ≤ r) :
+    z ∈ Metric.sphere c r ↔ (z.re - c.re) ^ 2 + (z.im - c.im) ^ 2 = r ^ 2 := by
+  rw [Metric.mem_sphere, dist_eq_re_im, Real.sqrt_eq_iff_eq_sq (by positivity) hr]
+
 /-! ### Intersection points are in `constructibleField` -/
 
 section Algebra
@@ -266,17 +271,11 @@ intersection point of the circles of radius `2` around `-1` and `1`. -/
 private theorem I : IsRulerCompassConstructible I := by
   have h3 : (0 : ℝ) < √3 := by positivity
   have hI : IsRulerCompassConstructible (√3 * Complex.I) := by
-    have hnorm (s : ℝ) (hs : s ^ 2 = 1) : ‖√3 * Complex.I - s‖ = 2 := by
-      rw [← sq_eq_sq₀ (norm_nonneg _) zero_le_two, Complex.sq_norm, normSq_apply]
-      simp only [sub_re, sub_im, mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im]
-      nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)]
-    have h12 : ‖(1 : ℂ) - -1‖ = 2 := by norm_num
+    have h12 : dist (1 : ℂ) (-1) = 2 := by rw [dist_eq_norm]; norm_num
     refine circleCircle one one one.neg one.neg one one.neg (by norm_num) (by norm_num)
-      (fun h ↦ absurd (Prod.ext_iff.1 h).1 (by norm_num)) ?_ ?_
-    · rw [mem_sphere_iff_norm, dist_eq_norm, h12]
-      simpa using hnorm 1 (by norm_num)
-    · rw [mem_sphere_iff_norm, dist_eq_norm, h12]
-      simpa using hnorm (-1) (by norm_num)
+      (fun h ↦ absurd (Prod.ext_iff.1 h).1 (by norm_num)) ?_ ?_ <;>
+    · rw [h12, mem_sphere_iff_re_im zero_le_two]
+      norm_num
   refine lineCircle zero hI zero one zero ?_ one_ne_zero ?_ (by simp)
   · simp
   · convert add_mul_mem_line 0 (√3 * Complex.I) (√3)⁻¹ using 1
@@ -387,9 +386,8 @@ private theorem of_sq_ofReal (h : IsRulerCompassConstructible ((x ^ 2 : ℝ) : �
   have hpos : 0 < (x ^ 2 + 1) / 2 := by positivity
   refine of_mul_I (lineCircle zero I hc hr zero I_ne_zero.symm (by exact_mod_cast hpos.ne') ?_ ?_)
   · simpa using add_mul_mem_line 0 Complex.I x
-  · rw [mem_sphere_iff_norm, dist_zero_right, norm_real, Real.norm_of_nonneg hpos.le,
-      ← sq_eq_sq₀ (norm_nonneg _) hpos.le, Complex.sq_norm, normSq_apply]
-    simp only [sub_re, sub_im, mul_re, mul_im, Complex.ofReal_re, Complex.ofReal_im, I_re, I_im]
+  · rw [mem_sphere_iff_re_im dist_nonneg, dist_zero_right, norm_real, Real.norm_of_nonneg hpos.le]
+    simp only [mul_re, mul_im, Complex.ofReal_re, Complex.ofReal_im, I_re, I_im]
     ring
 
 private theorem of_sq (h : IsRulerCompassConstructible (z ^ 2)) :
