@@ -87,7 +87,8 @@ theorem norm_sub_sub_div_smul_sub_le_of_lipschitzOnWith
 linear interpolant between `p` at `t` and `q` at `t + h` by at most the interpolation residual plus
 the linear interpolant between the errors at the two nodes:
 `‖w (t + s) - p - (s / h) • (q - p)‖ ≤
-M s (h - s) / 2 + (1 - s / h) ‖w t - p‖ + (s / h) ‖w (t + h) - q‖`. -/
+M s (h - s) / 2 + (1 - s / h) ‖w t - p‖ + (s / h) ‖w (t + h) - q‖`.
+At `p = w t` and `q = w (t + h)` this is `norm_sub_sub_div_smul_sub_le_of_lipschitzOnWith`. -/
 theorem norm_sub_sub_div_smul_sub_le_add_of_lipschitzOnWith
     (hw : ∀ r ∈ Icc a b, HasDerivWithinAt w (w' r) (Icc a b) r)
     (hM : LipschitzOnWith M w' (Icc a b)) (ht : a ≤ t) (hs : 0 ≤ s) (hsh : s ≤ h)
