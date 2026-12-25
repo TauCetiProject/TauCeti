@@ -61,6 +61,21 @@ structure IsQuasimartingale (𝓕 : Filtration ι mΩ) (X : ι → Ω → F) (P 
 
 namespace IsQuasimartingale
 
+/-- An adapted process that agrees almost surely, up to each time `t`, with a quasimartingale
+depending on `t` is a quasimartingale. In particular, an adapted modification of a quasimartingale
+is a quasimartingale. -/
+theorem of_forall_exists_ae_eq (hX : StronglyAdapted 𝓕 X)
+    (h : ∀ t, ∃ Y : ι → Ω → F, IsQuasimartingale 𝓕 Y P ∧ ∀ s ≤ t, X s =ᵐ[P] Y s) :
+    IsQuasimartingale 𝓕 X P where
+  stronglyAdapted := hX
+  integrable t := by
+    obtain ⟨Y, hY, hXY⟩ := h t
+    exact (hY.integrable t).congr (hXY t le_rfl).symm
+  boundedVariation t := by
+    obtain ⟨Y, hY, hXY⟩ := h t
+    obtain ⟨C, hC⟩ := hY.boundedVariation t
+    exact ⟨C, fun V hV ↦ (integral_congr_ae (V.integral_apply_congr_ae hXY)).trans_le (hC V hV)⟩
+
 /-- The zero process is a quasimartingale. -/
 protected theorem zero : IsQuasimartingale 𝓕 (0 : ι → Ω → F) P where
   stronglyAdapted _ := stronglyMeasurable_zero

@@ -59,7 +59,8 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.integral_ite_le_apply`: the elementary integral against a process with one
   jump `ξ` at a time `s > ⊥` is `1_{s ≤ t} B (V s) ξ`.
 * `TauCeti.SimpleProcess.integral_apply_congr`: `(V ●[B] X) t ω` depends only on the path of `X`
-  at `ω` up to time `t`.
+  at `ω` up to time `t`, and `TauCeti.SimpleProcess.integral_apply_congr_ae` is its almost sure
+  version.
 * `TauCeti.SimpleProcess.integral_apply_sub_integral_apply_eq_sum`: the increments of the elementary
   integral over `(s, t]` only involve the increments of `X` inside `(s, t]`.
 * `TauCeti.SimpleProcess.stoppedProcess_integral`: the elementary integral commutes with
@@ -571,6 +572,18 @@ theorem integral_ite_le_apply (V : SimpleProcess E 𝓕) {s : ι} (hs : ⊥ < s)
 theorem integral_apply_congr (V : SimpleProcess E 𝓕) {X Y : ι → Ω → F} {t : ι} {ω : Ω}
     (h : ∀ s ≤ t, X s ω = Y s ω) : (V ●[B] X) t ω = (V ●[B] Y) t ω := by
   simp only [integral_apply, h _ (min_le_right _ t)]
+
+/-- If `X s = Y s` almost surely for every `s ≤ t`, then the elementary integrals of a simple
+process against `X` and `Y` are almost surely equal at time `t`. The null sets may depend on `s`:
+the elementary integral only involves finitely many times. -/
+theorem integral_apply_congr_ae (V : SimpleProcess E 𝓕) {X Y : ι → Ω → F} {t : ι} {P : Measure Ω}
+    (h : ∀ s ≤ t, X s =ᵐ[P] Y s) : (V ●[B] X) t =ᵐ[P] (V ●[B] Y) t := by
+  have hp : ∀ᵐ ω ∂P, ∀ p ∈ V.value.support,
+      X (min p.2 t) ω = Y (min p.2 t) ω ∧ X (min p.1 t) ω = Y (min p.1 t) ω :=
+    (Finset.eventually_all _).2 fun p _ ↦ (h _ (min_le_right _ _)).and (h _ (min_le_right _ _))
+  filter_upwards [hp] with ω hω
+  simp only [integral_apply]
+  exact Finset.sum_congr rfl fun p hpV ↦ by rw [(hω p hpV).1, (hω p hpV).2]
 
 /-- The increment of the elementary integral over `(s, t]` is the sum, over the intervals
 `(a, b]` of `V`, of the heights paired with the increments of `X` between `s ⊔ (a ⊓ t)` and

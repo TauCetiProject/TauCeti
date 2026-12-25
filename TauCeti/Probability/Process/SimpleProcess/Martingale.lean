@@ -188,10 +188,8 @@ theorem martingale_iff_integral_integral_indicator_IocProd_eq_zero (hX : Strongl
         ●[ContinuousLinearMap.lsmul ℝ ℝ] X) t ω ∂P = 0 := by
   rw [hX.martingale_iff_setIntegral_eq hint]
   refine forall₅_congr fun s t hst A hA ↦ ?_
-  rw [ElementaryPredictableSet.integral_integral_indicator _ _ fun u _ ↦ hint u,
-    ElementaryPredictableSet.I_IocProd, ite_eq_left hst, Finset.sum_singleton]
-  simp only [ElementaryPredictableSet.set_IocProd, hst, true_and, ite_true, min_self, min_eq_left,
-    ContinuousLinearMap.lsmul_apply, one_smul]
+  rw [ElementaryPredictableSet.integral_integral_indicator_IocProd hA hst _ fun u _ ↦ hint u]
+  simp only [ContinuousLinearMap.lsmul_apply, one_smul]
   rw [integral_sub (hint t).integrableOn (hint s).integrableOn, sub_eq_zero, eq_comm]
 
 /-- **Characterization of martingales by elementary integrals**: an adapted integrable process with

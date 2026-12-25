@@ -38,7 +38,8 @@ held until its end.
   of the set `S` times `e`.
 * `TauCeti.ElementaryPredictableSet.integral_indicator_apply`,
   `TauCeti.ElementaryPredictableSet.integral_integral_indicator`: the elementary integral of
-  `S.indicator e` and its expectation.
+  `S.indicator e` and its expectation, computed for a rectangle `(s, t] × A` in
+  `TauCeti.ElementaryPredictableSet.integral_integral_indicator_IocProd`.
 
 ## References
 
@@ -324,6 +325,17 @@ theorem integral_integral_indicator {P : Measure Ω} (S : ElementaryPredictableS
   simp only [integral_indicator_apply]
   rw [integral_finsetSum _ fun p _ ↦ (hint p).indicator (hS p)]
   exact Finset.sum_congr rfl fun p _ ↦ integral_indicator (hS p)
+
+/-- The expectation at time `t` of the elementary integral of the indicator of `(s, t] × A` times
+`e`, for `A` known at time `s`, is the integral over `A` of the increment of `X` over `(s, t]`,
+paired with `e`. -/
+theorem integral_integral_indicator_IocProd {P : Measure Ω} {s t : ι} {A : Set Ω}
+    (hA : MeasurableSet[𝓕 s] A) (hst : s ≤ t) (e : E) {X : ι → Ω → F}
+    (hX : ∀ u ≤ t, Integrable (X u) P) :
+    ∫ ω, ((IocProd s t hA).indicator e ●[B] X) t ω ∂P = ∫ ω in A, B e (X t ω - X s ω) ∂P := by
+  classical
+  rw [integral_integral_indicator _ _ hX, I_IocProd, ite_eq_left hst, Finset.sum_singleton]
+  simp only [set_IocProd, hst, true_and, ite_true, min_self, min_eq_left]
 
 end ElementaryPredictableSet
 

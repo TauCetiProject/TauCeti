@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Martingale.Quasimartingale.Basic
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.EssentialSupremum
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.L1Projection
+import TauCeti.Probability.Martingale.Quasimartingale.Indicator
 import TauCeti.Probability.Process.SimpleProcess.NormalForm
 
 /-!
@@ -21,7 +22,9 @@ time `T` by those of one supermartingale: there is a nonnegative supermartingale
 `φ` nor on a basis of `F`, which is what makes it possible to control the drift of a process with
 values in an infinite-dimensional space. For a real quasimartingale, it gives **Rao's
 decomposition** of `X` stopped at `T` into a difference of two nonnegative supermartingales
-(`TauCeti.IsQuasimartingale.exists_supermartingale_sub`).
+(`TauCeti.IsQuasimartingale.exists_supermartingale_sub`). Conversely, real supermartingales are
+quasimartingales, so this decomposition characterizes the real quasimartingales among the adapted
+processes (`MeasureTheory.StronglyAdapted.isQuasimartingale_iff_exists_supermartingale_sub`).
 
 At time `t`, the variable `U t` is the essential supremum of the conditional expectations
 `P[(V ●L X) T | 𝓕 t]` over the simple processes `V`, with values in the unit ball of the dual, whose
@@ -213,5 +216,18 @@ theorem exists_supermartingale_sub [SigmaFiniteFiltration P 𝓕] {X : ι → Ω
   · simp
 
 end IsQuasimartingale
+
+/-- **Rao's characterization** of real quasimartingales: an adapted real process is a
+quasimartingale if and only if, for every time `T`, the process stopped at `T` is the difference of
+two nonnegative supermartingales. -/
+theorem _root_.MeasureTheory.StronglyAdapted.isQuasimartingale_iff_exists_supermartingale_sub
+    [SigmaFiniteFiltration P 𝓕] {X : ι → Ω → ℝ} (hX : StronglyAdapted 𝓕 X) :
+    IsQuasimartingale 𝓕 X P ↔ ∀ T, ∃ Y Z : ι → Ω → ℝ, Supermartingale Y 𝓕 P ∧
+      Supermartingale Z 𝓕 P ∧ (∀ t, 0 ≤ᵐ[P] Y t) ∧ (∀ t, 0 ≤ᵐ[P] Z t) ∧
+        ∀ t, X (min t T) =ᵐ[P] Y t - Z t := by
+  refine ⟨fun h T ↦ h.exists_supermartingale_sub T, fun h ↦ .of_forall_exists_ae_eq hX fun T ↦ ?_⟩
+  obtain ⟨Y, Z, hY, hZ, -, -, hXYZ⟩ := h T
+  refine ⟨Y - Z, hY.isQuasimartingale.sub hZ.isQuasimartingale, fun s hs ↦ ?_⟩
+  simpa only [min_eq_left hs, Pi.sub_apply] using hXYZ s
 
 end TauCeti
