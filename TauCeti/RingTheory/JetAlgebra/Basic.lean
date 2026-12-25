@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.Derivation.HasseSchmidt
 import Mathlib.RingTheory.Adjoin.Basic
@@ -54,6 +55,8 @@ finiteness hypothesis on `A`.
 * `TauCeti.ArcAlgebra.homEquiv`: `R`-algebra maps `ArcAlgebra R A → T` are the `R`-algebra maps
   `A → T⟦u⟧`, the map `g` giving the power series with coefficients `g (a⁽ᵏ⁾)`.
 * `TauCeti.HasseSchmidtAlgebra.adjoin_range_jetCoord`: the jet coordinates generate.
+* `TauCeti.HasseSchmidtAlgebra.derivation_ext`: a derivation out of the algebra of Hasse–Schmidt
+  derivations is determined by its values on the jet coordinates.
 * `TauCeti.HasseSchmidtAlgebra.map_surjective`: surjections (closed immersions) induce
   surjections.
 * `TauCeti.HasseSchmidtAlgebra.map_injective_of_leftInverse`: algebra maps with a left inverse
@@ -327,6 +330,14 @@ theorem adjoin_range_jetCoord :
     exact congrArg Set.range (funext fun p ↦ (mkₐ_X p.1 p.2).symm)
   rw [this, Algebra.adjoin_image, adjoin_range_X, Algebra.map_top, AlgHom.range_eq_top]
   exact mkₐ_surjective R A n
+
+/-- Two derivations out of the algebra of Hasse–Schmidt derivations agree if they agree on the jet
+coordinates. -/
+@[ext]
+theorem derivation_ext {N : Type*} [AddCommMonoid N] [Module R N]
+    [Module (HasseSchmidtAlgebra R A n) N] {E₁ E₂ : Derivation R (HasseSchmidtAlgebra R A n) N}
+    (h : ∀ a k, E₁ (jetCoord R n a k) = E₂ (jetCoord R n a k)) : E₁ = E₂ :=
+  Derivation.ext_of_adjoin_eq_top _ adjoin_range_jetCoord <| Set.forall_mem_range.2 fun p ↦ h p.1 p.2
 
 /-! ### Functoriality -/
 
