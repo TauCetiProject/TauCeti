@@ -11,7 +11,7 @@ public import TauCeti.Analysis.PDE.GreenFunction.Representation.PlanarL1
 public import TauCeti.Analysis.PDE.PoissonIntegral.Rescaled
 import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.Integrability
 import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.RadialMollification
-import TauCeti.Analysis.Normed.Module.Ball.Rescale
+import TauCeti.Analysis.Normed.Module.Ball.Rescale.Basic
 import TauCeti.Analysis.PDE.GreenFunction.Representation.Ball.Laplacian
 import TauCeti.Analysis.PDE.GreenFunction.Representation.Disk
 import TauCeti.Analysis.PDE.PoissonIntegral.Subharmonic

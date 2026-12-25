@@ -121,9 +121,7 @@ theorem _root_.ContMDiffSection.memLp_norm_of_mem_compactlySupported {n : ℕ∞
     (hs : s ∈ ContMDiffSection.compactlySupported I F n E) :
     MemLp (fun x ↦ ‖s x‖) p μ := by
   refine s.contMDiff.continuous.norm_bundle_of_continuousFiberNorm.memLp_of_hasCompactSupport ?_
-  have h : tsupport (fun x ↦ ‖s x‖) = s.tsupport := by
-    simp only [tsupport, Function.support, ne_eq, norm_eq_zero, ContMDiffSection.tsupport_def]
-  rw [HasCompactSupport, h]
+  rw [HasCompactSupport, ← s.tsupport_eq_tsupport_norm]
   exact ContMDiffSection.mem_compactlySupported.1 hs
 
 namespace LpSection
