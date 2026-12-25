@@ -21,13 +21,14 @@ way from one fibre is wrong for the inclusion `{1} → S¹` of the base point of
 (`Circle.notMem_serreFibrations_inclusionOne`).
 
 * The second page built from the fibre `F = {1}` over `1` would have
-  `E²_{1,0} = H₁(S¹; H₀(F; R)) ≅ R` (`TauCeti.Circle.singularHomologyOneFiberInclusionOneIso`).
+  `E²_{1,0} = H₁(S¹; H₀(F; R)) ≅ R`
+  (`TauCeti.Circle.singularHomologyOneSingularHomologyZeroFiberInclusionOneIso`).
 * The spectral sequence of the filtration of `{1}` by the preimages of the skeleta vanishes in every
   total degree other than `0` because `{1}` is totally disconnected
   (`TauCeti.Circle.isZero_serreSpectralSequence_inclusionOne_page_X`). For a CW structure on the
   circle this agrees with convergence to the homology of a point. So for `R ≠ 0`
   its `E²_{1,0}` is not `H₁(S¹; H₀(F; R))`
-  (`TauCeti.Circle.isEmpty_serreSpectralSequence_inclusionOne_iso`).
+  (`TauCeti.Circle.isEmpty_serreSpectralSequence_inclusionOne_page_three_X_iso`).
 
 The statements hold for every relative CW complex `C` in the circle. They bear on the fibration
 hypothesis when `C` is the whole circle with an absolute CW structure (`D = ∅`): over a relative
@@ -78,7 +79,7 @@ variable {A : Type u} [Category.{v} A] [Abelian A] [HasCoproducts.{0} A] (M : A)
 
 /-- For the fibre `F` over the base point of the circle, the naive term
 `H₁(S¹; H₀(F; M))` is isomorphic to `M`. -/
-def singularHomologyOneFiberInclusionOneIso :
+def singularHomologyOneSingularHomologyZeroFiberInclusionOneIso :
     ((singularHomologyFunctor A 1).obj
       (((singularHomologyFunctor A 0).obj M).obj (inclusionOne.fiber 1))).obj
         (_root_.TopCat.of Circle) ≅ M :=
@@ -86,8 +87,8 @@ def singularHomologyOneFiberInclusionOneIso :
   singularHomologyOneIso _ ≪≫ asIso (_root_.TopCat.singularHomology₀ε (inclusionOne.fiber 1) _)
 
 /-- The comparison is the circle isomorphism followed by the augmentation of the fibre. -/
-lemma singularHomologyOneFiberInclusionOneIso_hom :
-    (singularHomologyOneFiberInclusionOneIso M).hom =
+lemma singularHomologyOneSingularHomologyZeroFiberInclusionOneIso_hom :
+    (singularHomologyOneSingularHomologyZeroFiberInclusionOneIso M).hom =
       (singularHomologyOneIso _).hom ≫ _root_.TopCat.singularHomology₀ε (inclusionOne.fiber 1) M :=
   (rfl)
 
@@ -101,7 +102,8 @@ second is `R`.
 
 This bears on the fibration hypothesis when `C` is the whole circle with an absolute CW structure
 (`D = ∅`): over a relative complex the second page of a Serre fibration is `H_k(C, D; H_q(F))`. -/
-theorem isEmpty_serreSpectralSequence_inclusionOne_iso {C D : Set Circle} [RelCWComplex C D]
+theorem isEmpty_serreSpectralSequence_inclusionOne_page_three_X_iso
+    {C D : Set Circle} [RelCWComplex C D]
     (R : Type) [Ring R] [Nontrivial R] :
     IsEmpty (((TauCeti.TopCat.serreSpectralSequence C inclusionOne R).page 3).X (-1, 0) ≅
       ((singularHomologyFunctor (ModuleCat.{0} R) 1).obj
@@ -110,6 +112,7 @@ theorem isEmpty_serreSpectralSequence_inclusionOne_iso {C D : Set Circle} [RelCW
   refine ⟨fun e ↦ not_subsingleton R (ModuleCat.subsingleton_of_isZero (M := ModuleCat.of R R) ?_)⟩
   exact (isZero_serreSpectralSequence_inclusionOne_page_X (C := C) R 3 (by norm_num) (-1, 0)
     (by norm_num)).of_iso
-      (e ≪≫ singularHomologyOneFiberInclusionOneIso (ModuleCat.of R R)).symm
+      (e ≪≫ singularHomologyOneSingularHomologyZeroFiberInclusionOneIso
+        (ModuleCat.of R R)).symm
 
 end TauCeti.Circle
