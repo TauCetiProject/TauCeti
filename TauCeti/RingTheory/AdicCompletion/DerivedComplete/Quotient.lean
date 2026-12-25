@@ -28,6 +28,8 @@ import TauCeti.RingTheory.QuotSMulTop
 * `TauCeti.IsDerivedComplete.quotient_of_fg`: the quotient of a derived `I`-complete module by
   a finitely generated submodule is derived `I`-complete when the ring is, as the cokernel of a
   map from a finite free module.
+* `TauCeti.IsDerivedComplete.quotient_smul_top`: the quotient `M ⧸ J M` of a derived `I`-complete
+  module by a finitely generated ideal `J` is derived `I`-complete, over any ring.
 * `TauCeti.IsDerivedComplete.mem_of_forall_mem_sup_span_pow`: a finitely generated ideal `F` of
   a derived `(g)`-complete ring is `g`-adically closed if `g` is a nonzerodivisor on `R ⧸ F`.
 * `TauCeti.IsDerivedComplete.bijective_of_bijective_quotSMulTop_map`: a map `M → N` of derived
@@ -108,6 +110,28 @@ theorem quotient_of_fg {I : Ideal R} (hR : IsDerivedComplete I R) (hM : IsDerive
     {L : Submodule R M} (hL : L.FG) : IsDerivedComplete I (M ⧸ L) := by
   obtain ⟨n, f, rfl⟩ := (Submodule.fg_iff_exists_fin_linearMap R M).mp hL
   exact (IsDerivedComplete.pi fun _ : Fin n ↦ hR).quotient_range hM f
+
+/-- The quotient `M ⧸ J M` of a derived `I`-complete module by a finitely generated ideal `J` is
+derived `I`-complete, as the cokernel of a map `Mⁿ → M`. The ring need not be derived complete. -/
+theorem quotient_smul_top {I J : Ideal R} (hM : IsDerivedComplete I M) (hJ : J.FG) :
+    IsDerivedComplete I (M ⧸ J • (⊤ : Submodule R M)) := by
+  obtain ⟨s, rfl⟩ := hJ
+  let g : (s → M) →ₗ[R] M := ∑ a : s, (a : R) • LinearMap.proj a
+  have hg : LinearMap.range g = Ideal.span (s : Set R) • (⊤ : Submodule R M) := by
+    refine le_antisymm ?_ (Submodule.smul_le.2 fun a ha x _ ↦ ?_)
+    · rintro _ ⟨y, rfl⟩
+      simp only [g, LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.proj_apply]
+      exact Submodule.sum_mem _ fun a _ ↦
+        Submodule.smul_mem_smul (Ideal.subset_span a.property) Submodule.mem_top
+    · induction ha using Submodule.span_induction with
+      | mem a ha =>
+        classical
+        exact ⟨Pi.single ⟨a, ha⟩ x, by simp [g, Pi.single_apply, Finset.sum_ite_eq']⟩
+      | zero => simp
+      | add a b _ _ ha hb => rw [add_smul]; exact add_mem ha hb
+      | smul c a _ ha => rw [smul_assoc]; exact Submodule.smul_mem _ c ha
+  rw [← hg]
+  exact (IsDerivedComplete.pi fun _ ↦ hM).quotient_range hM g
 
 /-- A finitely generated ideal `F` of a derived `(g)`-complete ring `R` is closed for the
 `g`-adic topology if `g` is a nonzerodivisor on `R ⧸ F`: `⋂_n (F + (g ^ n)) = F`. -/
