@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.LocalExtr.Touching
+import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Matrix.ContDiff
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.ODE.Gronwall.Integrable
@@ -20,6 +21,7 @@ import TauCeti.Data.Matrix.DotProduct
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Invariant
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
 # Weighted energies of symmetric hyperbolic systems
@@ -44,8 +46,8 @@ neighbourhood of it. Regularity on `{χ > 0}` alone would not make the energy fi
 ## Main declarations
 
 * `TauCeti.SymmetricHyperbolic.LinearSystem.IsCharacteristicMonotone`: characteristic-monotone
-  weights. The condition is preserved by multiplication by a positive constant, by maxima, by minima
-  and by taking positive parts.
+  weights. The condition is preserved by multiplication by a nonnegative constant, by maxima, by
+  minima and by taking positive parts.
 * `TauCeti.SymmetricHyperbolic.LinearSystem.IsSymmetricHyperbolicOnLens`: the conditions on the
   coefficients.
 * `TauCeti.SymmetricHyperbolic.LinearSystem.weightedEnergy`: the energy `E_χ`. It is finite and
@@ -118,15 +120,15 @@ namespace IsCharacteristicMonotone
 
 variable {S : LinearSystem n N} {t₁ t₂ : ℝ} {φ ψ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ}
 
-/-- A positive multiple of a characteristic-monotone weight is characteristic-monotone. -/
-theorem const_mul (h : S.IsCharacteristicMonotone t₁ t₂ φ) {c : ℝ} (hc : 0 < c) :
+/-- A nonnegative multiple of a characteristic-monotone weight is characteristic-monotone. -/
+theorem const_mul (h : S.IsCharacteristicMonotone t₁ t₂ φ) {c : ℝ} (hc : 0 ≤ c) :
     S.IsCharacteristicMonotone t₁ t₂ fun q ↦ c * φ q := by
   filter_upwards [(S.isCharacteristicMonotone_iff t₁ t₂ φ).1 h] with q hq hqL
   obtain ⟨hqt, hpos⟩ := mem_lens.1 hqL
   have hfd : fderiv ℝ (fun q ↦ c * φ q) q = c • fderiv ℝ φ q :=
     congrFun (fderiv_const_smul_field (f := φ) c) q
   rw [hfd, symbol_smul, ← smul_neg]
-  exact (hq (mem_lens.2 ⟨hqt, pos_of_mul_pos_right hpos hc.le⟩)).smul hc.le
+  exact (hq (mem_lens.2 ⟨hqt, pos_of_mul_pos_right hpos hc⟩)).smul hc
 
 /-- The maximum of two characteristic-monotone weights which are Lipschitz on the slab is
 characteristic-monotone. Its lens is the union of their lenses. -/
@@ -137,16 +139,20 @@ protected theorem max (h : S.IsCharacteristicMonotone t₁ t₂ φ)
     S.IsCharacteristicMonotone t₁ t₂ fun q ↦ max (φ q) (ψ q) := by
   obtain ⟨C, hC⟩ := hφ
   obtain ⟨C', hC'⟩ := hψ
+  have hslab : Convex ℝ (Icc t₁ t₂ ×ˢ (univ : Set (EuclideanSpace ℝ (Fin n)))) :=
+    (convex_Icc t₁ t₂).prod convex_univ
   filter_upwards [(S.isCharacteristicMonotone_iff t₁ t₂ φ).1 h,
-    (S.isCharacteristicMonotone_iff t₁ t₂ ψ).1 h', hC.ae_differentiableAt_of_mem_slab,
-    hC'.ae_differentiableAt_of_mem_slab] with q hq hq' hd hd' hqL
+    (S.isCharacteristicMonotone_iff t₁ t₂ ψ).1 h',
+    hC.locallyLipschitzOn.ae_differentiableAt_of_mem_of_convex (μ := volume.prod volume) hslab,
+    hC'.locallyLipschitzOn.ae_differentiableAt_of_mem_of_convex (μ := volume.prod volume) hslab]
+    with q hq hq' hd hd' hqL
   obtain ⟨hqt, hpos⟩ := mem_lens.1 hqL
   rcases le_total (ψ q) (φ q) with hle | hle
   · exact posSemidef_neg_symbol_of_eventually_le
-      (hq (mem_lens.2 ⟨hqt, by simpa [hle] using hpos⟩)) (hd hqt)
+      (hq (mem_lens.2 ⟨hqt, by simpa [hle] using hpos⟩)) (hd ⟨hqt, mem_univ _⟩)
       (.inr (.of_forall fun _ ↦ le_max_left _ _)) (max_eq_left hle)
   · exact posSemidef_neg_symbol_of_eventually_le
-      (hq' (mem_lens.2 ⟨hqt, by simpa [hle] using hpos⟩)) (hd' hqt)
+      (hq' (mem_lens.2 ⟨hqt, by simpa [hle] using hpos⟩)) (hd' ⟨hqt, mem_univ _⟩)
       (.inr (.of_forall fun _ ↦ le_max_right _ _)) (max_eq_right hle)
 
 /-- The minimum of two characteristic-monotone weights which are Lipschitz on the slab is
@@ -158,16 +164,20 @@ protected theorem min (h : S.IsCharacteristicMonotone t₁ t₂ φ)
     S.IsCharacteristicMonotone t₁ t₂ fun q ↦ min (φ q) (ψ q) := by
   obtain ⟨C, hC⟩ := hφ
   obtain ⟨C', hC'⟩ := hψ
+  have hslab : Convex ℝ (Icc t₁ t₂ ×ˢ (univ : Set (EuclideanSpace ℝ (Fin n)))) :=
+    (convex_Icc t₁ t₂).prod convex_univ
   filter_upwards [(S.isCharacteristicMonotone_iff t₁ t₂ φ).1 h,
-    (S.isCharacteristicMonotone_iff t₁ t₂ ψ).1 h', hC.ae_differentiableAt_of_mem_slab,
-    hC'.ae_differentiableAt_of_mem_slab] with q hq hq' hd hd' hqL
+    (S.isCharacteristicMonotone_iff t₁ t₂ ψ).1 h',
+    hC.locallyLipschitzOn.ae_differentiableAt_of_mem_of_convex (μ := volume.prod volume) hslab,
+    hC'.locallyLipschitzOn.ae_differentiableAt_of_mem_of_convex (μ := volume.prod volume) hslab]
+    with q hq hq' hd hd' hqL
   obtain ⟨hqt, hpos⟩ := mem_lens.1 hqL
   have hpos := lt_min_iff.1 hpos
   rcases le_total (φ q) (ψ q) with hle | hle
-  · exact posSemidef_neg_symbol_of_eventually_le (hq (mem_lens.2 ⟨hqt, hpos.1⟩)) (hd hqt)
-      (.inl (.of_forall fun _ ↦ min_le_left _ _)) (min_eq_left hle)
-  · exact posSemidef_neg_symbol_of_eventually_le (hq' (mem_lens.2 ⟨hqt, hpos.2⟩)) (hd' hqt)
-      (.inl (.of_forall fun _ ↦ min_le_right _ _)) (min_eq_right hle)
+  · exact posSemidef_neg_symbol_of_eventually_le (hq (mem_lens.2 ⟨hqt, hpos.1⟩))
+      (hd ⟨hqt, mem_univ _⟩) (.inl (.of_forall fun _ ↦ min_le_left _ _)) (min_eq_left hle)
+  · exact posSemidef_neg_symbol_of_eventually_le (hq' (mem_lens.2 ⟨hqt, hpos.2⟩))
+      (hd' ⟨hqt, mem_univ _⟩) (.inl (.of_forall fun _ ↦ min_le_right _ _)) (min_eq_right hle)
 
 /-- The positive part of a characteristic-monotone weight which is Lipschitz on the slab is
 characteristic-monotone. -/
@@ -325,23 +335,21 @@ private theorem dotProduct_energyMatrix_add_le
     _ ≤ _ := mul_le_mul_of_nonneg_left (hS.lowerBound_le q hq _)
         (div_nonneg (by positivity) hS.lowerBound_pos.le)
 
-section Density
+section ContinuousDensity
 
 variable (hS : S.IsSymmetricHyperbolicOnLens Λ t₁ t₂ χ lowerBound)
-  (hW : ∀ q ∈ closure (lens t₁ t₂ χ), ContDiffWithinAt ℝ 1 (uncurry W) (Icc t₁ t₂ ×ˢ univ) q)
+  (hW : ContinuousOn (uncurry W) (closure (lens t₁ t₂ χ)))
   (hWper : ∀ ℓ ∈ Λ, ∀ q ∈ lens t₁ t₂ χ, W q.1 (q.2 + ℓ) = W q.1 q.2)
 
 include hS hW in
-private theorem contDiffWithinAt_density_A0 (q) (hq : q ∈ closure (lens t₁ t₂ χ)) :
-    ContDiffWithinAt ℝ 1 (fun q : ℝ × EuclideanSpace ℝ (Fin n) ↦
-      W q.1 q.2 ⬝ᵥ S.A0 q.1 q.2 *ᵥ W q.1 q.2) (Icc t₁ t₂ ×ˢ univ) q :=
-  (hW q hq).dotProduct (ContDiffWithinAt.matrix_mulVec (hS.contDiffWithinAt_A0 q hq) (hW q hq))
-
-include hS hW in
-private theorem contDiffWithinAt_density_A (j : Fin n) (q) (hq : q ∈ closure (lens t₁ t₂ χ)) :
-    ContDiffWithinAt ℝ 1 (fun q : ℝ × EuclideanSpace ℝ (Fin n) ↦
-      W q.1 q.2 ⬝ᵥ S.A j q.1 q.2 *ᵥ W q.1 q.2) (Icc t₁ t₂ ×ˢ univ) q :=
-  (hW q hq).dotProduct (ContDiffWithinAt.matrix_mulVec (hS.contDiffWithinAt_A j q hq) (hW q hq))
+private theorem continuousOn_density_A0 :
+    ContinuousOn (fun q : ℝ × EuclideanSpace ℝ (Fin n) ↦
+      W q.1 q.2 ⬝ᵥ S.A0 q.1 q.2 *ᵥ W q.1 q.2) (closure (lens t₁ t₂ χ)) := by
+  have hA0 : ContinuousOn (fun q : ℝ × EuclideanSpace ℝ (Fin n) ↦ S.A0 q.1 q.2)
+      (closure (lens t₁ t₂ χ)) :=
+    fun q hq ↦ (hS.contDiffWithinAt_A0 q hq).continuousWithinAt.mono closure_lens_subset
+  exact (continuous_fst.dotProduct (continuous_snd.matrix_mulVec continuous_fst)).comp_continuousOn
+    (hW.prodMk hA0)
 
 include hS hWper in
 private theorem periodic_density_A0 (ℓ) (hℓ : ℓ ∈ Λ) (q) (hq : q ∈ lens t₁ t₂ χ) :
@@ -360,11 +368,60 @@ variable [Countable Λ] (hχ : IsLensFunction Λ t₁ t₂ χ) (hχ0 : ∀ t ∈
 
 include hS hW hWper hχ hχ0 hF
 
-/-- The weighted energy is finite: its integrand is integrable over a fundamental domain. -/
+/-- The weighted energy of a field which is continuous on the closure of the lens is finite: its
+integrand is integrable over a fundamental domain. -/
 theorem integrableOn_weightedEnergy (ht : t ∈ Icc t₁ t₂) :
     IntegrableOn (fun x ↦ χ (t, x) * (W t x ⬝ᵥ S.A0 t x *ᵥ W t x)) F :=
-  hχ.integrableOn_mul hχ0 hF (hS.contDiffWithinAt_density_A0 hW)
+  hχ.integrableOn_mul hχ0 hF (hS.continuousOn_density_A0 hW)
     (hS.periodic_density_A0 hWper) ht
+
+/-- If the weighted energy vanishes at a time, the field vanishes on the time slice of the lens. -/
+theorem eq_zero_of_weightedEnergy_eq_zero (ht : t ∈ Icc t₁ t₂)
+    (h0 : S.weightedEnergy F χ W t = 0) {x : EuclideanSpace ℝ (Fin n)} (hx : 0 < χ (t, x)) :
+    W t x = 0 := by
+  -- The energy density vanishes almost everywhere on `F`, hence everywhere.
+  rw [weightedEnergy_def, integral_eq_zero_iff_of_nonneg
+    (fun y ↦ hS.mul_dotProduct_A0_mulVec_nonneg hχ0 ht y _)
+    (hS.integrableOn_weightedEnergy hW hWper hχ hχ0 hF ht)] at h0
+  have hae : (fun y ↦ χ (t, y) * (W t y ⬝ᵥ S.A0 t y *ᵥ W t y)) =ᵐ[volume] fun _ ↦ 0 := by
+    refine hF.ae_of_ae_restrict (fun ℓ y ↦ ?_) h0
+    have := hχ.mul_periodic (p := fun q ↦ W q.1 q.2 ⬝ᵥ S.A0 q.1 q.2 *ᵥ W q.1 q.2) hχ0
+      (hS.periodic_density_A0 hWper) ℓ ℓ.property t ht y
+    rw [AddSubgroup.vadd_def, vadd_eq_add, add_comm]
+    exact Eq.congr_left this
+  have hx0 := congrFun ((hχ.continuous_mul hχ0 (hS.continuousOn_density_A0 hW) ht).ae_eq_iff_eq
+    volume continuous_const |>.1 hae) x
+  have h1 := (mul_eq_zero.1 hx0).resolve_left hx.ne'
+  have h2 := hS.lowerBound_le (t, x) (mem_lens.2 ⟨ht, hx⟩) (W t x)
+  dsimp only at h2
+  rw [h1] at h2
+  exact dotProduct_self_eq_zero.1 (le_antisymm
+    (nonpos_of_mul_nonpos_right h2 hS.lowerBound_pos) (dotProduct_self_nonneg _))
+
+end ContinuousDensity
+
+section Density
+
+variable (hS : S.IsSymmetricHyperbolicOnLens Λ t₁ t₂ χ lowerBound)
+  (hW : ∀ q ∈ closure (lens t₁ t₂ χ), ContDiffWithinAt ℝ 1 (uncurry W) (Icc t₁ t₂ ×ˢ univ) q)
+  (hWper : ∀ ℓ ∈ Λ, ∀ q ∈ lens t₁ t₂ χ, W q.1 (q.2 + ℓ) = W q.1 q.2)
+
+include hS hW in
+private theorem contDiffWithinAt_density_A0 (q) (hq : q ∈ closure (lens t₁ t₂ χ)) :
+    ContDiffWithinAt ℝ 1 (fun q : ℝ × EuclideanSpace ℝ (Fin n) ↦
+      W q.1 q.2 ⬝ᵥ S.A0 q.1 q.2 *ᵥ W q.1 q.2) (Icc t₁ t₂ ×ˢ univ) q :=
+  (hW q hq).dotProduct (ContDiffWithinAt.matrix_mulVec (hS.contDiffWithinAt_A0 q hq) (hW q hq))
+
+include hS hW in
+private theorem contDiffWithinAt_density_A (j : Fin n) (q) (hq : q ∈ closure (lens t₁ t₂ χ)) :
+    ContDiffWithinAt ℝ 1 (fun q : ℝ × EuclideanSpace ℝ (Fin n) ↦
+      W q.1 q.2 ⬝ᵥ S.A j q.1 q.2 *ᵥ W q.1 q.2) (Icc t₁ t₂ ×ˢ univ) q :=
+  (hW q hq).dotProduct (ContDiffWithinAt.matrix_mulVec (hS.contDiffWithinAt_A j q hq) (hW q hq))
+
+variable [Countable Λ] (hχ : IsLensFunction Λ t₁ t₂ χ) (hχ0 : ∀ t ∈ Icc t₁ t₂, ∀ x, 0 ≤ χ (t, x))
+  (hF : IsAddFundamentalDomain Λ F)
+
+include hS hW hWper hχ hχ0 hF
 
 /-- The weighted energy is a Lipschitz function of time. -/
 theorem exists_lipschitzOnWith_weightedEnergy :
@@ -437,8 +494,9 @@ private theorem ae_setIntegral_le_mul_weightedEnergy (hmono : S.IsCharacteristic
     with s hsmono hs
   have hs' := Ioo_subset_Icc_self hs
   rw [weightedEnergy_def, ← integral_const_mul]
-  refine MeasureTheory.integral_mono_of_integral_nonneg (ae_restrict_of_ae ?_)
-    ((hS.integrableOn_weightedEnergy hW hWper hχ hχ0 hF hs').const_mul C) ?_
+  have hint := hS.integrableOn_weightedEnergy
+    (fun q hq ↦ (hW q hq).continuousWithinAt.mono closure_lens_subset) hWper hχ hχ0 hF hs'
+  refine MeasureTheory.integral_mono_of_integral_nonneg (ae_restrict_of_ae ?_) (hint.const_mul C) ?_
   · filter_upwards [hsmono] with x hx
     rcases (hχ0 s hs' x).eq_or_lt with h0 | h0
     · -- Where `χ = 0` it has a minimum, so its derivative vanishes.
@@ -491,29 +549,6 @@ theorem weightedEnergy_le_exp_mul (hmono : S.IsCharacteristicMonotone t₁ t₂ 
   rw [mul_comm]
   exact le_mul_exp_of_le_add_mul_integral hD.continuousOn.integrableOn_Icc hC
     (ae_restrict_of_forall_mem measurableSet_Icc hgron) ht (hgron t ht)
-
-/-- If the weighted energy vanishes at a time, the field vanishes on the time slice of the lens. -/
-theorem eq_zero_of_weightedEnergy_eq_zero (ht : t ∈ Icc t₁ t₂)
-    (h0 : S.weightedEnergy F χ W t = 0) {x : EuclideanSpace ℝ (Fin n)} (hx : 0 < χ (t, x)) :
-    W t x = 0 := by
-  -- The energy density vanishes almost everywhere on `F`, hence everywhere.
-  rw [weightedEnergy_def, integral_eq_zero_iff_of_nonneg
-    (fun y ↦ hS.mul_dotProduct_A0_mulVec_nonneg hχ0 ht y _)
-    (hS.integrableOn_weightedEnergy hW hWper hχ hχ0 hF ht)] at h0
-  have hae : (fun y ↦ χ (t, y) * (W t y ⬝ᵥ S.A0 t y *ᵥ W t y)) =ᵐ[volume] fun _ ↦ 0 := by
-    refine hF.ae_of_ae_restrict (fun ℓ y ↦ ?_) h0
-    have := hχ.mul_periodic (p := fun q ↦ W q.1 q.2 ⬝ᵥ S.A0 q.1 q.2 *ᵥ W q.1 q.2) hχ0
-      (hS.periodic_density_A0 hWper) ℓ ℓ.property t ht y
-    rw [AddSubgroup.vadd_def, vadd_eq_add, add_comm]
-    exact Eq.congr_left this
-  have hx0 := congrFun ((hχ.continuous_mul hχ0 (hS.contDiffWithinAt_density_A0 hW)
-    (hS.periodic_density_A0 hWper) ht).ae_eq_iff_eq volume continuous_const |>.1 hae) x
-  have h1 := (mul_eq_zero.1 hx0).resolve_left hx.ne'
-  have h2 := hS.lowerBound_le (t, x) (mem_lens.2 ⟨ht, hx⟩) (W t x)
-  dsimp only at h2
-  rw [h1] at h2
-  exact dotProduct_self_eq_zero.1 (le_antisymm
-    (nonpos_of_mul_nonpos_right h2 hS.lowerBound_pos) (dotProduct_self_nonneg _))
 
 end Density
 
@@ -615,7 +650,8 @@ theorem eq_zero_of_eq_zero_base [DiscreteTopology Λ]
     · simp [hbase x h]
   have hle := hC hF hW hWper hL q.1 hqt
   rw [h0, mul_zero] at hle
-  exact hS.eq_zero_of_weightedEnergy_eq_zero hW hWper hχ hχ0 hF hqt
+  exact hS.eq_zero_of_weightedEnergy_eq_zero
+    (fun p hp ↦ (hW p hp).continuousWithinAt.mono closure_lens_subset) hWper hχ hχ0 hF hqt
     (le_antisymm hle (hS.weightedEnergy_nonneg hχ0 hqt)) hqpos
 
 end IsSymmetricHyperbolicOnLens

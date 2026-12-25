@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.WeightedEnergy
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.PDE.SymmetricHyperbolic.DifferenceBound
 import TauCeti.Analysis.PDE.SymmetricHyperbolic.DominatingCone
 
@@ -32,7 +33,7 @@ for nothing away from the closure of the lens, no cutoff is needed.
   quasilinear system frozen along a field.
 * `TauCeti.QuasilinearSystem.IsSpacelike`: spacelike functions, that is, characteristic-monotone
   weights for the linearised system. The condition is therefore preserved by multiplication by a
-  positive constant, by maxima and by minima
+  nonnegative constant, by maxima and by minima
   (`TauCeti.SymmetricHyperbolic.LinearSystem.IsCharacteristicMonotone.const_mul`, `.max`, `.min`).
   It holds for the periodised moving cones whose speed and velocity dominate the system on the lens
   (`TauCeti.QuasilinearSystem.isSpacelike_periodizedMovingCone`).
@@ -101,8 +102,7 @@ theorem apply_linearize {W : ℝ × EuclideanSpace ℝ (Fin n) → EuclideanSpac
   have hd : HasFDerivAt (Function.uncurry fun s y ↦ (W (s, y)).ofLp)
       ((PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin N ↦ ℝ).toContinuousLinearMap.comp
         (fderiv ℝ W (t, x))) (t, x) :=
-    (PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin N ↦ ℝ).toContinuousLinearMap.hasFDerivAt.comp
-      (t, x) hW.hasFDerivAt
+    (PiLp.hasFDerivAt_ofLp 2 (W (t, x))).comp (t, x) hW.hasFDerivAt
   rw [SymmetricHyperbolic.LinearSystem.apply_eq_fderiv_uncurry _ hd.differentiableAt, hd.fderiv,
     ofLp_principalPart]
   simp [PiLp.coe_continuousLinearEquiv]
@@ -221,7 +221,7 @@ private theorem exists_norm_apply_linearize_sub_le (hφ : IsLensFunction Λ t₁
     (by simpa only [fderivWithin_of_mem_nhds hOp, fderivWithin_of_mem_nhds hslab] using hL p hp)
   rw [fderivWithin_of_mem_nhds hOp] at hb
   rw [Q.apply_linearize (U := U₁) (t := p.1) (x := p.2) hd]
-  exact hb
+  simpa only [WithLp.toLp_ofLp] using hb
 
 /-- **Local uniqueness on a lens.** Let `φ` be a lens function on `[t₁, t₂] × ℝⁿ` for a discrete
 group `Λ` of periods. Let `U₁` and `U₂` be classical solutions of a quasilinear symmetric hyperbolic
@@ -273,7 +273,7 @@ theorem eqOn_lens [DiscreteTopology Λ] (hφ : IsLensFunction Λ t₁ t₂ φ)
     (by rw [lens_max_zero]; exact hdiff)
     (fun x hx ↦ by rw [hbase x (by simpa using hx), sub_self, WithLp.ofLp_zero])
     q (by rwa [lens_max_zero])
-  exact sub_eq_zero.1 (WithLp.ofLp_injective 2 hW0)
+  exact sub_eq_zero.1 ((WithLp.ofLp_eq_zero 2).1 hW0)
 
 /-- **Local uniqueness on a periodised moving cone.** Two classical solutions near the closure of
 the lens of the periodised moving cone of speed `M` and velocity `w`, periodic there, agree on it if

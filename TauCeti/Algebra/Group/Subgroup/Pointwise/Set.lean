@@ -34,8 +34,8 @@ the subgroup. -/
 set by the elements of the subgroup. -/]
 theorem coe_mul_eq_iUnion_smul {G : Type*} [Group G] (H : Subgroup G) (s : Set G) :
     (H : Set G) * s = ⋃ h : H, h • s := by
-  rw [← smul_eq_mul, ← iUnion_smul_set, biUnion_eq_iUnion]
-  rfl
+  ext x
+  simp [mem_mul, mem_smul_set, Subgroup.smul_def]
 
 /-- An element of a commutative group is in the product of a subgroup and a set exactly when its
 quotient by some element of the subgroup is in the set. -/

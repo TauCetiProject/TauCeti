@@ -16,13 +16,13 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
-import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.Topology.MetricSpace.Lipschitz
 import TauCeti.Analysis.Calculus.LineDeriv.FundamentalDomain
-import TauCeti.Analysis.Convex.Measure
+import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Translation
+import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Topology.MetricSpace.Lipschitz.Compact
 
 /-!
@@ -159,7 +159,7 @@ section LensSet
 open Function
 open scoped Pointwise
 
-variable [NormedAddCommGroup E] {Λ : AddSubgroup E} {s₁ s₂ t₁ t₂ : ℝ} {φ : ℝ × E → ℝ}
+variable [NormedAddCommGroup E] {Λ : AddSubgroup E} {s₁ s₂ t₁ t₂ : ℝ} {φ ψ : ℝ × E → ℝ}
 
 /-- The *lens* of a function `φ` on the slab `[t₁, t₂] × E`: the set of points of the slab at which
 `φ` is positive. -/
@@ -180,10 +180,37 @@ theorem closure_lens_subset : closure (lens t₁ t₂ φ) ⊆ Icc t₁ t₂ ×ˢ
   closure_minimal (fun _ hq ↦ ⟨hq.1, mem_univ _⟩) (isClosed_Icc.prod isClosed_univ)
 
 omit [NormedAddCommGroup E] in
-/-- The positive part of a function has the same lens. -/
+/-- The lens of the zero function is empty. -/
 @[simp]
-theorem lens_max_zero : lens t₁ t₂ (fun q ↦ max (φ q) 0) = lens t₁ t₂ φ := by
+theorem lens_zero : lens t₁ t₂ (fun _ : ℝ × E ↦ 0) = ∅ := by
   ext q
+  simp
+
+omit [NormedAddCommGroup E] in
+/-- The lens of a maximum is the union of the lenses. -/
+@[simp]
+theorem lens_max : lens t₁ t₂ (fun q ↦ max (φ q) (ψ q)) = lens t₁ t₂ φ ∪ lens t₁ t₂ ψ := by
+  ext q
+  simp only [mem_lens, mem_union, lt_max_iff, and_or_left]
+
+omit [NormedAddCommGroup E] in
+/-- The lens of a minimum is the intersection of the lenses. -/
+@[simp]
+theorem lens_min : lens t₁ t₂ (fun q ↦ min (φ q) (ψ q)) = lens t₁ t₂ φ ∩ lens t₁ t₂ ψ := by
+  ext q
+  simp only [mem_lens, mem_inter_iff, lt_min_iff]
+  exact and_and_left
+
+omit [NormedAddCommGroup E] in
+/-- A positive multiple of a function has the same lens. -/
+@[simp]
+theorem lens_const_mul {c : ℝ} (hc : 0 < c) : lens t₁ t₂ (fun q ↦ c * φ q) = lens t₁ t₂ φ := by
+  ext q
+  simp only [mem_lens, mul_pos_iff_of_pos_left hc]
+
+omit [NormedAddCommGroup E] in
+/-- The positive part of a function has the same lens. -/
+theorem lens_max_zero : lens t₁ t₂ (fun q ↦ max (φ q) 0) = lens t₁ t₂ φ := by
   simp
 
 /-- Near a point of the slab off the closure of its lens, a nonnegative function vanishes. -/
@@ -214,6 +241,17 @@ theorem max_zero (hφ : IsLensFunction Λ t₁ t₂ φ) :
   periodic ℓ hℓ t ht x := by rw [hφ.periodic ℓ hℓ t ht x]
   exists_isCompact := hφ.exists_isCompact.imp fun _ hK ↦
     ⟨hK.1, fun t ht x hx ↦ hK.2 t ht x (by simpa using hx)⟩
+
+/-- A nonnegative multiple of a lens function is a lens function. If the constant is positive, it
+has the same lens. -/
+theorem const_mul (hφ : IsLensFunction Λ t₁ t₂ φ) {c : ℝ} (hc : 0 ≤ c) :
+    IsLensFunction Λ t₁ t₂ fun q ↦ c * φ q where
+  exists_lipschitzOnWith :=
+    let ⟨_, hC⟩ := hφ.exists_lipschitzOnWith
+    ⟨_, (lipschitzWith_smul c).comp_lipschitzOnWith hC⟩
+  periodic ℓ hℓ t ht x := by rw [hφ.periodic ℓ hℓ t ht x]
+  exists_isCompact := hφ.exists_isCompact.imp fun _ hK ↦
+    ⟨hK.1, fun t ht x hx ↦ hK.2 t ht x (pos_of_mul_pos_right hx hc)⟩
 
 /-- A lens function is continuous on its slab. -/
 theorem continuousOn (hφ : IsLensFunction Λ t₁ t₂ φ) : ContinuousOn φ (Icc t₁ t₂ ×ˢ univ) :=
@@ -391,49 +429,53 @@ private theorem lineDeriv_mul_eq (hφ0 : ∀ t ∈ Icc t₁ t₂, ∀ x, 0 ≤ �
     rw [h1.lineDeriv_eq, h0.fderiv_eq, h0.eq_of_nhds]
     simp [lineDeriv]
 
-/-- At each time, the product of a nonnegative lens function and a function which is periodic on the
-lens and `C¹` within the slab at the points of the closure of the lens is continuous in space. -/
-theorem continuous_mul [ProperSpace E] (hφ : IsLensFunction Λ t₁ t₂ φ)
+omit [NormedSpace ℝ E] in
+/-- At each time, the product of a nonnegative lens function and a function which is continuous on
+the closure of the lens is continuous in space. -/
+theorem continuous_mul (hφ : IsLensFunction Λ t₁ t₂ φ)
     (hφ0 : ∀ t ∈ Icc t₁ t₂, ∀ x, 0 ≤ φ (t, x)) {p : ℝ × E → ℝ}
-    (hp : ∀ q ∈ closure (lens t₁ t₂ φ), ContDiffWithinAt ℝ 1 p (Icc t₁ t₂ ×ˢ univ) q)
-    (hper : ∀ ℓ ∈ Λ, ∀ q ∈ lens t₁ t₂ φ, p (q.1, q.2 + ℓ) = p q) {t : ℝ} (ht : t ∈ Icc t₁ t₂) :
+    (hp : ContinuousOn p (closure (lens t₁ t₂ φ))) {t : ℝ} (ht : t ∈ Icc t₁ t₂) :
     Continuous fun x ↦ φ (t, x) * p (t, x) := by
-  obtain ⟨C, hC⟩ := hφ.exists_lipschitzOnWith_mul hφ0 hp hper
-  exact continuousOn_univ.1 (hC.continuousOn.comp (Continuous.prodMk_right t).continuousOn
-    fun x _ ↦ ⟨ht, mem_univ x⟩)
+  -- The slab is the union of two closed sets: the closure of the lens, on which both factors are
+  -- continuous, and the zero set of `φ`, on which the product vanishes.
+  have hclosed : IsClosed ((Icc t₁ t₂ ×ˢ univ) ∩ φ ⁻¹' {0}) :=
+    hφ.continuousOn.preimage_isClosed_of_isClosed (isClosed_Icc.prod isClosed_univ)
+      isClosed_singleton
+  have hzero : ContinuousOn (fun q ↦ φ q * p q) ((Icc t₁ t₂ ×ˢ univ) ∩ φ ⁻¹' {0}) :=
+    (continuousOn_const (c := (0 : ℝ))).congr fun q hq ↦ by
+      rw [mem_singleton_iff.1 hq.2, zero_mul]
+  have h := ((hφ.continuousOn.mono closure_lens_subset).mul hp).union_of_isClosed hzero
+    isClosed_closure hclosed
+  refine continuousOn_univ.1 (h.comp (Continuous.prodMk_right t).continuousOn fun x _ ↦ ?_)
+  rcases (hφ0 t ht x).eq_or_lt with h0 | h0
+  · exact .inr ⟨⟨ht, mem_univ x⟩, h0.symm⟩
+  · exact .inl (subset_closure (mem_lens.2 ⟨ht, h0⟩))
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
   [μ.IsAddHaarMeasure]
-
-/-- **Rademacher's theorem on a slab**: a real function which is Lipschitz on `[t₁, t₂] × E` is
-differentiable at almost every point of it. -/
-theorem _root_.LipschitzOnWith.ae_differentiableAt_of_mem_slab {C : ℝ≥0}
-    (hφ : LipschitzOnWith C φ (Icc t₁ t₂ ×ˢ univ)) :
-    ∀ᵐ q ∂(volume : Measure ℝ).prod μ, q.1 ∈ Icc t₁ t₂ → DifferentiableAt ℝ φ q := by
-  filter_upwards [hφ.ae_differentiableWithinAt_of_mem (μ := (volume : Measure ℝ).prod μ),
-    ((convex_Icc t₁ t₂).prod (convex_univ (E := E))).ae_mem_interior] with q hq hqi hqt
-  have hqs : q ∈ Icc t₁ t₂ ×ˢ (univ : Set E) := ⟨hqt, mem_univ _⟩
-  exact (hq hqs).differentiableAt (mem_interior_iff_mem_nhds.1 (hqi hqs))
 
 /-- A lens function is differentiable at almost every point of its slab. -/
 theorem ae_differentiableAt (hφ : IsLensFunction Λ t₁ t₂ φ) :
     ∀ᵐ q ∂(volume : Measure ℝ).prod μ, q.1 ∈ Icc t₁ t₂ → DifferentiableAt ℝ φ q := by
   obtain ⟨C, hC⟩ := hφ.exists_lipschitzOnWith
-  exact hC.ae_differentiableAt_of_mem_slab
+  filter_upwards [hC.locallyLipschitzOn.ae_differentiableAt_of_mem_of_convex
+    ((convex_Icc t₁ t₂).prod convex_univ)] with q hq hqt
+  exact hq ⟨hqt, mem_univ _⟩
 
 variable [Countable Λ] {F : Set E}
 
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
 /-- The product of a nonnegative lens function `φ` and a function `p` which is periodic on the lens
-and `C¹` within the slab at the points of the closure of the lens is integrable over a fundamental
+and continuous on the closure of the lens is integrable over a fundamental
 domain of the periods at each time. -/
 theorem integrableOn_mul (hφ : IsLensFunction Λ t₁ t₂ φ) (hφ0 : ∀ t ∈ Icc t₁ t₂, ∀ x, 0 ≤ φ (t, x))
     (hF : IsAddFundamentalDomain Λ F μ) {p : ℝ × E → ℝ}
-    (hp : ∀ q ∈ closure (lens t₁ t₂ φ), ContDiffWithinAt ℝ 1 p (Icc t₁ t₂ ×ˢ univ) q)
+    (hp : ContinuousOn p (closure (lens t₁ t₂ φ)))
     (hper : ∀ ℓ ∈ Λ, ∀ q ∈ lens t₁ t₂ φ, p (q.1, q.2 + ℓ) = p q) {t : ℝ} (ht : t ∈ Icc t₁ t₂) :
     IntegrableOn (fun x ↦ φ (t, x) * p (t, x)) F μ := by
   obtain ⟨K, hK, hφK⟩ := hφ.exists_isCompact_support_subset hφ0
   exact hF.integrableOn_of_continuous_of_support_subset hK
-    (hφ.continuous_mul hφ0 hp hper ht) (fun ℓ hℓ x ↦ hφ.mul_periodic hφ0 hper ℓ hℓ t ht x)
+    (hφ.continuous_mul hφ0 hp ht) (fun ℓ hℓ x ↦ hφ.mul_periodic hφ0 hper ℓ hℓ t ht x)
     fun x hx ↦ hφK t ht (left_ne_zero_of_mul hx)
 
 /-- The integral of `φ p` over a fundamental domain of the periods is a Lipschitz function of time,
@@ -449,7 +491,8 @@ theorem exists_lipschitzOnWith_setIntegral_mul (hφ : IsLensFunction Λ t₁ t�
   obtain ⟨C, hC⟩ := hφ.exists_lipschitzOnWith_mul hφ0 hp hper
   exact hF.exists_lipschitzOnWith_setIntegral hK hC
     (fun t ht x hx ↦ hφK t ht (left_ne_zero_of_mul hx))
-    fun t ht ↦ hφ.integrableOn_mul hφ0 hF hp hper ht
+    fun t ht ↦ hφ.integrableOn_mul hφ0 hF
+      (fun q hq ↦ (hp q hq).continuousWithinAt.mono closure_lens_subset) hper ht
 
 /-- **Integration by parts against a lens function.** Let `φ` be a nonnegative lens function on
 `[t₁, t₂] × E`, and let `p` and `rᵢ` be functions which are periodic on the lens and `C¹` within the

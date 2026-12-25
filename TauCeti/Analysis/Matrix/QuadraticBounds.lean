@@ -17,7 +17,9 @@ For a continuous family `A : X → Matrix ι ι ℝ` of positive-definite matric
 parameter space `X` and finite index type `ι`, there are constants `a, b > 0` such that
 `a * ‖ξ‖² ≤ (A x).toQuadraticForm' ξ ≤ b * ‖ξ‖²` for every parameter `x` and vector `ξ`.
 The same constants work across all parameters and vectors, including in dimension zero.
-These uniform ellipticity bounds are used for segment-averaged inverse matrices.
+These uniform ellipticity bounds are used for segment-averaged inverse matrices. For a family
+continuous and positive definite on a compact subset of a space of parameters, the lower bound is
+`IsCompact.exists_forall_mul_dotProduct_self_le`.
 
 For a single matrix, `Matrix.toQuadraticForm'_eq_mul_norm_sq` identifies `A.toQuadraticForm' ξ` on
 a one-dimensional index type with `A default default * ‖ξ‖²`, while
@@ -158,3 +160,19 @@ theorem exists_uniform_quadratic_bounds {ι X : Type*} [Fintype ι] [DecidableEq
         mul_le_mul_of_nonneg_right ((hM x (mem_univ x)).trans hMb) (sq_nonneg _)
 
 end TauCeti
+
+/-- A family of real matrices which is continuous and positive definite on a compact set of
+parameters has a common positive lower quadratic bound there: `c ξᵀ ξ ≤ ξᵀ A ξ` with `c > 0`. -/
+theorem IsCompact.exists_forall_mul_dotProduct_self_le {ι X : Type*} [Fintype ι]
+    [TopologicalSpace X] {s : Set X} (hs : IsCompact s) {A : X → Matrix ι ι ℝ}
+    (hA : ContinuousOn A s) (hpos : ∀ x ∈ s, (A x).PosDef) :
+    ∃ c, 0 < c ∧ ∀ x ∈ s, ∀ ξ : ι → ℝ, c * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ A x *ᵥ ξ := by
+  classical
+  have : CompactSpace s := isCompact_iff_compactSpace.1 hs
+  obtain ⟨c, _, hc, -, h⟩ := TauCeti.exists_uniform_quadratic_bounds (fun x : s ↦ A x)
+    hA.domRestrict fun x ↦ hpos x x.property
+  refine ⟨c, hc, fun x hx ξ ↦ ?_⟩
+  have hξ : ‖WithLp.toLp 2 ξ‖ ^ 2 = ξ ⬝ᵥ ξ := by
+    rw [EuclideanSpace.real_norm_sq_eq]
+    simp only [dotProduct, sq]
+  simpa only [hξ, Matrix.toQuadraticForm'_apply] using (h ⟨x, hx⟩ (WithLp.toLp 2 ξ)).1

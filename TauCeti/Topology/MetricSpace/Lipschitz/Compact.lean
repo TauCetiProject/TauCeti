@@ -139,7 +139,7 @@ theorem IsCompact.exists_norm_le_of_periodic_slab [AddCommGroup E] [TopologicalS
     (Λ := (⊥ : AddSubgroup ℝ).prod Λ) (f := (Icc a b ×ˢ univ).indicator f)
     (hf.congr fun p hp ↦ indicator_of_mem (mem_prod.2 ⟨hp.1, mem_univ _⟩) f) (by
       rintro ⟨s, ℓ⟩ ⟨hs, hℓ⟩ ⟨t, x⟩
-      obtain rfl : s = 0 := hs
+      obtain rfl : s = 0 := AddSubgroup.mem_bot.1 hs
       by_cases ht : t ∈ Icc a b
       · simpa [indicator, ht.1, ht.2] using hper ℓ hℓ t ht x
       · simp [indicator, mem_prod, ht, -mem_Icc]) (by
@@ -148,7 +148,8 @@ theorem IsCompact.exists_norm_le_of_periodic_slab [AddCommGroup E] [TopologicalS
       have hne : f (t, x) ≠ 0 := by
         rwa [mem_support, indicator_of_mem (mem_prod.2 ⟨ht, mem_univ _⟩)] at hx
       obtain ⟨ℓ, hℓ, hk⟩ := AddSubgroup.mem_coe_add_iff.1 (hsupp t ht hne)
-      exact AddSubgroup.mem_coe_add_iff.2 ⟨(0, ℓ), ⟨rfl, hℓ⟩, by simpa using ht, hk⟩)
+      exact AddSubgroup.mem_coe_add_iff.2 ⟨(0, ℓ),
+        AddSubgroup.mem_prod.2 ⟨AddSubgroup.mem_bot.2 rfl, hℓ⟩, by simpa using ht, hk⟩)
   refine ⟨M, hM0, fun t ht x ↦ ?_⟩
   have htx : (t, x) ∈ Icc a b ×ˢ (univ : Set E) := ⟨ht, mem_univ x⟩
   simpa only [indicator_of_mem htx] using hM (t, x)

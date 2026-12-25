@@ -8,26 +8,23 @@ module
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
 import Mathlib.MeasureTheory.Group.Pointwise
 import TauCeti.Algebra.Group.Subgroup.Pointwise.Set
+import TauCeti.MeasureTheory.Group.FundamentalDomain
 import TauCeti.Topology.MetricSpace.Lipschitz.Compact
 
 /-!
-# Translates of a set and of a function over a fundamental domain
+# Translates of a function over a fundamental domain
 
 Let `s` be a fundamental domain for the action of a countable group `G` on a measure space.
 
-* `MeasureTheory.IsFundamentalDomain.measure_iUnion_smul_inter_le`: the part of `s` covered by the
-  `G`-translates of a set `t` has measure at most that of `t`. In particular an invariant function
-  supported in the translates of a set of finite measure is, on `s`, supported in a set of finite
-  measure.
 * `MeasureTheory.IsFundamentalDomain.setIntegral_comp_smul_of_comm`: the integral over `s` of a
   `G`-invariant function does not change when the function is moved by a measure-preserving action
   that commutes with `G`. For a subgroup `Λ` of a commutative group this is the translation
   invariance of the integral of a `Λ`-periodic function over a fundamental domain
   (`MeasureTheory.IsAddFundamentalDomain.setIntegral_comp_add_right`).
 
-For a countable group `Λ` of translations of a normed group `E` and a compact set `K ⊆ E`, functions
-supported in the translates `Λ + K` are integrated over a fundamental domain `F` of `Λ`; the
-quotient `E/Λ` need not be compact.
+For a countable group `Λ` of translations of a topological group `E` and a compact set `K ⊆ E`,
+functions supported in the translates `Λ + K` are integrated over a fundamental domain `F` of `Λ`;
+the quotient `E/Λ` need not be compact.
 
 * `MeasureTheory.IsAddFundamentalDomain.integrableOn_of_support_subset`: a bounded measurable
   function supported in `Λ + K` is integrable over `F`.
@@ -46,15 +43,6 @@ namespace IsFundamentalDomain
 
 variable {G α : Type*} [Group G] [Countable G] [MulAction G α] [MeasurableSpace α] {μ : Measure α}
   {s : Set α} [MeasurableConstSMul G α] [SMulInvariantMeasure G α μ]
-
-/-- The part of a fundamental domain covered by the translates of a set `t` has measure at most
-that of `t`. -/
-@[to_additive /-- The part of a fundamental domain covered by the translates of a set `t` has
-measure at most that of `t`. -/]
-theorem measure_iUnion_smul_inter_le (hs : IsFundamentalDomain G s μ) (t : Set α) :
-    μ ((⋃ g : G, g • t) ∩ s) ≤ μ t := by
-  rw [iUnion_inter, hs.measure_eq_tsum t]
-  exact measure_iUnion_le _
 
 /-- The integral of an invariant function over a fundamental domain does not change when the
 function is moved by an element of a group that acts by measure-preserving maps commuting with the
@@ -95,8 +83,10 @@ theorem _root_.Subgroup.measurableSet_coe_mul {G : Type*} [Group G] [MeasurableS
 
 namespace IsAddFundamentalDomain
 
-variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
-  {Λ : AddSubgroup E} [Countable Λ] {F K : Set E}
+section Topological
+
+variable {E : Type*} [AddCommGroup E] [TopologicalSpace E] [MeasurableSpace E] [MeasurableAdd E]
+  {μ : Measure E} {Λ : AddSubgroup E} [Countable Λ] {F K : Set E}
 
 /-- The part of a fundamental domain in the translates `Λ + K` of a compact set has finite
 measure. -/
@@ -122,16 +112,21 @@ theorem integrableOn_of_support_subset {V : Type*} [NormedAddCommGroup V]
 /-- A continuous `Λ`-periodic function supported in the translates `Λ + K` of a compact set is
 integrable over a fundamental domain of `Λ`. -/
 theorem integrableOn_of_continuous_of_support_subset {V : Type*} [NormedAddCommGroup V]
-    [SecondCountableTopologyEither E V] [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ]
-    (hF : IsAddFundamentalDomain Λ F μ) (hK : IsCompact K) {f : E → V} (hf : Continuous f)
+    [OpensMeasurableSpace E] [SecondCountableTopologyEither E V] [μ.IsAddLeftInvariant]
+    [IsFiniteMeasureOnCompacts μ] (hF : IsAddFundamentalDomain Λ F μ) (hK : IsCompact K)
+    {f : E → V} (hf : Continuous f)
     (hper : ∀ ℓ ∈ Λ, Periodic f ℓ) (hsupp : support f ⊆ (Λ : Set E) + K) : IntegrableOn f F μ := by
   obtain ⟨M, -, hM⟩ := hK.exists_norm_le_of_periodic hf.continuousOn hper hsupp
   exact hF.integrableOn_of_support_subset hK hf.aestronglyMeasurable hM hsupp
 
+end Topological
+
 /-- On a slab `[a, b] × E` let `f` be Lipschitz and supported in the translates `Λ + K` of a compact
 set. Then the integral of `f` over a fundamental domain of `Λ` is a Lipschitz function of time. -/
-theorem exists_lipschitzOnWith_setIntegral {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ]
+theorem exists_lipschitzOnWith_setIntegral {E V : Type*} [NormedAddCommGroup E]
+    [MeasurableSpace E] [MeasurableAdd E] {μ : Measure E} {Λ : AddSubgroup E} [Countable Λ]
+    {F K : Set E} [NormedAddCommGroup V] [NormedSpace ℝ V] [μ.IsAddLeftInvariant]
+    [IsFiniteMeasureOnCompacts μ]
     (hF : IsAddFundamentalDomain Λ F μ) (hK : IsCompact K)
     {a b : ℝ} {f : ℝ × E → V} {C : ℝ≥0} (hf : LipschitzOnWith C f (Icc a b ×ˢ univ))
     (hsupp : ∀ t ∈ Icc a b, support (fun x ↦ f (t, x)) ⊆ (Λ : Set E) + K)
