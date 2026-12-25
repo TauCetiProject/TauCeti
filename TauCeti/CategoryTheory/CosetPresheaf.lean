@@ -9,8 +9,10 @@ public import Mathlib.Algebra.Category.Grp.Ulift
 public import Mathlib.Algebra.Group.Action.TransferInstance
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import TauCeti.CategoryTheory.Monoidal.Grp.FunctorCategory
+import TauCeti.GroupTheory.DoubleCoset.Orbits
 
 /-!
 # The presheaf of left cosets of a subgroup presheaf
@@ -42,7 +44,8 @@ functor of cosets without a lift is the case `w' = 0`, up to `ULift`.
   back into the image of `N` (`cosetPresheaf.map_app_injective_iff`).
 * `TauCeti.CategoryTheory.cosetPresheaf.whiskerLeftIso`: forming cosets commutes with restriction
   along a functor.
-* `TauCeti.CategoryTheory.cosetPresheaf.instMulAction`: the left action of `G(X)`.
+* `TauCeti.CategoryTheory.cosetPresheaf.instMulAction`: the left action of `G(X)`. Its orbits under
+  subgroups are described by double cosets (`cosetPresheaf.mk_mem_orbit_iff`).
 * `TauCeti.CategoryTheory.cosetPresheaf.mulRight`: right multiplication `G × N ⟶ G`.
 
 ## Main results
@@ -406,6 +409,15 @@ instance instMulAction (X : D) : MulAction (G.obj X) ((cosetPresheaf.{w'} i).obj
 @[simp]
 theorem smul_mk (X : D) (x g : G.obj X) : x • mk.{w'} i X g = mk i X (x * g) :=
   (rfl)
+
+/-- The coset of `g` lies in the orbit of the coset of `t` under a subgroup `K` of `G(X)` exactly
+when `g` lies in the double coset of `t` for `K` and the image of `N`. -/
+theorem mk_mem_orbit_iff {X : D} (K : Subgroup (G.obj X)) (t g : G.obj X) :
+    mk.{w'} i X g ∈ MulAction.orbit K (mk.{w'} i X t) ↔
+      g ∈ DoubleCoset.doubleCoset t K (i.app X).hom.range := by
+  rw [mem_doubleCoset_iff_mk_mem_orbit]
+  simp only [MulAction.mem_orbit_iff, Subgroup.smul_def, smul_mk, mk_eq_mk_iff,
+    MulAction.Quotient.smul_mk, smul_eq_mul, QuotientGroup.eq]
 
 /-- The action on cosets is natural. -/
 @[simp]

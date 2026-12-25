@@ -116,11 +116,9 @@ theorem mapRingHom_operPullback {S : Type*} [CommRing S] [Invertible (2 : S)] (�
     (φ : FormalCoordinate R) (q : R⸨X⸩) :
     mapRingHom σ (operPullback φ q) =
       operPullback (FormalCoordinate.map σ φ) (mapRingHom σ q) := by
-  have h2 : σ ⅟(2 : R) = ⅟(2 : S) :=
-    (invOf_eq_right_inv (two_mul_map_invOf_two σ)).symm
   rw [operPullback_apply, operPullback_apply, map_sub, map_mul,
     LaurentSeries.mapRingHom_substFormEquiv, FormalCoordinate.mapRingHom_schwarzian,
-    mapRingHom_apply _ (HahnSeries.C _), HahnSeries.map_C, h2]
+    mapRingHom_apply _ (HahnSeries.C _), HahnSeries.map_C, map_invOf_two]
 
 /-- For the coordinate `a X` the Schwarzian vanishes, and `q^φ = a² q(a X)`. -/
 @[simp]
