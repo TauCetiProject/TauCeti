@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.PolynomialIdentity.Basic
 public import TauCeti.RingTheory.PolynomialIdentity.MultilinearPolynomial
-import TauCeti.LinearAlgebra.Multilinear.Polarization
+import TauCeti.Combinatorics.Enumerative.InclusionExclusion
 
 /-!
 # Multilinearization of polynomial identities

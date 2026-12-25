@@ -8,8 +8,8 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.Statistics.Completeness.Basic
+import TauCeti.Combinatorics.Enumerative.InclusionExclusion
 import TauCeti.GroupTheory.Perm.Fin
-import TauCeti.LinearAlgebra.Multilinear.Polarization
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Integral.Prod.Basic
