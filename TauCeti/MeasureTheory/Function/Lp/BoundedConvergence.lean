@@ -17,9 +17,9 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 Multiplication by bounded functions is not continuous for convergence in the finite `Lʳ` norms
 alone, and convergence in `L^∞` is too strong a demand on, for example, Sobolev maps with values in
 a compact group at the critical exponent. The notion in between is
-`TauCeti.BoundedTendstoLp q f f₀ l μ`: the functions `f i` and `f₀` lie in `L^q`, the `f i` are
-eventually bounded in `L^q`, and `f i → f₀` in `Lʳ` for every finite `r` with `1 ≤ r ≤ q`. On a
-finite measure space it follows from convergence in `L^q`, `q ≥ 1`, and is equivalent to it for
+`TauCeti.BoundedTendstoLp q f f₀ l μ`: the limit `f₀` lies in `L^q`, the functions `f i` eventually
+lie in `L^q` and are bounded there, and `f i → f₀` in `Lʳ` for every finite `r` with `1 ≤ r ≤ q`.
+On a finite measure space it follows from convergence in `L^q`, `q ≥ 1`, and is equivalent to it for
 finite `q` (`TauCeti.boundedTendstoLp_of_tendsto`). For `q = ∞` it is boundedness together with
 convergence in one, equivalently every, finite `Lʳ`, `r ≥ 1`
 (`TauCeti.boundedTendstoLp_top_of_tendsto`).
@@ -49,14 +49,14 @@ namespace TauCeti
 variable {α ι ι' : Type*} [MeasurableSpace α] {μ ν : Measure α} {l l₁ : Filter ι} {p q r : ℝ≥0∞}
   {E F G : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F] [NormedAddCommGroup G]
 
-/-- **Bounded convergence in `L^q`.** The functions `f i` and `f₀` lie in `L^q`, the `f i` are
-eventually bounded in `L^q`, and `f i → f₀` in `Lʳ` for every finite `r` with `1 ≤ r ≤ q`. For
-finite `q ≥ 1` the last condition includes convergence in `L^q`; for `q = ∞` convergence in `L^∞` is
-not required, and for `q < 1` the condition is vacuous. -/
+/-- **Bounded convergence in `L^q`.** The limit `f₀` lies in `L^q`, the functions `f i` eventually
+lie in `L^q` and are bounded there, and `f i → f₀` in `Lʳ` for every finite `r` with `1 ≤ r ≤ q`.
+For finite `q ≥ 1` the last condition includes convergence in `L^q`; for `q = ∞` convergence in
+`L^∞` is not required, and for `q < 1` the condition is vacuous. -/
 structure BoundedTendstoLp (q : ℝ≥0∞) (f : ι → α → E) (f₀ : α → E) (l : Filter ι)
     (μ : Measure α) : Prop where
-  /-- Every member of the family is in `L^q`. -/
-  memLp : ∀ i, MemLp (f i) q μ
+  /-- The members of the family are eventually in `L^q`. -/
+  memLp : ∀ᶠ i in l, MemLp (f i) q μ
   /-- The limit is in `L^q`. -/
   memLp_lim : MemLp f₀ q μ
   /-- The family is eventually bounded in `L^q`. -/
@@ -67,27 +67,30 @@ structure BoundedTendstoLp (q : ℝ≥0∞) (f : ι → α → E) (f₀ : α →
 /-- A constant family in `L^q` converges boundedly. -/
 theorem boundedTendstoLp_const {f : α → E} (hf : MemLp f q μ) :
     BoundedTendstoLp q (fun _ : ι ↦ f) f l μ where
-  memLp _ := hf
+  memLp := .of_forall fun _ ↦ hf
   memLp_lim := hf
   exists_eLpNorm_le := ⟨_, hf.eLpNorm_ne_top, .of_forall fun _ ↦ le_rfl⟩
   tendsto r _ _ _ := by simp [tendsto_const_nhds]
 
 /-- Bounded convergence in `L^q` only depends on the almost everywhere classes. -/
 theorem BoundedTendstoLp.congr_ae {f g : ι → α → E} {f₀ g₀ : α → E}
-    (h : BoundedTendstoLp q f f₀ l μ) (hf : ∀ i, f i =ᵐ[μ] g i) (hf₀ : f₀ =ᵐ[μ] g₀) :
+    (h : BoundedTendstoLp q f f₀ l μ) (hf : ∀ᶠ i in l, f i =ᵐ[μ] g i) (hf₀ : f₀ =ᵐ[μ] g₀) :
     BoundedTendstoLp q g g₀ l μ where
-  memLp i := (h.memLp i).ae_eq (hf i)
+  memLp := by filter_upwards [h.memLp, hf] with i hi hi' using hi.ae_eq hi'
   memLp_lim := h.memLp_lim.ae_eq hf₀
-  exists_eLpNorm_le := by simpa only [eLpNorm_congr_ae (hf _)] using h.exists_eLpNorm_le
+  exists_eLpNorm_le := by
+    obtain ⟨C, hC, hfC⟩ := h.exists_eLpNorm_le
+    exact ⟨C, hC, by
+      filter_upwards [hfC, hf] with i hi hi' using (eLpNorm_congr_ae hi').symm.trans_le hi⟩
   tendsto r h1 hrq hr :=
-    (h.tendsto r h1 hrq hr).congr fun i ↦ eLpNorm_congr_ae ((hf i).sub hf₀)
+    (h.tendsto r h1 hrq hr).congr' (hf.mono fun _ hi ↦ eLpNorm_congr_ae (hi.sub hf₀))
 
 /-- **Reindexing.** Bounded convergence in `L^q` along `l` gives bounded convergence along every
 filter `l'` of the family reindexed by a map that tends to `l` along `l'`. -/
 theorem BoundedTendstoLp.comp_tendsto {f : ι → α → E} {f₀ : α → E}
     (h : BoundedTendstoLp q f f₀ l μ) {l' : Filter ι'} {φ : ι' → ι} (hφ : Tendsto φ l' l) :
     BoundedTendstoLp q (fun i ↦ f (φ i)) f₀ l' μ where
-  memLp i := h.memLp (φ i)
+  memLp := hφ.eventually h.memLp
   memLp_lim := h.memLp_lim
   exists_eLpNorm_le := by
     obtain ⟨C, hC, hfC⟩ := h.exists_eLpNorm_le
@@ -104,7 +107,7 @@ theorem BoundedTendstoLp.mono_left {f : ι → α → E} {f₀ : α → E}
 measure, for instance for the restriction to a smaller set. -/
 theorem BoundedTendstoLp.mono_measure {f : ι → α → E} {f₀ : α → E}
     (h : BoundedTendstoLp q f f₀ l μ) (hν : ν ≤ μ) : BoundedTendstoLp q f f₀ l ν where
-  memLp i := (h.memLp i).mono_measure hν
+  memLp := h.memLp.mono fun _ hi ↦ hi.mono_measure hν
   memLp_lim := h.memLp_lim.mono_measure hν
   exists_eLpNorm_le := by
     obtain ⟨C, hC, hfC⟩ := h.exists_eLpNorm_le
@@ -120,7 +123,7 @@ variable [IsFiniteMeasure μ]
 every `p ≤ q`. -/
 theorem BoundedTendstoLp.mono_exponent {f : ι → α → E} {f₀ : α → E}
     (h : BoundedTendstoLp q f f₀ l μ) (hpq : p ≤ q) : BoundedTendstoLp p f f₀ l μ where
-  memLp i := (h.memLp i).mono_exponent hpq
+  memLp := h.memLp.mono fun _ hi ↦ hi.mono_exponent hpq
   memLp_lim := h.memLp_lim.mono_exponent hpq
   exists_eLpNorm_le := by
     obtain ⟨c, hc⟩ := exists_eLpNorm_le_mul_eLpNorm_of_le (E := E) (μ := μ) hpq
@@ -128,11 +131,11 @@ theorem BoundedTendstoLp.mono_exponent {f : ι → α → E} {f₀ : α → E}
     exact ⟨c * C, by finiteness, hfC.mono fun i hi ↦ (hc _).trans (by gcongr)⟩
   tendsto r h1 hrp hr := h.tendsto r h1 (hrp.trans hpq) hr
 
-/-- On a finite measure space and for `q ≥ 1`, convergence in `L^q` of functions in `L^q` is bounded
-convergence. For finite `q` the two are equivalent, by `TauCeti.BoundedTendstoLp.tendsto`; for
-`q = ∞` convergence in `L^∞` is stronger. -/
+/-- On a finite measure space and for `q ≥ 1`, convergence in `L^q` of functions that are eventually
+in `L^q` is bounded convergence. For finite `q` the two are equivalent, by
+`TauCeti.BoundedTendstoLp.tendsto`; for `q = ∞` convergence in `L^∞` is stronger. -/
 theorem boundedTendstoLp_of_tendsto (hq : 1 ≤ q) {f : ι → α → E} {f₀ : α → E}
-    (hf : ∀ i, MemLp (f i) q μ) (hf₀ : MemLp f₀ q μ)
+    (hf : ∀ᶠ i in l, MemLp (f i) q μ) (hf₀ : MemLp f₀ q μ)
     (h : Tendsto (fun i ↦ eLpNorm (f i - f₀) q μ) l (𝓝 0)) : BoundedTendstoLp q f f₀ l μ where
   memLp := hf
   memLp_lim := hf₀
@@ -143,11 +146,11 @@ theorem boundedTendstoLp_of_tendsto (hq : 1 ≤ q) {f : ι → α → E} {f₀ :
       _ ≤ 1 + eLpNorm f₀ q μ := (eLpNorm_add_le hq).trans (by gcongr)
   tendsto _ _ hrq _ := tendsto_eLpNorm_zero_of_exponent_le hrq h
 
-/-- On a finite measure space, a family of functions in `L^∞` that is eventually bounded in `L^∞`
+/-- On a finite measure space, a family of functions that is eventually in `L^∞` and bounded there
 and converges in `Lʳ` for one exponent `r ≥ 1` converges boundedly in `L^∞`, that is, it converges
 in every finite `L^s`. -/
 theorem boundedTendstoLp_top_of_tendsto (hr : 1 ≤ r) {f : ι → α → E} {f₀ : α → E}
-    (hf : ∀ i, MemLp (f i) ∞ μ) (hf₀ : MemLp f₀ ∞ μ)
+    (hf : ∀ᶠ i in l, MemLp (f i) ∞ μ) (hf₀ : MemLp f₀ ∞ μ)
     (hbd : ∃ C ≠ ∞, ∀ᶠ i in l, eLpNorm (f i) ∞ μ ≤ C)
     (h : Tendsto (fun i ↦ eLpNorm (f i - f₀) r μ) l (𝓝 0)) : BoundedTendstoLp ∞ f f₀ l μ where
   memLp := hf
@@ -173,7 +176,7 @@ end Finite
 theorem BoundedTendstoLp.add (hq : 1 ≤ q) {f g : ι → α → E} {f₀ g₀ : α → E}
     (hf : BoundedTendstoLp q f f₀ l μ) (hg : BoundedTendstoLp q g g₀ l μ) :
     BoundedTendstoLp q (fun i ↦ f i + g i) (f₀ + g₀) l μ where
-  memLp i := (hf.memLp i).add (hg.memLp i)
+  memLp := by filter_upwards [hf.memLp, hg.memLp] with i hi hi' using hi.add hi'
   memLp_lim := hf.memLp_lim.add hg.memLp_lim
   exists_eLpNorm_le := by
     obtain ⟨C, hC, hfC⟩ := hf.exists_eLpNorm_le
@@ -190,7 +193,7 @@ theorem BoundedTendstoLp.add (hq : 1 ≤ q) {f g : ι → α → E} {f₀ g₀ :
 /-- Bounded convergence in `L^q` is compatible with negation. -/
 theorem BoundedTendstoLp.neg {f : ι → α → E} {f₀ : α → E} (h : BoundedTendstoLp q f f₀ l μ) :
     BoundedTendstoLp q (fun i ↦ -f i) (-f₀) l μ where
-  memLp i := (h.memLp i).neg
+  memLp := h.memLp.mono fun _ hi ↦ hi.neg
   memLp_lim := h.memLp_lim.neg
   exists_eLpNorm_le := by simpa only [eLpNorm_neg] using h.exists_eLpNorm_le
   tendsto r h1 hrq hr := by
@@ -206,7 +209,7 @@ theorem BoundedTendstoLp.sub (hq : 1 ≤ q) {f g : ι → α → E} {f₀ g₀ :
 theorem BoundedTendstoLp.clm_comp {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
     [NormedSpace 𝕜 F] {f : ι → α → E} {f₀ : α → E} (h : BoundedTendstoLp q f f₀ l μ)
     (L : E →L[𝕜] F) : BoundedTendstoLp q (fun i x ↦ L (f i x)) (fun x ↦ L (f₀ x)) l μ where
-  memLp i := L.comp_memLp' (h.memLp i)
+  memLp := h.memLp.mono fun _ hi ↦ L.comp_memLp' hi
   memLp_lim := L.comp_memLp' h.memLp_lim
   exists_eLpNorm_le := by
     obtain ⟨C, hC, hfC⟩ := h.exists_eLpNorm_le
@@ -234,9 +237,9 @@ private theorem BoundedTendstoLp.tendsto_bilin_top_left (B : E →L[𝕜] F →L
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
       (by simpa using (ENNReal.Tendsto.const_mul (a := ‖B‖ₑ * C) (hg.tendsto q hq1 le_rfl hq)
         (.inr (by finiteness)))) (.of_forall fun _ ↦ zero_le) ?_
-    filter_upwards [hfC] with i hi
-    exact (eLpNorm_le_eNorm_mul_eLpNorm_mul_eLpNorm B (p := ∞) (hf.memLp i).aestronglyMeasurable
-      ((hg.memLp i).sub hg.memLp_lim).aestronglyMeasurable).trans (by gcongr)
+    filter_upwards [hfC, hf.memLp, hg.memLp] with i hi hfi hgi
+    exact (eLpNorm_le_eNorm_mul_eLpNorm_mul_eLpNorm B (p := ∞) hfi.aestronglyMeasurable
+      (hgi.sub hg.memLp_lim).aestronglyMeasurable).trans (by gcongr)
   have h₂ : Tendsto (fun i ↦ eLpNorm (fun x ↦ B ((f i - f₀) x) (g₀ x)) q μ) l (𝓝 0) := by
     refine B.tendsto_eLpNorm_bilin_of_eLpNorm_top_le hq (C := C + eLpNorm f₀ ∞ μ)
       (by simpa [hC] using hf.memLp_lim.eLpNorm_ne_top) (hfC.mono fun i hi ↦ ?_)
@@ -254,15 +257,15 @@ theorem BoundedTendstoLp.bilin [IsFiniteMeasure μ] (B : E →L[𝕜] F →L[�
     [ENNReal.HolderTriple p q r] (hr : 1 ≤ r) {f : ι → α → E} {f₀ : α → E} {g : ι → α → F}
     {g₀ : α → F} (hf : BoundedTendstoLp p f f₀ l μ) (hg : BoundedTendstoLp q g g₀ l μ) :
     BoundedTendstoLp r (fun i x ↦ B (f i x) (g i x)) (fun x ↦ B (f₀ x) (g₀ x)) l μ where
-  memLp i := B.memLp_of_bilin r (hf.memLp i) (hg.memLp i)
+  memLp := by filter_upwards [hf.memLp, hg.memLp] with i hi hi' using B.memLp_of_bilin r hi hi'
   memLp_lim := B.memLp_of_bilin r hf.memLp_lim hg.memLp_lim
   exists_eLpNorm_le := by
     obtain ⟨C, hC, hfC⟩ := hf.exists_eLpNorm_le
     obtain ⟨C', hC', hgC⟩ := hg.exists_eLpNorm_le
     refine ⟨‖B‖ₑ * C * C', by finiteness, ?_⟩
-    filter_upwards [hfC, hgC] with i hi hi'
+    filter_upwards [hfC, hgC, hf.memLp, hg.memLp] with i hi hi' hfi hgi
     exact (eLpNorm_le_eNorm_mul_eLpNorm_mul_eLpNorm B (p := p) (q := q)
-      (hf.memLp i).aestronglyMeasurable (hg.memLp i).aestronglyMeasurable).trans (by gcongr)
+      hfi.aestronglyMeasurable hgi.aestronglyMeasurable).trans (by gcongr)
   tendsto s h1 hsr hs := by
     rcases eq_or_ne p ∞ with rfl | hp
     · obtain rfl : r = q := ENNReal.HolderTriple.unique ∞ q r q

@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Sobolev.GraphStep.Convergence
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.MeasureTheory.Function.Lp.BoundedConvergence
 import TauCeti.Analysis.Matrix.Frobenius
-import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Basic
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.CriticalProduct
 import TauCeti.Data.ENNReal.NatCastDiv
 
@@ -79,45 +78,46 @@ section NormedSpace
 variable [NormedSpace ℝ E]
 
 /-- **Convergent families of gauge transformations converge boundedly.** On an open set of finite
-measure, if the `O i ∈ G^{k,p}(Ω)`, `p ≥ 1`, converge in `W^{k,p}(Ω)` to an element of
-`G^{k,p}(Ω)`, then they converge boundedly in `L^∞(Ω)`: they are uniformly bounded, and converge in
-every finite `Lʳ(Ω)`. -/
-theorem MemWkp.boundedTendstoLp_top [FiniteDimensional ℝ E] (hO : ∀ i, G.MemWkp k p Ω (O i) μ)
+measure, let `p ≥ 1` and let the `O i` lie eventually in `G^{k,p}(Ω)`. If they converge in
+`W^{k,p}(Ω)` to an element of `G^{k,p}(Ω)`, then they converge boundedly in `L^∞(Ω)`: they are
+eventually uniformly bounded, and converge in every finite `Lʳ(Ω)`. -/
+theorem MemWkp.boundedTendstoLp_top [FiniteDimensional ℝ E] (hO : ∀ᶠ i in l, G.MemWkp k p Ω (O i) μ)
     (hO₀ : G.MemWkp k p Ω O₀ μ) (hp : 1 ≤ p) (hΩ : μ Ω ≠ ∞)
     (h : TauCeti.TendstoWkp k p Ω O O₀ l μ) :
     TauCeti.BoundedTendstoLp ∞ O O₀ l (μ.restrict Ω) := by
   have : IsFiniteMeasure (μ.restrict (Ω : Set E)) := isFiniteMeasure_restrict.2 hΩ
-  refine TauCeti.boundedTendstoLp_top_of_tendsto hp (fun i => (hO i).memLp_top) hO₀.memLp_top
-    ⟨ENNReal.ofReal √(Fintype.card n), ENNReal.ofReal_ne_top, .of_forall fun i => ?_⟩
+  refine TauCeti.boundedTendstoLp_top_of_tendsto hp (hO.mono fun _ hi => hi.memLp_top)
+    hO₀.memLp_top ⟨ENNReal.ofReal √(Fintype.card n), ENNReal.ofReal_ne_top, hO.mono fun i hi => ?_⟩
     h.tendsto_eLpNorm
-  exact (eLpNorm_exponent_top (hO i).memLp_top.aestronglyMeasurable).trans_le
-    (eLpNormEssSup_le_of_ae_bound ((hO i).ae_norm_eq.mono fun _ hx => hx.le))
+  exact (eLpNorm_exponent_top hi.memLp_top.aestronglyMeasurable).trans_le
+    (eLpNormEssSup_le_of_ae_bound (hi.ae_norm_eq.mono fun _ hx => hx.le))
 
-/-- **Convergent families of gauge transformations converge boundedly, locally.** If the
-`O i ∈ G^{k,p}_loc(Ω)`, `p ≥ 1`, converge in `W^{k,p}_loc(Ω)` to an element of `G^{k,p}_loc(Ω)`,
-then they converge boundedly in `L^∞(W)` for every open `W` with compact closure in `Ω`. -/
+/-- **Convergent families of gauge transformations converge boundedly, locally.** Let `p ≥ 1` and
+let the `O i` lie eventually in `G^{k,p}_loc(Ω)`. If they converge in `W^{k,p}_loc(Ω)` to an element
+of `G^{k,p}_loc(Ω)`, then they converge boundedly in `L^∞(W)` for every open `W` with compact
+closure in `Ω`. -/
 theorem MemWkpLoc.boundedTendstoLp_top [FiniteDimensional ℝ E] [IsFiniteMeasureOnCompacts μ]
-    (hO : ∀ i, G.MemWkpLoc k p Ω (O i) μ) (hO₀ : G.MemWkpLoc k p Ω O₀ μ) (hp : 1 ≤ p)
+    (hO : ∀ᶠ i in l, G.MemWkpLoc k p Ω (O i) μ) (hO₀ : G.MemWkpLoc k p Ω O₀ μ) (hp : 1 ≤ p)
     (h : TauCeti.TendstoWkpLoc k p Ω O O₀ l μ) {W : Opens E}
     (hW : IsCompact (closure (W : Set E))) (hWΩ : closure (W : Set E) ⊆ Ω) :
     TauCeti.BoundedTendstoLp ∞ O O₀ l (μ.restrict W) :=
-  MemWkp.boundedTendstoLp_top (fun i => (hO i).memWkp_of_isCompact_closure hW hWΩ)
+  MemWkp.boundedTendstoLp_top (hO.mono fun _ hi => hi.memWkp_of_isCompact_closure hW hWΩ)
     (hO₀.memWkp_of_isCompact_closure hW hWΩ) hp
     (measure_ne_top_of_subset subset_closure hW.measure_ne_top) (h.tendstoWkp hW hWΩ)
 
 /-- **Inversion is continuous on `G^{k,p}`**, for all `k` and `p`. -/
-theorem MemWkp.tendstoWkp_inv (hO : ∀ i, G.MemWkp k p Ω (O i) μ) (hO₀ : G.MemWkp k p Ω O₀ μ)
+theorem MemWkp.tendstoWkp_inv (hO : ∀ᶠ i in l, G.MemWkp k p Ω (O i) μ) (hO₀ : G.MemWkp k p Ω O₀ μ)
     (h : TauCeti.TendstoWkp k p Ω O O₀ l μ) :
     TauCeti.TendstoWkp k p Ω (fun i => (O i)⁻¹) O₀⁻¹ l μ := by
   have hstar : TauCeti.TendstoWkp k p Ω (fun i x => star (O i x)) (fun x => star (O₀ x)) l μ :=
     -- `starL' ℝ` is `star` by definition. `simp only [starL'_apply]` does not rewrite here, since
     -- `clm_comp` uses the norm topology of the matrices and `starL' ℝ` their product topology.
     h.clm_comp (starL' ℝ : Matrix n n 𝕜 ≃L[ℝ] Matrix n n 𝕜).toContinuousLinearMap
-  exact hstar.congr_ae (.of_forall fun i => (hO i).memWkpLoc.inv_ae_eq_star)
+  exact hstar.congr_ae (hO.mono fun _ hi => hi.memWkpLoc.inv_ae_eq_star)
     hO₀.memWkpLoc.inv_ae_eq_star
 
 /-- **Inversion is continuous on `G^{k,p}_loc`**, for all `k` and `p`. -/
-theorem MemWkpLoc.tendstoWkpLoc_inv (hO : ∀ i, G.MemWkpLoc k p Ω (O i) μ)
+theorem MemWkpLoc.tendstoWkpLoc_inv (hO : ∀ᶠ i in l, G.MemWkpLoc k p Ω (O i) μ)
     (hO₀ : G.MemWkpLoc k p Ω O₀ μ) (h : TauCeti.TendstoWkpLoc k p Ω O O₀ l μ) :
     TauCeti.TendstoWkpLoc k p Ω (fun i => (O i)⁻¹) O₀⁻¹ l μ := by
   have hstar : TauCeti.TendstoWkpLoc k p Ω (fun i x => star (O i x)) (fun x => star (O₀ x))
@@ -125,7 +125,7 @@ theorem MemWkpLoc.tendstoWkpLoc_inv (hO : ∀ i, G.MemWkpLoc k p Ω (O i) μ)
     -- `starL' ℝ` is `star` by definition. `simp only [starL'_apply]` does not rewrite here, since
     -- `clm_comp` uses the norm topology of the matrices and `starL' ℝ` their product topology.
     h.clm_comp (starL' ℝ : Matrix n n 𝕜 ≃L[ℝ] Matrix n n 𝕜).toContinuousLinearMap
-  exact hstar.congr_ae (.of_forall fun i => (hO i).inv_ae_eq_star) hO₀.inv_ae_eq_star
+  exact hstar.congr_ae (hO.mono fun _ hi => hi.inv_ae_eq_star) hO₀.inv_ae_eq_star
 
 end NormedSpace
 
@@ -146,30 +146,30 @@ theorem MemWkp.critical_of_le (hΩ : (Ω : Set E).IsLipschitzDomain E')
 `d`. -/
 theorem MemWkpLoc.critical_of_le (hj : 1 ≤ j) (hjk : j ≤ k) (hkd : k ≤ finrank ℝ E)
     (hO : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀ μ) : G.MemWkpLoc j (finrank ℝ E / j) Ω O₀ μ := by
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  obtain ⟨ν, hν⟩ := exists_norm_eq E zero_le_one
-  exact memWkpLoc_iff_forall_closedBall_subset.2 fun x r hr =>
-    MemWkp.critical_of_le (TauCeti.isLipschitzDomain_ball x r hν) Metric.isBounded_ball hj hjk hkd
-      (memWkpLoc_iff_forall_closedBall_subset.1 hO x r hr)
+  refine memWkpLoc_iff.2 ⟨fun _ hW hWΩ => ?_, hO.ae_mem⟩
+  simpa only [Nat.add_zero] using TauCeti.memWkp_critical_of_le_of_forall (a := 0) hjk hj hkd
+    (fun _ _ hV hVΩ => (hO.memWkp_of_isCompact_closure hV hVΩ).memLp_top)
+    (by simpa only [Nat.add_zero] using fun W hW hWΩ => hO.memWkp (W := W) hW hWΩ) hW hWΩ
 
 /-- **The critical embedding `G^{k,d/k} ⊆ G^{j,d/j}` is continuous**, `1 ≤ j ≤ k ≤ d`, on a bounded
 Lipschitz domain in dimension `d`. -/
 theorem MemWkp.tendstoWkp_critical_of_le (hΩ : (Ω : Set E).IsLipschitzDomain E')
     (hb : IsBounded (Ω : Set E)) (hj : 1 ≤ j) (hjk : j ≤ k) (hkd : k ≤ finrank ℝ E)
-    (hO : ∀ i, G.MemWkp k (finrank ℝ E / k) Ω (O i) μ) (hO₀ : G.MemWkp k (finrank ℝ E / k) Ω O₀ μ)
+    (hO : ∀ᶠ i in l, G.MemWkp k (finrank ℝ E / k) Ω (O i) μ)
+    (hO₀ : G.MemWkp k (finrank ℝ E / k) Ω O₀ μ)
     (h : TauCeti.TendstoWkp k (finrank ℝ E / k) Ω O O₀ l μ) :
     TauCeti.TendstoWkp j (finrank ℝ E / j) Ω O O₀ l μ := by
   simpa only [Nat.add_zero] using
     TauCeti.TendstoWkp.critical_of_le (a := 0) hΩ hb hjk hj hkd
       (fun _ => boundedTendstoLp_top hO hO₀
         ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd) hb.measure_lt_top.ne h)
-      (by simpa only [Nat.add_zero] using fun i => (hO i).memWkp)
+      (by simpa only [Nat.add_zero] using hO.mono fun _ hi => hi.memWkp)
       (by simpa only [Nat.add_zero] using hO₀.memWkp) (by simpa only [Nat.add_zero] using h)
 
 /-- **The critical embedding `G^{k,d/k}_loc ⊆ G^{j,d/j}_loc` is continuous**, `1 ≤ j ≤ k ≤ d`, in
 dimension `d`. -/
 theorem MemWkpLoc.tendstoWkpLoc_critical_of_le (hj : 1 ≤ j) (hjk : j ≤ k) (hkd : k ≤ finrank ℝ E)
-    (hO : ∀ i, G.MemWkpLoc k (finrank ℝ E / k) Ω (O i) μ)
+    (hO : ∀ᶠ i in l, G.MemWkpLoc k (finrank ℝ E / k) Ω (O i) μ)
     (hO₀ : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀ μ)
     (h : TauCeti.TendstoWkpLoc k (finrank ℝ E / k) Ω O O₀ l μ) :
     TauCeti.TendstoWkpLoc j (finrank ℝ E / j) Ω O O₀ l μ := by
@@ -177,7 +177,8 @@ theorem MemWkpLoc.tendstoWkpLoc_critical_of_le (hj : 1 ≤ j) (hjk : j ≤ k) (h
     TauCeti.TendstoWkpLoc.critical_of_le (a := 0) hjk hj hkd
       (fun _ _ hW hWΩ => boundedTendstoLp_top hO hO₀
         ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd) h hW hWΩ)
-      (by simpa only [Nat.add_zero] using fun i W hW hWΩ => (hO i).memWkp (W := W) hW hWΩ)
+      (by simpa only [Nat.add_zero] using fun W hW hWΩ =>
+        hO.mono fun _ hi => hi.memWkp (W := W) hW hWΩ)
       (by simpa only [Nat.add_zero] using fun W hW hWΩ => hO₀.memWkp (W := W) hW hWΩ)
       (by simpa only [Nat.add_zero] using h)
 
@@ -216,11 +217,11 @@ theorem MemWkp.tendstoWkp_bilin
     (L : @ContinuousLinearMap ℝ ℝ _ _ (RingHom.id ℝ) (Matrix n n 𝕜)
       PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ (F →L[ℝ] H) _ _ _ _)
     (hΩ : (Ω : Set E).IsLipschitzDomain E') (hb : IsBounded (Ω : Set E)) (hj : j ≤ k)
-    (hk : 1 ≤ k) (hkd : k < finrank ℝ E) (hO : ∀ i, G.MemWkp k (finrank ℝ E / k) Ω (O i) μ)
+    (hk : 1 ≤ k) (hkd : k < finrank ℝ E) (hO : ∀ᶠ i in l, G.MemWkp k (finrank ℝ E / k) Ω (O i) μ)
     (hO₀ : G.MemWkp k (finrank ℝ E / k) Ω O₀ μ)
     (hOt : TauCeti.TendstoWkp k (finrank ℝ E / k) Ω O O₀ l μ)
     (hBb : j = k → TauCeti.BoundedTendstoLp ∞ B B₀ l (μ.restrict Ω))
-    (hB : ∀ i, TauCeti.MemWkp j (finrank ℝ E / k) Ω (B i) μ)
+    (hB : ∀ᶠ i in l, TauCeti.MemWkp j (finrank ℝ E / k) Ω (B i) μ)
     (hB₀ : TauCeti.MemWkp j (finrank ℝ E / k) Ω B₀ μ)
     (hBt : TauCeti.TendstoWkp j (finrank ℝ E / k) Ω B B₀ l μ) :
     TauCeti.TendstoWkp j (finrank ℝ E / k) Ω (fun i x => L (O i x) (B i x))
@@ -231,7 +232,7 @@ theorem MemWkp.tendstoWkp_bilin
       hj le_rfl (by omega) (by omega) (by omega) (by omega)
       (fun _ => boundedTendstoLp_top hO hO₀
         ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le) hb.measure_lt_top.ne hOt)
-      (fun h => hBb (by omega)) (by simpa only [Nat.add_zero] using fun i => (hO i).memWkp)
+      (fun h => hBb (by omega)) (by simpa only [Nat.add_zero] using hO.mono fun _ hi => hi.memWkp)
       (by simpa only [Nat.add_zero] using hO₀.memWkp) (by simpa only [hjk] using hB)
       (by simpa only [hjk] using hB₀) (by simpa only [Nat.add_zero] using hOt)
       (by simpa only [hjk] using hBt)
@@ -267,13 +268,13 @@ theorem MemWkpLoc.tendstoWkpLoc_bilin
     (L : @ContinuousLinearMap ℝ ℝ _ _ (RingHom.id ℝ) (Matrix n n 𝕜)
       PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ (F →L[ℝ] H) _ _ _ _)
     (hj : j ≤ k) (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
-    (hO : ∀ i, G.MemWkpLoc k (finrank ℝ E / k) Ω (O i) μ)
+    (hO : ∀ᶠ i in l, G.MemWkpLoc k (finrank ℝ E / k) Ω (O i) μ)
     (hO₀ : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀ μ)
     (hOt : TauCeti.TendstoWkpLoc k (finrank ℝ E / k) Ω O O₀ l μ)
     (hBb : j = k → ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
       TauCeti.BoundedTendstoLp ∞ B B₀ l (μ.restrict W))
-    (hB : ∀ i, ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
-      TauCeti.MemWkp j (finrank ℝ E / k) W (B i) μ)
+    (hB : ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
+      ∀ᶠ i in l, TauCeti.MemWkp j (finrank ℝ E / k) W (B i) μ)
     (hB₀ : ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
       TauCeti.MemWkp j (finrank ℝ E / k) W B₀ μ)
     (hBt : TauCeti.TendstoWkpLoc j (finrank ℝ E / k) Ω B B₀ l μ) :
@@ -286,7 +287,8 @@ theorem MemWkpLoc.tendstoWkpLoc_bilin
       (fun _ _ hW hWΩ => MemWkpLoc.boundedTendstoLp_top hO hO₀
         ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le) hOt hW hWΩ)
       (fun h => hBb (by omega))
-      (by simpa only [Nat.add_zero] using fun i W hW hWΩ => (hO i).memWkp (W := W) hW hWΩ)
+      (by simpa only [Nat.add_zero] using fun W hW hWΩ =>
+        hO.mono fun _ hi => hi.memWkp (W := W) hW hWΩ)
       (by simpa only [Nat.add_zero] using fun W hW hWΩ => hO₀.memWkp (W := W) hW hWΩ)
       (by simpa only [hjk] using hB) (by simpa only [hjk] using hB₀)
       (by simpa only [Nat.add_zero] using hOt) (by simpa only [hjk] using hBt)
@@ -322,8 +324,9 @@ theorem MemWkpLoc.mul_of_critical (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
 `G^{k,d/k}(Ω)`. -/
 theorem MemWkp.tendstoWkp_mul (hΩ : (Ω : Set E).IsLipschitzDomain E')
     (hb : IsBounded (Ω : Set E)) (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
-    (hO : ∀ i, G.MemWkp k (finrank ℝ E / k) Ω (O i) μ) (hO₀ : G.MemWkp k (finrank ℝ E / k) Ω O₀ μ)
-    (hO' : ∀ i, G.MemWkp k (finrank ℝ E / k) Ω (O' i) μ)
+    (hO : ∀ᶠ i in l, G.MemWkp k (finrank ℝ E / k) Ω (O i) μ)
+    (hO₀ : G.MemWkp k (finrank ℝ E / k) Ω O₀ μ)
+    (hO' : ∀ᶠ i in l, G.MemWkp k (finrank ℝ E / k) Ω (O' i) μ)
     (hO₀' : G.MemWkp k (finrank ℝ E / k) Ω O₀' μ)
     (h : TauCeti.TendstoWkp k (finrank ℝ E / k) Ω O O₀ l μ)
     (h' : TauCeti.TendstoWkp k (finrank ℝ E / k) Ω O' O₀' l μ) :
@@ -332,14 +335,14 @@ theorem MemWkp.tendstoWkp_mul (hΩ : (Ω : Set E).IsLipschitzDomain E')
     tendstoWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hΩ hb le_rfl hk hkd hO hO₀ h
       (fun _ => boundedTendstoLp_top hO' hO₀'
         ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le) hb.measure_lt_top.ne h')
-      (fun i => (hO' i).memWkp) hO₀'.memWkp h'
+      (hO'.mono fun _ hi => hi.memWkp) hO₀'.memWkp h'
 
 /-- **Multiplication is continuous on `G^{k,d/k}_loc`.** Let `1 ≤ k < d`. If `O i → O₀` and
 `O' i → O₀'` in `G^{k,d/k}_loc(Ω)`, then `O i O' i → O₀ O₀'` in `G^{k,d/k}_loc(Ω)`. -/
 theorem MemWkpLoc.tendstoWkpLoc_mul (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
-    (hO : ∀ i, G.MemWkpLoc k (finrank ℝ E / k) Ω (O i) μ)
+    (hO : ∀ᶠ i in l, G.MemWkpLoc k (finrank ℝ E / k) Ω (O i) μ)
     (hO₀ : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀ μ)
-    (hO' : ∀ i, G.MemWkpLoc k (finrank ℝ E / k) Ω (O' i) μ)
+    (hO' : ∀ᶠ i in l, G.MemWkpLoc k (finrank ℝ E / k) Ω (O' i) μ)
     (hO₀' : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀' μ)
     (h : TauCeti.TendstoWkpLoc k (finrank ℝ E / k) Ω O O₀ l μ)
     (h' : TauCeti.TendstoWkpLoc k (finrank ℝ E / k) Ω O' O₀' l μ) :
@@ -348,6 +351,7 @@ theorem MemWkpLoc.tendstoWkpLoc_mul (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
     tendstoWkpLoc_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) le_rfl hk hkd hO hO₀ h
       (fun _ _ hW hWΩ => boundedTendstoLp_top hO' hO₀'
         ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le) h' hW hWΩ)
-      (fun i _ hW hWΩ => (hO' i).memWkp hW hWΩ) (fun _ hW hWΩ => hO₀'.memWkp hW hWΩ) h'
+      (fun _ hW hWΩ => hO'.mono fun _ hi => hi.memWkp hW hWΩ)
+      (fun _ hW hWΩ => hO₀'.memWkp hW hWΩ) h'
 
 end ClosedSubgroup

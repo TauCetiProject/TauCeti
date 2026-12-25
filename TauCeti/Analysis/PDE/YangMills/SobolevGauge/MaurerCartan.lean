@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Matrix
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Approximation
 import TauCeti.Analysis.Sobolev.GraphStep.Derivative
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Basic
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.NatCastDiv
@@ -116,42 +117,47 @@ bounded Lipschitz domain, let `1 ≤ k < d`. If `O i → O₀` in `G^{k,d/k}(Ω)
 `D i` and `D₀`, then `L((O i)⁻¹, D i) → L(O₀⁻¹, D₀)` in `W^{k-1,d/k}(Ω)` for every bilinear `L`. -/
 theorem MemWkp.tendstoWkp_bilin_inv_weakDeriv (hΩ : (Ω : Set E).IsLipschitzDomain E')
     (hb : IsBounded (Ω : Set E)) (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
-    (hO : ∀ i, G.MemWkp k (finrank ℝ E / k) Ω (O i) μ) (hO₀ : G.MemWkp k (finrank ℝ E / k) Ω O₀ μ)
+    (hO : ∀ᶠ i in l, G.MemWkp k (finrank ℝ E / k) Ω (O i) μ)
+    (hO₀ : G.MemWkp k (finrank ℝ E / k) Ω O₀ μ)
     (h : TauCeti.TendstoWkp k (finrank ℝ E / k) Ω O O₀ l μ) {D : ι → _} {D₀}
-    (hD : ∀ i, TauCeti.HasWeakFDerivOn μ Ω (O i) (D i)) (hD₀ : TauCeti.HasWeakFDerivOn μ Ω O₀ D₀) :
+    (hD : ∀ᶠ i in l, TauCeti.HasWeakFDerivOn μ Ω (O i) (D i))
+    (hD₀ : TauCeti.HasWeakFDerivOn μ Ω O₀ D₀) :
     TauCeti.TendstoWkp (k - 1) (finrank ℝ E / k) Ω (fun i x => L (O i x)⁻¹ (D i x))
       (fun x => L (O₀ x)⁻¹ (D₀ x)) l μ :=
-  tendstoWkp_bilin L hΩ hb (Nat.sub_le k 1) hk hkd (fun i => (hO i).inv) hO₀.inv
+  tendstoWkp_bilin L hΩ hb (Nat.sub_le k 1) hk hkd (hO.mono fun _ hi => hi.inv) hO₀.inv
     (tendstoWkp_inv hO hO₀ h) (fun h => absurd h (by omega))
-    (fun i => TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
-      (by simpa only [Nat.sub_add_cancel hk] using (hO i).memWkp) (hD i))
+    (by
+      filter_upwards [hO, hD] with i hi hDi using TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
+        (by simpa only [Nat.sub_add_cancel hk] using hi.memWkp) hDi)
     (TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
       (by simpa only [Nat.sub_add_cancel hk] using hO₀.memWkp) hD₀)
     (TauCeti.TendstoWkp.of_hasWeakFDerivOn
       ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le)
-      (by simpa only [Nat.sub_add_cancel hk] using h) (.of_forall hD) hD₀)
+      (by simpa only [Nat.sub_add_cancel hk] using h) hD hD₀)
 
 /-- **Products of `O⁻¹` and the derivative of `O` depend continuously on `O ∈ G^{k,d/k}_loc`.** Let
 `1 ≤ k < d`. If `O i → O₀` in `G^{k,d/k}_loc(Ω)`, with weak derivatives `D i` and `D₀`, then
 `L((O i)⁻¹, D i) → L(O₀⁻¹, D₀)` in `W^{k-1,d/k}_loc(Ω)` for every bilinear `L`. -/
 theorem MemWkpLoc.tendstoWkpLoc_bilin_inv_weakDeriv (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
-    (hO : ∀ i, G.MemWkpLoc k (finrank ℝ E / k) Ω (O i) μ)
+    (hO : ∀ᶠ i in l, G.MemWkpLoc k (finrank ℝ E / k) Ω (O i) μ)
     (hO₀ : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀ μ)
     (h : TauCeti.TendstoWkpLoc k (finrank ℝ E / k) Ω O O₀ l μ) {D : ι → _} {D₀}
-    (hD : ∀ i, TauCeti.HasWeakFDerivOn μ Ω (O i) (D i)) (hD₀ : TauCeti.HasWeakFDerivOn μ Ω O₀ D₀) :
+    (hD : ∀ᶠ i in l, TauCeti.HasWeakFDerivOn μ Ω (O i) (D i))
+    (hD₀ : TauCeti.HasWeakFDerivOn μ Ω O₀ D₀) :
     TauCeti.TendstoWkpLoc (k - 1) (finrank ℝ E / k) Ω (fun i x => L (O i x)⁻¹ (D i x))
       (fun x => L (O₀ x)⁻¹ (D₀ x)) l μ :=
-  tendstoWkpLoc_bilin L (Nat.sub_le k 1) hk hkd (fun i => (hO i).inv) hO₀.inv
+  tendstoWkpLoc_bilin L (Nat.sub_le k 1) hk hkd (hO.mono fun _ hi => hi.inv) hO₀.inv
     (tendstoWkpLoc_inv hO hO₀ h) (fun h => absurd h (by omega))
-    (fun i _ hW hWΩ => TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
-      (by simpa only [Nat.sub_add_cancel hk] using (hO i).memWkp hW hWΩ)
-      ((hD i).mono (subset_closure.trans hWΩ)))
+    (fun _ hW hWΩ => by
+      filter_upwards [hO, hD] with i hi hDi using TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
+        (by simpa only [Nat.sub_add_cancel hk] using hi.memWkp hW hWΩ)
+        (hDi.mono (subset_closure.trans hWΩ)))
     (fun _ hW hWΩ => TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
       (by simpa only [Nat.sub_add_cancel hk] using hO₀.memWkp hW hWΩ)
       (hD₀.mono (subset_closure.trans hWΩ)))
     (TauCeti.TendstoWkpLoc.of_hasWeakFDerivOn
       ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le)
-      (by simpa only [Nat.sub_add_cancel hk] using h) (.of_forall hD) hD₀)
+      (by simpa only [Nat.sub_add_cancel hk] using h) hD hD₀)
 
 end Bilin
 
@@ -184,9 +190,11 @@ Lipschitz domain, let `1 ≤ k < d`. If `O i → O₀` in `G^{k,d/k}(Ω)`, then 
 `v ↦ O;v = (∂ᵥO) O⁻¹` converge in `W^{k-1,d/k}(Ω)`. -/
 theorem MemWkp.tendstoWkp_rightMaurerCartan (hΩ : (Ω : Set E).IsLipschitzDomain E')
     (hb : IsBounded (Ω : Set E)) (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
-    (hO : ∀ i, G.MemWkp k (finrank ℝ E / k) Ω (O i) μ) (hO₀ : G.MemWkp k (finrank ℝ E / k) Ω O₀ μ)
+    (hO : ∀ᶠ i in l, G.MemWkp k (finrank ℝ E / k) Ω (O i) μ)
+    (hO₀ : G.MemWkp k (finrank ℝ E / k) Ω O₀ μ)
     (h : TauCeti.TendstoWkp k (finrank ℝ E / k) Ω O O₀ l μ) {D : ι → _} {D₀}
-    (hD : ∀ i, TauCeti.HasWeakFDerivOn μ Ω (O i) (D i)) (hD₀ : TauCeti.HasWeakFDerivOn μ Ω O₀ D₀) :
+    (hD : ∀ᶠ i in l, TauCeti.HasWeakFDerivOn μ Ω (O i) (D i))
+    (hD₀ : TauCeti.HasWeakFDerivOn μ Ω O₀ D₀) :
     TauCeti.TendstoWkp (k - 1) (finrank ℝ E / k) Ω
       (fun i x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E (D i x) (O i x)⁻¹)
       (fun x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E (D₀ x) (O₀ x)⁻¹) l μ := by
@@ -198,10 +206,11 @@ theorem MemWkp.tendstoWkp_rightMaurerCartan (hΩ : (Ω : Set E).IsLipschitzDomai
 `1 ≤ k < d`. If `O i → O₀` in `G^{k,d/k}_loc(Ω)`, then the one-forms `v ↦ O;v = (∂ᵥO) O⁻¹`
 converge in `W^{k-1,d/k}_loc(Ω)`. -/
 theorem MemWkpLoc.tendstoWkpLoc_rightMaurerCartan (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
-    (hO : ∀ i, G.MemWkpLoc k (finrank ℝ E / k) Ω (O i) μ)
+    (hO : ∀ᶠ i in l, G.MemWkpLoc k (finrank ℝ E / k) Ω (O i) μ)
     (hO₀ : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀ μ)
     (h : TauCeti.TendstoWkpLoc k (finrank ℝ E / k) Ω O O₀ l μ) {D : ι → _} {D₀}
-    (hD : ∀ i, TauCeti.HasWeakFDerivOn μ Ω (O i) (D i)) (hD₀ : TauCeti.HasWeakFDerivOn μ Ω O₀ D₀) :
+    (hD : ∀ᶠ i in l, TauCeti.HasWeakFDerivOn μ Ω (O i) (D i))
+    (hD₀ : TauCeti.HasWeakFDerivOn μ Ω O₀ D₀) :
     TauCeti.TendstoWkpLoc (k - 1) (finrank ℝ E / k) Ω
       (fun i x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E (D i x) (O i x)⁻¹)
       (fun x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E (D₀ x) (O₀ x)⁻¹) l μ := by
@@ -236,9 +245,11 @@ Lipschitz domain, let `1 ≤ k < d`. If `O i → O₀` in `G^{k,d/k}(Ω)`, then 
 `v ↦ O⁻¹ ∂ᵥO` converge in `W^{k-1,d/k}(Ω)`. -/
 theorem MemWkp.tendstoWkp_leftMaurerCartan (hΩ : (Ω : Set E).IsLipschitzDomain E')
     (hb : IsBounded (Ω : Set E)) (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
-    (hO : ∀ i, G.MemWkp k (finrank ℝ E / k) Ω (O i) μ) (hO₀ : G.MemWkp k (finrank ℝ E / k) Ω O₀ μ)
+    (hO : ∀ᶠ i in l, G.MemWkp k (finrank ℝ E / k) Ω (O i) μ)
+    (hO₀ : G.MemWkp k (finrank ℝ E / k) Ω O₀ μ)
     (h : TauCeti.TendstoWkp k (finrank ℝ E / k) Ω O O₀ l μ) {D : ι → _} {D₀}
-    (hD : ∀ i, TauCeti.HasWeakFDerivOn μ Ω (O i) (D i)) (hD₀ : TauCeti.HasWeakFDerivOn μ Ω O₀ D₀) :
+    (hD : ∀ᶠ i in l, TauCeti.HasWeakFDerivOn μ Ω (O i) (D i))
+    (hD₀ : TauCeti.HasWeakFDerivOn μ Ω O₀ D₀) :
     TauCeti.TendstoWkp (k - 1) (finrank ℝ E / k) Ω
       (fun i x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E (O i x)⁻¹ (D i x))
       (fun x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E (O₀ x)⁻¹ (D₀ x)) l μ :=
@@ -249,10 +260,11 @@ theorem MemWkp.tendstoWkp_leftMaurerCartan (hΩ : (Ω : Set E).IsLipschitzDomain
 `1 ≤ k < d`. If `O i → O₀` in `G^{k,d/k}_loc(Ω)`, then the one-forms `v ↦ O⁻¹ ∂ᵥO`
 converge in `W^{k-1,d/k}_loc(Ω)`. -/
 theorem MemWkpLoc.tendstoWkpLoc_leftMaurerCartan (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
-    (hO : ∀ i, G.MemWkpLoc k (finrank ℝ E / k) Ω (O i) μ)
+    (hO : ∀ᶠ i in l, G.MemWkpLoc k (finrank ℝ E / k) Ω (O i) μ)
     (hO₀ : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀ μ)
     (h : TauCeti.TendstoWkpLoc k (finrank ℝ E / k) Ω O O₀ l μ) {D : ι → _} {D₀}
-    (hD : ∀ i, TauCeti.HasWeakFDerivOn μ Ω (O i) (D i)) (hD₀ : TauCeti.HasWeakFDerivOn μ Ω O₀ D₀) :
+    (hD : ∀ᶠ i in l, TauCeti.HasWeakFDerivOn μ Ω (O i) (D i))
+    (hD₀ : TauCeti.HasWeakFDerivOn μ Ω O₀ D₀) :
     TauCeti.TendstoWkpLoc (k - 1) (finrank ℝ E / k) Ω
       (fun i x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E (O i x)⁻¹ (D i x))
       (fun x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E (O₀ x)⁻¹ (D₀ x)) l μ :=
@@ -318,10 +330,11 @@ theorem MemWkpLoc.memWkp_conj (hj : j ≤ k) (hk : 1 ≤ k) (hkd : k < finrank �
 `j = k` also `B i → B₀` boundedly in `L^∞(Ω)`, then `Ad(O i) B i → Ad(O₀) B₀` in `W^{j,d/k}(Ω)`. -/
 theorem MemWkp.tendstoWkp_conj (hΩ : (Ω : Set E).IsLipschitzDomain E')
     (hb : IsBounded (Ω : Set E)) (hj : j ≤ k) (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
-    (hO : ∀ i, G.MemWkp k (finrank ℝ E / k) Ω (O i) μ) (hO₀ : G.MemWkp k (finrank ℝ E / k) Ω O₀ μ)
+    (hO : ∀ᶠ i in l, G.MemWkp k (finrank ℝ E / k) Ω (O i) μ)
+    (hO₀ : G.MemWkp k (finrank ℝ E / k) Ω O₀ μ)
     (hOt : TauCeti.TendstoWkp k (finrank ℝ E / k) Ω O O₀ l μ)
     (hBb : j = k → TauCeti.BoundedTendstoLp ∞ B B₀ l (μ.restrict Ω))
-    (hB : ∀ i, TauCeti.MemWkp j (finrank ℝ E / k) Ω (B i) μ)
+    (hB : ∀ᶠ i in l, TauCeti.MemWkp j (finrank ℝ E / k) Ω (B i) μ)
     (hB₀ : TauCeti.MemWkp j (finrank ℝ E / k) Ω B₀ μ)
     (hBt : TauCeti.TendstoWkp j (finrank ℝ E / k) Ω B B₀ l μ) :
     TauCeti.TendstoWkp j (finrank ℝ E / k) Ω (fun i x => O i x * B i x * (O i x)⁻¹)
@@ -329,13 +342,14 @@ theorem MemWkp.tendstoWkp_conj (hΩ : (Ω : Set E).IsLipschitzDomain E')
   have : IsFiniteMeasure (μ.restrict (Ω : Set E)) := isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
   simpa only [ContinuousLinearMap.flip_apply, mul_apply', Pi.inv_apply] using
     tendstoWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).flip hΩ hb hj hk hkd
-      (fun i => (hO i).inv) hO₀.inv (tendstoWkp_inv hO hO₀ hOt)
+      (hO.mono fun _ hi => hi.inv) hO₀.inv (tendstoWkp_inv hO hO₀ hOt)
       (fun h => (boundedTendstoLp_top hO hO₀
         ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le)
           hb.measure_lt_top.ne hOt).bilin
             (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) le_top (hBb h))
-      (fun i => (hO i).memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hΩ hb hj hk hkd
-        (fun h => (hBb h).memLp i) (hB i))
+      (by filter_upwards [hO, hB, eventually_imp_distrib_left.2 fun h => (hBb h).memLp]
+        with i hi hBi hBi' using
+          hi.memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hΩ hb hj hk hkd hBi' hBi)
       (hO₀.memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hΩ hb hj hk hkd
         (fun h => (hBb h).memLp_lim) hB₀)
       (tendstoWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hΩ hb hj hk hkd hO hO₀ hOt hBb hB
@@ -346,33 +360,28 @@ theorem MemWkp.tendstoWkp_conj (hΩ : (Ω : Set E).IsLipschitzDomain E')
 also `B i → B₀` boundedly in `L^∞(W)` for every open `W` with compact closure in `Ω`, then
 `Ad(O i) B i → Ad(O₀) B₀` in `W^{j,d/k}_loc(Ω)`. -/
 theorem MemWkpLoc.tendstoWkpLoc_conj (hj : j ≤ k) (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
-    (hO : ∀ i, G.MemWkpLoc k (finrank ℝ E / k) Ω (O i) μ)
+    (hO : ∀ᶠ i in l, G.MemWkpLoc k (finrank ℝ E / k) Ω (O i) μ)
     (hO₀ : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀ μ)
     (hOt : TauCeti.TendstoWkpLoc k (finrank ℝ E / k) Ω O O₀ l μ)
     (hBb : j = k → ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
       TauCeti.BoundedTendstoLp ∞ B B₀ l (μ.restrict W))
-    (hB : ∀ i, ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
-      TauCeti.MemWkp j (finrank ℝ E / k) W (B i) μ)
+    (hB : ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
+      ∀ᶠ i in l, TauCeti.MemWkp j (finrank ℝ E / k) W (B i) μ)
     (hB₀ : ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
       TauCeti.MemWkp j (finrank ℝ E / k) W B₀ μ)
     (hBt : TauCeti.TendstoWkpLoc j (finrank ℝ E / k) Ω B B₀ l μ) :
     TauCeti.TendstoWkpLoc j (finrank ℝ E / k) Ω (fun i x => O i x * B i x * (O i x)⁻¹)
       (fun x => O₀ x * B₀ x * (O₀ x)⁻¹) l μ := by
-  simpa only [ContinuousLinearMap.flip_apply, mul_apply', Pi.inv_apply] using
-    tendstoWkpLoc_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).flip hj hk hkd
-      (fun i => (hO i).inv) hO₀.inv (tendstoWkpLoc_inv hO hO₀ hOt)
-      (fun h W hW hWΩ => by
-        have : IsFiniteMeasure (μ.restrict (W : Set E)) :=
-          isFiniteMeasure_restrict.2 (measure_ne_top_of_subset subset_closure hW.measure_ne_top)
-        exact (boundedTendstoLp_top hO hO₀
-          ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le) hOt hW hWΩ).bilin
-            (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) le_top (hBb h W hW hWΩ))
-      (fun i _ hW hWΩ => (hO i).memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hj hk hkd
-        (fun h V hV hVΩ => (hBb h V hV hVΩ).memLp i) (hB i) hW hWΩ)
-      (fun _ hW hWΩ => hO₀.memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hj hk hkd
-        (fun h V hV hVΩ => (hBb h V hV hVΩ).memLp_lim) hB₀ hW hWΩ)
-      (tendstoWkpLoc_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hj hk hkd hO hO₀ hOt hBb hB
-        hB₀ hBt)
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  obtain ⟨ν, hν⟩ := exists_norm_eq E zero_le_one
+  refine TauCeti.tendstoWkpLoc_of_forall_mem
+    ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le) fun x hx => ?_
+  obtain ⟨V, hxV, hVL, hVb, hV, hVΩ⟩ :=
+    TauCeti.exists_isLipschitzDomain_isCompact_closure_subset hν hx
+  exact ⟨V, hxV, MemWkp.tendstoWkp_conj hVL hVb hj hk hkd
+    (hO.mono fun _ hi => hi.memWkp_of_isCompact_closure hV hVΩ)
+    (hO₀.memWkp_of_isCompact_closure hV hVΩ) (hOt.tendstoWkp hV hVΩ) (fun h => hBb h V hV hVΩ)
+    (hB V hV hVΩ) (hB₀ V hV hVΩ) (hBt.tendstoWkp hV hVΩ)⟩
 
 /-- **The Leibniz rule for the adjoint action of the critical class.** Let `1 ≤ k < d`. Let
 `O ∈ G^{k,d/k}_loc(Ω)` and `B ∈ W^{1,d/k}_loc(Ω; M_n(𝕜))` have weak derivatives `D` and `DB`, with
