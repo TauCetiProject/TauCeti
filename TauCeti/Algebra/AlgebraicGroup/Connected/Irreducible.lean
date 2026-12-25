@@ -14,6 +14,7 @@ import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
 import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
 import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
 import TauCeti.RingTheory.Smooth.Regular
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.RingTheory.TensorProduct.Reduced
 
 /-!
@@ -42,6 +43,8 @@ hypothesis.
 
 * `CommHopfAlgCat.irreducibleSpace_primeSpectrum_of_connectedSpace`: a finite-type commutative
   Hopf algebra over a perfect field with connected prime spectrum has irreducible prime spectrum.
+* `CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace`: if moreover it is reduced, then it is a
+  domain.
 * `TauCeti.geometricallyConnectedCommHopfAlgProperty.irreducibleSpace`: a geometrically connected
   finite-type commutative Hopf algebra over any field has irreducible prime spectrum.
 
@@ -81,6 +84,14 @@ theorem irreducibleSpace_primeSpectrum_of_connectedSpace (k : Type u) [Field k] 
   have : IrreducibleSpace (AlgebraicGeometry.Spec (.of (H ⧸ I.toIdeal))) :=
     AlgebraicGeometry.irreducibleSpace_of_connected_of_isDomain_stalk _ fun _ ↦ inferInstance
   exact e.irreducibleSpace_iff.mp this
+
+/-- **A reduced connected affine group of finite type over a perfect field is integral**: its
+coordinate algebra is a domain. -/
+theorem isDomain_of_isReduced_of_connectedSpace (k : Type u) [Field k] [PerfectField k]
+    (H : CommHopfAlgCat.{v} k) [Algebra.FiniteType k H] [IsReduced H]
+    [ConnectedSpace (PrimeSpectrum H)] : IsDomain H :=
+  have := irreducibleSpace_primeSpectrum_of_connectedSpace k H
+  PrimeSpectrum.isDomain_of_isReduced_of_irreducibleSpace H
 
 end CommHopfAlgCat
 

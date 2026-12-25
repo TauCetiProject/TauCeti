@@ -26,6 +26,7 @@ vanish in `R`.
 * `TauCeti.iterate_powRingHom`: its `n`-th iterate is `x ↦ x ^ p ^ n`.
 * `TauCeti.powRingHom_eq_frobenius`: when `R` has exponential characteristic `p`, it is
   `frobenius R p`.
+* `TauCeti.powRingHom_injective`: it is injective when `R` is a reduced ring.
 -/
 
 public section
@@ -55,5 +56,12 @@ theorem iterate_powRingHom (h : (p : R) = 0) (n : ℕ) (x : R) :
 theorem powRingHom_eq_frobenius [ExpChar R p] (h : (p : R) = 0) :
     powRingHom R p h = frobenius R p :=
   RingHom.ext fun x ↦ by rw [powRingHom_apply, frobenius_def]
+
+/-- In a reduced ring in which the prime `p` vanishes, the `p`-th power map is injective: an element
+has at most one `p`-th root. -/
+theorem powRingHom_injective {A : Type*} [CommRing A] [IsReduced A] (h : (p : A) = 0) :
+    Function.Injective (powRingHom A p h) :=
+  (injective_iff_map_eq_zero _).mpr fun _ hx ↦
+    eq_zero_of_pow_eq_zero ((powRingHom_apply h _).symm.trans hx)
 
 end TauCeti

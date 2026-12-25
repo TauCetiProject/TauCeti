@@ -36,6 +36,8 @@ base-changed object is identified with the original points evaluated on `K`-alge
 * `FiniteTypeCommHopfAlgCat.baseChangeTowerIso`: base change along a tower `k → E → K` agrees
   with base change along the composite; `baseChangeTowerIso_hom_apply` and
   `baseChangeTowerIso_inv_apply` give its action on pure tensors.
+* `FiniteTypeCommHopfAlgCat.prop_of_prop_baseChange_of_bijective_algebraMap`: a property descends
+  along an extension `k → E` that is bijective.
 * `FiniteTypeCommHopfAlgCat.baseChangeIsoOfObjIso`: lift an isomorphism between specified
   underlying base-changed objects to the finite-type full subcategory.
 * `FiniteTypeCommHopfAlgCat.baseChangePointsMulEquiv`: the inherited point equivalence
@@ -292,6 +294,23 @@ lemma baseChangeTowerIso_inv_apply (H : FiniteTypeCommHopfAlgCat.{u, v} k) (s : 
   exact CommHopfAlgCat.baseChangeTowerIso_inv_apply k K H.obj s h
 
 end Tower
+
+/-- **Descent of a property along a trivial extension of the base.** Let `E` be a `k`-algebra with
+`k → E` bijective, for instance an algebraic closure of an algebraically closed field. If `P` holds
+for the base change to `k` of every object with `P'`, and `P'` holds for the base change of `H` to
+`E`, then `P` holds for `H`. -/
+theorem prop_of_prop_baseChange_of_bijective_algebraMap {k E : Type u} [CommRing k] [CommRing E]
+    [Algebra k E] (hE : Function.Bijective (algebraMap k E))
+    {P : ObjectProperty (FiniteTypeCommHopfAlgCat.{u, u} k)} [P.IsClosedUnderIsomorphisms]
+    {P' : ObjectProperty (FiniteTypeCommHopfAlgCat.{u, u} E)}
+    (hP : ∀ [Algebra E k] (G : FiniteTypeCommHopfAlgCat.{u, u} E), P' G →
+      P (baseChange (K := k) G))
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} (hH : P' (baseChange (K := E) H)) : P H := by
+  let e : k ≃ₐ[k] E := AlgEquiv.ofBijective (Algebra.ofId k E) hE
+  let : Algebra E k := e.symm.toRingHom.toAlgebra
+  have : IsScalarTower k E k := IsScalarTower.of_algebraMap_eq fun x ↦ (e.symm.commutes x).symm
+  exact P.prop_of_iso (baseChangeTowerIso (E := E) k k H ≪≫
+    ObjectProperty.isoMk _ (_root_.CommHopfAlgCat.baseChangeSelfIso H.obj)) (hP _ hH)
 
 variable (A : CommAlgCat.{x} K)
 

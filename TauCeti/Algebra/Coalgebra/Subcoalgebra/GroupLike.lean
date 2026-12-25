@@ -27,7 +27,9 @@ equivalence and preserved by surjective coalgebra morphisms
 torsion-free coalgebra are linearly independent, so they then form a basis, `groupLikeBasis`. Its
 coordinates identify the coalgebra with the diagonal coalgebra on its group-like elements
 (`groupLikeBasisCoalgEquiv`), so an element primitive relative to a group-like element is zero
-(`eq_zero_of_groupLikeSetSpan_eq_top_of_comul_eq_tmul_add_tmul`).
+(`eq_zero_of_groupLikeSetSpan_eq_top_of_comul_eq_tmul_add_tmul`), and a crossed homomorphism to the
+additive group is a coboundary
+(`exists_eq_smul_sub_of_groupLikeSetSpan_eq_top_of_comul_eq_tmul_add_tmul`).
 
 ## References
 
@@ -247,6 +249,30 @@ theorem groupLikeBasisCoalgEquiv_symm_apply
     (h : groupLikeSetSpan (R := S) (C := D) Set.univ = ⊤) (f : GroupLike S D →₀ S) :
     (groupLikeBasisCoalgEquiv h).symm f = Finsupp.linearCombination S (groupLikeBasis h) f :=
   (groupLikeBasis h).repr_symm_apply f
+
+/-- **Crossed homomorphisms from a diagonalizable group to `𝔾ₐ` are coboundaries.** Over a domain,
+if the group-like elements span a torsion-free coalgebra `D`, `g` is group-like, and
+`Δ x = x ⊗ g + γ ⊗ x`, then `x` is a multiple of `g - γ`. When `D` is the coordinate algebra of a
+diagonalizable group and `g = 1`, such an `x` is a crossed homomorphism to `𝔾ₐ` twisted by the
+character `γ`. -/
+theorem exists_eq_smul_sub_of_groupLikeSetSpan_eq_top_of_comul_eq_tmul_add_tmul
+    (h : groupLikeSetSpan (R := S) (C := D) Set.univ = ⊤) (g : GroupLike S D) {γ x : D}
+    (hx : Coalgebra.comul (R := S) x = x ⊗ₜ[S] g.val + γ ⊗ₜ[S] x) :
+    ∃ c : S, x = c • (g.val - γ) := by
+  classical
+  let φ : D →ₗ[S] S := (groupLikeBasis h).coord g
+  have hφ (g' : GroupLike S D) : φ g'.val = if g' = g then 1 else 0 := by
+    simp [φ, Finsupp.single_apply, eq_comm]
+  -- Contracting the second factor of the comultiplication with `φ` is `y ↦ φ y • g`.
+  have hcomul (y : D) :
+      TensorProduct.rid S D (φ.lTensor D (Coalgebra.comul (R := S) y)) = φ y • g.val := by
+    refine LinearMap.congr_fun (f := (TensorProduct.rid S D).toLinearMap ∘ₗ φ.lTensor D ∘ₗ
+      Coalgebra.comul) (g := φ.smulRight g.val) ((groupLikeBasis h).ext fun g' ↦ ?_) y
+    by_cases hg : g' = g <;> simp [g'.isGroupLikeElem_val.comul_eq_tmul_self, hφ, hg]
+  have hxφ := hcomul x
+  rw [hx, map_add, map_add, LinearMap.lTensor_tmul, LinearMap.lTensor_tmul,
+    TensorProduct.rid_tmul, TensorProduct.rid_tmul, hφ, ite_eq_left rfl, one_smul] at hxφ
+  exact ⟨φ x, by rw [smul_sub, ← hxφ, add_sub_cancel_right]⟩
 
 /-- **A coalgebra spanned by its group-like elements has no nonzero skew-primitive elements at a
 single group-like element.** Over a domain, if the group-like elements span a torsion-free

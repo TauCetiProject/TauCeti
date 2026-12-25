@@ -26,6 +26,8 @@ schemes, in particular conjugacy of Borel subgroups and maximal tori.
   induced by conjugation by a rational point.
 * `TauCeti.HopfAlgebra.mapDomain_pointConjugationBialgEquiv`: its action on arbitrary
   algebra-valued points is group-theoretic conjugation.
+* `TauCeti.HopfAlgebra.toConv_comp_pointConjugationBialgEquiv`: composing a homomorphism with it
+  conjugates the homomorphism.
 * `TauCeti.HopfAlgebra.comp_pointConjugationAlgHom_eq_symm_comp`: an intertwining equation for
   inverse conjugation by `g` gives the inverse equation for conjugation by `g`.
 * `TauCeti.HopfAlgebra.pointConjugationFiniteTypeIso`: the same automorphism as an isomorphism
@@ -209,6 +211,15 @@ theorem mapDomain_pointConjugationBialgEquiv {A : Type w} [CommSemiring A] [Alge
         (AlgHom.mapValue (H := H) (Algebra.ofId R A) g)⁻¹ := by
   rw [BialgHom.mapDomain_apply]
   exact comp_pointConjugationAlgHom g x
+
+/-- Composing a homomorphism of affine groups with conjugation by a rational point conjugates the
+homomorphism by that point. -/
+theorem toConv_comp_pointConjugationBialgEquiv {B : Type w} [CommSemiring B] [Bialgebra R B]
+    (φ : H →ₐc[R] B) (g : WithConv (H →ₐ[R] R)) :
+    WithConv.toConv (φ.comp (pointConjugationBialgEquiv g).toBialgHom).toAlgHom =
+      AlgHom.mapValue (H := H) (Algebra.ofId R B) g * WithConv.toConv φ.toAlgHom *
+        (AlgHom.mapValue (H := H) (Algebra.ofId R B) g)⁻¹ := by
+  rw [← BialgHom.mapDomain_toConv_toAlgHom, mapDomain_pointConjugationBialgEquiv]
 
 section FiniteType
 

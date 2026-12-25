@@ -33,6 +33,8 @@ finitely generated commutative group `M`. In particular, every coordinate ring a
   characterization by becoming a diagonalizable coordinate ring over an algebraic closure.
 * `TauCeti.DiagonalizableGroup.multiplicativeType_coordinateRing`: every finite-type
   diagonalizable coordinate Hopf algebra is of multiplicative type.
+* `TauCeti.DiagonalizableGroup.groupLikeSpannedProperty.multiplicativeType`: every diagonalizable
+  affine group of finite type is of multiplicative type.
 * `TauCeti.MultiplicativeTypeCommHopfAlgCat`: the full subcategory of coordinate Hopf algebras of
   multiplicative-type groups.
 
@@ -110,6 +112,25 @@ theorem multiplicativeType_coordinateRing
     multiplicativeTypeCommHopfAlgProperty k (coordinateRing k G) := by
   rw [multiplicativeTypeCommHopfAlgProperty_iff_exists_iso_coordinateRing]
   exact ⟨G, ⟨(baseChangeCoordinateRingIso k (AlgebraicClosure k) G).symm⟩⟩
+
+/-- Diagonalizable affine groups of finite type stay diagonalizable after extension of the base
+field. -/
+theorem groupLikeSpannedProperty.baseChange
+    {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hH : groupLikeSpannedProperty k H) (K : Type u)
+    [Field K] [Algebra k K] :
+    groupLikeSpannedProperty K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H) := by
+  rw [← essImage_coordinateRingFunctor] at hH ⊢
+  obtain ⟨G, ⟨e⟩⟩ := hH
+  exact ⟨G, ⟨(baseChangeCoordinateRingIso k K G).symm ≪≫
+    (FiniteTypeCommHopfAlgCat.baseChangeFunctor (K := K)).mapIso e⟩⟩
+
+/-- A diagonalizable affine group of finite type is of multiplicative type. -/
+theorem groupLikeSpannedProperty.multiplicativeType
+    {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hH : groupLikeSpannedProperty k H) :
+    multiplicativeTypeCommHopfAlgProperty k H :=
+  (multiplicativeTypeCommHopfAlgProperty_iff k H).mpr (hH.baseChange (AlgebraicClosure k))
 
 end DiagonalizableGroup
 

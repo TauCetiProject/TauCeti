@@ -26,6 +26,8 @@ functors.
   property.
 * `TauCeti.CommHopfAlgCat.quotientPointsSubgroup_kernelHopfIdeal_eq_ker_mapPointsFunctor`: the
   same property as an equality of subgroups of points.
+* `TauCeti.CommHopfAlgCat.mul_inv_mem_quotientPointsSubgroup_kernelHopfIdeal_iff`: two points have
+  the same image exactly when they agree modulo the kernel.
 * `TauCeti.CommHopfAlgCat.mapDomain_quotientPointsHom_eq_one`: a morphism kills the points of
   every closed subgroup contained in its kernel.
 * `TauCeti.CommHopfAlgCat.isCentralPoint_of_mapDomain_eq_one`: a point killed by a morphism with
@@ -84,6 +86,14 @@ theorem quotientPointsSubgroup_kernelHopfIdeal_eq_ker_mapPointsFunctor (f : H �
     BialgHom.mapDomain (A := A) f.hom g = 1
   rw [BialgHom.mapDomain_apply]
   exact (mapPointsFunctor_app_eq_one_iff f A g).symm
+
+/-- **Two points have the same image exactly when they agree modulo the kernel.** -/
+theorem mul_inv_mem_quotientPointsSubgroup_kernelHopfIdeal_iff (f : H ⟶ K)
+    {A : Type w} [CommRing A] [Algebra R A] {x y : WithConv (K →ₐ[R] A)} :
+    x * y⁻¹ ∈ quotientPointsSubgroup K (kernelHopfIdeal f) (CommAlgCat.of R A) ↔
+      BialgHom.mapDomain f.hom x = BialgHom.mapDomain f.hom y := by
+  refine (mapPointsFunctor_app_eq_one_iff f (CommAlgCat.of R A) (x * y⁻¹)).symm.trans ?_
+  rw [← BialgHom.mapDomain_apply, map_mul, map_inv, mul_inv_eq_one]
 
 /-- A morphism `f` kills the points of every closed subgroup contained in its kernel, that is, cut
 out by a Hopf ideal `I` containing the kernel Hopf ideal of `f`. -/

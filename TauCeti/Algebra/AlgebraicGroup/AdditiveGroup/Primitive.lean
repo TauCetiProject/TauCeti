@@ -19,6 +19,7 @@ import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.DominantPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Dimension
 import TauCeti.Algebra.HopfAlgebra.SymmetricAlgebra.Augmentation
 import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
+import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
 
 /-!
 # Homomorphisms to the additive group given by primitive elements
@@ -88,17 +89,9 @@ theorem ofPrimitiveElem_injective {R : Type*} [CommRing R] {A : Type*} [CommRing
     {f : A} (hf : Bialgebra.IsPrimitiveElem R f) (ht : Transcendental R f) :
     Function.Injective (ofPrimitiveElem hf) := by
   refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
-  let p : SymmetricAlgebra R R →ₐ[R] Polynomial R := lift (LinearMap.toSpanSingleton R _ .X)
-  have h1 : (Polynomial.aeval f).comp p = (ofPrimitiveElem hf : SymmetricAlgebra R R →ₐ[R] A) := by
-    ext
-    simp [p]
-  have h2 : (Polynomial.aeval (ι R R 1)).comp p = AlgHom.id R _ := by
-    ext
-    simp [p]
-  have hp : p x = 0 := transcendental_iff.mp ht _ ((DFunLike.congr_fun h1 x).trans hx)
-  have := DFunLike.congr_fun h2 x
-  rw [AlgHom.comp_apply, hp, map_zero] at this
-  exact this.symm
+  have h := aeval_equivPolynomial (ofPrimitiveElem hf : SymmetricAlgebra R R →ₐ[R] A) x
+  rw [BialgHom.coe_toAlgHom, ofPrimitiveElem_ι_one, hx] at h
+  exact (map_eq_zero_iff _ equivPolynomial.injective).mp (transcendental_iff.mp ht _ h)
 
 end TauCeti.AdditiveGroup
 
