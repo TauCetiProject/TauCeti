@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Jordan.Quadratic
 public import TauCeti.Algebra.Jordan.Spectral
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Algebra.Group.Action.Basic
 
 /-!
 # Peirce decomposition of a complete system of idempotents
@@ -31,7 +32,7 @@ We establish the complete Faraut-Koranyi multiplication table for these blocks, 
 associative bilinear form, and the identification of the Peirce spaces of any partial sum
 `∑ i ∈ S, c i`.
 
-The spanning residual argument and block multiplication rules are adapted from Bryan Ehrlich's
+The block decomposition and block multiplication rules are adapted from Bryan Ehrlich's
 `euclidean-jordan` (`EuclideanJordan/Block.lean`, `FramePeirce.lean`, `FramePeirceMul.lean`).
 
 ## References
@@ -44,107 +45,6 @@ public section
 noncomputable section
 
 namespace TauCeti.Jordan
-
-/-! ## Commutation of operators and projections for orthogonal idempotents -/
-
-section CommuteProj
-
-variable {R J : Type*} [CommRing R] [NonUnitalNonAssocCommRing J] [Module R J]
-  [SMulCommClass R J J]
-
-/-- If `L_q` commutes with `L_p`, it commutes with the `1`-Peirce projection of `p`. -/
-theorem mul_peirceOne_comm {p q : J} (h : Commute (LinearMap.mulLeft R q) (LinearMap.mulLeft R p))
-    (x : J) : q * peirceOne R p x = peirceOne R p (q * x) := by
-  have hc (w : J) : q * (p * w) = p * (q * w) := LinearMap.congr_fun h w
-  simp only [peirceOne_apply, mul_sub, mul_smul_comm, hc]
-
-/-- If `L_q` commutes with `L_p`, it commutes with the half-Peirce projection of `p`. -/
-theorem mul_peirceHalf_comm {p q : J} (h : Commute (LinearMap.mulLeft R q) (LinearMap.mulLeft R p))
-    (x : J) : q * peirceHalf R p x = peirceHalf R p (q * x) := by
-  have hc (w : J) : q * (p * w) = p * (q * w) := LinearMap.congr_fun h w
-  simp only [peirceHalf_apply, mul_sub, mul_smul_comm, hc]
-
-/-- If `L_q` commutes with `L_p`, then `peirceOne R q` commutes with `peirceHalf R p`. -/
-theorem peirceOne_peirceHalf_comm {p q : J}
-    (h : Commute (LinearMap.mulLeft R q) (LinearMap.mulLeft R p)) (x : J) :
-    peirceOne R q (peirceHalf R p x) = peirceHalf R p (peirceOne R q x) := by
-  simp only [peirceOne_apply, map_sub, map_smul, mul_peirceHalf_comm h]
-
-/-- If `L_q` commutes with `L_p`, then `peirceHalf R q` commutes with `peirceHalf R p`. -/
-theorem peirceHalf_peirceHalf_comm_of_commute {p q : J}
-    (h : Commute (LinearMap.mulLeft R q) (LinearMap.mulLeft R p)) (x : J) :
-    peirceHalf R q (peirceHalf R p x) = peirceHalf R p (peirceHalf R q x) := by
-  rw [peirceHalf_apply q, mul_peirceHalf_comm h, mul_peirceHalf_comm h,
-    ← map_smul, ← map_smul, ← map_sub, ← peirceHalf_apply q]
-
-end CommuteProj
-
-section Orthogonal
-
-variable {R J : Type*} [CommRing R] [Invertible (2 : R)] [NonUnitalNonAssocCommRing J]
-  [Module R J] [SMulCommClass R J J] [IsCommJordan J]
-
-/-- Left multiplication operators of orthogonal idempotents commute. -/
-theorem commute_mulLeft_of_orthogonal {p q : J} (hp : IsIdempotentElem p) (hpq : p * q = 0) :
-    Commute (LinearMap.mulLeft R p) (LinearMap.mulLeft R q) := by
-  ext w
-  exact mul_left_comm_of_mem_peirceSpace_one_or_zero (R := R) hp.eq
-    (Or.inr (mem_peirceSpace.mpr (by simpa using hpq))) w
-
-/-- For orthogonal idempotents `p` and `q`, `L_q` commutes with `peirceOne R p`. -/
-theorem mul_peirceOne_comm_of_orthogonal {p q : J} (hq : IsIdempotentElem q) (hpq : p * q = 0)
-    (x : J) : q * peirceOne R p x = peirceOne R p (q * x) :=
-  mul_peirceOne_comm (commute_mulLeft_of_orthogonal hq (mul_comm p q ▸ hpq)) x
-
-/-- For orthogonal idempotents `p` and `q`, `L_q` commutes with `peirceHalf R p`. -/
-theorem mul_peirceHalf_comm_of_orthogonal {p q : J} (hq : IsIdempotentElem q) (hpq : p * q = 0)
-    (x : J) : q * peirceHalf R p x = peirceHalf R p (q * x) :=
-  mul_peirceHalf_comm (commute_mulLeft_of_orthogonal hq (mul_comm p q ▸ hpq)) x
-
-/-- For orthogonal idempotents `p` and `q`, `peirceHalf R q` and `peirceHalf R p` commute. -/
-theorem peirceHalf_peirceHalf_comm {p q : J} (hq : IsIdempotentElem q) (hpq : p * q = 0)
-    (x : J) : peirceHalf R q (peirceHalf R p x) = peirceHalf R p (peirceHalf R q x) :=
-  peirceHalf_peirceHalf_comm_of_commute (commute_mulLeft_of_orthogonal hq (mul_comm p q ▸ hpq)) x
-
-/-- For orthogonal elements with `p` idempotent, `peirceOne R p` annihilates `peirceHalf R q`. -/
-theorem peirceOne_peirceHalf_of_orthogonal {p q : J} (hp : IsIdempotentElem p)
-    (hpq : p * q = 0) (x : J) : peirceOne R p (peirceHalf R q x) = 0 := by
-  rw [peirceOne_peirceHalf_comm (commute_mulLeft_of_orthogonal hp hpq) x]
-  refine peirceHalf_of_mem_peirceSpace_zero (mem_peirceSpace.mpr ?_)
-  rw [zero_smul, mul_comm]
-  exact mul_eq_zero_of_mem_peirceSpace_one_of_mem_peirceSpace_zero hp.eq
-    (peirceOne_mem_peirceSpace hp.eq x) (mem_peirceSpace.mpr (by simpa using hpq))
-
-/-- For orthogonal idempotents `p` and `q`, the joint half-projection
-`peirceHalf R p ∘ peirceHalf R q` equals `4 • (L_p ∘ L_q)`. -/
-theorem peirceHalf_comp_peirceHalf_eq_four_smul {p q : J} (hp : IsIdempotentElem p)
-    (hq : IsIdempotentElem q) (hpq : p * q = 0) :
-    peirceHalf R p ∘ₗ peirceHalf R q =
-      (4 : R) • (LinearMap.mulLeft R p ∘ₗ LinearMap.mulLeft R q) := by
-  ext x
-  simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.mulLeft_apply]
-  have hqx : q * x = peirceOne R q x + ⅟(2 : R) • peirceHalf R q x :=
-    LinearMap.congr_fun (mulLeft_eq_peirceOne_add_invOf_two_smul_peirceHalf (R := R) q) x
-  have hpq1 : p * peirceOne R q x = 0 := by
-    rw [mul_comm]
-    exact mul_eq_zero_of_mem_peirceSpace_one_of_mem_peirceSpace_zero (R := R) hq.eq
-      (peirceOne_mem_peirceSpace (R := R) hq.eq x)
-      (mem_peirceSpace.mpr (by simpa [mul_comm] using hpq))
-  have hpy : p * peirceHalf R q x = ⅟(2 : R) • peirceHalf R p (peirceHalf R q x) := by
-    have h : p * peirceHalf R q x =
-        peirceOne R p (peirceHalf R q x) + ⅟(2 : R) • peirceHalf R p (peirceHalf R q x) :=
-      LinearMap.congr_fun
-        (mulLeft_eq_peirceOne_add_invOf_two_smul_peirceHalf (R := R) p) (peirceHalf R q x)
-    rw [peirceOne_peirceHalf_of_orthogonal hp hpq x, zero_add] at h
-    exact h
-  have h4 : (4 : R) * ⅟(2 : R) * ⅟(2 : R) = 1 := by
-    have h2 : (2 : R) * ⅟(2 : R) = 1 := mul_invOf_self 2
-    calc (4 : R) * ⅟(2 : R) * ⅟(2 : R)
-        = (2 * ⅟(2 : R)) * (2 * ⅟(2 : R)) := by ring
-      _ = 1 := by rw [h2, mul_one]
-  rw [hqx, mul_add, hpq1, zero_add, mul_smul_comm, hpy, smul_smul, smul_smul, h4, one_smul]
-
-end Orthogonal
 
 /-! ## Peirce blocks of a complete system -/
 
@@ -182,7 +82,7 @@ theorem peirceBlock_diag [DecidableEq ι] (c : ι → J) (i : ι) :
     peirceBlock R c s(i, i) = peirceSpace R (c i) 1 := by
   simp [peirceBlock_mk, peirceBlockRaw]
 
-theorem peirceBlock_off [DecidableEq ι] (c : ι → J) {i j : ι} (hij : i ≠ j) :
+theorem peirceBlock_offDiag [DecidableEq ι] (c : ι → J) {i j : ι} (hij : i ≠ j) :
     peirceBlock R c s(i, j) = peirceSpace R (c i) ⅟(2 : R) ⊓ peirceSpace R (c j) ⅟(2 : R) := by
   simp [peirceBlock_mk, peirceBlockRaw, hij]
 
@@ -191,9 +91,9 @@ theorem mem_peirceBlock_diag [DecidableEq ι] {c : ι → J} {i : ι} {x : J} :
   rw [peirceBlock_diag]
   simp
 
-theorem mem_peirceBlock_off [DecidableEq ι] {c : ι → J} {i j : ι} (hij : i ≠ j) {x : J} :
+theorem mem_peirceBlock_offDiag [DecidableEq ι] {c : ι → J} {i j : ι} (hij : i ≠ j) {x : J} :
     x ∈ peirceBlock R c s(i, j) ↔ c i * x = ⅟(2 : R) • x ∧ c j * x = ⅟(2 : R) • x := by
-  simp [peirceBlock_off c hij]
+  simp [peirceBlock_offDiag c hij]
 
 end Defs
 
@@ -209,16 +109,10 @@ theorem peirceBlockProj_diag [DecidableEq ι] (c : ι → J) (i : ι) :
     peirceBlockProj R c i i = peirceOne R (c i) := by
   simp [peirceBlockProj]
 
-theorem peirceBlockProj_off [DecidableEq ι] (c : ι → J) {i j : ι} (hij : i ≠ j) :
+theorem peirceBlockProj_offDiag [DecidableEq ι] (c : ι → J) {i j : ι} (hij : i ≠ j) :
     peirceBlockProj R c i j =
       (4 : R) • (LinearMap.mulLeft R (c i) ∘ₗ LinearMap.mulLeft R (c j)) := by
   simp [peirceBlockProj, hij]
-
-/-- For a complete system `c`, the multiplication operators `L_(c i)` sum to the identity. -/
-theorem sum_mulLeft_eq_id [Fintype ι] {c : ι → J} (hc : IsCompleteSystem c) :
-    ∑ i, LinearMap.mulLeft R (c i) = LinearMap.id := by
-  ext x
-  simp [← Finset.sum_mul, hc.sum_eq_one]
 
 section Complete
 
@@ -237,20 +131,19 @@ theorem peirceBlockProj_comm [DecidableEq ι] (hc : IsCompleteSystem c) (i j : �
     peirceBlockProj R c i j = peirceBlockProj R c j i := by
   by_cases hij : i = j
   · subst hij; rfl
-  · rw [peirceBlockProj_off c hij, peirceBlockProj_off c (Ne.symm hij)]
+  · rw [peirceBlockProj_offDiag c hij, peirceBlockProj_offDiag c (Ne.symm hij)]
     congr 1
     exact (commute_mulLeft_of_isCompleteSystem (R := R) hc i j).eq
 
 omit [IsCommJordan J] in
-private theorem mem_peirceSpace_one_add_of_mem_peirceBlock_off [DecidableEq ι]
+private theorem mem_peirceSpace_one_add_of_mem_peirceBlock_offDiag [DecidableEq ι]
     (hc : IsCompleteSystem c) {i j : ι} (hij : i ≠ j) {x : J}
     (hx : x ∈ peirceBlock R c s(i, j)) :
     (c i + c j) * (c i + c j) = c i + c j ∧ x ∈ peirceSpace R (c i + c j) 1 := by
-  obtain ⟨hi, hj⟩ := (mem_peirceBlock_off hij).mp hx
-  refine ⟨?_, mem_peirceSpace.mpr ?_⟩
-  · rw [add_mul, mul_add, mul_add, (hc.isIdempotentElem i).eq, (hc.isIdempotentElem j).eq,
-      hc.orthogonal hij, hc.orthogonal (Ne.symm hij), add_zero, zero_add]
-  · rw [add_mul, hi, hj, ← add_smul, invOf_two_add_invOf_two]
+  obtain ⟨hi, hj⟩ := (mem_peirceBlock_offDiag hij).mp hx
+  refine ⟨by simpa [Finset.sum_pair hij] using (hc.isIdempotentElem_sum {i, j}).eq,
+    mem_peirceSpace.mpr ?_⟩
+  rw [add_mul, hi, hj, ← add_smul, invOf_two_add_invOf_two]
 
 /-- Every element annihilated by both `c i` and `c j` annihilates `peirceBlock R c s(i, j)`. -/
 theorem mul_eq_zero_of_mem_peirceBlock_of_mul_eq_zero [DecidableEq ι] (hc : IsCompleteSystem c)
@@ -261,7 +154,7 @@ theorem mul_eq_zero_of_mem_peirceBlock_of_mul_eq_zero [DecidableEq ι] (hc : IsC
     rw [peirceBlock_diag] at hx
     exact mul_eq_zero_of_mem_peirceSpace_one_of_mem_peirceSpace_zero (R := R)
       (hc.isIdempotentElem i).eq hx (mem_peirceSpace.mpr (by simpa using hi))
-  · obtain ⟨hq, hqx⟩ := mem_peirceSpace_one_add_of_mem_peirceBlock_off hc hij hx
+  · obtain ⟨hq, hqx⟩ := mem_peirceSpace_one_add_of_mem_peirceBlock_offDiag hc hij hx
     exact mul_eq_zero_of_mem_peirceSpace_one_of_mem_peirceSpace_zero (R := R) hq hqx
       (mem_peirceSpace.mpr (by rw [add_mul, hi, hj, add_zero, zero_smul]))
 
@@ -283,10 +176,10 @@ theorem mul_of_mem_peirceBlock [DecidableEq ι] (hc : IsCompleteSystem c)
     by_cases hij : k = j
     · subst hij
       simp [invOf_two_add_invOf_two, (mem_peirceBlock_diag (R := R)).mp hx]
-    · simp [hij, ((mem_peirceBlock_off hij).mp hx).left]
+    · simp [hij, ((mem_peirceBlock_offDiag hij).mp hx).left]
   · by_cases hkj : k = j
     · subst hkj
-      simp [hki, ((mem_peirceBlock_off (Ne.symm hki)).mp hx).right]
+      simp [hki, ((mem_peirceBlock_offDiag (Ne.symm hki)).mp hx).right]
     · simp [hki, hkj, mul_eq_zero_of_mem_peirceBlock hc hki hkj hx]
 
 /-- On `peirceBlock R c s(i, j)`, left multiplication by `x = ∑ k, a k • c k` acts as
@@ -303,16 +196,15 @@ theorem sum_smul_mul_of_mem_peirceBlock [DecidableEq ι] (hc : IsCompleteSystem 
   simp_rw [hterm, ← Finset.sum_smul, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ,
     ite_true, add_mul]
 
-private theorem quadratic_sum_smul_of_mem_peirceBlock_aux [DecidableEq ι] (hc : IsCompleteSystem c)
+/-- On `peirceBlock R c s(i, j)`, the quadratic representation of `∑ k, a k • c k`
+acts as multiplication by `a i * a j`. -/
+theorem quadratic_sum_smul_of_mem_peirceBlock [DecidableEq ι] (hc : IsCompleteSystem c)
     (a : ι → R) {i j : ι} {y : J} (hy : y ∈ peirceBlock R c s(i, j)) :
-    let x := ∑ k, a k • c k
-    (2 : R) • (x * (x * y)) - (x * x) * y = (a i * a j) • y := by
-  intro x
+    quadratic R (∑ k, a k • c k) y = (a i * a j) • y := by
+  rw [quadratic_apply]
+  set x := ∑ k, a k • c k
   have hsq : x * x = ∑ k, (a k * a k) • c k := by
-    have : IsScalarTower R J J :=
-      ⟨fun r u v ↦ by
-        simp only [smul_eq_mul]
-        rw [mul_comm (r • u) v, mul_smul_comm, mul_comm v u]⟩
+    have : IsScalarTower R J J := IsScalarTower.of_commMagma R J
     exact hc.sum_smul_mul_sum_smul a a
   have hxy : x * y = ((a i + a j) * ⅟(2 : R)) • y := sum_smul_mul_of_mem_peirceBlock hc a hy
   have hxxy : x * (x * y) = (((a i + a j) * ⅟(2 : R)) * ((a i + a j) * ⅟(2 : R))) • y := by
@@ -330,132 +222,7 @@ private theorem quadratic_sum_smul_of_mem_peirceBlock_aux [DecidableEq ι] (hc :
     _ = (a i * a j) * (2 * ⅟(2 : R)) := by ring
     _ = a i * a j := by rw [ht, mul_one]
 
-/-- On `peirceBlock R c s(i, j)`, the quadratic representation of `∑ k, a k • c k`
-acts as multiplication by `a i * a j`. -/
-theorem quadratic_sum_smul_of_mem_peirceBlock [DecidableEq ι] (hc : IsCompleteSystem c)
-    (a : ι → R) {i j : ι} {y : J} (hy : y ∈ peirceBlock R c s(i, j)) :
-    quadratic R (∑ k, a k • c k) y = (a i * a j) • y := by
-  rw [quadratic_apply]
-  exact quadratic_sum_smul_of_mem_peirceBlock_aux hc a hy
-
 /-! ## Internal direct sum decomposition -/
-
-/-- The half-space of `c k` decomposes as the sum of `peirceHalf R (c m)` over `m ≠ k`. -/
-private theorem sum_peirceHalf_erase [DecidableEq ι] (hc : IsCompleteSystem c) {k : ι} {y : J}
-    (hy : y ∈ peirceSpace R (c k) ⅟(2 : R)) :
-    ∑ m ∈ Finset.univ.erase k, peirceHalf R (c m) y = y := by
-  have hy' : c k * y = ⅟(2 : R) • y := mem_peirceSpace.mp hy
-  have hone (m : ι) (hm : m ≠ k) : peirceOne R (c m) y = 0 := by
-    have h1 : c k * peirceOne R (c m) y = ⅟(2 : R) • peirceOne R (c m) y := by
-      rw [mul_peirceOne_comm_of_orthogonal (R := R) (hc.isIdempotentElem k)
-        (hc.orthogonal hm) y, hy', map_smul]
-    have h0 : c k * peirceOne R (c m) y = 0 :=
-      mul_eq_zero_of_mem_peirceBlock (R := R) hc hm.symm hm.symm
-        (by
-          rw [peirceBlock_diag]
-          exact peirceOne_mem_peirceSpace (R := R) (hc.isIdempotentElem m).eq y)
-    exact (isUnit_of_invertible ⅟(2 : R)).isSMulRegular J
-      (by simpa only [smul_zero] using h1.symm.trans h0)
-  have hmul (m : ι) (hm : m ≠ k) : c m * y = ⅟(2 : R) • peirceHalf R (c m) y := by
-    have h : c m * y = peirceOne R (c m) y + ⅟(2 : R) • peirceHalf R (c m) y :=
-      LinearMap.congr_fun
-        (mulLeft_eq_peirceOne_add_invOf_two_smul_peirceHalf (R := R) (c m)) y
-    rw [hone m hm, zero_add] at h
-    exact h
-  have hsum : ∑ m, c m * y = y := by
-    rw [← Finset.sum_mul, hc.sum_eq_one, one_mul]
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ k), hy'] at hsum
-  have hstep : ∑ m ∈ Finset.univ.erase k, c m * y =
-      ⅟(2 : R) • ∑ m ∈ Finset.univ.erase k, peirceHalf R (c m) y := by
-    rw [Finset.smul_sum]
-    exact Finset.sum_congr rfl fun m hm ↦ hmul m (Finset.ne_of_mem_erase hm)
-  rw [hstep] at hsum
-  have hy2 : ⅟(2 : R) • y + ⅟(2 : R) • y = y := by
-    rw [← add_smul, invOf_two_add_invOf_two, one_smul]
-  exact (isUnit_of_invertible ⅟(2 : R)).isSMulRegular J (add_left_cancel (hsum.trans hy2.symm))
-
-private theorem sum_peirceOne_peirceOne (hc : IsCompleteSystem c) (k : ι) (x : J) :
-    ∑ i, peirceOne R (c k) (peirceOne R (c i) x) = peirceOne R (c k) x := by
-  classical
-  rw [Finset.sum_eq_single k]
-  · exact peirceOne_of_mem_peirceSpace_one
-      (peirceOne_mem_peirceSpace (R := R) (hc.isIdempotentElem k).eq x)
-  · intro i _ hik
-    refine peirceOne_of_mem_peirceSpace_zero (mem_peirceSpace.mpr ?_)
-    rw [zero_smul]
-    exact mul_eq_zero_of_mem_peirceBlock (R := R) hc hik.symm hik.symm
-      (by
-        rw [peirceBlock_diag]
-        exact peirceOne_mem_peirceSpace (R := R) (hc.isIdempotentElem i).eq x)
-  · intro hk; exact absurd (Finset.mem_univ k) hk
-
-private theorem sum_peirceOne_peirceHalf (hc : IsCompleteSystem c) (k : ι) (x : J) :
-    ∑ i, peirceOne R (c k) (peirceHalf R (c i) x) = 0 := by
-  classical
-  refine Finset.sum_eq_zero fun i _ ↦ ?_
-  by_cases h : i = k
-  · subst h
-    exact peirceOne_of_mem_peirceSpace_invOf_two
-      (peirceHalf_mem_peirceSpace (R := R) (hc.isIdempotentElem i).eq x)
-  · exact peirceOne_peirceHalf_of_orthogonal (R := R) (hc.isIdempotentElem k)
-      (hc.orthogonal (Ne.symm h)) x
-
-private theorem sum_peirceHalf_peirceOne (hc : IsCompleteSystem c) (k : ι) (x : J) :
-    ∑ i, peirceHalf R (c k) (peirceOne R (c i) x) = 0 := by
-  classical
-  refine Finset.sum_eq_zero fun i _ ↦ ?_
-  by_cases h : i = k
-  · subst h
-    exact peirceHalf_of_mem_peirceSpace_one
-      (peirceOne_mem_peirceSpace (R := R) (hc.isIdempotentElem i).eq x)
-  · refine peirceHalf_of_mem_peirceSpace_zero (mem_peirceSpace.mpr ?_)
-    rw [zero_smul]
-    exact mul_eq_zero_of_mem_peirceBlock (R := R) hc (Ne.symm h) (Ne.symm h)
-      (by
-        rw [peirceBlock_diag]
-        exact peirceOne_mem_peirceSpace (R := R) (hc.isIdempotentElem i).eq x)
-
-private theorem sum_peirceHalf_peirceHalf (hc : IsCompleteSystem c) (k : ι) (x : J) :
-    ∑ i, peirceHalf R (c k) (peirceHalf R (c i) x) = (2 : R) • peirceHalf R (c k) x := by
-  classical
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ k)]
-  have hself : peirceHalf R (c k) (peirceHalf R (c k) x) = peirceHalf R (c k) x :=
-    peirceHalf_of_mem_peirceSpace_invOf_two
-      (peirceHalf_mem_peirceSpace (R := R) (hc.isIdempotentElem k).eq x)
-  have herase : ∑ i ∈ Finset.univ.erase k, peirceHalf R (c k) (peirceHalf R (c i) x) =
-      peirceHalf R (c k) x := by
-    rw [Finset.sum_congr rfl fun i hi ↦
-      peirceHalf_peirceHalf_comm (R := R) (hc.isIdempotentElem k)
-        (hc.orthogonal (Finset.ne_of_mem_erase hi)) x]
-    exact sum_peirceHalf_erase hc
-      (peirceHalf_mem_peirceSpace (R := R) (hc.isIdempotentElem k).eq x)
-  rw [hself, herase]
-  module
-
-/-- Residual spanning identity:
-`x = ∑ i, peirceOne R (c i) x + ⅟2 • ∑ i, peirceHalf R (c i) x`. -/
-private theorem completeSystem_peirce_span (hc : IsCompleteSystem c) (x : J) :
-    x = ∑ i, peirceOne R (c i) x + ⅟(2 : R) • ∑ i, peirceHalf R (c i) x := by
-  let z := x - ∑ i, peirceOne R (c i) x - ⅟(2 : R) • ∑ i, peirceHalf R (c i) x
-  have hA (k : ι) : peirceOne R (c k) z = 0 := by
-    simp only [z, map_sub, map_smul, map_sum, sum_peirceOne_peirceOne hc k x,
-      sum_peirceOne_peirceHalf hc k x, smul_zero, sub_self]
-  have hB (k : ι) : peirceHalf R (c k) z = 0 := by
-    simp only [z, map_sub, map_smul, map_sum, sum_peirceHalf_peirceOne hc k x,
-      sum_peirceHalf_peirceHalf hc k x, sub_zero, smul_smul]
-    rw [invOf_mul_self, one_smul, sub_self]
-  have hz0 : z = 0 := by
-    have hzero (k : ι) : c k * z = 0 := by
-      have hs := peirceOne_add_peirceHalf_add_peirceZero (R := R) (c k) z
-      rw [hA k, hB k, zero_add, zero_add] at hs
-      rw [← hs]
-      have hz := peirceZero_mem_peirceSpace (R := R) (hc.isIdempotentElem k).eq z
-      simpa using mem_peirceSpace.mp hz
-    have hsum : (∑ k, c k) * z = 0 := by
-      rw [Finset.sum_mul]
-      exact Finset.sum_eq_zero fun k _ ↦ hzero k
-    rwa [hc.sum_eq_one, one_mul] at hsum
-  exact sub_eq_zero.mp (by rw [← sub_sub]; exact hz0)
 
 /-- The block projection `peirceBlockProj R c i j` acts as the identity on
 `peirceBlock R c s(i, j)`. -/
@@ -466,10 +233,10 @@ theorem peirceBlockProj_apply_of_mem [DecidableEq ι] (hc : IsCompleteSystem c) 
     rw [peirceBlock_diag] at hx
     rw [peirceBlockProj_diag]
     exact peirceOne_of_mem_peirceSpace_one hx
-  · rw [peirceBlockProj_off c hij]
+  · rw [peirceBlockProj_offDiag c hij]
     rw [← peirceHalf_comp_peirceHalf_eq_four_smul (R := R) (hc.isIdempotentElem i)
       (hc.isIdempotentElem j) (hc.orthogonal hij)]
-    obtain ⟨hi, hj⟩ := (mem_peirceBlock_off hij).mp hx
+    obtain ⟨hi, hj⟩ := (mem_peirceBlock_offDiag hij).mp hx
     rw [LinearMap.comp_apply, peirceHalf_of_mem_peirceSpace_invOf_two (mem_peirceSpace.mpr hj),
       peirceHalf_of_mem_peirceSpace_invOf_two (mem_peirceSpace.mpr hi)]
 
@@ -493,7 +260,7 @@ theorem peirceBlockProj_apply_of_ne [DecidableEq ι] (hc : IsCompleteSystem c)
         exact peirceOne_of_mem_peirceSpace_invOf_two (mem_peirceSpace.mpr h)
       · simp only [hai, haj, ite_false, add_zero, zero_smul] at h
         exact peirceOne_of_mem_peirceSpace_zero (mem_peirceSpace.mpr (by simpa using h))
-  · rw [peirceBlockProj_off c hab, LinearMap.smul_apply, LinearMap.comp_apply,
+  · rw [peirceBlockProj_offDiag c hab, LinearMap.smul_apply, LinearMap.comp_apply,
       LinearMap.mulLeft_apply, LinearMap.mulLeft_apply]
     have hnot : (a ≠ i ∧ a ≠ j) ∨ (b ≠ i ∧ b ≠ j) := by
       by_contra h
@@ -520,10 +287,10 @@ theorem peirceBlockProj_mem [DecidableEq ι] (hc : IsCompleteSystem c) (i j : ι
   · subst hij
     rw [peirceBlockProj_diag, peirceBlock_diag]
     exact peirceOne_mem_peirceSpace (R := R) (hc.isIdempotentElem i).eq x
-  · rw [peirceBlockProj_off c hij,
+  · rw [peirceBlockProj_offDiag c hij,
       ← peirceHalf_comp_peirceHalf_eq_four_smul (R := R) (hc.isIdempotentElem i)
         (hc.isIdempotentElem j) (hc.orthogonal hij),
-      peirceBlock_off c hij]
+      peirceBlock_offDiag c hij]
     refine ⟨peirceHalf_mem_peirceSpace (R := R) (hc.isIdempotentElem i).eq _, ?_⟩
     rw [LinearMap.comp_apply, peirceHalf_peirceHalf_comm (R := R) (hc.isIdempotentElem i)
       (hc.orthogonal (Ne.symm hij)) x]
@@ -539,21 +306,37 @@ theorem isProj_peirceBlockProj [DecidableEq ι] (hc : IsCompleteSystem c) (i j :
 theorem iSup_peirceBlock_eq_top [DecidableEq ι] (hc : IsCompleteSystem c) :
     ⨆ s, peirceBlock R c s = ⊤ := by
   refine eq_top_iff.mpr fun x _ ↦ ?_
-  have hhalf (i : ι) : peirceHalf R (c i) x ∈ ⨆ s, peirceBlock R c s := by
-    rw [← sum_peirceHalf_erase hc
-      (peirceHalf_mem_peirceSpace (R := R) (hc.isIdempotentElem i).eq x)]
-    refine Submodule.sum_mem _ fun m hm ↦ Submodule.mem_iSup_of_mem s(m, i) ?_
-    have hmi : m ≠ i := Finset.ne_of_mem_erase hm
-    have := peirceBlockProj_mem (R := R) hc m i x
-    rwa [peirceBlockProj_off c hmi,
-      ← peirceHalf_comp_peirceHalf_eq_four_smul (R := R) (hc.isIdempotentElem m)
-        (hc.isIdempotentElem i) (hc.orthogonal hmi)] at this
-  rw [completeSystem_peirce_span (R := R) hc x]
-  refine Submodule.add_mem _ (Submodule.sum_mem _ fun i _ ↦ ?_)
-    (Submodule.smul_mem _ _ (Submodule.sum_mem _ fun i _ ↦ hhalf i))
-  refine Submodule.mem_iSup_of_mem s(i, i) ?_
-  rw [peirceBlock_diag]
-  exact peirceOne_mem_peirceSpace (R := R) (hc.isIdempotentElem i).eq x
+  have h24 : ⅟(2 : R) * 4 = 2 := by
+    calc ⅟(2 : R) * 4 = (⅟(2 : R) * 2) * 2 := by ring
+      _ = 2 := by rw [invOf_mul_self, one_mul]
+  have hmem (i : ι) : c i * x ∈ ⨆ s, peirceBlock R c s := by
+    have hsum : c i * (c i * x) + ∑ j ∈ Finset.univ.erase i, c j * (c i * x) = c i * x := by
+      have h := LinearMap.congr_fun (hc.sum_mulLeft_eq_id (R := R)) (c i * x)
+      simp only [LinearMap.sum_apply, LinearMap.mulLeft_apply, LinearMap.id_apply] at h
+      rwa [← Finset.add_sum_erase _ _ (Finset.mem_univ i)] at h
+    have herase : ⅟(2 : R) • ∑ j ∈ Finset.univ.erase i, peirceBlockProj R c j i x =
+        (2 : R) • ∑ j ∈ Finset.univ.erase i, c j * (c i * x) := by
+      rw [Finset.smul_sum, Finset.smul_sum]
+      refine Finset.sum_congr rfl fun j hj ↦ ?_
+      rw [peirceBlockProj_offDiag c (Finset.ne_of_mem_erase hj), LinearMap.smul_apply,
+        LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.mulLeft_apply, smul_smul, h24]
+    have hdec : c i * x = peirceOne R (c i) x +
+        ⅟(2 : R) • ∑ j ∈ Finset.univ.erase i, peirceBlockProj R c j i x := by
+      rw [peirceOne_apply, herase]
+      calc c i * x = (2 : R) • (c i * x) - c i * x := by module
+        _ = (2 : R) • (c i * (c i * x) + ∑ j ∈ Finset.univ.erase i, c j * (c i * x)) -
+              c i * x := by rw [hsum]
+        _ = (2 : R) • (c i * (c i * x)) - c i * x +
+              (2 : R) • ∑ j ∈ Finset.univ.erase i, c j * (c i * x) := by module
+    rw [hdec]
+    refine Submodule.add_mem _ ?_ (Submodule.smul_mem _ _ (Submodule.sum_mem _ fun j _ ↦ ?_))
+    · rw [← peirceBlockProj_diag]
+      exact Submodule.mem_iSup_of_mem s(i, i) (peirceBlockProj_mem hc i i x)
+    · exact Submodule.mem_iSup_of_mem s(j, i) (peirceBlockProj_mem hc j i x)
+  have hx : ∑ i, c i * x = x := by
+    simpa using LinearMap.congr_fun (hc.sum_mulLeft_eq_id (R := R)) x
+  rw [← hx]
+  exact Submodule.sum_mem _ fun i _ ↦ hmem i
 
 /-- The Peirce blocks of a complete system are independent. -/
 theorem iSupIndep_peirceBlock [DecidableEq ι] (hc : IsCompleteSystem c) :
@@ -614,18 +397,18 @@ theorem mul_mem_peirceBlock_diag_diag [DecidableEq ι] (hc : IsCompleteSystem c)
   exact mul_mem_peirceSpace_of_mem_one (hc.isIdempotentElem i).eq hx hy
 
 /-- `J_ii * J_ij ⊆ J_ij` for `i ≠ j`. -/
-theorem mul_mem_peirceBlock_diag_off [DecidableEq ι] (hc : IsCompleteSystem c) {i j : ι}
+theorem mul_mem_peirceBlock_diag_offDiag [DecidableEq ι] (hc : IsCompleteSystem c) {i j : ι}
     (hij : i ≠ j) {x y : J} (hx : x ∈ peirceBlock R c s(i, i))
     (hy : y ∈ peirceBlock R c s(i, j)) : x * y ∈ peirceBlock R c s(i, j) := by
   have hxj : x ∈ peirceSpace R (c j) 0 :=
     mem_peirceSpace.mpr (by simpa using mul_eq_zero_of_mem_peirceBlock hc hij.symm hij.symm hx)
   rw [peirceBlock_diag] at hx
-  rw [peirceBlock_off c hij] at hy ⊢
+  rw [peirceBlock_offDiag c hij] at hy ⊢
   exact ⟨mul_mem_peirceSpace_of_mem_one (hc.isIdempotentElem i).eq hx hy.left,
     mul_mem_peirceSpace_of_mem_zero (hc.isIdempotentElem j).eq hxj hy.right⟩
 
 /-- `J_ij * J_jk ⊆ J_ik` for distinct `i, j, k`. -/
-theorem mul_mem_peirceBlock_off_off [DecidableEq ι] (hc : IsCompleteSystem c) {i j k : ι}
+theorem mul_mem_peirceBlock_offDiag_offDiag [DecidableEq ι] (hc : IsCompleteSystem c) {i j k : ι}
     (hij : i ≠ j) (hjk : j ≠ k) (hik : i ≠ k) {x y : J}
     (hx : x ∈ peirceBlock R c s(i, j)) (hy : y ∈ peirceBlock R c s(j, k)) :
     x * y ∈ peirceBlock R c s(i, k) := by
@@ -633,9 +416,9 @@ theorem mul_mem_peirceBlock_off_off [DecidableEq ι] (hc : IsCompleteSystem c) {
     mem_peirceSpace.mpr (by simpa using mul_eq_zero_of_mem_peirceBlock hc hij hik hy)
   have hxk : x ∈ peirceSpace R (c k) 0 :=
     mem_peirceSpace.mpr (by simpa using mul_eq_zero_of_mem_peirceBlock hc hik.symm hjk.symm hx)
-  rw [peirceBlock_off c hij] at hx
-  rw [peirceBlock_off c hjk] at hy
-  rw [peirceBlock_off c hik]
+  rw [peirceBlock_offDiag c hij] at hx
+  rw [peirceBlock_offDiag c hjk] at hy
+  rw [peirceBlock_offDiag c hik]
   refine ⟨?_, mul_mem_peirceSpace_of_mem_zero (hc.isIdempotentElem k).eq hxk hy.right⟩
   rw [mul_comm]
   exact mul_mem_peirceSpace_of_mem_zero (hc.isIdempotentElem i).eq hyi hx.left
@@ -646,7 +429,8 @@ theorem mul_mem_peirceBlock_self_sup [DecidableEq ι] (hc : IsCompleteSystem c) 
     (hy : y ∈ peirceBlock R c s(i, j)) :
     x * y ∈ peirceBlock R c s(i, i) ⊔ peirceBlock R c s(j, j) := by
   have hsum : x * y = c i * (x * y) + c j * (x * y) := by
-    have h1 : ∑ k, c k * (x * y) = x * y := by rw [← Finset.sum_mul, hc.sum_eq_one, one_mul]
+    have h1 : ∑ k, c k * (x * y) = x * y := by
+      simpa using LinearMap.congr_fun (hc.sum_mulLeft_eq_id (R := R)) (x * y)
     have h2 : ∑ k ∈ ({i, j} : Finset ι), c k * (x * y) = ∑ k, c k * (x * y) := by
       refine Finset.sum_subset (Finset.subset_univ _) fun k _ hk ↦ ?_
       have hki : k ≠ i := fun h ↦ hk (by simp [h])
@@ -669,7 +453,7 @@ theorem mul_mem_peirceBlock_self_sup [DecidableEq ι] (hc : IsCompleteSystem c) 
       smul_zero, add_zero] at h
     rw [h, peirceBlock_diag]
     exact peirceOne_mem_peirceSpace (R := R) (hc.isIdempotentElem a).eq (x * y)
-  rw [peirceBlock_off c hij] at hx hy
+  rw [peirceBlock_offDiag c hij] at hx hy
   rw [hsum]
   exact Submodule.add_mem_sup (hmem i hx.left hy.left) (hmem j hx.right hy.right)
 
@@ -764,16 +548,6 @@ private def subsumPeirceDegree [DecidableEq ι] (S : Finset ι) : Sym2 ι → Fi
   Sym2.lift ⟨fun i j ↦ if i ∈ S then (if j ∈ S then 0 else 1) else (if j ∈ S then 1 else 2),
     fun i j ↦ by by_cases hi : i ∈ S <;> by_cases hj : j ∈ S <;> simp [hi, hj]⟩
 
-omit [IsCommJordan J] in
-private theorem sum_mul_sum_eq_sum (hc : IsCompleteSystem c) (S : Finset ι) :
-    (∑ k ∈ S, c k) * (∑ k ∈ S, c k) = ∑ k ∈ S, c k := by
-  rw [Finset.sum_mul]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [Finset.mul_sum, Finset.sum_eq_single i]
-  · exact (hc.isIdempotentElem i).eq
-  · intro j _ hji; exact hc.orthogonal hji.symm
-  · intro h; exact absurd hi h
-
 private theorem peirceSpaces_sum_eq_iSup_fiber [DecidableEq ι] (hc : IsCompleteSystem c)
     (S : Finset ι) :
     peirceSpaces R (∑ k ∈ S, c k) =
@@ -783,7 +557,7 @@ private theorem peirceSpaces_sum_eq_iSup_fiber [DecidableEq ι] (hc : IsComplete
   have hM : DirectSum.IsInternal M :=
     (isInternal_peirceBlock (R := R) hc).iSup_fiber (subsumPeirceDegree S)
   have hP : DirectSum.IsInternal (peirceSpaces R (∑ k ∈ S, c k)) :=
-    isInternal_peirceSpaces (R := R) (sum_mul_sum_eq_sum hc S)
+    isInternal_peirceSpaces (R := R) (hc.isIdempotentElem_sum S).eq
   let _ : DirectSum.Decomposition M := hM.chooseDecomposition
   let _ : DirectSum.Decomposition (peirceSpaces R (∑ k ∈ S, c k)) := hP.chooseDecomposition
   refine (DirectSum.Decomposition.eq_of_subset M (peirceSpaces R (∑ k ∈ S, c k))
