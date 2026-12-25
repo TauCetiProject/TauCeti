@@ -219,8 +219,8 @@ theorem exists_map_conj_comap_eq_iff (e : G ≃* Γ) (H K : Subgroup Γ) :
 conjugate `g (H ∩ L) g⁻¹` is `g H g⁻¹ ∩ L`. -/
 theorem map_inf_conj_of_mem {H L : Subgroup G} {g : G} (hg : g ∈ L) :
     (H ⊓ L).map (MulAut.conj g).toMonoidHom = H.map (MulAut.conj g).toMonoidHom ⊓ L := by
-  rw [map_inf_eq _ _ _ (MulAut.conj g).injective]
-  exact congrArg _ (conj_smul_eq_self_of_mem hg)
+  rw [map_inf_eq _ _ _ (MulAut.conj g).injective, MulEquiv.toMonoidHom_eq_coe,
+    mem_normalizer_iff_map_conj_eq.mp (le_normalizer hg)]
 
 /-- **Descent through maximal subgroups.** Let `P` be a property of subgroups of a finite group
 `G` that passes to larger subgroups and to conjugates, and let `𝓡` be a family of subgroups
