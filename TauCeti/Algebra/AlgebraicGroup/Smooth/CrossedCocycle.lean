@@ -127,9 +127,7 @@ section Scheme
 
 variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k} {Γ : Type*} [Group Γ]
   [Finite Γ] {ρ : Γ →* Aut H} {A : CommAlgCat.{max u w} k}
-  (e : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H))
-    (fun S ↦ pointsAction ρ S)
-    fun _ _ f γ x ↦ mapValue_pointsAction ρ f.hom γ x).CorepresentableBy A)
+  (e : (cocycleFunctor ρ).CorepresentableBy A)
   [Algebra.FormallySmooth k H] (hΓ : IsUnit (Nat.card Γ : k))
 
 include e hΓ in
@@ -157,9 +155,7 @@ section OrbitMap
 
 variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k} {Γ : Type*} [Group Γ]
   [Finite Γ] {ρ : Γ →* Aut H} {A : CommAlgCat.{v} k}
-  (e : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H))
-    (fun S ↦ pointsAction ρ S)
-    fun _ _ f γ x ↦ mapValue_pointsAction ρ f.hom γ x).CorepresentableBy A)
+  (e : (cocycleFunctor ρ).CorepresentableBy A)
   [Algebra.FormallySmooth k H] (hΓ : IsUnit (Nat.card Γ : k))
 
 include hΓ in

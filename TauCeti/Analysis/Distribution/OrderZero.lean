@@ -62,9 +62,12 @@ how the distributional Laplacian of a subharmonic function becomes a measure.
   positive if and only if it is the integral against a regular measure on `Ω`.
 * `MeasureTheory.Measure.ext_of_integral_eq_on_testFunction`: over a finite-dimensional space, a
   regular measure on `Ω` is determined by its integrals of test functions.
-* `MeasureTheory.Measure.ext_of_forall_integral_eq_of_contDiff`: a measure on a finite-dimensional
-  space that is finite on compact sets is determined by its integrals of smooth compactly supported
-  functions.
+* `MeasureTheory.Measure.restrict_eq_restrict_of_forall_integral_eq_of_contDiff` and
+  `MeasureTheory.Measure.ext_of_forall_integral_eq_of_contDiff`: a measure on a finite-dimensional
+  space that is finite on compact sets is determined, on an open set or everywhere, by its
+  integrals of smooth functions with compact support there.
+* `MeasureTheory.Measure.restrict_eq_withDensity_of_forall_integral_eq`: a measure whose integrals
+  of such functions are those of a continuous nonnegative density has that density.
 
 ## References
 
@@ -386,6 +389,33 @@ theorem _root_.MeasureTheory.Measure.ext_of_integral_eq_on_testFunction [FiniteD
     (hφ.tendsto_integral h₀ ν₂)
 
 open scoped ContDiff in
+/-- **Smooth compactly supported functions determine a measure on an open set.** Two measures on a
+finite-dimensional space that are finite on compact sets agree on an open set `U` when every smooth
+function with compact support in `U` has the same integral against both. -/
+theorem _root_.MeasureTheory.Measure.restrict_eq_restrict_of_forall_integral_eq_of_contDiff
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ ν : Measure E}
+    [IsFiniteMeasureOnCompacts μ] [IsFiniteMeasureOnCompacts ν] {U : Set E} (hU : IsOpen U)
+    (h : ∀ φ : E → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → tsupport φ ⊆ U →
+      ∫ y, φ y ∂μ = ∫ y, φ y ∂ν) :
+    μ.restrict U = ν.restrict U := by
+  let V : Opens E := ⟨U, hU⟩
+  have := V.isOpen.locallyCompactSpace
+  have hemb : MeasurableEmbedding ((↑) : V → E) := .subtypeVal hU.measurableSet
+  have hfin (ρ : Measure E) [IsFiniteMeasureOnCompacts ρ] :
+      IsFiniteMeasureOnCompacts (ρ.comap ((↑) : V → E)) :=
+    IsFiniteMeasureOnCompacts.comap' ρ continuous_subtypeVal hemb
+  have := hfin μ
+  have := hfin ν
+  rw [← map_comap_subtypeVal hU.measurableSet μ, ← map_comap_subtypeVal hU.measurableSet ν]
+  refine congrArg _ (Measure.ext_of_integral_eq_on_testFunction (Ω := V) fun φ ↦ ?_)
+  have hoff (x) (hx : x ∉ U) : φ x = 0 := φ.zero_on_compl hx
+  refine (integral_subtype_comap hU.measurableSet φ).trans (Eq.trans ?_
+    (integral_subtype_comap hU.measurableSet φ).symm)
+  rw [setIntegral_eq_integral_of_forall_compl_eq_zero hoff,
+    setIntegral_eq_integral_of_forall_compl_eq_zero hoff]
+  exact h φ φ.contDiff φ.hasCompactSupport φ.tsupport_subset
+
+open scoped ContDiff in
 /-- **Smooth compactly supported functions determine a measure.** Two measures on a
 finite-dimensional space that are finite on compact sets are equal when every smooth compactly
 supported function has the same integral against both. -/
@@ -394,24 +424,33 @@ theorem _root_.MeasureTheory.Measure.ext_of_forall_integral_eq_of_contDiff [Fini
     [IsFiniteMeasureOnCompacts μ] [IsFiniteMeasureOnCompacts ν]
     (h : ∀ φ : E → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → ∫ y, φ y ∂μ = ∫ y, φ y ∂ν) :
     μ = ν := by
-  have := (⊤ : Opens E).isOpen.locallyCompactSpace
-  have hemb : MeasurableEmbedding ((↑) : (⊤ : Opens E) → E) :=
-    .subtypeVal (⊤ : Opens E).isOpen.measurableSet
-  have hfin (ρ : Measure E) [IsFiniteMeasureOnCompacts ρ] :
-      IsFiniteMeasureOnCompacts (ρ.comap ((↑) : (⊤ : Opens E) → E)) :=
-    IsFiniteMeasureOnCompacts.comap' ρ continuous_subtypeVal hemb
-  have := hfin μ
-  have := hfin ν
-  have hcomap : μ.comap ((↑) : (⊤ : Opens E) → E) = ν.comap (↑) := by
-    refine Measure.ext_of_integral_eq_on_testFunction fun φ ↦ ?_
-    have hint (ρ : Measure E) :
-        ∫ y : (⊤ : Opens E), φ y ∂ρ.comap (↑) = ∫ y, φ y ∂ρ :=
-      (integral_subtype_comap (⊤ : Opens E).isOpen.measurableSet φ).trans (by simp)
-    rw [hint, hint]
-    exact h φ φ.contDiff φ.hasCompactSupport
-  have hmap (ρ : Measure E) : (ρ.comap ((↑) : (⊤ : Opens E) → E)).map (↑) = ρ :=
-    (map_comap_subtypeVal (⊤ : Opens E).isOpen.measurableSet ρ).trans (by simp)
-  rw [← hmap μ, hcomap, hmap]
+  simpa using Measure.restrict_eq_restrict_of_forall_integral_eq_of_contDiff isOpen_univ
+    fun φ hφ hφc _ ↦ h φ hφ hφc
+
+open scoped ContDiff in
+/-- **Densities are determined by test functions.** Let `μ` be a locally finite measure and `ν` a
+measure finite on compact sets on a finite-dimensional space, `U` an open set and `q` a continuous
+function, nonnegative on `U`. If `∫ φ dν = ∫ φ q dμ` for every smooth function `φ` with compact
+support in `U`, then on `U` the measure `ν` has density `q` with respect to `μ`. -/
+theorem _root_.MeasureTheory.Measure.restrict_eq_withDensity_of_forall_integral_eq
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ ν : Measure E}
+    [IsLocallyFiniteMeasure μ] [IsFiniteMeasureOnCompacts ν] {U : Set E} (hU : IsOpen U)
+    {q : E → ℝ} (hq : Continuous q) (hq0 : ∀ x ∈ U, 0 ≤ q x)
+    (h : ∀ φ : E → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → tsupport φ ⊆ U →
+      ∫ x, φ x ∂ν = ∫ x, φ x * q x ∂μ) :
+    ν.restrict U = (μ.restrict U).withDensity fun x ↦ ENNReal.ofReal (q x) := by
+  have hofReal : Measurable fun x ↦ ENNReal.ofReal (q x) :=
+    ENNReal.measurable_ofReal.comp hq.measurable
+  have : IsLocallyFiniteMeasure (μ.withDensity fun x ↦ ENNReal.ofReal (q x)) :=
+    IsLocallyFiniteMeasure.withDensity_ofReal hq
+  rw [← restrict_withDensity hU.measurableSet]
+  refine Measure.restrict_eq_restrict_of_forall_integral_eq_of_contDiff hU
+    fun φ hφ hφc hφU ↦ ?_
+  rw [h φ hφ hφc hφU, integral_withDensity_eq_integral_toReal_smul hofReal (by simp)]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  by_cases hx : x ∈ U
+  · simp [ENNReal.toReal_ofReal (hq0 x hx), mul_comm]
+  · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hφU h)]
 
 /-- The extension to compactly supported continuous functions of a linear functional that is
 nonnegative on nonnegative test functions is again nonnegative on nonnegative functions. -/

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+public import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+public import TauCeti.Analysis.Normed.Ring.WithAbs
 public import TauCeti.RingTheory.Robba.Amice.Basic
 public import TauCeti.Topology.Algebra.Valued.DiscreteValuationRing
 import Mathlib.RingTheory.PowerSeries.Inverse
@@ -46,6 +48,7 @@ such index `N`; every earlier coefficient has norm at most `‖ϖ‖ |f|` for a 
   discretely valued field the Amice ring is a field. The instance keeps the coefficientwise
   actions of `ℚ≥0` and `ℚ`.
 * `TauCeti.AmiceRing.gaussAbsoluteValue`: the Gauss norm as an absolute value on the Amice ring.
+* `TauCeti.AmiceField K`: the Amice field with the Gauss norm, an ultrametric normed field.
 * `TauCeti.AmiceRing.laurentGaussNorm_inv`: the Gauss norm of an inverse is the inverse of the
   Gauss norm.
 * `TauCeti.AmiceRing.valuationSubring`: the integral subring `O_E` is a valuation ring of the
@@ -285,6 +288,10 @@ noncomputable instance instField : Field (AmiceRing K) :=
       ext n
       simp [Rat.smul_def] }
 
+/-- The Amice field over a field of characteristic zero has characteristic zero. -/
+instance instCharZero [CharZero K] : CharZero (AmiceRing K) :=
+  charZero_of_injective_algebraMap (FaithfulSMul.algebraMap_injective K (AmiceRing K))
+
 /-- The Gauss norm of an inverse in the Amice field is the inverse of the Gauss norm:
 `|f⁻¹| = |f|⁻¹`. -/
 theorem laurentGaussNorm_inv (f : AmiceRing K) :
@@ -322,5 +329,54 @@ theorem toSubring_valuationSubring :
 end Field
 
 end AmiceRing
+
+/-! ### The Amice field as a normed field -/
+
+variable (K : Type*) [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K]
+  [IsDiscreteValuationRing 𝒪[K]]
+
+/-- **The Amice field as a normed field**, for the Gauss norm `|f| = sup_n ‖aₙ‖`. -/
+abbrev AmiceField : Type _ :=
+  WithAbs (AmiceRing.gaussAbsoluteValue K)
+
+namespace AmiceField
+
+open IsConvolutionRing WithAbs
+
+variable {K}
+
+/-- The norm of the Amice field is the Gauss norm. -/
+theorem norm_eq_laurentGaussNorm (f : AmiceField K) :
+    ‖f‖ = laurentGaussNorm 1 ((ofAbs f : AmiceRing K) : ℤ → K) := by
+  rw [norm_eq_apply_ofAbs, AmiceRing.gaussAbsoluteValue_apply]
+
+/-- The Gauss norm is bounded by `C` exactly when all coefficients are. -/
+theorem norm_le_iff {f : AmiceField K} {C : ℝ} :
+    ‖f‖ ≤ C ↔ ∀ n, ‖((ofAbs f : AmiceRing K) : ℤ → K) n‖ ≤ C := by
+  rw [norm_eq_laurentGaussNorm,
+    laurentGaussNorm_le_iff (bddAbove_of_mem_amiceCoeff (ofAbs f).property)]
+  simp
+
+/-- Each coefficient of an element of the Amice field is bounded by its norm. -/
+theorem norm_ofAbs_apply_le (f : AmiceField K) (n : ℤ) :
+    ‖((ofAbs f : AmiceRing K) : ℤ → K) n‖ ≤ ‖f‖ :=
+  norm_le_iff.1 le_rfl n
+
+instance : IsUltrametricDist (AmiceField K) :=
+  IsNonarchimedean.isUltrametricDist_withAbs fun f g ↦ by
+    rw [AmiceRing.gaussAbsoluteValue_apply, AmiceRing.gaussAbsoluteValue_apply,
+      AmiceRing.gaussAbsoluteValue_apply, Submodule.coe_add]
+    exact laurentGaussNorm_add_le zero_le_one (bddAbove_of_mem_amiceCoeff f.property)
+      (bddAbove_of_mem_amiceCoeff g.property)
+
+/-- The norm of a natural number in the Amice field is its norm in `K`. -/
+theorem norm_natCast (n : ℕ) : ‖(n : AmiceField K)‖ = ‖(n : K)‖ := by
+  have h : ofAbs (n : AmiceField K) = (monomial 0 (n : K) : AmiceRing K) := by
+    rw [monomial_zero_left, map_natCast]
+    exact map_natCast (WithAbs.equiv (AmiceRing.gaussAbsoluteValue K)) n
+  rw [norm_eq_laurentGaussNorm, h, coe_monomial, laurentGaussNorm_single zero_le_one]
+  simp
+
+end AmiceField
 
 end TauCeti

@@ -716,6 +716,11 @@ theorem vertexCount_eq_one_add_sum :
     ← Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable]
   simp_rw [generationSize_succ, Nat.cast_sum]
 
+/-- A tree has at least one vertex, its root. -/
+theorem one_le_vertexCount : 1 ≤ T.vertexCount := by
+  rw [vertexCount_eq_one_add_sum]
+  exact le_self_add
+
 /-! ### Sums over the children of a vertex -/
 
 /-- A vertex has finitely many children. -/
