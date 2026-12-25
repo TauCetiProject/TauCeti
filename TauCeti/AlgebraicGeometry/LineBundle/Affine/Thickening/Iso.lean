@@ -40,7 +40,7 @@ theorem pullback_mapIso_surjective_of_isNilpotent_ker (i : X ⟶ Y) [IsAffine Y]
   obtain ⟨e₀⟩ := LineBundleClass.mk_eq_mk_iff.mp
     ((LineBundleClass.pullback_bijective_of_isNilpotent_ker i hnil).1 hc)
   let e₁ := (Scheme.Modules.pullback i).mapIso e₀
-  let v := (unitsGlobalSectionsMulEquivAut _).symm (Aut.of (e₁.symm ≪≫ e))
+  obtain ⟨v, he, -⟩ := Scheme.Modules.existsUnique_comp_globalSectionsSmul_eq e₁ e
   let : IsThickening i := isThickening_of_isNilpotent_ker i hnil
   obtain ⟨u, hu⟩ := i.units_map_appTop_surjective_of_isThickening v
   refine ⟨e₀ ≪≫ (unitsGlobalSectionsMulEquivAut M.obj u).asIso, ?_⟩
@@ -48,7 +48,7 @@ theorem pullback_mapIso_surjective_of_isNilpotent_ker (i : X ⟶ Y) [IsAffine Y]
   have hv : i.appTop.hom u = v := congrArg Units.val hu
   simp only [Functor.mapIso_hom, Iso.trans_hom, Functor.map_comp,
     unitsGlobalSectionsMulEquivAut_apply_hom, pullback_map_globalSectionsSmul]
-  rw [hv, globalSectionsSmul_unitsGlobalSectionsMulEquivAut_symm]
-  exact Iso.hom_inv_id_assoc e₁ e.hom
+  rw [hv]
+  exact he
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

@@ -979,6 +979,16 @@ theorem CommSq.preimage_preimage_eq {W X Y Z : Scheme.{u}}
     (h : CommSq i j f g) (U : Z.Opens) : i ⁻¹ᵁ f ⁻¹ᵁ U = j ⁻¹ᵁ g ⁻¹ᵁ U := by
   rw [← Scheme.Hom.comp_preimage, ← Scheme.Hom.comp_preimage, h.w]
 
+/-- The two paths around a commutative square induce the same map between
+sections on any compatible choices of opens. -/
+theorem CommSq.appLE_comp_appLE_eq {P Q S T : Scheme.{u}}
+    (a : P ⟶ Q) (b : Q ⟶ T) (c : P ⟶ S) (d : S ⟶ T)
+    (h : CommSq a c b d) (U : T.Opens) (V : Q.Opens) (V' : S.Opens) (L : P.Opens)
+    (ha hb hc hd) :
+    b.appLE U V hb ≫ a.appLE V L ha = d.appLE U V' hd ≫ c.appLE V' L hc := by
+  rw [Scheme.Hom.appLE_comp_appLE, Scheme.Hom.appLE_comp_appLE]
+  exact Scheme.Hom.congr_appLE _ h.w _ _ _ _
+
 /-- The two paths around a commutative square give the same pullback of sections, with
 `appLE` presenting the second composite on the first path's inverse-image open. -/
 theorem CommSq.app_comp_app_eq_app_comp_appLE {W X Y Z : Scheme.{u}}
@@ -986,10 +996,9 @@ theorem CommSq.app_comp_app_eq_app_comp_appLE {W X Y Z : Scheme.{u}}
     (h : CommSq i j f g) (U : Z.Opens) :
     f.app U ≫ i.app (f ⁻¹ᵁ U) =
       g.app U ≫ j.appLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le := by
-  have e := Scheme.Hom.congr_appLE _ h.w U (i ⁻¹ᵁ f ⁻¹ᵁ U)
-    (by rw [Scheme.Hom.comp_preimage])
-    (by rw [Scheme.Hom.comp_preimage]; exact (h.preimage_preimage_eq U).le)
-  simpa only [Scheme.Hom.comp_appLE, Scheme.Hom.appLE_eq_app] using e
+  simpa only [Scheme.Hom.appLE_eq_app] using
+    CommSq.appLE_comp_appLE_eq i f j g h U (f ⁻¹ᵁ U) (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U)
+      le_rfl le_rfl (h.preimage_preimage_eq U).le le_rfl
 
 variable {W X Y Z : Scheme.{u}}
     {i : W ⟶ X} {j : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
@@ -1105,15 +1114,5 @@ theorem CommSq.isPullback_appTop_restrict (h : CommSq i j f g) (U : Z.Opens)
   simp only [Scheme.Hom.preimage_top] at hs
   convert hs using 1
   exact (j.resLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le).app_eq_appLE
-
-/-- The two paths around a commutative square induce the same map between
-sections on any compatible choices of opens. -/
-theorem CommSq.appLE_comp_appLE_eq {P Q S T : Scheme.{u}}
-    (a : P ⟶ Q) (b : Q ⟶ T) (c : P ⟶ S) (d : S ⟶ T)
-    (h : CommSq a c b d) (U : T.Opens) (V : Q.Opens) (V' : S.Opens) (L : P.Opens)
-    (ha hb hc hd) :
-    b.appLE U V hb ≫ a.appLE V L ha = d.appLE U V' hd ≫ c.appLE V' L hc := by
-  rw [Scheme.Hom.appLE_comp_appLE, Scheme.Hom.appLE_comp_appLE]
-  exact Scheme.Hom.congr_appLE _ h.w _ _ _ _
 
 end CategoryTheory

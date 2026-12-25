@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Group.Units.Prod
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
-public import TauCeti.AlgebraicGeometry.Modules.Pullback.CompatibleGluing
 
 /-!
 # Comparing two local identifications of line bundles

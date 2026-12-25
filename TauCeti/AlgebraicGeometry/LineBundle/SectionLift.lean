@@ -293,12 +293,9 @@ theorem exists_units_eq_smul [TauCeti.AlgebraicGeometry.SheafOfModules.isInverti
     ∃ u : Γ(X', ⊤)ˣ, ∀ s, Ψ s = (u : Γ(X', ⊤)) • Φ s := by
   obtain ⟨e, he⟩ := hΦ
   obtain ⟨e', he'⟩ := hΨ
-  -- `e'` is `e` followed by the automorphism `e.symm ≪≫ e'` of `M'`, which is multiplication by
-  -- the unit `u` attached to it
-  set u := (Scheme.Modules.unitsGlobalSectionsMulEquivAut M').symm (.of (e.symm ≪≫ e'))
-  have h : e'.hom = e.hom ≫ M'.globalSectionsSmul u := by simp [u]
+  obtain ⟨u, h, -⟩ := Scheme.Modules.existsUnique_comp_globalSectionsSmul_eq e e'
   refine ⟨u, fun s ↦ ?_⟩
-  simp only [he, he', h, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
+  simp only [he, he', h.symm, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
     Scheme.Modules.globalSectionsSmul_app_top_apply]
 
 /-- Given a lift `Φ` of a morphism to an invertible sheaf, the lifts of the morphism are the

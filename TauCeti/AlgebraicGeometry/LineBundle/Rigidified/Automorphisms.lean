@@ -284,18 +284,13 @@ lemma exists_smul_eq_of_toLineBundleClass_eq {a b : RigidifiedLineBundleClass s}
   obtain ⟨Q, rfl⟩ := mk_surjective b
   rw [toLineBundleClass_mk, toLineBundleClass_mk, LineBundleClass.mk_eq_mk_iff] at h
   obtain ⟨e⟩ := h
-  -- The unit comparing the two trivializations through `e`.
-  obtain ⟨v, hv⟩ := (unitsGlobalSectionsMulEquivAut (𝟙_ T.Modules)).surjective
-    (Aut.of (P.rigidification.symm ≪≫ (Scheme.Modules.pullback s).mapIso e ≪≫ Q.rigidification))
-  have hv' := congrArg (·.asIso.hom) hv
-  dsimp only at hv'
-  rw [unitsGlobalSectionsMulEquivAut_apply_hom, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
-    Functor.mapIso_hom] at hv'
+  obtain ⟨v, hv, -⟩ := Scheme.Modules.existsUnique_comp_globalSectionsSmul_eq
+    P.rigidification ((Scheme.Modules.pullback s).mapIso e ≪≫ Q.rigidification)
   refine ⟨v, ?_⟩
   rw [smul_mk, mk_eq_mk_iff]
   refine ⟨⟨e, ?_⟩⟩
-  rw [RigidifiedLineBundle.smul_rigidification, Iso.trans_hom, asIso_hom, hv',
-    Iso.hom_inv_id_assoc]
+  rw [RigidifiedLineBundle.smul_rigidification, Iso.trans_hom, asIso_hom, hv]
+  rfl
 
 /-- The stabilizer of a class of rigidified line bundles under rescaling by the global units of
 `T` is the image of the global units of `Y`. -/
