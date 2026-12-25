@@ -246,7 +246,7 @@ law of `s⁻¹ ∑ᵢ Xᵢ` is within
 of the standard normal law in the `1`-Wasserstein distance. The indices at distance at most `m`
 form a dependency graph (`TauCeti.Probability.isDependencyGraph_of_measurable_Icc`) whose
 neighbourhoods have at most `2m + 1` elements. -/
-theorem wassersteinEDist_le_of_measurable_Icc [IsProbabilityMeasure P] {n m : ℕ}
+theorem wassersteinEDist_le_of_measurable_Icc {n m : ℕ}
     {β : ℕ → Type*} [∀ v, MeasurableSpace (β v)] {Y : ∀ v, Ω → β v}
     (hY : ∀ v, Measurable (Y v)) (hind : iIndepFun Y P) {X : Fin n → Ω → ℝ}
     (hXY : ∀ i : Fin n, Measurable[⨆ v ∈ Finset.Icc (i : ℕ) (i + m),
@@ -256,6 +256,7 @@ theorem wassersteinEDist_le_of_measurable_Icc [IsProbabilityMeasure P] {n m : �
     wassersteinEDist 1 (P.map fun ω ↦ (∑ i, X i ω) / s) (gaussianReal 0 1) ≤
       ENNReal.ofReal ((2 * m + 1 : ℝ) ^ 2 / s ^ 3 * ∑ i, ∫ ω, |X i ω| ^ 3 ∂P +
         4 * (2 * m + 1 : ℝ) ^ (3 / 2 : ℝ) / (√π * s ^ 2) * √(∑ i, ∫ ω, X i ω ^ 4 ∂P)) := by
+  have := hind.isProbabilityMeasure
   -- the indices at distance at most `m` from `i` lie in `{i - m, …, i + m}`
   have hD (i : Fin n) : (Finset.univ.filter fun j : Fin n ↦
       (j : ℕ) ≤ (i : ℕ) + m ∧ (i : ℕ) ≤ (j : ℕ) + m).card ≤ 2 * m + 1 := by

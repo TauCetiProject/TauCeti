@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.KantorovichRubinstein
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
+import TauCeti.Probability.Independence.DisjointBlocks
 
 /-!
 # Checks for the `W₁` bound with dependency neighbourhoods
@@ -37,7 +38,7 @@ three cases, each `Xᵢ` being independent of the `Xⱼ` with `j ∉ N i`.
 The moving sums are also functions of the sliding windows `εᵢ, εᵢ₊₁` of the signs, so the bound
 for `m`-dependent sequences `TauCeti.Probability.wassersteinEDist_le_of_measurable_Icc`, in terms
 of moments only, applies with `m = 1` and `n ≥ 1`
-(`wassersteinEDist_map_movingSum_le_of_measurable_Icc`). There `E|Xᵢ|³ = 4` and `E Xᵢ⁴ = 8`, and
+(`wassersteinEDist_map_movingSum_le_of_one_le`). There `E|Xᵢ|³ = 4` and `E Xᵢ⁴ = 8`, and
 the bound `36 n / (4 n - 2)^{3/2} + 4 · 3^{3/2} √(8 n) / (√π (4 n - 2))` is again of order
 `1 / √n`.
 
@@ -520,12 +521,10 @@ theorem wassersteinEDist_map_movingSum_le (hindep : iIndepFun ε P)
 private theorem measurable_movingSum_window (i : ℕ) :
     Measurable[⨆ v ∈ Finset.Icc i (i + 1), MeasurableSpace.comap (ε v) inferInstance]
       fun ω => ε i ω + ε (i + 1) ω := by
-  have hle (v : ℕ) (hv : v ∈ Finset.Icc i (i + 1)) :
-      Measurable[⨆ v ∈ Finset.Icc i (i + 1), MeasurableSpace.comap (ε v) inferInstance] (ε v) :=
-    Measurable.of_comap_le (le_iSup₂
-      (f := fun v (_ : v ∈ Finset.Icc i (i + 1)) => MeasurableSpace.comap (ε v) inferInstance)
-      v hv)
-  exact (hle i (by simp)).add (hle (i + 1) (by simp))
+  have hS (v : ℕ) (hv : v ∈ Finset.Icc i (i + 1)) :=
+    measurable_blockSigma_of_mem (Z := ε) (Finset.mem_coe.2 hv)
+  have h := (hS i (by simp)).add (hS (i + 1) (by simp))
+  rwa [blockSigma_def] at h
 
 /-- `E|εᵢ + εᵢ₊₁|³ = 4`: almost surely `|εᵢ + εᵢ₊₁|³ = 4 + 4 εᵢ εᵢ₊₁`. -/
 private theorem integral_abs_movingSum_pow_three (hindep : iIndepFun ε P)
@@ -558,7 +557,7 @@ private theorem integral_movingSum_pow_four (hindep : iIndepFun ε P)
 `∑ Xᵢ / √(4 n - 2)` is within `36 n / (4 n - 2)^{3/2} + 4 · 3^{3/2} √(8 n) / (√π (4 n - 2))` of
 the standard normal law in `W₁`. This is of order `1 / √n`, like the bound of
 `wassersteinEDist_map_movingSum_le`, with larger constants. -/
-theorem wassersteinEDist_map_movingSum_le_of_measurable_Icc (hindep : iIndepFun ε P)
+theorem wassersteinEDist_map_movingSum_le_of_one_le (hindep : iIndepFun ε P)
     (hmeas : ∀ k, Measurable (ε k)) (hε : ∀ k, HasLaw (ε k) rademacherMeasure P) {n : ℕ}
     (hn : 1 ≤ n) :
     wassersteinEDist 1 (P.map fun ω => (∑ i : Fin n, (ε i ω + ε ((i : ℕ) + 1) ω)) / √(4 * n - 2))
