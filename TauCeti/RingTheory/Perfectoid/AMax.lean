@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Jacobson.Ideal
 public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
 public import TauCeti.RingTheory.Localization.Away.Basic
+public import TauCeti.NumberTheory.Padics.FractionField
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.Ideal.AffineBlowup.RegularPair
@@ -91,6 +92,8 @@ of it.
   `TauCeti.Perfectoid.AMax.lift_xiDivP`, `TauCeti.Perfectoid.AMax.theta`,
   `TauCeti.Perfectoid.AMax.theta_algebraMap`, `TauCeti.Perfectoid.AMax.theta_xiDivP`: universal
   property of `A_max` and Fontaine's map `θ : A_max →+* A` when `ξ` is regular modulo `p`.
+* `TauCeti.Perfectoid.BMaxPlus.instAlgebraPadic`: the `ℚ_p`-algebra structure of `B⁺_max`, as
+  the localization of the `ℤ_p`-algebra `A_max` at the powers of `p`.
 * `TauCeti.Perfectoid.BMaxPlus`, `TauCeti.Perfectoid.BMaxPlus.isUnit_natCast`,
   `TauCeti.Perfectoid.BMaxPlus.algebraMap_injective`, `TauCeti.Perfectoid.BMaxPlus.map`,
   `TauCeti.Perfectoid.BMaxPlus.map_def`, `TauCeti.Perfectoid.BMaxPlus.map_algebraMap`,
@@ -837,6 +840,30 @@ theorem theta_algebraMap_xiDivP {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
     (hθ : WittVector.fontaineTheta A p (xi p ε) = 0) :
     theta p ε hξ hθ (algebraMap (AMax p ε) (BMaxPlus p ε) (AMax.xiDivP p ε)) = 0 := by
   rw [theta_algebraMap, AMax.theta_xiDivP, map_zero]
+
+section Padic
+
+variable [Algebra ℤ_[p] (WittVector p S)]
+
+/-- `B⁺_max = A_max[1/p]` is the localization of `A_max` at the image of the powers of `p` in
+`ℤ_p`. -/
+theorem isLocalization_algebraMapSubmonoid_padicInt (ε : S) :
+    IsLocalization (Algebra.algebraMapSubmonoid (AMax p ε) (Submonoid.powers (p : ℤ_[p])))
+      (BMaxPlus p ε) := by
+  rw [Algebra.algebraMapSubmonoid, Submonoid.map_powers, map_natCast]
+  infer_instance
+
+/-- The rational scalars of `B⁺_max = A_max[1/p]`: the algebra structure of a localization of the
+`ℤ_p`-algebra `A_max` over the localization `ℚ_p = ℤ_p[1/p]`. -/
+noncomputable instance instAlgebraPadic {ε : S} : Algebra ℚ_[p] (BMaxPlus p ε) :=
+  haveI := isLocalization_algebraMapSubmonoid_padicInt p ε
+  localizationAlgebra (Submonoid.powers (p : ℤ_[p])) (AMax p ε)
+
+instance instIsScalarTowerPadic {ε : S} : IsScalarTower ℤ_[p] ℚ_[p] (BMaxPlus p ε) :=
+  haveI := isLocalization_algebraMapSubmonoid_padicInt p ε
+  isScalarTower_localizationAlgebra (Submonoid.powers (p : ℤ_[p])) (AMax p ε)
+
+end Padic
 
 end BMaxPlus
 

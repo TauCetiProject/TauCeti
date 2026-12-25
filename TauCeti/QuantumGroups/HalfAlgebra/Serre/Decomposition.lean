@@ -44,6 +44,7 @@ that every coefficient vanishes, provided these geometric sums are nonzero.
   `1` and stable under left multiplication by the `θⱼ`, `j ≠ i`, under `ad θᵢ` and under `σᵢ`,
   every element of `H` is a sum `∑ₙ cₙ θᵢⁿ` with `cₙ ∈ C`.
 * `TauCeti.exists_eq_sum_mul_halfSerreGenerator_pow`: the case `C = ker Rᵢ`.
+* `TauCeti.geom_sum_cartanBraiding_self_ne_zero`: `1 + t + ⋯ + tⁿ ≠ 0` for generic `qᵢ`.
 * `TauCeti.eq_zero_of_sum_mul_halfSerreGenerator_pow_eq_zero`: such a sum vanishes only if every
   `cₙ` does.
 * `TauCeti.isRightRegular_halfSerreGenerator`: right multiplication by `θᵢ` is injective, provided
@@ -277,7 +278,7 @@ private theorem eq_zero_of_sum_range_eq_zero {i : I}
 
 /-- **The sum `∑ₙ Cᵢ θᵢⁿ` is direct.** If `∑ₙ cₙ θᵢⁿ = 0` with each `cₙ` in the kernel of `Rᵢ`, then
 every `cₙ` vanishes, provided the geometric sums `1 + t + ⋯ + tⁿ`, `t = χ i i = qᵢ²`, are nonzero
-(for instance when no `qᵢ` is a root of unity). -/
+(for generic `qᵢ`, by `geom_sum_cartanBraiding_self_ne_zero`). -/
 theorem eq_zero_of_sum_mul_halfSerreGenerator_pow_eq_zero {i : I}
     (hgeom : ∀ n, ∑ m ∈ range (n + 1), cartanBraiding D q i i ^ m ≠ 0)
     {c : ℕ →₀ HalfSerre D q} (hc : ∀ n, halfSerreRemoveRight D q hfac i (c n) = 0)

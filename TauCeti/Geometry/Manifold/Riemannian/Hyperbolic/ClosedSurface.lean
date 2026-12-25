@@ -154,8 +154,8 @@ private theorem exists_contMDiff_neg_laplaceBeltrami_add_add_exp_eq_zero
     ring
   obtain ⟨φ, _, hΔ⟩ :=
     SobolevH1.exists_eq_ofSmooth_and_neg_laplaceBeltrami_eq_of_dirichletForm_eq_semilinear
-      (Φ := fun t ↦ Real.exp (2 * t)) (by omega) contMDiff_const hK.neg (by fun_prop)
-      hf₀_memLp hw_f₀
+      (r := 2) le_rfl (by norm_num [hE]) (Φ := fun t ↦ Real.exp (2 * t)) contMDiff_const hK.neg
+      (by fun_prop) hf₀_memLp hw_f₀
   exact ⟨φ, φ.contMDiff, fun x ↦ by linarith [hΔ x]⟩
 
 /-- **Smooth solvability and uniqueness of the constant negative curvature equation on a closed

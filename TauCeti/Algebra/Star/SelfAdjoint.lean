@@ -77,6 +77,8 @@ satisfying `w = x • star w` for some `x : L` becomes self-adjoint after scalin
 * `TauCeti.exists_isSelfAdjoint_unit_smul`: in a star module over a star division ring `L` with
   nontrivial involution, any element `w` with `w = x • star w` becomes self-adjoint after scaling
   by a unit `y : Lˣ`.
+* `TauCeti.star_algebraMap_inv_of_star_eq_neg`: over a field with involution, the image of `x⁻¹`
+  under `algebraMap` is skew-adjoint if `x` is.
 * `IsSelfAdjoint.eq_zero_of_add_smul_eq_zero`: if `2` is invertible in the scalars, `p` and `q`
   are self-adjoint and `t` is a skew-adjoint unit, then `p + t • q = 0` forces `p = q = 0`.
 * `IsSelfAdjoint.eq_of_mul_eq_right`: uniqueness from mutual multiplication identities.
@@ -313,6 +315,13 @@ theorem algebraMap_mem_skewAdjoint {R A : Type*} [CommRing R] [StarRing R] [Ring
     algebraMap R A t ∈ skewAdjoint A := by
   rw [Algebra.algebraMap_eq_smul_one]
   exact (IsSelfAdjoint.one A).smul_mem_skewAdjoint ht
+
+/-- The image of the inverse of a skew-adjoint scalar under `algebraMap` is skew-adjoint. -/
+theorem star_algebraMap_inv_of_star_eq_neg {K A : Type*} [Field K] [StarRing K] [Ring A]
+    [StarRing A] [Algebra K A] [StarModule K A] {x : K} (hx : star x = -x) :
+    star (algebraMap K A x⁻¹) = -algebraMap K A x⁻¹ :=
+  skewAdjoint.mem_iff.1 <| algebraMap_mem_skewAdjoint <| skewAdjoint.mem_iff.2 <| by
+    rw [star_inv₀, hx, inv_neg]
 
 end TauCeti
 

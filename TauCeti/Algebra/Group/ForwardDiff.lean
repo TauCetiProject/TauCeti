@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Algebra.Ring.Subring.Defs
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.Order.Filter.AtTopBot.Defs
+import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Tactic.Abel
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -82,6 +84,12 @@ an integer.
 * `TauCeti.fwdDiff_iter_pow_apply_zero`: `Δᵏ (t ↦ t ^ m) (0) = k! S(m, k)`.
 * `TauCeti.fwdDiff_iter_pow_eq_sum`: the `k`-th difference of `y ↦ y ^ m` with step `h` at `x`
   as `∑ₗ C(m, l) x ^ (m - l) h ^ l k! S(l, k)`.
+* `Polynomial.fwdDiff_iter_eval_of_natDegree_le`: over any ring, the `d`-th difference of the
+  values of a polynomial of degree at most `d` is `d!` times the coefficient of `X ^ d`;
+  `Polynomial.fwdDiff_iter_eval_natCast_of_natDegree_le` is its restriction to the sequence of
+  values at natural numbers.
+* `Polynomial.exists_eq_eval_natCast_of_fwdDiff_iter_eq_zero`: when `d!` is a unit,
+  a sequence with vanishing forward difference of order `d + 1` is polynomial of degree at most `d`.
 * `Polynomial.eq_zero_of_eval_natCast_eq_zero`: over a commutative ring without additive
   torsion, a polynomial vanishing at `0, 1, …, natDegree p` is zero.
 * `Polynomial.exists_intCast_eq_factorial_mul_coeff`: `d! * p.coeff d` is an integer when
@@ -451,6 +459,76 @@ end TauCeti
 namespace Polynomial
 
 open scoped Polynomial
+
+open Finset in
+/-- The `d`-th forward difference of the values of a polynomial of degree at most `d`, over any
+ring, is the constant `d!` times the coefficient of `X ^ d`. -/
+theorem fwdDiff_iter_eval_of_natDegree_le {R : Type*} [Ring R] {p : R[X]} {d : ℕ}
+    (hp : p.natDegree ≤ d) (r : R) :
+    Δ_[1]^[d] p.eval r = d.factorial * p.coeff d := by
+  -- The differences of the monomials are images of differences over `ℤ[X]` at `X`.
+  have hpow (i : ℕ) : Δ_[1]^[d] (fun x : R ↦ x ^ i) r =
+      aeval r (Δ_[1]^[d] (fun q : ℤ[X] ↦ q ^ i) X) := by
+    simp [fwdDiff_iter_eq_sum_shift]
+  have hp' : p.eval = ∑ i ∈ range (d + 1), p.coeff i • fun x : R ↦ x ^ i := by
+    funext x
+    simp [eval_eq_sum_range' (Nat.lt_succ_iff.2 hp)]
+  rw [hp', fwdDiff_iter_finsetSum, Finset.sum_apply, sum_range_succ, sum_eq_zero fun i hi ↦ ?_]
+  · simp [hpow, fwdDiff_iter_eq_factorial, Nat.cast_comm]
+  · simp [hpow, fwdDiff_iter_pow_eq_zero_of_lt (mem_range.1 hi)]
+
+/-- Forward differences of the values of a polynomial over any ring vanish above the natural
+degree. -/
+theorem fwdDiff_iter_eval_eq_zero_of_natDegree_lt {R : Type*} [Ring R] {p : R[X]} {k : ℕ}
+    (hp : p.natDegree < k) : Δ_[1]^[k] p.eval = 0 := by
+  funext r
+  rw [fwdDiff_iter_eval_of_natDegree_le hp.le, coeff_eq_zero_of_natDegree_lt hp, mul_zero,
+    Pi.zero_apply]
+
+/-- The `d`-th forward difference of the sequence `p(0), p(1), …` of values of a polynomial of
+degree at most `d` is the constant `d!` times the coefficient of `X ^ d`. -/
+theorem fwdDiff_iter_eval_natCast_of_natDegree_le {R : Type*} [Ring R] {p : R[X]} {d : ℕ}
+    (hp : p.natDegree ≤ d) (n : ℕ) :
+    Δ_[1]^[d] (fun m : ℕ ↦ p.eval (m : R)) n = d.factorial * p.coeff d := by
+  have h := TauCeti.fwdDiff_iter_comp_addMonoidHom (Nat.castAddMonoidHom R) p.eval 1 d n
+  simp only [Nat.coe_castAddMonoidHom, Nat.cast_one] at h
+  rw [h, fwdDiff_iter_eval_of_natDegree_le hp]
+
+/-- Forward differences of the sequence of polynomial values at natural numbers vanish
+above the natural degree. -/
+theorem fwdDiff_iter_eval_natCast_eq_zero_of_natDegree_lt {R : Type*} [Ring R]
+    {p : R[X]} {k : ℕ} (hp : p.natDegree < k) :
+    Δ_[1]^[k] (fun n : ℕ ↦ p.eval (n : R)) = 0 := by
+  funext n
+  rw [fwdDiff_iter_eval_natCast_of_natDegree_le hp.le, coeff_eq_zero_of_natDegree_lt hp, mul_zero,
+    Pi.zero_apply]
+
+open Finset in
+/-- If `d!` is a unit and the forward difference of order `d + 1` of `f` vanishes, then `f`
+agrees on the natural numbers with a polynomial of degree at most `d`. -/
+theorem exists_eq_eval_natCast_of_fwdDiff_iter_eq_zero {R : Type*} [Ring R]
+    {f : ℕ → R} {d : ℕ} (hd : IsUnit (d.factorial : R)) (h : Δ_[1]^[d + 1] f = 0) :
+    ∃ p : R[X], p.natDegree ≤ d ∧ ∀ n : ℕ, f n = p.eval (n : R) := by
+  refine ⟨∑ j ∈ range (d + 1), C (Δ_[1]^[j] f 0 * Ring.inverse (j.factorial : R)) *
+    descPochhammer R j, natDegree_sum_le_of_forall_le _ _ fun j hj ↦ ?_, fun n ↦ ?_⟩
+  · refine (natDegree_C_mul_le _ _).trans ?_
+    nontriviality R
+    rw [TauCeti.descPochhammer_natDegree]
+    exact Nat.lt_succ_iff.1 (mem_range.1 hj)
+  · have hterm (j : ℕ) (hj : j ∈ range (d + 1)) :
+        (C (Δ_[1]^[j] f 0 * Ring.inverse (j.factorial : R)) *
+          descPochhammer R j).eval (n : R) = n.choose j • Δ_[1]^[j] f 0 := by
+      rw [eval_C_mul, descPochhammer_eval_eq_descFactorial,
+        Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul, mul_assoc,
+        Ring.inverse_mul_cancel_left _ _
+          (hd.natCast_factorial_of_le (by simpa using hj : j ≤ d)), nsmul_eq_mul, Nat.cast_comm]
+    have hn := shift_eq_sum_fwdDiff_iter 1 f n 0
+    rw [zero_add, smul_eq_mul, mul_one] at hn
+    rw [eval_finsetSum, hn]
+    refine sum_congr_of_eq_on_inter (fun j _ hj ↦ ?_) (fun j hj hn ↦ ?_)
+      fun j _ hj ↦ (hterm j hj).symm
+    · rw [TauCeti.fwdDiff_iter_eq_zero_of_le h (by simpa using hj), Pi.zero_apply, smul_zero]
+    · rw [hterm j hj, Nat.choose_eq_zero_of_lt (by simpa using hn), zero_smul]
 
 /-- **A polynomial vanishing at `0, 1, …, natDegree p` is zero**, over any commutative ring
 without additive torsion, for example any `ℚ`-algebra (`HasUniqueDiv.of_module_rat`). The

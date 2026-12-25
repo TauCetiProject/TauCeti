@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Opposite
 public import TauCeti.Algebra.TemperleyLieb.Category.Algebra.Basic
-public import TauCeti.Algebra.TemperleyLieb.Category.Pivotal
+public import TauCeti.Algebra.TemperleyLieb.Category.Pivotal.Basic
 public import TauCeti.Algebra.TemperleyLieb.Category.Symmetry
 public import TauCeti.Combinatorics.PlanarMatching.Reflect
 import Mathlib.LinearAlgebra.Basis.Bilinear

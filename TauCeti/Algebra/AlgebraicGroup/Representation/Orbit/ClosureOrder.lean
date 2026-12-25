@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ClosureOrder
-import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Points
-import TauCeti.AlgebraicGeometry.AugmentationPoint.Dense
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Translation
 import TauCeti.RingTheory.GradedAlgebra.Homogenization
@@ -31,9 +29,10 @@ and even distinct closures. The *closure order* on orbits,
 is therefore a partial order. An orbit lies strictly below another exactly when its vectors lie
 in the boundary `closure O' \ O'`, and then it has strictly smaller dimension. Moreover, the
 orbit of `w` lies below the orbit of `v` exactly when every polynomial function in `Sym(M*)` that
-vanishes on every rational translate of `v` also vanishes at `w`. The converse direction uses
-homogeneous basic open sets of `P(M × k)` and restriction of homogeneous polynomials to the affine
-chart `M × {1}`.
+vanishes on every rational translate of `v` also vanishes at `w`. This is
+deduced from the description of the closure of a projective orbit by homogeneous polynomials
+(`TauCeti.Comodule.projectiveOrbitMap_mem_closure_range_iff`) by homogenizing polynomials on `M` and
+restricting homogeneous polynomials on `M × k` to the affine chart `M × {1}`.
 
 Applied to the adjoint representation of `G` on its Lie algebra, this is the closure order on
 adjoint orbits, in particular on nilpotent orbits.
@@ -171,29 +170,10 @@ theorem lift_eval_eq_zero_of_mk_le_mk_of_forall_lift_eval_basePointsRepresentati
         SymmetricAlgebra.lift (Module.Dual.eval k M u) p := by
     exact (hPeval (SymmetricAlgebra.lift (Module.Dual.eval k (M × k) (u, 1))).toRingHom
       (by simp)).trans (SymmetricAlgebra.lift_eval_map_dualMap k (LinearMap.fst k M k) (u, 1) p)
-  have hrange : Set.range (projectiveOrbitMap (H := H) ((v, 1) : M × k)
-      (Module.isUnimodular_mk_one v)) ⊆ (Proj.basicOpen 𝒜 P : Set (Proj 𝒜))ᶜ := by
-    rintro _ ⟨x, rfl⟩
-    refine (denseRange_kernelPoint (k := k) (A := H)).induction_on
-      (p := fun x ↦ projectiveOrbitMap (H := H) ((v, 1) : M × k)
-        (Module.isUnimodular_mk_one v) x ∈ (Proj.basicOpen 𝒜 P : Set (Proj 𝒜))ᶜ) x
-      ((Proj.basicOpen 𝒜 P).isOpen.isClosed_compl.preimage
-        (projectiveOrbitMap (H := H) ((v, 1) : M × k)
-          (Module.isUnimodular_mk_one v)).continuous) ?_
-    intro g
-    rw [Set.mem_compl_iff, SetLike.mem_coe, Proj.mem_basicOpen, not_not]
-    have hmem := (mem_projectiveOrbitMap_kernelPoint_iff ((v, 1) : M × k)
-      (Module.isUnimodular_mk_one v) (WithConv.toConv g) hP).mpr
-    rw [WithConv.ofConv_toConv] at hmem
-    exact hmem (by rw [basePointsRepresentation_prodTrivial, heval]; exact hp (WithConv.toConv g))
-  have hw_mem : projectiveOrbitMap (H := H) ((w, 1) : M × k) (Module.isUnimodular_mk_one w)
-      (AlgHom.kernelPoint (Bialgebra.counitAlgHom k H)) ∈ (Proj.basicOpen 𝒜 P : Set (Proj 𝒜))ᶜ :=
-    closure_minimal hrange (Proj.basicOpen 𝒜 P).isOpen.isClosed_compl (mk_le_mk_iff.mp h)
-  rw [Set.mem_compl_iff, SetLike.mem_coe, Proj.mem_basicOpen, not_not] at hw_mem
-  rw [← TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom] at hw_mem
-  have h0 := (mem_projectiveOrbitMap_kernelPoint_iff ((w, 1) : M × k)
-    (Module.isUnimodular_mk_one w) 1 hP).mp hw_mem
-  simpa [heval] using h0
+  rw [← heval]
+  refine (projectiveOrbitMap_mem_closure_range_iff ((v, 1) : M × k) (Module.isUnimodular_mk_one v)
+    (w, 1) (Module.isUnimodular_mk_one w)).mp (mk_le_mk_iff.mp h) d P hP fun g ↦ ?_
+  rw [basePointsRepresentation_prodTrivial, heval, hp g]
 
 /-- **The closure order is cut out by polynomials.** Over an algebraically closed field, the
 rational orbit of `w` lies below the rational orbit of `v` exactly when every polynomial
@@ -207,7 +187,6 @@ theorem mk_le_mk_iff_forall_lift_eval_eq_zero {v w : M} :
   refine ⟨fun h _ hp ↦
     lift_eval_eq_zero_of_mk_le_mk_of_forall_lift_eval_basePointsRepresentation_eq_zero h hp,
     fun h ↦ ?_⟩
-  let 𝒜 := TauCeti.SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k (M × k))
   -- Restriction of polynomial functions on `M × k` to the affine chart `M × {1}`: translate by
   -- the point `(0, 1)`, then restrict along `M → M × k`.
   let D : SymmetricAlgebra k (Module.Dual k (M × k)) →ₐ[k]
@@ -222,32 +201,11 @@ theorem mk_le_mk_iff_forall_lift_eval_eq_zero {v w : M} :
     congr 1
     ext φ
     simpa using (map_add φ (u, 0) (0, 1)).symm
-  -- Otherwise a homogeneous basic open set around the line through `(w, 1)` avoids the orbit.
-  rw [mk_le_mk_iff]
-  by_contra hw
-  obtain ⟨_, ⟨f, rfl⟩, hwf, hf⟩ :=
-    TopologicalSpace.Opens.isBasis_iff_nbhd.mp (Proj.isBasis_basicOpen 𝒜)
-      (U := ⟨_, isClosed_closure.isOpen_compl⟩)
-      (TopologicalSpace.Opens.mem_mk.mpr (Set.mem_compl_iff _ _ |>.mpr hw))
-  rw [Proj.basicOpen_eq_iSup_proj] at hwf hf
-  obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp hwf
-  have hP : GradedRing.proj 𝒜 i f ∈ 𝒜 i := by
-    rw [GradedRing.proj_apply]
-    exact SetLike.coe_mem _
-  -- Its dehomogenization vanishes on the orbit of `v` but not at `w`.
-  have hvanish (g : WithConv (H →ₐ[k] k)) : SymmetricAlgebra.lift
-      (Module.Dual.eval k M (basePointsRepresentation M g v)) (D (GradedRing.proj 𝒜 i f)) = 0 := by
-    rw [hD, ← basePointsRepresentation_prodTrivial]
-    refine (mem_projectiveOrbitMap_kernelPoint_iff ((v, 1) : M × k)
-      (Module.isUnimodular_mk_one v) g hP).mp ?_
-    by_contra hn
-    have hx := (le_iSup _ i).trans hf ((Proj.mem_basicOpen 𝒜 _ _).mpr hn)
-    rw [TopologicalSpace.Opens.mem_mk, Set.mem_compl_iff] at hx
-    exact hx (subset_closure (Set.mem_range_self _))
-  have hwP := (mem_projectiveOrbitMap_kernelPoint_iff (H := H) ((w, 1) : M × k)
-    (Module.isUnimodular_mk_one w) 1 hP).mpr (by simpa [hD] using h _ hvanish)
-  rw [TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom] at hwP
-  exact (Proj.mem_basicOpen 𝒜 _ _).mp hi hwP
+  -- A polynomial vanishing on the orbit of `(v, 1)` dehomogenizes to one vanishing on that of `v`.
+  refine mk_le_mk_iff.mpr <| (projectiveOrbitMap_mem_closure_range_iff _ _ _ _).mpr
+    fun _ P _ hP ↦ ?_
+  rw [← hD]
+  exact h _ fun g ↦ by rw [hD, ← basePointsRepresentation_prodTrivial, hP g]
 
 end VectorOrbit
 

@@ -10,13 +10,16 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basi
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.Topology.Algebra.ConstMulAction
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Rescaling
 
 /-!
 # Linear actions on the projective spectrum of a symmetric algebra
 
 A semilinear equivalence `V ≃ₛₗ[σ] W` induces a contravariant isomorphism of projective spectra
 `LinearEquiv.symmetricAlgebraMapIsoₛₗ` over `Spec σ`
-(`LinearEquiv.symmetricAlgebraMapIsoₛₗ_hom_toSpecCoeff`).
+(`LinearEquiv.symmetricAlgebraMapIsoₛₗ_hom_toSpecCoeff`). More generally, any semilinear map whose
+graded map covers the irrelevant ideal induces a morphism over `Spec σ`
+(`LinearMap.map_symmetricAlgebraGradedMapₛₗ_toSpecCoeff`).
 It uses `Proj.mapIso` with the maps `LinearMap.symmetricAlgebraGradedMapₛₗ` of the equivalence and
 its inverse. The linear isomorphism `symmetricAlgebraMapIso` is the case where `σ` is the
 identity.
@@ -24,6 +27,8 @@ identity.
 Applying the linear construction to inverse equivalences gives a homomorphism into scheme
 automorphisms and hence, for any linear group action, an action by continuous translations.
 These are the translations used in studying projective orbits and homogeneous spaces.
+A unit scalar acts trivially, as a scheme automorphism and not merely on points
+(`Proj.symmetricAlgebraAut_smulOfUnit`).
 
 The convention here is `Proj(Sym M)`: `M` is the module of linear homogeneous coordinates.
 For the projective space of lines in a finite locally free module `V`, take `M = V∨`
@@ -56,6 +61,17 @@ variable {A B : Type u} [CommRing A] [CommRing B]
   {V W : Type u} [AddCommMonoid V] [Module A V] [AddCommMonoid W] [Module B W]
   {σ : A →+* B} {τ : B →+* A} [RingHomInvPair σ τ] [RingHomInvPair τ σ]
   (e : V ≃ₛₗ[σ] W)
+
+/-- The projective morphism induced by a semilinear map whose graded map covers the irrelevant
+ideal lies over the map of spectra induced by the scalar homomorphism. -/
+@[reassoc]
+theorem _root_.LinearMap.map_symmetricAlgebraGradedMapₛₗ_toSpecCoeff (f : V →ₛₗ[σ] W)
+    (hf : HomogeneousIdeal.irrelevant (homogeneousSubmodule B W) ≤
+      (HomogeneousIdeal.irrelevant (homogeneousSubmodule A V)).map f.symmetricAlgebraGradedMapₛₗ) :
+    map f.symmetricAlgebraGradedMapₛₗ hf ≫ toSpecCoeff (homogeneousSubmodule A V) =
+      toSpecCoeff (homogeneousSubmodule B W) ≫ Spec.map (CommRingCat.ofHom σ) := by
+  simp only [toSpecCoeff_def, map_toSpecZero_assoc, Category.assoc, ← Spec.map_comp,
+    ← CommRingCat.ofHom_comp, f.symmetricAlgebraGradedMapₛₗ_gradedZeroRingHom_comp_algebraMap]
 
 /-- The graded map of a semilinear equivalence covers the irrelevant ideal. -/
 theorem _root_.LinearEquiv.irrelevant_le_map_symmetricAlgebraGradedMapₛₗ :
@@ -90,10 +106,8 @@ noncomputable def _root_.LinearEquiv.symmetricAlgebraMapIsoₛₗ :
 theorem _root_.LinearEquiv.symmetricAlgebraMapIsoₛₗ_hom_toSpecCoeff :
     e.symmetricAlgebraMapIsoₛₗ.hom ≫ toSpecCoeff (homogeneousSubmodule A V) =
       toSpecCoeff (homogeneousSubmodule B W) ≫ Spec.map (CommRingCat.ofHom σ) := by
-  have hcomp := e.toLinearMap.symmetricAlgebraGradedMapₛₗ_gradedZeroRingHom_comp_algebraMap
-  rw [LinearEquiv.symmetricAlgebraMapIsoₛₗ_hom, toSpecCoeff_def, map_toSpecZero_assoc,
-    ← Spec.map_comp, ← CommRingCat.ofHom_comp, hcomp, CommRingCat.ofHom_comp,
-    Spec.map_comp, toSpecCoeff_def, Category.assoc]
+  rw [LinearEquiv.symmetricAlgebraMapIsoₛₗ_hom]
+  exact e.toLinearMap.map_symmetricAlgebraGradedMapₛₗ_toSpecCoeff _
 
 end Semilinear
 
@@ -188,6 +202,30 @@ with the structure morphism `TauCeti.SymmetricAlgebra.projToSpec`. -/
 theorem symmetricAlgebraAut_hom_projToSpec (e : M ≃ₗ[R] M) :
     (symmetricAlgebraAut R e).asIso.hom ≫ projToSpec R M = projToSpec R M := by
   rw [symmetricAlgebraAut_apply, symmetricAlgebraMapIso_hom_projToSpec]
+
+/-- A unit scalar induces the identity projective scheme isomorphism. -/
+@[simp]
+theorem symmetricAlgebraMapIso_smulOfUnit (c : Rˣ) :
+    symmetricAlgebraMapIso R (LinearEquiv.smulOfUnit (M := M) c) = Iso.refl _ := by
+  apply Iso.ext
+  rw [symmetricAlgebraMapIso_hom, Iso.refl_hom, ← map_id (𝒜 := homogeneousSubmodule R M)]
+  symm
+  apply map_eq_of_rescaling _ _ (algebraMap R (_root_.SymmetricAlgebra R M) c ^ ·)
+  intro n a ha
+  simpa only [_root_.SymmetricAlgebra.gradedMap_apply, GradedRingHom.id_apply,
+    AlgHom.id_apply] using
+    AlgHom.apply_eq_pow_mul_of_forall_ι_eq (AlgHom.id R _)
+    (_root_.SymmetricAlgebra.map R (LinearEquiv.smulOfUnit (M := M) c).toLinearMap)
+    (algebraMap R _ c) (fun m ↦ by
+      simp [LinearEquiv.smulOfUnit, Units.smul_def, Algebra.smul_def]) ha
+
+/-- Scalar linear automorphisms lie in the kernel of the projective scheme action. -/
+@[simp]
+theorem symmetricAlgebraAut_smulOfUnit (c : Rˣ) :
+    symmetricAlgebraAut R (LinearEquiv.smulOfUnit (M := M) c) = 1 := by
+  apply Aut.ext
+  simp only [symmetricAlgebraAut_apply, symmetricAlgebraMapIso_symm,
+    symmetricAlgebraMapIso_smulOfUnit, Iso.refl_symm, Aut.one_asIso]
 
 variable {G : Type v} [Monoid G]
 
