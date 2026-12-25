@@ -12,6 +12,7 @@ import Mathlib.Data.Fintype.EquivFin
 import Mathlib.RingTheory.SimpleRing.Field
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Ring.Parity
 
@@ -33,9 +34,10 @@ unless `u * x = 1` (`TauCeti.exists_unit_conj_of_mul_ne_one`). The rational func
 `x / (1 - x)²`, `x² / (1 - x)³` and `x / (1 - x)³` of the Tate coordinates satisfy the linear
 relation `TauCeti.div_one_sub_sq_add_sq_div_one_sub_cube`. A square root in a field extension of a
 non-square of the base field does not lie in the base field
-(`TauCeti.notMem_range_algebraMap_of_sq_eq_of_not_isSquare`). For `c ≠ 0` and `d ≠ 0` in a field,
-cancelling `c` in `1 - c * (x / (c * d))` yields `(d - x) / d` (`TauCeti.one_sub_mul_div_mul`) and
-the nonvanishing equivalence `1 - c * (x / (c * d)) ≠ 0 ↔ x ≠ d`
+(`TauCeti.notMem_range_algebraMap_of_sq_eq_of_not_isSquare`), and for a non-square `a` the form
+`p² - a q²` vanishes only at `p = q = 0` (`TauCeti.sq_sub_mul_sq_eq_zero_iff`). For `c ≠ 0` and
+`d ≠ 0` in a field, cancelling `c` in `1 - c * (x / (c * d))` yields `(d - x) / d`
+(`TauCeti.one_sub_mul_div_mul`) and the nonvanishing equivalence `1 - c * (x / (c * d)) ≠ 0 ↔ x ≠ d`
 (`TauCeti.one_sub_mul_div_mul_ne_zero_iff`). Away from `1`, `1 - x⁻¹` is nonzero
 (`TauCeti.one_sub_inv_ne_zero`). Away from `0` and `1`, the elements `1 - 1 / x` and
 `x / (x - 1)` of a division ring are mutually inverse (`TauCeti.one_sub_one_div_mul_div_sub_one`).
@@ -114,6 +116,15 @@ theorem notMem_range_algebraMap_of_sq_eq_of_not_isSquare {K L : Type*} [Field K]
   rintro ⟨y, rfl⟩
   rw [← map_pow, (algebraMap K L).injective.eq_iff] at hx2
   exact hsq ⟨y, by simpa only [sq] using hx2.symm⟩
+
+/-- Over a field, `p² - a q²` vanishes only at `p = q = 0` when `a` is not a square. -/
+theorem sq_sub_mul_sq_eq_zero_iff {K : Type*} [Field K] {a : K} (ha : ¬IsSquare a)
+    {p q : K} : p ^ 2 - a * q ^ 2 = 0 ↔ p = 0 ∧ q = 0 := by
+  refine ⟨fun h ↦ ?_, fun ⟨hp, hq⟩ ↦ by simp [hp, hq]⟩
+  by_cases hq : q = 0
+  · subst hq
+    exact ⟨by simpa using h, rfl⟩
+  · exact (ha ⟨p / q, by field_simp; linear_combination -h⟩).elim
 
 /-- Cancelling a nonzero factor `c` in `1 - c * (x / (c * d))` gives `(d - x) / d` when
 `d ≠ 0`. -/

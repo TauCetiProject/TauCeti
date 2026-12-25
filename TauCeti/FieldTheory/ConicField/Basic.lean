@@ -7,8 +7,9 @@ module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Field.Basic
+import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
 
 /-!
 # Conic fields
@@ -32,6 +33,7 @@ non-squares, a conic field is Galois of degree `4` or `8` over `K` and cyclic of
 
 * `TauCeti.isConicFieldOf_adjoin` and `TauCeti.exists_isConicFieldOf`: in any extension the
   three square roots generate a conic field, and every nonzero point of the conic has one.
+* `TauCeti.IsConicFieldOf.of_algEquiv`: a field isomorphic to a conic field over `K` is conic.
 * `TauCeti.IsConicFieldOf.z_ne_zero` and `TauCeti.IsConicFieldOf.y_ne_zero`: for non-square `a`,
   respectively `b`, the point has `z ≠ 0`, respectively `y ≠ 0`.
 * `TauCeti.IsConicFieldOf.add_mul_sub` and `TauCeti.IsConicFieldOf.add_mul_ne_zero`: the product
@@ -94,31 +96,27 @@ namespace IsConicFieldOf
 
 variable {F : Type*} [Field F] [Algebra K F]
 
+/-- A field isomorphic over `K` to a conic field is a conic field at the same point. -/
+theorem of_algEquiv {F' : Type*} [Field F'] [Algebra K F'] (h : IsConicFieldOf a b x y z F)
+    (e : F ≃ₐ[K] F') : IsConicFieldOf a b x y z F' := by
+  obtain ⟨sa, sb, r, hsa, hsb, hr, htop⟩ := h.exists_adjoin_eq_top
+  refine ⟨h.ne_zero, h.conic, e sa, e sb, e r, by rw [← map_pow, hsa, e.commutes],
+    by rw [← map_pow, hsb, e.commutes], by rw [← map_pow, hr]; simp, ?_⟩
+  have hmap := IntermediateField.adjoin_map K {sa, sb, r} (e : F →ₐ[K] F')
+  rw [htop, ← AlgHom.fieldRange_eq_map, AlgEquiv.fieldRange_eq_top] at hmap
+  simpa [Set.image_insert_eq] using hmap.symm
+
 /-- If `a` is not a square, a nonzero point of the conic has `z ≠ 0`. -/
 theorem z_ne_zero (h : IsConicFieldOf a b x y z F) (ha : ¬IsSquare a) : z ≠ 0 := by
   rintro rfl
-  have hc := h.conic
-  have hy : y = 0 := by
-    by_contra hy
-    refine ha ⟨x / y, ?_⟩
-    field_simp
-    linear_combination -hc
-  subst hy
-  have hx : x = 0 := by simpa using hc
-  exact h.ne_zero (by simp [hx])
+  obtain ⟨rfl, rfl⟩ := (sq_sub_mul_sq_eq_zero_iff ha).mp (by simpa using h.conic)
+  exact h.ne_zero rfl
 
 /-- If `b` is not a square, a nonzero point of the conic has `y ≠ 0`. -/
 theorem y_ne_zero (h : IsConicFieldOf a b x y z F) (hb : ¬IsSquare b) : y ≠ 0 := by
   rintro rfl
-  have hc := h.conic
-  have hz : z = 0 := by
-    by_contra hz
-    refine hb ⟨x / z, ?_⟩
-    field_simp
-    linear_combination -hc
-  subst hz
-  have hx : x = 0 := by simpa using hc
-  exact h.ne_zero (by simp [hx])
+  obtain ⟨rfl, rfl⟩ := (sq_sub_mul_sq_eq_zero_iff hb).mp (by simpa using h.conic)
+  exact h.ne_zero rfl
 
 /-- The element `x + y √a` and its conjugate have product `b z²`. -/
 theorem add_mul_sub (h : IsConicFieldOf a b x y z F) {sa sb : F}
@@ -131,14 +129,12 @@ theorem add_mul_sub (h : IsConicFieldOf a b x y z F) {sa sb : F}
 
 /-- If `a` and `b` are not squares, the element `x + y √a` is not zero. -/
 theorem add_mul_ne_zero (h : IsConicFieldOf a b x y z F) (ha : ¬IsSquare a) (hb : ¬IsSquare b)
-    {sa sb : F} (hsa : sa ^ 2 = algebraMap K F a) (hsb : sb ^ 2 = algebraMap K F b) :
-    algebraMap K F x + algebraMap K F y * sa ≠ 0 := by
-  intro h0
-  have h1 := h.add_mul_sub hsa hsb
-  rw [h0, zero_mul, eq_comm, sq_eq_zero_iff, mul_eq_zero, map_eq_zero] at h1
-  have hsb0 := h1.resolve_left (h.z_ne_zero ha)
-  exact hb ((map_eq_zero (algebraMap K F)).mp (by rw [← hsb, hsb0, zero_pow two_ne_zero]) ▸
-    IsSquare.zero)
+    {sa : F} (hsa : sa ^ 2 = algebraMap K F a) :
+    algebraMap K F x + algebraMap K F y * sa ≠ 0 := fun h0 ↦
+  have hsaK := notMem_range_algebraMap_of_sq_eq_of_not_isSquare ha hsa
+  h.y_ne_zero hb (LinearIndependent.pair_iff.mp
+    ((linearIndependent_one_iff_notMem_range_algebraMap K F).mpr hsaK) x y
+    (by simpa [Algebra.smul_def] using h0)).2
 
 end IsConicFieldOf
 
