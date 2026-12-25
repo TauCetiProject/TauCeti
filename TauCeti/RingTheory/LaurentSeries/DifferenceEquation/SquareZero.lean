@@ -64,9 +64,10 @@ theorem exists_dualNumberMap_rescale_mul_eq_mul_iff_dvd (q : Rˣ) (a b : R⸨X�
     (∃ g : (R⸨X⸩)[ε], IsUnit g ∧
       (rescale q).toAlgHom.dualNumberMap g * dualNumberUnit a =
         dualNumberUnit b * g) ↔
-      ∀ k : ℤ, (↑(q ^ k) : R) - 1 ∣ (b - a).coeff k :=
-  (AlgHom.exists_dualNumberMap_mul_eq_mul_iff (rescale q).toAlgHom a b).trans
-    (exists_rescale_sub_eq_iff q _)
+      ∀ k : ℤ, (↑(q ^ k) : R) - 1 ∣ (b - a).coeff k := by
+  rw [AlgHom.exists_dualNumberMap_mul_eq_mul_iff]
+  simp only [AlgEquiv.toAlgHom_apply]
+  exact exists_rescale_sub_eq_iff q _
 
 attribute [local instance 1100] HahnSeries.instAlgebra in
 /-- Rank-one deformations over dual numbers with arbitrary Laurent parameters are gauge
@@ -166,7 +167,7 @@ theorem existsUnique_isHorizontal_matrixConstantCoeff_eq_iff (U : Matrix m n R) 
       unfold G
       rw [Matrix.map_add _ (map_add _), map_rescale_map_C, add_sub_add_left_eq_sub]
       ext i j : 1
-      exact hye i j
+      simpa only [Matrix.sub_apply, Matrix.map_apply, Matrix.of_apply] using hye i j
     refine ⟨G, ⟨by rw [isHorizontal_iff_map_rescale_sub_eq hI hc ha hb, hg, hg'], hg⟩, ?_⟩
     rintro H ⟨e, hu⟩
     apply eq_of_map_rescale_sub_eq (fun k hk ↦ (hq k hk).isRegular.left)

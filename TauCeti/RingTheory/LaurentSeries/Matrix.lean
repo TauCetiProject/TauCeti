@@ -45,6 +45,7 @@ def matrixConstantCoeff : Matrix m n R⸨X⸩ →+ Matrix m n R :=
 
 @[simp] theorem matrixConstantCoeff_one [One R] [DecidableEq n] :
     matrixConstantCoeff (1 : Matrix n n R⸨X⸩) = 1 := by
+  rw [matrixConstantCoeff, AddMonoidHom.mapMatrix_apply]
   exact Matrix.map_one (HahnSeries.coeff.addMonoidHom (0 : ℤ) : R⸨X⸩ →+ R)
     (map_zero _) (by simp)
 
@@ -117,25 +118,35 @@ variable {E : Matrix m n R⸨X⸩} {F : Matrix n l R⸨X⸩}
 theorem coeffsIn_iff : CoeffsIn I E ↔ ∀ i j k, (E i j).coeff k ∈ I := by
   simp only [CoeffsIn, mem_coeffIdeal_iff]
 
-theorem CoeffsIn.smul (h : CoeffsIn I E) (c : R) : CoeffsIn I (c • E) :=
-  ((coeffIdeal (Γ := ℤ) I).restrictScalars R).matrix.smul_mem c h
+theorem CoeffsIn.smul (h : CoeffsIn I E) (c : R) : CoeffsIn I (c • E) := by
+  intro i j
+  rw [Matrix.smul_apply]
+  exact ((coeffIdeal (Γ := ℤ) I).restrictScalars R).smul_mem c (h i j)
 
 theorem CoeffsIn.mono {J : Ideal R} (h : CoeffsIn I E) (hIJ : I ≤ J) : CoeffsIn J E :=
   fun i j ↦ coeffIdeal_mono hIJ (h i j)
 
-@[simp] theorem CoeffsIn.zero : CoeffsIn I (0 : Matrix m n R⸨X⸩) :=
-  (coeffIdeal (Γ := ℤ) I).toAddSubgroup.matrix.zero_mem
+@[simp] theorem CoeffsIn.zero : CoeffsIn I (0 : Matrix m n R⸨X⸩) := by
+  intro i j
+  rw [Matrix.zero_apply]
+  exact (coeffIdeal (Γ := ℤ) I).zero_mem
 
-theorem CoeffsIn.neg (h : CoeffsIn I E) : CoeffsIn I (-E) :=
-  (coeffIdeal (Γ := ℤ) I).toAddSubgroup.matrix.neg_mem h
+theorem CoeffsIn.neg (h : CoeffsIn I E) : CoeffsIn I (-E) := by
+  intro i j
+  rw [Matrix.neg_apply]
+  exact (coeffIdeal (Γ := ℤ) I).neg_mem (h i j)
 
 theorem CoeffsIn.add {Y : Matrix m n R⸨X⸩} (h : CoeffsIn I E) (g : CoeffsIn I Y) :
-    CoeffsIn I (E + Y) :=
-  (coeffIdeal (Γ := ℤ) I).toAddSubgroup.matrix.add_mem h g
+    CoeffsIn I (E + Y) := by
+  intro i j
+  rw [Matrix.add_apply]
+  exact (coeffIdeal (Γ := ℤ) I).add_mem (h i j) (g i j)
 
 theorem CoeffsIn.sub {Y : Matrix m n R⸨X⸩} (h : CoeffsIn I E) (g : CoeffsIn I Y) :
-    CoeffsIn I (E - Y) :=
-  (coeffIdeal (Γ := ℤ) I).toAddSubgroup.matrix.sub_mem h g
+    CoeffsIn I (E - Y) := by
+  intro i j
+  rw [Matrix.sub_apply]
+  exact (coeffIdeal (Γ := ℤ) I).sub_mem (h i j) (g i j)
 
 theorem CoeffsIn.matrixConstantCoeff_mem (h : CoeffsIn I E) (i : m) (j : n) :
     matrixConstantCoeff E i j ∈ I := by
