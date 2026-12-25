@@ -49,6 +49,8 @@ strong induction on `x`, applying Weisner's theorem to the join `a` of the atoms
 * `OrderIso.mu_eq_mu_of_Icc` — if `[a, b] ≃o [c, d]`, then `μ(a, b) = μ(c, d)`.
 * `IncidenceAlgebra.map_mu` — an additive map `f : 𝕜 → 𝕝` with `f 1 = 1` satisfies
   `f (μ_𝕜(a, b)) = μ_𝕝(a, b)`.
+* `IncidenceAlgebra.mu_eq_of_sum_Icc_eq` — if `∑_{y ∈ [a, x]} g y` is `1` for `x = a` and `0` for
+  every other `x ∈ [a, b]`, then `μ(a, b) = g b`.
 * `IncidenceAlgebra.mu_toDual_toDual` — the Möbius function of the order dual reverses the
   arguments.
 * `IncidenceAlgebra.sum_Iic_sum_Iic_mu_mul` — `∑_{y ≤ x} ∑_{z ≤ y} μ(z, y) g z = g x`.
@@ -225,6 +227,26 @@ theorem mu_eq_neg_one_of_covBy {α : Type*} (𝕜 : Type*) [AddCommGroup 𝕜] [
       exact h.2 (lt_of_le_not_ge hax hn) hxb
     rw [mu_eq_neg_sum_Ico_of_ne hxa.symm, Ico_eq_empty_of_le hxa', sum_empty, neg_zero]
   · exact fun ha ↦ (ha (mem_Ico.mpr ⟨le_rfl, h.lt⟩)).elim
+
+/-- The sums over the intervals with least element `a` determine the Möbius function: if `a ≤ b`
+and `∑_{y ∈ [a, x]} g y` is `1` for `x = a` and `0` for every other `x ∈ [a, b]`, then
+`μ(a, b) = g b`. Mathlib's `IncidenceAlgebra.sum_Icc_mu_right` says that `g = μ(a, ·)` has these
+sums. -/
+theorem mu_eq_of_sum_Icc_eq {𝕜 α : Type*} [AddCommGroup 𝕜] [One 𝕜] [PartialOrder α]
+    [LocallyFiniteOrder α] [DecidableEq α] {a b : α} {g : α → 𝕜} (hab : a ≤ b)
+    (hg : ∀ x, a ≤ x → x ≤ b → ∑ y ∈ Icc a x, g y = if a = x then 1 else 0) :
+    mu 𝕜 a b = g b := by
+  induction hn : #(Icc a b) using Nat.strong_induction_on generalizing b with
+  | _ n ih =>
+    have hb := hg b hab le_rfl
+    rcases eq_or_ne a b with rfl | hne
+    · simpa using hb.symm
+    · rw [Icc_eq_cons_Ico hab, sum_cons, ite_eq_right hne] at hb
+      rw [mu_eq_neg_sum_Ico_of_ne hne, eq_neg_of_add_eq_zero_left hb]
+      refine congrArg Neg.neg (sum_congr rfl fun y hy => ?_)
+      obtain ⟨hay, hyb⟩ := mem_Ico.1 hy
+      exact ih _ (hn ▸ card_Icc_lt_card_Icc_right hab le_rfl hyb) hay
+        (fun x hax hxy => hg x hax (hxy.trans hyb.le)) rfl
 
 section Converse
 
