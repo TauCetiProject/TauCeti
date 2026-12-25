@@ -23,7 +23,8 @@ the `R`-module topology of that submodule. Neither `Λ` nor `M` has a topology.
 For a compact space `S`, write `M_S` for the FG-continuous functions `S → M` and `Λ_S` for the ring
 of FG-continuous functions `S → Λ`. If `ρ` is FG-continuous, then the group of continuous maps
 `S → W` acts on `M_S` by `Λ_S`-linear endomorphisms (`Representation.IsFGContinuous.actionHom`), and
-this action is natural in `S` (`Representation.IsFGContinuous.fgContinuousSubmoduleComap_actionHom`).
+this action is natural in `S`
+(`Representation.IsFGContinuous.fgContinuousSubmoduleComap_actionHom`).
 Conversely, let `M` be finitely generated over `Λ`, and `R` noetherian and profinite. Then `ρ` is
 FG-continuous as soon as, for every compact subset `C` of `W`, some `Λ_C`-linear endomorphism of
 `M_C` sends the constant function `m` to `g ↦ ρ g m`, for all `m` in `M`
@@ -52,13 +53,13 @@ open subgroup need not act trivially.
   profinite ring, FG-continuity can be tested on orbit maps.
 * `Representation.IsFGContinuous.fgContinuousSubmoduleComap_actionHom`: the action of the continuous
   maps `S → W` on the FG-continuous functions `S → M` is natural in `S`.
-* `Representation.isFGContinuous_iff_exists_linearMap`: for finitely generated `M`, over a noetherian
-  profinite ring, FG-continuity is the existence, for each compact subset `C` of `W`, of a linear
-  endomorphism of the FG-continuous functions `C → M` that sends each constant function `m` to
-  `g ↦ ρ g m`.
+* `Representation.isFGContinuous_iff_exists_linearMap`: for finitely generated `M`, over a
+  noetherian profinite ring, FG-continuity is the existence, for each compact subset `C` of `W`, of
+  a linear endomorphism of the FG-continuous functions `C → M`, over the ring of FG-continuous
+  functions `C → Λ`, that sends each constant function `m` to `g ↦ ρ g m`.
 * `Representation.IsFGContinuous.of_injective`, `Representation.IsFGContinuous.of_surjective`:
-  FG-continuity passes to subrepresentations and quotients.
-  Equivalent representations are FG-continuous together (`Representation.Equiv.isFGContinuous_iff`).
+  over a noetherian profinite ring, FG-continuity passes to subrepresentations and quotients.
+* `Representation.Equiv.isFGContinuous_iff`: equivalent representations are FG-continuous together.
 * `Representation.IsFGContinuous.prod`, `Representation.IsFGContinuous.tprod`,
   `Representation.IsFGContinuous.baseChange`: products, tensor products and extension of scalars.
 * `Representation.isFGContinuous_iff_forall_continuous`,
@@ -189,16 +190,78 @@ theorem isFGContinuous_comp_iff_of_isOpenEmbedding [Group W] [SeparatelyContinuo
 
 end Tower
 
-/-! ### The action on FG-continuous functions, orbit maps and intertwining maps -/
+/-! ### Orbit maps and intertwining maps -/
 
-section Finite
+section Noetherian
+
+variable {R Λ W M N : Type*} [Ring R] [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R]
+  [TotallyDisconnectedSpace R] [IsNoetherianRing R] [Semiring Λ] [Monoid W] [TopologicalSpace W]
+
+/-- Over a noetherian profinite ring, FG-continuity of a representation on a finitely generated
+module can be tested on orbit maps. -/
+theorem isFGContinuous_iff_forall_apply [AddCommGroup M] [Module R M] [Module Λ M]
+    [SMulCommClass Λ R M] [Module.Finite Λ M] {ρ : Representation Λ W M} :
+    IsFGContinuous R ρ ↔
+      ∀ m, ∀ C : Set W, IsCompact C → FGContinuous R fun g : C ↦ ρ g m := by
+  simp_rw [isFGContinuous_iff, fgContinuous_linearMap_iff]
+  exact ⟨fun h m C hC ↦ h C hC m, fun h C hC m ↦ h m C hC⟩
+
+/-- Over a noetherian profinite ring, a representation with an injective intertwining map to an
+FG-continuous representation is FG-continuous; in particular FG-continuity passes to
+subrepresentations. -/
+theorem IsFGContinuous.of_injective [SMul R Λ] [AddCommGroup M] [Module R M] [Module Λ M]
+    [IsScalarTower R Λ M] [SMulCommClass Λ R M] [AddCommGroup N] [Module R N] [Module Λ N]
+    [IsScalarTower R Λ N] [SMulCommClass Λ R N] {ρ : Representation Λ W M}
+    {σ : Representation Λ W N} (hσ : IsFGContinuous R σ) (f : ρ.IntertwiningMap σ)
+    (hf : Function.Injective f) : IsFGContinuous R ρ where
+  fgContinuous_restrict C hC := by
+    refine (fgContinuous_comp_iff_of_injective (.compRight R f.toLinearMap)
+      hf.injective_linearMapComp_left).1 ?_
+    simpa [LinearMap.lcomp_apply', f.isIntertwining'] using
+      (hσ.fgContinuous_restrict C hC).map (.lcomp R N f.toLinearMap)
+
+/-- Over a noetherian profinite ring, a representation that receives a surjective intertwining map
+from an FG-continuous representation is FG-continuous; in particular FG-continuity passes to
+quotients. -/
+theorem IsFGContinuous.of_surjective [SMul R Λ] [AddCommMonoid M] [Module R M] [Module Λ M]
+    [IsScalarTower R Λ M] [SMulCommClass Λ R M] [AddCommGroup N] [Module R N] [Module Λ N]
+    [IsScalarTower R Λ N] [SMulCommClass Λ R N] {ρ : Representation Λ W M}
+    {σ : Representation Λ W N} (hρ : IsFGContinuous R ρ) (f : ρ.IntertwiningMap σ)
+    (hf : Function.Surjective f) : IsFGContinuous R σ where
+  fgContinuous_restrict C hC := by
+    refine (fgContinuous_comp_iff_of_injective (.lcomp R N f.toLinearMap)
+      (LinearMap.lcomp_injective_of_surjective _ hf)).1 ?_
+    simpa [LinearMap.lcomp_apply', f.isIntertwining'] using
+      (hρ.fgContinuous_restrict C hC).map (.compRight R f.toLinearMap)
+
+/-- Over a noetherian profinite ring, a subrepresentation of an FG-continuous representation is
+FG-continuous. -/
+instance {Λ : Type*} [Ring Λ] [SMul R Λ] [AddCommGroup M] [Module R M] [Module Λ M]
+    [IsScalarTower R Λ M] [SMulCommClass Λ R M] {ρ : Representation Λ W M}
+    [hρ : IsFGContinuous R ρ] (ρ' : Subrepresentation ρ) :
+    IsFGContinuous R ρ'.toRepresentation :=
+  hρ.of_injective ρ'.subtype ρ'.subtype_injective
+
+/-- Over a noetherian profinite ring, the quotient of an FG-continuous representation by an
+invariant submodule is FG-continuous. -/
+instance {Λ : Type*} [Ring Λ] [SMul R Λ] [AddCommGroup M] [Module R M] [Module Λ M]
+    [IsScalarTower R Λ M] [SMulCommClass Λ R M] {ρ : Representation Λ W M}
+    [hρ : IsFGContinuous R ρ] (V : Submodule Λ M) (le_comap : ∀ g, V ≤ V.comap (ρ g)) :
+    IsFGContinuous R (ρ.quotient V le_comap) :=
+  hρ.of_surjective ⟨V.mkQ, fun _ ↦ LinearMap.ext fun _ ↦ by simp⟩ V.mkQ_surjective
+
+end Noetherian
+
+/-! ### The action on FG-continuous functions -/
+
+section Action
 
 variable {R Λ W M : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [Ring Λ]
   [Algebra R Λ] [Monoid W] [TopologicalSpace W] [AddCommGroup M] [Module R M] [Module Λ M]
   [IsScalarTower R Λ M] {ρ : Representation Λ W M}
 
-/-- For compact `S`, the group of continuous maps `S → W` acts on the FG-continuous functions
-`S → M` by `(π m) s = ρ (π s) (m s)`. -/
+/-- For compact `S`, the monoid of continuous maps `S → W`, a group if `W` is one, acts on
+the FG-continuous functions `S → M` by `(π m) s = ρ (π s) (m s)`. -/
 def IsFGContinuous.actionHom [ContinuousMul W] (hρ : IsFGContinuous R ρ) (S : Type*)
     [TopologicalSpace S] [CompactSpace S] :
     C(S, W) →* Module.End (fgContinuousSubalgebra R S Λ) (fgContinuousSubmodule R S M) where
@@ -225,14 +288,6 @@ theorem IsFGContinuous.fgContinuousSubmoduleComap_actionHom [ContinuousMul W]
 
 variable [CompactSpace R] [TotallyDisconnectedSpace R] [IsNoetherianRing R]
 
-/-- Over a noetherian profinite ring, FG-continuity of a representation on a finitely generated
-module can be tested on orbit maps. -/
-theorem isFGContinuous_iff_forall_apply [Module.Finite Λ M] :
-    IsFGContinuous R ρ ↔
-      ∀ m, ∀ C : Set W, IsCompact C → FGContinuous R fun g : C ↦ ρ g m := by
-  simp_rw [isFGContinuous_iff, fgContinuous_linearMap_iff]
-  exact ⟨fun h m C hC ↦ h C hC m, fun h C hC m ↦ h m C hC⟩
-
 /-- Let `M` be finitely generated over `Λ` and `R` noetherian and profinite. A representation `ρ` on
 `M` is FG-continuous exactly when, for every compact subset `C` of the group, some endomorphism of
 the FG-continuous functions `C → M`, linear over the FG-continuous functions `C → Λ`, sends each
@@ -248,48 +303,15 @@ theorem isFGContinuous_iff_exists_linearMap [Module.Finite Λ M] :
   exact funext (hF m) ▸
     mem_fgContinuousSubmodule.1 (F (constFGContinuousLinearMap R C M m)).property
 
-variable {N : Type*} [AddCommGroup N] [Module R N] [Module Λ N] [IsScalarTower R Λ N]
-  {σ : Representation Λ W N}
-
-/-- A representation with an injective intertwining map to an FG-continuous representation is
-FG-continuous; in particular FG-continuity passes to subrepresentations. -/
-theorem IsFGContinuous.of_injective (hσ : IsFGContinuous R σ) (f : ρ.IntertwiningMap σ)
-    (hf : Function.Injective f) : IsFGContinuous R ρ where
-  fgContinuous_restrict C hC := by
-    refine (fgContinuous_comp_iff_of_injective (.compRight R f.toLinearMap)
-      hf.injective_linearMapComp_left).1 ?_
-    simpa [LinearMap.lcomp_apply', f.isIntertwining'] using
-      (hσ.fgContinuous_restrict C hC).map (.lcomp R N f.toLinearMap)
-
-/-- A representation that receives a surjective intertwining map from an FG-continuous
-representation is FG-continuous; in particular FG-continuity passes to quotients. -/
-theorem IsFGContinuous.of_surjective (hρ : IsFGContinuous R ρ) (f : ρ.IntertwiningMap σ)
-    (hf : Function.Surjective f) : IsFGContinuous R σ where
-  fgContinuous_restrict C hC := by
-    refine (fgContinuous_comp_iff_of_injective (.lcomp R N f.toLinearMap)
-      (LinearMap.lcomp_injective_of_surjective _ hf)).1 ?_
-    simpa [LinearMap.lcomp_apply', f.isIntertwining'] using
-      (hρ.fgContinuous_restrict C hC).map (.compRight R f.toLinearMap)
-
-/-- A subrepresentation of an FG-continuous representation is FG-continuous. -/
-instance [hρ : IsFGContinuous R ρ] (ρ' : Subrepresentation ρ) :
-    IsFGContinuous R ρ'.toRepresentation :=
-  hρ.of_injective ρ'.subtype ρ'.subtype_injective
-
-/-- The quotient of an FG-continuous representation by an invariant submodule is FG-continuous. -/
-instance [hρ : IsFGContinuous R ρ] (V : Submodule Λ M) (le_comap : ∀ g, V ≤ V.comap (ρ g)) :
-    IsFGContinuous R (ρ.quotient V le_comap) :=
-  hρ.of_surjective ⟨V.mkQ, fun _ ↦ LinearMap.ext fun _ ↦ by simp⟩ V.mkQ_surjective
-
-end Finite
+end Action
 
 /-! ### Tensor products and extension of scalars -/
 
 section Tensor
 
-variable {R Λ W M : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [CommRing Λ]
-  [Algebra R Λ] [Monoid W] [TopologicalSpace W] [AddCommGroup M] [Module R M] [Module Λ M]
-  [IsScalarTower R Λ M] {ρ : Representation Λ W M}
+variable {R Λ W M : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
+  [CommSemiring Λ] [Algebra R Λ] [Monoid W] [TopologicalSpace W] [AddCommGroup M] [Module R M]
+  [Module Λ M] [IsScalarTower R Λ M] {ρ : Representation Λ W M}
 
 /-- The tensor product of two FG-continuous representations is FG-continuous. -/
 instance IsFGContinuous.tprod {N : Type*} [AddCommGroup N] [Module R N] [Module Λ N]
@@ -317,10 +339,10 @@ instance IsFGContinuous.baseChange {R Λ W M : Type*} [CommSemiring R] [Topologi
 
 section Continuous
 
-variable {R Λ W M : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
-  [CompactSpace R] [TotallyDisconnectedSpace R] [IsNoetherianRing R] [Ring Λ] [Algebra R Λ]
+variable {R Λ W M : Type*} [Ring R] [TopologicalSpace R] [IsTopologicalRing R]
+  [CompactSpace R] [TotallyDisconnectedSpace R] [IsNoetherianRing R] [Semiring Λ]
   [Monoid W] [TopologicalSpace W] [CompactlyCoherentSpace W] [AddCommGroup M] [Module R M]
-  [Module Λ M] [IsScalarTower R Λ M] [TopologicalSpace M]
+  [Module Λ M] [SMulCommClass Λ R M] [TopologicalSpace M]
   {ρ : Representation Λ W M}
 
 /-- Let the topology of `W` be generated by its compact subsets. If the FG-continuous functions from
@@ -337,7 +359,8 @@ private theorem isFGContinuous_iff_forall_continuous_of_forall [Module.Finite Λ
 for `R = ℤ_ℓ` this is the `ℓ`-adic topology. If the topology of `W` is generated by its compact
 subsets, for instance if `W` is locally compact, then the FG-continuous representations of `W` on
 `M` are those with continuous orbit maps. -/
-theorem isFGContinuous_iff_forall_continuous [Module.Finite R M] [IsModuleTopology R M] :
+theorem isFGContinuous_iff_forall_continuous [SMul R Λ] [IsScalarTower R Λ M] [Module.Finite R M]
+    [IsModuleTopology R M] :
     IsFGContinuous R ρ ↔ ∀ m, Continuous fun g ↦ ρ g m :=
   have : Module.Finite Λ M := .of_restrictScalars_finite R Λ M
   isFGContinuous_iff_forall_continuous_of_forall fun _ _ _ ↦ fgContinuous_iff_continuous
@@ -361,13 +384,14 @@ end Continuous
 
 section Smooth
 
-variable {R Λ W M : Type*} [TopologicalSpace R] [Ring Λ] [Group W] [TopologicalSpace W]
-  [AddCommGroup M] [Module Λ M] {ρ : Representation Λ W M}
+variable {R Λ W M : Type*} [TopologicalSpace R] [Semiring Λ] [Group W] [TopologicalSpace W]
+  [SeparatelyContinuousMul W]
 
 /-- A smooth representation on a finitely generated module is FG-continuous over every topological
 ring: an open subgroup acts trivially, so `g ↦ ρ g` is locally constant. -/
-theorem IsSmooth.isFGContinuous [Semiring R] [Module R M] [SMulCommClass Λ R M]
-    [SeparatelyContinuousMul W] [Module.Finite Λ M] [hρ : IsSmooth ρ] : IsFGContinuous R ρ := by
+theorem IsSmooth.isFGContinuous [Semiring R] [AddCommMonoid M] [Module Λ M] [Module R M]
+    [SMulCommClass Λ R M] [Module.Finite Λ M] {ρ : Representation Λ W M} [hρ : IsSmooth ρ] :
+    IsFGContinuous R ρ := by
   obtain ⟨U, hU, hUρ⟩ := hρ.exists_isOpen_forall_le_stabilizer
   have h : IsLocallyConstant ρ := ρ.isLocallyConstant_of_isOpen_ker <|
     Subgroup.isOpen_mono (fun g hg ↦ LinearMap.ext fun m ↦ mem_stabilizer.1 (hUρ m hg)) hU
@@ -381,8 +405,8 @@ compact subsets, for instance that `W` is locally compact. Then the FG-continuou
 of `W` on a finitely generated module `M` are the smooth ones. The implication from smooth to
 FG-continuous, `Representation.IsSmooth.isFGContinuous`, needs neither assumption. -/
 theorem isFGContinuous_iff_isSmooth_of_isOpen_torsionOf [Ring R] [ContinuousAdd R]
-    [Module R M] [SMulCommClass Λ R M] [SeparatelyContinuousMul W] [CompactlyCoherentSpace W]
-    [Module.Finite Λ M]
+    [AddCommGroup M] [Module Λ M] [Module R M] [SMulCommClass Λ R M] [CompactlyCoherentSpace W]
+    [Module.Finite Λ M] {ρ : Representation Λ W M}
     (h : ∀ m : M, IsOpen (Ideal.torsionOf R M m : Set R)) :
     IsFGContinuous R ρ ↔ IsSmooth ρ := by
   refine ⟨fun hρ ↦ ⟨fun m ↦ ?_⟩, fun _ ↦ IsSmooth.isFGContinuous⟩

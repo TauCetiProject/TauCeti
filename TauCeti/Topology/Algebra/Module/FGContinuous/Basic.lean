@@ -476,7 +476,7 @@ theorem fgContinuous_comp_iff_of_injective {M M' : Type*} [Ring R] [IsTopologica
 family of `Λ`-linear maps `M → N` is FG-continuous over `R` exactly when its values at each element
 of `M` are. -/
 theorem fgContinuous_linearMap_iff {Λ M N : Type*} [Ring R] [IsTopologicalRing R]
-    [IsNoetherianRing R] [Ring Λ] [AddCommGroup M] [Module Λ M] [Module.Finite Λ M]
+    [IsNoetherianRing R] [Semiring Λ] [AddCommMonoid M] [Module Λ M] [Module.Finite Λ M]
     [AddCommGroup N] [Module Λ N] [Module R N] [SMulCommClass Λ R N] {f : S → M →ₗ[Λ] N} :
     FGContinuous R f ↔ ∀ m, FGContinuous R fun s ↦ f s m := by
   refine ⟨fun hf m ↦ by simpa using hf.map (LinearMap.applyₗ' R m), fun hf ↦ ?_⟩

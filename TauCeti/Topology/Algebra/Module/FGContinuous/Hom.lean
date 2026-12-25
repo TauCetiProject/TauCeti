@@ -59,32 +59,37 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-variable {R S Λ M N P : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
-  [TopologicalSpace S] [Ring Λ] [Algebra R Λ]
-  [AddCommGroup M] [Module R M] [Module Λ M] [IsScalarTower R Λ M]
-  [AddCommGroup N] [Module R N] [Module Λ N] [IsScalarTower R Λ N]
-  [AddCommGroup P] [Module R P] [Module Λ P] [IsScalarTower R Λ P]
-
 /-! ### FG-continuous families of linear maps -/
 
 namespace FGContinuous
 
+variable {R S Λ M N : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
+  [TopologicalSpace S] [Semiring Λ] [AddCommGroup N] [Module R N] [Module Λ N]
+
 /-- Evaluation of an FG-continuous family of linear maps at an FG-continuous function. -/
 @[fun_prop]
-theorem linearMap_apply {f : S → M →ₗ[Λ] N} {m : S → M} (hf : FGContinuous R f)
-    (hm : FGContinuous R m) : FGContinuous R fun s ↦ f s (m s) := by
+theorem linearMap_apply [AddCommGroup M] [Module R M] [Module Λ M] [SMul R Λ] [IsScalarTower R Λ M]
+    [IsScalarTower R Λ N] [SMulCommClass Λ R N] {f : S → M →ₗ[Λ] N} {m : S → M}
+    (hf : FGContinuous R f) (hm : FGContinuous R m) : FGContinuous R fun s ↦ f s (m s) := by
   simpa using hf.map₂ hm (LinearMap.restrictScalarsₗ R Λ M N R)
 
-omit [Module R M] [IsScalarTower R Λ M] in
 /-- Pointwise composition of FG-continuous families of linear maps. -/
 @[fun_prop]
-theorem linearMap_comp {g : S → N →ₗ[Λ] P} {f : S → M →ₗ[Λ] N} (hg : FGContinuous R g)
+theorem linearMap_comp [SMul R Λ] [IsScalarTower R Λ N] [SMulCommClass Λ R N] [AddCommMonoid M]
+    [Module Λ M] {P : Type*} [AddCommGroup P] [Module R P] [Module Λ P] [IsScalarTower R Λ P]
+    [SMulCommClass Λ R P] {g : S → N →ₗ[Λ] P} {f : S → M →ₗ[Λ] N} (hg : FGContinuous R g)
     (hf : FGContinuous R f) : FGContinuous R fun s ↦ g s ∘ₗ f s :=
   hg.map₂ hf (LinearMap.mk₂ R (fun g f ↦ g ∘ₗ f) (fun _ _ _ ↦ LinearMap.add_comp ..)
     (fun _ _ _ ↦ LinearMap.smul_comp ..) (fun _ _ _ ↦ LinearMap.comp_add ..)
     fun _ _ _ ↦ LinearMap.comp_smul ..)
 
 end FGContinuous
+
+variable {R S Λ M N P : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
+  [TopologicalSpace S] [Ring Λ] [Algebra R Λ]
+  [AddCommGroup M] [Module R M] [Module Λ M] [IsScalarTower R Λ M]
+  [AddCommGroup N] [Module R N] [Module Λ N] [IsScalarTower R Λ N]
+  [AddCommGroup P] [Module R P] [Module Λ P] [IsScalarTower R Λ P]
 
 /-! ### The module of FG-continuous functions over the ring of FG-continuous functions -/
 
