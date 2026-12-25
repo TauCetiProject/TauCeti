@@ -39,6 +39,7 @@ unit (`TauCeti.liesOnCone_smul_left_iff`, `TauCeti.isNoetherNormalization_smul_i
 ## Main definitions
 
 * `TauCeti.LiesOnCone k g v`: `v` lies on the cone of `g` over `k`.
+* `TauCeti.evalForms Λ v`: the values `∑ i, Λ j i • v i` of the linear forms `Λ` at a tuple `v`.
 * `TauCeti.IsNoetherNormalization k Λ g`: the linear forms `Λ` are a Noether normalization
   of `g`, tested on fields in a fixed universe `w`.
 
@@ -182,6 +183,43 @@ theorem LiesOnCone.aeval_eq_zero_of_transcendental {k ι A B L : Type*} [CommSem
   have hm := coeff_aeval_C_mul_X (P.map (algebraMap k A)) g m
   rw [← hQdef, hQ0, Polynomial.coeff_zero, ← map_homogeneousComponent, eval_map, ← aeval_def] at hm
   exact hm.symm
+
+section Forms
+
+variable {k κ ι A B : Type*} [CommSemiring k] [Fintype ι] [CommSemiring A] [Algebra k A]
+  [CommSemiring B] [Algebra k B]
+
+/-- The values `∑ i, Λ j i • v i` of the linear forms `Λ` at a tuple `v`. -/
+def evalForms (Λ : κ → ι → k) (v : ι → A) : κ → A := fun j ↦ ∑ i, Λ j i • v i
+
+/-- Unfolding `evalForms`. -/
+theorem evalForms_apply (Λ : κ → ι → k) (v : ι → A) (j : κ) :
+    evalForms Λ v j = ∑ i, Λ j i • v i :=
+  (rfl)
+
+/-- The forms are linear: rescaling the tuple rescales their values. -/
+@[simp]
+theorem evalForms_smul (Λ : κ → ι → k) (u : A) (v : ι → A) :
+    evalForms Λ (u • v) = u • evalForms Λ v := by
+  ext j
+  simp [evalForms_apply, Finset.mul_sum]
+
+/-- The values of the forms commute with maps of `k`-algebras. -/
+theorem evalForms_comp (Λ : κ → ι → k) (f : A →ₐ[k] B) (v : ι → A) :
+    evalForms Λ (f ∘ v) = f ∘ evalForms Λ v := by
+  ext j
+  simp [evalForms_apply]
+
+/-- A tuple whose values under the linear forms `Λ` generate the unit ideal is unimodular. -/
+theorem span_range_eq_top_of_evalForms {Λ : κ → ι → k} {v : ι → A}
+    (h : Ideal.span (Set.range (evalForms Λ v)) = ⊤) : Ideal.span (Set.range v) = ⊤ := by
+  refine top_le_iff.mp (h ▸ Ideal.span_le.mpr ?_)
+  rintro _ ⟨j, rfl⟩
+  refine Ideal.sum_mem _ fun i _ ↦ ?_
+  rw [Algebra.smul_def]
+  exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨i, rfl⟩)
+
+end Forms
 
 section NoetherNormalization
 

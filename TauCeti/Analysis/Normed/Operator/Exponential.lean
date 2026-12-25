@@ -48,6 +48,8 @@ space. The norm bounds for exponentials in a general normed algebra live in
   eigenvector by the scalar exponential of the eigenvalue.
 * `ContinuousLinearMap.exp_apply_eq_cos_smul_add_sin_smul`: the exponential of a real operator
   acting on a pair of vectors `x, y` by `x ↦ a y`, `y ↦ -a x` rotates `x` by the angle `a`.
+* `ContinuousLinearMap.exp_pi_div_sqrt_smul_apply_eq_neg`: if `B x = a y` and `B y = -b x` with
+  `a b > 0`, then `exp ((π / √(a b)) B)` sends `x` to `-x`.
 * `ContinuousLinearMap.exp_apply_of_apply_eq_zero`: the exponential of an operator fixes its kernel.
 * `ContinuousLinearMap.exp_apply_eq_self_iff`: if `‖B‖ < log 2`, the fixed vectors of `exp B` are
   the kernel of `B`.
@@ -267,6 +269,24 @@ theorem exp_apply_eq_cos_smul_add_sin_smul (B : X →L[ℝ] X) {x y : X} {a : �
   simp only [map_smul] at hscalar
   rw [hop.unique hscalar, ← Complex.exp_eq_exp_ℂ]
   simp [Φ, Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im]
+
+/-- **Half a period of an infinitesimal rotation is `-1`.** If `B x = a • y` and `B y = -(b • x)`
+with `a * b > 0`, then `exp ((π / √(a * b)) • B)` sends `x` to `-x`. -/
+theorem exp_pi_div_sqrt_smul_apply_eq_neg (B : X →L[ℝ] X) {x y : X} {a b : ℝ} (hab : 0 < a * b)
+    (hx : B x = a • y) (hy : B y = -(b • x)) :
+    exp ((Real.pi / √(a * b)) • B) x = -x := by
+  have hω := (Real.sqrt_pos.2 hab).ne'
+  have hsq := Real.sq_sqrt hab.le
+  set ω := √(a * b)
+  -- Rescaling `y` to `(a / ω) • y` makes the two speeds equal.
+  have h := exp_apply_eq_cos_smul_add_sin_smul ((Real.pi / ω) • B) (x := x) (y := (a / ω) • y)
+    (a := Real.pi) ?_ ?_
+  · rwa [Real.cos_pi, Real.sin_pi, zero_smul, add_zero, neg_one_smul] at h
+  · rw [smul_apply, hx, smul_smul, smul_smul, div_mul_eq_mul_div, mul_div_assoc]
+  · rw [smul_apply, map_smul, hy, smul_neg, smul_neg, smul_smul, smul_smul]
+    congr 2
+    field_simp
+    exact hsq.symm
 
 /-- **The Duhamel identity for the exponential of a bounded operator.** For `B : X →L[ℝ] X`,
 `exp (t B) x - x = ∫₀ᵗ exp (u B) (B x) du`.

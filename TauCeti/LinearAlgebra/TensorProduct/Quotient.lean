@@ -117,8 +117,12 @@ relations, for instance the rationalisation of a module over an integral group r
   `N ⊗[R] I M` in `N ⊗[R] M` lies in `J (N ⊗[R] M)` when `I S ≤ J`.
 * `Submodule.baseChange_eq_top_iff_subsingleton`: the extension of scalars of `p ≤ M` to `A` is
   all of `A ⊗[R] M` exactly when `A ⊗[R] (M ⧸ p) = 0`.
+* `Submodule.lTensor_mkQ_smul_top_eq_zero_iff`: the kernel of `A ⊗[R] M → A ⊗[R] (M ⧸ J M)` is
+  `(J A) (A ⊗[R] M)`, for an ideal `J` of `R`.
 * `Submodule.rTensor_mkQ_bijective`: if `p.subtype.rTensor N = 0`, then `p.mkQ.rTensor N` is
   bijective.
+* `Submodule.baseChange_mkQ_bijective`: if `1 ⊗ x = 0` in `S ⊗[R] M` for all `x ∈ p`, then
+  `p.mkQ.baseChange S` is bijective.
 * `QuotSMulTop.baseChange_mkQ_bijective`: if `r` maps to `0` in `A`, the base change of
   `M → M ⧸ rM` to `A` is bijective.
 * `QuotSMulTop.finite_baseChange`: if `r` maps to `0` in `A` and `M ⧸ rM` is finitely generated,
@@ -719,6 +723,17 @@ theorem baseChange_eq_top_iff_subsingleton (p : Submodule R M) :
   obtain ⟨z, rfl⟩ := LinearMap.lTensor_surjective A p.mkQ_surjective z
   rw [(hexact y).mpr ((hrange y).mp (h ▸ mem_top)), (hexact z).mpr ((hrange z).mp (h ▸ mem_top))]
 
+variable {A} in
+/-- For an ideal `J` of `R`, a tensor in `A ⊗[R] M` vanishes in `A ⊗[R] (M ⧸ J M)` if and only if it
+lies in `(J A) (A ⊗[R] M)`. For a single element of `R` this is
+`TensorProduct.AlgebraTensorModule.ker_lTensor_mkQ_smul_top`. -/
+theorem lTensor_mkQ_smul_top_eq_zero_iff (J : Ideal R) (t : A ⊗[R] M) :
+    (J • ⊤ : Submodule R M).mkQ.lTensor A t = 0 ↔
+      t ∈ J.map (algebraMap R A) • (⊤ : Submodule A (A ⊗[R] M)) := by
+  rw [← baseChange_top, ← baseChange_smul,
+    lTensor_exact A (LinearMap.exact_subtype_mkQ _) (mkQ_surjective _) t]
+  simp [baseChange, LinearMap.baseChange_eq_lTensor]
+
 end Submodule
 
 namespace QuotSMulTop
@@ -1026,6 +1041,18 @@ theorem rTensor_mkQ_bijective {p : Submodule R M}
     Function.Bijective (p.mkQ.rTensor N) := by
   refine ⟨LinearMap.ker_eq_bot.mp ?_, LinearMap.rTensor_surjective N (Submodule.mkQ_surjective _)⟩
   rw [rTensor_mkQ, h_zero, LinearMap.range_zero]
+
+/-- If `1 ⊗ x = 0` in `S ⊗[R] M` for every `x ∈ p`, then the quotient map `M → M ⧸ p` induces a
+bijection `S ⊗[R] M → S ⊗[R] (M ⧸ p)`. -/
+theorem baseChange_mkQ_bijective {S : Type*} [Ring S] [Algebra R S] {p : Submodule R M}
+    (hp : ∀ x ∈ p, (1 : S) ⊗ₜ[R] x = 0) : Function.Bijective (p.mkQ.baseChange S) := by
+  have h0 : p.subtype.rTensor S = 0 := TensorProduct.ext' fun x s ↦ by
+    apply (TensorProduct.comm R M S).injective
+    rw [LinearMap.rTensor_tmul, TensorProduct.comm_tmul, LinearMap.zero_apply, map_zero,
+      Submodule.subtype_apply, ← mul_one s, ← smul_eq_mul, ← TensorProduct.smul_tmul',
+      hp x x.property, smul_zero]
+  rw [LinearMap.baseChange_eq_lTensor]
+  exact (LinearMap.lTensor_bij_iff_rTensor_bij S _).mpr (rTensor_mkQ_bijective h0)
 
 end Submodule
 

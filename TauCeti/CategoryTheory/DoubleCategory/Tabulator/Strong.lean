@@ -30,6 +30,12 @@ the apex with frames `(l, r)` (`Tabulator.globularEquiv`). A pseudo double categ
 tabulators (`TauCeti.HasStrongTabulators`) when every loose arrow has a strong tabulator; then
 every tabulator, in particular the chosen one, is strong.
 
+A pseudo double category is *functionally complete* (`TauCeti.IsFunctionallyComplete`) when it
+has strong tabulators whose legs are jointly monic. It is enough that every loose arrow has one
+strong tabulator with jointly monic legs (`TauCeti.IsFunctionallyComplete.of_exists`), and a flat
+pseudo double category with strong tabulators is functionally complete
+(`TauCeti.IsFunctionallyComplete.of_isFlat`).
+
 Strong tabulators are the hypothesis under which, in a unit-pure equipment, tabulators of
 `f_! ⊙ g^*` are pullback squares satisfying the Beck–Chevalley condition and every monomorphism
 of the tight category is an inclusion (Lambert, Lemmas 4.6 and 7.2).
@@ -42,6 +48,8 @@ of the tight category is an inclusion (Lambert, Lemmas 4.6 and 7.2).
   `l^* ⊙ r_! ⟶ m` is invertible.
 * `TauCeti.Tabulator.strongCellIso`: the globular isomorphism `l^* ⊙ r_! ≅ m` of a strong
   tabulator.
+* `TauCeti.IsFunctionallyComplete`, `TauCeti.IsFunctionallyComplete.of_exists`,
+  `TauCeti.IsFunctionallyComplete.of_isFlat`.
 
 ## References
 
@@ -50,7 +58,7 @@ of the tight category is an inclusion (Lambert, Lemmas 4.6 and 7.2).
   paragraph after Definition 5.1.1.
 * M. Lambert, *Double categories of relations*, Theory and Applications of Categories **38**
   (2022), no. 33, 1249–1283 ([arXiv:2107.07621](https://arxiv.org/abs/2107.07621)),
-  Definition 4.5.
+  Definitions 4.5 and 4.8.
 * K. Hoshino and H. Nasu, *Double categories of relations relative to factorisation systems*,
   Applied Categorical Structures **33** (2025), no. 2
   ([arXiv:2310.19428](https://arxiv.org/abs/2310.19428)), Definition 2.1.14.
@@ -93,6 +101,21 @@ class HasStrongTabulators (D : Type u) [Category.{v} D]
 instance (priority := 100) HasStrongTabulators.hasTabulators [HasStrongTabulators D] :
     HasTabulators D :=
   ⟨fun m => let ⟨T, _⟩ := HasStrongTabulators.exists_isStrong m; ⟨T⟩⟩
+
+/-- A pseudo double category is *functionally complete* when it has strong tabulators and the
+legs of every tabulator are jointly monic. It suffices to check this on one strong tabulator of
+each loose arrow (`TauCeti.IsFunctionallyComplete.of_exists`). -/
+class IsFunctionallyComplete (D : Type u) [Category.{v} D]
+    [PseudoDoubleCategoryStruct.{u, v, w, x} D] : Prop extends HasStrongTabulators D where
+  /-- The legs of every tabulator are jointly monic. -/
+  jointlyMono₂ : ∀ {a b : D} {m : Loose a b} (T : Tabulator m), JointlyMono₂ T.left T.right
+
+attribute [instance] IsFunctionallyComplete.jointlyMono₂
+
+/-- A flat pseudo double category with strong tabulators is functionally complete. -/
+theorem IsFunctionallyComplete.of_isFlat [IsFlat D] [HasStrongTabulators D] :
+    IsFunctionallyComplete D where
+  jointlyMono₂ _ := inferInstance
 
 end Struct
 
@@ -213,6 +236,17 @@ theorem globularEquiv_symm_apply [T.IsStrong] {p : Loose a b}
   T.extension.homEquiv_symm_apply p (𝟙 a) (𝟙 b) _ _ θ
 
 end Tabulator
+
+/-- A pseudo double category in which every loose arrow has a strong tabulator with jointly monic
+legs is functionally complete. -/
+theorem IsFunctionallyComplete.of_exists
+    (h : ∀ {a b : D} (m : Loose a b),
+      ∃ T : Tabulator m, T.IsStrong ∧ JointlyMono₂ T.left T.right) :
+    IsFunctionallyComplete D where
+  exists_isStrong m := let ⟨T, hT, _⟩ := h m; ⟨T, hT⟩
+  jointlyMono₂ {_ _ m} T :=
+    let ⟨T', _, hT'⟩ := h m
+    (T'.jointlyMono₂_iff_jointlyMono₂ T).mp hT'
 
 end Pseudo
 

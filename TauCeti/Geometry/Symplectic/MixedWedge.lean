@@ -30,7 +30,10 @@ shows that every form on the segment from `ω₀` to `β` has positive square th
 (`ContinuousAlternatingMap.wedgePow_two_apply_pos_of_mem_segment`). On a four-dimensional space
 the volume criterion `ContinuousAlternatingMap.wedgePow_ne_zero_iff` then makes every form on that
 segment nondegenerate (`ContinuousAlternatingMap.nondegenerate_of_mem_segment`): the linear
-interpolation from `ω₀` to `β` is a path of linear symplectic forms.
+interpolation from `ω₀` to `β` is a path of linear symplectic forms. On a product `V × W` of vector
+spaces of any dimension the same holds when `ω₀` is nondegenerate on both factors and the
+positivity conditions hold for all pairs of vectors of the factors
+(`ContinuousAlternatingMap.nondegenerate_prod_of_mem_segment`).
 
 Positivity of a top-degree form is a property of an orientation rather than of a basis: its values
 on two bases differ by their change-of-basis determinant. When `(e₁, f₁, e₂, f₂)` is a basis,
@@ -64,6 +67,8 @@ compactness or compact support of the deformation.
   along the segment from `ω₀` to `β`.
 * `ContinuousAlternatingMap.nondegenerate_of_mem_segment`: nondegeneracy of every form on that
   segment, in dimension four.
+* `ContinuousAlternatingMap.nondegenerate_prod_of_mem_segment`: the same on a product of two vector
+  spaces of any dimension.
 * `ContinuousAlternatingMap.pairedWedge_mul_apply_basis_pos_of_cross_eq_zero` and
   `ContinuousAlternatingMap.wedgePow_two_apply_basis_pos_of_mem_segment`: the same positivity on
   every basis of the product orientation.
@@ -174,16 +179,64 @@ theorem wedgePow_two_apply_pos_of_mem_segment (h₁ : ω₀ ![e₁, e₂] = 0) (
 trivially, and let `ω₀` and `β` both be positive on both planes. If `β²` is positive on
 `(e₁, f₁, e₂, f₂)`, then every two-form `γ` on the segment from `ω₀` to `β` is nondegenerate: the
 only vector `v` with `γ(v, w) = 0` for every `w` is zero. -/
-theorem nondegenerate_of_mem_segment [FiniteDimensional ℝ E] (hE : finrank ℝ E = 4)
+theorem nondegenerate_of_mem_segment (hE : finrank ℝ E = 4)
     (h₁ : ω₀ ![e₁, e₂] = 0) (h₂ : ω₀ ![e₁, f₂] = 0) (h₃ : ω₀ ![f₁, e₂] = 0)
     (h₄ : ω₀ ![f₁, f₂] = 0) (hω₁ : 0 < ω₀ ![e₁, f₁]) (hω₂ : 0 < ω₀ ![e₂, f₂])
     (hβ₁ : 0 < β ![e₁, f₁]) (hβ₂ : 0 < β ![e₂, f₂]) (hβ : 0 < wedgePow β 2 ![e₁, f₁, e₂, f₂])
     {γ : E [⋀^Fin 2]→L[ℝ] ℝ} (hγ : γ ∈ segment ℝ ω₀ β) (v : E) (hv : ∀ w, γ ![v, w] = 0) :
     v = 0 := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
   refine (wedgePow_ne_zero_iff (n := 2) hE γ).1 (fun h ↦ ?_) v hv
   have hpos := wedgePow_two_apply_pos_of_mem_segment h₁ h₂ h₃ h₄ hω₁ hω₂ hβ₁ hβ₂ hβ hγ
   rw [h] at hpos
   exact lt_irrefl _ hpos
+
+/-- **The mixed-wedge segment on a product of any dimension.** Let `ω₀` be a two-form on `V × W`
+which pairs the two factors trivially and is nondegenerate on each. Let `β` be a two-form which is
+positive on two vectors of the same factor whenever `ω₀` is, and whose square is positive on
+`(v, v', w, w')` whenever `ω₀(v, v') > 0` and `ω₀(w, w') > 0`, for `v, v' ∈ V` and `w, w' ∈ W`. Then
+every two-form `γ` on the segment from `ω₀` to `β` is nondegenerate. -/
+theorem nondegenerate_prod_of_mem_segment {V W : Type*} [AddCommGroup V] [Module ℝ V]
+    [TopologicalSpace V] [AddCommGroup W] [Module ℝ W] [TopologicalSpace W]
+    {ω₀ β γ : (V × W) [⋀^Fin 2]→L[ℝ] ℝ} (h₀ : ∀ v w, ω₀ ![(v, 0), (0, w)] = 0)
+    (hω₁ : ∀ v, (∀ v', ω₀ ![(v, 0), (v', 0)] = 0) → v = 0)
+    (hω₂ : ∀ w, (∀ w', ω₀ ![(0, w), (0, w')] = 0) → w = 0)
+    (hβ₁ : ∀ v v', 0 < ω₀ ![(v, 0), (v', 0)] → 0 < β ![(v, 0), (v', 0)])
+    (hβ₂ : ∀ w w', 0 < ω₀ ![(0, w), (0, w')] → 0 < β ![(0, w), (0, w')])
+    (hβ : ∀ v v' w w', 0 < ω₀ ![(v, 0), (v', 0)] → 0 < ω₀ ![(0, w), (0, w')] →
+      0 < wedgePow β 2 ![(v, 0), (v', 0), (0, w), (0, w')])
+    (hγ : γ ∈ segment ℝ ω₀ β) (u : V × W) (hu : ∀ z, γ ![u, z] = 0) : u = 0 := by
+  have hpos {m : Fin 2 → V × W} (h : 0 < ω₀ m) (h' : 0 < β m) : 0 < γ m := by
+    obtain ⟨a, b, ha, hb, hab, rfl⟩ := hγ
+    simpa using convex_Ioi (0 : ℝ) h h' ha hb hab
+  have hv {v : V} (hv : v ≠ 0) : ∃ v', 0 < ω₀ ![(v, 0), (v', 0)] := by
+    by_contra! h
+    exact hv <| hω₁ v fun v' ↦ (h v').antisymm <| neg_nonpos.1 <| by
+      rw [← apply_vecCons_neg_right]
+      simpa only [Prod.neg_mk, neg_zero] using h (-v')
+  have hw {w : W} (hw : w ≠ 0) : ∃ w', 0 < ω₀ ![(0, w), (0, w')] := by
+    by_contra! h
+    exact hw <| hω₂ w fun w' ↦ (h w').antisymm <| neg_nonpos.1 <| by
+      rw [← apply_vecCons_neg_right]
+      simpa only [Prod.neg_mk, neg_zero] using h (-w')
+  obtain ⟨v, w⟩ := u
+  -- `(v, 0)` and `-(0, w)` pair equally with every vector under `γ`.
+  have hz (z : V × W) : γ ![(v, 0), z] = -γ ![(0, w), z] := by
+    rw [eq_neg_iff_add_eq_zero, ← vecCons_add, Prod.mk_add_mk, add_zero, zero_add, hu]
+  rcases eq_or_ne v 0 with rfl | hv0 <;> rcases eq_or_ne w 0 with rfl | hw0
+  · rfl
+  · obtain ⟨w', hw'⟩ := hw hw0
+    exact absurd (hu _) (hpos hw' (hβ₂ _ _ hw')).ne'
+  · obtain ⟨v', hv'⟩ := hv hv0
+    exact absurd (hu _) (hpos hv' (hβ₁ _ _ hv')).ne'
+  obtain ⟨v', hv'⟩ := hv hv0
+  obtain ⟨w', hw'⟩ := hw hw0
+  -- `γ²` is positive on `((v, 0), (v', 0), (0, w), (0, w'))`, where the Pfaffian formula gives `0`.
+  have h2 := wedgePow_two_apply_pos_of_mem_segment (h₀ _ _) (h₀ _ _) (h₀ _ _) (h₀ _ _) hv' hw'
+    (hβ₁ _ _ hv') (hβ₂ _ _ hw') (hβ _ _ _ _ hv' hw') hγ
+  have h0 : γ ![(0, w), (0, w)] = 0 := γ.map_eq_zero_of_eq _ (i := 0) (j := 1) rfl (by decide)
+  rw [wedgePow_two_apply, hz, hz, hz, h0, apply_vecCons_swap γ (0, w) (v', 0)] at h2
+  linarith
 
 /-- **The mixed-wedge lemma, for an orientation.** Let `(e₁, f₁, e₂, f₂)` be a basis `b₀`, let
 `ω₀` pair the planes spanned by `e₁, f₁` and by `e₂, f₂` trivially, and let `ω₀` and `β` both be

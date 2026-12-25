@@ -15,6 +15,7 @@ import Mathlib.RingTheory.Ideal.Maximal
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Expand
 
@@ -68,6 +69,8 @@ while `{1}` and `{6}` are the two classes of `{1, 6}`.
   `TauCeti.C_dvd_cyclotomic_mul_prime_pow_sub_pow_of_dvd`: the congruence
   `Φ_{n p ^ e} ≡ Φ_n ^ d (mod p)`, with some `d ≠ 0` in either case
   (`TauCeti.exists_C_dvd_cyclotomic_mul_prime_pow_sub_pow`).
+* `TauCeti.exists_cyclotomic_dvd_pow_of_mem_range_mul_prime_pow`: modulo an ideal containing `p`,
+  each `Φ_{n p ^ k}` divides a power of `Φ_n`.
 * `TauCeti.C_eval_one_cyclotomic_mem_span_cyclotomic_mul`: `Φ_m(1) ∈ (Φ_n, Φ_{n m})`; in
   particular `p ∈ (Φ_n, Φ_{n p ^ e})`.
 * `TauCeti.cyclotomic_mul_prime_pow_mem_span`: `Φ_{n p ^ e} ∈ (p, Φ_n)`.
@@ -89,6 +92,8 @@ while `{1}` and `{6}` are the two classes of `{1, 6}`.
   when the adjacency index is a unit.
 * `TauCeti.isCoprime_cyclotomic_of_factorization_ne`: orders with different multiplicities at a
   prime that is a unit of `R` have coprime cyclotomic polynomials.
+* `TauCeti.isCoprime_cyclotomic_mul_prime_pow_of_ne`: orders whose prime-to-`p` parts are distinct
+  units of `R` have coprime cyclotomic polynomials.
 * `TauCeti.isCoprime_cyclotomic_of_ne_of_isUnit_of_isUnit`: distinct orders that are units of `R`
   have coprime cyclotomic polynomials.
 * `TauCeti.pairwise_isCoprime_cyclotomic_fin_two`: two sets of orders with coprime cyclotomic
@@ -177,6 +182,18 @@ theorem cyclotomic_mul_prime_pow_mem_span (n : ℕ) {p : ℕ} (hp : p.Prime) (e 
   rw [← sub_add_cancel (cyclotomic (n * p ^ e) R) (cyclotomic n R ^ d)]
   exact Ideal.add_mem _ (Ideal.mem_of_dvd _ hdvd (Ideal.subset_span (by simp)))
     (Ideal.pow_mem_of_mem _ (Ideal.subset_span (by simp)) d (Nat.pos_of_ne_zero hd))
+
+/-- If the prime `p` lies in the ideal `J`, then modulo `J` every `Φ_m` with `m` in the `p`-chain
+`{n p ^ k | k ≥ 0}` divides a power of `Φ_n`. -/
+theorem exists_cyclotomic_dvd_pow_of_mem_range_mul_prime_pow {J : Ideal R} (n : ℕ) {p : ℕ}
+    (hp : p.Prime) (hpJ : (p : R) ∈ J) :
+    ∀ m ∈ Set.range fun k ↦ n * p ^ k,
+      ∃ d, cyclotomic m (R ⧸ J) ∣ cyclotomic n (R ⧸ J) ^ d := by
+  rintro _ ⟨k, rfl⟩
+  obtain ⟨d, -, hd⟩ := exists_C_dvd_cyclotomic_mul_prime_pow_sub_pow (R := R ⧸ J) n hp k
+  have hp0 : (p : R ⧸ J) = 0 := by simpa using Ideal.Quotient.eq_zero_iff_mem.2 hpJ
+  rw [hp0, C_0, zero_dvd_iff, sub_eq_zero] at hd
+  exact ⟨d, hd.dvd⟩
 
 /-- If `m` does not divide `n`, then modulo `Φ_n` the cyclotomic polynomial `Φ_m` is a multiple of
 the adjacency index of `n` and `m`. -/
@@ -351,8 +368,7 @@ theorem isCoprime_cyclotomic_mul_prime_pow_iff {n p e : ℕ} (hn : n ≠ 0) (hp 
   · intro h
     set I := Ideal.span {(p : R)}
     have hC : (p : (R ⧸ I)[X]) = 0 := by
-      rw [← C_eq_natCast, ← map_natCast (Ideal.Quotient.mk I), Ideal.Quotient.mk_singleton_self,
-        C_0]
+      rw [← C_eq_natCast, Ideal.Quotient.natCast_singleton_self, C_0]
     -- Reducing coefficients modulo `p` kills `p`, so `Φ_n` is a unit over `R / p`.
     have h' : IsUnit (cyclotomic n (R ⧸ I)) := by
       simpa [Ideal.map_span, Set.image_pair, hC, Ideal.map_top, Ideal.span_singleton_eq_top] using
@@ -393,6 +409,28 @@ theorem isCoprime_cyclotomic_of_factorization_ne {m n p : ℕ} (hp : IsUnit (p :
   · rw [h1, Nat.cast_one]
     exact isUnit_one
   · rwa [← eq_cycloAdjIndex_of_factorization_ne h1 h]
+
+/-- Let `p` be a prime and let `m ≠ n` be units of `R` that are not divisible by `p`. The cyclotomic
+polynomials of `m p ^ i` and `n p ^ j` are coprime, also if `p` is not a unit of `R`. -/
+theorem isCoprime_cyclotomic_mul_prime_pow_of_ne {m n p : ℕ} (hp : p.Prime)
+    (hmR : IsUnit (m : R)) (hnR : IsUnit (n : R)) (hm : ¬p ∣ m) (hn : ¬p ∣ n) (hmn : m ≠ n)
+    (i j : ℕ) : IsCoprime (cyclotomic (m * p ^ i) R) (cyclotomic (n * p ^ j) R) := by
+  have hm0 : m ≠ 0 := by rintro rfl; exact hm (dvd_zero p)
+  have hn0 : n ≠ 0 := by rintro rfl; exact hn (dvd_zero p)
+  -- The multiplicities of `m` and `n` differ at a number `q ≠ p`, which divides `m` or `n`.
+  obtain ⟨q, hq⟩ : ∃ q, m.factorization q ≠ n.factorization q := by
+    by_contra! h
+    exact hmn (Nat.eq_of_factorization_eq hm0 hn0 h)
+  have hqp : q ≠ p := by
+    rintro rfl
+    rw [Nat.factorization_eq_zero_of_not_dvd hm, Nat.factorization_eq_zero_of_not_dvd hn] at hq
+    exact hq rfl
+  have hqR : IsUnit (q : R) := by
+    rcases hq.ne_or_ne 0 with h | h
+    · exact isUnit_of_dvd_unit (Nat.cast_dvd_cast (Nat.dvd_of_factorization_pos h)) hmR
+    · exact isUnit_of_dvd_unit (Nat.cast_dvd_cast (Nat.dvd_of_factorization_pos h)) hnR
+  refine isCoprime_cyclotomic_of_factorization_ne hqR ?_
+  simpa [Nat.factorization_mul, hm0, hn0, hp.ne_zero, hp.factorization, hqp.symm] using hq
 
 /-- Distinct orders that are units of `R` have coprime cyclotomic polynomials: their adjacency
 index divides their product, which is a unit. -/

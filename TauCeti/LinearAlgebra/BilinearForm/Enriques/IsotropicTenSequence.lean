@@ -307,6 +307,13 @@ noncomputable def reyeBasis : Basis (Fin 10) ℤ s.reyeLattice :=
 theorem coe_reyeBasis (i : Fin 10) : (s.reyeBasis i : M) = s.reyeRoot i :=
   Basis.coe_span_apply _ _
 
+/-- **The intersection form is symmetric on the Reye lattice**, since the intersection matrix of
+the roots (`apply_reyeRoot_reyeRoot`) is. -/
+theorem isSymm_restrict_reyeLattice : (B.restrict s.reyeLattice).IsSymm :=
+  (isSymm_iff_basis s.reyeBasis).2 fun i j ↦ by
+    simp only [restrict_apply, domRestrict_apply, coe_reyeBasis, apply_reyeRoot_reyeRoot,
+      @eq_comm _ j i, or_comm]
+
 /-- The lattice spanned by `f₁, …, f₁₀` and `δ`. -/
 def lattice : Submodule ℤ M := span ℤ (insert s.δ (Set.range s.f))
 

@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RingTheory.Patching.Data
 public import TauCeti.RingTheory.Patching.GlueingPair
+import TauCeti.Algebra.Module.Torsion.Finite
 import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.LinearAlgebra.TensorProduct.TensorKer
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
@@ -219,15 +221,12 @@ private theorem GlueingPair.mk_injective_of_forall_exists_pow_smul_eq_zero (h : 
   obtain ⟨N, hNfg, hle, hN⟩ :=
     Submodule.FG.exists_rTensor_fg_inclusion_eq (Submodule.fg_span_singleton t) h0
   obtain ⟨s, rfl⟩ := hNfg
-  choose n hn using hT
-  have hkill (x : Submodule.span R (s : Set T)) : f ^ s.sup n • x = 0 := by
-    have hspan : Submodule.span R (s : Set T) ≤ Submodule.torsionBy R T (f ^ s.sup n) := by
-      refine Submodule.span_le.mpr fun y hy ↦ (Submodule.mem_torsionBy_iff _ _).mpr ?_
-      obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le (Finset.le_sup (f := n) hy)
-      rw [hk, add_comm, pow_add, mul_smul, hn, smul_zero]
-    exact Subtype.ext ((Submodule.mem_torsionBy_iff _ _).mp (hspan x.property))
+  have : Module.Finite R (Submodule.span R (s : Set T)) := .of_fg ⟨s, rfl⟩
+  obtain ⟨_, ⟨n, rfl⟩, hkill⟩ := Module.IsTorsion'.exists_isTorsionBy_of_finite
+    (S := Submonoid.powers f) (M := Submodule.span R (s : Set T)) fun x ↦
+      (hT x).elim fun n hn ↦ ⟨⟨_, n, rfl⟩, Subtype.ext hn⟩
   have hx : Submodule.inclusion hle t' = 0 := by
-    refine (h.mk_bijective_of_pow_smul_eq_zero hkill).injective ?_
+    refine (h.mk_bijective_of_pow_smul_eq_zero fun x ↦ hkill (x := x)).injective ?_
     have := congrArg (TensorProduct.comm R _ R') hN
     rw [map_zero, map_zero, LinearMap.rTensor_tmul, TensorProduct.comm_tmul] at this
     rw [map_zero]
@@ -468,21 +467,6 @@ private theorem GlueingPair.flat_of_isGlueable (h : GlueingPair R' f) (hM : IsGl
     rw [LinearMap.lTensor_comp, LinearMap.comp_apply, hy]
   refine (injective_iff_map_eq_zero _).mp ((LinearMap.lTensor_inj_iff_rTensor_inj M c).mpr hcM) z hz
 
-/-- If `1 ⊗ t = 0` in `S ⊗[R] M` for every `t ∈ T`, then `M` and `M ⧸ T` have the same base change
-to `S`. -/
-private theorem baseChange_mkQ_bijective_of_forall_one_tmul_eq_zero {R S M : Type*} [CommRing R]
-    [CommRing S] [Algebra R S] [AddCommGroup M] [Module R M] (T : Submodule R M)
-    (hT : ∀ t ∈ T, (1 : S) ⊗ₜ[R] t = 0) : Function.Bijective (T.mkQ.baseChange S) := by
-  have h0 : T.subtype.lTensor S = 0 :=
-    TensorProduct.ext' fun r t ↦ by
-      rw [LinearMap.lTensor_tmul, LinearMap.zero_apply, Submodule.subtype_apply,
-        ← mul_one r, ← smul_eq_mul, ← smul_tmul', hT t t.property, smul_zero]
-  rw [LinearMap.baseChange_eq_lTensor]
-  refine ⟨?_, LinearMap.lTensor_surjective S T.mkQ_surjective⟩
-  rw [← LinearMap.ker_eq_bot,
-    LinearMap.exact_iff.mp (lTensor_exact S (LinearMap.exact_subtype_mkQ T) T.mkQ_surjective),
-    h0, LinearMap.range_zero]
-
 omit [Module.Flat R' (R' ⊗[R] M)] in
 /-- The quotient of `M` by the kernel of the diagonal `M → (R' ⊗[R] M) × M_f` is glueable. -/
 private theorem isGlueable_quotient_ker_patchingDiagonal :
@@ -490,9 +474,8 @@ private theorem isGlueable_quotient_ker_patchingDiagonal :
   let T : Submodule R M := LinearMap.ker (patchingDiagonal R R' R₂ M)
   have hT (t : M) (ht : t ∈ T) : (1 : R') ⊗ₜ[R] t = 0 ∧ (1 : R₂) ⊗ₜ[R] t = 0 := by
     rwa [LinearMap.mem_ker, patchingDiagonal_apply, Prod.mk_eq_zero] at ht
-  have hb := baseChange_mkQ_bijective_of_forall_one_tmul_eq_zero (S := R') T fun t ht ↦ (hT t ht).1
-  have hb₂ := baseChange_mkQ_bijective_of_forall_one_tmul_eq_zero (S := R₂) T
-    fun t ht ↦ (hT t ht).2
+  have hb := Submodule.baseChange_mkQ_bijective (S := R') (p := T) fun t ht ↦ (hT t ht).1
+  have hb₂ := Submodule.baseChange_mkQ_bijective (S := R₂) (p := T) fun t ht ↦ (hT t ht).2
   rw [isGlueable_iff_injective_patchingDiagonal R₂, injective_iff_map_eq_zero]
   intro q hq
   obtain ⟨m, rfl⟩ := T.mkQ_surjective q
@@ -514,10 +497,8 @@ theorem GlueingPair.flat_iff (h : GlueingPair R' f) :
   have hT (t : T) : (1 : R') ⊗ₜ[R] (t : M) = 0 ∧ (1 : R₂) ⊗ₜ[R] (t : M) = 0 := by
     have := LinearMap.mem_ker.mp t.property
     rwa [patchingDiagonal_apply, Prod.mk_eq_zero] at this
-  have hbT := baseChange_mkQ_bijective_of_forall_one_tmul_eq_zero (S := R') T
-    fun t ht ↦ (hT ⟨t, ht⟩).1
-  have hbT₂ := baseChange_mkQ_bijective_of_forall_one_tmul_eq_zero (S := R₂) T
-    fun t ht ↦ (hT ⟨t, ht⟩).2
+  have hbT := Submodule.baseChange_mkQ_bijective (S := R') (p := T) fun t ht ↦ (hT ⟨t, ht⟩).1
+  have hbT₂ := Submodule.baseChange_mkQ_bijective (S := R₂) (p := T) fun t ht ↦ (hT ⟨t, ht⟩).2
   have : Module.Flat R' (R' ⊗[R] (M ⧸ T)) :=
     Module.Flat.of_linearEquiv (LinearEquiv.ofBijective _ hbT).symm
   have : Module.Flat R₂ (R₂ ⊗[R] (M ⧸ T)) :=
