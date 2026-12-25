@@ -65,7 +65,7 @@ lemma chain_hom_ext {n : ℕ} {f g : ((nerve P).augmentedChainComplex R).X n ⟶
 
 /-- The differential of a chain is the alternating sum of the chains obtained by omitting one
 element. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma ιChain_d {n : ℕ} (s : Fin (n + 1) →o P) :
     ιChain s ≫ ((nerve P).augmentedChainComplex R).d (n + 1) n =
       ∑ i : Fin (n + 1), (-1) ^ (i : ℕ) • ιChain (s.comp i.succAboveOrderEmb.toOrderHom) := by
@@ -76,6 +76,13 @@ lemma ιChain_d {n : ℕ} (s : Fin (n + 1) →o P) :
 lemma ιChain_map_f {n : ℕ} (f : P →o Q) (s : Fin n →o P) :
     ιChain s ≫ (augmentedChainComplexMap (nerveMap f.monotone.functor) R).f n =
       ιChain (f.comp s) := by
+  obtain _ | n := n <;> simp [ιChain_succ, ιChain_zero]
+
+/-- A change of coefficients is applied before the inclusion of the summand of a chain. -/
+@[reassoc (attr := simp)]
+lemma ιChain_augmentedChainComplexFunctor_map_app_f {R' : C} (φ : R ⟶ R') {n : ℕ}
+    (s : Fin n →o P) :
+    ιChain s ≫ (((augmentedChainComplexFunctor C).map φ).app (nerve P)).f n = φ ≫ ιChain s := by
   obtain _ | n := n <;> simp [ιChain_succ, ιChain_zero]
 
 /-- The morphism out of a term of the augmented chain complex with prescribed values on the

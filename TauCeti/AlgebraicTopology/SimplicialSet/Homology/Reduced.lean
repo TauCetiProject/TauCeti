@@ -14,7 +14,8 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Zero
 # The augmented chain complex and reduced homology of a simplicial set
 
 Let `X` be a simplicial set and `R` an object of a preadditive category with coproducts. The
-augmentation `C₀(X; R) ⟶ R` sends every vertex to one. Putting it below the chain complex of `X`
+augmentation `C₀(X; R) ⟶ R`, which is `SSet.constCochain` with value `𝟙 R`, sends every vertex to one.
+Putting it below the chain complex of `X`
 gives the *augmented chain complex*, whose homology is the reduced homology of `X`.
 
 Chain complexes are indexed here by `ℕ`, so that the grading is shifted by one: the augmented
@@ -24,7 +25,6 @@ homology in degree `-1`, which vanishes unless `X` is empty, and is `R` when `X`
 
 ## Main declarations
 
-* `SSet.chainComplexε`: the augmentation of the chain complex.
 * `SSet.augmentedChainComplexFunctor`, `SSet.augmentedChainComplex`: the augmented chain complex,
   functorial in the coefficients and in the simplicial set.
 * `SSet.ιAugmentedChainComplex`, `SSet.descAugmentedChainComplex`: the inclusion of the summand of a
@@ -56,64 +56,34 @@ variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C]
 
 /-! ### The augmentation -/
 
-/-- The augmentation `C₀(X; R) ⟶ R`, which is the identity on the summand of each vertex. -/
-def chainComplexε (X : SSet.{w}) (R : C) : (X.chainComplex R).X 0 ⟶ R :=
-  Cofan.IsColimit.desc (X.isColimitChainComplexXCofan R 0) fun _ ↦ 𝟙 R
-
-@[reassoc (attr := simp)]
-lemma ιChainComplex_chainComplexε {X : SSet.{w}} {R : C} (x : X _⦋0⦌) :
-    X.ιChainComplex x ≫ X.chainComplexε R = 𝟙 R :=
-  Cofan.IsColimit.fac (X.isColimitChainComplexXCofan R 0) (fun _ ↦ 𝟙 R) x
-
-/-- The augmentation vanishes on boundaries. -/
-@[reassoc (attr := simp)]
-lemma d_chainComplexε (X : SSet.{w}) (R : C) :
-    (X.chainComplex R).d 1 0 ≫ X.chainComplexε R = 0 := by
-  ext x
-  simp [Fin.sum_univ_two]
-
-/-- The augmentation is natural in the simplicial set. -/
-@[reassoc (attr := simp)]
-lemma chainComplexMap_f_chainComplexε {X Y : SSet.{w}} (f : X ⟶ Y) (R : C) :
-    (chainComplexMap f R).f 0 ≫ Y.chainComplexε R = X.chainComplexε R := by
-  ext x
-  simp
-
-/-- The augmentation is natural in the coefficients. -/
-@[reassoc (attr := simp)]
-lemma chainComplexFunctor_map_app_f_chainComplexε {R R' : C} (φ : R ⟶ R') (X : SSet.{w}) :
-    (((chainComplexFunctor C).map φ).app X).f 0 ≫ X.chainComplexε R' =
-      X.chainComplexε R ≫ φ := by
-  ext x
-  simp
-
 /-- The augmentation on chains induces the augmentation of zeroth homology. -/
 @[reassoc (attr := simp)]
 lemma homologyπ_homology₀ε [CategoryWithHomology C] (X : SSet.{w}) (R : C) :
     (X.chainComplex R).homologyπ 0 ≫ X.homology₀ε R =
-      (X.chainComplex R).iCycles 0 ≫ X.chainComplexε R := by
+      (X.chainComplex R).iCycles 0 ≫ X.constCochain (𝟙 R) := by
   rw [← cancel_epi (X.chainComplex R).cycles₀Iso.inv]
   ext x
   rw [ιChainComplex_cycles₀Iso_inv_homologyπ_assoc, ιHomology₀_homology₀ε,
-    HomologicalComplex.iCyclesIso_inv_hom_id_assoc, ιChainComplex_chainComplexε]
+    HomologicalComplex.iCyclesIso_inv_hom_id_assoc, ιChainComplex_constCochain]
 
 /-! ### The augmented chain complex -/
 
 variable (C) in
 /-- The augmented chain complex of a simplicial set, as a functor of the coefficients and of the
 simplicial set: it is `R` in degree `0`, the `R`-valued chains `Cₙ(X; R)` in degree `n + 1`, and its
-differential from degree `1` to degree `0` is the augmentation `SSet.chainComplexε`. -/
+differential from degree `1` to degree `0` is the augmentation, the constant cochain
+`SSet.constCochain` with value `𝟙 R`. -/
 def augmentedChainComplexFunctor : C ⥤ SSet.{w} ⥤ ChainComplex C ℕ where
   obj R :=
-    { obj X := (X.chainComplex R).augment (X.chainComplexε R) (X.d_chainComplexε R)
-      map {X Y} f := ChainComplex.augmentMap (X.d_chainComplexε R) (Y.d_chainComplexε R)
+    { obj X := (X.chainComplex R).augment (X.constCochain (𝟙 R)) (X.d_comp_constCochain (𝟙 R))
+      map {X Y} f := ChainComplex.augmentMap (X.d_comp_constCochain (𝟙 R)) (Y.d_comp_constCochain (𝟙 R))
         (chainComplexMap f R) (𝟙 R) (by simp)
       map_id X := by simp only [CategoryTheory.Functor.map_id, ChainComplex.augmentMap_id]
       map_comp f g := by
         simp only [CategoryTheory.Functor.map_comp, ChainComplex.augmentMap_comp,
           Category.comp_id] }
   map φ :=
-    { app X := ChainComplex.augmentMap (X.d_chainComplexε _) (X.d_chainComplexε _)
+    { app X := ChainComplex.augmentMap (X.d_comp_constCochain (𝟙 _)) (X.d_comp_constCochain (𝟙 _))
         (((chainComplexFunctor C).map φ).app X) φ (by simp)
       naturality X Y f := by
         simp only [ChainComplex.augmentMap_comp, NatTrans.naturality, Category.comp_id,
@@ -141,11 +111,29 @@ abbrev augmentedChainComplexMap {X Y : SSet.{w}} (f : X ⟶ Y) (R : C) :
 def augmentedChainComplexXZeroIso (X : SSet.{w}) (R : C) :
     (X.augmentedChainComplex R).X 0 ≅ R := .refl _
 
+/-- The term of the augmented chain complex in degree `n + 1` is the term of the chain complex in
+degree `n`. -/
+def augmentedChainComplexXSuccIso (X : SSet.{w}) (R : C) (n : ℕ) :
+    (X.augmentedChainComplex R).X (n + 1) ≅ (X.chainComplex R).X n :=
+  HomologicalComplex.Hom.isoApp
+    (ChainComplex.truncateAugment _ _ (X.d_comp_constCochain (𝟙 R))) n
+
 /-- The inclusion `R ⟶ Cₙ(X; R)` of the summand of an `n`-simplex, as a map to the term of the
 augmented chain complex in degree `n + 1`. -/
 def ιAugmentedChainComplex {X : SSet.{w}} {R : C} {n : ℕ} (x : X _⦋n⦌) :
     R ⟶ (X.augmentedChainComplex R).X (n + 1) :=
   X.ιChainComplex x
+
+@[reassoc (attr := simp)]
+lemma ιAugmentedChainComplex_XSuccIso_hom {X : SSet.{w}} {R : C} {n : ℕ} (x : X _⦋n⦌) :
+    ιAugmentedChainComplex x ≫ (X.augmentedChainComplexXSuccIso R n).hom = X.ιChainComplex x := by
+  simp [ιAugmentedChainComplex, augmentedChainComplexXSuccIso, augmentedChainComplex,
+    augmentedChainComplexFunctor]
+
+@[reassoc (attr := simp)]
+lemma ιChainComplex_XSuccIso_inv {X : SSet.{w}} {R : C} {n : ℕ} (x : X _⦋n⦌) :
+    X.ιChainComplex x ≫ (X.augmentedChainComplexXSuccIso R n).inv = ιAugmentedChainComplex x := by
+  rw [Iso.comp_inv_eq, ιAugmentedChainComplex_XSuccIso_hom]
 
 /-- Morphisms out of the augmented chain complex in a positive degree agree when they agree on
 every simplex. -/
@@ -198,6 +186,27 @@ lemma augmentedChainComplexXZeroIso_inv_map_f {X Y : SSet.{w}} (f : X ⟶ Y) (R 
   simp [augmentedChainComplexXZeroIso, augmentedChainComplex, augmentedChainComplexMap,
     augmentedChainComplexFunctor]
 
+/-- A change of coefficients on the chains of the augmented complex is applied before the inclusion
+of the summand of a simplex. -/
+@[reassoc (attr := simp)]
+lemma ιAugmentedChainComplex_augmentedChainComplexFunctor_map_app_f {X : SSet.{w}} {R R' : C}
+    (φ : R ⟶ R') {n : ℕ} (x : X _⦋n⦌) :
+    ιAugmentedChainComplex x ≫ (((augmentedChainComplexFunctor C).map φ).app X).f (n + 1) =
+      φ ≫ ιAugmentedChainComplex x := by
+  simp only [ιAugmentedChainComplex, augmentedChainComplexFunctor, ChainComplex.augmentMap_f_succ]
+  -- the term of the augmented complex in degree `n + 1` is that of the chain complex in degree `n`
+  -- by definition
+  exact ιChainComplex_chainComplexFunctor_map_app_f φ x
+
+/-- In degree `0` a change of coefficients on the augmented complex is the given morphism. -/
+@[reassoc (attr := simp)]
+lemma augmentedChainComplexXZeroIso_inv_augmentedChainComplexFunctor_map_app_f (X : SSet.{w})
+    {R R' : C} (φ : R ⟶ R') :
+    (X.augmentedChainComplexXZeroIso R).inv ≫
+        (((augmentedChainComplexFunctor C).map φ).app X).f 0 =
+      φ ≫ (X.augmentedChainComplexXZeroIso R').inv := by
+  simp [augmentedChainComplexXZeroIso, augmentedChainComplex, augmentedChainComplexFunctor]
+
 /-! ### Homology of the augmented complex -/
 
 variable [CategoryWithHomology C]
@@ -207,14 +216,28 @@ homology in degree `n`. It identifies the former with the kernel of the map to t
 point (`SSet.augmentedHomologyιIsKernel`), that is, with the reduced homology in degree `n`. -/
 def augmentedHomologyι (X : SSet.{w}) (R : C) (n : ℕ) :
     (X.augmentedChainComplex R).homology (n + 1) ⟶ X.homology R n :=
-  ChainComplex.augmentHomologyι _ _ (X.d_chainComplexε R) n
+  ChainComplex.augmentHomologyι _ _ (X.d_comp_constCochain (𝟙 R)) n
 
 instance (X : SSet.{w}) (R : C) (n : ℕ) : Mono (X.augmentedHomologyι R n) :=
-  inferInstanceAs (Mono (ChainComplex.augmentHomologyι _ _ (X.d_chainComplexε R) n))
+  inferInstanceAs (Mono (ChainComplex.augmentHomologyι _ _ (X.d_comp_constCochain (𝟙 R)) n))
 
 /-- In positive degrees reduced homology is homology. -/
 instance (X : SSet.{w}) (R : C) (n : ℕ) : IsIso (X.augmentedHomologyι R (n + 1)) :=
-  inferInstanceAs (IsIso (ChainComplex.augmentHomologyι _ _ (X.d_chainComplexε R) (n + 1)))
+  inferInstanceAs (IsIso (ChainComplex.augmentHomologyι _ _ (X.d_comp_constCochain (𝟙 R)) (n + 1)))
+
+/-- The map from reduced homology to homology sends the class of a cycle to the class of the same
+cycle in the chain complex. -/
+@[reassoc]
+lemma liftCycles_homologyπ_augmentedHomologyι (X : SSet.{w}) (R : C) {n : ℕ} {T : C}
+    (k : T ⟶ (X.augmentedChainComplex R).X (n + 1)) {j j' : ℕ}
+    (hj : (ComplexShape.down ℕ).next (n + 1) = j) (hj' : (ComplexShape.down ℕ).next n = j')
+    (hk : k ≫ (X.augmentedChainComplex R).d (n + 1) j = 0)
+    (hk' : (k ≫ (X.augmentedChainComplexXSuccIso R n).hom) ≫ (X.chainComplex R).d n j' = 0) :
+    (X.augmentedChainComplex R).liftCycles k j hj hk ≫
+        (X.augmentedChainComplex R).homologyπ (n + 1) ≫ X.augmentedHomologyι R n =
+      (X.chainComplex R).liftCycles (k ≫ (X.augmentedChainComplexXSuccIso R n).hom) j' hj' hk' ≫
+        (X.chainComplex R).homologyπ n :=
+  ChainComplex.liftCycles_homologyπ_augmentHomologyι _ _ _ k hj hj' hk hk'
 
 @[reassoc (attr := simp)]
 lemma augmentedHomologyι_naturality {X Y : SSet.{w}} (f : X ⟶ Y) (R : C) (n : ℕ) :
@@ -239,7 +262,7 @@ def augmentedHomologyιIsKernel (X : SSet.{w}) (R : C) :
       (X.augmentedHomologyι_homologyMap_terminal R n))
   | 0 => KernelFork.IsLimit.ofι' _ _ fun k hk ↦
       KernelFork.IsLimit.lift'
-        (ChainComplex.augmentHomologyιIsKernel (X.d_chainComplexε R) (X.homologyπ_homology₀ε R)) k
+        (ChainComplex.augmentHomologyιIsKernel (X.d_comp_constCochain (𝟙 R)) (X.homologyπ_homology₀ε R)) k
         (by rw [← homologyMap_homology₀ε R (terminal.from X), reassoc_of% hk, zero_comp])
   | n + 1 => KernelFork.IsLimit.ofι' _ _ fun k _ ↦
       ⟨k ≫ inv (X.augmentedHomologyι R (n + 1)), by simp⟩

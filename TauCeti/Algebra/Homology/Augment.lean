@@ -255,6 +255,17 @@ instance (n : ℕ) : IsIso (truncateHomologyι K (n + 1)) := by
   rw [truncateHomologyι_succ]
   infer_instance
 
+/-- The comparison map sends the class of a cycle of `K` to the class of the same cycle of the
+truncation. -/
+@[reassoc]
+theorem liftCycles_homologyπ_truncateHomologyι {n : ℕ} {T : C} (k : T ⟶ K.X (n + 1)) {j j' : ℕ}
+    (hj : (ComplexShape.down ℕ).next (n + 1) = j) (hj' : (ComplexShape.down ℕ).next n = j')
+    (hk : k ≫ K.d (n + 1) j = 0) (hk' : k ≫ (truncate.obj K).d n j' = 0) :
+    K.liftCycles k j hj hk ≫ K.homologyπ (n + 1) ≫ truncateHomologyι K n =
+      (truncate.obj K).liftCycles k j' hj' hk' ≫ (truncate.obj K).homologyπ n := by
+  rw [← cancel_mono ((truncate.obj K).homologyι n)]
+  simp
+
 /-- The map from the homology of the truncation of `K` in degree `0` to `K.X 0` induced by the
 differential of `K` from degree `1` to degree `0`. -/
 noncomputable def truncateHomologyZeroDesc : (truncate.obj K).homology 0 ⟶ K.X 0 :=
@@ -267,14 +278,14 @@ theorem homologyπ_truncateHomologyZeroDesc :
   simp [truncateHomologyZeroDesc]
 
 @[reassoc (attr := simp)]
-theorem truncateHomologyι_zero_comp_desc :
+theorem truncateHomologyι_truncateHomologyZeroDesc :
     truncateHomologyι K 0 ≫ truncateHomologyZeroDesc K = 0 := by
   simp [truncateHomologyZeroDesc]
 
 /-- The homology of `K` in degree `1` is the kernel of the map from the homology of the truncation
 in degree `0` to `K.X 0` induced by the differential. -/
 noncomputable def truncateHomologyιIsKernel :
-    IsLimit (KernelFork.ofι (truncateHomologyι K 0) (truncateHomologyι_zero_comp_desc K)) :=
+    IsLimit (KernelFork.ofι (truncateHomologyι K 0) (truncateHomologyι_truncateHomologyZeroDesc K)) :=
   KernelFork.IsLimit.ofι' _ _ fun k hk ↦
     have l := KernelFork.IsLimit.lift' (K.homologyIsKernel 1 0 (by simp))
       (k ≫ (truncate.obj K).homologyι 0 ≫ (truncateOpcyclesIso K 0).hom)
@@ -344,7 +355,7 @@ variable [HasZeroMorphisms C] [CategoryWithHomology C] (K : ChainComplex C ℕ) 
 
 omit [CategoryWithHomology C] in
 /-- The term of an augmented complex in degree `0` is the object `X` it is augmented by. -/
-def augmentXZeroIso : (K.augment f w).X 0 ≅ X := .refl _
+private def augmentXZeroIso : (K.augment f w).X 0 ≅ X := .refl _
 
 /-- The canonical map from the homology of an augmented complex in degree `n + 1` to the homology
 of the original complex in degree `n`. It is a monomorphism, and an isomorphism for `n ≠ 0`. For
@@ -360,6 +371,23 @@ instance (n : ℕ) : Mono (augmentHomologyι K f w n) := by
 instance (n : ℕ) : IsIso (augmentHomologyι K f w (n + 1)) := by
   rw [augmentHomologyι]
   infer_instance
+
+/-- The comparison map sends the class of a cycle of the augmented complex to the class of the same
+cycle of the original complex. -/
+@[reassoc]
+theorem liftCycles_homologyπ_augmentHomologyι {n : ℕ} {T : C}
+    (k : T ⟶ (K.augment f w).X (n + 1)) {j j' : ℕ}
+    (hj : (ComplexShape.down ℕ).next (n + 1) = j) (hj' : (ComplexShape.down ℕ).next n = j')
+    (hk : k ≫ (K.augment f w).d (n + 1) j = 0)
+    (hk' : (k ≫ (truncateAugment K f w).hom.f n) ≫ K.d n j' = 0) :
+    (K.augment f w).liftCycles k j hj hk ≫ (K.augment f w).homologyπ (n + 1) ≫
+        augmentHomologyι K f w n =
+      K.liftCycles (k ≫ (truncateAugment K f w).hom.f n) j' hj' hk' ≫ K.homologyπ n := by
+  have h : k ≫ (truncate.obj (K.augment f w)).d n j' = 0 := by
+    rw [← cancel_mono ((truncateAugment K f w).hom.f j'), Category.assoc, ← Hom.comm,
+      ← Category.assoc, hk', zero_comp]
+  rw [augmentHomologyι, liftCycles_homologyπ_truncateHomologyι_assoc _ k hj hj' hk h,
+    homologyπ_naturality, liftCycles_comp_cyclesMap_assoc]
 
 @[reassoc (attr := simp)]
 theorem augmentHomologyι_naturality {L : ChainComplex C ℕ} {Y : C} {g : L.X 0 ⟶ Y}
@@ -384,7 +412,7 @@ private theorem truncateHomologyZeroDesc_augment :
 in degree `0` is killed by the map `g : H₀(K) ⟶ X` induced by the augmentation `f`. -/
 theorem augmentHomologyι_zero_comp : augmentHomologyι K f w 0 ≫ g = 0 := by
   rw [augmentHomologyι, Category.assoc, ← truncateHomologyZeroDesc_augment w hg,
-    truncateHomologyι_zero_comp_desc_assoc, zero_comp]
+    truncateHomologyι_truncateHomologyZeroDesc_assoc, zero_comp]
 
 /-- The first homology of an augmented complex is the kernel of the map `g : H₀(K) ⟶ X` induced by
 the augmentation `f`. -/

@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.Basis.Semilinear
 /-!
 # The Steinberg module of a vector space
 
-Let `V` be a vector space of finite dimension `n` over a division ring `K`. By the theorem of
+Let `V` be a vector space of finite dimension `n ≥ 1` over a division ring `K`. By the theorem of
 Solomon and Tits the reduced homology of the Tits building of `V` is concentrated in degree `n - 2`,
 and the Steinberg module `St(V; R)` is this homology with coefficients in `R`.
 
@@ -24,7 +24,8 @@ chain complex `SSet.augmentedChainComplex` has its grading shifted by one, so th
 module is its homology in degree `n - 1`, for all `n ≥ 1`. The convention that the Steinberg module
 of a line is `R` with the trivial action is thus part of the definition
 (`TauCeti.steinbergModule.isoOfRankLeOne`,
-`TauCeti.steinbergModule.congr_eq_refl_of_rank_le_one`). For `n = 0` the definition also gives `R`.
+`TauCeti.steinbergModule.congr_eq_refl_of_rank_le_one`). For `V = 0` the building is
+empty as well; the truncated difference `n - 1` is `0`, and the definition again gives `R`.
 If `V` is infinite-dimensional, `finrank K V = 0` and the definition gives the homology in degree
 `0`, which is zero because the building is nonempty.
 
@@ -68,8 +69,10 @@ variable (K : Type*) (V : Type v) [DivisionRing K] [AddCommGroup V] [Module K V]
   {A : Type u'} [Category.{v'} A] [HasCoproducts.{v} A] [Abelian A] [AB4OfSize.{v} A] (R : A)
 
 /-- **The Solomon–Tits theorem** for reduced homology: the augmented chain complex of the Tits
-building of `V` is exact outside degree `finrank K V - 1`, that is, the reduced homology of the
-building vanishes outside degree `finrank K V - 2`. No dimension hypothesis is needed. -/
+building of `V` is exact outside degree `finrank K V - 1`, where the subtraction is truncated at
+zero. For `V` of finite dimension `n ≥ 1` this says that the reduced homology of the building
+vanishes outside degree `n - 2`. If `V` is zero or infinite-dimensional, then `finrank K V = 0` and
+the reduced homology vanishes outside degree `-1`. -/
 theorem exactAt_augmentedChainComplex_titsBuilding {k : ℕ} (hk : k ≠ finrank K V - 1) :
     ((titsBuilding K V).augmentedChainComplex R).ExactAt k := by
   by_cases h : 1 < Module.rank K V
@@ -103,8 +106,10 @@ variable (K : Type*) (V : Type v) [DivisionRing K] [AddCommGroup V] [Module K V]
   (R : A)
 
 /-- The Steinberg module of a vector space `V` over a division ring `K` with coefficients in `R`:
-the reduced homology of the Tits building of `V` in degree `finrank K V - 2`. In the shifted grading
-of the augmented chain complex this is degree `finrank K V - 1`. -/
+the homology of the augmented chain complex of the Tits building of `V` in degree `finrank K V - 1`,
+where the subtraction is truncated at zero. For `V` of finite dimension `n ≥ 1` this is the reduced
+homology of the building in degree `n - 2`, because the grading of the augmented complex is shifted
+by one. -/
 def steinbergModule : A :=
   ((titsBuilding K V).augmentedChainComplex R).homology (finrank K V - 1)
 
@@ -174,16 +179,13 @@ lemma autHom_apply_asIso (e : V ≃ₗ[K] V) : (autHom R e).asIso = congr R e :=
 
 section RankLeOne
 
-private lemma finrank_sub_one_eq_zero (h : Module.rank K V ≤ 1) : finrank K V - 1 = 0 :=
-  Nat.sub_eq_zero_of_le (finrank_le_of_rank_le (by simpa using h))
-
 /-- The Steinberg module of a line is the coefficient object: the Tits building of a space of
 dimension at most one is empty, and its reduced homology is `R` in degree `-1`. -/
 def isoOfRankLeOne (h : Module.rank K V ≤ 1) : R ≅ steinbergModule K V R :=
   have := (titsBuilding K V).isIso_augmentedHomologyZeroπ
     (mt titsBuilding.nonempty_iff.1 h.not_gt) R
   asIso ((titsBuilding K V).augmentedHomologyZeroπ R) ≪≫
-    (homologyIso R (finrank_sub_one_eq_zero h)).symm
+    (homologyIso R (Nat.sub_eq_zero_of_le (finrank_le_of_rank_le (by simpa using h)))).symm
 
 @[reassoc (attr := simp)]
 lemma isoOfRankLeOne_hom_homologyIso_hom (h : Module.rank K V ≤ 1)
@@ -198,7 +200,8 @@ with semilinear equivalences. -/
 lemma isoOfRankLeOne_hom_congr_hom (h : Module.rank K V ≤ 1) (h' : Module.rank L W ≤ 1)
     (e : V ≃ₛₗ[σ] W) :
     (isoOfRankLeOne R h).hom ≫ (congr R e).hom = (isoOfRankLeOne R h').hom := by
-  rw [← cancel_mono (homologyIso R (finrank_sub_one_eq_zero h')).hom]
+  have hW : finrank L W - 1 = 0 := Nat.sub_eq_zero_of_le (finrank_le_of_rank_le (by simpa using h'))
+  rw [← cancel_mono (homologyIso R hW).hom]
   simp [SSet.augmentedHomologyZeroπ_naturality]
 
 /-- The linear automorphisms of a line act trivially on its Steinberg module. -/

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Basis.Flag
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.LinearAlgebra.Basis.Semilinear
+public import TauCeti.Order.ProperPart
 import TauCeti.Data.Fin.Crossing
 import TauCeti.Data.Fin.PrefixCount
 import TauCeti.LinearAlgebra.Basis.Basic
@@ -58,6 +59,7 @@ construct the Schubert cells or their closures as schemes.
   the first `k` indices.
 * `Module.Basis.flag_reindex_eq_flag_iff`: a nontrivial permutation of the basis changes the flag.
 * `Module.Basis.flag_mapₛₗ`: the flag of the image of a basis under a semilinear equivalence.
+* `Module.Basis.properFlag`: the chain of proper nonzero submodules of the flag of a basis.
 * `Module.Basis.flag_baseChange`: the flag of a base-changed basis is the base change of the flag.
 * `Module.Basis.finrank_inf_flag`: `dim (W ⊓ F_j)` is the number of pivots of `W` below `j`.
 * `Module.Basis.card_flagPivots`: `W` has `dim W` pivots.
@@ -290,11 +292,49 @@ theorem flag_reindex_eq_flag_iff [Nontrivial R] (b : Basis (Fin n) R M) {e : Equ
 
 /-- The flag of the image of a basis under a semilinear equivalence consists of the images of the
 subspaces of the flag of the basis. -/
+@[simp]
 theorem flag_mapₛₗ {S N : Type*} [Semiring S] [AddCommMonoid N] [Module S N] {σ : R →+* S}
     {σ' : S →+* R} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ] (b : Basis (Fin n) R M)
     (e : M ≃ₛₗ[σ] N) (k : Fin (n + 1)) :
     (b.mapₛₗ e).flag k = (b.flag k).map (e : M →ₛₗ[σ] N) := by
   simp [flag, Submodule.map_span, Set.image_image]
+
+/-- The flag of a basis `b₀, …, bₙ`, without its first and last terms `0` and `M`: the chain of the
+nonzero proper submodules `⟨b₀, …, bᵢ⟩` for `i < n`. -/
+noncomputable def properFlag [Nontrivial R] (b : Basis (Fin (n + 1)) R M) :
+    Fin n →o TauCeti.ProperPart (Submodule R M) where
+  toFun i := ⟨b.flag i.castSucc.succ,
+    b.flag_zero ▸ (b.flag_strictMono (Fin.succ_pos _)).ne',
+    b.flag_last ▸ (b.flag_strictMono (by grind)).ne⟩
+  monotone' _ _ h := b.flag_mono (Fin.succ_le_succ_iff.2 (Fin.castSucc_le_castSucc_iff.2 h))
+
+@[simp]
+lemma coe_properFlag_apply [Nontrivial R] (b : Basis (Fin (n + 1)) R M) (i : Fin n) :
+    (b.properFlag i : Submodule R M) = b.flag i.castSucc.succ := (rfl)
+
+/-- Exchanging the basis vectors `bᵢ` and `bᵢ₊₁` changes only the `i`-th term of the proper flag. -/
+lemma properFlag_reindex_swap [Nontrivial R] (b : Basis (Fin (n + 1)) R M) {i j : Fin n}
+    (h : j ≠ i) :
+    (b.reindex (Equiv.swap i.castSucc i.succ)).properFlag j = b.properFlag j := by
+  ext1
+  refine b.flag_reindex_eq fun l ↦ ?_
+  grind
+
+/-- The chain of proper submodules of a basis determines its flag. -/
+lemma properFlag_eq_properFlag_iff [Nontrivial R] {b b' : Basis (Fin (n + 1)) R M} :
+    b.properFlag = b'.properFlag ↔ b.flag = b'.flag := by
+  refine ⟨fun h ↦ funext fun k ↦ ?_, fun h ↦ by ext i : 3; simp [h]⟩
+  induction k using Fin.cases with
+  | zero => simp
+  | succ k =>
+    induction k using Fin.lastCases with
+    | last => simp
+    | cast i => simpa using congrArg (fun s ↦ (s i : Submodule R M)) h
+
+/-- The proper submodules in the flag of a basis are pairwise distinct. -/
+lemma properFlag_strictMono [Nontrivial R] (b : Basis (Fin (n + 1)) R M) :
+    StrictMono b.properFlag :=
+  fun _ _ h ↦ b.flag_strictMono (Fin.succ_lt_succ_iff.2 (Fin.castSucc_lt_castSucc_iff.2 h))
 
 /-- If `x` lies in the span of basis vectors `b (e j)` whose indices `e j` are all below `k`, then
 every index in the support of `b.repr x` is below `k`. -/

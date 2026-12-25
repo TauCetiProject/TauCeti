@@ -35,10 +35,9 @@ module; this is not proved here.
 
 ## Main declarations
 
-* `Module.Basis.properFlag`: the chain of proper nonzero subspaces of the flag of a basis.
 * `TauCeti.titsBuilding.apartmentChain`: the fundamental chain of an apartment.
 * `TauCeti.steinbergModule.apartmentClass`: the class of an apartment in the Steinberg module.
-* `TauCeti.steinbergModule.apartmentClass_congr`: it depends only on the lines of the basis.
+* `TauCeti.steinbergModule.apartmentClass_eq_of_span_singleton_eq`: it depends only on the lines of the basis.
 * `TauCeti.steinbergModule.apartmentClass_reindex`: permuting the basis multiplies it by the sign.
 * `TauCeti.steinbergModule.apartmentClass_congr_hom`: equivariance under semilinear equivalences.
 * `TauCeti.steinbergModule.representation_apartmentClass`: equivariance for the representation.
@@ -60,47 +59,6 @@ noncomputable section
 open CategoryTheory Limits Module Equiv
 
 universe v v' u' w
-
-namespace Module.Basis
-
-variable {K : Type*} {V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] {n : ℕ}
-
-/-- The flag of a basis `b₀, …, bₙ`, without its first and last terms `0` and `V`: the chain of the
-nonzero proper subspaces `⟨b₀, …, bᵢ⟩` for `i < n`. -/
-def properFlag (b : Basis (Fin (n + 1)) K V) : Fin n →o TauCeti.ProperPart (Submodule K V) where
-  toFun i := ⟨b.flag i.castSucc.succ,
-    b.flag_zero.symm.trans_ne (b.flag_strictMono (Fin.succ_pos _)).ne |>.symm,
-    b.flag_last.symm.trans_ne (b.flag_strictMono <| Fin.succ_last n ▸
-      Fin.succ_lt_succ_iff.2 (Fin.castSucc_lt_last i)).ne' |>.symm⟩
-  monotone' _ _ h := b.flag_mono (Fin.succ_le_succ_iff.2 (Fin.castSucc_le_castSucc_iff.2 h))
-
-@[simp]
-lemma coe_properFlag_apply (b : Basis (Fin (n + 1)) K V) (i : Fin n) :
-    (b.properFlag i : Submodule K V) = b.flag i.castSucc.succ := (rfl)
-
-/-- Exchanging the basis vectors `bᵢ` and `bᵢ₊₁` changes only the `i`-th subspace of the flag. -/
-lemma properFlag_reindex_swap (b : Basis (Fin (n + 1)) K V) {i j : Fin n} (h : j ≠ i) :
-    (b.reindex (swap i.castSucc i.succ)).properFlag j = b.properFlag j := by
-  ext1
-  refine b.flag_reindex_eq fun l ↦ ?_
-  grind
-
-/-- The chain of proper subspaces of a basis determines its flag. -/
-lemma properFlag_eq_properFlag_iff {b b' : Basis (Fin (n + 1)) K V} :
-    b.properFlag = b'.properFlag ↔ b.flag = b'.flag := by
-  refine ⟨fun h ↦ funext fun k ↦ ?_, fun h ↦ by ext i : 3; simp [h]⟩
-  induction k using Fin.cases with
-  | zero => simp
-  | succ k =>
-    induction k using Fin.lastCases with
-    | last => simp
-    | cast i => simpa using congrArg (fun s ↦ (s i : Submodule K V)) h
-
-/-- The proper subspaces in the flag of a basis are pairwise distinct. -/
-lemma properFlag_strictMono (b : Basis (Fin (n + 1)) K V) : StrictMono b.properFlag :=
-  fun _ _ h ↦ b.flag_strictMono (Fin.succ_lt_succ_iff.2 (Fin.castSucc_lt_castSucc_iff.2 h))
-
-end Module.Basis
 
 namespace TauCeti
 
@@ -124,7 +82,7 @@ lemma apartmentChain_def (b : Basis (Fin (n + 1)) K V) :
 
 /-- The fundamental chain of an apartment depends only on the lines spanned by the basis
 vectors. -/
-lemma apartmentChain_congr {b b' : Basis (Fin (n + 1)) K V} (h : ∀ i, K ∙ b i = K ∙ b' i) :
+lemma apartmentChain_eq_of_span_singleton_eq {b b' : Basis (Fin (n + 1)) K V} (h : ∀ i, K ∙ b i = K ∙ b' i) :
     apartmentChain R b = apartmentChain R b' := by
   refine Finset.sum_congr rfl fun π _ ↦ ?_
   have : (b.reindex π).properFlag = (b'.reindex π).properFlag := by
@@ -138,8 +96,9 @@ lemma apartmentChain_reindex (b : Basis (Fin (n + 1)) K V) (π : Perm (Fin (n + 
   rw [apartmentChain_def, apartmentChain_def, Finset.smul_sum]
   refine Fintype.sum_equiv (Equiv.mulRight π) _ _ fun τ ↦ ?_
   have : (b.reindex π).reindex τ = b.reindex (τ * π) := by ext; simp [Perm.mul_def]
-  rw [this, smul_smul, Equiv.coe_mulRight, Perm.sign_mul, mul_comm (Perm.sign τ), Units.val_mul,
-    ← mul_assoc, Int.units_coe_mul_self, one_mul]
+  have hsign : Perm.sign τ = Perm.sign π * Perm.sign (τ * π) := by
+    rw [Perm.sign_mul, mul_left_comm, Int.units_mul_self, mul_one]
+  rw [this, smul_smul, hsign, Units.val_mul, Equiv.coe_mulRight]
 
 /-- A semilinear equivalence `e` carries the fundamental chain of the apartment of `b` to that of
 the apartment of `e ∘ b`. -/
@@ -214,15 +173,15 @@ lemma apartmentClass_homologyIso_hom (b : Basis (Fin (n + 1)) K V) (h : finrank 
   simp [apartmentClass]
 
 /-- The apartment class depends only on the lines spanned by the basis vectors. -/
-lemma apartmentClass_congr {b b' : Basis (Fin (n + 1)) K V} (h : ∀ i, K ∙ b i = K ∙ b' i) :
+lemma apartmentClass_eq_of_span_singleton_eq {b b' : Basis (Fin (n + 1)) K V} (h : ∀ i, K ∙ b i = K ∙ b' i) :
     apartmentClass R b = apartmentClass R b' := by
-  simp only [apartmentClass, titsBuilding.apartmentChain_congr R h]
+  simp only [apartmentClass, titsBuilding.apartmentChain_eq_of_span_singleton_eq R h]
 
 /-- Rescaling the basis vectors does not change the apartment class. -/
 @[simp]
 lemma apartmentClass_unitsSMul (b : Basis (Fin (n + 1)) K V) (c : Fin (n + 1) → Kˣ) :
     apartmentClass R (b.unitsSMul c) = apartmentClass R b :=
-  apartmentClass_congr R fun i ↦ by
+  apartmentClass_eq_of_span_singleton_eq R fun i ↦ by
     rw [Basis.unitsSMul_apply, Submodule.span_singleton_group_smul_eq]
 
 /-- Permuting a basis multiplies its apartment class by the sign. -/
@@ -249,8 +208,7 @@ instance (b : Basis (Fin (n + 1)) K V) : IsSplitMono (apartmentClass R b) := by
   have h : finrank K V - 1 = n := by simp [finrank_eq_card_basis b]
   have := Module.Finite.of_basis b
   have hdim : Order.krullDim (Submodule K V) ≤ (n + 1 : ℕ) := by
-    rw [← Module.coe_length, Module.length_eq_finrank, finrank_eq_card_basis b, Fintype.card_fin,
-      WithBot.coe_natCast]
+    simp [← Module.coe_length, Module.length_eq_finrank, finrank_eq_card_basis b]
   refine ⟨⟨⟨(homologyIso R h).hom ≫ HomologicalComplex.homologyι _ n ≫
     HomologicalComplex.descOpcycles _ (nerve.chainCoord b.properFlag) (n + 1) (by simp)
       (nerve.d_chainCoord b.properFlag_strictMono fun s ↦
@@ -265,8 +223,8 @@ lemma apartmentClass_ne_zero (b : Basis (Fin (n + 1)) K V) (hR : ¬ IsZero R) :
 
 /-- The apartment class of a basis of a line is the identification of the coefficients with the
 Steinberg module of the line. -/
-lemma apartmentClass_eq_isoOfRankLeOne_hom (b : Basis (Fin 1) K V) (h : Module.rank K V ≤ 1) :
-    apartmentClass R b = (isoOfRankLeOne R h).hom := by
+lemma apartmentClass_eq_isoOfRankLeOne_hom (b : Basis (Fin 1) K V) :
+    apartmentClass R b = (isoOfRankLeOne R (by simp [rank_eq_card_basis b])).hom := by
   have h' : finrank K V - 1 = 0 := by simp [finrank_eq_card_basis b]
   rw [← cancel_mono (homologyIso R h').hom, isoOfRankLeOne_hom_homologyIso_hom,
     apartmentClass_homologyIso_hom, SSet.augmentedHomologyZeroπ_def, ← Category.assoc]
