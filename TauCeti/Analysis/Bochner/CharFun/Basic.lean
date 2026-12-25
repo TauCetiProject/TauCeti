@@ -12,7 +12,8 @@ import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 # Characteristic functions: kernel integrability, linearity, vanishing and continuity
 
 The complex exponential kernel of a characteristic function is integrable against every finite
-measure (`TauCeti.integrable_exp_inner_mul_I`), and its conjugate is the kernel at the opposite
+measure (`TauCeti.integrable_exp_inner_mul_I`, and `TauCeti.integrable_exp_mul_mul_I` for the kernel
+`exp (t x i)` on the real line), and its conjugate is the kernel at the opposite
 frequency (`TauCeti.conj_exp_inner_mul_I`), so a kernel times the conjugate of another is the
 kernel at the difference of the frequencies (`TauCeti.exp_mul_conj_exp_inner`). The
 characteristic function of a measure that is not finite is zero
@@ -252,6 +253,11 @@ theorem _root_.MeasureTheory.Measure.charFun_mul_exp_neg_eq_charFun_map_add_cons
   simp
 
 variable {μ : Measure ℝ} [IsFiniteMeasure μ]
+
+/-- The characteristic-function kernel `x ↦ exp (t x i)` on `ℝ` is integrable against every finite
+measure: the real-line form of `TauCeti.integrable_exp_inner_mul_I`. -/
+theorem integrable_exp_mul_mul_I (t : ℝ) : Integrable (fun x : ℝ ↦ cexp (t * x * I)) μ := by
+  simpa [mul_comm] using integrable_exp_inner_mul_I (μ := μ) t
 
 /-- The integral of `cos (t * x)` against a finite measure `μ` on `ℝ` is the real part of the
 characteristic function of `μ` at `t`. -/
