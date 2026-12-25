@@ -28,6 +28,8 @@ characteristic polynomial can be compared with a product of polynomials with con
 * `TauCeti.Determinant.charpolyRev`: the polynomial `D(1 - X x)`.
 * `TauCeti.Determinant.coeff_charpolyRev`: its coefficients are `(-1)ⁱ Λᵢ(x)`.
 * `TauCeti.Determinant.aeval_charpolyRev`: its value at `s` is `D(1 - s x)`.
+* `TauCeti.Determinant.reflect_charpoly`: it is `Xᵈ χ(x, X⁻¹)`, the characteristic polynomial
+  `χ(x, X) = D(X - x)` with its coefficients in degrees `0` to `d` reversed.
 * `TauCeti.Determinant.charpolyRev_eq_iff_charpoly_eq`: it determines, and is determined by, the
   characteristic polynomial.
 * `TauCeti.Determinant.charpolyRev_comap`, `TauCeti.Determinant.charpolyRev_mul`: its values for
@@ -99,6 +101,15 @@ theorem coeff_charpolyRev (x : R) (i : ℕ) :
 theorem natDegree_charpolyRev_le (x : R) : (D.charpolyRev x).natDegree ≤ d :=
   natDegree_le_iff_coeff_eq_zero.mpr fun j hj ↦ by
     rw [coeff_charpolyRev, D.charCoeff_eq_zero hj, mul_zero]
+
+/-- The reverse characteristic polynomial is the characteristic polynomial with its coefficients
+in degrees `0` to `d` reversed: `D(1 - X x) = Xᵈ χ(x, X⁻¹)`. -/
+theorem reflect_charpoly (x : R) : (D.charpoly x).reflect d = D.charpolyRev x := by
+  ext i
+  rw [coeff_reflect, coeff_charpolyRev, coeff_charpoly]
+  rcases le_or_gt i d with hi | hi
+  · rw [revAt_le hi, ite_eq_left (Nat.sub_le d i), Nat.sub_sub_self hi]
+  · rw [revAt_eq_self_of_lt hi, ite_eq_right hi.not_ge, D.charCoeff_eq_zero hi, mul_zero]
 
 /-- The reverse characteristic polynomials of two determinants of the same degree agree exactly
 when their characteristic polynomials do. -/

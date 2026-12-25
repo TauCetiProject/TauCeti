@@ -27,6 +27,8 @@ so these maps give the whole law, with no tensor products
 * `TauCeti.Determinant.evalMonoidAlgebra D m B`: the monoid homomorphism `B[Γ] →* B`.
 * `TauCeti.Determinant.evalMonoidAlgebra_self`: over `A` itself it sends `∑ a_g g` to the value of
   `D` at `∑ a_g m(g)`.
+* `TauCeti.Determinant.evalMonoidAlgebra_smul`: it is homogeneous of degree `d` in the scalars `B`.
+* `TauCeti.Determinant.evalMonoidAlgebra_single`: its value at `b g` is `bᵈ D(m g)`.
 * `TauCeti.Determinant.map_evalMonoidAlgebra`: it is natural in the `A`-algebra `B`.
 * `TauCeti.Determinant.evalMonoidAlgebra_of_tensorCommAlgEquivL`: for `R = A[Γ]` it is the law of
   `D`, under the identification of `B ⊗ A[Γ]` with `B[Γ]`.
@@ -78,6 +80,23 @@ theorem evalMonoidAlgebra_self (x : MonoidAlgebra A Γ) :
     | single g a => simp [smul_tmul']
   rw [evalMonoidAlgebra_apply, h]
   exact (D.apply_eq_rid_toFun_of_rTensor_eq (AlgHom.id A A) (by simp)).symm
+
+/-- The evaluation of a `d`-dimensional determinant is homogeneous of degree `d` in the
+coefficient algebra. -/
+@[simp]
+theorem evalMonoidAlgebra_smul (b : B) (x : MonoidAlgebra B Γ) :
+    D.evalMonoidAlgebra m B (b • x) = b ^ d * D.evalMonoidAlgebra m B x := by
+  rw [evalMonoidAlgebra_apply, evalMonoidAlgebra_apply, MonoidAlgebra.sumTmul_smul,
+    RingHom.id_apply, D.isHomogeneousOfDegree.toFun_smul, Algebra.TensorProduct.coe_rid,
+    ← Algebra.TensorProduct.coe_rid (S := B), _root_.map_smul, smul_eq_mul]
+
+/-- The value at a monomial `b g` is `bᵈ D(m g)`. -/
+@[simp]
+theorem evalMonoidAlgebra_single (g : Γ) (b : B) :
+    D.evalMonoidAlgebra m B (MonoidAlgebra.single g b) = b ^ d * algebraMap A B (D (m g)) := by
+  have h : MonoidAlgebra.single g b = b • MonoidAlgebra.single g (1 : B) := by simp
+  rw [h, evalMonoidAlgebra_smul, evalMonoidAlgebra_apply, MonoidAlgebra.sumTmul_single,
+    _root_.map_one, PolynomialLaw.rid_toFun_one_tmul, ground_toLaw]
 
 /-- The evaluation of a determinant on a monoid algebra is natural in the coefficient algebra. -/
 theorem map_evalMonoidAlgebra {B' : Type*} [CommSemiring B'] [Algebra A B'] (φ : B →ₐ[A] B')
