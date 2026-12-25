@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Compactification.OnePoint.Basic
+public import Mathlib.Topology.ContinuousMap.Basic
 public import Mathlib.Topology.Maps.Proper.Basic
 
 /-!
@@ -31,6 +32,9 @@ source of homotopies between collapse maps.
 * `TauCeti.onePointCollapse_apply`, `TauCeti.onePointCollapse_eq_infty_iff`: its values.
 * `TauCeti.onePointCollapse_eq_onePointCollapse_iff`: its fibres, for injective `e` and `g`.
 * `TauCeti.preimage_onePointCollapse`: the preimage of a set not containing `∞`.
+* `TauCeti.bijOn_onePointCollapse`, `TauCeti.surjective_onePointCollapse`: the collapse is a
+  bijection from the range of `e` onto `V` when `g` is bijective, and is surjective when `g` is
+  and `e` is not.
 * `TauCeti.onePointCollapse_comp_of_comp_eq`: naturality of the collapse under maps pulling the
   range of `e` back into the range of another injection; reparametrization of the domain
   (`TauCeti.onePointCollapse_comp`) and transport along a bijection of `M`
@@ -38,6 +42,9 @@ source of homotopies between collapse maps.
 * `TauCeti.continuous_onePointCollapse`: continuity for an open embedding `e` into a Hausdorff
   space and a proper map `g`.
 * `TauCeti.continuous_onePointCollapse_slice`: continuity of a family of collapses.
+* `TauCeti.collapseClosed`, `TauCeti.isQuotientMap_collapseClosed`: the collapse of a closed
+  subset `Y` of `M` onto the point at infinity of the compactification of `M ∖ Y`, and its
+  identification with the quotient map `M → M/Y` for compact `M` and nonempty `Y`.
 
 ## References
 
@@ -117,6 +124,27 @@ theorem preimage_onePointCollapse (he : Injective e) {s : Set (OnePoint V)} (hs 
 theorem preimage_onePointCollapse_range_coe (he : Injective e) :
     onePointCollapse e g ⁻¹' range ((↑) : V → OnePoint V) = range e := by
   rw [preimage_onePointCollapse he (by simp), preimage_range, preimage_univ, image_univ]
+
+/-- The collapse along an injective map `e` and a bijection `g` restricts to a bijection from the
+range of `e` onto the complement of `∞`. -/
+theorem bijOn_onePointCollapse (he : Injective e) (hg : Bijective g) :
+    BijOn (onePointCollapse e g) (range e) {∞}ᶜ := by
+  refine ⟨fun m hm h ↦ (onePointCollapse_eq_infty_iff he).1 h hm, fun m hm n _ h ↦ ?_,
+    fun v hv ↦ ?_⟩
+  · exact ((onePointCollapse_eq_onePointCollapse_iff he hg.1).1 h).resolve_right fun h ↦ h.1 hm
+  · obtain ⟨v, rfl⟩ := ne_infty_iff_exists.1 hv
+    obtain ⟨x, rfl⟩ := hg.2 v
+    exact ⟨e x, mem_range_self x, onePointCollapse_apply he g x⟩
+
+/-- The collapse along an injective map `e` that is not surjective and a surjective map `g` is
+surjective. -/
+theorem surjective_onePointCollapse (he : Injective e) (he' : ¬ Surjective e)
+    (hg : Surjective g) : Surjective (onePointCollapse e g) := by
+  refine OnePoint.forall.2 ⟨?_, fun v ↦ ?_⟩
+  · obtain ⟨m, hm⟩ := not_forall.1 he'
+    exact ⟨m, onePointCollapse_of_notMem_range hm⟩
+  · obtain ⟨x, rfl⟩ := hg v
+    exact ⟨e x, onePointCollapse_apply he g x⟩
 
 /-- Postcomposing the collapse along `e` and `g` with the extension `OnePoint.map φ` of a map
 `φ : V → W` is the collapse along `e` and `φ ∘ g`. -/
@@ -200,5 +228,64 @@ theorem continuous_onePointCollapse_slice {T : Type*} [TopologicalSpace T] [T2Sp
     Continuous fun p : T × M ↦ onePointCollapse (fun x ↦ e (p.1, x)) (fun x ↦ g (p.1, x)) p.2 := by
   simp_rw [onePointCollapse_slice_eq he.injective]
   exact continuous_onePointCollapse he hg
+
+section Closed
+
+variable [T2Space M] {Y : Set M}
+
+/-- The collapse of a closed subset `Y` of a Hausdorff space `M` onto the point at infinity of the
+one-point compactification of its complement: the identity on `M ∖ Y`, and `∞` on `Y`. When `M` is
+compact and `Y` is nonempty, this is the quotient map `M → M/Y`
+(`TauCeti.isQuotientMap_collapseClosed`). -/
+noncomputable def collapseClosed (hY : IsClosed Y) : C(M, OnePoint ↥Yᶜ) :=
+  ⟨onePointCollapse Subtype.val id,
+    continuous_onePointCollapse hY.isOpen_compl.isOpenEmbedding_subtypeVal isProperMap_id⟩
+
+/-- The collapse of `Y` is the collapse along the inclusion of its complement. -/
+theorem coe_collapseClosed (hY : IsClosed Y) :
+    ⇑(collapseClosed hY) = onePointCollapse (Subtype.val : ↥Yᶜ → M) id := (rfl)
+
+/-- The collapse of `Y` is the identity on the complement of `Y`. -/
+@[simp]
+theorem collapseClosed_apply_coe (hY : IsClosed Y) (x : ↥Yᶜ) : collapseClosed hY x = x :=
+  onePointCollapse_apply Subtype.val_injective id x
+
+/-- The collapse of `Y` sends exactly the points of `Y` to `∞`. -/
+@[simp]
+theorem collapseClosed_eq_infty_iff (hY : IsClosed Y) {x : M} :
+    collapseClosed hY x = ∞ ↔ x ∈ Y :=
+  (onePointCollapse_eq_infty_iff Subtype.val_injective).trans (by simp)
+
+/-- The collapse of `Y` is a map of pairs from `(M, Y)` to the compactification with its point at
+infinity. -/
+theorem mapsTo_collapseClosed (hY : IsClosed Y) : MapsTo (collapseClosed hY) Y {∞} :=
+  fun _ ↦ (collapseClosed_eq_infty_iff hY).2
+
+/-- The collapse of `Y` is a bijection from the complement of `Y` onto the complement of `∞`. -/
+theorem bijOn_collapseClosed (hY : IsClosed Y) : BijOn (collapseClosed hY) Yᶜ {∞}ᶜ := by
+  have h := bijOn_onePointCollapse (e := (Subtype.val : ↥Yᶜ → M)) Subtype.val_injective
+    bijective_id
+  rwa [Subtype.range_coe] at h
+
+/-- The one-point compactification of the complement of a closed subset of a locally compact
+Hausdorff space is Hausdorff. -/
+theorem t2Space_onePoint_compl [LocallyCompactSpace M] (hY : IsClosed Y) :
+    T2Space (OnePoint ↥Yᶜ) :=
+  have := hY.isOpen_compl.locallyCompactSpace
+  inferInstance
+
+/-- For a nonempty closed subset `Y` of a compact Hausdorff space `M`, the collapse of `Y` is a
+quotient map. As its fibres are `Y` and the points of `M ∖ Y`, it exhibits the one-point
+compactification of `M ∖ Y` as the quotient `M/Y`. -/
+theorem isQuotientMap_collapseClosed [CompactSpace M] (hY : IsClosed Y) (hne : Y.Nonempty) :
+    IsQuotientMap (collapseClosed hY) := by
+  have := t2Space_onePoint_compl hY
+  refine (collapseClosed hY).continuous.isClosedMap.isQuotientMap (collapseClosed hY).continuous ?_
+  refine surjective_onePointCollapse Subtype.val_injective (fun h ↦ ?_) surjective_id
+  obtain ⟨y, hy⟩ := hne
+  obtain ⟨x, rfl⟩ := h y
+  exact x.property hy
+
+end Closed
 
 end TauCeti

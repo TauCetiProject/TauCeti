@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Functor.SummandDense
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Biproduct
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Pullback
 public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.CategoryTheory.Retract
 
 import TauCeti.Topology.LocallyConstant.Fiber
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Sigma
@@ -36,6 +37,7 @@ space.
 
 * `TauCeti.FiniteRankAtlas.exists_biprod_iso_trivial`: over a compact normal base every atlas is a
   direct summand of a trivial atlas of constant rank.
+* `TauCeti.FiniteRankAtlas.exists_retract_trivial`: the same statement in terms of retracts.
 * `TauCeti.FiniteRankAtlas.isSummandDense_pullbackFunctor`: pullback along a map out of a compact
   normal space is summand-dense.
 
@@ -119,6 +121,13 @@ theorem exists_biprod_iso_trivial [CompactSpace X] [NormalSpace X] (A : FiniteRa
   have : PreservesBinaryBiproducts S := preservesBinaryBiproducts_of_preservesBiproducts _
   exact ⟨M, S.obj (sigma D'), ⟨biprod.mapIso (pullbackIdIso A).symm (Iso.refl _) ≪≫
     (S.mapBiprod (A.pullback p) (sigma D')).symm ≪≫ S.mapIso E⟩⟩
+
+/-- Over a compact normal base every real or complex bundle atlas is a retract of a trivial atlas of
+constant rank. -/
+theorem exists_retract_trivial [CompactSpace X] [NormalSpace X] (A : FiniteRankAtlas 𝕜 X) :
+    ∃ N : ℕ, Nonempty (Retract A (trivial 𝕜 X (.const X N))) := by
+  obtain ⟨N, D, ⟨e⟩⟩ := A.exists_biprod_iso_trivial
+  exact ⟨N, ⟨biprod.inl ≫ e.hom, e.inv ≫ biprod.fst, by simp⟩⟩
 
 /-- Pullback along a continuous map out of a compact normal space is summand-dense: every atlas
 over the source is a direct summand of a trivial atlas of constant rank, which is a pullback. In

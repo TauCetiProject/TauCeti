@@ -27,12 +27,14 @@ reading atlas morphisms via `FiniteRankAtlas.Hom.fiberCLM` and
 for inverses and transposes.
 
 Pointwise bijectivity on fibres reflects isomorphisms in `FiniteRankAtlas 𝕜 X`
-(`FiniteRankAtlas.isIso_iff_bijective`, generalizing `FiniteRankBundleCore.isIso_iff_bijective`;
-see Hatcher, *Vector Bundles and K-Theory*, §1.1). Separately, `FiniteRankAtlas.ofCoreFunctor`
-gives a full, faithful, additive embedding of constant-rank `FiniteRankBundleCore 𝕜 X` into
-`FiniteRankAtlas 𝕜 X` (acting on morphisms via `FiniteRankAtlas.ofCoreMap`) whose essential image
-consists of the atlases of globally constant rank (`FiniteRankAtlas.essImage_ofCoreFunctor_iff`). It
-sends trivial cores to trivial atlases (`FiniteRankAtlas.ofCoreTrivialIso`).
+(`FiniteRankAtlas.isIso_iff_bijective`, generalizing `FiniteRankBundleCore.isIso_iff_bijective`; see
+Hatcher, *Vector Bundles and K-Theory*, §1.1). The points where a morphism is bijective on the fibre
+form an open set (`FiniteRankAtlas.isOpen_setOf_bijective_fiberMap`). Separately,
+`FiniteRankAtlas.ofCoreFunctor` gives a full, faithful, additive embedding of constant-rank
+`FiniteRankBundleCore 𝕜 X` into `FiniteRankAtlas 𝕜 X` (acting on morphisms via
+`FiniteRankAtlas.ofCoreMap`) whose essential image consists of the atlases of globally constant rank
+(`FiniteRankAtlas.essImage_ofCoreFunctor_iff`). It sends trivial cores to trivial atlases
+(`FiniteRankAtlas.ofCoreTrivialIso`).
 -/
 
 public section
@@ -313,6 +315,31 @@ theorem isIso_iff_bijective {A D : FiniteRankAtlas 𝕜 X} (f : A ⟶ D) :
   have he : e.hom = f := hom_ext fun x ↦
     (fiberMap_isoMk_hom _ _ _ x).trans (LinearMap.ext fun _ ↦ rfl)
   exact he ▸ e.isIso_hom
+
+/-- The points over which an atlas morphism is bijective on the fibre form an open set. -/
+theorem isOpen_setOf_bijective_fiberMap {A D : FiniteRankAtlas 𝕜 X} (f : A ⟶ D) :
+    IsOpen {x | Function.Bijective (f.fiberMap x)} := by
+  refine isOpen_iff_mem_nhds.2 fun x hx ↦ ?_
+  let c := toStratumCoordinateHom f (A.rank x) (D.rank x)
+  let y₀ : StratumPair A D (A.rank x) (D.rank x) := ⟨x, rfl, rfl⟩
+  have hcf (y) : Function.Bijective (c.fiberMap y) ↔ Function.Bijective (f.fiberMap y.val) := by
+    rw [fiberMap_toStratumCoordinateHom, stratumFiberCLM_bijective_iff]
+  -- Bijectivity can be read off the matrices of `f` in charts around `x`, which are continuous.
+  let Z := ((A.stratumCore (A.rank x)).pullback (stratumPairFst A D _ (D.rank x))).core
+  let W := ((D.stratumCore (D.rank x)).pullback (stratumPairSnd A D (A.rank x) _)).core
+  let U := Z.baseSet (Z.indexAt y₀) ∩ W.baseSet (W.indexAt y₀)
+  let z₀ : U := ⟨y₀, Z.mem_baseSet_at y₀, W.mem_baseSet_at y₀⟩
+  have hU : IsOpen U := (Z.isOpen_baseSet _).inter (W.isOpen_baseSet _)
+  have hS : IsOpen {y | A.rank y = A.rank x ∧ D.rank y = D.rank x} :=
+    (A.rank.isLocallyConstant.isOpen_fiber _).inter (D.rank.isLocallyConstant.isOpen_fiber _)
+  have h : ∀ᶠ z in 𝓝 z₀, (c.operator (Z.indexAt y₀) (W.indexAt y₀) z).IsInvertible := by
+    rw [← nhdsWithin_univ]
+    exact (c.operator _ _).continuous.continuousWithinAt.eventually_isInvertible_pi_clm
+      ((c.operator_bijective_iff z₀.property.1 z₀.property.2).2 ((hcf y₀).2 hx))
+  refine Filter.mem_of_superset
+    ((hS.isOpenMap_subtypeVal.comp hU.isOpenMap_subtypeVal).image_mem_nhds h) ?_
+  rintro _ ⟨z, hz, rfl⟩
+  exact (hcf z).1 ((c.operator_bijective_iff z.property.1 z.property.2).1 hz.bijective)
 
 /-! ### Full and faithful embedding of constant-rank cores -/
 

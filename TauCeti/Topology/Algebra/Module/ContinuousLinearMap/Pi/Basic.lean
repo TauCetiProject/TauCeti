@@ -36,6 +36,8 @@ bounded-convergence continuity nor continuous inversion of linear equivalences r
 * `ContinuousLinearMap.isInvertible_of_bijective_pi` equips any bijective continuous linear map
   `M →L[R] (κ → R)` from a topological `R`-module `M` into a finite coordinate space `κ → R`
   with a continuous inverse;
+* `ContinuousWithinAt.eventually_isInvertible_pi_clm` shows that a continuous family of continuous
+  linear maps between finite coordinate spaces stays invertible near a point where it is bijective;
 * `ContinuousAt.pi_clm_inverse`, `ContinuousWithinAt.pi_clm_inverse`, and
   `ContinuousOn.pi_clm_inverse` prove that for a continuous family
   `T : Y → (ι → 𝕜) →L[𝕜] (κ → 𝕜)` of continuous linear maps between finite coordinate spaces,
@@ -194,7 +196,10 @@ theorem ContinuousLinearMap.isInvertible_of_bijective_pi {R M κ : Type*}
   exact .of_inverse (g := ⟨e.symm.toLinearMap, LinearMap.continuous_on_pi _⟩)
     (ext e.apply_symm_apply) (ext e.symm_apply_apply)
 
-private theorem eventually_isInvertible_pi_clm_within {𝕜 ι κ Y : Type*}
+/-- If `T : Y → (ι → 𝕜) →L[𝕜] (κ → 𝕜)` between finite coordinate spaces over a nontrivially normed
+field `𝕜` is continuous within `s` at `y₀` and `T y₀` is bijective, then `T y` is invertible for all
+`y` in `s` near `y₀`, without requiring `CompleteSpace 𝕜`. -/
+theorem ContinuousWithinAt.eventually_isInvertible_pi_clm {𝕜 ι κ Y : Type*}
     [NontriviallyNormedField 𝕜] [Finite ι] [Finite κ] [TopologicalSpace Y]
     {T : Y → (ι → 𝕜) →L[𝕜] (κ → 𝕜)} {s : Set Y} {y₀ : Y}
     (hT : ContinuousWithinAt T s y₀) (hbij : Function.Bijective (T y₀)) :
@@ -246,7 +251,7 @@ theorem ContinuousWithinAt.pi_clm_inverse (hT : ContinuousWithinAt T s y₀)
   have := Fintype.ofFinite ι
   have := Fintype.ofFinite κ
   exact hT.clm_inverse_of_eventually_isInvertible ((T y₀).isInvertible_of_bijective_pi hbij)
-    (eventually_isInvertible_pi_clm_within hT hbij)
+    (hT.eventually_isInvertible_pi_clm hbij)
 
 /-- If `T : Y → (ι → 𝕜) →L[𝕜] (κ → 𝕜)` between finite coordinate spaces over a nontrivially normed
 field `𝕜` is continuous at `y₀` and `T y₀` is bijective, then `y ↦ (T y).inverse` is continuous at
@@ -257,7 +262,7 @@ theorem ContinuousAt.pi_clm_inverse (hT : ContinuousAt T y₀) (hbij : Function.
   have := Fintype.ofFinite κ
   exact hT.clm_inverse_of_eventually_isInvertible
     (nhdsWithin_univ (a := y₀) ▸
-      eventually_isInvertible_pi_clm_within ((continuousWithinAt_univ T y₀).2 hT) hbij)
+      ((continuousWithinAt_univ T y₀).2 hT).eventually_isInvertible_pi_clm hbij)
 
 /-- Along a family `T : Y → (ι → 𝕜) →L[𝕜] (κ → 𝕜)` between finite coordinate spaces over a
 nontrivially normed field `𝕜` that is continuous on `s` and bijective at every point of `s`,
