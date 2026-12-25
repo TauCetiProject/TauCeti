@@ -44,6 +44,14 @@ Deleting an edge `s(a, z)` from the spanning trees through it gives the forests 
 with probability `c(a, z) R(a ↔ z)`. This holds for all `a`, `z`: for `a = z`, for nonadjacent
 vertices and on a disconnected network both sides are `0`.
 
+Weighting the spanning trees `T` by `∏_{e ∈ T} c e`, the total weight of the signed crossings of a
+pair `(x, y)` by the paths of `T` from `a` to `z` is `c(x, y)` times the difference between the
+weight of the forests rooted at `{a, z}` that join `x` to `a` and the weight of those that join `y`
+to `a`. Together with the expression of the voltage at a vertex through the forests rooted at
+`{a, z}`, this gives Kirchhoff's current theorem: the unit current from `a` to `z` is the expected
+crossing of the path from `a` to `z` in a spanning tree drawn with probability proportional to its
+weight.
+
 ## Main results
 
 * `TauCeti.ElectricalNetwork.laplacian_eq_laplacian_weightMatrix`: the Laplacian of a network is
@@ -59,6 +67,8 @@ vertices and on a disconnected network both sides are `0`.
   through the forests rooted at the two terminals.
 * `TauCeti.ElectricalNetwork.sum_prod_edgeCond_mem_div`: the edge probabilities of a random
   spanning tree drawn with probability proportional to its weight.
+* `TauCeti.ElectricalNetwork.sum_prod_edgeCond_mul_pathCrossing`: the weighted sum over the
+  spanning trees of the signed crossings of a pair, through the forests rooted at `{a, z}`.
 
 ## References
 
@@ -227,5 +237,31 @@ theorem sum_prod_edgeCond_mem_div (a z : V) :
   rcases eq_or_ne a z with rfl | haz
   · simp [hT]
   simp [hT, N.cond_eq_zero_of_not_adj haz h]
+
+/-- **The tree side of Kirchhoff's current theorem.** For all vertices `a`, `z`, `x`, `y`, the sum
+over the spanning trees `T`, weighted by `∏_{e ∈ T} c e`, of the signed crossing of `(x, y)` by
+the path of `T` from `a` to `z` is `c(x, y)` times the difference between the weights of the forests
+rooted at `{a, z}` that join `x` to `a` and of those that join `y` to `a`. Dividing by the total
+weight of the spanning trees, the left side is the expected crossing under the weighted uniform
+spanning tree, and the forest formula for voltages turns the right side into the current
+`c(x, y) (v x - v y)` of the unit current from `a` to `z`. No hypothesis is needed: when `s(x, y)`
+is not an edge of the network both sides are `0`. -/
+theorem sum_prod_edgeCond_mul_pathCrossing (a z x y : V) :
+    ∑ T ∈ N.graph.spanningTrees, (∏ e ∈ T, N.edgeCond e) * pathCrossing T a z x y =
+      N.cond x y * (∑ F ∈ N.graph.rootedForests {a, z} with
+          (fromEdgeSet ((F : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x a,
+          ∏ e ∈ F, N.edgeCond e -
+        ∑ F ∈ N.graph.rootedForests {a, z} with
+          (fromEdgeSet ((F : Finset (Sym2 V)) : Set (Sym2 V))).Reachable y a,
+          ∏ e ∈ F, N.edgeCond e) := by
+  by_cases h : N.graph.Adj x y
+  · rw [sum_prod_mul_pathCrossing _ h, edgeCond_mk]
+  -- Otherwise no spanning tree contains `s(x, y)`, and `c(x, y) = 0` or `x = y`.
+  rw [sum_eq_zero fun T hT => by
+    rw [pathCrossing_of_notMem (fun hs => h (N.graph.mem_edgeSet.1
+      (mem_edgeFinset.1 ((mem_spanningTrees.1 hT).1 hs)))), Int.cast_zero, mul_zero]]
+  rcases eq_or_ne x y with rfl | hxy
+  · simp
+  · simp [N.cond_eq_zero_of_not_adj hxy h]
 
 end TauCeti.ElectricalNetwork
