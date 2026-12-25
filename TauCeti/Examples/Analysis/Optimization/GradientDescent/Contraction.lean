@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Dynamics.FixedPoints.Topology
+import TauCeti.Analysis.SpecificLimits.Normed
 
 /-!
 # Examples: the contraction constant of the gradient step
@@ -129,7 +129,7 @@ theorem gradientStep_sq_div_two_sub_mul (l α w : ℝ) :
     gradientStep (fun v : ℝ ↦ v ^ 2 / 2 - l * v) α w = w - α * (w - l) := by
   have h : HasDerivAt (fun v : ℝ ↦ v ^ 2 / 2 - l * v) (w - l) w := by
     refine HasDerivAt.congr_deriv
-      (HasDerivAt.sub ((hasDerivAt_pow 2 w).div_const 2) ((hasDerivAt_id' w).const_mul l)) ?_
+      (HasDerivAt.fun_sub ((hasDerivAt_pow 2 w).div_const 2) ((hasDerivAt_id' w).const_mul l)) ?_
     ring
   rw [gradientStep_def, h.hasGradientAt'.gradient, smul_eq_mul]
 
@@ -168,19 +168,6 @@ theorem tendsto_deriv_gradientDescent_sq_div_two_sub_mul {α : ℝ} (h₀ : 0 < 
     tendsto_pow_atTop_nhds_zero_iff.2 (abs_lt.2 ⟨by linarith, by linarith⟩)
   simpa using h.const_sub 1
 
-/-- A real geometric sequence `r ^ t` with `r ≠ 1` and `1 ≤ |r|` has no limit: a limit `M` would
-be a fixed point of `(r * ·)`, so `M = 0`, while `1 ≤ |r ^ t|`. -/
-private theorem not_tendsto_pow_of_one_le_abs {r : ℝ} (hr : r ≠ 1) (h : 1 ≤ |r|) (M : ℝ) :
-    ¬ Tendsto (fun t : ℕ ↦ r ^ t) atTop (𝓝 M) := by
-  intro hM
-  have hfix : r * M = M := isFixedPt_of_tendsto_iterate (f := (r * ·)) (x := 1)
-    (by simpa only [mul_left_iterate_apply_one] using hM) (by fun_prop)
-  have hM0 : M = 0 :=
-    (mul_eq_zero.1 (by linear_combination hfix : (r - 1) * M = 0)).resolve_left
-      (sub_ne_zero.2 hr)
-  rw [hM0, tendsto_pow_atTop_nhds_zero_iff] at hM
-  exact absurd h (not_le.2 hM)
-
 /-- If `α ≠ 0` and `1 ≤ |1 - α|`, which holds for every `α ≥ 2`, the derivatives in `l` of the
 iterates of gradient descent from `0` on `w ↦ w ^ 2 / 2 - l * w` do not converge. -/
 theorem not_tendsto_deriv_gradientDescent_sq_div_two_sub_mul {α : ℝ} (hα : α ≠ 0)
@@ -188,7 +175,7 @@ theorem not_tendsto_deriv_gradientDescent_sq_div_two_sub_mul {α : ℝ} (hα : �
     ¬ Tendsto (fun t ↦ deriv (fun l' ↦ gradientDescent (fun v : ℝ ↦ v ^ 2 / 2 - l' * v) α 0 t) l)
       atTop (𝓝 L) := by
   simp_rw [(hasDerivAt_gradientDescent_sq_div_two_sub_mul α l _).deriv]
-  exact fun hL ↦ not_tendsto_pow_of_one_le_abs (by simpa using hα) h (1 - L)
+  exact fun hL ↦ not_tendsto_pow_of_one_le_norm (by simpa using hα) h (1 - L)
     (by simpa using hL.const_sub 1)
 
 /-- For `α = 2` the derivatives in `l` of the first four iterates are `2, 0, 2, 0`. -/
