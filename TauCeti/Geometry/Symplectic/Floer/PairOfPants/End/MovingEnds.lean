@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Closed
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.CompactSet
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Closed
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!

@@ -40,7 +40,7 @@ period `(0, 1)`, so it is determined by its points in the fundamental strip, and
 `2E / δ` of them, so the theorems state the threshold `δ / 2`. Off their translates the limit is
 the pointwise limit, which is again `1`-periodic in `t`.
 
-`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.CompactSet` proves the same for a closed
+`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Closed` proves the same for a closed
 manifold target.
 
 The two results, in the namespace `TauCeti.SymplecticForm`, are:

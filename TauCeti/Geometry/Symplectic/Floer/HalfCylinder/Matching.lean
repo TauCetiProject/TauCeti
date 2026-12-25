@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.CompactSet
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Closed
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.CylinderAction
-public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.CompactSet
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Closed
 
 /-!
 # Compactness of continuation cylinders in a closed manifold
@@ -36,7 +36,7 @@ hypotheses on the Hamiltonian part hold for the continuation homotopy of `C³` H
 (`TauCeti.Floer.continuationHomotopy_add_one`), and equal to `H₀` for `s ≤ 0` and to `H₁` for
 `s ≥ 1` (`TauCeti.Floer.continuationHomotopy_eq_of_nonpos`,
 `TauCeti.Floer.continuationHomotopy_eq_of_one_le`). As in
-`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.CompactSet`, sizes in `M` are measured
+`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Closed`, sizes in `M` are measured
 through an injective `C¹` map `e : M → F` into a normed space, such as the Whitney embedding; the
 solutions converge locally uniformly after applying `e`, and pointwise in `M`. For a symplectic
 vector space target, compactness of continuation cylinders on compact windows of height at most
