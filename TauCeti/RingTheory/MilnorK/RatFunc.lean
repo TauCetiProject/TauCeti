@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 public import TauCeti.FieldTheory.RatFunc.LeadingCoeff
 public import TauCeti.FieldTheory.RatFunc.Map
 public import TauCeti.RingTheory.Ideal.Span.Comap
+public import TauCeti.RingTheory.MilnorK.Grading
 public import TauCeti.RingTheory.MilnorK.Residue
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.CoefficientMap
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
@@ -69,7 +70,8 @@ map `F(t) → F'(t)` (`TauCeti.Place.ord_adicOfIrreducible_mapRingHom_of_dvd_map
 ## Main definitions
 
 * `TauCeti.MilnorK.leadingCoeffSpecialization F`: the ring homomorphism
-  `λ : K_*ᴹ(F(t)) → K_*ᴹ(F)`.
+  `λ : K_*ᴹ(F(t)) → K_*ᴹ(F)`, and `TauCeti.MilnorK.degreeLeadingCoeffSpecialization F n` its
+  restriction `λ : K_nᴹ(F(t)) → K_nᴹ(F)` to the graded pieces.
 * `TauCeti.MilnorK.ratFuncResidue F hi`: the residue `∂_π : K_*ᴹ(F(t)) → K_*ᴹ(F[t]/(π))` at the
   finite place of an irreducible polynomial `π`.
 * `TauCeti.MilnorK.ratFuncInftyResidue F`: the residue `∂_∞ : K_*ᴹ(F(t)) → K_*ᴹ(F)` at the place
@@ -239,6 +241,25 @@ theorem leadingCoeffSpecialization_surjective :
 theorem leadingCoeffSpecialization_mem_degree {n : ℕ} {x : MilnorK (RatFunc F)}
     (hx : x ∈ degree (RatFunc F) n) : leadingCoeffSpecialization F x ∈ degree F n :=
   map_mem_degree _ (Valuation.milnorSpecialization_mem_degree _ _ _ hx)
+
+variable (F) in
+/-- The leading-coefficient specialization `λ : K_nᴹ(F(t)) → K_nᴹ(F)` in degree `n`. -/
+noncomputable def degreeLeadingCoeffSpecialization (n : ℕ) :
+    degree (RatFunc F) n →ₗ[ℤ] degree F n :=
+  (leadingCoeffSpecialization F).toIntAlgHom.toLinearMap.restrict fun _ hx ↦
+    leadingCoeffSpecialization_mem_degree hx
+
+/-- `TauCeti.MilnorK.degreeLeadingCoeffSpecialization` is the restriction of `λ` to degree `n`. -/
+@[simp]
+theorem coe_degreeLeadingCoeffSpecialization_apply {n : ℕ} (x : degree (RatFunc F) n) :
+    (degreeLeadingCoeffSpecialization F n x : MilnorK F) = leadingCoeffSpecialization F x :=
+  LinearMap.coe_restrict_apply _ x
+
+/-- In degree `n`, `λ` retracts `K_nᴹ(F) → K_nᴹ(F(t))`: `λ (res y) = y`. -/
+@[simp]
+theorem degreeLeadingCoeffSpecialization_degreeMap_C {n : ℕ} (y : degree F n) :
+    degreeLeadingCoeffSpecialization F n (degreeMap RatFunc.C n y) = y :=
+  Subtype.ext (by simp)
 
 /-! ### Residues at the finite places -/
 
