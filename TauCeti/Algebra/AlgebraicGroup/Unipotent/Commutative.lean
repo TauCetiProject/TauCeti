@@ -49,7 +49,8 @@ the rational points, since a Hopf algebra in characteristic zero is reduced (Car
   bialgebras.
 * `TauCeti.HopfAlgebra.finite_skewPrimitive_of_unipotent`: the space of primitive elements is
   finite-dimensional.
-* `TauCeti.HopfAlgebra.liftBialgHom_primitive_bijective_of_forall_isUnipotentPoint`: the same
+* `TauCeti.HopfAlgebra.liftBialgHom_primitive_bijective_of_forall_isUnipotentPoint`: the
+  symmetric algebra on the primitive elements maps bijectively onto the coordinate Hopf algebra,
   over an algebraically closed field when every rational point is unipotent.
 
 ## References

@@ -25,11 +25,14 @@ import TauCeti.Algebra.AlgebraicGroup.Unipotent.Reduced
 Let `U` be a unipotent closed subgroup of a finite-type affine group over a field `k`, cut out by
 a Hopf ideal `I`, and let `Z(U)` be its centre, cut out by `I.center`. This file shows:
 
+* every geometric point of `Z(U)` is unipotent, over any field;
 * when `U` is smooth and geometrically connected, `Z(U)` is nontrivial as soon as `U` is: after
   base change to an algebraic closure, a nontrivial smooth connected unipotent group has a
   nontrivial central closed subgroup, and the centre commutes with base change;
-* in characteristic zero, `Z(U)` is smooth and unipotent, and it is a vector group, the spectrum
-  of the symmetric algebra on the primitive elements of its coordinate ring.
+* in characteristic zero, `Z(U)` is smooth and unipotent. It is then a vector group, the spectrum
+  of the symmetric algebra on the primitive elements of its coordinate ring, by
+  `TauCeti.HopfAlgebra.liftBialgHom_primitive_bijective` applied to
+  `TauCeti.HopfIdeal.unipotent_center`.
 
 Over an algebraically closed field `k`, let `Z(U)°_red` be the reduced connected centre of `U`, cut
 out by `I.reducedConnectedCenter`. This file shows:
@@ -47,14 +50,15 @@ need not be smooth, and there the reduced connected centre is the subgroup to us
 
 ## Main declarations
 
+* `TauCeti.HopfIdeal.geometricallyUnipotent_center`: over any field, every geometric point of the
+  centre of a unipotent closed subgroup is unipotent.
 * `TauCeti.HopfIdeal.center_eq_augmentation_iff_of_smoothUnipotent`: the centre of a smooth
   geometrically connected unipotent closed subgroup is trivial exactly when the subgroup is.
 * `TauCeti.HopfIdeal.smoothUnipotent_center`: in characteristic zero, the centre of a unipotent
   closed subgroup is smooth and unipotent.
 * `TauCeti.HopfIdeal.unipotent_center`: in characteristic zero, it is unipotent in the comodule
-  sense.
-* `TauCeti.HopfIdeal.liftBialgHom_primitive_bijective_center`: in characteristic zero, it is a
-  vector group.
+  sense. This is the hypothesis of `TauCeti.HopfAlgebra.symmetricAlgebraPrimitiveBialgEquiv`,
+  which identifies its coordinate ring with the symmetric algebra on the primitive elements.
 * `TauCeti.HopfIdeal.smoothUnipotent_reducedConnectedCenter`: the reduced connected centre of a
   unipotent closed subgroup is smooth and unipotent.
 * `TauCeti.HopfIdeal.liftBialgHom_primitive_bijective_reducedConnectedCenter`: in characteristic
@@ -88,8 +92,10 @@ variable {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k H}
 
 section Center
 
-/-- The centre of a unipotent closed subgroup is unipotent. -/
-private theorem geometricallyUnipotent_center
+/-- **The centre of a unipotent closed subgroup is unipotent.** Over any field, if every geometric
+point of the closed subgroup cut out by `I` is unipotent, every geometric point of its centre is
+unipotent. -/
+theorem geometricallyUnipotent_center
     (hI : geometricallyUnipotentPointsCommHopfAlgProperty k
       (FiniteTypeCommHopfAlgCat.quotient H I).obj) :
     geometricallyUnipotentPointsCommHopfAlgProperty k
@@ -149,24 +155,15 @@ theorem smoothUnipotent_center
 
 /-- In characteristic zero, the centre of a unipotent closed subgroup is unipotent in the
 comodule sense: every nonzero comodule over its coordinate Hopf algebra has a nonzero fixed
-vector. -/
+vector. As the centre is commutative, it is therefore a vector group:
+`TauCeti.HopfAlgebra.liftBialgHom_primitive_bijective` shows that the symmetric algebra on the
+primitive elements of its coordinate Hopf algebra maps bijectively onto it. -/
 theorem unipotent_center
     (hI : geometricallyUnipotentPointsCommHopfAlgProperty k
       (FiniteTypeCommHopfAlgCat.quotient H I).obj) :
     unipotentCommHopfAlgProperty k (_root_.CommHopfAlgCat.of k (H ⧸ I.center.toIdeal)) :=
   ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp
     (smoothUnipotent_center hI)).2
-
-/-- **The centre of a unipotent group is a vector group in characteristic zero.** Over a field
-of characteristic zero, if every geometric point of the closed subgroup cut out by `I` is
-unipotent, the symmetric algebra on the primitive elements of the coordinate Hopf algebra of its
-centre maps bijectively onto it. -/
-theorem liftBialgHom_primitive_bijective_center
-    (hI : geometricallyUnipotentPointsCommHopfAlgProperty k
-      (FiniteTypeCommHopfAlgCat.quotient H I).obj) :
-    Function.Bijective (SymmetricAlgebra.liftBialgHom
-      (Coalgebra.skewPrimitive k (1 : H ⧸ I.center.toIdeal) 1).subtype fun p ↦ p.property) :=
-  HopfAlgebra.liftBialgHom_primitive_bijective (unipotent_center hI)
 
 end Center
 

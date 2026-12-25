@@ -32,6 +32,10 @@ normal closed subgroup, reduced or not.
 * `TauCeti.HopfIdeal.center`: the Hopf ideal of the centre of a closed subgroup, in the ambient
   coordinate ring.
 * `TauCeti.HopfIdeal.le_center`: the centre of a closed subgroup lies in that subgroup.
+* `TauCeti.HopfIdeal.map_mkQuotient_center`: restricting the ambient centre to the subgroup gives
+  the intrinsic centre.
+* `TauCeti.HopfIdeal.center_le_iff`: the centre is the largest closed subgroup of the subgroup
+  that is central in it.
 * `TauCeti.HopfIdeal.center_eq_augmentation_iff`: the ambient centre is trivial exactly when
   the intrinsic one is.
 * `TauCeti.HopfIdeal.isCocomm_center`: the centre of a closed subgroup is commutative.
@@ -90,6 +94,26 @@ defining ideals. -/
 theorem le_center : I ≤ I.center := fun x hx ↦ by
   rw [mem_center, Ideal.Quotient.eq_zero_iff_mem.mpr (mem_toIdeal.mpr hx)]
   exact zero_mem _
+
+/-- Restricting the ambient centre of `N` to `N` gives the intrinsic centre of `N`. -/
+@[simp]
+theorem map_mkQuotient_center :
+    I.center.map (Bialgebra.Quotient.mkBialgHom I.toIdeal) =
+      CommHopfAlgCat.centerDefiningIdeal (_root_.CommHopfAlgCat.of R (H ⧸ I.toIdeal)) :=
+  map_comapOfSurjective _ _ (Bialgebra.Quotient.mkBialgHom_surjective _)
+
+/-- **The centre of a closed subgroup is its largest central closed subgroup.** A closed subgroup
+of the ambient group, cut out by `J`, lies in the centre `Z(N)` of the closed subgroup `N` cut out
+by `I` exactly when it lies in `N` and is central in `N`. The inequalities are reversed on
+defining ideals. -/
+theorem center_le_iff {J : HopfIdeal R H} :
+    I.center ≤ J ↔ I ≤ J ∧ (J.map (Bialgebra.Quotient.mkBialgHom I.toIdeal)).IsCentral := by
+  rw [← CommHopfAlgCat.centerDefiningIdeal_le_iff (_root_.CommHopfAlgCat.of R (H ⧸ I.toIdeal))]
+  refine ⟨fun h ↦ ⟨I.le_center.trans h, ?_⟩, fun ⟨hIJ, h⟩ ↦ ?_⟩
+  · rw [← I.map_mkQuotient_center]
+    exact map_mono _ h
+  · rw [← comapOfSurjective_map_mkBialgHom hIJ]
+    exact comapOfSurjective_mono _ _ h
 
 /-- The ambient centre of `N` is trivial exactly when the intrinsic centre of `N` is trivial. -/
 @[simp]

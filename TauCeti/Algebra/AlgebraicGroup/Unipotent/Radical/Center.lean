@@ -25,7 +25,8 @@ The centre `Z(U)` of `U`, viewed as a closed subgroup of `G`, is cut out by
 (`center_unipotentRadicalDefiningIdeal_eq_augmentation_iff`), over every field. In characteristic
 zero it is a connected normal smooth unipotent subgroup of `G`
 (`isUnipotentRadicalCandidate_center_unipotentRadicalDefiningIdeal`) and a vector group
-(`TauCeti.HopfIdeal.liftBialgHom_primitive_bijective_center`). No algebraic closedness is needed,
+(`TauCeti.HopfAlgebra.symmetricAlgebraPrimitiveBialgEquiv` applied to
+`TauCeti.HopfIdeal.unipotent_center`). No algebraic closedness is needed,
 so `Z(U)` starts inductions along the unipotent radical over an arbitrary field of characteristic
 zero.
 
