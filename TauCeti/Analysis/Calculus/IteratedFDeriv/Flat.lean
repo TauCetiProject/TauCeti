@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Analysis.Calculus.ContDiff.Comp
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 
 /-!
 # Iterated derivatives of functions flat at a point or on a set
@@ -21,9 +22,8 @@ most `k` moves away from `x`: on a convex set where `‖D^{k+1} f‖ ≤ M`, the
 Taylor-type estimate `‖f y - f x‖ ≤ M * ‖y - x‖ ^ (k + 1)`
 (`TauCeti.norm_sub_le_pow_of_iteratedFDeriv_eq_zero`).
 
-The derivatives of a function smooth at a point are bounded near it
-(`ContDiffAt.isBigO_iteratedFDeriv_one`). If they vanish along a whole set `A`, then they vanish on
-the closure of `A` too (`TauCeti.iteratedFDeriv_eq_zero_of_mem_closure`,
+If the derivatives of a smooth function vanish along a whole set `A`, then they vanish on the
+closure of `A` too (`TauCeti.iteratedFDeriv_eq_zero_of_mem_closure`,
 `TauCeti.iteratedFDeriv_eq_zero_of_mem_inter_closure`), and comparing with the points of `A`
 nearest to `y` turns the estimate into a bound by powers of the distance to `A`: if the derivatives
 of `f` of order less than `n + N` vanish on `A`, the `n`-th derivative is `O(infDist y A ^ N)`
@@ -104,11 +104,6 @@ section NontriviallyNormedField
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F} {x : E} {n : ℕ}
-
-/-- The `n`-th derivative of a map `Cⁿ` at `x` is bounded near `x`. -/
-theorem _root_.ContDiffAt.isBigO_iteratedFDeriv_one (hf : ContDiffAt 𝕜 n f x) :
-    iteratedFDeriv 𝕜 n f =O[𝓝 x] fun _ ↦ (1 : ℝ) :=
-  (hf.continuousAt_iteratedFDeriv le_rfl).tendsto.isBigO_one ℝ
 
 /-- If the `n`-th derivative of a map `Cⁿ` at `x` vanishes on a set `A` near `x`, and `x` lies in
 the closure of `A`, then the `n`-th derivative vanishes at `x`. -/
