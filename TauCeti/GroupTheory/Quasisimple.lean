@@ -100,6 +100,26 @@ theorem le_center_of_normal (h : IsQuasisimple G) {N : Subgroup G} (hN : N.Norma
   have := h.isPerfect
   exact hN.le_of_isSimpleGroup_quotient hN'
 
+/-- A normal subgroup either contains a given normal quasisimple subgroup or centralizes it.
+This reduces the normal subgroup problem in an overgroup to computing a centralizer. -/
+theorem le_or_le_centralizer {K : Subgroup G} [K.Normal] (h : IsQuasisimple K)
+    (N : Subgroup G) [N.Normal] : K ≤ N ∨ N ≤ centralizer (K : Set G) := by
+  refine or_iff_not_imp_left.mpr fun hn ↦ ?_
+  have hZ : N.subgroupOf K ≤ center K :=
+    h.le_center_of_normal inferInstance (mt subgroupOf_eq_top.mp hn)
+  -- The intersection is central in K, so the three subgroups lemma kills [K,K,N].
+  have hc : ⁅⁅K, N⁆, K⁆ = ⊥ := by
+    refine commutator_eq_bot_iff_le_centralizer.mpr ((commutator_le_inf K N).trans ?_)
+    intro x hx
+    rw [mem_inf] at hx
+    have hxZ := hZ (mem_subgroupOf.mpr hx.2 : (⟨x, hx.1⟩ : K) ∈ N.subgroupOf K)
+    exact mem_centralizer_iff.mpr fun y hy ↦
+      congrArg K.subtype (mem_center_iff.mp hxZ ⟨y, hy⟩)
+  have := h.isPerfect
+  rw [← commutator_eq_bot_iff_le_centralizer, commutator_comm]
+  suffices ⁅⁅K, K⁆, N⁆ = ⊥ by rwa [commutator_eq_self] at this
+  exact commutator_commutator_eq_bot_of_rotate hc (by rwa [commutator_comm N K])
+
 /-- **Every nontrivial homomorphic image of a quasisimple group is quasisimple.** -/
 theorem of_surjective (h : IsQuasisimple G) (f : G →* H) (hf : Function.Surjective f)
     [Nontrivial H] : IsQuasisimple H := by
