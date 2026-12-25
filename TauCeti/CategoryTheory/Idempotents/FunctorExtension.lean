@@ -29,6 +29,9 @@ surjectivity forces this uses that fully faithful functors reflect retracts
 instance, a dense triangulated subcategory has the same idempotent completion as its ambient
 category.
 
+If `C` itself is idempotent complete, such a functor `F` is already an equivalence
+(`CategoryTheory.Functor.FullyFaithful.isEquivalence_of_retractClosure_eq_top`).
+
 A natural transformation between functors out of `Karoubi C` is determined by its components at
 the objects of `C` (`CategoryTheory.Idempotents.natTrans_ext`). The extension `functorExtension₂`
 of functors to Karoubi envelopes is compatible with identities and composites:
@@ -161,6 +164,14 @@ theorem isEquivalence_functorExtension₂ (hF : F.FullyFaithful)
   faithful := hF.functorExtension₂.faithful
   full := hF.functorExtension₂.full
   essSurj := hF.essSurj_functorExtension₂_iff.2 h
+
+/-- A fully faithful functor from an idempotent complete category is an equivalence if every object
+of the target is a retract of an object of the essential image. -/
+theorem isEquivalence_of_retractClosure_eq_top [IsIdempotentComplete C] (hF : F.FullyFaithful)
+    (h : F.essImage.retractClosure = ⊤) : F.IsEquivalence :=
+  have := hF.full
+  have := hF.faithful
+  { essSurj := F.essSurj_iff_essImage_eq_top.2 (F.essImage.retractClosure_eq_self.symm.trans h) }
 
 /-- The equivalence `Karoubi C ≌ Karoubi D` of idempotent completions induced by a fully faithful
 functor `F : C ⥤ D` such that every object of `D` is a retract of an object of the essential image
