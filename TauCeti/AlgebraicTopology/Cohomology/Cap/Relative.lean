@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.StandardLinear
 public import TauCeti.AlgebraicTopology.Cohomology.Cap.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Relative
 public import TauCeti.AlgebraicTopology.Singular.AlexanderWhitney.Relative
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.System
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.Basic
@@ -48,9 +50,14 @@ pairing `μ : M ⊗ S ⟶ N` in an abelian monoidal category.
 * `TopPair.singularCap_coefficient_naturality`: the native relative cap product commutes with
   compatible changes of every coefficient object.
 * `TopPair.singularCap_coefficient_naturality_map`: the same square combined with a map of pairs.
-* `TopPair.singularCapWith`: for abelian groups, capping with a fixed class `γ ∈ Hₙ(X, A; ℤ)` as
-  a morphism `Hᵖ(X, A; L) ⟶ H_q(X; L)` of abelian groups; the local instance
-  `CategoryTheory.MonoidalPreadditive.monoidalLinearInt` supplies the `ℤ`-linear structure.
+* `TopPair.singularCapWith`: for modules over a commutative ring `Λ`, capping with a fixed class
+  `γ ∈ Hₙ(X, A; G)` as a morphism `Hᵖ(X, A; G, L) ⟶ H_q(X; L)` of `Λ`-modules. The `Λ`-linear
+  structure of `ModuleCat Λ` is any one equal to Mathlib's (`ModuleCat.IsStandardLinear`), so that
+  for `Λ = ℤ` it may be the one of a preadditive category.
+* `TopPair.singularCohomologyMap_comp_singularCapWith`: its naturality in maps of pairs.
+* `TauCeti.singularCohomologyMap_ofSubsetMap_id_comp_singularCapWith`: for `S ⊆ T`, capping the
+  pull-back to `Hᵖ(M, M ∖ T)` of a class with `γ ∈ Hₙ(M, M ∖ T)` is capping the class with the
+  restriction of `γ` to `Hₙ(M, M ∖ S)`.
 * `TopPair.singularCap_singularCohomologyδ`: compatibility with the connecting morphisms of the
   pair, `x ⌢ δβ = i_*(∂x ⌢ β)` for `β ∈ Hᵖ(A)`, `x ∈ Hₙ(X, A)` and `i : A ⟶ X` the inclusion.
 
@@ -430,32 +437,75 @@ end Connecting
 
 section FixedClass
 
-/-! ### Capping with a fixed integral class -/
+/-! ### Capping with a fixed class -/
 
-attribute [local instance] MonoidalPreadditive.monoidalLinearInt
+variable {Λ : Type w} [CommRing Λ] [Linear Λ (ModuleCat.{w} Λ)] [ModuleCat.IsStandardLinear.{w} Λ]
+  [MonoidalLinear Λ (ModuleCat.{w} Λ)] {G : ModuleCat.{w} Λ}
 
-/-- **Capping with a fixed homology class** `γ ∈ Hₙ(X, A; ℤ)` of a pair `P = (X, A)`: the map
-`Hᵖ(X, A; L) ⟶ H_q(X; L)`, `α ↦ γ ⌢ α`, for `p + q = n`. -/
-def singularCapWith (P : TopPair.{0}) (L : ModuleCat.{0} ℤ) {n : ℕ}
-    (γ : P.singularHomology (C := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) n) (p q : ℕ)
-    (h : p + q = n) :
-    P.singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ L p ⟶
-      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj L).obj P.fst :=
-  -- `AddMonoidHom.toIntLinearMap` would use the `ℤ`-module structures of the underlying additive
-  -- groups rather than those of the objects of `ModuleCat ℤ`.
-  let f := (LinearMap.applyₗ (R := ℤ) γ).toAddMonoidHom.comp <|
-    ModuleCat.homAddEquiv.toAddMonoidHom.comp
-      (P.singularCap ℤ (ρ_ _).inv (ρ_ L).hom p q n h).toAddMonoidHom
-  ModuleCat.ofHom { f with map_smul' := map_intCast_smul f ℤ ℤ }
+/-- **Capping with a fixed homology class** `γ ∈ Hₙ(X, A; G)` of a pair `P = (X, A)`, for a module
+`G` over a commutative ring `Λ`: the map `Hᵖ(X, A; G, L) ⟶ H_q(X; L)`, `α ↦ γ ⌢ α`, for
+`p + q = n`, from the cohomology of cochains on the chains with coefficients in `G`. -/
+def singularCapWith (P : TopPair.{w}) (L : ModuleCat.{w} Λ) {n : ℕ}
+    (γ : P.singularHomology (C := ModuleCat.{w} Λ) G n) (p q : ℕ) (h : p + q = n) :
+    P.singularCohomology G Λ L p ⟶
+      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) q).obj L).obj P.fst :=
+  let f : P.singularCohomology G Λ L p →ₗ[Λ]
+      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) q).obj L).obj P.fst :=
+    { toFun := fun α ↦ (P.singularCap Λ (ρ_ G).inv (ρ_ L).hom p q n h α).hom γ
+      map_add' := fun α β ↦ by
+        rw [map_add, ModuleCat.hom_add, LinearMap.add_apply]
+      map_smul' := fun r α ↦ by
+        obtain rfl := ModuleCat.IsStandardLinear.eq_instLinear.{w} Λ
+        rw [map_smul, ModuleCat.hom_smul, LinearMap.smul_apply, RingHom.id_apply] }
+  ModuleCat.ofHom f
 
 /-- Capping with a fixed class `γ` evaluates the relative cap product at `γ`. -/
-lemma singularCapWith_apply (P : TopPair.{0}) (L : ModuleCat.{0} ℤ) {n : ℕ}
-    (γ : P.singularHomology (C := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) n) (p q : ℕ)
-    (h : p + q = n)
-    (α : P.singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ L p) :
-    P.singularCapWith L γ p q h α = (P.singularCap ℤ (ρ_ _).inv (ρ_ L).hom p q n h α).hom γ :=
+lemma singularCapWith_apply (P : TopPair.{w}) (L : ModuleCat.{w} Λ) {n : ℕ}
+    (γ : P.singularHomology (C := ModuleCat.{w} Λ) G n) (p q : ℕ) (h : p + q = n)
+    (α : P.singularCohomology G Λ L p) :
+    P.singularCapWith L γ p q h α = (P.singularCap Λ (ρ_ G).inv (ρ_ L).hom p q n h α).hom γ :=
   (rfl)
+
+/-- **Naturality of capping with a fixed class**: for a map of pairs `f : P ⟶ P'` and a class `γ`
+of `P`, pulling back along `f`, capping with `γ` and pushing forward along `f` is capping with
+`f_* γ`. -/
+@[reassoc]
+lemma singularCohomologyMap_comp_singularCapWith {P P' : TopPair.{w}} (f : P ⟶ P')
+    (L : ModuleCat.{w} Λ) {n : ℕ} (γ : P.singularHomology (C := ModuleCat.{w} Λ) G n) (p q : ℕ)
+    (h : p + q = n) :
+    TopPair.singularCohomologyMap f p ≫ P.singularCapWith L γ p q h ≫
+        ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) q).obj L).map (Hom.fst f) =
+      P'.singularCapWith L (TopPair.singularHomologyMap f G n γ) p q h := by
+  ext α
+  exact ConcreteCategory.congr_hom
+    (singularCap_naturality f Λ (ρ_ G).inv (ρ_ L).hom p q n h α) γ
 
 end FixedClass
 
 end TopPair
+
+namespace TauCeti
+
+variable {Λ : Type w} [CommRing Λ] [Linear Λ (ModuleCat.{w} Λ)] [ModuleCat.IsStandardLinear.{w} Λ]
+  [MonoidalLinear Λ (ModuleCat.{w} Λ)] {G : ModuleCat.{w} Λ}
+
+/-- **Capping with a restricted local class**: for `S ⊆ T` in a space `M` and a class
+`γ ∈ Hₙ(M, M ∖ T; G)`, pulling a class back along `(M, M ∖ T) ⟶ (M, M ∖ S)` and capping with `γ`
+is capping it with the restriction of `γ` to `Hₙ(M, M ∖ S; G)`. -/
+@[reassoc]
+lemma singularCohomologyMap_ofSubsetMap_id_comp_singularCapWith {M : Type w} [TopologicalSpace M]
+    {S T : Set M} (hST : S ⊆ T) (L : ModuleCat.{w} Λ) {n : ℕ}
+    (γ : (localHomology G T n : ModuleCat.{w} Λ)) (p q : ℕ) (h : p + q = n) :
+    TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 (TopCat.of M))
+        (Set.compl_subset_compl.2 hST)) p ≫
+        (TopPair.ofSubset (Tᶜ : Set (TopCat.of M))).singularCapWith L γ p q h =
+      (TopPair.ofSubset (Sᶜ : Set (TopCat.of M))).singularCapWith L
+        (localHomologyRestriction G hST n γ) p q h := by
+  let f := TopPair.ofSubsetMap (𝟙 (TopCat.of M)) (Set.compl_subset_compl.2 hST)
+  have hfst : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) q).obj L).map
+      (TopPair.Hom.fst f) = 𝟙 _ :=
+    (congrArg _ (TopPair.ofSubsetMap_fst _ _)).trans (CategoryTheory.Functor.map_id _ _)
+  have := TopPair.singularCohomologyMap_comp_singularCapWith f L γ p q h
+  rwa [hfst, Category.comp_id, ← localHomologyRestriction_def] at this
+
+end TauCeti

@@ -151,6 +151,16 @@ theorem bijective_toSpanSingleton_of_span_eq_top {R M : Type*} [CommSemiring R]
   obtain ⟨u, hu⟩ := e.span_singleton_eq_top_iff_isUnit.1 hx
   exact e.bijective_smul_of_apply_eq_one ((↑u⁻¹ : R) • e.toLinearMap) (by simp [← hu])
 
+/-- **A linear map out of a module isomorphic to the base ring is determined by its value at a
+generator**, which can be prescribed: for `e : M ≃ₗ[R] R`, if `x` spans `M`, then evaluation at `x`
+is a bijection from the linear maps `M →ₗ[R] N` to `N`. -/
+theorem bijective_apply_of_span_eq_top {R M : Type*} (N : Type*) [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] (e : M ≃ₗ[R] R) {x : M}
+    (hx : Submodule.span R {x} = ⊤) : Function.Bijective fun f : M →ₗ[R] N ↦ f x := by
+  let E := LinearEquiv.ofBijective _ (e.bijective_toSpanSingleton_of_span_eq_top hx)
+  convert ((E.symm.arrowCongr (.refl R N)).trans (LinearMap.ringLmapEquivSelf R R N)).bijective
+  simp [E]
+
 open scoped TensorProduct in
 /-- **A pure tensor generates a tensor product of modules isomorphic to the base ring exactly when
 both factors generate.** For `eM : M ≃ₗ[R] R` and `eN : N ≃ₗ[R] R`, the pure tensor `x ⊗ y` spans
