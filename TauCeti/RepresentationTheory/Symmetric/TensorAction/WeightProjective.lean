@@ -134,7 +134,6 @@ local notation "Φ" => equivTensorCentralizer R n b
 
 /-- On tensor space the weight idempotent keeps just the words with the prescribed
 multiplicities. This includes the zero operator for weights of the wrong degree. -/
-@[simp]
 theorem equivTensorCentralizer_weightIdempotent_apply (α : ι →₀ ℕ) (J : Fin n → ι) :
     (Φ (weightIdempotent R ι n α)).val (B J) = if content J = α then B J else 0 := by
   apply (B).repr.injective
@@ -145,6 +144,14 @@ theorem equivTensorCentralizer_weightIdempotent_apply (α : ι →₀ ℕ) (J : 
   by_cases h : content J = α
   · simp only [h, and_true, ite_eq_left, Basis.repr_self_apply, @eq_comm _ I]
   · simp [h]
+
+/-- The weight projection on pure tensors of basis vectors, in simp normal form. -/
+@[simp]
+theorem equivTensorCentralizer_weightIdempotent_tprod (α : ι →₀ ℕ) (J : Fin n → ι) :
+    (Φ (weightIdempotent R ι n α)).val (⨂ₜ[R] i, b (J i)) =
+      if content J = α then (⨂ₜ[R] i, b (J i)) else 0 := by
+  simpa only [Basis.piTensorProduct_apply] using
+    equivTensorCentralizer_weightIdempotent_apply b α J
 
 omit [Fintype ι] [DecidableEq ι] in
 private theorem place_apply_word (σ : Equiv.Perm (Fin n)) (I : Fin n → ι) :
@@ -271,12 +278,10 @@ theorem coe_weightProjectiveEquivYoungInvariants_apply (I : Fin n → ι) (a : Q
     (weightProjectiveEquivYoungInvariants b I a : T) = (Φ a.val).val (B I) := by rfl
 
 /-- The generating idempotent corresponds to the word tensor itself. -/
-@[simp]
 theorem weightProjectiveEquivYoungInvariants_generator (I : Fin n → ι) :
     letI := tensorModule n b
     (weightProjectiveEquivYoungInvariants b I (spanSingletonGenerator e[I]) : T) = B I := by
-  rw [coe_weightProjectiveEquivYoungInvariants_apply, coe_spanSingletonGenerator,
-    equivTensorCentralizer_weightIdempotent_apply, ite_eq_left rfl]
+  simp
 
 /-- Every weak composition gives the projective for the Young subgroup of its sorted word. -/
 theorem exists_monotone_weightProjective_equiv [LinearOrder ι] {α : ι →₀ ℕ}
