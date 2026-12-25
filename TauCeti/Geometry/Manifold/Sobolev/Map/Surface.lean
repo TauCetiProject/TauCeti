@@ -27,7 +27,8 @@ The library has two first-order Sobolev classes of maps from a surface `Σ` to a
 * The class `TauCeti.IsSobolevMap 𝓘(ℝ, ℂ) J p u` of maps between real manifolds, tested in the
   charts of the underlying real surface, with weak differentials `TauCeti.HasWeakMFDerivMap`.
 
-This file proves that they agree, for a smooth boundaryless target `N`, possibly infinite-dimensional.
+This file proves that they agree, for a smooth boundaryless target `N`, which may be
+infinite-dimensional.
 
 * `TauCeti.memWkpLocMap_one_iff_isSobolevMap`: for a Riemann surface, `MemWkpLocMap J p 1` is
   `IsSobolevMap 𝓘(ℝ, ℂ) J p`. The weak differentials are compared in

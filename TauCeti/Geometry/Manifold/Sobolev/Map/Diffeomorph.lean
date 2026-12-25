@@ -29,8 +29,9 @@ of the source and of the target:
   `Diffeomorph.hasWeakMFDerivMap_diffeomorph_comp_iff`: the same for `Φ ∘ f` with `Φ : N ≃ P`.
 
 One direction is the chain rule for a submersion or for a `C¹` outer map, and the other is the same
-rule for the inverse diffeomorphism. Completeness of the models of `N` and `P` is not assumed: a weak
-derivative in a chart supplies it.
+rule for the inverse diffeomorphism. Completeness of the models of `N` and `P` is not assumed: a
+weak derivative in a chart supplies it. For a
+diffeomorphism `M' ≃ M`, finite dimension is assumed for the model of `M'` only.
 -/
 
 public section
@@ -66,7 +67,7 @@ private theorem HasWeakMFDerivMap.congr_of_eq {g : M → N}
   subst hfg
   rwa [show Df = Dg from funext fun x ↦ ContinuousLinearMap.ext fun v ↦ (hD x v).symm]
 
-variable [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
+variable [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
   [I.Boundaryless] [IsManifold I 1 M] [J.Boundaryless] [IsManifold J 1 N]
 
 section Source
@@ -75,10 +76,26 @@ variable [MeasureSpace E₀] [FiniteDimensional ℝ E₀] [BorelSpace E₀]
   [(volume : Measure E₀).IsAddHaarMeasure] [I₀.Boundaryless] [IsManifold I₀ 1 M']
   (e : M' ≃ₘ^n⟮I₀, I⟯ M)
 
+omit [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure] [I.Boundaryless]
+  [IsManifold I 1 M] [MeasureSpace E₀] [BorelSpace E₀] [(volume : Measure E₀).IsAddHaarMeasure]
+  [I₀.Boundaryless] [IsManifold I₀ 1 M'] in
+/-- The model of a manifold diffeomorphic to one with a finite-dimensional model is
+finite-dimensional, if the manifold has a point. -/
+private theorem finiteDimensional_of_diffeomorph (hn : 1 ≤ n) (x : M) : FiniteDimensional ℝ E :=
+  -- The tangent spaces are the model spaces by definition.
+  let A : E₀ ≃L[ℝ] E :=
+    e.mfderivToContinuousLinearEquiv (zero_lt_one.trans_le hn).ne' (e.symm x)
+  A.toLinearEquiv.finiteDimensional
+
 /-- **Invariance under diffeomorphisms of the source.** For a `C^n` diffeomorphism `e : M' ≃ M`,
 `1 ≤ n`, the map `f ∘ e` is in `W^{1,p}_loc(M', N)` exactly when `f` is in `W^{1,p}_loc(M, N)`. -/
 theorem _root_.Diffeomorph.isSobolevMap_comp_diffeomorph_iff (hn : 1 ≤ n) :
     IsSobolevMap I₀ J p (f ∘ e) ↔ IsSobolevMap I J p f := by
+  rcases isEmpty_or_nonempty M with _ | ⟨⟨x₀⟩⟩
+  · have : IsEmpty M' := e.toEquiv.isEmpty
+    exact iff_of_true (isSobolevMap_iff.2 ⟨continuous_of_discreteTopology, isEmptyElim⟩)
+      (isSobolevMap_iff.2 ⟨continuous_of_discreteTopology, isEmptyElim⟩)
+  have := finiteDimensional_of_diffeomorph e hn x₀
   refine ⟨fun h ↦ ?_, fun h ↦ h.comp_isLocalDiffeomorph e.isLocalDiffeomorph hn⟩
   have h' := h.comp_isLocalDiffeomorph e.symm.isLocalDiffeomorph hn
   rwa [Function.comp_assoc, show e ∘ e.symm = id from funext e.apply_symm_apply,
@@ -91,6 +108,10 @@ theorem _root_.Diffeomorph.hasWeakMFDerivMap_comp_diffeomorph_iff (hn : 1 ≤ n)
     (hf : Continuous f) :
     HasWeakMFDerivMap I₀ J (f ∘ e) (fun x ↦ (Df (e x)).comp (mfderiv I₀ I e x)) ↔
       HasWeakMFDerivMap I J f Df := by
+  rcases isEmpty_or_nonempty M with _ | ⟨⟨x₀⟩⟩
+  · have : IsEmpty M' := e.toEquiv.isEmpty
+    exact iff_of_true (hasWeakMFDerivMap_iff.2 isEmptyElim) (hasWeakMFDerivMap_iff.2 isEmptyElim)
+  have := finiteDimensional_of_diffeomorph e hn x₀
   refine ⟨fun h ↦ ?_, fun h ↦ h.comp_isLocalDiffeomorph hf e.isLocalDiffeomorph hn⟩
   refine (h.comp_isLocalDiffeomorph (hf.comp e.continuous) e.symm.isLocalDiffeomorph
     hn).congr_of_eq (funext fun x ↦ congrArg f (e.apply_symm_apply x)) fun x v ↦ ?_
@@ -102,7 +123,7 @@ end Source
 
 section Target
 
-variable [NormedAddCommGroup E''] [NormedSpace ℝ E''] [TopologicalSpace H'']
+variable [FiniteDimensional ℝ E] [NormedAddCommGroup E''] [NormedSpace ℝ E''] [TopologicalSpace H'']
   {K : ModelWithCorners ℝ E'' H''} [K.Boundaryless] [TopologicalSpace P] [ChartedSpace H'' P]
   [IsManifold K 1 P] (Φ : N ≃ₘ^n⟮J, K⟯ P)
 
