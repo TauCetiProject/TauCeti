@@ -187,8 +187,7 @@ original module structure, by `TauCeti.FormalModule.isScalarTower_universalCover
 def universalCoverModule : Module E (ρ.universalCover a S) :=
   letI := ρ.isComm
   letI := ρ.topNilpotentPointModule S
-  haveI := (ρ.bijective_smul_universalCover a S).isLocalizedModule_id_powers
-  IsLocalizedModule.module (Submonoid.powers a) LinearMap.id
+  (ρ.bijective_smul_universalCover a S).localizationAwayModule E
 
 theorem isScalarTower_universalCoverModule :
     letI := ρ.isComm
@@ -197,8 +196,7 @@ theorem isScalarTower_universalCoverModule :
     IsScalarTower A E (ρ.universalCover a S) :=
   letI := ρ.isComm
   letI := ρ.topNilpotentPointModule S
-  haveI := (ρ.bijective_smul_universalCover a S).isLocalizedModule_id_powers
-  IsLocalizedModule.isScalarTower_module (Submonoid.powers a) LinearMap.id
+  (ρ.bijective_smul_universalCover a S).isScalarTower_localizationAwayModule E
 
 section InvSelf
 
