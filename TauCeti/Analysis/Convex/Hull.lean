@@ -61,7 +61,7 @@ theorem convexHull_eq_univ_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace �
   refine ⟨fun h f hf c ↦ ?_, fun h ↦ eq_univ_of_forall fun x ↦ ?_⟩
   · -- A half-space `{f ≤ c}` containing `A` contains its hull, but `f` takes the value `c + 1`.
     by_contra! hA
-    obtain ⟨v, hv⟩ : ∃ v, f v ≠ 0 := by simpa using DFunLike.ne_iff.1 hf
+    obtain ⟨v, hv⟩ := ContinuousLinearMap.exists_ne_zero hf
     have hle : f (((c + 1) / f v) • v) ≤ c :=
       convexHull_min (t := {y | f y ≤ c}) (fun a ha ↦ hA a ha) (convex_halfSpace_le f.isLinear c)
         (h ▸ mem_univ (((c + 1) / f v) • v))

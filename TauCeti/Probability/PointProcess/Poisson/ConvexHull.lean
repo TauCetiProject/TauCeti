@@ -50,17 +50,32 @@ variable {Ω E : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
   [BorelSpace E] {N : Ω → Measure E} {Λ : Measure E} [Λ.IsAddHaarMeasure]
 
-/-- The union of the balls of centre `k • v` and radius `k` over the integers `k ≥ n` has infinite
-Haar measure in a nontrivial space: it contains translates of arbitrarily large balls. -/
-private theorem measure_iUnion_ball_smul_eq_top [Nontrivial E] (v : E) (n : ℕ) :
-    Λ (⋃ m : ℕ, ball (((n + m : ℕ) : ℝ) • v) (n + m : ℕ)) = ∞ := by
+/-- The region `R(v, n)`: the union of the balls of centre `k • v` and radius `k` over the integers
+`k ≥ n`. -/
+private def region (v : E) (n : ℕ) : Set E :=
+  ⋃ k ≥ n, ball ((k : ℝ) • v) k
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- A point lies in `R(v, n)` exactly when it lies in one of the balls of the union. -/
+private theorem mem_region {v a : E} {n : ℕ} :
+    a ∈ region v n ↔ ∃ k ≥ n, a ∈ ball ((k : ℝ) • v) k := by
+  simp only [region, mem_iUnion, exists_prop]
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The region `R(v, n)` is open. -/
+private theorem isOpen_region (v : E) (n : ℕ) : IsOpen (region v n) :=
+  isOpen_iUnion fun _ ↦ isOpen_iUnion fun _ ↦ isOpen_ball
+
+/-- The region `R(v, n)` has infinite Haar measure in a nontrivial space: it contains translates of
+arbitrarily large balls. -/
+private theorem measure_region_eq_top [Nontrivial E] (v : E) (n : ℕ) : Λ (region v n) = ∞ := by
   refine top_unique ?_
   rw [← measure_univ_of_isAddLeftInvariant Λ, ← iUnion_ball_nat (0 : E),
     Monotone.measure_iUnion fun m m' hm ↦ ball_subset_ball (by exact_mod_cast hm)]
   refine iSup_le fun m ↦ ?_
   calc Λ (ball 0 m) ≤ Λ (ball 0 (n + m : ℕ)) := measure_mono (ball_subset_ball (by simp))
     _ = Λ (ball (((n + m : ℕ) : ℝ) • v) (n + m : ℕ)) := (Λ.addHaar_ball_center _ _).symm
-    _ ≤ _ := measure_mono (subset_iUnion (fun m : ℕ ↦ ball (((n + m : ℕ) : ℝ) • v) (n + m : ℕ)) m)
+    _ ≤ Λ (region v n) := measure_mono fun _ ha ↦ mem_region.2 ⟨n + m, n.le_add_right m, ha⟩
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- On the ball of centre `k • v` and radius `k`, a continuous linear functional `f` with
@@ -89,17 +104,15 @@ theorem IsPoissonRandomMeasure.ae_convexHull_positiveSingletons_eq_univ [Nontriv
   -- For each `v ∈ D` and `n`, the region `R(v, n)` has infinite intensity, so it almost surely
   -- contains an atom.
   have hocc (v : D) (n : ℕ) : ∀ᵐ ω ∂P,
-      ¬ Disjoint (⋃ m : ℕ, ball (((n + m : ℕ) : ℝ) • (v : E)) (n + m : ℕ))
-        (N ω).positiveSingletons := by
-    have hvoid := h.measure_setOf_disjoint_positiveSingletons
-      (isOpen_iUnion fun m : ℕ ↦ isOpen_ball (x := ((n + m : ℕ) : ℝ) • (v : E))
-        (ε := (n + m : ℕ))).measurableSet
-    rw [measure_iUnion_ball_smul_eq_top, ENNReal.expNeg_top, ENNReal.coe_zero] at hvoid
+      ¬ Disjoint (region (v : E) n) (N ω).positiveSingletons := by
+    have hvoid :=
+      h.measure_setOf_disjoint_positiveSingletons (isOpen_region (v : E) n).measurableSet
+    rw [measure_region_eq_top, ENNReal.expNeg_top, ENNReal.coe_zero] at hvoid
     exact measure_eq_zero_iff_ae_notMem.1 hvoid
   filter_upwards [ae_all_iff.2 fun v ↦ ae_all_iff.2 (hocc v)] with ω hω
   refine TauCeti.convexHull_eq_univ_iff.2 fun f hf c ↦ ?_
   -- A point `v ∈ D` with `f v > ‖f‖ + 1`, from the nonempty open set where this holds.
-  obtain ⟨w, hw⟩ : ∃ w, f w ≠ 0 := by simpa using DFunLike.ne_iff.1 hf
+  obtain ⟨w, hw⟩ := ContinuousLinearMap.exists_ne_zero hf
   have hw' : ‖f‖ + 1 < f (((‖f‖ + 2) / f w) • w) := by
     rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hw]
     linarith
@@ -107,8 +120,7 @@ theorem IsPoissonRandomMeasure.ae_convexHull_positiveSingletons_eq_univ [Nontriv
     (isOpen_lt (continuous_const (y := ‖f‖ + 1)) f.continuous) ⟨_, hw'⟩
   obtain ⟨n, hn⟩ := exists_nat_ge c
   obtain ⟨a, haR, ha⟩ := not_disjoint_iff.1 (hω ⟨v, hvD⟩ n)
-  obtain ⟨m, hm⟩ := mem_iUnion.1 haR
-  refine ⟨a, ha, hn.trans_lt ((by simp : (n : ℝ) ≤ (n + m : ℕ)).trans_lt ?_)⟩
-  exact lt_apply_of_mem_ball_smul hv hm
+  obtain ⟨k, hnk, hk⟩ := mem_region.1 haR
+  exact ⟨a, ha, (hn.trans (Nat.cast_le.2 hnk)).trans_lt (lt_apply_of_mem_ball_smul hv hk)⟩
 
 end TauCeti.Probability

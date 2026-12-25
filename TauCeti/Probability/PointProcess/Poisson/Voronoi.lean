@@ -91,9 +91,9 @@ theorem IsPoissonRandomMeasure.ae_isTessellation_voronoiTess [Nontrivial E]
   exact isTessellation_voronoiTess hd hc hconv
 
 /-- **One cell per point.** In a finite-dimensional real inner product space, for a Poisson random
-measure whose intensity is an additive Haar measure, almost surely every Voronoi cell of an atom is
-compact, so that taking the Voronoi cell is a bijection from the atoms onto the cells of the
-Poisson–Voronoi tessellation. -/
+measure whose intensity is an additive Haar measure, almost surely taking the Voronoi cell, as the
+map `voronoiCellNC`, is a bijection from the atoms onto the cells of the Poisson–Voronoi
+tessellation. -/
 theorem IsPoissonRandomMeasure.ae_bijOn_voronoiCellNC (h : IsPoissonRandomMeasure P N Λ) :
     ∀ᵐ ω ∂P, BijOn (voronoiCellNC (N ω).positiveSingletons) (N ω).positiveSingletons
       (voronoiTess (N ω).positiveSingletons) := by
