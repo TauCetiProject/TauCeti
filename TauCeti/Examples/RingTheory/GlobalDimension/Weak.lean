@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.RingTheory.DualNumber
+import TauCeti.Algebra.Ring.BooleanRing.Free
 import TauCeti.CategoryTheory.Preadditive.CategoryAlgebra.Free
 import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Free
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Matrix
@@ -27,7 +28,9 @@ small examples:
 * the dual numbers `k[ε] = k[x] ⧸ (x²)` over a field `k` have infinite weak global dimension;
 * the algebra `T₂(k)` of upper triangular `2 × 2` matrices over a field `k` has weak global
   dimension `1`. It is the category algebra of the `k`-linear quiver `0 → 1`, so its left modules
-  are the modules over that category, which has weak global dimension `1`.
+  are the modules over that category, which has weak global dimension `1`;
+* the free Boolean ring on any type has weak global dimension `0`, like every nonzero von Neumann
+  regular ring.
 -/
 
 namespace TauCeti
@@ -74,5 +77,11 @@ example :
         (IncidenceAlgebra.upperTriangularAlgEquiv k k (Fin 2)).toRingEquiv)).trans
       (CategoryAlgebra.moduleCatEquivModCat _))]
   exact ModCat.weakGlobalDimension_free k (Fin 2)
+
+/-- *weakGlobalDimension_freeBooleanRing*: the free Boolean ring `𝔽₂[x_j : j ∈ J] ⧸ (x_j² - x_j)`
+has weak global dimension `0`. It is a Boolean ring, hence von Neumann regular, so every module
+over it is flat, and it is nonzero. -/
+example (J : Type u) : weakGlobalDimension.{u} (FreeBooleanRing J) = 0 :=
+  weakGlobalDimension_eq_zero_of_isVonNeumannRegularRing (FreeBooleanRing J)
 
 end TauCeti
