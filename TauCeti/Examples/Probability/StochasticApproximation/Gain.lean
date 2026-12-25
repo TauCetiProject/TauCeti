@@ -255,17 +255,8 @@ theorem not_tendsto_inv_mul_sum_norm_gainMatrix_one_two_div_add_one_sub_inv_zero
 theorem gainMatrix_diagonal_one_ten_one_apply_one_one (t i : ℕ) :
     (diagonal ![1, 10] : Matrix (Fin 2) (Fin 2) ℝ).gainMatrix (fun _ ↦ 1) t i 1 1 =
       (1 - (-9) ^ (t - i)) / 10 := by
-  have hU : IsUnit (diagonal ![1, 10] : Matrix (Fin 2) (Fin 2) ℝ) :=
-    (isUnit_iff_isUnit_det _).mpr (by simp [det_diagonal, Fin.prod_univ_two])
-  have hinv : (diagonal ![1, 10] : Matrix (Fin 2) (Fin 2) ℝ)⁻¹ = diagonal ![1, 10⁻¹] :=
-    inv_eq_left_inv (by
-      rw [diagonal_mul_diagonal, ← diagonal_one]
-      congr 1
-      ext j
-      fin_cases j <;> norm_num)
-  rw [gainMatrix_const hU, one_smul, hinv, ← diagonal_one, diagonal_sub, diagonal_pow,
-    diagonal_sub, diagonal_mul_diagonal, diagonal_apply_eq]
-  norm_num
+  rw [gainMatrix_diagonal, diagonal_apply_eq]
+  norm_num [geom_sum_eq (by norm_num : (-9 : ℝ) ≠ 1)]
   ring
 
 /-- **A constant step below `2 / min Re μ` can give unbounded gains.** For the positively stable
