@@ -92,12 +92,9 @@ theorem eq_one_of_smul_zero_eq_of_smul_one_eq_of_smul_infty_eq
     (hinf : σ • infty k = infty k) : σ = 1 := by
   classical
   have h01 : adicOfIrreducible (irreducible_X (R := k)) ≠
-      adicOfIrreducible (irreducible_X_sub_C (1 : k)) := fun h ↦ by
-    have h1 := ord_adicOfIrreducible_X_self (k := k)
-    have h2 := ord_adicOfIrreducible_X_sub_C_X_sub_C_eq_zero_of_ne (k := k) zero_ne_one
-    rw [map_zero, sub_zero] at h2
-    rw [h, h2] at h1
-    exact zero_ne_one h1
+      adicOfIrreducible (irreducible_X_sub_C (1 : k)) := by
+    simpa only [map_zero, sub_zero] using
+      adicOfIrreducible_X_sub_C_injective.ne (zero_ne_one (α := k))
   refine eq_one_of_two_mul_genus_add_three_le_card (IsFunctionField.ratFunc k) inferInstance
     (S := {adicOfIrreducible irreducible_X, adicOfIrreducible (irreducible_X_sub_C 1), infty k})
     ?_ ?_
@@ -114,11 +111,6 @@ theorem eq_one_of_smul_zero_eq_of_smul_one_eq_of_smul_infty_eq
 section Inv
 
 variable {σ : RatFunc k ≃ₐ[k] RatFunc k}
-
-/-- An automorphism with `σ x = 1 / x` is an involution: `σ⁻¹ x = 1 / x`. -/
-theorem symm_apply_X_of_apply_X_eq_inv (hσ : σ RatFunc.X = RatFunc.X⁻¹) :
-    σ.symm RatFunc.X = RatFunc.X⁻¹ := by
-  rw [AlgEquiv.symm_apply_eq, map_inv₀, hσ, inv_inv]
 
 /-- An automorphism with `σ x = 1 / x` carries the place `x = a` to the place `x = 1 / a`, for
 `a ≠ 0`. -/
@@ -139,24 +131,23 @@ theorem smul_adicOfIrreducible_X_sub_C_of_apply_X_eq_inv (hσ : σ RatFunc.X = R
   have h0 : (adicOfIrreducible (irreducible_X_sub_C a)).ord (RatFunc.X : RatFunc k) = 0 := by
     simpa using ord_adicOfIrreducible_X_sub_C_X_sub_C_eq_zero_of_ne (b := a) (a := 0)
       (Ne.symm ha)
-  have hc : (adicOfIrreducible (irreducible_X_sub_C a)).ord (RatFunc.C (-a⁻¹)) = 0 := by
-    rw [← RatFunc.algebraMap_eq_C]
-    exact ord_algebraMap _ _
-  rw [smul_eq_adicOfIrreducible_X_sub_C_iff, map_sub, symm_apply_X_of_apply_X_eq_inv hσ, hC, hfac,
-    ord_mul _ (RatFunc.X_sub_C_ne_zero a) (by simp [ha, hX]),
-    ord_mul _ (by simp [ha]) (inv_ne_zero hX), ord_inv, hc, h0, ord_adicOfIrreducible_X_sub_C_self]
+  rw [smul_eq_adicOfIrreducible_X_sub_C_iff, map_sub, RatFunc.symm_apply_X_of_apply_X_eq_inv hσ,
+    hC, hfac, ord_mul _ (RatFunc.X_sub_C_ne_zero a) (by simp [ha, hX]),
+    ord_mul _ (by simp [ha]) (inv_ne_zero hX), ord_inv, ord_C, h0,
+    ord_adicOfIrreducible_X_sub_C_self]
   norm_num
 
 /-- An automorphism with `σ x = 1 / x` carries the place `x = 0` to the place at infinity. -/
 theorem smul_adicOfIrreducible_X_of_apply_X_eq_inv (hσ : σ RatFunc.X = RatFunc.X⁻¹) :
     σ • adicOfIrreducible (irreducible_X (R := k)) = infty k := by
-  rw [smul_eq_infty_iff, symm_apply_X_of_apply_X_eq_inv hσ, ord_inv, ord_adicOfIrreducible_X_self]
+  rw [smul_eq_infty_iff, RatFunc.symm_apply_X_of_apply_X_eq_inv hσ, ord_inv,
+    ord_adicOfIrreducible_X_self]
   norm_num
 
 /-- An automorphism with `σ x = 1 / x` carries the place at infinity to the place `x = 0`. -/
 theorem smul_infty_of_apply_X_eq_inv (hσ : σ RatFunc.X = RatFunc.X⁻¹) :
     σ • infty k = adicOfIrreducible (irreducible_X (R := k)) := by
-  rw [← ord_X_pos_iff, ord_smul, symm_apply_X_of_apply_X_eq_inv hσ, ord_infty_inv_X]
+  rw [← ord_X_pos_iff, ord_smul, RatFunc.symm_apply_X_of_apply_X_eq_inv hσ, ord_infty_inv_X]
   exact one_pos
 
 /-- An automorphism with `σ x = 1 / x` is not the identity: it moves the place at infinity. -/
