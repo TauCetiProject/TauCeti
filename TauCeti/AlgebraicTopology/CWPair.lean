@@ -15,8 +15,8 @@ public import TauCeti.Topology.CWComplex.Classical.Zero
 A topological pair `(X, A)` is a **CW pair** (`TopPair.isCWPair`) if `X` is Hausdorff and has a CW
 structure for which the image of `A` is a subcomplex. As for `TauCeti.PointedCWHomotopyCat`, the
 existence of the structure is a property and no structure is chosen. `TauCeti.CWPair` is the full
-subcategory of `TopPair` on the CW pairs: its morphisms are all continuous maps of pairs, not only
-the cellular ones, and the subspace may be empty.
+subcategory of `TopPair` on the CW pairs, closed under isomorphism: its morphisms are all
+continuous maps of pairs, not only the cellular ones, and the subspace may be empty.
 
 * `CWPair.absolute`, `CWPair.ofSubcomplex`, `CWPair.ofLE`: the pairs `(X, ∅)`, `(X, A)` and `(B, A)`
   for a CW complex `X` and subcomplexes `A ⊆ B`.
@@ -48,14 +48,9 @@ lemma TopPair.isCWPair_iff (P : TopPair.{u}) :
       (A : CWComplex.Subcomplex (univ : Set P.fst)), (A : Set P.fst) = range P.map :=
   Iff.rfl
 
-namespace TauCeti
+namespace TopPair
 
-/-- The category of **CW pairs** and all continuous maps of pairs. -/
-abbrev CWPair : Type (u + 1) := TopPair.isCWPair.{u}.FullSubcategory
-
-namespace CWPair
-
-open TopPair
+open TauCeti
 
 /-! ### Examples of CW pairs -/
 
@@ -66,18 +61,40 @@ private lemma isCWPair_of_openCell_subset {P : TopPair.{u}} [T2Space P.fst] {D :
     (h : ∀ n (j : cell (univ : Set P.fst) n), ∀ x ∈ openCell n j, x ∈ range P.map →
       openCell n j ⊆ range P.map) : isCWPair P := by
   subst hD
-  refine ⟨‹_›, RelCWComplex.toCWComplex _,
-    { carrier := range P.map
-      I n := {j | openCell n j ⊆ range P.map}
-      closed' := hP
-      union' := ?_ }, rfl⟩
-  refine (union_subset (empty_subset _) (iUnion₂_subset fun _ j ↦ j.property)).antisymm
-    fun x hx ↦ ?_
-  obtain hx' | hx' :=
-    (union_iUnion_openCell_eq_complex (C := (univ : Set P.fst))).superset (mem_univ x)
-  · exact hx'.elim
-  · obtain ⟨n, j, hj⟩ := mem_iUnion₂.1 hx'
-    exact .inr (mem_iUnion₂.2 ⟨n, ⟨j, h n j x hj hx⟩, hj⟩)
+  exact ⟨‹_›, RelCWComplex.toCWComplex _,
+    Subcomplex.ofIsClosed hP (empty_subset _) (subset_univ _) fun n j ⟨x, hx, hxP⟩ ↦
+      h n j x hx hxP, Subcomplex.coe_ofIsClosed ..⟩
+
+/-- Being a CW pair is invariant under isomorphism of pairs: the CW structure is carried along the
+homeomorphism of ambient spaces. -/
+instance : isCWPair.{u}.IsClosedUnderIsomorphisms where
+  of_iso {P Q} e h := by
+    obtain ⟨_, _, A, hA⟩ := h
+    let e₁ : P.fst ≃ₜ Q.fst := TopCat.homeoOfIso (proj₁.mapIso e)
+    have hr (x : P.fst) : e₁ x ∈ range Q.map ↔ x ∈ A := by
+      rw [← SetLike.mem_coe, hA]
+      constructor
+      · rintro ⟨y, hy⟩
+        refine ⟨Hom.snd e.inv y, (Hom.w_apply e.inv y).trans ?_⟩
+        rw [hy]
+        exact e₁.symm_apply_apply x
+      · rintro ⟨y, rfl⟩
+        exact ⟨Hom.snd e.hom y, Hom.w_apply e.hom y⟩
+    have hQ : range Q.map = e₁ '' A := Set.ext fun y ↦ by
+      obtain ⟨x, rfl⟩ := e₁.surjective y
+      rw [hr, e₁.injective.mem_set_image, SetLike.mem_coe]
+    have hC : e₁ '' univ = univ := image_univ_of_surjective e₁.surjective
+    let _ : RelCWComplex (univ : Set Q.fst) ∅ :=
+      e₁.isClosedEmbedding.relCWComplex hC (image_empty _)
+    have : T2Space Q.fst := e₁.symm.isEmbedding.t2Space
+    refine isCWPair_of_openCell_subset rfl (hQ ▸ e₁.isClosedMap _ A.closed)
+      fun n j y hy hyQ z hz ↦ ?_
+    obtain ⟨x, hx, rfl⟩ :=
+      (e₁.isClosedEmbedding.openCell_relCWComplex hC (image_empty _) n j).subset hy
+    obtain ⟨w, hw, rfl⟩ :=
+      (e₁.isClosedEmbedding.openCell_relCWComplex hC (image_empty _) n j).subset hz
+    exact (hr w).2 ((A.mem_I_iff_of_mem_openCell hw).1
+      ((A.mem_I_iff_of_mem_openCell hx).2 ((hr x).1 hyQ)))
 
 section Subcomplex
 
@@ -87,16 +104,8 @@ lemma isCWPair_ofSubset (A : CWComplex.Subcomplex (univ : Set X)) :
     isCWPair (TopPair.ofSubset (A : Set X)) :=
   ⟨‹_›, ‹_›, A, range_ofSubset_map.symm⟩
 
-/-- The CW pair `(X, A)` of a Hausdorff CW complex and a subcomplex. -/
-abbrev ofSubcomplex (A : CWComplex.Subcomplex (univ : Set X)) : CWPair.{u} :=
-  ⟨TopPair.ofSubset (A : Set X), isCWPair_ofSubset X A⟩
-
 lemma isCWPair_ofTopCat : isCWPair (TopPair.ofTopCat X) :=
   ⟨‹_›, ‹_›, ⊥, Subcomplex.coe_bot.trans (range_eq_empty (ι := PEmpty) _).symm⟩
-
-/-- The CW pair `(X, ∅)` of a Hausdorff CW complex. -/
-abbrev absolute : CWPair.{u} :=
-  ⟨TopPair.ofTopCat X, isCWPair_ofTopCat X⟩
 
 variable {X}
 
@@ -115,23 +124,13 @@ lemma isCWPair_ofInclusion {A B : CWComplex.Subcomplex (univ : Set X)}
   · -- The open cells of `B` as a space are the open cells of `B` in `X`.
     rintro n j _ ⟨x, hx, rfl⟩ hxA _ ⟨y, hy, rfl⟩
     have key (z) (hz : z ∈ Metric.ball (0 : Fin n → ℝ) 1) :
-        (map (C := (univ : Set (B : Set X))) n j z : X) ∈ openCell (C := (B : Set X)) n
-          ((toRelativeCWComplex (B : Set X)).toRelCWComplexCellEquiv n j) :=
+        (RelCWComplex.map (C := (univ : Set (B : Set X))) n j z : X) ∈
+          openCell (C := (B : Set X)) n
+            ((toRelativeCWComplex (B : Set X)).toRelCWComplexCellEquiv n j) :=
       ⟨z, hz, (categoricalRoundTrip_map_apply (B : Set X) n j
         ⟨z, Metric.ball_subset_closedBall hz⟩).symm⟩
     exact (hA _).1 ((A'.mem_I_iff_of_mem_openCell (key y hy)).1
       ((A'.mem_I_iff_of_mem_openCell (key x hx)).2 ((hA _).2 hxA)))
-
-/-- The CW pair `(B, A)` of nested subcomplexes `A ⊆ B` of a CW complex. -/
-abbrev ofLE {A B : CWComplex.Subcomplex (univ : Set X)} (h : (A : Set X) ⊆ B) : CWPair.{u} :=
-  ⟨TopPair.ofInclusion h, isCWPair_ofInclusion h⟩
-
-/-- For subcomplexes `A` and `B` of a CW complex `X`, the inclusion of CW pairs
-`(A, A ∩ B) ⟶ (X, B)`. When `A ∪ B = X` it is the excision map of the axioms. -/
-@[expose] def excision (A B : CWComplex.Subcomplex (univ : Set X)) :
-    ofLE (A := A ⊓ B) (B := A) inter_subset_left ⟶ ofSubcomplex X B :=
-  ObjectProperty.homMk <| TopPair.ofHom (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)
-    (TopCat.ofHom ⟨fun x ↦ ⟨x.val, x.property.2⟩, by fun_prop⟩)
 
 end Subcomplex
 
@@ -177,28 +176,91 @@ lemma isCWPair_toTopPair {X : BasedTopologicalSpace.{u}} (h : BasedTopologicalSp
   exact ⟨h₁, h₂, singletonSubcomplex (X := X.carrier) hX,
     (coe_singletonSubcomplex (X := X.carrier) hX).trans (range_const (ι := PUnit)).symm⟩
 
+end TopPair
+
+namespace TauCeti
+
+/-- The category of **CW pairs** and all continuous maps of pairs. -/
+abbrev CWPair : Type (u + 1) := TopPair.isCWPair.{u}.FullSubcategory
+
+namespace CWPair
+
+open TopPair
+
+/-! ### The objects -/
+
+section Subcomplex
+
+variable (X : TopCat.{u}) [T2Space X] [CWComplex (univ : Set X)]
+
+/-- The CW pair `(X, A)` of a Hausdorff CW complex and a subcomplex. -/
+abbrev ofSubcomplex (A : CWComplex.Subcomplex (univ : Set X)) : CWPair.{u} :=
+  ⟨TopPair.ofSubset (A : Set X), isCWPair_ofSubset X A⟩
+
+/-- The CW pair `(X, ∅)` of a Hausdorff CW complex. -/
+abbrev absolute : CWPair.{u} :=
+  ⟨TopPair.ofTopCat X, isCWPair_ofTopCat X⟩
+
+variable {X}
+
+/-- The CW pair `(B, A)` of nested subcomplexes `A ⊆ B` of a CW complex. -/
+abbrev ofLE {A B : CWComplex.Subcomplex (univ : Set X)} (h : (A : Set X) ⊆ B) : CWPair.{u} :=
+  ⟨TopPair.ofInclusion h, isCWPair_ofInclusion h⟩
+
+/-- For subcomplexes `A` and `B` of a CW complex `X`, the inclusion of CW pairs
+`(A, A ∩ B) ⟶ (X, B)`. When `A ∪ B = X` it is the excision map of the axioms. -/
+def excision (A B : CWComplex.Subcomplex (univ : Set X)) :
+    ofLE (A := A ⊓ B) (B := A) inter_subset_left ⟶ ofSubcomplex X B :=
+  ObjectProperty.homMk <| TopPair.ofHom (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)
+    (TopCat.ofHom ⟨fun x ↦ ⟨x.val, x.property.2⟩, by fun_prop⟩)
+
+@[simp]
+lemma excision_hom_fst_apply (A B : CWComplex.Subcomplex (univ : Set X)) (x : (A : Set X)) :
+    Hom.fst (excision A B).hom x = (x : X) := (rfl)
+
+@[simp]
+lemma excision_hom_snd_apply (A B : CWComplex.Subcomplex (univ : Set X))
+    (x : ((A ⊓ B : CWComplex.Subcomplex (univ : Set X)) : Set X)) :
+    Hom.snd (excision A B).hom x = (⟨x, x.property.2⟩ : (B : Set X)) := (rfl)
+
+end Subcomplex
+
 /-! ### Functors -/
 
 /-- The endofunctor `(X, A) ↦ (X, ∅)` of CW pairs. -/
 @[expose] def ambient : CWPair.{u} ⥤ CWPair.{u} :=
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ proj₁ ⋙ incl) fun X ↦ isCWPair_ofTopCat_fst X.property
 
+@[simp]
+lemma ambient_map_hom {X Y : CWPair.{u}} (f : X ⟶ Y) :
+    (ambient.map f).hom = incl.map (Hom.fst f.hom) := rfl
+
 /-- The endofunctor `(X, A) ↦ (A, ∅)` of CW pairs. -/
 @[expose] def subspace : CWPair.{u} ⥤ CWPair.{u} :=
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ proj₂ ⋙ incl) fun X ↦ isCWPair_ofTopCat_snd X.property
 
+@[simp]
+lemma subspace_map_hom {X Y : CWPair.{u}} (f : X ⟶ Y) :
+    (subspace.map f).hom = incl.map (Hom.snd f.hom) := rfl
+
 /-- The natural inclusion `(A, ∅) ⟶ (X, ∅)`. -/
-@[expose] def subspaceι : subspace.{u} ⟶ ambient where
+def subspaceι : subspace.{u} ⟶ ambient where
   app X := ObjectProperty.homMk (incl.map X.obj.map)
   naturality X Y f := by
     refine ObjectProperty.hom_ext _ ?_
     exact (incl.map_comp _ _).symm.trans
       ((congrArg incl.map (TopPair.Hom.w f.hom)).trans (incl.map_comp _ _))
 
+@[simp]
+lemma subspaceι_app_hom (X : CWPair.{u}) : (subspaceι.app X).hom = incl.map X.obj.map := (rfl)
+
 /-- The natural map `(X, ∅) ⟶ (X, A)`, the identity of `X`. -/
-@[expose] def ambientπ : ambient.{u} ⟶ 𝟭 _ where
+def ambientπ : ambient.{u} ⟶ 𝟭 _ where
   app X := ObjectProperty.homMk X.obj.j
   naturality _ _ f := ObjectProperty.hom_ext _ (inclAdjProj₁.counit.naturality f.hom)
+
+@[simp]
+lemma ambientπ_app_hom (X : CWPair.{u}) : (ambientπ.app X).hom = X.obj.j := (rfl)
 
 section Sigma
 
@@ -228,18 +290,56 @@ end Sigma
 abbrev point : CWPair.{u} := absolute (TopCat.of PUnit.{u + 1})
 
 /-- The map `(X, ∅) ⟶ (*, ∅)` to a point, for the ambient space `X` of a CW pair. -/
-@[expose] def ambientToPoint (X : CWPair.{u}) : ambient.obj X ⟶ point :=
+def ambientToPoint (X : CWPair.{u}) : ambient.obj X ⟶ point :=
   ObjectProperty.homMk (incl.map (TopCat.ofHom (ContinuousMap.const _ PUnit.unit)))
 
+@[simp]
+lemma ambientToPoint_hom (X : CWPair.{u}) : (ambientToPoint X).hom =
+    incl.map (TopCat.ofHom (ContinuousMap.const X.obj.fst PUnit.unit)) := (rfl)
+
+/-- The map to a point is natural. -/
+@[reassoc (attr := simp)]
+lemma ambient_map_comp_ambientToPoint {X Y : CWPair.{u}} (f : X ⟶ Y) :
+    ambient.map f ≫ ambientToPoint Y = ambientToPoint X :=
+  ObjectProperty.hom_ext _ <| (incl.map_comp _ _).symm.trans <|
+    congrArg incl.map (TopCat.isTerminalPUnit.hom_ext _ _)
+
 /-- The inclusion `(*, ∅) ⟶ (X, ∅)` of the basepoint of a pointed CW complex. -/
-@[expose] def basepointι (X : BasedTopologicalSpace.isPointedCW.{u}.FullSubcategory) :
+def basepointι (X : BasedTopologicalSpace.isPointedCW.{u}.FullSubcategory) :
     point ⟶ ambient.obj (pointed.obj X) :=
   ObjectProperty.homMk (incl.map (TopCat.ofHom (ContinuousMap.const _ X.obj.basepoint)))
+
+@[simp]
+lemma basepointι_hom (X : BasedTopologicalSpace.isPointedCW.{u}.FullSubcategory) :
+    (basepointι X).hom =
+      incl.map (TopCat.ofHom (ContinuousMap.const PUnit.{u + 1} X.obj.basepoint)) := (rfl)
+
+/-- The inclusion of the basepoint is the inclusion of the subspace of the pair `(X, *)`. The
+pair `subspace.obj (pointed.obj X)` is `point` by definition, since the subspace of
+`BasedTopologicalSpace.toTopPair.obj X` is `PUnit`; the statement uses this. -/
+lemma subspaceι_app_pointed (X : BasedTopologicalSpace.isPointedCW.{u}.FullSubcategory) :
+    subspaceι.app (pointed.obj X) = basepointι X := (rfl)
+
+/-- A based map is the identity on the basepoint. As in `subspaceι_app_pointed`, the subspace of
+the pair `(X, *)` is `point` by definition. -/
+lemma subspace_map_pointed_map {X Y : BasedTopologicalSpace.isPointedCW.{u}.FullSubcategory}
+    (f : X ⟶ Y) : subspace.map (pointed.map f) = 𝟙 point :=
+  ObjectProperty.hom_ext _ <|
+    (congrArg incl.map (TopCat.isTerminalPUnit.hom_ext _ _)).trans (incl.map_id _)
+
+/-- The inclusion of the basepoint is natural in based maps. -/
+@[reassoc (attr := simp)]
+lemma basepointι_comp_ambient_map {X Y : BasedTopologicalSpace.isPointedCW.{u}.FullSubcategory}
+    (f : X ⟶ Y) : basepointι X ≫ ambient.map (pointed.map f) = basepointι Y :=
+  ObjectProperty.hom_ext _ <| (incl.map_comp _ _).symm.trans <| congrArg incl.map <|
+    TopCat.hom_ext <| ContinuousMap.ext fun x ↦
+      (Hom.w_apply (BasedTopologicalSpace.toTopPair.map f.hom) x).symm
 
 @[reassoc (attr := simp)]
 lemma basepointι_comp_ambientToPoint (X : BasedTopologicalSpace.isPointedCW.{u}.FullSubcategory) :
     basepointι X ≫ ambientToPoint (pointed.obj X) = 𝟙 point :=
-  ObjectProperty.hom_ext _ ((incl.map_comp _ _).symm.trans (incl.map_id _))
+  ObjectProperty.hom_ext _ <| (incl.map_comp _ _).symm.trans <|
+    (congrArg incl.map (TopCat.isTerminalPUnit.hom_ext _ _)).trans (incl.map_id _)
 
 end CWPair
 

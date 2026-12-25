@@ -38,6 +38,8 @@ subcomplexes.
   exactly when any point of its open cell does.
 * `Topology.RelCWComplex.Subcomplex.mem_iff_mem_base_or_exists_mem_openCell`: a point lies in a
   subcomplex exactly when it lies in the base or in an open cell of the subcomplex.
+* `Topology.RelCWComplex.Subcomplex.ofIsClosed`: a closed set containing the base and every open
+  cell it meets, as a subcomplex.
 * `Topology.RelCWComplex.Subcomplex.coe_inf`, `Topology.RelCWComplex.Subcomplex.coe_sup`,
   `Topology.RelCWComplex.Subcomplex.mem_inf`, `Topology.RelCWComplex.Subcomplex.mem_sup`:
   subcomplexes form a distributive lattice, whose meet and join are intersection and union.
@@ -195,6 +197,37 @@ lemma mem_iff_mem_base_or_exists_mem_openCell (E : Subcomplex C) {x : X} :
   rw [← SetLike.mem_coe, ← E.union, mem_union, mem_iUnion₂]
   exact or_congr_right ⟨fun ⟨n, j, hx⟩ ↦ ⟨n, j, j.property, hx⟩, fun ⟨n, j, hj, hx⟩ ↦ ⟨n, ⟨j, hj⟩,
       hx⟩⟩
+
+/-- A closed set `E` between the base `D` and `C` that contains every open cell it meets, as a
+subcomplex of `C`. Its cells are the cells of `C` whose open cells lie in `E`. -/
+def ofIsClosed {E : Set X} (hE : IsClosed E) (hDE : D ⊆ E) (hEC : E ⊆ C)
+    (h : ∀ n (j : cell C n), (openCell n j ∩ E).Nonempty → openCell n j ⊆ E) : Subcomplex C where
+  carrier := E
+  I n := {j | openCell n j ⊆ E}
+  closed' := hE
+  union' := by
+    refine (union_subset hDE (iUnion₂_subset fun _ j ↦ j.property)).antisymm fun x hx ↦ ?_
+    obtain hxD | hx' := (union_iUnion_openCell_eq_complex (C := C)).superset (hEC hx)
+    · exact .inl hxD
+    · obtain ⟨n, j, hj⟩ := mem_iUnion₂.1 hx'
+      exact .inr (mem_iUnion₂.2 ⟨n, ⟨j, h n j ⟨x, hj, hx⟩⟩, hj⟩)
+
+section OfIsClosed
+
+variable {E : Set X} (hE : IsClosed E) (hDE : D ⊆ E) (hEC : E ⊆ C)
+  (h : ∀ n (j : cell C n), (openCell n j ∩ E).Nonempty → openCell n j ⊆ E)
+
+@[simp]
+lemma coe_ofIsClosed : (ofIsClosed hE hDE hEC h : Set X) = E := (rfl)
+
+@[simp]
+lemma mem_ofIsClosed {x : X} : x ∈ ofIsClosed hE hDE hEC h ↔ x ∈ E := Iff.rfl
+
+@[simp]
+lemma mem_ofIsClosed_I {n : ℕ} {j : cell C n} :
+    j ∈ (ofIsClosed hE hDE hEC h).I n ↔ openCell n j ⊆ E := Iff.rfl
+
+end OfIsClosed
 
 /-! ### The lattice of subcomplexes -/
 
