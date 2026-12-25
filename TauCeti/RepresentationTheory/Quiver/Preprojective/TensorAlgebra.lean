@@ -282,8 +282,9 @@ open scoped Pointwise
 the full path algebra at length zero, and acts on the leftmost tensor factor
 at every positive length. -/
 theorem map_preprojectiveReverseArrowGrade_preprojectiveEquivRelativeTensorAlgebra (n : ℕ) :
-    (G n).map (eT).toAlgHom.toLinearMap =
+    (G n).map (eT).toLinearEquiv.toLinearMap =
       LinearMap.range (b₀).toLinearMap * LinearMap.range gen ^ n := by
+  rw [← AlgEquiv.toAlgHom_toLinearMap]
   have h : (V).map (eT).toAlgHom.toLinearMap = LinearMap.range gen := by
     rw [← LinearMap.range_domRestrict]
     exact congrArg LinearMap.range (LinearMap.ext fun x ↦ by simp)
