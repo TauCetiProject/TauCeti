@@ -21,10 +21,14 @@ where `x'` is `x` with its coefficients pushed forward to `S`. Mathlib's
 order, for a *commutative* monoid and coefficient semiring; the version here requires neither
 `G` nor `S` to be commutative, so it applies to the group algebra of a nonabelian finite group.
 
-The application is semisimplicity. When `k` is a field in which the order of a finite group `G`
-is nonzero, Maschke's theorem makes `k[G]` semisimple, hence so is the base change `R[G] ⊗[R] k`
-of the group algebra over any commutative ring `R` mapping to `k`. The rationalisation
-`ℤ_p[G] ⊗[ℤ_p] ℚ_p` of an integral group ring is the case this is used for.
+The additive version `R[G] ⊗[R] S ≃ₐ[R] S[G]`, for an additive monoid `G`, covers Laurent
+polynomials: at `G = ℤ` it is `R[T;T⁻¹] ⊗[R] S ≃ₐ[R] S[T;T⁻¹]`, again for noncommutative `S`.
+
+One application of the multiplicative version is semisimplicity. When `k` is a field in which
+the order of a finite group `G` is nonzero, Maschke's theorem makes `k[G]` semisimple, hence so
+is the base change `R[G] ⊗[R] k` of the group algebra over any commutative ring `R` mapping to
+`k`. The rationalisation `ℤ_p[G] ⊗[ℤ_p] ℚ_p` of an integral group ring is the case this is used
+for.
 
 ## Main definitions
 
@@ -33,6 +37,8 @@ of the group algebra over any commutative ring `R` mapping to `k`. The rationali
   with the tensor factors in the other order.
 * `MonoidAlgebra.tensorCommAlgEquivL`: the `S`-algebra upgrade of `tensorCommAlgEquiv` for a
   commutative semiring `S`, the isomorphism `S ⊗[R] R[G] ≃ₐ[S] S[G]`.
+* `AddMonoidAlgebra.tensorAlgEquiv`: the `R`-algebra isomorphism `R[G] ⊗[R] S ≃ₐ[R] S[G]` for
+  an additive monoid `G`.
 
 ## Main results
 
@@ -229,6 +235,42 @@ instance isSemisimpleRing_tensor (R : Type*) [CommRing R] (k : Type*) [Field k] 
   (tensorAlgEquiv R k G).symm.toRingEquiv.isSemisimpleRing
 
 end MonoidAlgebra
+
+namespace AddMonoidAlgebra
+
+open TensorProduct
+
+variable (R : Type*) [CommSemiring R] (S : Type*) [Semiring S] [Algebra R S]
+  (G : Type*) [AddMonoid G]
+
+/-- Base change of an additive monoid algebra sends `x ⊗ s` to the scalar multiple by `s`
+of `x` with its coefficients pushed forward from `R` to `S`. -/
+noncomputable def tensorAlgEquiv : AddMonoidAlgebra R G ⊗[R] S ≃ₐ[R] AddMonoidAlgebra S G :=
+  (Algebra.TensorProduct.congr (toMultiplicativeAlgEquiv R R G) (.refl : S ≃ₐ[R] S)).trans
+    ((MonoidAlgebra.tensorAlgEquiv R S (Multiplicative G)).trans
+      (toMultiplicativeAlgEquiv R S G).symm)
+
+/-- On pure tensors the base change extends coefficients and multiplies them by the right
+tensor factor. -/
+@[simp]
+theorem tensorAlgEquiv_tmul (x : AddMonoidAlgebra R G) (s : S) :
+    tensorAlgEquiv R S G (x ⊗ₜ s) = s • mapAlgHom G (Algebra.ofId R S) x := by
+  apply (toMultiplicativeAlgEquiv R S G).injective
+  simp only [tensorAlgEquiv, AlgEquiv.trans_apply, Algebra.TensorProduct.congr_apply,
+    Algebra.TensorProduct.map_tmul, AlgEquiv.apply_symm_apply,
+    MonoidAlgebra.tensorAlgEquiv_tmul]
+  ext g
+  simp
+
+/-- The inverse base change sends a single monomial to the tensor of its basis element
+with its coefficient. -/
+@[simp]
+theorem tensorAlgEquiv_symm_single (g : G) (s : S) :
+    (tensorAlgEquiv R S G).symm (single g s) = single g 1 ⊗ₜ s := by
+  rw [AlgEquiv.symm_apply_eq, tensorAlgEquiv_tmul]
+  simp
+
+end AddMonoidAlgebra
 
 namespace TauCeti.MonoidAlgebra
 
