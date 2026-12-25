@@ -415,7 +415,7 @@ theorem range_besselEmbedding_eq_map_conj (g : HV.form.isometryGroup)
     f₂.besselEmbedding.range =
       f.besselEmbedding.range.map (MulAut.conj (g, (1 : HW.form.isometryGroup))).toMonoidHom := by
   rw [f.range_besselEmbedding_eq_map f₂ (LinearEquiv.refl K W) g.val 1
-    (by simp) (HV.form.isometryGroup_map_app_one K g) hi hx]
+    (by simp) (HV.form.isometryGroup_map_app_eq_one_smul K g) hi hx]
   congr 1
   ext p <;> simp [LinearEquiv.isometryGroupCongrOfSMul_refl, MulAut.conj_apply]
 

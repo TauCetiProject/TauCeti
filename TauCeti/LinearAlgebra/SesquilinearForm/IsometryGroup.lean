@@ -150,7 +150,7 @@ theorem isometryGroup_map_app (e : B.isometryGroup) (x y : M) :
   e.property x y
 
 /-- An isometry satisfies the similitude equation with multiplier one. -/
-theorem isometryGroup_map_app_one (S : Type*) [Monoid S] [MulAction S N]
+theorem isometryGroup_map_app_eq_one_smul (S : Type*) [Monoid S] [MulAction S N]
     (g : B.isometryGroup) (x y : M) :
     B (g.val x) (g.val y) = ((1 : Sˣ) : S) • B x y := by
   simpa using B.isometryGroup_map_app g x y
@@ -221,8 +221,8 @@ theorem _root_.LinearEquiv.form_symm_apply_eq_inv_smul
     {B : M →ₛₗ[I₁] M →ₛₗ[I₂] N} {B' : M' →ₛₗ[I₁] M' →ₛₗ[I₂] N}
     (e : M ≃ₗ[R] M') (c : Sˣ) (h : ∀ x y, B' (e x) (e y) = (c : S) • B x y)
     (x y : M') : B (e.symm x) (e.symm y) = ((c⁻¹ : Sˣ) : S) • B' x y := by
-  change _ = c⁻¹ • B' x y
-  rw [eq_inv_smul_iff, Units.smul_def, ← h, e.apply_symm_apply, e.apply_symm_apply]
+  rw [← Units.smul_def, eq_inv_smul_iff, Units.smul_def, ← h,
+    e.apply_symm_apply, e.apply_symm_apply]
 
 variable (S : Type*) [Monoid S] [DistribMulAction S N]
 
@@ -236,6 +236,7 @@ def similitudeGroup : Subgroup ((M ≃ₗ[R] M) × Sˣ) where
   mul_mem' {p q} hp hq x y := by
     rw [Prod.snd_mul, mul_smul, ← hq]
     exact hp (q.1 x) (q.1 y)
+  -- Inverting the pair gives (p.1.symm, p.2⁻¹), and the unit acts via its coercion to S.
   inv_mem' {p} hp := p.1.form_symm_apply_eq_inv_smul (B := B) (B' := B) p.2 hp
 
 variable {B S} in
@@ -273,7 +274,7 @@ theorem similitudeGroup_ext {g h : B.similitudeGroup S}
 
 /-- An isometry is a similitude of multiplier `1`. -/
 def isometryToSimilitude : B.isometryGroup →* B.similitudeGroup S where
-  toFun e := ⟨((e : M ≃ₗ[R] M), 1), B.isometryGroup_map_app_one S e⟩
+  toFun e := ⟨((e : M ≃ₗ[R] M), 1), B.isometryGroup_map_app_eq_one_smul S e⟩
   map_one' := rfl
   map_mul' _ _ := Subtype.ext (Prod.ext rfl (mul_one 1).symm)
 
