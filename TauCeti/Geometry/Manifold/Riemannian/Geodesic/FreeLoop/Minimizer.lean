@@ -7,6 +7,7 @@ module
 
 import TauCeti.Geometry.Manifold.MappingSpace
 import TauCeti.Geometry.Manifold.SmoothApprox.Basic
+import TauCeti.Geometry.Manifold.ModelTransport.Interior
 public import TauCeti.Topology.MappingSpace.FreeLoop.Length
 import TauCeti.Topology.ContinuousMap.Ascoli
 import TauCeti.Topology.MetricSpace.Lipschitz.Limit
@@ -143,8 +144,9 @@ end FiniteLengthRepresentative
 section Minimizer
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {IM : ModelWithCorners ℝ E H} [IM.Boundaryless]
+  {H : Type*} [TopologicalSpace H] {IM : ModelWithCorners ℝ E H}
   {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold IM ∞ M]
+  [BoundarylessManifold IM M]
   [RiemannianBundle (fun x : M ↦ TangentSpace IM x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace IM x)]
   [IsRiemannianManifold IM M]
@@ -171,6 +173,15 @@ private lemma exists_limit_loop
       circleMapHomeomorphClosedUnitPath.symm ⟨qlim, hcl⟩ ∈ pathComponent γ₀ ∧
       eVariationOn qlim univ ≤ (L : ℝ≥0∞) ∧
       LipschitzOnWith L qlim univ := by
+  -- The model copy of `M` with vector-space charts is boundaryless, and `C(Circle, M)` is
+  -- homeomorphic to the mapping space into that copy.
+  have : LocallyPathConnectedSpace C(Circle, M) := by
+    let := TauCeti.BoundarylessModel.interiorChartedSpace IM (M := M)
+    have : LocallyPathConnectedSpace C(Circle, TauCeti.BoundarylessModel IM M) :=
+      ContinuousMap.locallyPathConnectedSpace_of_isManifold (K := Circle)
+        (M := TauCeti.BoundarylessModel IM M) (I := 𝓘(ℝ, E))
+    exact (Homeomorph.arrowCongr (Homeomorph.refl Circle)
+      (TauCeti.BoundarylessModel.homeomorph IM M)).symm.locallyPathConnectedSpace
   obtain ⟨B, hB⟩ := hl_tendsto.bddAbove_range
   obtain ⟨qlim, -, φ, hφ, hconv⟩ :=
     (TauCeti.isCompact_setOfPred_lipschitzWith (X := unitInterval) (Y := M) B).tendsto_subseq
@@ -181,7 +192,6 @@ private lemma exists_limit_loop
       (continuous_eval_const (1 : unitInterval))).mem_of_tendsto
       hconv (Eventually.of_forall fun k => hq_closed (φ k))
   have hmem : circleMapHomeomorphClosedUnitPath.symm ⟨qlim, hcl⟩ ∈ pathComponent γ₀ := by
-    have := ContinuousMap.locallyPathConnectedSpace_of_isManifold (K := Circle) (M := M) IM
     have hconv' : Tendsto (fun k => (⟨q (φ k), hq_closed (φ k)⟩ : ClosedUnitPath M)) atTop
         (𝓝 ⟨qlim, hcl⟩) := tendsto_subtype_rng.2 hconv
     exact (IsClosed.pathComponent γ₀).mem_of_tendsto
@@ -195,7 +205,7 @@ private lemma exists_limit_loop
   refine ⟨qlim, hcl, hmem, ?_, lipschitzOnWith_univ.mpr hlip⟩
   exact LipschitzOnWith.eVariationOn_unitInterval_le (f := qlim) hlip.lipschitzOnWith
 
-omit [CompactSpace M] [IM.Boundaryless] in
+omit [CompactSpace M] [BoundarylessManifold IM M] in
 /-- From a free loop `γ₀`, extract a sequence of lengths `l n` tending to the infimum `L : ℝ≥0` of
 the lengths in the path component of `γ₀`, together with `l n`-Lipschitz closed paths `q n` in that
 path component. Moreover, every length in the path component is at least `L`. -/

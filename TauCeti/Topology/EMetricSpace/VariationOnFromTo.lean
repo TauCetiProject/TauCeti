@@ -56,8 +56,8 @@ open Filter Set
 
 namespace variationOnFromTo
 
-variable {α β E M : Type*} [LinearOrder α] [LinearOrder β] [TopologicalSpace E]
-  [WeakPseudoEMetricSpace E] [PseudoEMetricSpace M]
+variable {α β E : Type*} [LinearOrder α] [LinearOrder β] [TopologicalSpace E]
+  [WeakPseudoEMetricSpace E]
 
 /-- Cumulative signed variation only depends on the function on `s`. -/
 protected theorem eq_of_eqOn {f f' : α → E} {s : Set α} (h : EqOn f f' s) :
@@ -185,7 +185,7 @@ protected theorem eq_toReal_eVariationOn_Icc (f : α → E) (a b : α) :
 
 /-- On `Icc a b`, the cumulative variation from `a` to `t` takes values between `0` and the total
 variation on `Icc a b`. -/
-protected theorem mem_Icc {f : α → M} {a b t : α} (hbv : BoundedVariationOn f (Icc a b))
+protected theorem mem_Icc {f : α → E} {a b t : α} (hbv : BoundedVariationOn f (Icc a b))
     (ht : t ∈ Icc a b) :
     variationOnFromTo f (Icc a b) a t ∈ Icc 0 (eVariationOn f (Icc a b)).toReal := by
   have hab : a ≤ b := ht.1.trans ht.2
@@ -453,10 +453,10 @@ open scoped unitInterval
 
 section UnitIntervalVariation
 
-variable {M : Type*} [PseudoEMetricSpace M]
+variable {X : Type*} [TopologicalSpace X] [WeakPseudoEMetricSpace X]
 
 /-- The cumulative variation of a path at `1` is the `toReal` of its total variation. -/
-theorem variationOnFromTo_unitInterval_one {f : I → M} :
+theorem variationOnFromTo_unitInterval_one {f : I → X} :
     variationOnFromTo f univ 0 1 = (eVariationOn f univ).toReal := by
   rw [unitInterval.univ_eq_Icc]
   exact variationOnFromTo.eq_toReal_eVariationOn_Icc f 0 1

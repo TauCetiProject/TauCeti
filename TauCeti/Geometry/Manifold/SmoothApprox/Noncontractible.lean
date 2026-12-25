@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.FundamentalGroup.FreeLoop
-public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
+public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Geometry.Manifold.SmoothApprox.Basic
 public import TauCeti.Geometry.Manifold.Topology
 

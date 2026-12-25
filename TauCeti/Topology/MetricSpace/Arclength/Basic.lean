@@ -513,8 +513,7 @@ theorem lipschitzWith_comp_mul_unitInterval {X : Type*} [PseudoEMetricSpace X] {
         _ = (L.toNNReal : ℝ≥0∞) * edist s t := by
             have hs : edist s t = ENNReal.ofReal |(s : ℝ) - (t : ℝ)| := by
               rw [Subtype.edist_eq s t, edist_dist, Real.dist_eq]
-            rw [hs]
-            congr 1
+            rw [hs, ENNReal.ofNNReal_toNNReal]
     rw [hdist]
   have hcomp : LipschitzOnWith (1 * L.toNNReal) (g ∘ fun t : I => L * (t : ℝ)) univ :=
     hg.comp hargLip.lipschitzOnWith (by intro t _; exact harg t)

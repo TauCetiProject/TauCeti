@@ -150,7 +150,7 @@ theorem LipschitzOnWith.eVariationOn_Icc_le {X : Type*} [PseudoEMetricSpace X]
     _ = C * ENNReal.ofReal (b - a) := by rw [eVariationOn_id_Icc]
 
 /-- For `a ≤ s ≤ t ≤ b`, the variation on `[a, b]` splits at `s` and `t`. -/
-theorem eVariationOn.Icc_add_Icc_add_Icc {X : Type*} [PseudoEMetricSpace X]
+theorem eVariationOn.Icc_add_Icc_add_Icc {X : Type*} [TopologicalSpace X] [WeakPseudoEMetricSpace X]
     {α : Type*} [LinearOrder α] {f : α → X} {a s t b : α}
     (has : a ≤ s) (hst : s ≤ t) (htb : t ≤ b) :
     eVariationOn f (Icc a s) + eVariationOn f (Icc s t) + eVariationOn f (Icc t b) =

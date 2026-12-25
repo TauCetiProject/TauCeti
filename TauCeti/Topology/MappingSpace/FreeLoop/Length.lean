@@ -12,6 +12,7 @@ public import TauCeti.Topology.MappingSpace.FreeLoop.Basic
 public import Mathlib.Topology.MetricSpace.Lipschitz
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.PathComponent
+import TauCeti.Topology.Homotopy.Path
 import TauCeti.Topology.Homotopy.Homotopic.With
 
 /-!
@@ -24,6 +25,8 @@ original path. The construction uses the cumulative variation function of the pa
 arclength factorization through a `1`-Lipschitz map
 (`BoundedVariationOn.exists_arclength_factorization` with `a = 0`, `b = 1`), which is then rescaled
 to the unit interval.
+The reparametrisation homotopy is converted to a homotopy through closed paths by
+`Path.Homotopic.homotopicWith`.
 
 ## Main definitions
 
@@ -55,7 +58,7 @@ namespace TauCeti
 
 section Length
 
-variable {M : Type*} [PseudoEMetricSpace M]
+variable {M : Type*} [TopologicalSpace M] [WeakPseudoEMetricSpace M]
 
 /-- The length of a free loop `γ : C(Circle, M)`, as the total variation of the closed path
 `γ ∘ unitToCircle : I → M`. -/
@@ -114,19 +117,6 @@ private lemma exists_lipschitz_reparam_of_factor {p : C(I, M)} (hp : p 0 = p 1)
   -- Definitional equality: `q` is `qfun` packaged as a continuous map.
   rfl
 
-/-- A path homotopy between two closed paths with common endpoints induces a homotopy in the free
-loop space. -/
-private lemma homotopicWith_of_pathHomotopy {p q : C(I, M)} {hp : p 0 = p 1}
-    {hq0 : q 0 = p 0} {hq1 : q 1 = p 1}
-    (H : Path.Homotopy (Path.mk q hq0 hq1) (Path.mk p rfl rfl)) :
-    q.HomotopicWith p (fun r : C(I, M) => r 0 = r 1) :=
-  ⟨{
-    toFun := fun z => H z
-    continuous_toFun := H.continuous
-    map_zero_left := fun t => H.map_zero_left t
-    map_one_left := fun t => H.map_one_left t
-    prop' := fun s => (H.source s).trans (hp.trans (H.target s).symm) }⟩
-
 /-- On the unit interval, the cumulative variation of a finite-length path at `t` lies between `0`
 and the length. -/
 private lemma variationOnFromTo_unitInterval_mem_Icc {p : C(I, M)}
@@ -169,11 +159,7 @@ private lemma exists_normalized_arclength_clock {p : C(I, M)}
       ∀ t : I, ((f t : I) : ℝ) = variationOnFromTo p univ 0 t / (eVariationOn p univ).toReal := by
   let L : ℝ := (eVariationOn p univ).toReal
   let v : I → ℝ := variationOnFromTo p univ 0
-  have hLpos : 0 < L := by
-    refine lt_of_le_of_ne ENNReal.toReal_nonneg (Ne.symm ?_)
-    change (eVariationOn p univ).toReal ≠ 0
-    rw [ne_eq, ENNReal.toReal_eq_zero_iff]
-    exact not_or.mpr ⟨hL0, hfin.ne⟩
+  have hLpos : 0 < L := ENNReal.toReal_pos hL0 hfin.ne
   have hv_cont : Continuous v := by
     have hbv : BoundedVariationOn p univ := hfin.ne
     exact continuous_iff_continuousAt.2 fun x =>
@@ -219,8 +205,8 @@ private lemma homotopicWith_of_factor {p : C(I, M)} (hp : p 0 = p 1)
       funext t
       simp only [Path.coe_reparam, Path.coe_mk', Function.comp_apply]
       rw [hq_eq (f t), hf_coe t, mul_div_cancel₀ (variationOnFromTo p univ 0 t) hL, hgEq t]
-    exact homotopicWith_of_pathHomotopy (hp := hp)
-      ((Path.Homotopy.reparam (Path.mk q hq0 hq1) f hf_cont hf0 hf1).cast rfl hQreparam)
+    exact Path.Homotopic.homotopicWith hp ⟨
+      (Path.Homotopy.reparam (Path.mk q hq0 hq1) f hf_cont hf0 hf1).cast rfl hQreparam⟩
 
 /-- **Lipschitz representative of a rectifiable closed path.** A closed unit-interval path `p` of
 finite total variation `L` is joined in the free loop space to a closed path in the same free
