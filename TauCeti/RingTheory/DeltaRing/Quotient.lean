@@ -106,8 +106,8 @@ theorem delta_mem_mul (hI : ∀ x ∈ I, delta p x ∈ I) (hJ : ∀ x ∈ J, del
     ∀ x ∈ I * J, delta p x ∈ I * J := by
   rcases eq_or_ne p 0 with hp | hp
   · simp [delta_eq_zero_of_p_eq_zero hp]
-  have h : I * J = Ideal.span ((I : Set A) * (J : Set A)) := by
-    rw [← Ideal.span_mul_span, Ideal.span_eq, Ideal.span_eq]
+  have h : I * J = Ideal.span ((I : Set A) * (J : Set A)) :=
+    Submodule.mul_eq_span_mul_set I J
   rw [h, forall_delta_mem_span_iff, ← h]
   rintro _ ⟨x, hx, y, hy, rfl⟩
   rw [delta_mul]
