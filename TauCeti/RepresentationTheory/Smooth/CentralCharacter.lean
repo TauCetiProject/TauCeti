@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.CentralCharacter
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 import TauCeti.RepresentationTheory.Smooth.Schur
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # The central character of an irreducible smooth representation
@@ -28,10 +29,11 @@ admissibility is assumed.
 
 * `Representation.isSmoothCharacter_centralCharacterOfBijectiveAlgebraMap`: the central character
   of a smooth representation with scalar endomorphisms is smooth.
-* `Representation.IsIrreducible.existsUnique_centralCharacter_of_isSmooth`: the centre acts on an
+* `Representation.IsIrreducible.existsUnique_character_of_forall_mem_center_of_isSmooth`: a group
+  mapping continuously into the centre, such as the scalar matrices in `GL n F`, acts on an
   irreducible smooth representation through a unique character, and this character is smooth.
-* `Representation.IsIrreducible.existsUnique_character_of_forall_mem_center_of_isSmooth`: the same
-  along a continuous homomorphism into the centre, such as the scalar matrices in `GL n F`.
+* `Representation.IsIrreducible.existsUnique_centralCharacter_of_isSmooth`: the case of the centre
+  itself.
 * `Representation.IsIrreducible.finrank_eq_one_of_isMulCommutative_of_isSmooth`: the irreducible
   smooth representations of a commutative group are lines.
 
@@ -68,26 +70,11 @@ theorem isSmoothCharacter_centralCharacterOfBijectiveAlgebraMap
 
 variable [IsAlgClosed k] [Uncountable k] [ρ.IsIrreducible]
 
-/-- **The central character of an irreducible smooth representation.** Let every open subgroup of
-`G` have countable index, and let `k` be an uncountable algebraically closed field. The centre of
-`G` acts on an irreducible smooth representation through a unique character, and this character is
-smooth. It is `Representation.centralCharacterOfBijectiveAlgebraMap`, for Schur's lemma
-`Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_isSmooth`. -/
-theorem IsIrreducible.existsUnique_centralCharacter_of_isSmooth
-    (hG : ∀ U : Subgroup G, IsOpen (U : Set G) → Countable (G ⧸ U)) :
-    ∃! ω : Subgroup.center G →* kˣ,
-      IsSmoothCharacter ω ∧ ∀ (z : Subgroup.center G) (v : V), ρ z v = ω z • v := by
-  have h := algebraMap_intertwiningMap_bijective_of_isSmooth (ρ := ρ) hG
-  exact ⟨ρ.centralCharacterOfBijectiveAlgebraMap h,
-    ⟨isSmoothCharacter_centralCharacterOfBijectiveAlgebraMap h,
-      apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h⟩,
-    fun ω hω ↦ (eq_centralCharacterOfBijectiveAlgebraMap_iff h).2 hω.2⟩
-
-/-- **The central character along a homomorphism into the centre.** Under the hypotheses of
-`Representation.IsIrreducible.existsUnique_centralCharacter_of_isSmooth`, let `f : Z → G` be a
+/-- **The central character along a homomorphism into the centre.** Let every open subgroup of `G`
+have countable index, and let `k` be an uncountable algebraically closed field. Let `f : Z → G` be a
 continuous homomorphism with central values, such as the inclusion of a central subgroup or the
-scalar matrices in `GL n F`. Then `Z` acts through a unique character, and this character is
-smooth. -/
+scalar matrices in `GL n F`. Then `Z` acts on an irreducible smooth representation of `G` through a
+unique character, and this character is smooth. -/
 theorem IsIrreducible.existsUnique_character_of_forall_mem_center_of_isSmooth
     (hG : ∀ U : Subgroup G, IsOpen (U : Set G) → Countable (G ⧸ U)) {Z : Type*} [Group Z]
     [TopologicalSpace Z] (f : Z →ₜ* G) (hf : ∀ z, f z ∈ Subgroup.center G) :
@@ -99,6 +86,19 @@ theorem IsIrreducible.existsUnique_character_of_forall_mem_center_of_isSmooth
     fun ω' h' ↦ MonoidHom.ext fun z ↦ Units.ext ?_⟩
   exact (val_centralCharacterOfBijectiveAlgebraMap_eq_of_apply_eq_smul h
     (z := ⟨f z, hf z⟩) (h'.2 z)).symm
+
+/-- **The central character of an irreducible smooth representation.** Let every open subgroup of
+`G` have countable index, and let `k` be an uncountable algebraically closed field. The centre of
+`G` acts on an irreducible smooth representation through a unique character, and this character is
+smooth. It is `Representation.centralCharacterOfBijectiveAlgebraMap`, for Schur's lemma
+`Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_isSmooth`. -/
+theorem IsIrreducible.existsUnique_centralCharacter_of_isSmooth
+    (hG : ∀ U : Subgroup G, IsOpen (U : Set G) → Countable (G ⧸ U)) :
+    ∃! ω : Subgroup.center G →* kˣ,
+      IsSmoothCharacter ω ∧ ∀ (z : Subgroup.center G) (v : V), ρ z v = ω z • v := by
+  simpa only [ContinuousMonoidHom.subgroupSubtype_apply] using
+    existsUnique_character_of_forall_mem_center_of_isSmooth (ρ := ρ) hG
+      (ContinuousMonoidHom.subgroupSubtype (Subgroup.center G)) fun z ↦ z.property
 
 /-- **The irreducible smooth representations of a commutative group are lines**, if every open
 subgroup has countable index and the coefficients are an uncountable algebraically closed
