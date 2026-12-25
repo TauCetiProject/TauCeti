@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.Equivariant
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.Unimodular
-import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Determinant
 
 /-!
 # Equivariant functions times automorphic forms are integrable over the Bessel quotient
@@ -25,9 +24,7 @@ invariant there by equivariance and `y` is invariant under the rational points o
 contain `R(E)`. Since `R(E)` is cocompact in `R(𝔸)`
 (`TauCeti.FramedHermitianSpace.exists_isCompact_besselRationalPoints_mul_eq_univ`), a continuous
 `R(E)`-invariant function is integrable over `[R]`
-(`MeasureTheory.Subgroup.integrable_cutoffMeasure_of_isCompact`). The cocompactness lemma asks that
-the constant `N` of the grading be nonzero, but this is no restriction: `J` is invertible, so
-`N ≠ 0` when the string has odd length, and when it has even length `N` does not enter `J`.
+(`MeasureTheory.Subgroup.integrable_cutoffMeasure_of_isCompact`).
 
 This is the integrability that makes the Bessel period `∫_{[R]} W(r) conj(y(r x)) dr` well defined,
 and in turn lets that period be represented by the Poincaré map.
@@ -73,23 +70,7 @@ theorem IsBesselEquivariant.integrable_mul {ψ : AddChar 𝔸[E] ℂ} {W : V.bes
     (hy : V.IsAutomorphicFunction y) (x : adelicUnitaryGroup E s) :
     Integrable (fun r : V.besselGroup Y ↦ W r * y ((r : adelicUnitaryGroup E s) * x))
       (((V.besselRationalPoints Y).subgroupOf (V.besselGroup Y)).cutoffMeasure μ) := by
-  -- As `J` is invertible, `N ≠ 0` or the string is even; then `N` may be replaced by `1`.
-  obtain ⟨C, hC, hΓC⟩ : ∃ C : Set (V.besselGroup Y), IsCompact C ∧
-      ((V.besselRationalPoints Y).subgroupOf (V.besselGroup Y) : Set (V.besselGroup Y)) * C =
-        Set.univ := by
-    have hJ : IsUnit (gradedGram X m N).det := by
-      rw [← Y.submatrix_gram, Matrix.det_submatrix_equiv_self]
-      exact (Matrix.isUnit_iff_isUnit_det _).1 V.isUnit_gram
-    rcases (isUnit_det_gradedGram_iff m N).1 hJ with hm | hN
-    · let Y' : V.gram.Grading X m 1 c :=
-        ⟨Y.indexEquiv, Y.gram_eq.trans (by rw [gradedGram_eq_of_even hm N 1])⟩
-      have hY : V.besselGroup Y' = V.besselGroup Y := by
-        ext g
-        simp [Y']
-      have h := V.exists_isCompact_besselRationalPoints_mul_eq_univ Y' one_ne_zero
-      rw [besselRationalPoints_def, hY] at h
-      rwa [besselRationalPoints_def]
-    · exact V.exists_isCompact_besselRationalPoints_mul_eq_univ Y hN.ne_zero
+  obtain ⟨C, hC, hΓC⟩ := V.exists_isCompact_besselRationalPoints_mul_eq_univ Y
   refine Subgroup.integrable_cutoffMeasure_of_isCompact _ hC hΓC
     (hW.continuous.mul (hy.continuous.comp (by fun_prop))) fun γ hγ r ↦ ?_
   have hγ' : (γ : adelicUnitaryGroup E s) ∈ V.besselRationalPoints Y := Subgroup.mem_subgroupOf.1 hγ
