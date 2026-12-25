@@ -8,7 +8,8 @@ module
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.NormalizedJet
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 
-import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
+import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.NumberTheory.ModularForms.ModularCovariantDifferentialEquations.OrdinaryEquation
 
 /-!
 # Regular-point comparison for Serre jets
@@ -86,47 +87,17 @@ theorem analyticAt_covariantCompanion {n : ℕ} {scale : ℂ}
     (hdrift : ∀ j, AnalyticAt ℂ (fun z ↦ drift z j) z₀)
     (hcoeff : ∀ j, AnalyticAt ℂ (fun z ↦ coeff z j) z₀) :
     AnalyticAt ℂ (covariantCompanion scale drift coeff) z₀ := by
-  have hscale : AnalyticAt ℂ (fun _ : ℂ ↦ scale) z₀ := analyticAt_const
-  have hproj (j : Fin (n + 1)) : AnalyticAt ℂ
-      (fun _ : ℂ ↦ (ContinuousLinearMap.proj (R := ℂ) j :
-        (Fin (n + 1) → ℂ) →L[ℂ] ℂ)) z₀ := analyticAt_const
-  have hdriftRow (j : Fin (n + 1)) : AnalyticAt ℂ
-      (fun z ↦ (scale * drift z j) • (ContinuousLinearMap.proj (R := ℂ) j :
-        (Fin (n + 1) → ℂ) →L[ℂ] ℂ)) z₀ := by
-    apply ((hscale.mul <| hdrift j).smul <| hproj j).congr
-    exact Filter.Eventually.of_forall fun z ↦ by rfl
-  have hcoeffRow (j : Fin (n + 1)) : AnalyticAt ℂ
-      (fun z ↦ (scale * coeff z j) • (ContinuousLinearMap.proj (R := ℂ) j :
-        (Fin (n + 1) → ℂ) →L[ℂ] ℂ)) z₀ := by
-    apply ((hscale.mul <| hcoeff j).smul <| hproj j).congr
-    exact Filter.Eventually.of_forall fun z ↦ by rfl
-  have hlast : AnalyticAt ℂ
-      (fun z ↦ (scale * drift z (Fin.last n)) •
-          (ContinuousLinearMap.proj (R := ℂ) (Fin.last n) :
-            (Fin (n + 1) → ℂ) →L[ℂ] ℂ) -
-        ∑ j, (scale * coeff z j) • (ContinuousLinearMap.proj (R := ℂ) j :
-          (Fin (n + 1) → ℂ) →L[ℂ] ℂ)) z₀ :=
-    (hdriftRow (Fin.last n)).sub <| Finset.analyticAt_fun_sum _ fun j _ ↦ hcoeffRow j
-  have hstep (j : Fin n) : AnalyticAt ℂ
-      (fun z ↦ scale • (ContinuousLinearMap.proj (R := ℂ) j.succ :
-          (Fin (n + 1) → ℂ) →L[ℂ] ℂ) +
-        (scale * drift z j.castSucc) • (ContinuousLinearMap.proj (R := ℂ) j.castSucc :
-          (Fin (n + 1) → ℂ) →L[ℂ] ℂ)) z₀ :=
-    analyticAt_const.add <| hdriftRow j.castSucc
-  have hrows : AnalyticAt ℂ (covariantCompanionRows scale drift coeff) z₀ :=
-    AnalyticAt.pi <| Fin.lastCases
-      (by
-        apply hlast.congr
-        exact Filter.Eventually.of_forall fun z ↦ by
-          simp [covariantCompanionRows])
-      fun j ↦ by
-        apply (hstep j).congr
-        exact Filter.Eventually.of_forall fun z ↦ by
-          simp [covariantCompanionRows]
-  have hpi := (ContinuousLinearMap.piEquivL ℂ (Fin (n + 1) → ℂ) (fun _ ↦ ℂ)).toContinuousLinearMap
-    |>.analyticAt (covariantCompanionRows scale drift coeff z₀)
-  -- `piEquivL` has `toFun := pi`, so its application agrees definitionally with `pi`.
-  exact hpi.comp_of_eq hrows (by ext z v; rfl)
+  rw [Complex.analyticAt_iff_eventually_differentiableAt]
+  filter_upwards [Filter.eventually_all.2 fun j ↦ (hdrift j).eventually_analyticAt,
+    Filter.eventually_all.2 fun j ↦ (hcoeff j).eventually_analyticAt] with z hd hc
+  have hd' (j : Fin (n + 1)) := (hd j).differentiableAt
+  have hc' (j : Fin (n + 1)) := (hc j).differentiableAt
+  refine differentiableAt_clm_apply.2 fun v ↦ differentiableAt_pi.2 <|
+    Fin.lastCases ?_ fun j ↦ ?_
+  · simp only [covariantCompanion_apply_last]
+    fun_prop
+  · simp only [covariantCompanion_apply_castSucc]
+    fun_prop
 
 /-- The scalar covariant-jet derivative identities and the exact monic relation assemble into the
 native first-order companion system. -/
@@ -154,20 +125,14 @@ theorem covariantJet_eq_normalizedCovariantJetMatrix_mulVec {s : ℕ} (k : ℤ) 
     (fun j : Fin s ↦ serreIter k j (fun τ ↦ y τ) (UpperHalfPlane.ofComplex z)) =
       normalizedCovariantJetMatrix k s (UpperHalfPlane.ofComplex z) *ᵥ
         normalizedOrdinaryJet y z := by
-  have he : ((fun τ : UpperHalfPlane ↦ y τ) ∘ UpperHalfPlane.ofComplex) =ᶠ[𝓝 z] y :=
-    (UpperHalfPlane.eventuallyEq_coe_comp_ofComplex hz).fun_comp y
-  have hf := UpperHalfPlane.analyticAt_comp_ofComplex_of_im_pos y hz hy
-  have h := normalizedCovariantJetEquiv_apply_normalizedJet k s
-    (fun τ ↦ y τ) (UpperHalfPlane.ofComplex z) hf
-  rw [normalizedCovariantJetEquiv_apply] at h
-  have hjet : normalizedOrdinaryJet (s := s) y z =
-      fun j : Fin s ↦ (2 * (Real.pi : ℂ) * I)⁻¹ ^ j.val * iteratedDeriv j.val y z := by
+  rw [normalizedCovariantJetMatrix, ← Matrix.mulVec_mulVec]
+  have hv : (Matrix.diagonal (fun j : Fin s ↦ (2 * (Real.pi : ℂ) * I) ^ j.val)) *ᵥ
+      normalizedOrdinaryJet y z = fun j : Fin s ↦ iteratedDeriv j.val y z := by
     ext j
-    rw [normalizedOrdinaryJet_apply]
-  rw [hjet]
-  ext j
-  simpa only [iterate_normalizedDerivOfComplex_apply,
-    UpperHalfPlane.ofComplex_apply_of_im_pos hz, he.iteratedDeriv_eq] using congrFun h.symm j
+    simp only [Matrix.mulVec_diagonal, normalizedOrdinaryJet_apply, inv_pow]
+    rw [← mul_assoc, mul_inv_cancel₀ (pow_ne_zero _ Complex.two_pi_I_ne_zero), one_mul]
+  rw [hv, ← covariantJetEquiv_apply]
+  exact (covariantJetEquiv_apply_ofComplex k s y hz hy).symm
 
 /-- The inverse normalized coordinate change recovers ordinary initial jets from Serre jets
 when the scalar function is analytic at a point with positive imaginary part. -/
