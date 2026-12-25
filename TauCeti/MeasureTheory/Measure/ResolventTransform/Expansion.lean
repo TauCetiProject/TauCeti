@@ -70,21 +70,28 @@ open scoped Topology
 
 namespace Complex
 
+/-- The closed form `(x - z)⁻¹ = (1 - (x - c) (z - c)⁻¹)⁻¹ (-(z - c)⁻¹)` of the real resolvent
+kernel about a centre `c` with `|x - c| < |z - c|`. -/
+private theorem resolvent_real_eq_inv_one_sub_mul {z c : ℂ} {x : ℝ}
+    (h : ‖(x : ℂ) - c‖ < ‖z - c‖) :
+    resolvent z x = (1 - ((x : ℂ) - c) * (z - c)⁻¹)⁻¹ * -(z - c)⁻¹ := by
+  have hw : z - c ≠ 0 := norm_pos_iff.1 ((norm_nonneg _).trans_lt h)
+  have hx : (x : ℂ) - z = -((z - c) * (1 - ((x : ℂ) - c) * (z - c)⁻¹)) := by
+    rw [mul_sub, mul_one, mul_left_comm, mul_inv_cancel₀ hw, mul_one]
+    ring
+  rw [resolvent_real_eq_inv, hx, inv_neg, mul_inv, neg_mul]
+
 /-- The real resolvent kernel is the geometric series
 `(x - z)⁻¹ = -∑ₙ (x - c) ^ n (z - c)^(-(n+1))` about any centre `c` with `|x - c| < |z - c|`. -/
 theorem hasSum_resolvent_real {z c : ℂ} {x : ℝ} (h : ‖(x : ℂ) - c‖ < ‖z - c‖) :
     HasSum (fun n ↦ -(((x : ℂ) - c) ^ n * (z - c)⁻¹ ^ (n + 1))) (resolvent z x) := by
-  have hw : z - c ≠ 0 := norm_pos_iff.1 ((norm_nonneg _).trans_lt h)
   have hr : ‖((x : ℂ) - c) * (z - c)⁻¹‖ < 1 := by
     rwa [norm_mul, norm_inv, ← div_eq_mul_inv, div_lt_one ((norm_nonneg _).trans_lt h)]
-  have hx : (x : ℂ) - z = -((z - c) * (1 - ((x : ℂ) - c) * (z - c)⁻¹)) := by
-    rw [mul_sub, mul_one, mul_left_comm, mul_inv_cancel₀ hw, mul_one]
-    ring
   convert (hasSum_geometric_of_norm_lt_one hr).mul_left (-(z - c)⁻¹) using 1
   · ext n
     rw [mul_pow, pow_succ]
     ring
-  · rw [resolvent_real_eq_inv, hx, inv_neg, mul_inv, neg_mul]
+  · exact resolvent_real_eq_inv_one_sub_mul h
 
 end Complex
 
@@ -116,19 +123,8 @@ theorem hasSum_resolventTransform_of_ae_norm_le [IsFiniteMeasure μ] {z c : ℂ}
     rw [resolventTransform_apply]
     refine integral_congr_ae ?_
     filter_upwards [hμ] with x hx
-    have hlt : ‖(x : ℂ) - c‖ < ‖z - c‖ := hx.trans_lt hz
-    have hwc : z - c ≠ 0 := norm_pos_iff.1 ((norm_nonneg _).trans_lt hlt)
-    have h1 : 1 - ((x : ℂ) - c) * (z - c)⁻¹ = (z - (x : ℂ)) * (z - c)⁻¹ := by
-      field_simp
-      ring
-    have hxz : (x : ℂ) - z ≠ 0 := by
-      rw [← neg_sub z, neg_ne_zero]
-      intro h
-      have hzx : z - c = (x : ℂ) - c := by rw [sub_eq_zero.mp h]
-      exact hlt.ne (by rw [← hzx])
-    rw [smul_eq_mul, h1, mul_inv, inv_inv, resolvent_real_eq_inv, ← one_div, ← one_div,
-      ← neg_sub (x : ℂ) z, div_neg]
-    field_simp
+    rw [smul_eq_mul, mul_comm]
+    exact (Complex.resolvent_real_eq_inv_one_sub_mul (hx.trans_lt hz)).symm
   rw [← hlim]
   refine hsum.congr_fun fun n ↦ ?_
   simp_rw [mul_pow, smul_eq_mul, pow_succ]

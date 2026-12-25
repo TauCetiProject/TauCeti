@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Principal integral representation of the Lerch transcendent
@@ -214,42 +215,36 @@ theorem differentiableOn_lerchIntegral :
 agrees with `lerchSeries z s c`. -/
 theorem lerchIntegral_eq_lerchSeries {s z c : ℂ} (hs : 0 < s.re) (hz : ‖z‖ < 1) (hc : 0 < c.re) :
     lerchIntegral (s, z, c) = lerchSeries z s c := by
-  let F : ℕ → ℝ → ℂ := fun n t =>
-    z ^ n * ((t : ℂ) ^ (s - 1) * Complex.exp (-(((n : ℂ) + c) * t)))
-  have hF_int (n : ℕ) : Integrable (F n) (volume.restrict (Ioi 0)) :=
-    (Complex.integrableOn_cpow_mul_exp_neg_mul_Ioi hs
-      (Complex.natCast_add_re_pos n hc)).const_mul (z ^ n)
-  have hsum := hasSum_integral_of_summable_integral_norm hF_int
-    (Complex.summable_integral_norm_mul_cpow_mul_exp_neg_mul_Ioi (a := fun n : ℕ => z ^ n)
-      (w := fun n : ℕ => (n : ℂ) + c)
-      (by simpa [norm_pow] using summable_geometric_of_lt_one (norm_nonneg z) hz) hc
-      (fun n => by simp) hs)
-  have htsum_eq : ∫ t : ℝ in Ioi 0, (∑' n, F n t) =
+  have hg : Integrable (fun t : ℝ ↦ (t : ℂ) ^ (s - 1) * Complex.exp (-(c * t)))
+      (volume.restrict (Ioi 0)) :=
+    Complex.integrableOn_cpow_mul_exp_neg_mul_Ioi hs hc
+  have hsum := hg.hasSum_integral_pow_smul (q := fun t ↦ z * Complex.exp (-t)) (by fun_prop) hz
+    (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ by
+      rw [norm_mul, ← Complex.ofReal_neg, Complex.norm_exp_ofReal]
+      exact mul_le_of_le_one_right (norm_nonneg z)
+        (Real.exp_le_one_iff.mpr (neg_nonpos.mpr (le_of_lt ht))))
+  have hlim : ∫ t : ℝ in Ioi 0, (1 - z * Complex.exp (-t))⁻¹ •
+      ((t : ℂ) ^ (s - 1) * Complex.exp (-(c * t))) =
       ∫ t : ℝ in Ioi 0, lerchIntegrand (s, z, c) t :=
-    setIntegral_congr_fun measurableSet_Ioi fun t ht => by
-      have ht0 : 0 < t := ht
-      have hzw : ‖z * Complex.exp (-t)‖ < 1 := by
-        rw [norm_mul, ← Complex.ofReal_neg, Complex.norm_exp_ofReal]
-        exact (mul_le_of_le_one_right (norm_nonneg z)
-          (Real.exp_le_one_iff.mpr (by linarith))).trans_lt hz
-      have hterm (n : ℕ) : F n t =
-          ((t : ℂ) ^ (s - 1) * Complex.exp (-(c * t))) * (z * Complex.exp (-t)) ^ n := by
-        dsimp only [F]
-        rw [add_mul, neg_add, Complex.exp_add, mul_pow, ← Complex.exp_natCast_mul]
-        simp only [mul_neg]
-        ring
-      rw [lerchIntegrand_def]
-      simp_rw [hterm, tsum_mul_left, tsum_geometric_of_norm_lt_one hzw, div_eq_mul_inv]
-  have hterm_int (n : ℕ) : ∫ t : ℝ in Ioi 0, F n t =
+    setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ by
+      rw [lerchIntegrand_def, smul_eq_mul, div_eq_mul_inv, mul_comm]
+  have hterm (n : ℕ) : ∫ t : ℝ in Ioi 0, (z * Complex.exp (-t)) ^ n •
+      ((t : ℂ) ^ (s - 1) * Complex.exp (-(c * t))) =
       Complex.Gamma s * (z ^ n * Complex.exp (-s * Complex.log (n + c))) := by
     have hcpos := Complex.natCast_add_re_pos n hc
     have hcne : (n : ℂ) + c ≠ 0 := Complex.ne_zero_of_re_pos hcpos
-    dsimp only [F]
+    have hpt (t : ℝ) : (z * Complex.exp (-t)) ^ n •
+        ((t : ℂ) ^ (s - 1) * Complex.exp (-(c * t))) =
+        z ^ n * ((t : ℂ) ^ (s - 1) * Complex.exp (-(((n : ℂ) + c) * t))) := by
+      rw [smul_eq_mul, add_mul, neg_add, Complex.exp_add, mul_pow, ← Complex.exp_natCast_mul]
+      simp only [mul_neg]
+      ring
+    simp_rw [hpt]
     rw [integral_const_mul, Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hs hcpos,
       Complex.cpow_def_of_ne_zero hcne, mul_comm (Complex.log _)]
     ring
-  rw [lerchIntegral_def, ← htsum_eq, ← hsum.tsum_eq]
-  simp_rw [hterm_int, tsum_mul_left, ← lerchSeries_def]
+  rw [lerchIntegral_def, ← hlim, ← hsum.tsum_eq]
+  simp_rw [hterm, tsum_mul_left, ← lerchSeries_def]
   exact inv_mul_cancel_left₀ (Complex.Gamma_ne_zero_of_re_pos hs) _
 
 /-- At `z = 0` with `0 < Re s` and `0 < Re c`, `lerchIntegral (s, 0, c) = exp (-s * log c)`. -/

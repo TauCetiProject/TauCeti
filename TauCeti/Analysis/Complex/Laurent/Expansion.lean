@@ -132,9 +132,8 @@ theorem hasSum_circleIntegral_geometric_inv_sub {f : ℂ → E} {c w : ℂ} {r :
     exact smul_comm _ _ _
   · refine MeasureTheory.integral_congr_ae (MeasureTheory.ae_of_all _ fun θ ↦ ?_)
     dsimp only [g]
-    rw [← hlim θ, mul_comm, mul_smul,
-      smul_comm ((w - c)⁻¹) ((1 - (circleMap c r θ - c) / (w - c))⁻¹),
-      smul_comm (deriv (circleMap c r) θ) ((1 - (circleMap c r θ - c) / (w - c))⁻¹)]
+    rw [← hlim θ]
+    simp only [mul_smul, smul_comm _ ((1 - (circleMap c r θ - c) / (w - c))⁻¹ : ℂ)]
 
 /-- For any circle-integrable function `f` on `C(c, r)` (`0 < r`) and any `w` with `r < dist w c`,
 the negative-degree circle Laurent series converges to minus the inner Cauchy integral
