@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Cluster.Seed.ClusterAlgebra
 public import TauCeti.RingTheory.OreLocalization.Ring
-import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.RingTheory.OreLocalization.OreSet
 
 /-!
@@ -60,7 +59,7 @@ theorem frozen_monomial_mul_mul_inv_mem_clusterAlgebra (s : Seed c row u B)
     {S : Set {i : I // i ∉ Set.range row}} {b : I →₀ ℤ} (hb : ∀ k, b (row k) = 0) {x : B}
     (hx : x ∈ s.clusterAlgebra S) :
     (s.chart.monomial b : B) * x * ((s.chart.monomial b)⁻¹ : Bˣ) ∈ s.clusterAlgebra S := by
-  -- Conjugation by a unit is an `R`-algebra homomorphism, so it is enough to treat cluster monomials.
+  -- Conjugation by a unit is an algebra homomorphism, so cluster monomials are enough.
   have hconj (y : B) :
       MulSemiringAction.toAlgHom R B (ConjAct.toConjAct (s.chart.monomial b)) y =
         (s.chart.monomial b : B) * y * ((s.chart.monomial b)⁻¹ : Bˣ) := by
