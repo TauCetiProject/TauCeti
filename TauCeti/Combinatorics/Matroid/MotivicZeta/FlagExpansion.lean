@@ -236,7 +236,7 @@ private theorem characteristicPolynomial_eq_zero_of_not_loopless (h : ¬ M.Loopl
 /-- **Flag expansion of the motivic zeta function.** For a matroid `M` of rank `r` with finite
 ground set, `Z_M = q^{-r} ∑_𝓕 (χ_{M_𝓕}(q) / (q - 1)^{|𝓕|}) ∏_{F ∈ 𝓕} A_F`, the sum over all chains
 `𝓕` of flats other than the minimal flat. The division is exact by
-`Matroid.X_sub_one_pow_card_dvd_characteristicPolynomial_flagInitial`. -/
+`Matroid.X_sub_one_pow_dvd_characteristicPolynomial_flagInitial`. -/
 theorem motivicZeta_eq_sum_flatFlags :
     M.motivicZeta = PowerSeries.C (LaurentPolynomial.T (-(M.eRank.toNat : ℤ))) *
       ∑ 𝓕 ∈ M.flatFlags,
@@ -250,7 +250,8 @@ theorem motivicZeta_eq_sum_flatFlags :
       LaurentPolynomial.T (-((M.eRank.toNat + M.maxBaseWeight w : ℕ) : ℤ)))
     (fun 𝓕 hchain _ _ c hc ↦ ?_)
     (fun 𝓕 hchain hne hE _ ↦
-      X_sub_one_pow_card_dvd_characteristicPolynomial_flagInitial hchain hE hne)
+      X_sub_one_pow_dvd_characteristicPolynomial_flagInitial hchain hE
+        fun h ↦ Set.not_nonempty_empty (hne _ h))
     (fun 𝓕 ↦ characteristicPolynomial_eq_zero_of_not_loopless)
   · rw [filter_true] at h
     rw [← h]
@@ -294,7 +295,8 @@ theorem localMotivicZeta_eq_sum_flatFlags [DecidableEq (Set α)] (hE : M.E.Nonem
         LaurentPolynomial.T (-((M.eRank.toNat + M.maxBaseWeight w : ℕ) : ℤ)) else 0)
     (fun 𝓕 hchain _ hsub c hc ↦ ?_)
     (fun 𝓕 hchain hne hsub _ ↦
-      X_sub_one_pow_card_dvd_characteristicPolynomial_flagInitial hchain hsub hne)
+      X_sub_one_pow_dvd_characteristicPolynomial_flagInitial hchain hsub
+        fun h ↦ Set.not_nonempty_empty (hne _ h))
     (fun 𝓕 ↦ characteristicPolynomial_eq_zero_of_not_loopless)]
   · ext1 n
     rw [coeff_localMotivicZeta, PowerSeries.coeff_mk, sum_filter]
@@ -309,7 +311,7 @@ theorem localMotivicZeta_eq_sum_flatFlags [DecidableEq (Set α)] (hE : M.E.Nonem
 finite ground set `E`,
 `\bar{Z}_M = q^{-(r - 1)} ∑_𝓕 (\bar{χ}_{M_𝓕}(q) / (q - 1)^{|𝓕|}) ∏_{F ∈ 𝓕} A_F`, the sum over the
 chains `𝓕` of flats other than the minimal flat that omit `E`. The division is exact by
-`Matroid.X_sub_one_pow_card_dvd_reducedCharacteristicPolynomial_flagInitial`. -/
+`Matroid.X_sub_one_pow_dvd_reducedCharacteristicPolynomial_flagInitial`. -/
 theorem reducedMotivicZeta_eq_sum_flatFlags [DecidableEq (Set α)] :
     M.reducedMotivicZeta = PowerSeries.C (LaurentPolynomial.T (1 - (M.eRank.toNat : ℤ))) *
       ∑ 𝓕 ∈ M.flatFlags with M.E ∉ 𝓕,
@@ -322,8 +324,8 @@ theorem reducedMotivicZeta_eq_sum_flatFlags [DecidableEq (Set α)] :
         LaurentPolynomial.T (1 - ((M.eRank.toNat + M.maxBaseWeight v : ℕ) : ℤ)) else 0)
     (fun 𝓕 hchain _ hsub c hc ↦ ?_)
     (fun 𝓕 hchain hne hsub hE ↦
-      X_sub_one_pow_card_dvd_reducedCharacteristicPolynomial_flagInitial hchain
-        (fun F hF ↦ (hsub F hF).ssubset_of_ne (ne_of_mem_of_not_mem hF hE)) hne)
+      X_sub_one_pow_dvd_reducedCharacteristicPolynomial_flagInitial hchain hsub hE
+        fun h ↦ Set.not_nonempty_empty (hne _ h))
     (fun 𝓕 h ↦ by rw [reducedCharacteristicPolynomial_def,
       characteristicPolynomial_eq_zero_of_not_loopless h, Polynomial.zero_divByMonic])]
   · ext1 n

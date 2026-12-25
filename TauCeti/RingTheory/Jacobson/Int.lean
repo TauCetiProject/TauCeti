@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Algebraic.Defs
+public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.Jacobson.Ring
 public import TauCeti.RingTheory.Jacobson.DimensionLEOne
 
@@ -21,6 +23,13 @@ finitely generated algebras over the integers have finite residue fields, and so
 number. An integer that is not nilpotent in such an algebra is nonzero in some residue field, so
 the algebra has residue fields of a characteristic different from any given prime that is not
 nilpotent in it (`Ideal.exists_isMaximal_charP_quotient_ne_of_finiteType_int`).
+
+Let `A` be such an algebra and `A → k` a homomorphism to a commutative ring. If its kernel is
+maximal then the image of `A` is integral over `ℤ` (`Ideal.IsMaximal.isIntegral_algebraMap_of_ker`).
+So the kernel is not maximal when `k` has characteristic zero
+(`RingHom.not_isMaximal_ker_algebraMap_of_charZero`), or when the image of `A` has an element
+transcendental over a subfield of `k`, in any characteristic
+(`RingHom.not_isMaximal_ker_algebraMap_of_transcendental`).
 -/
 
 public section
@@ -65,3 +74,35 @@ theorem Ideal.exists_isMaximal_charP_quotient_ne_of_finiteType_int {A : Type*} [
     (IsJacobsonRing.out ‹_› (Ideal.radical_isRadical ⊥)) _ hn'
   obtain ⟨p, hp, _⟩ := P.exists_prime_charP_quotient_of_isMaximal_of_finiteType_int
   exact ⟨P, p, hP, hp, inferInstance, fun h ↦ hnP (h ▸ Ideal.natCast_mem_of_charP_quotient p P)⟩
+
+/-- Let `A` be a finite-type `ℤ`-algebra. If the kernel of `A → k` is maximal, then the image of `A`
+in `k` is integral over `ℤ`. -/
+theorem Ideal.IsMaximal.isIntegral_algebraMap_of_ker {A k : Type*} [CommRing A]
+    [inst : Algebra ℤ A] [Algebra.FiniteType ℤ A] [CommRing k] [Algebra A k]
+    (hk : (RingHom.ker (algebraMap A k)).IsMaximal) (x : A) : IsIntegral ℤ (algebraMap A k x) := by
+  -- Use the canonical integer action when passing between the quotient modules.
+  cases Subsingleton.elim inst (Ring.toIntAlgebra A)
+  have := (RingHom.ker (algebraMap A k)).finite_quotient_of_isMaximal_of_finiteType_int
+  have h : IsIntegral ℤ (Ideal.Quotient.mk (RingHom.ker (algebraMap A k)) x) :=
+    Algebra.IsIntegral.isIntegral _
+  simpa using h.map (RingHom.kerLift (algebraMap A k)).toIntAlgHom
+
+/-- The kernel of a homomorphism from a finite-type `ℤ`-algebra to a ring of characteristic zero is
+not maximal. -/
+theorem RingHom.not_isMaximal_ker_algebraMap_of_charZero (A k : Type*) [CommRing A]
+    [Algebra ℤ A] [Algebra.FiniteType ℤ A] [CommRing k] [CharZero k] [Algebra A k] :
+    ¬ (RingHom.ker (algebraMap A k)).IsMaximal := by
+  intro hk
+  obtain ⟨p, hp, h⟩ :=
+    (RingHom.ker (algebraMap A k)).exists_prime_natCast_mem_of_isMaximal_of_finiteType_int
+  rw [RingHom.mem_ker, map_natCast, Nat.cast_eq_zero] at h
+  exact hp.ne_zero h
+
+/-- The kernel of a homomorphism `A → k` from a finite-type `ℤ`-algebra is not maximal when the
+image of some element of `A` is transcendental over a nontrivial ring `F` over which `k` is an
+algebra. -/
+theorem RingHom.not_isMaximal_ker_algebraMap_of_transcendental {A k : Type*} [CommRing A]
+    [Algebra ℤ A] [Algebra.FiniteType ℤ A] [CommRing k] [Algebra A k] (F : Type*) [CommRing F]
+    [Nontrivial F] [Algebra F k] {x : A} (hx : Transcendental F (algebraMap A k x)) :
+    ¬ (RingHom.ker (algebraMap A k)).IsMaximal := fun hk ↦
+  hx (hk.isIntegral_algebraMap_of_ker x).tower_top.isAlgebraic
