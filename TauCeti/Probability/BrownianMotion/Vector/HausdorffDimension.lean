@@ -22,8 +22,8 @@ import TauCeti.Topology.MetricSpace.HausdorffDimension
 
 For a standard Brownian motion `W` in a finite-dimensional real inner-product space `E` of
 dimension `d` (`TauCeti.Probability.IsBrownian W P`), this file proves McKean's dimension doubling
-theorem: if `A ⊆ ℝ≥0` is closed and `2 dimH A ≤ d`, then almost surely the image `W(A)` has
-Hausdorff dimension exactly `2 dimH A`.
+theorem: if `A ⊆ ℝ≥0` is σ-compact (for instance closed) and `2 dimH A ≤ d`, then almost surely
+the image `W(A)` has Hausdorff dimension exactly `2 dimH A`.
 
 *Upper bound.* Almost surely, simultaneously for every set of times `A ⊆ ℝ≥0`, the image `W(A)`
 has Hausdorff dimension at most `2 dimH A`; the exceptional null set does not depend on `A`.
@@ -40,9 +40,9 @@ path of a jointly measurable version of `W` has expected `2α`-energy equal to t
 (`TauCeti.Probability.IsPreBrownian.lintegral_energy_map`). That moment is finite for `2α < d`
 (`TauCeti.Probability.lintegral_enorm_rpow_stdGaussian_lt_top_iff`), so almost surely `ν_ω` has
 finite `2α`-energy, and the energy criterion bounds the dimension of `W(A)` below by `2α` whenever
-`A` has nonzero `α`-capacity. A closed, hence σ-compact, set of times has nonzero `α`-capacity
-for every `α < dimH A` (`IsSigmaCompact.capacity_ne_zero_of_lt_dimH`, transported from `ℝ` by
-`Isometry.capacity_image`), and countably many rational `α` close the gap.
+`A` has nonzero `α`-capacity. A σ-compact (for instance closed) set of times has nonzero
+`α`-capacity for every `α < dimH A` (`IsSigmaCompact.capacity_ne_zero_of_lt_dimH`, transported
+from `ℝ` by `Isometry.capacity_image`), and countably many rational `α` close the gap.
 
 The null set of the lower bound depends on `A`: in dimension `d = 1` the zero set of the path is
 mapped to a point.
@@ -55,8 +55,8 @@ mapped to a point.
   of a measure under a jointly measurable pre-Brownian path.
 * `TauCeti.Probability.IsBrownian.ae_le_dimH_image_of_capacity_ne_zero`: if `2α < d` and `A` has
   nonzero `α`-capacity, then almost surely `2α ≤ dimH ((W · ω) '' A)`.
-* `TauCeti.Probability.IsBrownian.ae_dimH_image_eq_two_mul`: **McKean's theorem**, for closed
-  `A` with `2 dimH A ≤ d`, almost surely `dimH ((W · ω) '' A) = 2 * dimH A`.
+* `TauCeti.Probability.IsBrownian.ae_dimH_image_eq_two_mul`: **McKean's theorem**, for σ-compact
+  (for instance closed) `A` with `2 dimH A ≤ d`, almost surely `dimH ((W · ω) '' A) = 2 * dimH A`.
 
 ## References
 
@@ -166,11 +166,12 @@ theorem IsBrownian.ae_le_dimH_image_of_capacity_ne_zero (hW : IsBrownian W P) {A
   exact measure_mono_null (Set.subset_preimage_image _ _)
     (nonpos_iff_eq_zero.1 (h ▸ Measure.le_map_apply (hpath ω).aemeasurable _))
 
-/-- **McKean's dimension doubling theorem.** If `A ⊆ ℝ≥0` is closed and `2 dimH A` is at most the
-dimension of `E`, then almost surely the image of `A` under the path of a Brownian motion in `E`
-has Hausdorff dimension exactly `2 * dimH A`. The null set depends on `A`. -/
-theorem IsBrownian.ae_dimH_image_eq_two_mul (hW : IsBrownian W P) {A : Set ℝ≥0} (hA : IsClosed A)
-    (hAE : 2 * dimH A ≤ Module.finrank ℝ E) :
+/-- **McKean's dimension doubling theorem.** If `A ⊆ ℝ≥0` is σ-compact (for instance closed) and
+`2 dimH A` is at most the dimension of `E`, then almost surely the image of `A` under the path of
+a Brownian motion in `E` has Hausdorff dimension exactly `2 * dimH A`. The null set depends on
+`A`. -/
+theorem IsBrownian.ae_dimH_image_eq_two_mul (hW : IsBrownian W P) {A : Set ℝ≥0}
+    (hA : IsSigmaCompact A) (hAE : 2 * dimH A ≤ Module.finrank ℝ E) :
     ∀ᵐ ω ∂P, dimH ((W · ω) '' A) = 2 * dimH A := by
   have h : ∀ᵐ ω ∂P, ∀ q : ℚ, ENNReal.ofReal q < 2 * dimH A →
       ENNReal.ofReal q ≤ dimH ((W · ω) '' A) := by
@@ -182,11 +183,10 @@ theorem IsBrownian.ae_dimH_image_eq_two_mul (hW : IsBrownian W P) {A : Set ℝ�
       rw [ENNReal.ofReal_div_of_pos two_pos, ENNReal.ofReal_ofNat,
         ENNReal.div_lt_iff (by simp) (by simp), mul_comm]
       exact hq
-    -- the closed set `A` has positive `q / 2`-capacity, computed in `ℝ`
+    -- the σ-compact set `A` has positive `q / 2`-capacity, computed in `ℝ`
     have hcap : capacity ((q : ℝ) / 2) A ≠ 0 := by
       rw [← NNReal.isometry_coe.capacity_image NNReal.isClosedEmbedding_coe.measurableEmbedding]
-      exact ((isSigmaCompact_univ.of_isClosed_subset hA (subset_univ A)).image
-        NNReal.continuous_coe).capacity_ne_zero_of_lt_dimH
+      exact (hA.image NNReal.continuous_coe).capacity_ne_zero_of_lt_dimH
         (by rwa [NNReal.isometry_coe.dimH_image])
     have hαE : 2 * ((q : ℝ) / 2) < Module.finrank ℝ E := by
       have := hq.trans_le hAE
