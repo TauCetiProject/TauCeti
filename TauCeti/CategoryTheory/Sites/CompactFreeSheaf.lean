@@ -16,7 +16,8 @@ public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 public import TauCeti.CategoryTheory.Topos.Quasicompact
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Types
-import Mathlib.CategoryTheory.Limits.Constructions.Filtered
+import Mathlib.CategoryTheory.Preadditive.LiftToFinset
+import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Sites.Limits
 
 /-!
@@ -63,15 +64,15 @@ theorem isCompactForCoproducts_composeAndSheafify_free_obj (U : Sheaf J (Type v)
     Sigma.desc fun x ↦ Sigma.ι X x.val.as
   have hι (s : Finset (Discrete I)) (j : s) :
       Sigma.ι (fun x : s ↦ X x.val.as) j ≫ incl s = Sigma.ι X j.val.as := Sigma.ι_comp_desc _ _
-  -- The inclusion of a finite subsum has a retraction.
+  -- The inclusion of a finite subsum is a split monomorphism.
   have (s : Finset (Discrete I)) : Mono (incl s) := by
-    let ρ (i : I) : X i ⟶ ∐ fun x : s ↦ X x.val.as :=
-      if h : (⟨i⟩ : Discrete I) ∈ s then Sigma.ι (fun x : s ↦ X x.val.as) ⟨⟨i⟩, h⟩ else 0
-    have hρ : incl s ≫ Sigma.desc ρ = 𝟙 _ := by
-      refine Sigma.hom_ext _ _ fun j ↦ ?_
-      rw [← Category.assoc, hι, Sigma.ι_comp_desc, Category.comp_id]
-      exact dite_eq_left j.property
-    exact mono_of_mono_fac hρ
+    have hinj : Function.Injective fun x : s ↦ x.val.as :=
+      fun x y h ↦ Subtype.ext (Discrete.ext h)
+    have := isSplitMono_sigmaMap' X _ hinj
+    have h : incl s = Sigma.map' (fun x : s ↦ x.val.as) fun x ↦ 𝟙 (X x.val.as) :=
+      Sigma.hom_ext _ _ fun j ↦ by rw [hι, Sigma.ι_comp_map', Category.id_comp]
+    rw [h]
+    infer_instance
   have := Functor.preservesMonomorphisms_of_adjunction adj
   have (s : Finset (Discrete I)) : Mono (((sheafCompose J (forget AddCommGrpCat.{v})).mapCocone
       (CoproductsFromFiniteFiltered.finiteSubcoproductsCocone X)).ι.app s) :=
@@ -83,12 +84,8 @@ theorem isCompactForCoproducts_composeAndSheafify_free_obj (U : Sheaf J (Type v)
     rw [adj.homEquiv_naturality_right, hg']
     exact hg
   have hid : ∑ i : s, Sigma.π (fun x : s ↦ X x.val.as) i ≫ Sigma.ι X i.val.as = incl s := by
-    refine Sigma.hom_ext _ _ fun j ↦ ?_
-    rw [Preadditive.comp_sum, hι, Finset.sum_eq_single j]
-    · rw [← Category.assoc, Sigma.ι_π_eq_id, Category.id_comp]
-    · intro i _ hij
-      rw [← Category.assoc, Sigma.ι_π_of_ne _ hij.symm, zero_comp]
-    · simp
+    rw [Finset.univ_eq_attach]
+    exact (CoproductsFromFiniteFiltered.finiteSubcoproductsCocone_ι_app_eq_sum X s).symm
   refine ⟨∑ i : s, DirectSum.of (fun j ↦ _ ⟶ X j) i.val.as (g' ≫ Sigma.π _ i), ?_⟩
   rw [map_sum, ← hf, ← hid, Preadditive.comp_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
