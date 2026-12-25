@@ -93,9 +93,12 @@ theorem eq_ker_traceLinearMap_of_conj_mem {F : Type*} [Field F] (h2 : (2 : F) �
       · exact key (neg_ne_zero.2 (mul_ne_zero h2 ha)) (by simpa using hD hX)
     · exact key (neg_ne_zero.2 (mul_ne_zero h2 hc)) (by simpa using hD (hD hX))
   have hF : !![0, 0; 1, 0] ∈ V := by
-    have h : !![0, 0; -2, 0] ∈ V := by
-      simpa using hD' (a := -1) (b := 0) (c := -1) (by simpa using hD' (a := 0) (by simpa using hE))
-    simpa [h2] using V.smul_mem (-2)⁻¹ h
+    -- `Uᵀ E (Uᵀ)⁻¹ - E`, and then the same operation applied to it, which gives `-2 F`.
+    have hE' : !![-1, 0; -1, 1] ∈ V := by
+      simpa using hD' (a := 0) (b := 1) (c := 0) (by simpa using hE)
+    have hE'' : !![0, 0; -2, 0] ∈ V := by
+      simpa using hD' (a := -1) (b := 0) (c := -1) (by simpa using hE')
+    simpa [h2] using V.smul_mem (-2)⁻¹ hE''
   have hH : !![1, 0; 0, -1] ∈ V := by
     convert V.add_mem (hD (a := 0) (b := 0) (c := 1) (by simpa using hF)) hE using 1
     ext i j
