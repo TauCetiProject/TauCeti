@@ -54,9 +54,13 @@ dimension of `X` by `n`.
 
 ## Main results
 
+* `CategoryTheory.ProjectiveResolution.Q_map_π'_comp_extMk_hom`: in the derived category, the class
+  `extMk f` is given by the morphism of complexes `R ⟶ Y[n]` that the cocycle `f` defines.
 * `CategoryTheory.ProjectiveResolution.extIsoHomologyLinearYonedaObj_hom_extMk`: the comparison
   `Extⁿ(X, Y) ≅ Hⁿ(Hom(R, Y))` sends `extMk f` to the class of `f`, up to a sign depending only on
   `n`.
+* `CategoryTheory.ProjectiveResolution.exists_extMk_iCycles_eq`: every class in `Extⁿ(X, Y)` is the
+  class `extMk` of an element of the module of cycles of `Hom(R, Y)`.
 * `CategoryTheory.ProjectiveResolution.extIsoHomologyLinearYonedaObj_hom_mk₀_comp`: the comparison
   is natural with respect to chain maps between resolutions lifting a morphism, and
   `CategoryTheory.ProjectiveResolution.extIsoHomologyLinearYonedaObj_hom_comp_homologyMap` is the
@@ -79,9 +83,31 @@ namespace CategoryTheory.ProjectiveResolution
 
 open CategoryTheory.Abelian
 
-universe w v u t
+universe w w' v u t
 
 open Limits HomologicalComplex CochainComplex.HomComplex
+
+section DerivedCategory
+
+variable {C : Type u} [Category.{v} C] [Abelian C]
+
+/-- After precomposition with the resolution, the class of a cocycle is the image in the derived
+category of the morphism of complexes that the cocycle defines. -/
+@[reassoc]
+theorem Q_map_π'_comp_extMk_hom [HasExt.{w} C] [HasDerivedCategory.{w'} C] {X Y : C}
+    (R : ProjectiveResolution X) {n : ℕ} (f : R.complex.X n ⟶ Y) (m : ℕ) (hm : n + 1 = m)
+    (hf : R.complex.d m n ≫ f = 0) :
+    (DerivedCategory.Q.map R.π' ≫ (DerivedCategory.singleFunctorIsoCompQ C 0).inv.app X) ≫
+        (R.extMk f m hm hf).hom =
+      ShiftedHom.map (Cocycle.equivHomShift.symm
+          (Cocycle.toSingleMk ((R.cochainComplexXIso (-n) n rfl).hom ≫ f) (by simp) (-m)
+            (by lia) (by simpa [cochainComplex_d _ _ _ _ _ rfl rfl]))) DerivedCategory.Q ≫
+        ((DerivedCategory.singleFunctorIsoCompQ C 0).inv.app Y)⟦(n : ℤ)⟧' := by
+  rw [extMk_hom]
+  simp only [ShiftedHom.mk₀_comp, ShiftedHom.comp_mk₀, Category.assoc, Iso.inv_hom_id_app_assoc]
+  exact IsIso.hom_inv_id_assoc _ _
+
+end DerivedCategory
 
 section Comparison
 
@@ -171,6 +197,23 @@ theorem extIsoHomologyLinearYonedaObj_hom_extMk (P : ProjectiveResolution X) (n 
     (P.extEquivCohomologyClass (P.extMk (K.iCycles n z) (n + 1) rfl hf)) = _
   rw [h₄, Units.smul_def, map_zsmul, Iso.hom_inv_id_apply, Units.smul_def]
 
+variable (k) in
+/-- Every class in `Extⁿ(X, Y)` is the class `extMk` of a cocycle `z` of the complex of `k`-modules
+`Hom(P, Y)`. This is Mathlib's `CategoryTheory.ProjectiveResolution.extMk_surjective` with the
+cocycle as an element of the module of cycles, to which `extIsoHomologyLinearYonedaObj_hom_extMk`
+applies. -/
+theorem exists_extMk_iCycles_eq (P : ProjectiveResolution X) (n : ℕ) (x : Ext X Y n) :
+    ∃ z : (P.complex.linearYonedaObj k Y).cycles n,
+      P.extMk ((P.complex.linearYonedaObj k Y).iCycles n z) (n + 1) rfl
+        (TauCeti.ChainComplex.d_comp_linearYonedaObj_iCycles n (n + 1) z) = x := by
+  set ε := ((n : ℤ) * (n + 1) / 2).negOnePow
+  obtain ⟨z, hz⟩ := (ModuleCat.epi_iff_surjective
+    ((P.complex.linearYonedaObj k Y).homologyπ n)).1 inferInstance
+    (ε • (P.extIsoHomologyLinearYonedaObj (R := k) Y n).hom x)
+  refine ⟨z, (ModuleCat.mono_iff_injective (P.extIsoHomologyLinearYonedaObj (R := k) Y n).hom).1
+    inferInstance ?_⟩
+  rw [extIsoHomologyLinearYonedaObj_hom_extMk, hz, smul_smul, Int.units_mul_self, one_smul]
+
 /-- **`Ext` from projective resolutions is natural.** Let `φ : P ⟶ Q` be a chain map between
 projective resolutions of `X` and `X'` lifting `f : X ⟶ X'`. Under Mathlib's comparisons
 `Extⁿ(-, Y) ≅ Hⁿ(Hom(-, Y))`, precomposition with `f` on `Ext` is the map on cohomology induced by
@@ -182,17 +225,8 @@ theorem extIsoHomologyLinearYonedaObj_hom_mk₀_comp {X' : C} (f : X ⟶ X')
       homologyMap ((TauCeti.ChainComplex.linearYonedaFunctor k Y).map φ.op) n
         ((Q.extIsoHomologyLinearYonedaObj (R := k) Y n).hom x) := by
   set ε := ((n : ℤ) * (n + 1) / 2).negOnePow
-  -- Write `x` as the class `extMk` of a cocycle `z` of `Hom(Q, Y)`.
-  obtain ⟨z, hz⟩ := (ModuleCat.epi_iff_surjective
-    ((Q.complex.linearYonedaObj k Y).homologyπ n)).1 inferInstance
-    (ε • (Q.extIsoHomologyLinearYonedaObj (R := k) Y n).hom x)
-  have hx : x = Q.extMk ((Q.complex.linearYonedaObj k Y).iCycles n z) (n + 1) rfl
-      (TauCeti.ChainComplex.d_comp_linearYonedaObj_iCycles n (n + 1) z) := by
-    apply (ModuleCat.mono_iff_injective (Q.extIsoHomologyLinearYonedaObj (R := k) Y n).hom).1
-      inferInstance
-    rw [extIsoHomologyLinearYonedaObj_hom_extMk, hz, smul_smul, Int.units_mul_self, one_smul]
+  obtain ⟨z, rfl⟩ := Q.exists_extMk_iCycles_eq k n x
   let ψ : Hom P Q f := ⟨φ, by simpa using comm⟩
-  subst hx
   rw [mk₀_comp_extMk _ _ _ _ ψ]
   -- Precomposing `z` with `φ` is the image of `z` under the map of cocycles induced by `φ`.
   have e₁ := TauCeti.ChainComplex.iCycles_cyclesMap_linearYonedaFunctor_map_apply (Y := Y) φ n z

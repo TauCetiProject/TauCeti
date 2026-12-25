@@ -14,6 +14,7 @@ import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.RepresentationTheory.Coinduced.Invariants
 import TauCeti.RepresentationTheory.Induction.Mackey.Topology
 import TauCeti.RepresentationTheory.Smooth.Averaging
+import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 import TauCeti.RepresentationTheory.Smooth.Induction.Invariants
 import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
 
@@ -24,7 +25,9 @@ Let `G` be a locally profinite group (a nonarchimedean, weakly locally compact t
 `H` a subgroup of `G` and `A` a commutative ring. This file proves that the induction functors on
 smooth representations are exact under the standard hypotheses:
 
-* compact induction `c-Ind_H^G` is exact, for every subgroup `H`;
+* compact induction `c-Ind_H^G` is exact, for every subgroup `H`; if `H` is open, it is exact for
+  every topological group `G` with separately continuous multiplication, since it is then left
+  adjoint to restriction, hence right exact, and it always preserves monomorphisms;
 * smooth induction `Ind_H^G` is exact when `G ⧸ H` is compact, since it then agrees with compact
   induction;
 * smooth induction `Ind_H^G` is exact when `H` is closed and every compact open subgroup of `H`
@@ -32,12 +35,12 @@ smooth representations are exact under the standard hypotheses:
 
 Smooth induction is moreover always left exact, being right adjoint to restriction.
 
-Each statement comes from a lifting property. Let `φ : σ → τ` be a map of representations of `H`
-and `F : G → τ` an induced function whose values lie in the range of `φ`. Choose a compact open
-subgroup `K` of `G` fixing `F`, and representatives `c` of the double cosets `H c K`. The value
-`F c` is fixed by `H ∩ c K c⁻¹`, and any function `F' : G → σ` invariant under an open subgroup
-`K'` is determined by its values at representatives of `H \ G / K'`, which only need to be fixed
-by the subgroups `H ∩ c' K' c'⁻¹`.
+Apart from the case of an open subgroup, each statement comes from a lifting property. Let
+`φ : σ → τ` be a map of representations of `H` and `F : G → τ` an induced function whose values lie
+in the range of `φ`. Choose a compact open subgroup `K` of `G` fixing `F`, and representatives `c`
+of the double cosets `H c K`. The value `F c` is fixed by `H ∩ c K c⁻¹`, and any function
+`F' : G → σ` invariant under an open subgroup `K'` is determined by its values at representatives
+of `H \ G / K'`, which only need to be fixed by the subgroups `H ∩ c' K' c'⁻¹`.
 
 * Under the pro-order hypothesis, `H ∩ c K c⁻¹` is compact open in `H`: averaging a lift of `F c`
   over it gives a lift fixed by it, since `φ` commutes with the averaging projector
@@ -57,6 +60,8 @@ Exactness of a complex of smooth representations is computed on the underlying m
 * `TauCeti.SmoothRep.preservesFiniteLimits_indFunctor`: smooth induction is left exact.
 * `TauCeti.SmoothRep.exact_map_cIndFunctor`, `TauCeti.SmoothRep.preservesHomology_cIndFunctor`:
   compact induction is exact.
+* `TauCeti.SmoothRep.preservesHomology_cIndFunctor_of_isOpen`: compact induction from an open
+  subgroup is exact, without a hypothesis of local profiniteness.
 * `TauCeti.SmoothRep.exact_map_indFunctor_of_compactSpace`,
   `TauCeti.SmoothRep.preservesHomology_indFunctor_of_compactSpace`: smooth induction is exact
   when `G ⧸ H` is compact.
@@ -325,5 +330,12 @@ instance preservesHomology_cIndFunctor : (cIndFunctor.{u, v, w} A H).PreservesHo
   exact fun _ hS ↦ exact_map_cIndFunctor hS
 
 end CompactInduction
+
+/-- **Compact induction from an open subgroup preserves homology.** Unlike in
+`preservesHomology_cIndFunctor`, the topological group `G` need not be locally profinite. -/
+theorem preservesHomology_cIndFunctor_of_isOpen [SeparatelyContinuousMul G] {H : Subgroup G}
+    (hH : IsOpen (H : Set G)) : (cIndFunctor.{u, v, w} A H).PreservesHomology :=
+  have := (cIndResAdjunction.{u, v, w} (A := A) hH).leftAdjoint_preservesColimits
+  Functor.preservesHomology_of_preservesMonos_and_cokernels _
 
 end TauCeti.SmoothRep
