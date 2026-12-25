@@ -143,6 +143,18 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_pullback {Y 
   ⟨Scheme.Modules.isLocallyFree_pullback f M, Scheme.Modules.isFinitePresentation_pullback f M⟩
 
 variable {X} in
+/-- If `F` is finite locally free over an open `U`, then `g^* F` is finite locally free over
+`g⁻¹(U)`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_pullback_preimage
+    {X' : Scheme.{u}} (g : X' ⟶ X) (F : X.Modules) (U : X.Opens)
+    (hF : Scheme.Modules.isFiniteLocallyFree U ((Scheme.Modules.pullback U.ι).obj F)) :
+    Scheme.Modules.isFiniteLocallyFree (g ⁻¹ᵁ U)
+      ((Scheme.Modules.pullback (g ⁻¹ᵁ U).ι).obj ((Scheme.Modules.pullback g).obj F)) :=
+  (Scheme.Modules.isFiniteLocallyFree _).prop_of_iso
+    ((Scheme.Modules.pullbackCompIsoOfCommSq ⟨morphismRestrict_ι g U⟩).app F)
+    (Scheme.Modules.isFiniteLocallyFree_pullback (g ∣_ U) hF)
+
+variable {X} in
 /-- A pullback along a composite is finite locally free exactly when the iterated
 pullback is finite locally free. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_pullback_comp_iff
