@@ -44,6 +44,9 @@ filtration has a determinant line `⨂ i, det (L i ⧸ L (i + 1))`, an invertibl
 * `TauCeti.ProjectiveLattice.DemazureSublattice.detLineAwayNatCastBaseChangeEquiv_detLineWedge`,
   `TauCeti.ProjectiveLattice.DemazureSublattice.detLineAwayNatCastBaseChangeEquiv_standardWedge`:
   wedges, and in particular the standard sections, commute with base change.
+* `TauCeti.ProjectiveLattice.DemazureSublattice.detLineAwayNatCastBaseChangeEquiv_self`,
+  `TauCeti.ProjectiveLattice.DemazureSublattice.detLineAwayNatCastBaseChangeEquiv_trans`: base
+  change of the determinant line along the identity and along composites of ring maps.
 * `TauCeti.ProjectiveLattice.DemazureSublattice.exists_one_tmul_standardWedge_ne_zero_iff`: the
   criterion at a point `B → B'` such that `n` generates a maximal ideal of `B'`.
 
@@ -110,30 +113,34 @@ variable {B B' : Type*} [CommRing B] [CommRing B'] {n : ℕ}
   [FaithfulSMul B' (Localization.Away (n : B'))]
   {Λ₀ : ProjectiveLattice B (Localization.Away (n : B)) (κ → Localization.Away (n : B))}
   {Λ₀' : ProjectiveLattice B' (Localization.Away (n : B')) (κ → Localization.Away (n : B'))}
-  (f : B →+* B') (h : Λ₀.awayNatCastBaseChange f = Λ₀')
+  (f : B →+* B')
+
+section Lattice
+
+variable (h : Λ₀.awayNatCastBaseChange f = Λ₀')
+  (x : DemazureSublattice (Ideal.span {(n : B)}) μ Λ₀)
+  {x' : DemazureSublattice (Ideal.span {(n : B')}) μ Λ₀'} (hx : x.awayNatCastBaseChange f h = x')
 
 /-- **The determinant line commutes with base change.** For a lattice `x` with a Demazure filtration
-of `Λ₀ ⧸ Λ` for `(n)` and a ring map `f : B → B'`, the determinant line of the base change of `x` is
-the base change along `B ⧸ (n) → B' ⧸ (n)` of the determinant line of `x`. -/
-noncomputable def detLineAwayNatCastBaseChangeEquiv
-    (x : DemazureSublattice (Ideal.span {(n : B)}) μ Λ₀) :
+of `Λ₀ ⧸ Λ` for `(n)` and a ring map `f : B → B'`, the determinant line of the base change `x'` of
+`x` is the base change along `B ⧸ (n) → B' ⧸ (n)` of the determinant line of `x`. -/
+noncomputable def detLineAwayNatCastBaseChangeEquiv :
     letI := (Ideal.quotientMap (Ideal.span {(n : B')}) f Ideal.span_natCast_le_comap).toAlgebra
     (B' ⧸ Ideal.span {(n : B')}) ⊗[B ⧸ Ideal.span {(n : B)}] x.filtration.detLine
-      ≃ₗ[B' ⧸ Ideal.span {(n : B')}] (x.awayNatCastBaseChange f h).filtration.detLine :=
+      ≃ₗ[B' ⧸ Ideal.span {(n : B')}] x'.filtration.detLine :=
   letI := f.toAlgebra
   letI := (Ideal.quotientMap (Ideal.span {(n : B')}) f Ideal.span_natCast_le_comap).toAlgebra
   haveI : IsScalarTower B (B ⧸ Ideal.span {(n : B)}) (B' ⧸ Ideal.span {(n : B')}) :=
     -- By definition of the algebra structures, the structure maps are `f` and `quotientMap _ f _`.
     .of_algebraMap_eq' (Ideal.quotientMap_comp_mk Ideal.span_natCast_le_comap).symm
-  Ideal.Filtration.detLineBaseChangeEquiv (x.quotientAwayNatCastBaseChangeEquiv f h)
-    (fun i _ ↦ x.map_quotientAwayNatCastBaseChangeEquiv_baseChange_N f h i)
+  Ideal.Filtration.detLineBaseChangeEquiv (x.quotientAwayNatCastBaseChangeEquiv f h hx)
+    (fun i _ ↦ x.map_quotientAwayNatCastBaseChangeEquiv_baseChange_N f h hx i)
     fun i _ ↦ x.lTensor_subtype_filtration_N_injective i
 
 /-- `TauCeti.ProjectiveLattice.DemazureSublattice.detLineAwayNatCastBaseChangeEquiv` is
 `Ideal.Filtration.detLineBaseChangeEquiv` for the identification of `Λ₀' ⧸ Λ'` with
 `B' ⊗[B] (Λ₀ ⧸ Λ)`, so the results on the base change of filtrations apply to it. -/
-theorem detLineAwayNatCastBaseChangeEquiv_apply
-    (x : DemazureSublattice (Ideal.span {(n : B)}) μ Λ₀) :
+theorem detLineAwayNatCastBaseChangeEquiv_apply :
     letI := f.toAlgebra
     letI := (Ideal.quotientMap (Ideal.span {(n : B')}) f Ideal.span_natCast_le_comap).toAlgebra
     haveI : IsScalarTower B (B ⧸ Ideal.span {(n : B)}) (B' ⧸ Ideal.span {(n : B')}) :=
@@ -141,45 +148,109 @@ theorem detLineAwayNatCastBaseChangeEquiv_apply
       -- `quotientMap _ f _`.
       .of_algebraMap_eq' (Ideal.quotientMap_comp_mk Ideal.span_natCast_le_comap).symm
     ∀ y : (B' ⧸ Ideal.span {(n : B')}) ⊗[B ⧸ Ideal.span {(n : B)}] x.filtration.detLine,
-      x.detLineAwayNatCastBaseChangeEquiv f h y =
-        Ideal.Filtration.detLineBaseChangeEquiv (x.quotientAwayNatCastBaseChangeEquiv f h)
-          (fun i _ ↦ x.map_quotientAwayNatCastBaseChangeEquiv_baseChange_N f h i)
+      x.detLineAwayNatCastBaseChangeEquiv f h hx y =
+        Ideal.Filtration.detLineBaseChangeEquiv (x.quotientAwayNatCastBaseChangeEquiv f h hx)
+          (fun i _ ↦ x.map_quotientAwayNatCastBaseChangeEquiv_baseChange_N f h hx i)
           (fun i _ ↦ x.lTensor_subtype_filtration_N_injective i) y :=
   fun _ ↦ (rfl)
 
 /-- **Wedges commute with base change.** The base change of the determinant line sends the tensor
 product of the wedges of vectors `y i k` of `Λ₀ ⧸ Λ` to that of the wedges of their base changes. -/
 @[simp]
-theorem detLineAwayNatCastBaseChangeEquiv_detLineWedge
-    (x : DemazureSublattice (Ideal.span {(n : B)}) μ Λ₀) {r : Fin (univ.sup μ) → ℕ}
+theorem detLineAwayNatCastBaseChangeEquiv_detLineWedge {r : Fin (univ.sup μ) → ℕ}
     (y : ∀ i : Fin (univ.sup μ), Fin (r i) → x.filtration.N i) :
     letI := f.toAlgebra
     letI := (Ideal.quotientMap (Ideal.span {(n : B')}) f Ideal.span_natCast_le_comap).toAlgebra
-    x.detLineAwayNatCastBaseChangeEquiv f h (1 ⊗ₜ x.filtration.detLineWedge y) =
-      (x.awayNatCastBaseChange f h).filtration.detLineWedge fun i k ↦
-        ⟨x.quotientAwayNatCastBaseChangeEquiv f h (1 ⊗ₜ y i k),
-          x.map_quotientAwayNatCastBaseChangeEquiv_baseChange_N f h i ▸ Submodule.mem_map_of_mem
+    x.detLineAwayNatCastBaseChangeEquiv f h hx (1 ⊗ₜ x.filtration.detLineWedge y) =
+      x'.filtration.detLineWedge fun i k ↦
+        ⟨x.quotientAwayNatCastBaseChangeEquiv f h hx (1 ⊗ₜ y i k),
+          x.map_quotientAwayNatCastBaseChangeEquiv_baseChange_N f h hx i ▸ Submodule.mem_map_of_mem
             (Submodule.tmul_mem_baseChange_of_mem 1 (y i k).property)⟩ :=
   letI := f.toAlgebra
   letI := (Ideal.quotientMap (Ideal.span {(n : B')}) f Ideal.span_natCast_le_comap).toAlgebra
   haveI : IsScalarTower B (B ⧸ Ideal.span {(n : B)}) (B' ⧸ Ideal.span {(n : B')}) :=
     -- By definition of the algebra structures, the structure maps are `f` and `quotientMap _ f _`.
     .of_algebraMap_eq' (Ideal.quotientMap_comp_mk Ideal.span_natCast_le_comap).symm
-  (x.detLineAwayNatCastBaseChangeEquiv_apply f h _).trans
+  (x.detLineAwayNatCastBaseChangeEquiv_apply f h hx _).trans
     (Ideal.Filtration.detLineBaseChangeEquiv_detLineWedge _ _ _ y)
+
+/-- **Base change of the determinant line along a composite** `B → B' → B''` is the iterated base
+change, by `TauCeti.ProjectiveLattice.DemazureSublattice.awayNatCastBaseChange_comp`. -/
+theorem detLineAwayNatCastBaseChangeEquiv_trans {B'' : Type*} [CommRing B'']
+    [FaithfulSMul B'' (Localization.Away (n : B''))]
+    {Λ₀'' : ProjectiveLattice B'' (Localization.Away (n : B''))
+      (κ → Localization.Away (n : B''))} (g : B' →+* B'')
+    (h' : Λ₀'.awayNatCastBaseChange g = Λ₀'')
+    {x'' : DemazureSublattice (Ideal.span {(n : B'')}) μ Λ₀''}
+    (hx' : x'.awayNatCastBaseChange g h' = x'') (r : B'' ⧸ Ideal.span {(n : B'')})
+    (t : x.filtration.detLine) :
+    letI := (Ideal.quotientMap (Ideal.span {(n : B')}) f Ideal.span_natCast_le_comap).toAlgebra
+    letI := (Ideal.quotientMap (Ideal.span {(n : B'')}) g Ideal.span_natCast_le_comap).toAlgebra
+    letI := (Ideal.quotientMap (Ideal.span {(n : B'')}) (g.comp f)
+      Ideal.span_natCast_le_comap).toAlgebra
+    x'.detLineAwayNatCastBaseChangeEquiv g h' hx'
+        (r ⊗ₜ x.detLineAwayNatCastBaseChangeEquiv f h hx (1 ⊗ₜ t)) =
+      x.detLineAwayNatCastBaseChangeEquiv (g.comp f)
+        ((Λ₀.awayNatCastBaseChange_comp f g).trans ((congrArg _ h).trans h'))
+        ((x.awayNatCastBaseChange_comp f h g h').trans (hx ▸ hx')) (r ⊗ₜ t) := by
+  let := f.toAlgebra
+  let := g.toAlgebra
+  let := (g.comp f).toAlgebra
+  let := (Ideal.quotientMap (Ideal.span {(n : B')}) f Ideal.span_natCast_le_comap).toAlgebra
+  let := (Ideal.quotientMap (Ideal.span {(n : B'')}) g Ideal.span_natCast_le_comap).toAlgebra
+  let := (Ideal.quotientMap (Ideal.span {(n : B'')}) (g.comp f)
+    Ideal.span_natCast_le_comap).toAlgebra
+  -- By definition of the algebra structures, the structure maps are the given ring maps and the
+  -- maps `quotientMap` that they induce.
+  have : IsScalarTower B B' B'' := .of_algebraMap_eq' rfl
+  have : IsScalarTower B (B ⧸ Ideal.span {(n : B)}) (B' ⧸ Ideal.span {(n : B')}) :=
+    .of_algebraMap_eq' (Ideal.quotientMap_comp_mk Ideal.span_natCast_le_comap).symm
+  have : IsScalarTower B' (B' ⧸ Ideal.span {(n : B')}) (B'' ⧸ Ideal.span {(n : B'')}) :=
+    .of_algebraMap_eq' (Ideal.quotientMap_comp_mk Ideal.span_natCast_le_comap).symm
+  have : IsScalarTower B (B ⧸ Ideal.span {(n : B)}) (B'' ⧸ Ideal.span {(n : B'')}) :=
+    .of_algebraMap_eq' (Ideal.quotientMap_comp_mk Ideal.span_natCast_le_comap).symm
+  rw [detLineAwayNatCastBaseChangeEquiv_apply, detLineAwayNatCastBaseChangeEquiv_apply,
+    detLineAwayNatCastBaseChangeEquiv_apply]
+  refine Ideal.Filtration.detLineBaseChangeEquiv_trans _ _ _ (fun m ↦ ?_) _ _ _ _ r t
+  obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ m
+  rw [quotientAwayNatCastBaseChangeEquiv_tmul_mk, quotientAwayNatCastBaseChangeEquiv_tmul_mk,
+    quotientAwayNatCastBaseChangeEquiv_tmul_mk]
+  exact congrArg _ (Subtype.ext (funext fun j ↦ by simp [Localization.awayNatCastMap_comp]))
+
+/-- Base change of the determinant line along the identity of `B` is the identity, by
+`TauCeti.ProjectiveLattice.DemazureSublattice.awayNatCastBaseChange_id`: it sends `1 ⊗ t` to `t`.
+The module structure on `B ⧸ (n)` in the tensor product is the one given by the map that the
+identity induces, and is written out because instance search finds the ring itself. -/
+theorem detLineAwayNatCastBaseChangeEquiv_self [FaithfulSMul B (Localization.Away (n : B))]
+    (t : x.filtration.detLine) :
+    letI := (Ideal.quotientMap (Ideal.span {(n : B)}) (.id B) Ideal.span_natCast_le_comap).toAlgebra
+    x.detLineAwayNatCastBaseChangeEquiv (.id B) Λ₀.awayNatCastBaseChange_id
+      x.awayNatCastBaseChange_id (@tmul _ _ _ _ _ _ Algebra.toModule _ 1 t) = t := by
+  let := (Ideal.quotientMap (Ideal.span {(n : B)}) (.id B) Ideal.span_natCast_le_comap).toAlgebra
+  let φ := x.detLineAwayNatCastBaseChangeEquiv (.id B) Λ₀.awayNatCastBaseChange_id
+    x.awayNatCastBaseChange_id
+  have hmap : Function.Surjective (algebraMap (B ⧸ Ideal.span {(n : B)})
+      (B ⧸ Ideal.span {(n : B)})) :=
+    Ideal.quotientMap_surjective Function.surjective_id
+  -- The map `t ↦ φ (1 ⊗ t)` is surjective, and idempotent by base change along `id ∘ id`.
+  obtain ⟨u, rfl⟩ := (φ.surjective.comp (TensorProduct.mk_surjective _ _ _ hmap)) t
+  exact x.detLineAwayNatCastBaseChangeEquiv_trans (.id B) _ _ (.id B) _ _ 1 u
+
+end Lattice
 
 variable [FaithfulSMul B (Localization.Away (n : B))] [DecidableEq κ]
   (x : DemazureSublattice (Ideal.span {(n : B)}) μ (standard B (Localization.Away (n : B)) κ))
+  {x' : DemazureSublattice (Ideal.span {(n : B')}) μ (standard B' (Localization.Away (n : B')) κ)}
+  (hx : x.awayNatCastBaseChange f (awayNatCastBaseChange_standard f) = x')
 
 /-- **The standard sections commute with base change.** -/
 @[simp]
 theorem detLineAwayNatCastBaseChangeEquiv_standardWedge
     (J : ∀ i : Fin (univ.sup μ), Fin #{j | i < μ j} → κ) :
     letI := (Ideal.quotientMap (Ideal.span {(n : B')}) f Ideal.span_natCast_le_comap).toAlgebra
-    detLineAwayNatCastBaseChangeEquiv f (awayNatCastBaseChange_standard f) x
+    x.detLineAwayNatCastBaseChangeEquiv f (awayNatCastBaseChange_standard f) hx
         (1 ⊗ₜ x.standardWedge (Ideal.mem_span_singleton_self _) J) =
-      (x.awayNatCastBaseChange f (awayNatCastBaseChange_standard f)).standardWedge
-        (Ideal.mem_span_singleton_self _) J := by
+      x'.standardWedge (Ideal.mem_span_singleton_self _) J := by
   let := f.toAlgebra
   let := (Ideal.quotientMap (Ideal.span {(n : B')}) f Ideal.span_natCast_le_comap).toAlgebra
   have : IsScalarTower B (B ⧸ Ideal.span {(n : B)}) (B' ⧸ Ideal.span {(n : B')}) :=
@@ -209,7 +280,7 @@ theorem exists_one_tmul_standardWedge_ne_zero_iff [(Ideal.span {(n : B')}).IsMax
   let := (Ideal.quotientMap (Ideal.span {(n : B')}) f Ideal.span_natCast_le_comap).toAlgebra
   rw [← exists_standardWedge_ne_zero_iff _ (Ideal.mem_span_singleton_self _) rfl]
   refine exists_congr fun J ↦ ?_
-  rw [← detLineAwayNatCastBaseChangeEquiv_standardWedge, LinearEquiv.map_ne_zero_iff]
+  rw [← x.detLineAwayNatCastBaseChangeEquiv_standardWedge f rfl, LinearEquiv.map_ne_zero_iff]
 
 end AwayNatCast
 

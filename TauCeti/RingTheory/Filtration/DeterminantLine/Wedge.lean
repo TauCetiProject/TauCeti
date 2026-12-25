@@ -37,9 +37,11 @@ the locus where the corresponding sections of the determinant line have no commo
   determinant line.
 * `Ideal.Filtration.span_detLineWedge_eq_top_iff_forall_N_eq`: the same for sets with decreasing
   spans, when the filtration ends at zero.
-* `Ideal.Filtration.detLineCongr_detLineWedge`,
-  `Ideal.Filtration.detLineBaseChangeEquiv_detLineWedge`: wedges commute with isomorphisms and with
-  base change.
+* `Ideal.Filtration.projectiveDeterminantCongr_gradedWedge`,
+  `Ideal.Filtration.detSubquotientBaseChangeEquiv_gradedWedge`,
+  `Ideal.Filtration.detLineCongr_detLineWedge`,
+  `Ideal.Filtration.detLineBaseChangeEquiv_detLineWedge`: wedges in the determinant of a graded
+  piece, and in the determinant line, commute with isomorphisms and with base change.
 
 ## References
 
@@ -154,6 +156,18 @@ section Congr
 variable {M' : Type*} [AddCommGroup M'] [Module A M'] {G : I.Filtration M'}
   [G.HasFiniteProjectiveGradedPieces]
 
+/-- The determinant of the isomorphism of graded pieces induced by `e : M ≃ M'` sends the wedge of
+vectors `y k` to that of the vectors `e (y k)`. -/
+@[simp]
+theorem projectiveDeterminantCongr_gradedWedge (e : M ≃ₗ[A] M')
+    (hi : (F.N i).map e.toLinearMap = G.N i)
+    (hi' : (F.N (i + 1)).map e.toLinearMap = G.N (i + 1)) {r : ℕ} (y : Fin r → F.N i) :
+    (reducedSubquotientCongr F G e hi hi').projectiveDeterminantCongr (F.gradedWedge i y) =
+      G.gradedWedge i fun k ↦ ⟨e (y k), hi ▸ Submodule.mem_map_of_mem (y k).property⟩ := by
+  rw [gradedWedge_def, gradedWedge_def, LinearEquiv.projectiveDeterminantCongr_ofExteriorPower,
+    exteriorPower.map_apply_ιMulti]
+  simp [Function.comp_def]
+
 /-- The transport of the determinant line along `e : M ≃ M'` sends the wedges of vectors `y i k` to
 those of the vectors `e (y i k)`. -/
 @[simp]
@@ -162,11 +176,7 @@ theorem detLineCongr_detLineWedge (e : M ≃ₗ[A] M')
     (y : ∀ i : Fin h, Fin (r i) → F.N i) :
     detLineCongr e hG (F.detLineWedge y) = G.detLineWedge fun i k ↦
       ⟨e (y i k), hG i i.isLt.le ▸ Submodule.mem_map_of_mem (y i k).property⟩ := by
-  rw [detLineWedge_def, detLineCongr_tprod, detLineWedge_def]
-  refine congrArg _ (funext fun i ↦ ?_)
-  rw [gradedWedge_def, gradedWedge_def, LinearEquiv.projectiveDeterminantCongr_ofExteriorPower,
-    exteriorPower.map_apply_ιMulti]
-  simp [Function.comp_def]
+  simp [detLineWedge_def]
 
 end Congr
 
@@ -175,6 +185,24 @@ section BaseChange
 variable {A' : Type*} [CommRing A'] [Algebra A A'] {J : Ideal A'} [Algebra (A ⧸ I) (A' ⧸ J)]
   [IsScalarTower A (A ⧸ I) (A' ⧸ J)] {M' : Type*} [AddCommGroup M'] [Module A' M']
   {G : J.Filtration M'} [G.HasFiniteProjectiveGradedPieces] (e : A' ⊗[A] M ≃ₗ[A'] M')
+
+/-- The base change of the determinant of a graded piece sends the wedge of vectors `y k` to that of
+the vectors `e (1 ⊗ y k)`. -/
+@[simp]
+theorem detSubquotientBaseChangeEquiv_gradedWedge
+    (hinj : Function.Injective ((F.N i).subtype.lTensor A'))
+    (hi : ((F.N i).baseChange A').map e.toLinearMap = G.N i)
+    (hi' : ((F.N (i + 1)).baseChange A').map e.toLinearMap = G.N (i + 1)) {r : ℕ}
+    (y : Fin r → F.N i) :
+    detSubquotientBaseChangeEquiv e hinj hi hi' (F.smul_le i) (G.smul_le i)
+        (1 ⊗ₜ F.gradedWedge i y) =
+      G.gradedWedge i fun k ↦ ⟨e (1 ⊗ₜ y k), hi ▸ Submodule.mem_map_of_mem
+        (Submodule.tmul_mem_baseChange_of_mem 1 (y k).property)⟩ := by
+  rw [detSubquotientBaseChangeEquiv_apply, gradedWedge_def, gradedWedge_def,
+    projectiveDeterminantBaseChangeEquiv_tmul_ofExteriorPower,
+    LinearEquiv.projectiveDeterminantCongr_ofExteriorPower,
+    exteriorPower.baseChangeEquiv_tmul_ιMulti, one_smul, exteriorPower.map_apply_ιMulti]
+  simp [Function.comp_def]
 
 /-- **Wedges commute with base change**: the base change of the determinant line sends the tensor
 product of the wedges of vectors `y i k` to that of the wedges of the vectors `e (1 ⊗ y i k)`. -/
@@ -186,13 +214,7 @@ theorem detLineBaseChangeEquiv_detLineWedge
     detLineBaseChangeEquiv e hG hinj (1 ⊗ₜ F.detLineWedge y) = G.detLineWedge fun i k ↦
       ⟨e (1 ⊗ₜ y i k), hG i i.isLt.le ▸ Submodule.mem_map_of_mem
         (Submodule.tmul_mem_baseChange_of_mem 1 (y i k).property)⟩ := by
-  rw [detLineWedge_def, detLineBaseChangeEquiv_tmul_tprod, one_smul, detLineWedge_def]
-  refine congrArg _ (funext fun i ↦ ?_)
-  rw [detSubquotientBaseChangeEquiv_apply, gradedWedge_def, gradedWedge_def,
-    projectiveDeterminantBaseChangeEquiv_tmul_ofExteriorPower,
-    LinearEquiv.projectiveDeterminantCongr_ofExteriorPower,
-    exteriorPower.baseChangeEquiv_tmul_ιMulti, one_smul, exteriorPower.map_apply_ιMulti]
-  simp [Function.comp_def]
+  simp [detLineWedge_def]
 
 end BaseChange
 

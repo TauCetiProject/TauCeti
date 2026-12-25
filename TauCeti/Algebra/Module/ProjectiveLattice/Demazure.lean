@@ -368,36 +368,36 @@ noncomputable def awayNatCastBaseChange (f : B →+* B') (h : Λ₀.awayNatCastB
 
 variable (f : B →+* B') (h : Λ₀.awayNatCastBaseChange f = Λ₀')
   (x : DemazureSublattice (Ideal.span {(n : B)}) μ Λ₀)
+  {x' : DemazureSublattice (Ideal.span {(n : B')}) μ Λ₀'} (hx : x.awayNatCastBaseChange f h = x')
 
 @[simp]
 theorem lattice_awayNatCastBaseChange :
     (x.awayNatCastBaseChange f h).lattice = x.lattice.awayNatCastBaseChange f :=
   (rfl)
 
-/-- **The quotient of a base change.** The quotient `Λ₀' ⧸ Λ'` for the base change `Λ'` of the
-lattice `Λ` is the base change `B' ⊗[B] (Λ₀ ⧸ Λ)`. -/
+/-- **The quotient of a base change.** Let `x'` be the base change of `x`, with lattice `Λ'`. The
+quotient `Λ₀' ⧸ Λ'` is the base change `B' ⊗[B] (Λ₀ ⧸ Λ)`. -/
 noncomputable def quotientAwayNatCastBaseChangeEquiv :
     letI := f.toAlgebra
-    B' ⊗[B] RelQuotient Λ₀ x.lattice ≃ₗ[B'] RelQuotient Λ₀' (x.awayNatCastBaseChange f h).lattice :=
-  h ▸ relQuotientAwayNatCastBaseChangeEquiv f x.lattice_le
+    B' ⊗[B] RelQuotient Λ₀ x.lattice ≃ₗ[B'] RelQuotient Λ₀' x'.lattice :=
+  hx ▸ h ▸ relQuotientAwayNatCastBaseChangeEquiv f x.lattice_le
 
 /-- The comparison sends `b ⊗ [v]` to the class of `b` times the coordinatewise image of `v`. -/
 @[simp]
 theorem quotientAwayNatCastBaseChangeEquiv_tmul_mk (b : B') (v : Λ₀.toSubmodule) :
     letI := f.toAlgebra
-    x.quotientAwayNatCastBaseChangeEquiv f h (b ⊗ₜ Submodule.Quotient.mk v) =
+    x.quotientAwayNatCastBaseChangeEquiv f h hx (b ⊗ₜ Submodule.Quotient.mk v) =
       Submodule.Quotient.mk ⟨b • (Localization.awayNatCastMap n f).compLeft κ v,
         h ▸ Submodule.smul_mem _ b (compLeft_mem_awayNatCastBaseChange f v.property)⟩ := by
-  subst h
+  subst h hx
   exact relQuotientAwayNatCastBaseChangeEquiv_tmul_mk f x.lattice_le b v
 
 /-- The steps of the filtration of a base change are the base changes of the steps. -/
 theorem map_quotientAwayNatCastBaseChangeEquiv_baseChange_N (i : ℕ) :
     letI := f.toAlgebra
     ((x.filtration.N i).baseChange B').map
-        (x.quotientAwayNatCastBaseChangeEquiv f h).toLinearMap =
-      (x.awayNatCastBaseChange f h).filtration.N i := by
-  subst h
+        (x.quotientAwayNatCastBaseChangeEquiv f h hx).toLinearMap = x'.filtration.N i := by
+  subst h hx
   let := f.toAlgebra
   -- The casts along `rfl` in both definitions reduce, so the filtration is by definition the
   -- transport of the base change of `x.filtration`.
@@ -412,12 +412,12 @@ theorem step_awayNatCastBaseChange (i : ℕ) : (x.awayNatCastBaseChange f h).ste
   subst h
   let := f.toAlgebra
   -- The class of the image of a vector `v` of `Λ₀` comes from `1 ⊗ [v]`.
-  have hmk (v : Λ₀.toSubmodule) : x.quotientAwayNatCastBaseChangeEquiv f rfl
+  have hmk (v : Λ₀.toSubmodule) : x.quotientAwayNatCastBaseChangeEquiv f rfl rfl
       (1 ⊗ₜ Submodule.Quotient.mk v) = Submodule.Quotient.mk
         ⟨(Localization.awayNatCastMap n f).compLeft κ v,
           compLeft_mem_awayNatCastBaseChange f v.property⟩ := by
     simp
-  have hN := (x.map_quotientAwayNatCastBaseChangeEquiv_baseChange_N f rfl i).symm
+  have hN := (x.map_quotientAwayNatCastBaseChangeEquiv_baseChange_N f rfl rfl i).symm
   set S := Submodule.span B' ((Localization.awayNatCastMap n f).compLeft κ '' x.step i)
   refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
   · -- The span `S` contains the base change of `Λ`, so it is enough to compare images in the
