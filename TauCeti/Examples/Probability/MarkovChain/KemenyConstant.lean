@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Kernel.Matrix.Basic
 public import TauCeti.Probability.MarkovChain.Examples.Cycle
+public import TauCeti.Probability.MarkovChain.Examples.LazyCycle
 public import TauCeti.Probability.MarkovChain.KemenyConstant.Lumping
 
 /-!
@@ -20,9 +20,10 @@ examples.
 * The rotation `x ↦ x + 1` of `ℤ/n` has Kemeny constant `(n - 1) / 2`, and for `m ∣ n` it lumps
   by reduction modulo `m` onto the rotation of `ℤ/m`. The drop is exactly `(n - m) / 2`, so the
   bound is sharp.
-* The walk on `ℤ/4` that steps `+1` with probability `2 / 3` and `-1` with probability `1 / 3` has
-  period `2` and is not reversible. It lumps by parity onto the exchange chain on two states.
-  The constants are `23 / 10` and `1 / 2`, so the drop `9 / 5` is larger than the guaranteed `1`.
+* The walk `TauCeti.Probability.cycleStep` on `ℤ/4` that steps `+1` with probability `2 / 3` and
+  `-1` with probability `1 / 3` has period `2` and is not reversible. It lumps by parity onto the
+  exchange chain on two states. The constants are `23 / 10` and `1 / 2`, so the drop `9 / 5` is
+  larger than the guaranteed `1`.
 -/
 
 public section
@@ -68,70 +69,66 @@ example {m n : ℕ} [NeZero m] [NeZero n] (π : Measure (Fin n)) [IsProbabilityM
 
 /-! ### A biased walk on `ℤ/4` -/
 
-/-- The walk on `ℤ/4` that steps `+1` with probability `2 / 3` and `-1` with probability `1 / 3`. -/
-def biasedWalk : Kernel (Fin 4) (Fin 4) :=
-  Matrix.rowStochastic.toKernel ⟨!![0, 2 / 3, 0, 1 / 3; 1 / 3, 0, 2 / 3, 0;
-    0, 1 / 3, 0, 2 / 3; 2 / 3, 0, 1 / 3, 0], by
-      rw [Matrix.mem_rowStochastic_iff_sum]
-      refine ⟨fun _ _ ↦ zero_le, fun i ↦ NNReal.eq ?_⟩
-      fin_cases i <;> norm_num [Fin.sum_univ_four]⟩
-
-instance : IsMarkovKernel biasedWalk :=
-  inferInstanceAs (IsMarkovKernel (Matrix.rowStochastic.toKernel _))
-
-/-- The transition matrix of the biased walk. -/
-theorem transitionMatrix_biasedWalk :
-    biasedWalk.transitionMatrix = !![0, 2 / 3, 0, 1 / 3; 1 / 3, 0, 2 / 3, 0;
-      0, 1 / 3, 0, 2 / 3; 2 / 3, 0, 1 / 3, 0] := by
-  rw [Kernel.transitionMatrix_def, biasedWalk, Matrix.rowStochastic.toMatrix_toKernel]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp
-
-/-- The biased walk changes parity at each step, so it lumps by parity onto the exchange chain. -/
-theorem isLumping_biasedWalk :
-    biasedWalk.IsLumping (fun x ↦ Fin.ofNat 2 x) (cycleKernel 2) := by
+/-- The nearest-neighbour walk on `ℤ/4` changes parity at each step, so whatever the probability `p`
+of stepping `+1`, it lumps by parity onto the exchange chain. -/
+theorem isLumping_cycleStep_four (p : unitInterval) :
+    (cycleStep 4 p).IsLumping (fun x ↦ Fin.ofNat 2 x.val) (cycleKernel 2) := by
   refine Kernel.isLumping_def.2 fun x t ↦ ?_
-  have hfib : (fun y : Fin 4 ↦ Fin.ofNat 2 y) ⁻¹' {t} =
-      ↑(Finset.univ.filter fun y : Fin 4 ↦ Fin.ofNat 2 y = t) := by
-    ext y
-    simp
-  have hcycle : (cycleKernel 2 (Fin.ofNat 2 x)).real {t} =
-      if Fin.ofNat 2 x + 1 = t then 1 else 0 := by
-    rw [cycleKernel_apply, measureReal_def, Measure.dirac_apply' _ (measurableSet_singleton t)]
-    simp only [Set.indicator, Set.mem_singleton_iff, Pi.one_apply]
-    split_ifs <;> simp
-  rw [← measureReal_eq_measureReal_iff, hfib, ← sum_measureReal_singleton, Finset.sum_filter,
-    hcycle]
-  simp only [← Kernel.transitionMatrix_apply, transitionMatrix_biasedWalk, Fin.sum_univ_four]
-  fin_cases x <;> fin_cases t <;> norm_num
-  -- Remaining: `3 + 1 = 0` modulo `2`.
-  decide
+  have hadd : Fin.ofNat 2 (x + 1).val = Fin.ofNat 2 x.val + 1 := by decide +revert
+  have hsub : Fin.ofNat 2 (x - 1).val = Fin.ofNat 2 x.val + 1 := by decide +revert
+  rw [← Measure.map_apply .of_discrete (measurableSet_singleton t), cycleStep_apply,
+    map_bernoulliMeasure' _ _ .of_discrete, hadd, hsub, bernoulliMeasure_self_eq_dirac,
+    cycleKernel_apply]
 
-/-- With the uniform law, which is stationary, the biased walk on `ℤ/4` has Kemeny constant
-`23 / 10`. -/
-theorem trace_fundamentalMatrix_biasedWalk :
-    (biasedWalk.fundamentalMatrix (uniformOn Set.univ)).trace = 23 / 10 := by
-  have hstat : (uniformOn (Set.univ : Set (Fin 4))).stationaryMatrix =
+/-- The transition matrix of the walk on `ℤ/4` that steps `+1` with probability `2 / 3` and `-1`
+with probability `1 / 3`. -/
+theorem transitionMatrix_cycleStep_four :
+    (cycleStep 4 ⟨2 / 3, by norm_num, by norm_num⟩).transitionMatrix =
+      Matrix.of fun x y ↦ if y = x + 1 then 2 / 3 else if y = x - 1 then 1 / 3 else 0 := by
+  ext x y
+  have hne : x + 1 ≠ x - 1 := by decide +revert
+  rw [Kernel.transitionMatrix_apply, cycleStep_apply, Matrix.of_apply]
+  split_ifs with h h'
+  · subst h
+    simp [hne.symm]
+  · subst h'
+    rw [bernoulliMeasure_real_apply_singleton_right _ hne]
+    norm_num
+  · simp [Ne.symm h, Ne.symm h']
+
+/-- With the uniform law, which is stationary (`TauCeti.Probability.cycleStep_invariant_uniformOn`),
+the walk on `ℤ/4` that steps `+1` with probability `2 / 3` and `-1` with probability `1 / 3` has
+Kemeny constant `23 / 10`. -/
+theorem trace_fundamentalMatrix_cycleStep_four :
+    ((cycleStep 4 ⟨2 / 3, by norm_num, by norm_num⟩).fundamentalMatrix
+      (uniformOn Set.univ)).trace = 23 / 10 := by
+  have hstat : (uniformOn (Set.univ : Set (ZMod 4))).stationaryMatrix =
       Matrix.of fun _ _ ↦ 1 / 4 := by
     ext x y
     simp [Measure.stationaryMatrix_apply, measureReal_def, uniformOn_univ]
   -- The inverse of `1 - P + Π` is the circulant matrix with first row `(33, 11, -3, -1) / 40`.
-  have hinv : (1 - biasedWalk.transitionMatrix +
-      (uniformOn (Set.univ : Set (Fin 4))).stationaryMatrix)⁻¹ =
-        !![33 / 40, 11 / 40, -3 / 40, -1 / 40; -1 / 40, 33 / 40, 11 / 40, -3 / 40;
-          -3 / 40, -1 / 40, 33 / 40, 11 / 40; 11 / 40, -3 / 40, -1 / 40, 33 / 40] := by
+  have hinv : (1 - (cycleStep 4 ⟨2 / 3, by norm_num, by norm_num⟩).transitionMatrix +
+      (uniformOn (Set.univ : Set (ZMod 4))).stationaryMatrix)⁻¹ =
+        Matrix.of fun x y ↦ if y = x then 33 / 40 else if y = x + 1 then 11 / 40 else
+          if y = x + 2 then -3 / 40 else -1 / 40 := by
     refine Matrix.inv_eq_right_inv ?_
-    rw [transitionMatrix_biasedWalk, hstat]
-    ext i j
-    fin_cases i <;> fin_cases j <;> norm_num [Matrix.mul_apply, Fin.sum_univ_four]
-  rw [Kernel.fundamentalMatrix_def, hinv, hstat, Matrix.trace_sub]
-  norm_num [Matrix.trace, Fin.sum_univ_four]
+    rw [transitionMatrix_cycleStep_four, hstat]
+    ext x y
+    have hsum (f : ZMod 4 → ℝ) : ∑ z, f z = f 0 + f 1 + f 2 + f 3 := Fin.sum_univ_four f
+    have hcases (z : ZMod 4) : z = 0 ∨ z = 1 ∨ z = 2 ∨ z = 3 := by decide +revert
+    simp only [Matrix.mul_apply, hsum, Matrix.add_apply, Matrix.sub_apply, Matrix.one_apply,
+      Matrix.of_apply]
+    obtain rfl | rfl | rfl | rfl := hcases x <;> obtain rfl | rfl | rfl | rfl := hcases y <;>
+      norm_num +decide
+  rw [Kernel.fundamentalMatrix_def, hinv, hstat]
+  norm_num [Matrix.trace]
 
--- Lumping the biased walk by parity lowers Kemeny's constant from `23 / 10` to `1 / 2`, by `9 / 5`,
+-- Lumping this walk by parity lowers Kemeny's constant from `23 / 10` to `1 / 2`, by `9 / 5`,
 -- which is more than the guaranteed `(4 - 2) / 2 = 1`.
-example : (biasedWalk.fundamentalMatrix (uniformOn Set.univ)).trace -
+example : ((cycleStep 4 ⟨2 / 3, by norm_num, by norm_num⟩).fundamentalMatrix
+      (uniformOn Set.univ)).trace -
     ((cycleKernel 2).fundamentalMatrix (uniformOn Set.univ)).trace = 9 / 5 := by
-  rw [trace_fundamentalMatrix_biasedWalk, trace_fundamentalMatrix_cycleKernel]
+  rw [trace_fundamentalMatrix_cycleStep_four, trace_fundamentalMatrix_cycleKernel]
   norm_num
 
 end TauCeti.Examples.KemenyConstant
