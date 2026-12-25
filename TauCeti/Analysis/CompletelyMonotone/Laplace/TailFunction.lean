@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.Asymptotics.RegularVariation.Laplace
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
+import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
 # The tail function of a measure on `ℝ≥0`
@@ -67,6 +68,12 @@ def tailFn (μ : Measure ℝ≥0) (x : ℝ) : ℝ :=
 /-- The defining formula for the tail function at a real threshold. -/
 theorem tailFn_def (μ : Measure ℝ≥0) (x : ℝ) : tailFn μ x = μ.real {p : ℝ≥0 | x < p} :=
   (rfl)
+
+/-- The tail function is the right-tail mass of the pushforward to `ℝ`. -/
+theorem tailFn_eq_map_real_Ioi (μ : Measure ℝ≥0) (x : ℝ) :
+    tailFn μ x = (μ.map ((↑) : ℝ≥0 → ℝ)).real (Ioi x) := by
+  rw [map_measureReal_apply measurable_coe_nnreal_real measurableSet_Ioi]
+  rfl
 
 /-- The tail function at a nonnegative threshold is the mass of the corresponding open ray. -/
 @[simp]
@@ -127,23 +134,11 @@ theorem continuousWithinAt_tailFn (μ : Measure ℝ≥0) [IsFiniteMeasure μ] (x
     funext (tailFn_eq_sub_massFunction μ)]
   exact (continuousWithinAt_massFunction μ x).const_sub (μ.real univ)
 
-/-- Every tail function tends to zero at `∞`: by continuity from above when some tail mass is
-finite, and because it vanishes identically otherwise. -/
-theorem tendsto_tailFn_atTop (μ : Measure ℝ≥0) : Tendsto (tailFn μ) atTop (𝓝 0) := by
-  by_cases h : ∃ x : ℝ, μ {p : ℝ≥0 | x < p} ≠ ⊤
-  · have hinter : ⋂ x : ℝ, {p : ℝ≥0 | x < p} = ∅ :=
-      eq_empty_of_forall_notMem fun p hp ↦ lt_irrefl (p : ℝ) (mem_iInter.1 hp p)
-    have hlim := tendsto_measure_iInter_atTop (μ := μ)
-      (fun x ↦ (measurableSet_lt measurable_const measurable_coe_nnreal_real).nullMeasurableSet)
-      (fun _ _ hxy _ hp ↦ hxy.trans_lt hp) h
-    rw [hinter, measure_empty] at hlim
-    have hreal := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hlim
-    rw [ENNReal.toReal_zero] at hreal
-    refine hreal.congr fun x ↦ ?_
-    rw [Function.comp_apply, Function.comp_apply, tailFn_def, measureReal_def]
-  · push Not at h
-    refine tendsto_const_nhds.congr fun x ↦ ?_
-    rw [tailFn_def, measureReal_def, h x, ENNReal.toReal_top]
+/-- Every tail function tends to zero at `∞`, since every right tail of the pushforward
+to `ℝ` does. -/
+theorem tendsto_tailFn_atTop (μ : Measure ℝ≥0) : Tendsto (tailFn μ) atTop (𝓝 0) :=
+  (μ.map ((↑) : ℝ≥0 → ℝ)).tendsto_measureReal_Ioi_atTop.congr fun x ↦
+    (tailFn_eq_map_real_Ioi μ x).symm
 
 /-- **The Laplace transform in terms of the tail.** For a finite measure `μ` and `t > 0`,
 `μ̂(t) = μ(ℝ≥0) - t ∫₀^∞ μ((v, ∞)) e^{-tv} dv`. -/
