@@ -45,6 +45,10 @@ homomorphism `μ_n(R[T;T⁻¹]) → μ_n(R)` on roots of unity, split by the con
 * `LaurentPolynomial.exists_eq_genericUnit_zpow`: over a commutative ring without zero divisors,
   a unit of `R[T;T⁻¹]` with value `1` at `T = 1` is a power of `T`.
 * `TauCeti.laurentEval_genericUnit`: `laurentEval u` maps `LaurentPolynomial.genericUnit R` to `u`.
+* `TauCeti.laurentEval_genericUnit_eq_id`: evaluation at `LaurentPolynomial.genericUnit R` is the
+  identity, and `LaurentPolynomial.laurentEval_genericUnit_apply` is its value at a polynomial.
+* `Units.laurentEval_laurentEval_genericUnit_pow`: evaluation at `Tⁿ`, followed by evaluation at
+  `u`, is evaluation at `uⁿ`.
 * `TauCeti.restrictRootsOfUnity_laurentEval_surjective`: evaluation at any unit `u ∈ Rˣ` induces a
   surjective map `μ_n(R[T;T⁻¹]) → μ_n(R)` on roots of unity.
 * `TauCeti.shiftClassGroupLaurentPolynomialEquiv`: for `R[T;T⁻¹]` graded with `T` of degree `w`,
@@ -150,6 +154,27 @@ theorem laurentEval_genericUnit {R A : Type*} [CommSemiring R] [Semiring A] [Alg
     (u : Aˣ) :
     laurentEval (R := R) u (LaurentPolynomial.genericUnit R : R[T;T⁻¹]) = u := by
   rw [LaurentPolynomial.genericUnit_val, laurentEval_T_one]
+
+/-- Evaluation of a Laurent polynomial at the generic unit `T` is the identity. -/
+theorem laurentEval_genericUnit_eq_id (R : Type*) [CommSemiring R] :
+    laurentEval (LaurentPolynomial.genericUnit R) = AlgHom.id R R[T;T⁻¹] :=
+  (laurentEval_unique _ _ (LaurentPolynomial.genericUnit_val R).symm).symm
+
+/-- Evaluating a Laurent polynomial at the generic unit `T` gives the polynomial back. -/
+@[simp]
+theorem _root_.LaurentPolynomial.laurentEval_genericUnit_apply {R : Type*} [CommSemiring R]
+    (p : R[T;T⁻¹]) :
+    laurentEval (LaurentPolynomial.genericUnit R) p = p :=
+  DFunLike.congr_fun (laurentEval_genericUnit_eq_id R) p
+
+/-- Evaluation at `Tⁿ` in `R[T;T⁻¹]`, followed by evaluation at `u`, is evaluation at `uⁿ`. -/
+theorem _root_.Units.laurentEval_laurentEval_genericUnit_pow {R A : Type*} [CommSemiring R]
+    [Semiring A] [Algebra R A] (u : Aˣ) (n : ℕ) (p : R[T;T⁻¹]) :
+    laurentEval (R := R) u (laurentEval (LaurentPolynomial.genericUnit R ^ n) p) =
+      laurentEval (u ^ n) p := by
+  refine (DFunLike.congr_fun (comp_laurentEval (laurentEval (R := R) u)
+    (LaurentPolynomial.genericUnit R ^ n)) p).trans (congrArg (fun w => laurentEval w p) ?_)
+  exact Units.ext (by simp)
 
 /-- Over a commutative ring without zero divisors, a unit of `R[T;T⁻¹]` with value `1` at `T = 1`
 is a power of the generic unit `T`. -/

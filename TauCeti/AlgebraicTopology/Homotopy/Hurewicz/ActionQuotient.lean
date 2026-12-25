@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Relative
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.Pair.FaceRelation
+import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Coefficients
 import TauCeti.Topology.UnitInterval.PathConnected
 
 /-!
@@ -24,6 +25,13 @@ every point of `Y` is joined by a path to a point of `B`, the map is surjective,
 
 from the quotient by that subgroup (`TauCeti.RelHomotopyGroup.hurewiczActionQuotientAddEquiv`).
 There is no assumption on the fundamental groups of `B` and `Y`.
+
+The proof of injectivity uses the homology of `(Y, B)` only to know that a relative cube is a
+boundary modulo chains of `B`. So it also shows, for spaces in any universe, that the elements
+`(γ • a) * a⁻¹` generate all of `πₙ(Y, B, b)` when the sets `πₖ(Y, B, b)` are trivial for
+`0 < k < n` and `Hₙ(Y, B; ℤ) = 0`
+(`TauCeti.RelHomotopyGroup.actionSubgroup_eq_top_of_isZero_singularHomology`). This does not assume
+that `B` is path connected or that it meets every path component of `Y`.
 
 In particular the relative Hurewicz map is injective exactly when `π₁(B, b)` acts trivially on
 `πₙ(Y, B, b)` (`TauCeti.RelHomotopyGroup.injective_hurewicz_iff_transport_eq`), for instance when
@@ -56,6 +64,9 @@ component of `b` the triviality of `π₁(Y, B, b)` makes `B` path connected.
   (`TauCeti.RelHomotopyGroup.hurewiczActionQuotientHom_map`).
 * `TauCeti.RelHomotopyGroup.hurewicz_apply_one_eq_zero_iff`,
   `TauCeti.RelHomotopyGroup.ker_hurewiczIntHom`: the kernel of the relative Hurewicz map.
+* `TauCeti.RelHomotopyGroup.actionSubgroup_eq_top_of_isZero_singularHomology`: the action
+  generates the first relative homotopy group that may be nontrivial if the homology in its degree
+  vanishes.
 * `TauCeti.RelHomotopyGroup.bijective_hurewiczActionQuotientHom`,
   `TauCeti.RelHomotopyGroup.hurewiczActionQuotientAddEquiv`: **the relative Hurewicz theorem**.
 * `TauCeti.RelHomotopyGroup.injective_hurewicz_iff_transport_eq`,
@@ -76,6 +87,8 @@ noncomputable section
 
 open CategoryTheory Limits AlgebraicTopology Set
 open scoped unitInterval Topology
+
+universe u
 
 namespace TauCeti.RelHomotopyGroup
 
@@ -121,7 +134,7 @@ theorem hurewiczActionQuotientHom_map {X Z : BasedTopPair.{0}} (f : X ⟶ Z) {n 
 
 /-! ### The kernel of the relative Hurewicz map -/
 
-variable {Y : TopCat.{0}} {B : Set Y} {n : ℕ}
+variable {n : ℕ}
 
 /-- A relative cube whose Hurewicz class vanishes, read as a singular cube, represents the zero
 class of relative cubical homology. -/
@@ -147,6 +160,10 @@ private theorem isCubicalRepresentative_zero_of_hurewicz_eq_zero {X : BasedTopPa
   rw [map_zero, ← ModuleCat.comp_apply, TopPair.singularCubicalHomologyIso_inv_naturality,
     ModuleCat.comp_apply, hε, map_zsmul]
   exact (congrArg ((ε : ℤ) • ·) hp).trans (zsmul_zero _)
+
+section Deformation
+
+variable {Y : TopCat.{u}} {B : Set Y}
 
 /-- The subset `B` together with the path components of `Y` that do not contain `b`. When
 `πₖ(Y, B, b)` is trivial for `0 < k < n`, cubes of `Y` deform into it below dimension `n`, without
@@ -258,23 +275,45 @@ private theorem relClass_endCube {b : B}
     prop' := fun t y hy ↦ ?_ }⟩).symm
   exact (F.eq_fst t hy).symm ▸ hc hy
 
-/-- A cube that is a relative boundary has the trivial class. -/
-private theorem relClass_eq_one_of_isCubicalRepresentative_zero {b : B}
+/-- A cube that is a boundary modulo chains of `B` has the trivial class. -/
+private theorem relClass_eq_one_of_map_eq_sub_boundary {b : B}
     (D : SubspaceCubeDeformation (enlarge B b) (n + 2 : ℕ)) {c : SingularCube Y (n + 2)}
-    (h : (TopPair.ofSubset B).IsCubicalRepresentative ℤ (NormalizedCubicalChain.ofCube Y ℤ c) 0) :
+    {w : NormalizedCubicalChain Y ℤ (n + 3)} {v : NormalizedCubicalChain B ℤ (n + 2)}
+    (h : NormalizedCubicalChain.map ℤ (.subtypeVal B) (n + 2) v =
+      NormalizedCubicalChain.ofCube Y ℤ c - NormalizedCubicalChain.boundary Y ℤ (n + 2) w) :
     SingularCube.relClass b c = 1 := by
   by_cases hc : MapsTo c (Cube.boundary (Fin (n + 2))) B
   swap
   · exact SingularCube.relClass_eq_one_of_not_mapsTo hc
-  obtain ⟨w, v, hv⟩ := h.eq_zero_iff_exists_map_eq.1 rfl
-  have hv' : NormalizedCubicalChain.ofCube Y ℤ c =
-      NormalizedCubicalChain.map ℤ (.subtypeVal B) (n + 2) v +
-        NormalizedCubicalChain.boundary Y ℤ (n + 2) w :=
-    sub_eq_iff_eq_add.1 hv.symm
-  have := congrArg (NormalizedCubicalChain.relClassHom b n ∘ₗ D.endChain ℤ (n + 2)) hv'
+  have := congrArg (NormalizedCubicalChain.relClassHom b n ∘ₗ D.endChain ℤ (n + 2))
+    (sub_eq_iff_eq_add.1 h.symm)
   simpa only [LinearMap.comp_apply, D.endChain_ofCube, NormalizedCubicalChain.relClassHom_ofCube,
     relClass_endCube D hc, map_add, relClassHom_endChain_map D, relClassHom_endChain_boundary D,
     add_zero, ofMul_eq_zero] using this
+
+/-- **The fundamental group action generates a relative homotopy group whose homology vanishes.**
+Let `B` be a subset of `Y` and `b ∈ B`. If the relative homotopy set `π_{j+1}(Y, B, b)` is trivial
+for every `j + 1 < n + 2`, and `Hₙ₊₂(Y, B; ℤ) = 0`, then `πₙ₊₂(Y, B, b)` is generated, as a normal
+subgroup of itself, by the elements `(γ • a) * a⁻¹` for `γ` in `π₁(B, b)`. The integers are read
+through a ring `k ≃+* ℤ` in the universe of `Y`. -/
+theorem actionSubgroup_eq_top_of_isZero_singularHomology {k : Type u} [Ring k] (e : k ≃+* ℤ)
+    (b : B)
+    (h : ∀ j : ℕ, j + 1 < n + 2 →
+      Subsingleton (RelHomotopyGroup (Fin j) ⟨TopPair.ofSubset B, b⟩))
+    (hH : IsZero ((TopPair.ofSubset B).singularHomology (ModuleCat.of k k) (n + 2))) :
+    actionSubgroup (Fin (n + 1)) ⟨TopPair.ofSubset B, b⟩ = ⊤ := by
+  refine (Subgroup.eq_top_iff' _).2 fun a ↦ ?_
+  obtain ⟨p, rfl⟩ := mk_surjective a
+  obtain ⟨D⟩ := nonempty_subspaceCubeDeformation_enlarge h
+  -- As the homology vanishes, `p` is a boundary modulo chains of `B`, with coefficients in `ℤ`.
+  obtain ⟨w, v, hv⟩ := TopPair.exists_map_eq_ofCube_sub_boundary e.toRingHom hH
+    (RelGenLoop.mapsTo_comp_cubeSplitHomeomorph p)
+  have := relClass_eq_one_of_map_eq_sub_boundary D hv
+  rwa [SingularCube.relClass_comp_cubeSplitHomeomorph, QuotientGroup.eq_one_iff] at this
+
+end Deformation
+
+variable {Y : TopCat.{0}} {B : Set Y}
 
 /-- **The kernel of the relative Hurewicz map.** Let `B` be a subset of `Y` and `b ∈ B`. If the
 relative homotopy set `π_{k+1}(Y, B, b)` is trivial for every `k + 1 < n + 2`, then the kernel of
@@ -292,8 +331,9 @@ theorem hurewicz_apply_one_eq_zero_iff (b : B)
       hurewiczIntHom_apply, toMul_ofMul] at this⟩
   obtain ⟨p, rfl⟩ := mk_surjective a
   obtain ⟨D⟩ := nonempty_subspaceCubeDeformation_enlarge h
-  have := relClass_eq_one_of_isCubicalRepresentative_zero D
-    (isCubicalRepresentative_zero_of_hurewicz_eq_zero ha)
+  obtain ⟨w, v, hv⟩ :=
+    (isCubicalRepresentative_zero_of_hurewicz_eq_zero ha).eq_zero_iff_exists_map_eq.1 rfl
+  have := relClass_eq_one_of_map_eq_sub_boundary D hv
   rwa [SingularCube.relClass_comp_cubeSplitHomeomorph, QuotientGroup.eq_one_iff] at this
 
 /-- The kernel of the relative Hurewicz homomorphism, as a subgroup: it is generated by the action
