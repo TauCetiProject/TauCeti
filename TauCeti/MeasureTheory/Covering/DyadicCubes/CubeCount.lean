@@ -55,17 +55,9 @@ private theorem cube_subset_ball_of_cube_inter_ball_nonempty {x : X} {r : ℝ} {
     {z : 𝒟.centers k} (hz : (𝒟.cube k z ∩ ball x r).Nonempty) :
     𝒟.cube k z ⊆ ball x (𝒟.c₀ * 𝒟.δ ^ k + 3 * (r + 𝒟.C₀ * 𝒟.δ ^ k)) := by
   obtain ⟨y, hyc, hyb⟩ := hz
-  have hr : 0 < r := dist_nonneg.trans_lt (mem_ball.1 hyb)
-  have hyz : dist z.val y < 𝒟.C₀ * 𝒟.δ ^ k :=
-    mem_ball'.1 (𝒟.cube_subset_ball k z hyc)
-  intro w hw
-  have hwz : dist w z.val < 𝒟.C₀ * 𝒟.δ ^ k := mem_ball.1 (𝒟.cube_subset_ball k z hw)
-  have hyx : dist y x < r := mem_ball.1 hyb
-  have htri := dist_triangle4 w z.val y x
-  have hc : 0 < 𝒟.c₀ * 𝒟.δ ^ k := mul_pos 𝒟.c₀_pos (𝒟.δ_zpow_pos k)
-  have hC : 0 < 𝒟.C₀ * 𝒟.δ ^ k := mul_pos 𝒟.C₀_pos (𝒟.δ_zpow_pos k)
-  rw [mem_ball]
-  linarith
+  exact (𝒟.cube_subset_ball_of_mem hyc).trans (ball_subset_ball'
+    (by linarith [mem_ball.1 hyb, mul_pos 𝒟.c₀_pos (𝒟.δ_zpow_pos k),
+      mul_pos 𝒟.C₀_pos (𝒟.δ_zpow_pos k)]))
 
 /-- **Bounded number of cubes meeting a ball.** Let `𝒟` be a dyadic system and `ν` a locally
 finite measure that is positive on nonempty open sets and doubling with constant `D`. Then the
