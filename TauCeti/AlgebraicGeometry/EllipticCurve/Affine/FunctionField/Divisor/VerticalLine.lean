@@ -21,6 +21,8 @@ at `O` the function `x` has a double pole.
 ## Main results
 
 * `WeierstrassCurve.Affine.principal_eq_of_eq_genericX_sub_algebraMap`: the divisor of `x - x₀`.
+* `WeierstrassCurve.Affine.principal_eq_two_zsmul_of_eq_genericX_sub_algebraMap`: for `P` of order
+  two, the divisor of `x - x₀` is `2((P) - (O))`.
 
 ## References
 
@@ -67,5 +69,16 @@ theorem principal_eq_of_eq_genericX_sub_algebraMap {x y : F} (h : W.Nonsingular 
     · rw [CoordinateRing.XYIdeal_neg_mul h, CoordinateRing.XIdeal]
       exact FiniteMultiplicity.of_prime_left q.prime
         (mt Ideal.span_singleton_eq_bot.1 (CoordinateRing.XClass_ne_zero x))
+
+/-- **The divisor of a vertical line through a point of order two**: for a point `P = (x₀, y₀)`
+with `-P = P`, the function `x - x₀` has divisor `2((P) - (O))`. -/
+theorem principal_eq_two_zsmul_of_eq_genericX_sub_algebraMap {x y : F} (h : W.Nonsingular x y)
+    (hP : -Point.some x y h = Point.some x y h) {z : W.FunctionFieldˣ}
+    (hz : (z : W.FunctionField) = W.genericX - algebraMap F W.FunctionField x) :
+    Divisor.principal W.isFunctionField z =
+      (2 : ℤ) • (WeilDivisor.ofPoint (W.pointEquivDegreeOnePlace (.some x y h)).val -
+        WeilDivisor.ofPoint (Place.infinity W)) := by
+  rw [W.principal_eq_of_eq_genericX_sub_algebraMap h hz, hP]
+  abel
 
 end WeierstrassCurve.Affine

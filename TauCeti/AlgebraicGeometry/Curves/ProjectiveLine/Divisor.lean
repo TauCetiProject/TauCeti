@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.ClosedPoints
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Degree.Basic
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Principal
 public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
+import TauCeti.AlgebraicGeometry.WeilDivisor.Principal.Congr
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Place
 import TauCeti.FieldTheory.FunctionField.Divisor.RatFunc
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XSqAddOne
@@ -35,10 +36,12 @@ affine coordinate `X₁ / X₀` is `[0] - [∞]`, the scheme-theoretic form of `
 
 All in the namespace `TauCeti.AlgebraicGeometry.projectiveLine`:
 
-* `equivDivisor`: the additive equivalence between Weil divisors of `ℙ¹_k` and divisors of `k(X)`.
+* `equivDivisor`: the additive equivalence between Weil divisors of `ℙ¹_k` and divisors of `k(X)`,
+  compatible with coefficients, prime divisors and effectivity.
 * `ord_equivPlace`: orders at a closed point are orders at its place.
-* `degree_equivDivisor`: compatibility with degrees.
-* `equivDivisor_principalDivisor`: compatibility with principal divisors.
+* `degree_equivDivisor`, `relativeDegree_equivDivisor_symm`: compatibility with degrees.
+* `equivDivisor_principal`, `equivDivisor_symm_principal`: compatibility with principal divisors.
+* `linearlyEquivalent_equivDivisor_iff`: compatibility with linear equivalence.
 * `relativeDegree_ofPoint_equivPlace_symm_adicOfIrreducible`: the prime divisor of the closed
   point of an irreducible `p` has degree `deg p`.
 * `relativeDegree_ofPoint_X_sq_add_one`: on `ℙ¹_ℚ`, the closed point of `X² + 1` has degree `2`.
@@ -76,13 +79,25 @@ theorem ord_equivPlace (x : CodimensionOnePoint (projectiveLine k))
 noncomputable def equivDivisor : SchemeWeilDivisor (projectiveLine k) ≃+ Divisor k (RatFunc k) :=
   Finsupp.domCongr (equivPlace k)
 
+/-- `equivDivisor` is reindexing along `equivPlace`. -/
+theorem equivDivisor_eq_domCongr : equivDivisor k = Finsupp.domCongr (equivPlace k) :=
+  (rfl)
+
 /-- The coefficient of `equivDivisor k D` at a place `P` is the coefficient of `D` at the closed
 point of `P`. -/
 @[simp]
 theorem coeff_equivDivisor (D : SchemeWeilDivisor (projectiveLine k)) (P : Place k (RatFunc k)) :
     WeilDivisor.coeff (equivDivisor k D) P = WeilDivisor.coeff D ((equivPlace k).symm P) := by
-  simp only [equivDivisor, Finsupp.domCongr_apply, WeilDivisor.coeff,
-    Finsupp.equivMapDomain_apply]
+  rw [equivDivisor_eq_domCongr, WeilDivisor.coeff_domCongr]
+
+/-- Pulling a divisor of `k(X)` back to `ℙ¹_k` reads its coefficient at `x` at the place
+`equivPlace k x`. -/
+@[simp]
+theorem coeff_equivDivisor_symm (D : Divisor k (RatFunc k))
+    (x : CodimensionOnePoint (projectiveLine k)) :
+    WeilDivisor.coeff ((equivDivisor k).symm D) x = WeilDivisor.coeff D (equivPlace k x) := by
+  rw [equivDivisor_eq_domCongr, Finsupp.domCongr_symm, WeilDivisor.coeff_domCongr,
+    Equiv.symm_symm]
 
 /-- `equivDivisor` sends the prime divisor of a closed point to the prime divisor of its place. -/
 @[simp]
@@ -98,6 +113,32 @@ theorem equivDivisor_symm_ofPoint (P : Place k (RatFunc k)) :
       WeilDivisor.ofPoint ((equivPlace k).symm P) := by
   rw [AddEquiv.symm_apply_eq, equivDivisor_ofPoint, Equiv.apply_symm_apply]
 
+/-- `equivDivisor` preserves coefficientwise inequalities. -/
+@[simp]
+theorem equivDivisor_le_iff {D E : SchemeWeilDivisor (projectiveLine k)} :
+    equivDivisor k D ≤ equivDivisor k E ↔ D ≤ E := by
+  simpa only [equivDivisor_eq_domCongr, Finsupp.domCongr_apply,
+    Finsupp.equivMapDomain_eq_mapDomain] using
+    Finsupp.mapDomain_le_mapDomain_iff_le (equivPlace k).injective D E
+
+/-- `(equivDivisor k).symm` preserves coefficientwise inequalities. -/
+@[simp]
+theorem equivDivisor_symm_le_iff {D E : Divisor k (RatFunc k)} :
+    (equivDivisor k).symm D ≤ (equivDivisor k).symm E ↔ D ≤ E := by
+  rw [← equivDivisor_le_iff, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
+
+/-- `equivDivisor` preserves effective divisors. -/
+@[simp]
+theorem equivDivisor_nonneg_iff {D : SchemeWeilDivisor (projectiveLine k)} :
+    0 ≤ equivDivisor k D ↔ 0 ≤ D := by
+  rw [← map_zero (equivDivisor k), equivDivisor_le_iff]
+
+/-- `(equivDivisor k).symm` preserves effective divisors. -/
+@[simp]
+theorem equivDivisor_symm_nonneg_iff {D : Divisor k (RatFunc k)} :
+    0 ≤ (equivDivisor k).symm D ↔ 0 ≤ D := by
+  rw [← equivDivisor_nonneg_iff, AddEquiv.apply_symm_apply]
+
 /-- **Degree comparison on `ℙ¹_k`**: the degree of `equivDivisor k D`, weighting each place by its
 degree, is the degree of `D`, weighting each closed point by its residue degree over `k`. -/
 @[simp]
@@ -108,17 +149,76 @@ theorem degree_equivDivisor (D : SchemeWeilDivisor (projectiveLine k)) :
     SchemeWeilDivisor.relativeDegree_apply]
   simp only [degree_equivPlace]
 
+/-- The scheme-theoretic degree of `(equivDivisor k).symm D` is the degree of `D`. -/
+@[simp]
+theorem relativeDegree_equivDivisor_symm (D : Divisor k (RatFunc k)) :
+    SchemeWeilDivisor.relativeDegree (projectiveLine k ↘ Spec (.of k)) ((equivDivisor k).symm D) =
+      Divisor.degree D := by
+  rw [← degree_equivDivisor, AddEquiv.apply_symm_apply]
+
+/-- Rational functions on `ℙ¹_k`, as the additive group of units of `k(X)`. -/
+private noncomputable def unitsEquiv :
+    Additive (projectiveLine k).functionFieldˣ ≃+ Additive (RatFunc k)ˣ :=
+  (Units.mapEquiv (functionFieldEquiv k).toMulEquiv).toAdditive
+
+private theorem unitsEquiv_ofMul (z : (projectiveLine k).functionFieldˣ) :
+    unitsEquiv k (Additive.ofMul z) = Additive.ofMul (Units.map (functionFieldEquiv k) z) :=
+  congrArg Additive.ofMul (Units.ext rfl)
+
+private theorem ord_equivPlace_unitsEquiv (x : CodimensionOnePoint (projectiveLine k))
+    (g : Additive (projectiveLine k).functionFieldˣ) :
+    (Place.orderSystem (IsFunctionField.ratFunc k)).ord (equivPlace k x) (unitsEquiv k g) =
+      (WeilDivisor.OrderSystem.ofScheme (projectiveLine k)).ord x g := by
+  rw [← ofMul_toMul g, unitsEquiv_ofMul, Place.orderSystem_ord, Units.coe_map,
+    MonoidHom.coe_ofClass, ord_equivPlace, WeilDivisor.OrderSystem.ofScheme_ord,
+    SchemeWeilDivisor.orderAt_apply, toMul_ofMul]
+
+private theorem domCongr_principalDivisor (g : Additive (projectiveLine k).functionFieldˣ) :
+    Finsupp.domCongr (equivPlace k)
+        ((WeilDivisor.OrderSystem.ofScheme (projectiveLine k)).principalDivisor g) =
+      (Place.orderSystem (IsFunctionField.ratFunc k)).principalDivisor (unitsEquiv k g) :=
+  WeilDivisor.OrderSystem.domCongr_principalDivisor (equivPlace k) (unitsEquiv k).toAddMonoidHom
+    (ord_equivPlace_unitsEquiv k) g
+
 /-- **Principal divisors on `ℙ¹_k` are principal divisors of `k(X)`**: the divisor of a rational
 function `z` on `ℙ¹_k` goes to the divisor of its image under `functionFieldEquiv`. -/
 @[simp]
-theorem equivDivisor_principalDivisor (z : (projectiveLine k).functionFieldˣ) :
+theorem equivDivisor_principal (z : (projectiveLine k).functionFieldˣ) :
     equivDivisor k ((WeilDivisor.OrderSystem.ofScheme (projectiveLine k)).principalDivisor
         (Additive.ofMul z)) =
       Divisor.principal (IsFunctionField.ratFunc k) (Units.map (functionFieldEquiv k) z) := by
-  refine WeilDivisor.ext fun P ↦ ?_
-  obtain ⟨x, rfl⟩ := (equivPlace k).surjective P
-  rw [coeff_equivDivisor, Equiv.symm_apply_apply, SchemeWeilDivisor.coeff_principalDivisor,
-    Divisor.coeff_principal, toMul_ofMul, Units.coe_map, MonoidHom.coe_ofClass, ord_equivPlace]
+  rw [equivDivisor_eq_domCongr, domCongr_principalDivisor, unitsEquiv_ofMul,
+    Divisor.principalDivisor_eq, toMul_ofMul]
+
+/-- Pulling back the principal divisor of `z ∈ k(X)ˣ` gives the principal divisor on `ℙ¹_k` of
+its preimage under `functionFieldEquiv`. -/
+@[simp]
+theorem equivDivisor_symm_principal (z : (RatFunc k)ˣ) :
+    (equivDivisor k).symm (Divisor.principal (IsFunctionField.ratFunc k) z) =
+      (WeilDivisor.OrderSystem.ofScheme (projectiveLine k)).principalDivisor
+        (Additive.ofMul (Units.map (functionFieldEquiv k).symm z)) := by
+  rw [AddEquiv.symm_apply_eq, equivDivisor_principal]
+  exact congrArg _ (Units.ext (by simp))
+
+/-- **Linear equivalence on `ℙ¹_k` is linear equivalence in `k(X)`.** -/
+@[simp]
+theorem linearlyEquivalent_equivDivisor_iff {D E : SchemeWeilDivisor (projectiveLine k)} :
+    (Place.orderSystem (IsFunctionField.ratFunc k)).LinearlyEquivalent (equivDivisor k D)
+        (equivDivisor k E) ↔
+      (WeilDivisor.OrderSystem.ofScheme (projectiveLine k)).LinearlyEquivalent D E := by
+  rw [← WeilDivisor.OrderSystem.divisorClass_eq_iff, ← WeilDivisor.OrderSystem.divisorClass_eq_iff,
+    equivDivisor_eq_domCongr,
+    ← WeilDivisor.OrderSystem.classGroupCongr_divisorClass _ _ (domCongr_principalDivisor k),
+    ← WeilDivisor.OrderSystem.classGroupCongr_divisorClass _ _ (domCongr_principalDivisor k),
+    EmbeddingLike.apply_eq_iff_eq]
+
+/-- Pulling back divisors along `equivDivisor` preserves and reflects linear equivalence. -/
+@[simp]
+theorem linearlyEquivalent_equivDivisor_symm_iff {D E : Divisor k (RatFunc k)} :
+    (WeilDivisor.OrderSystem.ofScheme (projectiveLine k)).LinearlyEquivalent
+        ((equivDivisor k).symm D) ((equivDivisor k).symm E) ↔
+      (Place.orderSystem (IsFunctionField.ratFunc k)).LinearlyEquivalent D E := by
+  rw [← linearlyEquivalent_equivDivisor_iff, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
 
 /-- The prime divisor of the closed point of a place `P` of `k(X)` has the degree of `P`. -/
 theorem relativeDegree_ofPoint_equivPlace_symm (P : Place k (RatFunc k)) :
@@ -154,7 +254,7 @@ theorem principalDivisor_coordinateFunction :
       WeilDivisor.ofPoint ((equivPlace k).symm (Place.adicOfIrreducible (irreducible_X (R := k)))) -
         WeilDivisor.ofPoint ((equivPlace k).symm (Place.infty k)) := by
   apply (equivDivisor k).injective
-  rw [equivDivisor_principalDivisor, map_sub, equivDivisor_ofPoint, equivDivisor_ofPoint,
+  rw [equivDivisor_principal, map_sub, equivDivisor_ofPoint, equivDivisor_ofPoint,
     Equiv.apply_symm_apply, Equiv.apply_symm_apply, ← Divisor.principal_X]
   exact congrArg _ (Units.ext (functionFieldEquiv_coordinateFunction k))
 

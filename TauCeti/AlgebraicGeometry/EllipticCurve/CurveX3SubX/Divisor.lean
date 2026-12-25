@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.Sum
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.VerticalLine
 public import TauCeti.AlgebraicGeometry.EllipticCurve.CurveX3SubX
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PicZero
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Place
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.Sum
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.VerticalLine
 
 /-!
 # The divisor of `x` on `y² = x³ - x`
@@ -27,10 +27,10 @@ point–place dictionary of `projModel E`, for the Weil divisors of the scheme; 
 ## Main results
 
 * `TauCeti.CurveX3SubX.not_exists_principal_eq_ofPoint_pointZero_sub_infinity` and
-  `TauCeti.CurveX3SubX.principal_genericX_eq_two_smul`: on `K(E)`, `(T₀) - (O)` is not principal and
-  `div x = 2 ((T₀) - (O))`.
+  `TauCeti.CurveX3SubX.principal_genericX_eq_two_zsmul`: on `K(E)`, `(T₀) - (O)` is not principal
+  and `div x = 2 ((T₀) - (O))`.
 * `TauCeti.CurveX3SubX.not_exists_principalDivisor_eq_ofPoint_pointZero_sub_ofPoint_zero` and
-  `TauCeti.CurveX3SubX.principalDivisor_genericX_eq_two_smul`: the same for Weil divisors on
+  `TauCeti.CurveX3SubX.principalDivisor_genericX_eq_two_zsmul`: the same for Weil divisors on
   `projModel E`.
 
 ## References
@@ -54,28 +54,22 @@ theorem not_exists_principal_eq_ofPoint_pointZero_sub_infinity :
       Divisor.principal (curve K).toAffine.isFunctionField z =
         WeilDivisor.ofPoint ((curve K).toAffine.pointEquivDegreeOnePlace (pointZero K)).val -
           WeilDivisor.ofPoint (Place.infinity (curve K).toAffine) := by
-  classical
-  intro h
-  have := ((curve K).toAffine.exists_principal_eq_sum_zsmul_iff {()} (fun _ ↦ 1)
-    (fun _ ↦ pointZero K)).1 (by simpa only [Finset.sum_singleton, one_smul] using h)
-  simp only [Finset.sum_singleton, one_smul] at this
-  exact pointZero_ne_zero this
+  rw [(curve K).toAffine.exists_principal_eq_ofPoint_sub_infinity_iff]
+  exact pointZero_ne_zero
 
 /-- **`div x = 2 ((T₀) - (O))` on `K(E)`**: on `y² = x³ - x` the function `x` vanishes to order two
 at the point `T₀ = (0, 0)` of order two, has a double pole at `O`, and no other zeros or poles. -/
-theorem principal_genericX_eq_two_smul :
+theorem principal_genericX_eq_two_zsmul :
     Divisor.principal (curve K).toAffine.isFunctionField
         (Units.mk0 (curve K).toAffine.genericX (curve K).toAffine.transcendental_genericX.ne_zero) =
       (2 : ℤ) • (WeilDivisor.ofPoint
           ((curve K).toAffine.pointEquivDegreeOnePlace (pointZero K)).val -
         WeilDivisor.ofPoint (Place.infinity (curve K).toAffine)) := by
-  classical
   have h₀ : (curve K).toAffine.Nonsingular 0 0 :=
     Affine.nonsingular_zero.mpr ⟨curve_a₆ K, .inr (by simp)⟩
-  have hneg : -pointZero K = pointZero K := (neg_eq_self_iff _).2 (.inr (.inl rfl))
-  rw [pointZero_eq_some h₀] at hneg ⊢
-  rw [(curve K).toAffine.principal_eq_of_eq_genericX_sub_algebraMap h₀ (by simp), hneg]
-  abel
+  rw [pointZero_eq_some h₀]
+  exact (curve K).toAffine.principal_eq_two_zsmul_of_eq_genericX_sub_algebraMap h₀
+    (by rw [← pointZero_eq_some h₀]; exact (neg_eq_self_iff _).2 (.inr (.inl rfl))) (by simp)
 
 /-- **`(T₀) - (O)` is not principal on the projective model**: no rational function on the
 projective model of `y² = x³ - x` has divisor `[T₀] - [O]`, for the codimension-one points of
@@ -87,19 +81,13 @@ theorem not_exists_principalDivisor_eq_ofPoint_pointZero_sub_ofPoint_zero :
         AlgebraicGeometry.WeilDivisor.ofPoint
             ((curve K).projModelDegreeOnePoint (pointZero K)).val -
           AlgebraicGeometry.WeilDivisor.ofPoint (curve K).projModelZeroPoint := by
-  rintro ⟨z, hz⟩
-  refine not_exists_principal_eq_ofPoint_pointZero_sub_infinity
-    ⟨Units.map ((curve K).projModelFunctionFieldEquiv : _ →* (curve K).toAffine.FunctionField) z,
-      ?_⟩
-  rw [← domCongr_projModelCodimensionOnePointEquivPlace_principalDivisor, hz, map_sub,
-    AlgebraicGeometry.WeilDivisor.domCongr_ofPoint, AlgebraicGeometry.WeilDivisor.domCongr_ofPoint,
-    projModelCodimensionOnePointEquivPlace_projModelDegreeOnePoint,
-    projModelCodimensionOnePointEquivPlace_projModelZeroPoint]
+  rw [exists_principalDivisor_eq_ofPoint_sub_ofPoint_projModelZeroPoint_iff]
+  exact pointZero_ne_zero
 
 /-- **`div x = 2 ([T₀] - [O])` on the projective model**: the rational function `x` on the
 projective model of `y² = x³ - x` has divisor twice `[T₀] - [O]`, for the codimension-one points of
 `T₀ = (0, 0)` and of the zero section `O`. -/
-theorem principalDivisor_genericX_eq_two_smul :
+theorem principalDivisor_genericX_eq_two_zsmul :
     (AlgebraicGeometry.WeilDivisor.OrderSystem.ofScheme (curve K).projModel).principalDivisor
         (Additive.ofMul (Units.map
           ((curve K).projModelFunctionFieldEquiv.symm : _ →* (curve K).projModel.functionField)
@@ -108,11 +96,10 @@ theorem principalDivisor_genericX_eq_two_smul :
       (2 : ℤ) • (AlgebraicGeometry.WeilDivisor.ofPoint
           ((curve K).projModelDegreeOnePoint (pointZero K)).val -
         AlgebraicGeometry.WeilDivisor.ofPoint (curve K).projModelZeroPoint) := by
-  apply (Finsupp.domCongr (curve K).projModelCodimensionOnePointEquivPlace).injective
-  rw [domCongr_projModelCodimensionOnePointEquivPlace_principalDivisor, map_zsmul, map_sub,
-    AlgebraicGeometry.WeilDivisor.domCongr_ofPoint, AlgebraicGeometry.WeilDivisor.domCongr_ofPoint,
-    projModelCodimensionOnePointEquivPlace_projModelDegreeOnePoint,
-    projModelCodimensionOnePointEquivPlace_projModelZeroPoint, ← principal_genericX_eq_two_smul]
-  exact congrArg _ (Units.ext (by simp))
+  have h₀ : (curve K).toAffine.Nonsingular 0 0 :=
+    Affine.nonsingular_zero.mpr ⟨curve_a₆ K, .inr (by simp)⟩
+  rw [pointZero_eq_some h₀]
+  exact (curve K).principalDivisor_eq_two_zsmul_of_eq_genericX_sub_algebraMap h₀
+    (by rw [← pointZero_eq_some h₀]; exact (neg_eq_self_iff _).2 (.inr (.inl rfl))) (by simp)
 
 end TauCeti.CurveX3SubX
