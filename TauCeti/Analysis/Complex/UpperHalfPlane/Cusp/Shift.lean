@@ -125,7 +125,7 @@ theorem boundedAtFilter_qParam_mul_iff {h : ℝ} (hh : 0 < h) {a b : ℝ} (hab :
   rw [Real.isBigO_exp_comp_one, isBoundedUnder_exponent_iff hh hab]
 
 /-- A cusp monomial of positive real exponent dominates any polynomial strip growth. -/
-theorem tendsto_smul_of_isBigO_im_pow
+theorem tendsto_qParam_smul_of_isBigO_im_pow
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {w : ℝ} (hw : 0 < w) {s : ℂ}
     (hs : 0 < s.re) {a b : ℝ} {k : ℕ} {F : ℂ → V}
     (hF : F =O[atImInftyInStrip a b] fun z ↦ z.im ^ k) :

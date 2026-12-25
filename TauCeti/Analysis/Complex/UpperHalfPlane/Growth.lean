@@ -99,8 +99,6 @@ open scoped Topology
 open TauCeti.Complex.HadamardThreeLines
 open _root_.Complex.HadamardThreeLines (verticalClosedStrip)
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-
 /-- The upper-half-plane extension carries the closed strip filter to the corresponding strip. -/
 theorem tendsto_ofComplex_strip (a b : ℝ) :
     Tendsto _root_.UpperHalfPlane.ofComplex (atImInftyInStrip a b)
@@ -123,8 +121,10 @@ theorem eventuallyEq_coe_ofComplex_strip (a b : ℝ) :
   rw [_root_.UpperHalfPlane.ofComplex_apply_of_im_pos (zero_lt_one.trans_le hz)]
   rw [_root_.UpperHalfPlane.coe_mk, id_eq]
 
-/-- The exponential of a scaled nilpotent operator has polynomial growth on a closed strip. -/
-theorem exp_isBigO_im_pow {N : V →L[ℂ] V} {k : ℕ} (hN : N ^ k = 0)
+/-- The exponential of a scaled nilpotent element of a complex normed algebra has polynomial
+growth on a closed strip. -/
+theorem isBigO_exp_smul_im_pow_of_pow_eq_zero {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
+    {N : A} {k : ℕ} (hN : N ^ k = 0)
     (c : ℂ) (a b : ℝ) :
     (fun z : ℂ ↦ NormedSpace.exp ((c * z) • N)) =O[atImInftyInStrip a b]
       fun z ↦ z.im ^ k := by

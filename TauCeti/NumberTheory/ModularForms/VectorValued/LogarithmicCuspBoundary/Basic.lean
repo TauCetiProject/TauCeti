@@ -224,11 +224,11 @@ private theorem not_boundedAtFilter_qParam_smul_exp_apply_of_re_neg
   let := neBot_atImInftyInStrip hab
   intro h
   let A := fun z : ℂ ↦ NormedSpace.exp (((-c) * z) • N)
-  have hA : A =O[l] fun z ↦ z.im ^ k := exp_isBigO_im_pow hk (-c) a b
+  have hA : A =O[l] fun z ↦ z.im ^ k := isBigO_exp_smul_im_pow_of_pow_eq_zero hk (-c) a b
   have hAF : (fun z ↦ A z (F z)) =O[l] fun z ↦ z.im ^ k := by
     simpa only [ContinuousLinearMap.smul_def, Pi.one_apply, mul_one, smul_eq_mul] using
       hA.smul h
-  have ht := tendsto_smul_of_isBigO_im_pow hw
+  have ht := tendsto_qParam_smul_of_isBigO_im_pow hw
     (show 0 < (-s).re by simpa using hneg) hAF
   have hcancel (z : ℂ) : Periodic.qParam w (-s * z) • A z (F z) = U z := by
     have hAexp : A z (E z (U z)) = U z := by
@@ -258,7 +258,7 @@ private theorem tendsto_exp_apply_sub_zero
       hu.differentiableAt.isBigO_sub.comp_tendsto (hq.mono_right nhdsWithin_le_nhds)
   have hpow : (fun z : ℂ ↦ ((z.im ^ k : ℝ) : ℂ)) =O[l] (fun z ↦ z.im ^ k) :=
     IsBigO.of_bound 1 <| Eventually.of_forall fun z ↦ by simp
-  have hpoly := tendsto_smul_of_isBigO_im_pow hw
+  have hpoly := tendsto_qParam_smul_of_isBigO_im_pow hw
     (s := 1) (by norm_num : 0 < (1 : ℂ).re) hpow
   have hprod := tendsto_zero_iff_norm_tendsto_zero.1 hpoly
   have hbound : (fun z ↦ E z (U z - u 0)) =O[l]
@@ -356,7 +356,7 @@ private theorem logarithmicCuspBlock_limits {G : ℂ → V} (hG : MeromorphicAt 
   have hU : Tendsto U l (𝓝 (u 0)) :=
     hu.continuousAt.tendsto.comp
       ((tendsto_qParam_atImInftyInStrip hw a b).mono_right nhdsWithin_le_nhds)
-  have hE : E =O[l] fun z ↦ z.im ^ k := exp_isBigO_im_pow hk c a b
+  have hE : E =O[l] fun z ↦ z.im ^ k := isBigO_exp_smul_im_pow_of_pow_eq_zero hk c a b
   have hEU : (fun z ↦ E z (U z)) =O[l] fun z ↦ z.im ^ k := by
     simpa only [ContinuousLinearMap.smul_def, mul_one, smul_eq_mul] using
       hE.smul (hU.isBigO_one ℝ)
@@ -379,7 +379,7 @@ private theorem logarithmicCuspBlock_limits {G : ℂ → V} (hG : MeromorphicAt 
     have hrem := tendsto_exp_apply_sub_zero hw hu hE
     simpa only [hzero, lt_self_iff_false, false_and, false_or, true_and] using
       qParam_smul_exp_apply_limits_of_re_eq_zero hw hab hzero hk hc hu0 hrem
-  · have ht : Tendsto F l (𝓝 0) := tendsto_smul_of_isBigO_im_pow hw hpos hEU
+  · have ht : Tendsto F l (𝓝 0) := tendsto_qParam_smul_of_isBigO_im_pow hw hpos hEU
     refine ⟨by simpa only [hpos, true_or, iff_true, BoundedAtFilter, Pi.one_def]
       using ht.isBigO_one ℝ, fun L ↦ ?_⟩
     have hs : s ≠ 0 := fun h ↦ hpos.ne' (by simp [h])
