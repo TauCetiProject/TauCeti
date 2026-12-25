@@ -126,6 +126,12 @@ theorem coe_yMuPointsBiholomorphYOnePoints_symm :
     ⇑(yMuPointsBiholomorphYOnePoints hN h).symm = (yMuPointsHomeomorphYOnePoints hN h).symm :=
   (rfl)
 
+/-- The underlying homeomorphism of `TauCeti.yMuPointsBiholomorphYOnePoints` is
+`TauCeti.yMuPointsHomeomorphYOnePoints`. -/
+theorem toHomeomorph_yMuPointsBiholomorphYOnePoints :
+    (yMuPointsBiholomorphYOnePoints hN h).toHomeomorph = yMuPointsHomeomorphYOnePoints hN h :=
+  (rfl)
+
 /-- **The uniformisation of `Y_μ(N)` is a biholomorphism.** For `N ≥ 4`, the bijection
 `u_μ : Γ₁(N) \ ℍ ≃ Y_μ(N)(ℂ)`, sending the orbit of `z` to the point classifying `(E_z, α_z)`, is a
 biholomorphism between the coarse quotient of the image of `Γ₁(N)` in `PSL(2, ℝ)` and the complex
@@ -146,6 +152,19 @@ theorem gamma1QuotientBiholomorphYMuPoints_mk (z : ℍ) :
     coe_yMuPointsBiholomorphYOnePoints_symm,
     yMuPointsHomeomorphYOnePoints_symm_gamma1QuotientHomeomorphYOnePoints]
 
+/-- The underlying homeomorphism of `TauCeti.gamma1QuotientBiholomorphYMuPoints` is the
+homeomorphism `TauCeti.gamma1QuotientHomeomorphYMuPoints`, read on the coarse quotient of the image
+of `Γ₁(N)` in `PSL(2, ℝ)`. -/
+theorem toHomeomorph_gamma1QuotientBiholomorphYMuPoints :
+    (gamma1QuotientBiholomorphYMuPoints hN h).toHomeomorph =
+      ((Gamma1 N).orbitRelQuotientHomeomorphMap sl2zToPSL2R_smul).symm.trans
+        (gamma1QuotientHomeomorphYMuPoints hN h) := by
+  ext1 q
+  induction q using Quotient.inductionOn with
+  | h z =>
+    rw [Diffeomorph.coe_toHomeomorph, gamma1QuotientBiholomorphYMuPoints_mk, Homeomorph.trans_apply,
+      Subgroup.orbitRelQuotientHomeomorphMap_symm_mk]
+
 -- Not a `simp` lemma: it would rewrite inside `e (e.symm x)` before `simp` can cancel.
 /-- The inverse of `TauCeti.gamma1QuotientBiholomorphYMuPoints` is the inverse of the homeomorphism
 `TauCeti.gamma1QuotientHomeomorphYMuPoints`, read on the coarse quotient of the image of `Γ₁(N)` in
@@ -154,11 +173,8 @@ theorem gamma1QuotientBiholomorphYMuPoints_symm_apply (x : Points (R := ℂ) Y.s
     (gamma1QuotientBiholomorphYMuPoints hN h).symm x =
       (Gamma1 N).orbitRelQuotientHomeomorphMap sl2zToPSL2R_smul
         ((gamma1QuotientHomeomorphYMuPoints hN h).symm x) := by
-  obtain ⟨q, rfl⟩ := (gamma1QuotientHomeomorphYMuPoints hN h).surjective x
-  induction q using Quotient.inductionOn with
-  | h z =>
-    rw [Homeomorph.symm_apply_apply, Subgroup.orbitRelQuotientHomeomorphMap_mk,
-      ← gamma1QuotientBiholomorphYMuPoints_mk, Diffeomorph.symm_apply_apply]
+  rw [← Diffeomorph.coe_toHomeomorph_symm, toHomeomorph_gamma1QuotientBiholomorphYMuPoints,
+    Homeomorph.symm_trans_apply, Homeomorph.symm_symm]
 
 /-- **Holomorphic maps on `Y_μ(N)(ℂ)` are holomorphic maps on `ℍ`.** For `N ≥ 4`, a map `f` from the
 complex points of `Y_μ(N)` to a complex manifold is holomorphic exactly when its pullback
