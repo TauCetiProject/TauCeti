@@ -749,7 +749,7 @@ theorem restrictScalarsEquiv_pullbackIdTensorIso_inv_app_apply {N : RankOneLocal
     DGLocalSystem.restrictScalarsEquiv_pullbackId_inv_app_apply]
 
 /-- The isomorphism `pullbackIdTensorIso` is the identity of the underlying elements. -/
-theorem restrictScalarsEquiv_pullbackIdTensorIso_hom_app_apply {N : RankOneLocalSystem B b R}
+theorem pullbackIdTensorIso_hom_app_apply {N : RankOneLocalSystem B b R}
     (h : N = 1) (𝓕 : DGLocalSystem.{uM} B b R)
     (y : N.tensor.obj ((DGLocalSystem.pullback R (.id B) (ContinuousMap.id_apply b)).obj 𝓕)) :
     (pullbackIdTensorIso h).hom.app 𝓕 y =

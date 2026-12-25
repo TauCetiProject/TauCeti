@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Identity
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Twisted
-import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # The identity law of twisted Umkehr maps

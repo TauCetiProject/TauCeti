@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Composition
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Twisted
-import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # The composition law of twisted Umkehr maps
@@ -220,7 +219,10 @@ noncomputable def dgMorseComplexTwistedUmkehrHomCompHomotopy (𝓕 : DGLocalSyst
   -- The middle objects of the composites agree only up to unfolding the coefficient functors, so
   -- the squares are pasted by lemmas applied as terms.
   · rw [dgMorseComplexTwistedUmkehrHom_def]
-    refine comp_shift_map_comp_shiftFunctorAdd'_hom_app_of_comp_eq _ _ _ _ _ _ _ _ ?_
+    refine (Category.assoc _ _ _).trans (whisker_eq _ ((Category.assoc _ _ _).trans
+      ((whisker_eq _ ((shift_map_comp_shiftFunctorAdd'_hom_app_of_comp_eq _
+        ((Category.assoc _ _ _).trans ?_)).trans (Category.assoc _ _ _).symm)).trans
+          (Category.assoc _ _ _).symm)))
     refine (whisker_eq _ ((hX₀.neg hf₀).dgMorseComplexTensorIso_hom_naturality hf₀.neg _ _ _
       (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀
       ((RankOneLocalSystem.pullbackCompTensorIso g' g hg' hg hN'').hom.app 𝓕)).symm).trans ?_
@@ -231,9 +233,11 @@ noncomputable def dgMorseComplexTwistedUmkehrHomCompHomotopy (𝓕 : DGLocalSyst
       ((whisker_eq _ (Functor.map_comp_assoc _ _ _ _).symm).trans
         (Functor.map_comp_assoc _ _ _ _).symm).symm
   · rw [dgMorseComplexTwistedUmkehrHom_def, dgMorseComplexTwistedUmkehrHom_def]
-    exact comp_shift_map_comp_shift_map_of_comp_eq _ _ _ _ _ _ _ _
-      (hX₀.dgMorseComplexUmkehrHom_naturality φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ
-        g hg H Tm₀ T ((RankOneLocalSystem.tensorPullbackMulIso g' hg' hN').hom.app 𝓕))
+    refine (Category.assoc _ _ _).trans (whisker_eq _ ((Category.assoc _ _ _).trans
+      ((whisker_eq _ (shift_map_comp_shift_map_of_comp_eq _ _ ?_)).trans
+        (Category.assoc _ _ _).symm)))
+    exact hX₀.dgMorseComplexUmkehrHom_naturality φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ
+      hθ g hg H Tm₀ T ((RankOneLocalSystem.tensorPullbackMulIso g' hg' hN').hom.app 𝓕)
 
 end Transfer
 
