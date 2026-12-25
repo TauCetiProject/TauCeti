@@ -26,7 +26,8 @@ endomorphisms.
 The zero objects form a property stable under retracts; since stability under retracts passes to
 inverse images along functors (an instance in Mathlib), the objects that a functor sends to zero
 form a property stable under retracts too. A property closed under subobjects or under quotients is
-stable under retracts.
+stable under retracts; conversely, when every monomorphism splits, a property stable under retracts
+is closed under subobjects.
 
 Conversely, the essential image of a fully faithful functor out of an idempotent-complete category
 is stable under retracts: a retract of `F.obj Z` is cut out by an idempotent of `F.obj Z`, which
@@ -39,6 +40,8 @@ retracts of the objects `P.obj X`.
 
 * `CategoryTheory.ObjectProperty.isIdempotentComplete_fullSubcategory`: the full subcategory of a
   property stable under retracts in an idempotent-complete category is idempotent complete.
+* `CategoryTheory.ObjectProperty.isClosedUnderSubobjects_of_isStableUnderRetracts`: when
+  monomorphisms split, stability under retracts gives closure under subobjects.
 * `CategoryTheory.Functor.essImage_isStableUnderRetracts`: the essential image of a fully faithful
   functor out of an idempotent-complete category is stable under retracts.
 * `CategoryTheory.Functor.prop_retractClosure_essImage_iff`: an object is in the retract closure of
@@ -93,6 +96,15 @@ is a monomorphism. -/
 instance (priority := 100) isStableUnderRetracts_of_isClosedUnderSubobjects {C : Type*}
     [Category* C] (P : ObjectProperty C) [P.IsClosedUnderSubobjects] : P.IsStableUnderRetracts where
   of_retract h hY := P.prop_of_mono h.i hY
+
+/-- In a category in which every monomorphism splits, a property of objects stable under retracts
+is closed under subobjects, since a split monomorphism exhibits its source as a retract. -/
+theorem isClosedUnderSubobjects_of_isStableUnderRetracts {C : Type*} [Category* C]
+    [SplitMonoCategory C] (P : ObjectProperty C) [P.IsStableUnderRetracts] :
+    P.IsClosedUnderSubobjects where
+  prop_of_mono f _ hX :=
+    have := isSplitMono_of_mono f
+    P.prop_of_retract ⟨f, retraction f, IsSplitMono.id f⟩ hX
 
 /-- A property closed under quotients is stable under retracts, since the retraction of a retract
 is an epimorphism. -/
