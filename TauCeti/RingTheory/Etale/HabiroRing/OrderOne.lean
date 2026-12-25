@@ -300,11 +300,12 @@ theorem constantCoeff_taylorOne_surjective :
       rw [map_algebraMap, Pi.sub_apply, h1]
       simp only [s, Pi.algebraMap_apply, sub_self, map_zero]
   refine ⟨⟨g, hg⟩, ?_⟩
-  -- `simp` does not rewrite in `R[X]/(Φ_m)` for `m = ((1 : ℕ+) : ℕ)`, as it changes the index.
+  -- `simp` changes the index `((1 : ℕ+) : ℕ)` of the ring `R[X]/(Φ_1)`, and then gets stuck.
   have h2 := mem_weightIdeal_iff_coeff_eq_zero.1 h 1 0 (by simp)
   rw [Pi.sub_apply, map_sub, sub_eq_zero, Pi.algebraMap_apply, PowerSeries.algebraMap_apply,
     PowerSeries.coeff_zero_C, PowerSeries.coeff_zero_eq_constantCoeff_apply] at h2
-  rw [RingHom.comp_apply, constantCoeff_taylorOne, h2, AlgEquiv.commutes, Algebra.algebraMap_self_apply]
+  rw [RingHom.comp_apply, constantCoeff_taylorOne, h2, AlgEquiv.commutes,
+    Algebra.algebraMap_self_apply]
 
 variable {R}
 
