@@ -90,10 +90,8 @@ private theorem attachment_mem_interior_fillIn
   set U := connectedComponentIn Kᶜ y
   have hUL : U ⊆ fillIn Ω K := hΩK.connectedComponentIn_compl_subset_fillIn hyF
   -- The component's closure meets `K` at a frontier point of `K`.
-  obtain ⟨a, ha_front⟩ := nonempty_frontier_connectedComponentIn_compl hKne hy
-  have ha_frontK : a ∈ frontier K :=
-    frontier_connectedComponentIn_compl_subset_frontier (A := K) y ha_front
-  have ha_clU : a ∈ closure U := frontier_subset_closure ha_front
+  obtain ⟨a, ha_clU, ha_frontK⟩ :=
+    exists_mem_closure_connectedComponentIn_compl_inter_frontier hKne hy
   -- Local preconnectedness of the complement: a neighbourhood of `a` is contained in `K ∪ U`.
   obtain ⟨V, hVopen, haV, hVpre⟩ := hK.exists_isOpen_isPreconnected_inter_compl a ha_frontK
   obtain ⟨z, hzV, hzU⟩ := mem_closure_iff.mp ha_clU V hVopen haV

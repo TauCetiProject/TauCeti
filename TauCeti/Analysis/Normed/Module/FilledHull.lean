@@ -280,8 +280,7 @@ nontrivial real normed space. -/
 theorem _root_.IsCompact.filledHull_subset_ball [Nontrivial E] {c : E} {r : ℝ}
     (hK : IsCompact K) (hKb : K ⊆ ball c r) : filledHull K ⊆ ball c r := by
   rcases K.eq_empty_or_nonempty with rfl | hne
-  · rw [filledHull_empty (NormedSpace.unbounded_univ ℝ E)]
-    exact empty_subset _
+  · simp
   obtain ⟨x, hxK, hx⟩ := hK.exists_isMaxOn hne (continuous_id.dist continuous_const).continuousOn
   have hsub : K ⊆ closedBall c (dist x c) := fun _ hy => hx hy
   have hconv : closedConvexHull ℝ K ⊆ closedBall c (dist x c) :=

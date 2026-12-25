@@ -141,7 +141,7 @@ theorem eVariationOn_toReal_sq_eq_four_pi_mul_volume_real_filledHull_sdiff_of_im
   rcases lt_or_ge r 0 with hr | hr
   · -- A circle of negative radius is empty, so the parameter interval is empty.
     have hI : Icc a b = ∅ := image_eq_empty.1 (himage.trans (sphere_eq_empty_of_neg hr))
-    simp [hI, filledHull_empty (NormedSpace.unbounded_univ ℝ ℂ)]
+    simp [hI, filledHull_empty]
   rw [hcont.eVariationOn_eq_of_image_eq_sphere hinj himage, himage, filledHull_sphere c hr,
     closedBall_sdiff_sphere, Complex.volume_real_ball c hr, ENNReal.toReal_ofReal (by positivity)]
   ring

@@ -28,7 +28,7 @@ domain-relative filled sets, independent of compact exhaustions:
 
 * In a proper real normed space, filling a compact set `K` in a set `Ω` with `Ω \ K` open produces
   a compact set (`IsCompact.fillIn`), combining `IsClosed.fillIn` with enclosure inside
-  `TauCeti.filledHull K` (`TauCeti.fillIn_subset_filledHull`).
+  `TauCeti.filledHull K`, obtained from `IsOpen.fillIn_subset_fillIn` and `TauCeti.fillIn_univ`.
 * When `1 < Module.rank ℝ E` and `Ω \ K` is open, inserting a single point `z` into a set `K` filled
   in `Ω` preserves `TauCeti.IsFilledIn` (`TauCeti.IsFilledIn.insert`), since puncturing a connected
   component of `Ω \ K` at `z` leaves it preconnected.
@@ -64,7 +64,9 @@ produces a compact set. -/
 protected theorem IsCompact.fillIn {K Ω : Set E} (hK : IsCompact K) (hΩK : IsOpen (Ω \ K)) :
     IsCompact (TauCeti.fillIn Ω K) :=
   isCompact_of_isClosed_isBounded (hK.isClosed.fillIn hΩK)
-    ((isBounded_filledHull.mpr hK.isBounded).subset (fillIn_subset_filledHull hΩK))
+    ((isBounded_filledHull.mpr hK.isBounded).subset (by
+      rw [← fillIn_univ]
+      exact hΩK.fillIn_subset_fillIn (subset_univ Ω)))
 
 end CompactFill
 

@@ -604,8 +604,7 @@ theorem windingNumber_naturalParameterization_eq_jordanSign
   have hab : a < b := by
     by_contra hab
     rcases (not_lt.mp hab).lt_or_eq with h | rfl
-    · rw [Icc_eq_empty (not_le.mpr h), image_empty,
-        filledHull_empty (NormedSpace.unbounded_univ ℝ ℂ)] at hz
+    · rw [Icc_eq_empty (not_le.mpr h), image_empty, filledHull_empty] at hz
       exact hz.1
     · rw [Icc_self, image_singleton] at hz
       exact hz.2 (closedConvexHull_min subset_rfl (convex_singleton _) isClosed_singleton

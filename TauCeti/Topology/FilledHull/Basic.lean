@@ -75,7 +75,8 @@ Carathéodory boundary correspondence in `TauCeti/Analysis/Complex/Conformal/Car
 * `TauCeti.filledHull_eq_self` — filling a set whose complement is preconnected and unbounded
   changes nothing.
 * `TauCeti.filledHull_eq_univ` and `TauCeti.filledHull_empty` — in a bounded space the filled hull
-  is the whole space, and in a preconnected space with unbounded `univ` the empty hull is empty.
+  is the whole space, and in a preconnected space whose cobounded filter is nontrivial the empty
+  hull is empty.
 * `IsClosed.isOpen_filledHull_sdiff`, `IsClosed.isClosed_filledHull`, and
   `IsClosed.frontier_filledHull_sdiff_subset` — for a closed set in a locally connected space,
   the bounded complementary components form an open set whose frontier lies in that set;
@@ -90,6 +91,9 @@ Carathéodory boundary correspondence in `TauCeti/Analysis/Complex/Conformal/Car
   filled hull lies in it.
 * `TauCeti.subset_filledHull_of_frontier_subset` — a bounded set whose frontier `K` swallows
   lies in the filled hull, with no connectivity asked of it.
+* `TauCeti.frontier_subset_frontier_of_forall_connectedComponentIn_compl_subset` — if `K ⊆ S` and
+  every component of `Kᶜ` meeting `S` lies in `S`, then `frontier S ⊆ frontier K`; the frontier
+  containment for the filled hull is its instance for `S = filledHull K`.
 * `IsCompact.isCompact_setOf_isCompact_closure_connectedComponentIn_compl` — a compact set together
   with the relatively compact components of its complement is compact.
 * `TauCeti.exists_mem_not_isCompact_closure_connectedComponentIn_compl` — a set with noncompact
@@ -207,11 +211,14 @@ theorem filledHull_eq_univ [BoundedSpace E] (K : Set E) : filledHull K = univ :=
   eq_univ_of_forall fun _ => mem_filledHull_iff.mpr
     (BoundedSpace.bounded_univ.subset (subset_univ _))
 
-/-- In a preconnected space whose whole space is unbounded, filling the empty set changes nothing:
-the complement of `∅` is the whole space, which is preconnected and unbounded. -/
+/-- In a preconnected space whose cobounded filter is nontrivial, filling the empty set changes
+nothing: the complement of `∅` is the whole space, which is preconnected and unbounded. -/
 @[simp]
-theorem filledHull_empty [PreconnectedSpace E] (hu : ¬ IsBounded (univ : Set E)) :
+theorem filledHull_empty [PreconnectedSpace E] [(Bornology.cobounded E).NeBot] :
     filledHull (∅ : Set E) = ∅ := by
+  have hu : ¬ IsBounded (univ : Set E) := by
+    rw [isBounded_univ, ← cobounded_eq_bot_iff]
+    exact (inferInstance : Filter.NeBot (Bornology.cobounded E)).ne
   simpa using filledHull_eq_self (K := (∅ : Set E)) (by simpa using isPreconnected_univ)
     (by simpa using hu)
 
@@ -225,31 +232,36 @@ theorem _root_.IsPreconnected.subset_filledHull (hS : IsPreconnected S) (hSK : D
   have hScomp : S ⊆ connectedComponentIn Kᶜ x := hS.subset_connectedComponentIn hxS hScompl
   exact fun y hy => (mem_filledHull_iff_of_mem_connectedComponentIn (hScomp hy)).mpr hxH
 
-/-- In a locally connected space, the frontier of the filled hull is contained in the frontier of
-the original set. -/
-theorem frontier_filledHull_subset_frontier [LocallyConnectedSpace E] :
-    frontier (filledHull K) ⊆ frontier K := by
+omit [Bornology E] in
+/-- If `K ⊆ S` and every component of `Kᶜ` meeting `S` lies in `S`, then the frontier of `S` lies
+in the frontier of `K`. -/
+theorem frontier_subset_frontier_of_forall_connectedComponentIn_compl_subset
+    [LocallyConnectedSpace E] {K S : Set E} (hKS : K ⊆ S)
+    (hS : ∀ y ∈ S, connectedComponentIn Kᶜ y ⊆ S) : frontier S ⊆ frontier K := by
   intro x hx
   refine ⟨?_, ?_⟩
-  · by_contra hxK
+  · by_contra hxclK
     have hxKc : x ∈ interior Kᶜ := by
-      have hx' : x ∈ (closure K)ᶜ := hxK
+      have hx' : x ∈ (closure K)ᶜ := hxclK
       simpa [interior_compl] using hx'
-    let W := connectedComponentIn (interior Kᶜ) x
+    set W := connectedComponentIn (interior Kᶜ) x
     have hWopen : IsOpen W := isOpen_interior.connectedComponentIn
-    have hWpre : IsPreconnected W := isPreconnected_connectedComponentIn
     have hxW : x ∈ W := mem_connectedComponentIn hxKc
     have hWsubKc : W ⊆ Kᶜ :=
       (connectedComponentIn_subset (interior Kᶜ) x).trans interior_subset
-    have hWdisj : Disjoint W K :=
-      Set.disjoint_left.mpr fun y hyW hyK => hWsubKc hyW hyK
-    have hmeet : (W ∩ filledHull K).Nonempty :=
-      (mem_closure_iff.mp hx.1) W hWopen hxW
-    have hWsub : W ⊆ filledHull K :=
-      IsPreconnected.subset_filledHull hWpre hWdisj hmeet
-    exact hx.2 (interior_maximal hWsub hWopen hxW)
+    obtain ⟨y, hyW, hyS⟩ := mem_closure_iff.mp hx.1 W hWopen hxW
+    have hWy : W ⊆ connectedComponentIn Kᶜ y :=
+      isPreconnected_connectedComponentIn.subset_connectedComponentIn hyW hWsubKc
+    exact hx.2 (interior_maximal (fun z hz => hS y hyS (hWy hz)) hWopen hxW)
   · intro hxint
-    exact hx.2 (interior_mono subset_filledHull hxint)
+    exact hx.2 (interior_mono hKS hxint)
+
+/-- In a locally connected space, the frontier of the filled hull is contained in the frontier of
+the original set. -/
+theorem frontier_filledHull_subset_frontier [LocallyConnectedSpace E] :
+    frontier (filledHull K) ⊆ frontier K :=
+  frontier_subset_frontier_of_forall_connectedComponentIn_compl_subset subset_filledHull
+    fun _ hy _ hz => (mem_filledHull_iff_of_mem_connectedComponentIn hz).mpr hy
 
 /-- In a locally connected space, the frontier of the filled hull of a closed set is contained in
 the set itself. -/
