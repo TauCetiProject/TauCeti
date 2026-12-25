@@ -256,6 +256,14 @@ instance {Λ : Type*} [Ring Λ] [SMul R Λ] [AddCommGroup M] [Module R M] [Modul
     IsFGContinuous R (ρ.quotient V le_comap) :=
   hρ.of_surjective ⟨V.mkQ, fun _ ↦ LinearMap.ext fun _ ↦ by simp⟩ V.mkQ_surjective
 
+/-- Over a noetherian profinite ring, the quotient of an FG-continuous representation by a
+subrepresentation is FG-continuous. -/
+instance {Λ : Type*} [Ring Λ] [SMul R Λ] [AddCommGroup M] [Module R M] [Module Λ M]
+    [IsScalarTower R Λ M] [SMulCommClass Λ R M] {ρ : Representation Λ W M}
+    [IsFGContinuous R ρ] (ρ' : Subrepresentation ρ) : IsFGContinuous R ρ'.quotient :=
+  -- `Subrepresentation.quotient` is defined as this quotient by the underlying submodule.
+  inferInstanceAs (IsFGContinuous R (ρ.quotient ρ'.toSubmodule _))
+
 end Noetherian
 
 /-! ### The action on FG-continuous functions -/
