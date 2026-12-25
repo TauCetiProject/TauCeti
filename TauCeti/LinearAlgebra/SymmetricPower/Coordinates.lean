@@ -9,12 +9,13 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.SymmetricPower.Basis
 
 /-!
-# The coordinates of a pure symmetric tensor
+# The coordinates of a tensor in the symmetric power
 
 `TauCeti/LinearAlgebra/SymmetricPower/Basis.lean` builds the basis `Module.Basis.symmetricPower`
 of `Sym[R]^n M` induced by a basis `b : Basis κ R M`, and reads off the coordinates of a pure
 symmetric tensor whose factors are *basis vectors*: it is a basis vector.  This file reads off the
-coordinates of a pure symmetric tensor `⨂ₛ v` whose factors are arbitrary.
+coordinates of the class of any tensor in `⨂[R]^n M`, and in particular those of a pure symmetric
+tensor `⨂ₛ v` whose factors are arbitrary.
 
 Expanding each factor in the basis and using multilinearity writes `⨂ₛ v` as a sum, over the
 ordered tuples `p : Fin n → κ`, of the pure tensors `⨂ₛ i, b (p i)`, each scaled by
@@ -42,6 +43,8 @@ symmetric power is moved along an extension of scalars or a change of basis.
 
 ## Main results
 
+* `Module.Basis.symmetricPower_repr_mk`: the coordinate at `s` of the class of any tensor is the sum
+  of its coordinates over the orderings of `s`.
 * `Module.Basis.symmetricPower_repr_tprod_apply`: the coordinate of a pure symmetric tensor at
   `s` is the sum, over the orderings of `s`, of the products of the corresponding coordinates of
   the factors.
@@ -64,6 +67,7 @@ symmetric power is moved along an extension of scalars or a change of basis.
 public section
 
 open Finset Module
+open scoped TensorProduct
 
 universe v w
 
@@ -77,53 +81,40 @@ variable [CommSemiring R] [AddCommMonoid M] [Module R M]
 
 variable (b : Basis κ R M)
 
-/-- The single expansion step behind everything below: the coordinate at `s` of a pure symmetric
-tensor of *scaled* basis vectors is the product of the scalars when the indices order `s`, and
-zero otherwise. -/
-private theorem symmetricPower_repr_tprod_apply_smul_basis [DecidableEq κ] (c : Fin n → R)
-    (p : Fin n → κ) (s : Sym κ n) :
-    (b.symmetricPower n).repr (⨂ₛ[R] i, c i • b (p i)) s =
-      if Sym.ofFn p = s then ∏ i, c i else 0 := by
-  have hbasis : (tprod R fun i => b (p i)) = b.symmetricPower n (Sym.ofFn p) := by
-    rw [Basis.symmetricPower_apply, tprodOfSym_ofFn]
-  rw [(tprod R).map_smul_univ c fun i => b (p i), hbasis, map_smul, Basis.repr_self,
-    Finsupp.smul_single, smul_eq_mul, mul_one, Finsupp.single_apply]
-  simp only [RingHom.id_apply]
-  exact if_congr eq_comm rfl rfl
+/-- **The coordinates of the class of a tensor.** The coordinate at `s` of the class of a tensor in
+the symmetric power is the sum of the coordinates of the tensor over the ordered tuples underlying
+`s`. -/
+theorem _root_.Module.Basis.symmetricPower_repr_mk (x : ⨂[R] (_ : Fin n), M) (s : Sym κ n) :
+    (b.symmetricPower n).repr (mk R (Fin n) M x) s =
+      ∑ᶠ p ∈ {p : Fin n → κ | Sym.ofFn p = s}, (Basis.piTensorProduct fun _ ↦ b).repr x p := by
+  classical
+  have hs := Sym.finite_setOf_ofFn_eq s
+  have key : (b.symmetricPower n).coord s ∘ₗ mk R (Fin n) M =
+      ∑ p ∈ hs.toFinset, (Basis.piTensorProduct fun _ ↦ b).coord p :=
+    (Basis.piTensorProduct fun _ : Fin n ↦ b).ext fun v ↦ by
+      have hv : mk R (Fin n) M (Basis.piTensorProduct (fun _ ↦ b) v) =
+          b.symmetricPower n (Sym.ofFn v) := by
+        rw [Basis.piTensorProduct_apply, mk_tprod, Basis.symmetricPower_apply, tprodOfSym_ofFn]
+      rw [LinearMap.comp_apply, hv, LinearMap.sum_apply]
+      simp only [Basis.coord_apply, Basis.repr_self, Finsupp.single_apply]
+      simp [eq_comm]
+  rw [finsum_mem_eq_finite_toFinset_sum _ hs]
+  simpa using LinearMap.congr_fun key x
 
-/-- **The coordinates of a pure symmetric tensor.**  Expanding each factor of `⨂ₛ v` in the basis
-`b` and collecting the resulting pure tensors of basis vectors by the unordered tuple of indices
-they use, the coordinate at `s` is the sum, over the ordered tuples `p` underlying `s`, of the
-products of the corresponding coordinates of the factors.
+/-- **The coordinates of a pure symmetric tensor.** The coordinate of `⨂ₛ v` at `s` is the sum, over
+the ordered tuples `p` underlying `s`, of the products of the corresponding coordinates of the
+factors.
 
 For factors that are themselves basis vectors this recovers `Module.Basis.symmetricPower_apply`;
 the content here is the general case. The basis index type may be infinite: the sum is finite
-because a nonzero summand uses only the finite supports of the coordinates of the factors. -/
+because an unordered tuple has finitely many orderings. -/
 -- The constant-index formula below should simplify directly to a product.
 @[simp low]
 theorem _root_.Module.Basis.symmetricPower_repr_tprod_apply (v : Fin n → M) (s : Sym κ n) :
     (b.symmetricPower n).repr (⨂ₛ[R] i, v i) s =
       ∑ᶠ p ∈ {p : Fin n → κ | Sym.ofFn p = s}, ∏ i, b.repr (v i) (p i) := by
-  classical
-  have hv : (⨂ₛ[R] i, v i) =
-      ⨂ₛ[R] i, ∑ j ∈ (b.repr (v i)).support, b.repr (v i) j • b j := by
-    congr 1
-    funext i
-    simpa only [Finsupp.linearCombination_apply, Finsupp.sum] using
-      (b.linearCombination_repr (v i)).symm
-  rw [hv, (tprod R).map_sum_finset (fun (i : Fin n) (j : κ) => b.repr (v i) j • b j)
-      fun i => (b.repr (v i)).support, map_sum, sum_apply]
-  simp_rw [symmetricPower_repr_tprod_apply_smul_basis]
-  rw [finsum_mem_def]
-  simp only [Set.indicator_apply, Set.mem_ofPred_eq]
-  symm
-  apply finsum_eq_sum_of_support_subset
-  intro p hp
-  simp only [Function.mem_support, ne_eq, ite_eq_right_iff] at hp
-  simp only [Finset.mem_coe, Fintype.mem_piFinset, Finsupp.mem_support_iff]
-  intro i
-  by_contra hi
-  exact hp fun _ => Finset.prod_eq_zero (Finset.mem_univ i) hi
+  rw [← mk_tprod, b.symmetricPower_repr_mk]
+  simp only [Basis.piTensorProduct_repr_tprod_apply]
 
 /-- **The coordinates of a pure symmetric tensor at a constant unordered tuple.**  The only
 ordering of `(k, …, k)` is the constant tuple, so the sum of
