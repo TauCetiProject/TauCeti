@@ -140,8 +140,8 @@ theorem norm_charCoeff_le_pow_sum_range_div {J : Type*} [DecidableEq J]
     simpa using (norm_nonneg _).trans (hA (Classical.arbitrary J, 1) (Classical.arbitrary J, 1))
   by_cases hJ : Nat.card J = 0
   · simp only [hJ, Nat.div_zero, sum_const_zero, pow_zero]
-    refine norm_charCoeff_le_of_principalMinor_le zero_le_one fun s _ ↦
-      (norm_principalMinor_le hA s).trans (Finset.prod_le_one₀ (fun i _ ↦ ?_) fun i _ ↦ ?_)
+    refine norm_charCoeff_le hA zero_le_one fun s _ ↦
+      Finset.prod_le_one₀ (fun i _ ↦ ?_) fun i _ ↦ ?_
     · exact (norm_nonneg _).trans (hA i i)
     · have : Nonempty J := ⟨i.1⟩
       exact pow_le_one₀ hσ₀ hσ₁

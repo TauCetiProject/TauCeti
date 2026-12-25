@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Matrix.CharPowerSeries.Rearrangement
 public import TauCeti.NumberTheory.NewtonPolygon.GaussNorm
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 import TauCeti.Analysis.Matrix.CharPowerSeries.Weight
+import TauCeti.RingTheory.Valuation.NormNormalization
 
 /-!
 # Row Hodge lower polygons of principal-minor series
@@ -186,7 +187,7 @@ namespace Matrix
 
 open TauCeti
 
-variable {ι K : Type*} [DecidableEq ι] [NormedField K] [IsUltrametricDist K]
+variable {ι K : Type*} [DecidableEq ι] [NormedField K]
   {v : AddValuation K (WithTop ℝ)} {b : ℝ} {A : Matrix ι ι K} {r : ι → ℝ}
 
 /-- **The row Hodge polygon lies below the principal-minor coefficients.** Let `v` be a real
@@ -199,6 +200,7 @@ theorem rowHodgePolygon_le_addValuation_charCoeff (hb : 1 < b)
     (hv : ∀ x ≠ 0, ‖x‖ = b ^ (-(v x).untop₀)) (hr : BddAbove (Set.range r))
     (hA : ∀ i j, ‖A i j‖ ≤ r i) (n : ℕ) :
     rowHodgePolygon b r n ≤ v (A.charCoeff n) := by
+  have := v.isUltrametricDist hb.le hv
   have hcoeff := norm_charCoeff_le_prod_decreasingRearrangement hr hA n
   by_cases h : ∀ k < n, 0 < decreasingRearrangement r k
   · have key := (PowerSeries.norm_coeff_le_rpow_neg_iff A.charPowerSeries v hb hv n
@@ -256,6 +258,7 @@ theorem mul_sum_range_div_le_newtonPolygon_charPowerSeries {J : Type*} [Decidabl
     {A : Matrix (J × ℕ) (J × ℕ) K} (hA : ∀ i j, ‖A i j‖ ≤ s ^ i.2) :
     (fun n ↦ ((-Real.logb b s * (∑ i ∈ range n, i / Nat.card J : ℕ) : ℝ) : WithTop ℝ)) ≤
       A.charPowerSeries.newtonPolygon v := by
+  have := v.isUltrametricDist hb.le hv
   -- The row bound gives `0 ≤ s` unless `J` is empty; then `s` does not matter.
   wlog hs₀ : 0 ≤ s generalizing s with H
   · have : IsEmpty J := ⟨fun j ↦ hs₀ (by simpa using (norm_nonneg _).trans (hA (j, 1) (j, 1)))⟩
