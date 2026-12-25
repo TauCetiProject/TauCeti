@@ -118,23 +118,20 @@ private theorem mul_invOfUnit (hM : ∀ a b : M, a + b = b → a = 0)
     (x : TotalAddMonoidAlgebra R M) (u : Rˣ) (h : x.coeff 0 = u) : x * invOfUnit x u = 1 := by
   ext m
   by_cases hm : m = 0
-  · subst hm
-    rw [← constantCoeff_apply, map_mul, constantCoeff_apply, constantCoeff_apply, h,
-      coeff_invOfUnit_zero, Units.mul_inv, coeff_one_zero]
+  · simp [hm, h, coeff_invOfUnit_zero]
   have h0 : ((0 : M), m) ∈ antidiagonal m := mem_antidiagonal.2 (zero_add m)
   -- Away from `(0, m)`, the condition in the recursion holds, and it fails at `(0, m)`.
   have hsum : ∑ p ∈ antidiagonal m, (if _ : #(properSummands p.2) < #(properSummands m) then
       x.coeff p.1 * (invOfUnit x u).coeff p.2 else 0) =
         ∑ p ∈ (antidiagonal m).erase (0, m), x.coeff p.1 * (invOfUnit x u).coeff p.2 := by
-    rw [← add_sum_erase _ _ h0, dite_eq_right_of_eq_false (eq_false (lt_irrefl _)), zero_add]
+    rw [← add_sum_erase _ _ h0, dite_eq_right (lt_irrefl _), zero_add]
     refine sum_congr rfl fun p hp ↦ ?_
     obtain ⟨hp0, hp⟩ := mem_erase.1 hp
     have hp1 : p.1 ≠ 0 := fun h1 ↦ hp0 <| Prod.ext h1 <| by
       simpa [h1] using mem_antidiagonal.1 hp
-    exact dite_eq_left_of_eq_true (eq_true (card_properSummands_lt hM hp1 (mem_antidiagonal.1 hp)))
-  rw [coeff_mul, ← add_sum_erase _ _ h0, coeff_invOfUnit, ite_eq_right hm, hsum, h, ← mul_assoc,
-    mul_neg, Units.mul_inv, neg_one_mul, neg_add_cancel]
-  simp [one_def, hm]
+    exact dite_eq_left (card_properSummands_lt hM hp1 (mem_antidiagonal.1 hp))
+  rw [coeff_mul, ← add_sum_erase _ _ h0, coeff_invOfUnit, ite_eq_right hm, hsum, h]
+  simp [← mul_assoc, one_def, hm]
 
 /-- Under (S) and (U), a series over a ring is a unit if and only if its constant coefficient is a
 unit. -/
@@ -155,9 +152,10 @@ theorem isLocalHom_constantCoeff (hM : ∀ a b : M, a + b = b → a = 0) :
     IsLocalHom (constantCoeff : TotalAddMonoidAlgebra R M →+* R) :=
   ⟨fun _ ↦ (isUnit_iff_constantCoeff hM).2⟩
 
-/-- For a cancellative `M` in which `0` is the only additive unit, such as `ℕ`, `ι →₀ ℕ` or a
-submonoid of the totally positive elements of a field together with `0`, the constant coefficient
-is a local ring homomorphism. -/
+/-- For a cancellative `M` in which `0` is the only additive unit, such as `ℕ`, `ι →₀ ℕ` or the
+totally positive elements of a lattice in a totally real field together with `0` (once that monoid
+carries a `Finset.HasAntidiagonal` instance), the constant coefficient is a local ring
+homomorphism. -/
 instance instIsLocalHomConstantCoeff [IsRightCancelAdd M] :
     IsLocalHom (constantCoeff : TotalAddMonoidAlgebra R M →+* R) :=
   isLocalHom_constantCoeff fun _ _ ↦ add_eq_right.1
@@ -166,9 +164,9 @@ end Ring
 
 /-! ### Local rings -/
 
-section CommRing
+section LocalRing
 
-variable [CommRing R] [IsLocalRing R] [AddCommMonoid M] [HasAntidiagonal M] [DecidableEq M]
+variable [Ring R] [IsLocalRing R] [AddCommMonoid M] [HasAntidiagonal M] [DecidableEq M]
   [Subsingleton (AddUnits M)]
 
 /-- Under (S) and (U), the total additive monoid algebra over a local ring is local. Its maximal
@@ -176,15 +174,14 @@ ideal is the preimage of the maximal ideal of `R` under the constant coefficient
 `IsLocalRing.maximalIdeal_comap` and `TotalAddMonoidAlgebra.isLocalHom_constantCoeff`. -/
 theorem isLocalRing (hM : ∀ a b : M, a + b = b → a = 0) :
     IsLocalRing (TotalAddMonoidAlgebra R M) :=
-  .of_isUnit_or_isUnit_one_sub_self fun x ↦ by
-    simpa [isUnit_iff_constantCoeff hM] using
-      IsLocalRing.isUnit_or_isUnit_one_sub_self (constantCoeff x)
+  have := isLocalHom_constantCoeff (R := R) hM
+  (constantCoeff : TotalAddMonoidAlgebra R M →+* R).domain_isLocalRing
 
 /-- For a cancellative `M` in which `0` is the only additive unit, the total additive monoid
 algebra over a local ring is local. -/
 instance instIsLocalRing [IsRightCancelAdd M] : IsLocalRing (TotalAddMonoidAlgebra R M) :=
   isLocalRing fun _ _ ↦ add_eq_right.1
 
-end CommRing
+end LocalRing
 
 end TotalAddMonoidAlgebra

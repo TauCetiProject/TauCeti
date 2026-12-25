@@ -28,8 +28,9 @@ forms at a cusp. This file supplies the algebraic structure that Mathlib does no
   a ring homomorphism `mapRingHom M f : S⟦M⟧ → T⟦M⟧`, functorial in `f`, injective or surjective
   when `f` is, and compatible with `ofAddMonoidAlgebra`.
 * When `M` is commutative and `0` is its only additive unit, `0` has the single decomposition
-  `0 = 0 + 0`, so the constant coefficient `f ↦ f(0)` is a ring homomorphism `constantCoeff`,
-  a left inverse of the constants. Without this hypothesis it is not multiplicative: in
+  `0 = 0 + 0`, so the constant coefficient `f ↦ f(0)` is a ring homomorphism `constantCoeff`
+  (an `R`-algebra homomorphism `constantCoeffAlgHom R` for an `R`-algebra `S`), a left inverse of
+  the constants. Without this hypothesis it is not multiplicative: in
   `S⟦ZMod 2⟧` with `S ≠ 0`, the series `single 1 1` has constant coefficient `0` and square `1`.
 
 ## Main definitions
@@ -38,8 +39,9 @@ forms at a cusp. This file supplies the algebraic structure that Mathlib does no
 * `TotalAddMonoidAlgebra.ofAddMonoidAlgebra`: the inclusion `S[M] → S⟦M⟧` of finitely supported
   functions, as an `R`-algebra homomorphism.
 * `TotalAddMonoidAlgebra.map`, `TotalAddMonoidAlgebra.mapRingHom`: coefficient change.
-* `TotalAddMonoidAlgebra.constantCoeff`: the constant coefficient, as a ring homomorphism, when
-  `0` is the only additive unit of `M`.
+* `TotalAddMonoidAlgebra.constantCoeff`, `TotalAddMonoidAlgebra.constantCoeffAlgHom`: the
+  constant coefficient, as a ring homomorphism and as an `R`-algebra homomorphism, when `0` is the
+  only additive unit of `M`.
 -/
 
 public section
@@ -173,14 +175,14 @@ theorem map_map {U : Type*} [Semiring U] (f : S →+ T) (g : T →+ U)
     (x : TotalAddMonoidAlgebra S M) : map g (map f x) = map (g.comp f) x := (rfl)
 
 theorem map_injective {f : S →+ T} (hf : Function.Injective f) :
-    Function.Injective (map (M := M) f) := fun x y h ↦ by
-  ext m
-  exact hf congr(($h).coeff m)
+    Function.Injective (map (M := M) f) := fun _ _ h ↦
+  coeff_injective <| hf.comp_left congr(($h).coeff)
 
 theorem map_surjective {f : S →+ T} (hf : Function.Surjective f) :
     Function.Surjective (map (M := M) f) := fun y ↦
-  ⟨ofCoeff (Function.surjInv hf ∘ y.coeff), by ext m; simp [Function.surjInv_eq hf]⟩
+  (hf.comp_left y.coeff).imp' ofCoeff fun _ h ↦ congrArg ofCoeff h
 
+@[simp]
 theorem map_ofAddMonoidAlgebra [CommSemiring R] [Algebra R S] [Algebra R T] [AddMonoid M]
     [HasAntidiagonal M] [DecidableEq M] (f : S →+ T) (x : AddMonoidAlgebra S M) :
     map f (ofAddMonoidAlgebra R x) = ofAddMonoidAlgebra R (AddMonoidAlgebra.map f x) := by
@@ -236,6 +238,13 @@ theorem mapRingHom_surjective {f : S →+* T} (hf : Function.Surjective f) :
     Function.Surjective (mapRingHom M f) :=
   map_surjective (f := (f : S →+ T)) hf
 
+@[simp]
+theorem mapRingHom_ofAddMonoidAlgebra [CommSemiring R] [Algebra R S] [Algebra R T] (f : S →+* T)
+    (x : AddMonoidAlgebra S M) :
+    mapRingHom M f (ofAddMonoidAlgebra R x) =
+      ofAddMonoidAlgebra R (AddMonoidAlgebra.mapRingHom M f x) := by
+  ext; simp
+
 theorem mapRingHom_comp_singleZeroRingHom (f : S →+* T) :
     (mapRingHom M f).comp singleZeroRingHom = singleZeroRingHom.comp f := by
   ext; simp
@@ -249,6 +258,17 @@ section ConstantCoeff
 variable [Semiring S] [AddCommMonoid M] [HasAntidiagonal M] [DecidableEq M]
   [Subsingleton (AddUnits M)]
 
+omit [DecidableEq M] in
+/-- When `0` is the only additive unit of `M`, the constant coefficient of a product is the product
+of the constant coefficients: `0 = 0 + 0` is the only decomposition of `0`. -/
+@[simp]
+theorem coeff_zero_mul (x y : TotalAddMonoidAlgebra S M) :
+    (x * y).coeff 0 = x.coeff 0 * y.coeff 0 := by
+  have h : antidiagonal (0 : M) = {(0, 0)} := by
+    ext ⟨a, b⟩
+    simp [add_eq_zero]
+  simp [coeff_mul, h]
+
 /-- The constant coefficient `x ↦ x(0)`, as a ring homomorphism `S⟦M⟧ →+* S`, when `0` is the only
 additive unit of `M`. -/
 def constantCoeff : TotalAddMonoidAlgebra S M →+* S where
@@ -256,12 +276,7 @@ def constantCoeff : TotalAddMonoidAlgebra S M →+* S where
   map_zero' := rfl
   map_add' _ _ := rfl
   map_one' := by simp
-  map_mul' x y := by
-    -- `0 = 0 + 0` is the only decomposition of `0`, since `0` is the only additive unit.
-    have h : antidiagonal (0 : M) = {(0, 0)} := by
-      ext ⟨a, b⟩
-      simp [add_eq_zero]
-    simp [coeff_mul, h]
+  map_mul' := coeff_zero_mul
 
 @[simp]
 theorem constantCoeff_apply (x : TotalAddMonoidAlgebra S M) : constantCoeff x = x.coeff 0 :=
@@ -275,6 +290,19 @@ theorem constantCoeff_comp_singleZeroRingHom :
 theorem constantCoeff_comp_mapRingHom [Semiring T] (f : S →+* T) :
     constantCoeff.comp (mapRingHom M f) = f.comp constantCoeff := by
   ext; simp
+
+variable (R) [CommSemiring R] [Algebra R S]
+
+/-- The constant coefficient `x ↦ x(0)`, as an `R`-algebra homomorphism `S⟦M⟧ →ₐ[R] S` for an
+`R`-algebra `S`, when `0` is the only additive unit of `M`. -/
+def constantCoeffAlgHom : TotalAddMonoidAlgebra S M →ₐ[R] S where
+  __ := constantCoeff
+  commutes' _ := by simp
+
+@[simp]
+theorem coe_constantCoeffAlgHom :
+    ⇑(constantCoeffAlgHom R : TotalAddMonoidAlgebra S M →ₐ[R] S) = constantCoeff :=
+  (rfl)
 
 end ConstantCoeff
 
