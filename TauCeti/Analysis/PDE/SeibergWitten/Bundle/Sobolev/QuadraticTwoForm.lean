@@ -48,6 +48,8 @@ imaginary form `i α` of the Seiberg–Witten equations.
 * `TauCeti.SpinCStructure.toDistribution_sobolevQuadraticTwoFormSelfDualPolarL`,
   `TauCeti.SpinCStructure.toDistribution_sobolevQuadraticTwoFormSelfDual`: the maps are pointwise
   `q'` and `q`.
+* `TauCeti.SpinCStructure.sobolevQuadraticTwoFormSelfDual_ofContMDiffSection`: on smooth spinors the
+  map on Sobolev spaces is `q`.
 * `TauCeti.SpinCStructure.sobolevQuadraticTwoFormSelfDual_add`: `q'` is the polarization of `q`.
 * `TauCeti.SpinCStructure.exists_norm_sobolevQuadraticTwoFormSelfDualPolarL_le`,
   `TauCeti.SpinCStructure.exists_norm_sobolevQuadraticTwoFormSelfDual_le`: the bounds.
@@ -160,6 +162,18 @@ theorem toDistribution_sobolevQuadraticTwoFormSelfDual {ψ : P.sobolevSpace r}
       (ofSection_smul _ _).symm.trans <| congrArg _ <| funext fun x ↦
         (congrArg _ (s.quadraticTwoFormSelfDualPolar_self (u x))).trans
           (inv_smul_smul₀ two_ne_zero _)
+
+/-- On a smooth section `ψ` of `W⁺`, `q(ψ)` is the smooth section `x ↦ q(ψ x)` of `Λ⁺`. -/
+theorem sobolevQuadraticTwoFormSelfDual_ofContMDiffSection
+    (ψ : Cₛ^∞⟮𝓘(ℝ, EX); S⁺, s.halfSpinorBundle o hQ b ρ hρ 1⟯) :
+    s.sobolevQuadraticTwoFormSelfDual P P' hr (P.ofContMDiffSection r ψ) =
+      P'.ofContMDiffSection r ⟨fun x ↦ s.quadraticTwoFormSelfDual o hQ b ρ hρ (ψ x),
+        ψ.contMDiff.quadraticTwoFormSelfDual⟩ := by
+  apply P'.toDistribution_injective r
+  rw [P'.toDistribution_ofContMDiffSection, toDistribution_sobolevQuadraticTwoFormSelfDual P' hr
+    (ψ.contMDiff.continuous.locallyIntegrableSection 𝓘(ℝ, EX))
+    (P.toDistribution_ofContMDiffSection r ψ)]
+  rfl
 
 /-- The polarization `q'` on `H^r` is symmetric. -/
 theorem sobolevQuadraticTwoFormSelfDualPolarL_comm (ψ φ : P.sobolevSpace r) :
