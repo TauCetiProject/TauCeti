@@ -66,6 +66,8 @@ value of `ρ`.
 * `ConjAct.units_smul_eq_self_iff`: conjugation by a unit `u` of a monoid fixes `a` iff `u` and
   `a` commute.
 * `ConjAct.mk_eq_mk_iff_isConj`: conjugation orbits are the classes of `IsConj`.
+* `ConjAct.coe_toConjAct_smul`: conjugation through the homomorphism `G →* ConjAct G` is
+  `b * x * b⁻¹`.
 * `ConjAct.smul_toConjAct_smul`: conjugation is compatible with an action by endomorphisms.
 * `ConjAct.toConjAct_smul_eq_self_iff_mem_centralizer`: conjugation by `b` fixes `δ` iff `b` lies
   in the centralizer of `δ`.
@@ -127,17 +129,27 @@ theorem ConjAct.mk_eq_mk_iff_isConj {G : Type*} [Group G] {x y : G} :
       IsConj x y :=
   Quotient.eq''.trans (by rw [ConjAct.orbitRel_conjAct])
 
+/-- The action of `b` through `ConjAct.toConjAct`, taken as a homomorphism `G →* ConjAct G`, is
+conjugation by `b`. This is `ConjAct.toConjAct_smul` for the coercion to `MonoidHom`. -/
+-- Not `@[simp]`: `simp` rewrites the coercion on the left-hand side by `MonoidHom.coe_ofClass`.
+theorem ConjAct.coe_toConjAct_smul {G : Type*} [Group G] (b x : G) :
+    ((ConjAct.toConjAct : G ≃* ConjAct G) : G →* ConjAct G) b • x = b * x * b⁻¹ := by
+  rw [MonoidHom.coe_ofClass, ConjAct.toConjAct_smul]
+
 /-- Conjugation is compatible with an action by endomorphisms:
 `g • (b * x * b⁻¹) = (g • b) * (g • x) * (g • b)⁻¹`. -/
 theorem ConjAct.smul_toConjAct_smul {M B : Type*} [Monoid M] [Group B] [MulDistribMulAction M B]
     (g : M) (b x : B) :
-    g • (ConjAct.toConjAct b • x) = ConjAct.toConjAct (g • b) • (g • x) := by
-  simp only [ConjAct.toConjAct_smul, smul_mul', smul_inv']
+    g • (((ConjAct.toConjAct : B ≃* ConjAct B) : B →* ConjAct B) b • x) =
+      ((ConjAct.toConjAct : B ≃* ConjAct B) : B →* ConjAct B) (g • b) • (g • x) := by
+  simp only [ConjAct.coe_toConjAct_smul, smul_mul', smul_inv']
 
 /-- Conjugation by `b` fixes `δ` exactly when `b` lies in the centralizer of `δ`. -/
 theorem ConjAct.toConjAct_smul_eq_self_iff_mem_centralizer {G : Type*} [Group G] {b δ : G} :
-    ConjAct.toConjAct b • δ = δ ↔ b ∈ Subgroup.centralizer {δ} :=
-  (ConjAct.toConjAct_smul_eq_self_iff b δ).trans Subgroup.mem_centralizer_singleton_iff.symm
+    ((ConjAct.toConjAct : G ≃* ConjAct G) : G →* ConjAct G) b • δ = δ ↔
+      b ∈ Subgroup.centralizer {δ} := by
+  rw [MonoidHom.coe_ofClass, ConjAct.toConjAct_smul_eq_self_iff,
+    Subgroup.mem_centralizer_singleton_iff]
 
 namespace MonoidHom
 
