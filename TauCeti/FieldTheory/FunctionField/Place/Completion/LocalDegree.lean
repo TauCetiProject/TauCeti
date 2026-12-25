@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.Completion.Extension
 import Mathlib.FieldTheory.SeparableClosure
 import TauCeti.FieldTheory.FunctionField.Place.Expansion.Extension
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
+import TauCeti.FieldTheory.Separable.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Pi
 
 /-!
@@ -541,15 +542,8 @@ theorem isSeparable_completion [Algebra.IsSeparable F F'] :
       (separableClosure P.Completion P'.Completion).toSubalgebra.toSubmodule := by
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨p, rfl⟩
-    dsimp only
-    set y : F' := (u p.1 : F') * (t : F') ^ (p.2 : ℕ)
-    have haeval : Polynomial.aeval (P'.completionEmbedding.toRingHom y)
-        ((minpoly F y).map P.completionEmbedding.toRingHom) = 0 := by
-      rw [Polynomial.aeval_def, Polynomial.eval₂_map, hcomp, ← Polynomial.hom_eval₂,
-        ← Polynomial.aeval_def, minpoly.aeval, map_zero]
     exact mem_separableClosure_iff.mpr <|
-      (Polynomial.Separable.map (Algebra.IsSeparable.isSeparable F y)).of_dvd
-        (minpoly.dvd P.Completion _ haeval)
+      (Algebra.IsSeparable.isSeparable F _).map_of_comp_eq _ _ hcomp
   exact fun z _ ↦ hsub (span_completion_eq_top P P' hP u hsp ht ▸ Submodule.mem_top)
 
 end Degree
