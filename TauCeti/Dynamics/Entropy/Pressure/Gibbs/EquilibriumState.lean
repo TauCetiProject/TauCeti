@@ -44,21 +44,6 @@ namespace TauCeti.IsGibbsMeasure
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {T : X → X} {φ : X → ℝ}
   [CompactSpace X]
 
-omit [MeasurableSpace X] in
-/-- The atom of `x` in the partition by length-`n` itineraries through sets of diameter less than
-`ε` lies in the Bowen ball `B_n(x, ε)`. -/
-private theorem preimage_iteratedPartitionLabel_subset_ball {ε : ℝ} (n : ℕ) (x : X) {ι : Type*}
-    {a : X → ι} (ha : ∀ i, Metric.diam (a ⁻¹' {i}) < ε) :
-    iteratedPartitionLabel T a n ⁻¹' {iteratedPartitionLabel T a n x} ⊆
-      (dynEntourage T {p | dist p.1 p.2 < ε} n).ball x := by
-  intro y hy
-  simp only [SetRel.mem_ball, mem_dynEntourage, mem_ofPred_eq]
-  intro k hk
-  have he : a (T^[k] y) = a (T^[k] x) := by
-    simpa only [iteratedPartitionLabel_apply] using congrFun hy ⟨k, hk⟩
-  exact (Metric.dist_le_diam_of_mem (isCompact_univ.isBounded.subset (subset_univ _))
-    (by simpa using he) (by simp)).trans_lt (ha (a (T^[k] x)))
-
 variable [BorelSpace X] {μ : ProbabilityMeasure X}
 
 /-- The Gibbs upper bound for the masses of small Bowen balls, integrated: the entropy of the
@@ -74,6 +59,9 @@ private theorem exists_ofReal_le_countablePartitionEntropy (h : IsGibbsMeasure T
   have hK₀ : 0 < K := one_pos.trans_le hK
   obtain ⟨m, a, ha, hdiam, -⟩ := (μ : Measure X).exists_partition_diam_lt_null_frontier hε
   refine ⟨m, a, Real.log K, ha, fun n hn ↦ ?_⟩
+  have hsmall (x y : X) (hxy : a x = a y) : (x, y) ∈ {p : X × X | dist p.1 p.2 < ε} :=
+    (Metric.dist_le_diam_of_mem (isCompact_univ.isBounded.subset (subset_univ _))
+      (by simpa using hxy) (by simp)).trans_lt (hdiam (a y))
   let P := (topologicalPressure T φ).toReal
   let f (x : X) : ℝ := n * P - birkhoffSum T φ n x - Real.log K
   have hφi : Integrable φ (μ : Measure X) := hφ.integrable_of_compactSpace
@@ -91,7 +79,8 @@ private theorem exists_ofReal_le_countablePartitionEntropy (h : IsGibbsMeasure T
   have hatom (x : X) : (μ : Measure X) (iteratedPartitionLabel T a n ⁻¹'
       {iteratedPartitionLabel T a n x}) ≤ ENNReal.ofReal (Real.exp (-f x)) := by
     rw [ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _) (Real.exp_pos _).le]
-    refine ((measureReal_mono (preimage_iteratedPartitionLabel_subset_ball n x hdiam)).trans
+    refine ((measureReal_mono
+      (preimage_iteratedPartitionLabel_subset_ball_dynEntourage T hsmall n x)).trans
       (h x n hn).2).trans_eq ?_
     rw [show -f x = Real.log K + (-(n * P) + birkhoffSum T φ n x) by ring,
       Real.exp_add (Real.log K), Real.exp_log hK₀]

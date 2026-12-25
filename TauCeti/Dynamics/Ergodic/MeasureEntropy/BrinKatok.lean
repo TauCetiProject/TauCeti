@@ -10,6 +10,7 @@ public import TauCeti.Dynamics.Ergodic.MeasureEntropy.LocalEntropy
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.ShannonMcMillanBreiman
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.ShannonMcMillanBreiman.ENNReal
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.SmallPartitions
+import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance
 import TauCeti.InformationTheory.Hamming.AtomNeighborhood
 import TauCeti.MeasureTheory.Measure.SmallPartition
 import TauCeti.Probability.Ergodic.PointwiseErgodic
@@ -78,10 +79,9 @@ theorem ae_limsup_atomInformation_bowenBall_le_informationRate (hT : MeasurePres
   filter_upwards [ae_tendsto_atomInformation_div_informationRate hT ha] with x hx
   rw [← hx.limsup_eq]
   refine limsup_le_limsup (.of_forall fun n ↦
-    ENNReal.div_le_div_right (atomInformation_antitone (measure_mono fun y hy ↦ fun k hk ↦ ?_)) _)
-  have h := congrFun (mem_singleton_iff.1 hy) ⟨k, hk⟩
-  simp only [iteratedPartitionLabel_apply] at h
-  exact hε _ _ h.symm
+    ENNReal.div_le_div_right (atomInformation_antitone (measure_mono ?_)) _)
+  rw [← ball_dynEntourage_eq_setOf_forall_dist_lt]
+  exact preimage_iteratedPartitionLabel_subset_ball_dynEntourage T hε n x
 
 omit [MeasurableSpace X] [Finite ι] [MeasurableSpace ι] [MeasurableSingletonClass ι] in
 /-- The itineraries of `x` and of a point of the Bowen ball `B_n(x, η)` differ in at most as many

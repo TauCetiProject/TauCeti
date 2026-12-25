@@ -103,15 +103,11 @@ private theorem injOn_iteratedPartitionLabel_of_small
   have hyy : (y, y) ∈ dynEntourage T U n := by
     rw [mem_dynEntourage]
     exact fun j _ ↦ hU (by simpa only [mem_ofPred_eq, dist_self] using hε)
-  have hxy' : (x, y) ∈ dynEntourage T U n := by
-    rw [mem_dynEntourage]
-    intro j hj
-    have he := congrFun hxy ⟨j, hj⟩
-    rw [iteratedPartitionLabel_apply, iteratedPartitionLabel_apply] at he
-    have hdist : dist (T^[j] x) (T^[j] y) ≤ Metric.diam (a ⁻¹' {a (T^[j] x)}) :=
-      Metric.dist_le_diam_of_mem (isCompact_univ.isBounded.subset (subset_univ _))
-        (by simp) (by simpa only [mem_preimage, mem_singleton_iff] using he.symm)
-    exact hU (hdist.trans_lt (ha _))
+  have hsmall (z w : X) (hzw : a z = a w) : (z, w) ∈ U :=
+    hU ((Metric.dist_le_diam_of_mem (isCompact_univ.isBounded.subset (subset_univ _))
+      (by simpa using hzw) (by simp)).trans_lt (ha (a w)))
+  have hxy' : (x, y) ∈ dynEntourage T U n :=
+    preimage_iteratedPartitionLabel_subset_ball_dynEntourage T hsmall n y hxy
   -- In the ball of the inverse relation, membership is the original ordered pair.
   have hxyBall : y ∈ (dynEntourage T U n).inv.ball x := hxy'
   have hyyBall : y ∈ (dynEntourage T U n).inv.ball y := hyy
