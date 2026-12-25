@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Endpoint
 
 import TauCeti.Analysis.Complex.Fuchsian.DilationPeriods
+import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine.Involution
 
 /-!
 # The stabilizer of a hyperbolic ideal endpoint pair
@@ -39,7 +40,7 @@ public section
 
 open Matrix MulAction UpperHalfPlane TauCeti.UpperHalfPlane
 open TauCeti (translationLength)
-open Matrix.ProjectiveSpecialLinearGroup (mk_dilation_zpow)
+open Matrix.ProjectiveSpecialLinearGroup (mk_dilation_zpow sq_eq_one_of_ne_of_smul_eq_of_smul_eq)
 open Matrix.SpecialLinearGroup (dilation)
 open scoped MatrixGroups OnePoint Pointwise
 
@@ -123,7 +124,7 @@ private theorem stabilizer_pair_eq_fixingSubgroup (hΓ : ∀ a : Γ, a ^ 2 = 1 �
   · have ha_sq : a ^ 2 = 1 := by
       apply Subtype.ext
       simpa only [Subgroup.coe_pow, Subgroup.coe_one] using
-        sq_eq_one_of_swaps_ideal_points hne h₀ h₁
+        sq_eq_one_of_ne_of_smul_eq_of_smul_eq hne h₀ h₁
     exact (hne (by simpa only [hΓ a ha_sq, Subgroup.coe_one, one_smul] using h₀)).elim
 
 /-- In a discrete `Γ` without nonidentity involutions, the stabilizer of the unordered ideal

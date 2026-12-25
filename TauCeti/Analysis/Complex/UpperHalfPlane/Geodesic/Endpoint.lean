@@ -61,8 +61,6 @@ dilation to itself or to its inverse either is a dilation or exchanges `0` and `
   ideal points `0` and `∞`.
 * `TauCeti.UpperHalfPlane.fixedBy_dilation` and `fixedBy_conj_dilation` give the ideal fixed
   point sets of a nontrivial dilation and its conjugates.
-* `TauCeti.UpperHalfPlane.sq_eq_one_of_swaps_ideal_points` says that an element exchanging two
-  distinct ideal points squares to the identity.
 * `TauCeti.UpperHalfPlane.exists_eq_conj_dilation_of_two_lt_abs_trace`: the hyperbolic normal form,
   every hyperbolic element of `PSL(2, ℝ)` is conjugate to a nontrivial dilation.
 * `TauCeti.UpperHalfPlane.exists_eq_dilation_or_antidiag_of_conj_dilation`: an element normalizing
@@ -98,7 +96,7 @@ namespace TauCeti.UpperHalfPlane
 open Matrix.ProjectiveSpecialLinearGroup (upperRightHom upperRightHom_smul_coe
   upperRightHom_smul_infty mk_smul_zero_eq_infty_iff mk_smul_infty_eq_infty_iff
   mk_smul_zero_eq_coe_iff mk_smul_infty_eq_coe_iff)
-open Matrix.SpecialLinearGroup (dilation dilation_add eq_dilation_two_mul_log)
+open Matrix.SpecialLinearGroup (dilation eq_dilation_two_mul_log)
 open MulAction (fixedBy mem_fixedBy smul_fixedBy)
 
 /-! ### Dilations and `pslS` on the ideal boundary -/
@@ -455,32 +453,6 @@ theorem exists_eq_dilation_of_smul_zero_of_smul_infty {k : PSL(2, ℝ)}
       (by simp [h₁]) (by simp [h₀₁]) (by simpa using hneg)]
     simp
   · exact ⟨_, congrArg _ (eq_dilation_two_mul_log h₁ h₀₁ hpos)⟩
-
-/-- A projective transformation exchanging the ideal points `0` and `∞` squares to the
-identity. -/
-private theorem sq_eq_one_of_smul_zero_eq_infty_of_smul_infty_eq_zero {k : PSL(2, ℝ)}
-    (h₀ : k • ((0 : ℝ) : OnePoint ℝ) = ∞) (h₁ : k • (∞ : OnePoint ℝ) = ((0 : ℝ) : OnePoint ℝ)) :
-    k ^ 2 = 1 := by
-  obtain ⟨s, hs⟩ := exists_eq_dilation_of_smul_zero_of_smul_infty (k := k * pslS)
-    (by rw [mul_smul, pslS_smul_zero, h₁]) (by rw [mul_smul, pslS_smul_infty, h₀])
-  have hk : k = ↑(dilation s) * pslS := by
-    rw [← hs, mul_assoc, pslS_mul_self, mul_one]
-  calc
-    k ^ 2 = (↑(dilation s) : PSL(2, ℝ)) * (pslS * ↑(dilation s) * pslS) := by
-      simp only [hk, pow_two, mul_assoc]
-    _ = ↑(dilation (s + -s)) := by
-      rw [pslS_mul_dilation_mul_pslS, dilation_add, QuotientGroup.mk_mul]
-    _ = 1 := by simp
-
-/-- An element of `PSL(2, ℝ)` exchanging two distinct ideal points squares to the identity. -/
-theorem sq_eq_one_of_swaps_ideal_points {k : PSL(2, ℝ)} {ξ η : OnePoint ℝ}
-    (hne : ξ ≠ η) (h₀ : k • ξ = η) (h₁ : k • η = ξ) : k ^ 2 = 1 := by
-  obtain ⟨g, rfl, rfl⟩ := OnePoint.exists_psl_smul_zero_infty_eq hne
-  apply (MulAut.conj g⁻¹).injective
-  rw [map_pow, map_one]
-  apply sq_eq_one_of_smul_zero_eq_infty_of_smul_infty_eq_zero
-  · simp only [MulAut.conj_apply, inv_inv, mul_smul, h₀, inv_smul_smul]
-  · simp only [MulAut.conj_apply, inv_inv, mul_smul, h₁, inv_smul_smul]
 
 /-- Two elements with the same backward and the same forward endpoint differ by a dilation on the
 right: their geodesic lines are reparametrisations of each other. -/
