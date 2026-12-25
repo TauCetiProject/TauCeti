@@ -19,10 +19,11 @@ exact type is the locus where these sections of the line generate it.
 
 If `I = (a)` is principal and the vectors `b j` span `M`, the sections can be taken to be the
 finitely many tensor products of the wedges of vectors `a ^ i • b j`
-(`Ideal.DemazureFiltration.adicWedge`). They commute with base change. At a point where `I` is
-maximal, they generate the line exactly when one of them is not zero. So a point `A → A'` such that
-`I A'` is maximal has exact type exactly when one of the sections does not vanish there
-(`Ideal.DemazureFiltration.exists_one_tmul_adicWedge_ne_zero_iff`).
+(`Ideal.DemazureFiltration.adicWedge`). They commute with base change
+(`Ideal.DemazureFiltration.detLineBaseChangeEquiv_adicWedge`). If `I` is maximal, they generate the
+line exactly when one of them is not zero
+(`Ideal.DemazureFiltration.exists_adicWedge_ne_zero_iff`). So a point `A → A'` such that `I A'` is
+maximal has exact type exactly when one of the sections does not vanish there.
 
 ## Main definitions
 
@@ -40,8 +41,7 @@ maximal, they generate the line exactly when one of them is not zero. So a point
 * `Ideal.DemazureFiltration.detLineCongr_adicWedge`,
   `Ideal.DemazureFiltration.detLineBaseChangeEquiv_adicWedge`: the sections commute with
   isomorphisms and with base change.
-* `Ideal.DemazureFiltration.exists_adicWedge_ne_zero_iff`,
-  `Ideal.DemazureFiltration.exists_one_tmul_adicWedge_ne_zero_iff`: the criterion at a point.
+* `Ideal.DemazureFiltration.exists_adicWedge_ne_zero_iff`: the criterion at a point.
 
 ## References
 
@@ -147,7 +147,7 @@ theorem exists_adicWedge_ne_zero_iff [I.IsMaximal] {a : A} (ha : a ∈ I) (hI : 
   · rw [← (finrank_eq_one_iff_of_ne_zero _ hJ).1 h1]
     exact Submodule.span_mono (Set.singleton_subset_iff.2 ⟨J, rfl⟩)
   · by_contra! h0
-    have : Nontrivial F.detLine := 
+    have : Nontrivial F.detLine :=
       nontrivial_of_finrank_pos (R := A ⧸ I) (one_pos.trans_eq h1.symm)
     refine top_ne_bot (h.symm.trans (Submodule.span_eq_bot.2 ?_))
     rintro _ ⟨J, rfl⟩
@@ -155,39 +155,25 @@ theorem exists_adicWedge_ne_zero_iff [I.IsMaximal] {a : A} (ha : a ∈ I) (hI : 
 
 section BaseChange
 
-variable {A' : Type*} [CommRing A'] [Algebra A A'] (hI : Injective (I.subtype.lTensor A'))
+variable {A' : Type*} [CommRing A'] [Algebra A A'] {J : Ideal A'} [Algebra (A ⧸ I) (A' ⧸ J)]
+  [IsScalarTower A (A ⧸ I) (A' ⧸ J)] {M' : Type*} [AddCommGroup M'] [Module A' M']
+  {G : J.DemazureFiltration μ M'} (e : A' ⊗[A] M ≃ₗ[A'] M')
 
-/-- **The sections commute with base change**: over `A'`, the section of the vectors `m i k` becomes
-that of the vectors `1 ⊗ m i k`. -/
-theorem detLineBaseChangeEquiv_adicWedge {a : A} (ha : a ∈ I)
-    (m : ∀ i : Fin (univ.sup μ), Fin #{j | i < μ j} → M) :
-    F.detLineBaseChangeEquiv A' hI (1 ⊗ₜ F.adicWedge ha m) =
-      (F.baseChange A' hI).adicWedge (Ideal.mem_map_of_mem (algebraMap A A') ha)
-        fun i k ↦ 1 ⊗ₜ m i k := by
-  rw [detLineBaseChangeEquiv_apply, adicWedge_def, Filtration.detLineBaseChangeEquiv_detLineWedge,
-    adicWedge_def]
+/-- **The sections commute with base change.** Let `e : A' ⊗[A] M ≃ M'`, and let `G` be a Demazure
+filtration of `M'` whose steps are the `A'`-spans of those of `F`. Over `A'`, the section of the
+vectors `m i k` becomes that of the vectors `e (1 ⊗ m i k)`. For `G = F.baseChange A' hI` this
+applies to `Ideal.DemazureFiltration.detLineBaseChangeEquiv`, by
+`Ideal.DemazureFiltration.detLineBaseChangeEquiv_apply`. -/
+theorem detLineBaseChangeEquiv_adicWedge
+    (hG : ∀ i ≤ univ.sup μ, ((F.N i).baseChange A').map e.toLinearMap = G.N i)
+    (hinj : ∀ i < univ.sup μ, Injective ((F.N i).subtype.lTensor A')) {a : A} (ha : a ∈ I)
+    (ha' : algebraMap A A' a ∈ J) (m : ∀ i : Fin (univ.sup μ), Fin #{j | i < μ j} → M) :
+    Filtration.detLineBaseChangeEquiv e hG hinj (1 ⊗ₜ F.adicWedge ha m) =
+      G.adicWedge ha' fun i k ↦ e (1 ⊗ₜ m i k) := by
+  rw [adicWedge_def, Filtration.detLineBaseChangeEquiv_detLineWedge, adicWedge_def]
   refine congrArg _ (funext₂ fun i k ↦ Subtype.ext ?_)
-  simp [← map_pow, TensorProduct.tmul_smul]
-
-/-- **Exact type and the vanishing of sections at a point.** Let `I = (a)`, let the vectors `b j`
-span `M`, and let `A'` be an `A`-algebra in which `I A'` is maximal. Then the base change of the
-filtration to `A'` is the `I A'`-adic one exactly when some tensor product of wedges of vectors
-`a ^ i • b j` is nonzero in the base change of the determinant line along `A ⧸ I → A' ⧸ I A'`. -/
-theorem exists_one_tmul_adicWedge_ne_zero_iff [(I.map (algebraMap A A')).IsMaximal] {a : A}
-    (ha : a ∈ I) (hIa : I = Ideal.span {a}) {κ : Type*} {b : κ → M}
-    (hb : Submodule.span A (Set.range b) = ⊤) :
-    (∃ J : ∀ i : Fin (univ.sup μ), Fin #{j | i < μ j} → κ,
-        (1 ⊗ₜ F.adicWedge ha (fun i k ↦ b (J i k)) :
-          (A' ⧸ I.map (algebraMap A A')) ⊗[A ⧸ I] F.detLine) ≠ 0) ↔
-      ∀ i, (F.baseChange A' hI).N i = I.map (algebraMap A A') ^ i • ⊤ := by
-  have hb' : Submodule.span A' (Set.range fun j ↦ (1 : A') ⊗ₜ[A] b j) = ⊤ := by
-    rw [← Submodule.baseChange_top, ← hb, Submodule.baseChange_span, ← Set.range_comp]
-    -- Both families send `j` to `1 ⊗ b j`.
-    rfl
-  rw [← (F.baseChange A' hI).exists_adicWedge_ne_zero_iff (Ideal.mem_map_of_mem _ ha)
-    (by rw [hIa, Ideal.map_span, Set.image_singleton]) hb']
-  refine exists_congr fun J ↦ ?_
-  rw [← F.detLineBaseChangeEquiv_adicWedge hI ha, (F.detLineBaseChangeEquiv A' hI).map_ne_zero_iff]
+  dsimp only
+  rw [TensorProduct.tmul_smul, ← algebraMap_smul A' (a ^ (i : ℕ)), map_smul, map_pow]
 
 end BaseChange
 

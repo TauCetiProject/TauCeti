@@ -329,17 +329,6 @@ variable {B B' B'' : Type*} [CommRing B] [CommRing B'] [CommRing B''] {n : ℕ} 
   {Λ₀ : ProjectiveLattice B (Localization.Away (n : B)) (κ → Localization.Away (n : B))}
   {Λ₀' : ProjectiveLattice B' (Localization.Away (n : B')) (κ → Localization.Away (n : B'))}
 
-omit [Finite κ] in
-/-- If `n` is a nonzerodivisor of a `B`-algebra `B'`, stated as faithfulness of `B'[1/n]`, then
-`B' ⊗[B] (n) → B'` is injective. -/
-theorem _root_.Ideal.span_natCast_subtype_lTensor_injective [Algebra B B'] :
-    Function.Injective ((Ideal.span {(n : B)}).subtype.lTensor B') :=
-  Ideal.span_singleton_subtype_lTensor_injective <| by
-    rw [map_natCast]
-    exact mem_nonZeroDivisors_of_injective
-      (FaithfulSMul.algebraMap_injective B' (Localization.Away (n : B')))
-      (IsLocalization.Away.algebraMap_isUnit (n : B')).mem_nonZeroDivisors
-
 /-- **Base change of lattices with a Demazure filtration.** Let `f : B →+* B'` be a ring map such
 that `n` is a nonzerodivisor of `B'`, and let `Λ₀'` be the base change of `Λ₀` along `f`. A lattice
 `Λ ⊆ Λ₀` with a Demazure filtration of `Λ₀ ⧸ Λ` for `(n)` goes to its base change, with the base
@@ -355,7 +344,11 @@ noncomputable def awayNatCastBaseChange (f : B →+* B') (h : Λ₀.awayNatCastB
     letI := f.toAlgebra
     Ideal.DemazureFiltration.congr (by rw [Ideal.map_span, Set.image_singleton, map_natCast])
       (relQuotientAwayNatCastBaseChangeEquiv f x.lattice_le)
-      (x.filtration.baseChange B' Ideal.span_natCast_subtype_lTensor_injective)
+      (x.filtration.baseChange B' (Ideal.span_singleton_subtype_lTensor_injective (by
+        rw [map_natCast]
+        exact mem_nonZeroDivisors_of_injective
+          (FaithfulSMul.algebraMap_injective B' (Localization.Away (n : B')))
+          (IsLocalization.Away.algebraMap_isUnit (n : B')).mem_nonZeroDivisors)))
 
 variable (f : B →+* B') (h : Λ₀.awayNatCastBaseChange f = Λ₀')
   (x : DemazureSublattice (Ideal.span {(n : B)}) μ Λ₀)

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.ProjectiveLattice.Demazure
 public import TauCeti.RingTheory.Filtration.Demazure.DeterminantLine.ExactType
+import TauCeti.Algebra.Regular.SMul
 
 /-!
 # The determinant line of a lattice with a Demazure filtration, and its standard sections
@@ -125,7 +126,9 @@ noncomputable def detLineAwayNatCastBaseChangeEquiv
   Ideal.Filtration.detLineBaseChangeEquiv (x.quotientAwayNatCastBaseChangeEquiv f h)
     (fun i _ ↦ x.map_quotientAwayNatCastBaseChangeEquiv_baseChange_N f h i)
     fun i _ ↦ x.filtration.lTensor_subtype_N_injective
-      Ideal.span_natCast_subtype_lTensor_injective i
+      (Ideal.span_singleton_subtype_lTensor_injective <| by
+        rw [map_natCast, ← isSMulRegular_iff_mem_nonZeroDivisors]
+        exact IsLocalization.Away.isSMulRegular_of_faithfulSMul _ (Localization.Away (n : B'))) i
 
 /-- **Wedges commute with base change.** The base change of the determinant line sends the tensor
 product of the wedges of vectors `y i k` of `Λ₀ ⧸ Λ` to that of the wedges of their base changes. -/
@@ -160,17 +163,18 @@ theorem detLineAwayNatCastBaseChangeEquiv_standardWedge
         (Ideal.mem_span_singleton_self _) J := by
   let := f.toAlgebra
   let := (Ideal.quotientMap (Ideal.span {(n : B')}) f Ideal.span_natCast_le_comap).toAlgebra
-  rw [standardWedge_def, Ideal.DemazureFiltration.adicWedge_def, standardWedge_def,
-    Ideal.DemazureFiltration.adicWedge_def, detLineAwayNatCastBaseChangeEquiv_detLineWedge]
-  refine congrArg _ (funext₂ fun i k ↦ Subtype.ext ?_)
-  have hs : (Localization.awayNatCastMap n f).compLeft κ (Pi.single (J i k) 1) =
-      Pi.single (J i k) 1 := by
-    ext j
-    by_cases hj : j = J i k <;> simp [hj]
-  dsimp only
-  rw [TensorProduct.tmul_smul, ← algebraMap_smul B' ((n : B) ^ (i : ℕ)), map_smul, map_pow,
-    map_natCast, quotientAwayNatCastBaseChangeEquiv_tmul_mk]
-  exact congrArg _ (congrArg Submodule.Quotient.mk (Subtype.ext ((one_smul B' _).trans hs)))
+  have : IsScalarTower B (B ⧸ Ideal.span {(n : B)}) (B' ⧸ Ideal.span {(n : B')}) :=
+    .of_algebraMap_eq fun _ ↦ rfl
+  have ha : algebraMap B B' n ∈ Ideal.span {(n : B')} :=
+    map_natCast (algebraMap B B') n ▸ Ideal.mem_span_singleton_self _
+  rw [standardWedge_def, detLineAwayNatCastBaseChangeEquiv,
+    Ideal.DemazureFiltration.detLineBaseChangeEquiv_adicWedge (ha' := ha),
+    standardWedge_def]
+  have hs (j : κ) : (Localization.awayNatCastMap n f).compLeft κ (Pi.single j 1) =
+      Pi.single j 1 := by
+    ext j'
+    by_cases hj : j' = j <;> simp [hj]
+  simp [hs]
 
 /-- **The exact type and the vanishing of the standard sections at a point.** Let `f : B → B'` be a
 ring map such that `n` generates a maximal ideal of `B'`. The chain of the base change of `x` along
