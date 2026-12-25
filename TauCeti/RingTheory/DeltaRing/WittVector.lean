@@ -302,7 +302,7 @@ ring `R`. -/
 @[simp]
 theorem delta_teichmuller_wittVector (x : R) :
     delta p (_root_.WittVector.teichmuller p x) = 0 := by
-  -- Over `ℤ[X]`, the ghost components of `φ [X]` and `[X] ^ p` are both `X ^ p ^ (n + 1)`, so
+  -- Over `ℤ[X]`, `φ [X] = [X] ^ p` (`WittVector.frobenius_teichmuller`), so
   -- `p δ [X] = φ [X] - [X] ^ p = 0`, and `p` is a nonzerodivisor of `W(ℤ[X])`; then `[x]` is the
   -- image of `[X]` under the coefficient map `X ↦ x`.
   have hA : (p : MvPolynomial Unit ℤ) ∈ nonZeroDivisors _ :=
@@ -311,11 +311,8 @@ theorem delta_teichmuller_wittVector (x : R) :
     refine (isRegular_iff_mem_nonZeroDivisors.2
       (_root_.WittVector.natCast_mem_nonZeroDivisors hA)).left ?_
     dsimp only
-    rw [← frobenius_sub_pow, frobenius_wittVector, mul_zero, sub_eq_zero]
-    refine TauCeti.WittVector.ghostMap_injective hA (funext fun n ↦ ?_)
-    simp only [_root_.WittVector.ghostMap_apply, map_pow,
-      _root_.WittVector.ghostComponent_frobenius, _root_.WittVector.ghostComponent_teichmuller,
-      ← pow_mul, pow_succ]
+    rw [← frobenius_sub_pow, frobenius_wittVector, mul_zero,
+      _root_.WittVector.frobenius_teichmuller, sub_self]
   have hx : _root_.WittVector.teichmuller p x =
       _root_.WittVector.map (eval₂Hom (Int.castRingHom R) fun _ ↦ x)
         (_root_.WittVector.teichmuller p (X ())) := by

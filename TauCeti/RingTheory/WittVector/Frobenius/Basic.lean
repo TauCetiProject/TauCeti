@@ -25,17 +25,16 @@ For any commutative ring `R`, it is a Frobenius lift, `φ x ≡ x ^ p` modulo `p
 `ℤ[X₀, X₁, …]` this follows from Dwork's lemma for the big Witt ghost polynomials and ghost
 injectivity, and the universal Witt vector `(X₀, X₁, …)` specialises to every Witt vector. It
 induces Frobenius on `W(R)/p^n`, and `φⁿ ∘ Vⁿ` is multiplication by `pⁿ`. It sends the Teichmüller
-representative `[r]` to `[r ^ p] = [r] ^ p`.
+representative `[r]` to `[r ^ p] = [r] ^ p`, so it carries the ideal `(p, [ϖ])` into itself and is
+continuous for the `(p, [ϖ])`-adic topology.
 
 Let `R` be a ring of characteristic `p`. The Witt-vector Frobenius `φ` of `𝕎 R` raises every
 Witt coordinate to its `p`-th power, so its fixed points are the Witt vectors whose coordinates are
-all fixed by the `p`-power map. When `R` is perfect its inverse sends `[r]` to
-`[r ^ (1 / p)]`. Even when `R` merely has surjective
-Frobenius (without assuming perfection), `φ` is surjective on `𝕎 R` and the kernel of the zeroth
-Witt coordinate is `p 𝕎 R`.
-Consequently `φ` carries the ideal `(p, [ϖ])` into itself, and `φ⁻¹`
-carries it into its radical, so both are continuous for the `(p, [ϖ])`-adic topology. For a perfect
-ring of integers `𝒪_F` this is the continuity of Frobenius on `A_inf = W(𝒪_F)`, which lets
+all fixed by the `p`-power map. Even when `R` merely has surjective Frobenius (without assuming
+perfection), `φ` is surjective on `𝕎 R` and the kernel of the zeroth Witt coordinate is `p 𝕎 R`.
+When `R` is perfect, `φ⁻¹` sends `[r]` to `[r ^ (1 / p)]`, so it carries `(p, [ϖ])` into its
+radical and is continuous for the `(p, [ϖ])`-adic topology too. For a perfect ring of integers
+`𝒪_F` this gives the continuity of Frobenius and its inverse on `A_inf = W(𝒪_F)`, which lets
 Frobenius act on its adic spectrum. Also for perfect `R`, the Verschiebung is `V = p φ⁻¹`; with
 the Frobenius lift property, this is what makes `𝕎 R`, with the ideal `V (𝕎 R) = p 𝕎 R` and the
 inverse of `V`, a frame in the sense of displays.
