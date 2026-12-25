@@ -31,7 +31,7 @@ open scoped ENNReal
 namespace TauCeti.Probability
 
 /-- **Different coordinates are independent given the first factor.** Let `f` on `S × X i` be in
-`Lᵖ` and `g` on `S × X j` in `L^q`, with `i ≠ j` and `1/p + 1/q = 1`, for example both square
+`L^p` and `g` on `S × X j` in `L^q`, with `i ≠ j` and `1/p + 1/q = 1`, for example both square
 integrable. Then the integral of `f (s, x i) * g (s, x j)` for `μ.prod (Measure.infinitePi P)` is
 the integral over `s` of the product of the integrals of `f (s, ·)` and `g (s, ·)`. -/
 theorem integral_mul_eval_prod_infinitePi_of_ne {S ι 𝕜 : Type*} {X : ι → Type*} [RCLike 𝕜]
