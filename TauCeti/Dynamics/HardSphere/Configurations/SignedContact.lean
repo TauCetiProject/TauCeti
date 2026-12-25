@@ -46,9 +46,17 @@ theorem normalVelocity_swap (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (F
     inner_neg_right, neg_neg, normalVelocity]
 
 /-- Negating every velocity negates the normal relative velocity. -/
-theorem normalVelocity_neg_snd (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i j : Fin N) :
-    normalVelocity d ε (fun k ↦ ((Z k).1, -(Z k).2)) i j = -normalVelocity d ε Z i j := by
-  rw [normalVelocity_def, normalVelocity_def, neg_sub_neg, ← neg_sub, inner_neg_left]
+@[simp]
+theorem normalVelocity_negVelocities (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d))
+    (i j : Fin N) : normalVelocity d ε (negVelocities Z) i j = -normalVelocity d ε Z i j := by
+  rw [normalVelocity_def, normalVelocity_def, negVelocities_apply, negVelocities_apply, neg_sub_neg,
+    ← neg_sub, inner_neg_left]
+
+/-- Relabelling the particles relabels the normal relative velocities. -/
+theorem normalVelocity_comp {M : ℕ} (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d))
+    (e : Fin M → Fin N) (i j : Fin M) :
+    normalVelocity d ε (Z ∘ e) i j = normalVelocity d ε Z (e i) (e j) := by
+  simp only [normalVelocity_def, Function.comp_apply]
 
 /-- Phase points with only the prescribed contact and with normal relative velocity of the
 prescribed strict sign. Use `sign = 1` for separating contact and `sign = -1` for approaching. -/
@@ -122,14 +130,27 @@ theorem comp_mem_signedContact_iff (ε sign : ℝ) (Z : Fin N → X × Euclidean
   rw [← hsingle, hi.image_injective.eq_iff]
   rfl
 
+/-- A common translation of the positions keeps the normal relative velocities. -/
+@[simp]
+theorem normalVelocity_translatePositions (ε : ℝ) (y : X)
+    (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i j : Fin N) :
+    normalVelocity d ε (translatePositions y Z) i j = normalVelocity d ε Z i j := by
+  simp only [normalVelocity_def, translatePositions_apply, contactNormal_add]
+
+/-- A common boost of the velocities keeps the normal relative velocities. -/
+@[simp]
+theorem normalVelocity_boostVelocities (ε : ℝ) (c : EuclideanSpace ℝ (Fin d))
+    (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i j : Fin N) :
+    normalVelocity d ε (boostVelocities c Z) i j = normalVelocity d ε Z i j := by
+  simp only [normalVelocity_def, boostVelocities_apply, add_sub_add_right_eq_sub]
+
 /-- Common position translations preserve and reflect membership in a signed contact piece. -/
-theorem translate_mem_signedContact_iff (ε sign : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d))
-    (a : X) (i j : Fin N) :
-    (fun k ↦ (a + (Z k).1, (Z k).2)) ∈ signedContact (X := X) d ε sign i j ↔
+theorem translatePositions_mem_signedContact_iff (ε sign : ℝ)
+    (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (a : X) (i j : Fin N) :
+    translatePositions a Z ∈ signedContact (X := X) d ε sign i j ↔
       Z ∈ signedContact (X := X) d ε sign i j := by
-  rw [mem_signedContact_iff, mem_signedContact_iff, translate_mem_hardCoreSet_iff,
-    contactPairs_translate]
-  simp only [normalVelocity, add_comm a, contactNormal_add]
+  rw [mem_signedContact_iff, mem_signedContact_iff, translatePositions_mem_hardCoreSet_iff,
+    contactPairs_translatePositions, normalVelocity_translatePositions]
 
 end TauCeti.HardSphere
 

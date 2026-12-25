@@ -21,8 +21,9 @@ multiplication and finite sums. It specializes to the usual bounded-operator equ
 Keeping domain transport in the relation is essential for passing intertwining identities
 through inverses of unbounded operators. If the two maps are both injective or both
 noninjective, the intertwiner also intertwines their graph inverses
-(`LinearPMap.Intertwines.inverse`). The resolvent characterization is developed in
-`TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Intertwining`.
+(`LinearPMap.Intertwines.inverse`, and for bounded operators
+`ContinuousLinearMap.intertwines_inverse_toPMap_top`). The resolvent characterization is
+developed in `TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Intertwining`.
 
 ## References
 
@@ -139,3 +140,15 @@ the equality of the two continuous linear compositions. -/
     refine ⟨fun _ => Submodule.mem_top, fun x => ?_⟩
     rcases x with ⟨x, hx⟩
     simpa [LinearMap.toPMap_apply] using DFunLike.congr_fun h x
+
+/-- **Intertwining inverses of bounded operators.** If `X S = T X` for everywhere-defined bounded
+operators that are both injective or both noninjective, then `X` intertwines their graph
+inverses. -/
+theorem ContinuousLinearMap.intertwines_inverse_toPMap_top {S : E →L[𝕜] E} {T : F →L[𝕜] F}
+    {X : E →L[𝕜] F} (h : X ∘L S = T ∘L X)
+    (hinj : Function.Injective S ↔ Function.Injective T) :
+    ((S : E →ₗ[𝕜] E).toPMap ⊤).inverse.Intertwines ((T : F →ₗ[𝕜] F).toPMap ⊤).inverse X := by
+  refine ((intertwines_toPMap_top_iff S T X).2 h).inverse ?_
+  rw [LinearMap.toPMap_ker, LinearMap.toPMap_ker, top_inf_eq, top_inf_eq, LinearMap.ker_eq_bot,
+    LinearMap.ker_eq_bot]
+  exact hinj

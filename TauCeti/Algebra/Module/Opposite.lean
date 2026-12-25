@@ -7,6 +7,12 @@ module
 
 public import Mathlib.Algebra.Algebra.Opposite
 public import Mathlib.Algebra.Algebra.Tower
+-- `Module.Projective` and `Module.Finite` occur in the statements of
+-- `TauCeti.projective_op_algebraMap_iff` and `TauCeti.finite_op_algebraMap_iff`.
+public import Mathlib.Algebra.Module.Projective
+public import Mathlib.RingTheory.Finiteness.Defs
+-- `Module.Finite.of_surjective` for semilinear maps is used in a proof below.
+import Mathlib.RingTheory.Finiteness.Basic
 
 /-!
 # Modules over opposite algebras
@@ -19,6 +25,18 @@ A left `A`-module is also a module over the double opposite `Aᵐᵒᵖᵐᵒᵖ
 is the form in which results about right modules, applied with `Aᵐᵒᵖ` in place of `A`, reach left
 `A`-modules. It is not a global instance, and `TauCeti.opOpSemilinearEquiv` transports module
 properties along the identity map.
+
+A ring isomorphism `e : A ≃+* B` is a semilinear equivalence of the right regular modules over the
+isomorphism `Aᵐᵒᵖ ≃+* Bᵐᵒᵖ` it induces (`RingEquiv.toOpSemilinearEquiv`), so right ideals and
+their quotients can be transported along it with Mathlib's `Submodule.map` and
+`Submodule.Quotient.equiv`.
+
+An algebra `S` over a commutative semiring `R` is semilinearly equivalent to `Sᵐᵒᵖ`, as a module
+over `Rᵐᵒᵖ` through `algebraMap R S`, along `R ≃+* Rᵐᵒᵖ` (`TauCeti.Algebra.opSemilinearEquiv`),
+because `algebraMap R S` is central. So `S` is finite, respectively projective, as a right
+`R`-module exactly when it is as a left `R`-module (`TauCeti.finite_op_algebraMap_iff`,
+`TauCeti.projective_op_algebraMap_iff`); restriction of scalars along `algebraMap` then applies to
+right modules whenever it applies to left modules.
 
 `TauCeti.OppositeBimodule` interchanges the left and right actions over the opposite base.
 Its left action is the original right action, and its right action is the original left
@@ -195,5 +213,101 @@ end GroundAction
 end Actions
 
 end OppositeBimodule
+
+end TauCeti
+
+namespace RingEquiv
+
+variable {A B : Type*} [Semiring A] [Semiring B]
+
+/-- A ring isomorphism `e : A ≃+* B` as a semilinear equivalence of right regular modules: it is
+semilinear over the induced isomorphism `Aᵐᵒᵖ ≃+* Bᵐᵒᵖ` of opposite rings, since
+`e (x * a) = e x * e a`. This is the right-handed counterpart of Mathlib's
+`RingEquiv.toSemilinearEquiv`. -/
+def toOpSemilinearEquiv (e : A ≃+* B) :
+    haveI := RingHomInvPair.of_ringEquiv (RingEquiv.op e)
+    haveI := RingHomInvPair.of_ringEquiv_symm (RingEquiv.op e)
+    A ≃ₛₗ[(RingEquiv.op e : Aᵐᵒᵖ →+* Bᵐᵒᵖ)] B :=
+  haveI := RingHomInvPair.of_ringEquiv (RingEquiv.op e)
+  haveI := RingHomInvPair.of_ringEquiv_symm (RingEquiv.op e)
+  { e with map_smul' := fun a x ↦ e.map_mul x a.unop }
+
+@[simp]
+theorem toOpSemilinearEquiv_apply (e : A ≃+* B) (x : A) : e.toOpSemilinearEquiv x = e x :=
+  (rfl)
+
+@[simp]
+theorem toOpSemilinearEquiv_symm_apply (e : A ≃+* B) (y : B) :
+    e.toOpSemilinearEquiv.symm y = e.symm y :=
+  (rfl)
+
+end RingEquiv
+
+namespace TauCeti
+
+section Algebra
+
+variable (R S : Type*) [CommSemiring R] [Semiring S] [Algebra R S]
+
+/-- An algebra `S` over a commutative semiring `R`, as an `R`-module, is `Sᵐᵒᵖ` as an
+`Rᵐᵒᵖ`-module through `algebraMap R S`, along the identification `R ≃+* Rᵐᵒᵖ`: `algebraMap R S`
+is central. -/
+def Algebra.opSemilinearEquiv :
+    letI := (RingHom.op (algebraMap R S)).toModule
+    haveI := RingHomInvPair.of_ringEquiv (RingEquiv.toOpposite R)
+    haveI := RingHomInvPair.of_ringEquiv_symm (RingEquiv.toOpposite R)
+    S ≃ₛₗ[(RingEquiv.toOpposite R : R →+* Rᵐᵒᵖ)] Sᵐᵒᵖ :=
+  letI := (RingHom.op (algebraMap R S)).toModule
+  haveI := RingHomInvPair.of_ringEquiv (RingEquiv.toOpposite R)
+  haveI := RingHomInvPair.of_ringEquiv_symm (RingEquiv.toOpposite R)
+  { MulOpposite.opAddEquiv with
+    map_smul' := fun r s ↦ by
+      simp [RingHom.toModule_smul, Algebra.smul_def, Algebra.commutes] }
+
+/-- `TauCeti.Algebra.opSemilinearEquiv` sends `s` to `MulOpposite.op s`. -/
+@[simp]
+theorem Algebra.opSemilinearEquiv_apply (s : S) :
+    letI := (RingHom.op (algebraMap R S)).toModule
+    haveI := RingHomInvPair.of_ringEquiv (RingEquiv.toOpposite R)
+    haveI := RingHomInvPair.of_ringEquiv_symm (RingEquiv.toOpposite R)
+    Algebra.opSemilinearEquiv R S s = MulOpposite.op s :=
+  (rfl)
+
+/-- The inverse of `TauCeti.Algebra.opSemilinearEquiv` sends `s` to `MulOpposite.unop s`. -/
+@[simp]
+theorem Algebra.opSemilinearEquiv_symm_apply (s : Sᵐᵒᵖ) :
+    letI := (RingHom.op (algebraMap R S)).toModule
+    haveI := RingHomInvPair.of_ringEquiv (RingEquiv.toOpposite R)
+    haveI := RingHomInvPair.of_ringEquiv_symm (RingEquiv.toOpposite R)
+    (Algebra.opSemilinearEquiv R S).symm s = MulOpposite.unop s :=
+  (rfl)
+
+variable {R S}
+
+/-- An `R`-algebra `S` over a commutative semiring `R` is finite as a right `R`-module exactly when
+it is finite as an `R`-module. -/
+theorem finite_op_algebraMap_iff :
+    (letI := (RingHom.op (algebraMap R S)).toModule; Module.Finite Rᵐᵒᵖ Sᵐᵒᵖ) ↔
+      Module.Finite R S := by
+  let := (RingHom.op (algebraMap R S)).toModule
+  have := RingHomInvPair.of_ringEquiv (RingEquiv.toOpposite R)
+  have := RingHomInvPair.of_ringEquiv_symm (RingEquiv.toOpposite R)
+  exact ⟨fun _ ↦ .of_surjective (Algebra.opSemilinearEquiv R S).symm.toLinearMap
+      (Algebra.opSemilinearEquiv R S).symm.surjective,
+    fun _ ↦ .of_surjective (Algebra.opSemilinearEquiv R S).toLinearMap
+      (Algebra.opSemilinearEquiv R S).surjective⟩
+
+/-- An `R`-algebra `S` over a commutative semiring `R` is projective as a right `R`-module exactly
+when it is projective as an `R`-module. -/
+theorem projective_op_algebraMap_iff :
+    (letI := (RingHom.op (algebraMap R S)).toModule; Module.Projective Rᵐᵒᵖ Sᵐᵒᵖ) ↔
+      Module.Projective R S := by
+  let := (RingHom.op (algebraMap R S)).toModule
+  have := RingHomInvPair.of_ringEquiv (RingEquiv.toOpposite R)
+  have := RingHomInvPair.of_ringEquiv_symm (RingEquiv.toOpposite R)
+  exact ⟨fun _ ↦ .of_equiv (Algebra.opSemilinearEquiv R S).symm,
+    fun _ ↦ .of_equiv (Algebra.opSemilinearEquiv R S)⟩
+
+end Algebra
 
 end TauCeti

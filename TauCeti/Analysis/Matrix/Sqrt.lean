@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.ConjSqrt
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import Mathlib.Topology.Instances.Matrix
+import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
@@ -93,6 +94,10 @@ commutative ring in `TauCeti/LinearAlgebra/Matrix/InvSub.lean`.
   `S⁻¹ - X` of the pencil and its positive-definiteness;
 * `Matrix.PosDef.inv_sub_smul_eq_conjugate` and `Matrix.PosDef.posDef_inv_sub_smul_iff` — the same
   two statements for a scaled perturbation `c • Θ`;
+* `Matrix.IsHermitian.l2_opNorm_sqrt_mul_mul_sqrt_le` — the spectral norm of the sandwich of a
+  Hermitian `Θ` is at most that of `S * Θ`;
+* `Matrix.l2_opNorm_sqrt_mul_sqrt_mul_sq_le` — `‖√Q √S T‖² ≤ ‖Q‖ ‖S (T Tᴴ)‖` in the spectral norm,
+  for all matrices `Q`, `S` and `T`;
 * `Matrix.PosDef.exists_generalLinearGroup_mul_transpose_eq` — every positive-definite real
   matrix is `C * Cᵀ` for an invertible `C`.
 -/
@@ -448,6 +453,59 @@ theorem PosDef.rank_mul_mul_conjTranspose {m : Type*} [Finite m] {S : Matrix ι 
         simp only [Matrix.mul_assoc]
     _ = (M * CFC.sqrt S).rank := rank_self_mul_conjTranspose _
     _ = M.rank := rank_mul_eq_left_of_isUnit_det _ _ hS.isUnit_det_sqrt
+
+/-! ### Spectral norms -/
+
+/-- The sandwich `CFC.sqrt S * Θ * CFC.sqrt S` of a Hermitian matrix `Θ` has spectral norm at most
+`‖S * Θ‖`: its nonzero eigenvalues are eigenvalues of `S * Θ`. The left side is `0` unless `S` is
+positive semidefinite. -/
+theorem IsHermitian.l2_opNorm_sqrt_mul_mul_sqrt_le [DecidableEq ι] {Θ : Matrix ι ι 𝕜}
+    (hΘ : Θ.IsHermitian) (S : Matrix ι ι 𝕜) :
+    ‖CFC.sqrt S * Θ * CFC.sqrt S‖ ≤ ‖S * Θ‖ := by
+  by_cases hS : 0 ≤ S
+  swap
+  · simp [CFC.sqrt_of_not_nonneg hS]
+  have hH := isHermitian_sqrt_mul_mul_sqrt S hΘ
+  rw [hH.l2_opNorm_eq_norm_eigenvalues]
+  refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ ?_
+  rcases eq_or_ne (hH.eigenvalues i) 0 with h0 | h0
+  · rw [h0, norm_zero]
+    exact norm_nonneg _
+  -- `(√S Θ) √S` and `√S (√S Θ) = S Θ` have the same nonzero spectrum.
+  have hmem : hH.eigenvalues i ∈ spectrum ℝ (S * Θ) := by
+    have h : hH.eigenvalues i ∈ spectrum ℝ (CFC.sqrt S * Θ * CFC.sqrt S) \ {0} :=
+      ⟨hH.eigenvalues_mem_spectrum_real i, h0⟩
+    rw [spectrum.nonzero_mul_comm, ← Matrix.mul_assoc, CFC.sqrt_mul_sqrt_self S hS] at h
+    exact h.1
+  let : NormedAlgebra ℝ (Matrix ι ι 𝕜) := Matrix.l2OpNormedAlgebraReal
+  exact spectrum.norm_le_norm_of_mem hmem
+
+/-- For all matrices, `‖Q^{1/2} S^{1/2} T‖² ≤ ‖Q‖ ‖S (T Tᴴ)‖` in the spectral norm. The left side
+is `0` unless `Q` and `S` are positive semidefinite. -/
+theorem l2_opNorm_sqrt_mul_sqrt_mul_sq_le [DecidableEq ι] {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (Q S : Matrix ι ι 𝕜) (T : Matrix ι κ 𝕜) :
+    ‖CFC.sqrt Q * CFC.sqrt S * T‖ ^ 2 ≤ ‖Q‖ * ‖S * (T * Tᴴ)‖ := by
+  by_cases hQ : 0 ≤ Q
+  swap
+  · rw [CFC.sqrt_of_not_nonneg hQ, Matrix.zero_mul, Matrix.zero_mul, norm_zero,
+      zero_pow two_ne_zero]
+    positivity
+  have hh (M : Matrix ι ι 𝕜) : (CFC.sqrt M)ᴴ = CFC.sqrt M :=
+    (Matrix.nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg M)).isHermitian.eq
+  have hroot : ‖CFC.sqrt Q‖ * ‖CFC.sqrt Q‖ = ‖Q‖ := by
+    let : NormedAlgebra ℝ (Matrix ι ι 𝕜) := Matrix.l2OpNormedAlgebraReal
+    rw [CFC.norm_sqrt Q hQ]
+    exact Real.mul_self_sqrt (norm_nonneg Q)
+  -- `X Xᴴ = √Q (√S (T Tᴴ) √S) √Q` for `X = √Q √S T`.
+  have hXX : (CFC.sqrt Q * CFC.sqrt S * T) * (CFC.sqrt Q * CFC.sqrt S * T)ᴴ =
+      CFC.sqrt Q * (CFC.sqrt S * (T * Tᴴ) * CFC.sqrt S) * CFC.sqrt Q := by
+    simp only [conjTranspose_mul, hh, Matrix.mul_assoc]
+  rw [sq, ← l2_opNorm_mul_conjTranspose_self, hXX]
+  calc _ ≤ ‖CFC.sqrt Q‖ * ‖CFC.sqrt S * (T * Tᴴ) * CFC.sqrt S‖ * ‖CFC.sqrt Q‖ := norm_mul₃_le
+    _ = ‖Q‖ * ‖CFC.sqrt S * (T * Tᴴ) * CFC.sqrt S‖ := by rw [mul_right_comm, hroot]
+    _ ≤ ‖Q‖ * ‖S * (T * Tᴴ)‖ := by
+      gcongr
+      exact (isHermitian_mul_conjTranspose_self T).l2_opNorm_sqrt_mul_mul_sqrt_le S
 
 /-! ### The square-root factorization over the reals -/
 

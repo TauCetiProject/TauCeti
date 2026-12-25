@@ -69,6 +69,9 @@ is defined in `TauCeti/RingTheory/MvPolynomial/Symmetric/Homogeneous.lean`.
   prescription of coefficients at the sorted monomials**.
 * `TauCeti.coe_msymmBasis` and `TauCeti.msymmBasis_repr_apply`: the monomial basis consists of the
   monomial symmetric polynomials, and coordinates in it are coefficients at sorted monomials.
+* `TauCeti.sum_smul_msymm_congr`: `∑_ν c_ν m_ν` depends only on the `c_ν` of the partitions with at
+  most `Fintype.card σ` parts.
+* `TauCeti.msymmBasis_repr_sum_smul_msymm`: the coordinates of `∑_ν c_ν m_ν` are the `c_ν`.
 * `TauCeti.msymmBasis_repr_schurPoly`: **the Kostka numbers are the change-of-basis matrix**, the
   coordinates of `s_μ` in the monomial basis.
 * `TauCeti.schurPolyBasis` and `TauCeti.coe_schurPolyBasis`: **the Schur polynomials of the
@@ -245,6 +248,32 @@ theorem coe_msymmBasis [DecidableEq σ] (ν : {ν : n.Partition // ν.parts.card
         Finsupp.single_apply]
     exact if_congr Subtype.ext_iff.symm rfl rfl
   exact congrArg Subtype.val ((msymmBasis σ R n).repr.injective h)
+
+/-- A combination `∑_ν c_ν m_ν` of the monomial symmetric polynomials of the partitions of `n` is
+symmetric and homogeneous of degree `n`. -/
+theorem sum_smul_msymm_mem_symmetricHomogeneousSubmodule [DecidableEq σ] (c : n.Partition → R) :
+    ∑ ν, c ν • msymm σ R ν ∈ symmetricHomogeneousSubmodule σ R n :=
+  Submodule.sum_mem _ fun ν _ ↦ Submodule.smul_mem _ _ (msymm_mem_symmetricHomogeneousSubmodule ν)
+
+/-- A combination `∑_ν c_ν m_ν` of the monomial symmetric polynomials of the partitions of `n`
+depends only on the coefficients `c_ν` of the partitions `ν` with at most `Fintype.card σ` parts,
+since the other `m_ν` vanish. -/
+theorem sum_smul_msymm_congr [DecidableEq σ] {c c' : n.Partition → R}
+    (h : ∀ ν, ν.parts.card ≤ Fintype.card σ → c ν = c' ν) :
+    ∑ ν, c ν • msymm σ R ν = ∑ ν, c' ν • msymm σ R ν := by
+  refine Finset.sum_congr rfl fun ν _ ↦ ?_
+  by_cases hν : ν.parts.card ≤ Fintype.card σ
+  · rw [h ν hν]
+  · rw [msymm_eq_zero_of_card_lt R ν (not_le.1 hν), smul_zero, smul_zero]
+
+/-- **The coordinates of `∑_ν c_ν m_ν` in the monomial basis are the coefficients `c_ν`**, for the
+partitions `ν` with at most `Fintype.card σ` parts; the `m_ν` of the longer partitions vanish. -/
+theorem msymmBasis_repr_sum_smul_msymm [DecidableEq σ] (c : n.Partition → R)
+    (μ : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ}) :
+    (msymmBasis σ R n).repr ⟨_, sum_smul_msymm_mem_symmetricHomogeneousSubmodule c⟩ μ =
+      c μ.val := by
+  rw [msymmBasis_repr_apply, coeff_sum]
+  simp [coeff_msymm_partWeight R _ μ.val μ.property]
 
 /-- **The Kostka numbers are the coordinates of a Schur polynomial in the monomial basis**, which
 is the monomial expansion `TauCeti.schurPoly_eq_sum_kostkaNumber_smul_msymm` read as a change of

@@ -62,7 +62,7 @@ theorem span_algebraicModularFormsOfLevel_eq_top_of_span_values
   rw [V.algebraicModularFormsOfLevel_one_of_isOpen ρ hK]
   refine (V.coefficientRep ρ).span_weightSpaceCoind_eq_top_of_span_values_eq_top
     V.finiteRationalEmbedding 1 hc A hzero (fun q γ k ↦ ?_) (fun q γ k he w ↦ ?_) hspan
-  · simpa only [MonoidHom.one_apply, one_smul, coefficientRep_apply] using hcov q γ k
-  · simpa only [MonoidHom.one_apply, one_smul, coefficientRep_apply] using hstab q γ k he w
+  · simpa only [one_apply, one_smul, coefficientRep_apply] using hcov q γ k
+  · simpa only [one_apply, one_smul, coefficientRep_apply] using hstab q γ k he w
 
 end TauCeti.FramedHermitianSpace

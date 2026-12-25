@@ -167,7 +167,7 @@ theorem forall_asAlgebraHom_piHyperplaneSum_apply_eq_zero_iff
           (((ψ i (_root_.Matrix.GeneralLinearGroup.det (s : GL r (K i))))⁻¹ : Oˣ) : O) •
             ρ (Pi.mulSingle i (s : GL r (K i))) v := by
     simp only [hyperplaneSum_def, asAlgebraHom_subgroupCharSum_apply, MonoidHom.comp_apply,
-      Units.coeHom_apply, MonoidHom.inv_apply, MonoidHom.mulSingle_apply]
+      Units.coeHom_apply, inv_apply, MonoidHom.mulSingle_apply]
   constructor
   · intro h i l hl
     let rows : ∀ j, r → K j := Pi.single i l

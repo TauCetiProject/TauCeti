@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Basic
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.LocallyDiscrete
 
+import TauCeti.CategoryTheory.Bicategory.Functor.Prelax
 import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 
 /-!

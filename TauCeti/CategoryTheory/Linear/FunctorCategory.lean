@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.Biproducts
 public import Mathlib.CategoryTheory.Limits.HasLimits
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
@@ -13,9 +14,10 @@ public import Mathlib.CategoryTheory.Linear.LinearFunctor
 # Linearity of evaluation, of `colim` and of flipped functors
 
 For an `R`-linear category `C`, the functor category `J ⥤ C` is `R`-linear with the objectwise
-scalar action (`CategoryTheory.functorCategoryLinear`). This file records three consequences, the
+scalar action (`CategoryTheory.functorCategoryLinear`). This file records four consequences, the
 scalar counterparts of the additivity of evaluation, of `colim` and of `Functor.flip`:
 
+* `CategoryTheory.Limits.biproductFunctor_linear`: a biproduct of linear functors is linear;
 * `CategoryTheory.evaluation_obj_linear`: evaluation at an object is an `R`-linear functor;
 * `CategoryTheory.Limits.colim_linear`: taking colimits of shape `J` is an `R`-linear functor
   `(J ⥤ C) ⥤ C`, since a map out of a colimit is determined by its composites with the
@@ -53,5 +55,28 @@ instance Functor.flip_linear {C D E : Type*} [Category* C] [Category* D] [Catego
   map_smul f r := by
     ext X
     exact Functor.map_smul (F.obj X) r f
+
+/-- A biproduct of scalar-linear functors is scalar-linear. -/
+instance Limits.biproductFunctor_linear {J C D : Type*}
+    [Category* C] [Category* D] [Preadditive C] [Preadditive D]
+    [CategoryTheory.Linear R C] [CategoryTheory.Linear R D]
+    (P : J → C ⥤ D) [HasBiproduct P] [∀ j, (P j).Linear R] :
+    (⨁ P).Linear R := by
+  apply (Functor.linear_iff R _).2
+  intro X r
+  -- Scalar identities form a natural transformation even before linearity is known.
+  let α : (⨁ P) ⟶ (⨁ P) := Functor.whiskerRight (r • 𝟙 (𝟭 C)) (⨁ P)
+  have h : α = r • 𝟙 (⨁ P) := by
+    apply biproduct.hom_ext'
+    intro j
+    apply NatTrans.ext
+    funext Y
+    simp only [α, Functor.whiskerRight_app, NatTrans.comp_app,
+      NatTrans.app_smul, NatTrans.id_app, Functor.id_obj]
+    rw [← (biproduct.ι P j).naturality, Functor.map_smul, Functor.map_id,
+      Linear.smul_comp, Category.id_comp, Linear.comp_smul, Category.comp_id]
+  simpa only [α, Functor.whiskerRight_app, NatTrans.app_smul, NatTrans.id_app,
+    Functor.id_obj] using
+    congrArg (fun β : (⨁ P) ⟶ (⨁ P) ↦ β.app X) h
 
 end CategoryTheory

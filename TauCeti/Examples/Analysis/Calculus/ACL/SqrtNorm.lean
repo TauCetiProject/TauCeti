@@ -53,7 +53,7 @@ theorem norm_formalDeriv_sqrtNorm {x : ℝ²} (hx : x ≠ 0) :
     ‖formalDeriv sqrtNorm x‖ = 1 / 2 * ‖x‖ ^ (-(1 / 2) : ℝ) := by
   have hfun : sqrtNorm = fun x : ℝ² ↦ ‖x‖ ^ (1 / 2 : ℝ) := funext sqrtNorm_apply
   rw [hfun, formalDeriv_eq_fderiv (hasFDerivAt_norm_rpow_of_ne _ hx).differentiableAt,
-    norm_fderiv_norm_rpow_of_ne _ hx]
+    norm_fderiv_norm_rpow _ (.inl hx)]
   norm_num
 
 /-- Almost everywhere, the `q`-th power of the norm of the formal derivative of `|x|^{1/2}` is

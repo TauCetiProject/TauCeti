@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Sets.Opens
+public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Analysis.Normed.Affine.Simplex
 public import TauCeti.Geometry.Convex.FullSimplex
 public import TauCeti.Geometry.Euclidean.Incenter
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.Convex.Combination
+import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Measure.Hausdorff
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
@@ -39,7 +41,7 @@ quantities attached to a single cell in finite element analysis:
   against Hausdorff measure are thereby compared with integrals over a fixed face of `K̂`, through
   the Lipschitz and inverse-Lipschitz bounds
   `LipschitzOnWith.eLpNorm_restrict_image_smul_hausdorffMeasure_le` and
-  `AntilipschitzWith.eLpNorm_comp_restrict_hausdorffMeasure_le`; this is the scaling step of
+  `AntilipschitzWith.eLpNorm_comp_restrict_smul_hausdorffMeasure_le`; this is the scaling step of
   discrete trace inequalities.
 * `Affine.Simplex.cellDiam K`, the diameter `h_K` of the closed cell.
 * `Affine.Simplex.cellInball K`, the diameter `ρ_K = 2 r_K` of the inscribed ball, with
@@ -68,7 +70,11 @@ is finiteness of its `(d - 1)`-dimensional surface measure. Continuous functions
 simplex are determined by their almost-everywhere values for intrinsic-dimensional Hausdorff
 measure (`Affine.Simplex.eqOn_closedInterior_of_ae_eq_hausdorffMeasure`) and lie in every
 Lᵖ for this restricted measure
-(`Affine.Simplex.memLp_hausdorffMeasure_of_continuousOn_closedInterior`).
+(`Affine.Simplex.memLp_hausdorffMeasure_of_continuousOn_closedInterior`), as well as for its
+normalized Euclidean version `μHE[n]`
+(`Affine.Simplex.memLp_euclideanHausdorffMeasure_of_continuousOn_closedInterior`), on which they
+are therefore integrable
+(`Affine.Simplex.integrableOn_euclideanHausdorffMeasure_of_continuousOn_closedInterior`).
 
 A cell spanning the space contains its inscribed ball and is star-shaped with respect to every
 point of it (`Affine.Simplex.ball_subset_and_starConvex`). This is the geometric hypothesis of
@@ -507,6 +513,41 @@ theorem memLp_hausdorffMeasure_of_continuousOn_closedInterior {V P F : Type*}
     isFiniteMeasure_restrict.2 (K.hausdorffMeasure_closedInterior_lt_top le_rfl).ne
   exact (hf.memLp_top_restrict_of_subset_isCompact K.isCompact_closedInterior
     K.isClosed_closedInterior.measurableSet Subset.rfl).mono_exponent le_top
+
+/-- A function continuous on a closed simplex lies in every Lᵖ on it for normalized Euclidean
+Hausdorff measure in the dimension of the simplex. -/
+theorem memLp_euclideanHausdorffMeasure_of_continuousOn_closedInterior {V P F : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P]
+    [MeasurableSpace P] [BorelSpace P] [SeminormedAddCommGroup F]
+    {n : ℕ} (K : Simplex ℝ P n) {f : P → F} (hf : ContinuousOn f K.closedInterior)
+    (p : ℝ≥0∞) :
+    MemLp f p (μHE[n].restrict K.closedInterior) := by
+  rw [euclideanHausdorffMeasure_def, restrict_smul]
+  exact (K.memLp_hausdorffMeasure_of_continuousOn_closedInterior hf p).smul_measure_nnreal
+
+/-- A function continuous on a closed simplex is integrable on it for normalized Euclidean
+Hausdorff measure in the dimension of the simplex. -/
+theorem integrableOn_euclideanHausdorffMeasure_of_continuousOn_closedInterior {V P F : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P]
+    [MeasurableSpace P] [BorelSpace P] [SeminormedAddCommGroup F]
+    {n : ℕ} (K : Simplex ℝ P n) {f : P → F} (hf : ContinuousOn f K.closedInterior) :
+    IntegrableOn f K.closedInterior μHE[n] :=
+  memLp_one_iff_integrable.1 (K.memLp_euclideanHausdorffMeasure_of_continuousOn_closedInterior hf 1)
+
+/-- A real function continuous on a closed simplex has zero squared intrinsic L² norm
+exactly when it vanishes everywhere on the simplex, including on the boundary.
+The simplex need not span the ambient space. -/
+theorem setIntegral_sq_eq_zero_iff {V P : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P]
+    [MeasurableSpace P] [BorelSpace P] (K : Simplex ℝ P n) {f : P → ℝ}
+    (hf : ContinuousOn f K.closedInterior) :
+    (∫ x in K.closedInterior, f x ^ 2 ∂μHE[n]) = 0 ↔ EqOn f 0 K.closedInterior := by
+  rw [integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)
+    (K.integrableOn_euclideanHausdorffMeasure_of_continuousOn_closedInterior (hf.pow 2))]
+  simp only [Filter.EventuallyEq, Pi.zero_apply, sq_eq_zero_iff,
+    Measure.ae_restrict_euclideanHausdorffMeasure]
+  exact ⟨K.eqOn_closedInterior_of_ae_eq_hausdorffMeasure hf continuousOn_const,
+    fun h ↦ h.aeEq_restrict K.isClosed_closedInterior.measurableSet⟩
 
 end Measure
 

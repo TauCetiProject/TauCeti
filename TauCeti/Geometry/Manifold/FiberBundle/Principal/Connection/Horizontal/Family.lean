@@ -27,9 +27,10 @@ build smooth local sections by transport along short paths: over a finite-dimens
 boundary, every point `y₀` of the total space has a local section, smooth at the base point of `y₀`,
 whose values are transports of `y₀` along smooth paths from its base point that rest at their
 endpoints (`TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiffAt_section_eq_horizontalLift`).
-The paths can be chosen independently of the connection
-(`TauCeti.PrincipalBundle.exists_forall_contMDiffAt_horizontalLift`), so that transports of two
-connections along the same paths are smooth together.
+The paths can be chosen independently of the bundle and the connection, as the chart segments
+`TauCeti.chartSegment`
+(`TauCeti.PrincipalBundle.IsConnectionForm.contMDiffAt_horizontalLift_chartSegment`), so that
+transports of two connections along the same paths are smooth together.
 
 The proof follows the existence proof of horizontal lifts. Over the base set of the preferred
 trivialization at a point `b₀`, write `σ (c, t)` for the point over `Γ c t` with coordinate `1`.
@@ -47,9 +48,9 @@ solutions of the group equation, the right evolutions
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.contMDiffOn_horizontalLift_param`: parallel transport
   depends smoothly on the parameter of a smooth family of paths and starting points.
-* `TauCeti.PrincipalBundle.exists_forall_contMDiffAt_horizontalLift`: near every point of the base
-  there is a family of short paths, independent of the connection, along which parallel transport
-  is smooth for every connection.
+* `TauCeti.PrincipalBundle.IsConnectionForm.contMDiffAt_horizontalLift_chartSegment`: parallel
+  transport along the chart segments from a point of the base (`TauCeti.chartSegment`), short
+  paths independent of the bundle and of the connection, is smooth for every connection.
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiffAt_section_eq_horizontalLift`: every
   point has a local section, smooth at its base point, whose values are transports of that point
   along smooth paths resting at their endpoints.
@@ -159,21 +160,15 @@ theorem contMDiffOn_horizontalLift_param (hA : IsConnectionForm A)
 
 end IsConnectionForm
 
-variable (G P IG) in
-/-- **Smooth families of short paths for parallel transport.** Over a finite-dimensional base
-without boundary, every point `b₀` has a family of smooth paths `Γ b` from `b₀` to the points `b`
-near `b₀`, resting at `b₀` up to time `0` and at `b` from time `1` on, along which parallel
-transport is smooth for every connection: for every connection form `A` and every point `y₀` over
-`b₀`, the transport of `y₀` along `Γ b` from time `0` to time `1` is smooth in `b` at `b₀`. The
-family does not depend on the connection, so transports for two connections along the same paths
-can be compared. -/
-theorem exists_forall_contMDiffAt_horizontalLift [IB.Boundaryless] [FiniteDimensional ℝ EB]
-    (b₀ : B) :
-    ∃ Γ : B → ℝ → B, (∀ᶠ b in 𝓝 b₀, ContMDiff 𝓘(ℝ, ℝ) IB ∞ (Γ b) ∧ (∀ t ≤ 0, Γ b t = b₀) ∧
-      (∀ t, 1 ≤ t → Γ b t = b)) ∧
-      ∀ {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}, IsConnectionForm A →
-        ∀ y₀ : ManifoldTotalSpace G P, proj G P y₀ = b₀ →
-          ContMDiffAt IB (IB.prod IG) ∞ (fun b ↦ horizontalLift A (Γ b) 0 y₀ 1) b₀ := by
+/-- **Parallel transport along chart segments is smooth.** Over a finite-dimensional base without
+boundary, let `A` be a connection form and `y₀` a point over `b₀`. The transport of `y₀` from time
+`0` to time `1` along the chart segment from `b₀` to `b` (`TauCeti.chartSegment`) is smooth in `b`
+at `b₀`. The chart segments depend only on the base, not on the bundle or the connection, so
+transports for connections on different bundles along the same paths are smooth together. -/
+theorem IsConnectionForm.contMDiffAt_horizontalLift_chartSegment [IB.Boundaryless]
+    [FiniteDimensional ℝ EB] {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+    (hA : IsConnectionForm A) {b₀ : B} {y₀ : ManifoldTotalSpace G P} (hy₀ : proj G P y₀ = b₀) :
+    ContMDiffAt IB (IB.prod IG) ∞ (fun b ↦ horizontalLift A (chartSegment IB b₀ b) 0 y₀ 1) b₀ := by
   set φ := extChartAt IB b₀
   set c₀ := φ b₀
   -- A ball around `c₀` whose points are charts of points of the base set of `P` at `b₀`.
@@ -200,19 +195,15 @@ theorem exists_forall_contMDiffAt_horizontalLift [IB.Boundaryless] [FiniteDimens
       fun z hz ↦ (hrV (hseg z.1 hz.1 z.2)).1
   have hΓ₀ (c : EB) {t : ℝ} (ht : t ≤ 0) : Γ c t = b₀ := by
     simp [Γ, Real.smoothTransition.zero_of_nonpos ht, φ, c₀]
-  refine ⟨fun b ↦ Γ (φ b), ?_, fun {A} hA y₀ hy₀ ↦ ?_⟩
-  · filter_upwards [extChartAt_source_mem_nhds (I := IB) b₀,
-      (continuousAt_extChartAt b₀).preimage_mem_nhds (Metric.ball_mem_nhds c₀ hr)]
-      with b hb hbr
-    refine ⟨hΓ.comp_contMDiff (contMDiff_const.prodMk_space contMDiff_id)
-      (fun t ↦ ⟨hbr, mem_univ t⟩), fun t ht ↦ hΓ₀ _ ht, fun t ht ↦ ?_⟩
-    simp [Γ, Real.smoothTransition.one_of_one_le ht, φ.left_inv hb]
-  · have hF := hA.contMDiffOn_horizontalLift_param isOpen_ball hΓ
-      (fun c hc t ↦ (hrV (hseg c hc t)).2) (s := 0) contMDiffOn_const
-      (fun c _ ↦ hy₀.trans (hΓ₀ c le_rfl).symm)
-    have hmem : (c₀, (1 : ℝ)) ∈ ball c₀ r ×ˢ (univ : Set ℝ) := ⟨mem_ball_self hr, mem_univ _⟩
-    exact ((hF _ hmem).contMDiffAt ((isOpen_ball.prod isOpen_univ).mem_nhds hmem)).comp
-      (I' := 𝓘(ℝ, EB × ℝ)) b₀ (contMDiffAt_extChartAt.prodMk_space contMDiffAt_const)
+  have hF := hA.contMDiffOn_horizontalLift_param isOpen_ball hΓ
+    (fun c hc t ↦ (hrV (hseg c hc t)).2) (s := 0) contMDiffOn_const
+    (fun c _ ↦ hy₀.trans (hΓ₀ c le_rfl).symm)
+  have hmem : (c₀, (1 : ℝ)) ∈ ball c₀ r ×ˢ (univ : Set ℝ) := ⟨mem_ball_self hr, mem_univ _⟩
+  -- The chart segment from `b₀` to `b` is the path `Γ` at the chart point of `b`.
+  have hΓb (b : B) : chartSegment IB b₀ b = Γ (φ b) := funext (chartSegment_apply (I := IB) b₀ b)
+  simp only [hΓb]
+  exact ((hF _ hmem).contMDiffAt ((isOpen_ball.prod isOpen_univ).mem_nhds hmem)).comp
+    (I' := 𝓘(ℝ, EB × ℝ)) b₀ (contMDiffAt_extChartAt.prodMk_space contMDiffAt_const)
 
 namespace IsConnectionForm
 
@@ -227,11 +218,10 @@ theorem exists_contMDiffAt_section_eq_horizontalLift [IB.Boundaryless] [FiniteDi
     ∃ σ : B → ManifoldTotalSpace G P, ContMDiffAt IB (IB.prod IG) ∞ σ (proj G P y₀) ∧
       ∀ᶠ b in 𝓝 (proj G P y₀), ∃ γ : ℝ → B, ContMDiff 𝓘(ℝ, ℝ) IB ∞ γ ∧
         (∀ t ≤ 0, γ t = proj G P y₀) ∧ (∀ t, 1 ≤ t → γ t = b) ∧
-        σ b = horizontalLift A γ 0 y₀ 1 := by
-  obtain ⟨Γ, hΓ, hsmooth⟩ :=
-    exists_forall_contMDiffAt_horizontalLift G IG P (IB := IB) (proj G P y₀)
-  exact ⟨_, hsmooth hA y₀ rfl,
-    hΓ.mono fun b ⟨hγ, h₀, h₁⟩ ↦ ⟨Γ b, hγ, h₀, h₁, rfl⟩⟩
+        σ b = horizontalLift A γ 0 y₀ 1 :=
+  ⟨_, hA.contMDiffAt_horizontalLift_chartSegment rfl,
+    (eventually_contMDiff_chartSegment (n := ⊤) univ_mem).mono
+      fun _ h ↦ ⟨_, h.1, h.2.1, h.2.2.1, rfl⟩⟩
 
 end IsConnectionForm
 
