@@ -41,6 +41,8 @@ of classes with values in `ULift ℤ` can be computed in the cohomology ring wit
 
 * `TopCat.uliftIntegralCohomologyEquiv`: classes with values in `ULift ℤ` read in unit
   coefficients.
+* `TopCat.uliftIntCohomologyIso`: cohomology with coefficients `ULift ℤ` is cohomology with
+  coefficients `ℤ`, naturally in the space (`TopCat.uliftIntCohomologyIso_naturality`).
 
 ## Main results
 
@@ -254,6 +256,35 @@ theorem uliftIntegralCohomologyEquiv_mem_range_singularCohomologyMap_iff {Y : To
     exact ⟨Y.uliftIntegralCohomologyEquiv n c,
       (uliftIntegralCohomologyEquiv_naturality X f n c).symm⟩
 
+/-- **Cohomology with coefficients `ULift ℤ` is cohomology with coefficients `ℤ`.** Change both the
+chain coefficients and the cochain values along `TauCeti.integralCoeffIso`, as
+`TauCeti.uliftIntHomologyIso` changes the coefficients of homology. The cohomology with
+coefficients `ℤ`, unlike its reading `TopCat.uliftIntegralCohomologyEquiv` in unit coefficients,
+is taken with the `ℤ`-linear structure found by instance search, as the transition classes of
+circle bundles are. -/
+def uliftIntCohomologyIso (n : ℕ) :
+    X.singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) n ≅
+      X.singularCohomology (ModuleCat.of ℤ ℤ) ℤ (ModuleCat.of ℤ ℤ) n :=
+  (X.singularCohomologyChainCoefficientIso ℤ (ModuleCat.of ℤ ℤ) integralCoeffIso n ≪≫
+    X.singularCohomologyValueIso ℤ integralCoeffIso.symm n).symm
+
+/-- **Naturality of `TopCat.uliftIntCohomologyIso`**: changing the coefficients from `ULift ℤ` to
+`ℤ` commutes with the maps induced by continuous maps. -/
+@[reassoc]
+theorem uliftIntCohomologyIso_naturality {Y : TopCat.{0}} (f : X ⟶ Y) (n : ℕ) :
+    TopCat.singularCohomologyMap f n ≫ (X.uliftIntCohomologyIso n).hom =
+      (Y.uliftIntCohomologyIso n).hom ≫ TopCat.singularCohomologyMap f n := by
+  -- The inverse changes the chain coefficients and then the cochain values, each naturally.
+  have h : TopCat.singularCohomologyMap f n ≫ (X.uliftIntCohomologyIso n).inv =
+      (Y.uliftIntCohomologyIso n).inv ≫ TopCat.singularCohomologyMap f n := by
+    simp only [uliftIntCohomologyIso, Iso.symm_inv, Iso.trans_hom,
+      TopCat.singularCohomologyChainCoefficientIso_hom, TopCat.singularCohomologyValueIso_hom,
+      Category.assoc]
+    rw [TopCat.singularCohomologyChainCoefficientMap_naturality_assoc,
+      TopCat.singularCohomologyValueMap_naturality]
+  simpa using (congrArg (fun g ↦ (Y.uliftIntCohomologyIso n).hom ≫ g ≫
+    (X.uliftIntCohomologyIso n).hom) h).symm
+
 /-- **Kronecker pairings through `TopCat.uliftIntegralCohomologyEquiv`**: evaluating the reading of
 an integral class `a` in unit coefficients on the reading of `z ∈ Hₙ(X; ULift ℤ)` in `Hₙ(X; ℤ)`
 (`TauCeti.uliftIntHomologyIso`) is evaluating `a` on `z`. -/
@@ -265,22 +296,14 @@ theorem singularKronecker_uliftIntegralCohomologyEquiv (n : ℕ)
         ModuleCat.instLinear n (X.uliftIntegralCohomologyEquiv n a)).hom
           ((uliftIntHomologyIso X n).hom.hom z) =
       ((X.singularKronecker ℤ n a).hom z).down := by
-  -- The two changes of chain coefficients `ULift ℤ ≅ ℤ` are mutually inverse.
-  have hid : uliftIntIso.hom ≫ integralCoeffIso.inv = 𝟙 (ModuleCat.of ℤ (ULift.{0} ℤ)) := by
-    ext x
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_id, LinearMap.id_apply]
-    rw [uliftIntIso_hom_apply, integralCoeffIso_inv_apply]
-  have h := congrArg (fun φ ↦ (φ.app X).hom z)
-    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) n).map_comp uliftIntIso.hom
-      integralCoeffIso.inv)
-  simp only [hid, CategoryTheory.Functor.map_id, NatTrans.id_app, ModuleCat.hom_id,
-    LinearMap.id_apply, NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply] at h
   have hv := congrArg (fun g ↦ g.hom z) (singularKronecker_coefficient_naturality (k := ℤ) (X := X)
     integralCoeffIso.hom n a)
   rw [uliftIntegralCohomologyEquiv_apply, singularKronecker_integralCohomologyEquiv,
     uliftIntHomologyIso_hom]
   -- The Kronecker map on the left is by definition the composite of its two factors.
-  refine (congrArg _ h.symm).trans (hv.trans ?_)
+  refine (congrArg _
+    (singularHomologyFunctor_map_integralCoeffIso_inv_uliftIntIso_hom_apply X n z)).trans
+      (hv.trans ?_)
   exact integralCoeffIso_hom_apply _
 
 end TopCat

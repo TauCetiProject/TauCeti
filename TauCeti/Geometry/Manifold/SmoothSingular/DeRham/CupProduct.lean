@@ -14,7 +14,7 @@ import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
 import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.AddCircle
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Hopf.IntegralClass
-import TauCeti.Geometry.Manifold.SmoothSingular.CrossTorus
+import TauCeti.Geometry.Manifold.SmoothSingular.Cross.Torus
 import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.PrescribedPeriods
 
 /-!
@@ -79,18 +79,6 @@ private def kronecker {X : Type} [TopologicalSpace X] (u : H2 X) :
     ((singularChains ℤ).obj (TopCat.of X)).homology 2 →+ ℤ :=
   ((TopCat.of X).singularKronecker ℤ 2 u).hom.toAddMonoidHom
 
-private theorem kronecker_add {X : Type} [TopologicalSpace X] (u v : H2 X) :
-    kronecker (u + v) = kronecker u + kronecker v :=
-  AddMonoidHom.ext fun z ↦ congrArg (fun g ↦ g.hom z)
-    (map_add ((TopCat.of X).singularKronecker ℤ 2) u v)
-
-private theorem kronecker_singularCohomologyMap {X Y : Type} [TopologicalSpace X]
-    [TopologicalSpace Y] (f : C(X, Y)) (u : H2 Y)
-    (z : ((singularChains ℤ).obj (TopCat.of X)).homology 2) :
-    kronecker (TopCat.singularCohomologyMap (TopCat.ofHom f) 2 u) z =
-      kronecker u (ContinuousMap.singularHomologyMap ℤ 2 f z) :=
-  congrArg (fun g ↦ g.hom z) (TopCat.singularKronecker_naturality (k := ℤ) (TopCat.ofHom f) 2 u)
-
 /-- The closed two-form `φ` represents the integral class `u`: its periods are the values of `u`. -/
 private def Represents (φ : closedForms I M 2) (u : H2 M) : Prop :=
   closedFormHomologyPeriod φ = (Int.castAddHom ℝ).comp (kronecker u)
@@ -107,7 +95,9 @@ private theorem exists_represents (I : ModelWithCorners ℝ E H) [IsManifold I �
 /-- Sums of closed two-forms represent sums of classes. -/
 private theorem Represents.add {φ θ : closedForms I M 2} {u v : H2 M} (hφ : Represents φ u)
     (hθ : Represents θ v) : Represents (φ + θ) (u + v) := by
-  rw [Represents, closedFormHomologyPeriod_add, hφ, hθ, kronecker_add, AddMonoidHom.comp_add]
+  have h : kronecker (u + v) = kronecker u + kronecker v := AddMonoidHom.ext fun z ↦
+    congrArg (fun g ↦ g.hom z) (map_add ((TopCat.of M).singularKronecker ℤ 2) u v)
+  rw [Represents, closedFormHomologyPeriod_add, hφ, hθ, h, AddMonoidHom.comp_add]
 
 variable {E' H' : Type} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} {N : Type} [TopologicalSpace N]
@@ -119,8 +109,10 @@ private theorem Represents.mpullback {f : M → N} (hf : ContMDiff I J ∞ f) {�
     Represents (closedForms.mpullback f hf 2 φ)
       (TopCat.singularCohomologyMap (TopCat.ofHom ⟨f, hf.continuous⟩) 2 u) :=
   AddMonoidHom.ext fun z ↦ by
-    rw [closedFormHomologyPeriod_mpullback, hφ, AddMonoidHom.comp_apply, AddMonoidHom.comp_apply,
-      kronecker_singularCohomologyMap]
+    rw [closedFormHomologyPeriod_mpullback, hφ, AddMonoidHom.comp_apply, AddMonoidHom.comp_apply]
+    -- `ContinuousMap.singularHomologyMap` is by definition the singular homology functor map.
+    exact congrArg (fun g ↦ Int.castAddHom ℝ (g.hom z))
+      (TopCat.singularKronecker_naturality (k := ℤ) (TopCat.ofHom ⟨f, hf.continuous⟩) 2 u).symm
 
 /-- The periods of a wedge product depend only on the periods of the factors. -/
 private theorem closedFormHomologyPeriod_wedgeClosed_congr {φ φ' θ θ' : closedForms I M 2}
@@ -162,7 +154,12 @@ private theorem wedgeClosed_mpullback {f : M → N} (hf : ContMDiff I J ∞ f)
   simp only [closedForms.coe_mpullback]
   exact (SmoothForm.mpullback_wedge f hf φ.val θ.val).symm
 
-/-- The pairing of the cup product of two classes of `H²(X; ℤ)` with `H₄(X; ℤ)`. -/
+/-- The pairing of the cup product of two classes of `H²(X; ℤ)` with `H₄(X; ℤ)`: the cup pairing
+`TopCat.singularCupPairing` (`cup_apply`), as an additive map on the presentation
+`((singularChains ℤ).obj (TopCat.of X)).homology 4` of `H₄(X; ℤ)` in which periods and cross
+products are stated. The cup pairing takes the definitionally equal but syntactically different
+presentation by the singular homology functor, and rewriting across the two fails, so the lemmas
+below transfer its additivity, symmetry and naturality to this presentation. -/
 private def cup {X : Type} [TopologicalSpace X] (u v : H2 X) :
     ((singularChains ℤ).obj (TopCat.of X)).homology 4 →+ ℤ :=
   ((TopCat.of X).singularKronecker ℤ 4 ((TopCat.of X).singularCup ℤ (λ_ (𝟙_ (ModuleCat.{0} ℤ))).inv
@@ -370,8 +367,8 @@ private theorem exists_represents_squareAt_torus :
     squareAt_sumForm b b torusClass torusClass _ _ ?_⟩
   · rw [cup_sumClass]
     exact mul_ne_zero two_ne_zero (mul_ne_zero hb hb)
-  · rw [closedFormHomologyPeriod_wedgeClosed_smul_wedgeTimeForm, hσ]
-    rfl
+  · rw [closedFormHomologyPeriod_wedgeClosed_smul_wedgeTimeForm, hσ, AddMonoidHom.comp_apply,
+      Int.coe_castAddHom]
 
 end Torus
 

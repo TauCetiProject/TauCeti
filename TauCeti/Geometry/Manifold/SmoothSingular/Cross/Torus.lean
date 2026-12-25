@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.SmoothSingular.CrossLoop
+public import TauCeti.Geometry.Manifold.SmoothSingular.Cross.Loop
 public import TauCeti.Geometry.Manifold.SmoothSingular.Torus
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Assoc
 
@@ -44,21 +44,14 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type} [TopologicalSpace M]
   [ChartedSpace H M] [T2Space M] [SigmaCompactSpace M] [IsManifold I ∞ M]
 
-omit [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M] [IsManifold I ∞ M] in
-/-- The reassociation `(M × ℝ/p) × ℝ/q → M × (ℝ/p × ℝ/q)` is smooth. -/
-private theorem contMDiff_prodAssoc (p q : ℝ) [Fact (0 < p)] [Fact (0 < q)] :
-    ContMDiff ((I.prod 𝓘(ℝ)).prod 𝓘(ℝ)) (I.prod (𝓘(ℝ).prod 𝓘(ℝ))) ∞
-      (Homeomorph.prodAssoc M (AddCircle p) (AddCircle q)) :=
-  (contMDiff_fst.comp contMDiff_fst).prodMk
-    ((contMDiff_snd.comp contMDiff_fst).prodMk contMDiff_snd)
-
 omit [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M] in
 /-- Reassociating `pr₁^* α ∧ pr₂^* (pr₁^* β ∧ pr₂^* γ)` gives
 `pr₁^* (pr₁^* α ∧ pr₂^* β) ∧ pr₂^* γ`. -/
 private theorem mpullback_prodAssoc_wedge {p q : ℝ} [Fact (0 < p)] [Fact (0 < q)]
     {n : ℕ} (α : SmoothForm I M ℝ n) (β : SmoothForm 𝓘(ℝ) (AddCircle p) ℝ 1)
     (γ : SmoothForm 𝓘(ℝ) (AddCircle q) ℝ 1) :
-    SmoothForm.mpullback _ (contMDiff_prodAssoc (I := I) (M := M) p q)
+    SmoothForm.mpullback _
+        (Diffeomorph.prodAssoc I 𝓘(ℝ) 𝓘(ℝ) M (AddCircle p) (AddCircle q) ∞).contMDiff
         (SmoothForm.wedge (l := 1 + 1) (SmoothForm.mpullback Prod.fst contMDiff_fst α)
           (SmoothForm.mpullback Prod.snd contMDiff_snd
             (SmoothForm.wedge (SmoothForm.mpullback Prod.fst contMDiff_fst β)
@@ -90,8 +83,10 @@ theorem closedFormHomologyPeriod_wedge_wedgeTimeForm_singularHomologyCrossBiline
       closedFormHomologyPeriod α y * (p * q) := by
   rw [addCircleProdFundamentalClass_def,
     ← TopCat.singularHomologyMap_prodAssoc_singularHomologyCrossBilinear ℤ (p := n)
-      (pq := n + 1) (qr := 2) (n := n + 2) rfl rfl rfl rfl,
-    ← closedFormHomologyPeriod_mpullback (contMDiff_prodAssoc p q)]
+      (pq := n + 1) (qr := 2) (n := n + 2) rfl rfl rfl rfl]
+  -- The reassociation homeomorphism is the underlying map of `Diffeomorph.prodAssoc`.
+  refine (closedFormHomologyPeriod_mpullback
+    (Diffeomorph.prodAssoc I 𝓘(ℝ) 𝓘(ℝ) M (AddCircle p) (AddCircle q) ∞).contMDiff _ _).symm.trans ?_
   have h₁ := AddCircle.closedFormHomologyPeriod_wedge_singularHomologyCrossBilinear_fundamentalClass
     p α ⟨AddCircle.timeForm p, SmoothForm.mem_closedForms_iff_isClosed.2
       (AddCircle.isClosed_timeForm p)⟩ y
