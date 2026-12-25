@@ -54,6 +54,11 @@ def point (a : ℚ) : 𝟙_ (Over (Spec (.of ℚ))) ⟶ 𝔸¹ :=
     exact (Spec.map_comp _ _).symm.trans (by
       rw [← CommRingCat.ofHom_comp, h, CommRingCat.ofHom_id, Spec.map_id, Over.tensorUnit_hom])
 
+/-- The scheme morphism underlying the point `X = a` is the spectrum of evaluation at `a`. -/
+@[simp]
+theorem point_left (a : ℚ) : (point a).left = Spec.map (CommRingCat.ofHom (evalRingHom a)) :=
+  (rfl)
+
 /-- The integers acting on the affine line by translations: `n` acts by `X ↦ X + n` on
 coordinates. -/
 def translation : Multiplicative ℤ →* Aut 𝔸¹ :=
@@ -63,31 +68,43 @@ def translation : Multiplicative ℤ →* Aut 𝔸¹ :=
       refine Iso.ext ((congrArg shift ?_).trans (shift_comp _ _).symm)
       rw [toAdd_mul, Int.cast_add, add_comm]
 
+/-- The scheme morphism underlying translation by `n` is the spectrum of `X ↦ X + n`. -/
+@[simp]
+theorem translation_hom_left (n : ℤ) :
+    (translation (Multiplicative.ofAdd n)).asIso.hom.left =
+      Spec.map (CommRingCat.ofHom (taylorAlgHom (n : ℚ)).toRingHom) := by
+  -- By definition `translation (ofAdd n)` is the automorphism with underlying morphism `shift n`.
+  have hn : (translation (Multiplicative.ofAdd n)).asIso.hom = shift n := rfl
+  rw [hn, shift, specOverMap_left]
+
 /-- Translation by `n` moves the point `X = a` to the point `X = a + n`. -/
 theorem point_translation (a : ℚ) (n : ℤ) :
     point a ≫ (translation (Multiplicative.ofAdd n)).asIso.hom = point (a + n) := by
   have h : (evalRingHom a).comp (taylorAlgHom (n : ℚ)).toRingHom = evalRingHom (a + n) :=
     RingHom.ext fun f ↦ taylor_eval _ f a
-  have hn : (translation (Multiplicative.ofAdd n)).asIso.hom = shift n := rfl
   refine Over.OverMorphism.ext ?_
-  rw [hn, Over.comp_left, shift, specOverMap_left]
+  rw [Over.comp_left, translation_hom_left, point_left, point_left]
   exact (Spec.map_comp _ _).symm.trans (congrArg (fun φ ↦ Spec.map (CommRingCat.ofHom φ)) h)
 
 /-- The action of `ℤ_ℚ` on the affine line by translation. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 def translationAction : ModObj ℤ_ℚ 𝔸¹ :=
   ModObj.ofMonoidHomAut ((isSplitBy_sigmaConstOverSection _ _).sectionsCover 𝔸¹) translation
 
 attribute [local instance] translationAction
 
+/-- The section of `ℤ_ℚ` at `n` acts on the points of the affine line as translation by `n`. -/
+theorem sigmaConstOverSection_smul (n : ℤ) {T : Over (Spec (.of ℚ))} (x : T ⟶ 𝔸¹) :
+    (toUnit T ≫ sigmaConstOverSection (Spec (.of ℚ)) (Multiplicative ℤ) (Multiplicative.ofAdd n)) •
+      x = x ≫ (translation (Multiplicative.ofAdd n)).asIso.hom := by
+  rw [← ModObj.comp_monoidHomAut_apply_hom, translationAction, ModObj.monoidHomAut_ofMonoidHomAut]
+
 /-- The section of `ℤ_ℚ` at `n` sends the point `X = 0` to the point `X = n`. -/
 theorem sigmaConstOverSection_smul_point_zero (n : ℤ) :
     sigmaConstOverSection (Spec (.of ℚ)) (Multiplicative ℤ) (Multiplicative.ofAdd n) • point 0 =
       point n := by
-  have h := ModObj.comp_monoidHomAut_apply_hom
-    (sigmaConstOverSection (Spec (.of ℚ)) (Multiplicative ℤ)) 𝔸¹ (Multiplicative.ofAdd n) (point 0)
-  rw [toUnit_unit, Category.id_comp, translationAction, ModObj.monoidHomAut_ofMonoidHomAut] at h
-  exact h.symm.trans ((point_translation 0 n).trans (by rw [zero_add]))
+  have h := sigmaConstOverSection_smul n (point 0)
+  rwa [toUnit_unit, Category.id_comp, point_translation, zero_add] at h
 
 /-- **The orbit of `0` under the integers translating the line** consists of the closed points
 `X = n`, for `n ∈ ℤ`. -/
@@ -95,8 +112,9 @@ theorem mem_orbit_zero_iff (p : PrimeSpectrum ℚ[X]) :
     p ∈ SchemeAction.orbit ℤ_ℚ (point 0) ↔ ∃ n : ℤ, p.asIdeal = Ideal.span {X - C (n : ℚ)} := by
   rw [SchemeAction.orbit_eq_iUnion _ _ (isSplitBy_sigmaConstOverSection _ _).exists_left_apply_eq]
   refine Set.mem_iUnion.trans (Multiplicative.toAdd.exists_congr fun n ↦ ?_)
-  rw [← ofAdd_toAdd n, sigmaConstOverSection_smul_point_zero, toAdd_ofAdd, ← ker_evalRingHom]
-  -- The map of spaces underlying `(point a).left` is `PrimeSpectrum.comap (evalRingHom a)`.
+  rw [← ofAdd_toAdd n, sigmaConstOverSection_smul_point_zero, toAdd_ofAdd, ← ker_evalRingHom,
+    point_left]
+  -- The map of spaces underlying `Spec.map φ` is `PrimeSpectrum.comap φ`.
   change p ∈ Set.range (PrimeSpectrum.comap (evalRingHom (n.toAdd : ℚ))) ↔ _
   refine ⟨?_, fun h ↦ ⟨⊥, PrimeSpectrum.ext h.symm⟩⟩
   rintro ⟨q, rfl⟩

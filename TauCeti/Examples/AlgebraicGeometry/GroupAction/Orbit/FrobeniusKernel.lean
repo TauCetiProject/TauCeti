@@ -5,16 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.AdditiveFrobeniusKernel.Basic
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Basic
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveFrobeniusKernel.Scheme
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.FixedPoint
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Reduced
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.ComapRegular
-import TauCeti.Algebra.AlgebraicGroup.AdditiveFrobeniusKernel.PowerBasis
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
-import TauCeti.RingTheory.Polynomial.Truncated.Basic
 
 /-!
 # Orbits of the infinitesimal group `αₚ`
@@ -53,20 +50,6 @@ local notation "𝔾ₐ" => Grp.X (Functor.obj (hopfSpec (CommRingCat.of k)) (op
 /-- The group scheme `αₚ` over `k`, a closed subgroup of the additive group. -/
 local notation "αₚ" => Grp.X (quotientSpec 𝒪[𝔾ₐ] (AlphaP.hopfIdeal (R := k) p))
 
-/-- The group scheme `αₚ` is not reduced. -/
-theorem not_isReduced_alphaP : ¬ IsReduced (αₚ).left := fun h ↦
-  AlphaP.coordinateRing_not_isReduced (R := k) p
-    ((affine_isReduced_iff (.of (𝒪[𝔾ₐ].quotient (AlphaP.hopfIdeal (R := k) p)))).mp h)
-
-/-- The group scheme `αₚ` has only one point. -/
-instance subsingleton_alphaP_left : Subsingleton (αₚ).left := by
-  -- Its coordinate ring `k[t] ⧸ (tᵖ)` is a local ring of finite dimension over `k`.
-  let e := AlphaP.coordinateRingEquivAdjoinRoot (R := k) p
-  have : IsLocalRing (AlphaP.CoordinateRing (R := k) p) := e.symm.toRingEquiv.isLocalRing
-  have : Module.Finite k (AlphaP.CoordinateRing (R := k) p) := (AlphaP.powerBasis (R := k) p).finite
-  have : IsArtinianRing (AlphaP.CoordinateRing (R := k) p) := IsArtinianRing.of_finite k _
-  exact inferInstanceAs (Subsingleton (PrimeSpectrum (AlphaP.CoordinateRing (R := k) p)))
-
 attribute [local instance] ModObj.trivialAction in
 /-- **The trivial action of `αₚ` on `Spec k` has the one-point orbit.** -/
 theorem orbit_trivialAction :
@@ -74,11 +57,17 @@ theorem orbit_trivialAction :
   SchemeAction.orbit_trivialAction_eq_singleton αₚ _ _
 
 /-- The action of `αₚ` on the additive group by translation. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 def translationAction : ModObj αₚ 𝔾ₐ :=
   (Mod.comapRegular (quotientSpecι 𝒪[𝔾ₐ] (AlphaP.hopfIdeal (R := k) p)).hom.hom).mod
 
 attribute [local instance] translationAction
+
+/-- A point `g` of `αₚ` acts on the points of the additive group as translation by the image of `g`
+in the additive group. The group law is written multiplicatively. -/
+theorem translationAction_smul {T : Over (Spec (.of k))} (g : T ⟶ αₚ) (x : T ⟶ 𝔾ₐ) :
+    g • x = (g ≫ (quotientSpecι 𝒪[𝔾ₐ] (AlphaP.hopfIdeal (R := k) p)).hom.hom) * x :=
+  smul_comapRegular _ g x
 
 /-- The orbit of `0` under translation by `αₚ` is the rational point `0`. -/
 theorem orbit_one : SchemeAction.orbit αₚ (1 : 𝟙_ _ ⟶ 𝔾ₐ) =
@@ -93,7 +82,7 @@ theorem isIso_toOrbit_one : IsIso (SchemeAction.toOrbit αₚ (1 : 𝟙_ _ ⟶ �
 theorem not_isReduced_orbitScheme_one :
     ¬ IsReduced (SchemeAction.orbitScheme αₚ (1 : 𝟙_ _ ⟶ 𝔾ₐ)) := fun _ ↦
   have := isIso_toOrbit_one k p
-  not_isReduced_alphaP k p
+  AlphaP.not_isReduced_quotientSpec k p
     (isReduced_of_isOpenImmersion (SchemeAction.toOrbit αₚ (1 : 𝟙_ _ ⟶ 𝔾ₐ)))
 
 /-- **The translation action of `αₚ` does not restrict to the reduced subscheme on the orbit of

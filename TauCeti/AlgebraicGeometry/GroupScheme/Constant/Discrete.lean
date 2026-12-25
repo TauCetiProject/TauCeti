@@ -87,15 +87,25 @@ theorem sigmaConstOverMulEquiv_apply {T : Over S} (f : T ⟶ sigmaConstOver (S :
 def sigmaConstOverSection : Γ →* (𝟙_ (Over S) ⟶ sigmaConstOver (S := S) Γ) :=
   (sigmaConstOverMulEquiv (𝟙_ (Over S))).symm.toMonoidHom.comp LocallyConstant.constMonoidHom
 
-/-- The section of `Γ_S` at `g` is the inclusion of the copy of `S` indexed by `g`. -/
+/-- The section of `Γ_S` at `g` corresponds to the constant function `g`. -/
+-- Not `@[simp]`: `Over.tensorUnit_left` simplifies the type of the left-hand side.
+theorem sigmaConstOverMulEquiv_section (g : Γ) :
+    sigmaConstOverMulEquiv (𝟙_ (Over S)) (sigmaConstOverSection S Γ g) = .const _ g :=
+  MulEquiv.apply_symm_apply _ _
+
+/-- The section of `Γ_S` at `g` is the inclusion `sigmaConstOverι g` of the copy of `S` indexed by
+`g`. The tensor unit of `Over S` is `S` itself, the source of `sigmaConstOverι g`. -/
+theorem sigmaConstOverSection_eq_sigmaConstOverι (g : Γ) :
+    sigmaConstOverSection S Γ g = sigmaConstOverι (S := S) g :=
+  (MulEquiv.symm_apply_eq _).mpr
+    ((sigmaConstOverMulEquiv_apply S Γ _).trans (sigmaConstOverHomEquiv_ι g)).symm
+
+/-- The scheme morphism underlying the section of `Γ_S` at `g` is the inclusion of the copy of `S`
+indexed by `g`. -/
 @[simp]
 theorem sigmaConstOverSection_left (g : Γ) :
     (sigmaConstOverSection S Γ g).left = Sigma.ι (fun _ : Γ ↦ S) g := by
-  -- The tensor unit of `Over S` is `S` itself, the source of `sigmaConstOverι g`.
-  have h : sigmaConstOverSection S Γ g = sigmaConstOverι (S := S) g :=
-    (MulEquiv.symm_apply_eq _).mpr
-      ((sigmaConstOverMulEquiv_apply S Γ _).trans (sigmaConstOverHomEquiv_ι g)).symm
-  rw [h]
+  rw [sigmaConstOverSection_eq_sigmaConstOverι]
   exact sigmaConstOverι_left g
 
 /-- The constant group scheme `Γ_S` is split by its sections at the elements of `Γ`. -/

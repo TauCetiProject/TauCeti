@@ -84,6 +84,9 @@ theorem isPushout_doubledLine : IsPushout (inclusion k) (inclusion k) (inl k) (i
 instance isOpenImmersion_inl : IsOpenImmersion (inl k).left :=
   inferInstanceAs (IsOpenImmersion (pushout.inl (inclusion k).left (inclusion k).left))
 
+instance isOpenImmersion_inr : IsOpenImmersion (inr k).left :=
+  inferInstanceAs (IsOpenImmersion (pushout.inr (inclusion k).left (inclusion k).left))
+
 instance locallyOfFiniteType_doubledLine : LocallyOfFiniteType (doubledLine k).hom :=
   LocallyOfFiniteType.pushout_desc _ _ _ _ rfl
 
@@ -121,11 +124,17 @@ theorem not_isSeparated_doubledLine : ¬ IsSeparated (doubledLine k).hom := by
 /-! ### The action of the multiplicative group -/
 
 /-- The action of the multiplicative group on the affine line by scaling. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 def lineAction : ModObj 𝐒[k[T;T⁻¹]] 𝐒[k[X]] :=
   scaling (MultiplicativeGroup.groupLikeT k).isGroupLikeElem_val
 
 attribute [local instance] ModObj.regular lineAction
+
+/-- A point `g` of the multiplicative group acts on the points of the affine line as multiplication
+by `g`, viewed as a point of the line. -/
+theorem lineAction_smul {T : Over (Spec (.of k))} (g : T ⟶ 𝐒[k[T;T⁻¹]]) (t : T ⟶ 𝐒[k[X]]) :
+    g • t = (g ≫ inclusion k) * t :=
+  scaling_smul _ g t
 
 /-- The inclusion of the multiplicative group in the affine line is equivariant. -/
 instance isModHom_inclusion : IsModHom 𝐒[k[T;T⁻¹]] (inclusion k) := by
@@ -140,15 +149,34 @@ def doubledLineAction : ModObj 𝐒[k[T;T⁻¹]] (doubledLine k) :=
 
 attribute [local instance] doubledLineAction
 
+/-- The multiplicative group acts on the first copy of the affine line by scaling. -/
+instance isModHom_inl : IsModHom 𝐒[k[T;T⁻¹]] (inl k) :=
+  (isPushout_doubledLine k).isModHom_inl 𝐒[k[T;T⁻¹]]
+
+/-- The multiplicative group acts on the second copy of the affine line by scaling. -/
+instance isModHom_inr : IsModHom 𝐒[k[T;T⁻¹]] (inr k) :=
+  (isPushout_doubledLine k).isModHom_inr 𝐒[k[T;T⁻¹]]
+
 /-- The point `1` of the line with a doubled origin, in its first copy of the affine line. It also
 lies in the second copy, since the two copies are glued along the multiplicative group. -/
 def one : 𝟙_ (Over (Spec (.of k))) ⟶ doubledLine k :=
   (1 : 𝟙_ _ ⟶ 𝐒[k[X]]) ≫ inl k
 
+/-- The point `1` of the line with a doubled origin is the point `1` of the first copy of the affine
+line. -/
+theorem one_def : one k = (1 : 𝟙_ _ ⟶ 𝐒[k[X]]) ≫ inl k :=
+  (rfl)
+
+/-- The point `1` of the line with a doubled origin is the point `1` of the second copy of the
+affine line. -/
+theorem one_eq_inr : one k = (1 : 𝟙_ _ ⟶ 𝐒[k[X]]) ≫ inr k := by
+  -- The point `1` of the line is the image of the unit section of the multiplicative group.
+  have h : (1 : 𝟙_ _ ⟶ 𝐒[k[T;T⁻¹]]) ≫ inclusion k = 1 := MonObj.one_comp _
+  rw [one_def, ← h, Category.assoc, Category.assoc, (isPushout_doubledLine k).w]
+
 /-- The orbit morphism of the point `1` is the inclusion of the multiplicative group. -/
 theorem orbitMap_one : orbitMap 𝐒[k[T;T⁻¹]] (one k) = inclusion k ≫ inl k := by
-  have : IsModHom 𝐒[k[T;T⁻¹]] (inl k) := (isPushout_doubledLine k).isModHom_inl 𝐒[k[T;T⁻¹]]
-  rw [one, ← orbitMap_comp, orbitMap_scaling_one]
+  rw [one_def, ← orbitMap_comp, orbitMap_scaling_one]
 
 /-- The orbit morphism of the point `1` is an open immersion. -/
 instance isOpenImmersion_orbitMap_one :

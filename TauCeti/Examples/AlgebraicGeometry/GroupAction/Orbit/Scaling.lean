@@ -18,7 +18,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.AdjoinRoot
 import TauCeti.AlgebraicGeometry.GroupAction.LocallyClosed
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
+import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity.Points
 import TauCeti.RingTheory.PrincipalIdealDomain.Basic
 
 /-!
@@ -67,13 +67,21 @@ instance isMonHom_toLine (ha : IsGroupLikeElem R a) : IsMonHom (toLine ha) :=
 theorem toLine_left (ha : IsGroupLikeElem R a) :
     (toLine ha).left = Spec.map (CommRingCat.ofHom (aeval (R := R) a).toRingHom) := by
   rw [← toAlgHom_aevalBialgHom ha]
+  -- By definition `bialgSpec` sends a homomorphism of bialgebras to a morphism whose underlying
+  -- morphism of schemes is `Spec.map` of the underlying ring homomorphism.
   rfl
 
 /-- The action of `Spec H` on the affine line by `g • t = χ(g) t`, where `χ = toLine ha` is the
 homomorphism attached to a group-like element of `H`. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 def scaling (ha : IsGroupLikeElem R a) : ModObj 𝐒[R, H] 𝐒[R, R[X]] :=
   (Mod.comapRegular (toLine ha)).mod
+
+/-- A point `g` of `Spec H` acts on the points of the affine line as multiplication by its image
+under `toLine`. -/
+theorem scaling_smul (ha : IsGroupLikeElem R a) {T : Over (Spec (.of R))} (g : T ⟶ 𝐒[R, H])
+    (t : T ⟶ 𝐒[R, R[X]]) : letI := scaling ha; g • t = (g ≫ toLine ha) * t :=
+  smul_comapRegular (toLine ha) g t
 
 /-- For the scaling action, the orbit morphism of the point `1` of the line is `toLine`. -/
 theorem orbitMap_scaling_one (ha : IsGroupLikeElem R a) :
@@ -96,12 +104,19 @@ end GroupLike
 local notation "μ[" n ", " R "]" => 𝐒[R, MonoidAlgebra R (Multiplicative (ZMod n))]
 
 /-- The action of `μₙ` on the affine line by multiplication. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 def rootsOfUnityAction (R : Type u) [CommRing R] (n : ℕ) : ModObj μ[n, R] 𝐒[R, R[X]] :=
   scaling (a := MonoidAlgebra.single (generator n) (1 : R))
     (MonoidAlgebra.isGroupLikeElem_single_one (A := R) (generator n))
 
 attribute [local instance] rootsOfUnityAction
+
+/-- A point `ζ` of `μₙ` acts on the points of the affine line as multiplication by `ζ`, viewed as a
+point of the line by means of the standard generator of the coordinate ring of `μₙ`. -/
+theorem rootsOfUnityAction_smul {R : Type u} [CommRing R] {n : ℕ} {T : Over (Spec (.of R))}
+    (ζ : T ⟶ μ[n, R]) (t : T ⟶ 𝐒[R, R[X]]) :
+    ζ • t = (ζ ≫ toLine (MonoidAlgebra.isGroupLikeElem_single_one (A := R) (generator n))) * t :=
+  scaling_smul _ ζ t
 
 section RootsOfUnity
 
@@ -140,12 +155,6 @@ theorem preimage_orbit_one {R' : Type u} [CommRing R'] (φ : R →+* R') :
   rw [orbit_one_eq_zeroLocus, orbit_one_eq_zeroLocus]
   -- The map of spaces underlying `Spec.map φ` is `PrimeSpectrum.comap φ`.
   exact (PrimeSpectrum.preimage_comap_zeroLocus (mapRingHom φ) _).trans (by simp)
-
-omit [NeZero n] in
-private theorem card_sections_eq_card_rootsOfUnity :
-    Nat.card (𝟙_ (Over (Spec (.of R))) ⟶ μ[n, R]) = Nat.card (rootsOfUnity n R) :=
-  Nat.card_congr ((specSectionsMulEquiv R _).trans
-    (Spec.mapMulEquiv.symm.trans (pointsMulEquiv (R := R) n))).toEquiv
 
 /-- Over a field with a primitive `n`-th root of unity, the orbit of `1` under `μₙ` consists of the
 points `X = ζ` for the `n`-th roots of unity `ζ`. -/
@@ -202,7 +211,7 @@ theorem ncard_orbit_one_real :
 
 /-- The group scheme `μ₃` has exactly one real point. -/
 theorem card_sections_real : Nat.card (𝟙_ (Over (Spec (.of ℝ))) ⟶ μ[3, ℝ]) = 1 := by
-  rw [card_sections_eq_card_rootsOfUnity, Nat.card_eq_one_iff_exists]
+  rw [Nat.card_congr (sectionsMulEquiv ℝ 3).toEquiv, Nat.card_eq_one_iff_exists]
   refine ⟨1, fun ζ ↦ Subtype.ext (Units.ext ?_)⟩
   have h : ((ζ : ℝˣ) : ℝ) ^ 3 = 1 ^ 3 := by
     rw [one_pow, ← Units.val_pow_eq_pow_val, (mem_rootsOfUnity 3 _).mp ζ.property, Units.val_one]
@@ -232,7 +241,7 @@ theorem preimage_orbit_one_real_eq_iUnion :
 
 /-- The group scheme `μ₃` has exactly three complex points. -/
 theorem card_sections_complex : Nat.card (𝟙_ (Over (Spec (.of ℂ))) ⟶ μ[3, ℂ]) = 3 := by
-  rw [card_sections_eq_card_rootsOfUnity, Complex.card_rootsOfUnity]
+  rw [Nat.card_congr (sectionsMulEquiv ℂ 3).toEquiv, Complex.card_rootsOfUnity]
 
 end
 

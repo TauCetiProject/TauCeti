@@ -38,7 +38,8 @@ Thus colimits of modules can be computed in the ambient category.
 * `CategoryTheory.IsPushout.modObj`: compatible actions on `X`, `Y` and `U` induce an action on the
   pushout of `X ← U → Y`. It is the only action for which the two coprojections are equivariant
   (`CategoryTheory.IsPushout.isModHom_inl`, `CategoryTheory.IsPushout.isModHom_inr`,
-  `CategoryTheory.IsPushout.eq_modObj`).
+  `CategoryTheory.IsPushout.eq_modObj`), and a morphism out of the pushout is equivariant if and
+  only if its composites with the coprojections are (`CategoryTheory.IsPushout.isModHom_iff`).
 
 The construction follows `Monad.ForgetCreatesColimits` in Mathlib's
 `CategoryTheory/Monad/Limits`, using the native monoidal-action and module APIs.
@@ -345,6 +346,8 @@ noncomputable def modObj : ModObj A P :=
 /-- The first coprojection is equivariant for the action on a pushout. -/
 theorem isModHom_inl : letI := h.modObj A; IsModHom A i := by
   let := h.modObj A
+  -- The component of `modSpanCompForgetIso` at each vertex is an identity, and the leg of
+  -- `h.cocone` at the left vertex is `i`.
   have hi : ((Cocone.precompose (modSpanCompForgetIso A f g).hom).obj h.cocone).ι.app
       WalkingSpan.left = i := Category.id_comp i
   have := Mod.ColimitConstruction.ι_action_smul _ _ (h.isColimitModSpanCocone A) WalkingSpan.left
@@ -354,6 +357,7 @@ theorem isModHom_inl : letI := h.modObj A; IsModHom A i := by
 /-- The second coprojection is equivariant for the action on a pushout. -/
 theorem isModHom_inr : letI := h.modObj A; IsModHom A j := by
   let := h.modObj A
+  -- As in `isModHom_inl`; the leg of `h.cocone` at the right vertex is `j`.
   have hj : ((Cocone.precompose (modSpanCompForgetIso A f g).hom).obj h.cocone).ι.app
       WalkingSpan.right = j := Category.id_comp j
   have := Mod.ColimitConstruction.ι_action_smul _ _ (h.isColimitModSpanCocone A) WalkingSpan.right
@@ -371,6 +375,25 @@ theorem eq_modObj (m : ModObj A P) (hi : letI := m; IsModHom A i) (hj : letI := 
   cases m
   cases m'
   congr
+
+/-- A morphism out of a pushout is equivariant for `h.modObj A` if and only if its composites with
+the two coprojections are equivariant. -/
+theorem isModHom_iff {Z : D} [ModObj A Z] (t : P ⟶ Z) :
+    letI := h.modObj A
+    IsModHom A t ↔ IsModHom A (i ≫ t) ∧ IsModHom A (j ≫ t) := by
+  let := h.modObj A
+  have := h.isModHom_inl A
+  have := h.isModHom_inr A
+  refine ⟨fun _ ↦ ⟨inferInstance, inferInstance⟩, fun ⟨hi, hj⟩ ↦ ⟨?_⟩⟩
+  have hA : IsPushout (A ⊴ₗ f) (A ⊴ₗ g) (A ⊴ₗ i) (A ⊴ₗ j) := h.map (actionLeft D A)
+  refine hA.hom_ext ?_ ?_
+  · rw [← IsModHom.smul_hom_assoc, hi.smul_hom, actionHomRight_comp_assoc]
+  · rw [← IsModHom.smul_hom_assoc, hj.smul_hom, actionHomRight_comp_assoc]
+
+/-- The morphism out of a pushout induced by two equivariant morphisms is equivariant. -/
+theorem isModHom_desc {Z : D} [ModObj A Z] (a : X ⟶ Z) (b : Y ⟶ Z) (w : f ≫ a = g ≫ b)
+    [IsModHom A a] [IsModHom A b] : letI := h.modObj A; IsModHom A (h.desc a b w) :=
+  (h.isModHom_iff A _).mpr ⟨by rwa [h.inl_desc], by rwa [h.inr_desc]⟩
 
 end CategoryTheory.IsPushout
 

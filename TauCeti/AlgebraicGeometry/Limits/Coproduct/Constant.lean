@@ -233,6 +233,7 @@ theorem sigmaConstOverHomEquiv_comp {T T' : Over S} (g : T' ⟶ T) (f : T ⟶ si
   (rfl)
 
 /-- The inclusion of the `i`-th summand corresponds to the constant function `i`. -/
+-- Not `@[simp]`: `Over.mk_left` simplifies the type of the left-hand side.
 theorem sigmaConstOverHomEquiv_ι (i : ι) :
     sigmaConstOverHomEquiv (Over.mk (𝟙 S)) (sigmaConstOverι i) = .const _ i :=
   LocallyConstant.ext fun x ↦ sigmaIndex_ι (fun _ : ι ↦ S) i x

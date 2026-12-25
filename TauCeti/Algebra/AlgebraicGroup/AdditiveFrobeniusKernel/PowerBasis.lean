@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveFrobeniusKernel.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
+import TauCeti.RingTheory.Polynomial.Truncated.Basic
 
 /-!
 # The power basis of the coordinate ring of `αₚ`
@@ -17,7 +18,8 @@ Over a base ring `R` of prime characteristic `p`, the coordinate ring of `αₚ`
 polynomial ring (`SymmetricAlgebra.equivPolynomial`), it is `AdjoinRoot (Xᵖ)`
 (`TauCeti.AlphaP.coordinateRingEquivAdjoinRoot`). Write `[x]` for the class of `x`. Transporting
 Mathlib's `AdjoinRoot.powerBasis'`, the coordinate ring is free over `R` with basis
-`1, [x], …, [x]ᵖ⁻¹` (`TauCeti.AlphaP.powerBasis`).
+`1, [x], …, [x]ᵖ⁻¹` (`TauCeti.AlphaP.powerBasis`). In particular it is a finite `R`-module, and it
+is a local ring if `R` is.
 
 ## Main definitions
 
@@ -30,6 +32,8 @@ Mathlib's `AdjoinRoot.powerBasis'`, the coordinate ring is free over `R` with ba
 * `TauCeti.AlphaP.powerBasis_gen`: the generator of the power basis is `[x]`.
 * `TauCeti.AlphaP.powerBasis_dim`: the power basis has `p` elements.
 * `TauCeti.AlphaP.powerBasis_basis_apply`: its `i`-th vector is `[x]ⁱ`.
+* `TauCeti.AlphaP.finite_coordinateRing`: the coordinate ring is a finite `R`-module.
+* `TauCeti.AlphaP.isLocalRing_coordinateRing`: the coordinate ring is local if `R` is.
 -/
 
 public section
@@ -89,6 +93,15 @@ theorem powerBasis_basis_apply (i : Fin (powerBasis (R := R) p).dim) :
       Ideal.Quotient.mk (hopfIdeal (R := R) p).toIdeal
         ((ι R R 1 : SymmetricAlgebra R R) ^ (i : ℕ)) := by
   rw [PowerBasis.coe_basis, map_pow, powerBasis_gen]
+
+/-- The coordinate ring of `αₚ` is a finite module over the base ring. -/
+instance finite_coordinateRing : Module.Finite R (CoordinateRing (R := R) p) :=
+  (powerBasis p).finite
+
+/-- Over a local ring, the coordinate ring of `αₚ` is local. -/
+instance isLocalRing_coordinateRing [IsLocalRing R] : IsLocalRing (CoordinateRing (R := R) p) :=
+  have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
+  (coordinateRingEquivAdjoinRoot (R := R) p).symm.toRingEquiv.isLocalRing
 
 end AlphaP
 
