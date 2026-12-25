@@ -53,8 +53,10 @@ over a commutative semiring `k`.
 * `TauCeti.DiagonalizableGroup.compactPart_toUnits_comp_mul_realPoint` and
   `TauCeti.DiagonalizableGroup.realPart_toUnits_comp_mul_realPoint`: the two factors of
   `c · q ^ ν` are `c` and `ν`.
-* `TauCeti.DiagonalizableGroup.comp_eq_self_iff_compactPart_and_realPart`: a point is fixed by an
-  endomorphism of the character group exactly when its compact and real parts are.
+* `TauCeti.DiagonalizableGroup.eq_iff_compactPart_and_realPart` and
+  `TauCeti.DiagonalizableGroup.comp_eq_self_iff_compactPart_and_realPart`: a point is determined by
+  its compact and real parts, and is fixed by an endomorphism of the character group exactly when
+  they are.
 
 ## References
 
@@ -317,6 +319,13 @@ theorem existsUnique_toUnits_comp_mul_realPoint (hq₀ : 0 < q) (hq₁ : q ≠ 1
   rintro ⟨c, ν⟩ rfl
   rw [compactPart_toUnits_comp_mul_realPoint, realPart_toUnits_comp_mul_realPoint hq₀ hq₁]
 
+/-- Two complex points of a torus are equal exactly when their compact parts and their real parts
+are. -/
+theorem eq_iff_compactPart_and_realPart (hq₀ : 0 < q) (hq₁ : q ≠ 1) {t u : X →* ℂˣ} :
+    t = u ↔ compactPart t = compactPart u ∧ realPart (.id ℂ) q t = realPart (.id ℂ) q u := by
+  refine ⟨fun h ↦ by simp [h], fun ⟨hc, hν⟩ ↦ ?_⟩
+  rw [← compactPart_mul_realPoint hq₀ hq₁ t, hc, hν, compactPart_mul_realPoint hq₀ hq₁]
+
 /-- A complex point `t` is fixed by an endomorphism `f` of the character group exactly when its
 compact part and its real part are. For the action of an outer Frobenius this says that both factors
 of a Frobenius-fixed point are fixed by Frobenius. -/
@@ -324,9 +333,7 @@ theorem comp_eq_self_iff_compactPart_and_realPart (hq₀ : 0 < q) (hq₁ : q ≠
     {f : X →* X} :
     t.comp f = t ↔ (compactPart t).comp f = compactPart t ∧
       (realPart (.id ℂ) q t).comp f.toAdditive = realPart (.id ℂ) q t := by
-  rw [← compactPart_comp, ← realPart_comp]
-  refine ⟨fun h ↦ by rw [h]; exact ⟨rfl, rfl⟩, fun ⟨hc, hν⟩ ↦ ?_⟩
-  rw [← compactPart_mul_realPoint hq₀ hq₁ (t.comp f), hc, hν, compactPart_mul_realPoint hq₀ hq₁]
+  rw [← compactPart_comp, ← realPart_comp, eq_iff_compactPart_and_realPart hq₀ hq₁]
 
 end Polar
 

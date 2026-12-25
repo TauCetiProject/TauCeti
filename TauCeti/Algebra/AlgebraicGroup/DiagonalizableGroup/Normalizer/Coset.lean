@@ -14,11 +14,12 @@ import TauCeti.GroupTheory.Divisible.Extension
 # Fixed representatives in the coset of a normalizing point
 
 Let `φ : D(X) → G` be a closed immersion of a diagonalizable group with coordinate map `π`, and let
-`f` be a rational point of `G` of finite order normalizing `D(X)`. The main example is the dual
-maximal torus of an L-group, with `f` the image of Frobenius. Conjugation by a torus point `φ(y)`
-preserves the coset of the points `φ(t) f`, and changes `t` by the factor `y · (f y f⁻¹)⁻¹`. When
-`X` is torsion-free and the units of the base are divisible, this suffices to make `φ(t)` commute
-with `f`: if `t₀ = δ ^ m`, where `f ^ m = 1`, then `t₀` can be replaced by the twisted norm of `δ`.
+`f` be a rational point of `G` normalizing `D(X)` and acting on `X` by an automorphism of finite
+order. The main example is the dual maximal torus of an L-group, with `f` the image of Frobenius.
+Conjugation by a torus point `φ(y)` preserves the coset of the points `φ(t) f`, and changes `t` by
+the factor `y · (f y f⁻¹)⁻¹`. When `X` is torsion-free and the units of the base are divisible, this
+suffices to make `φ(t)` commute with `f`: if `t₀ = δ ^ m`, where `f ^ m` acts trivially on `X`, then
+`t₀` can be replaced by the twisted norm of `δ`.
 
 ## Main results
 
@@ -40,13 +41,13 @@ namespace BialgHom
 variable {R H X : Type*} [CommRing R] [ConnectedSpace (PrimeSpectrum R)] [CommRing H]
   [HopfAlgebra R H] [CommGroup X]
 
-/-- **Fixed representatives in the coset of a normalizing point.** Let `f` be a normalizing point of
-finite order, such as the image of Frobenius. If `X` is torsion-free and `Rˣ` is divisible, for
-instance when `R` is an algebraically closed field, then every point `φ(t₀) f` is conjugate by a
-torus point to some `φ(t) f` with `φ(t)` commuting with `f`. -/
+/-- **Fixed representatives in the coset of a normalizing point.** Let `f` be a normalizing point
+whose action on `X` has finite order, such as the image of Frobenius. If `X` is torsion-free and
+`Rˣ` is divisible, for instance when `R` is an algebraically closed field, then every point
+`φ(t₀) f` is conjugate by a torus point to some `φ(t) f` with `φ(t)` commuting with `f`. -/
 theorem exists_conj_mapDomain_mul_eq [IsMulTorsionFree X] [IsRootableBy Rˣ ℕ]
     (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π)
-    (f : normalizerPoints π hπ) {m : ℕ} (hm : m ≠ 0) (hf : f ^ m = 1)
+    (f : normalizerPoints π hπ) {m : ℕ} (hm : m ≠ 0) (hf : normalizerCharacterHom π hπ f ^ m = 1)
     (t₀ : WithConv (MonoidAlgebra R X →ₐ[R] R)) :
     ∃ y t : WithConv (MonoidAlgebra R X →ₐ[R] R),
       Commute (mapDomain π t) f ∧
@@ -63,7 +64,7 @@ theorem exists_conj_mapDomain_mul_eq [IsMulTorsionFree X] [IsRootableBy Rˣ ℕ]
     simpa only [hP_apply, hτ_apply, ofConv_toConv, charOfPoint_point, Subgroup.coe_inv, inv_inv]
       using inv_mul_mapDomain_mul π hπ f⁻¹ (toConv (point χ))
   have hw : normalizerCharacterHom π hπ f⁻¹ ^ m = 1 := by
-    rw [← map_pow, inv_pow, hf, inv_one, map_one]
+    rw [map_inv, inv_pow, hf, inv_one]
   have hτ (n : ℕ) (χ : X →* Rˣ) (x : X) :
       (⇑τ)^[n] χ x = χ ((normalizerCharacterHom π hπ f⁻¹ ^ n) x) := by
     induction n generalizing x with

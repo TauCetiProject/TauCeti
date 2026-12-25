@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Basic
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 
 /-!
 # The real part of a semisimple point relative to a torus
@@ -35,8 +36,10 @@ element of the Weyl group commuting with the action of `f`.
 
 ## Main results
 
+* `TauCeti.DiagonalizableGroup.HasRealPart.mul`: the real part of a product of commuting points.
 * `TauCeti.DiagonalizableGroup.HasRealPart.mul_of_pow_eq_one`: factors of finite order do not
   contribute to the real part.
+* `TauCeti.DiagonalizableGroup.HasRealPart.map`: functoriality in the group and the torus.
 * `TauCeti.DiagonalizableGroup.HasRealPart.unique`: uniqueness along a closed immersion.
 * `TauCeti.DiagonalizableGroup.exists_hasRealPart_iff`: a point has a real part exactly when a
   nonzero power of it is a point of the torus.
@@ -115,15 +118,38 @@ theorem inv (h : HasRealPart ι q π s ν) : HasRealPart ι q π s⁻¹ (-ν) :=
   refine ⟨n, hn, t⁻¹, by rw [inv_pow, ht, map_inv], ?_⟩
   rw [charOfPoint_convInv, realPart_inv, ← hν, smul_neg]
 
+/-- If `s` and `f` commute and have real parts `ν` and `ν'`, then `s * f` has real part
+`ν + ν'`. -/
+theorem mul {ν' : Additive X →+ ℝ} (h : HasRealPart ι q π s ν) (h' : HasRealPart ι q π f ν')
+    (hsf : Commute s f) : HasRealPart ι q π (s * f) (ν + ν') := by
+  obtain ⟨n, hn, t, ht, hν⟩ := h
+  obtain ⟨m, hm, u, hu, hν'⟩ := h'
+  refine ⟨n * m, mul_ne_zero hn hm, t ^ m * u ^ n, ?_, ?_⟩
+  · rw [hsf.mul_pow, pow_mul, pow_mul', ht, hu, map_mul, map_pow, map_pow]
+  · rw [charOfPoint_convMul, charOfPoint_convPow, charOfPoint_convPow, realPart_mul, realPart_pow,
+      realPart_pow, ← hν, ← hν', smul_add, mul_smul, mul_smul, smul_comm n m ν]
+
 /-- **Factors of finite order do not contribute to the real part.** If `f` has finite order and
 commutes with `s`, then every real part of `s` is one of `s * f`. For `s = φ(t)` with `t` fixed by
 Frobenius and `f` the image of Frobenius, `s * f` is the Satake parameter `(t, Fr)`. -/
 theorem mul_of_pow_eq_one (h : HasRealPart ι q π s ν) (hsf : Commute s f) {m : ℕ} (hm : m ≠ 0)
     (hf : f ^ m = 1) : HasRealPart ι q π (s * f) ν := by
+  simpa using h.mul (hasRealPart_zero_of_pow_eq_one ι q π hm hf) hsf
+
+/-- **Functoriality of the real part.** Let a homomorphism `G' → G` with coordinate map `ψ` restrict
+to the homomorphism `D(X') → D(X)` given by `f : X → X'`. If a point `s` of `G'` has real part `ν`
+along `D(X') → G'`, then its image in `G` has real part `ν ∘ f` along `D(X) → G`. -/
+theorem map {H' X' : Type*} [Semiring H'] [HopfAlgebra k H'] [Group X']
+    {π' : H' →ₐc[k] MonoidAlgebra k X'} {s : WithConv (H' →ₐ[k] k)} {ν : Additive X' →+ ℝ}
+    (h : HasRealPart ι q π' s ν) {ψ : H →ₐc[k] H'} {f : X →* X'}
+    (hψ : (MonoidAlgebra.mapDomainBialgHom k f).comp π = π'.comp ψ) :
+    HasRealPart ι q π (BialgHom.mapDomain ψ s) (ν.comp f.toAdditive) := by
   obtain ⟨n, hn, t, ht, hν⟩ := h
-  refine ⟨n * m, mul_ne_zero hn hm, t ^ m, ?_, ?_⟩
-  · rw [hsf.mul_pow, pow_mul, pow_mul', hf, ht, one_pow, mul_one, map_pow]
-  · rw [charOfPoint_convPow, realPart_pow, ← hν, mul_comm, mul_smul]
+  refine ⟨n, hn, BialgHom.mapDomain (MonoidAlgebra.mapDomainBialgHom k f) t, ?_, ?_⟩
+  · rw [← map_pow, ht, ← MonoidHom.comp_apply, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
+      ← BialgHom.mapDomain_comp, hψ]
+  · rw [BialgHom.mapDomain_apply, ofConv_toConv, charOfPoint_comp, realPart_comp, ← hν,
+      AddMonoidHom.smul_comp]
 
 /-- **Uniqueness of the real part**, when the torus maps injectively on rational points. -/
 theorem unique (hπ : Function.Injective (BialgHom.mapDomain (A := k) π)) {ν' : Additive X →+ ℝ}

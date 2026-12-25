@@ -129,8 +129,8 @@ theorem map_iSup_weightSpace_le (h : HasRealPart ι q π s ν) (c : ℝ) :
   rw [ha, inv_mul_cancel_left₀ hn', Set.mem_ofPred_eq.mp hx] at hle
   -- `s` commutes with `s ^ n`, so it preserves the eigenspace of `s ^ n` for `a x`.
   rintro _ ⟨v, hv, rfl⟩
-  refine hle (End.mem_eigenspace_iff.mpr ?_)
-  rw [← mul_apply_eq_comp, ← pow_succ, pow_succ', mul_apply_eq_comp, hs x v hv, map_smul]
+  exact hle (End.mapsTo_genEigenspace_of_comm (Commute.pow_self _ n) _ 1
+    (End.mem_eigenspace_iff.mpr (hs x v hv)))
 
 /-- **Absolute values on a summand.** If an eigenvector of `s` for the eigenvalue `μ` lies in the
 sum of the weight spaces of the characters `x` with `ν(x) = c`, then `log_q |ι μ| = c`. -/
