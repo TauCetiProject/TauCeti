@@ -9,9 +9,6 @@ public import TauCeti.Analysis.Calculus.GraphFlattening.Basic
 public import TauCeti.Analysis.Sobolev.Fractional.ChangeOfVariables
 public import TauCeti.Analysis.Sobolev.Fractional.Reflection
 
-import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
-import TauCeti.Data.ENNReal.Inv
-
 /-!
 # Extension of fractional Sobolev functions from the region above a Lipschitz graph
 
@@ -125,11 +122,7 @@ theorem coeFn_normalEpigraphExtensionLp (φ : C(E, ℝ))
       (normalHalfSpace (E := E) 0).isOpen.measurableSet).mp
       (Lp.coeFn_compMeasurePreserving u _)).trans (Eventually.of_forall fun x ↦ ?_)
     rw [coe_normalHalfSpace_eq_preimage_graphFlattening_symm φ]
-    by_cases hx : Φ.symm x ∈ normalEpigraph φ
-    · rw [indicator_of_mem (mem_preimage.2 hx), Function.comp_apply, Function.comp_apply,
-        indicator_of_mem hx]
-    · rw [indicator_of_notMem (fun h ↦ hx (mem_preimage.1 h)), Function.comp_apply,
-        indicator_of_notMem hx]
+    exact indicator_comp_right _
   -- Unflattening is precomposition with `Φ`; then expand the reflection and the flattening.
   filter_upwards [normalEpigraphExtensionLp_ae_eq_comp 𝕜 φ u,
     hΦ.quasiMeasurePreserving.ae_eq_comp (coeFn_extendByReflectionLp 𝕜 0 v),
@@ -220,14 +213,12 @@ theorem enorm_add_slobodeckijEnergy_rpow_normalEpigraphExtensionLp_le (hφ : Lip
         (‖u‖ₑ + slobodeckijEnergy (volume.restrict (normalEpigraph φ : Set _)) s p u ^
           (1 / p.toReal)) := by
   set C := ((1 + K : ℝ≥0) : ℝ≥0∞) ^ (2 * ((finrank ℝ (WithLp 2 (ℝ × E)) : ℝ) + s * p.toReal))
-  have hq : 0 ≤ 1 / p.toReal := one_div_nonneg.2 ENNReal.toReal_nonneg
-  have hq1 : 1 / p.toReal ≤ 1 :=
-    sub_nonneg.mp (ENNReal.one_sub_one_div_toReal_nonneg (Fact.out : 1 ≤ p))
   have hC : 1 ≤ C ^ (1 / p.toReal) := by
     have h1 : (1 : ℝ≥0∞) ≤ ((1 + K : ℝ≥0) : ℝ≥0∞) := by exact_mod_cast le_self_add
     have h2 : 0 ≤ 2 * ((finrank ℝ (WithLp 2 (ℝ × E)) : ℝ) + s * p.toReal) := by positivity
     have h3 : 1 ≤ C := (ENNReal.one_rpow _).symm.le.trans (ENNReal.rpow_le_rpow h1 h2)
-    exact (ENNReal.one_rpow _).symm.le.trans (ENNReal.rpow_le_rpow h3 hq)
+    exact (ENNReal.one_rpow _).symm.le.trans
+      (ENNReal.rpow_le_rpow h3 (one_div_nonneg.2 ENNReal.toReal_nonneg))
   have hnorm : ‖normalEpigraphExtensionLp 𝕜 φ u‖ₑ ≤ 4 * C ^ (1 / p.toReal) * ‖u‖ₑ := by
     have h2 : ‖normalEpigraphExtensionLp 𝕜 φ u‖ₑ ≤ 2 * ‖u‖ₑ := by
       have h := ENNReal.ofReal_le_ofReal (norm_normalEpigraphExtensionLp_le 𝕜 φ u)
@@ -236,15 +227,7 @@ theorem enorm_add_slobodeckijEnergy_rpow_normalEpigraphExtensionLp_le (hφ : Lip
     gcongr
     calc (2 : ℝ≥0∞) ≤ 4 * 1 := by norm_num
       _ ≤ 4 * C ^ (1 / p.toReal) := by gcongr
-  have henergy : slobodeckijEnergy volume s p (normalEpigraphExtensionLp 𝕜 φ u) ^ (1 / p.toReal) ≤
-      4 * C ^ (1 / p.toReal) *
-        slobodeckijEnergy (volume.restrict (normalEpigraph φ : Set _)) s p u ^ (1 / p.toReal) := by
-    refine (ENNReal.rpow_le_rpow
-      (slobodeckijEnergy_normalEpigraphExtensionLp_le 𝕜 hφ hr u) hq).trans ?_
-    rw [ENNReal.mul_rpow_of_nonneg _ _ hq, ENNReal.mul_rpow_of_nonneg _ _ hq]
-    gcongr
-    exact ENNReal.rpow_le_self_of_one_le (by norm_num) hq1
-  rw [mul_add]
-  exact add_le_add hnorm henergy
+  exact enorm_add_slobodeckijEnergy_rpow_le_of_le (by norm_num) hnorm
+    (slobodeckijEnergy_normalEpigraphExtensionLp_le 𝕜 hφ hr u)
 
 end TauCeti
