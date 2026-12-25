@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import Mathlib.CategoryTheory.Bicategory.Modification.Pseudo
 public import Mathlib.CategoryTheory.Sites.Descent.IsPrestack
-public import Mathlib.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Groupoid.ActionCategory.TwoTermComplex.Basic
 public import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 public import TauCeti.CategoryTheory.Sites.Whiskering
