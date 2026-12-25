@@ -9,6 +9,7 @@ public import Mathlib.Order.Setoid.Partition
 public import TauCeti.Geometry.RealAlgebraic.Stack.Basic
 public import TauCeti.ModelTheory.OMinimal.Cell.Basic
 import Mathlib.Order.Fin.Tuple
+import TauCeti.Data.Set.Lattice
 import TauCeti.Geometry.RealAlgebraic.Stack.Band
 
 /-!
@@ -39,6 +40,8 @@ theorem is proved by constructing decompositions in this way.
   `TauCeti.OMinimalStructure.IsCellDecomposition.isPartition`,
   `TauCeti.OMinimalStructure.IsCellDecomposition.exists_isCell`: a cell decomposition is a finite
   partition into cells.
+* `TauCeti.OMinimalStructure.IsCellDecomposition.sUnion_sep_subset`: a set that contains or misses
+  each cell of a decomposition is the union of the cells it contains.
 * `TauCeti.OMinimalStructure.IsCellDecomposition.biUnion_stackCells`: the graphs and bands of
   definable stacks over the cells of a decomposition of `Rⁿ` form a decomposition of `Rⁿ⁺¹`.
 
@@ -118,6 +121,12 @@ theorem nonempty (h : S.IsCellDecomposition n 𝒟) {C : Set (Fin n → R)} (hC 
 /-- Every point lies in a member of a cell decomposition. -/
 theorem exists_mem (h : S.IsCellDecomposition n 𝒟) (x : Fin n → R) : ∃ C ∈ 𝒟, x ∈ C :=
   mem_sUnion.1 (h.isPartition.sUnion_eq_univ ▸ mem_univ x)
+
+/-- A set that contains or misses each cell of a cell decomposition is the union of the cells it
+contains. -/
+theorem sUnion_sep_subset (h : S.IsCellDecomposition n 𝒟) {s : Set (Fin n → R)}
+    (hs : ∀ C ∈ 𝒟, C ⊆ s ∨ Disjoint C s) : ⋃₀ {C ∈ 𝒟 | C ⊆ s} = s := by
+  rw [sUnion_sep_subset_eq_inter hs, h.isPartition.sUnion_eq_univ, inter_univ]
 
 /-- The projections of the cells of a cell decomposition of `Rⁿ⁺¹` form a cell decomposition of
 `Rⁿ`. -/

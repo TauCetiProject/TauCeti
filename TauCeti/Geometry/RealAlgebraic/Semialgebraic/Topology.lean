@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.FieldTheory.IsRealClosed.Real
 public import TauCeti.Geometry.RealAlgebraic.CAD.Existence
 public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Image
-import Mathlib.FieldTheory.IsRealClosed.Real
 import TauCeti.Geometry.RealAlgebraic.Semialgebraic.OMinimal
 import TauCeti.ModelTheory.OMinimal.Cell.Decomposition.Existence
 
@@ -25,9 +25,10 @@ semialgebraic projections and its order topology, such as `ℝ` or any ordered r
   arbitrarily small open semialgebraic neighbourhoods of either kind.
 * The closure, interior and frontier of a semialgebraic set are semialgebraic, over any ordered
   ring with semialgebraic projections and its order topology.
-* A semialgebraic subset of `ℝ ^ n` with empty interior is nowhere dense. This holds for the
-  definable sets of every o-minimal structure on a dense linear order without endpoints. It fails
-  for arbitrary sets, as the rationals in `ℝ` show.
+* Over a real closed field `R` with semialgebraic projections and its order topology, such as `ℝ`, a
+  semialgebraic subset of `R ^ n` with empty interior is nowhere dense. This holds for the definable
+  sets of every o-minimal structure on a dense linear order without endpoints. It fails for
+  arbitrary sets, as the rationals in `ℝ` show.
 
 The ball statements only use the polynomial description of the two norms. The closure statement
 uses the Tarski–Seidenberg theorem in the form of projection closure
@@ -259,8 +260,11 @@ theorem IsSemialgebraic.setOf_fiber_interior_nonempty [Finite τ]
 
 /-! ### Nowhere dense semialgebraic sets -/
 
-/-- A semialgebraic set is nowhere dense exactly when its interior is empty. -/
-theorem IsSemialgebraic.isNowhereDense_iff {n : ℕ} {s : Set (Fin n → ℝ)} (hs : IsSemialgebraic s) :
+/-- Over a real closed field with semialgebraic projections and its order topology, such as `ℝ`, a
+semialgebraic set is nowhere dense exactly when its interior is empty. -/
+theorem IsSemialgebraic.isNowhereDense_iff {R : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] [IsRealClosed R] [HasSemialgebraicProjections R] [TopologicalSpace R]
+    [OrderTopology R] {n : ℕ} {s : Set (Fin n → R)} (hs : IsSemialgebraic s) :
     IsNowhereDense s ↔ _root_.interior s = ∅ :=
   (OMinimalStructure.definable_semialgebraic_iff.2 hs).isNowhereDense_iff
 

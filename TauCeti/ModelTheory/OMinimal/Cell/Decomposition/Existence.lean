@@ -175,17 +175,13 @@ cells of lower dimension. -/
 private theorem HasDecompositions.isNowhereDense (hI : S.HasDecompositions n)
     {s : Set (Fin n → R)} (hs : S.Definable n s) (h : interior s = ∅) : IsNowhereDense s := by
   obtain ⟨𝒟, h𝒟, hsub⟩ := hI {s} (finite_singleton s) (by simpa using hs)
-  have hfin : {C ∈ 𝒟 | C ⊆ s}.Finite := h𝒟.finite.subset (sep_subset _ _)
-  refine (IsNowhereDense.biUnion (u := hfin.toFinset) (f := id) fun C hC => ?_).mono
-    fun x hx => ?_
-  · obtain ⟨hC, hCs⟩ := hfin.mem_toFinset.1 hC
-    obtain ⟨d, hd⟩ := h𝒟.exists_isCell hC
-    refine hd.isNowhereDense (hd.dim_le.lt_of_ne ?_)
-    rintro rfl
-    exact (hd.nonempty.mono (interior_maximal hCs hd.isOpen)).ne_empty h
-  · obtain ⟨C, hC, hxC⟩ := h𝒟.exists_mem x
-    exact mem_iUnion₂.2 ⟨C, hfin.mem_toFinset.2
-      ⟨hC, (hsub C hC s rfl).resolve_right (not_disjoint_iff.2 ⟨x, hxC, hx⟩)⟩, hxC⟩
+  have := (h𝒟.finite.subset (sep_subset 𝒟 (· ⊆ s))).to_subtype
+  rw [← h𝒟.sUnion_sep_subset fun C hC => hsub C hC s rfl, sUnion_eq_iUnion]
+  refine IsNowhereDense.iUnion fun ⟨C, hC, hCs⟩ => ?_
+  obtain ⟨d, hd⟩ := h𝒟.exists_isCell hC
+  refine hd.isNowhereDense (hd.dim_le.lt_of_ne ?_)
+  rintro rfl
+  exact (hd.nonempty.mono (interior_maximal hCs hd.isOpen)).ne_empty h
 
 /-- If decompositions exist, the frontier of a definable set is nowhere dense. -/
 private theorem HasDecompositions.isNowhereDense_frontier (hI : S.HasDecompositions n)
