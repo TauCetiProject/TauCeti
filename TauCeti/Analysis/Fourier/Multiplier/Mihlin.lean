@@ -12,6 +12,7 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.Group.Pointwise.Set.BigOperators
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Topology.Instances.Sign
 import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
@@ -54,6 +55,10 @@ since it permutes the open Whitney cubes and the weights `‖ξ‖∞^|A|` absor
 factors. A symbol depending only on the signs of the coordinates, such as a tensor product of
 directional Hilbert transforms, has Mihlin bound its supremum norm: all its mixed derivatives
 vanish at regular points and each dyadic orbit is a single operator.
+A Mihlin bound of a scalar symbol `m • id_X` on a nonzero fibre, for instance on `ℂ`, is a Mihlin
+bound of `m • id_Y` on every fibre `Y`, at every exponent `1 ≤ q`: a Rademacher bound of a family
+of scalar operators on a nonzero fibre bounds the moduli of the scalars, and on every fibre
+scalars of modulus at most `C` have Rademacher bound `C` by the contraction principle.
 
 ## Main declarations
 
@@ -74,6 +79,7 @@ vanish at regular points and each dyadic orbit is a single operator.
   invariance under dyadic dilations and coordinate reflections.
 * `TauCeti.mihlinBound_of_sign_eq`, `TauCeti.mihlinBound_const`: symbols which only depend on the
   signs of the coordinates, in particular constant symbols.
+* `TauCeti.MihlinBound.smul_id`: scalar symbols keep their Mihlin bounds on every fibre.
 
 ## References
 
@@ -534,6 +540,47 @@ theorem mihlinBound_of_sign_eq {p : ℝ} {m : EuclideanSpace ℝ ι → X →L[�
 theorem mihlinBound_const (p : ℝ) (T : X →L[ℂ] Y) :
     MihlinBound p (fun _ : EuclideanSpace ℝ ι ↦ T) ‖T‖₊ :=
   mihlinBound_of_sign_eq (fun _ _ _ _ ↦ rfl) fun _ _ ↦ le_rfl
+
+/-! ### Scalar symbols on other fibres -/
+
+/-- **Scalar symbols on other fibres.** If a scalar symbol `m • id_X` on a nonzero fibre `X` has
+Mihlin bound `B` at an exponent `0 < p`, then `m • id_Y` has Mihlin bound `B` at every exponent
+`1 ≤ q` on every complex normed fibre `Y`. In particular a Mihlin bound of a scalar symbol on `ℂ`
+holds on every fibre. -/
+theorem MihlinBound.smul_id [Nontrivial X] {p q : ℝ} (hp : 0 < p) (hq : 1 ≤ q)
+    {m : EuclideanSpace ℝ ι → ℂ} {B : ℝ≥0}
+    (hm : MihlinBound p (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ X) B) :
+    MihlinBound q (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ Y) B := by
+  obtain ⟨cuts, D, C, hD, hC, hf⟩ := hm.exists_isMihlinFamily
+  -- A contraction `L` with `L (c • id_X) = c • id_Y`: read off `c` by a norming functional `Λ`
+  -- of `id_X`, then multiply `id_Y` by it.
+  obtain ⟨Λ, hΛn, hΛ1⟩ := exists_dual_vector'' ℂ (ContinuousLinearMap.id ℂ X)
+  rw [ContinuousLinearMap.norm_id, RCLike.ofReal_one] at hΛ1
+  have hΛ (T : X →L[ℂ] X) : ‖Λ T‖ ≤ ‖T‖ :=
+    (Λ.le_of_opNorm_le hΛn T).trans_eq (one_mul _)
+  let L : (X →L[ℂ] X) →L[ℂ] Y →L[ℂ] Y :=
+    (ContinuousLinearMap.toSpanSingleton ℂ (ContinuousLinearMap.id ℂ Y)).comp Λ
+  have hL (c : ℂ) : L (c • ContinuousLinearMap.id ℂ X) = c • ContinuousLinearMap.id ℂ Y := by
+    simp [L, hΛ1]
+  have hmL : (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ Y) =
+      fun ξ ↦ L (m ξ • ContinuousLinearMap.id ℂ X) := funext fun ξ ↦ (hL (m ξ)).symm
+  refine ⟨hm.isFourierSymbol.smul_id, fun k s hs ↦ ?_, cuts, fun A ξ ↦ L (D A ξ), C,
+    by simp only [hD, hmL], hC, ⟨fun A ↦ L.continuous.comp_continuousOn (hf.continuousOn A),
+      fun A i hi ξ hξ ↦
+        (L.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt (0 : ℝ) (hf.hasDerivAt A i hi ξ hξ),
+      fun A ξ ↦ ?_⟩⟩
+  · rw [hmL]
+    exact L.continuous.comp_continuousOn (hm.continuousOn k s hs)
+  -- Each weighted derivative on `Y` is `c • id_Y` with `‖c‖` at most the norm of the
+  -- corresponding member of the family on `X`, hence at most its Rademacher bound.
+  refine (radBound_closedBall_smul_singleton hq (C A) (ContinuousLinearMap.id ℂ Y)).mono ?_
+    (mul_le_of_le_one_right zero_le ContinuousLinearMap.norm_id_le)
+  rintro _ ⟨k, hk, rfl⟩
+  set S := ‖WithLp.ofLp ((2 : ℝ) ^ k • ξ)‖ ^ A.card • D A ((2 : ℝ) ^ k • ξ)
+  have hS : ‖S‖ ≤ C A := (hf.radBound A ξ).norm_le hp ⟨k, hk, rfl⟩
+  refine Set.mem_smul.2 ⟨Λ S, mem_closedBall_zero_iff.2 ((hΛ S).trans hS), _, rfl, ?_⟩
+  simp only [S, L, ContinuousLinearMap.map_smul_of_tower, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.toSpanSingleton_apply, smul_assoc]
 
 /-! ### Dyadic dilations and coordinate reflections -/
 

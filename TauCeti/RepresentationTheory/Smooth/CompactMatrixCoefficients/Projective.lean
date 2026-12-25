@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 public import TauCeti.RepresentationTheory.Smooth.Projective
 import Mathlib.LinearAlgebra.Dual.Lemmas
-import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.OfMulAction.SesquilinearForm
 import TauCeti.RepresentationTheory.Smooth.Dual.Annihilator
 import TauCeti.RepresentationTheory.Smooth.Dual.Exact
@@ -183,8 +182,7 @@ theorem exists_cosetLift_comp_cosetMatrixCoefficient_eq_id [HasCompactMatrixCoef
     | single x r =>
       induction x using QuotientGroup.induction_on with | H g =>
       have h : sesqForm (i (ρ g v)) (i w') = l (ρ g⁻¹ w') := by
-        have h := sesqForm_ofMulAction g (i v) (i (ρ g⁻¹ w'))
-        rwa [← i.isIntertwining, ← i.isIntertwining, self_inv_apply, hvl] at h
+        rw [i.isIntertwining, isInvariantSesqForm_sesqForm.apply_left, ← i.isIntertwining, hvl]
       rw [cosetLift_single, map_smul, map_smul, ← star_sesqForm, h,
         sesqForm_single_right, coeff_cosetMatrixCoefficient_apply, smul_eq_mul]
   have h0 : i (ρ.cosetLift K v hv (i w) - w) = 0 := sesqForm_self_eq_zero.1 <| by

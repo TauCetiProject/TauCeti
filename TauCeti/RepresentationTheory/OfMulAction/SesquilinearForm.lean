@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Star.Basic
-public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 
 /-!
 # The invariant sesquilinear form on a permutation representation
@@ -24,8 +23,10 @@ permutation representation `Representation.ofMulAction R G X` of a group `G`.
 ## Main results
 
 * `MonoidAlgebra.star_sesqForm`: the form is Hermitian.
+* `MonoidAlgebra.sesqForm_self_nonneg`: the form is positive semidefinite over a star-ordered ring.
 * `MonoidAlgebra.sesqForm_self_eq_zero`: the form is definite.
-* `Representation.sesqForm_ofMulAction`: the form is invariant.
+* `Representation.isInvariantSesqForm_sesqForm`: the form is invariant, as a
+  `Representation.IsInvariantSesqForm`.
 
 ## References
 
@@ -78,6 +79,12 @@ theorem sesqForm_single_left (x : X) (r : R) (f : R[X]) :
     sesqForm (single x r) f = f.coeff x * star r := by
   rw [← star_sesqForm, sesqForm_single_right, star_mul, star_star]
 
+/-- The form is positive semidefinite over a star-ordered ring. -/
+theorem sesqForm_self_nonneg [PartialOrder R] [StarOrderedRing R] (f : R[X]) :
+    0 ≤ sesqForm f f := by
+  rw [sesqForm_apply, Finsupp.sum]
+  exact Finset.sum_nonneg fun x _ ↦ mul_star_self_nonneg (f.coeff x)
+
 /-- The form is definite over a star-ordered ring with proper star. This applies to `ℝ` and to `ℂ`
 with the order of the scope `ComplexOrder`. -/
 @[simp]
@@ -105,5 +112,10 @@ theorem sesqForm_ofMulAction (g : G) (f' f : R[X]) :
   | zero => simp
   | add f₁ f₂ h₁ h₂ => simp [h₁, h₂]
   | single x r => simp [coeff_ofMulAction]
+
+/-- The form on `R[X]` is an invariant sesquilinear form for the permutation representation. -/
+theorem isInvariantSesqForm_sesqForm :
+    IsInvariantSesqForm (ofMulAction R G X) MonoidAlgebra.sesqForm :=
+  isInvariantSesqForm_iff.2 sesqForm_ofMulAction
 
 end Representation
