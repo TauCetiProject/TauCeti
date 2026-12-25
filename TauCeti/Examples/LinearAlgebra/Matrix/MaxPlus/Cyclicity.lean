@@ -305,10 +305,7 @@ theorem not_eventually_mpPow_diagNegOneZero_add {p : ℕ} (hp : p ≠ 0) (c : �
   have h00 := congrFun₂ hk 0 0
   have h11 := congrFun₂ hk 1 1
   -- The entry `(1, 1)` forces `c = 0`, and then the entry `(0, 0)` forces `p = 0`.
-  simp only [Fin.isValue, mpPow_diagNegOneZero, Nat.cast_add, neg_add_rev, of_apply, cons_val',
-    cons_val_zero, cons_val_fin_one, map_apply, ← WithBot.coe_add, WithBot.coe_inj, cons_val_one,
-    zero_add, WithBot.zero_eq_coe] at h00 h11
-  subst h11
+  simp [mpPow_diagNegOneZero, ← WithBot.coe_add] at h00 h11
   exact hp (by exact_mod_cast (by linarith : (p : ℝ) = 0))
 
 /-- The conclusion of the cyclicity theorem fails for `diagNegOneZero`, whose pattern is not
