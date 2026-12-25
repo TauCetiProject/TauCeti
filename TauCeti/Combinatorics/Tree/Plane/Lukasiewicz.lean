@@ -37,6 +37,8 @@ when it is the word of numbers of children of a unique unlabelled plane forest o
 decoder inverts the coding on both sides (`TauCeti.PlaneForest.toPlaneForest_degrees` and
 `List.IsForestCode.degrees_toPlaneForest`), so `TauCeti.PlaneTree.degrees` is injective on
 unlabelled trees, with image the forest codes for `1` (`TauCeti.PlaneTree.range_degrees`).
+For fixed numbers of trees and vertices, the coding is a bijection onto the forest codes of the
+corresponding length (`TauCeti.PlaneForest.bijOn_degrees`).
 Moreover, for `i ≤ f.length`, the path of a forest `f` first reaches `-i` at the time
 `(f.take i).size`, the number of vertices of its first `i` trees, and the forest codes for `r + s`
 are the concatenations of a forest code for `r` and one for `s` (`List.IsForestCode.append` and
@@ -753,6 +755,18 @@ theorem _root_.List.isForestCode_iff_existsUnique {w : List ℕ} {r : ℕ} :
     exact (PlaneForest.toPlaneForest_degrees f).symm
   · rintro ⟨f, ⟨rfl, rfl⟩, -⟩
     exact f.isForestCode_degrees
+
+/-- The degree word is a bijection from the unlabelled plane forests of `r` trees with `n` vertices
+onto the words of length `n` that are forest codes for `r`. -/
+theorem PlaneForest.bijOn_degrees (r n : ℕ) :
+    Set.BijOn (PlaneForest.degrees : PlaneForest Unit → List ℕ) {f | f.length = r ∧ f.size = n}
+      {w | w.length = n ∧ w.IsForestCode r} := by
+  refine ⟨?_, PlaneForest.degrees_injective.injOn, ?_⟩
+  · rintro f ⟨rfl, rfl⟩
+    exact ⟨f.length_degrees, f.isForestCode_degrees⟩
+  · rintro w ⟨rfl, hw⟩
+    refine ⟨w.toPlaneForest, ⟨hw.length_toPlaneForest, ?_⟩, hw.degrees_toPlaneForest⟩
+    rw [← PlaneForest.length_degrees, hw.degrees_toPlaneForest]
 
 namespace PlaneTree
 
