@@ -14,7 +14,9 @@ import TauCeti.Analysis.Matrix.Frobenius
 # Smooth matrix products
 
 The rules for products of smooth matrix and vector families use the usual finite-product norms
-and support smooth paths assembled from elementary matrices. The Frobenius-norm section proves
+and support smooth paths assembled from elementary matrices. A matrix family is smooth for the
+elementwise norm exactly when its family of entry functions is
+(`Matrix.contDiffWithinAt_of_symm_iff`). The Frobenius-norm section proves
 smoothness of rectangular matrix multiplication and of the Gram map of a fixed form, as used in
 the smoothness of the frame projector.
 -/
@@ -27,6 +29,17 @@ open scoped ContDiff Matrix.Norms.Elementwise
 variable {𝕜 R E : Type*} [NontriviallyNormedField 𝕜]
   [NormedRing R] [NormedAlgebra 𝕜 R] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {m n p : Type*} [Fintype m] [Fintype n] [Fintype p] {k : ℕ∞ω}
+
+/-- A matrix family is smooth at a point within a set, for the elementwise norm, exactly when the
+family of its entry functions is. -/
+theorem Matrix.contDiffWithinAt_of_symm_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {A : E → Matrix m n F} {s : Set E} {x : E} :
+    ContDiffWithinAt 𝕜 k (fun y => of.symm (A y)) s x ↔ ContDiffWithinAt 𝕜 k A s x := by
+  let e : (m → n → F) ≃L[𝕜] Matrix m n F :=
+    { ofLinearEquiv 𝕜 with
+      continuous_toFun := ofHomeomorph.continuous
+      continuous_invFun := ofHomeomorph.symm.continuous }
+  exact e.symm.comp_contDiffWithinAt_iff
 
 /-- The product of two smooth matrix families is smooth. -/
 @[fun_prop]

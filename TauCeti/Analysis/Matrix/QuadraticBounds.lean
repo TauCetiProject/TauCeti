@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 public import TauCeti.Topology.Algebra.Module.BilinearForm
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Analysis.PDE.Ellipticity.BilinearForm
 
 /-!
@@ -173,6 +174,5 @@ theorem IsCompact.exists_forall_mul_dotProduct_self_le {ι X : Type*} [Fintype �
     hA.domRestrict fun x ↦ hpos x x.property
   refine ⟨c, hc, fun x hx ξ ↦ ?_⟩
   have hξ : ‖WithLp.toLp 2 ξ‖ ^ 2 = ξ ⬝ᵥ ξ := by
-    rw [EuclideanSpace.real_norm_sq_eq]
-    simp only [dotProduct, sq]
+    simpa using (EuclideanSpace.star_dotProduct_self_eq_norm_sq (WithLp.toLp 2 ξ)).symm
   simpa only [hξ, Matrix.toQuadraticForm'_apply] using (h ⟨x, hx⟩ (WithLp.toLp 2 ξ)).1

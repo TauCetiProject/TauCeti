@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SymmetricHyperbolic.WeightedEnergy
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
+import TauCeti.Analysis.Matrix.ContDiff
 import TauCeti.Analysis.PDE.SymmetricHyperbolic.DifferenceBound
 import TauCeti.Analysis.PDE.SymmetricHyperbolic.DominatingCone
 
@@ -169,10 +170,10 @@ theorem isSymmetricHyperbolicOnLens_linearize {c : ℝ} (hc : 0 < c)
         rw [lens_max_zero] at hp
         exact hcU p hp
       contDiffWithinAt_A0 := by
-        rw [lens_max_zero]
+        simp only [lens_max_zero, linearize_A0, contDiffWithinAt_of_symm_iff]
         exact hcoef Q.contDiffOn_timeCoefficient
       contDiffWithinAt_A := fun j ↦ by
-        rw [lens_max_zero]
+        simp only [lens_max_zero, linearize_A, contDiffWithinAt_of_symm_iff]
         exact hcoef (Q.contDiffOn_spaceCoefficient j)
       continuousWithinAt_B := fun _ _ ↦ by
         simpa only [linearize_B] using continuousWithinAt_const

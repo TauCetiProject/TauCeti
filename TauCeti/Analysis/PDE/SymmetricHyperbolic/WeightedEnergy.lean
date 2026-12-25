@@ -14,6 +14,8 @@ import TauCeti.Analysis.Calculus.FDeriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.LocalExtr.Touching
 import TauCeti.Analysis.Calculus.Rademacher
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Abs
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Analysis.Matrix.ContDiff
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.ODE.Gronwall.Integrable
@@ -130,13 +132,17 @@ theorem const_mul (h : S.IsCharacteristicMonotone t₁ t₂ φ) {c : ℝ} (hc : 
   rw [hfd, symbol_smul, ← smul_neg]
   exact (hq (mem_lens.2 ⟨hqt, pos_of_mul_pos_right hpos hc⟩)).smul hc
 
-/-- The maximum of two characteristic-monotone weights which are Lipschitz on the slab is
-characteristic-monotone. Its lens is the union of their lenses. -/
-protected theorem max (h : S.IsCharacteristicMonotone t₁ t₂ φ)
+/-- Let `φ` and `ψ` be characteristic-monotone weights which are Lipschitz on the slab. A function
+`f` is characteristic-monotone if at each point of its lens it touches `φ` or `ψ` from one side, at
+a point of the lens of that weight. -/
+private theorem of_touches (h : S.IsCharacteristicMonotone t₁ t₂ φ)
     (h' : S.IsCharacteristicMonotone t₁ t₂ ψ)
     (hφ : ∃ C, LipschitzOnWith C φ (Icc t₁ t₂ ×ˢ univ))
-    (hψ : ∃ C, LipschitzOnWith C ψ (Icc t₁ t₂ ×ˢ univ)) :
-    S.IsCharacteristicMonotone t₁ t₂ fun q ↦ max (φ q) (ψ q) := by
+    (hψ : ∃ C, LipschitzOnWith C ψ (Icc t₁ t₂ ×ˢ univ)) {f : ℝ × EuclideanSpace ℝ (Fin n) → ℝ}
+    (hf : ∀ q ∈ lens t₁ t₂ f,
+      (q ∈ lens t₁ t₂ φ ∧ f q = φ q ∧ (f ≤ φ ∨ φ ≤ f)) ∨
+        (q ∈ lens t₁ t₂ ψ ∧ f q = ψ q ∧ (f ≤ ψ ∨ ψ ≤ f))) :
+    S.IsCharacteristicMonotone t₁ t₂ f := by
   obtain ⟨C, hC⟩ := hφ
   obtain ⟨C', hC'⟩ := hψ
   have hslab : Convex ℝ (Icc t₁ t₂ ×ˢ (univ : Set (EuclideanSpace ℝ (Fin n)))) :=
@@ -146,14 +152,27 @@ protected theorem max (h : S.IsCharacteristicMonotone t₁ t₂ φ)
     hC.locallyLipschitzOn.ae_differentiableAt_of_mem_of_convex (μ := volume.prod volume) hslab,
     hC'.locallyLipschitzOn.ae_differentiableAt_of_mem_of_convex (μ := volume.prod volume) hslab]
     with q hq hq' hd hd' hqL
-  obtain ⟨hqt, hpos⟩ := mem_lens.1 hqL
+  have hqs : q ∈ Icc t₁ t₂ ×ˢ univ := ⟨(mem_lens.1 hqL).1, mem_univ _⟩
+  rcases hf q hqL with ⟨hL, heq, hle⟩ | ⟨hL, heq, hle⟩
+  · exact posSemidef_neg_symbol_of_eventually_le (hq hL) (hd hqs)
+      (hle.imp .of_forall .of_forall) heq
+  · exact posSemidef_neg_symbol_of_eventually_le (hq' hL) (hd' hqs)
+      (hle.imp .of_forall .of_forall) heq
+
+/-- The maximum of two characteristic-monotone weights which are Lipschitz on the slab is
+characteristic-monotone. Its lens is the union of their lenses. -/
+protected theorem max (h : S.IsCharacteristicMonotone t₁ t₂ φ)
+    (h' : S.IsCharacteristicMonotone t₁ t₂ ψ)
+    (hφ : ∃ C, LipschitzOnWith C φ (Icc t₁ t₂ ×ˢ univ))
+    (hψ : ∃ C, LipschitzOnWith C ψ (Icc t₁ t₂ ×ˢ univ)) :
+    S.IsCharacteristicMonotone t₁ t₂ fun q ↦ max (φ q) (ψ q) := by
+  refine h.of_touches h' hφ hψ fun q hq ↦ ?_
+  obtain ⟨hqt, hpos⟩ := mem_lens.1 hq
   rcases le_total (ψ q) (φ q) with hle | hle
-  · exact posSemidef_neg_symbol_of_eventually_le
-      (hq (mem_lens.2 ⟨hqt, by simpa [hle] using hpos⟩)) (hd ⟨hqt, mem_univ _⟩)
-      (.inr (.of_forall fun _ ↦ le_max_left _ _)) (max_eq_left hle)
-  · exact posSemidef_neg_symbol_of_eventually_le
-      (hq' (mem_lens.2 ⟨hqt, by simpa [hle] using hpos⟩)) (hd' ⟨hqt, mem_univ _⟩)
-      (.inr (.of_forall fun _ ↦ le_max_right _ _)) (max_eq_right hle)
+  · exact .inl ⟨mem_lens.2 ⟨hqt, by simpa [hle] using hpos⟩, max_eq_left hle,
+      .inr fun _ ↦ le_max_left _ _⟩
+  · exact .inr ⟨mem_lens.2 ⟨hqt, by simpa [hle] using hpos⟩, max_eq_right hle,
+      .inr fun _ ↦ le_max_right _ _⟩
 
 /-- The minimum of two characteristic-monotone weights which are Lipschitz on the slab is
 characteristic-monotone. Its lens is the intersection of their lenses. -/
@@ -162,22 +181,12 @@ protected theorem min (h : S.IsCharacteristicMonotone t₁ t₂ φ)
     (hφ : ∃ C, LipschitzOnWith C φ (Icc t₁ t₂ ×ˢ univ))
     (hψ : ∃ C, LipschitzOnWith C ψ (Icc t₁ t₂ ×ˢ univ)) :
     S.IsCharacteristicMonotone t₁ t₂ fun q ↦ min (φ q) (ψ q) := by
-  obtain ⟨C, hC⟩ := hφ
-  obtain ⟨C', hC'⟩ := hψ
-  have hslab : Convex ℝ (Icc t₁ t₂ ×ˢ (univ : Set (EuclideanSpace ℝ (Fin n)))) :=
-    (convex_Icc t₁ t₂).prod convex_univ
-  filter_upwards [(S.isCharacteristicMonotone_iff t₁ t₂ φ).1 h,
-    (S.isCharacteristicMonotone_iff t₁ t₂ ψ).1 h',
-    hC.locallyLipschitzOn.ae_differentiableAt_of_mem_of_convex (μ := volume.prod volume) hslab,
-    hC'.locallyLipschitzOn.ae_differentiableAt_of_mem_of_convex (μ := volume.prod volume) hslab]
-    with q hq hq' hd hd' hqL
-  obtain ⟨hqt, hpos⟩ := mem_lens.1 hqL
+  refine h.of_touches h' hφ hψ fun q hq ↦ ?_
+  obtain ⟨hqt, hpos⟩ := mem_lens.1 hq
   have hpos := lt_min_iff.1 hpos
   rcases le_total (φ q) (ψ q) with hle | hle
-  · exact posSemidef_neg_symbol_of_eventually_le (hq (mem_lens.2 ⟨hqt, hpos.1⟩))
-      (hd ⟨hqt, mem_univ _⟩) (.inl (.of_forall fun _ ↦ min_le_left _ _)) (min_eq_left hle)
-  · exact posSemidef_neg_symbol_of_eventually_le (hq' (mem_lens.2 ⟨hqt, hpos.2⟩))
-      (hd' ⟨hqt, mem_univ _⟩) (.inl (.of_forall fun _ ↦ min_le_right _ _)) (min_eq_right hle)
+  · exact .inl ⟨mem_lens.2 ⟨hqt, hpos.1⟩, min_eq_left hle, .inl fun _ ↦ min_le_left _ _⟩
+  · exact .inr ⟨mem_lens.2 ⟨hqt, hpos.2⟩, min_eq_right hle, .inl fun _ ↦ min_le_right _ _⟩
 
 /-- The positive part of a characteristic-monotone weight which is Lipschitz on the slab is
 characteristic-monotone. -/
@@ -322,10 +331,10 @@ private theorem dotProduct_energyMatrix_add_le
     W q.1 q.2 ⬝ᵥ S.energyMatrix q.1 q.2 *ᵥ W q.1 q.2 + 2 * (W q.1 q.2 ⬝ᵥ S.apply W q.1 q.2) ≤
       (κ + 2 * C₁) / lowerBound * (W q.1 q.2 ⬝ᵥ S.A0 q.1 q.2 *ᵥ W q.1 q.2) := by
   have hsq : W q.1 q.2 ⬝ᵥ W q.1 q.2 = ‖WithLp.toLp 2 (W q.1 q.2)‖ ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq, EuclideanSpace.inner_toLp_toLp, star_trivial]
+    simpa using EuclideanSpace.star_dotProduct_self_eq_norm_sq (WithLp.toLp 2 (W q.1 q.2))
   have hcs : W q.1 q.2 ⬝ᵥ S.apply W q.1 q.2 ≤ C₁ * (W q.1 q.2 ⬝ᵥ W q.1 q.2) := by
-    have h1 := real_inner_le_norm (WithLp.toLp 2 (W q.1 q.2)) (WithLp.toLp 2 (S.apply W q.1 q.2))
-    rw [EuclideanSpace.inner_toLp_toLp, star_trivial, dotProduct_comm] at h1
+    have h1 := (le_abs_self _).trans
+      (EuclideanSpace.abs_dotProduct_le_norm_toLp_mul (W q.1 q.2) (S.apply W q.1 q.2))
     rw [hsq]
     nlinarith [mul_le_mul_of_nonneg_left (hL) (norm_nonneg (WithLp.toLp 2 (W q.1 q.2)))]
   calc _ ≤ (κ + 2 * C₁) * (W q.1 q.2 ⬝ᵥ W q.1 q.2) := by
@@ -346,8 +355,10 @@ private theorem continuousOn_density_A0 :
     ContinuousOn (fun q : ℝ × EuclideanSpace ℝ (Fin n) ↦
       W q.1 q.2 ⬝ᵥ S.A0 q.1 q.2 *ᵥ W q.1 q.2) (closure (lens t₁ t₂ χ)) := by
   have hA0 : ContinuousOn (fun q : ℝ × EuclideanSpace ℝ (Fin n) ↦ S.A0 q.1 q.2)
-      (closure (lens t₁ t₂ χ)) :=
-    fun q hq ↦ (hS.contDiffWithinAt_A0 q hq).continuousWithinAt.mono closure_lens_subset
+      (closure (lens t₁ t₂ χ)) := by
+    simpa only [coe_ofHomeomorph, comp_def, Equiv.apply_symm_apply] using
+      ofHomeomorph.continuous.comp_continuousOn fun q hq ↦
+        (hS.contDiffWithinAt_A0 q hq).continuousWithinAt.mono closure_lens_subset
   exact (continuous_fst.dotProduct (continuous_snd.matrix_mulVec continuous_fst)).comp_continuousOn
     (hW.prodMk hA0)
 
@@ -410,13 +421,15 @@ include hS hW in
 private theorem contDiffWithinAt_density_A0 (q) (hq : q ∈ closure (lens t₁ t₂ χ)) :
     ContDiffWithinAt ℝ 1 (fun q : ℝ × EuclideanSpace ℝ (Fin n) ↦
       W q.1 q.2 ⬝ᵥ S.A0 q.1 q.2 *ᵥ W q.1 q.2) (Icc t₁ t₂ ×ˢ univ) q :=
-  (hW q hq).dotProduct (ContDiffWithinAt.matrix_mulVec (hS.contDiffWithinAt_A0 q hq) (hW q hq))
+  (hW q hq).dotProduct (ContDiffWithinAt.matrix_mulVec
+    (contDiffWithinAt_of_symm_iff.1 (hS.contDiffWithinAt_A0 q hq)) (hW q hq))
 
 include hS hW in
 private theorem contDiffWithinAt_density_A (j : Fin n) (q) (hq : q ∈ closure (lens t₁ t₂ χ)) :
     ContDiffWithinAt ℝ 1 (fun q : ℝ × EuclideanSpace ℝ (Fin n) ↦
       W q.1 q.2 ⬝ᵥ S.A j q.1 q.2 *ᵥ W q.1 q.2) (Icc t₁ t₂ ×ˢ univ) q :=
-  (hW q hq).dotProduct (ContDiffWithinAt.matrix_mulVec (hS.contDiffWithinAt_A j q hq) (hW q hq))
+  (hW q hq).dotProduct (ContDiffWithinAt.matrix_mulVec
+    (contDiffWithinAt_of_symm_iff.1 (hS.contDiffWithinAt_A j q hq)) (hW q hq))
 
 variable [Countable Λ] (hχ : IsLensFunction Λ t₁ t₂ χ) (hχ0 : ∀ t ∈ Icc t₁ t₂, ∀ x, 0 ≤ χ (t, x))
   (hF : IsAddFundamentalDomain Λ F)
@@ -570,11 +583,15 @@ theorem exists_dotProduct_energyMatrix_mulVec_le
   have hB : ContinuousOn (fun q : ℝ × EuclideanSpace ℝ (Fin n) ↦ S.B q.1 q.2)
       (closure (lens t₁ t₂ χ)) :=
     fun q hq ↦ (hS.continuousWithinAt_B q hq).mono closure_lens_subset
+  have hD {M : ℝ × EuclideanSpace ℝ (Fin n) → Fin N → Fin N → ℝ}
+      (hM : ∀ q ∈ closure (lens t₁ t₂ χ), ContDiffWithinAt ℝ 1 M (Icc t₁ t₂ ×ˢ univ) q)
+      (v : ℝ × EuclideanSpace ℝ (Fin n)) :
+      ContinuousOn (fun q ↦ of (D M q v)) (closure (lens t₁ t₂ χ)) := by
+    simpa only [coe_ofHomeomorph, comp_def] using ofHomeomorph.continuous.comp_continuousOn
+      ((continuousOn_fderivWithin_closure_lens h hM).clm_apply continuousOn_const)
   have hG : ContinuousOn G (closure (lens t₁ t₂ χ)) :=
-    ((((continuousOn_fderivWithin_closure_lens h hS.contDiffWithinAt_A0).clm_apply
-      continuousOn_const).add (continuousOn_finsetSum _ fun j _ ↦
-        (continuousOn_fderivWithin_closure_lens h (hS.contDiffWithinAt_A j)).clm_apply
-          continuousOn_const)).sub hB).sub
+    (((hD hS.contDiffWithinAt_A0 _).add (continuousOn_finsetSum _ fun j _ ↦
+      hD (hS.contDiffWithinAt_A j) _)).sub hB).sub
       ((continuous_id.matrix_transpose).comp_continuousOn hB)
   have hGper : ∀ ℓ ∈ Λ, ∀ q ∈ lens t₁ t₂ χ, G (q.1, q.2 + ℓ) = G q := by
     intro ℓ hℓ q hq
