@@ -113,6 +113,7 @@ private theorem exists_isOpen_ae_hasNondegenerateCriticalPointsOn_norm_sq_sub_co
       Submodule.norm_sub_add_sq_of_mem_of_mem_orthogonal R _ b.property c.property, R]
   exact HasNondegenerateCriticalPointsOn.of_eqOn_comp_add_const ha hΦd hev
 
+omit [FiniteDimensional ℝ E] in
 /-- **The squared distance from almost every point is Morse along an immersion.** If `F` is `C²`
 on the open set `U` and its differential is injective at every point of `U`, then for almost every
 `a ∈ V`, with respect to any Haar measure `μ`, every critical point in `U` of `u ↦ ‖F u - a‖²` is
@@ -121,6 +122,10 @@ theorem ae_hasNondegenerateCriticalPointsOn_norm_sq_sub_comp [MeasurableSpace V]
     (μ : Measure V) [μ.IsAddHaarMeasure] (hU : IsOpen U) (hF : ContDiffOn ℝ 2 F U)
     (hinj : ∀ u ∈ U, Injective (fderiv ℝ F u)) :
     ∀ᵐ a ∂μ, HasNondegenerateCriticalPointsOn (fun u ↦ ‖F u - a‖ ^ 2) U := by
+  rcases U.eq_empty_or_nonempty with rfl | ⟨u₀, hu₀⟩
+  · simp [hasNondegenerateCriticalPointsOn_iff]
+  have : FiniteDimensional ℝ E :=
+    .of_injective (fderiv ℝ F u₀).toLinearMap (hinj u₀ hu₀)
   choose! N hNo hmem hae using fun u (hu : u ∈ U) ↦
     exists_isOpen_ae_hasNondegenerateCriticalPointsOn_norm_sq_sub_comp μ hU hF hu (hinj u hu)
   obtain ⟨T, hTU, hTc, hcover⟩ := TopologicalSpace.isOpen_biUnion_countable U N hNo

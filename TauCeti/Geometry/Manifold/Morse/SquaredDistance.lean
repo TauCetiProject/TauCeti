@@ -44,7 +44,7 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-variable {E H M V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E H M V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M] [SecondCountableTopology M]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -59,6 +59,11 @@ theorem ae_forall_isManifoldNondegenerateCriticalPoint_norm_sq_sub_comp (μ : Me
     (hinj : ∀ x, Injective (mfderiv I 𝓘(ℝ, V) i x)) :
     ∀ᵐ a ∂μ, ∀ x ∈ criticalPoints I (fun y ↦ ‖i y - a‖ ^ 2),
       IsManifoldNondegenerateCriticalPoint I (fun y ↦ ‖i y - a‖ ^ 2) x := by
+  -- An injective differential forces the model space to be finite-dimensional.
+  cases isEmpty_or_nonempty M
+  · exact .of_forall fun a ↦ isEmptyElim
+  have : FiniteDimensional ℝ E := .of_injective
+    (mfderiv I 𝓘(ℝ, V) i (Classical.arbitrary M)).toLinearMap (hinj _)
   -- In each chart, `i` reads as a `C²` map with injective differential on the chart target.
   have hF : ∀ x₀ z, z ∈ (extChartAt I x₀).target →
       ContDiffAt ℝ 2 (i ∘ (extChartAt I x₀).symm) z := fun x₀ z hz ↦ by
