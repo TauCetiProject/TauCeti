@@ -19,12 +19,11 @@ notation it is `χ ↦ χ - ⟨χ, ψ⟩ α`, Mathlib's `Module.reflection` on t
 ## Main declarations
 
 * `TauCeti.DiagonalizableGroup.reflection`: the reflection, as an automorphism of `X`.
-* `TauCeti.DiagonalizableGroup.reflection_apply`, `TauCeti.DiagonalizableGroup.reflection_symm` and
-  `TauCeti.DiagonalizableGroup.reflection_inv`: its formula, and that it is an involution.
+* `TauCeti.DiagonalizableGroup.reflection_apply`: its formula.
+* `TauCeti.DiagonalizableGroup.involutive_reflection`: it is an involution.
 * `TauCeti.DiagonalizableGroup.reflection_apply_self` and
   `TauCeti.DiagonalizableGroup.reflection_apply_of_pairing_eq_zero`: it sends `α` to `α⁻¹` and fixes
   the characters that pair to zero with `ψ`.
-* `TauCeti.DiagonalizableGroup.pairing_ofAdd_toMultiplicative`: the pairing in additive notation.
 * `TauCeti.DiagonalizableGroup.ofAdd_div_zpow_pairing`: the formula in additive notation.
 
 ## References
@@ -60,6 +59,16 @@ theorem reflection_apply_of_pairing_eq_zero (h : pairing α ψ = 2) {χ : X}
     (hχ : pairing χ ψ = 0) : reflection h χ = χ := by
   rw [reflection_apply, hχ, zpow_zero, div_one]
 
+/-- The reflection is an involution. -/
+theorem involutive_reflection (h : pairing α ψ = 2) : Function.Involutive (reflection h) :=
+  fun χ ↦ by simp [reflection, Module.involutive_reflection _ (Additive.ofMul χ)]
+
+/-- Applying the reflection twice gives the identity. -/
+@[simp]
+theorem reflection_reflection (h : pairing α ψ = 2) (χ : X) :
+    reflection h (reflection h χ) = χ :=
+  involutive_reflection h χ
+
 /-- The reflection is its own inverse equivalence. -/
 @[simp]
 theorem reflection_symm (h : pairing α ψ = 2) : (reflection h).symm = reflection h := by
@@ -70,13 +79,6 @@ theorem reflection_symm (h : pairing α ψ = 2) : (reflection h).symm = reflecti
 @[simp]
 theorem reflection_inv (h : pairing α ψ = 2) : (reflection h)⁻¹ = reflection h :=
   reflection_symm h
-
-/-- The pairing in additive notation, for the character group of an additive group `M`: the
-cocharacter given by an additive map `c : M → ℤ` pairs with the character `χ` to `c χ`. -/
-@[simp]
-theorem pairing_ofAdd_toMultiplicative {M : Type*} [AddCommGroup M] (χ : M) (c : M →+ ℤ) :
-    pairing (Multiplicative.ofAdd χ) c.toMultiplicative = c χ := by
-  simp [pairing_def]
 
 /-- The formula `χ / α ^ ⟨χ, ψ⟩` of the reflection in additive notation, for the character group of
 an additive group `M` and the cocharacter given by an additive map `c : M → ℤ`. -/

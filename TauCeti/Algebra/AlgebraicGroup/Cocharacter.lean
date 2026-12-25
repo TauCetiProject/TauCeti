@@ -172,6 +172,13 @@ def pairing (m : M) (ψ : M →* Multiplicative ℤ) : ℤ :=
 theorem pairing_def (m : M) (ψ : M →* Multiplicative ℤ) : pairing m ψ = (ψ m).toAdd := by
   rw [pairing]
 
+/-- The pairing in additive notation, for the character group of an additive group `M`: the
+cocharacter given by an additive map `c : M → ℤ` pairs with the character `χ` to `c χ`. -/
+@[simp]
+theorem pairing_ofAdd_toMultiplicative {M : Type*} [AddCommGroup M] (χ : M) (c : M →+ ℤ) :
+    pairing (Multiplicative.ofAdd χ) c.toMultiplicative = c χ := by
+  simp [pairing_def]
+
 /-- The pairing is additive in the character: `⟨m * m', ψ⟩ = ⟨m, ψ⟩ + ⟨m', ψ⟩`. -/
 @[simp]
 theorem pairing_mul_left (m m' : M) (ψ : M →* Multiplicative ℤ) :
