@@ -12,12 +12,17 @@ import Mathlib.LinearAlgebra.PiTensorProduct.Finite
 /-!
 # Locally finite indexed tensor products of representations
 
-For a diagonal action the orbit of a pure tensor lies in the image of the
-tensor product of the individual orbit spans. It follows that an external
-tensor product of a finite family of locally finite actions stays locally
-finite after pullback along a homomorphism into the product. Finiteness of
-the family matters. For infinitely many two-dimensional factors over 𝔽₂,
-independent coordinate swaps can give a pure tensor an infinite orbit.
+An action is locally finite if every vector is `G`-finite
+(`Representation.IsGFinite`), i.e. its orbit spans a finite-dimensional subspace.
+For the diagonal action, the orbit of a pure tensor lies in the image of the
+tensor product of the individual orbit spans. It follows that finite tensor
+products of locally finite actions are locally finite for both the diagonal
+action (`Representation.isGFinite_piTensorProduct`) and the external action
+of the product monoid (`Representation.isGFinite_piExternalTensor`).
+For pullback along a monoid homomorphism see `Representation.IsGFinite.comp`.
+
+For infinitely many two-dimensional factors over 𝔽₂, independent coordinate swaps
+can give a pure tensor an infinite orbit.
 -/
 
 public section

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 public import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+public import TauCeti.Geometry.Manifold.VectorField.Prod
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import TauCeti.Geometry.Symplectic.Manifold.Volume
 public import TauCeti.Geometry.Symplectic.Prod.Basic
@@ -47,6 +49,11 @@ Neither nondegeneracy nor finite dimensionality is needed.
   nondegenerate product, whose tangent-space forms are the linear direct sums.
 * `TauCeti.SmoothTwoForm.isClosed_prod`, `TauCeti.SmoothTwoForm.IsSymplectic.prod`: closed,
   respectively symplectic, factors give a closed, respectively symplectic, product.
+* `TauCeti.SmoothTwoForm.mextDeriv_mpullback_fst_add_mpullback_snd`: primitives `α` of `σ` and `β`
+  of `τ` give the primitive `pr₁*α + pr₂*β` of the product form.
+* `TauCeti.SmoothTwoForm.interior_prodVectorField_prod`,
+  `TauCeti.SmoothTwoForm.interior_prodVectorField_prod_of_interior_eq`: the interior product of the
+  product form with a product vector field `(X, Y)` is `pr₁*(ι_X σ) + pr₂*(ι_Y τ)`.
 * `TauCeti.SmoothTwoForm.isClosed_prod_of_finrank_le`: on a product of two surfaces every
   product form is closed.
 * `TauCeti.SmoothTwoForm.mpullback_prodMap_prod`: the pullback of the product form along a product
@@ -57,8 +64,8 @@ Neither nondegeneracy nor finite dimensionality is needed.
   of the factors is the product form in the other order.
 * `TauCeti.SmoothTwoForm.volumeForm_prod_apply_append`: the volume form of the product form is the
   product of the volume forms of the factors.
-* `TauCeti.SmoothTwoForm.wedgePow_two_apply_mpullback_prod_pos`: the pullback of the product form
-  of two surfaces along a diffeomorphism fixing it at one point of a connected product has positive
+* `TauCeti.SmoothTwoForm.IsNondegenerate.wedgePow_two_apply_pos_of_eq_prod`: a nondegenerate form on
+  a product of connected surfaces which equals the product form at one point has positive
   square on the product orientation.
 
 ## References
@@ -247,6 +254,43 @@ theorem IsNondegenerate.symplecticFormAt_prod (hσ : σ.IsNondegenerate) (hτ : 
 theorem isClosed_prod (hσ : σ.IsClosed) (hτ : τ.IsClosed) : (prod σ τ).IsClosed :=
   (hσ.mpullback Prod.fst contMDiff_fst).add (hτ.mpullback Prod.snd contMDiff_snd)
 
+/-- **Primitives of a product form.** If `dα = σ` and `dβ = τ`, then `pr₁*α + pr₂*β` is a primitive
+of the product form `pr₁*σ + pr₂*τ`. -/
+theorem mextDeriv_mpullback_fst_add_mpullback_snd {α : SmoothForm I M ℝ 1} {β : SmoothForm J N ℝ 1}
+    (hα : mextDeriv α.val = σ.val) (hβ : mextDeriv β.val = τ.val) :
+    mextDeriv (SmoothForm.mpullback Prod.fst contMDiff_fst α +
+      SmoothForm.mpullback Prod.snd contMDiff_snd β).val = (prod σ τ).val := by
+  have hα' : mextDerivₗ I 1 α = σ := Subtype.ext (by rw [mextDerivₗ_apply, hα])
+  have hβ' : mextDerivₗ J 1 β = τ := Subtype.ext (by rw [mextDerivₗ_apply, hβ])
+  rw [← mextDerivₗ_apply, map_add, SmoothForm.mextDerivₗ_mpullback,
+    SmoothForm.mextDerivₗ_mpullback, hα', hβ', prod_def]
+
+/-- **The interior product of a product form with a product field** is the sum of the pullbacks of
+the interior products of the factors: `ι_(X, Y) (pr₁*σ + pr₂*τ) = pr₁*(ι_X σ) + pr₂*(ι_Y τ)`, for
+arbitrary vector fields `X` and `Y`. -/
+theorem interior_prodVectorField_prod (X : (x : M) → TangentSpace I x)
+    (Y : (y : N) → TangentSpace J y) (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) :
+    RoughForm.interior (Manifold.prodVectorField X Y) (prod σ τ).val =
+      mpullback (I.prod J) I Prod.fst (RoughForm.interior X σ.val) +
+        mpullback (I.prod J) J Prod.snd (RoughForm.interior Y τ.val) := by
+  simp only [prod_def, SmoothForm.add_toRoughForm, RoughForm.interior_add, SmoothForm.coe_mpullback]
+  rw [mpullback_interior Prod.fst (Manifold.prodVectorField X Y) X σ.val fun p ↦ by
+      rw [mfderiv_fst]; exact Manifold.prodVectorField_fst X Y p,
+    mpullback_interior Prod.snd (Manifold.prodVectorField X Y) Y τ.val fun p ↦ by
+      rw [mfderiv_snd]; exact Manifold.prodVectorField_snd X Y p]
+
+/-- If `ι_X σ = α` and `ι_Y τ = β` for smooth one-forms `α` and `β`, then
+`ι_(X, Y) (pr₁*σ + pr₂*τ) = pr₁*α + pr₂*β`. So the Liouville field of `pr₁*α + pr₂*β` is the
+product of the Liouville fields of `α` and `β`. -/
+theorem interior_prodVectorField_prod_of_interior_eq {X : (x : M) → TangentSpace I x}
+    {Y : (y : N) → TangentSpace J y} {α : SmoothForm I M ℝ 1} {β : SmoothForm J N ℝ 1}
+    (hX : RoughForm.interior X σ.val = α.val) (hY : RoughForm.interior Y τ.val = β.val) :
+    RoughForm.interior (Manifold.prodVectorField X Y) (prod σ τ).val =
+      (SmoothForm.mpullback Prod.fst contMDiff_fst α +
+        SmoothForm.mpullback Prod.snd contMDiff_snd β).val := by
+  rw [interior_prodVectorField_prod, hX, hY, SmoothForm.add_toRoughForm, SmoothForm.coe_mpullback,
+    SmoothForm.coe_mpullback]
+
 /-- On a product of two surfaces, every product form `pr₁*σ + pr₂*τ` is closed, since every
 two-form on a manifold of dimension at most two is closed, being of top degree. -/
 theorem isClosed_prod_of_finrank_le [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
@@ -317,27 +361,27 @@ theorem volumeForm_prod_apply_append {n m : ℕ} (σ : SmoothTwoForm I M) (τ : 
     ContinuousAlternatingMap.compContinuousLinearMap_apply, hfam]
   exact ContinuousAlternatingMap.wedgePow_fst_add_snd_apply_append (σ.val p.1) (τ.val p.2) u w
 
-
-/-- **A diffeomorphism fixing the product form at one point pulls back a form of positive square.**
-Let `σ` and `τ` be nondegenerate two-forms on connected surfaces `M` and `N`, with product form
-`ω = pr₁^*σ + pr₂^*τ`, and let `F'` be a diffeomorphism of `M × N` with `F'^* ω = ω` at one point.
-Then `(F'^* ω)²` is positive on the quadruples `((v, 0), (v', 0), (0, w), (0, w'))` of the product
-orientation at every point: `F'` preserves the symplectic orientation of `ω` at that point, hence
-everywhere, so `(F'^* ω)²` is a positive multiple of `ω²`. -/
-theorem wedgePow_two_apply_mpullback_prod_pos [PreconnectedSpace M] [PreconnectedSpace N]
+/-- **A nondegenerate form equal to the product form at one point has positive square.** Let `σ` and
+`τ` be nondegenerate two-forms on connected surfaces `M` and `N`, with product form
+`ω = pr₁^*σ + pr₂^*τ`, and let `β` be a nondegenerate two-form on `M × N` with `β = ω` at one point.
+Then `β²` is positive on the quadruples `((v, 0), (v', 0), (0, w), (0, w'))` of the product
+orientation at every point: the symplectic orientations of `β` and `ω` agree at that point, hence
+everywhere, so `β²` is a positive multiple of `ω²`. -/
+theorem IsNondegenerate.wedgePow_two_apply_pos_of_eq_prod [PreconnectedSpace M]
+    [PreconnectedSpace N] {β : SmoothTwoForm (I.prod J) (M × N)} (hβ : β.IsNondegenerate)
     (hE : Module.finrank ℝ E = 2) (hF : Module.finrank ℝ F = 2) (hσ : σ.IsNondegenerate)
-    (hτ : τ.IsNondegenerate) (F' : (M × N) ≃ₘ⟮I.prod J, I.prod J⟯ (M × N)) {p₀ : M × N}
-    (hp₀ : (SmoothForm.mpullback F' F'.contMDiff (prod σ τ)).val p₀ = (prod σ τ).val p₀)
+    (hτ : τ.IsNondegenerate) {p₀ : M × N} (hp₀ : β.val p₀ = (σ.prod τ).val p₀)
     (p : M × N) {v v' : TangentSpace I p.1} {w w' : TangentSpace J p.2}
     (hv : 0 < σ.eval₂ p.1 v v') (hw : 0 < τ.eval₂ p.2 w w') :
-    0 < ((SmoothForm.mpullback F' F'.contMDiff (prod σ τ)).val p).wedgePow 2
+    0 < (β.val p).wedgePow 2
       (![(v, 0), (v', 0), (0, w), (0, w')] : Fin 4 → TangentSpace (I.prod J) p) := by
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
   have : FiniteDimensional ℝ F := Module.finite_of_finrank_eq_succ hF
   have h4 : Module.finrank ℝ (E × F) = 2 * 2 :=
     (Module.finrank_prod (R := ℝ) (M := E) (M' := F)).trans (by rw [hE, hF])
-  -- `(F'^* ω)²` is a positive multiple of `ω²`.
-  obtain ⟨c, hc, hsq⟩ := (hσ.prod hτ).exists_pos_wedgePow_mpullback_eq_smul h4 F' hp₀ p
+  -- `β²` is a positive multiple of `ω²`.
+  obtain ⟨c, hc, hsq⟩ := (hσ.prod hτ).exists_pos_wedgePow_eq_smul hβ h4 one_pos
+    (by rw [hp₀, one_smul]) p
   -- The square of `ω` is `2 σ(v, v') τ(w, w')` on the quadruple.
   rw [hsq, _root_.smul_apply, smul_eq_mul,
     ContinuousAlternatingMap.wedgePow_two_apply_of_cross_eq_zero (prod_apply_inl_inr σ τ p v w)

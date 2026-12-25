@@ -71,6 +71,8 @@ canonical orientations of real elliptic operators are built.
 
 * `TauCeti.sectionChartSobolevExtension_complexifyLinearMap_comp_self`: the extension of such a
   `K` squares to `-1`.
+* `TauCeti.sectionChartRealSobolevComplexStructure_toSectionChartRealSobolevSpace`: the almost
+  complex structure of `K` on `H^s(M; E)` acts on smooth sections as `K`.
 * `TauCeti.isComplexLinearMap_sectionChartRealSobolevExtension`: real realizations of operators
   intertwining bundle maps are complex linear.
 * `TauCeti.isCompactOperator_sectionChartRealSobolevExtension_sub`: real realizations of operators
@@ -131,11 +133,9 @@ theorem sectionChartSobolevExtension_complexifyLinearMap_comp_self
       fun x ↦ ℂ ⊗[ℝ] E x⟯ →ₗ[ℂ] _) ∈ sectionClassicalPseudodifferentialOperators 0 :=
     id_mem_sectionClassicalPseudodifferentialOperators
   rw [sectionChartSobolevExtension_comp_of_mem hK hK hψ hρψ hψ hρψ (by simp) (by simp),
-    ← complexifyLinearMap_comp, hKK, map_neg, complexifyLinearMap_id, ← neg_one_smul ℂ,
-    sectionChartSobolevExtension_smul_of_mem (-1 : ℂ) hid hψ hρψ (by simp),
+    ← complexifyLinearMap_comp, hKK, map_neg, complexifyLinearMap_id,
+    sectionChartSobolevExtension_neg_of_mem hid hψ hρψ (by simp),
     sectionChartSobolevExtension_id_self]
-  ext1 x
-  simp
 
 variable (he ψ t ρ hρ b)
 
@@ -216,6 +216,24 @@ theorem coe_sectionChartRealSobolevComplexStructure_apply
       sectionChartSobolevExtension he ψ (fun i ↦ (t i).complexification) ρ hρ b
         he ψ (fun i ↦ (t i).complexification) ρ hρ b (complexifyLinearMap K) s s x :=
   AlmostComplexStructure.coe_restrictEigenspace_apply _ _ _ x
+
+/-- **The almost complex structure of a bundle map acts on smooth sections as the bundle map**: the
+inclusion `Γ(E) → H^s(M; E)` intertwines `K` and the almost complex structure of `K`. -/
+@[simp]
+theorem sectionChartRealSobolevComplexStructure_toSectionChartRealSobolevSpace
+    (hK : complexifyLinearMap K ∈ sectionClassicalPseudodifferentialOperators 0)
+    (hKK : K ∘ₗ K = -LinearMap.id)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (s : ℝ)
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯) :
+    sectionChartRealSobolevComplexStructure he ψ t ρ hρ b hb hK hKK hψ hρψ s
+        (toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s u) =
+      toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s (K u) := by
+  apply Subtype.ext
+  rw [coe_sectionChartRealSobolevComplexStructure_apply, coe_toSectionChartRealSobolevSpace_apply,
+    coe_toSectionChartRealSobolevSpace_apply,
+    sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hK hψ hρψ (by simp),
+    complexifyLinearMap_oneTmulLinearMap]
 
 /-- **The almost complex structure of a bundle map commutes with the inclusions** of real Sobolev
 spaces `H^u(M; E) ⊆ H^s(M; E)`, `s ≤ u`, since extensions do. -/

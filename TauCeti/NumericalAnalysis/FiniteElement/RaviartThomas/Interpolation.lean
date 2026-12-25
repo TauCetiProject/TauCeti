@@ -92,14 +92,6 @@ private theorem momentData_finrank_le (hK : affineSpan ℝ (Set.range K.points) 
     simp only [Nat.succ_eq_add_one]
     exact le_of_eq (by ring)
 
-omit [NeZero d] in
-private theorem integrable_test {S : Simplex ℝ (EuclideanSpace ℝ ι) d}
-    {μ : Measure (EuclideanSpace ℝ ι)} {f : EuclideanSpace ℝ ι → ℝ}
-    (hf : IntegrableOn f S.closedInterior μ) (q : MvPolynomial ι ℝ) :
-    IntegrableOn (fun x ↦ f x * polynomialEvalₗ ι q x) S.closedInterior μ :=
-  hf.mul_continuousOn (q.contDiff_polynomialEvalₗ (n := 0)).continuous.continuousOn
-    S.isCompact_closedInterior
-
 private def testMoment {S : Simplex ℝ (EuclideanSpace ℝ ι) d}
     {μ : Measure (EuclideanSpace ℝ ι)} {f : EuclideanSpace ℝ ι → ℝ}
     (hf : IntegrableOn f S.closedInterior μ) (P : Submodule ℝ (MvPolynomial ι ℝ)) :
@@ -107,7 +99,7 @@ private def testMoment {S : Simplex ℝ (EuclideanSpace ℝ ι) d}
   toFun q := ∫ x in S.closedInterior, f x * polynomialEvalₗ ι q x ∂μ
   map_add' q r := by
     simp only [Submodule.coe_add, map_add, Pi.add_apply, mul_add]
-    exact integral_add (integrable_test hf q) (integrable_test hf r)
+    exact integral_add (hf.mul_polynomialEvalₗ q) (hf.mul_polynomialEvalₗ r)
   map_smul' a q := by
     simp [mul_left_comm, integral_const_mul]
 
@@ -152,12 +144,12 @@ private def momentMap (k : ℕ) : raviartThomas ι ℝ k →ₗ[ℝ] K.MomentDat
       (funext fun l ↦ LinearMap.ext fun q ↦ ?_)
     · simp only [facetMoment, testMoment, Prod.fst_add, Pi.add_apply, Submodule.coe_add,
         LinearMap.add_apply, LinearMap.coe_mk, AddHom.coe_mk, normalComp_add, add_mul]
-      exact integral_add (integrable_test (K.integrable_normalComp v i) q)
-        (integrable_test (K.integrable_normalComp w i) q)
+      exact integral_add ((K.integrable_normalComp v i).mul_polynomialEvalₗ q)
+        ((K.integrable_normalComp w i).mul_polynomialEvalₗ q)
     · simp only [testMoment, Prod.snd_add, Pi.add_apply, Submodule.coe_add, map_add,
         LinearMap.add_apply, LinearMap.coe_mk, AddHom.coe_mk, add_mul]
-      exact integral_add (integrable_test (K.integrable_component μ (v.val l)) q)
-        (integrable_test (K.integrable_component μ (w.val l)) q)
+      exact integral_add ((K.integrable_component μ (v.val l)).mul_polynomialEvalₗ q)
+        ((K.integrable_component μ (w.val l)).mul_polynomialEvalₗ q)
   map_smul' a v := by
     refine Prod.ext (funext fun i ↦ Subtype.ext (LinearMap.ext fun q ↦ ?_))
       (funext fun l ↦ LinearMap.ext fun q ↦ ?_) <;>
@@ -173,7 +165,8 @@ private theorem momentMap_injective (hK : affineSpan ℝ (Set.range K.points) = 
   · intro i q hq
     exact congrArg (fun z : K.MomentData k ↦ (z.1 i).val ⟨q, hq⟩) hv
   · intro w hw
-    rw [integral_finsetSum _ fun l _ ↦ integrable_test (K.integrable_component μ (v.val l)) (w l)]
+    rw [integral_finsetSum _ fun l _ ↦
+      (K.integrable_component μ (v.val l)).mul_polynomialEvalₗ (w l)]
     exact Finset.sum_eq_zero fun l _ ↦
       congrArg (fun z : K.MomentData k ↦ z.2 l ⟨w l, mem_totalDegreeLT.mpr (Or.inr (hw l))⟩) hv
 
@@ -213,8 +206,9 @@ theorem existsUnique_raviartThomas_of_moments (hK : affineSpan ℝ (Set.range K.
   · intro h
     refine ⟨fun i q hq ↦ congrArg (fun z : K.MomentData k ↦ (z.1 i).val ⟨q, hq⟩) h, ?_⟩
     intro w hw
-    rw [integral_finsetSum _ fun l _ ↦ integrable_test (K.integrable_component μ (v.val l)) (w l),
-      integral_finsetSum _ fun l _ ↦ integrable_test (hf l) (w l)]
+    rw [integral_finsetSum _ fun l _ ↦
+      (K.integrable_component μ (v.val l)).mul_polynomialEvalₗ (w l),
+      integral_finsetSum _ fun l _ ↦ (hf l).mul_polynomialEvalₗ (w l)]
     exact Finset.sum_congr rfl fun l _ ↦
       congrArg (fun z : K.MomentData k ↦ z.2 l ⟨w l, mem_totalDegreeLT.mpr (Or.inr (hw l))⟩) h
   · rintro ⟨hF, hC⟩
