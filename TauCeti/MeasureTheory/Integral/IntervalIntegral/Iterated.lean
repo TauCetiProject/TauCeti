@@ -36,12 +36,6 @@ simplices is cut into simplices, one for each interleaving of the two orders of 
 variables; the proof here instead differentiates both sides in `b` and inducts on the words, after
 extending the kernels continuously from `[[a, b]]` to `ℝ`.
 
-A double integral over a product of two segments whose integrand `(t - s) F(s) G(t)` separates
-after expanding `t - s` is a determinant of moments:
-```text
-∫_u^v ∫_{u'}^{v'} (t - s) F(s) G(t) dt ds = (∫ F) (∫ t G) - (∫ s F) (∫ G).
-```
-
 ## Main definitions
 
 * `TauCeti.iteratedIntegral κ a b w`: the iterated integral `I_{a,b}(w)` of the word `w`.
@@ -54,8 +48,6 @@ after expanding `t - s` is a determinant of moments:
   kernels on `[[a, b]]`.
 * `TauCeti.iteratedIntegral_nonneg`: nonnegative kernels give nonnegative iterated integrals.
 * `TauCeti.iteratedIntegral_mul`: the shuffle product formula.
-* `TauCeti.integral_integral_sub_mul_mul`: the double integral of `(t - s) F(s) G(t)` over a
-  product of two segments is the determinant of the first two moments of `F` and `G`.
 
 ## References
 
@@ -233,24 +225,5 @@ theorem iteratedIntegral_mul (hκ : ∀ c, ContinuousOn (κ c) (uIcc a b)) (u v 
       simp [κ', projIcc_of_mem _ ht]
   rw [hκ']
   exact iteratedIntegral_mul_of_continuous (fun c ↦ (huIcc ▸ hκ c).comp_projIcc inf_le_sup) u v
-
-/-- The double integral `∫ᵤᵛ ∫ᵤ'ᵛ' (t - s) F(s) G(t) dt ds` is the determinant
-`(∫ᵤᵛ F) (∫ᵤ'ᵛ' t G) - (∫ᵤᵛ s F) (∫ᵤ'ᵛ' G)` of the first two moments of `F` on `[u, v]` and of `G`
-on `[u', v']`. -/
-theorem integral_integral_sub_mul_mul {𝕜 : Type*} [RCLike 𝕜] {μ ν : MeasureTheory.Measure ℝ}
-    {F G : ℝ → 𝕜} {u v u' v' : ℝ} (hF : IntervalIntegrable F μ u v)
-    (hF₁ : IntervalIntegrable (fun s ↦ (s : 𝕜) * F s) μ u v) (hG : IntervalIntegrable G ν u' v')
-    (hG₁ : IntervalIntegrable (fun t ↦ (t : 𝕜) * G t) ν u' v') :
-    ∫ s in u..v, ∫ t in u'..v', ((t : 𝕜) - s) * F s * G t ∂ν ∂μ =
-      (∫ s in u..v, F s ∂μ) * (∫ t in u'..v', (t : 𝕜) * G t ∂ν) -
-        (∫ s in u..v, (s : 𝕜) * F s ∂μ) * ∫ t in u'..v', G t ∂ν := by
-  have hinner (s : ℝ) : ∫ t in u'..v', ((t : 𝕜) - s) * F s * G t ∂ν =
-      F s * (∫ t in u'..v', (t : 𝕜) * G t ∂ν) - (s : 𝕜) * F s * ∫ t in u'..v', G t ∂ν := by
-    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul,
-      ← intervalIntegral.integral_sub (hG₁.const_mul _) (hG.const_mul _)]
-    exact intervalIntegral.integral_congr fun t _ ↦ by ring
-  simp_rw [hinner]
-  rw [intervalIntegral.integral_sub (hF.mul_const _) (hF₁.mul_const _),
-    intervalIntegral.integral_mul_const, intervalIntegral.integral_mul_const]
 
 end TauCeti

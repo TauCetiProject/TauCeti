@@ -377,8 +377,8 @@ private theorem cpow_mul_cpow_mul_cpow_eq_mul_of_nonneg {a γ δ ε t : ℝ} (ht
     (h₂ : ((a - t : ℝ) : ℂ) ^ ((ε - 1 : ℝ) : ℂ) = c₂ * ((|a - t| ^ (ε - 1) : ℝ) : ℂ)) :
     (t : ℂ) ^ ((γ : ℂ) - 1) * (1 - (t : ℂ)) ^ ((δ : ℂ) - 1) * ((a : ℂ) - t) ^ ((ε : ℂ) - 1) =
       c₁ * c₂ * ((t ^ (γ - 1) * |1 - t| ^ (δ - 1) * |a - t| ^ (ε - 1) : ℝ) : ℂ) := by
-  have hexp (x : ℝ) : (x : ℂ) - 1 = ((x - 1 : ℝ) : ℂ) := by push_cast; rfl
-  rw [hexp, hexp, hexp, ← ofReal_one, ← ofReal_sub, ← ofReal_sub, h₁, h₂, ← ofReal_cpow ht]
+  push_cast at h₁ h₂ ⊢
+  rw [h₁, h₂, ofReal_cpow ht]
   push_cast
   ring
 

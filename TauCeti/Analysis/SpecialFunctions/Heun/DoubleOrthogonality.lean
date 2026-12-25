@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Heun.Orthogonality
 public import TauCeti.Analysis.SpecialFunctions.Heun.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Iterated
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Double orthogonality of Heun polynomials
@@ -130,13 +130,10 @@ theorem heunPoly_double_orthogonal (ha : 1 < a) (hγ : 0 < γ) (hδ : 0 < δ) (h
   rw [← Matrix.det_fin_two_of]
   refine Matrix.exists_mulVec_eq_zero_iff.1 ⟨![q₁ - q₂, -(-(n₁ : ℂ) * (γ + δ + ε + n₁ - 1) -
     -(n₂ : ℂ) * (γ + δ + ε + n₂ - 1))], fun h0 ↦ ?_, ?_⟩
-  · simp only [funext_iff, Fin.forall_fin_two, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Pi.zero_apply, neg_eq_zero] at h0
-    exact (sub_ne_zero_or_neg_mul_sub_neg_mul_ne_zero hγ hδ hε hne).elim (· h0.1) (· h0.2)
-  · ext i
-    fin_cases i <;> simp only [Matrix.mulVec, dotProduct, Fin.zero_eta, Fin.mk_one, Fin.isValue,
-      Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_fin_one, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Fin.sum_univ_two, Pi.zero_apply]
+  · exact (sub_ne_zero_or_neg_mul_sub_neg_mul_ne_zero hγ hδ hε hne).elim
+      (· (congrFun h0 0)) (· (neg_eq_zero.1 (congrFun h0 1)))
+  · refine funext (Fin.forall_fin_two.2 ⟨?_, ?_⟩) <;>
+      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
     · linear_combination hI
     · linear_combination hJ
 
