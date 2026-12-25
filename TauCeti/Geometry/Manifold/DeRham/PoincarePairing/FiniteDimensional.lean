@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DeRham.ExtendByZero
 public import TauCeti.Geometry.Manifold.DeRham.OrientationCover
 public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Duality
 
+import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Geometry.Manifold.Orientation.OpenSubset
 import TauCeti.Geometry.Manifold.SmoothGoodCover.DeRham
 
@@ -50,6 +51,8 @@ supported symplectic isotopy.
   manifold, `H^l_c(M)` is finite-dimensional when `H^k_dR(M)` is, for `k + l = dim M`.
 * `TauCeti.compactlySupportedDeRhamCohomology.exists_finiteDimensional_mk_mem`: the classes of the
   compactly supported closed forms supported in a compact set lie in a finite-dimensional subspace.
+* `TauCeti.compactlySupportedDeRhamCohomology.rank_le_aleph0`: on a `σ`-compact manifold, the
+  dimension of `H^l_c(M)` is countable.
 
 ## References
 
@@ -134,6 +137,29 @@ theorem exists_finiteDimensional_mk_mem {K : Set M} (hK : IsCompact K) (l : ℕ)
   refine hV'K _ ?_
   rw [compactlySupportedClosedForms.coe_coe_mpullback]
   exact (RoughForm.tsupport_mpullback_subset_preimage hπ.continuous _).trans (preimage_mono hφ)
+
+variable (I M) in
+/-- **Compactly supported cohomology has countable dimension.** On a boundaryless Hausdorff
+`σ`-compact manifold, orientable or not, `H^l_c(M)` is the union of the finite-dimensional subspaces
+of the classes supported in the members of a compact exhaustion. -/
+theorem rank_le_aleph0 [SigmaCompactSpace M] (l : ℕ) :
+    Module.rank ℝ (compactlySupportedDeRhamCohomology I M l) ≤ Cardinal.aleph0 := by
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  let K := CompactExhaustion.choice M
+  choose V hV hVK using fun n ↦ exists_finiteDimensional_mk_mem (I := I) (K.isCompact n) l
+  choose S hS using fun n ↦ Module.Finite.iff_fg.1 (hV n)
+  -- The union of finite spanning sets of the `V n` is countable and spans `H^l_c(M)`.
+  have htop : Submodule.span ℝ (⋃ n, (S n : Set (compactlySupportedDeRhamCohomology I M l))) =
+      ⊤ := top_unique fun c _ ↦ by
+    obtain ⟨φ, rfl⟩ := mk_surjective I l c
+    obtain ⟨n, hn⟩ := K.exists_superset_of_isCompact
+      ((mem_compactlySupportedForms I).1 ((mem_compactlySupportedClosedForms I).1 φ.property).1)
+    rw [Submodule.span_iUnion]
+    exact Submodule.mem_iSup_of_mem n (hS n ▸ hVK n φ hn)
+  rw [← rank_top, ← htop]
+  exact (rank_span_le _).trans
+    (Cardinal.mk_le_aleph0_iff.2 (countable_iUnion fun n ↦ (S n).countable_toSet).to_subtype)
 
 end compactlySupportedDeRhamCohomology
 
