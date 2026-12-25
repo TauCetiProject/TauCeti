@@ -39,12 +39,17 @@ has measure tending to the total mass. Finally, a bound on the measure of an eve
 with a countable set of indices, and which is the union of its values on the finite subsets, follows
 from the same bound for these finite subsets.
 
+In a densely ordered target, a uniform bound on the distribution function over a set of levels
+also holds at its greatest lower bound, by `exists_lt_lt_measure_setOf_lt`.
+
 ## Main statements
 
 * `MeasureTheory.Measure.continuousWithinAt_Ici_measure_setOf_lt`: right continuity of
   `s ↦ μ {y | s < f y}`.
 * `MeasureTheory.Measure.exists_lt_lt_measure_setOf_lt`: if `c < μ {y | t < f y}`, then
   `c < μ {y | s < f y}` for some `s > t`, when the order is dense.
+* `MeasureTheory.Measure.measure_setOf_lt_le_of_isGLB`: a bound on `μ {y | s < f y}` for all
+  `s ∈ S` holds at the greatest lower bound of `S` when the order is dense.
 * `MeasureTheory.Measure.tendsto_measure_inter_setOf_lt_nhdsGT`: if `t < f` on a set `s` of
   finite measure, the measure of `s ∩ {y | f y < r}` tends to `0` as `r` decreases to `t`, when
   these sets are null measurable.
@@ -101,6 +106,16 @@ theorem exists_lt_lt_measure_setOf_lt [DenselyOrdered β] {c : ℝ≥0∞} (h : 
   have hc := (continuousWithinAt_Ioi_iff_Ici.2 (continuousWithinAt_Ici_measure_setOf_lt μ (f := f)
     (t := t))).tendsto.eventually_const_lt h
   exact (hc.and self_mem_nhdsWithin).exists.imp fun s hs ↦ ⟨hs.2, hs.1⟩
+
+/-- In a densely ordered target, if the strict superlevel sets at all levels in `S` have outer
+measure at most `δ`, so does the strict superlevel set at the greatest lower bound of `S`. -/
+theorem measure_setOf_lt_le_of_isGLB [DenselyOrdered β] {S : Set β} {δ : ℝ≥0∞}
+    (hS : ∀ s ∈ S, μ {y | s < f y} ≤ δ) (ht : IsGLB S t) :
+    μ {y | t < f y} ≤ δ := by
+  by_contra! h
+  obtain ⟨u, htu, hu⟩ := μ.exists_lt_lt_measure_setOf_lt h
+  obtain ⟨s, hs, -, hsu⟩ := ht.exists_between htu
+  exact hu.not_ge ((measure_mono fun y hy ↦ hsu.trans hy).trans (hS s hs))
 
 /-- **Continuity from above at a strict lower bound.** If `t < f` on a set `s` of finite measure
 and the sets `s ∩ {y | f y < r}`, `r > t`, are null measurable, then their measure tends to `0` as
