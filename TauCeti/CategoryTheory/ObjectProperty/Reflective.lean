@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import Mathlib.CategoryTheory.Localization.Bousfield
 public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
 import Mathlib.CategoryTheory.RepresentedBy
+import TauCeti.CategoryTheory.Localization.Bousfield
 
 /-!
 # Reflective object properties
@@ -49,7 +50,9 @@ satisfying `P`, then `P ⊓ Q` is reflective
 `CategoryTheory.ObjectProperty.isRightAdjoint_ι_inf`): the reflection of `X` onto `P ⊓ Q`
 (`CategoryTheory.ObjectProperty.infReflector`) is the reflection onto `Q` of the reflection of `X`
 onto `P`. This builds reflections onto intersections one property at a time, for instance derived
-completion along a finitely generated ideal from derived completions along its generators.
+completion along a finitely generated ideal from derived completions along its generators. Under the
+same condition, the reflection onto `P` of the unit of the reflection onto `Q` is `Q`-local
+(`CategoryTheory.ObjectProperty.isLocal_reflector_map_unit_app`).
 
 Let `F ⊣ G` be an adjunction between `C` and `D` such that `G` sends objects satisfying `Q` to
 objects satisfying `P`. If `Q` is reflective, then `F` followed by the reflection onto `Q` is left
@@ -248,6 +251,34 @@ onto `P ⊓ Q` is the reflection onto `Q` of the reflection of `X` onto `P`
 (`CategoryTheory.ObjectProperty.infReflector`). -/
 theorem isRightAdjoint_ι_inf : (P ⊓ Q).ι.IsRightAdjoint :=
   ⟨_, ⟨infReflectorAdjunction P Q h⟩⟩
+
+include h in
+/-- If the reflection onto `Q` sends objects satisfying `P` to objects satisfying `P`, then the
+reflection onto `P` of the unit `X ⟶ ι(L X)` of the reflection onto `Q` is `Q`-local: every morphism
+from the reflection of `X` onto `P` to an object satisfying `Q` factors uniquely through it. -/
+theorem isLocal_reflector_map_unit_app (X : C) :
+    Q.isLocal (P.ι.map ((reflector P.ι).map ((reflectorAdjunction Q.ι).unit.app X))) := by
+  let u := (reflectorAdjunction Q.ι).unit.app X
+  let Lu := P.ι.map ((reflector P.ι).map u)
+  have hP (Y : C) : (P ⊓ Q).isLocal ((reflectorAdjunction P.ι).unit.app Y) :=
+    fun _ hZ ↦ bijective_unit_app_comp _ Y hZ.1
+  have hQ (Y : C) : (P ⊓ Q).isLocal ((reflectorAdjunction Q.ι).unit.app Y) :=
+    fun _ hZ ↦ bijective_unit_app_comp _ Y hZ.2
+  -- By naturality of the unit of `P`, the map `Lu` is local for the objects satisfying both.
+  have hLu : (P ⊓ Q).isLocal Lu := by
+    refine (P ⊓ Q).isLocal.of_precomp _ _ (hP X) ?_
+    have hu : u ≫ (reflectorAdjunction P.ι).unit.app _ =
+        (reflectorAdjunction P.ι).unit.app X ≫ Lu := (reflectorAdjunction P.ι).unit.naturality u
+    exact hu ▸ (P ⊓ Q).isLocal.comp_mem _ _ (hQ X) (hP _)
+  -- Its reflection onto `Q` is a local map between such objects, hence an isomorphism.
+  refine (isLocal_iff_isIso_comp_ι_map (reflectorAdjunction Q.ι) Lu).2 ?_
+  have hPQ (Y : C) : (P ⊓ Q) ((reflector Q.ι ⋙ Q.ι).obj (P.ι.obj ((reflector P.ι).obj Y))) :=
+    ⟨h _ ((reflector P.ι).obj Y).property, ((reflector Q.ι).obj _).property⟩
+  refine ((P ⊓ Q).isLocal_iff_isIso _ (hPQ _) (hPQ _)).1 ?_
+  refine (P ⊓ Q).isLocal.of_precomp _ _ (hQ _) ?_
+  have hn : Lu ≫ (reflectorAdjunction Q.ι).unit.app _ = (reflectorAdjunction Q.ι).unit.app _ ≫
+      (reflector Q.ι ⋙ Q.ι).map Lu := (reflectorAdjunction Q.ι).unit.naturality Lu
+  exact hn ▸ (P ⊓ Q).isLocal.comp_mem _ _ hLu (hQ _)
 
 end Inf
 

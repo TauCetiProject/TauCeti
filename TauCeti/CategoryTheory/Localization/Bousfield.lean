@@ -58,6 +58,8 @@ they are local for.
   localization.
 * `CategoryTheory.ObjectProperty.isLocal_iff_isIso_comp_ι_map`: the morphisms inverted by the
   reflection are the local ones.
+* `CategoryTheory.ObjectProperty.isLocal_biproduct_π`: the projection of a biproduct to one summand
+  is local if the other summands are left orthogonal.
 * `CategoryTheory.Adjunction.isLocal_map`: left adjoints preserve local morphisms.
 
 ## References
@@ -137,6 +139,20 @@ theorem existsUnique_natIso_of_isLocal (hL : ∀ X, P (L.obj X)) {η' : F ⟶ G}
       (by rw [reassoc_of% hψ, hφ]) (Category.comp_id η')
 
 end NatTrans
+
+/-- The projection of a biproduct to the summand `X j` is `P`-local if the other summands have no
+nonzero morphisms to objects satisfying `P`. -/
+theorem isLocal_biproduct_π [HasZeroMorphisms C] {P : ObjectProperty C} {ι : Type*} {X : ι → C}
+    [HasBiproduct X] {j : ι} (hX : ∀ i ≠ j, P.leftOrthogonal (X i)) :
+    P.isLocal (biproduct.π X j) := by
+  classical
+  refine fun N hN ↦ ⟨fun f g hfg ↦ (cancel_epi (biproduct.π X j)).1 hfg, fun f ↦
+    ⟨biproduct.ι X j ≫ f, biproduct.hom_ext' _ _ fun i ↦ ?_⟩⟩
+  by_cases hij : i = j
+  · subst hij
+    simp
+  · dsimp only
+    rw [biproduct.ι_π_ne_assoc _ hij, zero_comp, hX i hij (biproduct.ι X i ≫ f) hN]
 
 end ObjectProperty
 
