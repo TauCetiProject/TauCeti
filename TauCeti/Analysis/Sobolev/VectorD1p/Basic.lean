@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Analysis.Distribution.TestFunction.Lp
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
+import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.Analysis.Sobolev.WeakDeriv.Closed
 import TauCeti.Analysis.Sobolev.WeakDeriv.Connected
 import TauCeti.MeasureTheory.Function.Lp.Basic
@@ -224,7 +225,7 @@ def _root_.ContinuousLinearMap.compVectorD1pL (L : V →L[ℝ] W) :
       · exact L.norm_compLp_le _
       · refine (ContinuousLinearMap.norm_compLp_le _ _).trans ?_
         gcongr
-        exact ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg L) L.opNorm_comp_le
+        exact ContinuousLinearMap.norm_compL_apply_le L
 
 @[simp]
 theorem valueL_compVectorD1pL (L : V →L[ℝ] W) (u : VectorD1p μ V q p) :
@@ -355,15 +356,8 @@ theorem weakFDerivL_injective [Nontrivial E] (hq : q ≠ ∞) :
   refine (injective_iff_map_eq_zero _).2 fun u hu ↦ ext ?_
   have h0 : HasWeakFDerivOn μ ⊤ (valueL μ V q p u) 0 :=
     (hasWeakFDerivOn u).congr_ae_deriv (ae_restrict_of_ae (hu ▸ Lp.coeFn_zero _ _ _))
-  obtain ⟨c, hc⟩ := h0.exists_ae_eq_const isPreconnected_univ
-  rw [Opens.coe_top, Measure.restrict_univ] at hc
-  have hmem : MemLp (fun _ : E ↦ c) q μ := (Lp.memLp (valueL μ V q p u)).ae_eq hc
-  have hc0 : c = 0 := ((memLp_const_iff hq).1 hmem).resolve_right
-    (by simp)
   rw [map_zero]
-  refine Lp.ext (Filter.EventuallyEq.trans hc ?_)
-  rw [hc0]
-  exact (Lp.coeFn_zero _ _ _).symm
+  exact (Lp.eq_zero_iff_ae_eq_zero).2 (h0.ae_eq_zero_of_memLp hq (Lp.memLp _))
 
 /-! ### Test functions -/
 
