@@ -87,6 +87,8 @@ Morse-theoretic definitions that use them.
   avoids any prescribed value on a punctured neighbourhood of the point.
 * `TauCeti.fderiv_fderiv_comp_apply`: the second-order chain rule for `C²` maps.
 * `TauCeti.fderiv_fderiv_comp`: the second-order chain rule as an identity of bilinear maps.
+* `TauCeti.norm_fderiv_fderiv_comp_le`: the resulting bound
+  `‖D²(f ∘ φ)‖ ≤ ‖D²f‖ ‖Dφ‖² + ‖Df‖ ‖D²φ‖`.
 * `TauCeti.fderiv_fderiv_comp_apply_of_fderiv_eq_zero`: for `C²` maps, where the differential of
   the outer function vanishes, the second derivative of a composition is the pullback of the
   second derivative along the differential of the inner function.
@@ -334,6 +336,25 @@ theorem fderiv_fderiv_comp {f : E → G} {φ : F → E} {b : F}
   ext v w
   rw [fderiv_fderiv_comp_apply hf hφ]
   simp
+
+/-- **A bound on the second derivative of a composition.** If `f` is `C²` at `φ b` and `φ` is `C²`
+at `b`, then `‖D²(f ∘ φ)(b)‖ ≤ ‖D²f(φ b)‖ ‖Dφ(b)‖² + ‖Df(φ b)‖ ‖D²φ(b)‖`. -/
+theorem norm_fderiv_fderiv_comp_le {f : E → G} {φ : F → E} {b : F}
+    (hf : ContDiffAt 𝕜 2 f (φ b)) (hφ : ContDiffAt 𝕜 2 φ b) :
+    ‖fderiv 𝕜 (fderiv 𝕜 (f ∘ φ)) b‖ ≤
+      ‖fderiv 𝕜 (fderiv 𝕜 f) (φ b)‖ * ‖fderiv 𝕜 φ b‖ ^ 2 +
+        ‖fderiv 𝕜 f (φ b)‖ * ‖fderiv 𝕜 (fderiv 𝕜 φ) b‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound₂ _ (by positivity) fun v w ↦ ?_
+  rw [fderiv_fderiv_comp_apply hf hφ]
+  refine (norm_add_le _ _).trans ?_
+  have h1 := ((fderiv 𝕜 (fderiv 𝕜 f) (φ b)).le_opNorm₂ (fderiv 𝕜 φ b v) (fderiv 𝕜 φ b w)).trans
+    (mul_le_mul (mul_le_mul_of_nonneg_left ((fderiv 𝕜 φ b).le_opNorm v)
+      (ContinuousLinearMap.opNorm_nonneg _)) ((fderiv 𝕜 φ b).le_opNorm w) (norm_nonneg _)
+      (mul_nonneg (ContinuousLinearMap.opNorm_nonneg _)
+        (mul_nonneg (ContinuousLinearMap.opNorm_nonneg _) (norm_nonneg _))))
+  have h2 := ((fderiv 𝕜 f (φ b)).le_opNorm _).trans (mul_le_mul_of_nonneg_left
+    ((fderiv 𝕜 (fderiv 𝕜 φ) b).le_opNorm₂ v w) (ContinuousLinearMap.opNorm_nonneg _))
+  linear_combination h1 + h2
 
 /-- **The second derivative at a critical point is a bilinear form pullback.** If `f` is `C²` at
 `φ b`, `φ` is `C²` at `b`, and the differential of `f` vanishes at `φ b`, then the second
