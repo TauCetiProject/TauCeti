@@ -54,6 +54,8 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
   orbit is the forward orbit.
 * `Flow.exists_mem_Ico_apply_eq_of_apply_eq_self`: if a point returns to itself at a time `L > 0`,
   every time can be reduced to one in `[0, L)` without changing the point of the orbit.
+* `Flow.exists_mem_Ico_apply_eq_of_apply_eq_self_of_lt`: if a point returns to itself at two times
+  `a < b`, every time can be reduced to one in `[a, b)` in the same sense.
 * `Flow.apply_eq_self_of_forall_le`: a point fixed at all small nonnegative times is fixed at every
   time.
 * `Flow.coe_toHomeomorph`, `Flow.coe_toHomeomorph_symm`: the homeomorphism `ϕ.toHomeomorph t` is
@@ -293,6 +295,20 @@ theorem exists_mem_Ico_apply_eq_of_apply_eq_self {L : τ} (hL : 0 < L) (hx : ϕ 
     · exact hm.not_ge (add_le_of_nonpos_right hr.le)
     · exact hlt.not_ge (by rw [succ_nsmul]; gcongr)
     · rw [add_comm, map_add, nsmul_apply_eq_self hx]
+
+/-- If `ϕ a x = x` and `ϕ b x = x` for two times `a < b`, every point of the orbit of `x` is
+`ϕ r x` for some time `r ∈ [a, b)`. -/
+theorem exists_mem_Ico_apply_eq_of_apply_eq_self_of_lt {a b : τ} (hab : a < b) (ha : ϕ a x = x)
+    (hb : ϕ b x = x) (t : τ) : ∃ r ∈ Set.Ico a b, ϕ t x = ϕ r x := by
+  obtain ⟨L, rfl⟩ := exists_add_of_le hab.le
+  have hL : ϕ L x = x := by rwa [add_comm, map_add, ha] at hb
+  obtain ⟨r, hr, htr⟩ := exists_mem_Ico_apply_eq_of_apply_eq_self (pos_of_lt_add_right hab) hL t
+  have har : ϕ (a + r) x = ϕ r x := by rw [add_comm, map_add, ha]
+  have hle : a + r ≤ a + L := by gcongr; exact hr.2.le
+  -- Addition need not be strictly monotone: if `a + r = a + L`, the time `a` takes its place.
+  rcases hle.eq_or_lt with h | h
+  · exact ⟨a, ⟨le_rfl, hab⟩, by rw [htr, ← har, h, hb, ha]⟩
+  · exact ⟨a + r, ⟨le_add_of_nonneg_right hr.1, h⟩, htr.trans har.symm⟩
 
 /-- A point fixed by a flow at all times in an interval `[0, δ]` with `δ > 0` is fixed at every
 time. -/

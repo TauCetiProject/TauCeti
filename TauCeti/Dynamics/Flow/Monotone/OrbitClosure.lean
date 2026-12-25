@@ -12,6 +12,7 @@ import Mathlib.Algebra.Order.Archimedean.Submonoid
 import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Dynamics.Flow.Basic
 import TauCeti.Topology.Algebra.Group.Pointwise
+import TauCeti.Topology.Algebra.Order.Submonoid
 import TauCeti.Topology.Order.Interval.Gap
 
 /-!
@@ -88,8 +89,9 @@ private theorem IsStronglyMonotoneWrt.eventually_sub_apply_mem [ContinuousSub G]
   have := hUV y hy.2.1 (φ r y) hy.2.2 t ht
   rwa [φ.apply_comm t r] at this
 
-/-- Along an interval of times without periods of the non-wandering point `x`, either every point
-of the orbit is related to `x` or none is. -/
+/-- Let `C` be closed and let `I` be a preconnected set of nonnegative times without periods of the
+non-wandering point `x`. If `x` is related to `φ T x` for some `T ∈ I`, it is related to `φ r x` for
+every `r` in the closure of `I`. -/
 private theorem IsStronglyMonotoneWrt.sub_apply_mem_of_isPreconnected [ContinuousSub G]
     (hφ : IsStronglyMonotoneWrt φ e C) (he : Continuous e) (hC : IsClosed C)
     (hx : x ∈ φ.nonwanderingSet) {I : Set ℝ} (hI : IsPreconnected I) (hI₀ : ∀ r ∈ I, 0 ≤ r)
@@ -108,23 +110,9 @@ private theorem IsStronglyMonotoneWrt.sub_apply_mem_of_isPreconnected [Continuou
   have hint : ∀ r ∈ J, e x - e (φ r x) ∈ C → r ∈ interior {r | e x - e (φ r x) ∈ C} :=
     fun r hrJ hrC ↦ mem_interior_iff_mem_nhds.2
       (hφ.eventually_sub_apply_mem he hC hx (hIx r hrJ).symm hrC)
-  refine closure_minimal ((hJ.subset_left_of_subset_union isOpen_interior hA.isOpen_compl
-    (disjoint_compl_right.mono_left interior_subset) (fun r hrJ ↦ ?_)
-    ⟨T, hT, hint T hT h⟩).trans interior_subset) hA hrJ
-  by_cases hrC : e x - e (φ r x) ∈ C
-  · exact .inl (hint r hrJ hrC)
-  · exact .inr hrC
-
-/-- If `a < b` are periods of `x`, every point of the forward orbit of `x` is `φ r x` for some
-`r ∈ [a, b)`. -/
-private theorem exists_mem_Ico_apply_eq {a b : AddSubmonoid.nonneg ℝ} (hab : a < b)
-    (ha : φ a x = x) (hb : φ b x = x) (s : AddSubmonoid.nonneg ℝ) :
-    ∃ r ∈ Ico a b, φ s x = φ r x := by
-  obtain ⟨L, rfl⟩ := exists_add_of_le hab.le
-  have hL : φ L x = x := by rwa [add_comm, map_add, ha] at hb
-  obtain ⟨r, hr, hsr⟩ := exists_mem_Ico_apply_eq_of_apply_eq_self (pos_of_lt_add_right hab) hL s
-  exact ⟨a + r, ⟨le_add_of_nonneg_right hr.1, by gcongr; exact hr.2⟩,
-    by rw [add_comm, map_add, ha, hsr]⟩
+  exact closure_minimal ((hJ.subset_of_closure_inter_subset isOpen_interior
+    ⟨T, hT, hint T hT h⟩ fun r hr ↦ hint r hr.2 (hA.closure_interior_subset hr.1)).trans
+    interior_subset) hA hrJ
 
 /-- Under a strongly monotone semiflow, a non-wandering point related to a different point of its
 forward orbit is related to every point of its forward orbit. The set `C` is assumed closed but
@@ -140,26 +128,28 @@ theorem IsStronglyMonotoneWrt.sub_apply_mem_of_mem_nonwanderingSet [T1Space X] [
     obtain ⟨n, hn⟩ := Archimedean.arch T hP
     -- The periods of `x` form a closed set of real numbers.
     have hPer : IsClosed (((↑) : AddSubmonoid.nonneg ℝ → ℝ) '' {r | φ r x = x}) :=
-      (isClosed_Ici.isClosedEmbedding_subtypeVal : IsClosedEmbedding
-        ((↑) : AddSubmonoid.nonneg ℝ → ℝ)).isClosedMap _
+      (AddSubmonoid.isClosedEmbedding_coe_nonneg ℝ).isClosedMap _
         (isClosed_singleton.preimage (φ.continuous_eval_const x))
     obtain ⟨_, ⟨a, ha, rfl⟩, _, ⟨b, hb, rfl⟩, -, -, hT, hI⟩ := hPer.exists_gap_of_mem_Icc
       (x := (T : ℝ)) (mem_image_of_mem _ (φ.map_zero_apply x))
-      (mem_image_of_mem _ (nsmul_apply_eq_self hPx n)) ⟨AddSubmonoid.mem_nonneg.1 T.property, hn⟩
-    have haT : a < T := lt_of_le_of_ne hT.1 fun h ↦ hne (h ▸ ha.symm)
-    have hTb : T < b := lt_of_le_of_ne hT.2 fun h ↦ hne (h ▸ hb.symm)
-    obtain ⟨r, hr, hsr⟩ := exists_mem_Ico_apply_eq (haT.trans hTb) ha hb s
+      (mem_image_of_mem _ (nsmul_apply_eq_self hPx n))
+      ⟨by exact_mod_cast AddSubmonoid.mem_nonneg.1 T.property, Subtype.coe_le_coe.2 hn⟩
+    have haT : (a : ℝ) < T := hT.1.lt_of_ne fun h ↦ hne (Subtype.ext h ▸ ha.symm)
+    have hTb : (T : ℝ) < b := hT.2.lt_of_ne fun h ↦ hne (Subtype.ext h ▸ hb.symm)
+    have hab : a < b := Subtype.coe_lt_coe.1 (haT.trans hTb)
+    obtain ⟨r, hr, hsr⟩ :=
+      exists_mem_Ico_apply_eq_of_apply_eq_self_of_lt (ϕ := φ) (x := x) hab ha hb s
     rw [hsr]
     refine hφ.sub_apply_mem_of_isPreconnected he hC hx (I := Ioo (a : ℝ) b) isPreconnected_Ioo
       (fun r hr ↦ (AddSubmonoid.mem_nonneg.1 a.property).trans hr.1.le)
       (fun r hr hrx ↦ (hI r (mem_image_of_mem _ hrx)).elim hr.1.not_ge hr.2.not_ge)
       ⟨haT, hTb⟩ h ?_
-    rw [closure_Ioo (Subtype.coe_lt_coe.2 (haT.trans hTb)).ne]
-    exact ⟨hr.1, hr.2.le⟩
+    rw [closure_Ioo (haT.trans hTb).ne]
+    exact ⟨Subtype.coe_le_coe.2 hr.1, Subtype.coe_le_coe.2 hr.2.le⟩
   · -- No positive time is a period.
     push Not at hP
     refine hφ.sub_apply_mem_of_isPreconnected he hC hx (I := Ioi 0) isPreconnected_Ioi
-      (fun r hr ↦ le_of_lt hr) (fun r hr ↦ hP r hr)
+      (fun r hr ↦ (mem_Ioi.1 hr).le) (fun r hr ↦ hP r (by exact_mod_cast mem_Ioi.1 hr))
       ((AddSubmonoid.mem_nonneg.1 T.property).lt_of_ne fun h₀ ↦ hne ?_) h ?_
     · rw [ZeroMemClass.coe_eq_zero.1 h₀.symm, map_zero_apply]
     · rw [closure_Ioi]
@@ -232,7 +222,11 @@ theorem IsStronglyMonotoneWrt.sub_apply_mem_of_mem_omegaLimit [T1Space X] [Conti
   obtain ⟨a, b, hab, h⟩ := isPseudoOrdered_iff.1 hx
   wlog hle : a ≤ b generalizing a b
   · exact this b a hab.symm (by simpa using hneg _ h) (le_of_not_ge hle)
+  have hlt : a < b := hle.lt_of_ne fun h ↦ hab (by rw [h])
   obtain ⟨L, rfl⟩ := exists_add_of_le hle
+  have hL : 0 < L := pos_of_lt_add_right hlt
+  -- The two related points are `φ a x` and `φ L (φ a x)`.
+  rw [add_comm, map_add] at hab h
   -- A closed condition that holds along the late forward orbit of `x` holds at `q`.
   have hlim {K : Set X} (hK : IsClosed K) (T : AddSubmonoid.nonneg ℝ)
       (h : ∀ t, T ≤ t → φ t (φ a x) ∈ K) : q ∈ K := by
@@ -240,38 +234,34 @@ theorem IsStronglyMonotoneWrt.sub_apply_mem_of_mem_omegaLimit [T1Space X] [Conti
     filter_upwards [eventually_ge_atTop (T + a)] with t ht
     obtain ⟨c, rfl⟩ := exists_add_of_le ht
     rw [add_right_comm, map_add]
-    exact h _ (le_add_of_nonneg_right c.property)
+    exact h _ (le_add_of_nonneg_right ((le_add_iff_nonneg_right _).1 ht))
   have hqL : e q - e (φ L q) ∈ C := by
     refine hlim (K := {y | e y - e (φ L y) ∈ C}) (hC.preimage (by fun_prop)) 0 fun t _ ↦ ?_
-    simpa only [mem_ofPred_eq, ← map_add, add_comm, add_left_comm] using
-      hφ.isMonotoneWrt.sub_mem h t
+    rw [mem_ofPred_eq, φ.apply_comm L t]
+    exact hφ.isMonotoneWrt.sub_mem h t
   by_cases hq' : φ L q = q
   swap
   · exact hφ.sub_apply_mem_of_mem_nonwanderingSet he hC (φ.omegaLimit_subset_nonwanderingSet x hq)
       (Ne.symm hq') hqL s
   -- Now `q` has period `L`. The points `φ r q` for small `r` are related to `φ L q = q`.
-  let T : AddSubmonoid.nonneg ℝ := ⟨1, AddSubmonoid.mem_nonneg.2 zero_le_one⟩
-  obtain ⟨U, hU, V, hV, hUV⟩ := hφ.exists_mem_nhds_forall_sub_mem he hab h (T := T)
-    (Subtype.coe_lt_coe.1 (by simp [T]))
-  have hcont : Continuous fun r : AddSubmonoid.nonneg ℝ ↦ φ r (φ a x) := by fun_prop
-  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1
-    (hcont.continuousAt (x := 0) (by simpa using hU))
-  have hsmall (r : AddSubmonoid.nonneg ℝ) (hr : (r : ℝ) ≤ δ / 2) : e q - e (φ r q) ∈ C := by
-    have hrU : φ r (φ a x) ∈ U := hball <| by
-      have := AddSubmonoid.mem_nonneg.1 r.property
-      simp only [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, ZeroMemClass.coe_zero, sub_zero,
-        abs_of_nonneg this]
-      linarith
+  obtain ⟨U, hU, V, hV, hUV⟩ := hφ.exists_mem_nhds_forall_sub_mem he hab h hL
+  obtain ⟨δ, hδ, hδU⟩ : ∃ δ : AddSubmonoid.nonneg ℝ, 0 < δ ∧ ∀ r ≤ δ, φ r (φ a x) ∈ U := by
+    obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1
+      ((φ.continuous_eval_const (φ a x)).continuousAt (x := 0) (by simpa using hU))
+    let δ : AddSubmonoid.nonneg ℝ := ⟨ε / 2, AddSubmonoid.mem_nonneg.2 (half_pos hε).le⟩
+    refine ⟨δ, Subtype.coe_lt_coe.1 (by simpa [δ] using half_pos hε), fun r hr ↦ hball ?_⟩
+    rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, ZeroMemClass.coe_zero, sub_zero,
+      abs_of_nonneg (AddSubmonoid.mem_nonneg.1 r.property)]
+    exact (Subtype.coe_le_coe.2 hr).trans_lt (half_lt_self hε)
+  have hsmall (r : AddSubmonoid.nonneg ℝ) (hr : r ≤ δ) : e q - e (φ r q) ∈ C := by
     have : e (φ r q) - e (φ L q) ∈ C := by
-      refine hlim (K := {y | e (φ r y) - e (φ L y) ∈ C}) (hC.preimage (by fun_prop)) T
+      refine hlim (K := {y | e (φ r y) - e (φ L y) ∈ C}) (hC.preimage (by fun_prop)) L
         fun t ht ↦ ?_
-      simpa only [mem_ofPred_eq, ← map_add, add_comm, add_left_comm] using
-        hUV _ hrU _ (mem_of_mem_nhds hV) t ht
+      rw [mem_ofPred_eq, φ.apply_comm r t, φ.apply_comm L t]
+      exact hUV _ (hδU r hr) _ (mem_of_mem_nhds hV) t ht
     simpa [hq'] using hneg _ this
-  by_cases hfix : ∀ r : AddSubmonoid.nonneg ℝ, (r : ℝ) ≤ δ / 2 → φ r q = q
-  · have hδ' : 0 < (⟨δ / 2, AddSubmonoid.mem_nonneg.2 (half_pos hδ).le⟩ : AddSubmonoid.nonneg ℝ) :=
-      Subtype.coe_lt_coe.1 (half_pos hδ)
-    rw [apply_eq_self_of_forall_le hδ' (fun r _ hr ↦ hfix r hr) s]
+  by_cases hfix : ∀ r ≤ δ, φ r q = q
+  · rw [apply_eq_self_of_forall_le hδ (fun r _ hr ↦ hfix r hr) s]
     rwa [hq'] at hqL
   · push Not at hfix
     obtain ⟨r, hr, hrq⟩ := hfix

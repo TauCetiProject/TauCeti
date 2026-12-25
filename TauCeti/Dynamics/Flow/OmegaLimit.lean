@@ -14,6 +14,7 @@ import Mathlib.Order.Filter.AtTopBot.Map
 import TauCeti.Algebra.Order.Monoid.Submonoid
 import TauCeti.Dynamics.OmegaLimit
 import TauCeti.Dynamics.Flow.Basic
+import TauCeti.Topology.Algebra.Order.Submonoid
 
 /-!
 # ω-limit sets of flows and maximal invariant subsets
@@ -230,9 +231,8 @@ theorem isCompact_orbit_of_apply_eq_self {ϕ : Flow (AddSubmonoid.nonneg ℝ) α
     {L : AddSubmonoid.nonneg ℝ} (hL : 0 < L) (hy : ϕ L y = y) : IsCompact (orbit ϕ y) := by
   -- The forward orbit is the image of the compact interval `[0, L]` of times.
   have hcpt : IsCompact (Icc 0 L) := by
-    have hemb : IsClosedEmbedding ((↑) : AddSubmonoid.nonneg ℝ → ℝ) :=
-      isClosed_Ici.isClosedEmbedding_subtypeVal
-    exact hemb.isCompact_preimage (K := Icc (0 : ℝ) L) isCompact_Icc
+    rw [← preimage_subtypeVal_Icc]
+    exact (AddSubmonoid.isClosedEmbedding_coe_nonneg ℝ).isCompact_preimage isCompact_Icc
   have horbit : orbit ϕ y = (fun t ↦ ϕ t y) '' Icc 0 L := by
     refine Subset.antisymm (fun z hz ↦ ?_) (image_subset_iff.2 fun r _ ↦ mem_orbit ϕ y r)
     obtain ⟨t, rfl⟩ := ϕ.mem_orbit_iff.1 hz

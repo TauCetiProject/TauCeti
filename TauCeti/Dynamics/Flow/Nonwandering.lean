@@ -110,14 +110,13 @@ theorem omegaLimit_subset_nonwanderingSet [AddCommMonoid τ] [Preorder τ]
   refine ⟨T + c, le_add_of_nonneg_right ((le_add_iff_nonneg_right (a + T)).1 hb), φ a x, ha, ?_⟩
   rwa [← map_add, add_comm, ← add_assoc]
 
-/-- A point that returns to itself at a positive time is non-wandering. -/
+/-- A point that returns to itself at a positive time is non-wandering, for a directed Archimedean
+time monoid. -/
 theorem mem_nonwanderingSet_of_apply_eq_self [AddCommMonoid τ] [PartialOrder τ]
-    [IsOrderedAddMonoid τ] [Archimedean τ] {φ : Flow τ X} {x : X} {T : τ} (hT : 0 < T)
-    (hx : φ T x = x) : x ∈ φ.nonwanderingSet := by
-  have htends : Tendsto (fun n : ℕ ↦ n • T) atTop atTop := tendsto_atTop.2 fun s ↦
+    [IsDirectedOrder τ] [Archimedean τ] {φ : Flow τ X} {x : X} {T : τ} (hT : 0 < T)
+    (hx : φ T x = x) : x ∈ φ.nonwanderingSet :=
+  mem_nonwanderingSet_of_frequently_apply_eq_self <| frequently_atTop.2 fun s ↦
     let ⟨n, hn⟩ := Archimedean.arch s hT
-    (eventually_ge_atTop n).mono fun _ h ↦ hn.trans (nsmul_le_nsmul_left hT.le h)
-  exact mem_nonwanderingSet_of_frequently_apply_eq_self
-    (htends.frequently (.of_forall fun n ↦ nsmul_apply_eq_self hx n))
+    ⟨n • T, hn, nsmul_apply_eq_self hx n⟩
 
 end Flow
