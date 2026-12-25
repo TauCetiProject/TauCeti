@@ -49,7 +49,8 @@ relate F-symbols that are not gauge equivalent, such as Galois-conjugate ones, a
   and tensorator are computed from those of the reconstruction it inverts
   (`TauCeti.FSymbols.Model.smulReindexEquivalence_ε`,
   `TauCeti.FSymbols.Model.smulReindexEquivalence_μ`);
-  `TauCeti.FSymbols.Model.exists_equivalence_of_eq_smul_reindex` is its existential form.
+  `TauCeti.FSymbols.Model.exists_linear_monoidal_equivalence_of_eq_smul_reindex` is its
+  existential form.
 * `TauCeti.FSymbols.Model.exists_linear_monoidal_equivalence_iff` and
   `TauCeti.FSymbols.Model.exists_linear_monoidal_equivalence_iff_mem_orbit`: the classification.
 
@@ -364,8 +365,8 @@ end SmulReindex
 fusion rules `σ` and a normalized gauge `g`, the models of `P` and of `g • P.reindex σ` are
 related by an `R`-linear monoidal equivalence, namely
 `TauCeti.FSymbols.Model.smulReindexEquivalence`. -/
-theorem exists_equivalence_of_eq_smul_reindex (σ : N.Equiv N') (g : N'.gaugeGroup R)
-    (h : Q = g • P.reindex σ) :
+theorem exists_linear_monoidal_equivalence_of_eq_smul_reindex (σ : N.Equiv N')
+    (g : N'.gaugeGroup R) (h : Q = g • P.reindex σ) :
     ∃ E : Model P.toPreFSymbols ≌ Model Q.toPreFSymbols,
       E.functor.Linear R ∧ Nonempty E.functor.Monoidal := by
   subst h
@@ -378,7 +379,8 @@ theorem exists_linear_monoidal_equivalence_iff [Nontrivial R] :
     (∃ E : Model P.toPreFSymbols ≌ Model Q.toPreFSymbols,
       E.functor.Linear R ∧ Nonempty E.functor.Monoidal) ↔
       ∃ (σ : N.Equiv N') (g : N'.gaugeGroup R), Q = g • P.reindex σ := by
-  refine ⟨fun ⟨E, _, ⟨_⟩⟩ ↦ ?_, fun ⟨σ, g, h⟩ ↦ exists_equivalence_of_eq_smul_reindex σ g h⟩
+  refine ⟨fun ⟨E, _, ⟨_⟩⟩ ↦ ?_, fun ⟨σ, g, h⟩ ↦
+    exists_linear_monoidal_equivalence_of_eq_smul_reindex σ g h⟩
   obtain ⟨σ, -, g, h⟩ := exists_eq_smul_reindex_of_equivalence E
   exact ⟨σ, g, h⟩
 
