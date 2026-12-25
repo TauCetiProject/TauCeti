@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Embeddings
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ComplexConjugation
 public import TauCeti.RepresentationTheory.Dual
 public import TauCeti.RepresentationTheory.GaloisLattice.Basic
 public import TauCeti.RepresentationTheory.Smooth.Basic
@@ -48,6 +49,8 @@ satisfying the Serre relation.
 
 ## Main results
 
+* `TauCeti.SerreTorus.smul_eq_conjEmbedding`: a complex conjugation of `ℚ^al` acts on `E` as
+  `conjEmbedding L`.
 * `TauCeti.SerreTorus.mem_characterSubrep_iff`: `χ ∈ X^*(S^L)` exactly when the sums
   `χ(φ) + χ(φ ∘ c)` are all equal.
 * `TauCeti.SerreTorus.mem_characterSubrep_iff_forall_smul`: equivalently, `(c + 1) χ` is fixed by
@@ -105,6 +108,15 @@ theorem conjEmbedding_involutive : Function.Involutive (conjEmbedding L) :=
 theorem conjEmbedding_smul (σ : Field.absoluteGaloisGroup ℚ) (φ : L →ₐ[ℚ] AlgebraicClosure ℚ) :
     conjEmbedding L (σ • φ) = σ • conjEmbedding L φ :=
   (Field.absoluteGaloisGroup.smul_algHom_comp σ φ _).symm
+
+/-- A complex conjugation of `ℚ^al` acts on the embeddings of a CM field as `conjEmbedding`. -/
+theorem smul_eq_conjEmbedding {v : InfinitePlace ℚ} {τ : Field.absoluteGaloisGroup ℚ}
+    (hτ : GaloisRep.IsComplexConjugation v τ) (ι : L →ₐ[ℚ] AlgebraicClosure ℚ) :
+    τ • ι = conjEmbedding L ι :=
+  AlgHom.ext fun x ↦ by
+    rw [Field.absoluteGaloisGroup.smul_algHom_apply, conjEmbedding_apply]
+    exact NumberField.apply_eq_complexConj_of_isCMField
+      (GaloisRep.isComplexConjugation_iff_mem_complexConjugations.1 hτ) (ι : L →+* _) x
 
 /-- No embedding of a CM field is fixed by complex conjugation. -/
 theorem conjEmbedding_ne (φ : L →ₐ[ℚ] AlgebraicClosure ℚ) : conjEmbedding L φ ≠ φ := by
@@ -205,6 +217,11 @@ variable (L)
 theorem characterLattice_obj :
     (characterLattice L).obj = Rep.of (characterSubrep L).toRepresentation :=
   (rfl)
+
+/-- The Galois action on `characterLattice L` is that of `characterSubrep L`. -/
+theorem characterLattice_obj_ρ :
+    (characterLattice L).obj.ρ = (characterSubrep L).toRepresentation :=
+  Rep.of_ρ _ _
 
 /-- **The weight** of a character of `S^L`: the common value of the sums `χ(φ) + χ(φ ∘ c)`. -/
 noncomputable def weight : (characterSubrep L).toSubmodule →ₗ[ℤ] ℤ :=
