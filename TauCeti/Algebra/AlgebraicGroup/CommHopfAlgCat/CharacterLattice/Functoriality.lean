@@ -147,6 +147,15 @@ theorem toMul_additiveCharacterMap {H K : _root_.CommHopfAlgCat.{u} k} (f : H �
     -- pointwise projection lemma specialized to the `Additive` wrapper.
     rfl
 
+/-- The multiplicative character underlying `additiveCharacterMap f x` is the image of that of `x`
+under the scalar extension of `f` to the algebraic closure. -/
+theorem toMul_additiveCharacterMap_eq_mapGroupLike {H K : _root_.CommHopfAlgCat.{u} k} (f : H ⟶ K)
+    (x : additiveCharacterGroup H) :
+    (additiveCharacterMap f x).toMul =
+      (Bialgebra.TensorProduct.map (BialgHom.id (AlgebraicClosure k) (AlgebraicClosure k))
+        f.hom).mapGroupLike x.toMul := by
+  rw [toMul_additiveCharacterMap, geometricCharacterMap_eq_mapGroupLike, hom_baseChangeMap]
+
 /-- The additive character map is equivariant for the absolute-Galois action. -/
 @[simp]
 theorem additiveCharacterMap_smul {H K : _root_.CommHopfAlgCat.{u} k} (f : H ⟶ K)

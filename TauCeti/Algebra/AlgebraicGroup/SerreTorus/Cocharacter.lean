@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SerreTorus.Norm
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ComplexConjugation
 
 /-!
 # The universal cocharacter of the Serre torus on geometric characters
@@ -90,10 +89,11 @@ the group of `χ ∈ ℤ[Hom(L, ℚ^al)]` with constant sums `χ(φ) + χ(φ ∘
 Galois equivariant (`characterEquiv_smul`). -/
 noncomputable def characterEquiv :
     additiveCharacterGroup (torus L).obj.obj ≃ₗ[ℤ] (characterSubrep L).toSubmodule :=
-  .ofLinearMap (geometricCharacterIso L).hom.hom.toLinearMap
-    (geometricCharacterIso L).inv.hom.toLinearMap
-    (LinearMap.ext fun x ↦ congr(($((geometricCharacterIso L).inv_hom_id)).hom x))
-    (LinearMap.ext fun x ↦ congr(($((geometricCharacterIso L).hom_inv_id)).hom x))
+  (Representation.equivOfIso (geometricCharacterIso L)).toLinearEquiv
+
+private theorem characterEquiv_apply (x : additiveCharacterGroup (torus L).obj.obj) :
+    characterEquiv L x = (geometricCharacterIso L).hom.hom x :=
+  (rfl)
 
 /-- **The universal cocharacter** of `S^L` attached to an embedding `ι : L → ℚ^al`, as the
 functional on the geometric characters of `S^L` sending `χ` to its coefficient at `ι`. -/
@@ -127,17 +127,9 @@ theorem cocharacterWeight_apply (x : additiveCharacterGroup (torus L).obj.obj) :
 theorem characterEquiv_smul (σ : Field.absoluteGaloisGroup ℚ)
     (x : additiveCharacterGroup (torus L).obj.obj) :
     characterEquiv L (σ • x) = (characterSubrep L).toRepresentation σ (characterEquiv L x) := by
-  rw [← ofMulDistribMulAction_geometricCharacterGroup_apply_apply]
-  exact Representation.IntertwiningMap.isIntertwining _ _ (geometricCharacterIso L).hom.hom σ x
-
-/-- A complex conjugation of `ℚ^al` acts on the embeddings of a CM field as `conjEmbedding`. -/
-theorem smul_eq_conjEmbedding {v : InfinitePlace ℚ} {τ : Field.absoluteGaloisGroup ℚ}
-    (hτ : GaloisRep.IsComplexConjugation v τ) (ι : L →ₐ[ℚ] AlgebraicClosure ℚ) :
-    τ • ι = conjEmbedding L ι :=
-  AlgHom.ext fun x ↦ by
-    rw [Field.absoluteGaloisGroup.smul_algHom_apply, conjEmbedding_apply]
-    exact NumberField.apply_eq_complexConj_of_isCMField
-      (GaloisRep.isComplexConjugation_iff_mem_complexConjugations.1 hτ) (ι : L →+* _) x
+  rw [characterEquiv_apply, characterEquiv_apply, ← characterLattice_obj_ρ,
+    ← ofMulDistribMulAction_geometricCharacterGroup_apply_apply]
+  exact Rep.hom_comm_apply (geometricCharacterIso L).hom σ x
 
 /-- `homEquiv L T f` is the map induced by `f` on geometric characters, up to the identifications of
 the two character lattices with groups of geometric characters. -/
@@ -150,8 +142,11 @@ private theorem homEquiv_eqToHom_apply {T : TorusCommHopfAlgCat ℚ} (f : T ⟶ 
         geometricCharacterRepresentationMap f.hom.hom ≫ (geometricCharacterIso L).hom := by
     rw [characterLatticeFunctor_map_hom, geometricCharacterIso_hom]
     simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  rw [homEquiv_apply, ← geometricCharacterRepresentationMap_hom_apply]
-  exact congr(($h).hom x)
+  rw [homEquiv_apply, characterEquiv_apply, ← geometricCharacterRepresentationMap_hom_apply,
+    ObjectProperty.FullSubcategory.comp_hom]
+  -- The carrier of `geometricCharacterRepresentation H` is by definition the type
+  -- `additiveCharacterGroup H` of `x`.
+  exact (Rep.comp_apply _ _ _).symm.trans (congr(($h).hom x).trans (Rep.comp_apply _ _ _))
 
 /-- The image of the universal cocharacter under `f`, computed on character lattices. -/
 private theorem cocharacter_comp_additiveCharacterMap (ι₀ : L →ₐ[ℚ] AlgebraicClosure ℚ)
@@ -159,6 +154,9 @@ private theorem cocharacter_comp_additiveCharacterMap (ι₀ : L →ₐ[ℚ] Alg
     cocharacter L ι₀ ∘ₗ additiveCharacterMap f.hom.hom =
       transport (characterLatticeFunctor_obj_obj T)
         (universalCocharacter L ι₀ ∘ₗ (homEquiv L T f).toLinearMap) :=
+  -- `transport` is by definition precomposition with `eqToHom`. Rewriting cannot unfold it here:
+  -- its result is a functional on the carrier of `geometricCharacterRepresentation`, which is
+  -- `additiveCharacterGroup` only by definition.
   LinearMap.ext fun x ↦ congr(universalCocharacter L ι₀ $(homEquiv_eqToHom_apply f x)).symm
 
 /-- The norm map `S^{L'} → S^L` along `i : L → L'` sends the universal cocharacter at `ι` to the one

@@ -53,6 +53,8 @@ The Hopf algebra structure of a directed colimit of Hopf algebras is in
 ## Main definitions
 
 * `DirectLimit.instBialgebra`: the bialgebra structure on the colimit.
+* `DirectLimit.moduleDirectLimitLinearEquiv` and `DirectLimit.algebraDirectLimitEquiv`: the colimit
+  is, as a module and as an algebra, the colimit of the underlying modules and algebras.
 * `DirectLimit.Bialgebra.of`: the canonical map from a stage, as a bialgebra morphism.
 * `DirectLimit.Bialgebra.lift`: the bialgebra morphism out of the colimit induced by a
   compatible family of bialgebra morphisms.
@@ -170,7 +172,7 @@ theorem counit_comp_of (i : ι) : counit ∘ₗ Module.of R ι A f i = counit :=
 omit [IsDirectedOrder ι] [Nonempty ι] in
 /-- The linear maps underlying the transition maps of a directed system of bialgebras form a
 directed system. -/
-private theorem directedSystem_toLinearMap :
+instance directedSystem_toLinearMap :
     DirectedSystem A fun i j h ↦ ((f i j h).toCoalgHom : A i →ₗ[R] A j) where
   map_self i x := by
     rw [LinearMap.coe_ofClass, BialgHom.coe_toCoalgHom, DirectedSystem.map_self' (f · · ·)]
@@ -190,7 +192,6 @@ theorem exists_map_eq_of_map_of_eq {i : ι} {x y : A i ⊗[R] A i}
   classical
   -- Transport the statement for `Module.DirectLimit`, with trivial first tensor factor.
   let g i j h : A i →ₗ[R] A j := ((f i j h).toCoalgHom : A i →ₗ[R] A j)
-  have : DirectedSystem A (g · · ·) := directedSystem_toLinearMap f
   let e := (moduleDirectLimitLinearEquiv f).toLinearMap
   have he : e ∘ₗ Module.of R ι A f i = Module.DirectLimit.of R ι A g i :=
     LinearMap.ext (moduleDirectLimitLinearEquiv_mk f i)
@@ -227,7 +228,7 @@ noncomputable instance instBialgebra : Bialgebra R (DirectLimit A f) :=
 omit [IsDirectedOrder ι] [Nonempty ι] in
 /-- The algebra maps underlying the transition maps of a directed system of bialgebras form a
 directed system. -/
-private instance directedSystem_toAlgHom :
+instance directedSystem_toAlgHom :
     DirectedSystem A fun i j h ↦ (f i j h : A i →ₐ[R] A j) where
   map_self i x := by rw [BialgHom.coe_toAlgHom, DirectedSystem.map_self' (f · · ·)]
   map_map k j i hij hjk x := by
@@ -235,8 +236,9 @@ private instance directedSystem_toAlgHom :
     exact DirectedSystem.map_map' (f · · ·) hij hjk x
 
 /-- The colimit of a directed system of bialgebras is, as an algebra, the colimit of the underlying
-algebras. -/
-private noncomputable def algebraDirectLimitEquiv :
+algebras. Both are quotients of the disjoint union of the stages, formed with the coercions to
+functions of the bialgebra maps `f i j h` and of their underlying algebra maps. -/
+noncomputable def algebraDirectLimitEquiv :
     DirectLimit A f ≃ₐ[R] DirectLimit A fun i j h ↦ (f i j h : A i →ₐ[R] A j) :=
   .ofAlgHom
     (Algebra.lift A f _ (Algebra.of A fun i j h ↦ (f i j h : A i →ₐ[R] A j)) fun i j h x ↦ by
@@ -245,10 +247,22 @@ private noncomputable def algebraDirectLimitEquiv :
     (Algebra.hom_ext _ fun i ↦ AlgHom.ext fun x ↦ by simp)
     (Algebra.hom_ext _ fun i ↦ AlgHom.ext fun x ↦ by simp)
 
-private theorem algebraDirectLimitEquiv_comp_of (i : ι) :
+@[simp]
+theorem algebraDirectLimitEquiv_mk (i : ι) (x : A i) :
+    algebraDirectLimitEquiv f ⟦⟨i, x⟩⟧ = ⟦⟨i, x⟩⟧ :=
+  (rfl)
+
+@[simp]
+theorem algebraDirectLimitEquiv_symm_mk (i : ι) (x : A i) :
+    (algebraDirectLimitEquiv f).symm ⟦⟨i, x⟩⟧ = ⟦⟨i, x⟩⟧ :=
+  (algebraDirectLimitEquiv f).symm_apply_eq.mpr (algebraDirectLimitEquiv_mk f i x).symm
+
+/-- `algebraDirectLimitEquiv` is compatible with the canonical maps from a stage. -/
+@[simp]
+theorem algebraDirectLimitEquiv_comp_of (i : ι) :
     (algebraDirectLimitEquiv f).toAlgHom.comp (Algebra.of A f i) =
       Algebra.of A (fun i j h ↦ (f i j h : A i →ₐ[R] A j)) i :=
-  AlgHom.ext fun x ↦ by simp [algebraDirectLimitEquiv]
+  AlgHom.ext (algebraDirectLimitEquiv_mk f i)
 
 namespace Bialgebra
 
@@ -396,7 +410,7 @@ section BaseChange
 variable (K : Type*) [CommSemiring K] [Algebra R K]
 
 /-- The scalar extensions `K ⊗ Aᵢ` of a directed system of bialgebras form a directed system. -/
-instance baseChange_directedSystem : DirectedSystem (fun i ↦ K ⊗[R] A i)
+instance directedSystem_baseChange : DirectedSystem (fun i ↦ K ⊗[R] A i)
     fun i j h ↦ _root_.Bialgebra.TensorProduct.map (BialgHom.id K K) (f i j h) where
   map_self i x := by
     induction x using TensorProduct.inductionOn with
@@ -428,7 +442,6 @@ private theorem baseChangeHom_injective : Function.Injective (baseChangeHom f K)
   classical
   induction x, y using DirectLimit.induction₂ with | _ i x y
   let g i j h : A i →ₗ[R] A j := ((f i j h).toCoalgHom : A i →ₗ[R] A j)
-  have : DirectedSystem A (g · · ·) := directedSystem_toLinearMap f
   have hg (z : K ⊗[R] A i) : (moduleDirectLimitLinearEquiv f).toLinearMap.lTensor K
       (baseChangeHom f K ⟦⟨i, z⟩⟧) = (Module.DirectLimit.of R ι A g i).lTensor K z := by
     rw [baseChangeHom, Bialgebra.lift_mk, BialgHom.coe_tensorProduct_map_id,

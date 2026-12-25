@@ -48,8 +48,7 @@ theorem exists_additiveCharacterMap_directLimitι_eq
       additiveCharacterMap (directLimitι f i) y = x := by
   obtain ⟨i, y, hy⟩ := DirectLimit.exists_mapGroupLike_map_of_eq (f := f) x.toMul
   refine ⟨i, .ofMul y, Additive.toMul.injective ?_⟩
-  rw [toMul_additiveCharacterMap, geometricCharacterMap_eq_mapGroupLike, hom_baseChangeMap,
-    hom_directLimitι, toMul_ofMul, hy]
+  rw [toMul_additiveCharacterMap_eq_mapGroupLike, hom_directLimitι, toMul_ofMul, hy]
 
 /-- Two geometric characters of a finite level that agree on the inverse limit agree at a higher
 level. -/
@@ -59,11 +58,10 @@ theorem exists_additiveCharacterMap_eq_of_directLimitι_eq {i : ι}
     ∃ j, ∃ hij : i ≤ j, additiveCharacterMap (_root_.CommHopfAlgCat.ofHom (f i j hij)) x =
       additiveCharacterMap (_root_.CommHopfAlgCat.ofHom (f i j hij)) y := by
   have h' := congr(($h).toMul)
-  simp only [toMul_additiveCharacterMap, geometricCharacterMap_eq_mapGroupLike, hom_baseChangeMap,
-    hom_directLimitι] at h'
+  simp only [toMul_additiveCharacterMap_eq_mapGroupLike, hom_directLimitι] at h'
   obtain ⟨j, hij, hj⟩ := DirectLimit.exists_mapGroupLike_map_eq_of_mapGroupLike_map_of_eq h'
   refine ⟨j, hij, Additive.toMul.injective ?_⟩
-  simpa only [toMul_additiveCharacterMap, geometricCharacterMap_eq_mapGroupLike, hom_baseChangeMap,
+  simpa only [toMul_additiveCharacterMap_eq_mapGroupLike,
     _root_.CommHopfAlgCat.hom_ofHom] using hj
 
 /-- The geometric character groups of an inverse system of affine groups form a directed system. -/
