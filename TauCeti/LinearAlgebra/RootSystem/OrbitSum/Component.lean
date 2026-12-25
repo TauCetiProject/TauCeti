@@ -97,17 +97,26 @@ theorem pairingIn_componentCycleIndex [CharZero K]
 /-- **Cartan entries in a cycle with trivial return map.** If the return map of `C` is the identity,
 the Cartan entry in any realization of the fold between the orbit sums of two roots of `C` is their
 Cartan entry in `P`. -/
-theorem pairingIn_orbitSum_of_componentReturn_eq_one [CharZero K] [P.IsReduced]
-    [P.IsCrystallographic] (h1 : σ.componentReturn C = 1) (i j : C.supp) :
+theorem pairingIn_orbitSum_of_componentReturn_eq_one [CharZero K] [P.IsCrystallographic]
+    (h1 : σ.componentReturn C = 1) (i j : C.supp) :
     F.pairing.pairingIn ℤ ⟨_, P.orbitSum_mem_foldedIndices σ i⟩
         ⟨_, P.orbitSum_mem_foldedIndices σ j⟩ = P.pairingIn ℤ i j := by
-  -- The fold of `C` by its return map is realized by the component pairing of `C` itself.
-  let G : (P.componentPairing C).OrbitSumRealization (b.componentBase C) (σ.componentReturn C) :=
-    h1 ▸ one _ _
-  rw [← Equiv.componentCycleIndex_orbitSum, ← Equiv.componentCycleIndex_orbitSum,
-    F.pairingIn_componentCycleIndex G, G.pairingIn_orbitSum_of_pairwise i
-      (by rw [h1, orbitIndices_one, Finset.coe_singleton]; exact Set.pairwise_singleton _ _),
-    h1, orbitIndices_one, Finset.sum_singleton, componentPairing_pairingIn]
+  -- A member of the orbit of a root of `C` lying in `C` is that root, and the other members lie
+  -- in other components, so they are orthogonal to every root of `C`.
+  have key {i : C.supp} {k : ι} (hk : k ∈ P.orbitIndices σ i) {l : C.supp}
+      (hkl : P.componentOf k = P.componentOf l) : k = i :=
+    Equiv.orbitSum_injOn_of_componentReturn_eq_one h1
+      ((C.mem_supp_iff k).mpr (hkl.trans ((C.mem_supp_iff l).mp l.prop))) i.prop
+      (orbitSum_eq_of_mem hk)
+  have hj : (P.orbitIndices σ j : Set ι).Pairwise P.IsOrthogonal :=
+    P.pairwise_isOrthogonal_orbitIndices_of_pairing_eq_zero σ fun k hk hjk ↦
+      by_contra fun h ↦ hjk (key hk (componentOf_eq_of_pairing_ne_zero h).symm).symm
+  rw [F.pairingIn_orbitSum_of_pairwise i hj,
+    Finset.sum_eq_single_of_mem _ (P.self_mem_orbitIndices σ i) fun k hk hki ↦ ?_]
+  apply FaithfulSMul.algebraMap_injective ℤ K
+  rw [algebraMap_pairingIn, map_zero]
+  by_contra h
+  exact hki (key hk (componentOf_eq_of_pairing_ne_zero h))
 
 /-! ### Simple roots and their integral cone -/
 
