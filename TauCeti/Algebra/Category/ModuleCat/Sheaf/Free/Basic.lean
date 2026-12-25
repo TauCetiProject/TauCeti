@@ -47,6 +47,9 @@ which generators and relations of a finitely presented sheaf are handled locally
   is a linear combination of the tautological sections;
 * `TauCeti.SheafOfModules.freeHomEquiv_symm_val_app_sum_smul`: evaluation of the morphism out
   of a free sheaf on such a linear combination;
+* `TauCeti.SheafOfModules.unitHomEquiv_symm_val_app_eq_smul`: for a sheaf of commutative rings, the
+  endomorphism of `unit R` attached to a global section `a` is multiplication by the restrictions
+  of `a`;
 * `TauCeti.SheafOfModules.isIso_unitHomEquiv_symm`: the morphism `unit R ⟶ M` attached to a
   global section `s` is an isomorphism when scalar multiplication on `s` is bijective over every
   object, that is, when `s` is a global basis of `M`.
@@ -162,6 +165,20 @@ lemma unitHomEquiv_symm_val_app {M : _root_.SheafOfModules.{u} R} (s : M.section
     (r : R.obj.obj Y) :
     (M.unitHomEquiv.symm s).val.app Y r = r • s.eval Y :=
   (rfl)
+
+omit [HasWeakSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}] in
+/-- For a sheaf of commutative rings `S`, the endomorphism of `S` attached to a global section `a`
+is multiplication by the restrictions of `a`. -/
+theorem unitHomEquiv_symm_val_app_eq_smul [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
+    {S : Sheaf J CommRingCat.{u}} (a : (_root_.SheafOfModules.unit (ringCatSheaf S)).sections)
+    {U V : Cᵒᵖ} (f : U ⟶ V) (r : (_root_.SheafOfModules.unit (ringCatSheaf S)).val.obj V) :
+    ((_root_.SheafOfModules.unit (ringCatSheaf S)).unitHomEquiv.symm a).val.app V r =
+      S.obj.map f (a.eval U) • r :=
+  -- by definition the module `unit` over `V` is `S(V)` acting on itself by multiplication, so that
+  -- its scalar multiplication is commutative
+  (unitHomEquiv_symm_val_app a V r).trans
+    ((mul_comm (G := S.obj.obj V) _ _).trans
+      (congrArg (fun s : S.obj.obj V ↦ s • r) (a.property f).symm))
 
 omit [HasWeakSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}] in
 /-- The morphism `unit R ⟶ M` attached to a global section `s` is an isomorphism as soon as, over

@@ -37,8 +37,9 @@ For an ideal `I` of `B`, consider the congruence tangent vectors of level `I`, t
 `I` (`TauCeti.Bialgebra.congruenceTangent`). When `I` is
 nilpotent and `H` is a Hopf algebra, exponential and logarithm are mutually inverse bijections
 between them and the congruence subgroup `G(B)_I` of points congruent to `1` modulo `I`
-(`TauCeti.HopfAlgebra.congruenceExpEquiv`). This is not a group isomorphism: the group law of
-`G(B)_I` corresponds to the Baker–Campbell–Hausdorff law on tangent vectors. For
+(`TauCeti.HopfAlgebra.congruenceExpEquiv`). For the addition of tangent vectors this is not a group
+isomorphism: the group law of `G(B)_I` corresponds to the Baker–Campbell–Hausdorff law, see
+`TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.BCH`. For
 `B = R[t] ⧸ (t ^ M)` and `I = (t ^ N)` with `0 < N`, it is the exponential of the congruence
 subgroup `K_N ⊆ G(R[t] ⧸ (t ^ M))` of the jet group, and the formal loop group version is
 obtained by gluing these levels.

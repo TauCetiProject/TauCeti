@@ -38,6 +38,10 @@ Together with the inequality `aₙ(V X W) ≤ ‖V‖ aₙ(X) ‖W‖` and the a
   approximation numbers vanishing from the rank on; in particular every operator into a
   finite-dimensional space does
   (`TauCeti.mem_finiteSubmodule_schattenOperatorGauge_of_finiteDimensional`);
+* the Gram operator controls the squared gauge: `‖X‖_q² ≤ ‖X† X‖_p` for `q ≥ 2p`
+  (`ContinuousLinearMap.sq_schattenGauge_le_schattenGauge_adjoint_comp_self`), including infinite
+  gauges and the compact endpoint; this is the constant-one square estimate used in Cotlar's
+  doubling argument for Schatten-valued Hilbert transforms;
 * if the Gram operator `X† X` lies in `S_p`, then `X` lies in `S_q` for every `q ≥ 2p`
   (`TauCeti.mem_finiteSubmodule_schattenOperatorGauge_of_adjoint_comp_self_mem`), since
   `aₙ(X)² ≤ aₙ(X† X)`.
@@ -52,6 +56,8 @@ contraction `B ↦ U† B U'` as a left inverse (`TauCeti.SchattenClass.compComp
 
 ## References
 
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
+  Springer, 2016, Section 5.4 (Cotlar's doubling argument).
 * B. Simon, *Trace Ideals and Their Applications*, second edition, AMS, 2005, Chapter 2.
 * I. C. Gohberg, M. G. Krein, *Introduction to the Theory of Linear Nonselfadjoint Operators*,
   Translations of Mathematical Monographs 18, AMS, 1969, Chapter III.
@@ -265,28 +271,52 @@ theorem adjoint_mem_finiteSubmodule_schattenOperatorGauge_iff (X : E →L[𝕜] 
   simp only [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply,
     schattenGauge_adjoint]
 
+/-- The extended Schatten gauge of a Gram operator bounds the square of the Schatten
+`q`-gauge whenever `2p ≤ q`. No Schatten membership or compactness is assumed. -/
+theorem _root_.ContinuousLinearMap.sq_schattenGauge_le_schattenGauge_adjoint_comp_self
+    (X : E →L[𝕜] F) (p : ℝ≥0∞) [Fact (1 ≤ p)] {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : 2 * p ≤ q) :
+    schattenGauge q X ^ 2 ≤ schattenGauge p (X† ∘L X) := by
+  by_cases hp : p = ∞
+  · subst p
+    obtain rfl : q = ∞ := top_le_iff.mp (by simpa using hpq)
+    by_cases hX : IsCompactOperator X
+    · rw [schattenGauge_top_of_isCompactOperator hX,
+        schattenGauge_top_of_isCompactOperator (hX.clm_comp (X†))]
+      exact le_of_eq (by
+        rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
+          norm_adjoint_comp_self, pow_two])
+    · rw [schattenGauge_top_of_not_isCompactOperator
+        (fun h ↦ hX h.of_adjoint_comp_self)]
+      exact le_top
+  have hpR : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hp
+  have : Fact (1 ≤ 2 * p) :=
+    ⟨(Fact.out : 1 ≤ p).trans (le_mul_of_one_le_left zero_le (by norm_num))⟩
+  have hsq : schattenGauge (2 * p) X ^ 2 ≤ schattenGauge p (X† ∘L X) := by
+    apply (ENNReal.rpow_le_rpow_iff hpR).mp
+    have hpow : (schattenGauge (2 * p) X ^ 2) ^ p.toReal =
+        schattenGauge (2 * p) X ^ (2 * p).toReal := by
+      rw [← ENNReal.rpow_two, ← ENNReal.rpow_mul,
+        ENNReal.toReal_mul, ENNReal.toReal_ofNat]
+    rw [hpow, rpow_schattenGauge_of_ne_top _ (ENNReal.mul_ne_top ENNReal.ofNat_ne_top hp),
+      rpow_schattenGauge_of_ne_top p hp]
+    apply tsum_le_tsum
+    intro n
+    have hn : (X.singularValue n : ℝ≥0∞) ^ 2 ≤
+        ((X† ∘L X).singularValue n : ℝ≥0∞) := by
+      exact_mod_cast X.sq_singularValue_le_singularValue_adjoint_comp_self n
+    simpa only [ENNReal.toReal_mul, ENNReal.toReal_ofNat, ENNReal.rpow_mul,
+      ENNReal.rpow_two] using ENNReal.rpow_le_rpow hn hpR.le
+  exact (pow_le_pow_left₀ (by positivity) (schattenGauge_le_of_le (2 * p) hpq X) 2).trans hsq
+
 /-- **Square-root estimate.** If the Gram operator `X† X` lies in `S_p`, then `X` lies in `S_q`
 for every `q ≥ 2p`. -/
 theorem mem_finiteSubmodule_schattenOperatorGauge_of_adjoint_comp_self_mem {q : ℝ≥0∞}
     [Fact (1 ≤ q)] (hpq : 2 * p ≤ q) {X : E →L[𝕜] F}
     (hX : X† ∘L X ∈ (schattenOperatorGauge p E E).finiteSubmodule) :
     X ∈ (schattenOperatorGauge q E F).finiteSubmodule := by
-  -- The approximation numbers satisfy `aₙ(X)² ≤ aₙ(X† X)`.
-  have hsq := sq_singularValue_le_singularValue_adjoint_comp_self X
-  by_cases hp : p = ∞
-  · subst hp
-    obtain rfl : q = ∞ := top_le_iff.1 (by simpa using hpq)
-    rw [mem_finiteSubmodule_schattenOperatorGauge_top_iff] at hX ⊢
-    exact hX.of_adjoint_comp_self
-  have : Fact (1 ≤ 2 * p) :=
-    ⟨(Fact.out : 1 ≤ p).trans (le_mul_of_one_le_left zero_le (by norm_num))⟩
-  refine finiteSubmodule_schattenOperatorGauge_le_of_le 𝕜 (2 * p) E F hpq ?_
-  rw [mem_finiteSubmodule_schattenOperatorGauge_iff p hp] at hX
-  rw [mem_finiteSubmodule_schattenOperatorGauge_iff (2 * p)
-    (ENNReal.mul_ne_top ENNReal.ofNat_ne_top hp)]
-  refine NNReal.summable_of_le (fun n ↦ ?_) hX
-  rw [ENNReal.toReal_mul, ENNReal.toReal_ofNat, NNReal.rpow_mul, NNReal.rpow_ofNat]
-  exact NNReal.rpow_le_rpow (hsq n) ENNReal.toReal_nonneg
+  rw [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply] at hX ⊢
+  have hsq := (X.sq_schattenGauge_le_schattenGauge_adjoint_comp_self p hpq).trans_lt hX
+  simpa only [ENNReal.pow_lt_top_iff, OfNat.ofNat_ne_zero, or_false] using hsq
 
 /-! ### Two-sided multiplication on a Schatten class -/
 

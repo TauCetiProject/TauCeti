@@ -36,6 +36,8 @@ Conversely, every stack section arises in this way from some member and rank.
   `D.rootIndices k`.
 * `TauCeti.Delineation.roots_toFinset_eq_image`: `(P k x).roots.toFinset` is the image of
   `D.rootIndices k` under `fun i ↦ D.root i x`.
+* `TauCeti.Delineation.exists_root_mem_roots_toFinset`: every stack value is a root of some
+  member.
 * `TauCeti.Delineation.orderEmbOfFin_roots_toFinset`: the increasing enumeration of
   `(P k x).roots.toFinset` is `fun b ↦ D.root (D.rootOrderEmb k b) x`.
 * `TauCeti.Delineation.mem_roots_toFinset_and_card_filter_lt_iff`: the element of
@@ -108,6 +110,15 @@ theorem roots_toFinset_eq_image (k : ι) (x : X) :
     exact ⟨i, hpos, heq⟩
   · rintro ⟨i, hi, rfl⟩
     exact (D.multiplicity_pos_iff x).1 hi
+
+/-- Every stack value is a root of some member: it belongs to `(P k x).roots.toFinset` for some
+`k`. -/
+theorem exists_root_mem_roots_toFinset (i : Fin D.count) (x : X) :
+    ∃ k, D.root i x ∈ (P k x).roots.toFinset := by
+  obtain ⟨k, hk⟩ := D.exists_multiplicity_pos i
+  refine ⟨k, ?_⟩
+  rw [D.roots_toFinset_eq_image]
+  exact mem_image_of_mem _ (D.mem_rootIndices.2 hk)
 
 /-- The cardinality `#(P k x).roots.toFinset` (the number of distinct real roots when `P k x ≠ 0`,
 and `0` when `P k x = 0` by `Polynomial.roots` convention) equals `#(D.rootIndices k)` at every

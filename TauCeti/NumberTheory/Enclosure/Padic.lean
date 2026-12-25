@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.NumberTheory.Padics.PadicNumbers
+import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
@@ -40,6 +42,12 @@ A zero-centred enclosure does not certify vanishing: at `p = 3`, the enclosure `
 `TauCeti.PadicEnclosure.valuation_eq_normalizedVal`). So every enclosure of a nonzero `x` of
 precision above its valuation excludes `0` and reads off that valuation.
 
+Enclosures multiply: enclosures `(c, N)` of `x` and `(c', N')` of `y` whose records have valuation
+components `v` and `v'` give the enclosure `(c c', min (v + N') (N + v'))` of `x y`
+(`TauCeti.PadicEnclosure.mul`). The valuation components are lower bounds for the valuations of
+both the enclosed numbers and the centres, with `v_p(0) = ∞`, so a zero centre costs no precision.
+If `v < N` and `v' < N'`, the product certifies the valuation `v + v'` of `x y`.
+
 ## Main definitions
 
 * `TauCeti.PadicEnclosure p x`: a rational centre and an integer precision whose closed ball
@@ -48,6 +56,7 @@ precision above its valuation excludes `0` and reads off that valuation.
   components `v` and `s` of the canonical normalized record.
 * `TauCeti.PadicEnclosure.normalizedCenter`: the centre `p ^ v * s` of the normalized record.
 * `TauCeti.PadicEnclosure.normalize`: the enclosure of `x` given by the normalized record.
+* `TauCeti.PadicEnclosure.mul`: the product `(c c', min (v + N') (N + v'))` of two enclosures.
 
 ## Main results
 
@@ -59,6 +68,9 @@ precision above its valuation excludes `0` and reads off that valuation.
   `TauCeti.PadicEnclosure.max_norm_eq_zpow_neg_normalizedVal`: `max (‖x‖, p ^ (-N)) = p ^ (-v)`.
 * `TauCeti.PadicEnclosure.normalizedVal_lt_prec_iff_valuation_lt`: `v < N` exactly when `x ≠ 0`
   and `v_p(x) < N`; `TauCeti.PadicEnclosure.valuation_eq_normalizedVal`: then `v_p(x) = v`.
+* `TauCeti.PadicEnclosure.normalizedVal_mul`, `TauCeti.PadicEnclosure.normalizedVal_mul_lt_prec`:
+  the valuation component of a product is `v + v'`, and products of enclosures certifying
+  valuations `v` and `v'` certify the valuation `v + v'`.
 * `TauCeti.PadicEnclosure.normalizedResidue_lt`, `TauCeti.PadicEnclosure.coprime_normalizedResidue`:
   the residue lies in `[0, p ^ (N - v))` and is prime to `p` when `v < N`.
 * `TauCeti.PadicEnclosure.normalizedResidue_eq_of_norm_sub_le`: the residue is the unique
@@ -68,6 +80,10 @@ precision above its valuation excludes `0` and reads off that valuation.
 * `TauCeti.PadicEnclosure.normalizedVal_eq_and_normalizedResidue_eq_iff`: canonicity of the
   record.
 * `TauCeti.PadicEnclosure.normalize_normalize`: normalization is idempotent.
+* `TauCeti.PadicEnclosure.closedBall_mul_closedBall`: the product ball consists exactly of
+  products of points from the two input balls.
+* `TauCeti.PadicEnclosure.normalizedVal_mul_lt_prec_iff`: a product certifies its valuation
+  exactly when both factors do.
 
 ## References
 
@@ -75,6 +91,8 @@ precision above its valuation excludes `0` and reads off that valuation.
   pp. 33–34.
 * J. R. Doyle, D. Krumm, *Computing algebraic numbers of bounded height*, arXiv:1111.4963, §4
   (before §4.1).
+* N. Tzanakis and B. M. M. de Weger, *How to explicitly solve a Thue–Mahler equation*,
+  Compositio Math. 84 (1992), §4, pp. 227–228.
 -/
 
 public section
@@ -219,6 +237,21 @@ theorem zpow_neg_normalizedVal (E : PadicEnclosure p x) :
   · rw [E.normalizedVal_of_center_ne_zero h,
       Padic.norm_eq_zpow_neg_valuation (Rat.cast_ne_zero.mpr h), Padic.valuation_ratCast,
       ← max_neg_neg, (zpow_right_mono₀ (Nat.one_lt_cast.mpr hp.out.one_lt).le).map_max]
+
+open Metric in
+/-- The norm bound from the normalized record is attained somewhere in the ball, even when
+the centre is zero. -/
+theorem exists_mem_closedBall_norm_eq (E : PadicEnclosure p x) :
+    ∃ u ∈ closedBall (E.center : ℚ_[p]) ((p : ℝ) ^ (-E.prec)),
+      ‖u‖ = (p : ℝ) ^ (-E.normalizedVal) := by
+  rw [E.zpow_neg_normalizedVal]
+  rcases le_total ‖(E.center : ℚ_[p])‖ ((p : ℝ) ^ (-E.prec)) with h | h
+  · have h0 : (0 : ℚ_[p]) ∈ closedBall (E.center : ℚ_[p]) ((p : ℝ) ^ (-E.prec)) := by
+      simpa [Metric.mem_closedBall] using h
+    rw [IsUltrametricDist.closedBall_eq_of_mem h0, max_eq_right h]
+    exact ⟨(p : ℚ_[p]) ^ E.prec, mem_closedBall_zero_iff.mpr (Padic.norm_p_zpow _).le,
+      Padic.norm_p_zpow _⟩
+  · exact ⟨_, mem_closedBall_self (zpow_nonneg (Nat.cast_nonneg p) _), (max_eq_left h).symm⟩
 
 /-- The residue component `s` of the canonical normalized record of `(c, N)`: the residue of
 `c · p ^ (-v)` in `[0, p ^ (N - v))`, computed from the unit part `Padic.unitPart c`. It is `0`
@@ -447,6 +480,161 @@ theorem valuation_eq_normalizedVal (E : PadicEnclosure p x) (h : E.normalizedVal
     max_eq_left (zpow_le_zpow_right₀ hp1.le (neg_le_neg hv.le))] at hmax
   exact neg_injective (zpow_right_injective₀ (zero_lt_one.trans hp1) hp1.ne' hmax)
 
+/-! ### Products of enclosures -/
+
+/-- The valuation component `v` of the record bounds the enclosed number: `‖x‖ ≤ p ^ (-v)`. -/
+theorem norm_le_zpow_neg_normalizedVal (E : PadicEnclosure p x) :
+    ‖x‖ ≤ (p : ℝ) ^ (-E.normalizedVal) :=
+  E.max_norm_eq_zpow_neg_normalizedVal ▸ le_max_left _ _
+
+/-- The valuation component `v` of the record bounds the centre: `‖c‖ ≤ p ^ (-v)`. -/
+theorem norm_center_le_zpow_neg_normalizedVal (E : PadicEnclosure p x) :
+    ‖(E.center : ℚ_[p])‖ ≤ (p : ℝ) ^ (-E.normalizedVal) :=
+  E.zpow_neg_normalizedVal ▸ le_max_left _ _
+
+variable {y : ℚ_[p]}
+
+/-- **The product of two enclosures.** Enclosures `(c, N)` of `x` and `(c', N')` of `y`, whose
+records have valuation components `v` and `v'`, give the enclosure
+`(c c', min (v + N') (N + v'))` of `x y`. Since `v ≤ min (v_p(x), v_p(c))` and
+`v' ≤ min (v_p(y), v_p(c'))`, with `v_p(0) = ∞`, the precision is never lowered by a zero
+centre being read as valuation `0`. -/
+noncomputable def mul (E : PadicEnclosure p x) (F : PadicEnclosure p y) :
+    PadicEnclosure p (x * y) where
+  center := E.center * F.center
+  prec := min (E.normalizedVal + F.prec) (E.prec + F.normalizedVal)
+  norm_sub_le := by
+    have hp1 : (1 : ℝ) ≤ p := Nat.one_le_cast.mpr hp.out.one_lt.le
+    have hp0 : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hp.out.ne_zero
+    -- `x y - c c' = x (y - c') + c' (x - c)`, and each term is bounded by the ultrametric
+    -- inequality.
+    rw [show x * y - ((E.center * F.center : ℚ) : ℚ_[p]) =
+        x * (y - F.center) + (F.center : ℚ_[p]) * (x - E.center) by push_cast; ring]
+    refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_) <;> rw [norm_mul]
+    · calc ‖x‖ * ‖y - F.center‖ ≤ (p : ℝ) ^ (-E.normalizedVal) * (p : ℝ) ^ (-F.prec) :=
+            mul_le_mul E.norm_le_zpow_neg_normalizedVal F.norm_sub_le (norm_nonneg _)
+              (zpow_nonneg (Nat.cast_nonneg p) _)
+        _ ≤ (p : ℝ) ^ (-min (E.normalizedVal + F.prec) (E.prec + F.normalizedVal)) := by
+            rw [← zpow_add₀ hp0]
+            exact zpow_le_zpow_right₀ hp1 (by omega)
+    · calc ‖(F.center : ℚ_[p])‖ * ‖x - E.center‖ ≤
+            (p : ℝ) ^ (-F.normalizedVal) * (p : ℝ) ^ (-E.prec) :=
+            mul_le_mul F.norm_center_le_zpow_neg_normalizedVal E.norm_sub_le (norm_nonneg _)
+              (zpow_nonneg (Nat.cast_nonneg p) _)
+        _ ≤ (p : ℝ) ^ (-min (E.normalizedVal + F.prec) (E.prec + F.normalizedVal)) := by
+            rw [← zpow_add₀ hp0]
+            exact zpow_le_zpow_right₀ hp1 (by omega)
+
+@[simp]
+theorem mul_center (E : PadicEnclosure p x) (F : PadicEnclosure p y) :
+    (E.mul F).center = E.center * F.center :=
+  (rfl)
+
+@[simp]
+theorem mul_prec (E : PadicEnclosure p x) (F : PadicEnclosure p y) :
+    (E.mul F).prec = min (E.normalizedVal + F.prec) (E.prec + F.normalizedVal) :=
+  (rfl)
+
+/-! The ball of the product enclosure is exactly the pointwise product of the two balls. For an
+enclosure with normalized valuation `v` and precision `N`, the difference `N - v` counts the
+available digits of the unit part; it is zero when the ball contains zero. Multiplication retains
+the smaller number of digits. -/
+
+section closedBall
+
+open Metric
+open scoped Pointwise
+
+private theorem mul_mem_closedBall (E : PadicEnclosure p x) (F : PadicEnclosure p y)
+    {u w : ℚ_[p]} (hu : u ∈ closedBall (E.center : ℚ_[p]) ((p : ℝ) ^ (-E.prec)))
+    (hw : w ∈ closedBall (F.center : ℚ_[p]) ((p : ℝ) ^ (-F.prec))) :
+    u * w ∈ closedBall ((E.center : ℚ_[p]) * F.center)
+      ((p : ℝ) ^ (-min (E.normalizedVal + F.prec) (E.prec + F.normalizedVal))) := by
+  have hp1 : (1 : ℝ) < p := Nat.one_lt_cast.mpr hp.out.one_lt
+  have hp0 := (zero_lt_one.trans hp1).ne'
+  rw [Metric.mem_closedBall, dist_eq_norm] at hu hw
+  have hu' : ‖u‖ ≤ (p : ℝ) ^ (-E.normalizedVal) := by
+    rw [E.zpow_neg_normalizedVal, ← IsUltrametricDist.max_norm_eq_of_norm_sub_le hu]
+    exact le_max_left _ _
+  have hd := F.norm_center_le_zpow_neg_normalizedVal
+  rw [Metric.mem_closedBall, ← max_neg_neg, (zpow_right_mono₀ hp1.le).map_max]
+  refine (IsUltrametricDist.dist_triangle_max _ (u * F.center) _).trans (max_le_max ?_ ?_)
+  · rw [dist_eq_norm, ← mul_sub, norm_mul, neg_add, zpow_add₀ hp0]
+    exact mul_le_mul hu' hw (norm_nonneg _) (zpow_nonneg (Nat.cast_nonneg p) _)
+  · rw [dist_eq_norm, ← sub_mul, norm_mul, neg_add, zpow_add₀ hp0]
+    exact mul_le_mul hu hd (norm_nonneg _) (zpow_nonneg (Nat.cast_nonneg p) _)
+
+-- When the second factor has at most as many relative digits as the first, multiplying
+-- its ball by a single first factor of maximal norm gives the entire product ball.
+private theorem closedBall_subset_mul (E : PadicEnclosure p x) (F : PadicEnclosure p y)
+    (h : E.normalizedVal + F.prec ≤ E.prec + F.normalizedVal) :
+    closedBall ((E.center : ℚ_[p]) * F.center) ((p : ℝ) ^ (-(E.normalizedVal + F.prec))) ⊆
+      closedBall (E.center : ℚ_[p]) ((p : ℝ) ^ (-E.prec)) *
+        closedBall (F.center : ℚ_[p]) ((p : ℝ) ^ (-F.prec)) := by
+  obtain ⟨u, hu, hnorm⟩ := E.exists_mem_closedBall_norm_eq
+  have hr := zpow_nonneg (Nat.cast_nonneg (α := ℝ) p) (-F.prec)
+  have hmem := E.mul_mem_closedBall F hu (mem_closedBall_self hr)
+  rw [min_eq_left h] at hmem
+  have heq := smul_closedBall u (F.center : ℚ_[p]) hr
+  rw [smul_eq_mul, hnorm, ← zpow_add₀ (Nat.cast_ne_zero.mpr hp.out.ne_zero), ← neg_add] at heq
+  rw [IsUltrametricDist.closedBall_eq_of_mem hmem, ← heq]
+  exact Set.smul_set_subset_smul hu
+
+/-- The pointwise product of the two closed balls has centre the product of the centres.
+Its precision is the minimum of the two input precisions shifted by the other ball's
+normalized valuation. -/
+theorem closedBall_mul_closedBall (E : PadicEnclosure p x) (F : PadicEnclosure p y) :
+    closedBall (E.center : ℚ_[p]) ((p : ℝ) ^ (-E.prec)) *
+        closedBall (F.center : ℚ_[p]) ((p : ℝ) ^ (-F.prec)) =
+      closedBall ((E.center : ℚ_[p]) * F.center)
+        ((p : ℝ) ^ (-min (E.normalizedVal + F.prec) (E.prec + F.normalizedVal))) := by
+  refine Set.Subset.antisymm (Set.mul_subset_iff.mpr fun _ hu _ hw =>
+    E.mul_mem_closedBall F hu hw) ?_
+  rcases le_total (E.normalizedVal + F.prec) (E.prec + F.normalizedVal) with h | h
+  · rw [min_eq_left h]
+    exact E.closedBall_subset_mul F h
+  · rw [min_eq_right h, mul_comm, mul_comm (closedBall _ _), add_comm]
+    exact F.closedBall_subset_mul E (by omega)
+
+end closedBall
+
+/-- **The record of a product.** The valuation component of the record of the product of two
+enclosures is the sum `v + v'` of their valuation components. With `v_p(0) = ∞`, both are
+`min (v_p(c c'), v + N', N + v') = min (v_p(c), N) + min (v_p(c'), N')`. -/
+@[simp]
+theorem normalizedVal_mul (E : PadicEnclosure p x) (F : PadicEnclosure p y) :
+    (E.mul F).normalizedVal = E.normalizedVal + F.normalizedVal := by
+  have hE := E.normalizedVal_le_prec
+  have hF := F.normalizedVal_le_prec
+  by_cases hc : E.center = 0
+  · rw [(E.mul F).normalizedVal_of_center_eq_zero (by simp [hc]), mul_prec,
+      E.normalizedVal_of_center_eq_zero hc]
+    omega
+  by_cases hc' : F.center = 0
+  · rw [(E.mul F).normalizedVal_of_center_eq_zero (by simp [hc']), mul_prec,
+      F.normalizedVal_of_center_eq_zero hc']
+    omega
+  rw [(E.mul F).normalizedVal_of_center_ne_zero (by simp [hc, hc']), mul_center, mul_prec,
+    padicValRat.mul hc hc', E.normalizedVal_of_center_ne_zero hc,
+    F.normalizedVal_of_center_ne_zero hc']
+  omega
+
+/-- **Valuation data multiply.** If the valuation components `v` and `v'` of the records of
+enclosures of `x` and `y` are below their precisions, so that they are the valuations of `x` and
+`y`, then the valuation component `v + v'` of the record of the product enclosure is below its
+precision, so it certifies that `x y` has valuation `v + v'`. -/
+theorem normalizedVal_mul_lt_prec {E : PadicEnclosure p x} {F : PadicEnclosure p y}
+    (hE : E.normalizedVal < E.prec) (hF : F.normalizedVal < F.prec) :
+    (E.mul F).normalizedVal < (E.mul F).prec := by
+  rw [normalizedVal_mul, mul_prec]
+  omega
+
+/-- A product enclosure certifies a valuation if and only if both inputs do. -/
+theorem normalizedVal_mul_lt_prec_iff (E : PadicEnclosure p x) (F : PadicEnclosure p y) :
+    (E.mul F).normalizedVal < (E.mul F).prec ↔
+      E.normalizedVal < E.prec ∧ F.normalizedVal < F.prec := by
+  simp [lt_min_iff, and_comm]
+
 end PadicEnclosure
 
 /-! ### Examples
@@ -483,5 +671,31 @@ example : (PadicEnclosure.ofRat (p := 3) 5 1).normalizedVal = 0 ∧
   rw [hv, PadicEnclosure.ofRat_center, PadicEnclosure.ofRat_prec, zpow_zero, one_mul,
     show ((5 : ℚ) : ℚ_[3]) - ((2 : ℕ) : ℚ_[3]) = (3 : ℚ_[3]) ^ (1 : ℕ) by norm_num]
   exact (Padic.norm_p_pow 1).le
+
+/-! At `p = 3`, the enclosures `(3, 4)` and `(9, 5)` have valuation components `1` and `2`, so their
+product is the enclosure `(27, 6)`. The product of `(0, 4)` and `(9, 5)` also has precision `6`:
+the zero centre has valuation component `4`, not `padicValRat 3 0 = 0`, which would only give
+precision `min (0 + 5) (4 + 2) = 5`. -/
+
+private theorem padicValRat_three_nine : padicValRat 3 9 = 2 := by
+  rw [show (9 : ℚ) = ((3 : ℕ) : ℚ) ^ 2 by norm_num, padicValRat.pow, padicValRat.self (by norm_num)]
+  norm_num
+
+example : ((PadicEnclosure.ofRat (p := 3) 3 4).mul (PadicEnclosure.ofRat 9 5)).center = 27 ∧
+    ((PadicEnclosure.ofRat (p := 3) 3 4).mul (PadicEnclosure.ofRat 9 5)).prec = 6 := by
+  refine ⟨by norm_num, ?_⟩
+  rw [PadicEnclosure.mul_prec, PadicEnclosure.normalizedVal_of_center_ne_zero _ (by simp),
+    PadicEnclosure.normalizedVal_of_center_ne_zero _ (by simp)]
+  simp only [PadicEnclosure.ofRat_center, PadicEnclosure.ofRat_prec, padicValRat_three_nine,
+    show padicValRat 3 3 = 1 from padicValRat.self (p := 3) (by norm_num)]
+  omega
+
+example : ((PadicEnclosure.ofRat (p := 3) 0 4).mul (PadicEnclosure.ofRat 9 5)).center = 0 ∧
+    ((PadicEnclosure.ofRat (p := 3) 0 4).mul (PadicEnclosure.ofRat 9 5)).prec = 6 := by
+  refine ⟨by simp, ?_⟩
+  rw [PadicEnclosure.mul_prec, PadicEnclosure.normalizedVal_of_center_eq_zero _ (by simp),
+    PadicEnclosure.normalizedVal_of_center_ne_zero (PadicEnclosure.ofRat 9 5) (by simp)]
+  simp only [PadicEnclosure.ofRat_center, PadicEnclosure.ofRat_prec, padicValRat_three_nine]
+  omega
 
 end TauCeti

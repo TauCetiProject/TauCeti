@@ -27,7 +27,7 @@ which is connected (`TauCeti.isPreconnected_setOf_lt_fst_inter_normalCylinder`,
 `Set.IsLipschitzDomain.exists_mem_nhds_isPreconnected_inter`). Each component other than the
 whole space reaches the frontier, so it contains the part of the domain in one of the finitely
 many chart cylinders covering the compact frontier
-(`TauCeti.finite_connectedComponents_of_isCompact_frontier`).
+(`IsCompact.finite_connectedComponents_of_frontier`).
 
 Some boundary regularity is needed: the union of the disjoint open discs of radius `4⁻⁽ᵏ⁺¹⁾`
 centred at `(2⁻ᵏ, 0)`, `k ∈ ℕ`, in the plane is bounded with infinitely many components; it is not
@@ -137,9 +137,12 @@ theorem exists_mem_nhds_isPreconnected_inter (hΩ : Ω.IsLipschitzDomain E) {x :
 /-- **A Lipschitz domain with compact frontier has finitely many connected components.** This
 includes exterior domains, whose frontier is compact although they are unbounded. -/
 theorem finite_connectedComponents (hΩ : Ω.IsLipschitzDomain E) (hc : IsCompact (frontier Ω)) :
-    Finite (ConnectedComponents Ω) :=
-  TauCeti.finite_connectedComponents_of_isCompact_frontier hc fun _ hx ↦
-    hΩ.exists_mem_nhds_isPreconnected_inter hx
+    Finite (ConnectedComponents Ω) := by
+  apply hc.finite_connectedComponents_of_frontier
+  intro x hx
+  obtain ⟨N, hN, hpre⟩ := hΩ.exists_mem_nhds_isPreconnected_inter hx
+  have : PreconnectedSpace (N ∩ Ω : Set F) := Subtype.preconnectedSpace hpre
+  exact ⟨N, hN, inferInstance⟩
 
 /-- **A bounded Lipschitz domain has finitely many connected components**, in a proper space such
 as `ℝⁿ`. -/

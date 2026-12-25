@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Algebra.Group.Pi.Lemmas
 public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Algebra.Group.Subgroup.Finite
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 
 /-!
@@ -45,9 +46,13 @@ an element of the subgroup supported at that coordinate.
   a product subgroup pulled back along a homomorphism, even if the map is not surjective.
 * `Subgroup.pi_inf`, `Subgroup.pi_sup`: products of subgroups commute with intersections, and with
   joins when one family is normal.
+* `Subgroup.forall_exists_mul_inv_comp_mem_iff`: tuples of cosets of `P` pull back surjectively
+  along a map of index types `ζ` exactly if `P` is the whole group or `ζ` is injective.
 * `Subgroup.map_piMap_pi`, `MonoidHom.ker_piMap`, `MonoidHom.range_piMap` (and additive forms):
   images, kernels and ranges under a product of homomorphisms `MonoidHom.piMap` are computed
   coordinatewise.
+* `AddSubgroup.mem_of_single_one_mem`: over a finite index type, an additive subgroup of `ι → ℤ`
+  that contains the unit vectors contains every vector.
 -/
 
 public section
@@ -135,6 +140,29 @@ theorem map_piMap_pi (φ : ∀ i, f i →* g i) (H : ∀ i, Subgroup (f i)) :
 
 end PiMap
 
+/-- For a subgroup `P` of `L` and a map `ζ : I → J`, every tuple of right cosets `P g i` indexed by
+`I` is of the form `P l (ζ i)` for a tuple `l` indexed by `J` if and only if `P = L` or `ζ` is
+injective. -/
+@[to_additive
+/-- For an additive subgroup `P` of `L` and a map `ζ : I → J`, every tuple of right cosets
+`P + g i` indexed by `I` is of the form `P + l (ζ i)` for a tuple `l` indexed by `J` if and only if
+`P = L` or `ζ` is injective. -/]
+theorem forall_exists_mul_inv_comp_mem_iff {L I J : Type*} [Group L] {P : Subgroup L} {ζ : I → J} :
+    (∀ g : I → L, ∃ l : J → L, ∀ i, g i * (l (ζ i))⁻¹ ∈ P) ↔ P = ⊤ ∨ Function.Injective ζ := by
+  classical
+  constructor
+  · refine fun h ↦ or_iff_not_imp_right.mpr fun hinj ↦ (eq_top_iff' P).mpr fun x ↦ ?_
+    obtain ⟨i, i', hi, hne⟩ := Function.not_injective_iff.mp hinj
+    obtain ⟨l, hl⟩ := h (Pi.mulSingle i x)
+    have h₁ := hl i
+    have h₂ := hl i'
+    rw [Pi.mulSingle_eq_same] at h₁
+    rw [Pi.mulSingle_eq_of_ne hne.symm, one_mul, ← hi] at h₂
+    exact (P.mul_mem_cancel_right h₂).mp h₁
+  · rintro (rfl | hinj) g
+    · exact ⟨1, fun i ↦ mem_top _⟩
+    · exact ⟨Function.extend ζ g 1, fun i ↦ by simp [hinj.extend_apply]⟩
+
 /-- Adjoining `z` to the inverse image of a product of subgroups enlarges only `H i` if
 `ρ z j` belongs to `H j` at every index `j ≠ i` and `ρ z i` normalizes `H i`.
 No surjectivity of `ρ` is needed. -/
@@ -175,6 +203,14 @@ theorem comap_pi_sup_zpowers {G I : Type*} [Group G] [DecidableEq I]
   simpa [mul_assoc, ← zpow_add] using hproduct
 
 end Subgroup
+
+/-- The unit vectors generate the additive group of integer vectors with finitely many entries: an
+additive subgroup that contains all `Pi.single i 1` contains every vector. -/
+theorem _root_.AddSubgroup.mem_of_single_one_mem {ι : Type*} [Finite ι] [DecidableEq ι]
+    (H : AddSubgroup (ι → ℤ)) (h : ∀ i, Pi.single i 1 ∈ H) (a : ι → ℤ) : a ∈ H :=
+  H.pi_mem_of_single_mem a fun i ↦ by
+    have := zsmul_mem (h i) (a i)
+    rwa [← Pi.single_zsmul, smul_eq_mul, mul_one] at this
 
 namespace MonoidHom
 

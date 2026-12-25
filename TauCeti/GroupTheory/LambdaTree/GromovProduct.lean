@@ -38,6 +38,8 @@ it satisfies the four-point inequality (`TauCeti.LambdaMetric.isTree_iff_four_po
 
 * `TauCeti.LambdaMetric.IsTree.exists_segment_inter_segment_eq`: `[v, x] ∩ [v, y] = [v, w]` for
   some `w ∈ [x, y]`.
+* `TauCeti.LambdaMetric.IsTree.segment_union_eq_of_inter_eq_singleton`: if `[x, y]` and `[y, z]`
+  meet only in `y`, then `[x, y] ∪ [y, z] = [x, z]`.
 * `TauCeti.LambdaMetric.IsTree.two_nsmul_dist_eq`: for such a branch point `w`,
   `2 • d v w = d v x + d v y - d x y`.
 * `TauCeti.LambdaMetric.IsTree.even_dist_add_dist_sub_dist`: `d v x + d v y - d x y ∈ 2Λ`.
@@ -49,6 +51,9 @@ it satisfies the four-point inequality (`TauCeti.LambdaMetric.isTree_iff_four_po
   `u₂ ∈ [v, y]`.
 * `TauCeti.LambdaMetric.IsTree.min_dist_add_dist_sub_dist_le`,
   `TauCeti.LambdaMetric.IsTree.four_point`: `Λ`-trees are `0`-hyperbolic.
+* `TauCeti.LambdaMetric.isTree_iff_isSegment_union_inter`: a `Λ`-metric space is a `Λ`-tree if and
+  only if it is nonempty and geodesic and satisfies (T2) and (T3) with the ends of the union and
+  of the intersection identified.
 * `TauCeti.LambdaMetric.isTree_of_four_point`, `TauCeti.LambdaMetric.isTree_iff_four_point`:
   a nonempty geodesic `Λ`-metric space whose Gromov products lie in `Λ` is a `Λ`-tree if and only
   if it satisfies the four-point `0`-hyperbolicity inequality.
@@ -135,6 +140,17 @@ theorem exists_segment_inter_segment_eq (v x y : X) :
     exact right_mem_uIcc
   simp only [mem_uIcc] at hmid hx hy
   grind
+
+/-- In a `Λ`-tree, if the segments `[x, y]` and `[y, z]` meet only in `y`, then their union is
+`[x, z]`. This is (T2) with the ends of the union identified. -/
+theorem segment_union_eq_of_inter_eq_singleton {x y z : X}
+    (h : hd.segment x y ∩ hd.segment y z = {y}) :
+    hd.segment x y ∪ hd.segment y z = hd.segment x z := by
+  obtain ⟨w, hw, hinter⟩ := hd.exists_segment_inter_segment_eq y x z
+  rw [hd.segment_comm y x, h] at hinter
+  obtain rfl : w = y := mem_singleton_iff.1 (hinter ▸ hd.right_mem_segment y w)
+  exact hd.isSegment_iff_eq_segment.1 ((hd.isSegment_segment x w).union (hd.isSegment_segment w z)
+    ((hd.isSegment_segment x z).dist_add_dist hw).symm)
 
 /-- If `[v, x]` and `[v, y]` branch at a point `w` of `[x, y]`, then `d v w` is the Gromov product
 `(x · y)_v`: twice it is `d v x + d v y - d x y`. -/
@@ -254,6 +270,29 @@ theorem min_dist_add_dist_sub_dist_le (v x y z : X) :
     exact min_le_right _ _ |>.trans (key ⟨hb''.1, hb'.2⟩)
 
 end IsTree
+
+/-! ### The axioms with identified ends -/
+
+/-- The axioms of a `Λ`-tree with the ends of the segments in (T2) and (T3) identified: `X` is a
+`Λ`-tree if and only if it is nonempty and geodesic, a segment from `x` to `y` and a segment from
+`y` to `z` meeting only in `y` have a segment from `x` to `z` as union, and a segment from `x` to
+`y` and a segment from `x` to `z` intersect in a segment from `x`. -/
+theorem isTree_iff_isSegment_union_inter :
+    d.IsTree ↔ Nonempty X ∧ d.IsGeodesic ∧
+      (∀ (x y z : X) (σ τ : Set X), d.IsSegment σ x y → d.IsSegment τ y z → σ ∩ τ = {y} →
+        d.IsSegment (σ ∪ τ) x z) ∧
+      ∀ (x y z : X) (σ τ : Set X), d.IsSegment σ x y → d.IsSegment τ x z →
+        ∃ w, d.IsSegment (σ ∩ τ) x w := by
+  refine ⟨fun hd => ⟨hd.nonempty, hd.isGeodesic, fun x y z σ τ hσ hτ h => ?_,
+    fun x y z σ τ hσ hτ => ?_⟩, fun ⟨hne, hgeo, hunion, hinter⟩ => ⟨hne, hgeo,
+      fun hσ hτ h => ⟨_, _, hunion _ _ _ _ _ hσ hτ h⟩, fun hσ hτ => ⟨_, hinter _ _ _ _ _ hσ hτ⟩⟩⟩
+  · rw [hd.isSegment_iff_eq_segment] at hσ hτ ⊢
+    subst hσ hτ
+    exact hd.segment_union_eq_of_inter_eq_singleton h
+  · rw [hd.isSegment_iff_eq_segment] at hσ hτ
+    subst hσ hτ
+    obtain ⟨w, -, hw⟩ := hd.exists_segment_inter_segment_eq x y z
+    exact ⟨w, hw ▸ hd.isSegment_segment x w⟩
 
 /-! ### Characterisation of `Λ`-trees by four-point `0`-hyperbolicity -/
 

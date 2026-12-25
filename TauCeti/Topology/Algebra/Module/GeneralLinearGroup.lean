@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
+public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
@@ -30,6 +31,10 @@ continuity of both the forward and inverse endomorphisms.
 Conjugation by a linear equivalence `V ≃ₗ[K] W` acts on both the forward and the inverse
 endomorphism by the linear map `LinearEquiv.conj`, so it is continuous between these groups
 (`LinearEquiv.continuous_autCongr`).
+
+Over a complete nontrivially normed field, a linear equivalence of `V` with a normed space `E`
+identifies the endomorphism algebra of a finite-dimensional `V` with the operators on `E`, with
+their norm topology (`LinearEquiv.endContinuousMulEquiv`).
 
 Over a commutative ring, the endomorphism algebra of a finite free module is itself finite free,
 so its module topology is Hausdorff when the ring is Hausdorff and locally compact when the ring
@@ -285,6 +290,39 @@ instance instT2SpaceLinearEquiv [T2Space K] : T2Space (V ≃ₗ[K] V) :=
   (generalLinearContinuousMulEquiv (K := K) (V := V)).toHomeomorph.symm.isEmbedding.t2Space
 
 end Free
+
+section Normed
+
+variable {𝕜 V E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [AddCommGroup V] [Module 𝕜 V]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+
+/-- A linear equivalence `e` of `V` with a finite-dimensional normed space `E` identifies the
+endomorphisms of `V` with the continuous linear operators on `E`, topologically and
+multiplicatively, by `f ↦ e ∘ f ∘ e⁻¹`. -/
+noncomputable def _root_.LinearEquiv.endContinuousMulEquiv (e : V ≃ₗ[𝕜] E) :
+    Module.End 𝕜 V ≃ₜ* (E →L[𝕜] E) where
+  __ := ((e.conjAlgEquiv 𝕜).trans (Module.End.toContinuousLinearMap E)).toMulEquiv
+  continuous_toFun := IsModuleTopology.continuous_of_linearMap
+    ((e.conjAlgEquiv 𝕜).trans (Module.End.toContinuousLinearMap E)).toLinearMap
+  continuous_invFun := by
+    have : ContinuousAdd (Module.End 𝕜 V) := IsModuleTopology.toContinuousAdd 𝕜 _
+    have : IsModuleTopology 𝕜 (E →L[𝕜] E) := isModuleTopologyOfFiniteDimensional
+    exact IsModuleTopology.continuous_of_linearMap
+      ((e.conjAlgEquiv 𝕜).trans (Module.End.toContinuousLinearMap E)).symm.toLinearMap
+
+/-- `e.endContinuousMulEquiv f` is the operator `e ∘ f ∘ e⁻¹`. -/
+@[simp]
+theorem _root_.LinearEquiv.endContinuousMulEquiv_apply (e : V ≃ₗ[𝕜] E) (f : Module.End 𝕜 V)
+    (x : E) : e.endContinuousMulEquiv f x = e (f (e.symm x)) :=
+  (rfl)
+
+/-- The endomorphism of `V` corresponding to an operator `A` on `E` is `e⁻¹ ∘ A ∘ e`. -/
+@[simp]
+theorem _root_.LinearEquiv.endContinuousMulEquiv_symm_apply (e : V ≃ₗ[𝕜] E) (A : E →L[𝕜] E)
+    (v : V) : e.endContinuousMulEquiv.symm A v = e.symm (A (e v)) :=
+  (rfl)
+
+end Normed
 
 section Indiscrete
 

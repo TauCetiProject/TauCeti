@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Combinatorics
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Length
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
@@ -44,6 +45,8 @@ The main points are:
   (`TauCeti.length_add_ncard_unipotentRoots`). Hence the Kostant involution `w ↦ w₀,J w w₀` of the
   minimal representatives of the cosets `W_J w` sends `ℓ(w)` to `dim G / P_J - ℓ(w)`
   (`TauCeti.length_mul_mul_longestElement_add_length`).
+* A based automorphism `δ` carries the roots of `M_J` and of the unipotent radical of `P_J` to those
+  for `δ J` (`TauCeti.indexEquiv_mem_leviRoots_iff`, `TauCeti.indexEquiv_mem_unipotentRoots_iff`).
 
 ## Main definitions
 
@@ -88,6 +91,20 @@ variable {P b J} in
 lemma coe_mem_leviRoots {j : b.support} (hj : j ∈ J) : (j : ι) ∈ leviRoots P b J :=
   Submodule.subset_span ⟨j, ⟨j, hj, rfl⟩, rfl⟩
 
+variable {P} in
+/-- Enlarging `J` enlarges the Levi subgroup, hence its set of roots. -/
+theorem leviRoots_mono {J J' : Set b.support} (h : J ⊆ J') : leviRoots P b J ⊆ leviRoots P b J' :=
+  fun _ hi ↦ Submodule.span_mono (image_mono (image_mono h)) hi
+
+/-- The Levi subgroup of the set of all simple roots is the whole group: every root is one of its
+roots. -/
+@[simp]
+theorem leviRoots_univ : leviRoots P b univ = univ := by
+  refine eq_univ_of_forall fun i ↦ ?_
+  rw [mem_leviRoots, image_univ, Subtype.range_coe_subtype, Finset.setOfPred_mem,
+    b.span_root_support]
+  exact Submodule.subset_span (mem_range_self i)
+
 variable {P b J} in
 /-- An additive map sending the simple roots of `J` into the positive root cone sends every
 nonnegative integer combination of them into it. -/
@@ -109,6 +126,18 @@ variable {P b J} in
 lemma mem_unipotentRoots {i : ι} :
     i ∈ unipotentRoots P b J ↔ b.IsPos i ∧ i ∉ leviRoots P b J := by
   rw [unipotentRoots, Set.mem_sdiff, mem_posRoots]
+
+variable {P} in
+/-- Enlarging `J` enlarges the parabolic subgroup `P_J` and shrinks its unipotent radical, hence the
+set of roots of the latter. -/
+theorem unipotentRoots_anti {J J' : Set b.support} (h : J ⊆ J') :
+    unipotentRoots P b J' ⊆ unipotentRoots P b J :=
+  sdiff_subset_sdiff_right (leviRoots_mono b h)
+
+/-- The unipotent radical of the whole group is trivial. -/
+@[simp]
+theorem unipotentRoots_univ : unipotentRoots P b univ = ∅ := by
+  rw [unipotentRoots, leviRoots_univ, sdiff_univ]
 
 variable {P b J} in
 /-- **A positive root in the span of a set of simple roots is a nonnegative integer combination of
@@ -295,6 +324,41 @@ theorem length_mul_mul_longestElement_add_length {w : P.weylGroup}
   omega
 
 end Weyl
+
+/-! ### Based automorphisms
+
+A based automorphism `δ` permutes the simple roots, so it carries the Levi data of a set `J` of
+simple roots to those of its image `δ J`, which is the image of `J` under
+`RootPairing.Base.basedAutSupportPerm`. A set is `δ`-stable when `δ J = J`. -/
+
+section BasedAut
+
+variable {P} {b : P.Base} {J : Set b.support} {δ : P.Aut}
+
+/-- An automorphism carrying the simple roots of `J` to those of `J'` carries the roots of the Levi
+subgroup of `J` to those of the Levi subgroup of `J'`. -/
+theorem indexEquiv_mem_leviRoots_iff {J' : Set b.support}
+    (hJ : δ.indexEquiv '' (Subtype.val '' J) = Subtype.val '' J') {i : ι} :
+    δ.indexEquiv i ∈ leviRoots P b J' ↔ i ∈ leviRoots P b J := by
+  have himage : P.root '' (Subtype.val '' J') =
+      DistribMulAction.toLinearEquiv R M δ '' (P.root '' (Subtype.val '' J)) := by
+    rw [← hJ]
+    simp only [image_image, Equiv.root_indexEquiv_eq_smul, DistribMulAction.toLinearEquiv_apply]
+  rw [mem_leviRoots, mem_leviRoots, himage, ← LinearEquiv.coe_toLinearMap, ← Submodule.map_span,
+    Equiv.root_indexEquiv_eq_smul, ← DistribMulAction.toLinearEquiv_apply R,
+    Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
+
+/-- **A based automorphism `δ` carries the roots of the unipotent radical of `P_J` to those of the
+unipotent radical of `P_{δ J}`.** -/
+theorem indexEquiv_mem_unipotentRoots_iff [CharZero R] {δ : b.basedAut} {i : ι} :
+    (δ : P.Aut).indexEquiv i ∈ unipotentRoots P b (b.basedAutSupportPerm δ '' J) ↔
+      i ∈ unipotentRoots P b J := by
+  rw [mem_unipotentRoots, mem_unipotentRoots,
+    b.isPos_indexEquiv_iff (Base.mem_basedAut_iff_forall_mem_support.1 δ.property),
+    indexEquiv_mem_leviRoots_iff (J := J)
+      (by simp only [image_image, Base.coe_basedAutSupportPerm_apply])]
+
+end BasedAut
 
 end TauCeti
 

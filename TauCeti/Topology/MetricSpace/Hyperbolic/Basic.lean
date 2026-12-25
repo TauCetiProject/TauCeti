@@ -37,6 +37,8 @@ four-point form is symmetric in the four points, while the original form singles
   constant by `a`.
 * `Metric.IsHyperbolicWith.of_abs_dist_sub_dist_le`: a map that changes distances by at most `ε`
   pulls back `δ`-hyperbolicity to `(δ + 2ε)`-hyperbolicity.
+* `Metric.IsGromovHyperbolic.tendsto_gromovProduct_trans`: tending to infinity along a filter is
+  transitive for the Gromov products of families of points of a Gromov hyperbolic space.
 * `Metric.isHyperbolicWith_zero_iff_fourPointCondition`: the `0`-hyperbolic spaces are those
   satisfying the four-point condition of real trees.
 * `Metric.isHyperbolicWith_diam`: a bounded space is hyperbolic, its diameter being a constant.
@@ -55,7 +57,7 @@ public section
 
 namespace Metric
 
-open Set
+open Filter Set
 
 variable {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y] {δ δ' : ℝ}
 
@@ -140,6 +142,14 @@ theorem IsHyperbolicWith.min_min_gromovProduct_sub_le (h : IsHyperbolicWith X δ
   grind [h.min_gromovProduct_sub_le x y z p, h.min_gromovProduct_sub_le x z u p,
     h.nonneg]
 
+/-- In a `δ`-hyperbolic space, if `m` lies between `x` and `y`, then one of the products
+`(x | p)_m` and `(y | p)_m` is at most `δ`. -/
+theorem IsHyperbolicWith.min_gromovProduct_le_of_dist_add_dist_eq (h : IsHyperbolicWith X δ)
+    {x y m : X} (hm : dist x m + dist m y = dist x y) (p : X) :
+    min (gromovProduct m x p) (gromovProduct m y p) ≤ δ := by
+  have := h.min_gromovProduct_sub_le x p y m
+  rwa [gromovProduct_eq_zero_iff.2 hm, sub_nonpos, gromovProduct_comm m p y] at this
+
 /-! ### Change of constant and of space -/
 
 /-- Hyperbolicity with constant `δ` implies hyperbolicity with every larger constant. -/
@@ -205,6 +215,19 @@ theorem IsGromovHyperbolic.of_isometry (h : IsGromovHyperbolic Y) {f : X → Y} 
 theorem _root_.IsometryEquiv.isGromovHyperbolic_iff (e : X ≃ᵢ Y) :
     IsGromovHyperbolic X ↔ IsGromovHyperbolic Y :=
   ⟨fun h ↦ h.of_isometry e.symm.isometry, fun h ↦ h.of_isometry e.isometry⟩
+
+/-! ### Gromov products that tend to infinity -/
+
+/-- In a Gromov hyperbolic space, if `(f | g)_p` and `(g | k)_p` tend to infinity along a filter,
+then so does `(f | k)_p`. -/
+theorem IsGromovHyperbolic.tendsto_gromovProduct_trans (h : IsGromovHyperbolic X) {ι : Type*}
+    {l : Filter ι} {f g k : ι → X} {p : X}
+    (hfg : Tendsto (fun i ↦ gromovProduct p (f i) (g i)) l atTop)
+    (hgk : Tendsto (fun i ↦ gromovProduct p (g i) (k i)) l atTop) :
+    Tendsto (fun i ↦ gromovProduct p (f i) (k i)) l atTop := by
+  obtain ⟨δ, h⟩ := isGromovHyperbolic_iff.1 h
+  exact tendsto_atTop_mono (fun i ↦ h.min_gromovProduct_sub_le (f i) (g i) (k i) p)
+    (tendsto_atTop_add_const_right l (-δ) (tendsto_inf_atTop _ hfg hgk))
 
 /-! ### Examples -/
 

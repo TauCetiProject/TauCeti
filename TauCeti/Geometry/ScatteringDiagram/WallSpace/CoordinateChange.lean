@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.Lie.Hom
+public import TauCeti.Algebra.Lie.RestrictScalars
 public import TauCeti.Geometry.ScatteringDiagram.WallSpace.RestrictScalars
 
 /-!
@@ -322,18 +322,15 @@ def restrictScalars (E : CoordinateChange d e H H') (S : Type*) [CommRing S] [SM
     CoordinateChange d e (H.restrictScalars S) (H'.restrictScalars S) where
   degreeEquiv := E.degreeEquiv
   tangentEquiv := E.tangentEquiv
-  lieEquiv := LieEquiv.ofLieHoms (E.lieEquiv.toLieHom.restrictScalars S)
-    (E.lieEquiv.symm.toLieHom.restrictScalars S)
-    (by ext x; simp [LieHom.restrictScalars_apply])
-    (by ext x; simp [LieHom.restrictScalars_apply])
+  lieEquiv := E.lieEquiv.restrictScalars S
   monoid_mem_iff := E.monoid_mem_iff
   map_direction := E.map_direction
   piece_mem_iff n x := by
-    rw [LieEquiv.ofLieHoms_apply, LieHom.restrictScalars_apply]
+    rw [LieEquiv.restrictScalars_apply]
     exact E.piece_mem_iff n x
   wall_mem_iff n m x := by
     simp only [restrictScalars_wall, Submodule.restrictScalars_mem]
-    rw [LieEquiv.ofLieHoms_apply, LieHom.restrictScalars_apply]
+    rw [LieEquiv.restrictScalars_apply]
     exact E.wall_mem_iff n m x
 
 section RestrictScalars
@@ -347,8 +344,7 @@ variable {S : Type*} [CommRing S] [SMul S R] [LieAlgebra S L] [IsScalarTower S R
     (E.restrictScalars S).tangentEquiv = E.tangentEquiv := (rfl)
 @[simp] theorem restrictScalars_lieEquiv_apply (E : CoordinateChange d e H H') (x : L) :
     (E.restrictScalars S).lieEquiv x = E.lieEquiv x := by
-  simp only [restrictScalars, LieEquiv.ofLieHoms_apply, LieHom.restrictScalars_apply,
-    LieEquiv.coe_toLieHom]
+  simp only [restrictScalars, LieEquiv.restrictScalars_apply]
 @[simp] theorem restrictScalars_refl :
     (refl d H).restrictScalars S = refl d (H.restrictScalars S) := by
   apply ext <;> ext x <;> simp
@@ -358,8 +354,7 @@ variable {S : Type*} [CommRing S] [SMul S R] [LieAlgebra S L] [IsScalarTower S R
   · simp
   · simp
   simp only [restrictScalars_lieEquiv_apply, symm_lieEquiv]
-  simp only [restrictScalars, LieEquiv.symm_ofLieHoms, LieEquiv.ofLieHoms_apply,
-    LieHom.restrictScalars_apply, LieEquiv.coe_toLieHom]
+  simp only [restrictScalars, LieEquiv.symm_restrictScalars, LieEquiv.restrictScalars_apply]
 @[simp] theorem restrictScalars_trans (E : CoordinateChange d e H H')
     (F : CoordinateChange e p H' H'') :
     (E.trans F).restrictScalars S = (E.restrictScalars S).trans (F.restrictScalars S) := by

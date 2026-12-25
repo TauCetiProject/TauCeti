@@ -71,7 +71,8 @@ equality of valuations (`TauCeti.Place.eq_of_isEquiv`).
   `algebraicClosure k F` is contained in `𝒪_P`
   (`TauCeti.Place.mem_integers_of_mem_algebraicClosure`).
 * `TauCeti.Place.eq_of_valuation_sub_lt_one`: a function agrees with at most one constant to first
-  order at a place.
+  order at a place. If that constant is nonzero, the function is a unit there
+  (`TauCeti.Place.ord_eq_zero_of_valuation_sub_algebraMap_lt_one`).
 * `TauCeti.Place.integers_injective`: a place is determined by its valuation ring
   (Stichtenoth, Theorem 1.1.13), and `TauCeti.Place.eq_of_integers_le`: the valuation ring of a
   place is a maximal proper subring of `F`, so a place whose valuation ring contains that of
@@ -87,7 +88,8 @@ equality of valuations (`TauCeti.Place.eq_of_isEquiv`).
   those whose residue field is exhausted by the constants, equivalently those at which every
   integral function agrees with a constant to first order;
   `TauCeti.Place.residueFieldEquivOfDegreeEqOne` identifies the residue field of such a place
-  with `k`.
+  with `k`, and `TauCeti.Place.exists_eq_map_algebraMap_of_degree_eq_one` writes each of its units
+  as a constant.
 
 ## Implementation notes
 
@@ -431,6 +433,14 @@ theorem eq_of_valuation_sub_lt_one {f : F} {a b : k} (ha : P.valuation (f - alge
   rw [sub_sub_sub_cancel_left, ← _root_.map_sub, P.isTrivialOn.eq_one _ (sub_ne_zero.mpr hne)] at h
   exact lt_irrefl _ h
 
+/-- **A function with a nonzero constant value is a unit at `P`**: if `f - c` vanishes at `P` for a
+constant `c ∈ kˣ`, then `f` has order zero at `P`. -/
+theorem ord_eq_zero_of_valuation_sub_algebraMap_lt_one {f : F} (c : kˣ)
+    (h : P.valuation (f - algebraMap k F c) < 1) : P.ord f = 0 := by
+  have hc : P.valuation (algebraMap k F c) = 1 := P.isTrivialOn.eq_one _ c.ne_zero
+  have hf : P.valuation f = 1 := (P.valuation.map_eq_of_sub_lt (hc.symm ▸ h)).trans hc
+  rw [ord_def, hf, WithZero.log_one, neg_zero]
+
 /-- A place of `F / k` is trivial on a subfield `R` precisely when its valuation ring contains the
 image of `R`. -/
 theorem isTrivialOn_iff_integers_comap_eq_top {R : Type*} [Field R] [Algebra R F] :
@@ -603,6 +613,12 @@ noncomputable instance : Algebra k P.integers :=
 
 instance : IsScalarTower k P.integers F :=
   .of_algebraMap_eq fun _ => rfl
+
+/-- A module over the function field that is compatible with the constants is compatible with them
+as a module over the valuation ring of a place. -/
+instance isScalarTower_integers_module {V : Type*} [AddCommGroup V] [Module F V] [Module k V]
+    [IsScalarTower k F V] : IsScalarTower k P.integers V :=
+  IsScalarTower.to₁₂₄ k P.integers F V
 
 /-- A constant, viewed in `𝒪_P` and then back in `F`, is that constant.  The name says
 `constants` rather than `integers` because `TauCeti.Place.coe_algebraMap_integers` is the
@@ -797,6 +813,15 @@ noncomputable def residueFieldEquivOfDegreeEqOne (h : P.degree = 1) : k ≃ₐ[k
 theorem residueFieldEquivOfDegreeEqOne_apply (h : P.degree = 1) (c : k) :
     residueFieldEquivOfDegreeEqOne P h c = algebraMap k P.ResidueField c :=
   AlgEquiv.ofBijective_apply _ _ _
+
+/-- **At a place of degree one every residue is a constant**: a unit of the residue field is the
+image of a constant `c ∈ kˣ`. -/
+theorem exists_eq_map_algebraMap_of_degree_eq_one {P : Place k F} (hP : P.degree = 1)
+    (u : P.ResidueFieldˣ) :
+    ∃ c : kˣ, u = Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c := by
+  refine ⟨Units.map ((P.residueFieldEquivOfDegreeEqOne hP).symm : _ →* k) u, ?_⟩
+  ext
+  simp [← P.residueFieldEquivOfDegreeEqOne_apply hP]
 
 /-- A place `P` is rational if its degree is one (Stichtenoth, Definition 1.1.14). -/
 def IsRational : Prop := P.degree = 1

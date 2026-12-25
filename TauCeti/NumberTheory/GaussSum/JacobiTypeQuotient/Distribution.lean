@@ -10,9 +10,8 @@ public import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Basic
 import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Cyclotomic
-import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.NumberTheory.MulChar.Basic
-import TauCeti.NumberTheory.MulChar.Cyclic
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Character.Basic
 
 /-!
 # The distribution relation of Jacobi-type quotients
@@ -47,7 +46,8 @@ quotient is a unit of the ring of integers, all of whose complex absolute values
 (`NumberField.Embeddings.pow_eq_one_of_norm_eq_one`) it is a root of unity. For a general `L`,
 the field `ℚ(ζ_{p (p - 1)})` embeds into an algebraic closure of `L`, and every character of `𝔽_p`
 with values there comes from one with values in `ℚ(ζ_{p (p - 1)})`
-(`AddChar.exists_compAddChar_zmodChar_eq` for the additive character).
+(`RingHom.bijective_ringHomCompHom_of_isCyclotomicExtension` and
+`RingHom.exists_ne_one_compAddChar_eq_of_isCyclotomicExtension`).
 
 ## Main results
 
@@ -57,8 +57,9 @@ with values there comes from one with values in `ℚ(ζ_{p (p - 1)})`
 ## References
 
 * L. C. Washington, *Introduction to Cyclotomic Fields*, 2nd ed., §6.2 (Stickelberger's theorem)
-  and Chapter 15 (the Euler system of Gauss sums).
-* K. Rubin, *The main conjecture*, appendix to S. Lang, *Cyclotomic Fields I and II* (1990).
+  and Theorem 15.1.
+* K. Rubin, *Kolyvagin's system of Gauss sums*, in Arithmetic Algebraic Geometry (Texel, 1989),
+  Progr. Math. 89 (1991), 309–324.
 * H. Davenport and H. Hasse, *Die Nullstellen der Kongruenzzetafunktionen in gewissen zyklischen
   Fällen*, J. Reine Angew. Math. 172 (1935), the product formula for Gauss sums.
 * The relation is the distribution clause of `New.OddPart.IsJacobiFamily`, established in
@@ -128,34 +129,23 @@ private theorem isOfFinOrder_prod_jacobiTypeQuotient_div_of_isAlgClosed {Ω : Ty
     (hcr : c.Coprime r) (χ : MulChar (ZMod p) Ω) {η : MulChar (ZMod p) Ω} (hη : orderOf η = r) :
     IsOfFinOrder ((∏ b ∈ range r, jacobiTypeQuotient c (χ * η ^ b) ψ) /
       jacobiTypeQuotient c (χ ^ r) ψ) := by
-  have hp := (Fact.out : p.Prime)
-  have hp2 := hp.two_le
-  have : NeZero (p * (p - 1)) := ⟨Nat.mul_ne_zero hp.ne_zero (by omega)⟩
-  have : NeZero ((p * (p - 1) : ℕ) : ℚ) := ⟨Nat.cast_ne_zero.mpr (NeZero.ne _)⟩
-  let F := CyclotomicField (p * (p - 1)) ℚ
-  have : IsCyclotomicExtension {p * (p - 1)} ℚ F := CyclotomicField.isCyclotomicExtension _ _
-  have : NumberField F := inferInstanceAs (NumberField (CyclotomicField (p * (p - 1)) ℚ))
-  let σ : F →+* Ω := (IsAlgClosed.lift (R := ℚ) (S := F) (M := Ω)).toRingHom
-  have hζ := IsCyclotomicExtension.zeta_spec (p * (p - 1)) ℚ F
-  -- Every character with values in `Ω` is a power of the image of a character `ω` of order
-  -- `p - 1` with values in `F`.
-  obtain ⟨ω, hω⟩ := MulChar.exists_mulChar_orderOf (ZMod p) (n := p - 1) (by rw [ZMod.card])
-    (hζ.pow (NeZero.pos _) rfl)
-  have hωσ : orderOf (ω.ringHomComp σ) = Nat.card (ZMod p)ˣ := by
-    rw [MulChar.orderOf_ringHomComp σ.injective, hω, Nat.card_eq_fintype_card,
-      Fintype.card_units, ZMod.card]
-  have hdesc := MulChar.surjective_ringHomComp_of_orderOf_eq_card σ hωσ
-  obtain ⟨χ₀, rfl⟩ := hdesc χ
-  obtain ⟨η₀, rfl⟩ := hdesc η
-  obtain ⟨ζ₀, hζ₀, -, rfl⟩ := exists_compAddChar_zmodChar_eq σ.injective
-    ((hζ.pow (NeZero.pos _) (mul_comm p (p - 1))).map_of_injective σ.injective) ψ
-  have hψ₀ : AddChar.zmodChar p hζ₀ ≠ 1 := fun h ↦ hψ <| by
-    rw [h]
-    ext
-    simp
+  have hp2 := (Fact.out : p.Prime).two_le
+  have : NeZero (p - 1) := ⟨by omega⟩
+  have : IsCyclotomicExtension {p * (p - 1)} ℚ (CyclotomicField (p * (p - 1)) ℚ) :=
+    CyclotomicField.isCyclotomicExtension _ _
+  let σ : CyclotomicField (p * (p - 1)) ℚ →+* Ω := (IsAlgClosed.lift (R := ℚ)).toRingHom
+  -- All the characters involved come from characters with values in `ℚ(ζ_{p (p - 1)})`.
+  have hdesc := σ.bijective_ringHomCompHom_of_isCyclotomicExtension (M := ZMod p) <|
+    (Monoid.exponent_dvd_of_forall_pow_eq_one (ZMod.units_pow_card_sub_one_eq_one p)).trans
+      (dvd_mul_left (p - 1) p)
+  obtain ⟨χ₀, rfl⟩ := hdesc.surjective χ
+  obtain ⟨η₀, rfl⟩ := hdesc.surjective η
+  obtain ⟨ψ₀, hψ₀, rfl⟩ :=
+    σ.exists_ne_one_compAddChar_eq_of_isCyclotomicExtension (dvd_mul_right p (p - 1)) hψ
+  rw [MulChar.ringHomCompHom_apply] at hη
   have hη₀ : orderOf η₀ = r := by rwa [← MulChar.orderOf_ringHomComp σ.injective]
-  simp only [MulChar.ringHomComp_pow, ← MulChar.ringHomComp_mul, ← map_jacobiTypeQuotient,
-    ← map_prod, ← map_div₀]
+  simp only [MulChar.ringHomCompHom_apply, MulChar.ringHomComp_pow, ← MulChar.ringHomComp_mul,
+    ← map_jacobiTypeQuotient, ← map_prod, ← map_div₀]
   have hpk : ¬ p ∣ p - 1 := fun h ↦ absurd (Nat.le_of_dvd (by omega) h) (by omega)
   exact (Function.Injective.isOfFinOrder_iff (f := σ.toMonoidHom) σ.injective).mpr
     (isOfFinOrder_prod_jacobiTypeQuotient_div_of_isCyclotomicExtension (k := p - 1) dvd_rfl hpk

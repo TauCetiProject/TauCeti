@@ -271,8 +271,7 @@ theorem zeroIdealSheaf_eq_zeroIdealSheaf_pullbackSections
     refine (L'.pullbackSections_fiberι_ne_zero_iff_of_isPullback f Hq t
       (IsLocalRing.closedPoint K)).mpr (ht _) ?_
     exact (congrArg _ h0).trans (map_zero _)
-  let v := Units.map (baseRingToGlobalSections A Y).toMonoidHom hu.unit
-  exact (congrArg L'.zeroIdealSheaf ha).trans (L'.zeroIdealSheaf_units_smul v s')
+  exact (congrArg L'.zeroIdealSheaf ha).trans (L'.zeroIdealSheaf_base_smul hu s')
 
 variable {L} in
 /-- If the first cohomology of a line bundle vanishes on every residue fibre of a proper flat family

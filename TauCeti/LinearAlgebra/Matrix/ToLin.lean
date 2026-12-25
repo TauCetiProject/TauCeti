@@ -51,6 +51,8 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   vectors are equivalent over a commutative semiring; the abbreviation
   `TauCeti.matrixLinearEquiv` lands in `(n → R) ≃ₗ[R] (n → R)`, and evaluates through
   `TauCeti.matrixGeneralLinearEquiv_apply`.
+* `Module.Basis.matrixLinearEquiv`: the same identification for a module with a finite basis; in
+  coordinates a matrix acts by multiplication (`Module.Basis.matrixLinearEquiv_equivFun_symm`).
 * `LinearMap.toMatrixAlgEquiv_eq_toMatrix`: the algebra equivalence of a basis is the matrix in
   that basis on both sides.
 * `LinearMap.toMatrix'_pow`: the matrix of a power of an endomorphism of `n → R` is the power of
@@ -180,6 +182,15 @@ noncomputable def matrixLinearEquiv {R M ι : Type*} [CommSemiring R] [AddCommMo
     (g : Matrix.GeneralLinearGroup ι R) (x : M) :
     matrixLinearEquiv b g x = Matrix.toLin b b g.val x := by
   rfl
+
+/-- **A matrix acts on coordinates by multiplication**: the automorphism attached to `g` sends the
+vector with coordinates `x` to the vector with coordinates `g *ᵥ x`. -/
+theorem matrixLinearEquiv_equivFun_symm {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Fintype ι] [DecidableEq ι] (b : Module.Basis ι R M)
+    (g : Matrix.GeneralLinearGroup ι R) (x : ι → R) :
+    b.matrixLinearEquiv g (b.equivFun.symm x) = b.equivFun.symm (g.val.mulVec x) := by
+  rw [matrixLinearEquiv_apply, Matrix.toLin_apply, ← equivFun_apply,
+    LinearEquiv.apply_symm_apply, equivFun_symm_apply]
 
 /-- The basis construction on the standard coordinate basis is the coordinate equivalence. -/
 @[simp] theorem matrixLinearEquiv_basisFun (R ι : Type*) [CommSemiring R] [Fintype ι]

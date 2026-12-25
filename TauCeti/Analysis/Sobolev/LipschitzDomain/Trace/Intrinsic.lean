@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Frontier
 public import TauCeti.Analysis.Sobolev.W1p.AddHaar
 import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
+import Mathlib.Analysis.Normed.Lp.SmoothApprox
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.Normed.Module.DiamFrontier
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GlobalExtension
@@ -78,6 +79,8 @@ When the frontier is empty, `Ω` is empty, since it is bounded and `F` is nontri
   `TauCeti.W1p.ker_frontierTraceOfIsLipschitzDomain`.
 * `TauCeti.W1p.sub_mem_w1p0Submodule_iff_frontierTraceOfIsLipschitzDomain_eq`: `u - v` lies in
   `W^{1,p}_0(Ω)` exactly when `u` and `v` have the same trace.
+* `TauCeti.W1p.denseRange_frontierTraceOfIsLipschitzDomain`: the traces are dense in `Lᵖ` of the
+  frontier.
 * `TauCeti.W1p.sub_mem_w1p0Submodule_iff_eqOn_frontier_of_isLipschitzDomain` and
   `TauCeti.W1p.mem_w1p0Submodule_iff_eqOn_frontier_of_isLipschitzDomain`: the boundary condition
   for functions continuous up to the boundary, read pointwise on the frontier.
@@ -382,6 +385,23 @@ theorem W1p.eq_frontierTraceOfIsLipschitzDomain (hp : p ≠ ⊤)
       (funext fun φ => ?_)
   exact Lp.ext ((hT φ).trans (W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn hp hΩ hb
     φ.continuous.continuousOn (W1p.value_restrictL_ofTestFunctionₗ_ae le_top φ)).symm)
+
+/-- **The traces are dense.** On a bounded Lipschitz domain the traces of the functions of
+`W^{1,p}(Ω)`, `1 ≤ p < ∞`, are dense in `Lᵖ` of the frontier for surface measure; already the
+boundary values of test functions on the whole space are. -/
+theorem W1p.denseRange_frontierTraceOfIsLipschitzDomain (hp : p ≠ ⊤)
+    (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F)) :
+    DenseRange (W1p.frontierTraceOfIsLipschitzDomain (mu := mu) hp hΩ hb) := by
+  have : IsFiniteMeasure
+      ((μHE[finrank ℝ F - 1] : Measure F).restrict (frontier (Ω : Set F))) :=
+    isFiniteMeasure_restrict.2 (hΩ.euclideanHausdorffMeasure_frontier_lt_top
+      (hb.closure.subset frontier_subset_closure)).ne
+  refine (Lp.dense_hasCompactSupport_contDiff hp).mono ?_
+  rintro f ⟨g, hfg, hgc, hg⟩
+  let φ : 𝓓((⊤ : Opens F), ℝ) := TestFunction.mk g hg hgc (subset_univ _)
+  refine ⟨W1p.restrictL le_top (W1p.ofTestFunctionₗ mu ⊤ p φ), Lp.ext ?_⟩
+  exact (W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn hp hΩ hb
+    hg.continuous.continuousOn (W1p.value_restrictL_ofTestFunctionₗ_ae le_top φ)).trans hfg.symm
 
 /-- **Equal boundary values, pointwise.** Let `Ω` be a bounded Lipschitz domain of a nontrivial
 finite-dimensional real inner product space, let `μ` be an additive Haar measure and

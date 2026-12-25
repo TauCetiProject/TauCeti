@@ -151,7 +151,7 @@ theorem exists_enorm_setIntegral_inner_schrodingerPropagator_sub_le_of_endpoint 
 
 /-- **The endpoint dual Strichartz estimate for the Schrödinger equation.** In dimension
 `n ≥ 3`, let `r` be the endpoint exponent, `1 + n / r = n / 2`, with Hölder conjugate `r'`. There is
-`C` such that for every almost everywhere strongly measurable `F : ℝ → L²(E)`,
+`C` such that for every `F : ℝ → L²(E)`,
 
 `‖∫ S(-s) F(s) ds‖₂ ≤ C ‖F‖_{L²_t L^{r'}_x}`.
 
@@ -159,17 +159,17 @@ No integrability of `s ↦ S(-s) F(s)` is assumed: without it the Bochner integr
 theorem exists_enorm_integral_schrodingerPropagator_neg_le_of_endpoint {r' : ℝ≥0∞}
     [r'.HolderConjugate r] (hn : 2 < Module.finrank ℝ E)
     (hr : 1 + Module.finrank ℝ E * (r⁻¹).toReal = Module.finrank ℝ E / 2) :
-    ∃ C : ℝ≥0, ∀ F : ℝ → Lp ℂ 2 (volume : Measure E), AEStronglyMeasurable F →
+    ∃ C : ℝ≥0, ∀ F : ℝ → Lp ℂ 2 (volume : Measure E),
       ‖∫ s, schrodingerPropagator ℂ (-s) (F s)‖ₑ ≤
         C * eLpNorm (fun s ↦ eLpNorm (F s) r' volume) 2 := by
   obtain ⟨C, hC⟩ := exists_enorm_setIntegral_inner_schrodingerPropagator_sub_le_of_endpoint
     (r' := r') hn hr
-  refine ⟨NNReal.sqrt C, fun F _ ↦ ?_⟩
+  refine ⟨NNReal.sqrt C, fun F ↦ ?_⟩
   by_cases hSF : Integrable fun s ↦ schrodingerPropagator ℂ (-s) (F s)
   · -- `F(s) = S(s) (S(-s) F(s))` is integrable, since `S(s)` is unitary.
     have hF : Integrable F := (integrable_phasePropagator_apply_iff laplacianSymbol
       continuous_neg.aestronglyMeasurable).1 hSF
-    refine enorm_integral_le_sqrt_mul_of_enorm_integral_inner_le (𝕜 := ℂ) hSF ?_
+    refine enorm_integral_le_sqrt_mul_of_enorm_integral_inner_le (𝕜 := ℂ) ?_
     have h := hC Set.univ MeasurableSet.univ F F hF hF
     simp_rw [inner_schrodingerPropagator_sub_apply, Measure.restrict_univ] at h
     exact h
@@ -194,7 +194,7 @@ theorem exists_enorm_integral_inner_schrodingerPropagator_le_of_endpoint {r' : �
   rw [integral_inner hSG]
   calc _ ≤ ‖f‖ₑ * ‖∫ t, schrodingerPropagator ℂ (-t) (G t)‖ₑ := eNorm_inner_le_eNorm _ _
     _ ≤ ‖f‖ₑ * (C * eLpNorm (fun t ↦ eLpNorm (G t) r' volume) 2) := by
-        gcongr; exact hC G hG.aestronglyMeasurable
+        gcongr; exact hC G
     _ = _ := by ring
 
 /-- **The retarded endpoint Strichartz estimate for the Schrödinger equation, in weak form.** In

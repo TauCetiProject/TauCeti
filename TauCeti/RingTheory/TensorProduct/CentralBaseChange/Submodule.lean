@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
-public import TauCeti.RingTheory.TensorProduct.CentralBaseChange
+public import TauCeti.RingTheory.TensorProduct.CentralBaseChange.Basic
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.Algebra.DirectSum.BaseChange
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic

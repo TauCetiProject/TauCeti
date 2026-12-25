@@ -67,7 +67,9 @@ the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuou
 * `MeasureTheory.Measure.eLpNorm_comp_continuousLinearEquiv_restrict_preimage`: the same identity
   for the `Lᵖ` seminorms on `e ⁻¹' s` and on `s`.
 * `MeasureTheory.Measure.eLpNorm_comp_smul_restrict_preimage`: the dilation case,
-  `‖u (c • ·)‖_{Lᵖ((c • ·)⁻¹' s)} = |c| ^ (-n / p) * ‖u‖_{Lᵖ(s)}`.
+  `‖u (c • ·)‖_{Lᵖ((c • ·)⁻¹' s)} = |c| ^ (-n / p) * ‖u‖_{Lᵖ(s)}`, and
+  `MeasureTheory.Measure.eLpNorm_smul_comp_smul_restrict_preimage`, its normalized form
+  `‖a • u (c • ·)‖_{Lᵖ((c • ·)⁻¹' s)} = ‖u‖_{Lᵖ(s)}` for `|a| = |c| ^ (n / p)`.
 * `MeasureTheory.MemLp.comp_continuousLinearEquiv`: so composing with `e` preserves `Lᵖ`, and
   `MeasureTheory.MemLp.comp_continuousLinearEquiv_restrict_preimage` carries `Lᵖ` on `s` to `Lᵖ`
   on `e ⁻¹' s`.
@@ -203,6 +205,25 @@ theorem eLpNorm_comp_smul_restrict_preimage (u : E → G) {c : ℝ} (hc : c ≠ 
     simp [div_eq_mul_inv]
   simpa only [Function.comp_def, he, hdet, hfac] using
     eLpNorm_comp_continuousLinearEquiv_restrict_preimage μ u e p (s := s)
+
+/-- **Normalized dilations preserve the `Lᵖ` seminorm on a set.** For `c ≠ 0` and
+`|a| = |c| ^ (n / p)`, where `n` is the dimension of the ambient space, the `Lᵖ` seminorm of
+`x ↦ a • u (c • x)` on the preimage of `s` under the dilation is that of `u` on `s`. This is the
+normalized form of `eLpNorm_comp_smul_restrict_preimage`. -/
+theorem eLpNorm_smul_comp_smul_restrict_preimage {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (u : E → F) {a c : ℝ} (hc : c ≠ 0) {p : ℝ≥0∞}
+    (ha : |a| = |c| ^ ((finrank ℝ E : ℝ) / p.toReal)) (s : Set E) :
+    eLpNorm (fun x ↦ a • u (c • x)) p (μ.restrict ((c • ·) ⁻¹' s)) =
+      eLpNorm u p (μ.restrict s) := by
+  have hac : ‖a‖ₑ * ENNReal.ofReal (|c| ^ ((finrank ℝ E : ℝ) / p.toReal))⁻¹ = 1 := by
+    have hpos : 0 < |c| ^ ((finrank ℝ E : ℝ) / p.toReal) := by positivity
+    rw [Real.eNorm_eq_ofReal_abs, ha, ← ENNReal.ofReal_mul hpos.le, mul_inv_cancel₀ hpos.ne',
+      ENNReal.ofReal_one]
+  calc eLpNorm (a • fun x ↦ u (c • x)) p (μ.restrict ((c • ·) ⁻¹' s))
+      = ‖a‖ₑ * (ENNReal.ofReal (|c| ^ ((finrank ℝ E : ℝ) / p.toReal))⁻¹ *
+          eLpNorm u p (μ.restrict s)) := by
+        rw [eLpNorm_const_smul, eLpNorm_comp_smul_restrict_preimage μ u hc]
+    _ = eLpNorm u p (μ.restrict s) := by rw [← mul_assoc, hac, one_mul]
 
 variable {μ} in
 /-- Precomposition with a linear automorphism `e` maps `Lᵖ` on a set `s` to `Lᵖ` on `e ⁻¹' s`, for

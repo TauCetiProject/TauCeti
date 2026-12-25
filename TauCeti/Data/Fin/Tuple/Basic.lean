@@ -31,10 +31,12 @@ Inserting an entry commutes with dropping the first or last entry away from the 
 entries away from it (`Fin.contractNth_castSucc_castSucc_insertNth_succ`,
 `Fin.contractNth_succ_castSucc_insertNth_castSucc`). A deletion commutes with an insertion in
 another position, and for an associative operation two contractions of adjacent entries commute.
-A tuple of length three is determined by its three entries. A tuple in a sum type that starts on
-the left and ends on the right steps from left to right, and does so exactly once if it never
-steps back from right to left. Finally, a tuple can be built by finite dependent choice, each
-entry chosen relative to the set of the earlier ones.
+A tuple of length three is determined by its three entries. Two injective tuples of length at least
+three have a common position at which they avoid two given values
+(`Function.Injective.exists_ne_and_ne`). A tuple in a sum type that starts on the left and ends on
+the right steps from left to right, and does so exactly once if it never steps back from right to
+left. Finally, a tuple can be built by finite dependent choice, each entry chosen relative to the
+set of the earlier ones.
 
 ## Main results
 
@@ -60,6 +62,8 @@ entry chosen relative to the set of the earlier ones.
   the tuple, up to reversing the operation.
 * `Fin.init_comp_rev`: dropping the last entry of the reversed tuple is reversing the tail.
 * `Fin.init_cons`: dropping the last entry commutes with prepending a first one.
+* `Fin.existsUnique_last_eq_and_forall_castSucc_eq`: a reverse recurrence has exactly one solution
+  with a given last entry.
 * `Fin.snoc_self_zero_succ`: in `q 0, …, q n, q 0`, the entry after the `i`-th is `q (i + 1)`.
 * `Fin.forall_snoc_eq_iff_snoc_eq`: appending one entry to each of two tuples gives the same
   equality pattern exactly when the old patterns agree and the new entries repeat the same
@@ -738,6 +742,16 @@ theorem injective_apply_zero_one_two {α : Type*} :
   | 1 => exact h.2.1
   | 2 => exact h.2.2
 
+/-- For two injective tuples `s` and `t` of length at least three and two values `a` and `b`, some
+position holds an entry of `s` other than `a` and an entry of `t` other than `b`. -/
+theorem _root_.Function.Injective.exists_ne_and_ne {α β : Type*} {n : ℕ} {s : Fin n → α}
+    {t : Fin n → β} (hs : Function.Injective s) (ht : Function.Injective t) (hn : 2 < n) (a : α)
+    (b : β) : ∃ i, s i ≠ a ∧ t i ≠ b := by
+  have : NeZero n := ⟨by omega⟩
+  obtain ⟨i, hia, hib⟩ :=
+    exists_ne_and_ne_of_two_lt (Function.invFun s a) (Function.invFun t b) hn
+  exact ⟨i, fun h ↦ hia (h ▸ (Function.leftInverse_invFun hs i).symm),
+    fun h ↦ hib (h ▸ (Function.leftInverse_invFun ht i).symm)⟩
 
 /-- If deleting the entry at `q` leaves an injective tuple, two positions other than `q` holding
 the same entry are equal. -/
@@ -1035,5 +1049,17 @@ theorem range_fin_two {α : Type*} (u : Fin 2 → α) : Set.range u = {u 0, u 1}
 theorem range_fin_three {α : Type*} (u : Fin 3 → α) : Set.range u = {u 0, u 1, u 2} := by
   ext x
   simp [Fin.exists_fin_succ, eq_comm]
+
+/-- A tuple given by the reverse recurrence `u i.castSucc = f i (u i.succ)` exists and is unique
+once its last entry is fixed. -/
+theorem existsUnique_last_eq_and_forall_castSucc_eq {m : ℕ} {α : Fin (m + 1) → Sort*}
+    (x : α (last m)) (f : ∀ i : Fin m, α i.succ → α i.castSucc) :
+    ∃! u : ∀ i, α i, u (last m) = x ∧ ∀ i : Fin m, u i.castSucc = f i (u i.succ) := by
+  refine ⟨fun j ↦ reverseInduction (motive := α) x f j,
+    ⟨reverseInduction_last .., fun i ↦ reverseInduction_castSucc ..⟩, fun u ⟨hu, hu'⟩ ↦ ?_⟩
+  funext j
+  induction j using reverseInduction with
+  | last => rw [hu, reverseInduction_last]
+  | cast i ih => rw [hu', ih, reverseInduction_castSucc]
 
 end Fin

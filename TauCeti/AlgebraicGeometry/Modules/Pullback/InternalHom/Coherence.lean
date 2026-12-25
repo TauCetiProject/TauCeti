@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Dual
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Identity
-public import TauCeti.CategoryTheory.Monoidal.Closed.Functor
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.Evaluation
 
 /-!
 # Coherence of internal Hom under pullback
@@ -171,6 +171,24 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.pullback_ihomComparison_app_unit_com
   simp only [Functor.map_comp]
   rw [pullback_ihomComparison_comp_assoc, Iso.inv_hom_id_app_assoc]
   exact congrArg (_ ≫ ·) ((pre _).naturality _).symm
+
+/-- The composite internal-dual comparison with the composite map replaced by an equal map. -/
+@[reassoc]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.pullbackInternalDualComparison_comp_congr
+    {T P S : Scheme.{u}} {g : T ⟶ P} {π : P ⟶ S} {b : T ⟶ S} (hb : g ≫ π = b) (M : S.Modules) :
+    (Scheme.Modules.pullback g).map (π.pullbackInternalDualComparison M) ≫
+      g.pullbackInternalDualComparison ((Scheme.Modules.pullback π).obj M) =
+    (Scheme.Modules.pullbackComp g π).hom.app ((ihom M).obj (𝟙_ S.Modules)) ≫
+      (Scheme.Modules.pullbackCongr hb).hom.app ((ihom M).obj (𝟙_ S.Modules)) ≫
+      b.pullbackInternalDualComparison M ≫
+      (pre (((Scheme.Modules.pullbackComp g π).app M ≪≫
+        (Scheme.Modules.pullbackCongr hb).app M).hom)).app (𝟙_ T.Modules) := by
+  subst b
+  rw [← cancel_epi ((Scheme.Modules.pullbackComp g π).inv.app ((ihom M).obj (𝟙_ S.Modules)))]
+  simpa only [Scheme.Modules.pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app, Iso.trans_hom,
+    Iso.app_hom, Category.comp_id, Category.id_comp, Category.assoc, Iso.inv_hom_id_app_assoc,
+    Scheme.Hom.pullbackInternalDualComparison_def] using
+    Scheme.Hom.pullback_ihomComparison_app_unit_comp g π M
 
 /-- For finite locally free `M`, base change of linear functionals along `f ≫ g` is compatible
 with the identifications `Scheme.Modules.dualHomUnitEquiv` of functionals on duals with sections:

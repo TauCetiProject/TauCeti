@@ -9,8 +9,6 @@ public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Idempotent.Head
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Idempotent.Projective.Basic
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Componentwise.CartanMap
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Componentwise.Idempotents
--- Idempotent.Projective.Basic imports this privately; the brick criterion is needed below.
-import TauCeti.CategoryTheory.Preadditive.Indecomposable
 
 /-!
 # Class bases and the graded Cartan map of the componentwise zigzag algebra
@@ -118,6 +116,7 @@ def zigzagAlgebraGradedProjectiveClassBasis :
       (LaurentK0.{max u w} (gradedFiniteProjectiveModulesExactStructure A)) := by
   let _ := zigzagAlgebraIntegerGradedAlgebra k G
   exact gradedIndecomposableProjectiveClassBasis
+    (b := 0) (fun _ ↦ zigzagAlgebraIntegerGrade_eq_bot_of_neg k G)
     (fun i ↦ ⟨P i, gradedFiniteProjectiveModules_zigzagAlgebraGradedProjective k G i⟩)
     (indecomposable_zigzagAlgebraGradedProjective k G)
     (fun i j hij d ↦ ⟨fun f ↦
@@ -133,7 +132,7 @@ theorem zigzagAlgebraGradedProjectiveClassBasis_apply (i : V) :
   let _ := zigzagAlgebraIntegerGradedAlgebra k G
   rw [zigzagAlgebraGradedProjectiveClass_def]
   unfold zigzagAlgebraGradedProjectiveClassBasis
-  exact gradedIndecomposableProjectiveClassBasis_apply _ _ _ _ i
+  exact gradedIndecomposableProjectiveClassBasis_apply _ _ _ _ _ i
 
 /-- The coordinate of a vertex-projective class is the corresponding coordinate vector. -/
 @[simp]

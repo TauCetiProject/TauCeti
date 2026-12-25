@@ -60,6 +60,8 @@ https://github.com/yuma-mizuno-lean/Mei/blob/7f1e4c7714fb020473694755ad8748c8f15
 * `LieIdeal.ker_liftQ_mkQ`: for ideals `J ≤ I`, the kernel of `L ⧸ J → L ⧸ I` is the image of `I`.
 * `LieIdeal.factor_refl`, `LieIdeal.factor_comp` and `LieIdeal.factor_surjective`: the transitions
   between nested quotients are the identity at equal ideals, compose, and are surjective.
+* `LieIdeal.comap_incl_le_comap_inclusion`: for `I ≤ I'` and `J ≤ J'`, the inclusion `I → I'`
+  carries `J ∩ I` into `J' ∩ I'`, so it induces `I ⧸ (J ∩ I) → I' ⧸ (J' ∩ I')`.
 * `LieIdeal.coe_mkQ`: the linear map underlying `LieIdeal.mkQ` is the quotient map of submodules.
 * `LieSubmodule.Quotient.coe_mk'`: the same for the quotient map of a Lie module.
 * `LieIdeal.mkQ_comp_incl_surjective_iff`: a Lie subalgebra `P` maps onto `L ⧸ I` exactly when
@@ -479,6 +481,15 @@ theorem mapQ_id_eq_factor (h : I ≤ J) :
   apply I.lieHom_qext
   intro x
   exact (I.mapQ_apply J LieHom.id h x).trans (factor_apply h x).symm
+
+variable {I J} in
+/-- For ideals `I ≤ I'` and `J ≤ J'`, the inclusion of `I` into `I'` carries `J ∩ I` into `J' ∩ I'`.
+So it induces a homomorphism `I ⧸ (J ∩ I) → I' ⧸ (J' ∩ I')`, by `LieIdeal.mapQ`. -/
+theorem comap_incl_le_comap_inclusion {I' J' : LieIdeal R L} (hI : I ≤ I') (hJ : J ≤ J') :
+    J.comap I.incl ≤ (J'.comap I'.incl).comap (inclusion hI) := fun x hx => by
+  rw [mem_comap, incl_apply] at hx
+  rw [mem_comap, mem_comap, incl_apply, coe_inclusion]
+  exact hJ hx
 
 /-- An ideal has central image in the quotient by `I` exactly when all its
 brackets with the ambient algebra belong to `I`. -/

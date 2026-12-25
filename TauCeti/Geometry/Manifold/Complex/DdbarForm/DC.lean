@@ -149,7 +149,7 @@ theorem ddbarForm_apply_eq_inv_two_smul_mextDerivₗ_dC_apply {u : M → ℝ}
     rw [hLd.fderiv]
     simp
   -- Read `d dᶜ f` in the chart at `x`, where `dᶜ f` is the covector field `L`.
-  have key := extDeriv_ofSubsingletonLIE_apply_pair hLd.differentiableAt v w
+  have key := extDeriv_ofSubsingletonLIE_apply_pair (L := L) z₀ v w
   rw [hfL, hfL] at key
   rw [mextDerivₗ_apply, mextDeriv_eq_extDeriv_inChartAt,
     (inChartAt_dC_eventuallyEq f hf x).extDeriv_eq]

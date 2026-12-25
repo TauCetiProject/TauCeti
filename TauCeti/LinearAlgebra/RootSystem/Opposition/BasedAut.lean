@@ -249,9 +249,7 @@ end Map
 conjugate `g δ g⁻¹` of that of `b`. -/
 theorem oppositionAut_map_eq_mul_mul_inv (g : P.Aut) :
     oppositionAut P (b.map g) = g * oppositionAut P b * g⁻¹ := by
-  rw [oppositionAut_map, Equiv.autCongr_apply, mul_assoc, Equiv.mul_eq_comp, Equiv.mul_eq_comp]
-  -- The inverse in `P.Aut` is `RootPairing.Equiv.symm` by definition of Mathlib's group structure.
-  rfl
+  rw [oppositionAut_map, Equiv.autCongr_eq_mul_mul_inv]
 
 variable {P b} in
 /-- **The opposition automorphism commutes with the based automorphisms.** -/

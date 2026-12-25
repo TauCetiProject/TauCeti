@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.Module.GradedModule.Opposite
+public import TauCeti.RingTheory.GradedAlgebra.Internal
 
 /-!
 # Multiplication actions on homogeneous pieces
@@ -36,10 +37,7 @@ variable [CommSemiring k] [Semiring A] [Algebra k A]
     {ι : Type*} [AddMonoid ι] [DecidableEq ι]
     (G : InternalGrading k A ι) [SetLike.GradedMonoid G.piece]
 
-/-- Algebra grading data obtained from the multiplication grading and the decomposition
-already chosen by the internal grading. -/
-local instance gradedAlgebra : GradedAlgebra G.piece :=
-  G.isInternal.gradedAlgebra
+attribute [local instance] gradedAlgebra
 
 /-- The ground action agrees with the regular left action on the degree-zero algebra. -/
 local instance gradeZeroLeftTower : IsScalarTower k (G.piece 0) (G.piece 0) :=

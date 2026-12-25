@@ -191,6 +191,17 @@ theorem val_val_contentConcat_tmul
     (contentConcat P n m β ν (x ⊗ₜ[k] y)).val.val = concat P n m (x.val ⊗ₜ[k] y.val) :=
   concatVal_tmul x y
 
+/-- `ι(s)`, read in `Rₙ₊ₘ`, is the concatenation of the image of `s` in `Rₙ ⊗ Rₘ`. -/
+theorem val_val_contentConcat
+    (s : (isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
+      (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner) :
+    (contentConcat P n m β ν s).val.val = concat P n m
+      (TensorProduct.map (isIdempotentElem_contentIdempotent β).cornerValLinearMap
+        (isIdempotentElem_contentIdempotent ν).cornerValLinearMap s) := by
+  induction s using TensorProduct.inductionOn with
+  | tmul x y => simp
+  | add s t hs ht => simp only [map_add, IsIdempotentElem.Corner.val_add, hs, ht]
+
 /-! ### Induction, restriction and Frobenius reciprocity -/
 
 /-- **Restriction** `Res_{β,ν} M = e(β, ν) M`, from modules over `R(β + ν)` to modules over

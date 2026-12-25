@@ -5,10 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
 public import Mathlib.CategoryTheory.Localization.Predicate
+import Mathlib.CategoryTheory.Localization.Opposite
 
 /-!
-# Recognizing localization functors up to isomorphism
+# Complements on localization functors
+
+This file recognizes localization functors up to isomorphism, and shows that they preserve initial,
+terminal and zero objects. It also records that the natural transformation induced on the localized
+category by a natural isomorphism is an isomorphism, for transformations which are not given as the
+morphism of an `Iso` (compare `CategoryTheory.Localization.liftNatIso`).
 
 Mathlib characterizes a localization functor `L : C ⥤ D` with respect to `W` by the strict
 universal property of `W.Localization` (`CategoryTheory.Functor.IsLocalization.mk'`). Here a
@@ -17,9 +24,21 @@ to isomorphism, as they arise from `∞`-categorical localizations: the localiza
 `W.Q` factors through `L` up to isomorphism, and precomposition with `L` reflects isomorphisms of
 endofunctors of `D`.
 
+A localization functor `L : C ⥤ D` preserves terminal objects without any calculus of fractions: if
+`X` is terminal, the morphisms `L Y ⟶ L X` induced by `Y ⟶ X` extend to a natural transformation
+from the identity of `D` to the constant functor at `L X`, and its naturality determines every
+morphism to `L X`. In particular a localization of a category with a zero object has a zero object.
+
+## Main definitions
+
+* `CategoryTheory.Localization.isTerminalObj`, `CategoryTheory.Localization.isInitialObj`: a
+  localization functor sends a terminal object to a terminal object, and an initial object to an
+  initial object.
+
 ## Main results
 
 * `CategoryTheory.Functor.IsLocalization.of_exists_comp_iso_Q`: the recognition criterion.
+* `CategoryTheory.Localization.isZero_obj`: a localization functor preserves zero objects.
 -/
 
 public section
@@ -48,3 +67,39 @@ theorem of_exists_comp_iso_Q (hL : W.IsInvertedBy L)
   exact ⟨hL, (CategoryTheory.Equivalence.mk F G e₁.symm e₂).isEquivalence_functor⟩
 
 end CategoryTheory.Functor.IsLocalization
+
+namespace CategoryTheory.Localization
+
+open Limits
+
+variable {C D : Type*} [Category* C] [Category* D] (L : C ⥤ D) (W : MorphismProperty C)
+  [L.IsLocalization W]
+
+include W
+
+/-- The natural transformation induced on a localized category by a natural isomorphism is an
+isomorphism. -/
+instance {E : Type*} [Category* E] (F₁ F₂ : C ⥤ E) (F₁' F₂' : D ⥤ E) [Lifting L W F₁ F₁']
+    [Lifting L W F₂ F₂'] (τ : F₁ ⟶ F₂) [IsIso τ] : IsIso (liftNatTrans L W F₁ F₂ F₁' F₂' τ) :=
+  (liftNatIso L W F₁ F₂ F₁' F₂' (asIso τ)).isIso_hom
+
+/-- A localization functor sends a terminal object to a terminal object. -/
+noncomputable def isTerminalObj {X : C} (hX : IsTerminal X) : IsTerminal (L.obj X) :=
+  let τ : 𝟭 D ⟶ (Functor.const D).obj (L.obj X) :=
+    liftNatTrans L W L (L ⋙ (Functor.const D).obj (L.obj X)) _ _
+      { app Y := L.map (hX.from Y)
+        naturality Y Z f := by simp [← L.map_comp] }
+  have hτ : τ.app (L.obj X) = 𝟙 _ := by simp [τ]
+  IsTerminal.ofUniqueHom τ.app fun Y m ↦ by simpa [hτ] using τ.naturality m
+
+/-- A localization functor sends an initial object to an initial object. -/
+noncomputable def isInitialObj {X : C} (hX : IsInitial X) : IsInitial (L.obj X) :=
+  (isTerminalObj L.op W.op hX.op).unop
+
+/-- A localization functor preserves zero objects. -/
+lemma isZero_obj {X : C} (hX : IsZero X) : IsZero (L.obj X) :=
+  have hi := isInitialObj L W hX.isInitial
+  have ht := isTerminalObj L W hX.isTerminal
+  ⟨fun Y ↦ ⟨⟨⟨hi.to Y⟩, fun _ ↦ hi.hom_ext _ _⟩⟩, fun Y ↦ ⟨⟨⟨ht.from Y⟩, fun _ ↦ ht.hom_ext _ _⟩⟩⟩
+
+end CategoryTheory.Localization

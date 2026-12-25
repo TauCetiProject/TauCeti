@@ -52,6 +52,8 @@ diagonal of Fargues and Fontaine.
 * `TauCeti.RamifiedWittVector.coeff_frobenius_of_algebraMap_eq_zero`: if `π` maps to `0` in `A`,
   then `F` raises each coordinate to the `q`-th power.
 * `TauCeti.RamifiedWittVector.dvd_frobenius_sub_pow`: `π ∣ F x - x ^ q` in `W_π(A)`.
+* `TauCeti.RamifiedWittVector.exists_eq_pow_add_algebraMap_mul`: if `π` maps to `0` in `A` and
+  every element of `A` is a `q`-th power, every element of `W_π(A)` is a `q`-th power modulo `π`.
 * `TauCeti.RamifiedWittVector.ringEquivWittVector_frobenius`: for `π = q = p` the Frobenius is
   Mathlib's `p`-typical `WittVector.frobenius`.
 
@@ -171,7 +173,7 @@ theorem map_frobenius_pow (f : A →ₐ[O] B) (n : ℕ) (x : W A) :
 @[simp]
 theorem coeff_zero_frobenius (x : W A) :
     (frobenius x).coeff 0 = x.coeff 0 ^ q + algebraMap O A π * x.coeff 1 := by
-  rw [← ghostComponent_zero, ghostComponent_frobenius, ghostComponent_apply, ramifiedGhost_one]
+  rw [← ghostComponent_zero, ghostComponent_frobenius, ghostComponent_one]
 
 /-- If `π` maps to `0` in `A`, for instance for a perfect `𝔽_q`-algebra, the Frobenius raises
 every coordinate to its `q`-th power. -/
@@ -180,6 +182,15 @@ theorem coeff_frobenius_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0) (x :
   obtain ⟨g, hg⟩ := C_dvd_frobeniusPoly_sub_pow (π := π) n
   rw [coeff_frobenius_eq_aeval, sub_eq_iff_eq_add'.1 hg]
   simp [hπ]
+
+/-- On residue algebras each power of Frobenius acts coordinatewise. -/
+theorem coeff_frobenius_pow_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0)
+    (n : ℕ) (x : W A) (i : ℕ) : ((frobenius ^ n) x).coeff i = x.coeff i ^ q ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', AlgHom.mul_apply, coeff_frobenius_of_algebraMap_eq_zero hπ, ih, pow_succ,
+      pow_mul]
 
 /-- Over the universal algebra, `F X - X ^ q` is divisible by `π`. The ghost components of the
 quotient are `(w_{n+1}(X) - w_n(X) ^ q) / π`, which satisfy Dwork's congruences. -/
@@ -226,6 +237,19 @@ theorem dvd_frobenius_sub_pow (x : W A) : algebraMap O (W A) π ∣ frobenius x 
   have hx : map ev (mk X) = x := by ext n; simp [ev]
   refine ⟨map ev z, ?_⟩
   rw [← hx, ← map_frobenius, ← map_pow, ← map_sub, hz, map_mul, AlgHom.commutes]
+
+/-- If `π` vanishes in `A` and every element of `A` is a `q`-th power, then every ramified Witt
+vector over `A` is a `q`-th power modulo `π`. -/
+theorem exists_eq_pow_add_algebraMap_mul (hπ : algebraMap O A π = 0)
+    (hA : Function.Surjective fun a : A ↦ a ^ q) (x : W A) :
+    ∃ y z : W A, x = y ^ q + algebraMap O (W A) π * z := by
+  choose r hr using hA
+  have hF : frobenius (mk fun n ↦ r (x.coeff n) : W A) = x := by
+    ext n
+    rw [coeff_frobenius_of_algebraMap_eq_zero hπ, coeff_mk]
+    exact hr _
+  obtain ⟨z, hz⟩ := dvd_frobenius_sub_pow (mk fun n ↦ r (x.coeff n) : W A)
+  exact ⟨_, z, by rw [← hz, hF, add_sub_cancel]⟩
 
 end RamifiedWittVector
 

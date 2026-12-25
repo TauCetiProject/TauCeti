@@ -46,6 +46,8 @@ operator norm, and with it `ρ(μ)`.
   `TauCeti.sub_walkSpectralRadius_le_expansionConst`: for nonnegative symmetric `μ` with sum `m`,
   `ρ(μ) ≤ √(m² - Φ(μ)²)` and `m - ρ(μ) ≤ Φ(μ)`.
 * `TauCeti.walkSpectralRadius_expansion_bounds`: `1 - √(1 - Φ(μ)²) ≤ 1 - ρ(μ) ≤ Φ(μ)`.
+* `TauCeti.walkSpectralRadius_eq_iff_expansionConst_eq_zero`: for nonnegative symmetric `μ` with
+  sum `m`, `ρ(μ) = m` exactly when `Φ(μ) = 0`.
 
 ## Implementation notes
 
@@ -345,5 +347,20 @@ theorem walkSpectralRadius_expansion_bounds (μ : G → ℝ) (hμ : IsSymmetricS
   ⟨sub_le_sub_left (by simpa only [one_pow] using
       walkSpectralRadius_le_sqrt_sq_sub_expansionConst_sq hμ.nonneg hμ.hasSum hμ.apply_inv) 1,
     sub_walkSpectralRadius_le_expansionConst hμ.nonneg hμ.hasSum hμ.apply_inv⟩
+
+/-- **Full spectral radius and expansion.** For nonnegative symmetric `μ` with sum `m` on a group,
+the spectral radius of the walk attains its largest possible value, `ρ(μ) = m`, exactly when the
+expansion constant vanishes, `Φ(μ) = 0`. -/
+theorem walkSpectralRadius_eq_iff_expansionConst_eq_zero (h0 : ∀ g, 0 ≤ μ g) {m : ℝ}
+    (hμ : HasSum μ m) (hs : ∀ g, μ g⁻¹ = μ g) :
+    walkSpectralRadius μ = m ↔ expansionConst μ = 0 := by
+  refine ⟨fun hρ ↦ ?_, fun hΦ ↦ le_antisymm (walkSpectralRadius_le h0 hμ) ?_⟩
+  · -- `m = ρ(μ) ≤ √(m² - Φ(μ)²)` with `0 ≤ Φ(μ) ≤ m` forces `Φ(μ)² ≤ 0`
+    have hΦ0 := expansionConst_nonneg h0
+    have hΦm : expansionConst μ ≤ m := hμ.tsum_eq ▸ expansionConst_le_tsum h0
+    have hle := hρ ▸ walkSpectralRadius_le_sqrt_sq_sub_expansionConst_sq h0 hμ hs
+    have hsq := Real.sq_sqrt (show 0 ≤ m ^ 2 - expansionConst μ ^ 2 by nlinarith)
+    nlinarith [Real.sqrt_nonneg (m ^ 2 - expansionConst μ ^ 2)]
+  · linarith [sub_walkSpectralRadius_le_expansionConst h0 hμ hs]
 
 end TauCeti

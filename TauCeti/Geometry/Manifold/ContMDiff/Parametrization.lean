@@ -32,8 +32,9 @@ an ordinary manifold chart.
 
 When the model space `F` is itself a real inner product space, no change of coordinates is needed:
 every point of a boundaryless `C^n` manifold modelled on `F` is the centre of a coordinate ball, an
-open embedding `F → N` which is a `C^n` local diffeomorphism
-(`TauCeti.exists_isOpenEmbedding_isLocalDiffeomorph`).
+open embedding `F → N` into any given neighbourhood of the point which is a `C^n` local
+diffeomorphism (`TauCeti.exists_isOpenEmbedding_isLocalDiffeomorph`): a chart inverse after a
+diffeomorphism of `F` onto a small ball.
 
 For an arbitrary model with corners, every interior point of a finite-dimensional real `C^n`
 manifold has an open neighbourhood `C^n`-diffeomorphic to the Euclidean space of the same
@@ -120,26 +121,31 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
   {N : Type*} [TopologicalSpace N] [ChartedSpace F N] [IsManifold 𝓘(ℝ, F) n N]
 
 /-- **Coordinate balls exist.** Every point `x` of a `C^n` manifold without boundary modelled on a
-real inner product space `F` is the centre `e 0` of an open embedding `e : F → N` which is a `C^n`
-local diffeomorphism: a chart inverse precomposed with a diffeomorphism of `F` onto a small
-ball. -/
-theorem exists_isOpenEmbedding_isLocalDiffeomorph (x : N) :
+real inner product space `F` is the centre `e 0` of an open embedding `e : F → N`, with image in a
+given neighbourhood `U` of `x`, which is a `C^n` local diffeomorphism. It is the inverse of the
+chart at `x` precomposed with the diffeomorphism `OpenPartialHomeomorph.univBall` of `F` onto a
+small ball about the image of `x`. -/
+theorem exists_isOpenEmbedding_isLocalDiffeomorph (x : N) {U : Set N} (hU : U ∈ 𝓝 x) :
     ∃ e : F → N, e 0 = x ∧ Topology.IsOpenEmbedding e ∧
-      IsLocalDiffeomorph 𝓘(ℝ, F) 𝓘(ℝ, F) n e := by
+      IsLocalDiffeomorph 𝓘(ℝ, F) 𝓘(ℝ, F) n e ∧ range e ⊆ U ∧
+      ∃ r > 0, e = (chartAt F x).symm ∘ OpenPartialHomeomorph.univBall (chartAt F x x) r := by
   set c := chartAt F x
-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp c.open_target (c x)
-    (c.map_source (mem_chart_source F x))
+  have hx : c x ∈ c.target := c.map_source (mem_chart_source F x)
+  have hV : c.target ∩ c.symm ⁻¹' U ∈ 𝓝 (c x) :=
+    Filter.inter_mem (c.open_target.mem_nhds hx)
+      ((c.continuousAt_symm hx).preimage_mem_nhds (by rwa [c.left_inv (mem_chart_source F x)]))
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 hV
   -- A diffeomorphism of `F` onto a ball about `c x` inside the chart target.
   let b := OpenPartialHomeomorph.univBall (c x) r
-  have hb (v : F) : b v ∈ c.target := hball <| by
+  have hb (v : F) : b v ∈ c.target ∩ c.symm ⁻¹' U := hball <| by
     rw [← OpenPartialHomeomorph.univBall_target (c x) hr]
     exact b.map_source (by simp [b])
   let φ := b.trans c.symm
   have hφ : φ.source = univ := by
     rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.univBall_source,
       OpenPartialHomeomorph.symm_source, univ_inter]
-    exact eq_univ_of_forall hb
-  refine ⟨φ, ?_, φ.isOpenEmbedding hφ, fun v ↦ ?_⟩
+    exact eq_univ_of_forall fun v ↦ (hb v).1
+  refine ⟨φ, ?_, φ.isOpenEmbedding hφ, fun v ↦ ?_, ?_, r, hr, OpenPartialHomeomorph.coe_trans _ _⟩
   · simp [φ, b, c]
   · let Φ := PartialDiffeomorph.ofOpenPartialHomeomorph (n := n) b
       OpenPartialHomeomorph.contDiff_univBall.contDiffOn
@@ -148,7 +154,9 @@ theorem exists_isOpenEmbedding_isLocalDiffeomorph (x : N) :
     have hbv : IsLocalDiffeomorphAt 𝓘(ℝ, F) 𝓘(ℝ, F) n b v :=
       isLocalDiffeomorphAt_of_eqOn (Φ := Φ) (by simp [Φ, b]) fun y _ ↦ by simp [Φ]
     exact hbv.comp (hg := c.isLocalDiffeomorphAt_symm_of_mem_maximalAtlas
-      (IsManifold.chart_mem_maximalAtlas x) (hb v))
+      (IsManifold.chart_mem_maximalAtlas x) (hb v).1)
+  · rintro _ ⟨v, rfl⟩
+    exact (hb v).2
 
 end CoordinateBall
 
