@@ -14,6 +14,8 @@ import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.RingTheory.Polynomial.DegreeLT
 import TauCeti.Analysis.Approximation.HaarSpace.Alternation
+import TauCeti.Analysis.Approximation.HaarSpace.Uniqueness
+import TauCeti.Order.Interval.Finite
 
 /-!
 # Best uniform approximation by polynomials
@@ -34,7 +36,7 @@ polynomials `p` of degree at most `n` attaining `‖f - p‖ = Eₙ(f)` on a non
 increasing points. Uniqueness of the best uniform approximation (`TauCeti.existsUnique_bestApprox`)
 also holds. All three are the special case of the corresponding results for a Haar space
 (`TauCeti.inf'_abs_le_infDist_of_isHaarSpace`, `TauCeti.norm_sub_eq_infDist_iff_equioscillates`,
-`TauCeti.existsUnique_norm_sub_eq_infDist_of_isHaarSpace`): `TauCeti.polyDegLE a b n` is the Haar
+`TauCeti.IsHaarSpace.existsUnique_norm_sub_eq_infDist`): `TauCeti.polyDegLE a b n` is the Haar
 space `TauCeti.polyRestrict (Set.Icc a b) (n + 1)` of dimension `n + 1`
 (`TauCeti.polyDegLE_eq_polyRestrict`, `TauCeti.isHaarSpace_polyDegLE`).
 
@@ -211,7 +213,9 @@ theorem existsUnique_bestApprox (hab : a < b) (n : ℕ) (f : C(Icc a b, ℝ)) :
   obtain ⟨p, hp, hpE⟩ := exists_norm_sub_eq_bestApproxError (n := n) f
   refine ⟨p, ⟨hp, hpE⟩, fun q ⟨hq, hqE⟩ ↦ ?_⟩
   -- The restrictions of `p` and `q` to `[a, b]` coincide, and `[a, b]` is infinite.
-  have hpq := (existsUnique_norm_sub_eq_infDist_of_isHaarSpace hab _ isHaarSpace_polyDegLE f).unique
+  obtain ⟨_, hx⟩ := Set.exists_strictMono_fin_Icc hab (n + 1)
+  have hV : IsHaarSpace (polyDegLE a b n) (n + 1) := isHaarSpace_polyDegLE
+  have hpq := (hV.existsUnique_norm_sub_eq_infDist (hV.finrank_eq hx.injective).ge f).unique
     (y₁ := ⟨_, toContinuousMapOn_mem_polyDegLE hq⟩) (y₂ := ⟨_, toContinuousMapOn_mem_polyDegLE hp⟩)
     hqE hpE
   refine eq_of_infinite_eval_eq q p ((Icc_infinite hab).mono fun t ht ↦ ?_)
