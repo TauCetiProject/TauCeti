@@ -47,30 +47,6 @@ end
 
 variable [CompleteSpace H]
 
-/-- For the projection average `P` of a standard subspace, `P * (1 - P)` has dense range. -/
-public theorem denseRange_complexLinearPart_starProjection_mul_one_sub :
-    let P := S.toClosedSubmodule.toSubmodule.starProjection.complexLinearPart
-    DenseRange (fun v : H => P (v - P v)) := by
-  intro P
-  let K := S.toClosedSubmodule
-  have hp : IsSelfAdjoint P := K.complexLinearPart_starProjection_nonneg.isSelfAdjoint
-  have hd : DenseRange P := by
-    rw [← ContinuousLinearMap.adjoint_injective_iff_denseRange, hp.adjoint_eq]
-    apply Function.Injective.of_comp (f := fun x : H => (2 : ℝ) • x)
-    have hi := K.injective_projectionSum S.IsCyclic
-    rw [projectionSum_def] at hi
-    exact hi
-  have hd' : DenseRange ⇑(1 - P) := by
-    have h' : (2 : H →L[ℂ] H) - K.projectionSum = (2 : ℝ) • (1 - P) := by
-      rw [smul_sub, two_smul ℝ (1 : H →L[ℂ] H), one_add_one_eq_two, projectionSum_def]
-    rw [← ContinuousLinearMap.adjoint_injective_iff_denseRange,
-      ((IsSelfAdjoint.one _).sub hp).adjoint_eq]
-    apply Function.Injective.of_comp (f := fun x : H => (2 : ℝ) • x)
-    have hi := K.injective_two_sub_projectionSum S.IsSeparating
-    rw [h'] at hi
-    exact hi
-  exact hd.comp hd' P.continuous
-
 /-- The complex-linear modulus of a standard subspace is injective. -/
 public theorem injective_projectionSubModulus :
     Function.Injective S.toClosedSubmodule.projectionSubModulus := by
@@ -85,5 +61,23 @@ public theorem denseRange_projectionSubModulus :
   rw [← ContinuousLinearMap.adjoint_injective_iff_denseRange,
     S.toClosedSubmodule.projectionSubModulus_nonneg.isSelfAdjoint.adjoint_eq]
   exact S.injective_projectionSubModulus
+
+/-- For the projection average `P` of a standard subspace, `P * (1 - P)` has dense range. -/
+public theorem denseRange_complexLinearPart_starProjection_mul_one_sub :
+    let P := S.toClosedSubmodule.toSubmodule.starProjection.complexLinearPart
+    DenseRange (fun v : H => P (v - P v)) := by
+  intro P
+  let K := S.toClosedSubmodule
+  have hT := S.denseRange_projectionSubModulus
+  apply DenseRange.of_comp (g := fun x : H => (4 : ℝ) • x)
+  have hsq : (fun v : H => P (v - P v)) ∘ (fun x => (4 : ℝ) • x) =
+      K.projectionSubModulus ∘ K.projectionSubModulus := by
+    funext x
+    rw [Function.comp_apply, Function.comp_apply, ← mul_apply_eq_comp, ← pow_two,
+      projectionSubModulus_sq, projectionSum_def, mul_apply_eq_comp, sub_apply,
+      ContinuousLinearMap.ofNat_apply, smul_apply, smul_apply, show (4 : ℝ) = 2 + 2 by norm_num]
+    simp only [P, K, add_smul, two_smul, map_add, add_sub_add_comm]
+  rw [hsq]
+  exact hT.comp hT K.projectionSubModulus.continuous
 
 end StandardSubspace

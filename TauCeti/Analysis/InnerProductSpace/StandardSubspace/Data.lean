@@ -93,7 +93,7 @@ include h
 /-- The bounded resolvent is self-adjoint. -/
 public theorem isSelfAdjoint : IsSelfAdjoint P := by
   obtain ⟨S, _, _, rfl, _⟩ := isBoundedModularData_iff_exists_standardSubspace.mp h
-  exact S.toClosedSubmodule.complexLinearPart_starProjection_nonneg.isSelfAdjoint
+  exact S.toClosedSubmodule.isSelfAdjoint_complexLinearPart_starProjection
 
 /-- Regularization determines the modular unitaries by the Borel phase of the resolvent. -/
 public theorem apply_eq_borelCalculus [IsStarNormal P] (t : ℝ) (v : H) :
@@ -174,24 +174,18 @@ local notation "P" => S.toClosedSubmodule.toSubmodule.starProjection.complexLine
 /-- The modular unitary group of a standard real subspace, with the phase
 `((1 - s) / s)^(it)` for the spectral parameter of the projection average. -/
 public noncomputable def modularGroup : ℝ → H ≃ₗᵢ[ℂ] H :=
-  let : IsStarNormal P :=
-    S.toClosedSubmodule.complexLinearPart_starProjection_nonneg.isSelfAdjoint.isStarNormal
   (P).exists_unitaryGroup_regularized.choose
 
 /-- The modular conjugation, projection average and modular group realize the three identities. -/
 public theorem isBoundedModularData :
     S.toClosedSubmodule.IsBoundedModularData S.modularConjugation P S.modularGroup := by
-  let : IsStarNormal P :=
-    S.toClosedSubmodule.complexLinearPart_starProjection_nonneg.isSelfAdjoint.isStarNormal
   refine isBoundedModularData_iff_exists_standardSubspace.mpr ⟨S, rfl, rfl, rfl, ?_⟩
   exact (P).exists_unitaryGroup_regularized.choose_spec.2.2.2.1
 
 /-- The modular group acts by the Borel phase of the projection average. -/
 public theorem modularGroup_apply (t : ℝ) (v : H) :
-    let : IsStarNormal P := S.isBoundedModularData.isSelfAdjoint.isStarNormal
-    S.modularGroup t v = (P).borelCalculus ((P).borelPhase t) v := by
-  intro inst
-  exact S.isBoundedModularData.apply_eq_borelCalculus t v
+    S.modularGroup t v = (P).borelCalculus ((P).borelPhase t) v :=
+  S.isBoundedModularData.apply_eq_borelCalculus t v
 
 /-- The time-zero modular unitary acts as the identity. -/
 @[simp] public theorem modularGroup_zero_apply (v : H) : S.modularGroup 0 v = v :=
