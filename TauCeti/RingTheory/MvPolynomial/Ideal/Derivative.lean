@@ -200,23 +200,9 @@ theorem derivativeIdeal_le_self_iff [CharZero k] : I.derivativeIdeal k ≤ I ↔
   have hC (c : k) (hc : C c ∈ I) : c = 0 := by
     by_contra hc0
     exact hI (I.eq_top_of_isUnit_mem hc ((isUnit_iff_ne_zero.mpr hc0).map C))
-  -- Every element of `I` of total degree at most `n` vanishes, by induction on `n`: the partial
-  -- derivatives of such an element lie in `I` and have total degree at most `n - 1`, so they
-  -- vanish, and the element is a constant of `I`, hence zero.
-  have key (n : ℕ) : ∀ f ∈ I, f.totalDegree ≤ n → f = 0 := by
-    induction n with
-    | zero =>
-      intro f hf hdeg
-      rw [totalDegree_eq_zero_iff_eq_C.mp (Nat.le_zero.mp hdeg)] at hf ⊢
-      rw [hC _ hf, C_0]
-    | succ n ih =>
-      intro f hf hdeg
-      have hD (i : σ) : pderiv i f = 0 :=
-        ih _ ((derivativeIdeal_le_iff_pderiv.mp h).2 i f hf)
-          ((totalDegree_pderiv_le i f).trans (by omega))
-      rw [eq_C_constantCoeff_of_forall_pderiv_eq_zero hD] at hf ⊢
-      rw [hC _ hf, C_0]
-  exact eq_bot_iff.mpr fun f hf ↦ (mem_bot).mpr (key _ f hf le_rfl)
+  exact eq_bot_iff.mpr fun f hf ↦ mem_bot.mpr <|
+    eq_zero_of_mem_of_forall_pderiv_mem (S := I)
+      (fun q hq i ↦ (derivativeIdeal_le_iff_pderiv.mp h).2 i q hq) hC hf
 
 end Field
 

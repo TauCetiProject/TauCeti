@@ -21,6 +21,8 @@ public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 -- `AdjoinRoot.minpoly_root_of_monic`: a monic `p` is the minimal polynomial of its root.
 import TauCeti.RingTheory.AdjoinRoot.Minpoly
+-- `TauCeti.Polynomial.monicOfCoeff`: the monic polynomial with prescribed lower coefficients.
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 
 /-!
 # The companion matrix of a polynomial
@@ -235,16 +237,17 @@ theorem charpoly_companion (hp : p.Monic) : p.companion.charpoly = p := by
 theorem _root_.Matrix.charpoly_companion_eq_sub_sum {n : ℕ} (a : Fin n → R) :
     (Matrix.companion a).charpoly = X ^ n - ∑ i : Fin n, C (a i) * X ^ (i : ℕ) := by
   nontriviality R
-  have hlt := degree_sum_fin_lt a
-  have hm := monic_X_pow_sub hlt
-  have hd : (X ^ n - ∑ i : Fin n, C (a i) * X ^ (i : ℕ)).natDegree = n :=
-    natDegree_eq_of_degree_eq_some
-      ((degree_sub_eq_left_of_degree_lt (by rwa [degree_X_pow])).trans (degree_X_pow n))
+  have hp : X ^ n - ∑ i : Fin n, C (a i) * X ^ (i : ℕ) =
+      TauCeti.Polynomial.monicOfCoeff fun i ↦ -a i := by
+    simp [TauCeti.Polynomial.monicOfCoeff_eq_X_pow_add, coe_degreeLTEquiv_symm_apply,
+      C_mul_X_pow_eq_monomial, sub_eq_add_neg]
+  have hd := TauCeti.Polynomial.natDegree_monicOfCoeff fun i ↦ -a i
   have hc : Matrix.companion a = Matrix.reindex (finCongr hd) (finCongr hd)
-      (X ^ n - ∑ i : Fin n, C (a i) * X ^ (i : ℕ)).companion := by
+      (TauCeti.Polynomial.monicOfCoeff fun i ↦ -a i).companion := by
     ext i j
-    simp [Matrix.companion_apply, coeff_X_pow, i.isLt.ne, Fin.val_inj, hd]
-  rw [hc, Matrix.charpoly_reindex, Polynomial.charpoly_companion hm]
+    simp [Matrix.companion_apply]
+  rw [hp, hc, Matrix.charpoly_reindex,
+    Polynomial.charpoly_companion (TauCeti.Polynomial.monic_monicOfCoeff _)]
 
 /-- The determinant of the companion matrix of a monic polynomial `p` of natural degree `d` is
 `(-1) ^ d * p.coeff 0`. -/

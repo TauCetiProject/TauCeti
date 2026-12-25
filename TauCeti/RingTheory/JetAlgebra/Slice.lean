@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Slice
 public import TauCeti.RingTheory.JetAlgebra.Derivation
 public import TauCeti.RingTheory.JetAlgebra.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.JetAlgebra.Truncation
 import TauCeti.RingTheory.PowerSeries.Trunc
@@ -177,9 +178,11 @@ private theorem eq_zero_of_forall_mem_iterKernel {σ : Type*} [HasUniqueDiv R]
   have h : e H = 0 := MvPolynomial.eq_zero_of_mem_of_forall_pderiv_mem
     (S := {P | ∀ m, e.symm P ∈ iterKernel (R := R) I m})
     (fun P hP i m ↦ by
-      simpa using (mem_iterKernel_succ.1 (hP (m + 1))).2 ((MvPolynomial.pderiv i).conjAlgEquiv e.symm))
+      simpa using (mem_iterKernel_succ.1 (hP (m + 1))).2
+        ((MvPolynomial.pderiv i).conjAlgEquiv e.symm))
     (fun r hr ↦ hI r (by
-      simpa [← MvPolynomial.algebraMap_eq] using mem_iterKernel_zero.1 (hr 0)))
+      have := mem_iterKernel_zero.1 (hr 0)
+      rwa [← MvPolynomial.algebraMap_eq, e.symm.commutes] at this))
     (by simpa using hH)
   simpa using h
 
@@ -310,10 +313,10 @@ private theorem derivation_mem_ker_map [Module.Free R M] (hs : IsGenericallyTran
   rw [chain, sum_eq_zero fun p hp ↦ by rw [hh p hp, mul_zero]]
 
 /-- **An invariant function on arcs is determined by its restriction to the arcs of a slice.** Let
-`M` be a free `R`-module. If the slice `s : S(M) → B` is generically transversal to the orbits of `L`, `R` acts faithfully on `B`
-and division by positive integers is unique in `R`, then an element of the arc
-algebra of `S(M)` that is invariant under the formal currents `R⟦X⟧ ⊗[R] L`, and vanishes on the
-arcs of the slice, is zero. -/
+`M` be a free `R`-module. If the slice `s : S(M) → B` is generically transversal to the orbits of
+`L`, `R` acts faithfully on `B` and division by positive integers is unique in `R`, then an element
+of the arc algebra of `S(M)` that is invariant under the formal currents `R⟦X⟧ ⊗[R] L`, and vanishes
+on the arcs of the slice, is zero. -/
 theorem eq_zero_of_mem_currentInvariants_of_map_eq_zero [HasUniqueDiv R] [Module.Free R M]
     [FaithfulSMul R B] (hs : IsGenericallyTransversal ρ s)
     {G : ArcAlgebra R (SymmetricAlgebra R M)} (hG : G ∈ currentInvariants ρ)
@@ -342,11 +345,11 @@ theorem eq_zero_of_mem_currentInvariants_of_map_eq_zero [HasUniqueDiv R] [Module
         rw [hD D hDm]
         exact zero_mem _⟩
 
-/-- **Generators of the invariants on arcs.** Let `M` be a free `R`-module, let the slice `s : S(M) → B` be generically
-transversal to the orbits of `L`, where `R` acts faithfully on `B` and division by positive integers
-is unique in `R`, and let `φ : C → S(M)` be an algebra map with invariant values whose restriction
-`s ∘ φ` to the slice is surjective. Then the invariants of the formal currents are
-the image of the arc algebra of `C`. -/
+/-- **Generators of the invariants on arcs.** Let `M` be a free `R`-module, let the slice `s : S(M)
+→ B` be generically transversal to the orbits of `L`, where `R` acts faithfully on `B` and division
+by positive integers is unique in `R`, and let `φ : C → S(M)` be an algebra map with invariant
+values whose restriction `s ∘ φ` to the slice is surjective. Then the invariants of the formal
+currents are the image of the arc algebra of `C`. -/
 theorem currentInvariants_eq_range_map [HasUniqueDiv R] [Module.Free R M]
     [FaithfulSMul R B] (hs : IsGenericallyTransversal ρ s)
     {C : Type*} [CommRing C] [Algebra R C] {φ : C →ₐ[R] SymmetricAlgebra R M}
@@ -373,11 +376,11 @@ private theorem faithfulSMul_of_injective_comp {C : Type*} [CommRing C] [Algebra
   rw [← AlgHom.coe_toRingHom, ← RingHom.coe_comp, φ.comp_algebraMap]
   exact FaithfulSMul.algebraMap_injective R _
 
-/-- **The invariants on arcs.** Let `M` be a free `R`-module, let the slice `s : S(M) → B` be generically transversal to the
-orbits of `L`, where division by positive integers is unique in `R`, and let `φ : C → S(M)` be an
-algebra map with invariant values whose restriction `s ∘ φ` to the slice is bijective. Then `φ`
-identifies the arc algebra of `C` with the invariants of the formal currents `R⟦X⟧ ⊗[R] L` in the
-arc algebra of `S(M)`. -/
+/-- **The invariants on arcs.** Let `M` be a free `R`-module, let the slice `s : S(M) → B` be
+generically transversal to the orbits of `L`, where division by positive integers is unique in `R`,
+and let `φ : C → S(M)` be an algebra map with invariant values whose restriction `s ∘ φ` to the
+slice is bijective. Then `φ` identifies the arc algebra of `C` with the invariants of the formal
+currents `R⟦X⟧ ⊗[R] L` in the arc algebra of `S(M)`. -/
 def currentInvariantsEquiv [HasUniqueDiv R] [Module.Free R M] (hs : IsGenericallyTransversal ρ s)
     {C : Type*} [CommRing C] [Algebra R C] (φ : C →ₐ[R] SymmetricAlgebra R M)
     (hφ : ∀ x c, ρ x (φ c) = 0) (hsφ : Function.Bijective (s.comp φ)) :
