@@ -11,7 +11,6 @@ public import TauCeti.Topology.PathSpace.Moore.Comparison.Basic
 public import TauCeti.Topology.PathSpace.Moore.FreeLoop
 public import TauCeti.Topology.PathSpace.Moore.Lipschitz
 public import TauCeti.Topology.PathSpace.Moore.BrokenPath
-import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Basic
@@ -31,11 +30,10 @@ Two points `x`, `y` at distance less than `r` are joined by the radial geodesic
 image. The segment from a point to itself is the constant Moore path of length zero, which is a
 strict unit for concatenation; this is why the segment is parametrized by arc length rather than
 on the unit interval. On the unit interval, the radial geodesics form a path interpolation
-`TauCeti.Manifold.geodesicInterpolation` on the pairs of points at distance less than `r`
-(`TauCeti.Manifold.isPathInterpolation_geodesicInterpolation`).
-
-The local interpolation `TauCeti.Manifold.normalInterpolation` needs a normal ball only at the
-first point of a pair, and agrees with `geodesicInterpolation` when the radius is uniform.
+`TauCeti.Manifold.normalInterpolation`. It is defined at any radius `r`, on the pairs `(x, y)` such
+that the tangent ball of radius `r` at `x` is a normal domain whose image under `exp_x` contains
+`y`. When `r` is a normal radius at every point, as above, these are the pairs of points at distance
+less than `r` (`TauCeti.Manifold.isPathInterpolation_normalInterpolation_of_dist_lt`).
 
 Concatenating the segments through points `q 0, …, q n` whose consecutive distances are less
 than `r` gives the **broken geodesic** `TauCeti.Manifold.brokenGeodesic` through them, of length
@@ -62,8 +60,6 @@ compatible with the embedding `ιⁿ : 𝓛ⁿM → 𝓛ⁿ⁺¹M` repeating the
 
 * `TauCeti.Manifold.normalInterpolation`: the radial interpolation on the pairs `(x, y)` with
   `ball 0 r` normal at `x` and `y ∈ exp_x '' ball 0 r`.
-* `TauCeti.Manifold.geodesicInterpolation`: the radial geodesics between points closer than `r`,
-  on the unit interval.
 * `TauCeti.Manifold.geodesicSegment`: the unit-speed geodesic segment between points at distance
   less than `r`, as a Moore path, continuous in its endpoints.
 * `TauCeti.Manifold.brokenGeodesic`: the broken geodesic through a tuple of points.
@@ -74,8 +70,10 @@ compatible with the embedding `ιⁿ : 𝓛ⁿM → 𝓛ⁿ⁺¹M` repeating the
 
 * `TauCeti.Manifold.isPathInterpolation_normalInterpolation`: the radial paths interpolate
   pairs `(x, y)` with `ball 0 r` normal at `x` and `y ∈ exp_x '' ball 0 r`.
-* `TauCeti.Manifold.geodesicInterpolation_eq_normalInterpolation`: both interpolations agree
-  when the normal radius is uniform.
+* `TauCeti.Manifold.isPathInterpolation_normalInterpolation_of_dist_lt`: when `r` is a normal
+  radius at every point, they interpolate the pairs of points at distance less than `r`.
+* `TauCeti.Manifold.normalInterpolation_mem_ball`: the interpolation at radius `r` stays within
+  distance `r` of its initial point.
 * `TauCeti.Manifold.dist_geodesicSegment_apply`: the geodesic segment travels at unit speed.
 * `TauCeti.Manifold.dist_geodesicSegmentUnitPath`: distance on the unit-time parametrization
   scales by the distance between the endpoints.
@@ -89,7 +87,7 @@ compatible with the embedding `ιⁿ : 𝓛ⁿM → 𝓛ⁿ⁺¹M` repeating the
   `TauCeti.Manifold.brokenGeodesicLoop_apply_partialSum`: a broken geodesic passes through its
   vertices at the partial sums of the distances between consecutive vertices.
 * `TauCeti.Manifold.brokenGeodesicLoop_const`: a constant tuple gives the constant loop.
-* `TauCeti.Manifold.geodesicInterpolation_brokenGeodesicLoop_apply`: the radial geodesic from a
+* `TauCeti.Manifold.normalInterpolation_brokenGeodesicLoop_apply`: the radial geodesic from a
   vertex of a closed broken geodesic to a point of the following arc runs along that arc.
 * `TauCeti.Manifold.cyclicDistanceCutBrokenGeodesic_cyclicDistanceCutRepeatFirst`:
   `geoⁿ⁺¹ ∘ ιⁿ = geoⁿ`.
@@ -186,7 +184,20 @@ end NormalPairs
 variable {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [IsRiemannianManifold I M] {r : ℝ} (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r))
+  [IsRiemannianManifold I M]
+
+/-- Interpolation at a positive radius `r` stays within distance `r` of its initial point. -/
+theorem normalInterpolation_mem_ball {r : ℝ} (hr : 0 < r) (p : M × M) (s : unitInterval) :
+    normalInterpolation I r p s ∈ ball p.1 r := by
+  by_cases hp : p ∈ normalDomainPairs I M r
+  · obtain ⟨hpNormal, hpImage⟩ := mem_normalDomainPairs.mp hp
+    have hx := hpNormal.mapsTo_radialGeodesicHomotopy (x := ((s : ℝ), p.2)) ⟨s.property, hpImage⟩
+    rwa [radialGeodesicHomotopy_def, hpNormal.image_riemannianExp_ball_eq_ball subset_rfl,
+      ← normalInterpolation_apply hp] at hx
+  · rw [normalInterpolation_of_notMem hp]
+    exact mem_ball_self hr
+
+variable {r : ℝ} (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r))
 
 /-! ### Geodesic segments -/
 
@@ -205,58 +216,34 @@ theorem geodesicSegmentUnitPath_apply (p : {p : M × M // dist p.1 p.2 < r}) (s 
       riemannianExp I M p.val.1 ((s : ℝ) • riemannianLog I M p.val.1 (ball 0 r) p.val.2) :=
   normalPairPath_apply _ s
 
-/-- The uniform-radius path is the normal-pair path for the same endpoints. -/
-theorem geodesicSegmentUnitPath_eq_normalPairPath (p : {p : M × M // dist p.1 p.2 < r}) :
-    geodesicSegmentUnitPath hr p =
-      normalPairPath ⟨p.val, (hr p.val.1).mem_normalDomainPairs_iff_dist_lt.2 p.property⟩ :=
-  (rfl)
-
 @[simp]
 theorem geodesicSegmentUnitPath_zero (p : {p : M × M // dist p.1 p.2 < r}) :
-    geodesicSegmentUnitPath hr p 0 = p.val.1 := by
-  simp [geodesicSegmentUnitPath_apply]
+    geodesicSegmentUnitPath hr p 0 = p.val.1 :=
+  normalPairPath_zero _
 
 @[simp]
 theorem geodesicSegmentUnitPath_one (p : {p : M × M // dist p.1 p.2 < r}) :
-    geodesicSegmentUnitPath hr p 1 = p.val.2 := by
-  rw [geodesicSegmentUnitPath_apply, Set.Icc.coe_one, one_smul]
-  exact riemannianExp_riemannianLog ((hr p.val.1).mem_image_riemannianExp_ball subset_rfl
-      p.property)
+    geodesicSegmentUnitPath hr p 1 = p.val.2 :=
+  normalPairPath_one _
 
 theorem geodesicSegmentUnitPath_of_eq (p : {p : M × M // dist p.1 p.2 < r}) (hp : p.val.1 = p.val.2)
     (s : unitInterval) : geodesicSegmentUnitPath hr p s = p.val.1 := by
   rw [geodesicSegmentUnitPath_apply, ← hp, (hr _).riemannianLog_self, smul_zero,
     riemannianExp_zero]
 
-/-- **Geodesic interpolation**: for points `x`, `y` at distance less than `r`, the radial geodesic
-`s ↦ exp_x (s • log_x y)` from `x` to `y` on the unit interval, and the constant path at `x`
-otherwise. -/
-def geodesicInterpolation (p : M × M) : C(unitInterval, M) :=
-  if h : dist p.1 p.2 < r then geodesicSegmentUnitPath hr ⟨p, h⟩ else ContinuousMap.const _ p.1
+/-- At a radius that is normal at every point, the interpolation between points at distance less
+than `r` is the radial geodesic joining them. -/
+theorem normalInterpolation_of_dist_lt (p : M × M) (h : dist p.1 p.2 < r) :
+    normalInterpolation I r p = geodesicSegmentUnitPath hr ⟨p, h⟩ :=
+  normalInterpolation_of_mem _
 
-theorem geodesicInterpolation_of_dist_lt (p : M × M) (h : dist p.1 p.2 < r) :
-    geodesicInterpolation hr p = geodesicSegmentUnitPath hr ⟨p, h⟩ := by
-  simp only [geodesicInterpolation, h, ↓reduceDIte]
-
-/-- With a globally normal radius, the local and uniform interpolations agree. -/
-theorem geodesicInterpolation_eq_normalInterpolation (p : M × M) :
-    geodesicInterpolation hr p = normalInterpolation I r p := by
-  by_cases h : dist p.1 p.2 < r
-  · have hp : p ∈ normalDomainPairs I M r :=
-      (hr p.1).mem_normalDomainPairs_iff_dist_lt.2 h
-    rw [geodesicInterpolation_of_dist_lt hr p h, normalInterpolation_of_mem hp,
-      geodesicSegmentUnitPath_eq_normalPairPath hr ⟨p, h⟩]
-  · have hp : p ∉ normalDomainPairs I M r :=
-      fun hp ↦ h ((hr p.1).mem_normalDomainPairs_iff_dist_lt.1 hp)
-    simp only [geodesicInterpolation, h, ↓reduceDIte, normalInterpolation_of_notMem hp]
-
-/-- **The radial geodesics interpolate** between the points at distance less than `r`. -/
-theorem isPathInterpolation_geodesicInterpolation :
-    IsPathInterpolation (geodesicInterpolation hr) {p : M × M | dist p.1 p.2 < r} := by
+/-- **The radial geodesics interpolate** between the points at distance less than `r`, when `r` is
+a normal radius at every point. -/
+theorem isPathInterpolation_normalInterpolation_of_dist_lt :
+    IsPathInterpolation (normalInterpolation I r) {p : M × M | dist p.1 p.2 < r} := by
   have hset : {p : M × M | dist p.1 p.2 < r} = normalDomainPairs I M r :=
     Set.ext fun p ↦ (hr p.1).mem_normalDomainPairs_iff_dist_lt.symm
-  rw [hset, funext (geodesicInterpolation_eq_normalInterpolation hr)]
-  exact isPathInterpolation_normalInterpolation r
+  exact hset ▸ isPathInterpolation_normalInterpolation r
 
 /-- **The geodesic segment** from `x` to `y`, for points at distance less than `r`: the Moore path
 of length `dist x y` running along the radial geodesic `s ↦ exp_x (s • log_x y)` at unit speed,
@@ -267,10 +254,10 @@ segment from a point to itself is the constant path of length zero
 def geodesicSegment : C({p : M × M // dist p.1 p.2 < r}, MoorePath M) where
   toFun p := (MoorePath.ofUnitPath (geodesicSegmentUnitPath hr p)).rescale (nnDist p.val.1 p.val.2)
   continuous_toFun :=
-    (continuous_rescale_ofUnitPath (isPathInterpolation_geodesicInterpolation hr)
+    (continuous_rescale_ofUnitPath (isPathInterpolation_normalInterpolation_of_dist_lt hr)
       continuous_subtypeVal (by fun_prop) (fun p ↦ p.property) fun _ ↦ nnDist_eq_zero.1).congr
       fun p ↦ congrArg (fun f ↦ (MoorePath.ofUnitPath f).rescale (nnDist p.val.1 p.val.2))
-        (geodesicInterpolation_of_dist_lt hr p.val p.property)
+        (normalInterpolation_of_dist_lt hr p.val p.property)
 
 theorem geodesicSegment_def (p : {p : M × M // dist p.1 p.2 < r}) :
     geodesicSegment hr p =
@@ -424,15 +411,16 @@ Moore path of the geodesic interpolation in which each arc lasts the distance be
 points. -/
 def brokenGeodesic (n : ℕ) (q : Fin (n + 1) → M)
     (h : ∀ i : Fin n, dist (q i.castSucc) (q i.succ) < r) : MoorePath M :=
-  brokenMoorePath (isPathInterpolation_geodesicInterpolation hr) n q
+  brokenMoorePath (isPathInterpolation_normalInterpolation_of_dist_lt hr) n q
     (fun i ↦ nnDist (q i.castSucc) (q i.succ)) fun i ↦ ⟨h i, nnDist_eq_zero.1⟩
 
 /-- Broken geodesics are the broken Moore paths of the geodesic interpolation in which each arc
 lasts the distance between its end points. -/
 theorem brokenGeodesic_eq_brokenMoorePath (n : ℕ) (q : Fin (n + 1) → M)
     (h : ∀ i : Fin n, dist (q i.castSucc) (q i.succ) < r) :
-    brokenGeodesic hr n q h = brokenMoorePath (isPathInterpolation_geodesicInterpolation hr) n q
-      (fun i ↦ nnDist (q i.castSucc) (q i.succ)) fun i ↦ ⟨h i, nnDist_eq_zero.1⟩ :=
+    brokenGeodesic hr n q h =
+      brokenMoorePath (isPathInterpolation_normalInterpolation_of_dist_lt hr) n q
+        (fun i ↦ nnDist (q i.castSucc) (q i.succ)) fun i ↦ ⟨h i, nnDist_eq_zero.1⟩ :=
   (rfl)
 
 @[simp]
@@ -465,7 +453,7 @@ theorem brokenGeodesic_succ (n : ℕ) (q : Fin (n + 2) → M)
           exact (source_brokenGeodesic hr n (Fin.tail q) h').symm) := by
   rw [brokenGeodesic, brokenMoorePath_succ _ n q _ _ fun i ↦ ⟨h' i, nnDist_eq_zero.1⟩]
   congr 1
-  rw [geodesicSegment_def, geodesicInterpolation_of_dist_lt hr _ (h 0)]
+  rw [geodesicSegment_def, normalInterpolation_of_dist_lt hr _ (h 0)]
 
 /-- The broken geodesic only depends on its vertices. -/
 theorem brokenGeodesic_congr {n : ℕ} {q q' : Fin (n + 1) → M}
@@ -757,9 +745,9 @@ theorem brokenGeodesicLoop_apply_partialSum_add (n : ℕ) (q : Fin (n + 1) → M
 the time `d(q 0, q 1) + ⋯ + d(q (i - 1), q i)` at which the closed broken geodesic `γ` through `q`
 passes through `q i`, and `d = d(q i, q (i + 1))`. For `a ∈ [0, 1]`, the radial geodesic from
 `γ T = q i` to `γ (T + a d)` is at `γ (T + u a d)` at the parameter `u`: it runs along `γ`. -/
-theorem geodesicInterpolation_brokenGeodesicLoop_apply (n : ℕ) (q : Fin (n + 1) → M)
+theorem normalInterpolation_brokenGeodesicLoop_apply (n : ℕ) (q : Fin (n + 1) → M)
     (h : ∀ i, dist (q i) (q (i - 1)) < r) (i : Fin (n + 1)) (a u : unitInterval) :
-    geodesicInterpolation hr ((brokenGeodesicLoop hr n q h).toMoorePath
+    normalInterpolation I r ((brokenGeodesicLoop hr n q h).toMoorePath
         (Fin.partialSum (fun k ↦ nnDist (q k) (q (k + 1))) i.castSucc),
       (brokenGeodesicLoop hr n q h).toMoorePath
         (Fin.partialSum (fun k ↦ nnDist (q k) (q (k + 1))) i.castSucc +
@@ -790,7 +778,7 @@ theorem geodesicInterpolation_brokenGeodesicLoop_apply (n : ℕ) (q : Fin (n + 1
     rw [mem_ball_zero_iff, norm_smul, Real.norm_eq_abs, abs_of_nonneg a.property.1,
       ← (hr (q i)).dist_eq_norm_riemannianLog_of_mem_ball subset_rfl (by rwa [mem_ball, dist_comm])]
     exact lt_of_le_of_lt (mul_le_of_le_one_left dist_nonneg a.property.2) hd
-  rw [geodesicInterpolation_of_dist_lt hr _ hy, geodesicSegmentUnitPath_apply]
+  rw [normalInterpolation_of_dist_lt hr _ hy, geodesicSegmentUnitPath_apply]
   simp only [geodesicSegmentUnitPath_apply hr p a, geodesicSegmentUnitPath_apply hr p (u * a)]
   rw [(hr (q i)).riemannianLog_riemannianExp hv, smul_smul, Set.Icc.coe_mul]
 

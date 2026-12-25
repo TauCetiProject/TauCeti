@@ -8,18 +8,23 @@ module
 public import TauCeti.Algebra.Order.Floor.Semifield
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Broken
 public import TauCeti.Topology.PathSpace.BrokenPath
+import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
 # Quantitative geodesic replacement of a path
 
-An `L`-Lipschitz path on the unit interval can be replaced by a polygon of minimizing
-geodesic segments whose total length is at most `L`. A normal radius at the sampled
-vertices bounds the number of segments and confines the homotopy to that radius about the path.
+Divide the unit interval into `n` equal arcs, and let `r` be a normal radius at the image under a
+path of the first point of each arc. If the path stays within distance `r` of that image along each
+arc, it can be replaced by the polygon of minimizing geodesic segments through the sampled points.
+The homotopy fixes these points and stays within distance `r` of the path
+(`Path.exists_geodesic_polygonal_approximation_of_dist_lt`).
 
-The replacement uses `TauCeti.brokenPath` and its homotopy `TauCeti.straightenArcs`.
-The local normal-pair interpolation extends `TauCeti.Manifold.geodesicInterpolation` and
-`TauCeti.Manifold.isPathInterpolation_geodesicInterpolation` from
-`TauCeti.Geometry.Manifold.Riemannian.Geodesic.Broken`.
+For an `L`-Lipschitz path the arcs are short enough as soon as `L / n < r`, and the total length of
+the polygon is at most `L` (`Path.exists_geodesic_polygonal_approximation`). In particular
+`⌊L / r⌋₊ + 1` segments suffice (`Path.exists_geodesic_polygonal_approximation_natFloor`).
+
+The replacement is `TauCeti.brokenPath` for the interpolation
+`TauCeti.Manifold.normalInterpolation`, and the homotopy is `TauCeti.straightenArcs`.
 
 ## References
 
@@ -41,26 +46,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M]
 
-variable [IsRiemannianManifold I M]
-
-/-- Interpolation at a positive normal radius `r` stays within distance `r` of its initial point. -/
-theorem normalInterpolation_mem_ball {r : ℝ} (hr : 0 < r) (p : M × M) (s : unitInterval) :
-    normalInterpolation I r p s ∈ ball p.1 r := by
-  by_cases hp : p ∈ normalDomainPairs I M r
-  · obtain ⟨hpNormal, hpImage⟩ := mem_normalDomainPairs.mp hp
-    have hx := hpNormal.mapsTo_radialGeodesicHomotopy (x := ((s : ℝ), p.2)) ⟨s.property, hpImage⟩
-    rwa [radialGeodesicHomotopy_def, hpNormal.image_riemannianExp_ball_eq_ball subset_rfl,
-      ← normalInterpolation_apply hp] at hx
-  · rw [normalInterpolation_of_notMem hp]
-    exact mem_ball_self hr
-
-/-- Replace a path with Lipschitz bound `L` by `n` minimizing geodesics whenever
-`L / n < r`. A normal radius `r` is required only at the starts of the sampled edges.
-The total edge length is at most `L`; the homotopy fixes the sampled vertices and stays
-within distance `r` of the path. -/
-theorem _root_.Path.exists_geodesic_polygonal_approximation {x y : M} (α : Path x y) {L : ℝ≥0}
-    (hα : LipschitzWith L α) {r : ℝ} {n : ℕ} (hmesh : (L : ℝ) / n < r)
+/-- Replace a path by `n` minimizing geodesics whenever it stays, along each of the `n` equal arcs
+of the unit interval, within distance `r` of the first point of the arc. A normal radius `r` is
+required only at these points. The homotopy fixes them and stays within distance `r` of the
+path. -/
+theorem _root_.Path.exists_geodesic_polygonal_approximation_of_dist_lt {x y : M} (α : Path x y)
+    {r : ℝ} (hr : 0 < r) {n : ℕ}
+    (hclose : ∀ j : Fin n, ∀ a, dist (α (arcPoint n j 0)) (α (arcPoint n j a)) < r)
     (hnormal : ∀ j : Fin n,
       IsNormalDomain I M (α (arcPoint n j 0)) (ball 0 r)) :
     ∃ (β : Path x y) (F : α.Homotopy β) (g : Fin n → ℝ → M),
@@ -68,19 +62,17 @@ theorem _root_.Path.exists_geodesic_polygonal_approximation {x y : M} (α : Path
       (∀ t s : unitInterval, ∃ u : unitInterval, dist (F (t, s)) (α u) < r) ∧
       (∀ j : Fin n, IsGeodesicCurveOn I (g j) (Icc 0 1) ∧
         (∀ a : unitInterval, β (arcPoint n j a) = g j a) ∧
-        pathELength I (g j) 0 1 = edist (α (arcPoint n j 0)) (α (arcPoint n j 1))) ∧
-      (∑ j, pathELength I (g j) 0 1) ≤ (L : ℝ≥0∞) := by
-  have hr : 0 < r := (by positivity : (0 : ℝ) ≤ L / n).trans_lt hmesh
+        pathELength I (g j) 0 1 = edist (α (arcPoint n j 0)) (α (arcPoint n j 1))) := by
   rcases n.eq_zero_or_pos with rfl | hn
   · exact ⟨α, .refl α, fun j ↦ j.elim0, fun _ _ _ ↦ rfl, fun _ s ↦ ⟨s, by simpa using hr⟩,
-      fun j ↦ j.elim0, by simp⟩
+      fun j ↦ j.elim0⟩
   have hρ := isPathInterpolation_normalInterpolation (I := I) (M := M) r
   have hU : ArcsWithin (normalDomainPairs I M r) n α.toContinuousMap := by
     intro j hj a
     rw [Path.coe_toContinuousMap]
     exact mem_normalDomainPairs.mpr
-      ⟨hnormal ⟨j, hj⟩, (hnormal ⟨j, hj⟩).mem_image_riemannianExp_ball subset_rfl
-      ((hα.dist_arcPoint_le n j a).trans_lt hmesh)⟩
+      ⟨hnormal ⟨j, hj⟩,
+        (hnormal ⟨j, hj⟩).mem_image_riemannianExp_ball subset_rfl (hclose ⟨j, hj⟩ a)⟩
   let β := α.brokenPath hρ hn hU
   let F := α.straightenArcsHomotopy hρ hn hU
   have hF (t s : unitInterval) :
@@ -99,7 +91,7 @@ theorem _root_.Path.exists_geodesic_polygonal_approximation {x y : M} (α : Path
       β (arcPoint n j a) = normalInterpolation I r (α (arcPoint n j 0), α (arcPoint n j 1)) a := by
     simpa only [Path.coe_toContinuousMap, ← unitInterval.arcPoint_one] using
       (α.brokenPath_apply hρ hn hU _).trans (brokenPath_arcPoint_of_arcsWithin hρ hU j.isLt a)
-  refine ⟨β, F, g, ?_, ?_, ?_, ?_⟩
+  refine ⟨β, F, g, ?_, ?_, ?_⟩
   · intro t j hj
     rw [hF]
     rcases hj.eq_or_lt with rfl | hj'
@@ -115,8 +107,37 @@ theorem _root_.Path.exists_geodesic_polygonal_approximation {x y : M} (α : Path
     refine ⟨hjNormal.isGeodesicCurveOn_riemannianExp_smul_Icc (riemannianLog_mem hjImage),
       fun a ↦ ?_, hlength j⟩
     simpa only [g] using (hβ j a).trans (normalInterpolation_apply (hedge j) a)
-  · simp_rw [hlength]
-    exact hα.sum_edist_arcPoint_le n
+
+/-- Replace a path with Lipschitz bound `L` by `n` minimizing geodesics whenever
+`L / n < r`. A normal radius `r` is required only at the starts of the sampled edges.
+The total edge length is at most `L`; the homotopy fixes the sampled vertices and stays
+within distance `r` of the path. -/
+theorem _root_.Path.exists_geodesic_polygonal_approximation {x y : M} (α : Path x y) {L : ℝ≥0}
+    (hα : LipschitzWith L α) {r : ℝ} {n : ℕ} (hmesh : (L : ℝ) / n < r)
+    (hnormal : ∀ j : Fin n,
+      IsNormalDomain I M (α (arcPoint n j 0)) (ball 0 r)) :
+    ∃ (β : Path x y) (F : α.Homotopy β) (g : Fin n → ℝ → M),
+      (∀ t : unitInterval, ∀ j ≤ n, F (t, arcPoint n j 0) = α (arcPoint n j 0)) ∧
+      (∀ t s : unitInterval, ∃ u : unitInterval, dist (F (t, s)) (α u) < r) ∧
+      (∀ j : Fin n, IsGeodesicCurveOn I (g j) (Icc 0 1) ∧
+        (∀ a : unitInterval, β (arcPoint n j a) = g j a) ∧
+        pathELength I (g j) 0 1 = edist (α (arcPoint n j 0)) (α (arcPoint n j 1))) ∧
+      (∑ j, pathELength I (g j) 0 1) ≤ (L : ℝ≥0∞) := by
+  have hr : 0 < r := (by positivity : (0 : ℝ) ≤ L / n).trans_lt hmesh
+  obtain ⟨β, F, g, hvertex, htube, hgeodesic⟩ :=
+    α.exists_geodesic_polygonal_approximation_of_dist_lt hr
+      (fun j a ↦ (hα.dist_arcPoint_le n j a).trans_lt hmesh) hnormal
+  refine ⟨β, F, g, hvertex, htube, hgeodesic, ?_⟩
+  -- The edge lengths sum to at most the variation of `α`, which is at most `L`.
+  calc
+    ∑ j, pathELength I (g j) 0 1
+      = ∑ j ∈ Finset.range n, edist (α (arcPoint n (j + 1) 0)) (α (arcPoint n j 0)) := by
+        rw [Finset.sum_range]
+        refine Finset.sum_congr rfl fun j _ ↦ ?_
+        rw [(hgeodesic j).2.2, unitInterval.arcPoint_one, edist_comm]
+    _ ≤ eVariationOn α univ :=
+        eVariationOn.sum_le (unitInterval.monotone_arcPoint n 0) fun _ ↦ mem_univ _
+    _ ≤ L := hα.lipschitzOnWith.eVariationOn_unitInterval_le
 
 /-- A subdivision into `⌊L / r⌋₊ + 1` minimizing edges gives a polygonal replacement
 of total length at most `L`, with a vertex-fixing homotopy in the radius-`r` tube. -/
