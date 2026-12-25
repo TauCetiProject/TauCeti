@@ -496,15 +496,12 @@ theorem exists_deformed_norm_family {T : Type*} [CommRing T] (ρ : (∀ j : J, �
     exists_empty_eq_sum_and_insert_eq_mul ρ 𝒜 h_comm hρ h_der_mem
   -- `δ'` commutes with `ρ g` on the factors, which generate the product group.
   have hδ'ρ (g : ∀ j : J, Γ j) : Commute δ' (ρ g) := by
-    let H : Submonoid (∀ j, Γ j) :=
-      { carrier := {g | Commute δ' (ρ g)}
-        mul_mem' := fun {g h} hg hh ↦ by
-          rw [Set.mem_ofPred_eq] at hg hh ⊢
-          rw [map_mul]
-          exact hg.mul_right hh
-        one_mem' := by simp }
-    have mem_H (x : ∀ j, Γ j) : x ∈ H ↔ Commute δ' (ρ x) := Iff.rfl
-    exact (mem_H g).1 (Submonoid.pi_mem_of_mulSingle_mem g fun j ↦ (mem_H _).2 (hδ' j _ (hρ j _)))
+    have hg : g ∈ (Submonoid.centralizer {δ'}).comap ρ :=
+      Submonoid.pi_mem_of_mulSingle_mem g fun j ↦ Submonoid.mem_comap.2 <|
+        Submonoid.mem_centralizer_iff.2 <| by
+          rintro _ rfl
+          exact (hδ' j _ (hρ j _)).eq
+    exact Submonoid.mem_centralizer_iff.1 hg δ' rfl
   choose Y h_factor hY_empty using fun S : Finset J ↦
     exists_map_pow_mul_family_eq_mul_norm hΨ hδ'ρ (h_comm_N δ' hδ') h_empty h_last h_der S
       S.card_le_univ
