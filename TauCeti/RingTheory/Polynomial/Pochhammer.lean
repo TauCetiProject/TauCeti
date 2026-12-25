@@ -113,6 +113,8 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
 * `TauCeti.ascPochhammer_eval_ne_zero`: over a domain, the rising factorial `(c)ₖ` does not
   vanish when `c` is not a nonpositive integer, and
   `TauCeti.ascPochhammer_eval_one_sub_ne_zero`: `(1 − x)ₖ` does not vanish when `x ∉ {1, …, k}`.
+* `TauCeti.linearIndependent_descPochhammer`: the polynomials `descPochhammer R n` are linearly
+  independent over any ring.
 * `TauCeti.linearIndependent_ascPochhammer`: the polynomials `ascPochhammer R n` are linearly
   independent, and `TauCeti.eventually_sum_mul_ascPochhammer_eval_ne_zero_cofinite`: over a
   commutative ring without zero divisors, a nontrivial combination `∑ᵢ βᵢ (x)ᵢ` is nonzero for all
@@ -491,6 +493,14 @@ theorem linearIndependent_ascPochhammer (R : Type*) [Semiring R] [IsRightCancelA
       ascPochhammer_natDegree] at h
   exact Polynomial.Sequence.linearIndependent_of_isRightRegular_leadingCoeff
     ⟨ascPochhammer R, hdeg⟩ fun n ↦ (hmonic n).symm ▸ isRegular_one.right
+
+/-- The falling factorial polynomials `1, X, X (X - 1), …` are linearly independent. -/
+theorem linearIndependent_descPochhammer (R : Type*) [Ring R] :
+    LinearIndependent R (descPochhammer R) := by
+  nontriviality R
+  exact Polynomial.Sequence.linearIndependent_of_isRightRegular_leadingCoeff
+    ⟨descPochhammer R, descPochhammer_degree (R := R)⟩
+    fun n ↦ (monic_descPochhammer (R := R) n).symm ▸ isRegular_one.right
 
 /-- A combination `∑ᵢ βᵢ (x)ᵢ` of rising factorials in which not all `βᵢ` vanish is nonzero for all
 but finitely many `x`, over a commutative ring without zero divisors. -/
