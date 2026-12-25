@@ -109,7 +109,7 @@ structure FullLevelStructure {R : Type u} [CommRing R] (x : X.Object (Spec (.of 
   /-- The sections extend the level points. -/
   torsionPoint_levelTorsion (l : D.levelTorsion) : torsionPoint l = x.datum.levelPoint l
   /-- The Weil pairing, read through commutators of lifts of translations. -/
-  weilPairing (κ : R →+* ℂ) : ∃ ε : (integralAdeles ℤ ℚ)ˣ, ∀ (m : ℕ)
+  exists_zhatUnit_weilPairing (κ : R →+* ℂ) : ∃ ε : (integralAdeles ℤ ℚ)ˣ, ∀ (m : ℕ)
       (y z : n → FiniteAdeleRing (𝓞 E) E), m • adelicClass y = 0 → m • adelicClass z = 0 →
     ∃ c : R, (κ c : ℂ) = GlobalNumberFields.finiteAdeleAddChar E
         (zhatUnitsMap E ε * (m * (algebraMap E (FiniteAdeleRing (𝓞 E) E) D.xi * (star z ⬝ᵥ y)))) ∧
@@ -274,8 +274,8 @@ theorem FullLevelStructure.exists_pullback {R : Type u} [CommRing R] [IsLocalRin
             torsionPoint_levelTorsion := fun l ↦
               (congrArg (fun p ↦ x.pullSection b (Additive.toMul p))
                 (e.torsionPoint_levelTorsion l)).trans (pullSection_levelPoint x b l)
-            weilPairing := fun κ ↦ ?_ }, fun l ↦ rfl⟩
-  obtain ⟨ε, hε⟩ := e.weilPairing (κ.comp φ)
+            exists_zhatUnit_weilPairing := fun κ ↦ ?_ }, fun l ↦ rfl⟩
+  obtain ⟨ε, hε⟩ := e.exists_zhatUnit_weilPairing (κ.comp φ)
   refine ⟨ε, fun m y z hy hz ↦ ?_⟩
   obtain ⟨c, hc, hcomm⟩ := hε m y z hy hz
   obtain ⟨Φ₀, hΦ₀⟩ := e.exists_isSectionLift hy

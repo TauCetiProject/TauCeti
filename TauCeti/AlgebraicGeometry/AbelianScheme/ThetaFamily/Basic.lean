@@ -197,7 +197,7 @@ structure IsThetaFamily (X : D.ThetaDatum S) (τ : S ⟶ Spec (.of (𝓞 E))) : 
   /-- The coordinates separate the points of the abelian scheme over the base. -/
   separatesPointsOver : X.lineBundle.SeparatesPointsOver X.coordinate X.toOver.hom
   /-- The theta law over local rings. -/
-  isThetaStructure {B : Type u} [CommRing B] [IsLocalRing B] (t : Spec (.of B) ⟶ S) :
+  exists_isThetaStructure {B : Type u} [CommRing B] [IsLocalRing B] (t : Spec (.of B) ⟶ S) :
     ∃ c : D.dualTorsion → AddChar D.dualTorsion B,
       IsThetaStructure (D.lagrangian.addSubgroupOf D.dualTorsion) (X.baseChange t).dualLevelPoint
         (X.baseChange t).lineBundle (X.baseChange t).coordinate c
@@ -249,8 +249,7 @@ theorem hasClassLaws (x : X.Object T) :
     D.HasClassLaws x.datum.action (LineBundleClass.mk x.datum.lineBundle) := by
   have h := X.isThetaFamily.hasClassLaws.baseChange x (ρ' := x.datum.action) fun a ↦
     GroupScheme.endBaseChange_apply_asHom_hom_hom_hom _ _
-  rw [LineBundleClass.pullback_mk] at h
-  exact h
+  rwa [LineBundleClass.pullback_mk, ← ThetaDatum.baseChange_lineBundle] at h
 
 /-- The coordinates of an object separate the points of its abelian scheme over `T`. -/
 theorem separatesPointsOver (x : X.Object T) :
@@ -266,7 +265,7 @@ theorem exists_isThetaStructure {B : Type u} [CommRing B] [IsLocalRing B]
     ∃ c : D.dualTorsion → AddChar D.dualTorsion B,
       IsThetaStructure (D.lagrangian.addSubgroupOf D.dualTorsion) x.datum.dualLevelPoint
         x.datum.lineBundle x.datum.coordinate c :=
-  X.isThetaFamily.isThetaStructure x
+  X.isThetaFamily.exists_isThetaStructure x
 
 /-- The level point of an object, as a point of the abelian scheme of the family, is the object
 followed by the level point of the family. -/
@@ -342,6 +341,15 @@ noncomputable def pullSection (x : X.Object T) (b : T' ⟶ T) :
     (((yonedaMonObj G.X).map (Over.homMk b : Over.mk (b ≫ x) ⟶ Over.mk x).op).hom.comp
       (GroupScheme.baseChangeSectionMulEquiv x G).toMonoidHom)
 
+/-- The pull-back of a section `p` of `x` along `b` corresponds, as a section of the base change of
+the family along `b ≫ x`, to `b` followed by the section of the base change along `x` that
+corresponds to `p`: the map of `yonedaMonObj` along `b` is precomposition with `b`. -/
+theorem pullSection_apply (x : X.Object T) (b : T' ⟶ T) (p : 𝟙_ (Over T) ⟶ x.datum.toOver) :
+    x.pullSection b p = (GroupScheme.baseChangeSectionMulEquiv (b ≫ x)
+      (Grp.mk X.toThetaDatum.toOver)).symm ((Over.homMk b : Over.mk (b ≫ x) ⟶ Over.mk x) ≫
+        GroupScheme.baseChangeSectionMulEquiv x (Grp.mk X.toThetaDatum.toOver) p) :=
+  (rfl)
+
 /-- The pull-back of a section of `x` along `b`, followed by the projection to the abelian scheme of
 the family, is `b` followed by the section and the projection. -/
 @[simp, reassoc]
@@ -351,8 +359,9 @@ theorem pullSection_left_fst (x : X.Object T) (b : T' ⟶ T) (p : 𝟙_ (Over T)
   let G := Grp.mk X.toThetaDatum.toOver
   have h1 := GroupScheme.baseChangeSectionMulEquiv_apply_left (b ≫ x) G (x.pullSection b p)
   have h2 : GroupScheme.baseChangeSectionMulEquiv (b ≫ x) G (x.pullSection b p) =
-      (Over.homMk b : Over.mk (b ≫ x) ⟶ Over.mk x) ≫ GroupScheme.baseChangeSectionMulEquiv x G p :=
-    (GroupScheme.baseChangeSectionMulEquiv (b ≫ x) G).apply_symm_apply _
+      (Over.homMk b : Over.mk (b ≫ x) ⟶ Over.mk x) ≫
+        GroupScheme.baseChangeSectionMulEquiv x G p := by
+    rw [pullSection_apply, MulEquiv.apply_symm_apply]
   refine h1.symm.trans ?_
   rw [h2, Over.comp_left]
   exact congrArg (b ≫ ·) (GroupScheme.baseChangeSectionMulEquiv_apply_left x G p)

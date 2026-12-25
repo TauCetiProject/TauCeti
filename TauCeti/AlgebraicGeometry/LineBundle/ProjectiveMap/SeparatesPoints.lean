@@ -87,12 +87,8 @@ theorem of_isPullback (h : L.SeparatesPointsOver s f) {g' : X' ⟶ X} {f' : X' �
 
 /-- The images of separating sections under an isomorphism of line bundles separate points. -/
 theorem of_iso (h : L.SeparatesPointsOver s f) {N : InvertibleSheaf X} (e : L.obj ≅ N.obj) :
-    N.SeparatesPointsOver (fun i ↦ e.hom.app ⊤ (s i)) f where
-  iSup_nonvanishingLocus_eq_top := by
-    simpa only [Scheme.Modules.nonvanishingLocus_hom_app] using h.iSup_nonvanishingLocus_eq_top
-  eq_of_isHomogeneousCoordinates T x y v hxy hx hy :=
-    h.eq_of_isHomogeneousCoordinates hxy (x.isHomogeneousCoordinates_iso_hom_app_iff e |>.1 hx)
-      (y.isHomogeneousCoordinates_iso_hom_app_iff e |>.1 hy)
+    N.SeparatesPointsOver (fun i ↦ e.hom.app ⊤ (s i)) f :=
+  h.of_isPullback (.id_horiz f) ((Scheme.Hom.isSectionLift_id L.obj).comp_iso e)
 
 end SeparatesPointsOver
 

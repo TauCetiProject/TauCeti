@@ -289,7 +289,8 @@ noncomputable def fullLevelStructure [IsDomain O] [ValuationRing O] [IsFractionR
   torsionPoint_smul a l := by
     ext1
     rw [Over.comp_left, torsionSectionHom_apply, torsionSectionHom_apply,
-      unitHomMulEquiv_symm_apply_left, unitHomMulEquiv_symm_apply_left, torsionPointHom_smul]
+      unitHomMulEquiv_symm_apply_left, unitHomMulEquiv_symm_apply_left, torsionPointHom_smul,
+      torsionPointHom_apply]
     exact m.expMap_scalarAction a _
   torsionPoint_injective := (unitHomMulEquiv x.datum.toOver).symm.toAdditive.injective.comp
     m.torsionPointHom_injective
@@ -298,7 +299,7 @@ noncomputable def fullLevelStructure [IsDomain O] [ValuationRing O] [IsFractionR
     ext1
     rw [torsionSectionHom_left]
     exact (m.levelPoint_left l).symm
-  weilPairing κ := by
+  exists_zhatUnit_weilPairing κ := by
     have := (ValuationRing.integers O ℂ).isIntegrallyClosed
     obtain ⟨ε, h⟩ := Y.exists_zhatUnit_forall_exists_circleExp_riemannForm κ
     refine ⟨ε, fun k y z hy hz ↦ ?_⟩
@@ -321,7 +322,7 @@ theorem fullLevelStructure_torsionPoint_left [IsDomain O] [ValuationRing O] [IsF
     (y : n → E) :
     (m.fullLevelStructure.torsionPoint (g.torsionClass y)).toMul.left =
       (m.expMap (Y.periodPoint y)).toMul.val := by
-  exact (m.torsionSectionHom_left _).trans (by rw [expMap_liftPoint_torsionClass])
+  rw [fullLevelStructure_torsionPoint, torsionSectionHom_left, expMap_liftPoint_torsionClass]
 
 /-- For `y ∈ Eⁿ` with class `[y]_g` in `T`, the section `e (Q y)` is the level point of
 `[y]_g`. -/
