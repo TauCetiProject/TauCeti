@@ -113,9 +113,8 @@ theorem hasDerivAt_covariantJet {n : ℕ} {scale : ℂ}
   rw [hasDerivAt_pi]
   intro i
   refine Fin.lastCases ?_ (fun j ↦ ?_) i
-  · simpa [covariantCompanion, covariantCompanionRows] using hlast
-  · simpa [covariantCompanion, covariantCompanionRows, mul_add, mul_assoc]
-      using hstep j
+  · simpa only [covariantCompanion_apply_last] using hlast
+  · simpa only [covariantCompanion_apply_castSucc] using hstep j
 
 /-- The proved unit triangular change matrix sends normalized ordinary jets of an analytic
 complex germ to its actual changing-weight Serre jets. Positive imaginary part identifies the
