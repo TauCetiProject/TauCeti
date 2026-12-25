@@ -62,7 +62,9 @@ functions of degree `n` having integer Schur coordinates, the `ℤ`-span of the 
 * `TauCeti.stableFrobeniusCharacteristic_spechtCharacter`: `ch_n(χ^μ) = s_μ`, with the inverse
   form `TauCeti.stableFrobeniusCharacteristic_symm_stableSchur`.
 * `TauCeti.stableSchurBasis_repr_stableFrobeniusCharacteristic`: the Schur coordinates of `ch_n(f)`
-  are the character pairings `⟨χ^μ, f⟩`.
+  are the character pairings `⟨χ^μ, f⟩`; for the character of a representation `ρ`
+  (`Representation.stableSchurBasis_repr_stableFrobeniusCharacteristic_ofCharacter`), the dimensions
+  of the spaces of intertwining maps `S^μ → ρ`.
 * `TauCeti.stableSymmetricProj_stableFrobeniusCharacteristic`: in `d ≥ n` variables, `ch_n` is the
   finite-variable Frobenius characteristic.
 * `TauCeti.stableFrobeniusCharacteristic_eq_sum_stablePsumPart`: the cycle-type formula
@@ -137,6 +139,22 @@ theorem stableSchurBasis_repr_stableFrobeniusCharacteristic (f : ClassFunction �
   simp only [map_sum, map_smul, spechtCharacterBasis_apply,
     stableFrobeniusCharacteristic_spechtCharacter, ← stableSchurBasis_apply,
     Module.Basis.repr_self, Finsupp.smul_single_one, Finsupp.univ_sum_single]
+
+/-- **The Schur coordinates of the characteristic of a character are multiplicities**: for a
+finite-dimensional complex representation `ρ` of `Sₙ`, the coefficient of `s_μ` in `ch_n(χ_ρ)` is
+the dimension of the space of intertwining maps from the Specht module `S^μ` to `ρ`. Not a `simp`
+lemma: `TauCeti.stableSchurBasis_repr_stableFrobeniusCharacteristic` rewrites the left side to a
+character pairing. -/
+theorem _root_.Representation.stableSchurBasis_repr_stableFrobeniusCharacteristic_ofCharacter
+    {V : Type*} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
+    (ρ : Representation ℂ (Perm (Fin n)) V) (μ : n.Partition) :
+    (stableSchurBasis ℂ n).repr
+        (stableFrobeniusCharacteristic n (ClassFunction.ofCharacter ρ)) μ =
+      Module.finrank ℂ (Representation.IntertwiningMap (spechtModuleℂ μ).ρ ρ) := by
+  have : Invertible (Nat.card (Perm (Fin n)) : ℂ) :=
+    invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
+  rw [stableSchurBasis_repr_stableFrobeniusCharacteristic, ClassFunction.characterPairing_symm,
+    ClassFunction.characterPairing_ofCharacter_eq_finrank]
 
 /-- **The Schur expansion of a Frobenius characteristic**:
 `ch_n(f) = ∑_μ ⟨χ^μ, f⟩ s_μ`. -/
