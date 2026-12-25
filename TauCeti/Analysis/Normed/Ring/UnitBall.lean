@@ -50,8 +50,8 @@ the valuation ring of a nonarchimedean field.
   norm, topological nilpotence is equivalent to norm less than one.
 * `TauCeti.norm_map_lt_one_of_continuousAt_zero`: a zero-preserving monoid homomorphism continuous
   at zero preserves norm less than one when the target seminorm is power-multiplicative.
-* `TauCeti.isLinearTopology_of_norm_le_one`: if every element has norm at most one, the norm
-  topology is linear.
+* `TauCeti.isLinearTopology_of_norm_le_one`: if every element of the ring has norm at most one,
+  the norm topology of an ultrametric module over it is linear.
 * `TauCeti.norm_inverse_one_sub` and `TauCeti.norm_inverse_one_sub_sub_one`: the ultrametric
   Neumann estimates `‖(1 - x)⁻¹‖ = 1` and `‖(1 - x)⁻¹ - 1‖ = ‖x‖` for `‖x‖ < 1`.
 * `TauCeti.isUnit_unitClosedBall_of_norm_sub_one_lt`: perturbations of one are units of the
@@ -202,19 +202,21 @@ theorem norm_map_lt_one_of_continuousAt_zero {R S F : Type*} [SeminormedRing R] 
   simpa only [IsTopologicallyNilpotent, Function.comp_def, map_pow, map_zero] using
     hf.tendsto.comp (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hx)
 
-/-- **Linearity of the norm topology.** In an ultrametric seminormed ring in which every element
-has norm at most one, the open balls about zero are left ideals, so the norm topology is linear. -/
-theorem isLinearTopology_of_norm_le_one {R : Type*} [SeminormedRing R] [IsUltrametricDist R]
-    (h : ∀ x : R, ‖x‖ ≤ 1) : IsLinearTopology R R := by
-  let I : {ε : ℝ // 0 < ε} → Ideal R := fun ε ↦
+/-- **Linearity of the norm topology.** In an ultrametric seminormed module over a seminormed ring
+in which every element has norm at most one, the open balls about zero are submodules, so the norm
+topology is linear. For the ring acting on itself, the balls are left ideals. -/
+theorem isLinearTopology_of_norm_le_one {R M : Type*} [SeminormedRing R]
+    [SeminormedAddCommGroup M] [Module R M] [IsBoundedSMul R M] [IsUltrametricDist M]
+    (h : ∀ x : R, ‖x‖ ≤ 1) : IsLinearTopology R M := by
+  let I : {ε : ℝ // 0 < ε} → Submodule R M := fun ε ↦
     { carrier := Metric.ball 0 ε
       add_mem' := fun {x y} hx hy ↦ by
         simp only [Metric.mem_ball, dist_zero_right] at hx hy ⊢
         exact (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt hx hy)
       zero_mem' := Metric.mem_ball_self ε.property
       smul_mem' := fun c x hx ↦ by
-        simp only [Metric.mem_ball, dist_zero_right, smul_eq_mul] at hx ⊢
-        exact (norm_mul_le c x).trans_lt
+        simp only [Metric.mem_ball, dist_zero_right] at hx ⊢
+        exact (norm_smul_le c x).trans_lt
           ((mul_le_of_le_one_left (norm_nonneg _) (h c)).trans_lt hx) }
   exact IsLinearTopology.mk_of_hasBasis _ (s := I) (p := fun _ ↦ True)
     (Metric.nhds_basis_ball.to_hasBasis (fun ε hε ↦ ⟨⟨ε, hε⟩, trivial, le_rfl⟩)

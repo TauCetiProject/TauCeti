@@ -28,6 +28,11 @@ along `f ∣_ U` of the restriction to `f⁻¹ U`
 (`TauCeti.AlgebraicGeometry.restrictPushforwardIso`), and the general comparison
 `CategoryTheory.Functor.rightDerivedCompIso` for right derived functors gives the result.
 
+Similarly, for an isomorphism `e : Y ≅ Z`, restricting `R^q f_* M` along `e.inv` gives
+`R^q (f ≫ e.hom)_* M` (`AlgebraicGeometry.Scheme.Hom.higherDirectImageRestrictInvIso`), so that
+over an affine open `U` of the target the restriction of `R^q f_* M` to `U` is a higher direct
+image to `Spec Γ(Y, U)`.
+
 In particular, the vanishing of `R^q f_* M` can be checked on an open cover of the target
 (`AlgebraicGeometry.Scheme.Hom.isZero_higherDirectImage_iff_of_iSup_eq_top`).
 
@@ -63,6 +68,19 @@ def higherDirectImageRestrictIso (U : Y.Opens) (q : ℕ) :
     f.higherDirectImage q ⋙ Scheme.Modules.restrictFunctor U.ι ≅
       Scheme.Modules.restrictFunctor (f ⁻¹ᵁ U).ι ⋙ (f ∣_ U).higherDirectImage q :=
   Functor.rightDerivedCompIso _ _ _ _ (TauCeti.AlgebraicGeometry.restrictPushforwardIso f U) q
+
+/-- **Higher direct images along an isomorphism of targets.** For an isomorphism `e : Y ≅ Z`,
+restricting `R^q f_* M` along `e.inv : Z ⟶ Y` gives `R^q (f ≫ e.hom)_* M`, naturally in `M`. Over an
+affine open `U` of the target, with `e : U ≅ Spec Γ(Y, U)`, this reads the restriction of a higher
+direct image to `U` as a higher direct image to an affine scheme. -/
+def higherDirectImageRestrictInvIso {Z : Scheme.{u}} (e : Y ≅ Z) (q : ℕ) :
+    f.higherDirectImage q ⋙ Scheme.Modules.restrictFunctor e.inv ≅
+      (f ≫ e.hom).higherDirectImage q :=
+  Functor.rightDerivedCompIso (Scheme.Modules.pushforward f)
+    (Scheme.Modules.restrictFunctor e.inv) (𝟭 _) (Scheme.Modules.pushforward (f ≫ e.hom))
+    (Functor.isoWhiskerLeft _ (TauCeti.AlgebraicGeometry.pushforwardIsoRestrictFunctor e).symm ≪≫
+      Scheme.Modules.pushforwardComp f e.hom ≪≫ (Functor.leftUnitor _).symm) q ≪≫
+    Functor.leftUnitor _
 
 /-- **Higher direct image presheaves are local on the target.** Restricting the presheaf of modules
 `V ↦ H^q(f⁻¹ V, M)` to an open `U` of the target is the corresponding presheaf for `f ∣_ U` and

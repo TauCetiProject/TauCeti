@@ -212,25 +212,13 @@ lemma hasZeroVertex_iff_of_isLimit_fan (hF : IsLimit F) :
 lemma isPullbackSquare_iff_of_isLimit_fan (hF : IsLimit F) (σ : Δ[1] ⊗ Δ[1] ⟶ F.pt) :
     IsPullbackSquare σ ↔ ∀ i, IsPullbackSquare (σ ≫ F.proj i) := by
   rw [isPullbackSquare_iff, slice.isLimit_iff_of_isLimit_fan hF]
-  refine forall_congr' fun i ↦ ?_
-  have h : square.cospan (σ ≫ F.proj i) = square.cospan σ ≫ F.proj i := by
-    simp [square.cospan_def]
-  rw [isPullbackSquare_iff_isLimit h]
-  refine iff_of_eq (congrArg (slice.IsLimit _) (slice.objEquiv.injective (Subtype.ext ?_)))
-  rw [slice.objEquiv_map_app_coe, square.objEquiv_cone]
-  simp
+  exact forall_congr' fun i ↦ (isPullbackSquare_comp_iff_isLimit σ (F.proj i)).symm
 
 /-- A square in a product is a pushout if and only if each projection is a pushout. -/
 lemma isPushoutSquare_iff_of_isLimit_fan (hF : IsLimit F) (σ : Δ[1] ⊗ Δ[1] ⟶ F.pt) :
     IsPushoutSquare σ ↔ ∀ i, IsPushoutSquare (σ ≫ F.proj i) := by
   rw [isPushoutSquare_iff, coslice.isColimit_iff_of_isLimit_fan hF]
-  refine forall_congr' fun i ↦ ?_
-  have h : square.span (σ ≫ F.proj i) = square.span σ ≫ F.proj i := by
-    simp [square.span_def]
-  rw [isPushoutSquare_iff_isColimit h]
-  refine iff_of_eq (congrArg (coslice.IsColimit _) (coslice.objEquiv.injective (Subtype.ext ?_)))
-  rw [coslice.objEquiv_map_app_coe, square.objEquiv_cocone]
-  simp
+  exact forall_congr' fun i ↦ (isPushoutSquare_comp_iff_isColimit σ (F.proj i)).symm
 
 /-- A product of stable quasicategories is stable. -/
 instance isStable_piObj (X : ι → SSet.{u}) [HasProduct X] [∀ i, (X i).Quasicategory]

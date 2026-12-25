@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Concatenation.Basic
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Basic
+public import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # Concatenation of cyclotomic quiver Hecke algebras
@@ -56,6 +57,33 @@ def initialBlockMap (n m : ℕ) (h : n ≤ m) :
     CyclotomicQuiverHeckeAlgebra P n Λ →ₐ[k] CyclotomicQuiverHeckeAlgebra P m Λ :=
   lift (mkAlgHom.comp (blockMap P 0 n m (by omega)))
     (mkAlgHom_blockMap_cyclotomic (by omega))
+
+variable (P Λ) in
+/-- The cyclotomic algebra on `m` strands as a right module over the cyclotomic algebra on
+its initial `n ≤ m` strands. -/
+@[instance_reducible]
+def initialBlockModule (n m : ℕ) (h : n ≤ m) :
+    Module (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ (CyclotomicQuiverHeckeAlgebra P m Λ) :=
+  Module.compHom _ (initialBlockMap P Λ n m h).toRingHom.op
+
+variable (P Λ) in
+/-- In `initialBlockModule`, scalars act by right multiplication by their initial-block
+placement. -/
+@[simp]
+theorem initialBlockModule_smul (n m : ℕ) (h : n ≤ m)
+    (z : (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ)
+    (x : CyclotomicQuiverHeckeAlgebra P m Λ) :
+    letI := initialBlockModule P Λ n m h
+    z • x = x * initialBlockMap P Λ n m h z.unop :=
+  (rfl)
+
+variable (P Λ) in
+/-- Initial-block restriction of the right action respects the coefficient-ring scalars. -/
+theorem initialBlockModule_isScalarTower (n m : ℕ) (h : n ≤ m) :
+    letI := initialBlockModule P Λ n m h
+    IsScalarTower k (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ
+      (CyclotomicQuiverHeckeAlgebra P m Λ) :=
+  (AlgHom.op (initialBlockMap P Λ n m h)).isScalarTower_compHom
 
 /-- The initial-block map is induced by the quiver Hecke block map at position zero. -/
 @[simp]

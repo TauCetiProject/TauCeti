@@ -27,7 +27,9 @@ single integral continuation map.
   (`TauCeti.IsAdaptedPseudoGradient.signedContinuationMap_eq_of_apply_eq_flow`).
   The flow of `X₀` preserves `W^u_{X₀}(p)` and the flow of `X₁` preserves `W^s_{X₁}(q)`, so
   `Φ_s^{X₀}` carries `W^u_{X₀}(p) ∩ Ψ⁻¹ (W^s_{X₁}(q))` bijectively onto
-  `W^u_{X₀}(p) ∩ Φ⁻¹ (W^s_{X₁}(q))`. The sign of a point `y` is that of the comparison map
+  `W^u_{X₀}(p) ∩ Φ⁻¹ (W^s_{X₁}(q))`
+  (`TauCeti.IsAdaptedPseudoGradient.image_flow_unstableSet_inter_preimage_stableSet`).
+  The sign of a point `y` is that of the comparison map
   `N_q ∘ dΨ_y ∘ F_p` of the unstable frame `F_p` of `p` and the normal coordinates `N_q` of
   `W^s_{X₁}(q)`. Along the flows the unstable frame is multiplied by `e^{s}` and the normal
   coordinates by `e^{t}` (`TauCeti.IsAdaptedPseudoGradient.unstableFrame_flow`,
@@ -198,23 +200,6 @@ theorem signedContinuationCoeff_of_morseIndex_eq (Φ : M ≃ₘ^∞⟮𝓘(ℝ, 
     rintro c rfl h
     rfl
   rw [key' _ (Equiv.apply_symm_apply _ _), transportedCount_eq]
-
-/-- The time-`s` map of the flow of `X₀` carries `W^u_{X₀}(p) ∩ Ψ⁻¹ (W^s_{X₁}(q))` onto
-`W^u_{X₀}(p) ∩ Φ⁻¹ (W^s_{X₁}(q))`, for `Ψ = Φ_t^{X₁} ∘ Φ ∘ Φ_s^{X₀}`. -/
-private theorem image_flow_unstableSet_inter_preimage_stableSet (Φ : M → M) (s t : ℝ) (p q : M) :
-    hX₀.flow s '' (hX₀.flow.unstableSet p ∩
-      (hX₁.flow t ∘ Φ ∘ hX₀.flow s) ⁻¹' hX₁.flow.stableSet q) =
-      hX₀.flow.unstableSet p ∩ Φ ⁻¹' hX₁.flow.stableSet q := by
-  have hinv (z : M) : hX₀.flow s (hX₀.flow (-s) z) = z := by
-    rw [← Flow.map_add]
-    simp
-  ext z
-  simp only [mem_image, mem_inter_iff, mem_preimage, comp_apply, Flow.apply_mem_stableSet_iff]
-  refine ⟨?_, fun hz ↦ ⟨hX₀.flow (-s) z, ?_, hinv z⟩⟩
-  · rintro ⟨y, ⟨hyu, hys⟩, rfl⟩
-    exact ⟨(Flow.apply_mem_unstableSet_iff _ _).2 hyu, hys⟩
-  · rw [hinv z]
-    exact ⟨(Flow.apply_mem_unstableSet_iff _ _).2 hz.1, hz.2⟩
 
 /-- **The comparison maps along the end flows.** At a point `y` of `W^u_{X₀}(p)` with
 `Φ (Φ_s^{X₀} y) ∈ W^s_{X₁}(q)`, the comparison map along `Ψ = Φ_t^{X₁} ∘ Φ ∘ Φ_s^{X₀}` is

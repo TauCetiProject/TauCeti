@@ -89,11 +89,9 @@ private theorem exists_eigenvector_of_level [IsAlgClosed k] [FiniteDimensional k
   have hK := isUnitaryLevel_principalUnitaryLevel (ι := Fin 1) hI0
   have := (hK.hasFiniteType_finiteRationalPoints V).finite_doubleCoset
   -- The class set is finite and nonempty and every class stabiliser is trivial.
-  have : Nontrivial (V.algebraicModularFormsOfLevel ρ K 1) := by
-    refine Module.nontrivial_of_finrank_pos (R := k) ?_
-    rw [V.finrank_algebraicModularFormsOfLevel_eq_natCard_mul ρ hK.isOpen
-      fun g ↦ V.mackeySubgroup_eq_bot_of_le_principalUnitaryLevel hI le_rfl g]
-    exact Nat.mul_pos Nat.card_pos Module.finrank_pos
+  have : Nontrivial (V.algebraicModularFormsOfLevel ρ K 1) :=
+    Module.nontrivial_of_finrank_pos (R := k) (V.finrank_algebraicModularFormsOfLevel_pos ρ
+      hK.isOpen fun g ↦ V.mackeySubgroup_eq_bot_of_le_principalUnitaryLevel hI le_rfl g)
   let ι : finiteAdelicUnitaryGroup E (Fin 1) →*
       Subgroup.centralizer (K : Set (finiteAdelicUnitaryGroup E (Fin 1))) :=
     (MonoidHom.id _).codRestrict _ fun g ↦

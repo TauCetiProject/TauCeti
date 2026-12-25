@@ -138,7 +138,7 @@ private noncomputable def tensorRetraction : ℤ_[p] ⊗[ℤ] A →+ A :=
         simpa using congrArg (fun k : ℕ ↦ ((k : ℤ) * c) • x) (PadicInt.appr_natCast (p := p) 0 N)
       map_add' := fun a b ↦ by
         ext x
-        simp only [zsmulAddGroupHom_apply, AddMonoidHom.add_apply, ← add_zsmul, ← add_mul]
+        simp only [zsmulAddGroupHom_apply, add_apply, ← add_zsmul, ← add_mul]
         have hdvd := (PadicInt.appr_add_modEq a b N).dvd
         push_cast at hdvd
         have h := mul_zsmul_eq_zero hA hmc (dvd_sub_comm.mp hdvd) x

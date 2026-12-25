@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Quotient
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Data.ZMod.Basic
+import TauCeti.Algebra.AddConstMap
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -145,17 +146,14 @@ lemma hom_ext_of_le {f g : a ⟶ b} (h : ∀ r : ℕ, r ≤ a.len → f r = g r)
 
 /-- The map `ℤ →+c[m + 1, n + 1] ℤ` underlying `ofFin m n g`: it sends `r + q (m + 1)` to
 `g r + q (n + 1)` for `0 ≤ r ≤ m`. -/
-private def ofFinFun (m n : ℕ) (g : Fin (m + 1) → ℤ) : ℤ →+c[(m : ℤ) + 1, (n : ℤ) + 1] ℤ where
-  toFun x := g (Fin.ofNat (m + 1) (x % ((m : ℤ) + 1)).toNat) + x / ((m : ℤ) + 1) * ((n : ℤ) + 1)
-  map_add_const' x := by
-    rw [Int.add_emod_right, Int.add_ediv_of_dvd_right (dvd_refl _), Int.ediv_self (by positivity)]
-    ring
+private def ofFinFun (m n : ℕ) (g : Fin (m + 1) → ℤ) : ℤ →+c[(m : ℤ) + 1, (n : ℤ) + 1] ℤ :=
+  (AddConstMap.extendFin ((n : ℤ) + 1) g).replaceConsts _ _ (Nat.cast_succ m) rfl
 
 /-- `ofFinFun m n g` sends `r` to `g r` for `0 ≤ r ≤ m`. -/
 private lemma ofFinFun_of_lt (m n : ℕ) (g : Fin (m + 1) → ℤ) {r : ℤ} (h0 : 0 ≤ r)
     (h1 : r < (m : ℤ) + 1) : ofFinFun m n g r = g (Fin.ofNat (m + 1) r.toNat) := by
-  rw [ofFinFun, AddConstMap.coe_mk, Int.emod_eq_of_lt h0 h1, Int.ediv_eq_zero_of_lt h0 h1,
-    zero_mul, add_zero]
+  rw [ofFinFun, AddConstMap.coe_replaceConsts]
+  exact AddConstMap.extendFin_of_lt _ g h0 (by exact_mod_cast h1)
 
 /-- For `0 ≤ r ≤ m`, the element `r` of `Fin (m + 1)` has value `r`. -/
 private lemma val_ofNat_toNat {m : ℕ} {r : ℤ} (h0 : 0 ≤ r) (h1 : r < (m : ℤ) + 1) :

@@ -117,12 +117,7 @@ theorem IsOfExactOrder.subschemeι_comp_mulBy (h : E.IsOfExactOrder P N) :
 /-- The subgroup divisor of a point of exact order `N` is contained in `E[N]` as a closed
 subscheme. The order on ideal sheaves reverses containment of their closed subschemes. -/
 theorem IsOfExactOrder.ker_torsionι_le (h : E.IsOfExactOrder P N) :
-    (E.torsionι N).left.ker ≤ E.multiplesDivisor P N := by
-  let i : Over.mk ((E.multiplesDivisor P N).subschemeι ≫ E.structureMap) ⟶
-      Over.mk E.structureMap := Over.homMk (E.multiplesDivisor P N).subschemeι
-  let j := torsionLift i (Over.OverMorphism.ext h.subschemeι_comp_mulBy)
-  have hj := j.left.le_ker_comp (E.torsionι N).left
-  simpa only [← Over.comp_left, j, torsionLift_torsionι, i, Over.homMk_left,
-    Scheme.IdealSheafData.ker_subschemeι] using hj
+    (E.torsionι N).left.ker ≤ E.multiplesDivisor P N :=
+  ker_torsionι_le_of_subschemeι_comp_mulBy h.subschemeι_comp_mulBy
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom

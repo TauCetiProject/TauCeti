@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.RingTheory.Ideal.Quotient.ChineseRemainder
+import TauCeti.RingTheory.Ideal.Quotient.Representative
 
 /-!
 # Chinese remainder equivalences for rings and modules
@@ -19,6 +20,8 @@ This file packages the two facts into a linear equivalence
 
 ## Main declarations
 
+* `IsCoprime.exists_ne_zero_mk_eq_and_mk_eq` lifts two residues to one nonzero element
+  when the product ideal is nonzero.
 * `Ideal.quotientEquivPiOfEqInf`: the ring equivalence for an ideal equal to the intersection.
 * `Ideal.quotientSpanEquivPiOfAssociatedProd`: the ring equivalence for pairwise coprime factors.
 * `Ideal.quotientSMulTopEquivPiTensorProduct`: the Chinese remainder equivalence for modules.
@@ -28,6 +31,15 @@ This file packages the two facts into a linear equivalence
 public section
 
 open Function TensorProduct
+
+/-- Two residues at coprime ideals with nonzero product admit a common nonzero lift. -/
+theorem IsCoprime.exists_ne_zero_mk_eq_and_mk_eq {R : Type*} [CommRing R] {I J : Ideal R}
+    (hc : IsCoprime I J) (h : I * J ≠ ⊥) (u : R ⧸ I) (v : R ⧸ J) :
+    ∃ a ≠ (0 : R), Ideal.Quotient.mk I a = u ∧ Ideal.Quotient.mk J a = v := by
+  obtain ⟨a, ha, he⟩ := Ideal.Quotient.exists_ne_zero_mk_eq h
+    ((Ideal.quotientMulEquivQuotientProd _ _ hc).symm (u, v))
+  rw [RingEquiv.eq_symm_apply, Prod.ext_iff] at he
+  exact ⟨a, ha, by simpa using he⟩
 
 namespace Ideal
 

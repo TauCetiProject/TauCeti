@@ -12,8 +12,10 @@ import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Calculus.Deriv.Matrix
+import TauCeti.Analysis.Calculus.DSlope.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Analysis.Matrix.Order
+import TauCeti.Analysis.Matrix.PosSemidef.FinTwo
 import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
@@ -34,6 +36,10 @@ The two directions hold under weaker and different hypotheses on `I`:
 * `TauCeti.isMatrixMonotoneOn_of_posSemidef_loewnerMatrix`: on an interval `I` of any kind, if `f`
   is differentiable at every point of `I` and its Loewner matrices at `n` points of `I` are
   positive semidefinite, then `f` is matrix monotone of order `n` on `I`.
+
+At two interior points of differentiability,
+`TauCeti.IsMatrixMonotoneOn.dslope_sq_le_deriv_mul_deriv`
+bounds the squared divided difference by the product of the derivatives for orders at least two.
 
 ## The argument
 
@@ -122,6 +128,22 @@ theorem IsMatrixMonotoneOn.posSemidef_loewnerMatrix {ι : Type*} [Fintype ι]
       (le_add_of_nonneg_right (smul_nonneg htpos.le hJ.nonneg))
   rw [zero_add, zero_smul, add_zero]
   exact (Matrix.le_iff.1 hle).smul (inv_nonneg.2 htpos.le)
+
+/-- The two-point Loewner inequality at interior points of differentiability.
+Only the two indicated derivatives are needed.
+See R. Bhatia, *Matrix Analysis* (1997), proof of Theorem V.3.6, p. 127. -/
+theorem IsMatrixMonotoneOn.dslope_sq_le_deriv_mul_deriv
+    (hf : IsMatrixMonotoneOn n f I) (hn : 2 ≤ n) {x y : ℝ}
+    (hx : x ∈ interior I) (hy : y ∈ interior I)
+    (hfx : DifferentiableAt ℝ f x) (hfy : DifferentiableAt ℝ f y) :
+    dslope f x y ^ 2 ≤ deriv f x * deriv f y := by
+  have hL := (hf.mono interior_subset).posSemidef_loewnerMatrix (x := ![x, y])
+    (by simpa using hn) isOpen_interior
+    (by simp [Fin.forall_fin_two, hx, hy]) (by simp [Fin.forall_fin_two, hfx, hfy])
+  rw [Matrix.eta_fin_two (loewnerMatrix f ![x, y] : Matrix _ _ ℂ)] at hL
+  simp only [loewnerMatrix_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+    dslope_same, dslope_comm f y x] at hL
+  exact ((Matrix.posSemidef_fin_two_ofReal_iff _ _ _).mp hL).2.2
 
 /-- **Loewner's criterion, sufficiency.** Let `I` be an interval of any kind and `f` differentiable
 at every point of `I`. If the Loewner matrix of `f` at every `n` points of `I` is positive

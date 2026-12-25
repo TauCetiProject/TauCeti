@@ -45,7 +45,7 @@ theorem isCharacterMap_frobenius (p k : ℕ) (A : Type*) [CommRing A] [ExpChar A
   apply isCharacterMap_iff.mpr
   intro s
   rw [frobenius_weightTorusPoints, torusPointMap_nsmul, torusPointMap_one,
-    MonoidHom.pow_apply, MonoidHom.id_apply]
+    pow_apply, MonoidHom.id_apply]
 
 /-- The spin carrier's pinned fork exchange pulls characters back by precomposition with
 `graphPermD`. This is the inverse diagram action, since the fork exchange is an involution. -/

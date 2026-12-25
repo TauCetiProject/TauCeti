@@ -32,8 +32,12 @@ absolutely continuous with respect to `|μ|`.
   `ν (s i) → 0`.
 * `MeasureTheory.VectorMeasure.apply_sdiff_of_variation_eq_zero`: `μ (s \ t) = μ s` when
   `|μ| t = 0`.
+* `MeasureTheory.VectorMeasure.restrict_eq_self_iff_variation_compl_eq_zero`:
+  `μ.restrict s = μ` exactly when `|μ| sᶜ = 0`, for measurable `s`.
 * `MeasureTheory.VectorMeasure.apply_eq_of_ae_eq`: `μ s = μ t` when `s` and `t` agree
   `|μ|`-almost everywhere.
+* `MeasureTheory.VectorMeasure.variation_compl_singleton_eq_zero_iff`: `|μ|` vanishes off a
+  point `x` exactly when `μ` is the Dirac measure at `x` with mass `μ {x}`.
 * `MeasureTheory.VectorMeasure.variation_codRestrict`: regarding a vector measure as a measure in
   a submodule containing its values does not change its variation.
 * `MeasureTheory.VectorMeasure.variation_mapRangeL_le`: `|φ ∘ μ| ≤ ‖φ‖₊ • |μ|`.
@@ -46,6 +50,14 @@ absolutely continuous with respect to `|μ|`.
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces, Volume I:
   Martingales and Littlewood–Paley Theory*, Springer, 2016, Section 1.3: absolute continuity
   of vector measures of bounded variation.
+
+## Provenance
+
+`restrict_eq_self_iff_variation_compl_eq_zero` is adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/FiniteVariation/VectorMeasure.lean` by Rémy Degenne, declaration
+`restrict_eq_self_of_variation_compl`.
 -/
 
 public section
@@ -83,6 +95,15 @@ theorem apply_sdiff_of_variation_eq_zero {s t : Set X} (hs : MeasurableSet s)
   rw [← of_add_of_sdiff (ht.inter hs) hs Set.inter_subset_right, h0, zero_add,
     Set.sdiff_inter_self_eq_sdiff]
 
+/-- A vector measure is equal to its restriction to a measurable set `s` exactly when its variation
+vanishes off `s`. -/
+theorem restrict_eq_self_iff_variation_compl_eq_zero {s : Set X} (hs : MeasurableSet s) :
+    μ.restrict s = μ ↔ μ.variation sᶜ = 0 := by
+  refine ⟨fun h => ?_, fun h => ext fun t ht => ?_⟩
+  · rw [← h, variation_restrict hs, Measure.restrict_apply hs.compl, Set.compl_inter_self,
+      measure_empty]
+  · rw [restrict_apply μ hs ht, ← Set.sdiff_compl, apply_sdiff_of_variation_eq_zero ht hs.compl h]
+
 /-- A vector measure takes the same value on two measurable sets that agree up to a set of zero
 variation. -/
 theorem apply_eq_of_ae_eq {s t : Set X} (hs : MeasurableSet s) (ht : MeasurableSet t)
@@ -93,6 +114,19 @@ theorem apply_eq_of_ae_eq {s t : Set X} (hs : MeasurableSet s) (ht : MeasurableS
   have hts0 : μ (t \ s) = 0 :=
     (variation_apply_eq_zero (ht.diff hs)).1 hts' _ subset_rfl (ht.diff hs)
   rw [← of_sdiff_of_sdiff_eq_zero hs ht hts0, hst0, zero_add]
+
+/-- A vector measure has zero variation off a point `x` exactly when it is the Dirac measure at
+`x` with mass `μ {x}`. -/
+theorem variation_compl_singleton_eq_zero_iff [MeasurableSingletonClass X] {x : X} :
+    μ.variation {x}ᶜ = 0 ↔ μ = dirac x (μ {x}) := by
+  refine ⟨fun h => ext fun s hs => ?_, fun h => ?_⟩
+  · rw [← apply_sdiff_of_variation_eq_zero hs (measurableSet_singleton x).compl h,
+      Set.sdiff_compl]
+    by_cases hx : x ∈ s
+    · rw [Set.inter_singleton_of_mem hx, dirac_apply_of_mem hs hx]
+    · rw [Set.inter_singleton_eq_empty.2 hx, dirac_apply_of_notMem hx, empty]
+  · rw [h, variation_dirac]
+    simp
 
 /-- **`ε`–`δ` absolute continuity of a vector measure.** A vector measure of finite variation has
 variation absolutely continuous with respect to a positive measure `ν` exactly when `‖μ s‖ₑ` is

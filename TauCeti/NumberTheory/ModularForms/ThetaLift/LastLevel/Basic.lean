@@ -44,16 +44,67 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
 /-! ### Fixing columns at the chosen places -/
 
+/-- The places of `columnFixingLevel C Q P b`: the chosen places `C` and the twist places `Q`,
+as a family indexed by `C ⊕ Q`. -/
+@[expose] def columnFixingPlaces (C Q : Finset (HeightOneSpectrum (𝓞 E))) :
+    C ⊕ Q → HeightOneSpectrum (𝓞 E) :=
+  Sum.elim (fun w : C ↦ w.val) (fun w : Q ↦ w.val)
+
+omit [NumberField E] [IsCMField E] in
+@[simp] theorem columnFixingPlaces_inl {C Q : Finset (HeightOneSpectrum (𝓞 E))} (w : C) :
+    columnFixingPlaces C Q (.inl w) = w.val :=
+  (rfl)
+
+omit [NumberField E] [IsCMField E] in
+@[simp] theorem columnFixingPlaces_inr {C Q : Finset (HeightOneSpectrum (𝓞 E))} (w : Q) :
+    columnFixingPlaces C Q (.inr w) = w.val :=
+  (rfl)
+
+omit [NumberField E] [IsCMField E] in
+/-- For disjoint chosen and twist places, the places of `columnFixingLevel` are pairwise
+distinct. -/
+theorem columnFixingPlaces_injective {C Q : Finset (HeightOneSpectrum (𝓞 E))}
+    (h : Disjoint C Q) : Function.Injective (columnFixingPlaces C Q) :=
+  Subtype.val_injective.sumElim Subtype.val_injective fun a b hab ↦
+    Finset.disjoint_left.mp h a.property (hab ▸ b.property)
+
+/-- The subgroup of the residue groups at `columnFixingPlaces C Q` of the families that fix the
+standard basis vectors indexed by `P` at the chosen places and are block upper triangular for `b`
+at the twist places. -/
+def columnFixingResidueSubgroup (C Q : Finset (HeightOneSpectrum (𝓞 E))) (P : Set ι)
+    (b : ι → β) : Subgroup (∀ i, GL ι (IsLocalRing.ResidueField
+      ((columnFixingPlaces C Q i).adicCompletionIntegers E))) :=
+  Subgroup.pi Set.univ fun
+    | .inl w => columnRowFixingSubgroup
+        (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) P ∅
+    | .inr w =>
+      blockTriangularGroup (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) b
+
+omit [IsCMField E] in
+/-- Membership in `columnFixingResidueSubgroup`, place by place. -/
+@[simp] theorem mem_columnFixingResidueSubgroup_iff {C Q : Finset (HeightOneSpectrum (𝓞 E))}
+    {P : Set ι} {b : ι → β} {h : ∀ i, GL ι (IsLocalRing.ResidueField
+      ((columnFixingPlaces C Q i).adicCompletionIntegers E))} :
+    h ∈ columnFixingResidueSubgroup C Q P b ↔
+      (∀ w : C, h (.inl w) ∈ columnRowFixingSubgroup _ P ∅) ∧
+        ∀ w : Q, h (.inr w) ∈ blockTriangularGroup _ b := by
+  rw [columnFixingResidueSubgroup, Subgroup.mem_pi]
+  simp only [Set.mem_univ, true_implies, Sum.forall]
+  -- The places `columnFixingPlaces C Q (.inl w)` and `w.val` agree by definition.
+  exact Iff.rfl
+
 /-- The level of integral points whose reductions fix the standard basis vectors indexed by `P`
 at the chosen places `C` and are block upper triangular for `b` at the twist places `Q`. -/
 def columnFixingLevel (C Q : Finset (HeightOneSpectrum (𝓞 E))) (P : Set ι) (b : ι → β) :
     Subgroup (finiteAdelicUnitaryGroup E ι) :=
-  residueLevel E ι (Sum.elim (fun w : C ↦ w.val) (fun w : Q ↦ w.val))
-    (Subgroup.pi Set.univ fun
-      | .inl w => columnRowFixingSubgroup
-          (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) P ∅
-      | .inr w =>
-        blockTriangularGroup (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) b)
+  residueLevel E ι (columnFixingPlaces C Q) (columnFixingResidueSubgroup C Q P b)
+
+/-- `columnFixingLevel C Q P b` is the residue level of `columnFixingResidueSubgroup C Q P b` at
+the places `columnFixingPlaces C Q`. -/
+theorem columnFixingLevel_eq_residueLevel (C Q : Finset (HeightOneSpectrum (𝓞 E))) (P : Set ι)
+    (b : ι → β) : columnFixingLevel C Q P b =
+      residueLevel E ι (columnFixingPlaces C Q) (columnFixingResidueSubgroup C Q P b) :=
+  (rfl)
 
 /-- For an integral point, no choice of a lift to integral coordinates is needed to test
 membership in the level. -/
@@ -62,7 +113,7 @@ membership in the level. -/
     (g : finiteAdelicUnitaryGroup E ι) ∈ columnFixingLevel C Q P b ↔
       (∀ w ∈ C, residueProj E ι w g ∈ columnRowFixingSubgroup _ P ∅) ∧
       ∀ w ∈ Q, (residueProj E ι w g).val.BlockTriangular b := by
-  rw [columnFixingLevel, coe_mem_residueLevel_iff, Subgroup.mem_pi]
+  rw [columnFixingLevel, coe_mem_residueLevel_iff, columnFixingResidueSubgroup, Subgroup.mem_pi]
   simp only [Set.mem_univ, true_implies, Sum.forall, residuePi_apply]
   -- Reduce each place and its dependent subgroup together so the membership simp lemmas match.
   change ((∀ w : C, residueProj E ι w.val g ∈ columnRowFixingSubgroup _ P ∅) ∧
@@ -89,7 +140,7 @@ theorem columnFixingLevel_anti {C Q : Finset (HeightOneSpectrum (𝓞 E))} {P P'
     (b : ι → β) (hP : P ⊆ P') : columnFixingLevel C Q P' b ≤ columnFixingLevel C Q P b := by
   apply residueLevel_mono
   intro x hx
-  rw [Subgroup.mem_pi] at hx ⊢
+  rw [columnFixingResidueSubgroup, Subgroup.mem_pi] at hx ⊢
   rintro (w | w) hw
   · exact columnRowFixingSubgroup_le hP le_rfl (hx (.inl w) hw)
   · exact hx (.inr w) hw
@@ -142,7 +193,7 @@ def columnFixingLevelChar {A : Type*} [CommMonoid A]
     (g : columnFixingLevel C Q P b) :
     columnFixingLevelChar s χ g = ∏ w : Q, ∏ a : s, χ w a (GeneralLinearGroup.det
       (BlockTriangularGroup.diagBlock b a.val (columnFixingLevelResidue w g))) := by
-  simp only [columnFixingLevelChar, MonoidHom.finsetProd_apply, MonoidHom.comp_apply,
+  simp only [columnFixingLevelChar, prod_apply, MonoidHom.comp_apply,
     BlockTriangularGroup.detProdCharOn_apply]
 
 /-- A point of the level that is principal at every twist prime has character value one. -/

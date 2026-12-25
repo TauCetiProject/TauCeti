@@ -46,7 +46,17 @@ summing these bounds controls the difference of the product integrals.
 
 * `TauCeti.lintegral_fintype_prod_eq_prod`: the product formula, for measurable factors.
 * `TauCeti.lintegral_fintype_prod_eq_prod₀`: the same for almost everywhere measurable factors.
+* `TauCeti.lintegral_eval_removeNth`: singling out one coordinate of a `Fin (n + 1)`-indexed
+  product measure.
+* `TauCeti.sum_lintegral_eval_removeNth`: the leave-one-out identity, singling out each of
+  `n + 1` independent points in turn.
 * `TauCeti.lintegral_pi_update`: refreshing a coordinate preserves lower integrals.
+* `TauCeti.lintegral_lintegral_update_eval_swap`: exchanging a coordinate with an independent
+  copy preserves lower integrals of functions of the pair.
+* `TauCeti.integral_integral_update_eval_swap`: the exchange preserves Bochner integrals of
+  integrable functions of the pair.
+* `TauCeti.lintegral_lintegral_update_eq_of_add_eq`: two functions of the pair whose
+  symmetrizations under the exchange agree have the same lower integral.
 * `TauCeti.ae_memLp_pi_update`: almost every refreshed coordinate slice is in `Lᵖ`.
 * `TauCeti.integral_pi_eq_integral_integral_update`: the two-coordinate Fubini
   identity.
@@ -115,6 +125,51 @@ theorem lintegral_pi_update (μ : ∀ i, Measure (α i)) [∀ i, IsProbabilityMe
   funext x
   simp only [Function.update_idem]
   simp
+
+/-- **Exchanging a coordinate with an independent copy.** Over a finite product of σ-finite
+measures, the pair `(update x i z, x i)` with `x ∼ Measure.pi μ` and `z ∼ μ i` independent has the
+same law as `(x, z)`, so it gives the same lower integrals. -/
+theorem lintegral_lintegral_update_eval_swap (μ : ∀ i, Measure (α i))
+    [∀ i, SigmaFinite (μ i)] (i : ι) {K : (∀ j, α j) → α i → ℝ≥0∞}
+    (hK : Measurable (Function.uncurry K)) :
+    ∫⁻ x, ∫⁻ z, K (Function.update x i z) (x i) ∂μ i ∂Measure.pi μ =
+      ∫⁻ x, ∫⁻ z, K x z ∂μ i ∂Measure.pi μ := by
+  have h := measurePreserving_update_eval_swap μ i
+  exact (lintegral_prod _ (hK.comp h.measurable).aemeasurable).symm.trans
+    ((h.lintegral_comp hK).trans (lintegral_prod _ hK.aemeasurable))
+
+/-- The Bochner form of `TauCeti.lintegral_lintegral_update_eval_swap`: for a function `K` of the
+pair `(x, z)` integrable under `Measure.pi μ ⊗ μ i`, exchanging the `i`-th coordinate of `x` with
+`z` does not change the iterated integral. -/
+theorem integral_integral_update_eval_swap {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (i : ι) {K : (∀ j, α j) → α i → E}
+    (hK : Integrable (Function.uncurry K) ((Measure.pi μ).prod (μ i))) :
+    ∫ x, ∫ z, K (Function.update x i z) (x i) ∂μ i ∂Measure.pi μ =
+      ∫ x, ∫ z, K x z ∂μ i ∂Measure.pi μ :=
+  ((measurePreserving_update_eval_swap μ i).integral_integral_comp hK).trans (integral_prod _ hK)
+
+/-- **Symmetrization under the exchange of a coordinate.** If two functions `K` and `L` of the pair
+`(x, z)` have the same sum with their composition with the exchange
+`(x, z) ↦ (update x i z, x i)`, then they have the same lower integral over
+`Measure.pi μ ⊗ μ i`. -/
+theorem lintegral_lintegral_update_eq_of_add_eq (μ : ∀ i, Measure (α i))
+    [∀ i, SigmaFinite (μ i)] (i : ι) {K L : (∀ j, α j) → α i → ℝ≥0∞}
+    (hK : Measurable (Function.uncurry K)) (hL : Measurable (Function.uncurry L))
+    (h : ∀ x z, K x z + K (Function.update x i z) (x i) =
+      L x z + L (Function.update x i z) (x i)) :
+    ∫⁻ x, ∫⁻ z, K x z ∂μ i ∂Measure.pi μ = ∫⁻ x, ∫⁻ z, L x z ∂μ i ∂Measure.pi μ := by
+  -- Each side is half the integral of its symmetrization.
+  have hsym (M : (∀ j, α j) → α i → ℝ≥0∞) (hM : Measurable (Function.uncurry M)) :
+      ∫⁻ x, ∫⁻ z, (M x z + M (Function.update x i z) (x i)) ∂μ i ∂Measure.pi μ =
+        2 * ∫⁻ x, ∫⁻ z, M x z ∂μ i ∂Measure.pi μ := by
+    have hM' : ∀ x, Measurable (M x) := fun x ↦ hM.comp measurable_prodMk_left
+    rw [two_mul]
+    nth_rw 2 [← lintegral_lintegral_update_eval_swap μ i hM]
+    rw [← lintegral_add_left hM.lintegral_prod_right]
+    exact lintegral_congr fun x ↦ lintegral_add_left (hM' x) _
+  refine (ENNReal.mul_right_inj two_ne_zero ENNReal.ofNat_ne_top).1 ?_
+  rw [← hsym K hK, ← hsym L hL]
+  simp_rw [h]
 
 /-- For an `Lᵖ` function on a finite product of σ-finite measures, almost every section along a
 finite factor is again in `Lᵖ` under that factor. -/
@@ -266,6 +321,18 @@ theorem integral_comp_eval_mul_comp_eval {𝕜 : Type*} [RCLike 𝕜] (P : ∀ i
             simp [hfk k hk, RCLike.real_smul_eq_coe_mul]), ← RCLike.ofReal_prod,
           RCLike.real_smul_eq_coe_mul, mul_comm]
 
+/-- **Singling out one coordinate.** For a `Fin (n + 1)` family of σ-finite measures and any
+coordinate `i`, the lower integral over the product measure of a function of the `i`-th point and
+the others is its lower integral over the product of `μ i` with the product measure of the other
+factors. The function need not be measurable. -/
+theorem lintegral_eval_removeNth {n : ℕ} {α : Fin (n + 1) → Type*}
+    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
+    (i : Fin (n + 1)) (f : α i × (∀ j, α (i.succAbove j)) → ℝ≥0∞) :
+    ∫⁻ x, f (x i, i.removeNth x) ∂Measure.pi μ =
+      ∫⁻ z, f z ∂(μ i).prod (Measure.pi fun j => μ (i.succAbove j)) := by
+  rw [(measurePreserving_piFinSuccAbove μ i).lintegral_map_equiv f]
+  simp only [MeasurableEquiv.piFinSuccAbove_apply, Fin.insertNthEquiv_symm_apply]
+
 /-- For a `Fin (n + 1)` family of σ-finite measures, split the lower integral of a
 coordinatewise product into a lower integral over the binary product of `μ 0` and the
 remaining product measure. The factors `f i` need not be measurable. -/
@@ -274,11 +341,19 @@ theorem lintegral_pi_prod_succ {n : ℕ} {α : Fin (n + 1) → Type*}
     {f : ∀ i, α i → ℝ≥0∞} :
     ∫⁻ x, ∏ i, f i (x i) ∂Measure.pi μ =
       ∫⁻ z, f 0 z.1 * ∏ j, f ((0 : Fin (n + 1)).succAbove j) (z.2 j)
-        ∂(μ 0).prod (Measure.pi fun j => μ ((0 : Fin (n + 1)).succAbove j)) :=
-  (lintegral_congr fun x : ∀ i, α i => Fin.prod_univ_succAbove (fun i => f i (x i)) 0).trans
-    ((measurePreserving_piFinSuccAbove μ 0).lintegral_map_equiv
-      (fun z => f 0 z.1 * ∏ j, f ((0 : Fin (n + 1)).succAbove j) (z.2 j))
-      (MeasurableEquiv.piFinSuccAbove α 0)).symm
+        ∂(μ 0).prod (Measure.pi fun j => μ ((0 : Fin (n + 1)).succAbove j)) := by
+  rw [← lintegral_eval_removeNth μ 0]
+  simp only [Fin.prod_univ_succAbove _ 0, Fin.removeNth_apply]
+
+/-- **The leave-one-out identity.** For a σ-finite measure `μ`, integrating a function of one
+point and `n` others over `n + 1` independent points, with each point singled out in turn, gives
+`n + 1` times its integral over a point and `n` independent others. The function need not be
+measurable. -/
+theorem sum_lintegral_eval_removeNth {β : Type*} [MeasurableSpace β] (μ : Measure β)
+    [SigmaFinite μ] {n : ℕ} (f : β × (Fin n → β) → ℝ≥0∞) :
+    ∑ i : Fin (n + 1), ∫⁻ x, f (x i, i.removeNth x) ∂Measure.pi (fun _ : Fin (n + 1) ↦ μ) =
+      (n + 1) * ∫⁻ z, f z ∂μ.prod (Measure.pi fun _ : Fin n ↦ μ) := by
+  simp [lintegral_eval_removeNth (fun _ : Fin (n + 1) ↦ μ) _ f]
 
 /-- Reindex a product integrand along an equivalence of finite index types. -/
 theorem lintegral_pi_prod_reindex {ι κ : Type*} [Fintype ι] [Fintype κ]

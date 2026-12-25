@@ -46,6 +46,8 @@ unitary group is precisely the block-diagonal subgroup `U(p) × U(q)` (the range
   `Matrix.unitaryGroupOf.commute_cartanHomeomorph_symm_apply_snd`,
   `Matrix.unitaryGroupOf.existsUnique_unitary_mul_exp`: global Cartan homeomorphism and unique
   polar factorization in `unitaryGroupOf J`.
+* `Matrix.unitaryGroupOf.exists_unitary_mul_posDef_eq`: every element of `unitaryGroupOf J` is the
+  product of a unitary matrix and a positive definite matrix, both in `unitaryGroupOf J`.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.existsUnique_fromBlocksHom_mul_exp`: unique polar
   factorization in `U(p, q)` and `O(p, q)` with block-diagonal unitary factor in `U(p) × U(q)`.
 
@@ -176,6 +178,24 @@ theorem existsUnique_unitary_mul_exp {J : Matrix n n 𝕜} (hJ_sq : J * J = 1)
   refine (existsUnique_congr fun p ↦ ?_).1
     ((cartanHomeomorph hJ_sq).bijective.existsUnique g)
   rw [Subtype.ext_iff, Units.ext_iff, val_cartanHomeomorph_apply, eq_comm]
+
+/-- **Polar decomposition inside `unitaryGroupOf J`** for an involution `J` over `ℝ` or `ℂ`: every
+`g ∈ unitaryGroupOf J` is a product `g = k * z` with `k` unitary, `z` positive definite and both in
+`unitaryGroupOf J`. -/
+theorem exists_unitary_mul_posDef_eq {J : Matrix n n 𝕜} (hJ_sq : J * J = 1) {g : GL n 𝕜}
+    (hg : g ∈ unitaryGroupOf J) :
+    ∃ k ∈ unitaryGroupOf J, (k : Matrix n n 𝕜) ∈ unitaryGroup n 𝕜 ∧
+      ∃ z ∈ unitaryGroupOf J, (z : Matrix n n 𝕜).PosDef ∧ g = k * z := by
+  obtain ⟨⟨⟨u, hu⟩, X, _⟩, h, -⟩ := existsUnique_unitary_mul_exp hJ_sq ⟨g, hg⟩
+  refine ⟨Unitary.toUnits u, hu, u.property, (Unitary.toUnits u)⁻¹ * g,
+    mul_mem (inv_mem hu) hg, ?_, by simp⟩
+  have hz : (((Unitary.toUnits u)⁻¹ * g : GL n 𝕜) : Matrix n n 𝕜) = exp X.val := by
+    have hg' : (g : Matrix n n 𝕜) = (Unitary.toUnits u : GL n 𝕜) * exp X.val := by
+      rw [Unitary.val_toUnits_apply]
+      exact h
+    rw [Units.val_mul, hg', Units.inv_mul_cancel_left]
+  rw [hz]
+  exact Matrix.IsHermitian.posDef_exp X.property
 
 end Matrix.unitaryGroupOf
 

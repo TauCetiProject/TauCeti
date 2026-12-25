@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.Immersed.Basic
 public import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
+public import TauCeti.Geometry.Lie.Subgroup.Units
 
+import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.Topology.Algebra.Group.Separation
 
 /-!
@@ -29,6 +31,8 @@ In particular, every exponential curve contained in a countable subgroup is cons
 * `TauCeti.Lie.IsImmersedLieSubgroup.eq_bot_of_countable`: a countable immersed subgroup is trivial.
 * `TauCeti.Lie.lieSubalgebraOfSubgroup_eq_bot_of_countable`: a countable subgroup has zero
   canonical Lie algebra.
+* `Subgroup.eq_zero_of_mem_linearLieAlgebra_of_countable`: the linear Lie algebra of a countable
+  subgroup of the units of a complete real normed algebra is zero.
 
 ## References
 
@@ -77,3 +81,27 @@ theorem lieSubalgebraOfSubgroup_eq_bot_of_countable {K : Subgroup G} (hK : (K : 
 
 
 end TauCeti.Lie
+
+namespace Subgroup
+
+attribute [local instance] TauCeti.normedAlgebraRatOfReal
+
+variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [CompleteSpace R]
+
+/-- The linear Lie algebra of a countable subgroup of the units is zero. The subgroup need not be
+closed. -/
+theorem eq_zero_of_mem_linearLieAlgebra_of_countable {G : Subgroup Rˣ}
+    (hc : (G : Set Rˣ).Countable) {x : R} (hx : x ∈ G.linearLieAlgebra) : x = 0 := by
+  -- The exponential line is a connected subset of a countable set, so it is constant.
+  have hline (t : ℝ) : NormedSpace.exp (t • x) = 1 := by
+    have hconn : IsPreconnected (range fun s : ℝ ↦ NormedSpace.exp (s • x)) :=
+      isPreconnected_range (NormedSpace.exp_continuous.comp (continuous_id.smul continuous_const))
+    have hsub : (range fun s : ℝ ↦ NormedSpace.exp (s • x)) ⊆ Units.val '' (G : Set Rˣ) :=
+      range_subset_iff.2 fun s ↦ ⟨_, mem_linearLieAlgebra_iff.1 hx s, TauCeti.expUnit_coe _⟩
+    simpa using (hc.image _).isTotallyDisconnected _ hsub hconn ⟨t, rfl⟩ ⟨0, rfl⟩
+  -- Its derivative at `0` is `x`.
+  have h := hasDerivAt_exp_smul_const x (0 : ℝ)
+  simp only [hline, one_mul] at h
+  exact h.unique (hasDerivAt_const 0 1)
+
+end Subgroup

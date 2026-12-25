@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.Probability.StrongLaw
 public import TauCeti.Probability.Process.Excursion.MarkovChain
-import TauCeti.Data.List.Intervals
 import TauCeti.Probability.MarkovChain.Returns
 
 /-!
@@ -37,10 +36,11 @@ space, whose cycle sum is `ℙ_x`-integrable (at any state):
 ∫⁻ w, cycleSum x h w ∂ℙ_x = ∫⁻ y, h y ∂λ_x,      ∫ w, cycleSum x h w ∂ℙ_x = ∫ y, h y ∂λ_x.
 ```
 
-On a counting-measure-irreducible chain with `x` recurrent, every invariant measure `μ` with
-`μ {x} ≠ ∞` is `μ {x} • λ_x`, which turns the cycle formula into
-`∫ h ∂μ = μ {x} · E_x[cycleSum x h]` for every invariant measure `μ`, finite or not (if
-`μ {x} = ∞`, then every state has infinite mass and both sides degenerate).
+On a counting-measure-irreducible chain with measurable singletons and `x` recurrent, every
+invariant measure `μ` is `μ {x} • λ_x`. The cycle formula gives
+`∫ h ∂μ = μ {x} · E_x[cycleSum x h]` for nonnegative functions and, with the real scalar
+`μ.real {x}`, for `μ`-integrable functions with values in a normed space. If `μ {x} = ∞`, every
+state has infinite mass and every `μ`-integrable function vanishes everywhere.
 
 These identities are the basic input of the regenerative approach to limit theorems for additive
 functionals `∑_{k < n} h (X_k)`. On a countable state space, the sums of `h` over the successive
@@ -62,10 +62,15 @@ return cycles of the chain started at a recurrent state `x` are independent copi
   `ProbabilityTheory.Kernel.IsRecurrent.lintegral_cycleSum` and
   `ProbabilityTheory.Kernel.IsRecurrent.integral_cycleSum`: the cycle formula against the cycle
   occupation measure.
-* `ProbabilityTheory.Kernel.Invariant.lintegral_eq_mul_lintegral_cycleSum`,
-  `ProbabilityTheory.Kernel.Invariant.integrable_cycleSum` and
+* `ProbabilityTheory.Kernel.integrable_cycleOccupation_of_comp_le` and
+  `ProbabilityTheory.Kernel.integrable_cycleSum_of_comp_le`: with measurable singletons, a function
+  integrable for a subinvariant measure (`κ ∘ₘ μ ≤ μ`) giving positive mass to `x` is integrable
+  for the cycle occupation measure and has an integrable cycle sum. Neither irreducibility nor
+  recurrence is required.
+* `ProbabilityTheory.Kernel.Invariant.lintegral_eq_mul_lintegral_cycleSum` and
   `ProbabilityTheory.Kernel.Invariant.integral_eq_measureReal_smul_integral_cycleSum`: the cycle
-  formula against an invariant measure of an irreducible chain.
+  formula at a recurrent state of a counting-measure-irreducible chain with measurable singletons,
+  for nonnegative functions and for functions integrable against the invariant measure.
 * `ProbabilityTheory.Kernel.IsRecurrent.ae_tendsto_inv_smul_sum_excursion`: the strong law of
   large numbers for the Banach-valued sums over successive return cycles.
 
@@ -179,8 +184,10 @@ theorem cycleSum_eq_add_sum_excursion_zero {x : α} {w : ℕ → α} (h0 : w 0 =
         (by rw [← hm]; exact_mod_cast hjm)
     simpa [h0] using visitCount_eq_succ_of_forall_ne w (by omega) hne
   have hv1 : visitTime w x 1 = m := hcount ▸ visitTime_visitCount hmx
-  rw [cycleSum_of_hittingAfter_eq hm.symm, sum_range_eq_add_Ico _ hm1]
-  simp [excursion_def, visitTime_zero_of_eq h0, hv1, List.sum_map_Ico, h0]
+  have hrange : range m = Ico (visitTime w x 0) (visitTime w x 1) := by
+    rw [visitTime_zero_of_eq h0, hv1, range_eq_Ico]
+  rw [cycleSum_of_hittingAfter_eq hm.symm, hrange]
+  exact sum_Ico_visitTime_eq_add_sum_excursion ⟨m, hmx, hcount⟩ h
 
 end Algebraic
 
@@ -239,7 +246,7 @@ theorem ae_forall_lt_hittingAfter_of_ae_cycleOccupation {p : α → Prop}
   refine (ae_restrict_iff'
     (measurable_hittingAfter_coord (measurableSet_singleton x) 1 measurableSet_Ioi)).mp ?_
   refine ae_of_ae_map (measurable_pi_apply n).aemeasurable ?_
-  rw [cycleOccupation_def] at hp
+  rw [cycleOccupation_eq_occupationMeasure, Measure.occupationMeasure_def] at hp
   exact ae_mono (Measure.le_sum _ n) hp
 
 /-- Functions that agree almost everywhere for the cycle occupation measure at `x` have almost
@@ -304,6 +311,38 @@ theorem integrable_cycleSum {h : α → E} (hh : Integrable h (κ.cycleOccupatio
     _ ≤ ∫⁻ y, ‖h y‖ₑ ∂κ.cycleOccupation x := lintegral_cycleSum_le hh.1.eNorm
     _ < ∞ := hh.2
 
+/-- A function integrable for a subinvariant measure giving positive mass to `x` is integrable
+for the cycle occupation measure of `x`, even if the mass at `x` is infinite. -/
+theorem integrable_cycleOccupation_of_comp_le {μ : Measure α} (hμ : κ ∘ₘ μ ≤ μ)
+    (hμx₀ : μ {x} ≠ 0) {h : α → E} (hh : Integrable h μ) :
+    Integrable h (κ.cycleOccupation x) := by
+  refine (integrable_smul_measure (c := min (μ {x}) 1)
+    (lt_min (pos_iff_ne_zero.mpr hμx₀) one_pos).ne'
+    (min_lt_of_right_lt ENNReal.one_lt_top).ne).mp ?_
+  exact hh.mono_measure ((IsOrderedSMul.smul_le_smul (min_le_left _ _) le_rfl).trans
+    (smul_cycleOccupation_le_of_comp_le hμ x))
+
+/-- For a function integrable for a subinvariant measure giving positive mass to `x`, the cycle
+sum is integrable for the chain started at `x`. -/
+theorem integrable_cycleSum_of_comp_le {μ : Measure α} (hμ : κ ∘ₘ μ ≤ μ)
+    (hμx₀ : μ {x} ≠ 0) {h : α → E} (hh : Integrable h μ) :
+    Integrable (cycleSum x h) (markovChainLaw (Measure.dirac x) κ) :=
+  Kernel.integrable_cycleSum (integrable_cycleOccupation_of_comp_le hμ hμx₀ hh)
+
+/-- A function integrable for an invariant measure giving positive mass to `x` is integrable
+for the cycle occupation measure of `x`, even if the mass at `x` is infinite. -/
+theorem Invariant.integrable_cycleOccupation {μ : Measure α} (hμ : κ.Invariant μ)
+    (hμx₀ : μ {x} ≠ 0) {h : α → E} (hh : Integrable h μ) :
+    Integrable h (κ.cycleOccupation x) :=
+  integrable_cycleOccupation_of_comp_le hμ.def.le hμx₀ hh
+
+/-- For a function integrable for an invariant measure giving positive mass to `x`, the cycle
+sum is integrable for the chain started at `x`. -/
+theorem Invariant.integrable_cycleSum {μ : Measure α} (hμ : κ.Invariant μ)
+    (hμx₀ : μ {x} ≠ 0) {h : α → E} (hh : Integrable h μ) :
+    Integrable (cycleSum x h) (markovChainLaw (Measure.dirac x) κ) :=
+  integrable_cycleSum_of_comp_le hμ.def.le hμx₀ hh
+
 variable [NormedSpace ℝ E]
 
 /-- **The cycle formula**: at a recurrent state `x`, for a function `h` integrable for the cycle
@@ -315,7 +354,8 @@ theorem IsRecurrent.integral_cycleSum (hx : κ.IsRecurrent x) {h : α → E}
   set P := markovChainLaw (Measure.dirac x) κ
   set A : ℕ → Set (ℕ → α) := fun n => {w | (n : WithTop ℕ) < Function.hittingAfter w {x} 1}
   set ν : ℕ → Measure α := fun n => (P.restrict (A n)).map fun w => w n
-  have hcyc : κ.cycleOccupation x = Measure.sum ν := cycleOccupation_def κ x
+  have hcyc : κ.cycleOccupation x = Measure.sum ν :=
+    (cycleOccupation_eq_occupationMeasure κ x).trans (Measure.occupationMeasure_def _ _ _)
   have hA : ∀ n, MeasurableSet (A n) := fun n =>
     measurable_hittingAfter_coord (measurableSet_singleton x) 1 measurableSet_Ioi
   have hhν : ∀ n, AEStronglyMeasurable h (ν n) := fun n =>
@@ -356,42 +396,8 @@ theorem Invariant.lintegral_eq_mul_lintegral_cycleSum (hμ : κ.Invariant μ) (h
     (h : α → ℝ≥0∞) :
     ∫⁻ y, h y ∂μ = μ {x} * ∫⁻ w, cycleSum x h w ∂markovChainLaw (Measure.dirac x) κ := by
   have := countable_of_isIrreducible_count (κ := κ)
-  rw [hx.lintegral_cycleSum Measurable.of_discrete.aemeasurable]
-  rcases ne_or_eq (μ {x}) ∞ with hμx | hμx
-  · rw [← smul_eq_mul, ← lintegral_smul_measure, ← hμ.eq_smul_cycleOccupation hx hμx]
-  -- If `μ {x} = ∞`, every state has infinite `μ`-mass and positive cycle occupation, so both
-  -- sides are `∞` unless `h` vanishes identically.
-  have hreach := isIrreducible_count_iff_forall_reaches.mp ‹_› x
-  rcases eq_or_ne h 0 with rfl | hne
-  · simp
-  obtain ⟨y, hy⟩ := Function.ne_iff.mp hne
-  have key (ν : Measure α) : h y * ν {y} ≤ ∫⁻ z, h z ∂ν :=
-    (lintegral_singleton h y).symm.trans_le (setLIntegral_le_lintegral {y} h)
-  have hpos : 0 < ∫⁻ z, h z ∂κ.cycleOccupation x :=
-    (ENNReal.mul_pos hy (hx.cycleOccupation_singleton_pos_of_reaches (hreach y)).ne').trans_le
-      (key _)
-  have hle := key μ
-  rw [hμ.apply_singleton_eq_top_of_reaches hμx (hreach y), ENNReal.mul_top hy] at hle
-  rw [hμx, ENNReal.top_mul hpos.ne', top_le_iff.mp hle]
-
-omit [NormedSpace ℝ E] in
-/-- On an irreducible chain with `x` recurrent, a function integrable for an invariant measure `μ`
-with `0 < μ {x} < ∞` is integrable for the cycle occupation measure of `x`, which is `μ / μ {x}`. -/
-theorem Invariant.integrable_cycleOccupation (hμ : κ.Invariant μ) (hx : κ.IsRecurrent x)
-    (hμx₀ : μ {x} ≠ 0) (hμx : μ {x} ≠ ∞) {h : α → E} (hh : Integrable h μ) :
-    Integrable h (κ.cycleOccupation x) := by
-  refine (integrable_smul_measure (c := μ {x}) hμx₀ hμx).mp ?_
-  rwa [← hμ.eq_smul_cycleOccupation hx hμx]
-
-omit [NormedSpace ℝ E] in
-/-- On an irreducible chain with `x` recurrent, the cycle sum of a function integrable for an
-invariant measure `μ` with `μ {x} ≠ 0` is integrable for the chain started at `x`. -/
-theorem Invariant.integrable_cycleSum (hμ : κ.Invariant μ) (hx : κ.IsRecurrent x)
-    (hμx₀ : μ {x} ≠ 0) {h : α → E} (hh : Integrable h μ) :
-    Integrable (cycleSum x h) (markovChainLaw (Measure.dirac x) κ) := by
-  rcases eq_or_ne (μ {x}) ∞ with hμx | hμx
-  · simp [hμ.eq_zero_of_integrable_of_apply_singleton_eq_top hμx hh]
-  exact Kernel.integrable_cycleSum (hμ.integrable_cycleOccupation hx hμx₀ hμx hh)
+  rw [hx.lintegral_cycleSum Measurable.of_discrete.aemeasurable, ← smul_eq_mul,
+    ← lintegral_smul_measure, ← hμ.eq_smul_cycleOccupation hx]
 
 /-- **The cycle formula against an invariant measure**: on an irreducible chain with `x`
 recurrent, every invariant measure `μ` integrates a `μ`-integrable function `h` to `μ {x}` times
@@ -399,14 +405,12 @@ the expected cycle sum of `h` under the chain started at `x`. -/
 theorem Invariant.integral_eq_measureReal_smul_integral_cycleSum (hμ : κ.Invariant μ)
     (hx : κ.IsRecurrent x) {h : α → E} (hh : Integrable h μ) :
     ∫ y, h y ∂μ = μ.real {x} • ∫ w, cycleSum x h w ∂markovChainLaw (Measure.dirac x) κ := by
-  rcases eq_or_ne (μ {x}) ∞ with hμx | hμx
-  · simp [hμ.eq_zero_of_integrable_of_apply_singleton_eq_top hμx hh]
-  have hμeq := hμ.eq_smul_cycleOccupation hx hμx
+  have hμeq := hμ.eq_smul_cycleOccupation hx
   rcases eq_or_ne (μ {x}) 0 with hμx₀ | hμx₀
   · rw [hμx₀, zero_smul] at hμeq
     simp [hμeq]
-  rw [hx.integral_cycleSum (hμ.integrable_cycleOccupation hx hμx₀ hμx hh), measureReal_def,
-    ← integral_smul_measure, ← hμeq]
+  rw [hx.integral_cycleSum (hμ.integrable_cycleOccupation hμx₀ hh),
+    measureReal_def, ← integral_smul_measure, ← hμeq]
 
 end Irreducible
 

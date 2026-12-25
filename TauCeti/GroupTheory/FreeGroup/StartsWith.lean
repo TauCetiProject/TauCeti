@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.Pointwise.Set.Basic
+public import Mathlib.Data.Fintype.Prod
 public import Mathlib.GroupTheory.FreeGroup.Orbit
 public import TauCeti.GroupTheory.FreeGroup.Reduce
 
@@ -39,13 +40,16 @@ for its left regular action, and hence to its nonamenability.
 
 Finally, the file splits off the leading power of a generator `b`: every element factors as
 `b ^ k * g'` with `g'` beginning with neither `b` nor `b⁻¹`, and when `g` does not begin with the
-inverse of the letter `b ^ sign k`, nothing cancels in `b ^ k * g`.
+inverse of the letter `b ^ sign k`, nothing cancels in `b ^ k * g`. In particular nothing cancels
+in a product of powers of two distinct generators.
 
 ## Main results
 
 * `FreeGroup.mem_startsWith_iff_exists_toWord_eq_cons`: membership in `startsWith w` means the
   reduced word is `w :: l` for some `l`.
 * `FreeGroup.iUnion_startsWith`: the sets `startsWith w` cover exactly the nontrivial elements.
+* `FreeGroup.card_filter_head?_toWord_eq`: exactly one letter has its inverse at the start of a
+  nontrivial element, and none for `1`.
 * `FreeGroup.mk_singleton_mul_mem_startsWith_iff`: `w * g` starts with `w` exactly when `g` does
   not start with `w⁻¹`.
 * `FreeGroup.mk_singleton_smul_startsWith`: `w • startsWith w⁻¹` is the complement of
@@ -59,6 +63,8 @@ inverse of the letter `b ^ sign k`, nothing cancels in `b ^ k * g`.
   reduced word of `g`.
 * `FreeGroup.exists_eq_of_zpow_mul`: every element is `b ^ k * g'` with `g'` beginning with
   neither `b` nor `b⁻¹`.
+* `FreeGroup.norm_of_zpow_mul_of_zpow`: nothing cancels in a product of powers of two distinct
+  generators.
 
 ## References
 
@@ -121,6 +127,22 @@ theorem iUnion_startsWith : ⋃ w : α × Bool, startsWith w = {1}ᶜ := by
   ext g
   simp only [Set.mem_iUnion, Set.mem_compl_singleton_iff]
   exact ⟨fun ⟨w, hw⟩ => startsWith.ne_one g hw, exists_mem_startsWith_of_ne_one⟩
+
+open Finset in
+/-- **Exactly one letter cancels.** The reduced word of a nontrivial `g` starts with the inverse
+`(x.1, !x.2)` of exactly one letter `x`, and that of `1` with none. -/
+theorem card_filter_head?_toWord_eq [Fintype α] (g : FreeGroup α) :
+    #{x : α × Bool | g.toWord.head? = some (x.1, !x.2)} = if g = 1 then 0 else 1 := by
+  split_ifs with hg
+  · subst hg
+    simp
+  · obtain ⟨w, hw⟩ := exists_mem_startsWith_of_ne_one hg
+    refine card_eq_one.2 ⟨(w.1, !w.2), ?_⟩
+    ext x
+    simp only [mem_filter, mem_univ, true_and, mem_singleton, ← mem_startsWith_iff_head?_eq]
+    refine ⟨fun hx ↦ ?_, fun hx ↦ by simpa [hx] using hw⟩
+    have h := not_imp_comm.1 startsWith.disjoint_iff_ne.2 (Set.not_disjoint_iff.2 ⟨g, hx, hw⟩)
+    simp [← h]
 
 end Partition
 
@@ -246,6 +268,18 @@ theorem exists_eq_of_zpow_mul (g : FreeGroup α) :
       rw [mem_startsWith_iff_head?_eq, toWord_mk, hl.reduce_eq, List.head?_cons,
         Option.some_inj] at hs
       rw [hs]
+
+/-- A power of the generator `a` does not begin with a letter of another generator `b`. -/
+theorem of_zpow_notMem_startsWith {a : α} (hab : a ≠ b) (k : ℤ) (s : Bool) :
+    of a ^ k ∉ startsWith (b, s) := by
+  rw [mem_startsWith_iff_head?_eq, toWord_of_zpow, List.head?_replicate]
+  split_ifs <;> simp [hab]
+
+/-- In a product of powers of two distinct generators nothing cancels: the word length of
+`a ^ k * b ^ l` is `|k| + |l|`. -/
+theorem norm_of_zpow_mul_of_zpow {a : α} (hab : a ≠ b) (k l : ℤ) :
+    norm (of a ^ k * of b ^ l) = k.natAbs + l.natAbs := by
+  rw [norm_of_zpow_mul (of_zpow_notMem_startsWith hab.symm _ _), norm_of_zpow]
 
 end LeadingPower
 
