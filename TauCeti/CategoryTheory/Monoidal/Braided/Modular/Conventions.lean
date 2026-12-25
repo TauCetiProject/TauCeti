@@ -112,10 +112,8 @@ variable [SphericalCategory C]
 
 /-- In the spherical case the same convention change can be made on the columns. -/
 theorem sMatrixDLN_eq_sMatrix_mul_dualMatrix :
-    sMatrixDLN k C = sMatrix k C * dualMatrix k C := by
-  simpa only [sMatrixDLN_transpose, Matrix.transpose_mul, sMatrix_transpose,
-    dualMatrix_transpose] using congrArg Matrix.transpose
-      (sMatrixDLN_eq_dualMatrix_mul_sMatrix (k := k) (C := C))
+    sMatrixDLN k C = sMatrix k C * dualMatrix k C :=
+  sMatrixDLN_eq_dualMatrix_mul_sMatrix.trans commute_dualMatrix_sMatrix.eq
 
 /-- Both conventions give the same square, so the charge-conjugation relation transfers
 without changing its scalar. -/

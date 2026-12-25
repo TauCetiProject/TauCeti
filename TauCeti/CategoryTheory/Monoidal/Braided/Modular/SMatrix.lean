@@ -24,15 +24,18 @@ diagonal matrices `T` of inverse twists and `Θ` of forward twists.
 
 The double braiding is natural, so the trace does not depend on the chosen representatives
 (`CategoryTheory.Iso.sMatrix_eq_of_iso`). Trace cyclicity makes `S` symmetric. The double braiding
-with the unit is the identity, so the unit row of `S` is the row of dimensions, `S_0i = d_i`. In
-a spherical category, the double braiding of `Xᘁ ⊗ Yᘁ` is the mate of that of `Y ⊗ X`, which gives
-`S_{i* j*} = S_ij`. In a finite semisimple category, the dimension `d_i` of every simple class is
-nonzero (`TauCeti.simpleDim_ne_zero`).
+with the unit is the identity, so the unit row of `S` is the row of dimensions, `S_0i = d_i`.
+Multiplying a matrix on the right or left by `E` dualizes its column or row index. In a spherical
+category, the double braiding of `Xᘁ ⊗ Yᘁ` is the mate of that of `Y ⊗ X`, which gives
+`S_{i* j*} = S_ij` and hence `E * S = S * E`. In a finite semisimple category, the dimension `d_i`
+of every simple class is nonzero (`TauCeti.simpleDim_ne_zero`).
 
 ## Main declarations
 
 * `TauCeti.sMatrix`, `TauCeti.dualMatrix`, `TauCeti.tMatrix`, `TauCeti.simpleDim`: the S-matrix,
   the duality matrix, the T-matrix and the dimensions of the simple classes;
+* `TauCeti.transpose_dualMatrix_mul`, `TauCeti.mul_dualMatrix`: multiplying by `Eᵀ` on the left or
+  by `E` on the right dualizes the row or column index;
 * `TauCeti.dualMatrix_sq`, `TauCeti.inv_dualMatrix`: charge conjugation is its own inverse;
 * `TauCeti.thetaMatrix`, `TauCeti.inv_tMatrix`: the forward twist matrix is the inverse of `T`;
 * `TauCeti.simpleDim_classOf_unit`, `TauCeti.simpleDim_ne_zero`: the unit has dimension `1`, and
@@ -42,7 +45,8 @@ nonzero (`TauCeti.simpleDim_ne_zero`).
 * `TauCeti.sMatrix_comm`, `TauCeti.sMatrix_transpose`: the S-matrix is symmetric;
 * `CategoryTheory.Iso.sMatrix_eq_simpleDim_of_iso_unit`, `TauCeti.sMatrix_classOf_unit`,
   `TauCeti.sMatrix_classOf_unit_right`: the unit row and column are the dimensions;
-* `CategoryTheory.Iso.sMatrix_eq_of_iso_rightDual`: in a spherical category, `S_{i* j*} = S_ij`.
+* `CategoryTheory.Iso.sMatrix_eq_of_iso_rightDual`, `TauCeti.commute_dualMatrix_sMatrix`: in a
+  spherical category, `S_{i* j*} = S_ij` and `E * S = S * E`.
 
 ## References
 
@@ -123,6 +127,15 @@ theorem transpose_dualMatrix_mul [NonAssocSemiring R] {ι : Type*}
   classical
   rw [dualMatrix_eq_submatrix_one, Matrix.transpose_submatrix, Matrix.transpose_one,
     Matrix.one_submatrix_mul, Equiv.refl_symm, Equiv.coe_refl, Function.id_comp]
+
+omit [DecidableEq (SimpleClasses C)] in
+/-- Right multiplication by charge conjugation dualizes the column index:
+`(A * E)_ij = A_{i j*}`. -/
+theorem mul_dualMatrix [NonAssocSemiring R] {ι : Type*} (A : Matrix ι (SimpleClasses C) R) :
+    A * dualMatrix R C = A.submatrix id SimpleClasses.dual := by
+  classical
+  rw [dualMatrix_eq_submatrix_one, Matrix.mul_submatrix_one, Equiv.refl_symm, Equiv.coe_refl,
+    Function.id_comp]
 
 /-- The transpose is a left inverse of charge conjugation since duality is injective. -/
 @[simp] theorem transpose_dualMatrix_mul_dualMatrix [NonAssocSemiring R] :
@@ -379,6 +392,24 @@ theorem _root_.CategoryTheory.Iso.sMatrix_eq_of_iso_rightDual
     sMatrix_comm]
 
 end Pivotal
+
+section Spherical
+
+variable {k : Type w} [Field k] [IsAlgClosed k]
+variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [RigidCategory C]
+  [Linear k C] [PivotalCategory C] [SphericalCategory C] [BraidedCategory C] [Simple (𝟙_ C)]
+  [FiniteDimensional k (𝟙_ C ⟶ 𝟙_ C)] [Fintype (SimpleClasses C)]
+
+/-- In a braided spherical category with finitely many simple classes, the duality matrix commutes
+with the S-matrix: `E * S = S * E`. -/
+theorem commute_dualMatrix_sMatrix : Commute (dualMatrix k C) (sMatrix k C) := by
+  rw [commute_iff_eq, mul_dualMatrix, ← dualMatrix_transpose, transpose_dualMatrix_mul]
+  ext i j
+  rw [Matrix.submatrix_apply, Matrix.submatrix_apply, id, id,
+    ← i.dualReprIso.sMatrix_eq_of_iso_rightDual j.dual.dualReprIso,
+    SimpleClasses.dual_dual_of_pivotal]
+
+end Spherical
 
 section Semisimple
 

@@ -55,6 +55,10 @@ dimensions are real, giving `S_{i* j} = conj S_ij`.
   fusion-character identity in division-free, fusion-coefficient, and Hom-dimension forms;
 * `TauCeti.fusionMatrix_map_mulVec_sMatrix_col`, `TauCeti.fusionMatrix_map_mulVec_sMatrix_row`:
   the columns and rows of the S-matrix are eigenvectors of the fusion matrices;
+* `TauCeti.sum_fusionCoeff_mul_simpleDim`, `TauCeti.sum_fusionCoeff_mul_simpleDim_right`:
+  `∑ b, N_{ij}^b * d_b = d_i * d_j` and, in a spherical category, `∑ i, N_{ji}^b * d_i = d_j * d_b`;
+* `TauCeti.endAlgEquivOfSimple_globalDim_eq_sum_sq_simpleDim`: in a spherical category with
+  finitely many simple classes, `D = ∑ i, d_i ^ 2`;
 * `TauCeti.conj_simpleDim`, `TauCeti.sMatrix_dual_left`, `TauCeti.sMatrix_dual_right`: reality of
   simple dimensions and complex conjugation of S-matrix entries under duality over `ℂ`.
 
@@ -331,6 +335,60 @@ theorem sum_finrank_hom_mul_sMatrix (i j l : SimpleClasses C) :
   exact sum_fusionCoeff_mul_sMatrix i j l
 
 end FusionIdentities
+
+section DimensionIdentities
+
+variable {k : Type w'} [Field k] [IsAlgClosed k]
+variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
+  [RigidCategory C] [PivotalCategory C] [Linear k C] [MonoidalLinear k C]
+  [IsFiniteSemisimpleCategory C] [∀ X Y : C, FiniteDimensional k (X ⟶ Y)] [Simple (𝟙_ C)]
+  [Fintype (SimpleClasses C)]
+
+/-- The dimensions of the simple classes are multiplicative along the fusion rules:
+`∑ b, N_{ij}^b * d_b = d_i * d_j`. -/
+theorem sum_fusionCoeff_mul_simpleDim (i j : SimpleClasses C) :
+    ∑ b : SimpleClasses C, (fusionCoeff k i j b : k) * simpleDim k C b =
+      simpleDim k C i * simpleDim k C j := by
+  have h := congrFun (SplitK0.fusionMatrix_map_mulVec_ringHom k
+    (SplitK0.leftDimChar k C : SplitK0.{max u v} C →+* k) i) j
+  simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, fusionMatrix_apply,
+    SplitK0.simpleBasis_apply, SplitK0.leftDimChar_of, ← simpleDim_def,
+    Pi.smul_apply, smul_eq_mul] at h
+  rw [h, mul_comm]
+
+/-- In a spherical fusion category, summing the fusion coefficients over the right tensor factor
+against the dimensions also multiplies the dimensions: `∑ i, N_{ji}^b * d_i = d_j * d_b`. -/
+theorem sum_fusionCoeff_mul_simpleDim_right [SphericalCategory C] (j b : SimpleClasses C) :
+    ∑ i : SimpleClasses C, (fusionCoeff k j i b : k) * simpleDim k C i =
+      simpleDim k C j * simpleDim k C b := by
+  simp_rw [← fusionCoeff_dual_left k j b, sum_fusionCoeff_mul_simpleDim]
+  rw [(SimpleClasses.dualReprIso j).simpleDim_eq_of_iso, leftDim_rightDual,
+    ← leftDim_eq_rightDim, ← simpleDim_def]
+
+end DimensionIdentities
+
+section GlobalDim
+
+variable {k : Type w'} [Field k] [IsAlgClosed k]
+variable {C : Type u} [Category.{v} C] [Preadditive C] [MonoidalCategory C] [RigidCategory C]
+  [Limits.HasKernels C] [Linear k C] [PivotalCategory C] [SphericalCategory C] [Simple (𝟙_ C)]
+  [FiniteDimensional k (𝟙_ C ⟶ 𝟙_ C)] [Fintype (SimpleClasses C)]
+
+/-- In a spherical category with finitely many simple classes, the global dimension, read in `k`,
+is the sum of the squares of the dimensions of the simple classes: `D = ∑ i, d_i ^ 2`. -/
+theorem endAlgEquivOfSimple_globalDim_eq_sum_sq_simpleDim :
+    endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) =
+      ∑ i : SimpleClasses C, simpleDim k C i ^ 2 := by
+  have h : End.of (globalDim C) = ∑ i : SimpleClasses C, End.of (leftDim i.repr) ^ 2 := by
+    ext
+    dsimp only
+    rw [globalDim_eq_sum_leftDim_comp_rightDim, End.sum_asHom]
+    exact Finset.sum_congr rfl fun i _ ↦ by
+      rw [sq, End.mul_asHom, ← leftDim_eq_rightDim]
+  rw [h, map_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [map_pow, simpleDim_def]
+
+end GlobalDim
 
 section ComplexSpherical
 
