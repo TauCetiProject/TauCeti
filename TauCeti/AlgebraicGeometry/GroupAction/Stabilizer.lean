@@ -33,9 +33,9 @@ characteristic-zero study of orbit maps; it does not assert that an arbitrary
 orbit map to the ambient scheme is smooth.
 
 Over any base scheme, the points of the stabilizer of a section `x` are the points that the orbit
-morphism sends to the image of `x` (`TauCeti.SchemeAction.range_stabilizer_incl`). Over a base with
-at most one point, the inclusion of the stabilizer is a closed immersion
-(`TauCeti.SchemeAction.isClosedImmersion_stabilizer_incl`).
+morphism sends to the image of `x` (`TauCeti.SchemeAction.range_stabilizer_incl`). The stabilizer of
+a closed section is a closed subset of the group
+(`TauCeti.SchemeAction.isClosed_range_stabilizer_incl`).
 
 ## References
 
@@ -92,18 +92,9 @@ theorem range_stabilizer_incl {S : Scheme.{u}} (G : Over S) {X : Over S} [GrpObj
     Set.range (stabilizer.incl G x).left = (orbitMap G x).left ⁻¹' Set.range x.left :=
   Scheme.Pullback.range_fst_of_isPullback ((orbitFiber.isPullback G x x).map (Over.forget S))
 
-/-- Over a base with at most one point, the inclusion of the stabilizer of a section is a closed
-immersion. -/
-instance isClosedImmersion_stabilizer_incl {S : Scheme.{u}} [Subsingleton S] (G : Over S)
-    {X : Over S} [GrpObj G] [ModObj G X] (x : 𝟙_ (Over S) ⟶ X) :
-    IsClosedImmersion (stabilizer.incl G x).left := by
-  have := isClosedImmersion_section x
-  infer_instance
-
-/-- Over a base with at most one point, the stabilizer of a section is a closed subset of the
-group. -/
-theorem isClosed_range_stabilizer_incl {S : Scheme.{u}} [Subsingleton S] (G : Over S)
-    {X : Over S} [GrpObj G] [ModObj G X] (x : 𝟙_ (Over S) ⟶ X) :
+/-- The stabilizer of a closed section is a closed subset of the group. -/
+theorem isClosed_range_stabilizer_incl {S : Scheme.{u}} (G : Over S) {X : Over S} [GrpObj G]
+    [ModObj G X] (x : 𝟙_ (Over S) ⟶ X) [IsClosedImmersion x.left] :
     IsClosed (Set.range (stabilizer.incl G x).left) :=
   (stabilizer.incl G x).left.isClosedEmbedding.isClosed_range
 

@@ -31,10 +31,13 @@ and components are not necessary.
 
 * `TauCeti.SchemeAction.exists_forall_existsUnique_comp_eq`: the unique extension of an extremal
   member.
-* `TauCeti.SchemeAction.isClosed_orbit_of_forall_smul_eq`: a point `y` has a closed orbit if its
-  image `x` under an equivariant morphism has a closed orbit and the stabilizer of `x` fixes `y`.
-* `TauCeti.SchemeAction.exists_smul_eq_of_forall_smul_eq`: if moreover another point lies in the
-  closure of the orbit of `y`, then `y` is a translate of this point.
+* `TauCeti.SchemeAction.isClosed_orbit_of_topologicalKrullDim_orbit_le`: a point `y` has a closed
+  orbit if its image `x` under an equivariant morphism has a closed orbit and the orbit of `y` has
+  at most the dimension of the orbit of `x`.
+* `TauCeti.SchemeAction.isClosed_orbit_of_forall_smul_eq`: the same conclusion if the stabilizer of
+  `x` fixes `y`.
+* `TauCeti.SchemeAction.exists_smul_eq_of_topologicalKrullDim_orbit_le`: if `y'` satisfies these
+  conditions and `y` lies in the closure of its orbit, then `y'` is a translate of `y`.
 
 ## References
 
@@ -64,11 +67,11 @@ section Closed
 
 variable [LocallyOfFiniteType Y.hom] [CompactSpace Y.left]
 
-/-- Let the image of `y` under an equivariant morphism have a closed orbit. If each rational point
-of `G` that fixes the image also fixes `y`, then the orbit of `y` is closed. -/
-theorem isClosed_orbit_of_forall_smul_eq (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y)
+/-- Let the image of `y` under an equivariant morphism have a closed orbit. If the orbit of `y` has
+at most the dimension of the orbit of the image, then the orbit of `y` is closed. -/
+theorem isClosed_orbit_of_topologicalKrullDim_orbit_le (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y)
     (hc : IsClosed (orbit G (y ≫ p)))
-    (h : ∀ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • (y ≫ p) = y ≫ p → g • y = y) :
+    (hdim : topologicalKrullDim (orbit G y) ≤ topologicalKrullDim (orbit G (y ≫ p))) :
     IsClosed (orbit G y) := by
   refine isClosed_orbit_of_forall_mem_orbitClosure G y fun w a hwy ↦ ?_
   -- The image of a point `w` of the orbit closure stays in the closed orbit of the image of `y`.
@@ -79,17 +82,28 @@ theorem isClosed_orbit_of_forall_smul_eq (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y)
   obtain ⟨g, hg⟩ := (left_apply_mem_orbit_iff G (y ≫ p) (w ≫ p) a).mp hwp
   have h₂ := topologicalKrullDim_orbit_comp_le G p w
   rw [← hg, orbit_smul] at h₂
-  exact (topologicalKrullDim_orbit_le_of_forall_smul_eq G (y ≫ p) y h).trans h₂
+  exact hdim.trans h₂
+
+/-- Let the image of `y` under an equivariant morphism have a closed orbit. If each rational point
+of `G` that fixes the image also fixes `y`, then the orbit of `y` is closed. -/
+theorem isClosed_orbit_of_forall_smul_eq (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y)
+    (hc : IsClosed (orbit G (y ≫ p)))
+    (h : ∀ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • (y ≫ p) = y ≫ p → g • y = y) :
+    IsClosed (orbit G y) :=
+  isClosed_orbit_of_topologicalKrullDim_orbit_le G p y hc
+    (topologicalKrullDim_orbit_le_of_forall_smul_eq G (y ≫ p) y h)
 
 /-- **A point in the orbit closure of `y'` lies in the orbit of `y'`** under two conditions. Let
-the image of `y'` under an equivariant morphism have a closed orbit, and let the stabilizer of this
-image fix `y'`. If `y` lies in the closure of the orbit of `y'`, then `y'` is a translate of `y`. -/
-theorem exists_smul_eq_of_forall_smul_eq (y y' : 𝟙_ (Over (Spec (.of k))) ⟶ Y)
+the image of `y'` under an equivariant morphism have a closed orbit, and let the orbit of `y'` have
+at most the dimension of the orbit of this image. If `y` lies in the closure of the orbit of `y'`,
+then `y'` is a translate of `y`. -/
+theorem exists_smul_eq_of_topologicalKrullDim_orbit_le (y y' : 𝟙_ (Over (Spec (.of k))) ⟶ Y)
     {a : (𝟙_ (Over (Spec (.of k)))).left} (hc : IsClosed (orbit G (y' ≫ p)))
-    (hstab : ∀ f : 𝟙_ (Over (Spec (.of k))) ⟶ G, f • (y' ≫ p) = y' ≫ p → f • y' = y')
+    (hdim : topologicalKrullDim (orbit G y') ≤ topologicalKrullDim (orbit G (y' ≫ p)))
     (hy : y.left a ∈ orbitClosure G y') :
     ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • y = y' := by
-  rw [orbitClosure_def, (isClosed_orbit_of_forall_smul_eq G p y' hc hstab).closure_eq] at hy
+  rw [orbitClosure_def,
+    (isClosed_orbit_of_topologicalKrullDim_orbit_le G p y' hc hdim).closure_eq] at hy
   obtain ⟨g, hg⟩ := (left_apply_mem_orbit_iff G y' y a).mp hy
   exact ⟨g⁻¹, by rw [← hg, inv_smul_smul]⟩
 
@@ -136,6 +150,7 @@ theorem exists_topologicalKrullDim_orbit_le_and_forall_smul_eq :
     ∃ i, (∀ j, topologicalKrullDim (orbit G (z j)) ≤ topologicalKrullDim (orbit G (z i))) ∧
       ∀ j, (∀ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • z j = z j → g • z i = z i) →
         ∀ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • z i = z i → g • z j = z j := by
+  have (i : I) : IsClosedImmersion (z i).left := isClosedImmersion_section (z i)
   let s (i : I) : TopologicalSpace.Closeds G.left := ⟨_, isClosed_range_stabilizer_incl G (z i)⟩
   have : IsLocallyNoetherian G.left := LocallyOfFiniteType.isLocallyNoetherian G.hom
   have : IsNoetherian G.left := {}

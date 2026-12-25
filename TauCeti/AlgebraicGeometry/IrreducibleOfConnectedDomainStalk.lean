@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Ideal.MinimalPrime.Basic
 public import TauCeti.RingTheory.RegularLocalRing.Basic
 public import TauCeti.Topology.Irreducible
 
+import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.MinimalPrimes
 
 /-!
@@ -33,7 +34,8 @@ each component is given by `irreducibleComponentAsOpen`. The component containin
 Both apply to integral-domain stalks through the instance `IsDomain.uniqueMinimalPrimes`.
 Since regular local rings are domains (`TauCeti.IsRegularLocalRing.isDomain`), a locally
 noetherian connected scheme whose stalks are regular local rings is integral
-(`isIntegral_of_connected_of_isRegularLocalRing_stalk`).
+(`isIntegral_of_connected_of_isRegularLocalRing_stalk`). In particular a regular ring with connected
+spectrum is a domain (`TauCeti.IsRegularRing.isDomain_of_connectedSpace`).
 
 The proof proceeds by showing that the irreducible components of such
 a scheme are pairwise disjoint and open (hence clopen), so
@@ -276,5 +278,12 @@ theorem isIntegral_of_connected_of_isRegularLocalRing_stalk (Z : Scheme.{u})
   isIntegral_of_irreducibleSpace_of_isReduced Z
 
 end AlgebraicGeometry
+
+/-- A regular ring with connected spectrum is a domain. -/
+theorem IsRegularRing.isDomain_of_connectedSpace (R : Type*) [CommRing R] [IsRegularRing R]
+    [ConnectedSpace (PrimeSpectrum R)] : IsDomain R :=
+  have : ConnectedSpace (Spec (.of R)) := ‹ConnectedSpace (PrimeSpectrum R)›
+  (affine_isIntegral_iff (.of R)).mp
+    (AlgebraicGeometry.isIntegral_of_connected_of_isRegularLocalRing_stalk (Spec (.of R)))
 
 end TauCeti

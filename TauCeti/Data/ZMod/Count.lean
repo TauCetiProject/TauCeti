@@ -263,13 +263,12 @@ theorem card_filter_not_isUnit_prime_pow (p k : ℕ) [Fact p.Prime] (hk : k ≠ 
   rw [h, ← pow_succ', Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hk)]
 
 /-- **The fibres of the reduction modulo a divisor.** For `m ∣ n`, each fibre of the reduction
-`ZMod n → ZMod m` has `n / m` elements. -/
+`ZMod n → ZMod m` has `n / m` elements. This is the `Finset` form of
+`ZMod.ncard_setOf_castHom_eq`. -/
 theorem card_filter_castHom_eq [NeZero m] [NeZero n] (hmn : m ∣ n) (y : ZMod m) :
     #{x : ZMod n | castHom hmn (ZMod m) x = y} = n / m := by
-  have h := mul_card_filter_natCast_val hmn (· = y)
-  simp only [filter_eq', mem_univ, ↓reduceIte, card_singleton, mul_one] at h
-  simp only [castHom_apply, cast_eq_val]
-  exact Nat.eq_div_of_mul_eq_right (NeZero.ne m) h
+  rw [← Set.ncard_coe_finset, coe_filter_univ]
+  exact ncard_setOf_castHom_eq m (Nat.div_mul_cancel hmn) (NeZero.ne m) y
 
 /-- **Factorisations of a unit.** A unit `u` modulo `n` is a product `a c` in as many ways as there
 are units modulo `n`: the factor `a` is any unit, and it determines `c = a⁻¹ u`. -/
