@@ -85,23 +85,6 @@ theorem chargedExponentialField_vacuum (B : LinearMap.BilinForm R H) (h : H)
   rw [chargedExponentialField_chargeSector, map_one (positiveExponentialLaurent B h), mul_one]
 
 open scoped VertexOperator in
-open Classical in
-/-- On every mixed carrier state, all normalized coefficients are a finite charge-sector sum. -/
-theorem ncoeff_chargedExponentialField (B : LinearMap.BilinForm R H) (h : H)
-    (w : L → ℤ) (x : ChargeCarrier R H L) (n : ℤ) :
-    ((chargedExponentialField B h w)[[n]]) x =
-      (TensorProduct.finsuppScalarRight R R (HeisenbergFockSpace R H) L x).sum
-        (fun mu p => chargeSector mu
-          ((HahnSeries.single (w mu) 1 *
-            HahnSeries.ofPowerSeries ℤ (HeisenbergFockSpace R H) (creationExponential h) *
-            positiveExponentialLaurent B h p).coeff (-n - 1))) := by
-  classical
-  rw [map_eq_sum_chargeSector]
-  apply Finsupp.sum_congr
-  intro mu _
-  exact ncoeff_chargedExponentialField_chargeSector B h w mu _ n
-
-open scoped VertexOperator in
 /-- The coefficient at the original sector exponent is its original charge vacuum. -/
 theorem ncoeff_chargedExponentialField_vacuum (B : LinearMap.BilinForm R H) (h : H)
     (w : L → ℤ) (mu : L) :
@@ -130,20 +113,5 @@ theorem ncoeff_chargedExponentialField_zero_chargeSector (B : LinearMap.BilinFor
     positiveExponentialLaurent_zero]
   by_cases hn : w mu = -n - 1 <;>
     simp [HahnSeries.C_apply, HahnSeries.single_mul_single, eq_comm, hn]
-
-open scoped VertexOperator in
-open Classical in
-/-- Zero oscillator charge gives the full mixed carrier a finite sum of shifted monomials. -/
-theorem ncoeff_chargedExponentialField_zero (B : LinearMap.BilinForm R H)
-    (w : L → ℤ) (x : ChargeCarrier R H L) (n : ℤ) :
-    ((chargedExponentialField B 0 w)[[n]]) x =
-      (TensorProduct.finsuppScalarRight R R (HeisenbergFockSpace R H) L x).sum
-        (fun mu p => if w mu = -n - 1 then chargeSector mu p else 0) := by
-  classical
-  rw [ncoeff_chargedExponentialField]
-  apply Finsupp.sum_congr
-  intro mu _
-  exact (ncoeff_chargedExponentialField_chargeSector B 0 w mu _ n).symm.trans
-    (ncoeff_chargedExponentialField_zero_chargeSector B w mu _ n)
 
 end TauCeti.HeisenbergFockSpace

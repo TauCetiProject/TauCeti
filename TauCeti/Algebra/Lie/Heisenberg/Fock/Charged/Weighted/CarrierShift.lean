@@ -41,19 +41,6 @@ def weightedCarrierShift (χ : L → L → R) (lam : L) : Module.End R (ChargeCa
   Finsupp.lsum R (fun mu => χ lam mu • chargeSector (lam + mu)) ∘ₗ
     (TensorProduct.finsuppScalarRight R R (HeisenbergFockSpace R H) L).toLinearMap
 
-open Classical in
-/-- Every mixed state is shifted by the finite sum of its weighted oscillator components. -/
-theorem weightedCarrierShift_apply (χ : L → L → R) (lam : L) (x : ChargeCarrier R H L) :
-    weightedCarrierShift χ lam x =
-      (TensorProduct.finsuppScalarRight R R (HeisenbergFockSpace R H) L x).sum
-        (fun mu p => χ lam mu • chargeSector (lam + mu) p) := by
-  classical
-  simp only [weightedCarrierShift, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    Finsupp.lsum_apply]
-  apply Finsupp.sum_congr
-  intro mu _
-  exact LinearMap.smul_apply ..
-
 /-- A weighted shift acts on the entire oscillator state in a pure charge sector. -/
 @[simp↓]
 theorem weightedCarrierShift_chargeSector (χ : L → L → R) (lam mu : L)

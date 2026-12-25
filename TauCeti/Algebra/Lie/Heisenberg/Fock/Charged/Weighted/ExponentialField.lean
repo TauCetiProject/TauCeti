@@ -78,24 +78,6 @@ theorem ncoeff_weightedChargedExponentialField_chargeSector_oscillator (χ : L �
   rw [oscillatorExponentialField_apply]
 
 open scoped VertexOperator in
-open Classical in
-/-- All coefficients of any mixed state are the finite sum of its weighted sector contributions. -/
-theorem ncoeff_weightedChargedExponentialField_mixed (χ : L → L → R)
-    (B : LinearMap.BilinForm R H) (h : H) (w : L → ℤ) (lam : L)
-    (x : ChargeCarrier R H L) (n : ℤ) :
-    ((weightedChargedExponentialField χ B h w lam)[[n]]) x =
-      (TensorProduct.finsuppScalarRight R R (HeisenbergFockSpace R H) L x).sum
-        (fun mu p => χ lam mu • chargeSector (lam + mu)
-          ((HahnSeries.single (w mu) 1 *
-            HahnSeries.ofPowerSeries ℤ (HeisenbergFockSpace R H) (creationExponential h) *
-            positiveExponentialLaurent B h p).coeff (-n - 1))) := by
-  classical
-  rw [map_eq_sum_chargeSector]
-  apply Finsupp.sum_congr
-  intro mu _
-  exact ncoeff_weightedChargedExponentialField_chargeSector χ B h w lam mu _ n
-
-open scoped VertexOperator in
 /-- The original charge exponent has the translated vacuum multiplied by its input weight. -/
 theorem ncoeff_weightedChargedExponentialField_vacuum (χ : L → L → R)
     (B : LinearMap.BilinForm R H) (h : H) (w : L → ℤ) (lam mu : L) :
