@@ -72,9 +72,7 @@ theorem valuation_div_sub_lt_one_of_geometricArtinMapAt_eq {u : Kᵥˣ}
       rw [Units.val_mul, Units.val_inv_eq_inv_val, sub_mul, mul_inv_cancel₀ (Units.ne_zero u)]
     rwa [heq, map_mul, map_inv₀, hu₁, inv_one, mul_one] at h₁
   have h₃ : Valued.v (((ζ : Kᵥˣ) : Kᵥ) - algebraMap K Kᵥ x) < 1 := by
-    rw [show ((ζ : Kᵥˣ) : Kᵥ) - algebraMap K Kᵥ x =
-      (((ζ : Kᵥˣ) : Kᵥ) - (u : Kᵥ)) + ((u : Kᵥ) - algebraMap K Kᵥ x) by ring]
-    exact (Valued.v.map_add _ _).trans_lt (max_lt h₂ hx)
+    simpa only [sub_add_sub_cancel] using Valued.v.map_add_lt h₂ hx
   rw [← ValuationSubring.mem_nonunits_iff, ValuationSubring.mem_nonunits_comap,
     PadicAlgCl.mem_nonunits_integerValuationSubring, map_sub, ← hζ]
   have h₄ := (lt_iff_lt_of_le_iff_le
@@ -105,11 +103,9 @@ theorem IsTameExponentAt.pow_apply_thetaCharMulEquiv
     obtain ⟨i, hi, hsi⟩ := h_exp.mem_inertiaSubgroup
     have hsI : s ∈ ValuationSubring.inertiaSubgroup K A := by
       rwa [show s = i from Subtype.ext hsi.symm]
-    rw [← ker_normalizedValuation, MonoidHom.mem_ker,
-      normalizedValuation_eq_of_geometricArtinMapAt_eq K e (n := 0) (fun y ↦ ?_) hs]
-    · simp
-    rw [pow_zero, pow_one]
-    exact (ValuationSubring.mem_inertiaSubgroup_iff A _).1 (inv_mem hsI) y
+    obtain ⟨u', hu', hs'⟩ := exists_valuation_eq_one_and_geometricArtinMapAt_eq K e hsI
+    rw [injective_geometricArtinMapAt K e (hs.trans hs'.symm)]
+    exact (mem_unitFiltration_zero u').2 hu'
   have hm0 : 0 < q ^ f - 1 :=
     Nat.pos_of_ne_zero (Nat.Coprime.ne_zero_of_prime hm.symm (Fact.out : p.Prime))
   have hf : f ≠ 0 := by
