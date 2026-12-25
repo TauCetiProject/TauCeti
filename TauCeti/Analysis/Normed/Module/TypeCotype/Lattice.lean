@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.ContinuousMap
-import TauCeti.Analysis.Normed.Order.PrincipalIdeal.ContinuousMap
-public import TauCeti.Analysis.Normed.Order.Lattice.Power.Coordinate
+public import TauCeti.Analysis.Normed.Order.Lattice.Power
+import TauCeti.Analysis.Normed.Order.Lattice.Power.ContinuousMap
+import TauCeti.Algebra.Order.Group.Lattice
 import TauCeti.MeasureTheory.Function.Lp.PiLp
+import TauCeti.Topology.ContinuousMap.PiLp
 
 /-!
 # Concavity of Banach lattices with finite cotype
@@ -32,34 +34,9 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-universe v
-
-variable {ι : Type*} {E : Type v} [Fintype ι] [NormedAddCommGroup E] [Lattice E]
+variable {ι : Type*} {E : Type*} [Fintype ι] [NormedAddCommGroup E] [Lattice E]
   [IsOrderedAddMonoid E] [HasSolidNorm E] [NormedSpace ℝ E] [PosSMulMono ℝ E]
   [CompleteSpace E]
-
-private theorem exists_powerSum_representation {p : ℝ≥0∞} (hp : 1 ≤ p)
-    {x : ι → E} {u : E} (h : LatticePower p x u) (hu : u ≠ 0) :
-    ∃ (K : Type v) (_ : TopologicalSpace K) (_ : CompactSpace K) (_ : T2Space K)
-      (_ : Nonempty K) (J : C(K, ℝ) →L[ℝ] E) (f : ι → C(K, ℝ)),
-      (∀ i, J (f i) = x i) ∧ ‖J‖ = ‖u‖ ∧
-        ∀ t, ‖WithLp.toLp p (fun i ↦ f i t)‖ = 1 := by
-  have : Fact (0 ≤ u) := ⟨h.nonneg⟩
-  have : Fact (1 ≤ p) := ⟨hp⟩
-  obtain ⟨K, tK, cK, hK, nK, J, hJinj, hJabs, hJ1, hJnorm, hJrange⟩ :=
-    exists_continuousMap_principalOrderIdeal hu
-  have hx (i : ι) : x i ∈ Set.range J := by
-    rw [hJrange]
-    exact (mem_principalOrderIdealSubmodule u).mpr
-      ⟨1, by simpa only [one_smul] using h.abs_le i⟩
-  choose f hf using hx
-  let g : C(K, ℝ) := ⟨fun t ↦ ‖WithLp.toLp p (fun i ↦ f i t)‖,
-    by simpa only [ContinuousMap.piLp_apply] using (ContinuousMap.piLp p f).continuous.norm⟩
-  have hgp := continuousMap_latticePower hp J.toLinearMap hJabs f g (fun _ ↦ rfl)
-  have hgu : J g = u :=
-    (by simpa only [ContinuousLinearMap.coe_coe, hf] using hgp : LatticePower p x (J g)).unique h
-  have hg : g = 1 := hJinj (hgu.trans hJ1.symm)
-  exact ⟨K, tK, cK, hK, nK, J, f, hf, hJnorm, fun t ↦ congrArg (fun g : C(K, ℝ) ↦ g t) hg⟩
 
 /-- **Lattice concavity from cotype.** If the real Banach lattice `E` has cotype `q` with
 constant `C` for a probability law supported in `[-1, 1]`, then for `q < r < ∞` the `ℓ^r` norm
@@ -88,7 +65,8 @@ theorem LatticePower.norm_toLp_le_of_cot_le {r : ℝ} {x : ι → E} {u : E}
       rw [hu, TauCeti.abs_le, neg_zero] at hi
       exact le_antisymm hi.2 hi.1
     simp [hx]
-  obtain ⟨K, tK, cK, hK, nK, J, f, hf, hJnorm, hfnorm⟩ := exists_powerSum_representation hr h hu
+  obtain ⟨K, tK, cK, hK, nK, J, f, -, -, -, hJnorm, hf, hfnorm⟩ :=
+    h.exists_continuousMap_norm_toLp_eq_one hr hu
   let : MeasurableSpace K := borel K
   have : BorelSpace K := ⟨rfl⟩
   obtain ⟨μ, hμ, -, hbound⟩ := J.exists_isProbabilityMeasure_eLpNorm_bound_of_cot_le hν hq hC
