@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.RingTheory.Polynomial.Bernstein
 import Mathlib.Tactic.LinearCombination
 
@@ -16,6 +17,14 @@ The Bernstein polynomials `bernsteinPolynomial R n ν = C(n, ν) X ^ ν (1 - X) 
 cases `k = 0` (`bernsteinPolynomial.sum`), `k = 1` (`bernsteinPolynomial.sum_smul`) and, in the
 form `ν (ν - 1)`, `k = 2` (`bernsteinPolynomial.sum_mul_smul`).
 
+For a Bernstein sum `∑_{ν ≤ n} c ν • bernsteinPolynomial R n ν` with arbitrary coefficients, the
+`k`-th derivative is the falling factorial `n(n - 1)⋯(n - k + 1)` times the Bernstein sum of degree
+`n - k` of the `k`-th forward differences of `c`
+(`bernsteinPolynomial.iterate_derivative_sum_smul`), and the coefficient of `X ^ k` is `C(n, k)`
+times the `k`-th forward difference of `c` at `0`
+(`bernsteinPolynomial.sum_smul_eq_sum_fwdDiff`). Over an ordered commutative ring the Bernstein
+basis is nonnegative on `[0, 1]` (`bernsteinPolynomial.eval_nonneg`).
+
 The derivative of a Bernstein sum `∑_{ν ≤ n+1} c ν • bernsteinPolynomial R (n + 1) ν` is
 `(n + 1) • ∑_{ν ≤ n} (c (ν + 1) - c ν) • bernsteinPolynomial R n ν`: differentiating lowers the
 degree by one and replaces the coefficients by their forward differences. Over `ℝ` the Bernstein
@@ -26,11 +35,15 @@ approximation by the largest difference quotient of the sampled function.
 
 * `bernsteinPolynomial.sum_choose_smul`: the identity above, over a commutative ring.
 * `bernsteinPolynomial.derivative_sum_smul`: the derivative of a Bernstein sum.
+* `bernsteinPolynomial.iterate_derivative_sum_smul`: the iterated derivatives of a Bernstein sum.
+* `bernsteinPolynomial.sum_smul_eq_sum_fwdDiff`: the monomial coefficients of a Bernstein sum.
+* `bernsteinPolynomial.eval_nonneg`: the Bernstein basis is nonnegative on `[0, 1]`.
 -/
 
 public section
 
 open Polynomial Finset
+open scoped fwdDiff
 
 namespace bernsteinPolynomial
 
@@ -77,5 +90,55 @@ theorem derivative_sum_smul (n : ℕ) (c : ℕ → R) :
     rw [← mul_smul_comm, ← Nat.cast_add_one, ← nsmul_eq_mul]
   simp only [mul_sub, neg_mul, smul_sub, smul_neg, smul_add, sum_sub_distrib, smul_sum, key]
   abel
+
+/-- The iterated derivatives of a Bernstein sum are Bernstein sums of the iterated forward
+differences of its coefficients:
+`(∑_{ν ≤ n} c ν • bₙ,ν)⁽ᵏ⁾ = n(n - 1)⋯(n - k + 1) ∑_{ν ≤ n - k} Δᵏc(ν) • bₙ₋ₖ,ᵥ`. Both sides vanish
+for `k > n`. -/
+theorem iterate_derivative_sum_smul (n k : ℕ) (c : ℕ → R) :
+    derivative^[k] (∑ ν ∈ range (n + 1), c ν • bernsteinPolynomial R n ν) =
+      n.descFactorial k •
+        ∑ ν ∈ range (n - k + 1), Δ_[1]^[k] c ν • bernsteinPolynomial R (n - k) ν := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', ih, derivative_smul, Nat.descFactorial_succ, mul_comm,
+      mul_smul]
+    rcases Nat.eq_zero_or_pos (n - k) with h | h
+    · simp [h, bernsteinPolynomial]
+    · obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_lt h
+      rw [zero_add] at hm
+      rw [hm, derivative_sum_smul, show n - (k + 1) = m by omega]
+      simp only [Function.iterate_succ_apply', fwdDiff]
+
+/-- The expansion of a Bernstein sum in powers of `X`: the coefficient of `Xᵏ` in
+`∑_{ν ≤ n} c ν • bₙ,ν` is `C(n, k) Δᵏc(0)`. -/
+theorem sum_smul_eq_sum_fwdDiff (n : ℕ) (c : ℕ → R) :
+    ∑ ν ∈ range (n + 1), c ν • bernsteinPolynomial R n ν =
+      ∑ k ∈ range (n + 1), (n.choose k • Δ_[1]^[k] c 0) • (X : R[X]) ^ k := by
+  -- Newton's formula for the coefficients; its terms with `k > ν` vanish
+  have hc : ∀ ν ∈ range (n + 1), c ν = ∑ k ∈ range (n + 1), ν.choose k • Δ_[1]^[k] c 0 := by
+    intro ν hν
+    have h := shift_eq_sum_fwdDiff_iter 1 c ν 0
+    rw [zero_add, nsmul_eq_mul, mul_one, Nat.cast_id] at h
+    refine h.trans (sum_subset (range_subset_range.2 (mem_range.1 hν)) fun k _ hk ↦ ?_)
+    rw [Nat.choose_eq_zero_of_lt (by simpa using hk), zero_smul]
+  calc ∑ ν ∈ range (n + 1), c ν • bernsteinPolynomial R n ν
+      = ∑ ν ∈ range (n + 1), ∑ k ∈ range (n + 1),
+          Δ_[1]^[k] c 0 • ν.choose k • bernsteinPolynomial R n ν := by
+        refine sum_congr rfl fun ν hν ↦ ?_
+        rw [hc ν hν, Finset.sum_smul]
+        exact sum_congr rfl fun k _ ↦ by rw [smul_comm, smul_assoc]
+    _ = ∑ k ∈ range (n + 1), (n.choose k • Δ_[1]^[k] c 0) • (X : R[X]) ^ k := by
+        rw [sum_comm]
+        refine sum_congr rfl fun k _ ↦ ?_
+        rw [← smul_sum, sum_choose_smul, smul_comm, smul_assoc]
+
+/-- The Bernstein basis polynomials are nonnegative on `[0, 1]`. -/
+theorem eval_nonneg {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R] (n ν : ℕ) {x : R}
+    (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) : 0 ≤ (bernsteinPolynomial R n ν).eval x := by
+  have : 0 ≤ 1 - x := sub_nonneg.2 hx₁
+  simp only [bernsteinPolynomial, eval_mul, eval_pow, eval_natCast, eval_sub, eval_one, eval_X]
+  positivity
 
 end bernsteinPolynomial

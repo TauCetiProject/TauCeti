@@ -25,11 +25,11 @@ shows that `Bₙ f` is monotone, respectively convex, on `[0, 1]` when `f` is.
 ## Main statements
 
 * `TauCeti.eval_iterate_derivative_bernsteinPoly_nonneg`: monotonicity of order `k`, over any
-  linearly ordered field.
-* `TauCeti.monotoneOn_eval_bernsteinPoly`: `Bₙ f` is monotone on `[0, 1]` when `f` is.
-* `TauCeti.strictMonoOn_eval_bernsteinPoly`: for `n ≥ 1`, `Bₙ f` is strictly increasing on `[0, 1]`
-  when `f` is.
-* `TauCeti.convexOn_eval_bernsteinPoly`: `Bₙ f` is convex on `[0, 1]` when `f` is.
+  ordered field.
+* `MonotoneOn.eval_bernsteinPoly`: `Bₙ f` is monotone on `[0, 1]` when `f` is.
+* `StrictMonoOn.eval_bernsteinPoly`: for `n ≥ 1`, `Bₙ f` is strictly increasing on `[0, 1]` when
+  `f` is.
+* `ConvexOn.eval_bernsteinPoly`: `Bₙ f` is convex on `[0, 1]` when `f` is.
 
 ## References
 
@@ -48,7 +48,7 @@ namespace TauCeti
 
 section OrderedField
 
-variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+variable {K : Type*} [Field K] [PartialOrder K] [IsOrderedRing K]
 
 /-- **Monotonicity of order `k`**: if the `k`-th forward differences of `f` with step `1/n` are
 nonnegative at the nodes `ν/n`, `ν ≤ n - k`, then the `k`-th derivative of the Bernstein polynomial
@@ -67,33 +67,33 @@ theorem eval_iterate_derivative_bernsteinPoly_nonneg {n k : ℕ} {f : K → K}
 
 end OrderedField
 
-/-- The first forward difference of `f` with step `1/n` at the node `ν/n`. -/
-private theorem fwdDiff_iter_one_natCast_div (f : ℝ → ℝ) (n ν : ℕ) :
-    Δ_[1 / (n : ℝ)]^[1] f (ν / n) = f ((ν + 1 : ℕ) / n) - f (ν / n) := by
-  rw [Function.iterate_one, fwdDiff, Nat.cast_add_one, add_div]
+end TauCeti
+
+open TauCeti
 
 variable {f : ℝ → ℝ}
 
 /-- The Bernstein polynomials of a function that is monotone on `[0, 1]` are monotone on
 `[0, 1]`. -/
-theorem monotoneOn_eval_bernsteinPoly (hf : MonotoneOn f (Icc 0 1)) (n : ℕ) :
+theorem MonotoneOn.eval_bernsteinPoly (hf : MonotoneOn f (Icc 0 1)) (n : ℕ) :
     MonotoneOn (fun x ↦ (bernsteinPoly n f).eval x) (Icc 0 1) := by
   refine monotoneOn_of_deriv_nonneg (convex_Icc 0 1) (bernsteinPoly n f).continuousOn
     (bernsteinPoly n f).differentiable.differentiableOn fun x hx ↦ ?_
   rw [Polynomial.deriv]
   refine eval_iterate_derivative_bernsteinPoly_nonneg (k := 1) (fun ν hν ↦ ?_) (interior_subset hx)
-  rw [fwdDiff_iter_one_natCast_div, sub_nonneg]
+  -- the first difference of step `1/n` at the node `ν/n` is `f((ν + 1)/n) - f(ν/n)`
+  rw [Function.iterate_one, fwdDiff, ← add_div, ← Nat.cast_add_one, sub_nonneg]
   exact hf (Nat.cast_div_mem_Icc (by omega)) (Nat.cast_div_mem_Icc hν) (by gcongr; omega)
 
 /-- For `n ≥ 1`, the Bernstein polynomial `Bₙ f` of a function that is strictly increasing on
 `[0, 1]` is strictly increasing on `[0, 1]`. -/
-theorem strictMonoOn_eval_bernsteinPoly (hf : StrictMonoOn f (Icc 0 1)) {n : ℕ} (hn : 1 ≤ n) :
+theorem StrictMonoOn.eval_bernsteinPoly (hf : StrictMonoOn f (Icc 0 1)) {n : ℕ} (hn : 1 ≤ n) :
     StrictMonoOn (fun x ↦ (bernsteinPoly n f).eval x) (Icc 0 1) := by
   refine strictMonoOn_of_deriv_pos (convex_Icc 0 1) (bernsteinPoly n f).continuousOn fun x hx ↦ ?_
   rw [interior_Icc] at hx
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
   have hΔ : ∀ ν, ν + 1 ≤ n → 0 < Δ_[1 / (n : ℝ)]^[1] f (ν / n) := fun ν hν ↦ by
-    rw [fwdDiff_iter_one_natCast_div, sub_pos]
+    rw [Function.iterate_one, fwdDiff, ← add_div, ← Nat.cast_add_one, sub_pos]
     exact hf (Nat.cast_div_mem_Icc (by omega)) (Nat.cast_div_mem_Icc hν) (by gcongr; omega)
   -- all terms of the derivative are nonnegative, and the one with `ν = 0` is positive
   have h := iterate_derivative_bernsteinPoly n 1 f
@@ -106,7 +106,7 @@ theorem strictMonoOn_eval_bernsteinPoly (hf : StrictMonoOn f (Icc 0 1)) {n : ℕ
     simpa [bernsteinPolynomial] using pow_pos (sub_pos.2 hx.2) (n - 1)
 
 /-- The Bernstein polynomials of a function that is convex on `[0, 1]` are convex on `[0, 1]`. -/
-theorem convexOn_eval_bernsteinPoly (hf : ConvexOn ℝ (Icc 0 1) f) (n : ℕ) :
+theorem ConvexOn.eval_bernsteinPoly (hf : ConvexOn ℝ (Icc 0 1) f) (n : ℕ) :
     ConvexOn ℝ (Icc 0 1) fun x ↦ (bernsteinPoly n f).eval x := by
   have hderiv : _root_.deriv (fun x ↦ (bernsteinPoly n f).eval x) =
       fun x ↦ (derivative (bernsteinPoly n f)).eval x := funext fun x ↦ Polynomial.deriv _
@@ -124,4 +124,3 @@ theorem convexOn_eval_bernsteinPoly (hf : ConvexOn ℝ (Icc 0 1) f) (n : ℕ) :
   simpa only [Function.iterate_succ_apply, Function.iterate_zero, id_eq, fwdDiff, sub_nonneg]
     using h
 
-end TauCeti

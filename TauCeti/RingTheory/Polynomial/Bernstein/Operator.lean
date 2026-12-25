@@ -15,12 +15,16 @@ import TauCeti.Algebra.Polynomial.Degree.Operations
 
 The Bernstein polynomial of degree at most `n` of a function `f : K → K` on a field `K` is
 `Bₙ f = ∑_{k ≤ n} f(k/n) bₙ,ₖ`, with Mathlib's Bernstein basis
-`bₙ,ₖ = bernsteinPolynomial K n k`. This file develops its algebra: the derivatives of `Bₙ f` are
-Bernstein sums of forward differences of `f`, the coefficients of `Bₙ f` are forward differences of
-`f` at `0`, and `Bₙ` does not raise the degree of a polynomial.
+`bₙ,ₖ = bernsteinPolynomial K n k`. This file develops its algebra: the `k`-th derivative of
+`Bₙ f` is the falling factorial `n(n - 1)⋯(n - k + 1)` times the Bernstein sum of degree `n - k` of
+the `k`-th forward differences of `f` with step `1/n`; the coefficient of `Xᵏ` in `Bₙ f` is the
+binomial coefficient `C(n, k)` times the `k`-th forward difference of `f` at `0` with step `1/n`;
+and `Bₙ` has degree at most `n` and does not raise the degree of a polynomial.
 
-The first two facts are identities for Bernstein sums `∑_{ν ≤ n} c ν • bₙ,ν` with arbitrary
-coefficients `c ν` in a commutative ring, and are proved there.
+The first two facts are the identities `bernsteinPolynomial.iterate_derivative_sum_smul` and
+`bernsteinPolynomial.sum_smul_eq_sum_fwdDiff` for Bernstein sums `∑_{ν ≤ n} c ν • bₙ,ν` with
+arbitrary coefficients, applied to the samples `c ν = f(ν/n)` with the change of step
+`TauCeti.fwdDiff_iter_natCast_mul`.
 
 ## Main definitions
 
@@ -29,17 +33,14 @@ coefficients `c ν` in a commutative ring, and are proved there.
 
 ## Main statements
 
-* `bernsteinPolynomial.iterate_derivative_sum_smul`: the `k`-th derivative of
-  `∑_{ν ≤ n} c ν • bₙ,ν` is `n(n - 1)⋯(n - k + 1) ∑_{ν ≤ n - k} Δᵏc(ν) • bₙ₋ₖ,ᵥ`.
-* `bernsteinPolynomial.sum_smul_eq_sum_fwdDiff`: `∑_{ν ≤ n} c ν • bₙ,ν` is
-  `∑_{k ≤ n} C(n, k) Δᵏc(0) Xᵏ`.
-* `bernsteinPolynomial.eval_nonneg`: the Bernstein basis is nonnegative on `[0, 1]`.
 * `TauCeti.iterate_derivative_bernsteinPoly`: the derivatives of `Bₙ f`, with forward differences
   of step `1/n`.
 * `TauCeti.bernsteinPoly_eq_sum_fwdDiff`, `TauCeti.coeff_bernsteinPoly`: the expansion
   `Bₙ f = ∑_{k ≤ n} C(n, k) Δᵏf(0) Xᵏ`, with forward differences of step `1/n`.
-* `TauCeti.natDegree_bernsteinPoly_eval_le`: `Bₙ p` has degree at most that of the polynomial `p`.
-* `TauCeti.natDegree_bernsteinPoly_eval`: in characteristic zero the degrees are equal when the
+* `TauCeti.natDegree_bernsteinPoly_le`: `Bₙ f` has degree at most `n`.
+* `Polynomial.natDegree_bernsteinPoly_eval_le`: `Bₙ p` has degree at most that of the polynomial
+  `p`.
+* `Polynomial.natDegree_bernsteinPoly_eval`: in characteristic zero the degrees are equal when the
   degree of `p` is at most `n`.
 
 ## References
@@ -56,68 +57,6 @@ noncomputable section
 
 open Polynomial Finset
 open scoped fwdDiff
-
-/-! ### Bernstein sums with arbitrary coefficients -/
-
-namespace bernsteinPolynomial
-
-section CommRing
-
-variable (R : Type*) [CommRing R]
-
-/-- The iterated derivatives of a Bernstein sum are Bernstein sums of the iterated forward
-differences of its coefficients:
-`(∑_{ν ≤ n} c ν • bₙ,ν)⁽ᵏ⁾ = n(n - 1)⋯(n - k + 1) ∑_{ν ≤ n - k} Δᵏc(ν) • bₙ₋ₖ,ᵥ`. Both sides vanish
-for `k > n`. -/
-theorem iterate_derivative_sum_smul (n k : ℕ) (c : ℕ → R) :
-    derivative^[k] (∑ ν ∈ range (n + 1), c ν • bernsteinPolynomial R n ν) =
-      n.descFactorial k •
-        ∑ ν ∈ range (n - k + 1), Δ_[1]^[k] c ν • bernsteinPolynomial R (n - k) ν := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', ih, derivative_smul, Nat.descFactorial_succ, mul_comm,
-      mul_smul]
-    rcases Nat.eq_zero_or_pos (n - k) with h | h
-    · simp [h, bernsteinPolynomial]
-    · obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_lt h
-      rw [zero_add] at hm
-      rw [hm, derivative_sum_smul, show n - (k + 1) = m by omega]
-      simp only [Function.iterate_succ_apply', fwdDiff]
-
-/-- The expansion of a Bernstein sum in powers of `X`: the coefficient of `Xᵏ` in
-`∑_{ν ≤ n} c ν • bₙ,ν` is `C(n, k) Δᵏc(0)`. -/
-theorem sum_smul_eq_sum_fwdDiff (n : ℕ) (c : ℕ → R) :
-    ∑ ν ∈ range (n + 1), c ν • bernsteinPolynomial R n ν =
-      ∑ k ∈ range (n + 1), (n.choose k • Δ_[1]^[k] c 0) • (X : R[X]) ^ k := by
-  -- Newton's formula for the coefficients; its terms with `k > ν` vanish
-  have hc : ∀ ν ∈ range (n + 1), c ν = ∑ k ∈ range (n + 1), ν.choose k • Δ_[1]^[k] c 0 := by
-    intro ν hν
-    have h := shift_eq_sum_fwdDiff_iter 1 c ν 0
-    rw [zero_add, nsmul_eq_mul, mul_one, Nat.cast_id] at h
-    refine h.trans (sum_subset (range_subset_range.2 (mem_range.1 hν)) fun k _ hk ↦ ?_)
-    rw [Nat.choose_eq_zero_of_lt (by simpa using hk), zero_smul]
-  calc ∑ ν ∈ range (n + 1), c ν • bernsteinPolynomial R n ν
-      = ∑ ν ∈ range (n + 1), ∑ k ∈ range (n + 1),
-          Δ_[1]^[k] c 0 • ν.choose k • bernsteinPolynomial R n ν := by
-        refine sum_congr rfl fun ν hν ↦ ?_
-        rw [hc ν hν, Finset.sum_smul]
-        exact sum_congr rfl fun k _ ↦ by rw [smul_comm, smul_assoc]
-    _ = ∑ k ∈ range (n + 1), (n.choose k • Δ_[1]^[k] c 0) • (X : R[X]) ^ k := by
-        rw [sum_comm]
-        refine sum_congr rfl fun k _ ↦ ?_
-        rw [← smul_sum, sum_choose_smul, smul_comm, smul_assoc]
-
-end CommRing
-
-/-- The Bernstein basis polynomials are nonnegative on `[0, 1]`. -/
-theorem eval_nonneg {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R] (n ν : ℕ) {x : R}
-    (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) : 0 ≤ (bernsteinPolynomial R n ν).eval x := by
-  have : 0 ≤ 1 - x := sub_nonneg.2 hx₁
-  simp only [bernsteinPolynomial, eval_mul, eval_pow, eval_natCast, eval_sub, eval_one, eval_X]
-  positivity
-
-end bernsteinPolynomial
 
 /-! ### The Bernstein polynomial of a function -/
 
@@ -169,6 +108,7 @@ theorem bernsteinPoly_const (n : ℕ) (a : K) : bernsteinPoly n (fun _ ↦ a) = 
   rw [bernsteinPoly_def, ← mul_sum, bernsteinPolynomial.sum, mul_one]
 
 /-- `Bₙ` fixes the identity function as soon as `n ≠ 0` in `K`. -/
+@[simp]
 theorem bernsteinPoly_id {n : ℕ} (hn : (n : K) ≠ 0) : bernsteinPoly n (fun x : K ↦ x) = X := by
   have h := congrArg ((n : K)⁻¹ • ·) (bernsteinPolynomial.sum_smul K n)
   simp only [smul_sum, ← Nat.cast_smul_eq_nsmul K, smul_smul, inv_mul_cancel₀ hn, one_smul] at h
@@ -180,15 +120,10 @@ theorem eval_zero_bernsteinPoly (n : ℕ) (f : K → K) : (bernsteinPoly n f).ev
   simp [bernsteinPoly_def, eval_finsetSum, bernsteinPolynomial.eval_at_0]
 
 /-- `Bₙ f` interpolates `f` at `1` as soon as `n ≠ 0` in `K`. -/
+@[simp]
 theorem eval_one_bernsteinPoly {n : ℕ} (hn : (n : K) ≠ 0) (f : K → K) :
     (bernsteinPoly n f).eval 1 = f 1 := by
   simp [bernsteinPoly_def, eval_finsetSum, bernsteinPolynomial.eval_at_1, hn]
-
-/-- The differences of the sequence `ν ↦ f(ν/n)` are those of `f` with step `1/n`. -/
-private theorem fwdDiff_iter_natCast_div (n k : ℕ) (f : K → K) (ν : ℕ) :
-    Δ_[1]^[k] (fun ν : ℕ ↦ f (ν / n)) ν = Δ_[1 / (n : K)]^[k] f (ν / n) := by
-  simpa [div_eq_mul_inv] using fwdDiff_iter_comp_addMonoidHom
-    ((AddMonoidHom.mulRight (n : K)⁻¹).comp (Nat.castAddMonoidHom K)) f 1 k ν
 
 /-- **The derivatives of a Bernstein polynomial**: with `h = 1/n`,
 `(Bₙ f)⁽ᵏ⁾ = n(n - 1)⋯(n - k + 1) ∑_{ν ≤ n - k} Δₕᵏf(ν/n) bₙ₋ₖ,ᵥ`. Both sides vanish for
@@ -198,7 +133,8 @@ theorem iterate_derivative_bernsteinPoly (n k : ℕ) (f : K → K) :
       ∑ ν ∈ range (n - k + 1),
         C (Δ_[1 / (n : K)]^[k] f (ν / n)) * bernsteinPolynomial K (n - k) ν := by
   rw [bernsteinPoly_eq_sum_smul, bernsteinPolynomial.iterate_derivative_sum_smul]
-  simp only [fwdDiff_iter_natCast_div, Nat.cast_smul_eq_nsmul, smul_eq_C_mul]
+  simp only [div_eq_mul_inv, fwdDiff_iter_natCast_mul, one_mul, Nat.cast_smul_eq_nsmul,
+    smul_eq_C_mul]
 
 /-- **The expansion of a Bernstein polynomial in powers of `X`**: with `h = 1/n`,
 `Bₙ f = ∑_{k ≤ n} C(n, k) Δₕᵏf(0) Xᵏ`. -/
@@ -206,7 +142,8 @@ theorem bernsteinPoly_eq_sum_fwdDiff (n : ℕ) (f : K → K) :
     bernsteinPoly n f =
       ∑ k ∈ range (n + 1), C (n.choose k * Δ_[1 / (n : K)]^[k] f 0) * X ^ k := by
   rw [bernsteinPoly_eq_sum_smul, bernsteinPolynomial.sum_smul_eq_sum_fwdDiff]
-  simp only [fwdDiff_iter_natCast_div, Nat.cast_zero, zero_div, nsmul_eq_mul, smul_eq_C_mul]
+  simp only [div_eq_mul_inv, fwdDiff_iter_natCast_mul, one_mul, Nat.cast_zero, zero_mul,
+    nsmul_eq_mul, smul_eq_C_mul]
 
 /-- The coefficient of `Xᵏ` in `Bₙ f` is `C(n, k) Δₕᵏf(0)` with `h = 1/n`; it vanishes for
 `k > n`. -/
@@ -218,6 +155,11 @@ theorem coeff_bernsteinPoly (n k : ℕ) (f : K → K) :
   · rfl
   · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero, zero_mul]
 
+/-- The Bernstein polynomial `Bₙ f` has degree at most `n`. -/
+theorem natDegree_bernsteinPoly_le (n : ℕ) (f : K → K) : (bernsteinPoly n f).natDegree ≤ n :=
+  natDegree_le_iff_coeff_eq_zero.2 fun k hk ↦ by
+    rw [coeff_bernsteinPoly, Nat.choose_eq_zero_of_lt hk, Nat.cast_zero, zero_mul]
+
 /-- The coefficients of the Bernstein polynomial of a polynomial `p`, by differences of step `1` of
 the rescaled polynomial `p(X/n)`. -/
 private theorem coeff_bernsteinPoly_eval (p : K[X]) (n k : ℕ) :
@@ -226,6 +168,14 @@ private theorem coeff_bernsteinPoly_eval (p : K[X]) (n k : ℕ) :
   have h := fwdDiff_iter_comp_addMonoidHom (AddMonoidHom.mulLeft (n : K)⁻¹) p.eval 1 k 0
   simp only [AddMonoidHom.coe_mulLeft, mul_one, mul_zero] at h
   simp only [coeff_bernsteinPoly, one_div, ← h, eval_comp, eval_mul, eval_C, eval_X]
+
+end TauCeti
+
+namespace Polynomial
+
+open TauCeti
+
+variable {K : Type*} [Field K]
 
 /-- Bernstein operators do not raise the degree of a polynomial. -/
 theorem natDegree_bernsteinPoly_eval_le (p : K[X]) (n : ℕ) :
@@ -255,4 +205,4 @@ theorem natDegree_bernsteinPoly_eval [CharZero K] (p : K[X]) (n : ℕ) :
   have hchoose := (Nat.choose_pos (hdeg.trans_le hpn)).ne'
   simp [hchoose, hlead, Nat.factorial_ne_zero]
 
-end TauCeti
+end Polynomial
