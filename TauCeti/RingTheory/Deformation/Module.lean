@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.RepresentationTheory.Basic
-public import Mathlib.RingTheory.LocalRing.Module
 public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RingTheory.Deformation.Lift

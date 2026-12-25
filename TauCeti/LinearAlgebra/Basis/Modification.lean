@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Nakayama
 public import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.RingTheory.FiniteType
 import TauCeti.LinearAlgebra.Basis.SMul
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Bases for elementary modifications
@@ -46,11 +47,11 @@ theorem span_range_ite_smul :
   · refine span_le.mpr ?_
     rintro _ ⟨i, rfl⟩
     dsimp only
-    split
-    · rename_i hi
-      rw [one_smul]
+    by_cases hi : i ∈ s
+    · rw [ite_eq_left hi, one_smul]
       exact mem_sup_left (subset_span (Set.mem_image_of_mem b hi))
-    · exact mem_sup_right (smul_mem_pointwise_smul _ _ _ (mem_top : b i ∈ (⊤ : Submodule R M)))
+    · rw [ite_eq_right hi]
+      exact mem_sup_right (smul_mem_pointwise_smul _ _ _ (mem_top : b i ∈ (⊤ : Submodule R M)))
   · refine sup_le (span_le.mpr ?_) ?_
     · rintro _ ⟨i, hi, rfl⟩
       exact subset_span ⟨i, by simp [hi]⟩
@@ -61,7 +62,8 @@ theorem span_range_ite_smul :
     · exact Submodule.smul_mem _ z (subset_span ⟨i, by simp [hi]⟩)
     exact subset_span ⟨i, by simp [hi]⟩
 
-/-- A basis of a coordinate submodule enlarged by all multiples of a regular scalar. -/
+/-- For regular `z`, the basis of `span R (b '' s) ⊔ z • ⊤` with vector `b i` for `i ∈ s`
+and `z • b i` for `i ∉ s`. -/
 noncomputable def modification (hz : IsRightRegular z) :
     Basis ι R (span R (b '' s) ⊔ z • (⊤ : Submodule R M) : Submodule R M) :=
   let w := fun i ↦ if i ∈ s then (1 : R) else z
@@ -91,9 +93,10 @@ variable {A N : Type*} [CommRing R] [CommRing A] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module A N] {σ : R →+* A} [RingHomSurjective σ]
   (f : M →ₛₗ[σ] N) (b : Basis ι A N)
 
-/-- Lift a basis and simultaneously diagonalize the inclusion of the inverse image of
-a coordinate submodule. The diagonal entry is one along the specified submodule and
-`z` along its complement. -/
+/-- Let `M` be finite and `f` a surjective semilinear map over a surjective ring map,
+with kernel `z • ⊤` for a regular element `z` of the Jacobson radical. If the basis of the
+target has size `finrank R M`, it lifts to a basis of `M`. In this basis the inverse image
+of a coordinate submodule has diagonal entries one on its indices and `z` elsewhere. -/
 theorem exists_basis_comap_span_image [Fintype ι] [Module.Finite R M]
     (hf : Function.Surjective f) {z : R} (hz : IsRightRegular z)
     (hj : z ∈ Ring.jacobson R) (hk : f.ker = z • (⊤ : Submodule R M))
@@ -150,8 +153,8 @@ theorem exists_basis_comap_of_quotient
   have : Finite (ι ⊕ κ) := Module.Finite.finite_basis c
   let := Fintype.ofFinite (ι ⊕ κ)
   have hp : span A (c '' Set.range Sum.inl) = P := by
-    rw [← Set.range_comp, show c ∘ Sum.inl = P.subtype ∘ u from funext (u.sumQuot_inl v),
-      Set.range_comp, ← map_span, u.span_eq, Submodule.map_top, range_subtype]
+    rw [← Set.range_comp, show c ∘ Sum.inl = fun i ↦ (u i : N) from funext (u.sumQuot_inl v),
+      u.span_range_coe]
   obtain ⟨e, d, he, hd⟩ := c.exists_basis_comap_span_image f hf hz hj hk
     ((finrank_eq_card_basis c).symm.trans hr) (Set.range Sum.inl)
   refine ⟨e, d.map (LinearEquiv.ofEq _ _ (congrArg (comap f) hp)),

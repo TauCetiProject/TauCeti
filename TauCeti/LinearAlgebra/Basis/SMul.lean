@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Basis.SMul
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.Span.UnitsSMul
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Rescaled basis vectors
@@ -40,27 +41,22 @@ variable (b : Basis ι R M) (w : ι → R) (hw : ∀ i, IsRightRegular (w i))
 
 /-- Rescaling by right-regular weights gives a basis of the submodule they span. -/
 noncomputable def smulOfIsRightRegular : Basis ι R L :=
-  (Basis.span (b.linearIndependent.smul_of_isRightRegular hw)).map (LinearEquiv.ofEq _ _ hL)
+  Basis.ofSpanEq (b.linearIndependent.smul_of_isRightRegular hw) hL
 
 @[simp]
 theorem coe_smulOfIsRightRegular_apply (i : ι) :
     (b.smulOfIsRightRegular w hw hL i : M) = w i • b i := by
-  rw [smulOfIsRightRegular, Basis.map_apply, LinearEquiv.coe_ofEq_apply, Basis.span_apply]
+  rw [smulOfIsRightRegular, Basis.coe_ofSpanEq]
   rfl
 
 /-- Inclusion multiplies each coordinate on the right by its weight. -/
 theorem repr_coe_eq_smulOfIsRightRegular_repr_mul (x : L) (i : ι) :
     b.repr (x : M) i = (b.smulOfIsRightRegular w hw hL).repr x i * w i := by
-  classical
-  have he : (b.coord i).comp L.subtype =
-      (LinearMap.mulRight R (w i)).comp ((b.smulOfIsRightRegular w hw hL).coord i) := by
-    apply (b.smulOfIsRightRegular w hw hL).ext
-    intro j
-    simp only [LinearMap.comp_apply, Submodule.subtype_apply, coe_smulOfIsRightRegular_apply,
-      map_smul, Basis.coord_apply, Basis.repr_self, Finsupp.single_apply, smul_eq_mul,
-      LinearMap.mulRight_apply]
-    split_ifs with h <;> simp [h]
-  exact DFunLike.congr_fun he x
+  let e := b.smulOfIsRightRegular w hw hL
+  have hx := congrArg L.subtype (e.linearCombination_repr x)
+  rw [Finsupp.linearCombination_apply, map_finsuppSum] at hx
+  simp only [map_smul, Submodule.subtype_apply, e, coe_smulOfIsRightRegular_apply] at hx
+  rw [← hx, repr_finsuppSum_smul_apply]
 
 end Regular
 
