@@ -136,6 +136,7 @@ theorem isPos_componentHighestRoot : b.IsPos (b.componentHighestRoot C) :=
 theorem isPos_componentHighestShortRoot [IsDomain R] [P.IsCrystallographic] :
     b.IsPos (b.componentHighestShortRoot C) := by
   have := b.isReduced
+  have := b.flip.isReduced
   induction C using SimpleGraph.ConnectedComponent.ind with | _ i
   rw [componentHighestShortRoot_componentOf]
   exact (b.isPos_flip_iff P _).mp (b.flip.isPos_componentHighestRoot _)
