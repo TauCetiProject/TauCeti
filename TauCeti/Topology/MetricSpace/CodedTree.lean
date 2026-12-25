@@ -607,4 +607,54 @@ theorem ghDist_codedTree_le (g h : C(I, ℝ)) :
   have := ENNReal.toReal_le_of_le_ofReal (by positivity) hD
   linarith [ghDist_le_toReal_distortion_div_two hC]
 
+/-- The coding pseudometric `codingDist g s t` is jointly continuous in `(g, s, t)`. -/
+@[fun_prop, continuity]
+theorem continuous_codingDist :
+    Continuous fun p : C(I, ℝ) × I × I ↦ codingDist p.1 p.2.1 p.2.2 := by
+  rw [continuous_iff_continuousAt]
+  rintro ⟨g₀, s₀, t₀⟩
+  rw [Metric.continuousAt_iff]
+  intro ε hε
+  have hst_cont : Continuous (fun q : I × I ↦ codingDist g₀ q.1 q.2) := by
+    have heq : (fun q : I × I ↦ codingDist g₀ q.1 q.2) =
+        fun q ↦ dist (CodedTree.proj g₀ q.1) (CodedTree.proj g₀ q.2) :=
+      funext fun q ↦ (CodedTree.dist_proj g₀ q.1 q.2).symm
+    rw [heq]
+    exact (CodedTree.continuous_proj g₀).comp continuous_fst |>.dist
+      ((CodedTree.continuous_proj g₀).comp continuous_snd)
+  obtain ⟨δ₁, hδ₁, hst⟩ := Metric.continuousAt_iff.1 hst_cont.continuousAt (ε / 2) (by linarith)
+  refine ⟨min δ₁ (ε / 8), lt_min hδ₁ (by linarith), ?_⟩
+  rintro ⟨g, s, t⟩ hdist
+  have hdist_g : ‖g - g₀‖ < ε / 8 := by
+    rw [← dist_eq_norm]
+    exact (le_max_left _ _ |>.trans_lt hdist).trans_le (min_le_right _ _)
+  have hdist_st : dist (s, t) (s₀, t₀) < δ₁ :=
+    (le_max_right _ _ |>.trans_lt hdist).trans_le (min_le_left _ _)
+  have h1 : |codingDist g s t - codingDist g₀ s t| ≤ 4 * ‖g - g₀‖ :=
+    abs_codingDist_sub_codingDist_le g g₀ s t
+  have h2 : |codingDist g₀ s t - codingDist g₀ s₀ t₀| < ε / 2 := by
+    simpa [Real.dist_eq] using hst hdist_st
+  rw [Real.dist_eq]
+  calc |codingDist g s t - codingDist g₀ s₀ t₀|
+      ≤ |codingDist g s t - codingDist g₀ s t| + |codingDist g₀ s t - codingDist g₀ s₀ t₀| :=
+        abs_sub_le _ _ _
+    _ < 4 * (ε / 8) + ε / 2 := by linarith
+    _ = ε := by ring
+
+/-- The coding minimum `codingMin g s t` is jointly continuous in `(g, s, t)`. -/
+@[fun_prop, continuity]
+theorem continuous_codingMin :
+    Continuous fun p : C(I, ℝ) × I × I ↦ codingMin p.1 p.2.1 p.2.2 := by
+  have heq : (fun p : C(I, ℝ) × I × I ↦ codingMin p.1 p.2.1 p.2.2) =
+      fun p ↦ (p.1 p.2.1 + p.1 p.2.2 - codingDist p.1 p.2.1 p.2.2) / 2 := by
+    funext ⟨g, s, t⟩
+    rw [codingDist_def]
+    ring
+  rw [heq]
+  have h1 : Continuous fun p : C(I, ℝ) × I × I ↦ p.1 p.2.1 :=
+    Continuous.eval continuous_fst (continuous_fst.comp continuous_snd)
+  have h2 : Continuous fun p : C(I, ℝ) × I × I ↦ p.1 p.2.2 :=
+    Continuous.eval continuous_fst (continuous_snd.comp continuous_snd)
+  exact ((h1.add h2).sub continuous_codingDist).div_const 2
+
 end TauCeti
