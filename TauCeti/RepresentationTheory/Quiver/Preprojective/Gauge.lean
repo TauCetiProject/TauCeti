@@ -50,8 +50,11 @@ negates under reversal. The `-` sign in `ρ_ε` is exactly the antisymmetry of t
 
 * `TauCeti.gaugedPreprojectiveRelator_one`: at the constant labelling `1` the gauged relator is the
   preprojective relator, so the gauged algebras extend `TauCeti.preprojectiveAlgebra`.
-* `TauCeti.rescale_gaugedPreprojectiveRelator`: rescaling the arrows of `Q` by `u` and fixing their
-  reverses carries `ρ_ε` to `ρ_{uε}`.
+* `TauCeti.rescale_gaugedPreprojectiveRelator`: rescaling the doubled arrows by `u` carries `ρ_ε`
+  to `ρ_{u u* ε}`; in particular (`TauCeti.rescale_doubledLabelling_gaugedPreprojectiveRelator`)
+  rescaling the arrows of `Q` by `u` and fixing their reverses carries `ρ_ε` to `ρ_{uε}`.
+* `TauCeti.rescale_preprojectiveRelator_of_mul_eq`: a rescaling of the doubled arrows which
+  multiplies every backtrack `a a*` and `a* a` by the same scalar `c` multiplies `ρ` by `c`.
 * `TauCeti.gaugedPreprojectiveAlgebraEquiv`: **gauge independence**, two labellings differing by
   units present isomorphic algebras.
 * `TauCeti.preprojectiveAlgebraEquivGauged`: every unit-valued gauge presents the preprojective
@@ -161,27 +164,62 @@ theorem doubledLabelling_mul (u u' : ∀ ⦃i j : Q⦄, (i ⟶ j) → k) ⦃x y 
 
 end LabellingMul
 
+section LabellingUnits
+
+variable [Monoid k]
+
+/-- The values of the gauge labelling attached to a labelling by units are the gauge labelling of
+their values. -/
+@[simp]
+theorem val_doubledLabelling (u : ∀ ⦃i j : Q⦄, (i ⟶ j) → kˣ) ⦃x y : Symmetrify Q⦄ (b : x ⟶ y) :
+    ((doubledLabelling kˣ u b : kˣ) : k) = doubledLabelling k (fun _ _ a => (u a : k)) b := by
+  cases b <;> simp [doubledLabelling]
+
+end LabellingUnits
+
 section RescaleBacktracks
 
 variable [CommSemiring k] [Finite Q]
+
+/-- Rescaling the doubled arrows fixes every doubled vertex idempotent. -/
+@[simp]
+theorem rescale_doubledVertexIdempotent (u : ∀ ⦃x y : Symmetrify Q⦄, (x ⟶ y) → k) (v : Q) :
+    rescale u (doubledVertexIdempotent k v) = doubledVertexIdempotent k v := by
+  rw [doubledVertexIdempotent_def, rescale_vertexIdempotent]
+
+/-- Rescaling the doubled arrows by `u` multiplies the head backtrack `a a*` of `a` by the product
+of the labels of `a` and `a*`. -/
+theorem rescale_headBacktrackElem (u : ∀ ⦃x y : Symmetrify Q⦄, (x ⟶ y) → k) {i j : Q}
+    (a : i ⟶ j) :
+    rescale u (headBacktrackElem k a)
+      = (u (Symmetrify.of.map a) * u (Quiver.reverse (Symmetrify.of.map a))) •
+          headBacktrackElem k a := by
+  rw [← ofArrow_mul_ofArrow_reverse_eq_headBacktrackElem, map_mul, rescale_ofArrow,
+    rescale_ofArrow, smul_mul_smul]
+
+/-- Rescaling the doubled arrows by `u` multiplies the tail backtrack `a* a` of `a` by the product
+of the labels of `a` and `a*`. -/
+theorem rescale_tailBacktrackElem (u : ∀ ⦃x y : Symmetrify Q⦄, (x ⟶ y) → k) {i j : Q}
+    (a : i ⟶ j) :
+    rescale u (tailBacktrackElem k a)
+      = (u (Symmetrify.of.map a) * u (Quiver.reverse (Symmetrify.of.map a))) •
+          tailBacktrackElem k a := by
+  rw [← ofArrow_reverse_mul_ofArrow_eq_tailBacktrackElem, map_mul, rescale_ofArrow,
+    rescale_ofArrow, smul_mul_smul, mul_comm]
 
 /-- Rescaling by a gauge labelling multiplies the head backtrack of `a` by the label of `a`. -/
 @[simp]
 theorem rescale_doubledLabelling_headBacktrackElem (u : ∀ ⦃i j : Q⦄, (i ⟶ j) → k) {i j : Q}
     (a : i ⟶ j) :
     rescale (doubledLabelling k u) (headBacktrackElem k a) = u a • headBacktrackElem k a := by
-  rw [← ofArrow_mul_ofArrow_reverse_eq_headBacktrackElem]
-  simp only [map_mul, rescale_ofArrow, doubledLabelling_of, doubledLabelling_reverse_of,
-    smul_mul_smul, mul_one]
+  rw [rescale_headBacktrackElem, doubledLabelling_of, doubledLabelling_reverse_of, mul_one]
 
 /-- Rescaling by a gauge labelling multiplies the tail backtrack of `a` by the label of `a`. -/
 @[simp]
 theorem rescale_doubledLabelling_tailBacktrackElem (u : ∀ ⦃i j : Q⦄, (i ⟶ j) → k) {i j : Q}
     (a : i ⟶ j) :
     rescale (doubledLabelling k u) (tailBacktrackElem k a) = u a • tailBacktrackElem k a := by
-  rw [← ofArrow_reverse_mul_ofArrow_eq_tailBacktrackElem]
-  simp only [map_mul, rescale_ofArrow, doubledLabelling_of, doubledLabelling_reverse_of,
-    smul_mul_smul, one_mul]
+  rw [rescale_tailBacktrackElem, doubledLabelling_of, doubledLabelling_reverse_of, mul_one]
 
 end RescaleBacktracks
 
@@ -189,13 +227,36 @@ section RescaleRelator
 
 variable [CommRing k]
 
+variable [Fintype Q] [∀ i j : Q, Fintype (i ⟶ j)]
+
+/-- **Rescaling the doubled arrows acts on the gauged relators**: rescaling by a labelling `u` of
+the doubled arrows carries `ρ_ε` to `ρ_{u u* ε}`, where `u u*` is the product of the labels of an
+arrow `a` of `Q` and of its formal reverse `a*`. -/
+theorem rescale_gaugedPreprojectiveRelator (u : ∀ ⦃x y : Symmetrify Q⦄, (x ⟶ y) → k)
+    (ε : ∀ ⦃i j : Q⦄, (i ⟶ j) → k) :
+    rescale u (gaugedPreprojectiveRelator k ε)
+      = gaugedPreprojectiveRelator k (fun _ _ a =>
+          u (Symmetrify.of.map a) * u (Quiver.reverse (Symmetrify.of.map a)) * ε a) := by
+  simp only [gaugedPreprojectiveRelator_def, map_sum, map_smul, map_sub, rescale_headBacktrackElem,
+    rescale_tailBacktrackElem, ← smul_sub, smul_smul, mul_comm (ε _)]
+
 /-- **The gauge transformation acts on the gauged relators**: rescaling the arrows of `Q` by `u`
 and fixing their formal reverses carries `ρ_ε` to `ρ_{uε}`. -/
-theorem rescale_gaugedPreprojectiveRelator [Fintype Q] [∀ i j : Q, Fintype (i ⟶ j)]
-    (u ε : ∀ ⦃i j : Q⦄, (i ⟶ j) → k) :
+theorem rescale_doubledLabelling_gaugedPreprojectiveRelator (u ε : ∀ ⦃i j : Q⦄, (i ⟶ j) → k) :
     rescale (doubledLabelling k u) (gaugedPreprojectiveRelator k ε)
       = gaugedPreprojectiveRelator k (fun _ _ a => u a * ε a) := by
-  simp [gaugedPreprojectiveRelator_def, ← smul_sub, smul_smul, mul_comm]
+  rw [rescale_gaugedPreprojectiveRelator]
+  simp only [doubledLabelling_of, doubledLabelling_reverse_of, mul_one]
+
+/-- A rescaling of the doubled arrows which multiplies both arrows `a` and `a*` over each arrow of
+`Q` by labels with product `c` multiplies the preprojective relator by `c`: each backtrack `a a*`
+and `a* a` is multiplied by `c`. -/
+theorem rescale_preprojectiveRelator_of_mul_eq (u : ∀ ⦃x y : Symmetrify Q⦄, (x ⟶ y) → k) (c : k)
+    (hu : ∀ ⦃i j : Q⦄ (a : i ⟶ j),
+      u (Symmetrify.of.map a) * u (Quiver.reverse (Symmetrify.of.map a)) = c) :
+    rescale u (preprojectiveRelator k Q) = c • preprojectiveRelator k Q := by
+  rw [← gaugedPreprojectiveRelator_one, rescale_gaugedPreprojectiveRelator]
+  simp only [hu, mul_one, gaugedPreprojectiveRelator_def, one_smul, Finset.smul_sum]
 
 end RescaleRelator
 
@@ -250,7 +311,7 @@ noncomputable def gaugedPreprojectiveAlgebraEquiv (ε ε' : ∀ ⦃i j : Q⦄, (
       ((gaugedPreprojectiveMk k ε').comp
         (rescale (doubledLabelling k fun _ _ a => ((u a : kˣ) : k))))
       (by
-        rw [AlgHom.comp_apply, rescale_gaugedPreprojectiveRelator,
+        rw [AlgHom.comp_apply, rescale_doubledLabelling_gaugedPreprojectiveRelator,
           gaugedPreprojectiveRelator_congr k (ε := fun _ _ a => ((u a : kˣ) : k) * ε a) (ε' := ε')
             (fun _ _ a => (h a).symm),
           gaugedPreprojectiveMk_gaugedPreprojectiveRelator]))
@@ -258,7 +319,7 @@ noncomputable def gaugedPreprojectiveAlgebraEquiv (ε ε' : ∀ ⦃i j : Q⦄, (
       ((gaugedPreprojectiveMk k ε).comp
         (rescale (doubledLabelling k fun _ _ a => (((u a)⁻¹ : kˣ) : k))))
       (by
-        rw [AlgHom.comp_apply, rescale_gaugedPreprojectiveRelator,
+        rw [AlgHom.comp_apply, rescale_doubledLabelling_gaugedPreprojectiveRelator,
           gaugedPreprojectiveRelator_congr k (ε := fun _ _ a => (((u a)⁻¹ : kˣ) : k) * ε' a)
             (ε' := ε) (fun _ _ a => by rw [h a, ← mul_assoc, Units.inv_mul, one_mul]),
           gaugedPreprojectiveMk_gaugedPreprojectiveRelator]))
