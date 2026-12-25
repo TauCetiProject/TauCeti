@@ -46,11 +46,10 @@ two arcs joining them.
 * `TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj`: adjacent vertices differ by one.
 * `TauCeti.eq_or_eq_or_eq_of_cycleGraph_adj`: no vertex has three pairwise distinct neighbours,
   that is, every degree is at most two.
-* `TauCeti.cycleGraph_adj_add_one`: on at least three vertices a vertex is adjacent to its
-  successor.
 * `TauCeti.cycleGraph_adj_iff_val`: adjacency in terms of the values of the vertices in `ℕ`.
 * `TauCeti.cycleGraph_adj_finRotate`: unless `m = 1`, a vertex is adjacent to its image under the
   rotation `finRotate m`.
+* `TauCeti.cycleGraph_adj_add_one`: unless `m = 1`, a vertex is adjacent to its successor.
 * `TauCeti.cycleGraphAddRightIso`, `TauCeti.cycleGraphSubLeftIso`: the rotations `v ↦ v + k` and
   the reflections `v ↦ k - v` are automorphisms of the cycle graph.
 * `TauCeti.isVertexTransitive_cycleGraph`: every cycle graph is vertex-transitive.
@@ -108,14 +107,6 @@ theorem eq_or_eq_or_eq_of_cycleGraph_adj {i j j' j'' : Fin m} (h : (cycleGraph m
   · exact Or.inl (add_right_cancel (hj.symm.trans hj'))
   · exact Or.inl (add_right_cancel (hj.symm.trans hj'))
 
-/-- **Consecutive vertices of a cycle graph on at least three vertices are adjacent.** -/
-theorem cycleGraph_adj_add_one (hm : 3 ≤ m) (v : Fin m) : (cycleGraph m).Adj v (v + 1) := by
-  obtain ⟨n, rfl⟩ : ∃ n, m = n + 2 := ⟨m - 2, by omega⟩
-  have hv : v + 1 ∈ (cycleGraph (n + 2)).neighborSet v := by
-    rw [cycleGraph_neighborSet]
-    exact Set.mem_insert_of_mem _ rfl
-  exact hv
-
 omit [NeZero m] in
 /-- **Adjacency in a cycle graph in terms of values**: unless `m = 1`, two vertices `i` and `j` are
 adjacent exactly when the value of one is the successor of the value of the other, or one of them is
@@ -147,6 +138,11 @@ theorem cycleGraph_adj_finRotate (hm : m ≠ 1) (v : Fin m) :
     omega
   · omega
 
+/-- **Consecutive vertices of a cycle graph are adjacent**, unless there is only one vertex. -/
+theorem cycleGraph_adj_add_one (hm : m ≠ 1) (v : Fin m) : (cycleGraph m).Adj v (v + 1) := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne m)
+  simpa only [finRotate_apply] using cycleGraph_adj_finRotate hm v
+
 omit [NeZero m] in
 /-- **A cycle graph on at least four vertices has no triangle.** -/
 theorem cliqueFree_three_cycleGraph (hm : 4 ≤ m) : (cycleGraph m).CliqueFree 3 := by
@@ -169,7 +165,7 @@ theorem cliqueNum_cycleGraph (n : ℕ) :
   by_cases hn : n ≤ 3
   · rw [ite_eq_left hn, cycleGraph_eq_top_iff.2 hn, cliqueNum_top, Nat.card_fin]
   · have : NeZero n := ⟨by omega⟩
-    have hlo := (cycleGraph_adj_add_one (by omega : 3 ≤ n) (0 : Fin n)).two_le_cliqueNum
+    have hlo := (cycleGraph_adj_add_one (by omega : n ≠ 1) (0 : Fin n)).two_le_cliqueNum
     have hhi := (cliqueFree_three_cycleGraph (m := n) (by omega)).cliqueNum_lt
     rw [ite_eq_right hn]
     omega

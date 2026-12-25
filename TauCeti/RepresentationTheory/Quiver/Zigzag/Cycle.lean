@@ -103,9 +103,9 @@ variable {k m} [NeZero m]
 `(-1) ^ m`.** Every one of the `m` vertices contributes the sign between its two distinct
 incident edges. -/
 theorem monodromy_exteriorCycle (hm : 3 ≤ m) :
-    monodromy (exteriorCycle k m) (cycleGraph_adj_add_one hm) = (-1 : kˣ) ^ m := by
-  have hratio (i : Fin m) : (exteriorCycle k m).ratio (cycleGraph_adj_add_one hm i).symm
-      (cycleGraph_adj_add_one hm (i + 1)) = -1 :=
+    monodromy (exteriorCycle k m) (cycleGraph_adj_add_one (by omega)) = (-1 : kˣ) ^ m := by
+  have hratio (i : Fin m) : (exteriorCycle k m).ratio (cycleGraph_adj_add_one (by omega) i).symm
+      (cycleGraph_adj_add_one (by omega) (i + 1)) = -1 :=
     (exteriorCycle_ratio k m _ _).trans (ite_eq_right (add_one_add_one_ne_self hm i).symm)
   rw [monodromy_def, Finset.prod_congr rfl fun i _ => hratio i,
     Finset.prod_const, Finset.card_univ, Fintype.card_fin]
