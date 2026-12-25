@@ -34,6 +34,8 @@ Base change of the generating proper surjective coverings is what the topology o
   `(X ×_Z Y)^md ⟶ Y` of a maximally `P`-finite morphism `X ⟶ Z` is maximally `P`-finite.
 * `AlgebraicGeometry.Scheme.Alt.isMaximallyPFinite_of_isPullback`: the same for any fibre product
   square of alt/S.
+* `AlgebraicGeometry.Scheme.Alt.exists_isPNumber_residueDegree_pullbackSnd_of_smooth`: points of
+  `P`-number residue degree lift along smooth base change in alt/S.
 
 ## References
 
@@ -94,6 +96,20 @@ theorem isMaximallyPFinite_pullbackSnd
   · simpa [← Scheme.Hom.dominantPartι_comp] using hxS
   · simpa using hdt
 
+/-- **Degrees under smooth base change in alt/S.** Suppose that `P` contains no prime, or every
+prime but at most one. If `f : X ⟶ Z` is smooth (for instance étale) and `f x = g y` with
+`[κ(x) : κ(f x)]` a `P`-number, then some point `t` of `(X ×_Z Y)^md` lies over `x` and `y` with
+`[κ(t) : κ(y)]` a `P`-number. -/
+theorem exists_isPNumber_residueDegree_pullbackSnd_of_smooth [Smooth f.hom.left] {x : X.left}
+    {y : Y.left} (h : f.hom.left x = g.hom.left y)
+    (hP : {q | q.Prime} ∩ P = ∅ ∨ ({q | q.Prime} \ P).Subsingleton)
+    (hx : IsPNumber P (f.hom.left.residueDegree x)) :
+    ∃ t, (pullbackFst f g).hom.left t = x ∧ (pullbackSnd f g).hom.left t = y ∧
+      IsPNumber P ((pullbackSnd f g).hom.left.residueDegree t) := by
+  obtain ⟨t, ht₁, ht₂, hdt⟩ := Scheme.Hom.exists_isPNumber_residueDegree_pullback_snd h hP hx
+  obtain ⟨p, rfl⟩ := (pullback.fst f.hom.left g.hom.left ≫ X.hom).dominantPartι.surjective t
+  exact ⟨p, by simpa using ht₁, by simpa using ht₂, by simpa using hdt⟩
+
 variable {f g} in
 /-- **Fibre product squares in alt/S.** Suppose that `P` contains no prime, or every prime but at
 most one. In a fibre product square of alt/S, the side parallel to a maximally `P`-finite
@@ -102,12 +118,11 @@ theorem isMaximallyPFinite_of_isPullback {W : S.Alt} {fst : W ⟶ X} {snd : W �
     (h : IsPullback fst snd f g)
     (hP : {q | q.Prime} ∩ P = ∅ ∨ ({q | q.Prime} \ P).Subsingleton)
     (hf : f.hom.left.IsMaximallyPFinite P) : snd.hom.left.IsMaximallyPFinite P := by
-  let e := h.isoIsPullback _ _ (isPullback f g)
-  have : IsIso e.hom.hom.left := ((forget S ⋙ Over.forget S).mapIso e).isIso_hom
-  rw [← h.isoIsPullback_hom_snd _ _ (isPullback f g)]
+  obtain ⟨e, he, he₂⟩ := exists_isIso_comp_pullbackSnd h
+  rw [← he₂]
   exact (isMaximallyPFinite_pullbackSnd f g hP hf).comp
     (Scheme.Hom.isMaximallyPFinite_of_isIso _ P)
     (Scheme.Hom.isMaximallyDominating_of_isOpenImmersion _)
-    (fun y _ ↦ e.hom.hom.left.surjective y)
+    (fun y _ ↦ e.surjective y)
 
 end AlgebraicGeometry.Scheme.Alt
