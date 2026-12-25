@@ -15,6 +15,7 @@ public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.RingTheory.LaurentSeries.Ramified
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Combinatorics.Enumerative.Partition.DivisorSum
+import TauCeti.NumberTheory.ModularForms.DedekindEta.QExpansion
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 import TauCeti.RingTheory.PowerSeries.EvalAt
@@ -382,14 +383,8 @@ theorem cubeRootJ_eq_mul_partitionGenFun (τ : ℍ) :
   have hq : ‖qParam 1 (τ : ℂ)‖ < 1 := by simpa using norm_qParam_lt_one 1 τ
   have hPφ := TauCeti.partitionGenFun_mul_eulerFunction hq
   have heta : η τ ^ 8 = qParam 3 τ * eulerFunction (qParam 1 τ) ^ 8 := by
-    have h24 : cexp (2 * π * I * τ / 24) = qParam ((8 : ℕ) * 3) τ := by
-      rw [qParam]
-      push_cast
-      ring_nf
-    have h1 : cexp (2 * π * I * τ) = qParam 1 τ := by
-      rw [qParam, ofReal_one, div_one]
-    rw [eta_eq_exp_mul_tprod, h24, h1, ← eulerFunction_eq_tprod hq, mul_pow,
-      TauCeti.Periodic.qParam_nat_mul_pow (by norm_num)]
+    simpa using eta_div_pow_eq_qParam_mul_eulerFunction_pow zero_le_one (a := 3) (b := 8)
+      (by norm_num) τ
   rw [cubeRootJ_apply, heta, eq_inv_of_mul_eq_one_left hPφ, inv_pow, div_eq_mul_inv, mul_inv]
   ring
 

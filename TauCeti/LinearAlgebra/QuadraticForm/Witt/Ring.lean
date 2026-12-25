@@ -52,7 +52,12 @@ also contains formal differences.
   their anisotropic parts agree.
 * `QuadraticMap.Anisotropic.wittClass_formClass_eq_zero_iff`: an anisotropic regular form has
   trivial Witt class only on the zero space.
+* `TauCeti.RegularFormClass.eq_iff_rank_eq_and_wittClass_eq`: a form is determined by its rank
+  and its Witt class.
+* `TauCeti.wittClass_formClass_eq_iff_equivalent`: two regular forms of the same rank have the
+  same Witt class exactly when they are isometric.
 * `TauCeti.wittClass_surjective`: every element of the Witt ring is the class of a form.
+* `TauCeti.wittClass_formClass_neg`: the Witt class of `-Q` is minus the Witt class of `Q`.
 * `TauCeti.WittRing.exact_of_anisotropic_split` proves exactness of additive maps through `W(K)`
   by rank descent on anisotropic representatives. It is used in the Scharlau transfer sequence.
 
@@ -67,7 +72,7 @@ open QuadraticMap QuadraticForm
 
 namespace TauCeti
 
-universe u v
+universe u v w
 
 variable {K : Type u} [Field K] [Invertible (2 : K)]
 
@@ -351,6 +356,22 @@ theorem eq_of_anisotropic_of_anisotropic_of_wittClass_eq {x y : RegularFormClass
   rw [← RegularFormClass.anisotropicPart_eq_self hx, ← RegularFormClass.anisotropicPart_eq_self hy]
   exact wittClass_eq_iff_anisotropicPart_eq.mp h
 
+/-- **Forms are determined by their rank and Witt class**: two regular forms are isometric exactly
+when they have the same rank and the same Witt class. Equal Witt classes differ by hyperbolic
+planes, equal ranks force the same number of planes on both sides, and Witt cancellation removes
+them. -/
+theorem RegularFormClass.eq_iff_rank_eq_and_wittClass_eq {x y : RegularFormClass K} :
+    x = y ↔ x.rank = y.rank ∧ wittClass x = wittClass y := by
+  refine ⟨fun h => h ▸ ⟨rfl, rfl⟩, fun ⟨hr, hw⟩ => ?_⟩
+  obtain ⟨a, b, h⟩ := wittClass_eq_iff_exists_nsmul.mp hw
+  have hab : a = b := by
+    have := congrArg RegularFormClass.rank h
+    simp only [RegularFormClass.rank_add, RegularFormClass.rank_nsmul, hr,
+      rank_hyperbolicClass] at this
+    omega
+  subst hab
+  exact add_left_cancel h
+
 /-- A form has trivial Witt class exactly when it is a sum of hyperbolic planes. -/
 @[simp]
 theorem wittClass_eq_zero_iff {x : RegularFormClass K} :
@@ -367,18 +388,46 @@ theorem _root_.QuadraticMap.Anisotropic.wittClass_formClass_eq_zero_iff {V : Typ
   rw [wittClass_eq_zero_iff, RegularFormClass.anisotropicPart_eq_self
     ((anisotropic_formClass Q hQ).mpr hA), ← RegularFormClass.rank_eq_zero_iff, rank_formClass]
 
+/-- **Witt cancellation for forms of the same rank**: two regular forms of the same rank have the
+same Witt class exactly when they are isometric. -/
+theorem wittClass_formClass_eq_iff_equivalent {V : Type v} [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] {W : Type w} [AddCommGroup W] [Module K W] [FiniteDimensional K W]
+    {Q : QuadraticForm K V} {R : QuadraticForm K W} (hQ : Q.Nondegenerate)
+    (hR : R.Nondegenerate) (hr : Module.finrank K V = Module.finrank K W) :
+    wittClass (formClass Q hQ) = wittClass (formClass R hR) ↔ Q.Equivalent R := by
+  rw [← formClass_eq_iff Q hQ R hR, RegularFormClass.eq_iff_rank_eq_and_wittClass_eq,
+    rank_formClass, rank_formClass, hr]
+  exact (and_iff_right rfl).symm
+
+/-- **Scaling by `⟨-1⟩` negates Witt classes**: the Witt class of `⟨-1⟩ ⊗ q` is minus the Witt
+class of `q`, because `q ⊥ (⟨-1⟩ ⊗ q)` is a sum of hyperbolic planes. -/
+theorem wittClass_mk_rankOne_neg_one_mul (x : RegularFormClass K) :
+    wittClass (Quotient.mk (regularFormSetoid K) ⟨1, fun _ => (-1 : Kˣ)⟩ * x) = -wittClass x := by
+  rw [eq_neg_iff_add_eq_zero, add_comm, ← map_add, RegularFormClass.add_neg_one_mul, map_nsmul,
+    wittClass_hyperbolicClass, smul_zero]
+
+/-- **The Witt class of `-Q`** is minus the Witt class of `Q`, for a regular form `Q`. -/
+@[simp]
+theorem wittClass_formClass_neg {V : Type v} [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] (Q : QuadraticForm K V) (hQ : Q.Nondegenerate) :
+    wittClass (formClass (-Q) ((QuadraticMap.nondegenerate_neg Q).mpr hQ)) =
+      -wittClass (formClass Q hQ) := by
+  have hneg : ((-1 : Kˣ) : K) • Q = -Q := by
+    ext x
+    simp
+  have h := formClass_smul (-1 : Kˣ) Q hQ
+  simp only [hneg] at h
+  rw [h, wittClass_mk_rankOne_neg_one_mul]
+
 /-- **Every element of the Witt ring is the Witt class of a form.** The inverse of the class of
-`q` is the class of `-q`, by `TauCeti.RegularFormClass.add_neg_one_mul`. -/
+`q` is the class of `-q`, by `TauCeti.wittClass_mk_rankOne_neg_one_mul`. -/
 theorem wittClass_surjective : Function.Surjective (wittClass (K := K)) := by
   intro z
   obtain ⟨w, rfl⟩ := WittRing.mk_surjective z
   obtain ⟨x, y, hxy⟩ := exists_eq_sub_toWittGrothendieck w
   refine ⟨x + Quotient.mk (regularFormSetoid K) ⟨1, fun _ => (-1 : Kˣ)⟩ * y, ?_⟩
-  have hy : wittClass (Quotient.mk (regularFormSetoid K) ⟨1, fun _ => (-1 : Kˣ)⟩ * y) =
-      -wittClass y := by
-    rw [eq_neg_iff_add_eq_zero, add_comm, ← map_add, RegularFormClass.add_neg_one_mul, map_nsmul,
-      wittClass_hyperbolicClass, smul_zero]
-  rw [map_add, hy, wittClass_apply, wittClass_apply, ← sub_eq_add_neg, ← map_sub, ← hxy]
+  rw [map_add, wittClass_mk_rankOne_neg_one_mul, wittClass_apply, wittClass_apply,
+    ← sub_eq_add_neg, ← map_sub, ← hxy]
 
 /-- A pair of additive maps through the Witt ring is exact if the composite vanishes and
 every nonzero anisotropic representative in the kernel splits off a positive-rank summand

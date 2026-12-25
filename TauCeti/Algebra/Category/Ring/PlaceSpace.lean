@@ -39,9 +39,10 @@ point, which is used to factor local-ring points through a single residue place.
   `placeGraph_map`: the subring of finite values `(t, c) ∈ P × C`, its characterization,
   uniqueness, and functoriality.
 * `TauCeti.ResiduePlace.killingPlaces`, `mem_killingPlaces_obj_iff`,
-  `projHom_mem_killingPlaces`, `finiteValueSubring`, `mem_finiteValueSubring`,
-  `mem_finiteValueSubring_iff`: places killing an ideal `I`, single-place membership, and the
-  finite-value subring in `κ(q)` for any prime ideal `q`.
+  `projHom_mem_killingPlaces`, `le_of_mem_killingPlaces`, `mem_placeGraph_projHom`,
+  `finiteValueSubring`, `mem_finiteValueSubring`, `mem_finiteValueSubring_iff`: places killing an
+  ideal `I`, single-place membership and values, the comparison of a killed ideal with a killed
+  maximal ideal, and the finite-value subring in `κ(q)` for any prime ideal `q`.
 
 ## Provenance
 
@@ -53,8 +54,10 @@ Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit
 `src/Lib/Cohomology/ProperBaseChange/PlaceSpace.lean` (`New.Variety.ResiduePlace`,
 `prodValuationRing`, `projHom`, `toFieldProd`, `placeSpace`, `placeSpaceMap`, `placeGraph`,
 `placeGraph_map`,
-`placeGraph_unique`, `killingPlaces`, `projHom_mem_killingPlaces`, `finiteValueSubring`,
-`mem_finiteValueSubring_iff`).
+`placeGraph_unique`, `killingPlaces`, `projHom_mem_killingPlaces`, `le_of_mem_killingPlaces`,
+`mem_fractionGraph_projHom`, `finiteValueSubring`, `mem_finiteValueSubring_iff`). Here
+`le_of_mem_killingPlaces` asks the second ideal to be maximal instead of `P` to be absolutely
+flat.
 -/
 
 public section
@@ -239,6 +242,33 @@ theorem projHom_mem_killingPlaces (j : ResiduePlace α) {C : CommRingCat.{u}}
   have hnum : numerator α t j = 0 := Subtype.ext (by simp [numerator, ht0])
   simp [projHom, hnum]
 
+/-- If a point `x` of the space of places over a nontrivial ring kills an ideal `q` and a maximal
+ideal `q'` of `P`, then `q ≤ q'`. -/
+theorem le_of_mem_killingPlaces {q q' : Ideal P} (hq' : q'.IsMaximal) {C : CommRingCat.{u}}
+    [Nontrivial C] {x : (placeSpace Z α z).obj C} (hq : x ∈ (killingPlaces Z α z q).obj C)
+    (h_kill : x ∈ (killingPlaces Z α z q').obj C) : q ≤ q' := by
+  -- for `t ∈ q` outside `q'` there are `y` and `i ∈ q'` with `y * t + i = 1`; then `x` kills
+  -- `y * t` and `i`, so it gives `1` the value `0`
+  intro t ht
+  by_contra hmem
+  obtain ⟨y, i, hi, hyt⟩ := hq'.exists_inv hmem
+  have h_one : ((1 : P), (0 : C)) ∈ placeGraph Z α z x := by
+    simpa [hyt] using add_mem ((mem_killingPlaces_obj_iff Z α z).1 hq _ (q.mul_mem_left y ht))
+      ((mem_killingPlaces_obj_iff Z α z).1 h_kill _ hi)
+  exact one_ne_zero (placeGraph_unique Z α z (one_mem _) h_one)
+
+/-- The class of `projHom j ≫ φ` gives an element `t` with residue in the valuation ring of `j` the
+value `φ t`. -/
+theorem mem_placeGraph_projHom (j : ResiduePlace α) {C : CommRingCat.{u}}
+    (φ : CommRingCat.of j.valuationSubring ⟶ C) {t : P}
+    (ht : algebraMap P j.prime.asIdeal.ResidueField t ∈ j.valuationSubring) :
+    (t, φ ⟨_, ht⟩) ∈ placeGraph Z α z (Quotient.mk (placeSpaceSetoid Z α z C) (projHom j ≫ φ)) := by
+  rw [mem_placeGraph_mk_iff]
+  exact (ValuationSubring.mem_fractionGraph_iff _ _).1
+    (ValuationSubring.mem_fractionGraph_comp_evalRingHom
+      (fun j : ResiduePlace α ↦ j.valuationSubring) (F := fun j ↦ j.prime.asIdeal.ResidueField)
+      j φ.hom ht)
+
 /-- For a prime ideal `q` of `P` and a point `y` killing `q`, the subring of `κ(q)` formed by
 residues of elements `t : P` that have a finite value at `y`. -/
 def finiteValueSubring (q : Ideal P) [q.IsPrime] {C : CommRingCat.{u}}
@@ -283,20 +313,22 @@ theorem mem_finiteValueSubring_iff (q : Ideal P) [q.IsPrime] {C : CommRingCat.{u
 
 end PlaceSpace
 
-/-- The natural transformation `placeSpace Z α z ⟶ Z` sending the class of `f` to `Z.map f z`. -/
-def placeSpaceMap (Z : CommRingCat.{u} ⥤ Type u) (α : D →+* P)
-    (z : Z.obj (prodValuationRing α)) : placeSpace Z α z ⟶ Z where
-  app C := TypeCat.ofHom <| Quotient.lift (fun f ↦ Z.map f z) fun f g h ↦
-    ((placeSpaceSetoid_r Z α z f g).mp h).left
+/-- The natural transformation `placeSpace Z α z ⟶ Z` sending the class of `f` to `Z.map f z`,
+read through `ULift` so that `Z` may take values in a larger universe than `placeSpace Z α z`. -/
+def placeSpaceMap (Z : CommRingCat.{u} ⥤ Type (max u v)) (α : D →+* P)
+    (z : Z.obj (prodValuationRing α)) : placeSpace Z α z ⋙ uliftFunctor.{v} ⟶ Z where
+  app C := TypeCat.ofHom fun x ↦ Quotient.lift (fun f ↦ Z.map f z)
+    (fun f g h ↦ ((placeSpaceSetoid_r Z α z f g).mp h).left) x.down
   naturality _ _ k := by
-    ext x
+    ext ⟨x⟩
     induction x using Quotient.inductionOn with
     | h f => exact Functor.map_comp_apply Z f k z
 
-@[simp]
-theorem placeSpaceMap_app_mk (Z : CommRingCat.{u} ⥤ Type u) (α : D →+* P)
+/-- `placeSpaceMap Z α z` sends the class of `f` to `Z.map f z`. -/
+theorem placeSpaceMap_app_mk (Z : CommRingCat.{u} ⥤ Type (max u v)) (α : D →+* P)
     (z : Z.obj (prodValuationRing α)) {C : CommRingCat.{u}} (f : prodValuationRing α ⟶ C) :
-    (placeSpaceMap Z α z).app C (Quotient.mk (placeSpaceSetoid Z α z C) f) = Z.map f z := by
+    (placeSpaceMap Z α z).app C (ULift.up (Quotient.mk (placeSpaceSetoid Z α z C) f)) =
+      Z.map f z := by
   rfl
 
 end ResiduePlace

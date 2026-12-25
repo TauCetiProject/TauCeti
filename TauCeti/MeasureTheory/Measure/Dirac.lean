@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Probability.UniformOn
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
 # Dirac measures: cumulative masses, pushforwards, additive rigidity and finite convex combinations
@@ -44,6 +45,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
 ## Main results
 
 * `TauCeti.IsDegenerate.map` — an a.e.-measurable image of a degenerate measure is degenerate.
+* `MeasureTheory.Measure.not_isDegenerate_of_nullSingletonClass` — a measure without atoms is not
+  degenerate.
 * `TauCeti.lintegral_ofReal_sub_sq_eq_zero_iff` — a probability measure on `ℝ` has zero second
   moment about `c` exactly when it is the Dirac measure at `c`.
 * `MeasureTheory.StronglyMeasurable.integrable_sum_dirac` — summability of weighted norms
@@ -57,9 +60,13 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
   measures exactly when they are topologically inseparable.
 * `MeasureTheory.Measure.dirac_le_iff_one_le_apply_singleton` — a measure dominates a unit point
   mass exactly when it gives the point mass at least one.
-* `MeasureTheory.Measure.support_dirac` — the topological support of a Dirac measure.
+* `MeasureTheory.Measure.support_dirac`,
+  `MeasureTheory.Measure.support_dirac_of_measurableSingletonClass` — the topological support of a
+  Dirac measure, when open sets or when singletons are measurable.
 * `MeasureTheory.Measure.isCompact_support_dirac` — in an R₁ space, a Dirac measure has compact
   support.
+* `MeasureTheory.Measure.exists_eq_sum_smul_dirac` — every measure on a countable type is a
+  weighted sum of Dirac masses.
 * `MeasureTheory.Measure.mem_support_sum_smul_dirac`,
   `MeasureTheory.Measure.support_sum_smul_dirac_subset` — in a weighted sum of Dirac masses
   over any index type, a point of nonzero weight lies in the support, and the support lies in
@@ -196,6 +203,17 @@ theorem support_dirac [TopologicalSpace X] [OpensMeasurableSpace X] (a : X) :
     imp_congr_right fun _ ↦ ?_
   rw [pos_iff_ne_zero, Ne, dirac_eq_zero_iff_notMem hU.measurableSet, not_not]
 
+/-- When singletons are measurable, the topological support of a Dirac measure is the closure of its
+singleton atom, even if some open sets are not measurable; compare `support_dirac`. In a T₁ space
+the closure is the singleton itself. -/
+theorem support_dirac_of_measurableSingletonClass [TopologicalSpace X] [MeasurableSingletonClass X]
+    (a : X) : (dirac a).support = closure {a} := by
+  refine (support_subset_of_isClosed isClosed_closure ?_).antisymm
+    (closure_minimal (singleton_subset_iff.2 ?_) isClosed_support)
+  · simp [ae_dirac_eq, subset_closure (mem_singleton a)]
+  · refine (mem_support_iff_forall a).2 fun U hU ↦ ?_
+    simp [dirac_apply_of_mem (mem_of_mem_nhds hU)]
+
 /-- In an R₁ space, a Dirac measure has compact support. -/
 theorem isCompact_support_dirac [TopologicalSpace X] [R1Space X] [OpensMeasurableSpace X] (a : X) :
     IsCompact (dirac a).support := by
@@ -242,6 +260,17 @@ theorem eq_dirac_of_subsingleton [Subsingleton X] (μ : Measure X) [IsProbabilit
   have hx : ({x} : Set X) = univ :=
     eq_univ_of_forall fun y ↦ mem_singleton_iff.mpr (Subsingleton.elim y x)
   rw [hx, measure_univ]
+
+/-- Every measure on a countable type is a weighted sum of the Dirac masses at its points. The
+points need not be measurable; if they are, `MeasureTheory.Measure.sum_smul_dirac` gives the
+weights. -/
+theorem exists_eq_sum_smul_dirac [Countable X] (μ : Measure X) :
+    ∃ c : X → ℝ≥0∞, μ = .sum fun x ↦ c x • dirac x := by
+  obtain ⟨s, hs⟩ := exists_sum_smul_dirac μ
+  refine ⟨s.indicator fun x ↦ μ (measurableAtom x), hs.trans (ext fun A hA ↦ ?_)⟩
+  rw [Measure.sum_apply _ hA, Measure.sum_apply _ hA,
+    tsum_subtype s fun x ↦ (μ (measurableAtom x) • dirac x) A]
+  exact tsum_congr fun x ↦ by by_cases hx : x ∈ s <;> simp [hx]
 
 section SumDirac
 
@@ -316,6 +345,12 @@ theorem IsDegenerate.map {β : Type*} [MeasurableSpace β] {μ : Measure α} (h 
     {f : α → β} (hf : AEMeasurable f μ) : IsDegenerate (μ.map f) := by
   obtain ⟨c, rfl⟩ := h
   exact ⟨f c, Measure.map_dirac_of_aemeasurable hf⟩
+
+/-- A measure that gives mass `0` to every point is not a point mass. -/
+theorem _root_.MeasureTheory.Measure.not_isDegenerate_of_nullSingletonClass (μ : Measure α)
+    [NullSingletonClass μ] : ¬ IsDegenerate μ := by
+  rintro ⟨c, rfl⟩
+  exact not_nullSingletonClass_dirac c ‹_›
 
 /-- A probability measure on `ℝ` has zero second moment about `c` exactly when it is the Dirac
 measure at `c`. -/

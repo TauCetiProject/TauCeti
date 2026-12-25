@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
@@ -52,7 +53,12 @@ nonreduced ones included.
 ## Main results
 
 * `Derivation.pointRightLogDeriv_mul`: the crossed-homomorphism law.
+* `Derivation.pointRightLogDeriv_smul`: compatibility with rescaling the derivation.
 * `Derivation.pointRightLogDeriv_eq_zero_iff`: `dlog g = 0` exactly when `D ∘ g = 0`.
+* `Derivation.pointRightLogDeriv_mem_lieSubalgebra`: the logarithmic derivative of a point of a
+  closed subgroup lies in the Lie algebra of the subgroup.
+* `Derivation.pointGauge_mem_lieSubalgebra`: the gauge action of a closed subgroup preserves the
+  connection forms with values in its Lie algebra.
 * `Derivation.mapValue_pointRightLogDeriv`, `Derivation.mapValue_pointGauge`: naturality in
   the coefficient algebra.
 * `Derivation.derivationComp_pointRightLogDeriv`, `Derivation.derivationComp_pointGauge`:
@@ -60,6 +66,8 @@ nonreduced ones included.
 * `Derivation.pointGauge_one`, `Derivation.pointGauge_mul`: the gauge action is a left action.
 * `Derivation.pointGauge_eq_iff`: gauge transformations are the solutions of a linear
   differential equation.
+* `Derivation.mul_mul_inv_mem_pointGaugeStabilizer`: gauge transformations of two connections to
+  the same connection conjugate the arrows between them into its stabilizer.
 * `Derivation.pointGauge_of_isCocomm`: for a commutative group the gauge action is translation
   by `-dlog g`.
 
@@ -164,6 +172,18 @@ theorem toConv_algEquivSelf_comp_adDerivation (g : WithConv (H →ₐ[R] B))
     ← AlgEquiv.toAlgHom_toLinearMap, LinearMap.algHom_comp_convMul_distrib, ofConv_toConv,
     LinearMap.algHom_comp_convMul_distrib, ofConv_toConv, toConv_ofConv]
   simp only [AlgEquiv.toAlgHom_toLinearMap, WithConv.algEquivSelf_comp_pointsMulEquiv_symm]
+
+/-- Rescaling the derivation rescales the right logarithmic derivative. -/
+theorem pointRightLogDeriv_smul (b : B) (g : WithConv (H →ₐ[R] B)) :
+    (b • D).pointRightLogDeriv g = b • D.pointRightLogDeriv g := by
+  ext a
+  apply (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective
+  have h : toConv (((b • D : Derivation R B B) : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) =
+      b • toConv ((D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) := by
+    rw [Derivation.coe_smul_linearMap, LinearMap.smul_comp, toConv_smul]
+  rw [algEquivSelf_derivation_smul_apply, algEquivSelf_pointRightLogDeriv_apply,
+    algEquivSelf_pointRightLogDeriv_apply, h, smul_mul_assoc, ofConv_smul, LinearMap.smul_apply,
+    smul_eq_mul]
 
 /-- The identity point has zero logarithmic derivative. -/
 @[simp]
@@ -291,6 +311,19 @@ theorem pointRightLogDeriv_inv (g : WithConv (H →ₐ[R] B)) :
   rw [inv_mul_cancel, pointRightLogDeriv_one] at h
   exact eq_neg_of_add_eq_zero_left h.symm
 
+/-- **The logarithmic derivative of a point of a closed subgroup is tangent to the subgroup.** If
+`g ∈ G(B)` lies in the closed subgroup defined by the Hopf ideal `I`, that is, `g` kills `I`, then
+`dlog g` lies in the Lie algebra of that subgroup. -/
+theorem pointRightLogDeriv_mem_lieSubalgebra {I : HopfIdeal R H} {g : WithConv (H →ₐ[R] B)}
+    (hg : ∀ x ∈ I, g.ofConv x = 0) :
+    D.pointRightLogDeriv g ∈ I.lieSubalgebra (B := B) := by
+  -- The point `g` is the image of a point `g'` of the subgroup, whose coordinate ring is `H ⧸ I`,
+  -- so `dlog g` is the image of `dlog g'`.
+  obtain ⟨g', rfl⟩ := I.mem_range_mapDomain_mkBialgHom_iff.mpr hg
+  rw [HopfIdeal.lieSubalgebra_eq_range, LieHom.mem_range]
+  exact ⟨D.pointRightLogDeriv g', by
+    rw [HopfIdeal.quotientLieHom_apply, derivationComp_pointRightLogDeriv]⟩
+
 /-- **The gauge action** of a point `g ∈ G(B)` on a tangent vector `A`, read as the connection
 `D + A` on the trivial `G`-torsor over `B`: `gauge g A = Ad g A - dlog g`. -/
 noncomputable def pointGauge (g : WithConv (H →ₐ[R] B))
@@ -311,6 +344,25 @@ theorem pointGauge_def (g : WithConv (H →ₐ[R] B))
 theorem pointGauge_zero (g : WithConv (H →ₐ[R] B)) :
     D.pointGauge g 0 = -D.pointRightLogDeriv g := by
   rw [pointGauge_def, ← adRepresentation_apply, map_zero, zero_sub]
+
+/-- The gauge action is affine: adding a tangent vector `X` to the connection adds `Ad g X` to its
+gauge transform. -/
+theorem pointGauge_add (g : WithConv (H →ₐ[R] B))
+    (A X : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    D.pointGauge g (A + X) = D.pointGauge g A +
+      adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) X := by
+  simp only [pointGauge_def, ← adRepresentation_apply, map_add, add_sub_right_comm]
+
+/-- The gauge action of a closed subgroup preserves its Lie algebra: if `g` is a point of the
+closed subgroup defined by the Hopf ideal `I` and the connection `D + A` has its connection form
+in the Lie algebra of that subgroup, then so does the gauge transform. -/
+theorem pointGauge_mem_lieSubalgebra {I : HopfIdeal R H} {g : WithConv (H →ₐ[R] B)}
+    (hg : ∀ x ∈ I, g.ofConv x = 0) {A : Derivation R H (Bialgebra.CounitAlgebra R H B)}
+    (hA : A ∈ I.lieSubalgebra (B := B)) : D.pointGauge g A ∈ I.lieSubalgebra (B := B) := by
+  rw [pointGauge_def]
+  refine sub_mem (I.adDerivation_mem_lieSubalgebra (fun x hx ↦ ?_) hA)
+    (D.pointRightLogDeriv_mem_lieSubalgebra hg)
+  rw [Bialgebra.CounitAlgebra.pointsMulEquiv_symm_apply, hg x hx, map_zero]
 
 /-- For a cocommutative Hopf algebra the adjoint action is trivial, so the gauge action is the
 translation `A ↦ A - dlog g`. -/
@@ -434,6 +486,15 @@ theorem stabilizer_pointGaugeMulAction (A : Derivation R H (Bialgebra.CounitAlge
 theorem mem_pointGaugeStabilizer_iff {A : Derivation R H (Bialgebra.CounitAlgebra R H B)}
     {g : WithConv (H →ₐ[R] B)} : g ∈ D.pointGaugeStabilizer A ↔ D.pointGauge g A = A :=
   Iff.rfl
+
+/-- If `g` carries the connection `D + A` to `D + A'`, and `u` and `u'` carry `D + A` and `D + A'`
+to the same connection `D + C`, then `u' g u⁻¹` is an automorphism of `D + C`. -/
+theorem mul_mul_inv_mem_pointGaugeStabilizer
+    {A A' C : Derivation R H (Bialgebra.CounitAlgebra R H B)} {g u u' : WithConv (H →ₐ[R] B)}
+    (hg : D.pointGauge g A = A') (hu : D.pointGauge u A = C) (hu' : D.pointGauge u' A' = C) :
+    u' * g * u⁻¹ ∈ D.pointGaugeStabilizer C := by
+  have hu₁ : D.pointGauge u⁻¹ C = A := by rw [← hu, pointGauge_inv_pointGauge]
+  rw [mem_pointGaugeStabilizer_iff, pointGauge_mul, hu₁, pointGauge_mul, hg, hu']
 
 /-- The automorphisms of the trivial connection `D` are the horizontal points, those killed
 by `D`. -/

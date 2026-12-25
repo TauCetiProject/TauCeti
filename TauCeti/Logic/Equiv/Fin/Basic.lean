@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.End
 public import Mathlib.Algebra.Ring.Defs
+public import Mathlib.Data.ZMod.Defs
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
 import Mathlib.Tactic.Ring
@@ -502,5 +503,19 @@ theorem addFinMod_addFinDiv_injective (a : ℤ) :
   have hk := addFinDiv_mul_add_addFinMod a k
   rw [hmod, hdiv, addFinDiv_mul_add_addFinMod] at hk
   exact Fin.ext (by omega)
+
+open scoped Fin.CommRing
+
+/-- Translating an index and taking the remainder is addition in the finite ring. -/
+theorem addFinMod_eq_add_intCast (a : ℤ) (i : Fin d) : addFinMod a i = i + (a : Fin d) := by
+  have hc : i + (a : Fin d) = ((a + (i : ℤ) : ℤ) : Fin d) := by simp [add_comm]
+  rw [hc]
+  apply Fin.ext
+  rw [Fin.val_intCast, ← coe_addFinMod, Int.toNat_natCast]
+
+/-- The carry and cyclic index recover the translated integer, also for negative shifts. -/
+theorem mul_ediv_add_val_add_intCast (a : ℤ) (i : Fin d) :
+    (d : ℤ) * ((a + (i : ℤ)) / d) + ((i + (a : Fin d) : Fin d) : ℤ) = a + (i : ℤ) := by
+  rw [← addFinMod_eq_add_intCast, ← addFinDiv_eq, mul_comm, addFinDiv_mul_add_addFinMod]
 
 end Int

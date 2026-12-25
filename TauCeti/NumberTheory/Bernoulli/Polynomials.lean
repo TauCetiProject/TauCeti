@@ -47,6 +47,7 @@ polylogarithms.
 * `TauCeti.sum_choose_mul_two_pow_mul_bernoulli`:
   `∑_{j ≤ n} C(n, j) 2ʲ Bⱼ = 2ⁿ Bₙ(1/2)`.
 * `Polynomial.bernoulli_two`: `B₂ = X² - X + 1/6`.
+* `Polynomial.natDegree_bernoulli`: `Bₙ` has degree `n`.
 * `Polynomial.coeff_taylor_bernoulli`, `Polynomial.bernoulli_eval_add_eq_sum`: Taylor
   coefficients and the addition formula for Bernoulli polynomials.
 * `Polynomial.bernoulli_comp_one_add`: `Bₙ(1 + p) = Bₙ(p) + n p^(n - 1)` for `p ∈ ℚ[X]`.
@@ -76,6 +77,13 @@ namespace Polynomial
 theorem bernoulli_two : bernoulli 2 = X ^ 2 - X + C 6⁻¹ := by
   norm_num [bernoulli, sum_range_succ, monomial_one_right_eq_X_pow, monomial_one_one_eq_X]
   ring
+
+/-- The `n`th Bernoulli polynomial has degree `n`. -/
+@[simp]
+theorem natDegree_bernoulli (n : ℕ) : (bernoulli n).natDegree = n :=
+  natDegree_eq_of_le_of_coeff_ne_zero
+    (natDegree_le_iff_coeff_eq_zero.2 fun i hi ↦ by simp [coeff_bernoulli, hi.not_ge])
+    (by simp [coeff_bernoulli])
 
 /-- The `k`th derivative of the `n`th Bernoulli polynomial is the `(n - k)`th Bernoulli
 polynomial scaled by the descending factorial `n.descFactorial k`. -/

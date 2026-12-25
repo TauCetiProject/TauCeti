@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Iso
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Representability
 public import TauCeti.AlgebraicGeometry.PicardFunctor.FinitePresentation
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.ComponentBaseChange
 import Mathlib.FieldTheory.SeparableClosure
@@ -21,9 +22,9 @@ import TauCeti.AlgebraicGeometry.PicardFunctor.GenusZero.Basic
 # The Jacobian of a curve over a field
 
 Let `f : X ⟶ Spec k` be a smooth proper geometrically connected curve over a field `k`, possibly
-without a rational point, and suppose that the degree-zero component `Pic⁰_{X/k}` of its relative
-Picard fppf sheaf is represented by a scheme `picardComponent f 0`. That scheme is a commutative
-group scheme under tensor product of line-bundle classes, and it is
+without a rational point. The degree-zero component `Pic⁰_{X/k}` of its relative Picard fppf sheaf
+is represented by a scheme `picardComponent f 0` (`hasPicardComponent_of_field`). That scheme is a
+commutative group scheme under tensor product of line-bundle classes, and it is
 
 * proper over `k` (`isProper_picardComponent_of_field`), since it is separated as a group
   scheme over a field and universally closed because Abel–Jacobi maps from powers of the curve
@@ -42,15 +43,15 @@ definition.
 
 * **Base change.** For a field extension `K / k`, the Jacobian of the base-changed curve `X_K` is
   the base change of the Jacobian of `X` (`jacobianBaseChangeIso`), through the isomorphism
-  `picardComponentZeroBaseChangeIso` of the two representing schemes.
-* **Dimension.** For a curve of genus `g`, every representable degree component `Picᵈ_{X/k}` is
-  smooth of relative dimension `g` over `k` (`smoothOfRelativeDimension_picardComponent_of_field`),
-  so the Jacobian has dimension `g` (`AlgebraicGeometry.Scheme.dim_jacobian`). Over a separable
-  closure `K` of `k` the curve keeps its genus and its Picard scheme exists and is smooth of
-  relative dimension `g` (`smoothOfRelativeDimension_picardComponent_of_isSepClosed`); this
-  descends along `Spec K ⟶ Spec k` to `Pic⁰_{X/k}`, and from there to its torsors `Picᵈ_{X/k}`.
-* **Genus zero.** For a curve of genus zero every degree component of the Picard scheme exists and
-  is `Spec k` (`AlgebraicGeometry.Scheme.isIso_picardComponent_hom_of_genus_eq_zero`), so the
+  `picardComponentBaseChangeIso` at degree zero.
+* **Dimension.** For a curve of genus `g`, every degree component `Picᵈ_{X/k}` is smooth of
+  relative dimension `g` over `k` (`smoothOfRelativeDimension_picardComponent_of_field`), so the
+  Jacobian has dimension `g` (`AlgebraicGeometry.Scheme.dim_jacobian`). Over a separable closure
+  `K` of `k` the curve keeps its genus and its Picard scheme exists and is smooth of relative
+  dimension `g` (`smoothOfRelativeDimension_picardComponent_of_isSepClosed`); this descends along
+  `Spec K ⟶ Spec k` to `Pic⁰_{X/k}`, and from there to its torsors `Picᵈ_{X/k}`.
+* **Genus zero.** For a curve of genus zero every degree component of the Picard scheme is
+  `Spec k` (`AlgebraicGeometry.Scheme.isIso_picardComponent_hom_of_genus_eq_zero`), so the
   Jacobian is the zero abelian variety (`isZero_jacobian_of_genus_eq_zero`). For the pointless real
   conic, the Jacobian is `Spec ℝ`.
 
@@ -91,11 +92,10 @@ variable (k : Type u) [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))]
   [GeometricallyConnected (X ↘ Spec (.of k))]
 
 /-- **The Picard components of a curve over a field are smooth of relative dimension the
-genus.** If the degree-zero and degree-`d` Picard components of a smooth proper geometrically
-connected curve `X` over `k` are representable, then `Picᵈ_{X/k}` is smooth over `k` of relative
+genus.** For a smooth proper geometrically connected curve `X` over `k`, every degree component
+`Picᵈ_{X/k}` of its relative Picard sheaf is represented by a scheme smooth over `k` of relative
 dimension the genus of `X`. No rational point of `X` is assumed. -/
-theorem smoothOfRelativeDimension_picardComponent_of_field (d : ℤ)
-    [HasPicardComponent (X ↘ Spec (.of k)) 0] [HasPicardComponent (X ↘ Spec (.of k)) d] :
+theorem smoothOfRelativeDimension_picardComponent_of_field (d : ℤ) :
     SmoothOfRelativeDimension (X.genus k) (picardComponent (X ↘ Spec (.of k)) d).hom := by
   -- `Picᵈ` is a `Pic⁰`-torsor, so it suffices to treat `Pic⁰`, by descent from the separable
   -- closure `K` of `k`, along the flat, surjective, quasi-compact morphism `φ`.
@@ -121,7 +121,7 @@ theorem smoothOfRelativeDimension_picardComponent_of_field (d : ℤ)
   -- It is the base change of `Pic⁰_{X/k}` along `φ`.
   have hφ : SmoothOfRelativeDimension (X.genus k)
       ((Over.pullback φ).obj (picardComponent (X ↘ Spec (.of k)) 0)).hom := by
-    rw [← Over.w (picardComponentZeroBaseChangeIso (X ↘ Spec (.of k)) φ).inv]
+    rw [← Over.w (picardComponentBaseChangeIso (X ↘ Spec (.of k)) φ 0).inv]
     exact (MorphismProperty.cancel_left_of_respectsIso (@SmoothOfRelativeDimension _) _ _).2 hK
   have : Surjective φ := inferInstanceAs (Surjective (Spec.map (CommRingCat.ofHom _)))
   have : Flat φ := inferInstanceAs (Flat (Spec.map (CommRingCat.ofHom _)))
@@ -134,12 +134,10 @@ noncomputable section
 
 variable {k : Type u} [Field k] {X : Scheme.{u}} (f : X ⟶ Spec (.of k))
   [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f]
-  [HasPicardComponent f 0]
 
-/-- **`Pic⁰` of a curve over a field is geometrically integral.** If the degree-zero Picard
-component of a smooth proper geometrically connected curve `f : X ⟶ Spec k` is represented by a
-scheme, that scheme is geometrically integral over `k`. No rational point of the curve is
-assumed. -/
+/-- **`Pic⁰` of a curve over a field is geometrically integral.** The degree-zero Picard
+component of a smooth proper geometrically connected curve `f : X ⟶ Spec k` is geometrically
+integral over `k`. No rational point of the curve is assumed. -/
 theorem geometricallyIntegral_picardComponent_zero_of_field :
     GeometricallyIntegral (picardComponent f 0).hom := by
   -- `Pic⁰` is smooth, being smooth of relative dimension the genus.
@@ -147,7 +145,6 @@ theorem geometricallyIntegral_picardComponent_zero_of_field :
   have : IsProper (X ↘ Spec (.of k)) := ‹IsProper f›
   have : SmoothOfRelativeDimension 1 (X ↘ Spec (.of k)) := ‹SmoothOfRelativeDimension 1 f›
   have : GeometricallyConnected (X ↘ Spec (.of k)) := ‹GeometricallyConnected f›
-  have : HasPicardComponent (X ↘ Spec (.of k)) 0 := ‹HasPicardComponent f 0›
   have := smoothOfRelativeDimension_picardComponent_of_field k X 0
   have : Smooth (picardComponent (X ↘ Spec (.of k)) 0).hom :=
     SmoothOfRelativeDimension.smooth (X.genus k) _
@@ -157,10 +154,9 @@ theorem geometricallyIntegral_picardComponent_zero_of_field :
   infer_instance
 
 /-- **The Jacobian of a curve over a field.** For a smooth proper geometrically connected curve
-`f : X ⟶ Spec k`, possibly without a rational point, whose degree-zero Picard component
-`Pic⁰_{X/k}` is represented by a scheme, the Jacobian is that representing scheme
-`picardComponent f 0`, with the group law given by tensor product of line-bundle classes, as an
-abelian variety over `k`. -/
+`f : X ⟶ Spec k`, possibly without a rational point, the Jacobian is the scheme
+`picardComponent f 0` representing the degree-zero Picard sheaf `Pic⁰_{X/k}`, with the group law
+given by tensor product of line-bundle classes, as an abelian variety over `k`. -/
 def jacobian : AbelianVariety k where
   -- Not `AbelianVariety.ofGeometricallyIntegral`: its body is not exposed, so the group law of the
   -- result would not be definitionally that of `Pic⁰`, as `commGrpMk_jacobian_toOver` states.
@@ -230,7 +226,7 @@ variable (K : Type u) [Field K] [Algebra k K]
 /-- **The Jacobian commutes with extension of the base field.** For a field extension `K / k`, the
 Jacobian over `K` of the base-changed curve `X_K ⟶ Spec K` is isomorphic, as an abelian variety, to
 the base change of the Jacobian of `X`. Its underlying isomorphism is the comparison
-`picardComponentZeroBaseChangeIso` of the two representing schemes of `Pic⁰`
+`picardComponentBaseChangeIso` at degree zero
 (`isoToOver_jacobianBaseChangeIso`). -/
 def jacobianBaseChangeIso :
     jacobian (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap k K))) f) ≅
@@ -242,12 +238,12 @@ def jacobianBaseChangeIso :
     eqToIso ((jacobian f).commGrpMk_baseChange_toOver K).symm)
 
 /-- The isomorphism of group schemes underlying `jacobianBaseChangeIso` is the comparison
-`picardComponentZeroBaseChangeIso` of the representing schemes of `Pic⁰`, up to the transport
+`picardComponentBaseChangeIso` at degree zero, up to the transport
 isomorphisms of `jacobian_toOver` and `AbelianVariety.baseChange_toOver`. -/
 theorem isoToOver_jacobianBaseChangeIso :
     AbelianVariety.isoToOver (jacobianBaseChangeIso f K) =
       eqToIso (jacobian_toOver _) ≪≫
-        picardComponentZeroBaseChangeIso f (Spec.map (CommRingCat.ofHom (algebraMap k K))) ≪≫
+        picardComponentBaseChangeIso f (Spec.map (CommRingCat.ofHom (algebraMap k K))) 0 ≪≫
         (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K)))).mapIso
           (eqToIso (jacobian_toOver f).symm) ≪≫
         eqToIso ((jacobian f).baseChange_toOver K).symm := by
@@ -283,12 +279,11 @@ universe u
 
 variable {k : Type u} [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))]
   [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
-  [GeometricallyConnected (X ↘ Spec (.of k))] [HasPicardComponent (X ↘ Spec (.of k)) 0]
+  [GeometricallyConnected (X ↘ Spec (.of k))]
 
 /-- **A curve of genus zero has zero Jacobian.** The Jacobian of a smooth proper geometrically
 connected curve of genus zero over `k`, with or without a rational point, is the zero abelian
-variety `Spec k`. Its hypotheses hold for every such curve: the degree-zero Picard component exists
-(`AlgebraicGeometry.Scheme.hasPicardComponent_of_genus_eq_zero`) and is `Spec k`
+variety `Spec k`, since its degree-zero Picard component is `Spec k`
 (`AlgebraicGeometry.Scheme.isIso_picardComponent_hom_of_genus_eq_zero`). -/
 theorem isZero_jacobian_of_genus_eq_zero (hg : X.genus k = 0) :
     IsZero (jacobian (X ↘ Spec (.of k))) := by

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.StdBasis
+public import TauCeti.LinearAlgebra.LinearIndependent.Polynomial
 public import TauCeti.NumberTheory.ModularForms.VectorValued.WeakForm
 public import TauCeti.NumberTheory.ModularForms.QExpansion.PrincipalPart
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
@@ -29,7 +30,7 @@ exponent bound by `-m` and preserves the coefficient at that bound
 (`VectorWeakForm.gaugeCoeff_X_pow_smul`).
 
 If `P_λ` is bijective, the preimages `X(j;n) = P_λ⁻¹(q⁻ⁿ eⱼ)` form a complex basis
-(`VectorWeakForm.principalPartBasis`), and the `d` forms `X(j;0)` are a `ℂ[J]`-basis
+(`VectorWeakForm.principalPartBasis`), and the degree-zero forms indexed by `ι` are a `ℂ[J]`-basis
 (`VectorWeakForm.polynomialFundamentalBasis`):
 generation is induction on the pole degree, and independence compares top principal-part
 coefficients. Every weak form is `F(τ) = Ξ(τ) p(j(τ))` at every point of `ℍ`
@@ -50,13 +51,14 @@ namespace TauCeti
 
 namespace VectorWeakForm
 
-variable {d : ℕ} {w : ℤ} {σ : SL(2, ℤ) → Matrix (Fin d) (Fin d) ℂ} (F : VectorWeakForm d w σ)
-  {lam : Fin d → ℂ}
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {w : ℤ}
+  {σ : SL(2, ℤ) → Matrix ι ι ℂ} (F : VectorWeakForm ι w σ)
+  {lam : ι → ℂ}
 
 /-- Translation by one multiplies the `i`-th component by `exp (2πi λᵢ)`. -/
 theorem component_vadd_one
     (hT : σ ModularGroup.T = diagonal fun i ↦ Complex.exp (2 * Real.pi * I * lam i))
-    (i : Fin d) (τ : ℍ) :
+    (i : ι) (τ : ℍ) :
     F.toFun ((1 : ℝ) +ᵥ τ) i = Complex.exp (2 * Real.pi * I * lam i) * F.toFun τ i := by
   have h := congrFun (F.transform ModularGroup.T τ) i
   rw [UpperHalfPlane.modular_T_smul] at h
@@ -65,97 +67,49 @@ theorem component_vadd_one
 
 /-- The gauged component `exp (-2πi λᵢ τ) Fᵢ(τ)` is `1`-periodic. -/
 theorem periodic_exponentGauge
-    (hT : σ ModularGroup.T = diagonal fun i ↦ Complex.exp (2 * Real.pi * I * lam i)) (i : Fin d) :
+    (hT : σ ModularGroup.T = diagonal fun i ↦ Complex.exp (2 * Real.pi * I * lam i)) (i : ι) :
     Periodic (UpperHalfPlane.exponentGauge 1 (lam i) (fun τ ↦ F.toFun τ i) ∘
       UpperHalfPlane.ofComplex) 1 :=
   (UpperHalfPlane.periodic_exponentGauge_comp_ofComplex_iff one_ne_zero).mpr
     (F.component_vadd_one hT i)
 
-/-- The gauged component takes the same value at `τ` and at its translate into the strip
-`0 ≤ re < 1`. -/
-private theorem exponentGauge_eq_fract
-    (hT : σ ModularGroup.T = diagonal fun i ↦ Complex.exp (2 * Real.pi * I * lam i)) (i : Fin d)
-    (τ : ℍ) :
-    UpperHalfPlane.exponentGauge 1 (lam i) (fun τ ↦ F.toFun τ i) τ =
-      UpperHalfPlane.exponentGauge 1 (lam i) (fun τ ↦ F.toFun τ i)
-        ((-(⌊τ.re⌋ : ℝ)) +ᵥ τ) := by
-  have hp : Periodic (UpperHalfPlane.exponentGauge 1 (lam i) (fun τ ↦ F.toFun τ i) ∘
-      UpperHalfPlane.ofComplex) ((-(⌊τ.re⌋ : ℝ) : ℝ) : ℂ) := by
-    convert (F.periodic_exponentGauge hT i).int_mul (-⌊τ.re⌋) using 1
-    push_cast
-    ring
-  exact (UpperHalfPlane.periodic_comp_ofComplex_iff.mp hp τ).symm
-
-/-- **The gauged component grows at most exponentially at `i∞`.** The bound of `Fᵢ` holds
-uniformly in the real part above some height; the exponential factor is bounded after moving to
-the strip `0 ≤ re < 1` by periodicity. -/
+/-- The gauged component grows at most exponentially at `i∞`. -/
 theorem isBigO_exponentGauge
-    (hT : σ ModularGroup.T = diagonal fun i ↦ Complex.exp (2 * Real.pi * I * lam i)) (i : Fin d) :
+    (hT : σ ModularGroup.T = diagonal fun i ↦ Complex.exp (2 * Real.pi * I * lam i)) (i : ι) :
     ∃ C : ℝ, UpperHalfPlane.exponentGauge 1 (lam i) (fun τ ↦ F.toFun τ i) =O[
       UpperHalfPlane.atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
   obtain ⟨C₀, hC₀⟩ := F.exists_isBigO_exp i 1
   rw [SlashAction.slash_one] at hC₀
-  obtain ⟨K, hK⟩ := hC₀.bound
-  obtain ⟨A, hA⟩ := (UpperHalfPlane.atImInfty_mem _).mp hK
-  set L : ℝ := 2 * Real.pi * ‖lam i‖
-  refine ⟨L + C₀, Asymptotics.IsBigO.of_bound (|K| * Real.exp L) ?_⟩
-  refine Filter.eventually_iff.mpr ((UpperHalfPlane.atImInfty_mem _).mpr ⟨A, fun τ hτ ↦ ?_⟩)
-  simp only [Set.mem_ofPred_eq, Real.norm_eq_abs, Real.abs_exp]
-  set τ' : ℍ := (-(⌊τ.re⌋ : ℝ)) +ᵥ τ
-  have hτ'im : τ'.im = τ.im := UpperHalfPlane.vadd_im _ _
-  have hτ're : |τ'.re| ≤ 1 := by
-    have h1 : τ'.re = τ.re - ⌊τ.re⌋ := by
-      rw [← UpperHalfPlane.coe_re, UpperHalfPlane.coe_vadd]
-      simp [sub_eq_neg_add]
-    rw [h1, Int.self_sub_floor, abs_of_nonneg (Int.fract_nonneg τ.re)]
-    exact (Int.fract_lt_one τ.re).le
-  have hnorm : ‖(τ' : ℂ)‖ ≤ 1 + τ.im := by
-    refine (Complex.norm_le_abs_re_add_abs_im _).trans ?_
-    rw [UpperHalfPlane.coe_re, UpperHalfPlane.coe_im, hτ'im, abs_of_pos τ.im_pos]
-    linarith
-  have hF := hA τ' (hτ'im ▸ hτ)
-  simp only [Set.mem_ofPred_eq, Real.norm_eq_abs, Real.abs_exp, hτ'im] at hF
-  rw [F.exponentGauge_eq_fract hT i τ, UpperHalfPlane.exponentGauge_apply, norm_mul]
-  have hexp : ‖Complex.exp (-(2 * Real.pi * I * lam i * τ' / ((1 : ℝ) : ℂ)))‖ ≤
-      Real.exp (L * (1 + τ.im)) := by
-    refine (Complex.norm_exp_le_exp_norm _).trans (Real.exp_le_exp.mpr ?_)
-    rw [norm_neg, Complex.ofReal_one, div_one, norm_mul, norm_mul, norm_mul, norm_mul,
-      Complex.norm_I, Complex.norm_two, Complex.norm_real, Real.norm_eq_abs,
-      abs_of_pos Real.pi_pos, mul_one]
-    exact mul_le_mul_of_nonneg_left hnorm (by positivity)
-  calc ‖Complex.exp (-(2 * Real.pi * I * lam i * τ' / ((1 : ℝ) : ℂ)))‖ * ‖F.toFun τ' i‖
-      ≤ Real.exp (L * (1 + τ.im)) * (|K| * Real.exp (C₀ * τ.im)) :=
-        mul_le_mul hexp (hF.trans (mul_le_mul_of_nonneg_right (le_abs_self K) (by positivity)))
-          (norm_nonneg _) (by positivity)
-    _ = |K| * Real.exp L * Real.exp ((L + C₀) * τ.im) := by
-        rw [mul_add, mul_one, add_mul, Real.exp_add, Real.exp_add]
-        ring
+  exact UpperHalfPlane.exists_isBigO_exp_exponentGauge one_pos
+    (F.periodic_exponentGauge hT i) hC₀
 
 /-- **The gauged component has a cusp function meromorphic at `0`.** -/
 theorem meromorphicAt_cuspFunction_exponentGauge
-    (hT : σ ModularGroup.T = diagonal fun i ↦ Complex.exp (2 * Real.pi * I * lam i)) (i : Fin d) :
+    (hT : σ ModularGroup.T = diagonal fun i ↦ Complex.exp (2 * Real.pi * I * lam i)) (i : ι) :
     MeromorphicAt (UpperHalfPlane.cuspFunction 1
       (UpperHalfPlane.exponentGauge 1 (lam i) (fun τ ↦ F.toFun τ i))) 0 := by
   obtain ⟨C, hC⟩ := F.isBigO_exponentGauge hT i
   refine UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp one_pos
     (F.periodic_exponentGauge hT i) (Eventually.of_forall fun τ ↦ ?_) hC
-  have hd : Differentiable ℂ fun z : ℂ ↦
-      Complex.exp (-(2 * Real.pi * I * lam i * z / ((1 : ℝ) : ℂ))) := by fun_prop
-  have hfun : UpperHalfPlane.exponentGauge 1 (lam i) (fun τ ↦ F.toFun τ i) =
-      fun τ : ℍ ↦ Complex.exp (-(2 * Real.pi * I * lam i * τ / ((1 : ℝ) : ℂ))) * F.toFun τ i :=
-    funext fun τ ↦ UpperHalfPlane.exponentGauge_apply _ _ _ τ
-  rw [hfun]
-  exact (hd.mdifferentiable.comp UpperHalfPlane.mdifferentiable_coe τ).mul
-    (F.mdifferentiable_entry i τ)
+  exact UpperHalfPlane.mdifferentiable_exponentGauge (F.mdifferentiable_entry i) τ
 
-/-- The Laurent coefficient at `q ^ n` of the `i`-th component in the exponential gauge `λ`:
-`Fᵢ(τ) = exp (2πi λᵢ τ) ∑ₙ aᵢ(n) qⁿ`. -/
-def gaugeCoeff (lam : Fin d → ℂ) (i : Fin d) (n : ℤ) : ℂ :=
+/-- The Laurent coefficient at integer degree `n` of the component gauged by `λᵢ`. When
+`σ(T) = diag(exp(2πi λᵢ))`, this is the coefficient in the periodic gauged cusp expansion. -/
+def gaugeCoeff (lam : ι → ℂ) (i : ι) (n : ℤ) : ℂ :=
   (UpperHalfPlane.laurentQExpansion 1
     (UpperHalfPlane.exponentGauge 1 (lam i) fun τ ↦ F.toFun τ i)).coeff n
 
+omit [DecidableEq ι] in
+/-- The definition of a gauged coefficient at an arbitrary integer degree. -/
+theorem gaugeCoeff_def (lam : ι → ℂ) (i : ι) (n : ℤ) :
+    F.gaugeCoeff lam i n = (UpperHalfPlane.laurentQExpansion 1
+      (UpperHalfPlane.exponentGauge 1 (lam i) fun τ ↦ F.toFun τ i)).coeff n := by
+  unfold gaugeCoeff
+  rfl
+
+omit [DecidableEq ι] in
 /-- The gauged coefficients vanish below some finite pole order. -/
-theorem exists_gaugeCoeff_eq_zero (lam : Fin d → ℂ) (i : Fin d) :
+theorem exists_gaugeCoeff_eq_zero (lam : ι → ℂ) (i : ι) :
     ∃ N : ℕ, ∀ n : ℤ, n < -N → F.gaugeCoeff lam i n = 0 :=
   (UpperHalfPlane.exists_neg_le_meromorphicOrderAt_cuspFunction 1 _).imp fun _ hN _ hn ↦
     UpperHalfPlane.laurentQExpansion_coeff_eq_zero_of_lt_neg hN hn
@@ -164,7 +118,7 @@ theorem exists_gaugeCoeff_eq_zero (lam : Fin d → ℂ) (i : Fin d) :
 expansion of that polynomial in `j`. -/
 theorem laurentQExpansion_exponentGauge_smul
     (hT : σ ModularGroup.T = diagonal fun i ↦ Complex.exp (2 * Real.pi * I * lam i))
-    (P : Polynomial ℂ) (i : Fin d) :
+    (P : Polynomial ℂ) (i : ι) :
     UpperHalfPlane.laurentQExpansion 1
         (UpperHalfPlane.exponentGauge 1 (lam i) fun τ ↦ (P • F).toFun τ i) =
       UpperHalfPlane.laurentQExpansion 1 (fun τ : ℍ ↦ Polynomial.aeval (ModularForm.j τ) P) *
@@ -181,71 +135,123 @@ theorem laurentQExpansion_exponentGauge_smul
     (Polynomial.meromorphicAt_cuspFunction_aeval_j P)
     (F.meromorphicAt_cuspFunction_exponentGauge hT i)]
 
+omit [DecidableEq ι] in
+/-- The zero form has zero gauged coefficients at every integer degree. -/
+@[simp] theorem gaugeCoeff_zero (lam : ι → ℂ) (i : ι) (n : ℤ) :
+    (0 : VectorWeakForm ι w σ).gaugeCoeff lam i n = 0 := by
+  have hfun : (fun τ ↦ (0 : VectorWeakForm ι w σ).toFun τ i) = 0 := by
+    funext _
+    simp only [zero_toFun, Pi.zero_apply]
+  rw [gaugeCoeff_def, hfun, UpperHalfPlane.exponentGauge_zero,
+    UpperHalfPlane.laurentQExpansion_zero, HahnSeries.coeff_zero]
+
+/-- Gauged coefficients are additive at every integer degree. -/
+@[simp] theorem gaugeCoeff_add
+    (hT : σ ModularGroup.T = diagonal fun i ↦ Complex.exp (2 * Real.pi * I * lam i))
+    (G : VectorWeakForm ι w σ) (i : ι) (n : ℤ) :
+    (F + G).gaugeCoeff lam i n = F.gaugeCoeff lam i n + G.gaugeCoeff lam i n := by
+  have hfun : (fun τ ↦ (F + G).toFun τ i) =
+      (fun τ ↦ F.toFun τ i) + fun τ ↦ G.toFun τ i := rfl
+  rw [gaugeCoeff_def, hfun, UpperHalfPlane.exponentGauge_add,
+    UpperHalfPlane.laurentQExpansion_add (F.meromorphicAt_cuspFunction_exponentGauge hT i)
+      (G.meromorphicAt_cuspFunction_exponentGauge hT i), HahnSeries.coeff_add,
+    ← gaugeCoeff_def, ← gaugeCoeff_def]
+
+/-- Gauged coefficients commute with complex scalars at every integer degree. -/
+@[simp] theorem gaugeCoeff_smul
+    (hT : σ ModularGroup.T = diagonal fun i ↦ Complex.exp (2 * Real.pi * I * lam i))
+    (c : ℂ) (i : ι) (n : ℤ) : (c • F).gaugeCoeff lam i n = c * F.gaugeCoeff lam i n := by
+  have hfun : (fun τ ↦ (c • F).toFun τ i) = c • fun τ ↦ F.toFun τ i := by
+    simp only [complex_smul_toFun, Pi.smul_apply, Pi.smul_def]
+  rw [gaugeCoeff_def, hfun, UpperHalfPlane.exponentGauge_smul,
+    UpperHalfPlane.laurentQExpansion_smul (F.meromorphicAt_cuspFunction_exponentGauge hT i),
+    HahnSeries.coeff_smul, smul_eq_mul, ← gaugeCoeff_def]
+
 /-- The exponential gauge on the `i`-th component as a complex-linear map. -/
-private def gaugedComponentₗ (lam : Fin d → ℂ) (i : Fin d) :
-    VectorWeakForm d w σ →ₗ[ℂ] (ℍ → ℂ) where
+private def gaugedComponentₗ (lam : ι → ℂ) (i : ι) :
+    VectorWeakForm ι w σ →ₗ[ℂ] (ℍ → ℂ) where
   toFun F := UpperHalfPlane.exponentGauge 1 (lam i) fun τ ↦ F.toFun τ i
   map_add' F G := UpperHalfPlane.exponentGauge_add 1 (lam i) _ _
   map_smul' c F := by
+    -- Unfold only the linear-map application; rewrite the public complex action below.
     change UpperHalfPlane.exponentGauge 1 (lam i) (fun τ ↦ (c • F).toFun τ i) =
       c • UpperHalfPlane.exponentGauge 1 (lam i) (fun τ ↦ F.toFun τ i)
     rw [complex_smul_toFun]
     exact UpperHalfPlane.exponentGauge_smul 1 (lam i) c _
 
+omit [DecidableEq ι] in
+private theorem gaugedComponentₗ_apply (lam : ι → ℂ) (i : ι) (F : VectorWeakForm ι w σ) :
+    gaugedComponentₗ lam i F = UpperHalfPlane.exponentGauge 1 (lam i) fun τ ↦ F.toFun τ i := rfl
+
+omit [DecidableEq ι] in
+/-- Restricting the gauged component map to its range preserves its underlying function. -/
+private theorem gaugedComponentₗ_rangeRestrict_apply (lam : ι → ℂ) (i : ι)
+    (F : VectorWeakForm ι w σ) :
+    ((gaugedComponentₗ lam i).rangeRestrict F).val = gaugedComponentₗ lam i F := rfl
+
 /-- The scalar inclusive principal map on the range of the gauged component. -/
 private def componentPrincipalPartₗ
     (hT : σ ModularGroup.T = diagonal fun i ↦ Complex.exp (2 * Real.pi * I * lam i))
-    (i : Fin d) : VectorWeakForm d w σ →ₗ[ℂ] (ℕ →₀ ℂ) :=
+    (i : ι) : VectorWeakForm ι w σ →ₗ[ℂ] (ℕ →₀ ℂ) :=
   let G := gaugedComponentₗ (w := w) (σ := σ) lam i
   (UpperHalfPlane.principalMap 1 G.range (fun f ↦ by
     obtain ⟨F, hF⟩ := LinearMap.mem_range.mp f.property
     rw [← hF]
     exact F.meromorphicAt_cuspFunction_exponentGauge hT i)).comp G.rangeRestrict
 
-/-- The componentwise existing inclusive principal maps, assembled as a complex-linear map. -/
+/-- The inclusive principal part `P_λ`: its coefficient `(i,n)` is the gauged Laurent
+coefficient at `q⁻ⁿ`, including `n = 0`. The translation hypothesis makes each gauged component
+periodic and meromorphic at the cusp. -/
 def principalPartₗ
     (hT : σ ModularGroup.T = diagonal fun i ↦ Complex.exp (2 * Real.pi * I * lam i)) :
-    VectorWeakForm d w σ →ₗ[ℂ] (Fin d → ℕ →₀ ℂ) :=
+    VectorWeakForm ι w σ →ₗ[ℂ] (ι → ℕ →₀ ℂ) :=
   LinearMap.pi (componentPrincipalPartₗ hT)
 
 /-- Each component of the assembled map is the corresponding gauged Laurent coefficient. -/
 @[simp]
 theorem principalPartₗ_apply
     (hT : σ ModularGroup.T = diagonal fun i ↦ Complex.exp (2 * Real.pi * I * lam i))
-    (i : Fin d) (n : ℕ) : principalPartₗ hT F i n = F.gaugeCoeff lam i (-n) := by
+    (i : ι) (n : ℕ) : principalPartₗ hT F i n = F.gaugeCoeff lam i (-n) := by
   simp only [principalPartₗ, LinearMap.pi_apply, componentPrincipalPartₗ,
-    LinearMap.comp_apply, UpperHalfPlane.principalMap_apply]
-  rfl
+    LinearMap.comp_apply, UpperHalfPlane.principalMap_apply, gaugedComponentₗ_rangeRestrict_apply,
+    gaugedComponentₗ_apply, gaugeCoeff_def]
 
 /-- **The principal-part preimages.** If the principal part is bijective, the forms
 `X(j;n) = P_λ⁻¹(q⁻ⁿ eⱼ)` are a complex basis of the weak forms. -/
 def principalPartBasis
     (hT : σ ModularGroup.T = diagonal fun i ↦ Complex.exp (2 * Real.pi * I * lam i))
     (hbij : Bijective (principalPartₗ (w := w) hT)) :
-    Module.Basis (Σ _ : Fin d, ℕ) ℂ (VectorWeakForm d w σ) :=
-  (Pi.basis fun _ : Fin d ↦ Finsupp.basisSingleOne).map
+    Module.Basis (Σ _ : ι, ℕ) ℂ (VectorWeakForm ι w σ) :=
+  (Pi.basis fun _ : ι ↦ Finsupp.basisSingleOne).map
     (LinearEquiv.ofBijective _ hbij).symm
 
 /-- The principal part of `X(j;n)` is the single coefficient `1` at `q⁻ⁿ` in row `j`. -/
-theorem principalPart_principalPartBasis
+@[simp]
+theorem principalPartₗ_principalPartBasis
     (hT : σ ModularGroup.T = diagonal fun i ↦ Complex.exp (2 * Real.pi * I * lam i))
-    (hbij : Bijective (principalPartₗ (w := w) hT)) (j : Fin d) (n : ℕ) :
+    (hbij : Bijective (principalPartₗ (w := w) hT)) (j : ι) (n : ℕ) :
     principalPartₗ hT (principalPartBasis hT hbij ⟨j, n⟩) =
       Pi.single j (Finsupp.single n 1) := by
   rw [principalPartBasis, Module.Basis.map_apply]
   have h := (LinearEquiv.ofBijective _ hbij).apply_symm_apply
-    ((Pi.basis fun _ : Fin d ↦ Finsupp.basisSingleOne) ⟨j, n⟩)
+    ((Pi.basis fun _ : ι ↦ Finsupp.basisSingleOne) ⟨j, n⟩)
   rw [LinearEquiv.ofBijective_apply] at h
-  change principalPartₗ hT _ = _
   rw [h]
   simp [Pi.basis_apply]
+
+/-- The complex basis coordinate of a weak form is its inclusive principal-part coefficient. -/
+@[simp] theorem principalPartBasis_repr_apply
+    (hT : σ ModularGroup.T = diagonal fun i ↦ Complex.exp (2 * Real.pi * I * lam i))
+    (hbij : Bijective (principalPartₗ (w := w) hT)) (j : ι) (n : ℕ) :
+    (principalPartBasis hT hbij).repr F ⟨j, n⟩ = principalPartₗ hT F j n := by
+  simp [principalPartBasis, Module.Basis.map_repr, Pi.basis_repr]
 
 /-- **Multiplication by `jᵐ` shifts the lower exponent bound by `-m`.** If the gauged
 coefficients of `Fᵢ` vanish below `N`, those of `jᵐ Fᵢ` vanish below `N - m`, with the same
 coefficient at the new bound. -/
 theorem gaugeCoeff_X_pow_smul
     (hT : σ ModularGroup.T = diagonal fun i ↦ Complex.exp (2 * Real.pi * I * lam i))
-    (m : ℕ) (i : Fin d) {N : ℤ} (hF : ∀ n < N, F.gaugeCoeff lam i n = 0) :
+    (m : ℕ) (i : ι) {N : ℤ} (hF : ∀ n < N, F.gaugeCoeff lam i n = 0) :
     (∀ n < N - m, ((Polynomial.X ^ m : Polynomial ℂ) • F).gaugeCoeff lam i n = 0) ∧
       ((Polynomial.X ^ m : Polynomial ℂ) • F).gaugeCoeff lam i (N - m) =
         F.gaugeCoeff lam i N := by
@@ -259,6 +265,7 @@ theorem gaugeCoeff_X_pow_smul
   have hjOrder : (UpperHalfPlane.laurentQExpansion 1 ModularForm.j ^ m).orderTop =
       ((-(m : ℤ) : ℤ) : WithTop ℤ) := by
     rw [HahnSeries.orderTop_pow, ModularForm.orderTop_laurentQExpansion_j]
+    -- Expose the integer cast of the order of `j` before moving `nsmul` through it.
     change m • ((-1 : ℤ) : WithTop ℤ) = _
     rw [← WithTop.coe_nsmul]
     simp
@@ -286,25 +293,25 @@ variable (hT : σ ModularGroup.T = diagonal fun i ↦ Complex.exp (2 * Real.pi *
   (hbij : Bijective (principalPartₗ (w := w) hT))
 
 /-- The principal part of `X(j;0)` is `eⱼ` in degree `0`. -/
-private theorem principalPart_basis_zero (j i : Fin d) (n : ℕ) :
+private theorem principalPartₗ_basis_zero (j i : ι) (n : ℕ) :
     principalPartₗ hT (principalPartBasis hT hbij ⟨j, 0⟩) i n =
       if i = j ∧ n = 0 then 1 else 0 := by
-  rw [principalPart_principalPartBasis]
+  rw [principalPartₗ_principalPartBasis]
   by_cases hij : i = j
   · subst hij
     by_cases hn : n = 0 <;> simp [hn]
   · simp [hij]
 
 /-- The gauged coefficients of `X(j;0)` vanish in negative degree. -/
-private theorem gaugeCoeff_basis_zero_neg (j i : Fin d) (k : ℤ) (hk : k < 0) :
+private theorem gaugeCoeff_basis_zero_neg (j i : ι) (k : ℤ) (hk : k < 0) :
     (principalPartBasis hT hbij ⟨j, 0⟩).gaugeCoeff lam i k = 0 := by
-  have h := principalPart_basis_zero hT hbij j i (-k).toNat
+  have h := principalPartₗ_basis_zero hT hbij j i (-k).toNat
   have hne : (-k).toNat ≠ 0 := by omega
   rw [principalPartₗ_apply, Int.toNat_of_nonneg (by omega), neg_neg] at h
   simpa [hne] using h
 
 /-- `jᵐ X(j;0)` has principal part `eⱼ q⁻ᵐ` in degrees at least `m`. -/
-private theorem principalPart_X_pow_smul_basis (m : ℕ) (j i : Fin d) (n : ℕ) (hn : m ≤ n) :
+private theorem principalPartₗ_X_pow_smul_basis (m : ℕ) (j i : ι) (n : ℕ) (hn : m ≤ n) :
     principalPartₗ hT
       ((Polynomial.X ^ m : Polynomial ℂ) • principalPartBasis hT hbij ⟨j, 0⟩) i n =
       if i = j ∧ n = m then 1 else 0 := by
@@ -316,45 +323,45 @@ private theorem principalPart_X_pow_smul_basis (m : ℕ) (j i : Fin d) (n : ℕ)
     simp [show n ≠ m by omega]
   · subst heq
     rw [show -(m : ℤ) = 0 - m by ring, hg.2]
-    have h0 := principalPart_basis_zero hT hbij j i 0
+    have h0 := principalPartₗ_basis_zero hT hbij j i 0
     rw [principalPartₗ_apply, Nat.cast_zero, neg_zero] at h0
     rw [h0]
     simp
 
 /-- The principal part of `∑ cⱼ jᵐ X(j;0)` in degrees at least `m`. -/
-private theorem principalPart_sum_X_pow_smul_basis (m : ℕ) (c : Fin d → ℂ) (i : Fin d) (n : ℕ)
+private theorem principalPartₗ_sum_X_pow_smul_basis (m : ℕ) (c : ι → ℂ) (i : ι) (n : ℕ)
     (hn : m ≤ n) :
     principalPartₗ hT (∑ j, c j • ((Polynomial.X ^ m : Polynomial ℂ) •
       principalPartBasis hT hbij ⟨j, 0⟩)) i n = if n = m then c i else 0 := by
   simp only [map_sum, map_smul, Finset.sum_apply, FunLike.coe_sum, Pi.smul_apply, smul_apply,
-    smul_eq_mul, principalPart_X_pow_smul_basis hT hbij m _ i n hn]
+    smul_eq_mul, principalPartₗ_X_pow_smul_basis hT hbij m _ i n hn]
   by_cases h : n = m <;> simp [h]
 
 /-- One step of the pole-degree induction: subtracting `∑ cⱼ jᴺ X(j;0)` from a weak form whose
 principal part vanishes above degree `N` leaves one vanishing in degree `N` and above. -/
-private theorem exists_lower_principalPart (N : ℕ) (F : VectorWeakForm d w σ)
+private theorem exists_lower_principalPart (N : ℕ) (F : VectorWeakForm ι w σ)
     (hF : ∀ i n, N < n → principalPartₗ hT F i n = 0) :
-    ∃ G : VectorWeakForm d w σ, (∀ i n, N ≤ n → principalPartₗ hT G i n = 0) ∧
+    ∃ G : VectorWeakForm ι w σ, (∀ i n, N ≤ n → principalPartₗ hT G i n = 0) ∧
       (G ∈ Submodule.span (Polynomial ℂ)
-        (Set.range fun j : Fin d ↦ principalPartBasis hT hbij ⟨j, 0⟩) →
+        (Set.range fun j : ι ↦ principalPartBasis hT hbij ⟨j, 0⟩) →
       F ∈ Submodule.span (Polynomial ℂ)
-        (Set.range fun j : Fin d ↦ principalPartBasis hT hbij ⟨j, 0⟩)) := by
+        (Set.range fun j : ι ↦ principalPartBasis hT hbij ⟨j, 0⟩)) := by
   set S := Submodule.span (Polynomial ℂ)
-    (Set.range fun j : Fin d ↦ principalPartBasis hT hbij ⟨j, 0⟩)
-  set c : Fin d → ℂ := fun j ↦ principalPartₗ hT F j N
-  set H : VectorWeakForm d w σ :=
+    (Set.range fun j : ι ↦ principalPartBasis hT hbij ⟨j, 0⟩)
+  set c : ι → ℂ := fun j ↦ principalPartₗ hT F j N
+  set H : VectorWeakForm ι w σ :=
     ∑ j, c j • ((Polynomial.X ^ N : Polynomial ℂ) • principalPartBasis hT hbij ⟨j, 0⟩)
   have hHS : H ∈ S := S.sum_mem fun j _ ↦ by
-    change Polynomial.C (c j) • ((Polynomial.X ^ N : Polynomial ℂ) •
-      principalPartBasis hT hbij ⟨j, 0⟩) ∈ S
+    rw [complex_smul_def]
     rw [smul_smul]
     exact S.smul_mem _ (Submodule.subset_span ⟨j, rfl⟩)
   -- `G = F - H`, computed in the principal-part space.
   obtain ⟨G, hG⟩ := hbij.2 (principalPartₗ hT F - principalPartₗ hT H)
   refine ⟨G, fun i n hn ↦ ?_, fun hGS ↦ ?_⟩
   · rw [hG, Pi.sub_apply, sub_apply]
+    -- Pointwise subtraction in the function of finitely supported rows.
     change principalPartₗ hT F i n - principalPartₗ hT H i n = 0
-    rw [principalPart_sum_X_pow_smul_basis hT hbij N c i n hn]
+    rw [principalPartₗ_sum_X_pow_smul_basis hT hbij N c i n hn]
     rcases hn.lt_or_eq with hlt | heq
     · rw [hF i n hlt]
       simp [show n ≠ N by omega]
@@ -366,10 +373,10 @@ private theorem exists_lower_principalPart (N : ℕ) (F : VectorWeakForm d w σ)
 
 /-- Weak forms whose principal part vanishes above degree `N` lie in the `ℂ[X]`-span of the
 `X(j;0)`. -/
-private theorem mem_span_of_principalPart_eq_zero (N : ℕ) (F : VectorWeakForm d w σ)
+private theorem mem_span_of_principalPart_eq_zero (N : ℕ) (F : VectorWeakForm ι w σ)
     (hF : ∀ i n, N < n → principalPartₗ hT F i n = 0) :
     F ∈ Submodule.span (Polynomial ℂ)
-      (Set.range fun j : Fin d ↦ principalPartBasis hT hbij ⟨j, 0⟩) := by
+      (Set.range fun j : ι ↦ principalPartBasis hT hbij ⟨j, 0⟩) := by
   induction N generalizing F with
   | zero =>
     obtain ⟨G, hG, hGF⟩ := exists_lower_principalPart hT hbij 0 F hF
@@ -383,12 +390,10 @@ private theorem mem_span_of_principalPart_eq_zero (N : ℕ) (F : VectorWeakForm 
     obtain ⟨G, hG, hGF⟩ := exists_lower_principalPart hT hbij (N + 1) F hF
     exact hGF (ih G fun i n hn ↦ hG i n hn)
 
-/-- **Generation.** If the principal part is bijective, every weak form lies in the `ℂ[X]`-span of
-the principal-part preimages `X(j;0)`; the proof is induction on the pole degree, multiplying by
-powers of `j`. -/
-theorem mem_span_principalPartBasis (F : VectorWeakForm d w σ) :
+/-- Every weak form lies in the polynomial span of the degree-zero principal-part preimages. -/
+theorem mem_span_range_principalPartBasis_zero (F : VectorWeakForm ι w σ) :
     F ∈ Submodule.span (Polynomial ℂ)
-      (Set.range fun j : Fin d ↦ principalPartBasis hT hbij ⟨j, 0⟩) := by
+      (Set.range fun j : ι ↦ principalPartBasis hT hbij ⟨j, 0⟩) := by
   choose N hN using fun i ↦ F.exists_gaugeCoeff_eq_zero lam i
   refine mem_span_of_principalPart_eq_zero hT hbij (Finset.univ.sup N) F fun i n hn ↦ ?_
   rw [principalPartₗ_apply]
@@ -396,110 +401,100 @@ theorem mem_span_principalPartBasis (F : VectorWeakForm d w σ) :
     have := Finset.le_sup (f := N) (Finset.mem_univ i)
     omega)
 
-/-- The principal-part coefficients of `∑ pⱼ(j) X(j;0)`, expanded in the monomials of the `pⱼ`. -/
-private theorem principalPart_sum_smul_basis (D : ℕ) (p : Fin d → Polynomial ℂ)
-    (hp : ∀ j, (p j).natDegree < D) (i : Fin d) (n : ℕ) :
-    principalPartₗ hT (∑ j, p j • principalPartBasis hT hbij ⟨j, 0⟩) i n =
-      ∑ j, ∑ k ∈ Finset.range D, (p j).coeff k *
-        principalPartₗ hT ((Polynomial.X ^ k : Polynomial ℂ) •
-          principalPartBasis hT hbij ⟨j, 0⟩) i n := by
-  have hexp (j : Fin d) : p j • principalPartBasis hT hbij ⟨j, 0⟩ = ∑ k ∈ Finset.range D,
-      (p j).coeff k • ((Polynomial.X ^ k : Polynomial ℂ) • principalPartBasis hT hbij ⟨j, 0⟩) := by
-    conv_lhs => rw [(p j).as_sum_range' D (hp j)]
-    rw [Finset.sum_smul]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [← Polynomial.C_mul_X_pow_eq_monomial, mul_smul]
-    rfl
-  change principalPartₗ hT _ i n = _
-  simp only [hexp, map_sum, map_smul]
-  rw [Finset.sum_apply, FunLike.coe_sum, Finset.sum_apply]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [Finset.sum_apply, FunLike.coe_sum, Finset.sum_apply]
-  rfl
-
-/-- **Independence.** If the principal part is bijective, the principal-part preimages `X(j;0)`
-are linearly independent over `ℂ[X]`: the top-degree principal-part coefficient of
-`∑ pⱼ(j) X(j;0)` recovers the top coefficients of the `pⱼ`. -/
-theorem linearIndependent_principalPartBasis :
-    LinearIndependent (Polynomial ℂ) fun j : Fin d ↦ principalPartBasis hT hbij ⟨j, 0⟩ := by
-  set X : Fin d → VectorWeakForm d w σ := fun j ↦ principalPartBasis hT hbij ⟨j, 0⟩
-  rw [Fintype.linearIndependent_iffₛ]
-  intro f g hfg
-  set D : ℕ := (Finset.univ.sup fun j ↦ max (f j).natDegree (g j).natDegree) + 1
-  have hD (p : Fin d → Polynomial ℂ) (hp : p = f ∨ p = g) (j : Fin d) : (p j).natDegree < D := by
-    have := Finset.le_sup (f := fun j ↦ max (f j).natDegree (g j).natDegree) (Finset.mem_univ j)
-    rcases hp with rfl | rfl <;> omega
-  have hcoeff (i : Fin d) (n : ℕ) : ∑ j, ∑ k ∈ Finset.range D,
-      ((f j).coeff k - (g j).coeff k) *
-        principalPartₗ hT ((Polynomial.X ^ k : Polynomial ℂ) • X j) i n = 0 := by
-    have h := congrArg (fun F : VectorWeakForm d w σ ↦ principalPartₗ hT F i n) hfg
-    rw [principalPart_sum_smul_basis hT hbij D f (hD f (Or.inl rfl)) i n,
-      principalPart_sum_smul_basis hT hbij D g (hD g (Or.inr rfl)) i n] at h
-    simp only [sub_mul, Finset.sum_sub_distrib]
-    exact sub_eq_zero.mpr h
-  by_contra hne
-  set T := (Finset.range D).filter fun k ↦ ∃ j, (f j).coeff k ≠ (g j).coeff k
-  have hTne : T.Nonempty := by
-    by_contra hTne
-    refine hne fun j ↦ ?_
-    ext k
-    by_cases hk : k < D
-    · by_contra hjk
-      exact hTne ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hk, j, hjk⟩⟩
-    · rw [Polynomial.coeff_eq_zero_of_natDegree_lt ((hD f (Or.inl rfl) j).trans_le
-          (not_lt.mp hk)),
-        Polynomial.coeff_eq_zero_of_natDegree_lt ((hD g (Or.inr rfl) j).trans_le
-          (not_lt.mp hk))]
-  set N := T.max' hTne
-  obtain ⟨hNmem, j₀, hj₀⟩ := Finset.mem_filter.mp (T.max'_mem hTne)
-  have habove (j : Fin d) (k : ℕ) (hk : N < k) (hkD : k ∈ Finset.range D) :
-      (f j).coeff k = (g j).coeff k := by
+include hbij in
+/-- A nonzero weak form acquires a nonzero positive principal-part degree after multiplication
+by `j`. -/
+private theorem exists_principalPartₗ_X_smul_ne_zero (y : VectorWeakForm ι w σ) (hy : y ≠ 0) :
+    ∃ i n, 0 < n ∧ principalPartₗ hT ((Polynomial.X : Polynomial ℂ) • y) i n ≠ 0 := by
+  obtain ⟨i, hi⟩ : ∃ i, principalPartₗ hT y i ≠ 0 := by
     by_contra h
-    exact absurd (T.le_max' k (Finset.mem_filter.mpr ⟨hkD, j, h⟩)) (not_le.mpr hk)
-  refine hj₀ (sub_eq_zero.mp ?_)
-  have h := hcoeff j₀ N
-  rw [Finset.sum_eq_single j₀] at h
-  · rw [Finset.sum_eq_single_of_mem N hNmem fun k hk hkN ↦ ?_] at h
-    · simpa [X, principalPart_X_pow_smul_basis hT hbij N j₀ j₀ N le_rfl] using h
-    · rcases lt_or_gt_of_ne hkN with hlt | hgt
-      · simp [X, principalPart_X_pow_smul_basis hT hbij k j₀ j₀ N hlt.le, hlt.ne']
-      · simp [habove j₀ k hgt hk]
-  · intro j _ hj
-    refine Finset.sum_eq_zero fun k hk ↦ ?_
-    rcases le_or_gt k N with hle | hgt
-    · simp [X, principalPart_X_pow_smul_basis hT hbij k j j₀ N hle, Ne.symm hj]
-    · simp [habove j k hgt hk]
-  · exact fun h ↦ absurd (Finset.mem_univ j₀) h
+    push Not at h
+    apply hy
+    apply hbij.1
+    simp only [map_zero]
+    funext i
+    exact h i
+  let s := (principalPartₗ hT y i).support
+  have hs : s.Nonempty := Finsupp.support_nonempty_iff.mpr hi
+  let n := s.max' hs
+  have hn : principalPartₗ hT y i n ≠ 0 := Finsupp.mem_support_iff.mp (s.max'_mem hs)
+  have hbelow : ∀ k < -(n : ℤ), y.gaugeCoeff lam i k = 0 := by
+    intro k hk
+    have hkn : n < (-k).toNat := by omega
+    have hzero : principalPartₗ hT y i (-k).toNat = 0 := by
+      by_contra hne
+      exact (not_le.mpr hkn) (s.le_max' _ (Finsupp.mem_support_iff.mpr hne))
+    rw [principalPartₗ_apply, Int.toNat_of_nonneg (by omega), neg_neg] at hzero
+    exact hzero
+  have hx := (y.gaugeCoeff_X_pow_smul hT 1 i hbelow).2
+  rw [Nat.cast_one] at hx
+  refine ⟨i, n + 1, Nat.succ_pos _, ?_⟩
+  rw [principalPartₗ_apply, ← pow_one (Polynomial.X : Polynomial ℂ),
+    show -((n + 1 : ℕ) : ℤ) = -(n : ℤ) - 1 by omega, hx]
+  rwa [principalPartₗ_apply] at hn
+
+/-- The degree-zero principal-part preimages are linearly independent over `ℂ[X]`. -/
+theorem linearIndependent_principalPartBasis_zero :
+    LinearIndependent (Polynomial ℂ) fun j : ι ↦ principalPartBasis hT hbij ⟨j, 0⟩ := by
+  have hli : LinearIndependent ℂ fun j : ι ↦ principalPartBasis hT hbij ⟨j, 0⟩ :=
+    (principalPartBasis hT hbij).linearIndependent.comp (fun j ↦ ⟨j, 0⟩)
+      (fun _ _ h ↦ Sigma.mk.inj_iff.mp h |>.1)
+  refine hli.polynomial (fun y _ hy ↦ ?_) (fun z hz y _ hzy ↦ ?_)
+  · by_contra hy0
+    obtain ⟨i, n, _, hn⟩ := exists_principalPartₗ_X_smul_ne_zero hT hbij y hy0
+    exact hn (by rw [hy, map_zero]; simp)
+  · have hz0 : ∀ i n, 0 < n → principalPartₗ hT z i n = 0 := by
+      clear hzy
+      induction hz using Submodule.span_induction with
+      | mem x hx =>
+        obtain ⟨j, rfl⟩ := hx
+        intro i n hn
+        rw [principalPartₗ_basis_zero hT hbij j i n]
+        simp only [ne_of_gt hn, and_false, ↓reduceIte]
+      | zero => simp
+      | add x y _ _ hx hy =>
+        intro i n hn
+        rw [map_add]
+        simp only [Pi.add_apply, add_apply, hx i n hn, hy i n hn, add_zero]
+      | smul c x _ hx =>
+        intro i n hn
+        rw [map_smul]
+        simp only [Pi.smul_apply, smul_apply, hx i n hn, smul_zero]
+    by_cases hy : y = 0
+    · rw [hzy, hy, smul_zero]
+    · obtain ⟨i, n, hn, hne⟩ := exists_principalPartₗ_X_smul_ne_zero hT hbij y hy
+      exact False.elim (hne (hzy ▸ hz0 i n hn))
+
 
 /-- **The free `ℂ[J]`-module structure.** If the principal part is bijective, the principal-part
 preimages `X(j;0)` are a `ℂ[X]`-basis of the weak forms, `X` acting as multiplication by `j`. -/
-def polynomialFundamentalBasis : Module.Basis (Fin d) (Polynomial ℂ) (VectorWeakForm d w σ) :=
-  Module.Basis.mk (linearIndependent_principalPartBasis hT hbij)
-    fun F _ ↦ mem_span_principalPartBasis hT hbij F
+def polynomialFundamentalBasis : Module.Basis (ι) (Polynomial ℂ) (VectorWeakForm ι w σ) :=
+  Module.Basis.mk (linearIndependent_principalPartBasis_zero hT hbij)
+    fun F _ ↦ mem_span_range_principalPartBasis_zero hT hbij F
 
 @[simp]
-theorem polynomialFundamentalBasis_apply (j : Fin d) :
+theorem polynomialFundamentalBasis_apply (j : ι) :
     polynomialFundamentalBasis hT hbij j = principalPartBasis hT hbij ⟨j, 0⟩ :=
   Module.Basis.mk_apply _ _ j
 
 /-- The fundamental matrix `Ξ(τ)` whose columns are the principal-part preimages `X(j;0)`. -/
-def fundamentalMatrix (τ : ℍ) : Matrix (Fin d) (Fin d) ℂ :=
+def fundamentalMatrix (τ : ℍ) : Matrix ι ι ℂ :=
   Matrix.of fun i j ↦ (principalPartBasis hT hbij ⟨j, 0⟩).toFun τ i
+
+/-- An entry of the fundamental matrix is the corresponding degree-zero basis component. -/
+@[simp] theorem fundamentalMatrix_apply (τ : ℍ) (i j : ι) :
+    fundamentalMatrix hT hbij τ i j = (principalPartBasis hT hbij ⟨j, 0⟩).toFun τ i := by
+  unfold fundamentalMatrix
+  rfl
 
 /-- **Every weak form is `Ξ p(J)`.** With `p` the coordinates of `F` in
 `polynomialFundamentalBasis`, `F(τ) = Ξ(τ) p(j(τ))` at every point of the upper half-plane,
 including the elliptic points. -/
-theorem toFun_eq_fundamentalMatrix_mulVec (F : VectorWeakForm d w σ) (τ : ℍ) :
+theorem toFun_eq_fundamentalMatrix_mulVec (F : VectorWeakForm ι w σ) (τ : ℍ) :
     F.toFun τ = fundamentalMatrix hT hbij τ *ᵥ fun j ↦
       Polynomial.aeval (ModularForm.j τ) ((polynomialFundamentalBasis hT hbij).repr F j) := by
-  let evalAt : VectorWeakForm d w σ →+ (Fin d → ℂ) :=
-    { toFun G := G.toFun τ
-      map_zero' := rfl
-      map_add' _ _ := rfl }
-  change evalAt F = _
-  conv_lhs => rw [← (polynomialFundamentalBasis hT hbij).sum_repr F, map_sum]
+  conv_lhs => rw [← (polynomialFundamentalBasis hT hbij).sum_repr F, sum_toFun]
   funext i
-  dsimp only [evalAt, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
   simp only [smul_toFun, polynomialFundamentalBasis_apply, Finset.sum_apply, Pi.smul_apply,
     smul_eq_mul, fundamentalMatrix, mulVec, dotProduct, Matrix.of_apply]
   exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _

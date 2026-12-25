@@ -30,6 +30,8 @@ sums — expresses `∑ i ∈ Icc 1 (m + 2), f i • g i` in terms of the second
   first partial sums.
 * `TauCeti.sum_smul_sub_sum_smul`: weights summing to one centre points at their weighted mean,
   `∑ j, p_j • (x_j - ∑ l, p_l • x_l) = 0`.
+* `TauCeti.sum_smul_sub_eq_sum_erase`: for weights summing to one, the weighted sum minus a point
+  `x_i` is `∑ j ≠ i, p_j • (x_j - x_i)`.
 * `TauCeti.sum_mul_map_sub_smul_sub_sum_smul`: in the sum
   `∑ j, (p_j f(x_j - c)) • (x_j - μ)` with `μ = ∑ l, p_l • x_l` and `f` linear, the centre `c`
   can be replaced by `μ`.
@@ -100,6 +102,14 @@ theorem sum_smul_sub_sum_smul [Semiring R] [Module R M] {p : ι → R} (hp : ∑
     (x : ι → M) :
     ∑ j, p j • (x j - ∑ l, p l • x l) = 0 := by
   simp only [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hp, one_smul, sub_self]
+
+/-- For weights summing to one, the weighted sum of points `x j` minus a point `x i` is the
+weighted sum of the differences `x j - x i` over the indices `j ≠ i`. -/
+theorem sum_smul_sub_eq_sum_erase [Semiring R] [Module R M] [DecidableEq ι] {p : ι → R}
+    (hp : ∑ j, p j = 1) (x : ι → M) (i : ι) :
+    ∑ j, p j • x j - x i = ∑ j ∈ Finset.univ.erase i, p j • (x j - x i) := by
+  rw [Finset.sum_erase _ (by rw [sub_self, smul_zero])]
+  simp only [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hp, one_smul]
 
 /-- For weights summing to one and a linear form `f`, the centre `c` in
 `∑ j, (p_j f(x_j - c)) • (x_j - μ)` can be replaced by the weighted mean

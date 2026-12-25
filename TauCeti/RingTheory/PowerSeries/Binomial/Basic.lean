@@ -64,6 +64,9 @@ together with modulo-`X ^ m` congruence lifting and a differential reversion ide
 * `PowerSeries.binomialPow_add`, `PowerSeries.binomialPow_binomialPow`,
   `PowerSeries.binomialPow_mul`, `PowerSeries.derivative_binomialPow`,
   `PowerSeries.mul_derivative_binomialPow`: `R`-module laws and chain rules for `binomialPow`.
+* `PowerSeries.pow_binomialPow_of_nsmul_eq_one`,
+  `PowerSeries.pow_eq_iff_eq_binomialPow_of_nsmul_eq_one`: if `n • r = 1`, then `f.binomialPow r` is
+  the unique `n`-th root of `f` with constant coefficient `1`.
 * `PowerSeries.coeff_one_binomialPow`, `PowerSeries.coeff_two_binomialPow`: the linear and
   quadratic coefficients of `binomialPow`.
 * `PowerSeries.subst_binomialPow`, `PowerSeries.rescale_binomialPow`,
@@ -495,6 +498,20 @@ theorem pow_binomialPow_mul_eq_one {f : A⟦X⟧} (hf : constantCoeff f = 1)
 theorem binomialPow_pow {f : A⟦X⟧} (hf : constantCoeff f = 1) (n : ℕ) (r : R) :
     (f ^ n).binomialPow r = f.binomialPow (n • r) := by
   rw [← binomialPow_natCast (R := R) hf n, binomialPow_binomialPow hf, nsmul_eq_mul]
+
+/-- **Binomial `n`-th roots.** If `n • r = 1`, for instance `r = 1 / n` over `ℚ`, then
+`f.binomialPow r` is an `n`-th root of `f`. -/
+theorem pow_binomialPow_of_nsmul_eq_one {f : A⟦X⟧} (hf : constantCoeff f = 1) {n : ℕ}
+    {r : R} (hr : n • r = 1) : f.binomialPow r ^ n = f := by
+  rw [pow_binomialPow hf, hr, binomialPow_one hf]
+
+/-- **Uniqueness of binomial `n`-th roots.** If `n • r = 1`, then `f.binomialPow r` is the only
+`n`-th root of `f` with constant coefficient `1`. -/
+theorem pow_eq_iff_eq_binomialPow_of_nsmul_eq_one {f u : A⟦X⟧} (hf : constantCoeff f = 1)
+    (hu : constantCoeff u = 1) {n : ℕ} {r : R} (hr : n • r = 1) :
+    u ^ n = f ↔ u = f.binomialPow r := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ pow_binomialPow_of_nsmul_eq_one hf hr⟩
+  rw [← h, binomialPow_pow hu, hr, binomialPow_one hu]
 
 /-- The linear coefficient of `f.binomialPow r` is `r • coeff 1 f`. -/
 theorem coeff_one_binomialPow {f : A⟦X⟧} (hf : constantCoeff f = 1) (r : R) :
