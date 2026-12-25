@@ -169,35 +169,16 @@ private theorem exists_binarySeqCode_mem_of_le {T : CodedSet stdModel} (hT : T.I
     {i j : ℕ} (hij : i ≤ j) {t : ℕ} (htT : t ∈ T) (htBin : L2.IsBinarySeqCode t j)
     {u : Fin j → Fin 2} (htu : ∀ a : Fin j, L2.SeqAt t a.val (u a).val) :
     ∃ s ∈ T, L2.IsBinarySeqCode s i ∧ ∀ a : Fin i, L2.SeqAt s a.val (u (a.castLE hij)).val := by
-  obtain ⟨s, hsCode, hseqAt⟩ := L2.exists_isSeqCode_of_fin i fun a => (u (a.castLE hij)).val
-  rw [L2.isBinarySeqCode_iff] at htBin
-  have hpref : L2.IsSeqPrefix s t := (L2.isSeqPrefix_iff ..).mpr
-    ⟨i, by simpa using Nat.lt_succ_of_le hsCode.len_le_nat,
-      j, by simpa using Nat.lt_succ_of_le htBin.1.len_le_nat,
-      hsCode, htBin.1, by simpa using hij, fun a ha b _ => by
-        have ha' : a < i := by simpa using ha
-        rw [hseqAt]
-        exact ⟨fun ⟨_, hb⟩ => hb ▸ htu ⟨a, lt_of_lt_of_le ha' hij⟩,
-          fun hb => ⟨ha', htBin.1.seqAt_unique_nat hb (htu ⟨a, lt_of_lt_of_le ha' hij⟩)⟩⟩⟩
-  have hsBin : L2.IsBinarySeqCode s i := (L2.isBinarySeqCode_iff ..).mpr
-    ⟨hsCode, fun a ha b _ hsb => by
-      have ha' : a < i := by simpa using ha
-      obtain ⟨_, hb⟩ := (hseqAt a b).mp hsb
-      have := (u ⟨a, lt_of_lt_of_le ha' hij⟩).isLt
-      simp only [L2.zero_eq, L2.one_eq]
-      omega⟩
+  obtain ⟨s, hsBin, hseqAt⟩ := L2.exists_isBinarySeqCode_of_fin i fun a => u (a.castLE hij)
+  have hsCode := ((L2.isBinarySeqCode_iff ..).mp hsBin).1
+  have htCode := ((L2.isBinarySeqCode_iff ..).mp htBin).1
+  have hpref : L2.IsSeqPrefix s t := (hsCode.isSeqPrefix_iff_nat htCode).mpr
+    ⟨hij, fun a ha b => by
+      rw [hseqAt]
+      exact ⟨fun ⟨_, hb⟩ => hb ▸ htu ⟨a, lt_of_lt_of_le ha hij⟩,
+        fun hb => ⟨ha, htCode.seqAt_unique_nat hb (htu ⟨a, lt_of_lt_of_le ha hij⟩)⟩⟩⟩
   exact ⟨s, ((CodedSet.isBinaryTree_iff T).mp hT).2 s t htT hpref, hsBin,
     fun a => (hseqAt a.val _).mpr ⟨a.isLt, rfl⟩⟩
-
-private theorem exists_fin_two_of_isBinarySeqCode {s k : ℕ} (hbin : L2.IsBinarySeqCode s k) :
-    ∃ u : Fin k → Fin 2, ∀ a : Fin k, L2.SeqAt s a.val (u a).val := by
-  have hval : ∀ a : Fin k, ∃ b : Fin 2, L2.SeqAt s a.val b.val := fun a => by
-    obtain ⟨j, hj⟩ := ((L2.isBinarySeqCode_iff ..).mp hbin).1.exists_seqAt
-      ((L2.lt_iff a.val k).mpr a.isLt)
-    rcases hbin.eq_zero_or_one_nat hj with rfl | rfl
-    · exact ⟨0, hj⟩
-    · exact ⟨1, hj⟩
-  exact Classical.axiomOfChoice hval
 
 /-- The standard model `(ℕ, P(ℕ))` satisfies Weak König's Lemma `WKL`. -/
 theorem stdModel_models_WKL : stdModel ⊨ WKL :=
@@ -208,7 +189,7 @@ theorem stdModel_models_WKL : stdModel ⊨ WKL :=
     {u : Fin k → Fin 2 // ∃ s ∈ T, L2.IsBinarySeqCode s k ∧ ∀ a : Fin k, L2.SeqAt s a.val (u a).val}
   have (k : ℕ) : Nonempty (α k) := by
     obtain ⟨s, hsT, hbin⟩ := hT.2 k
-    obtain ⟨u, hu⟩ := exists_fin_two_of_isBinarySeqCode hbin
+    obtain ⟨u, hu⟩ := hbin.exists_fin_two_nat
     exact ⟨⟨u, s, hsT, hbin, hu⟩⟩
   let π {i j : ℕ} (hij : i ≤ j) (u : α j) : α i :=
     ⟨fun a => u.val (a.castLE hij), by
@@ -270,19 +251,20 @@ private theorem isInfiniteBinaryTree_allZeroBinTree {M : SecondOrder.Model ℕ}
     mem_allZeroBinTree_iff]
   refine ⟨⟨fun s hs => ?_, fun s t ht hpref => ?_⟩, fun k => ?_⟩
   · obtain ⟨k, hbin, -⟩ := hs; exact ⟨k, hbin⟩
-  · rw [L2.isSeqPrefix_iff] at hpref
-    obtain ⟨l₁, _, l₂, _, hsCode, htCode, hle, hagree⟩ := hpref
+  · obtain ⟨l₁, l₂, hsCode, htCode, hle, hagree⟩ := (L2.isSeqPrefix_iff_nat ..).mp hpref
     obtain ⟨k₂, htBin, htZero⟩ := ht
-    rw [L2.isBinarySeqCode_iff] at htBin
-    have hk₂ : l₂ = k₂ := htCode.len_unique_nat htBin.1
+    have hk₂ : l₂ = k₂ := htCode.len_unique_nat ((L2.isBinarySeqCode_iff ..).mp htBin).1
     have hsZero : ∀ i < l₁, L2.SeqAt s i 0 := fun i hi =>
-      (hagree i (by simpa using hi) 0 (by simp)).mpr
-        (htZero i (lt_of_lt_of_le hi (hk₂ ▸ by simpa using hle)))
-    exact ⟨l₁, (L2.isBinarySeqCode_iff ..).mpr ⟨hsCode, fun i hi _ _ hsij =>
-      Or.inl (by simpa using hsCode.seqAt_unique_nat hsij (hsZero i (by simpa using hi)))⟩, hsZero⟩
-  · obtain ⟨s, hsCode, hseqAt⟩ := L2.exists_isSeqCode_of_fin k fun _ => 0
-    have hbin : L2.IsBinarySeqCode s k := (L2.isBinarySeqCode_iff ..).mpr
-      ⟨hsCode, fun _ _ _ _ hsij => Or.inl (by simpa using ((hseqAt _ _).mp hsij).2)⟩
+      (hagree i hi 0).mpr (htZero i (lt_of_lt_of_le hi (hk₂ ▸ hle)))
+    obtain ⟨s', hs'Bin, hs'SeqAt⟩ := L2.exists_isBinarySeqCode_of_fin l₁ fun _ => 0
+    have hss' : s = s' := hsCode.eq_of_seqAt_iff_nat ((L2.isBinarySeqCode_iff ..).mp hs'Bin).1
+      fun i j => by
+        rw [hs'SeqAt]
+        exact ⟨fun h => ⟨hsCode.lt_of_seqAt_nat h, hsCode.seqAt_unique_nat h
+            (hsZero i (hsCode.lt_of_seqAt_nat h))⟩,
+          fun ⟨hi, hj⟩ => hj ▸ hsZero i hi⟩
+    exact ⟨l₁, hss' ▸ hs'Bin, hsZero⟩
+  · obtain ⟨s, hbin, hseqAt⟩ := L2.exists_isBinarySeqCode_of_fin k fun _ => 0
     exact ⟨s, ⟨k, hbin, fun i hi => (hseqAt i 0).mpr ⟨hi, rfl⟩⟩, hbin⟩
 
 /-- Any canonical sequence code `s` of the length-2 zero sequence decomposes as
