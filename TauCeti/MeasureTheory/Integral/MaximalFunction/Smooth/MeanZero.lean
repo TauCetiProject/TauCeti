@@ -78,16 +78,18 @@ theorem tendsto_integral_comp_sub_smul_smul (hφ : MemLp φ ∞ μ) (hφc : Cont
     exact (hφc.tendsto.comp h).smul_const (f y)
 
 /-- **Lower bound for the smooth maximal function.** Let `φ` be essentially bounded and continuous
-at `0` with `φ 0 ≠ 0`, and let `f` be integrable with `∫ f ≠ 0`. Then there are `c, R > 0` with
-`c * ‖x‖ ^ (-n) ≤ M_φ f x` for all `x` with `R < ‖x‖`, where `n` is the dimension of `E`. -/
+at `0` with `φ 0 ≠ 0`, and let `∫ f ≠ 0`; in particular `f` is integrable. Then there are
+`c, R > 0` with `c * ‖x‖ ^ (-n) ≤ M_φ f x` for all `x` with `R < ‖x‖`, where `n` is the dimension
+of `E`. -/
 theorem exists_forall_ofReal_mul_norm_rpow_le_smoothMaximalFunction (hφ : MemLp φ ∞ μ)
-    (hφc : ContinuousAt φ 0) (hφ0 : φ 0 ≠ 0) (hf : Integrable f μ) (hf0 : ∫ y, f y ∂μ ≠ 0) :
+    (hφc : ContinuousAt φ 0) (hφ0 : φ 0 ≠ 0) (hf0 : ∫ y, f y ∂μ ≠ 0) :
     ∃ c > 0, ∃ R > 0, ∀ x : E, R < ‖x‖ →
       ENNReal.ofReal (c * ‖x‖ ^ (-(finrank ℝ E : ℝ))) ≤ smoothMaximalFunction μ φ f x := by
   have : IsScalarTower ℝ 𝕜 F := ContinuousSMul.isScalarTower_real 𝕜 F
   have hv : 0 < ‖φ 0 • ∫ y, f y ∂μ‖ := norm_pos_iff.2 (smul_ne_zero hφ0 hf0)
   obtain ⟨pa, ha, pb, hb, h⟩ := eventually_prod_iff.1
-    ((tendsto_integral_comp_sub_smul_smul hφ hφc hf).norm.eventually_const_lt (half_lt_self hv))
+    ((tendsto_integral_comp_sub_smul_smul hφ hφc
+      (.of_integral_ne_zero hf0)).norm.eventually_const_lt (half_lt_self hv))
   obtain ⟨u, hu, hua⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 ha
   obtain ⟨ε, hε, hεb⟩ := Metric.eventually_nhds_iff.1 hb
   rw [Set.mem_Ioi] at hu
@@ -121,13 +123,13 @@ theorem exists_forall_ofReal_mul_norm_rpow_le_smoothMaximalFunction (hφ : MemLp
         mul_le_mul_of_nonneg_left hlow.le (by positivity)
 
 /-- **The smooth maximal function of a function with nonzero mean is not integrable.** Let `E` be
-nontrivial, `φ` essentially bounded and continuous at `0` with `φ 0 ≠ 0`, and `f` integrable with
-`∫ f ≠ 0`. Then `∫⁻ M_φ f = ∞`. -/
+nontrivial, `φ` essentially bounded and continuous at `0` with `φ 0 ≠ 0`, and `∫ f ≠ 0`; in
+particular `f` is integrable. Then `∫⁻ M_φ f = ∞`. -/
 theorem lintegral_smoothMaximalFunction_eq_top [Nontrivial E] (hφ : MemLp φ ∞ μ)
-    (hφc : ContinuousAt φ 0) (hφ0 : φ 0 ≠ 0) (hf : Integrable f μ) (hf0 : ∫ y, f y ∂μ ≠ 0) :
+    (hφc : ContinuousAt φ 0) (hφ0 : φ 0 ≠ 0) (hf0 : ∫ y, f y ∂μ ≠ 0) :
     ∫⁻ x, smoothMaximalFunction μ φ f x ∂μ = ∞ := by
   obtain ⟨c, hc, R, hR, h⟩ :=
-    exists_forall_ofReal_mul_norm_rpow_le_smoothMaximalFunction hφ hφc hφ0 hf hf0
+    exists_forall_ofReal_mul_norm_rpow_le_smoothMaximalFunction hφ hφc hφ0 hf0
   by_contra htop
   have hint : Integrable (fun x : E ↦ c * ‖x‖ ^ (-(finrank ℝ E : ℝ)))
       (μ.restrict (closedBall 0 R)ᶜ) := by
@@ -141,10 +143,11 @@ theorem lintegral_smoothMaximalFunction_eq_top [Nontrivial E] (hφ : MemLp φ �
     ((integrable_const_mul_iff hc.ne'.isUnit _).1 hint))
 
 /-- **Mean zero.** Let `E` be nontrivial, `φ` essentially bounded and continuous at `0` with
-`φ 0 ≠ 0`, and `f` integrable. If `∫⁻ M_φ f` is finite, then `∫ f = 0`. -/
+`φ 0 ≠ 0`. If `∫⁻ M_φ f` is finite, then `∫ f = 0`; no integrability of `f` is assumed, and the
+Bochner integral of a non-integrable function is `0` by convention. -/
 theorem integral_eq_zero_of_lintegral_smoothMaximalFunction_ne_top [Nontrivial E]
-    (hφ : MemLp φ ∞ μ) (hφc : ContinuousAt φ 0) (hφ0 : φ 0 ≠ 0) (hf : Integrable f μ)
+    (hφ : MemLp φ ∞ μ) (hφc : ContinuousAt φ 0) (hφ0 : φ 0 ≠ 0)
     (h : ∫⁻ x, smoothMaximalFunction μ φ f x ∂μ ≠ ∞) : ∫ y, f y ∂μ = 0 :=
-  by_contra fun hf0 ↦ h (lintegral_smoothMaximalFunction_eq_top hφ hφc hφ0 hf hf0)
+  by_contra fun hf0 ↦ h (lintegral_smoothMaximalFunction_eq_top hφ hφc hφ0 hf0)
 
 end TauCeti
