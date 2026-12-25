@@ -64,8 +64,8 @@ automorphic Green function of level `N`, the resolvent kernel of the hyperbolic 
   `TauCeti.UpperHalfPlane.hyperbolicLaplacian_pointPairInvariant_right`: `Δ g_s = s (1 - s) g_s`
   off the diagonal, in either variable.
 * `TauCeti.UpperHalfPlane.contDiffAt_pointPairInvariant_left`: `g_s` is smooth off the diagonal.
-* `TauCeti.UpperHalfPlane.exists_norm_fderiv_pointPairInvariant_le`,
-  `TauCeti.UpperHalfPlane.exists_norm_fderiv_fderiv_pointPairInvariant_le`: where
+* `TauCeti.UpperHalfPlane.exists_norm_fderiv_pointPairInvariant_left_le`,
+  `TauCeti.UpperHalfPlane.exists_norm_fderiv_fderiv_pointPairInvariant_left_le`: where
   `cosh d(z, w)` stays above some `t₀ > 1`, the first and second derivatives of `g_s(·, w)` are at
   most constant multiples of `(cosh d(z, w))^{-re s} / y` and `(cosh d(z, w))^{-re s} / y²`, by the
   decay of `Q_{s-1}'` and `Q_{s-1}''`. These bounds make series of point-pair invariants
@@ -501,7 +501,8 @@ theorem contDiffAt_pointPairInvariant_left (hs : 0 < s.re) (hzw : z ≠ w) {n : 
 `1 < t₀` there is a constant `C > 0` such that the derivative of `τ ↦ g_s(τ, w)`, read through
 `ofComplex`, has norm at most `C (cosh d(z, w)) ^ (-re s) / Im z` whenever
 `t₀ ≤ cosh d(z, w)`. -/
-theorem exists_norm_fderiv_pointPairInvariant_le (hs : 0 < s.re) {t₀ : ℝ} (ht₀ : 1 < t₀) :
+theorem exists_norm_fderiv_pointPairInvariant_left_le (hs : 0 < s.re) {t₀ : ℝ}
+    (ht₀ : 1 < t₀) :
     ∃ C > 0, ∀ z w : ℍ, t₀ ≤ Real.cosh (dist z w) →
       ‖fderiv ℝ ((fun τ ↦ pointPairInvariant s τ w) ∘ ofComplex) z‖ ≤
         C * Real.cosh (dist z w) ^ (-s.re) / z.im := by
@@ -532,7 +533,8 @@ theorem exists_norm_fderiv_pointPairInvariant_le (hs : 0 < s.re) {t₀ : ℝ} (h
 `1 < t₀` there is a constant `C > 0` such that the second derivative of `τ ↦ g_s(τ, w)`, read
 through `ofComplex`, has norm at most `C (cosh d(z, w)) ^ (-re s) / (Im z)²` whenever
 `t₀ ≤ cosh d(z, w)`. -/
-theorem exists_norm_fderiv_fderiv_pointPairInvariant_le (hs : 0 < s.re) {t₀ : ℝ} (ht₀ : 1 < t₀) :
+theorem exists_norm_fderiv_fderiv_pointPairInvariant_left_le (hs : 0 < s.re) {t₀ : ℝ}
+    (ht₀ : 1 < t₀) :
     ∃ C > 0, ∀ z w : ℍ, t₀ ≤ Real.cosh (dist z w) →
       ‖fderiv ℝ (fderiv ℝ ((fun τ ↦ pointPairInvariant s τ w) ∘ ofComplex)) z‖ ≤
         C * Real.cosh (dist z w) ^ (-s.re) / z.im ^ 2 := by

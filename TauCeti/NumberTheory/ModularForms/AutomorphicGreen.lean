@@ -53,10 +53,10 @@ as `1 < re s`.
 The eigen-equation is proved term by term. Near a point `z` off the orbit `Γ₀(N) w`, on a disc
 that keeps a positive distance from the orbit, the first and second derivatives of `g_s(·, γ w)` are
 bounded by multiples of `(cosh d(z, γ w))^{-re s}`
-(`TauCeti.UpperHalfPlane.exists_norm_fderiv_pointPairInvariant_le`,
-`TauCeti.UpperHalfPlane.exists_norm_fderiv_fderiv_pointPairInvariant_le`), whose sum over the
-orbit converges by the lattice-point estimate. The Laplacian of the series is therefore the sum of
-the Laplacians of its terms (`TauCeti.laplacian_tsum_of_isPreconnected`), and each term is an
+(`TauCeti.UpperHalfPlane.exists_norm_fderiv_pointPairInvariant_left_le`,
+`TauCeti.UpperHalfPlane.exists_norm_fderiv_fderiv_pointPairInvariant_left_le`), whose sum over
+the orbit converges by the lattice-point estimate. The Laplacian of the series is therefore the sum
+of the Laplacians of its terms (`TauCeti.laplacian_tsum_of_isPreconnected`), and each term is an
 eigenfunction with eigenvalue `s (1 - s)`
 (`TauCeti.UpperHalfPlane.hyperbolicLaplacian_pointPairInvariant_left`).
 
@@ -396,8 +396,8 @@ private theorem laplacian_automorphicGreen_eq_tsum {N : ℕ} (hs : 1 < s.re) {z 
   set U := ((↑) : ℍ → ℂ) '' Metric.ball z R
   have hUeq : U = Metric.ball (z.center R : ℂ) (z.im * Real.sinh R) := image_coe_ball z R
   have hzU : (z : ℂ) ∈ U := ⟨z, Metric.mem_ball_self hR, rfl⟩
-  obtain ⟨C₁, hC₁0, hC₁⟩ := exists_norm_fderiv_pointPairInvariant_le hs0 ht₀
-  obtain ⟨C₂, hC₂0, hC₂⟩ := exists_norm_fderiv_fderiv_pointPairInvariant_le hs0 ht₀
+  obtain ⟨C₁, hC₁0, hC₁⟩ := exists_norm_fderiv_pointPairInvariant_left_le hs0 ht₀
+  obtain ⟨C₂, hC₂0, hC₂⟩ := exists_norm_fderiv_fderiv_pointPairInvariant_left_le hs0 ht₀
   have ha := summable_cosh_dist_smul_rpow_neg N z w hs
   have hf1 (γ : Gamma0Projective N) (ζ : ℂ) (hζ : ζ ∈ U) :
       ‖fderiv ℝ (f γ) ζ‖ ≤ C₁ * Real.exp (s.re * R) / (z.im / Real.exp R) *
