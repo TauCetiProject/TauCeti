@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Leray.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SymplecticNormal
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # The Leray quadratic form of a triple of Lagrangians
