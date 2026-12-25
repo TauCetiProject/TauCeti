@@ -686,10 +686,13 @@ theorem IsNondegenerateCriticalPoint.hessianQuadraticForm_posDef_iff_morseIndex_
     h.hessianQuadraticForm_nondegenerate.radical_eq_bot, morseIndex_def]
   simp only [eq_self, and_true]
 
-/-- A positive-definite Hessian forces the Morse index to be zero; no nondegeneracy is needed. -/
-theorem morseIndex_eq_zero_of_posDef [FiniteDimensional ℝ E]
-    (h : (hessianQuadraticForm f x).PosDef) : morseIndex f x = 0 :=
-  ((QuadraticForm.posDef_iff_sigNeg_eq_zero_and_radical_eq_bot _).1 h).1
+/-- A positive-definite Hessian forces the Morse index to be zero; no nondegeneracy is needed. In an
+infinite-dimensional space the index is `0` by convention. -/
+theorem morseIndex_eq_zero_of_posDef (h : (hessianQuadraticForm f x).PosDef) :
+    morseIndex f x = 0 := by
+  by_cases hE : FiniteDimensional ℝ E
+  · exact QuadraticForm.sigNeg_eq_zero_of_posDef h
+  · exact morseIndex_eq_zero_of_not_finiteDimensional hE
 
 /-- The negated Hessian is positive-definite exactly when the Morse index is the dimension of the
 ambient space. -/
