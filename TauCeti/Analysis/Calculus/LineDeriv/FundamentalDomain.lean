@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.Algebra.Group.Subgroup.Pointwise.Set
 import TauCeti.Analysis.Calculus.LineDeriv.Prod
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Translation
+import TauCeti.MeasureTheory.Group.Subgroup
 import TauCeti.Topology.MetricSpace.Lipschitz.Compact
 
 /-!

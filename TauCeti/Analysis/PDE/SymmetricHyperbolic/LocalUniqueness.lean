@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.Matrix.ContDiff
 import TauCeti.Analysis.PDE.SymmetricHyperbolic.DifferenceBound
 import TauCeti.Analysis.PDE.SymmetricHyperbolic.DominatingCone
+import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
 # Local uniqueness on lenses for quasilinear symmetric hyperbolic systems
@@ -263,7 +264,8 @@ theorem eqOn_lens [DiscreteTopology Λ] (hφ : IsLensFunction Λ t₁ t₂ φ)
     fun p hp ↦ hcK _ (hm₁ hp)
   -- The difference solves the linearised system up to an error bounded by the difference.
   have hW0 := hS.eq_zero_of_eq_zero_base (W := fun t x ↦ (U₁ (t, x) - U₂ (t, x)).ofLp)
-    hφ.max_zero (fun _ _ _ ↦ le_max_right _ _) (hsp.max_zero hφ.exists_lipschitzOnWith)
+    hφ.max_zero (fun _ _ _ ↦ le_max_right _ _)
+    (hsp.max_zero hφ.exists_lipschitzOnWith.choose_spec.locallyLipschitzOn)
     (by
       rw [lens_max_zero]
       exact fun p hp ↦ PiLp.contDiff_ofLp.comp_contDiffWithinAt ((hC₁ p hp).sub (hC₂ p hp)))

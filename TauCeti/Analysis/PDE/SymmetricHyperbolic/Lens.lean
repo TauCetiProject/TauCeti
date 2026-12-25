@@ -104,6 +104,13 @@ structure IsLensFunction (Λ : AddSubgroup E) (t₁ t₂ : ℝ) (φ : ℝ × E �
   exists_isCompact : ∃ K : Set (ℝ × E), IsCompact K ∧
     ∀ t ∈ Icc t₁ t₂, ∀ x, 0 < φ (t, x) → ∃ ℓ ∈ Λ, (t, x - ℓ) ∈ K
 
+/-- The zero function, whose lens is empty, is a lens function. -/
+theorem isLensFunction_zero {Λ : AddSubgroup E} {t₁ t₂ : ℝ} :
+    IsLensFunction Λ t₁ t₂ fun _ ↦ 0 where
+  exists_lipschitzOnWith := ⟨0, (LipschitzWith.const 0).lipschitzOnWith⟩
+  periodic _ _ _ _ _ := rfl
+  exists_isCompact := ⟨∅, isCompact_empty, fun _ _ _ h ↦ absurd h (lt_irrefl 0)⟩
+
 namespace IsLensFunction
 
 variable {Λ : AddSubgroup E} {t₁ t₂ : ℝ} {φ ψ : ℝ × E → ℝ}
@@ -232,15 +239,8 @@ protected theorem mono (hφ : IsLensFunction Λ t₁ t₂ φ) (h : Icc s₁ s₂
 
 /-- The positive part of a lens function is a lens function, with the same lens. -/
 theorem max_zero (hφ : IsLensFunction Λ t₁ t₂ φ) :
-    IsLensFunction Λ t₁ t₂ fun q ↦ max (φ q) 0 where
-  exists_lipschitzOnWith := by
-    obtain ⟨C, hC⟩ := hφ.exists_lipschitzOnWith
-    refine ⟨C, ?_⟩
-    rw [lipschitzOnWith_iff_restrict] at hC ⊢
-    exact hC.max_const 0
-  periodic ℓ hℓ t ht x := by rw [hφ.periodic ℓ hℓ t ht x]
-  exists_isCompact := hφ.exists_isCompact.imp fun _ hK ↦
-    ⟨hK.1, fun t ht x hx ↦ hK.2 t ht x (by simpa using hx)⟩
+    IsLensFunction Λ t₁ t₂ fun q ↦ max (φ q) 0 :=
+  hφ.max isLensFunction_zero
 
 /-- A nonnegative multiple of a lens function is a lens function. If the constant is positive, it
 has the same lens. -/

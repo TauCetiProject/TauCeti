@@ -132,25 +132,23 @@ theorem const_mul (h : S.IsCharacteristicMonotone t₁ t₂ φ) {c : ℝ} (hc : 
   rw [hfd, symbol_smul, ← smul_neg]
   exact (hq (mem_lens.2 ⟨hqt, pos_of_mul_pos_right hpos hc⟩)).smul hc
 
-/-- Let `φ` and `ψ` be characteristic-monotone weights which are Lipschitz on the slab. A function
-`f` is characteristic-monotone if at each point of its lens it touches `φ` or `ψ` from one side, at
-a point of the lens of that weight. -/
+/-- Let `φ` and `ψ` be characteristic-monotone weights which are locally Lipschitz on the slab. A
+function `f` is characteristic-monotone if at each point of its lens it touches `φ` or `ψ` from one
+side, at a point of the lens of that weight. -/
 private theorem of_touches (h : S.IsCharacteristicMonotone t₁ t₂ φ)
     (h' : S.IsCharacteristicMonotone t₁ t₂ ψ)
-    (hφ : ∃ C, LipschitzOnWith C φ (Icc t₁ t₂ ×ˢ univ))
-    (hψ : ∃ C, LipschitzOnWith C ψ (Icc t₁ t₂ ×ˢ univ)) {f : ℝ × EuclideanSpace ℝ (Fin n) → ℝ}
+    (hφ : LocallyLipschitzOn (Icc t₁ t₂ ×ˢ univ) φ)
+    (hψ : LocallyLipschitzOn (Icc t₁ t₂ ×ˢ univ) ψ) {f : ℝ × EuclideanSpace ℝ (Fin n) → ℝ}
     (hf : ∀ q ∈ lens t₁ t₂ f,
       (q ∈ lens t₁ t₂ φ ∧ f q = φ q ∧ (f ≤ φ ∨ φ ≤ f)) ∨
         (q ∈ lens t₁ t₂ ψ ∧ f q = ψ q ∧ (f ≤ ψ ∨ ψ ≤ f))) :
     S.IsCharacteristicMonotone t₁ t₂ f := by
-  obtain ⟨C, hC⟩ := hφ
-  obtain ⟨C', hC'⟩ := hψ
   have hslab : Convex ℝ (Icc t₁ t₂ ×ˢ (univ : Set (EuclideanSpace ℝ (Fin n)))) :=
     (convex_Icc t₁ t₂).prod convex_univ
   filter_upwards [(S.isCharacteristicMonotone_iff t₁ t₂ φ).1 h,
     (S.isCharacteristicMonotone_iff t₁ t₂ ψ).1 h',
-    hC.locallyLipschitzOn.ae_differentiableAt_of_mem_of_convex (μ := volume.prod volume) hslab,
-    hC'.locallyLipschitzOn.ae_differentiableAt_of_mem_of_convex (μ := volume.prod volume) hslab]
+    hφ.ae_differentiableAt_of_mem_of_convex (μ := volume.prod volume) hslab,
+    hψ.ae_differentiableAt_of_mem_of_convex (μ := volume.prod volume) hslab]
     with q hq hq' hd hd' hqL
   have hqs : q ∈ Icc t₁ t₂ ×ˢ univ := ⟨(mem_lens.1 hqL).1, mem_univ _⟩
   rcases hf q hqL with ⟨hL, heq, hle⟩ | ⟨hL, heq, hle⟩
@@ -159,12 +157,12 @@ private theorem of_touches (h : S.IsCharacteristicMonotone t₁ t₂ φ)
   · exact posSemidef_neg_symbol_of_eventually_le (hq' hL) (hd' hqs)
       (hle.imp .of_forall .of_forall) heq
 
-/-- The maximum of two characteristic-monotone weights which are Lipschitz on the slab is
+/-- The maximum of two characteristic-monotone weights which are locally Lipschitz on the slab is
 characteristic-monotone. Its lens is the union of their lenses. -/
 protected theorem max (h : S.IsCharacteristicMonotone t₁ t₂ φ)
     (h' : S.IsCharacteristicMonotone t₁ t₂ ψ)
-    (hφ : ∃ C, LipschitzOnWith C φ (Icc t₁ t₂ ×ˢ univ))
-    (hψ : ∃ C, LipschitzOnWith C ψ (Icc t₁ t₂ ×ˢ univ)) :
+    (hφ : LocallyLipschitzOn (Icc t₁ t₂ ×ˢ univ) φ)
+    (hψ : LocallyLipschitzOn (Icc t₁ t₂ ×ˢ univ) ψ) :
     S.IsCharacteristicMonotone t₁ t₂ fun q ↦ max (φ q) (ψ q) := by
   refine h.of_touches h' hφ hψ fun q hq ↦ ?_
   obtain ⟨hqt, hpos⟩ := mem_lens.1 hq
@@ -174,12 +172,12 @@ protected theorem max (h : S.IsCharacteristicMonotone t₁ t₂ φ)
   · exact .inr ⟨mem_lens.2 ⟨hqt, by simpa [hle] using hpos⟩, max_eq_right hle,
       .inr fun _ ↦ le_max_right _ _⟩
 
-/-- The minimum of two characteristic-monotone weights which are Lipschitz on the slab is
+/-- The minimum of two characteristic-monotone weights which are locally Lipschitz on the slab is
 characteristic-monotone. Its lens is the intersection of their lenses. -/
 protected theorem min (h : S.IsCharacteristicMonotone t₁ t₂ φ)
     (h' : S.IsCharacteristicMonotone t₁ t₂ ψ)
-    (hφ : ∃ C, LipschitzOnWith C φ (Icc t₁ t₂ ×ˢ univ))
-    (hψ : ∃ C, LipschitzOnWith C ψ (Icc t₁ t₂ ×ˢ univ)) :
+    (hφ : LocallyLipschitzOn (Icc t₁ t₂ ×ˢ univ) φ)
+    (hψ : LocallyLipschitzOn (Icc t₁ t₂ ×ˢ univ) ψ) :
     S.IsCharacteristicMonotone t₁ t₂ fun q ↦ min (φ q) (ψ q) := by
   refine h.of_touches h' hφ hψ fun q hq ↦ ?_
   obtain ⟨hqt, hpos⟩ := mem_lens.1 hq
@@ -188,13 +186,13 @@ protected theorem min (h : S.IsCharacteristicMonotone t₁ t₂ φ)
   · exact .inl ⟨mem_lens.2 ⟨hqt, hpos.1⟩, min_eq_left hle, .inl fun _ ↦ min_le_left _ _⟩
   · exact .inr ⟨mem_lens.2 ⟨hqt, hpos.2⟩, min_eq_right hle, .inl fun _ ↦ min_le_right _ _⟩
 
-/-- The positive part of a characteristic-monotone weight which is Lipschitz on the slab is
+/-- The positive part of a characteristic-monotone weight which is locally Lipschitz on the slab is
 characteristic-monotone. -/
 theorem max_zero (h : S.IsCharacteristicMonotone t₁ t₂ φ)
-    (hφ : ∃ C, LipschitzOnWith C φ (Icc t₁ t₂ ×ˢ univ)) :
+    (hφ : LocallyLipschitzOn (Icc t₁ t₂ ×ˢ univ) φ) :
     S.IsCharacteristicMonotone t₁ t₂ fun q ↦ max (φ q) 0 :=
   h.max (.of_forall fun _ hq ↦ absurd (mem_lens.1 hq).2 (lt_irrefl 0)) hφ
-    ⟨0, (LipschitzWith.const 0).lipschitzOnWith⟩
+    (LipschitzWith.const 0).lipschitzOnWith.locallyLipschitzOn
 
 end IsCharacteristicMonotone
 

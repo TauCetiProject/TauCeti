@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
-import Mathlib.MeasureTheory.Group.Pointwise
 import TauCeti.Algebra.Group.Subgroup.Pointwise.Set
 import TauCeti.MeasureTheory.Group.FundamentalDomain
 import TauCeti.Topology.MetricSpace.Lipschitz.Compact
@@ -72,14 +71,6 @@ theorem IsAddFundamentalDomain.setIntegral_comp_add_right {T V : Type*} [AddComm
     (fun ℓ x ↦ by rw [AddSubgroup.vadd_def, vadd_eq_add, add_comm]; exact hf ℓ ℓ.property x) a
 
 /-! ### Functions supported in the translates of a compact set -/
-
-/-- The product of a countable subgroup and a measurable set is measurable. -/
-@[to_additive /-- The sum of a countable additive subgroup and a measurable set is measurable. -/]
-theorem _root_.Subgroup.measurableSet_coe_mul {G : Type*} [Group G] [MeasurableSpace G]
-    [MeasurableMul G] (H : Subgroup G) [Countable H] {s : Set G} (hs : MeasurableSet s) :
-    MeasurableSet ((H : Set G) * s) := by
-  rw [H.coe_mul_eq_iUnion_smul]
-  exact .iUnion fun h ↦ hs.const_smul h
 
 namespace IsAddFundamentalDomain
 
