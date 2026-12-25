@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.IdempotentFG
 public import Mathlib.RingTheory.Jacobson.Ideal
 public import Mathlib.RingTheory.Unramified.Finite
+public import Mathlib.RingTheory.Unramified.Locus
 public import Mathlib.RingTheory.Etale.Pi
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
@@ -21,7 +22,9 @@ the fact that the diagonal of an unramified morphism of affine schemes is both o
 Consequently, two algebra maps `f, g : S → T` become equal after any further map inverting the
 complement of the image of this idempotent under `f ⊗ g`. If they agree modulo an ideal in the
 Jacobson radical of `T`, then they agree already in `T`. In particular, residue sections over a
-henselian pair have at most one lift, without any completeness or nilpotence hypothesis.
+henselian pair have at most one lift, without any completeness or nilpotence hypothesis. When `T`
+is a domain it even suffices that `f` and `g` agree modulo one prime ideal `Q` and that `S` is
+unramified at the point `f⁻¹(Q)` (`ext_of_isUnramifiedAt_of_forall_sub_mem`).
 
 The complementary idempotent, Mathlib's `Algebra.FormallyUnramified.elem`, is characterised by
 the two properties defining it: it annihilates every `1 ⊗ s - s ⊗ 1` and multiplies to `1`
@@ -105,6 +108,35 @@ theorem ext_of_quotient_eq (R S : Type*) [CommRing R] [CommRing S] [Algebra R S]
     Ideal.isUnit_of_sub_one_mem_jacobson _ (hJ (Ideal.Quotient.eq.mp h1))
   exact equalizerIdempotent_eq_one_iff.mp <|
     (IsIdempotentElem.iff_eq_one_of_isUnit hu).mp (isIdempotentElem_equalizerIdempotent f g)
+
+/-- **Rigidity of unramified algebras at a point.** Let `S` be an essentially finite type
+`R`-algebra which is unramified at a prime `q`, and let `Q` be a prime of a domain `T`. If two
+`R`-algebra maps `f, g : S → T` agree modulo `Q` and `f` pulls `Q` back into `q`, then `f = g`. -/
+theorem ext_of_isUnramifiedAt_of_forall_sub_mem {R S T : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [Algebra.EssFiniteType R S] [CommRing T] [IsDomain T] [Algebra R T] (q : Ideal S)
+    [q.IsPrime] [Algebra.IsUnramifiedAt R q] (Q : Ideal T) [Q.IsPrime] {f g : S →ₐ[R] T}
+    (hq : Q.comap (f : S →+* T) ≤ q) (hfg : ∀ s, f s - g s ∈ Q) : f = g := by
+  let i := IsScalarTower.toAlgHom R T (Localization.AtPrime Q)
+  have hi : Function.Injective i :=
+    IsLocalization.injective _ Q.primeCompl_le_nonZeroDivisors
+  have hunit (k : S →ₐ[R] T) (hk : ∀ s, f s - k s ∈ Q) (y : q.primeCompl) :
+      IsUnit (i.comp k y) := by
+    refine IsLocalization.map_units (Localization.AtPrime Q)
+      (⟨k y, fun hy ↦ y.property (hq ?_)⟩ : Q.primeCompl)
+    exact (Submodule.sub_mem_iff_left Q hy).mp (hk y)
+  -- `f` and `g` extend to the localization at `q`, with values in the local ring of `T` at `Q`.
+  let l (k : S →ₐ[R] T) (hk : ∀ s, f s - k s ∈ Q) :
+      Localization.AtPrime q →ₐ[R] Localization.AtPrime Q := IsLocalization.liftAlgHom (hunit k hk)
+  have hl (k : S →ₐ[R] T) (hk : ∀ s, f s - k s ∈ Q) (s : S) :
+      l k hk (algebraMap S _ s) = i (k s) := IsLocalization.lift_eq _ s
+  have key : l f (by simp) = l g hfg := by
+    refine ext_of_quotient_eq R _
+      (IsLocalRing.maximalIdeal (Localization.AtPrime Q))
+      (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge ?_
+    refine IsLocalization.algHom_ext q.primeCompl (AlgHom.ext fun s ↦ Ideal.Quotient.eq.mpr ?_)
+    have := (IsLocalization.AtPrime.to_map_mem_maximal_iff (Localization.AtPrime Q) Q _).mpr (hfg s)
+    rwa [map_sub, ← IsScalarTower.coe_toAlgHom' R, ← hl f (by simp), ← hl g hfg] at this
+  exact AlgHom.ext fun s ↦ hi (by rw [← hl f (by simp), key, hl g hfg])
 
 /-- The diagonal idempotent of an essentially finite type, formally unramified algebra is the only
 element of `S ⊗[R] S` that annihilates every `1 ⊗ s - s ⊗ 1` and maps to `1` under multiplication.

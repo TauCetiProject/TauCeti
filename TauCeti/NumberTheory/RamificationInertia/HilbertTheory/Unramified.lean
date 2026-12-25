@@ -5,27 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.RamificationInertia.HilbertTheory.IntermediateRing
-public import TauCeti.NumberTheory.RamificationInertia.Unramified
+public import Mathlib.RingTheory.IsGaloisGroup.Defs
+public import Mathlib.RingTheory.Unramified.Locus
+import Mathlib.RingTheory.Invariant.Basic
+import TauCeti.RingTheory.Invariant.Etale
 
 /-!
-# Unramified primes below an intermediate invariant ring
+# Unramified primes in an intermediate invariant ring
 
-Let a finite group `G` act on a finite flat extension of domains `B/A`, and let `C` be the
-invariant ring of a subgroup `H`. Assume that `B/C` is flat and `C/A` is finite. The prime
-of `C` below a maximal prime `P` of `B` is unramified over `A` exactly when `P.inertia G ≤ H`.
+Let a finite group `G` act faithfully on a domain `B` with ring of invariants `A`, and let `C` be
+the invariant ring of a subgroup `H`, essentially of finite type over `A`. A prime `p` of `A` is
+unramified in `C` exactly when `P.inertia G ≤ H` for every prime `P` of `B` above `p`. This is
+`Ideal.isUnramifiedAt_under_iff_inertia_le` quantified over the primes above `p`, and it is the
+subgroup condition used to study unramifiedness in composita and normal closures.
 
-No separability of the residue extension of `B/A` is assumed. Over imperfect residue fields,
-the relative inertia index measures the product of the ramification index and the inseparable
-residue degree of `C/A`, rather than the ramification index alone. Both factors must equal one
-for unramifiedness. Quantifying the criterion over primes above a base prime gives the subgroup
-condition used to study unramifiedness in composita and normal closures.
+No separability of the residue extensions is assumed: over imperfect residue fields, unramifiedness
+includes the separability of the residue extensions of `C/A`.
 
 ## References
 
 * J. Neukirch, *Algebraic Number Theory*, Chapter I, §9, Exercise 4.
-* The inertia-order and tower argument extends the number-field proof in
-  `NumberField.ramificationIdx_under_eq_one_iff_inertia_le` to imperfect residue fields.
 -/
 
 public section
@@ -34,53 +33,27 @@ open Ideal
 
 namespace TauCeti.RamificationInertia
 
-attribute [local instance] Ideal.Quotient.field
-
 variable (A C : Type*) {B G : Type*}
-  [CommRing A] [IsDomain A] [CommRing B] [IsDomain B] [CommRing C] [IsDomain C]
-  [Algebra A B] [Algebra A C] [Algebra C B] [IsScalarTower A C B]
-  [Group G] [MulSemiringAction G B] [IsGaloisGroup G A B]
-  [Module.Finite A B] [Module.Flat A B] [Module.Flat C B]
-  (H : Subgroup G) [IsGaloisGroup H C B]
+  [CommRing A] [CommRing B] [IsDomain B] [CommRing C]
+  [Algebra A B] [Algebra A C] [Algebra C B] [IsScalarTower A C B] [FaithfulSMul C B]
+  [Group G] [Finite G] [MulSemiringAction G B] [IsGaloisGroup G A B]
+  (H : Subgroup G) [IsGaloisGroup H C B] [Algebra.EssFiniteType A C]
 
-variable [Module.Finite A C]
-
-/-- A prime below an intermediate invariant ring is unramified exactly when its inertia group
-fixes that ring. No residue-separability hypothesis is needed. -/
-theorem isUnramifiedAt_under_iff_inertia_le {P : Ideal B} [P.IsMaximal] :
-    Algebra.IsUnramifiedAt A (P.under C) ↔ P.inertia G ≤ H := by
-  let := Module.Finite.right A C B
-  let := Localization.AtPrime.algebraOfLiesOver ((P.under C).under A) (P.under C)
-  rw [← Subgroup.relIndex_eq_one,
-    ← ramificationIdx_under_mul_finInsepDegree_eq_relIndex_inertia A C H
-      ((P.under C).under A),
-    mul_eq_one, isUnramifiedAt_iff_ramificationIdx_eq_one_and_isSeparable_residueField,
-    Algebra.isSeparable_residueField_iff]
-  rw [isSeparable_iff_finInsepDegree_eq_one]
-
-/-- A maximal prime of the base is unramified in an intermediate invariant ring exactly when
-all inertia groups above it fix that ring. This criterion includes imperfect residue fields. -/
-theorem isUnramifiedIn_iff_forall_inertia_le (p : Ideal A) [p.IsMaximal] :
+/-- A prime of the base is unramified in an intermediate invariant ring exactly when all inertia
+groups above it fix that ring. This criterion includes imperfect residue fields. -/
+theorem isUnramifiedIn_iff_forall_inertia_le (p : Ideal A) :
     Algebra.IsUnramifiedIn C p ↔ ∀ P ∈ p.primesOver B, P.inertia G ≤ H := by
+  have : FaithfulSMul G B := IsGaloisGroup.faithful A
   constructor
-  · intro h P hP
-    have : P.IsPrime := hP.1
-    have : P.LiesOver p := hP.2
-    have : P.IsMaximal := Ideal.IsMaximal.of_liesOver_isMaximal P p
+  · rintro h P ⟨_, _⟩
     have : (P.under C).LiesOver p := LiesOver.tower_bot P (P.under C) p
-    exact (isUnramifiedAt_under_iff_inertia_le A C H).mp
-      (h (P.under C) inferInstance inferInstance)
-  · intro h q hq hqp
-    have : q.IsPrime := hq
-    have : q.LiesOver p := hqp
-    let := Module.Finite.right A C B
-    obtain ⟨⟨P, hP, hPq⟩⟩ := q.nonempty_primesOver (S := B)
-    have : P.IsPrime := hP
-    have : P.LiesOver q := hPq
+    exact (isUnramifiedAt_under_iff_inertia_le H P).mp (h (P.under C) inferInstance inferInstance)
+  · intro h q _ _
+    have : Algebra.IsIntegral C B := Algebra.IsInvariant.isIntegral C B H
+    obtain ⟨⟨P, _, hPq⟩⟩ := q.nonempty_primesOver (S := B)
     have : P.LiesOver p := LiesOver.trans P q p
-    have : P.IsMaximal := Ideal.IsMaximal.of_liesOver_isMaximal P p
-    have hu := (isUnramifiedAt_under_iff_inertia_le A C H (P := P)).mpr
-      (h P ⟨inferInstance, inferInstance⟩)
-    simpa only [← over_def P q] using hu
+    simpa only [← over_def P q] using
+      (isUnramifiedAt_under_iff_inertia_le (R := A) (S := C) H P).mpr
+        (h P ⟨inferInstance, inferInstance⟩)
 
 end TauCeti.RamificationInertia
