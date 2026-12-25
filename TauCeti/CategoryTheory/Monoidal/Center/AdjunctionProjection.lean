@@ -18,7 +18,7 @@ whiskered with `R(X)`, followed by the canonical lax monoidal product. At the te
 identifies `Z ⊗ R(𝟙_ C)` with `R(Z.1)`. When the centre is right rigid, these tensor-unit
 isomorphisms are the components of a natural isomorphism in `Z`.
 
-The construction specializes `CategoryTheory.Adjunction.tensorIdentity` to the centre.
+The construction specializes `CategoryTheory.Adjunction.tensorIdentityIso` to the centre.
 It needs no field, semisimplicity or simple-unit hypothesis.
 -/
 
@@ -38,7 +38,7 @@ variable (Z : Center C) [HasRightDual Z]
 /-- The projection formula `Z ⊗ R(X) ≅ R(Z.1 ⊗ X)`, natural in `X`. -/
 def rightAdjointProjectionIso :
     R ⋙ tensorLeft Z ≅ tensorLeft ((Center.forget C).obj Z) ⋙ R :=
-  adj.tensorIdentity Z Zᘁ
+  adj.tensorIdentityIso Z Zᘁ
 
 /-- The forward component at `X` is the adjoint transpose of
 `Functor.OplaxMonoidal.δ ≫ Z.1 ◁ adj.counit.app X`. -/
@@ -47,7 +47,7 @@ theorem rightAdjointProjectionIso_hom_app_eq_homEquiv (X : C) :
       adj.homEquiv _ _
         (Functor.OplaxMonoidal.δ (Center.forget C) Z (R.obj X) ≫
           Z.1 ◁ adj.counit.app X) := by
-  exact adj.tensorIdentity_hom_app_eq_homEquiv Z Zᘁ X
+  exact adj.tensorIdentityIso_hom_app_eq_homEquiv Z Zᘁ X
 
 /-- The forward component at `X` is the adjunction unit whiskered with `R(X)`, followed by the lax
 monoidal product of `R`. -/
@@ -56,7 +56,7 @@ theorem rightAdjointProjectionIso_hom_app (X : C) :
     (rightAdjointProjectionIso adj Z).hom.app X =
       adj.unit.app Z ▷ R.obj X ≫ Functor.LaxMonoidal.μ R Z.1 X := by
   let := adj.rightAdjointLaxMonoidal
-  exact adj.tensorIdentity_hom_app Z Zᘁ X
+  exact adj.tensorIdentityIso_hom_app Z Zᘁ X
 
 /-- The isomorphism `Z ⊗ R(𝟙) ≅ R(Z.1)`: the projection formula at the tensor unit, followed
 by the right unitor. The target is the value at `Z` of the monad `Center.forget C ⋙ R`. -/
@@ -81,7 +81,7 @@ theorem rightAdjointProjectionIso_naturality_left {Z Z' : Center C}
     (f : Z ⟶ Z') (X : C) :
     f ▷ R.obj X ≫ (rightAdjointProjectionIso adj Z').hom.app X =
       (rightAdjointProjectionIso adj Z).hom.app X ≫ R.map (f.f ▷ X) :=
-  adj.tensorIdentity_naturality_left f X
+  adj.tensorIdentityIso_naturality_left f X
 
 variable [RightRigidCategory (Center C)]
 
