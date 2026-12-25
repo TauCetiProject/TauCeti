@@ -9,8 +9,7 @@ public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Topology
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
-import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
-import TauCeti.Analysis.LocallyConvex.Separation
+import TauCeti.Analysis.LocallyConvex.Polynormable
 
 /-!
 # Continuous quantization between vector bundles by properly supported operators
@@ -172,20 +171,11 @@ instance instIsUniformAddGroup :
         m) :=
   isUniformAddGroup_of_addCommGroup
 
-open scoped ComplexOrder in
 instance instPolynormableSpace :
     PolynormableSpace ℂ
       (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
         m) :=
-  have : LocallyConvexSpace ℂ
-      (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
-        m) :=
-    locallyConvexSpace_RCLike_iff.2 inferInstance
-  have : ContinuousSMul ℝ
-      (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
-        m) :=
-    IsScalarTower.continuousSMul ℂ
-  LocallyConvexSpace.toPolynormableSpace
+  (polynormableSpace_iff_locallyConvexSpace ℂ _).2 (locallyConvexSpace_RCLike_iff.2 inferInstance)
 
 variable {X : Type*} [TopologicalSpace X]
 

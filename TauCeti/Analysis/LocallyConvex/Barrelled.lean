@@ -187,17 +187,14 @@ variable {𝕜 E F G X : Type*} [NontriviallyNormedField 𝕜]
 `B : E × F → G` be a bilinear map between Fréchet spaces (`E` and `F` need not be locally convex)
 and `g : G → X` an injective continuous map into a Hausdorff space. If `g (B x y)` is continuous in
 `x` and in `y` separately, then `B` is jointly continuous: it is separately continuous by the closed
-graph theorem (`LinearMap.continuous_of_injective_comp_eq_of_hasZeroSequenceOfUnits`), and `E` is
-barrelled. -/
+graph theorem (`LinearMap.continuous_of_injective_comp_eq`), and `E` is barrelled. -/
 theorem LinearMap.continuous_uncurry_of_injective (B : E →ₗ[𝕜] F →ₗ[𝕜] G) {g : G → X}
     (hg : Continuous g) (hg_inj : Function.Injective g) (h₁ : ∀ y, Continuous fun x ↦ g (B x y))
     (h₂ : ∀ x, Continuous fun y ↦ g (B x y)) : Continuous fun z : E × F ↦ B z.1 z.2 := by
   have : BaireSpace E := TauCeti.baireSpace_of_complete_isUniformAddGroup
   exact B.continuous_uncurry_of_barrelledSpace
-    (fun y ↦ (B.flip y).continuous_of_injective_comp_eq_of_hasZeroSequenceOfUnits (h₁ y) hg hg_inj
-      fun _ ↦ rfl)
-    fun x ↦ (B x).continuous_of_injective_comp_eq_of_hasZeroSequenceOfUnits (h₂ x) hg hg_inj
-      fun _ ↦ rfl
+    (fun y ↦ (B.flip y).continuous_of_injective_comp_eq (h₁ y) hg hg_inj fun _ ↦ rfl)
+    fun x ↦ (B x).continuous_of_injective_comp_eq (h₂ x) hg hg_inj fun _ ↦ rfl
 
 end Frechet
 

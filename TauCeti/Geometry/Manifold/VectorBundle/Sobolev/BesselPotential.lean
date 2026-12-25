@@ -18,7 +18,8 @@ import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Tempered
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
-import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Sobolev spaces of distributions on bundle tests

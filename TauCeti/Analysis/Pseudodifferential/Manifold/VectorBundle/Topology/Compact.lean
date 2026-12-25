@@ -279,7 +279,7 @@ theorem continuous_of_forall_continuous_toSectionChartSobolevSpace
     (hL : ∀ u, Continuous fun a ↦ toSectionChartSobolevSpace he' φ t' χ hχ b' q ((L a).val u)) :
     Continuous L := by
   have := compactSpace_of_forall_sum_cutoffPullback_eq_one he' φ hφ
-  exact L.continuous_of_injective_comp_eq_of_hasZeroSequenceOfUnits (continuous_pi hL)
+  exact L.continuous_of_injective_comp_eq (continuous_pi hL)
     (continuous_pi (continuous_toSectionChartSobolevSpace_apply he' φ t' χ hχ b' q))
     (fun _ _ h ↦ Subtype.ext <| LinearMap.ext fun u ↦
       toSectionChartSobolevSpace_injective he' φ t' χ hχ b' hφ hχφ q (congrFun h u)) fun _ ↦ rfl

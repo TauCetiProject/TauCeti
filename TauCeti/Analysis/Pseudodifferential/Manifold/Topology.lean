@@ -8,8 +8,7 @@ module
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import TauCeti.Analysis.Pseudodifferential.Manifold.SymbolQuantization
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Topology
-import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
-import TauCeti.Analysis.LocallyConvex.Separation
+import TauCeti.Analysis.LocallyConvex.Polynormable
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Analysis.Pseudodifferential.Quantization.Continuity
 import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Complete
@@ -166,12 +165,9 @@ instance instIsUniformAddGroup :
     IsUniformAddGroup (classicalPseudodifferentialOperators (n := n) (M := M) m) :=
   isUniformAddGroup_of_addCommGroup
 
-open scoped ComplexOrder in
 instance instPolynormableSpace :
     PolynormableSpace ℂ (classicalPseudodifferentialOperators (n := n) (M := M) m) :=
-  have : LocallyConvexSpace ℂ (classicalPseudodifferentialOperators (n := n) (M := M) m) :=
-    locallyConvexSpace_RCLike_iff.2 inferInstance
-  LocallyConvexSpace.toPolynormableSpace
+  (polynormableSpace_iff_locallyConvexSpace ℂ _).2 (locallyConvexSpace_RCLike_iff.2 inferInstance)
 
 variable {X : Type*} [TopologicalSpace X]
 

@@ -228,7 +228,7 @@ theorem continuous_of_forall_continuous_toChartSobolevSpace
     (hφ : ∀ x, ∑ j, (c' j).cutoffPullback (hc' j) (φ j) 1 x = 1)
     (hL : ∀ u, Continuous fun a ↦ toChartSobolevSpace hc' φ t ((L a).val u)) : Continuous L := by
   have := compactSpace_of_forall_sum_cutoffPullback_eq_one hc' φ hφ
-  exact L.continuous_of_injective_comp_eq_of_hasZeroSequenceOfUnits (continuous_pi hL)
+  exact L.continuous_of_injective_comp_eq (continuous_pi hL)
     (continuous_pi (continuous_toChartSobolevSpace_apply hc' φ t))
     (fun _ _ h ↦ Subtype.ext <| LinearMap.ext fun u ↦
       toChartSobolevSpace_injective hc' φ hφ t (congrFun h u)) fun _ ↦ rfl
