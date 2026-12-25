@@ -157,16 +157,13 @@ theorem IsNondegenerate.exists_unitary_frame_change (h : σ.IsNondegenerate) {x 
     ψ.injective (by simp [hφK, hψK])
   let k : G ≃L[ℂ] G := (φ.trans ψ.symm).complexOfMapISmul hcomm
   have hk (v : G) : k v = ψ.symm (φ v) := ContinuousLinearEquiv.complexOfMapISmul_apply _ hcomm v
-  refine ⟨⟨k.toLinearEquiv, fun v ↦ ?_⟩, fun v ↦
+  refine ⟨k.toLinearEquiv.isometryOfInner fun v w ↦ ?_, fun v ↦
     ((congrArg ψ (hk v)).trans (ψ.apply_symm_apply (φ v))).symm⟩
-  have hkv : inner ℂ (k v) (k v) = inner ℂ v v := by
-    rw [hk]
-    exact SymplecticForm.inner_symm_apply_symm_apply_of_unitary (J := K)
-      (ψ₁ := (φ : G →ₗ[ℝ] TangentSpace I x)) (ψ₂ := ψ.toLinearEquiv) (hre hφK hφσ)
-      (fun v w ↦ (h.symplecticFormAt_apply _ _ _).trans (hφσ v w)) (hre hψK hψσ)
-      (fun v w ↦ (h.symplecticFormAt_apply _ _ _).trans (hψσ v w)) v v
-  rw [norm_eq_sqrt_re_inner (𝕜 := ℂ) v, ← hkv]
-  exact norm_eq_sqrt_re_inner (𝕜 := ℂ) (k v)
+  rw [ContinuousLinearEquiv.coe_toLinearEquiv, hk, hk]
+  exact SymplecticForm.inner_symm_apply_symm_apply_of_unitary (J := K)
+    (ψ₁ := (φ : G →ₗ[ℝ] TangentSpace I x)) (ψ₂ := ψ.toLinearEquiv) (hre hφK hφσ)
+    (fun v w ↦ (h.symplecticFormAt_apply _ _ _).trans (hφσ v w)) (hre hψK hψσ)
+    (fun v w ↦ (h.symplecticFormAt_apply _ _ _).trans (hψσ v w)) v w
 
 omit [FiniteDimensional ℝ E] in
 /-- **The unitarization of a complex frame for a family of complex structures.** Let `σ` be a

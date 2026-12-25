@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Frame
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
-import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Truncation
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Frame
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Polar
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.UnitaryFrame
@@ -408,17 +408,17 @@ private theorem exists_contMDiffOn_unitary_frame_eq_comp_loop (h : σ.IsNondegen
   -- Read `k` on the cylinder at the clamped height `p s`, so that it is constant in `s ≥ T'`.
   obtain ⟨b, hTb, hbT'⟩ := exists_between hTT'
   obtain ⟨c, hbc, hcT'⟩ := exists_between hbT'
-  obtain ⟨p, hp, hpT, hpid, hpT'⟩ := exists_contDiff_clamp hTb hbc hcT' (n := n)
+  obtain ⟨T₀, hT₀, hT₀b⟩ := exists_between hTb
+  obtain ⟨p, hp, hpm, hp₀, hpT', hpid⟩ := exists_contDiff_monotone_truncation hT₀b hbc.le hcT'
+  have hpT (s : ℝ) : T < p s :=
+    hT₀.trans_le ((hp₀ _ (min_le_right s T₀)).ge.trans (hpm (min_le_left s T₀)))
   let κ (ζ : ℝ × ℝ) : F ≃ₗᵢ[ℂ] F := k (positiveEndChart q (p ζ.1, ζ.2))
   have hκ (v : F) : ContDiff ℝ n fun ζ ↦ κ ζ v := contDiff_iff_contDiffAt.2 fun ζ ↦
     (contMDiffAt_iff_contDiffAt.1 (hkn (positiveEndChart q (p ζ.1, ζ.2))
       (positiveEndChart_mem_endRegion q (hpT ζ.1)) v)).comp (g := fun z ↦ k z v) ζ
         ((contDiff_positiveEndChart q n).comp
-          ((hp.comp contDiff_fst).prodMk contDiff_snd)).contDiffAt
-  have hκ1 (ζ : ℝ × ℝ) : κ (ζ + (0, 1)) = κ ζ := by
-    simp only [κ, Prod.fst_add, Prod.snd_add, add_zero, positiveEndChart_add_one]
-  have hκT' (s t : ℝ) (hs : T' ≤ s) : κ (s, t) = κ (T', t) := by
-    simp only [κ, hpT' s hs, hpT' T' le_rfl]
+          (((hp.of_le (mod_cast le_top)).comp contDiff_fst).prodMk contDiff_snd)).contDiffAt
+  have hκ1 (ζ : ℝ × ℝ) : κ (ζ + (0, 1)) = κ ζ := by simp [κ, positiveEndChart_add_one]
   let χ (z : ℝ × ℝ) : F ≃L[ℝ] TangentSpace I (u z) :=
     if (positiveEndCoord q z).1 ≤ c then χ₁ z
     else ((κ (positiveEndCoord q z)).toContinuousLinearEquiv.restrictScalars' ℝ).trans (ψ z)
@@ -446,8 +446,8 @@ private theorem exists_contMDiffOn_unitary_frame_eq_comp_loop (h : σ.IsNondegen
     · rw [hχ₀ hzc, hχ₁σ z hz]
     · have hzb := hbc.le.trans (not_le.1 hzc).le
       rw [hχ hzb, hχ hzb, hψσ z (hTb.trans_le hzb), LinearIsometryEquiv.inner_map_map]
-  · exact (hχ (hbc.le.trans (hcT'.le.trans hz)) v).trans
-      (congrArg (fun k : F ≃ₗᵢ[ℂ] F ↦ ψ z (k v)) (hκT' _ _ hz))
+  · rw [hχ (hbc.le.trans (hcT'.le.trans hz))]
+    simp only [κ, hpT' _ hz, hpT' T' le_rfl]
 
 /-! ### Unitary frames with prescribed ends -/
 
