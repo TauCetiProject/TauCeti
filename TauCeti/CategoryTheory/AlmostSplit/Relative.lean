@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.ObjectProperty.AlmostSplit
 public import TauCeti.CategoryTheory.Exact.YonedaExt.Minimal
 import TauCeti.CategoryTheory.Exact.ExtensionClosed
-import TauCeti.CategoryTheory.Preadditive.Radical.Minimal
+import TauCeti.CategoryTheory.AlmostSplit.Kernel
 public import TauCeti.Algebra.Homology.Ext.Realization
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
@@ -65,33 +65,41 @@ theorem isRelativeAlmostSplit_iff_of_iso (e : S ≅ T) :
       h.isKernelCokernelPair_map.of_iso (P.ι.mapShortComplex.mapIso i)⟩
   exact ⟨aux e, aux e.symm⟩
 
+/-- In a balanced ambient category, relative almost splitness amounts to ambient short
+exactness and the two internal lifting properties. A zero object in the subcategory
+suffices to recover the internal short exact sequence. -/
+theorem isRelativeAlmostSplit_iff [Balanced C] [HasZeroObject P.FullSubcategory] :
+    S.IsRelativeAlmostSplit ↔
+      (S.map P.ι).ShortExact ∧ IsLeftAlmostSplit S.f ∧ IsRightAlmostSplit S.g :=
+  ⟨fun h ↦ ⟨h.shortExact_map, h.isLeftAlmostSplit_f, h.isRightAlmostSplit_g⟩,
+    fun ⟨hS, hf, hg⟩ ↦
+      ⟨⟨ShortExact.of_map P.ι hS, hf, hg⟩, IsKernelCokernelPair.of_shortExact hS⟩⟩
+
 /-- The first map is left minimal in the subcategory. -/
 theorem IsRelativeAlmostSplit.isLeftMinimal_f (h : S.IsRelativeAlmostSplit) :
     IsLeftMinimal S.f :=
   have hp := IsKernelCokernelPair.of_map P.ι h.isKernelCokernelPair_map
-  IsLeftMinimal.mk (hp.gIsCokernel.left_minimal_iff_mem_jacobsonRadical.mpr
-    h.isRightAlmostSplit_g.mem_jacobsonRadical)
+  hp.gIsCokernel.isLeftMinimal_of_isRightAlmostSplit h.isRightAlmostSplit_g
 
 /-- The second map is right minimal in the subcategory. -/
 theorem IsRelativeAlmostSplit.isRightMinimal_g (h : S.IsRelativeAlmostSplit) :
     IsRightMinimal S.g :=
   have hp := IsKernelCokernelPair.of_map P.ι h.isKernelCokernelPair_map
-  IsRightMinimal.mk (hp.fIsKernel.right_minimal_iff_mem_jacobsonRadical.mpr
-    h.isLeftAlmostSplit_f.mem_jacobsonRadical)
+  hp.fIsKernel.isRightMinimal_of_isLeftAlmostSplit h.isLeftAlmostSplit_f
 
 end CategoryTheory.ShortComplex
 
 namespace CategoryTheory.ShortComplex
 
 variable {C : Type u} [Category.{v} C] [Abelian C] {P : ObjectProperty C}
-  [P.IsClosedUnderExtensions] [P.IsStableUnderRetracts] {S : ShortComplex P.FullSubcategory}
+  [P.IsClosedUnderExtensions] [P.ContainsZero] {S : ShortComplex P.FullSubcategory}
 
 private theorem relative_of_conflation (hS : (S.map P.ι).ShortExact)
     (complete : ∀ [HasZeroObject P.FullSubcategory] [HasBinaryBiproducts P.FullSubcategory]
       (E : ExactStructure P.FullSubcategory), E.Conflation S → S.IsAlmostSplit) :
     S.IsRelativeAlmostSplit := by
   have hP := (ExactStructure.isExtensionClosed_abelian_iff P).mpr inferInstance
-  have := ObjectProperty.nonempty_of_prop S.X₂.property
+  have := hP.isClosedUnderIsomorphisms
   have := hP.isClosedUnderBinaryProducts
   let E := (ExactStructure.abelian C).fullSubcategory P hP
   refine ⟨complete E ?_, IsKernelCokernelPair.of_shortExact hS⟩
@@ -128,6 +136,7 @@ theorem IsRightAlmostSplit.exists_isRelativeAlmostSplit (hf : IsRightAlmostSplit
     (hm : IsRightMinimal f) {L : P.FullSubcategory} (he : ¬ Subsingleton (Ext.{w} Y.obj L.obj 1)) :
     ∃ (K : P.FullSubcategory) (i : K ⟶ X) (hi : i ≫ f = 0),
       (ShortComplex.mk i f hi).IsRelativeAlmostSplit := by
+  have := ObjectProperty.nonempty_of_prop X.property
   have := not_subsingleton_iff_nontrivial.mp he
   obtain ⟨e, he⟩ := exists_ne (0 : Ext.{w} Y.obj L.obj 1)
   obtain ⟨M, j, p, w, hS, rfl⟩ := e.exists_extClass_eq
@@ -147,6 +156,7 @@ theorem IsLeftAlmostSplit.exists_isRelativeAlmostSplit (hf : IsLeftAlmostSplit f
     (hm : IsLeftMinimal f) {N : P.FullSubcategory} (he : ¬ Subsingleton (Ext.{w} N.obj X.obj 1)) :
     ∃ (K : P.FullSubcategory) (p : Y ⟶ K) (hp : f ≫ p = 0),
       (ShortComplex.mk f p hp).IsRelativeAlmostSplit := by
+  have := ObjectProperty.nonempty_of_prop X.property
   have := not_subsingleton_iff_nontrivial.mp he
   obtain ⟨e, he⟩ := exists_ne (0 : Ext.{w} N.obj X.obj 1)
   obtain ⟨M, j, q, w, hS, rfl⟩ := e.exists_extClass_eq

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.AlmostSplit.Minimal
+public import TauCeti.CategoryTheory.AlmostSplit.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.Approximation
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 import Mathlib.CategoryTheory.Functor.EpiMono

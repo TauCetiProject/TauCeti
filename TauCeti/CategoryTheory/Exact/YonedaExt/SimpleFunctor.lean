@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Exact.Resolution.ProjectiveResolution
 public import TauCeti.CategoryTheory.Exact.YonedaExt.Minimal
 public import TauCeti.CategoryTheory.Preadditive.ModCat.SimpleFunctor
-import TauCeti.CategoryTheory.Preadditive.Radical.Minimal
+import TauCeti.CategoryTheory.AlmostSplit.Kernel
 
 /-!
 # The minimal projective resolution of the simple functor of an almost-split conflation
@@ -61,8 +61,7 @@ theorem isAlmostSplit_iff_exists_isRepresentableProjectiveCover_radicalFunctorLi
     have hk := e.isKernelCokernelPair.fIsKernel
     exact ⟨hg.mem_jacobsonRadical,
       (isRepresentableProjectiveCover_radicalFunctorLift_iff _).2
-        ⟨hg, IsRightMinimal.mk (hk.right_minimal_iff_mem_jacobsonRadical.mpr
-          h.isLeftAlmostSplit_f.mem_jacobsonRadical)⟩⟩
+        ⟨hg, hk.isRightMinimal_of_isLeftAlmostSplit h.isLeftAlmostSplit_f⟩⟩
   · rintro ⟨hrad, hp⟩
     obtain ⟨hg, hmin⟩ := (isRepresentableProjectiveCover_radicalFunctorLift_iff hrad).1 hp
     exact E.isAlmostSplit_of_isRightAlmostSplit e.conflation hg hmin

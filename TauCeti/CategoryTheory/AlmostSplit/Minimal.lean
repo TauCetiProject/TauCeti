@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Minimal
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Exact.YonedaExt.Minimal
 import TauCeti.CategoryTheory.Exact.Abelian
+import TauCeti.CategoryTheory.AlmostSplit.Kernel
 
 /-!
 # Minimal morphisms and almost-split sequences
@@ -23,9 +24,8 @@ The predicates `TauCeti.IsRightMinimal` and `TauCeti.IsLeftMinimal` assert that 
 endomorphism fixing the specified map is invertible.
 No finite-length or locality hypothesis is needed when minimality is supplied. If the opposite
 end has a local endomorphism ring, non-splitness already implies minimality, so a single
-almost-split lifting property suffices. Conversely, the maps of an almost-split sequence are
-always minimal, since its ends have local endomorphism rings by
-`TauCeti.IsLeftAlmostSplit.isLocalRing_end` and `TauCeti.IsRightAlmostSplit.isLocalRing_end`.
+almost-split lifting property suffices. Conversely, in a balanced preadditive category the two maps
+of an almost-split sequence are minimal by the radical criteria for kernels and cokernels.
 
 The completion criterion specializes the exact-category pushout argument to the abelian
 exact structure. Minimal left almost split maps with a common source and minimal right
@@ -75,18 +75,15 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [Balanced C] {S : ShortCo
 
 namespace IsAlmostSplit
 
-/-- The final map of an almost-split sequence is right minimal. The left-hand end has a local
-endomorphism ring because the initial map is left almost split. -/
+/-- The final map of an almost-split sequence is right minimal. Its kernel map is left
+almost split and hence belongs to the radical. -/
 theorem isRightMinimal_g (hS : S.IsAlmostSplit) : TauCeti.IsRightMinimal S.g :=
-  have := hS.isLeftAlmostSplit_f.isLocalRing_end
-  TauCeti.IsRightMinimal.mk
-    (hS.shortExact.isIso_of_comp_g_eq hS.isLeftAlmostSplit_f.not_isSplitMono)
+  hS.shortExact.fIsKernel.isRightMinimal_of_isLeftAlmostSplit hS.isLeftAlmostSplit_f
 
-/-- The initial map of an almost-split sequence is left minimal. The right-hand end has a local
-endomorphism ring because the final map is right almost split. -/
+/-- The initial map of an almost-split sequence is left minimal. Its cokernel map is right
+almost split and hence belongs to the radical. -/
 theorem isLeftMinimal_f (hS : S.IsAlmostSplit) : TauCeti.IsLeftMinimal S.f :=
-  have := hS.isRightAlmostSplit_g.isLocalRing_end
-  TauCeti.IsLeftMinimal.mk (hS.shortExact.isIso_of_f_comp_eq hS.isRightAlmostSplit_g.not_isSplitEpi)
+  hS.shortExact.gIsCokernel.isLeftMinimal_of_isRightAlmostSplit hS.isRightAlmostSplit_g
 
 end IsAlmostSplit
 
