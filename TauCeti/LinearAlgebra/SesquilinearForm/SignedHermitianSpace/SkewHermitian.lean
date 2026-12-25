@@ -207,9 +207,8 @@ theorem unitsSMul_prod (H₁ : SignedHermitianSpace K V₁ σ ε) (H₂ : Signed
 theorem isometryGroup_eq_of_form_eq_mul (H : SignedHermitianSpace K V σ ε)
     {H' : SignedHermitianSpace K V σ ε'} (c : Kˣ)
     (h : ∀ v w, H'.form v w = c * H.form v w) :
-    H.form.isometryGroup = H'.form.isometryGroup := by
-  have heq : H'.form = (c : K) • H.form := LinearMap.ext fun v ↦ LinearMap.ext (h v)
-  rw [heq, LinearMap.isometryGroup_smul _ c.isUnit]
+    H.form.isometryGroup = H'.form.isometryGroup :=
+  H.form.isometryGroup_eq_of_forall_eq_smul c.isUnit h
 
 /-- Rescaling by a unit does not change the unitary group. -/
 @[simp]

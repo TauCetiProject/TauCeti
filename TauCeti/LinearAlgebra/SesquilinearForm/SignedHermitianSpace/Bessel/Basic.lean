@@ -471,6 +471,14 @@ theorem besselEmbedding_apply (p : f.besselUnipotent ⋊[f.besselAction] HW.form
       p.right) := by
   simp [besselEmbedding, SemidirectProduct.lift]
 
+/-- Reindexing a subgroup element along an equality of frames preserves its image. -/
+theorem besselEmbedding_eqRec
+    (p : f.besselUnipotent ⋊[f.besselAction] HW.form.isometryGroup)
+    {g : RelevantFrame HW HV i r} (h : f = g) :
+    g.besselEmbedding (h ▸ p) = f.besselEmbedding p := by
+  subst g
+  rfl
+
 /-- The embedding of the Bessel subgroup is injective. -/
 theorem besselEmbedding_injective : Function.Injective f.besselEmbedding := by
   intro p q h

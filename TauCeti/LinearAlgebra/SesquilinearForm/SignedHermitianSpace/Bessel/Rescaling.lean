@@ -22,6 +22,8 @@ data of Gan, Gross and Prasad, *Symplectic local root numbers, central critical
 L-values, and restriction problems in the representation theory of classical groups*,
 §§12 and 18 (arXiv:0909.2999v1).
 
+`besselUnipotent_rescale` and `range_besselEmbedding_rescale` identify the unipotent group
+and the embedded subgroup under the identity on linear maps.
 The equivalence `RelevantFrame.besselSubgroupRescale` specializes
 `RelevantFrame.besselSubgroupCongr` to the identity maps. Its embedding and character
 equations identify the embedded data, and `besselSubgroupRescale_one` and
@@ -49,6 +51,15 @@ theorem flagStabilizer_rescale :
       f.flagStabilizer.map (MulEquiv.subgroupCongr
         (HV.isometryGroup_eq_of_form_eq_mul c hV)).toMonoidHom := by
   rw [f.flagStabilizer_eq_map (f.rescale c hW hV) (LinearEquiv.refl K V) c
+    (fun x y ↦ by simp [hV]) (by simp)]
+  rw [LinearEquiv.isometryGroupCongrOfSMul_refl_eq_subgroupCongr]
+
+/-- Rescaling preserves the Bessel unipotent group under the identity on linear maps. -/
+theorem besselUnipotent_rescale :
+    (f.rescale c hW hV).besselUnipotent =
+      f.besselUnipotent.map (MulEquiv.subgroupCongr
+        (HV.isometryGroup_eq_of_form_eq_mul c hV)).toMonoidHom := by
+  rw [f.besselUnipotent_eq_map (f.rescale c hW hV) (LinearEquiv.refl K V) c
     (fun x y ↦ by simp [hV]) (by simp)]
   rw [LinearEquiv.isometryGroupCongrOfSMul_refl_eq_subgroupCongr]
 
@@ -113,6 +124,16 @@ theorem besselEmbedding_besselSubgroupRescale :
     LinearEquiv.isometryGroupCongrOfSMul_refl_eq_subgroupCongr,
     LinearEquiv.isometryGroupCongrOfSMul_refl_eq_subgroupCongr]
 
+/-- Rescaling identifies the embedded Bessel subgroups by reindexing both factors. -/
+theorem range_besselEmbedding_rescale :
+    (f.rescale c hW hV).besselEmbedding.range = f.besselEmbedding.range.map
+      ((MulEquiv.subgroupCongr (HV.isometryGroup_eq_of_form_eq_mul c hV)).toMonoidHom.prodMap
+        (MulEquiv.subgroupCongr (HW.isometryGroup_eq_of_form_eq_mul c hW)).toMonoidHom) := by
+  rw [f.range_besselEmbedding_eq_map (f.rescale c hW hV) (LinearEquiv.refl K W)
+    (LinearEquiv.refl K V) c (fun x y ↦ by simp [hW]) (fun x y ↦ by simp [hV])
+    (by simp) (by simp), LinearEquiv.isometryGroupCongrOfSMul_refl_eq_subgroupCongr,
+    LinearEquiv.isometryGroupCongrOfSMul_refl_eq_subgroupCongr]
+
 /-- The rescaled character pulls back to the original character for the same `ψ`. -/
 @[simp]
 theorem besselCharacter_besselSubgroupRescale {A : Type*} [Monoid A] (ψ : AddChar K A) :
@@ -121,17 +142,11 @@ theorem besselCharacter_besselSubgroupRescale {A : Type*} [Monoid A] (ψ : AddCh
   rw [besselSubgroupRescale_def, besselCharacter_besselSubgroupCongr]
   simp
 
-/-- Reindexing a subgroup element along an equality of frames preserves its image. -/
-private theorem besselEmbedding_cast {g : RelevantFrame HW HV i r} (h : f = g) :
-    g.besselEmbedding (h ▸ p) = f.besselEmbedding p := by
-  subst g
-  rfl
-
 /-- Rescaling by one induces the identity after identifying the frames. -/
 theorem besselSubgroupRescale_one :
     f.rescale_one ▸ f.besselSubgroupRescale 1 (by simp) (by simp) p = p := by
   apply f.besselEmbedding_injective
-  rw [besselEmbedding_cast, besselEmbedding_besselSubgroupRescale]
+  rw [besselEmbedding_eqRec, besselEmbedding_besselSubgroupRescale]
   exact Prod.ext (Subtype.ext (MulEquiv.subgroupCongr_apply _ _))
     (Subtype.ext (MulEquiv.subgroupCongr_apply _ _))
 
@@ -145,7 +160,7 @@ theorem besselSubgroupRescale_trans (d : Kˣ)
       f.besselSubgroupRescale (d * c) (fun w w' ↦ by rw [hW', hW, Units.val_mul, mul_assoc])
         (fun v v' ↦ by rw [hV', hV, Units.val_mul, mul_assoc]) p := by
   apply besselEmbedding_injective
-  rw [besselEmbedding_cast]
+  rw [besselEmbedding_eqRec]
   simp only [besselEmbedding_besselSubgroupRescale]
   exact Prod.ext (Subtype.ext (by simp)) (Subtype.ext (by simp))
 

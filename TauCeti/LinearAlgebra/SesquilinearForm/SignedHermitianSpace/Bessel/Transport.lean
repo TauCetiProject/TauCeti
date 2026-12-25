@@ -420,11 +420,9 @@ theorem range_besselEmbedding_eq_map_conj (g : HV.form.isometryGroup)
     (hi : ∀ w, (g : V ≃ₗ[K] V) (i w) = i w) (hx : ∀ k, (g : V ≃ₗ[K] V) (f.x k) = f₂.x k) :
     f₂.besselEmbedding.range =
       f.besselEmbedding.range.map (MulAut.conj (g, (1 : HW.form.isometryGroup))).toMonoidHom := by
-  have hw : ∀ x y, HW.form (LinearEquiv.refl K W x) (LinearEquiv.refl K W y) =
-      ((1 : Kˣ) : K) * HW.form x y := by simp
   rw [f.range_besselEmbedding_eq_map f₂ (LinearEquiv.refl K W) g.val 1
-    hw (fun x y ↦ by simpa using (LinearMap.mem_isometryGroup_iff.mp g.prop) x y) hi hx,
-    LinearEquiv.isometryGroupCongrOfSMul_one, LinearMap.isometryGroupCongr_coe_eq_conj]
+    (by simp) (by simpa using LinearMap.mem_isometryGroup_iff.mp g.prop) hi hx,
+    LinearEquiv.isometryGroupCongrOfSMul_coe_eq_conj]
   congr 1
   ext p <;> simp [MulAut.conj_apply]
 
