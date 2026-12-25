@@ -148,8 +148,7 @@ theorem height_of_dimension_eq_zero (h : F.dimension = 0) : F.height p = 0 := by
   · -- Over the zero ring the coordinate ring is zero, of rank one by Mathlib's convention.
     let _ : Module (MvPowerSeries (Fin F.dimension) R) (MvPowerSeries (Fin F.dimension) R) :=
       (p : F.End).pullback.toRingHom.toAlgebra.toModule
-    have : Subsingleton (MvPowerSeries (Fin F.dimension) R) :=
-      inferInstanceAs (Subsingleton ((Fin F.dimension →₀ ℕ) → R))
+    have : Subsingleton (MvPowerSeries (Fin F.dimension) R) := Module.subsingleton R _
     rw [height, Module.finrank_subsingleton, Nat.log_one_right]
   · rw [F.height_eq_of_bijective p (r := 1) (b := fun _ ↦ 1) (by
       simpa [pullback_eq_id_of_dimension_eq_zero p h] using

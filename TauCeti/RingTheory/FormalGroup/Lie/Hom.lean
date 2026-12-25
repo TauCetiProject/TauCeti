@@ -235,9 +235,8 @@ theorem toPowerSeries_zero : (0 : Hom F G).toPowerSeries = fun _ ↦ 0 :=
 @[simp]
 theorem pullback_zero (φ : MvPowerSeries (Fin G.dimension) R) :
     (0 : Hom F G).pullback φ = algebraMap R _ (constantCoeff φ) := by
-  rw [pullback_apply, toPowerSeries_zero, ← Pi.zero_def, subst_zero_eq_C_constantCoeff,
-    Algebra.algebraMap_self, map_id, RingHom.id_apply, algebraMap_apply, Algebra.algebraMap_self,
-    RingHom.id_apply]
+  rw [pullback_apply, toPowerSeries_zero, ← Pi.zero_def, subst_zero_eq_C_constantCoeff]
+  simp [algebraMap_apply]
 
 /-- The coordinates of a sum are obtained by substituting the two maps into the codomain law. -/
 @[simp]

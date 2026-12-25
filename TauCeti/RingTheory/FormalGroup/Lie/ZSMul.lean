@@ -91,11 +91,8 @@ theorem pullback_natCast_toFormalLieGroup_toMvPowerSeries (n : ℕ)
     (i : Fin F.toFormalLieGroup.dimension) (φ : PowerSeries R) :
     (n : F.toFormalLieGroup.End).pullback (φ.toMvPowerSeries i) =
       PowerSeries.toMvPowerSeries i (φ.subst (F.nsmulSeries n) : PowerSeries R) := by
-  rw [FormalLieGroup.Hom.pullback_apply,
-    PowerSeries.subst_toMvPowerSeries (FormalLieGroup.Hom.hasSubst _),
-    toPowerSeries_natCast_toFormalLieGroup, PowerSeries.subst, PowerSeries.subst,
-    PowerSeries.toMvPowerSeries_subst _ _
-      (PowerSeries.HasSubst.of_constantCoeff_zero (F.constantCoeff_nsmulSeries n)).const]
+  rw [FormalLieGroup.Hom.pullback_apply, funext (toPowerSeries_natCast_toFormalLieGroup F n),
+    PowerSeries.subst_toMvPowerSeries_toMvPowerSeries (F.constantCoeff_nsmulSeries n)]
 
 /-- **Dimension-one comparison.** The multiplication-by-`n` endomorphism of the formal Lie group
 `F.toFormalLieGroup` is the series `[n]_F = F.zsmulSeries n` in its single variable, for an
