@@ -344,6 +344,12 @@ theorem lt_quantile_iff (μ : Measure ℝ) (h0 : 0 < t) (h1 : t < 1) :
     x < μ.quantile t ↔ cdf μ x < t :=
   lt_quantile_iff_of_nonempty μ h0 (nonempty_setOf_le_cdf μ h1)
 
+/-- For a probability measure, a point lies strictly below the quantile at the level `1 - t` exactly
+when the mass to its right is larger than `t`. -/
+theorem lt_quantile_one_sub_iff (μ : Measure ℝ) [IsProbabilityMeasure μ] (h0 : 0 < t)
+    (h1 : t < 1) : x < μ.quantile (1 - t) ↔ t < μ.real (Ioi x) := by
+  rw [measureReal_Ioi_eq_one_sub_cdf, lt_quantile_iff μ (by linarith) (by linarith), lt_sub_comm]
+
 /-- If the cdf is everywhere positive, quantiles tend to minus infinity as the level decreases
 to zero. -/
 theorem tendsto_quantile_nhdsGT_zero_of_cdf_pos (μ : Measure ℝ)

@@ -56,6 +56,8 @@ it is also zero for a measure that is not finite, whose characteristic function 
   integral of another inversion density.
 * `MeasureTheory.Measure.charFunDensity_of_not_absolutelyContinuous`: the inversion density of a
   measure that is not absolutely continuous with respect to Lebesgue measure is zero.
+* `MeasureTheory.Measure.charFunDensity_map_add_const`: translating a measure translates its
+  inversion density.
 * `MeasureTheory.Measure.charFunDensity_nonneg`, `MeasureTheory.Measure.continuous_charFunDensity`
   and `MeasureTheory.Measure.charFunDensity_le`: nonnegativity, continuity and the uniform bound.
 * `MeasureTheory.Measure.tendsto_charFunDensity_cocompact` and
@@ -157,6 +159,17 @@ theorem charFunDensity_of_not_integrable (h : ¬ Integrable (charFun μ))
     (x : ℝ) : charFunDensity μ x = 0 := by
   rw [charFunDensity_def, integral_undef ((integrable_cexp_mul_charFun_iff x).not.mpr h)]
   simp
+
+/-- Translating a measure translates its inversion density. No finiteness or integrability
+assumption is needed. -/
+theorem charFunDensity_map_add_const (μ : Measure ℝ) (a x : ℝ) :
+    charFunDensity (μ.map (· + a)) x = charFunDensity μ (x - a) := by
+  simp_rw [charFunDensity_def, charFun_map_add_const]
+  congr 3 with t
+  rw [mul_left_comm, ← Complex.exp_add, mul_comm (charFun μ t)]
+  congr 2
+  simp
+  ring
 
 /-- The inversion density of a point mass vanishes: its characteristic function has modulus `1`. -/
 @[simp]

@@ -44,6 +44,7 @@ is a Dirac mass, which has no density; its characteristic function is not integr
   the density vanishes for invalid shapes and at scale zero.
 * `TauCeti.Probability.stablePDFReal_neg_skew` and `TauCeti.Probability.stablePDF_neg_skew`:
   reflection of the density.
+* `TauCeti.Probability.stablePDFReal_add_location`: changing the location translates the density.
 * `TauCeti.Probability.integrable_charFun_stableMeasure`: positive-scale stable characteristic
   functions are integrable.
 * `TauCeti.Probability.stableMeasure_eq_withDensity`: for positive scale the law is
@@ -140,6 +141,14 @@ theorem stablePDFReal_of_invalid (h : α ≤ 0 ∨ 2 < α ∨ 1 < |β|) (s : ℝ
     stablePDFReal α β s m x = 0 := by
   simp [stablePDFReal_def, Measure.charFunDensity_def, stableMeasure_of_invalid h,
     charFun_zero_measure]
+
+/-- Changing the location translates the stable density. -/
+theorem stablePDFReal_add_location (α β : ℝ) (s : ℝ≥0) (m a x : ℝ) :
+    stablePDFReal α β s (m + a) x = stablePDFReal α β s m (x - a) := by
+  have hmap : stableMeasure α β s (m + a) = (stableMeasure α β s m).map (· + a) := by
+    simpa [add_comm] using (stableMeasure_map_affine (α := α) (β := β) (s := s) (m := m) (a := a)
+      (b := 1) (.inl one_ne_zero)).symm
+  rw [stablePDFReal_def, hmap, Measure.charFunDensity_map_add_const, stablePDFReal_def]
 
 /-- At scale zero the stable density vanishes. For a valid shape the law is a Dirac mass, whose
 characteristic function has modulus one and is not integrable; for an invalid shape the law is

@@ -70,7 +70,8 @@ polynomial rates in a small scale `h` become inequalities for all small `h`. Pow
 `f = O(h ^ a)` weakens to `f = O(h ^ c)` for every `c ≤ a`; at `+∞` it weakens to
 `f = O(x ^ c)` for every `c ≥ a`. Likewise, near a point `w` of a normed group, a bound
 `f = O(‖x - w‖ ^ a)` within a set avoiding `w` weakens to `f = O(‖x - w‖ ^ c)` for
-every `c ≤ a`.
+every `c ≤ a`. On a seminormed group, a function that tends to `0` as `x → 0` is `o(‖x‖ ^ α)` for
+every `α ≤ 0` (`Filter.Tendsto.isLittleO_norm_rpow_of_nonpos`).
 
 ## Power laws along the natural numbers
 
@@ -235,6 +236,26 @@ namespace TauCeti
 theorem tendsto_rpow_nhdsGT_zero {θ : ℝ} (hθ : 0 < θ) :
     Tendsto (fun h : ℝ ↦ h ^ θ) (𝓝[>] 0) (𝓝 0) :=
   (tendsto_id.rpow_const_nhds_zero hθ).mono_left nhdsWithin_le_nhds
+
+/-- On a seminormed group, a function that tends to zero at the origin is `o(‖x‖ ^ α)` there for
+every `α ≤ 0`. -/
+theorem _root_.Filter.Tendsto.isLittleO_norm_rpow_of_nonpos {E F : Type*} [SeminormedAddCommGroup E]
+    [SeminormedAddCommGroup F] {f : E → F} {α : ℝ} (hf : Tendsto f (𝓝 0) (𝓝 0)) (hα : α ≤ 0) :
+    f =o[𝓝 0] fun x ↦ ‖x‖ ^ α := by
+  have hf' : Tendsto (fun x ↦ ‖f x‖) (𝓝 0) (𝓝 0) := by simpa using hf.norm
+  refine .of_bound fun ε hε ↦ ?_
+  filter_upwards [hf'.eventually_le_const hε, Metric.ball_mem_nhds (0 : E) one_pos] with x hx hx1
+  rw [mem_ball_zero_iff] at hx1
+  rcases (norm_nonneg x).eq_or_lt with h0 | h0
+  · -- A point of norm zero has the same neighbourhoods as the origin, so `f` has norm zero there.
+    have hnhds : 𝓝 x = 𝓝 0 := Metric.inseparable_iff.2 (by simpa using h0.symm)
+    have : ‖f x‖ = 0 := tendsto_nhds_unique (tendsto_pure_nhds (fun x ↦ ‖f x‖) x)
+      (hf'.mono_left (hnhds ▸ pure_le_nhds x))
+    rw [this]
+    positivity
+  · rw [Real.norm_of_nonneg (by positivity)]
+    exact hx.trans (le_mul_of_one_le_right hε.le
+      (one_le_rpow_of_pos_of_le_one_of_nonpos h0 hx1.le hα))
 
 /-- A function bounded by a positive power of `h` is eventually below every positive bound as
 `h → 0⁺`. -/
