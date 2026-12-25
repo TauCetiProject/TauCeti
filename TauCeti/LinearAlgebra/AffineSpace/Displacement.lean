@@ -17,18 +17,18 @@ import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 Let `h` be an affine map from a space to itself. The *displacement* of a point `p` is the vector
 `h p - p`. If the linear part of `h` fixes the displacement of `p`, the iterates of `h` move `p`
 along a line. If in addition the linear part of `h` preserves a quadratic map `Q` with nonnegative
-values, `Q (h x - x)` is minimal at `x = p`. Conjugating `h` by an affine
-automorphism `s` applies the linear part of `s` to the displacements; for a reflection `s` that
-fixes `p`, this reflects the displacement of `p`.
+values, `Q (h x - x)` is minimal at `x = p`. Conjugating `h` by an affine automorphism `s` applies
+the linear part of `s` to the displacements; for a reflection `s` that fixes `p`, this reflects the
+displacement of `p`.
 
 ## Main results
 
 * `TauCeti.iterate_apply_eq_nsmul_vadd_of_linear_apply_vsub_eq`: `hⁿ p = p + n (h p - p)`.
 * `TauCeti.apply_vsub_self_le_of_linear_apply_vsub_eq`: `p` has minimal displacement.
-* `TauCeti.conj_apply_vsub_self`: the displacement of `s p` under `s h s⁻¹` is the image of the
+* `AffineEquiv.conj_apply_vsub_self`: the displacement of `s p` under `s h s⁻¹` is the image of the
   displacement of `p` under `h` by the linear part of `s`.
-* `TauCeti.conj_apply_sub_self_of_apply_eq_sub_smul`: conjugation by a reflection in a hyperplane
-  through `p` reflects the displacement of `p`.
+* `AffineEquiv.conj_apply_sub_self_of_apply_eq_sub_smul`: conjugation by a reflection in a
+  hyperplane through `p` reflects the displacement of `p`.
 
 For the existence of such points in a polyhedron, see
 `TauCeti.exists_mem_polyhedron_linear_apply_sub_eq`.
@@ -68,12 +68,16 @@ theorem apply_vsub_self_le_of_linear_apply_vsub_eq {R V N P : Type*} [CommRing R
   rw [hx, QuadraticMap.map_add Q, hperp, add_zero]
   exact le_add_of_nonneg_right (hQ _)
 
+end TauCeti
+
+namespace AffineEquiv
+
 /-- The displacement of `s p` under the conjugate `s h s⁻¹` is the image, under the linear part of
 `s`, of the displacement of `p` under `h`. -/
 theorem conj_apply_vsub_self {R V P : Type*} [Ring R] [AddCommGroup V] [Module R V]
     [AddTorsor V P] (s h : P ≃ᵃ[R] P) (p : P) :
     (s * h * s⁻¹) (s p) -ᵥ s p = s.linear (h p -ᵥ p) := by
-  simpa [AffineEquiv.inv_def] using (s.toAffineMap.linear_apply_vsub (h p) p).symm
+  simpa [inv_def] using (s.toAffineMap.linear_apply_vsub (h p) p).symm
 
 /-- **Conjugation by a reflection in a hyperplane through `p` reflects the displacement of `p`.**
 Here the reflection `s` has the equation `f x = c` and the direction `v`. -/
@@ -85,6 +89,6 @@ theorem conj_apply_sub_self_of_apply_eq_sub_smul {R V : Type*} [Ring R] [AddComm
   have hlin (w : V) : s.linear w = w - f w • v := by
     rw [← add_right_inj (s p), ← s.map_add_eq_add_linear, hs, hsp, map_add, hp, add_sub_cancel_left,
       add_sub_assoc]
-  simpa only [hsp, hlin, vsub_eq_sub] using conj_apply_vsub_self s h p
+  simpa only [hsp, hlin, vsub_eq_sub] using s.conj_apply_vsub_self h p
 
-end TauCeti
+end AffineEquiv

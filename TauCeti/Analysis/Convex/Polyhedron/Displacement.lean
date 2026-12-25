@@ -142,10 +142,11 @@ theorem exists_mem_polyhedron_linear_apply_sub_eq [FiniteDimensional R V] [Finit
       simp only [w, map_add, map_sub, hk] at hlt
       linarith
     have hw' : w (s k * h * (s k)⁻¹) = w h - f k (w h) • v k := by
-      simp only [w, conj_inv, conj_apply_sub_self_of_apply_eq_sub_smul (hs k) hk, map_add, add_smul]
+      simp only [w, conj_inv, AffineEquiv.conj_apply_sub_self_of_apply_eq_sub_smul (hs k) hk,
+        map_add, add_smul]
       abel
     have hle := hmax _ ⟨hmem, by
-      rw [conj_apply_sub_self_of_apply_eq_sub_smul (hs k) hk,
+      rw [AffineEquiv.conj_apply_sub_self_of_apply_eq_sub_smul (hs k) hk,
         ← LinearMap.BilinMap.toQuadraticMap_apply, QuadraticMap.apply_sub_smul_of_polar_eq_smul
           (by rw [QuadraticMap.polar_comm, hv, smul_eq_mul, mul_comm]),
         LinearMap.BilinMap.toQuadraticMap_apply, hhp]⟩
