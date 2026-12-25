@@ -163,13 +163,12 @@ theorem formRelation_def : formRelation R n C =
 
 /-- An algebra map sends the similitude relations to those of the images of the generic matrix and
 of the multiplier coordinate. -/
-theorem formRelation_map {T : Type*} [CommRing T] [Algebra R T]
+theorem formRelation_map {T : Type*} [Ring T] [Algebra R T]
     (φ : ambientHopfAlgebra R n →ₐ[R] T) :
     (formRelation R n C).map φ =
       ((matrixCoord R n).map φ)ᵀ * C.map (algebraMap R T) * (matrixCoord R n).map φ -
         φ (multiplierCoord R n) • C.map (algebraMap R T) := by
-  rw [formRelation_def, Matrix.map_sub _ (map_sub φ), Matrix.map_mul, Matrix.map_mul,
-    Matrix.map_smul' _ _ _ (map_mul φ), Matrix.map_map_algebraMap, Matrix.transpose_map]
+  rw [formRelation_def, Matrix.map_transpose_mul_mul_sub_smul]
 
 /-- The matrix of commutation relations `s X - X s` over the coordinate algebra of
 `GLₙ × 𝔾_m`. -/
@@ -184,7 +183,7 @@ theorem commRelation_def (s : Matrix (Fin n) (Fin n) R) : commRelation R n s =
   (rfl)
 
 /-- An algebra map sends the commutation relations to those of the image of the generic matrix. -/
-theorem commRelation_map (s : Matrix (Fin n) (Fin n) R) {T : Type*} [CommRing T] [Algebra R T]
+theorem commRelation_map (s : Matrix (Fin n) (Fin n) R) {T : Type*} [Ring T] [Algebra R T]
     (φ : ambientHopfAlgebra R n →ₐ[R] T) :
     (commRelation R n s).map φ =
       s.map (algebraMap R T) * (matrixCoord R n).map φ -
@@ -205,7 +204,7 @@ theorem mem_relationSet_iff {x : ambientHopfAlgebra R n} :
 
 /-- **An algebra map kills the defining equations exactly when the images of the generic matrix and
 of the multiplier coordinate satisfy them.** -/
-theorem span_relationSet_le_ker_iff {T : Type*} [CommRing T] [Algebra R T]
+theorem span_relationSet_le_ker_iff {T : Type*} [Ring T] [Algebra R T]
     (φ : ambientHopfAlgebra R n →ₐ[R] T) :
     Ideal.span (relationSet R n C S) ≤ RingHom.ker (φ : ambientHopfAlgebra R n →+* T) ↔
       ((matrixCoord R n).map φ)ᵀ * C.map (algebraMap R T) * (matrixCoord R n).map φ =
