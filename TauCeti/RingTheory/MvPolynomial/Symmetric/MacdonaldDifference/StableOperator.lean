@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Triangular
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Monomial
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Stability
 
 /-!
@@ -45,7 +45,8 @@ coefficient `∑_{i < N} q^{λ_i} t^{N-1-i}` becomes `c_{λλ}` after the normal
 Unlike that of `D_N^1`, this coefficient does not depend on the number of variables. Macdonald
 constructs the Macdonald functions `P_λ` in infinitely many variables as the eigenvectors of `E`,
 using that for generic `q` and `t` the `c_{λλ}` are pairwise distinct and that `E` is self-adjoint
-for the `(q, t)`-scalar product; neither fact is proved here.
+for the `(q, t)`-scalar product; neither fact is proved here. The functions `P_λ` are defined in
+`TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Eigenfunction`.
 
 ## Main definitions
 
@@ -169,15 +170,14 @@ theorem exists_sum_smul_msymm_eq_normalizedDifference_msymm (q : R) (t : Rˣ) (l
   · by_cases h : μ = lam
     · exact h ▸ lam.dominates_refl
     · exact hc μ fun h0 ↦ hμ (by simp [h0, h])
-  · simp only [ite_true, hclam, eigenvalue_def, Multiset.esymm_one, sum_map_val, mul_sum,
-      invGeomSum, ← Fin.sum_univ_eq_sum_range, ← sum_sub_distrib]
-    refine sum_congr rfl fun i _ ↦ ?_
-    -- `t^{-N} t^{N-1-i} = t^{-(i+1)}`.
-    have ht := congrArg Units.val (inv_pow_sub t (show N - 1 - (i : ℕ) ≤ N by omega))
-    rw [show N - (N - 1 - (i : ℕ)) = i + 1 by omega, ← inv_pow] at ht
-    rw [mul_left_comm, ← Units.val_pow_eq_pow_val t, ← Units.val_mul, ← ht,
-      Units.val_pow_eq_pow_val]
-    ring
+  · have ht : ((t⁻¹ ^ N : Rˣ) : R) * (t : R) ^ N = 1 := by
+      rw [Units.val_pow_eq_pow_val, pow_mul_pow_eq_one N t.inv_mul]
+    simp only [ite_true, hclam]
+    rw [eigenvalue_one_eq_pow_mul_sum_add, ← t.pow_mul_sum_inv_pow_succ,
+      Fin.sum_univ_eq_sum_range fun i ↦
+        (q ^ (ofPartition lam).rowLen i - 1) * ((t⁻¹ : Rˣ) : R) ^ (i + 1)]
+    linear_combination (∑ i ∈ range N, (q ^ (ofPartition lam).rowLen i - 1) *
+      ((t⁻¹ : Rˣ) : R) ^ (i + 1) + invGeomSum t N) * ht
   · rw [coe_normalizedDifference, hD]
     simp only [sub_smul, mul_smul, sum_sub_distrib, ite_smul, zero_smul,
       sum_ite_eq', mem_univ, ite_true, smul_eq_C_mul, invGeomSum, m, mul_sum]

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Commute
-import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.LinearAlgebra.Matrix.Triangular.Eigenvector
 
@@ -38,6 +37,7 @@ parts, every `m_μ` with `μ ⊴ λ` vanishes in `N` variables, and so does `P_�
 * `TauCeti.Macdonald.existsUnique_macdonald_of_forall_exists_isUnit_sub`: existence and uniqueness
   of the Macdonald polynomial `P_λ`, as a joint eigenvector of any set of the `D_N^r` whose joint
   eigenvalues separate `λ` by units from the partitions that it strictly dominates.
+  `TauCeti.Macdonald.existsUnique_difference_one_eq_of_forall_isUnit_sub` is the case of `D_N^1`.
 * `TauCeti.Macdonald.existsUnique_macdonald`: existence and uniqueness of the Macdonald polynomial
   over a field, for `q` and `t` algebraically independent over a base ring such as `ℚ`.
 * `TauCeti.Macdonald.existsUnique_difference_one_eq`: the same for the eigenvectors of `D_N^1`
@@ -113,16 +113,6 @@ theorem eq_eigenvalue_of_difference_sum_smul_msymm_eq_mul {q t e : R} {r : ℕ} 
     toMatrix_differenceEnd_apply_self, Pi.smul_apply, smul_eq_mul] at hmv
   simpa [hclam, l] using hmv.symm
 
-omit [IsDomain R] in
-/-- With more than `N` parts, the only polynomial `∑_ν c_ν m_ν` with `c_ν = 0` unless `λ`
-dominates `ν` is zero: every such `ν` has more than `N` parts too. -/
-private theorem sum_smul_msymm_eq_zero {lam : n.Partition} (hlam : ¬ lam.parts.card ≤ N)
-    {c : n.Partition → R} (hc : ∀ ν, c ν ≠ 0 → lam.Dominates ν) :
-    ∑ ν, c ν • msymm (Fin N) R ν = 0 := by
-  rw [sum_smul_msymm_congr (c' := 0) fun ν hν ↦ by_contra fun h ↦
-    hlam ((hc ν h).card_parts_le.trans (by simpa using hν))]
-  simp
-
 /-- With more than `N` parts, the Macdonald polynomial in `N` variables is zero. -/
 private theorem existsUnique_macdonald_of_not_card_parts_le {q t : R} {S : Set ℕ}
     {lam : n.Partition} (hlam : ¬ lam.parts.card ≤ N) :
@@ -131,14 +121,15 @@ private theorem existsUnique_macdonald_of_not_card_parts_le {q t : R} {S : Set �
         P = ∑ ν, c ν • msymm (Fin N) R ν) ∧
       ∀ r ∈ S, ∃ e : R, difference q t r P = algebraMap R _ e * algebraMap _ _ P := by
   classical
+  have hcard : Fintype.card (Fin N) < lam.parts.card := by simpa using hlam
   have hsingle (ν : n.Partition) (hν : (Pi.single lam 1 : n.Partition → R) ν ≠ 0) : ν = lam :=
     by_contra fun h ↦ hν (Pi.single_eq_of_ne h _)
   refine ⟨0, ⟨⟨Pi.single lam 1, Pi.single_eq_same _ _,
     fun ν hν ↦ hsingle ν hν ▸ lam.dominates_refl,
-    (sum_smul_msymm_eq_zero hlam fun ν hν ↦ hsingle ν hν ▸ lam.dominates_refl).symm⟩,
+    (sum_smul_msymm_eq_zero_of_dominates hcard fun ν hν ↦ hsingle ν hν ▸ lam.dominates_refl).symm⟩,
       fun r _ ↦ ⟨0, by simp⟩⟩, ?_⟩
   rintro P ⟨⟨c, -, hc, rfl⟩, -⟩
-  exact sum_smul_msymm_eq_zero hlam hc
+  exact sum_smul_msymm_eq_zero_of_dominates hcard hc
 
 /-- **Existence and uniqueness of the Macdonald polynomials**, when the joint eigenvalues of some of
 the difference operators separate `λ` by units from the partitions that it strictly dominates. Let
@@ -206,6 +197,21 @@ theorem existsUnique_macdonald_of_forall_exists_isUnit_sub {q t : R} {S : Set �
       ← toMatrix_differenceEnd_apply_self q t r n l] at hev
   exact sum_smul_msymm_congr fun ν hν ↦ congrFun (hw.trans hvc.symm) ⟨ν, hν⟩
 
+/-- **The first difference operator alone determines the Macdonald polynomials**, when its
+eigenvalue at `λ` differs by a unit from its eigenvalue at every partition with at most `N` parts
+that is strictly dominated by `λ`: then there is a unique symmetric polynomial `P = ∑_ν c_ν m_ν` in
+`N` variables with `c_λ = 1` and `c_ν = 0` unless `λ` dominates `ν`, that is an eigenvector of
+`D_N^1`. -/
+theorem existsUnique_difference_one_eq_of_forall_isUnit_sub {q t : R} {lam : n.Partition}
+    (hsep : ∀ ν : n.Partition, ν.parts.card ≤ N → lam.StrictlyDominates ν →
+      IsUnit (eigenvalue q t N 1 lam - eigenvalue q t N 1 ν)) :
+    ∃! P : MvPolynomial (Fin N) R,
+      (∃ c : n.Partition → R, c lam = 1 ∧ (∀ ν, c ν ≠ 0 → lam.Dominates ν) ∧
+        P = ∑ ν, c ν • msymm (Fin N) R ν) ∧
+      ∃ e : R, difference q t 1 P = algebraMap R _ e * algebraMap _ _ P := by
+  simpa only [Set.mem_singleton_iff, forall_eq] using
+    existsUnique_macdonald_of_forall_exists_isUnit_sub (S := {1}) fun ν hν h ↦ ⟨1, rfl, hsep ν hν h⟩
+
 end Domain
 
 section Field
@@ -224,10 +230,8 @@ theorem existsUnique_macdonald_of_one_mem (hqt : AlgebraicIndependent k ![q, t])
         P = ∑ ν, c ν • msymm (Fin N) K ν) ∧
       ∀ r ∈ S, ∃ e : K, difference q t r P = algebraMap K _ e * algebraMap _ _ P := by
   have : Nontrivial k := (algebraMap k K).domain_nontrivial
-  refine existsUnique_macdonald_of_forall_exists_isUnit_sub fun ν hν hlamν ↦
-    ⟨1, hS, isUnit_iff_ne_zero.2 (sub_ne_zero.2 fun h ↦ ?_)⟩
-  obtain ⟨hdom, hne⟩ := Nat.Partition.strictlyDominates_iff.1 hlamν
-  exact hne (eigenvalue_one_injOn hqt (hdom.card_parts_le.trans hν) hν h)
+  exact existsUnique_macdonald_of_forall_exists_isUnit_sub fun ν hν hlamν ↦
+    ⟨1, hS, isUnit_eigenvalue_one_sub_of_injOn (eigenvalue_one_injOn hqt) hν hlamν⟩
 
 /-- **Existence and uniqueness of the Macdonald polynomials** over a field `K`, for `q` and `t`
 algebraically independent over a commutative ring `k`, such as `ℚ`: for every partition `λ` of `n`
