@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.Aspherical
 public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.FirstHomology
-public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.FreeLoop
+public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.FreeLoop.Basic
 public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.Hurewicz
 public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.ReducedHomology
 public import TauCeti.AlgebraicTopology.Singular.Contractible

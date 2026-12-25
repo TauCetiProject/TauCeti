@@ -60,6 +60,8 @@ For `k = 1` the same comparison, with conjugacy classes of `π₁(X, x)` in plac
 * `TauCeti.homotopyGroupEquivSphereMapComponents`: `π_k(X, x) ≃ π₀ Map(S^k, X)` for simply
   connected `X`, and `TauCeti.zerothHomotopyBasedMapEquivSphereMap`: forgetting the basepoint is
   then a bijection `π₀ Map_*(S^k, X) ≃ π₀ Map(S^k, X)`.
+* `TauCeti.homotopyGroupEquivSphereMapComponentsOfTrivialAction`: the comparison under path
+  connectedness and trivial fundamental-group action in degree `k`.
 * `TauCeti.zerothHomotopySphereSelfMapEquivInt`: `π₀ Map(Sⁿ, Sⁿ) ≃ ℤ` for `n ≥ 2`.
 
 ## References
@@ -160,12 +162,72 @@ theorem sphereMapComponent_mk (p : Ω^ (Fin k) X x) :
     sphereMapComponent k s₀ x ⟦p⟧ = .mk ((basedMapSphereHomeomorph k x s₀).symm p).val :=
   (rfl)
 
+/-- The identity homotopy class maps to the component of the constant sphere map. -/
+@[simp]
+theorem sphereMapComponent_one :
+    sphereMapComponent k s₀ x 1 = .mk (ContinuousMap.const _ x) := by
+  rw [HomotopyGroup.one_def, sphereMapComponent_mk]
+  congr 1
+  exact congrArg Subtype.val <|
+    (Homeomorph.symm_apply_eq _).2 (basedMapSphereHomeomorph_const ..).symm
+
 /-- Through `π₀ Map_*(S^k, X) ≃ π_k(X, x)`, `sphereMapComponent` sends the path component of a
 based map to the path component of the underlying unbased map. -/
 theorem sphereMapComponent_zerothHomotopyBasedMapSphereEquiv_mk
     (f : BasedMap (sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) X s₀ x) :
     sphereMapComponent k s₀ x (zerothHomotopyBasedMapSphereEquiv k x s₀ (.mk f)) = .mk f.val := by
   rw [zerothHomotopyBasedMapSphereEquiv_mk, sphereMapComponent_mk, Homeomorph.symm_apply_apply]
+
+variable {k s₀ x} in
+/-- Passing to the free component commutes with postcomposition. -/
+theorem _root_.ContinuousMap.sphereMapComponent_map {Y : Type*} [TopologicalSpace Y]
+    {y : Y} (g : C(X, Y)) (hg : g x = y) (a : HomotopyGroup (Fin k) X x) :
+    sphereMapComponent k s₀ y (HomotopyGroup.map g hg a) =
+      ZerothHomotopy.map ⟨g.comp, ContinuousMap.continuous_postcomp g⟩
+        (sphereMapComponent k s₀ x a) := by
+  induction a using Quotient.inductionOn with | h p => ?_
+  obtain ⟨p₀, rfl⟩ := (basedMapSphereHomeomorph k x s₀).surjective p
+  rw [HomotopyGroup.map_mk, sphereMapComponent_mk, ← basedMapSphereHomeomorph_map _ _ _ g hg,
+    Homeomorph.symm_apply_apply, sphereMapComponent_mk, Homeomorph.symm_apply_apply,
+    ZerothHomotopy.map_mk]
+  exact congrArg ZerothHomotopy.mk (ContinuousMap.ext fun z ↦ BasedMap.map_apply _ _ _ z)
+
+/-- Changing the pole used to turn cubes into sphere maps precomposes the free component by the
+homeomorphism comparing the two collapse maps. -/
+theorem map_compRightContinuousMap_onePointHomeomorphSphere_sphereMapComponent
+    (s₁ : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1)
+    (a : HomotopyGroup (Fin k) X x) :
+    ZerothHomotopy.map (ContinuousMap.compRightContinuousMap X
+      ((onePointHomeomorphSphere k s₀).symm.trans (onePointHomeomorphSphere k s₁)).toContinuousMap)
+      (sphereMapComponent k s₁ x a) =
+      sphereMapComponent k s₀ x a := by
+  induction a using Quotient.inductionOn with | h p => ?_
+  rw [sphereMapComponent_mk, sphereMapComponent_mk, ZerothHomotopy.map_mk,
+    ContinuousMap.compRightContinuousMap_apply]
+  apply congrArg ZerothHomotopy.mk
+  apply ContinuousMap.ext
+  intro z
+  obtain ⟨t, rfl⟩ := sphereCollapse_surjective k s₀ z
+  have h : ((onePointHomeomorphSphere k s₀).symm.trans
+      (onePointHomeomorphSphere k s₁)) (sphereCollapse k s₀ t) = sphereCollapse k s₁ t := by
+    rw [sphereCollapse_apply, sphereCollapse_apply, Homeomorph.trans_apply,
+      Homeomorph.symm_apply_apply]
+  rw [ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap, h]
+  simp only [basedMapSphereHomeomorph_symm_apply]
+
+variable {k s₀ x} in
+/-- Transporting the basepoint preserves the unbased component of the sphere map. -/
+@[simp]
+theorem _root_.Path.sphereMapComponent_homotopyGroupTransport {y : X} (γ : Path x y)
+    (a : HomotopyGroup (Fin k) X x) :
+    sphereMapComponent k s₀ y (homotopyGroupTransport γ a) = sphereMapComponent k s₀ x a := by
+  symm
+  induction a using Quotient.inductionOn with | h p => ?_
+  rw [homotopyGroupTransport_mk, sphereMapComponent_mk, sphereMapComponent_mk,
+    ZerothHomotopy.mk_eq_mk_iff, joined_val_iff_exists_homotopyAlong_basedMapSphereHomeomorph]
+  refine ⟨γ, ?_⟩
+  rw [Homeomorph.apply_symm_apply, Homeomorph.apply_symm_apply]
+  exact ⟨GenLoop.collarHomotopyAlong γ p⟩
 
 variable {k s₀ x} in
 /-- **Free homotopy classes of based maps are the orbits of `π₁(X, x)`.** Two classes of
@@ -302,27 +364,97 @@ theorem sphereMapComponentsEquivSigma_apply_fst (B : PathComponentBasepoints X)
     (sphereMapComponentsEquivSigma k s₀ B c).1 = sphereMapComponentBase k X s₀ c :=
   (rfl)
 
-/-- **For simply connected `X`, `π_k(X, x)` is the set of path components of `Map(S^k, X)`:** the
-action of `π₁(X, x)` is trivial, so free and based homotopy classes of maps `S^k → X` agree. -/
-def homotopyGroupEquivSphereMapComponents [SimplyConnectedSpace X] :
+private theorem bijective_sphereMapComponent_of_trivialAction [PathConnectedSpace X]
+    (h : ∀ (γ : FundamentalGroup X x) (a : HomotopyGroup (Fin k) X x), γ • a = a) :
+    Function.Bijective (sphereMapComponent k s₀ x) := by
+  constructor
+  · intro a b hab
+    obtain ⟨γ, hγ⟩ := sphereMapComponent_eq_iff.1 hab
+    rw [← hγ]
+    exact (h γ a).symm
+  · intro c
+    obtain ⟨a, ha⟩ := (orbitEquivSphereMapComponents k s₀ x).surjective c
+    induction a using Quotient.inductionOn with | h a => ?_
+    refine ⟨a, ?_⟩
+    rwa [orbitEquivSphereMapComponents_apply, sphereMapComponentOfOrbit_mk] at ha
+
+/-- For a path-connected target on which the fundamental group acts trivially in degree `k`,
+forgetting the basepoint identifies `π_k(X, x)` with the components of `Map(S^k, X)`. -/
+def homotopyGroupEquivSphereMapComponentsOfTrivialAction [PathConnectedSpace X]
+    (h : ∀ (γ : FundamentalGroup X x) (a : HomotopyGroup (Fin k) X x), γ • a = a) :
     HomotopyGroup (Fin k) X x ≃
       ZerothHomotopy C(sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1, X) :=
   Equiv.ofBijective (sphereMapComponent k s₀ x)
-    ⟨fun a b h ↦ by
-      obtain ⟨γ, hγ⟩ := sphereMapComponent_eq_iff.1 h
-      rw [← hγ]
-      exact (fundamentalGroup_smul_eq_self γ a).symm,
-    fun c ↦ by
-      obtain ⟨a, ha⟩ := (orbitEquivSphereMapComponents k s₀ x).surjective c
-      induction a using Quotient.inductionOn with | h a => ?_
-      refine ⟨a, ?_⟩
-      rwa [orbitEquivSphereMapComponents_apply, sphereMapComponentOfOrbit_mk] at ha⟩
+    (bijective_sphereMapComponent_of_trivialAction k s₀ x h)
+
+/-- The comparison with free sphere maps forgets the basepoint. -/
+@[simp]
+theorem homotopyGroupEquivSphereMapComponentsOfTrivialAction_apply [PathConnectedSpace X]
+    (h : ∀ (γ : FundamentalGroup X x) (a : HomotopyGroup (Fin k) X x), γ • a = a)
+    (a : HomotopyGroup (Fin k) X x) :
+    homotopyGroupEquivSphereMapComponentsOfTrivialAction k s₀ x h a =
+      sphereMapComponent k s₀ x a := by
+  rw [homotopyGroupEquivSphereMapComponentsOfTrivialAction, Equiv.ofBijective_apply]
+
+/-- Forgetting the basepoint after choosing the inverse class returns the free component. -/
+@[simp]
+theorem sphereMapComponent_homotopyGroupEquivSphereMapComponentsOfTrivialAction_symm_apply
+    [PathConnectedSpace X]
+    (h : ∀ (γ : FundamentalGroup X x) (a : HomotopyGroup (Fin k) X x), γ • a = a)
+    (c : ZerothHomotopy C(sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1, X)) :
+    sphereMapComponent k s₀ x
+      ((homotopyGroupEquivSphereMapComponentsOfTrivialAction k s₀ x h).symm c) = c := by
+  rw [← homotopyGroupEquivSphereMapComponentsOfTrivialAction_apply k s₀ x h,
+    Equiv.apply_symm_apply]
+
+/-- The inverse comparison recovers the original class when the action is trivial. -/
+@[simp]
+theorem homotopyGroupEquivSphereMapComponentsOfTrivialAction_symm_sphereMapComponent
+    [PathConnectedSpace X]
+    (h : ∀ (γ : FundamentalGroup X x) (a : HomotopyGroup (Fin k) X x), γ • a = a)
+    (a : HomotopyGroup (Fin k) X x) :
+    (homotopyGroupEquivSphereMapComponentsOfTrivialAction k s₀ x h).symm
+      (sphereMapComponent k s₀ x a) = a := by
+  rw [← homotopyGroupEquivSphereMapComponentsOfTrivialAction_apply k s₀ x h,
+    Equiv.symm_apply_apply]
+
+/-- The inverse reads the class of any based representative of a free sphere family. -/
+@[simp]
+theorem homotopyGroupEquivSphereMapComponentsOfTrivialAction_symm_mk_val [PathConnectedSpace X]
+    (h : ∀ (γ : FundamentalGroup X x) (a : HomotopyGroup (Fin k) X x), γ • a = a)
+    (f : BasedMap (sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) X s₀ x) :
+    (homotopyGroupEquivSphereMapComponentsOfTrivialAction k s₀ x h).symm (.mk f.val) =
+      zerothHomotopyBasedMapSphereEquiv k x s₀ (.mk f) := by
+  rw [Equiv.symm_apply_eq, homotopyGroupEquivSphereMapComponentsOfTrivialAction_apply,
+    sphereMapComponent_zerothHomotopyBasedMapSphereEquiv_mk]
+
+/-- For a simply connected target, free and based homotopy classes of sphere maps agree. -/
+def homotopyGroupEquivSphereMapComponents [SimplyConnectedSpace X] :
+    HomotopyGroup (Fin k) X x ≃
+      ZerothHomotopy C(sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1, X) :=
+  homotopyGroupEquivSphereMapComponentsOfTrivialAction k s₀ x fundamentalGroup_smul_eq_self
 
 @[simp]
 theorem homotopyGroupEquivSphereMapComponents_apply [SimplyConnectedSpace X]
     (a : HomotopyGroup (Fin k) X x) :
-    homotopyGroupEquivSphereMapComponents k s₀ x a = sphereMapComponent k s₀ x a :=
-  (rfl)
+    homotopyGroupEquivSphereMapComponents k s₀ x a = sphereMapComponent k s₀ x a := by
+  rw [homotopyGroupEquivSphereMapComponents,
+    homotopyGroupEquivSphereMapComponentsOfTrivialAction_apply]
+
+/-- Forgetting the basepoint after choosing the inverse class returns the free component. -/
+@[simp]
+theorem sphereMapComponent_homotopyGroupEquivSphereMapComponents_symm_apply
+    [SimplyConnectedSpace X]
+    (c : ZerothHomotopy C(sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1, X)) :
+    sphereMapComponent k s₀ x ((homotopyGroupEquivSphereMapComponents k s₀ x).symm c) = c := by
+  rw [← homotopyGroupEquivSphereMapComponents_apply k s₀ x, Equiv.apply_symm_apply]
+
+/-- The inverse comparison recovers the original simply connected class. -/
+@[simp]
+theorem homotopyGroupEquivSphereMapComponents_symm_sphereMapComponent
+    [SimplyConnectedSpace X] (a : HomotopyGroup (Fin k) X x) :
+    (homotopyGroupEquivSphereMapComponents k s₀ x).symm (sphereMapComponent k s₀ x a) = a := by
+  rw [← homotopyGroupEquivSphereMapComponents_apply k s₀ x, Equiv.symm_apply_apply]
 
 /-- The inverse of `homotopyGroupEquivSphereMapComponents` sends the path component of the
 underlying unbased map of a based map `f` to the class of `f`. -/
@@ -331,8 +463,8 @@ theorem homotopyGroupEquivSphereMapComponents_symm_mk_val [SimplyConnectedSpace 
     (f : BasedMap (sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) X s₀ x) :
     (homotopyGroupEquivSphereMapComponents k s₀ x).symm (.mk f.val) =
       zerothHomotopyBasedMapSphereEquiv k x s₀ (.mk f) := by
-  rw [Equiv.symm_apply_eq, homotopyGroupEquivSphereMapComponents_apply,
-    sphereMapComponent_zerothHomotopyBasedMapSphereEquiv_mk]
+  rw [homotopyGroupEquivSphereMapComponents,
+    homotopyGroupEquivSphereMapComponentsOfTrivialAction_symm_mk_val]
 
 /-- **For simply connected `X`, the unbased mapping space `Map(S^k, X)` has the same path
 components as the based one:** forgetting the basepoint is a bijection

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Spherical
-public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.FreeLoop
+public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.FreeLoop.Basic
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Cross
 public import TauCeti.AlgebraicTopology.Singular.Cubical.CrossProduct.Complex
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Triangulation.Comparison
@@ -547,37 +547,19 @@ loop `t ↦ (s ↦ p (s, t))` of loops at `x`, read as circle maps. -/
 private theorem exists_freeLoopTorus_eq {x : Q} (p : Ω^ (Fin 2) Q x) :
     ∃ (Λ : Ω^ (Fin 1) C(Circle, Q) (ContinuousMap.const Circle x)) (hΛ : ∀ t, Λ t 1 = x),
       GenLoop.freeLoopTorus Λ hΛ = p := by
-  have hφ : Continuous fun q : I × I ↦ (![q.2, q.1] : Fin 2 → I) :=
-    continuous_pi fun i ↦ by
-      fin_cases i <;>
-        simp only [Fin.zero_eta, Fin.mk_one, Fin.isValue, Matrix.cons_val_zero,
-          Matrix.cons_val_one, Matrix.cons_val_fin_one] <;> fun_prop
-  -- `P t` is the closed path `s ↦ p (s, t)`.
-  let P : C(I, C(I, Q)) := ContinuousMap.curry (p.val.comp ⟨_, hφ⟩)
-  have hP (t s : I) : P t s = p ![s, t] := rfl
-  have hb (t : I) {s : I} (hs : s = 0 ∨ s = 1) : P t s = x :=
-    GenLoop.boundary p _ ⟨0, by simpa using hs⟩
-  have hP0 (t : I) : P t 0 = P t 1 := (hb t (.inl rfl)).trans (hb t (.inr rfl)).symm
-  let Λ : C(Fin 1 → I, C(Circle, Q)) :=
-    ⟨fun t ↦ circleMapHomeomorphClosedUnitPath.symm ⟨P (t 0), hP0 (t 0)⟩,
-      circleMapHomeomorphClosedUnitPath.symm.continuous.comp
-        ((P.continuous.comp (continuous_apply 0)).subtype_mk _)⟩
-  have hΛ (t : Fin 1 → I) (s : I) : Λ t (unitToCircle s) = p ![s, t 0] :=
-    (circleMapHomeomorphClosedUnitPath_symm_unitToCircle _ s).trans (hP _ s)
-  have hconst (t : Fin 1 → I) (ht : t 0 = 0 ∨ t 0 = 1) : Λ t = ContinuousMap.const Circle x := by
-    ext z
-    obtain ⟨s, rfl⟩ := unitToCircle_surjective z
-    rw [hΛ, ContinuousMap.const_apply]
-    exact GenLoop.boundary p _ ⟨1, by simpa using ht⟩
-  refine ⟨⟨Λ, fun t ⟨i, hi⟩ ↦ by rw [Subsingleton.elim i 0] at hi; exact hconst t hi⟩,
-    fun t ↦ ?_, ?_⟩
-  · rw [← unitToCircle_zero]
-    exact (hΛ t 0).trans (GenLoop.boundary p _ ⟨0, by simp⟩)
-  · ext z
-    rw [GenLoop.freeLoopTorus_apply]
-    refine (hΛ _ _).trans (congrArg p ?_)
-    funext i
-    fin_cases i <;> rfl
+  let p' := GenLoop.congr x (Equiv.swap (0 : Fin 2) 1) p
+  refine ⟨shiftedFreeLoopFamily 0 p', shiftedFreeLoopFamily_apply_one 0 p', ?_⟩
+  apply GenLoop.ext
+  intro z
+  rw [GenLoop.freeLoopTorus_apply, shiftedFreeLoopFamily_apply]
+  simp only [p', GenLoop.congr_apply]
+  apply congrArg p
+  funext i
+  fin_cases i
+  · simp only [Fin.zero_eta, Equiv.swap_apply_left]
+    rw [show (1 : Fin 2) = Fin.last 1 from rfl, Fin.snoc_last]
+  · simp only [Fin.mk_one, Equiv.swap_apply_right]
+    rw [← Fin.castSucc_zero, Fin.snoc_castSucc]
 
 /-- The torus class of a loop of based loops at `x` is a cubical Hurewicz class of `π₂(Q, x)`. -/
 private theorem cubicalFreeLoopTorusClassHom_map_val_mem_range {x : Q}

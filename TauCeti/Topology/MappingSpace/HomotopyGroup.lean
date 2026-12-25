@@ -35,7 +35,7 @@ the kernel of evaluation (`TauCeti.injective_basedMapHomotopyGroupHom`,
 For maps out of a circle or a sphere, the based maps are an iterated loop space, and taking `e` to
 be the loop-space shift gives the split short exact sequences
 `1 → π_{m+1+k}(Q) → π_{m+1}(Map(Sᵏ, Q)) → π_{m+1}(Q) → 1` of
-`TauCeti.AlgebraicTopology.Homotopy.LoopSpace.FreeLoop` and
+`TauCeti.AlgebraicTopology.Homotopy.LoopSpace.FreeLoop.Basic` and
 `TauCeti.AlgebraicTopology.Homotopy.LoopSpace.Sphere.Map`.
 
 ## References

@@ -5,7 +5,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.FreeLoop
+public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.FreeLoop.Basic
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.FreeLoop
 public import TauCeti.Geometry.Manifold.SmoothApprox.HomotopyGroup
 
@@ -90,16 +90,9 @@ def contractibleRegularLoopsHomotopyGroupMulEquivSucc
     [Subsingleton (π_ (m + 1) M x)] :
     π_ (m + 1) (contractibleRegularLoops (I := I) (M := M) n)
       (constContractibleRegularLoop (I := I) n x) ≃*
-      π_ (m + 2) M x := by
-  have hsurj : Function.Surjective (contractibleLoopHomotopyGroupHom x m) := by
-    intro a
-    have h : a ∈ (contractibleLoopHomotopyGroupHom x m).range := by
-      rw [range_contractibleLoopHomotopyGroupHom, MonoidHom.mem_ker]
-      exact Subsingleton.elim _ _
-    exact MonoidHom.mem_range.mp h
-  exact (contractibleRegularLoopsHomotopyGroupMulEquiv e n x).trans
-    (MulEquiv.ofBijective (contractibleLoopHomotopyGroupHom x m)
-      ⟨injective_contractibleLoopHomotopyGroupHom x m, hsurj⟩).symm
+      π_ (m + 2) M x :=
+  (contractibleRegularLoopsHomotopyGroupMulEquiv e n x).trans
+    (homotopyGroupSuccMulEquivContractibleLoops x m inferInstance).symm
 
 /-- The free-loop map sends the higher homotopy class back to the corresponding continuous
 contractible loop class. -/
@@ -112,8 +105,8 @@ theorem contractibleLoopHomotopyGroupHom_contractibleRegularLoopsHomotopyGroupMu
     contractibleLoopHomotopyGroupHom x m
       (contractibleRegularLoopsHomotopyGroupMulEquivSucc e n x m a) =
         contractibleRegularLoopsHomotopyGroupMulEquiv e n x a := by
-  simp only [contractibleRegularLoopsHomotopyGroupMulEquivSucc, MulEquiv.trans_apply]
-  exact MulEquiv.ofBijective_apply_symm_apply (contractibleLoopHomotopyGroupHom x m) _
+  rw [contractibleRegularLoopsHomotopyGroupMulEquivSucc, MulEquiv.trans_apply,
+    contractibleLoopHomotopyGroupHom_homotopyGroupSuccMulEquivContractibleLoops_symm_apply]
 
 end TauCeti
 
