@@ -50,22 +50,17 @@ theorem cartanMatrix_nondegenerate' {ι R M N : Type*} [Finite ι] [CommRing R]
   obtain ⟨v, hv0, hv⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet
   -- `y = ∑ vⱼ αⱼ^∨` is killed by all simple roots, hence by all roots.
   let y : N := ∑ j : b.support, v j • P.coroot j
-  have hsimple (i : b.support) : P.root' i y = 0 := by
-    rw [b.root'_sum_zsmul_coroot, hv, Pi.zero_apply, Int.cast_zero]
-  have hroot : P.rootSpan R ≤ LinearMap.ker (P.toLinearMap.flip y) := by
-    rw [← b.span_root_support, Submodule.span_le]
-    rintro - ⟨i, hi, rfl⟩
-    exact hsimple ⟨i, hi⟩
-  have hy (k : ι) : P.root' k y = 0 := hroot (Submodule.subset_span ⟨k, rfl⟩)
-  -- `nⱼ αⱼ = 2 ∑ₖ ⟨αₖ, αⱼ^∨⟩ αₖ` with a positive integer `nⱼ`, so
-  -- `∑ⱼ vⱼ nⱼ αⱼ = 2 ∑ₖ ⟨αₖ, y⟩ αₖ = 0`.
-  let n (j : ι) : ℤ := ∑ k, P.pairingIn ℤ k j * P.pairingIn ℤ k j
-  have hn (j : ι) : n j ≠ 0 :=
-    (Finset.sum_pos' (fun k _ ↦ mul_self_nonneg _) ⟨j, Finset.mem_univ _, by simp⟩).ne'
-  have hnj (j : ι) : (n j : R) • P.root j = 2 • P.CoPolarization (P.coroot j) := by
+  have hy (k : ι) : P.root' k y = 0 :=
+    P.flip.coroot'_eq_zero_of_forall_mem_support b.flip (fun i hi ↦
+      (b.root'_sum_zsmul_coroot v ⟨i, hi⟩).trans (by rw [hv, Pi.zero_apply, Int.cast_zero])) k
+  -- `nⱼ αⱼ = 2 ∑ₖ ⟨αₖ, αⱼ^∨⟩ αₖ`, where the positive integer `nⱼ` is the length of `αⱼ^∨` for the
+  -- coroot form, so `∑ⱼ vⱼ nⱼ αⱼ = 2 ∑ₖ ⟨αₖ, y⟩ αₖ = 0`.
+  let B : P.flip.RootPositiveForm ℤ := P.flip.posRootForm ℤ
+  have hnj (j : ι) : (B.rootLength j : R) • P.root j = 2 • P.CoPolarization (P.coroot j) := by
     rw [← P.corootForm_self_smul_root]
-    simp [n, P.corootForm_apply_apply, ← P.algebraMap_pairingIn ℤ]
-  have h0 : ∑ j : b.support, ((v j * n j : ℤ) : R) • P.root j = 0 := by
+    -- The coroot form of `P` is by definition the root form of `P.flip`.
+    exact congrArg (· • P.root j) (B.algebraMap_rootLength j)
+  have h0 : ∑ j : b.support, ((v j * B.rootLength j : ℤ) : R) • P.root j = 0 := by
     calc _ = 2 • P.CoPolarization y := by
           simp only [Int.cast_mul, mul_smul, hnj, y, map_sum, map_zsmul, Finset.smul_sum,
             Int.cast_smul_eq_zsmul]
@@ -73,6 +68,6 @@ theorem cartanMatrix_nondegenerate' {ι R M N : Type*} [Finite ι] [CommRing R]
       _ = 0 := by simp [P.CoPolarization_apply, hy]
   refine hv0 <| funext fun j ↦ ?_
   have h := Fintype.linearIndependent_iff.mp b.linearIndepOn_root.linearIndependent _ h0 j
-  exact (mul_eq_zero.mp (Int.cast_eq_zero.mp h)).resolve_right (hn j)
+  exact (mul_eq_zero.mp (Int.cast_eq_zero.mp h)).resolve_right (B.rootLength_pos j).ne'
 
 end RootPairing.Base
