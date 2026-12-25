@@ -117,8 +117,9 @@ theorem exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂
   have hcB {D : Set (ℝ × ℝ)} (hD : IsCompact D) :=
     hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le hD isCompact_univ
       (fun α _ ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
-      (fun z _ x _ ↦ hJt z x) (fun _ _ _ _ ↦ hKs.contMDiffAt.of_le one_le_two)
-      (fun _ _ _ _ ↦ hKt.contMDiffAt.of_le one_le_two) he
+      (fun α _ ↦ (hX hKs α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
+      (fun α _ ↦ (hX hKt α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
+      (fun z _ x _ ↦ hJt z x) he
   obtain ⟨r, κ, hrκ⟩ := hω.exists_forall_closedBall_subset_forall_exists_rescale_of_concentration
     (U := univ) isOpen_univ hJ (hX hKs) (hX hKt) (fun z _ ↦ hJt z) (fun z _ ↦ hJ₀ z)
     (fun D hD _ ↦ (hcB hD).imp fun _ ⟨hc, _, hJc, _⟩ ↦
