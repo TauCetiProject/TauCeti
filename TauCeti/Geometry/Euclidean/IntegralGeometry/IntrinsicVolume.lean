@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Geometry.Euclidean.Volume.UnitBall
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import TauCeti.Analysis.Convex.Parallel
+import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -312,12 +313,11 @@ translations: `φ (x +ᵥ K) = φ K` for every compact convex `K`. -/
 theorem IsMotionInvariant.apply_vadd [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     {φ : Set E → ℝ} (hφ : IsMotionInvariant φ) (x : E) {K : Set E} (hK : IsCompact K)
     (hKc : Convex ℝ K) : φ (x +ᵥ K) = φ K := by
-  have h : ((AffineIsometryEquiv.constVAdd ℝ E x).linear : E →ₗ[ℝ] E) = LinearMap.id :=
-    LinearMap.ext fun v ↦ by
-      simpa [AffineIsometryEquiv.linear_eq_linear_isometry] using
-        (AffineIsometryEquiv.constVAdd ℝ E x).map_vsub v 0
   have := isMotionInvariant_def.1 hφ (AffineIsometryEquiv.constVAdd ℝ E x)
-    (by rw [h, LinearMap.det_id]) K hK hKc
+    (by
+      rw [AffineIsometryEquiv.linear_eq_linear_isometry,
+        AffineIsometryEquiv.linearIsometryEquiv_constVAdd]
+      exact LinearMap.det_id) K hK hKc
   rwa [AffineIsometryEquiv.coe_constVAdd, image_vadd] at this
 
 variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]

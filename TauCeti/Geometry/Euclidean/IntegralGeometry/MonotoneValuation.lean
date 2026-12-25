@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Convex.Body.HausdorffContinuous
 public import TauCeti.Geometry.Euclidean.IntegralGeometry.IntrinsicVolume
+import TauCeti.Analysis.Convex.SegmentSum
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Basic.NNReal.MonotoneAdditive
+import TauCeti.Topology.Algebra.Monoid
 
 /-!
 # Increasing valuations: segments act linearly, and continuity
@@ -68,85 +70,8 @@ namespace TauCeti
 
 section Segment
 
-variable {E : Type*} [AddCommGroup E] [Module ℝ E]
-
-/-- For `r ≥ 0`, a point lies in `K + r • [0, v]` exactly when `x - α • v ∈ K` for some
-`α ∈ [0, r]`. -/
-private theorem mem_add_smul_segment_zero_iff {K : Set E} {r : ℝ} (hr : 0 ≤ r) (v x : E) :
-    x ∈ K + r • segment ℝ 0 v ↔ ∃ α ∈ Icc 0 r, x - α • v ∈ K := by
-  have h₁ : r • segment ℝ (0 : E) v = segment ℝ 0 (r • v) := by
-    convert image_segment ℝ (LinearMap.lsmul ℝ E r).toAffineMap 0 v using 1
-    · ext
-      simp [mem_smul_set]
-    · simp
-  have h₂ : segment ℝ 0 (r • v) = (· • v) '' Icc 0 r := by
-    rw [← segment_eq_Icc hr]
-    simpa using (image_segment ℝ ((LinearMap.id : ℝ →ₗ[ℝ] ℝ).smulRight v).toAffineMap 0 r).symm
-  rw [h₁, h₂]
-  simp only [mem_add, mem_image]
-  constructor
-  · rintro ⟨k, hk, _, ⟨α, hα, rfl⟩, rfl⟩
-    exact ⟨α, hα, by simpa using hk⟩
-  · rintro ⟨α, hα, hx⟩
-    exact ⟨_, hx, _, ⟨α, hα, rfl⟩, sub_add_cancel x _⟩
-
-/-- For `s, r ≥ 0`, the union of `K + s • [0, v]` and `s • v + (K + r • [0, v])` is
-`K + (s + r) • [0, v]`. -/
-private theorem add_smul_segment_zero_union_vadd (K : Set E) (v : E) {s r : ℝ} (hs : 0 ≤ s)
-    (hr : 0 ≤ r) :
-    (K + s • segment ℝ 0 v) ∪ ((s • v) +ᵥ (K + r • segment ℝ 0 v)) =
-      K + (s + r) • segment ℝ 0 v := by
-  ext x
-  rw [mem_union, mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, mem_add_smul_segment_zero_iff hs,
-    mem_add_smul_segment_zero_iff hr, mem_add_smul_segment_zero_iff (add_nonneg hs hr)]
-  constructor
-  · rintro (⟨α, ⟨h₀, h₁⟩, h⟩ | ⟨α, ⟨h₀, h₁⟩, h⟩)
-    · exact ⟨α, ⟨h₀, by linarith⟩, h⟩
-    · refine ⟨s + α, ⟨by linarith, by linarith⟩, ?_⟩
-      convert h using 1
-      rw [add_smul]
-      abel
-  · rintro ⟨α, ⟨h₀, h₁⟩, h⟩
-    rcases le_total α s with hαs | hαs
-    · exact Or.inl ⟨α, ⟨h₀, hαs⟩, h⟩
-    · refine Or.inr ⟨α - s, ⟨by linarith, by linarith⟩, ?_⟩
-      convert h using 1
-      rw [sub_smul]
-      abel
-
-/-- For a convex `K` and `s, r ≥ 0`, the intersection of `K + s • [0, v]` and
-`s • v + (K + r • [0, v])` is `s • v + K`. -/
-private theorem add_smul_segment_zero_inter_vadd {K : Set E} (hKc : Convex ℝ K) (v : E) {s r : ℝ}
-    (hs : 0 ≤ s) (hr : 0 ≤ r) :
-    (K + s • segment ℝ 0 v) ∩ ((s • v) +ᵥ (K + r • segment ℝ 0 v)) = (s • v) +ᵥ K := by
-  ext x
-  rw [mem_inter_iff, mem_vadd_set_iff_neg_vadd_mem, mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add,
-    mem_add_smul_segment_zero_iff hs, mem_add_smul_segment_zero_iff hr, neg_add_eq_sub]
-  constructor
-  · rintro ⟨⟨α, ⟨_, hαs⟩, hα⟩, ⟨β, ⟨hβ, _⟩, h⟩⟩
-    -- The parameters `γ` with `x - γ • v ∈ K` form an interval containing `α ≤ s ≤ s + β`.
-    have hI : Convex ℝ {γ : ℝ | x - γ • v ∈ K} := by
-      intro γ₁ hγ₁ γ₂ hγ₂ a b ha hb hab
-      simp only [mem_ofPred_eq, smul_eq_mul] at hγ₁ hγ₂ ⊢
-      convert hKc hγ₁ hγ₂ ha hb hab using 1
-      obtain rfl : b = 1 - a := by linarith
-      module
-    have hsβ : s + β ∈ {γ : ℝ | x - γ • v ∈ K} := by
-      simpa only [mem_ofPred_eq, add_smul, sub_sub] using h
-    exact (convex_iff_ordConnected.1 hI).out hα hsβ ⟨hαs, by linarith⟩
-  · intro h
-    exact ⟨⟨s, ⟨hs, le_rfl⟩, h⟩, ⟨0, ⟨le_rfl, hr⟩, by simpa using h⟩⟩
-
-/-- `K + t • [u, v]` is the translate by `t • u` of `K + t • [0, v - u]`. -/
-private theorem add_smul_segment_eq_vadd (K : Set E) (t : ℝ) (u v : E) :
-    K + t • segment ℝ u v = (t • u) +ᵥ (K + t • segment ℝ 0 (v - u)) := by
-  have h : segment ℝ u v = u +ᵥ segment ℝ 0 (v - u) := by
-    rw [vadd_segment, vadd_eq_add, vadd_eq_add, add_zero, add_sub_cancel]
-  rw [h, ← add_vadd_comm]
-  congr 1
-  simp only [← image_vadd, vadd_eq_add, ← singleton_add, smul_add, smul_set_singleton]
-
-variable [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E] {φ : Set E → ℝ}
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [ContinuousAdd E]
+  [ContinuousSMul ℝ E] {φ : Set E → ℝ}
 
 /-- The case `u = 0` of `TauCeti.apply_add_smul_segment_eq`. -/
 private theorem apply_add_smul_segment_zero_eq (hval : IsConvexValuation φ)
@@ -194,7 +119,7 @@ theorem apply_add_smul_segment_eq (hval : IsConvexValuation φ)
     hK.add ((isCompact_segment ℝ 0 _).smul r)
   have hv (r : ℝ) : Convex ℝ (K + r • segment ℝ 0 (v - u)) :=
     hKc.add ((convex_segment 0 _).smul r)
-  have h₁ := add_smul_segment_eq_vadd K 1 u v
+  have h₁ := add_smul_segment_eq_vadd K (1 : ℝ) u v
   simp only [one_smul] at h₁
   rw [add_smul_segment_eq_vadd, htr _ _ (hc t) (hv t), h₁, htr _ _ (by simpa using hc 1)
     (by simpa using hv 1), apply_add_smul_segment_zero_eq hval htr hmono hK hKc _ ht]
@@ -213,7 +138,7 @@ theorem exists_apply_add_smul_segment_eq (hval : IsConvexValuation φ)
     rw [apply_add_smul_segment_eq hval htr hmono hK hKc u v ht, mul_comm]⟩
   rcases K.eq_empty_or_nonempty with rfl | ⟨k, hk⟩
   · simp
-  have h₁ := add_smul_segment_eq_vadd K 1 u v
+  have h₁ := add_smul_segment_eq_vadd K (1 : ℝ) u v
   simp only [one_smul] at h₁
   have hc : IsCompact (K + segment ℝ 0 (v - u)) := hK.add (isCompact_segment ℝ 0 _)
   have hv : Convex ℝ (K + segment ℝ 0 (v - u)) := hKc.add (convex_segment 0 _)
@@ -232,36 +157,11 @@ private theorem sum_smul_segment_neg_spec {ι : Type*} (s : Finset ι) (w : ι �
     IsCompact (∑ i ∈ s, r • segment ℝ (-w i) (w i)) ∧
       Convex ℝ (∑ i ∈ s, r • segment ℝ (-w i) (w i)) ∧
       (0 : E) ∈ ∑ i ∈ s, r • segment ℝ (-w i) (w i) :=
-  ⟨Finset.sum_induction _ IsCompact (fun _ _ ha hb ↦ ha.add hb) isCompact_singleton
-      fun _ _ ↦ (isCompact_segment ℝ _ _).smul r,
+  ⟨isCompact_finsetSum s fun _ _ ↦ (isCompact_segment ℝ _ _).smul r,
     convex_sum _ fun _ _ ↦ (convex_segment _ _).smul r,
     Finset.sum_induction _ (fun A : Set E ↦ (0 : E) ∈ A)
       (fun _ _ ha hb ↦ by simpa using add_mem_add ha hb) zero_mem_zero fun i _ ↦
         ⟨0, by simpa using mem_segment_sub_add (𝕜 := ℝ) (0 : E) (w i), smul_zero r⟩⟩
-
-/-- In a finite-dimensional real normed space, finitely many centred segments have a Minkowski sum
-containing the closed unit ball. -/
-private theorem exists_closedBall_subset_sum_segment [FiniteDimensional ℝ E] :
-    ∃ w : Fin (finrank ℝ E) → E, closedBall (0 : E) 1 ⊆ ∑ i, segment ℝ (-w i) (w i) := by
-  set b := finBasis ℝ E
-  set c := ‖b.equivFunL.toContinuousLinearMap‖
-  refine ⟨fun i ↦ c • b i, fun u hu ↦ ?_⟩
-  rw [← b.sum_repr u]
-  refine finsetSum_mem_finsetSum _ _ _ fun i _ ↦ ?_
-  -- Each coordinate of `u` lies in `[-c, c]`.
-  have hr : b.repr u i ∈ closedBall (0 : ℝ) c := by
-    rw [mem_closedBall, dist_zero_right]
-    calc ‖b.repr u i‖ = ‖b.equivFunL u i‖ := by simp
-      _ ≤ ‖b.equivFunL u‖ := norm_le_pi_norm _ i
-      _ ≤ c * ‖u‖ := b.equivFunL.toContinuousLinearMap.le_opNorm u
-      _ ≤ c * 1 := mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.1 hu) (norm_nonneg _)
-      _ = c := mul_one c
-  rw [Real.closedBall_eq_segment (norm_nonneg _), zero_sub, zero_add] at hr
-  have h := image_segment ℝ ((LinearMap.id : ℝ →ₗ[ℝ] ℝ).smulRight (b i)).toAffineMap (-c) c
-  simp only [LinearMap.coe_toAffineMap, LinearMap.smulRight_apply, LinearMap.id_apply,
-    neg_smul] at h
-  rw [← h]
-  exact mem_image_of_mem _ hr
 
 /-- Adding the dilates `t • [-w i, w i]`, `i ∈ s`, of finitely many centred segments to a nonempty
 convex body `M` raises an increasing translation-invariant valuation `φ` by at most `#s * t` times
