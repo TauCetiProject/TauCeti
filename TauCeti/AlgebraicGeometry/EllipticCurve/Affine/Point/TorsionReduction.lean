@@ -280,7 +280,7 @@ theorem injOn_reductionHom_primaryComponent {p : ℕ} (hp : p.Prime)
   rw [← sub_eq_zero]
   refine eq_zero_of_reductionHom_eq_zero_of_nsmul_eq_zero_of_forall_prime_dvd u
     (pow_ne_zero n hp.ne_zero) (fun ℓ hℓ hℓp ↦ ?_) (by rw [map_sub, hPQ, sub_self]) hn
-  rwa [(Nat.prime_dvd_prime_iff_eq hℓ hp).mp (hℓ.dvd_of_dvd_pow hℓp)]
+  rwa [Nat.prime_eq_prime_of_dvd_pow hℓ hp hℓp]
 
 omit [DecidableEq (ResidueField (u.valuation F).valuationSubring)] in
 /-- **At good reduction, the torsion divides the reduced point count when ramification is small

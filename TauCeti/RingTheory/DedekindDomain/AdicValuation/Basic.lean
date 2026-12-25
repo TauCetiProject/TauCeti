@@ -345,13 +345,9 @@ instance finite_residueField_valuationSubring
 theorem natCard_residueField_valuationSubring :
     Nat.card (IsLocalRing.ResidueField (v.valuation K).valuationSubring) =
       Nat.card (R ⧸ v.asIdeal) := by
-  -- `R` maps into its valuation ring at `v`, which is then the localization at `v.asIdeal`.
-  let : Algebra R (v.valuation K).valuationSubring :=
-    ((algebraMap R K).codRestrict (v.valuation K).valuationSubring
-      fun r ↦ (Valuation.mem_valuationSubring_iff _ _).mpr (v.valuation_le_one r)).toAlgebra
-  have : IsScalarTower R (v.valuation K).valuationSubring K := .of_algebraMap_eq' rfl
+  rw [← v.valuationSubringAtPrime_eq_valuationSubring (K := K)]
   exact (Nat.card_congr (IsLocalization.AtPrime.equivQuotMaximalIdeal v.asIdeal
-    (v.valuation K).valuationSubring).toEquiv).symm
+    (valuationSubringAtPrime K v)).toEquiv).symm
 
 /-- **Uniformisers of the valuation ring at `v`.** An element of the valuation ring of `K` at
 `v` is irreducible, that is a uniformiser, exactly when it has `v`-adic valuation `exp (-1)`. -/
