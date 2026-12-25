@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.MetricSpace.Lipschitz
 public import TauCeti.Analysis.PDE.CompressibleEuler.Acoustical.Function.Basic
@@ -19,7 +20,9 @@ import Mathlib.Order.Zorn
 import Mathlib.Topology.ExtendFrom
 import TauCeti.Analysis.Calculus.MeanValue.CompLipschitz
 import TauCeti.Analysis.Calculus.TangentCone.Basic
+import TauCeti.Analysis.Convex.Measure
 import TauCeti.Data.Set.Graph
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Local
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
@@ -168,6 +171,24 @@ theorem futureDomainOfDependence_congr {κ' : ℝ × E → ℝ × E} (h : EqOn �
   ext p
   simp only [mem_futureDomainOfDependence, isPastInextendible_iff, isPastCausalCurve_congr h]
 
+/-- A past causal curve in a subset of the half-space `[t₀, ∞) × E` which is defined at the time
+`t₀` is defined exactly on `[t₀, p.1]`. By `isPastInextendible_Icc` it is past-inextendible. -/
+theorem IsPastCausalCurve.eq_Icc_of_left_mem (hD : D ⊆ Ici t₀ ×ˢ univ)
+    (hx : IsPastCausalCurve κ D p J x) (ht₀ : t₀ ∈ J) : J = Icc t₀ p.1 :=
+  Subset.antisymm (fun s hs ↦ ⟨(hD (hx.mem s hs)).1, hx.isGreatest.2 hs⟩)
+    (hx.ordConnected.out ht₀ hx.isGreatest.1)
+
+/-- Let `D ⊆ [t₀, ∞) × E` and let `p` depend on a subset `S` of the slice at the time `t₀`. Then
+every past-inextendible causal curve in `D` ending at `p` is defined on `[t₀, p.1]`, and it starts
+in `S`. -/
+theorem IsPastInextendible.eq_Icc_and_mem_of_mem_futureDomainOfDependence
+    (hinext : IsPastInextendible κ D p J x) (hx : IsPastCausalCurve κ D p J x)
+    (hD : D ⊆ Ici t₀ ×ˢ univ) (hS : S ⊆ {t₀} ×ˢ univ) (hp : p ∈ futureDomainOfDependence κ D S) :
+    J = Icc t₀ p.1 ∧ (t₀, x t₀) ∈ S := by
+  obtain ⟨t, ht, htS⟩ := (mem_futureDomainOfDependence.1 hp).2 J x hx hinext
+  obtain rfl : t = t₀ := (hS htS).1
+  exact ⟨hx.eq_Icc_of_left_mem hD ht, htS⟩
+
 omit [NormedSpace ℝ E] in
 /-- Membership in the characteristic boundary. -/
 @[simp]
@@ -263,7 +284,7 @@ theorem futureDomainOfDependence_subset_of_inter_Ici_prod
   exact ⟨t, ht.1, hS hs⟩
 
 /-- At almost every interior time of its interval, a causal curve has a velocity in the cone. -/
-private theorem IsCausalCurve.ae_hasDerivAt (hx : IsCausalCurve κ D J x) {a b : ℝ}
+theorem IsCausalCurve.ae_hasDerivAt (hx : IsCausalCurve κ D J x) {a b : ℝ}
     (hab : Icc a b ⊆ J) : ∀ᵐ t, t ∈ Icc a b → ∃ w, HasDerivAt x w t ∧
       ‖w - (κ (t, x t)).2‖ ≤ (κ (t, x t)).1 := by
   filter_upwards [hx.ae_norm_sub_le, Measure.ae_ne volume a, Measure.ae_ne volume b]
@@ -273,6 +294,26 @@ private theorem IsCausalCurve.ae_hasDerivAt (hx : IsCausalCurve κ D J x) {a b :
   obtain ⟨hd, hw⟩ := ht (hab htI)
   exact ⟨_, hd.hasDerivWithinAt.hasDerivAt hJ, hw⟩
 
+/-- **Comparison along a causal curve.** If a linear functional `g` is at most `φ t` on the
+velocities in the cone at `(t, x t)`, then `g` grows along the curve at most by the integral
+of `φ`. -/
+theorem IsCausalCurve.apply_sub_le_integral_of_forall_le (hx : IsCausalCurve κ D J x)
+    (g : StrongDual ℝ E) {φ : ℝ → ℝ} {a b : ℝ} (ha : a ∈ J) (hb : b ∈ J) (hab : a ≤ b)
+    (hφ : IntervalIntegrable φ volume a b)
+    (hgφ : ∀ t ∈ Icc a b, ∀ w, ‖w - (κ (t, x t)).2‖ ≤ (κ (t, x t)).1 → g w ≤ φ t) :
+    g (x b) - g (x a) ≤ ∫ t in a..b, φ t := by
+  have hac : AbsolutelyContinuousOnInterval (g ∘ x) a b :=
+    g.lipschitzWith.comp_absolutelyContinuousOnInterval
+      (hx.locallyLipschitzOn.locallyAbsolutelyContinuousOn.absolutelyContinuousOnInterval
+        hx.ordConnected ha hb)
+  refine hac.integral_deriv_eq_sub.symm.trans_le
+    (intervalIntegral.integral_mono_ae_restrict hab hac.intervalIntegrable_deriv hφ
+      ((ae_restrict_iff' measurableSet_Icc).2 ?_))
+  filter_upwards [hx.ae_hasDerivAt (hx.ordConnected.out ha hb)] with t ht htI
+  obtain ⟨w, hw, hwκ⟩ := ht htI
+  rw [(g.hasFDerivAt.comp_hasDerivAt t hw).deriv]
+  exact hgφ t htI w hwκ
+
 /-- **Causal curves stay close to a uniform motion.** If `‖v - v₀‖ + c ≤ M` along a causal curve,
 then its displacement over a time interval differs from that of the uniform motion of velocity `v₀`
 by at most `M` times the duration. -/
@@ -280,26 +321,18 @@ theorem IsCausalCurve.norm_sub_sub_smul_le (hx : IsCausalCurve κ D J x) {M : �
     (hM : ∀ t ∈ J, ‖(κ (t, x t)).2 - v₀‖ + (κ (t, x t)).1 ≤ M) {a b : ℝ} (ha : a ∈ J) (hb : b ∈ J)
     (hab : a ≤ b) : ‖x b - x a - (b - a) • v₀‖ ≤ M * (b - a) := by
   have hsub : Icc a b ⊆ J := hx.ordConnected.out ha hb
-  obtain ⟨K, hK⟩ := (hx.locallyLipschitzOn.mono hsub).exists_lipschitzOnWith_of_compact
-    isCompact_Icc
   obtain ⟨g, hg, hgx⟩ := exists_dual_vector'' ℝ (x b - x a - (b - a) • v₀)
-  have hac : AbsolutelyContinuousOnInterval (g ∘ x) a b :=
-    (g.lipschitzWith.comp_lipschitzOnWith (uIcc_of_le hab ▸ hK)).absolutelyContinuousOnInterval
-  have hle : ∫ t in a..b, deriv (g ∘ x) t ≤ ∫ _ in a..b, (M + g v₀) := by
-    refine intervalIntegral.integral_mono_ae_restrict hab hac.intervalIntegrable_deriv
-      intervalIntegrable_const ((ae_restrict_iff' measurableSet_Icc).2 ?_)
-    filter_upwards [hx.ae_hasDerivAt hsub] with t ht htI
-    obtain ⟨w, hw, hwκ⟩ := ht htI
-    rw [(g.hasFDerivAt.comp_hasDerivAt t hw).deriv, ← sub_le_iff_le_add, ← map_sub]
-    calc g (w - v₀) ≤ ‖g‖ * ‖w - v₀‖ := (le_abs_self _).trans (g.le_opNorm _)
-      _ ≤ 1 * ‖w - v₀‖ := by gcongr
-      _ ≤ ‖w - (κ (t, x t)).2‖ + ‖(κ (t, x t)).2 - v₀‖ := by
-        rw [one_mul]; exact norm_sub_le_norm_sub_add_norm_sub _ _ _
-      _ ≤ M := by linarith [hM t (hsub htI)]
-  rw [hac.integral_deriv_eq_sub, intervalIntegral.integral_const, smul_eq_mul, mul_add] at hle
+  have hle := hx.apply_sub_le_integral_of_forall_le g ha hb hab (φ := fun _ ↦ M + g v₀)
+    intervalIntegrable_const fun t ht w hw ↦ by
+      rw [← sub_le_iff_le_add, ← map_sub]
+      calc g (w - v₀) ≤ ‖g‖ * ‖w - v₀‖ := (le_abs_self _).trans (g.le_opNorm _)
+        _ ≤ 1 * ‖w - v₀‖ := by gcongr
+        _ ≤ ‖w - (κ (t, x t)).2‖ + ‖(κ (t, x t)).2 - v₀‖ := by
+          rw [one_mul]; exact norm_sub_le_norm_sub_add_norm_sub _ _ _
+        _ ≤ M := by linarith [hM t (hsub ht)]
+  rw [intervalIntegral.integral_const, smul_eq_mul, mul_add] at hle
   have hgx' : g (x b) - g (x a) - (b - a) * g v₀ = ‖x b - x a - (b - a) • v₀‖ := by
     simpa using hgx
-  simp only [Function.comp_apply] at hle
   linarith
 
 /-- **Past causal curves stay in a cone about an axis.** If `‖v - v₀‖ + c ≤ M` along a past causal
@@ -390,16 +423,26 @@ theorem isPastInextendible_Icc (hD : ∀ q ∈ D, t₀ ≤ q.1) :
     IsPastInextendible κ D p (Icc t₀ p.1) x := fun _ _ hy hJ _ ↦
   Subset.antisymm (fun t ht ↦ ⟨hD _ (hy.mem t ht), hy.isGreatest.2 ht⟩) hJ
 
+/-- A uniform motion of velocity `w` in `D` is a causal curve if `w` lies in the cones along it. -/
+theorem isCausalCurve_add_smul (hJ : J.OrdConnected) (a : ℝ) (y w : E)
+    (hD : ∀ t ∈ J, (t, y + (t - a) • w) ∈ D)
+    (hw : ∀ t ∈ J, ‖w - (κ (t, y + (t - a) • w)).2‖ ≤ (κ (t, y + (t - a) • w)).1) :
+    IsCausalCurve κ D J fun t ↦ y + (t - a) • w := by
+  have hd (t : ℝ) : HasDerivAt (fun t ↦ y + (t - a) • w) w t := by
+    simpa using (((hasDerivAt_id t).sub_const a).smul_const w).const_add y
+  refine ⟨hJ, hD, ?_, ?_⟩
+  · have : ContDiff ℝ 1 fun t : ℝ ↦ y + (t - a) • w := by fun_prop
+    exact this.locallyLipschitz.locallyLipschitzOn
+  · filter_upwards [hJ.convex.ae_mem_interior] with t hn htJ
+    rw [derivWithin_of_mem_nhds (mem_interior_iff_mem_nhds.1 (hn htJ)), (hd t).deriv]
+    exact ⟨(hd t).differentiableAt.differentiableWithinAt, hw t htJ⟩
+
 /-- For a constant field `(c₀, v₀)`, the segment on `[t₀, p.1]` that ends at `p` and has a constant
 velocity `u` in the cone, `‖u - v₀‖ ≤ c₀`, is a past causal curve in every set containing it. -/
 theorem isPastCausalCurve_segment {c₀ : ℝ} {u v₀ : E} (hu : ‖u - v₀‖ ≤ c₀) (hp : t₀ ≤ p.1)
     (hmem : ∀ t ∈ Icc t₀ p.1, (t, p.2 + (t - p.1) • u) ∈ D) :
-    IsPastCausalCurve (fun _ ↦ (c₀, v₀)) D p (Icc t₀ p.1) fun t ↦ p.2 + (t - p.1) • u := by
-  have hC : ContDiff ℝ 1 fun t : ℝ ↦ p.2 + (t - p.1) • u := by fun_prop
-  refine isPastCausalCurve_Icc hp hmem hC.locallyLipschitz.locallyLipschitzOn
-    (fun t _ ↦ ⟨u, ?_, hu⟩) (by simp)
-  simpa using
-    ((((hasDerivAt_id t).sub_const p.1).smul_const u).const_add p.2).hasDerivWithinAt
+    IsPastCausalCurve (fun _ ↦ (c₀, v₀)) D p (Icc t₀ p.1) fun t ↦ p.2 + (t - p.1) • u :=
+  ⟨isCausalCurve_add_smul ordConnected_Icc _ _ _ hmem fun _ _ ↦ hu, isGreatest_Icc hp, by simp⟩
 
 end Curves
 

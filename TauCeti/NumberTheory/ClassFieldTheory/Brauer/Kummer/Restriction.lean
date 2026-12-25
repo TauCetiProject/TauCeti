@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.GaloisCohomology.TateShafarevich
+public import TauCeti.FieldTheory.GaloisCohomology.ResMapExplicit
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.BaseChange
 
 /-!

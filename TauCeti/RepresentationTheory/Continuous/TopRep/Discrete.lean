@@ -164,7 +164,6 @@ theorem homOfAddMonoidHom_apply {k G : Type*} [Ring k] [TopologicalSpace k] [Mon
 
 /-- An additive isomorphism between discrete topological representations that commutes with the
 scalars and with the group is an isomorphism of representations. -/
--- `change` reads `q.symm.toAddMonoidHom` as `q.symm`, the form of `AddEquiv.apply_symm_apply`.
 def isoOfAddEquiv {k G : Type*} [Ring k] [TopologicalSpace k] [Monoid G]
     {Y W : TopRep k G} [DiscreteTopology Y.V] [DiscreteTopology W.V] (q : Y.V ≃+ W.V)
     (hq : ∀ (c : k) (m : Y.V), q (c • m) = c • q m)
@@ -173,8 +172,7 @@ def isoOfAddEquiv {k G : Type*} [Ring k] [TopologicalSpace k] [Monoid G]
   inv := homOfAddMonoidHom q.symm.toAddMonoidHom
     (q.symm_map_smul_of_map_smul hq)
     fun h m ↦ q.injective <| by
-      change q (q.symm (W.ρ h m)) = q (Y.ρ h (q.symm m))
-      rw [hρ, q.apply_symm_apply, q.apply_symm_apply]
+      rw [AddEquiv.coe_toAddMonoidHom, hρ, q.apply_symm_apply, q.apply_symm_apply]
   hom_inv_id := by ext m; exact q.symm_apply_apply m
   inv_hom_id := by ext m; exact q.apply_symm_apply m
 

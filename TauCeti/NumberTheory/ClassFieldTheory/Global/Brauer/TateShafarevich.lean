@@ -127,20 +127,16 @@ theorem eq_zero_of_resMap_completion_eq_zero_of_addEquiv_kummerCoeff {R : Type*}
       (continuous_fst.smul ((continuous_of_discreteTopology (f := d)).comp continuous_snd))
   have : ContinuousSMul R (KummerCoeff K n) := ⟨hcont⟩
   -- `d` as an isomorphism of coefficients. It is injective on cohomology.
-  -- Below, `change` evaluates the composite `AddEquiv.trans`, which `rw` does not see through.
   let i : X ≅ galRepOfModule R K (KummerCoeff K n) := TopRep.isoOfAddEquiv
     (d.symm.trans (galRepOfModuleEquiv R K (KummerCoeff K n)))
     (fun c m ↦ by
       obtain ⟨k, rfl⟩ := d.surjective m
-      change galRepOfModuleEquiv R K (KummerCoeff K n) (d.symm (c • d k)) =
-        c • galRepOfModuleEquiv R K (KummerCoeff K n) (d.symm (d k))
-      rw [← hsmul, d.symm_apply_apply, d.symm_apply_apply, galRepOfModuleEquiv_map_smul])
+      rw [AddEquiv.trans_apply, AddEquiv.trans_apply, ← hsmul, d.symm_apply_apply,
+        d.symm_apply_apply, galRepOfModuleEquiv_map_smul])
     fun g m ↦ by
       obtain ⟨k, rfl⟩ := d.surjective m
-      change galRepOfModuleEquiv R K (KummerCoeff K n) (d.symm (X.ρ g (d k))) =
-        (galRepOfModule R K (KummerCoeff K n)).ρ g
-          (galRepOfModuleEquiv R K (KummerCoeff K n) (d.symm (d k)))
-      rw [← hd, d.symm_apply_apply, d.symm_apply_apply, galRepOfModuleEquiv_smul]
+      rw [AddEquiv.trans_apply, AddEquiv.trans_apply, ← hd, d.symm_apply_apply,
+        d.symm_apply_apply, galRepOfModuleEquiv_smul]
   have h0 : ((continuousCohomologyFunctor R (Field.absoluteGaloisGroup K) 2).map i.hom).hom x = 0 :=
     eq_zero_of_resMap_completion_eq_zero_kummerCoeff (R := R) (n := n)
       (x := ((continuousCohomologyFunctor R (Field.absoluteGaloisGroup K) 2).map i.hom).hom x)
