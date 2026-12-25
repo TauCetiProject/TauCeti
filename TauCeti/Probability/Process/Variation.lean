@@ -146,6 +146,21 @@ theorem ofReal_variationProcess_le (X : ι → Ω → E) (a t : ι) (ω : Ω) :
   · rw [ENNReal.ofReal_of_nonpos (variationProcess_nonpos h)]
     exact zero_le
 
+/-- If a path takes the same value at a time `s` and at a time `t` covering it, so does its
+variation process. This holds without any assumption on the variation of the path. -/
+theorem variationProcess_eq_of_covBy {s : ι} (a : ι) (hst : s ⋖ t) (h : X t ω = X s ω) :
+    variationProcess X a t ω = variationProcess X a s ω := by
+  have h0 : eVariationOn (X · ω) (univ ∩ Icc s t) = 0 := by
+    rw [univ_inter, hst.Icc_eq, eVariationOn.pair, h, edist_self]
+  rcases le_or_gt a s with has | hsa
+  · rw [variationProcess_of_le (has.trans hst.le), variationProcess_of_le has,
+      ← univ_inter (Icc a t), ← eVariationOn.Icc_add_Icc _ has hst.le (mem_univ s), h0, add_zero,
+      univ_inter]
+  · have hta : t ≤ a := hst.ge_of_gt hsa
+    rw [variationProcess_of_ge hta, variationProcess_of_ge hsa.le,
+      ← univ_inter (Icc s a), ← eVariationOn.Icc_add_Icc _ hst.le hta (mem_univ t), h0, zero_add,
+      univ_inter]
+
 /-- The variation process of a nondecreasing real path is its increment from the starting time. -/
 theorem _root_.Monotone.variationProcess_eq_sub {X : ι → Ω → ℝ} (hX : Monotone (X · ω)) (a t : ι) :
     variationProcess X a t ω = X t ω - X a ω := by
@@ -269,6 +284,18 @@ theorem _root_.Monotone.negVariationProcess_eq_zero (hA : Monotone (A · ω)) (t
     negVariationProcess A t ω = 0 := by
   rw [negVariationProcess_apply, hA.variationProcess_eq_sub, sub_self, zero_div]
 
+/-- If a path takes the same value at a time `s` and at a time `t` covering it, so does its positive
+variation process. This holds without any assumption on the variation of the path. -/
+theorem posVariationProcess_eq_of_covBy {s t : ι} (hst : s ⋖ t) (h : A t ω = A s ω) :
+    posVariationProcess A t ω = posVariationProcess A s ω := by
+  rw [posVariationProcess_apply, posVariationProcess_apply, h, variationProcess_eq_of_covBy ⊥ hst h]
+
+/-- If a path takes the same value at a time `s` and at a time `t` covering it, so does its negative
+variation process. This holds without any assumption on the variation of the path. -/
+theorem negVariationProcess_eq_of_covBy {s t : ι} (hst : s ⋖ t) (h : A t ω = A s ω) :
+    negVariationProcess A t ω = negVariationProcess A s ω := by
+  rw [negVariationProcess_apply, negVariationProcess_apply, h, variationProcess_eq_of_covBy ⊥ hst h]
+
 /-- Stopping commutes with taking the positive variation process. -/
 theorem posVariationProcess_stopIndicator (τ : Ω → WithTop ι) (A : ι → Ω → ℝ) :
     posVariationProcess (stopIndicator τ A) = stopIndicator τ (posVariationProcess A) := by
@@ -345,13 +372,6 @@ theorem variationProcess_sub_variationProcess_of_covBy
   rw [hX.variationProcess_sub_variationProcess, variationProcess_of_le hst.le, hst.Icc_eq,
     eVariationOn.pair]
 
-/-- If a path of locally bounded variation does not jump between a time `s` and a time `t` covering
-it, neither does its variation process. -/
-theorem variationProcess_eq_of_covBy (hX : LocallyBoundedVariationOn (X · ω) univ) (a : ι)
-    (hst : s ⋖ t) (h : X t ω = X s ω) : variationProcess X a t ω = variationProcess X a s ω := by
-  rw [← sub_eq_zero, hX.variationProcess_sub_variationProcess_of_covBy a hst, h, edist_self,
-    ENNReal.toReal_zero]
-
 /-- On every set of times, the variation of a path of locally bounded variation is at most that of
 its variation process. -/
 theorem eVariationOn_le_eVariationOn_variationProcess
@@ -391,7 +411,7 @@ theorem continuous_variationProcess
 
 section VariationParts
 
-variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] {A : ι → Ω → ℝ} {s t : ι} {ω : Ω}
+variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] {A : ι → Ω → ℝ} {ω : Ω}
 
 /-- The positive variation process of a path of locally bounded variation is nondecreasing. -/
 theorem monotone_posVariationProcess (hA : LocallyBoundedVariationOn (A · ω) univ) :
@@ -430,20 +450,6 @@ theorem negVariationProcess_le_variationProcess (hA : LocallyBoundedVariationOn 
     (t : ι) : negVariationProcess A t ω ≤ variationProcess A ⊥ t ω := by
   rw [← posVariationProcess_add_negVariationProcess]
   exact le_add_of_nonneg_left (hA.posVariationProcess_nonneg t)
-
-/-- If a path of locally bounded variation does not jump between a time `s` and a time `t` covering
-it, neither does its positive variation process. -/
-theorem posVariationProcess_eq_of_covBy (hA : LocallyBoundedVariationOn (A · ω) univ)
-    (hst : s ⋖ t) (h : A t ω = A s ω) : posVariationProcess A t ω = posVariationProcess A s ω := by
-  rw [posVariationProcess_apply, posVariationProcess_apply, h,
-    hA.variationProcess_eq_of_covBy ⊥ hst h]
-
-/-- If a path of locally bounded variation does not jump between a time `s` and a time `t` covering
-it, neither does its negative variation process. -/
-theorem negVariationProcess_eq_of_covBy (hA : LocallyBoundedVariationOn (A · ω) univ)
-    (hst : s ⋖ t) (h : A t ω = A s ω) : negVariationProcess A t ω = negVariationProcess A s ω := by
-  rw [negVariationProcess_apply, negVariationProcess_apply, h,
-    hA.variationProcess_eq_of_covBy ⊥ hst h]
 
 variable [TopologicalSpace ι] [OrderTopology ι]
 
@@ -509,15 +515,6 @@ namespace MeasureTheory.IsStronglyPredictable
 
 variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] {m : MeasurableSpace Ω} {ℱ : Filtration ι m}
   {A : ι → Ω → ℝ}
-
-/-- The initial value of a predictable process is strongly measurable for the initial σ-algebra. -/
-private theorem stronglyMeasurable_bot (hA : IsStronglyPredictable ℱ A) :
-    StronglyMeasurable[ℱ ⊥] (A ⊥) := by
-  -- Adaptedness is stated for a topological index; the order topology serves here.
-  let : TopologicalSpace ι := Preorder.topology ι
-  have : OrderTopology ι := ⟨rfl⟩
-  borelize ι
-  exact hA.stronglyAdapted ⊥
 
 /-- If a process and its variation process are predictable, so is its positive variation process. -/
 theorem posVariationProcess (hA : IsStronglyPredictable ℱ A)
@@ -588,7 +585,7 @@ theorem isStronglyPredictable_variationProcess [OrderBot ι] (hX : StronglyAdapt
   (hX.variationProcess fun ω ↦ (hc ω).isRightContinuous)
     |>.isStronglyPredictable_of_isLeftContinuous_of_covBy
       (fun ω ↦ ((hv ω).continuous_variationProcess (hc ω) ⊥).isLeftContinuous)
-      fun ω s t hst ↦ (hv ω).variationProcess_eq_of_covBy ⊥ hst (hcov ω s t hst)
+      fun ω s t hst ↦ TauCeti.variationProcess_eq_of_covBy ⊥ hst (hcov ω s t hst)
 
 end Variation
 

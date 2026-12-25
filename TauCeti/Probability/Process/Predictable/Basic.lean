@@ -21,11 +21,11 @@ import TauCeti.Topology.Order.LeftStep
 
 Strongly predictable processes are stable under the pointwise algebraic operations, under
 continuous maps, and under multiplication by the indicator of an event known at the initial time;
-processes constant in time with a value known at the initial time are strongly predictable. The
-sample coordinate is measurable from the predictable sigma-algebra to the initial one. Truncating
-a strongly predictable process where its norm exceeds a level gives strongly predictable processes
-that are bounded and converge pointwise to it, as needed to reduce statements to bounded
-integrands.
+processes constant in time with a value known at the initial time are strongly predictable, and the
+initial value of a strongly predictable process is known at the initial time. The sample coordinate
+is measurable from the predictable sigma-algebra to the initial one. Truncating a strongly
+predictable process where its norm exceeds a level gives strongly predictable processes that are
+bounded and converge pointwise to it, as needed to reduce statements to bounded integrands.
 
 The generators of the predictable sigma-algebra form a pi-system on any linearly ordered index
 with a bottom element. Initial slices and bounded predictable rectangles form a semiring of sets,
@@ -233,6 +233,20 @@ sigma-algebra `ℱ ⊥`, is strongly predictable. -/
 theorem MeasureTheory.isStronglyPredictable_const_bot [TopologicalSpace E] {ξ : Ω → E}
     (hξ : StronglyMeasurable[ℱ ⊥] ξ) : IsStronglyPredictable ℱ (fun (_ : ι) ω ↦ ξ ω) :=
   hξ.comp_measurable ℱ.measurable_snd_predictable
+
+/-- The initial value of a strongly predictable process is strongly measurable for the initial
+sigma-algebra `ℱ ⊥`. Unlike `MeasureTheory.IsStronglyPredictable.stronglyAdapted`, this needs no
+topology on the time index. -/
+theorem MeasureTheory.IsStronglyPredictable.stronglyMeasurable_bot {ι : Type*} [Preorder ι]
+    [OrderBot ι] {ℱ : Filtration ι m} [TopologicalSpace E] {H : ι → Ω → E}
+    (hH : IsStronglyPredictable ℱ H) : StronglyMeasurable[ℱ ⊥] (H ⊥) := by
+  have hbot : Measurable[ℱ ⊥, ℱ.predictable] (Prod.mk ⊥ : Ω → ι × Ω) := by
+    refine @measurable_generateFrom _ _ (ℱ ⊥) _ _ ?_
+    rintro - (⟨A, hA, rfl⟩ | ⟨i, A, -, rfl⟩)
+    · simpa using hA
+    · simp
+  have hH' : StronglyMeasurable[ℱ.predictable] (Function.uncurry H) := hH
+  exact hH'.comp_measurable hbot
 
 /-- Multiplying a strongly predictable process by the indicator of an event known at the
 initial time preserves strong predictability. -/
