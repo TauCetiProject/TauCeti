@@ -46,7 +46,7 @@ theorem exists_smooth_noncontractible_loop_of_not_simplyConnectedSpace
     γ₀.exists_contMDiff_homotopic_of_isCompact_closure_range (I := 𝓡 1) (J := I) ⊤
       (isCompact_range γ₀.continuous).closure
   have hγ₁' : ContMDiff 𝓘(ℝ) I ∞ (γ₁ ∘ Circle.exp) :=
-    (TauCeti.contMDiff_circle_iff_comp_circleExp (I := I) (n := ∞)).mp hγ₁
+    hγ₁.comp (contMDiff_circleExp (m := ∞))
   refine ⟨γ₁, hγ₁', ?_⟩
   intro hmem
   exact hγ₀ (TauCeti.pathComponent_subset_contractibleLoops hmem

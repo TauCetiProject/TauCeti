@@ -137,8 +137,6 @@ the chord distance induced by the ambient norm.
   at every point, for every `n`.
 * `TauCeti.isLocalDiffeomorph_circleExp_two_pi_mul`: so is the covering `t ↦ exp (2π i t)` of the
   circle by the real line.
-* `TauCeti.contMDiff_circle_iff_comp_circleExp`: a map out of the circle is `Cⁿ` exactly when its
-  composition with `Circle.exp` is `Cⁿ`.
 * `TauCeti.toSpanSingleton_deriv_comp_circleExp`,
   `TauCeti.toSpanSingleton_deriv_chart_comp_circleExp`: the chain rule for a map of the circle read
   along `Circle.exp`, into a normed space or, through a chart, into a manifold.
@@ -721,16 +719,6 @@ theorem isLocalDiffeomorphAt_circleExp {n : WithTop ℕ∞} (t : ℝ) :
     (contMDiff_circleExp (m := max 1 n)).contMDiffOn isOpen_univ (Set.mem_univ t)
     BoundarylessManifold.isInteriorPoint (le_max_left _ _) (injective_mfderiv_circleExp t)
     (by simp)).of_le (le_max_right _ _)
-
-/-- A map out of the circle is `Cⁿ` exactly when its composition with the covering `Circle.exp` is
-`Cⁿ`. -/
-theorem contMDiff_circle_iff_comp_circleExp {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*}
-    [TopologicalSpace M] [ChartedSpace H M] {n : WithTop ℕ∞} {f : Circle → M} :
-    ContMDiff (𝓡 1) I n f ↔ ContMDiff 𝓘(ℝ) I n (f ∘ Circle.exp) := by
-  have hExp : IsLocalDiffeomorph 𝓘(ℝ, ℝ) (𝓡 1) n Circle.exp :=
-    fun t => isLocalDiffeomorphAt_circleExp (n := n) t
-  exact (IsLocalDiffeomorph.contMDiff_comp_iff hExp Circle.exp_surjective le_rfl).symm
 
 /-- The covering `t ↦ e^{2πit}` of the circle by the real line is a `C^n` local diffeomorphism,
 for every regularity `n`: it is `Circle.exp` after the linear isomorphism `t ↦ 2πt` of `ℝ`. -/

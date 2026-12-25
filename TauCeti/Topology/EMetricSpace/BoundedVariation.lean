@@ -36,8 +36,8 @@ The variation of a periodic function on an interval is unchanged under translati
 by an integer multiple of the period, so it is the same on every interval of period length.
 On the real line, a `C`-Lipschitz map on `[a, b]` has variation at most `C * (b - a)`, and
 equality forces constant speed `C`; the variation also splits at intermediate points. On the unit
-interval, the identity has variation `b - a` on `[a, b]`, and a `C`-Lipschitz map of total
-variation `C` has variation `C * (t - s)` on every `[s, t]`.
+interval, a `C`-Lipschitz map of total variation `C` has variation `C * (t - s)` on every
+`[s, t]`.
 
 ## Main results
 
@@ -63,8 +63,6 @@ variation `C` has variation `C * (t - s)` on every `[s, t]`.
   and `t`.
 * `LipschitzOnWith.hasConstantSpeedOnWith_of_eVariationOn_eq`: a `C`-Lipschitz map of total
   variation `C * (b - a)` on `[a, b]` has constant speed `C` there.
-* `TauCeti.eVariationOn_id_Icc_unitInterval`: the identity of `I` has total variation `b - a` on
-  `[a, b]`.
 * `LipschitzOnWith.eVariationOn_Icc_unitInterval_eq`: a `C`-Lipschitz map of total variation `C`
   has variation `C * (t - s)` on every `[s, t]`.
 * `TauCeti.eVariationOn_id_unitInterval` and `LipschitzOnWith.eVariationOn_unitInterval_le`: the
@@ -138,21 +136,6 @@ theorem eVariationOn_comp_subtypeVal_unitInterval {X : Type*} [PseudoEMetricSpac
 /-- The identity of the unit interval has total variation `1`. -/
 theorem eVariationOn_id_unitInterval : eVariationOn (id : I → I) univ = 1 := by
   rw [eVariationOn_subtypeVal_comp, Function.comp_id, eVariationOn_subtypeVal_unitInterval]
-
-/-- The identity of the unit interval has total variation `b - a` on `[a, b]`. -/
-theorem eVariationOn_id_Icc_unitInterval (a b : I) :
-    eVariationOn (id : I → I) (Icc a b) = ENNReal.ofReal ((b : ℝ) - (a : ℝ)) := by
-  have himage := Set.image_subtypeVal_Icc a b
-  calc eVariationOn (id : I → I) (Icc a b)
-      = eVariationOn (Subtype.val : I → ℝ) (Icc a b) := by
-        simpa only [Function.comp_id] using
-          eVariationOn_subtypeVal_comp (f := (id : I → I)) (t := Icc a b)
-    _ = eVariationOn (id : ℝ → ℝ) ((Subtype.val : I → ℝ) '' Icc a b) := by
-        simpa only [Function.id_comp] using
-          eVariationOn.comp_eq_of_monotoneOn (f := (id : ℝ → ℝ)) (φ := (Subtype.val : I → ℝ))
-            ((Subtype.val_monotone _).monotoneOn (Icc a b))
-    _ = eVariationOn (id : ℝ → ℝ) (Icc (a : ℝ) (b : ℝ)) := by rw [himage]
-    _ = ENNReal.ofReal ((b : ℝ) - (a : ℝ)) := eVariationOn_id_Icc (a : ℝ) (b : ℝ)
 
 end TauCeti
 
