@@ -100,7 +100,8 @@ variable [IsTopologicalGroup H]
 `g ↦ β (η g) x`. Joint continuity is unnecessary. -/
 def conjugate (x : H) (hx : Continuous fun g ↦ β (η g) x)
     (s : ContinuousLift β η) : ContinuousLift β η :=
-  equiv β η ⟨x • cocycle s, CrossedCocycle.continuous_smul (continuous_cocycle s) hx⟩
+  equiv β η ⟨x • cocycle s, CrossedCocycle.continuous_smul (continuous_cocycle s)
+    (hx.inv.congr fun g ↦ (map_inv (β (η g)) x).symm)⟩
 
 @[simp] theorem conjugate_left (x : H) (hx : Continuous fun g ↦ β (η g) x)
     (s : ContinuousLift β η) (g : Γ) :
