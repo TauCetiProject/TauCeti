@@ -1,0 +1,118 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.AlgebraTower
+public import Mathlib.RingTheory.TensorProduct.Free
+public import TauCeti.AlgebraicGeometry.Modules.RingAction
+public import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
+import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
+
+/-!
+# Sheaves that are locally free over `𝒪_S ⊗ R`
+
+Let `M` be a quasi-coherent sheaf on a scheme `S` with an action `act : R →+* End M` of a ring `R`.
+The sections of `M` over an affine open `U` form a module over `Γ(S, U) ⊗[ℤ] R`, and
+`IsTensorFreeAt act r x` says that this module is free of rank `r` for some affine open `U ∋ x`.
+If `R` is finite and free over `ℤ`, for example the ring of integers of a number field, then
+`𝒪_S ⊗ R` is a finite locally free sheaf of algebras, and the condition says that `M` is isomorphic
+to `(𝒪_S ⊗ R)^r` near `x`, compatibly with the actions of `R`.
+
+## Main definitions
+
+* `AlgebraicGeometry.Scheme.Modules.IsTensorFreeAt act r x`: near `x`, the sheaf `M` is free of
+  rank `r` over `𝒪_S ⊗ R`.
+
+## Main results
+
+* `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_of_forall_exists_isTensorFreeAt`: if `R` is
+  finite and free over `ℤ`, a sheaf that is locally free of finite rank over `𝒪_S ⊗ R` is finite
+  locally free over `𝒪_S`.
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_apply_of_isTensorFreeAt`: its rank over
+  `𝒪_S` is then `r` times the rank of `R` over `ℤ`.
+-/
+
+public section
+
+open CategoryTheory TauCeti
+open scoped TensorProduct
+
+universe u
+
+noncomputable section
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+variable {S : Scheme.{u}} {M : S.Modules} {R : Type*} [Ring R]
+
+/-- The sheaf `M`, with its action of `R`, is **free of rank `r` over `𝒪_S ⊗ R` near `x`**: for
+some affine open neighbourhood `U` of `x`, the sections `Γ(M, U)` form a free module of rank `r`
+over `Γ(S, U) ⊗[ℤ] R`. This is meant for quasi-coherent `M`, which are determined over `U` by
+`Γ(M, U)`, and for `R` finite and free over `ℤ`. -/
+def IsTensorFreeAt (act : R →+* End M) (r : ℕ) (x : S) : Prop :=
+  ∃ U : S.Opens, IsAffineOpen U ∧ x ∈ U ∧
+    letI := sectionsTensorModule act U
+    Nonempty (Module.Basis (Fin r) (Γ(S, U) ⊗[ℤ] R) Γ(M, U))
+
+theorem isTensorFreeAt_iff {act : R →+* End M} {r : ℕ} {x : S} :
+    IsTensorFreeAt act r x ↔ ∃ U : S.Opens, IsAffineOpen U ∧ x ∈ U ∧
+      letI := sectionsTensorModule act U
+      Nonempty (Module.Basis (Fin r) (Γ(S, U) ⊗[ℤ] R) Γ(M, U)) :=
+  Iff.rfl
+
+/-- A basis of `Γ(M, U)` over `Γ(S, U) ⊗[ℤ] R` and a basis of `R` over `ℤ` give a basis of
+`Γ(M, U)` over `Γ(S, U)`, indexed by the pairs. -/
+def basisSectionsOfTensor (act : R →+* End M) {U : S.Opens} {ι κ : Type*}
+    (c : Module.Basis κ ℤ R)
+    (b : letI := sectionsTensorModule act U; Module.Basis ι (Γ(S, U) ⊗[ℤ] R) Γ(M, U)) :
+    Module.Basis (κ × ι) Γ(S, U) Γ(M, U) :=
+  letI := sectionsTensorModule act U
+  haveI := isScalarTower_sectionsTensorModule act U
+  (Algebra.TensorProduct.basis Γ(S, U) c).smulTower b
+
+@[simp]
+theorem basisSectionsOfTensor_apply (act : R →+* End M) {U : S.Opens} {ι κ : Type*}
+    (c : Module.Basis κ ℤ R)
+    (b : letI := sectionsTensorModule act U; Module.Basis ι (Γ(S, U) ⊗[ℤ] R) Γ(M, U)) (k : κ)
+    (i : ι) :
+    letI := sectionsTensorModule act U
+    basisSectionsOfTensor act c b (k, i) = (act (c k)).asHom.app U (b i) := by
+  let := sectionsTensorModule act U
+  have := isScalarTower_sectionsTensorModule act U
+  rw [basisSectionsOfTensor, Module.Basis.smulTower_apply, Algebra.TensorProduct.basis_apply,
+    sectionsTensorModule_smul, sectionsTensorAction_tmul_apply, one_smul]
+
+/-- If `R` is finite and free over `ℤ`, a quasi-coherent sheaf that is free of finite rank over
+`𝒪_S ⊗ R` near every point is finite locally free over `𝒪_S`. The rank may depend on the point. -/
+theorem isFiniteLocallyFree_of_forall_exists_isTensorFreeAt [M.IsQuasicoherent] [Module.Free ℤ R]
+    [Module.Finite ℤ R] {act : R →+* End M} (h : ∀ x, ∃ r, IsTensorFreeAt act r x) :
+    isFiniteLocallyFree S M := by
+  choose r U hU hxU hb using h
+  refine M.isFiniteLocallyFree_of_finite_projective_sections U hU
+    (top_unique fun x _ ↦ TopologicalSpace.Opens.mem_iSup.2 ⟨x, hxU x⟩) fun x ↦ ?_
+  let B := basisSectionsOfTensor act (Module.Free.chooseBasis ℤ R) (hb x).some
+  exact ⟨.of_basis B, .of_basis B⟩
+
+end AlgebraicGeometry.Scheme.Modules
+
+namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+
+open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme.Modules
+
+variable {S : Scheme.{u}} {R : Type*} [Ring R]
+
+/-- If `E` is free of rank `r` over `𝒪_S ⊗ R` near `x`, then its rank at `x` over `𝒪_S` is `r`
+times the rank of `R` over `ℤ`. -/
+theorem rank_apply_of_isTensorFreeAt [Module.Free ℤ R]
+    (E : FiniteLocallyFreeSheaf S) {act : R →+* End E.obj} {r : ℕ} {x : S}
+    (h : IsTensorFreeAt act r x) : E.rank x = Module.finrank ℤ R * r := by
+  obtain ⟨U, hU, hxU, ⟨b⟩⟩ := h
+  rw [E.rank_apply_eq_card_of_basis_sections hU hxU
+      (basisSectionsOfTensor act (Module.Free.chooseBasis ℤ R) b),
+    Nat.card_prod, Nat.card_fin,
+    Module.finrank_eq_nat_card_basis (Module.Free.chooseBasis ℤ R)]
+
+end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf

@@ -51,8 +51,8 @@ This is the sheaf form of `TauCeti.NumberField.isInternal_embeddingEigenspace`.
   `M(σ)` are the sections of `M` on which `𝓞 L` acts through `σ`.
 * `AlgebraicGeometry.Scheme.Modules.eq_embeddingEigenIdempotent_of_sum_eq_id`: the splitting is
   unique.
-* `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_embeddingEigensheaf`: the summands of a
-  finite locally free sheaf are finite locally free.
+* `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_iff_forall_embeddingEigensheaf`: `M` is
+  finite locally free if and only if all the summands are.
 
 ## References
 
@@ -372,6 +372,20 @@ theorem mem_range_embeddingEigensheafι_app_iff (U : S.Opens) (m : Γ(M, U)) :
       tensorToEnd_app_apply_of_forall_app_eq_smul h (embeddingEval_tmul_eq_mul σ),
       RingHom.coe_coe, embeddingEval_embeddingIdempotent_self, map_one, one_smul]
 
+/-- If all the embedding eigensheaves of `M` are finite locally free, then so is `M`, their direct
+sum. -/
+theorem isFiniteLocallyFree_of_forall_embeddingEigensheaf
+    (h : ∀ σ, isFiniteLocallyFree S (embeddingEigensheaf hK hd act σ)) :
+    isFiniteLocallyFree S M :=
+  (isFiniteLocallyFree S).prop_of_isLimit_fan
+    (embeddingEigensheafBiconeIsBilimit hK hd act).isLimit h
+
+/-- `M` is finite locally free if and only if all its embedding eigensheaves are. -/
+theorem isFiniteLocallyFree_iff_forall_embeddingEigensheaf :
+    isFiniteLocallyFree S M ↔ ∀ σ, isFiniteLocallyFree S (embeddingEigensheaf hK hd act σ) :=
+  ⟨fun h σ ↦ isFiniteLocallyFree_embeddingEigensheaf hK hd act σ h,
+    isFiniteLocallyFree_of_forall_embeddingEigensheaf hK hd act⟩
+
 section Functoriality
 
 variable {act}
@@ -429,6 +443,20 @@ theorem embeddingEigensheafMap_comp_embeddingEigensheafMap (φ : M ⟶ N) (ψ : 
   simp
 
 end Functoriality
+
+/-- The projection `M ⟶ M(σ)` carries the action of `ℓ : 𝓞 L` to multiplication by `σ(ℓ)`. -/
+@[reassoc]
+theorem act_comp_embeddingEigensheafπ (ℓ : 𝓞 L) :
+    (act ℓ).asHom ≫ embeddingEigensheafπ hK hd act σ =
+      embeddingEigensheafπ hK hd act σ ≫
+        (embeddingEigensheaf hK hd act σ).globalSectionsSmul (embeddingGlobalSection S σ ℓ) := by
+  have hcomm (ℓ' : 𝓞 L) : (act ℓ').asHom ≫ (act ℓ).asHom = (act ℓ).asHom ≫ (act ℓ').asHom := by
+    rw [← End.mul_asHom, ← End.mul_asHom, ← map_mul, ← map_mul, mul_comm]
+  rw [← cancel_mono (embeddingEigensheafι hK hd act σ), Category.assoc, Category.assoc,
+    embeddingEigensheafπ_comp_embeddingEigensheafι,
+    ← actsThrough_iff.1 (actsThrough_embeddingEigensheafι hK hd act σ) ℓ,
+    embeddingEigensheafπ_comp_embeddingEigensheafι_assoc,
+    embeddingEigenIdempotent_comp_of_comm hK hd σ _ hcomm]
 
 section BaseChange
 

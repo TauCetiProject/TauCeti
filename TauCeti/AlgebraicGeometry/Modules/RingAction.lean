@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.TensorProduct.Basic
+public import TauCeti.Algebra.TensorProduct.Module
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
@@ -23,6 +24,8 @@ direct summand of `M`. The action of `R` pulls back along every morphism of sche
 ## Main definitions
 
 * `AlgebraicGeometry.Scheme.Modules.tensorToEnd act`: the action of `Γ(S, ⊤) ⊗[ℤ] R` on `M`.
+* `AlgebraicGeometry.Scheme.Modules.sectionsTensorAction act U`: the action of `Γ(S, U) ⊗[ℤ] R` on
+  the sections of `M` over an open `U`, and `sectionsTensorModule act U`, the module structure.
 * `AlgebraicGeometry.Scheme.Modules.pullbackAction act f`: the action of `R` on `f^* M`.
 * `AlgebraicGeometry.Scheme.Modules.ActsThrough act χ f`: on the image of `f : N ⟶ M`, the ring `R`
   acts through the ring homomorphism `χ : R →+* Γ(S, ⊤)`.
@@ -62,6 +65,67 @@ theorem tensorToEnd_tmul_asHom [Ring R] (act : R →+* End M) (s : Γ(S, ⊤)) (
   let : Algebra ℤ (End M) := Ring.toIntAlgebra _
   refine (congrArg End.asHom (Algebra.TensorProduct.lift_tmul _ _ _ s r)).trans ?_
   simp
+
+/-! ### The action on sections over an open -/
+
+/-- The action of `R` on the sections of `M` over an open `U`, by `Γ(S, U)`-linear maps. -/
+def sectionsAction [Semiring R] (act : R →+* End M) (U : S.Opens) :
+    R →+* Module.End Γ(S, U) Γ(M, U) where
+  toFun r :=
+    { toFun := (act r).asHom.app U
+      map_add' := map_add _
+      map_smul' := Hom.app_smul (act r).asHom }
+  map_one' := by ext m; simp
+  map_mul' r s := by ext m; simp
+  map_zero' := by ext m; simp
+  map_add' r s := by ext m; simp
+
+@[simp]
+theorem sectionsAction_apply [Semiring R] (act : R →+* End M) (U : S.Opens) (r : R)
+    (m : Γ(M, U)) : sectionsAction act U r m = (act r).asHom.app U m :=
+  (rfl)
+
+/-- The action of `Γ(S, U) ⊗[ℤ] R` on the sections over an open `U` of a sheaf of modules with an
+action of `R`: a function on `U` acts by multiplication, and `R` acts through `act`. Over `U = ⊤`,
+`tensorToEnd` is the action of the same ring on the whole sheaf. -/
+def sectionsTensorAction [Ring R] (act : R →+* End M) (U : S.Opens) :
+    Γ(S, U) ⊗[ℤ] R →ₐ[Γ(S, U)] Module.End Γ(S, U) Γ(M, U) :=
+  letI : Module R Γ(M, U) := Module.compHom _ (sectionsAction act U)
+  haveI : SMulCommClass R Γ(S, U) Γ(M, U) := ⟨fun r s m ↦ (sectionsAction act U r).map_smul s m⟩
+  TauCeti.tensorToModuleEnd Γ(S, U) R Γ(M, U)
+
+/-- The pure tensor `s ⊗ r` acts on sections as `r` followed by multiplication by `s`. -/
+@[simp]
+theorem sectionsTensorAction_tmul_apply [Ring R] (act : R →+* End M) (U : S.Opens) (s : Γ(S, U))
+    (r : R) (m : Γ(M, U)) :
+    sectionsTensorAction act U (s ⊗ₜ r) m = s • (act r).asHom.app U m :=
+  letI : Module R Γ(M, U) := Module.compHom _ (sectionsAction act U)
+  haveI : SMulCommClass R Γ(S, U) Γ(M, U) := ⟨fun r s m ↦ (sectionsAction act U r).map_smul s m⟩
+  -- The scalar action of `R` in `tensorToModuleEnd_tmul` is `sectionsAction act U` by definition.
+  TauCeti.tensorToModuleEnd_tmul s r m
+
+/-- The sections over an open `U` of a sheaf of modules with an action of `R`, as a module over
+`Γ(S, U) ⊗[ℤ] R`. It depends on the action `act`, so it is not an instance. -/
+abbrev sectionsTensorModule [Ring R] (act : R →+* End M) (U : S.Opens) :
+    Module (Γ(S, U) ⊗[ℤ] R) Γ(M, U) :=
+  Module.compHom _ (sectionsTensorAction act U : Γ(S, U) ⊗[ℤ] R →+* Module.End Γ(S, U) Γ(M, U))
+
+theorem sectionsTensorModule_smul [Ring R] (act : R →+* End M) (U : S.Opens)
+    (t : Γ(S, U) ⊗[ℤ] R) (m : Γ(M, U)) :
+    letI := sectionsTensorModule act U
+    t • m = sectionsTensorAction act U t m :=
+  rfl
+
+/-- The action of `Γ(S, U) ⊗[ℤ] R` on sections over `U` extends the multiplication by functions. -/
+theorem isScalarTower_sectionsTensorModule [Ring R] (act : R →+* End M) (U : S.Opens) :
+    letI := sectionsTensorModule act U
+    IsScalarTower Γ(S, U) (Γ(S, U) ⊗[ℤ] R) Γ(M, U) :=
+  letI := sectionsTensorModule act U
+  ⟨fun s t m ↦ by
+    rw [sectionsTensorModule_smul, sectionsTensorModule_smul, _root_.map_smul,
+      LinearMap.smul_apply]⟩
+
+/-! ### Pullback of actions -/
 
 /-- The action of `R` on the pullback of `M`, by the pullbacks of the endomorphisms `act r`. -/
 def pullbackAction [Semiring R] (act : R →+* End M) (f : T ⟶ S) :
