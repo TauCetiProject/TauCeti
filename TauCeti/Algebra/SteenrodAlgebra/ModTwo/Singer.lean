@@ -32,17 +32,17 @@ suspension. The squares raise degrees as they should, and `ε` preserves them.
 
 ## Main definitions
 
-* `TauCeti.SingerModule.instModule`: the action of the mod 2 Steenrod algebra on the group
+* `TauCeti.SingerModule.ModTwo.instModule`: the action of the mod 2 Steenrod algebra on the group
   `TauCeti.SingerModule M` of finite sums of terms `x^r ⊗ a`.
-* `TauCeti.SingerModule.map`: functoriality.
-* `TauCeti.SingerModule.augmentation`: the augmentation `ε`.
+* `TauCeti.SingerModule.ModTwo.map`: functoriality.
+* `TauCeti.SingerModule.ModTwo.augmentation`: the augmentation `ε`.
 
 ## Main results
 
-* `TauCeti.SingerModule.steenrodSq_smul_single`: Singer's formula for the action.
-* `TauCeti.SingerModule.map_exact`: the Singer construction preserves exact sequences.
-* `TauCeti.SingerModule.augmentation_map`: the augmentation is natural.
-* `TauCeti.SingerModule.augmentation_surjective`: the augmentation is surjective.
+* `TauCeti.SingerModule.ModTwo.steenrodSq_smul_single`: Singer's formula for the action.
+* `TauCeti.SingerModule.ModTwo.map_exact`: the Singer construction preserves exact sequences.
+* `TauCeti.SingerModule.ModTwo.augmentation_map`: the augmentation is natural.
+* `TauCeti.SingerModule.ModTwo.augmentation_surjective`: the augmentation is surjective.
 
 ## The proof
 
@@ -74,6 +74,8 @@ variable {M N P : Type*} [AddCommGroup M] [Module ModTwoSteenrodAlgebra M] [AddC
 
 namespace SingerModule
 
+namespace ModTwo
+
 /-- The operators `Sq^i` on a module. -/
 private def sqAddHom (M : Type*) [AddCommGroup M] [Module ModTwoSteenrodAlgebra M] (i : ℕ) :
     M →+ M :=
@@ -89,7 +91,7 @@ private def sqHom (s : ℕ) : SingerModule M →+ SingerModule M := singerHom 2 
 private theorem sqHom_single (s : ℕ) (r : ℤ) (a : M) :
     sqHom s (single r a) = ∑ j ∈ range (s / 2 + 1),
       Ring.choose (r - j) (s - 2 * j) • single (r + s - j) (steenrodSq j • a) := by
-  simp [sqHom, singerHom_single, sqAddHom]
+  simp [sqHom, sqAddHom]
 
 /-- The map `x^r ⊗ a ↦ ∑ x^(r-j) ⊗ Sq^j a` into series which may be infinite in the
 negative direction. -/
@@ -101,7 +103,7 @@ private theorem toSeries_injective : Function.Injective (toSeries (M := M)) :=
 private theorem toSeries_single (r m : ℤ) (a : M) :
     toSeries (single r a) m = if m ≤ r then steenrodSq (r - m).toNat • a else 0 := by
   let _ : Module (ZMod 2) M := AddCommGroup.zmodModule ModTwoSteenrodAlgebra.two_nsmul_eq_zero
-  simp [toSeries, expansion_single, sqAddHom, ZModModule.neg_one_pow_zsmul]
+  simp [toSeries, sqAddHom, ZModModule.neg_one_pow_zsmul]
 
 private theorem toSeries_sqHom (s : ℕ) (v : SingerModule M) :
     toSeries (sqHom s v) = cartanHom 2 1 (sqAddHom M) s (toSeries v) :=
@@ -122,7 +124,7 @@ private theorem isAdemFamily_sqHom (v : SingerModule M) :
       ModTwoSteenrodAlgebra.two_nsmul_eq_zero isAdemFamily_sqAddHom (toSeries v)) i j hij
 
 /-- The Singer construction of a module over the mod 2 Steenrod algebra is a module over the mod 2
-Steenrod algebra. The action is given by `TauCeti.SingerModule.steenrodSq_smul_single`. -/
+Steenrod algebra. The action is given by `TauCeti.SingerModule.ModTwo.steenrodSq_smul_single`. -/
 @[no_expose] instance instModule : Module ModTwoSteenrodAlgebra (SingerModule M) :=
   moduleOfSteenrodSq two_nsmul_eq_zero' sqHom sqHom_zero isAdemFamily_sqHom
 
@@ -274,6 +276,8 @@ theorem map_mem_grading {𝒩 : ℤ → AddSubgroup N} {f : M →ₗ[ModTwoSteen
   exact mapAddHom_mem_grading hf hv
 
 end Grading
+
+end ModTwo
 
 end SingerModule
 

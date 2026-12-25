@@ -64,17 +64,18 @@ section Expansion
 /-- The map `t_d ⊗ a ↦ ∑_n (-1)^n t_(d - c n) ⊗ T_n a` into families of coefficients, that is, into
 series which may be infinite in the negative direction. -/
 def expansion (c : ℕ) (T : ℕ → M →+ N) : SingerModule M →+ (ℤ → N) :=
-  lift fun d ↦ AddMonoidHom.pi fun m ↦
+  liftAddHom fun d ↦ AddMonoidHom.pi fun m ↦
     if m ≤ d ∧ (c : ℤ) ∣ d - m then
       (-1 : ℤ) ^ ((d - m) / c).toNat • T ((d - m) / c).toNat else 0
 
 variable {c : ℕ} (T : ℕ → M →+ N)
 
 /-- The coefficients of the expansion of `t_d ⊗ a`. -/
+@[simp]
 theorem expansion_single (d m : ℤ) (a : M) : expansion c T (single d a) m =
     if m ≤ d ∧ (c : ℤ) ∣ d - m then
       (-1 : ℤ) ^ ((d - m) / c).toNat • T ((d - m) / c).toNat a else 0 := by
-  rw [expansion, lift_single, AddMonoidHom.pi_apply]
+  rw [expansion, liftAddHom_single, AddMonoidHom.pi_apply]
   split_ifs <;> simp
 
 /-- The expansion of `t_d ⊗ a` has no terms `t_m` in degrees `m` which are not of the form
@@ -142,6 +143,16 @@ theorem expansion_sum_choose_smul_single {p : ℕ} (hp : 0 < p) (hc : c ≠ 0) (
     dsimp only
     rw [ite_eq_left hj.2, ite_eq_left hj.1, smul_smul, mul_comm]
 
+/-- The expansion of a sum of terms in the degrees `e - c j` has no terms `t_m` in degrees `m` which
+are not of the form `e - c n`. -/
+theorem expansion_sum_smul_single_eq_zero {e m : ℤ} (h : ∀ n : ℕ, m ≠ e - c * n) (t : Finset ℕ)
+    (z : ℕ → ℤ) (S : ℕ → M) :
+    expansion c T (∑ j ∈ t, z j • single (e - c * j) (S j)) m = 0 := by
+  simp only [map_sum, map_zsmul, Finset.sum_apply, Pi.smul_apply]
+  refine sum_eq_zero fun j _ ↦ ?_
+  rw [expansion_single_eq_zero, smul_zero]
+  exact fun n hn ↦ h (j + n) (by rw [hn, Nat.cast_add]; ring)
+
 /-- If all terms of `v` have degree at most `m`, the coefficient of `t_m` in the expansion of `v` is
 the image of the one in `v` under `T 0`. -/
 private theorem expansion_apply_of_forall_lt (v : SingerModule M) (m : ℤ)
@@ -154,7 +165,7 @@ private theorem expansion_apply_of_forall_lt (v : SingerModule M) (m : ℤ)
   intro r
   rcases lt_trichotomy m r with hr | rfl | hr
   · simp [hv r hr]
-  · simp [expansion_single]
+  · simp
   · rw [coeff_single_of_ne hr.ne, expansion_single, ite_eq_right fun h ↦ hr.not_ge h.1, map_zero]
 
 /-- The expansion is injective if `T 0` is, since it takes leading terms to leading terms. -/
@@ -188,12 +199,13 @@ def cartanHom (p k : ℕ) (T : ℕ → M →+ N) (s : ℕ) : (ℤ → M) →+ (�
 `P^i` and a class `y` of degree `k`: `t_d ⊗ a ↦
 ∑_{j ≤ s / p} (⌊d / k⌋ - (p - 1) j choose s - p j) t_(d + k (p - 1) (s - j)) ⊗ T_j a`. -/
 def singerHom (p k : ℕ) (T : ℕ → M →+ N) (s : ℕ) : SingerModule M →+ SingerModule N :=
-  lift fun d ↦ ∑ j ∈ range (s / p + 1), Ring.choose (d / k - (p - 1) * j : ℤ) (s - p * j) •
+  liftAddHom fun d ↦ ∑ j ∈ range (s / p + 1), Ring.choose (d / k - (p - 1) * j : ℤ) (s - p * j) •
     (single (d + (k * (p - 1) : ℕ) * s - (k * (p - 1) : ℕ) * j)).comp (T j)
 
 variable {p k : ℕ} (T : ℕ → M →+ N)
 
 /-- The coefficients of the operator given by the Cartan formula. -/
+@[simp]
 theorem cartanHom_apply (s : ℕ) (F : ℤ → M) (m : ℤ) :
     cartanHom p k T s F m = ∑ ij ∈ antidiagonal s,
       Ring.choose (m / k - (p - 1) * (ij.1 : ℕ)) ij.1 •
@@ -201,6 +213,7 @@ theorem cartanHom_apply (s : ℕ) (F : ℤ → M) (m : ℤ) :
   simp [cartanHom]
 
 /-- **Singer's formula.** -/
+@[simp]
 theorem singerHom_single (s : ℕ) (d : ℤ) (a : M) :
     singerHom p k T s (single d a) = ∑ j ∈ range (s / p + 1),
       Ring.choose (d / k - (p - 1) * j : ℤ) (s - p * j) •
@@ -271,7 +284,7 @@ theorem cartanHom_apply_add_sub {F : ℤ → M} {S : ℕ → M} {e : ℤ}
     have hFe : F e = 0 := by simpa [hc] using hF' 1 one_pos
     have hS (l : ℕ) : S l = 0 :=
       (isUnit_one.neg.pow l).smul_eq_zero.1 (by simpa [hc, hFe] using (hF l).symm)
-    simp [cartanHom_apply, hc, hFe, hS]
+    simp [hc, hFe, hS]
   have hk : k ≠ 0 := left_ne_zero_of_mul hc
   have hp : 0 < p := by have := right_ne_zero_of_mul hc; lia
   rw [cartanHom_apply, ← sum_filter_of_ne (p := fun ij ↦ ij.2 ≤ n)]
@@ -401,11 +414,7 @@ theorem expansion_singerHom (hk : k ≠ 0) (hM : ∀ x : M, p • x = 0) {T : �
         (hT a).sum_antidiagonal_choose_smul_eq n s]
     · push Not at hm
       rw [cartanHom_apply_eq_zero T (fun m hm ↦ expansion_single_eq_zero T hm a) hm]
-      simp only [map_sum, map_zsmul, Finset.sum_apply, Pi.smul_apply]
-      refine sum_eq_zero fun j _ ↦ ?_
-      rw [expansion_single_eq_zero, smul_zero]
-      intro n hn
-      exact hm (j + n) (by rw [hn, Nat.cast_add]; ring)
+      exact expansion_sum_smul_single_eq_zero T hm _ _ _
 
 end Adem
 

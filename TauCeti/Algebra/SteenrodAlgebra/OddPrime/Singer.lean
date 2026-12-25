@@ -218,17 +218,17 @@ section Action
 /-- The operator `β` on the Singer construction: `x y^r ⊗ a ↦ -y^(r + 1) ⊗ a` and
 `y^r ⊗ a ↦ 0`. -/
 private def bocksteinHom : SingerModule M →+ SingerModule M :=
-  lift fun d ↦ if Even d then 0 else -single (d + 1)
+  liftAddHom fun d ↦ if Even d then 0 else -single (d + 1)
 
 private theorem bocksteinHom_single (d : ℤ) (a : M) :
     bocksteinHom (single d a) = if Even d then 0 else -single (d + 1) a := by
-  rw [bocksteinHom, lift_single]
+  rw [bocksteinHom, liftAddHom_single]
   split_ifs <;> simp
 
 variable (p) in
 /-- The part of the operator `P^(s + 1)` on the Singer construction which involves `β P^j`. -/
 private def powerBocksteinHom (s : ℕ) : SingerModule M →+ SingerModule M :=
-  lift fun d ↦ if Even d then ∑ j ∈ range (s / p + 1),
+  liftAddHom fun d ↦ if Even d then ∑ j ∈ range (s / p + 1),
     Ring.choose ((d - 1) / (2 : ℕ) - (p - 1) * j : ℤ) (s - p * j) •
       (single (d - 1 + (2 * (p - 1) : ℕ) * (s + 1 : ℕ) - (2 * (p - 1) : ℕ) * j)).comp
         ((bocksteinAddHom p M).comp (powerAddHom p M j)) else 0
@@ -238,7 +238,7 @@ private theorem powerBocksteinHom_single (s : ℕ) (d : ℤ) (a : M) :
       Ring.choose ((d - 1) / (2 : ℕ) - (p - 1) * j : ℤ) (s - p * j) •
         single (d - 1 + (2 * (p - 1) : ℕ) * (s + 1 : ℕ) - (2 * (p - 1) : ℕ) * j)
           (bocksteinAddHom p M (powerAddHom p M j a)) else 0 := by
-  rw [powerBocksteinHom, lift_single]
+  rw [powerBocksteinHom, liftAddHom_single]
   split_ifs <;> simp
 
 variable (p) in
@@ -271,10 +271,8 @@ private theorem expansion_powerBocksteinHom_of_even {d m : ℤ} (hm : Even m) (s
     expansion (2 * (p - 1)) (powerAddHom p M) (powerBocksteinHom p s (single d a)) m = 0 := by
   rw [powerBocksteinHom_single]
   split_ifs with hd
-  · simp only [map_sum, map_zsmul, Finset.sum_apply, Pi.smul_apply]
-    refine sum_eq_zero fun j _ ↦ ?_
-    rw [expansion_single_of_parity _, smul_zero]
-    simp [Int.even_sub, Int.even_add, hd, hm]
+  · refine expansion_sum_smul_single_eq_zero _ (fun n hn ↦ ?_) _ _ _
+    exact (by simpa [hn, Int.even_sub, Int.even_add] using hm : ¬Even d) hd
   · simp
 
 /-- The Cartan formula preserves the parity of the degrees which occur in a series. -/
@@ -300,7 +298,8 @@ private theorem toSeries_bocksteinHom (v : SingerModule M) :
     rw [bocksteinHom_single, seriesBockstein_apply]
     by_cases hd : Even d <;> by_cases hm : Even m <;>
       simp [toSeries, shear_apply, hd, hm, hshift, hshift', hodd,
-        bocksteinAddHom_bocksteinAddHom, expansion_single_of_parity, -Int.not_even_iff_odd]
+        bocksteinAddHom_bocksteinAddHom, expansion_single_of_parity, -expansion_single,
+        -Int.not_even_iff_odd]
 
 private theorem toSeries_injective : Function.Injective (toSeries p (M := M)) :=
   shear_injective.comp (expansion_injective fun a b h ↦ by simpa [powerAddHom] using h)
@@ -346,18 +345,14 @@ private theorem expansion_powerBocksteinHom_add {d m : ℤ} (hd : Even d) (hm : 
     rw [cartanHom_apply_eq_zero (e := d - 1) _ (fun i hi ↦ ?_) h,
       cartanHom_apply_eq_zero (e := d) _ (fun i hi ↦ expansion_single_eq_zero _ hi a)
         fun n hn ↦ h n (by linear_combination hn), map_zero, add_zero]
-    · simp only [map_sum, map_zsmul, Finset.sum_apply, Pi.smul_apply]
-      refine sum_eq_zero fun j _ ↦ ?_
-      rw [expansion_single_eq_zero, smul_zero]
-      intro n hn
-      exact h (j + n) (by rw [hn, Nat.cast_add j]; ring)
+    · exact expansion_sum_smul_single_eq_zero _ h _ _ _
     · rw [expansion_single_eq_zero, map_zero]
       exact fun l hl ↦ hi l (by linear_combination hl)
 
 private theorem toSeries_powerHom (s : ℕ) (v : SingerModule M) :
     toSeries p (powerHom p s v) = cartanHom p 2 (powerAddHom p M) s (toSeries p v) := by
   rcases s with - | s
-  · exact funext fun m ↦ by simp [powerHom, cartanHom_apply, powerAddHom_zero]
+  · exact funext fun m ↦ by simp [powerHom, powerAddHom_zero]
   induction v using induction with
   | zero => simp
   | add v w hv hw => simp only [map_add, hv, hw]
@@ -449,7 +444,7 @@ theorem reducedPower_smul_single_two_mul_add_one (s : ℕ) (r : ℤ) (a : M) :
   have h : powerHom p s (single (2 * r + 1) a) =
       singerHom p 2 (powerAddHom p M) s (single (2 * r + 1) a) := by
     rcases s with - | s
-    · simp [powerHom, singerHom_single, powerAddHom_zero]
+    · simp [powerHom, powerAddHom_zero]
     · simp [powerHom, powerBocksteinHom_single]
   rw [reducedPower_smul_eq, h, singerHom_single]
   refine sum_congr rfl fun j _ ↦ ?_
@@ -498,7 +493,7 @@ theorem reducedPower_smul_single_of_forall {a : M}
     simp
   rw [reducedPower_smul_eq, ← h]
   rcases s with - | s
-  · simp [powerHom, singerHom_single, powerAddHom_zero]
+  · simp [powerHom, powerAddHom_zero]
   · rw [powerHom, add_apply, add_eq_left, powerBocksteinHom_single]
     split_ifs
     · refine sum_eq_zero fun j _ ↦ ?_
@@ -625,14 +620,6 @@ theorem coeff_two_mul_add_one_reducedPower_succ_smul (s : ℕ) (r : ℤ) (v : Si
 end Action
 
 variable [Fact p.Prime]
-
-/-- Elements of the Singer construction agree if their coefficients at all `y^r` and at all `x y^r`
-agree. -/
-private theorem ext_two_mul {v w : SingerModule M} (h₀ : ∀ r, coeff (2 * r) v = coeff (2 * r) w)
-    (h₁ : ∀ r, coeff (2 * r + 1) v = coeff (2 * r + 1) w) : v = w :=
-  ext fun t ↦ by
-    obtain ⟨r, rfl | rfl⟩ := Int.even_or_odd' t
-    exacts [h₀ r, h₁ r]
 
 /-! ### Functoriality -/
 

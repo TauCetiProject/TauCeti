@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Data.Finsupp.SMul
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.LinearAlgebra.Finsupp.MapRange
 
 /-!
 # The graded group underlying the Singer construction
@@ -32,8 +33,8 @@ The twisted actions of the Steenrod algebras are constructed in
 
 * `TauCeti.SingerModule`: the group of finite sums of terms `t_r ⊗ a`.
 * `TauCeti.SingerModule.single`, `TauCeti.SingerModule.coeff`, `TauCeti.SingerModule.support`: the
-  elements `t_r ⊗ a`, the coefficient of `t_r`, and the exponents with nonzero coefficient.
-* `TauCeti.SingerModule.lift`: the additive maps out of it.
+  elements `t_r ⊗ a`, the coefficient of `t_r`, and the degrees with nonzero coefficient.
+* `TauCeti.SingerModule.liftAddHom`: the additive maps out of it.
 * `TauCeti.SingerModule.mapAddHom`: functoriality for additive maps.
 * `TauCeti.SingerModule.grading`: the grading induced by a grading of `M`.
 -/
@@ -83,6 +84,14 @@ theorem coeff_single_of_ne {r s : ℤ} (h : r ≠ s) (a : M) : coeff s (single r
 @[ext]
 theorem ext {v w : SingerModule M} (h : ∀ r, coeff r v = coeff r w) : v = w := Finsupp.ext h
 
+/-- Elements of the Singer module agree if their coefficients at all `t_(2 r)` and at all
+`t_(2 r + 1)` agree. At an odd prime these are the monomials `y^r` and `x y^r`. -/
+theorem ext_two_mul {v w : SingerModule M} (h₀ : ∀ r, coeff (2 * r) v = coeff (2 * r) w)
+    (h₁ : ∀ r, coeff (2 * r + 1) v = coeff (2 * r + 1) w) : v = w :=
+  ext fun t ↦ by
+    obtain ⟨r, rfl | rfl⟩ := Int.even_or_odd' t
+    exacts [h₀ r, h₁ r]
+
 /-- Additive maps out of the Singer module agree if, for every `r`, their composites with
 `a ↦ t_r ⊗ a` agree. -/
 @[ext]
@@ -98,7 +107,7 @@ theorem induction {motive : SingerModule M → Prop} (zero : motive 0)
     (v : SingerModule M) : motive v :=
   Finsupp.induction_linear v zero add single
 
-/-- The finite set of exponents `r` for which the coefficient of `t_r` is nonzero. -/
+/-- The finite set of degrees `r` for which the coefficient of `t_r` is nonzero. -/
 def support (v : SingerModule M) : Finset ℤ := Finsupp.support v
 
 @[simp]
@@ -110,12 +119,12 @@ theorem sum_single_coeff (v : SingerModule M) : ∑ r ∈ support v, single r (c
   Finsupp.sum_single v
 
 /-- The additive map out of the Singer module given by `t_r ⊗ a ↦ f r a`. -/
-def lift {A : Type*} [AddCommMonoid A] (f : ℤ → M →+ A) : SingerModule M →+ A :=
+def liftAddHom {A : Type*} [AddCommMonoid A] (f : ℤ → M →+ A) : SingerModule M →+ A :=
   Finsupp.liftAddHom f
 
 @[simp]
-theorem lift_single {A : Type*} [AddCommMonoid A] (f : ℤ → M →+ A) (r : ℤ) (a : M) :
-    lift f (single r a) = f r a :=
+theorem liftAddHom_single {A : Type*} [AddCommMonoid A] (f : ℤ → M →+ A) (r : ℤ) (a : M) :
+    liftAddHom f (single r a) = f r a :=
   Finsupp.liftAddHom_apply_single f r a
 
 /-- Linear maps out of the Singer module, for any module structure on it, agree if they agree on all
@@ -170,16 +179,8 @@ theorem mapAddHom_surjective {f : M →+ N} (hf : Function.Surjective f) :
 
 /-- `mapAddHom` preserves exact sequences. -/
 theorem mapAddHom_exact {f : M →+ N} {g : N →+ P} (h : Function.Exact f g) :
-    Function.Exact (mapAddHom f) (mapAddHom g) := by
-  refine fun w ↦ ⟨fun hw ↦ ?_, ?_⟩
-  · have hw' (r : ℤ) : ∃ a, f a = coeff r w :=
-      (h _).1 (by simpa using congrArg (coeff r) hw)
-    choose a ha using hw'
-    refine ⟨∑ r ∈ support w, single r (a r), ?_⟩
-    simp only [map_sum, mapAddHom_single, ha]
-    exact sum_single_coeff w
-  · rintro ⟨v, rfl⟩
-    exact ext fun r ↦ by simp [h.apply_apply_eq_zero]
+    Function.Exact (mapAddHom f) (mapAddHom g) :=
+  Finsupp.exact_mapRange f.map_zero g.map_zero h
 
 end MapAddHom
 
