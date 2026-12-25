@@ -308,6 +308,32 @@ theorem map_halfIntegralGradedPiece (ν : I →₀ ℕ) :
   rw [halfIntegralGradedPiece, (halfIntegralForm D).val.map_wordSpan]
   simp only [Function.comp_def, Subalgebra.val_apply, coe_halfIntegralGenerator, halfIntegralPiece]
 
+/-- The group structure on a graded component of the integral form. Instance search does not find it
+from that of the integral form. -/
+instance instAddCommGroupHalfIntegralGradedPiece (ν : I →₀ ℕ) :
+    AddCommGroup (halfIntegralGradedPiece D ν) :=
+  Submodule.addCommGroup (R := 𝓡) (M := halfIntegralForm D) (halfIntegralGradedPiece D ν)
+
+/-- The integral multidegree pieces are finite modules over the coefficient ring. -/
+instance (ν : I →₀ ℕ) : Module.Finite 𝓡 (halfIntegralGradedPiece D ν) :=
+  GradedAlgebra.finite_wordSpan_single 𝓡 (halfIntegralGenerator D) ν
+
+/-- The multidegree pieces of the integral form, inside the form and inside the generic half. -/
+def halfIntegralGradedPieceEquiv (ν : I →₀ ℕ) :
+    halfIntegralGradedPiece D ν ≃ₗ[𝓡] halfIntegralPiece D ν :=
+  ((halfIntegralGradedPiece D ν).equivMapOfInjective (halfIntegralForm D).val.toLinearMap
+    Subtype.val_injective).trans (LinearEquiv.ofEq _ _ (map_halfIntegralGradedPiece D ν))
+
+/-- The two descriptions of an integral multidegree piece have the same underlying elements. -/
+@[simp]
+theorem coe_halfIntegralGradedPieceEquiv (ν : I →₀ ℕ) (x : halfIntegralGradedPiece D ν) :
+    (halfIntegralGradedPieceEquiv D ν x : GenericHalf D) = (x : halfIntegralForm D) :=
+  (rfl)
+
+/-- The integral multidegree pieces are free modules over the coefficient ring. -/
+instance (ν : I →₀ ℕ) : Module.Free 𝓡 (halfIntegralGradedPiece D ν) :=
+  .of_equiv (halfIntegralGradedPieceEquiv D ν).symm
+
 /-- The integral graded components form an internal direct sum. -/
 theorem isInternal_halfIntegralGradedPiece : DirectSum.IsInternal (halfIntegralGradedPiece D) := by
   have hinj : Function.Injective (halfIntegralForm D).val.toLinearMap := Subtype.val_injective
