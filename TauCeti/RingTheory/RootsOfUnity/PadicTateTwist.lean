@@ -73,6 +73,9 @@ When all the `ℓ`-power roots of unity exist, each factor is noncanonically `�
 * `TauCeti.PadicTateTwist.galoisRepresentation_apply_eq_smul`: the Galois action is scalar
   multiplication by the cyclotomic character.
 * `TauCeti.PadicTateTwist.continuous_galoisRepresentation`: this action is jointly continuous.
+* `TauCeti.PadicTateTwist.galoisRepresentation_apply`: it is the action `σ • x` on the Tate module.
+* `TauCeti.PadicTateTwist.free_of_isDomain`, `TauCeti.PadicTateTwist.finite_of_isDomain`: over a
+  domain, `ℤ_p(1)` is always a finitely generated free `ℤ_p`-module.
 * `TauCeti.PrimeToPTateModule.proj_toPadicTateTwist`: the components of the `ℓ`-adic component
   are the components of level `ℓ ^ n`.
 * `TauCeti.PrimeToPTateModule.toPadicTateTwist_smul`: the `ℓ`-adic component is
@@ -183,6 +186,17 @@ theorem coe_tateModuleProj_smul [Fact p.Prime] (c : ℤ_[p]) (x : PadicTateTwist
       ((TateModule.proj n x : Additive Kˣ).toMul : K) ^ (c.toZModPow n).val := by
   have : NeZero p := ⟨Fact.out (p := p.Prime) |>.ne_zero⟩
   rw [TateModule.proj_smul, TateModule.coe_zmod_smul, toMul_nsmul, Units.val_pow_eq_pow_val]
+
+/-- `ℤ_p` acts on the level `μ_{p^n}` of `ℤ_p(1)` through residues modulo `p ^ n`. -/
+theorem proj_smul [Fact p.Prime] (c : ℤ_[p]) (x : PadicTateTwist p K) (n : ℕ) :
+    proj n (c • x) = (c.toZModPow n).val • proj n x :=
+  Additive.toMul.injective <| Subtype.ext <| Units.ext <| by
+    simpa using coe_tateModuleProj_smul c x n
+
+/-- Every projection of `ℤ_p(1)` to a roots-of-unity level is locally constant. -/
+theorem isLocallyConstant_proj (n : ℕ) :
+    IsLocallyConstant (proj n : PadicTateTwist p K → Additive (rootsOfUnity (p ^ n) K)) :=
+  (TateModule.isLocallyConstant_proj n).comp (levelAddEquivRootsOfUnity n)
 
 end Basic
 
@@ -300,6 +314,31 @@ theorem nonempty_continuousAddEquiv : Nonempty (PadicTateTwist p K ≃ₜ+ ℤ_[
 
 end RankOne
 
+section Domain
+
+variable {p : ℕ} [Fact p.Prime] {K : Type*} [CommRing K] [IsDomain K]
+
+/-- Over a domain, `ℤ_p(1)` is a free `ℤ_p`-module: of rank one if `K` has a primitive `p ^ n`-th
+root of unity for every `n`, and zero otherwise. -/
+instance free_of_isDomain : Module.Free ℤ_[p] (PadicTateTwist p K) := by
+  by_cases h : ∀ n, ∃ ζ : K, IsPrimitiveRoot ζ (p ^ n)
+  · have (n : ℕ) : HasEnoughRootsOfUnity K (p ^ n) := ⟨h n, rootsOfUnity.isCyclic _ _⟩
+    infer_instance
+  · obtain ⟨N, hN⟩ := not_forall.mp h
+    have := subsingleton_of_not_exists_isPrimitiveRoot hN
+    infer_instance
+
+/-- Over a domain, `ℤ_p(1)` is a finitely generated `ℤ_p`-module. -/
+instance finite_of_isDomain : Module.Finite ℤ_[p] (PadicTateTwist p K) := by
+  by_cases h : ∀ n, ∃ ζ : K, IsPrimitiveRoot ζ (p ^ n)
+  · have (n : ℕ) : HasEnoughRootsOfUnity K (p ^ n) := ⟨h n, rootsOfUnity.isCyclic _ _⟩
+    infer_instance
+  · obtain ⟨N, hN⟩ := not_forall.mp h
+    have := subsingleton_of_not_exists_isPrimitiveRoot hN
+    infer_instance
+
+end Domain
+
 section Galois
 
 variable {p : ℕ} {F K : Type*} [Field F] [Field K] [Algebra F K] [Fact p.Prime]
@@ -360,6 +399,19 @@ theorem galoisRepresentation_apply_eq_smul
     simpa [toMul_nsmul] using congrArg Units.val hx
   exact cyclotomicCharacter.spec p σ.toRingEquiv _
     hxpow
+
+/-- The Galois representation on `ℤ_p(1)` is the action on the Tate module induced by the action of
+field automorphisms on `Kˣ`. -/
+theorem galoisRepresentation_apply (σ : K ≃ₐ[F] K) (x : PadicTateTwist p K) :
+    galoisRepresentation (p := p) (F := F) σ x = σ • x :=
+  TateModule.ext fun n ↦ Subtype.ext <| Additive.toMul.injective <| Units.ext <| by
+    rw [coe_tateModuleProj_galoisRepresentation, TateModule.coe_proj_smul]
+    simp
+
+/-- A field automorphism acts on `ℤ_p(1)` through the `p`-adic cyclotomic character. -/
+theorem smul_eq_cyclotomicCharacter_smul (σ : K ≃ₐ[F] K) (x : PadicTateTwist p K) :
+    σ • x = ((cyclotomicCharacter K p σ.toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]) • x := by
+  rw [← galoisRepresentation_apply, galoisRepresentation_apply_eq_smul]
 
 /-- The Galois action on `ℤ_p(1)` is jointly continuous. -/
 theorem continuous_galoisRepresentation :

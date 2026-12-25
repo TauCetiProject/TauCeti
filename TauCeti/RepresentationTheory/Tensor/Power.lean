@@ -50,6 +50,7 @@ the coefficient pairings along which cup products into tensor powers are taken.
 * `TauCeti.DiagonalTensorPower.smul_tprod`: the action on `M^{⊗h}` is diagonal on pure tensors.
 * `TauCeti.DiagonalTensorPower.addMonoidHom_ext`: additive maps out of `M^{⊗h}` are determined by
   their values on pure tensors.
+* `TauCeti.DiagonalTensorPower.nsmul_eq_zero`: an integer killing `M` kills `M^{⊗h}` for `h ≠ 0`.
 * `TauCeti.DiagonalTensorPower.smul_mulPairing`, `TauCeti.DiagonalTensorPower.smul_snocPairing`,
   `TauCeti.DiagonalTensorPower.smul_tmulPairing`: the pairings are equivariant.
 * `TauCeti.DiagonalTensorPower.eq_tmulLift`, `TauCeti.DiagonalTensorPower.tmulLift_smul`: the lift
@@ -198,6 +199,17 @@ theorem addMonoidHom_ext {N : Type*} [AddCommGroup N] {φ ψ : DiagonalTensorPow
   ext t
   obtain ⟨t, rfl⟩ := (equiv G M h).surjective t
   exact LinearMap.congr_fun hφψ t
+
+/-- If `n` kills `M`, then it kills every positive tensor power of `M`. -/
+theorem nsmul_eq_zero {n : ℕ} (hM : ∀ x : M, n • x = 0) (hh : h ≠ 0)
+    (t : DiagonalTensorPower G M h) : n • t = 0 := by
+  refine DFunLike.congr_fun (addMonoidHom_ext (φ := nsmulAddMonoidHom n) (ψ := 0) fun x ↦ ?_) t
+  have := (PiTensorProduct.tprod ℤ).map_update_smul x ⟨0, Nat.pos_of_ne_zero hh⟩ (n : ℤ)
+    (x ⟨0, Nat.pos_of_ne_zero hh⟩)
+  rw [natCast_zsmul, hM, MultilinearMap.map_update_zero, Function.update_eq_self,
+    RingHom.id_apply, natCast_zsmul] at this
+  rw [nsmulAddMonoidHom_apply, zero_apply, ← equiv_tprod, ← map_nsmul, ← this,
+    map_zero]
 
 /-! ### The diagonal action -/
 

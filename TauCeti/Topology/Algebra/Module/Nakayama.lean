@@ -14,6 +14,7 @@ public import Mathlib.Topology.Algebra.Group.Pointwise
 public import Mathlib.Topology.Algebra.Module.Compact
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 import Mathlib.RingTheory.Jacobson.Ideal
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.CompactModule
 
 /-!
 # The topological Nakayama lemma
@@ -110,10 +111,7 @@ private theorem le_of_le_sup_span_singleton_smul {a : R} (ha : IsTopologicallyNi
   by_contra hmN
   have hU : {x : M | m - x ∉ N} ∈ 𝓝 0 :=
     (hN.isOpen_compl.preimage (continuous_const.sub continuous_id)).mem_nhds (by simpa)
-  have hsmul : ∀ᶠ r in 𝓝 (0 : R), ∀ y ∈ (P : Set M), r • y ∈ {x : M | m - x ∉ N} :=
-    hP.eventually_forall_of_forall_eventually fun y _ ↦
-      (continuous_smul.tendsto ((0 : R), y)).eventually (by rwa [zero_smul])
-  obtain ⟨n, hn⟩ := (ha.eventually hsmul).exists
+  obtain ⟨n, hn⟩ := (ha.eventually_forall_pow_smul_mem hP hU).exists
   obtain ⟨x, hx, z, hz, rfl⟩ := mem_sup.1 (hpow n hm)
   obtain ⟨y, hy, rfl⟩ := (mem_smul_pointwise_iff_exists _ _ _).1 hz
   exact hn y hy (by simpa using hx)

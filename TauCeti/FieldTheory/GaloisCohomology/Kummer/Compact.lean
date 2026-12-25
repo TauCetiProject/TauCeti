@@ -78,13 +78,10 @@ def compactTateCoeffProj (m : ℕ) :
     toContinuousLinearMap := {
       toLinearMap := (PadicTateTwist.proj m).toIntLinearMap
       cont := by
-        have hc := ((TateModule.isLocallyConstant_proj (p := p)
-          (A := Additive (SeparableClosure K)ˣ) m).comp
-            (PadicTateTwist.levelAddEquivRootsOfUnity m)).continuous
         -- Unfold the additive-to-integer-linear and continuous-map wrappers of the constructor.
         change Continuous (fun x : PadicTateTwist p (SeparableClosure K) ↦
           PadicTateTwist.proj m x)
-        simpa only [Function.comp_def, ← PadicTateTwist.proj_def] using hc }
+        exact (PadicTateTwist.isLocallyConstant_proj m).continuous }
     isIntertwining' g := by
       apply ContinuousLinearMap.ext
       intro x
