@@ -244,8 +244,11 @@ transformations. -/
 
 /-- The exchange of the separated actions of `c` and of `F`, in the sense of
 `productActionCommute`, is the oplax lineator `F (c ⊙ₗ m) ⟶ c ⊙ₗ F m` of `F`, conjugated by
-action unitors. -/
-@[simp] theorem productAction_productActionCommute_hom_app (c : C)
+action unitors.
+
+Use this lemma for explicit rewriting to the lineator. The generic
+`productActionCommute_hom_app` already provides the simp rule for the exchange. -/
+theorem productAction_productActionCommute_hom_app (c : C)
     (F : ModuleFunctor R C M M) (m : M) :
     (productActionCommute M c F).hom.app m =
       (λₗ (F.toFunctor.obj (c ⊙ₗ m))).hom ≫ δₗ F.toFunctor c m ≫
@@ -267,8 +270,11 @@ action unitors. -/
     leftUnitor_actionHom, rightUnitor_inv_actionHom, δₗ_unitality_inv, actionHomRight_comp,
     Category.comp_id, actionHomRight_id, Iso.inv_hom_id, Iso.inv_hom_id_assoc]
 
-/-- The inverse exchange is the lax lineator, conjugated by action unitors. -/
-@[simp] theorem productAction_productActionCommute_inv_app (c : C)
+/-- The inverse exchange is the lax lineator, conjugated by action unitors.
+
+Use this lemma for explicit rewriting to the lineator. The generic
+`productActionCommute_inv_app` already provides the simp rule for the inverse exchange. -/
+theorem productAction_productActionCommute_inv_app (c : C)
     (F : ModuleFunctor R C M M) (m : M) :
     (productActionCommute M c F).inv.app m =
       c ⊴ₗ (λₗ (F.toFunctor.obj m)).hom ≫ μₗ F.toFunctor c m ≫
