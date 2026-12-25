@@ -86,7 +86,8 @@ def functorEquiv (F G : K ⥤ L) :
           naturality _ _ g := hom_ext (f.hom.naturality g) } }
   unitIso := NatIso.ofComponents (fun J ↦ NatIso.ofComponents (fun x ↦ mkIso (Iso.refl _)))
   -- Going from pairs to functors and back gives the same pair, so the counit is the identity. The
-  -- two sides agree by unfolding `lift`, `proj` and `τ`, so the proofs state the goals on components.
+  -- two sides agree by unfolding `lift`, `proj` and `τ`, so the proofs state the goals on
+  -- components.
   counitIso := NatIso.ofComponents
     (fun P ↦ mkIso (Iso.refl P.obj) (by
       ext x
