@@ -5,12 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Localization.Bifunctor
 public import Mathlib.CategoryTheory.Localization.Monoidal.Functor
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
+public import TauCeti.CategoryTheory.Monoidal.Functor.Restriction
+public import TauCeti.CategoryTheory.Shift.CommShift.Basic
 import TauCeti.CategoryTheory.Monoidal.Braided.Basic
 
 /-!
-# Braided universal property of localized monoidal categories
+# Universal property of localized monoidal categories
+
+Let `L : C ⥤ D` be a monoidal localization functor for `W`. Its tensorator exhibits the tensor
+product of `D` as a lift of the tensor product of `C`
+(`CategoryTheory.Localization.Monoidal.lifting₂CurriedTensor`). A monoidal isomorphism that commutes
+with shifts, between restrictions along `L`, extends uniquely to `D`, and the extension is monoidal
+and commutes with shifts
+(`CategoryTheory.Localization.Monoidal.existsUnique_isMonoidal_commShift_isoWhiskerLeft_eq`).
 
 Let `L : C ⥤ D` be a braided monoidal localization functor for `W`, and let `F : D ⥤ E` lift a
 braided monoidal functor `G : C ⥤ E` along `L`. Mathlib's
@@ -25,6 +35,51 @@ open CategoryTheory MonoidalCategory BraidedCategory
 open CategoryTheory.Functor LaxMonoidal OplaxMonoidal
 
 namespace CategoryTheory.Localization.Monoidal
+
+section Monoidal
+
+variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [MonoidalCategory D]
+  (L : C ⥤ D) (W : MorphismProperty C) [L.Monoidal]
+
+/-- The tensor product of the target of a monoidal functor `L : C ⥤ D` lifts the tensor product of
+`C` along `L`, by the tensorator of `L`. -/
+noncomputable instance lifting₂CurriedTensor :
+    Lifting₂ L L W W (curriedTensor C ⋙ (whiskeringRight C C D).obj L) (curriedTensor D) :=
+  ⟨Functor.curriedTensorPreIsoPost L⟩
+
+@[simp]
+lemma lifting₂CurriedTensor_iso_hom_app_app (X Y : C) :
+    ((Lifting₂.iso L L W W (curriedTensor C ⋙ (whiskeringRight C C D).obj L)
+      (curriedTensor D)).hom.app X).app Y = LaxMonoidal.μ L X Y := (rfl)
+
+@[simp]
+lemma lifting₂CurriedTensor_iso_inv_app_app (X Y : C) :
+    ((Lifting₂.iso L L W W (curriedTensor C ⋙ (whiskeringRight C C D).obj L)
+      (curriedTensor D)).inv.app X).app Y = OplaxMonoidal.δ L X Y := (rfl)
+
+/-- A monoidal isomorphism that commutes with shifts, between restrictions along a monoidal
+localization functor, extends to a unique isomorphism, and the extension is monoidal and commutes
+with shifts. -/
+theorem existsUnique_isMonoidal_commShift_isoWhiskerLeft_eq [L.IsLocalization W] {E : Type*}
+    [Category* E] [MonoidalCategory E] {A : Type*} [AddMonoid A] [HasShift C A] [HasShift D A]
+    [HasShift E A] [L.CommShift A] {F G : D ⥤ E} [F.LaxMonoidal] [G.LaxMonoidal] [F.CommShift A]
+    [G.CommShift A] (σ : L ⋙ F ≅ L ⋙ G) [NatTrans.IsMonoidal σ.hom] [NatTrans.CommShift σ.hom A] :
+    ∃! τ : F ≅ G, NatTrans.IsMonoidal τ.hom ∧ NatTrans.CommShift τ.hom A ∧
+      isoWhiskerLeft L τ = σ := by
+  have := essSurj L W
+  let hf := fullyFaithfulWhiskeringLeft L W E
+  have e : whiskerLeft L (hf.preimageIso σ).hom = σ.hom := hf.map_preimage σ.hom
+  have : NatTrans.CommShift (whiskerLeft L (hf.preimageIso σ).hom) A := by rwa [e]
+  have hL : L.essImage.retractClosure = ⊤ := top_le_iff.1 fun Y _ ↦
+    ObjectProperty.le_retractClosure _ _ (EssSurj.mem_essImage L Y)
+  exact ⟨hf.preimageIso σ,
+    ⟨(NatTrans.isMonoidal_whiskerLeft_iff_of_retractClosure_eq_top hL _).1 (by rwa [e]),
+      TauCeti.natTrans_commShift_of_whiskerLeft L, Iso.ext e⟩,
+    fun τ h ↦ Iso.ext (hf.map_injective ((congrArg Iso.hom h.2.2).trans e.symm))⟩
+
+end Monoidal
+
+section Braided
 
 variable {C D E : Type*} [Category* C] [Category* D] [Category* E]
   [MonoidalCategory C] [MonoidalCategory D] [MonoidalCategory E]
@@ -71,5 +126,7 @@ noncomputable def functorBraidedOfComp : F.Braided :=
 theorem functorBraidedOfComp_toMonoidal :
     (functorBraidedOfComp L W F G).toMonoidal = functorMonoidalOfComp L W F G :=
   (rfl)
+
+end Braided
 
 end CategoryTheory.Localization.Monoidal
