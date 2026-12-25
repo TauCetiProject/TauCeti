@@ -15,9 +15,13 @@ import TauCeti.CategoryTheory.Thin
 
 Matrices glue entrywise. For a sheaf of rings the local inverses of a matrix also agree on
 overlaps, so invertibility can be tested on a cover, even for noncommutative rings.
-For a shift sending chart `i` into chart `τ i`, the local equation compares the
-matrix on `i` with the pullback of the matrix on `τ i`. The pullbacks need only
-commute with restriction from the ambient open. The charts need not be invariant.
+
+In local frames a map of difference modules from the source with connection matrix `B`
+to the target with connection matrix `A` is a horizontal matrix `G`, meaning that
+`A * G = σ(G) * B`. Here `σ` is the pullback on sections over the ambient open `U`,
+applied entrywise. For a shift sending chart `i` into chart `τ i`, the equation becomes
+`A|_{V i} * G i = ρ i (G (τ i)) * B|_{V i}`, where `ρ i` pulls sections on `V (τ i)`
+back to `V i`. These maps must commute with restriction from `U`.
 -/
 
 public section
@@ -96,19 +100,6 @@ theorem isUnit_matrix_iff_of_cover (A : Matrix m m (R.obj.obj (op U))) :
 
 end
 
-/-- A pullback along a continuous self-map commutes with restriction from `U` to
-each chart, provided that the self-map sends `U` into itself and `V i` into `V (τ i)`.
-This gives the compatibility hypothesis for gluing horizontal matrices. -/
-theorem pullback_restrict_eq_restrict_pullback (f : X ⟶ X)
-    (φ : R.obj ⟶ (Opens.map f).op ⋙ R.obj)
-    (τ : ι → ι) (hU : U ≤ (Opens.map f).obj U)
-    (hV : ∀ i, V i ≤ (Opens.map f).obj (V (τ i))) (i : ι) :
-    (φ.app (op U) ≫ R.obj.map (homOfLE hU).op) ≫ R.obj.map (j i).op =
-      R.obj.map (j (τ i)).op ≫ φ.app (op (V (τ i))) ≫ R.obj.map (homOfLE (hV i)).op := by
-  rw [← Category.assoc (R.obj.map (j (τ i)).op), φ.naturality]
-  simp only [Functor.comp_map, Category.assoc, ← R.obj.map_comp]
-  congr 2
-
 section
 variable [Fintype m] [Fintype n] (τ : ι → ι)
   (σ : R.obj.obj (op U) ⟶ R.obj.obj (op U))
@@ -116,7 +107,7 @@ variable [Fintype m] [Fintype n] (τ : ι → ι)
   (hn : ∀ i, σ ≫ R.obj.map (j i).op = R.obj.map (j (τ i)).op ≫ ρ i)
 
 include hc hn in
-/-- The horizontal equation is local, with the shifted factor read on the transported
+/-- The equation `A * G = σ(G) * B` is local, with the shifted factor read on the transported
 chart. The pullbacks on sections need not be invertible. -/
 theorem matrix_mul_eq_map_mul_iff_of_cover (A : Matrix m m (R.obj.obj (op U)))
     (B : Matrix n n (R.obj.obj (op U))) (G : Matrix m n (R.obj.obj (op U))) :
@@ -136,7 +127,7 @@ theorem matrix_mul_eq_map_mul_iff_of_cover (A : Matrix m m (R.obj.obj (op U)))
     rw [map_mul_restrict, map_mul_restrict, h, he]
 
 include hc hn in
-/-- Rectangular horizontal maps agreeing on overlaps glue uniquely. -/
+/-- Rectangular solutions of `A * G = σ(G) * B` agreeing on overlaps glue uniquely. -/
 theorem existsUnique_matrix_mul_eq_map_mul_of_cover (A : Matrix m m (R.obj.obj (op U)))
     (B : Matrix n n (R.obj.obj (op U)))
     (G : ∀ i, Matrix m n (R.obj.obj (op (V i))))
@@ -153,9 +144,9 @@ theorem existsUnique_matrix_mul_eq_map_mul_of_cover (A : Matrix m m (R.obj.obj (
   rw [hH, hH, he]
 
 include hc hn in
-/-- Compatible horizontal isomorphisms glue uniquely. Only the forward matrices
-need to agree on overlaps. -/
-theorem existsUnique_isUnit_and_mul_eq_map_mul_of_cover [DecidableEq m]
+/-- Invertible solutions of `A * G = σ(G) * B` glue uniquely when the forward matrices
+agree on overlaps. -/
+theorem existsUnique_isUnit_matrix_and_mul_eq_map_mul_of_cover [DecidableEq m]
     (A B : Matrix m m (R.obj.obj (op U)))
     (G : ∀ i, Matrix m m (R.obj.obj (op (V i))))
     (hG : ∀ i k, (G i).map (R.obj.map (infLELeft (V i) (V k)).op) =

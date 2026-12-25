@@ -45,6 +45,17 @@ universe w v u
 
 variable {C : Type u} [Category.{v} C] {T : TopCat.{w}}
 
+/-- The pullback on sections induced by a map of presheaves commutes with restriction
+when the underlying self-map sends `U` into itself and `V` into `V'`. -/
+theorem app_comp_map_eq_map_comp_app (P : Presheaf C T) (f : T ⟶ T)
+    (φ : P ⟶ (Opens.map f).op ⋙ P) {U V V' : Opens T} (j : V ⟶ U) (j' : V' ⟶ U)
+    (hU : U ≤ (Opens.map f).obj U) (hV : V ≤ (Opens.map f).obj V') :
+    (φ.app (op U) ≫ P.map (homOfLE hU).op) ≫ P.map j.op =
+      P.map j'.op ≫ φ.app (op V') ≫ P.map (homOfLE hV).op := by
+  rw [← Category.assoc (P.map j'.op), φ.naturality]
+  simp only [Functor.comp_map, Category.assoc, ← P.map_comp]
+  congr 2
+
 /-- A family of sections is compatible as soon as any two of its sections are restrictions of a
 common section over an open containing both of their domains. -/
 theorem isCompatible_of_forall_exists_map_eq {FC : C → C → Type*} {CC : C → Type*}
