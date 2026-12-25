@@ -64,7 +64,7 @@ private theorem cube_subset_ball_of_cube_inter_ball_nonempty {x : X} {r : ℝ} {
   have htri := dist_triangle4 w z.val y x
   have hc := mul_le_mul_of_nonneg_right 𝒟.c₀_le_C₀ (𝒟.δ_zpow_pos k).le
   rw [mem_ball]
-  linarith
+  nlinarith
 
 /-- **Bounded number of cubes meeting a ball.** Let `𝒟` be a dyadic system and `ν` a locally
 finite measure that is positive on nonempty open sets and doubling with constant `D`. Then the
@@ -87,29 +87,34 @@ theorem encard_setOfPred_cube_inter_ball_nonempty_le
   have hdisj : Pairwise (Function.onFun Disjoint fun z : S ↦ 𝒟.cube k z) := fun z w hzw ↦
     𝒟.pairwiseDisjoint_cube k fun h ↦ hzw (Subtype.ext h)
   have hsub : ⋃ z : S, 𝒟.cube k z ⊆ ball x (ρ + 3 * R) :=
-    iUnion_subset fun z ↦ 𝒟.cube_subset_ball_of_cube_inter_ball_nonempty z.2
+    iUnion_subset fun z ↦ 𝒟.cube_subset_ball_of_cube_inter_ball_nonempty z.property
+  obtain ⟨y, -, hy⟩ := hz₀
+  have hr : 0 < r := dist_nonneg.trans_lt (mem_ball.1 hy)
+  have hR : 0 ≤ R := by
+    have := 𝒟.C₀_pos
+    have := 𝒟.δ_zpow_pos k
+    nlinarith
   -- Each cube contains `B(z, ρ)`, whose measure is at least that of `B(x, ρ + 3 R)` over `C`.
   have hratio : (ρ + 3 * R + R) / ρ = 1 + 4 * R / ρ := by field_simp; ring
   have hle (z : S) : ν (ball x (ρ + 3 * R)) ≤ C * ν (𝒟.cube k z) := by
     have hz : z.val.val ∈ closedBall x R :=
-      𝒟.mem_closedBall_of_cube_inter_ball_nonempty z.2
+      𝒟.mem_closedBall_of_cube_inter_ball_nonempty z.property
     have h := hD.measure_ball_le_mul_div_rpow_logb_mul z.val.val hρ
       (by linarith : ρ ≤ ρ + 3 * R + R)
     rw [hratio] at h
     refine ((measure_mono (ball_subset_ball'
-      (by linarith [mem_closedBall.1 hz]))).trans h).trans ?_
+      (by linarith [mem_closedBall'.1 hz]))).trans h).trans ?_
     gcongr
     exact 𝒟.ball_subset_cube k z
   have key : S.encard * ν (ball x (ρ + 3 * R)) ≤ C * ν (ball x (ρ + 3 * R)) :=
     calc S.encard * ν (ball x (ρ + 3 * R)) = ∑' _ : S, ν (ball x (ρ + 3 * R)) := by
           rw [ENNReal.tsum_const, ENat.card_coe_set_eq]
-      _ ≤ ∑' z : S, C * ν (𝒟.cube k z) := ENNReal.tsum_le_tsum hle
+      _ ≤ ∑' z : S, C * ν (𝒟.cube k z) := tsum_le_tsum hle
       _ = C * ∑' z : S, ν (𝒟.cube k z) := ENNReal.tsum_mul_left
       _ ≤ C * ν (ball x (ρ + 3 * R)) := by
           gcongr
           exact (tsum_meas_le_meas_iUnion_of_disjoint ν (fun _ ↦ 𝒟.measurableSet_cube k _)
             hdisj).trans (measure_mono hsub)
-  obtain ⟨y, -, hy⟩ := hz₀
   have hA : 0 < ρ + 3 * R := by
     have := dist_nonneg.trans_lt (mem_ball.1 hy)
     have := 𝒟.C₀_pos
@@ -139,8 +144,9 @@ theorem encard_setOfPred_cube_inter_ball_nonempty_le_of_le
       ENNReal.ofReal ((D : ℝ) * (1 + 4 * (1 + 𝒟.C₀) / 𝒟.c₀) ^ Real.logb 2 D) := by
   have hδk : 0 < 𝒟.δ ^ k := 𝒟.δ_zpow_pos k
   have hratio : (𝒟.δ ^ k + 𝒟.C₀ * 𝒟.δ ^ k) / (𝒟.c₀ * 𝒟.δ ^ k) = (1 + 𝒟.C₀) / 𝒟.c₀ := by
-    rw [← add_mul, one_mul, mul_div_mul_right _ _ hδk.ne']
-  refine (encard_le_encard ?_).trans ?_
+    rw [show 𝒟.δ ^ k + 𝒟.C₀ * 𝒟.δ ^ k = (1 + 𝒟.C₀) * 𝒟.δ ^ k by ring,
+      mul_div_mul_right _ _ hδk.ne']
+  refine le_trans (ENat.toENNReal_mono (encard_le_encard ?_)) ?_
   · rintro z ⟨y, hyc, hyb⟩
     exact ⟨y, hyc, ball_subset_ball hr hyb⟩
   have h := 𝒟.encard_setOfPred_cube_inter_ball_nonempty_le hD x (𝒟.δ ^ k) k
