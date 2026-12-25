@@ -48,9 +48,7 @@ theorem exists_extension_of_map_comp_eq {A B X : C} (i : A ⟶ B) [Cofibration i
     (h : L.obj B ⟶ L.obj X) (hh : L.map i ≫ h = L.map f) :
     ∃ g : B ⟶ X, L.map g = h ∧ i ≫ g = f := by
   have : IsCofibrant B := isCofibrant_of_cofibration i
-  obtain ⟨q, hq⟩ := (bijective_rightHomotopyClassToHom L B X).2 h
-  obtain ⟨g₀, rfl⟩ := RightHomotopyClass.mk_surjective q
-  have hg₀ : L.map g₀ = h := by simpa using hq
+  obtain ⟨g₀, hg₀⟩ := map_surjective_of_isLocalization L B X h
   have hrel : RightHomotopyRel (i ≫ g₀) f := by
     apply (RightHomotopyRel.iff_map_eq L A X).2
     simpa only [L.map_comp, hg₀] using hh
@@ -70,9 +68,7 @@ theorem exists_lift_of_comp_map_eq {A E X : C} (p : E ⟶ X) [Fibration p]
     (h : L.obj A ⟶ L.obj E) (hh : h ≫ L.map p = L.map f) :
     ∃ g : A ⟶ E, L.map g = h ∧ g ≫ p = f := by
   have : IsFibrant E := isFibrant_of_fibration p
-  obtain ⟨q, hq⟩ := (bijective_leftHomotopyClassToHom L A E).2 h
-  obtain ⟨g₀, rfl⟩ := LeftHomotopyClass.mk_surjective q
-  have hg₀ : L.map g₀ = h := by simpa using hq
+  obtain ⟨g₀, hg₀⟩ := map_surjective_of_isLocalization L A E h
   have hrel : LeftHomotopyRel (g₀ ≫ p) f := by
     apply (LeftHomotopyRel.iff_map_eq L A X).2
     simpa only [L.map_comp, hg₀] using hh
