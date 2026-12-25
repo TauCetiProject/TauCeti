@@ -68,7 +68,7 @@ corresponding component; `σʳ` intertwines `σ` with itself.
   map to orbit sums of `σ`.
 * `RootPairing.Equiv.card_orbitIndices_of_componentReturn_eq_one`,
   `RootPairing.Equiv.componentProj_orbitSum_of_componentReturn_eq_one`,
-  `RootPairing.Equiv.injOn_orbitSum_of_componentReturn_eq_one`: if the return map of `C` is the
+  `RootPairing.Equiv.orbitSum_injOn_of_componentReturn_eq_one`: if the return map of `C` is the
   identity, each root of `C` has an orbit of size `c`, projecting its orbit sum to `C` recovers it,
   and distinct roots of `C` have distinct orbit sums.
 * `RootPairing.Equiv.componentProj_componentCycleSum`,
@@ -377,7 +377,7 @@ theorem componentProj_orbitSum_of_componentReturn_eq_one (i : C.supp) :
   exact componentProj_componentCycleSum ((P.componentPairing C).root i).prop
 
 /-- If the return map of `C` is the identity, distinct roots of `C` have distinct orbit sums. -/
-theorem injOn_orbitSum_of_componentReturn_eq_one : Set.InjOn (P.orbitSum σ) C.supp := by
+theorem orbitSum_injOn_of_componentReturn_eq_one : Set.InjOn (P.orbitSum σ) C.supp := by
   intro i hi j hj hij
   refine congrArg Subtype.val ((P.componentPairing C).root.injective (a₁ := ⟨i, hi⟩)
     (a₂ := ⟨j, hj⟩) ?_)

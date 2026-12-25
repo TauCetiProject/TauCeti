@@ -22,7 +22,7 @@ A cycle whose return map is the identity contributes a copy of `C` to the fold b
 * each root of `C` has an orbit of exactly `c` roots
   (`RootPairing.Equiv.card_orbitIndices_of_componentReturn_eq_one`);
 * distinct roots of `C` have distinct orbit sums
-  (`RootPairing.Equiv.injOn_orbitSum_of_componentReturn_eq_one`);
+  (`RootPairing.Equiv.orbitSum_injOn_of_componentReturn_eq_one`);
 * in every realization of the fold, the Cartan entry between the orbit sums of two roots of `C` is
   their original Cartan entry
   (`RootPairing.OrbitSumRealization.pairingIn_orbitSum_of_componentReturn_eq_one`), even though the
