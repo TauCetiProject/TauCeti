@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NahmSeries.Equations
+public import TauCeti.NumberTheory.NahmSeries.DeformedSolution
 public import TauCeti.NumberTheory.NahmSeries.FormalSeries.Basic
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Cyclotomic
 public import Mathlib.RingTheory.MvPowerSeries.Expand
@@ -44,7 +44,8 @@ that its coefficients lie in `ℤ[q, q⁻¹]`.
 For the values at a root `ζ` of `Φ_m` let `m > 0`. At `q = ζ` the iterated equation loses all its
 middle terms, since the Gaussian binomials `[m k]_ζ` with `0 < k < m` vanish, and the same
 uniqueness gives `R_{m a}(t, ζ) = R_a(t ^ m, 1)`. The units `U_j = R_{m e_j}(t, ζ)` solve the signed
-Nahm equations with deformation parameters `t j ^ m`.
+Nahm equations with deformation parameters `t j ^ m`. So `U_j = z_j(t ^ m)` for the deformed Nahm
+solution `z` (`TauCeti.deformedNahmSolution`).
 
 ## Main definitions
 
@@ -64,6 +65,9 @@ Nahm equations with deformation parameters `t j ^ m`.
   `Φ_m`, for `m > 0`.
 * `Matrix.IsSymm.one_sub_nahmShiftRatio_nsmul_single_eq_prod`: at a root of `Φ_m` the orbit
   products solve the deformed signed Nahm equations.
+* `Matrix.IsSymm.nahmShiftRatio_one_left_single`,
+  `Matrix.IsSymm.nahmShiftRatio_nsmul_single_eq_expand_deformedNahmSolution`: the orbit products are
+  the deformed Nahm solution at `t ^ m`.
 
 ## References
 
@@ -465,6 +469,23 @@ theorem one_sub_nahmShiftRatio_nsmul_single_eq_prod [DecidableEq ι] {m : ℕ}
   rw [one_sub_nahmShiftRatio_nsmul_single hA hq, hs, mul_assoc, ← val_nahmShiftRatioUnit,
     nahmShiftRatioUnit_nsmul_eq_prod hA hqm]
   simp only [col_apply, hA.apply]
+
+variable (R) in
+/-- At `q = 1` the shift ratios at the unit vectors are the deformed Nahm solution. -/
+theorem nahmShiftRatio_one_left_single [DecidableEq ι] (j : ι) :
+    hA.nahmShiftRatio (1 : Rˣ) (Pi.single j 1) = deformedNahmSolution R A j := by
+  have h := one_sub_nahmShiftRatio_nsmul_single_eq_prod hA (q := (1 : Rˣ)) (m := 1) (by simp)
+  simp only [one_smul, pow_one, ← mul_assoc, ← val_nahmShiftRatioUnit] at h
+  rw [← eq_deformedNahmSolution_iff.2 h, val_nahmShiftRatioUnit]
+
+/-- **The orbit products are the deformed Nahm solution at `t ^ m`.** At a root `ζ` of the
+cyclotomic polynomial `Φ_m` with `m > 0`, for instance at a primitive `m`-th root of unity in a
+domain, `R_{m e_j}(t, ζ) = z_j(t ^ m)`. -/
+theorem nahmShiftRatio_nsmul_single_eq_expand_deformedNahmSolution [DecidableEq ι] {m : ℕ}
+    (hq : (Polynomial.cyclotomic m R).IsRoot (q : R)) (hm : m ≠ 0) (j : ι) :
+    hA.nahmShiftRatio q (m • Pi.single j 1) =
+      expand m hm (deformedNahmSolution R A j : MvPowerSeries ι R) := by
+  rw [nahmShiftRatio_nsmul_eq_expand hA hq hm, nahmShiftRatio_one_left_single]
 
 end Fintype
 

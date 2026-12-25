@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.Log
+public import TauCeti.RingTheory.Derivation.LogDeriv
+public import TauCeti.RingTheory.MvPowerSeries.Derivative
 public import TauCeti.RingTheory.PowerSeries.Exp.Subst
 public import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -47,6 +49,10 @@ finite field with `q` elements whose point counts are `1 + qⁿ - tₙ`.
 ## Main results
 
 * `PowerSeries.coeff_logDeriv`: the coefficient formula for the formal logarithmic derivative.
+* `PowerSeries.pderiv_subst_log_sub_one_mul`, `PowerSeries.smul_pderiv_logDeriv_ofMul`: the partial
+  derivatives of `log f` for a power series `f` in several variables, as `∂ᵢ (log f) * f = ∂ᵢ f`
+  and as logarithmic derivatives of units.
+* `PowerSeries.subst_log_val_inv_sub_one`: `log (u⁻¹) = -log u` in several variables.
 * `PowerSeries.logDeriv_mul`: the product identity characterizing the logarithmic derivative.
 * `PowerSeries.derivative_logOf_mk_one_mul_one_sub_X`: `(log (1 / (1 - X)))' (1 - X) = 1`,
   where `mk 1 = ∑ Xⁿ` is the series `1 / (1 - X)`.
@@ -119,15 +125,52 @@ theorem coeff_logDeriv (f : A⟦X⟧) (n : ℕ) :
     coeff n (logDeriv f) = coeff (n + 1) (logOf f) * (n + 1) := by
   rw [logDeriv, coeff_derivative]
 
+/-- The formal logarithm of a power series `f` in several variables with constant coefficient one
+satisfies `∂ᵢ (log f) * f = ∂ᵢ f`. -/
+theorem pderiv_subst_log_sub_one_mul {σ : Type*} {f : MvPowerSeries σ A}
+    (hf : MvPowerSeries.constantCoeff f = 1) (i : σ) :
+    MvPowerSeries.pderiv i ((log A).subst (f - 1)) * f = MvPowerSeries.pderiv i f := by
+  have hsub : HasSubst (f - 1) := .of_constantCoeff_zero (by simp [hf])
+  have hlog := congrArg (subst (f - 1)) (derivative_log_mul_one_add_X (A := A))
+  rw [subst_mul hsub, subst_add hsub, subst_X hsub, subst_one, add_sub_cancel] at hlog
+  rw [pderiv_subst hsub, map_sub, Derivation.map_one_eq_zero, sub_zero, mul_right_comm, hlog,
+    one_mul]
+
+/-- For the derivation `a ∂ᵢ` of a ring of power series in several variables, the logarithmic
+derivative of a unit `u` with constant coefficient one is `a ∂ᵢ (log u)`. -/
+theorem smul_pderiv_logDeriv_ofMul {σ : Type*} (a : MvPowerSeries σ A) {u : (MvPowerSeries σ A)ˣ}
+    (hu : MvPowerSeries.constantCoeff (u : MvPowerSeries σ A) = 1) (i : σ) :
+    (a • MvPowerSeries.pderiv i).logDeriv (.ofMul u) =
+      a * MvPowerSeries.pderiv i ((log A).subst ((u : MvPowerSeries σ A) - 1)) := by
+  rw [Derivation.logDeriv_apply, _root_.smul_apply, smul_eq_mul, smul_eq_mul,
+    ← pderiv_subst_log_sub_one_mul hu i, mul_left_comm, mul_comm _ (u : MvPowerSeries σ A),
+    Units.inv_mul_cancel_left]
+
+/-- The formal logarithm of the inverse of a power series `u` in several variables with constant
+coefficient one is `-log u`. -/
+theorem subst_log_val_inv_sub_one {σ : Type*} {u : (MvPowerSeries σ A)ˣ}
+    (hu : MvPowerSeries.constantCoeff (u : MvPowerSeries σ A) = 1) :
+    (log A).subst (((u⁻¹ : (MvPowerSeries σ A)ˣ) : MvPowerSeries σ A) - 1) =
+      -(log A).subst ((u : MvPowerSeries σ A) - 1) := by
+  have : HasUniqueDiv A := .of_module_rat A
+  have hu' :
+      MvPowerSeries.constantCoeff ((u⁻¹ : (MvPowerSeries σ A)ˣ) : MvPowerSeries σ A) = 1 := by
+    have h := congrArg MvPowerSeries.constantCoeff u.mul_inv
+    rwa [map_mul, hu, one_mul, map_one] at h
+  refine MvPowerSeries.pderiv.ext (fun i ↦ ?_) ?_
+  · have h := smul_pderiv_logDeriv_ofMul 1 hu' i
+    rwa [ofMul_inv, map_neg, smul_pderiv_logDeriv_ofMul 1 hu, one_mul, one_mul, ← map_neg,
+      eq_comm] at h
+  · rw [map_neg, constantCoeff_subst_eq_zero (by simp [hu']) _ constantCoeff_log,
+      constantCoeff_subst_eq_zero (by simp [hu]) _ constantCoeff_log, neg_zero]
+
 /-- The formal logarithmic derivative of a power series with constant coefficient one satisfies
 `(log f)' * f = f'`. -/
 theorem logDeriv_mul (f : A⟦X⟧) (hf : constantCoeff f = 1) :
     logDeriv f * f = d⁄dX f := by
-  have hsub : HasSubst (f - 1) := HasSubst.sub_one hf
-  have hlog := congrArg (subst (f - 1)) (derivative_log_mul_one_add_X (A := A))
-  rw [subst_mul hsub, subst_add hsub, subst_X hsub, subst_one, add_sub_cancel] at hlog
-  rw [logDeriv, logOf_eq, derivative_subst hsub, map_sub, derivative_one, sub_zero, mul_right_comm,
-    hlog, one_mul]
+  -- `PowerSeries.derivative` is by definition the partial derivative in the unique variable.
+  rw [logDeriv, logOf_eq, derivative]
+  exact pderiv_subst_log_sub_one_mul hf _
 
 /-- The derivative of `log (1 / (1 - X))`, the logarithm of the geometric series `mk 1 = ∑ Xⁿ`,
 is the inverse of `1 - X`. -/

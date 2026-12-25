@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.RingTheory.PowerSeries.Inverse
-public import Mathlib.RingTheory.PowerSeries.Log
+public import TauCeti.RingTheory.PowerSeries.Log.Basic
 
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
-import TauCeti.RingTheory.PowerSeries.Log.Basic
 
 /-!
 # The rational polylogarithm series
@@ -30,6 +29,10 @@ In every integer weight, including `k ≤ 0`, the series satisfies the different
 it has the closed forms `q_0 = X / (1 - X)`, `q_{-1} = X / (1 - X)²` and `q_1 = -log (1 - X)`,
 the last with Mathlib's formal logarithm `PowerSeries.logOf`.
 
+A power series `w` in several variables without constant term, over a commutative `ℚ`-algebra, can
+be substituted into `q_k`. The composites satisfy `w ∂ᵢ (q_k(w)) = q_{k-1}(w) ∂ᵢ w`, and
+`q_1(1 - f) = -log f` for `f` with constant coefficient `1`.
+
 ## Main definitions
 
 * `TauCeti.rationalPolylogSeries`: the series `q_k = ∑_{n ≥ 1} Xⁿ / nᵏ` in `ℚ⟦X⟧`.
@@ -47,6 +50,9 @@ the last with Mathlib's formal logarithm `PowerSeries.logOf`.
   `X f' = q_{k-1}`.
 * `TauCeti.rationalPolylogSeries_zero`, `TauCeti.rationalPolylogSeries_neg_one`,
   `TauCeti.rationalPolylogSeries_one`: the closed forms in weights `0`, `-1` and `1`.
+* `TauCeti.mul_pderiv_subst_rationalPolylogSeries`: the partial derivatives of `q_k(w)`.
+* `TauCeti.map_subst_rationalPolylogSeries`: `q_k(w)` commutes with coefficient homomorphisms.
+* `TauCeti.subst_one_sub_rationalPolylogSeries_one`: `q_1(1 - f) = -log f`.
 
 ## References
 
@@ -143,5 +149,65 @@ theorem rationalPolylogSeries_one : rationalPolylogSeries 1 = -logOf (1 - X) := 
   ext (_ | n)
   · simp
   · simp [smul_eq_mul]
+
+/-! ### Substitution of multivariate power series -/
+
+section Subst
+
+variable {σ A : Type*} [CommRing A] [Algebra ℚ A]
+
+/-- **The differential recursion after a substitution**: `w ∂ᵢ (q_k(w)) = q_{k-1}(w) ∂ᵢ w` for a
+power series `w` in several variables that can be substituted. -/
+theorem mul_pderiv_subst_rationalPolylogSeries (k : ℤ) {w : MvPowerSeries σ A}
+    (hw : PowerSeries.HasSubst w) (i : σ) :
+    w * MvPowerSeries.pderiv i ((rationalPolylogSeries k).subst w) =
+      (rationalPolylogSeries (k - 1)).subst w * MvPowerSeries.pderiv i w := by
+  have h : MvPowerSeries.pderiv i ((rationalPolylogSeries k).subst w) =
+      (PowerSeries.derivative (rationalPolylogSeries k)).subst w * MvPowerSeries.pderiv i w := by
+    simpa only [PowerSeries.subst_def, MvPowerSeries.coe_substAlgHom, Fintype.sum_unique,
+      PowerSeries.derivative] using
+        MvPowerSeries.pderiv_substAlgHom hw.const (rationalPolylogSeries k) i
+  rw [h, ← mul_assoc, ← X_mul_derivative_rationalPolylogSeries, PowerSeries.subst_mul hw,
+    PowerSeries.subst_X hw]
+
+private theorem subst_map_algebraMap_rationalPolylogSeries (k : ℤ) {w : MvPowerSeries σ A}
+    (hw : PowerSeries.HasSubst w) :
+    ((rationalPolylogSeries k).map (algebraMap ℚ A)).subst w =
+      (rationalPolylogSeries k).subst w := by
+  rw [PowerSeries.map_algebraMap_eq_subst_X,
+    PowerSeries.subst_comp_subst_apply PowerSeries.HasSubst.X' hw, PowerSeries.subst_X hw]
+
+/-- The composites `q_k(w)` commute with coefficient homomorphisms between `ℚ`-algebras. -/
+theorem map_subst_rationalPolylogSeries {B : Type*} [CommRing B] [Algebra ℚ B] (φ : A →+* B)
+    (k : ℤ) {w : MvPowerSeries σ A} (hw : PowerSeries.HasSubst w) :
+    MvPowerSeries.map φ ((rationalPolylogSeries k).subst w) =
+      (rationalPolylogSeries k).subst (MvPowerSeries.map φ w) := by
+  have hw' : PowerSeries.HasSubst (MvPowerSeries.map φ w) := by
+    simpa only [PowerSeries.HasSubst, MvPowerSeries.constantCoeff_map] using hw.map φ
+  rw [← subst_map_algebraMap_rationalPolylogSeries k hw,
+    ← subst_map_algebraMap_rationalPolylogSeries k hw', PowerSeries.map_subst hw,
+    map_map_rationalPolylogSeries]
+
+/-- **Weight one after a substitution**: `q_1(1 - f) = -log f` for a power series `f` in several
+variables with constant coefficient `1`. -/
+theorem subst_one_sub_rationalPolylogSeries_one {f : MvPowerSeries σ A}
+    (hf : MvPowerSeries.constantCoeff f = 1) :
+    (rationalPolylogSeries 1).subst (1 - f) = -(PowerSeries.log A).subst (f - 1) := by
+  have h : MvPowerSeries.constantCoeff (1 - f) = 0 := by simp [hf]
+  ext n
+  rw [map_neg, PowerSeries.coeff_subst_eq_sum_range_degree h,
+    PowerSeries.coeff_subst_eq_sum_range_degree (by simp [hf]), ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
+  have hs : ((-1) ^ r : MvPowerSeries σ A) = ((-1) ^ r : ℚ) • 1 := by
+    rw [Algebra.smul_def, map_pow, map_neg, map_one, mul_one]
+  rw [← neg_sub f 1, neg_pow, hs, smul_mul_assoc, one_mul, PowerSeries.coeff_log,
+    coeff_rationalPolylogSeries, ite_eq_right hr, ite_eq_right hr, algebraMap_smul,
+    LinearMap.map_smul_of_tower, smul_smul, ← neg_smul, pow_succ, zpow_neg_one]
+  congr 1
+  ring
+
+end Subst
 
 end TauCeti

@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.RingTheory.MvPowerSeries.Derivative
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 import Mathlib.Algebra.Group.Submonoid.Units
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.Group.Subgroup.Pi
 import TauCeti.RingTheory.MvPowerSeries.Basic
+import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Rescale
 
 /-!
@@ -44,6 +46,7 @@ and the coefficients of the `s_j`, and `F` is determined by the equations.
   on coefficients.
 * `MvPowerSeries.torusScale_zero`, `MvPowerSeries.torusScale_torusScale`: the action of the
   additive group of integer vectors.
+* `MvPowerSeries.X_mul_pderiv_torusScale`: the shifts commute with the Euler operators `Xᵢ ∂ᵢ`.
 * `MvPowerSeries.sub_torusScale_single_eq_iff`: a first order `q`-difference equation as a recursion
   for the coefficients.
 * `MvPowerSeries.eq_of_sub_torusScale_single_eq`: a solution of a first order `q`-difference
@@ -154,6 +157,12 @@ theorem coeff_torusScale_single [DecidableEq σ] (q : Rˣ) (j : σ) (f : MvPower
       simp [hij]
     · simp
   rw [coeff_torusScale, h, zpow_natCast, Units.val_pow_eq_pow_val]
+
+/-- The `q`-shifts commute with the Euler operators `Xᵢ ∂ᵢ`. -/
+theorem X_mul_pderiv_torusScale (q : Rˣ) (a : σ → ℤ) (i : σ) (f : MvPowerSeries σ R) :
+    X i * pderiv i (torusScale q a f) = torusScale q a (X i * pderiv i f) := by
+  ext n
+  simp only [coeff_X_mul_pderiv, coeff_torusScale, mul_left_comm]
 
 end CommSemiring
 

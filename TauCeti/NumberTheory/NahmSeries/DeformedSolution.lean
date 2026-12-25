@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.MvPowerSeries.Derivative
 public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import TauCeti.NumberTheory.NahmSeries.Equations
+public import TauCeti.RingTheory.Derivation.LogDeriv
 import TauCeti.RingTheory.MvPowerSeries.Inverse
 import TauCeti.RingTheory.MvPowerSeries.Lagrange.Solution
 
@@ -48,6 +50,12 @@ therefore stated for any power series `s i` that can be substituted for the vari
   unique solution, obtained by substituting `s` into the deformed solution.
 * `TauCeti.coeff_single_add_deformedNahmSolution`,
   `TauCeti.coeff_deformedNahmSolution_of_apply_eq_zero`: the recursion for the coefficients.
+* `TauCeti.coeff_single_deformedNahmSolution`,
+  `TauCeti.coeff_single_add_single_deformedNahmSolution`: the coefficients of degree one, and those
+  of degree two, which are the entries of `A` up to signs.
+* `TauCeti.X_mul_pderiv_one_sub_deformedNahmSolution`: the logarithmic differential of the
+  equations.
+* `TauCeti.deformedNahmSolution_one_sub`: the solution for `1 - A` is the inverse of that for `A`.
 * `TauCeti.map_deformedNahmSolution`, `TauCeti.deformedNahmSolution_submatrix`,
   `TauCeti.deformedNahmSolution_fromBlocks_inl`, `TauCeti.deformedNahmSolution_fromBlocks_inr`:
   coefficient maps, permutations of the coordinates and block diagonal sums, with the corresponding
@@ -95,6 +103,25 @@ private theorem val_deformedNahmSolution (A : Matrix ι ι ℤ) (i : ι) :
 theorem constantCoeff_deformedNahmSolution (A : Matrix ι ι ℤ) (i : ι) :
     constantCoeff (deformedNahmSolution R A i : MvPowerSeries ι R) = 1 := by
   simp [val_deformedNahmSolution]
+
+/-- The inverses of the coordinates have constant coefficient `1`. -/
+@[simp]
+theorem constantCoeff_inv_deformedNahmSolution (A : Matrix ι ι ℤ) (i : ι) :
+    constantCoeff (((deformedNahmSolution R A i)⁻¹ : (MvPowerSeries ι R)ˣ) : MvPowerSeries ι R) =
+      1 := by
+  have h := congrArg constantCoeff (deformedNahmSolution R A i).mul_inv
+  rwa [map_mul, constantCoeff_deformedNahmSolution, one_mul, map_one] at h
+
+/-- Products of integer powers of the coordinates have constant coefficient `1`. -/
+theorem constantCoeff_prod_deformedNahmSolution_zpow (A : Matrix ι ι ℤ) (a : ι → ℤ) :
+    constantCoeff ((∏ i, deformedNahmSolution R A i ^ a i : (MvPowerSeries ι R)ˣ) :
+      MvPowerSeries ι R) = 1 := by
+  have h (i : ι) : Units.map ((constantCoeff : MvPowerSeries ι R →+* R) : MvPowerSeries ι R →* R)
+      (deformedNahmSolution R A i) = 1 := by
+    ext
+    simp
+  rw [← MonoidHom.coe_ofClass, ← Units.coe_map, map_prod]
+  simp [h]
 
 /-- Substituting `z - 1` into the family `deformedNahmKernel`. -/
 private theorem subst_deformedNahmKernel [Algebra R S] (A : Matrix ι ι ℤ)
@@ -204,6 +231,78 @@ theorem coeff_deformedNahmSolution_of_apply_eq_zero (A : Matrix ι ι ℤ) {i : 
     exact (dvd_mul_left _ _).mul_right _
   simpa [coeff_one, hn] using X_dvd_iff.1 hdvd n hi
 
+/-- The coefficients of degree one of the deformed Nahm solution. -/
+theorem coeff_single_deformedNahmSolution [DecidableEq ι] (A : Matrix ι ι ℤ) (i j : ι) :
+    coeff (Finsupp.single i 1) (deformedNahmSolution R A j : MvPowerSeries ι R) =
+      if i = j then -((nahmSign A j : ℤ) : R) else 0 := by
+  split_ifs with h
+  · subst h
+    have h := coeff_single_add_deformedNahmSolution (R := R) A i 0
+    rwa [add_zero, coeff_zero_eq_constantCoeff_apply, constantCoeff_prod_deformedNahmSolution_zpow,
+      mul_one] at h
+  · exact coeff_deformedNahmSolution_of_apply_eq_zero A (by simp) (by simp [h])
+
+/-! ### The logarithmic differential -/
+
+/-- The series `1 - z i` is not a zero divisor: it is `X i` times a unit. -/
+theorem one_sub_deformedNahmSolution_mem_nonZeroDivisors (A : Matrix ι ι ℤ) (i : ι) :
+    1 - (deformedNahmSolution R A i : MvPowerSeries ι R) ∈ nonZeroDivisors (MvPowerSeries ι R) := by
+  rw [one_sub_deformedNahmSolution]
+  exact mul_mem (mul_mem ((nahmSign A i).isUnit.map (Int.castRingHom _)).mem_nonZeroDivisors
+    X_mem_nonZeroDivisors) (Units.isUnit _).mem_nonZeroDivisors
+
+/-- The logarithmic derivative of a product of integer powers of the deformed Nahm solution. -/
+private theorem logDeriv_prod_deformedNahmSolution_zpow
+    (D : Derivation R (MvPowerSeries ι R) (MvPowerSeries ι R)) (A : Matrix ι ι ℤ) (j : ι) :
+    D.logDeriv (.ofMul (∏ i, deformedNahmSolution R A i ^ A j i)) =
+      ∑ i, (A j i : MvPowerSeries ι R) * D.logDeriv (.ofMul (deformedNahmSolution R A i)) := by
+  simp only [ofMul_prod, map_sum, ofMul_zpow, map_zsmul, zsmul_eq_mul]
+
+/-- **The logarithmic differential of the deformed Nahm equations.** For the Euler operator
+`θ k = X k * ∂ k`, applying `θ k` to the `j`-th equation and dividing by its right hand side gives
+`θ k (1 - z j) = (1 - z j) * (δ j k + ∑ i, A j i * (θ k (z i) / z i))`. -/
+theorem X_mul_pderiv_one_sub_deformedNahmSolution [DecidableEq ι] (A : Matrix ι ι ℤ) (j k : ι) :
+    X k * pderiv k (1 - (deformedNahmSolution R A j : MvPowerSeries ι R)) =
+      (1 - (deformedNahmSolution R A j : MvPowerSeries ι R)) *
+        ((if j = k then 1 else 0) + ∑ i, (A j i : MvPowerSeries ι R) *
+          ((X k : MvPowerSeries ι R) • pderiv k).logDeriv
+            (.ofMul (deformedNahmSolution R A i))) := by
+  set D : Derivation R (MvPowerSeries ι R) (MvPowerSeries ι R) :=
+    (X k : MvPowerSeries ι R) • pderiv k with hD
+  have hX : D (X j) = X j * if j = k then 1 else 0 := by
+    rw [hD, _root_.smul_apply, pderiv_X, smul_eq_mul, Pi.single_apply]
+    split_ifs with h <;> simp [h]
+  set P := ∏ i, deformedNahmSolution R A i ^ A j i with hP
+  have hP' : D P = P * D.logDeriv (.ofMul P) := (D.val_smul_logDeriv P).symm
+  rw [← logDeriv_prod_deformedNahmSolution_zpow, ← smul_eq_mul (X k), ← _root_.smul_apply, ← hD,
+    one_sub_deformedNahmSolution, ← hP, mul_assoc, Derivation.leibniz, Derivation.map_intCast,
+    Derivation.leibniz, hP', hX]
+  simp only [smul_eq_mul]
+  ring
+
+/-- **The coefficients of degree two.** The coefficient of `X i * X j` in the `j`-th coordinate of
+the deformed Nahm solution is `A j i`, up to the signs of the coordinates `i` and `j`. -/
+theorem coeff_single_add_single_deformedNahmSolution (A : Matrix ι ι ℤ) (i j : ι) :
+    coeff (Finsupp.single j 1 + Finsupp.single i 1)
+        (deformedNahmSolution R A j : MvPowerSeries ι R) =
+      ((nahmSign A j * nahmSign A i : ℤˣ) : ℤ) * (A j i : R) := by
+  classical
+  -- The coefficient of `X i` is the constant coefficient of the derivative in `X i`.
+  have hcoeff (f : MvPowerSeries ι R) :
+      coeff (Finsupp.single i 1) f = constantCoeff (pderiv i f) := by
+    simp [← coeff_zero_eq_constantCoeff_apply, coeff_pderiv]
+  rw [coeff_single_add_deformedNahmSolution, hcoeff, ← (pderiv i).val_smul_logDeriv,
+    logDeriv_prod_deformedNahmSolution_zpow, smul_eq_mul, map_mul,
+    constantCoeff_prod_deformedNahmSolution_zpow, one_mul, map_sum, Finset.sum_eq_single i]
+  · rw [Derivation.logDeriv_apply, smul_eq_mul, map_mul, map_mul, map_intCast, ← hcoeff,
+      constantCoeff_inv_deformedNahmSolution, coeff_single_deformedNahmSolution, ite_eq_left rfl]
+    push_cast
+    ring
+  · intro k _ hk
+    rw [Derivation.logDeriv_apply, smul_eq_mul, map_mul, map_mul, ← hcoeff,
+      coeff_single_deformedNahmSolution, ite_eq_right hk.symm, mul_zero, mul_zero]
+  · simp
+
 /-! ### Coefficient maps, permutations and block sums -/
 
 /-- The deformed Nahm solution commutes with coefficient homomorphisms. -/
@@ -274,20 +373,33 @@ theorem deformedNahmSolution_zero (i : ι) :
     one_mul, Finset.prod_const_one, mul_one] at h
   rw [← h, sub_sub_cancel]
 
+/-- **Duality.** The deformed Nahm solution for `1 - A` is the inverse of the one for `A`. -/
+theorem deformedNahmSolution_one_sub [DecidableEq ι] (A : Matrix ι ι ℤ) (i : ι) :
+    deformedNahmSolution R (1 - A) i = (deformedNahmSolution R A i)⁻¹ := by
+  refine congrFun (eq_deformedNahmSolution_iff (z := fun i ↦ (deformedNahmSolution R A i)⁻¹).2
+    fun i ↦ ?_).symm i
+  have hsign : nahmSign (1 - A) i = -nahmSign A i := by
+    rw [nahmSign_apply, nahmSign_apply, Matrix.sub_apply, one_apply_eq, _root_.zpow_sub, zpow_one,
+      ← _root_.zpow_neg, neg_one_mul]
+    rcases (A i i).even_or_odd with h | h <;> simp [h.neg_one_zpow]
+  have hprod : ∏ j, (deformedNahmSolution R A j)⁻¹ ^ (1 - A) i j =
+      (deformedNahmSolution R A i)⁻¹ * ∏ j, deformedNahmSolution R A j ^ A i j := by
+    simp only [Matrix.sub_apply, _root_.zpow_sub, _root_.inv_zpow, inv_inv,
+      Finset.prod_mul_distrib]
+    rw [Finset.prod_eq_single i (fun j _ hj ↦ by simp [one_apply_ne' hj]) (by simp), one_apply_eq,
+      zpow_one]
+  have h := one_sub_deformedNahmSolution (R := R) A i
+  rw [hsign, hprod, Units.val_mul, Units.val_neg, Int.cast_neg]
+  linear_combination -((deformedNahmSolution R A i)⁻¹ : (MvPowerSeries ι R)ˣ).val * h -
+    (deformedNahmSolution R A i).inv_mul
+
 /-- For `A = 1` the deformed Nahm solution is `z i = (1 - X i)⁻¹`. -/
 @[simp]
 theorem inv_deformedNahmSolution_one [DecidableEq ι] (i : ι) :
     (((deformedNahmSolution R (1 : Matrix ι ι ℤ) i)⁻¹ : (MvPowerSeries ι R)ˣ) :
       MvPowerSeries ι R) = 1 - X i := by
-  have h := one_sub_deformedNahmSolution (R := R) (1 : Matrix ι ι ℤ) i
-  have hprod : ∏ j, deformedNahmSolution R (1 : Matrix ι ι ℤ) j ^ (1 : Matrix ι ι ℤ) i j =
-      deformedNahmSolution R (1 : Matrix ι ι ℤ) i := by
-    rw [Finset.prod_eq_single i (fun j _ hj ↦ by simp [one_apply_ne' hj]) (by simp), one_apply_eq,
-      zpow_one]
-  rw [hprod, nahmSign_apply, one_apply_eq, zpow_one, Units.val_neg, Units.val_one, Int.cast_neg,
-    Int.cast_one] at h
-  refine Units.inv_eq_of_mul_eq_one_right ?_
-  linear_combination -h
+  rw [← sub_zero (1 : Matrix ι ι ℤ), deformedNahmSolution_one_sub, inv_inv,
+    deformedNahmSolution_zero]
 
 /-! ### The deformed discriminant -/
 
