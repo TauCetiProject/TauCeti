@@ -45,7 +45,7 @@ end Boundedness
 
 section Vanishing
 
-variable [Semiring R] [AddCommGroup E] [Module R E] [TopologicalSpace E]
+variable [Semiring R] [AddCommMonoid E] [Module R E] [TopologicalSpace E]
 
 /-- Codomain restriction to a submodule preserves and reflects vanishing at infinity. -/
 @[simp↓]

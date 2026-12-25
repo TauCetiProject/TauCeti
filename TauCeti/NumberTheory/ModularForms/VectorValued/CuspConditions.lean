@@ -22,7 +22,7 @@ namespace TauCeti.VectorValued
 
 open scoped MatrixGroups ModularForm UpperHalfPlane
 
-variable {V : Type*} [AddCommGroup V] [Module ℂ V]
+variable {V : Type*} [AddCommMonoid V] [Module ℂ V]
 
 /-- Applying a linear coordinate to the weight-`k` transform gives the scalar slash. -/
 theorem coord_slash (k : ℤ) (γ : SL(2, ℤ)) (ℓ : V →ₗ[ℂ] ℂ) (F : ℍ → V) (τ : ℍ) :
@@ -67,7 +67,7 @@ end Boundedness
 
 section Vanishing
 
-variable {E : Type*} [AddCommGroup E] [Module ℂ E] [TopologicalSpace E]
+variable {E : Type*} [AddCommMonoid E] [Module ℂ E] [TopologicalSpace E]
 
 /-- Vanishing at infinity of every weight-`k` slash transform. -/
 def IsZeroAtAllCusps (k : ℤ) (F : ℍ → E) : Prop :=

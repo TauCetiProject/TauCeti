@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Slope
+public import TauCeti.Analysis.Calculus.FDeriv.Submodule
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 
 /-!
@@ -19,8 +19,8 @@ public section
 
 namespace Submodule
 
-open Filter UpperHalfPlane
-open scoped Manifold Topology
+open UpperHalfPlane
+open scoped Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
@@ -29,32 +29,10 @@ theorem mdifferentiable_upperHalfPlane_codRestrict_iff (p : Submodule ℂ E)
     (hp : IsClosed (p : Set E))
     {F : ℍ → E} (hF : ∀ τ, F τ ∈ p) :
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ, p) (Set.codRestrict F p hF) ↔ MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) F := by
-  constructor
-  · intro h
-    have hcoe : p.subtypeL ∘ Set.codRestrict F p hF = F :=
-      funext fun τ ↦ Set.val_codRestrict_apply F p hF τ
-    rw [← hcoe]
-    exact (p.subtypeL.contMDiff (n := 1)).mdifferentiable one_ne_zero |>.comp h
-  · intro h τ
-    let f : ℂ → E := F ∘ ofComplex
-    have hf : DifferentiableAt ℂ f τ :=
-      TauCeti.UpperHalfPlane.mdifferentiableAt_iff_differentiableAt_comp_ofComplex.mp (h τ)
-    have hs := hf.hasDerivAt.tendsto_slope
-    have hm : deriv f τ ∈ p := hp.mem_of_tendsto hs <| Eventually.of_forall fun z ↦ by
-      rw [slope_def_module]
-      exact p.smul_mem _ (p.sub_mem (hF (ofComplex z)) (hF (ofComplex τ)))
-    have hsub : HasDerivAt (Set.codRestrict F p hF ∘ ofComplex) (⟨deriv f τ, hm⟩ : p) τ := by
-      rw [hasDerivAt_iff_tendsto_slope, tendsto_subtype_rng]
-      have hslope : (fun z ↦ (↑(slope (Set.codRestrict F p hF ∘ ofComplex) τ z) : E)) =
-          slope f τ := by
-        have hcoe : p.subtype ∘ (Set.codRestrict F p hF ∘ ofComplex) = f :=
-          funext fun z ↦ Set.val_codRestrict_apply F p hF (ofComplex z)
-        rw [← hcoe]
-        exact funext fun z ↦
-          (p.subtype.slope_comp (Set.codRestrict F p hF ∘ ofComplex) (τ : ℂ) z).symm
-      rw [hslope]
-      exact hs
-    exact TauCeti.UpperHalfPlane.mdifferentiableAt_iff_differentiableAt_comp_ofComplex.mpr
-      hsub.differentiableAt
+  exact forall_congr' fun τ ↦ by
+    rw [TauCeti.UpperHalfPlane.mdifferentiableAt_iff_differentiableAt_comp_ofComplex,
+      hp.differentiableAt_submodule_iff,
+      TauCeti.UpperHalfPlane.mdifferentiableAt_iff_differentiableAt_comp_ofComplex]
+    simp only [Function.comp_def, Set.val_codRestrict_apply]
 
 end Submodule
