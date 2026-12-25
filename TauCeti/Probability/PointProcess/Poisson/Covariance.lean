@@ -9,7 +9,7 @@ public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import Mathlib.Probability.Moments.Variance
 
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
-import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.PointProcess.Poisson.Dichotomy
 import TauCeti.Probability.PointProcess.Poisson.Intensity
 import TauCeti.Probability.PointProcess.Poisson.Mecke
@@ -32,7 +32,7 @@ so in particular `Var (∫ f dN) = ∫ f² dΛ`. No σ-finiteness of `Λ` is nee
 * `TauCeti.Probability.IsPoissonRandomMeasure.memLp_two_integral`: `∫ f dN` is square
   integrable, for `f` with values in a real normed space.
 * `TauCeti.Probability.IsPoissonRandomMeasure.integral_integral_mul_integral`: the mixed second
-  moment `𝔼[∫ f dN · ∫ g dN] = ∫ f g dΛ + ∫ f dΛ · ∫ g dΛ`.
+  moment `𝔼[∫ f dN · ∫ g dN] = ∫ f g dΛ + ∫ f dΛ · ∫ g dΛ`, for integrable `f`, `g` and `f g`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.covariance_integral`: the covariance formula.
 * `TauCeti.Probability.IsPoissonRandomMeasure.variance_integral`: the variance formula.
 
@@ -193,21 +193,33 @@ private theorem IsPoissonRandomMeasure.lintegral_lintegral_ofReal_mul
     ← ENNReal.ofReal_add (integral_nonneg fun x ↦ mul_nonneg (hf0 x) (hg0 x))
       (mul_nonneg (integral_nonneg hf0) (integral_nonneg hg0))]
 
+/-- The integrability of `∫ f dN · ∫ g dN` for nonnegative measurable integrands. -/
+private theorem IsPoissonRandomMeasure.integrable_integral_mul_integral_of_nonneg
+    (h : IsPoissonRandomMeasure P N Λ) (hf : Measurable f) (hf0 : 0 ≤ f) (hf₁ : Integrable f Λ)
+    (hg : Measurable g) (hg0 : 0 ≤ g) (hg₁ : Integrable g Λ)
+    (hfg : Integrable (fun x ↦ f x * g x) Λ) :
+    Integrable (fun ω ↦ (∫ x, f x ∂N ω) * ∫ x, g x ∂N ω) P := by
+  set A : Ω → ℝ≥0∞ := fun ω ↦ ∫⁻ x, ENNReal.ofReal (f x) ∂N ω
+  set B : Ω → ℝ≥0∞ := fun ω ↦ ∫⁻ x, ENNReal.ofReal (g x) ∂N ω
+  have hA : Measurable A := (Measure.measurable_lintegral hf.ennreal_ofReal).comp h.measurable
+  have hB : Measurable B := (Measure.measurable_lintegral hg.ennreal_ofReal).comp h.measurable
+  have hFG : (fun ω ↦ (∫ x, f x ∂N ω) * ∫ x, g x ∂N ω) = fun ω ↦ (A ω * B ω).toReal :=
+    funext fun ω ↦ by
+      rw [integral_eq_lintegral_of_nonneg_ae (.of_forall hf0) hf.aestronglyMeasurable,
+        integral_eq_lintegral_of_nonneg_ae (.of_forall hg0) hg.aestronglyMeasurable,
+        ENNReal.toReal_mul]
+  rw [hFG]
+  refine integrable_toReal_of_lintegral_ne_top (hA.mul hB).aemeasurable ?_
+  rw [h.lintegral_lintegral_ofReal_mul hf hf0 hf₁ hg hg0 hg₁ hfg]
+  exact ENNReal.ofReal_ne_top
+
 /-- The square integrability of `∫ f dN` for a nonnegative measurable integrand. -/
 private theorem IsPoissonRandomMeasure.memLp_two_integral_of_nonneg
     (h : IsPoissonRandomMeasure P N Λ) (hf : Measurable f) (hf0 : 0 ≤ f)
-    (hf₁ : Integrable f Λ) (hf₂ : MemLp f 2 Λ) : MemLp (fun ω ↦ ∫ x, f x ∂N ω) 2 P := by
-  set A : Ω → ℝ≥0∞ := fun ω ↦ ∫⁻ x, ENNReal.ofReal (f x) ∂N ω
-  have hA : Measurable A := (Measure.measurable_lintegral hf.ennreal_ofReal).comp h.measurable
-  have hFA : (fun ω ↦ ∫ x, f x ∂N ω) = fun ω ↦ (A ω).toReal :=
-    funext fun ω ↦ integral_eq_lintegral_of_nonneg_ae (.of_forall hf0) hf.aestronglyMeasurable
-  rw [hFA, memLp_two_iff_integrable_sq hA.ennreal_toReal.aestronglyMeasurable]
-  have hint : Integrable (fun ω ↦ (A ω * A ω).toReal) P :=
-    integrable_toReal_of_lintegral_ne_top (hA.mul hA).aemeasurable (by
-      show ∫⁻ ω, A ω * A ω ∂P ≠ ∞
-      rw [h.lintegral_lintegral_ofReal_mul hf hf0 hf₁ hf hf0 hf₁ (hf₂.integrable_mul hf₂)]
-      exact ENNReal.ofReal_ne_top)
-  simpa only [ENNReal.toReal_mul, sq] using hint
+    (hf₁ : Integrable f Λ) (hf₂ : MemLp f 2 Λ) : MemLp (fun ω ↦ ∫ x, f x ∂N ω) 2 P :=
+  (memLp_two_iff_integrable_sq (h.integrable_integral hf₁).1).mpr (by
+    simpa only [sq] using h.integrable_integral_mul_integral_of_nonneg hf hf0 hf₁ hf hf0 hf₁
+      (hf₂.integrable_mul hf₂))
 
 /-- The mixed second moment for nonnegative measurable integrands. -/
 private theorem IsPoissonRandomMeasure.integral_integral_mul_integral_of_nonneg
@@ -243,7 +255,7 @@ private theorem IsPoissonRandomMeasure.ae_integral_eq_sub (h : IsPoissonRandomMe
 /-- The mixed second moment for measurable integrands. -/
 private theorem IsPoissonRandomMeasure.integral_integral_mul_integral_of_measurable
     (h : IsPoissonRandomMeasure P N Λ) (hf : Measurable f) (hf₁ : Integrable f Λ)
-    (hf₂ : MemLp f 2 Λ) (hg : Measurable g) (hg₁ : Integrable g Λ) (hg₂ : MemLp g 2 Λ) :
+    (hg : Measurable g) (hg₁ : Integrable g Λ) (hfg : Integrable (fun x ↦ f x * g x) Λ) :
     ∫ ω, (∫ x, f x ∂N ω) * ∫ x, g x ∂N ω ∂P =
       ∫ x, f x * g x ∂Λ + (∫ x, f x ∂Λ) * ∫ x, g x ∂Λ := by
   have hpos {u : X → ℝ} (hu : Measurable u) : Measurable fun x ↦ max (u x) 0 :=
@@ -252,33 +264,47 @@ private theorem IsPoissonRandomMeasure.integral_integral_mul_integral_of_measura
     hu.neg.max measurable_const
   have h0 (u : X → ℝ) : 0 ≤ fun x ↦ max (u x) 0 := fun _ ↦ le_max_right _ _
   have h0' (u : X → ℝ) : 0 ≤ fun x ↦ max (-u x) 0 := fun _ ↦ le_max_right _ _
+  -- Each product of a positive or negative part of `f` with one of `g` is dominated by `f g`.
+  have hle (a : ℝ) : ‖max a 0‖ ≤ ‖a‖ := (Real.norm_of_nonneg (le_max_right _ _)).trans_le
+    (max_le (Real.le_norm_self a) (norm_nonneg a))
+  have hle' (a : ℝ) : ‖max (-a) 0‖ ≤ ‖a‖ := (hle (-a)).trans_eq (norm_neg a)
+  have hdom {u v : X → ℝ} (hu : Measurable u) (hv : Measurable v) (hu' : ∀ x, ‖u x‖ ≤ ‖f x‖)
+      (hv' : ∀ x, ‖v x‖ ≤ ‖g x‖) : Integrable (fun x ↦ u x * v x) Λ :=
+    hfg.mono (hu.mul hv).aestronglyMeasurable (.of_forall fun x ↦ by
+      simpa only [norm_mul] using mul_le_mul (hu' x) (hv' x) (norm_nonneg _) (norm_nonneg _))
+  have hpp' := hdom (hpos hf) (hpos hg) (fun x ↦ hle (f x)) fun x ↦ hle (g x)
+  have hpn' := hdom (hpos hf) (hneg hg) (fun x ↦ hle (f x)) fun x ↦ hle' (g x)
+  have hnp' := hdom (hneg hf) (hpos hg) (fun x ↦ hle' (f x)) fun x ↦ hle (g x)
+  have hnn' := hdom (hneg hf) (hneg hg) (fun x ↦ hle' (f x)) fun x ↦ hle' (g x)
   -- The four products of positive and negative parts.
   have hpp := h.integral_integral_mul_integral_of_nonneg (hpos hf) (h0 f) hf₁.pos_part
-    (hpos hg) (h0 g) hg₁.pos_part (hf₂.pos_part.integrable_mul hg₂.pos_part)
+    (hpos hg) (h0 g) hg₁.pos_part hpp'
   have hpn := h.integral_integral_mul_integral_of_nonneg (hpos hf) (h0 f) hf₁.pos_part
-    (hneg hg) (h0' g) hg₁.neg_part (hf₂.pos_part.integrable_mul hg₂.neg_part)
+    (hneg hg) (h0' g) hg₁.neg_part hpn'
   have hnp := h.integral_integral_mul_integral_of_nonneg (hneg hf) (h0' f) hf₁.neg_part
-    (hpos hg) (h0 g) hg₁.pos_part (hf₂.neg_part.integrable_mul hg₂.pos_part)
+    (hpos hg) (h0 g) hg₁.pos_part hnp'
   have hnn := h.integral_integral_mul_integral_of_nonneg (hneg hf) (h0' f) hf₁.neg_part
-    (hneg hg) (h0' g) hg₁.neg_part (hf₂.neg_part.integrable_mul hg₂.neg_part)
+    (hneg hg) (h0' g) hg₁.neg_part hnn'
   have hFG : ∫ ω, (∫ x, f x ∂N ω) * ∫ x, g x ∂N ω ∂P =
       ∫ ω, (∫ x, max (f x) 0 ∂N ω - ∫ x, max (-f x) 0 ∂N ω) *
         (∫ x, max (g x) 0 ∂N ω - ∫ x, max (-g x) 0 ∂N ω) ∂P :=
     integral_congr_ae ((h.ae_integral_eq_sub hf₁).mul (h.ae_integral_eq_sub hg₁))
-  have hfg : ∫ x, f x * g x ∂Λ = ∫ x, (max (f x) 0 - max (-f x) 0) *
+  have hfg' : ∫ x, f x * g x ∂Λ = ∫ x, (max (f x) 0 - max (-f x) 0) *
       (max (g x) 0 - max (-g x) 0) ∂Λ := by
     simp only [max_zero_sub_max_neg_zero_eq_self]
-  have hfΛ : ∫ x, f x ∂Λ = ∫ x, max (f x) 0 ∂Λ - ∫ x, max (-f x) 0 ∂Λ := by
-    simpa only [Real.coe_toNNReal'] using integral_eq_integral_pos_part_sub_integral_neg_part hf₁
-  have hgΛ : ∫ x, g x ∂Λ = ∫ x, max (g x) 0 ∂Λ - ∫ x, max (-g x) 0 ∂Λ := by
-    simpa only [Real.coe_toNNReal'] using integral_eq_integral_pos_part_sub_integral_neg_part hg₁
-  rw [hFG, MemLp.integral_sub_mul_sub
-      (h.memLp_two_integral_of_nonneg (hpos hf) (h0 f) hf₁.pos_part hf₂.pos_part)
-      (h.memLp_two_integral_of_nonneg (hneg hf) (h0' f) hf₁.neg_part hf₂.neg_part)
-      (h.memLp_two_integral_of_nonneg (hpos hg) (h0 g) hg₁.pos_part hg₂.pos_part)
-      (h.memLp_two_integral_of_nonneg (hneg hg) (h0' g) hg₁.neg_part hg₂.neg_part),
-    hpp, hpn, hnp, hnn, hfg, MemLp.integral_sub_mul_sub hf₂.pos_part hf₂.neg_part hg₂.pos_part
-      hg₂.neg_part, hfΛ, hgΛ]
+  have hΛ {u : X → ℝ} (hu : Integrable u Λ) :
+      ∫ x, u x ∂Λ = ∫ x, max (u x) 0 ∂Λ - ∫ x, max (-u x) 0 ∂Λ := by
+    simpa only [Real.coe_toNNReal'] using integral_eq_integral_pos_part_sub_integral_neg_part hu
+  rw [hFG, integral_sub_mul_sub
+      (h.integrable_integral_mul_integral_of_nonneg (hpos hf) (h0 f) hf₁.pos_part
+        (hpos hg) (h0 g) hg₁.pos_part hpp')
+      (h.integrable_integral_mul_integral_of_nonneg (hpos hf) (h0 f) hf₁.pos_part
+        (hneg hg) (h0' g) hg₁.neg_part hpn')
+      (h.integrable_integral_mul_integral_of_nonneg (hneg hf) (h0' f) hf₁.neg_part
+        (hpos hg) (h0 g) hg₁.pos_part hnp')
+      (h.integrable_integral_mul_integral_of_nonneg (hneg hf) (h0' f) hf₁.neg_part
+        (hneg hg) (h0' g) hg₁.neg_part hnn'),
+    hpp, hpn, hnp, hnn, hfg', integral_sub_mul_sub hpp' hpn' hnp' hnn', hΛ hf₁, hΛ hg₁]
   ring
 
 /-- For `f` integrable and square integrable against the intensity `Λ` of a Poisson random
@@ -297,10 +323,10 @@ theorem IsPoissonRandomMeasure.memLp_two_integral {E : Type*} [NormedAddCommGrou
   exact norm_integral_le_integral_norm _
 
 /-- **The mixed second moment** of integrals against a Poisson random measure: for `f` and `g`
-integrable and square integrable against the intensity `Λ`,
+integrable against the intensity `Λ` with `f g` integrable,
 `𝔼[∫ f dN · ∫ g dN] = ∫ f g dΛ + ∫ f dΛ · ∫ g dΛ`. No σ-finiteness of `Λ` is needed. -/
 theorem IsPoissonRandomMeasure.integral_integral_mul_integral (h : IsPoissonRandomMeasure P N Λ)
-    (hf₁ : Integrable f Λ) (hf₂ : MemLp f 2 Λ) (hg₁ : Integrable g Λ) (hg₂ : MemLp g 2 Λ) :
+    (hf₁ : Integrable f Λ) (hg₁ : Integrable g Λ) (hfg : Integrable (fun x ↦ f x * g x) Λ) :
     ∫ ω, (∫ x, f x ∂N ω) * ∫ x, g x ∂N ω ∂P =
       ∫ x, f x * g x ∂Λ + (∫ x, f x ∂Λ) * ∫ x, g x ∂Λ := by
   have hff' := hf₁.1.ae_eq_mk
@@ -313,8 +339,8 @@ theorem IsPoissonRandomMeasure.integral_integral_mul_integral (h : IsPoissonRand
   have hΛ : ∫ x, f x * g x ∂Λ = ∫ x, f' x * g' x ∂Λ := integral_congr_ae (hff'.mul hgg')
   rw [hN, hΛ, integral_congr_ae hff', integral_congr_ae hgg']
   exact h.integral_integral_mul_integral_of_measurable
-    hf₁.1.stronglyMeasurable_mk.measurable (hf₁.congr hff') (hf₂.ae_eq hff')
-    hg₁.1.stronglyMeasurable_mk.measurable (hg₁.congr hgg') (hg₂.ae_eq hgg')
+    hf₁.1.stronglyMeasurable_mk.measurable (hf₁.congr hff')
+    hg₁.1.stronglyMeasurable_mk.measurable (hg₁.congr hgg') (hfg.congr (hff'.mul hgg'))
 
 /-- **The covariance of Poisson integrals**: for `f` and `g` integrable and square integrable
 against the intensity `Λ` of a Poisson random measure `N`,
@@ -325,7 +351,7 @@ theorem IsPoissonRandomMeasure.covariance_integral (h : IsPoissonRandomMeasure P
   have := h.isProbabilityMeasure
   rw [covariance_eq_sub (h.memLp_two_integral hf₁ hf₂) (h.memLp_two_integral hg₁ hg₂)]
   simp only [Pi.mul_apply]
-  rw [h.integral_integral_mul_integral hf₁ hf₂ hg₁ hg₂, h.integral_integral hf₁,
+  rw [h.integral_integral_mul_integral hf₁ hg₁ (hf₂.integrable_mul hg₂), h.integral_integral hf₁,
     h.integral_integral hg₁]
   ring
 
