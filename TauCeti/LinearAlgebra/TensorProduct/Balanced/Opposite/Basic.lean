@@ -138,6 +138,19 @@ theorem reverseEquiv_map {V' : Type*} {W' : Type*} [AddCommGroup V'] [AddCommGro
   | ht v w => simp only [map_tmul, reverseEquiv_tmul]
   | ha x y hx hy => simp only [map_add, hx, hy]
 
+attribute [local instance 100] rightModule leftModule
+
+/-- Reversing factors carries an outer action on the second factor to the same action on the
+first factor over the opposite ring. -/
+theorem reverseEquiv_smul_right (T : Type*) [Semiring T] [Module T W] [SMulCommClass T k W]
+    [SMulCommClass S T W] [SMulCommClass T Sᵐᵒᵖᵐᵒᵖ W]
+    (h : ∀ (s : S) (w : W), op (op s) • w = s • w) (t : T)
+    (z : BalancedTensorProduct k S V W) :
+    reverseEquiv k S h (t • z) = t • reverseEquiv k S h z := by
+  induction z using induction_on with
+  | ht v w => simp only [smul_tmul_right, reverseEquiv_tmul, smul_tmul_left]
+  | ha x y hx hy => simp only [smul_add, map_add, hx, hy]
+
 end BalancedTensorProduct
 
 end TauCeti

@@ -243,6 +243,21 @@ theorem ulift_smul_right (t : T) (z : BalancedTensorProduct k A (ULift.{w} M) (U
   | ht m n => simp [ULift.ext_iff]
   | ha x y hx hy => simp only [smul_add, map_add, hx, hy]
 
+variable (k N) [LinearMap.CompatibleSMul M M' k Aᵐᵒᵖ]
+
+/-- Tensoring on the right preserves the outer action on the unchanged factor. -/
+def rTensorRight (f : M →ₗ[Aᵐᵒᵖ] M') :
+    BalancedTensorProduct k A M N →ₗ[T] BalancedTensorProduct k A M' N where
+  __ := (rTensor k N f).toAddHom
+  map_smul' t z := by
+    rw [rTensor_eq_map]
+    exact map_smul_right T (f.restrictScalars k) LinearMap.id
+      (fun a m ↦ f.map_smul (op a) m) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) t z
+
+@[simp]
+theorem rTensorRight_apply (f : M →ₗ[Aᵐᵒᵖ] M') (z : BalancedTensorProduct k A M N) :
+    rTensorRight k N T f z = rTensor k N f z := (rfl)
+
 end Map
 
 section Lift
