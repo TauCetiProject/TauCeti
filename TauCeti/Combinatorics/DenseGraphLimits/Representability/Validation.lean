@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.DenseGraphLimits.Representability.Moebius
 public import TauCeti.Combinatorics.DenseGraphLimits.ExchangeableGraphLaw.Dissociated
 import Mathlib.MeasureTheory.Measure.Dirac.Basic
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 
 /-!
 # Adversarial checks of the Möbius calculus and the dissociation bridge
@@ -130,8 +131,7 @@ theorem graphParamMobius_edgePow (c : ℝ) (n : ℕ) (F : SimpleGraph (Fin n)) :
   have hB : #(⊤ : SimpleGraph (Fin n)).edgeFinset =
       #F.edgeFinset + #((⊤ : SimpleGraph (Fin n)).edgeFinset \ F.edgeFinset) := by
     rw [card_sdiff_of_subset hAB, Nat.add_sub_cancel' (card_le_card hAB)]
-  rw [Icc_eq_image_powerset hAB, sum_image fun u hu v hv huv ↦ by
-    rw [← union_sdiff_cancel_left (hdisj u hu), huv, union_sdiff_cancel_left (hdisj v hv)]]
+  rw [sum_Icc_eq_sum_powerset_sdiff hAB]
   -- Each summand is `c ^ e(F)` times a binomial term over the missing edges.
   have hterm : ∀ u ∈ ((⊤ : SimpleGraph (Fin n)).edgeFinset \ F.edgeFinset).powerset,
       c ^ #(F.edgeFinset ∪ u) * (1 - c) ^ (#(⊤ : SimpleGraph (Fin n)).edgeFinset -

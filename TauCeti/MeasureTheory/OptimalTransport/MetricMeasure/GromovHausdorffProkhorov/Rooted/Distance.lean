@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Distance
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.Topology.EMetricSpace.Continuity
 
 /-!
 # The rooted Gromov–Hausdorff–Prokhorov distance
@@ -38,6 +39,14 @@ Lévy–Prokhorov edistance of the two measures, in the disjoint union `X ⊕ Y`
   (`TauCeti.iSup_edist_le_iSup_edist_add_rootedGHPEDist`). This computes the distance from a space
   with a unit mass at its root to a one-point space with unit mass
   (`TauCeti.rootedGHPEDist_dirac_dirac_of_subsingleton`).
+* Moving the roots increases it by at most the sum of the distances by which they move
+  (`MeasureTheory.Measure.rootedGHPEDist_le_edist_add_add_edist`), so it is continuous in the two
+  roots (`MeasureTheory.Measure.continuous_rootedGHPEDist`).
+* For a given root of `X`, the infimum of the rooted distances over the roots of `Y` is at most
+  twice the unrooted distance (`MeasureTheory.Measure.iInf_rootedGHPEDist_le_two_mul_ghpEDist`).
+  Every larger bound is reached at a root of `Y` in any given dense set
+  (`Dense.exists_mem_rootedGHPEDist_lt`), and twice the unrooted distance itself is reached when `Y`
+  is compact and nonempty (`MeasureTheory.Measure.exists_rootedGHPEDist_le_two_mul_ghpEDist`).
 * It depends only on the classes of the two spaces under measure-preserving isometries of the whole
   carriers that send root to root, when the open sets of the targets of these isometries are
   measurable (`TauCeti.rootedGHPEDist_congr`).
@@ -211,6 +220,62 @@ theorem rootedGHPDist_triangle [OpensMeasurableSpace Y] {μ : Measure X} {ν : M
     rootedGHPDist μ ρ x₀ z₀ ≤ rootedGHPDist μ ν x₀ y₀ + rootedGHPDist ν ρ y₀ z₀ :=
   ENNReal.toReal_le_add (rootedGHPEDist_triangle μ ν ρ x₀ y₀ z₀) hμν hνρ
 
+/-- **Moving the roots.** Moving the two roots increases the rooted distance by at most the sum of
+the distances by which they move. -/
+theorem _root_.MeasureTheory.Measure.rootedGHPEDist_le_edist_add_add_edist (μ : Measure X)
+    (ν : Measure Y) (x₀ x₁ : X) (y₀ y₁ : Y) :
+    rootedGHPEDist μ ν x₀ y₀ ≤ edist x₀ x₁ + rootedGHPEDist μ ν x₁ y₁ + edist y₁ y₀ := by
+  simp only [rootedGHPEDist, ENNReal.add_iInf, ENNReal.iInf_add]
+  refine le_iInf₂ fun f hf ↦ (rootedGHPEDist_le_add_ghpCost hf μ ν x₀ y₀).trans ?_
+  calc f x₀ y₀ + ghpCost hf μ ν
+      ≤ edist x₀ x₁ + f x₁ y₁ + edist y₁ y₀ + ghpCost hf μ ν := by
+        gcongr
+        exact hf.le_edist_add_add_edist x₀ x₁ y₀ y₁
+    _ = edist x₀ x₁ + (f x₁ y₁ + ghpCost hf μ ν) + edist y₁ y₀ := by ring
+
+/-- For two fixed measured spaces, the rooted distance depends continuously on the two roots. -/
+theorem _root_.MeasureTheory.Measure.continuous_rootedGHPEDist (μ : Measure X) (ν : Measure Y) :
+    Continuous fun z : X × Y ↦ rootedGHPEDist μ ν z.1 z.2 :=
+  continuous_of_le_edist_add_add_edist (μ.rootedGHPEDist_le_edist_add_add_edist ν)
+
+/-- **Choosing a root.** Whatever the root `x₀` of `X`, the infimum of the rooted distances over the
+roots of `Y` is at most twice the unrooted distance; it is at least the unrooted distance by
+`TauCeti.ghpEDist_le_rootedGHPEDist`. If `Y` is empty, both sides are `∞`. -/
+theorem _root_.MeasureTheory.Measure.iInf_rootedGHPEDist_le_two_mul_ghpEDist (μ : Measure X)
+    (ν : Measure Y) (x₀ : X) : ⨅ y₀, rootedGHPEDist μ ν x₀ y₀ ≤ 2 * ghpEDist μ ν := by
+  rw [← ENNReal.div_le_iff' two_ne_zero ENNReal.ofNat_ne_top, le_ghpEDist_iff]
+  intro f hf
+  rw [ENNReal.div_le_iff' two_ne_zero ENNReal.ofNat_ne_top]
+  calc ⨅ y₀, rootedGHPEDist μ ν x₀ y₀
+      ≤ ⨅ y₀, (f x₀ y₀ + ghpCost hf μ ν) :=
+        iInf_mono fun y₀ ↦ rootedGHPEDist_le_add_ghpCost hf μ ν x₀ y₀
+    _ = (⨅ y₀, f x₀ y₀) + ghpCost hf μ ν := ENNReal.iInf_add.symm
+    _ ≤ 2 * ghpCost hf μ ν := by
+        rw [two_mul]
+        gcongr
+        exact hf.iInf_right_le_ghpCost μ ν x₀
+
+/-- **Choosing a root in a dense set.** If twice the unrooted distance is less than `r`, then, given
+the root `x₀` of `X`, the root of `Y` can be chosen in any dense set so that the rooted distance is
+less than `r`. For instance, in a separable space `Y`, countably many roots suffice for all `X`,
+`x₀` and `r`. -/
+theorem _root_.Dense.exists_mem_rootedGHPEDist_lt {s : Set Y} (hs : Dense s) {μ : Measure X}
+    {ν : Measure Y} {r : ℝ≥0∞} (h : 2 * ghpEDist μ ν < r) (x₀ : X) :
+    ∃ y₀ ∈ s, rootedGHPEDist μ ν x₀ y₀ < r :=
+  hs.exists_mem_open
+    (isOpen_lt ((μ.continuous_rootedGHPEDist ν).comp (.prodMk_right x₀)) continuous_const)
+    (iInf_lt_iff.1 ((μ.iInf_rootedGHPEDist_le_two_mul_ghpEDist ν x₀).trans_lt h))
+
+/-- **Choosing a root in a compact space.** If `Y` is compact and nonempty then, whatever the root
+`x₀` of `X`, some root of `Y` gives a rooted distance at most twice the unrooted one. -/
+theorem _root_.MeasureTheory.Measure.exists_rootedGHPEDist_le_two_mul_ghpEDist [CompactSpace Y]
+    [Nonempty Y] (μ : Measure X) (ν : Measure Y) (x₀ : X) :
+    ∃ y₀, rootedGHPEDist μ ν x₀ y₀ ≤ 2 * ghpEDist μ ν := by
+  obtain ⟨y₀, -, hy₀⟩ := isCompact_univ.exists_isMinOn univ_nonempty
+    ((μ.continuous_rootedGHPEDist ν).comp (.prodMk_right x₀)).continuousOn
+  exact ⟨y₀, (le_iInf fun y ↦ hy₀ (mem_univ y)).trans
+    (μ.iInf_rootedGHPEDist_le_two_mul_ghpEDist ν x₀)⟩
+
 /-- **The radius about the root is `1`-Lipschitz.** The radius of `Y` about its root exceeds that of
 `X` by at most the rooted distance, whatever the measures. -/
 theorem iSup_edist_le_iSup_edist_add_rootedGHPEDist (μ : Measure X) (ν : Measure Y) (x₀ : X)
@@ -218,10 +283,7 @@ theorem iSup_edist_le_iSup_edist_add_rootedGHPEDist (μ : Measure X) (ν : Measu
     ⨆ y, edist y₀ y ≤ (⨆ x, edist x₀ x) + rootedGHPEDist μ ν x₀ y₀ := by
   simp only [rootedGHPEDist, ENNReal.add_iInf]
   refine le_iInf₂ fun f hf ↦ iSup_le fun y ↦ ?_
-  have hH : ⨅ x, f x y ≤ ghpCost hf μ ν := by
-    rw [ghpCost_def, hf.hausdorffEDist_range_inl_inr]
-    exact ((le_iSup (fun y ↦ ⨅ x, f x y) y).trans (le_max_right _ _)).trans le_self_add
-  refine le_trans ?_ (add_le_add_right (add_le_add_right hH _) _)
+  refine le_trans ?_ (add_le_add_right (add_le_add_right (hf.iInf_left_le_ghpCost μ ν y) _) _)
   simp only [ENNReal.add_iInf]
   refine le_iInf fun x ↦ (hf.edist_right_le x₀ y₀ y).trans ?_
   rw [add_left_comm]
@@ -258,6 +320,16 @@ theorem rootedGHPEDist_ne_top [BoundedSpace X] [BoundedSpace Y] {μ : Measure X}
   ne_top_of_le_ne_top (ENNReal.mul_ne_top (by finiteness)
     (max_ne_top BoundedSpace.bounded_univ.ediam_ne_top BoundedSpace.bounded_univ.ediam_ne_top))
     (rootedGHPEDist_le_mul_max_ediam h x₀ y₀)
+
+/-- **One carrier.** On a single space, the real rooted distance is at most the distance of the
+roots plus the real Lévy–Prokhorov distance of the measures, when the Lévy–Prokhorov edistance is
+finite, for instance for finite measures. -/
+theorem rootedGHPDist_le_dist_add_levyProkhorovDist {μ ν : Measure X}
+    (h : levyProkhorovEDist μ ν ≠ ∞) (x₀ y₀ : X) :
+    rootedGHPDist μ ν x₀ y₀ ≤ dist x₀ y₀ + levyProkhorovDist μ ν := by
+  rw [rootedGHPDist_def, dist_edist, levyProkhorovDist]
+  exact ENNReal.toReal_le_add (rootedGHPEDist_le_edist_add_levyProkhorovEDist μ ν x₀ y₀)
+    (edist_ne_top x₀ y₀) h
 
 /-- **Compact common spaces approach the rooted distance.** For compact spaces whose open sets are
 measurable, every bound `r` above the rooted distance is beaten by isometric embeddings into some
