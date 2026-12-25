@@ -798,7 +798,8 @@ lemma reducedSingularHomologyFunctorIso_hom_app_coefficient_naturality (φ : R �
     Category.assoc, reducedSingularHomologyFunctorIso_hom_app_augmentedHomologyι,
     SSet.augmentedHomologyι_coefficient_naturality,
     reducedSingularHomologyFunctorIso_hom_app_augmentedHomologyι_assoc]
-  exact reducedSingularHomologyCoefficientMap_app_comp_ι φ n X
+  exact (reducedSingularHomologyCoefficientMap_app_comp_ι φ n X).trans
+    (congrArg _ (singularHomologyFunctor_map_app φ n X))
 
 end CoefficientMap
 

@@ -175,7 +175,8 @@ degrees. -/
 @[reassoc]
 lemma augmentedChainComplexXSuccIso_hom_d (X : SSet.{w}) (R : C) (n : ℕ) :
     (X.augmentedChainComplexXSuccIso R (n + 1)).hom ≫ (X.chainComplex R).d (n + 1) n =
-      (X.augmentedChainComplex R).d (n + 2) (n + 1) ≫ (X.augmentedChainComplexXSuccIso R n).hom := by
+      (X.augmentedChainComplex R).d (n + 2) (n + 1) ≫
+        (X.augmentedChainComplexXSuccIso R n).hom := by
   rw [← Iso.eq_inv_comp, augmentedChainComplexXSuccIso_inv_d_assoc, Iso.inv_hom_id,
     Category.comp_id]
 
