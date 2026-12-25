@@ -28,6 +28,9 @@ Galton–Watson process, whose exploration walk has steps `ξ - 1 ≥ -1`.
   for steps whose joint law is invariant under permutations.
 * `TauCeti.Probability.natCast_mul_measure_firstHit_eq`: the hitting-time theorem for independent,
   identically distributed steps.
+* `TauCeti.Probability.natCast_mul_measure_firstHit_eq_convolutionPower`: the same for steps
+  `xᵢ - 1`, where the `xᵢ` are independent with a common law `ν` on `ℕ`, with the probability
+  that the walk is at `0` written as a mass of the convolution power `ν^{*t}`.
 * `MeasureTheory.Measure.natCast_mul_measure_pi_firstHit_eq`: the hitting-time theorem for steps
   `xᵢ - 1`, where `x₀, …, x_{t-1}` are the coordinates of a product of copies of a σ-finite
   measure `ρ` on `ℕ`, with the events written in natural numbers.
@@ -155,6 +158,42 @@ theorem natCast_mul_measure_firstHit_eq {μ : Measure Ω} {Y : ℕ → Ω → �
       k * μ {ω | (k : ℤ) + ∑ i ∈ range t, Y i ω = 0} :=
   (Exchangeable.of_iIndepFun_identDistrib hind hident t).natCast_mul_measure_firstHit_eq
     (fun i _ ↦ (hident i).aemeasurable_fst) (fun i _ ↦ hstep i) k
+
+/-- The hitting-time theorem for independent offspring numbers `xᵢ` with common law `ν` on `ℕ`,
+in terms of the convolution power `ν^{*(k + m)}`: the walk `k + x₀ + ⋯ + x_{s-1} - s` with steps
+`xᵢ - 1` first reaches `0` at time `k + m` when `s < k + x₀ + ⋯ + x_{s-1}` for every `s < k + m`
+and `x₀ + ⋯ + x_{k+m-1} = m`, and `k + m` times the probability of this event is
+`k · ν^{*(k + m)} {m}`. For `k = 1` this is the mass of Dwass's formula for the total progeny of
+a Galton–Watson process. -/
+theorem natCast_mul_measure_firstHit_eq_convolutionPower {ν : Measure ℕ} {μ : Measure Ω}
+    {X : ℕ → Ω → ℕ} (hind : iIndepFun X μ) (hX : ∀ i, HasLaw (X i) ν μ) (k m : ℕ) :
+    ((k + m : ℕ) : ℝ≥0∞) * μ {ω | (∀ s < k + m, s < k + ∑ i ∈ range s, X i ω) ∧
+        k + ∑ i ∈ range (k + m), X i ω = k + m} = k * ν.convolutionPower (k + m) {m} := by
+  -- The integer steps `Yᵢ = xᵢ - 1 ≥ -1`.
+  have hstep : Measurable fun n : ℕ ↦ (n : ℤ) - 1 := measurable_of_countable _
+  have hhit := natCast_mul_measure_firstHit_eq (Y := fun i ω ↦ (X i ω : ℤ) - 1)
+    (hind.comp (fun _ n ↦ (n : ℤ) - 1) fun _ ↦ hstep)
+    (fun i ↦ ((hX i).identDistrib (hX 0)).comp hstep) (fun i ↦ ae_of_all _ fun ω ↦ by omega) k
+    (k + m)
+  -- The walk at time `s` is `k + x₀ + ⋯ + x_{s-1} - s`.
+  have hsum (ω : Ω) (s : ℕ) :
+      (k : ℤ) + ∑ i ∈ range s, ((X i ω : ℤ) - 1) = ((k + ∑ i ∈ range s, X i ω : ℕ) : ℤ) - s := by
+    push_cast
+    simp only [sum_sub_distrib, sum_const, card_range, nsmul_eq_mul, mul_one]
+    ring
+  -- The sum `x₀ + ⋯ + x_{k+m-1}` has law `ν^{*(k + m)}`.
+  have hlaw := hind.hasLaw_finset_sum_convolutionPower hX (range (k + m))
+  rw [card_range] at hlaw
+  have hS : μ {ω | ∑ i ∈ range (k + m), X i ω = m} = ν.convolutionPower (k + m) {m} := by
+    simpa [Finset.sum_apply] using hlaw.measure_eq (p := (· = m)) .of_discrete
+  rw [← hS]
+  convert hhit using 3
+  · ext ω
+    simp only [Set.mem_ofPred_eq, hsum]
+    exact and_congr (forall₂_congr fun s _ ↦ by omega) (by omega)
+  · ext ω
+    simp only [Set.mem_ofPred_eq, hsum]
+    omega
 
 end HittingTime
 
