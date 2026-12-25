@@ -69,8 +69,7 @@ If `v < N` and `v' < N'`, the product certifies the valuation `v + v'` of `x y`.
 * `TauCeti.PadicEnclosure.zpow_neg_normalizedVal`: `p ^ (-v) = max (‖c‖, p ^ (-N))`, and
   `TauCeti.PadicEnclosure.max_norm_eq_zpow_neg_normalizedVal`: `max (‖x‖, p ^ (-N)) = p ^ (-v)`.
 * `TauCeti.PadicEnclosure.normalizedVal_lt_prec_iff_valuation_lt`: `v < N` exactly when `x ≠ 0`
-  and `v_p(x) < N`; `TauCeti.PadicEnclosure.valuation_eq_normalizedVal`: then `v_p(x) = v`, and
-  `TauCeti.PadicEnclosure.norm_eq_zpow_neg_normalizedVal`: `‖x‖ = p ^ (-v)`.
+  and `v_p(x) < N`; `TauCeti.PadicEnclosure.valuation_eq_normalizedVal`: then `v_p(x) = v`.
 * `TauCeti.PadicEnclosure.normalizedVal_mul`, `TauCeti.PadicEnclosure.normalizedVal_mul_lt_prec`:
   the valuation component of a product is `v + v'`, and products of enclosures certifying
   valuations `v` and `v'` certify the valuation `v + v'`.
@@ -484,16 +483,6 @@ theorem normalizedVal_lt_prec_iff_valuation_lt (E : PadicEnclosure p x) :
   · simpa [hx] using zpow_nonneg (Nat.cast_nonneg (α := ℝ) p) _
   · rw [Padic.norm_eq_zpow_neg_valuation hx, zpow_lt_zpow_iff_right₀ hp1, neg_lt_neg_iff]
     exact (and_iff_right hx).symm
-
-/-- If the valuation component of an enclosure is smaller than the precision, then it determines the
-norm of the enclosed number. `TauCeti.PadicEnclosure.valuation_eq_normalizedVal` is the statement
-for the valuation. -/
-theorem norm_eq_zpow_neg_normalizedVal (E : PadicEnclosure p x) (h : E.normalizedVal < E.prec) :
-    ‖x‖ = (p : ℝ) ^ (-E.normalizedVal) := by
-  have hlt : (p : ℝ) ^ (-E.prec) < (p : ℝ) ^ (-E.normalizedVal) :=
-    zpow_lt_zpow_right₀ (Nat.one_lt_cast.mpr hp.out.one_lt) (neg_lt_neg h)
-  rw [← E.max_norm_eq_zpow_neg_normalizedVal] at hlt ⊢
-  exact (max_eq_left ((lt_max_iff.mp hlt).resolve_right (lt_irrefl _)).le).symm
 
 /-- **The valuation certified by an enclosure.** If the valuation component `v` of the record is
 smaller than the precision, then `v` is the valuation of the enclosed number; it is then also the
