@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Map
 public import Mathlib.Algebra.Order.Antidiag.Pi
 public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Data.Nat.Choose.Multinomial
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.Perm.DomMulAct
 public import Mathlib.SetTheory.Cardinal.Finite
@@ -63,6 +64,11 @@ over the fiber-size functions of total `card α` (`TauCeti.sum_natCard_fiberSubg
 orbit-stabilizer count that averages power sums over the symmetric group.  Since every function
 `ι → ℕ` of total `k` is the fiber-size function of a colouring of `Fin k`, there are at most
 `card ι ^ k` of them (`Finset.card_piAntidiag_univ_le`).
+
+The colourings with a given fiber-size function `d` number the multinomial coefficient of `d`
+(`TauCeti.card_filter_forall_card_filter_eq_multinomial`). If `α` is divided into classes and the
+fiber sizes are prescribed on each class, the count is the product of the multinomial coefficients
+of the classes (`TauCeti.card_filter_forall_card_filter_and_eq_prod_multinomial`).
 
 Mathlib already studies these permutations, but through the domain action of `Equiv.Perm α` on
 `α → ι`: `DomMulAct.stabilizerMulEquiv` is the same isomorphism stated on
@@ -643,6 +649,52 @@ theorem sum_natCard_fiberSubgroup_smul [DecidableEq α] {M : Type*} [AddCommMono
     convert Iff.rfl
   rw [hq, ← Subgroup.card_eq_card_quotient_mul_card_subgroup, Nat.card_eq_fintype_card,
     Fintype.card_perm]
+
+/-- **Counting the colourings with prescribed fiber sizes**: for `d : ι → ℕ` with total `card α`,
+the maps `f : α → ι` whose fiber over each `i` has `d i` points number the multinomial coefficient
+of `d`. -/
+theorem card_filter_forall_card_filter_eq_multinomial [DecidableEq α] {d : ι → ℕ}
+    (hd : ∑ i, d i = Fintype.card α) :
+    #{f : α → ι | ∀ i, #{a | f a = i} = d i} = Nat.multinomial univ d := by
+  refine Nat.eq_of_mul_eq_mul_right
+    (prod_pos fun i (_ : i ∈ univ) => (d i).factorial_pos) ?_
+  rw [mul_comm (Nat.multinomial _ _), Nat.multinomial_spec, hd]
+  calc #{f : α → ι | ∀ i, #{a | f a = i} = d i} * ∏ i, (d i).factorial
+      = ∑ f : α → ι,
+          Nat.card (fiberSubgroup f) • if (fun i => #{a | f a = i}) = d then 1 else 0 := by
+        rw [card_filter, sum_mul]
+        refine sum_congr rfl fun f _ => ?_
+        by_cases h : ∀ i, #{a | f a = i} = d i
+        · rw [natCard_fiberSubgroup, ite_eq_left h, ite_eq_left (funext h), one_mul, smul_eq_mul,
+            mul_one]
+          exact prod_congr rfl fun i _ => by rw [h i]
+        · simp [funext_iff, h]
+    _ = (Fintype.card α).factorial := by
+        rw [sum_natCard_fiberSubgroup_smul fun e : ι → ℕ => if e = d then 1 else 0,
+          sum_ite_eq', ite_eq_left (by simp [hd]), smul_eq_mul, mul_one]
+
+/-- **Counting the colourings with prescribed fiber sizes on each class**: let `p : α → κ` divide
+`α` into classes, and let `d j : ι → ℕ` have the size of the class of `j` as its total. The maps
+`f : α → ι` that take each value `i` at exactly `d j i` points of the class of `j`, for every `j`,
+number the product over `j` of the multinomial coefficients of `d j`. -/
+theorem card_filter_forall_card_filter_and_eq_prod_multinomial [DecidableEq α] [Fintype κ]
+    [DecidableEq κ] (p : α → κ) {d : κ → ι → ℕ} (hd : ∀ j, ∑ i, d j i = #{a | p a = j}) :
+    #{f : α → ι | ∀ j i, #{a | p a = j ∧ f a = i} = d j i} = ∏ j, Nat.multinomial univ (d j) := by
+  -- A map on `α` is a family of maps, one on each class.
+  let e : (α → ι) ≃ ∀ j, {a // p a = j} → ι :=
+    ((Equiv.sigmaFiberEquiv p).arrowCongr (.refl ι)).symm.trans (Equiv.piCurry fun _ _ => ι)
+  calc #{f : α → ι | ∀ j i, #{a | p a = j ∧ f a = i} = d j i}
+      = #(Fintype.piFinset fun j => {g : {a // p a = j} → ι | ∀ i, #{a | g a = i} = d j i}) := by
+        refine card_equiv e fun f => ?_
+        simp only [mem_filter, mem_univ, true_and, Fintype.mem_piFinset]
+        refine forall₂_congr fun j i => ?_
+        have he (a : {a // p a = j}) : e f j a = f a := by simp [e, Sigma.curry]
+        simp only [he, ← Fintype.card_subtype,
+          Fintype.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter (p · = j) (f · = i))]
+    _ = ∏ j, Nat.multinomial univ (d j) := by
+        rw [Fintype.card_piFinset]
+        exact prod_congr rfl fun j _ => card_filter_forall_card_filter_eq_multinomial
+          ((hd j).trans (Fintype.card_subtype _).symm)
 
 end Count
 
