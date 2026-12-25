@@ -12,8 +12,9 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 
 Over a commutative ring, unit differences of eigenvalues suffice to isolate
 components in an arbitrary invariant submodule by scalar division. The separating
-endomorphism may depend on the pair of components. The proof generalizes the field
-argument from `JointEigenvector.Basic`, which now specializes this lemma.
+endomorphism may depend on the pair of components. Over a field, distinct eigenvalues
+differ by a unit, giving `Submodule.mem_of_sum_mem_iInf_eigenspace`. Over a general
+commutative ring, distinct eigenvalues alone need not separate the components.
 -/
 
 public section
