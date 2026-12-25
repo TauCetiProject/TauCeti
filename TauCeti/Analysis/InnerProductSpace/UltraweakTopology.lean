@@ -13,6 +13,7 @@ import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 import Mathlib.Analysis.LocallyConvex.HahnBanach
 import Mathlib.Analysis.LocallyConvex.WeakDual
+import TauCeti.Analysis.InnerProductSpace.Positive.Monotone
 import TauCeti.Analysis.InnerProductSpace.WeakOperatorTopology
 import TauCeti.Analysis.InnerProductSpace.WeakOperatorTopology.Compact
 import TauCeti.Analysis.LocallyConvex.PointwiseConvergence
@@ -47,6 +48,9 @@ The ultraweak topology sits between the others: it is coarser than the ultrastro
 operator topology (`isInducing_restrict_toWOT`): for a uniformly bounded net, weak operator and
 ultraweak convergence are equivalent, so bounded sets have the same weak operator and ultraweak
 closures (`ofCLM_mem_closure_image_iff_of_norm_le`, `closure_image_ofCLM_of_closure_image_wot`).
+A monotone net of operators in the Loewner order that converges strongly is eventually bounded,
+so it also converges ultraweakly (`ContinuousLinearMapUltraweak.tendsto_ofCLM_of_monotone`); this
+is why ultraweakly continuous functionals on von Neumann algebras are normal.
 In particular, on an infinite-dimensional complex Hilbert space the ultraweak closure of the
 orthogonal projections is the set of positive contractions
 (`ContinuousLinearMapUltraweak.closure_isStarProjection_eq_positive_contractions`), by the
@@ -480,6 +484,30 @@ theorem tendsto_iff_tendsto_toWOT_of_eventually_norm_le {α : Type*} {l : Filter
     gcongr
     exact (lp.norm_ampliation_le _).trans ha
   · simpa [lp.inner_single_right] using h x (η n)
+
+/-- **Monotone strong limits are ultraweak limits.** A monotone net of operators (in the Loewner
+order) converging strongly to `T` converges to `T` ultraweakly. Beyond any index `i₀` the net lies
+between `f i₀` and its least upper bound `T`, so it is eventually bounded in norm, and on bounded
+sets ultraweak convergence is weak operator convergence. -/
+theorem tendsto_ofCLM_of_monotone {ι : Type*} [Preorder ι] [IsDirectedOrder ι]
+    {f : ι → F →L[𝕜] F} (hf : Monotone f) {T : F →L[𝕜] F}
+    (hT : ∀ x, Tendsto (fun i ↦ f i x) atTop (𝓝 (T x))) :
+    Tendsto (fun i ↦ ofCLM (f i)) atTop (𝓝 (ofCLM T)) := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · rw [filter_eq_bot_of_isEmpty atTop]
+    exact tendsto_bot
+  obtain ⟨i₀⟩ := id hι
+  have hle (i : ι) : f i ≤ T := (ContinuousLinearMap.isLUB_of_tendsto_pointwise hf hT).1 ⟨i, rfl⟩
+  refine (tendsto_iff_tendsto_toWOT_of_eventually_norm_le (C := ‖f i₀‖ + ‖T - f i₀‖)
+    ((eventually_ge_atTop i₀).mono fun i hi ↦ ?_)).2 ?_
+  · calc ‖f i‖ = ‖f i₀ + (f i - f i₀)‖ := by rw [add_sub_cancel]
+      _ ≤ ‖f i₀‖ + ‖f i - f i₀‖ := norm_add_le _ _
+      _ ≤ ‖f i₀‖ + ‖T - f i₀‖ := by
+        gcongr
+        exact ContinuousLinearMap.norm_le_norm_of_nonneg_of_le (sub_nonneg.2 (hf hi))
+          (sub_le_sub_right (hle i) _)
+  · exact ContinuousLinearMapWOT.tendsto_iff_forall_inner_apply_tendsto.2 fun x y ↦
+      tendsto_const_nhds.inner (hT x)
 
 /-- **Bounded-set agreement with the weak operator topology.** On a norm-bounded set of
 operators, the ultraweak topology is the subspace topology of the weak operator topology. -/
