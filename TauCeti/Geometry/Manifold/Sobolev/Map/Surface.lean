@@ -37,9 +37,9 @@ infinite-dimensional.
   `TauCeti.hasWeakMFDerivMap_iff_forall_isIsothermalChart`: for a smooth almost complex structure
   `j` on a real surface, both the class and the weak differentials may be tested in the isothermal
   charts of `j` and the smooth charts of `N`.
-* `TauCeti.IsothermalSurface.memWkpLocMap_comp_homeomorph_iff` and
-  `TauCeti.IsothermalSurface.hasWeakMFDeriv_comp_homeomorph_iff`: the same comparison through the
-  Riemann surface `TauCeti.IsothermalSurface j`.
+* `TauCeti.IsothermalSurface.memWkpLocMap_one_comp_homeomorph_iff_isSobolevMap` and
+  `TauCeti.IsothermalSurface.hasWeakMFDeriv_comp_homeomorph_iff_hasWeakMFDerivMap`: the same
+  comparison through the Riemann surface `TauCeti.IsothermalSurface j`.
 
 In particular the class does not depend on `j`. Every exponent is allowed, because both classes ask
 for continuity. For `p > 2` continuity is automatic for maps that are Sobolev in charts (Morrey),
@@ -77,14 +77,6 @@ private theorem memWkpLoc_one_iff_memW1pLoc_extend (hu : Continuous u)
     OpenPartialHomeomorph.extend_modelWithCornersSelf,
     OpenPartialHomeomorph.coe_toPartialEquiv_symm, hO.interior_eq]
 
-omit [NormedSpace ℝ E'] in
-/-- Two statements that both imply that `E'` is complete are equivalent once they are equivalent
-for complete `E'`. A weak derivative with values in `E'` implies completeness, so this removes the
-assumption `[CompleteSpace E']` from the comparisons below. -/
-private theorem iff_of_imp_completeSpace {a b : Prop} (ha : a → CompleteSpace E')
-    (hb : b → CompleteSpace E') (h : CompleteSpace E' → (a ↔ b)) : a ↔ b :=
-  ⟨fun ha' ↦ (h (ha ha')).1 ha', fun hb' ↦ (h (hb hb')).2 hb'⟩
-
 /-! ### Riemann surfaces -/
 
 /-- **Maps from a Riemann surface.** For a Riemann surface `X` without boundary, the local Sobolev
@@ -98,10 +90,13 @@ theorem memWkpLocMap_one_iff_isSobolevMap [ChartedSpace ℂ X] [IsManifold 𝓘(
   · exact iff_of_true (memWkpLocMap_iff.2 ⟨continuous_of_discreteTopology,
       fun φ _ _ _ ↦ isEmptyElim (φ.symm 0)⟩)
       (isSobolevMap_iff.2 ⟨continuous_of_discreteTopology, isEmptyElim⟩)
-  refine iff_of_imp_completeSpace (fun h ↦ ((memWkpLocMap_iff.1 h).2 _
-    (IsManifold.chart_mem_maximalAtlas x₀) _
-    (IsManifold.chart_mem_maximalAtlas (u x₀))).completeSpace)
-    (fun h ↦ (h.memW1pLoc x₀).completeSpace) fun _ ↦ ?_
+  -- Both sides give a weak derivative with values in `E'`, so both fail unless `E'` is complete.
+  by_cases hE : CompleteSpace E'
+  swap
+  · exact iff_of_false (fun h ↦ hE ((memWkpLocMap_iff.1 h).2 _
+      (IsManifold.chart_mem_maximalAtlas x₀) _
+      (IsManifold.chart_mem_maximalAtlas (u x₀))).completeSpace)
+      fun h ↦ hE (h.memW1pLoc x₀).completeSpace
   rw [memWkpLocMap_iff_chartAt le_rfl,
     isSobolevMap_iff_of_iUnion_source_eq_univ IsManifold.chart_mem_maximalAtlas
       (iUnion_source_chartAt ℂ X) IsManifold.chart_mem_maximalAtlas (iUnion_source_chartAt H' N)]
@@ -123,13 +118,6 @@ private theorem iUnion_source_maximalAtlas :
   iUnion_eq_univ_iff.2 fun y ↦
     ⟨⟨chartAt H' y, IsManifold.chart_mem_maximalAtlas y⟩, mem_chart_source H' y⟩
 
-/-- The isothermal charts of an almost complex structure cover the surface. -/
-private theorem iUnion_source_isIsothermalChart :
-    ⋃ φ : {φ : OpenPartialHomeomorph X ℂ // IsIsothermalChart j φ}, φ.val.source = univ :=
-  iUnion_eq_univ_iff.2 fun x ↦
-    let ⟨φ, hφ, hx⟩ := j.exists_isIsothermalChart x
-    ⟨⟨φ, hφ⟩, hx⟩
-
 /-- **Testing in isothermal charts.** Let `j` be a smooth almost complex structure on a real
 surface `X`. A map `u : X → N` is in `W^{1,p}_loc(X, N)` exactly when it is continuous and its
 representative in every isothermal chart `φ` of `j` and every smooth chart `ψ` of `N` is in the
@@ -145,11 +133,14 @@ theorem isSobolevMap_iff_forall_isIsothermalChart :
   · exact iff_of_true (isSobolevMap_iff.2 ⟨continuous_of_discreteTopology, isEmptyElim⟩)
       ⟨continuous_of_discreteTopology, fun φ _ _ _ ↦ isEmptyElim (φ.symm 0)⟩
   obtain ⟨φ₀, hφ₀, -⟩ := j.exists_isIsothermalChart x₀
-  refine iff_of_imp_completeSpace (fun h ↦ (h.memW1pLoc x₀).completeSpace)
-    (fun h ↦ (h.2 φ₀ hφ₀ _ (IsManifold.chart_mem_maximalAtlas (u x₀))).completeSpace) fun _ ↦ ?_
+  -- Both sides give a weak derivative with values in `E'`, so both fail unless `E'` is complete.
+  by_cases hE : CompleteSpace E'
+  swap
+  · exact iff_of_false (fun h ↦ hE (h.memW1pLoc x₀).completeSpace)
+      fun h ↦ hE (h.2 φ₀ hφ₀ _ (IsManifold.chart_mem_maximalAtlas (u x₀))).completeSpace
   rw [isSobolevMap_iff_of_iUnion_source_eq_univ
     (e := fun φ : {φ : OpenPartialHomeomorph X ℂ // IsIsothermalChart j φ} ↦ φ.val)
-    (fun φ ↦ φ.property.mem_maximalAtlas) (iUnion_source_isIsothermalChart j)
+    (fun φ ↦ φ.property.mem_maximalAtlas) j.iUnion_source_isIsothermalChart
     (e' := fun ψ : IsManifold.maximalAtlas J ∞ N ↦ ψ.val)
     (fun ψ ↦ IsManifold.maximalAtlas_subset_of_le (by simp) ψ.property)
     iUnion_source_maximalAtlas]
@@ -172,11 +163,14 @@ theorem hasWeakMFDerivMap_iff_forall_isIsothermalChart (hu : Continuous u) :
   · exact iff_of_true (hasWeakMFDerivMap_iff.2 isEmptyElim)
       fun φ _ _ _ ↦ isEmptyElim (φ.symm 0)
   obtain ⟨φ₀, hφ₀, -⟩ := j.exists_isIsothermalChart x₀
-  refine iff_of_imp_completeSpace (fun h ↦ (hasWeakMFDerivMap_iff.1 h x₀).completeSpace)
-    (fun h ↦ (h φ₀ hφ₀ _ (IsManifold.chart_mem_maximalAtlas (u x₀))).completeSpace) fun _ ↦ ?_
+  -- Both sides give a weak derivative with values in `E'`, so both fail unless `E'` is complete.
+  by_cases hE : CompleteSpace E'
+  swap
+  · exact iff_of_false (fun h ↦ hE (hasWeakMFDerivMap_iff.1 h x₀).completeSpace)
+      fun h ↦ hE (h φ₀ hφ₀ _ (IsManifold.chart_mem_maximalAtlas (u x₀))).completeSpace
   rw [hasWeakMFDerivMap_iff_of_iUnion_source_eq_univ hu
     (e := fun φ : {φ : OpenPartialHomeomorph X ℂ // IsIsothermalChart j φ} ↦ φ.val)
-    (fun φ ↦ φ.property.mem_maximalAtlas) (iUnion_source_isIsothermalChart j)
+    (fun φ ↦ φ.property.mem_maximalAtlas) j.iUnion_source_isIsothermalChart
     (e' := fun ψ : IsManifold.maximalAtlas J ∞ N ↦ ψ.val)
     (fun ψ ↦ IsManifold.maximalAtlas_subset_of_le (by simp) ψ.property)
     iUnion_source_maximalAtlas]
@@ -193,7 +187,7 @@ structure on a real surface `X`. A map `u : X → N` is in `W^{1,p}_loc(X, N)` e
 Riemann surface `IsothermalSurface j` whose charts are the isothermal charts of `j`, it is in the
 local Sobolev class tested in holomorphic charts. In particular this class does not depend
 on `j`. -/
-theorem memWkpLocMap_comp_homeomorph_iff :
+theorem memWkpLocMap_one_comp_homeomorph_iff_isSobolevMap :
     MemWkpLocMap J p 1 (u ∘ homeomorph j) ↔ IsSobolevMap 𝓘(ℝ, ℂ) J p u := by
   have : IsManifold 𝓘(ℝ, ℂ) 1 X := IsManifold.of_le (n := ∞) (by simp)
   have : IsManifold J 1 N := IsManifold.of_le (n := ∞) (by simp)
@@ -208,7 +202,7 @@ almost complex structure on a real surface `X`. The family `du` is a weak differ
 continuous map `u : X → N` exactly when, on the Riemann surface `IsothermalSurface j`, its
 composite with the differential of the identity map `IsothermalSurface j → X` is a weak
 differential tested in holomorphic charts. -/
-theorem hasWeakMFDeriv_comp_homeomorph_iff :
+theorem hasWeakMFDeriv_comp_homeomorph_iff_hasWeakMFDerivMap :
     HasWeakMFDeriv J (u ∘ homeomorph j) (fun x ↦ (du (homeomorph j x)).comp
         (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (homeomorph j) x)) ↔
       Continuous u ∧ HasWeakMFDerivMap 𝓘(ℝ, ℂ) J u du := by
@@ -217,15 +211,6 @@ theorem hasWeakMFDeriv_comp_homeomorph_iff :
   have : IsManifold 𝓘(ℂ) 1 (IsothermalSurface j) := IsManifold.of_le (n := ω) (by simp)
   have : IsManifold 𝓘(ℝ, ℂ) 1 (IsothermalSurface j) :=
     IsManifold.restrictScalars_of_ne_zero 1 one_ne_zero ‹_›
-  rcases isEmpty_or_nonempty X with _ | ⟨⟨x₀⟩⟩
-  · have : IsEmpty (IsothermalSurface j) := (homeomorph j).toEquiv.isEmpty
-    exact iff_of_true (hasWeakMFDeriv_iff.2 ⟨continuous_of_discreteTopology,
-      fun φ _ _ _ ↦ isEmptyElim (φ.symm 0)⟩)
-      ⟨continuous_of_discreteTopology, hasWeakMFDerivMap_iff.2 isEmptyElim⟩
-  refine iff_of_imp_completeSpace (fun h ↦
-    ((hasWeakMFDeriv_iff.1 h).2 _ (IsManifold.chart_mem_maximalAtlas ((homeomorph j).symm x₀)) _
-      (IsManifold.chart_mem_maximalAtlas (u x₀))).completeSpace)
-    (fun h ↦ (hasWeakMFDerivMap_iff.1 h.2 x₀).completeSpace) fun _ ↦ ?_
   rw [hasWeakMFDeriv_iff_hasWeakMFDerivMap, (homeomorph j).comp_continuous_iff']
   refine and_congr_right fun hu ↦ ?_
   rw [← coe_diffeomorph]

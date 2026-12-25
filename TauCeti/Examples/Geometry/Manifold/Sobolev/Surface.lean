@@ -59,7 +59,8 @@ theorem hasWeakMFDeriv_sq : HasWeakMFDeriv 𝓘(ℝ, ℂ) (fun z : ℂ ↦ z ^ 2
     ext; simp [mul_comm]
   ext v
   rw [mfderiv_eq_fderiv, h.fderiv]
-  rfl
+  apply (NormedSpace.fromTangentSpace (𝕜 := ℝ) (z ^ 2)).injective
+  simp [mul_comm]
 
 /-- `2z dz` is a weak differential of `z ↦ z²` as a map between real manifolds. -/
 theorem hasWeakMFDerivMap_sq :

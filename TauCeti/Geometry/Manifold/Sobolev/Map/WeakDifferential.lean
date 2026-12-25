@@ -31,6 +31,9 @@ differentials of functions on `M` (`TauCeti.hasWeakMFDerivMap_modelWithCornersSe
 The name `TauCeti.HasWeakMFDeriv` is used by the weak differential of a map from a Riemann surface;
 the two notions are compared in `TauCeti.hasWeakMFDeriv_iff_hasWeakMFDerivMap`.
 
+A weak differential can be transported along an equality of maps
+(`TauCeti.HasWeakMFDerivMap.congr_of_eq`).
+
 For a manifold modelled on a finite-dimensional space with Haar `volume`:
 
 * changing `Df` on a null set of `M` (`TauCeti.Manifold.ae`) gives a weak differential
@@ -91,6 +94,14 @@ theorem hasWeakMFDerivMap_iff : HasWeakMFDerivMap I J f Df ↔ ∀ x : M,
     HasWeakFDerivOn volume (chartDomain I J f x) (writtenInExtChartAt I J x f)
       (chartTangentHom I J (chartAt H x) (chartAt H' (f x)) f Df) :=
   Iff.rfl
+
+/-- A weak differential of `g` is a weak differential of every map `f` equal to `g`, once the two
+families of linear maps agree, the tangent spaces being read as the model spaces. -/
+theorem HasWeakMFDerivMap.congr_of_eq {g : M → N}
+    {Dg : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (g x)} (h : HasWeakMFDerivMap I J g Dg)
+    (hfg : g = f) (hD : ∀ x (v : E), (Dg x v : E') = Df x v) : HasWeakMFDerivMap I J f Df := by
+  subst hfg
+  rwa [show Df = Dg from funext fun x ↦ ContinuousLinearMap.ext fun v ↦ (hD x v).symm]
 
 /-- The defining condition of `HasWeakMFDerivMap` at `x`, written with the charts `chartAt H x`
 and `chartAt H' (f x)` of the maximal atlases. -/

@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.Sobolev.Map.WeakDifferential
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.CompleteSpace
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.Sobolev.Map.ChainRule
 import TauCeti.Geometry.Manifold.Sobolev.Map.Submersion
 
@@ -50,33 +50,7 @@ variable {E₀ H₀ M' E H M E' H' N E'' H'' P : Type*}
   [TopologicalSpace N] [ChartedSpace H' N]
   {f : M → N} {Df : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (f x)} {p : ℝ≥0∞} {n : ℕ∞ω}
 
-/-- The value of a family of linear maps on the tangent spaces at equal points, the tangent spaces
-being read as the model spaces. -/
-private theorem apply_congr_point {x y : M} (hxy : x = y) (v : E) :
-    (Df x v : E') = Df y v := by
-  subst hxy
-  rfl
-
-/-- The model of a manifold diffeomorphic to one with a finite-dimensional model is
-finite-dimensional, if the manifold has a point. -/
-private theorem finiteDimensional_of_diffeomorph [FiniteDimensional ℝ E₀] (e : M' ≃ₘ^n⟮I₀, I⟯ M)
-    (hn : 1 ≤ n) (x : M) : FiniteDimensional ℝ E :=
-  -- The tangent spaces are the model spaces by definition.
-  let A : E₀ ≃L[ℝ] E :=
-    e.mfderivToContinuousLinearEquiv (zero_lt_one.trans_le hn).ne' (e.symm x)
-  A.toLinearEquiv.finiteDimensional
-
-variable [MeasureSpace E]
-
-/-- A weak differential of `f` is a weak differential of every map equal to `f`, once the two
-families of linear maps agree, the tangent spaces being read as the model spaces. -/
-private theorem HasWeakMFDerivMap.congr_of_eq {g : M → N}
-    {Dg : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (g x)} (h : HasWeakMFDerivMap I J g Dg)
-    (hfg : g = f) (hD : ∀ x (v : E), (Dg x v : E') = Df x v) : HasWeakMFDerivMap I J f Df := by
-  subst hfg
-  rwa [show Df = Dg from funext fun x ↦ ContinuousLinearMap.ext fun v ↦ (hD x v).symm]
-
-variable [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
+variable [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
   [I.Boundaryless] [IsManifold I 1 M] [J.Boundaryless] [IsManifold J 1 N]
 
 section Source
@@ -87,13 +61,15 @@ variable [MeasureSpace E₀] [FiniteDimensional ℝ E₀] [BorelSpace E₀]
 
 /-- **Invariance under diffeomorphisms of the source.** For a `C^n` diffeomorphism `e : M' ≃ M`,
 `1 ≤ n`, the map `f ∘ e` is in `W^{1,p}_loc(M', N)` exactly when `f` is in `W^{1,p}_loc(M, N)`. -/
+@[simp]
 theorem _root_.Diffeomorph.isSobolevMap_comp_diffeomorph_iff (hn : 1 ≤ n) :
     IsSobolevMap I₀ J p (f ∘ e) ↔ IsSobolevMap I J p f := by
   rcases isEmpty_or_nonempty M with _ | ⟨⟨x₀⟩⟩
   · have : IsEmpty M' := e.toEquiv.isEmpty
     exact iff_of_true (isSobolevMap_iff.2 ⟨continuous_of_discreteTopology, isEmptyElim⟩)
       (isSobolevMap_iff.2 ⟨continuous_of_discreteTopology, isEmptyElim⟩)
-  have := finiteDimensional_of_diffeomorph e hn x₀
+  have : FiniteDimensional ℝ E := ((e.isLocalDiffeomorph (e.symm x₀)).finiteDimensional_iff
+    (zero_lt_one.trans_le hn).ne').1 inferInstance
   refine ⟨fun h ↦ ?_, fun h ↦ h.comp_isLocalDiffeomorph e.isLocalDiffeomorph hn⟩
   have h' := h.comp_isLocalDiffeomorph e.symm.isLocalDiffeomorph hn
   rwa [Function.comp_assoc, show e ∘ e.symm = id from funext e.apply_symm_apply,
@@ -109,11 +85,14 @@ theorem _root_.Diffeomorph.hasWeakMFDerivMap_comp_diffeomorph_iff (hn : 1 ≤ n)
   rcases isEmpty_or_nonempty M with _ | ⟨⟨x₀⟩⟩
   · have : IsEmpty M' := e.toEquiv.isEmpty
     exact iff_of_true (hasWeakMFDerivMap_iff.2 isEmptyElim) (hasWeakMFDerivMap_iff.2 isEmptyElim)
-  have := finiteDimensional_of_diffeomorph e hn x₀
+  have : FiniteDimensional ℝ E := ((e.isLocalDiffeomorph (e.symm x₀)).finiteDimensional_iff
+    (zero_lt_one.trans_le hn).ne').1 inferInstance
   refine ⟨fun h ↦ ?_, fun h ↦ h.comp_isLocalDiffeomorph hf e.isLocalDiffeomorph hn⟩
   refine (h.comp_isLocalDiffeomorph (hf.comp e.continuous) e.symm.isLocalDiffeomorph
     hn).congr_of_eq (funext fun x ↦ congrArg f (e.apply_symm_apply x)) fun x v ↦ ?_
-  refine Eq.trans ?_ (apply_congr_point (Df := Df) (e.apply_symm_apply x) v)
+  -- The tangent spaces are the model spaces by definition, so `Df` can be compared at equal points.
+  have hDf : ∀ y, y = x → (Df y v : E') = Df x v := by rintro _ rfl; rfl
+  refine Eq.trans ?_ (hDf _ (e.apply_symm_apply x))
   exact congrArg (Df (e (e.symm x)))
     (e.symm.mfderiv_symm_apply_mfderiv_apply (zero_lt_one.trans_le hn).ne' x v)
 
@@ -127,6 +106,7 @@ variable [FiniteDimensional ℝ E] [NormedAddCommGroup E''] [NormedSpace ℝ E''
 
 /-- **Invariance under diffeomorphisms of the target.** For a `C^n` diffeomorphism `Φ : N ≃ P`,
 `1 ≤ n`, the map `Φ ∘ f` is in `W^{1,p}_loc(M, P)` exactly when `f` is in `W^{1,p}_loc(M, N)`. -/
+@[simp]
 theorem _root_.Diffeomorph.isSobolevMap_diffeomorph_comp_iff (hn : 1 ≤ n) :
     IsSobolevMap I K p (Φ ∘ f) ↔ IsSobolevMap I J p f := by
   have hn0 : n ≠ 0 := (zero_lt_one.trans_le hn).ne'
