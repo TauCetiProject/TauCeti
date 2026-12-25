@@ -111,8 +111,7 @@ theorem modeExp_zero (β : ℂ) (N : Block ι) (ell : ℕ) (y : ℝ)
     (hN : N ^ ell = 0) : modeExp β N ell 0 y = 1 := by
   simp [modeExp, blockExp, Matrix.expSeries_eq_exp N ell 0 hN]
 
-/-- The exponent block commutes with each member of its one-parameter exponential family: both
-are polynomials in `N` up to central scalars. -/
+/-- The exponent block commutes with each member of its one-parameter exponential family. -/
 theorem commute_exponentBlock_modeExp (β : ℂ) (N : Block ι) (ell : ℕ) (c y : ℝ) :
     Commute (exponentBlock β N) (modeExp β N ell c y) := by
   rw [modeExp, blockExp, Matrix.expSeries_eq_sum_div]
@@ -313,8 +312,8 @@ theorem hasDerivAt_EDeriv_apply (β : ℂ) (N : Block ι) (ell : ℕ) (y : ℝ)
   simpa only [EDeriv_eq_EGeneratorDeriv β N ell _ hN] using
     hasDerivAt_EGeneratorDeriv_apply β N ell y hN i j
 
-/-- The block mode commutes with its explicit derivative, since both are finite polynomials in
-the same nilpotent matrix up to central complex scalars. -/
+/-- The first fundamental mode commutes with its explicit derivative `EDeriv`, for every matrix
+`N` and truncation length. -/
 theorem commute_E_EDeriv (β : ℂ) (N : Block ι) (ell : ℕ) (y : ℝ) :
     Commute (E β N ell y) (EDeriv β N ell y) := by
   rw [E, EDeriv, modeExp, blockExp, Matrix.expSeries_eq_sum_div, modeExpDeriv]

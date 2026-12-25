@@ -12,5 +12,6 @@ public import TauCeti.NumberTheory.ModularForms.ParabolicFundamentalModes.Scalar
 # Normalized parabolic fundamental modes
 
 This module assembles the normalized fundamental modes, their phase-field uniqueness theorem,
-and standalone scalar analogues.
+the scalar modes and their identification with the matrix modes for zero nilpotent part, and the
+nilpotent power/logarithm formula at zero semisimple exponent.
 -/
