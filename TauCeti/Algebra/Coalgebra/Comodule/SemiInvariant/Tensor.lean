@@ -53,13 +53,12 @@ theorem dualDistrib_tmul_mem_semiInvariantFunctionals {φ : Module.Dual R M} {ψ
     (hψ : ψ ∈ f.toLinearMap.semiInvariantFunctionals g' N) :
     TensorProduct.dualDistrib R M N (φ ⊗ₜ[R] ψ) ∈
       f.toLinearMap.semiInvariantFunctionals (g * g') (M ⊗[R] N) := by
-  rw [mem_semiInvariantFunctionals] at hφ hψ ⊢
+  simp only [mem_semiInvariantFunctionals, AlgHom.toLinearMap_apply] at hφ hψ ⊢
   intro x
   induction x with
   | add x y hx hy => simp only [matrixCoefficient_add, map_add, add_smul, hx, hy]
   | tmul m n =>
-    rw [matrixCoefficient_tensor, AlgHom.toLinearMap_apply, map_mul]
-    refine (congrArg₂ (· * ·) (hφ m) (hψ n)).trans ?_
-    rw [smul_mul_smul_comm, TensorProduct.dualDistrib_apply]
+    rw [matrixCoefficient_tensor, map_mul, hφ, hψ, smul_mul_smul_comm,
+      TensorProduct.dualDistrib_apply]
 
 end LinearMap

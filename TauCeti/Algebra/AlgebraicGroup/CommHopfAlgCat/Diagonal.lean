@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Reindex
 public import TauCeti.Algebra.Bialgebra.BiInvariant
-import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
 # The diagonal of a homomorphism `K → G` in a power of an affine group
@@ -70,26 +69,25 @@ variable (I) in
 /-- The functions on `G^I` that are invariant under the left and the right translations by the
 diagonal copy of `K`. -/
 noncomputable def diagonalBiInvariants : Subalgebra R (tensorPower R H I) :=
-  ((diagonalHom p I).hom : tensorPower R H I →ₐ[R] D).biInvariants
+  (diagonalHom p I).hom.toAlgHom.biInvariants
 
 variable (I) in
 /-- The functions on `G^I` that are bi-invariant under the diagonal copy of `K` are the bi-invariant
 elements along the restriction `diagonalHom p I` of functions to `K`. -/
 theorem diagonalBiInvariants_eq_biInvariants :
     diagonalBiInvariants p I =
-      ((diagonalHom p I).hom : tensorPower R H I →ₐ[R] D).biInvariants :=
+      (diagonalHom p I).hom.toAlgHom.biInvariants :=
   (rfl)
 
 /-- The bi-invariance under the diagonal copy of `K`, as two equations for the comultiplication. -/
 @[simp]
 theorem mem_diagonalBiInvariants {c : tensorPower R H I} :
     c ∈ diagonalBiInvariants p I ↔
-      (diagonalHom p I).hom.toLinearMap.lTensor _ (Coalgebra.comul (R := R) c) = c ⊗ₜ[R] 1 ∧
-        (diagonalHom p I).hom.toLinearMap.rTensor _ (Coalgebra.comul (R := R) c) = 1 ⊗ₜ[R] c := by
-  -- The algebra map and the coalgebra map of `diagonalHom p I` have the same underlying linear map.
-  rw [diagonalBiInvariants_eq_biInvariants, AlgHom.mem_biInvariants, AlgHom.toLinearMap_eq_coe,
-    BialgHom.toAlgHom_toLinearMap, CoalgHom.toLinearMap_eq_ofClass,
-    BialgHom.toCoalgHom_toLinearMap]
+      (diagonalHom p I).hom.toAlgHom.toLinearMap.lTensor _ (Coalgebra.comul (R := R) c) =
+          c ⊗ₜ[R] 1 ∧
+        (diagonalHom p I).hom.toAlgHom.toLinearMap.rTensor _ (Coalgebra.comul (R := R) c) =
+          1 ⊗ₜ[R] c := by
+  rw [diagonalBiInvariants_eq_biInvariants, AlgHom.mem_biInvariants]
 
 /-- The pullback of functions along `G^J → G^I` preserves the bi-invariance under the diagonal copy
 of `K`. -/

@@ -110,6 +110,7 @@ theorem iteratedTensorProductPointsMulEquiv_reindex (A : CommAlgCat.{v} R)
 
 /-- **Reindexing at a tuple of points.** The value of the reindexed function at the tuple `g` is the
 value of the function at the tuple `(g (f i))`. -/
+@[simp]
 theorem iteratedTensorProductPointsMulEquiv_symm_reindex_apply (A : CommAlgCat.{v} R)
     (H : κ → CommHopfAlgCat.{max u w} R) (f : ι → κ)
     (g : ∀ k, HopfAlgebra.points (R := R) (H := H k) A)
