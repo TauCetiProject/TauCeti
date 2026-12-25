@@ -17,9 +17,8 @@ For Kähler-valued connections `c₁ : ModuleConnection (KaehlerDifferential.D R
 `c₂ : ModuleConnection (KaehlerDifferential.D R A) N`, this file proves Katz's tensor-product
 `p`-curvature formula:
 `(c₁.tensor c₂).pCurvature p D = (c₁.pCurvature p D).rTensor N + (c₂.pCurvature p D).lTensor M`.
-It follows from the iterated Leibniz rule
-`TauCeti.ModuleConnection.evalDerivation_tensor_pow_tmul`, whose middle terms vanish in
-characteristic `p`.
+It follows from `TauCeti.ModuleConnection.evalDerivation_tensor_tmul` and the characteristic-`p`
+Leibniz rule `Module.End.pow_apply_of_leibniz_of_nsmul_eq_zero`.
 
 ## Main results
 

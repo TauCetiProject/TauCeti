@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.Connection.DeRham
 public import TauCeti.RingTheory.Connection.Flat
 
 import TauCeti.LinearAlgebra.TensorProduct.Basic
-import TauCeti.RingTheory.Derivation.Leibniz
 
 /-!
 # Tensor products of module connections
@@ -54,12 +53,10 @@ structure on modules with connection.
   `TauCeti.ModuleConnection.isHorizontal_tensor_lid`,
   `TauCeti.ModuleConnection.isHorizontal_tensor_rid`: the canonical isomorphisms of the tensor
   product are horizontal.
-* `TauCeti.ModuleConnection.contract_tensor_tmul`,
-  `TauCeti.ModuleConnection.contract_tensor_pow_tmul`: contraction of a tensor product connection
-  obeys the Leibniz rule and iterated Leibniz rule on pure tensors.
-* `TauCeti.ModuleConnection.evalDerivation_tensor_tmul`,
-  `TauCeti.ModuleConnection.evalDerivation_tensor_pow_tmul`: the same rules for the covariant
-  derivative along a derivation, when `d` is the universal derivation `KaehlerDifferential.D R A`.
+* `TauCeti.ModuleConnection.contract_tensor_tmul`: contraction of a tensor product connection obeys
+  the Leibniz rule on pure tensors.
+* `TauCeti.ModuleConnection.evalDerivation_tensor_tmul`: the same rule for the covariant derivative
+  along a derivation, when `d` is the universal derivation `KaehlerDifferential.D R A`.
 * `TauCeti.ModuleConnection.IsFlat.tensor`: the tensor product of flat connections is flat.
 
 ## References
@@ -250,20 +247,6 @@ theorem contract_tensor_tmul [Module R M] [IsScalarTower R A M]
   simp only [contract_apply, tensor_tmul, map_add, LinearMap.tensorComponent_rTensor,
     LinearMap.flip_apply, TensorProduct.mk_apply]
 
-/-- Iterated Leibniz formula for `(c.tensor c').contract φ ^ k` on a pure tensor. -/
-theorem contract_tensor_pow_tmul [Module R M] [IsScalarTower R A M]
-    [Module R N] [IsScalarTower R A N]
-    (c : ModuleConnection d M) (c' : ModuleConnection d N) (φ : Ω →ₗ[A] A) (k : ℕ)
-    (m : M) (n : N) :
-    ((c.tensor c').contract φ ^ k) (m ⊗ₜ[A] n) =
-      ∑ j ∈ Finset.range (k + 1),
-        (k.choose j) •
-          (((c.contract φ ^ j) m) ⊗ₜ[A] ((c'.contract φ ^ (k - j)) n)) := by
-  rw [Module.End.pow_apply_of_leibniz (B := fun (m : M) (n : N) ↦ m ⊗ₜ[A] n)
-      (contract_tensor_tmul c c' φ),
-    Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦
-      k.choose i • (((c.contract φ ^ i) m) ⊗ₜ[A] ((c'.contract φ ^ j) n)))]
-
 end Semiring
 
 /-! ### Curvature -/
@@ -394,17 +377,6 @@ theorem evalDerivation_tensor_tmul (c₁ : ModuleConnection (KaehlerDifferential
       c₁.evalDerivation D m ⊗ₜ[A] n + m ⊗ₜ[A] c₂.evalDerivation D n := by
   simpa only [evalDerivation_eq_contract] using
     contract_tensor_tmul c₁ c₂ D.liftKaehlerDifferential m n
-
-/-- Iterated Leibniz formula for `(c₁.tensor c₂).evalDerivation D ^ k` on a pure tensor. -/
-theorem evalDerivation_tensor_pow_tmul (c₁ : ModuleConnection (KaehlerDifferential.D R A) M)
-    (c₂ : ModuleConnection (KaehlerDifferential.D R A) N) (D : Derivation R A A) (k : ℕ)
-    (m : M) (n : N) :
-    ((c₁.tensor c₂).evalDerivation D ^ k) (m ⊗ₜ[A] n) =
-      ∑ j ∈ Finset.range (k + 1),
-        (k.choose j) •
-          (((c₁.evalDerivation D ^ j) m) ⊗ₜ[A] ((c₂.evalDerivation D ^ (k - j)) n)) := by
-  simpa only [evalDerivation_eq_contract] using
-    contract_tensor_pow_tmul c₁ c₂ D.liftKaehlerDifferential k m n
 
 end Eval
 
