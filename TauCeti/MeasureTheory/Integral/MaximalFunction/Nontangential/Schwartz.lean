@@ -19,7 +19,7 @@ any order `k : ℕ`, the nontangential smooth maximal function `M^*_{α, φ} f` 
 Hardy–Littlewood maximal function, `‖φ‖_{j,0}` is the Schwartz seminorm
 `SchwartzMap.seminorm ℝ j 0 φ`, and `K = ∫⁻ z, ENNReal.ofReal ((1 + max (‖z‖ - α) 0) ^ (-k))`
 does not depend on `φ`. For `k > finrank ℝ E` the constant `K` is finite
-(`TauCeti.lintegral_ofReal_one_add_max_sub_zero_rpow_ne_top`), so one finite constant works
+(`TauCeti.lintegral_ofReal_one_add_max_sub_zero_rpow_neg_ne_top`), so one finite constant works
 for all `φ` with bounded seminorms, as needed for the grand maximal function. The proof combines
 the decay `SchwartzMap.eNorm_le_ofReal_mul_ofReal_one_add_norm_rpow_neg` with
 `TauCeti.nontangentialSmoothMaximalFunction_le_lintegral_mul_maximalFunction`, the nontangential
