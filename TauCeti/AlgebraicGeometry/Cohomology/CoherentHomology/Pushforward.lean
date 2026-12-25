@@ -79,6 +79,16 @@ def ihomDifferentialFormsPullbackHom (g : Y ⟶ Y') [g.IsOver (Spec (.of O))] (F
   ((Scheme.Modules.pullback g).ihomComparison F).app _ ≫
     (ihom _).map (differentialFormsPullbackHom O g d)
 
+/-- `ihomDifferentialFormsPullbackHom` is the internal-hom comparison of `g^*` followed by
+postcomposition with the pullback `g^* Ωᵈ_{Y'/O} ⟶ Ωᵈ_{Y/O}` of differential forms. -/
+@[reassoc]
+theorem ihomDifferentialFormsPullbackHom_def (g : Y ⟶ Y') [g.IsOver (Spec (.of O))]
+    (F : Y'.Modules) :
+    ihomDifferentialFormsPullbackHom O d g F =
+      ((Scheme.Modules.pullback g).ihomComparison F).app _ ≫
+        (ihom _).map (differentialFormsPullbackHom O g d) :=
+  (rfl)
+
 variable {O}
 
 /-- The reduction modulo `a` of `ihomDifferentialFormsPullbackHom`. -/
@@ -115,11 +125,7 @@ def dualCoefficientPullback (g : Y ⟶ Y') [g.IsOver (Spec (.of O))] (F : Y'.Mod
           (differentialForms O (Y ↘ Spec (.of O)) d)).scalarQuotient
         (baseRingToGlobalSections O Y a)) i :=
   cohomologyMapBaseLinear O Y (dualCoefficientPullbackHom d g F a) i ∘ₗ
-    { toFun := g.cohomologyPullback _ i
-      map_add' := map_add _
-      map_smul' := fun r x ↦ by
-        rw [base_smul_cohomology, base_smul_cohomology, g.cohomologyPullback_smul,
-          g.appTop_baseRingToGlobalSections, RingHom.id_apply] }
+    g.cohomologyPullbackBaseLinear O _ i
 
 /-- `dualCoefficientPullback` is pullback along `g` followed by the map induced by
 `dualCoefficientPullbackHom`. -/
@@ -141,7 +147,7 @@ theorem pullback_map_pre_app_comp_ihomDifferentialFormsPullbackHom (φ : F ⟶ G
       ihomDifferentialFormsPullbackHom O d g G ≫
         (pre ((Scheme.Modules.pullback g).map φ)).app
           (differentialForms O (Y ↘ Spec (.of O)) d) := by
-  rw [ihomDifferentialFormsPullbackHom, ihomDifferentialFormsPullbackHom,
+  rw [ihomDifferentialFormsPullbackHom_def, ihomDifferentialFormsPullbackHom_def,
     Functor.map_pre_app_comp_ihomComparison_app_assoc, Category.assoc, pre_comm_ihom_map]
 
 /-- `dualCoefficientPullbackHom` is natural in the coefficient. -/
@@ -165,8 +171,8 @@ theorem dualCoefficientPullback_dualCoefficientMap (φ : F ⟶ G) (a : O) (i : �
     dualCoefficientPullback d g F a i (dualCoefficientMap d φ a i x) =
       dualCoefficientMap d ((Scheme.Modules.pullback g).map φ) a i
         (dualCoefficientPullback d g G a i x) := by
-  rw [dualCoefficientPullback_apply, dualCoefficientPullback_apply, coe_dualCoefficientMap,
-    coe_dualCoefficientMap, g.cohomologyPullback_cohomologyMap]
+  rw [dualCoefficientPullback_apply, dualCoefficientPullback_apply, dualCoefficientMap_apply,
+    dualCoefficientMap_apply, g.cohomologyPullback_cohomologyMap]
   simp only [← coe_cohomologyMapBaseLinear O, ← LinearMap.comp_apply,
     ← cohomologyMapBaseLinear_comp, pullback_map_scalarQuotientMap_comp_dualCoefficientPullbackHom]
 
@@ -181,7 +187,7 @@ theorem ihomDifferentialFormsPullbackHom_id (F : Y.Modules) :
       (Scheme.Modules.pullbackId Y).hom.app
           ((ihom F).obj (differentialForms O (Y ↘ Spec (.of O)) d)) ≫
         (pre ((Scheme.Modules.pullbackId Y).hom.app F)).app _ := by
-  rw [ihomDifferentialFormsPullbackHom, differentialFormsPullbackHom_id]
+  rw [ihomDifferentialFormsPullbackHom_def, differentialFormsPullbackHom_id]
   exact pullback_ihomComparison_id _ _
 
 /-- `dualCoefficientPullbackHom` along the identity is the canonical identification
@@ -204,7 +210,7 @@ theorem dualCoefficientPullbackHom_id (F : Y.Modules) (a : O) :
 theorem dualCoefficientPullback_id_apply (F : Y.Modules) (a : O) (i : ℕ) (x) :
     dualCoefficientPullback d (𝟙 Y) F a i x =
       dualCoefficientMap d ((Scheme.Modules.pullbackId Y).hom.app F) a i x := by
-  rw [dualCoefficientPullback_apply, coe_dualCoefficientMap,
+  rw [dualCoefficientPullback_apply, dualCoefficientMap_apply,
     Scheme.Hom.cohomologyPullback_id_apply]
   simp only [← coe_cohomologyMapBaseLinear O, ← LinearMap.comp_apply,
     ← cohomologyMapBaseLinear_comp, dualCoefficientPullbackHom_id, Iso.inv_hom_id_app_assoc]
@@ -224,6 +230,9 @@ theorem ihomDifferentialFormsPullbackHom_comp (F : Y''.Modules) :
         (Scheme.Modules.pullback f).map (ihomDifferentialFormsPullbackHom O d g F) ≫
           ihomDifferentialFormsPullbackHom O d f ((Scheme.Modules.pullback g).obj F) ≫
             (pre ((Scheme.Modules.pullbackComp f g).inv.app F)).app _ := by
+  -- `C'`: the internal-hom comparison of `(f ≫ g)^*`, read through `f^* g^* ≅ (f ≫ g)^*`, is
+  -- the pullback along `f` of the comparison of `g^*`, then the comparison of `f^*`, transported
+  -- by postcomposition and by `pre` of the identification.
   have C := pullback_ihomComparison_comp f g F (differentialForms O (Y'' ↘ Spec (.of O)) d)
   have hpre : ∀ M, (pre ((Scheme.Modules.pullbackComp f g).hom.app F)).app M ≫
       (pre ((Scheme.Modules.pullbackComp f g).inv.app F)).app M = 𝟙 _ := fun M ↦ by
@@ -239,18 +248,37 @@ theorem ihomDifferentialFormsPullbackHom_comp (F : Y''.Modules) :
           ((Scheme.Modules.pullbackComp f g).hom.app (differentialForms O (Y'' ↘ Spec (.of O)) d)) ≫
         (pre ((Scheme.Modules.pullbackComp f g).inv.app F)).app _ := by
     rw [reassoc_of% C, hpre, Category.comp_id]
-  rw [← cancel_epi ((Scheme.Modules.pullbackComp f g).hom.app _), Iso.hom_inv_id_app_assoc]
-  simp only [ihomDifferentialFormsPullbackHom, differentialFormsPullbackHom_comp, Functor.map_comp,
-    Category.assoc]
-  rw [reassoc_of% C']
-  congr 1
+  -- `N`: naturality of the internal-hom comparison of `f^*` along the pullback
+  -- `g^* Ωᵈ_{Y''/O} ⟶ Ωᵈ_{Y'/O}` of differential forms.
   have N := ((Scheme.Modules.pullback f).ihomComparison
     ((Scheme.Modules.pullback g).obj F)).naturality (differentialFormsPullbackHom O g d)
   dsimp only [Functor.comp_map] at N
-  rw [reassoc_of% N]
-  congr 1
-  simp only [← Functor.map_comp_assoc, ← Functor.map_comp]
-  rw [pre_comm_ihom_map, ← Functor.map_comp_assoc, Iso.hom_inv_id_app_assoc]
+  -- `T`: postcomposition commutes with `pre` (`pre_comm_ihom_map`), after which the two
+  -- components of `f^* g^* ≅ (f ≫ g)^*` on `Ωᵈ_{Y''/O}` cancel.
+  have T : (ihom ((Scheme.Modules.pullback f).obj ((Scheme.Modules.pullback g).obj F))).map
+        ((Scheme.Modules.pullbackComp f g).hom.app (differentialForms O (Y'' ↘ Spec (.of O)) d)) ≫
+      (pre ((Scheme.Modules.pullbackComp f g).inv.app F)).app _ ≫
+        (ihom ((Scheme.Modules.pullback (f ≫ g)).obj F)).map
+          ((Scheme.Modules.pullbackComp f g).inv.app
+            (differentialForms O (Y'' ↘ Spec (.of O)) d)) ≫
+        (ihom ((Scheme.Modules.pullback (f ≫ g)).obj F)).map
+          ((Scheme.Modules.pullback f).map (differentialFormsPullbackHom O g d)) ≫
+        (ihom ((Scheme.Modules.pullback (f ≫ g)).obj F)).map (differentialFormsPullbackHom O f d) =
+      (ihom ((Scheme.Modules.pullback f).obj ((Scheme.Modules.pullback g).obj F))).map
+          ((Scheme.Modules.pullback f).map (differentialFormsPullbackHom O g d)) ≫
+        (ihom ((Scheme.Modules.pullback f).obj ((Scheme.Modules.pullback g).obj F))).map
+          (differentialFormsPullbackHom O f d) ≫
+        (pre ((Scheme.Modules.pullbackComp f g).inv.app F)).app _ := by
+    simp only [← Functor.map_comp_assoc, ← Functor.map_comp]
+    rw [pre_comm_ihom_map]
+    dsimp only [Functor.comp_obj]
+    rw [← Functor.map_comp_assoc, Iso.hom_inv_id_app_assoc]
+  -- Unfold both sides into comparisons and pullbacks of differential forms, then rewrite the
+  -- left side into the right by `C'`, `N` and `T`.
+  rw [← cancel_epi ((Scheme.Modules.pullbackComp f g).hom.app _), Iso.hom_inv_id_app_assoc]
+  simp only [ihomDifferentialFormsPullbackHom_def, differentialFormsPullbackHom_comp,
+    Functor.map_comp, Category.assoc]
+  rw [reassoc_of% C', reassoc_of% N, T]
 
 /-- `dualCoefficientPullbackHom` along a composite `f ≫ g`, up to the canonical isomorphism
 `f^* g^* ≅ (f ≫ g)^*`. -/
@@ -279,7 +307,7 @@ theorem dualCoefficientPullback_comp_apply (F : Y''.Modules) (a : O) (i : ℕ) (
         (dualCoefficientPullback d f ((Scheme.Modules.pullback g).obj F) a i
           (dualCoefficientPullback d g F a i x)) := by
   rw [dualCoefficientPullback_apply, dualCoefficientPullback_apply, dualCoefficientPullback_apply,
-    coe_dualCoefficientMap, f.cohomologyPullback_cohomologyMap,
+    dualCoefficientMap_apply, f.cohomologyPullback_cohomologyMap,
     ← Scheme.Hom.cohomologyPullback_comp_apply f g]
   simp only [← coe_cohomologyMapBaseLinear O, ← LinearMap.comp_apply,
     ← cohomologyMapBaseLinear_comp, dualCoefficientPullbackHom_comp, Iso.hom_inv_id_app_assoc,

@@ -87,6 +87,10 @@ lemma toSheafPullbackComparison_id (M : X.Modules) :
   rw [h]
   simp only [Functor.id_obj, toSheaf_map_hom, mapPresheaf_app, pushforwardId_inv_app_app,
     Opposite.op_unop, id_base, eqToHom_op]
+  -- The remaining restriction is along `eqToHom` of `(Opens.map (𝟙 X).base).obj U = U`. Since
+  -- `(𝟙 X).base` is the identity map, `(Opens.map (𝟙 X).base).obj U` is definitionally `U`
+  -- (this is `Opens.map_id_obj`), so this `eqToHom` is definitionally `𝟙 U` and the restriction
+  -- is the identity by `map_id`.
   exact (congrArg (fun f ↦ AddCommGrpCat.Hom.hom f x) (((toSheaf X).obj M).obj.map_id _)).symm
 
 /-- **Pullback on cohomology along the identity.** Pulling back a class along `𝟙 X` is applying
