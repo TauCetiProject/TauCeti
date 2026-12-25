@@ -44,8 +44,7 @@ def curriedModuleAction : C ⥤ ModuleFunctor R D M M where
 
 attribute [local instance] endofunctorMonoidalCategory in
 /-- The inverse action unitor and associator give the monoidal structure of the lifted
-curried action. The two compatibility hypotheses are precisely their `D`-linearity;
-all remaining coherence is inherited from Mathlib's curried action. -/
+curried action. The two compatibility hypotheses are precisely their `D`-linearity. -/
 def curriedModuleActionCoreMonoidal
     (hunit : letI := L (𝟙_ C)
       ∀ (d : D) (m : M), (λₗ[C] (d ⊙ₗ m)).inv =

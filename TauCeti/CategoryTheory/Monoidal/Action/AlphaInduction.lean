@@ -289,7 +289,7 @@ theorem alphaInductionPlus_comp_forget :
     alphaInductionPlus R B M ⋙ ModuleFunctor.forget = curriedAction B M := (rfl)
 
 /-- The monoidal structure of alpha-induction: its tensorator and unit are the inverse
- action associator and unitor. The common curried-action construction supplies coherence. -/
+ action associator and unitor. -/
 noncomputable def alphaInductionPlusCoreMonoidal : (alphaInductionPlus R B M).CoreMonoidal :=
   curriedModuleActionCoreMonoidal R B B M (actionLeftLeftLinear M)
     (isLeftLinear_curriedAction_map R M)

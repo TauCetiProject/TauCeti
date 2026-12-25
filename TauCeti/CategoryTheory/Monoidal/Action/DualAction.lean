@@ -31,8 +31,16 @@ associator.
 * `TauCeti.toDoubleDual R C M : C ⥤ ModuleFunctor R (ModuleFunctor R C M M) M M`, with its
   monoidal structure.
 
-The canonical functor is the comparison `C ⥤ (C*_M)*_M` whose equivalence for exact
-indecomposable `M` is the double-centralizer theorem; that theorem is not proved here.
+The canonical functor is the comparison `C ⥤ (C*_M)*_M`. For a finite multitensor category
+`C` and an exact faithful `C`-module category `M`, this comparison is a tensor equivalence
+by the double-centralizer theorem [egno15, Theorem 7.12.11]. In particular, this applies to a
+finite tensor category `C` and a nonzero exact indecomposable `C`-module category `M`.
+The equivalence theorem is not proved here; the construction below only assumes a monoidal `C`.
+
+## References
+
+* P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor Categories*, [egno15],
+  §7.12, especially Theorem 7.12.11, pp. 155–157.
 -/
 
 @[expose] public section
@@ -228,7 +236,7 @@ theorem toDoubleDual_comp_forget :
     toDoubleDual R C M ⋙ ModuleFunctor.forget = curriedAction C M := (rfl)
 
 /-- The monoidal structure of the canonical functor: its tensorator and unit are the inverse
- action associator and unitor. The common curried-action construction supplies coherence. -/
+ action associator and unitor. -/
 noncomputable def toDoubleDualCoreMonoidal : (toDoubleDual R C M).CoreMonoidal :=
   curriedModuleActionCoreMonoidal R C (ModuleFunctor R C M M) M
     (actionLeftDualLeftLinear R M) isLeftLinear_curriedAction_map_dual
