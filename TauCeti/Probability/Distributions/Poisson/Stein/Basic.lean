@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Poisson.Basic
 import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.Distributions.Poisson.Basic
+import TauCeti.Probability.Distributions.Poisson.Isoperimetry
 import TauCeti.Probability.Distributions.Poisson.SizeBias
 import TauCeti.Probability.Distributions.Poisson.Tail
 
@@ -32,7 +33,8 @@ This file defines the solution
 proves that for `r > 0` it is the unique solution of the Stein equation with `f_A(0) = 0`, and
 proves the bound `|f_A(k + 1) - f_A(k)| ≤ (1 - e^(-r)) / r` on its increments, for every `A` and
 every `k`. The constant is attained by `A = {0}` at `k = 0`, where the increment is
-`f_{0}(1) = (1 - e^(-r)) / r`.
+`f_{0}(1) = (1 - e^(-r)) / r`. It also proves the bound `|f_A(k)| ≤ min(1, r^(-1/2))` on the
+solution itself.
 
 The increment bound follows Ross. Writing `f_A(k)` as `g_A(k) / (k Po(r){k})`, the increment at
 `k ≥ 1` is linear in the masses of `A` below `k`, at `k` and above `k`, with signs fixed by two
@@ -40,6 +42,12 @@ consequences of the size-bias identity of the Poisson law,
 `TauCeti.Probability.coe_mul_poissonMeasure_real_Iio_le` and
 `TauCeti.Probability.natCast_mul_poissonMeasure_real_Ioi_le`. This replaces Ross's
 decomposition of `A` into singletons.
+
+For the size bound, `f_A(k + 1)` is `(Po(r)(A ∩ U) - Po(r)(A) Po(r)(U)) / (r Po(r){k})` with
+`U = {0, …, k}`, and the numerator is at most `Po(r)(U) Po(r)(Uᶜ)` in absolute value. The
+isoperimetric inequalities `TauCeti.Probability.poissonMeasure_real_Iic_mul_Ioi_le_mul` and
+`TauCeti.Probability.poissonMeasure_real_Iic_mul_Ioi_le_sqrt_mul` bound this product by `r Po(r){k}`
+and by `√r Po(r){k}`.
 
 ## Main definitions
 
@@ -56,6 +64,8 @@ decomposition of `A` into singletons.
 * `TauCeti.Probability.poissonSteinSolution_singleton_zero_one`: the bound is attained.
 * `TauCeti.Probability.abs_poissonSteinSolution_sub_le`: the Lipschitz bound
   `|f_A(m) - f_A(n)| ≤ (1 - e^(-r)) / r * |m - n|`.
+* `TauCeti.Probability.abs_poissonSteinSolution_le`: the size bound
+  `|f_A(k)| ≤ min(1, r^(-1/2))`.
 
 ## References
 
@@ -296,5 +306,66 @@ theorem abs_poissonSteinSolution_sub_le (r : ℝ≥0) (A : Set ℕ) (m n : ℕ) 
       exact abs_poissonSteinSolution_succ_sub_le r A _
   rw [Finset.sum_const, Nat.card_Ico, nsmul_eq_mul, dist_comm, Real.dist_eq] at key
   rwa [abs_of_nonneg (sub_nonneg.2 (Nat.cast_le.2 h)), mul_comm, ← Nat.cast_sub h]
+
+/-- The size of the Poisson Stein solution against the isoperimetric product:
+`r |f_A(m + 1)| Po(r){m} ≤ Po(r)({0, …, m}) Po(r)({m + 1, …})`. -/
+private theorem coe_mul_abs_poissonSteinSolution_add_one_mul_le {r : ℝ≥0} (hr : r ≠ 0)
+    (A : Set ℕ) (m : ℕ) :
+    r * |poissonSteinSolution r A (m + 1)| * Po(r).real {m} ≤
+      Po(r).real (Iic m) * Po(r).real (Ioi m) := by
+  have hπ := poissonMeasure_real_singleton_pos m (pos_iff_ne_zero.2 hr)
+  have h := coe_mul_poissonSteinSolution_add_one hr A m
+  rw [show (Iio (m + 1) : Set ℕ) = Iic m by ext; simp] at h
+  have hA : Po(r).real A = Po(r).real (A ∩ Iic m) + Po(r).real (A \ Iic m) :=
+    (measureReal_inter_add_sdiff (s := A) measurableSet_Iic).symm
+  have h₁ : Po(r).real (A ∩ Iic m) ≤ Po(r).real (Iic m) := measureReal_mono inter_subset_right
+  have h₂ : Po(r).real (A \ Iic m) ≤ Po(r).real (Ioi m) :=
+    measureReal_mono fun n hn ↦ by simpa using hn.2
+  have htot : Po(r).real (Iic m) + Po(r).real (Ioi m) = 1 := by
+    rw [← compl_Iic, probReal_compl_eq_one_sub measurableSet_Iic]
+    ring
+  have ha : 0 ≤ Po(r).real (A ∩ Iic m) := measureReal_nonneg
+  have hb : 0 ≤ Po(r).real (A \ Iic m) := measureReal_nonneg
+  rw [← abs_of_nonneg (NNReal.coe_nonneg r), ← abs_mul, h, abs_div, abs_of_pos hπ,
+    div_mul_cancel₀ _ hπ.ne', hA, abs_le]
+  constructor <;> nlinarith [mul_le_mul_of_nonneg_left h₁ hb, mul_le_mul_of_nonneg_left h₂ ha]
+
+/-- The Poisson Stein solution is bounded by `1`: `|f_A(k)| ≤ 1` for every rate `r`, every
+`A ⊆ ℕ` and every `k`. -/
+theorem abs_poissonSteinSolution_le_one (r : ℝ≥0) (A : Set ℕ) (k : ℕ) :
+    |poissonSteinSolution r A k| ≤ 1 := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
+  rcases k with _ | m
+  · simp
+  have hπ := poissonMeasure_real_singleton_pos m (pos_iff_ne_zero.2 hr)
+  have hr' : (0 : ℝ) < r := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hr)
+  have h := (coe_mul_abs_poissonSteinSolution_add_one_mul_le hr A m).trans
+    (poissonMeasure_real_Iic_mul_Ioi_le_mul r m)
+  refine le_of_mul_le_mul_right ?_ (mul_pos hr' hπ)
+  linarith
+
+/-- **The size bound on the Poisson Stein solution.** For every rate `r`, every `A ⊆ ℕ` and every
+`k`, `|f_A(k)| ≤ min(1, r^(-1/2))`. At `r = 0` both sides vanish. -/
+theorem abs_poissonSteinSolution_le (r : ℝ≥0) (A : Set ℕ) (k : ℕ) :
+    |poissonSteinSolution r A k| ≤ min 1 ((r : ℝ) ^ (-(1 / 2 : ℝ))) := by
+  refine le_min (abs_poissonSteinSolution_le_one r A k) ?_
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
+  rcases k with _ | m
+  · simp only [poissonSteinSolution_zero_right, abs_zero]
+    positivity
+  have hπ := poissonMeasure_real_singleton_pos m (pos_iff_ne_zero.2 hr)
+  have hr' : (0 : ℝ) < r := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hr)
+  have hs : 0 < √(r : ℝ) := Real.sqrt_pos.2 hr'
+  have h := (coe_mul_abs_poissonSteinSolution_add_one_mul_le hr A m).trans
+    (poissonMeasure_real_Iic_mul_Ioi_le_sqrt_mul r m)
+  have h₁ : (r : ℝ) * |poissonSteinSolution r A (m + 1)| ≤ √(r : ℝ) :=
+    le_of_mul_le_mul_right h hπ
+  have h₂ : √(r : ℝ) * (√(r : ℝ) * |poissonSteinSolution r A (m + 1)|) ≤ √(r : ℝ) * 1 := by
+    rw [← mul_assoc, Real.mul_self_sqrt hr'.le]
+    linarith
+  rw [Real.rpow_neg hr'.le, ← Real.sqrt_eq_rpow, ← one_div, le_div_iff₀ hs, mul_comm]
+  exact le_of_mul_le_mul_left h₂ hs
 
 end TauCeti.Probability
