@@ -103,14 +103,16 @@ section Transfer
 
 variable {H Z : Type*} [Group H] [MulAction H Z] [TopologicalSpace Z]
 
-/-- Parabolic points pull back along injective continuous maps that are equivariant along an
-injective map of the acting groups, as long as the stabilizer remains infinite. -/
+/-- Let `f` be a continuous map that is equivariant along a map `φ` of the acting groups. If `f q`
+is a parabolic point, then so is `q`, provided that `f` takes the value `f q` only at `q`, that `φ`
+is injective on the stabilizer of `q`, and that this stabilizer is infinite. -/
 theorem IsParabolicPoint.of_mulActionHom {q : Z} {φ : H → G} (f : Z →ₑ[φ] Y)
-    (hq : IsParabolicPoint G (f q)) (hφ : Injective φ) (hf : Continuous f) (hfi : Injective f)
-    (hinf : (stabilizer H q : Set H).Infinite) : IsParabolicPoint H q := by
+    (hq : IsParabolicPoint G (f q)) (hφ : Set.InjOn φ (stabilizer H q)) (hf : Continuous f)
+    (hfq : ∀ z, f z = f q → z = q) (hinf : (stabilizer H q : Set H).Infinite) :
+    IsParabolicPoint H q := by
   refine (isParabolicPoint_def q).2 ⟨hinf, isCollapsing_stabilizer_iff.1 ?_⟩
   refine ((isCollapsing_stabilizer_iff.2 hq.properlyDiscontinuousSMul).mono ?_).of_mulActionHom
-    hφ.injOn f hf (fun z hz ↦ hfi hz) fun z hz ↦ hfi hz
+    hφ f hf hfq hfq
   rintro _ ⟨h, hh, rfl⟩
   exact mem_stabilizer_iff.2 ((map_smulₛₗ f h q).symm.trans (congrArg f (mem_stabilizer_iff.1 hh)))
 
@@ -122,13 +124,14 @@ theorem isParabolicPoint_congr (φ : G ≃* H) (e : Y ≃ₜ Z)
   let f : Y →ₑ[φ] Z := ⟨e, he⟩
   let f' : Z →ₑ[φ.symm] Y := f.inverse' e.symm φ.apply_symm_apply e.left_inv e.right_inv
   have hinf : (stabilizer H (e p) : Set H).Infinite ↔ (stabilizer G p : Set G).Infinite := by
-    rw [TauCeti.MulAction.stabilizer_eq_map_of_injective (φ := φ.toMonoidHom) φ.surjective
-      e.injective fun g ↦ by simp [he], Subgroup.coe_map]
+    rw [TauCeti.MulAction.stabilizer_eq_map_of_injOn (φ := φ.toMonoidHom) φ.surjective
+      e.injective.injOn (fun _ ↦ Set.mem_univ _) fun g ↦ by simp [he], Subgroup.coe_map]
     exact Set.infinite_image_iff φ.injective.injOn
-  exact ⟨fun h ↦ h.of_mulActionHom f φ.injective e.continuous e.injective
+  exact ⟨fun h ↦ h.of_mulActionHom f φ.injective.injOn e.continuous (fun _ hz ↦ e.injective hz)
       (hinf.1 h.infinite_stabilizer),
     fun h ↦ IsParabolicPoint.of_mulActionHom f' ((e.symm_apply_apply p).symm ▸ h)
-      φ.symm.injective e.symm.continuous e.symm.injective (hinf.2 h.infinite_stabilizer)⟩
+      φ.symm.injective.injOn e.symm.continuous (fun _ hz ↦ e.symm.injective hz)
+      (hinf.2 h.infinite_stabilizer)⟩
 
 end Transfer
 
@@ -138,8 +141,8 @@ theorem IsParabolicPoint.smul_of_continuous {p : Y} (hp : IsParabolicPoint G p)
   have hf : ⇑(MulActionHom.conjSMul (X := Y) g⁻¹) = fun y ↦ g⁻¹ • y :=
     funext (MulActionHom.conjSMul_apply g⁻¹)
   refine IsParabolicPoint.of_mulActionHom (MulActionHom.conjSMul g⁻¹)
-    (by rwa [MulActionHom.conjSMul_apply, inv_smul_smul]) (MulAut.conj g⁻¹).injective (hf ▸ hg)
-    (hf ▸ MulAction.injective g⁻¹) ?_
+    (by rwa [MulActionHom.conjSMul_apply, inv_smul_smul]) (MulAut.conj g⁻¹).injective.injOn
+    (hf ▸ hg) (fun _ hz ↦ MulAction.injective g⁻¹ (by simpa only [hf] using hz)) ?_
   have := hp.infinite_stabilizer.to_subtype
   exact Set.infinite_coe_iff.1 (Infinite.of_injective _
     (stabilizerEquivStabilizer (rfl : g • p = g • p)).injective)

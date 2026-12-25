@@ -141,7 +141,8 @@ theorem map_mem_peripheralSubgroups_iff (φ : G ≃* H) (e : Y ≃ₜ Z)
     (he : ∀ (g : G) (y : Y), e (g • y) = φ g • e y) {P : Subgroup G} :
     P.map φ.toMonoidHom ∈ peripheralSubgroups H Z ↔ P ∈ peripheralSubgroups G Y := by
   have hstab (p : Y) : stabilizer H (e p) = (stabilizer G p).map φ.toMonoidHom :=
-    TauCeti.MulAction.stabilizer_eq_map_of_injective φ.surjective e.injective fun g ↦ by simp [he]
+    TauCeti.MulAction.stabilizer_eq_map_of_injOn φ.surjective e.injective.injOn
+      (fun _ ↦ mem_univ _) fun g ↦ by simp [he]
   have hinj : Injective (Subgroup.map φ.toMonoidHom) := Subgroup.map_injective φ.injective
   simp only [mem_peripheralSubgroups_iff, e.surjective.exists, hstab,
     isBoundedParabolicPoint_congr φ e he, hinj.eq_iff]
