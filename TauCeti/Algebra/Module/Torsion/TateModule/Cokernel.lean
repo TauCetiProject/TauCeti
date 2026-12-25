@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Torsion.TateModule.Snake
+import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.RingTheory.AdicCompletion.FiniteGroup
 import TauCeti.Topology.Compactness.InverseSystem
@@ -93,14 +94,11 @@ theorem exact_map_tateModuleδ [∀ n, Finite (TateModuleLevel p M₁ n)] :
         (fun n ↦ TateModule.levelMap g.toAddMonoidHom n)
         (fun n ↦ TateModule.levelMap_tateModuleTransition _ n) (fun n ↦ TateModule.proj n y)
         (fun n ↦ TateModule.proj_succ y n) hmem fun n ↦ by
-          obtain ⟨x₀, hx₀⟩ := hmem n
-          refine ((Set.finite_range (TateModule.levelMap (p := p) f.toAddMonoidHom n)).image
-            (x₀ + ·)).subset fun x hx ↦ ?_
-          rw [Set.mem_preimage, Set.mem_singleton_iff] at hx
-          obtain ⟨z, hz⟩ := (TateModule.exact_levelMap (f := f.toAddMonoidHom)
-            (g := g.toAddMonoidHom) hfg hf n (x - x₀)).1 <| by
-            rw [map_sub, hx, hx₀, sub_self]
-          exact ⟨_, ⟨z, rfl⟩, by simp only [hz, add_sub_cancel]⟩
+          have : Finite (TateModule.levelMap (p := p) g.toAddMonoidHom n).ker := by
+            rw [(TateModule.exact_levelMap (f := f.toAddMonoidHom) (g := g.toAddMonoidHom) hfg hf
+              n).addMonoidHom_ker_eq]
+            exact (Set.finite_range _).to_subtype
+          exact Set.finite_coe_iff.1 (AddMonoidHom.finite_fiber _ _)
     exact ⟨TateModule.mk x hx, TateModule.ext fun n ↦ by
       rw [TateModule.proj_map, TateModule.proj_mk]; exact hxy n⟩
   · rintro ⟨x, rfl⟩
@@ -114,9 +112,8 @@ def tateModuleCokernelEquiv [∀ n, Finite (TateModuleLevel p M₁ n)]
     (hp : Surjective fun x : M₂ ↦ (p : ℤ) • x) :
     TateModule p M₃ ⧸ (TateModule.map (p := p) g.toAddMonoidHom).range ≃+
       AdicCompletion (Ideal.span {(p : ℤ)}) M₁ :=
-  (QuotientAddGroup.quotientAddEquivOfEq (AddSubgroup.ext fun y ↦ by
-      rw [AddMonoidHom.mem_range, AddMonoidHom.mem_ker]
-      exact (exact_map_tateModuleδ p hfg hf hg y).symm)).trans
+  (QuotientAddGroup.quotientAddEquivOfEq
+      (exact_map_tateModuleδ p hfg hf hg).addMonoidHom_ker_eq.symm).trans
     (QuotientAddGroup.quotientKerEquivOfSurjective _ (surjective_tateModuleδ p hfg hf hg hp))
 
 /-- The cokernel equivalence sends the class of a Tate-module point to its image in the
