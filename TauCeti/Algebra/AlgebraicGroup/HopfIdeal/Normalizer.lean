@@ -10,6 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
+public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
+import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.TensorProduct.Ideal
@@ -49,6 +51,13 @@ normalizer of a horospherical subgroup.
   subgroup is normal.
 * `TauCeti.HopfIdeal.normalizer_bot` and `TauCeti.HopfIdeal.normalizer_augmentation`: the
   whole group and the trivial subgroup are normalized by the whole group.
+* `TauCeti.HopfIdeal.normalizer_conjugate`: the normalizer is equivariant under conjugation by
+  rational points, `N_G(gKg⁻¹) = g N_G(K) g⁻¹`.
+* `TauCeti.HopfIdeal.normalizer_map_le`: the inverse image of a normalizer under a homomorphism
+  normalizes the inverse image of the subgroup.
+* `TauCeti.HopfIdeal.normalizer_map_of_surjective`: for closed subgroups `K ⊆ G' ⊆ G`, the
+  normalizer of `K` in `G'` is `G' ∩ N_G(K)`. In particular the normalizer does not depend on
+  how `G` is embedded as a closed subgroup of a larger group.
 
 ## Implementation notes
 
@@ -401,6 +410,103 @@ theorem normalizer_augmentation : (augmentation k H).normalizer = ⊥ := by
   rw [hh, mul_one, mul_inv_cancel]
 
 end Points
+
+section Functoriality
+
+variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{v} k}
+
+/-- **Conjugation equivariance of the normalizer.** For a rational point `g` and the closed
+subgroup `K` cut out by `J`, the normalizer of the conjugate `gKg⁻¹` is the conjugate of the
+normalizer: `N_G(gKg⁻¹) = g N_G(K) g⁻¹`. -/
+theorem normalizer_conjugate (J : HopfIdeal k H) (g : WithConv (H →ₐ[k] k)) :
+    (J.conjugate g).normalizer = J.normalizer.conjugate g := by
+  refine eq_of_forall_quotientPointsSubgroup_eq fun A ↦ Subgroup.ext fun x ↦ ?_
+  rw [← CommHopfAlgCat.extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate,
+    mem_quotientPointsSubgroup_normalizer_iff.{u, v, v},
+    mem_quotientPointsSubgroup_normalizer_iff.{u, v, v}]
+  refine forall₂_congr fun C ψ ↦ ?_
+  rw [map_mul, map_mul, map_inv, HopfAlgebra.mapPoints_extendPoint]
+  set e := HopfAlgebra.extendPoint H C g
+  set y := HopfAlgebra.mapPoints ψ x
+  -- Reindex the points of `G(C)` by conjugation with the image `e` of `g`; a point `h` of `gKg⁻¹`
+  -- corresponds to the point `e⁻¹ h e` of `K`.
+  rw [← (MulAut.conj e).toEquiv.forall_congr_right]
+  refine forall_congr' fun h ↦ ?_
+  rw [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, MulAut.conj_apply,
+    ← CommHopfAlgCat.extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate,
+    ← CommHopfAlgCat.extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate]
+  have h₁ : e⁻¹ * (e * h * e⁻¹) * e = h := by group
+  have h₂ : e⁻¹ * (y * (e * h * e⁻¹) * y⁻¹) * e = e⁻¹ * y * e * h * (e⁻¹ * y * e)⁻¹ := by group
+  rw [h₁, h₂]
+
+/-- Pulling a point back along a coordinate morphism commutes with changing the value algebra. -/
+private theorem mapPoints_mapDomain {K : _root_.CommHopfAlgCat.{v} k} (φ : H ⟶ K)
+    {A C : CommAlgCat.{v} k} (ψ : A ⟶ C) (g : HopfAlgebra.points (H := K) A) :
+    HopfAlgebra.mapPoints ψ (BialgHom.mapDomain (A := A) φ.hom g) =
+      BialgHom.mapDomain (A := C) φ.hom (HopfAlgebra.mapPoints ψ g) :=
+  (DFunLike.congr_fun (BialgHom.mapValue_mapDomain φ.hom ψ.hom) g).symm
+
+/-- **The inverse image of the normalizer normalizes the inverse image.** Let `f : G' → G` be the
+homomorphism with coordinate morphism `φ : H ⟶ K`, and `N ⊆ G` the closed subgroup cut out by
+`J`. Then `f⁻¹(N_G(N)) ⊆ N_{G'}(f⁻¹(N))`; on defining ideals, inverse images are images under
+`φ` and inclusions are reversed. -/
+theorem normalizer_map_le {K : _root_.CommHopfAlgCat.{v} k} (φ : H ⟶ K) (J : HopfIdeal k H) :
+    (J.map φ.hom).normalizer ≤ J.normalizer.map φ.hom := by
+  rw [le_iff_forall_quotientPointsSubgroup_le]
+  intro A g hg
+  rw [CommHopfAlgCat.quotientPointsSubgroup_map_eq_comap, Subgroup.mem_comap,
+    mem_quotientPointsSubgroup_normalizer_iff.{u, v, v}] at hg
+  rw [mem_quotientPointsSubgroup_normalizer_iff.{u, v, v}]
+  intro C ψ h
+  rw [CommHopfAlgCat.quotientPointsSubgroup_map_eq_comap, Subgroup.mem_comap,
+    Subgroup.mem_comap, map_mul, map_mul, map_inv, ← mapPoints_mapDomain]
+  exact hg C ψ _
+
+/-- **The normalizer in a closed subgroup.** Let `φ : H ⟶ K` be surjective, so that it identifies
+`G' = Spec K` with a closed subgroup of `G = Spec H`, and let the closed subgroup `N` cut out by
+`J` lie in `G'`, that is, `J` contains the kernel of `φ`. Then the normalizer of `N` in `G'` is
+`G' ∩ N_G(N)`, cut out in `K` by the image of `J.normalizer`. In particular, for an isomorphism
+`φ` the normalizer does not depend on the presentation of the ambient group. -/
+theorem normalizer_map_of_surjective {K : _root_.CommHopfAlgCat.{v} k} (φ : H ⟶ K)
+    (hφ : Function.Surjective φ.hom) {J : HopfIdeal k H} (hJ : kerOfSurjective φ.hom hφ ≤ J) :
+    (J.map φ.hom).normalizer = J.normalizer.map φ.hom := by
+  refine le_antisymm (normalizer_map_le φ J) ?_
+  rw [le_iff_forall_quotientPointsSubgroup_le]
+  intro A g hg
+  rw [CommHopfAlgCat.quotientPointsSubgroup_map_eq_comap, Subgroup.mem_comap]
+  rw [mem_quotientPointsSubgroup_normalizer_iff.{u, v, v}] at hg
+  -- Every point of `N` is a point of `G'`.
+  have hrange (C : CommAlgCat.{v} k) (x : HopfAlgebra.points (H := H) C)
+      (hx : x ∈ CommHopfAlgCat.quotientPointsSubgroup H J C) :
+      ∃ y, BialgHom.mapDomain (A := C) φ.hom y = x := by
+    have := CommHopfAlgCat.quotientPointsSubgroup_le_of_le H hJ C hx
+    rwa [quotientPointsSubgroup_kerOfSurjective_eq_range] at this
+  -- So conjugation by a point of `G'` carrying `f⁻¹(N)` into itself carries `N` into itself.
+  have hconj (C : CommAlgCat.{v} k) (a : HopfAlgebra.points (H := K) C)
+      (ha : ∀ y, y ∈ CommHopfAlgCat.quotientPointsSubgroup K (J.map φ.hom) C →
+        a * y * a⁻¹ ∈ CommHopfAlgCat.quotientPointsSubgroup K (J.map φ.hom) C)
+      (x : HopfAlgebra.points (H := H) C)
+      (hx : x ∈ CommHopfAlgCat.quotientPointsSubgroup H J C) :
+      BialgHom.mapDomain (A := C) φ.hom a * x * (BialgHom.mapDomain (A := C) φ.hom a)⁻¹ ∈
+        CommHopfAlgCat.quotientPointsSubgroup H J C := by
+    obtain ⟨y, rfl⟩ := hrange C x hx
+    have hy : y ∈ CommHopfAlgCat.quotientPointsSubgroup K (J.map φ.hom) C := by
+      rwa [CommHopfAlgCat.quotientPointsSubgroup_map_eq_comap, Subgroup.mem_comap]
+    have := ha y hy
+    rwa [CommHopfAlgCat.quotientPointsSubgroup_map_eq_comap, Subgroup.mem_comap, map_mul, map_mul,
+      map_inv] at this
+  refine mem_quotientPointsSubgroup_normalizer_of_conj_mem.{u, v, v} J A _
+    (fun C ψ x hx ↦ ?_) (fun C ψ x hx ↦ ?_)
+  · rw [mapPoints_mapDomain]
+    exact hconj C _ (fun y hy ↦ (hg C ψ y).mp hy) x hx
+  · set b := HopfAlgebra.mapPoints ψ g
+    rw [mapPoints_mapDomain]
+    have hb := hconj C b⁻¹ (fun y hy ↦ ?_) x hx
+    · rwa [map_inv, inv_inv] at hb
+    refine (hg C ψ (b⁻¹ * y * b⁻¹⁻¹)).mpr ?_
+    rwa [inv_inv, mul_assoc, mul_assoc, mul_inv_cancel, mul_one, mul_inv_cancel_left]
+
+end Functoriality
 
 end
 
