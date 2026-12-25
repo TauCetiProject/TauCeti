@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Combinatorics.SetFamily.ConstantWeight
 import TauCeti.Data.Finset.Card
 import TauCeti.Data.Finset.Equiv
+import TauCeti.Data.Nat.Choose.Monotone
 import TauCeti.Data.Set.PowersetCard
 
 /-!
@@ -56,6 +57,8 @@ contain.
   `U_(j + 1) / U_j` as a scalar.
 * `TauCeti.eberlein`: the Eberlein values, with their values for the classes `0`, `1` and `k`
   and for `j = 0`.
+* `TauCeti.neg_choose_lt_eberlein`: for `2k < n`, the smallest Eberlein value of class `k` is that
+  of index `1`.
 * `TauCeti.adjMat_johnsonRel_mulVec_sub_eberlein_smul_mem_span_containsVec`: that scalar on
   `U_(j + 1) / U_j` is `eberlein n k i (j + 1)`.
 
@@ -370,6 +373,23 @@ theorem eberlein_self {n k j : ℕ} (hj : j ≤ k) :
       simp
     · rw [Nat.choose_eq_zero_of_lt hh]
       simp
+
+/-- Among the Eberlein values of class `k`, for `2k < n`, that of index `1`, which is
+`-C(n - k - 1, k - 1)`, is strictly the smallest. -/
+theorem neg_choose_lt_eberlein {n k m : ℕ} (hn : 2 * k < n) (hmk : m ≤ k) (hm : m ≠ 1) :
+    -((n - k - 1).choose (k - 1) : ℤ) < eberlein n k k m := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm0
+  · rw [eberlein_zero_right, Nat.choose_self, one_mul]
+    have h : 0 < (n - k).choose k := Nat.choose_pos (by omega)
+    omega
+  · have h : (n - k - m).choose (k - m) < (n - k - 1).choose (k - 1) := by
+      have h := Nat.choose_lt_choose_add_add (a := n - k - m) (b := k - m) (r := m - 1)
+        (by omega) (by omega)
+      rwa [show n - k - m + (m - 1) = n - k - 1 by omega,
+        show k - m + (m - 1) = k - 1 by omega] at h
+    refine neg_lt_of_abs_lt ?_
+    rw [eberlein_self hmk, abs_mul, abs_neg_one_pow, one_mul, Nat.abs_cast]
+    exact Nat.cast_lt.2 h
 
 /-! ### The Johnson matrices act on the layers by the Eberlein values
 
