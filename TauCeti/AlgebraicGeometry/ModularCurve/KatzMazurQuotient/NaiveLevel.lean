@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.Free
 public import TauCeti.AlgebraicGeometry.ModularCurve.NaiveLevel
 
 /-!
-# Quotients of the naive full level problem
+# Quotients of the naive moduli problem `[Γ(N)]`
 
 Let `N ≠ 0`. The group `GL₂(ℤ/Nℤ)` acts on the naive moduli problem `[Γ(N)]` over `Ell/B` by change
 of basis, on the right, and the action is free
