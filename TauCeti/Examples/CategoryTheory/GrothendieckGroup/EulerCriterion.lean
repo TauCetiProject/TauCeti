@@ -14,8 +14,8 @@ public import TauCeti.CategoryTheory.Products.Preadditive
 /-!
 # The Euler class criterion for modules over `k × k`
 
-Finitely generated modules over `k × k`, for a division ring `k`, are pairs `(V, W)` of finite-dimensional
-vector spaces. The free ones are the pairs with `dim V = dim W`
+Finitely generated modules over `k × k`, for a division ring `k`, are pairs `(V, W)` of
+finite-dimensional vector spaces. The free ones are the pairs with `dim V = dim W`
 (`TauCeti.EulerCriterionChecks.freePairs`), and every pair is a direct summand of a free one, so
 the category of all pairs is the idempotent completion of that of free pairs. The class of `(V, W)`
 in `K₀ = ℤ²` is `(dim V, dim W)`, and the classes of free pairs lie on the diagonal.

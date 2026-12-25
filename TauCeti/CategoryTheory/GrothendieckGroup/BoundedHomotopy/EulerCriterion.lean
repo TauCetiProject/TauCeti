@@ -80,13 +80,9 @@ theorem SplitK0.eulerChar_mem_range_map_iff {C : Type u} [Category.{v} C] [Pread
           AddEquiv.apply_symm_apply]⟩
     obtain ⟨L, ⟨e⟩⟩ := (DenseClasses.mem_essImage_iff _
       (F.retractClosure_essImage_mapHomotopyCategoryBounded_eq_top hF) _).2 hK
-    obtain ⟨L, rfl⟩ := HomotopyCategory.Bounded.quotient_obj_surjective L
-    obtain ⟨t, ht⟩ := (CochainComplex.bounded_iff_exists_finset_isZero_X C _).1 L.property
-    exact ⟨L.obj, t, ht, ⟨_root_.HomotopyCategory.homotopyEquivOfIso
-      (((HomotopyCategory.Bounded.quotientCompιIso D).app K').symm ≪≫
-        (HomotopyCategory.Bounded.ι D).mapIso
-          (e.symm ≪≫ F.mapHomotopyCategoryBoundedQuotientObjIso L) ≪≫
-        (HomotopyCategory.Bounded.quotientCompιIso D).app _)⟩⟩
+    exact (F.essImage_mapHomotopyCategoryBounded_comp_ι_quotient_obj_iff K).1
+      ⟨L, ⟨(HomotopyCategory.Bounded.ι D).mapIso e ≪≫
+        (HomotopyCategory.Bounded.quotientCompιIso D).app K'⟩⟩
   · rw [map_eulerChar]
     exact (eulerChar_eq_of_homotopyEquiv_of_isZero e hs fun n hn ↦ F.map_isZero (ht n hn)).symm
 
