@@ -75,7 +75,7 @@ theorem isBooleanModel_of_iIndep [IsProbabilityMeasure Q] (hγ : 0 < γ)
   measurable_grain := hG
   poisson := by
     rw [funext (germGrainMeasure_def κ X G)]
-    exact isPoissonRandomMeasure_germGrainMeasure hX hG hN hind
+    exact hN.sum_ite_dirac_prodMk_of_map_eq_prod hX hG hind
   meanVolume_lt_top := hQ
 
 /-- The Boolean model by independent marking, with independence of random variables: the grains

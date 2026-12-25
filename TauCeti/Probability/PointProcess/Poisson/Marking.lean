@@ -35,7 +35,7 @@ The following forms are provided:
   Poisson random measure directly on `P ⊗ₘ (κ.optionalTupleMarking ι).comap e he` for any s-finite
   intensity `Λ` on an arbitrary measurable space `X`, with no standard Borel or simplicity
   assumption.
-* `isPoissonRandomMeasure_germGrainMeasure` handles a given independent sequence of marks
+* `IsPoissonRandomMeasure.sum_ite_dirac_prodMk_of_map_eq_prod` handles independent marks
   with common law for an enumerated process, deriving s-finiteness from the enumeration.
 * On a standard Borel ground space `X` with σ-finite intensity `Λ`,
   `IsPoissonRandomMeasure.exists_isMarkovKernel_marking` constructs a realization-level Markov
@@ -136,11 +136,11 @@ Poisson random measure with intensity `Λ`, and the sequence `G` of marks is ind
 `(κ, X)` and has independent entries with law `Q`, then the germ-grain measure is a Poisson
 random measure with intensity `Λ ⊗ Q`. No finiteness of `Λ` is assumed: the intensity of an
 enumerated point process is s-finite. -/
-theorem isPoissonRandomMeasure_germGrainMeasure {Λ : Measure E} {Q : Measure M}
-    [IsProbabilityMeasure Q] (hX : ∀ n, Measurable fun ω ↦ X ω n)
-    (hG : ∀ n, Measurable fun ω ↦ G ω n)
+theorem IsPoissonRandomMeasure.sum_ite_dirac_prodMk_of_map_eq_prod
+    {Λ : Measure E} {Q : Measure M} [IsProbabilityMeasure Q]
     (hN : IsPoissonRandomMeasure P
       (fun ω ↦ Measure.sum fun n : ℕ ↦ if (n : ℕ∞) < κ ω then Measure.dirac (X ω n) else 0) Λ)
+    (hX : ∀ n, Measurable fun ω ↦ X ω n) (hG : ∀ n, Measurable fun ω ↦ G ω n)
     (hind : P.map (fun ω ↦ ((κ ω, X ω), G ω)) =
       (P.map fun ω ↦ (κ ω, X ω)).prod (Measure.infinitePi fun _ : ℕ ↦ Q)) :
     IsPoissonRandomMeasure P (fun ω ↦ Measure.sum fun n : ℕ ↦
