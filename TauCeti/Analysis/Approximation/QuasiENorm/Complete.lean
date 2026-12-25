@@ -91,9 +91,8 @@ theorem isComplete_iff_forall_finiteSubmodule : N.IsComplete ↔
   · -- from some index `M` on, the differences `x n - x M` have finite quasi-norm
     obtain ⟨M, hM⟩ := eventually_atTop_prod_self.1
       (hx.eventually_lt_const ENNReal.zero_lt_top)
-    have hshift : Tendsto (fun p : ℕ × ℕ ↦ (p.1 + M, p.2 + M)) atTop atTop := by
-      rw [← prod_atTop_atTop_eq]
-      exact (tendsto_add_atTop_nat M).prodMap (tendsto_add_atTop_nat M)
+    have hshift : Tendsto (fun p : ℕ × ℕ ↦ (p.1 + M, p.2 + M)) atTop atTop :=
+      (tendsto_add_atTop_nat M).prod_atTop (tendsto_add_atTop_nat M)
     obtain ⟨y, -, hy⟩ := h (fun n ↦ x (n + M) - x M)
       (fun n ↦ N.mem_finiteSubmodule.2 (hM _ _ (Nat.le_add_left M n) le_rfl))
       (by simpa [Function.comp_def] using hx.comp hshift)
