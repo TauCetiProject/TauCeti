@@ -46,6 +46,8 @@ conditional laws given the data.
   `TauCeti.bootstrapKernel_eq_empiricalMeasureOfFintype`: the index form, the image of the
   uniform law on `Fin m → Fin n` under `k ↦ x ∘ k`, which is the empirical measure of the `nᵐ`
   resamples `x ∘ k`.
+* `TauCeti.bootstrapKernel_const`, `TauCeti.bootstrapLaw_const`: a nonempty constant sample
+  gives a constant resample and a Dirac law for every statistic.
 * `TauCeti.aemeasurable_bootstrapKernel`, `TauCeti.memLp_bootstrapKernel`: every map of the
   resample is almost everywhere measurable, and every function of it is in every `Lᵖ` space, when
   `E` has measurable singletons.
@@ -125,6 +127,13 @@ theorem bootstrapKernel_eq_map_uniformOn {n : ℕ} [NeZero n] (m : ℕ) (x : Fin
   rw [bootstrapKernel_apply, pi_empiricalMeasureOfFintype_eq_map_uniformOn]
   simp only [Function.comp_def]
 
+/-- Resampling a nonempty constant sample gives the constant resample of any size. -/
+theorem bootstrapKernel_const {n : ℕ} [NeZero n] (m : ℕ) (c : E) :
+    bootstrapKernel n m (fun _ ↦ c) = Measure.dirac (fun _ ↦ c) := by
+  rw [bootstrapKernel_eq_map_uniformOn]
+  simpa only [sampleWithReplacement_dirac, Function.comp_def] using
+    sampleWithReplacement_dirac_const (ι := Fin m) (κ := Fin n) c
+
 /-- For a sample `x` of size `n ≠ 0`, the resampling kernel at `x` is the empirical measure of
 the `nᵐ` resamples `x ∘ k`, `k : Fin m → Fin n`, counted with multiplicity. -/
 theorem bootstrapKernel_eq_empiricalMeasureOfFintype {n : ℕ} [NeZero n] (m : ℕ) (x : Fin n → E) :
@@ -195,6 +204,13 @@ theorem bootstrapLaw_def [MeasurableSpace Y] (n m : ℕ) (R : (Fin n → E) → 
 section MeasurableSingletonClass
 
 variable [MeasurableSingletonClass E] [MeasurableSpace Y]
+
+/-- At a nonempty constant sample, the bootstrap law is the Dirac mass at the statistic
+evaluated on the constant sample and constant resample. -/
+theorem bootstrapLaw_const {n : ℕ} [NeZero n] (m : ℕ)
+    (R : (Fin n → E) → (Fin m → E) → Y) (c : E) :
+    bootstrapLaw n m R (fun _ ↦ c) = Measure.dirac (R (fun _ ↦ c) (fun _ ↦ c)) := by
+  rw [bootstrapLaw_def, bootstrapKernel_const, Measure.map_dirac]
 
 /-- When `E` has measurable singletons, the bootstrap law at a sample of size `n ≠ 0` is the
 empirical measure of the `nᵐ` values `R x (x ∘ k)`, `k : Fin m → Fin n`, for every statistic

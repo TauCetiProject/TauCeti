@@ -169,17 +169,6 @@ theorem tendsto_kolmogorovDist_bootstrapLaw_mean
 
 end Deterministic
 
-/-- At a constant sample of size `n ≠ 0` the bootstrap law of `√n (mean y - mean x)` is the
-Dirac mass at `0`. -/
-private theorem bootstrapLaw_mean_const {n : ℕ} (hn : n ≠ 0) (c : ℝ) :
-    bootstrapLaw n n (fun x y ↦ √n * (finiteMean ℝ y - finiteMean ℝ x)) (fun _ ↦ c) =
-      Measure.dirac 0 := by
-  have : NeZero n := ⟨hn⟩
-  have h := sampleWithReplacement_dirac_const (ι := Fin n) (κ := Fin n) c
-  rw [sampleWithReplacement_dirac] at h
-  rw [bootstrapLaw_def, bootstrapKernel_eq_map_uniformOn]
-  simp [Function.comp_def, h, Measure.map_dirac]
-
 section AlmostSure
 
 variable {Ω : Type*} [MeasurableSpace Ω]
@@ -202,8 +191,9 @@ theorem ae_tendsto_kolmogorovDist_bootstrapLaw_mean {μ : Measure Ω} {X : ℕ �
         (gaussianReal 0 Var[X 0; μ].toNNReal)) atTop (𝓝 0) := by
     filter_upwards [ae_forall_eq_of_identDistrib hident hc] with ω hω
     refine tendsto_const_nhds.congr' ((eventually_ne_atTop 0).mono fun n hn ↦ ?_)
-    simp only [hω, bootstrapLaw_mean_const hn, hv, Real.toNNReal_zero, gaussianReal_zero_var,
-      kolmogorovDist_self]
+    have : NeZero n := ⟨hn⟩
+    simp only [hω, bootstrapLaw_const, sub_self, mul_zero, hv, Real.toNNReal_zero,
+      gaussianReal_zero_var, kolmogorovDist_self]
   by_cases h0 : ∀ᵐ ω ∂μ, X 0 ω = 0
   · exact hconst 0 h0 (by rw [variance_congr h0]; exact variance_zero μ)
   have := MemLp.isProbabilityMeasure_of_indepFun (X 0) (X 1) two_ne_zero ENNReal.ofNat_ne_top hX h0
