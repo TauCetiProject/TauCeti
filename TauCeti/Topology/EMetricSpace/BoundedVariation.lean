@@ -13,6 +13,7 @@ public import Mathlib.Order.Interval.Set.ProjIcc
 public import Mathlib.Topology.CompactOpen
 public import Mathlib.Topology.UnitInterval
 public import Mathlib.Algebra.Ring.Periodic
+public import Mathlib.Basic.Sign.Defs
 import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Topology.Order.IsLUB
@@ -68,6 +69,7 @@ interval, a `C`-Lipschitz map of total variation `C` has variation `C * (t - s)`
   the values of a function does not change its variation.
 * `MonotoneOn.eVariationOn_le_iSup_eNorm`: the variation of a nonnegative nondecreasing real
   function is at most the supremum of its norm.
+* `TauCeti.eVariationOn_sign_Icc`: the sign function has variation `2` on `[a, b]`, `a < 0 < b`.
 * `TauCeti.eVariationOn_IccExtend` and `TauCeti.boundedVariationOn_IccExtend_iff`: constant
   extension from a closed interval does not change the variation.
 * `LipschitzOnWith.eVariationOn_Icc_le`: a `C`-Lipschitz map on `[a, b]` has total variation at
@@ -337,6 +339,18 @@ theorem MonotoneOn.eVariationOn_le_iSup_eNorm {α : Type*} [LinearOrder α] {f :
   exact ENNReal.ofReal_le_ofReal (sub_le_self _ (h0 _ hp.1))
 
 namespace TauCeti
+
+/-- The sign function has variation `2` on every interval `[a, b]` with `a < 0 < b`. -/
+@[simp]
+theorem eVariationOn_sign_Icc {a b : ℝ} (ha : a < 0) (hb : 0 < b) :
+    eVariationOn (fun x : ℝ ↦ (SignType.sign x : ℝ)) (Icc a b) = 2 := by
+  have hcast {s t : SignType} : s ≤ t → (s : ℝ) ≤ t := by cases s <;> cases t <;> simp
+  have hmono : MonotoneOn (fun x : ℝ ↦ (SignType.sign x : ℝ)) (Icc a b) :=
+    fun _ _ _ _ hst ↦ hcast (SignType.sign.monotone hst)
+  have h := hmono.eVariationOn_eq (left_mem_Icc.2 (ha.trans hb).le)
+    (right_mem_Icc.2 (ha.trans hb).le)
+  rw [inter_self] at h
+  norm_num [h, sign_neg ha, sign_pos hb]
 
 section IccExtend
 
