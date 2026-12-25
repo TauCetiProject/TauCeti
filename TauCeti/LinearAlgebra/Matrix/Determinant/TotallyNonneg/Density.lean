@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Order.Field
 public import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.TotallyPos
 
 import Mathlib.Topology.Order.DenselyOrdered
+import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Vandermonde
 
@@ -90,7 +91,7 @@ private theorem MinorsPosUpTo.exists_det_submatrix_add_single_top_pos
       simp [f, Fin.top_eq_last]
       omega
     refine ⟨f, hf, ?_⟩
-    rw [det_submatrix_add_single_top A c hf hf hlast hlast]
+    rw [det_submatrix_add_single A c hf.injective hf.injective hlast hlast]
     have hf' := hf.comp Fin.strictMono_castSucc
     exact add_pos_of_nonneg_of_pos (hA.1 hf hf) (mul_pos hc (hA.2 k (by omega) hf' hf'))
 
