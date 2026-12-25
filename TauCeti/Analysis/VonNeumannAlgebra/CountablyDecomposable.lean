@@ -94,13 +94,14 @@ theorem _root_.PositiveContinuousLinearMap.IsFaithfulTrace.isCountablyDecomposab
   -- and their finite sums are the values at finite joins, so they are bounded by `τ 1`.
   classical
   refine (isCountablyDecomposable_def M).2 fun S hbot hS ↦ ?_
-  have hnonneg (p : M.Projection) : 0 ≤ τ ⟨p, p.coe_mem⟩ :=
-    τ.map_nonneg (by simpa only [Projection.coe_toNonneg_val] using p.toNonneg.val_nonneg)
   have hre (p : S) : 0 < (τ ⟨p, (p : M.Projection).coe_mem⟩).re := by
-    have h := hnonneg p
-    refine (Complex.nonneg_iff.1 h).1.lt_of_ne fun h0 ↦ hf.apply_projection_ne_zero
-      (fun hp ↦ hbot (hp ▸ p.property)) ?_
-    rw [Complex.eq_re_of_ofReal_le h, ← h0, Complex.ofReal_zero]
+    have hpos : 0 < (⟨p, (p : M.Projection).coe_mem⟩ : M.toStarSubalgebra) := by
+      rw [← Projection.coe_toNonneg_val]
+      refine (p : M.Projection).toNonneg.val_nonneg.lt_of_ne' fun h0 ↦ hbot ?_
+      rw [← Projection.toNonneg_eq_zero.1 (Nonneg.ext (h0.trans Nonneg.coe_zero.symm))]
+      exact p.property
+    exact (Complex.pos_iff.1
+      (PositiveContinuousLinearMap.isFaithfulTrace_iff_map_pos.1 hf _ hpos)).1
   -- The partial sums are the values at the finite joins, which lie below `1`.
   have hle (t : Finset S) :
       ∑ p ∈ t, (τ ⟨p, (p : M.Projection).coe_mem⟩).re ≤ (τ 1).re := by
