@@ -265,13 +265,6 @@ theorem exists_quasiIso_quotient_map_eq_kInjectiveReplacementAdjunction_unit_app
   have ⟨f, hf⟩ := (HomotopyCategory.quotient C _).map_surjective _
   ⟨f, quasiIso_of_quotient_map_eq_kInjectiveReplacementAdjunction_unit_app f hf, hf⟩
 
-/-- The inverse of the counit at the image of a complex in the derived category is the image of the
-unit. -/
-theorem inv_kInjectiveReplacementAdjunction_counit_app_Qh_obj (K : HomotopyCategory C (.up ℤ)) :
-    inv ((kInjectiveReplacementAdjunction C).counit.app (Qh.obj K)) =
-      Qh.map ((kInjectiveReplacementAdjunction C).unit.app K) :=
-  IsIso.inv_eq_of_inv_hom_id ((kInjectiveReplacementAdjunction C).left_triangle_components K)
-
 /-- The essential image of the K-injective replacement functor consists exactly of the
 K-injective complexes. -/
 theorem mem_essImage_kInjectiveReplacement_iff (K : HomotopyCategory C (.up ℤ)) :

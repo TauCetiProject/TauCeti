@@ -601,7 +601,8 @@ private theorem derivedHomHomologyLinearEquiv_Qh_obj_apply (K L : CochainComplex
   have h'' := (linearHomComplexHomologyLinearEquiv_homologyMap_precomp R p _).symm.trans
     ((congrArg _ h').trans (linearHomComplexHomologyLinearEquiv_homologyMap_postcomp R r _))
   rw [derivedHomHomologyLinearEquiv_apply, Iso.app_inv, asIso_inv, NatIso.isIso_inv_app,
-    inv_kInjectiveReplacementAdjunction_counit_app_Qh_obj, ← hp, ← hs, ← Qh.map_comp_assoc,
+    IsIso.inv_eq_of_inv_hom_id ((kInjectiveReplacementAdjunction C).left_triangle_components _),
+    ← hp, ← hs, ← Qh.map_comp_assoc,
     ← h'']
   -- The objects `((kInjectiveReplacement C).obj _).as` defeat `rw`, so this step is a term.
   exact congrArg (· ≫ _) (Qh.map_comp _ _).symm

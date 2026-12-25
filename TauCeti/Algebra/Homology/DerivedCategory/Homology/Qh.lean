@@ -53,7 +53,7 @@ theorem homologyQhIso_inv_app (K : CochainComplex C ℤ) (n : ℤ) :
   (rfl)
 
 /-- The identification `homologyQhIso` is natural in the complex. -/
-@[reassoc, elementwise]
+@[reassoc (attr := simp), elementwise]
 theorem homologyQhIso_hom_naturality {K L : CochainComplex C ℤ} (f : K ⟶ L) (n : ℤ) :
     (homologyFunctor C n).map (Qh.map ((HomotopyCategory.quotient C _).map f)) ≫
         (homologyQhIso C n).hom.app L =

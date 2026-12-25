@@ -26,8 +26,8 @@ action.
 ## Main declarations
 
 * `TauCeti.GraphOfGroups.baumslagSolitarRelatorHomUnitsEquiv`: the homomorphisms to the units.
-* `TauCeti.GraphOfGroups.exists_baumslagSolitarRelator_character_iff`: a character with `F ↦ q` and
-  `τ ↦ 1` exists exactly when `q` is a unit.
+* `TauCeti.GraphOfGroups.exists_baumslagSolitarRelator_character_iff`: a character with `F ↦ a` and
+  `τ ↦ 1` exists exactly when `a` is a unit.
 
 ## References
 
@@ -75,13 +75,18 @@ theorem baumslagSolitarRelatorHomUnitsEquiv_symm_apply_of_true (z : rootsOfUnity
     (baumslagSolitarRelatorHomUnitsEquiv q hq M).symm z (.of true) = z.2 := by
   rw [← baumslagSolitarRelatorHomUnitsEquiv_apply_snd hq, MulEquiv.apply_symm_apply]
 
-/-- For a group `Γ` with the presentation `⟨τ, F ∣ F * τ * F⁻¹ = τ ^ q⟩`, a character `χ` with
-`χ F = q` and `χ τ = 1` exists exactly when `q` is a unit. -/
-theorem exists_baumslagSolitarRelator_character_iff {k Γ : Type*} [CommSemiring k] [Group Γ]
-    (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* Γ) :
-    (∃ χ : Γ →* kˣ, (χ (e (.of true)) : k) = q ∧ χ (e (.of false)) = 1) ↔ IsUnit (q : k) := by
-  refine ⟨fun ⟨χ, hF, _⟩ ↦ hF ▸ (χ _).isUnit, fun hq ↦ ?_⟩
-  refine ⟨((baumslagSolitarRelatorHomEquiv q 1 kˣ).symm (1, hq.unit)).comp e.symm.toMonoidHom,
-    ?_, ?_⟩ <;> simp
+/-- Let `Γ` be a group with the Baumslag–Solitar presentation `⟨τ, F ∣ F * τ ^ n * F⁻¹ = τ ^ m⟩`,
+and let `a` be an element of a monoid. A character `χ` of `Γ` with `χ F = a` and `χ τ = 1` exists
+exactly when `a` is a unit. For the tame group, `m = q`, `n = 1` and `a = q` give the cyclotomic
+character. -/
+theorem exists_baumslagSolitarRelator_character_iff {M Γ : Type*} [Monoid M] [Group Γ] {m n : ℤ}
+    (e : PresentedGroup {baumslagSolitarRelator m n} ≃* Γ) (a : M) :
+    (∃ χ : Γ →* Mˣ, (χ (e (.of true)) : M) = a ∧ χ (e (.of false)) = 1) ↔ IsUnit a := by
+  refine ⟨fun ⟨χ, hF, _⟩ ↦ hF ▸ (χ _).isUnit, fun ha ↦ ?_⟩
+  refine ⟨(PresentedGroup.toGroup (f := fun x ↦ cond x ha.unit 1) ?_).comp e.symm.toMonoidHom,
+    ?_, ?_⟩
+  · rintro _ rfl
+    simp
+  all_goals simp
 
 end TauCeti.GraphOfGroups
