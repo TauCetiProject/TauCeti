@@ -53,7 +53,9 @@ variable [IsNoetherianRing A] (hfin : (additiveClosure T).IsContravariantlyFinit
 
 include hfin
 
-private theorem exists_epi (hT : T.IsClassicalTilting) :
+/-- Every object of the tilting perpendicular is a quotient of an object of `add T`
+with kernel still in the perpendicular. -/
+theorem exists_epi (hT : T.IsClassicalTilting) :
     ∀ ⦃Y⦄, (additiveClosure T).positiveExtRightOrthogonal.{u} Y →
       ∃ (B : FGModuleCat A) (p : B ⟶ Y), (additiveClosure T) B ∧ Epi p ∧
         (additiveClosure T).positiveExtRightOrthogonal.{u} (Limits.kernel p) := by
