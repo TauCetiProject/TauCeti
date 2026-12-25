@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Topology.Order.Cadlag
+public import TauCeti.Probability.Process.TendstoUcp
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Probability.Martingale.LpLimit
 import TauCeti.Probability.Martingale.Uniform.Approximation
@@ -56,9 +57,10 @@ variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFinit
 
 /-- Martingales with almost surely right-continuous paths whose values are Cauchy in `Lᵖ` at each
 time, `1 ≤ p ≤ ∞`, have a martingale limit with almost surely right-continuous paths: convergence
-holds in `Lᵖ` at each time and uniformly in outer probability on each interval `(-∞, T]`, and one
-subsequence converges uniformly on every `(-∞, T]` outside a single null set. The filtration need
-not be complete or right-continuous. -/
+holds in `Lᵖ` at each time and uniformly on compacts in probability, that is, uniformly in outer
+probability on each interval `(-∞, T]` (`TauCeti.TendstoUcp`), and one subsequence converges
+uniformly on every `(-∞, T]` outside a single null set. The filtration need not be complete or
+right-continuous. -/
 theorem exists_isRightContinuous_martingale_of_cauchySeq_Lp {p : ℝ≥0∞} [hp : Fact (1 ≤ p)]
     (hM : ∀ n, Martingale (M n) ℱ μ)
     (hc : ∀ n, ∀ᵐ ω ∂μ, IsRightContinuous (fun t ↦ M n t ω))
@@ -66,12 +68,11 @@ theorem exists_isRightContinuous_martingale_of_cauchySeq_Lp {p : ℝ≥0∞} [hp
     (hcau : ∀ t, CauchySeq (fun n ↦ (hmem n t).toLp (M n t))) :
     ∃ Y : ι → Ω → E, Martingale Y ℱ μ ∧ (∀ᵐ ω ∂μ, IsRightContinuous (fun t ↦ Y t ω)) ∧
       (∀ t, MemLp (Y t) p μ ∧ Tendsto (fun n ↦ eLpNorm (M n t - Y t) p μ) atTop (𝓝 0)) ∧
-      (∀ (T : ι) (ε : ℝ≥0), 0 < ε →
-        Tendsto (fun n ↦ μ {ω | ∃ t ≤ T, (ε : ℝ) < ‖M n t ω - Y t ω‖}) atTop (𝓝 0)) ∧
+      TauCeti.TendstoUcp μ M Y ∧
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ᵐ ω ∂μ, ∀ T,
         TendstoUniformlyOn (fun n t ↦ M (φ n) t ω) (fun t ↦ Y t ω) atTop (Iic T) := by
   rcases isEmpty_or_nonempty ι with hι | hι
-  · exact ⟨M 0, hM 0, hc 0, isEmptyElim, isEmptyElim, id, strictMono_id,
+  · exact ⟨M 0, hM 0, hc 0, isEmptyElim, TauCeti.tendstoUcp_iff.2 isEmptyElim, id, strictMono_id,
       Eventually.of_forall fun _ ↦ isEmptyElim⟩
   -- First construct the fixed-time limit, then extract summably small path increments.
   obtain ⟨Z, hZ, hZlim⟩ := exists_martingale_of_cauchySeq_Lp hM hmem hcau
@@ -104,16 +105,18 @@ theorem exists_isRightContinuous_martingale_of_cauchySeq_Lp {p : ℝ≥0∞} [hp
     filter_upwards [hYlim, ae_all_iff.2 hc] with ω hω hcω
     exact (TauCeti.tendstoLocallyUniformly_of_forall_tendstoUniformlyOn_Iic hω).isRightContinuous
       (Frequently.of_forall fun n ↦ hcω (φ n))
-  refine ⟨Y, hYm, hYc, fun t ↦ ⟨(hZlim t).1.ae_eq (hYZ t).symm, ?_⟩, fun T ε hε ↦ ?_, φ, hφ, hYlim⟩
+  refine ⟨Y, hYm, hYc, fun t ↦ ⟨(hZlim t).1.ae_eq (hYZ t).symm, ?_⟩,
+    TauCeti.tendstoUcp_iff_tendsto_measure_exists_lt_norm.2 fun T ε hε ↦ ?_, φ, hφ, hYlim⟩
   · simpa only [heq] using (hZlim t).2
-  · exact hYm.tendsto_measure_exists_le_norm_sub_lt hM (hYc.mono fun ω hω t _ ↦ hω t)
+  · lift ε to ℝ≥0 using hε.le
+    exact hYm.tendsto_measure_exists_le_norm_sub_lt hM (hYc.mono fun ω hω t _ ↦ hω t)
       (fun n ↦ (hc n).mono fun ω hω t _ ↦ hω t) (by simpa only [heq] using hL1 T) hε
 
 /-- **Limits of càdlàg martingales.** Martingales with almost surely càdlàg paths whose values are
 Cauchy in `Lᵖ` at each time, `1 ≤ p ≤ ∞`, have a martingale limit with almost surely càdlàg paths:
-convergence holds in `Lᵖ` at each time and uniformly in outer probability on each interval
-`(-∞, T]`, and one subsequence converges uniformly on every `(-∞, T]` outside a single null set.
-The filtration need not be complete or right-continuous. -/
+convergence holds in `Lᵖ` at each time and uniformly on compacts in probability
+(`TauCeti.TendstoUcp`), and one subsequence converges uniformly on every `(-∞, T]` outside a single
+null set. The filtration need not be complete or right-continuous. -/
 theorem exists_isCadlag_martingale_of_cauchySeq_Lp {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hM : ∀ n, Martingale (M n) ℱ μ)
     (hc : ∀ n, ∀ᵐ ω ∂μ, IsCadlag (fun t ↦ M n t ω))
@@ -121,8 +124,7 @@ theorem exists_isCadlag_martingale_of_cauchySeq_Lp {p : ℝ≥0∞} [Fact (1 ≤
     (hcau : ∀ t, CauchySeq (fun n ↦ (hmem n t).toLp (M n t))) :
     ∃ Y : ι → Ω → E, Martingale Y ℱ μ ∧ (∀ᵐ ω ∂μ, IsCadlag (fun t ↦ Y t ω)) ∧
       (∀ t, MemLp (Y t) p μ ∧ Tendsto (fun n ↦ eLpNorm (M n t - Y t) p μ) atTop (𝓝 0)) ∧
-      (∀ (T : ι) (ε : ℝ≥0), 0 < ε →
-        Tendsto (fun n ↦ μ {ω | ∃ t ≤ T, (ε : ℝ) < ‖M n t ω - Y t ω‖}) atTop (𝓝 0)) ∧
+      TauCeti.TendstoUcp μ M Y ∧
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ᵐ ω ∂μ, ∀ T,
         TendstoUniformlyOn (fun n t ↦ M (φ n) t ω) (fun t ↦ Y t ω) atTop (Iic T) := by
   obtain ⟨Y, hY, -, hlim, hunif, φ, hφ, hpath⟩ :=

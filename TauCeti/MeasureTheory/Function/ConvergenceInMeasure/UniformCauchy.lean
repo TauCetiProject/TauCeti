@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 public import Mathlib.Order.Filter.AtTopBot.CountablyGenerated
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
+public import Mathlib.Topology.MetricSpace.UniformConvergence
 import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.MeasureTheory.Measure.Continuity
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Cauchy
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
@@ -38,6 +39,13 @@ subsequence.
   converges to the same limit, uniformly on `s` in measure
   (`TauCeti.MeasureTheory.tendsto_measure_exists_lt_dist_of_cauchy_of_subseq_tendsto_ae`).
 
+These events describe convergence in measure of the functions `ω ↦ (X n t ω)_{t ∈ s}`, with values
+in the space `s →ᵤ E` of uniform convergence
+(`TauCeti.MeasureTheory.tendsto_measure_le_edist_ofFun_iff`). A family of functions with values in
+`β →ᵤ E` which is Cauchy in measure converges in measure to the almost everywhere *pointwise* limit
+of one of its subsequences
+(`TauCeti.MeasureTheory.tendstoInMeasure_uniformFun_of_cauchy_of_ae_tendsto`).
+
 No measurability is assumed, of the functions or of the events, which are measured by outer
 measure. Stochastic processes, with time as the parameter, are the main example: the events are
 then deviations of the paths up to a finite horizon.
@@ -52,6 +60,52 @@ namespace TauCeti.MeasureTheory
 
 variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [PseudoMetricSpace E]
   {X : ℕ → ι → Ω → E}
+
+section UniformFun
+
+/-- Uniform deviations on a set `s` of parameters tend to `0` in measure for the extended distance
+of the space `s →ᵤ E` of uniform convergence if and only if the outer measures of the events
+`{ω | ∃ t ∈ s, ε < dist (F i t ω) (G i t ω)}` tend to `0` for all real `ε > 0`. -/
+theorem tendsto_measure_le_edist_ofFun_iff {κ : Type*} {l : Filter κ} {F G : κ → ι → Ω → E}
+    {s : Set ι} :
+    (∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun i ↦ μ {ω | ε ≤ edist (UniformFun.ofFun fun t : s ↦ F i t ω)
+        (UniformFun.ofFun fun t : s ↦ G i t ω)}) l (𝓝 0)) ↔
+      ∀ ε : ℝ, 0 < ε →
+        Tendsto (fun i ↦ μ {ω | ∃ t ∈ s, ε < dist (F i t ω) (G i t ω)}) l (𝓝 0) := by
+  refine ⟨fun h ε hε ↦ ?_, fun h ε hε ↦ ?_⟩
+  · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (h (ENNReal.ofReal ε) (ENNReal.ofReal_pos.2 hε)) (fun _ ↦ zero_le)
+      fun i ↦ measure_mono fun ω ⟨t, ht, hlt⟩ ↦ ?_
+    refine le_trans ?_ (UniformFun.edist_eval_le (x := (⟨t, ht⟩ : s)))
+    simpa only [UniformFun.toFun_ofFun, edist_dist] using ENNReal.ofReal_le_ofReal hlt.le
+  · obtain ⟨r, hr0, hr, hrε⟩ := ENNReal.lt_iff_exists_real_btwn.1 hε
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (h r (ENNReal.ofReal_pos.1 hr)) (fun _ ↦ zero_le) fun i ↦ measure_mono fun ω hω ↦ ?_
+    have hlt := hrε.trans_le hω
+    simp only [UniformFun.edist_def, UniformFun.toFun_ofFun, lt_iSup_iff, edist_dist,
+      ENNReal.ofReal_lt_ofReal_iff_of_nonneg hr0] at hlt
+    obtain ⟨t, ht⟩ := hlt
+    exact ⟨t, t.property, ht⟩
+
+/-- A family of functions with values in the space `β →ᵤ E` of uniform convergence which is Cauchy
+in measure converges in measure to `G` if one of its subsequences converges to `G` pointwise on `β`,
+almost everywhere. No measurability is assumed. -/
+theorem tendstoInMeasure_uniformFun_of_cauchy_of_ae_tendsto {κ β E : Type*} [PseudoEMetricSpace E]
+    {l : Filter κ} {F : κ → Ω → UniformFun β E} {G : Ω → UniformFun β E}
+    (hF : ∀ ε : ℝ≥0∞, 0 < ε →
+      Tendsto (fun p : κ × κ ↦ μ {ω | ε ≤ edist (F p.1 ω) (F p.2 ω)}) (l ×ˢ l) (𝓝 0))
+    {φ : ℕ → κ} (hφ : Tendsto φ atTop l)
+    (hG : ∀ᵐ ω ∂μ, ∀ b, Tendsto (fun k ↦ UniformFun.toFun (F (φ k) ω) b) atTop
+      (𝓝 (UniformFun.toFun (G ω) b))) :
+    TendstoInMeasure μ F l G := by
+  refine tendstoInMeasure_of_cauchy_of_ae_edist_le_liminf hF hφ ?_
+  -- The uniform distance is lower semicontinuous for the pointwise convergence.
+  filter_upwards [hG] with ω hω y
+  refine UniformFun.edist_le.2 fun b ↦ ?_
+  rw [← (tendsto_const_nhds.edist (hω b)).liminf_eq]
+  exact liminf_le_liminf (Eventually.of_forall fun k ↦ UniformFun.edist_eval_le)
+
+end UniformFun
 
 section Subsequence
 
@@ -147,29 +201,15 @@ theorem tendsto_measure_exists_lt_dist_of_cauchy_of_subseq_tendsto_ae
     (hlim : ∀ᵐ ω ∂μ, ∀ t ∈ s, Tendsto (fun k ↦ X (ns k) t ω) atTop (𝓝 (Y t ω)))
     {ε : ℝ} (hε : 0 < ε) :
     Tendsto (fun n ↦ μ {ω | ∃ t ∈ s, ε < dist (X n t ω) (Y t ω)}) atTop (𝓝 0) := by
-  -- Pass the Cauchy bound to the limit using continuity from below of outer measure.
-  apply ENNReal.tendsto_atTop_zero.mpr
-  intro δ hδ
-  obtain ⟨K, hK⟩ := hC (ε / 2) (by positivity) δ hδ
-  refine ⟨K, fun n hn ↦ ?_⟩
-  let A (k : ℕ) := {ω | ∃ t ∈ s, ε / 2 < dist (X n t ω) (X (ns k) t ω)}
-  let B (j : ℕ) := ⋂ k ≥ j, A k
-  obtain ⟨J, hJ⟩ := eventually_atTop.1 (hns.eventually_ge_atTop K)
-  have hB : ∀ j, μ (B j) ≤ δ := by
-    intro j
-    exact (measure_mono (iInter_subset_of_subset (max j J)
-      (iInter_subset_of_subset (le_max_left _ _) Subset.rfl))).trans
-      (hK n hn (ns (max j J)) (hJ _ (le_max_right _ _)))
-  have hmono : Monotone B := by
-    intro i j hij ω hω
-    exact mem_iInter₂.mpr fun k hk ↦ mem_iInter₂.mp hω k (hij.trans hk)
-  have hsub : {ω | ∃ t ∈ s, ε < dist (X n t ω) (Y t ω)} ≤ᵐ[μ] ⋃ j, B j := by
-    filter_upwards [hlim] with ω hω hbad
-    obtain ⟨t, ht, herr⟩ := hbad
-    have he : ∀ᶠ k in atTop, ε / 2 < dist (X n t ω) (X (ns k) t ω) :=
-      (tendsto_const_nhds.dist (hω t ht)).eventually_const_lt ((half_lt_self hε).trans herr)
-    obtain ⟨j, hj⟩ := eventually_atTop.1 he
-    exact mem_iUnion.mpr ⟨j, mem_iInter₂.mpr fun k hk ↦ ⟨t, ht, hj k hk⟩⟩
-  exact (measure_mono_ae hsub).trans (by rw [hmono.measure_iUnion]; exact iSup_le hB)
+  have h := tendstoInMeasure_uniformFun_of_cauchy_of_ae_tendsto (μ := μ)
+    (F := fun n ω ↦ UniformFun.ofFun fun t : s ↦ X n t ω)
+    (G := fun ω ↦ UniformFun.ofFun fun t : s ↦ Y t ω) (by
+      rw [prod_atTop_atTop_eq]
+      refine tendsto_measure_le_edist_ofFun_iff.2 fun ε hε ↦
+        ENNReal.tendsto_nhds_zero.2 fun δ hδ ↦ ?_
+      obtain ⟨N, hN⟩ := hC ε hε δ hδ
+      exact eventually_atTop_prod_self.2 ⟨N, fun n m hn hm ↦ hN n hn m hm⟩)
+    hns (hlim.mono fun ω hω t ↦ hω t t.property)
+  exact tendsto_measure_le_edist_ofFun_iff.1 h ε hε
 
 end TauCeti.MeasureTheory

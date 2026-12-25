@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.Predictable.Basic
+public import TauCeti.Probability.Process.TendstoUcp
 import TauCeti.Probability.Martingale.Uniform.Limit
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Order
 
@@ -47,10 +48,10 @@ variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 variable {ℱ : Filtration ℝ≥0 mΩ} {M : ℕ → ℝ≥0 → Ω → E}
 
 /-- Continuous martingales with fixed-time Lᵖ-Cauchy values have a predictable martingale
-limit with almost surely continuous paths, fixed-time Lᵖ convergence, and uniform
-convergence in outer probability on each finite horizon. One subsequence
-converges uniformly on every finite horizon outside a single null set. This includes
-`p = 1` and `p = ∞`, and requires neither completeness nor right continuity of the filtration. -/
+limit with almost surely continuous paths, fixed-time Lᵖ convergence, and convergence uniformly on
+compacts in probability (`TauCeti.TendstoUcp`). One subsequence converges uniformly on every finite
+horizon outside a single null set. This includes `p = 1` and `p = ∞`, and requires neither
+completeness nor right continuity of the filtration. -/
 theorem exists_continuous_martingale_of_cauchySeq_Lp {p : ℝ≥0∞} [hp : Fact (1 ≤ p)]
     (hM : ∀ n, Martingale (M n) ℱ μ)
     (hc : ∀ n, ∀ᵐ ω ∂μ, Continuous (fun t ↦ M n t ω))
@@ -59,8 +60,7 @@ theorem exists_continuous_martingale_of_cauchySeq_Lp {p : ℝ≥0∞} [hp : Fact
     ∃ Y : ℝ≥0 → Ω → E, Martingale Y ℱ μ ∧ IsStronglyPredictable ℱ Y ∧
       (∀ t, MemLp (Y t) p μ ∧
         Tendsto (fun n ↦ eLpNorm (M n t - Y t) p μ) atTop (𝓝 0)) ∧
-      (∀ (T : ℝ≥0) (ε : ℝ≥0), 0 < ε →
-        Tendsto (fun n ↦ μ {ω | ∃ t ≤ T, (ε : ℝ) < ‖M n t ω - Y t ω‖}) atTop (𝓝 0)) ∧
+      TauCeti.TendstoUcp μ M Y ∧
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ᵐ ω ∂μ,
         Continuous (fun t ↦ Y t ω) ∧ ∀ T : ℝ≥0,
           TendstoUniformlyOn (fun n t ↦ M (φ n) t ω) (fun t ↦ Y t ω) atTop (Iic T) := by
@@ -75,13 +75,10 @@ theorem exists_continuous_martingale_of_cauchySeq_Lp {p : ℝ≥0∞} [hp : Fact
   obtain ⟨Y, hY, hYc, hYU⟩ :=
     hU.stronglyAdapted.exists_isStronglyPredictable_indist_of_ae_continuous hUc
   have hYt (t : ℝ≥0) : U t =ᵐ[μ] Y t := (hYU.ae_eq_eval t).symm
-  refine ⟨Y, hU.congr hY.isStronglyProgressive.stronglyAdapted hYt, hY, fun t ↦ ?_, fun T ε hε ↦ ?_,
-    φ, hφ, ?_⟩
+  refine ⟨Y, hU.congr hY.isStronglyProgressive.stronglyAdapted hYt, hY, fun t ↦ ?_,
+    hUunif.congr_right hYU.symm, φ, hφ, ?_⟩
   · refine ⟨(hUlim t).1.ae_eq (hYt t), (hUlim t).2.congr fun n ↦ ?_⟩
     exact eLpNorm_congr_ae (EventuallyEq.rfl.sub (hYt t))
-  · refine (hUunif T ε hε).congr fun n ↦ measure_congr ?_
-    filter_upwards [hYU] with ω hω
-    simp only [hω]
   · filter_upwards [hYU, hYc, hUpath] with ω hω hcω hpath
     exact ⟨hcω, by simpa only [hω] using hpath⟩
 
