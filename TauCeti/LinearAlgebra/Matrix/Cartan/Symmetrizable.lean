@@ -120,6 +120,11 @@ theorem ne_of_cartan_eq_zero {i j : I} (h : A.cartan i j = 0) : i ≠ j := by
   rintro rfl
   simp at h
 
+/-- Two finite sets of indices with zero Cartan entries between them are disjoint. -/
+theorem disjoint_of_cartan_eq_zero {s t : Finset I}
+    (h : ∀ c ∈ s, ∀ d ∈ t, A.cartan c d = 0) : Disjoint s t :=
+  Finset.disjoint_left.mpr fun c hc hc' ↦ A.ne_of_cartan_eq_zero (h c hc c hc') rfl
+
 /-! ### The symmetrized matrix -/
 
 /-- The symmetrized matrix `B = (d i * a i j)` of a symmetrizable datum. -/

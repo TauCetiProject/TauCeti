@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Content.DisjointColours
+import TauCeti.RepresentationTheory.KLR.DisconnectedColours
 import TauCeti.RepresentationTheory.KLR.Concatenation.Basis
 import TauCeti.RepresentationTheory.KLR.Grading
 import TauCeti.RingTheory.Idempotents.Corner.MatrixUnits
@@ -20,8 +21,9 @@ support of `ν`. This file proves that
 
 `R(β + ν) ≃ Mat(R(β) ⊗ R(ν))`,
 
-square matrices indexed by the `(n, m)`-shuffles, so of size `(n + m).choose n`. No assumption is
-made on the coefficient ring or on the parameters. For two single strands it is the isomorphism of
+square matrices indexed by the `(n, m)`-shuffles, so of size `(n + m).choose n`. The colour set
+`I` is finite, the coefficient ring is any commutative ring, and the parameters are arbitrary.
+For two single strands this gives the isomorphism of
 `R(α_c + α_d)` with `2 × 2` matrices over a polynomial ring in two variables, which
 `TauCeti.KLR.QuiverHeckeAlgebra.cornerMatrixEquiv` gives in explicit generators.
 
@@ -49,8 +51,6 @@ corner of that idempotent (`IsIdempotentElem.algEquivMatrixCorner`).
 
 ## Main results
 
-* `TauCeti.KLR.QuiverHeckeAlgebra.exists_unit_psi_prod_mul_psi_prod_reverse`: reduced crossing
-  words of disconnected colours are invertible.
 * `TauCeti.KLR.QuiverHeckeAlgebra.contentMatrixAlgEquiv_apply_eq_iff`: the matrix of `x` is
   characterised by the coordinates of left multiplication by `x` on the shuffle crossings.
 * `TauCeti.KLR.QuiverHeckeAlgebra.contentMatrixAlgEquiv_contentConcat` and
@@ -78,182 +78,23 @@ open BraidGroup
 
 variable {I k : Type*} [DecidableEq I] {n m : ℕ} {β ν : I →₀ ℕ}
 
-/-! ### Shuffles of concatenated sequences -/
-
-/-- **A sequence of content `β + ν` is a shuffled concatenation.** If `β` and `ν` have heights `n`
-and `m`, every sequence of content `β + ν` is `(ij) ∘ u⁻¹` for a sequence `i` of content `β`, a
-sequence `j` of content `ν` and an `(n, m)`-shuffle `u`. -/
-theorem exists_append_comp_symm_eq (hβ : β.degree = n) (hν : ν.degree = m) {q : Fin (n + m) → I}
-    (hq : content q = β + ν) :
-    ∃ i : Fin n → I, ∃ j : Fin m → I, ∃ u : Equiv.Perm (Fin (n + m)),
-      content i = β ∧ content j = ν ∧
-        (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u ∧
-          Fin.append i j ∘ u.symm = q := by
-  obtain ⟨i, rfl⟩ := exists_content_iff.mpr hβ
-  obtain ⟨j, rfl⟩ := exists_content_iff.mpr hν
-  obtain ⟨w, rfl⟩ := content_eq_content_iff.mp (hq.trans (content_append i j).symm)
-  -- Factor `w⁻¹ = u (σ ⊕ τ)`; the block permutation is absorbed into `i` and `j`.
-  obtain ⟨⟨u, σ, τ⟩, huw⟩ := (minimalCosetRepProdFinSumPermEquiv n m).surjective w⁻¹
-  rw [minimalCosetRepProdFinSumPermEquiv_apply] at huw
-  refine ⟨i ∘ ⇑σ⁻¹, j ∘ ⇑τ⁻¹, u, content_comp_perm i _, content_comp_perm j _, u.property, ?_⟩
-  have hw : w = Equiv.Perm.finSumPerm σ⁻¹ τ⁻¹ * u.val⁻¹ := by
-    rw [← inv_inv w, ← huw, mul_inv_rev, Equiv.Perm.finSumPerm_inv]
-  have happ : Fin.append (i ∘ ⇑σ⁻¹) (j ∘ ⇑τ⁻¹) =
-      Fin.append i j ∘ Equiv.Perm.finSumPerm σ⁻¹ τ⁻¹ := by
-    ext x
-    induction x using Fin.addCases <;> simp
-  rw [happ, hw, Function.comp_assoc, ← Equiv.Perm.inv_def, ← Equiv.Perm.coe_mul]
-
-/-- An inversion of an `(n, m)`-shuffle consists of a letter of the first block and a letter of the
-second block. -/
-private theorem exists_castAdd_natAdd_of_isMinimalCosetRep {u : Equiv.Perm (Fin (n + m))}
+/-- The inversions of a shuffle of a concatenation exchange only disconnected colours. -/
+private theorem cartan_eq_zero_of_shuffle_inversion
+    {A : SymmetrizableDatum I} (h : ∀ c ∈ β.support, ∀ d ∈ ν.support, A.cartan c d = 0)
+    {u : Equiv.Perm (Fin (n + m))}
     (hu : (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u)
-    {a b : Fin (n + m)} (hab : a < b) (h : u b < u a) :
-    ∃ a' b', a = Fin.castAdd m a' ∧ b = Fin.natAdd n b' := by
-  obtain ⟨h₁, h₂⟩ := isMinimalCosetRep_blockParabolicSet_iff.mp hu
-  induction a using Fin.addCases with
-  | left a =>
-    induction b using Fin.addCases with
-    | left b => exact absurd (h₁ ((Fin.strictMono_castAdd m).lt_iff_lt.mp hab)) h.not_gt
-    | right b => exact ⟨a, b, rfl, rfl⟩
-  | right a =>
-    induction b using Fin.addCases with
-    | left b =>
-      have := Fin.lt_def.mp hab
-      simp only [Fin.val_natAdd, Fin.val_castAdd] at this
-      omega
-    | right b => exact absurd (h₂ ((Fin.strictMono_natAdd n).lt_iff_lt.mp hab)) h.not_gt
-
-omit [DecidableEq I] in
-/-- Contents with pairwise disconnected colours have disjoint supports. -/
-theorem disjoint_support_of_cartan_eq_zero {A : SymmetrizableDatum I}
-    (h : ∀ c ∈ β.support, ∀ d ∈ ν.support, A.cartan c d = 0) : Disjoint β.support ν.support :=
-  Finset.disjoint_left.mpr fun c hc hc' ↦ A.ne_of_cartan_eq_zero (h c hc c hc') rfl
-
-/-! ### Crossing words of disconnected colours are invertible -/
-
-section Crossings
-
-variable [Fintype I] [CommRing k] {A : SymmetrizableDatum I} (P : Parameters A k)
-
-/-- For disconnected neighbouring colours, `ψᵣ²` acts by one and the same unit of `k` on the
-sequence `l` and on the sequence obtained by swapping these colours. -/
-private theorem exists_unit_psi_mul_self_mul_e {r : Fin (n - 1)} {l : Fin n → I}
-    (hA : A.cartan (l ⟨r, by omega⟩) (l ⟨r + 1, by omega⟩) = 0) :
-    ∃ t : kˣ, psi r * psi r * e (P := P) l = (t : k) • e l ∧
-      psi r * psi r * e (P := P) (l ∘ transposition r) = (t : k) • e (l ∘ transposition r) := by
-  have h₁ : (l ∘ transposition r) ⟨r, by omega⟩ = l ⟨r + 1, by omega⟩ := by
-    simp [mk_eq_strand, mk_eq_strandSucc]
-  have h₂ : (l ∘ transposition r) ⟨r + 1, by omega⟩ = l ⟨r, by omega⟩ := by
-    simp [mk_eq_strand, mk_eq_strandSucc]
-  have hA' : A.cartan ((l ∘ transposition r) ⟨r, by omega⟩)
-      ((l ∘ transposition r) ⟨r + 1, by omega⟩) = 0 := by
-    rw [h₁, h₂]
-    exact (A.isGeneralizedCartan.zero_comm _ _).mp hA
-  have ht := psi_mul_self_mul_e_of_cartan_eq_zero (P := P) r l (A.ne_of_cartan_eq_zero hA) hA
-  have ht' := psi_mul_self_mul_e_of_cartan_eq_zero (P := P) r (l ∘ transposition r)
-    (A.ne_of_cartan_eq_zero hA') hA'
-  rw [← Algebra.smul_def] at ht ht'
-  refine ⟨P.t _ _ (A.ne_of_cartan_eq_zero hA), ht, ?_⟩
-  rw [P.t_symm _ _ _ hA]
-  simpa only [h₁, h₂] using ht'
-
-/-- **Crossing words of disconnected colours are invertible.** Let `ω` be a reduced word of `w` and
-`l` a sequence such that `w` only crosses strands of disconnected colours: `A.cartan (l a) (l b)`
-vanishes for every inversion `a < b`, `w b < w a`. Then `ψ_(ωʳᵉᵛ) ψ_ω e(l) = c e(l)` and
-`ψ_ω ψ_(ωʳᵉᵛ) e(l ∘ w⁻¹) = c e(l ∘ w⁻¹)` for a unit `c` of `k`, so that `ψ_ω e(l)` and
-`c⁻¹ e(l) ψ_(ωʳᵉᵛ)` are mutually inverse. -/
-theorem exists_unit_psi_prod_mul_psi_prod_reverse {ω : List (Fin (n - 1))}
-    (hω : (permCoxeterSystem n).IsReduced ω) {l : Fin n → I}
-    (hl : ∀ a b, a < b → (permCoxeterSystem n).wordProd ω b < (permCoxeterSystem n).wordProd ω a →
-      A.cartan (l a) (l b) = 0) :
-    ∃ c : kˣ, (ω.map psi).reverse.prod * (ω.map psi).prod * e (P := P) l = (c : k) • e l ∧
-      (ω.map psi).prod * (ω.map psi).reverse.prod *
-        e (P := P) (l ∘ ((permCoxeterSystem n).wordProd ω).symm) =
-          (c : k) • e (l ∘ ((permCoxeterSystem n).wordProd ω).symm) := by
-  induction ω with
-  | nil => exact ⟨1, by simp, by simp⟩
-  | cons r ω ih =>
-    have hω' : (permCoxeterSystem n).IsReduced ω := by simpa using hω.drop 1
-    have hdesc := isLeftDescent_permCoxeterSystem_iff.mp
-      hω.isLeftDescent_wordProd_cons
-    simp only [CoxeterSystem.wordProd_cons, permCoxeterSystem_simple] at hl hdesc ⊢
-    set w := (permCoxeterSystem n).wordProd ω with hw
-    have hab : w.symm (strand r) < w.symm (strandSucc r) := by
-      simpa [Equiv.Perm.inv_def] using hdesc
-    -- The inversions of `w` stay inversions of `s_r w`, which has one more, at the letter `r`.
-    obtain ⟨c, hc, hc'⟩ := ih hω' fun a b hlt hinv ↦ hl a b hlt <| by
-      refine lt_of_not_ge fun hge ↦ ?_
-      have hne := (transposition r).injective.ne (w.injective.ne hlt.ne)
-      obtain ⟨h₁, h₂⟩ := eq_strand_of_transposition_lt hinv
-        (lt_of_le_of_ne (by simpa using hge) (by simpa using hne))
-      rw [← h₁, ← h₂, Equiv.symm_apply_apply, Equiv.symm_apply_apply] at hab
-      exact hab.not_gt hlt
-    have hA : A.cartan (l (w.symm (strand r))) (l (w.symm (strandSucc r))) = 0 :=
-      hl _ _ hab (by simp [Fin.lt_def])
-    -- On either side of the crossing at `r`, the square of `ψ_r` is the same unit.
-    obtain ⟨t, ht, ht'⟩ := exists_unit_psi_mul_self_mul_e P (l := l ∘ w.symm)
-      (by simpa only [mk_eq_strand, mk_eq_strandSucc, Function.comp_apply] using hA)
-    have hsymm : l ∘ (transposition r * w).symm = (l ∘ w.symm) ∘ transposition r := by
-      rw [Function.comp_assoc, Equiv.Perm.mul_def, Equiv.symm_trans, symm_transposition,
-        Equiv.coe_trans]
-    have hcomm : e (P := P) (l ∘ w.symm) * (ω.map psi).prod = (ω.map psi).prod * e l := by
-      rw [e_mul_psi_prod_wordProd, Function.comp_assoc, ← hw, Equiv.symm_comp_self,
-        Function.comp_id]
-    have hcomm' : e (P := P) (l ∘ w.symm) * psi r =
-        psi r * e ((l ∘ w.symm) ∘ transposition r) := by
-      rw [e_mul_psi, transposition_eq_swap, mk_eq_strand, mk_eq_strandSucc]
-    refine ⟨t * c, ?_, ?_⟩
-    · calc _ = (ω.map psi).reverse.prod *
-            (psi r * psi r * (e (l ∘ w.symm) * (ω.map psi).prod)) := by
-            simp only [hcomm, List.map_cons, List.reverse_cons, List.prod_append, List.prod_cons,
-              List.prod_nil, mul_one, mul_assoc]
-        _ = _ := by
-            rw [← mul_assoc (psi r * psi r), ht, smul_mul_assoc, hcomm, mul_smul_comm, ← mul_assoc,
-              hc, smul_smul, Units.val_mul]
-    · rw [hsymm]
-      calc _ = psi r * ((ω.map psi).prod * (ω.map psi).reverse.prod * e (l ∘ w.symm)) * psi r := by
-            simp only [hcomm', List.map_cons, List.reverse_cons, List.prod_append, List.prod_cons,
-              List.prod_nil, mul_one, mul_assoc]
-        _ = _ := by
-            rw [hc', mul_smul_comm, smul_mul_assoc, mul_assoc, hcomm', ← mul_assoc, ht', smul_smul,
-              mul_comm, Units.val_mul]
-
-end Crossings
+    {i : Fin n → I} {j : Fin m → I} (hi : content i = β) (hj : content j = ν)
+    {a b : Fin (n + m)} (hab : a < b) (hinv : u b < u a) :
+    A.cartan (Fin.append i j a) (Fin.append i j b) = 0 := by
+  obtain ⟨a, b, rfl, rfl⟩ := exists_castAdd_natAdd_of_isMinimalCosetRep hu hab hinv
+  rw [Fin.append_left, Fin.append_right]
+  exact h _ (by simp [← hi, support_content]) _ (by simp [← hj, support_content])
 
 /-! ### Rows of shuffle crossings -/
 
 section Rows
 
 variable [Fintype I] [CommRing k] {A : SymmetrizableDatum I} (P : Parameters A k)
-
-open scoped Classical in
-/-- **The shuffled idempotents decompose `e(β + ν)`.** For contents `β` and `ν` of heights `n` and
-`m` with disjoint supports, `e(β + ν)` is the sum of the idempotents `e((ij) ∘ u⁻¹)` over the
-`(n, m)`-shuffles `u` and the sequences `i` of content `β` and `j` of content `ν`. -/
-theorem sum_e_append_comp_symm_eq_contentIdempotent (hβν : Disjoint β.support ν.support)
-    (hβ : β.degree = n) (hν : ν.degree = m) :
-    ∑ u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u},
-      ∑ i : Fin n → I with content i = β, ∑ j : Fin m → I with content j = ν,
-        e (P := P) (Fin.append i j ∘ u.val.symm) = contentIdempotent (β + ν) := by
-  rw [contentIdempotent_def]
-  simp only [← Finset.sum_product']
-  refine Finset.sum_nbij (fun p ↦ Fin.append p.2.1 p.2.2 ∘ p.1.val.symm) ?_ ?_ ?_ fun _ _ ↦ rfl
-  · rintro ⟨u, i, j⟩ hp
-    simp only [Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
-    rw [content_comp_perm, content_append, hp.1, hp.2]
-  · rintro ⟨u, i, j⟩ hp ⟨u', i', j'⟩ hp' h
-    simp only [Finset.coe_product, Finset.coe_filter, Finset.coe_univ, Set.mem_prod,
-      Set.mem_ofPred_eq, Set.mem_univ, Finset.mem_univ, true_and] at hp hp'
-    obtain rfl : u = u' := Subtype.ext
-      (eq_of_append_comp_symm_eq hβν u.property u'.property hp.1 hp.2 hp'.1 hp'.2 h)
-    obtain ⟨rfl, rfl⟩ := Prod.ext_iff.mp ((Fin.appendEquiv n m).injective
-      (a₁ := (i, j)) (a₂ := (i', j')) (u.val.symm.surjective.injective_comp_right h))
-    rfl
-  · intro q hq
-    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hq
-    obtain ⟨i, j, u, hi, hj, hu, h⟩ := exists_append_comp_symm_eq hβ hν hq
-    exact ⟨(⟨u, hu⟩, i, j), by simp [hi, hj], h⟩
 
 /-- **Shuffle crossings of disconnected contents have an inverse.** For a reduced word `ω` of an
 `(n, m)`-shuffle `u`, the crossing `ψ_ω e(β, ν)` has a left inverse `r ∈ e(β, ν) Rₙ₊ₘ`, and
@@ -274,23 +115,22 @@ private theorem exists_row (h : ∀ c ∈ β.support, ∀ d ∈ ν.support, A.ca
           (c : k) • e (Fin.append i j ∘ u.symm) := by
     by_cases hij : content i = β ∧ content j = ν
     · obtain ⟨c, hc⟩ := exists_unit_psi_prod_mul_psi_prod_reverse P hω (l := Fin.append i j)
-        fun a b hab hinv ↦ by
-          rw [hωu] at hinv
-          obtain ⟨a, b, rfl, rfl⟩ := exists_castAdd_natAdd_of_isMinimalCosetRep hu hab hinv
-          rw [Fin.append_left, Fin.append_right]
-          exact h _ (by simp [← hij.1, support_content]) _ (by simp [← hij.2, support_content])
+        fun _ _ hab hinv ↦ cartan_eq_zero_of_shuffle_inversion h hu hij.1 hij.2 hab (hωu ▸ hinv)
       exact ⟨c, fun _ _ ↦ hωu ▸ hc⟩
     · exact ⟨1, fun hi hj ↦ absurd ⟨hi, hj⟩ hij⟩
   choose c hc using hunit
+  let ψ := (ω.map (psi (P := P))).prod
+  let ψrev := (ω.map (psi (P := P))).reverse.prod
+  let f := concatIdempotent P n m β ν
   -- The crossing words carry the sequence `l` to `l ∘ u⁻¹` and back.
-  have hrev (l : Fin (n + m) → I) : e (P := P) l * (ω.map psi).reverse.prod =
-      (ω.map psi).reverse.prod * e (l ∘ u.symm) := by
+  have hrev (l : Fin (n + m) → I) : e l * ψrev = ψrev * e (l ∘ u.symm) := by
+    dsimp only [ψrev]
     rw [psi_prod_reverse_mul_e, hωu, Function.comp_assoc, Equiv.symm_comp_self, Function.comp_id]
-  have hfwd (l : Fin (n + m) → I) : e (P := P) (l ∘ u.symm) * (ω.map psi).prod =
-      (ω.map psi).prod * e l := by
+  have hfwd (l : Fin (n + m) → I) : e (l ∘ u.symm) * ψ = ψ * e l := by
+    dsimp only [ψ]
     rw [e_mul_psi_prod_wordProd, hωu, Function.comp_assoc, Equiv.symm_comp_self, Function.comp_id]
   refine ⟨∑ i : Fin n → I with content i = β, ∑ j : Fin m → I with content j = ν,
-    ((c i j)⁻¹ : kˣ).val • (e (Fin.append i j) * (ω.map psi).reverse.prod), ?_, ?_, ?_⟩
+    ((c i j)⁻¹ : kˣ).val • (e (Fin.append i j) * ψrev), ?_, ?_, ?_⟩
   · simp only [Finset.mul_sum, mul_smul_comm, ← mul_assoc]
     refine Finset.sum_congr rfl fun i hi ↦ Finset.sum_congr rfl fun j hj ↦ ?_
     rw [concatIdempotent_mul_e_append, ite_eq_left
@@ -300,38 +140,23 @@ private theorem exists_row (h : ∀ c ∈ β.support, ∀ d ∈ ν.support, A.ca
     refine Finset.sum_congr rfl fun i hi ↦ Finset.sum_congr rfl fun j hj ↦ ?_
     replace hi := (Finset.mem_filter.mp hi).2
     replace hj := (Finset.mem_filter.mp hj).2
-    rw [hrev, mul_assoc, ← mul_assoc (e _), hfwd, mul_assoc, e_append_mul_concatIdempotent,
-      ite_eq_left ⟨hi, hj⟩, ← mul_assoc, (hc i j hi hj).1, smul_smul, Units.inv_mul, one_smul]
+    calc
+      _ = ((c i j)⁻¹ : kˣ).val • (ψrev * (e (Fin.append i j ∘ u.symm) * ψ) * f) := by
+        simp only [hrev, mul_assoc, ψ, f]
+      _ = ((c i j)⁻¹ : kˣ).val • (ψrev * ψ * e (Fin.append i j)) := by
+        rw [hfwd]
+        simp only [mul_assoc, f, e_append_mul_concatIdempotent, ite_eq_left (And.intro hi hj)]
+      _ = _ := by simp only [ψrev, ψ, (hc i j hi hj).1, smul_smul, Units.inv_mul, one_smul]
   · simp only [Finset.mul_sum, mul_smul_comm]
     refine Finset.sum_congr rfl fun i hi ↦ Finset.sum_congr rfl fun j hj ↦ ?_
     replace hi := (Finset.mem_filter.mp hi).2
     replace hj := (Finset.mem_filter.mp hj).2
-    rw [mul_assoc, ← mul_assoc (concatIdempotent P n m β ν), concatIdempotent_mul_e_append,
-      ite_eq_left ⟨hi, hj⟩, hrev, ← mul_assoc, (hc i j hi hj).2, smul_smul, Units.inv_mul, one_smul]
-
-/-- For disjoint contents, `e((ij) ∘ u⁻¹) ψ_ω e(β, ν)` vanishes unless `ω` is a word of the shuffle
-`u`, in which case it is `ψ_ω e(ij)`. -/
-private theorem e_append_comp_symm_mul_psi_prod_mul_concatIdempotent
-    (hβν : Disjoint β.support ν.support) {ω : List (Fin (n + m - 1))}
-    {u v : Equiv.Perm (Fin (n + m))} (hωv : (permCoxeterSystem (n + m)).wordProd ω = v)
-    (hu : (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u)
-    (hv : (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) v)
-    {i : Fin n → I} {j : Fin m → I} (hi : content i = β) (hj : content j = ν) :
-    e (P := P) (Fin.append i j ∘ u.symm) * ((ω.map psi).prod * concatIdempotent P n m β ν) =
-      if u = v then (ω.map psi).prod * e (Fin.append i j) else 0 := by
-  rw [← mul_assoc, e_mul_psi_prod_wordProd, hωv, mul_assoc]
-  split_ifs with huv
-  · rw [huv, Function.comp_assoc, Equiv.symm_comp_self, Function.comp_id,
-      e_append_mul_concatIdempotent, ite_eq_left ⟨hi, hj⟩]
-  rw [concatIdempotent_eq_sum, Finset.mul_sum]
-  refine mul_eq_zero_of_right _ (Finset.sum_eq_zero fun i' hi' ↦ ?_)
-  rw [Finset.mul_sum]
-  refine Finset.sum_eq_zero fun j' hj' ↦ ?_
-  rw [e_mul_e, ite_eq_right]
-  intro heq
-  refine huv (eq_of_append_comp_symm_eq hβν hu hv hi hj (Finset.mem_filter.mp hi').2
-    (Finset.mem_filter.mp hj').2 ?_)
-  rw [← heq, Function.comp_assoc _ _ v.symm, Equiv.self_comp_symm, Function.comp_id]
+    calc
+      _ = ((c i j)⁻¹ : kˣ).val • (ψ * (f * e (Fin.append i j)) * ψrev) := by
+        simp only [mul_assoc, ψ, f]
+      _ = ((c i j)⁻¹ : kˣ).val • (ψ * ψrev * e (Fin.append i j ∘ u.symm)) := by
+        simp only [f, concatIdempotent_mul_e_append, ite_eq_left (And.intro hi hj), hrev, mul_assoc]
+      _ = _ := by simp only [ψrev, ψ, (hc i j hi hj).2, smul_smul, Units.inv_mul, one_smul]
 
 open scoped Classical in
 /-- The shuffle crossings `ψ_(ω u) e(β, ν)` of disconnected contents are the columns of a
@@ -352,7 +177,7 @@ private theorem exists_rows (h : ∀ c ∈ β.support, ∀ d ∈ ν.support, A.c
       ∑ u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u},
         ((ω u).map psi).prod * concatIdempotent P n m β ν * r u =
         contentIdempotent (β + ν) := by
-  have hdisj := disjoint_support_of_cartan_eq_zero h
+  have hdisj := A.disjoint_of_cartan_eq_zero h
   choose r hr hleft hright using
     fun u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} ↦
       exists_row P h (hω u u.property) (hprod u u.property) u.property
@@ -366,11 +191,11 @@ private theorem exists_rows (h : ∀ c ∈ β.support, ∀ d ∈ ν.support, A.c
     refine mul_eq_zero_of_right _ (Finset.sum_eq_zero fun i hi ↦ ?_)
     rw [Finset.sum_mul]
     refine Finset.sum_eq_zero fun j hj ↦ ?_
-    rw [e_append_comp_symm_mul_psi_prod_mul_concatIdempotent P hdisj (hprod v v.property)
+    rw [e_append_comp_symm_mul_psi_prod_mul_concatIdempotent (P := P) hdisj (hprod v v.property)
       u.property v.property (Finset.mem_filter.mp hi).2 (Finset.mem_filter.mp hj).2,
       ite_eq_right (Subtype.coe_ne_coe.mpr huv)]
   · simp only [hright]
-    exact sum_e_append_comp_symm_eq_contentIdempotent P hdisj hβ hν
+    exact sum_e_append_comp_symm_eq_contentIdempotent (P := P) hdisj hβ hν
 
 end Rows
 
@@ -442,7 +267,7 @@ def contentMatrixAlgEquiv :
   haveI H := exists_corner_rows P h hβ hν ω hω hprod
   ((isIdempotentElem_contentConcatIdempotent P n m β ν).algEquivMatrixCorner k
     H.choose_spec.1 H.choose_spec.2).trans
-  (contentConcatAlgEquiv P n m (disjoint_support_of_cartan_eq_zero h)).symm.mapMatrix
+  (contentConcatAlgEquiv P n m (A.disjoint_of_cartan_eq_zero h)).symm.mapMatrix
 
 open scoped Classical in
 /-- The entries of the matrix of `x ∈ R(β + ν)` are the coordinates of left multiplication by `x`
@@ -463,9 +288,8 @@ theorem sum_psi_mul_contentConcat_contentMatrixAlgEquiv
   rw [← hx]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
   rw [contentMatrixAlgEquiv, AlgEquiv.trans_apply, AlgEquiv.mapMatrix_apply, Matrix.map_apply,
-    ← contentConcatAlgEquiv_apply (disjoint_support_of_cartan_eq_zero h),
-    AlgEquiv.apply_symm_apply, IsIdempotentElem.Corner.val_mul, val_column, mul_assoc,
-    ← val_contentConcatIdempotent, ← IsIdempotentElem.Corner.val_mul,
+    contentConcat_contentConcatAlgEquiv_symm, IsIdempotentElem.Corner.val_mul, val_column,
+    mul_assoc, ← val_contentConcatIdempotent, ← IsIdempotentElem.Corner.val_mul,
     IsIdempotentElem.mul_corner_val]
 
 open scoped Classical in
@@ -522,14 +346,14 @@ theorem contentMatrixAlgEquiv_compress_e
           (e (Fin.append i j ∘ u.val.symm))) =
       Matrix.single u u ((isIdempotentElem_contentIdempotent β).compress (e i) ⊗ₜ[k]
         (isIdempotentElem_contentIdempotent ν).compress (e j)) := by
-  have hdisj := disjoint_support_of_cartan_eq_zero h
+  have hdisj := A.disjoint_of_cartan_eq_zero h
   refine (contentMatrixAlgEquiv_apply_eq_iff P h hβ hν ω hω hprod _ _).mpr fun v ↦ ?_
   have hval {q : Fin (n + m) → I} (hq : content q = β + ν) :
       ((isIdempotentElem_contentIdempotent (P := P) (β + ν)).compress (e q)).val = e q := by
     simp [hq]
   have hij : content (Fin.append i j) = β + ν := by rw [content_append, hi, hj]
   rw [sum_psi_mul_contentConcat_single, hval (by rw [content_comp_perm, hij]), mul_assoc,
-    e_append_comp_symm_mul_psi_prod_mul_concatIdempotent P hdisj (hprod v v.property)
+    e_append_comp_symm_mul_psi_prod_mul_concatIdempotent (P := P) hdisj (hprod v v.property)
       u.property v.property hi hj, val_contentConcat_compress_e_tmul_compress_e hi hj, hval hij]
   split_ifs with h₁ h₂ h₂
   · rw [Subtype.ext h₁]
@@ -547,7 +371,7 @@ theorem contentMatrixAlgEquiv_contentConcat
     contentMatrixAlgEquiv P h hβ hν ω hω hprod (contentConcat P n m β ν t).val =
       Matrix.single ⟨1, (permCoxeterSystem (n + m)).isMinimalCosetRep_one _⟩
         ⟨1, (permCoxeterSystem (n + m)).isMinimalCosetRep_one _⟩ t := by
-  have hdisj := disjoint_support_of_cartan_eq_zero h
+  have hdisj := A.disjoint_of_cartan_eq_zero h
   refine (contentMatrixAlgEquiv_apply_eq_iff P h hβ hν ω hω hprod _ _).mpr fun v ↦ ?_
   have hone := (permCoxeterSystem (n + m)).isMinimalCosetRep_one (blockParabolicSet n m)
   have hω₁ : ω 1 = [] := by
@@ -560,7 +384,7 @@ theorem contentMatrixAlgEquiv_contentConcat
   split_ifs with hv
   · rw [← hv, hω₁, List.map_nil, List.prod_nil, mul_one, one_mul, habs]
   · rw [← habs, mul_assoc, mul_assoc, ← mul_assoc (concatIdempotent P n m β ν),
-      concatIdempotent_mul_psi_prod_mul_concatIdempotent hdisj
+      concatIdempotent_mul_psi_prod_mul_concatIdempotent_eq_zero hdisj
         (by rw [hprod v v.property]; exact v.property)
         (by rw [hprod v v.property]; exact fun hv₁ ↦ hv (Subtype.ext hv₁.symm)), mul_zero]
 

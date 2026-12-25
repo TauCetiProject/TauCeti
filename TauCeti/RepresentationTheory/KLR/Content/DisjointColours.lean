@@ -14,12 +14,12 @@ import TauCeti.RingTheory.Idempotents.Corner.TensorProduct
 /-!
 # Concatenation of quiver Hecke algebras of disjoint contents
 
-Let `β` and `ν` be contents with no colour in common. A sequence of content `β + ν` then knows
-which of its strands belong to `β`: those coloured by the support of `β`. If the sequence is a
-concatenation `ij` with `i` of content `β` and `j` of content `ν`, these are the first `n` strands.
-Hence a crossing word of a nontrivial `(n, m)`-shuffle never leads from one concatenation to
-another, and the only shuffle surviving in `e(β, ν) R(β + ν) e(β, ν)` is the identity. This file
-concludes that concatenation is an isomorphism of algebras
+Assume the colour set `I` is finite and the contents `β` and `ν` share no colour. In a sequence
+of content `β + ν`, the strands belonging to `β` are those coloured by its support. If the sequence
+is a concatenation `ij` with `i` of content `β` and `j` of content `ν`, these are the first
+`n` strands. Hence a crossing word of a nontrivial `(n, m)`-shuffle never leads from one
+concatenation to another. The only shuffle surviving in `e(β, ν) R(β + ν) e(β, ν)` is the identity.
+This gives the algebra isomorphism
 `R(β) ⊗ R(ν) ≃ e(β, ν) R(β + ν) e(β, ν)`.
 
 For contents sharing a colour surjectivity fails: over a nonzero ring, the polynomial ring
@@ -35,8 +35,6 @@ strands, although `e(αᵢ, αᵢ)` is the unit of `R(2αᵢ)`.
 
 * `TauCeti.KLR.QuiverHeckeAlgebra.eq_of_append_comp_symm_eq`: for disjoint contents, a shuffle is
   determined by the sequence `(ij) ∘ u⁻¹` it carries a concatenation `ij` to.
-* `TauCeti.KLR.QuiverHeckeAlgebra.contentConcat_injective`: `R(β) ⊗ R(ν) → R(β + ν)` is injective
-  for all contents.
 * `TauCeti.KLR.QuiverHeckeAlgebra.contentConcat_bijective`: it is onto `e(β, ν) R(β + ν) e(β, ν)`
   for contents with disjoint supports.
 
@@ -86,13 +84,65 @@ theorem eq_of_append_comp_symm_eq (hβν : Disjoint β.support ν.support)
   rw [← append_mem_support_iff hβν hi hj, ← append_mem_support_iff hβν hi' hj']
   exact iff_of_eq (congrArg (· ∈ β.support) (congrFun h x))
 
-/-! ### Concatenation of disjoint contents is an isomorphism onto the corner -/
+/-! ### Idempotents and crossings for disjoint contents -/
 
 variable [Fintype I] [CommRing k] {A : SymmetrizableDatum I} {P : Parameters A k}
 
+open scoped Classical in
+/-- **The shuffled idempotents decompose `e(β + ν)`.** For contents `β` and `ν` of heights `n` and
+`m` with disjoint supports, `e(β + ν)` is the sum of the idempotents `e((ij) ∘ u⁻¹)` over the
+`(n, m)`-shuffles `u` and the sequences `i` of content `β` and `j` of content `ν`. -/
+theorem sum_e_append_comp_symm_eq_contentIdempotent (hβν : Disjoint β.support ν.support)
+    (hβ : β.degree = n) (hν : ν.degree = m) :
+    ∑ u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u},
+      ∑ i : Fin n → I with content i = β, ∑ j : Fin m → I with content j = ν,
+        e (P := P) (Fin.append i j ∘ u.val.symm) = contentIdempotent (β + ν) := by
+  rw [contentIdempotent_def]
+  simp only [← Finset.sum_product']
+  refine Finset.sum_nbij (fun p ↦ Fin.append p.2.1 p.2.2 ∘ p.1.val.symm) ?_ ?_ ?_ fun _ _ ↦ rfl
+  · rintro ⟨u, i, j⟩ hp
+    simp only [Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
+    rw [content_comp_perm, content_append, hp.1, hp.2]
+  · rintro ⟨u, i, j⟩ hp ⟨u', i', j'⟩ hp' h
+    simp only [Finset.coe_product, Finset.coe_filter, Finset.coe_univ, Set.mem_prod,
+      Set.mem_ofPred_eq, Set.mem_univ, Finset.mem_univ, true_and] at hp hp'
+    obtain rfl : u = u' := Subtype.ext
+      (eq_of_append_comp_symm_eq hβν u.property u'.property hp.1 hp.2 hp'.1 hp'.2 h)
+    obtain ⟨rfl, rfl⟩ := Prod.ext_iff.mp ((Fin.appendEquiv n m).injective
+      (a₁ := (i, j)) (a₂ := (i', j')) (u.val.symm.surjective.injective_comp_right h))
+    rfl
+  · intro q hq
+    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hq
+    obtain ⟨i, j, u, hi, hj, hu, h⟩ := exists_append_comp_symm_eq hβ hν hq
+    exact ⟨(⟨u, hu⟩, i, j), by simp [hi, hj], h⟩
+
+/-- For disjoint contents, `e((ij) ∘ u⁻¹) ψ_ω e(β, ν)` vanishes unless `ω` is a word of the shuffle
+`u`, in which case it is `ψ_ω e(ij)`. -/
+theorem e_append_comp_symm_mul_psi_prod_mul_concatIdempotent
+    (hβν : Disjoint β.support ν.support) {ω : List (Fin (n + m - 1))}
+    {u v : Equiv.Perm (Fin (n + m))} (hωv : (permCoxeterSystem (n + m)).wordProd ω = v)
+    (hu : (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u)
+    (hv : (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) v)
+    {i : Fin n → I} {j : Fin m → I} (hi : content i = β) (hj : content j = ν) :
+    e (P := P) (Fin.append i j ∘ u.symm) * ((ω.map psi).prod * concatIdempotent P n m β ν) =
+      if u = v then (ω.map psi).prod * e (Fin.append i j) else 0 := by
+  rw [← mul_assoc, e_mul_psi_prod_wordProd, hωv, mul_assoc]
+  split_ifs with huv
+  · rw [huv, Function.comp_assoc, Equiv.symm_comp_self, Function.comp_id,
+      e_append_mul_concatIdempotent, ite_eq_left ⟨hi, hj⟩]
+  rw [concatIdempotent_eq_sum, Finset.mul_sum]
+  refine mul_eq_zero_of_right _ (Finset.sum_eq_zero fun i' hi' ↦ ?_)
+  rw [Finset.mul_sum]
+  refine Finset.sum_eq_zero fun j' hj' ↦ ?_
+  rw [e_mul_e, ite_eq_right]
+  intro heq
+  refine huv (eq_of_append_comp_symm_eq hβν hu hv hi hj (Finset.mem_filter.mp hi').2
+    (Finset.mem_filter.mp hj').2 ?_)
+  rw [← heq, Function.comp_assoc _ _ v.symm, Equiv.self_comp_symm, Function.comp_id]
+
 /-- **Crossings between concatenations of disjoint contents.** For a word `ω` of a shuffle
 `u ≠ 1` and contents `β` and `ν` with disjoint supports, `e(β, ν) ψ_ω e(β, ν) = 0`. -/
-theorem concatIdempotent_mul_psi_prod_mul_concatIdempotent
+theorem concatIdempotent_mul_psi_prod_mul_concatIdempotent_eq_zero
     (hβν : Disjoint β.support ν.support) {ω : List (Fin (n + m - 1))}
     (hω : (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m)
       ((permCoxeterSystem (n + m)).wordProd ω))
@@ -109,13 +159,7 @@ theorem concatIdempotent_mul_psi_prod_mul_concatIdempotent
   rw [← h, Function.comp_assoc, Equiv.self_comp_symm, ← Equiv.Perm.inv_def, inv_one,
     Equiv.Perm.coe_one]
 
-/-- **Concatenation of fixed-content algebras is injective**, for all contents `β` and `ν`. -/
-theorem contentConcat_injective (P : Parameters A k) (n m : ℕ) (β ν : I →₀ ℕ) :
-    Function.Injective (contentConcat P n m β ν) := by
-  intro s t hst
-  have h := congrArg (fun x ↦ x.val.val) hst
-  simp only [val_val_contentConcat] at h
-  exact IsIdempotentElem.map_cornerValLinearMap_injective _ _ (concat_injective P n m h)
+/-! ### Concatenation of disjoint contents is an isomorphism onto the corner -/
 
 /-- **For disjoint contents, concatenation is onto the corner of `e(β, ν)`.** If `β` and `ν` have
 disjoint supports, then `R(β) ⊗ R(ν) → e(β, ν) R(β + ν) e(β, ν)` is bijective. -/
@@ -144,10 +188,15 @@ theorem contentConcat_bijective (hβν : Disjoint β.support ν.support) :
     map_mul, map_mul, ← concatIdempotent_def, ← hz, ← hx, Finset.mul_sum, Finset.sum_mul,
     Finset.sum_eq_single ⟨1, hone⟩ (fun u _ hu ↦ ?_) (by simp)]
   · simp only [CoxeterSystem.reducedWord_one, List.map_nil, List.prod_nil, one_mul]
-  · rw [mul_assoc, mul_assoc, hcomm, ← mul_assoc, ← mul_assoc,
-      concatIdempotent_mul_psi_prod_mul_concatIdempotent hβν, zero_mul]
-    · simpa only [CoxeterSystem.wordProd_reducedWord] using u.property
-    · simpa only [CoxeterSystem.wordProd_reducedWord, ne_eq, Subtype.ext_iff] using hu
+  · have huv := concatIdempotent_mul_psi_prod_mul_concatIdempotent_eq_zero (P := P) (n := n)
+      (m := m) hβν (ω := (permCoxeterSystem (n + m)).reducedWord u)
+      (by simpa only [CoxeterSystem.wordProd_reducedWord] using u.property)
+      (by simpa only [CoxeterSystem.wordProd_reducedWord, ne_eq, Subtype.ext_iff] using hu)
+    calc
+      _ = (concatIdempotent P n m β ν *
+          (((permCoxeterSystem (n + m)).reducedWord u).map psi).prod *
+          concatIdempotent P n m β ν) * concat P n m (x u) := by simp only [mul_assoc, hcomm]
+      _ = 0 := by rw [huv, zero_mul]
 
 /-- **The corner of a concatenation of disjoint contents.** If the contents `β` and `ν` have
 disjoint supports, concatenation is an isomorphism of `k`-algebras from `R(β) ⊗ R(ν)` onto the
@@ -166,5 +215,21 @@ theorem contentConcatAlgEquiv_apply (hβν : Disjoint β.support ν.support)
     (t : (isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
       (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner) :
     contentConcatAlgEquiv P n m hβν t = contentConcat P n m β ν t := (rfl)
+
+/-- The inverse of the disjoint-content equivalence recovers a tensor from its concatenation. -/
+@[simp]
+theorem contentConcatAlgEquiv_symm_contentConcat (hβν : Disjoint β.support ν.support)
+    (t : (isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
+      (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner) :
+    (contentConcatAlgEquiv P n m hβν).symm (contentConcat P n m β ν t) = t := by
+  rw [← contentConcatAlgEquiv_apply hβν, AlgEquiv.symm_apply_apply]
+
+/-- Concatenating the inverse image under the disjoint-content equivalence recovers the corner
+element. -/
+@[simp]
+theorem contentConcat_contentConcatAlgEquiv_symm (hβν : Disjoint β.support ν.support)
+    (z : (isIdempotentElem_contentConcatIdempotent P n m β ν).Corner) :
+    contentConcat P n m β ν ((contentConcatAlgEquiv P n m hβν).symm z) = z := by
+  rw [← contentConcatAlgEquiv_apply hβν, AlgEquiv.apply_symm_apply]
 
 end TauCeti.KLR.QuiverHeckeAlgebra

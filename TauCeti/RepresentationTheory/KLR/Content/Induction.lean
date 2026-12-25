@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Content.Concatenation
 public import TauCeti.RingTheory.Morita.Corner.Induction
+import TauCeti.RepresentationTheory.KLR.Concatenation.Basis
+import TauCeti.RingTheory.Idempotents.Corner.TensorProduct
 
 /-!
 # Induction and restriction for fixed-content quiver Hecke algebras
@@ -23,8 +25,8 @@ homomorphism
   `ι : R(β) ⊗ R(ν) → e(β, ν) R(β + ν) e(β, ν)`
 
 (`QuiverHeckeAlgebra.contentConcat`), a non-unital homomorphism `R(β) ⊗ R(ν) → R(β + ν)`.
-Its injectivity, which makes it the non-unital embedding of Khovanov–Lauda, needs the basis
-theorem and is not proved here. Along `ι`:
+The basis theorem gives `QuiverHeckeAlgebra.contentConcat_injective`, identifying `ι` with the
+non-unital embedding of Khovanov–Lauda after inclusion in `R(β + ν)`. Along `ι`:
 
 * **restriction** `Res_{β,ν} M = e(β, ν) M` is a functor from `R(β + ν)`-modules to
   `R(β) ⊗ R(ν)`-modules (`QuiverHeckeAlgebra.restrictionFunctor`);
@@ -202,8 +204,17 @@ theorem val_val_contentConcat
   | tmul x y => simp
   | add s t hs ht => simp only [map_add, IsIdempotentElem.Corner.val_add, hs, ht]
 
+/-- **Concatenation of fixed-content algebras is injective**, for all contents `β` and `ν`. -/
+theorem contentConcat_injective (P : Parameters A k) (n m : ℕ) (β ν : I →₀ ℕ) :
+    Function.Injective (contentConcat P n m β ν) := by
+  intro s t hst
+  have h := congrArg (fun x ↦ x.val.val) hst
+  simp only [val_val_contentConcat] at h
+  exact IsIdempotentElem.map_cornerValLinearMap_injective _ _ (concat_injective P n m h)
+
 variable {P n m β ν} in
 /-- Concatenation of fixed-content algebras commutes with the scalars of `k`. -/
+@[simp]
 theorem contentConcat_smul (a : k)
     (t : (isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
       (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner) :

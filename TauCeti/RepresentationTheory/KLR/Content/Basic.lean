@@ -13,6 +13,7 @@ public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.Data.Finsupp.Weight
 
 import TauCeti.Data.Finsupp.Weight
+import TauCeti.Data.Fintype.Fiber
 
 /-!
 # Fixed-content summands of quiver Hecke algebras
@@ -237,10 +238,9 @@ positions. -/
 theorem content_eq_content_iff {i j : Fin n → I} :
     content i = content j ↔ ∃ w : Equiv.Perm (Fin n), i = j ∘ w := by
   refine ⟨fun h ↦ ?_, fun ⟨w, hw⟩ ↦ hw ▸ content_comp_perm j w⟩
-  have hcard (c : I) : Fintype.card {r // i r = c} = Fintype.card {r // j r = c} := by
-    simpa only [Fintype.card_subtype, content_apply] using DFunLike.congr_fun h c
-  exact ⟨Equiv.ofFiberEquiv fun c ↦ Fintype.equivOfCardEq (hcard c),
-    funext fun r ↦ (Equiv.ofFiberEquiv_map _ r).symm⟩
+  obtain ⟨w, hw⟩ := Function.exists_perm_of_map_univ_eq (u := i) (v := j)
+    (Multiset.toFinsupp.injective h)
+  exact ⟨w, hw.symm⟩
 
 /-- Composing a colour sequence with a map of colours pushes its content forward. -/
 theorem content_comp (g : I → J) (i : Fin n → I) :

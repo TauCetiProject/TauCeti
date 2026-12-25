@@ -20,16 +20,16 @@ one, in the sense that `a ↦ a E_{bb}` is a bijection of `A` onto `E_{bb} R E_{
 of the corner is a scalar multiple of `E_{bb}`, and distinct scalars give distinct multiples of
 `E_{bb}`.
 
-More generally, matrix units need not be given: it is enough to have an idempotent `f` and elements
-`cᵢ` (columns) and `rᵢ` (rows) with `rᵢ cⱼ = δᵢⱼ f` and `∑ cᵢ rᵢ = 1`, that is, a decomposition of
-`1` into orthogonal idempotents `cᵢ rᵢ` equivalent to `f`. Then `x ↦ (rᵢ x cⱼ)ᵢⱼ` is an isomorphism
-of `R` with `Mₙ(f R f)`.
-
 This is how an algebra is recognised as a matrix algebra over its coefficient ring once it is
 known to contain matrix units with rank-one diagonal corners. For a Cayley–Hamilton algebra over a
 henselian local ring whose residual representation is absolutely irreducible, the matrix units
 are lifted from the residual matrix algebra, and the corners have rank one because the
 determinant has degree one on them.
+
+More generally, matrix units need not be given: it is enough to have an idempotent `f` and elements
+`cᵢ` (columns) and `rᵢ` (rows) with `rᵢ cⱼ = δᵢⱼ f` and `∑ cᵢ rᵢ = 1`, that is, a decomposition of
+`1` into orthogonal idempotents `cᵢ rᵢ` equivalent to `f`. Then `x ↦ (rᵢ x cⱼ)ᵢⱼ` is an isomorphism
+of `R` with `Mₙ(f R f)`.
 
 ## Main definitions
 
