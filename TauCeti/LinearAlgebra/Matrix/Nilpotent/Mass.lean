@@ -17,6 +17,7 @@ import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.LinearAlgebra.Matrix.Nilpotent.Card
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The mass of nilpotent endomorphisms under conjugation
@@ -223,9 +224,7 @@ theorem hasSum_nilpotentMass_mul_pow_mul {q d : ℕ} (hK : Nat.card K = q ^ d) {
     HasSum (fun n : ℕ ↦ (nilpotentMass K (Fin n → K) : 𝕜) * s ^ (d * n))
       (∏' i : ℕ, (1 - ((q : 𝕜)⁻¹ ^ (i + 1) * s) ^ d))⁻¹ := by
   -- A field has at least two elements, so `d ≠ 0`.
-  have hd : d ≠ 0 := by
-    rintro rfl
-    exact (Finite.one_lt_card (α := K)).ne' (hK.trans (pow_zero q))
+  have hd : d ≠ 0 := ne_zero_of_natCard_eq_pow hK
   have hs' : ‖s ^ d‖ < Nat.card K := by
     rw [norm_pow, hK, Nat.cast_pow]
     exact pow_lt_pow_left₀ hs (norm_nonneg s) hd

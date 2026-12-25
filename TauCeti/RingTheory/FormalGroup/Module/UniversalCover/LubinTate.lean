@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.FormalGroup.LubinTate.FormalModule
 public import TauCeti.RingTheory.FormalGroup.Module.UniversalCover.Reduction
 public import TauCeti.Topology.Algebra.Perfection
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The universal cover of a Lubin–Tate formal module and the perfection
@@ -178,13 +179,6 @@ private theorem map_act_uniformizer_eq_X_pow :
   rw [formalModule_act_uniformizer, hg.map_eq_X_pow, hq]
   rwa [hπ.maximalIdeal_eq, Ideal.span_singleton_le_iff_mem, RingHom.mem_ker]
 
-omit [Fact p.Prime] in
-include hq in
-private theorem residueDegree_ne_zero : f ≠ 0 := by
-  rintro rfl
-  have := (Nat.card_eq_one_iff_unique.1 (hq.trans (pow_zero p))).1
-  exact not_subsingleton (ResidueField O) this
-
 /-- Let `π` be a uniformizer of a discrete valuation ring `O` with residue field of cardinality
 `p ^ f`, and let `φ : S → T` be an open surjective map of complete `O`-algebras such that `π = 0`
 in `T` and every neighbourhood of zero in `S` contains a power of the kernel of `φ`. Then the
@@ -200,14 +194,14 @@ def universalCoverHomeomorphTopNilpotentPerfection :
       (by rw [Algebra.algebraMap_self_apply]; exact (φ.commutes π).trans hT)
       hker hφ hφs).toHomeomorph.trans <|
     (hg.formalModule hπ).universalCoverHomeomorphTopNilpotentPerfection
-      (hg.map_act_uniformizer_eq_X_pow hπ hq hT) (residueDegree_ne_zero hq)
+      (hg.map_act_uniformizer_eq_X_pow hπ hq hT) (ne_zero_of_natCard_eq_pow hq)
 
 /-- The homeomorphism is reduction along `φ` followed by the identification over `T`. -/
 private theorem universalCoverHomeomorphTopNilpotentPerfection_apply
     (x : (hg.formalModule hπ).universalCover π S) :
     hg.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ hT hker hφ hφs x =
       (hg.formalModule hπ).universalCoverHomeomorphTopNilpotentPerfection
-        (hg.map_act_uniformizer_eq_X_pow hπ hq hT) (residueDegree_ne_zero hq)
+        (hg.map_act_uniformizer_eq_X_pow hπ hq hT) (ne_zero_of_natCard_eq_pow hq)
         ((hg.formalModule hπ).mapUniversalCover π φ x) := by
   simp only [universalCoverHomeomorphTopNilpotentPerfection, Homeomorph.trans_apply,
     ContinuousLinearEquiv.coe_toHomeomorph, FormalModule.universalCoverReductionEquiv_apply]

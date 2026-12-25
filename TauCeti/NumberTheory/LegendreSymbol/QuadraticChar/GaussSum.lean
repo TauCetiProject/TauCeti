@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.GaussSum.HasseDavenport
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.GaussSum
 import TauCeti.NumberTheory.MulChar.Basic
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Quadratic exponential sums and quadratic Gauss sums
@@ -213,11 +214,7 @@ theorem gauss_quadraticChar {F : Type*} [Field F] [Fintype F] [DecidableEq F]
     nth_rw 1 [← Nat.card_zmod q]
     rw [← Module.natCard_eq_pow_finrank (K := ZMod q) (V := F), hq]
   have hm : 0 < Module.finrank (ZMod q) F := Module.finrank_pos
-  have hf0 : f ≠ 0 := by
-    intro hf0
-    rw [hf0, pow_zero] at hcard
-    have := one_lt_pow₀ hqPrime.out.one_lt hm.ne'
-    omega
+  have hf0 : f ≠ 0 := ne_zero_of_natCard_eq_pow hq
   obtain ⟨hqp, hf⟩ := hqPrime.out.pow_inj' (Fact.out : p.Prime) hm.ne' hf0 hcard
   subst hqp
   have hlift := MulChar.gauss_liftNorm F
