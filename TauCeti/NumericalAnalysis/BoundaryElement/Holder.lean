@@ -178,8 +178,8 @@ end SingleLayer
 
 end TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {Ω : Set (WithLp 2 (ℝ × E))}
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E] {Ω : Set (WithLp 2 (ℝ × E))}
 
 /-- **Hölder continuity of the single layer for bounded densities** on a compact Lipschitz boundary
 in the plane or in space: for `0 < β < 1` there is a constant `C` such that for every density `φ`
@@ -191,6 +191,7 @@ theorem Set.IsLipschitzDomainWith.exists_holderWith_singleLayerPotential_of_memL
     ∃ C : ℝ≥0, ∀ φ : WithLp 2 (ℝ × E) → ℝ, MemLp φ ∞ (boundaryMeasure Ω) →
       HolderWith (C * (eLpNorm φ ∞ (boundaryMeasure Ω)).toNNReal) β
         (singleLayerPotential (boundaryMeasure Ω) φ) := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
   have hK : IsCompact (frontier Ω) := isCompact_iff_compactSpace.2 ‹_›
   have hdimF : finrank ℝ (WithLp 2 (ℝ × E)) = finrank ℝ E + 1 := by simp [Nat.add_comm]
   obtain ⟨A, R, hR, hball⟩ := hΩ.exists_boundaryMeasure_closedBall_le hK
@@ -222,6 +223,8 @@ theorem Set.IsLipschitzDomainWith.exists_holderWith_singleLayerPotential {L : �
   exact (hC _ (φ.memLp_top_extendZero hs)).mono (mul_le_mul_right hle C)
 
 /-! ### The double-layer operator and its adjoint -/
+
+variable [FiniteDimensional ℝ E]
 
 /-- **Kernels whose numerator vanishes to second order** on a compact Lipschitz boundary of
 dimension `m`: if `|N x y| ≤ B ‖x - y‖²` and
