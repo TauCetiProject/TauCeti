@@ -19,6 +19,7 @@ import Mathlib.Algebra.AlgebraicCard
 import Mathlib.Analysis.Normed.Group.Ultra
 import Mathlib.RingTheory.Filtration
 import Mathlib.Data.Int.Associated
+import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 import Mathlib.Topology.Algebra.Module.PerfectSpace
 import Mathlib.Topology.Algebra.Ring.Compact
@@ -71,6 +72,7 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
 * `PadicInt.isUnit_of_dvd_one_sub_sq`: `d` is a unit of `ℤ_[p]` whenever `p ∣ 1 - d ^ 2`.
 * `PadicInt.isUnit_two`: `2` is a unit of `ℤ_[p]` for odd `p`.
 * `PadicInt.isUnit_natCast_of_coprime`: a natural number prime to `p` is a unit of `ℤ_[p]`.
+* `PadicInt.isUnit_natCard_units_zmod`: the order `p - 1` of `(ZMod p)ˣ` is a unit of `ℤ_[p]`.
 * `PadicInt.isUnit_natCard_of_isPGroup`: the order of a finite `ℓ`-group is a unit of `ℤ_[p]` for
   a prime `ℓ ≠ p`.
 * `PadicInt.isUnit_natCast_or_isMaximal_span`: a prime is a unit of `ℤ_[p]` or generates a maximal
@@ -274,6 +276,12 @@ theorem isUnit_of_dvd_one_sub_sq {d : ℤ_[p]} (h : (p : ℤ_[p]) ∣ 1 - d ^ 2)
 /-- A natural number prime to `p` is a unit in `ℤ_p`. -/
 theorem isUnit_natCast_of_coprime {n : ℕ} (h : p.Coprime n) : IsUnit (n : ℤ_[p]) :=
   isUnit_iff.mpr (norm_natCast_eq_one_iff.mpr h)
+
+/-- The order `p - 1` of the unit group of `ZMod p` is a unit in `ℤ_p`. -/
+theorem isUnit_natCard_units_zmod : IsUnit (Nat.card (ZMod p)ˣ : ℤ_[p]) := by
+  rw [Nat.card_eq_fintype_card, ZMod.card_units]
+  exact isUnit_natCast_of_coprime <|
+    (Nat.coprime_self_sub_right (Fact.out : p.Prime).one_le).2 (Nat.coprime_one_right p)
 
 /-- The order of a finite `ℓ`-group is a unit in `ℤ_p` for a prime `ℓ ≠ p`. -/
 theorem isUnit_natCard_of_isPGroup {ℓ : ℕ} [Fact ℓ.Prime] (hℓ : ℓ ≠ p) {S : Type*} [Group S]

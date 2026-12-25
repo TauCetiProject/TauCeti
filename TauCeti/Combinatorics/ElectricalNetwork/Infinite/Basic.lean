@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Basic.ENNReal.Basic
+public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Data.Sym.Sym2
 
 import TauCeti.Algebra.BigOperators.Finprod
@@ -39,6 +41,10 @@ and finite sets of pairs with endpoints in `S`.
 
 * `TauCeti.ElectricalNetwork.weight_wired_some`: wiring outside a finite set `S` preserves the
   weight of every vertex `x ∈ S` whose conductance row has finite support.
+* `TauCeti.ElectricalNetwork.ofReal_wired_cond_some_none`: for a finitely supported row,
+  the boundary conductance is the extended nonnegative sum of the outside conductances.
+* `TauCeti.ElectricalNetwork.connected_wired`: wiring a proper finite set in a preconnected
+  network preserves connectivity when the rows inside the set have finite support.
 
 ## References
 
@@ -138,6 +144,52 @@ theorem wired_cond_some_some (S : Finset V) (x y : S) :
 @[simp]
 theorem wired_cond_some_none (S : Finset V) (x : S) :
     (N.wired S).cond (some x) none = ∑ᶠ y ∈ (↑S : Set V)ᶜ, N.cond x y := (rfl)
+
+section
+
+open Function
+
+variable {N} {S : Finset V}
+
+/-- The conductance to the wired boundary is the total outside conductance,
+expressed as an extended nonnegative sum. -/
+theorem ofReal_wired_cond_some_none (x : S) (hx : (support (N.cond x)).Finite) :
+    ENNReal.ofReal ((N.wired S).cond (some x) none) =
+      ∑' y : ↥((↑S : Set V)ᶜ), ENNReal.ofReal (N.cond x y) := by
+  have hf : HasFiniteSupport (fun y : ↥((↑S : Set V)ᶜ) => N.cond x y) :=
+    hx.preimage Subtype.val_injective.injOn
+  rw [wired_cond_some_none, ← finsum_set_coe_eq_finsum_mem,
+    ← tsum_eq_finsum (L := SummationFilter.unconditional _) hf,
+    ENNReal.ofReal_tsum_of_nonneg (fun y : ↥((↑S : Set V)ᶜ) => N.nonneg x y)
+      (summable_of_hasFiniteSupport hf)]
+
+/-- Wiring a proper finite subset of a preconnected network gives a connected network
+provided the conductance rows inside the set have finite support. -/
+theorem connected_wired (hc : N.graph.Preconnected)
+    (hf : ∀ x : S, (support (N.cond x)).Finite) (hs : ∃ y, y ∉ S) :
+    (N.wired S).graph.Connected := by
+  refine (SimpleGraph.connected_iff_exists_forall_reachable _).2 ⟨none, ?_⟩
+  rintro (_ | x)
+  · exact .rfl
+  -- An edge leaving the reachable interior must leave S, hence leads to the boundary.
+  let K := {v : V | ∃ hv : v ∈ S, (N.wired S).graph.Reachable (some x) (some ⟨v, hv⟩)}
+  obtain ⟨b, hb⟩ := hs
+  have hb' : b ∉ K := fun ⟨h, _⟩ => hb h
+  obtain ⟨v, ⟨hv, hreach⟩, w, hw, hadj⟩ :=
+    hc.exists_adj_of_mem_of_notMem (s := K) (a := x.val) ⟨x.property, .rfl⟩ hb'
+  have hp := N.cond_pos_of_adj hadj
+  have hout : w ∉ S := by
+    intro h
+    apply hw
+    refine ⟨h, hreach.trans ((N.wired S).reachable_of_cond_pos ?_)⟩
+    rwa [wired_cond_some_some]
+  apply SimpleGraph.Reachable.symm
+  refine hreach.trans ((N.wired S).reachable_of_cond_pos ?_)
+  rw [← ENNReal.ofReal_pos, ofReal_wired_cond_some_none _ (hf _)]
+  exact (ENNReal.ofReal_pos.mpr hp).trans_le
+    (le_tsum (fun y : ↥((↑S : Set V)ᶜ) => ENNReal.ofReal (N.cond v y)) ⟨w, hout⟩)
+
+end
 
 /-- Conductance from the merged vertex `none` to a vertex of `S`. -/
 @[simp]

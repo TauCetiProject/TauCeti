@@ -345,16 +345,14 @@ the same avatar agree on all marked curves over `ℂ`. -/
 theorem IsWeakArithmeticForm.apply_eq_of_analyticAvatar_eq (hf : IsWeakArithmeticForm k f)
     (hg : IsWeakArithmeticForm k g) (h : analyticAvatar k f = analyticAvatar k g) :
     f (.of ℂ ℂ) = g (.of ℂ ℂ) := by
-  funext X
-  obtain ⟨Y, rfl⟩ :=
-    (ofPoint_bijective (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection).2 X
-  obtain ⟨z, C, hC⟩ := exists_smul_pointedWeierstrassCurve_eq Y.property
-  obtain rfl : C • ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩ = Y :=
-    Subtype.ext hC
-  have hz := congrFun h z
-  rw [analyticAvatar_apply, analyticAvatar_apply,
-    mul_right_inj' (zpow_ne_zero _ two_pi_I_ne_zero), muMarkedWeierstrassCurve_def] at hz
-  rw [map_smul, (hf.hasWeight (.of ℂ ℂ)).apply_smul, (hg.hasWeight (.of ℂ ℂ)).apply_smul, hz]
+  have hζ := (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
+  have h0 := (((hf.hasWeight (.of ℂ ℂ)).sub (hg.hasWeight (.of ℂ ℂ))).comp
+    (ofPoint hζ)).eq_zero_of_pointedWeierstrassCurve fun z ↦ by
+      have hz := congrFun h z
+      rw [analyticAvatar_apply, analyticAvatar_apply,
+        mul_right_inj' (zpow_ne_zero _ two_pi_I_ne_zero), muMarkedWeierstrassCurve_def] at hz
+      simp [hz]
+  exact sub_eq_zero.mp ((ofPoint_bijective hζ).surjective.injective_comp_right h0)
 
 /-- The avatar of `c₄` is the normalized Eisenstein series `E₄`. -/
 theorem analyticAvatar_c₄ :

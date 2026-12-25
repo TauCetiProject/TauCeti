@@ -156,7 +156,7 @@ theorem mfderiv_subtypeVal_outwardUnitNormal_scalarRegularSublevel
   let : RiemannianBundle (fun x : {x | f x ≤ a} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
     ⟨(scalarRegularSublevelMetric hf hreg hn).toRiemannianMetric⟩
   have hqa : f (q : {x | f x ≤ a}) = a :=
-    (Set.ext_iff.mp (boundary_scalarRegularSublevel hreg hn ENat.LEInfty.out hf) _).mp q.property
+    apply_eq_of_mem_boundary_scalarRegularSublevel hreg hn ENat.LEInfty.out hf q
   -- `f ∘ j` attains its maximum `a` at `q`, so its gradient is `c • ν_out q` with `c ≥ 0`.
   set c := ‖mvfderiv (𝓡∂ (n + 1)) (-(f ∘ Subtype.val : {x | f x ≤ a} → ℝ))
     (q : {x | f x ≤ a})‖ with hc_def

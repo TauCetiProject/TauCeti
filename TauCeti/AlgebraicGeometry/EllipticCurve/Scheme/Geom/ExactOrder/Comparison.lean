@@ -24,7 +24,9 @@ schemes and identifies the Drinfeld and naive moduli problems for points of exac
 (`EllipticCurveGeom.isOfExactOrder_iff_forall_pow_left_apply_ne`), and over a field it says that `P`
 has order `N` (`EllipticCurveGeom.isOfExactOrder_iff_orderOf_eq`). For a section `[x : y : 1]` of an
 elliptic Weierstrass curve over a reduced ring this is a condition on the values of the division
-polynomials at `x` (`WeierstrassCurve.isOfExactOrder_affineSection_iff`).
+polynomials at `x` (`WeierstrassCurve.isOfExactOrder_affineSection_iff`). Over a separably closed
+field in which `N` is invertible, the points of exact order `N` are counted by Jordan's totient
+function `J₂(N)` (`EllipticCurveGeom.natCard_isOfExactOrder`).
 
 ## References
 
@@ -106,6 +108,17 @@ theorem isOfExactOrder_iff_orderOf_eq {K : Type u} [Field K] {E : EllipticCurveG
     E.IsOfExactOrder P N ↔ orderOf P = N :=
   (isOfExactOrder_iff_isOfNaiveExactOrder fun s ↦
     (Spec.natCast_residueField_ne_zero_iff s).mpr hN).trans isOfNaiveExactOrder_iff_orderOf_eq
+
+/-- Over a separably closed field where `N` is invertible, an elliptic curve has
+`J₂(N) = N² ∏_{p ∣ N} (1 - p⁻²)` points of exact order `N`, where `J₂` is Jordan's totient
+function. -/
+theorem natCard_isOfExactOrder {K : Type u} [Field K] [IsSepClosed K]
+    (E : EllipticCurveGeom (Spec (.of K))) (hN : (N : K) ≠ 0) :
+    (Nat.card {P : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap // E.IsOfExactOrder P N} : ℤ) =
+      ArithmeticFunction.jordanTotient 2 N := by
+  simp only [isOfExactOrder_iff_isOfNaiveExactOrder fun s ↦
+    (Spec.natCast_residueField_ne_zero_iff s).mpr hN]
+  exact E.natCard_isOfNaiveExactOrder hN
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom
 

@@ -35,6 +35,9 @@ pairs; diagonal scalar isometries `(λ • 1, λ • 1)` (with `star λ * λ = 1
   `unitaryGroupOf T` and `unitaryGroupOf S` lies in `unitaryGroupOf (T ⊗ₖ S)`.
 * `Matrix.unitaryGroupOf.coe_dualPairHom`, `Matrix.unitaryGroupOf.coe_val_dualPairHom`:
   coercion lemmas unfolding `dualPairHom` to `GeneralLinearGroup.kroneckerHom` and `⊗ₖ`.
+* `Matrix.GeneralLinearGroup.kroneckerHom_mul_kroneckerHom_mul_inv_eq_map`: the action
+  `(g, h) ↦ h ⊗ (g⁻¹)ᵀ` carries conjugations that are images of a ring homomorphism to the image
+  of the corresponding Kronecker product.
 
 ## Provenance
 
@@ -104,3 +107,22 @@ theorem coe_val_dualPairHom {S K : Matrix n n R} {T : Matrix m m R} (hSK : S * K
 end unitaryGroupOf
 
 end Matrix
+
+namespace Matrix.GeneralLinearGroup
+
+variable {R S m n : Type*} [CommRing R] [CommRing S] [Fintype m] [DecidableEq m] [Fintype n]
+  [DecidableEq n]
+
+/-- The contragredient-tensor action is compatible with conjugation: if `x₁ κ x⁻¹` and
+`y₁ κ' y⁻¹` are the images under `f` of `a` and `a'`, then
+`(y₁ ⊗ (x₁⁻¹)ᵀ) (κ' ⊗ (κ⁻¹)ᵀ) (y ⊗ (x⁻¹)ᵀ)⁻¹` is the image of `a' ⊗ (a⁻¹)ᵀ`. -/
+theorem kroneckerHom_mul_kroneckerHom_mul_inv_eq_map (f : R →+* S) {x x₁ κ : GL m S}
+    {y y₁ κ' : GL n S} {a : GL m R} {a' : GL n R} (h : x₁ * κ * x⁻¹ = map f a)
+    (h' : y₁ * κ' * y⁻¹ = map f a') :
+    kroneckerHom (y₁, inverseTranspose x₁) * kroneckerHom (κ', inverseTranspose κ) *
+        (kroneckerHom (y, inverseTranspose x))⁻¹ =
+      map f (kroneckerHom (a', inverseTranspose a)) := by
+  rw [← map_inv, ← map_mul, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk, Prod.mk_mul_mk, ← map_inv,
+    ← map_mul, ← map_mul, h, h', map_kroneckerHom, map_inverseTranspose]
+
+end Matrix.GeneralLinearGroup
