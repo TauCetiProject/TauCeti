@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Bialgebra.Convolution
 public import Mathlib.RingTheory.Coalgebra.GroupLike
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import Mathlib.LinearAlgebra.LeftExact
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Comultiplication as a convolution product
@@ -72,6 +73,9 @@ injective.
   post-composing with an arbitrary algebra map out of the tensor square.
 * `AlgHom.toConv_mul_toConv`: the convolution product of two algebra-map points `f` and `g` is
   the point `μ ∘ (f ⊗ g) ∘ Δ`.
+* `AlgHom.convMul_toConv_comp_apply` and `AlgHom.toConv_comp_convMul_apply`: the values of the
+  products `g * (b ∘ f)` and `(a ∘ f) * g` of points, for an algebra map `f`, in terms of
+  `(id ⊗ f) ∘ Δ` and `(f ⊗ id) ∘ Δ`.
 * `AlgHom.convMul_comp_bialgHom_distrib'`: pre-composition with a morphism of bialgebras
   distributes over the convolution product of algebra maps, for a source that need not be
   commutative.
@@ -296,6 +300,34 @@ theorem _root_.AlgHom.toConv_mul_toConv {A : Type*} [CommSemiring A] [Algebra R 
       (Bialgebra.comulAlgHom R H)) := by
   rw [AlgHom.toConv_comp_comulAlgHom, Algebra.TensorProduct.lift_comp_includeLeft,
     Algebra.TensorProduct.lift_comp_includeRight']
+
+/-- The value at `c` of the product of the points `g` and `b ∘ f` is the value of the product map of
+`g` and `b` at `(id ⊗ f)(Δ c)`. -/
+theorem _root_.AlgHom.convMul_toConv_comp_apply {D A : Type*} [Semiring D] [Algebra R D]
+    [CommSemiring A] [Algebra R A] (g : H →ₐ[R] A) (b : D →ₐ[R] A) (f : H →ₐ[R] D) (c : H) :
+    (toConv g * toConv (b.comp f)).ofConv c =
+      Algebra.TensorProduct.lift g b (fun _ _ ↦ .all _ _)
+        (f.toLinearMap.lTensor H (Coalgebra.comul (R := R) c)) := by
+  have h : (Algebra.TensorProduct.lift g b fun _ _ ↦ .all _ _).comp
+      (Algebra.TensorProduct.map (AlgHom.id R H) f) =
+        Algebra.TensorProduct.lift g (b.comp f) fun _ _ ↦ .all _ _ := by
+    ext <;> simp
+  rw [AlgHom.lTensor_toLinearMap_apply, ← AlgHom.comp_apply, h]
+  exact AlgHom.convMul_apply (toConv g) (toConv (b.comp f)) c
+
+/-- The value at `c` of the product of the points `a ∘ f` and `g` is the value of the product map of
+`a` and `g` at `(f ⊗ id)(Δ c)`. -/
+theorem _root_.AlgHom.toConv_comp_convMul_apply {D A : Type*} [Semiring D] [Algebra R D]
+    [CommSemiring A] [Algebra R A] (a : D →ₐ[R] A) (f : H →ₐ[R] D) (g : H →ₐ[R] A) (c : H) :
+    (toConv (a.comp f) * toConv g).ofConv c =
+      Algebra.TensorProduct.lift a g (fun _ _ ↦ .all _ _)
+        (f.toLinearMap.rTensor H (Coalgebra.comul (R := R) c)) := by
+  have h : (Algebra.TensorProduct.lift a g fun _ _ ↦ .all _ _).comp
+      (Algebra.TensorProduct.map f (AlgHom.id R H)) =
+        Algebra.TensorProduct.lift (a.comp f) g fun _ _ ↦ .all _ _ := by
+    ext <;> simp
+  rw [AlgHom.rTensor_toLinearMap_apply, ← AlgHom.comp_apply, h]
+  exact AlgHom.convMul_apply (toConv (a.comp f)) (toConv g) c
 
 /-- **Pre-composition with a morphism of bialgebras distributes over convolution**:
 `(f * g) ∘ h = (f ∘ h) * (g ∘ h)` for algebra maps `f g : H →ₐ[R] A` into a commutative algebra and

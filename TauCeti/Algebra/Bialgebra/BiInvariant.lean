@@ -105,32 +105,6 @@ section Points
 
 variable {A : Type*} [CommSemiring A] [Algebra R A]
 
-/-- The value at `c` of the product of the points `g` and `b ∘ f` is the value of the product map of
-`g` and `b` at `(id ⊗ f)(Δ c)`. -/
-theorem convMul_toConv_comp_apply (g : C →ₐ[R] A) (b : D →ₐ[R] A) (f : C →ₐ[R] D) (c : C) :
-    (toConv g * toConv (b.comp f)).ofConv c =
-      Algebra.TensorProduct.lift g b (fun _ _ ↦ .all _ _)
-        (f.toLinearMap.lTensor C (comul (R := R) c)) := by
-  have h : (Algebra.TensorProduct.lift g b fun _ _ ↦ .all _ _).comp
-      (Algebra.TensorProduct.map (AlgHom.id R C) f) =
-        Algebra.TensorProduct.lift g (b.comp f) fun _ _ ↦ .all _ _ := by
-    ext <;> simp
-  rw [lTensor_toLinearMap_apply, ← comp_apply, h]
-  exact convMul_apply (toConv g) (toConv (b.comp f)) c
-
-/-- The value at `c` of the product of the points `a ∘ f` and `g` is the value of the product map of
-`a` and `g` at `(f ⊗ id)(Δ c)`. -/
-theorem toConv_comp_convMul_apply (a : D →ₐ[R] A) (f : C →ₐ[R] D) (g : C →ₐ[R] A) (c : C) :
-    (toConv (a.comp f) * toConv g).ofConv c =
-      Algebra.TensorProduct.lift a g (fun _ _ ↦ .all _ _)
-        (f.toLinearMap.rTensor C (comul (R := R) c)) := by
-  have h : (Algebra.TensorProduct.lift a g fun _ _ ↦ .all _ _).comp
-      (Algebra.TensorProduct.map f (AlgHom.id R C)) =
-        Algebra.TensorProduct.lift (a.comp f) g fun _ _ ↦ .all _ _ := by
-    ext <;> simp
-  rw [rTensor_toLinearMap_apply, ← comp_apply, h]
-  exact convMul_apply (toConv (a.comp f)) (toConv g) c
-
 /-- A right invariant element has the same value at `g * b` and at `g`, for a point `g` of the group
 and the image `b ∘ f` of a point `b` of `D`, with values in a commutative algebra. -/
 theorem convMul_apply_of_mem_rightInvariants (hc : c ∈ f.rightInvariants) (g : C →ₐ[R] A)

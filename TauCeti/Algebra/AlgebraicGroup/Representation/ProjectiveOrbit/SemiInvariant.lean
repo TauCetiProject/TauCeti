@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Basi
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Normal.SubgroupWeights
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
 public import Mathlib.RingTheory.HopfAlgebra.GroupLike
-import TauCeti.Algebra.Bialgebra.BiInvariant
+import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
