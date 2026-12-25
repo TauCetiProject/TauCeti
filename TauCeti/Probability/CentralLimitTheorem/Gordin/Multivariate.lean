@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.CentralLimitTheorem.Gordin.Basic
 public import TauCeti.Probability.MarkovChain.AsymptoticCovariance
-import Mathlib.Probability.CramerWold
+import TauCeti.Probability.CramerWold
 
 /-!
 # The multivariate central limit theorem for finite Markov chains
@@ -64,19 +64,15 @@ theorem tendstoInDistribution_markovChainLaw_euclidean (hπ : κ.Invariant π) (
       (fun _ ↦ markovChainLaw ν κ) μ' := by
   have hS := posSemidef_asymptoticCovariance hπ
     (isUnit_one_sub_transitionMatrix_add_stationaryMatrix π) f
-  refine .of_inner hZ.aemeasurable (fun n ↦ ?_) fun t ↦ ?_
-  · have hf (j : ℕ) : Measurable fun ω : ℕ → S ↦ f (ω j) :=
-      (measurable_of_finite f).comp (measurable_pi_apply j)
-    exact ((Finset.measurable_fun_sum _ fun j _ ↦
-      (hf j).sub_const _).const_smul (√n)⁻¹).aemeasurable
-  · -- The limit law of the inner product with `t`.
-    have ht : HasLaw (fun ω ↦ ⟪Z ω, t⟫)
-        (gaussianReal 0 (κ.asymptoticVariance π fun x ↦ ⟪f x, t⟫).toNNReal) μ' := by
-      have h := (measurePreserving_inner_multivariateGaussian (μ := 0) hS t).hasLaw.comp hZ
-      rw [inner_zero_right, dotProduct_asymptoticCovariance_mulVec] at h
-      simpa only [Function.comp_def, real_inner_comm t] using h
-    convert hπ.tendstoInDistribution_markovChainLaw ν (fun x ↦ ⟪f x, t⟫) ht using 3 with n ω
-    rw [real_inner_smul_left, sum_inner]
-    simp only [real_inner_comm t, inner_sub_right, integral_inner .of_finite]
+  refine TauCeti.tendstoInDistribution_iff_tendstoInDistribution_inner_dep.mpr fun t ↦ ?_
+  -- The limit law of the inner product with `t`.
+  have ht : HasLaw (fun ω ↦ ⟪Z ω, t⟫)
+      (gaussianReal 0 (κ.asymptoticVariance π fun x ↦ ⟪f x, t⟫).toNNReal) μ' := by
+    have h := (measurePreserving_inner_multivariateGaussian (μ := 0) hS t).hasLaw.comp hZ
+    rw [inner_zero_right, dotProduct_asymptoticCovariance_mulVec] at h
+    simpa only [Function.comp_def, real_inner_comm t] using h
+  convert hπ.tendstoInDistribution_markovChainLaw ν (fun x ↦ ⟪f x, t⟫) ht using 3 with n ω
+  rw [real_inner_smul_left, sum_inner]
+  simp only [real_inner_comm t, inner_sub_right, integral_inner .of_finite]
 
 end ProbabilityTheory.Kernel.Invariant

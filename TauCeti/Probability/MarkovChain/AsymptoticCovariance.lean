@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Probability.MarkovChain.AsymptoticVariance
+import TauCeti.Algebra.BigOperators.Finset.SumComm
 
 /-!
 # The asymptotic covariance matrix of a finite Markov chain
@@ -29,6 +30,9 @@ of the limit in the multivariate central limit theorem
 
 * `ProbabilityTheory.Kernel.asymptoticCovariance_apply_self`: its diagonal entries are the
   asymptotic variances of the coordinates.
+* `ProbabilityTheory.Kernel.asymptoticCovariance_smul`,
+  `ProbabilityTheory.Kernel.asymptoticCovariance_add_const`: scaling `f` by `a` scales the matrix by
+  `a ^ 2`, and adding a constant vector does not change it.
 * `ProbabilityTheory.Kernel.asymptoticCovariance_apply_eq_sum_sum`: its entries as a bilinear form
   in the centred coordinates.
 * `ProbabilityTheory.Kernel.dotProduct_asymptoticCovariance_mulVec`: its quadratic form at `t` is
@@ -82,6 +86,18 @@ theorem asymptoticCovariance_apply_self (κ : Kernel S S) (π : Measure S)
   rw [asymptoticCovariance_apply, h]
   ring
 
+/-- The asymptotic covariance matrix is quadratic: scaling `f` by `a` scales it by `a ^ 2`. -/
+@[simp]
+theorem asymptoticCovariance_smul (κ : Kernel S S) (π : Measure S) (a : ℝ)
+    (f : S → EuclideanSpace ℝ ι) :
+    κ.asymptoticCovariance π (a • f) = a ^ 2 • κ.asymptoticCovariance π f := by
+  ext i j
+  have h (g : S → ℝ) : κ.asymptoticVariance π (fun x ↦ a * g x) =
+      a ^ 2 * κ.asymptoticVariance π g := κ.asymptoticVariance_smul π a g
+  simp only [asymptoticCovariance_apply, Pi.smul_apply, PiLp.smul_apply, Matrix.smul_apply,
+    smul_eq_mul, ← mul_add, h]
+  ring
+
 /-- The asymptotic covariance matrix is symmetric. -/
 theorem isSymm_asymptoticCovariance (κ : Kernel S S) (π : Measure S)
     (f : S → EuclideanSpace ℝ ι) : (κ.asymptoticCovariance π f).IsSymm :=
@@ -90,6 +106,15 @@ theorem isSymm_asymptoticCovariance (κ : Kernel S S) (π : Measure S)
     ring
 
 variable [MeasurableSingletonClass S]
+
+/-- Adding a constant vector to `f` does not change its asymptotic covariance matrix. -/
+@[simp]
+theorem asymptoticCovariance_add_const (κ : Kernel S S) (π : Measure S) [IsProbabilityMeasure π]
+    (f : S → EuclideanSpace ℝ ι) (c : EuclideanSpace ℝ ι) :
+    κ.asymptoticCovariance π (fun x ↦ f x + c) = κ.asymptoticCovariance π f := by
+  ext i j
+  simp only [asymptoticCovariance_apply, PiLp.add_apply, add_add_add_comm _ (c i) _ (c j),
+    asymptoticVariance_add_const]
 
 /-- The asymptotic covariances as a bilinear form in the centred coordinates, whose kernel is that
 of `ProbabilityTheory.Kernel.asymptoticVariance_eq_sum_sum`. -/
@@ -108,10 +133,12 @@ theorem asymptoticCovariance_apply_eq_sum_sum (κ : Kernel S S) (π : Measure S)
     · ring
   have hadd : ∫ z, (f z i + f z j) ∂π = ∫ z, f z i ∂π + ∫ z, f z j ∂π :=
     integral_add .of_finite .of_finite
-  rw [asymptoticCovariance_apply]
-  simp only [asymptoticVariance_eq_sum_sum, hadd]
-  change (∑ x, ∑ y, _ * M x y * _ - ∑ x, ∑ y, _ * M x y * _ - ∑ x, ∑ y, _ * M x y * _) / 2 =
-    ∑ x, ∑ y, _ * M x y * _
+  have hvar (g : S → ℝ) : κ.asymptoticVariance π g =
+      ∑ x, ∑ y, (g x - ∫ z, g z ∂π) * M x y * (g y - ∫ z, g z ∂π) :=
+    κ.asymptoticVariance_eq_sum_sum π g
+  suffices h : κ.asymptoticCovariance π f i j =
+      ∑ x, ∑ y, (f x i - ∫ z, f z i ∂π) * M x y * (f y j - ∫ z, f z j ∂π) from h
+  simp only [asymptoticCovariance_apply, hvar, hadd]
   -- The two mixed terms agree, by the symmetry of `M`.
   have hswap : ∑ x, ∑ y, (f x j - ∫ z, f z j ∂π) * M x y * (f y i - ∫ z, f z i ∂π) =
       ∑ x, ∑ y, (f x i - ∫ z, f z i ∂π) * M x y * (f y j - ∫ z, f z j ∂π) := by
@@ -140,16 +167,9 @@ theorem dotProduct_asymptoticCovariance_mulVec (κ : Kernel S S) (π : Measure S
   simp only [hc, dotProduct, Matrix.mulVec, asymptoticCovariance_apply_eq_sum_sum, sum_mul,
     mul_sum]
   -- Both sides are sums over `i, j, x, y` of the same terms, in different orders.
-  have hcomm (F : ι → ι → S → S → ℝ) :
-      ∑ i, ∑ j, ∑ x, ∑ y, F i j x y = ∑ x, ∑ y, ∑ j, ∑ i, F i j x y := by
-    calc ∑ i, ∑ j, ∑ x, ∑ y, F i j x y = ∑ i, ∑ x, ∑ y, ∑ j, F i j x y :=
-          sum_congr rfl fun i _ ↦
-            Finset.sum_comm.trans (sum_congr rfl fun x _ ↦ Finset.sum_comm)
-      _ = ∑ x, ∑ y, ∑ j, ∑ i, F i j x y := Finset.sum_comm.trans (sum_congr rfl fun x _ ↦
-          Finset.sum_comm.trans (sum_congr rfl fun y _ ↦ Finset.sum_comm))
-  rw [hcomm]
-  refine sum_congr rfl fun x _ ↦ sum_congr rfl fun y _ ↦ sum_congr rfl fun j _ ↦
-    sum_congr rfl fun i _ ↦ ?_
+  rw [Finset.sum_comm_pairs]
+  refine sum_congr rfl fun x _ ↦ sum_congr rfl fun y _ ↦ Finset.sum_comm.trans
+    (sum_congr rfl fun j _ ↦ sum_congr rfl fun i _ ↦ ?_)
   ring
 
 omit [Fintype ι] in
