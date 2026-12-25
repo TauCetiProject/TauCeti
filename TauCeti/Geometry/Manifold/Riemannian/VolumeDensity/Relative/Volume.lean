@@ -36,8 +36,10 @@ with fixed compact support on a noncompact manifold in
 
 * `Bundle.ContMDiffRiemannianMetric.contMDiffAt_relativeVolume_integrand`: the integrand
   `J(g₀, g_t) - 1` of the relative volume of a family of metrics is jointly `C^k` in `(t, x)`.
-* `Bundle.ContMDiffRiemannianMetric.relativeVolume_eq_sub_of_isCompact`: the relative volume
-  is the difference of the two volumes of a compact set outside which the density is one.
+* `Bundle.ContMDiffRiemannianMetric.relativeVolume_eq_sub_of_measure_ne_top` and
+  `Bundle.ContMDiffRiemannianMetric.relativeVolume_eq_sub_of_isCompact`: the relative volume is
+  the difference of the two volumes of a set outside which the density is one, if the set has
+  finite volume for both metrics, in particular if it is compact.
 * `Bundle.ContMDiffRiemannianMetric.relativeVolume_eq_sub`: on a compact manifold the relative
   volume is the difference of the total volumes.
 * `Bundle.ContMDiffRiemannianMetric.relativeVolume_add_relativeVolume`: on a compact manifold,
@@ -84,30 +86,41 @@ theorem relativeVolume_def :
 theorem relativeVolume_self : relativeVolume g g = 0 := by
   simp [relativeVolume_def]
 
+/-- If the relative volume density is one outside a set of finite volume for both metrics, the
+relative volume is the difference of the two volumes of that set. The set need not be
+measurable. -/
+theorem relativeVolume_eq_sub_of_measure_ne_top {S : Set M}
+    (h : riemannianVolume I (WithMetric g) (WithMetric.ofWithMetric ⁻¹' S) ≠ ⊤)
+    (h' : riemannianVolume I (WithMetric g') (WithMetric.ofWithMetric ⁻¹' S) ≠ ⊤)
+    (hJ : ∀ x ∉ S, relativeVolumeDensity g g' x = 1) :
+    relativeVolume g g' =
+      (riemannianVolume I (WithMetric g')).real (WithMetric.ofWithMetric ⁻¹' S) -
+        (riemannianVolume I (WithMetric g)).real (WithMetric.ofWithMetric ⁻¹' S) := by
+  have hmeas : AEStronglyMeasurable (fun x : WithMetric g ↦
+      relativeVolumeDensity g g' x.ofWithMetric)
+      ((riemannianVolume I (WithMetric g)).restrict (WithMetric.ofWithMetric ⁻¹' S)) :=
+    ((continuous_relativeVolumeDensity g g').comp
+      WithMetric.continuous_ofWithMetric).aestronglyMeasurable
+  have hnonneg := ae_of_all ((riemannianVolume I (WithMetric g)).restrict
+    (WithMetric.ofWithMetric ⁻¹' S)) fun x ↦ relativeVolumeDensity_nonneg g g' x.ofWithMetric
+  rw [riemannianVolume_eq_setLIntegral_relativeVolumeDensity g g'] at h'
+  rw [relativeVolume_def, ← setIntegral_eq_integral_of_forall_compl_eq_zero
+      (s := WithMetric.ofWithMetric ⁻¹' S) fun x hx ↦ sub_eq_zero.mpr (hJ x.ofWithMetric hx),
+    integral_sub ⟨hmeas, (hasFiniteIntegral_iff_ofReal hnonneg).2 h'.lt_top⟩
+      (integrableOn_const h), setIntegral_const, smul_eq_mul, mul_one,
+    integral_eq_lintegral_of_nonneg_ae hnonneg hmeas,
+    ← riemannianVolume_eq_setLIntegral_relativeVolumeDensity, ← measureReal_def]
+
 /-- If the relative volume density is one outside a compact set, the relative volume is the
 difference of the two volumes of that set. -/
-theorem relativeVolume_eq_sub_of_isCompact [T2Space M] {K : Set M}
-    (g₀ : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
-    (g₁ : ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x))
-    (hK : IsCompact K) (hJ : ∀ x ∉ K, relativeVolumeDensity g₀ g₁ x = 1) :
-    relativeVolume g₀ g₁ =
-      (riemannianVolume I (WithMetric g₁)).real (WithMetric.ofWithMetric ⁻¹' K) -
-        (riemannianVolume I (WithMetric g₀)).real (WithMetric.ofWithMetric ⁻¹' K) := by
-  borelize M
-  let K₀ : Set (WithMetric g₀) := WithMetric.ofWithMetric ⁻¹' K
-  let μ₀ := riemannianVolume I (WithMetric g₀)
-  let F (x : WithMetric g₀) := relativeVolumeDensity g₀ g₁ x.ofWithMetric
-  have hK₀ : IsCompact K₀ := (WithMetric.isCompact_preimage_ofWithMetric g₀).mpr hK
-  have hF : IntegrableOn F K₀ μ₀ := ContinuousOn.integrableOn_compact hK₀
-    ((g₀.continuous_relativeVolumeDensity g₁).comp WithMetric.continuous_ofWithMetric).continuousOn
-  have hzero (x : WithMetric g₀) (hx : x ∉ K₀) : F x - 1 = 0 :=
-    sub_eq_zero.mpr (hJ x.ofWithMetric hx)
-  rw [relativeVolume_def, ← setIntegral_eq_integral_of_forall_compl_eq_zero hzero,
-    riemannianVolume_real_eq_setIntegral_relativeVolumeDensity g₀ g₁ hK.measurableSet]
-  change ∫ x in K₀, (F x - 1) ∂μ₀ = (∫ x in K₀, F x ∂μ₀) - μ₀.real K₀
-  have h₁ : IntegrableOn (fun _ : WithMetric g₀ ↦ (1 : ℝ)) K₀ μ₀ :=
-    integrableOn_const hK₀.measure_lt_top.ne
-  simp [integral_sub hF h₁, measureReal_def]
+theorem relativeVolume_eq_sub_of_isCompact {K : Set M} (hK : IsCompact K)
+    (hJ : ∀ x ∉ K, relativeVolumeDensity g g' x = 1) :
+    relativeVolume g g' =
+      (riemannianVolume I (WithMetric g')).real (WithMetric.ofWithMetric ⁻¹' K) -
+        (riemannianVolume I (WithMetric g)).real (WithMetric.ofWithMetric ⁻¹' K) :=
+  relativeVolume_eq_sub_of_measure_ne_top g g'
+    ((WithMetric.isCompact_preimage_ofWithMetric g).mpr hK).measure_lt_top.ne
+    ((WithMetric.isCompact_preimage_ofWithMetric g').mpr hK).measure_lt_top.ne hJ
 
 end RelativeVolume
 
@@ -149,14 +162,8 @@ variable [CompactSpace M] (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ Ta
 theorem relativeVolume_eq_sub :
     relativeVolume g g' =
       riemannianTotalVolume I (WithMetric g') - riemannianTotalVolume I (WithMetric g) := by
-  have hJ : Integrable (fun x : WithMetric g ↦ relativeVolumeDensity g g' x.ofWithMetric)
-      (riemannianVolume I (WithMetric g)) := by
-    simpa only [smul_eq_mul, mul_one] using
-      (integrable_riemannianVolume_iff_integrable_relativeVolumeDensity_smul g g'
-        fun _ ↦ (1 : ℝ)).1 (integrable_const 1)
-  rw [relativeVolume_def, integral_sub hJ (integrable_const 1),
-    riemannianTotalVolume_eq_integral_relativeVolumeDensity, integral_const_riemannianVolume,
-    one_mul]
+  simpa only [preimage_univ, riemannianTotalVolume_def] using
+    relativeVolume_eq_sub_of_isCompact g g' isCompact_univ fun x hx ↦ absurd (mem_univ x) hx
 
 variable {n'' : ℕ∞ω} (g'' : ContMDiffRiemannianMetric I n'' E (fun x : M ↦ TangentSpace I x))
 

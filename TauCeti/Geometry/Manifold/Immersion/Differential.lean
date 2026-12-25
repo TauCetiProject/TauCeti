@@ -16,6 +16,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
 /-!
@@ -71,16 +72,6 @@ noncomputable section
 
 open Set Function Topology Manifold
 open scoped ContDiff Manifold
-
-/-- On normed spaces, the manifold derivative is injective exactly when the Fréchet derivative
-is. -/
-theorem TauCeti.injective_mfderiv_iff_injective_fderiv {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-    {f : E → F} {x : E} :
-    Injective (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) f x) ↔ Injective (fderiv 𝕜 f x) := by
-  rw [mfderiv_eq_fderiv]
-  exact ((NormedSpace.fromTangentSpace (𝕜 := 𝕜) (f x)).symm.injective.of_comp_iff _).trans
-    (Injective.of_comp_iff' _ (NormedSpace.fromTangentSpace (𝕜 := 𝕜) x).bijective)
 
 section Euclidean
 
