@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Map
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.Action
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.Metric
+import TauCeti.CategoryTheory.EssentialImage
 
 /-!
 # The image of a stability condition under a triangulated equivalence
@@ -164,12 +165,8 @@ theorem mass_map_obj (E : C) : (σ.map F g h).mass (F.obj E) = σ.mass E := by
 pre-stability conditions. -/
 @[simp]
 theorem edist_map_map : edist (σ.map F g h) (τ.map F g h) = edist σ τ := by
-  rw [edist_eq_max, edist_eq_max, map_slicing, map_slicing, Slicing.edist_map_map]
-  congr 1
-  refine le_antisymm (iSup_le fun Y ↦ le_iSup_of_le (F.objPreimage Y) ?_)
-    (iSup_le fun E ↦ le_iSup_of_le (F.obj E) (by simp))
-  have e := F.objObjPreimageIso Y
-  rw [← mass_congr _ e, ← mass_congr _ e, mass_map_obj, mass_map_obj]
+  rw [edist_eq_max, edist_eq_max, ← F.iSup_comp_obj fun _ _ e ↦ by simp only [mass_congr _ e]]
+  simp
 
 end AddZeroClass
 
