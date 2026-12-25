@@ -27,6 +27,12 @@ is assumed.
 
 * `TauCeti.GroupScheme.exists_smoothOfRelativeDimension`: `G` is smooth of relative dimension `n`
   over `k` for some `n`, and `n` is the dimension of `G`.
+
+## References
+
+* [Stacks Project, Lemma 39.8.1](https://stacks.math.columbia.edu/tag/045X): group schemes locally
+  of finite type over a field are equidimensional. The proof here is the same argument, extending
+  the ground field and then translating, for smooth group schemes.
 -/
 
 public section
