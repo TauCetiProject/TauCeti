@@ -106,47 +106,6 @@ namespace TauCeti
 
 namespace SymmetricFunction
 
-/-! ### The series of a family of tensors, one in each degree -/
-
-section TwoAlphabetSum
-
-variable {R : Type*} [CommRing R]
-
-/-- If each `zₙ` is a finite sum of tensors `w n i`, then `∑ₙ κ(zₙ)` is the sum of all the
-`κ(w n i)`. -/
-private theorem hasSum_twoAlphabetSum_of_sum_eq [TopologicalSpace R] {ι : ℕ → Type*}
-    [∀ n, Fintype (ι n)]
-    {z : ∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n}
-    {w : ∀ n, ι n → stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n}
-    (h : ∀ n, ∑ i, w n i = z n) :
-    HasSum (fun p : Σ n, ι n => twoAlphabetMap R
-      (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) p.1)
-        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) p.1) (w p.1 p.2)))
-      (twoAlphabetSum R z) := by
-  refine MvPowerSeries.WithPiTopology.hasSum_iff_hasSum_coeff.mpr fun v => ?_
-  -- only the terms of degree `|v| / 2` contribute to the coefficient at `v`
-  refine ((sigma_mk_injective (i := v.degree / 2)).hasSum_iff ?_).mp ?_
-  · rintro ⟨n, i⟩ hp
-    refine MvPowerSeries.IsHomogeneous.coeff_eq_zero (isHomogeneous_twoAlphabetMap (w n i))
-      fun hv => hp ?_
-    obtain rfl : v.degree / 2 = n := by omega
-    exact Set.mem_range_self i
-  · rw [coeff_twoAlphabetSum, ← h, map_sum, map_sum, map_sum]
-    exact hasSum_fintype _
-
-/-- Replacing each variable by its product with `t` turns `x_i y_j` into `x_i y_j t²`. -/
-private theorem homogeneousComponentSeries_coe_X_inl_mul_X_inr {d e : ℕ} (i : Fin d) (j : Fin e) :
-    MvPowerSeries.homogeneousComponentSeries (Fin d ⊕ Fin e) R
-        (coeToMvPowerSeries.ringHom (X (Sum.inl i) * X (Sum.inr j))) =
-      PowerSeries.expand 2 two_ne_zero (PowerSeries.map coeToMvPowerSeries.ringHom
-        (PowerSeries.C (X (Sum.inl i) * X (Sum.inr j)) * PowerSeries.X)) := by
-  simp only [coeToMvPowerSeries.ringHom_apply, coe_mul, coe_X,
-    MvPowerSeries.homogeneousComponentSeries_X_mul_X, map_mul (PowerSeries.map _),
-    map_mul (PowerSeries.expand _ _), PowerSeries.map_C, PowerSeries.map_X, PowerSeries.expand_C,
-    PowerSeries.expand_X]
-
-end TwoAlphabetSum
-
 /-! ### The Cauchy kernels -/
 
 variable (R : Type*) [CommRing R]
@@ -164,6 +123,14 @@ noncomputable def cauchyKernel : MvPowerSeries (ℕ ⊕ ℕ) R :=
 `TauCeti.SymmetricFunction.killCompl_dualCauchyKernel`. -/
 noncomputable def dualCauchyKernel : MvPowerSeries (ℕ ⊕ ℕ) R :=
   twoAlphabetSum R (stableDualCauchy R)
+
+/-- The Cauchy kernel is the series `∑ₙ κ(Cₙ)` of the Cauchy elements. -/
+theorem cauchyKernel_def : cauchyKernel R = twoAlphabetSum R (stableCauchy R) :=
+  (rfl)
+
+/-- The dual Cauchy kernel is the series `∑ₙ κ(C′ₙ)` of the dual Cauchy elements. -/
+theorem dualCauchyKernel_def : dualCauchyKernel R = twoAlphabetSum R (stableDualCauchy R) :=
+  (rfl)
 
 /-- **The coefficients of the Cauchy kernel**: the coefficient of `x^s y^t` in `K` is its
 coefficient in `κ(Cₙ)` for `n = |s|`. It is `0` when `|s| ≠ |t|`
@@ -232,6 +199,17 @@ theorem coeff_sumElim_dualCauchyKernel_of_degree_ne {s t : ℕ →₀ ℕ} (h : 
   coeff_sumElim_twoAlphabetSum_of_degree_ne _ h
 
 /-! ### The product formulas -/
+
+/-- Replacing each variable by its product with `t` turns `x_i y_j` into `x_i y_j t²`. -/
+private theorem homogeneousComponentSeries_coe_X_inl_mul_X_inr {d e : ℕ} (i : Fin d) (j : Fin e) :
+    MvPowerSeries.homogeneousComponentSeries (Fin d ⊕ Fin e) R
+        (coeToMvPowerSeries.ringHom (X (Sum.inl i) * X (Sum.inr j))) =
+      PowerSeries.expand 2 two_ne_zero (PowerSeries.map coeToMvPowerSeries.ringHom
+        (PowerSeries.C (X (Sum.inl i) * X (Sum.inr j)) * PowerSeries.X)) := by
+  simp only [coeToMvPowerSeries.ringHom_apply, coe_mul, coe_X,
+    MvPowerSeries.homogeneousComponentSeries_X_mul_X, map_mul (PowerSeries.map _),
+    map_mul (PowerSeries.expand _ _), PowerSeries.map_C, PowerSeries.map_X, PowerSeries.expand_C,
+    PowerSeries.expand_X]
 
 /-- **The Cauchy kernel is `∏_(i,j) (1 - x_i y_j)⁻¹`**: setting to zero all variables but
 `x₀, …, x_(d-1)` and `y₀, …, y_(e-1)` turns `K` into the inverse of `∏_(i<d, j<e) (1 - x_i y_j)`. -/
@@ -350,8 +328,7 @@ theorem hasSum_cauchyKernel_of_sum_tmul_eq {ι : ℕ → Type*} [∀ n, Fintype 
           (toMvPowerSeries R (DirectSum.of _ p.1 (v p.1 p.2))))
       (cauchyKernel R) := by
   rw [cauchyKernel]
-  simpa only [TensorProduct.map_tmul, twoAlphabetMap_tmul, DirectSum.lof_eq_of] using
-    hasSum_twoAlphabetSum_of_sum_eq h
+  exact hasSum_twoAlphabetSum_of_sum_tmul_eq h
 
 /-- **Expansions of the dual Cauchy kernel**: if `C′ₙ = ∑ᵢ uᵢ ⊗ vᵢ` for finite families `u n` and
 `v n` of symmetric functions of each degree `n`, then `K′` is the sum of all the products
@@ -366,8 +343,7 @@ theorem hasSum_dualCauchyKernel_of_sum_tmul_eq {ι : ℕ → Type*} [∀ n, Fint
           (toMvPowerSeries R (DirectSum.of _ p.1 (v p.1 p.2))))
       (dualCauchyKernel R) := by
   rw [dualCauchyKernel]
-  simpa only [TensorProduct.map_tmul, twoAlphabetMap_tmul, DirectSum.lof_eq_of] using
-    hasSum_twoAlphabetSum_of_sum_eq h
+  exact hasSum_twoAlphabetSum_of_sum_tmul_eq h
 
 variable (R)
 

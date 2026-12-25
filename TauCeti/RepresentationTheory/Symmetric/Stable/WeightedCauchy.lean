@@ -55,6 +55,8 @@ self-adjoint for `⟨·, ·⟩_(q,t)`.
 ## Main results
 
 * `TauCeti.SymmetricFunction.weightedCauchy_one`: the weight `1` gives the Cauchy element.
+* `TauCeti.SymmetricFunction.weightedCauchy_neg_one_pow`: the weight `(-1)^(r + 1)` gives the dual
+  Cauchy element.
 * `TauCeti.SymmetricFunction.lid_rTensor_weightedHallInner_weightedCauchy`,
   `TauCeti.SymmetricFunction.forall_lid_rTensor_weightedHallInner_eq_iff`: `Kₙ(d)` is the unique
   element of `Λⁿ ⊗ Λⁿ` whose contraction against `⟨f, ·⟩_c` is `f` for every `f`.
@@ -78,9 +80,9 @@ self-adjoint for `⟨·, ·⟩_(q,t)`.
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
-  Section 4, (4.1) and (4.6), for the weight `1`; Chapter VI, Section 2: the kernel
-  `Π(x, y; q, t)`, its power-sum expansion and exponential form, the dual-basis criterion, and the
-  criterion for self-adjoint operators.
+  Section 4, (4.1) and (4.6), for the weight `1`, and (4.1′), for the weight `(-1)^(r + 1)`;
+  Chapter VI, Section 2: the kernel `Π(x, y; q, t)`, its power-sum expansion and exponential form,
+  the dual-basis criterion, and the criterion for self-adjoint operators.
 
 The statements follow those for the weight `1` in
 `TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy.Basic`, in particular
@@ -131,6 +133,16 @@ theorem weightedCauchy_congr {d d' : ℕ → R} (h : ∀ r, 0 < r → d r = d' r
 @[simp]
 theorem weightedCauchy_one : weightedCauchy R (fun _ => 1) n = stableCauchy R n := by
   simp [weightedCauchy_def, stableCauchy_eq_sum_smul_stablePsumPart_tmul]
+
+/-- **The weight `(-1)^(r + 1)` gives the dual Cauchy element** `TauCeti.stableDualCauchy`: the
+product of the weights of the parts of `μ` is the sign `(-1)^(n - ℓ(μ))` of a permutation of cycle
+type `μ`. -/
+@[simp]
+theorem weightedCauchy_neg_one_pow :
+    weightedCauchy R (fun r => (-1) ^ (r + 1)) n = stableDualCauchy R n := by
+  rw [weightedCauchy_def, stableDualCauchy_eq_sum_smul_stablePsumPart_tmul]
+  refine Finset.sum_congr rfl fun μ _ => ?_
+  rw [μ.prod_map_neg_one_pow_add_one, mul_comm]
 
 /-- **The weighted Cauchy element is symmetric**: it is fixed by the swap of the two factors. -/
 @[simp]

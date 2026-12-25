@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
+import TauCeti.Algebra.BigOperators.Multiset.PowSum
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Data.Multiset.Filter
 import TauCeti.Data.Multiset.Replicate
 import TauCeti.Data.Nat.Choose.Basic
@@ -27,7 +29,9 @@ being partitioned leaves its parts alone, and `TauCeti.sigmaPartition_ext`: part
 different numbers with the same parts are equal in `Σ n, n.Partition`. A partition of `n` has at
 most `n` parts (`Nat.Partition.card_parts_le`), and at most `n / (u + 1)` parts when every part
 exceeds `u` (`Nat.Partition.add_one_mul_card_parts_le`), while every positive power of its parts
-sums to at least `n` (`Nat.Partition.le_sum_pow_parts`). Two partitions, even of different numbers,
+sums to at least `n` (`Nat.Partition.le_sum_pow_parts`). The product of the signs `(-1)^(i + 1)`
+over the parts `i` is `(-1)^(n - ℓ)`, for `ℓ` the number of parts
+(`Nat.Partition.prod_map_neg_one_pow_add_one`). Two partitions, even of different numbers,
 have the same parts exactly when their positive-part counts agree
 (`Nat.Partition.parts_eq_iff_count_succ`); zero never occurs as a part, so filtering the parts by
 positivity keeps them all (`Nat.Partition.filter_pos_parts`), a partition has no parts only when
@@ -187,6 +191,17 @@ theorem add_one_mul_card_parts_le {n u : ℕ} (μ : n.Partition) (h : ∀ i ∈ 
 /-- **A partition of `n` has at most `n` parts**, since every part is at least `1`. -/
 theorem card_parts_le {n : ℕ} (μ : n.Partition) : μ.parts.card ≤ n := by
   simpa using μ.add_one_mul_card_parts_le (u := 0) fun _ hx => μ.parts_pos hx
+
+/-- **The sign of a partition**: the product of `(-1)^(i + 1)` over the parts `i` of a partition of
+`n` with `ℓ` parts is `(-1)^(n - ℓ)`, the sign of a permutation whose cycle type is the
+partition. -/
+theorem prod_map_neg_one_pow_add_one {M : Type*} [CommMonoid M] [HasDistribNeg M] {n : ℕ}
+    (μ : n.Partition) :
+    (μ.parts.map fun i => (-1 : M) ^ (i + 1)).prod = (-1) ^ (n - μ.parts.card) := by
+  have h : (μ.parts.map (· + 1)).sum = μ.parts.card + n := by
+    simp [Multiset.sum_map_add, μ.parts_sum, add_comm]
+  rw [Multiset.prod_map_pow_eq_pow_sum, h,
+    TauCeti.neg_one_pow_add_eq_sub μ.card_parts_le]
 
 /-- A partition of `n` has at most one part if and only if it is the coarsest partition
 `Nat.Partition.indiscrete n`. -/
