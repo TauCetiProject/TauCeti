@@ -28,8 +28,8 @@ point bijection `Γ(N) \ ℍ ≃ Y(N, ζ_N)(ℂ)` of the full-level open modular
 * **Surjectivity.** Every elliptic curve over `ℂ` is a change of variables of some `E_τ`
   (`WeierstrassCurve.exists_variableChange_smul_weierstrassCurve_periodPair_eq`). Its two torsion
   points are then the images of `(a τ + b) / N` and `(c τ + d) / N`. The Weil pairing is unchanged
-  by the change of variables (`WeierstrassCurve.VariableChange.weilPairing_smul`), and it is
-  `ζ_N` exactly when `a d - b c ≡ 1 mod N` (`UpperHalfPlane.weilPairing_periodPair_eq_exp_iff`).
+  by the change of variables (`WeierstrassCurve.VariableChange.weilPairing_eq_of_smul_eq`), and it
+  is `ζ_N` exactly when `a d - b c ≡ 1 mod N` (`UpperHalfPlane.weilPairing_periodPair_eq_exp_iff`).
   So the matrix `(a, b; c, d)` lifts to some `γ ∈ SL(2, ℤ)`
   (`Matrix.SpecialLinearGroup.map_intCast_zmod_surjective`,
   `UpperHalfPlane.exists_eq_weierstrassPoint_of_weilPairing_eq`). Rescaling the lattice by

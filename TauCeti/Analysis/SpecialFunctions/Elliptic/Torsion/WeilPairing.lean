@@ -237,7 +237,8 @@ theorem weilPairing_periodPair_eq_exp_iff (a b c d : ℤ) :
       ((τ.periodPair.torsionEquivCoordinates N).symm ![c, d])).toMul : ℂˣ) : ℂ) =
       cexp (2 * π * I / N) ↔ ((a * d - b * c : ℤ) : ZMod N) = 1 := by
   simpa only [weilPairing_periodPair_eq_zpow, zpow_one, Int.cast_one] using
-    (isPrimitiveRoot_exp N (NeZero.ne N)).zpow_eq_zpow_iff_intCast_eq (NeZero.ne N) (a * d - b * c) 1
+    (isPrimitiveRoot_exp N (NeZero.ne N)).zpow_eq_zpow_iff_intCast_eq (NeZero.ne N)
+      (a * d - b * c) 1
 
 /-- Reversing the lattice frame inverts the distinguished root of unity. -/
 @[simp]

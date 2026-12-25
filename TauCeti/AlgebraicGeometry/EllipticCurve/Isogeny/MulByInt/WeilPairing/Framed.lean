@@ -15,9 +15,10 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Mark
 # Framed Weierstrass curves of prescribed Weil pairing
 
 Changes of variables preserve the Weil pairing
-(`WeierstrassCurve.VariableChange.weilPairing_smul`). Hence the elliptic curves with an ordered
-pair `(P, Q)` of `N`-torsion points of prescribed Weil pairing `ζ` form a sub-action of the framed
-Weierstrass curves (`TauCeti.FramedWeierstrassCurve.weilPairingEq`). For a primitive `N`-th root
+(`WeierstrassCurve.VariableChange.weilPairing_eq_of_smul_eq`). Hence the elliptic curves with an
+ordered pair `(P, Q)` of `N`-torsion points of prescribed Weil pairing `ζ` form a sub-action of the
+framed Weierstrass curves
+(`TauCeti.FramedWeierstrassCurve.weilPairingEq`). For a primitive `N`-th root
 of unity `ζ`, such a pair is a full level-`N` structure of Weil pairing `ζ`, so the orbits are the
 points of the moduli problem `Y(N, ζ)`. The second point then has exact order `N`
 (`TauCeti.FramedWeierstrassCurve.addOrderOf_snd_of_mem_weilPairingEq`), and retaining it is an
@@ -56,9 +57,10 @@ def weilPairingEq : SubMulAction (VariableChange F) (FramedWeierstrassCurve F) w
       rw [← hC, ← map_zsmul, hR, map_zero]
     rw [smul_mk]
     refine ⟨inferInstance, htors hP, htors hQ, ?_⟩
-    rw [VariableChange.weilPairing_smul C N hN
+    rw [VariableChange.weilPairing_eq_of_smul_eq C rfl N hN
       (S := ⟨P, (Submodule.mem_torsionBy_iff _ _).mpr hP⟩)
-      (T := ⟨Q, (Submodule.mem_torsionBy_iff _ _).mpr hQ⟩) (hC P) (hC Q), hζ]
+      (T := ⟨Q, (Submodule.mem_torsionBy_iff _ _).mpr hQ⟩)
+      (by rw [AddEquiv.cast_apply, cast_eq, hC]) (by rw [AddEquiv.cast_apply, cast_eq, hC]), hζ]
 
 variable {F N hN ζ}
 
