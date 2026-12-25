@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Network.Eulerian.Prescribed
-public import TauCeti.Combinatorics.WeightedDigraph.MatrixTree
+public import TauCeti.Combinatorics.WeightedDigraph.Charpoly
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -21,8 +21,23 @@ The proof partitions the departure orders in the last-exit bijection by the tree
 arrows. Each tree contributes equally (`TauCeti.LastExitOrders.card_head_last_eq`),
 and `TauCeti.card_sigma_isArborescence` counts the trees with arrow multiplicities.
 
-Reference: R. P. Stanley, *Topics in Algebraic Combinatorics*, author's draft of 1 February
-2013, Theorem 10.2 and its proof, pp. 191–192.
+By the directed matrix-tree theorem the arborescence sum is a reduced determinant of the out-degree
+Laplacian of the arrow counts (`TauCeti.ArrowWalk.card_isEulerianCircuit_head_eq_det_mul`), and,
+after multiplication by the number of vertices, the product of the eigenvalues of that Laplacian
+other than one `0` (`TauCeti.ArrowWalk.card_mul_card_isEulerianCircuit_head_eq_prod_roots`).
+
+## References
+
+* R. P. Stanley, *Topics in Algebraic Combinatorics*, author's draft of 1 February 2013,
+  Theorem 10.2 and its proof, pp. 191–192, and Corollary 10.5, p. 194.
+* R. P. Stanley, *Enumerative Combinatorics*, vol. 2, Cambridge University Press, 1999,
+  Corollary 5.6.7.
+* The eigenvalue form is adapted from
+  `EnumerativeCombinatorics.FinDigraph.numEulerianTours_eq_prod_complexEigenvalues_mul`, stated
+  there over `ℂ` for connected balanced digraphs, in
+  `EnumerativeCombinatorics/Digraph/LaplacianEigenvalues.lean` of
+  https://github.com/AxiomMath/EnumerativeCombinatorics, at commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache 2.0, Copyright 2026 Colin Defant).
 -/
 
 public section
@@ -143,11 +158,28 @@ theorem card_isEulerianCircuit_head_eq_det_mul
         ((outLaplacian (fun u v ↦ (Fintype.card (Q u v) : ℤ))).submatrix
           ((↑) : {v // v ≠ s} → V) (↑)).det *
             ∏ v, ((outDegree Q v - 1).factorial : ℤ) := by
-  have hcast : ((arborescenceSum (fun u v ↦ Fintype.card (Q u v)) s : ℕ) : ℤ) =
-      arborescenceSum (fun u v ↦ (Fintype.card (Q u v) : ℤ)) s := by
-    simpa using map_arborescenceSum (Nat.castRingHom ℤ) (fun u v ↦ Fintype.card (Q u v)) s
-  rw [det_submatrix_outLaplacian, ← hcast]
+  rw [det_submatrix_outLaplacian, ← natCast_arborescenceSum]
   exact_mod_cast card_isEulerianCircuit_head_eq hbal hpos e
+
+/-- **The eigenvalue form of the BEST theorem.** In a finite balanced arrow family with positive
+out-degrees, suppose that the characteristic polynomial of the out-degree Laplacian of the arrow
+counts splits over an integral domain `R`. Then the number of vertices times the number of Eulerian
+circuits beginning with a specified arrow is the product of the eigenvalues of the Laplacian,
+counted with multiplicity, with one copy of `0` removed, times the product of the departure
+factorials. -/
+theorem card_mul_card_isEulerianCircuit_head_eq_prod_roots {R : Type*} [CommRing R] [IsDomain R]
+    [DecidableEq R] (hbal : ∀ x, inDegree Q x = outDegree Q x) (hpos : ∀ x, 0 < outDegree Q x)
+    (hsplit : (outLaplacian fun u v ↦ (Fintype.card (Q u v) : R)).charpoly.Splits)
+    {s t : V} (e : Q s t) :
+    (Fintype.card V : R) * Nat.card {c : ArrowWalk Q s s //
+      c.IsEulerianCircuit ∧ c.arrows.head? = some ⟨s, t, e⟩} =
+        ((outLaplacian fun u v ↦ (Fintype.card (Q u v) : R)).charpoly.roots.erase 0).prod *
+          ∏ v, ((outDegree Q v - 1).factorial : R) := by
+  have hw (v : V) : ∑ u, (Fintype.card (Q v u) : R) = ∑ u, (Fintype.card (Q u v) : R) := by
+    simpa [inDegree_eq_sum, outDegree_eq_sum] using congrArg (Nat.cast : ℕ → R) (hbal v).symm
+  rw [card_isEulerianCircuit_head_eq hbal hpos e,
+    ← card_mul_arborescenceSum_eq_prod_roots hw hsplit s, Nat.cast_mul, natCast_arborescenceSum,
+    Nat.cast_prod, mul_assoc]
 
 end ArrowWalk
 

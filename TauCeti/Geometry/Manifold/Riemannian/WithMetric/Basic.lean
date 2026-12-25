@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
+public import TauCeti.Topology.VectorBundle.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
@@ -50,6 +51,8 @@ copies of `M` are related by the identity diffeomorphism
 * `TauCeti.WithMetric.norm_sq_eq_inner`,
   `TauCeti.WithMetric.norm_sq_mfderiv_diffeomorphWithMetric`: the squared norms of a tangent vector
   for the metrics of two copies.
+* `TauCeti.WithMetric.seminorm_mfderiv_ofWithMetric`: the norm of a tangent vector of the copy is
+  its norm for `g`.
 * `TauCeti.WithMetric.mfderiv_ofWithMetric_chartLocalFrame`: the chart frames of the copy are
   those of `M`.
 -/
@@ -556,6 +559,13 @@ theorem norm_sq_eq_inner (x : WithMetric g) (v : TangentSpace I x) :
     ‖v‖ ^ 2 =
       g.inner x.ofWithMetric (mfderiv I I ofWithMetric x v) (mfderiv I I ofWithMetric x v) := by
   rw [← real_inner_self_eq_norm_sq, inner_def]
+
+/-- The norm of a tangent vector of the copy of `M` carrying `g` is the norm for `g` of the
+corresponding tangent vector of `M`. -/
+theorem seminorm_mfderiv_ofWithMetric (x : WithMetric g) (v : TangentSpace I x) :
+    g.toRiemannianMetric.seminorm x.ofWithMetric (mfderiv I I ofWithMetric x v) = ‖v‖ := by
+  refine (RiemannianMetric.seminorm_apply _ _ _).trans ?_
+  exact (congrArg Real.sqrt (norm_sq_eq_inner x v)).symm.trans (Real.sqrt_sq (norm_nonneg v))
 
 /-- The squared norm of the image of a tangent vector under the identity diffeomorphism from the
 copy of `M` carrying `g` to the copy carrying `g'` is `g'` evaluated on the corresponding tangent

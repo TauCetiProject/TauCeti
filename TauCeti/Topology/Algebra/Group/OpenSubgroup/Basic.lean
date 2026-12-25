@@ -10,6 +10,7 @@ import Mathlib.Topology.Compactness.LocallyCompact
 import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Topology of open subgroups and their coset spaces
@@ -47,8 +48,13 @@ cosets takes only finitely many values at points coming from a compact set
 * `OpenSubgroup.directedOn_ge_isCompact_and_le`, `OpenSubgroup.isCoinitial_isCompact_and_le`:
   compact open subgroups below a given open subgroup `U₀` are downward-directed, and when `U₀` is
   compact they form a coinitial family in `OpenSubgroup G`.
-* `MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen`: continuity of a homomorphism
-  can be tested on any open subgroup.
+* `MonoidHom.continuous_iff_continuous_comp_of_isOpenEmbedding`, with its additive version:
+  continuity of a homomorphism out of a group can be tested after composition with a homomorphism
+  that is an open embedding. `MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen` is the
+  case of the inclusion of an open subgroup.
+* `MonoidHom.exists_openSubgroup_forall_iff`: a property holds on an open subgroup of the target of
+  a continuous open homomorphism if and only if its pullback holds on an open subgroup of the
+  source.
 * `MonoidHom.openSubgroupComapOrderIsoOfSurjective`: the correspondence theorem for a surjective
   homomorphism with open kernel, between the subgroups of its target and the open subgroups of its
   source containing the kernel.
@@ -202,17 +208,22 @@ theorem continuous_mk_comap_iff [SeparatelyContinuousMul H] (U : OpenSubgroup H)
 
 end OpenSubgroup
 
-/-- When left translations on the source and target are continuous, a group homomorphism is
-continuous if and only if its restriction to an open subgroup is continuous. -/
-theorem MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen {G A : Type*}
-    [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
+/-- When left translations on the source and target are continuous, a homomorphism `ψ` out of a
+group is continuous if and only if `ψ ∘ ι` is continuous, for a homomorphism `ι` that is an open
+embedding.
+The source of `ψ` must be a group: translation from a point to `1` uses inverses. -/
+@[to_additive /-- When left translations on the source and target are continuous, a homomorphism
+`ψ` out of an additive group is continuous if and only if `ψ ∘ ι` is continuous, for a homomorphism
+`ι` that is an open embedding. -/]
+theorem MonoidHom.continuous_iff_continuous_comp_of_isOpenEmbedding {H G A : Type*}
+    [MulOneClass H] [TopologicalSpace H] [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
     [MulOneClass A] [TopologicalSpace A] [ContinuousConstSMul A A]
-    (ψ : G →* A) {H : Subgroup G} (hH : IsOpen (H : Set G)) :
-    Continuous ψ ↔ Continuous (ψ.domRestrict H) := by
-  refine ⟨fun h ↦ h.comp continuous_subtypeVal, fun h ↦ ?_⟩
-  have h₁ : ContinuousAt ψ 1 :=
-    ((continuousWithinAt_iff_continuousAt_domRestrict ψ H.one_mem).mpr
-      (h.continuousAt (x := 1))).continuousAt (hH.mem_nhds H.one_mem)
+    (ψ : G →* A) {ι : H →* G} (hι : Topology.IsOpenEmbedding ι) :
+    Continuous ψ ↔ Continuous (ψ.comp ι) := by
+  refine ⟨fun h ↦ h.comp hι.continuous, fun h ↦ ?_⟩
+  have h₁ : ContinuousAt ψ 1 := by
+    rw [← map_one ι, ← hι.continuousAt_iff]
+    exact h.continuousAt
   refine continuous_iff_continuousAt.mpr fun x ↦ ?_
   have htranslate : ContinuousAt (fun y ↦ x⁻¹ * y) x :=
     (continuous_const_smul x⁻¹).continuousAt
@@ -220,6 +231,30 @@ theorem MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen {G A : Type*}
   have hpull := h₁'.comp htranslate
   simpa [Function.comp_def, smul_eq_mul, ← map_mul, mul_assoc] using
     (continuous_const_smul (ψ x)).continuousAt.comp hpull
+
+/-- When left translations on the source and target are continuous, a group homomorphism is
+continuous if and only if its restriction to an open subgroup is continuous. -/
+theorem MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen {G A : Type*}
+    [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
+    [MulOneClass A] [TopologicalSpace A] [ContinuousConstSMul A A]
+    (ψ : G →* A) {H : Subgroup G} (hH : IsOpen (H : Set G)) :
+    Continuous ψ ↔ Continuous (ψ.domRestrict H) :=
+  ψ.continuous_iff_continuous_comp_of_isOpenEmbedding (ι := H.subtype) hH.isOpenEmbedding_subtypeVal
+
+/-- Let `f : H → G` be a continuous open homomorphism, for example the inclusion of an open
+subgroup. A property holds on an open subgroup of `G` if and only if its pullback along `f` holds on
+an open subgroup of `H`. -/
+@[to_additive /-- Let `f : H → G` be a continuous open homomorphism of additive groups, for example
+the inclusion of an open additive subgroup. A property holds on an open additive subgroup of `G` if
+and only if its pullback along `f` holds on an open additive subgroup of `H`. -/]
+theorem MonoidHom.exists_openSubgroup_forall_iff {G H : Type*} [Group G] [TopologicalSpace G]
+    [Group H] [TopologicalSpace H] (f : H →* G) (hf : Continuous f) (hfo : IsOpenMap f)
+    {p : G → Prop} :
+    (∃ U : OpenSubgroup G, ∀ g ∈ U, p g) ↔ ∃ V : OpenSubgroup H, ∀ h ∈ V, p (f h) := by
+  refine ⟨fun ⟨U, hU⟩ ↦ ⟨U.comap f hf, fun h hh ↦ hU _ hh⟩,
+    fun ⟨V, hV⟩ ↦ ⟨⟨V.toSubgroup.map f, hfo _ V.isOpen⟩, ?_⟩⟩
+  rintro _ ⟨h, hh, rfl⟩
+  exact hV h hh
 
 section Correspondence
 
@@ -336,3 +371,14 @@ theorem isClosed_of_isOpen_subgroupOf {G : Type*} [Group G] [TopologicalSpace G]
     fun ⟨k, hk, hkg⟩ ↦ hkg ▸ Subgroup.mem_subgroupOf.mp hk⟩
 
 end Subgroup
+
+/-- Composing a homomorphism with any function gives a continuous map if the homomorphism
+is trivial on the intersection of its domain with an open subgroup. -/
+theorem MonoidHom.continuous_comp_of_openSubgroup {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {A Y : Type*} [Monoid A] [TopologicalSpace Y] {K : Subgroup G}
+    (θ : K →* A) (U : OpenSubgroup G) (hθ : ∀ u : K, (u : G) ∈ U → θ u = 1)
+    (f : A → Y) : Continuous fun u : K ↦ f (θ u) := by
+  have hle : U.toSubgroup.subgroupOf K ≤ θ.ker := hθ
+  have hker : IsOpen (θ.ker : Set K) := Subgroup.isOpen_mono hle
+    (U.isOpen.preimage continuous_subtypeVal)
+  exact ((θ.isLocallyConstant_of_isOpen_ker hker).comp f).continuous
