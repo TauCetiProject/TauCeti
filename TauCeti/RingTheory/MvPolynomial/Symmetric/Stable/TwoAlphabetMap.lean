@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Bialgebra
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MvPowerSeries
+public import TauCeti.RingTheory.MvPowerSeries.HomogeneousComponentSeries
 import TauCeti.Data.Finsupp.Sum
 import TauCeti.RingTheory.MvPolynomial.Basic
 import TauCeti.RingTheory.MvPowerSeries.Rename
@@ -14,9 +15,10 @@ import TauCeti.RingTheory.MvPowerSeries.Rename
 /-!
 # Pairs of symmetric functions as power series in two infinite alphabets
 
-Write `Λ_R` for the ring of symmetric functions over a commutative semiring `R`, and `R⟦x, y⟧` for
-the power series in two countable families of variables `x₀, x₁, …` and `y₀, y₁, …`, that is
-`MvPowerSeries (ℕ ⊕ ℕ) R` with `x_i` the variable `Sum.inl i` and `y_j` the variable `Sum.inr j`.
+Write `Λ_R` for the ring of symmetric functions over a commutative semiring `R`, `Λⁿ` for its
+elements of degree `n`, and `R⟦x, y⟧` for the power series in two countable families of variables
+`x₀, x₁, …` and `y₀, y₁, …`, that is `MvPowerSeries (ℕ ⊕ ℕ) R` with `x_i` the variable `Sum.inl i`
+and `y_j` the variable `Sum.inr j`.
 A tensor `f ⊗ g` of symmetric functions defines the power series `f(x) g(y)`, the product of the
 power series of `f` in the first alphabet and that of `g` in the second. This file constructs the
 resulting algebra homomorphism
@@ -28,6 +30,8 @@ be checked, and are usually written, as identities between power series in two a
 instance, the Cauchy elements `∑_(λ ⊢ n) s_λ ⊗ s_λ` of `TauCeti.stableCauchy` have as images the
 series `∑_(λ ⊢ n) s_λ(x) s_λ(y)`, whose sum over `n` is the Cauchy kernel `∏_(i,j) (1 - x_i y_j)⁻¹`,
 defined in `TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy.Kernel`.
+Such a sum `∑ₙ κ(zₙ)`, for a family of tensors `zₙ` of symmetric functions of degree `n`, has at
+most one term in each degree. It is the power series `TauCeti.SymmetricFunction.twoAlphabetSum R z`.
 
 Setting the variables outside two finite alphabets `x₀, …, x_(d-1)` and `y₀, …, y_(e-1)` to zero
 turns `κ` into the specialization `TauCeti.SymmetricFunction.splitSpecialization R d e` of
@@ -36,6 +40,8 @@ turns `κ` into the specialization `TauCeti.SymmetricFunction.splitSpecializatio
 ## Main definitions
 
 * `TauCeti.SymmetricFunction.twoAlphabetMap R`: the algebra homomorphism `κ`.
+* `TauCeti.SymmetricFunction.twoAlphabetSum R`: the linear map sending a family of tensors
+  `zₙ ∈ Λⁿ ⊗ Λⁿ` to the power series `∑ₙ κ(zₙ)`.
 
 ## Main results
 
@@ -49,6 +55,12 @@ turns `κ` into the specialization `TauCeti.SymmetricFunction.splitSpecializatio
   `TauCeti.SymmetricFunction.isHomogeneous_twoAlphabetMap`: on symmetric functions of degrees `m`
   and `n`, the values of `κ` are homogeneous of degree `m` in `x`, of degree `n` in `y`, and of
   total degree `m + n`.
+* `TauCeti.SymmetricFunction.homogeneousComponent_two_mul_twoAlphabetSum`,
+  `TauCeti.SymmetricFunction.homogeneousComponent_twoAlphabetSum_of_odd`: the homogeneous
+  components of `∑ₙ κ(zₙ)` are `κ(zₙ)` in degree `2n`, and `0` in odd degrees.
+* `TauCeti.SymmetricFunction.hasSum_twoAlphabetSum`: the sum `∑ₙ κ(zₙ)` converges coefficientwise.
+* `TauCeti.SymmetricFunction.homogeneousComponentSeries_killCompl_twoAlphabetSum`: the restriction
+  of `∑ₙ κ(zₙ)` to two finite alphabets, with the degree recorded by a new variable.
 
 ## References
 
@@ -111,10 +123,9 @@ theorem killCompl_twoAlphabetMap (d e : ℕ) (z : SymmetricFunction R ⊗[R] Sym
     ext v
     obtain ⟨⟨s, t⟩, rfl⟩ := Finsupp.sumFinsuppEquivProdFinsupp.symm.surjective v
     rw [Finsupp.sumFinsuppEquivProdFinsupp_symm_apply, MvPowerSeries.coeff_killCompl,
-      Finsupp.embDomain_eq_mapDomain, Function.Embedding.coe_sumMap,
-      Finsupp.mapDomain_sumMap_sumElim, coeff_sumElim_twoAlphabetMap_tmul, coeff_coe,
-      splitSpecialization_tmul, coeff_sumElim_rename_inl_mul_rename_inr]
-    simp only [← Finsupp.embDomain_eq_mapDomain, coeff_embDomain_toMvPowerSeries]
+      Finsupp.embDomain_sumMap_sumElim, coeff_sumElim_twoAlphabetMap_tmul, coeff_coe,
+      splitSpecialization_tmul, coeff_sumElim_rename_inl_mul_rename_inr,
+      coeff_embDomain_toMvPowerSeries, coeff_embDomain_toMvPowerSeries]
 
 /-! ### Homogeneity -/
 
@@ -186,6 +197,103 @@ theorem isHomogeneous_twoAlphabetMap {m n : ℕ}
       (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) z)).IsHomogeneous (m + n) :=
   isWeightedHomogeneous_twoAlphabetMap (a := 1) (b := 1) (by simp) (by simp) (by simp) z
 
+/-! ### Sums over all degrees -/
+
+variable (R) in
+/-- **The sum `∑ₙ κ(zₙ)`** of the power series in two alphabets defined by a family of tensors
+`zₙ ∈ Λⁿ ⊗ Λⁿ`, one for each `n`. Since `κ(zₙ)` is homogeneous of degree `2n`, the coefficient of
+a monomial of degree `k` is its coefficient in the single term `κ(z_(k / 2))`; the sum converges
+coefficientwise (`TauCeti.SymmetricFunction.hasSum_twoAlphabetSum`). -/
+noncomputable def twoAlphabetSum :
+    (∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n) →ₗ[R]
+      MvPowerSeries (ℕ ⊕ ℕ) R :=
+  LinearMap.pi fun v => MvPowerSeries.coeff v ∘ₗ (twoAlphabetMap R).toLinearMap ∘ₗ
+    TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) (v.degree / 2))
+      (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) (v.degree / 2)) ∘ₗ
+    LinearMap.proj (v.degree / 2)
+
+/-- The coefficient of a monomial of total degree `k` in `∑ₙ κ(zₙ)` is its coefficient in the term
+`κ(zₙ)` with `n = k / 2`, rounded down. -/
+theorem coeff_twoAlphabetSum
+    (z : ∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n) (v : ℕ ⊕ ℕ →₀ ℕ) :
+    MvPowerSeries.coeff v (twoAlphabetSum R z) =
+      MvPowerSeries.coeff v (twoAlphabetMap R (TensorProduct.map
+        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) (v.degree / 2))
+        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) (v.degree / 2))
+          (z (v.degree / 2)))) :=
+  -- a power series is by definition the function of its coefficients, and this is the function that
+  -- defines `twoAlphabetSum`
+  (rfl)
+
+/-- **The homogeneous component of degree `2n` of `∑ₙ κ(zₙ)` is `κ(zₙ)`.** -/
+@[simp]
+theorem homogeneousComponent_two_mul_twoAlphabetSum
+    (z : ∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n) (n : ℕ) :
+    MvPowerSeries.homogeneousComponent (2 * n) (twoAlphabetSum R z) =
+      twoAlphabetMap R (TensorProduct.map
+        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (z n)) := by
+  ext v
+  rw [MvPowerSeries.coeff_homogeneousComponent, coeff_twoAlphabetSum]
+  split_ifs with hv
+  · rw [hv, Nat.mul_div_cancel_left n two_pos]
+  · exact (MvPowerSeries.IsHomogeneous.coeff_eq_zero (isHomogeneous_twoAlphabetMap (z n))
+      (by omega)).symm
+
+/-- **The sum `∑ₙ κ(zₙ)` has no homogeneous component of odd degree.** -/
+@[simp]
+theorem homogeneousComponent_twoAlphabetSum_of_odd
+    (z : ∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n) {k : ℕ}
+    (hk : Odd k) : MvPowerSeries.homogeneousComponent k (twoAlphabetSum R z) = 0 := by
+  ext v
+  rw [MvPowerSeries.coeff_homogeneousComponent, coeff_twoAlphabetSum, map_zero, ite_eq_right_iff]
+  exact fun hv => MvPowerSeries.IsHomogeneous.coeff_eq_zero
+    (isHomogeneous_twoAlphabetMap (z (v.degree / 2))) (by grind)
+
+/-- **The sum `∑ₙ κ(zₙ)` is balanced**: a monomial `x^s y^t` of different degrees in `x` and in `y`
+has coefficient `0`. -/
+@[simp]
+theorem coeff_sumElim_twoAlphabetSum_of_degree_ne
+    (z : ∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n) {s t : ℕ →₀ ℕ}
+    (h : s.degree ≠ t.degree) :
+    MvPowerSeries.coeff (s.sumElim t) (twoAlphabetSum R z) = 0 := by
+  rw [coeff_twoAlphabetSum]
+  contrapose! h
+  obtain ⟨hs, ht⟩ := degree_eq_of_coeff_sumElim_twoAlphabetMap_ne_zero _ h
+  exact hs.trans ht.symm
+
+/-- **The coefficient of `x^s y^t` in `∑ₙ κ(zₙ)`** is its coefficient in the term `κ(zₙ)` with
+`n = |s|`, the degree in `x`. -/
+theorem coeff_sumElim_twoAlphabetSum
+    (z : ∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n) (s t : ℕ →₀ ℕ) :
+    MvPowerSeries.coeff (s.sumElim t) (twoAlphabetSum R z) =
+      MvPowerSeries.coeff (s.sumElim t) (twoAlphabetMap R (TensorProduct.map
+        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) s.degree)
+        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) s.degree) (z s.degree))) := by
+  by_cases h : s.degree = t.degree
+  · have hn : (s.sumElim t).degree / 2 = s.degree := by
+      simp [Finsupp.sumElim_eq_add, Finsupp.degree_mapDomain, ← h, ← two_mul]
+    rw [coeff_twoAlphabetSum, hn]
+  · rw [coeff_sumElim_twoAlphabetSum_of_degree_ne z h]
+    contrapose! h
+    exact (degree_eq_of_coeff_sumElim_twoAlphabetMap_ne_zero _ h.symm).2.symm
+
+open scoped MvPowerSeries.WithPiTopology in
+/-- **The sum `∑ₙ κ(zₙ)` converges coefficientwise to `twoAlphabetSum R z`**, for every topology on
+the coefficient ring: each coefficient of the sum has at most one nonzero term. -/
+theorem hasSum_twoAlphabetSum [TopologicalSpace R]
+    (z : ∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n) :
+    HasSum (fun n => twoAlphabetMap R (TensorProduct.map
+      (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+      (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (z n)))
+        (twoAlphabetSum R z) := by
+  refine MvPowerSeries.WithPiTopology.hasSum_iff_hasSum_coeff.mpr fun v => ?_
+  obtain ⟨⟨s, t⟩, rfl⟩ := Finsupp.sumFinsuppEquivProdFinsupp.symm.surjective v
+  rw [Finsupp.sumFinsuppEquivProdFinsupp_symm_apply, coeff_sumElim_twoAlphabetSum]
+  refine hasSum_single s.degree fun n hn => ?_
+  contrapose! hn
+  exact (degree_eq_of_coeff_sumElim_twoAlphabetMap_ne_zero (z n) hn).1.symm
+
 end CommSemiring
 
 section CommRing
@@ -211,6 +319,29 @@ theorem coeff_sumElim_twoAlphabetMap (z : SymmetricFunction R ⊗[R] SymmetricFu
     rw [coeff_sumElim_twoAlphabetMap_tmul, coeff_toMvPowerSeries, coeff_toMvPowerSeries,
       Module.Basis.tensorProduct_repr_tmul_apply, smul_eq_mul, mul_comm]
   | add z z' hz hz' => rw [map_add, map_add, map_add, add_apply, hz, hz']
+
+/-- **The sum `∑ₙ κ(zₙ)` in two finite alphabets**: set to zero the variables outside
+`x₀, …, x_(d-1)` and `y₀, …, y_(e-1)`, and replace each remaining variable by its product with a new
+variable `T`. The result is `∑ₙ Pₙ T²ⁿ`, for `Pₙ` the specialization of `zₙ` to these two
+alphabets. -/
+theorem homogeneousComponentSeries_killCompl_twoAlphabetSum
+    (z : ∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n) (d e : ℕ) :
+    MvPowerSeries.homogeneousComponentSeries (Fin d ⊕ Fin e) R
+        (MvPowerSeries.killCompl (Fin.valEmbedding.sumMap Fin.valEmbedding)
+          (twoAlphabetSum R z)) =
+      PowerSeries.expand 2 two_ne_zero (PowerSeries.map coeToMvPowerSeries.ringHom
+        (PowerSeries.mk fun n => splitSpecialization R d e (TensorProduct.map
+          (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+          (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (z n)))) := by
+  ext1 k
+  rw [MvPowerSeries.coeff_homogeneousComponentSeries,
+    ← MvPowerSeries.killCompl_homogeneousComponent]
+  obtain ⟨n, rfl | rfl⟩ := k.even_or_odd'
+  · rw [homogeneousComponent_two_mul_twoAlphabetSum, killCompl_twoAlphabetMap,
+      PowerSeries.coeff_expand_mul, PowerSeries.coeff_map, PowerSeries.coeff_mk,
+      coeToMvPowerSeries.ringHom_apply]
+  · rw [homogeneousComponent_twoAlphabetSum_of_odd z (odd_two_mul_add_one n), map_zero,
+      PowerSeries.coeff_expand_of_not_dvd 2 two_ne_zero _ (by omega)]
 
 end CommRing
 

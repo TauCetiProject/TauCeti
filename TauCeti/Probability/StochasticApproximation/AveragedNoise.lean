@@ -95,7 +95,7 @@ theorem tendstoInMeasure_inv_sqrt_smul_sum_range_apply [NormedAddCommGroup F]
           rw [← mul_pow, ← eLpNorm_const_smul, Pi.smul_def]
       _ ≤ ‖(√(t : ℝ))⁻¹‖ₑ ^ 2 * ∑ i ∈ range t, ‖L t i‖ₑ ^ 2 * ENNReal.ofReal C := by
           grw [TauCeti.MeasureTheory.eLpNorm_sum_range_apply_sq_le ℝ hξ
-            (fun i ↦ (hξ₂ i).integrable one_le_two) hξ₂ hc (L t) t]
+            (fun i ↦ (hξ₂ i).integrable one_le_two) hc (L t) t]
           gcongr with i
           exact hσ i
       _ = _ := by
