@@ -25,9 +25,7 @@ exponential moments of the base measure.
 
 The moment-generating function of a measurable additive real observable under an `n`-fold
 convolution power of an s-finite measure is the `n`th power of its moment-generating function
-under the original measure. This identity also holds for totalized divergent integrals. With
-Markov's inequality it gives the Chernoff bound `e^(-θ a) (E e^(θ f))^n` for the event that the
-observable is at least `a` under the `n`-fold convolution power.
+under the original measure. This identity also holds for totalized divergent integrals.
 -/
 
 public section
@@ -52,19 +50,6 @@ theorem mgf_addMonoidHom_convolutionPower (μ : Measure α) [SFinite μ]
   induction n with
   | zero => simp [mgf]
   | succ n ih => simp [TauCeti.mgf_id_conv, ih, pow_succ]
-
-/-- **Chernoff bound for a convolution power.** If `exp (θ f)` is integrable under a probability
-measure `μ` for an additive real observable `f` and some `θ ≥ 0`, then under the `n`-fold
-convolution power of `μ` the observable `f` is at least `a` with probability at most
-`e^(-θ a) (E_μ e^(θ f))^n`. -/
-theorem convolutionPower_real_ge_le_exp_mul_mgf_pow (μ : Measure α) [IsProbabilityMeasure μ]
-    (f : α →+ ℝ) (hf : Measurable f) {θ : ℝ} (hθ : 0 ≤ θ)
-    (hint : Integrable (fun x ↦ Real.exp (θ * f x)) μ) (n : ℕ) (a : ℝ) :
-    (μ.convolutionPower n).real {x | a ≤ f x} ≤ Real.exp (-θ * a) * mgf f μ θ ^ n := by
-  have hint' : Integrable (fun x ↦ Real.exp (θ * f x)) (μ.convolutionPower n) := by
-    rw [← mgf_pos_iff, mgf_addMonoidHom_convolutionPower μ f hf]
-    exact pow_pos (mgf_pos hint) n
-  simpa [mgf_addMonoidHom_convolutionPower μ f hf] using measure_ge_le_exp_mul_mgf a hθ hint'
 
 section Seminormed
 
