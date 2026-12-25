@@ -112,8 +112,8 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] in
 /-- **Linearizing a conjugacy at a fixed point.** If `f ∘ φ = R ∘ f` near a fixed point `x` of
 `φ`, for a map `f` into a normed space and a continuous linear map `R`, and `φ` is differentiable at
 `x`, then the differential of `f` at `x` intertwines the differential of `φ` at `x` with `R`. -/
-theorem _root_.MDifferentiableAt.mfderiv_apply_mfderiv_of_apply_eq_self_of_eventuallyEq {φ : M → M} {f : M → F}
-    {R : F →L[𝕜] F} (hφ : MDifferentiableAt I I φ x) (hx : φ x = x)
+theorem _root_.MDifferentiableAt.mfderiv_apply_mfderiv_of_apply_eq_self_of_eventuallyEq
+    {φ : M → M} {f : M → F} {R : F →L[𝕜] F} (hφ : MDifferentiableAt I I φ x) (hx : φ x = x)
     (hfφ : f ∘ φ =ᶠ[𝓝 x] R ∘ f) (v : TangentSpace I x) :
     mfderiv I 𝓘(𝕜, F) f x (mfderiv I I φ x v) = R (mfderiv I 𝓘(𝕜, F) f x v) := by
   exact (DFunLike.congr_fun
@@ -238,8 +238,9 @@ differentiable at `x`, and let `k` cover `π ∘ j` near `x`, for a map `π : M�
 `j x` and `i₂` at `k x`. Suppose `dπ` is surjective at `j x`, and every tangent vector `v` of `M₁`
 at `j x` with `dπ v` in the image of `di₂` has `di₁ v` in the image of `d(i₁ ∘ j)`. Then `dk` is
 surjective at `x`. -/
-theorem _root_.MDifferentiableAt.surjective_mfderiv_of_comp_eventuallyEq {i₁ : M₁ → N} {i₂ : M₂ → N₂} {π : M₁ → N₂}
-    {j : M → M₁} {k : M → M₂} (hj : MDifferentiableAt I I₁ j x) (hk : MDifferentiableAt I I₂ k x)
+theorem _root_.MDifferentiableAt.surjective_mfderiv_of_comp_eventuallyEq {i₁ : M₁ → N}
+    {i₂ : M₂ → N₂} {π : M₁ → N₂} {j : M → M₁} {k : M → M₂}
+    (hj : MDifferentiableAt I I₁ j x) (hk : MDifferentiableAt I I₂ k x)
     (hik : i₂ ∘ k =ᶠ[𝓝 x] π ∘ j)
     (hi₁inj : Function.Injective (mfderiv I₁ J i₁ (j x)))
     (hi₂inj : Function.Injective (mfderiv I₂ J₂ i₂ (k x)))
