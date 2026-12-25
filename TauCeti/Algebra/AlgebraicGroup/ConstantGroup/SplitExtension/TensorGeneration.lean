@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Automorphism
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.TensorGeneration
@@ -64,20 +64,6 @@ open CategoryTheory MonoidalCategory Limits TensorProduct WithConv TauCeti.Comod
 universe u v w x
 
 namespace TauCeti
-
-namespace DiagonalizableGroup
-
-/-- The weight submodules of a finitely generated comodule `V` are the weight spaces of the
-corestriction of `V` along `π` in the category of finitely generated comodules. -/
-theorem weightSpace_eq_weightSpace_corestrict_obj {R : Type u} [CommSemiring R] {C : Type v}
-    [AddCommMonoid C] [Module R C] [Coalgebra R C] {X : Type w} (V : FGComoduleCat.{u, v, x} R C)
-    (π : C →ₗc[R] MonoidAlgebra R X) (g : X) :
-    weightSpace V π g = Comodule.weightSpace R X ((FGComoduleCat.corestrict π).obj V) g :=
-  -- The comodule underlying `(FGComoduleCat.corestrict π).obj V` is by definition `V` with the
-  -- comodule structure `Comodule.Corestrict π`.
-  weightSpace_eq_comoduleWeightSpace V π g
-
-end DiagonalizableGroup
 
 namespace ConstantGroup
 
@@ -168,7 +154,7 @@ theorem nonempty_retract_biproduct {ι : Type} [Finite ι] {E : FGComoduleCat.{u
 /-- **Covers.** For every finitely generated representation `V` there is a finite family `wt` of
 weights of `V`, such that every representation with a free orbit basis with weights `wt` has a
 surjection onto `V`. Such representations are given by `orbitComodule`. -/
-theorem exists_surjective_of_isFreeOrbitBasis (V : FGComoduleCat.{u, v, x} R C) :
+theorem exists_forall_isFreeOrbitBasis_exists_surjective (V : FGComoduleCat.{u, v, x} R C) :
     ∃ (n : ℕ) (wt : Fin n → G),
       (∀ i, weightSpace R G ((corestrict f.toCoalgHom).obj V) (wt i) ≠ ⊥) ∧
       ∀ (E : FGComoduleCat.{u, v, x} R C) (b : Module.Basis (Fin n × Γ) R E),
@@ -244,7 +230,7 @@ theorem exists_isLeftResolution_tensorPowRetractHull (U : FGComoduleCat.{u, v, u
     (fun X hX ↦ ⟨hX.1, hX.2.2⟩) (fun X _ hXT ↦ ?_) V hV
     (hasWeightsIn_setOf_weightSpace_ne_bot R G _)).imp
       fun K ↦ Exists.imp fun ε hK ↦ ⟨hK.1, fun n ↦ (hK.2 n).2⟩
-  obtain ⟨n, wt, hwt, hcover⟩ := h.exists_surjective_of_isFreeOrbitBasis X
+  obtain ⟨n, wt, hwt, hcover⟩ := h.exists_forall_isFreeOrbitBasis_exists_surjective X
   let b := orbitBasis R (Fin n) Γ
   let := h.orbitComodule b wt
   have hb : IsFreeOrbitBasis f s b wt := h.isFreeOrbitBasis_orbitComodule b wt
@@ -332,7 +318,7 @@ theorem exists_forall_exists_isLeftResolution_tensorPowRetractHull_semidirectPro
               {g | weightSpace A G
                 ((corestrict (f.monoidAlgebraBaseChange A).toCoalgHom).obj V) g ≠ ⊥} :=
   have h : IsSplitExtension (action (DiagonalizableGroup.monoidAlgebraAut R Γ G)).coordinateInl.hom
-      (semidirectProductPoints _) (.ofMulAction R Γ G) :=
+      ((semidirectPoint _ R).comp SemidirectProduct.inr) (.ofMulAction R Γ G) :=
     isSplitExtension_semidirectProduct _ _ fun γ x ↦ by
       induction x using MonoidAlgebra.induction_linear with
       | zero => simp

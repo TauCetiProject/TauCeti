@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Basic
-public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct
+public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Points
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.RestrictTranslation
 
 /-!
@@ -138,57 +138,37 @@ universe u
 variable {R : Type u} [CommRing R] {Γ : Type u} [Finite Γ] [Group Γ]
   {H : _root_.CommHopfAlgCat.{u} R} (φ : Γ →* Aut H)
 
-/-- The elements of `Γ` as points of `Spec H ⋊ Γ`. -/
-noncomputable def semidirectProductPoints :
-    Γ →* WithConv ((action φ).coordinateHopfAlgebra →ₐ[R] R) :=
-  (BialgHom.mapDomain (action φ).coordinateInr.hom).comp (toPoints R Γ)
-
-/-- The point of `Spec H ⋊ Γ` given by `γ` is the image of the point `γ` of `Γ`. -/
-theorem semidirectProductPoints_apply (γ : Γ) :
-    semidirectProductPoints φ γ =
-      BialgHom.mapDomain (action φ).coordinateInr.hom (toPoints R Γ γ) :=
-  (rfl)
-
-private theorem mapDomain_coordinateInr_eval (γ : Γ) :
-    BialgHom.mapDomain (action φ).coordinateInr.hom
-        (toConv ((Algebra.ofId R H).comp (eval R Γ γ))) =
-      AlgHom.mapValue (Algebra.ofId R H) (semidirectProductPoints φ γ) := by
-  rw [semidirectProductPoints_apply, ← BialgHom.mapDomain_mapValue_apply, AlgHom.mapValue_apply,
-    toPoints_apply]
-
 /-- The function `n ↦ x (n * γ)` on `Spec H` is the `γ`-component of `x`. -/
-theorem restrictMulRight_semidirectProductPoints (γ : Γ) (x : (action φ).coordinateHopfAlgebra) :
-    (action φ).coordinateInl.hom.restrictMulRight (semidirectProductPoints φ γ) x =
-      semidirectProductAlgEquiv φ x γ := by
-  have h := (action φ).ofConv_mapDomain_coordinateInl_mul_mapDomain_coordinateInr (.of R H)
-    (toConv (AlgHom.id R H)) (toConv ((Algebra.ofId R H).comp (eval R Γ γ)))
-  rw [mapDomain_coordinateInr_eval, BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.id_comp] at h
-  rw [← ofConv_toConv (BialgHom.restrictMulRight _ _), BialgHom.toConv_restrictMulRight]
-  exact (DFunLike.congr_fun h x).trans
-    (lift_ofId_comp_eval_coordinateAlgEquiv φ (AlgHom.id R H) γ x)
+theorem restrictMulRight_semidirectPoint_inr (γ : Γ) (x : (action φ).coordinateHopfAlgebra) :
+    (action φ).coordinateInl.hom.restrictMulRight
+        (semidirectPoint φ R (SemidirectProduct.inr γ)) x = semidirectProductAlgEquiv φ x γ := by
+  rw [← ofConv_toConv (BialgHom.restrictMulRight _ _), BialgHom.toConv_restrictMulRight,
+    mapValue_semidirectPoint_inr, ← semidirectPoint_inl_id, ← map_mul, ofConv_semidirectPoint_apply]
+  simp
+
+/-- The function `n ↦ x (γ * n)` on `Spec H` is the image under `φ γ⁻¹` of the `γ`-component of `x`.
+-/
+theorem restrictMulLeft_semidirectPoint_inr (γ : Γ) (x : (action φ).coordinateHopfAlgebra) :
+    (action φ).coordinateInl.hom.restrictMulLeft
+        (semidirectPoint φ R (SemidirectProduct.inr γ)) x =
+      (φ γ⁻¹).asIso.hom.hom (semidirectProductAlgEquiv φ x γ) := by
+  rw [← ofConv_toConv (BialgHom.restrictMulLeft _ _), BialgHom.toConv_restrictMulLeft,
+    mapValue_semidirectPoint_inr, ← semidirectPoint_inl_id, ← map_mul, ofConv_semidirectPoint_apply]
+  simp
 
 /-- **The semidirect product with a finite constant group is a split extension.** Here `ρ` is the
 action `φ` of `Γ` on `H`, as a representation. -/
 theorem isSplitExtension_semidirectProduct (ρ : Representation R Γ H)
     (hρ : ∀ γ x, ρ γ x = (φ γ).asIso.hom.hom x) :
-    IsSplitExtension (action φ).coordinateInl.hom (semidirectProductPoints φ) ρ where
+    IsSplitExtension (action φ).coordinateInl.hom
+      ((semidirectPoint φ R).comp SemidirectProduct.inr) ρ where
   bijective := by
     convert (semidirectProductAlgEquiv φ).bijective using 1
     ext x γ
-    exact restrictMulRight_semidirectProductPoints φ γ x
+    exact restrictMulRight_semidirectPoint_inr φ γ x
   restrictMulRight_eq γ x := by
-    have h := (action φ).mapDomain_coordinateInr_mul_mapDomain_coordinateInl (.of R H)
-      (toConv (AlgHom.id R H)) (toConv ((Algebra.ofId R H).comp (eval R Γ γ)))
-    rw [action_act_eval, mapDomain_coordinateInr_eval] at h
-    simp only [BialgHom.mapDomain_apply, AlgHom.id_comp] at h
-    have h' :
-        toConv ((action φ).coordinateInl.hom.restrictMulLeft (semidirectProductPoints φ γ)) =
-          AlgHom.mapValue ((φ γ⁻¹).asIso.hom.hom : H →ₐ[R] H) (toConv
-            ((action φ).coordinateInl.hom.restrictMulRight (semidirectProductPoints φ γ))) := by
-      rw [BialgHom.toConv_restrictMulLeft, BialgHom.toConv_restrictMulRight, map_mul,
-        AlgHom.mapValue_mapValue_ofId, h]
-      simp only [AlgHom.mapValue_apply]
-    rw [← ofConv_toConv (BialgHom.restrictMulLeft _ _), h', hρ]
+    rw [MonoidHom.comp_apply, restrictMulRight_semidirectPoint_inr,
+      restrictMulLeft_semidirectPoint_inr, hρ]
     simp
 
 end SemidirectProduct

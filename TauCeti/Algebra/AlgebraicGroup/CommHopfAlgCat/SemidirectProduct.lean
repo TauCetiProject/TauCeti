@@ -29,10 +29,6 @@ algebra-valued points.
 * `TauCeti.GrpObj.Action.pointMulEquiv_mapDomain_coordinateInl` and
   `pointMulEquiv_mapDomain_coordinateInr`: their formulas under the semidirect-product point
   equivalence.
-* `TauCeti.GrpObj.Action.ofConv_mapDomain_coordinateInl_mul_mapDomain_coordinateInr`: the product
-  of a point of the normal factor and a point of the acting factor, as an algebra map.
-* `TauCeti.GrpObj.Action.mapDomain_coordinateInr_mul_mapDomain_coordinateInl`: the conjugation
-  relation between points of the two factors.
 
 ## See also
 
@@ -67,13 +63,6 @@ noncomputable def coordinateAlgEquiv
     (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H)) :
     A.coordinateHopfAlgebra ≃ₐ[k] H ⊗[k] K :=
   AlgEquiv.refl
-
-/-- The coordinate algebra of a semidirect product is by definition the tensor product of the
-coordinate algebras of its factors, and `coordinateAlgEquiv` is the identity map. -/
-theorem coordinateAlgEquiv_apply
-    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
-    (x : A.coordinateHopfAlgebra) : A.coordinateAlgEquiv x = x :=
-  (rfl)
 
 /-- The coordinate algebra of a semidirect product is finite type when both factors are. -/
 noncomputable instance coordinateHopfAlgebra_finiteType
@@ -201,55 +190,6 @@ theorem pointMulEquiv_mapDomain_coordinateInr
     rw [grpObjPointsMulEquiv_symm_mapDomain]
     rw [A.grpObjMap_coordinateInr]
   rw [hcat, A.pointMulEquiv_comp_inr]
-
-/-- **The point `n * g` of a semidirect product.** The product of a point `n` of the normal factor
-and a point `g` of the acting factor has these two components: as an algebra map on the coordinate
-algebra `H ⊗[k] K`, it is `n ⊗ g`. -/
-theorem ofConv_mapDomain_coordinateInl_mul_mapDomain_coordinateInr
-    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
-    (L : CommAlgCat.{u} k) (n : HopfAlgebra.points (R := k) (H := H) L)
-    (g : HopfAlgebra.points (R := k) (H := K) L) :
-    (BialgHom.mapDomain A.coordinateInl.hom n * BialgHom.mapDomain A.coordinateInr.hom g).ofConv =
-      (Algebra.TensorProduct.lift n.ofConv g.ofConv fun _ _ ↦ .all _ _).comp
-        A.coordinateAlgEquiv.toAlgHom := by
-  let _ := A.semidirectProductGrpObj
-  have h : BialgHom.mapDomain A.coordinateInl.hom n * BialgHom.mapDomain A.coordinateInr.hom g =
-      CommHopfAlgCat.grpObjPointsMulEquiv A.coordinateHopfAlgebra (op L)
-        (CartesianMonoidalCategory.lift ((CommHopfAlgCat.grpObjPointsMulEquiv H (op L)).symm n)
-          ((CommHopfAlgCat.grpObjPointsMulEquiv K (op L)).symm g)) := by
-    rw [← MulEquiv.symm_apply_eq, ← A.pointMulEquiv_symm_apply ⟨_, _⟩, MulEquiv.eq_symm_apply]
-    have h := map_mul
-      ((CommHopfAlgCat.grpObjPointsMulEquiv A.coordinateHopfAlgebra (op L)).symm.trans
-        (A.pointMulEquiv (op L)))
-      (BialgHom.mapDomain A.coordinateInl.hom n) (BialgHom.mapDomain A.coordinateInr.hom g)
-    rw [A.pointMulEquiv_mapDomain_coordinateInl, A.pointMulEquiv_mapDomain_coordinateInr] at h
-    exact h.trans (SemidirectProduct.mk_eq_inl_mul_inr _ _).symm
-  rw [h, CommHopfAlgCat.grpObjPointsMulEquiv_apply, ofConv_toConv]
-  ext x
-  rw [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, A.coordinateAlgEquiv_apply,
-    CommAlgCat.lift_unop_hom, CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply,
-    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply, opEquiv_symm_apply, opEquiv_symm_apply]
-  simp only [Quiver.Hom.unop_op, CommAlgCat.hom_ofHom]
-
-/-- **The conjugation relation `g * n = act g n * g`** in a semidirect product, for a point `n` of
-the normal factor and a point `g` of the acting factor. -/
-theorem mapDomain_coordinateInr_mul_mapDomain_coordinateInl
-    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
-    (L : CommAlgCat.{u} k) (n : HopfAlgebra.points (R := k) (H := H) L)
-    (g : HopfAlgebra.points (R := k) (H := K) L) :
-    BialgHom.mapDomain A.coordinateInr.hom g * BialgHom.mapDomain A.coordinateInl.hom n =
-      BialgHom.mapDomain A.coordinateInl.hom
-        (CommHopfAlgCat.grpObjPointsMulEquiv H (op L)
-          (A.act ((CommHopfAlgCat.grpObjPointsMulEquiv K (op L)).symm g)
-            ((CommHopfAlgCat.grpObjPointsMulEquiv H (op L)).symm n))) *
-        BialgHom.mapDomain A.coordinateInr.hom g := by
-  let _ := A.semidirectProductGrpObj
-  apply ((CommHopfAlgCat.grpObjPointsMulEquiv A.coordinateHopfAlgebra (op L)).symm.trans
-    (A.pointMulEquiv (op L))).injective
-  rw [map_mul, map_mul, A.pointMulEquiv_mapDomain_coordinateInl,
-    A.pointMulEquiv_mapDomain_coordinateInl, A.pointMulEquiv_mapDomain_coordinateInr,
-    MulEquiv.symm_apply_apply]
-  ext <;> simp
 
 end
 

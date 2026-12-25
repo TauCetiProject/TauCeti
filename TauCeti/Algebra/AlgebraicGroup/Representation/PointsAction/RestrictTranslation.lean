@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.RestrictTranslation
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
 # The coaction of a representation on translates of a subgroup
@@ -45,9 +46,8 @@ theorem lTensor_restrictMulRight_coact (m : M) :
       corestrictCoact f.toCoalgHom (basePointsRepresentation (H := C) M g m) := by
   rw [corestrictCoact_apply, basePointsRepresentation_apply_eq_tensorComponent,
     ← coactComponent_apply, coact_coactComponent, toLinearMap_restrictMulRight,
-    ← LinearMap.lTensor_def, ← LinearMap.lTensor_comp_apply]
-  -- `f.toCoalgHom` and `(f : C →ₐ[R] D)` have the same underlying linear map.
-  rfl
+    ← LinearMap.lTensor_def, ← LinearMap.lTensor_comp_apply, CoalgHom.toLinearMap_eq_ofClass,
+    toCoalgHom_toLinearMap, AlgHom.toLinearMap_eq_coe, toAlgHom_toLinearMap]
 
 /-- `g • (n • m)`, as a function of `n`, is obtained from the function `l ↦ l • m` on `L` by
 restriction to the translate `g * N`. -/
@@ -59,7 +59,8 @@ theorem lTensor_restrictMulLeft_coact (m : M) :
     ext m
     rw [basePointsRepresentation_apply_eq_tensorComponent, coactComponent_apply]
   rw [corestrictCoact_apply, toLinearMap_restrictMulLeft, LinearMap.lTensor_comp_apply,
-    ← rTensor_coactComponent_coact, h]
-  exact LinearMap.lTensor_rTensor_comm _ _ _
+    ← rTensor_coactComponent_coact, h, ← LinearMap.lTensor_def, CoalgHom.toLinearMap_eq_ofClass,
+    toCoalgHom_toLinearMap, AlgHom.toLinearMap_eq_coe, toAlgHom_toLinearMap,
+    LinearMap.lTensor_rTensor_comm]
 
 end BialgHom

@@ -201,10 +201,18 @@ private theorem coassoc_coactOfRepresentation :
         induction h.coactOfRepresentation τ m with
         | add x y hx hy => simp only [map_add, add_tmul, hx, hy]
         | tmul m y => simp
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hassoc,
-      h.lTensor_coactOfRepresentation τ, ← hτ, Comodule.coassoc_apply, LinearMap.comp_apply,
-      ← LinearMap.lTensor_comp_apply, hc, LinearMap.lTensor_comp_apply,
-      h.lTensor_coactOfRepresentation τ, map_mul, mul_apply_eq_comp]
+    -- Both sides are the function `(n, m) ↦ (n * m) • (τ (γ * δ) m₀)` on `N × N`.
+    have hl : TensorProduct.assoc R M D D ((coact (R := R) (C := D)).rTensor D
+        (map (τ γ) (ρ γ) (coact (τ δ m)))) = comul.lTensor M (coact (τ (γ * δ) m)) := by
+      rw [← hτ, Comodule.coassoc_apply, map_mul, mul_apply_eq_comp]
+    have hr : (map (f.restrictMulRight (s γ)).toLinearMap
+        (ρ γ ∘ₗ (f.restrictMulRight (s δ)).toLinearMap)).lTensor M
+          (comul.lTensor M (h.coactOfRepresentation τ m)) =
+        comul.lTensor M (coact (τ (γ * δ) m)) := by
+      rw [← LinearMap.lTensor_comp_apply, hc, LinearMap.lTensor_comp_apply,
+        h.lTensor_coactOfRepresentation τ]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+    rw [hassoc, h.lTensor_coactOfRepresentation τ, hl, hr]
 
 private theorem lTensor_counit_coactOfRepresentation :
     counit.lTensor M ∘ₗ h.coactOfRepresentation τ = (TensorProduct.mk R M R).flip 1 := by

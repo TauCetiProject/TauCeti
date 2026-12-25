@@ -179,7 +179,8 @@ theorem weightSpace_smul_ne_bot (γ : Γ) {g : G}
   rwa [h₀, map_zero, inv_mul_cancel, map_one, map_one, one_apply_eq_self, eq_comm] at this
 
 /-- The projection onto weight `γ • g` is conjugate under `γ` to the projection onto weight `g`. -/
-theorem convolutionAction_convPrecomp_monoidCoeff_smul (γ : Γ) (g : G) (m : M) :
+theorem convolutionAction_convPrecomp_monoidCoeff_smul_basePointsRepresentation (γ : Γ) (g : G)
+    (m : M) :
     convolutionAction (f.toCoalgHom.convPrecomp (toConv (monoidCoeff R G (γ • g))))
         (basePointsRepresentation (H := C) M (s γ) m) =
       basePointsRepresentation (H := C) M (s γ)
@@ -224,7 +225,7 @@ private theorem rTensor_average [Fintype Γ] {g : G} (φ : Module.Dual R M) {u :
       basePointsRepresentation (H := C) M (s γ⁻¹)).smulRight
         (basePointsRepresentation (H := C) N (s γ) u) = F.toLinearMap := by
     ext m
-    have := h.convolutionAction_convPrecomp_monoidCoeff_smul γ⁻¹ (γ • g) m
+    have := h.convolutionAction_convPrecomp_monoidCoeff_smul_basePointsRepresentation γ⁻¹ (γ • g) m
     rw [inv_smul_smul, DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff M _ (γ • g)]
       at this
     simp only [LinearMap.smulRight_apply, LinearMap.comp_apply, this]
