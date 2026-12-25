@@ -63,6 +63,12 @@ transform of an `L²` dilation: the `L²` Fourier transform turns the normalized
   representative of `𝓕 f`.
 * `MeasureTheory.Lp.fourier_dilateLp`: the `L²` Fourier transform turns the normalized dilation
   `D_r` of `L²` into `D_{r⁻¹}`.
+* `MeasureTheory.Lp.memLp_top_of_integrable_fourier`: an `L²` function with integrable Fourier
+  transform is essentially bounded.
+* `MeasureTheory.Lp.integrable_of_ae_bandlimited`: an `L²` function that vanishes outside a ball is
+  integrable.
+* `MeasureTheory.MemLp.memLp_top_of_fourier_support`: an `L²` function whose Fourier transform
+  vanishes outside a ball is essentially bounded.
 
 ## References
 
@@ -304,35 +310,35 @@ end MeasureTheory.Lp
 
 namespace MeasureTheory.Lp
 
-open Set
+open Metric Set
 open scoped Real
 
-/-- A square-integrable function with bounded frequency support is integrable. -/
-theorem integrable_of_ae_bandlimited {t : ℝ} (g : Lp ℂ 2 (volume : Measure ℝ))
-    (h : ∀ᵐ ξ ∂volume, t < 2 * π * |ξ| → g ξ = 0) : Integrable (fun ξ ↦ g ξ) := by
-  let K := Icc (-(t / (2 * π))) (t / (2 * π))
+/-- A square-integrable function on a finite-dimensional real inner product space that vanishes
+almost everywhere outside a ball centred at zero is integrable. The radius `t / (2 * π)` is that of
+the frequencies `ξ` with `2 * π * ‖ξ‖ ≤ t`. -/
+theorem integrable_of_ae_bandlimited [NormedAddCommGroup F] {t : ℝ}
+    (g : Lp F 2 (volume : Measure E)) (h : ∀ᵐ ξ ∂volume, t < 2 * π * ‖ξ‖ → g ξ = 0) :
+    Integrable (fun ξ ↦ g ξ) := by
+  let K : Set E := closedBall 0 (t / (2 * π))
   let : IsFiniteMeasure (volume.restrict K) :=
-    isFiniteMeasure_restrict.mpr isCompact_Icc.measure_lt_top.ne
+    isFiniteMeasure_restrict.mpr measure_closedBall_lt_top.ne
   have hi : IntegrableOn (fun ξ ↦ g ξ) K := ((Lp.memLp g).restrict _).integrable one_le_two
-  refine ((integrable_indicator_iff measurableSet_Icc).mpr hi).congr ?_
+  refine ((integrable_indicator_iff measurableSet_closedBall).mpr hi).congr ?_
   filter_upwards [h] with ξ hξ
   by_cases hK : ξ ∈ K
   · exact indicator_of_mem hK _
   · rw [indicator_of_notMem hK, hξ]
-    by_contra! hh
-    apply hK
-    have hh' : |ξ| ≤ t / (2 * π) :=
-      (le_div_iff₀ Real.two_pi_pos).mpr (by simpa only [mul_comm] using hh)
-    exact abs_le.mp hh'
+    rwa [mem_closedBall_zero_iff, not_le, div_lt_iff₀' Real.two_pi_pos] at hK
 
 end MeasureTheory.Lp
 
 namespace MeasureTheory.MemLp
 
-/-- A band-limited `L²` function is essentially bounded: if `f ∈ L²(ℝ)` and `𝓕 f` vanishes almost
-everywhere on `|ξ| > a`, then `f ∈ L^∞`. -/
-theorem memLp_top_of_fourier_support {f : ℝ → ℂ} {a : ℝ} (hf : MemLp f 2)
-    (hfs : ∀ᵐ ξ, a < |ξ| → (𝓕 (hf.toLp f) : Lp ℂ 2 (volume : Measure ℝ)) ξ = 0) :
+/-- A band-limited `L²` function on a finite-dimensional real inner product space is essentially
+bounded: if `f ∈ L²` and `𝓕 f` vanishes almost everywhere on `‖ξ‖ > a`, then `f ∈ L^∞`. -/
+theorem memLp_top_of_fourier_support [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+    [CompleteSpace F] {f : E → F} {a : ℝ} (hf : MemLp f 2)
+    (hfs : ∀ᵐ ξ, a < ‖ξ‖ → (𝓕 (hf.toLp f) : Lp F 2 (volume : Measure E)) ξ = 0) :
     MemLp f ∞ := by
   refine (memLp_congr_ae hf.coeFn_toLp).1 (Lp.memLp_top_of_integrable_fourier (hf.toLp f)
     (Lp.integrable_of_ae_bandlimited (t := 2 * Real.pi * a) _ ?_))

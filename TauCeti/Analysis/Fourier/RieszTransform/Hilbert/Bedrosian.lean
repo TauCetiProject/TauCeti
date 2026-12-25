@@ -57,7 +57,7 @@ theorem rieszTransform_mul_of_fourier_support (hf : MemLp f 2) (hg : MemLp g 2)
     (hgs : ∀ᵐ ξ, |ξ| < a → (𝓕 (hg.toLp g) : Lp ℂ 2 (volume : Measure ℝ)) ξ = 0) (v : ℝ) :
     ∃ hfg : MemLp (f * g) 2, TauCeti.rieszTransform ℂ v (hfg.toLp (f * g)) =ᵐ[volume]
       f * TauCeti.rieszTransform ℂ v (hg.toLp g) := by
-  have hf' := hf.memLp_top_of_fourier_support hfs
+  have hf' := hf.memLp_top_of_fourier_support (by simpa only [Real.norm_eq_abs] using hfs)
   refine ⟨hf'.mul hg, ?_⟩
   rw [TauCeti.rieszTransform_def]
   refine hf.fourierMultiplierCLM_mul_ae_eq hf' hg (TauCeti.coeFn_rieszSymbolLp v)
