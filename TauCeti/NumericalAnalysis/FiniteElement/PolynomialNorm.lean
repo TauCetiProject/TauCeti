@@ -36,6 +36,16 @@ namespace Affine.Simplex
 
 variable {ι : Type*} [Fintype ι] {n : ℕ}
 
+/-- Multiplication by a polynomial preserves integrability on a closed simplex.
+This applies both to volume moments and to facet moments. -/
+theorem _root_.MeasureTheory.IntegrableOn.mul_polynomialEvalₗ
+    {S : Simplex ℝ (EuclideanSpace ℝ ι) n}
+    {μ : Measure (EuclideanSpace ℝ ι)} {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : IntegrableOn f S.closedInterior μ) (q : MvPolynomial ι ℝ) :
+    IntegrableOn (fun x ↦ f x * polynomialEvalₗ ι q x) S.closedInterior μ :=
+  hf.mul_continuousOn (q.contDiff_polynomialEvalₗ (n := 0)).continuous.continuousOn
+    S.isCompact_closedInterior
+
 /-- A polynomial of bounded total degree lies in every Lᵖ on a closed simplex for Hausdorff
 measure in the dimension of the simplex. -/
 theorem memLp_hausdorffMeasure_of_mem_polynomialsDegLE

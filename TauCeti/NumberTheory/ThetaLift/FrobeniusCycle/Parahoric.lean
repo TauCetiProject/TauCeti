@@ -24,8 +24,11 @@ parahoric subgroup, `p` divides the entry `(i, j)` of `g_s` when `τ i < τ j` a
 * `TauCeti.FrobeniusCycle.p_dvd_letterMatrix_of_mem_parahoricSubgroup`: for `g` in the parahoric
   subgroup, `p` divides the entry `(i, j)` of `g_s` when `τ i < τ j` at an even letter `s` or
   `τ j < τ i` at an odd letter `s`.
-* `TauCeti.FrobeniusCycle.letterMatrix_apply_eq_zero_of_mem_parahoricSubgroup`: those entries
-  vanish when `p` is zero in the coefficient ring.
+* `TauCeti.FrobeniusCycle.p_dvd_letterMatrix_of_isDeep_of_not_isDeep`: for `g` in the two-block
+  parahoric subgroup, `p` divides the entry `(i, j)` of `g_s` when `x (j, s)` is deep and
+  `x (i, s)` is not.
+* `TauCeti.FrobeniusCycle.letterMatrix_apply_eq_zero_of_mem_parahoricSubgroup`: the entries in
+  the first result vanish when `p` is zero in the coefficient ring.
 * `TauCeti.FrobeniusCycle.isUnit_letterMatrix_diag_of_mem_parahoricSubgroup`: the diagonal
   entries are units for elements of the lower Iwahori, without a characteristic assumption.
 * `TauCeti.FrobeniusCycle.letterMatrix_apply_eq_zero_of_mem_leviSubgroup`: vanishing of the
@@ -41,7 +44,7 @@ parahoric subgroup, `p` divides the entry `(i, j)` of `g_s` when `τ i < τ j` a
 
 public section
 
-open IsLocalRing
+open IsLocalRing TauCeti.GeneralLinear
 
 namespace TauCeti.FrobeniusCycle
 
@@ -60,6 +63,19 @@ theorem p_dvd_letterMatrix_of_mem_parahoricSubgroup [LinearOrder α] {τ : Fin k
   · rw [T.letterMatrix_of_not_isEven hs, Matrix.map_apply, Matrix.transpose_apply]
     exact T.dvd_ι_of_mem_maximalIdeal
       ((mem_parahoricSubgroup τ _).mp ((parahoricSubgroup τ _).inv_mem hg) j i h) s
+
+/-- For `g` in the two-block parahoric subgroup, `p` divides the entry `(i, j)` of the letter matrix
+`g_s` if the variable `(j, s)` is deep and `(i, s)` is not. -/
+theorem p_dvd_letterMatrix_of_isDeep_of_not_isDeep {r : ℕ} {g : GL (Fin k) W}
+    (hg : g ∈ parahoricSubgroup (twoBlockLabel r) (maximalIdeal W)) {s : ZMod N} {i j : Fin k}
+    (hj : T.IsDeep r (j, s)) (hi : ¬T.IsDeep r (i, s)) :
+    (T.p : R) ∣ T.letterMatrix s g i j := by
+  refine T.p_dvd_letterMatrix_of_mem_parahoricSubgroup hg ?_
+  cases hs : T.isEven s
+  · exact Or.inr ⟨rfl, (twoBlockLabel_lt_iff r j i).mpr
+      ⟨by simpa [hs] using hj, by simpa [hs] using hi⟩⟩
+  · exact Or.inl ⟨rfl, (twoBlockLabel_lt_iff r i j).mpr
+      ⟨by simpa [hs] using hi, by simpa [hs] using hj⟩⟩
 
 /-- When `p` vanishes in the coefficient ring, a parahoric letter matrix vanishes at entries
 with `τ i < τ j` at even letters and with `τ j < τ i` at odd letters. -/
