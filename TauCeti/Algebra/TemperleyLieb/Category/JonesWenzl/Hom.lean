@@ -9,6 +9,7 @@ public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl
 public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.CategoryTheory.Linear.Karoubi
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Karoubi.Basic
+import TauCeti.Algebra.TemperleyLieb.EndomorphismAction
 
 /-!
 # The Jones–Wenzl objects and the morphisms between them
@@ -131,51 +132,23 @@ section Absorb
 variable {D : Type*} [Category* D] [Preadditive D] [Linear R D]
   (G : TLCat R δ ⥤ D) [G.Additive] [G.Linear R]
 
-/-- If the generators vanish after a morphism `y` to the image of `of n` under a linear functor `G`,
-then the Temperley–Lieb algebra acts after `y` through its augmentation. -/
-theorem comp_map_asHom_toTLAlg {X : D} (y : X ⟶ G.obj (of n))
-    (hy : ∀ i, y ≫ G.map (TLAlg.e R δ i).asHom = 0) (x : TemperleyLieb R δ n) :
-    y ≫ G.map (toTLAlg R δ n x).asHom = aug x • y := by
-  induction x using TemperleyLieb.induction with
-  | e i => rw [toTLAlg_e, hy, aug_e, zero_smul]
-  | algebraMap r =>
-    rw [AlgHom.commutes, AlgHom.commutes, End.algebraMap_asHom, G.map_smul, G.map_id,
-      Linear.comp_smul, Category.comp_id, Algebra.algebraMap_self_apply]
-  | add x x' hx hx' =>
-    rw [map_add, End.add_asHom, G.map_add, Preadditive.comp_add, hx, hx', map_add, add_smul]
-  | mul x x' hx hx' =>
-    rw [map_mul, End.mul_asHom, G.map_comp, ← Category.assoc, hx', Linear.smul_comp, hx,
-      smul_smul, map_mul, mul_comm]
-
-/-- If the generators vanish before a morphism `y` from the image of `of n` under a linear functor
-`G`, then the Temperley–Lieb algebra acts before `y` through its augmentation. -/
-theorem map_asHom_toTLAlg_comp {X : D} (y : G.obj (of n) ⟶ X)
-    (hy : ∀ i, G.map (TLAlg.e R δ i).asHom ≫ y = 0) (x : TemperleyLieb R δ n) :
-    G.map (toTLAlg R δ n x).asHom ≫ y = aug x • y := by
-  induction x using TemperleyLieb.induction with
-  | e i => rw [toTLAlg_e, hy, aug_e, zero_smul]
-  | algebraMap r =>
-    rw [AlgHom.commutes, AlgHom.commutes, End.algebraMap_asHom, G.map_smul, G.map_id,
-      Linear.smul_comp, Category.id_comp, Algebra.algebraMap_self_apply]
-  | add x x' hx hx' =>
-    rw [map_add, End.add_asHom, G.map_add, Preadditive.add_comp, hx, hx', map_add, add_smul]
-  | mul x x' hx hx' =>
-    rw [map_mul, End.mul_asHom, G.map_comp, Category.assoc, hx, Linear.comp_smul, hx',
-      smul_smul, map_mul]
-
 /-- A morphism to the image of `of n` under a linear functor which the generators kill on the
 target is fixed by the image of `f_n` there. No unit hypothesis is needed. -/
 @[reassoc]
 theorem comp_map_jonesWenzlHom {X : D} (y : X ⟶ G.obj (of n))
     (hy : ∀ i, y ≫ G.map (TLAlg.e R δ i).asHom = 0) : y ≫ G.map (jonesWenzlHom δ n) = y := by
-  rw [← asHom_toTLAlg_jonesWenzl, comp_map_asHom_toTLAlg G y hy, aug_jonesWenzl, one_smul]
+  have h := comp_asHom_eq_aug_smul ((G.mapEndAlgHom R (of n)).comp (toTLAlg R δ n)) (r := y)
+    (fun i ↦ by simpa [-TLAlg.asHom_e] using hy i) (jonesWenzl δ n)
+  simpa using h
 
 /-- A morphism from the image of `of n` under a linear functor which the generators kill on the
 source is fixed by the image of `f_n` there. No unit hypothesis is needed. -/
 @[reassoc]
 theorem map_jonesWenzlHom_comp {X : D} (y : G.obj (of n) ⟶ X)
     (hy : ∀ i, G.map (TLAlg.e R δ i).asHom ≫ y = 0) : G.map (jonesWenzlHom δ n) ≫ y = y := by
-  rw [← asHom_toTLAlg_jonesWenzl, map_asHom_toTLAlg_comp G y hy, aug_jonesWenzl, one_smul]
+  have h := asHom_comp_eq_aug_smul ((G.mapEndAlgHom R (of n)).comp (toTLAlg R δ n)) (r := y)
+    (fun i ↦ by simpa [-TLAlg.asHom_e] using hy i) (jonesWenzl δ n)
+  simpa using h
 
 end Absorb
 
