@@ -74,6 +74,6 @@ theorem charpoly_coeff_genericSlMatrix_mem_lieInvariants (i : ℕ) :
       SymmetricAlgebra.lieInvariants R (sl n R) (sl n R) := by
   have h := (traceDuality R n).symm.map_mem_lieInvariants_iff.2
     (charpoly_coeff_genericActionMatrix_mem_lieInvariants R (sl n R) (Pi.basisFun R n) i)
-  rwa [← AlgHom.coe_toRingHom, ← Polynomial.coeff_map, ← Matrix.charpoly_map] at h
+  rwa [genericSlMatrix, ← AlgHom.coe_toRingHom, Matrix.charpoly_map, Polynomial.coeff_map]
 
 end TauCeti

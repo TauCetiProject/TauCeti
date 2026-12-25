@@ -138,12 +138,12 @@ section Commutator
 variable {R : Type*} [Ring R] {n : ℕ}
 
 /-- **Transversality of the companion matrices to commutators.** Every matrix `Y` agrees, outside
-the last column, with a commutator `C * x - x * C`, where `C` is a given companion matrix. The
-columns `xⱼ` of `x` are found from the recursion `x₀ = 0`, `xⱼ₊₁ = C xⱼ - Yⱼ`. -/
+the last column, with a commutator `C * x - x * C`, where `C` is a given companion matrix. -/
 theorem exists_forall_castSucc_eq_commutator_companion (a : Fin (n + 1) → R)
     (Y : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
     ∃ x : Matrix (Fin (n + 1)) (Fin (n + 1)) R, ∀ (i : Fin (n + 1)) (j : Fin n),
       Y i j.castSucc = (companion a * x - x * companion a) i j.castSucc := by
+  -- The columns `xⱼ` of `x` are found from the recursion `x₀ = 0`, `xⱼ₊₁ = C xⱼ - Yⱼ`.
   let col : Fin (n + 1) → Fin (n + 1) → R :=
     Fin.induction 0 fun j v ↦ companion a *ᵥ v - Y.col j.castSucc
   refine ⟨of fun i j ↦ col j i, fun i j ↦ ?_⟩

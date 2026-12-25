@@ -419,6 +419,7 @@ def slProjection [Invertible (Fintype.card n : R)] :
   toLinearMap := (glTraceTwistHom LieHom.id (-⅟(Fintype.card n : R))).toLinearMap.codRestrict
     (LieAlgebra.SpecialLinear.sl n R).toSubmodule fun A ↦ by
       simp [LieAlgebra.SpecialLinear.mem_sl_iff, mul_comm _ A.trace]
+  -- the bracket and the map are computed in `Matrix n n R`, by definition of `sl n R`
   map_lie' {A B} := Subtype.ext (LieHom.map_lie (glTraceTwistHom LieHom.id _) A B)
 
 /-- The projection of `A` onto `sl n R` is `A - (tr A / card n) • 1`. -/

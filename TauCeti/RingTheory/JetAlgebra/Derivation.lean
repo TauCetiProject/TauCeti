@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.RingTheory.Derivation.Lie
 public import TauCeti.RingTheory.JetAlgebra.Basic
+import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 import TauCeti.RingTheory.PowerSeries.Trunc
 
@@ -284,23 +285,20 @@ theorem currentAction_tmul (ρ : L →ₗ⁅R⁆ Derivation R A A) (f : R⟦X⟧
 
 /-- The **invariants of the formal currents** in the arc algebra: the functions on the arc space of
 `Spec A` killed by the action `TauCeti.ArcAlgebra.currentAction ρ` of `R⟦X⟧ ⊗[R] L`. -/
-def currentInvariants (ρ : L →ₗ⁅R⁆ Derivation R A A) : Subalgebra R (ArcAlgebra R A) where
-  carrier := {G | ∀ u : R⟦X⟧ ⊗[R] L, currentAction ρ u G = 0}
-  mul_mem' {G H} hG hH u := by simp [Derivation.leibniz, hG u, hH u]
-  add_mem' {G H} hG hH u := by simp [hG u, hH u]
-  algebraMap_mem' r u := (currentAction ρ u).map_algebraMap r
+def currentInvariants (ρ : L →ₗ⁅R⁆ Derivation R A A) : Subalgebra R (ArcAlgebra R A) :=
+  ⨅ u : R⟦X⟧ ⊗[R] L, (currentAction ρ u).kerSubalgebra
 
 variable {ρ : L →ₗ⁅R⁆ Derivation R A A}
 
 theorem mem_currentInvariants {G : ArcAlgebra R A} :
-    G ∈ currentInvariants ρ ↔ ∀ u : R⟦X⟧ ⊗[R] L, currentAction ρ u G = 0 :=
-  Iff.rfl
+    G ∈ currentInvariants ρ ↔ ∀ u : R⟦X⟧ ⊗[R] L, currentAction ρ u G = 0 := by
+  simp [currentInvariants, Algebra.mem_iInf]
 
 /-- An element of the arc algebra is invariant exactly when it is killed by `(ρ x)[f]` for all `f`
 and `x`. -/
 theorem mem_currentInvariants_iff_forall_derivation {G : ArcAlgebra R A} :
     G ∈ currentInvariants ρ ↔ ∀ (f : R⟦X⟧) (x : L), derivation f (ρ x) G = 0 := by
-  refine ⟨fun h f x ↦ by simpa using h (f ⊗ₜ x), fun h u ↦ ?_⟩
+  refine mem_currentInvariants.trans ⟨fun h f x ↦ by simpa using h (f ⊗ₜ x), fun h u ↦ ?_⟩
   induction u using TensorProduct.inductionOn with
   | add u v hu hv => simp [hu, hv]
   | tmul f x => simpa using h f x

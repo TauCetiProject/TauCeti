@@ -146,6 +146,9 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   if it is constant.
 * `MvPolynomial.sub_eq_C_of_forall_pderiv_eq`: two polynomials with equal formal partial
   derivatives differ by the difference of their constant coefficients.
+* `MvPolynomial.eq_zero_of_mem_of_forall_pderiv_mem`: over a commutative ring with `HasUniqueDiv`,
+  a set of polynomials stable under partial derivatives and without nonzero constants contains no
+  nonzero polynomial.
 * `MvPolynomial.eval_pderiv_eq_zero_of_forall_eval_add_smul_single`: over an infinite domain, a
   polynomial vanishing on the line through `a` along `Xᵢ` has `∂p/∂Xᵢ` vanishing at `a`.
 * `MvPolynomial.eval_iterate_pderiv_eq_zero_of_forall_mem`: a polynomial vanishing on a submodule
@@ -268,13 +271,7 @@ theorem derivation_apply_eq_sum_vars {M : Type*} [AddCommMonoid M] [Module R M]
     [Module (MvPolynomial σ R) M] [IsScalarTower R (MvPolynomial σ R) M]
     (D : Derivation R (MvPolynomial σ R) M) (p : MvPolynomial σ R) :
     D p = ∑ i ∈ p.vars, pderiv i p • D (X i) := by
-  classical
-  -- `q ↦ ∑ i ∈ p.vars, pderiv i q • D (X i)` is a derivation agreeing with `D` on `p.vars`
-  let D' : Derivation R (MvPolynomial σ R) M :=
-    ∑ i ∈ p.vars, (LinearMap.toSpanSingleton _ _ (D (X i))).compDer (pderiv i)
-  have hD' : ∀ q, D' q = ∑ i ∈ p.vars, pderiv i q • D (X i) := fun q ↦ by simp [D']
-  rw [← hD']
-  exact derivation_eq_of_forall_mem_vars fun j hj ↦ by simp [hD', pderiv_X, Pi.single_apply, hj]
+  simpa [aeval_X_left_apply] using D.map_aeval_eq_sum_of_vars_subset X (subset_refl p.vars)
 
 /-- For finitely many variables, every `R`-linear derivation `D` on `MvPolynomial σ R` expands
 over all variables: `D p = ∑ i, pderiv i p • D (X i)`. -/
@@ -282,9 +279,7 @@ theorem derivation_apply_eq_sum [Fintype σ] {M : Type*} [AddCommMonoid M] [Modu
     [Module (MvPolynomial σ R) M] [IsScalarTower R (MvPolynomial σ R) M]
     (D : Derivation R (MvPolynomial σ R) M) (p : MvPolynomial σ R) :
     D p = ∑ i, pderiv i p • D (X i) := by
-  rw [derivation_apply_eq_sum_vars]
-  exact Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ by
-    rw [pderiv_eq_zero_of_notMem_vars hi, zero_smul]
+  simpa [aeval_X_left_apply] using D.map_aeval_eq_sum X p
 
 /-- The Euler operator `Xⱼ ∂/∂Xⱼ` multiplies the monomial `∏ₖ Xₖ ^ βₖ` by its degree `βⱼ` in
 `Xⱼ`. -/
@@ -837,6 +832,20 @@ theorem sub_eq_C_of_forall_pderiv_eq {φ ψ : MvPolynomial σ R}
   simpa only [map_sub] using
     eq_C_constantCoeff_of_forall_pderiv_eq_zero (φ := φ - ψ) fun i ↦ by simp [hD i]
 
+/-- Over a commutative ring with `HasUniqueDiv`, a set of polynomials that is stable under all
+partial derivatives and contains no nonzero constant contains no nonzero polynomial. -/
+theorem eq_zero_of_mem_of_forall_pderiv_mem {S : Set (MvPolynomial σ R)}
+    (hS : ∀ q ∈ S, ∀ i, pderiv i q ∈ S) (hC : ∀ r, C r ∈ S → r = 0) {p : MvPolynomial σ R}
+    (hp : p ∈ S) : p = 0 := by
+  induction hd : p.totalDegree using Nat.strong_induction_on generalizing p with
+  | _ d ih =>
+    -- The partial derivatives of `p` have smaller degree, so they vanish and `p` is constant.
+    have h := eq_C_constantCoeff_of_forall_pderiv_eq_zero (φ := p) fun i ↦ by
+      by_cases h0 : d = 0
+      · rw [totalDegree_eq_zero_iff_eq_C.1 (hd.trans h0), pderiv_C]
+      · exact ih _ (by have := totalDegree_pderiv_le i p; omega) (hS p hp i) rfl
+    rw [h, hC (constantCoeff p) (by rwa [← h]), C_0]
+
 end UniqueDiv
 
 section InfiniteDomain
@@ -895,11 +904,7 @@ polynomial `p`. -/
 theorem map_aeval_eq_aeval_pderiv (D : Derivation k R R) {x : σ → R} {i : σ}
     (hx : ∀ j, D (x j) = if i = j then 1 else 0) (p : MvPolynomial σ k) :
     D (aeval x p) = aeval x (pderiv i p) := by
-  induction p using MvPolynomial.induction_on with
-  | C c => simp
-  | add p q hp hq => simp [hp, hq]
-  | mul_X p j hp =>
-    by_cases h : i = j <;> simp [leibniz, hp, hx, h, mul_comm, add_comm]
+  simpa [hx] using D.map_aeval_eq_sum_of_vars_subset x (Finset.subset_insert i p.vars)
 
 end Derivation
 

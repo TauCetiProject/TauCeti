@@ -179,6 +179,7 @@ variable {R n}
 @[simp]
 theorem traceDuality_apply (X Y : sl n R) :
     traceDuality R n X Y = (X.val * Y.val).trace :=
+  -- `traceDuality` is by definition the trace form as a linear map
   traceForm_apply R n X Y
 
 /-- The inverse of the trace duality sends a linear form `φ` to the `X` with `tr (X Y) = φ Y` for

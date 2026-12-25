@@ -102,15 +102,15 @@ private theorem sum_coeff_mul_eq_zero {q : κ → W⟦X⟧}
   exact sum_eq_zero fun n _ ↦ by simp_rw [mul_assoc, ← mul_sum, hq n, mul_zero]
 
 /-- If all the relations of `sum_coeff_mul_eq_zero` hold for a family `q` supported at one index `j`
-and the constant term of `q j` is not a zero divisor, then the coefficients `h (j, k)` vanish: the
-relation for `X ^ k`, with `k` maximal such that `h (j, k) ≠ 0`, reads
-`constantCoeff (q j) * h (j, k) = 0`. -/
+and the constant term of `q j` is not a zero divisor, then the coefficients `h (j, k)` vanish. -/
 private theorem eq_zero_of_sum_coeff_mul_eq_zero [DecidableEq κ] {j : κ} {g : W⟦X⟧}
     (hg : constantCoeff g ∈ nonZeroDivisors W)
     (hq : ∀ n : ℕ, ∑ p ∈ S, coeff p.2 (X ^ n * if p.1 = j then g else 0) * h p = 0)
     {k : ℕ} (hk : (j, k) ∈ S) : h (j, k) = 0 := by
   classical
   by_contra hne
+  -- The relation for `X ^ l`, with `l` maximal such that `h (j, l) ≠ 0`, reads
+  -- `constantCoeff g * h (j, l) = 0`.
   obtain ⟨⟨i, l⟩, hp, hmax⟩ :=
     exists_max_image {p ∈ S |  p.1 = j ∧ h p ≠ 0} Prod.snd ⟨(j, k), by simp [hk, hne]⟩
   simp only [mem_filter] at hp hmax
@@ -172,25 +172,16 @@ private theorem derivation_mem_iterKernel {I : Ideal C} {𝒟 : Set (Derivation 
 ideal `I` all of whose iterated derivatives lie in `I` is zero, if `I` contains no nonzero constant.
 -/
 private theorem eq_zero_of_forall_mem_iterKernel {σ : Type*} [HasUniqueDiv R]
-    (e : C ≃ₐ[R] MvPolynomial σ R) {I : Ideal C} (hI : ∀ r, algebraMap R C r ∈ I → r = 0) (d : ℕ) :
-    ∀ H : C, (e H).totalDegree ≤ d → (∀ m, H ∈ iterKernel (R := R) I m) → H = 0 := by
-  have hconst (H : C) (hH : H ∈ I) (hC : e H = MvPolynomial.C (MvPolynomial.constantCoeff (e H))) :
-      H = 0 := by
-    have hC' : H = algebraMap R C (MvPolynomial.constantCoeff (e H)) := e.injective (by
-      rwa [e.commutes, MvPolynomial.algebraMap_eq])
-    rw [hC', hI (MvPolynomial.constantCoeff (e H)) (hC' ▸ hH), map_zero]
-  induction d with
-  | zero =>
-    exact fun H hd hH ↦ hconst H (mem_iterKernel_zero.1 (hH 0))
-      (MvPolynomial.totalDegree_eq_zero_iff_eq_C.1 (Nat.le_zero.1 hd))
-  | succ d ih =>
-    -- The partial derivatives of `H` have smaller degree, so they vanish and `H` is constant.
-    refine fun H hd hH ↦ hconst H (mem_iterKernel_zero.1 (hH 0))
-      (MvPolynomial.eq_C_constantCoeff_of_forall_pderiv_eq_zero fun i ↦ ?_)
-    have := ih ((MvPolynomial.pderiv i).conjAlgEquiv e.symm H)
-      (by simpa using (MvPolynomial.totalDegree_pderiv_le i (e H)).trans (by omega))
-      fun m ↦ (mem_iterKernel_succ.1 (hH (m + 1))).2 _
-    simpa using this
+    (e : C ≃ₐ[R] MvPolynomial σ R) {I : Ideal C} (hI : ∀ r, algebraMap R C r ∈ I → r = 0) {H : C}
+    (hH : ∀ m, H ∈ iterKernel (R := R) I m) : H = 0 := by
+  have h : e H = 0 := MvPolynomial.eq_zero_of_mem_of_forall_pderiv_mem
+    (S := {P | ∀ m, e.symm P ∈ iterKernel (R := R) I m})
+    (fun P hP i m ↦ by
+      simpa using (mem_iterKernel_succ.1 (hP (m + 1))).2 ((MvPolynomial.pderiv i).conjAlgEquiv e.symm))
+    (fun r hr ↦ hI r (by
+      simpa [← MvPolynomial.algebraMap_eq] using mem_iterKernel_zero.1 (hr 0)))
+    (by simpa using hH)
+  simpa using h
 
 end Induction
 
@@ -318,8 +309,8 @@ private theorem derivation_mem_ker_map [Module.Free R M] (hs : IsGenericallyTran
     simpa only [← hb] using mem_relationSubmodule.1 (hN hgN) n
   rw [chain, sum_eq_zero fun p hp ↦ by rw [hh p hp, mul_zero]]
 
-/-- **An invariant function on arcs is determined by its restriction to the arcs of a slice.** If
-the slice `s : S(M) → B` is generically transversal to the orbits of `L`, `R` acts faithfully on `B`
+/-- **An invariant function on arcs is determined by its restriction to the arcs of a slice.** Let
+`M` be a free `R`-module. If the slice `s : S(M) → B` is generically transversal to the orbits of `L`, `R` acts faithfully on `B`
 and division by positive integers is unique in `R`, then an element of the arc
 algebra of `S(M)` that is invariant under the formal currents `R⟦X⟧ ⊗[R] L`, and vanishes on the
 arcs of the slice, is zero. -/
@@ -341,7 +332,7 @@ theorem eq_zero_of_mem_currentInvariants_of_map_eq_zero [HasUniqueDiv R] [Module
     hmem.2 <| derivation_mem_ker_map hs (hmem.1 hH)
       (fun n x ↦ hmem.1 (hDH _ (Set.mem_range_self (n, x)))) E
   refine eq_zero_of_forall_mem_iterKernel (I := I)
-    (symmetricAlgebraEquiv (Module.Free.chooseBasis R M)) (fun r hr ↦ ?_) _ G le_rfl fun m ↦ ?_
+    (symmetricAlgebraEquiv (Module.Free.chooseBasis R M)) (fun r hr ↦ ?_) fun m ↦ ?_
   · have := congrArg (constantJet R B ⊤) (hmem.1 hr)
     simpa using this
   · induction m with
@@ -351,7 +342,7 @@ theorem eq_zero_of_mem_currentInvariants_of_map_eq_zero [HasUniqueDiv R] [Module
         rw [hD D hDm]
         exact zero_mem _⟩
 
-/-- **Generators of the invariants on arcs.** Let the slice `s : S(M) → B` be generically
+/-- **Generators of the invariants on arcs.** Let `M` be a free `R`-module, let the slice `s : S(M) → B` be generically
 transversal to the orbits of `L`, where `R` acts faithfully on `B` and division by positive integers
 is unique in `R`, and let `φ : C → S(M)` be an algebra map with invariant values whose restriction
 `s ∘ φ` to the slice is surjective. Then the invariants of the formal currents are
@@ -380,9 +371,9 @@ private theorem faithfulSMul_of_injective_comp {C : Type*} [CommRing C] [Algebra
   rw [faithfulSMul_iff_algebraMap_injective, ← (s.comp φ).comp_algebraMap]
   refine h.comp (.of_comp (f := φ) ?_)
   rw [← AlgHom.coe_toRingHom, ← RingHom.coe_comp, φ.comp_algebraMap]
-  exact (SymmetricAlgebra.algebraMap_leftInverse M).injective
+  exact FaithfulSMul.algebraMap_injective R _
 
-/-- **The invariants on arcs.** Let the slice `s : S(M) → B` be generically transversal to the
+/-- **The invariants on arcs.** Let `M` be a free `R`-module, let the slice `s : S(M) → B` be generically transversal to the
 orbits of `L`, where division by positive integers is unique in `R`, and let `φ : C → S(M)` be an
 algebra map with invariant values whose restriction `s ∘ φ` to the slice is bijective. Then `φ`
 identifies the arc algebra of `C` with the invariants of the formal currents `R⟦X⟧ ⊗[R] L` in the
