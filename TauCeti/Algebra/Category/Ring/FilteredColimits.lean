@@ -11,11 +11,12 @@ public import Mathlib.CategoryTheory.Limits.Types.CardinalFiltered
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
-# Finite matrices over filtered colimits of semirings and rings
+# Filtered colimits of semirings and rings: finite matrices and nonzerodivisors
 
 A finite family of finite matrices over a filtered colimit of semirings lifts to a common
 stage. Matrix equalities holding in the colimit hold simultaneously at a later stage.
-For commutative rings, a finite matrix of relations likewise lifts to one stage.
+For commutative rings, a finite matrix of relations likewise lifts to one stage, and compatible
+nonzerodivisors of the stages have a nonzerodivisor as their image in the colimit.
 
 The lifting argument uses Mathlib's
 `Types.FilteredColimit.jointly_surjective_of_isColimit_of_hasCardinalLT` at `ℵ₀`.
@@ -30,6 +31,7 @@ public section
 universe v u
 
 open CategoryTheory Limits
+open scoped nonZeroDivisors
 
 namespace CategoryTheory.Limits.IsColimit
 
@@ -102,5 +104,26 @@ theorem exists_stage_finite_relation_matrix
   intro rowIndex columnIndex
   rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply, Matrix.mulVec_single_one]
   exact hb (rowIndex, columnIndex)
+
+section NonZeroDivisors
+
+variable {J : Type u} [SmallCategory J] [IsFiltered J] {F : J ⥤ CommRingCat.{u}} {c : Cocone F}
+  {π : ∀ j, F.obj j} {ϖ : c.pt}
+
+/-- If nonzerodivisors `π j` of the rings of a filtered diagram are preserved by the transition
+maps, then their common image in the colimit is a nonzerodivisor. -/
+theorem mem_nonZeroDivisors_of_isColimit (hc : IsColimit c)
+    (hπ : ∀ ⦃i j⦄ (a : i ⟶ j), F.map a (π i) = π j) (hϖ : ∀ j, c.ι.app j (π j) = ϖ)
+    (hreg : ∀ j, π j ∈ (F.obj j)⁰) : ϖ ∈ (c.pt)⁰ := by
+  refine mem_nonZeroDivisors_iff_right.mpr fun x hx ↦ ?_
+  obtain ⟨i, y, rfl⟩ := Concrete.isColimit_exists_rep F hc x
+  obtain ⟨k, a, b, ha⟩ := (Concrete.isColimit_rep_eq_iff_exists F hc (y * π i) 0).mp <| by
+    rw [map_mul, hϖ, map_zero]
+    exact hx
+  rw [map_mul, hπ, map_zero] at ha
+  have h0 : F.map a y = 0 := (mem_nonZeroDivisors_iff_right.mp (hreg k)) _ ha
+  rw [← ConcreteCategory.congr_hom (c.w a) y, ConcreteCategory.comp_apply, h0, map_zero]
+
+end NonZeroDivisors
 
 end TauCeti.CommRingCat

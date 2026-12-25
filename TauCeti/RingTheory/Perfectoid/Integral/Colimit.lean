@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Ring.FilteredColimits
 public import TauCeti.RingTheory.Perfectoid.Integral.Completion
+import TauCeti.Algebra.Category.Ring.FilteredColimits
 
 /-!
 # Completed filtered colimits that are integral perfectoid
@@ -18,12 +19,12 @@ nonzerodivisor with `π j ^ p ∣ p` and that each relative Frobenius
 the relative Frobenius `A ⧸ ϖ → A ⧸ ϖ ^ p` is bijective, and the `ϖ`-adic completion of `A` is
 integral perfectoid. No flatness, injectivity or density of the transition maps is assumed.
 
-This is the integral ring of a completed filtered colimit of perfectoid rings.
+The intended use is for perfectoid Tate rings `R j` with `F j` the ring of power-bounded elements of
+`R j` and compatible pseudo-uniformizers `π j`: the completion is meant to be a ring of definition
+of the completed filtered colimit of the `R j`. That application is not proved here.
 
 ## Main results
 
-* `TauCeti.Perfectoid.mem_nonZeroDivisors_of_isColimit`: the image of compatible nonzerodivisors
-  in a filtered colimit of rings is a nonzerodivisor.
 * `TauCeti.Perfectoid.frobeniusModPow_bijective_of_isColimit`: bijectivity of the relative
   Frobenius passes to filtered colimits.
 * `TauCeti.Perfectoid.isIntegralPerfectoid_adicCompletion_of_isColimit`: the completed filtered
@@ -32,7 +33,6 @@ This is the integral ring of a completed filtered colimit of perfectoid rings.
 ## References
 
 * B. Bhatt, M. Morrow, P. Scholze, *Integral p-adic Hodge theory*, Lemma 3.10.
-* P. Scholze, *Perfectoid spaces*, Theorem 5.2.
 -/
 
 public section
@@ -46,20 +46,6 @@ namespace TauCeti.Perfectoid
 
 variable {J : Type u} [SmallCategory J] [IsFiltered J] {F : J ⥤ CommRingCat.{u}} {c : Cocone F}
   {π : ∀ j, F.obj j} {ϖ : c.pt}
-
-/-- If nonzerodivisors `π j` of the rings of a filtered diagram are preserved by the transition
-maps, then their common image in the colimit is a nonzerodivisor. -/
-theorem mem_nonZeroDivisors_of_isColimit (hc : IsColimit c)
-    (hπ : ∀ ⦃i j⦄ (a : i ⟶ j), F.map a (π i) = π j) (hϖ : ∀ j, c.ι.app j (π j) = ϖ)
-    (hreg : ∀ j, π j ∈ (F.obj j)⁰) : ϖ ∈ (c.pt)⁰ := by
-  refine mem_nonZeroDivisors_iff_right.mpr fun x hx ↦ ?_
-  obtain ⟨i, y, rfl⟩ := Concrete.isColimit_exists_rep F hc x
-  obtain ⟨k, a, b, ha⟩ := (Concrete.isColimit_rep_eq_iff_exists F hc (y * π i) 0).mp <| by
-    rw [map_mul, hϖ, map_zero]
-    exact hx
-  rw [map_mul, hπ, map_zero] at ha
-  have h0 : F.map a y = 0 := (mem_nonZeroDivisors_iff_right.mp (hreg k)) _ ha
-  rw [← ConcreteCategory.congr_hom (c.w a) y, ConcreteCategory.comp_apply, h0, map_zero]
 
 variable {p : ℕ} [Fact p.Prime]
 
@@ -103,7 +89,7 @@ theorem isIntegralPerfectoid_adicCompletion_of_isColimit (hc : IsColimit c)
   have hdvd : ϖ ^ p ∣ (p : c.pt) := by
     simpa only [map_pow, map_natCast, hϖ] using map_dvd (c.ι.app j).hom (h j)
   exact isIntegralPerfectoid_adicCompletion_of_bijective_frobeniusModPow
-    (mem_nonZeroDivisors_of_isColimit hc hπ hϖ hreg) hdvd
+    (CommRingCat.mem_nonZeroDivisors_of_isColimit hc hπ hϖ hreg) hdvd
     (frobeniusModPow_bijective_of_isColimit hc hπ hϖ hbij hdvd)
 
 end TauCeti.Perfectoid
