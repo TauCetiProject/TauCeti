@@ -17,12 +17,17 @@ public import TauCeti.Algebra.CentralSimple.Degree
 public import TauCeti.Algebra.Matrix.BaseChange
 -- The finite-field matrix presentation, matrix composition, the action of matrices on column
 -- vectors, the dimension tower law, and quaternion and complex-number facts are used only in
--- proofs and examples.
+-- proofs and examples, like the simplicity of matrix rings and the descent of central simplicity
+-- along a base change.
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Data.Matrix.Composition
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.RingTheory.Finiteness.Descent
+import Mathlib.RingTheory.SimpleRing.Congr
+import Mathlib.RingTheory.SimpleRing.Matrix
+import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.CentralSimple.BaseChange
 import TauCeti.Algebra.CentralSimple.Wedderburn
 import TauCeti.Algebra.Central.Quaternion
 
@@ -60,6 +65,10 @@ The dimension calculation `TauCeti.Algebra.finrank_eq_sq_of_algEquiv_matrix` liv
   `TauCeti/Algebra/Matrix/BaseChange.lean`).
 * `TauCeti.Algebra.IsSplittingField.finiteDimensional`: an algebra admitting a splitting field
   is finite-dimensional over its base field.
+* `TauCeti.Algebra.IsSplittingField.isCentral`, `TauCeti.Algebra.IsSplittingField.isSimpleRing`: a
+  nontrivial algebra with a splitting field is central simple.
+* `TauCeti.ne_zero_of_algEquiv_matrix`: the size of a matrix presentation of a nontrivial algebra
+  is nonzero.
 * `TauCeti.Algebra.IsSplittingField.matrix`: a splitting field for `A` also splits every full
   matrix algebra over `A`.
 * `TauCeti.Algebra.IsSplittingField.of_isScalarTower`: every further field extension of a
@@ -69,6 +78,8 @@ The dimension calculation `TauCeti.Algebra.finrank_eq_sq_of_algEquiv_matrix` liv
 * `TauCeti.Algebra.finrank_eq_sq_of_algEquiv_matrix` and
   `TauCeti.Algebra.IsSplittingField.nonempty_algEquiv_matrix_deg`: the dimension count and the
   identification of the matrix size with the degree, for any algebra admitting a splitting.
+* `TauCeti.Algebra.IsSplittingField.nonempty_algHom_end`: an algebra split by `L` acts
+  `L`-linearly on `L ^ deg K A`.
 * `TauCeti.Algebra.IsSplittingField.deg_dvd_finrank`: the degree of a division algebra
   divides the degree of every field splitting it.
 * `TauCeti.Algebra.isSplittingField_of_isSepClosed`: **a separably closed extension splits
@@ -105,6 +116,13 @@ namespace TauCeti
 
 open scoped TensorProduct
 
+/-- The size of a matrix presentation of a nontrivial algebra is nonzero, because a `0 × 0` matrix
+algebra is the zero ring. -/
+theorem ne_zero_of_algEquiv_matrix (K : Type*) [CommSemiring K] {A : Type*} [Semiring A]
+    [Algebra K A] [Nontrivial A] {p : ℕ} (e : A ≃ₐ[K] Matrix (Fin p) (Fin p) K) : p ≠ 0 := by
+  rintro rfl
+  exact not_subsingleton A e.toEquiv.subsingleton
+
 namespace Algebra
 
 /-! ### Splitting fields -/
@@ -140,6 +158,31 @@ theorem IsSplittingField.finiteDimensional (h : IsSplittingField K A L) :
   obtain ⟨n, ⟨e⟩⟩ := (isSplittingField_iff K A L).1 h
   let : Module.Finite L (L ⊗[K] A) := Module.Finite.equiv e.toLinearEquiv.symm
   exact Module.Finite.of_finite_tensorProduct_of_faithfullyFlat L
+
+variable {K A L} in
+/-- A nontrivial algebra with a splitting field is central: the matrix algebra is central, and
+centrality descends from `L ⊗[K] A` to `A`. -/
+theorem IsSplittingField.isCentral [Nontrivial A] (h : IsSplittingField K A L) :
+    Algebra.IsCentral K A := by
+  obtain ⟨m, ⟨φ⟩⟩ := (isSplittingField_iff K A L).1 h
+  have : NeZero m := ⟨ne_zero_of_algEquiv_matrix L φ⟩
+  -- `φ` carries the centre of `L ⊗[K] A` into the centre of the matrix algebra, which is `L`.
+  have : Algebra.IsCentral L (L ⊗[K] A) := ⟨fun x hx ↦ by
+    have hφx : φ x ∈ Subalgebra.center L (Matrix (Fin m) (Fin m) L) :=
+      (MulEquivClass.apply_mem_center_iff φ).mpr hx
+    obtain ⟨l, hl⟩ := Algebra.mem_bot.mp (Algebra.IsCentral.out hφx)
+    exact Algebra.mem_bot.mpr ⟨l, φ.injective ((φ.commutes l).trans hl)⟩⟩
+  exact .of_baseChange (L := L)
+
+variable {K A L} in
+/-- A nontrivial algebra with a splitting field is simple: the matrix algebra is simple, and
+simplicity descends from `L ⊗[K] A` to `A`. -/
+theorem IsSplittingField.isSimpleRing [Nontrivial A] (h : IsSplittingField K A L) :
+    IsSimpleRing A := by
+  obtain ⟨m, ⟨φ⟩⟩ := (isSplittingField_iff K A L).1 h
+  have : NeZero m := ⟨ne_zero_of_algEquiv_matrix L φ⟩
+  have : IsSimpleRing (L ⊗[K] A) := .of_ringEquiv φ.symm.toRingEquiv inferInstance
+  exact .of_baseChange (K := K) (L := L)
 
 /-- Splitting is a property of the isomorphism class of `A`: a `K`-algebra isomorphic to a split
 one is split, by the same extension and with the same matrix size. -/
@@ -221,6 +264,15 @@ theorem isSplittingField_iff_deg :
   ⟨IsSplittingField.nonempty_algEquiv_matrix_deg K A L,
     fun h ↦ (isSplittingField_iff K A L).2 ⟨deg K A, h⟩⟩
 
+variable {K A L} in
+/-- If `L` splits `A`, then `A` acts `L`-linearly on the space of column vectors of length
+`deg K A` over `L`: restrict the splitting `L ⊗[K] A ≃ₐ[L] Matrix (Fin n) (Fin n) L` to `A`. -/
+theorem IsSplittingField.nonempty_algHom_end (h : IsSplittingField K A L) :
+    Nonempty (A →ₐ[K] Module.End L (Fin (deg K A) → L)) := by
+  obtain ⟨e⟩ := h.nonempty_algEquiv_matrix_deg
+  exact ⟨(Matrix.toLinAlgEquiv'.toAlgHom.restrictScalars K).comp
+    ((e.toAlgHom.restrictScalars K).comp Algebra.TensorProduct.includeRight)⟩
+
 variable {K L} in
 /-- **The degree of a division algebra divides the degree of every field splitting it.**
 
@@ -234,11 +286,9 @@ theorem IsSplittingField.deg_dvd_finrank {D : Type*} [DivisionRing D] [Algebra K
   -- over `K` along the towers `K → D → V` and `K → L → V` gives `n ^ 2 ∣ finrank K L * n`.
   obtain ⟨e⟩ := h.nonempty_algEquiv_matrix_deg
   let V := Fin (deg K D) → L
-  let f : D →ₐ[K] Module.End L V :=
-    (Matrix.toLinAlgEquiv'.toAlgHom.restrictScalars K).comp
-      ((e.toAlgHom.restrictScalars K).comp Algebra.TensorProduct.includeRight)
+  let f : D →ₐ[K] Module.End L V := h.nonempty_algHom_end.some
   let _ : Module D V := Module.compHom V f.toRingHom
-  have : IsScalarTower K D V := ⟨fun c x v ↦ congrArg (· v) (map_smul f c x)⟩
+  have := f.isScalarTower_compHom (M := V)
   have hdvd := Module.finrank_dvd_finrank_right K D V
   rw [finrank_eq_sq_of_algEquiv_matrix K D L e, ← Module.finrank_mul_finrank K L V,
     Module.finrank_fin_fun, sq, mul_comm (Module.finrank K L)] at hdvd

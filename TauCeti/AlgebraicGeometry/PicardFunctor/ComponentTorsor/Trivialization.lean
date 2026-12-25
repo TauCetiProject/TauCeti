@@ -82,9 +82,7 @@ theorem picardComponentRepresentableBy_homEquiv_comp_picardComponentTrivializati
   rw [picardComponentTrivialization,
     picardComponentRepresentableBy_homEquiv_comp_picardComponentTranslateIso_hom,
     relativePicardDegreeTranslateIso_hom_app_val,
-    (picardComponentRepresentableBy f d).homEquiv_comp]
-  have hT : Over.mkIdTerminal.from T = toUnit T := Over.mkIdTerminal.hom_ext _ _
-  simp only [unop_op, hT, Subfunctor.toFunctor_map, TypeCat.ofHom_apply]
+    picardComponentRepresentableBy_homEquiv_toUnit_comp_val]
 
 /-- Translation by `x` from the degree-zero component is the orbit morphism of `x`. -/
 theorem picardComponentTrivialization_hom :

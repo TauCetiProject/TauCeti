@@ -9,14 +9,10 @@ public import TauCeti.Algebra.CrossedProduct.BrauerClass
 public import TauCeti.Algebra.CrossedProduct.Splitting.Basic
 public import TauCeti.Algebra.CentralSimple.Splitting
 -- Non-public: the dimension counts, the matrix model of `End_K(Lⁿ)` and the uniqueness of the
--- algebra of given dimension in a Brauer class are used only in proofs, like the descent of central
--- simplicity along a base change.
+-- algebra of given dimension in a Brauer class are used only in proofs.
 import Mathlib.LinearAlgebra.Basis.MulOpposite
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
-import Mathlib.RingTheory.SimpleRing.Congr
 import TauCeti.Algebra.BrauerGroup.Division
-import TauCeti.Algebra.BrauerGroup.Trivial
-import TauCeti.Algebra.CentralSimple.BaseChange
 
 /-!
 # The cocycle of a splitting recovers the class of the algebra being split
@@ -37,8 +33,6 @@ of `K` is the class of a crossed product, i.e. that the crossed-product construc
   cocycle attached to a splitting of `A` has the Brauer class of `A`.
 * `TauCeti.BrauerGroup.exists_crossedProductClass_eq_of_isSplittingField`: every central simple
   algebra split by a finite Galois `L/K` has the Brauer class of a crossed product over `L`.
-* `TauCeti.Algebra.IsSplittingField.isCentral`, `TauCeti.Algebra.IsSplittingField.isSimpleRing`: a
-  nontrivial algebra with a splitting field is central simple.
 * `TauCeti.Algebra.IsSplittingField.exists_algEquiv_crossedProduct`: an algebra of dimension
   `[L : K] ^ 2` split by a finite Galois `L/K` is isomorphic to a crossed product over `L`.
 
@@ -57,31 +51,6 @@ open Matrix Matrix.GeneralLinearGroup
 universe u
 
 namespace TauCeti
-
-section CentralSimple
-
-variable {K : Type*} {A L : Type u} [Field K] [Ring A] [Algebra K A] [Field L] [Algebra K L]
-  [Nontrivial A]
-
-/-- A nontrivial algebra with a splitting field is central: the matrix algebra is central, and
-centrality descends from `L ⊗[K] A` to `A`. -/
-theorem Algebra.IsSplittingField.isCentral (h : Algebra.IsSplittingField K A L) :
-    Algebra.IsCentral K A := by
-  obtain ⟨m, ⟨φ⟩⟩ := (Algebra.isSplittingField_iff K A L).1 h
-  have : NeZero m := ⟨ne_zero_of_algEquiv_matrix L φ⟩
-  have : Algebra.IsCentral L (L ⊗[K] A) := .of_algEquiv L _ _ φ.symm
-  exact .of_baseChange (L := L)
-
-/-- A nontrivial algebra with a splitting field is simple: the matrix algebra is simple, and
-simplicity descends from `L ⊗[K] A` to `A`. -/
-theorem Algebra.IsSplittingField.isSimpleRing (h : Algebra.IsSplittingField K A L) :
-    IsSimpleRing A := by
-  obtain ⟨m, ⟨φ⟩⟩ := (Algebra.isSplittingField_iff K A L).1 h
-  have : NeZero m := ⟨ne_zero_of_algEquiv_matrix L φ⟩
-  have : IsSimpleRing (L ⊗[K] A) := .of_ringEquiv φ.symm.toRingEquiv inferInstance
-  exact .of_baseChange (K := K) (L := L)
-
-end CentralSimple
 
 -- `A` and `L` live in the universe of `K`: the proof uses the group law of `BrauerGroup.{u, u} K`,
 -- in which the class of `Aᵐᵒᵖ` is the inverse of the class of `A`.
