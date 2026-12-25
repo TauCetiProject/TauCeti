@@ -29,7 +29,8 @@ multiplicity is even, so a nonzero polynomial changes sign at a point exactly wh
 multiplicity there is odd. In particular, every root of a polynomial that is nonnegative on an
 ordered field has even multiplicity (`Polynomial.even_rootMultiplicity_of_forall_eval_nonneg`), and
 such a polynomial is divisible by `(X - C a) ^ 2` at each of its roots `a`
-(`Polynomial.sq_dvd_of_forall_eval_nonneg_of_isRoot`).
+(`Polynomial.sq_dvd_of_forall_eval_nonneg_of_isRoot`). Multiplying by the square of a nonzero
+polynomial does not change nonnegativity everywhere (`Polynomial.forall_eval_sq_mul_nonneg_iff`).
 
 Over a domain, the one-sided signs of the derivative at `a` are those of the increment
 `p - p(a)` on the right and their negatives on the left. In particular, at a root the
@@ -471,6 +472,22 @@ theorem sq_dvd_of_forall_eval_nonneg_of_isRoot {p : R[X]} (hp : ∀ x, 0 ≤ p.e
   obtain ⟨k, hk⟩ := even_rootMultiplicity_of_forall_eval_nonneg hp a
   have h1 := (rootMultiplicity_pos hp0).2 ha
   exact (pow_dvd_pow _ (by omega)).trans (pow_rootMultiplicity_dvd p a)
+
+/-- Over an ordered field, multiplying by the square of a nonzero polynomial does not change
+nonnegativity everywhere. -/
+theorem forall_eval_sq_mul_nonneg_iff {g f : R[X]} (hg : g ≠ 0) :
+    (∀ a : R, 0 ≤ (g ^ 2 * f).eval a) ↔ ∀ a : R, 0 ≤ f.eval a := by
+  refine ⟨fun h a ↦ ?_, fun h a ↦ by rw [eval_mul, eval_pow]; exact mul_nonneg (sq_nonneg _) (h a)⟩
+  by_contra! ha
+  -- Immediately to the right of `a`, the sign of `g ^ 2 * f` is that of `f a < 0`.
+  obtain ⟨-, u, -, hau, -, hu⟩ := exists_derivSignLeft_derivSignRight (g ^ 2 * f) a
+  obtain ⟨x, hax, hxu⟩ := exists_between hau
+  have hx := hu x ⟨hax, hxu⟩
+  rw [derivSignRight_eq_signRight, signRight_mul, sq, signRight_mul_self hg, one_mul,
+    signRight_of_eval_ne_zero ha.ne, sign_neg ha] at hx
+  have := sign_nonneg_iff.2 (h x)
+  rw [sq, hx] at this
+  exact absurd this (by decide)
 
 end OrderedField
 

@@ -24,9 +24,9 @@ rearrangements of each other (`FreeMonoid.content_eq_content_iff`).
 
 Over every alphabet, finite or not, the words of a given content `n` form a finite set
 (`FreeMonoid.finite_setOfPred_content_eq`), and their number is the multinomial coefficient
-`Finsupp.multinomial n` (`FreeMonoid.ncard_setOfPred_content_eq`). So a function on words can be
-summed over the words of each content without any convergence condition, by
-`Filter.TendstoCofinite.mapDomain`.
+`Finsupp.multinomial n` (`FreeMonoid.ncard_setOfPred_content_eq`). `FreeMonoid.wordsOfContent n` is
+this set as a `Finset`. So a function on words can be summed over the words of each content without
+any convergence condition, by `Filter.TendstoCofinite.mapDomain`.
 
 ## References
 
@@ -79,6 +79,13 @@ theorem toAdd_content_eq_toFinsupp [DecidableEq ι] (w : FreeMonoid ι) :
   ext i
   simp
 
+/-- The multiset whose multiplicities are given by the content of `w` is the multiset of letters
+of `w`. -/
+@[simp] theorem toMultiset_toAdd_content (w : FreeMonoid ι) :
+    Finsupp.toMultiset (content w).toAdd = (w.toList : Multiset ι) := by
+  classical
+  exact Finsupp.toMultiset_eq_iff.mpr (toAdd_content_eq_toFinsupp w)
+
 /-- A word has content `n` exactly when its multiset of letters is the multiset of `n`. -/
 theorem content_eq_ofAdd_iff {w : FreeMonoid ι} {n : ι →₀ ℕ} :
     content w = ofAdd n ↔ (w.toList : Multiset ι) = Finsupp.toMultiset n := by
@@ -115,7 +122,32 @@ theorem finite_setOfPred_content_eq (n : ι →₀ ℕ) :
   rw [ncard_setOfPred_content_eq, Finsupp.multinomial_eq]
   exact (Nat.multinomial_pos _ _).ne'
 
-/-- The content map has finite fibers, so functions on words can be summed along it. -/
+/-- The finite set of the words of content `n`. -/
+def wordsOfContent (n : ι →₀ ℕ) : Finset (FreeMonoid ι) :=
+  (finite_setOfPred_content_eq n).toFinset
+
+/-- A word belongs to `wordsOfContent n` exactly when its content is `n`. -/
+@[simp] theorem mem_wordsOfContent {n : ι →₀ ℕ} {w : FreeMonoid ι} :
+    w ∈ wordsOfContent n ↔ content w = ofAdd n := by
+  simp [wordsOfContent]
+
+/-- The finite set of the words of content `n` has `n.multinomial` elements. -/
+@[simp] theorem card_wordsOfContent (n : ι →₀ ℕ) : (wordsOfContent n).card = n.multinomial := by
+  rw [wordsOfContent, ← Set.ncard_eq_toFinset_card _ (finite_setOfPred_content_eq n),
+    ncard_setOfPred_content_eq]
+
+/-- The empty word is the only word of content `0`. -/
+@[simp] theorem wordsOfContent_zero : wordsOfContent (0 : ι →₀ ℕ) = {1} := by
+  ext w
+  simp
+
+/-- The content homomorphism has finite fibers, so functions on words can be summed along it. -/
+instance tendstoCofinite_content : Filter.TendstoCofinite (content (ι := ι)) :=
+  (Filter.tendstoCofinite_iff_finite_preimage_singleton _).mpr <|
+    ofAdd.surjective.forall.mpr finite_setOfPred_content_eq
+
+/-- The content map, with additive values, has finite fibers, so functions on words can be summed
+along it. -/
 instance tendstoCofinite_toAdd_content :
     Filter.TendstoCofinite fun w : FreeMonoid ι => (content w).toAdd :=
   (Filter.tendstoCofinite_iff_finite_preimage_singleton _).2 fun n => by
