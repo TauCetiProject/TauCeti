@@ -58,8 +58,8 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {J : Sym2 V → ℝ}
 private theorem tsum_tsum_eq_tsum_sum_Iic (G : Current V → Current V → ℝ≥0∞) :
     ∑' (n₁ : Current V) (n₂ : Current V), G n₁ n₂ =
       ∑' N : Current V, ∑ m ∈ Iic N, G (N - m) m := by
-  rw [ENNReal.tsum_comm, ← ENNReal.tsum_prod (f := fun m n ↦ G n m),
-    ← Finset.sigmaIicEquivProd.tsum_eq, ENNReal.tsum_sigma']
+  rw [tsum_comm, ← tsum_prod (f := fun m n ↦ G n m),
+    ← Finset.sigmaIicEquivProd.tsum_eq, tsum_sigma']
   refine tsum_congr fun N ↦ ?_
   simp only [Finset.sigmaIicEquivProd_apply]
   exact Finset.tsum_subtype (Iic N) fun m ↦ G (N - m) m

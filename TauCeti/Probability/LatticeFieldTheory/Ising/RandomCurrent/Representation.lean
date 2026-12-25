@@ -58,12 +58,12 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {J : Sym2 V → ℝ}
 /-- **The weights of the currents sum to `∏_{{x,y}} exp J_{xy}`**, for every coupling. -/
 theorem hasSum_currentWeight (J : Sym2 V → ℝ) :
     HasSum (currentWeight J) (∏ e : Edge V, Real.exp (J e)) := by
+  have hexp (e : Edge V) :
+      HasSum (fun k : ℕ ↦ J e ^ k / (k.factorial : ℝ)) (Real.exp (J e)) := by
+    rw [Real.exp_eq_exp_ℝ]
+    exact NormedSpace.expSeries_div_hasSum_exp (J e)
   -- stated without the expected type, whose unification is slow
-  have h := hasSum_prod_of_summable_norm (R := ℝ)
-    (f := fun (e : Edge V) (k : ℕ) ↦ J e ^ k / (k.factorial : ℝ))
-    (fun e ↦ by
-      rw [Real.exp_eq_exp_ℝ]
-      exact NormedSpace.expSeries_div_hasSum_exp (J e))
+  have h := hasSum_prod_of_summable_norm (R := ℝ) hexp
     fun e ↦ (Real.summable_pow_div_factorial (J e)).norm
   simpa only [← currentWeight_def] using h
 
