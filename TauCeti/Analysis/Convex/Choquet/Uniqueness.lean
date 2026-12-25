@@ -14,7 +14,7 @@ import TauCeti.Analysis.Convex.Choquet.Barycenter
 import TauCeti.Analysis.Convex.KreinMilman
 import TauCeti.MeasureTheory.Function.MeasurableSelection
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
-import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.Ext
 
 /-!
@@ -25,8 +25,10 @@ Let `K` be a compact convex set in a real topological vector space `V`. A probab
 relates Choquet simplices (`TauCeti.IsChoquetSimplex`) to the uniqueness of the representing
 measures carried by the extreme points of `K`.
 
-* If `V` is a locally convex Hausdorff space, `K` is metrizable and `K` is a Choquet simplex, then
-  each point of `K` is represented by at most one probability measure carried by the extreme points.
+* If `V` is a locally convex Hausdorff space and `K` is a Choquet simplex, then each point of `K` is
+  represented by at most one probability measure that is inner regular for compact sets and carried
+  by the extreme points. The inner regularity is automatic when `K` is metrizable with its Borel
+  σ-algebra.
 * If the continuous linear functionals separate the points of `V` and each point of `K` is
   represented by exactly one probability measure carried by the extreme points, then `K` is a
   Choquet simplex. Neither local convexity nor metrizability is assumed.
@@ -40,9 +42,9 @@ A measure `μ` on `K` is carried by the extreme points if
 
 ## Main results
 
-* `TauCeti.IsChoquetSimplex.eq_of_forall_integral_eq`: on a metrizable compact Choquet simplex, two
-  finite measures carried by the extreme points with the same mass and the same integrals of
-  continuous linear functionals are equal.
+* `TauCeti.IsChoquetSimplex.eq_of_forall_integral_eq`: on a compact convex Choquet simplex in a
+  locally convex Hausdorff space, two finite inner regular Borel measures carried by the extreme
+  points with the same mass and the same integrals of continuous linear functionals are equal.
 * `TauCeti.isChoquetSimplex_of_forall_existsUnique`: existence and uniqueness of the representing
   measures carried by the extreme points imply that `K` is a Choquet simplex.
 * `TauCeti.IsChoquetSimplex.integral_le_integral_of_convexOn`: on a compact convex Choquet simplex
@@ -202,7 +204,7 @@ private theorem exists_minorant_selection (hK : IsCompact K) (hne : K.Nonempty)
       ((a.1.continuous.comp continuous_subtypeVal).add_const _))
     (fun y _ ↦ hmin y) a₀
   exact ⟨m, a, p, hp, fun i ↦ (ha i).elim (fun h ↦ h ▸ ha₀) id,
-    fun y ↦ (hap y).resolve_right fun h ↦ h.2 (mem_univ y)⟩
+    fun y ↦ ((hap y).resolve_right fun h ↦ h.2 (mem_univ y)).2⟩
 
 /-- A continuous function on `K` has continuous affine majorants, chosen measurably from a finite
 family, that exceed it by less than `ε` off a set of measure at most `ε`, provided the measure is
@@ -244,7 +246,7 @@ private theorem exists_majorant_selection (hK : IsCompact K) (hKc : Convex ℝ K
   obtain ⟨n, a, q, hq, ha, haq⟩ := hC.exists_measurable_mem_open_cover
     (fun a _ ↦ hU a) (fun y hy ↦ by simpa using hCW hy) (0, M)
   exact ⟨n, a, q, C, hq, fun j ↦ (ha j).elim (fun h ↦ by simpa [h] using hM) id,
-    hC.measurableSet, hCε, haq⟩
+    hC.measurableSet, hCε, fun y ↦ (haq y).imp_left And.right⟩
 
 /-- The integral form of `exists_majorant_selection`, for a function with `|f| ≤ M` on `K`. -/
 private theorem exists_majorant_selection_integral_le (hK : IsCompact K) (hKc : Convex ℝ K)
@@ -319,21 +321,18 @@ theorem IsChoquetSimplex.integral_le_integral_of_convexOn (h : IsChoquetSimplex 
 
 omit [OpensMeasurableSpace K] in
 /-- **Uniqueness of representing measures on a simplex** (Choquet–Meyer). Let `K` be a compact
-convex metrizable set that is a Choquet simplex. Two finite measures on `K` that are carried by the
-extreme points, have the same mass and give the same integral to every continuous linear functional
-are equal. In particular a point of `K` is the barycenter of at most one probability measure carried
-by the extreme points. -/
-theorem IsChoquetSimplex.eq_of_forall_integral_eq
-    [TopologicalSpace.MetrizableSpace K] [BorelSpace K] (h : IsChoquetSimplex K) (hK : IsCompact K)
-    (hKc : Convex ℝ K) {μ ν : Measure K} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    (huniv : μ univ = ν univ)
+convex set that is a Choquet simplex. Two finite Borel measures on `K` that are inner regular for
+compact sets, are carried by the extreme points, have the same mass and give the same integral to
+every continuous linear functional are equal. In particular a point of `K` is the barycenter of at
+most one such probability measure. The inner regularity is automatic when `K` is metrizable: it is
+found by instance inference once `CompactSpace K` is available. -/
+theorem IsChoquetSimplex.eq_of_forall_integral_eq [BorelSpace K] (h : IsChoquetSimplex K)
+    (hK : IsCompact K) (hKc : Convex ℝ K) {μ ν : Measure K} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    [μ.InnerRegularCompactLTTop] [ν.InnerRegularCompactLTTop] (huniv : μ univ = ν univ)
     (hμν : ∀ φ : StrongDual ℝ V, ∫ y, φ y ∂μ = ∫ y, φ y ∂ν)
     (hμ : μ {y : K | y.val ∉ K.extremePoints ℝ} = 0)
     (hν : ν {y : K | y.val ∉ K.extremePoints ℝ} = 0) : μ = ν := by
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  have : PolishSpace K := by
-    let := TopologicalSpace.metrizableSpaceMetric K
-    infer_instance
   -- The functions `exp ∘ φ` are convex, separate points and are closed under multiplication.
   let S : Submonoid (BoundedContinuousFunction K ℝ) :=
     { carrier := {g | ∃ φ : StrongDual ℝ V, ∀ y : K, g y = Real.exp (φ y)}
@@ -341,7 +340,7 @@ theorem IsChoquetSimplex.eq_of_forall_integral_eq
       mul_mem' := by
         rintro g₁ g₂ ⟨φ₁, h₁⟩ ⟨φ₂, h₂⟩
         exact ⟨φ₁ + φ₂, fun y ↦ by simp [h₁, h₂, Real.exp_add]⟩ }
-  refine MeasureTheory.ext_of_forall_mem_submonoid_integral_eq_of_polish (S := S) ?_ ?_
+  refine MeasureTheory.ext_of_forall_mem_submonoid_integral_eq_of_innerRegular (S := S) ?_ ?_
   · intro x y hxy
     obtain ⟨φ, hφ⟩ := SeparatingDual.exists_separating_of_ne (R := ℝ) (Subtype.coe_ne_coe.2 hxy)
     let g : BoundedContinuousFunction K ℝ := .mkOfCompact
@@ -460,10 +459,10 @@ private theorem UniquelyRepresented.le (h : UniquelyRepresented K) (hK : IsCompa
   rw [h.eq hq hν hadd]
   exact Measure.le_add_right le_rfl
 
-/-- **Uniqueness of representing measures characterises simplices** (Choquet–Meyer). Let `K` be a
-compact convex set in a space whose continuous linear functionals separate points. If every point of
-`K` is the barycenter of exactly one probability measure carried by the extreme points, then `K` is
-a Choquet simplex. -/
+/-- **Existence and uniqueness of representing measures imply that the set is a simplex**
+(Choquet–Meyer, converse half). Let `K` be a compact convex set in a space whose continuous linear
+functionals separate points. If every point of `K` is the barycenter of exactly one probability
+measure carried by the extreme points, then `K` is a Choquet simplex. -/
 theorem isChoquetSimplex_of_forall_existsUnique [SeparatingDual ℝ V] (hK : IsCompact K)
     (hKc : Convex ℝ K)
     (h : ∀ x ∈ K, ∃! μ : Measure K, IsProbabilityMeasure μ ∧

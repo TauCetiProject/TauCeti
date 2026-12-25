@@ -49,14 +49,14 @@ theorem exists_measurable_mem_fin_cover {n : ℕ} {F : Fin n → Set X}
 
 end MeasureTheory
 
-/-- Let the open sets `U a`, `a ∈ S`, cover the compact set `C`. Then an index `a` with `y ∈ U a`
-can be chosen for `y ∈ C` measurably and from finitely many values. For `y ∉ C` the choice is either
-such an index or a given `a₀`. -/
+/-- Let the open sets `U a`, `a ∈ S`, cover the compact set `C`. Then an index `a ∈ S` with
+`y ∈ U a` can be chosen for `y ∈ C` measurably and from finitely many values. For `y ∉ C` the choice
+is either such an index or a given `a₀`. -/
 theorem IsCompact.exists_measurable_mem_open_cover {X α : Type*} [TopologicalSpace X]
     [MeasurableSpace X] [OpensMeasurableSpace X] {C : Set X} (hC : IsCompact C) {S : Set α}
     {U : α → Set X} (hU : ∀ a ∈ S, IsOpen (U a)) (hCU : ∀ y ∈ C, ∃ a ∈ S, y ∈ U a) (a₀ : α) :
     ∃ (n : ℕ) (a : Fin n → α) (p : X → Fin n), Measurable p ∧ (∀ i, a i = a₀ ∨ a i ∈ S) ∧
-      ∀ y, y ∈ U (a (p y)) ∨ (a (p y) = a₀ ∧ y ∉ C) := by
+      ∀ y, (a (p y) ∈ S ∧ y ∈ U (a (p y))) ∨ (a (p y) = a₀ ∧ y ∉ C) := by
   classical
   obtain ⟨t, htS, ht, hCt⟩ := hC.elim_finite_subcover_image hU
     (fun y hy ↦ by simpa using hCU y hy)
@@ -85,8 +85,7 @@ theorem IsCompact.exists_measurable_mem_open_cover {X α : Type*} [TopologicalSp
     rcases h' : e.symm (p y) with _ | a
     · simp only [F, h', Option.elim_none] at h
       exact Or.inr ⟨by simp [h'], fun hy ↦ h (hCt hy)⟩
-    · left
-      simpa [F, h'] using h
+    · exact Or.inl ⟨by simpa [h'] using htS a.property, by simpa [F, h'] using h⟩
 
 namespace TauCeti
 

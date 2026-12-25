@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
-import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # Barycenters of probability measures on compact convex sets
