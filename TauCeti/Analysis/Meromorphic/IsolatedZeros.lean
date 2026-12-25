@@ -33,7 +33,11 @@ open scoped Topology
 
 /-- Near a point where `f` is meromorphic, every other point has meromorphic order `0` or `⊤`:
 either `f` vanishes on a punctured neighbourhood of `x`, or it is continuous and nonzero at all
-nearby points. -/
+nearby points.
+
+This is the pointwise form of Mathlib's
+`MeromorphicOn.codiscreteWithin_setOfPred_meromorphicOrderAt_eq_zero_or_top`
+(`Mathlib/Analysis/Meromorphic/Order.lean`), whose proof it follows. -/
 theorem MeromorphicAt.eventually_meromorphicOrderAt_eq_zero_or_top
     {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     {f : 𝕜 → E} {x : 𝕜} (hf : MeromorphicAt f x) :
