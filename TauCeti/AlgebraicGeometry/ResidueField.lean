@@ -69,6 +69,8 @@ give residue-field generators even after restricting the source to an open subsc
 * `AlgebraicGeometry.Scheme.Hom.isIso_residueFieldMap_of_lift`: a lift along `f` of a morphism
   `Spec A ⟶ X` from a local ring, inducing an isomorphism of residue fields, sends the closed point
   to a preimage of `x` at which `f` induces an isomorphism of residue fields.
+* `AlgebraicGeometry.Scheme.evaluation_res_apply`: the value of a section at a point does not
+  change under restriction to a smaller open set containing the point.
 * `AlgebraicGeometry.Scheme.Spec.closure_range_Γevaluation_eq_top`: affine coordinate values
   generate the residue field.
 * `AlgebraicGeometry.Scheme.Hom.Γevaluation_naturality_of_Spec`: affine coordinate values
@@ -285,6 +287,15 @@ theorem Scheme.residueField_hom_ext {X : Scheme.{u}} [X.IsQuasiAffine] {x : X}
   rw [reassoc_of% h₁, reassoc_of% h₁, h]
 
 namespace Scheme
+
+/-- The value of a section at `x` does not change when the section is restricted to a smaller open
+set containing `x`. -/
+@[simp]
+theorem evaluation_res_apply (X : Scheme.{u}) {U V : X.Opens} (i : Opposite.op U ⟶ Opposite.op V)
+    (x : X) (hx : x ∈ V) (s : Γ(X, U)) :
+    X.evaluation V x hx (X.presheaf.map i s) = X.evaluation U x (i.unop.le hx) s := by
+  rw [← germ_residue, ← germ_residue, CommRingCat.comp_apply, CommRingCat.comp_apply,
+    TopCat.Presheaf.germ_res_apply']
 
 /-- A section is a unit exactly when it is nonzero in each residue field of its domain. -/
 theorem isUnit_iff_forall_evaluation_ne_zero (X : Scheme.{u})
