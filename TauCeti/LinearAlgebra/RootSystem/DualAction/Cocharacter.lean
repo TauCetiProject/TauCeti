@@ -38,13 +38,12 @@ theorem dualAction_cocharacterHom {Γ : Type*} [Group Γ] (μ : Γ →* P.Aut)
     (P.dualGaloisRepresentation μ).toMulAut.dualAction A γ (P.flip.cocharacterHom x u) =
       P.flip.cocharacterHom (μ γ • x) u := by
   refine MonoidHom.ext fun y ↦ ?_
-  -- Inversion in the automorphism group of Y is the inverse linear equivalence.
-  have h : ((μ γ).coweightEquiv⁻¹).symm = (μ γ).coweightEquiv := rfl
-  rw [MonoidHom.dualAction_apply, Representation.toMulAut_symm_apply,
-    dualGaloisRepresentation_apply, dualGaloisAction_apply, map_inv, Equiv.autFlip_smul_coweight,
-    Equiv.coweightEquiv_inv, cocharacterHom_apply, cocharacterHom_apply,
-    RootPairing.flip_toLinearMap, LinearMap.flip_apply, LinearMap.flip_apply,
-    toAdd_ofAdd, h]
-  rw [← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply, Equiv.toLinearMap_weightEquiv]
+  have h (f : P.Aut) (z : Y) :
+      P.toLinearMap (f • x) (Equiv.autFlip P f • z) = P.toLinearMap x z :=
+    Equiv.toLinearMap_weightEquiv_autFlip f x z
+  simp only [MonoidHom.dualAction_apply, Representation.toMulAut_symm_apply,
+    dualGaloisRepresentation_apply, dualGaloisAction_apply, map_inv, cocharacterHom_apply,
+    RootPairing.flip_toLinearMap, LinearMap.flip_apply, toAdd_ofAdd]
+  rw [← h (μ γ), smul_inv_smul]
 
 end RootPairing

@@ -56,14 +56,14 @@ theorem cocharacterHom_neg (y : Y) :
 
 /-- Cocharacter evaluation commutes with changing the value group. -/
 @[simp]
-theorem map_cocharacterHom {B : Type*} [CommGroup B] (f : A →* B) (y : Y) (u : A) :
+theorem comp_cocharacterHom {B : Type*} [CommGroup B] (f : A →* B) (y : Y) (u : A) :
     f.comp (P.cocharacterHom y u) = P.cocharacterHom y (f u) := by
   refine MonoidHom.ext fun x ↦ ?_
   rw [MonoidHom.comp_apply, cocharacterHom_apply, cocharacterHom_apply, map_zpow]
 
 /-- Pulling a torus point back along the map on weights amounts to applying
 the contravariant coweight map to the cocharacter. -/
-theorem Hom.comp_cocharacterHom {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
+theorem Hom.cocharacterHom_comp_weightMap {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
     {P : RootPairing ι ℤ X Y} {Q : RootPairing ι' ℤ X' Y'} (f : P.Hom Q) (y : Y') (u : A) :
     (Q.cocharacterHom y u).comp f.weightMap.toAddMonoidHom.toMultiplicative =
       P.cocharacterHom (f.coweightMap y) u := by

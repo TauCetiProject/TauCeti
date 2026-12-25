@@ -8,13 +8,13 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.BasicOpen
 public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.DirectImage
 import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Affine
+import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Generator
+import TauCeti.AlgebraicGeometry.Modules.Derived.Locality
 import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Monoidal
 import TauCeti.AlgebraicGeometry.Modules.Tilde.Monoidal
 public import TauCeti.RingTheory.KoszulComplex.SupportedGenerator
 import TauCeti.Algebra.Homology.DerivedCategory.Linear
 import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
-import Mathlib.CategoryTheory.Adjunction.Additive
-import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
 
 /-!
 # The Koszul criterion for the unit of open restriction
@@ -108,43 +108,13 @@ theorem isIso_derivedRestrictAdjunction_unit_app_iff_forall_shift_hom_eq_zero_ti
       ∀ (n : ℤ)
         (a : ((tilde.functor A).mapDerivedCategory.obj (koszulDerived f))⟦n⟧ ⟶ E), a = 0 := by
   let W := ⨆ i, (Spec A).basicOpen ((Scheme.ΓSpecIso A).inv (f i))
-  let j := W.ι
-  let K := (tilde.functor A).mapDerivedCategory.obj (koszulDerived f)
-  have hK := isZero_derivedRestrict_tilde_koszulDerived f
-  have hShift (n : ℤ) : IsZero (j.derivedRestrict.obj (K⟦n⟧)) :=
-    ((shiftFunctor _ n).map_isZero hK).of_iso ((j.derivedRestrict.commShiftIso n).app K)
-  have hDirect (B : DerivedCategory W.toScheme.Modules) (n : ℤ)
-      (a : K⟦n⟧ ⟶ j.totalDirectImage.obj B) : a = 0 := by
-    apply (j.derivedRestrictAdjunction.homEquiv _ _).symm.injective
-    rw [j.derivedRestrictAdjunction.homAddEquiv_symm_zero]
-    exact (hShift n).eq_of_src _ _
-  constructor
-  · intro hη n a
-    rw [← cancel_mono (j.derivedRestrictAdjunction.unit.app E), zero_comp]
-    exact hDirect _ n _
-  · intro h
-    have hcompact : IsCompact (W : Set (Spec A)) := by
-      rw [TopologicalSpace.Opens.coe_iSup]
-      exact isCompact_iUnion fun i ↦ ((isAffineOpen_top (Spec A)).basicOpen _).isCompact
-    let : CompactSpace W.toScheme := isCompact_iff_compactSpace.mp hcompact
-    let η := j.derivedRestrictAdjunction.unit.app E
-    obtain ⟨C, g, δ, hT⟩ := distinguished_cocone_triangle η
-    have hC : DQCoh (Spec A) C := (DQCoh (Spec A)).ext_of_isTriangulatedClosed₃ _ hT hE
-      (j.totalDirectImage_mem_DQCoh (DQCoh.restrict j hE))
-    have hCZ : IsZero (j.derivedRestrict.obj C) :=
-      (Triangle.isZero₃_iff_isIso₁ _ (j.derivedRestrict.map_distinguished _ hT)).2
-        (j.isIso_derivedRestrict_map_unit E)
-    apply (Triangle.isZero₃_iff_isIso₁ _ hT).1
-    apply isZero_of_forall_shift_hom_eq_zero_tilde_koszulDerived f hC hCZ
-    intro n a
-    have hδ : a ≫ δ = 0 := by
-      apply (forall_shift_hom_eq_zero_iff (K⟦n⟧) E (a := -1) (b := 1) (by omega)).1
-      intro b
-      rw [← cancel_epi ((shiftFunctorAdd' _ n (-1 : ℤ) (n - 1) (by omega)).hom.app K),
-        comp_zero]
-      exact h (n - 1) _
-    obtain ⟨b, rfl⟩ := Triangle.coyoneda_exact₃ _ hT a hδ
-    rw [hDirect _ n b, zero_comp]
+  have hcompact : IsCompact (W : Set (Spec A)) := by
+    rw [TopologicalSpace.Opens.coe_iSup]
+    exact isCompact_iUnion fun i ↦ ((isAffineOpen_top (Spec A)).basicOpen _).isCompact
+  let : CompactSpace W.toScheme := isCompact_iff_compactSpace.mp hcompact
+  exact W.ι.isIso_derivedRestrictAdjunction_unit_app_iff_forall_shift_hom_eq_zero
+    (isZero_derivedRestrict_tilde_koszulDerived f)
+    (fun _ ↦ isZero_of_forall_shift_hom_eq_zero_tilde_koszulDerived f) hE
 
 end
 
@@ -165,10 +135,8 @@ theorem isZero_iff_forall_shift_hom_eq_zero_singleFunctor_unit
   have : IsEmpty W.toScheme := by
     rw [hW]
     exact ⟨fun x ↦ TopologicalSpace.Opens.mem_bot.1 x.property⟩
-  have hz : IsZero (W.ι.derivedRestrict.obj E) :=
-    (isZero_iff_forall_isZero_homologyFunctor_obj _).2 fun n ↦
-      Scheme.Modules.isZero_of_isEmpty _
-  apply isZero_of_forall_shift_hom_eq_zero_tilde_koszulDerived f hE hz
+  apply isZero_of_forall_shift_hom_eq_zero_tilde_koszulDerived f hE
+    (Scheme.Modules.isZero_derivedCategory_of_isEmpty _)
   intro n a
   let e := (shiftFunctor _ n).mapIso (tildeKoszulDerivedIsoSingle f)
   rw [← cancel_epi e.inv, comp_zero]

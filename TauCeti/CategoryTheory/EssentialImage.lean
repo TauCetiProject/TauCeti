@@ -1,20 +1,38 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
 public import Mathlib.CategoryTheory.EssentialImage
+public import Mathlib.CategoryTheory.ObjectProperty.Opposite
 
 /-!
-# Natural transformations out of the target of an essentially surjective functor
+# Essential images and essentially surjective functors
+
+The essential image of the opposite of a functor consists of the opposites of the objects in its
+essential image (`CategoryTheory.Functor.essImage_op`).
 
 Natural transformations between functors out of the target of an essentially surjective functor are
-determined by their components on the image of that functor.
+determined by their components on the image of that functor
+(`CategoryTheory.NatTrans.ext_of_essSurj`).
 -/
 
 public section
+
+namespace CategoryTheory.Functor
+
+variable {C D : Type*} [Category* C] [Category* D]
+
+/-- An object is in the essential image of `F.op` if and only if its opposite is in the essential
+image of `F`. -/
+@[simp]
+lemma essImage_op (F : C ⥤ D) : F.op.essImage = F.essImage.op := by
+  ext Y
+  exact ⟨fun ⟨X, ⟨e⟩⟩ ↦ ⟨X.unop, ⟨e.symm.unop⟩⟩, fun ⟨X, ⟨e⟩⟩ ↦ ⟨.op X, ⟨e.symm.op⟩⟩⟩
+
+end CategoryTheory.Functor
 
 namespace CategoryTheory.NatTrans
 
