@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.InnerAutomorphism
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Current.Perfect
 import TauCeti.Algebra.Lie.InvariantForm.Basic
+import TauCeti.Algebra.Lie.Perfect
 import TauCeti.LinearAlgebra.End.Exp
 import TauCeti.RingTheory.Nilpotent.Exp.Basic
 
@@ -115,9 +116,10 @@ theorem mem_loopFormStabilizer_of_loopAdjoint_eq_exp_ad {g : WithConv (H →ₐ[
     g ∈ loopFormStabilizer R H Φ := by
   rw [mem_loopFormStabilizer_iff]
   intro u v
+  have hx := isNilpotent_ad_of_loopAdjoint_eq_exp_ad hg
   rw [hg, hg]
-  exact (hΦ.baseChange R⸨X⸩).apply_nilpotentExp_toEnd_apply_nilpotentExp_toEnd
-    (isNilpotent_ad_of_loopAdjoint_eq_exp_ad hg) u v
+  rw [ad_eq_toEnd] at hx ⊢
+  exact (hΦ.baseChange R⸨X⸩).apply_nilpotentExp_toEnd_apply_nilpotentExp_toEnd hx u v
 
 variable (hΦs : Φ.IsSymm)
 
@@ -137,16 +139,23 @@ theorem loopLift_eq_expAd [LieAlgebra ℚ (LieAlgebra.ofTwoCocycle (twoCocycleOf
       ((ofTwoCocycle.isNilpotent_ad_ofProd_iff _).2 hx).exists_pow_apply_eq_zero := by
   have hnil := (ofTwoCocycle.isNilpotent_ad_ofProd_iff
     (twoCocycleOfBilinear R 𝔤 Φ hΦ hΦs) (m := 0)).2 hx
-  refine LieEquiv.ext fun v ↦ LieHom.congr_fun (lieHom_eq_of_comp_eq_of_ker_le_center
-    (f := (loopLift hΦ hΦs g).toLieHom) (g := (expAd _ hnil.exists_pow_apply_eq_zero).toLieHom)
-    hperfect _ (ofTwoCocycle.ker_proj_le_center _) (LieHom.ext fun v ↦ ?_) ?_) v
-  · rw [LieHom.comp_apply, LieHom.comp_apply, LieEquiv.coe_toLieHom, LieEquiv.coe_toLieHom,
+  have hproj : (ofTwoCocycle.proj _).comp (loopLift hΦ hΦs g).toLieHom =
+      (ofTwoCocycle.proj _).comp (expAd _ hnil.exists_pow_apply_eq_zero).toLieHom := by
+    refine LieHom.ext fun v ↦ ?_
+    rw [LieHom.comp_apply, LieHom.comp_apply, LieEquiv.coe_toLieHom, LieEquiv.coe_toLieHom,
       proj_loopLift, hg, expAd_apply _ hnil]
     refine (Module.End.map_exp _ hnil hx _ (fun w ↦ ?_) v).symm
     rw [ad_apply, ad_apply, LieHom.map_lie, ofTwoCocycle.proj_apply _ (ofProd _ _),
       Equiv.symm_apply_apply]
-  · rw [LieEquiv.coe_toLieHom, LieEquiv.coe_toLieHom, loopLift_centralElement,
-      expAd_apply_of_lie_eq_zero]
-    exact (LieModule.mem_maxTrivSubmodule R _ _ _).1 (ofTwoCocycle.centralElement_mem_center _) _
+  refine LieEquiv.ext fun v ↦ ?_
+  obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd _).surjective v
+  -- The two lifts agree on the currents, which lie in the derived ideal, and both fix `K`.
+  have hu := LieHom.apply_eq_of_comp_eq_of_ker_le_center_of_mem_derivedSeries _ _ _
+    (ofTwoCocycle.ker_proj_le_center _) hproj
+    (ofProd_current_mem_derivedSeries R 𝔤 Φ hΦ hΦs hperfect u)
+  rw [LieEquiv.coe_toLieHom, LieEquiv.coe_toLieHom] at hu
+  rw [ofTwoCocycle.ofProd_eq_add_smul_centralElement, map_add, map_add, map_smul, map_smul, hu,
+    loopLift_centralElement, expAd_apply_of_lie_eq_zero _
+      ((LieModule.mem_maxTrivSubmodule R _ _ _).1 (ofTwoCocycle.centralElement_mem_center _) _)]
 
 end TauCeti.CurrentAlgebra
