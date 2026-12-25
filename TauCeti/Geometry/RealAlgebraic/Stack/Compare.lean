@@ -35,8 +35,8 @@ disjoint, as soon as they do so on a single fiber.
   every point.
 * `TauCeti.setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet`: the set of points whose
   comparison pattern satisfies a condition is a union of sections and sectors.
-* `TauCeti.setOf_mem_Ioo_eq` and its variants for the other intervals: the explicit sections and
-  sectors making up a region between sections.
+* `TauCeti.setOf_mem_Ioo_eq_biUnion_sectionSet_union_biUnion_sectorSet` and its variants for the
+  other intervals: the explicit sections and sectors making up a region between sections.
 * `TauCeti.iUnion_eq_univ_of_forall_mk_mem_iUnion`,
   `TauCeti.pairwise_disjoint_of_pairwise_disjoint_preimage_mk`: lifting fiber coverings and
   disjointness.
@@ -118,7 +118,8 @@ theorem setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet (hθ : ∀ x, Strict
 
 /-- For a pointwise strictly increasing stack, the points strictly between sections `i` and `i'`
 form the sections strictly between them and the sectors above `i` and below `i'`. -/
-theorem setOf_mem_Ioo_eq (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i i' : Fin k) :
+theorem setOf_mem_Ioo_eq_biUnion_sectionSet_union_biUnion_sectorSet
+    (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i i' : Fin k) :
     {z : X × α | z.2 ∈ Ioo (θ i z.1) (θ i' z.1)} =
       (⋃ l ∈ Ioo i i', sectionSet θ l) ∪ ⋃ j ∈ Ioc i.castSucc i'.castSucc, sectorSet θ j := by
   simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,
@@ -128,7 +129,8 @@ theorem setOf_mem_Ioo_eq (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i i' : Fin 
 
 /-- For a pointwise strictly increasing stack, the points between sections `i` and `i'`, inclusive,
 form the sections between them, inclusive, and the sectors above `i` and below `i'`. -/
-theorem setOf_mem_Icc_eq (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i i' : Fin k) :
+theorem setOf_mem_Icc_eq_biUnion_sectionSet_union_biUnion_sectorSet
+    (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i i' : Fin k) :
     {z : X × α | z.2 ∈ Icc (θ i z.1) (θ i' z.1)} =
       (⋃ l ∈ Icc i i', sectionSet θ l) ∪ ⋃ j ∈ Ioc i.castSucc i'.castSucc, sectorSet θ j := by
   simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,
@@ -138,7 +140,8 @@ theorem setOf_mem_Icc_eq (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i i' : Fin 
 
 /-- For a pointwise strictly increasing stack, the points at or above section `i` and strictly below
 section `i'` form the sections from `i` up to but excluding `i'`, and the sectors in between. -/
-theorem setOf_mem_Ico_eq (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i i' : Fin k) :
+theorem setOf_mem_Ico_eq_biUnion_sectionSet_union_biUnion_sectorSet
+    (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i i' : Fin k) :
     {z : X × α | z.2 ∈ Ico (θ i z.1) (θ i' z.1)} =
       (⋃ l ∈ Ico i i', sectionSet θ l) ∪ ⋃ j ∈ Ioc i.castSucc i'.castSucc, sectorSet θ j := by
   simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,
@@ -148,7 +151,8 @@ theorem setOf_mem_Ico_eq (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i i' : Fin 
 
 /-- For a pointwise strictly increasing stack, the points strictly above section `i` and at or below
 section `i'` form the sections above `i` up to and including `i'`, and the sectors in between. -/
-theorem setOf_mem_Ioc_eq (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i i' : Fin k) :
+theorem setOf_mem_Ioc_eq_biUnion_sectionSet_union_biUnion_sectorSet
+    (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i i' : Fin k) :
     {z : X × α | z.2 ∈ Ioc (θ i z.1) (θ i' z.1)} =
       (⋃ l ∈ Ioc i i', sectionSet θ l) ∪ ⋃ j ∈ Ioc i.castSucc i'.castSucc, sectorSet θ j := by
   simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,
@@ -158,7 +162,8 @@ theorem setOf_mem_Ioc_eq (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i i' : Fin 
 
 /-- For a pointwise strictly increasing stack, the points strictly below section `i` form the
 sections and the sectors below it. -/
-theorem setOf_mem_Iio_eq (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i : Fin k) :
+theorem setOf_mem_Iio_eq_biUnion_sectionSet_union_biUnion_sectorSet
+    (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i : Fin k) :
     {z : X × α | z.2 ∈ Iio (θ i z.1)} =
       (⋃ l ∈ Iio i, sectionSet θ l) ∪ ⋃ j ∈ Iic i.castSucc, sectorSet θ j := by
   simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,
@@ -167,7 +172,8 @@ theorem setOf_mem_Iio_eq (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i : Fin k) 
 
 /-- For a pointwise strictly increasing stack, the points at or below section `i` form the sections
 up to and including `i` and the sectors below it. -/
-theorem setOf_mem_Iic_eq (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i : Fin k) :
+theorem setOf_mem_Iic_eq_biUnion_sectionSet_union_biUnion_sectorSet
+    (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i : Fin k) :
     {z : X × α | z.2 ∈ Iic (θ i z.1)} =
       (⋃ l ∈ Iic i, sectionSet θ l) ∪ ⋃ j ∈ Iic i.castSucc, sectorSet θ j := by
   simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,
@@ -176,7 +182,8 @@ theorem setOf_mem_Iic_eq (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i : Fin k) 
 
 /-- For a pointwise strictly increasing stack, the points strictly above section `i` form the
 sections and the sectors above it. -/
-theorem setOf_mem_Ioi_eq (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i : Fin k) :
+theorem setOf_mem_Ioi_eq_biUnion_sectionSet_union_biUnion_sectorSet
+    (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i : Fin k) :
     {z : X × α | z.2 ∈ Ioi (θ i z.1)} =
       (⋃ l ∈ Ioi i, sectionSet θ l) ∪ ⋃ j ∈ Ioi i.castSucc, sectorSet θ j := by
   simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,
@@ -185,7 +192,8 @@ theorem setOf_mem_Ioi_eq (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i : Fin k) 
 
 /-- For a pointwise strictly increasing stack, the points at or above section `i` form the sections
 from `i` upwards and the sectors above it. -/
-theorem setOf_mem_Ici_eq (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i : Fin k) :
+theorem setOf_mem_Ici_eq_biUnion_sectionSet_union_biUnion_sectorSet
+    (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i : Fin k) :
     {z : X × α | z.2 ∈ Ici (θ i z.1)} =
       (⋃ l ∈ Ici i, sectionSet θ l) ∪ ⋃ j ∈ Ioi i.castSucc, sectorSet θ j := by
   simpa only [compare_gt_iff_gt, compare_lt_iff_lt, ne_eq, ite_eq_left_iff, ite_eq_right_iff,

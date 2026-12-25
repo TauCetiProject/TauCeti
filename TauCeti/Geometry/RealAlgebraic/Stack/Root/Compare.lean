@@ -44,8 +44,9 @@ arithmetic constraints with a conflict driven search using cylindrical algebraic
 * `TauCeti.Delineation.exists_forall_compare_eq`: comparison patterns lift along the base.
 * `TauCeti.Delineation.setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet`: a region cut out by
   comparisons with indexed root expressions is a union of sections and sectors.
-* `TauCeti.Delineation.setOf_mem_Ioo_eq` and its variants for the other intervals: the explicit
-  sections and sectors making up a region between indexed root expressions.
+* `TauCeti.Delineation.setOf_mem_Ioo_eq_biUnion_sectionSet_union_biUnion_sectorSet` and its
+  variants for the other intervals: the explicit sections and sectors making up a region between
+  indexed root expressions.
 * `TauCeti.Delineation.iUnion_eq_univ_of_forall_mk_mem_iUnion`,
   `TauCeti.Delineation.pairwise_disjoint_of_pairwise_disjoint_preimage_mk`: lifting fiber
   coverings and disjointness.
@@ -115,7 +116,8 @@ theorem setOf_eq_biUnion_sectionSet_union_biUnion_sectorSet
 
 /-- The points strictly between two indexed root expressions form the sections strictly between
 their positions and the sectors above the lower position and below the upper one. -/
-theorem setOf_mem_Ioo_eq {k k' : ι} (b : Fin #(D.rootIndices k)) (b' : Fin #(D.rootIndices k')) :
+theorem setOf_mem_Ioo_eq_biUnion_sectionSet_union_biUnion_sectorSet
+    {k k' : ι} (b : Fin #(D.rootIndices k)) (b' : Fin #(D.rootIndices k')) :
     {z : X × ℝ | z.2 ∈ Set.Ioo
         ((P k z.1).roots.toFinset.orderEmbOfFin (D.card_roots_toFinset k z.1) b)
         ((P k' z.1).roots.toFinset.orderEmbOfFin (D.card_roots_toFinset k' z.1) b')} =
@@ -123,11 +125,12 @@ theorem setOf_mem_Ioo_eq {k k' : ι} (b : Fin #(D.rootIndices k)) (b' : Fin #(D.
         ⋃ j ∈ Set.Ioc (D.rootOrderEmb k b).castSucc (D.rootOrderEmb k' b').castSucc,
           sectorSet D.root j := by
   simp only [D.orderEmbOfFin_roots_toFinset]
-  exact TauCeti.setOf_mem_Ioo_eq D.strictMono_root _ _
+  exact TauCeti.setOf_mem_Ioo_eq_biUnion_sectionSet_union_biUnion_sectorSet D.strictMono_root _ _
 
 /-- The points between two indexed root expressions, inclusive, form the sections between their
 positions, inclusive, and the sectors above the lower position and below the upper one. -/
-theorem setOf_mem_Icc_eq {k k' : ι} (b : Fin #(D.rootIndices k)) (b' : Fin #(D.rootIndices k')) :
+theorem setOf_mem_Icc_eq_biUnion_sectionSet_union_biUnion_sectorSet
+    {k k' : ι} (b : Fin #(D.rootIndices k)) (b' : Fin #(D.rootIndices k')) :
     {z : X × ℝ | z.2 ∈ Set.Icc
         ((P k z.1).roots.toFinset.orderEmbOfFin (D.card_roots_toFinset k z.1) b)
         ((P k' z.1).roots.toFinset.orderEmbOfFin (D.card_roots_toFinset k' z.1) b')} =
@@ -135,11 +138,12 @@ theorem setOf_mem_Icc_eq {k k' : ι} (b : Fin #(D.rootIndices k)) (b' : Fin #(D.
         ⋃ j ∈ Set.Ioc (D.rootOrderEmb k b).castSucc (D.rootOrderEmb k' b').castSucc,
           sectorSet D.root j := by
   simp only [D.orderEmbOfFin_roots_toFinset]
-  exact TauCeti.setOf_mem_Icc_eq D.strictMono_root _ _
+  exact TauCeti.setOf_mem_Icc_eq_biUnion_sectionSet_union_biUnion_sectorSet D.strictMono_root _ _
 
 /-- The points at or above one indexed root expression and strictly below another form the sections
 from the lower position up to but excluding the upper one, and the sectors in between. -/
-theorem setOf_mem_Ico_eq {k k' : ι} (b : Fin #(D.rootIndices k)) (b' : Fin #(D.rootIndices k')) :
+theorem setOf_mem_Ico_eq_biUnion_sectionSet_union_biUnion_sectorSet
+    {k k' : ι} (b : Fin #(D.rootIndices k)) (b' : Fin #(D.rootIndices k')) :
     {z : X × ℝ | z.2 ∈ Set.Ico
         ((P k z.1).roots.toFinset.orderEmbOfFin (D.card_roots_toFinset k z.1) b)
         ((P k' z.1).roots.toFinset.orderEmbOfFin (D.card_roots_toFinset k' z.1) b')} =
@@ -147,11 +151,12 @@ theorem setOf_mem_Ico_eq {k k' : ι} (b : Fin #(D.rootIndices k)) (b' : Fin #(D.
         ⋃ j ∈ Set.Ioc (D.rootOrderEmb k b).castSucc (D.rootOrderEmb k' b').castSucc,
           sectorSet D.root j := by
   simp only [D.orderEmbOfFin_roots_toFinset]
-  exact TauCeti.setOf_mem_Ico_eq D.strictMono_root _ _
+  exact TauCeti.setOf_mem_Ico_eq_biUnion_sectionSet_union_biUnion_sectorSet D.strictMono_root _ _
 
 /-- The points strictly above one indexed root expression and at or below another form the sections
 above the lower position up to and including the upper one, and the sectors in between. -/
-theorem setOf_mem_Ioc_eq {k k' : ι} (b : Fin #(D.rootIndices k)) (b' : Fin #(D.rootIndices k')) :
+theorem setOf_mem_Ioc_eq_biUnion_sectionSet_union_biUnion_sectorSet
+    {k k' : ι} (b : Fin #(D.rootIndices k)) (b' : Fin #(D.rootIndices k')) :
     {z : X × ℝ | z.2 ∈ Set.Ioc
         ((P k z.1).roots.toFinset.orderEmbOfFin (D.card_roots_toFinset k z.1) b)
         ((P k' z.1).roots.toFinset.orderEmbOfFin (D.card_roots_toFinset k' z.1) b')} =
@@ -159,47 +164,51 @@ theorem setOf_mem_Ioc_eq {k k' : ι} (b : Fin #(D.rootIndices k)) (b' : Fin #(D.
         ⋃ j ∈ Set.Ioc (D.rootOrderEmb k b).castSucc (D.rootOrderEmb k' b').castSucc,
           sectorSet D.root j := by
   simp only [D.orderEmbOfFin_roots_toFinset]
-  exact TauCeti.setOf_mem_Ioc_eq D.strictMono_root _ _
+  exact TauCeti.setOf_mem_Ioc_eq_biUnion_sectionSet_union_biUnion_sectorSet D.strictMono_root _ _
 
 /-- The points strictly below an indexed root expression form the sections and the sectors below
 its position. -/
-theorem setOf_mem_Iio_eq {k : ι} (b : Fin #(D.rootIndices k)) :
+theorem setOf_mem_Iio_eq_biUnion_sectionSet_union_biUnion_sectorSet
+    {k : ι} (b : Fin #(D.rootIndices k)) :
     {z : X × ℝ | z.2 ∈
         Set.Iio ((P k z.1).roots.toFinset.orderEmbOfFin (D.card_roots_toFinset k z.1) b)} =
       (⋃ l ∈ Set.Iio (D.rootOrderEmb k b), sectionSet D.root l) ∪
         ⋃ j ∈ Set.Iic (D.rootOrderEmb k b).castSucc, sectorSet D.root j := by
   simp only [D.orderEmbOfFin_roots_toFinset]
-  exact TauCeti.setOf_mem_Iio_eq D.strictMono_root _
+  exact TauCeti.setOf_mem_Iio_eq_biUnion_sectionSet_union_biUnion_sectorSet D.strictMono_root _
 
 /-- The points at or below an indexed root expression form the sections up to and including its
 position and the sectors below it. -/
-theorem setOf_mem_Iic_eq {k : ι} (b : Fin #(D.rootIndices k)) :
+theorem setOf_mem_Iic_eq_biUnion_sectionSet_union_biUnion_sectorSet
+    {k : ι} (b : Fin #(D.rootIndices k)) :
     {z : X × ℝ | z.2 ∈
         Set.Iic ((P k z.1).roots.toFinset.orderEmbOfFin (D.card_roots_toFinset k z.1) b)} =
       (⋃ l ∈ Set.Iic (D.rootOrderEmb k b), sectionSet D.root l) ∪
         ⋃ j ∈ Set.Iic (D.rootOrderEmb k b).castSucc, sectorSet D.root j := by
   simp only [D.orderEmbOfFin_roots_toFinset]
-  exact TauCeti.setOf_mem_Iic_eq D.strictMono_root _
+  exact TauCeti.setOf_mem_Iic_eq_biUnion_sectionSet_union_biUnion_sectorSet D.strictMono_root _
 
 /-- The points strictly above an indexed root expression form the sections and the sectors above
 its position. -/
-theorem setOf_mem_Ioi_eq {k : ι} (b : Fin #(D.rootIndices k)) :
+theorem setOf_mem_Ioi_eq_biUnion_sectionSet_union_biUnion_sectorSet
+    {k : ι} (b : Fin #(D.rootIndices k)) :
     {z : X × ℝ | z.2 ∈
         Set.Ioi ((P k z.1).roots.toFinset.orderEmbOfFin (D.card_roots_toFinset k z.1) b)} =
       (⋃ l ∈ Set.Ioi (D.rootOrderEmb k b), sectionSet D.root l) ∪
         ⋃ j ∈ Set.Ioi (D.rootOrderEmb k b).castSucc, sectorSet D.root j := by
   simp only [D.orderEmbOfFin_roots_toFinset]
-  exact TauCeti.setOf_mem_Ioi_eq D.strictMono_root _
+  exact TauCeti.setOf_mem_Ioi_eq_biUnion_sectionSet_union_biUnion_sectorSet D.strictMono_root _
 
 /-- The points at or above an indexed root expression form the sections from its position upwards
 and the sectors above it. -/
-theorem setOf_mem_Ici_eq {k : ι} (b : Fin #(D.rootIndices k)) :
+theorem setOf_mem_Ici_eq_biUnion_sectionSet_union_biUnion_sectorSet
+    {k : ι} (b : Fin #(D.rootIndices k)) :
     {z : X × ℝ | z.2 ∈
         Set.Ici ((P k z.1).roots.toFinset.orderEmbOfFin (D.card_roots_toFinset k z.1) b)} =
       (⋃ l ∈ Set.Ici (D.rootOrderEmb k b), sectionSet D.root l) ∪
         ⋃ j ∈ Set.Ioi (D.rootOrderEmb k b).castSucc, sectorSet D.root j := by
   simp only [D.orderEmbOfFin_roots_toFinset]
-  exact TauCeti.setOf_mem_Ici_eq D.strictMono_root _
+  exact TauCeti.setOf_mem_Ici_eq_biUnion_sectionSet_union_biUnion_sectorSet D.strictMono_root _
 
 /-! ### Lifting fiber coverings -/
 
