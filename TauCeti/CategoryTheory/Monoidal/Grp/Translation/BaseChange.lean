@@ -104,35 +104,35 @@ theorem MonObj.mulLeft_left_comp_pullbackLeftPullbackSndIso_inv_fst {T T' : C} (
       have h : z.left ≫ pullback.snd G.hom x = 𝟙 _ := Over.w z
       simp only [Category.assoc, hf₂, reassoc_of% h', h]
       exact (Category.comp_id b).symm
-  -- `f` is multiplicative: compare the projections to `G` (by `Over.mul_left_pullback_fst`)
-  -- and to `T`
-  have hμ : μ[(Over.pullback (b ≫ x)).obj G].left ≫ f =
-      pullback.map _ _ _ _ f f b hf₂.symm hf₂.symm ≫ μ[(Over.pullback x).obj G].left := by
+  -- the comparison `Over.pullbackComp b x` is monoidal, so its component at `G` is a
+  -- homomorphism of monoid objects
+  let m := ((Functor.mapMonNatTrans (Over.pullbackComp b x).hom ≫
+    (Functor.mapMonCompIso (F := Over.pullback x) (G := Over.pullback b)).hom).app (Mon.mk G))
+  let e : (Over.pullback (b ≫ x)).obj G ⟶ (Over.pullback b).obj ((Over.pullback x).obj G) :=
+    m.hom
+  have : IsMonHom e := m.isMonHom_hom
+  -- `e` is the component of `Over.pullbackComp b x` at `G`, followed by an identity
+  have he₀ : e.left = ((Over.pullbackComp b x).hom.app G).left := by
+    change ((Over.pullbackComp b x).hom.app G ≫
+      𝟙 ((Over.pullback x ⋙ Over.pullback b).obj G)).left = _
+    rw [Category.comp_id]
+  -- followed by the projection, `e` is the comparison map `f`
+  have he : e.left ≫ pullback.fst (pullback.snd G.hom x) b = f := by
+    have h₁ := Over.pullbackCompIsoOfEq_inv_app_left_fst_fst (a := b) (b := x) rfl G
+    have h₂ := Over.pullbackCompIsoOfEq_inv_app_left_snd (a := b) (b := x) rfl G
+    simp only [Over.pullbackCompIsoOfEq_rfl, Iso.symm_inv] at h₁ h₂
     apply pullback.hom_ext
-    · have hm : pullback.map _ _ _ _ f f b hf₂.symm hf₂.symm ≫
-          pullback.map _ _ _ _ (pullback.fst G.hom x) (pullback.fst G.hom x) x
-            pullback.condition.symm pullback.condition.symm =
-          pullback.map _ _ _ _ (pullback.fst G.hom (b ≫ x)) (pullback.fst G.hom (b ≫ x)) (b ≫ x)
-            pullback.condition.symm pullback.condition.symm := by
-        apply pullback.hom_ext <;> simp [hf₁]
-      simp only [Category.assoc, hf₁, Over.mul_left_pullback_fst, reassoc_of% hm]
-    · have h' : μ[(Over.pullback (b ≫ x)).obj G].left ≫ pullback.snd G.hom (b ≫ x) =
-          pullback.fst (pullback.snd G.hom (b ≫ x)) (pullback.snd G.hom (b ≫ x)) ≫
-            pullback.snd G.hom (b ≫ x) := Over.w μ[(Over.pullback (b ≫ x)).obj G]
-      have h : μ[(Over.pullback x).obj G].left ≫ pullback.snd G.hom x =
-          pullback.fst (pullback.snd G.hom x) (pullback.snd G.hom x) ≫ pullback.snd G.hom x :=
-        Over.w μ[(Over.pullback x).obj G]
-      calc _ = μ[(Over.pullback (b ≫ x)).obj G].left ≫ pullback.snd G.hom (b ≫ x) ≫ b := by
-            rw [Category.assoc, hf₂]
-        _ = pullback.fst (pullback.snd G.hom (b ≫ x)) (pullback.snd G.hom (b ≫ x)) ≫
-            pullback.snd G.hom (b ≫ x) ≫ b := by rw [reassoc_of% h']
-        _ = pullback.fst (pullback.snd G.hom (b ≫ x)) (pullback.snd G.hom (b ≫ x)) ≫ f ≫
-            pullback.snd G.hom x := by rw [hf₂]
-        _ = _ := by
-          rw [Category.assoc, h]
-          simp
-  exact MonObj.mulLeft_left_comp_of_mul_left_comp (G := (Over.pullback x).obj G)
-    (G' := (Over.pullback (b ≫ x)).obj G) f hf₂ hμ hz'
+    · rw [he₀, Category.assoc, h₁, hf₁]
+    · rw [he₀, Category.assoc, pullback.condition, reassoc_of% h₂, hf₂]
+  have hz'' : (z' ≫ e).left ≫ pullback.fst (pullback.snd G.hom x) b = b ≫ z.left := by
+    rw [Over.comp_left, Category.assoc, he, hz']
+  have h := congrArg (fun φ ↦ φ.left ≫ pullback.fst (pullback.snd G.hom x) b)
+    (MonObj.mulLeft_comp e z')
+  simp only [Over.comp_left, Category.assoc] at h
+  have h' : (MonObj.mulLeft (z' ≫ e)).left ≫ pullback.fst (pullback.snd G.hom x) b =
+      pullback.fst (pullback.snd G.hom x) b ≫ (MonObj.mulLeft z).left :=
+    MonObj.mulLeft_left_comp_pullback_fst b hz''
+  rw [← he, Category.assoc, h, h']
 
 /-- Let `G` be a group object over `S`, for instance a group scheme, and `z`, `z'` sections of `G`
 and of its base change `G'` along `t : S' ⟶ S` with the same image in `G`. The projection `G' ⟶ G`
