@@ -150,6 +150,14 @@ theorem prod_pow_weight_eq_prod_cells {M : Type*} [CommMonoid M]
   ext c
   simp [letter, Fin.ext_iff, and_comm]
 
+/-- The weight monomial of a bounded semistandard tableau is the product over the cells of its shape
+of the variables given by its entries. -/
+theorem monomial_weight_eq_prod_X {R : Type*} [CommSemiring R] (T : BoundedSSYT N μ) :
+    monomial T.weight (1 : R) = ∏ c : μ.cells,
+      X ⟨T.val c.val.1 c.val.2, T.entry_lt ((YoungDiagram.mem_cells _).mp c.property)⟩ := by
+  rw [monic_monomial_eq, Finsupp.prod_fintype _ _ fun _ => pow_zero _,
+    prod_pow_weight_eq_prod_cells]
+
 /-- Each letter occurs at most `μ.rowLen 0` times in a bounded semistandard tableau of shape
 `μ`. -/
 theorem weight_le_rowLen_zero (T : BoundedSSYT N μ) (i : Fin N) : weight T i ≤ μ.rowLen 0 := by
