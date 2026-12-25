@@ -11,7 +11,6 @@ public import Mathlib.Order.CompleteLattice.MulticoequalizerDiagram
 public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Order.BooleanAlgebra.Basic
 import Mathlib.CategoryTheory.Limits.Types.Products
-import TauCeti.CategoryTheory.Sites.IsSheafFor
 import TauCeti.CategoryTheory.Thin
 
 /-!
@@ -190,17 +189,8 @@ theorem isSheafFor_ofArrows [Fintype ι] {L : α} (π : ∀ i, K i ⟶ L)
     (hL : L ≤ Finset.univ.sup K) : (Presieve.ofArrows K π).IsSheafFor G := by
   rw [Presieve.isSheafFor_arrows_iff]
   intro x hx
-  -- compatibility is agreement on pairwise infima, hence on every element below two members
-  rw [show π = fun i ↦ homOfLE (leOfHom (π i)) from funext fun _ ↦ Subsingleton.elim _ _,
-    Presieve.Arrows.compatible_homOfLE_iff] at hx
-  have hx' (i j : ι) (M : α) (hi : M ≤ K i) (hj : M ≤ K j) :
-      G.map (homOfLE hi).op (x i) = G.map (homOfLE hj).op (x j) := by
-    rw [← G.map_map_apply (homOfLE (inf_le_left : K i ⊓ K j ≤ K i)).op (homOfLE (le_inf hi hj)).op
-        (homOfLE hi).op,
-      ← G.map_map_apply (homOfLE (inf_le_right : K i ⊓ K j ≤ K j)).op (homOfLE (le_inf hi hj)).op
-        (homOfLE hj).op]
-    exact congrArg _ (hx i j)
-  obtain ⟨y, hy⟩ := exists_forall_map_eq_of_finset G hG₀ hG K x hx' Finset.univ hL
+  obtain ⟨y, hy⟩ := exists_forall_map_eq_of_finset G hG₀ hG K x
+    (fun i j M hi hj ↦ hx i j M (homOfLE hi) (homOfLE hj) (Subsingleton.elim _ _)) Finset.univ hL
   refine ⟨y, fun i ↦ ?_, fun y' hy' ↦ ?_⟩
   · exact (hy i (Finset.mem_univ i) (K i) (leOfHom (π i)) le_rfl).trans
       (ConcreteCategory.congr_hom (G.map_id (op (K i))) (x i))
