@@ -169,12 +169,14 @@ subobjects into the corresponding stage. -/
 theorem factors_extendSubobject (s : ℤ) :
     (𝓖.extendSubobject s).Factors
       ((𝓕.extendSubobject s).arrow ≫ extendMap f ComplexShape.embeddingUpNat) := by
-  rw [extendSubobject_eq_mk, ← Subobject.underlyingIso_hom_comp_eq_mk, Category.assoc,
-    ← extendMap_comp]
-  refine Subobject.factors_of_factors_right _
-    (factors_extendSubobject_of_forall_mem (𝓕.subcomplexι s ≫ f) s fun n x ↦ ?_)
-  rw [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply, subcomplexι_f_apply]
-  exact hf s n x.property
+  have h : (Subobject.mk (𝓖.subcomplexι s)).Factors
+      ((Subobject.mk (𝓕.subcomplexι s)).arrow ≫ f) :=
+    (Subobject.mk_factors_iff _ _).2 ⟨(Subobject.underlyingIso (𝓕.subcomplexι s)).hom ≫
+      mapSubcomplex f hf s, by simp [mapSubcomplex_comp_subcomplexι]⟩
+  -- Express both stages in terms of extension of subobjects before applying functoriality.
+  rw [𝓕.extendSubobject_eq_mk, 𝓖.extendSubobject_eq_mk, ← Subobject.extend_mk,
+    ← Subobject.extend_mk]
+  exact Subobject.extend_factors ComplexShape.embeddingUpNat f h
 
 /-- **The morphism of spectral sequences induced by a filtered map** `f`, the morphism
 `CochainComplex.decreasingFiltrationSpectralSequenceMap` of the filtrations by subcomplexes. -/
