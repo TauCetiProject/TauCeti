@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
+import Mathlib.CategoryTheory.Adjunction.Mates
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 
 /-!
@@ -46,30 +47,58 @@ universe u
 
 variable {R S : CommRingCat.{u}} (φ : R ⟶ S) (M : ModuleCat.{u} S)
 
-/-- Associated sheaves turn restriction of scalars into direct image along a
-morphism of affine schemes. -/
-def tildeRestrictScalarsIsoPushforward :
-    tilde ((ModuleCat.restrictScalars φ.hom).obj M) ≅
-      (Scheme.Modules.pushforward (Spec.map φ)).obj (tilde M) := by
-  have h : IsIso (Scheme.Modules.fromTildeΓ (R := R)
-      ((Scheme.Modules.pushforward (Spec.map φ)).obj (tilde M))) :=
-    isIso_fromTildeΓ_pushforward φ (tilde M)
-  exact (tilde.functor R).mapIso
-      ((ModuleCat.restrictScalars φ.hom).mapIso ((tilde.toTildeΓNatIso (R := S)).app M)) ≪≫
-    (tilde.functor R).mapIso
-      (((pushforwardCompModuleSpecΓFunctorIso φ).app (tilde M)).symm) ≪≫
-    @asIso _ _ _ _ (Scheme.Modules.fromTildeΓ (R := R)
-      ((Scheme.Modules.pushforward (Spec.map φ)).obj (tilde M))) h
+private theorem tildeRestrictScalarsMate_app :
+    ((mateEquiv (tilde.adjunction (R := S)) (tilde.adjunction (R := R))).symm
+      (pushforwardCompModuleSpecΓFunctorIso φ).inv).app M =
+      (tilde.functor R).map ((ModuleCat.restrictScalars φ.hom).map
+        ((tilde.toTildeΓNatIso (R := S)).hom.app M)) ≫
+      (tilde.functor R).map ((pushforwardCompModuleSpecΓFunctorIso φ).inv.app (tilde M)) ≫
+      ((Scheme.Modules.pushforward (Spec.map φ)).obj (tilde M)).fromTildeΓ := by
+  let a := tilde.adjunction (R := R)
+  let b := (pushforwardCompModuleSpecΓFunctorIso φ).inv
+  let θ := (mateEquiv (tilde.adjunction (R := S)) a).symm b
+  let X := (ModuleCat.restrictScalars φ.hom).obj M
+  let Y := (Scheme.Modules.pushforward (Spec.map φ)).obj (tilde M)
+  have h : (a.homEquiv X Y) (θ.app M) = (ModuleCat.restrictScalars φ.hom).map
+      ((tilde.toTildeΓNatIso (R := S)).hom.app M) ≫ b.app (tilde M) := by
+    exact (Adjunction.homEquiv_unit a X Y (θ.app M)).trans
+      (unit_mateEquiv_symm (tilde.adjunction (R := S)) a b M).symm
+  -- Express the inverse mate as the map under the adjunction's hom equivalence.
+  change θ.app M = _
+  have he := (Equiv.eq_symm_apply _).mpr h
+  rw [Adjunction.homEquiv_counit] at he
+  have hm := (tilde.functor R).map_comp
+    ((ModuleCat.restrictScalars φ.hom).map ((tilde.toTildeΓNatIso (R := S)).hom.app M))
+    (b.app (tilde M))
+  exact he.trans ((congrArg (fun g ↦ g ≫ a.counit.app Y) hm).trans (Category.assoc _ _ _))
+
+/-- Associated sheaves identify restriction of scalars with affine pushforward, naturally in
+the module. -/
+def tildeRestrictScalarsNatIso :
+    ModuleCat.restrictScalars.{u} φ.hom ⋙ tilde.functor R ≅
+      tilde.functor S ⋙ Scheme.Modules.pushforward (Spec.map φ) := by
+  let θ := (mateEquiv (tilde.adjunction (R := S)) (tilde.adjunction (R := R))).symm
+    (pushforwardCompModuleSpecΓFunctorIso φ).inv
+  haveI (N : ModuleCat.{u} S) : IsIso (θ.app N) := by
+    dsimp only [θ]
+    rw [tildeRestrictScalarsMate_app]
+    let u := (tilde.toTildeΓNatIso (R := S)).app N
+    let v := ((pushforwardCompModuleSpecΓFunctorIso φ).app (tilde N)).symm
+    let F := ModuleCat.restrictScalars φ.hom ⋙ tilde.functor R
+    let c := ((Scheme.Modules.pushforward (Spec.map φ)).obj (tilde N)).fromTildeΓ
+    have hc : IsIso c := isIso_fromTildeΓ_pushforward φ (tilde N)
+    exact (F.mapIso u ≪≫ (tilde.functor R).mapIso v ≪≫ @asIso _ _ _ _ c hc).isIso_hom
+  haveI := NatIso.isIso_of_isIso_app θ
+  exact asIso θ
 
 /-- The affine pushforward comparison preserves the global section associated
 with an element of the module. -/
-theorem tildeRestrictScalarsIsoPushforward_hom_toOpen (m : M) :
+theorem tildeRestrictScalarsNatIso_hom_app_toOpen (m : M) :
     dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
-    (((tildeRestrictScalarsIsoPushforward φ M).hom.val.app (.op ⊤))
+    (((tildeRestrictScalarsNatIso φ).hom.app M).val.app (.op ⊤)
         (tilde.toOpen ((ModuleCat.restrictScalars φ.hom).obj M) ⊤ m) =
       tilde.toOpen M ⊤ m) := by
-  dsimp only [tildeRestrictScalarsIsoPushforward, Iso.trans_hom, Functor.mapIso_hom,
-    Iso.symm_hom, asIso_hom]
+  simp only [tildeRestrictScalarsNatIso, asIso_hom, tildeRestrictScalarsMate_app]
   -- Full transparency identifies scheme modules with their underlying sheaf category.
   erw [Scheme.Modules.Hom.comp_val_app_apply, Scheme.Modules.Hom.comp_val_app_apply,
     tilde_map_val_app_toOpen (R := R)
@@ -89,7 +118,7 @@ an `S`-module `N`: the associated-sheaf map of `g`, followed by the identificati
 associated with `N` as an `R`-module with the pushforward of `N~`. -/
 def tildeToPushforward (g : M ⟶ (ModuleCat.restrictScalars φ.hom).obj N) :
     tilde M ⟶ (Scheme.Modules.pushforward (Spec.map φ)).obj (tilde N) :=
-  tilde.map g ≫ (tildeRestrictScalarsIsoPushforward φ N).hom
+  tilde.map g ≫ (tildeRestrictScalarsNatIso φ).hom.app N
 
 /-- The morphism `M~ ⟶ (Spec φ)_* N~` sends the global section of `m` to the global section of
 `g m`. -/
@@ -98,11 +127,13 @@ theorem tildeToPushforward_toOpen (g : M ⟶ (ModuleCat.restrictScalars φ.hom).
   let s : Γ(tilde M, ⊤) := tilde.toOpen M ⊤ m
   have hg : (tilde.map g).app ⊤ s = tilde.toOpen _ ⊤ (g m) :=
     (Scheme.Modules.Hom.app_apply _ _ s).trans (tilde_map_val_app_toOpen g ⊤ m)
-  have hcomp : (tildeToPushforward φ g).app ⊤ s =
-      (tildeRestrictScalarsIsoPushforward φ N).hom.app ⊤ ((tilde.map g).app ⊤ s) := by
-    rw [tildeToPushforward, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
-  exact hcomp.trans ((congrArg ((tildeRestrictScalarsIsoPushforward φ N).hom.app ⊤) hg).trans
-    (tildeRestrictScalarsIsoPushforward_hom_toOpen φ N (g m)))
+  let c : tilde ((ModuleCat.restrictScalars φ.hom).obj N) ⟶
+      (Scheme.Modules.pushforward (Spec.map φ)).obj (tilde N) :=
+    (tildeRestrictScalarsNatIso φ).hom.app N
+  have hcomp : (tildeToPushforward φ g).app ⊤ s = c.app ⊤ ((tilde.map g).app ⊤ s) := by
+    exact ConcreteCategory.congr_hom (Scheme.Modules.Hom.comp_app (U := ⊤) (tilde.map g) c) s
+  exact hcomp.trans ((congrArg (c.app ⊤) hg).trans
+    (tildeRestrictScalarsNatIso_hom_app_toOpen φ N (g m)))
 
 /-- If `g : M → N` is the localization of `M` away from `f`, then `M~ ⟶ (Spec φ)_* N~` is
 bijective on sections over every open contained in the basic open `D(f)`. When `φ` is the
@@ -111,7 +142,13 @@ theorem bijective_tildeToPushforward_app (g : M ⟶ (ModuleCat.restrictScalars �
     (f : R) [IsLocalizedModule (.powers f) g.hom] {U : (Spec R).Opens}
     (hU : U ≤ PrimeSpectrum.basicOpen f) :
     Function.Bijective ((tildeToPushforward φ g).app U) := by
-  rw [tildeToPushforward, Scheme.Modules.Hom.comp_app, ConcreteCategory.coe_comp]
+  let c : tilde ((ModuleCat.restrictScalars φ.hom).obj N) ⟶
+      (Scheme.Modules.pushforward (Spec.map φ)).obj (tilde N) :=
+    (tildeRestrictScalarsNatIso φ).hom.app N
+  have : IsIso c := inferInstanceAs (IsIso ((tildeRestrictScalarsNatIso φ).hom.app N))
+  -- Identify the composite using the typed component c before rewriting sections.
+  change Function.Bijective ((tilde.map g ≫ c).app U)
+  rw [Scheme.Modules.Hom.comp_app, ConcreteCategory.coe_comp]
   exact (ConcreteCategory.bijective_of_isIso _).comp
     (bijective_tilde_map_app_of_le_basicOpen g f hU)
 

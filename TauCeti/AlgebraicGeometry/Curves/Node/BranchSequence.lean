@@ -59,7 +59,7 @@ def branchSheafSequenceMiddleIso :
     (branchSheafSequence R).X₂ ≅
       (Scheme.Modules.pushforward (Spec.map (CommRingCat.ofHom (branchMap R).toRingHom))).obj
         (SheafOfModules.unit (Spec (.of (R[X] × R[X]))).ringCatSheaf) :=
-  tildeRestrictScalarsIsoPushforward (CommRingCat.ofHom (branchMap R).toRingHom)
+  (tildeRestrictScalarsNatIso (CommRingCat.ofHom (branchMap R).toRingHom)).app
       (ModuleCat.of (R[X] × R[X]) (R[X] × R[X])) ≪≫
     (Scheme.Modules.pushforward
       (Spec.map (CommRingCat.ofHom (branchMap R).toRingHom))).mapIso tildeSelf
@@ -74,7 +74,7 @@ theorem branchSheafSequenceMiddleIso_hom_toOpen (p : R[X] × R[X]) :
           ((ModuleCat.restrictScalars (branchMap R : NodeAlgebra R 0 →+* R[X] × R[X])).obj
             (ModuleCat.of (R[X] × R[X]) (R[X] × R[X]))) ⊤ p) =
       tilde.toOpen (R := .of (R[X] × R[X])) (ModuleCat.of (R[X] × R[X]) (R[X] × R[X])) ⊤ p := by
-  exact tildeRestrictScalarsIsoPushforward_hom_toOpen
+  exact tildeRestrictScalarsNatIso_hom_app_toOpen
     (CommRingCat.ofHom (branchMap R).toRingHom)
     (ModuleCat.of (R[X] × R[X]) (R[X] × R[X])) p
 
@@ -84,8 +84,7 @@ def branchSheafSequenceRightIso :
     (branchSheafSequence R).X₃ ≅
       (Scheme.Modules.pushforward (Spec.map (CommRingCat.ofHom (nodeValue R).toRingHom))).obj
         (SheafOfModules.unit (Spec (.of R)).ringCatSheaf) :=
-  tildeRestrictScalarsIsoPushforward
-      (CommRingCat.ofHom (nodeValue R).toRingHom) (ModuleCat.of R R) ≪≫
+  (tildeRestrictScalarsNatIso (CommRingCat.ofHom (nodeValue R).toRingHom)).app (ModuleCat.of R R) ≪≫
     (Scheme.Modules.pushforward
       (Spec.map (CommRingCat.ofHom (nodeValue R).toRingHom))).mapIso tildeSelf
 
@@ -99,7 +98,7 @@ theorem branchSheafSequenceRightIso_hom_toOpen (r : R) :
           ((ModuleCat.restrictScalars (nodeValue R : NodeAlgebra R 0 →+* R)).obj
             (ModuleCat.of R R)) ⊤ r) =
       tilde.toOpen (R := .of R) (ModuleCat.of R R) ⊤ r := by
-  exact tildeRestrictScalarsIsoPushforward_hom_toOpen
+  exact tildeRestrictScalarsNatIso_hom_app_toOpen
     (CommRingCat.ofHom (nodeValue R).toRingHom) (ModuleCat.of R R) r
 
 /-- The branch sheaf sequence of the split node is short exact as sheaves of modules on the
