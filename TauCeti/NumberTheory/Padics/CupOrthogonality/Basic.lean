@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.Padics.Complex.Basic
 public import Mathlib.RingTheory.Length
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
-public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
 import TauCeti.RepresentationTheory.PeriodRing.Cocycle.Comparison
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
@@ -43,7 +42,6 @@ these cup products to the `H¹_f(Γ, Y)` of the lattices `Y` of a class.
 * `TauCeti.GaloisLattice.crysCocycles`: the crystalline cocycles of a lattice, an `O`-submodule.
 * `TauCeti.GaloisLattice.InClass`: the class of lattices given by admissibility along a filter,
   allowed Hodge–Tate jumps and polynomials that kill inertia elements.
-* `TauCeti.GaloisRep.cyclotomicRep`: `O(1)`, the action of `Γ` on `O` by the cyclotomic character.
 * `TauCeti.GaloisLattice.Pairing`: an `O(1)`-valued form on `Y ⊗ L`, equivariant modulo `p ^ m`,
   with a `ℤ_[p]`-linear form on `O`.
 * `TauCeti.GaloisLattice.cupOrthogonal`: the functions `Γ → L` whose cup products with the
@@ -105,37 +103,6 @@ structure GaloisLattice (p : ℕ) [Fact p.Prime] (O : Type u) [CommRing O] [Alge
   /-- The `O`-linear action of `Γ`. -/
   ρ : Representation O Γ Carrier
 
-namespace GaloisRep
-
-variable {p : ℕ} [Fact p.Prime] {O : Type*} [CommRing O] [Algebra ℤ_[p] O] {Γ : Type*} [Group Γ]
-
-/-- The cyclotomic character `χ ∘ j` of `Γ`. -/
-noncomputable def cyclotomicCharacterComp (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) :
-    Γ →* ℤ_[p]ˣ :=
-  (padicAlgClContinuousCyclotomicCharacter p ℚ_[p]).toMonoidHom.comp j
-
-/-- The cyclotomic character of `Γ` at `γ` is that of `j γ`. -/
-theorem cyclotomicCharacterComp_apply (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (γ : Γ) :
-    cyclotomicCharacterComp j γ =
-      _root_.cyclotomicCharacter (PadicAlgCl p) p (j γ).toRingEquiv := by
-  rw [cyclotomicCharacterComp, MonoidHom.comp_apply]
-  -- the monoid hom underlying a continuous monoid hom has the same values
-  exact padicAlgClContinuousCyclotomicCharacter_apply (p := p) (K := ℚ_[p]) (j γ)
-
-variable (O) in
-/-- `O(1)`: the action of `Γ` on `O` by the cyclotomic character. -/
-noncomputable def cyclotomicRep (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) :
-    Representation O Γ O :=
-  Representation.ofLinearCharacter
-    ((Units.map (algebraMap ℤ_[p] O).toMonoidHom).comp (cyclotomicCharacterComp j))
-
-/-- `γ` acts on `O(1)` by multiplication by `χ(j γ)`. -/
-theorem cyclotomicRep_apply (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (γ : Γ) (x : O) :
-    GaloisRep.cyclotomicRep O j γ x = (cyclotomicCharacterComp j γ : ℤ_[p]) • x := by
-  rw [cyclotomicRep, Representation.ofLinearCharacter_apply, Algebra.smul_def, MonoidHom.comp_apply,
-    Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
-
-end GaloisRep
 
 namespace GaloisLattice
 
@@ -348,6 +315,11 @@ theorem Pairing.modPairing_add_right (y : Y) (l l' : L) :
 theorem Pairing.modPairing_zero_right (y : Y) : P.modPairing y 0 = 0 := by
   simp [Pairing.modPairing]
 
+/-- `P.modPairing` vanishes at `0` in the first argument. -/
+@[simp]
+theorem Pairing.modPairing_zero_left (l : L) : P.modPairing 0 l = 0 := by
+  simp [Pairing.modPairing]
+
 /-- A scalar of `O` moves from the second argument of `P.modPairing` to the first. -/
 theorem Pairing.modPairing_smul_right (o : O) (y : Y) (l : L) :
     P.modPairing y (o • l) = P.modPairing (o • y) l := by
@@ -446,7 +418,7 @@ theorem Pairing.cupCochain_add_left (a b : Γ → Y) (c : Γ → L) :
 @[simp]
 theorem Pairing.cupCochain_zero_left (c : Γ → L) : P.cupCochain 0 c = 0 := by
   funext q
-  simp [Pairing.cupCochain, Pairing.modPairing]
+  simp [Pairing.cupCochain]
 
 /-- The cup product cochain vanishes for `c = 0`. -/
 @[simp]
@@ -504,6 +476,42 @@ theorem Pairing.isCupCoboundary_iff (a : Γ → Y) (c : Γ → L) :
     refine Additive.toMul.injective ?_
     rw [key, hbd g h]
 
+variable {P} in
+/-- Cup coboundaries are closed under addition in the first argument. -/
+theorem Pairing.IsCupCoboundary.add_left {a b : Γ → Y} {c : Γ → L} (ha : P.IsCupCoboundary a c)
+    (hb : P.IsCupCoboundary b c) : P.IsCupCoboundary (a + b) c := by
+  unfold Pairing.IsCupCoboundary at *
+  rw [P.cupCochain_add_left]
+  exact add_mem ha hb
+
+variable {P} in
+/-- Cup coboundaries are closed under addition in the second argument. -/
+theorem Pairing.IsCupCoboundary.add_right {a : Γ → Y} {c d : Γ → L} (hc : P.IsCupCoboundary a c)
+    (hd : P.IsCupCoboundary a d) : P.IsCupCoboundary a (c + d) := by
+  unfold Pairing.IsCupCoboundary at *
+  rw [P.cupCochain_add_right]
+  exact add_mem hc hd
+
+/-- The cup product with `a = 0` is a coboundary. -/
+@[simp]
+theorem Pairing.isCupCoboundary_zero_left (c : Γ → L) : P.IsCupCoboundary 0 c := by
+  unfold Pairing.IsCupCoboundary
+  rw [P.cupCochain_zero_left]
+  exact zero_mem _
+
+/-- The cup product with `c = 0` is a coboundary. -/
+@[simp]
+theorem Pairing.isCupCoboundary_zero_right (a : Γ → Y) : P.IsCupCoboundary a 0 := by
+  unfold Pairing.IsCupCoboundary
+  rw [P.cupCochain_zero_right]
+  exact zero_mem _
+
+/-- A scalar of `O` moves from the second argument of `P.IsCupCoboundary` to the first. -/
+theorem Pairing.isCupCoboundary_smul_right (o : O) (a : Γ → Y) (c : Γ → L) :
+    P.IsCupCoboundary a (o • c) ↔ P.IsCupCoboundary (o • a) c := by
+  unfold Pairing.IsCupCoboundary
+  rw [P.cupCochain_smul_right]
+
 variable (j) in
 /-- The annihilator of a class `𝒬` of lattices under cup products: the `O`-module of functions
 `c : Γ → L`, not assumed to be cocycles, such that for every lattice `Y` in `𝒬`, every pairing
@@ -513,22 +521,11 @@ def cupOrthogonal (𝒬 : GaloisLattice p O Γ → Prop) (L : GaloisLattice p O 
     Submodule O (Γ → L) where
   carrier := {c | ∀ (Y : GaloisLattice p O Γ) (P : Pairing j Y L), 𝒬 Y →
     ∀ a ∈ crysCocycles j Y, P.IsCupCoboundary a c}
-  add_mem' {c d} hc hd Y P hY a ha := by
-    have h₁ := hc Y P hY a ha
-    have h₂ := hd Y P hY a ha
-    unfold Pairing.IsCupCoboundary at *
-    rw [P.cupCochain_add_right]
-    exact add_mem h₁ h₂
-  zero_mem' Y P _ a _ := by
-    unfold Pairing.IsCupCoboundary
-    rw [P.cupCochain_zero_right]
-    exact zero_mem _
-  smul_mem' o c hc Y P hY a ha := by
+  add_mem' hc hd Y P hY a ha := (hc Y P hY a ha).add_right (hd Y P hY a ha)
+  zero_mem' _ P _ a _ := P.isCupCoboundary_zero_right a
+  smul_mem' o c hc Y P hY a ha :=
     -- the scalar moves to `a`, and `o • a` is again a crystalline cocycle
-    have h := hc Y P hY (o • a) (Submodule.smul_mem _ o ha)
-    unfold Pairing.IsCupCoboundary at *
-    rw [P.cupCochain_smul_right]
-    exact h
+    (P.isCupCoboundary_smul_right o a c).2 (hc Y P hY (o • a) (Submodule.smul_mem _ o ha))
 
 /-- Membership in `cupOrthogonal j 𝒬 L`. -/
 theorem mem_cupOrthogonal_iff {𝒬 : GaloisLattice p O Γ → Prop} {c : Γ → L} :
