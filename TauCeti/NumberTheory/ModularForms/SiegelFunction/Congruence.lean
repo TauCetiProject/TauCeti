@@ -162,14 +162,6 @@ theorem siegelFunction_div_pow_eq_of_intCast_eq {N : ℕ} {a b : Fin 2 → ℤ}
 
 /-! ### Products of Siegel functions and the quadratic relations -/
 
-/-- `g_{(0, 1/2)}` has no zero on the upper half-plane, since `g₀ g₁ g₂ = 2 ζ₈`. -/
-private theorem siegelFunction_zero_half_ne_zero (τ : ℍ) :
-    siegelFunction ![0, 1 / 2] τ ≠ 0 := by
-  intro h
-  have h' := siegelFunction_zero_half_mul_half_zero_mul_half_half τ.im_pos
-  rw [h, zero_mul, zero_mul] at h'
-  exact mul_ne_zero two_ne_zero (Complex.exp_ne_zero _) h'.symm
-
 /-- A multiplier of `γ` for the Siegel functions is nonzero. -/
 private theorem ne_zero_of_siegelFunction_smul_eq_mul {γ : SL(2, ℤ)} {ε : ℂ}
     (hε : ∀ (r : Fin 2 → ℝ) (τ : ℍ), siegelFunction r ↑(γ • τ) =
@@ -178,7 +170,7 @@ private theorem ne_zero_of_siegelFunction_smul_eq_mul {γ : SL(2, ℤ)} {ε : �
   rintro rfl
   have h := hε ![0, 1 / 2] (γ⁻¹ • UpperHalfPlane.I)
   rw [smul_inv_smul, zero_mul] at h
-  exact siegelFunction_zero_half_ne_zero _ h
+  exact siegelFunction_ne_zero_of_apply_eq_half (i := 1) (by simp) (UpperHalfPlane.im_pos _) h
 
 /-- The multiplier of `γ` for the Siegel functions is unique. -/
 private theorem eq_of_siegelFunction_smul_eq_mul {γ : SL(2, ℤ)} {ε ε' : ℂ}
@@ -192,7 +184,8 @@ private theorem eq_of_siegelFunction_smul_eq_mul {γ : SL(2, ℤ)} {ε ε' : ℂ
       (hε' (![0, 1 / 2] ᵥ* (↑γ⁻¹ : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom ℝ))
         UpperHalfPlane.I)
   rw [SpecialLinearGroup.vecMul_map_inv_vecMul_map] at h
-  exact mul_right_cancel₀ (siegelFunction_zero_half_ne_zero _) h
+  exact mul_right_cancel₀
+    (siegelFunction_ne_zero_of_apply_eq_half (i := 1) (by simp) UpperHalfPlane.I.im_pos) h
 
 /-- The integer `N (s₁ s₂ + s₁ + s₂) - (s₁ a₂ - s₂ a₁)` with `s = a B`: for `γ = 1 + N B`, the
 translation `g_{(a/N) γ} = g_{a/N + s}` multiplies `g_{a/N}` by `exp(π i e / N)` for this `e`. -/

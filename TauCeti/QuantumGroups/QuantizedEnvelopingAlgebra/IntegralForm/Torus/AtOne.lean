@@ -327,16 +327,16 @@ include hR in
 parameter `v^d`, for `d > 0`, has the same image in the quotient as `[e_y; c choose m]` in `v`. The
 lattice `Y` need not be free. -/
 theorem ofToral_nsmul_toralBinomialPolynomial_pow {d : ℕ} (hd : 0 < d) (y : Y) (c : ℤ) (m : ℕ) :
-    ofToral R ⟨_, groupAlgebraEval_nsmul_toralBinomialPolynomial_pow_mem_integralToralSubalgebra
+    ofToral R ⟨_, groupAlgebraEval_toralBinomialPolynomial_pow_mem_integralToralSubalgebra
       (isGenericQuantumParameter_laurentParameter K) d y c m⟩ = binomial K R y c m := by
   -- For `y = 1` in the lattice `ℤ`, both sides have the same values under all characters.
   have h₁ : ofToral R
-      ⟨_, groupAlgebraEval_nsmul_toralBinomialPolynomial_pow_mem_integralToralSubalgebra
+      ⟨_, groupAlgebraEval_toralBinomialPolynomial_pow_mem_integralToralSubalgebra
         (isGenericQuantumParameter_laurentParameter K) d (1 : ℤ) c m⟩ =
         binomial K R (1 : ℤ) c m := by
     refine ext_character hR fun s => ?_
     have hs : s.integralToralCharacter
-        ⟨_, groupAlgebraEval_nsmul_toralBinomialPolynomial_pow_mem_integralToralSubalgebra
+        ⟨_, groupAlgebraEval_toralBinomialPolynomial_pow_mem_integralToralSubalgebra
           (isGenericQuantumParameter_laurentParameter K) d (1 : ℤ) c m⟩ =
         AddMonoidAlgebra.mapDomainAlgHom ℤ ℤ (AddMonoidHom.mulRight (d : ℤ))
           (signedLaurentQuantumBinomial (s 1 + c) m) := by
