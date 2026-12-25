@@ -53,8 +53,9 @@ the third is Hoffman's ratio bound.
 * `SimpleGraph.IsWeightedAdjMatrix.indepNum_le_of_posSemidef`: the positive semidefinite bound;
 * `SimpleGraph.IsWeightedAdjMatrix.indepNum_le_of_rowSum`: the weighted ratio bound;
 * `SimpleGraph.IsWeightedAdjMatrix.card_mul_le_of_rowSum`,
+  `SimpleGraph.IsWeightedAdjMatrix.mulVec_eq_smul_of_card_mul_eq`,
   `SimpleGraph.IsWeightedAdjMatrix.sum_apply_eq_of_card_mul_eq`: the ratio bound for a single
-  coclique, and its equality case.
+  coclique, and its equality case, as an eigenvector and as the weights into the coclique.
 
 ## References
 
@@ -251,6 +252,22 @@ theorem card_mul_le_of_rowSum (hB : G.IsWeightedAdjMatrix B) {b θ : ℝ}
     have := nonpos_of_mul_nonpos_right key (mul_pos hn ha)
     linarith
 
+/-- **Eigenvector of a coclique attaining the ratio bound.** Under the hypotheses of
+`SimpleGraph.IsWeightedAdjMatrix.card_mul_le_of_rowSum`, if the coclique `s` attains the bound,
+`|s| (b - θ) = n (-θ)`, then `n 𝟙_s - |s| 𝟙` is an eigenvector of `B` for `θ`, or zero. -/
+theorem mulVec_eq_smul_of_card_mul_eq (hB : G.IsWeightedAdjMatrix B) {b θ : ℝ}
+    (hrow : ∀ x, ∑ y, B x y = b) (hθ : ∀ x : V → ℝ, θ * (x ⬝ᵥ x) ≤ x ⬝ᵥ B *ᵥ x)
+    {s : Finset V} (hs : G.IsIndepSet (s : Set V))
+    (heq : (#s : ℝ) * (b - θ) = Fintype.card V * -θ) :
+    B *ᵥ ((Fintype.card V : ℝ) • (s : Set V).indicator 1 - (#s : ℝ) • 1) =
+      θ • ((Fintype.card V : ℝ) • (s : Set V).indicator 1 - (#s : ℝ) • 1) := by
+  obtain ⟨hyy, hyB, -⟩ := hB.dotProduct_ratioVector hrow hs
+  -- Equality in the ratio bound is equality in the Rayleigh bound at this vector.
+  refine (hB.isHermitian.re_star_dotProduct_mulVec_eq_mul_iff_of_forall_ge (c := θ)
+    (by simpa using hθ) _).1 ?_
+  simp only [star_trivial, RCLike.re_to_real, hyy, hyB]
+  linear_combination (-((Fintype.card V : ℝ) * #s)) * heq
+
 /-- **Equality in the ratio bound for a coclique.** Under the hypotheses of
 `SimpleGraph.IsWeightedAdjMatrix.card_mul_le_of_rowSum`, if the coclique `s` attains the bound,
 `|s| (b - θ) = n (-θ)`, then every vertex `v` outside `s` satisfies `∑_{u ∈ s} B v u = -θ`
@@ -261,18 +278,10 @@ theorem sum_apply_eq_of_card_mul_eq (hB : G.IsWeightedAdjMatrix B) {b θ : ℝ}
     (heq : (#s : ℝ) * (b - θ) = Fintype.card V * -θ) {v : V} (hv : v ∉ s) :
     ∑ u ∈ s, B v u = -θ := by
   have : Nonempty V := ⟨v⟩
-  obtain ⟨hyy, hyB, hBy⟩ := hB.dotProduct_ratioVector hrow hs
-  set y : V → ℝ := (Fintype.card V : ℝ) • (s : Set V).indicator 1 - (#s : ℝ) • 1
-  -- Equality in the ratio bound is equality in the Rayleigh bound at `y`, so `B y = θ y`.
-  have heig : B *ᵥ y = θ • y := by
-    refine (hB.isHermitian.re_star_dotProduct_mulVec_eq_mul_iff_of_forall_ge (c := θ)
-      (by simpa using hθ) y).1 ?_
-    simp only [star_trivial, RCLike.re_to_real, hyy, hyB]
-    linear_combination (-((Fintype.card V : ℝ) * #s)) * heq
-  -- Read `B y = θ y` at `v`, where `y v = -|s|`.
-  have hv' := congrFun heig v
-  rw [hBy v] at hv'
-  simp only [y, Pi.smul_apply, Pi.sub_apply, Set.indicator_of_notMem (Finset.mem_coe.not.2 hv),
+  -- Read the eigenvector equation at `v`, where the vector has the value `-|s|`.
+  have hv' := congrFun (hB.mulVec_eq_smul_of_card_mul_eq hrow hθ hs heq) v
+  rw [(hB.dotProduct_ratioVector hrow hs).2.2 v] at hv'
+  simp only [Pi.smul_apply, Pi.sub_apply, Set.indicator_of_notMem (Finset.mem_coe.not.2 hv),
     Pi.one_apply, smul_eq_mul, mul_zero, mul_one, zero_sub] at hv'
   have hn : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Fintype.card_ne_zero (α := V))
   refine mul_left_cancel₀ hn ?_

@@ -71,6 +71,8 @@ the summation index. The weighted sum is again a single binomial coefficient,
 * `Nat.multichoose_three`: `multichoose 3 n = C(n + 2, 2)`.
 * `Nat.mem_filter_range_not_dvd_choose`: among `k ≤ n`, the condition `p ∤ n choose k` alone
   decides membership, since `n choose k = 0` for `k > n`.
+* `Nat.choose_mul_choose_add_choose_eq`: for `0 < k` and `2k ≤ n`,
+  `C(n - 1, k - 1) (C(n - k, k) + C(n - k - 1, k - 1)) = C(n, k) C(n - k - 1, k - 1)`.
 * `Nat.add_one_mul_choose_succ_add_sub_mul_choose`: the weighted Pascal identity
   `(j + 1) * C(m + 1, n + 1) + (n - j) * C(m, n + 1) = (j + 1 + (m - n)) * C(m, n)` for `j ≤ n`.
 
@@ -392,5 +394,27 @@ theorem add_one_mul_choose_succ_add_sub_mul_choose {m n j : ℕ} (hjn : j ≤ n)
     _ = (j + 1) * m.choose n + (m - n) * m.choose n := by
       rw [mul_comm (n + 1), choose_succ_right_eq, mul_comm (m.choose n)]
     _ = (j + 1 + (m - n)) * m.choose n := by ring
+
+/-- For `0 < k` and `2k ≤ n`,
+`C(n - 1, k - 1) (C(n - k, k) + C(n - k - 1, k - 1)) = C(n, k) C(n - k - 1, k - 1)`. This expresses
+equality in Hoffman's ratio bound for the Kneser graph of `k`-subsets of an `n`-set. -/
+theorem choose_mul_choose_add_choose_eq {n k : ℕ} (hk : 0 < k) (hn : 2 * k ≤ n) :
+    (n - 1).choose (k - 1) * ((n - k).choose k + (n - k - 1).choose (k - 1)) =
+      n.choose k * (n - k - 1).choose (k - 1) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hn
+  have e1 : 2 * (k + 1) + m - 1 = 2 * k + m + 1 := by omega
+  have e2 : 2 * (k + 1) + m - (k + 1) = k + m + 1 := by omega
+  have e3 : 2 * (k + 1) + m = 2 * k + m + 1 + 1 := by omega
+  have h1 := Nat.add_one_mul_choose_eq (2 * k + m + 1) k
+  have h2 := Nat.add_one_mul_choose_eq (k + m) k
+  simp only [Nat.succ_eq_add_one, Nat.add_sub_cancel, e2, e1]
+  rw [e3]
+  refine Nat.eq_of_mul_eq_mul_right (Nat.succ_pos k) ?_
+  calc _ = (2 * k + m + 1).choose k * ((k + m + 1).choose (k + 1) * (k + 1) +
+        (k + 1) * (k + m).choose k) := by rw [Nat.succ_eq_add_one]; ring
+    _ = (2 * k + m + 1 + 1) * (2 * k + m + 1).choose k * (k + m).choose k := by
+      rw [← h2]; ring
+    _ = _ := by rw [h1, Nat.succ_eq_add_one]; ring
 
 end Nat

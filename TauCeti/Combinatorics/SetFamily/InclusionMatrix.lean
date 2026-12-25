@@ -52,6 +52,9 @@ because a `k`-element set has `C(k, j + 1) ≠ 0` subsets of size `j + 1`.
   space of dimension `C(n, j)`.
 * `Finset.card_filter_subset_eq_iff_sum_eq_mul_sum`: uniform containment counts in a sample
   are equivalent to density-scaled sums on the corresponding inclusion-row span.
+* `Finset.mem_span_range_containsVec_zero_iff`,
+  `Finset.exists_sum_eq_of_mem_span_range_containsVec_one`: `U_0` consists of the constant
+  functions, and a member of `U_1` is given by weights on the points.
 * `Finset.sum_containsVec_insert`, `Finset.span_range_containsVec_mono`: the spans are nested.
 * `Finset.span_image_containsVec_ssubset_le`: for `j ≤ k`, the indicators of the proper subsets
   of a set with at most `j + 1` elements lie in the span of the indicators of the `j`-sets.
@@ -251,6 +254,35 @@ theorem apply_inter_sub_smul_containsVec_mem_span (φ : Finset α → ℝ) (T : 
     rw [key]
     refine add_mem (hmul _ (ih ψ)) (add_mem (hmono (ih φ)) (Submodule.smul_mem _ _ ?_))
     exact Submodule.subset_span ⟨T, ssubset_insert ha, rfl⟩
+
+/-- The bottom layer `U_0` consists of the constant functions. -/
+theorem mem_span_range_containsVec_zero_iff {k : ℕ} {v : Set.powersetCard α k → ℝ} :
+    v ∈ Submodule.span ℝ (Set.range fun T : Set.powersetCard α 0 => T.val.containsVec k) ↔
+      ∃ c : ℝ, c • (1 : Set.powersetCard α k → ℝ) = v := by
+  have h : (Set.range fun T : Set.powersetCard α 0 => T.val.containsVec k) = {1} := by
+    refine Set.eq_singleton_iff_unique_mem.2 ⟨⟨⟨∅, card_empty⟩, containsVec_empty k⟩, ?_⟩
+    rintro _ ⟨T, rfl⟩
+    simp only [card_eq_zero.1 (Set.powersetCard.card_eq T), containsVec_empty]
+  rw [h, Submodule.mem_span_singleton]
+
+/-- A function in the layer `U_1` is given by weights on the points. -/
+theorem exists_sum_eq_of_mem_span_range_containsVec_one {k : ℕ}
+    {v : Set.powersetCard α k → ℝ}
+    (hv : v ∈ Submodule.span ℝ (Set.range fun T : Set.powersetCard α 1 => T.val.containsVec k)) :
+    ∃ x : α → ℝ, ∀ B, v B = ∑ p ∈ B.val, x p := by
+  induction hv using Submodule.span_induction with
+  | mem u hu =>
+    obtain ⟨T, rfl⟩ := hu
+    obtain ⟨p, hp⟩ := card_eq_one.1 (Set.powersetCard.card_eq T)
+    exact ⟨Pi.single p 1, fun B => by simp [hp, sum_pi_single']⟩
+  | zero => exact ⟨0, fun B => by simp⟩
+  | add u w _ _ hu hw =>
+    obtain ⟨x, hx⟩ := hu
+    obtain ⟨y, hy⟩ := hw
+    exact ⟨x + y, fun B => by simp [hx, hy, sum_add_distrib]⟩
+  | smul c u _ hu =>
+    obtain ⟨x, hx⟩ := hu
+    exact ⟨c • x, fun B => by simp [hx, mul_sum]⟩
 
 variable [Fintype α]
 

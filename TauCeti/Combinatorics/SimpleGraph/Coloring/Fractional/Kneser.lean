@@ -14,7 +14,7 @@ import Mathlib.Algebra.Order.Floor.Semiring
 import Mathlib.Data.Fintype.Sigma
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Fractional.Attainment
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Fractional.Bounds
-import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado
+import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado.Basic
 import TauCeti.Data.Rat.NumDenDvd
 
 /-!

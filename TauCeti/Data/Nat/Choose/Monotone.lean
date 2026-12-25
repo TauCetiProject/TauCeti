@@ -6,17 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Choose.Basic
+import Mathlib.Order.Monotone.Basic
 
 /-!
 # Monotonicity of binomial and multichoose coefficients
 
 Mathlib's `Nat.choose_le_choose` says that `C(n, k)` grows with `n`. This file records that
-`C(a + b, a)` grows with both `a` and `b`, and that `n.multichoose k` grows strictly with
-`k` when `2 ≤ n`.
+`C(a + b, a)` grows with both `a` and `b`, that `C(a + r, b + r)` grows strictly with `r` when
+`b < a`, and that `n.multichoose k` grows strictly with `k` when `2 ≤ n`.
 
 ## Main results
 
 * `Nat.choose_add_le_choose_add`: `C(a + b, a) ≤ C(c + d, c)` for `a ≤ c` and `b ≤ d`.
+* `Nat.choose_lt_choose_add_add`: `C(a, b) < C(a + r, b + r)` for `b < a` and `0 < r`.
 * `Nat.multichoose_le_multichoose`: multichoose grows with both arguments for positive sizes.
 * `Nat.multichoose_lt_multichoose_succ`: `n.multichoose k < n.multichoose (k + 1)` for `2 ≤ n`.
 -/
@@ -32,6 +34,15 @@ theorem choose_add_le_choose_add {a b c d : ℕ} (hac : a ≤ c) (hbd : b ≤ d)
     _ = (a + d).choose d := choose_symm_add
     _ ≤ (c + d).choose d := choose_le_choose d (Nat.add_le_add_right hac d)
     _ = (c + d).choose c := choose_symm_add.symm
+
+/-- Moving down a diagonal of Pascal's triangle strictly increases the binomial coefficients:
+`C(a, b) < C(a + r, b + r)` for `b < a` and `0 < r`. -/
+theorem choose_lt_choose_add_add {a b r : ℕ} (hba : b < a) (hr : 0 < r) :
+    a.choose b < (a + r).choose (b + r) := by
+  have hstep (s : ℕ) : (a + s).choose (b + s) < (a + (s + 1)).choose (b + (s + 1)) := by
+    rw [← Nat.add_assoc, ← Nat.add_assoc, choose_succ_succ]
+    exact Nat.lt_add_of_pos_right (choose_pos (by omega))
+  exact strictMono_nat_of_lt_succ (f := fun s => (a + s).choose (b + s)) hstep hr
 
 /-- The multiset count is monotone in the number of available elements and in the
 positive size of the multiset. With no available elements, the count drops from one
