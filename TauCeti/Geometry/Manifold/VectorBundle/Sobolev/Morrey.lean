@@ -76,9 +76,9 @@ section with chart expression `gᵢ` on `A.image i` for every chart `i`
 continuous sections whose chart expressions agree almost everywhere agree everywhere
 (`TauCeti.FiniteBundleAtlas.eq_of_continuous_of_coord_ae_eq`). Point evaluation is
 continuous by the closed graph theorem for the map to continuous functions on a compact
-neighbourhood of the point, and the sup bound on a compact set is then the closed graph theorem for
-`TauCeti.SobolevSection.coordRestrictL`. The
-uniform Hölder bounds at order one come from the uniform interior bounds for the scalar
+neighbourhood of the point. Hence so is, by the closed graph theorem, the restriction of a chart
+expression to a compact set (`TauCeti.SobolevSection.coordRestrictL`), which gives the sup bound.
+The uniform Hölder bounds at order one come from the uniform interior bounds for the scalar
 components, `TauCeti.W1p.exists_forall_holderOnWith_preciseRepresentative_of_isCompact`, since
 every component of `w` has norm at most `‖w‖` (`TauCeti.SectionChartData.norm_component_le`).
 
@@ -472,12 +472,14 @@ def coordRestrictL (h : HasContinuousRepresentatives A μ p k) (i : Fin A.n) {L 
     let T : SobolevSection A μ p k →L[ℝ] F :=
       ((A.triv i).continuousLinearMapAt ℝ ((A.chart i).symm y)).comp (evalL h ((A.chart i).symm y))
     have hT (v : SobolevSection A μ p k) : T v = coordRestrictₗ h i hL v y := by
-      rw [ContinuousLinearMap.comp_apply, evalL_apply, coordRestrictₗ_apply, A.coord_def,
-        Trivialization.continuousLinearMapAt_apply_of_mem _ _ (hL y.property).2]
+      simp only [T, ContinuousLinearMap.comp_apply, evalL_apply, coordRestrictₗ_apply, A.coord_def,
+        (A.triv i).continuousLinearMapAt_apply_of_mem (R := ℝ) (hL y.property).2]
     have h₁ : Tendsto (fun n ↦ T (w n)) atTop (𝓝 (g y)) := by
       simpa only [Function.comp_def, hT] using ((continuous_eval_const y).tendsto g).comp hg
     exact (tendsto_nhds_unique h₁ ((T.continuous.tendsto w₀).comp hw)).trans (hT w₀)
 
+/-- The value of `coordRestrictL h i hL w` is the chart expression of the continuous representative
+of `w`. -/
 @[simp]
 theorem coordRestrictL_apply (h : HasContinuousRepresentatives A μ p k) (i : Fin A.n) {L : Set E}
     [CompactSpace L] (hL : L ⊆ (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet)
