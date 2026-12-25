@@ -77,8 +77,9 @@ theorem exists_ladderEquiv (hgen : IsGenericQuantumParameter q) (n : ℕ) {v : X
     (by simpa only [pairedActionModule_smul] using he)
     (by simpa only [pairedActionModule_smul] using hf) hv hdim
   exact ⟨ψ.restrictScalars ℂ, LadderModule.liftEquiv_vec_zero _ _ _ _ _ _,
-    fun x w => by simpa only [LinearEquiv.restrictScalars_apply, pairedActionModule_smul] using
-      ψ.map_smul x w⟩
+    fun x w => by
+      simpa only [LinearEquiv.restrictScalars_apply, pairedActionModule_smul]
+        using ψ.map_smul x w⟩
 
 end Lift
 
