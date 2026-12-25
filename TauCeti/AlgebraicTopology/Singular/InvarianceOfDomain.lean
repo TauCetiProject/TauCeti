@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.JordanBrouwer
 public import Mathlib.Topology.Compactification.OnePoint.Sphere
 import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Topology.Connected.PathConnected
+import TauCeti.Topology.MetricSpace.Antilipschitz.Basic
 
 /-!
 # Invariance of domain
@@ -64,6 +65,8 @@ directions of `E` would cross the same values near `p`, contradicting injectivit
   neighbourhood in `Z` of each of its points.
 * `Continuous.surjective_of_injective`: a continuous injection of a compact manifold into a
   connected manifold of the same dimension is surjective.
+* `AntilipschitzWith.surjective_of_continuous`: so is a continuous antilipschitz map of a complete
+  metric manifold into a connected metric manifold of the same dimension.
 * `Homeomorph.coe_apply_mem_interior_iff` and `Homeomorph.coe_apply_mem_frontier_iff`: a
   homeomorphism between subsets of such manifolds matches their interiors and their frontiers.
 * `IsOpen.finrank_le_of_continuousOn_of_injOn`: **invariance of dimension**, a map continuous and
@@ -85,6 +88,7 @@ directions of `E` would cross the same values near `p`, contradicting injectivit
 public section
 
 open Function Metric Module Set Topology
+open scoped NNReal
 
 namespace TauCeti
 
@@ -335,6 +339,21 @@ theorem Continuous.surjective_of_injective [CompactSpace M] [Nonempty M] [T2Spac
     (hEF : finrank ℝ E = finrank ℝ F) : Surjective f :=
   range_eq_univ.1 <| IsClopen.eq_univ
     ⟨(isCompact_range hf).isClosed, (hf.isOpenEmbedding_of_injective hinj hEF).isOpen_range⟩
+    (range_nonempty f)
+
+omit [FiniteDimensional ℝ E] in
+/-- **A continuous antilipschitz map between manifolds of the same dimension is onto.** Let `M` and
+`N` be metric spaces which are topological manifolds without boundary, charted on real normed spaces
+of the same `finrank`, the second finite dimensional, with `M` complete and nonempty and `N`
+connected. Then a continuous antilipschitz map `M → N` is surjective. For instance, a similarity of
+a finite-dimensional real normed space is onto. -/
+theorem AntilipschitzWith.surjective_of_continuous {M N : Type*} [EMetricSpace M] [ChartedSpace E M]
+    [CompleteSpace M] [Nonempty M] [EMetricSpace N] [ChartedSpace F N] [PreconnectedSpace N]
+    {f : M → N} {K : ℝ≥0} (hf : AntilipschitzWith K f) (hfc : Continuous f)
+    (hEF : finrank ℝ E = finrank ℝ F) : Surjective f :=
+  range_eq_univ.1 <| IsClopen.eq_univ
+    ⟨hf.isClosed_range_of_continuous hfc,
+      (hfc.isOpenEmbedding_of_injective hf.injective hEF).isOpen_range⟩
     (range_nonempty f)
 
 namespace Homeomorph
