@@ -8,9 +8,12 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.RingTheory.Ideal.Quotient.Defs
+public import Mathlib.RingTheory.Ideal.Span
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Finite
+import TauCeti.Algebra.Module.Torsion.Basic
 
 /-!
 # Matrix modules
@@ -38,6 +41,9 @@ The graph `Matrix.piGraph u P = {(x, u • x) : x ∈ P^ι}` of the action of a 
 are invertible, the graphs of `u` and `-u` meet only in zero: a vector `x` with `u • x = -u • x`
 satisfies `2 • u • x = 0`.
 
+A matrix whose entries are divisible by `b` acts by zero on `(R ⧸ (b))ⁿ`; so two matrices
+congruent modulo `a` act alike on `(O' ⧸ (e a))ⁿ` after mapping their entries along `e : O → O'`.
+
 Changing a family `v` by the rows of a matrix, `vⱼ ↦ ∑ i, A j i • vᵢ`, is compatible with matrix
 multiplication: changing by `A` and then by `B` is changing by `B * A`.
 
@@ -55,6 +61,9 @@ multiplication: changing by `A` and then by `B` is changing by `B * A`.
 * `Matrix.disjoint_piGraph_neg`: the graphs of an invertible matrix and of its negative meet only
   in zero when `2` is invertible.
 * `Matrix.finrank_piGraph`: the graph over `P^ι` has dimension `card ι * dim P`.
+* `Matrix.smul_eq_zero_of_dvd`, `Matrix.map_smul_eq_of_dvd_sub`,
+  `Matrix.map_smul_eq_self_of_dvd_sub_one`: matrices congruent modulo `a` act alike on
+  `(O' ⧸ (e a))ⁿ`.
 
 ## References
 
@@ -201,5 +210,40 @@ theorem finrank_piGraph (u : Matrix ι ι k) (P : Submodule k V) :
       rw [Module.finrank_of_not_finite hP, mul_zero, Module.finrank_of_not_finite hfin]
 
 end Field
+
+end Matrix
+
+namespace Matrix
+
+section Congruence
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- A matrix whose entries are all divisible by `b` acts by zero on `(R ⧸ (b))ⁿ`. -/
+theorem smul_eq_zero_of_dvd {R : Type*} [CommRing R] {b : R} {M : Matrix n n R}
+    (hM : ∀ p s, b ∣ M p s) (v : n → R ⧸ Ideal.span {b}) : M • v = 0 := by
+  ext p
+  rw [Matrix.Module.smul_apply, Pi.zero_apply]
+  refine Finset.sum_eq_zero fun s _ ↦ ?_
+  obtain ⟨c, hc⟩ := hM p s
+  rw [hc, mul_comm, mul_smul, Module.isTorsionBy_quotient_span_singleton b (x := v s), smul_zero]
+
+/-- Two matrices congruent modulo `a` entrywise act alike on `(O' ⧸ (e a))ⁿ` after mapping along
+`e : O →+* O'`. -/
+theorem map_smul_eq_of_dvd_sub {O O' : Type*} [CommRing O] [CommRing O'] {a : O}
+    {M M' : Matrix n n O} (h : ∀ p s, a ∣ M p s - M' p s) (e : O →+* O')
+    (v : n → O' ⧸ Ideal.span {e a}) : M.map e • v = M'.map e • v := by
+  rw [← sub_eq_zero, ← sub_smul]
+  refine smul_eq_zero_of_dvd (fun p s ↦ ?_) v
+  rw [Matrix.sub_apply, Matrix.map_apply, Matrix.map_apply, ← map_sub]
+  exact map_dvd e (h p s)
+
+/-- A matrix congruent to the identity modulo `a` acts trivially on `(O' ⧸ (e a))ⁿ`. -/
+theorem map_smul_eq_self_of_dvd_sub_one {O O' : Type*} [CommRing O] [CommRing O']
+    {a : O} {M : Matrix n n O} (hM : ∀ p s, a ∣ M p s - (1 : Matrix n n O) p s) (e : O →+* O')
+    (v : n → O' ⧸ Ideal.span {e a}) : M.map e • v = v := by
+  rw [map_smul_eq_of_dvd_sub hM e v, Matrix.map_one e (map_zero e) (map_one e), one_smul]
+
+end Congruence
 
 end Matrix

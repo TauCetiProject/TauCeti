@@ -58,6 +58,8 @@ Weyl-invariant.
 * `RootPairing.mem_openDominantChamber_of_isRegularWeight` and
   `RootPairing.isRegularWeight_of_mem_openDominantChamber`: strict dominance is equivalent to
   regular dominance.
+* `RootPairing.Base.exists_coroot'_pos_of_mem_dominantChamber`: a dominant weight that some coroot
+  does not kill is positive on some simple coroot.
 * `RootPairing.posCorootSum_reflection`: a simple reflection shifts `posCorootSum` by minus twice
   its simple coroot functional.
 * `RootPairing.exists_mem_dominantChamber_of_finite_weylGroup` and
@@ -359,13 +361,21 @@ lemma mem_openDominantChamber_of_isRegularWeight {x : M} (hx : x ∈ dominantCha
   (mem_openDominantChamber P b x).mpr fun i hi ↦
     lt_of_le_of_ne ((mem_dominantChamber P b x).mp hx i hi) (Ne.symm (hreg i))
 
+variable {P} in
+/-- A dominant weight that some coroot does not kill is positive on some simple coroot. -/
+theorem Base.exists_coroot'_pos_of_mem_dominantChamber {x : M} (hx : x ∈ dominantChamber P b)
+    (hne : x ∉ P.corootKer) : ∃ i ∈ b.support, 0 < P.coroot' i x := by
+  by_contra! h
+  refine hne (mem_corootKer.mpr (P.coroot'_eq_zero_of_forall_mem_support b fun i hi ↦ ?_))
+  exact (((mem_dominantChamber P b x).mp hx i hi).eq_of_not_lt (h i hi)).symm
+
 variable {P b} in
 /-- A weight that takes natural number values on the simple coroots is dominant. -/
-theorem mem_dominantChamber_of_forall_exists_natCast [IsOrderedRing R] {x : M}
-    (hx : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = n) : x ∈ dominantChamber P b :=
+theorem mem_dominantChamber_of_forall_exists_natCast [IsOrderedAddMonoid R] [ZeroLEOneClass R]
+    {x : M} (hx : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = n) : x ∈ dominantChamber P b :=
   (mem_dominantChamber P b x).mpr fun i hi ↦ by
     obtain ⟨n, hn⟩ := hx i hi
-    exact hn ▸ n.cast_nonneg
+    exact hn ▸ n.cast_nonneg'
 
 variable {P b} in
 /-- **An antidominant weight is nonpositive on a nonnegative combination of simple coroots.** -/

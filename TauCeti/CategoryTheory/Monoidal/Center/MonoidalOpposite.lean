@@ -20,10 +20,10 @@ on underlying objects.
 
 The functor `CategoryTheory.Center.toMop` is monoidal. Since `toMop Z ⊗ toMop Z'` is
 `toMop (Z' ⊗ Z)` (`CategoryTheory.Center.toMop_tensor_β_hom`), its tensorator is the image of the
-inverse braiding `(β_ Z Z').symm : Z' ⊗ Z ≅ Z ⊗ Z'` of the centre. It is braided for the *reverse* braiding of
-`Center Cᴹᵒᵖ` (`CategoryTheory.Center.toMop_μ_comp_map_braiding`), and the braiding condition for
-the ordinary braiding holds at `Z, Z'` exactly when the double braiding of `Z'` and `Z` is the
-identity (`CategoryTheory.Center.toMop_μ_comp_map_braiding_eq_iff`).
+inverse braiding `(β_ Z Z').symm : Z' ⊗ Z ≅ Z ⊗ Z'` of the centre. It is braided for the *reverse*
+braiding of `Center Cᴹᵒᵖ` (`CategoryTheory.Center.toMop_μ_comp_map_braiding`), and the braiding
+condition for the ordinary braiding holds at `Z, Z'` exactly when the double braiding of `Z'` and
+`Z` is the identity (`CategoryTheory.Center.toMop_μ_comp_map_braiding_eq_iff`).
 
 ## Main declarations
 
@@ -153,40 +153,52 @@ variable (C) in
     ((fromMop C).map f).f = f.f.unmop := rfl
 
 /-- `fromMop` after `toMop` is the identity, by the identity of underlying objects. -/
-@[expose] def toMopCompFromMopIso : toMop C ⋙ fromMop C ≅ 𝟭 (Center C) :=
+def toMopCompFromMopIso : toMop C ⋙ fromMop C ≅ 𝟭 (Center C) :=
   NatIso.ofComponents (fun Z ↦ mkIso (Iso.refl _) fun _ ↦ by simp) fun f ↦ by
       ext; exact (Category.comp_id _).trans (Category.id_comp _).symm
 
 /-- `toMop` after `fromMop` is the identity, by the identity of underlying objects. -/
-@[expose] def fromMopCompToMopIso : fromMop C ⋙ toMop C ≅ 𝟭 (Center Cᴹᵒᵖ) :=
+def fromMopCompToMopIso : fromMop C ⋙ toMop C ≅ 𝟭 (Center Cᴹᵒᵖ) :=
   toMopCompFromMopIso (C := Cᴹᵒᵖ)
 
 /-- The underlying hom component of the comparison `toMop ⋙ fromMop ≅ 𝟭`. -/
 @[simp] theorem toMopCompFromMopIso_hom_app_f (Z : Center C) :
-    ((toMopCompFromMopIso (C := C)).hom.app Z).f = 𝟙 Z.1 := rfl
+    ((toMopCompFromMopIso (C := C)).hom.app Z).f = 𝟙 Z.1 := by
+  unfold toMopCompFromMopIso
+  rfl
 
 /-- The underlying inverse component of the comparison `toMop ⋙ fromMop ≅ 𝟭`. -/
 @[simp] theorem toMopCompFromMopIso_inv_app_f (Z : Center C) :
-    ((toMopCompFromMopIso (C := C)).inv.app Z).f = 𝟙 Z.1 := rfl
+    ((toMopCompFromMopIso (C := C)).inv.app Z).f = 𝟙 Z.1 := by
+  unfold toMopCompFromMopIso
+  rfl
 
 /-- The underlying hom component of the comparison `fromMop ⋙ toMop ≅ 𝟭`. -/
 @[simp] theorem fromMopCompToMopIso_hom_app_f (Y : Center Cᴹᵒᵖ) :
-    ((fromMopCompToMopIso (C := C)).hom.app Y).f = 𝟙 Y.1 := rfl
+    ((fromMopCompToMopIso (C := C)).hom.app Y).f = 𝟙 Y.1 := by
+  unfold fromMopCompToMopIso toMopCompFromMopIso
+  rfl
 
 /-- The underlying inverse component of the comparison `fromMop ⋙ toMop ≅ 𝟭`. -/
 @[simp] theorem fromMopCompToMopIso_inv_app_f (Y : Center Cᴹᵒᵖ) :
-    ((fromMopCompToMopIso (C := C)).inv.app Y).f = 𝟙 Y.1 := rfl
+    ((fromMopCompToMopIso (C := C)).inv.app Y).f = 𝟙 Y.1 := by
+  unfold fromMopCompToMopIso toMopCompFromMopIso
+  rfl
 
 /-- The Drinfeld centres of `C` and of its monoidal opposite are equivalent. -/
-@[expose] def mopEquivalence : Center C ≌ Center Cᴹᵒᵖ :=
+def mopEquivalence : Center C ≌ Center Cᴹᵒᵖ :=
   CategoryTheory.Equivalence.mk (toMop C) (fromMop C) (toMopCompFromMopIso (C := C)).symm
     (fromMopCompToMopIso (C := C))
 
 /-- The forward functor of the centre equivalence is `toMop`. -/
-@[simp] theorem mopEquivalence_functor : (mopEquivalence (C := C)).functor = toMop C := rfl
+@[simp] theorem mopEquivalence_functor : (mopEquivalence (C := C)).functor = toMop C := by
+  unfold mopEquivalence
+  rfl
 
 /-- The inverse functor of the centre equivalence is `fromMop`. -/
-@[simp] theorem mopEquivalence_inverse : (mopEquivalence (C := C)).inverse = fromMop C := rfl
+@[simp] theorem mopEquivalence_inverse : (mopEquivalence (C := C)).inverse = fromMop C := by
+  unfold mopEquivalence
+  rfl
 
 noncomputable section
 
@@ -212,6 +224,7 @@ def toMopμIso (Z Z' : Center C) :
 def toMopεIso : 𝟙_ (Center Cᴹᵒᵖ) ≅ (toMop C).obj (𝟙_ (Center C)) :=
   mkIso (Iso.refl _) fun U ↦ by
     apply Quiver.Hom.unmop_inj
+    -- Display the unit half-braiding in `C` after reducing the transported unit object.
     exact (show U.unmop ◁ 𝟙 (𝟙_ C) ≫ ((ρ_ U.unmop).hom ≫ (λ_ U.unmop).inv) =
       ((ρ_ U.unmop).hom ≫ (λ_ U.unmop).inv) ≫ 𝟙 (𝟙_ C) ▷ U.unmop by simp)
 
@@ -261,6 +274,7 @@ def toMopCoreMonoidal : (toMop C).CoreMonoidal where
     erw [unmop_whiskerRight, unmop_whiskerLeft, unmop_hom_associator]
     erw [toMopμIso_hom_f_unmop, toMopμIso_hom_f_unmop, toMopμIso_hom_f_unmop,
       toMopμIso_hom_f_unmop]
+    -- State the coherence equation with the dependent tensor objects reduced in `C`.
     simpa only [Center.tensor_fst, unmop_tensorObj, toMop_obj_fst, Quiver.Hom.unmop_mop,
       unmop_mop] using
       (show Z.1 ◁ (X.2.β Y.1).inv ≫
@@ -281,6 +295,7 @@ def toMopCoreMonoidal : (toMop C).CoreMonoidal where
     erw [toMopμIso_hom_f_unmop]
     erw [toMopεIso_hom_f_unmop]
     erw [Quiver.Hom.unmop_mop]
+    -- In `C` the left unitor of the opposite is the right unitor.
     exact (show (ρ_ X.1).hom = X.1 ◁ 𝟙 (𝟙_ C) ≫
       ((ρ_ X.1).hom ≫ (λ_ X.1).inv) ≫ (λ_ X.1).hom by simp)
   right_unitality X := by
@@ -298,6 +313,7 @@ def toMopCoreMonoidal : (toMop C).CoreMonoidal where
     erw [toMopμIso_hom_f_unmop]
     erw [toMopεIso_hom_f_unmop]
     erw [Quiver.Hom.unmop_mop]
+    -- In `C` the right unitor of the opposite is the left unitor.
     exact (show (λ_ X.1).hom = 𝟙 (𝟙_ C) ▷ X.1 ≫
       (X.2.β (𝟙_ C)).inv ≫ (ρ_ X.1).hom by rw [h]; simp)
 
