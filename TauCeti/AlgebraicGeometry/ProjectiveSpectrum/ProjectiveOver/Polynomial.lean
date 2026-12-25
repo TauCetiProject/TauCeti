@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
-import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basis
 
 /-!
 # Polynomial projective embeddings
@@ -37,22 +37,7 @@ theorem exists_isClosedImmersion_polynomial (R : Type u) [CommRing R] {X : Schem
   obtain ⟨n, f, hf, hfR⟩ := exists_isClosedImmersion_pi R (X := X)
   let σ := ULift.{u} (Fin (n + 2))
   let b := (Pi.basisFun R (Fin (n + 2))).reindex Equiv.ulift.symm
-  let φ : MvPolynomial.homogeneousSubmodule σ R →+*ᵍ
-      TauCeti.SymmetricAlgebra.homogeneousSubmodule R (Fin (n + 2) → R) :=
-    { (SymmetricAlgebra.equivMvPolynomial b).symm.toRingHom with
-      map_mem := fun h ↦ SymmetricAlgebra.equivMvPolynomial_symm_mem_homogeneousSubmodule
-        b ((MvPolynomial.mem_homogeneousSubmodule _ _).mp h) }
-  have hφ : Function.Surjective φ := (SymmetricAlgebra.equivMvPolynomial b).symm.surjective
-  let hirr := HomogeneousIdeal.irrelevant_le_map_of_surjective φ hφ
-  let g := Proj.map φ hirr
-  have : IsClosedImmersion g := Proj.isClosedImmersion_map φ hirr hφ
-  have : g.IsOver (Spec (.of R)) := by
-    constructor
-    rw [Proj.over_polynomial, TauCeti.SymmetricAlgebra.over_eq_projToSpec,
-      TauCeti.SymmetricAlgebra.projToSpec_def, ← Proj.toSpecCoeff_def]
-    exact Proj.map_toSpecCoeff _ _ _ (fun r ↦ by
-      apply Subtype.ext
-      exact (SymmetricAlgebra.equivMvPolynomial b).symm.commutes r)
-  exact ⟨σ, inferInstance, f ≫ g, inferInstance, inferInstance⟩
+  exact ⟨σ, inferInstance, f ≫ b.projSymmetricAlgebraIsoPolynomial.hom, inferInstance,
+    inferInstance⟩
 
 end AlgebraicGeometry.Scheme.IsProjectiveOver
