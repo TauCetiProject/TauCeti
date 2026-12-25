@@ -37,7 +37,7 @@ This applies to the Witt vectors `A = W(R)`, `B = W(S)`, `C = W(S ⊗[R] S)` of 
   change along `f : A →+* B` if `A ⧸ (n) → B ⧸ (n)` is injective.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_le_awayNatCastBaseChange_iff`,
   `TauCeti.ProjectiveLattice.isBoundedBy_awayNatCastBaseChange_iff`: under the same hypothesis, base
-  change reflects inclusions and bounds.
+  change reflects inclusions, and also bounds if `n` is a nonzerodivisor on `A`.
 * `TauCeti.ProjectiveLattice.existsUnique_awayNatCastBaseChange_eq`: effective descent.
 
 ## References
@@ -135,8 +135,8 @@ theorem awayNatCastBaseChange_le_awayNatCastBaseChange_iff
   ⟨fun h _ hv ↦ (compLeft_mem_awayNatCastBaseChange_iff_mem f hf).mp
     (h (compLeft_mem_awayNatCastBaseChange f hv)), awayNatCastBaseChange_mono f⟩
 
-/-- If `n` is a nonzerodivisor on `B` and `A ⧸ (n) → B ⧸ (n)` is injective, a lattice over `A` is
-bounded by `s` exactly when its base change to `B` is bounded by the image of `s`. -/
+/-- If `n` is a nonzerodivisor on `A` and `B` and `A ⧸ (n) → B ⧸ (n)` is injective, a lattice over
+`A` is bounded by `s` exactly when its base change to `B` is bounded by the image of `s`. -/
 theorem isBoundedBy_awayNatCastBaseChange_iff [FaithfulSMul A (Localization.Away (n : A))]
     (hf : ∀ a : A, (n : B) ∣ f a → (n : A) ∣ a) {s : A}
     {Λ : ProjectiveLattice A (Localization.Away (n : A)) (ι → Localization.Away (n : A))} :

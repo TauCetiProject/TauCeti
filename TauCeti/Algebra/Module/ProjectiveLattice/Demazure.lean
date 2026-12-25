@@ -220,12 +220,13 @@ theorem stepQuotientEquiv_mk (i : ℕ) (v : x.step i) :
   rw [stepQuotientEquiv, LinearEquiv.trans_apply, Submodule.subquotientEquivOfEq_mk]
   exact Submodule.quotientSubquotientEquiv_mk (x.filtration.N (i + 1)) (x.filtration.N i) ⟨w, hw⟩
 
-/-- **The members of the chain are finite projective.** Let `I = (ϖ)` for a nonzerodivisor `ϖ` of
-`B`. Each quotient `L i ⧸ L (i + 1)` has projective dimension at most one over `B`, so `L (i + 1)`
-is finite projective if `L i` is. -/
+/-- **The members of the chain are finite projective.** If `I = (ϖ)` for a nonzerodivisor `ϖ` of
+`B`, then every `L i` is a finite projective `B`-module. -/
 theorem finite_projective_step {ϖ : B} (hϖ : ϖ ∈ nonZeroDivisors B)
     (x : DemazureSublattice (Ideal.span {ϖ}) μ Λ₀) (i : ℕ) :
     Module.Finite B (x.step i) ∧ Module.Projective B (x.step i) := by
+  -- Each quotient `L i ⧸ L (i + 1)` has projective dimension at most one over `B`, so `L (i + 1)`
+  -- is finite projective if `L i` is.
   induction i with
   | zero => exact x.step_zero ▸ ⟨inferInstance, inferInstance⟩
   | succ i ih =>
@@ -249,11 +250,19 @@ def stepLattice {ϖ : B} (hϖ : ϖ ∈ nonZeroDivisors B)
   span_eq_top := top_unique <| x.lattice.span_eq_top.ge.trans <|
     Submodule.span_mono (x.lattice_le_step i)
 
+/-- The submodule underlying the lattice `L i` is `L i`. -/
 @[simp]
 theorem toSubmodule_stepLattice {ϖ : B} (hϖ : ϖ ∈ nonZeroDivisors B)
     (x : DemazureSublattice (Ideal.span {ϖ}) μ Λ₀) (i : ℕ) :
     (x.stepLattice hϖ i).toSubmodule = x.step i :=
   (rfl)
+
+/-- A vector lies in the lattice `L i` exactly when it lies in the submodule `L i`. -/
+@[simp]
+theorem mem_stepLattice {ϖ : B} (hϖ : ϖ ∈ nonZeroDivisors B)
+    (x : DemazureSublattice (Ideal.span {ϖ}) μ Λ₀) (i : ℕ) {v : V} :
+    v ∈ x.stepLattice hϖ i ↔ v ∈ x.step i := by
+  rw [← mem_toSubmodule, toSubmodule_stepLattice]
 
 end Step
 

@@ -89,8 +89,7 @@ open TensorProduct in
 /-- **Submodules with torsion-free quotient over a residual valuation ring.** Let `M` be a finite
 projective module over a commutative ring `A`, and let `x` be a nonzerodivisor of `A` such that
 `A ⧸ (x)` is a valuation ring. A submodule `N` of `M` containing `x M`, and containing `y` as soon
-as it contains `s • y` for some `s ∉ (x)`, is finite projective over `A`: the quotient `M ⧸ N` is
-finite free over `A ⧸ (x)`. -/
+as it contains `s • y` for some `s ∉ (x)`, is finite projective over `A`. -/
 theorem Submodule.finite_projective_of_valuationRing_quotient {A M : Type*} [CommRing A]
     [AddCommGroup M] [Module A M] [Module.Finite A M] [Module.Projective A M] {x : A}
     (hx : x ∈ nonZeroDivisors A) [IsDomain (A ⧸ Ideal.span {x})]

@@ -77,6 +77,7 @@ theorem Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap {R S : Type
   simp
 
 /-- The coordinatewise map of `Localization.awayNatCastMap n f` is semilinear over `f`. -/
+@[simp]
 theorem Localization.compLeft_awayNatCastMap_smul {R S : Type*} [CommSemiring R] [CommSemiring S]
     (n : ℕ) (f : R →+* S) {ι : Type*} (r : R) (v : ι → Localization.Away (n : R)) :
     (awayNatCastMap n f).compLeft ι (r • v) = f r • (awayNatCastMap n f).compLeft ι v := by

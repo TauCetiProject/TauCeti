@@ -19,8 +19,9 @@ Let `B → B'` be a map of commutative rings and `ϖ ∈ B` a nonzerodivisor of 
 `k = B ⧸ (ϖ)` is a valuation ring and `B' ⧸ (ϖ)` is its field of fractions `F`. The main example is
 `B = W(k)`, `B' = W(F)` and `ϖ = p` for a perfect valuation ring `k` of characteristic `p`. We show
 that every finite projective `B'`-lattice in `V'` is the base change of a finite projective
-`B`-lattice in `V`, when `V'` is the base change of a `B[1/ϖ]`-module `V` to `B'[1/ϖ]`. Neither `B`
-nor `B'` is assumed noetherian, and `B → B'` is not assumed flat.
+`B`-lattice in `V`, when `V'` is the base change of a `B[1/ϖ]`-module `V` to `B'[1/ϖ]` and `V`
+contains a lattice over `B`. Neither `B` nor `B'` is assumed noetherian, and `B → B'` is not assumed
+flat.
 
 The basic step is an elementary modification. Let `Λ` be a lattice over `B` with base change `Λ'`,
 and let `P'` be a `B'`-submodule with `ϖ Λ' ⊆ P' ⊆ Λ'`. Let `P` consist of the vectors of `Λ` whose
@@ -195,10 +196,10 @@ private theorem mem_of_smul_mem {P' : Submodule B' V'} {s : B} (hs : s ∉ Ideal
     module
   exact this ▸ sub_mem (P'.smul_mem _ hsw) (P'.smul_mem _ hϖ)
 
-/-- **Elementary modifications extend.** Let `Λ` be a lattice over `B` with base change `Λ'`, and
-let `P'` be a `B'`-submodule with `ϖ Λ' ⊆ P' ⊆ Λ'`. If `B ⧸ (ϖ)` is a valuation ring with field of
-fractions `B' ⧸ (ϖ)`, then the vectors of `Λ` whose image lies in `P'` form a lattice, with base
-change `P'`. In particular `P'` is a lattice. -/
+/-- **Elementary modifications extend.** Let `ϖ` be a nonzerodivisor of `B` and `B'`, let `Λ` be a
+lattice over `B` with base change `Λ'`, and let `P'` be a `B'`-submodule with `ϖ Λ' ⊆ P' ⊆ Λ'`. If
+`B ⧸ (ϖ)` is a valuation ring with field of fractions `B' ⧸ (ϖ)`, then the vectors of `Λ` whose
+image lies in `P'` form a lattice, with base change `P'`. In particular `P'` is a lattice. -/
 theorem exists_toSubmodule_baseChange_eq_of_smul_mem [FaithfulSMul B K]
     (Λ : ProjectiveLattice B K V) {P' : Submodule B' V'}
     (hle : P' ≤ (Λ.baseChange B' (Submonoid.powers ϖ) hf).toSubmodule)
@@ -250,10 +251,11 @@ theorem exists_toSubmodule_baseChange_eq_of_smul_mem [FaithfulSMul B K]
     rw [eq_sub_of_add_eq h]
     exact sub_mem (P'.smul_mem _ hw') (hϖ w hw)
 
-/-- **Chains of elementary modifications extend.** Let `Λ` be a lattice over `B`, and let
-`P' 0 ⊇ P' 1 ⊇ ⋯` be a chain of `B'`-submodules with `ϖ P' i ⊆ P' (i + 1)` starting at the base
-change of `Λ`. If `B ⧸ (ϖ)` is a valuation ring with field of fractions `B' ⧸ (ϖ)`, then for each
-`i` the vectors of `Λ` whose image lies in `P' i` form a lattice, with base change `P' i`. -/
+/-- **Chains of elementary modifications extend.** Let `ϖ` be a nonzerodivisor of `B` and `B'`, let
+`Λ` be a lattice over `B`, and let `P' 0 ⊇ P' 1 ⊇ ⋯` be a chain of `B'`-submodules with
+`ϖ P' i ⊆ P' (i + 1)` starting at the base change of `Λ`. If `B ⧸ (ϖ)` is a valuation ring with
+field of fractions `B' ⧸ (ϖ)`, then for each `i` the vectors of `Λ` whose image lies in `P' i` form
+a lattice, with base change `P' i`. -/
 theorem exists_toSubmodule_baseChange_eq_of_chain [FaithfulSMul B K]
     (Λ : ProjectiveLattice B K V) {P' : ℕ → Submodule B' V'}
     (h₀ : P' 0 = (Λ.baseChange B' (Submonoid.powers ϖ) hf).toSubmodule)
@@ -270,9 +272,10 @@ theorem exists_toSubmodule_baseChange_eq_of_chain [FaithfulSMul B K]
       hsurj' hcomp (hPi ▸ hle i) fun w hw ↦ hϖ i w (hPi ▸ hw)
     exact ⟨Q, fun v ↦ by rw [hQ, hP, and_assoc, and_iff_right_of_imp (@hle i (f v))], hQi⟩
 
-/-- **Lattices extend over a residual valuation ring.** If `B ⧸ (ϖ)` is a valuation ring with field
-of fractions `B' ⧸ (ϖ)`, and `V` contains some lattice `Λ` over `B`, then every lattice over `B'` in
-the base change `V'` of `V` is the base change of a lattice over `B`. -/
+/-- **Lattices extend over a residual valuation ring.** Let `ϖ` be a nonzerodivisor of `B` and `B'`.
+If `B ⧸ (ϖ)` is a valuation ring with field of fractions `B' ⧸ (ϖ)`, and `V` contains some lattice
+`Λ` over `B`, then every lattice over `B'` in the base change `V'` of `V` is the base change of a
+lattice over `B`. -/
 theorem exists_baseChange_eq_of_valuationRing [FaithfulSMul B K]
     (Λ : ProjectiveLattice B K V) (Λ' : ProjectiveLattice B' K' V') :
     ∃ P : ProjectiveLattice B K V, P.baseChange B' (Submonoid.powers ϖ) hf = Λ' := by
