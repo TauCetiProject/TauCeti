@@ -63,6 +63,10 @@ vectors of length `n`.
   `TauCeti.WittVector.newtonVectorEquiv_mk_frobeniusMatrix_eq_iff`: the class of `b` corresponds to
   `ν` exactly when `ν` is a tuple of Newton slopes of the isocrystal defined by `b`, or of any
   isocrystal whose Frobenius has matrix `b` in some basis.
+* `TauCeti.WittVector.newtonVectorEquiv_mk_eq_iff_mulVecSemilinear`: the same in terms of the
+  semilinear map `x ↦ b φ(x)` on column vectors.
+* `TauCeti.WittVector.newtonVectorEquiv_mk_diagonal_zpow`: for a decreasing integral vector `w`, the
+  class of `diag(p ^ w)` has the Newton vector `w`.
 
 ## References
 
@@ -260,5 +264,21 @@ theorem newtonVectorEquiv_mk_eq_iff {b : GL (Fin n) K(p, k)} :
         (p : K(p, k)) (ν : Fin n → ℚ) := by
   rw [← newtonVectorEquiv_mk_frobeniusMatrix_eq_iff (MatrixIsocrystal.basisFun b),
     MatrixIsocrystal.frobeniusMatrix_basisFun]
+
+/-- The class of `b` corresponds to the Newton vector `ν` exactly when `ν` is a tuple of Newton
+slopes of the semilinear map `x ↦ b φ(x)` on column vectors. -/
+theorem newtonVectorEquiv_mk_eq_iff_mulVecSemilinear {b : GL (Fin n) K(p, k)} :
+    newtonVectorEquiv p k n (.mk _ b) = ν ↔
+      ((b : Matrix (Fin n) (Fin n) K(p, k)).mulVecSemilinear φ(p, k)).HasNewtonSlopes
+        (p : K(p, k)) (ν : Fin n → ℚ) := by
+  rw [newtonVectorEquiv, IsDiscreteValuationRing.newtonVectorEquiv_mk_eq_iff, map_natCast]
+
+/-- For a decreasing integral vector `w`, the class of `diag(p ^ w)` has the Newton vector `w`. -/
+theorem newtonVectorEquiv_mk_diagonal_zpow {u : K(p, k)ˣ} (hu : (u : K(p, k)) = p) {w : Fin n → ℤ}
+    (hw : Antitone w) :
+    newtonVectorEquiv p k n (.mk _ (Matrix.GeneralLinearGroup.diagonal fun i ↦ u ^ w i)) =
+      ⟨fun i ↦ (w i : ℚ), isNewtonVector_intCast hw⟩ := by
+  rw [newtonVectorEquiv, IsDiscreteValuationRing.newtonVectorEquiv_mk_diagonal_zpow
+    (hu := by rw [hu, map_natCast]) (hw := hw)]
 
 end TauCeti.WittVector

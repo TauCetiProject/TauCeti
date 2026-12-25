@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.Order.Fin.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.BaseChange
 public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.AlgebraicGeometry.Grassmannian.Smooth
 
 /-!
 # The generic diagonal of a standard lattice chain
@@ -28,6 +30,9 @@ that parameter, which is harmless only because it is a unit. For a strictly incr
 lattice indices this happens only at the last transition, but the results hold for an arbitrary
 sequence. Quotient ranks are used throughout.
 
+In particular the incidence scheme becomes smooth after such a base change
+(`TauCeti.AlgebraicGeometry.smooth_pullback_snd_standardChainScheme_hom`).
+
 ## References
 
 * U. Görtz, *On the flatness of models of certain Shimura varieties of PEL-type*, §4.1.
@@ -37,7 +42,7 @@ public section
 
 universe u
 
-open CategoryTheory _root_.AlgebraicGeometry TensorProduct
+open CategoryTheory Limits _root_.AlgebraicGeometry TensorProduct
 open scoped Module.Grassmannian
 
 namespace TauCeti.AlgebraicGeometry
@@ -282,5 +287,23 @@ theorem isIso_pullback_map_standardChainProjection
     comp_standardChainProjection_bijective π a ?_ q
   rw [IsScalarTower.algebraMap_apply R K A]
   exact hπ.map (algebraMap K A)
+
+/-- The incidence scheme of a standard lattice chain becomes smooth after any base change that makes
+the period parameter invertible: it becomes the Grassmannian, or the base for the empty chain. -/
+theorem smooth_pullback_snd_standardChainScheme_hom {r : ℕ} (a : Fin r → Fin h)
+    {K : Type u} [CommRing K] [Algebra R K] (hπ : IsUnit (algebraMap R K π)) (q : ℕ) :
+    Smooth (pullback.snd (standardChainScheme R π q a).hom
+      (Spec.map (CommRingCat.ofHom (algebraMap R K)))) := by
+  cases r with
+  | zero => infer_instance
+  | succ r =>
+    let e := (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R K)))).map
+      (standardChainProjection R π a q)
+    have : IsIso e := isIso_pullback_map_standardChainProjection π a hπ q
+    have he : e.left ≫ pullback.snd (Module.Grassmannian.toSpec R (Fin h → R) q) _ =
+        pullback.snd (standardChainScheme R π q a).hom _ := by
+      simpa only [Over.pullback_obj_hom, Over.mk_hom] using Over.w e
+    rw [← he]
+    infer_instance
 
 end TauCeti.AlgebraicGeometry

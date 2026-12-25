@@ -34,6 +34,8 @@ the algebra automorphisms, and identifies its action on the prime spectrum.
   monoid homomorphism from the convolution group of points to algebra endomorphisms.
 * `TauCeti.Comodule.lid_endOfPoint_regular`: under the tensor unitor, a base-valued point acts
   on the regular comodule by right translation.
+* `TauCeti.Comodule.basePointsRepresentation_self_eq_rightTranslationAlgHom`: the representation
+  of the base-valued points on the regular comodule is right translation.
 * `TauCeti.HopfAlgebra.rightTranslationAlgAut`: right translation as a monoid homomorphism
   into the group of algebra automorphisms.
 * `TauCeti.HopfAlgebra.comp_rightTranslationAlgHom`: on points with values in any algebra,
@@ -163,6 +165,16 @@ theorem _root_.TauCeti.Comodule.lid_endOfPoint_regular (g : WithConv (H →ₐ[k
   rw [Comodule.endOfPoint_tmul, one_smul, Comodule.instSelf_coact,
     HopfAlgebra.rightTranslationAlgHom_apply]
   simp only [TensorProduct.lid_comm, LinearMap.lTensor_def]
+
+/-- The representation of the base-valued points on the regular comodule is right translation. -/
+@[simp]
+theorem _root_.TauCeti.Comodule.basePointsRepresentation_self_eq_rightTranslationAlgHom
+    (g : WithConv (H →ₐ[k] k)) :
+    Comodule.basePointsRepresentation (H := H) H g =
+      (HopfAlgebra.rightTranslationAlgHom g).toLinearMap :=
+  LinearMap.ext fun f ↦ by
+    rw [Comodule.basePointsRepresentation_apply, Comodule.lid_endOfPoint_regular,
+      AlgHom.toLinearMap_apply]
 
 /-- Right translation by a point contracts the comultiplication against the point:
 `ρ_g x = ∑ x₍₁₎ g(x₍₂₎)`. -/
