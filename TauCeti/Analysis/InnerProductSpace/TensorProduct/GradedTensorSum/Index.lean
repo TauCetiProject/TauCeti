@@ -17,8 +17,10 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 Let `S = b.diagonalPMap λ` and `T = c.diagonalPMap μ` be self-adjoint operators on Hilbert spaces
 `E` and `F`, diagonal in Hilbert bases `b` and `c` with real eigenvalues, and let `Γ` and `Γ'` be
-gradings of `E` and `F` (self-adjoint involutions) anticommuting with `S` and `T`, in the sense
-that `Γ` only connects `b i` to basis vectors `b k` with `λ k = -λ i`, and similarly for `Γ'`.
+gradings of `E` and `F` (involutions) anticommuting with `S` and `T`, in the sense that `Γ` only
+connects `b i` to basis vectors `b k` with `λ k = -λ i`, and similarly for `Γ'`. The results on
+kernels for general `S` and `T` assume neither that `Γ` and `Γ'` are self-adjoint nor that `E` and
+`F` are complete.
 The graded tensor sum `D = S ⊗ 1 + Γ ⊗ T` (`HilbertBasis.gradedTensorSum`) is then odd for the
 total grading `Γ ⊗ Γ'` of `E ⊗̂ F`: if `D u = w` then `D ((Γ ⊗ Γ') u) = -(Γ ⊗ Γ') w`
 (`HilbertBasis.mapLCompletion_mem_graph_gradedTensorSum`). So `D` exchanges the even and odd
@@ -149,17 +151,15 @@ theorem mapLCompletion_mem_ker_gradedTensorSum
 
 /-! ### The graded dimension of the kernel -/
 
-variable [CompleteSpace E]
-
 /-- **The graded dimension of the kernel of the graded tensor sum is multiplicative.** Let
-`Γ` and `Γ'` be involutions of `E` and `F`, `Γ` self-adjoint, each only connecting basis vectors
+`Γ` and `Γ'` be involutions of `E` and `F`, each only connecting basis vectors
 with opposite eigenvalues, and let `ker S` and `ker T` be finite-dimensional. Then the kernel of
 `D = S ⊗ 1 + Γ ⊗ T` splits into the `±1`-eigenspaces of `Γ ⊗ Γ'`, and
 
 `dim (ker D)₊ - dim (ker D)₋ = (dim (ker S)₊ - dim (ker S)₋) * (dim (ker T)₊ - dim (ker T)₋)`,
 
 where `(·)₊` and `(·)₋` are the `±1`-eigenspaces of the respective gradings. -/
-theorem finrank_ker_gradedTensorSum_inf_eigenspace_sub (hΓ : IsSelfAdjoint Γ) (hΓ2 : Γ * Γ = 1)
+theorem finrank_ker_gradedTensorSum_inf_eigenspace_sub (hΓ2 : Γ * Γ = 1)
     (hΓb : ∀ i k, ⟪b k, Γ (b i)⟫_𝕜 ≠ 0 → lam k = -lam i) (hΓ'2 : Γ' * Γ' = 1)
     (hΓ'c : ∀ j l, ⟪c l, Γ' (c j)⟫_𝕜 ≠ 0 → mu l = -mu j)
     [FiniteDimensional 𝕜 (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker]
@@ -188,7 +188,7 @@ theorem finrank_ker_gradedTensorSum_inf_eigenspace_sub (hΓ : IsSelfAdjoint Γ) 
     rw [Finset.mem_product, hs, ht]
     norm_cast
     simp [add_eq_zero_iff_of_nonneg_left (sq_nonneg (lam p.1)) (sq_nonneg (mu p.2))]
-  have hker := ker_gradedTensorSum_eq_ker_diagonalPMap hΓ hΓ2 hΓb (c := c) (mu := mu)
+  have hker := ker_gradedTensorSum_eq_ker_diagonalPMap hΓ2 hΓb (c := c) (mu := mu)
   have hD (u) (hu : u ∈ (d.diagonalPMap fun p ↦
       ((lam p.1 ^ 2 : ℝ) : 𝕜) + ((mu p.2 ^ 2 : ℝ) : 𝕜)).ker) :
       G u ∈ (d.diagonalPMap fun p ↦ ((lam p.1 ^ 2 : ℝ) : 𝕜) + ((mu p.2 ^ 2 : ℝ) : 𝕜)).ker := by
@@ -303,7 +303,6 @@ theorem finrank_ker_gradedTensorSum_inf_eigenspace_sub_of_hermitianDilation
   have : FiniteDimensional 𝕜 (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker := hSA ▸ inferInstance
   have : FiniteDimensional 𝕜 (c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker := hSB ▸ inferInstance
   rw [finrank_ker_gradedTensorSum_inf_eigenspace_sub
-    ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
     ContinuousLinearMap.withLpProdMap_id_neg_mul_self
     (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)
     ContinuousLinearMap.withLpProdMap_id_neg_mul_self

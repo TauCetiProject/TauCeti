@@ -128,7 +128,7 @@ that only connect basis vectors with opposite eigenvalues of `S = b.diagonalPMap
 for the total grading `Γ ⊗ Γ'` is a Fredholm operator. -/
 theorem isFredholm_evenToOddPart_gradedTensorSum :
     (evenToOddPart fun _ _ ↦ mapLCompletion_mem_graph_gradedTensorSum hΓb hΓ'c).IsFredholm :=
-  have := finiteDimensional_ker_gradedTensorSum hΓ hΓ2 hΓb (c := c) (mu := mu)
+  have := finiteDimensional_ker_gradedTensorSum hΓ2 hΓb (c := c) (mu := mu)
   isFredholm_evenToOddPart_gradedTensorSum_of_finiteDimensional_ker hΓ hΓ2 hΓb hΓ'2 hΓ'c hR
 
 /-- **The index of the even-to-odd block of the graded tensor sum.** Let `Γ` and `Γ'` be gradings
@@ -151,6 +151,6 @@ theorem index_evenToOddPart_gradedTensorSum :
           finrank 𝕜 ↥((c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker ⊓
             End.eigenspace (Γ' : End 𝕜 F) (-1))) := by
   rw [index_evenToOddPart_gradedTensorSum_eq_finrank_sub hΓ hΓ2 hΓb hΓ'2 hΓ'c hR]
-  exact finrank_ker_gradedTensorSum_inf_eigenspace_sub hΓ hΓ2 hΓb hΓ'2 hΓ'c
+  exact finrank_ker_gradedTensorSum_inf_eigenspace_sub hΓ2 hΓb hΓ'2 hΓ'c
 
 end HilbertBasis

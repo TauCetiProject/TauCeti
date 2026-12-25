@@ -50,7 +50,9 @@ with `1 ⊗ T` and anticommutes with `S ⊗ 1`, by `HilbertBasis.map_mem_graph_d
 * **The kernel.** `D u = 0` exactly when `(S ⊗ 1) u = 0` and `(1 ⊗ T) u = 0`, so the kernel of `D`
   is the closed span of the `b i ⊗ c j` with `λ i = 0` and `μ j = 0`
   (`HilbertBasis.ker_gradedTensorSum`), and `dim ker D = dim ker S · dim ker T`
-  (`HilbertBasis.finrank_ker_gradedTensorSum`).
+  (`HilbertBasis.finrank_ker_gradedTensorSum`). This needs `Γ² = 1` and the anticommutation, but
+  neither that `Γ` is self-adjoint nor that `E` is complete, since it follows from the formula for
+  `D²`.
 * **Closed range.** If `S` and `T` have closed range, so has `D`
   (`HilbertBasis.isClosed_range_gradedTensorSum`): the nonzero `λ i` and `μ j` are bounded away from
   zero, so the norm identity is a Poincaré inequality for `D`.
@@ -454,101 +456,6 @@ theorem isSelfAdjoint_gradedTensorSum : IsSelfAdjoint (b.gradedTensorSum c lam m
   exact (eq_of_le_of_domain_eq hle (le_antisymm hle.1 fun _ hv ↦
     mem_gradedTensorSum_domain_of_mem_adjoint_domain hΓ hΓ2 hΓb hv)).symm
 
-/-- **The kernel of the graded tensor sum.** `D u = 0` for `D = S ⊗ 1 + Γ ⊗ T` exactly when `u` only
-has coordinates `⟪b i ⊗ c j, u⟫ ≠ 0` with `λ i = 0` and `μ j = 0`. -/
-theorem mem_ker_gradedTensorSum_iff {u : Completion (E ⊗[𝕜] F)} :
-    u ∈ (b.gradedTensorSum c lam mu Γ).ker ↔
-      ∀ p, ⟪b.tensorProduct c p, u⟫_𝕜 ≠ 0 → lam p.1 = 0 ∧ mu p.2 = 0 := by
-  have hf (p : ι × κ) : 0 ≤ (lam p.1 ^ 2 + mu p.2 ^ 2) * ‖⟪b.tensorProduct c p, u⟫_𝕜‖ ^ 2 := by
-    positivity
-  rw [mem_ker_iff]
-  constructor
-  · rintro ⟨y, rfl, hy⟩ p hp
-    have h := hasSum_norm_gradedTensorSum_apply_sq hΓ hΓ2 hΓb y
-    rw [hy, norm_zero, zero_pow two_ne_zero, hasSum_zero_iff_of_nonneg hf] at h
-    exact sq_add_sq_eq_zero.1 ((mul_eq_zero.1 (congrFun h p)).resolve_right (by simpa using hp))
-  · intro h
-    have hf0 : (fun p ↦ (lam p.1 ^ 2 + mu p.2 ^ 2) * ‖⟪b.tensorProduct c p, u⟫_𝕜‖ ^ 2) = 0 :=
-      funext fun p ↦ by
-        by_cases hp : ⟪b.tensorProduct c p, u⟫_𝕜 = 0
-        · simp [hp]
-        · simp [sq_add_sq_eq_zero.2 (h p hp)]
-    have hu : u ∈ (b.gradedTensorSum c lam mu Γ).domain := by
-      rw [mem_gradedTensorSum_domain_iff, hf0]
-      exact summable_zero
-    refine ⟨⟨u, hu⟩, rfl, ?_⟩
-    have h' := hasSum_norm_gradedTensorSum_apply_sq hΓ hΓ2 hΓb ⟨u, hu⟩
-    rw [hf0] at h'
-    exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (h'.unique hasSum_zero))
-
-/-- The kernel of `D = S ⊗ 1 + Γ ⊗ T` is that of the tensor sum `S² ⊗ 1 + 1 ⊗ T²`, the diagonal
-operator with coefficients `λ i ² + μ j ²` in the product basis. -/
-theorem ker_gradedTensorSum_eq_ker_diagonalPMap :
-    (b.gradedTensorSum c lam mu Γ).ker =
-      ((b.tensorProduct c).diagonalPMap fun p ↦
-        ((lam p.1 ^ 2 : ℝ) : 𝕜) + ((mu p.2 ^ 2 : ℝ) : 𝕜)).ker := by
-  ext u
-  rw [mem_ker_gradedTensorSum_iff hΓ hΓ2 hΓb, mem_ker_diagonalPMap_iff]
-  refine forall_congr' fun p ↦ ?_
-  rw [not_imp_comm, ← RCLike.ofReal_add, RCLike.ofReal_ne_zero, ne_eq, sq_add_sq_eq_zero]
-
-/-- **The kernel of the graded tensor sum** `D = S ⊗ 1 + Γ ⊗ T` is the closed span of the pure
-tensors `b i ⊗ c j` with `λ i = 0` and `μ j = 0`, that is `ker S ⊗ ker T`. -/
-theorem ker_gradedTensorSum :
-    (b.gradedTensorSum c lam mu Γ).ker =
-      (Submodule.span 𝕜
-        (b.tensorProduct c '' {i | lam i = 0} ×ˢ {j | mu j = 0})).topologicalClosure := by
-  rw [ker_gradedTensorSum_eq_ker_diagonalPMap hΓ hΓ2 hΓb,
-    ker_diagonalPMap_tensorProduct b c (lam := fun i ↦ ((lam i ^ 2 : ℝ) : 𝕜))
-      (mu := fun j ↦ ((mu j ^ 2 : ℝ) : 𝕜)) (fun _ ↦ RCLike.ofReal_nonneg.2 (sq_nonneg _))
-      (fun _ ↦ RCLike.ofReal_nonneg.2 (sq_nonneg _))]
-  simp
-
-/-- **The dimension of the kernel of the graded tensor sum.**
-`dim ker (S ⊗ 1 + Γ ⊗ T) = dim ker S · dim ker T` for `S = b.diagonalPMap λ` and
-`T = c.diagonalPMap μ`. When a kernel is infinite-dimensional both sides are `0`. -/
-theorem finrank_ker_gradedTensorSum :
-    Module.finrank 𝕜 (b.gradedTensorSum c lam mu Γ).ker =
-      Module.finrank 𝕜 (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker *
-        Module.finrank 𝕜 (c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker := by
-  rw [ker_gradedTensorSum_eq_ker_diagonalPMap hΓ hΓ2 hΓb,
-    finrank_ker_diagonalPMap_tensorProduct b c (lam := fun i ↦ ((lam i ^ 2 : ℝ) : 𝕜))
-      (mu := fun j ↦ ((mu j ^ 2 : ℝ) : 𝕜)) (fun _ ↦ RCLike.ofReal_nonneg.2 (sq_nonneg _))
-      (fun _ ↦ RCLike.ofReal_nonneg.2 (sq_nonneg _))]
-  simp [finrank_ker_diagonalPMap]
-
-/-- **Closed range of the graded tensor sum.** If `S = b.diagonalPMap λ` and `T = c.diagonalPMap μ`
-have closed range, then so has `D = S ⊗ 1 + Γ ⊗ T`, for a grading `Γ` that only connects `b i` to
-basis vectors `b k` with `λ k = -λ i`. The kernels may be infinite-dimensional. -/
-theorem isClosed_range_gradedTensorSum
-    (hS : _root_.IsClosed (LinearMap.range (b.diagonalPMap fun i ↦ (lam i : 𝕜)).toFun : Set E))
-    (hT : _root_.IsClosed (LinearMap.range (c.diagonalPMap fun j ↦ (mu j : 𝕜)).toFun : Set F)) :
-    _root_.IsClosed (LinearMap.range (b.gradedTensorSum c lam mu Γ).toFun :
-      Set (Completion (E ⊗[𝕜] F))) := by
-  obtain ⟨δ, hδ, hlam⟩ := (b.isClosed_range_diagonalPMap_iff _).1 hS
-  obtain ⟨ε, hε, hmu⟩ := (c.isClosed_range_diagonalPMap_iff _).1 hT
-  simp only [RCLike.ofReal_ne_zero, RCLike.norm_ofReal] at hlam hmu
-  have hm : 0 < min δ ε := lt_min hδ hε
-  refine isClosed_range_of_norm_le_mul_norm (isSelfAdjoint_gradedTensorSum hΓ hΓ2 hΓb).isClosed
-    (c := (min δ ε)⁻¹) fun u hu ↦ (le_inv_mul_iff₀ hm).2 (le_of_sq_le_sq ?_ (norm_nonneg _))
-  rw [mul_pow]
-  -- Compare coordinates in the norm identity: `min δ ε ² ≤ λ i ² + μ j ²` unless `λ i = μ j = 0`.
-  refine hasSum_le (fun p ↦ ?_) (((b.tensorProduct c).hasSum_norm_inner_sq _).mul_left _)
-    (hasSum_norm_gradedTensorSum_apply_sq hΓ hΓ2 hΓb u)
-  by_cases hp : lam p.1 = 0 ∧ mu p.2 = 0
-  · have hker : b.tensorProduct c p ∈ (b.gradedTensorSum c lam mu Γ).ker :=
-      (mem_ker_gradedTensorSum_iff hΓ hΓ2 hΓb).2 fun q hq ↦ by
-        rwa [show q = p from by_contra fun h ↦ hq ((b.tensorProduct c).orthonormal.inner_eq_zero h)]
-    simp [hu _ hker]
-  · gcongr
-    rcases not_and_or.1 hp with h | h
-    · calc min δ ε ^ 2 ≤ |lam p.1| ^ 2 := by gcongr; exact (min_le_left _ _).trans (hlam _ h)
-        _ ≤ lam p.1 ^ 2 + mu p.2 ^ 2 := by rw [sq_abs]; exact le_add_of_nonneg_right (sq_nonneg _)
-    · calc min δ ε ^ 2 ≤ |mu p.2| ^ 2 := by gcongr; exact (min_le_right _ _).trans (hmu _ h)
-        _ ≤ lam p.1 ^ 2 + mu p.2 ^ 2 := by rw [sq_abs]; exact le_add_of_nonneg_left (sq_nonneg _)
-
-/-! ### The square of the graded tensor sum -/
-
 omit [CompleteSpace E] hΓ hΓ2 in
 /-- The coordinates of `D u` for `D = S ⊗ 1 + Γ ⊗ T`, when `Γ` only connects `b i` to basis vectors
 `b k` with `λ k = -λ i`: `⟪b i ⊗ c j, D u⟫ = λ i ⟪b i ⊗ c j, u⟫ + μ j ⟪b i ⊗ c j, (Γ ⊗ 1) u⟫`. -/
@@ -591,6 +498,110 @@ private theorem mem_graph_diagonalPMap_gradedTensorSum_apply
   rw [inner_gradedTensorSum_apply hΓb, Submodule.coe_mk, inner_gradedTensorSum_apply hΓb,
     inner_rTensorCompletion_gradedTensorSum_apply hΓ2 hΓb, RCLike.ofReal_pow, RCLike.ofReal_pow]
   ring
+
+omit [CompleteSpace E] hΓ in
+/-- **The kernel of the graded tensor sum.** `D u = 0` for `D = S ⊗ 1 + Γ ⊗ T` exactly when `u` only
+has coordinates `⟪b i ⊗ c j, u⟫ ≠ 0` with `λ i = 0` and `μ j = 0`. -/
+theorem mem_ker_gradedTensorSum_iff {u : Completion (E ⊗[𝕜] F)} :
+    u ∈ (b.gradedTensorSum c lam mu Γ).ker ↔
+      ∀ p, ⟪b.tensorProduct c p, u⟫_𝕜 ≠ 0 → lam p.1 = 0 ∧ mu p.2 = 0 := by
+  constructor
+  · intro h p hp
+    -- `D u = 0` gives `D (D u) = 0`, and `D²` has the coefficients `λ i ² + μ j ²`.
+    obtain ⟨y, rfl, hy⟩ := mem_ker_iff.1 h
+    have h0 : (b.gradedTensorSum c lam mu Γ y : Completion (E ⊗[𝕜] F)) ∈
+        (b.gradedTensorSum c lam mu Γ).domain := hy ▸ Submodule.zero_mem _
+    have hz : b.gradedTensorSum c lam mu Γ ⟨_, h0⟩ = 0 := by
+      rw [show (⟨_, h0⟩ : (b.gradedTensorSum c lam mu Γ).domain) = 0 from Subtype.ext hy]
+      exact LinearPMap.map_zero _
+    have hg := mem_graph_diagonalPMap_gradedTensorSum_apply hΓ2 hΓb y h0
+    rw [hz, mem_graph_diagonalPMap_iff] at hg
+    have h1 := (mul_eq_zero.1 ((hg p).symm.trans (inner_zero_right _))).resolve_right hp
+    exact sq_add_sq_eq_zero.1 (by exact_mod_cast h1)
+  · intro h
+    have h0 (f : ι × κ → 𝕜) (hf : ∀ q, ⟪b.tensorProduct c q, u⟫_𝕜 ≠ 0 → f q = 0) :
+        (u, (0 : Completion (E ⊗[𝕜] F))) ∈ ((b.tensorProduct c).diagonalPMap f).graph := by
+      rw [mem_graph_diagonalPMap_iff]
+      intro q
+      by_cases hq : ⟪b.tensorProduct c q, u⟫_𝕜 = 0
+      · simp [hq]
+      · simp [hf q hq]
+    have hu := mem_graph_gradedTensorSum (Γ := Γ) b c lam mu
+      (h0 (fun p ↦ (lam p.1 : 𝕜)) fun q hq ↦ by simp [(h q hq).1])
+      (h0 (fun p ↦ (mu p.2 : 𝕜)) fun q hq ↦ by simp [(h q hq).2])
+    rw [_root_.map_zero, add_zero] at hu
+    exact mem_ker_iff.2 ⟨⟨u, mem_domain_of_mem_graph hu⟩, rfl, ((image_iff _).2 hu).symm⟩
+
+omit [CompleteSpace E] hΓ in
+/-- The kernel of `D = S ⊗ 1 + Γ ⊗ T` is that of the tensor sum `S² ⊗ 1 + 1 ⊗ T²`, the diagonal
+operator with coefficients `λ i ² + μ j ²` in the product basis. -/
+theorem ker_gradedTensorSum_eq_ker_diagonalPMap :
+    (b.gradedTensorSum c lam mu Γ).ker =
+      ((b.tensorProduct c).diagonalPMap fun p ↦
+        ((lam p.1 ^ 2 : ℝ) : 𝕜) + ((mu p.2 ^ 2 : ℝ) : 𝕜)).ker := by
+  ext u
+  rw [mem_ker_gradedTensorSum_iff hΓ2 hΓb, mem_ker_diagonalPMap_iff]
+  refine forall_congr' fun p ↦ ?_
+  rw [not_imp_comm, ← RCLike.ofReal_add, RCLike.ofReal_ne_zero, ne_eq, sq_add_sq_eq_zero]
+
+omit [CompleteSpace E] hΓ in
+/-- **The kernel of the graded tensor sum** `D = S ⊗ 1 + Γ ⊗ T` is the closed span of the pure
+tensors `b i ⊗ c j` with `λ i = 0` and `μ j = 0`, that is `ker S ⊗ ker T`. -/
+theorem ker_gradedTensorSum :
+    (b.gradedTensorSum c lam mu Γ).ker =
+      (Submodule.span 𝕜
+        (b.tensorProduct c '' {i | lam i = 0} ×ˢ {j | mu j = 0})).topologicalClosure := by
+  rw [ker_gradedTensorSum_eq_ker_diagonalPMap hΓ2 hΓb,
+    ker_diagonalPMap_tensorProduct b c (lam := fun i ↦ ((lam i ^ 2 : ℝ) : 𝕜))
+      (mu := fun j ↦ ((mu j ^ 2 : ℝ) : 𝕜)) (fun _ ↦ RCLike.ofReal_nonneg.2 (sq_nonneg _))
+      (fun _ ↦ RCLike.ofReal_nonneg.2 (sq_nonneg _))]
+  simp
+
+omit [CompleteSpace E] hΓ in
+/-- **The dimension of the kernel of the graded tensor sum.**
+`dim ker (S ⊗ 1 + Γ ⊗ T) = dim ker S · dim ker T` for `S = b.diagonalPMap λ` and
+`T = c.diagonalPMap μ`. When a kernel is infinite-dimensional both sides are `0`. -/
+theorem finrank_ker_gradedTensorSum :
+    Module.finrank 𝕜 (b.gradedTensorSum c lam mu Γ).ker =
+      Module.finrank 𝕜 (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker *
+        Module.finrank 𝕜 (c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker := by
+  rw [ker_gradedTensorSum_eq_ker_diagonalPMap hΓ2 hΓb,
+    finrank_ker_diagonalPMap_tensorProduct b c (lam := fun i ↦ ((lam i ^ 2 : ℝ) : 𝕜))
+      (mu := fun j ↦ ((mu j ^ 2 : ℝ) : 𝕜)) (fun _ ↦ RCLike.ofReal_nonneg.2 (sq_nonneg _))
+      (fun _ ↦ RCLike.ofReal_nonneg.2 (sq_nonneg _))]
+  simp [finrank_ker_diagonalPMap]
+
+/-- **Closed range of the graded tensor sum.** If `S = b.diagonalPMap λ` and `T = c.diagonalPMap μ`
+have closed range, then so has `D = S ⊗ 1 + Γ ⊗ T`, for a grading `Γ` that only connects `b i` to
+basis vectors `b k` with `λ k = -λ i`. The kernels may be infinite-dimensional. -/
+theorem isClosed_range_gradedTensorSum
+    (hS : _root_.IsClosed (LinearMap.range (b.diagonalPMap fun i ↦ (lam i : 𝕜)).toFun : Set E))
+    (hT : _root_.IsClosed (LinearMap.range (c.diagonalPMap fun j ↦ (mu j : 𝕜)).toFun : Set F)) :
+    _root_.IsClosed (LinearMap.range (b.gradedTensorSum c lam mu Γ).toFun :
+      Set (Completion (E ⊗[𝕜] F))) := by
+  obtain ⟨δ, hδ, hlam⟩ := (b.isClosed_range_diagonalPMap_iff _).1 hS
+  obtain ⟨ε, hε, hmu⟩ := (c.isClosed_range_diagonalPMap_iff _).1 hT
+  simp only [RCLike.ofReal_ne_zero, RCLike.norm_ofReal] at hlam hmu
+  have hm : 0 < min δ ε := lt_min hδ hε
+  refine isClosed_range_of_norm_le_mul_norm (isSelfAdjoint_gradedTensorSum hΓ hΓ2 hΓb).isClosed
+    (c := (min δ ε)⁻¹) fun u hu ↦ (le_inv_mul_iff₀ hm).2 (le_of_sq_le_sq ?_ (norm_nonneg _))
+  rw [mul_pow]
+  -- Compare coordinates in the norm identity: `min δ ε ² ≤ λ i ² + μ j ²` unless `λ i = μ j = 0`.
+  refine hasSum_le (fun p ↦ ?_) (((b.tensorProduct c).hasSum_norm_inner_sq _).mul_left _)
+    (hasSum_norm_gradedTensorSum_apply_sq hΓ hΓ2 hΓb u)
+  by_cases hp : lam p.1 = 0 ∧ mu p.2 = 0
+  · have hker : b.tensorProduct c p ∈ (b.gradedTensorSum c lam mu Γ).ker :=
+      (mem_ker_gradedTensorSum_iff hΓ2 hΓb).2 fun q hq ↦ by
+        rwa [show q = p from by_contra fun h ↦ hq ((b.tensorProduct c).orthonormal.inner_eq_zero h)]
+    simp [hu _ hker]
+  · gcongr
+    rcases not_and_or.1 hp with h | h
+    · calc min δ ε ^ 2 ≤ |lam p.1| ^ 2 := by gcongr; exact (min_le_left _ _).trans (hlam _ h)
+        _ ≤ lam p.1 ^ 2 + mu p.2 ^ 2 := by rw [sq_abs]; exact le_add_of_nonneg_right (sq_nonneg _)
+    · calc min δ ε ^ 2 ≤ |mu p.2| ^ 2 := by gcongr; exact (min_le_right _ _).trans (hmu _ h)
+        _ ≤ lam p.1 ^ 2 + mu p.2 ^ 2 := by rw [sq_abs]; exact le_add_of_nonneg_left (sq_nonneg _)
+
+/-! ### The square of the graded tensor sum -/
 
 omit [CompleteSpace E] hΓ in
 /-- **The domain of the square of the graded tensor sum.** `u` lies in the domain of `D²` for
