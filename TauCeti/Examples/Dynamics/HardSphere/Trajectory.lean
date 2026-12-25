@@ -67,15 +67,6 @@ theorem headOn_of_ge {t : ℝ} (ht : 1 ≤ t) : headOn e t = ![(e, 0), ((1 - t) 
 theorem headOn_one : headOn e 1 = ![(e, 0), (0, -e)] := by
   simp [headOn_of_ge le_rfl]
 
-/-- Membership in the hard-core sets of two spheres is a condition on one distance. -/
-private theorem mem_openHardCoreSet_two_iff
-    {Z : Fin 2 → EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d)} :
-    Z ∈ openHardCoreSet 1 2 ↔ 1 < ‖(Z 0).1 - (Z 1).1‖ := by
-  rw [mem_openHardCoreSet_iff_norm]
-  refine ⟨fun h ↦ h (by decide), fun h i j hij ↦ ?_⟩
-  fin_cases i <;> fin_cases j
-  exacts [absurd rfl hij, h, by simpa [norm_sub_rev] using h, absurd rfl hij]
-
 private theorem contactPairs_headOn_one (he : ‖e‖ = 1) :
     contactPairs 1 (headOn e 1) = {s(0, 1)} := by
   ext p

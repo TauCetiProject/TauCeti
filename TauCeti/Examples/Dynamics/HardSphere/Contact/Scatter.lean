@@ -46,17 +46,9 @@ theorem mk_mem_contactPairs_outgoing : s(0, 1) ∈ contactPairs 1 outgoing := by
   refine ⟨by decide, ?_⟩
   simp [outgoing, dist_eq_norm]
 
-/-- Two labels always form a contact matching: the only possible pair is `{0, 1}`. -/
-theorem isContactMatching_outgoing : IsContactMatching 1 outgoing := by
-  have h : ∀ p ∈ contactPairs (1 : ℝ) outgoing, p = s(0, 1) := by
-    intro p hp
-    induction p using Sym2.ind with
-    | mk i j =>
-      have hij := (mk_mem_contactPairs.1 hp).1
-      fin_cases i <;> fin_cases j <;> simp_all [Sym2.eq_swap]
-  rw [isContactMatching_iff]
-  intro p hp q hq hpq
-  exact absurd ((h p hp).trans (h q hq).symm) hpq
+/-- The contact pairs form a matching. -/
+theorem isContactMatching_outgoing : IsContactMatching 1 outgoing :=
+  isContactMatching_fin_two 1 outgoing
 
 /-- The contact normal is `ν₀₁ = (1, 0)`. -/
 theorem contactNormal_outgoing :

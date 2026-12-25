@@ -90,6 +90,14 @@ def touching (v : EuclideanSpace ℝ (Fin 2)) :
     Fin 2 → EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) :=
   ![(ex, v), (0, 0)]
 
+@[simp]
+theorem touching_zero (v : EuclideanSpace ℝ (Fin 2)) : touching v 0 = (ex, v) := by
+  simp [touching]
+
+@[simp]
+theorem touching_one (v : EuclideanSpace ℝ (Fin 2)) : touching v 1 = (0, 0) := by
+  simp [touching]
+
 theorem touching_mem_hardCoreSet (v : EuclideanSpace ℝ (Fin 2)) :
     touching v ∈ hardCoreSet 1 2 := by
   rw [mem_hardCoreSet_iff_norm]

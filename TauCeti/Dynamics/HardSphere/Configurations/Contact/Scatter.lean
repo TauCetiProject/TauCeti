@@ -252,6 +252,12 @@ theorem reversal_of_contactPairs_eq_empty {ε : ℝ} {Z : Fin N → X × Euclide
     reversal d ε Z i = ((Z i).1, -(Z i).2) := by
   rw [reversal_apply, contactScatter_of_contactPairs_eq_empty h]
 
+/-- Without contacts the reversal is the velocity negation. -/
+theorem reversal_eq_negVelocities_of_contactPairs_eq_empty {ε : ℝ}
+    {Z : Fin N → X × EuclideanSpace ℝ (Fin d)} (h : contactPairs ε Z = ∅) :
+    reversal d ε Z = negVelocities Z :=
+  funext fun i ↦ (reversal_of_contactPairs_eq_empty h i).trans (negVelocities_apply Z i).symm
+
 /-- For a contact matching, the velocities of a pair at contact are scattered together:
 `((σ_M V)_i, (σ_M V)_j) = σ_{ν_ij}(v_i, v_j)`. -/
 theorem contactScatter_pair {ε : ℝ} {Z : Fin N → X × EuclideanSpace ℝ (Fin d)}
