@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
 public import Mathlib.Basic.Real.Basic
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.BigOperators.Field
@@ -17,7 +18,9 @@ import TauCeti.Algebra.BigOperators.Field
 The sum of squared deviations splits into the sum at the mean and the squared excess, over any
 field of characteristic zero. Over `ℝ` the mean therefore minimizes the sum of squared deviations,
 and on a nonempty set only the mean does. Each squared deviation is bounded by the total
-`∑ yⱼ ^ 2 - (∑ yⱼ) ^ 2 / card s` (`Finset.sq_sub_mean_le`).
+`∑ yⱼ ^ 2 - (∑ yⱼ) ^ 2 / card s` (`Finset.sq_sub_mean_le`). With one further point `m` of weight
+`w` the same completion of the square holds around the weighted mean `(w m + ∑ t i) / (w + n)`, for
+`n` points `t i`.
 -/
 
 public section
@@ -43,6 +46,41 @@ theorem sum_sq_sub_mean {ι R : Type*} [Field R] [CharZero R] (s : Finset ι) (t
   have hscaled := congrArg ((s.card : R) * ·) h
   simp only [mul_add, ← mul_assoc, mul_inv_cancel₀ hcard, one_mul] at hscaled
   rw [hscaled, add_comm]
+
+/-- **Completing the square with a weighted point.** The squared deviations from `c` of the points
+`t i`, `i ∈ s`, and of a point `m` of weight `w` add up to the total weight `w + card s` times the
+squared deviation of `c` from the weighted mean, plus a term free of `c`. -/
+theorem mul_sub_sq_add_sum_sub_sq {ι R : Type*} [Field R] (s : Finset ι) (t : ι → R) {w : R}
+    (hw : w + s.card ≠ 0) (m c : R) :
+    w * (c - m) ^ 2 + ∑ i ∈ s, (t i - c) ^ 2 =
+      (w + s.card) * (c - (w * m + ∑ i ∈ s, t i) / (w + s.card)) ^ 2 +
+        ((∑ i ∈ s, t i ^ 2) + w * m ^ 2 - (w * m + ∑ i ∈ s, t i) ^ 2 / (w + s.card)) := by
+  have h : ∑ i ∈ s, (t i - c) ^ 2 =
+      (∑ i ∈ s, t i ^ 2) - 2 * c * (∑ i ∈ s, t i) + s.card * c ^ 2 := by
+    simp only [sub_sq, sum_add_distrib, sum_sub_distrib, sum_const, nsmul_eq_mul, mul_sum]
+    simp only [mul_right_comm]
+  rw [h]
+  field_simp
+  ring
+
+/-- The term free of `c` in `Finset.mul_sub_sq_add_sum_sub_sq` is the sum of the squared deviations
+of the `n` points from their mean, plus `w n / (w + n)` times the squared distance from that mean
+to `m`. This also holds for `n = 0`, where the mean is defined as zero. -/
+theorem sum_sq_add_mul_sq_sub_div {ι R : Type*} [Field R] [CharZero R] (s : Finset ι) (t : ι → R)
+    {w : R} (hw : w + s.card ≠ 0) (m : R) :
+    (∑ i ∈ s, t i ^ 2) + w * m ^ 2 - (w * m + ∑ i ∈ s, t i) ^ 2 / (w + s.card) =
+      (∑ i ∈ s, (t i - (∑ j ∈ s, t j) / s.card) ^ 2) +
+        w * s.card * ((∑ i ∈ s, t i) / s.card - m) ^ 2 / (w + s.card) := by
+  have hmean : ∑ i ∈ s, t i = s.card * ((∑ i ∈ s, t i) / s.card) :=
+    (mul_div_cancel_of_imp' fun h ↦ by
+      rw [card_eq_zero.1 (Nat.cast_eq_zero.1 h), sum_empty]).symm
+  have h := mul_sub_sq_add_sum_sub_sq s t hw m m
+  rw [sum_sq_sub_mean] at h
+  generalize (∑ i ∈ s, t i) / (s.card : R) = b at h hmean ⊢
+  rw [hmean] at h ⊢
+  rw [← sub_eq_iff_eq_add'.2 h]
+  field_simp
+  ring
 
 /-- The mean minimizes the sum of squared deviations, even for an empty set. -/
 theorem sum_sq_sub_mean_le {ι : Type*} (s : Finset ι) (t : ι → ℝ) (c : ℝ) :
