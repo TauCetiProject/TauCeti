@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Probability.Moments.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Chord
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
-import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Moments.Bounded
 
 /-!
@@ -32,8 +30,7 @@ bounds in two cases:
   upper bound with parameter `∑ q i`.
 
 Both predicates hold under the zero measure, and each holds for `S` under a pushforward law
-`ν.map Y` exactly when it holds for `S ∘ Y` under `ν`. The Poisson law `Po(ℝ, r)` itself has both
-bounds with parameter `r`, with equality in the moment generating function.
+`ν.map Y` exactly when it holds for `S ∘ Y` under `ν`.
 
 Under a finite measure, the two predicates give the hypotheses of the tail bounds
 `TauCeti.Probability.measureReal_ge_le_rpow_mul_exp_of_mgf_le` and
@@ -49,8 +46,6 @@ Under a finite measure, the two predicates give the hypotheses of the tail bound
 * `ProbabilityTheory.iIndepFun.mgf_sum_le_prod_of_mem_Icc`: the bound for independent sums.
 * `TauCeti.Probability.mgf_sum_le_prod_of_cylinder`: the bound under the Panconesi-Srinivasan
   condition.
-* `TauCeti.Probability.hasPoissonUpperMGF_id_map_cast_poissonMeasure`,
-  `TauCeti.Probability.hasPoissonLowerMGF_id_map_cast_poissonMeasure`: the Poisson law itself.
 
 ## References
 
@@ -188,22 +183,6 @@ theorem hasPoissonLowerMGF_map (hY : AEMeasurable Y ν) (hS : AEMeasurable S (ν
     Function.comp_def]
 
 end Map
-
-/-- Under the real Poisson law `Po(ℝ, r)` the identity has the upper Poisson moment bound with
-parameter `r`; its moment generating function is `exp (r (e^t - 1))`, so the bound is an
-equality. -/
-theorem hasPoissonUpperMGF_id_map_cast_poissonMeasure (r : NNReal) :
-    HasPoissonUpperMGF (fun x : ℝ ↦ x) r Po(ℝ, r) :=
-  hasPoissonUpperMGF_iff.2 fun t _ ↦ ⟨integrable_exp_mul_id_map_cast_poissonMeasure r t,
-    (congrFun (mgf_id_map_cast_poissonMeasure r) t).le⟩
-
-/-- Under the real Poisson law `Po(ℝ, r)` the identity has the lower Poisson moment bound with
-parameter `r`; its moment generating function is `exp (r (e^t - 1))`, so the bound is an
-equality. -/
-theorem hasPoissonLowerMGF_id_map_cast_poissonMeasure (r : NNReal) :
-    HasPoissonLowerMGF (fun x : ℝ ↦ x) r Po(ℝ, r) :=
-  hasPoissonLowerMGF_iff.2 fun t _ ↦ ⟨integrable_exp_mul_id_map_cast_poissonMeasure r t,
-    (congrFun (mgf_id_map_cast_poissonMeasure r) t).le⟩
 
 end TauCeti.Probability
 

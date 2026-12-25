@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Concentration.BinaryRelativeEntropy
 public import TauCeti.Probability.Distributions.Binomial.Chernoff
+public import TauCeti.Probability.Distributions.Poisson.Chernoff
 public import TauCeti.Probability.Moments.Poisson.Tail
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Probability.Independence.Integration
@@ -203,8 +204,8 @@ theorem exp_neg_two_mul_klBin_one_one_div_two : exp (-(2 * klBin 1 (1 / 2))) = 1
     rpow_two]
   norm_num
 
-/-- At `p = 0` and `q = 1` the relative entropy takes the value `klBin 1 0 = 0`, so the bound is
-`1`, which is true. -/
+/-- At the endpoint `p = 0`, `klBin 1 0` takes the junk value `0` (from `Real.log 0 = 0`), not the
+true relative entropy `+∞`, so the bound at `q = 1` is the trivially true `1`. -/
 example : klBin 1 0 = 0 := by simp
 
 /-! ### Two fair coins against the multiplicative tails -/
@@ -340,7 +341,7 @@ theorem map_cast_poissonMeasure_one_real_ge_six :
   have hset : (Nat.cast : ℕ → ℝ) ⁻¹' {x | 6 ≤ x} = {k : ℕ | 4 + 1 < k} := by
     ext k
     simp only [Set.mem_preimage, Set.mem_ofPred_eq]
-    exact_mod_cast Iff.rfl
+    exact_mod_cast (by omega : 6 ≤ k ↔ 4 + 1 < k)
   rw [map_measureReal_apply measurable_from_nat (s := {x : ℝ | 6 ≤ x}) measurableSet_Ici, hset,
     poissonMeasure_real_tail_succ, poissonMeasure_real_tail_succ 1 3,
     poissonMeasure_real_tail_succ 1 2, poissonMeasure_real_tail_succ 1 1,
@@ -390,18 +391,16 @@ theorem map_cast_binomial_real_ge_two_mul_le (n : ℕ) (p : I) :
 /-- The relative entropy `klBin (3/4) (1/2) = (3/4) log (3/2) + (1/4) log (1/2)` is
 `log (27/16) / 4`. -/
 theorem klBin_three_div_four_one_div_two : klBin (3 / 4) (1 / 2) = log (27 / 16) / 4 := by
-  rw [klBin_def]
-  norm_num
-  rw [show (27 / 16 : ℝ) = (3 / 2) ^ 3 * (1 / 2) by norm_num, log_mul (by norm_num) (by norm_num),
-    log_pow]
-  push_cast
+  rw [klBin_def, show (27 / 16 : ℝ) = (3 / 2) ^ 3 * (1 / 2) by norm_num,
+    log_mul (by norm_num) (by norm_num), log_pow,
+    show (3 / 4 : ℝ) / (1 / 2) = 3 / 2 by norm_num,
+    show (1 - 3 / 4 : ℝ) / (1 - 1 / 2) = 1 / 2 by norm_num]
   ring
 
 /-- **Summands with means at most `1/2`.** For independent variables `X i`, `i ∈ s`, with values
 in `[0, 1]` and means summing to at most `#s / 2`, `P(S ≥ 3 #s / 4) ≤ (16/27)^(#s / 4)`. -/
-theorem _root_.ProbabilityTheory.iIndepFun.measureReal_sum_ge_three_div_four_le {Ω ι : Type*}
-    {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : ι → Ω → ℝ} (h_indep : iIndepFun X μ)
-    {s : Finset ι} (hX : ∀ i ∈ s, AEMeasurable (X i) μ)
+example {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : ι → Ω → ℝ}
+    (h_indep : iIndepFun X μ) {s : Finset ι} (hX : ∀ i ∈ s, AEMeasurable (X i) μ)
     (h01 : ∀ i ∈ s, ∀ᵐ ω ∂μ, X i ω ∈ Set.Icc (0 : ℝ) 1)
     (hmean : ∑ i ∈ s, ∫ ω, X i ω ∂μ ≤ #s * (1 / 2)) :
     μ.real {ω | 3 / 4 * #s ≤ ∑ i ∈ s, X i ω} ≤ (16 / 27 : ℝ) ^ ((#s : ℝ) / 4) := by
