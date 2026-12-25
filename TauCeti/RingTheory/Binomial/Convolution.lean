@@ -17,6 +17,7 @@ Popov formalized the source; Leonardo Rastelli supplied its informal mathematics
 
 ## Main results
 
+* `TauCeti.Ring.neg_one_pow_mul_sum_antidiagonal_choose_mul_choose`: upper-negated Vandermonde.
 * `TauCeti.Ring.sum_antidiagonal_neg_one_pow_choose_mul_choose`: signed Vandermonde with a
   moving upper argument over an antidiagonal.
 * `TauCeti.Ring.sum_range_choose_mul_negOnePow_choose`: the integer signed convolution used by
@@ -29,6 +30,19 @@ public section
 namespace TauCeti.Ring
 
 variable {R : Type*} [CommRing R] [BinomialRing R]
+
+/-- Upper-negated Vandermonde convolution over a binomial ring. -/
+theorem neg_one_pow_mul_sum_antidiagonal_choose_mul_choose (m k : R) (l : ℕ) :
+    (-1 : R) ^ l * ∑ ij ∈ Finset.antidiagonal l,
+      _root_.Ring.choose m ij.1 * _root_.Ring.choose ((l : R) - m - k - 1) ij.2 =
+      _root_.Ring.choose k l := by
+  have hn : _root_.Ring.choose k l =
+      (-1 : R) ^ l * _root_.Ring.choose (-k + l - 1) l := by
+    simpa only [neg_neg, Units.smul_def, zsmul_eq_mul, Int.cast_negOnePow_natCast] using
+      _root_.Ring.choose_neg (-k) l
+  rw [← _root_.Ring.add_choose_eq l (Commute.all m ((l : R) - m - k - 1)), hn]
+  congr 2
+  ring
 
 /-- Signed Vandermonde convolution with a moving upper binomial argument. -/
 theorem sum_antidiagonal_neg_one_pow_choose_mul_choose (m k : R) (l : ℕ) :
@@ -59,37 +73,32 @@ theorem sum_antidiagonal_neg_one_pow_choose_mul_choose (m k : R) (l : ℕ) :
           ((-1 : R) ^ ij.1 * (-1 : R) ^ ij.2) *
             (_root_.Ring.choose m ij.1 * _root_.Ring.choose ((l : R) - m - k - 1) ij.2) by ring,
         ← pow_add, hl]
-    _ = (-1 : R) ^ l * _root_.Ring.choose ((l : R) - k - 1) l := by
-      rw [← _root_.Ring.add_choose_eq l (Commute.all m ((l : R) - m - k - 1))]
-      congr 2
-      ring
-    _ = _root_.Ring.choose k l := by
-      rw [hn k l]
-      congr 2
-      ring
+    _ = _root_.Ring.choose k l :=
+      neg_one_pow_mul_sum_antidiagonal_choose_mul_choose m k l
 
 /-- A signed Vandermonde convolution for integer binomial coefficients. -/
 theorem sum_range_choose_mul_negOnePow_choose (d e : ℤ) (m : ℕ) :
     ∑ k ∈ Finset.range (m + 1), _root_.Ring.choose e k * ((m : ℤ).negOnePow *
       _root_.Ring.choose ((m : ℤ) - d - e) (m - k) : ℤ) =
       _root_.Ring.choose (d - 1) m := by
-  have hv := _root_.Ring.add_choose_eq (r := e) (s := (m : ℤ) - d - e) m
-    (Commute.all _ _)
-  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦ _root_.Ring.choose e i *
-    _root_.Ring.choose ((m : ℤ) - d - e) j) m] at hv
-  have hneg := _root_.Ring.choose_neg (d - m) m
-  rw [show -(d - m) = e + ((m : ℤ) - d - e) by ring,
-    show d - m + m - 1 = d - 1 by ring] at hneg
-  rw [Nat.succ_eq_add_one] at hv
+  have h := neg_one_pow_mul_sum_antidiagonal_choose_mul_choose (R := ℤ) e (d - 1) m
+  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+    (fun i j ↦ _root_.Ring.choose e i * _root_.Ring.choose ((m : ℤ) - e - (d - 1) - 1) j) m,
+    Nat.succ_eq_add_one] at h
   calc
-    ∑ k ∈ Finset.range (m + 1), _root_.Ring.choose e k * ((m : ℤ).negOnePow *
-        _root_.Ring.choose ((m : ℤ) - d - e) (m - k) : ℤ) =
-        ((m : ℤ).negOnePow : ℤ) * ∑ k ∈ Finset.range (m + 1),
-          _root_.Ring.choose e k * _root_.Ring.choose ((m : ℤ) - d - e) (m - k) := by
+    _ = (-1 : ℤ) ^ m * ∑ k ∈ Finset.range (m + 1),
+        _root_.Ring.choose e k * _root_.Ring.choose ((m : ℤ) - d - e) (m - k) := by
       rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl fun k _ ↦ by ring
+      refine Finset.sum_congr rfl fun k _ ↦ ?_
+      rw [← Int.cast_negOnePow_natCast (R := ℤ)]
+      simp only [Int.cast_id]
+      ring
     _ = _root_.Ring.choose (d - 1) m := by
-      rw [← hv, hneg, Units.smul_def, smul_eq_mul, ← mul_assoc, Int.units_coe_mul_self, one_mul]
+      convert h using 1
+      congr 1
+      refine Finset.sum_congr rfl fun k _ ↦ ?_
+      congr 1
+      ring
 
 /-- Vandermonde convolution weighted by the binomial coefficient of a subset. -/
 theorem sum_antidiagonal_choose_mul_choose_mul_choose (m k : R) (s t : ℕ) (ht : t ≤ s) :

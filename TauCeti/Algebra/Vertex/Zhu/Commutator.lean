@@ -74,11 +74,14 @@ theorem ncoeff_field_apply_sub_sum_mem_zhuCircleSpan {d e : ℤ} {u v : V}
   have h := A.ncoeff_field_apply_vacuum_sub_mem_zhuCircleSpan hx s
   rwa [show -(e + d - (n + s) - 1) = n + s + 1 - d - e by ring] at h
 
-/-- For homogeneous `u ∈ V_d` and `v ∈ V_e`, `v * u` is congruent modulo `O(V)` to
+/-- For homogeneous `u ∈ V_d` and any `v`, `v * u` is congruent modulo `O(V)` to
 `Res_z ((1 + z)^{d - 1} Y(u,z) v / z)`. -/
-private theorem zhuStar_sub_zhuResidue_mem_of_mem {d e : ℤ} {u v : V}
-    (hu : u ∈ A.grading d) (hv : v ∈ A.grading e) :
+private theorem zhuStar_sub_zhuResidue_mem_of_mem {d : ℤ} {u : V}
+    (hu : u ∈ A.grading d) (v : V) :
     A.zhuStar v u - zhuResidue (d - 1) 1 (A.field u) v ∈ A.zhuCircleSpan := by
+  refine A.apply_mem_of_forall_mem_grading
+    (A.zhuStar.flip u - zhuResidue (d - 1) 1 (A.field u)) (fun e v hv ↦ ?_) v
+  simp only [LinearMap.sub_apply, LinearMap.flip_apply]
   obtain ⟨P, hP⟩ := (A.field u).exists_forall_ncoeff_apply_eq_zero v
   obtain ⟨Q, hQ⟩ := (A.field v).exists_forall_ncoeff_apply_eq_zero u
   rw [A.zhuStar_apply_of_mem hv, zhuResidue_eq_sum_range hQ (M := P + Q + 2) (by omega),
@@ -113,15 +116,11 @@ modulo `O(V)`. -/
 theorem zhuStar_sub_zhuStar_sub_zhuResidue_mem_zhuCircleSpan {d : ℤ} {u : V}
     (hu : u ∈ A.grading d) (v : V) :
     A.zhuStar u v - A.zhuStar v u - zhuResidue (d - 1) 0 (A.field u) v ∈ A.zhuCircleSpan := by
-  refine A.apply_mem_of_forall_mem_grading
-    (A.zhuStar u - A.zhuStar.flip u - zhuResidue (d - 1) 0 (A.field u))
-    (fun e v hv ↦ ?_) v
-  have h := A.zhuStar_sub_zhuResidue_mem_of_mem hu hv
+  have h := A.zhuStar_sub_zhuResidue_mem_of_mem hu v
   -- Pascal's rule splits `u * v` into the residues against `(1 + z)^{d - 1} / z` and
   -- `(1 + z)^{d - 1}`
   have hsplit := zhuResidue_add_one_succ (d - 1) 0 (A.field u) v
   rw [sub_add_cancel, zero_add] at hsplit
-  simp only [LinearMap.sub_apply, LinearMap.flip_apply]
   rw [A.zhuStar_apply_of_mem hu, hsplit]
   convert A.zhuCircleSpan.neg_mem h using 1
   abel
