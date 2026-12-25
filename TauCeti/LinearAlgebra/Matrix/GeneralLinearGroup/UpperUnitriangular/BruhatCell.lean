@@ -603,17 +603,8 @@ bijection from the pairs of a permutation `w` and an element `j ∈ U_w` onto `G
 def sigmaUnitriangularInversionGroupEquivQuotient (k : Type*) [Field k] (m : ℕ) :
     (Σ w : Equiv.Perm (Fin m), unitriangularInversionGroup k w) ≃
       GL (Fin m) k ⧸ upperTriangularGroup (Fin m) k :=
-  Equiv.ofBijective (fun p ↦ QuotientGroup.mk (p.2 * permutationGL (k := k) p.1))
-    ⟨fun ⟨v, j⟩ ⟨w, j'⟩ h ↦ by
-        obtain rfl : v = w := eq_of_mem_bruhatCell
-          (mk_mul_permutationGL_mem_bruhatCell j.property)
-          (mem_bruhatCell_iff.mpr ⟨j', j'.property, h.symm⟩)
-        exact congrArg _ ((unitriangularInversionGroupEquivBruhatCell k v).injective
-          (Subtype.ext h)),
-      fun x ↦ by
-        obtain ⟨w, hw, -⟩ := existsUnique_mem_bruhatCell x
-        obtain ⟨j, hj, rfl⟩ := mem_bruhatCell_iff.mp hw
-        exact ⟨⟨w, j, hj⟩, rfl⟩⟩
+  (Equiv.sigmaCongrRight fun w ↦ unitriangularInversionGroupEquivBruhatCell k w).trans
+    (Set.sigmaEquiv (bruhatCell k) existsUnique_mem_bruhatCell)
 
 /-- The point of the flag quotient attached to `(w, j)` is the coset `j P_w B`. -/
 @[simp]

@@ -238,6 +238,28 @@ theorem eq_zero_of_repr_flagPivots_eq_zero {x : M} (hx : x ∈ W)
     (h : ∀ i ∈ b.flagPivots W, b.repr x i = 0) : x = 0 := by
   simpa using mem_flag_of_repr_flagPivots_eq_zero (b := b) (k := 0) hx fun i hi _ ↦ h i hi
 
+/-- The coordinate subspace spanned by the basis vectors `b i`, `i ∈ S`, has pivot set `S`. -/
+@[simp]
+theorem flagPivots_span_image [Nontrivial R] (b : Basis (Fin n) R M) (S : Finset (Fin n)) :
+    b.flagPivots (span R (b '' S)) = S := by
+  ext i
+  rw [mem_flagPivots]
+  constructor
+  · rintro ⟨x, hx, -, hxi⟩
+    exact b.mem_span_image.mp hx (Finsupp.mem_support_iff.mpr hxi)
+  · exact fun hi ↦ ⟨b i, subset_span (Set.mem_image_of_mem b hi),
+      b.self_mem_flag Fin.castSucc_lt_succ, by simp⟩
+
+/-- A linear equivalence that carries the flag of `b` to the flag of `b'` carries a subspace to one
+with the same pivots. -/
+theorem flagPivots_map {M' : Type*} [AddCommMonoid M'] [Module R M'] {b' : Basis (Fin n) R M'}
+    (e : M ≃ₗ[R] M') (he : ∀ j, (b.flag j).map (e : M →ₗ[R] M') = b'.flag j)
+    (W : Submodule R M) :
+    b'.flagPivots (W.map (e : M →ₗ[R] M')) = b.flagPivots W := by
+  ext i
+  rw [mem_flagPivots_iff_not_le, mem_flagPivots_iff_not_le, ← he, ← he,
+    ← Submodule.map_inf _ e.injective, Submodule.map_le_map_iff_of_injective e.injective]
+
 /-- The `k`-th subspace of the flag of a basis indexed by `Fin n`, spanned by its first `k`
 vectors, has dimension `k`. -/
 @[simp]
@@ -407,23 +429,6 @@ theorem flagPivots_span_eq {S : Finset (Fin n)} {v : S → V}
         (j := Subtype.val) fun s t ↦
           (hv' s t t.property).trans (Finsupp.single_apply_left Subtype.val_injective s t 1)),
       Fintype.card_coe]
-
-/-- The coordinate subspace spanned by the basis vectors `b i`, `i ∈ S`, has pivot set `S`. -/
-@[simp]
-theorem flagPivots_span_image (b : Basis (Fin n) K V) (S : Finset (Fin n)) :
-    b.flagPivots (span K (b '' S)) = S := by
-  rw [Set.image_eq_range]
-  exact flagPivots_span_eq (fun s ↦ b.self_mem_flag Fin.castSucc_lt_succ) fun s _ _ ↦ by
-    rw [b.repr_self]
-
-/-- A linear equivalence that carries the flag of `b` to the flag of `b'` carries a subspace to one
-with the same pivots. -/
-theorem flagPivots_map {V' : Type*} [AddCommGroup V'] [Module K V'] {b' : Basis (Fin n) K V'}
-    (e : V ≃ₗ[K] V') (he : ∀ j, (b.flag j).map (e : V →ₗ[K] V') = b'.flag j)
-    (W : Submodule K V) :
-    b'.flagPivots (W.map (e : V →ₗ[K] V')) = b.flagPivots W := by
-  refine flagPivots_eq_iff.mpr fun j ↦ ?_
-  rw [← finrank_inf_flag, ← e.finrank_map_eq (W ⊓ b.flag j), Submodule.map_inf _ e.injective, he]
 
 variable (b W) in
 /-- The reduced echelon basis of `W` adapted to the flag `b.flag`: for each index `i`, the unique
