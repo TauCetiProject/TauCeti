@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Topology.Order.LeftRightNhds
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Cauchy
 import TauCeti.Topology.Closure
 import TauCeti.Topology.Order.CountableDiscontinuity
 

@@ -12,7 +12,8 @@ public import Mathlib.SetTheory.Cardinal.Arithmetic
 
 Elementary bounds on the cardinalities of unions, ordinal intervals, surjections onto initial
 segments of ordinals, and types stratified by an ordinal-valued rank, complementing Mathlib's
-`Mathlib.SetTheory.Cardinal.Arithmetic`.
+`Mathlib.SetTheory.Cardinal.Arithmetic`, and an avoidance principle for sets indexed by finite
+tuples.
 
 ## Main results
 
@@ -26,6 +27,9 @@ segments of ordinals, and types stratified by an ordinal-valued rank, complement
   `[a, κ.ord)` has cardinality `lift κ`.
 * `TauCeti.exists_surjective_Iio_iff`: a type `X` maps surjectively onto `Iio a` (for `0 < a`)
   iff `lift a.card ≤ lift #X`.
+* `TauCeti.exists_notMem_forall_notMem`: if `#V ≤ κ < #α` for an infinite cardinal `κ`, and
+  `S σ` has at most `κ` elements for each finite tuple `σ : ι → V`, then some point of `α` lies
+  outside `V` and outside every `S σ`.
 -/
 
 public section
@@ -94,6 +98,26 @@ theorem exists_surjective_Iio_iff {X : Type u} {a : Ordinal.{w}} (ha : 0 < a) :
   rw [Function.exists_surjective_iff, and_iff_right ⟨fun _ ↦ Classical.arbitrary _⟩,
     (Equiv.embeddingCongr Ordinal.ToType.mk.toEquiv (Equiv.refl X)).nonempty_congr,
     ← lift_mk_le', Cardinal.mk_toType]
+
+/-- **Avoiding sets indexed by finite tuples.** Let `κ` be an infinite cardinal and `V ⊆ α` a set
+with `#V ≤ κ < #α`. If `S σ` has at most `κ` elements for every tuple `σ : ι → V` indexed by a
+finite type `ι`, then some `x ∈ α` lies outside `V` and outside every `S σ`: there are at most
+`κ` such tuples, so `V` together with all the sets `S σ` has at most `κ` elements. -/
+theorem exists_notMem_forall_notMem {α : Type u} {ι : Type v} [Finite ι] {V : Set α}
+    {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ) (hV : #V ≤ κ) (hα : κ < #α) {S : (ι → V) → Set α}
+    (hS : ∀ σ, #(S σ) ≤ κ) : ∃ x ∉ V, ∀ σ, x ∉ S σ := by
+  have hκ' : ℵ₀ ≤ lift.{max u v} κ := aleph0_le_lift.mpr hκ
+  have hT : #(⋃ σ, S σ) ≤ κ := by
+    rw [← lift_le.{max u v}]
+    refine (mk_iUnion_le_lift S).trans <|
+      mul_le_of_le hκ' ?_ (ciSup_le' fun σ ↦ lift_le.mpr (hS σ))
+    rw [mk_arrow, lift_power, lift_lift]
+    exact (power_le_power_right (lift_le.mpr hV)).trans <|
+      pow_le hκ' (lift_lt_aleph0.mpr (lift_lt_aleph0.mpr (mk_lt_aleph0 (α := ι))))
+  obtain ⟨x, hx⟩ := compl_nonempty_of_mk_lt_mk <|
+    ((mk_union_le V _).trans (add_le_of_le hκ hV hT)).trans_lt hα
+  rw [Set.mem_compl_iff, Set.mem_union, not_or, Set.mem_iUnion, not_exists] at hx
+  exact ⟨x, hx⟩
 
 end TauCeti
 
