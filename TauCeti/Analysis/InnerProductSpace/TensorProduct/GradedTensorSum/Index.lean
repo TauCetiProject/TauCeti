@@ -63,6 +63,8 @@ where the right-hand side is `index A * index B` when `A` and `B` have closed ra
   is the product of those of `ker S` and `ker T`.
 * `HilbertBasis.mapLCompletion_mem_graph_gradedTensorSum_of_hermitianDilation`: the graded tensor
   sum `D_A ⊗ 1 + Γ ⊗ D_B` of two Hermitian dilations anticommutes with the total grading.
+* `HilbertBasis.isSelfAdjoint_gradedTensorSum_of_hermitianDilation`: the graded tensor sum of two
+  Hermitian dilations is self-adjoint.
 * `HilbertBasis.finrank_ker_gradedTensorSum_inf_eigenspace_sub_of_hermitianDilation`: for Hermitian
   dilations it is `(dim ker A - dim ker A†) * (dim ker B - dim ker B†)`.
 
@@ -247,6 +249,21 @@ theorem mapLCompletion_mem_graph_gradedTensorSum_of_hermitianDilation
         ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁))).graph :=
   mapLCompletion_mem_graph_gradedTensorSum (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)
     (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hBd hc) h
+
+omit [CompleteSpace W₀] [CompleteSpace W₁] in
+/-- **The graded tensor sum of two Hermitian dilations is self-adjoint.** For a densely defined `A`
+with a Hilbert basis `b` of eigenvectors of its Hermitian dilation, `D = D_A ⊗ 1 + Γ ⊗ T` is
+self-adjoint for `Γ = 1 ⊕ -1` and the diagonal operator `T` of any Hilbert basis `c`. This is
+`HilbertBasis.isSelfAdjoint_gradedTensorSum` for Hermitian dilations. -/
+theorem isSelfAdjoint_gradedTensorSum_of_hermitianDilation (hAd : Dense (A.domain : Set V₀))
+    {b : HilbertBasis ι 𝕜 (WithLp 2 (V₀ × V₁))} {c : HilbertBasis κ 𝕜 (WithLp 2 (W₀ × W₁))}
+    (hb : ∀ i, ∃ hi : b i ∈ A.hermitianDilation.domain,
+      A.hermitianDilation ⟨b i, hi⟩ = (lam i : 𝕜) • b i) :
+    IsSelfAdjoint (b.gradedTensorSum c lam mu
+      ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁))) :=
+  isSelfAdjoint_gradedTensorSum ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
+    ContinuousLinearMap.withLpProdMap_id_neg_mul_self
+    (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)
 
 /-- **The product formula for the graded tensor sum of two Hermitian dilations.** Let `A` and `B`
 be closed densely defined operators whose Hermitian dilations `D_A = [[0, A†], [A, 0]]` and
