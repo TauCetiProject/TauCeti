@@ -32,15 +32,21 @@ universe v u
 
 open CategoryTheory MonoidalCategory
 
-namespace TauCeti
-
 variable (C : Type u) [Category.{v} C] [MonoidalCategory C] [Preadditive C]
+
+namespace TauCeti
 
 /-- The linear structure of a preadditive monoidal category over its central ring, through the
 left action of scalars. -/
 @[implicit_reducible]
 def linearEndTensorUnit [(tensoringLeft C).Additive] : Linear (End (𝟙_ C)) C :=
   Linear.ofRingMorphism (scalarLeftRingHom C)
+
+end TauCeti
+
+namespace CategoryTheory.End
+
+open TauCeti
 
 variable {C}
 
@@ -51,7 +57,9 @@ theorem linearEndTensorUnit_smul [(tensoringLeft C).Additive] (r : End (𝟙_ C)
     r • f = (scalarLeftRingHom C r).app X ≫ f :=
   (rfl)
 
-variable (C)
+end CategoryTheory.End
+
+namespace TauCeti
 
 /-- In a braided preadditive monoidal category, the tensor product is linear over the central
 ring in both variables. -/
@@ -60,9 +68,10 @@ theorem monoidalLinear_endTensorUnit [MonoidalPreadditive C] [BraidedCategory C]
     MonoidalLinear (End (𝟙_ C)) C := by
   let := linearEndTensorUnit C
   refine ⟨fun X Y Z r f ↦ ?_, fun r Y Z f X ↦ ?_⟩
-  · rw [linearEndTensorUnit_smul, linearEndTensorUnit_smul, MonoidalCategory.whiskerLeft_comp,
-      scalarLeftRingHom_eq_scalarRightRingHom, End.scalarRightRingHom_app_tensor]
-  · rw [linearEndTensorUnit_smul, linearEndTensorUnit_smul, comp_whiskerRight,
+  · rw [End.linearEndTensorUnit_smul, End.linearEndTensorUnit_smul,
+      MonoidalCategory.whiskerLeft_comp, scalarLeftRingHom_eq_scalarRightRingHom,
+      End.scalarRightRingHom_app_tensor]
+  · rw [End.linearEndTensorUnit_smul, End.linearEndTensorUnit_smul, comp_whiskerRight,
       End.scalarLeftRingHom_app_tensor]
 
 end TauCeti
