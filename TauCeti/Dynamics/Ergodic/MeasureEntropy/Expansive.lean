@@ -127,7 +127,9 @@ theorem IsExpansive.natCast_mul_measureEntropy_le_countablePartitionEntropy [Cou
       measurable_invFun := by
         simpa only [zpow_neg, zpow_natCast, Equiv.Perm.inv_def] using
           e.measurable_toEquiv_zpow (-n) }
-  have hcoe : ⇑e' = e^[n] := Equiv.Perm.coe_pow _ _
+  have he'_pow : e'.toEquiv = e.toEquiv ^ n := rfl
+  have hcoe : ⇑e' = e^[n] := by
+    rw [← MeasurableEquiv.coe_toEquiv, he'_pow, Equiv.Perm.coe_pow, MeasurableEquiv.coe_toEquiv]
   have he' : MeasurePreserving e' μ μ := hcoe ▸ he.iterate n
   have hgen : mX = ⨆ k : ℤ, MeasurableSpace.comap (fun x ↦ ξ ((e'.toEquiv ^ k) x)) ‹_› := by
     refine measurableSpace_eq_iSup_comap_of_separatesPoints (β := fun _ : ℤ ↦ ι)
@@ -140,8 +142,7 @@ theorem IsExpansive.natCast_mul_measureEntropy_le_countablePartitionEntropy [Cou
       have := Int.emod_lt_of_pos m hn'
       omega
     have hpow : e.toEquiv ^ m = e.toEquiv ^ (m % n).toNat * e'.toEquiv ^ (m / n) := by
-      change e.toEquiv ^ m = e.toEquiv ^ (m % n).toNat * (e.toEquiv ^ n) ^ (m / n)
-      rw [← zpow_natCast, ← zpow_natCast, ← zpow_mul, ← zpow_add, Int.toNat_of_nonneg hr₀,
+      rw [he'_pow, ← zpow_natCast, ← zpow_natCast, ← zpow_mul, ← zpow_add, Int.toNat_of_nonneg hr₀,
         Int.emod_add_mul_ediv]
     rw [hpow, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, Equiv.Perm.coe_pow]
     exact hsmall _ _ (hxy (m / n)) _ hrn

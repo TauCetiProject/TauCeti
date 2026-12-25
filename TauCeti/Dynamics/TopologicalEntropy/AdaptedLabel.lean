@@ -23,8 +23,9 @@ the Bowen balls of radius `2 r` cover the space.
 
 Such a partition is the adapted partition of Climenhaga and Thompson. Its atoms are squeezed
 between two Bowen balls, so masses of atoms are controlled by the Gibbs property while the atoms
-are small in the dynamical distance `d_n`. This is the partition used to show that a Gibbs measure
-is the only equilibrium state.
+are small in the dynamical distance `d_n`. This is the partition used to show that the
+equilibrium states of an expansive homeomorphism are absolutely continuous with respect to a Gibbs
+measure.
 
 ## References
 
@@ -40,30 +41,6 @@ open scoped Uniformity
 namespace TauCeti
 
 variable {X : Type*} [PseudoMetricSpace X] {T : X → X}
-
-/-- **A measurable label refining disjoint sets.** Let `B i ⊆ B₂ i` be measurable sets, the `B i`
-pairwise disjoint and the `B₂ i` covering. A measurable selector of the cover by the sets
-`B i ∪ ((⋃ j, B j)ᶜ ∩ B₂ i)` (`MeasureTheory.exists_measurable_mem_fin_cover`) labels every point
-of `B i` by `i` and every point `y` by an index whose set `B₂` contains `y`. -/
-private theorem exists_measurable_label_of_pairwise_disjoint {α : Type*} [MeasurableSpace α]
-    {N : ℕ} {B B₂ : Fin N → Set α} (hB : ∀ i, MeasurableSet (B i))
-    (hB₂ : ∀ i, MeasurableSet (B₂ i)) (hBB₂ : ∀ i, B i ⊆ B₂ i)
-    (hdisj : Pairwise (Function.onFun Disjoint B))
-    (hcov : ∀ y, ∃ i, y ∈ B₂ i) :
-    ∃ ℓ : α → Fin N, Measurable ℓ ∧ (∀ i, B i ⊆ ℓ ⁻¹' {i}) ∧ ∀ y, y ∈ B₂ (ℓ y) := by
-  obtain ⟨ℓ, hℓ, hF⟩ := MeasureTheory.exists_measurable_mem_fin_cover
-    (F := fun i ↦ B i ∪ ((⋃ j, B j)ᶜ ∩ B₂ i))
-    (fun i ↦ (hB i).union ((MeasurableSet.iUnion hB).compl.inter (hB₂ i))) fun y ↦ by
-      by_cases hy : y ∈ ⋃ j, B j
-      · obtain ⟨i, hi⟩ := mem_iUnion.1 hy
-        exact ⟨i, Or.inl hi⟩
-      · obtain ⟨i, hi⟩ := hcov y
-        exact ⟨i, Or.inr ⟨hy, hi⟩⟩
-  refine ⟨ℓ, hℓ, fun i z hz ↦ ?_, fun y ↦ (hF y).elim (fun h ↦ hBB₂ _ h) fun h ↦ h.2⟩
-  -- A point of `B i` lies in no other `B j`, so its label is `i`.
-  have hzℓ : z ∈ B (ℓ z) := (hF z).resolve_right fun h ↦ h.1 (mem_iUnion.2 ⟨i, hz⟩)
-  by_contra hne
-  exact (hdisj hne).ne_of_mem hzℓ hz rfl
 
 /-- **Labels adapted to Bowen balls.** For a continuous map `T` of a compact pseudometric space,
 `r > 0` and `n : ℕ`, there are finitely many points `x i` and a measurable label `ℓ` with values in
@@ -92,7 +69,7 @@ theorem exists_measurable_label_ball_dynEntourage [CompactSpace X] [MeasurableSp
   set x : Fin s.card → X := fun i ↦ (s.equivFin.symm i : X) with hx
   have hxs (i : Fin s.card) : x i ∈ s := (s.equivFin.symm i).property
   have hxinj : Function.Injective x := Subtype.val_injective.comp s.equivFin.symm.injective
-  obtain ⟨ℓ, hℓ, hsub, hmem⟩ := exists_measurable_label_of_pairwise_disjoint
+  obtain ⟨ℓ, hℓ, hsub, hmem⟩ := MeasureTheory.exists_measurable_label_of_pairwise_disjoint
     (B := fun i ↦ (dynEntourage T U n).ball (x i)) (B₂ := fun i ↦ B₂ (x i))
     (fun i ↦ hopen U (isOpen_lt continuous_dist continuous_const) _)
     (fun i ↦ hopen _ (isOpen_lt continuous_dist continuous_const) _)
