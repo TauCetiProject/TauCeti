@@ -180,7 +180,8 @@ theorem eval_natCast_orderPolynomial (γ : P → L) (m : ℕ) :
 
 /-- The surjective `(P, γ)`-partitions of a poset with `n` elements onto a chain of `n` elements are
 the inverses of the linear extensions of `P`, whatever the labelling. -/
-theorem natCard_isPPartition_and_surjective {n : ℕ} (hn : Fintype.card P = n) (γ : P → L) :
+theorem natCard_isPPartition_and_surjective_eq_natCard_linExt {n : ℕ} (hn : Fintype.card P = n)
+    (γ : P → L) :
     Nat.card {f : P → Fin n // IsPPartition γ f ∧ Surjective f} = Nat.card (LinExt P n) := by
   have hbij {f : P → Fin n} (hf : Surjective f) : Bijective f :=
     (Fintype.bijective_iff_surjective_and_card f).mpr ⟨hf, by rw [hn, Fintype.card_fin]⟩
@@ -210,7 +211,7 @@ theorem coeff_card_orderPolynomial (γ : P → L) :
     coeff_C_mul]
   -- only the summand of index `|P|` has degree `|P|`
   rw [sum_range_succ, sum_eq_zero, zero_add, coeff_preHilbertPoly_self,
-    natCard_isPPartition_and_surjective rfl, div_eq_mul_inv]
+    natCard_isPPartition_and_surjective_eq_natCard_linExt rfl, div_eq_mul_inv]
   intro s hs
   rw [coeff_eq_zero_of_natDegree_lt, mul_zero]
   exact (natDegree_preHilbertPoly ℚ s s).trans_lt (mem_range.mp hs)
