@@ -28,6 +28,13 @@ open sets, this is the defining property of a space of homogeneous type.
   ball of positive radius is σ-finite.
 * `TauCeti.IsDoubling.measure_ball_le_mul_div_rpow_logb_mul`: the growth bound
   `μ(B(x, R)) ≤ D (R / r) ^ (log₂ D) μ(B(x, r))` for `0 < r ≤ R`.
+* `TauCeti.IsDoubling.measure_ball_le_sq_mul_div_rpow_logb_mul_of_mem_closedBall`: the growth bound
+  `μ(B(x, R)) ≤ D² (R / r) ^ (log₂ D) μ(B(y, r))` for `0 < r ≤ R` and
+  `dist y x ≤ R`.
+* `TauCeti.IsDoubling.isOpenPosMeasure`: a nonzero doubling measure is positive on nonempty open
+  sets.
+* `TauCeti.IsDoubling.isLocallyFiniteMeasure_of_measure_ball_ne_top`: a doubling measure that is
+  finite on one ball of positive radius is locally finite.
 * `TauCeti.IsDoubling.measure_ball_ne_top`: a locally finite doubling measure is finite on balls.
 * `TauCeti.IsDoubling.encard_le_of_le_dist_of_subset_closedBall`: **metric doubling**. If open sets
   are measurable and `μ` is doubling, locally finite and positive on nonempty open sets, then points
@@ -96,6 +103,23 @@ theorem measure_ball_two_pow_mul_le (hD : IsDoubling μ D) (x : X) (r : ℝ) (k 
       _ ≤ D * (D ^ k * μ (ball x r)) := by gcongr
       _ = D ^ (k + 1) * μ (ball x r) := by rw [pow_succ']; ring
 
+/-- A nonzero doubling measure is positive on every nonempty open set. -/
+theorem isOpenPosMeasure (hD : IsDoubling μ D) (hμ : μ ≠ 0) : μ.IsOpenPosMeasure := by
+  refine ⟨fun U hU ⟨x, hx⟩ h0 ↦ hμ (Measure.measure_univ_eq_zero.1 ?_)⟩
+  obtain ⟨ε, hε, hεU⟩ := Metric.isOpen_iff.1 hU x hx
+  refine measure_mono_null (fun y _ ↦ ?_) (measure_iUnion_null fun k : ℕ ↦ nonpos_iff_eq_zero.1 <|
+    (hD.measure_ball_two_pow_mul_le x ε k).trans (by simp [measure_mono_null hεU h0]))
+  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (dist y x / ε) one_lt_two
+  exact mem_iUnion.2 ⟨k, (div_lt_iff₀ hε).1 hk⟩
+
+/-- A doubling measure that is finite on one ball of positive radius is locally finite. -/
+theorem isLocallyFiniteMeasure_of_measure_ball_ne_top (hD : IsDoubling μ D) {x : X} {r : ℝ}
+    (hr : 0 < r) (h : μ (ball x r) ≠ ∞) : IsLocallyFiniteMeasure μ := by
+  refine ⟨fun y ↦ ?_⟩
+  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (dist y x / r) one_lt_two
+  exact ⟨ball x (2 ^ k * r), isOpen_ball.mem_nhds ((div_lt_iff₀ hr).1 hk),
+    (hD.measure_ball_two_pow_mul_le x r k).trans_lt (ENNReal.mul_lt_top (by simp) h.lt_top)⟩
+
 /-- A doubling measure with constant `D < 1` assigns measure `0` or `∞` to every ball. -/
 theorem measure_ball_eq_zero_or_top_of_lt_one (hD : IsDoubling μ D) (hD1 : D < 1) (x : X)
     (r : ℝ) : μ (ball x r) = 0 ∨ μ (ball x r) = ∞ := by
@@ -144,6 +168,18 @@ theorem measure_ball_le_mul_div_rpow_logb_mul (hD : IsDoubling μ D) (x : X) {r 
   · exact hgrowth.trans (by simp [h0])
   · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne']
     exact le_top
+
+/-- **Growth bound for balls with different centres.** For a doubling measure with constant `D`,
+`0 < r ≤ R` and `dist y x ≤ R`, `μ(B(x, R)) ≤ D² (R / r) ^ (log₂ D) μ(B(y, r))`. -/
+theorem measure_ball_le_sq_mul_div_rpow_logb_mul_of_mem_closedBall (hD : IsDoubling μ D)
+    {x y : X} {r R : ℝ} (hr : 0 < r) (hR : r ≤ R) (hy : y ∈ closedBall x R) :
+    μ (ball x R) ≤ ENNReal.ofReal (D ^ 2 * (R / r) ^ Real.logb 2 D) * μ (ball y r) :=
+  calc μ (ball x R) ≤ μ (ball y (2 * R)) :=
+        measure_mono (ball_subset_ball' (by linarith [mem_closedBall'.1 hy]))
+    _ ≤ D * (ENNReal.ofReal (D * (R / r) ^ Real.logb 2 D) * μ (ball y r)) :=
+        (hD y R).trans (by gcongr; exact hD.measure_ball_le_mul_div_rpow_logb_mul y hr hR)
+    _ = ENNReal.ofReal (D ^ 2 * (R / r) ^ Real.logb 2 D) * μ (ball y r) := by
+        simp only [sq, mul_assoc, ENNReal.ofReal_mul D.coe_nonneg, ENNReal.ofReal_coe_nnreal]
 
 /-- A locally finite doubling measure is finite on every ball. -/
 theorem measure_ball_ne_top [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D) (x : X) (r : ℝ) :
