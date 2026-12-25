@@ -36,7 +36,7 @@ arrows between different objects:
   (`Functor.compression_eq_zero_iff`), hence strictly positive on nonzero ones
   (`Functor.compression_pos`).
 
-As in `TauCeti.Analysis.CStarAlgebra.Category.HomSpace`, topological and continuous-linear-map
+As in `TauCeti.Analysis.CStarAlgebra.Category.Hom.Space`, topological and continuous-linear-map
 statements use the canonical norm-induced structures `CStarCategory.normedAddCommGroup` and
 `CStarCategory.normedSpace`, activated locally so no global instances leak to downstream modules.
 
