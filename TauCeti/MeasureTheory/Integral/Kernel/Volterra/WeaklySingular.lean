@@ -339,6 +339,26 @@ private theorem mem_volterraTriangle_add_snd {p : ℝ × ℝ} (hp : p ∈ volter
   have h2 := mul_le_of_le_one_right (sub_nonneg.2 hst) hτ.2
   exact mem_volterraTriangle.2 ⟨h0, by linarith, by linarith⟩
 
+/-- For `K` continuous on the triangle and `(t, s)` in it, `τ ↦ K(t, s + (t - s) τ)` is continuous
+on `[0, 1]`. -/
+private theorem continuousOn_comp_fst_add {K : ℝ → ℝ → ℝ}
+    (hK : ContinuousOn (Function.uncurry K) (volterraTriangle T)) {p : ℝ × ℝ}
+    (hp : p ∈ volterraTriangle T) :
+    ContinuousOn (fun τ ↦ K p.1 (p.2 + (p.1 - p.2) * τ)) (uIcc 0 1) := by
+  rw [uIcc_of_le zero_le_one]
+  exact hK.comp (f := fun τ ↦ (p.1, p.2 + (p.1 - p.2) * τ)) (by fun_prop)
+    fun τ hτ ↦ mem_volterraTriangle_fst_add hp hτ
+
+/-- For `Q` continuous on the triangle and `(t, s)` in it, `τ ↦ Q(s + (t - s) τ, s)` is continuous
+on `[0, 1]`. -/
+private theorem continuousOn_comp_add_snd {Q : ℝ → ℝ → ℝ}
+    (hQ : ContinuousOn (Function.uncurry Q) (volterraTriangle T)) {p : ℝ × ℝ}
+    (hp : p ∈ volterraTriangle T) :
+    ContinuousOn (fun τ ↦ Q (p.2 + (p.1 - p.2) * τ) p.2) (uIcc 0 1) := by
+  rw [uIcc_of_le zero_le_one]
+  exact hQ.comp (f := fun τ ↦ (p.2 + (p.1 - p.2) * τ, p.2)) (by fun_prop)
+    fun τ hτ ↦ mem_volterraTriangle_add_snd hp hτ
+
 /-- The term `(t - s)^α ∫ₛᵗ (t - v)^(-α) K(t, v) (v - s)^(-α) Q(v, s) dv` of the resolvent equation,
 written after the substitution `v = s + (t - s) τ`, which makes sense on the whole triangle. -/
 private noncomputable def resolventTerm (α : ℝ) (K Q : ℝ → ℝ → ℝ) (t s : ℝ) : ℝ :=
@@ -351,13 +371,9 @@ private theorem intervalIntegrable_resolventTerm (hα : α < 1) {K Q : ℝ → �
     (hQ : ContinuousOn (Function.uncurry Q) (volterraTriangle T)) {p : ℝ × ℝ}
     (hp : p ∈ volterraTriangle T) :
     IntervalIntegrable (fun τ ↦ τ ^ (-α) * (1 - τ) ^ (-α) *
-      (K p.1 (p.2 + (p.1 - p.2) * τ) * Q (p.2 + (p.1 - p.2) * τ) p.2)) volume 0 1 := by
-  refine (intervalIntegrable_rpow_neg_mul_one_sub_rpow_neg hα hα).mul_continuousOn ?_
-  rw [uIcc_of_le zero_le_one]
-  exact (hK.comp (f := fun τ ↦ (p.1, p.2 + (p.1 - p.2) * τ)) (by fun_prop)
-    fun τ hτ ↦ mem_volterraTriangle_fst_add hp hτ).mul
-    (hQ.comp (f := fun τ ↦ (p.2 + (p.1 - p.2) * τ, p.2)) (by fun_prop)
-    fun τ hτ ↦ mem_volterraTriangle_add_snd hp hτ)
+      (K p.1 (p.2 + (p.1 - p.2) * τ) * Q (p.2 + (p.1 - p.2) * τ) p.2)) volume 0 1 :=
+  (intervalIntegrable_rpow_neg_mul_one_sub_rpow_neg hα hα).mul_continuousOn
+    ((continuousOn_comp_fst_add hK hp).mul (continuousOn_comp_add_snd hQ hp))
 
 /-- For `K` and `Q` continuous on the triangle, `resolventTerm α K Q` is continuous on the
 triangle, by dominated convergence. -/
@@ -405,10 +421,10 @@ private theorem rpow_neg_mul_resolventTerm (hα : α < 1) (K Q : ℝ → ℝ →
   have hd : 0 < t - s := sub_pos.2 hlt
   have h := intervalIntegral.integral_comp_add_mul (a := 0) (b := 1)
     (fun v ↦ (t - v) ^ (-α) * K t v * ((v - s) ^ (-α) * Q v s)) hd.ne' s
-  rw [mul_zero, add_zero, mul_one, add_sub_cancel] at h
-  rw [eq_inv_smul_iff₀ hd.ne'] at h
-  rw [← h, smul_eq_mul, resolventTerm, ← mul_assoc, ← intervalIntegral.integral_const_mul,
-    ← intervalIntegral.integral_const_mul]
+  simp only [mul_zero, add_zero, mul_one, add_sub_cancel] at h
+  rw [eq_inv_smul_iff₀ hd.ne', smul_eq_mul] at h
+  rw [← h, resolventTerm]
+  simp only [← mul_assoc, ← intervalIntegral.integral_const_mul]
   refine intervalIntegral.integral_congr fun τ hτ ↦ ?_
   rw [uIcc_of_le zero_le_one] at hτ
   have h1 : t - (s + (t - s) * τ) = (t - s) * (1 - τ) := by ring
@@ -430,24 +446,24 @@ private theorem abs_resolventTerm_sub_le (hα : α < 1) {K Q₁ Q₂ : ℝ → �
         (∫ τ in (0 : ℝ)..1, τ ^ (-α) * (1 - τ) ^ (-α) * |K p.1 (p.2 + (p.1 - p.2) * τ)|) * C := by
   have hd : 0 ≤ (p.1 - p.2) ^ (1 - α) :=
     Real.rpow_nonneg (sub_nonneg.2 (mem_volterraTriangle.1 hp).2.1) _
-  rw [resolventTerm, resolventTerm, ← mul_sub, ← intervalIntegral.integral_sub
-    (intervalIntegrable_resolventTerm hα hK hQ₁ hp) (intervalIntegrable_resolventTerm hα hK hQ₂ hp),
-    abs_mul, abs_of_nonneg hd, mul_assoc, ← intervalIntegral.integral_mul_const]
+  rw [resolventTerm, resolventTerm, ← mul_sub, abs_mul, abs_of_nonneg hd,
+    mul_assoc ((p.1 - p.2) ^ (1 - α))]
   refine mul_le_mul_of_nonneg_left ?_ hd
-  rw [← Real.norm_eq_abs]
+  rw [← intervalIntegral.integral_sub (intervalIntegrable_resolventTerm hα hK hQ₁ hp)
+    (intervalIntegrable_resolventTerm hα hK hQ₂ hp), ← intervalIntegral.integral_mul_const,
+    ← Real.norm_eq_abs]
   refine intervalIntegral.norm_integral_le_of_norm_le zero_le_one (.of_forall fun τ hτ ↦ ?_) ?_
   · have hτ' := Ioc_subset_Icc_self hτ
     have h0 : 0 ≤ τ ^ (-α) * (1 - τ) ^ (-α) :=
       mul_nonneg (Real.rpow_nonneg hτ'.1 _) (Real.rpow_nonneg (sub_nonneg.2 hτ'.2) _)
     have hQ : |Q₁ (p.2 + (p.1 - p.2) * τ) p.2 - Q₂ (p.2 + (p.1 - p.2) * τ) p.2| ≤ C :=
       hC _ (mem_volterraTriangle_add_snd hp hτ')
-    rw [← mul_sub, ← mul_sub, Real.norm_eq_abs, abs_mul, abs_of_nonneg h0, abs_mul, ← mul_assoc]
-    exact mul_le_mul_of_nonneg_left hQ (mul_nonneg h0 (abs_nonneg _))
-  · refine ((intervalIntegrable_rpow_neg_mul_one_sub_rpow_neg hα hα).mul_continuousOn
-      ?_).mul_const C
-    rw [uIcc_of_le zero_le_one]
-    exact (hK.comp (f := fun τ ↦ (p.1, p.2 + (p.1 - p.2) * τ)) (by fun_prop)
-      fun τ hτ ↦ mem_volterraTriangle_fst_add hp hτ).abs
+    rw [← mul_sub, ← mul_sub, Real.norm_eq_abs, abs_mul, abs_of_nonneg h0, abs_mul]
+    calc _ = τ ^ (-α) * (1 - τ) ^ (-α) * |K p.1 (p.2 + (p.1 - p.2) * τ)| *
+          |Q₁ (p.2 + (p.1 - p.2) * τ) p.2 - Q₂ (p.2 + (p.1 - p.2) * τ) p.2| := by ring
+      _ ≤ _ := by gcongr
+  · exact ((intervalIntegrable_rpow_neg_mul_one_sub_rpow_neg hα hα).mul_continuousOn
+      (continuousOn_comp_fst_add hK hp).abs).mul_const C
 
 /-- If the integrals of the norm of the kernel in `resolventTerm` are at most `1 / 2`, the
 equation `Q = K + resolventTerm α K Q` has a continuous solution on the triangle, by Banach's
@@ -610,10 +626,7 @@ private theorem exists_le_half_exp_mul (hα : α < 1) {K : ℝ → ℝ → ℝ}
   obtain ⟨L, hL, hLM⟩ := exists_pos_mul_one_div_rpow_le_half hα (C * max M 0)
   refine ⟨L, fun p hp ↦ ?_⟩
   have hd : 0 ≤ p.1 - p.2 := sub_nonneg.2 (mem_volterraTriangle.1 hp).2.1
-  have hcK : ContinuousOn (fun τ ↦ K p.1 (p.2 + (p.1 - p.2) * τ)) (uIcc 0 1) := by
-    rw [uIcc_of_le zero_le_one]
-    exact hK.comp (f := fun τ ↦ (p.1, p.2 + (p.1 - p.2) * τ)) (by fun_prop)
-      fun τ hτ ↦ mem_volterraTriangle_fst_add hp hτ
+  have hcK := continuousOn_comp_fst_add hK hp
   have hw := intervalIntegrable_rpow_neg_mul_one_sub_rpow_neg hα hα
   calc (p.1 - p.2) ^ (1 - α) * ∫ τ in (0 : ℝ)..1,
         τ ^ (-α) * (1 - τ) ^ (-α) * |Real.exp (-(L * (p.1 - (p.2 + (p.1 - p.2) * τ)))) *
@@ -670,7 +683,9 @@ theorem exists_volterra_weaklySingular_resolvent (hα : α < 1) {K : ℝ → ℝ
   have h := resolventTerm_exp_mul α L K (fun t s ↦ Real.exp (L * (t - s)) * Q t s) p.1 p.2
   rw [hQ'] at h
   beta_reduce
-  rw [hQ p hp, h, ← mul_add, ← mul_assoc, mul_comm (Real.exp _), hinv, one_mul]
+  rw [hQ p hp, h]
+  linear_combination (K p.1 p.2 + resolventTerm α K (fun t s ↦ Real.exp (L * (t - s)) * Q t s)
+    p.1 p.2) * hinv (L * (p.1 - p.2))
 
 /-- The function `(s, w) ↦ 1_{[0, t]}(s) (t - s)^(-α) 1_{[0, t]}(s - w) (s - w)^(-β)` is
 integrable on the plane for `α, β < 1`: it is a convolution integrand of two integrable
