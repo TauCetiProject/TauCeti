@@ -127,19 +127,6 @@ private lemma coinvariantsTensorToSingularChains_mk (n : ℕ) (a : k)
   rw [Rep.coinvariantsTensorMk_apply, coinvariantsTensorToSingularChains]
   simp [singularChainsPushRep]
 
-/-- Translating a chain does not change the class of `1 ⊗ c` in the coinvariants. -/
-private lemma coinvariantsTensorMk_one_singularChainsRepresentation (n : ℕ) (g : G)
-    (c : ((singularChains k).obj E).X n) :
-    haveI := hG.toContinuousConstSMul
-    Rep.coinvariantsTensorMk (Rep.trivial k G k) (Rep.of (singularChainsRepresentation k E G n)) 1
-        (singularChainsRepresentation k E G n g c) =
-      Rep.coinvariantsTensorMk (Rep.trivial k G k)
-        (Rep.of (singularChainsRepresentation k E G n)) 1 c := by
-  have := hG.toContinuousConstSMul
-  rw [Rep.coinvariantsTensorMk_apply, Rep.coinvariantsTensorMk_apply]
-  -- `g` acts on `1 ⊗ c` by `1 ⊗ g • c`, the action on the trivial factor being the identity.
-  exact Coinvariants.mk_self_apply _ g (1 ⊗ₜ c)
-
 /-- The map from the singular `n`-chains of the base to the coinvariants `(k ⊗ Cₙ(E))_G`,
 sending a simplex to the class of `1 ⊗ σ` for a chosen lift `σ`. -/
 private def singularChainsToCoinvariantsTensor (n : ℕ) :
@@ -187,7 +174,8 @@ private def coinvariantsTensorLinearEquivSingularChains (n : ℕ) :
       simp only [one_smul, singularChains_map_f_simplexChain,
         singularChainsToCoinvariantsTensor_simplexChain_one]
       rw [← hg, ← singularChainsRepresentation_simplexChain]
-      exact coinvariantsTensorMk_one_singularChainsRepresentation hG k n g _)
+      exact (Rep.trivial k G k).coinvariantsTensorMk_ρ_right
+        (X := Rep.of (singularChainsRepresentation k E G n)) (Rep.trivial_ρ_apply g 1) _)
 
 /-- The comparison maps commute with the differentials. -/
 private lemma coinvariantsTensorToSingularChains_comp_d (j : ℕ) :
