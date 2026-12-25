@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Trivial.Pullback
-import TauCeti.Algebra.Coalgebra.Comodule.Induced.LeftRegular
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.InducedTrivial
 
 /-!
 # Induction from the kernel of a morphism of affine groups
@@ -18,8 +18,9 @@ flat, and when it has a section. Then the comodule `O(G/N)` induced from the tri
 `N` is the regular comodule `O(Q)`.
 
 `TauCeti.HopfIdeal.coinvariants` consists of the functions with `f (g n) = f g`, and the induced
-comodule of the functions with `f (n g) = f g`. The antipode exchanges the two conditions, and the
-range of a morphism of Hopf algebras is stable under the antipode.
+comodule of the functions with `f (n g) = f g`. The antipode exchanges the two conditions, by
+`TauCeti.HopfIdeal.one_tmul_mem_inducedTrivial_iff_antipode_mem_coinvariants`, and the range of a
+morphism of Hopf algebras is stable under the antipode.
 
 ## Main definitions
 
@@ -28,8 +29,6 @@ range of a morphism of Hopf algebras is stable under the antipode.
 
 ## Main results
 
-* `TauCeti.HopfIdeal.one_tmul_mem_inducedTrivial_iff_antipode_mem_coinvariants`: the antipode
-  exchanges the induced comodule and the coinvariants.
 * `TauCeti.CommHopfAlgCat.one_tmul_mem_inducedTrivial_iff_mem_range`: the elements of the induced
   comodule are the functions pulled back from `Q`.
 * `TauCeti.CommHopfAlgCat.IsShortExact.pullbackToInducedTrivial_bijective`: for a short exact
@@ -48,25 +47,6 @@ open scoped TensorProduct
 namespace TauCeti
 
 universe u v
-
-namespace HopfIdeal
-
-variable {R H K : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing K] [HopfAlgebra R K]
-
-/-- **The antipode exchanges left and right invariant functions.** The tensor `1 ⊗ c` lies in the
-comodule induced from the trivial comodule of a closed subgroup exactly when the antipode of `c` is
-a coinvariant of the subgroup. -/
-theorem one_tmul_mem_inducedTrivial_iff_antipode_mem_coinvariants [Module.Flat R H]
-    (i : H →ₐc[R] K) (hi : Function.Surjective i) {c : H} :
-    (1 : R) ⊗ₜ[R] c ∈ Comodule.inducedTrivial i ↔
-      HopfAlgebra.antipode R c ∈ (kerOfSurjective i hi).coinvariants := by
-  rw [mem_coinvariants_kerOfSurjective_iff, Comodule.one_tmul_mem_inducedTrivial_iff]
-  have h := GroupLike.antipode_mem_leftWeightSubcomodule_iff (ψ := (1 : GroupLike R K)) (q := i)
-    (f := HopfAlgebra.antipode R c)
-  rwa [HopfAlgebra.antipode_antipode, GroupLike.mem_leftWeightSubcomodule, inv_one,
-    GroupLike.val_one] at h
-
-end HopfIdeal
 
 namespace CommHopfAlgCat
 

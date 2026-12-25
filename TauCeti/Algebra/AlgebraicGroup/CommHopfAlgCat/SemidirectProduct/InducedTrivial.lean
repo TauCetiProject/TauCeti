@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SemidirectProduct
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.InducedTrivial
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.SemidirectProduct
 
 /-!
 # Induction from the normal factor of a semidirect product
@@ -26,8 +26,6 @@ the regular comodule `O(Q)` of the quotient, on which `L` acts through the proje
 
 ## Main results
 
-* `TauCeti.GrpObj.Action.kerOfSurjective_coordinateInl`: the normal factor is the kernel of the
-  projection to the acting factor.
 * `TauCeti.GrpObj.Action.one_tmul_mem_inducedTrivial_coordinateInl_iff`: a function is invariant
   under translation by the normal factor exactly when it comes from the acting factor.
 * `TauCeti.GrpObj.Action.coordinateRightHomInducedTrivial_bijective`: the morphism `O(Q) → O(L/N)`
@@ -52,44 +50,6 @@ noncomputable section
 variable {k : Type u} [CommRing k]
 variable {H K : _root_.CommHopfAlgCat.{u} k}
 variable (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
-
-/-- **The normal factor is the kernel of the projection.** The Hopf ideal of the normal factor of a
-semidirect product is the kernel Hopf ideal of the projection to the acting factor. -/
-theorem kerOfSurjective_coordinateInl :
-    HopfIdeal.kerOfSurjective A.coordinateInl.hom A.coordinateInl_surjective =
-      CommHopfAlgCat.kernelHopfIdeal A.coordinateRightHom := by
-  let I := CommHopfAlgCat.kernelHopfIdeal A.coordinateRightHom
-  -- Modulo the kernel ideal, `h ⊗ x` is `h ⊗ 1` times the counit of `x`.
-  have key (t : H ⊗[k] K) : A.coordinateAlgEquiv.symm t - A.coordinateAlgEquiv.symm
-      (Algebra.TensorProduct.rid k k H (Algebra.TensorProduct.map (AlgHom.id k H)
-        (Bialgebra.counitAlgHom k K) t) ⊗ₜ 1) ∈ I.toIdeal := by
-    induction t with
-    | add s t hs ht =>
-      simp only [map_add, TensorProduct.add_tmul, add_sub_add_comm]
-      exact add_mem hs ht
-    | tmul h x =>
-      have hx := CommHopfAlgCat.mem_kernelHopfIdeal_of_mem_augmentation A.coordinateRightHom
-        (x := x - algebraMap k K (Coalgebra.counit x))
-        (by rw [map_sub, Bialgebra.counit_algebraMap, sub_self])
-      rw [coordinateRightHom_apply] at hx
-      have hmul := I.toIdeal.mul_mem_left (A.coordinateAlgEquiv.symm (h ⊗ₜ 1))
-        (HopfIdeal.mem_toIdeal.mpr hx)
-      rw [← map_mul, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul,
-        TensorProduct.tmul_sub, map_sub, Algebra.algebraMap_eq_smul_one,
-        ← TensorProduct.smul_tmul] at hmul
-      rwa [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.rid_tmul, AlgHom.id_apply,
-        Bialgebra.counitAlgHom_apply]
-  refine le_antisymm (fun c hc ↦ ?_) ?_
-  · rw [HopfIdeal.mem_kerOfSurjective, coordinateInl_apply] at hc
-    have h := key (A.coordinateAlgEquiv c)
-    rwa [hc, TensorProduct.zero_tmul, map_zero, sub_zero, AlgEquiv.symm_apply_apply,
-      HopfIdeal.mem_toIdeal] at h
-  · rw [CommHopfAlgCat.kernelHopfIdeal_def, HopfIdeal.map_le_iff]
-    intro x hx
-    rw [HopfIdeal.mem_augmentation] at hx
-    rw [HopfIdeal.mem_kerOfSurjective, coordinateInl_coordinateRightHom, hx,
-      map_zero]
-
 variable [Module.Flat k A.coordinateHopfAlgebra]
 
 /-- The tensor `1 ⊗ c` lies in the comodule induced from the trivial comodule of the normal factor
