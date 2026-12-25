@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.FilledIn.Basic
 import TauCeti.Topology.ConnectedComponents
+import TauCeti.Topology.Frontier
 
 /-!
 # Fillings in open sets and filled compact exhaustions
@@ -31,6 +32,8 @@ structural facts about fillings in open sets needed for hole-filling exhaustions
   component contained in `Ω` meets `K`, the filling of a compact set `K` in a set `Ω` with
   `Ω \ K` open is compact
   (`IsCompact.fillIn_of_forall_isCompact_connectedComponent_inter_nonempty`);
+* in a preconnected, locally compact, locally connected Hausdorff space, the filling of a compact
+  set in a set whose difference with it is open is compact (`IsCompact.fillIn`);
 * in a locally compact, locally connected Hausdorff space in which every compact connected
   component meets each stage `K n`, the stages `fillIn univ (K n)` of a compact exhaustion `K` form
   a compact exhaustion (`CompactExhaustion.fillIn`).
@@ -39,9 +42,9 @@ structural facts about fillings in open sets needed for hole-filling exhaustions
 
 * `IsOpen.fillIn_subset_interior_fillIn`: each filling lies in the interior of the next whenever
   `K ⊆ interior K'` and `Ω \ K` is open.
-* `IsPreconnected.fillIn`, `IsConnected.fillIn` and
-  `IsCompact.fillIn_of_forall_isCompact_connectedComponent_inter_nonempty`: connectedness and
-  compactness of fillings when `Ω \ K` is open.
+* `IsPreconnected.fillIn`, `IsConnected.fillIn`,
+  `IsCompact.fillIn_of_forall_isCompact_connectedComponent_inter_nonempty` and `IsCompact.fillIn`:
+  connectedness and compactness of fillings when `Ω \ K` is open.
 * `CompactExhaustion.fillIn` and `CompactExhaustion.fillIn_apply`: in a locally compact, locally
   connected Hausdorff space in which every compact connected component meets each stage, filling
   every stage of a compact exhaustion in the whole space.
@@ -87,7 +90,7 @@ theorem _root_.IsPreconnected.fillIn [LocallyConnectedSpace X] [PreconnectedSpac
         union_subset ((TauCeti.fillIn Ω).le_closure K)
           (hΩK.connectedComponentIn_compl_subset_fillIn hyS),
         Or.inl hkK, Or.inr (mem_connectedComponentIn hyKc),
-        hKpre.union_connectedComponentIn_compl ⟨k, hkK⟩ hyKc⟩
+        hKpre.union_connectedComponentIn_compl y⟩
   · have hKempty : K = ∅ := Set.not_nonempty_iff_eq_empty.mp hKne
     subst K
     rcases (show IsOpen Ω from by simpa using hΩK).fillIn_empty_eq_empty_or_univ with hS | hS
@@ -105,50 +108,66 @@ theorem _root_.IsCompact.fillIn_of_forall_isCompact_connectedComponent_inter_non
     (hΩK : IsOpen (Ω \ K))
     (hX : ∀ x : X, connectedComponent x ⊆ Ω → IsCompact (connectedComponent x) →
       (connectedComponent x ∩ K).Nonempty) : IsCompact (TauCeti.fillIn Ω K) := by
-  set B := {x : X | IsCompact (closure (connectedComponentIn Kᶜ x))}
-  obtain ⟨L, hL, hKL⟩ := exists_compact_superset hK
-  obtain ⟨F, hF⟩ := TauCeti.exists_finset_connectedComponentIn_compl_eq hK.isClosed hL hKL
-  classical
-  -- Points of `fillIn Ω K` outside `L` lie in one of the finitely many bounded complementary
-  -- components crossing `frontier L`.
-  have hcover : TauCeti.fillIn Ω K ⊆
-      L ∪ ⋃ z ∈ F.filter (· ∈ B), closure (connectedComponentIn Kᶜ z) := by
-    intro x hx
-    by_cases hxL : x ∈ L
-    · exact Or.inl hxL
-    rcases mem_fillIn_iff.mp hx with hxK | ⟨hxΩK, hcpt, hsub⟩
-    · exact Or.inl (interior_subset (hKL hxK))
-    have hCeq : connectedComponentIn (Ω \ K) x = connectedComponentIn Kᶜ x :=
-      connectedComponentIn_sdiff_eq_of_closure_subset hΩK hxΩK hsub
-    have hxC : x ∈ connectedComponentIn Kᶜ x :=
-      hCeq ▸ mem_connectedComponentIn hxΩK
-    by_cases hmeet : (connectedComponentIn Kᶜ x ∩ frontier L).Nonempty
-    · obtain ⟨z, hzF, hzC⟩ := hF x hmeet
-      have hzB : z ∈ B := by
-        change IsCompact (closure (connectedComponentIn Kᶜ z))
-        rw [hzC, ← hCeq]
-        exact hcpt
-      refine Or.inr (mem_iUnion₂.2 ⟨z, Finset.mem_filter.2 ⟨hzF, hzB⟩, ?_⟩)
-      rw [hzC, ← hCeq]
-      exact subset_closure (mem_connectedComponentIn hxΩK)
-    · -- Otherwise the component is clopen and contains the whole component of `x` in `X`, which is
-      -- a compact connected component of `X` contained in `Ω`: it must meet `K`.
-      have hClopen : IsClopen (connectedComponentIn Kᶜ x) :=
-        isClopen_connectedComponentIn_compl hK.isClosed hKL hxL hmeet
-      have hDsubC : connectedComponent x ⊆ connectedComponentIn Kᶜ x :=
-        hClopen.connectedComponent_subset hxC
-      have hCΩ : connectedComponentIn Kᶜ x ⊆ Ω := by
-        rw [← hCeq]
-        exact (connectedComponentIn_subset (Ω \ K) x).trans sdiff_subset
-      have hDcomp : connectedComponent x ⊆ closure (connectedComponentIn (Ω \ K) x) := by
-        rw [hCeq]
-        exact hDsubC.trans subset_closure
-      obtain ⟨z, hzD, hzK⟩ := hX x (hDsubC.trans hCΩ)
-        (hcpt.of_isClosed_subset isClosed_connectedComponent hDcomp)
-      exfalso
-      exact (connectedComponentIn_subset Kᶜ x (hDsubC hzD)) hzK
-  refine IsCompact.of_isClosed_subset ?_ (hK.isClosed.fillIn hΩK) hcover
-  exact hL.union ((F.filter (· ∈ B)).isCompact_biUnion fun z hz => (Finset.mem_filter.1 hz).2)
+  refine hK.isCompact_of_isClosed_forall_isCompact_connectedComponent_inter_nonempty
+    (hK.isClosed.fillIn hΩK) (fun x hx ↦ ?_) (fun x hx hxcpt ↦ ?_)
+  · rcases mem_fillIn_iff.mp hx with hxK | ⟨hxΩK, hcpt, hsub⟩
+    · rw [connectedComponentIn_eq_empty (by simpa using hxK), closure_empty]
+      exact isCompact_empty
+    · have hCeq : connectedComponentIn (Ω \ K) x = connectedComponentIn Kᶜ x :=
+        connectedComponentIn_sdiff_eq_of_closure_subset hΩK hxΩK hsub
+      rw [← hCeq]
+      exact hcpt
+  · rcases mem_fillIn_iff.mp hx with hxK | ⟨hxΩK, -, hsub⟩
+    · exact ⟨x, mem_connectedComponent, hxK⟩
+    · -- If the whole component of `x` lies in its component in `Ω \ K`, then it is compact and
+      -- contained in `Ω`, so it meets `K`, contradicting its lying in `Kᶜ`.
+      by_cases hDsubC : connectedComponent x ⊆ connectedComponentIn (Ω \ K) x
+      · exfalso
+        obtain ⟨z, hzD, hzK⟩ := hX x (hDsubC.trans
+          ((connectedComponentIn_subset (Ω \ K) x).trans sdiff_subset)) hxcpt
+        exact (connectedComponentIn_subset (Ω \ K) x (hDsubC hzD)).2 hzK
+      -- Otherwise the component meets the frontier of its component in `Ω \ K`, which lies in `K`.
+      · obtain ⟨y, hyD, hyC⟩ := not_subset.mp hDsubC
+        obtain ⟨z, hzD, hzfr⟩ := IsPreconnected.inter_frontier_nonempty
+          (isPreconnected_connectedComponent (x := x))
+          (V := connectedComponentIn (Ω \ K) x)
+          ⟨x, mem_connectedComponent, mem_connectedComponentIn hxΩK⟩
+          ⟨y, hyD, hyC⟩
+        exact ⟨z, hzD, frontier_connectedComponentIn_sdiff_subset hΩK hsub hzfr⟩
+
+/-- **The filling of a compact set is compact.** In a preconnected, locally compact, locally
+connected Hausdorff space, the filling of a compact set in a set whose difference with it is open is
+compact. -/
+theorem _root_.IsCompact.fillIn [T2Space X] [LocallyConnectedSpace X]
+    [WeaklyLocallyCompactSpace X] [PreconnectedSpace X]
+    {K Ω : Set X} (hK : IsCompact K) (hΩK : IsOpen (Ω \ K)) :
+    IsCompact (TauCeti.fillIn Ω K) := by
+  by_cases hKne : K.Nonempty
+  · refine hK.fillIn_of_forall_isCompact_connectedComponent_inter_nonempty hΩK fun x _ _ ↦ ?_
+    rw [PreconnectedSpace.connectedComponent_eq_univ]
+    obtain ⟨k, hk⟩ := hKne
+    exact ⟨k, mem_univ k, hk⟩
+  · have hKempty : K = ∅ := Set.not_nonempty_iff_eq_empty.mp hKne
+    subst K
+    rcases (show IsOpen Ω from by simpa using hΩK).fillIn_empty_eq_empty_or_univ with h | h
+    · rw [h]; exact isCompact_empty
+    · -- In the nonempty case `Ω = univ`, and compactness of the component of a point forces
+      -- `univ` to be compact.
+      have hΩ : Ω = univ := by
+        refine Subset.antisymm (subset_univ Ω) ?_
+        rw [← h]
+        exact fillIn_subset (empty_subset Ω)
+      rw [h]
+      rcases isEmpty_or_nonempty X with hX | hX
+      · rw [Set.univ_eq_empty_iff.2 hX]
+        exact isCompact_empty
+      · let x : X := Classical.choice hX
+        have hx : x ∈ TauCeti.fillIn Ω (∅ : Set X) := by rw [h]; exact mem_univ x
+        rcases mem_fillIn_iff.mp hx with hxempty | ⟨-, hcpt, -⟩
+        · exact hxempty.elim
+        · rw [hΩ, sdiff_empty, connectedComponentIn_univ,
+            PreconnectedSpace.connectedComponent_eq_univ, closure_univ] at hcpt
+          exact hcpt
 
 /-- In a preconnected, locally connected space, if `Ω \ K` is open, the filling of a connected set
 is connected. -/

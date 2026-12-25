@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Polygon.Simple
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-public import TauCeti.Topology.FilledHull.Basic
+public import TauCeti.Topology.FilledHull
 import Mathlib.Analysis.Convex.Between
 import TauCeti.Analysis.Complex.PlaneSeparation.Inside
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg

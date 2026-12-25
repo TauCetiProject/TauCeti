@@ -235,7 +235,7 @@ TauCeti/Topology/Algebra/Homeomorph/Congr.lean	["TauCeti.Homeomorph.homeoCongr",
 TauCeti/Topology/Algebra/Module/BilinearForm.lean	["TauCeti.ContinuousLinearMap.separatingLeft_toBilinForm_iff_injective"]
 TauCeti/Topology/ConnectedComponents.lean	["TauCeti.Homeomorph.image_connectedComponent"]
 TauCeti/Topology/Covering/Quotient.lean	["TauCeti.IsQuotientCoveringMap.isEvenlyCovered_of_smul_disjoint","TauCeti.IsQuotientCoveringMap.isCoveringMap_of_comp"]
-TauCeti/Topology/FilledHull/Basic.lean	["TauCeti.IsPreconnected.subset_filledHull"]
+TauCeti/Topology/FilledHull.lean	["TauCeti.IsPreconnected.subset_filledHull"]
 TauCeti/Topology/Frontier.lean	["TauCeti.IsPreconnected.inter_frontier_nonempty"]
 TauCeti/Topology/Homotopy/Covering.lean	["TauCeti.IsCoveringMap.map_injective","TauCeti.IsCoveringMap.mapOfEq_injective","TauCeti.IsCoveringMap.existsUnique_continuousMap_lifts_of_range_le_subgroup","TauCeti.IsCoveringMap.existsUnique_continuousMap_lifts_of_subsingleton_fundamentalGroup","TauCeti.IsCoveringMap.fundamentalGroupEquivFiber","TauCeti.IsCoveringMap.fundamentalGroupEquivFiber_apply_coe","TauCeti.IsCoveringMap.fundamentalGroupEquivFiber_apply","TauCeti.IsCoveringMap.fundamentalGroupEquivFiber_apply_symm_apply","TauCeti.IsCoveringMap.fundamentalGroupEquivFiber_apply_symm_apply_coe"]
 TauCeti/Topology/Homotopy/HomotopyGroup/Covering.lean	["TauCeti.IsCoveringMap.homotopyGroupMulEquiv","TauCeti.IsCoveringMap.homotopyGroupMulEquiv_apply","TauCeti.IsCoveringMap.homotopyGroupPiMulEquiv","TauCeti.IsCoveringMap.homotopyGroupPiMulEquiv_apply"]

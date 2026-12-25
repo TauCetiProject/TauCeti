@@ -48,13 +48,12 @@ Without additional hypotheses on `K`, the hull need not be closed or connected.
 ## Compactness
 
 For the bornology of relatively compact sets in a locally compact Hausdorff, locally connected
-space in which every compact connected component meets `K`, the filled hull of a compact set `K`
-is compact (`IsCompact.isCompact_setOf_isCompact_closure_connectedComponentIn_compl`): every
-relatively compact component of `Kᶜ` either meets the frontier of a compact neighbourhood `L` of
-`K`, in which case it is one of the finitely many components covering that frontier, or it lies
-inside `L`; a component lying outside `L` would be clopen in the whole space, hence contain a
-compact component, which meets `K ⊆ interior L` although it is contained in that component outside
-`L`. This feeds the construction of locally finite proper rays in
+space with no compact connected component, the filled hull of a compact set `K` is compact
+(`IsCompact.isCompact_setOf_isCompact_closure_connectedComponentIn_compl`): every relatively
+compact component of `Kᶜ` either meets the frontier of a compact neighbourhood `L` of `K`, in which
+case it is one of the finitely many components covering that frontier, or it lies inside `L`; a
+component lying outside `L` would be clopen in the whole space, hence contain a compact component.
+This feeds the construction of locally finite proper rays in
 `TauCeti/Topology/Connected/ProperRay.lean`.
 
 ## Planar enclosure
@@ -74,9 +73,6 @@ Carathéodory boundary correspondence in `TauCeti/Analysis/Complex/Conformal/Car
   `TauCeti.filledHull_mono` its two structural properties.
 * `TauCeti.filledHull_eq_self` — filling a set whose complement is preconnected and unbounded
   changes nothing.
-* `TauCeti.filledHull_eq_univ` and `TauCeti.filledHull_empty` — in a bounded space the filled hull
-  is the whole space, and in a preconnected space whose cobounded filter is nontrivial the empty
-  hull is empty.
 * `IsClosed.isOpen_filledHull_sdiff`, `IsClosed.isClosed_filledHull`, and
   `IsClosed.frontier_filledHull_sdiff_subset` — for a closed set in a locally connected space,
   the bounded complementary components form an open set whose frontier lies in that set;
@@ -94,7 +90,8 @@ Carathéodory boundary correspondence in `TauCeti/Analysis/Complex/Conformal/Car
 * `TauCeti.frontier_subset_frontier_of_forall_connectedComponentIn_compl_subset` — if `K ⊆ S` and
   every component of `Kᶜ` meeting `S` lies in `S`, then `frontier S ⊆ frontier K`; the frontier
   containment for the filled hull is its instance for `S = filledHull K`.
-* `IsCompact.isCompact_setOf_isCompact_closure_connectedComponentIn_compl` — a compact set together
+* `IsCompact.isCompact_setOf_isCompact_closure_connectedComponentIn_compl` — in a locally compact
+  Hausdorff, locally connected space with no compact connected component, a compact set together
   with the relatively compact components of its complement is compact.
 * `TauCeti.exists_mem_not_isCompact_closure_connectedComponentIn_compl` — a set with noncompact
   closure meets a component of the complement of a compact set which again has noncompact closure.
@@ -203,24 +200,6 @@ the basic example. -/
 theorem filledHull_eq_self_of_isPreconnected_frontier [PreconnectedSpace E] (hK : IsOpen K)
     (hf : IsPreconnected (frontier K)) (hu : ¬ IsBounded Kᶜ) : filledHull K = K :=
   filledHull_eq_self (isPreconnected_compl_of_isPreconnected_frontier hK hf) hu
-
-/-- In a bounded space every complementary component is bounded, so filling any set fills the
-whole space. -/
-@[simp]
-theorem filledHull_eq_univ [BoundedSpace E] (K : Set E) : filledHull K = univ :=
-  eq_univ_of_forall fun _ => mem_filledHull_iff.mpr
-    (BoundedSpace.bounded_univ.subset (subset_univ _))
-
-/-- In a preconnected space whose cobounded filter is nontrivial, filling the empty set changes
-nothing: the complement of `∅` is the whole space, which is preconnected and unbounded. -/
-@[simp]
-theorem filledHull_empty [PreconnectedSpace E] [(Bornology.cobounded E).NeBot] :
-    filledHull (∅ : Set E) = ∅ := by
-  have hu : ¬ IsBounded (univ : Set E) := by
-    rw [isBounded_univ, ← cobounded_eq_bot_iff]
-    exact (inferInstance : Filter.NeBot (Bornology.cobounded E)).ne
-  simpa using filledHull_eq_self (K := (∅ : Set E)) (by simpa using isPreconnected_univ)
-    (by simpa using hu)
 
 /-- **A preconnected set that a set cuts off from infinity lies in its filled hull.** If `S` is
 preconnected and disjoint from `K`, then `S` lies in a single connected component of `Kᶜ`; meeting
@@ -331,28 +310,21 @@ open Set
 
 variable {X : Type*} [TopologicalSpace X] [T2Space X] [WeaklyLocallyCompactSpace X]
 
-/-- **The filled hull of a compact set is compact.** In a locally compact Hausdorff, locally
-connected space in which every compact connected component meets `K`, the compact set `K` together
-with the connected components of `Kᶜ` having compact closure is compact. This set is the filled hull
-of `K` for the bornology of relatively compact sets; points of `K` belong to it because their
-component in `Kᶜ` is empty. -/
-theorem IsCompact.isCompact_setOf_isCompact_closure_connectedComponentIn_compl
-    [LocallyConnectedSpace X] {K : Set X} (hK : IsCompact K)
-    (hX : ∀ x : X, IsCompact (connectedComponent x) → (connectedComponent x ∩ K).Nonempty) :
-    IsCompact {x | IsCompact (closure (connectedComponentIn Kᶜ x))} := by
-  set B := {x | IsCompact (closure (connectedComponentIn Kᶜ x))}
-  have hB : IsClosed B := by
-    let : Bornology X := .relativelyCompact X
-    have hBK : B = TauCeti.filledHull K := by
-      ext x
-      simp [B, Bornology.relativelyCompact.isBounded_iff]
-    exact hBK ▸ hK.isClosed.isClosed_filledHull
+/-- **A compactness criterion for closed sets of compactly enclosed points.** Let `K` be compact
+and `S` a closed set every point of which has compact closure of its component in `Kᶜ`. If every
+compact connected component of a point of `S` meets `K`, then `S` is compact. -/
+theorem IsCompact.isCompact_of_isClosed_forall_isCompact_connectedComponent_inter_nonempty
+    [LocallyConnectedSpace X] {K S : Set X} (hK : IsCompact K) (hSclosed : IsClosed S)
+    (hSB : ∀ x ∈ S, IsCompact (closure (connectedComponentIn Kᶜ x)))
+    (hcomp : ∀ x ∈ S, IsCompact (connectedComponent x) →
+      (connectedComponent x ∩ K).Nonempty) :
+    IsCompact S := by
+  set B := {x : X | IsCompact (closure (connectedComponentIn Kᶜ x))}
   obtain ⟨L, hL, hKL⟩ := exists_compact_superset hK
-  -- Finitely many components of `Kᶜ` cover the frontier of the compact neighbourhood `L`.
   obtain ⟨F, hF⟩ := TauCeti.exists_finset_connectedComponentIn_compl_eq hK.isClosed hL hKL
   classical
   refine (hL.union ((F.filter (· ∈ B)).isCompact_biUnion fun z hz ↦
-    (Finset.mem_filter.1 hz).2)).of_isClosed_subset hB fun y hy ↦ ?_
+    (Finset.mem_filter.1 hz).2)).of_isClosed_subset hSclosed fun y hyS ↦ ?_
   by_cases hyL : y ∈ L
   · exact Or.inl hyL
   right
@@ -362,15 +334,35 @@ theorem IsCompact.isCompact_setOf_isCompact_closure_connectedComponentIn_compl
   · -- A component meeting the frontier of `L` is one of the covering components.
     obtain ⟨z, hzF, hCz⟩ := hF y hCfr
     refine mem_iUnion₂.2 ⟨z, Finset.mem_filter.2 ⟨hzF, ?_⟩, ?_⟩
-    · simpa [B, hCz] using hy
+    · simpa [B, hCz] using hSB y hyS
     · exact subset_closure (hCz ▸ hyC)
   · -- Otherwise the component lies outside `L`, so it is clopen and contains a component of `X`.
     exfalso
     have hClopen := TauCeti.isClopen_connectedComponentIn_compl hK.isClosed hKL hyL hCfr
-    have hcomp : connectedComponent y ⊆ closure C :=
+    have hDcomp : connectedComponent y ⊆ closure C :=
       (hClopen.connectedComponent_subset hyC).trans subset_closure
-    obtain ⟨z, hzy, hzK⟩ := hX y (hy.of_isClosed_subset isClosed_connectedComponent hcomp)
+    obtain ⟨z, hzy, hzK⟩ := hcomp y hyS
+      ((hSB y hyS).of_isClosed_subset isClosed_connectedComponent hDcomp)
     exact (connectedComponentIn_subset Kᶜ y (hClopen.connectedComponent_subset hyC hzy)) hzK
+
+/-- **The filled hull of a compact set is compact.** In a locally compact Hausdorff, locally
+connected space with no compact connected component, a compact set `K` together with the
+connected components of `Kᶜ` having compact closure is compact. This set is the filled hull of `K`
+for the bornology of relatively compact sets; points of `K` belong to it because their component in
+`Kᶜ` is empty. -/
+theorem IsCompact.isCompact_setOf_isCompact_closure_connectedComponentIn_compl
+    [LocallyConnectedSpace X] {K : Set X} (hK : IsCompact K)
+    (hX : ∀ x : X, ¬IsCompact (connectedComponent x)) :
+    IsCompact {x | IsCompact (closure (connectedComponentIn Kᶜ x))} := by
+  set B := {x | IsCompact (closure (connectedComponentIn Kᶜ x))}
+  have hB : IsClosed B := by
+    let : Bornology X := .relativelyCompact X
+    have hBK : B = TauCeti.filledHull K := by
+      ext x
+      simp [B, Bornology.relativelyCompact.isBounded_iff]
+    exact hBK ▸ hK.isClosed.isClosed_filledHull
+  exact hK.isCompact_of_isClosed_forall_isCompact_connectedComponent_inter_nonempty hB
+    (fun _ hx => hx) (fun x _ hx => absurd hx (hX x))
 
 namespace TauCeti
 
@@ -382,8 +374,7 @@ theorem exists_mem_not_isCompact_closure_connectedComponentIn_compl [LocallyConn
     (hS : ¬IsCompact (closure S)) (hL : IsCompact L) :
     ∃ y ∈ S, ¬IsCompact (closure (connectedComponentIn Lᶜ y)) := by
   by_contra! h
-  have hB := hL.isCompact_setOf_isCompact_closure_connectedComponentIn_compl
-    (fun x hx => absurd hx (hX x))
+  have hB := hL.isCompact_setOf_isCompact_closure_connectedComponentIn_compl hX
   exact hS (hB.of_isClosed_subset isClosed_closure (closure_minimal h hB.isClosed))
 
 /-- **Nested escaping points.** In a locally compact Hausdorff, locally connected space with no
@@ -429,7 +420,7 @@ theorem exists_isCompact_finite_connectedComponents_compl [LocallyConnectedSpace
   obtain ⟨M, hM, hL₀M⟩ := exists_compact_superset hL₀
   set L := {x | IsCompact (closure (connectedComponentIn L₀ᶜ x))}
   have hL : IsCompact L := hL₀.isCompact_setOf_isCompact_closure_connectedComponentIn_compl
-    (fun x hx => absurd hx (not_isCompact_connectedComponent x))
+    not_isCompact_connectedComponent
   have hL₀L : L₀ ⊆ L := fun _ ↦ isCompact_closure_connectedComponentIn_compl_of_mem
   -- Outside `L`, the components of `X \ L` are the components of `X \ L₀`.
   have hcomp (x : X) (hx : x ∈ Lᶜ) : connectedComponentIn Lᶜ x = connectedComponentIn L₀ᶜ x := by

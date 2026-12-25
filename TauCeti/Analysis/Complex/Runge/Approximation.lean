@@ -17,6 +17,7 @@ import TauCeti.Analysis.Complex.Runge.Basic
 import TauCeti.Analysis.Complex.Runge.SimpleFraction
 import TauCeti.Analysis.Normed.Module.FilledHull
 import TauCeti.Analysis.Normed.Module.FilledIn
+import TauCeti.Topology.FilledIn.Exhaustion
 import TauCeti.LinearAlgebra.Complex.Finrank
 
 /-!

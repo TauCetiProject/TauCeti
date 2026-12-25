@@ -116,8 +116,8 @@ space by them.
 * `TauCeti.exists_mem_closure_connectedComponentIn_compl_inter_frontier`: in a preconnected,
   locally connected space, the closure of a complementary component of a nonempty set meets the
   frontier of the set.
-* `IsPreconnected.union_connectedComponentIn_compl`: a nonempty preconnected set together with a
-  complementary component is preconnected.
+* `IsPreconnected.union_connectedComponentIn_compl`: in a preconnected, locally connected space, a
+  preconnected set together with a complementary component is preconnected.
 * `TauCeti.connectedComponentIn_eq_of_lt`: a preconnected set on which a function stays on one
   side of a value it never takes is a connected component.
 * `TauCeti.connectedComponentIn_compl_Icc_eq_Ioi`, `TauCeti.connectedComponentIn_compl_Icc_eq_Iio`:
@@ -599,25 +599,30 @@ theorem exists_mem_closure_connectedComponentIn_compl_inter_frontier [LocallyCon
   exact ⟨a, frontier_subset_closure ha,
     frontier_connectedComponentIn_compl_subset_frontier (A := K) y ha⟩
 
-/-- A nonempty preconnected set `K` together with any component `U` of `Kᶜ` is preconnected: the
-closure of `U` meets the frontier of `K`, where `U` attaches to `K`. -/
+/-- In a preconnected, locally connected space, a preconnected set together with any complementary
+component is preconnected. -/
 theorem _root_.IsPreconnected.union_connectedComponentIn_compl [LocallyConnectedSpace X]
-    [PreconnectedSpace X] {K : Set X} (hKpre : IsPreconnected K) (hKne : K.Nonempty) {y : X}
-    (hy : y ∈ Kᶜ) : IsPreconnected (K ∪ connectedComponentIn Kᶜ y) := by
-  set U := connectedComponentIn Kᶜ y
-  have hUpre : IsPreconnected U := isPreconnected_connectedComponentIn
-  obtain ⟨a, haCl, haFrontK⟩ :=
-    exists_mem_closure_connectedComponentIn_compl_inter_frontier hKne hy
-  have haKU : a ∈ K ∪ U := by
-    by_cases haK : a ∈ K
-    · exact Or.inl haK
-    · exact Or.inr ((Set.closure_connectedComponentIn_inter_self Kᶜ y).subset
-        ⟨haCl, by simpa using haK⟩)
-  have hKa : IsPreconnected (insert a K) :=
-    hKpre.subset_closure (subset_insert a K)
-      (insert_subset (frontier_subset_closure haFrontK) subset_closure)
-  have h := hKa.union_of_mem_of_mem_closure hUpre (mem_insert_iff.mpr (Or.inl rfl)) haCl
-  rwa [insert_union, insert_eq_of_mem haKU] at h
+    [PreconnectedSpace X] {K : Set X} (hKpre : IsPreconnected K) (y : X) :
+    IsPreconnected (K ∪ connectedComponentIn Kᶜ y) := by
+  by_cases hyK : y ∈ K
+  · rw [connectedComponentIn_eq_empty (by simpa using hyK), union_empty]
+    exact hKpre
+  by_cases hKne : K.Nonempty
+  · obtain ⟨a, haCl, haFrontK⟩ :=
+      exists_mem_closure_connectedComponentIn_compl_inter_frontier hKne hyK
+    have haKU : a ∈ K ∪ connectedComponentIn Kᶜ y := by
+      by_cases haK : a ∈ K
+      · exact Or.inl haK
+      · exact Or.inr ((Set.closure_connectedComponentIn_inter_self Kᶜ y).subset
+          ⟨haCl, by simpa using haK⟩)
+    have hKa : IsPreconnected (insert a K) :=
+      hKpre.subset_closure (subset_insert a K)
+        (insert_subset (frontier_subset_closure haFrontK) subset_closure)
+    have h := hKa.union_of_mem_of_mem_closure isPreconnected_connectedComponentIn
+      (mem_insert_iff.mpr (Or.inl rfl)) haCl
+    rwa [insert_union, insert_eq_of_mem haKU] at h
+  · rw [Set.not_nonempty_iff_eq_empty.mp hKne]
+    simpa [connectedComponentIn_univ] using isPreconnected_univ
 
 /-- A component of a larger set contained in a smaller set is a component of the smaller set. -/
 theorem connectedComponentIn_eq_of_mem_of_subset {S T : Set X} {x y : X}

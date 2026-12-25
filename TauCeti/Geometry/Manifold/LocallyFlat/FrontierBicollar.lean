@@ -22,8 +22,9 @@ bicollar, its positive side in `interior D` and its negative side in `Dᶜ`; its
 `frontier D` by `TauCeti.FrontierBicollar.range_subset_frontier`.
 
 The structure records only these side inclusions and the bicollar witness; it does not assume that
-`D` is closed or that the image of `f` is a connected component of `frontier D`. Each lemma below
-states the additional hypotheses it needs:
+`D` is closed or that the image of `f` is a connected component of `frontier D`. The basic lemmas
+below state the additional hypotheses they need, while the connected-frontier results at the end
+use the standing hypotheses stated there:
 
 * `TauCeti.FrontierBicollar.range_subset_frontier`: the image of `f` lies in `frontier D`;
 * `TauCeti.FrontierBicollar.preimage_eq` and `TauCeti.FrontierBicollar.apply_mem_iff`: for closed
@@ -49,18 +50,20 @@ states the additional hypotheses it needs:
 
 The file also proves the purely topological connected-frontier results that
 `TauCeti/Geometry/Manifold/DeRham/ConnectedFrontier.lean` specialises to manifolds with vanishing
-first de Rham cohomology. Under the hypothesis that, at each point of the collar, the two sides of
-the bicollar lie in disjoint complementary components of its image:
+first de Rham cohomology. Throughout that section, `M` is locally connected, `D` is closed,
+`interior D` is preconnected, and the frontier bicollars have closed images and preconnected
+domains. Under the additional hypothesis that the two sides of the bicollar lie in disjoint
+complementary components of its image at each collar point (at the collar point meeting `frontier Z`
+for the first result):
 
 * `TauCeti.FrontierBicollar.frontier_connectedComponentIn_compl_inter_closure_interior_subset_range`:
   the part of the frontier of a complementary component `Z` of `D` in `closure (interior D)` lies
   in the image of a frontier bicollar meeting `frontier Z`;
 * `TauCeti.FrontierBicollar.isPreconnected_frontier_connectedComponentIn_compl_of_cover`: the
-  frontier of a complementary component is preconnected when it is covered by frontier bicollars
-  with closed images and preconnected domains;
-* `TauCeti.FrontierBicollar.isConnected_frontier_connectedComponentIn_compl_of_cover`: the same
-  under the additional hypotheses that `M` is preconnected, `z₀ ∈ Dᶜ` and `interior D` is connected
-  (in particular nonempty).
+  frontier of a complementary component is preconnected when it is covered by frontier bicollars;
+* `TauCeti.FrontierBicollar.isConnected_frontier_connectedComponentIn_compl_of_cover`: the same,
+  with connected frontier, under the additional hypotheses that `M` is preconnected, `z₀ ∈ Dᶜ` and
+  `interior D` is connected (in particular nonempty).
 
 ## Main results
 
@@ -77,12 +80,12 @@ the bicollar lie in disjoint complementary components of its image:
 * `TauCeti.FrontierBicollar.range_subset_frontier_connectedComponentIn_compl_of_mem_frontier`: for
   preconnected domain `N`, an image meeting `frontier Z` lies wholly in `frontier Z`.
 * `TauCeti.FrontierBicollar.frontier_connectedComponentIn_compl_inter_closure_interior_subset_range`:
-  under disjointness of the two complementary components at a collar point, the part of the
-  frontier of a complementary component in `closure (interior D)` lies in the collar image.
+  under the standing hypotheses and disjointness at a collar point meeting `frontier Z`, the part of
+  the frontier of a complementary component `Z` in `closure (interior D)` lies in the collar image.
 * `TauCeti.FrontierBicollar.isPreconnected_frontier_connectedComponentIn_compl_of_cover` and
-  `TauCeti.FrontierBicollar.isConnected_frontier_connectedComponentIn_compl_of_cover`: a frontier
-  covered by frontier bicollars whose two sides at each point lie in disjoint complementary
-  components is preconnected, and connected when `M` is preconnected, `z₀ ∈ Dᶜ` and `interior D`
+  `TauCeti.FrontierBicollar.isConnected_frontier_connectedComponentIn_compl_of_cover`: under the
+  standing hypotheses and disjointness at every collar point, a frontier covered by frontier
+  bicollars is preconnected, and connected when `M` is preconnected, `z₀ ∈ Dᶜ` and `interior D`
   is connected.
 -/
 

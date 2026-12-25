@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
-public import TauCeti.Topology.FilledHull.Basic
+public import TauCeti.Topology.FilledHull
 
 /-!
 # Holomorphic logarithms of linear factors near a closed set

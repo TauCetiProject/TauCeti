@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.Convex
-public import TauCeti.Topology.FilledHull.Basic
+public import TauCeti.Topology.FilledHull
 public import TauCeti.Analysis.Normed.Module.Ball.Exterior
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Analysis.LocallyConvex.Separation
@@ -18,9 +18,9 @@ import TauCeti.Topology.Bornology.Basic
 # Boundedness and diameter of filled hulls
 
 The filled hull `TauCeti.filledHull K` is `K` together with the bounded connected components of
-its complement. Its topological API is in `TauCeti/Topology/FilledHull/Basic.lean`. In a real
-seminormed space, filling preserves boundedness and diameter: for nonempty `K`, the filled hull
-lies in `closedConvexHull ℝ K`, which has the same diameter as `K`.
+its complement. Its topological API is in `TauCeti/Topology/FilledHull.lean`. In a real seminormed
+space, filling preserves boundedness and diameter: for nonempty `K`, the filled hull lies in
+`closedConvexHull ℝ K`, which has the same diameter as `K`.
 
 The containment uses the geometric Hahn–Banach separation theorem
 (`geometric_hahn_banach_point_closed`). A point outside the closed convex hull lies in an open
@@ -52,6 +52,7 @@ regularity assumptions on `K`. The related frontier bound in
   and diameter.
 * `TauCeti.diam_le_diam_of_subset_filledHull` and
   `IsPreconnected.diam_le_diam_of_disjoint` — sets enclosed by a bounded `K` are no wider than `K`.
+* `TauCeti.filledHull_empty` — the empty hull is empty in a nontrivial real normed space.
 * `TauCeti.connectedComponentIn_compl_eq_of_unbounded_component` — the unbounded complementary
   component of a bounded set is unique in dimension at least two.
 * `TauCeti.mem_filledHull_or_mem_filledHull_of_notMem_connectedComponentIn` — of two points in
@@ -192,6 +193,16 @@ theorem _root_.IsPreconnected.diam_le_diam_of_disjoint (hS : IsPreconnected S) (
   diam_le_diam_of_subset_filledHull hK (hS.subset_filledHull hSK hne)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {K : Set E}
+
+/-- The filled hull of the empty set is empty in a nontrivial real normed space. This does not
+extend to seminormed spaces with identically zero seminorm. -/
+@[simp]
+theorem filledHull_empty [Nontrivial E] : filledHull (∅ : Set E) = ∅ := by
+  apply filledHull_eq_self
+  · rw [compl_empty]
+    exact isPreconnected_univ
+  · rw [compl_empty]
+    exact NormedSpace.unbounded_univ ℝ E
 
 variable {x y : E}
 

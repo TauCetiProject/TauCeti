@@ -11,7 +11,6 @@ public import TauCeti.Topology.FilledIn.Basic
 -- Provides `NormedSpace.toLocallyConvexSpace`, hence `LocallyConnectedSpace E`.
 import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.Analysis.Normed.Module.Connected
-import TauCeti.Analysis.Normed.Module.FilledHull
 
 /-!
 # Normed-space operations on sets filled in an open set
@@ -21,25 +20,21 @@ import TauCeti.Analysis.Normed.Module.FilledHull
 `Ω`) and defines `TauCeti.fillIn Ω K`, the union of `K` with all relatively compact components of
 `Ω \ K` in `Ω`.
 
-In a real normed space, boundedness of filled hulls (`TauCeti.isBounded_filledHull`) and
-connectedness of punctured open sets in real dimension greater than one
-(`IsPreconnected.sdiff_of_isOpen_of_isDiscrete_of_one_lt_rank`) supply two further operations on
+In a real normed space, connectedness of punctured open sets in real dimension greater than one
+(`IsPreconnected.sdiff_of_isOpen_of_isDiscrete_of_one_lt_rank`) supplies a further operation on
 domain-relative filled sets, independent of compact exhaustions:
 
-* In a proper real normed space, filling a compact set `K` in a set `Ω` with `Ω \ K` open produces
-  a compact set (`IsCompact.fillIn`), combining `IsClosed.fillIn` with enclosure inside
-  `TauCeti.filledHull K`, obtained from `IsOpen.fillIn_subset_fillIn` and `TauCeti.fillIn_univ`.
 * When `1 < Module.rank ℝ E` and `Ω \ K` is open, inserting a single point `z` into a set `K` filled
   in `Ω` preserves `TauCeti.IsFilledIn` (`TauCeti.IsFilledIn.insert`), since puncturing a connected
   component of `Ω \ K` at `z` leaves it preconnected.
 
-Both results enter the topological identification of `TauCeti.holomorphicHull Ω K` in
-`TauCeti/Analysis/Complex/Runge/Approximation.lean`.
+This enters the topological identification of `TauCeti.holomorphicHull Ω K` in
+`TauCeti/Analysis/Complex/Runge/Approximation.lean`. Compactness of `TauCeti.fillIn Ω K` for compact
+`K` with `Ω \ K` open is proved in the general topological setting in
+`TauCeti/Topology/FilledIn/Exhaustion.lean` (`IsCompact.fillIn`).
 
 ## Main results
 
-* `IsCompact.fillIn`: filling a compact set in a set whose difference with it is open produces a
-  compact set.
 * `TauCeti.IsFilledIn.insert`: inserting a point preserves `TauCeti.IsFilledIn` in real dimension
   greater than one.
 
@@ -52,23 +47,6 @@ Both results enter the topological identification of `TauCeti.holomorphicHull Ω
 public section
 
 open Metric Set
-
-section CompactFill
-
-open TauCeti
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E]
-
-/-- In a proper real normed space, filling a compact set `K` in a set `Ω` with `Ω \ K` open
-produces a compact set. -/
-protected theorem IsCompact.fillIn {K Ω : Set E} (hK : IsCompact K) (hΩK : IsOpen (Ω \ K)) :
-    IsCompact (TauCeti.fillIn Ω K) :=
-  isCompact_of_isClosed_isBounded (hK.isClosed.fillIn hΩK)
-    ((isBounded_filledHull.mpr hK.isBounded).subset (by
-      rw [← fillIn_univ]
-      exact hΩK.fillIn_subset_fillIn (subset_univ Ω)))
-
-end CompactFill
 
 namespace TauCeti
 

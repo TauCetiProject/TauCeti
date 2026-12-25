@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
-public import TauCeti.Topology.FilledHull.Basic
+public import TauCeti.Topology.FilledHull
 import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Analysis.Complex.Pompeiu.Discretization
 import TauCeti.Analysis.Complex.Runge.Rational.SimpleFraction

@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.MetricSpace.ProperSpace
-public import TauCeti.Topology.FilledHull.Basic
+public import TauCeti.Topology.FilledHull
 import TauCeti.Topology.ConnectedComponents
-import TauCeti.Topology.Frontier
 
 /-!
 # Sets filled in an open set
@@ -59,11 +58,7 @@ Filled compact exhaustions of open sets in proper real normed spaces are constru
 * `TauCeti.mem_fillIn_univ_iff`, `TauCeti.fillIn_univ_eq_univ` and
   `TauCeti.fillIn_univ_empty_eq_empty`: membership in `fillIn univ K` (a `simp` lemma), the value of
   filling any set in a compact space, and the value of filling the empty set in a noncompact
-  preconnected space; the latter two agree with `TauCeti.fillIn_univ` through the `simp` lemmas
-  `TauCeti.filledHull_eq_univ`, which needs `[BoundedSpace E]`, and `TauCeti.filledHull_empty`,
-  which needs `[(Bornology.cobounded E).NeBot]`. That instance follows from
-  `compactSpace_iff_isBounded_univ` in a proper noncompact space and from
-  `NormedSpace.unbounded_univ` in a nontrivial normed space.
+  preconnected space.
 * `IsOpen.fillIn_empty_eq_empty_or_univ`: in a preconnected, locally connected space, filling the
   empty set in an open set yields either nothing or the whole space.
 * `IsOpen.isOpen_fillIn_sdiff`, `IsOpen.frontier_fillIn_subset_frontier`,
@@ -256,19 +251,11 @@ theorem _root_.IsOpen.fillIn_subset_fillIn [LocallyConnectedSpace X] {K Ω Ω' :
   rcases mem_fillIn_iff.mp hx with hxK | ⟨hxΩK, hcpt, hsub⟩
   · exact (fillIn Ω').le_closure K hxK
   have hxΩ'K : x ∈ Ω' \ K := ⟨h hxΩK.1, hxΩK.2⟩
-  -- The component of `x` in `Ω' \ K` stays in its component in `Ω \ K`: otherwise it would cross
-  -- the frontier of the latter, which lies in `K`.
-  have hCsub : connectedComponentIn (Ω' \ K) x ⊆ connectedComponentIn (Ω \ K) x := by
-    intro y hy
-    by_contra hyC
-    have hpre : IsPreconnected (connectedComponentIn (Ω' \ K) x) :=
-      isPreconnected_connectedComponentIn
-    obtain ⟨z, hzS, hzfr⟩ := hpre.inter_frontier_nonempty
-      (V := connectedComponentIn (Ω \ K) x)
-      ⟨x, mem_connectedComponentIn hxΩ'K, mem_connectedComponentIn hxΩK⟩
-      ⟨y, hy, hyC⟩
-    exact (connectedComponentIn_subset (Ω' \ K) x hzS).2
-      (frontier_connectedComponentIn_sdiff_subset hΩK hsub hzfr)
+  -- The component of `x` in `Ω' \ K` lies in `Kᶜ`, hence in `connectedComponentIn Kᶜ x`, which
+  -- equals its component in `Ω \ K`.
+  have hCsub : connectedComponentIn (Ω' \ K) x ⊆ connectedComponentIn (Ω \ K) x :=
+    (connectedComponentIn_mono x (sdiff_subset_compl Ω' K)).trans
+      (connectedComponentIn_sdiff_eq_of_closure_subset hΩK hxΩK hsub).ge
   refine Or.inr ⟨hxΩ'K, hcpt.of_isClosed_subset isClosed_closure (closure_mono hCsub), ?_⟩
   exact (closure_mono hCsub).trans (hsub.trans h)
 

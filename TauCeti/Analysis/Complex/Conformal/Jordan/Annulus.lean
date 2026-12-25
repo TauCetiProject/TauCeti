@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.FilledHull.Basic
+public import TauCeti.Topology.FilledHull
 public import TauCeti.Topology.JordanCurve.Basic
 import TauCeti.Analysis.Complex.Circle.Path
 import TauCeti.Analysis.Complex.Conformal.Jordan.Quadrilateral

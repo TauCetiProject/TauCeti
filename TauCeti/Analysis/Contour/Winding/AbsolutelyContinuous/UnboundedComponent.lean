@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.ConstantSpeed
 public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.LocallyConstant
-public import TauCeti.Topology.FilledHull.Basic
+public import TauCeti.Topology.FilledHull
 import TauCeti.Analysis.Contour.Winding.UnboundedComponent
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Function.MetricDerivative.ConstantSpeed

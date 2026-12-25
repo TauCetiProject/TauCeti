@@ -10,7 +10,7 @@ public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Topology.ConnectedComponents
 import TauCeti.Topology.Compactness.Compact
-import TauCeti.Topology.FilledHull.Basic
+import TauCeti.Topology.FilledHull
 
 /-!
 # Ends of a topological space
@@ -28,7 +28,7 @@ complementary components, which is the classical description of ends.
 In a preconnected, locally connected, locally compact Hausdorff space, every compact set lies in
 the interior of a compact set whose complement has finitely many components, none of them with
 compact closure (`TauCeti.exists_isCompact_finite_connectedComponents_compl`, in
-`TauCeti/Topology/FilledHull/Basic.lean`). If the space is moreover σ-compact, each complementary
+`TauCeti/Topology/FilledHull.lean`). If the space is moreover σ-compact, each complementary
 component with noncompact closure contains an end. A space is *connected at infinity* when, far
 enough out, any two points are joined by a path avoiding a prescribed compact set. For
 preconnected, locally path-connected, σ-compact, locally compact Hausdorff spaces, this says

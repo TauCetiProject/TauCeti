@@ -9,7 +9,7 @@ public import Mathlib.Topology.Compactification.OnePoint.Basic
 public import Mathlib.Topology.Connected.PathConnected
 public import Mathlib.Topology.MetricSpace.Defs
 public import Mathlib.Topology.MetricSpace.ProperSpace
-public import TauCeti.Topology.FilledHull.Basic
+public import TauCeti.Topology.FilledHull
 import TauCeti.Topology.ConnectedComponents
 
 /-!

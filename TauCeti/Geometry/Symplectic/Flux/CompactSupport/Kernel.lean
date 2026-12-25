@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.DeRham.Euclidean
 public import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 public import TauCeti.Geometry.Symplectic.Flux.CompactSupport.Hamiltonian
 public import TauCeti.Geometry.Symplectic.Flux.Hamiltonian.Kernel
-public import TauCeti.Topology.FilledHull.Basic
+public import TauCeti.Topology.FilledHull
 
 /-!
 # `Ham_c = Symp_(c,0)` when `H¹_c(M) = 0`

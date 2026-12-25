@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.Analysis.Complex.Conformal.SquareRoots
-public import TauCeti.Topology.FilledHull.Basic
+public import TauCeti.Topology.FilledHull
 import TauCeti.Analysis.Complex.Conformal.RiemannMapping.Existence
 import TauCeti.Analysis.Contour.Primitive
 import TauCeti.Analysis.Complex.PlaneSeparation.Basic
@@ -21,7 +21,7 @@ An open set `U ⊆ ℂ` *has no holes* when every connected component of `ℂ \ 
 is, when `TauCeti.filledHull U ⊆ U`. This file proves that a connected open set without holes is
 simply connected. Hence a connected open set whose frontier is connected and whose complement is
 unbounded is simply connected, since such a set has no holes
-(`TauCeti.filledHull_eq_self_of_isPreconnected_frontier`, in `Topology/FilledHull/Basic.lean`). In
+(`TauCeti.filledHull_eq_self_of_isPreconnected_frontier`, in `Topology/FilledHull.lean`). In
 particular a bounded domain whose frontier is a Jordan curve is simply connected, a Jordan curve
 being connected; this is `TauCeti.IsJordanDomain.isSimplyConnected`, in
 `Conformal/Jordan/Domain.lean`.
