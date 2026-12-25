@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.SetTheory.Ordinal.Basic
+import Mathlib.Order.Interval.Set.InitialSeg
 
 /-!
 # Canonical well-orders of ordinals
@@ -75,12 +76,8 @@ variable {o : Ordinal.{u}}
 /-- The order type of the elements of `o.ToType` below `a` is the ordinal represented by `a`. -/
 @[simp]
 theorem typein_lt_eq_toOrd (a : o.ToType) :
-    typein (α := o.ToType) (· < ·) a = (toOrd a : Ordinal) := by
-  let f : InitialSeg (α := o.ToType) (β := Ordinal.{u}) (· < ·) (· < ·) :=
-    ⟨⟨⟨fun a ↦ (toOrd a : Ordinal), Subtype.val_injective.comp mk.symm.injective⟩,
-      Subtype.coe_lt_coe.trans mk.symm.lt_iff_lt⟩,
-      fun a b hb ↦ ⟨mk ⟨b, hb.trans (toOrd a).property⟩, by simp⟩⟩
-  exact InitialSeg.eq (typein (α := o.ToType) (· < ·) : InitialSeg _ _) f a
+    typein (α := o.ToType) (· < ·) a = (toOrd a : Ordinal) :=
+  PrincipalSeg.eq _ (.relIsoTrans mk.symm.toRelIsoLT (Set.principalSegIio o)) a
 
 /-- The number of elements of `o.ToType` below `a` is the cardinality of the ordinal represented
 by `a`. -/

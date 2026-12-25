@@ -18,7 +18,8 @@ public section
 
 open Cardinal Set
 
-/-- The intersection of a stationary set and a closed unbounded set is stationary. -/
+/-- In a well-order whose cofinality is not `ℵ₀`, the intersection of a stationary set and a closed
+unbounded set is stationary. -/
 theorem IsStationary.inter_isClub {α : Type*} [LinearOrder α] [WellFoundedLT α] {s t : Set α}
     (hα : Order.cof α ≠ ℵ₀) (hs : IsStationary s) (ht : IsClub t) : IsStationary (s ∩ t) := by
   intro u hu

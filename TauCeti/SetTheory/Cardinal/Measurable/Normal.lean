@@ -8,7 +8,7 @@ module
 public import Mathlib.SetTheory.Cardinal.Cofinality.Club
 public import TauCeti.Order.Filter.CountableInter
 public import TauCeti.SetTheory.Cardinal.Measurable.Basic
-import Mathlib.Order.PartialSups
+import Mathlib.Order.Interval.Set.Infinite
 import TauCeti.SetTheory.Cardinal.Inaccessible
 import TauCeti.SetTheory.Ordinal.ToType
 
@@ -127,6 +127,37 @@ theorem IsNormal.exists_eventually_eq (hU : U.IsNormal) {g : α → α}
     (hg : ∀ᶠ a in U, g a < a) : ∃ b, ∀ᶠ a in U, g a = b :=
   (isNormal_iff_forall_regressive.mp hU).2 g hg
 
+/-- An order carrying a normal ultrafilter has uncountable cofinality. -/
+theorem IsNormal.aleph0_lt_cof (hU : U.IsNormal) : ℵ₀ < Order.cof α := by
+  by_contra! hle
+  have : Nonempty α := U.neBot.nonempty
+  have := hU.noMaxOrder
+  obtain ⟨s, hs, hcard⟩ := Order.exists_cof_eq α
+  have : NoMaxOrder s := ⟨fun x ↦ by
+    obtain ⟨y, hxy⟩ := exists_gt (x : α)
+    obtain ⟨z, hz, hyz⟩ := hs y
+    exact ⟨⟨z, hz⟩, hxy.trans_le hyz⟩⟩
+  have := hs.nonempty.to_subtype
+  have : Infinite s := NoMaxOrder.infinite
+  have : Countable s := mk_le_aleph0_iff.mp (hcard.trans_le hle)
+  -- Enumerate a countable cofinal set without repetition, and let `h` map each term to the next.
+  obtain ⟨e⟩ : Nonempty (ℕ ≃ s) := nonempty_equiv_of_countable
+  have he : Function.Injective fun n ↦ (e n : α) := Subtype.val_injective.comp e.injective
+  let h : α → α := Function.extend (fun n ↦ (e n : α)) (fun n ↦ (e (n + 1) : α)) id
+  -- A point above the first term that is closed under `h` is above every term.
+  obtain ⟨a, ha₀, ha⟩ := U.nonempty_of_mem <|
+    U.inter_mem (hU.Ioi_mem (e 0 : α)) (hU.eventually_forall_lt h)
+  have hlt (n : ℕ) : (e n : α) < a := by
+    induction n with
+    | zero => exact ha₀
+    | succ n ih => simpa only [h, he.extend_apply] using ha _ ih
+  obtain ⟨b, hb, hab⟩ := hs a
+  exact (hlt (e.symm ⟨b, hb⟩)).not_ge (by simpa using hab)
+
+/-- A countable preorder, such as `ℕ` or `Finset ℕ`, carries no normal ultrafilter. -/
+theorem not_isNormal_of_countable [Countable α] (U : Ultrafilter α) : ¬ U.IsNormal :=
+  fun hU ↦ (hU.aleph0_lt_cof.trans_le (Order.cof_le_cardinalMk α)).not_ge mk_le_aleph0
+
 end Preorder
 
 section LinearOrder
@@ -166,37 +197,6 @@ theorem IsNormal.mem_of_isClub (hU : U.IsNormal) {C : Set α} (hC : IsClub C) : 
 theorem IsNormal.isStationary_of_mem (hU : U.IsNormal) {s : Set α} (hs : s ∈ U) :
     IsStationary s :=
   fun _ hC ↦ U.nonempty_of_mem (U.inter_mem hs (hU.mem_of_isClub hC))
-
-/-- An order carrying a normal ultrafilter has uncountable cofinality. -/
-theorem IsNormal.aleph0_lt_cof (hU : U.IsNormal) : ℵ₀ < Order.cof α := by
-  by_contra! hle
-  have : Nonempty α := U.neBot.nonempty
-  have := hU.noMaxOrder
-  obtain ⟨s, hs, hcard⟩ := Order.exists_cof_eq α
-  obtain ⟨e, rfl⟩ := (le_aleph0_iff_set_countable.mp (hcard.trans_le hle)).exists_eq_range
-    hs.nonempty
-  -- An increasing sequence `t` that is cofinal in `α`.
-  let t := partialSups e
-  have ht (b : α) : ∃ n, b < t n := by
-    obtain ⟨b', hb'⟩ := exists_gt b
-    obtain ⟨_, ⟨n, rfl⟩, hn⟩ := hs b'
-    exact ⟨n, hb'.trans_le (hn.trans (le_partialSups e n))⟩
-  -- No point `a > t 0` is closed under a function sending `b` to a term above every `t n ≤ b`.
-  classical
-  obtain ⟨a, ha0, ha⟩ := U.nonempty_of_mem <| U.inter_mem (hU.Ioi_mem (t 0))
-    (hU.eventually_forall_lt fun b ↦ t (Nat.find (ht b)))
-  have hex : ∃ n, a ≤ t n := (ht a).imp fun _ ↦ le_of_lt
-  obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero (n := Nat.find hex) fun h0 ↦
-    (Nat.find_spec hex).not_gt (h0 ▸ ha0)
-  have hma : t m < a := not_le.mp (Nat.find_min hex (hm ▸ m.lt_succ_self))
-  have hlt := Nat.find_spec (ht (t m))
-  have hmn := t.monotone.reflect_lt hlt
-  exact (ha (t m) hma).not_ge
-    ((Nat.find_spec hex).trans (t.monotone (hm ▸ Nat.succ_le_of_lt hmn)))
-
-/-- A countable linear order, such as `ℕ`, carries no normal ultrafilter. -/
-theorem not_isNormal_of_countable [Countable α] (U : Ultrafilter α) : ¬ U.IsNormal :=
-  fun hU ↦ (hU.aleph0_lt_cof.trans_le (Order.cof_le_cardinalMk α)).not_ge mk_le_aleph0
 
 end LinearOrder
 
