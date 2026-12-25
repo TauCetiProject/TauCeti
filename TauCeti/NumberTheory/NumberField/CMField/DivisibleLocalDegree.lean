@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.LocalDegree
 import TauCeti.NumberTheory.NumberField.CMField.Extension
+import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.PrimitiveRoot
 import TauCeti.NumberTheory.NumberField.Cyclotomic.LocalDegree
 
 /-!
@@ -57,8 +58,7 @@ theorem exists_isCMField_forall_dvd_finrank_adicCompletion (K : Type u) [Field K
   let L := CyclotomicField (3 * m) K
   have hL : NumberField L := IsCyclotomicExtension.numberField {3 * m} K L
   have : IsTotallyComplex L :=
-    nrRealPlaces_eq_zero_iff.mp <| InfinitePlace.IsPrimitiveRoot.nrRealPlaces_eq_zero_of_two_lt
-      (by omega : 2 < 3 * m) (IsCyclotomicExtension.zeta_spec (3 * m) K L)
+    (IsCyclotomicExtension.zeta_spec (3 * m) K L).isTotallyComplex (by omega)
   refine ⟨L, inferInstance, hL, inferInstance,
     (isTotallyReal_or_isCMField_of_isCyclotomicExtension {3 * m} K L
       hK).resolve_left IsTotallyComplex.not_isTotallyReal, fun v hv w _ ↦ ?_⟩

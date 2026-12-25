@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Character.Twist
+import TauCeti.LinearAlgebra.Exact
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.LinearCharacter.Extension
 
@@ -71,7 +72,11 @@ those components.
 * `Representation.apply_mem_charEigenspace_of_forall_commute`: the eigensubmodule of the
   restriction along `ι : Δ →* G` is stable under the elements commuting with the image of `ι`.
 * `Representation.exists_mem_charEigenspace_of_apply_mem_span`: over a field, a nonzero vector
-  spanning a `G`-stable line lies in `V^χ` for some linear character `χ`.
+  spanning a `G`-stable line lies in `V^χ` for some linear character `χ`;
+  `Representation.finrank_charEigenspace_of_span_singleton_eq_top`: on a line with character `ψ`,
+  the `χ`-eigenspace has dimension `1` if `χ = ψ` and `0` otherwise.
+* `Representation.IntertwiningMap.finrank_charEigenspace_eq_add`: over a field in which `#G` is
+  invertible, `dim V^χ` is additive in short exact sequences with finite-dimensional middle term.
 * `Representation.charSum_apply_mem`, `Representation.charSum_apply_of_mem`,
   `Representation.charSum_comp_charSum`: `S_χ` lands in `V^χ`, is `#G` on `V^χ`, and squares to
   `#G • S_χ`.
@@ -413,6 +418,20 @@ theorem exact_charEigenspaceMap (hG : IsUnit (Nat.card G : k)) {f : Intertwining
     rw [← hv]
     exact Subtype.ext <| (h _).2 ⟨v, rfl⟩
 
+/-- **Multiplicities are additive in short exact sequences.** Over a field in which `#G` is
+invertible, the dimensions of the `χ`-eigenspaces in a short exact sequence `0 → V → W → U → 0`
+with `W` finite-dimensional satisfy `dim W^χ = dim V^χ + dim U^χ`. -/
+theorem finrank_charEigenspace_eq_add {K V W U : Type*} [Field K] [AddCommGroup V] [Module K V]
+    [AddCommGroup W] [Module K W] [FiniteDimensional K W] [AddCommGroup U] [Module K U]
+    {ρ : Representation K G V} {σ : Representation K G W} {τ : Representation K G U}
+    (χ : G →* Kˣ) (hG : IsUnit (Nat.card G : K)) {f : IntertwiningMap ρ σ}
+    {f' : IntertwiningMap σ τ} (hf : Function.Injective f) (hf' : Function.Surjective f')
+    (h : Function.Exact f f') :
+    finrank K (σ.charEigenspace χ) =
+      finrank K (ρ.charEigenspace χ) + finrank K (τ.charEigenspace χ) :=
+  (exact_charEigenspaceMap χ hG h).finrank_eq_add (charEigenspaceMap_injective χ hf)
+    (charEigenspaceMap_surjective χ hG hf')
+
 end IntertwiningMap
 
 end Exact
@@ -432,6 +451,27 @@ theorem exists_mem_charEigenspace_of_apply_mem_span {v : V} (hv : v ≠ 0)
   refine ⟨(ρ.eigenCharacter (smul_left_injective K hv)).comp f, (mem_charEigenspace_iff _ _).mpr ?_⟩
   intro g
   simpa [f] using (ρ.eigenCharacter_apply_smul (smul_left_injective K hv) (f g)).symm
+
+/-- **The multiplicity of a character in a line.** If a representation over a field is spanned by a
+nonzero vector `v` on which the group acts through the character `ψ`, then its `χ`-eigenspace is a
+line for `χ = ψ` and zero for `χ ≠ ψ`. -/
+theorem finrank_charEigenspace_of_span_singleton_eq_top {v : V} (hv : v ≠ 0)
+    (hspan : Submodule.span K {v} = ⊤) {ψ : G →* Kˣ} (hψ : v ∈ ρ.charEigenspace ψ)
+    (χ : G →* Kˣ) [Decidable (χ = ψ)] :
+    finrank K (ρ.charEigenspace χ) = if χ = ψ then 1 else 0 := by
+  split_ifs with h
+  · have htop : ρ.charEigenspace χ = ⊤ := by
+      rwa [eq_top_iff, ← hspan, Submodule.span_singleton_le_iff_mem, h]
+    rw [htop, ← hspan, finrank_span_singleton hv]
+  · have hbot : ρ.charEigenspace χ = ⊥ := by
+      refine (Submodule.eq_bot_iff _).2 fun w hw ↦ ?_
+      obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 (hspan ▸ Submodule.mem_top (x := w))
+      by_contra hcv
+      refine h (MonoidHom.ext fun g ↦ Units.ext (smul_left_injective K hcv ?_))
+      have h1 := (mem_charEigenspace_iff ρ χ).1 hw g
+      rw [map_smul, (mem_charEigenspace_iff ρ ψ).1 hψ g, smul_comm] at h1
+      exact h1.symm
+    rw [hbot, finrank_bot]
 
 end StableLine
 
