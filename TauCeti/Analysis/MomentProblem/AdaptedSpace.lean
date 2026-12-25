@@ -23,8 +23,8 @@ representation theorem below.
 The **representation theorem on adapted spaces** (Schmüdgen, Theorem 1.8) says that on a locally
 compact Hausdorff space `X`, a linear functional `L` on an adapted space `E` is nonnegative on the
 nonnegative elements of `E` exactly when some regular measure `μ` makes every `f ∈ E` integrable
-with `∫ f dμ = L f`. Unlike the Riesz–Markov–Kakutani theorem, `E` may contain unbounded functions
-and `μ` need not be finite.
+with `∫ f dμ = L f`. Unlike in the Riesz–Markov–Kakutani theorem for `C_c(X, ℝ)`, `E` may contain
+unbounded functions. As there, `μ` need not be finite.
 
 ## Main definitions and results
 
@@ -130,10 +130,7 @@ private theorem exists_positiveLinearMap_le (hE : IsAdapted E) {L : E →ₗ[ℝ
       smul_mem' := fun _ _ hf ↦ hf.smul_left }
   set F := E ⊔ Cc
   let s : PointedCone ℝ F :=
-    { carrier := {h | 0 ≤ (h : C(X, ℝ))}
-      add_mem' := fun ha hb x ↦ add_nonneg (ha x) (hb x)
-      zero_mem' := fun _ ↦ le_rfl
-      smul_mem' := fun c _ hh x ↦ mul_nonneg c.val_nonneg (hh x) }
+    (PointedCone.nonneg ℝ (X → ℝ)).comap (FunLike.coeLinearMap ℝ C(X, ℝ) ∘ₗ F.subtype)
   let f : F →ₗ.[ℝ] ℝ := ⟨E.comap F.subtype, L ∘ₗ F.subtype.restrict fun _ hx ↦ hx⟩
   have hs (h : F) : h ∈ s ↔ 0 ≤ (h : C(X, ℝ)) := Iff.rfl
   obtain ⟨G, hGf, hGs⟩ := riesz_extension s f (fun x hx ↦ hL _ hx) fun y ↦ by
@@ -155,6 +152,19 @@ private theorem exists_positiveLinearMap_le (hE : IsAdapted E) {L : E →ₗ[ℝ
   · have := hGs (ι φ - ⟨e, Submodule.mem_sup_left e.property⟩) (sub_nonneg.2 h)
     rwa [map_sub, hGE, sub_nonneg] at this
 
+/-- A nonnegative continuous function agrees on a compact set `K` with a compactly supported
+continuous function lying between `0` and itself: multiply it by a Urysohn function equal to `1`
+on `K`. -/
+private theorem exists_eqOn_nonneg_le [T2Space X] [LocallyCompactSpace X] {f : C(X, ℝ)}
+    (hf : 0 ≤ f) {K : Set X} (hK : IsCompact K) :
+    ∃ ψ : C_c(X, ℝ), EqOn ψ f K ∧ (∀ x, 0 ≤ ψ x) ∧ ∀ x, ψ x ≤ f x := by
+  obtain ⟨φ, hφK, -, hφc, hφ01⟩ :=
+    exists_continuous_one_zero_of_isCompact hK isClosed_empty (disjoint_empty K)
+  refine ⟨⟨f * φ, hφc.mul_left⟩, fun x hx ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
+  · simp [hφK hx]
+  · simpa using mul_nonneg (hf x) (hφ01 x).1
+  · simpa using mul_le_of_le_one_right (hf x) (hφ01 x).2
+
 section Measure
 
 variable [T2Space X] [LocallyCompactSpace X] [MeasurableSpace X] [BorelSpace X]
@@ -167,22 +177,17 @@ private theorem setLIntegral_le
     {f : E} (hf : 0 ≤ (f : C(X, ℝ))) {K : Set X} (hK : IsCompact K) :
     ∫⁻ x in K, ENNReal.ofReal ((f : C(X, ℝ)) x) ∂RealRMK.rieszMeasure Λ ≤
       ENNReal.ofReal (L f) := by
-  obtain ⟨φ, hφK, -, hφc, hφ01⟩ :=
-    exists_continuous_one_zero_of_isCompact hK isClosed_empty (disjoint_empty K)
-  let ψ : C_c(X, ℝ) := ⟨(f : C(X, ℝ)) * φ, hφc.mul_left⟩
-  have hψ (x : X) : ψ x = (f : C(X, ℝ)) x * φ x := rfl
-  have hψf : ψ.toContinuousMap ≤ f := ContinuousMap.le_def.2 fun x ↦ by
-    simpa [hψ] using mul_le_of_le_one_right (hf x) (hφ01 x).2
+  obtain ⟨ψ, hψK, hψ₀, hψf⟩ := exists_eqOn_nonneg_le hf hK
   calc ∫⁻ x in K, ENNReal.ofReal ((f : C(X, ℝ)) x) ∂RealRMK.rieszMeasure Λ
       = ∫⁻ x in K, ENNReal.ofReal (ψ x) ∂RealRMK.rieszMeasure Λ :=
-        setLIntegral_congr_fun hK.measurableSet fun x hx ↦ by simp [hψ, hφK hx]
+        setLIntegral_congr_fun hK.measurableSet fun x hx ↦ by rw [hψK hx]
     _ ≤ ∫⁻ x, ENNReal.ofReal (ψ x) ∂RealRMK.rieszMeasure Λ := setLIntegral_le_lintegral _ _
     _ = ENNReal.ofReal (∫ x, ψ x ∂RealRMK.rieszMeasure Λ) :=
         (ofReal_integral_eq_lintegral_ofReal
           (ψ.continuous.integrable_of_hasCompactSupport ψ.hasCompactSupport)
-          (ae_of_all _ fun x ↦ by simpa [hψ] using mul_nonneg (hf x) (hφ01 x).1)).symm
-    _ ≤ ENNReal.ofReal (L f) :=
-        ENNReal.ofReal_le_ofReal ((RealRMK.integral_rieszMeasure Λ ψ).trans_le (hΛ ψ f hψf))
+          (ae_of_all _ hψ₀)).symm
+    _ ≤ ENNReal.ofReal (L f) := ENNReal.ofReal_le_ofReal
+        ((RealRMK.integral_rieszMeasure Λ ψ).trans_le (hΛ ψ f (ContinuousMap.le_def.2 hψf)))
 
 /-- Under the hypothesis of `setLIntegral_le`, `∫ f dμ ≤ L f` for every nonnegative `f` in an
 adapted space `E`: `f` vanishes off the union of the compact sets off which `f ≤ g / (n + 1)` for
@@ -210,14 +215,14 @@ private theorem lintegral_le (hE : IsAdapted E)
 integrable with `∫ f dμ ≤ L f`. -/
 private theorem integrable_and_integral_le (hE : IsAdapted E)
     (hΛ : ∀ (φ : C_c(X, ℝ)) (f : E), φ.toContinuousMap ≤ f → Λ φ ≤ L f)
-    (hL : ∀ f : E, 0 ≤ (f : C(X, ℝ)) → 0 ≤ L f) {f : E} (hf : 0 ≤ (f : C(X, ℝ))) :
+    {f : E} (hf : 0 ≤ (f : C(X, ℝ))) :
     Integrable (f : C(X, ℝ)) (RealRMK.rieszMeasure Λ) ∧
       ∫ x, (f : C(X, ℝ)) x ∂RealRMK.rieszMeasure Λ ≤ L f := by
   have hf' : 0 ≤ᵐ[RealRMK.rieszMeasure Λ] (f : C(X, ℝ)) := ae_of_all _ fun x ↦ hf x
   have hfi : Integrable (f : C(X, ℝ)) (RealRMK.rieszMeasure Λ) :=
     ⟨(f : C(X, ℝ)).continuous.aestronglyMeasurable, (hasFiniteIntegral_iff_ofReal hf').2
       ((lintegral_le hE hΛ hf).trans_lt ENNReal.ofReal_lt_top)⟩
-  refine ⟨hfi, (ENNReal.ofReal_le_ofReal_iff (hL f hf)).1 ?_⟩
+  refine ⟨hfi, (ENNReal.ofReal_le_ofReal_iff ((map_zero Λ).symm.trans_le (hΛ 0 f hf))).1 ?_⟩
   rw [ofReal_integral_eq_lintegral_ofReal hfi hf']
   exact lintegral_le hE hΛ hf
 
@@ -227,36 +232,31 @@ adapted space `E`: if `g` dominates `f` and `φ = 1` on a compact set off which 
 private theorem le_integral (hE : IsAdapted E)
     (hΛ : ∀ (φ : C_c(X, ℝ)) (f : E), φ.toContinuousMap ≤ f → Λ φ ≤ L f)
     (hΛ' : ∀ (φ : C_c(X, ℝ)) (f : E), (f : C(X, ℝ)) ≤ φ.toContinuousMap → L f ≤ Λ φ)
-    (hL : ∀ f : E, 0 ≤ (f : C(X, ℝ)) → 0 ≤ L f) {f : E} (hf : 0 ≤ (f : C(X, ℝ))) :
+    {f : E} (hf : 0 ≤ (f : C(X, ℝ))) :
     L f ≤ ∫ x, (f : C(X, ℝ)) x ∂RealRMK.rieszMeasure Λ := by
   obtain ⟨g, hgE, hg₀, hg⟩ := hE.exists_dominating f f.property hf
   have hf₀ (x : X) : 0 ≤ (f : C(X, ℝ)) x := by simpa using ContinuousMap.le_def.1 hf x
   have hg₀' (x : X) : 0 ≤ g x := by simpa using ContinuousMap.le_def.1 hg₀ x
   set g' : E := ⟨g, hgE⟩
-  have hLg : 0 ≤ L g' := hL g' hg₀
-  have hfi := (integrable_and_integral_le hE hΛ hL hf).1
+  have hLg : 0 ≤ L g' := (map_zero Λ).symm.trans_le (hΛ 0 g' hg₀)
+  have hfi := (integrable_and_integral_le hE hΛ hf).1
   refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
   set ε := δ / (L g' + 1)
   have hε : 0 < ε := by positivity
   obtain ⟨K, hK, hfK⟩ := hg ε hε
-  obtain ⟨φ, hφK, -, hφc, hφ01⟩ :=
-    exists_continuous_one_zero_of_isCompact hK isClosed_empty (disjoint_empty K)
-  let ψ : C_c(X, ℝ) := ⟨(f : C(X, ℝ)) * φ, hφc.mul_left⟩
-  have hψ (x : X) : ψ x = (f : C(X, ℝ)) x * φ x := rfl
+  obtain ⟨ψ, hψK, hψ₀, hψf⟩ := exists_eqOn_nonneg_le hf hK
   have h₁ : L (f - ε • g') ≤ Λ ψ := hΛ' ψ _ <| ContinuousMap.le_def.2 fun x ↦ by
     simp only [Submodule.coe_sub, Submodule.coe_smul, sub_apply, smul_apply, smul_eq_mul,
-      CompactlySupportedContinuousMap.coe_toContinuousMap, hψ, g']
+      CompactlySupportedContinuousMap.coe_toContinuousMap, g']
     by_cases hx : x ∈ K
-    · rw [hφK hx, Pi.one_apply, mul_one]
+    · rw [hψK hx]
       linarith [mul_nonneg hε.le (hg₀' x)]
     · have := hfK x hx
       rw [abs_of_nonneg (hf₀ x), abs_of_nonneg (hg₀' x)] at this
-      linarith [mul_nonneg (hf₀ x) (hφ01 x).1]
+      linarith [hψ₀ x]
   have h₂ : Λ ψ ≤ ∫ x, (f : C(X, ℝ)) x ∂RealRMK.rieszMeasure Λ := by
     rw [← RealRMK.integral_rieszMeasure Λ ψ]
-    refine integral_mono_of_nonneg (ae_of_all _ fun x ↦ ?_) hfi (ae_of_all _ fun x ↦ ?_)
-    · simpa [hψ] using mul_nonneg (hf x) (hφ01 x).1
-    · simpa [hψ] using mul_le_of_le_one_right (hf x) (hφ01 x).2
+    exact integral_mono_of_nonneg (ae_of_all _ hψ₀) hfi (ae_of_all _ hψf)
   have h₃ : ε * L g' ≤ δ := by
     rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
     nlinarith
@@ -286,8 +286,8 @@ theorem nonneg_iff_exists_measure_of_isAdapted [T2Space X] [LocallyCompactSpace 
   have key {f : E} (hf : 0 ≤ (f : C(X, ℝ))) :
       Integrable (f : C(X, ℝ)) (RealRMK.rieszMeasure Λ) ∧
         ∫ x, (f : C(X, ℝ)) x ∂RealRMK.rieszMeasure Λ = L f :=
-    have h := integrable_and_integral_le hE hΛ₁ hL hf
-    ⟨h.1, h.2.antisymm (le_integral hE hΛ₁ hΛ₂ hL hf)⟩
+    have h := integrable_and_integral_le hE hΛ₁ hf
+    ⟨h.1, h.2.antisymm (le_integral hE hΛ₁ hΛ₂ hf)⟩
   -- Every element of `E` is a difference of nonnegative ones.
   refine ⟨RealRMK.rieszMeasure Λ, inferInstance, fun f ↦ ?_⟩
   obtain ⟨g, hgE, h, hhE, hg, hh, hf⟩ := hE.exists_eq_sub f f.property
