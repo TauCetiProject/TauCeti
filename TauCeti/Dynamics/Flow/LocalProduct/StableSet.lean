@@ -16,8 +16,8 @@ points of the strong stable set `W^s(x)` whose forward orbit stays `δ`-close to
 every `δ > 0` and without any hyperbolicity, `W^s(x)` is the increasing union over the times `t` of
 the sets `g t ⁻¹' W^s_δ(g t x)`, and the weak stable set `W^cs(x)` is the union of the images of
 these sets under the flow. If the local strong stable sets of radius `δ` contract at the exponential
-rate `κ`, as they do for a flow with hyperbolic local product structure, the points of `W^s(x)`
-approach the orbit of `x` at every exponential rate above `-κ`.
+rate `κ` along the orbit of `x`, as they do for a flow with hyperbolic local product structure, the
+points of `W^s(x)` approach the orbit of `x` at every exponential rate above `-κ`.
 
 ## Main results
 
@@ -26,7 +26,7 @@ approach the orbit of `x` at every exponential rate above `-κ`.
   `Flow.strongUnstableSet_eq_iUnion` is the unstable version.
 * `Flow.weakStableSet_eq_iUnion_localWeakStableSet`: the weak stable set as a union of preimages of
   local weak stable sets.
-* `Flow.strongStableSetRateLT_eq_of_contraction`: with contraction at the rate `κ`,
+* `Flow.strongStableSetRateLT_eq_of_contraction`: with contraction at the rate `κ` along the orbit,
   `W^s_{<c}(x) = W^s(x)` for `-κ < c ≤ 0`.
 * `TauCeti.HasFlowHyperbolicLocalProductStructure.exists_strongStableSetRateLT_eq`: for a flow with
   hyperbolic local product structure, the strong stable and unstable sets are the exponential ones.
@@ -86,6 +86,15 @@ theorem eventually_apply_mem_localStrongStableSet (hδ : 0 < δ) (hy : y ∈ g.s
   filter_upwards [eventually_ge_atTop T] with t ht
   exact (apply_mem_localStrongStableSet_iff t).2 ⟨fun s hs ↦ hT s (ht.trans hs), hlim⟩
 
+/-- A point of the strong unstable set of `x` lies, from some time on, in the local strong unstable
+set of radius `δ > 0` of the point `g (-t) x` moving backwards. -/
+theorem eventually_apply_neg_mem_localStrongUnstableSet (hδ : 0 < δ)
+    (hy : y ∈ g.strongUnstableSet x) :
+    ∀ᶠ t in atTop, g (-t) y ∈ g.localStrongUnstableSet (g (-t) x) δ := by
+  rw [← strongStableSet_reverse] at hy
+  simpa only [coe_reverse_apply, localStrongStableSet_reverse] using
+    eventually_apply_mem_localStrongStableSet hδ hy
+
 /-- For every `δ > 0`, the strong stable set of `x` is the increasing union, over the times `t`, of
 the sets of points `y` with `g t y` in the local strong stable set `W^s_δ(g t x)`. No hyperbolicity
 is needed. -/
@@ -134,31 +143,31 @@ theorem weakStableSet_eq_iUnion_localWeakStableSet (g : Flow ℝ X) (hδ : 0 < �
   · have := g.localWeakStableSet_subset_weakStableSet _ δ hy
     rwa [weakStableSet_apply, apply_mem_weakStableSet_iff] at this
 
-/-- If the local strong stable sets of radius `δ > 0` contract at the exponential rate `κ`, the
-points of the strong stable set of `x` approach the orbit of `x` at every exponential rate above
-`-κ`. -/
-theorem strongStableSet_subset_strongStableSetRateLT {κ C c : ℝ} (hδ : 0 < δ) (hc : -κ < c)
-    (hcon : ∀ ⦃x y : X⦄, y ∈ g.localStrongStableSet x δ →
-      ∀ t : ℝ, 0 ≤ t → dist (g t x) (g t y) ≤ C * Real.exp (-(κ * t)) * dist x y) (x : X) :
+/-- If the local strong stable sets of radius `δ > 0` at the points of the orbit of `x` contract at
+the exponential rate `κ`, the points of the strong stable set of `x` approach the orbit of `x` at
+every exponential rate above `-κ`. -/
+theorem strongStableSet_subset_strongStableSetRateLT_of_contraction {κ C c : ℝ} (hδ : 0 < δ)
+    (hc : -κ < c) (hcon : ∀ s : ℝ, ∀ ⦃y : X⦄, y ∈ g.localStrongStableSet (g s x) δ →
+      ∀ t : ℝ, 0 ≤ t → dist (g t (g s x)) (g t y) ≤ C * Real.exp (-(κ * t)) * dist (g s x) y) :
     g.strongStableSet x ⊆ g.strongStableSetRateLT c x := by
   intro y hy
   obtain ⟨T, hT⟩ := (eventually_apply_mem_localStrongStableSet hδ hy).exists
   refine (apply_mem_strongStableSetRateLT_iff T).1 (mem_strongStableSetRateLT_iff_eventually.2
     ⟨-κ, hc, C * dist (g T x) (g T y), (eventually_ge_atTop 0).mono fun t ht ↦ ?_⟩)
   rw [dist_comm]
-  refine (hcon hT t ht).trans_eq ?_
+  refine (hcon T hT t ht).trans_eq ?_
   rw [← neg_mul]
   ring
 
-/-- If the local strong stable sets of radius `δ > 0` contract at the exponential rate `κ`, then for
-`-κ < c ≤ 0` the points approaching the orbit of `x` at a rate below `c` are all the points of the
-strong stable set of `x`. -/
+/-- If the local strong stable sets of radius `δ > 0` at the points of the orbit of `x` contract at
+the exponential rate `κ`, then for `-κ < c ≤ 0` the points approaching the orbit of `x` at a rate
+below `c` are all the points of the strong stable set of `x`. -/
 theorem strongStableSetRateLT_eq_of_contraction {κ C c : ℝ} (hδ : 0 < δ) (hκc : -κ < c)
-    (hc : c ≤ 0) (hcon : ∀ ⦃x y : X⦄, y ∈ g.localStrongStableSet x δ →
-      ∀ t : ℝ, 0 ≤ t → dist (g t x) (g t y) ≤ C * Real.exp (-(κ * t)) * dist x y) (x : X) :
+    (hc : c ≤ 0) (hcon : ∀ s : ℝ, ∀ ⦃y : X⦄, y ∈ g.localStrongStableSet (g s x) δ →
+      ∀ t : ℝ, 0 ≤ t → dist (g t (g s x)) (g t y) ≤ C * Real.exp (-(κ * t)) * dist (g s x) y) :
     g.strongStableSetRateLT c x = g.strongStableSet x :=
   (strongStableSetRateLT_subset_strongStableSet hc).antisymm
-    (strongStableSet_subset_strongStableSetRateLT hδ hκc hcon x)
+    (strongStableSet_subset_strongStableSetRateLT_of_contraction hδ hκc hcon)
 
 end Flow
 
@@ -178,9 +187,10 @@ theorem exists_strongStableSetRateLT_eq (h : HasFlowHyperbolicLocalProductStruct
         g.reverse.strongStableSetRateLT c x = g.strongUnstableSet x := by
   obtain ⟨δ, hδ, κ, hκ, C, -, hs, hu⟩ := h.contraction
   refine ⟨κ, hκ, fun c hc x ↦
-    ⟨Flow.strongStableSetRateLT_eq_of_contraction hδ hc.1 hc.2 hs x, ?_⟩⟩
+    ⟨Flow.strongStableSetRateLT_eq_of_contraction hδ hc.1 hc.2 fun _ _ hy ↦ hs hy, ?_⟩⟩
   rw [← Flow.strongStableSet_reverse]
-  exact Flow.strongStableSetRateLT_eq_of_contraction hδ hc.1 hc.2
-    (by simpa only [Flow.localStrongStableSet_reverse, Flow.reverse_apply] using hu) x
+  refine Flow.strongStableSetRateLT_eq_of_contraction (C := C) hδ hc.1 hc.2 fun s y hy ↦ ?_
+  rw [Flow.localStrongStableSet_reverse] at hy
+  simpa only [Flow.reverse_apply] using hu hy
 
 end TauCeti.HasFlowHyperbolicLocalProductStructure

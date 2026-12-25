@@ -7,22 +7,25 @@ module
 
 public import TauCeti.Dynamics.Flow.StrongStable
 public import TauCeti.Dynamics.StableSet
+import TauCeti.Dynamics.TopologicalEntropy.Flow
 
 /-!
 # Stable sets of a flow and of its time maps
 
 For a flow `g` of `ℝ` and a time `T > 0`, this file compares the strong stable set of a point `x`
 for `g` (`Flow.strongStableSet`) with the stable set of `x` for the map `g T` (`TauCeti.stableSet`).
-The first is contained in the second. On a compact space the two are equal, because the maps `g s`,
-`0 ≤ s ≤ T`, are uniformly equicontinuous there. A rate below `c` for the flow is a rate below
-`T * c` for the time-`T` map.
+The first is contained in the second. If the forward orbit of `x` eventually stays in a compact set,
+for instance if the space is compact or `x` lies in a compact invariant set, the two are equal,
+because the maps `g s`, `0 ≤ s ≤ T`, are uniformly equicontinuous at the points of a compact set. A
+rate below `c` for the flow is a rate below `T * c` for the time-`T` map.
 
 ## Main results
 
-* `Flow.strongStableSet_subset_stableSet_apply`, `Flow.strongStableSet_eq_stableSet_apply`: the
-  inclusion, and the equality on a compact space.
-* `Flow.strongUnstableSet_eq_unstableSet_toHomeomorph`: the same equality for the unstable sets.
-* `Flow.strongStableSetRateLT_subset_stableSetRateLT_apply`: the comparison of the rates.
+* `Flow.strongStableSet_subset_stableSet_timeMap`, `Flow.strongStableSet_eq_stableSet_timeMap`: the
+  inclusion, and the equality when the forward orbit of `x` eventually stays in a compact set.
+* `Flow.strongUnstableSet_subset_unstableSet_toHomeomorph`,
+  `Flow.strongUnstableSet_eq_unstableSet_toHomeomorph`: the same for the unstable sets.
+* `Flow.strongStableSetRateLT_subset_stableSetRateLT_timeMap`: the comparison of the rates.
 -/
 
 public section
@@ -32,11 +35,11 @@ open scoped Topology
 
 namespace Flow
 
-variable {X : Type*} [PseudoMetricSpace X] {T : ℝ}
+variable {X : Type*} [PseudoMetricSpace X] {T : ℝ} {x : X}
 
 /-- The strong stable set of a point for a flow lies in its stable set for each time-`T` map,
 `T > 0`. -/
-theorem strongStableSet_subset_stableSet_apply (g : Flow ℝ X) (hT : 0 < T) (x : X) :
+theorem strongStableSet_subset_stableSet_timeMap (g : Flow ℝ X) (hT : 0 < T) (x : X) :
     g.strongStableSet x ⊆ TauCeti.stableSet (g T) x := by
   intro y hy
   have hlim : Tendsto (fun n : ℕ ↦ n • T) atTop atTop := tendsto_id.atTop_nsmul_const hT
@@ -45,7 +48,7 @@ theorem strongStableSet_subset_stableSet_apply (g : Flow ℝ X) (hT : 0 < T) (x 
 
 /-- The points approaching the orbit of `x` under a flow at a rate below `c` approach it under the
 time-`T` map, `T > 0`, at a rate below `T * c`. -/
-theorem strongStableSetRateLT_subset_stableSetRateLT_apply (g : Flow ℝ X) (hT : 0 < T) (c : ℝ)
+theorem strongStableSetRateLT_subset_stableSetRateLT_timeMap (g : Flow ℝ X) (hT : 0 < T) (c : ℝ)
     (x : X) : g.strongStableSetRateLT c x ⊆ TauCeti.stableSetRateLT (g T) (T * c) x := by
   intro y hy
   obtain ⟨a, hac, C, hC, h⟩ := mem_strongStableSetRateLT_iff_exists.1 hy
@@ -56,40 +59,45 @@ theorem strongStableSetRateLT_subset_stableSetRateLT_apply (g : Flow ℝ X) (hT 
   rw [nsmul_eq_mul]
   ring_nf
 
-/-- On a compact space, the strong stable set of a point for a flow is its stable set for each
-time-`T` map, `T > 0`. -/
-theorem strongStableSet_eq_stableSet_apply [CompactSpace X] (g : Flow ℝ X) (hT : 0 < T) (x : X) :
+/-- If the forward orbit of `x` under a flow eventually stays in a compact set, the strong stable
+set of `x` is its stable set for each time-`T` map, `T > 0`. On a compact space this holds for every
+`x`, with `K = univ`. -/
+theorem strongStableSet_eq_stableSet_timeMap (g : Flow ℝ X) (hT : 0 < T) {K : Set X}
+    (hK : IsCompact K) (hx : ∀ᶠ t in atTop, g t x ∈ K) :
     g.strongStableSet x = TauCeti.stableSet (g T) x := by
-  refine (g.strongStableSet_subset_stableSet_apply hT x).antisymm fun y hy ↦ ?_
+  refine (g.strongStableSet_subset_stableSet_timeMap hT x).antisymm fun y hy ↦ ?_
   refine mem_strongStableSet_iff.2 (Metric.tendsto_atTop.2 fun ε hε ↦ ?_)
-  -- points that are `δ`-close stay `ε`-close at all the times in `[0, T]`
-  have hunif : UniformContinuousOn (fun p : ℝ × X ↦ g p.1 p.2) (Icc 0 T ×ˢ univ) :=
-    (isCompact_Icc.prod isCompact_univ).uniformContinuousOn_of_continuous (by fun_prop)
-  obtain ⟨δ, hδ, hδε⟩ := Metric.uniformContinuousOn_iff.1 hunif ε hε
-  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 (TauCeti.mem_stableSet_iff.1 hy) δ hδ
-  refine ⟨N * T, fun t ht ↦ ?_⟩
-  -- write `t = s + n • T` with `0 ≤ s < T` and `n ≥ N`
-  have ht₀ : 0 ≤ t := (by positivity : (0 : ℝ) ≤ N * T).trans ht
-  have hn : N ≤ ⌊t / T⌋₊ := Nat.le_floor ((le_div_iff₀ hT).2 ht)
-  have hs₀ : 0 ≤ t - ⌊t / T⌋₊ • T := by
-    rw [nsmul_eq_mul, sub_nonneg, ← le_div_iff₀ hT]
-    exact Nat.floor_le (by positivity)
-  have hsT : t - ⌊t / T⌋₊ • T ≤ T := by
-    have := (div_lt_iff₀ hT).1 (Nat.lt_floor_add_one (t / T))
-    rw [nsmul_eq_mul]
-    linarith
-  have hd := hN _ hn
-  rw [dist_zero_right, Real.norm_of_nonneg dist_nonneg] at hd ⊢
-  have key := hδε (t - ⌊t / T⌋₊ • T, (g T)^[⌊t / T⌋₊] y) ⟨⟨hs₀, hsT⟩, mem_univ _⟩
-    (t - ⌊t / T⌋₊ • T, (g T)^[⌊t / T⌋₊] x) ⟨⟨hs₀, hsT⟩, mem_univ _⟩
-    (by rwa [Prod.dist_eq, dist_self, max_eq_right dist_nonneg])
-  simpa only [← g.map_nsmul, ← g.map_add, sub_add_cancel] using key
+  -- points that are `δ`-close to a point of `K` stay `ε`-close to it at all the times in `[0, T]`
+  obtain ⟨V, hV, hVε⟩ :=
+    TauCeti.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact_of_isCompact g
+      (isCompact_Icc (a := (0 : ℝ)) (b := T)) hK (Metric.dist_mem_uniformity hε)
+  obtain ⟨δ, hδ, hδV⟩ := Metric.mem_uniformity_dist.1 hV
+  have hxK : ∀ᶠ n : ℕ in atTop, (g T)^[n] x ∈ K := by
+    simpa only [g.map_nsmul, id] using (tendsto_id.atTop_nsmul_const hT).eventually hx
+  obtain ⟨N, hN⟩ := eventually_atTop.1
+    (hxK.and ((TauCeti.mem_stableSet_iff.1 hy).eventually_lt_const hδ))
+  refine ⟨N • T, fun t ht ↦ ?_⟩
+  obtain ⟨n, hn, s, hs, -, hts⟩ := g.exists_apply_eq_apply_iterate hT ht
+  obtain ⟨hnK, hnδ⟩ := hN n hn
+  rw [dist_zero_right, Real.norm_of_nonneg dist_nonneg, hts, hts, dist_comm]
+  exact hVε _ hnK _ (hδV (by rwa [dist_comm])) s (Ico_subset_Icc_self hs)
 
-/-- On a compact space, the strong unstable set of a point for a flow is its unstable set for the
-homeomorphism `g.toHomeomorph T`, for each `T > 0`. -/
-theorem strongUnstableSet_eq_unstableSet_toHomeomorph [CompactSpace X] (g : Flow ℝ X) (hT : 0 < T)
-    (x : X) : g.strongUnstableSet x = (g.toHomeomorph T).unstableSet x := by
+/-- The strong unstable set of a point for a flow lies in its unstable set for the homeomorphism
+`g.toHomeomorph T`, for each `T > 0`. -/
+theorem strongUnstableSet_subset_unstableSet_toHomeomorph (g : Flow ℝ X) (hT : 0 < T) (x : X) :
+    g.strongUnstableSet x ⊆ (g.toHomeomorph T).unstableSet x := by
   rw [← Homeomorph.stableSet_symm, coe_toHomeomorph_symm, ← strongStableSet_reverse,
-    strongStableSet_eq_stableSet_apply _ hT, coe_reverse_apply]
+    ← coe_reverse_apply]
+  exact g.reverse.strongStableSet_subset_stableSet_timeMap hT x
+
+/-- If the backward orbit of `x` under a flow eventually stays in a compact set, the strong unstable
+set of `x` is its unstable set for the homeomorphism `g.toHomeomorph T`, for each `T > 0`. On a
+compact space this holds for every `x`, with `K = univ`. -/
+theorem strongUnstableSet_eq_unstableSet_toHomeomorph (g : Flow ℝ X) (hT : 0 < T) {K : Set X}
+    (hK : IsCompact K) (hx : ∀ᶠ t in atTop, g (-t) x ∈ K) :
+    g.strongUnstableSet x = (g.toHomeomorph T).unstableSet x := by
+  rw [← Homeomorph.stableSet_symm, coe_toHomeomorph_symm, ← strongStableSet_reverse,
+    g.reverse.strongStableSet_eq_stableSet_timeMap hT hK (by simpa only [reverse_apply] using hx),
+    coe_reverse_apply]
 
 end Flow

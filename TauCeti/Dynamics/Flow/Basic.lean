@@ -46,6 +46,8 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
   nonempty open set.
 * `Flow.continuousVAdd`: the action `ϕ.toAddAction` of a flow is jointly continuous.
 * `Flow.map_nsmul`: the time-`(k • t)` map is the `k`-th iterate of the time-`t` map.
+* `Flow.exists_apply_eq_apply_iterate`: for `0 < T`, the time-`t` map with `t ≥ N • T` is a
+  time-`s` map, `0 ≤ s < T`, after at least `N` iterates of the time-`T` map.
 * `Flow.coe_toHomeomorph`, `Flow.coe_toHomeomorph_symm`: the homeomorphism `ϕ.toHomeomorph t` is
   the time-`t` map, with inverse the time-`(-t)` map.
 * `Flow.timeChange`: the time change `t ↦ ϕ (c * t)` of a flow by a factor `c`.
@@ -228,6 +230,23 @@ theorem map_nsmul [AddMonoid τ] (ϕ : Flow τ α) (k : ℕ) (t : τ) : ϕ (k �
   | succ k ih =>
     funext x
     rw [succ_nsmul', ϕ.map_add, ih, Function.iterate_succ_apply']
+
+/-- **Division of a time by a period.** For `0 < T` and `N • T ≤ t`, write `t = n • T + s` with
+`n ≥ N` and `0 ≤ s < T`. Then the time-`t` map of a flow is `n` iterates of the time-`T` map
+followed by the time-`s` map. -/
+theorem exists_apply_eq_apply_iterate [AddCommGroup τ] [LinearOrder τ] [IsOrderedAddMonoid τ]
+    [Archimedean τ] (ϕ : Flow τ α) {T t : τ} (hT : 0 < T) {N : ℕ} (hN : N • T ≤ t) :
+    ∃ n ≥ N, ∃ s ∈ Set.Ico 0 T, n • T + s = t ∧ ∀ x, ϕ t x = ϕ s ((ϕ T)^[n] x) := by
+  obtain ⟨k, ⟨hk, hk'⟩, -⟩ := existsUnique_zsmul_near_of_pos hT (t - N • T)
+  have hk₀ : 0 ≤ k := Int.lt_add_one_iff.1 <|
+    (zsmul_lt_zsmul_iff_left hT).1 ((zero_zsmul T).trans_le (sub_nonneg.2 hN) |>.trans_lt hk')
+  lift k to ℕ using hk₀
+  rw [add_zsmul, one_zsmul, natCast_zsmul] at hk'
+  rw [natCast_zsmul] at hk
+  have hs : (N + k) • T + (t - N • T - k • T) = t := by rw [add_nsmul]; abel
+  refine ⟨N + k, Nat.le_add_right N k, t - N • T - k • T,
+    ⟨sub_nonneg.2 hk, sub_lt_iff_lt_add'.2 hk'⟩, hs, fun x ↦ ?_⟩
+  rw [← ϕ.map_nsmul, ← ϕ.map_add, add_comm, hs]
 
 /-- The homeomorphism `ϕ.toHomeomorph t` is the time-`t` map. -/
 @[simp]

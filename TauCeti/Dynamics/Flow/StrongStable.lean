@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
+public import Mathlib.Data.EReal.Inv
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import TauCeti.Dynamics.Flow.Stable
+import TauCeti.Analysis.SpecialFunctions.Exp.Shift
+import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 
 /-!
 # Global strong and weak stable sets of a flow
@@ -22,8 +25,8 @@ the points `y` with `Metric.infDist (g t y) Λ → 0`. The unstable sets are the
 reversed flow `g.reverse`. No hyperbolicity is assumed.
 
 The set `Flow.stableSet g x` of the points whose orbit converges to the point `x` itself is a
-different notion: it is empty unless `x` is a rest point, and at a rest point it is both the strong
-and the weak stable set of `x`.
+different notion: in a metric space it is empty unless `x` is a rest point, and at a rest point, in
+any pseudometric space, it is both the strong and the weak stable set of `x`.
 
 These are the flow versions of `TauCeti.stableSet`, `TauCeti.stableSetRateLT` and
 `TauCeti.stableSetOfSet`, which are defined for the iterates of a map.
@@ -132,13 +135,6 @@ theorem mem_unstableSetOfSet_iff :
 
 /-! ### Exponential rates -/
 
-/-- At a positive time `t`, the bound `(1/t) log d ≤ a` on a distance `d` says `d ≤ exp (a * t)`. -/
-private theorem log_edist_div_le_iff {a t : ℝ} (ht : 0 < t) :
-    ENNReal.log (edist x y) / (t : EReal) ≤ a ↔ dist x y ≤ Real.exp (a * t) := by
-  rw [EReal.div_le_iff_le_mul (EReal.coe_pos.2 ht) (EReal.coe_ne_top t), ← EReal.coe_mul,
-    ← EReal.exp_le_exp_iff, ENNReal.exp_log, EReal.exp_coe, edist_dist, mul_comm t a,
-    ENNReal.ofReal_le_ofReal_iff (Real.exp_pos _).le]
-
 /-- A point lies in `W^s_{<c}(x)` exactly when, for some `a < c` and some `C`, its distance to the
 moving point `g t x` is at most `C * exp (a * t)` for all large times `t`. -/
 theorem mem_strongStableSetRateLT_iff_eventually :
@@ -151,7 +147,7 @@ theorem mem_strongStableSetRateLT_iff_eventually :
     refine ⟨a, EReal.coe_lt_coe_iff.1 hac, 1, ?_⟩
     filter_upwards [eventually_lt_of_limsup_lt hua, eventually_gt_atTop 0] with t hta ht
     rw [one_mul]
-    exact (log_edist_div_le_iff ht).1 hta.le
+    exact (edist_le_ofReal (Real.exp_pos _).le).1 ((ENNReal.log_div_le_iff ht).1 hta.le)
   · rintro ⟨a, hac, C, h⟩
     -- the constant `C` is absorbed by a rate `b` between `a` and `c`
     obtain ⟨b, hab, hbc⟩ := exists_between hac
@@ -160,7 +156,7 @@ theorem mem_strongStableSetRateLT_iff_eventually :
     have hlim : Tendsto (fun t : ℝ ↦ Real.exp ((b - a) * t)) atTop atTop :=
       Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop (sub_pos.2 hab))
     filter_upwards [h, eventually_gt_atTop 0, hlim.eventually_ge_atTop C] with t hta ht htC
-    refine (log_edist_div_le_iff ht).2 (hta.trans ?_)
+    refine (ENNReal.log_div_le_iff ht).2 ((edist_le_ofReal (Real.exp_pos _).le).2 (hta.trans ?_))
     calc C * Real.exp (a * t) ≤ Real.exp ((b - a) * t) * Real.exp (a * t) := by gcongr
       _ = Real.exp (b * t) := by rw [← Real.exp_add]; ring_nf
 
@@ -172,19 +168,11 @@ theorem mem_strongStableSetRateLT_iff_exists :
   rw [mem_strongStableSetRateLT_iff_eventually]
   refine exists_congr fun a ↦ and_congr_right fun _ ↦ ⟨fun ⟨C, h⟩ ↦ ?_, fun ⟨C, _, h⟩ ↦
     ⟨C, (eventually_ge_atTop 0).mono h⟩⟩
-  obtain ⟨T, hT⟩ := eventually_atTop.1 h
-  -- on the compact interval `[0, T]` the quotient of the two sides is bounded
-  have hcont : Continuous fun t : ℝ ↦ dist (g t y) (g t x) * Real.exp (-(a * t)) :=
-    ((g.continuous_eval_const y).dist (g.continuous_eval_const x)).mul (by fun_prop)
-  obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := T)).bddAbove_image hcont.continuousOn
-  refine ⟨max 1 (max C M), by positivity, fun t ht ↦ ?_⟩
-  rcases le_total T t with htT | htT
-  · refine (hT t htT).trans ?_
-    gcongr
-    exact (le_max_left _ _).trans (le_max_right _ _)
-  · have hle : dist (g t y) (g t x) * Real.exp (-(a * t)) ≤ max 1 (max C M) :=
-      (hM (mem_image_of_mem _ ⟨ht, htT⟩)).trans ((le_max_right _ _).trans (le_max_right _ _))
-    rwa [Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)] at hle
+  have hcont : Continuous fun t : ℝ ↦ dist (g t y) (g t x) :=
+    (g.continuous_eval_const y).dist (g.continuous_eval_const x)
+  simpa only [neg_mul, neg_neg, ge_iff_le] using
+    hcont.continuousOn.exists_forall_le_mul_exp_Ici_of_eventually_le (a := 0) (c := -a) (K := C)
+      (by simpa only [neg_mul, neg_neg] using h)
 
 /-- The sets `W^s_{<c}(x)` increase with the rate `c`. -/
 theorem strongStableSetRateLT_mono (h : c ≤ c') :
