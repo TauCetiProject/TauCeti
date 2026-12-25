@@ -120,8 +120,9 @@ theorem sub_single_trace_eq_sum_sum {R n : Type*} [AddCommGroup R] [Fintype n] [
     (r : n) (A : Matrix n n R) :
     A - single r r A.trace =
       ∑ i, ∑ j, (single i j (A i j) - if i = j then single r r (A i j) else 0) := by
-  have h : single r r A.trace = ∑ i, single r r (A i i) :=
-    map_sum (singleAddMonoidHom (α := R) r r) (fun i ↦ A i i) Finset.univ
+  have h : single r r A.trace = ∑ i, single r r (A i i) := by
+    simpa only [trace, diag_apply, singleAddMonoidHom_apply] using
+      map_sum (singleAddMonoidHom (α := R) r r) (fun i ↦ A i i) Finset.univ
   simp only [Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true, h]
   rw [← matrix_eq_sum_single A]
 

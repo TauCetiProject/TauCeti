@@ -74,8 +74,9 @@ characteristic, or algebraic closure hypothesis is used. The bundled complement 
 invertibility of `Fintype.card n` as an `Invertible` hypothesis, while its elementwise consequence
 asks only that the cardinality be a unit when the index type is nonempty. The spanning theorem
 for trace-zero matrices needs only a ring, and their decomposition into matrix units,
-`Matrix.sub_single_trace_eq_sum_sum`, only an additive commutative group. The matrix-unit commutator identities
-used here are supplied by `TauCeti.Algebra.Lie.Matrix.Single` over an arbitrary ring.
+`Matrix.sub_single_trace_eq_sum_sum`, only an additive commutative group. The matrix-unit
+commutator identities used here are supplied by `TauCeti.Algebra.Lie.Matrix.Single` over an
+arbitrary ring.
 
 Mathlib does not register `LieRing.ofAssociativeRing` as a global instance, so, as in
 `Mathlib/Algebra/Lie/Matrix.lean`, it is a local instance here.

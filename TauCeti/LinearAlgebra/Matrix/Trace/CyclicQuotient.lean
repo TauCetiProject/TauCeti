@@ -135,8 +135,9 @@ theorem sub_single_trace_mem_commutatorSubmodule [Semiring k] [Module k A]
   · simpa [hij, Ne.symm hij] using
       mul_sub_mul_mem_commutatorSubmodule k _ (single i j (a i j)) (single j j (1 : A))
 
-/-- A matrix over a unital ring, not necessarily commutative or associative, is a sum of commutators
-exactly when its trace is one: `[M_n(A), M_n(A)] = tr⁻¹ [A, A]`. -/
+/-- A matrix over a unital ring `A`, not necessarily commutative or associative, lies in the
+commutator submodule exactly when its trace lies in the commutator submodule of `A`:
+`[M_n(A), M_n(A)] = tr⁻¹ [A, A]`. -/
 theorem commutatorSubmodule_matrix_eq_comap_traceLinearMap [Semiring k] [Module k A] :
     commutatorSubmodule k (Matrix n n A) =
       (commutatorSubmodule k A).comap (traceLinearMap n k A) := by

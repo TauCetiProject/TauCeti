@@ -291,6 +291,8 @@ induces a quasi-isomorphism of mixed cones. -/
 theorem quasiIso_mixedConeMap_precyclicBarMatrixTrace :
     MixedComplex.quasiIso (ModuleCat R)
       (PrecyclicObject.mixedConeMap (precyclicBarMatrixTrace R A ι)) := by
+  -- The bar complex of `Matrix ι ι A` is contractible as this algebra is unital, and its unit is
+  -- defined through decidable equality of indices.
   classical
   exact PrecyclicObject.quasiIso_mixedConeMap _
 
