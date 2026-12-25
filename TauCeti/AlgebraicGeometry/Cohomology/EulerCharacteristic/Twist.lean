@@ -62,6 +62,8 @@ replaces the rational sections of `L`, and the reduction to integral schemes, by
   of coherent modules.
 * `AlgebraicGeometry.Scheme.Modules.exists_mvPolynomial_eval_eq_twistedEulerChar`: Snapper's
   theorem.
+* `AlgebraicGeometry.Scheme.Modules.exists_polynomial_eval_eq_twistedEulerChar`: Snapper's theorem
+  for the twists by the powers of a single class.
 * `AlgebraicGeometry.Scheme.Hom.twistedEulerChar_pushforward`: the twists of the direct image
   along a closed immersion `i` are the twists by the classes pulled back along `i`.
 
@@ -314,6 +316,28 @@ theorem exists_mvPolynomial_eval_eq_twistedEulerChar {ι : Type*} [Fintype ι] (
     ⟨_, M.isClosed_setOf_nontrivial_stalk fun U ↦ M.finite_sections_of_isAffineOpen U U.property⟩ M
       le_rfl (n + 1) (hn.trans_lt (by exact_mod_cast n.lt_succ_self))
   exact ⟨p, hp, fun v ↦ (latticeEval_apply p v).symm.trans (congrFun hpv v)⟩
+
+/-- **Snapper's theorem in one variable.** Let `X` be a proper scheme over a field `k`, `M` a
+coherent `𝒪_X`-module whose support has dimension at most `n`, and `a` the class of a line bundle on
+`X`. Then `χ(X, M ⊗ aᵛ)` is the value at `v` of a polynomial with rational coefficients of degree at
+most `n`, for every `v ∈ ℤ`. -/
+@[stacks 0BEM]
+theorem exists_polynomial_eval_eq_twistedEulerChar (M : X.Modules) [M.IsFinitePresentation]
+    (a : LineBundleClass X) {n : ℕ}
+    (hn : topologicalKrullDim {x : X | Nontrivial (M.presheaf.stalk x)} ≤ n) :
+    ∃ p : Polynomial ℚ, p.natDegree ≤ n ∧
+      ∀ v : ℤ, p.eval (v : ℚ) = twistedEulerChar k M (a ^ v) := by
+  obtain ⟨p, hp, hpv⟩ := exists_mvPolynomial_eval_eq_twistedEulerChar k M (fun _ : Unit ↦ a) hn
+  refine ⟨MvPolynomial.uniqueAlgEquiv ℚ Unit p, ?_, fun v ↦ ?_⟩
+  · refine Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun N hN ↦ ?_
+    rw [MvPolynomial.coeff_uniqueAlgEquiv]
+    refine MvPolynomial.coeff_eq_zero_of_totalDegree_lt ?_
+    rw [← Finsupp.degree_apply, Finsupp.degree_single]
+    exact hp.trans_lt hN
+  · have h := hpv fun _ ↦ v
+    rw [Fintype.prod_unique] at h
+    rw [← h]
+    exact MvPolynomial.eval₂_uniqueAlgEquiv (a := fun _ ↦ (v : ℚ))
 
 end
 
