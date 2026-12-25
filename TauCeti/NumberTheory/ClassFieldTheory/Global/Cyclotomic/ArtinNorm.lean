@@ -158,11 +158,11 @@ primitive `pⁿ`-th root of unity, then for every local norm `a` from `K_v ⊗[K
 `v` of `K`, the `p`-adic cyclotomic character of `Art_v(a)` is `≡ 1 mod pⁿ`. -/
 theorem abelianizedLocalCyclotomicCharacter_artinMap_mem_unitsPrincipal {n : ℕ} {ζ : L}
     (hζ : IsPrimitiveRoot ζ (p ^ n)) (v : HeightOneSpectrum (𝓞 K)) {a : (v.adicCompletion K)ˣ}
-    (ha : a ∈ (Algebra.normUnits (v.adicCompletion K) (S := v.adicCompletion K ⊗[K] L)).range) :
+    (ha : a ∈ normGroup (v.adicCompletion K) (v.adicCompletion K ⊗[K] L)) :
     abelianizedLocalCyclotomicCharacter p (v.adicCompletion K)
         (artinMap (v.adicCompletion K) a) ∈ unitsPrincipal p n := by
   classical
-  obtain ⟨u, rfl⟩ := (mem_range_normUnits_adicCompletion_iff K L v a).1 ha
+  obtain ⟨u, rfl⟩ := (mem_normGroup_adicCompletion_iff K L v a).1 ha
   let _ : Fintype {w : HeightOneSpectrum (𝓞 L) // w.asIdeal.LiesOver v.asIdeal} :=
     Fintype.ofFinite _
   rw [finprod_eq_prod_of_fintype, map_prod, map_prod]
@@ -178,11 +178,11 @@ place `v` of `K`, the `p`-adic cyclotomic character of the archimedean Artin sym
 `≡ 1 mod pⁿ`. -/
 theorem abelianizedLocalCyclotomicCharacter_infiniteArtinAt_mem_unitsPrincipal {n : ℕ} {ζ : L}
     (hζ : IsPrimitiveRoot ζ (p ^ n)) (v : InfinitePlace K) {a : v.Completionˣ}
-    (ha : a ∈ (Algebra.normUnits v.Completion (S := v.Completion ⊗[K] L)).range) :
+    (ha : a ∈ normGroup v.Completion (v.Completion ⊗[K] L)) :
     abelianizedLocalCyclotomicCharacter p v.Completion (infiniteArtinAt v a) ∈
       unitsPrincipal p n := by
   classical
-  obtain ⟨u, rfl⟩ := (mem_range_normUnits_completion_iff K L v a).1 ha
+  obtain ⟨u, rfl⟩ := (mem_normGroup_completion_iff K L v a).1 ha
   rw [finprod_eq_prod_of_fintype, map_prod, map_prod]
   refine Subgroup.prod_mem _ fun w _ ↦ ?_
   have := w.property

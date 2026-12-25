@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Scheme
 public import TauCeti.AlgebraicGeometry.GroupScheme.MultiplicativeGroup
 public import TauCeti.AlgebraicGeometry.Neron.Model
-import TauCeti.AlgebraicGeometry.Scheme.SectionsBaseChange
+import TauCeti.AlgebraicGeometry.Scheme.Sections.BaseChange
 
 /-!
 # Bounded denominators and the nonexistence of finite-type Néron models of split tori
