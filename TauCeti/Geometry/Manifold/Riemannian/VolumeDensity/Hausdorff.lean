@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
+public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 public import TauCeti.MeasureTheory.Function.AreaFormula.Basic
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Geometry.Manifold.ChartedSpace
@@ -44,6 +45,9 @@ Riemannian volume and the area formula for `μHE[m]` give the two sides of the i
 * `TauCeti.map_riemannianVolume_eq_restrict_euclideanHausdorffMeasure_of_inner_mfderiv`: for an
   injective `Φ`, the pushforward of the Riemannian volume is `μHE[m]` restricted to the range of
   `Φ`.
+* `TauCeti.euclideanHausdorffMeasure_image_eq_riemannianVolume_pullback`: for an immersion `f` of a
+  manifold without a given metric, `μHE[m] (f '' s)` is the volume of `s` for the metric pulled
+  back by `f`, for a measurable set `s` on which `f` is injective.
 
 ## References
 
@@ -56,7 +60,7 @@ Riemannian volume and the area formula for `μHE[m]` give the two sides of the i
 public section
 
 open Bundle MeasureTheory Set
-open scoped ENNReal InnerProductSpace Manifold
+open scoped ContDiff ENNReal InnerProductSpace Manifold
 
 noncomputable section
 
@@ -199,5 +203,46 @@ theorem map_riemannianVolume_eq_restrict_euclideanHausdorffMeasure_of_inner_mfde
   rw [Measure.map_apply hΦ.measurable ht, Measure.restrict_apply ht,
     ← euclideanHausdorffMeasure_image_eq_riemannianVolume_of_inner_mfderiv
       (ht.preimage hΦ.measurable) hinj.injOn fun x _ ↦ hinner x, image_preimage_eq_inter_range]
+
+section Pullback
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V]
+
+/-- The normalized Hausdorff measure of an injectively immersed patch equals its volume for
+the pullback of the Euclidean metric. -/
+theorem euclideanHausdorffMeasure_image_eq_riemannianVolume_pullback [IsManifold I 1 M]
+    [MeasurableSpace M] [BorelSpace M] [LindelofSpace M] {n : ℕ∞ω}
+    (g : ContMDiffRiemannianMetric 𝓘(ℝ, V) n V (fun y : V ↦ TangentSpace 𝓘(ℝ, V) y))
+    (hg : ∀ y (v w : TangentSpace 𝓘(ℝ, V) y), g.inner y v w = ⟪v, w⟫_ℝ)
+    {f : M → V} (hf : ContMDiff I 𝓘(ℝ, V) (n + 1) f)
+    (hD : ∀ x, Function.Injective (mfderiv I 𝓘(ℝ, V) f x))
+    {s : Set M} (hs : MeasurableSet s) (hi : InjOn f s) :
+    let g' := g.pullback f hf hD
+    μHE[Module.finrank ℝ E] (f '' s) =
+      riemannianVolume I (WithMetric g') (WithMetric.ofWithMetric ⁻¹' s) := by
+  intro g'
+  let s' : Set (WithMetric g') := WithMetric.ofWithMetric ⁻¹' s
+  have hs' : MeasurableSet s' := hs.preimage WithMetric.continuous_ofWithMetric.measurable
+  have hi' : InjOn (f ∘ WithMetric.ofWithMetric) s' :=
+    hi.comp WithMetric.ofWithMetric_injective.injOn fun _ hx ↦ hx
+  have hinner (x : WithMetric g') (v w : TangentSpace I x) :
+      ⟪mfderiv I 𝓘(ℝ, V) (f ∘ WithMetric.ofWithMetric) x v,
+        mfderiv I 𝓘(ℝ, V) (f ∘ WithMetric.ofWithMetric) x w⟫_ℝ = ⟪v, w⟫_ℝ := by
+    rw [WithMetric.mfderiv_comp_ofWithMetric, WithMetric.inner_def,
+      ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply]
+    dsimp only [g']
+    rw [ContMDiffRiemannianMetric.pullback_inner, hg]
+  have hvol := euclideanHausdorffMeasure_image_eq_riemannianVolume_of_inner_mfderiv
+    (I := I) hs' hi' (fun x _ ↦ hinner x)
+  rw [image_comp] at hvol
+  have hsurj : Function.Surjective (WithMetric.ofWithMetric : WithMetric g' → M) :=
+    fun x ↦ ⟨WithMetric.toWithMetric g' x, rfl⟩
+  rwa [hsurj.image_preimage s] at hvol
+
+end Pullback
 
 end TauCeti

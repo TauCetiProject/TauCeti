@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.DetRatio
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram.BilinearForm
 
 /-!
@@ -60,6 +61,8 @@ This comparison allows arbitrary, independent choices of the two orientations.
   compatibility with chart volume densities.
 * `Bundle.ContMDiffRiemannianMetric.riemannianVolume_eq_map_withDensity_relativeVolumeDensity`
   and its integral counterpart: `dV_{g'} = J dV_g`.
+* `Bundle.ContMDiffRiemannianMetric.riemannianVolume_eq_setLIntegral_relativeVolumeDensity`: the
+  volume of any set for `g'` is the integral of `J` over that set for `g`.
 * `Bundle.ContMDiffRiemannianMetric.riemannianVolume_real_eq_setIntegral_relativeVolumeDensity`:
   the real volume of a measurable set for `g'` is the integral of `J` over that set for `g`.
 * `Bundle.ContMDiffRiemannianMetric.riemannianTotalVolume_eq_integral_relativeVolumeDensity`:
@@ -537,6 +540,21 @@ theorem integral_riemannianVolume_eq_integral_relativeVolumeDensity_smul {F : Ty
     integral_withDensity_eq_integral_toReal_smul measurable_ofReal_relativeVolumeDensity
       (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
   simp only [ENNReal.toReal_ofReal (relativeVolumeDensity_nonneg g g' _)]
+
+variable (g g') in
+/-- The volume of a set, measurable or not, for the metric `g'` is the integral of its relative
+volume density over the set for the reference metric `g`. -/
+theorem riemannianVolume_eq_setLIntegral_relativeVolumeDensity (S : Set M) :
+    riemannianVolume I (WithMetric g') (WithMetric.ofWithMetric ⁻¹' S) =
+      ∫⁻ x in WithMetric.ofWithMetric ⁻¹' S,
+        ENNReal.ofReal (relativeVolumeDensity g g' x.ofWithMetric)
+          ∂riemannianVolume I (WithMetric g) := by
+  -- The volume of `g` is σ-finite, so the density formula holds for sets that are not measurable.
+  have : SecondCountableTopology H := I.isClosedEmbedding.isEmbedding.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_lindelof H (WithMetric g)
+  rw [riemannianVolume_eq_map_withDensity_relativeVolumeDensity g g',
+    (WithMetric.measurableEmbedding_toWithMetric_ofWithMetric g g').map_apply, withDensity_apply',
+    preimage_preimage]
 
 variable (g g') in
 /-- The real volume of a measurable set for the metric `g'` is the integral of its relative

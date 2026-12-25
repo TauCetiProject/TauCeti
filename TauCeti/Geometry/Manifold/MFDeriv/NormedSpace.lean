@@ -108,6 +108,8 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
 * `TauCeti.range_mvfderiv`: the tangent-space identification transports derivative ranges.
 * `TauCeti.injective_mvfderiv_iff`:
   `Function.Injective (mvfderiv I g x) ↔ Function.Injective (mfderiv I 𝓘(𝕜, F) g x)`.
+* `TauCeti.injective_mfderiv_iff_injective_fderiv`: on normed spaces, the same for the Fréchet
+  derivative.
 * `TauCeti.mdifferentiableAt_of_mvfderiv_apply_ne_zero`: a function whose `mvfderiv` is nonzero on
   some tangent vector is differentiable there.
 * `TauCeti.mfderiv_neg_eq_zero_iff`: `mfderiv I 𝓘(𝕜, F) (-g) x = 0 ↔ mfderiv I 𝓘(𝕜, F) g x = 0`.
@@ -738,6 +740,14 @@ theorem injective_mvfderiv_iff {g : M → F} {x : M} :
       mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hvw]
   · rwa [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
       mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply] at hvw
+
+/-- On normed spaces, the manifold derivative is injective exactly when the Fréchet derivative
+is. -/
+theorem injective_mfderiv_iff_injective_fderiv {f : E → F} {x : E} :
+    Function.Injective (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) f x) ↔ Function.Injective (fderiv 𝕜 f x) := by
+  rw [mfderiv_eq_fderiv]
+  exact ((NormedSpace.fromTangentSpace (𝕜 := 𝕜) (f x)).symm.injective.of_comp_iff _).trans
+    (Function.Injective.of_comp_iff' _ (NormedSpace.fromTangentSpace (𝕜 := 𝕜) x).bijective)
 
 /-- A vector-valued function whose derivative does not vanish on some tangent vector is
 differentiable there. -/
