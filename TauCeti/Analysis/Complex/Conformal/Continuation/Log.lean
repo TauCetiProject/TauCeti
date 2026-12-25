@@ -21,6 +21,8 @@ whose terminal germ at `r` is shifted by `2 * π * I`.
 * `TauCeti.exists_isAnalyticContinuationAlong_log_circleMap`: existence of an analytic continuation
   of `Complex.log` along one positive turn of `circleMap 0 r`, starting at `Complex.log`
   and ending at `fun z => Complex.log z + 2 * π * I`.
+* `TauCeti.exists_isAnalyticContinuationAlong_log_circleMap_and_exp_comp_eventuallyEq`: the same
+  continuation, together with the local identity `exp ∘ f t = id` along the circle.
 
 ## References
 
@@ -103,5 +105,25 @@ theorem exists_isAnalyticContinuationAlong_log_circleMap {r : ℝ} (hr : 0 < r) 
     exact Complex.eq_of_exp_eq_of_norm_sub_lt
       ((exp_logCircleCont u hz0).trans (exp_logCircleCont t hz0).symm)
       (hnorm.trans (by linarith [Real.two_le_pi]))
+
+/-- The continuation of `Complex.log` around a positive circle remains a local inverse of
+`Complex.exp` at every point of the circle. -/
+theorem exists_isAnalyticContinuationAlong_log_circleMap_and_exp_comp_eventuallyEq
+    {r : ℝ} (hr : 0 < r) :
+    let γ : I → ℂ := fun t ↦ circleMap 0 r (2 * Real.pi * t)
+    ∃ f : I → ℂ → ℂ, IsAnalyticContinuationAlong f γ univ ∧
+      f 0 = Complex.log ∧ (∀ z, f 1 z = Complex.log z + 2 * Real.pi * Complex.I) ∧
+      ∀ t, (Complex.exp ∘ f t) =ᶠ[𝓝 (γ t)] id := by
+  let γ : I → ℂ := fun t ↦ circleMap 0 r (2 * Real.pi * t)
+  obtain ⟨f, hf, hf0, hf1⟩ := exists_isAnalyticContinuationAlong_log_circleMap hr
+  have hExp : IsAnalyticContinuationAlong (fun t ↦ Complex.exp ∘ f t) γ univ :=
+    hf.analyticAt_comp (Φ := Complex.exp) (fun _ _ ↦ analyticAt_cexp)
+  have h0 : (Complex.exp ∘ f 0) =ᶠ[𝓝 (γ 0)] id := by
+    rw [hf0]
+    filter_upwards [eventually_ne_nhds (circleMap_ne_center hr.ne' : γ 0 ≠ 0)] with z hz
+    exact Complex.exp_log hz
+  exact ⟨f, hf, hf0, hf1, fun _ ↦ hExp.eventuallyEq_of_mapsTo
+    (U := univ) isPreconnected_univ isOpen_univ differentiableOn_id (by simp)
+    (mem_univ 0) (mem_univ _) h0⟩
 
 end TauCeti
