@@ -168,7 +168,7 @@ theorem prolateMapInv_neg_snd_fst (c : ℝ) (x : EuclideanSpace ℝ (Fin 3)) :
     (prolateMapInv (-c) x).2.1 = (prolateMapInv c x).2.1 := by
   rw [prolateMapInv_snd_fst, prolateMapInv_snd_fst, neg_neg, mul_neg, div_neg, ← neg_div, neg_sub]
 
-/-- The coordinates given by the focal distances lie in `[1, ∞) × [-1, 1] × [0, 2π)`. -/
+/-- For `c > 0`, the focal coordinates lie in `[1, ∞) × [-1, 1] × [0, 2π)`. -/
 theorem prolateMapInv_mem {c : ℝ} (hc : 0 < c) (x : EuclideanSpace ℝ (Fin 3)) :
     prolateMapInv c x ∈ Ici (1 : ℝ) ×ˢ Icc (-1 : ℝ) 1 ×ˢ Ico 0 (2 * π) := by
   have hc2 : 0 < 2 * c := by positivity
@@ -432,9 +432,10 @@ theorem prolateMapInv_fst_eq_iff {c ξ : ℝ} (hc : 0 < c) (hξ : 1 < ξ)
   rw [prolateMap_prolateMapInv hc] at h
   rw [h, abs_of_pos (one_pos.trans_le h₁), abs_of_pos (one_pos.trans hξ)]
 
-/-- For `0 < |η| < 1`, the points `x` with `r₋ - r₊ = 2cη` form the sheet `0 < η z` of the
-two-sheeted hyperboloid `z² / (c² η²) - ρ² / (c² (1 - η²)) = 1`. Here `c` may have either sign;
-for `c = 0` there are no such points. -/
+/-- For `0 < |η| < 1`, the points `x` with `(r₋ - r₊) / (2c) = η` form the sheet `0 < η z` of
+the two-sheeted hyperboloid `z² / (c² η²) - ρ² / (c² (1 - η²)) = 1`. Here `c` may have either sign.
+For `c = 0`, division by zero gives `0`, so the two equations reduce to `0 = η` and `0 = 1`,
+both false. -/
 theorem prolateMapInv_snd_fst_eq_iff {c η : ℝ} (hη : η ≠ 0) (hη₁ : |η| < 1)
     (x : EuclideanSpace ℝ (Fin 3)) :
     (prolateMapInv c x).2.1 = η ↔
