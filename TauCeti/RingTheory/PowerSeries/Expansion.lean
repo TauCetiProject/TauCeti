@@ -49,9 +49,11 @@ private theorem exists_expansion :
   apply exists_algHom_forall_jet_comp_eq
   intro n
   ext x
-  rw [AlgHom.comp_apply, AlgHom.restrictScalars_apply, principalJet_apply, principalJet_apply,
-    AlgEquiv.eq_symm_apply, coe_jetEquivOfKer, ← AdjoinRoot.factor_evalJet n.le_succ,
-    ← coe_jetEquivOfKer ε h ht, AlgEquiv.apply_symm_apply, Ideal.Quotient.factor_mk]
+  rw [AlgHom.comp_apply, AlgHom.restrictScalars_apply, principalJet_apply,
+    principalJet_apply, AlgEquiv.eq_symm_apply]
+  have eval := coe_jetEquivOfKer ε h ht (n + 1)
+  rw [coe_jetEquivOfKer, ← AdjoinRoot.factor_evalJet n.le_succ, ← eval]
+  simp
 
 /-- The expansion in a regular generator of the kernel of an algebra retraction. -/
 noncomputable def expansionOfKer (h : RingHom.ker (ε : A →+* R) = Ideal.span {t})
@@ -126,10 +128,7 @@ private noncomputable def completionRingEquiv (h : RingHom.ker (ε : A →+* R) 
 private theorem completionRingEquiv_of (x : A) :
     completionRingEquiv ε h ht (AdicCompletion.of (Ideal.span {t}) A x) =
       ε.expansionOfKer h ht x := by
-  exact TauCeti.adicCompletionEquivMvPowerSeries_of (ι := Unit) (z := fun _ ↦ t)
-    (T := (ε.expansionOfKer h ht).toRingHom) (c := algebraMap R A) (𝔪 := Ideal.span {t})
-    (ε.expansionOfKer h ht).comp_algebraMap (fun _ ↦ ε.expansionOfKer_parameter h ht)
-    (by rw [Set.range_const]) (by rw [← h]; exact ε.surjective_mk_ker_comp_algebraMap) x
+  simp [completionRingEquiv]
 
 /-- The completion along a regular generator of the augmentation ideal is a power series algebra. -/
 noncomputable def completionEquivOfKer (h : RingHom.ker (ε : A →+* R) = Ideal.span {t})
@@ -146,6 +145,18 @@ theorem completionEquivOfKer_of (x : A) :
       expansionOfKer ε h ht x := by
   rw [completionEquivOfKer, AlgEquiv.ofCommutes_apply, completionRingEquiv_of]
 
+private theorem dvd_sub_of_toQuotient_eq (n : ℕ) (x : AdicCompletion (Ideal.span {t}) A)
+    {hn : ∃ m : ℕ, Ideal.span {t} ^ m ≤ Ideal.span {t ^ n}} {a : A}
+    (ha : Ideal.Quotient.mk _ a = AdicCompletion.toQuotient (Ideal.span {t}) hn x) :
+    AdicCompletion.of (Ideal.span {t}) A t ^ n ∣ x - AdicCompletion.of (Ideal.span {t}) A a := by
+  let I := Ideal.span ({t} : Set A)
+  have hd : x - AdicCompletion.of I A a ∈ RingHom.ker (AdicCompletion.toQuotient I hn) := by
+    rw [RingHom.mem_ker, map_sub, AdicCompletion.toQuotient_of, ha, sub_self]
+  rw [AdicCompletion.ker_toQuotient I hn (Submodule.fg_span_singleton _), Ideal.map_span,
+    Set.image_singleton, Ideal.mem_span_singleton, map_pow, AdicCompletion.algebraMap_apply,
+    Algebra.algebraMap_self_apply] at hd
+  exact hd
+
 /-- The order-`n` jet of a completed element is its residue class modulo `t ^ n`,
 expressed in the polynomial basis. -/
 @[simp]
@@ -153,17 +164,12 @@ theorem jet_completionEquivOfKer (n : ℕ) (x : AdicCompletion (Ideal.span {t}) 
     jet R n (ε.completionEquivOfKer h ht x) =
       (ε.jetEquivOfKer h ht n).symm (AdicCompletion.toQuotient (Ideal.span {t})
         (K := Ideal.span {t ^ n}) ⟨n, by rw [Ideal.span_singleton_pow]⟩ x) := by
-  let I := Ideal.span ({t} : Set A)
-  have hn : ∃ m : ℕ, I ^ m ≤ Ideal.span {t ^ n} := ⟨n, by rw [Ideal.span_singleton_pow]⟩
-  obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.toQuotient I hn x)
-  have hd : x - AdicCompletion.of I A a ∈ RingHom.ker (AdicCompletion.toQuotient I hn) := by
-    rw [RingHom.mem_ker, map_sub, AdicCompletion.toQuotient_of, ha, sub_self]
-  rw [AdicCompletion.ker_toQuotient I hn (Submodule.fg_span_singleton _), Ideal.map_span,
-    Set.image_singleton, Ideal.mem_span_singleton, map_pow, AdicCompletion.algebraMap_apply,
-    Algebra.algebraMap_self_apply] at hd
-  rw [← ha, ← jet_expansionOfKer, ← completionEquivOfKer_of, ← sub_eq_zero, ← map_sub,
-    ← map_sub, jet_eq_zero_iff]
-  simpa only [I, map_pow, completionEquivOfKer_of, expansionOfKer_parameter] using
+  generalize hz : AdicCompletion.toQuotient _ _ x = z
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective z
+  have hd := dvd_sub_of_toQuotient_eq n x hz.symm
+  rw [← jet_expansionOfKer, ← completionEquivOfKer_of, ← sub_eq_zero]
+  rw [← map_sub, ← map_sub, jet_eq_zero_iff]
+  simpa only [map_pow, completionEquivOfKer_of, expansionOfKer_parameter] using
     map_dvd (ε.completionEquivOfKer h ht) hd
 
 /-- Expansion is faithful exactly when the source is separated for the parameter ideal. -/
