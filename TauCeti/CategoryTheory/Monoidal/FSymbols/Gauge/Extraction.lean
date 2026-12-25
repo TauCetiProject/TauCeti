@@ -24,7 +24,7 @@ gauge group on F-symbols: the F-symbols extracted in the basis `g • φ` are `g
 those extracted in `φ` (`TauCeti.FusionBasis.smul_fSymbols`). Conversely, any two fusion bases
 with the same identification of the tensor unit differ by exactly one normalized gauge
 (`TauCeti.FusionBasis.existsUnique_smul_eq_iff`). So the F-symbols of a split simple family are
-determined by the family and the identification of the unit up to the gauge action.
+determined by the family up to the gauge action, whatever the identification of the unit.
 
 ## Main definitions
 
@@ -43,8 +43,8 @@ determined by the family and the identification of the unit up to the gauge acti
 * `TauCeti.FusionBasis.smul_left_injective` and `TauCeti.FusionBasis.existsUnique_smul_eq_iff`:
   normalized gauges act simply transitively on the fusion bases with a fixed identification of
   the tensor unit.
-* `TauCeti.FusionBasis.exists_fSymbols_eq_smul`: the F-symbols extracted in two such fusion bases
-  differ by a normalized gauge.
+* `TauCeti.FusionBasis.exists_fSymbols_eq_smul`: the F-symbols extracted in any two fusion bases
+  of a split simple family differ by a normalized gauge.
 
 ## References
 
@@ -211,12 +211,19 @@ theorem existsUnique_smul_eq_iff (ψ : FusionBasis R S N) :
 variable [Fintype ι] [DecidableEq ι] [MonoidalPreadditive C] [MonoidalLinear R C]
   [HasFiniteBiproducts C]
 
-/-- The F-symbols extracted in two fusion bases with the same identification of the tensor unit
-differ by a normalized gauge. -/
-theorem exists_fSymbols_eq_smul (hS : IsSplitSimpleFamily R S) (ψ : FusionBasis R S N)
-    (h : ψ.unitIso = φ.unitIso) : ∃ g : N.gaugeGroup R, ψ.fSymbols hS = g • φ.fSymbols hS := by
-  obtain ⟨g, hg, -⟩ := (φ.existsUnique_smul_eq_iff ψ).2 h
-  exact ⟨g, hg ▸ smul_fSymbols g φ hS⟩
+/-- The F-symbols extracted in any two fusion bases of a split simple family differ by a
+normalized gauge. The identifications of the tensor unit need not agree: changing it only
+transports the family along an automorphism of `S u`, which does not change the F-symbols. -/
+theorem exists_fSymbols_eq_smul (hS : IsSplitSimpleFamily R S) (ψ : FusionBasis R S N) :
+    ∃ g : N.gaugeGroup R, ψ.fSymbols hS = g • φ.fSymbols hS := by
+  -- Transport `φ` along the automorphism of `S u` matching its unit identification with `ψ`'s.
+  let φ' := φ.congrIso
+    (Function.update (fun a ↦ Iso.refl (S a)) N.unit (φ.unitIso.symm ≪≫ ψ.unitIso))
+  have h : ψ.unitIso = φ'.unitIso := by
+    ext
+    simp [φ']
+  obtain ⟨g, hg, -⟩ := (φ'.existsUnique_smul_eq_iff ψ).2 h
+  exact ⟨g, by rw [← hg, smul_fSymbols, congrIso_fSymbols _ _ hS hS]⟩
 
 end Transitive
 
