@@ -82,7 +82,7 @@ positivity of the signed area and the coefficient bounds need injectivity, throu
   `DifferentiableOn.antitoneOn_exteriorAreaSeries`: `N` is continuous and antitone on
   `(1, ∞)` and tends to `0` at infinity.
 * `AnalyticOnNhd.signedArea_ne_zero`: a map analytic on a circle and injective there has nonzero
-  signed area.
+  signed area, for any centre.
 * `TauCeti.IsExteriorUnivalent.signedArea_pos` and
   `TauCeti.IsExteriorUnivalent.exteriorAreaSeries_lt_pi_mul_sq`: for `r > 1` the signed area is
   positive, so `N(r) < π * r ^ 2`.
@@ -568,20 +568,19 @@ namespace IsExteriorUnivalent
 
 variable {g : ℂ → ℂ} {b₀ : ℂ}
 
-/-- For a map `g` analytic on the circle of radius `|r|` about `0` and injective there, with
+/-- For a map `g` analytic on the circle of radius `|r|` about `c` and injective there, with
 `r ≠ 0`, the signed area of the image of the circle is nonzero: its absolute value is the area
 enclosed by the Jordan curve the image traces. -/
-theorem _root_.AnalyticOnNhd.signedArea_ne_zero {g : ℂ → ℂ} {r : ℝ}
-    (hg : AnalyticOnNhd ℂ g (sphere (0 : ℂ) |r|)) (hr : r ≠ 0)
-    (hinj : Set.InjOn g (sphere (0 : ℂ) |r|)) :
-    signedArea (fun t : ℝ => g (circleMap 0 r t)) 0 (2 * Real.pi) ≠ 0 := by
-  let γ : ℝ → ℂ := fun t => g (circleMap 0 r t)
-  obtain ⟨_, hγ_ac, hclosed⟩ := curve_facts (c := 0) (R := r) hg
-  have hinj_circle : InjOn (circleMap (0 : ℂ) r) (Set.Ico 0 (2 * Real.pi)) :=
+theorem _root_.AnalyticOnNhd.signedArea_ne_zero {g : ℂ → ℂ} {c : ℂ} {r : ℝ}
+    (hg : AnalyticOnNhd ℂ g (sphere c |r|)) (hr : r ≠ 0)
+    (hinj : Set.InjOn g (sphere c |r|)) :
+    signedArea (fun t : ℝ => g (circleMap c r t)) 0 (2 * Real.pi) ≠ 0 := by
+  let γ : ℝ → ℂ := fun t => g (circleMap c r t)
+  obtain ⟨_, hγ_ac, hclosed⟩ := curve_facts (c := c) (R := r) hg
+  have hinj_circle : InjOn (circleMap c r) (Set.Ico 0 (2 * Real.pi)) :=
     injOn_circleMap_of_abs_sub_le' hr (by linarith [Real.two_pi_pos])
-  have hmaps : MapsTo (circleMap (0 : ℂ) r) (Set.Ico 0 (2 * Real.pi)) (sphere (0 : ℂ) |r|) := by
-    intro t _
-    rw [mem_sphere, dist_zero_right, norm_circleMap_zero]
+  have hmaps : MapsTo (circleMap c r) (Set.Ico 0 (2 * Real.pi)) (sphere c |r|) :=
+    fun t _ => circleMap_mem_sphere' c r t
   have hinjγ : InjOn γ (Set.Ico 0 (2 * Real.pi)) := hinj.comp hinj_circle hmaps
   have hvol := hγ_ac.abs_signedArea_eq_volume_real Real.two_pi_pos hclosed hinjγ
   have hjordan : IsJordanCurve (γ '' uIcc 0 (2 * Real.pi)) :=
@@ -607,7 +606,7 @@ theorem signedArea_pos (h : IsExteriorUnivalent g b₀) {r : ℝ} (hr : 1 < r) :
       signedArea (fun t : ℝ => g (circleMap 0 r t)) 0 (2 * Real.pi) ≠ 0 := by
     intro r hr
     have hr1 : 1 < r := Set.mem_Ioi.mp hr
-    exact AnalyticOnNhd.signedArea_ne_zero
+    exact AnalyticOnNhd.signedArea_ne_zero (c := 0)
       (analyticOnNhd_sphere_of_one_lt hh.differentiableOn hr1) (by linarith : r ≠ 0)
       (h.injOn.mono fun z hz => by
         rw [mem_sphere, dist_zero_right, abs_of_pos (by linarith : (0 : ℝ) < r)] at hz

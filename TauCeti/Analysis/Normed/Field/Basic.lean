@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.Data.Set.Operations
 
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
@@ -48,7 +49,9 @@ ratio `w⁻¹ * F` near `c⁻¹` into a relative error bound for `F - w / c`,
 `TauCeti.norm_inv_sub_one_eq_of_norm_eq_one`) shows `‖a⁻¹ - b⁻¹‖ = ‖a - b‖` for unit-norm elements
 (adapted from `New.Selmer.ellVal_inv_sub_inv` in `src/New/Congruences/Selmer/StickelbergerLine.lean`
 of https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
-Apache 2.0, Copyright 2026 Anthropic, PBC).
+Apache 2.0, Copyright 2026 Anthropic, PBC). Finally, `TauCeti.mapsTo_pow_ball_zero` records that a
+positive power maps the open ball of radius `R'` into the open ball of radius `R` whenever
+`R' ^ n ≤ R`.
 -/
 
 public section
@@ -62,6 +65,15 @@ theorem TauCeti.norm_inv_lt_one_of_one_lt_norm {K : Type*} [NormedDivisionRing K
 theorem TauCeti.inv_mem_ball_of_one_lt_norm {K : Type*} [NormedDivisionRing K] {j : K}
     (hj : 1 < ‖j‖) : j⁻¹ ∈ Metric.ball (0 : K) 1 :=
   mem_ball_zero_iff.mpr (TauCeti.norm_inv_lt_one_of_one_lt_norm hj)
+
+/-- A positive power maps the open ball of radius `R'` into the open ball of radius `R` when
+`R' ^ n ≤ R`. -/
+theorem TauCeti.mapsTo_pow_ball_zero {K : Type*} [NormedDivisionRing K] {n : ℕ} {R R' : ℝ}
+    (hn : n ≠ 0) (hR : R' ^ n ≤ R) :
+    Set.MapsTo (fun t : K => t ^ n) (Metric.ball (0 : K) R') (Metric.ball (0 : K) R) := by
+  intro t ht
+  rw [mem_ball_zero_iff, norm_pow]
+  exact (pow_lt_pow_left₀ (mem_ball_zero_iff.mp ht) (norm_nonneg _) hn).trans_le hR
 
 /-- A power of an element of norm at most one, divided by `a`, has norm at most `‖a⁻¹‖`. -/
 theorem TauCeti.norm_pow_div_le_norm_inv {K : Type*} [NormedDivisionRing K] {z : K}

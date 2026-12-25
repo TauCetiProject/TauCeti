@@ -36,7 +36,7 @@ theorem mapsTo_ball_add_mul {c : ℂ} {R : ℝ} (hR : 0 < R) :
 
 /-- The affine pullback `w ↦ f (c + R * w)` of a holomorphic injective map on `ball c R` is
 holomorphic and injective on the unit disc, for `R > 0`. -/
-theorem comp_affine_differentiableOn_and_injOn {f : ℂ → ℂ} {c : ℂ} {R : ℝ} (hR : 0 < R)
+theorem differentiableOn_and_injOn_comp_affine {f : ℂ → ℂ} {c : ℂ} {R : ℝ} (hR : 0 < R)
     (hf : DifferentiableOn ℂ f (Metric.ball c R)) (hinj : Set.InjOn f (Metric.ball c R)) :
     DifferentiableOn ℂ (fun w : ℂ => f (c + R * w)) (Metric.ball 0 1) ∧
       Set.InjOn (fun w : ℂ => f (c + R * w)) (Metric.ball 0 1) := by

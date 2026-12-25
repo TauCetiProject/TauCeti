@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.Analysis.Complex.Conformal.Area.Exterior
 import TauCeti.Analysis.Contour.Residue.Exterior
 import TauCeti.Analysis.Normed.Field.Basic
@@ -48,6 +49,9 @@ reduces the scale-invariant form to the normalized one.
 * `TauCeti.mul_norm_iteratedDeriv_two_le_four_mul_norm_deriv_of_injOn`: the scale- and
   translation-invariant form `R * ‖iteratedDeriv 2 f c‖ ≤ 4 * ‖deriv f c‖` for every holomorphic
   injective `f` on `ball c R` with `R > 0`; the unit-disc form is the case `c = 0`, `R = 1`.
+* `AnalyticOnNhd.exists_sq_eq_comp_sq`, `TauCeti.even_of_sq_eq_comp_sq` and
+  `TauCeti.iteratedDeriv_two_of_sq_eq_comp_sq`: the normalized holomorphic square root of
+  `z ↦ q (z ^ 2)` on `𝔻`, its evenness, and its second derivative at `0`.
 
 ## References
 
@@ -66,13 +70,6 @@ open Complex Filter Function Metric Set Topology
 open scoped Real Topology
 
 namespace TauCeti
-
-/-- The open unit disc is closed under squaring. -/
-private lemma sq_mapsTo_ball_zero :
-    MapsTo (fun z : ℂ => z ^ 2) (Metric.ball 0 1) (Metric.ball 0 1) :=
-  fun z hz => by
-    rw [mem_ball_zero_iff, norm_pow]
-    exact pow_lt_one₀ (norm_nonneg z) (mem_ball_zero_iff.mp hz) two_ne_zero
 
 /-- Factoring `f w = w * q w` with `q = dslope f 0`: the quotient `q` is holomorphic on the unit
 disc, satisfies `q 0 = 1`, and never vanishes. -/
@@ -120,7 +117,9 @@ private lemma injOn_mul_of_sq_eq {f s : ℂ → ℂ}
   have h1 : (z1 * s z1) ^ 2 = (z2 * s z2) ^ 2 := by rw [hEq]
   have h2 : f (z1 ^ 2) = f (z2 ^ 2) := by
     rw [← hF_sq z1 hz1, ← hF_sq z2 hz2, h1]
-  have h3 : z1 ^ 2 = z2 ^ 2 := hinj (sq_mapsTo_ball_zero hz1) (sq_mapsTo_ball_zero hz2) h2
+  have h3 : z1 ^ 2 = z2 ^ 2 :=
+    hinj (mapsTo_pow_ball_zero (n := 2) two_ne_zero (by norm_num) hz1)
+      (mapsTo_pow_ball_zero (n := 2) two_ne_zero (by norm_num) hz2) h2
   rcases sq_eq_sq_iff_eq_or_eq_neg.mp h3 with h | h
   · exact h
   · have hz2eq : z2 = -z1 := by rw [h]; ring
@@ -203,9 +202,99 @@ private lemma exteriorMap_tendsto_sub {s : ℂ → ℂ}
   simp only [Function.comp_apply]
   rw [hHval]
 
-/-- **Coefficient of the exterior map.** For an even holomorphic square root `s` of
-`z ↦ q (z ^ 2)` normalized by `s 0 = 1`, the exterior map `g ζ = (ζ⁻¹ * s (ζ⁻¹))⁻¹` has
-`(-1)`-st Laurent coefficient `-deriv q 0 / 2` at infinity. -/
+/-- **Normalized analytic square root of a composed square.** If `q` is analytic and zero-free on
+the unit disc with `q 0 = 1`, then `z ↦ q (z ^ 2)` has an analytic square root `s` on the unit
+disc with `s 0 = 1`, obtained as `exp (L / 2)` from an analytic logarithm `L` of `z ↦ q (z ^ 2)`. -/
+theorem _root_.AnalyticOnNhd.exists_sq_eq_comp_sq {q : ℂ → ℂ}
+    (hq : AnalyticOnNhd ℂ q (Metric.ball 0 1)) (hq0 : q 0 = 1)
+    (hqne : ∀ w ∈ Metric.ball 0 1, q w ≠ 0) :
+    ∃ s : ℂ → ℂ, AnalyticOnNhd ℂ s (Metric.ball 0 1) ∧ s 0 = 1 ∧
+      (∀ z ∈ Metric.ball 0 1, s z ^ 2 = q (z ^ 2)) ∧
+      (∀ z ∈ Metric.ball 0 1, s z ≠ 0) := by
+  have hball : IsOpen (Metric.ball (0 : ℂ) 1) := isOpen_ball
+  -- The composite `G z = q (z ^ 2)` is holomorphic and zero-free on the disc.
+  let G : ℂ → ℂ := fun z => q (z ^ 2)
+  have hsq_maps : MapsTo (fun z : ℂ => z ^ 2) (Metric.ball 0 1) (Metric.ball 0 1) :=
+    mapsTo_pow_ball_zero (n := 2) two_ne_zero (by norm_num)
+  have hG_diff : DifferentiableOn ℂ G (Metric.ball 0 1) :=
+    hq.differentiableOn.comp (differentiableOn_id.pow 2) fun z hz => hsq_maps hz
+  have hG_an : AnalyticOnNhd ℂ G (Metric.ball 0 1) := hG_diff.analyticOnNhd hball
+  have hG_ne : ∀ z ∈ Metric.ball (0 : ℂ) 1, G z ≠ 0 := fun z hz =>
+    hqne (z ^ 2) (hsq_maps hz)
+  obtain ⟨L, hL_an, hL0, hL_exp⟩ :=
+    hG_an.exists_eqOn_exp_comp_ball (w₀ := 0) hG_ne (by simp [G, hq0])
+  let s : ℂ → ℂ := fun z => Complex.exp (L z / 2)
+  have hs_diff : DifferentiableOn ℂ s (Metric.ball 0 1) :=
+    (hL_an.differentiableOn.div_const 2).cexp
+  have hs_an : AnalyticOnNhd ℂ s (Metric.ball 0 1) := hs_diff.analyticOnNhd hball
+  have hs0 : s 0 = 1 := by simp [s, hL0]
+  have hsq : ∀ z ∈ Metric.ball (0 : ℂ) 1, s z ^ 2 = q (z ^ 2) := by
+    intro z hz
+    have hzexp : Complex.exp (L z) = q (z ^ 2) := by
+      have h := hL_exp hz
+      simpa [G, Function.comp_def] using h
+    have hsqexp : Complex.exp (L z / 2) ^ 2 = Complex.exp (L z) := by
+      rw [pow_two, ← Complex.exp_add]
+      congr 1
+      ring
+    simpa [s, hsqexp] using hzexp
+  have hsne : ∀ z ∈ Metric.ball (0 : ℂ) 1, s z ≠ 0 := fun z _ => Complex.exp_ne_zero _
+  exact ⟨s, hs_an, hs0, hsq, hsne⟩
+
+/-- **Evenness of a square root of a composed square.** A continuous function `s` on the unit disc
+with `s (-z) ^ 2 = s z ^ 2` and `s z ≠ 0` for every `z` in the disc is even, by connectedness of
+the disc and uniqueness of square roots with the same value at `0`. -/
+theorem even_of_sq_eq_comp_sq {s : ℂ → ℂ}
+    (hs : ContinuousOn s (Metric.ball 0 1))
+    (hsq : ∀ z ∈ Metric.ball 0 1, s (-z) ^ 2 = s z ^ 2)
+    (hsz : ∀ z ∈ Metric.ball 0 1, s z ≠ 0) :
+    ∀ z ∈ Metric.ball 0 1, s (-z) = s z := by
+  have h0ball : (0 : ℂ) ∈ Metric.ball (0 : ℂ) 1 := mem_ball_self zero_lt_one
+  have hneg : MapsTo (fun z : ℂ => -z) (Metric.ball 0 1) (Metric.ball 0 1) := by
+    intro z hz
+    simpa [mem_ball_zero_iff, norm_neg] using hz
+  have hcont_neg : ContinuousOn (fun z : ℂ => s (-z)) (Metric.ball 0 1) :=
+    hs.comp continuous_neg.continuousOn hneg
+  have hsq' : EqOn ((fun z : ℂ => s (-z)) ^ 2) (s ^ 2) (Metric.ball 0 1) := by
+    intro z hz
+    simpa [Pi.pow_apply] using hsq z hz
+  have hEq : EqOn (fun z : ℂ => s (-z)) s (Metric.ball 0 1) :=
+    (_root_.convex_ball (0 : ℂ) 1).isPreconnected.eq_of_sq_eq (f := fun z : ℂ => s (-z))
+      (g := s) hcont_neg hs hsq' (fun {z} hz => hsz z hz) h0ball (by simp)
+  intro z hz
+  exact hEq hz
+
+/-- **Second derivative of a square root of a composed square.** If `s` is `C²` at `0` with
+`s 0 = 1` and `deriv s 0 = 0`, and `s w ^ 2 = q (w ^ 2)` near `0` with `q` `C²` at `0`, then
+`iteratedDeriv 2 s 0 = deriv q 0`. -/
+theorem iteratedDeriv_two_of_sq_eq_comp_sq {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CharZero 𝕜]
+    {q s : 𝕜 → 𝕜} (hq : ContDiffAt 𝕜 2 q 0) (hs : ContDiffAt 𝕜 2 s 0)
+    (hs0 : s 0 = 1) (hsderiv0 : deriv s 0 = 0)
+    (hsq : s ^ 2 =ᶠ[𝓝 0] fun z => q (z ^ 2)) :
+    iteratedDeriv 2 s 0 = deriv q 0 := by
+  have hsq_fun : (fun w : 𝕜 => s w ^ 2) =ᶠ[𝓝 (0 : 𝕜)] fun w => s w * s w :=
+    Filter.Eventually.of_forall fun w => pow_two (s w)
+  have h1 : iteratedDeriv 2 (fun w : 𝕜 => s w ^ 2) 0 =
+      iteratedDeriv 2 (fun w : 𝕜 => s w * s w) 0 := hsq_fun.iteratedDeriv_eq 2
+  have h2 : iteratedDeriv 2 (fun w : 𝕜 => s w * s w) 0 = 2 * iteratedDeriv 2 s 0 := by
+    rw [iteratedDeriv_two_fun_mul hs hs, hs0, hsderiv0]
+    ring
+  have h3 : iteratedDeriv 2 (fun w : 𝕜 => q (w ^ 2)) 0 = 2 * deriv q 0 := by
+    simpa [smul_eq_mul] using ContDiffAt.iteratedDeriv_two_comp_sq_zero hq
+  have h4 : iteratedDeriv 2 (fun w : 𝕜 => s w ^ 2) 0 =
+      iteratedDeriv 2 (fun w : 𝕜 => q (w ^ 2)) 0 := by
+    refine Filter.EventuallyEq.iteratedDeriv_eq 2 ?_
+    filter_upwards [hsq] with w hw
+    simpa [Pi.pow_apply] using hw
+  have h5 : 2 * iteratedDeriv 2 s 0 = 2 * deriv q 0 := by
+    rw [← h2, ← h3, ← h1]
+    exact h4
+  exact mul_left_cancel₀ (by norm_num : (2 : 𝕜) ≠ 0) h5
+
+/-- **Coefficient of the exterior map.** Let `s` be analytic and nowhere zero on the unit disc,
+let `g` be holomorphic outside the closed unit disc with `g ζ = (ζ⁻¹ * s (ζ⁻¹))⁻¹` for `ζ ≠ 0`,
+and suppose `(1 / s)''(0) = -q'(0)`. Then the `(-1)`-st circle Laurent coefficient of `g` at
+radius `2` is `-q'(0) / 2`. -/
 private lemma circleLaurentCoeff_exteriorMap_neg_one_eq {q s g : ℂ → ℂ}
     (hs : AnalyticOnNhd ℂ s (Metric.ball 0 1))
     (hsz : ∀ z ∈ Metric.ball 0 1, s z ≠ 0)
@@ -263,9 +352,16 @@ private lemma exists_odd_transform {f : ℂ → ℂ}
       iteratedDeriv 2 (fun w => (s w)⁻¹) 0 = -deriv q 0 := by
   obtain ⟨q, hq, hq0, hqmul, hqne⟩ := exists_dslope_factor hf hinj hf0 hderiv
   have h0ball : (0 : ℂ) ∈ Metric.ball (0 : ℂ) 1 := mem_ball_self zero_lt_one
-  obtain ⟨s, hs, hs0, hsq, hsne⟩ := hq.exists_squareRoot_comp_sq hq0 hqne
+  obtain ⟨s, hs, hs0, hsq, hsne⟩ := hq.exists_sq_eq_comp_sq hq0 hqne
   have hs_even : ∀ z ∈ Metric.ball (0 : ℂ) 1, s (-z) = s z :=
-    hs.even_of_sq_eq_comp_sq hsq hsne
+    even_of_sq_eq_comp_sq hs.continuousOn
+      (fun z hz => by
+        have hzneg : -z ∈ Metric.ball (0 : ℂ) 1 := by
+          simpa [mem_ball_zero_iff, norm_neg] using hz
+        rw [hsq (-z) hzneg, hsq z hz]
+        congr 1
+        ring)
+      hsne
   have hs_deriv0 : deriv s 0 = 0 := by
     have hnear : ∀ᶠ y in 𝓝 (0 : ℂ), s (-y) = s y := by
       filter_upwards [isOpen_ball.mem_nhds (mem_ball_self zero_lt_one)] with y hy
@@ -300,11 +396,12 @@ private lemma exists_odd_transform {f : ℂ → ℂ}
     have hfq : f =ᶠ[𝓝 (0 : ℂ)] fun w => w • q w :=
       Filter.Eventually.of_forall fun w => by
         simpa [smul_eq_mul] using (hqmul w).symm
-    have h := iteratedDeriv_two_of_eventuallyEq_smul_id (f := f) (q := q) (x := 0)
+    have h := iteratedDeriv_two_of_eventuallyEq_id_smul (f := f) (q := q) (x := 0)
       ((hq 0 h0ball).contDiffAt.of_le le_top) hfq
     simpa [smul_eq_mul] using h
   have hh_second : iteratedDeriv 2 (fun w => (s w)⁻¹) 0 = -deriv q 0 := by
-    have h := iteratedDeriv_two_inv (s := s) (x := 0) ((hs 0 h0ball).contDiffAt.of_le le_top)
+    have h := iteratedDeriv_two_fun_inv_of_deriv_eq_zero (s := s) (x := 0)
+      ((hs 0 h0ball).contDiffAt.of_le le_top)
       (by rw [hs0]; norm_num) hs_deriv0
     rw [hs_second] at h
     simpa [hs0] using h
@@ -385,7 +482,7 @@ theorem mul_norm_iteratedDeriv_two_le_four_mul_norm_deriv_of_injOn {f : ℂ → 
     (hR : 0 < R) (hf : DifferentiableOn ℂ f (Metric.ball c R))
     (hinj : Set.InjOn f (Metric.ball c R)) :
     R * ‖iteratedDeriv 2 f c‖ ≤ 4 * ‖deriv f c‖ := by
-  obtain ⟨hF_diff, hF_inj⟩ := comp_affine_differentiableOn_and_injOn hR hf hinj
+  obtain ⟨hF_diff, hF_inj⟩ := differentiableOn_and_injOn_comp_affine hR hf hinj
   have hb := norm_iteratedDeriv_two_le_four_mul_norm_deriv_of_injOn_ball hF_diff hF_inj
   -- The affine derivative formulas for `w ↦ f (c + R * w)` at `0`.
   have hsecond : iteratedDeriv 2 (fun w : ℂ => f (c + (R : ℂ) * w)) 0 =

@@ -38,7 +38,7 @@ The proof uses Bieberbach's second coefficient bound in its scale-invariant form
 estimate
 `‖(R² - (z - c) * conj (z - c)) * logDeriv (deriv f) z - 2 * conj (z - c)‖ ≤ 4 R` for any
 univalent `f` on `ball c R`. This is done by pulling `f` back to the unit disc
-(`TauCeti.comp_affine_differentiableOn_and_injOn`), precomposing with the disc automorphism
+(`TauCeti.differentiableOn_and_injOn_comp_affine`), precomposing with the disc automorphism
 sending `0` to `(z - c) / R`, and applying the coefficient bound to the resulting map. A
 holomorphic logarithm of `f'` on `ball c R`, together with the mean value inequality on the
 convex closed disc `closedBall c ρ`, then bounds `‖f' z‖` by
@@ -145,7 +145,7 @@ theorem norm_sq_sub_mul_conj_mul_logDeriv_deriv_sub_le_four_mul_of_injOn {f : �
     simpa [Metric.mem_ball, dist_eq_norm] using hz
   have hR : 0 < R := lt_of_le_of_lt (norm_nonneg (z - c)) hz_norm
   let F : ℂ → ℂ := fun w => f (c + (R : ℂ) * w)
-  obtain ⟨hF_diff, hF_inj⟩ := comp_affine_differentiableOn_and_injOn hR hf hinj
+  obtain ⟨hF_diff, hF_inj⟩ := differentiableOn_and_injOn_comp_affine hR hf hinj
   set w : ℂ := (z - c) / (R : ℂ) with hw_def
   have hw : w ∈ Metric.ball (0 : ℂ) 1 := by
     rw [Metric.mem_ball, dist_zero_right, hw_def, norm_div, Complex.norm_real, Real.norm_eq_abs,
@@ -280,7 +280,10 @@ theorem norm_deriv_le_mul_exp_of_injOn {f : ℂ → ℂ} {c : ℂ} {R : ℝ}
       exact lt_of_le_of_lt hw_le hρR
     rw [deriv_eq_logDeriv_of_eqOn_exp_comp isOpen_ball hL_an.differentiableOn hL_exp hw_ball]
     exact hpoint w hw
-  have hbound := norm_le_mul_exp_of_eqOn_exp_comp hρR hL_an hL_exp hL_deriv_bound
+  have hL_diff : ∀ w ∈ Metric.closedBall c ρ, DifferentiableAt ℂ L w :=
+    fun w hw => (hL_an w (Metric.closedBall_subset_ball hρR hw)).differentiableAt
+  have hbound := norm_le_mul_exp_of_eqOn_exp_comp hL_diff
+    (hL_exp.mono (Metric.closedBall_subset_ball hρR)) hL_deriv_bound
   have hden : R ^ 2 - ρ ^ 2 ≠ 0 := by
     have hpos : 0 < R ^ 2 - ρ ^ 2 := by nlinarith [hρ0, hR, hρR]
     exact hpos.ne'

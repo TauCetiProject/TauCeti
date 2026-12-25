@@ -11,14 +11,13 @@ public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Convex
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.CoveringMap
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Topology.Algebra.Module.LocallyConvex
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Convex.SimplyConnected
 
 /-!
@@ -96,8 +95,9 @@ vanishes identically near `z₀`, of order `⊤`, is its own `n`-th root.
   `n` divides its order of vanishing.
 * `TauCeti.deriv_eq_logDeriv_of_eqOn_exp_comp` — the derivative of a branch of the logarithm is the
   logarithmic derivative, and so does not depend on which branch was chosen.
-* `TauCeti.norm_le_mul_exp_of_eqOn_exp_comp` — if `g = exp ∘ L` on `ball c R` and `‖L'‖ ≤ M` on
-  `closedBall c ρ` with `ρ < R`, then `‖g z‖ ≤ ‖g c‖ * exp (ρ * M)` on `closedBall c ρ`.
+* `TauCeti.norm_le_mul_exp_of_eqOn_exp_comp` — if `g = exp ∘ L` on `closedBall c ρ`, `L` is
+  complex differentiable at every point of `closedBall c ρ`, and `‖L'‖ ≤ M` there, then
+  `‖g z‖ ≤ ‖g c‖ * exp (ρ * M)` on `closedBall c ρ`.
 * `ContinuousOn.eqOn_of_eqOn_exp_comp` — on a preconnected set, a continuous lift along
   `Complex.exp` is determined by its value at one point.
 * `AnalyticOnNhd.exists_eqOn_exp_comp_ball` — a function analytic and zero-free on an open disc
@@ -105,8 +105,6 @@ vanishes identically near `z₀`, of order `⊤`, is its own `n`-th root.
 * `AnalyticOnNhd.exists_eqOn_exp_comp_closedBall` — a function analytic and zero-free near a closed
   disc `closedBall c R` admits an analytic logarithm near `closedBall c R` with prescribed value at
   the centre.
-* `AnalyticOnNhd.exists_squareRoot_comp_sq` — the normalized analytic square root of `z ↦ q (z ^ 2)`
-  on the unit disc, and `AnalyticOnNhd.even_of_sq_eq_comp_sq` — such a square root is even.
 * `TauCeti.exists_differentiableOn_eqOn_exp_comp_le_re` — a holomorphic logarithm on an open
   half-plane `a < re s` extends to an open neighbourhood of the closed half-plane `a ≤ re s` when
   the function is holomorphic and zero-free there.
@@ -394,44 +392,33 @@ theorem deriv_eq_logDeriv_of_eqOn_exp_comp {U : Set ℂ} (hUo : IsOpen U) {f g :
     Complex.logDeriv_exp]
   simp
 
-/-- **Exponential comparison for a function represented by a logarithm.** Let `L` be analytic on
-`ball c R` and suppose `g = Complex.exp ∘ L` there. If `‖L'‖ ≤ M` on `closedBall c ρ`, then
-`‖g z‖ ≤ ‖g c‖ * exp (ρ * M)` for every `z ∈ closedBall c ρ`. -/
-theorem norm_le_mul_exp_of_eqOn_exp_comp {L g : ℂ → ℂ} {c : ℂ} {R ρ M : ℝ}
-    (hρR : ρ < R)
-    (hL : AnalyticOnNhd ℂ L (Metric.ball c R))
-    (hL_exp : EqOn (Complex.exp ∘ L) g (Metric.ball c R))
+/-- **Exponential comparison for a function represented by a logarithm.** Let `L` be complex
+differentiable at every point of `closedBall c ρ` and suppose `g = Complex.exp ∘ L` there. If
+`‖L'‖ ≤ M` on `closedBall c ρ`, then `‖g z‖ ≤ ‖g c‖ * exp (ρ * M)` for every
+`z ∈ closedBall c ρ`. -/
+theorem norm_le_mul_exp_of_eqOn_exp_comp {L g : ℂ → ℂ} {c : ℂ} {ρ M : ℝ}
+    (hL : ∀ w ∈ Metric.closedBall c ρ, DifferentiableAt ℂ L w)
+    (hL_exp : EqOn (Complex.exp ∘ L) g (Metric.closedBall c ρ))
     (hL_deriv : ∀ w ∈ Metric.closedBall c ρ, ‖deriv L w‖ ≤ M) :
     ∀ z ∈ Metric.closedBall c ρ,
       ‖g z‖ ≤ ‖g c‖ * Real.exp (ρ * M) := by
   intro z hz
   have hz_le : ‖z - c‖ ≤ ρ := by simpa [Metric.mem_closedBall, dist_eq_norm] using hz
   have hρ0 : 0 ≤ ρ := (norm_nonneg (z - c)).trans hz_le
-  have hR : 0 < R := lt_of_le_of_lt hρ0 hρR
-  have hz_ball : z ∈ Metric.ball c R := by
-    rw [Metric.mem_ball, dist_eq_norm]
-    exact lt_of_le_of_lt hz_le hρR
-  have hM_nonneg : 0 ≤ M :=
-    (norm_nonneg (deriv L c)).trans (hL_deriv c (Metric.mem_closedBall_self hρ0))
-  have hL_bound : ‖L z - L c‖ ≤ M * ρ := by
-    calc
-      ‖L z - L c‖ ≤ M * ‖z - c‖ :=
-        (_root_.convex_closedBall c ρ).norm_image_sub_le_of_norm_deriv_le
-          (C := M) (f := L)
-          (fun w hw => (hL w (Metric.closedBall_subset_ball hρR hw)).differentiableAt) hL_deriv
-          (Metric.mem_closedBall_self hρ0) hz
-      _ ≤ M * ρ := mul_le_mul_of_nonneg_left hz_le hM_nonneg
+  have hc_mem : c ∈ Metric.closedBall c ρ := Metric.mem_closedBall_self hρ0
+  have hL_bound : ‖L z - L c‖ ≤ M * ρ :=
+    norm_image_sub_le_of_norm_deriv_le_closedBall (g := L) hL hL_deriv z hz
   have hLz_re : (L z).re ≤ (L c).re + ρ * M := by
     have hsub := Complex.re_le_norm (L z - L c)
     rw [Complex.sub_re] at hsub
     linarith
   have hLc_exp : Real.exp (L c).re = ‖g c‖ := by
     have hc : Complex.exp (L c) = g c := by
-      simpa [Function.comp_def] using hL_exp (Metric.mem_ball_self hR)
+      simpa [Function.comp_def] using hL_exp hc_mem
     rw [← hc, Complex.norm_exp]
   have hnorm_g : ‖g z‖ = Real.exp (L z).re := by
     have hzexp : Complex.exp (L z) = g z := by
-      simpa [Function.comp_def] using hL_exp hz_ball
+      simpa [Function.comp_def] using hL_exp hz
     rw [← hzexp, Complex.norm_exp]
   rw [hnorm_g]
   calc
@@ -656,72 +643,3 @@ theorem AnalyticOnNhd.exists_eqOn_exp_comp_closedBall {g : ℂ → ℂ} {c w₀ 
   have hexpz : Complex.exp (L₀ z) = g z := hL₀exp hzc
   simp only [Function.comp_apply, Complex.exp_add, Complex.exp_sub, hexpz, hexpc, hw₀]
   exact div_mul_cancel₀ (g z) (hn c (mem_closedBall_self hR))
-
-/-- **Normalized analytic square root of a composed square.** If `q` is analytic and zero-free on
-the unit disc with `q 0 = 1`, then `z ↦ q (z ^ 2)` has an analytic square root `s` on the unit
-disc with `s 0 = 1`, obtained as `exp (L / 2)` from an analytic logarithm `L` of `z ↦ q (z ^ 2)`. -/
-theorem AnalyticOnNhd.exists_squareRoot_comp_sq {q : ℂ → ℂ}
-    (hq : AnalyticOnNhd ℂ q (Metric.ball 0 1)) (hq0 : q 0 = 1)
-    (hqne : ∀ w ∈ Metric.ball 0 1, q w ≠ 0) :
-    ∃ s : ℂ → ℂ, AnalyticOnNhd ℂ s (Metric.ball 0 1) ∧ s 0 = 1 ∧
-      (∀ z ∈ Metric.ball 0 1, s z ^ 2 = q (z ^ 2)) ∧
-      (∀ z ∈ Metric.ball 0 1, s z ≠ 0) := by
-  have hball : IsOpen (Metric.ball (0 : ℂ) 1) := isOpen_ball
-  -- The composite `G z = q (z ^ 2)` is holomorphic and zero-free on the disc.
-  let G : ℂ → ℂ := fun z => q (z ^ 2)
-  have hsq_maps : MapsTo (fun z : ℂ => z ^ 2) (Metric.ball 0 1) (Metric.ball 0 1) := by
-    intro z hz
-    rw [mem_ball_zero_iff, norm_pow]
-    exact pow_lt_one₀ (norm_nonneg z) (mem_ball_zero_iff.mp hz) two_ne_zero
-  have hG_diff : DifferentiableOn ℂ G (Metric.ball 0 1) :=
-    hq.differentiableOn.comp (differentiableOn_id.pow 2) fun z hz => hsq_maps hz
-  have hG_an : AnalyticOnNhd ℂ G (Metric.ball 0 1) := hG_diff.analyticOnNhd hball
-  have hG_ne : ∀ z ∈ Metric.ball (0 : ℂ) 1, G z ≠ 0 := fun z hz =>
-    hqne (z ^ 2) (hsq_maps hz)
-  obtain ⟨L, hL_an, hL0, hL_exp⟩ :=
-    hG_an.exists_eqOn_exp_comp_ball (w₀ := 0) hG_ne (by simp [G, hq0])
-  let s : ℂ → ℂ := fun z => Complex.exp (L z / 2)
-  have hs_diff : DifferentiableOn ℂ s (Metric.ball 0 1) :=
-    (hL_an.differentiableOn.div_const 2).cexp
-  have hs_an : AnalyticOnNhd ℂ s (Metric.ball 0 1) := hs_diff.analyticOnNhd hball
-  have hs0 : s 0 = 1 := by simp [s, hL0]
-  have hsq : ∀ z ∈ Metric.ball (0 : ℂ) 1, s z ^ 2 = q (z ^ 2) := by
-    intro z hz
-    have hzexp : Complex.exp (L z) = q (z ^ 2) := by
-      have h := hL_exp hz
-      simpa [G, Function.comp_def] using h
-    have hsqexp : Complex.exp (L z / 2) ^ 2 = Complex.exp (L z) := by
-      rw [pow_two, ← Complex.exp_add]
-      congr 1
-      ring
-    simpa [s, hsqexp] using hzexp
-  have hsne : ∀ z ∈ Metric.ball (0 : ℂ) 1, s z ≠ 0 := fun z _ => Complex.exp_ne_zero _
-  exact ⟨s, hs_an, hs0, hsq, hsne⟩
-
-/-- **Evenness of a normalized analytic square root of a composed square.** A holomorphic square
-root `s` of `z ↦ q (z ^ 2)` that is nowhere zero on the unit disc is even, by connectedness of the
-disc and uniqueness of square roots with the same value at `0`. -/
-theorem AnalyticOnNhd.even_of_sq_eq_comp_sq {q s : ℂ → ℂ}
-    (hs : AnalyticOnNhd ℂ s (Metric.ball 0 1))
-    (hsq : ∀ z ∈ Metric.ball 0 1, s z ^ 2 = q (z ^ 2))
-    (hsz : ∀ z ∈ Metric.ball 0 1, s z ≠ 0) :
-    ∀ z ∈ Metric.ball 0 1, s (-z) = s z := by
-  have h0ball : (0 : ℂ) ∈ Metric.ball (0 : ℂ) 1 := mem_ball_self zero_lt_one
-  have hneg : MapsTo (fun z : ℂ => -z) (Metric.ball 0 1) (Metric.ball 0 1) := by
-    intro z hz
-    simpa [mem_ball_zero_iff, norm_neg] using hz
-  have hcont : ContinuousOn s (Metric.ball 0 1) := hs.continuousOn
-  have hcont_neg : ContinuousOn (fun z : ℂ => s (-z)) (Metric.ball 0 1) :=
-    hs.continuousOn.comp continuous_neg.continuousOn hneg
-  have hsq : EqOn ((fun z : ℂ => s (-z)) ^ 2) (s ^ 2) (Metric.ball 0 1) := by
-    intro z hz
-    have hzneg : -z ∈ Metric.ball (0 : ℂ) 1 := hneg hz
-    simp only [Pi.pow_apply]
-    rw [hsq (-z) hzneg, hsq z hz]
-    congr 1
-    ring
-  have hEq : EqOn (fun z : ℂ => s (-z)) s (Metric.ball 0 1) :=
-    (_root_.convex_ball (0 : ℂ) 1).isPreconnected.eq_of_sq_eq (f := fun z : ℂ => s (-z))
-      (g := s) hcont_neg hcont hsq (fun {z} hz => hsz z hz) h0ball (by simp)
-  intro z hz
-  exact hEq hz

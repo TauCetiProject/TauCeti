@@ -41,9 +41,13 @@ set with unique derivatives), Leibniz's rule
   when a `C^k` function is multiplied by `(z - a) ^ n` or `∏ b ∈ S, (z - b) ^ m b`.
 * `TauCeti.iteratedDeriv_two_fun_mul`: the second-order case of Leibniz's rule,
   `(f g)'' = f'' g + 2 f' g' + f g''` for `f`, `g` that are `C²` at `x`.
+* `TauCeti.iteratedDeriv_three_fun_mul`, `TauCeti.iteratedDeriv_four_fun_mul`: the third- and
+  fourth-order cases.
+* `TauCeti.iteratedDeriv_two_fun_inv_of_deriv_eq_zero`: the second derivative of a reciprocal at a
+  critical point of the denominator, `(1 / s)'' x = - s'' x / s x ^ 2` when `s' x = 0`.
 * `TauCeti.iteratedDeriv_succ_id_smul`: Leibniz's rule for `z ↦ z • h z`,
   `(z • h z)⁽ⁿ⁺¹⁾ = x • h⁽ⁿ⁺¹⁾ + (n + 1) • h⁽ⁿ⁾`.
-* `TauCeti.iteratedDeriv_two_of_eventuallyEq_smul_id`: the second derivative of a function agreeing
+* `TauCeti.iteratedDeriv_two_of_eventuallyEq_id_smul`: the second derivative of a function agreeing
   near `x` with `w ↦ w • q w`, namely `x • q'' x + 2 • q' x`; in particular `f'' 0 = 2 • q' 0`.
 * `TauCeti.inv_factorial_smul_iteratedDeriv_succ_pow_smul`: Leibniz's rule for `z ↦ zⁿ • h z`
   at order `n + 1`, `(1/n!) (zⁿ • h z)⁽ⁿ⁺¹⁾ = ∑_{k ≤ n} (n + 1 choose k + 1) (xᵏ/k!) • h⁽ᵏ⁺¹⁾`.
@@ -169,6 +173,65 @@ theorem iteratedDeriv_two_fun_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜
     iteratedDeriv_one, Nat.sub_zero, Nat.reduceSub, Nat.sub_self, zero_add, one_mul, mul_assoc]
   abel
 
+/-- **Second derivative of a reciprocal with vanishing first derivative.** If `s` is `C²` at `x`,
+`s x ≠ 0` and `deriv s x = 0`, then
+`iteratedDeriv 2 (fun w => (s w)⁻¹) x = - iteratedDeriv 2 s x / (s x) ^ 2`. -/
+theorem iteratedDeriv_two_fun_inv_of_deriv_eq_zero {s : 𝕜 → 𝕜} {x : 𝕜}
+    (hs : ContDiffAt 𝕜 2 s x) (hsx : s x ≠ 0) (hsderiv : deriv s x = 0) :
+    iteratedDeriv 2 (fun w => (s w)⁻¹) x = - iteratedDeriv 2 s x / (s x) ^ 2 := by
+  let h : 𝕜 → 𝕜 := fun w => (s w)⁻¹
+  have hh : ContDiffAt 𝕜 2 h x := hs.inv hsx
+  have hconst : (fun w => h w * s w) =ᶠ[𝓝 x] fun _ => (1 : 𝕜) := by
+    filter_upwards [hs.continuousAt.eventually_ne hsx] with w hw
+    exact inv_mul_cancel₀ hw
+  have h1 : iteratedDeriv 2 (fun w => h w * s w) x = 0 := by
+    rw [hconst.iteratedDeriv_eq 2, iteratedDeriv_const]
+    simp
+  have h2 : iteratedDeriv 2 (fun w => h w * s w) x =
+      iteratedDeriv 2 h x * s x + 2 * (deriv h x * deriv s x) + h x * iteratedDeriv 2 s x :=
+    iteratedDeriv_two_fun_mul hh hs
+  rw [h2, hsderiv] at h1
+  simp only [mul_zero, add_zero] at h1
+  have hsum : iteratedDeriv 2 h x * s x + (s x)⁻¹ * iteratedDeriv 2 s x = 0 := by
+    simpa [h] using h1
+  have hsum' : iteratedDeriv 2 h x * s x = - ((s x)⁻¹ * iteratedDeriv 2 s x) := by
+    rw [eq_neg_iff_add_eq_zero]
+    exact hsum
+  rw [eq_div_iff (pow_ne_zero 2 hsx)]
+  calc
+    iteratedDeriv 2 h x * s x ^ 2 = (iteratedDeriv 2 h x * s x) * s x := by ring
+    _ = (-((s x)⁻¹ * iteratedDeriv 2 s x)) * s x := by rw [hsum']
+    _ = - iteratedDeriv 2 s x := by field_simp [hsx]
+
+/-- **The third-order product rule**: for `f`, `g` that are `C³` at `x`,
+`(f g)''' = f''' g + 3 f'' g' + 3 f' g'' + f g'''` at `x`. -/
+theorem iteratedDeriv_three_fun_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A] {f g : 𝕜 → A}
+    {x : 𝕜} (hf : ContDiffAt 𝕜 3 f x) (hg : ContDiffAt 𝕜 3 g x) :
+    iteratedDeriv 3 (fun t => f t * g t) x =
+      iteratedDeriv 3 f x * g x + 3 * (iteratedDeriv 2 f x * deriv g x) +
+        3 * (deriv f x * iteratedDeriv 2 g x) + f x * iteratedDeriv 3 g x := by
+  rw [iteratedDeriv_fun_mul hf hg]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.choose_zero_right,
+    Nat.choose_one_right, Nat.choose_self, Nat.cast_one, Nat.cast_ofNat, iteratedDeriv_zero,
+    iteratedDeriv_one, Nat.sub_zero, Nat.reduceSub, Nat.sub_self, zero_add, one_mul, mul_assoc]
+  norm_num [Nat.choose]
+  abel
+
+/-- **The fourth-order product rule**: for `f`, `g` that are `C⁴` at `x`,
+`(f g)⁽⁴⁾ = f⁽⁴⁾ g + 4 f''' g' + 6 f'' g'' + 4 f' g''' + f g⁽⁴⁾` at `x`. -/
+theorem iteratedDeriv_four_fun_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A] {f g : 𝕜 → A}
+    {x : 𝕜} (hf : ContDiffAt 𝕜 4 f x) (hg : ContDiffAt 𝕜 4 g x) :
+    iteratedDeriv 4 (fun t => f t * g t) x =
+      iteratedDeriv 4 f x * g x + 4 * (iteratedDeriv 3 f x * deriv g x) +
+        6 * (iteratedDeriv 2 f x * iteratedDeriv 2 g x) +
+        4 * (deriv f x * iteratedDeriv 3 g x) + f x * iteratedDeriv 4 g x := by
+  rw [iteratedDeriv_fun_mul hf hg]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.choose_zero_right,
+    Nat.choose_one_right, Nat.choose_self, Nat.cast_one, Nat.cast_ofNat, iteratedDeriv_zero,
+    iteratedDeriv_one, Nat.sub_zero, Nat.reduceSub, Nat.sub_self, zero_add, one_mul, mul_assoc]
+  norm_num [Nat.choose]
+  abel
+
 /-- **Leibniz's rule for multiplication by the variable**: for `h` that is `Cⁿ⁺¹` at `x`,
 `(z • h z)⁽ⁿ⁺¹⁾ = x • h⁽ⁿ⁺¹⁾ + (n + 1) • h⁽ⁿ⁾` at `x`. -/
 theorem iteratedDeriv_succ_id_smul (n : ℕ) {h : 𝕜 → E} {x : 𝕜}
@@ -189,7 +252,7 @@ theorem iteratedDeriv_succ_id_smul (n : ℕ) {h : 𝕜 → E} {x : 𝕜}
 /-- **Second derivative of a function agreeing with `w ↦ w • q w` near `x`.** If `f` agrees near
 `x` with `w ↦ w • q w` and `q` is `C²` at `x`, then
 `f'' x = x • q'' x + 2 • q' x`; in particular `f'' 0 = 2 • q' 0`. -/
-theorem iteratedDeriv_two_of_eventuallyEq_smul_id {f q : 𝕜 → E} {x : 𝕜}
+theorem iteratedDeriv_two_of_eventuallyEq_id_smul {f q : 𝕜 → E} {x : 𝕜}
     (hq : ContDiffAt 𝕜 2 q x) (hfq : f =ᶠ[𝓝 x] fun w => w • q w) :
     iteratedDeriv 2 f x = x • iteratedDeriv 2 q x + 2 • deriv q x := by
   rw [hfq.iteratedDeriv_eq 2]
