@@ -95,6 +95,17 @@ theorem IsGFinite.of_forall_apply_mem {W : Submodule k V} [FiniteDimensional k W
     (h : ∀ g, ρ g v ∈ W) : ρ.IsGFinite v :=
   Submodule.finiteDimensional_of_le (S₂ := W) (Submodule.span_le.2 (Set.range_subset_iff.2 h))
 
+variable {ρ} in
+/-- A vector with finite-dimensional orbit span keeps this property after pullback
+along any monoid homomorphism. -/
+theorem IsGFinite.comp {H : Type*} [Monoid H] (p : H →* G) {v : V} (hv : ρ.IsGFinite v) :
+    IsGFinite (ρ.comp p) v := by
+  have := (ρ.isGFinite_iff v).mp hv
+  apply IsGFinite.of_forall_apply_mem (W := Submodule.span k (Set.range fun g : G ↦ ρ g v))
+  intro h
+  rw [MonoidHom.comp_apply]
+  exact Submodule.subset_span (Set.mem_range_self (p h))
+
 /-- A vector is `G`-finite exactly when it lies in a finite-dimensional subrepresentation: the
 span of its orbit is one. -/
 theorem isGFinite_iff_exists_subrepresentation (v : V) :

@@ -96,6 +96,13 @@ theorem exists_isHomogeneous_comp_eq_of_epi (P : GradedModuleCat.{v} 𝒜) [Proj
   · have hl := congrArg Hom.hom (Projective.factorThru_comp u' ((shiftFunctor (-p)).map g))
     rwa [hom_comp, hom_shiftFunctor_map] at hl
 
+/-- The module underlying a graded module `P` is a projective object of `ModuleCat A` when `P` is
+projective as an `A`-module. -/
+instance projective_toModuleCat_obj (P : GradedModuleCat.{v} 𝒜) [Module.Projective A P] :
+    CategoryTheory.Projective (toModuleCat.obj P) :=
+  -- By definition `toModuleCat.obj P` is `ModuleCat.of A P`.
+  inferInstanceAs (CategoryTheory.Projective (ModuleCat.of A P))
+
 variable [DirectSum.Decomposition 𝒜]
 
 /-- An ungraded-projective module is a projective object of the graded module category.

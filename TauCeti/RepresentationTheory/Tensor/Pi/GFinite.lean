@@ -14,9 +14,10 @@ import Mathlib.LinearAlgebra.PiTensorProduct.Finite
 
 For a diagonal action the orbit of a pure tensor lies in the image of the
 tensor product of the individual orbit spans. It follows that an external
-tensor product of locally finite actions stays locally finite after pullback
-along a homomorphism into the product. In particular this applies to the
-compact groups at the archimedean places of a number field.
+tensor product of a finite family of locally finite actions stays locally
+finite after pullback along a homomorphism into the product. Finiteness of
+the family matters. For infinitely many two-dimensional factors over 𝔽₂,
+independent coordinate swaps can give a pure tensor an infinite orbit.
 -/
 
 public section
@@ -29,7 +30,8 @@ variable {ι : Type*} [Finite ι] {k : Type*} [Field k] {V : ι → Type*}
   [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
   {K : Type*} [Monoid K] {ρ : ∀ i, Representation k K (V i)}
 
-/-- The tensor of locally finite vectors is locally finite for the diagonal action. -/
+/-- The pure tensor of a finite family of locally finite vectors is locally finite for
+the diagonal action. -/
 theorem isGFinite_piTensorProduct_tprod {v : ∀ i, V i}
     (h : ∀ i, (ρ i).IsGFinite (v i)) :
     (piTensorProduct ρ).IsGFinite (PiTensorProduct.tprod k v) := by
@@ -41,7 +43,7 @@ theorem isGFinite_piTensorProduct_tprod {v : ∀ i, V i}
     (u := fun g ↦ PiTensorProduct.tprod k (u g))
   intro g
   rw [piTensorProduct_apply_tprod, PiTensorProduct.map_tprod]
-  rfl
+  simp only [u, Submodule.subtype_apply]
 
 /-- The diagonal action on a finite tensor product of locally finite actions is locally finite. -/
 theorem isGFinite_piTensorProduct
@@ -51,22 +53,16 @@ theorem isGFinite_piTensorProduct
   | smul_tprod c f => exact (isGFinite_piTensorProduct_tprod (fun i ↦ h i (f i))).smul c
   | add x y hx hy => exact hx.add hy
 
-/-- Pullback of an external tensor product of locally finite actions is locally finite.
-Use the identity homomorphism for the full product action. -/
-theorem isGFinite_piExternalTensor_comp {G : ι → Type*} [∀ i, Monoid (G i)]
-    {σ : ∀ i, Representation k (G i) (V i)} (p : K →* ∀ i, G i)
+/-- An external tensor product of a finite family of locally finite actions is locally finite. -/
+theorem isGFinite_piExternalTensor {G : ι → Type*} [∀ i, Monoid (G i)]
+    {σ : ∀ i, Representation k (G i) (V i)}
     (h : ∀ i, ∀ v, (σ i).IsGFinite v) (x : ⨂[k] i, V i) :
-    IsGFinite ((piExternalTensor σ).comp p) x := by
-  have he : (piExternalTensor σ).comp p =
-      piTensorProduct (fun i ↦ (σ i).comp ((Pi.evalMonoidHom G i).comp p)) := by
-    apply MonoidHom.ext
-    intro g
-    rw [MonoidHom.comp_apply, piExternalTensor_apply, piTensorProduct_apply]
-    rfl
+    (piExternalTensor σ).IsGFinite x := by
+  have he : piExternalTensor σ = piTensorProduct (fun i ↦ (σ i).comp (Pi.evalMonoidHom G i)) :=
+    MonoidHom.ext fun g ↦ by
+      simp only [piExternalTensor_apply, piTensorProduct_apply, MonoidHom.comp_apply,
+        Pi.evalMonoidHom_apply]
   rw [he]
-  refine isGFinite_piTensorProduct (fun i v ↦ ?_) x
-  have := ((σ i).isGFinite_iff v).mp (h i v)
-  exact IsGFinite.of_forall_apply_mem (W := Submodule.span k (Set.range fun g ↦ σ i g v))
-    fun a ↦ Submodule.subset_span ⟨p a i, rfl⟩
+  exact isGFinite_piTensorProduct (fun i v ↦ (h i v).comp (Pi.evalMonoidHom G i)) x
 
 end Representation
