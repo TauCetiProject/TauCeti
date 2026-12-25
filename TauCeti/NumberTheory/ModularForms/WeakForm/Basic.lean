@@ -70,8 +70,10 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
   functions with meromorphic cusp germs;
   `TauCeti.IsWeakForm.meromorphicAt_cuspFunction_nat_mul_level`: on `Γ(N)`, the cusp function at
   every period `d N` is meromorphic at `0`.
-* `TauCeti.IsWeakForm.mem_periodicCuspMeromorphicSubalgebra`: weak forms on `Γ(N)` lie in the
-  algebra of holomorphic functions of period `N` that are meromorphic at `i∞`.
+* `TauCeti.IsWeakForm.mem_periodicCuspMeromorphicSubalgebra`: a weak form of period `h` lies in the
+  algebra of holomorphic functions of period `h` that are meromorphic at `i∞`;
+  `TauCeti.IsWeakForm.mem_periodicCuspMeromorphicSubalgebra_level`: on `Γ(N)` this holds at period
+  `N`.
 * `TauCeti.IsWeakForm.eq_of_laurentQExpansion_eq`: a weak form on `Γ(N)`, `N ≠ 0`, is determined by
   its Laurent expansion at `i∞`.
 * `TauCeti.IsWeakForm.inv`, `TauCeti.IsWeakForm.div`, `TauCeti.IsWeakForm.zpow`: inverses of,
@@ -315,13 +317,19 @@ theorem meromorphicAt_cuspFunction_level {N : ℕ}
     _root_.MeromorphicAt (cuspFunction N f) 0 :=
   hf.meromorphicAt_cuspFunction hf.periodic_level
 
+/-- A weak form of period `h`, of any weight, lies in the algebra of holomorphic functions of period
+`h` that are meromorphic at `i∞`. -/
+theorem mem_periodicCuspMeromorphicSubalgebra (hf : IsWeakForm Γ k f) {h : ℝ}
+    (hper : Periodic (f ∘ ofComplex) h) : f ∈ UpperHalfPlane.periodicCuspMeromorphicSubalgebra h :=
+  UpperHalfPlane.mem_periodicCuspMeromorphicSubalgebra.mpr
+    ⟨hf.mdifferentiable, hper, hf.meromorphicAt_cuspFunction hper⟩
+
 /-- A weak form on `Γ(N)`, of any weight, lies in the algebra of holomorphic functions of period `N`
 that are meromorphic at `i∞`. -/
-theorem mem_periodicCuspMeromorphicSubalgebra {N : ℕ}
+theorem mem_periodicCuspMeromorphicSubalgebra_level {N : ℕ}
     (hf : IsWeakForm (CongruenceSubgroup.Gamma N) k f) :
     f ∈ UpperHalfPlane.periodicCuspMeromorphicSubalgebra N :=
-  UpperHalfPlane.mem_periodicCuspMeromorphicSubalgebra.mpr
-    ⟨hf.mdifferentiable, hf.periodic_level, hf.meromorphicAt_cuspFunction_level⟩
+  hf.mem_periodicCuspMeromorphicSubalgebra hf.periodic_level
 
 /-- **The `q`-expansion principle**: a weak form on `Γ(N)`, `N ≠ 0`, is determined by its Laurent
 expansion at `i∞` in `exp (2 π i τ / N)`. The weights of the two weak forms need not be assumed

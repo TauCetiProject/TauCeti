@@ -63,6 +63,7 @@ public section
 
 open Complex UpperHalfPlane WeierstrassCurve CongruenceSubgroup TauCeti ModularForm
 open CategoryTheory AlgebraicGeometry TauCeti.MuMarkedWeierstrassCurve TauCeti.UpperHalfPlane
+open TauCeti.WeierstrassCurve
 open scoped MatrixGroups
 
 namespace UpperHalfPlane
@@ -199,9 +200,9 @@ private noncomputable def familyCurve : WeierstrassCurve (periodicCuspMeromorphi
   a₂ := 0
   a₃ := 0
   a₄ := -((1 / 4 : ℂ) •
-    ⟨_, (isWeakForm_g₂_periodPair.mono le_top).mem_periodicCuspMeromorphicSubalgebra⟩)
+    ⟨_, (isWeakForm_g₂_periodPair.mono le_top).mem_periodicCuspMeromorphicSubalgebra_level⟩)
   a₆ := -((1 / 4 : ℂ) •
-    ⟨_, (isWeakForm_g₃_periodPair.mono le_top).mem_periodicCuspMeromorphicSubalgebra⟩)
+    ⟨_, (isWeakForm_g₃_periodPair.mono le_top).mem_periodicCuspMeromorphicSubalgebra_level⟩)
 
 omit [NeZero N] in
 /-- The fibre of the family at `z` is `E_z`. -/
@@ -221,7 +222,7 @@ variable (N) in
 private noncomputable def familyX (γ : SL(2, ℤ)) : periodicCuspMeromorphicSubalgebra N :=
   ⟨fun z ↦ ℘[z.periodPair] (denom γ z / N), by
     simpa [ModularGroup.denom_apply] using (EisensteinSeries.isWeakForm_weierstrassP_periodPair_div
-      (N := N) (γ 1)).mem_periodicCuspMeromorphicSubalgebra⟩
+      (N := N) (γ 1)).mem_periodicCuspMeromorphicSubalgebra_level⟩
 
 variable (N) in
 /-- The function `z ↦ ℘'((c z + d) / N) / 2`. -/
@@ -229,7 +230,7 @@ private noncomputable def familyY (γ : SL(2, ℤ)) : periodicCuspMeromorphicSub
   (1 / 2 : ℂ) • ⟨fun z ↦ ℘'[z.periodPair] (denom γ z / N), by
     simpa [ModularGroup.denom_apply] using
       (EisensteinSeries.isWeakForm_derivWeierstrassP_periodPair_div
-        (N := N) (γ 1)).mem_periodicCuspMeromorphicSubalgebra⟩
+        (N := N) (γ 1)).mem_periodicCuspMeromorphicSubalgebra_level⟩
 
 omit [NeZero N] in
 /-- The value of `familyX` at `z`. -/
@@ -353,31 +354,40 @@ theorem IsWeakArithmeticForm.apply_eq_of_analyticAvatar_eq (hf : IsWeakArithmeti
       simp [hz]
   exact sub_eq_zero.mp ((ofPoint_bijective hζ).surjective.injective_comp_right h0)
 
+/-- **The normalization of the avatar**: for a rule `s` of weight `k` on Weierstrass curves over `ℂ`,
+multiplying the value at `E_z` by `(2 π i)⁻ᵏ` gives the value at the curve of `2 π i (ℤ z + ℤ)`, the
+model adapted to the differential `2 π i du`. -/
+private theorem two_pi_I_zpow_neg_mul_apply_weierstrassCurve {s : WeierstrassCurve ℂ → ℂ}
+    (hs : HasWeight k s) (z : ℍ) :
+    (2 * Real.pi * I) ^ (-k) * s z.periodPair.weierstrassCurve =
+      s (Units.mk0 (2 * Real.pi * I) two_pi_I_ne_zero • z.periodPair).weierstrassCurve := by
+  rw [PeriodPair.weierstrassCurve_smul, hs.apply_smul, Units.val_zpow_eq_zpow_val, Units.val_mk0]
+
 /-- The avatar of `c₄` is the normalized Eisenstein series `E₄`. -/
 theorem analyticAvatar_c₄ :
     analyticAvatar (N := N) 4 (fun _ X ↦ X.curve.c₄) = E₄ := by
   ext z
   rw [analyticAvatar_apply, muMarkedWeierstrassCurve_curve,
-    ← weierstrassCurve_c₄_two_pi_I_smul_periodPair, PeriodPair.weierstrassCurve_smul,
-    variableChange_c₄]
-  simp only [zpow_neg, zpow_ofNat, Units.val_inv_eq_inv_val, Units.val_mk0, inv_pow]
+    two_pi_I_zpow_neg_mul_apply_weierstrassCurve (s := c₄)
+      (hasWeight_iff.mpr fun C W ↦ by simp [variableChange_c₄]),
+    weierstrassCurve_c₄_two_pi_I_smul_periodPair]
 
 /-- The avatar of `c₆` is `-E₆`, for the normalized Eisenstein series `E₆`. -/
 theorem analyticAvatar_c₆ :
     analyticAvatar (N := N) 6 (fun _ X ↦ X.curve.c₆) = -E₆ := by
   ext z
-  rw [analyticAvatar_apply, muMarkedWeierstrassCurve_curve, Pi.neg_apply,
-    ← weierstrassCurve_c₆_two_pi_I_smul_periodPair, PeriodPair.weierstrassCurve_smul,
-    variableChange_c₆]
-  simp only [zpow_neg, zpow_ofNat, Units.val_inv_eq_inv_val, Units.val_mk0, inv_pow]
+  rw [analyticAvatar_apply, muMarkedWeierstrassCurve_curve,
+    two_pi_I_zpow_neg_mul_apply_weierstrassCurve (s := c₆)
+      (hasWeight_iff.mpr fun C W ↦ by simp [variableChange_c₆]),
+    weierstrassCurve_c₆_two_pi_I_smul_periodPair, Pi.neg_apply]
 
 /-- The avatar of the discriminant of the curve is the modular discriminant. -/
 theorem analyticAvatar_Δ :
     analyticAvatar (N := N) 12 (fun _ X ↦ X.curve.Δ) = discriminant := by
   ext z
   rw [analyticAvatar_apply, muMarkedWeierstrassCurve_curve,
-    ← weierstrassCurve_Δ_two_pi_I_smul_periodPair, PeriodPair.weierstrassCurve_smul,
-    variableChange_Δ]
-  simp only [zpow_neg, zpow_ofNat, Units.val_inv_eq_inv_val, Units.val_mk0, inv_pow]
+    two_pi_I_zpow_neg_mul_apply_weierstrassCurve (s := Δ)
+      (hasWeight_iff.mpr fun C W ↦ by simp [variableChange_Δ]),
+    weierstrassCurve_Δ_two_pi_I_smul_periodPair]
 
 end TauCeti

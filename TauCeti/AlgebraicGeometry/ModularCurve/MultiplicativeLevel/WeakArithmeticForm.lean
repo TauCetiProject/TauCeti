@@ -85,8 +85,7 @@ theorem add (hf : IsWeakArithmeticForm k f) (hg : IsWeakArithmeticForm k g) :
 
 /-- A scalar multiple of a weak arithmetic modular form. -/
 theorem smul (hf : IsWeakArithmeticForm k f) (a : K) : IsWeakArithmeticForm k (a • f) where
-  hasWeight A := hasWeight_iff.mpr fun C X ↦ by
-    simp only [Pi.smul_apply, (hf.hasWeight A).apply_smul, mul_smul_comm]
+  hasWeight A := (hf.hasWeight A).smul a
   apply_map φ X := by simp [hf.apply_map]
 
 /-- The product of weak arithmetic modular forms of weights `k` and `l` has weight `k + l`. -/

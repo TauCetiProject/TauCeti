@@ -69,6 +69,24 @@ attribute [instance] isElliptic isMonHom isClosedImmersion
 
 variable {A B D : Type u} [CommRing A] [CommRing B] [CommRing D] {N : ℕ} [NeZero N]
 
+/-- Two marked curves are equal when their curves are equal and the transport of the first marking
+along this equality is the second marking. -/
+theorem ext_eqToHom {X Y : MuMarkedWeierstrassCurve A N} (h : X.curve = Y.curve)
+    (hα : X.marking ≫ eqToHom (by simp only [h]) = Y.marking) : X = Y := by
+  obtain ⟨W, α⟩ := X
+  obtain ⟨W', α'⟩ := Y
+  dsimp only at h hα
+  subst h
+  simp_all
+
+/-- Marked curves with the same underlying curve are equal exactly when their markings are. This is
+`MuMarkedWeierstrassCurve.mk.injEq` without the heterogeneous equality. -/
+theorem mk_inj {W : WeierstrassCurve A} [W.IsElliptic]
+    {α β : (mu (Spec (.of A)) N).X ⟶ (W.toEllipticCurveGeom.torsion N).X} [IsMonHom α]
+    [IsClosedImmersion α.left] [IsMonHom β] [IsClosedImmersion β.left] :
+    (⟨W, α⟩ : MuMarkedWeierstrassCurve A N) = ⟨W, β⟩ ↔ α = β := by
+  simp
+
 -- `pullback` and `ofSection` are exposed since the statements about their markings, such as
 -- `pullback_marking`, `pullback_pullback` and `comp_ofSection_marking`, are well typed only if the
 -- underlying curve of the result unfolds to the given curve. For the same reason the proofs below
@@ -278,7 +296,7 @@ theorem mk_eq_ofSection_iff (α : (mu (Spec (.of A)) N).X ⟶ (W.toEllipticCurve
     [IsMonHom α] [IsClosedImmersion α.left] :
     ⟨W, α⟩ = ofSection hζ W P hP ↔ ζ ≫ α ≫ W.toEllipticCurveGeom.torsionι N = P := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · simp only [ofSection, mk.injEq, heq_eq_eq, true_and] at h
+  · simp only [ofSection, mk_inj] at h
     rw [h, EllipticCurveGeom.comp_muImmersionEquivExactOrder_symm]
   · have hα : (⟨α, ‹_›, ‹_›⟩ : {α : (mu (Spec (.of A)) N).X ⟶
         (W.toEllipticCurveGeom.torsion N).X // IsMonHom α ∧ IsClosedImmersion α.left}) =
@@ -293,7 +311,7 @@ theorem ofSection_inj {P' : 𝟙_ (Over (Spec (.of A))) ⟶ Over.mk W.toElliptic
     {hP' : W.toEllipticCurveGeom.IsOfExactOrder P' N} :
     ofSection hζ W P hP = ofSection hζ W P' hP' ↔ P = P' := by
   refine ⟨fun h ↦ ?_, ofSection_congr hζ rfl⟩
-  simp only [ofSection, mk.injEq, heq_eq_eq, true_and] at h
+  simp only [ofSection, mk_inj] at h
   simpa using Subtype.ext h
 
 /-- Every marked curve is given by a point of exact order `N`, the image of `ζ`. -/
@@ -393,7 +411,7 @@ theorem mk_eq_ofPoint_iff {W : WeierstrassCurve F} [W.IsElliptic] {P : W.toAffin
 /-- **Every marked curve over a field is given by exactly one pointed curve.** -/
 theorem ofPoint_bijective : Function.Bijective (ofPoint (N := N) hζ) := by
   refine ⟨fun ⟨⟨W, P⟩, hX⟩ ⟨⟨W', Q⟩, hY⟩ h ↦ ?_, fun X ↦ ?_⟩
-  · obtain rfl : W = W' := congrArg curve h
+  · obtain rfl : W = W' := by simpa only [ofPoint_curve] using congrArg curve h
     have := ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp hX).1
     rw [ofPoint_mk, ofPoint_mk, ofSection_inj, EmbeddingLike.apply_eq_iff_eq,
       Multiplicative.ofAdd.apply_eq_iff_eq] at h

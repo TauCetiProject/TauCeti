@@ -18,8 +18,8 @@ pole in `ℍ`, and the inverse of a meromorphic germ is meromorphic. So an algeb
 equations and inequations between such functions, for instance an elliptic curve, is an object over
 this algebra as soon as it is one at every point of `ℍ`.
 
-For an example, see `TauCeti.IsWeakForm.mem_periodicCuspMeromorphicSubalgebra`: weak forms on
-`Γ(N)`, of any weight, lie in the algebra at period `N`.
+For an example, see `TauCeti.IsWeakForm.mem_periodicCuspMeromorphicSubalgebra`: weak forms, of any
+weight, lie in the algebra at each of their periods.
 -/
 
 public section
@@ -43,6 +43,7 @@ def periodicCuspMeromorphicSubalgebra (h : ℝ) : Subalgebra ℂ (ℍ → ℂ) w
 variable {h : ℝ} {f : ℍ → ℂ}
 
 /-- Membership is holomorphy, periodicity and meromorphy of the cusp function at `0`. -/
+@[simp]
 theorem mem_periodicCuspMeromorphicSubalgebra : f ∈ periodicCuspMeromorphicSubalgebra h ↔
     MDiff f ∧ Periodic (f ∘ ofComplex) h ∧ MeromorphicAt (cuspFunction h f) 0 :=
   Iff.rfl
