@@ -52,8 +52,8 @@ surface, `m = 1`, the bundle `N_u` is zero, so `ind D_u = 3 χ(S) + 2 Z(du)` and
   `2 Z(du) ≤ D(u)` when `D_u^N` is onto.
 * `TauCeti.index_sobolevL_linearizedCauchyRiemannOperator_eq_generalizedNormal_add`:
   `ind D_u = ind D_u^N + 3 χ(S) + 2 Z(du)`.
-* `TauCeti.unmarkedVirtualDimension_eq_two_mul_totalCriticalPointOrder`: `D(u) = 2 Z(du)` for a
-  curve in a surface.
+* `TauCeti.unmarkedVirtualDimension_eq_two_mul_totalCriticalPointOrder_of_finrank_eq_two`:
+  `D(u) = 2 Z(du)` for a curve in a surface.
 * `TauCeti.index_sobolevL_linearizedCauchyRiemannOperator_of_finrank_eq_two`:
   `ind D_u = 3 χ(S) + 2 Z(du)` for a curve in a surface.
 
@@ -335,7 +335,8 @@ include hJu hne in
 /-- **Curves in a surface.** For a nonconstant closed connected pseudoholomorphic curve `u` in an
 almost complex manifold of real dimension two, the generalized normal bundle is zero and the
 unmarked virtual dimension is `D(u) = 2 Z(du)`. -/
-theorem unmarkedVirtualDimension_eq_two_mul_totalCriticalPointOrder (hE : finrank ℝ E = 2) :
+theorem unmarkedVirtualDimension_eq_two_mul_totalCriticalPointOrder_of_finrank_eq_two
+    (hE : finrank ℝ E = 2) :
     unmarkedVirtualDimension 1 (genus S)
         ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
           (ModuleCat.of ℤ (ULift.{0} ℤ)) ⟨u, u.contMDiff.continuous⟩
@@ -369,6 +370,7 @@ theorem index_sobolevL_linearizedCauchyRiemannOperator_of_finrank_eq_two (hE : f
     omega
   rw [index_sobolevL_linearizedCauchyRiemannOperator_eq_unmarkedVirtualDimension_add G' hJu A hp
     hp_top, hG', Nat.cast_one,
-    unmarkedVirtualDimension_eq_two_mul_totalCriticalPointOrder hJu hne G' hE, add_comm]
+    unmarkedVirtualDimension_eq_two_mul_totalCriticalPointOrder_of_finrank_eq_two hJu hne G' hE,
+    add_comm]
 
 end TauCeti
