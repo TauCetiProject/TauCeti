@@ -148,11 +148,11 @@ theorem constantCoeff_xi_smul_eq_zero (h : IsPeriodRingPair ε Λ K) [Algebra (W
 
 end General
 
-/-- Any `p`-adically complete domain `A` with `¬IsUnit (p : A)`, `W(A♭)`-algebra structure given by
+/-- Any `p`-adically complete ring `A` with `¬IsUnit (p : A)`, `W(A♭)`-algebra structure given by
 Fontaine's map `WittVector.fontaineTheta A p`, and a field `K` receiving an injective ring
 homomorphism from `A` (for example `(O_C, ℂ_p)`) forms a period ring pair whenever the sharp
 of `ε^(1/p)` is a primitive `p`-th root of unity. -/
-theorem of_fontaineTheta {p : ℕ} [hp : Fact p.Prime] {A : Type*} [CommRing A] [IsDomain A]
+theorem of_fontaineTheta {p : ℕ} [hp : Fact p.Prime] {A : Type*} [CommRing A]
     [Fact ¬IsUnit (p : A)] [IsAdicComplete (Ideal.span {(p : A)}) A]
     [Algebra (WittVector p (PreTilt A p)) A]
     (hθ : algebraMap (WittVector p (PreTilt A p)) A = WittVector.fontaineTheta A p)
@@ -160,14 +160,13 @@ theorem of_fontaineTheta {p : ℕ} [hp : Fact p.Prime] {A : Type*} [CommRing A] 
     (hε : IsPrimitiveRoot
       (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε)) p)
     (K : Type*) [Field K] [Algebra A K] (hinj : Function.Injective (algebraMap A K)) :
-    IsPeriodRingPair ε A K where
-  isRegular_natCast := IsRegular.of_ne_zero (have : NeZero p := ⟨hp.out.ne_zero⟩; hε.neZero').out
-  isAdicComplete := inferInstance
-  dvd_xi := by
-    rw [hθ, PreTilt.fontaineTheta_xi_eq_zero ε hε]
+    IsPeriodRingPair ε A K := by
+  have : IsDomain A := hinj.isDomain (algebraMap A K)
+  refine ⟨IsRegular.of_ne_zero (have : NeZero p := ⟨hp.out.ne_zero⟩; hε.neZero').out,
+    inferInstance, ?_, ?_⟩
+  · rw [hθ, PreTilt.fontaineTheta_xi_eq_zero ε hε]
     exact dvd_zero _
-  isUnit_frobeniusEquiv_symm_mu := by
-    rw [hθ, isUnit_iff_ne_zero]
+  · rw [hθ, isUnit_iff_ne_zero]
     intro h0
     have hne : WittVector.fontaineTheta A p
         ((WittVector.frobeniusEquiv p (PreTilt A p)).symm (mu p ε)) ≠ 0 :=
