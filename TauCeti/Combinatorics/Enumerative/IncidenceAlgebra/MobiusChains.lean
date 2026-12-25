@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.Order.Interval.Finset.Nat
+public import Mathlib.Order.WithBotTop
 public import TauCeti.Order.Grade.FlagVector
 import Mathlib.Tactic.Ring
 import TauCeti.Order.Chain
 import TauCeti.Order.Interval.Finset.Basic
+import TauCeti.Order.WithBotTop
 
 /-!
 # Philip Hall's theorem: the Möbius function as an alternating sum over chains
@@ -36,6 +38,8 @@ entry `flagH P (Ioo 0 n)` (`TauCeti.neg_one_pow_mul_mu_eq_flagH_Ioo`).
 * `TauCeti.altChains_eq_sum_Ioo`: for `a < b`, `altChains a b` is the alternating sum over the
   chains in the open interval `(a, b)`, including the empty chain.
 * `TauCeti.altChains_eq_mu`: Philip Hall's theorem, `altChains a b = mu ℤ a b`.
+* `TauCeti.mu_withBotTop_eq_sum_chains`: in `WithBotTop Q`, `μ(⊥, ⊤)` is the alternating sum
+  `∑ (-1)^(#C + 1)` over all finite chains `C` of `Q`.
 * `TauCeti.neg_one_pow_mul_mu_eq_flagH_Ioo`: `(-1)^n μ(⊥, ⊤) = flagH P (Ioo 0 n)`.
 
 ## References
@@ -281,6 +285,45 @@ theorem altChains_eq_mu (a b : P) : altChains a b = mu ℤ a b := by
       refine sum_congr rfl fun y hy => ?_
       obtain ⟨hay, hyb⟩ := mem_Ico.1 hy
       exact ih _ (hn ▸ card_Icc_lt_card_Icc_right (hay.trans hyb.le) le_rfl hyb) y rfl
+
+/-- *Philip Hall's theorem with adjoined bounds*: for a finite partial order `Q`, the Möbius value
+`μ(⊥, ⊤)` in `WithBotTop Q` is the alternating sum `∑ (-1)^(#C + 1)` over all chains `C` of `Q`,
+including the empty chain. -/
+theorem mu_withBotTop_eq_sum_chains {Q : Type*} [PartialOrder Q] [Fintype Q]
+    [LocallyFiniteOrder (WithBotTop Q)] [DecidableEq (WithBotTop Q)]
+    [DecidablePred fun C : Finset Q => IsChain (· ≤ ·) (C : Set Q)] :
+    mu ℤ (⊥ : WithBotTop Q) ⊤ =
+      ∑ C ∈ (univ : Finset Q).powerset.filter (fun C : Finset Q => IsChain (· ≤ ·) (C : Set Q)),
+        (-1 : ℤ) ^ (#C + 1) := by
+  classical
+  let f : Q ↪o WithBotTop Q :=
+    OrderEmbedding.ofMapLEIff WithBotTop.coe fun _ _ => WithBotTop.coe_le_coe
+  have hIoo : Ioo (⊥ : WithBotTop Q) ⊤ = univ.map f.toEmbedding := by
+    apply coe_injective
+    simp [f, WithBotTop.range_coe]
+  rw [← altChains_eq_mu, altChains_eq_sum_Ioo bot_lt_top, hIoo]
+  refine (sum_nbij' (fun C => C.map f.toEmbedding)
+    (fun D => D.preimage f f.injective.injOn) (fun C hC => ?_) (fun D hD => ?_)
+    (fun C _ => by ext x; simp) (fun D hD => ?_) (fun C _ => by simp)).symm
+  · rw [mem_filter] at hC ⊢
+    refine ⟨mem_powerset.2 (map_subset_map.2 (subset_univ C)), ?_⟩
+    rw [coe_map]
+    exact (IsChain.image_embedding_iff (φ := f)).2 hC.2
+  · rw [mem_filter] at hD ⊢
+    refine ⟨mem_powerset.2 (subset_univ _), ?_⟩
+    have hsub : D ⊆ univ.map f.toEmbedding := mem_powerset.1 hD.1
+    have himg : f '' ((D.preimage f f.injective.injOn : Finset Q) : Set Q) = (D : Set _) := by
+      ext y
+      simp only [Set.mem_image, mem_coe, mem_preimage]
+      refine ⟨fun ⟨_, hx, hxy⟩ => hxy ▸ hx, fun hy => ?_⟩
+      obtain ⟨x, -, rfl⟩ := mem_map.1 (hsub hy)
+      exact ⟨x, hy, rfl⟩
+    exact (IsChain.image_embedding_iff (φ := f)).1 (himg.symm ▸ hD.2)
+  · ext y
+    simp only [mem_map, mem_preimage, RelEmbedding.coe_toEmbedding]
+    refine ⟨fun ⟨_, hx, hxy⟩ => hxy ▸ hx, fun hy => ?_⟩
+    obtain ⟨x, -, rfl⟩ := mem_map.1 (mem_powerset.1 (mem_filter.1 hD).1 hy)
+    exact ⟨x, hy, rfl⟩
 
 end MobiusChains
 

@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Bool.Basic
+public import Mathlib.Data.Finset.Basic
+public import Mathlib.Data.Set.Finite.Basic
+public import Mathlib.Order.ConditionallyCompleteLattice.Defs
 public import Mathlib.Order.Heyting.Regular
 public import Mathlib.Order.Minimal
 public import Mathlib.Order.UpperLower.Principal
 public import Mathlib.Order.UpperLower.Closure
-public import Mathlib.Data.Bool.Basic
-public import Mathlib.Order.ConditionallyCompleteLattice.Defs
 import Mathlib.Order.ConditionallyCompleteLattice.Basic
 
 /-!
@@ -46,6 +48,8 @@ and antichains. These descriptions let us count monotone functions by counting a
 * `LowerSet.isRegular_iff`: `s` is regular, `sᶜᶜ = s`, if and only if it contains every `a` each
   of whose lower bounds lies above an element of `s`.
 * `LowerSet.isCoinitial_union_compl`: every element lies above an element of `s` or of `sᶜ`.
+* `LowerSet.orderIsoFinset`: in a finite discrete partial order, the lower sets correspond to the
+  finite subsets.
 -/
 
 public section
@@ -174,5 +178,33 @@ theorem isCoinitial_union_compl (s : LowerSet α) : IsCoinitial ((s : Set α) �
   · exact ⟨a, .inr h, le_rfl⟩
   · obtain ⟨b, hba, hb⟩ := by simpa [mem_compl_iff_forall_le_notMem] using h
     exact ⟨b, .inl hb, hba⟩
+
+end LowerSet
+
+namespace LowerSet
+
+/-- In a finite discrete partial order, every subset is a lower set, giving an order isomorphism
+between `LowerSet α` and `Finset α`. -/
+noncomputable def orderIsoFinset (α : Type*) [PartialOrder α] [IsDiscreteOrder α] [Finite α] :
+    LowerSet α ≃o Finset α where
+  toFun I := (Set.toFinite (I : Set α)).toFinset
+  invFun s := ⟨(s : Set α), fun _ _ hle hx => IsDiscreteOrder.eq_of_le hle ▸ hx⟩
+  left_inv I := SetLike.ext fun x => by simp
+  right_inv s := Finset.ext fun x => (Set.Finite.mem_toFinset _).trans Finset.mem_coe
+  map_rel_iff' := fun {I J} =>
+    ⟨fun h x hx => (Set.Finite.mem_toFinset _).1 (h ((Set.Finite.mem_toFinset _).2 hx)),
+      fun h x hx => (Set.Finite.mem_toFinset _).2 (h ((Set.Finite.mem_toFinset _).1 hx))⟩
+
+/-- An element belongs to `orderIsoFinset α I` if and only if it belongs to `I`. -/
+@[simp]
+theorem mem_orderIsoFinset {α : Type*} [PartialOrder α] [IsDiscreteOrder α] [Finite α]
+    {I : LowerSet α} {x : α} : x ∈ orderIsoFinset α I ↔ x ∈ I := by
+  simp [orderIsoFinset]
+
+/-- An element belongs to `(orderIsoFinset α).symm s` if and only if it belongs to `s`. -/
+@[simp]
+theorem mem_orderIsoFinset_symm {α : Type*} [PartialOrder α] [IsDiscreteOrder α] [Finite α]
+    {s : Finset α} {x : α} : x ∈ (orderIsoFinset α).symm s ↔ x ∈ s :=
+  Iff.rfl
 
 end LowerSet

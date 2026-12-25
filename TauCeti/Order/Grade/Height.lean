@@ -23,9 +23,13 @@ grading from a function that rises by one along covers is `GradeMinOrder.ofCovBy
 ## Main results
 
 * `GradeOrder.isCatenary`: an order graded by `ℕ` is catenary.
+* `TauCeti.exists_mem_Icc_grade_eq`: between any `a ≤ b` in a poset graded by `ℕ`, there is an
+  element of every intermediate grade.
 * `TauCeti.krullDim_Icc_eq_grade_sub_grade`: the length of the interval `[a, b]` is the difference
   of the grades.
 * `TauCeti.grade_eq_height`: the grade is the height.
+* `OrderIso.grade_apply`: an order isomorphism between `ℕ`-graded orders with minimal elements in
+  grade zero preserves grades.
 * `GradeMinOrder.grade_eq_grade`, `GradeMinOrder.subsingleton_nat`: gradings are unique.
 
 ## References
@@ -53,6 +57,18 @@ instance GradeOrder.isCatenary {P : Type*} [Preorder P] [GradeOrder ℕ P] :
     rw [s.length_eq_grade_last_sub_grade_head, t.length_eq_grade_last_sub_grade_head, h, h']
 
 namespace TauCeti
+
+/-- In a poset graded by `ℕ`, between any two comparable elements `a ≤ b` there is an element of
+every intermediate grade `k` with `grade ℕ a ≤ k ≤ grade ℕ b`. -/
+theorem exists_mem_Icc_grade_eq {P : Type*} [PartialOrder P] [GradeOrder ℕ P] {a b : P} {k : ℕ}
+    (hab : a ≤ b) (hak : grade ℕ a ≤ k) (hkb : k ≤ grade ℕ b) :
+    ∃ z ∈ Set.Icc a b, grade ℕ z = k := by
+  obtain ⟨s, rfl, rfl⟩ := Order.IsCatenary.exists_covBy_series hab
+  have hlen := s.length_eq_grade_last_sub_grade_head
+  let i : Fin (s.length + 1) := ⟨k - grade ℕ s.head, by omega⟩
+  let t : LTSeries P := s.map ⟨id, fun h => CovBy.lt h⟩
+  exact ⟨s i, ⟨t.head_le i, t.monotone (Fin.le_last i)⟩, by
+    rw [s.grade_apply_of_covBy]; dsimp only [i]; omega⟩
 
 /-- The length of the interval `[a, b]` of a poset graded by `ℕ` is the difference of the grades.
 
@@ -88,6 +104,16 @@ theorem grade_eq_height {P : Type*} [Preorder P] [GradeMinOrder ℕ P] (a : P) :
       Order.height_le_height_apply_of_strictMono (grade ℕ) grade_strictMono a
 
 end TauCeti
+
+/-- An order isomorphism between orders graded by `ℕ` with minimal elements in grade zero preserves
+grades. -/
+@[simp]
+theorem OrderIso.grade_apply {P Q : Type*} [Preorder P] [Preorder Q]
+    [GradeMinOrder ℕ P] [GradeMinOrder ℕ Q] (e : P ≃o Q) (a : P) :
+    grade ℕ (e a) = grade ℕ a := by
+  have h := (TauCeti.grade_eq_height (e a)).trans
+    ((Order.height_orderIso e a).trans (TauCeti.grade_eq_height a).symm)
+  exact_mod_cast h
 
 namespace GradeMinOrder
 
