@@ -77,27 +77,8 @@ multiplication is associative. The user-facing form is `α_`, characterized by
 `associator_hom_apply` below. -/
 noncomputable def tensorAssociator (M N P : FGComoduleCat.{u, v, u} R C) :
     tensor R C (tensor R C M N) P ≅ tensor R C M (tensor R C N P) :=
-  isoOfLinearEquiv (TensorProduct.assoc R M N P) <| by
-    -- The goal names the coactions of the bundled objects `tensor R C _ _`; the coaction lemmas
-    -- below are stated for the underlying modules. `FGComoduleCat.tensor_coact` and
-    -- `FGComoduleCat.of_coact` say the two agree, and both are `rfl` — but rewriting with them
-    -- is not enough, because what remains needs `Comodule.tensorCoact` and
-    -- `Comodule.tensorCombine` unfolded, and the module system does not expose either body
-    -- here. So the crossing is a single `exact` per coherence map, isolated at the end.
-    have h : TensorProduct.map (TensorProduct.assoc R M N P).toLinearMap
-          (LinearMap.id : C →ₗ[R] C) ∘ₗ
-          Comodule.coact (R := R) (C := C) (M := (M ⊗[R] N) ⊗[R] P) =
-        Comodule.coact (R := R) (C := C) (M := M ⊗[R] (N ⊗[R] P)) ∘ₗ
-          (TensorProduct.assoc R M N P).toLinearMap := by
-      apply TensorProduct.ext_threefold
-      intro m n p
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        TensorProduct.assoc_tmul, Comodule.tensor_coact, Comodule.tensorCoact_tmul]
-      exact Comodule.tensorCombine_assoc (R := R) (C := C)
-        (Comodule.coact (R := R) (C := C) (M := M) m)
-        (Comodule.coact (R := R) (C := C) (M := N) n)
-        (Comodule.coact (R := R) (C := C) (M := P) p)
-    exact h
+  isoOfLinearEquiv (TensorProduct.assoc R M N P)
+    (Comodule.Hom.assoc (R := R) (C := C) M N P).map_coact
 
 /-- The left unitor on finitely generated comodules: the equivalence
 `R ⊗ M ≃ M`, which intertwines the diagonal coactions because `1` is a left unit for the

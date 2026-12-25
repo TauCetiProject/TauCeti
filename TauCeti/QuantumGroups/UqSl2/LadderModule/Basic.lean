@@ -656,6 +656,24 @@ theorem lift_injective (hv0 : v ≠ 0) : Function.Injective (lift hq hv he hf) :
   LinearMap.injective_of_ne_zero fun h0 => hv0 <| by
     rw [← lift_vec_zero hq hv he hf, h0, LinearMap.zero_apply]
 
+/-- A nonzero highest vector identifies an arbitrary module of dimension `m + 1`
+with the signed ladder module. Finiteness follows from the dimension hypothesis. -/
+noncomputable def liftEquiv (hv0 : v ≠ 0) (hdim : finrank ℂ V = m + 1) :
+    LadderModule q m ε ≃ₗ[UqSl2 q] V := by
+  letI : Module.Finite ℂ V := Module.finite_of_finrank_pos (by rw [hdim]; omega)
+  let φ := lift hq hv he hf
+  have hinj := lift_injective hq hv he hf hv0
+  have hsurj : Function.Surjective (φ.restrictScalars ℂ) :=
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+      (by rw [finrank_eq, hdim])).mp hinj
+  exact LinearEquiv.ofBijective φ ⟨hinj, hsurj⟩
+
+/-- The recognition equivalence sends the highest ladder vector to the chosen vector. -/
+@[simp]
+theorem liftEquiv_vec_zero (hv0 : v ≠ 0) (hdim : finrank ℂ V = m + 1) :
+    liftEquiv hq hv he hf hv0 hdim (vec q m ε 0) = v :=
+  lift_vec_zero hq hv he hf
+
 include hq in
 /-- An invariant functional on `L_m^ε`, that is a module map to the trivial module, is determined
 by its value on `v₀`: it kills every lower ladder vector, since `F` acts by `0` on the trivial

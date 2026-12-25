@@ -48,9 +48,8 @@ theorem fundamentalComodule_coact_single (q : ℂ) [Fact (q ≠ 0)] (j : Fin 2) 
     Comodule.coact (R := ℂ) (C := OqSL2 q) (M := Fin 2 → ℂ) (Pi.single j 1) =
       ∑ i : Fin 2, Pi.single i 1 ⊗ₜ[ℂ] fundamentalMatrix q i j := by
   let := fundamentalComodule q
-  have h := Comodule.matrixCoact_apply_basisFun ℂ (fundamentalMatrix q) j
-  simp only [Pi.basisFun_apply] at h
-  simpa only [Comodule.matrixComodule_coact] using h
+  simpa only [Comodule.matrixComodule_coact] using
+    Comodule.matrixCoact_apply_single ℂ (fundamentalMatrix q) j
 
 end TauCeti.OqSL2
 
@@ -75,6 +74,91 @@ theorem pairedAction_fundamentalComodule {q : ℂ}
   rw [Matrix.mulVecLin_apply, Pi.basisFun_apply, Matrix.mulVec_single_one]
   simpa only [Matrix.col_apply, Pi.basisFun_repr] using
     (Pi.basisFun ℂ (Fin 2)).sum_repr ((fundamentalRep q hq β x).col j)
+
+section BasisVectors
+
+variable {q : ℂ} (hq : q - q⁻¹ ≠ 0) (β : ℂˣ) [Fact (q ≠ 0)]
+attribute [local instance] OqSL2.fundamentalComodule
+
+/-- The paired fundamental generator action on a standard coordinate vector. -/
+@[simp]
+theorem pairedAction_e_single_zero :
+    pairedAction hq β (e q) (Pi.single 0 1 : Fin 2 → ℂ) = 0 := by
+  rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
+    fundamentalRep_e_mulVec_single_zero]
+
+/-- The paired fundamental generator action on a standard coordinate vector. -/
+@[simp]
+theorem pairedAction_e_single_one :
+    pairedAction hq β (e q) (Pi.single 1 1 : Fin 2 → ℂ) = (β : ℂ) • (Pi.single 0 1 : Fin 2 → ℂ) :=
+      by
+  rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
+    fundamentalRep_e_mulVec_single_one]
+
+/-- The paired fundamental generator action on a standard coordinate vector. -/
+@[simp]
+theorem pairedAction_f_single_zero :
+    pairedAction hq β (f q) (Pi.single 0 1 : Fin 2 → ℂ) = ((β⁻¹ : ℂˣ) : ℂ) • (Pi.single 1 1 : Fin 2
+      → ℂ) := by
+  rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
+    fundamentalRep_f_mulVec_single_zero]
+
+/-- The paired fundamental generator action on a standard coordinate vector. -/
+@[simp]
+theorem pairedAction_f_single_one :
+    pairedAction hq β (f q) (Pi.single 1 1 : Fin 2 → ℂ) = 0 := by
+  rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
+    fundamentalRep_f_mulVec_single_one]
+
+/-- The paired fundamental generator action on a standard coordinate vector. -/
+@[simp]
+theorem pairedAction_k_single_zero :
+    pairedAction hq β (k q) (Pi.single 0 1 : Fin 2 → ℂ) = q • (Pi.single 0 1 : Fin 2 → ℂ) := by
+  rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
+    fundamentalRep_k_mulVec_single_zero]
+
+/-- The paired fundamental generator action on a standard coordinate vector. -/
+@[simp]
+theorem pairedAction_k_single_one :
+    pairedAction hq β (k q) (Pi.single 1 1 : Fin 2 → ℂ) = q⁻¹ • (Pi.single 1 1 : Fin 2 → ℂ) := by
+  rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
+    fundamentalRep_k_mulVec_single_one]
+
+/-- The paired fundamental generator action on a standard coordinate vector. -/
+@[simp]
+theorem pairedAction_kInv_single_zero :
+    pairedAction hq β (kInv q) (Pi.single 0 1 : Fin 2 → ℂ) = q⁻¹ • (Pi.single 0 1 : Fin 2 → ℂ) := by
+  rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
+    fundamentalRep_kInv_mulVec_single_zero]
+
+/-- The paired fundamental generator action on a standard coordinate vector. -/
+@[simp]
+theorem pairedAction_kInv_single_one :
+    pairedAction hq β (kInv q) (Pi.single 1 1 : Fin 2 → ℂ) = q • (Pi.single 1 1 : Fin 2 → ℂ) := by
+  rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
+    fundamentalRep_kInv_mulVec_single_one]
+
+/-- Powers of `K⁻¹` act on the highest fundamental vector by powers of `q⁻¹`. -/
+theorem pairedAction_kInv_pow_single_zero (t : ℕ) :
+    pairedAction hq β (kInv q ^ t) (Pi.single 0 1 : Fin 2 → ℂ) =
+      q⁻¹ ^ t • (Pi.single 0 1 : Fin 2 → ℂ) := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    rw [pow_succ, map_mul, mul_apply_eq_comp, pairedAction_fundamentalComodule (x := kInv q),
+      Matrix.mulVecLin_apply, fundamentalRep_kInv_mulVec_single_zero, map_smul, ih, smul_smul,
+        pow_succ, mul_comm]
+
+/-- Powers of `F` of degree at least two kill the highest fundamental vector. -/
+theorem pairedAction_f_pow_single_zero {s : ℕ} (hs : 2 ≤ s) :
+    pairedAction hq β (f q ^ s) (Pi.single 0 1 : Fin 2 → ℂ) = 0 := by
+  obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le hs
+  rw [add_comm, pow_add, map_mul, mul_apply_eq_comp, sq, map_mul, mul_apply_eq_comp,
+    pairedAction_fundamentalComodule (x := f q)]
+  simp only [Matrix.mulVecLin_apply, fundamentalRep_f_mulVec_single_zero, Matrix.mulVec_smul,
+    fundamentalRep_f_mulVec_single_one, smul_zero, map_zero]
+
+end BasisVectors
 
 /-- For positive real `q`, normalized coordinates intertwine the positive fundamental ladder
 action with the paired action on the fundamental comodule. -/
