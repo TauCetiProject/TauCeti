@@ -281,6 +281,7 @@ theorem isAlt_toBilin'_JAntidiag : (toBilin' (JAntidiag m R)).IsAlt := fun x ↦
 
 variable {R} in
 /-- `Q(e_j, y)` is, up to the sign `Q(e_j, e_(2m-1-j))`, the coordinate of `y` at `2m - 1 - j`. -/
+@[simp]
 theorem toBilin'_JAntidiag_single_left (j : Fin (m + m)) (y : Fin (m + m) → R) :
     toBilin' (JAntidiag m R) (Pi.single j 1) y = JAntidiag m R j j.rev * y j.rev := by
   rw [toBilin'_apply', single_one_dotProduct, mulVec, dotProduct,
@@ -289,6 +290,7 @@ theorem toBilin'_JAntidiag_single_left (j : Fin (m + m)) (y : Fin (m + m) → R)
 
 variable {R} in
 /-- `Q(x, e_j)` is, up to the sign `Q(e_(2m-1-j), e_j)`, the coordinate of `x` at `2m - 1 - j`. -/
+@[simp]
 theorem toBilin'_JAntidiag_single_right (x : Fin (m + m) → R) (j : Fin (m + m)) :
     toBilin' (JAntidiag m R) x (Pi.single j 1) = JAntidiag m R j.rev j * x j.rev := by
   rw [← (isAlt_toBilin'_JAntidiag R).neg_eq, toBilin'_JAntidiag_single_left, ← neg_mul,
@@ -304,7 +306,7 @@ theorem toBilin'_JAntidiag_row (x : Fin (m + m) → R) (j : Fin (m + m)) :
   | left j => simp
   | right j => simp [Fin.natAdd_eq_addNat, ← Fin.rev_eq_iff]
 
-/-- The nonzero entries of the antidiagonal form are signs. -/
+/-- The entry `Q(e_j, e_(2m-1-j))` of the antidiagonal form squares to `1`. -/
 @[simp]
 theorem JAntidiag_rev_mul_self (j : Fin (m + m)) :
     JAntidiag m R j j.rev * JAntidiag m R j j.rev = 1 := by

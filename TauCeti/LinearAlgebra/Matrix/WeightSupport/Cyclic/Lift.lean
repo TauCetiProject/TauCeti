@@ -430,7 +430,7 @@ private theorem HasLift.of_eval {M : Matrix J J k[X]}
     HasLift π 𝔮 d β n (M.map (eval 0)) := by
   obtain ⟨R, _, _, _, f, T', hf, hker, hT', hpow, hfT⟩ := h
   let i : k[X] →ₐ[A] FractionRing k[X] := IsScalarTower.toAlgHom A k[X] _
-  obtain ⟨S, g, hg⟩ := f.exists_subalgebra_apply_eq (i := i) (IsFractionRing.injective _ _)
+  obtain ⟨S, g, -, hg⟩ := f.exists_subalgebra_apply_eq (i := i) (IsFractionRing.injective _ _)
     ((aeval (0 : k)).restrictScalars A)
   have hTM (a b : J) : f (T' a b) = i (M a b) := by simpa [i] using congr_fun₂ hfT a b
   choose hS₀ hgT using fun a b ↦ hg _ _ (hTM a b)

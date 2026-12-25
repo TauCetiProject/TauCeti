@@ -117,17 +117,16 @@ private theorem shear_single_of_ne {j k : Fin (m + m)} (hk : k ≠ j) (u : Fin (
     {v : Fin (m + m) → R} (hv : v k.rev = 0) (a : R) :
     shear j u v (Pi.single k a) = Pi.single k a := by
   rw [← mul_one a, ← smul_eq_mul, Pi.single_smul, map_smul]
-  simp [shear_apply, toBilin'_JAntidiag_single_left, hv, hk.symm]
+  simp [shear_apply, hv, hk.symm]
 
 private theorem comp_shear {S : Type*} [CommRing S] (f : R →+* S) (j : Fin (m + m))
     (u v x : Fin (m + m) → R) : f ∘ shear j u v x = shear j (f ∘ u) (f ∘ v) (f ∘ x) := by
   ext k
   have h := RingHom.map_toBilin'_apply f (JAntidiag m R)
   simp only [JAntidiag_map] at h
-  have h' : f (JAntidiag m R j k) = JAntidiag m S j k := by rw [← JAntidiag_map f, map_apply]
-  have hj : f ∘ Pi.single j 1 = Pi.single j 1 := funext fun l ↦ by
-    simpa using Pi.apply_single (fun _ ↦ f) (fun _ ↦ map_zero f) j 1 l
-  simp [shear_apply, h, h', hj]
+  have h' (l : Fin (m + m)) : f (JAntidiag m R j l) = JAntidiag m S j l := by
+    rw [← JAntidiag_map f, map_apply]
+  simp [shear_apply, h, h']
 
 /-- The transformations attached to `(u, v)` and `(v, u)` in the two arguments preserve `Q`. -/
 private theorem toBilin'_shear {j : Fin (m + m)} {u v : Fin (m + m) → R} (hu : u j = 0)
@@ -152,7 +151,8 @@ private theorem shear_single_apply_self {j l : Fin (m + m)} (hjl : l ≠ j) (t :
         Fin.rev_rev, Pi.single_eq_same, smul_eq_mul, smul_eq_mul]
       ring
     · rw [JAntidiag_apply_of_ne_rev R hlr, mul_zero]
-  simp [shear_apply, hz, mul_comm t]
+  rw [shear_apply, Pi.add_apply, Pi.add_apply, Pi.smul_apply, Pi.smul_apply, smul_eq_mul,
+    smul_eq_mul, hz, Pi.single_eq_same, add_zero, mul_comm t]
 
 end Shear
 
@@ -289,7 +289,7 @@ private theorem toBilin'_pivotShear (hs : ∀ k, s k.rev = c - 1 - s k) (hj : h 
     (toBilin'_JAntidiag_mul_mul_self (pivotDiag_mul_rev π hs j i) h) ?_ x y
   have := pivotDiag_mul_rev π hs j i j
   simp only [pivotDiag_self, one_mul, mul_one] at this
-  simp [toBilin'_JAntidiag_single_left, this]
+  simp [this]
 
 /-- The transformations commute with the transitions of the chain. -/
 private theorem stepDiag_mul_pivotShear (hs : ∀ k, s k.rev = c - 1 - s k) (i : Fin r)
@@ -413,7 +413,7 @@ private theorem HasLift.of_eval
       algebraMap k[X] (FractionRing k[X]) ∘ p ∈ G i ∧ evalRingHom 0 ∘ p = x) :
     HasLift π 𝔮 s c F := by
   obtain ⟨R, _, _, _, f, F', hf, hker, hF', hfF⟩ := hG
-  obtain ⟨S, g, hg⟩ := f.exists_subalgebra_apply_eq
+  obtain ⟨S, g, -, hg⟩ := f.exists_subalgebra_apply_eq
     (i := IsScalarTower.toAlgHom A k[X] (FractionRing k[X])) (IsFractionRing.injective _ _)
     ((aeval (0 : k)).restrictScalars A)
   let ι : (Fin (m + m) → S) →ₗ[S] Fin (m + m) → R := (Algebra.linearMap S R).compLeft _

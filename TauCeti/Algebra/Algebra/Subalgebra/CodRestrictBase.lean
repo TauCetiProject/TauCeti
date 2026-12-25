@@ -56,15 +56,15 @@ theorem algebraMap_codRestrictBase (φ : S →ₐ[R] A) (h : ∀ x, φ x ∈ (�
 
 omit [FaithfulSMul R A] in
 /-- Let `f : S → A` and `e : P → C` be algebra maps over `R`, and let `i : P → A` be an injective
-one. On the subalgebra `S'` of the elements of `S` whose image in `A` comes from `P` there is an
+one. The elements of `S` whose image in `A` comes from `P` form a subalgebra `S'`, and there is an
 algebra map `S' → C` whose value at `x` is `e p` if `f x = i p`. -/
 theorem exists_subalgebra_apply_eq {P C : Type*} [Semiring P] [Semiring C] [Algebra R P]
     [Algebra R C] (f : S →ₐ[R] A) {i : P →ₐ[R] A} (hi : Function.Injective i) (e : P →ₐ[R] C) :
-    ∃ (S' : Subalgebra R S) (g : S' →ₐ[R] C),
+    ∃ (S' : Subalgebra R S) (g : S' →ₐ[R] C), (∀ x, x ∈ S' ↔ f x ∈ i.range) ∧
       ∀ x p, f x = i p → ∃ hx : x ∈ S', g ⟨x, hx⟩ = e p :=
   ⟨i.range.comap f,
     e.comp ((f.comp (i.range.comap f).val).codRestrictOfInjective i hi Subtype.property),
-    fun _ p hxp ↦ ⟨⟨p, hxp.symm⟩,
+    fun _ ↦ Subalgebra.mem_comap .., fun _ p hxp ↦ ⟨⟨p, hxp.symm⟩,
       congrArg e (hi ((codRestrictOfInjective_comp_apply ..).trans hxp))⟩⟩
 
 end AlgHom
