@@ -810,8 +810,8 @@ theorem nonempty_iff_exists_homeomorph (hι : Fintype.card ι = finrank ℝ F) :
 variable [FiniteDimensional ℝ F]
 
 /-- Over a connected base, a bundle of rank `card ι` is orientable if and only if its orientation
-double cover is disconnected. -/
-theorem nonempty_iff_not_connectedSpace [ConnectedSpace B] (hι : Fintype.card ι = finrank ℝ F) :
+double cover is not connected. The base may be empty. -/
+theorem nonempty_iff_not_connectedSpace [PreconnectedSpace B] (hι : Fintype.card ι = finrank ℝ F) :
     Nonempty (VectorBundleOrientation F E ι) ↔
       ¬ ConnectedSpace (VectorBundleOrientationCover F E ι) :=
   (nonempty_iff_exists_section hι).trans

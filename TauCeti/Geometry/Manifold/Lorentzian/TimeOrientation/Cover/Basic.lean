@@ -323,7 +323,7 @@ theorem exists_mem_sheet (p : TimeOrientationCover g) {W : Set M} (hW : IsOpen W
   have hS : ContinuousOn
       (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (FiberBundle.extend E v x)) V :=
     (FiberBundle.continuousOn_extend E v).mono inter_subset_right
-  have hpv : FiberBundle.extend E v p.proj = v := FiberBundle.extend_apply_self v
+  have hpv : FiberBundle.extend E v p.proj = v := FiberBundle.extend_apply_self E v
   refine ⟨V ∩ {x | (g x).toBilinForm.IsTimelike (FiberBundle.extend E v x)}, FiberBundle.extend E v,
     g.isOpen_inter_setOf_isTimelike hV hS, inter_subset_left.trans inter_subset_left,
     hS.mono inter_subset_left, fun x hx ↦ hx.2,
@@ -439,11 +439,13 @@ def trivializationHomeomorph (hU : IsOpen U)
       exact iff_and_self.mpr fun _ ↦ p.property
   continuous_invFun := by
     refine continuous_prod_of_discrete_right.mpr fun b ↦ ?_
+    have hSU : Continuous fun x : U ↦ TotalSpace.mk' E (E := TangentSpace I) (x : M) (S x) :=
+      continuousOn_iff_continuous_domRestrict.mp hS
+    have hSn : Continuous fun x : U ↦ TotalSpace.mk' E (E := TangentSpace I) (x : M) (-S x) :=
+      continuousOn_iff_continuous_domRestrict.mp (hS.neg_section ℝ)
     cases b
-    · exact (continuous_ofTimelike (continuousOn_iff_continuous_domRestrict.mp (hS.neg_section ℝ))
-        fun x ↦ (ht _ x.property).neg).subtype_mk _
-    · exact (continuous_ofTimelike (continuousOn_iff_continuous_domRestrict.mp hS)
-        fun x ↦ ht _ x.property).subtype_mk _
+    · exact (continuous_ofTimelike hSn fun x ↦ (ht _ x.property).neg).subtype_mk _
+    · exact (continuous_ofTimelike hSU fun x ↦ ht _ x.property).subtype_mk _
 
 variable (hU : IsOpen U)
   (hS : ContinuousOn (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (S x)) U)
@@ -459,8 +461,8 @@ theorem trivializationHomeomorph_apply_fst (p : (proj ⁻¹' U : Set (TimeOrient
 @[simp]
 theorem trivializationHomeomorph_apply_snd_eq_true_iff
     {p : (proj ⁻¹' U : Set (TimeOrientationCover g))} :
-    (trivializationHomeomorph hU hS ht p).2 = true ↔ S p.val.proj ∈ p.val.cone :=
-  decide_eq_true_iff
+    (trivializationHomeomorph hU hS ht p).2 = true ↔ S p.val.proj ∈ p.val.cone := by
+  classical exact decide_eq_true_iff
 
 /-- The sheet of `S` in the trivialization. -/
 @[simp]
