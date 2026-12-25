@@ -12,7 +12,6 @@ public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.ConditionalProbability
 import Mathlib.NumberTheory.Harmonic.GammaDeriv
-import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Gamma.CharFun
 import TauCeti.Probability.Moments.Basic
@@ -73,8 +72,6 @@ the `a = 1` cases of the Gamma results in `TauCeti.Probability.Distributions.Gam
   has the original exponential law;
 * `setLIntegral_Ioi_comp_sub_expMeasure` — the same statement for integrals of functions of the
   excess;
-* `integral_max_sub_zero_expMeasure` — the expected positive excess `exp (-(r * s)) / r`
-  above a threshold `s ≥ 0`, also for random variables via `ProbabilityTheory.HasLaw`;
 * `expMeasure_Ioi_inter_preimage_sub` — the same statement for events: exceeding the threshold
   and then the excess lying in `B` factors as a product of probabilities;
 * `withDensity_exp_neg_mul_expMeasure` — reweighting the exponential law of rate `r` by
@@ -503,24 +500,6 @@ theorem setLIntegral_Ioi_comp_sub_expMeasure (hs : 0 ≤ s) (g : ℝ → ℝ≥0
       lintegral_smul_measure, smul_eq_mul]
   rw [hcond, ← mul_assoc, ENNReal.mul_inv_cancel htail (measure_ne_top _ _), one_mul]
 
-/-- The expected positive excess of an exponential variable of rate `r > 0` above a threshold
-`s ≥ 0` is `exp (-(r * s)) / r`. -/
-theorem integral_max_sub_zero_expMeasure {r s : ℝ} (hr : 0 < r) (hs : 0 ≤ s) :
-    ∫ x, max (x - s) 0 ∂expMeasure r = exp (-(r * s)) / r := by
-  have := isProbabilityMeasure_expMeasure hr
-  have hI : Integrable id (expMeasure r) := by
-    simpa only [pow_one, Function.id_def] using (integrable_pow_expMeasure (r := r) 1)
-  rw [(hI.max_sub_zero (measure_ne_top _ _)).integral_max_sub_zero_eq_integral_measureReal_Ioi]
-  calc
-    _ = ∫ u : ℝ in Ioi 0, exp (-(r * s)) * exp (-r * u) := by
-      refine setIntegral_congr_fun measurableSet_Ioi fun u hu ↦ ?_
-      rw [measureReal_Ioi_expMeasure hr, ite_eq_left (add_nonneg hs (le_of_lt hu)), ← exp_add]
-      congr 1
-      ring
-    _ = _ := by
-      rw [integral_const_mul, integral_exp_mul_Ioi (neg_lt_zero.mpr hr) 0]
-      simp [div_eq_mul_inv]
-
 /-- **Memorylessness as a product of measures.** For a nonnegative threshold `s`, the event
 that an exponential variable exceeds `s` by an amount lying in `B` has the probability of
 exceeding `s` times the probability of `B`. -/
@@ -782,14 +761,6 @@ theorem integral_pow_expMeasure (hX : HasLaw X (expMeasure r) P)
 theorem integral_expMeasure (hX : HasLaw X (expMeasure r) P) (hr : 0 < r) :
     ∫ ω, X ω ∂P = r⁻¹ := by
   rw [hX.integral_eq, TauCeti.Probability.integral_id_expMeasure hr]
-
-/-- The expected positive excess of a rate-`r` exponential random variable above a nonnegative
-threshold `s` is `exp (-(r * s)) / r`. -/
-theorem integral_max_sub_zero_expMeasure (hX : HasLaw X (expMeasure r) P)
-    (hr : 0 < r) {s : ℝ} (hs : 0 ≤ s) :
-    ∫ ω, max (X ω - s) 0 ∂P = exp (-(r * s)) / r := by
-  rw [← Function.comp_def (f := fun x : ℝ ↦ max (x - s) 0), hX.integral_comp (by fun_prop),
-    TauCeti.Probability.integral_max_sub_zero_expMeasure hr hs]
 
 /-- An exponential random variable has an exponential moment of rate `t` exactly when `t` is
 below the distribution's rate parameter. -/

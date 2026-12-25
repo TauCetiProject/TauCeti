@@ -8,7 +8,6 @@ module
 public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.Analysis.Normed.Group.Pi
-import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Order
 import TauCeti.Probability.Distributions.Gamma.Maximum
