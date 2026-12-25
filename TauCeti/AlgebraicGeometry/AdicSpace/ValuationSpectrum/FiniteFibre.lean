@@ -284,12 +284,8 @@ theorem eq_of_specializes_of_comap_eq [Algebra.IsIntegral A B] {w w' : Spv B} (h
         div_le_one₀ (pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr hs0))] at hx ⊢
       exact (valuation_map_le_iff hu _ _).mpr
         (valuation_le_of_specializes_of_supp_eq h hsupp ((valuation_map_le_iff hu' _ _).mp hx))
-    · ext x
-      simp only [ValuationSubring.mem_comap, Valuation.mem_valuationSubring_iff]
-      rw [valuation_map_le_one_iff hA, valuation_map_le_one_iff rfl]
-  rw [← hu, ← hu', ← ofValuation_valuation u, ← ofValuation_valuation u']
-  exact congrArg _ (ofValuation_eq_of_isEquiv
-    ((Valuation.isEquiv_iff_valuationSubring _ _).mpr hO.symm))
+    · exact (comap_eq_comap_iff_valuationSubring_comap_eq _).mp hA.symm
+  rw [← hu, ← hu', valuationSubring_valuation_injective hO.symm]
 
 variable [Module.Finite A B]
 
