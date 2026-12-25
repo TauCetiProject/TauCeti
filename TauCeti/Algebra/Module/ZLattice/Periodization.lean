@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.ZLattice.Summable
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import TauCeti.Algebra.Module.ZLattice.Rank
 import TauCeti.Algebra.Module.ZLattice.Summable
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
 # Periodization over a lattice of functions with power decay
@@ -19,8 +20,8 @@ Let `E` be a finite-dimensional real normed space, `L` a discrete subgroup of `E
 values in a Banach space, the periodization `v ↦ ∑' ℓ : L, f (v + ℓ)` is continuous.
 
 The proof follows Grafakos (*Classical Fourier Analysis*, 3rd ed., Theorem 3.2.8, in the proof,
-for `L = ℤⁿ`). For `‖v‖ ≤ R`, Peetre's inequality `1 + ‖ℓ‖ ≤ (1 + R) (1 + ‖v + ℓ‖)` gives
-`‖f (v + ℓ)‖ ≤ C (1 + R) ^ (-r) (1 + ‖ℓ‖) ^ r`, whose sum over `L` converges by
+for `L = ℤⁿ`). For `‖v‖ ≤ R`, Peetre's inequality (`TauCeti.one_add_norm_add_rpow_le_mul`) gives
+`‖f (v + ℓ)‖ ≤ C (1 + R) ^ |r| (1 + ‖ℓ‖) ^ r`, whose sum over `L` converges by
 `ZLattice.summable_one_add_norm_rpow`. This summable majorant, uniform on balls, gives
 summability, and the Weierstrass test (`continuousOn_tsum`) gives continuity.
 
@@ -63,25 +64,14 @@ theorem exists_summable_forall_norm_apply_add_le {f : E → F} {C r : ℝ}
     ∃ u : L → ℝ, Summable u ∧
       ∀ ℓ : L, ∀ x ∈ Metric.closedBall (0 : E) R, ‖f (x + ℓ)‖ ≤ u ℓ := by
   have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hf 0)
-  have hr0 : r ≤ 0 := hr.le.trans (neg_nonpos.2 (Nat.cast_nonneg _))
-  refine ⟨fun ℓ ↦ C * (1 + R) ^ (-r) * (1 + ‖(ℓ : E)‖) ^ r,
-    (summable_one_add_norm_rpow L r hr).mul_left _, fun ℓ x hx ↦ ?_⟩
+  refine ⟨fun ℓ ↦ C * ((1 + R) ^ |r| * (1 + ‖(ℓ : E)‖) ^ r),
+    ((summable_one_add_norm_rpow L r hr).mul_left _).mul_left _, fun ℓ x hx ↦ ?_⟩
   rw [mem_closedBall_zero_iff] at hx
-  have hR : 0 < 1 + R := by linarith [norm_nonneg x]
-  -- Peetre's inequality: `1 + ‖ℓ‖ ≤ (1 + R) * (1 + ‖x + ℓ‖)` for `‖x‖ ≤ R`.
-  have hpeetre : 1 + ‖(ℓ : E)‖ ≤ (1 + R) * (1 + ‖x + ℓ‖) := by
-    have := norm_sub_le (x + ℓ) x
-    rw [add_sub_cancel_left] at this
-    nlinarith [norm_nonneg x, norm_nonneg (x + ℓ)]
-  -- Raising it to the nonpositive power `r` reverses it.
-  have hpow : (1 + ‖x + ℓ‖) ^ r ≤ (1 + R) ^ (-r) * (1 + ‖(ℓ : E)‖) ^ r := by
-    have h := Real.rpow_le_rpow_of_nonpos (by positivity) hpeetre hr0
-    rw [Real.mul_rpow hR.le (by positivity)] at h
-    rw [Real.rpow_neg hR.le, ← div_eq_inv_mul, le_div_iff₀' (Real.rpow_pos_of_pos hR r)]
-    exact h
   calc ‖f (x + ℓ)‖ ≤ C * (1 + ‖x + ℓ‖) ^ r := hf _
-    _ ≤ C * ((1 + R) ^ (-r) * (1 + ‖(ℓ : E)‖) ^ r) := mul_le_mul_of_nonneg_left hpow hC
-    _ = C * (1 + R) ^ (-r) * (1 + ‖(ℓ : E)‖) ^ r := (mul_assoc _ _ _).symm
+    _ ≤ C * ((1 + ‖x‖) ^ |r| * (1 + ‖(ℓ : E)‖) ^ r) := by
+      gcongr
+      exact TauCeti.one_add_norm_add_rpow_le_mul r x ℓ
+    _ ≤ C * ((1 + R) ^ |r| * (1 + ‖(ℓ : E)‖) ^ r) := by gcongr
 
 /-- If `‖f x‖ ≤ C (1 + ‖x‖) ^ r` with `r` below minus the rank of a discrete subgroup `L`, then for
 every `v` the translates `ℓ ↦ f (v + ℓ)` are absolutely summable over `L`. -/
