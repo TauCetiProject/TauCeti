@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.WeylFractionalIntegral.ComplexOrder
 public import TauCeti.Analysis.MellinTransform.FractionalIntegral
 import TauCeti.Analysis.SpecialFunctions.Beta.Complex
 
@@ -34,6 +35,9 @@ identity. An integral that does not converge absolutely is `0`.
 
 * `TauCeti.riemannLiouvilleIntegral_ofReal_zero_eq_fractionalIntegral`: for real order and base
   point `0`, the left-sided integral is `TauCeti.fractionalIntegral` on `[0, ∞)`.
+* `TauCeti.riemannLiouvilleIntegralRight_eq_weylIntegral_indicator`: for `x ≤ b`, the right-sided
+  integral is the Weyl integral `TauCeti.weylIntegral` of `f` truncated to `(-∞, b)`, and
+  `TauCeti.weylIntegral_indicator_Iio`: that Weyl integral vanishes on `[b, ∞)`.
 * `TauCeti.riemannLiouvilleIntegral_eq_riemannLiouvilleIntegralRight_comp_sub`,
   `TauCeti.riemannLiouvilleIntegralRight_eq_riemannLiouvilleIntegral_comp_sub`:
   the reflection `y ↦ a + b - y` exchanges the two integrals.
@@ -153,15 +157,19 @@ theorem riemannLiouvilleIntegralRight_self (α : ℂ) (b : ℝ) (f : ℝ → E) 
     riemannLiouvilleIntegralRight α b f b = 0 := by
   simp [riemannLiouvilleIntegralRight_def]
 
-/-- The left-sided integral commutes with multiplication by a complex scalar. -/
+/-- The left-sided integral commutes with multiplication by a scalar of a normed field whose action
+commutes with that of `ℂ`. -/
 @[simp]
-theorem riemannLiouvilleIntegral_const_smul (α c : ℂ) (a : ℝ) (f : ℝ → E) (x : ℝ) :
+theorem riemannLiouvilleIntegral_const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
+    [SMulCommClass ℂ 𝕜 E] (α : ℂ) (c : 𝕜) (a : ℝ) (f : ℝ → E) (x : ℝ) :
     riemannLiouvilleIntegral α a (fun y ↦ c • f y) x = c • riemannLiouvilleIntegral α a f x := by
   simp only [riemannLiouvilleIntegral_def, smul_comm _ c, intervalIntegral.integral_smul]
 
-/-- The right-sided integral commutes with multiplication by a complex scalar. -/
+/-- The right-sided integral commutes with multiplication by a scalar of a normed field whose action
+commutes with that of `ℂ`. -/
 @[simp]
-theorem riemannLiouvilleIntegralRight_const_smul (α c : ℂ) (b : ℝ) (f : ℝ → E) (x : ℝ) :
+theorem riemannLiouvilleIntegralRight_const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
+    [SMulCommClass ℂ 𝕜 E] (α : ℂ) (c : 𝕜) (b : ℝ) (f : ℝ → E) (x : ℝ) :
     riemannLiouvilleIntegralRight α b (fun y ↦ c • f y) x =
       c • riemannLiouvilleIntegralRight α b f x := by
   simp only [riemannLiouvilleIntegralRight_def, smul_comm _ c, intervalIntegral.integral_smul]
@@ -261,6 +269,31 @@ theorem riemannLiouvilleIntegral_ofReal_zero_eq_fractionalIntegral (μ : ℝ) (f
   rw [uIcc_of_le hx] at hy
   simp only [← Complex.coe_smul, Complex.ofReal_cpow (sub_nonneg.2 hy.2), Complex.ofReal_sub,
     Complex.ofReal_one]
+
+/-! ### The Weyl integral of a truncated function -/
+
+/-- For `x ≤ b`, the right-sided integral with base point `b` is the Weyl integral of the function
+`f` truncated to `(-∞, b)`. -/
+theorem riemannLiouvilleIntegralRight_eq_weylIntegral_indicator (α : ℂ) (f : ℝ → E) {b x : ℝ}
+    (hxb : x ≤ b) :
+    riemannLiouvilleIntegralRight α b f x = weylIntegral α ((Iio b).indicator f) x := by
+  rw [riemannLiouvilleIntegralRight_def, weylIntegral_eq_integral_Ioi,
+    intervalIntegral.integral_of_le hxb, integral_Ioc_eq_integral_Ioo, ← Ioi_inter_Iio,
+    ← setIntegral_indicator measurableSet_Iio]
+  simp only [indicator_smul_apply]
+
+/-- The Weyl integral of a function truncated to `(-∞, b)` is the right-sided integral with base
+point `b`, truncated to `(-∞, b)`. -/
+theorem weylIntegral_indicator_Iio (α : ℂ) (b : ℝ) (f : ℝ → E) :
+    weylIntegral α ((Iio b).indicator f) =
+      (Iio b).indicator (riemannLiouvilleIntegralRight α b f) := by
+  ext x
+  obtain hx | hx := lt_or_ge x b
+  · rw [indicator_of_mem (mem_Iio.2 hx),
+      riemannLiouvilleIntegralRight_eq_weylIntegral_indicator α f hx.le]
+  · rw [indicator_of_notMem (notMem_Iio.2 hx), ← weylIntegral_zero α x]
+    exact weylIntegral_congr (fun y hy ↦ indicator_of_notMem
+      (notMem_Iio.2 (hx.trans (mem_Ioi.1 hy).le)) f) α
 
 /-! ### The power rules -/
 

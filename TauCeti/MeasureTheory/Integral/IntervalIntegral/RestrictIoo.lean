@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.L1Space.Integrable
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 -- Non-public: Lebesgue measure on `ℝ` is invariant under negation, in the reflection proofs only.
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # Interval integrals for Lebesgue measure restricted to an interval
@@ -188,10 +189,9 @@ theorem measurePreserving_add_right_restrict_Ioo (a b c : ℝ) :
 measure on `(a, b)`. -/
 theorem measurePreserving_sub_left_restrict_Ioo (a b c : ℝ) :
     MeasurePreserving (c - ·) (volume.restrict (Ioo (c - b) (c - a)))
-      (volume.restrict (Ioo a b)) := by
-  have h := (volume.measurePreserving_sub_left c).restrict_preimage (s := Ioo a b)
-    measurableSet_Ioo
-  rwa [preimage_const_sub_Ioo] at h
+      (volume.restrict (Ioo a b)) :=
+  volume.measurePreserving_sub_left_restrict c fun y ↦ by
+    rw [← preimage_const_sub_Ioo, mem_preimage]
 
 /-- **Reflection about the midpoint.** The map `y ↦ a + b - y` preserves Lebesgue measure on
 `(a, b)`. -/
