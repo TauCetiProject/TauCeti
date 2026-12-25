@@ -109,7 +109,7 @@ theorem identDistrib_renewalCountNat_nat_count_of_isPoissonRandomMeasure
     filter_upwards [ae_renewalArrivalMeasure_Ioc_eq_of_expMeasure hindep hlaw] with ω hω
     funext t
     simp [hω t]
-  exact (IdentDistrib.of_ae_eq hcomp.aemeasurable_fst hae).symm.trans hcomp
+  exact hcomp.congr hae .rfl
 
 /-- **Equality of full extended count-process laws.** The extended renewal count path
 `renewalCount` has the same distribution as the cumulative initial-interval masses

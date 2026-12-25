@@ -24,9 +24,11 @@ a linear isometry `E → F` takes `h l` to `y l` of the Gram matrix of `h`, for 
 The computation is the Gram–Schmidt process. The inner products of the Gram–Schmidt vectors of `h`
 with the terms of `h` are obtained recursively from the Gram matrix, by sums, products and
 quotients; this includes linearly dependent sequences, for which some of the vectors vanish. The
-sequence in `F` has these coefficients with respect to one half of an orthonormal sequence in `F`.
-The other half is left free, so that the isometry can be defined on the whole of `E`, and not only
-on the closed span of `h`.
+diagonal ones among them are the squared norms of the Gram–Schmidt vectors. The coefficients of the
+sequence in `F`, with respect to one half of an orthonormal sequence in `F`, are these inner
+products divided by the norms of the Gram–Schmidt vectors, and zero where the vector vanishes. The
+other half is left free, so that the isometry can be defined on the whole of `E`, and not only on
+the closed span of `h`.
 
 ## Main results
 

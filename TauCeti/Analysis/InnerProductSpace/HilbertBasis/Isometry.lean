@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import Mathlib.Analysis.InnerProductSpace.Completion
+import Mathlib.SetTheory.Cardinal.Arithmetic
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 
 /-!
@@ -20,7 +22,8 @@ values on the basis, and its range is the closed linear span of `v`.
 Taking for `v` a second Hilbert basis `c` reindexed along an injection `f` of the index types
 gives the isometries `b i ↦ c (f i)`, such as the unilateral shift `b n ↦ b (n + 1)` of a Hilbert
 basis indexed by `ℕ`. The range of such an isometry is the orthogonal complement of the vectors
-`c j` with `j` outside the range of `f`.
+`c j` with `j` outside the range of `f`. In particular, every infinite-dimensional Hilbert space,
+separable or not, has a linear isometry into the orthogonal complement of a nonzero vector.
 
 A family `v`, orthonormal or not, has dense span when Parseval's identity holds in `v` for the
 vectors of some Hilbert basis of `F`; for orthonormal `v` the isometry `b i ↦ v i` is then onto.
@@ -38,6 +41,8 @@ vectors of some Hilbert basis of `F`; for orthonormal `v` the isometry `b i ↦ 
 * `HilbertBasis.top_le_topologicalClosure_span_of_hasSum`: a family `v` has dense span when
   Parseval's identity
   `∑ₖ ⟪c i, v k⟫ ⟪v k, c j⟫ = ⟪c i, c j⟫` holds for a Hilbert basis `c`.
+* `TauCeti.exists_linearIsometry_forall_inner_eq_zero`: an infinite-dimensional Hilbert space has a
+  linear isometry into the orthogonal complement of a nonzero vector.
 -/
 
 public section
@@ -167,3 +172,22 @@ theorem top_le_topologicalClosure_span_of_hasSum {κ : Type*} (c : HilbertBasis 
       hx, FunLike.coe_zero, Pi.zero_apply]
 
 end HilbertBasis
+
+/-- An infinite-dimensional Hilbert space, separable or not, has a linear isometry into the
+orthogonal complement of a nonzero vector. In particular this isometry is not surjective. -/
+theorem TauCeti.exists_linearIsometry_forall_inner_eq_zero {𝕜 F : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+    (hF : ¬ FiniteDimensional 𝕜 F) :
+    ∃ (S : F →ₗᵢ[𝕜] F) (e : F), e ≠ 0 ∧ ∀ v, ⟪e, S v⟫_𝕜 = 0 := by
+  obtain ⟨w, b, -⟩ := exists_hilbertBasis 𝕜 F
+  have : Infinite w := b.infinite_iff_not_finiteDimensional.2 hF
+  -- Renumber the basis `b` by `w` and one further index `none`, and leave out `b (f none)`.
+  obtain ⟨f⟩ : Nonempty (Option w ≃ w) :=
+    Cardinal.eq.1 (Cardinal.mk_option.trans Cardinal.mk_add_one_eq)
+  have hf : Function.Injective fun i ↦ f (some i) := f.injective.comp (Option.some_injective w)
+  let S := b.linearIsometryOfOrthonormal (b.orthonormal.comp _ hf)
+  refine ⟨S, b (f none), b.orthonormal.ne_zero _, fun v ↦ ?_⟩
+  have hv := LinearMap.mem_range_self S.toLinearMap v
+  rw [b.range_linearIsometryOfOrthonormal_comp b hf] at hv
+  exact Submodule.inner_right_of_mem_orthogonal
+    (Submodule.subset_span (Set.mem_image_of_mem _ (by simp))) hv

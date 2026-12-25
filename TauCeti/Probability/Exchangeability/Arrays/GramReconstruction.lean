@@ -18,6 +18,7 @@ import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.StandardBorel
 import TauCeti.Probability.Exchangeability.ConditionallyIID.Map
 import TauCeti.Probability.Exchangeability.ConditionallyIID.Support
 import TauCeti.Probability.Exchangeability.ConditionallyIID.WeakConvergence
+import TauCeti.Probability.IdentDistrib.Basic
 
 /-!
 # Recovering a random measure from the Gram array of its samples
@@ -312,16 +313,6 @@ theorem exists_measurable_forall_ae_eq_map (hF : ¬ FiniteDimensional ℝ F) :
 
 section IdentDistrib
 
-/-- If `f` and `f'` have the same law, so do two random variables which are almost surely the same
-measurable function `g` of `f` and `f'`. -/
-private theorem identDistrib_of_ae_eq_comp {Ω Ω' γ β : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace Ω'] [MeasurableSpace γ] [MeasurableSpace β] {μ : Measure Ω} {μ' : Measure Ω'}
-    {f : Ω → γ} {f' : Ω' → γ} (hf : IdentDistrib f f' μ μ') {g : γ → β} (hg : Measurable g)
-    {φ : Ω → β} {φ' : Ω' → β} (h : g ∘ f =ᵐ[μ] φ) (h' : g ∘ f' =ᵐ[μ'] φ') :
-    IdentDistrib φ φ' μ μ' :=
-  ((IdentDistrib.of_ae_eq (hg.comp_aemeasurable hf.aemeasurable_fst) h).symm.trans
-    (hf.comp hg)).trans (.of_ae_eq (hg.comp_aemeasurable hf.aemeasurable_snd) h')
-
 universe u v
 
 variable {Ω Ω' : Type u} {H H' : Type v} [MeasurableSpace Ω] [MeasurableSpace Ω']
@@ -356,7 +347,7 @@ theorem ConditionallyIIDWith.identDistrib_of_gram_add_diag (hF : ¬ FiniteDimens
     (hΦ' : ∀ (U : H' →ₗᵢ[ℝ] F) η, Ψ (η.map (Prod.map U id)) = Φ' η) :
     IdentDistrib (fun ω ↦ Φ (ν ω)) (fun ω ↦ Φ' (ν' ω)) μ μ' := by
   obtain ⟨Γ, hΓ, hν⟩ := exists_measurable_forall_ae_eq_map_prodMap hF
-  refine identDistrib_of_ae_eq_comp hgram (hΨ.comp hΓ) ?_ ?_
+  refine (hgram.comp (hΨ.comp hΓ)).congr ?_ ?_
   · filter_upwards [hν h] with ω ⟨U, hU⟩
     simp only [Function.comp_apply, hU, hΦ]
   · filter_upwards [hν h'] with ω ⟨U, hU⟩
@@ -377,7 +368,7 @@ theorem ConditionallyIIDWith.identDistrib_of_gram (hF : ¬ FiniteDimensional ℝ
     {Φ' : ProbabilityMeasure H' → β} (hΦ' : ∀ (U : H' →ₗᵢ[ℝ] F) η, Ψ (η.map U) = Φ' η) :
     IdentDistrib (fun ω ↦ Φ (ν ω)) (fun ω ↦ Φ' (ν' ω)) μ μ' := by
   obtain ⟨Γ, hΓ, hν⟩ := exists_measurable_forall_ae_eq_map hF
-  refine identDistrib_of_ae_eq_comp hgram (hΨ.comp hΓ) ?_ ?_
+  refine (hgram.comp (hΨ.comp hΓ)).congr ?_ ?_
   · filter_upwards [hν h] with ω ⟨U, hU⟩
     simp only [Function.comp_apply, hU, hΦ]
   · filter_upwards [hν h'] with ω ⟨U, hU⟩
@@ -387,38 +378,20 @@ end IdentDistrib
 
 /-! ### The isometry need not be surjective -/
 
-omit [MeasurableSpace F] [BorelSpace F] in
-/-- A separable infinite-dimensional Hilbert space has a linear isometry into the orthogonal
-complement of a nonzero vector. -/
-private theorem exists_linearIsometry_forall_inner_eq_zero [SeparableSpace F]
-    (hF : ¬ FiniteDimensional ℝ F) :
-    ∃ (S : F →ₗᵢ[ℝ] F) (e : F), e ≠ 0 ∧ ∀ v, ⟪e, S v⟫_ℝ = 0 := by
-  obtain ⟨_, b₀, -⟩ := exists_hilbertBasis ℝ F
-  obtain ⟨i⟩ := b₀.nonempty_equiv_nat hF
-  -- The shift `b n ↦ b (n + 1)` of a Hilbert basis.
-  let b : HilbertBasis ℕ ℝ F := b₀.reindex i
-  refine ⟨b.linearIsometryOfOrthonormal (b.orthonormal.comp _ Nat.succ_injective), b 0,
-    b.orthonormal.ne_zero 0, fun v ↦ ?_⟩
-  have hv := LinearMap.mem_range_self
-    (b.linearIsometryOfOrthonormal (b.orthonormal.comp _ Nat.succ_injective)).toLinearMap v
-  rw [b.range_linearIsometryOfOrthonormal_comp b Nat.succ_injective] at hv
-  exact Submodule.inner_right_of_mem_orthogonal
-    (Submodule.subset_span (Set.mem_image_of_mem _ (by simp))) hv
-
 /-- **The isometry cannot be taken surjective.** Let `F` be a separable infinite-dimensional real
 Hilbert space. No function `Γ` of an array, measurable or not, has the property that for every
 probability measure `η` on `F` and almost every i.i.d. sample `x` from `η`, the value of `Γ` at the
-array `⟪x i, x j⟫` is the image of `η` under a *surjective* linear isometry of `F`. Indeed, let `S`
-be a linear isometry which is not surjective. The samples `x` and `S ∘ x` have the same array, so
-the image of `η` under some surjective isometry `U` would also be its image under `V ∘ S`, for a
-surjective `V`. This is impossible if `η` charges every nonempty open set: the first image charges
-every nonempty open set, and the second does not. -/
+array `⟪x i, x j⟫` is the image of `η` under a *surjective* linear isometry of `F`. -/
 theorem not_exists_forall_ae_eq_map_linearIsometryEquiv [SeparableSpace F]
     (hF : ¬ FiniteDimensional ℝ F) :
     ¬ ∃ Γ : (ℕ × ℕ → ℝ) → ProbabilityMeasure F, ∀ η : ProbabilityMeasure F,
       ∀ᵐ x ∂Measure.infinitePi fun _ : ℕ ↦ (η : Measure F), ∃ U : F ≃ₗᵢ[ℝ] F,
         Γ (fun p ↦ ⟪x p.1, x p.2⟫_ℝ) = η.map U := by
   rintro ⟨Γ, hΓ⟩
+  -- Let `S` be a linear isometry which is not surjective. The samples `x` and `S ∘ x` have the same
+  -- array, so the image of `η` under some surjective isometry `U` is also its image under `V ∘ S`,
+  -- for a surjective `V`. If `η` charges every nonempty open set, then so does the first image, but
+  -- the second does not.
   obtain ⟨η₀, hη₀, hη⟩ := Measure.exists_isProbabilityMeasure_isOpenPosMeasure F
   let η : ProbabilityMeasure F := ⟨η₀, hη₀⟩
   have hη : (η : Measure F).IsOpenPosMeasure := hη
