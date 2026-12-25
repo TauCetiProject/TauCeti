@@ -13,7 +13,7 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.Complex.JensenFormula
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
-import TauCeti.MeasureTheory.Function.Lp.Exhaustion
+import TauCeti.MeasureTheory.Function.Lp.Complete
 import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 

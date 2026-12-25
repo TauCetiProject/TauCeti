@@ -15,6 +15,7 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Covariance
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
+import TauCeti.MeasureTheory.Function.Lp.Complete
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
 import Mathlib.Basic.Real.ConjExponents
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
@@ -62,32 +63,22 @@ theorem MemUpperHalfPlaneHardy.aestronglyMeasurable_of_ae_tendsto_slice
     (fun n ↦ (hF.continuous_slice (by positivity)).aestronglyMeasurable)
     (hlim.mono fun _ hx ↦ hx.comp ht)
 
-/-- An almost-everywhere vertical trace of a Hardy function has norm at most the Hardy norm. -/
-theorem MemUpperHalfPlaneHardy.eLpNorm_le_of_ae_tendsto_slice (hF : MemUpperHalfPlaneHardy p F)
+/-- An almost-everywhere vertical trace of `F : ℂ → ℂ` has `Lᵖ` seminorm at most the Hardy norm
+of `F`. Membership of the Hardy space is not assumed: if `F` has infinite Hardy norm, there is
+nothing to prove. -/
+theorem eLpNorm_le_upperHalfPlaneHardyNorm_of_ae_tendsto_slice
     (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x))) :
     eLpNorm f p volume ≤ upperHalfPlaneHardyNorm p F := by
-  let g (y x : ℝ) := if 0 < y then F (x + y * I) else 0
-  have hg (y : ℝ) : AEStronglyMeasurable (g y) := by
-    by_cases hy : 0 < y
-    · simpa only [g, ite_eq_left hy] using (hF.continuous_slice hy).aestronglyMeasurable
-    · simpa only [g, ite_eq_right hy] using
-        (aestronglyMeasurable_const : AEStronglyMeasurable (fun _ : ℝ ↦ (0 : ℂ)))
-  refine Lp.eLpNorm_le_of_ae_tendsto (f := g) (u := 𝓝[>] (0 : ℝ)) ?_ hg
-    (hF.aestronglyMeasurable_of_ae_tendsto_slice hlim) ?_
-  · filter_upwards [self_mem_nhdsWithin] with y hy
-    have hy' : 0 < y := hy
-    simpa only [g, ite_eq_left hy'] using eLpNorm_le_upperHalfPlaneHardyNorm (F := F) p hy'
-  · filter_upwards [hlim] with x hx
-    apply hx.congr'
-    filter_upwards [self_mem_nhdsWithin] with y hy
-    simp only [g, ite_eq_left (mem_Ioi.mp hy)]
+  refine eLpNorm_le_of_ae_tendsto_of_frequently_le hlim (Eventually.frequently ?_)
+  filter_upwards [self_mem_nhdsWithin] with y hy using eLpNorm_le_upperHalfPlaneHardyNorm p hy
 
 /-- An almost-everywhere vertical trace of a Hardy function of exponent `p` lies in `L^p`. -/
 theorem MemUpperHalfPlaneHardy.memLp_of_ae_tendsto_slice (hF : MemUpperHalfPlaneHardy p F)
     (hp : p ≠ 0) (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x))) :
     MemLp f p volume :=
-  (memLp_iff_eLpNorm_of_ne_zero hp).mpr ((hF.eLpNorm_le_of_ae_tendsto_slice hlim).trans_lt
-    hF.upperHalfPlaneHardyNorm_lt_top)
+  (memLp_iff_eLpNorm_of_ne_zero hp).mpr
+    ((eLpNorm_le_upperHalfPlaneHardyNorm_of_ae_tendsto_slice hlim).trans_lt
+      hF.upperHalfPlaneHardyNorm_lt_top)
 
 open _root_.UpperHalfPlane (upperHalfPlaneSet)
 
@@ -147,7 +138,7 @@ private theorem upperHalfPlaneHardyNorm_eq_eLpNorm_of_poisson
     (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x))) :
     upperHalfPlaneHardyNorm p F = eLpNorm f p volume := by
   refine le_antisymm (upperHalfPlaneHardyNorm_le_iff.2 fun y hy ↦ ?_)
-    (hF.eLpNorm_le_of_ae_tendsto_slice hlim)
+    (eLpNorm_le_upperHalfPlaneHardyNorm_of_ae_tendsto_slice hlim)
   have he : (fun x : ℝ ↦ F (x + y * I)) =
       fun x : ℝ ↦ upperHalfPlanePoissonIntegralFun f (x + y * I) := by
     ext x

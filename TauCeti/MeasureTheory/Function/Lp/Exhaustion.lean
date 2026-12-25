@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.MeasureTheory.Function.Lp.Complete
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
@@ -28,10 +29,7 @@ these arguments share, for `1 ≤ p < ∞` where needed.
   (`TauCeti.tendsto_integral_of_norm_sub_le_of_isCompact`). This passes an integral identity
   against a test function to an `Lᵖ` limit.
 * If functions `Φ k` converge to `g` almost everywhere along a countably generated filter and
-  frequently `‖Φ k‖_{Lᵖ} ≤ C`, then `‖g‖_{Lᵖ} ≤ C`, by Fatou's lemma. No measurability is assumed
-  (`TauCeti.eLpNorm_le_of_ae_tendsto_of_frequently_le`).
-* If functions `Φ k` converge to `g` almost everywhere along a countably generated filter and
-  `‖Φ k‖_{Lᵖ} ≤ Y + ε k` with `ε k → 0`, then `‖g‖_{Lᵖ} ≤ Y`, by Fatou's lemma
+  frequently `‖Φ k‖_{Lᵖ} ≤ Y + ε k` with `ε k → 0`, then `‖g‖_{Lᵖ} ≤ Y`, by Fatou's lemma
   (`TauCeti.eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add`). This turns estimates for the cutoffs
   of a function into an estimate for the function.
 * For `g ∈ Lᵖ`, `p < ∞`, the restrictions of `g` to the closed balls `B(x₀, k)` converge to `g`
@@ -124,40 +122,19 @@ section Exhaustion
 
 variable {ι α F : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞}
 
-/-- **Fatou's lemma for `Lᵖ` seminorms, without measurability.** If functions `Φ k` converge to `g`
-almost everywhere along a countably generated filter and `‖Φ k‖_{Lᵖ} ≤ C` frequently, then
-`‖g‖_{Lᵖ} ≤ C`. For `C < ∞` the bound makes `Φ k` almost everywhere strongly measurable whenever it
-holds, so measurability is not assumed, unlike in `MeasureTheory.Lp.eLpNorm_le_of_ae_tendsto`. -/
-theorem eLpNorm_le_of_ae_tendsto_of_frequently_le [SeminormedAddGroup F]
-    {u : Filter ι} [IsCountablyGenerated u] {g : α → F} {Φ : ι → α → F}
-    (hΦ : ∀ᵐ x ∂μ, Tendsto (fun k => Φ k x) u (𝓝 (g x))) {C : ℝ≥0∞}
-    (hb : ∃ᶠ k in u, eLpNorm (Φ k) p μ ≤ C) : eLpNorm g p μ ≤ C := by
-  rcases eq_or_ne C ∞ with rfl | hC
-  · exact le_top
-  -- Along a sequence on which the bound always holds, every approximant is measurable.
-  obtain ⟨v, hv, hvb⟩ := exists_seq_forall_of_frequently hb
-  have hm k : AEStronglyMeasurable (Φ (v k)) μ :=
-    aestronglyMeasurable_of_eLpNorm_ne_top (ne_top_of_le_ne_top hC (hvb k))
-  have hlim : ∀ᵐ x ∂μ, Tendsto (fun k => Φ (v k) x) atTop (𝓝 (g x)) :=
-    hΦ.mono fun x hx => hx.comp hv
-  exact Lp.eLpNorm_le_of_ae_tendsto (.of_forall hvb) hm
-    (aestronglyMeasurable_of_tendsto_ae atTop hm hlim) hlim
-
 /-- **An `Lᵖ` bound through approximants.** If functions `Φ k` converge to `g` almost everywhere
-along a countably generated filter `u ≠ ⊥` and eventually `‖Φ k‖_{Lᵖ} ≤ Y + ε k` with `ε k → 0`,
-then `‖g‖_{Lᵖ} ≤ Y`, by Fatou's lemma. No measurability is assumed: for `Y < ∞` the bound makes
-`Φ k` almost everywhere strongly measurable for eventually every `k`, hence also its limit `g`. -/
+along a countably generated filter `u` and frequently `‖Φ k‖_{Lᵖ} ≤ Y + ε k` with `ε k → 0`, then
+`‖g‖_{Lᵖ} ≤ Y`, by Fatou's lemma. No measurability is assumed. -/
 theorem eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add [SeminormedAddGroup F]
-    {u : Filter ι} [NeBot u] [IsCountablyGenerated u] {g : α → F} {Φ : ι → α → F}
+    {u : Filter ι} [IsCountablyGenerated u] {g : α → F} {Φ : ι → α → F}
     (hΦ : ∀ᵐ x ∂μ, Tendsto (fun k => Φ k x) u (𝓝 (g x)))
     {Y : ℝ≥0∞} {ε : ι → ℝ≥0∞} (hε : Tendsto ε u (𝓝 0))
-    (hb : ∀ᶠ k in u, eLpNorm (Φ k) p μ ≤ Y + ε k) :
+    (hb : ∃ᶠ k in u, eLpNorm (Φ k) p μ ≤ Y + ε k) :
     eLpNorm g p μ ≤ Y := by
   refine ENNReal.le_of_forall_pos_le_add fun η hη _ => ?_
-  have hbη : ∀ᶠ k in u, eLpNorm (Φ k) p μ ≤ Y + η := by
-    filter_upwards [hb, hε.eventually (Iic_mem_nhds (ENNReal.coe_pos.2 hη))] with k hbk hk
-    exact hbk.trans (add_le_add_right hk _)
-  exact eLpNorm_le_of_ae_tendsto_of_frequently_le hΦ hbη.frequently
+  exact eLpNorm_le_of_ae_tendsto_of_frequently_le hΦ
+    ((hb.and_eventually (hε.eventually (Iic_mem_nhds (ENNReal.coe_pos.2 hη)))).mono
+      fun _ h => h.1.trans (add_le_add_right h.2 _))
 
 variable [NormedAddCommGroup F]
 
