@@ -11,6 +11,7 @@ import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.Analysis.Meromorphic.LaurentSeries
 public import TauCeti.Analysis.Meromorphic.Pullback
 public import TauCeti.RingTheory.LaurentSeries.Rescale
+public import TauCeti.RingTheory.LaurentSeries.Valuation.Basic
 public import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
 /-!
@@ -133,5 +134,42 @@ theorem coeff_eq_zero_of_rescale_eq_smul {p : 𝕜ˣ} {g : meromorphicGerms 𝕜
     ext n
     rw [coeff_laurentSeries_smul, HahnSeries.coeff_smul, smul_eq_mul]
   · exact hne
+
+local notation "K" => meromorphicGerms 𝕜 0
+
+/-- Dilation of germs by powers of a unit. The generator acts definitionally by
+`rescale q`, so a module for that endomorphism needs no change of scalars. -/
+@[expose, instance_reducible]
+def rescaleAction (q : 𝕜ˣ) : MulSemiringAction (Multiplicative ℤ) K :=
+  let χ := (zpowersHom 𝕜ˣ q).copy
+    (fun a ↦ if a = Multiplicative.ofAdd 1 then q else q ^ a.toAdd) (by
+      funext a
+      by_cases ha : a = Multiplicative.ofAdd 1 <;> simp [ha])
+  MulSemiringAction.compHom K (rescale.comp χ)
+
+@[simp] theorem rescaleAction_smul (q : 𝕜ˣ) (a : Multiplicative ℤ) (f : K) :
+    letI := rescaleAction q
+    a • f = rescale (q ^ a.toAdd) f := by
+  let _ := rescaleAction q
+  change rescale (if a = Multiplicative.ofAdd 1 then q else q ^ a.toAdd) f = _
+  by_cases ha : a = Multiplicative.ofAdd 1 <;> simp [ha]
+
+/-- Order of a germ, viewed as a real additive valuation invariant under dilation. -/
+def orderValuation (q : 𝕜ˣ) :
+    letI := rescaleAction q
+    ShiftInvariantValuation K := by
+  letI := rescaleAction q
+  refine ⟨(LaurentSeries.realAddVal 𝕜).comap (laurentSeries 0).toRingHom, ?_⟩
+  intro a z
+  rw [rescaleAction_smul]
+  change LaurentSeries.realAddVal 𝕜 (laurentSeries 0 (rescale (q ^ a.toAdd) z)) =
+    LaurentSeries.realAddVal 𝕜 (laurentSeries 0 z)
+  rw [LaurentSeries.realAddVal_apply, LaurentSeries.realAddVal_apply,
+    orderTop_laurentSeries, orderTop_laurentSeries, order_rescale]
+
+@[simp] theorem orderValuation_apply (q : 𝕜ˣ) (z : K) :
+    (orderValuation q).val z = (order z).map (fun k : ℤ ↦ (k : ℝ)) := by
+  change LaurentSeries.realAddVal 𝕜 (laurentSeries 0 z) = _
+  rw [LaurentSeries.realAddVal_apply, orderTop_laurentSeries]
 
 end TauCeti.meromorphicGerms

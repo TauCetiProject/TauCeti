@@ -56,7 +56,7 @@ theorem slopeMultiplicity_eq_iff_valuation_cyclicOperator_coeff (t : ℝ) :
     push_cast; ring
   conv_lhs => rhs; rw [← degWidth_toLaurent_cyclicOperator h]
   rw [slopeMultiplicity_eq_of_isCyclicVector v h,
-    newtonSlopeMultiplicity_eq_degWidth_iff_exists_forall_le
+    newtonSlopeMultiplicity_eq_degWidth_iff_exists_forall_le_of_exists_ne_top
       (exists_valuation_coeff_ne_top (toLaurent_cyclicOperator_ne_zero h) v.val),
     laurentInfDegree_toLaurent_cyclicOperator, laurentSupDegree_toLaurent_cyclicOperator, h0, hn]
   simp only [Int.cast_zero, mul_zero, add_zero, Int.cast_natCast, ← WithTop.coe_zero,
@@ -136,7 +136,7 @@ theorem slopeMultiplicity_eq_iff_valuation_det_systemMatrix_eq_and_forall_le (t 
 
 /-- A cyclic module has only slope zero exactly when Frobenius preserves the
 lattice of its cyclic basis and the system determinant has valuation zero. -/
-theorem slopeMultiplicity_eq_iff_valuation_det_systemMatrix_eq_zero_and_forall_nonneg :
+theorem slopeMultiplicity_zero_eq_iff_valuation_det_systemMatrix_eq_zero_and_forall_nonneg :
     M.slopeMultiplicity v (hasCyclicPresentation_of_isCyclicVector h) 0 = n ↔
       v.val (M.systemMatrix h.basis).val.det = 0 ∧
       ∀ i j, 0 ≤ v.val (h.basis.repr (M.frobenius (h.basis j)) i) := by
@@ -154,7 +154,7 @@ theorem invariant_span_of_slopeMultiplicity_zero_eq
       Set.MapsTo M.frobeniusEquiv.symm (Submodule.span R (Set.range h.basis))
         (Submodule.span R (Set.range h.basis)) := by
   obtain ⟨hd, hf⟩ :=
-    (slopeMultiplicity_eq_iff_valuation_det_systemMatrix_eq_zero_and_forall_nonneg v h).mp hm
+    (slopeMultiplicity_zero_eq_iff_valuation_det_systemMatrix_eq_zero_and_forall_nonneg v h).mp hm
   let A := M.systemMatrix h.basis
   have he (i j : Fin n) : (A⁻¹).val i j ∈ (algebraMap R K).range := by
     rw [show A = M.systemMatrix h.basis from rfl, coe_systemMatrix_inv_eq_toMatrix,

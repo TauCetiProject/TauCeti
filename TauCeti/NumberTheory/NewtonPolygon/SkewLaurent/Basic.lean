@@ -398,7 +398,7 @@ theorem newtonSlopeMultiplicity_eq_degWidth_iff
   newtonSlopeMultiplicity_eq_degWidth_iff_of_exists_ne_top (exists_valuation_coeff_ne_top hP v) σ
 
 /-- A face has full width iff a lower bound of slope `σ` is sharp at both ends. -/
-theorem newtonSlopeMultiplicity_eq_degWidth_iff_exists_forall_le
+theorem newtonSlopeMultiplicity_eq_degWidth_iff_exists_forall_le_of_exists_ne_top
     {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {v : AddValuation K (WithTop ℝ)}
     (hP : ∃ i, v (P.coeff i) ≠ ⊤) (σ : ℝ) :
     P.newtonSlopeMultiplicity v σ = P.degWidth ↔ ∃ c : ℝ,
