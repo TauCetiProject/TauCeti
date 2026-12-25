@@ -29,9 +29,11 @@ probability measure and for finite weights, and shows that the bound is attained
   giving mass `1 / 2` to each of `m` and `M`.
 
 The integral and finite forms combine two ordered-field lemmas from
-`TauCeti.Algebra.Order.Field.Basic`: integrating or summing `t + m * M / t ≤ m + M`
-(`TauCeti.add_mul_div_le_add`) gives `A + m * M * B ≤ m + M` for the two means `A` and `B`, and
-`TauCeti.mul_le_sq_div_of_add_mul_le` turns this into the bound on `A * B`.
+`TauCeti.Algebra.Order.Field.Basic`. Integrating `t + m * M / t ≤ m + M`
+(`TauCeti.add_mul_div_le_add`) gives `A + m * M * B ≤ m + M` for the two means `A` and `B`;
+summing it against the weights gives `A + m * M * B ≤ (m + M) * W` for the weighted sums `A` and
+`B` and the total mass `W`. In both cases `TauCeti.mul_le_sq_div_of_add_mul_le` turns this into
+the bound on `A * B`, which picks up the factor `W ^ 2` in the finite case.
 
 ## References
 
