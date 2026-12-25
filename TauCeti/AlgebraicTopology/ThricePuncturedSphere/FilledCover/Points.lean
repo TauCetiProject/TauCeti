@@ -223,8 +223,7 @@ theorem sigmaEquiv_congr (h : E ≃ₜ F) (hh : p' ∘ h = p) (i : FilledPoint p
       ⟨(sigmaEquiv p i).1,
         (neighborhoodCongr h hh (sigmaEquiv p i).1).continuous.connectedComponentsMap
           (sigmaEquiv p i).2⟩ := by
-  obtain ⟨x, hx⟩ := ConnectedComponents.surjective_coe (sigmaEquiv p i).2
-  simp [congr, ← hx]
+  simp [congr]
 
 /-- On a component represented by a point, transport is represented by the image point. -/
 @[simp]

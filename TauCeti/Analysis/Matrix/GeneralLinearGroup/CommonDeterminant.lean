@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Components
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.CommonDeterminant
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 import TauCeti.Topology.Connected.Pi
 import TauCeti.Topology.ConnectedComponents
 
@@ -100,23 +101,19 @@ theorem mem_connectedComponent_commonDeterminantSubgroup_iff
   -- coordinate `i₀`: this is a continuous map `Φ` from `ι → GL(n, ℝ)` into the subgroup, which
   -- fixes the subgroup, so it maps the component of `g` in the product into its component in the
   -- subgroup.
-  have hdet (k : ι → GL n ℝ) (i : ι) :
-      (diagonal (Pi.mulSingle j₀ ((det (k i₀) : ℝ) / det (k i)))).det ≠ 0 := by
-    simp [det_diagonal, Finset.prod_pi_mulSingle', Matrix.GeneralLinearGroup.det_ne_zero]
   let Φ : (ι → GL n ℝ) → commonDeterminantSubgroup ι (R := ℝ) (n := n) := fun k ↦
-    ⟨fun i ↦ k i * mkOfDetNeZero _ (hdet k i), mem_commonDeterminantSubgroup_iff.2 fun i j ↦ by
-      ext
-      simp [det_diagonal, Finset.prod_pi_mulSingle',
-        mul_div_cancel₀ _ (Matrix.GeneralLinearGroup.det_ne_zero (k _))]⟩
+    ⟨fun i ↦ k i * GeneralLinearGroup.diagonal (Pi.mulSingle j₀ (det (k i₀) / det (k i))),
+      mem_commonDeterminantSubgroup_iff.2 fun i j ↦ by
+        simp only [map_mul, TauCeti.det_diagGL_mulSingle, mul_div_cancel]⟩
   have hΦ : Continuous Φ := by
     refine continuous_induced_rng.2 (continuous_pi fun i ↦ ?_)
-    refine (_root_.continuous_apply i).mul (Continuous.generalLinearGroup_mkOfDetNeZero ?_ _)
-    exact Continuous.matrix_diagonal ((continuous_mulSingle j₀).comp
-      (Continuous.div (by fun_prop) (by fun_prop) fun k ↦ (det (k i)).ne_zero))
+    exact (_root_.continuous_apply i).mul (TauCeti.continuous_diagGL.comp
+      ((continuous_mulSingle j₀).comp
+        ((GeneralLinearGroup.continuous_det.comp (_root_.continuous_apply i₀)).div'
+          (GeneralLinearGroup.continuous_det.comp (_root_.continuous_apply i)))))
   have hΦx (x : commonDeterminantSubgroup ι (R := ℝ) (n := n)) : Φ x = x := by
-    refine Subtype.ext (funext fun i ↦ Units.ext ?_)
-    have hx := mem_commonDeterminantSubgroup_iff.1 x.property i₀ i
-    simp [Φ, hx, div_self (Matrix.GeneralLinearGroup.det_ne_zero (x.val i))]
+    refine Subtype.ext (funext fun i ↦ ?_)
+    simp [Φ, mem_commonDeterminantSubgroup_iff.1 x.property i₀ i]
   have := hΦ.mapsTo_connectedComponent (g : ι → GL n ℝ)
     (mem_connectedComponent_pi_iff_det_mul_pos.2 hgh)
   rwa [hΦx, hΦx] at this

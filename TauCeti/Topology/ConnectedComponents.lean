@@ -470,24 +470,26 @@ theorem image_connectedComponent {Y : Type*} [TopologicalSpace Y]
   e.isQuotientMap.image_connectedComponent (fun y => by simpa using isConnected_singleton) x
 
 /-- A homeomorphism induces a homeomorphism of the spaces of connected components. -/
-@[expose] noncomputable def connectedComponentsCongr {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y) :
+noncomputable def connectedComponentsCongr {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y) :
     ConnectedComponents X ≃ₜ ConnectedComponents Y :=
   e.isQuotientMap.isCoinducing.connectedComponentsHomeomorph fun y ↦ by
     rw [← e.image_symm, Set.image_singleton]
     exact isConnected_singleton
 
-/-- `Homeomorph.connectedComponentsCongr e` sends the component of `x` to that of `e x`. -/
+/-- The map underlying `Homeomorph.connectedComponentsCongr e` is the one induced by `e`. -/
 @[simp]
+theorem coe_connectedComponentsCongr {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y) :
+    ⇑e.connectedComponentsCongr = e.continuous.connectedComponentsMap := (rfl)
+
+/-- `Homeomorph.connectedComponentsCongr e` sends the component of `x` to that of `e x`. -/
 theorem connectedComponentsCongr_mk {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y) (x : X) :
-    e.connectedComponentsCongr (ConnectedComponents.mk x) = ConnectedComponents.mk (e x) :=
-  (rfl)
+    e.connectedComponentsCongr (ConnectedComponents.mk x) = ConnectedComponents.mk (e x) := (rfl)
 
 /-- The inverse of `Homeomorph.connectedComponentsCongr e` is induced by `e.symm`. -/
 @[simp]
 theorem connectedComponentsCongr_symm {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y) :
     e.connectedComponentsCongr.symm = e.symm.connectedComponentsCongr :=
-  Homeomorph.ext <| ConnectedComponents.surjective_coe.forall.2 fun y ↦
-    e.connectedComponentsCongr.injective (by simp)
+  Homeomorph.ext <| ConnectedComponents.surjective_coe.forall.2 fun y ↦ by simp [symm_apply_eq]
 
 end Homeomorph
 
