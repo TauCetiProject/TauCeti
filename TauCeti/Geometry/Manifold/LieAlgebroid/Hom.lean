@@ -224,8 +224,7 @@ into a Lie algebroid `A` and an operation `br` on the smooth sections of `V₁` 
 bracket of `A`: the anchor is the anchor of `A` composed with `φ`, and the bracket is `br`. Then
 `φ` is a morphism of Lie algebroids (`TauCeti.LieAlgebroid.ofInjectiveHom`). -/
 def ofInjective : LieAlgebroid I F₁ V₁ :=
-  have hinj : Function.Injective φ.clmApply := fun a b hab ↦
-    ContMDiffSection.ext fun x ↦ hφ x <| by simpa using congr($hab x)
+  have hinj := φ.clmApply_injective hφ
   { anchor := A.anchor.clmComp φ
     bracket := LinearMap.mk₂ ℝ br (fun _ _ _ ↦ hinj <| by simp [h])
       (fun _ _ _ ↦ hinj <| by simp [h]) (fun _ _ _ ↦ hinj <| by simp [h])

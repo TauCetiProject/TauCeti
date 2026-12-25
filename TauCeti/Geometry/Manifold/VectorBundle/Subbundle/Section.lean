@@ -30,8 +30,6 @@ other.
 
 ## Main results
 
-* `TauCeti.HasLocalContMDiffSubbundleFrames.clmApply_inclusionHom_injective`: the inclusion is
-  injective on sections.
 * `TauCeti.HasLocalContMDiffSubbundleFrames.clmApply_inclusionHom_mkSection`,
   `TauCeti.HasLocalContMDiffSubbundleFrames.mkSection_clmApply_inclusionHom`: the two operations are
   inverse to each other.
@@ -85,17 +83,6 @@ theorem clmApply_inclusionHom_mem :
   intro a x
   simp
 
-/-- The inclusion of a subbundle is injective on sections. -/
-theorem clmApply_inclusionHom_injective :
-    letI := subbundleTopology F (F' := ι → 𝕜) V
-    letI := hV.fiberBundle; letI := hV.vectorBundle
-    Function.Injective hV.inclusionHom.clmApply := by
-  let := subbundleTopology F (F' := ι → 𝕜) V
-  let := hV.fiberBundle; let := hV.vectorBundle
-  intro a b hab
-  ext1 x
-  simpa using congr($hab x)
-
 end Inclusion
 
 /-- A `C^n` section of `E` taking values in a subbundle `V` given by `C^n` local frames, as a `C^n`
@@ -132,8 +119,10 @@ theorem mkSection_clmApply_inclusionHom :
     letI := hV.fiberBundle; letI := hV.vectorBundle
     ∀ (a : Cₛ^n⟮IB; ι → 𝕜, fun x ↦ V x⟯) (h : ∀ x, hV.inclusionHom.clmApply a x ∈ V x),
       hV.mkSection (hV.inclusionHom.clmApply a) h = a := by
+  let := subbundleTopology F (F' := ι → 𝕜) V
+  let := hV.fiberBundle; let := hV.vectorBundle
   intro a h
-  exact hV.clmApply_inclusionHom_injective (by simp)
+  exact hV.inclusionHom.clmApply_injective (fun x ↦ by simp) (by simp)
 
 end Inclusion
 

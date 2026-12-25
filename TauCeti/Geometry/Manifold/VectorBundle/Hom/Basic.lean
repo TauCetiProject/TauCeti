@@ -537,6 +537,11 @@ theorem clmApply_const_smul (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V�
   ext x
   simp
 
+/-- A bundle map that is injective on the fibres is injective on sections. -/
+theorem clmApply_injective (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯)
+    (hφ : ∀ x, Function.Injective (φ x)) : Function.Injective φ.clmApply :=
+  fun _ _ h ↦ ext fun x ↦ hφ x congr($h x)
+
 /-- The identity bundle map fixes every section. -/
 @[simp]
 theorem clmId_clmApply [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul 𝕜 (V₁ x)]
