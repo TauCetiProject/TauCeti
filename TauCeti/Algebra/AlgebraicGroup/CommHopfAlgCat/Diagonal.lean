@@ -106,13 +106,8 @@ theorem iteratedTensorProductPointsMulEquiv_symm_const (A : CommAlgCat.{v} R)
     (iteratedTensorProductPointsMulEquiv R A fun _ : I ↦ H).symm
         (fun _ ↦ BialgHom.mapDomain (A := A) p.hom a) =
       BialgHom.mapDomain (A := A) (diagonalHom p I).hom a :=
-  (MulEquiv.symm_apply_eq _).mpr <| funext fun i ↦ by
-    refine Eq.trans ?_ (iteratedTensorProductPointsMulEquiv_apply R A (fun _ : I ↦ H) _ i).symm
-    refine Eq.trans ?_ (Hom.mapPointsFunctor_comp_app_apply
-      (includeFactor R (fun _ : I ↦ H) i) (diagonalHom p I) A a)
-    rw [includeFactor_diagonalHom]
-    -- The components of `mapPointsFunctor` are the homomorphisms `BialgHom.mapDomain`.
-    rfl
+  -- `diagonalHom p I` is the morphism given by the constant family `p` by definition.
+  iteratedTensorProductPointsMulEquiv_symm_mapDomain R A (fun _ : I ↦ H) (fun _ ↦ p) a
 
 /-- **Bi-invariance at points.** A function on `G^I` that is bi-invariant under the diagonal copy of
 `K` has the same value at the tuples `(a * g i * b)` and `(g i)`, for points `a` and `b` of `K`. -/

@@ -132,6 +132,7 @@ theorem mem_diagonalInvariantFunctionals {V : PowerRep R H I} {φ : Module.Dual 
 theorem map_mem_diagonalInvariants {V W : PowerRep R H I} (g : V ⟶ W) {m : V.obj}
     (hm : m ∈ V.diagonalInvariants p) : g.hom m ∈ W.diagonalInvariants p := by
   rw [diagonalInvariants_eq_semiInvariants] at hm ⊢
+  -- `g.hom` and the comodule morphism `g.hom.hom` have the same values by definition.
   exact g.hom.hom.map_mem_semiInvariants hm
 
 /-- The pullback of an invariant functional along a morphism of representations is invariant. -/
@@ -180,6 +181,7 @@ theorem diagonalInvariantFunctionals_tensorUnit :
     diagonalInvariantFunctionals p (𝟙_ (PowerRep R H I)) = ⊤ :=
   letI : Comodule R (tensorPower R H I) R := Comodule.trivial
   eq_top_iff.mpr fun φ _ ↦ (mem_diagonalInvariantFunctionals p).mpr fun r ↦ by
+    rw [coefficient_def]
     -- The unit is `R` with the coaction `Comodule.trivial`.
     refine (congrArg _ (Comodule.matrixCoefficient_trivial φ r)).trans ?_
     exact (map_smul (diagonalHom p I).hom _ _).trans
@@ -237,23 +239,27 @@ theorem coefficient_mem_diagonalBiInvariants {V : PowerRep R H I} {φ : Module.D
   rw [diagonalInvariants_eq_semiInvariants] at hm
   rw [diagonalInvariantFunctionals_eq_semiInvariantFunctionals] at hφ
   rw [mem_diagonalBiInvariants, coefficient_def]
-  exact ⟨LinearMap.lTensor_comul_matrixCoefficient hm φ, LinearMap.rTensor_comul_matrixCoefficient hφ m⟩
+  exact ⟨LinearMap.lTensor_comul_matrixCoefficient hm φ,
+    LinearMap.rTensor_comul_matrixCoefficient hφ m⟩
 
 /-- A morphism of representations moves from the vector to the functional without a change of the
 coefficient function. -/
 @[simp]
 theorem coefficient_map {V W : PowerRep R H I} (g : V ⟶ W) (φ : Module.Dual R W.obj) (m : V.obj) :
-    W.coefficient φ (g.hom m) = V.coefficient (φ ∘ₗ g.hom.hom.toLinearMap) m :=
-  Comodule.matrixCoefficient_map g.hom.hom φ m
+    W.coefficient φ (g.hom m) = V.coefficient (φ ∘ₗ g.hom.hom.toLinearMap) m := by
+  rw [coefficient_def, coefficient_def]
+  -- `g.hom` and the comodule morphism `g.hom.hom` have the same values by definition.
+  exact Comodule.matrixCoefficient_map g.hom.hom φ m
 
 /-- The coefficient functions of the trivial representation are constant. The rule fires before
 `simp` rewrites the underlying module of the unit. -/
 @[simp↓]
 theorem coefficient_tensorUnit (φ : Module.Dual R R) (r : R) :
-    (𝟙_ (PowerRep R H I)).coefficient φ r = φ r • 1 :=
-  letI : Comodule R (tensorPower R H I) R := Comodule.trivial
+    (𝟙_ (PowerRep R H I)).coefficient φ r = φ r • 1 := by
+  let _ : Comodule R (tensorPower R H I) R := Comodule.trivial
+  rw [coefficient_def]
   -- The unit is `R` with the coaction `Comodule.trivial`.
-  Comodule.matrixCoefficient_trivial φ r
+  exact Comodule.matrixCoefficient_trivial φ r
 
 /-- **Reindexing.** The coefficient function of the pullback of `V` along `f : I → J` is the
 pullback of the coefficient function along `G^J → G^I`. -/
@@ -261,9 +267,12 @@ pullback of the coefficient function along `G^J → G^I`. -/
 theorem coefficient_repPullbackProjective (f : I → J) (V : PowerRep R H I)
     (φ : Module.Dual R V.obj) (m : V.obj) :
     coefficient (H := H) (I := J) ((repPullbackProjective R H f).obj V) φ m =
-      (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom (V.coefficient φ m) :=
+      (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom (V.coefficient φ m) := by
+  refine (coefficient_def ((repPullbackProjective R H f).obj V) φ m).trans ?_
+  rw [coefficient_def]
   -- The comodule of the pullback is the corestriction of the comodule of `V` by definition.
-  (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom.toCoalgHom.matrixCoefficient_corestrict φ m
+  exact CoalgHom.matrixCoefficient_corestrict
+    (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom.toCoalgHom φ m
 
 /-- The value of the coefficient function of the pullback of `V` along `f : I → J` at a tuple `g` of
 points is the value of the coefficient function of `V` at `g ∘ f`. -/
@@ -283,9 +292,10 @@ rule fires before `simp` rewrites the underlying module of the tensor product. -
 theorem coefficient_tensor (V W : PowerRep R H I) (φ : Module.Dual R V.obj)
     (ψ : Module.Dual R W.obj) (m : V.obj) (n : W.obj) :
     (V ⊗ W).coefficient (TensorProduct.dualDistrib R V.obj W.obj (φ ⊗ₜ[R] ψ))
-        (m ⊗ₜ[R] n : V.obj ⊗[R] W.obj) = V.coefficient φ m * W.coefficient ψ n :=
+        (m ⊗ₜ[R] n : V.obj ⊗[R] W.obj) = V.coefficient φ m * W.coefficient ψ n := by
+  rw [coefficient_def, coefficient_def, coefficient_def]
   -- The comodule of `V ⊗ W` is the tensor product of the two comodules by definition.
-  Comodule.matrixCoefficient_tensor φ ψ m n
+  exact Comodule.matrixCoefficient_tensor φ ψ m n
 
 /-- **External tensor products.** The coefficient function of an external tensor product, on the
 power for `I ⊕ J`, is the product of the pullbacks of the two coefficient functions along the
@@ -335,9 +345,14 @@ theorem mem_diagonalBiInvariants_iff_exists_coefficient_eq [IsDedekindDomain R]
   · rw [mem_diagonalBiInvariants] at hc
     obtain ⟨W, m, φ, _, hW, -, -, hm, hφ, h⟩ :=
       Comodule.exists_finite_projective_subcomodule_matrixCoefficient_eq hc.2 hc.1
+    refine ⟨⟨FGComoduleCat.of W, (FGComoduleCat.isProjective_iff _).mpr hW⟩, φ, ?_, m, ?_, ?_⟩
     -- The comodule of the representation `FGComoduleCat.of W` is `W` by definition.
-    exact ⟨⟨FGComoduleCat.of W, (FGComoduleCat.isProjective_iff _).mpr hW⟩, φ,
-      (mem_diagonalInvariantFunctionals p).mpr hφ, m, (mem_diagonalInvariants p).mpr hm, h⟩
+    · rw [diagonalInvariantFunctionals_eq_semiInvariantFunctionals]
+      exact LinearMap.mem_semiInvariantFunctionals.mpr hφ
+    · rw [diagonalInvariants_eq_semiInvariants]
+      exact LinearMap.mem_semiInvariants.mpr hm
+    · rw [coefficient_def]
+      exact h
   · rintro ⟨V, φ, hφ, m, hm, rfl⟩
     exact coefficient_mem_diagonalBiInvariants p hφ hm
 

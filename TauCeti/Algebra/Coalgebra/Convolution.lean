@@ -308,11 +308,8 @@ theorem _root_.AlgHom.convMul_toConv_comp_apply {D A : Type*} [Semiring D] [Alge
     (toConv g * toConv (b.comp f)).ofConv c =
       Algebra.TensorProduct.lift g b (fun _ _ ↦ .all _ _)
         (f.toLinearMap.lTensor H (Coalgebra.comul (R := R) c)) := by
-  have h : (Algebra.TensorProduct.lift g b fun _ _ ↦ .all _ _).comp
-      (Algebra.TensorProduct.map (AlgHom.id R H) f) =
-        Algebra.TensorProduct.lift g (b.comp f) fun _ _ ↦ .all _ _ := by
-    ext <;> simp
-  rw [AlgHom.lTensor_toLinearMap_apply, ← AlgHom.comp_apply, h]
+  rw [AlgHom.lTensor_toLinearMap_apply, ← Algebra.TensorProduct.productMap_eq_lift,
+    ← AlgHom.comp_apply, AlgHom.productMap_comp_lTensor, Algebra.TensorProduct.productMap_eq_lift]
   exact AlgHom.convMul_apply (toConv g) (toConv (b.comp f)) c
 
 /-- The value at `c` of the product of the points `a ∘ f` and `g` is the value of the product map of

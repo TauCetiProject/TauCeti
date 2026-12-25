@@ -22,7 +22,9 @@ For a finite family of affine group schemes, `iteratedTensorProduct` is the coor
 algebra of their product. A morphism from this algebra is uniquely determined by its restrictions
 to the factors. Over every coefficient algebra, product points are tuples of factor points.
 Restriction along `includeFactor` reads the corresponding coordinate in either direction of
-`iteratedTensorProductPointsMulEquiv`. The empty family represents the trivial group, with
+`iteratedTensorProductPointsMulEquiv`. On points, the morphism out of the product algebra given by
+a family of morphisms is computed by `iteratedTensorProductPointsMulEquiv_symm_mapDomain`.
+The empty family represents the trivial group, with
 `iteratedTensorProductEmptyAlgEquiv` identifying its coordinate algebra with the ground ring.
 The structural theorem `iteratedTensorProduct_induction` transfers properties preserved by
 binary tensor products to a family indexed by any finite type.
@@ -375,5 +377,20 @@ theorem iteratedTensorProductPointsMulEquiv_mapValue
       ((iteratedTensorProductPointsMulEquiv R A H).symm p) = p i := by
   refine Eq.trans ?_ (includeFactor_iteratedTensorProductPointsMulEquiv_symm R A H p i)
   exact TauCeti.CommHopfAlgCat.mapDomain_eq_pointsFunctor_map _ _ _
+
+/-- The tuple of the images of one point `a` under the maps that a family `φ i : H i ⟶ L` induces on
+points is the image of `a` under the map that `iteratedTensorProductDesc R H φ` induces. -/
+theorem iteratedTensorProductPointsMulEquiv_symm_mapDomain (A : CommAlgCat.{v} R)
+    (H : ι → CommHopfAlgCat.{max u w} R) {L : CommHopfAlgCat.{max u w} R} (φ : ∀ i, H i ⟶ L)
+    (a : HopfAlgebra.points (R := R) (H := L) A) :
+    (iteratedTensorProductPointsMulEquiv R A H).symm
+        (fun i ↦ BialgHom.mapDomain (A := A) (φ i).hom a) =
+      BialgHom.mapDomain (A := A) (iteratedTensorProductDesc R H φ).hom a := by
+  refine (MulEquiv.symm_apply_eq _).mpr (funext fun i ↦ ?_)
+  rw [iteratedTensorProductPointsMulEquiv_apply,
+    TauCeti.CommHopfAlgCat.mapDomain_eq_pointsFunctor_map,
+    TauCeti.CommHopfAlgCat.mapDomain_eq_pointsFunctor_map,
+    ← TauCeti.CommHopfAlgCat.pointsFunctor_map_comp_app_apply,
+    includeFactor_iteratedTensorProductDesc]
 
 end CommHopfAlgCat

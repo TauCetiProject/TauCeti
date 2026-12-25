@@ -125,8 +125,8 @@ theorem iteratedTensorProductPointsMulEquiv_symm_reindex_apply (A : CommAlgCat.{
     (MulEquiv.eq_symm_apply _).mpr <| funext fun i ↦
       (iteratedTensorProductPointsMulEquiv_reindex R A H f p i).trans
         (congrFun (MulEquiv.apply_symm_apply _ g) (f i))
-  exact (Hom.mapPointsFunctor_app_apply_apply (iteratedTensorProductReindex R H f) A p c).symm.trans
-    (congrArg (fun q ↦ q.ofConv c) h)
+  exact (TauCeti.CommHopfAlgCat.pointsFunctor_map_app_apply_apply
+    (iteratedTensorProductReindex R H f).op A p c).symm.trans (congrArg (fun q ↦ q.ofConv c) h)
 
 /-- **Diagonals are closed.** If `f : ι → κ` is surjective, then the morphism of coordinate Hopf
 algebras is surjective. So `∏ k, G k ⟶ ∏ i, G (f i)` is a closed immersion. -/
