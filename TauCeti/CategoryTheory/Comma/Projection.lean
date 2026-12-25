@@ -35,19 +35,12 @@ theorem snd_map_bijective_of_isInitial (h : IsInitial X.left) (hl : IsInitial (L
   ⟨fun f g he ↦ hom_ext f g (h.hom_ext _ _) he,
     fun f ↦ ⟨⟨h.to _, f, hl.hom_ext _ _⟩, rfl⟩⟩
 
-/-- In a square from an identity arrow, the left component and the target arrow
-determine the right component. -/
-theorem map_left_comp_eq_right_of_id (F : A ⥤ B) (X : A) (Y : Comma F (𝟭 B))
-    (f : (⟨X, F.obj X, 𝟙 _⟩ : Comma F (𝟭 B)) ⟶ Y) :
-    F.map f.left ≫ Y.hom = f.right := by
-  simp
-
 /-- A square from the identity on the image of an object is determined freely
 by its left component. The right component is forced by commutativity. -/
 theorem fst_map_bijective_of_id (F : A ⥤ B) (X : A) (Y : Comma F (𝟭 B)) :
     Function.Bijective ((fst F (𝟭 B)).map (X := ⟨X, F.obj X, 𝟙 _⟩) (Y := Y)) := by
   refine ⟨fun f g he ↦ hom_ext f g he ?_, fun f ↦ ⟨⟨f, F.map f ≫ Y.hom, by simp⟩, rfl⟩⟩
-  exact (map_left_comp_eq_right_of_id F X Y f).symm.trans
-    ((congrArg (fun k ↦ F.map k ≫ Y.hom) he).trans (map_left_comp_eq_right_of_id F X Y g))
+  exact (f.w.trans (Category.id_comp _)).symm.trans
+    ((congrArg (fun k ↦ F.map k ≫ Y.hom) he).trans (g.w.trans (Category.id_comp _)))
 
 end CategoryTheory.Comma

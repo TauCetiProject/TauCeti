@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Species.RankTwo.Survival
-public import TauCeti.Algebra.Category.FGModuleCat.End
-import TauCeti.Algebra.Category.FGModuleCat.Zero
-import TauCeti.CategoryTheory.Comma.Projection
+import TauCeti.Algebra.Category.FGModuleCat.Vertex
 
 /-!
 # Vertex division rings from reflected indecomposables
@@ -33,73 +31,6 @@ namespace TauCeti.Species.Arrow
 
 variable {M : Arrow.{u}} (h : M.FiniteLeft) (hf : Finite (M.IndecomposableClasses h))
 
-noncomputable section
-
-/-- The representation supported at the source with its regular module. -/
-abbrev sourceObj : Comma (M.tensorFunctor h) (𝟭 _) :=
-  ⟨of M.right M.right, 0, 0⟩
-
-/-- The regular object at the source is indecomposable. -/
-theorem indecomposable_sourceObj : Indecomposable (sourceObj h) :=
-  indecomposable_of_epi_of_left_regular (F := M.tensorFunctor h)
-    (0 : (M.tensorFunctor h).obj (of M.right M.right) ⟶ 0)
-
-@[simp]
-theorem dimensionVector_sourceObj : (sourceObj h).dimensionVector = (1, 0) := by
-  simp [sourceObj, Prod.ext_iff]
-
-instance : Epi (sourceObj h).hom :=
-  -- The structure map of the source object has zero target.
-  inferInstanceAs (Epi (0 : (M.tensorFunctor h).obj (of M.right M.right) ⟶ 0))
-
-private def sourceProjection :
-    End (sourceObj h) ≃+* End (of M.right M.right) := by
-  have hz : IsZero (sourceObj h).right := isZero_zero _
-  refine (fst (M.tensorFunctor h) (𝟭 _)).mapEndRingEquivOfBijective (sourceObj h) ?_
-  exact fst_map_bijective_of_isTerminal hz.isTerminal hz.isTerminal
-
-/-- Source scalars act by right multiplication at the source. -/
-def sourceEnd : M.rightᵐᵒᵖ ≃+* End (sourceObj h) :=
-  (regularEnd M.right).trans (sourceProjection h).symm
-
-@[simp]
-theorem sourceEnd_left (b : M.rightᵐᵒᵖ) :
-    (sourceEnd h b).asHom.left = (regularEnd M.right b).asHom := by
-  rw [sourceEnd, RingEquiv.trans_apply, sourceProjection, ← fst_map,
-    Functor.map_mapEndRingEquivOfBijective_symm_apply_asHom]
-
-@[simp]
-theorem sourceEnd_symm_apply (f : End (sourceObj h)) :
-    (sourceEnd h).symm f = MulOpposite.op (f.asHom.left.hom.hom 1) := by
-  rw [sourceEnd, RingEquiv.symm_trans_apply, RingEquiv.symm_symm, regularEnd_symm_apply,
-    sourceProjection, Functor.mapEndRingEquivOfBijective_apply_asHom, fst_map]
-
-private def sinkProjection :
-    End (atSink (M.tensorFunctor h) (of M.left M.left)) ≃+* End (of M.left M.left) := by
-  let F := M.tensorFunctor h
-  let X := atSink F (of M.left M.left)
-  have hz : IsZero X.left := isZero_zero _
-  refine (snd F (𝟭 _)).mapEndRingEquivOfBijective X ?_
-  exact snd_map_bijective_of_isInitial hz.isInitial (F.map_isZero hz).isInitial
-
-/-- Sink scalars act by right multiplication at the sink. -/
-def sinkEnd : M.leftᵐᵒᵖ ≃+* End (atSink (M.tensorFunctor h) (of M.left M.left)) :=
-  (regularEnd M.left).trans (sinkProjection h).symm
-
-@[simp]
-theorem sinkEnd_right (a : M.leftᵐᵒᵖ) :
-    (sinkEnd h a).asHom.right = (regularEnd M.left a).asHom := by
-  rw [sinkEnd, RingEquiv.trans_apply, sinkProjection, ← snd_map,
-    Functor.map_mapEndRingEquivOfBijective_symm_apply_asHom]
-
-@[simp]
-theorem sinkEnd_symm_apply (f : End (atSink (M.tensorFunctor h) (of M.left M.left))) :
-    (sinkEnd h).symm f = MulOpposite.op (f.asHom.right.hom.hom (1 : M.left)) := by
-  rw [sinkEnd, RingEquiv.symm_trans_apply, RingEquiv.symm_symm, regularEnd_symm_apply,
-    sinkProjection, Functor.mapEndRingEquivOfBijective_apply_asHom, snd_map]
-
-end
-
 /-- The endomorphism ring of an indecomposable at position `k` is the opposite
 of the target division ring of the `k`th right dual. -/
 theorem nonempty_ringEquiv_end_mulOpposite_left_rightDualIterate
@@ -113,19 +44,19 @@ theorem nonempty_ringEquiv_end_mulOpposite_left_rightDualIterate
   -- Use the zeroth dual as the source for typeclass inference on the endomorphism ring.
   let X₀ : Comma ((rightDual^[0] M).tensorFunctor (hd 0).1) (𝟭 _) := X
   exact ⟨(rightDualReflectionEndEquiv hd k X₀ he).trans
-    (e.endRingEquiv.trans (sinkEnd (hd k).1).symm)⟩
+    (e.endRingEquiv.trans (sinkEnd ((rightDual^[k] M).tensorFunctor (hd k).1)).symm)⟩
 
 /-- At the last position one obtains the original source division ring. -/
 theorem nonempty_ringEquiv_right_left_rightDualIterate (k : ℕ)
     (hk : k + 1 = Nat.card (M.IndecomposableClasses h)) :
     Nonempty (M.right ≃+* (rightDual^[k] M).left) := by
   have hf := Nat.finite_of_card_ne_zero (hk.symm.trans_ne (Nat.succ_ne_zero _))
-  have hX := indecomposable_sourceObj h
+  have hX := indecomposable_sourceObj (M.tensorFunctor h)
   have hi := indecomposableIndexEquiv_add_one_eq_card_of_dimensionVector_eq_source h hf hX
-    (dimensionVector_sourceObj h)
+    (dimensionVector_sourceObj (M.tensorFunctor h))
   obtain ⟨e⟩ := nonempty_ringEquiv_end_mulOpposite_left_rightDualIterate
     h hf hX k (Nat.succ.inj (hk.trans hi.symm))
-  exact ⟨RingEquiv.unop ((sourceEnd h).trans e)⟩
+  exact ⟨RingEquiv.unop ((sourceEnd (M.tensorFunctor h)).trans e)⟩
 
 /-- If the number of indecomposable classes is odd, the two vertex division rings
 are isomorphic. No isomorphism of bimodules is assumed. -/

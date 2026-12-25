@@ -6,19 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FGModuleCat.Comma
+public import TauCeti.Algebra.Category.FGModuleCat.End
 public import TauCeti.CategoryTheory.Comma.Adjunction
 public import TauCeti.CategoryTheory.Comma.Zero
 public import TauCeti.RingTheory.LocalRing.Basic
 import TauCeti.Algebra.Category.FGModuleCat.Finrank
 import TauCeti.Algebra.Category.FGModuleCat.Zero
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.Comma.Projection
+import TauCeti.CategoryTheory.Preadditive.Endomorphism
 import TauCeti.CategoryTheory.Preadditive.Indecomposable
 
 /-!
 # Dimension vectors of the vertex objects
 
 The regular module at either vertex gives an indecomposable object over
-any local coefficient ring. Over a local ring the regular module at the source of a
+any local coefficient ring. Right multiplication identifies the opposite coefficient
+ring with the endomorphism ring at each vertex. Over a local ring the regular module at the source of a
 comma object under a functor out of modules also gives an indecomposable object whenever
 the structure map is epic. Over division rings, the dimension vector detects the zero
 object and identifies the sink simple up to isomorphism. The effect of kernel
@@ -52,6 +56,95 @@ theorem CategoryTheory.Comma.indecomposable_of_epi_of_left_regular
     let g : D →ₗ[D] D := f.left.hom.hom
     rw [Comma.comp_left, FGModuleCat.hom_hom_comp, LinearMap.comp_apply]
     simpa using g.map_smul (g 1) (1 : D)
+
+namespace CategoryTheory.Comma
+
+noncomputable section
+
+variable {D : Type u} [Ring D] {A : Type*} [Category* A] [HasZeroObject A]
+
+/-- The regular module at the source, with zero target and zero structure map. -/
+@[expose, simps left right hom, implicit_reducible]
+def sourceObj [HasZeroMorphisms A] (F : FGModuleCat.{u} D ⥤ A) : Comma F (𝟭 A) :=
+  ⟨of D D, 0, 0⟩
+
+/-- The regular source object has zero target. -/
+theorem isZero_sourceObj_right [HasZeroMorphisms A] (F : FGModuleCat.{u} D ⥤ A) :
+    IsZero (sourceObj F).right := by
+  rw [sourceObj_right]
+  exact isZero_zero _
+
+instance [HasZeroMorphisms A] (F : FGModuleCat.{u} D ⥤ A) : Epi (sourceObj F).hom :=
+  ⟨fun g k _ ↦ (isZero_sourceObj_right F).eq_of_src g k⟩
+
+/-- The regular source object has dimension vector `(1, 0)`. -/
+@[simp]
+theorem dimensionVector_sourceObj [StrongRankCondition D] {E : Type v} [Ring E] [Nontrivial E]
+    [HasZeroObject (FGModuleCat.{w} E)] (F : FGModuleCat.{u} D ⥤ FGModuleCat.{w} E) :
+    (sourceObj F).dimensionVector = (1, 0) := by
+  simp [Prod.ext_iff]
+
+section
+
+variable [Preadditive A] (F : FGModuleCat.{u} D ⥤ A) [F.Additive]
+
+/-- The regular source object is indecomposable over a local ring. -/
+theorem indecomposable_sourceObj [IsLocalRing D] [HasBinaryBiproducts (Comma F (𝟭 _))] :
+    Indecomposable (sourceObj F) :=
+  indecomposable_of_epi_of_left_regular (F := F) (0 : F.obj (of D D) ⟶ 0)
+
+private def sourceProjection :
+    End (sourceObj F) ≃+* End (of D D) := by
+  have hz : IsZero (sourceObj F).right := isZero_sourceObj_right F
+  refine (fst F (𝟭 _)).mapEndRingEquivOfBijective (sourceObj F) ?_
+  exact fst_map_bijective_of_isTerminal hz.isTerminal hz.isTerminal
+
+/-- Source scalars act by right multiplication at the source. -/
+def sourceEnd : Dᵐᵒᵖ ≃+* End (sourceObj F) :=
+  (regularEnd D).trans (sourceProjection F).symm
+
+@[simp]
+theorem sourceEnd_left (b : Dᵐᵒᵖ) :
+    (sourceEnd F b).asHom.left = (regularEnd D b).asHom := by
+  rw [sourceEnd, RingEquiv.trans_apply, sourceProjection, ← fst_map,
+    Functor.map_mapEndRingEquivOfBijective_symm_apply_asHom]
+
+@[simp]
+theorem sourceEnd_symm_apply (f : End (sourceObj F)) :
+    (sourceEnd F).symm f = MulOpposite.op (f.asHom.left.hom.hom (1 : D)) := by
+  rw [sourceEnd, RingEquiv.symm_trans_apply, RingEquiv.symm_symm, regularEnd_symm_apply,
+    sourceProjection, Functor.mapEndRingEquivOfBijective_apply_asHom, fst_map]
+
+end
+
+variable {E : Type u} [Ring E] [Preadditive A] (F : A ⥤ FGModuleCat.{u} E) [F.Additive]
+
+private def sinkProjection :
+    End (atSink F (of E E)) ≃+* End (of E E) := by
+  let X := atSink F (of E E)
+  have hz : IsZero X.left := isZero_zero _
+  refine (snd F (𝟭 _)).mapEndRingEquivOfBijective X ?_
+  exact snd_map_bijective_of_isInitial hz.isInitial (F.map_isZero hz).isInitial
+
+/-- Sink scalars act by right multiplication at the sink. -/
+def sinkEnd : Eᵐᵒᵖ ≃+* End (atSink F (of E E)) :=
+  (regularEnd E).trans (sinkProjection F).symm
+
+@[simp]
+theorem sinkEnd_right (a : Eᵐᵒᵖ) :
+    (sinkEnd F a).asHom.right = (regularEnd E a).asHom := by
+  rw [sinkEnd, RingEquiv.trans_apply, sinkProjection, ← snd_map,
+    Functor.map_mapEndRingEquivOfBijective_symm_apply_asHom]
+
+@[simp]
+theorem sinkEnd_symm_apply (f : End (atSink F (of E E))) :
+    (sinkEnd F).symm f = MulOpposite.op (f.asHom.right.hom.hom (1 : E)) := by
+  rw [sinkEnd, RingEquiv.symm_trans_apply, RingEquiv.symm_symm, regularEnd_symm_apply,
+    sinkProjection, Functor.mapEndRingEquivOfBijective_apply_asHom, snd_map]
+
+end
+
+end CategoryTheory.Comma
 
 /-- A map to the regular module over a local ring is indecomposable as a
 comma object when the composites with mapped endomorphisms

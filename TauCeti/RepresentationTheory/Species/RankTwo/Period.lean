@@ -7,14 +7,20 @@ module
 
 public import TauCeti.RepresentationTheory.Species.RankTwo.Survival
 import Mathlib.CategoryTheory.Adjunction.Additive
-import TauCeti.Algebra.Category.FGModuleCat.Zero
+import TauCeti.Algebra.Category.FGModuleCat.Vertex
 import TauCeti.CategoryTheory.Comma.Projection
 import TauCeti.RepresentationTheory.Species.Regular
-import TauCeti.RepresentationTheory.Species.RankTwo.Endomorphism
 import Mathlib.CategoryTheory.Linear.Basic
 
 /-!
 # Semilinear return of the arrow in finite type
+
+* `nonempty_iso_rightDualIterate_card` gives a semilinear isomorphism
+  `rightDual^[m] M ≅ M` for `m = Nat.card (M.IndecomposableClasses h)`.
+* `finite_indecomposable_iff_exists_isRankTwoCertificate_op` characterizes finite
+  representation type of `M` by the existence of a rank-two certificate for `M.op`.
+
+## Implementation notes
 
 Start two steps along the right-dual orbit. The last two indecomposables there
 recover the original arrow by adjunction. Reflect them together until they occupy
@@ -98,7 +104,7 @@ private def projectivePresentation :
   have he (f : X ⟶ Y) : e f = f.right := by
     unfold e
     rw [AddEquiv.ofBijective_apply, Functor.mapAddHom_apply, snd_map]
-  refine ⟨sinkEnd h, (regularEnd M.right).trans r.symm,
+  refine ⟨sinkEnd F, (regularEnd M.right).trans r.symm,
     (tensorRegularHomEquiv h).trans e.symm, ?_, ?_⟩
   · intro a x
     apply e.injective
@@ -110,9 +116,9 @@ private def projectivePresentation :
       rw [← fst_map]
       exact (fst F (𝟭 _)).map_mapEndRingEquivOfBijective_symm_apply_asHom Y
         (fst_map_bijective_of_id F (of M.right M.right) Y) (regularEnd M.right (MulOpposite.op b))
+    -- Both structure maps of this endomorphism square are identities.
     have hr : F.map f.left = f.right :=
-      -- The structure map of the free object Y is the identity.
-      (Category.comp_id _).symm.trans (map_left_comp_eq_right_of_id F (of M.right M.right) Y f)
+      (Category.comp_id _).symm.trans (f.w.trans (Category.id_comp _))
     apply e.injective
     rw [AddEquiv.trans_apply, e.apply_symm_apply, tensorRegularHomEquiv_op_smul]
     rw [AddEquiv.trans_apply, RingEquiv.trans_apply, he, Comma.comp_right,
@@ -122,49 +128,61 @@ section
 
 variable (hr : M.FiniteRight) (hs : M.rightDual.FiniteRight)
 
-local notation "h₁" => M.finiteLeft_rightDual_iff.mpr hr
-local notation "h₂" => M.rightDual.finiteLeft_rightDual_iff.mpr hs
-local notation "G" => M.rightDual.tensorFunctor h₁
-local notation "T" => Adjunction.commaSinkReflection (M.rightDual.tensorAdjunction h₁ hs)
-local notation "A" => sourceObj h₁
-local notation "B" => sourceObj h₂
+private abbrev dualTensor := M.rightDual.tensorFunctor (M.finiteLeft_rightDual_iff.mpr hr)
 
-private def reflectedEnd : M.leftᵐᵒᵖ ≃+* End ((T).obj A) := by
-  let := normalEpiOfEpi (A).hom
-  refine (sourceEnd h₁).trans ((T).mapEndRingEquivOfBijective A ?_)
+private abbrev dualReflection :=
+  (M.rightDual.tensorAdjunction (M.finiteLeft_rightDual_iff.mpr hr) hs).commaSinkReflection
+
+private abbrev dualSource := sourceObj (dualTensor hr)
+
+private abbrev doubleDualTensor :=
+  M.rightDual.rightDual.tensorFunctor (M.rightDual.finiteLeft_rightDual_iff.mpr hs)
+
+private def reflectedEnd :
+    M.leftᵐᵒᵖ ≃+* End ((dualReflection hr hs).obj (dualSource hr)) := by
+  let := normalEpiOfEpi (dualSource hr).hom
+  refine (sourceEnd (dualTensor hr)).trans
+    ((dualReflection hr hs).mapEndRingEquivOfBijective (dualSource hr) ?_)
   exact Adjunction.commaSinkReflection_map_bijective _
 
-private def inclusion : ((T).obj A).left ≅ (G).obj (of M.left M.left) :=
-  eqToIso (Adjunction.commaSinkReflection_obj_left _ A) ≪≫
-    asIso (kernel.ι (A).hom)
+private def inclusion :
+    ((dualReflection hr hs).obj (dualSource hr)).left ≅ (dualTensor hr).obj (of M.left M.left) :=
+  haveI : IsIso (kernel.ι (dualSource hr).hom) :=
+    kernel.ι_of_zero ((isZero_sourceObj_right (dualTensor hr)).eq_of_tgt _ _)
+  eqToIso (Adjunction.commaSinkReflection_obj_left _ (dualSource hr)) ≪≫
+    asIso (kernel.ι (dualSource hr).hom)
 
 private theorem inclusion_natural (a : M.leftᵐᵒᵖ) :
     (reflectedEnd hr hs a).asHom.left ≫ (inclusion hr hs).hom =
-      (inclusion hr hs).hom ≫ (G).map (regularEnd M.left a).asHom := by
+      (inclusion hr hs).hom ≫ (dualTensor hr).map (regularEnd M.left a).asHom := by
   simp only [reflectedEnd, RingEquiv.trans_apply, Functor.mapEndRingEquivOfBijective_apply_asHom,
-    Adjunction.commaSinkReflection_map_left,
+    dualReflection, Adjunction.commaSinkReflection_map_left,
     inclusion, Iso.trans_hom, eqToIso.hom, asIso_hom, Category.assoc,
     eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, kernel.map, kernel.lift_ι,
-    sourceEnd_left h₁ a]
+    sourceEnd_left (dualTensor hr) a]
 
-private def injectivePresentation : Presentation M ((T).obj A) B := by
+private def injectivePresentation :
+    Presentation M ((dualReflection hr hs).obj (dualSource hr))
+      (sourceObj (doubleDualTensor hs)) := by
   let adj := M.tensorAdjunction h hr
   let i := inclusion hr hs
-  have hz : IsZero (B).right := isZero_zero _
-  let e : ((T).obj A ⟶ B) ≃+ (((T).obj A).left ⟶ (B).left) :=
+  let X := (dualReflection hr hs).obj (dualSource hr)
+  let Y := sourceObj (doubleDualTensor hs)
+  have hz : IsZero Y.right := isZero_sourceObj_right (doubleDualTensor hs)
+  let e : (X ⟶ Y) ≃+ (X.left ⟶ Y.left) :=
     AddEquiv.ofBijective (fst _ _).mapAddHom
       (by rw [Functor.coe_mapAddHom]
           exact fst_map_bijective_of_isTerminal hz.isTerminal hz.isTerminal)
   -- The additive equivalence projects a comma morphism to its left component.
-  have he (f : (T).obj A ⟶ B) : e f = f.left := by
+  have he (f : X ⟶ Y) : e f = f.left := by
     unfold e
     rw [AddEquiv.ofBijective_apply, Functor.mapAddHom_apply, fst_map]
-  let c : ((G).obj (of M.left M.left) ⟶ (B).left) ≃+ (((T).obj A).left ⟶ (B).left) :=
-    (Linear.homCongr ℤ i.symm (CategoryTheory.Iso.refl (B).left)).toAddEquiv
-  have hc (f : (G).obj (of M.left M.left) ⟶ (B).left) : c f = i.hom ≫ f := by
+  let c : ((dualTensor hr).obj (of M.left M.left) ⟶ Y.left) ≃+ (X.left ⟶ Y.left) :=
+    (Linear.homCongr ℤ i.symm (CategoryTheory.Iso.refl Y.left)).toAddEquiv
+  have hc (f : (dualTensor hr).obj (of M.left M.left) ⟶ Y.left) : c f = i.hom ≫ f := by
     simp [c, Linear.homCongr_apply]
   let d := (tensorRegularHomEquiv h).trans (adj.homAddEquiv _ _).symm
-  refine ⟨reflectedEnd hr hs, sourceEnd h₂, (d.trans c).trans e.symm, ?_, ?_⟩
+  refine ⟨reflectedEnd hr hs, sourceEnd (doubleDualTensor hs), (d.trans c).trans e.symm, ?_, ?_⟩
   · intro a x
     apply e.injective
     simp only [AddEquiv.trans_apply, e.apply_symm_apply]
@@ -202,10 +220,11 @@ private theorem free_index (hP : Indecomposable (freeObj h)) :
   simp [TauCeti.DimensionSequence.sinkReflection]
 
 private theorem reflected_source_index (hr : M.FiniteRight)
-    (hi : Indecomposable ((M.tensorAdjunction h hr).commaSinkReflection.obj (sourceObj h))) :
+    (hi : Indecomposable
+      ((M.tensorAdjunction h hr).commaSinkReflection.obj (sourceObj (M.tensorFunctor h)))) :
     (indecomposableIndexEquiv _ ((finite_indecomposable_rightDual_iff h hr).mpr hf)
       (toSkeleton ⟨_, hi⟩)).val + 2 = Nat.card (M.IndecomposableClasses h) := by
-  have hs := indecomposable_sourceObj h
+  have hs := indecomposable_sourceObj (M.tensorFunctor h)
   have hp := (indecomposableIndexEquiv_pos_iff_epi h hf hs).mpr inferInstance
   have hd := reflectionIndexEquiv_add_of_le h hf 1 (toSkeleton ⟨_, hs⟩) hp
   rw [reflectionIndexEquiv_apply, rightDualIterateIndecomposableEquiv_succ_apply h hf 0,
@@ -214,7 +233,7 @@ private theorem reflected_source_index (hr : M.FiniteRight)
   rw [← heq]
   exact (congrArg Nat.succ hd).trans
     (indecomposableIndexEquiv_add_one_eq_card_of_dimensionVector_eq_source h hf hs
-      (dimensionVector_sourceObj h))
+      (dimensionVector_sourceObj (M.tensorFunctor h)))
 
 private def reflectPresentation
     (hd : ∀ i : ℕ, (rightDual^[i] M).FiniteLeft ∧ (rightDual^[i] M).FiniteRight) (k : ℕ)
@@ -233,13 +252,12 @@ private def reflectPresentation
     simp only [AddEquiv.trans_apply, p.post, RingEquiv.trans_apply,
       rightDualReflectionHomEquiv_apply, rightDualReflectionEndEquiv_apply_asHom, Functor.map_comp]
 
-local notation "hd" => finiteLeft_and_finiteRight_rightDualIterate_of_finite_indecomposable h hf
-
 private theorem compare_consecutive (k : ℕ) {X Y : Comma (M.tensorFunctor h) (𝟭 _)}
     (p : Presentation N X Y) (hx : Indecomposable X) (hy : Indecomposable Y)
     (ix : (indecomposableIndexEquiv h hf (toSkeleton ⟨_, hx⟩)).val = k)
     (iy : (indecomposableIndexEquiv h hf (toSkeleton ⟨_, hy⟩)).val = k + 1) :
     Nonempty ((rightDual^[k] M).Iso N) := by
+  have hd := finiteLeft_and_finiteRight_rightDualIterate_of_finite_indecomposable h hf
   have ex := (forall_lt_epi_rightDualReflection_obj_iff h hf hx k).mpr ix.ge
   have ey := (forall_lt_epi_rightDualReflection_obj_iff h hf hy k).mpr
     ((Nat.le_succ k).trans iy.ge)
@@ -279,18 +297,18 @@ theorem nonempty_iso_rightDualIterate_card :
   have hf₂ := (finite_indecomposable_rightDual_iff h₁ hs).mpr hf₁
   have h₂ := M.rightDual.finiteLeft_rightDual_iff.mpr hs
   have hx := (M.rightDual.tensorAdjunction h₁ hs).indecomposable_commaSinkReflection_obj_of_epi
-    (indecomposable_sourceObj h₁)
-  have hy := indecomposable_sourceObj h₂
+    (indecomposable_sourceObj (M.rightDual.tensorFunctor h₁))
+  have hy := indecomposable_sourceObj (M.rightDual.rightDual.tensorFunctor h₂)
   have ix := reflected_source_index h₁ hf₁ hs hx
   have iy := indecomposableIndexEquiv_add_one_eq_card_of_dimensionVector_eq_source h₂ hf₂ hy
-    (dimensionVector_sourceObj h₂)
+    (dimensionVector_sourceObj (M.rightDual.rightDual.tensorFunctor h₂))
   have iy' := iy.trans ((Nat.card_congr (rightDualIndecomposableEquiv h₁ hs)).symm.trans ix.symm)
   rw [Nat.card_congr (rightDualIndecomposableEquiv h hr), ← ix,
     Function.iterate_succ_apply, Function.iterate_succ_apply]
   exact compare_consecutive h₂ hf₂ _ (injectivePresentation h hr hs) hx hy rfl (Nat.succ.inj iy')
 
-/-- The rank-two criterion in the left-module convention. The canonical
-certificate uses the opposite arrow and counts all indecomposable classes. -/
+/-- The arrow `M` has finite representation type exactly when the opposite arrow
+`M.op` admits a rank-two certificate. -/
 theorem finite_indecomposable_iff_exists_isRankTwoCertificate_op :
     Finite (M.IndecomposableClasses h) ↔ ∃ l, M.op.IsRankTwoCertificate l := by
   refine ⟨fun ht ↦ ⟨_, (isRankTwoCertificate_op_rightDualLeftDimensions_iff h ht).mpr

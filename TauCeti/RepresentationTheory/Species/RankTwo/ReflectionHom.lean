@@ -119,9 +119,8 @@ noncomputable def rightDualReflectionHomEquiv
 noncomputable def rightDualReflectionEndEquiv
     (he : ∀ i < k, Epi ((rightDualReflection hd i).obj X).hom) :
     End X ≃+* End ((rightDualReflection hd k).obj X) :=
-  RingEquiv.ofBijective ((rightDualReflection hd k).mapEndRingHom X) (by
-    rw [Functor.mapEndRingHom_bijective_iff]
-    exact rightDualReflection_map_bijective hd k X X he)
+  (rightDualReflection hd k).mapEndRingEquivOfBijective X
+    (rightDualReflection_map_bijective hd k X X he)
 
 variable {X Y} (hX : ∀ i < k, Epi ((rightDualReflection hd i).obj X).hom)
 
@@ -136,7 +135,7 @@ theorem rightDualReflectionHomEquiv_apply (f : X ⟶ Y) :
 theorem rightDualReflectionEndEquiv_apply_asHom (a : End X) :
     (rightDualReflectionEndEquiv hd k X hX a).asHom =
       (rightDualReflection hd k).map a.asHom := by
-  rw [rightDualReflectionEndEquiv, RingEquiv.ofBijective_apply, Functor.mapEndRingHom_apply_asHom]
+  rw [rightDualReflectionEndEquiv, Functor.mapEndRingEquivOfBijective_apply_asHom]
 
 end
 

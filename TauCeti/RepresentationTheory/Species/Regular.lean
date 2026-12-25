@@ -29,7 +29,8 @@ variable {M : Arrow.{u}} (h : M.FiniteLeft)
 
 attribute [local instance 100] BalancedTensorProduct.leftModule
 
-/-- Maps from the regular target module to the tensor of the regular source module. -/
+/-- The carrier is additively equivalent to the maps from the regular sink module to the
+tensor of the regular source module, sending `m` to `x ↦ (x • m) ⊗ 1`. -/
 noncomputable def tensorRegularHomEquiv :
     M.carrier ≃+ (of M.left M.left ⟶ (M.tensorFunctor h).obj (of M.right M.right)) :=
   let X := (M.tensorFunctor h).obj (of M.right M.right)
