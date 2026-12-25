@@ -254,14 +254,13 @@ theorem _root_.Module.Basis.fullInverse_mulVec_weightedHermiteQuery {ι J : Type
   simp only [← weightedQuery_eq_weightedHermiteQuery R hKR b]
   exact fullInverse_mulVec_weightedQuery K R q
 
-open scoped Classical in
 /-- **Sign determination by Hermite's method.** Let `A` have a finite basis `b` over an ordered
 ring `K`, and let `R` be a real closed field with an order embedding `K → R`. There are as many
 exponent vectors as realized sign vectors of `q` whose sign matrix is invertible, and its inverse
 recovers the counts of the realized sign vectors from the Hermite queries over `K`. -/
 theorem _root_.Module.Basis.exists_inv_fullMatrix_submatrix_mulVec_weightedHermiteQuery
-    {ι J : Type*} [Fintype ι] [Fintype J] (hKR : StrictMono (algebraMap K R))
-    (b : Module.Basis ι K A) (q : J → A) :
+    {ι J : Type*} [Fintype ι] [DecidableEq ι] [Fintype J] [DecidableEq J]
+    (hKR : StrictMono (algebraMap K R)) (b : Module.Basis ι K A) (q : J → A) :
     ∃ rows : {σ // 0 < algHomSignCount K R q σ} ↪ (J → Fin 3),
       IsUnit ((fullMatrix J).submatrix rows
         (Subtype.val : {σ // 0 < algHomSignCount K R q σ} → J → SignType)) ∧
