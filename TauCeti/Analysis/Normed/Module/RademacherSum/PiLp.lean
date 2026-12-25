@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.TypeCotype
+public import TauCeti.Analysis.Normed.Lp.PiLp.Matrix
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Type and cotype obstructions from finite ℓᵖ blocks
 
-The coordinate vectors of a finite ℓʳ sum have Rademacher second moment equal to the
+The coordinate vectors of a finite ℓʳ sum have every nonzero Rademacher moment equal to the
 ℓʳ norm of their entries: changing their signs preserves that norm pointwise.
 Consequently, a common type constant for finite ℓʳ spaces forces the type exponent to
 be at most r, and a common cotype constant forces the cotype exponent to be at least r.
@@ -33,6 +34,17 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
+/-- The Rademacher moment of coordinate-supported vectors in a finite `ℓʳ` sum is the
+norm of their coordinate tuple, at every nonzero real moment. -/
+@[simp]
+theorem rademacherMoment_piLp_single {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {E : ι → Type*} [∀ i, SeminormedAddCommGroup (E i)]
+    {r : ℝ≥0∞} [Fact (1 ≤ r)] {s : ℝ} (hs : s ≠ 0) (x : ∀ i, E i) :
+    rademacherMoment s (fun i ↦ PiLp.single r i (x i)) = ‖WithLp.toLp r x‖ := by
+  simp_rw [rademacherMoment_def, PiLp.norm_sum_units_smul_single]
+  rw [Finset.expect_const Finset.univ_nonempty, ← Real.rpow_mul (norm_nonneg _),
+    mul_one_div_cancel hs, Real.rpow_one]
+
 /-- Randomizing vectors supported on distinct coordinates of a finite ℓʳ sum preserves
 the norm, so their Rademacher second moment is the norm of the coordinate tuple. -/
 @[simp]
@@ -40,18 +52,7 @@ theorem rademacherSecondMoment_piLp_single {ι : Type*} [Fintype ι] [DecidableE
     {E : ι → Type*} [∀ i, SeminormedAddCommGroup (E i)]
     {r : ℝ≥0∞} [Fact (1 ≤ r)] (x : ∀ i, E i) :
     rademacherSecondMoment (fun i ↦ PiLp.single r i (x i)) = ‖WithLp.toLp r x‖ := by
-  apply (sq_eq_sq₀ (rademacherSecondMoment_nonneg _) (norm_nonneg _)).mp
-  rw [rademacherSecondMoment_sq]
-  have hn (ε : ι → ℤˣ) :
-      ‖∑ i, ε i • PiLp.single r i (x i)‖ = ‖WithLp.toLp r x‖ := by
-    calc
-      _ = ‖WithLp.toLp r (fun i ↦ ε i • x i)‖ := by
-        congr 1
-        simpa only [PiLp.toLp_apply, PiLp.single_smul] using
-          PiLp.univ_sum_single (WithLp.toLp r (fun i ↦ ε i • x i))
-      _ = _ := PiLp.norm_eq_of_forall_norm_eq fun i ↦ norm_units_zsmul (ε i) (x i)
-  simp_rw [hn]
-  simp
+  simpa only [rademacherMoment_two] using rademacherMoment_piLp_single two_ne_zero x
 
 variable {𝕜 : Type*} [NormedField 𝕜]
 variable {p q r : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [Fact (1 ≤ r)] {C : ℝ≥0}
@@ -64,10 +65,8 @@ theorem le_of_forall_hasType_piLp
     le_of_forall_rpow_le_mul_rpow (C := C) fun n ↦ by
       have ht := (h (n + 1)).rademacherSecondMoment_le
         (fun i : Fin (n + 1) ↦ PiLp.single r i (1 : 𝕜))
-      rw [← PiLp.norm_norm, rademacherSecondMoment_piLp_single] at ht
-      simp only [PiLp.norm_single, norm_one] at ht
-      rw [Function.const_def (y := (1 : 𝕜)), Function.const_def (y := (1 : ℝ)),
-        PiLp.norm_toLp_const', PiLp.norm_toLp_const'] at ht
+      rw [rademacherSecondMoment_piLp_single, PiLp.norm_toLp_piLp_single_one',
+        Function.const_def (y := (1 : 𝕜)), PiLp.norm_toLp_const'] at ht
       simpa using ht
   exact ENNReal.inv_le_inv.mp ((ENNReal.toReal_le_toReal
     (ENNReal.inv_ne_top.mpr (zero_lt_one.trans_le Fact.out).ne')
@@ -81,10 +80,8 @@ theorem le_of_forall_hasCotype_piLp
     le_of_forall_rpow_le_mul_rpow (C := C) fun n ↦ by
       have ht := (h (n + 1)).norm_toLp_le
         (fun i : Fin (n + 1) ↦ PiLp.single r i (1 : 𝕜))
-      rw [← PiLp.norm_norm, rademacherSecondMoment_piLp_single] at ht
-      simp only [PiLp.norm_single, norm_one] at ht
-      rw [Function.const_def (y := (1 : 𝕜)), Function.const_def (y := (1 : ℝ)),
-        PiLp.norm_toLp_const', PiLp.norm_toLp_const'] at ht
+      rw [rademacherSecondMoment_piLp_single, PiLp.norm_toLp_piLp_single_one',
+        Function.const_def (y := (1 : 𝕜)), PiLp.norm_toLp_const'] at ht
       simpa using ht
   exact ENNReal.inv_le_inv.mp ((ENNReal.toReal_le_toReal
     (ENNReal.inv_ne_top.mpr (zero_lt_one.trans_le Fact.out).ne')
