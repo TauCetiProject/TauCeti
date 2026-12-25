@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Adjunction.PartialAdjoint
 public import Mathlib.CategoryTheory.Adjunction.Reflective
 public import Mathlib.CategoryTheory.Adjunction.Unique
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
+public import Mathlib.CategoryTheory.Localization.Bousfield
 public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
+import Mathlib.CategoryTheory.RepresentedBy
 
 /-!
 # Reflective object properties
@@ -28,6 +31,16 @@ properties agree, compatibly with the units
 (`CategoryTheory.ObjectProperty.leftAdjointUniqOfEq`). Conversely, a natural transformation
 `X ⟶ G X` into objects satisfying `P` with this universal property exhibits `G` as such a left
 adjoint (`CategoryTheory.ObjectProperty.adjunctionOfBijectiveComp`).
+
+A `P`-local morphism `f : X ⟶ Y` to an object satisfying `P`, that is, one through which every
+morphism from `X` to an object satisfying `P` factors uniquely, exhibits `Y` as the reflection of
+`X` (`CategoryTheory.Adjunction.isoOfIsLocal`), compatibly with the units and naturally in `f`.
+
+Without assuming an adjoint, a partial left adjoint of the inclusion is defined at `X` exactly when
+some morphism from `X` to an object satisfying `P` has this universal property, which is Mathlib's
+`CategoryTheory.ObjectProperty.isLocal`
+(`CategoryTheory.ObjectProperty.leftAdjointObjIsDefined_ι_iff`). The dual statement for partial
+right adjoints is `CategoryTheory.ObjectProperty.rightAdjointObjIsDefined_ι_iff`.
 
 If `P` and `Q` are reflective and the reflection onto `Q` sends objects satisfying `P` to objects
 satisfying `P`, then `P ⊓ Q` is reflective
@@ -130,6 +143,44 @@ theorem adjunctionOfBijectiveComp_unit_app {G : C ⥤ C} (η : 𝟭 C ⟶ G) (hG
 
 end Unit
 
+section Partial
+
+variable {C : Type*} [Category* C] (P : ObjectProperty C) {X : C}
+
+/-- The partial left adjoint of the inclusion of `P` is defined at `X` if and only if there is a
+`P`-local morphism from `X` to an object satisfying `P`: every morphism from `X` to an object
+satisfying `P` factors uniquely through it. -/
+theorem leftAdjointObjIsDefined_ι_iff :
+    P.ι.leftAdjointObjIsDefined X ↔ ∃ (Y : C) (f : X ⟶ Y), P Y ∧ P.isLocal f := by
+  rw [Functor.leftAdjointObjIsDefined_iff]
+  refine ⟨fun ⟨Y, ⟨h⟩⟩ ↦ ⟨Y.obj, h.homEquiv (𝟙 Y), Y.property, fun K hK ↦ ?_⟩,
+    fun ⟨Y, f, hY, hf⟩ ↦ ⟨⟨Y, hY⟩, ⟨⟨fun {K} ↦ P.fullyFaithfulι.homEquiv.trans
+      (hf.homEquiv K.obj K.property), fun a b ↦ ?_⟩⟩⟩⟩
+  · have hg (g : Y.obj ⟶ K) : (h.homEquiv (𝟙 Y) : X ⟶ Y.obj) ≫ g =
+        P.fullyFaithfulι.homEquiv.symm.trans (h.homEquiv (Y := ⟨K, hK⟩)) g :=
+      (h.homEquiv_eq (homMk (Y := ⟨K, hK⟩) g)).symm
+    simpa only [hg] using Equiv.bijective _
+  · exact (Category.assoc f b.hom a.hom).symm
+
+/-- The partial right adjoint of the inclusion of `P` is defined at `X` if and only if there is a
+`P`-colocal morphism to `X` from an object satisfying `P`: every morphism to `X` from an object
+satisfying `P` factors uniquely through it. -/
+theorem rightAdjointObjIsDefined_ι_iff :
+    P.ι.rightAdjointObjIsDefined X ↔ ∃ (Y : C) (f : Y ⟶ X), P Y ∧ P.isColocal f := by
+  rw [Functor.rightAdjointObjIsDefined_iff, Functor.IsRepresentable.iff_exists_isRepresentedBy]
+  -- The represented functor sends `g : K ⟶ Y` and `f` to `g.hom ≫ f`, and `g ↦ g.hom` is bijective.
+  have hcolocal (Y : P.FullSubcategory) (f : Y.obj ⟶ X) :
+      (P.ι.op ⋙ yoneda.obj X).IsRepresentedBy (X := Y) f ↔ P.isColocal f := by
+    rw [Functor.isRepresentedBy_iff]
+    exact ⟨fun h K hK ↦ (Function.Bijective.of_comp_iff _
+        (P.fullyFaithfulι.map_bijective ⟨K, hK⟩ Y)).1 h,
+      fun h K ↦ (Function.Bijective.of_comp_iff _
+        (P.fullyFaithfulι.map_bijective K Y)).2 (h K.obj K.property)⟩
+  exact ⟨fun ⟨Y, f, h⟩ ↦ ⟨Y.obj, f, Y.property, (hcolocal Y f).1 h⟩,
+    fun ⟨Y, f, hY, h⟩ ↦ ⟨⟨Y, hY⟩, f, (hcolocal ⟨Y, hY⟩ f).2 h⟩⟩
+
+end Partial
+
 section Inf
 
 variable {C : Type*} [Category* C] (P Q : ObjectProperty C) [Reflective P.ι] [Reflective Q.ι]
@@ -193,3 +244,55 @@ theorem isRightAdjoint_ι_inf : (P ⊓ Q).ι.IsRightAdjoint :=
 end Inf
 
 end CategoryTheory.ObjectProperty
+
+namespace CategoryTheory.Adjunction
+
+variable {C : Type*} [Category* C] {P : ObjectProperty C} {L : C ⥤ P.FullSubcategory} {X Y : C}
+
+/-- **Recognizing a reflection.** A `P`-local morphism `f : X ⟶ Y` to an object `Y` satisfying `P`
+identifies the reflection of `X` with `Y`: the factorization of `f` through the unit is a `P`-local
+morphism between objects satisfying `P`, hence an isomorphism. -/
+noncomputable def isoOfIsLocal (adj : L ⊣ P.ι) (f : X ⟶ Y) (hf : P.isLocal f) (hY : P Y) :
+    P.ι.obj (L.obj X) ≅ Y :=
+  have hunit : P.isLocal (adj.unit.app X) :=
+    fun _ hZ ↦ ObjectProperty.bijective_unit_app_comp adj X hZ
+  have : IsIso ((hunit.homEquiv Y hY).symm f) :=
+    (P.isLocal_iff_isIso _ (L.obj X).property hY).1 <| P.isLocal.of_precomp _ _ hunit <| by
+      rwa [← ObjectProperty.isLocal.homEquiv_apply hunit Y hY, Equiv.apply_symm_apply]
+  asIso ((hunit.homEquiv Y hY).symm f)
+
+/-- The identification of the reflection of `X` with `Y` along `f : X ⟶ Y` sends the unit to
+`f`. -/
+@[reassoc (attr := simp)]
+theorem unit_app_comp_isoOfIsLocal_hom (adj : L ⊣ P.ι) (f : X ⟶ Y) (hf : P.isLocal f) (hY : P Y) :
+    adj.unit.app X ≫ (isoOfIsLocal adj f hf hY).hom = f := by
+  rw [isoOfIsLocal, asIso_hom]
+  -- `hunit` is the locality of the unit, proved in the definition of `isoOfIsLocal`.
+  generalize_proofs hunit
+  rw [← hunit.homEquiv_apply Y hY, Equiv.apply_symm_apply]
+
+/-- The inverse of the identification of the reflection of `X` with `Y` along `f : X ⟶ Y` sends
+`f` to the unit. -/
+@[reassoc (attr := simp)]
+theorem comp_isoOfIsLocal_inv (adj : L ⊣ P.ι) (f : X ⟶ Y) (hf : P.isLocal f) (hY : P Y) :
+    f ≫ (isoOfIsLocal adj f hf hY).inv = adj.unit.app X :=
+  (Iso.comp_inv_eq _).2 (unit_app_comp_isoOfIsLocal_hom adj f hf hY).symm
+
+/-- The identification of the reflection along a local morphism is natural: a commutative square
+between local morphisms `f` and `f'` to objects satisfying `P` induces one between the
+identifications. -/
+@[reassoc]
+theorem map_comp_isoOfIsLocal_hom (adj : L ⊣ P.ι) {X' Y' : C} {f : X ⟶ Y} {f' : X' ⟶ Y'}
+    (hf : P.isLocal f) (hY : P Y) (hf' : P.isLocal f') (hY' : P Y') {u : X ⟶ X'} {v : Y ⟶ Y'}
+    (h : f ≫ v = u ≫ f') :
+    P.ι.map (L.map u) ≫ (isoOfIsLocal adj f' hf' hY').hom =
+      (isoOfIsLocal adj f hf hY).hom ≫ v := by
+  refine (ObjectProperty.bijective_unit_app_comp adj X hY').1 ?_
+  -- These state the source of the unit as `X` rather than `(𝟭 C).obj X`, so that they rewrite.
+  have hu : adj.unit.app X ≫ P.ι.map (L.map u) = u ≫ adj.unit.app X' := adj.unit_naturality u
+  have hf₁ : adj.unit.app X ≫ (isoOfIsLocal adj f hf hY).hom = f :=
+    unit_app_comp_isoOfIsLocal_hom adj f hf hY
+  beta_reduce
+  rw [reassoc_of% hu, unit_app_comp_isoOfIsLocal_hom, reassoc_of% hf₁, h]
+
+end CategoryTheory.Adjunction

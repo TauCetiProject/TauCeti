@@ -20,8 +20,9 @@ For functors `M, N : C ⥤ AddCommGrpCat`, `CategoryTheory.objectwiseTensor` giv
 tensor product `M ⊗ N : c ↦ M(c) ⊗[ℤ] N(c)`, as a bifunctor, additive in each variable. Its
 action on pure tensors is computed by `CategoryTheory.objectwiseTensor.obj_obj_map_tmul`,
 `CategoryTheory.objectwiseTensor.obj_map_app_tmul` and
-`CategoryTheory.objectwiseTensor.map_app_app_tmul`, and it commutes with restriction along a
-functor `φ : C' ⥤ C` (`CategoryTheory.objectwiseTensor.comp_obj_obj`,
+`CategoryTheory.objectwiseTensor.map_app_app_tmul` (both at once:
+`CategoryTheory.objectwiseTensor.map_app_comp_obj_map_app_tmul`), and it commutes with restriction
+along a functor `φ : C' ⥤ C` (`CategoryTheory.objectwiseTensor.comp_obj_obj`,
 `CategoryTheory.objectwiseTensor.obj_comp_whiskeringLeft` and
 `CategoryTheory.objectwiseTensor.flip_obj_comp_whiskeringLeft`), as well as with objectwise
 evaluation on short complexes
@@ -105,6 +106,13 @@ lemma map_app_app_tmul (α : M ⟶ M') (N : C ⥤ AddCommGrpCat.{w}) (c : C) (m 
     (n : N.obj c) :
     ((((objectwiseTensor C).map α).app N).app c)
       (show (((objectwiseTensor C).obj M).obj N).obj c from m ⊗ₜ n) = α.app c m ⊗ₜ n :=
+  (rfl)
+
+/-- Tensoring with a map on the left and then with a map on the right acts on pure tensors. -/
+lemma map_app_comp_obj_map_app_tmul (α : M ⟶ M') (β : N ⟶ N') (c : C) (m : M.obj c)
+    (n : N.obj c) :
+    ((((objectwiseTensor C).map α).app N ≫ ((objectwiseTensor C).obj M').map β).app c)
+      (m ⊗ₜ n) = α.app c m ⊗ₜ β.app c n :=
   (rfl)
 
 /-- Two maps out of an objectwise tensor product agree if they agree on pure tensors. -/

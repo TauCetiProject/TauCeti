@@ -48,4 +48,13 @@ theorem mapDomainBialgHom_surjective_of_surjective (R : Type*) {M N : Type*} [Co
   exact fun y ↦ (MonoidAlgebra.mapDomain_surjective hf y).imp fun x hx ↦
     (MonoidAlgebra.mapDomainRingHom_apply R f x).trans hx
 
+/-- An injective monoid homomorphism induces an injective bialgebra map of monoid algebras. -/
+theorem mapDomainBialgHom_injective_of_injective (R : Type*) {M N : Type*} [CommSemiring R]
+    [Monoid M] [Monoid N] {f : M →* N} (hf : Function.Injective f) :
+    Function.Injective (MonoidAlgebra.mapDomainBialgHom R f) := by
+  rw [← BialgHom.coe_toAlgHom, ← RingHom.coe_coe, mapDomainBialgHom_toRingHom]
+  intro x y h
+  rw [MonoidAlgebra.mapDomainRingHom_apply, MonoidAlgebra.mapDomainRingHom_apply] at h
+  exact MonoidAlgebra.mapDomain_injective hf h
+
 end TauCeti.MonoidAlgebra
