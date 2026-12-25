@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Antidiag.Pi
+import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Pi
@@ -34,6 +35,13 @@ function of `card ι` variables.
 * `Finset.sum_filter_piAntidiag_ne_zero`, `Finset.filter_piAntidiag_ne_zero_eq_empty`: the
   functions `ι → ℕ` of sum `n` over `s` that are positive on `s` are the shifts by the indicator
   of `s` of the functions of sum `n - #s`, and there are none when `n < #s`.
+* `Finset.card_piAntidiag_nat_eq_choose`: there are `(#s + n - 1).choose n` functions `ι → ℕ`
+  supported in `s` with sum `n`.
+* `Finset.card_filter_piAntidiag_two_le_eq_choose`,
+  `Finset.card_filter_piAntidiag_two_le_le_choose`: for nonempty `s` and `2 * #s ≤ n`, exactly
+  `(n - #s - 1).choose (#s - 1)` of them are at least `2` on all of `s`, and in general at most
+  that many. These are the multiplicity vectors in the method of moments in which every variable
+  that occurs is repeated.
 * `Finset.card_biUnion_range_piAntidiag_le`: there are at most `T ^ card ι` multi-indices
   `α : ι → ℕ` of total degree `< T`.
 * `Finset.sigmaPiAntidiagUnivEquiv`: the disjoint union of the antidiagonals
@@ -155,6 +163,58 @@ theorem filter_piAntidiag_ne_zero_eq_empty (s : Finset ι) {n : ℕ} (hn : n < #
   refine filter_eq_empty_iff.2 fun w hw hpos ↦ hn.not_ge ?_
   rw [← (mem_piAntidiag.1 hw).1, card_eq_sum_ones]
   exact sum_le_sum fun e he ↦ Nat.one_le_iff_ne_zero.2 (hpos e he)
+
+/-- There are `(#s + n - 1).choose n` functions `ι → ℕ` supported in `s` with sum `n`. This is
+`Finset.card_finsuppAntidiag_nat_eq_choose` for functions rather than finitely supported
+functions. -/
+theorem card_piAntidiag_nat_eq_choose (s : Finset ι) (n : ℕ) :
+    #(s.piAntidiag n) = (#s + n - 1).choose n := by
+  rw [← card_finsuppAntidiag_nat_eq_choose]
+  simp [finsuppAntidiag]
+
+/-- **Compositions with parts at least two.** For nonempty `s` and `2 * #s ≤ n`, the functions
+`w : ι → ℕ` in `piAntidiag s n` with `2 ≤ w e` for every `e ∈ s` number
+`(n - #s - 1).choose (#s - 1)`: subtracting `2` on `s` identifies them with all the functions in
+`piAntidiag s (n - 2 * #s)`. -/
+theorem card_filter_piAntidiag_two_le_eq_choose (hs : s.Nonempty) {n : ℕ} (hn : 2 * #s ≤ n) :
+    #{w ∈ s.piAntidiag n | ∀ e ∈ s, 2 ≤ w e} = (n - #s - 1).choose (#s - 1) := by
+  have hs1 : 1 ≤ #s := hs.card_pos
+  -- Subtract the indicator of `s` twice: an entry at least `2` is nonzero, and stays nonzero after
+  -- subtracting `1`.
+  have h1 : #{w ∈ s.piAntidiag n | ∀ e ∈ s, 2 ≤ w e} =
+      ∑ w ∈ s.piAntidiag n with ∀ e ∈ s, w e ≠ 0, if ∀ e ∈ s, 2 ≤ w e then 1 else 0 := by
+    rw [← card_filter, filter_filter]
+    congr 1
+    exact filter_congr fun w _ ↦ ⟨fun h ↦ ⟨fun e he ↦ by have := h e he; omega, h⟩, And.right⟩
+  have h2 (w : ι → ℕ) : (if ∀ e ∈ s, 2 ≤ (w + (s : Set ι).indicator (1 : ι → ℕ)) e then 1 else 0) =
+      if ∀ e ∈ s, w e ≠ 0 then 1 else 0 := by
+    refine if_congr (forall₂_congr fun e he ↦ ?_) rfl rfl
+    simp only [Pi.add_apply, Set.indicator_of_mem (mem_coe.2 he), Pi.one_apply]
+    omega
+  rw [h1, sum_filter_piAntidiag_ne_zero s (n := n) (by omega), sum_congr rfl fun w _ ↦ h2 w,
+    ← sum_filter, sum_filter_piAntidiag_ne_zero s (n := n - #s) (by omega) fun _ ↦ 1, sum_const,
+    smul_eq_mul, mul_one, card_piAntidiag_nat_eq_choose,
+    show #s + (n - #s - #s) - 1 = n - #s - 1 by omega]
+  exact Nat.choose_symm_of_eq_add (by omega)
+
+/-- At most `(n - #s - 1).choose (#s - 1)` functions `w : ι → ℕ` in `piAntidiag s n` satisfy
+`2 ≤ w e` for every `e ∈ s`. There are exactly that many when `s` is nonempty and `2 * #s ≤ n`
+(`Finset.card_filter_piAntidiag_two_le_eq_choose`), none when `n < 2 * #s`, and at most one when
+`s` is empty. -/
+theorem card_filter_piAntidiag_two_le_le_choose (s : Finset ι) (n : ℕ) :
+    #{w ∈ s.piAntidiag n | ∀ e ∈ s, 2 ≤ w e} ≤ (n - #s - 1).choose (#s - 1) := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · rw [card_empty, Nat.zero_sub, Nat.choose_zero_right]
+    refine (card_filter_le _ _).trans ?_
+    rw [piAntidiag_empty]
+    split_ifs <;> simp
+  rcases lt_or_ge n (2 * #s) with hn | hn
+  · -- Entries at least `2` on `s` sum to at least `2 * #s`.
+    rw [filter_eq_empty_iff.2 fun w hw h2 ↦ hn.not_ge ?_, card_empty]
+    · exact Nat.zero_le _
+    rw [← (mem_piAntidiag.1 hw).1, mul_comm, ← smul_eq_mul, ← sum_const]
+    exact sum_le_sum h2
+  · exact (card_filter_piAntidiag_two_le_eq_choose hs hn).le
 
 /-- The disjoint union `Σ n, piAntidiag univ n` of the function antidiagonals over a finite type
 `ι` is the type `ι → μ` of all functions, by forgetting the sum `n`. -/
