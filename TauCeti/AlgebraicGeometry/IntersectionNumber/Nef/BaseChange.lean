@@ -310,7 +310,7 @@ theorem numericallyTrivial_pullback_fiberι_iff_of_isPullback [IsProper f]
     numericallyTrivial_iff_isNef_and_isNef_inv, pullback_inv]
 
 /-- Pullback along a morphism of families preserves relative nefness. -/
-theorem IsRelNef.of_commSq [IsSeparated f] [LocallyOfFiniteType f] (ha : IsRelNef f a)
+theorem IsRelNef.pullback_of_commSq [IsSeparated f] [LocallyOfFiniteType f] (ha : IsRelNef f a)
     (sq : CommSq π f' f g) : IsRelNef f' (LineBundleClass.pullback π a) := by
   refine (isRelNef_iff _ _).mpr fun s' ↦ ?_
   let _ : Algebra (S.residueField (g s')) (S'.residueField s') :=
@@ -326,12 +326,12 @@ theorem isRelNef_pullback_iff_of_isPullback [IsSeparated f] [LocallyOfFiniteType
   exact forall_congr' (isNef_pullback_fiberι_iff_of_isPullback sq)
 
 /-- Pullback along a morphism of proper families preserves relative numerical triviality. -/
-theorem RelNumericallyTrivial.of_commSq [IsProper f] [IsProper f']
+theorem RelNumericallyTrivial.pullback_of_commSq [IsProper f] [IsProper f']
     (ha : RelNumericallyTrivial f a) (sq : CommSq π f' f g) :
     RelNumericallyTrivial f' (LineBundleClass.pullback π a) := by
   rw [relNumericallyTrivial_iff_isRelNef_and_isRelNef_inv] at ha ⊢
   rw [← pullback_inv]
-  exact ⟨ha.1.of_commSq sq, ha.2.of_commSq sq⟩
+  exact ⟨ha.1.pullback_of_commSq sq, ha.2.pullback_of_commSq sq⟩
 
 /-- Surjective base change detects relative numerical triviality. -/
 theorem relNumericallyTrivial_pullback_iff_of_isPullback [IsProper f] [Surjective g]
