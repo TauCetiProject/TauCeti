@@ -32,9 +32,7 @@ reversing twice gives back the braiding of `C`.
 * `TauCeti.ReverseBraided.map`: the lax braided, respectively braided, functor induced by a lax
   braided, respectively braided, functor, through
   `CategoryTheory.Functor.LaxBraided.μ_comp_map_braiding_inv`;
-* `TauCeti.ReverseBraided.equiv`: the underlying category equivalence;
-* `TauCeti.ReverseBraided.braiding_toRevRev_hom` and its `inv` form: the braiding after
-  composing the two reverse functors.
+* `TauCeti.ReverseBraided.equiv`: the underlying category equivalence.
 
 ## References
 
@@ -174,6 +172,8 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [SymmetricCate
 
 /-- When `C` is symmetric, the identity functor `C ⥤ ReverseBraided C` is braided. -/
 instance : (toRev C).Braided where
+  -- `toRev C`, its monoidal structure and the target braiding are definitionally the
+  -- identity functor with its monoidal structure and Mathlib's `reverseBraiding C`.
   braided := (SymmetricCategory.equivReverseBraiding C).braided
 
 /-- When `C` is symmetric, the identity functor `ReverseBraided C ⥤ C` is braided. -/
@@ -251,6 +251,8 @@ variable [BraidedCategory C] [BraidedCategory D]
 instance (F : C ⥤ D) [F.LaxBraided] : (map F).LaxBraided where
   braided X Y := by
     simp only [map_μ, map_map, map_obj, ofRev_map_braiding_hom, braiding_toRev_hom]
+    -- `toRev D` is the identity on arrows; the synonym keeps composition and tensor,
+    -- so the image of the inverse-braiding identity is precisely this goal.
     exact congrArg (toRev D).map (Functor.LaxBraided.μ_comp_map_braiding_inv F _ _)
 
 instance (F : C ⥤ D) [F.Braided] : (map F).Braided where
@@ -262,22 +264,6 @@ section Involutive
 
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [BraidedCategory C]
 
-/-- The braiding after reversing twice is the image of the original braiding. -/
-@[simp]
-lemma braiding_toRevRev_hom (X Y : C) :
-    (β_ ((toRev C ⋙ toRev (ReverseBraided C)).obj X)
-      ((toRev C ⋙ toRev (ReverseBraided C)).obj Y)).hom =
-      (toRev C ⋙ toRev (ReverseBraided C)).map (β_ X Y).hom :=
-  rfl
-
-/-- The inverse braiding after reversing twice is the image of the original inverse braiding. -/
-@[simp]
-lemma braiding_toRevRev_inv (X Y : C) :
-    (β_ ((toRev C ⋙ toRev (ReverseBraided C)).obj X)
-      ((toRev C ⋙ toRev (ReverseBraided C)).obj Y)).inv =
-      (toRev C ⋙ toRev (ReverseBraided C)).map (β_ X Y).inv :=
-  rfl
-
 variable (C) in
 /-- Two applications of the reverse functor preserve the original braiding. -/
 instance : (toRev C ⋙ toRev (ReverseBraided C)).Braided where
@@ -288,7 +274,8 @@ instance : (toRev C ⋙ toRev (ReverseBraided C)).Braided where
       -- Both forward functors are identity on morphisms of the unchanged tensor category.
       change 𝟙 _ ≫ 𝟙 _ = 𝟙 _
       exact Category.id_comp _
-    rw [hμ, hμ, braiding_toRevRev_hom]
+    rw [hμ, hμ]
+    -- The two component braiding formulas and functor composition compute this braiding.
     exact (Category.id_comp _).trans (Category.comp_id _).symm
 
 end Involutive
