@@ -14,7 +14,7 @@ import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.NormalEstimate
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
 import TauCeti.Analysis.SpecialFunctions.Pow.Holder
-import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Function.Lp.ClosureToLp
 import TauCeti.MeasureTheory.Integral.DistRpow
 import TauCeti.MeasureTheory.Integral.Kernel.Holder
 import TauCeti.MeasureTheory.Measure.Hausdorff.Energy
@@ -181,19 +181,6 @@ end TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {Ω : Set (WithLp 2 (ℝ × E))}
 
-/-- A continuous density on a compact boundary, extended by `0`, is essentially bounded, and its
-`L^∞` norm is at most the sup norm. -/
-private theorem memLp_top_and_toNNReal_eLpNorm_extendZero_le [CompactSpace (frontier Ω)]
-    (φ : C(frontier Ω, ℝ)) : MemLp φ.extendZero ∞ (boundaryMeasure Ω) ∧
-      (eLpNorm φ.extendZero ∞ (boundaryMeasure Ω)).toNNReal ≤ ‖φ‖₊ := by
-  have h : MemLp φ.extendZero ∞ (boundaryMeasure Ω) := by
-    rw [boundaryMeasure_def]
-    exact φ.continuousOn_extendZero.memLp_top_restrict_of_subset_isCompact
-      (isCompact_iff_compactSpace.2 ‹_›) isClosed_frontier.measurableSet subset_rfl
-  refine ⟨h, ENNReal.toNNReal_mono eNorm_ne_top ?_⟩
-  simpa using eLpNorm_le_of_ae_bound (p := ∞) h.aestronglyMeasurable
-    (.of_forall φ.norm_extendZero_le)
-
 /-- **Hölder continuity of the single layer for bounded densities** on a compact Lipschitz boundary
 in the plane or in space: for `0 < β < 1` there is a constant `C` such that for every density `φ`
 that is essentially bounded for the surface measure, the single-layer potential is `β`-Hölder on
@@ -229,8 +216,10 @@ theorem Set.IsLipschitzDomainWith.exists_holderWith_singleLayerPotential {L : �
       HolderWith (C * ‖φ‖₊) β (singleLayerPotential (boundaryMeasure Ω) φ.extendZero) := by
   obtain ⟨C, hC⟩ := hΩ.exists_holderWith_singleLayerPotential_of_memLp hdim hβ hβ1
   refine ⟨C, fun φ ↦ ?_⟩
-  obtain ⟨hφ, hle⟩ := memLp_top_and_toNNReal_eLpNorm_extendZero_le φ
-  exact (hC _ hφ).mono (mul_le_mul_right hle C)
+  have hs : NullMeasurableSet (frontier Ω) (boundaryMeasure Ω) :=
+    isClosed_frontier.nullMeasurableSet
+  have hle := ENNReal.toNNReal_mono eNorm_ne_top (φ.eLpNorm_top_extendZero_le hs)
+  exact (hC _ (φ.memLp_top_extendZero hs)).mono (mul_le_mul_right hle C)
 
 /-! ### The double-layer operator and its adjoint -/
 
@@ -351,8 +340,10 @@ theorem exists_holderOnWith_doubleLayerPotential (hΩ : Ω.IsC2Domain) [CompactS
       (doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ.extendZero) (frontier Ω) := by
   obtain ⟨C, hC⟩ := hΩ.exists_holderOnWith_doubleLayerPotential_of_memLp hβ
   refine ⟨C, fun φ ↦ ?_⟩
-  obtain ⟨hφ, hle⟩ := memLp_top_and_toNNReal_eLpNorm_extendZero_le φ
-  exact (hC _ hφ).mono_const (mul_le_mul_right hle C)
+  have hs : NullMeasurableSet (frontier Ω) (boundaryMeasure Ω) :=
+    isClosed_frontier.nullMeasurableSet
+  have hle := ENNReal.toNNReal_mono eNorm_ne_top (φ.eLpNorm_top_extendZero_le hs)
+  exact (hC _ (φ.memLp_top_extendZero hs)).mono_const (mul_le_mul_right hle C)
 
 /-- **The adjoint double-layer operator maps bounded densities to Hölder functions** on a compact
 `C²` boundary, of any dimension: for `β < 1` there is a constant `C` such that for every density `φ`
@@ -399,7 +390,9 @@ theorem exists_holderOnWith_adjointDoubleLayer (hΩ : Ω.IsC2Domain) [CompactSpa
       (adjointDoubleLayer (boundaryMeasure Ω) Ω.outerUnitNormal φ.extendZero) (frontier Ω) := by
   obtain ⟨C, hC⟩ := hΩ.exists_holderOnWith_adjointDoubleLayer_of_memLp hβ
   refine ⟨C, fun φ ↦ ?_⟩
-  obtain ⟨hφ, hle⟩ := memLp_top_and_toNNReal_eLpNorm_extendZero_le φ
-  exact (hC _ hφ).mono_const (mul_le_mul_right hle C)
+  have hs : NullMeasurableSet (frontier Ω) (boundaryMeasure Ω) :=
+    isClosed_frontier.nullMeasurableSet
+  have hle := ENNReal.toNNReal_mono eNorm_ne_top (φ.eLpNorm_top_extendZero_le hs)
+  exact (hC _ (φ.memLp_top_extendZero hs)).mono_const (mul_le_mul_right hle C)
 
 end Set.IsC2Domain
