@@ -33,7 +33,8 @@ infinite, while `K₂(ℤ)` has order two.
 
 ## Main results
 
-* `TauCeti.AlgebraicK2.exact_map_intCast_ratTotalTameHom`: exactness of the sequence at `K₂(ℚ)`.
+* `TauCeti.AlgebraicK2.exact_map_intCast_ratTotalTameHom`: exactness of the sequence at `K₂(ℚ)`;
+  `TauCeti.AlgebraicK2.ratTotalTameHom_eq_zero_iff` states it for a single element.
   Injectivity of `K₂(ℤ) → K₂(ℚ)` is `TauCeti.AlgebraicK2.map_intCast_injective`.
 * `TauCeti.AlgebraicK2.ratTotalTameHom_surjective`: exactness at `⨁ p, (ZMod p)ˣ`.
 * `K₂(ℚ)` is infinite.
@@ -99,6 +100,20 @@ theorem exact_map_intCast_ratTotalTameHom :
       rw [hc] at hz
       exact (AddEquiv.injective _ hz) ▸ AddSubgroup.mem_zmultiples _
 
+/-- An element of `K₂(ℚ)` has trivial tame symbol at every prime exactly when it comes from
+`K₂(ℤ)`. -/
+theorem ratTotalTameHom_eq_zero_iff {x : Additive (AlgebraicK2 ℚ)} :
+    ratTotalTameHom x = 0 ↔ x.toMul ∈ (map (Int.castRingHom ℚ)).range := by
+  obtain ⟨y, rfl⟩ := Additive.ofMul.surjective x
+  rw [exact_map_intCast_ratTotalTameHom _, Set.mem_range, MonoidHom.mem_range, Additive.exists]
+  simp only [MonoidHom.toAdditive_apply_apply, toMul_ofMul, EmbeddingLike.apply_eq_iff_eq]
+
+/-- The tame symbols of an element of `K₂(ℤ)` are trivial. -/
+@[simp]
+theorem ratTotalTameHom_map_intCast (x : AlgebraicK2 ℤ) :
+    ratTotalTameHom (.ofMul (map (Int.castRingHom ℚ) x)) = 0 :=
+  ratTotalTameHom_eq_zero_iff.2 ⟨x, by rw [toMul_ofMul]⟩
+
 /-- Every family of residues that is trivial at almost all primes is the family of tame symbols of
 an element of `K₂(ℚ)`. -/
 theorem ratTotalTameHom_surjective : Function.Surjective ratTotalTameHom :=
@@ -127,9 +142,7 @@ theorem ratEquiv_symm_neg_one_zero :
 inclusion of the first factor, identified with `K₂(ℤ)` by `TauCeti.AlgebraicK2.intEquiv`. -/
 theorem ratEquiv_map_intCast (x : AlgebraicK2 ℤ) :
     ratEquiv (.ofMul (map (Int.castRingHom ℚ) x)) = (.ofMul (intEquiv x), 0) := by
-  have h := exact_map_intCast_ratTotalTameHom.apply_apply_eq_zero (.ofMul x)
-  rw [MonoidHom.toAdditive_apply_apply, toMul_ofMul] at h
-  rw [ratEquiv_apply, toMul_ofMul, signHom_map_intCast, h]
+  rw [ratEquiv_apply, toMul_ofMul, signHom_map_intCast, ratTotalTameHom_map_intCast]
 
 /-- **`K₂` of the rational numbers, over the odd primes**: the sign homomorphism and the tame
 symbols at the odd primes form an isomorphism `K₂(ℚ) ≃ {±1} × ⨁ p ≠ 2, (ZMod p)ˣ`. -/

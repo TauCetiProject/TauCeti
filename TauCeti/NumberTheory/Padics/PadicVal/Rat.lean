@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
+import TauCeti.NumberTheory.Padics.PadicVal.Int
 
 /-!
 # Vanishing and denominators of the `p`-adic valuation of a rational number
@@ -68,10 +69,8 @@ theorem finite_setOf_ne_zero (q : ℚ) : {p : Nat.Primes | padicValRat p q ≠ 0
 /-- A natural number less than `p` (possibly `0`) has `p`-adic valuation zero. -/
 theorem natCast_eq_zero_of_lt {p m : ℕ} (h : m < p) :
     padicValRat p (m : ℚ) = 0 := by
-  rcases eq_or_ne m 0 with rfl | hm
-  · simp
-  rw [padicValRat.of_nat, multiplicity_eq_zero_of_not_dvd
-    (Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero hm) h), Nat.cast_zero]
+  rw [← Int.cast_natCast, padicValRat.of_int,
+    TauCeti.padicValInt_eq_zero_of_natAbs_lt (by rwa [Int.natAbs_natCast]), Nat.cast_zero]
 
 /-- A power of a prime `q` has `p`-adic valuation zero at every prime `p ≠ q`. -/
 theorem prime_pow_eq_zero {p q : ℕ} [Fact p.Prime] (hq : q.Prime) (hpq : p ≠ q) (m : ℕ) :

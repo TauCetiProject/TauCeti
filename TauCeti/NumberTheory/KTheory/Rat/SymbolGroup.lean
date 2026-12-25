@@ -294,6 +294,7 @@ theorem ratTameHom_apply (x : SymbolGroup ℚ) :
 
 /-- The tame symbol of `{f, g}` at `p` is
 `(-1) ^ (v_p(f) v_p(g)) f ^ v_p(g) g ^ (-v_p(f))` modulo `p`. -/
+@[simp]
 theorem coe_ratTameHom_symbol (f g : ℚˣ) :
     ((ratTameHom p (symbol f g)).toMul : ZMod p) =
       (((-1) ^ (padicValRat p f * padicValRat p g) * f ^ padicValRat p g *
@@ -332,11 +333,11 @@ private theorem smoothSymbols_le_ker : smoothSymbols p ≤ (ratTameHom p).ker :=
   rintro _ ⟨u, hu, w, hw, rfl⟩
   exact ratTameHom_symbol_of_padicValRat_eq_zero (hv hu) (hv hw)
 
-/-- The tame symbol at `p` is injective on `L (p + 1) / L p`, and `L (n + 1) = L n` when `n` is not
-prime. -/
+/-- An element of `L (n + 1)` with trivial tame symbols lies in `L n`: the tame symbol at `p` is
+injective on `L (p + 1) / L p`, and `L (n + 1) = L n` when `n` is not prime. -/
 private theorem mem_smoothSymbols_of_mem_succ {n : ℕ} {x : SymbolGroup ℚ}
     (hx : x ∈ smoothSymbols (n + 1))
-    (h : ∀ hn : n.Prime, have := Fact.mk hn; ratTameHom n x = 0) : x ∈ smoothSymbols n := by
+    (h : ∀ p : Nat.Primes, ratTameHom p x = 0) : x ∈ smoothSymbols n := by
   by_cases hn : n.Prime
   · have := Fact.mk hn
     let t := Units.mk0 (n : ℚ) (Nat.cast_ne_zero.2 hn.ne_zero)
@@ -344,7 +345,7 @@ private theorem mem_smoothSymbols_of_mem_succ {n : ℕ} {x : SymbolGroup ℚ}
     obtain ⟨a, w, ha, hw, huw⟩ := exists_natCast_symbol_sub_mem hn (t := t) rfl hu
     have hxw := sub_add_sub_cancel x _ _ ▸ add_mem hxu huw
     have hker := smoothSymbols_le_ker hxw
-    rw [AddMonoidHom.mem_ker, map_sub, h hn, zero_sub, neg_eq_zero] at hker
+    rw [AddMonoidHom.mem_ker, map_sub, h ⟨n, hn⟩, zero_sub, neg_eq_zero] at hker
     have hw0 : padicValRat n w = 0 := hw ▸ padicValRat.natCast_eq_zero_of_lt ha
     have ha1 := coe_ratTameHom_symbol_of_padicValRat_eq_one hw0 (g := t) (by simp [t])
     rw [hker, hw] at ha1
@@ -383,7 +384,7 @@ theorem ker_ratTotalTameHom :
     rw [← smoothSymbols_zero]
     obtain ⟨n, hn⟩ := exists_mem_smoothSymbols x
     exact Nat.decreasingInduction (motive := fun n _ ↦ x ∈ smoothSymbols n)
-      (fun n _ hx ↦ mem_smoothSymbols_of_mem_succ hx fun hp ↦ h ⟨n, hp⟩) hn n.zero_le
+      (fun n _ hx ↦ mem_smoothSymbols_of_mem_succ hx h) hn n.zero_le
   · refine AddMonoidHom.mem_ker.2 (DirectSum.ext_iff.2 fun p ↦ ?_)
     rw [ratTotalTameHom_apply]
     exact ratTameHom_symbol_of_padicValRat_eq_zero (by simp) (by simp)

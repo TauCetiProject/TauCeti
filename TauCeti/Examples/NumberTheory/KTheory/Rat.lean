@@ -44,7 +44,7 @@ example : ((ratTameHom 5 (symbol (u 5) (u 2))).toMul : ZMod 5) = 3 := by
   exact inv_eq_of_mul_eq_one_right (by decide)
 
 /-- The tame symbol of `{-1, p}` at `p` is `-1`. -/
-private theorem ratTameHom_neg_one_self (p : ℕ) [Fact p.Prime] [NeZero p] :
+private theorem ratTameHom_neg_one_self (p : ℕ) [Fact p.Prime] :
     ratTameHom p (symbol (-1) (u p)) = .ofMul (-1) := by
   apply Additive.toMul.injective
   ext
@@ -53,12 +53,12 @@ private theorem ratTameHom_neg_one_self (p : ℕ) [Fact p.Prime] [NeZero p] :
   simp
 
 /-- The tame symbol of `{-1, p}` at every prime `q ≠ p` is trivial. -/
-example (p q : ℕ) [Fact p.Prime] [Fact q.Prime] [NeZero p] (h : q ≠ p) :
+example (p q : ℕ) [Fact p.Prime] [Fact q.Prime] (h : q ≠ p) :
     ratTameHom q (symbol (-1) (u p)) = 0 :=
   ratTameHom_symbol_of_padicValRat_eq_zero (by simp)
     (by simpa using padicValRat.prime_pow_eq_zero (Fact.out : p.Prime) h 1)
 
-example (p : ℕ) [Fact p.Prime] [NeZero p] : ratTameHom p (symbol (u p) (u p)) = .ofMul (-1) := by
+example (p : ℕ) [Fact p.Prime] : ratTameHom p (symbol (u p) (u p)) = .ofMul (-1) := by
   rw [symbol_self, symbol_swap, map_neg, ratTameHom_neg_one_self, ← ofMul_inv, inv_neg_one]
 
 example : symbol (u 2) (-1) = 0 :=
@@ -66,10 +66,9 @@ example : symbol (u 2) (-1) = 0 :=
 
 example : steinbergSymbol (u 2) (u 3) (.all _ _) ∉
     (AlgebraicK2.map (Int.castRingHom ℚ)).range := by
-  rintro ⟨x, hx⟩
+  intro hx
   have h : AlgebraicK2.ratTotalTameHom (.ofMul (steinbergSymbol (u 2) (u 3) (.all _ _))) = 0 :=
-    (AlgebraicK2.exact_map_intCast_ratTotalTameHom _).2 ⟨.ofMul x, by
-      rw [MonoidHom.toAdditive_apply_apply, toMul_ofMul, hx]⟩
+    AlgebraicK2.ratTotalTameHom_eq_zero_iff.2 (by rwa [toMul_ofMul])
   have h' (p : Nat.Primes) : ratTameHom p (symbol (u 2) (u 3)) = 0 := by
     rw [← AlgebraicK2.ratTotalTameHom_steinbergSymbol _ _ (.all _ _), h, DirectSum.zero_apply]
   have h3 := h' ⟨3, Nat.prime_three⟩
