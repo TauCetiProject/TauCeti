@@ -55,6 +55,9 @@ convergence of the integrals of bounded continuous functions.
   the last lying in balls of a prescribed radius and the last having arbitrarily small measure.
 * `MeasureTheory.Measure.tendsto_measure_nndist_ge_atTop` — the mass of the region at distance at
   least `n` from a basepoint tends to `0` for a finite measure.
+* `MeasureTheory.ProbabilityMeasure.exists_eventually_measure_isClosed_le_of_tendsto` — if the
+  masses under the limit law of a family of closed sets tend to `0`, then for every `ε > 0` one of
+  these sets eventually has mass at most `ε` along a weakly convergent family.
 * `MeasureTheory.ProbabilityMeasure.exists_measure_nndist_ge_le_of_tendsto` — along a weakly
   convergent family of probability measures, the mass outside some ball about a basepoint is
   eventually at most any prescribed `ε > 0`.
@@ -394,6 +397,20 @@ end MeasureTheory.Measure
 
 namespace MeasureTheory.ProbabilityMeasure
 
+/-- **Closed sets of small mass for a weakly convergent family.** Let `F k` be closed sets whose
+masses under the limit law tend to `0` along a nontrivial filter. Along a weakly convergent family
+of probability measures, for every `ε > 0` there is `k` such that eventually the mass of `F k` is at
+most `ε`. -/
+theorem exists_eventually_measure_isClosed_le_of_tendsto {X : Type*} [TopologicalSpace X]
+    [HasOuterApproxClosed X] [MeasurableSpace X] [OpensMeasurableSpace X] {γ κ : Type*}
+    {L : Filter γ} {m : Filter κ} [m.NeBot] {μs : γ → ProbabilityMeasure X}
+    {μ : ProbabilityMeasure X} (h : Tendsto μs L (𝓝 μ)) {F : κ → Set X} (hF : ∀ k, IsClosed (F k))
+    (hμ : Tendsto (fun k ↦ (μ : Measure X) (F k)) m (𝓝 0)) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    ∃ k, ∀ᶠ i in L, (μs i : Measure X) (F k) ≤ ε := by
+  obtain ⟨k, hk⟩ := (hμ.eventually_lt_const hε).exists
+  exact ⟨k, (eventually_lt_of_limsup_lt
+    ((limsup_measure_closed_le_of_tendsto h (hF k)).trans_lt hk)).mono fun _ hi ↦ hi.le⟩
+
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   {γ : Type*} {L : Filter γ} {μs : γ → ProbabilityMeasure X} {μ : ProbabilityMeasure X}
 
@@ -403,14 +420,10 @@ outside the ball of radius `R` about a basepoint is at most `ε`. -/
 theorem exists_measure_nndist_ge_le_of_tendsto (h : Tendsto μs L (𝓝 μ)) (x : X) {ε : ℝ≥0∞}
     (hε : 0 < ε) :
     ∃ R : ℝ≥0, ∀ᶠ i in L, (μs i : Measure X) {y | R ≤ nnDist x y} ≤ ε := by
-  have hS (r : ℝ≥0) : IsClosed {y | r ≤ nnDist x y} :=
-    isClosed_le continuous_const (continuous_const.nnDist continuous_id)
-  obtain ⟨n, hn⟩ := ((Measure.tendsto_measure_nndist_ge_atTop (μ : Measure X) x).eventually
-    (gt_mem_nhds hε)).exists
-  refine ⟨n, ?_⟩
-  have hlt := lt_of_le_of_lt
-    (ProbabilityMeasure.limsup_measure_closed_le_of_tendsto h (hS n)) hn
-  filter_upwards [Filter.eventually_lt_of_limsup_lt hlt] with i hi using hi.le
+  obtain ⟨n, hn⟩ := exists_eventually_measure_isClosed_le_of_tendsto h
+    (fun n : ℕ ↦ isClosed_le continuous_const (continuous_const.nnDist continuous_id))
+    (Measure.tendsto_measure_nndist_ge_atTop (μ : Measure X) x) hε
+  exact ⟨n, hn⟩
 
 /-- Smooth compactly supported test functions determine weak convergence of probability measures
 on a finite-dimensional real normed space. -/

@@ -25,8 +25,8 @@ is affine on each interval `[k / n, (k + 1) / n]` and takes the value `f k` at `
 ## Main results
 
 * `TauCeti.interpolate_apply_of_mem_Icc`: the affine formula on each grid interval.
-* `TauCeti.interpolate_apply_of_mul_eq`: the interpolation takes the value `f k` at the grid
-  point `k / n`.
+* `TauCeti.interpolate_apply_of_mul_eq`, `TauCeti.interpolate_projIcc_div`: the interpolation takes
+  the value `f k` at the grid point `k / n`.
 * `TauCeti.le_interpolate_apply`: a lower bound for `f j, …, f k` bounds the interpolation from
   below between `j / n` and `k / n`.
 * `TauCeti.abs_interpolate_apply_sub_eq`: the distance between the interpolation and the step
@@ -41,6 +41,7 @@ is affine on each interval `[k / n, (k + 1) / n]` and takes the value `f k` at `
   interpolation `TauCeti.linearInterpolate` of the sequence on the real line, at the time `n s`.
 * `TauCeti.interpolate_congr`, `TauCeti.interpolate_mono`: the interpolation depends only on
   `f 0, …, f n`, and is monotone in these values.
+* `TauCeti.continuous_interpolate`: the interpolation is a continuous function of the sequence.
 -/
 
 public section
@@ -126,6 +127,12 @@ theorem natCast_mul_projIcc_div {n k : ℕ} (hk : k ≤ n) :
   exact mul_div_cancel_of_imp' fun hn ↦ by
     obtain rfl : n = 0 := by exact_mod_cast hn
     simpa using hk
+
+/-- For `k ≤ n`, the interpolation takes the value `f k` at the grid point `k / n`, projected to
+`[0, 1]`. -/
+theorem interpolate_projIcc_div {n k : ℕ} (f : ℕ → ℝ) (hk : k ≤ n) :
+    interpolate n f (projIcc 0 1 zero_le_one ((k : ℝ) / n)) = f k :=
+  interpolate_apply_of_mul_eq f (natCast_mul_projIcc_div hk)
 
 /-- A lower bound for the values `f j, …, f k` is a lower bound for the interpolation between the
 grid points `j / n` and `k / n`. -/
@@ -238,6 +245,14 @@ theorem interpolate_mono {n : ℕ} {f g : ℕ → ℝ} (h : ∀ k ≤ n, f k ≤
   simp only [interpolate_apply]
   exact Finset.sum_le_sum fun k hk ↦ mul_le_mul_of_nonneg_right
     (h k (Finset.mem_range_succ_iff.1 hk)) (hatFunction_nonneg _)
+
+/-- The interpolation is a continuous function of the sequence, for the product topology on
+sequences and the uniform topology on continuous paths. -/
+@[fun_prop]
+theorem continuous_interpolate (n : ℕ) : Continuous (interpolate n) :=
+  ContinuousMap.continuous_of_continuous_uncurry _ <| by
+    simp only [Function.uncurry_def, interpolate_apply]
+    fun_prop
 
 /-- The interpolation at speed `0` is constant, equal to `f 0`. -/
 @[simp] theorem interpolate_zero_left (f : ℕ → ℝ) :

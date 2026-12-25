@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Tight
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Topology.ContinuousMap.Ascoli
+import TauCeti.MeasureTheory.Measure.Portmanteau
+import TauCeti.Topology.ContinuousMap.Compact
 
 /-!
 # Tightness of laws on a space of continuous curves
@@ -25,6 +27,9 @@ of measures on `C(α, X)` is tight exactly when
 The sufficiency result also holds for a Lindelöf pseudometric domain `α`, for instance `ℝ`,
 and a complete pseudometric target `X`, with the compact-open topology on `C(α, X)`.
 Compactness of `α` is needed for the converse.
+
+For compact `α`, random curves in `C(α, X)` converging in distribution along any filter satisfy the
+same modulus condition eventually along the filter, whether or not their laws are tight.
 
 This is the tightness criterion used to extract limits of laws of random curves, for instance in
 the superposition principle for absolutely continuous curves of probability measures. The
@@ -49,6 +54,9 @@ are `1`-Lipschitz, but they do not form a tight set.
 * `MeasureTheory.IsTightMeasureSet.exists_measure_continuity_modulus_le`: conversely, a tight set
   of measures on `C(α, X)` satisfies the uniform modulus of continuity in probability.
 * `TauCeti.isTightMeasureSet_iff_map_eval_and_continuity_modulus`: the characterization.
+* `MeasureTheory.TendstoInDistribution.exists_eventually_measure_continuity_modulus_le`: for
+  compact `α`, random curves in `C(α, X)` converging in distribution satisfy the modulus condition
+  eventually along the index filter.
 
 ## References
 
@@ -59,7 +67,7 @@ are `1`-Lipschitz, but they do not form a tight set.
 
 public section
 
-open Filter MeasureTheory Metric Set Topology
+open ContinuousMap Filter MeasureTheory Metric Set Topology
 open scoped ENNReal NNReal
 
 variable {α X : Type*} [PseudoMetricSpace α] [PseudoMetricSpace X]
@@ -82,6 +90,43 @@ theorem MeasureTheory.IsTightMeasureSet.exists_measure_continuity_modulus_le
   refine ⟨δ, hδ, fun P hP ↦ (measure_mono ?_).trans (hKS P hP)⟩
   rintro γ ⟨s, t, hst, hle⟩ hγK
   exact (hKδ s t hst ⟨γ, hγK⟩).not_ge hle
+
+/-- **Random curves converging in law are asymptotically equicontinuous in probability.** If random
+curves `f i` with values in `C(α, X)`, for a compact pseudometric space `α`, converge in
+distribution, then for all `η, ε > 0` there is `δ > 0` such that, eventually along the index filter,
+`f i` has two times closer than `δ` at which its values are at least `η` apart with probability at
+most `ε`. The filter is arbitrary, and the law of the limit need not be tight. -/
+theorem MeasureTheory.TendstoInDistribution.exists_eventually_measure_continuity_modulus_le
+    [CompactSpace α] [OpensMeasurableSpace C(α, X)] {ι : Type*} {l : Filter ι} {Ω : ι → Type*}
+    [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)]
+    {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Measure Ω'} [IsProbabilityMeasure μ']
+    {f : ∀ i, Ω i → C(α, X)} {Z : Ω' → C(α, X)} (h : TendstoInDistribution f l Z μ μ') :
+    ∀ η > 0, ∀ ε > 0, ∃ δ > 0, ∀ᶠ i in l,
+      μ i {ω | ∃ s t, dist s t < δ ∧ η ≤ dist (f i ω s) (f i ω t)} ≤ ε := by
+  intro η hη ε hε
+  -- The curves oscillating by `η` at scale `1 / (n + 1)` form decreasing closed sets `F n`.
+  let F (n : ℕ) : Set C(α, X) := {γ | ∃ s t, dist s t ≤ 1 / ((n : ℝ) + 1) ∧ η ≤ dist (γ s) (γ t)}
+  have hF (n : ℕ) : IsClosed (F n) := isClosed_setOf_exists_dist_le_and_le_dist _ _
+  have hanti : Antitone F := fun m n hmn γ ⟨s, t, hst, hγ⟩ ↦
+    ⟨s, t, hst.trans (Nat.one_div_le_one_div hmn), hγ⟩
+  -- A curve is uniformly continuous, so it does not lie in all of them.
+  have hempty : ⋂ n, F n = ∅ := by
+    refine eq_empty_of_forall_notMem fun γ hγ ↦ ?_
+    obtain ⟨δ, hδ, hγδ⟩ := Metric.uniformContinuous_iff.1
+      (CompactSpace.uniformContinuous_of_continuous γ.continuous) η hη
+    obtain ⟨n, hn⟩ := exists_nat_one_div_lt hδ
+    obtain ⟨s, t, hst, hle⟩ := mem_iInter.1 hγ n
+    exact (hγδ (hst.trans_lt hn)).not_ge hle
+  have hlim := tendsto_measure_iInter_atTop (μ := μ'.map Z)
+    (fun n ↦ (hF n).measurableSet.nullMeasurableSet) hanti ⟨0, measure_ne_top _ _⟩
+  rw [hempty, measure_empty] at hlim
+  obtain ⟨n, hn⟩ :=
+    ProbabilityMeasure.exists_eventually_measure_isClosed_le_of_tendsto h.tendsto hF hlim hε
+  refine ⟨1 / (n + 1), Nat.one_div_pos_of_nat, hn.mono fun i hi ↦ ?_⟩
+  calc μ i {ω | ∃ s t, dist s t < 1 / ((n : ℝ) + 1) ∧ η ≤ dist (f i ω s) (f i ω t)}
+      ≤ μ i (f i ⁻¹' F n) := measure_mono fun ω ⟨s, t, hst, hle⟩ ↦ ⟨s, t, hst.le, hle⟩
+    _ ≤ (μ i).map (f i) (F n) := Measure.le_map_apply (h.forall_aemeasurable i) _
+    _ ≤ ε := hi
 
 namespace TauCeti
 
