@@ -18,7 +18,8 @@ import TauCeti.Topology.Order.Cadlag.Jumps
 
 Let `x : ℝ≥0 → E` be càdlàg and let `f : E → F` be continuous and vanish on the open ball of
 radius `ε > 0` about `0`. Only the finitely many jumps of `x` of size at least `ε` in `(a, b]`
-see `f`, so the sum `∑_{a < s ≤ b} f(x s - x (s-))` over the jumps of `x` is a finite sum.
+see `f`, so the sum `∑_{a < s ≤ b} f(x s - x (s-))` over the jumps of `x` is a finite sum
+(`IsCadlag.finite_Ioc_inter_support_jump`).
 
 Along a partition `a = u₀ ≤ u₁ ≤ ⋯ ≤ uₙ = b` whose mesh is small, the sum
 `∑ᵢ f(x uᵢ₊₁ - x uᵢ)` of `f` over the increments of `x` is close to this sum of `f` over the jumps:
@@ -32,8 +33,6 @@ small-time behaviour of the law of `X_t`.
 
 ## Main results
 
-* `IsCadlag.finite_Ioc_inter_support_jump`: the sum of `f` over the jumps in `(a, b]` has only
-  finitely many nonzero terms.
 * `IsCadlag.exists_pos_norm_sum_sub_finsum_mem_lt`: along every partition of `[a, b]` of mesh
   smaller than some `δ > 0`, the sum of `f` over the increments is within `η` of the sum of `f`
   over the jumps.
@@ -47,18 +46,6 @@ open Filter Function Set Finset
 open scoped NNReal Topology
 
 namespace IsCadlag
-
-/-- Let `f` vanish on the open ball of radius `ε > 0`. On a window `(a, b]`, only finitely many
-jumps of a càdlàg path lie outside that ball, so `f` vanishes on the jumps at all but finitely many
-times: the sum `∑ᶠ s ∈ Ioc a b, f (x s - leftLim x s)` over the jumps is a finite sum. -/
-theorem finite_Ioc_inter_support_jump {X E F : Type*} [ConditionallyCompleteLinearOrderBot X]
-    [TopologicalSpace X] [OrderTopology X] [SeminormedAddCommGroup E] [Zero F] {x : X → E}
-    (hx : IsCadlag x) {f : E → F} {ε : ℝ} (hε : 0 < ε) (hf0 : ∀ y, ‖y‖ < ε → f y = 0)
-    (a b : X) :
-    (Ioc a b ∩ support fun s ↦ f (x s - leftLim x s)).Finite := by
-  refine (hx.finite_setOf_dist_leftLim_gt (half_pos hε) b).subset fun s ⟨hs, hfs⟩ ↦ ⟨hs.2, ?_⟩
-  rw [dist_eq_norm']
-  exact (half_lt_self hε).trans_le (not_lt.1 fun hlt ↦ hfs (hf0 _ hlt))
 
 variable {E F : Type*} [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] {x : ℝ≥0 → E}
 

@@ -33,6 +33,9 @@ facts that make the Skorokhod space of càdlàg paths workable.
   `IsCadlag.finite_setOf_dist_leftLim_ge`: if `f` has a limit at infinity, only finitely many
   times in all carry a jump of size at least `ε > 0`;
   `IsCadlag.countable_setOf_dist_leftLim_pos`: the jump times form a countable set.
+* `IsCadlag.finite_Ioc_inter_support_jump`: for a path in a seminormed group and a function `g`
+  vanishing on a ball about `0`, the sum of `g` over the jumps in `(a, b]` has only finitely many
+  nonzero terms.
 * `IsCadlag.eventually_edist_lt`: near a time `t`, any two values of `f` are closer than any bound
   exceeding the jump of `f` at `t`.
 * `IsCadlag.exists_pos_dist_lt`: near a time `p`, the endpoint values over a cell containing `p` are
@@ -52,7 +55,8 @@ bottom element, such as `ℝ≥0`, and read off the jumps from the iterated osci
 exit time (`IsCadlag.exists_oscillationExit_eq_of_two_mul_le_dist_leftLim`). The exceptions are
 `IsCadlag.eventually_edist_lt`, which needs only a linear order with the order topology, and the
 estimates over short cells, which take the time domain to be a linearly ordered pseudo-metric space
-with the order topology.
+with the order topology; the uniform estimate `IsCadlag.exists_pos_dist_lt_add` on `[S, T]` also
+needs closed intervals to be compact (`CompactIccSpace`).
 
 ## References
 
@@ -200,6 +204,23 @@ theorem countable_setOf_dist_leftLim_pos (hf : IsCadlag f) :
 
 end Jumps
 
+section JumpSupport
+
+variable {X E F : Type*} [ConditionallyCompleteLinearOrderBot X] [TopologicalSpace X]
+  [OrderTopology X] [SeminormedAddCommGroup E] [Zero F] {x : X → E}
+
+/-- Let `g` vanish on the open ball of radius `ε > 0`. On a window `(a, b]`, only finitely many
+jumps of a càdlàg path lie outside that ball, so `g` vanishes on the jumps at all but finitely many
+times: the sum `∑ᶠ s ∈ Ioc a b, g (x s - leftLim x s)` over the jumps is a finite sum. -/
+theorem finite_Ioc_inter_support_jump (hx : IsCadlag x) {g : E → F} {ε : ℝ} (hε : 0 < ε)
+    (hg0 : ∀ y, ‖y‖ < ε → g y = 0) (a b : X) :
+    (Ioc a b ∩ support fun s ↦ g (x s - leftLim x s)).Finite := by
+  refine (hx.finite_setOf_dist_leftLim_gt (half_pos hε) b).subset fun s ⟨hs, hgs⟩ ↦ ⟨hs.2, ?_⟩
+  rw [dist_eq_norm']
+  exact (half_lt_self hε).trans_le (not_lt.1 fun hlt ↦ hgs (hg0 _ hlt))
+
+end JumpSupport
+
 section LeftLimitBound
 
 variable {X E : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
@@ -270,8 +291,9 @@ theorem exists_pos_dist_lt [PseudoMetricSpace E] {x : X → E} (hx : IsCadlag x)
       have hpu : p ≤ u := not_lt.1 fun hup ↦ hp ⟨hup, hpv⟩
       linarith [dist_triangle_right (x u) (x v) (x p), (hball hu).2 hpu, (hball hv).2 hpv]
 
-/-- On `[S, T]`, the distance between the values of a càdlàg path at the endpoints of a short enough
-cell exceeds the largest jump in the cell by less than `η`. -/
+/-- Suppose that closed intervals of the time domain are compact. On `[S, T]`, the distance between
+the values of a càdlàg path at the endpoints of a short enough cell exceeds the largest jump in the
+cell by less than `η`. -/
 theorem exists_pos_dist_lt_add [CompactIccSpace X] [PseudoMetricSpace E] {x : X → E}
     (hx : IsCadlag x) (S T : X) {η : ℝ} (hη : 0 < η) :
     ∃ δ > 0, ∀ u v, S ≤ u → u ≤ v → v ≤ T → dist v u < δ → ∀ κ, 0 ≤ κ →
