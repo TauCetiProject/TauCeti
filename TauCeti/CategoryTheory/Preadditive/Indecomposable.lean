@@ -243,14 +243,19 @@ theorem indecomposable_iff_idempotent_eq_zero_or_id [HasBinaryBiproducts C]
     fun hX ↦ indecomposable_of_idempotent_eq_zero_or_id hX.1 hX.2⟩
 
 /-- **Indecomposability transfers along an anti-isomorphism of endomorphisms.** If a bijection
-`(X ⟶ X) → (Y ⟶ Y)` preserves zero and the identity and reverses composition, as a contravariant
-fully faithful functor does, then `X` is indecomposable exactly when `Y` is, as soon as
-idempotents split in both categories. -/
+`(X ⟶ X) → (Y ⟶ Y)` reverses composition, as a contravariant fully faithful functor does, then `X`
+is indecomposable exactly when `Y` is, as soon as idempotents split in both categories. Such a
+bijection preserves the identity and zero. -/
 theorem indecomposable_iff_of_bijective_of_map_comp [HasBinaryBiproducts C]
     [IsIdempotentComplete C] {D : Type*} [Category* D] [Preadditive D] [HasBinaryBiproducts D]
     [IsIdempotentComplete D] {X : C} {Y : D} (φ : (X ⟶ X) → (Y ⟶ Y)) (hφ : Function.Bijective φ)
-    (hid : φ (𝟙 X) = 𝟙 Y) (hzero : φ 0 = 0) (hcomp : ∀ f g, φ (f ≫ g) = φ g ≫ φ f) :
-    Indecomposable X ↔ Indecomposable Y := by
+    (hcomp : ∀ f g, φ (f ≫ g) = φ g ≫ φ f) : Indecomposable X ↔ Indecomposable Y := by
+  have hid : φ (𝟙 X) = 𝟙 Y := by
+    obtain ⟨f, hf⟩ := hφ.2 (𝟙 Y)
+    simpa [hf] using (hcomp f (𝟙 X)).symm
+  have hzero : φ 0 = 0 := by
+    obtain ⟨f, hf⟩ := hφ.2 0
+    simpa [hf] using hcomp f 0
   rw [indecomposable_iff_idempotent_eq_zero_or_id, indecomposable_iff_idempotent_eq_zero_or_id,
     IsZero.iff_id_eq_zero, IsZero.iff_id_eq_zero]
   refine and_congr (not_congr ⟨fun h ↦ by rw [← hid, h, hzero], fun h ↦ hφ.1 (by
