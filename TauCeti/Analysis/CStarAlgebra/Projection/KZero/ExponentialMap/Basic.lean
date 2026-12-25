@@ -85,10 +85,12 @@ section Lift
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- The unitization of a star homomorphism commutes with `x ↦ exp (2πi x)` on matrices. -/
-private theorem map_exp_smul (φ : A →⋆ₙₐ[ℂ] Q) (x : Matrix n n (Unitization ℂ A)) :
-    (exp ((2 * Real.pi * Complex.I) • x)).map (Unitization.starMap φ) =
-      exp ((2 * Real.pi * Complex.I) • x.map (Unitization.starMap φ)) := by
+/-- The unitization of a star homomorphism commutes with `x ↦ exp (c x)` on matrices, for every
+scalar `c`. -/
+theorem _root_.Matrix.map_starMap_exp_smul (φ : A →⋆ₙₐ[ℂ] Q) (c : ℂ)
+    (x : Matrix n n (Unitization ℂ A)) :
+    (exp (c • x)).map (Unitization.starMap φ) =
+      exp (c • x.map (Unitization.starMap φ)) := by
   let +nondep : NormedAlgebra ℚ (Unitization ℂ A) := .restrictScalars ℚ ℂ _
   rw [← Matrix.map_smul _ _ fun a ↦ map_smul (Unitization.starMap φ) _ a,
     Matrix.exp_map (Unitization.starMap φ) (Unitization.continuous_starMap φ)]
@@ -97,7 +99,7 @@ private theorem map_exp_smul (φ : A →⋆ₙₐ[ℂ] Q) (x : Matrix n n (Uniti
 private theorem map_exp_eq_one {x : Matrix n n (Unitization ℂ A)}
     (hx : IsIdempotentElem (x.map (Unitization.starMap π))) :
     (exp ((2 * Real.pi * Complex.I) • x)).map (Unitization.starMap π) = 1 := by
-  rw [map_exp_smul]
+  rw [map_starMap_exp_smul]
   open scoped Matrix.Norms.Operator in exact hx.exp_two_pi_I_smul
 
 /-- The matrices `exp (2πi x)` form a continuous family of invertible matrices in the identity
@@ -193,7 +195,7 @@ theorem mk_eq_mk_of_map_starMap_eq_exp (hι : Function.Injective ι)
   have hEπ : Units.map ((Unitization.starMap π : Unitization ℂ A →+* Unitization ℂ Q).mapMatrix
       (m := Fin k)).toMonoidHom (E (X t)) = Units.map ((Unitization.starMap π :
         Unitization ℂ A →+* Unitization ℂ Q).mapMatrix (m := Fin k)).toMonoidHom (E x) :=
-    Units.ext (by simp [hE, map_exp_smul, hXt])
+    Units.ext (by simp [hE, map_starMap_exp_smul, hXt])
   obtain ⟨w, hw⟩ := exists_units_map_starMap_eq_of_units_map_starMap_eq_one hι h
     (g := E (X t) * (E x)⁻¹) (by rw [map_mul, map_inv, hEπ, mul_inv_cancel])
   refine ⟨w * u, ?_⟩
@@ -526,8 +528,8 @@ theorem exponentialMap_comp_map (hι : Function.Injective ι) (hπ : Function.Su
     refine exponentialMap_of_mk hι' hπ' h' _ (x := x.map (Unitization.starMap β)) ?_ ?_
     · rw [Matrix.map_map, Unitization.starMap_comp_starMap_of_comp_eq hβγ, ← Matrix.map_map,
         NonUnitalStarRingHom.coe_ofClass]
-    · rw [← map_exp_smul, ← hu, Matrix.map_map, Unitization.starMap_comp_starMap_of_comp_eq hαβ,
-        ← Matrix.map_map, Units.coe_map]
+    · rw [← map_starMap_exp_smul, ← hu, Matrix.map_map,
+        Unitization.starMap_comp_starMap_of_comp_eq hαβ, ← Matrix.map_map, Units.coe_map]
       simp
 
 /-- Naturality of the exponential map on `K₀` of unitizations, applied to a class. -/

@@ -31,7 +31,8 @@ evaluation at `1`, and its kernel is the suspension.
   the `⋆`-isomorphism onto the kernel of evaluation at `0`.
 * `TauCeti.CStarCone.evalOne`, `TauCeti.CStarCone.linearCLM`,
   `TauCeti.CStarCone.quotientKerEvalOneEquiv`, `TauCeti.CStarSuspension.toCone`,
-  `TauCeti.CStarSuspension.equivKerEvalOne` and `TauCeti.CStarSuspension.mem_range_toCone_iff`:
+  `TauCeti.CStarSuspension.equivKerEvalOne`, `TauCeti.CStarSuspension.mem_range_toCone_iff` and
+  `TauCeti.CStarSuspension.exact_toCone_evalOne`:
   the exact sequence `0 → CStarSuspension A → CStarCone A → A → 0`, with the isometric linear
   section `a ↦ (t ↦ t • a)` of `evalOne`.
 * `TauCeti.CStarSuspension.toUnitIntervalMap`: the isometric `⋆`-embedding of the suspension into
@@ -447,10 +448,20 @@ theorem mem_range_toCone_iff {f : CStarCone A} :
   ⟨fun ⟨g, hg⟩ => hg ▸ evalOne_toCone g, fun hf1 =>
     ⟨ofCone f (CStarCone.evalOne_apply f ▸ hf1), toCone_ofCone f _⟩⟩
 
+/-- The cone extension `0 → CStarSuspension A → CStarCone A → A → 0` is exact in the middle. -/
+theorem exact_toCone_evalOne : Function.Exact (toCone (A := A)) (CStarCone.evalOne (A := A)) :=
+  fun _ ↦ mem_range_toCone_iff.symm
+
 /-- The isometric `⋆`-homomorphism embedding `CStarSuspension A` into `C(unitInterval, A)` as the
 loops vanishing at `0` and `1`. -/
 noncomputable def toUnitIntervalMap : CStarSuspension A →⋆ₙₐ[ℂ] C(I, A) :=
   CStarCone.toUnitIntervalMap.comp toCone
+
+/-- The path in `C(unitInterval, A)` of an element of the suspension is that of its image in the
+cone. -/
+theorem _root_.TauCeti.CStarCone.toUnitIntervalMap_toCone (f : CStarSuspension A) :
+    CStarCone.toUnitIntervalMap (toCone f) = toUnitIntervalMap f :=
+  (rfl)
 
 @[simp] theorem toUnitIntervalMap_apply_inclusion (f : CStarSuspension A) (x : Ioo (0 : ℝ) 1) :
     toUnitIntervalMap f (Set.inclusion Ioo_subset_Icc_self x) = f x := by

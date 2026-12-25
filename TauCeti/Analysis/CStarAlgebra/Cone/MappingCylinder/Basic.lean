@@ -27,6 +27,11 @@ the exactness of `K_*(C_φ) → K_*(A) → K_*(B)`, in `Cone/MappingCone/Exact.l
   mapping cone, with `ofCone_injective`, `evalZero_surjective`, the exactness
   `exact_ofCone_evalZero` and `mem_range_ofCone_iff`.
 * `TauCeti.CStarMappingCylinder.const`: the section `a ↦ (a, φ a)` of the first projection.
+* `TauCeti.CStarMappingCylinder.ofConeSymm`: the map `f ↦ (0, t ↦ f (1 - t))` from the cone of `B`,
+  with `evalZero_comp_ofConeSymm` and `ofConeSymm_comp_toCone`: it is a morphism from the cone
+  extension of `B` to the mapping cylinder extension, and reverses the orientation of the
+  suspension. Likewise `const_comp_eq_ofCone_comp_inl` makes `const` a morphism from the extension
+  of a surjective `φ`.
 * `TauCeti.CStarMappingCylinder.homotopy`, `fstHomotopyEquiv`: the first projection is a
   `⋆`-homotopy equivalence.
 * `TauCeti.CStarMappingCylinder.evalHomotopy`: evaluation at `0` is homotopic to `φ` composed with
@@ -131,6 +136,43 @@ theorem exact_ofCone_evalZero : Function.Exact (ofCone φ) (evalZero φ) := by
 theorem mem_range_ofCone_iff {x : CStarMappingCylinder φ} :
     x ∈ range (ofCone φ) ↔ x.snd 0 = 0 := by
   rw [← exact_ofCone_evalZero φ x, evalZero_apply]
+
+/-- The `⋆`-homomorphism `CStarCone B →⋆ₙₐ[ℂ] Z_φ`, `f ↦ (0, t ↦ f (1 - t))`, of the cone into the
+mapping cylinder. The orientation is reversed because paths in the cone vanish at `0`, while those
+of elements `(0, f)` of the mapping cylinder vanish at `1`. -/
+def ofConeSymm : CStarCone B →⋆ₙₐ[ℂ] CStarMappingCylinder φ :=
+  CStarPullback.lift _ _ 0
+    ((ContinuousMap.compNonUnitalStarAlgHom' ℂ B ⟨σ, continuous_symm⟩).comp
+      CStarCone.toUnitIntervalMap)
+    (NonUnitalStarAlgHom.ext fun _ ↦ by simp)
+
+@[simp] theorem fst_ofConeSymm_apply (f : CStarCone B) : (ofConeSymm φ f).fst = 0 := by
+  simp [ofConeSymm]
+
+@[simp] theorem snd_ofConeSymm_apply (f : CStarCone B) :
+    (ofConeSymm φ f).snd = (CStarCone.toUnitIntervalMap f).comp ⟨σ, continuous_symm⟩ := by
+  simp [ofConeSymm]
+
+@[simp] theorem evalZero_comp_ofConeSymm : (evalZero φ).comp (ofConeSymm φ) = CStarCone.evalOne :=
+  NonUnitalStarAlgHom.ext fun _ ↦ by simp
+
+/-- On the suspension, `ofConeSymm` is the inclusion `SB → C_φ → Z_φ` after reversal of the
+orientation. -/
+theorem ofConeSymm_comp_toCone :
+    (ofConeSymm φ).comp CStarSuspension.toCone =
+      (ofCone φ).comp ((CStarMappingCone.inr φ).comp
+        (CStarSuspension.symmEquiv ℂ B).toNonUnitalStarAlgHom) :=
+  NonUnitalStarAlgHom.ext fun f ↦ CStarPullback.ext (by simp) <| by
+    simp [CStarCone.toUnitIntervalMap_toCone]
+
+/-- On the image of a `⋆`-homomorphism `ι` with `φ ∘ ι = 0`, the section `const` is the inclusion of
+the mapping cone. -/
+theorem const_comp_eq_ofCone_comp_inl {J : Type*} [NonUnitalCStarAlgebra J] (ι : J →⋆ₙₐ[ℂ] A)
+    (h : φ.comp ι = 0) :
+    (const φ).comp ι = (ofCone φ).comp (CStarMappingCone.inl ι h) :=
+  NonUnitalStarAlgHom.ext fun a ↦ CStarPullback.ext (by simp) <| by
+    ext
+    simpa using DFunLike.congr_fun h a
 
 /-- The reparametrization `(r, t) ↦ (1 - r) + r t` of the unit interval, which contracts every path
 to its endpoint at `1` as `r` decreases to `0`. -/
