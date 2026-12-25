@@ -126,6 +126,23 @@ theorem algebraMap_mem_symmetricSubfield_iff {p : MvPolynomial σ F} :
     rw [symmetricSubfield_def]
     exact mem_adjoin_of_mem F ⟨p, hp, rfl⟩
 
+variable {F σ} in
+/-- The variables generate the rational function field over every intermediate field containing
+them. -/
+theorem eq_top_of_forall_algebraMap_X_mem
+    {E : IntermediateField F (FractionRing (MvPolynomial σ F))}
+    (h : ∀ j, algebraMap (MvPolynomial σ F) _ (X j) ∈ E) : E = ⊤ := by
+  have hA (p : MvPolynomial σ F) : algebraMap _ _ p ∈ E := by
+    induction p using MvPolynomial.induction_on with
+    | C c =>
+      rw [← MvPolynomial.algebraMap_eq, ← IsScalarTower.algebraMap_apply]
+      exact E.algebraMap_mem c
+    | add p q hp hq => simpa using add_mem hp hq
+    | mul_X p j hp => simpa using mul_mem hp (h j)
+  refine eq_top_iff.mpr fun x _ ↦ ?_
+  obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := MvPolynomial σ F) x
+  exact div_mem (hA a) (hA b)
+
 variable [Finite σ]
 
 /-- **The fixed field of the symmetric group** acting by permutations of the variables is

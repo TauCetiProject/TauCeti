@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.AbelRuffini
 public import TauCeti.FieldTheory.GaloisGroups.Degree
 
 import TauCeti.FieldTheory.GaloisGroups.Orbits
@@ -20,9 +21,11 @@ The predicate is also available as `f.HasFullSymmetricGaloisGroup` by dot notati
 The property can be checked in any field where `f` splits, or by checking that the Galois
 group has order `f.natDegree!`. A numbering of the roots gives an explicit group isomorphism
 with the permutations of `Fin f.natDegree`. A polynomial of positive degree with full symmetric
-Galois group is irreducible, since the symmetric group acts transitively on its roots. These
-interfaces connect reduction criteria for Galois groups with realizations of symmetric groups
-over the rational numbers.
+Galois group is irreducible, since the symmetric group acts transitively on its roots. For
+degree at least `5` its Galois group is not solvable, so by Mathlib's direction of the
+Abel–Ruffini theorem (`isSolvable_gal_of_irreducible`) none of its roots, in any extension
+field, is solvable by radicals. These interfaces connect reduction criteria for Galois groups
+with realizations of symmetric groups over the rational numbers.
 -/
 
 public section
@@ -105,6 +108,24 @@ theorem HasFullSymmetricGaloisGroup.irreducible (hf : HasFullSymmetricGaloisGrou
   -- `Gal.galActionHom` is the permutation representation of the action on the roots, so
   -- `g • x` is `Gal.galActionHom f _ g x` by definition.
   exact ⟨g, (DFunLike.congr_fun hg x).trans (Equiv.swap_apply_left x y)⟩
+
+/-- A polynomial of degree at least `5` with full symmetric Galois group has a Galois group that
+is not solvable: it is the symmetric group on at least five roots. -/
+theorem HasFullSymmetricGaloisGroup.not_isSolvable (hf : HasFullSymmetricGaloisGroup f)
+    (h5 : 5 ≤ f.natDegree) : ¬ Group.IsSolvable f.Gal := by
+  intro h
+  obtain ⟨e⟩ := hf.nonempty_mulEquiv
+  refine Equiv.Perm.not_isSolvable (Fin f.natDegree) ?_ <|
+    Group.isSolvable_of_surjective (f := e.toMonoidHom) e.surjective
+  simpa using h5
+
+/-- **Abel–Ruffini for polynomials with full symmetric Galois group.** If `f` has degree at least
+`5` and full symmetric Galois group, then no root of `f` in any extension field of `F` is solvable
+by radicals over `F`. -/
+theorem HasFullSymmetricGaloisGroup.notMem_solvableByRad (hf : HasFullSymmetricGaloisGroup f)
+    (h5 : 5 ≤ f.natDegree) {E : Type*} [Field E] [Algebra F E] {x : E} (hx : aeval x f = 0) :
+    x ∉ solvableByRad F E := fun hxR ↦
+  hf.not_isSolvable h5 <| isSolvable_gal_of_irreducible hxR (hf.irreducible (by omega)) hx
 
 /-- A power of a nonunit polynomial with exponent at least two cannot have full symmetric
 Galois group. -/

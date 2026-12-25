@@ -147,19 +147,6 @@ private theorem coe_vietaEquiv (x : FractionRing (MvPolynomial (Fin n) F)) :
     (vietaEquiv F n x : FractionRing (MvPolynomial (Fin n) F)) = vietaFieldHom F n x :=
   rfl
 
-/-- The Vieta map sends the free monic polynomial to `∏ⱼ (T - tⱼ)`. -/
-private theorem map_vietaAlgHom_freeMonic :
-    (freeMonic F n).map (MvPolynomial.vietaAlgHom F n).toRingHom =
-      ∏ j : Fin n, (X - C (MvPolynomial.X j : MvPolynomial (Fin n) F)) := by
-  have hdeg : (∏ j : Fin n, (X - C (MvPolynomial.X j : MvPolynomial (Fin n) F))).natDegree = n := by
-    rw [natDegree_prod_of_monic _ _ fun j _ ↦ monic_X_sub_C (MvPolynomial.X j)]
-    simp
-  have hv : MvPolynomial.vietaAlgHom F n = MvPolynomial.aeval fun i : Fin n ↦
-      (∏ j : Fin n, (X - C (MvPolynomial.X j : MvPolynomial (Fin n) F))).coeff i :=
-    MvPolynomial.algHom_ext fun i ↦ by rw [MvPolynomial.vietaAlgHom_X, MvPolynomial.aeval_X]
-  rw [hv]
-  exact map_aeval_coeff_freeMonic (R := F) (monic_prod_X_sub_C _ _) hdeg
-
 /-- Over `F(t₁, …, tₙ)`, the image of the general polynomial under the Vieta isomorphism is
 `∏ⱼ (T - tⱼ)`. -/
 private theorem map_map_vietaEquiv_genericPolynomial :
@@ -175,23 +162,8 @@ private theorem map_map_vietaEquiv_genericPolynomial :
         (MvPolynomial.vietaAlgHom F n).toRingHom :=
     RingHom.ext fun p ↦ by simp [coe_vietaEquiv, vietaFieldHom_algebraMap]
   rw [genericPolynomial_def, Polynomial.map_map, Polynomial.map_map, hcomp,
-    ← Polynomial.map_map, map_vietaAlgHom_freeMonic, Polynomial.map_prod]
+    ← Polynomial.map_map, MvPolynomial.map_vietaAlgHom_freeMonic, Polynomial.map_prod]
   simp
-
-/-- The variables generate `F(t₁, …, tₙ)` over every intermediate field containing them. -/
-private theorem eq_top_of_forall_algebraMap_X_mem
-    {E : IntermediateField F (FractionRing (MvPolynomial (Fin n) F))}
-    (h : ∀ j, algebraMap (MvPolynomial (Fin n) F) _ (MvPolynomial.X j) ∈ E) : E = ⊤ := by
-  have hA (p : MvPolynomial (Fin n) F) : algebraMap _ _ p ∈ E := by
-    induction p using MvPolynomial.induction_on with
-    | C c =>
-      rw [← MvPolynomial.algebraMap_eq, ← IsScalarTower.algebraMap_apply]
-      exact E.algebraMap_mem c
-    | add p q hp hq => simpa using add_mem hp hq
-    | mul_X p j hp => simpa using mul_mem hp (h j)
-  refine eq_top_iff.mpr fun x _ ↦ ?_
-  obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := MvPolynomial (Fin n) F) x
-  exact div_mem (hA a) (hA b)
 
 /-- `F(t₁, …, tₙ)` is a splitting field over `F(s₁, …, sₙ)` of the image of the general
 polynomial under the Vieta isomorphism. -/
@@ -200,7 +172,7 @@ private theorem isSplittingField_map_vietaEquiv :
       (FractionRing (MvPolynomial (Fin n) F)) ((genericPolynomial F n).map (vietaEquiv F n)) := by
   rw [isSplittingField_iff_intermediateField]
   refine ⟨?_, IntermediateField.restrictScalars_injective F
-    (eq_top_of_forall_algebraMap_X_mem F n fun j ↦ ?_)⟩
+    (MvPolynomial.eq_top_of_forall_algebraMap_X_mem fun j ↦ ?_)⟩
   · rw [map_map_vietaEquiv_genericPolynomial]
     exact Splits.prod fun j _ ↦ Splits.X_sub_C _
   · rw [IntermediateField.mem_restrictScalars]
@@ -253,14 +225,8 @@ theorem notMem_solvableByRad_of_mem_rootSet_genericPolynomial (hn : 5 ≤ n)
     (hx : x ∈ (genericPolynomial F n).rootSet
       (AlgebraicClosure (FractionRing (MvPolynomial (Fin n) F)))) :
     x ∉ solvableByRad (FractionRing (MvPolynomial (Fin n) F))
-      (AlgebraicClosure (FractionRing (MvPolynomial (Fin n) F))) := by
-  intro hs
-  have hsol := isSolvable_gal_of_irreducible hs (irreducible_genericPolynomial F n (by omega))
-    (mem_rootSet.mp hx).2
-  obtain ⟨e⟩ := (hasFullSymmetricGaloisGroup_genericPolynomial F n).nonempty_mulEquiv
-  rw [natDegree_genericPolynomial] at e
-  have : Group.IsSolvable (Equiv.Perm (Fin n)) :=
-    Group.isSolvable_of_isSolvable_injective (f := e.symm.toMonoidHom) e.symm.injective
-  exact Equiv.Perm.not_isSolvable (Fin n) (by simpa using hn) this
+      (AlgebraicClosure (FractionRing (MvPolynomial (Fin n) F))) :=
+  (hasFullSymmetricGaloisGroup_genericPolynomial F n).notMem_solvableByRad
+    (by rwa [natDegree_genericPolynomial]) (mem_rootSet.mp hx).2
 
 end TauCeti

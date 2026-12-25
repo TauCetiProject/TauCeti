@@ -58,13 +58,8 @@ theorem not_isSolvable_gal_of_prime_degree (hirr : Irreducible p) (hdeg : p.natD
     (h5 : 5 ≤ p.natDegree)
     (hroots₁ : Fintype.card (p.rootSet ℝ) + 1 ≤ Fintype.card (p.rootSet ℂ))
     (hroots₂ : Fintype.card (p.rootSet ℂ) ≤ Fintype.card (p.rootSet ℝ) + 3) :
-    ¬ Group.IsSolvable p.Gal := by
-  intro h
-  obtain ⟨e⟩ :=
-    (hirr.hasFullSymmetricGaloisGroup_of_prime_degree hdeg hroots₁ hroots₂).nonempty_mulEquiv
-  refine Equiv.Perm.not_isSolvable (Fin p.natDegree) ?_ <|
-    Group.isSolvable_of_surjective (f := e.toMonoidHom) e.surjective
-  simpa using h5
+    ¬ Group.IsSolvable p.Gal :=
+  (hirr.hasFullSymmetricGaloisGroup_of_prime_degree hdeg hroots₁ hroots₂).not_isSolvable h5
 
 /-- **Rational polynomials of prime degree with no radical roots.** Let `p ∈ ℚ[X]` be irreducible
 of prime degree at least `5`, with between one and three nonreal complex roots (hence exactly
