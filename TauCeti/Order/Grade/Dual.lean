@@ -27,7 +27,8 @@ second, by `TauCeti.grade_le_of_forall_isMax`.
 ## Main results
 
 * `OrderDual.grade_toDual_eq_sub`: the grade of an element in the dual.
-* `OrderDual.grade_top`: the dual of a bounded order has the same rank.
+* `OrderDual.grade_top`: if a bounded order is graded with its least element in grade zero, then its
+  greatest element and that of its dual have the same grade.
 
 ## References
 
@@ -78,7 +79,8 @@ instance gradeMinOrderNat [PartialOrder α] [OrderTop α] [GradeOrder ℕ α] : 
 theorem grade_toDual_eq_sub [PartialOrder α] [OrderTop α] [GradeOrder ℕ α] (a : α) :
     grade ℕ (toDual a) = grade ℕ (⊤ : α) - grade ℕ a := (rfl)
 
-/-- The dual of a bounded order has the same rank. -/
+/-- If a bounded order is graded by `ℕ` with its least element in grade zero, then its greatest
+element and that of its dual have the same grade. -/
 @[simp]
 protected theorem grade_top [PartialOrder α] [BoundedOrder α] [GradeMinOrder ℕ α] :
     grade ℕ (⊤ : αᵒᵈ) = grade ℕ (⊤ : α) := by

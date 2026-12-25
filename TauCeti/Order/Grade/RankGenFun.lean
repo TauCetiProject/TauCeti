@@ -40,8 +40,9 @@ grades by `1` multiplies the polynomial by `X`. When they do have grade `0`, as 
   functions.
 * `TauCeti.rankGenFun_sum`: the rank-generating function of a disjoint sum is the sum of the
   rank-generating functions.
-* `TauCeti.rankGenFun_sumLex`: the rank-generating function of an ordinal sum `P ⊕ₗ Q` is that of
-  `P` plus `X ^ (m + 1)` times that of `Q`, where `m` is the grade of a maximal element of `P`.
+* `TauCeti.rankGenFun_sumLex`: if `P`, `Q` and the ordinal sum `P ⊕ₗ Q` are graded with minimal
+  elements in grade zero, then the rank-generating function of `P ⊕ₗ Q` is that of `P` plus
+  `X ^ (m + 1)` times that of `Q`, where `m` is the grade of a maximal element of `P`.
 * `TauCeti.rankGenFun_fin`: for `Fin n` it is `1 + X + ⋯ + X ^ (n - 1)`.
 * `TauCeti.rankGenFun_finset`: for the finite subsets of a type with `n` elements it is
   `(1 + X) ^ n`.
@@ -49,8 +50,8 @@ grades by `1` multiplies the polynomial by `X`. When they do have grade `0`, as 
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, Cambridge University Press,
-  2012, §3.1 (the definition, and the values for chains and boolean algebras) and §3.2, (3.3) (the
-  product formula).
+  2012, §3.1 (the definition, and the values for chains and boolean algebras) and §3.2 (disjoint and
+  ordinal sums, and products, with the product formula (3.3)).
 * The Lean development <https://github.com/AxiomMath/EnumerativeCombinatorics> by Colin Defant, at
   commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0). `TauCeti.rankGenFun`,
   `TauCeti.rankGenFun_prod`, `TauCeti.rankGenFun_fin` and `TauCeti.rankGenFun_finset` are adapted
@@ -145,8 +146,8 @@ theorem rankGenFun_finset (α : Type*) [Fintype α] :
   rw [← map_rankGenFun ℕ _ (Nat.castRingHom R), h]
   simp
 
-/-- Let `a` be a maximal element of `P`. For the grading of the ordinal sum `P ⊕ₗ Q` with minimal
-elements in grade zero, the rank-generating function of `P ⊕ₗ Q` is that of `P` plus
+/-- Let `P`, `Q` and the ordinal sum `P ⊕ₗ Q` be graded with minimal elements in grade zero, and let
+`a` be a maximal element of `P`. Then the rank-generating function of `P ⊕ₗ Q` is that of `P` plus
 `X ^ (grade ℕ a + 1)` times that of `Q`. -/
 theorem rankGenFun_sumLex {P : Type*} (Q : Type*) [Preorder P] [Preorder Q] [Fintype P]
     [Fintype Q] [GradeMinOrder ℕ P] [GradeMinOrder ℕ Q] [GradeMinOrder ℕ (P ⊕ₗ Q)] {a : P}

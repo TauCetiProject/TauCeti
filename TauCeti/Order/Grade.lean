@@ -49,8 +49,8 @@ maxima as an upper bound for this rank.
   is strictly monotone if it increases along covers.
 * `GradeMinOrder.ofCovBy`: the grading given by a function that vanishes on minimal elements and
   rises by one along covers.
-* `TauCeti.grade_le_of_forall_isMax`: if all maximal elements of a finite order have grade `m`, then
-  all grades are at most `m`.
+* `TauCeti.grade_le_of_forall_isMax`: if all maximal elements of a finite order have grade at most
+  `m`, then all grades are at most `m`.
 * `Finset.exists_mem_grade_eq_of_covBy`: along a saturated finite set in an `ℕ`-graded order, the
   grade takes every value between the grades of two comparable elements.
 * `OrderEmbedding.grade_apply_eq_add_card`, `OrderIso.grade_eq_add_card`: along an interval
@@ -141,14 +141,14 @@ theorem GradeMinOrder.grade_ofCovBy (ρ : P → ℕ) (h0 : ∀ a, IsMin a → ρ
 end OfCovBy
 
 /-- If an order has no infinite ascending chain, for instance because it is finite, and all its
-maximal elements have grade `m`, then all grades are at most `m`. -/
+maximal elements have grade at most `m`, then all grades are at most `m`. -/
 theorem TauCeti.grade_le_of_forall_isMax {𝕆 α : Type*} [Preorder 𝕆] [Preorder α] [GradeOrder 𝕆 α]
-    [WellFoundedGT α] {m : 𝕆} (hm : ∀ a : α, IsMax a → grade 𝕆 a = m) (a : α) : grade 𝕆 a ≤ m := by
+    [WellFoundedGT α] {m : 𝕆} (hm : ∀ a : α, IsMax a → grade 𝕆 a ≤ m) (a : α) : grade 𝕆 a ≤ m := by
   obtain ⟨c, hac, hc⟩ := exists_maximal_ge_of_wellFoundedGT (fun _ : α ↦ True) a trivial
   have hc : IsMax c := maximal_true.1 hc
   by_cases hca : c ≤ a
-  · exact (hm a (hc.mono hca)).le
-  · exact (grade_strictMono (hac.lt_of_not_ge hca)).le.trans_eq (hm c hc)
+  · exact hm a (hc.mono hca)
+  · exact (grade_strictMono (hac.lt_of_not_ge hca)).le.trans (hm c hc)
 
 /-- An order embedding `f` of the finite subsets of `α` with order-connected range, into any
 `ℕ`-graded order, raises the grade by the cardinality. -/

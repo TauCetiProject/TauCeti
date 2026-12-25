@@ -36,9 +36,11 @@ elements of `α ⊕ₗ β` are described for an arbitrary such grading.
 
 ## Main results
 
-* `Sum.Lex.grade_inl`: the elements of the first summand keep their grade in an ordinal sum.
-* `Sum.Lex.grade_inr`: if `a` is a maximal element of the first summand, then the grade of an
-  element of the second summand goes up by `grade ℕ a + 1` in the ordinal sum.
+* `Sum.Lex.grade_inl`: if `α` and `α ⊕ₗ β` are graded by `ℕ` with minimal elements in grade zero,
+  then the elements of `α` keep their grade in `α ⊕ₗ β`.
+* `Sum.Lex.grade_inr`: if `α`, `β` and `α ⊕ₗ β` are graded by `ℕ` with minimal elements in grade
+  zero and `a` is a maximal element of `α`, then the grade of an element of `β` goes up by
+  `grade ℕ a + 1` in `α ⊕ₗ β`.
 
 ## References
 
@@ -106,7 +108,7 @@ def gradeMinOrder [Nonempty α] [WellFoundedGT α] (m : ℕ)
   grade_strictMono x y h := by
     obtain ⟨a | a, rfl⟩ := toLex.surjective x <;> obtain ⟨b | b, rfl⟩ := toLex.surjective y
     · exact grade_strictMono (inl_lt_inl_iff.1 h)
-    · have ham := TauCeti.grade_le_of_forall_isMax hm a
+    · have ham := TauCeti.grade_le_of_forall_isMax (fun c hc ↦ (hm c hc).le) a
       simp only [ofLex_toLex, elim_inl, elim_inr]
       omega
     · exact absurd h not_inr_lt_inl
@@ -135,15 +137,17 @@ theorem grade_gradeMinOrder [Nonempty α] [WellFoundedGT α] (m : ℕ)
 variable [GradeMinOrder ℕ (α ⊕ₗ β)]
 
 omit [GradeMinOrder ℕ β] in
-/-- The elements of the first summand keep their grade in an ordinal sum. -/
+/-- Let `α` and the ordinal sum `α ⊕ₗ β` be graded by `ℕ` with minimal elements in grade zero. Then
+the elements of `α` keep their grade in `α ⊕ₗ β`. -/
 @[simp]
 theorem grade_inl (a : α) : grade ℕ (toLex (inl a : α ⊕ β)) = grade ℕ a :=
   GradeMinOrder.grade_eq_grade
     (.liftRight (fun a : α ↦ toLex (inl a : α ⊕ β)) inl_strictMono
       (fun _ _ ↦ inl_covBy_inl_iff.2) fun _ ↦ isMin_inl_iff.2) _ a
 
-/-- If `a` is a maximal element of the first summand, then in an ordinal sum the grade of an element
-of the second summand is its grade there plus `grade ℕ a + 1`. -/
+/-- Let `α`, `β` and the ordinal sum `α ⊕ₗ β` be graded by `ℕ` with minimal elements in grade zero,
+and let `a` be a maximal element of `α`. Then the grade in `α ⊕ₗ β` of an element of `β` is its
+grade in `β` plus `grade ℕ a + 1`. -/
 theorem grade_inr {a : α} (ha : IsMax a) (b : β) :
     grade ℕ (toLex (inr b : α ⊕ β)) = grade ℕ a + 1 + grade ℕ b := by
   have hlt (b : β) : grade ℕ a < grade ℕ (toLex (inr b : α ⊕ β)) := by
