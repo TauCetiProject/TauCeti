@@ -17,7 +17,7 @@ public import TauCeti.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Algebra.Ring.Pi
 import TauCeti.LinearAlgebra.End.Idempotent
-
+import TauCeti.Data.Matrix.Composition
 import TauCeti.Data.Matrix.Basic
 
 /-!
@@ -56,6 +56,8 @@ modules exactly when the matrices are equivalent.
 * `Matrix.idempotentEquivalent_submatrix`, `Matrix.idempotentEquivalent_conj`,
   `Matrix.IdempotentEquivalent.fromBlocks`, `Matrix.IdempotentEquivalent.map`: invariance under
   relabelling, conjugation, block sums and ring homomorphisms.
+* `Matrix.idempotentEquivalent_comp_iff`: flattening matrices of matrices by `Matrix.comp`
+  preserves and reflects equivalence of idempotents.
 * `Matrix.idempotentEquivalent_prod_iff`, `Matrix.idempotentEquivalent_pi_iff`: over a product
   of semirings, equivalence of idempotents is checked componentwise.
 * `Matrix.idempotentEquivalent_zero_iff`,
@@ -104,6 +106,11 @@ idempotent. -/
 theorem IsIdempotentElem.matrix_map {e : Matrix ι ι A}
     (he : IsIdempotentElem e) (f : F) : IsIdempotentElem (e.map f) := by
   rw [IsIdempotentElem, ← Matrix.map_mul, he.eq]
+
+/-- The flattening of an idempotent block matrix is idempotent. -/
+theorem IsIdempotentElem.matrix_comp {κ : Type*} [Fintype κ] {e : Matrix ι ι (Matrix κ κ A)}
+    (he : IsIdempotentElem e) : IsIdempotentElem (Matrix.comp ι ι κ κ A e) := by
+  rw [IsIdempotentElem, ← Matrix.comp_mul, he.eq]
 
 /-- The matrix over `A × B` with components two idempotent matrices `e₁` over `A` and `e₂` over
 `B` is idempotent. -/
@@ -384,6 +391,15 @@ theorem _root_.IsIdempotentElem.idempotentEquivalent_fromBlocks_fromBlocks_zero 
     ext ((_ | _) | _) ((_ | _) | _) <;> simp [σ]
   rw [hEq]
   simpa using (he.idempotentEquivalent_fromBlocks_zero_right (m ⊕ n)).submatrix σ (Equiv.refl ι)
+
+/-- **Flattening and equivalence of idempotents.** Two matrices over `Matrix n n A` are equivalent
+idempotents exactly when their flattenings over `A` are. -/
+@[simp]
+theorem idempotentEquivalent_comp_iff {n : Type*} [Fintype n] {e : Matrix ι ι (Matrix n n A)}
+    {f : Matrix κ κ (Matrix n n A)} :
+    IdempotentEquivalent (comp ι ι n n A e) (comp κ κ n n A f) ↔ IdempotentEquivalent e f := by
+  simp only [idempotentEquivalent_iff, (comp ι κ n n A).surjective.exists,
+    (comp κ ι n n A).surjective.exists, ← comp_mul, EmbeddingLike.apply_eq_iff_eq]
 
 end NonUnitalNonAssocSemiring
 

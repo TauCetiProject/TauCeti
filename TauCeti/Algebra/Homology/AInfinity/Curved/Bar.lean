@@ -41,6 +41,13 @@ bar differential of the uncurved algebra
 is the algebraic direct sum of the tensor powers, so every word is finite and every sum above is
 finite; no completion is needed to state or prove the equivalence.
 
+The Taylor map of `D`, the curvature on the empty word included, is
+`TauCeti.CurvedAInfinityAlgebra.taylor`, and `D` is the graded coderivation with that Taylor map.
+Conversely a map `F : Tᶜ(sA) ⟶ sA` of degree one whose graded coderivation squares to zero is the
+Taylor map of a curved `A∞` algebra (`TauCeti.CurvedAInfinityAlgebra.ofTaylor`), whose operations
+are the curved desuspension of `F` (`TauCeti.AInfinity.curvedDesuspension`) and whose curvature is
+`F 1`.
+
 ## Main definitions
 
 * `TauCeti.AInfinity.curvedBarDifferential`: the coderivation of the coaugmented tensor coalgebra
@@ -49,6 +56,11 @@ finite; no completion is needed to state or prove the equivalence.
 * `TauCeti.CurvedAInfinityAlgebra.barDifferential`: the bar coderivation of a curved `A∞` algebra.
 * `TauCeti.CurvedAInfinityAlgebra.ofBarDifferential`: a curved `A∞` algebra from operations whose
   bar coderivation squares to zero.
+* `TauCeti.CurvedAInfinityAlgebra.taylor`: the suspended Taylor map of a curved `A∞` algebra, the
+  curvature on the empty word included.
+* `TauCeti.AInfinity.curvedDesuspension`: the operations with a given Taylor map.
+* `TauCeti.CurvedAInfinityAlgebra.ofTaylor`: a curved `A∞` algebra from a Taylor map of degree one
+  whose graded coderivation squares to zero.
 
 ## Main results
 
@@ -65,6 +77,17 @@ finite; no completion is needed to state or prove the equivalence.
   algebra squares to zero.
 * `TauCeti.AInfinityAlgebra.barDifferential_toCurvedAInfinityAlgebra`: for an uncurved `A∞`
   algebra it is the coaugmented bar differential.
+* `TauCeti.AInfinity.curvedBarDifferential_curvedDesuspension`: the curved bar coderivation of the
+  curved desuspension of `F` is the graded coderivation with Taylor map `F`.
+* `TauCeti.CurvedAInfinityAlgebra.barDifferential_eq_gradedCoderiv` and
+  `TauCeti.CurvedAInfinityAlgebra.taylor_barDifferential`: the bar coderivation is the graded
+  coderivation with Taylor map `TauCeti.CurvedAInfinityAlgebra.taylor`, which vanishes after it.
+* `TauCeti.CurvedAInfinityAlgebra.taylor_of_tprod_const`: on the word `b ⋯ b` of length `n` in an
+  element of degree one, the Taylor map is `(-1)^{n(n-1)/2} mₙ(b, …, b)`.
+* `TauCeti.CurvedAInfinityAlgebra.ext_of_taylor`: a curved `A∞` algebra is determined by its grading
+  and its Taylor map.
+* `TauCeti.AInfinityAlgebra.taylor_toCurvedAInfinityAlgebra`: for an uncurved `A∞` algebra the
+  Taylor map is the uncurved one on the words of positive length.
 
 ## References
 
@@ -307,6 +330,79 @@ theorem curvedBarDifferential_comp_self_eq_zero_iff
       ← of_def] using hq
   exact LinearMap.congr_fun hz w
 
+/-! ### Operations from a Taylor map -/
+
+section Desuspension
+
+variable (G) (F : TensorWords R A →ₗ[R] A)
+
+/-- The **curved desuspension** of a Taylor map `F : Tᶜ(sA) ⟶ sA` on the coaugmented tensor
+coalgebra: the operations whose curved bar coderivation is the graded coderivation with Taylor map
+`F`. In arity zero it is the constant `F 1`, the curvature; in positive arity it is the
+desuspension of the restriction of `F` to the words of positive length. -/
+noncomputable def curvedDesuspension :
+    ∀ n : ℕ, MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) A
+  | 0 => MultilinearMap.constOfIsEmpty (RingHom.id R) _ (F 1)
+  | n + 1 => desuspension G (F ∘ₗ reducedInclusion R A) (n + 1)
+
+/-- In arity zero, the curved desuspension of `F` is the constant `F 1`. -/
+@[simp]
+theorem curvedDesuspension_zero_apply (x : Fin 0 → A) : curvedDesuspension G F 0 x = F 1 :=
+  (rfl)
+
+/-- In positive arity, the curved desuspension of `F` is the desuspension of the restriction of `F`
+to the words of positive length. -/
+theorem curvedDesuspension_of_pos {n : ℕ} (hn : 0 < n) :
+    curvedDesuspension G F n = desuspension G (F ∘ₗ reducedInclusion R A) n := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn.ne'
+  rfl
+
+/-- The curved desuspension evaluates `F` on the word of Koszul-twisted letters; in arity zero
+that word is the empty word. -/
+theorem curvedDesuspension_apply {n : ℕ} (x : Fin n → A) :
+    curvedDesuspension G F n x =
+      F (of R A n (PiTensorProduct.tprod R fun i ↦ G.koszulTwist ((n : ℤ) - 1 - i) (x i))) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · rw [curvedDesuspension_zero_apply, one_eq_of_zero]
+    congr 3
+    exact funext fun i ↦ i.elim0
+  rw [curvedDesuspension_of_pos G F hn, desuspension_apply G _ hn, LinearMap.comp_apply,
+    reducedInclusion_of]
+
+/-- Suspending the curved desuspension of `F` gives back `F` on the words of positive length. -/
+@[simp]
+theorem suspensionTaylor_curvedDesuspension :
+    suspensionTaylor G (curvedDesuspension G F) = F ∘ₗ reducedInclusion R A := by
+  rw [← suspensionTaylor_desuspension G (F ∘ₗ reducedInclusion R A)]
+  refine ReducedTensorWords.linearMap_ext R A fun n x ↦ ?_
+  rw [suspensionTaylor_of_tprod, suspensionTaylor_of_tprod,
+    curvedDesuspension_of_pos G F n.property]
+
+/-- **The curved bar coderivation of the curved desuspension of `F` is the graded coderivation with
+Taylor map `F`**, constant coefficient included. -/
+@[simp]
+theorem curvedBarDifferential_curvedDesuspension :
+    curvedBarDifferential G (curvedDesuspension G F) = gradedCoderiv (G.shift 1) F 1 := by
+  rw [curvedBarDifferential_def, suspensionTaylor_curvedDesuspension,
+    curvedDesuspension_zero_apply,
+    comp_reducedInclusion_comp_reducedProjection_add_smulRight]
+
+variable {G F} in
+/-- The curved desuspension of a Taylor map of degree one for the suspended grading has, in each
+arity `n`, the degree `2 - n` of a curved `A∞` operation. -/
+theorem isHomogeneous_curvedDesuspension
+    (hF : LinearMap.IsHomogeneous F (gradedPiece (G.shift 1)) (G.shift 1).piece 1) (n : ℕ) :
+    MultilinearMap.IsHomogeneous (curvedDesuspension G F n) (fun _ ↦ G.piece) G.piece (2 - n) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · refine MultilinearMap.isHomogeneous_def.2 fun d x _ ↦ ?_
+    simpa [InternalGrading.shift_piece, one_add_one_eq_two] using
+      hF.map_mem (one_mem_gradedPiece (G.shift 1))
+  · rw [curvedDesuspension_of_pos G F hn]
+    exact isHomogeneous_desuspension (LinearMap.isHomogeneous_def.2 fun _ _ hw ↦
+      hF.map_mem (mem_gradedPiece_of_reducedInclusion hw))
+
+end Desuspension
+
 end AInfinity
 
 /-! ### The bar coderivation of a curved `A∞` algebra -/
@@ -406,6 +502,183 @@ bar coderivation. -/
 theorem ofBarDifferential_self (hsq) : ofBarDifferential 𝒜.grading 𝒜.m 𝒜.m_degree hsq = 𝒜 :=
   ext rfl rfl
 
+/-! ### The Taylor map -/
+
+/-- The **suspended Taylor map** of a curved `A∞` algebra, on the coaugmented tensor coalgebra of
+its suspension: the suspension of the operations of positive arity on the words of positive
+length, and the curvature on the empty word. It is the letter component of the bar coderivation
+(`TauCeti.CurvedAInfinityAlgebra.letter_reducedProjection_barDifferential_eq_taylor`), which is
+the graded coderivation with this Taylor map
+(`TauCeti.CurvedAInfinityAlgebra.barDifferential_eq_gradedCoderiv`). -/
+noncomputable def taylor : TensorWords R A →ₗ[R] A :=
+  AInfinity.suspensionTaylor 𝒜.grading 𝒜.m ∘ₗ reducedProjection R A +
+    (counit R A).smulRight 𝒜.curvature
+
+theorem taylor_apply (w : TensorWords R A) :
+    𝒜.taylor w = AInfinity.suspensionTaylor 𝒜.grading 𝒜.m (reducedProjection R A w) +
+      counit R A w • 𝒜.curvature :=
+  (rfl)
+
+/-- On the empty word the Taylor map is the curvature. -/
+@[simp]
+theorem taylor_one : 𝒜.taylor 1 = 𝒜.curvature := by
+  simp [taylor_apply]
+
+/-- On the words of positive length the Taylor map is the suspension of the operations. -/
+@[simp]
+theorem taylor_reducedInclusion (z : ReducedTensorWords R A) :
+    𝒜.taylor (reducedInclusion R A z) = AInfinity.suspensionTaylor 𝒜.grading 𝒜.m z := by
+  simp [taylor_apply]
+
+/-- On a pure tensor word the Taylor map is the operation of that arity, with the `i`-th letter
+twisted by the Koszul twist of parameter `n - 1 - i`; on the empty word it is the curvature. -/
+theorem taylor_of_tprod {n : ℕ} (x : Fin n → A) :
+    𝒜.taylor (of R A n (PiTensorProduct.tprod R x)) =
+      𝒜.m n fun i ↦ 𝒜.grading.koszulTwist ((n : ℤ) - 1 - i) (x i) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · rw [m_zero_apply, ← taylor_one, one_eq_of_zero]
+    congr 3
+    exact funext fun i ↦ i.elim0
+  rw [taylor_apply, reducedProjection_of_of_pos R A hn, AInfinity.suspensionTaylor_of_tprod,
+    counit_of_of_ne_zero R A hn.ne', zero_smul, add_zero]
+
+/-- On `n` copies of an element of degree one, the Taylor map is the operation of arity `n` with
+the Maurer--Cartan sign `(-1)^{n(n-1)/2}`, the Koszul sign of `s^{⊗n}` on letters of degree one;
+for `n = 0` it is the curvature. -/
+theorem taylor_of_tprod_const {b : A} (hb : b ∈ 𝒜.grading.piece 1) (n : ℕ) :
+    𝒜.taylor (of R A n (PiTensorProduct.tprod R fun _ ↦ b)) =
+      negOnePowCast R (n.choose 2) • 𝒜.m n fun _ ↦ b := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · rw [← cons_pow_apply_one_eq_of, pow_zero, one_apply_eq_self, taylor_one, m_zero_apply,
+      Nat.choose_zero_succ, Nat.cast_zero, negOnePowCast_zero, one_smul]
+  have h := (AInfinity.isSuspension_def _ _ _).1
+    (AInfinity.isSuspension_suspensionTaylor 𝒜.grading 𝒜.m) n hn (fun _ ↦ 1) (fun _ ↦ b)
+    (fun _ _ ↦ hb)
+  rw [MultilinearMap.evalNat_suspend, MultilinearMap.suspExp_const, mul_one,
+    MultilinearMap.evalNat_def] at h
+  rw [taylor_apply, reducedProjection_of_of_pos R A hn, counit_of_of_ne_zero R A hn.ne',
+    zero_smul, add_zero, h]
+
+/-- On a one-letter word the Taylor map is the unary operation. -/
+@[simp]
+theorem taylor_cons_one (x : A) : 𝒜.taylor (cons R A x 1) = 𝒜.m 1 ![x] := by
+  rw [cons_one_eq_of, 𝒜.taylor_of_tprod]
+  congr 1
+  funext i
+  fin_cases i
+  simp [InternalGrading.koszulTwist_zero]
+
+/-- On a two-letter word the Taylor map is the binary operation, with the suspension sign carried
+by the degree-one Koszul twist of the first letter. -/
+@[simp]
+theorem taylor_cons_cons_one (x y : A) :
+    𝒜.taylor (cons R A x (cons R A y 1)) = 𝒜.m 2 ![𝒜.grading.koszulTwist 1 x, y] := by
+  rw [cons_one_eq_of, cons_of_tprod]
+  -- The word has length `1 + 1`, which is `2` by computation.
+  refine (𝒜.taylor_of_tprod (n := 2) (Fin.cons x ![y])).trans ?_
+  congr 1
+  funext i
+  fin_cases i <;> simp [InternalGrading.koszulTwist_zero]
+
+/-- The Taylor map vanishes on the words of length `n` when the operation of arity `n` vanishes;
+for `n = 0` that operation is the curvature. -/
+theorem taylor_of_eq_zero_of_m_eq_zero {n : ℕ} (h : 𝒜.m n = 0) (z : TensorPower R n A) :
+    𝒜.taylor (of R A n z) = 0 := by
+  induction z using PiTensorProduct.induction_on with
+  | smul_tprod r x =>
+    rw [map_smul, map_smul, 𝒜.taylor_of_tprod, h, _root_.zero_apply, smul_zero]
+  | add y y' hy hy' => rw [map_add, map_add, hy, hy', add_zero]
+
+/-- `𝒜.m n x` evaluates the Taylor map on the pure tensor word whose `i`-th letter is twisted by the
+Koszul twist of parameter `n - 1 - i`; in arity zero that word is the empty word. -/
+theorem m_apply_eq_taylor_of_tprod_koszulTwist {n : ℕ} (x : Fin n → A) :
+    𝒜.m n x = 𝒜.taylor (of R A n
+      (PiTensorProduct.tprod R fun i ↦ 𝒜.grading.koszulTwist ((n : ℤ) - 1 - i) (x i))) := by
+  simp only [taylor_of_tprod 𝒜, InternalGrading.koszulTwist_koszulTwist]
+
+/-- The letter component of the bar coderivation is the Taylor map. -/
+theorem letter_reducedProjection_barDifferential_eq_taylor (w : TensorWords R A) :
+    ReducedTensorWords.letter R A (reducedProjection R A (𝒜.barDifferential w)) = 𝒜.taylor w := by
+  rw [letter_reducedProjection_barDifferential, taylor_apply]
+
+/-- The bar coderivation is the graded coderivation whose Taylor map is the Taylor map of the
+algebra, constant coefficient included. -/
+theorem barDifferential_eq_gradedCoderiv :
+    𝒜.barDifferential = gradedCoderiv (𝒜.grading.shift 1) 𝒜.taylor 1 := by
+  rw [barDifferential_def, AInfinity.curvedBarDifferential_def, m_zero_apply]
+  rfl
+
+/-- The Taylor map vanishes after the bar coderivation: this is the letter component of the
+equation `D ∘ D = 0`. -/
+@[simp]
+theorem taylor_barDifferential (w : TensorWords R A) : 𝒜.taylor (𝒜.barDifferential w) = 0 := by
+  rw [← letter_reducedProjection_barDifferential_eq_taylor, ← LinearMap.comp_apply
+    𝒜.barDifferential, barDifferential_sq, LinearMap.zero_apply, map_zero, map_zero]
+
+/-- The Taylor map has degree one for the suspended grading, its value on the empty word
+included. -/
+theorem isHomogeneous_taylor :
+    LinearMap.IsHomogeneous 𝒜.taylor (gradedPiece (𝒜.grading.shift 1))
+      (𝒜.grading.shift 1).piece 1 :=
+  LinearMap.isHomogeneous_def.2 fun D w hw ↦ by
+    rw [← letter_reducedProjection_barDifferential_eq_taylor]
+    simpa using (ReducedTensorWords.isHomogeneous_letter _).map_mem
+      ((isHomogeneous_reducedProjection _).map_mem (𝒜.isHomogeneous_barDifferential.map_mem hw))
+
+/-- Curved `A∞` algebras are determined by their grading and their Taylor map. -/
+theorem ext_of_taylor {𝒜 𝒜' : CurvedAInfinityAlgebra R A} (hG : 𝒜.grading = 𝒜'.grading)
+    (h : 𝒜.taylor = 𝒜'.taylor) : 𝒜 = 𝒜' := by
+  refine ext hG (funext fun n ↦ ?_)
+  ext x
+  rw [m_apply_eq_taylor_of_tprod_koszulTwist 𝒜, m_apply_eq_taylor_of_tprod_koszulTwist 𝒜', h, hG]
+
+/-- The curved `A∞` algebra whose suspended Taylor map is `F`, a map of degree one for the
+suspended grading whose graded coderivation squares to zero. Its operations are the curved
+desuspension of `F`; in particular its curvature is `F 1`. -/
+noncomputable def ofTaylor (G : InternalGrading R A ℤ) (F : TensorWords R A →ₗ[R] A)
+    (hF : LinearMap.IsHomogeneous F (gradedPiece (G.shift 1)) (G.shift 1).piece 1)
+    (hsq : gradedCoderiv (G.shift 1) F 1 ∘ₗ gradedCoderiv (G.shift 1) F 1 = 0) :
+    CurvedAInfinityAlgebra R A :=
+  ofBarDifferential G (AInfinity.curvedDesuspension G F)
+    (AInfinity.isHomogeneous_curvedDesuspension hF)
+    (by rwa [AInfinity.curvedBarDifferential_curvedDesuspension])
+
+@[simp]
+theorem ofTaylor_grading (G : InternalGrading R A ℤ) (F : TensorWords R A →ₗ[R] A) (hF hsq) :
+    (ofTaylor G F hF hsq).grading = G :=
+  (rfl)
+
+@[simp]
+theorem ofTaylor_m (G : InternalGrading R A ℤ) (F : TensorWords R A →ₗ[R] A) (hF hsq) :
+    (ofTaylor G F hF hsq).m = AInfinity.curvedDesuspension G F :=
+  (rfl)
+
+/-- The curvature of the curved `A∞` algebra with Taylor map `F` is `F 1`. -/
+@[simp]
+theorem curvature_ofTaylor (G : InternalGrading R A ℤ) (F : TensorWords R A →ₗ[R] A) (hF hsq) :
+    (ofTaylor G F hF hsq).curvature = F 1 := by
+  rw [← m_zero_apply _ ![], ofTaylor_m, AInfinity.curvedDesuspension_zero_apply]
+
+/-- The bar coderivation of the curved `A∞` algebra with Taylor map `F` is the graded
+coderivation with Taylor map `F`. -/
+@[simp]
+theorem barDifferential_ofTaylor (G : InternalGrading R A ℤ) (F : TensorWords R A →ₗ[R] A)
+    (hF hsq) : (ofTaylor G F hF hsq).barDifferential = gradedCoderiv (G.shift 1) F 1 :=
+  AInfinity.curvedBarDifferential_curvedDesuspension G F
+
+/-- The Taylor map of the curved `A∞` algebra with Taylor map `F` is `F`. -/
+@[simp]
+theorem taylor_ofTaylor (G : InternalGrading R A ℤ) (F : TensorWords R A →ₗ[R] A) (hF hsq) :
+    (ofTaylor G F hF hsq).taylor = F :=
+  LinearMap.ext fun w ↦ by
+    rw [← letter_reducedProjection_barDifferential_eq_taylor, barDifferential_ofTaylor,
+      letter_reducedProjection_gradedCoderiv]
+
+/-- A curved `A∞` algebra is the curved `A∞` algebra with its own Taylor map. -/
+@[simp]
+theorem ofTaylor_taylor (hF hsq) : ofTaylor 𝒜.grading 𝒜.taylor hF hsq = 𝒜 :=
+  ext_of_taylor rfl (taylor_ofTaylor ..)
+
 end CurvedAInfinityAlgebra
 
 namespace AInfinityAlgebra
@@ -420,6 +693,17 @@ theorem barDifferential_toCurvedAInfinityAlgebra (𝒜 : AInfinityAlgebra R A) :
   rw [CurvedAInfinityAlgebra.barDifferential_def, AInfinity.curvedBarDifferential_eq_add,
     coaugmentedBarDifferential_def, barDifferential_def]
   simp [𝒜.m_zero, (AInfinity.isSuspension_suspensionTaylor _ _).taylor_eq 𝒜.taylor_isSuspension]
+
+/-- The Taylor map of an uncurved `A∞` algebra regarded as a curved one is its suspended Taylor
+map on the words of positive length, and zero on the empty word. -/
+@[simp]
+theorem taylor_toCurvedAInfinityAlgebra (𝒜 : AInfinityAlgebra R A) :
+    𝒜.toCurvedAInfinityAlgebra.taylor = 𝒜.taylor ∘ₗ TensorWords.reducedProjection R A := by
+  refine LinearMap.ext fun w ↦ ?_
+  rw [CurvedAInfinityAlgebra.taylor_apply, curvature_toCurvedAInfinityAlgebra, smul_zero, add_zero,
+    toCurvedAInfinityAlgebra_grading, toCurvedAInfinityAlgebra_m,
+    (AInfinity.isSuspension_suspensionTaylor _ _).taylor_eq 𝒜.taylor_isSuspension,
+    LinearMap.comp_apply]
 
 end AInfinityAlgebra
 

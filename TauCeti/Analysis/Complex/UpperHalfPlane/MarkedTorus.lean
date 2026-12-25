@@ -79,6 +79,13 @@ def torusPeriodClass (τ : ℍ) (i : Fin 2) :
     ((singularChains ℤ).obj (TopCat.of τ.ComplexTorus)).homology 1 :=
   τ.periodPair.lattice.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv.symm (τ.torusPeriod i)
 
+/-- The inverse first homology equivalence sends each ordered period to its marked class. -/
+@[simp]
+theorem orbitRelQuotientFirstHomologyEquiv_symm_torusPeriod (τ : ℍ) (i : Fin 2) :
+    τ.periodPair.lattice.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv.symm
+      (τ.torusPeriod i) = τ.torusPeriodClass i := by
+  rfl
+
 /-- The marking class is represented by the projected segment from `b` to `b + τ.torusPeriod i`
 for every choice of the lift `b` of the base point. -/
 theorem torusPeriodClass_eq_loopClass (τ : ℍ) (i : Fin 2) (b : ℂ) :
@@ -92,7 +99,7 @@ theorem torusPeriodClass_eq_loopClass (τ : ℍ) (i : Fin 2) (b : ℂ) :
 theorem orbitRelQuotientFirstHomologyEquiv_torusPeriodClass (τ : ℍ) (i : Fin 2) :
     (τ.periodPair.lattice.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv
         (τ.torusPeriodClass i) : ℂ) = ![1, (τ : ℂ)] i := by
-  simp [torusPeriodClass]
+  simp only [torusPeriodClass, LinearEquiv.apply_symm_apply, coe_torusPeriod]
 
 private theorem orbitRelQuotientFirstHomologyEquiv_zsmul_torusPeriodClass_add (τ : ℍ) (m n : ℤ) :
     (τ.periodPair.lattice.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv

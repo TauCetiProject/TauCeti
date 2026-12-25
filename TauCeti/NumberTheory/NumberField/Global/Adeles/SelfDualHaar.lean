@@ -8,8 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FundamentalDomain
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.LocalAddChar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.NormalizedHaar
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.StandardFiniteAdeleHaar
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
-import TauCeti.NumberTheory.NumberField.Global.Adeles.StandardFiniteAdeleHaar
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
@@ -69,6 +69,8 @@ is, using Lebesgue measure on the mixed space for `K_∞`, would give `2^{-r₂}
   normalized Haar measure `adeleHaar`.
 * `TauCeti.GlobalNumberFields.adeleHaar_adeleFundamentalDomain_eq_one_iff`: this is `1` exactly
   when `|d_K| = 1`.
+* `TauCeti.GlobalNumberFields.adeleSelfDualHaar_eq_prod_volume`: the self-dual measure is
+  Lebesgue measure on the mixed space, transported to `K_∞`, times `standardFiniteAdeleHaar`.
 * `TauCeti.GlobalNumberFields.adeleSelfDualHaar_adeleFundamentalDomain`,
   `MeasureTheory.IsAddFundamentalDomain.adeleSelfDualHaar_eq_one`: `𝔸_K / K` has
   self-dual volume one.
@@ -78,6 +80,11 @@ is, using Lebesgue measure on the mixed space for `K_∞`, would give `2^{-r₂}
   additive Haar measure on `𝔸_K` is its mass of `F × Ô` times the self-dual measure.
 
 ## References
+
+The product form `adeleSelfDualHaar_eq_prod_volume` is the covolume normalization of
+`New.SiegelWeil.siegel_weil_one_vector` in `src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean).
 
 The comparison is adapted from `additiveTamagawaMeasure`,
 `additiveTamagawaMeasure_restrictedProduct` and the covolume computation in
@@ -218,7 +225,7 @@ open scoped Classical in
 the form in which `measure_adeleFundamentalDomain_eq_one` computes the mass of `F × Ô`. The factor
 `2^{r₂}` moves from `infiniteAdeleHaar` to the finite factor
 (`standardFiniteAdeleHaar_eq_smul_finiteAdeleSelfDualHaar`). -/
-private theorem adeleSelfDualHaar_eq_prod_volume :
+theorem adeleSelfDualHaar_eq_prod_volume :
     adeleSelfDualHaar K =
       ((volume : Measure (mixedEmbedding.mixedSpace K)).map
         (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm).prod (standardFiniteAdeleHaar K) := by

@@ -12,8 +12,8 @@ public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.Isocrystal
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
+import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Localization.FractionRing
-import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 import TauCeti.RingTheory.RootsOfUnity.MinimalPeriod
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
@@ -29,7 +29,8 @@ monodromy operator `N` with `N Φ = p Φ N` on a finite-dimensional isocrystal i
 When `k` is a field, `W(k)` is a discrete valuation ring with uniformizer `p`, and its valuation
 `v` on `K(p, k)` is a rank-one discrete valuation with uniformizer `p` that the Frobenius
 preserves. These are the hypotheses under which the Newton slopes of a semilinear map are
-unique and form a Newton vector (`TauCeti.RingTheory.Isocrystal.DecentBasis`).
+unique (`TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic`) and form a Newton vector
+(`TauCeti.RingTheory.Isocrystal.DecentBasis`).
 
 When `k` is algebraically closed, the Frobenius of `K(p, k)` has elements of every minimal period
 `n ≥ 1`, and elements that are not periodic: it acts on the Witt coordinates by `x ↦ x ^ p`, so it
@@ -154,19 +155,21 @@ theorem valuation_frobenius (x : K(p, k)) :
   valuation_ringEquivOfRingEquiv (frobeniusEquiv p k)
     (IsLocalRing.map_ringEquiv_maximalIdeal (frobeniusEquiv p k)).symm x
 
+/-- For a perfect field `k`, the valuation of `K(p, k)` attached to the discrete valuation ring
+`W(k)` takes the value `exp (-1)` at `p`. -/
+theorem valuation_natCast_p :
+    (IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k) (p : K(p, k)) =
+      WithZero.exp (-1) := by
+  simpa using TauCeti.IsDiscreteValuationRing.valuation_algebraMap_of_irreducible K(p, k)
+    (WittVector.irreducible p (k := k))
+
 /-- For a perfect field `k`, `p` is a uniformizer of the valuation of `K(p, k)` attached to the
 discrete valuation ring `W(k)`. -/
 theorem isUniformizer_natCast :
     ((IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k)).IsUniformizer
       (p : K(p, k)) := by
-  have hp := WittVector.irreducible p (k := k)
-  have hv : (IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k)
-      (p : K(p, k)) = WithZero.exp (-1) := by
-    rw [← map_natCast (algebraMap (WittVector p k) K(p, k)), valuation_of_algebraMap,
-      intValuation_singleton _ hp.ne_zero
-        ((TauCeti.IsDiscreteValuationRing.asIdeal_maximalIdeal _).trans hp.maximalIdeal_eq)]
-  rw [Valuation.IsUniformizer.iff,
-    Valuation.IsRankOneDiscrete.generator_eq_exp_neg_one_of_mem_range ⟨_, hv⟩, Units.val_mk0, hv]
+  simpa using TauCeti.IsDiscreteValuationRing.isUniformizer_algebraMap_of_irreducible K(p, k)
+    (WittVector.irreducible p (k := k))
 
 end Valuation
 

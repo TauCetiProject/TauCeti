@@ -22,7 +22,9 @@ useful for comparing realizations of a positive-definite kernel before construct
 between their closed spans.
 
 A weighted sum of values `⟪v, x i⟫ + c` of an affine function is `⟪v, ∑ aᵢ xᵢ⟫ + c ∑ aᵢ`
-(`TauCeti.sum_mul_inner_add`).
+(`TauCeti.sum_mul_inner_add`). Likewise a weighted sum of the slacks `yᵢ (⟪v, xᵢ⟫ + c) - 1` of
+labelled constraints is `⟪v, ∑ aᵢ yᵢ xᵢ⟫ + c ∑ aᵢ yᵢ - ∑ aᵢ`
+(`TauCeti.sum_mul_mul_inner_add_sub_one`).
 
 In a real inner product space, the squared norm of a linear combination `g = ∑ sᵢ aᵢ` is
 `∑ sᵢ ⟪g, aᵢ⟫` (`Finset.norm_sum_smul_sq`). So for nonnegative coefficients, `g` vanishes as soon
@@ -68,6 +70,13 @@ theorem sum_mul_inner_add (s : Finset ι) (a : ι → 𝕜) (x : ι → E) (v : 
     ∑ i ∈ s, a i * (⟪v, x i⟫_𝕜 + c) = ⟪v, ∑ i ∈ s, a i • x i⟫_𝕜 + c * ∑ i ∈ s, a i := by
   simp only [mul_add, Finset.sum_add_distrib, inner_sum, inner_smul_right, ← Finset.sum_mul,
     mul_comm c]
+
+/-- A weighted sum of the slacks `y i * (⟪v, x i⟫ + c) - 1` of the labelled affine constraints
+`1 ≤ y i * (⟪v, x i⟫ + c)`: it is `⟪v, ∑ i, (a i * y i) • x i⟫ + c * ∑ i, a i * y i - ∑ i, a i`. -/
+theorem sum_mul_mul_inner_add_sub_one (s : Finset ι) (a y : ι → 𝕜) (x : ι → E) (v : E) (c : 𝕜) :
+    ∑ i ∈ s, a i * (y i * (⟪v, x i⟫_𝕜 + c) - 1) =
+      ⟪v, ∑ i ∈ s, (a i * y i) • x i⟫_𝕜 + c * ∑ i ∈ s, a i * y i - ∑ i ∈ s, a i := by
+  simp only [mul_sub, mul_one, Finset.sum_sub_distrib, ← mul_assoc, sum_mul_inner_add]
 
 /-- The inner product of two `Finsupp.linearCombination`s is a double sum over the coefficient
 supports, with the left coefficients conjugated by `star`. -/

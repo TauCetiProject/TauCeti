@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.DdbarForm.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.DC
+public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Real
 import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
 
 /-!
@@ -35,6 +36,9 @@ the second derivative.
   evaluated on a pair of tangent vectors.
 * `TauCeti.ddbarForm_apply_eq_I_smul_del_delBar_apply`: `i∂∂bar u = i ∂∂bar u`, the latter
   computed with the Dolbeault operators, evaluated on a pair of tangent vectors.
+* `TauCeti.iDelDelBar_ofFunction_val`, `TauCeti.exists_mem_exactForms_val_eq_ddbarForm`: for smooth
+  `u`, the form `i∂∂bar u` is the operator `i∂∂bar` on real forms
+  (`TauCeti.SmoothAlmostComplexStructure.iDelDelBar`) applied to `u`, and is exact.
 -/
 
 public section
@@ -145,7 +149,7 @@ theorem ddbarForm_apply_eq_inv_two_smul_mextDerivₗ_dC_apply {u : M → ℝ}
     rw [hLd.fderiv]
     simp
   -- Read `d dᶜ f` in the chart at `x`, where `dᶜ f` is the covector field `L`.
-  have key := extDeriv_ofSubsingletonLIE_apply_pair hLd.differentiableAt v w
+  have key := extDeriv_ofSubsingletonLIE_apply_pair (L := L) z₀ v w
   rw [hfL, hfL] at key
   rw [mextDerivₗ_apply, mextDeriv_eq_extDeriv_inChartAt,
     (inChartAt_dC_eventuallyEq f hf x).extDeriv_eq]
@@ -170,5 +174,28 @@ theorem ddbarForm_apply_eq_I_smul_del_delBar_apply {u : M → ℝ}
   rw [SmoothForm.smul_toRoughForm, Pi.smul_apply, _root_.smul_apply, smul_smul]
   congr 1
   field_simp
+
+/-- For a smooth real function `u`, the form `i∂∂bar u` is the smooth form `i∂∂bar` of the
+`0`-form of `u`. -/
+theorem iDelDelBar_ofFunction_val (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ), ℝ⟯) :
+    ((ofComplexManifold E M).iDelDelBar (SmoothForm.ofFunction u)).val = ddbarForm E u := by
+  funext x
+  refine _root_.ContinuousAlternatingMap.ext fun a ↦ ?_
+  have ha : a = ![a 0, a 1] := by
+    funext i
+    fin_cases i <;> rfl
+  have h := ddbarForm_apply_eq_I_smul_del_delBar_apply (u := u)
+    (SmoothForm.mapCoeff ofRealCLM (SmoothForm.ofFunction u)) (fun y ↦ by simp) x (a 0) (a 1)
+  rw [ha, iDelDelBar_apply]
+  simp only [SmoothForm.mapCoeff_val_apply, ContinuousLinearMap.compContinuousAlternatingMap_coe,
+    Function.comp_apply, reCLM_apply, SmoothForm.smul_toRoughForm, Pi.smul_apply,
+    _root_.smul_apply]
+  exact (congrArg re h).symm.trans (ofReal_re _)
+
+/-- For a smooth real function `u`, the form `i∂∂bar u` underlies an exact smooth form. -/
+theorem exists_mem_exactForms_val_eq_ddbarForm {u : M → ℝ} (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ u) :
+    ∃ α ∈ exactForms 𝓘(ℝ, E) M 2, α.val = ddbarForm E u :=
+  ⟨_, iDelDelBar_mem_exactForms_ofComplexManifold (SmoothForm.ofFunction ⟨u, hu⟩),
+    iDelDelBar_ofFunction_val ⟨u, hu⟩⟩
 
 end TauCeti

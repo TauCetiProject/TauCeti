@@ -13,7 +13,6 @@ public import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Padic
 public import TauCeti.RingTheory.RootsOfUnity.CompatibleRoots
 public import TauCeti.NumberTheory.Cyclotomic.Tower
 import Mathlib.RingTheory.Norm.Basic
-import TauCeti.FieldTheory.Minpoly
 import TauCeti.NumberTheory.Cyclotomic.IntegralClosure
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.Cyclotomic
 import TauCeti.RingTheory.PowerBasis
@@ -284,10 +283,9 @@ theorem relativePowerBasis_dim (n : ℕ) : (relativePowerBasis p Ω n).dim = p :
 
 /-- The minimal polynomial of `ζ (n + 1)` over `ℚ_p(ρ n)` is `X ^ p - ζ n`. -/
 theorem minpoly_root_succ (n : ℕ) :
-    minpoly (padicCyclotomicField p Ω n) (root p Ω (n + 1)) = X ^ p - C (root p Ω n) :=
-  TauCeti.Algebra.minpoly_eq_X_pow_sub_C_of_pow_eq_of_natDegree_eq (Fact.out : p.Prime).ne_zero
-    (algebraMap_root p Ω n).symm
-    (by rw [← relativePowerBasis_gen, PowerBasis.natDegree_minpoly, relativePowerBasis_dim])
+    minpoly (padicCyclotomicField p Ω n) (root p Ω (n + 1)) = X ^ p - C (root p Ω n) := by
+  simpa using (relativePowerBasis p Ω n).minpoly_gen_eq_X_pow_sub_C
+    (a := root p Ω n) (by simp [NeZero.ne p]) (by simp)
 
 /-- The relative norm `N(ζ (n + 1)) = (-1) ^ (p + 1) * ζ n`. For odd `p` this is `ζ n`. -/
 theorem norm_root_succ (n : ℕ) :

@@ -46,8 +46,8 @@ residual of a parameter `(A', B')` is at least that of the projection onto the c
 
 * `IsLocalMin.two_mul_inner_le_norm_sq_linearAutoencoder`: at a local minimum `(A, B)`, for every
   direction `d = (dA, dB)`, `2 ⟪X - B A X, dB dA X⟫ ≤ ‖(dB A + B dA) X‖²`.
-* `IsLocalMin.isMinOn_linearAutoencoderLoss`: every local minimum of the loss is a global
-  minimum.
+* `IsLocalMin.isMinOn_linearAutoencoderLoss`, `isLocalMin_linearAutoencoderLoss_iff`: every local
+  minimum of the loss is a global minimum, and conversely.
 
 ## References
 
@@ -266,5 +266,11 @@ theorem _root_.IsLocalMin.isMinOn_linearAutoencoderLoss {X : Matrix (Fin n) ι �
       rfl
     rw [hX, norm_zero, zero_pow two_ne_zero]
     positivity
+
+/-- The local minima of the square loss of a linear autoencoder are exactly its global minima. -/
+theorem isLocalMin_linearAutoencoderLoss_iff {X : Matrix (Fin n) ι ℝ}
+    {q : Matrix (Fin p) (Fin n) ℝ × Matrix (Fin n) (Fin p) ℝ} :
+    IsLocalMin (linearAutoencoderLoss X) q ↔ IsMinOn (linearAutoencoderLoss X) Set.univ q :=
+  ⟨IsLocalMin.isMinOn_linearAutoencoderLoss, fun h => h.isLocalMin univ_mem⟩
 
 end TauCeti.Neuromanifold

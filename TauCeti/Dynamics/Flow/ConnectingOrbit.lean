@@ -115,6 +115,12 @@ theorem connectingPath_apply_of_mem_Ioo (hp : y ∈ unstableSet φ p) (hq : y �
     connectingPath hp hq s = φ (Real.log (s / (1 - s))) y := by
   simp only [connectingPath, Path.ofTendstoAtBotAtTop_apply_of_mem_Ioo _ _ _ hs, id_eq]
 
+/-- The path traced by a connecting trajectory passes through `φ t y` at the sigmoid of `t`. -/
+@[simp]
+theorem connectingPath_apply_sigmoid (hp : y ∈ unstableSet φ p) (hq : y ∈ stableSet φ q) (t : ℝ) :
+    connectingPath hp hq (unitInterval.sigmoid t) = φ t y :=
+  Path.ofTendstoAtBotAtTop_apply_sigmoid _ _ _ t
+
 /-- The path traced by a connecting trajectory passes through the point `y` defining it, at the
 middle of the unit interval. -/
 theorem connectingPath_apply_half (hp : y ∈ unstableSet φ p) (hq : y ∈ stableSet φ q) :

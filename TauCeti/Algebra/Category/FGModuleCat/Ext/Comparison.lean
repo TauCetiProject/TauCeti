@@ -61,8 +61,6 @@ universe of the modules. -/
 noncomputable def extLinearEquiv (M N : FGModuleCat.{w} A) (n : ℕ) :
     Ext.{w} M N n ≃ₗ[R] Ext.{w} M.obj N.obj n :=
   let F := forget₂ (FGModuleCat.{w} A) (ModuleCat.{w} A)
-  letI : F.PreservesProjectiveObjects :=
-    ⟨fun {X} hX ↦ (projective_obj_iff X).2 hX⟩
   LinearEquiv.ofBijective (F.mapExtLinearMap R M N n) (by
     simpa only [Functor.mapExtLinearMap_coe, Functor.mapExtAddHom_coe] using
       F.mapExt_bijective_of_preservesProjectiveObjects M N n)

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.DerivedCategory.Coproduct
 public import TauCeti.Algebra.Homology.DerivedCategory.HomologyIn
 public import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
+public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
 
 /-!
 # The derived category of complexes with quasi-coherent cohomology
@@ -33,7 +34,9 @@ complexes all of whose cohomology sheaves are quasi-coherent. It is the property
 * `DQCoh.singleFunctor_obj_mem_iff`: a module sheaf placed in one degree lies in `D_QCoh(𝒪_X)` if
   and only if it is quasi-coherent; for instance `𝒪_X[0] ∈ D_QCoh(𝒪_X)`.
 * `DQCoh.restrict`: derived restriction along an open immersion preserves `D_QCoh`, and
-  `DQCoh.mem_iff_of_iSup_eq_top`: membership in `D_QCoh(𝒪_X)` is local on `X`.
+  `DQCoh.derivedRestrict_obj_mem_iff_of_isIso`, `DQCoh.inverseImage_derivedRestrict_of_isIso`:
+  restriction along an isomorphism preserves and reflects `D_QCoh`.
+* `DQCoh.mem_iff_of_iSup_eq_top`: membership in `D_QCoh(𝒪_X)` is local on `X`.
 * `DQCoh.mapDerivedCategory_tildeFunctor_obj`: for a commutative ring `A`, the derived functor of
   `M ↦ M~` sends `D(A)` into `D_QCoh(𝒪_{Spec A})`, the easy half of the equivalence
   `D(A) ≌ D_QCoh(𝒪_{Spec A})` of [Stacks, Lemma 36.3.5](https://stacks.math.columbia.edu/tag/06Z0),
@@ -127,6 +130,22 @@ theorem DQCoh.restrict (f : U ⟶ X) [IsOpenImmersion f] {K : DerivedCategory X.
     (P' := Scheme.Modules.isQuasicoherent U) _
     (fun F (_ : F.IsQuasicoherent) ↦
       inferInstanceAs ((Scheme.Modules.restrictFunctor f).obj F).IsQuasicoherent) hK
+
+/-- Derived restriction along an isomorphism of schemes `f : U ⟶ X` keeps `D_QCoh` in both
+directions: `K|_U ∈ D_QCoh(𝒪_U)` exactly when `K ∈ D_QCoh(𝒪_X)`. -/
+@[simp]
+theorem DQCoh.derivedRestrict_obj_mem_iff_of_isIso (f : U ⟶ X) [IsIso f]
+    (K : DerivedCategory X.Modules) : DQCoh U (f.derivedRestrict.obj K) ↔ DQCoh X K :=
+  ⟨fun hK ↦ (DQCoh X).prop_of_iso
+    ((Scheme.Modules.derivedRestrictEquivalence (asIso f)).unitIso.app K).symm
+    (DQCoh.restrict (asIso f).inv hK), DQCoh.restrict f⟩
+
+/-- The inverse image of `D_QCoh(𝒪_U)` under derived restriction along an isomorphism of schemes
+`f : U ⟶ X` is `D_QCoh(𝒪_X)`. -/
+theorem DQCoh.inverseImage_derivedRestrict_of_isIso (f : U ⟶ X) [IsIso f] :
+    (DQCoh U).inverseImage f.derivedRestrict = DQCoh X := by
+  ext K
+  exact DQCoh.derivedRestrict_obj_mem_iff_of_isIso f K
 
 end Restriction
 

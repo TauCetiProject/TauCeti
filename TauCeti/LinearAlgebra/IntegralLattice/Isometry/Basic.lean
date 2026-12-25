@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
+public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.IntegralLattice.Basic
 
 /-!
@@ -370,6 +371,15 @@ theorem carrierEquiv_map_integralForm (e : Isometry L M) (x y : L) :
     M.integralForm (e.carrierEquiv x) (e.carrierEquiv y) = L.integralForm x y := by
   apply Int.cast_injective (α := ℚ)
   simp
+
+open Submodule in
+/-- The displacement of an isometry is perpendicular to every fixed vector. -/
+theorem carrierEquiv_sub_mem_orthogonal_of_fixed (g : Isometry L L) {u : L}
+    (hu : g.carrierEquiv u = u) (x : L) :
+    g.carrierEquiv x - x ∈ L.integralForm.orthogonal (ℤ ∙ u) := by
+  rw [LinearMap.BilinForm.orthogonal, Submodule.orthogonalBilin_span_singleton,
+    LinearMap.mem_ker, map_sub, sub_eq_zero]
+  simpa only [hu] using g.carrierEquiv_map_integralForm u x
 
 /-- The carrier equivalence of an isometry, as an isometric equivalence of the integral forms. -/
 def toIntegralFormIsometryEquiv (e : Isometry L M) :

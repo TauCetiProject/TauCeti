@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Regular.IsSMulRegular
+import TauCeti.Algebra.Module.Submodule.Pointwise.SMulTop
 import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Regular.IsSMulRegular
@@ -62,6 +63,11 @@ domain, an element `r` not divisible by a prime `π` is regular on `R ⧸ (π ^ 
 ## Main results
 
 * `QuotSMulTop.mk_smul_mk`: `[r] • [m] = [r • m]` in `M ⧸ x M`.
+* `QuotSMulTop.mk_eq_iff`: two elements agree in `M ⧸ x M` exactly when they differ by `x` times an
+  element of `M`; `QuotSMulTop.mk_eq_iff_of_submodule` states this for a submodule `L` of `V`, in
+  terms of elements of `V`.
+* `QuotSMulTop.bijective_iff_of_coe_inclusion`: a criterion for a map `E → L ⧸ x L` induced by an
+  inclusion `E ⊆ L` of submodules to be bijective.
 * `QuotSMulTop.subsingleton_of_isUnit`: `M ⧸ x M` is trivial for a unit `x`.
 * `QuotSMulTop.subsingleton_iff_smul_right_surjective`: `M ⧸ x M` is trivial exactly when
   multiplication by `x` on `M` is surjective.
@@ -85,8 +91,11 @@ domain, an element `r` not divisible by a prime `π` is regular on `R ⧸ (π ^ 
   `f x ∈ ⋂ₙ rⁿ M` forces `x ∈ ⋂ₙ rⁿ N`.
 * `IsSMulRegular.bijective_smul_quotient_range_sup_iInf`: for such `f` bijective modulo `r`,
   multiplication by `r` is bijective on `M ⧸ (range f + ⋂ₙ rⁿ M)`.
-* `Ideal.mapQSMulTop_span_singleton_injective`: reduction modulo `(x)` preserves injectivity of the
+* `TauCeti.injective_quotSMulTop_map_of_isSMulRegular` and
+  `Ideal.mapQSMulTop_span_singleton_injective`: reduction modulo `x` preserves injectivity of the
   first map of a short exact sequence whose last term is `x`-regular.
+* `TauCeti.bijective_quotSMulTop_map_of_range_le_smul_top`: for an exact sequence
+  `K → N → M → 0` with `K` landing in `x N`, the reduction `N ⧸ x N → M ⧸ x M` is bijective.
 * `QuotSMulTop.mem_annihilator_range_map` and `QuotSMulTop.mem_annihilator_ker_map`: if `b` kills
   the cokernel of `f`, it kills the cokernel of its reduction modulo `x`, and also the kernel when
   `f` is injective. So an inclusion of lattices of index dividing `p ^ B` induces maps on the
@@ -302,8 +311,7 @@ noncomputable def mulPow (x : R) (k : ℕ) :
     QuotSMulTop x M →ₗ[R] QuotSMulTop (x ^ (k + 1)) M :=
   Submodule.mapQ _ _ (LinearMap.lsmul R M (x ^ k)) fun _ hm ↦ by
     obtain ⟨m, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hm
-    simpa [smul_smul, ← pow_succ'] using
-      Submodule.smul_mem_pointwise_smul m (x ^ (k + 1)) (⊤ : Submodule R M) Submodule.mem_top
+    simp [smul_smul, ← pow_succ']
 
 @[simp]
 theorem mulPow_mk (x : R) (k : ℕ) (m : M) :
@@ -432,25 +440,56 @@ theorem tensorQuotEquiv_symm_apply {x : R} (hx : Module.IsTorsionBy R M x) (m : 
 
 end Module.IsTorsionBy
 
-namespace Ideal
+section ShortExact
 
 variable {R : Type*} [CommRing R] {K N M : Type*} [AddCommGroup K] [Module R K]
   [AddCommGroup N] [Module R N] [AddCommGroup M] [Module R M]
+
+namespace TauCeti
+
+variable {r : R} {f : K →ₗ[R] N} {g : N →ₗ[R] M}
+
+/-- If `r` is regular on `M`, then reducing a short exact sequence `0 → K → N → M → 0` modulo `r`
+keeps its first map injective. -/
+theorem injective_quotSMulTop_map_of_isSMulRegular (hfg : Exact f g) (hf : Injective f)
+    (hM : IsSMulRegular M r) : Injective (QuotSMulTop.map r f) := by
+  -- Mathlib's four-term lemma, applied to `0 → K → N → M`.
+  have := QuotSMulTop.map_first_exact_on_four_term_exact_of_isSMulRegular_last
+    ((LinearMap.exact_zero_iff_injective PUnit.{1} f).mpr hf) hfg hM
+  rwa [map_zero, LinearMap.exact_zero_iff_injective] at this
+
+/-- If `K` lands in `r N`, then `K ⧸ r K → N ⧸ r N` vanishes. -/
+theorem quotSMulTop_map_eq_zero_of_range_le_smul_top (hr : LinearMap.range f ≤ r • ⊤) :
+    QuotSMulTop.map r f = 0 := by
+  ext x
+  simpa [QuotSMulTop.map_apply_mk, Submodule.Quotient.mk_eq_zero] using
+    hr (LinearMap.mem_range_self f x)
+
+/-- If `K` lands in `r N`, then reducing an exact sequence `K → N → M → 0` modulo `r` makes its
+second map bijective. -/
+theorem bijective_quotSMulTop_map_of_range_le_smul_top (hfg : Exact f g) (hg : Surjective g)
+    (hr : LinearMap.range f ≤ r • ⊤) : Bijective (QuotSMulTop.map r g) := by
+  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, QuotSMulTop.map_surjective r hg⟩
+  obtain ⟨y, rfl⟩ := (QuotSMulTop.map_exact r hfg hg x).1 hx
+  rw [quotSMulTop_map_eq_zero_of_range_le_smul_top hr, LinearMap.zero_apply]
+
+end TauCeti
+
+namespace Ideal
 
 /-- Reducing a short exact sequence `0 → K → N → M → 0` modulo an element `x` that is regular on
 `M` keeps the first map injective: `K ⧸ x K → N ⧸ x N` is injective. -/
 theorem mapQSMulTop_span_singleton_injective {x : R} {f : K →ₗ[R] N} {g : N →ₗ[R] M}
     (hfg : Exact f g) (hf : Injective f) (hM : IsSMulRegular M x) :
     Injective ((span {x}).mapQSMulTop f) := by
-  -- Mathlib's four-term lemma, applied to `0 → K → N → M`.
-  have := QuotSMulTop.map_first_exact_on_four_term_exact_of_isSMulRegular_last
-    ((LinearMap.exact_zero_iff_injective PUnit.{1} f).mpr hf) hfg hM
-  rw [map_zero, LinearMap.exact_zero_iff_injective] at this
   have h := congrArg DFunLike.coe (QuotSMulTop.map_comp_quotEquivOfEq x f)
   rw [LinearMap.coe_comp, LinearMap.coe_comp] at h
-  exact (h ▸ this.comp (LinearEquiv.injective _)).of_comp
+  exact (h ▸ (TauCeti.injective_quotSMulTop_map_of_isSMulRegular hfg hf hM).comp
+    (LinearEquiv.injective _)).of_comp
 
 end Ideal
+
+end ShortExact
 
 namespace TauCeti
 
@@ -476,12 +515,9 @@ theorem isSMulRegular_quotient_range_of_injective_quotSMulTop_map (hN : IsSMulRe
 `f mod r : M ⧸ rM → N ⧸ rN` is injective exactly when `r` is regular on `N ⧸ range f`. -/
 theorem isSMulRegular_quotient_range_iff_injective_quotSMulTop_map (hf : Injective f)
     (hN : IsSMulRegular N r) :
-    IsSMulRegular (N ⧸ range f) r ↔ Injective (QuotSMulTop.map r f) := by
-  refine ⟨fun hC ↦ ?_, isSMulRegular_quotient_range_of_injective_quotSMulTop_map hN⟩
-  -- Mathlib's four-term lemma, applied to `0 → M → N → N ⧸ range f`.
-  have := QuotSMulTop.map_first_exact_on_four_term_exact_of_isSMulRegular_last
-    ((exact_zero_iff_injective PUnit.{1} f).mpr hf) (exact_map_mkQ_range f) hC
-  rwa [map_zero, exact_zero_iff_injective] at this
+    IsSMulRegular (N ⧸ range f) r ↔ Injective (QuotSMulTop.map r f) :=
+  ⟨fun hC ↦ injective_quotSMulTop_map_of_isSMulRegular (exact_map_mkQ_range f) hf hC,
+    isSMulRegular_quotient_range_of_injective_quotSMulTop_map hN⟩
 
 /-- **Surjectivity from the reduction modulo `r`.** If `r` is regular on `N`, a power of `r`
 carries every element of `N` into the range of `f`, and `f mod r` is injective, then `f` is
@@ -680,6 +716,47 @@ theorem natCard_eq_pow_finrank (r : R) (M : Type*) [AddCommGroup M] [Module R M]
     TensorProduct.piScalarRight R R (R ⧸ Ideal.span {r}) _
   rw [Nat.card_congr e.toEquiv, Nat.card_fun, Module.finrank_eq_card_chooseBasisIndex,
     Nat.card_eq_fintype_card (α := Module.Free.ChooseBasisIndex R M)]
+
+/-- Two elements of `M` agree in `M ⧸ ϖ M` exactly when they differ by `ϖ` times an element of
+`M`. -/
+theorem mk_eq_iff {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {ϖ : R} {x y : M} :
+    (Submodule.Quotient.mk x : QuotSMulTop ϖ M) = Submodule.Quotient.mk y ↔
+      ∃ w : M, x = y + ϖ • w := by
+  simp only [Submodule.Quotient.eq, Submodule.mem_smul_top_iff_exists, eq_sub_iff_add_eq',
+    eq_comm]
+
+section Submodule
+
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] {ϖ : R} {L : Submodule R V}
+
+/-- Two elements of a submodule `L` of `V` agree in `L ⧸ ϖ L` exactly when they differ in `V` by `ϖ`
+times an element of `L`. -/
+theorem mk_eq_iff_of_submodule {x y : L} :
+    (Submodule.Quotient.mk x : QuotSMulTop ϖ L) = Submodule.Quotient.mk y ↔
+      ∃ w ∈ L, (x : V) = y + ϖ • w := by
+  simp only [mk_eq_iff, Subtype.ext_iff, Submodule.coe_add, Submodule.coe_smul, Subtype.exists,
+    exists_prop]
+
+/-- A linear map `E → L ⧸ ϖ L` induced by an inclusion `E ⊆ L` is bijective exactly when no nonzero
+element of `E` lies in `ϖ L`, and `L = E + ϖ L`. The submodule `E` may be over another ring `K`. -/
+theorem bijective_iff_of_coe_inclusion {K : Type*} [Ring K] [Module K V]
+    [Module K (QuotSMulTop ϖ L)]
+    {E : Submodule K V} {i : E → L} (hi : ∀ e, (i e : V) = e)
+    {f : E →ₗ[K] QuotSMulTop ϖ L} (hf : ∀ e, f e = Submodule.Quotient.mk (i e)) :
+    Function.Bijective f ↔ (∀ e ∈ E, ∀ w ∈ L, e = ϖ • w → e = 0) ∧
+      ∀ x ∈ L, ∃ e ∈ E, ∃ w ∈ L, x = e + ϖ • w := by
+  refine and_congr ?_ ?_
+  · rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    simp only [hf, ← Submodule.Quotient.mk_zero, mk_eq_iff_of_submodule, Subtype.forall, hi,
+      Submodule.coe_zero, zero_add, Submodule.mk_eq_zero, forall_exists_index, and_imp]
+  · simp only [Function.Surjective, (Submodule.Quotient.mk_surjective _).forall, hf,
+      Subtype.forall, Subtype.exists]
+    refine forall₂_congr fun x hx => exists_congr fun e => ?_
+    rw [← exists_prop]
+    refine exists_congr fun he => ?_
+    rw [eq_comm, mk_eq_iff_of_submodule, hi]
+
+end Submodule
 
 end QuotSMulTop
 

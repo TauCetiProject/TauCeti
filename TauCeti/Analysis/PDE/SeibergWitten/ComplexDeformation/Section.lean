@@ -140,6 +140,15 @@ def deformationTargetSectionComplexStructure :
     AlmostComplexStructure (DeformationTargetSection o) :=
   (deformationTargetComplexStructure o J hJo).transport (deformationTargetSectionEquiv o)
 
+/-- `J′` on the section of a pair of forms `p` is the section of `J′ p`. -/
+@[simp]
+theorem deformationTargetSectionComplexStructure_deformationTargetSectionEquiv
+    (p : SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o) :
+    deformationTargetSectionComplexStructure o J hJo (deformationTargetSectionEquiv o p) =
+      deformationTargetSectionEquiv o (deformationTargetComplexStructure o J hJo p) := by
+  rw [deformationTargetSectionComplexStructure, AlmostComplexStructure.transport_apply,
+    LinearEquiv.symm_apply_apply]
+
 /-- `J′` on sections acts at every point `x` by `deformationComplexStructure` of `J_x` on
 `ℝ × Λ²`. -/
 theorem deformationTargetFiberEval_deformationTargetSectionComplexStructure_apply

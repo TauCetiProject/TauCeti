@@ -76,6 +76,7 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.arg_neg_div_sub_ofReal`: under the same hypotheses,
   `arg (-(z / (z - r))) = π + arg z - arg (z - r)`.
 * `Complex.arg_neg_inv_of_im_pos`: if `0 < z.im`, then `arg (-z⁻¹) = π - arg z`.
+* `Complex.arg_neg_conj_of_im_pos`: if `0 < z.im`, then `arg (-conj z) = π - arg z`.
 * `Complex.arg_I_mul`, `Complex.arg_neg_I_mul`: multiplication by `±I` shifts the argument of
   `z ≠ 0` by `±π / 2`, when the result is still in `(-π, π]`.
 * `Complex.arg_div_of_im_neg`: if `x.im < 0` and `y.im < 0`, then `arg (x / y) = arg x - arg y`.
@@ -85,6 +86,7 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.arg_sub_one_add_arg_add_one_mem_Ioc`: for `0 < re z`,
   `arg (z - 1) + arg (z + 1) ∈ (-π, π]`.
 * `Complex.arg_eq_arctan_of_re_pos`: `arg w = arctan (im w / re w)` in the open right half-plane.
+* `Complex.arg_one_add_I`: `arg (1 + i) = π / 4`.
 * `Complex.norm_mul_exp_arctan_mul_I`: the corresponding polar form in the right half-plane.
 * `Complex.norm_mul_exp_arctan_natCast_add_one_add_mul_I`: the polar form of `n + 1 + iη`.
 * `Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos`: in the open upper half-plane,
@@ -126,6 +128,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   has a neighborhood in `slitPlane` with norm bounded away from `0` and `∞` and `|arg w| ≤ α' < α`.
 * `Complex.norm_ofReal_mul_exp_mul_I`, `Complex.arg_ofReal_mul_exp_mul_I`: the point `r e^{iθ}`
   has norm `r` for `r ≥ 0`, and argument `θ` for `r > 0` and `-π < θ ≤ π`.
+* `Complex.abs_arg_ofReal_mul_exp_mul_I`: `|arg (r e^{iθ})| = |θ|` for `r > 0` and `|θ| ≤ π`,
+  including the endpoint `θ = -π`.
 * `Complex.one_add_mul_cos_div_two_le_norm_one_add_ofReal_mul_exp_mul_I`,
   `Complex.norm_one_add_ofReal_mul_exp_mul_I_le`,
   `Complex.one_add_ofReal_mul_exp_mul_I_mem_slitPlane`: along polar rays `1 + r e^{iθ}`,
@@ -340,6 +344,15 @@ theorem arg_neg_inv_of_im_pos {z : ℂ} (hz : 0 < z.im) :
   rw [arg_neg_eq_arg_add_pi_of_im_neg him, arg_inv]
   simp [hπ, sub_eq_add_neg, add_comm]
 
+open ComplexConjugate in
+/-- Reflection in the imaginary axis takes an upper-half-plane point of argument `θ` to one of
+argument `π - θ`. -/
+theorem arg_neg_conj_of_im_pos {z : ℂ} (hz : 0 < z.im) :
+    (-conj z).arg = Real.pi - z.arg := by
+  have hπ := (arg_lt_pi_iff.mpr (Or.inr hz.ne')).ne
+  rw [arg_neg_eq_arg_add_pi_of_im_neg (by simpa using hz), arg_conj]
+  simp [hπ, neg_add_eq_sub]
+
 /-- If `z ≠ 0` and `arg z ≤ π / 2`, then `arg (I * z) = arg z + π / 2`. -/
 theorem arg_I_mul {z : ℂ} (hz₀ : z ≠ 0) (hz : arg z ≤ π / 2) : arg (I * z) = arg z + π / 2 := by
   rw [arg_mul I_ne_zero hz₀ (by rw [arg_I]; constructor <;> linarith [neg_pi_lt_arg z]), arg_I]
@@ -407,6 +420,11 @@ theorem abs_arg_sub_pi_div_two_lt_iff {w : ℂ} : |w.arg - π / 2| < π / 2 ↔ 
 theorem arg_eq_arctan_of_re_pos {w : ℂ} (hw : 0 < w.re) : arg w = Real.arctan (w.im / w.re) := by
   have h := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (Or.inl hw))
   rw [← tan_arg, Real.arctan_tan h.1 h.2]
+
+/-- The argument of `1 + i` is `π / 4`. -/
+theorem arg_one_add_I : arg (1 + I) = π / 4 := by
+  rw [arg_eq_arctan_of_re_pos (by simp)]
+  simp
 
 /-- The polar form on the right half-plane: `w = |w| e^{i arctan(im w / re w)}` for
 `re w > 0`. -/
@@ -752,6 +770,16 @@ theorem arg_ofReal_mul_exp_mul_I {r θ : ℝ} (hr : 0 < r) (hθ : θ ∈ Set.Ioc
     arg (r * exp (θ * I)) = θ := by
   rw [exp_mul_I]
   exact arg_mul_cos_add_sin_mul_I hr hθ
+
+/-- The point `r e^{iθ}` with `r > 0` and `|θ| ≤ π` has `|arg (r e^{iθ})| = |θ|`. At `θ = -π`
+the argument is `π`, not `θ`, but the absolute values agree. -/
+theorem abs_arg_ofReal_mul_exp_mul_I {r θ : ℝ} (hr : 0 < r) (hθ : |θ| ≤ π) :
+    |arg (r * exp (θ * I))| = |θ| := by
+  rw [abs_le] at hθ
+  rcases hθ.1.eq_or_lt with h | h
+  · rw [← h, ofReal_neg, neg_mul, exp_neg_pi_mul_I, mul_neg_one, ← ofReal_neg,
+      arg_ofReal_of_neg (neg_lt_zero.2 hr), abs_neg, abs_of_pos pi_pos]
+  · rw [arg_ofReal_mul_exp_mul_I hr ⟨h, hθ.2⟩]
 
 /-- Rotating `1 + r * exp (θ * I)` by `exp (-(θ / 2) * I)` projects onto the bisecting direction,
 giving `(1 + r) * cos (θ / 2) ≤ ‖1 + r * exp (θ * I)‖` for all real `θ` and `r`. -/

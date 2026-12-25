@@ -15,12 +15,24 @@ For a measure on natural counts bounded almost surely by `n`, casting and then a
 `x ↦ n - x` agrees with taking the natural complement before casting. This transports native
 count-complement identities to additive groups with measurable subtraction. A measure on `ℕ`
 without mass at `0` is recovered by shifting it down by one and back up
-(`MeasureTheory.Measure.map_add_one_map_sub_one`).
+(`MeasureTheory.Measure.map_add_one_map_sub_one`). An injective cast keeps the atoms
+(`MeasureTheory.Measure.map_natCast_singleton`).
 -/
 
 public section
 
 namespace MeasureTheory.Measure
+
+/-- Casting a measure on `ℕ` to a type in which distinct natural numbers stay distinct keeps its
+atoms. -/
+@[simp]
+theorem map_natCast_singleton {R : Type*} [AddMonoidWithOne R] [CharZero R] [MeasurableSpace R]
+    [MeasurableSingletonClass R] (μ : Measure ℕ) (k : ℕ) :
+    μ.map (Nat.cast : ℕ → R) {(k : R)} = μ {k} := by
+  rw [map_apply .of_discrete (measurableSet_singleton _)]
+  congr 1
+  ext
+  simp
 
 /-- For counts bounded almost surely by `n`, reflection after casting agrees with casting
 the natural complement. -/

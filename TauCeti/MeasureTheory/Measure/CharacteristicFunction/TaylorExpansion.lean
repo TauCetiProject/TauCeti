@@ -10,6 +10,8 @@ public import Mathlib.Probability.Moments.Variance
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # Taylor bounds for characteristic functions
@@ -39,6 +41,8 @@ third absolute central moments makes this expansion uniform over the rows of a t
   `P[X ^ 2] = 1`, eventually near `0`, `‖φ(t)‖ ≤ exp (-(t² / 4))`.
 * `MeasureTheory.exists_norm_charFun_mul_le_exp`: the same bound for the rescaled function
   `t ↦ φ(σ t)`, on an explicit window: `‖φ(σ t)‖ ≤ exp (-(σ² / 4) t²)` for `|t| ≤ δ`.
+* `MeasureTheory.exists_norm_charFun_le_exp_neg_variance`: for `X` not necessarily centred,
+  `‖φ(t)‖ ≤ exp (-(Var[X] / 4) t²)` near `0`.
 * `MeasureTheory.MemLp.charFun_sub_one_sub_eq_integral`: the characteristic function of a
   centred law with finite second moment minus its quadratic approximation is the integral of the
   quadratic Taylor remainder.
@@ -47,6 +51,12 @@ third absolute central moments makes this expansion uniform over the rows of a t
 * `MeasureTheory.MemLp.norm_charFun_mul_exp_neg_sub_le_cube`: for a probability law with a
   finite third moment, removing the mean phase leaves `1 - t² Var[X] / 2` with error at most
   `|t|³ E|X - E[X]|³ / 6` for every real `t`.
+* `MeasureTheory.MemLp.norm_charFun_le_exp_neg_mul_sq`: for a probability law with a finite third
+  moment, `‖φ(t)‖ ≤ exp (-Var[X] t² / 4)` on an explicit window around `0` that depends only on
+  the variance and the third absolute central moment.
+* `MeasureTheory.exists_eventually_forall_norm_charFun_le_exp`: for a family of probability laws
+  with variances converging to `V > 0` and bounded third absolute central moments, eventually
+  `‖φᵢ(t)‖ ≤ exp (-V t² / 8)` on a common window `|t| ≤ δ`.
 * `MeasureTheory.hasDerivAt_charFun_zero`: for a law on `ℝ` with a first moment, `φ'(0)` is `I`
   times the mean.
 * `MeasureTheory.deriv_charFun`: for a law on `ℝ` with a first moment,
@@ -74,6 +84,13 @@ namespace MeasureTheory
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
   {X : Ω → ℝ}
 
+/-- If `a ≤ 1` and `z` is within `a / 2` of `1 - a`, then `‖z‖ ≤ 1 - a / 2 ≤ exp (-a / 2)`. -/
+private theorem norm_le_exp_neg_half_of_norm_sub_one_sub_le {z : ℂ} {a : ℝ} (ha : a ≤ 1)
+    (h : ‖z - (1 - a)‖ ≤ a / 2) : ‖z‖ ≤ Real.exp (-(a / 2)) := by
+  have hnorm : ‖(1 - a : ℂ)‖ = 1 - a := by
+    exact_mod_cast Complex.norm_of_nonneg (sub_nonneg.2 ha)
+  linarith [norm_le_norm_add_norm_sub' z (1 - a), Real.add_one_le_exp (-(a / 2))]
+
 /-- The characteristic function of a real random variable with mean `0` and second moment `1`
 satisfies `‖φ(t)‖ ≤ exp (-(t² / 4))` for all `t` near `0`. -/
 theorem eventually_norm_charFun_le_exp_neg_sq_div_four (hX : AEMeasurable X P) (h0 : P[X] = 0)
@@ -83,15 +100,11 @@ theorem eventually_norm_charFun_le_exp_neg_sq_div_four (hX : AEMeasurable X P) (
     ((continuous_pow 2).tendsto' 0 0 (by simp)).eventually_le_const (by norm_num)
   filter_upwards [(taylor_charFun_two hX h0 h1).def (show (0 : ℝ) < 1 / 4 by norm_num), hsmall]
     with t ht ht2
-  have hnorm : ‖(1 - t ^ 2 / 2 : ℂ)‖ = 1 - t ^ 2 / 2 := by
-    rw [show (1 - t ^ 2 / 2 : ℂ) = ((1 - t ^ 2 / 2 : ℝ) : ℂ) by push_cast; ring]
-    exact Complex.norm_of_nonneg (by linarith)
   rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg t)] at ht
-  calc ‖charFun (P.map X) t‖
-      ≤ ‖(1 - t ^ 2 / 2 : ℂ)‖ + ‖charFun (P.map X) t - (1 - t ^ 2 / 2)‖ :=
-        norm_le_norm_add_norm_sub' _ _
-    _ ≤ -(t ^ 2 / 4) + 1 := by linarith
-    _ ≤ Real.exp (-(t ^ 2 / 4)) := Real.add_one_le_exp _
+  refine (norm_le_exp_neg_half_of_norm_sub_one_sub_le (a := t ^ 2 / 2) (by linarith) ?_).trans_eq
+    (by ring_nf)
+  push_cast
+  linarith
 
 /-- For a real random variable with mean `0` and second moment `1` and any `σ : ℝ`, the rescaled
 characteristic function `t ↦ φ(σ t)` satisfies `‖φ(σ t)‖ ≤ exp (-(σ² / 4) t²)` on a window
@@ -108,6 +121,33 @@ theorem exists_norm_charFun_mul_le_exp (hX : AEMeasurable X P) (h0 : P[X] = 0)
         gcongr
         linarith
     _ < ε := by field_simp; linarith
+
+/-- For a real random variable `X`, the characteristic function `φ` of its law satisfies
+`‖φ(t)‖ ≤ exp (-(Var[X] / 4) t²)` on a window `|t| ≤ δ` around the origin. No centring is needed,
+since the modulus does not depend on the mean. If `X` is not square integrable, then `Var[X] = 0`
+by Mathlib's convention and the bound is trivial. -/
+theorem exists_norm_charFun_le_exp_neg_variance (hX : AEMeasurable X P) :
+    ∃ δ > 0, ∀ t, |t| ≤ δ →
+      ‖charFun (P.map X) t‖ ≤ Real.exp (-(Var[X; P] / 4) * t ^ 2) := by
+  set V := Var[X; P]
+  rcases (ProbabilityTheory.variance_nonneg X P).eq_or_lt with hV | hV
+  · exact ⟨1, one_pos, fun t _ ↦ by simpa [V, ← hV] using norm_charFun_le_one t⟩
+  have hX₂ := ProbabilityTheory.memLp_two_of_variance_ne_zero hX.aestronglyMeasurable hV.ne'
+  have hsq : √V ^ 2 = V := Real.sq_sqrt hV.le
+  -- `Z = (X - m) / √V` is standardized, and `‖φ(t)‖ = ‖ψ(√V t)‖` for its characteristic
+  -- function `ψ`.
+  set Z := fun ω ↦ (X ω - P[X]) / √V
+  obtain ⟨δ, hδ, h⟩ := exists_norm_charFun_mul_le_exp (X := Z) (by fun_prop)
+    (TauCeti.integral_sub_integral_div_sqrt_variance (hX₂.integrable one_le_two))
+    (TauCeti.integral_sub_integral_div_sqrt_variance_sq hX hV.ne') √V
+  refine ⟨δ, hδ, fun t ht ↦ ?_⟩
+  have hZ : (fun ω ↦ √V * Z ω) = fun ω ↦ X ω - P[X] := by
+    ext ω
+    have : √V ≠ 0 := (Real.sqrt_pos.2 hV).ne'
+    simp only [Z]
+    field_simp
+  rw [← Measure.norm_charFun_map_sub_const P X P[X], ← hZ, charFun_map_mul_comp (by fun_prop)]
+  simpa only [hsq] using h t ht
 
 /-- For a centred law with finite second moment, the error in the quadratic approximation of
 its characteristic function is the integral of the quadratic Taylor remainder. -/
@@ -165,12 +205,8 @@ theorem MemLp.norm_charFun_mul_exp_neg_sub_le_cube {μ : Measure ℝ} [IsProbabi
   have hmean : ∫ x, x ∂μ.map (fun x ↦ x - m) = 0 := by
     rw [integral_map hm (by fun_prop)]
     simpa only [average_eq_integral, id_eq, ← hm_def] using integral_sub_average μ id
-  have hphase : (inner ℝ (-m) t : ℂ) * I = -(t * m) * I := by
-    simp only [RCLike.inner_apply, conj_trivial, Complex.ofReal_neg, Complex.ofReal_mul]
-    ring
-  have hchar : charFun (μ.map (fun x ↦ x - m)) t =
-      charFun μ t * cexp (-(t * m) * I) := by
-    simpa only [sub_eq_add_neg, hphase] using charFun_map_add_const (μ := μ) (-m) t
+  have hchar : charFun (μ.map (fun x ↦ x - m)) t = charFun μ t * cexp (-(t * m) * I) := by
+    simp only [μ.charFun_mul_exp_neg_eq_charFun_map_add_const, sub_eq_add_neg]
   have hvar : (∫ x, x ^ 2 ∂μ.map (fun x ↦ x - m)) = Var[id; μ] := by
     rw [integral_map hm (by fun_prop), ProbabilityTheory.variance_eq_integral (by fun_prop)]
     simp only [id_eq, ← hm_def]
@@ -179,6 +215,56 @@ theorem MemLp.norm_charFun_mul_exp_neg_sub_le_cube {μ : Measure ℝ} [IsProbabi
     rw [integral_map hm (by fun_prop)]
   rw [← hchar, ← hvar, ← hthird]
   exact hν.norm_charFun_sub_le_cube hmean t
+
+/-- **An explicit Gaussian bound near `0`.** For a probability law `μ` on `ℝ` with a finite third
+moment and variance `σ²`, the characteristic function satisfies `‖φ(t)‖ ≤ exp (-σ² t² / 4)`
+as soon as `σ² t² ≤ 2` and `|t|` times the third absolute central moment is at most `3 σ² / 2`.
+The window depends on `μ` only through these two moments. -/
+theorem MemLp.norm_charFun_le_exp_neg_mul_sq {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    (hμ : MemLp id 3 μ) {t : ℝ} (ht : t ^ 2 * Var[id; μ] ≤ 2)
+    (ht' : |t| * ∫ x, |x - ∫ y, y ∂μ| ^ 3 ∂μ ≤ 3 / 2 * Var[id; μ]) :
+    ‖charFun μ t‖ ≤ Real.exp (-(Var[id; μ] / 4) * t ^ 2) := by
+  set V := Var[id; μ]
+  set M := ∫ x, |x - ∫ y, y ∂μ| ^ 3 ∂μ
+  have hcube : |t| ^ 3 * M / 6 ≤ t ^ 2 * V / 4 := by
+    rw [← sq_abs t]
+    nlinarith [mul_le_mul_of_nonneg_left ht' (sq_nonneg |t|)]
+  have h := (hμ.norm_charFun_mul_exp_neg_sub_le_cube t).trans hcube
+  rw [μ.charFun_mul_exp_neg_eq_charFun_map_add_const] at h
+  rw [← Measure.norm_charFun_map_add_const μ (-∫ x, x ∂μ)]
+  refine (norm_le_exp_neg_half_of_norm_sub_one_sub_le (a := t ^ 2 * V / 2)
+    (by linarith) ?_).trans_eq (by ring_nf)
+  push_cast
+  linarith
+
+/-- **A Gaussian bound near `0`, uniform along a family of laws.** If the variances of probability
+laws `ρ i` on `ℝ` tend to `V > 0` and their third absolute central moments are eventually finite
+and at most `B`, then there is a window `|t| ≤ δ`, `δ > 0`, on which eventually
+`‖charFun (ρ i) t‖ ≤ exp (-V t² / 8)`. -/
+theorem exists_eventually_forall_norm_charFun_le_exp {ι : Type*} {l : Filter ι} {ρ : ι → Measure ℝ}
+    [∀ i, IsProbabilityMeasure (ρ i)] {V B : ℝ} (hV : 0 < V)
+    (hvar : Tendsto (fun i ↦ Var[id; ρ i]) l (𝓝 V))
+    (hB : ∀ᶠ i in l, MemLp id 3 (ρ i) ∧ ∫ x, |x - ∫ y, y ∂ρ i| ^ 3 ∂ρ i ≤ B) :
+    ∃ δ, 0 < δ ∧
+      ∀ᶠ i in l, ∀ t, |t| ≤ δ → ‖charFun (ρ i) t‖ ≤ Real.exp (-(V / 8) * t ^ 2) := by
+  have h₁ : ∀ᶠ δ : ℝ in 𝓝[>] 0, δ ^ 2 * (2 * V) < 2 := nhdsWithin_le_nhds
+    ((by fun_prop : Continuous fun δ : ℝ ↦ δ ^ 2 * (2 * V)).tendsto' 0 0 (by simp) |>.eventually
+      (gt_mem_nhds two_pos))
+  have h₂ : ∀ᶠ δ : ℝ in 𝓝[>] 0, δ * B < 3 / 2 * (V / 2) := nhdsWithin_le_nhds
+    ((by fun_prop : Continuous fun δ : ℝ ↦ δ * B).tendsto' 0 0 (by simp) |>.eventually
+      (gt_mem_nhds (by positivity)))
+  obtain ⟨δ, hδ, hδV, hδB⟩ := (eventually_mem_nhdsWithin.and (h₁.and h₂)).exists
+  have hδ : 0 < δ := Set.mem_Ioi.1 hδ
+  refine ⟨δ, hδ, ?_⟩
+  filter_upwards [hB, hvar.eventually (lt_mem_nhds (half_lt_self hV)),
+    hvar.eventually (gt_mem_nhds (by linarith : V < 2 * V))] with i hi hlow hup t ht
+  have ht2 : t ^ 2 ≤ δ ^ 2 := sq_le_sq' (abs_le.1 ht).1 (abs_le.1 ht).2
+  refine (hi.1.norm_charFun_le_exp_neg_mul_sq ?_ ?_).trans ?_
+  · exact (mul_le_mul ht2 hup.le (ProbabilityTheory.variance_nonneg _ _) (sq_nonneg δ)).trans
+      hδV.le
+  · exact (mul_le_mul ht hi.2 (integral_nonneg fun _ ↦ by positivity) hδ.le).trans
+      (hδB.le.trans (by linarith))
+  · exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg t))
 
 /-- The characteristic function of a finite measure `μ` on `ℝ` with integrable identity has
 derivative `I * ∫ x, x ∂μ` at `0`. -/

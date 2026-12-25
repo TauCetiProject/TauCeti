@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Degree
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Dual
 public import TauCeti.AlgebraicGeometry.EllipticCurve.PointCount
 -- Proof-only: `deg (id - π) = #E(𝔽_q)` and the determinants of the Frobenius pencil on torsion.
@@ -36,9 +37,19 @@ endomorphism killing the `ℓ`-torsion for every such `ℓ` is zero, by rigidity
 morphisms is injective, so the identity descends to `F`, and cancelling `π`, which is nonzero in
 the domain of endomorphisms, against `π̂ ∘ π = [q]` gives `π̂ = [a_q] - π`.
 
+Every endomorphism is also a root of `X² - t X + deg` for its trace `t` (Silverman III.6.2), so
+`a_q` is the trace of `π` in the endomorphism ring. As the trace is linear, `π = [n] ∘ f` gives
+`a_q = n t` for the trace `t` of `f`; this is the shape of Frobenius on a supersingular curve over a
+field with `p²` elements, where `n = p` and `f` is an automorphism.
+
 ## Main results
 
-* `TauCeti.Isogeny.ofIsogeny_frobeniusIsogeny_comp_ofIsogeny_frobeniusIsogeny`: `π ∘ π = a_q π - q`.
+* `TauCeti.Isogeny.ofIsogeny_frobeniusIsogeny_comp_ofIsogeny_frobeniusIsogeny` and
+  `TauCeti.Isogeny.ofIsogeny_frobeniusIsogeny_mul_self`: `π ∘ π = a_q π - q`.
+* `TauCeti.Isogeny.frobeniusTrace_eq_polar_degree_ofIsogeny_frobeniusIsogeny`: `a_q` is the trace
+  `deg (π + 1) - deg π - 1` of `π` in the endomorphism ring.
+* `TauCeti.Isogeny.frobeniusTrace_eq_mul_polar_degree_of_ofIsogeny_frobeniusIsogeny_eq_zsmul`:
+  if `π = n f`, then `a_q = n t` for the trace `t` of `f`.
 * `TauCeti.Isogeny.ofIsogeny_dualFrobeniusIsogeny`: `π̂ = a_q - π`.
 * `TauCeti.Isogeny.ofIsogeny_frobeniusIsogeny_add_ofIsogeny_dualFrobeniusIsogeny`: `π + π̂ = a_q`.
 * `TauCeti.Isogeny.pointMap_frobeniusIsogeny_add_pointMap_dualFrobeniusIsogeny`: on points,
@@ -49,8 +60,8 @@ the domain of endomorphisms, against `π̂ ∘ π = [q]` gives `π̂ = [a_q] - �
 
 ## References
 
-* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.8.6, V.2.3.1 and
-  V.2.3.2.
+* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.6.2, III.8.6, V.2.3.1
+  and V.2.3.2.
 -/
 
 public section
@@ -135,6 +146,37 @@ theorem ofIsogeny_frobeniusIsogeny_comp_ofIsogeny_frobeniusIsogeny :
   -- `h` is stated on `W⁄K`, the goal on `W.map (algebraMap F K)`; these are the same curve, but
   -- `WeierstrassCurve.baseChange` is semireducible, so only `exact` sees through it
   exact h
+
+/-- **Frobenius is a root of `X² - a_q X + q`**, in the ring operations of `End(W)`:
+`π² = a_q π - q`. -/
+theorem ofIsogeny_frobeniusIsogeny_mul_self :
+    Hom.ofIsogeny (frobeniusIsogeny W) * Hom.ofIsogeny (frobeniusIsogeny W) =
+      W.frobeniusTrace • Hom.ofIsogeny (frobeniusIsogeny W) - (Nat.card F : ℤ) • 1 := by
+  rw [Hom.mul_def, ofIsogeny_frobeniusIsogeny_comp_ofIsogeny_frobeniusIsogeny, ← Hom.one_def,
+    natCast_zsmul]
+
+/-- **The Frobenius trace is the trace of Frobenius in the endomorphism ring**:
+`a_q = deg (π + 1) - deg π - 1` (Silverman III.6.2 and V.2.3.1). -/
+theorem frobeniusTrace_eq_polar_degree_ofIsogeny_frobeniusIsogeny :
+    W.frobeniusTrace =
+      QuadraticMap.polar (fun h : Hom W W ↦ (h.degree : ℤ))
+        (Hom.ofIsogeny (frobeniusIsogeny W)) 1 := by
+  -- both `a_q` and the trace `t` of `π` make `π` a root of `X² - c X + q`
+  have h := ofIsogeny_frobeniusIsogeny_mul_self W
+  rw [Hom.mul_self_eq_polar_smul_sub_degree, Hom.degree_ofIsogeny, degree_frobeniusIsogeny,
+    sub_left_inj] at h
+  -- `t π = a_q π`, read in the domain `End(W)` of characteristic zero
+  rw [zsmul_eq_mul, zsmul_eq_mul, mul_left_inj' (Hom.ofIsogeny_ne_zero _), Int.cast_inj] at h
+  exact h.symm
+
+/-- **The trace of a multiple of Frobenius**: if `π = n f` for an integer `n` and an endomorphism
+`f`, then `a_q = n t` for the trace `t` of `f`, as the trace is linear. -/
+theorem frobeniusTrace_eq_mul_polar_degree_of_ofIsogeny_frobeniusIsogeny_eq_zsmul {n : ℤ}
+    {f : Hom W W} (hπ : Hom.ofIsogeny (frobeniusIsogeny W) = n • f) :
+    W.frobeniusTrace = n * QuadraticMap.polar (fun h : Hom W W ↦ (h.degree : ℤ)) f 1 := by
+  rw [frobeniusTrace_eq_polar_degree_ofIsogeny_frobeniusIsogeny,
+    ← funext (Hom.degreeForm_apply (W₁ := W) (W₂ := W)), hπ, QuadraticMap.polar_smul_left,
+    smul_eq_mul]
 
 /-- **The dual of Frobenius is `a_q - π`** in the endomorphisms of an elliptic curve over a finite
 field, where `a_q` is the trace of Frobenius (Silverman V.2.3.1). -/

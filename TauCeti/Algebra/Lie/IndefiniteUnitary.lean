@@ -62,6 +62,8 @@ is nondegenerate, and `𝔰𝔲(p, q)` is semisimple.
 
 ## Main results
 
+* `TauCeti.apply_eq_zero_of_mem_indefiniteUnitaryLieAlgebra_of_isHermitian`: a Hermitian element of
+  `𝔲(p, q)` vanishes on the two diagonal blocks.
 * `TauCeti.killingForm_indefiniteUnitaryLieAlgebra_apply`: the Killing form of `𝔲(p, q)`.
 * `TauCeti.killingForm_specialIndefiniteUnitaryLieAlgebra_apply`: the Killing form of
   `𝔰𝔲(p, q)`.
@@ -122,6 +124,18 @@ theorem mem_indefiniteUnitaryLieAlgebra_iff_forall {X : Matrix (p ⊕ q) (p ⊕ 
         -(indefiniteDiagonal p q ℂ a a * X a b) := by
   rw [mem_indefiniteUnitaryLieAlgebra_iff, ← Matrix.ext_iff]
   simp [indefiniteDiagonal, Matrix.mul_diagonal, Matrix.diagonal_mul]
+
+/-- A Hermitian element of `𝔲(p, q)` anticommutes with the Gram matrix `J`, so its entries between
+two indices of the same sign vanish. -/
+theorem apply_eq_zero_of_mem_indefiniteUnitaryLieAlgebra_of_isHermitian
+    {X : Matrix (p ⊕ q) (p ⊕ q) ℂ} (hX : X ∈ indefiniteUnitaryLieAlgebra p q)
+    (hXh : X.IsHermitian) {a b : p ⊕ q}
+    (h : indefiniteDiagonal p q ℂ a a = indefiniteDiagonal p q ℂ b b) : X a b = 0 := by
+  have h1 := mem_indefiniteUnitaryLieAlgebra_iff_forall.mp hX a b
+  rw [hXh.apply a b, h] at h1
+  have h2 : 2 * indefiniteDiagonal p q ℂ b b * X a b = 0 := by linear_combination h1
+  exact (mul_eq_zero.mp h2).resolve_left
+    (mul_ne_zero two_ne_zero (indefiniteDiagonal_apply_self_ne_zero b))
 
 /-- `𝔲(p, q)` is closed under conjugate transpose. -/
 theorem conjTranspose_mem_indefiniteUnitaryLieAlgebra {X : Matrix (p ⊕ q) (p ⊕ q) ℂ}

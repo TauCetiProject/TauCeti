@@ -23,8 +23,12 @@ induces when it is injective or surjective.  The submodule-map facts behind thes
 ## Main declarations
 
 * `Submodule.subquotientEquivOfEqTop`: a subquotient `↥P ⧸ Q` with `P = ⊤` is `M ⧸ Q`.
+* `LinearEquiv.quotientSMulTopCongr`: a linear equivalence `M ≃ N` induces
+  `M ⧸ J M ≃ N ⧸ J N` for every ideal `J`.
 * `Submodule.iccOrderIsoQuotientOfMapEq`: the interval/quotient correspondence for a
   specified copy of the lower endpoint inside the upper endpoint.
+* `Submodule.map_subtype_comap_mkQ_map_mkQ_comap_subtype`: a submodule between `p` and `q` is
+  recovered from its image in the quotient of `q` by `p`.
 * `LinearMap.mapSubquotientEquivOfInjective`: an injective linear map identifies the subquotient of
   the images of two submodules with the subquotient of the two submodules themselves.
 * `LinearMap.comapSubquotientEquivOfSurjective`: a surjective linear map identifies the subquotient
@@ -172,11 +176,46 @@ theorem mem_iccOrderIsoQuotientOfMapEq_symm_apply_iff {p q : Submodule R M}
     (mk_mem_iccOrderIsoQuotientOfMapEq_iff r hr
       ((iccOrderIsoQuotientOfMapEq r hr).symm Q) x).symm
 
+/-- For submodules `p ≤ N ≤ q` of `M`, the preimage in `q` of the image of `N` in the quotient of
+`q` by `p` is `N`, as a submodule of `M`. -/
+theorem map_subtype_comap_mkQ_map_mkQ_comap_subtype {p N q : Submodule R M} (hp : p ≤ N)
+    (hq : N ≤ q) :
+    (((N.comap q.subtype).map (p.comap q.subtype).mkQ).comap (p.comap q.subtype).mkQ).map
+      q.subtype = N := by
+  rw [comap_map_mkQ, sup_eq_right.mpr (comap_mono hp), map_comap_subtype, inf_eq_right.mpr hq]
+
 end Quotient
 
 end QuotientInterval
 
 end Submodule
+
+namespace LinearEquiv
+
+variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+/-- A linear equivalence `e : M ≃ N` induces `M ⧸ J M ≃ N ⧸ J N` for every ideal `J`, since `e`
+carries `J • ⊤` onto `J • ⊤`. -/
+noncomputable def quotientSMulTopCongr (e : M ≃ₗ[R] N) (J : Ideal R) :
+    (M ⧸ (J • ⊤ : Submodule R M)) ≃ₗ[R] N ⧸ (J • ⊤ : Submodule R N) :=
+  Submodule.Quotient.equiv _ _ e
+    (by rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range])
+
+/-- `LinearEquiv.quotientSMulTopCongr` sends the class of `x` to the class of `e x`. -/
+@[simp]
+theorem quotientSMulTopCongr_mk (e : M ≃ₗ[R] N) (J : Ideal R) (x : M) :
+    e.quotientSMulTopCongr J (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e x) :=
+  (rfl)
+
+/-- The inverse of `LinearEquiv.quotientSMulTopCongr` sends the class of `y` to the class of
+`e.symm y`. -/
+@[simp]
+theorem quotientSMulTopCongr_symm_mk (e : M ≃ₗ[R] N) (J : Ideal R) (y : N) :
+    (e.quotientSMulTopCongr J).symm (Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk (e.symm y) :=
+  (rfl)
+
+end LinearEquiv
 
 namespace LinearMap
 

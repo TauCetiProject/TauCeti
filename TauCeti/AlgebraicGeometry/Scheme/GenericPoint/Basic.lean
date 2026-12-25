@@ -249,6 +249,18 @@ theorem finite_of_isClosed_of_genericPoint_notMem [TopologicalSpace.NoetherianSp
   rw [hs.closure_eq]
   exact fun h ↦ hgs (h ▸ Set.mem_univ _)
 
+open CategoryTheory in
+/-- For a closed map to an irreducible Noetherian curve, the complement of an open
+containing the generic fibre maps to a finite set. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.finite_image_compl_of_preimage_genericPoint_subset
+    {Y : Scheme.{u}} (f : Y ⟶ X) [TopologicalSpace.NoetherianSpace X]
+    (hcl : IsClosedMap f) (hd : topologicalKrullDim X ≤ 1) {U : Y.Opens}
+    (h : f ⁻¹' {genericPoint X} ⊆ U) : (f '' (U : Set Y)ᶜ).Finite := by
+  apply TauCeti.AlgebraicGeometry.Scheme.finite_of_isClosed_of_genericPoint_notMem hd
+    (hcl _ U.isOpen.isClosed_compl)
+  rintro ⟨x, hx, e⟩
+  exact hx (h (Set.mem_preimage.mpr (Set.mem_singleton_iff.mpr e)))
+
 /-- On an irreducible scheme, an open which does not contain the generic point is empty: the
 generic point generizes every point, so it lies in every nonempty open. -/
 theorem eq_bot_of_genericPoint_notMem {U : X.Opens} (h : genericPoint X ∉ U) : U = ⊥ := by

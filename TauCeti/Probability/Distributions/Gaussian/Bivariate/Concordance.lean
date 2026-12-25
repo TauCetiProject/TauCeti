@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Bivariate.Plackett
 import Mathlib.MeasureTheory.Measure.Portmanteau
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Probability.Distributions.Gaussian.Continuity
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Concordance of the standard bivariate normal law

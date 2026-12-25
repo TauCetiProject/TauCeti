@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Normal.Closure
 public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import Mathlib.FieldTheory.PolynomialGaloisGroup
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Embeddings
 
@@ -42,7 +43,9 @@ monotone in `K` (`normalClosure_mono_of_splits`).
 Moreover, the normal closure of `F(S)` for a set `S` of separable elements whose minimal polynomials
 split in the ambient field is Galois; in particular finitely many algebraic numbers lie in a finite
 Galois subfield of `ℂ / ℚ`, which is how statements about algebraic numbers are reduced to
-statements inside a finite Galois number field.
+statements inside a finite Galois number field. Without a given ambient field, two
+finite separable extensions of a field `K` lie in one finite Galois extension of `K`, which is also
+Galois over the first of them (`exists_isGalois_tower`).
 
 ## References
 
@@ -57,6 +60,8 @@ with `adjoin_rootSet_isSplittingField` and `normalClosure_le_iff_le_of_normal`. 
 public section
 
 namespace TauCeti
+
+universe u
 
 open IntermediateField Polynomial
 
@@ -256,6 +261,40 @@ theorem exists_isGalois_superset_of_isAlgClosed [PerfectField F] [IsAlgClosed E]
   exists_isGalois_superset hS fun s hs ↦
     ⟨PerfectField.separable_of_irreducible (minpoly.irreducible (h s hs).isIntegral),
       IsAlgClosed.splits _⟩
+
+/-- **A common finite Galois extension.** Finite separable extensions `F/K` and `M/K` lie in a
+field `L`, in the universe of `F`, that is finite Galois over `K` and Galois over `F`: the normal
+closure over `K` of the compositum of `F` and `M` in `Fᵃˡᵍ`. -/
+theorem exists_isGalois_tower (K : Type*) [Field K] (F : Type u) [Field F] [Algebra K F]
+    [FiniteDimensional K F] [Algebra.IsSeparable K F] (M : Type*) [Field M] [Algebra K M]
+    [FiniteDimensional K M] [Algebra.IsSeparable K M] :
+    ∃ (L : Type u) (_ : Field L) (_ : Algebra K L) (_ : Algebra F L) (_ : IsScalarTower K F L)
+      (_ : FiniteDimensional K L) (_ : IsGalois K L) (_ : IsGalois F L),
+      Nonempty (M →ₐ[K] L) := by
+  let Ω := AlgebraicClosure F
+  have : Algebra.IsAlgebraic K Ω := Algebra.IsAlgebraic.trans K F Ω
+  have : IsAlgClosure K Ω := ⟨inferInstance, inferInstance⟩
+  let iF : F →ₐ[K] Ω := IsScalarTower.toAlgHom K F Ω
+  let iM : M →ₐ[K] Ω := IsAlgClosed.lift
+  have : FiniteDimensional K iF.fieldRange := iF.toLinearMap.finiteDimensional_range
+  have : FiniteDimensional K iM.fieldRange := iM.toLinearMap.finiteDimensional_range
+  have : Algebra.IsSeparable K iF.fieldRange :=
+    Algebra.IsSeparable.of_algHom K F (AlgEquiv.ofInjectiveField iF).symm.toAlgHom
+  have : Algebra.IsSeparable K iM.fieldRange :=
+    Algebra.IsSeparable.of_algHom K M (AlgEquiv.ofInjectiveField iM).symm.toAlgHom
+  let E₀ : IntermediateField K Ω := iF.fieldRange ⊔ iM.fieldRange
+  let L₀ := normalClosure K E₀ Ω
+  have hE : E₀ ≤ L₀ := le_normalClosure E₀
+  have hF : ∀ x : F, algebraMap F Ω x ∈ L₀ := fun x ↦ hE (le_sup_left (a := iF.fieldRange)
+    (AlgHom.mem_fieldRange.2 ⟨x, rfl⟩))
+  have hM : iM.fieldRange ≤ L₀ := le_sup_right.trans hE
+  let : Algebra F L₀ := ((algebraMap F Ω).codRestrict L₀ hF).toAlgebra
+  have : IsScalarTower K F L₀ := IsScalarTower.of_algebraMap_eq fun k ↦
+    Subtype.ext (IsScalarTower.algebraMap_apply K F Ω k)
+  have : IsGalois F L₀ := IsGalois.tower_top_of_isGalois K F L₀
+  exact ⟨L₀, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance,
+    ⟨(IntermediateField.inclusion hM).comp (AlgEquiv.ofInjectiveField iM).toAlgHom⟩⟩
 
 /-- All images of a finite-dimensional algebra in an algebraically closed field over a perfect
 base are contained in a single finite Galois subfield. -/

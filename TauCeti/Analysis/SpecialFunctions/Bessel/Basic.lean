@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Analysis.Analytic.IteratedDeriv
 import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Analytic
@@ -51,6 +52,8 @@ the spherical Bessel functions. The operator `z⁻¹ d/dz` is written
   slit plane (DLMF 10.2.1).
 * `Complex.bessel_ode_div_sq`, `Complex.bessel_ode_lhs_add_const_mul`: Bessel's equation divided
   by `z²`, and linearity of the operator `w ↦ w′′ + w′/z + (σ − ν²/z²) w`.
+* `Complex.continuous_bessel_ode_lhs`: for a jointly analytic family `F μ`, the operator
+  `w ↦ w′′ + w′/z + c w` applied to `F μ` is continuous in the parameter `μ`.
 * `Complex.iteratedDeriv_besselJ`: `J_ν⁽ᵏ⁾(z) = 2⁻ᵏ ∑ₙ₌₀ᵏ (−1)ⁿ (k choose n) J_{ν−k+2n}(z)`
   (DLMF 10.6.7).
 * `Complex.hasDerivAt_cpow_mul_besselJ`, `Complex.hasDerivAt_cpow_neg_mul_besselJ`: the
@@ -224,6 +227,22 @@ theorem bessel_ode_lhs_add_const_mul {σ ν z c : ℂ} {f g : ℂ → ℂ} (hf :
   simp only [Function.iterate_succ_apply', Function.iterate_zero_apply]
   rw [hd.deriv_eq, hd.self_of_nhds, hd₂]
   ring
+
+/-- The inhomogeneous Bessel operator `w ↦ w′′ + w′/z + c w` is continuous in a parameter: if
+`(μ, w) ↦ F μ w` is jointly analytic at `(μ, z)` for every `μ`, and the coefficient `c μ` is
+continuous in `μ`, then `μ ↦ (F μ)′′(z) + (F μ)′(z)/z + c(μ) F μ z` is continuous. -/
+theorem continuous_bessel_ode_lhs {F : ℂ → ℂ → ℂ} {c : ℂ → ℂ} {z : ℂ}
+    (hF : ∀ μ, AnalyticAt ℂ (fun q : ℂ × ℂ => F q.1 q.2) (μ, z)) (hc : Continuous c) :
+    Continuous fun μ => deriv^[2] (F μ) z + deriv (F μ) z / z + c μ * F μ z := by
+  have hcont (g : ℂ × ℂ → ℂ) (hg : ∀ μ, AnalyticAt ℂ g (μ, z)) : Continuous fun μ => g (μ, z) :=
+    continuous_iff_continuousAt.mpr fun μ => (hg μ).curry_left.continuousAt
+  -- The first and second partial derivatives in the second variable are jointly analytic.
+  have h₁ (μ : ℂ) : AnalyticAt ℂ (fun q : ℂ × ℂ => deriv (F q.1) q.2) (μ, z) :=
+    (hF μ).deriv_snd
+  have h₂ (μ : ℂ) : AnalyticAt ℂ (fun q : ℂ × ℂ => deriv (deriv (F q.1)) q.2) (μ, z) :=
+    (h₁ μ).deriv_snd
+  simp only [Function.iterate_succ_apply', Function.iterate_zero_apply]
+  exact ((hcont _ h₂).add ((hcont _ h₁).div_const z)).add (hc.mul (hcont _ hF))
 
 /-- The iterated derivatives of the Bessel function of the first kind on the slit plane
 (DLMF 10.6.7): `J_ν⁽ᵏ⁾(z) = 2⁻ᵏ ∑ₙ₌₀ᵏ (−1)ⁿ (k choose n) J_{ν−k+2n}(z)`. -/

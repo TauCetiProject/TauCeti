@@ -19,7 +19,9 @@ power and a prime divides only one factor, the exponent divides the valuation of
 An integer `k` with `k.natAbs < p` has `p`-adic valuation zero
 (`TauCeti.padicValInt_eq_zero_of_natAbs_lt`), and for `k.natAbs ≤ H` the valuation
 `padicValInt p k` is at most the number of `i < Nat.log p H` with `p ^ (i + 1) ∣ k`
-(`TauCeti.padicValInt_le_card_filter_pow_dvd`).
+(`TauCeti.padicValInt_le_card_filter_pow_dvd`). A nonzero integer is, in absolute value, the
+product of the powers `p ^ padicValInt p d` over its prime factors
+(`TauCeti.prod_primeFactors_pow_padicValInt`).
 
 ## Provenance
 
@@ -84,5 +86,33 @@ open Finset in
 theorem padicValInt_le_card_filter_pow_dvd {p H : ℕ} {k : ℤ} (hk : k.natAbs ≤ H) :
     padicValInt p k ≤ #{i ∈ Finset.range (p.log H) | ((p ^ (i + 1) : ℕ) : ℤ) ∣ k} := by
   simpa only [padicValInt, Int.natCast_dvd] using multiplicity_le_card_filter_pow_dvd (p := p) hk
+
+/-- At a prime factor `p` of an integer `d`, the valuation `padicValInt p d` is nonzero. -/
+theorem padicValInt_ne_zero_of_mem_primeFactors {p : ℕ} {d : ℤ}
+    (hp : p ∈ d.natAbs.primeFactors) : padicValInt p d ≠ 0 := by
+  obtain ⟨hp, hpd, hd⟩ := Nat.mem_primeFactors.mp hp
+  rw [Ne, padicValInt.eq_zero_iff, not_or, not_or, not_not]
+  exact ⟨hp.one_lt.ne', Int.natAbs_ne_zero.mp hd, Int.natCast_dvd.mpr hpd⟩
+
+/-- A nonzero integer is, in absolute value, the product of the powers `p ^ padicValInt p d` of
+its prime factors. This is the integer version of `Nat.prod_primeFactors_pow_factorization`. -/
+theorem prod_primeFactors_pow_padicValInt {d : ℤ} (hd : d ≠ 0) :
+    ∏ p ∈ d.natAbs.primeFactors, p ^ padicValInt p d = d.natAbs := by
+  conv_rhs => rw [Nat.prod_primeFactors_pow_factorization (Int.natAbs_ne_zero.mpr hd)]
+  refine Finset.prod_congr rfl fun p hp ↦ ?_
+  rw [padicValInt, Nat.factorization_def _ (Nat.prime_of_mem_primeFactors hp)]
+
+/-- Splitting off one prime `q` from `TauCeti.prod_primeFactors_pow_padicValInt`: a nonzero
+integer is, in absolute value, `q ^ padicValInt q d` times the product of the powers
+`p ^ padicValInt p d` of its prime factors other than `q`. -/
+theorem pow_padicValInt_mul_prod_primeFactors_erase {q : ℕ} (hq : q.Prime) {d : ℤ} (hd : d ≠ 0) :
+    q ^ padicValInt q d * ∏ p ∈ d.natAbs.primeFactors.erase q, p ^ padicValInt p d =
+      d.natAbs := by
+  by_cases hqd : q ∈ d.natAbs.primeFactors
+  · rw [Finset.mul_prod_erase _ (fun p ↦ p ^ padicValInt p d) hqd,
+      prod_primeFactors_pow_padicValInt hd]
+  · have hv : padicValInt q d = 0 := padicValInt.eq_zero_of_not_dvd fun h ↦
+      hqd (Nat.mem_primeFactors.mpr ⟨hq, Int.natCast_dvd.mp h, Int.natAbs_ne_zero.mpr hd⟩)
+    rw [Finset.erase_eq_of_notMem hqd, hv, pow_zero, one_mul, prod_primeFactors_pow_padicValInt hd]
 
 end TauCeti

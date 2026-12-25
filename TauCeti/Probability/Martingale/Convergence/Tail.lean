@@ -11,6 +11,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 import TauCeti.Probability.Martingale.Convergence.Backward
 import TauCeti.Probability.Martingale.Convergence.PurelyInfinite
+import TauCeti.Probability.Process.Filtration.BackwardLimit
 
 /-!
 # Backward limits of martingales across the whole tail
@@ -44,6 +45,9 @@ the tail.
 
 * `TauCeti.MartingaleOnCover.exists_tendsto_atBot`: the backward limit of a martingale on a cover
   with a level in `Lᵖ`, together with the decomposition of the tail that describes it.
+* `TauCeti.MartingaleOnCover.exists_stronglyMeasurable_iInf_tendsto_eLpNorm_atBot`: for `1 < p`,
+  an almost everywhere and `Lᵖ` backward limit that is strongly measurable for the tail σ-algebra
+  itself, as needed for starting values of martingales constant up to a given time.
 
 ## References
 
@@ -124,5 +128,27 @@ theorem exists_tendsto_atBot [SigmaFiniteFiltration μ ℱ] (hf : MartingaleOnCo
       = eLpNorm (f j - s.indicator u) p (μ.restrict s + μ.restrict sᶜ) := by
         rw [Measure.restrict_add_restrict_compl hs']
     _ ≤ _ := eLpNorm_add_measure_le _ hp
+
+/-- **A tail-measurable backward limit in `Lᵖ`.** Let the measure be σ-finite on every level of a
+filtration `ℱ` indexed by `ℤ`, let `1 < p < ∞`, and let `f` be a martingale on a cover with one
+level in `Lᵖ`. Then `f j` converges almost everywhere and in `Lᵖ`, as `j → -∞`, to a function
+`c ∈ Lᵖ` that is strongly measurable for the tail σ-algebra `⨅ j, ℱ j`. The witness is
+`limUnder atBot (f · ω)`: a tail-measurable representative of the almost everywhere backward
+limit, which takes a junk value at the points where `f · ω` does not converge. -/
+theorem exists_stronglyMeasurable_iInf_tendsto_eLpNorm_atBot [SigmaFiniteFiltration μ ℱ]
+    (hf : MartingaleOnCover f ℱ μ) {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) {n : ℤ}
+    (hn : MemLp (f n) p μ) :
+    ∃ c : Ω → E, StronglyMeasurable[⨅ j, ℱ j] c ∧ MemLp c p μ ∧
+      (∀ᵐ ω ∂μ, Tendsto (f · ω) atBot (𝓝 (c ω))) ∧
+      Tendsto (fun j ↦ eLpNorm (f j - c) p μ) atBot (𝓝 0) := by
+  obtain ⟨-, g, -, -, -, hg, -, -, hae, -, hLp⟩ := hf.exists_tendsto_atBot hp.le hp_top hn
+  have hcg : (fun ω ↦ limUnder atBot (f · ω)) =ᵐ[μ] g := by
+    filter_upwards [hae] with ω hω using hω.limUnder_eq
+  refine ⟨fun ω ↦ limUnder atBot (f · ω),
+    hf.stronglyAdapted.stronglyMeasurable_iInf_limUnder_atBot, hg.ae_eq hcg.symm, ?_,
+    (hLp hp).congr fun j ↦ eLpNorm_congr_ae ?_⟩
+  · filter_upwards [hae, hcg] with ω hω hcω
+    rwa [hcω]
+  · filter_upwards [hcg] with ω hω using by simp [hω]
 
 end TauCeti.MartingaleOnCover

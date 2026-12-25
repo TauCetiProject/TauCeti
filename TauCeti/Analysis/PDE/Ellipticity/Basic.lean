@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Ellipticity.BilinearForm
+import TauCeti.Analysis.Matrix.EuclideanLin.QuadraticForm
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 
 /-!
@@ -37,6 +38,8 @@ smoothness, Hölder, and Lipschitz regularity of coefficient fields live in
   (`TauCeti.PDE.smul_mem_ellipticCLMSet`); `TauCeti.PDE.le_of_mem_ellipticCLMSet`:
   its members have `λ ≤ Λ`; `TauCeti.PDE.toEuclideanCLM_mem_ellipticCLMSet_iff` and
   `TauCeti.PDE.uniformlyEllipticOn_of_forall_toEuclideanCLM_mem` relate it to uniform ellipticity.
+* `TauCeti.PDE.uniformlyEllipticOn_of_isSymm`: a field of symmetric matrices whose quadratic
+  forms lie between `λ ‖ξ‖²` and `Λ ‖ξ‖²` is uniformly elliptic with constants `λ` and `Λ`.
 * `TauCeti.PDE.one_mul_norm_sq_le_toQuadraticForm'_inv_smul`: dividing a matrix elliptic with
   constant `λ > 0` by `λ` gives a matrix elliptic with constant `1`.
 * `TauCeti.PDE.inv_smul_principal_of_le_mul`: dividing a field of operators bounded by `K λ`
@@ -67,6 +70,8 @@ smoothness, Hölder, and Lipschitz regularity of coefficient fields live in
   `TauCeti.PDE.UniformlyEllipticOn.coefficientSymmetricPart`: transposing or replacing a
   coefficient field by its symmetric part preserves uniform ellipticity with the same
   constants.
+* `TauCeti.PDE.UniformlyEllipticOn.submatrix`: relabelling the rows and columns of a coefficient
+  field preserves uniform ellipticity with the same constants.
 * `TauCeti.PDE.UniformlyEllipticOn.add_nonneg`: adding a nonnegative bounded
   coefficient field preserves the lower ellipticity constant and adds upper constants.
 * `TauCeti.PDE.UniformlyEllipticOn.add_bounded`: adding a bounded coefficient
@@ -221,6 +226,19 @@ theorem uniformlyEllipticOn_of_forall_toEuclideanCLM_mem {s : Set X} {a : X → 
     UniformlyEllipticOn s a lam Lam :=
   uniformlyEllipticOn_iff.2
     ⟨hlam, hle, fun x hx => (toEuclideanCLM_mem_ellipticCLMSet_iff _).1 (h x hx)⟩
+
+/-- A field of symmetric matrices with `λ ‖ξ‖² ≤ ξᵀ a(x) ξ ≤ Λ ‖ξ‖²` on `s`, where `0 < λ ≤ Λ`,
+is uniformly elliptic on `s` with constants `λ` and `Λ`: for a symmetric matrix, the upper bound
+on the quadratic form bounds the bilinear form. -/
+theorem uniformlyEllipticOn_of_isSymm {s : Set X} {a : X → Matrix n n ℝ} {lam Lam : ℝ}
+    (hlam : 0 < lam) (hle : lam ≤ Lam) (hsymm : ∀ x ∈ s, (a x).IsSymm)
+    (hlow : ∀ x ∈ s, ∀ ξ : EuclideanSpace ℝ n, lam * ‖ξ‖ ^ 2 ≤ (a x).toQuadraticForm' ξ)
+    (hup : ∀ x ∈ s, ∀ ξ : EuclideanSpace ℝ n, (a x).toQuadraticForm' ξ ≤ Lam * ‖ξ‖ ^ 2) :
+    UniformlyEllipticOn s a lam Lam :=
+  uniformlyEllipticOn_iff.2 ⟨hlam, hle, fun x hx => ⟨hlow x hx,
+    (hsymm x hx).abs_dotProduct_mulVec_le
+      (fun ξ => (abs_of_nonneg
+        ((by positivity : 0 ≤ lam * ‖ξ‖ ^ 2).trans (hlow x hx ξ))).trans_le (hup x hx ξ))⟩⟩
 
 /-- **Normalizing the principal part.** Dividing a field `A` of operators on a real inner product
 space by `λ > 0` turns the bound `‖A‖ ≤ K λ` on `S` and the ellipticity constant `λ` on `W` into
@@ -495,6 +513,20 @@ lemma transpose (h : UniformlyEllipticOn Ω a lam Lam) :
   · rw [Matrix.dotProduct_transpose_mulVec]
     rw [mul_right_comm]
     exact h.upper_bound hx ξ η
+
+/-- Relabelling the rows and columns of the coefficient field by `σ : m ≃ n` preserves uniform
+ellipticity with the same constants. -/
+lemma submatrix {m : Type*} [Fintype m] [DecidableEq m] (h : UniformlyEllipticOn Ω a lam Lam)
+    (σ : m ≃ n) : UniformlyEllipticOn Ω (fun x => (a x).submatrix σ σ) lam Lam := by
+  refine UniformlyEllipticOn.of_bounds h.pos h.le (fun {x} hx ξ => ?_)
+    (fun {x} hx η ξ => ?_)
+  · simpa only [← matrixBilinearForm_self, matrixBilinearForm_submatrix_apply,
+      LinearIsometryEquiv.norm_map] using
+      h.lower_bound hx (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ ξ)
+  · simpa only [← matrixBilinearForm_apply, matrixBilinearForm_submatrix_apply,
+      LinearIsometryEquiv.norm_map] using
+      h.upper_bound hx (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ η)
+        (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ ξ)
 
 /-- Replacing a coefficient field by its symmetric part preserves uniform ellipticity with
 the same constants.

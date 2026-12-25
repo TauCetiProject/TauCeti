@@ -6,10 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Independence.CharacteristicFunction
+public import Mathlib.Probability.IdentDistrib
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Esseen
+import TauCeti.Probability.Distributions.Affine
 
 /-!
-# Small balls of sums of independent random variables
+# Characteristic functions and small balls of sums of independent random variables
+
+For independent identically distributed summands, the characteristic function of the normalized sum
+`(X 0 + ⋯ + X (n - 1) - b) / a` is `exp (-i (b / a) t) φ(t / a) ^ n`, where `φ` is that of `X 0`
+(`ProbabilityTheory.iIndepFun.charFun_map_sum_range_sub_div`).
+
+## Small balls
 
 The characteristic function of a sum of independent real random variables is the product of
 the characteristic functions of the summands. Combined with Esseen's concentration inequality
@@ -48,6 +56,33 @@ open MeasureTheory Metric
 namespace ProbabilityTheory
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+
+/-- The characteristic function of `(X 0 + ⋯ + X (n - 1) - b) / a`, for independent identically
+distributed `X i`, is `exp (-i (b / a) t) φ(t / a) ^ n`, where `φ` is the characteristic function of
+`X 0`. For the coordinates of a finite product measure this is
+`TauCeti.charFun_map_pi_sum_sub_div`. -/
+theorem iIndepFun.charFun_map_sum_range_sub_div {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (n : ℕ) (a b t : ℝ) :
+    charFun (P.map fun ω ↦ (∑ i ∈ Finset.range n, X i ω - b) / a) t =
+      Complex.exp (-(b / a * t) * Complex.I) * charFun (P.map (X 0)) (t / a) ^ n := by
+  have hX (i : ℕ) := (hident i).aemeasurable_fst
+  have hS : AEMeasurable (fun ω ↦ ∑ i ∈ Finset.range n, X i ω) P := by fun_prop
+  have hmap : P.map (fun ω ↦ (∑ i ∈ Finset.range n, X i ω - b) / a) =
+      (P.map fun ω ↦ ∑ i ∈ Finset.range n, X i ω).map fun x ↦ (x - b) / a := by
+    rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hS, Function.comp_def]
+  rw [hmap, Measure.charFun_map_sub_div, iIndepFun.charFun_map_fun_finsetSum_eq_prod
+    (fun i _ ↦ hX i) (hindep.restrict _)]
+  simp [(hident _).map_eq]
+
+/-- The modulus of the characteristic function of `(X 0 + ⋯ + X (n - 1) - b) / a`, for independent
+identically distributed `X i`, is `‖φ(t / a)‖ ^ n`, where `φ` is the characteristic function of
+`X 0`. -/
+theorem iIndepFun.norm_charFun_map_sum_range_sub_div {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (n : ℕ) (a b t : ℝ) :
+    ‖charFun (P.map fun ω ↦ (∑ i ∈ Finset.range n, X i ω - b) / a) t‖ =
+      ‖charFun (P.map (X 0)) (t / a)‖ ^ n := by
+  rw [hindep.charFun_map_sum_range_sub_div hident, norm_mul, norm_pow]
+  simp [Complex.norm_exp]
 
 /-- **Esseen's inequality for independent sums.** For a finite set `s` of indices and independent
 real random variables `X i`, `i ∈ s`, the probability that `∑ i ∈ s, X i` lies within `ε > 0` of

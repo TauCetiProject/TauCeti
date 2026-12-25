@@ -94,16 +94,19 @@ theorem quantile_map_cast_sum_negativeMultinomialMeasure_eq_iff {r p₀ u : ℝ}
   rw [quantile_map_cast_sum_negativeMultinomialMeasure hr hp₀ hp,
     quantile_map_cast_negativeBinomialMeasure_eq_iff hr hp₀ hu]
 
-/-- Every valid real-cast coordinate has lower support endpoint zero. -/
+/-- The quantiles of a real-cast coordinate tend to zero as the level decreases to zero. At valid
+parameters zero is the lower support endpoint; at invalid ones the quantiles are constantly zero. -/
 theorem tendsto_quantile_map_cast_eval_negativeMultinomialMeasure_nhdsGT_zero
-    {r p₀ : ℝ} (hr : 0 ≤ r) (hp₀ : 0 < p₀) {p : ι → ℝ≥0}
-    (hp : p₀ + ∑ i, (p i : ℝ) = 1) (i : ι) :
+    (r p₀ : ℝ) (p : ι → ℝ≥0) (i : ι) :
     Tendsto ((negativeMultinomialMeasure r p₀ p).map
       (fun x ↦ (x i : ℝ))).quantile (𝓝[>] 0) (𝓝 0) := by
-  rw [map_cast_eval_negativeMultinomialMeasure, map_eval_negativeMultinomialMeasure hr hp₀ hp i]
-  have hden : 0 < p₀ + (p i : ℝ) := by positivity
-  exact tendsto_quantile_map_cast_negativeBinomialMeasure_nhdsGT_zero hr
-    (div_pos hp₀ hden) ((div_le_one hden).2 (le_add_of_nonneg_right (p i).coe_nonneg))
+  by_cases h : 0 ≤ r ∧ 0 < p₀ ∧ p₀ + ∑ i, (p i : ℝ) = 1
+  · rw [map_cast_eval_negativeMultinomialMeasure,
+      map_eval_negativeMultinomialMeasure h.1 h.2.1 h.2.2 i]
+    exact tendsto_quantile_map_cast_negativeBinomialMeasure_nhdsGT_zero _ _
+  · rw [negativeMultinomialMeasure_eq_zero_of_invalid h, Measure.map_zero,
+      funext Measure.quantile_zero]
+    exact tendsto_const_nhds
 
 /-- The upper support endpoint of a valid real-cast coordinate is positive infinity exactly
 when both the shape and that category's weight are positive. -/
@@ -119,18 +122,19 @@ theorem tendsto_quantile_map_cast_eval_negativeMultinomialMeasure_nhdsLT_one
     tendsto_quantile_map_cast_negativeBinomialMeasure_nhdsLT_one hr
       (div_pos hp₀ hden) ((div_le_one hden).2 (le_add_of_nonneg_right (p i).coe_nonneg))
 
-/-- Every valid real-cast total count has lower support endpoint zero. -/
+/-- The quantiles of the real-cast total count tend to zero as the level decreases to zero. At valid
+parameters zero is the lower support endpoint; at invalid ones the quantiles are constantly zero. -/
 theorem tendsto_quantile_map_cast_sum_negativeMultinomialMeasure_nhdsGT_zero
-    {r p₀ : ℝ} (hr : 0 ≤ r) (hp₀ : 0 < p₀) {p : ι → ℝ≥0}
-    (hp : p₀ + ∑ i, (p i : ℝ) = 1) :
+    (r p₀ : ℝ) (p : ι → ℝ≥0) :
     Tendsto ((negativeMultinomialMeasure r p₀ p).map
       (fun x ↦ ((∑ i, x i : ℕ) : ℝ))).quantile (𝓝[>] 0) (𝓝 0) := by
-  rw [map_cast_sum_negativeMultinomialMeasure, map_sum_negativeMultinomialMeasure hr hp₀ hp]
-  have hp₀_le : p₀ ≤ 1 := calc
-    p₀ ≤ p₀ + ∑ i, (p i : ℝ) :=
-      le_add_of_nonneg_right (Finset.sum_nonneg fun _ _ ↦ (p _).coe_nonneg)
-    _ = 1 := hp
-  exact tendsto_quantile_map_cast_negativeBinomialMeasure_nhdsGT_zero hr hp₀ hp₀_le
+  by_cases h : 0 ≤ r ∧ 0 < p₀ ∧ p₀ + ∑ i, (p i : ℝ) = 1
+  · rw [map_cast_sum_negativeMultinomialMeasure,
+      map_sum_negativeMultinomialMeasure h.1 h.2.1 h.2.2]
+    exact tendsto_quantile_map_cast_negativeBinomialMeasure_nhdsGT_zero _ _
+  · rw [negativeMultinomialMeasure_eq_zero_of_invalid h, Measure.map_zero,
+      funext Measure.quantile_zero]
+    exact tendsto_const_nhds
 
 /-- The upper support endpoint of a valid real-cast total is positive infinity exactly away
 from the shape-zero and success-weight-one Dirac boundaries. -/

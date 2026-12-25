@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Bivariate
 public import Mathlib.Algebra.Polynomial.Expand
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.RingTheory.AdjoinRoot
+import TauCeti.Algebra.Polynomial.Bivariate.Basic
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.RingTheory.Polynomial.CyclicInvariants.Basic
 
@@ -35,6 +37,8 @@ Stepanov's method for `y^e = f(x)` uses this norm in place of the squaring of th
   outside the multiples of `e`.
 * `Polynomial.expand_contract_prod_comp_C_mul_X`: `∏_{k < e} p(ζᵏ X)` is `Q(Xᵉ)` for its
   contraction `Q`.
+* `IsPrimitiveRoot.exists_natDegree_le_forall_eval_eq_prod_evalEval`: on the curve `zᵉ = w(x)`, the
+  norm `∏_{k < e} p(x, ζᵏ z)` of a bivariate polynomial is a polynomial in `x`, with a degree bound.
 * `Polynomial.eval_dvd_eval_pow_of_prod_comp_C_mul_X_eq_expand`: if `e ≠ 0` and
   `∏_{k < e} p(ζᵏ X) = Q(Xᵉ)`, then `p(u) ∣ Q(uᵉ)`.
 * `Polynomial.eq_zero_of_prod_comp_C_mul_X_eq_expand`: if `Xᵉ - w` is prime, `ζ ≠ 0`,
@@ -82,6 +86,45 @@ theorem expand_contract_prod_comp_C_mul_X {ζ : R} {e : ℕ} (hζ : IsPrimitiveR
     expand R e (contract e (∏ k ∈ Finset.range e, p.comp (C (ζ ^ k) * X))) =
       ∏ k ∈ Finset.range e, p.comp (C (ζ ^ k) * X) :=
   expand_contract_of_comp_C_mul_X_eq_self _ hζ (prod_comp_C_mul_X_comp_C_mul_X hζ.pow_eq_one p)
+
+/-- **The norm on the curve `zᵉ = w(x)`.** Let `ζ` be a primitive `e`-th root of unity in a domain,
+`p(x, z)` a bivariate polynomial of total degree at most `d`, and `w` a polynomial of degree at most
+`e`. Then there is a polynomial `P` of degree at most `e d` with `P(x) = ∏_{k < e} p(x, ζᵏ z)` at
+all points with `zᵉ = w(x)`. -/
+theorem _root_.IsPrimitiveRoot.exists_natDegree_le_forall_eval_eq_prod_evalEval {ζ : R} {e d : ℕ}
+    (hζ : IsPrimitiveRoot ζ e) {p : R[X][X]} (hp : ∀ j, (p.coeff j).degree + j ≤ d) {w : R[X]}
+    (hw : w.natDegree ≤ e) :
+    ∃ P : R[X], P.natDegree ≤ e * d ∧ ∀ x z : R, z ^ e = w.eval x →
+      P.eval x = ∏ k ∈ Finset.range e, p.evalEval x (ζ ^ k * z) := by
+  rcases e.eq_zero_or_pos with rfl | he
+  · exact ⟨1, by simp, by simp⟩
+  set N : R[X][X] := ∏ k ∈ Finset.range e, p.comp (C (C ζ ^ k) * X) with hN
+  have hNdeg (j : ℕ) : (N.coeff j).degree + j ≤ (e * d : ℕ) := by
+    have h := degree_coeff_prod_add_le_of_le (Finset.range e)
+      (fun k ↦ p.comp (C (C ζ ^ k) * X)) (a := fun _ ↦ d) (fun k _ i ↦ ?_) j
+    · rwa [Finset.sum_const, Finset.card_range, smul_eq_mul] at h
+    · refine le_trans ?_ (hp i)
+      gcongr
+      rw [comp_C_mul_X_coeff, ← C_pow, ← C_pow]
+      exact (degree_mul_le _ _).trans (add_le_of_nonpos_right degree_C_le)
+  refine ⟨(contract e N).eval w, ?_, fun x z hz ↦ ?_⟩
+  · rw [eval_eq_sum_range]
+    refine natDegree_sum_le_of_forall_le _ _ fun k _ ↦ ?_
+    rw [coeff_contract he.ne']
+    refine natDegree_le_of_degree_le ((degree_mul_le _ _).trans (le_trans ?_ (hNdeg (k * e))))
+    gcongr
+    exact degree_le_of_natDegree_le (natDegree_pow_le_of_le k hw)
+  · -- At a fixed `x`, `N(x, Z)` is the norm of `p(x, Z)`, so it is `(contract e N)(x, Zᵉ)`.
+    have hNx : N.map (evalRingHom x) =
+        ∏ k ∈ Finset.range e, (p.map (evalRingHom x)).comp (C (ζ ^ k) * X) := by
+      simp [hN, Polynomial.map_prod, Polynomial.map_comp]
+    calc ((contract e N).eval w).eval x
+        = ((contract e N).map (evalRingHom x)).eval (z ^ e) := by
+          rw [hz, eval_map, ← coe_evalRingHom, eval₂_hom]
+      _ = (N.map (evalRingHom x)).eval z := by
+          rw [← expand_eval, map_contract he.ne', hNx, expand_contract_prod_comp_C_mul_X hζ]
+      _ = ∏ k ∈ Finset.range e, p.evalEval x (ζ ^ k * z) := by
+          simp [hNx, eval_prod, eval_comp, map_evalRingHom_eval]
 
 end Domain
 

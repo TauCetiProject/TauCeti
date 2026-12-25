@@ -380,8 +380,8 @@ theorem exists_comp_relativeSpecMap_eq {K : Type u} [Field K]
   obtain ⟨V, hV, hmem, -⟩ := exists_isAffineOpen_mem_and_subset
     (TopologicalSpace.Opens.mem_top ((x₁ ≫ A.relativeSpecToBase) pt))
   let U : X.AffineZariskiSite := ⟨V, hV⟩
-  -- Rebind the charts over `U` at their explicit sources, as in
-  -- `SubalgebraPresheaf.relativeSpecπ_relativeSpecToBase`.
+  -- Rebind the charts over `U` at their explicit sources, the spectra of the sections, which are
+  -- the objects of the covers only after unfolding `relativeSpecCover` (`relativeSpecCover_X`).
   let ι : Spec (CommRingCat.of Γ(A.X, U.toOpens)) ⟶ A.relativeSpec := A.relativeSpecCover.f U
   let ιQ : Spec (CommRingCat.of ((invariantSubalgebraPresheaf ρ).sections U.toOpens)) ⟶
       (invariantSubalgebraPresheaf ρ).relativeSpec :=

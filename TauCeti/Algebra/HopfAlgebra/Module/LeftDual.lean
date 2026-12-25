@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.HopfAlgebra.InverseAntipode
-public import TauCeti.Algebra.HopfAlgebra.Module.Dual
+public import TauCeti.Algebra.HopfAlgebra.Module.Dual.Basic
 
 /-!
 # Inverse-antipode contragredient representations

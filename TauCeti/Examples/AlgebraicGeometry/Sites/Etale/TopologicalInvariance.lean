@@ -19,7 +19,7 @@ universal homeomorphism `f : X ⟶ Y` is shown to be fully faithful on small ét
 shows that the universality hypothesis cannot be weakened to `f` being a mere homeomorphism:
 between spectra of fields, `Spec.algebraMap K L` is always a homeomorphism of one-point schemes
 (see `TauCeti.AlgebraicGeometry.isHomeomorph_Spec_algebraMap` in
-`TauCeti/Examples/AlgebraicGeometry/Morphisms/UniversalHomeomorphism.lean`), yet for any separable
+`TauCeti/AlgebraicGeometry/Morphisms/UniversalHomeomorphism.lean`), yet for any separable
 field extension `L / K`, `(Spec.algebraMap K L).smallEtaleBaseChange` is full if and only if
 `algebraMap K L` is surjective (`full_smallEtaleBaseChange_specAlgebraMap_iff_of_isSeparable`).
 

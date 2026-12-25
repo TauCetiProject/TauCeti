@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Partition.Glaisher
+public import TauCeti.Algebra.Ring.QPochhammer.Basic
 import TauCeti.Combinatorics.Enumerative.Partition.Basic
+import TauCeti.Combinatorics.Enumerative.Partition.BoundedGenFun
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 
 /-!
@@ -42,6 +44,12 @@ The largest part of a partition is `ν.parts.sup`, which is `0` for the empty pa
 * `Nat.Partition.hasSum_powerSeriesMk_card_restricted_lt` and
   `Nat.Partition.tprod_eq_tsum_powerSeriesMk_card_filter_sup_eq_mul_X_pow`: the
   generating-function form.
+* `Nat.Partition.powerSeriesMk_card_filter_sup_eq_mul_qPochhammer`: the formal identity
+  `f_n(X) (X; X)_n = X ^ n`, since `f_n` is the difference of the generating functions of the
+  partitions with parts at most `n` and at most `n - 1`, the inverses of `(X; X)_n` and
+  `(X; X)_{n-1}` (`Nat.Partition.boundedPartGenFun_mul_qPochhammer`). Its evaluation for
+  `‖q‖ < 1` in a normed field, `Nat.Partition.hasSum_card_filter_sup_eq_mul_pow`, is in
+  `TauCeti.Combinatorics.Enumerative.Partition.HallIdentity`.
 
 ## References
 
@@ -51,7 +59,7 @@ The largest part of a partition is `ν.parts.sup`, which is `0` for the empty pa
 
 public section
 
-open Finset PowerSeries
+open Finset PowerSeries TauCeti
 
 namespace Nat.Partition
 
@@ -101,6 +109,58 @@ theorem card_restricted_lt_eq_sum_card_filter_sup_eq (u m : ℕ) :
     rw [card_filter_forall_lt_card_parts_eq_eq_zero (h.trans_le (by gcongr; omega)),
       Nat.sub_eq_zero_of_le h.le,
       card_filter_sup_eq_eq_zero hj]
+
+section GenFun
+
+/-! ### The generating function of the partitions with a given largest part -/
+
+/-- A partition has all parts at most `j` exactly when its largest part is at most `j`. -/
+theorem mem_restricted_le_iff {N j : ℕ} {ν : N.Partition} :
+    ν ∈ restricted N (· ≤ j) ↔ ν.parts.sup ≤ j := by
+  simp [restricted, Multiset.sup_le]
+
+/-- The partitions with parts at most `k + 1` are those with parts at most `k` together with those
+with largest part `k + 1`. -/
+theorem card_filter_sup_eq_add_card_restricted (N k : ℕ) :
+    #{ν : N.Partition | ν.parts.sup = k + 1} + #(restricted N (· ≤ k)) =
+      #(restricted N (· ≤ k + 1)) := by
+  rw [← card_filter_add_card_filter_not (s := restricted N (· ≤ k + 1))
+    (fun ν : N.Partition ↦ ν.parts.sup = k + 1)]
+  congr 2 <;> ext ν <;> simp only [mem_filter, mem_univ, true_and, mem_restricted_le_iff] <;> omega
+
+/-- The partitions with largest part `0` are those with all parts at most `0`; there is one, the
+empty partition of `0`, when `N = 0`, and none otherwise. -/
+theorem card_filter_sup_eq_zero_eq_card_restricted (N : ℕ) :
+    #{ν : N.Partition | ν.parts.sup = 0} = #(restricted N (· ≤ 0)) := by
+  congr 1
+  ext ν
+  simp only [mem_filter, mem_univ, true_and, mem_restricted_le_iff]
+  omega
+
+/-- The generating function `f_n(X) = ∑_N #{ν ⊢ N : the largest part of ν is n} X ^ N` of the
+partitions with largest part `n` satisfies `f_n(X) (X; X)_n = X ^ n`. The largest part of a
+partition is `ν.parts.sup`, which is `0` for the empty partition of `0`. -/
+theorem powerSeriesMk_card_filter_sup_eq_mul_qPochhammer {R : Type*} [CommRing R] (n : ℕ) :
+    PowerSeries.mk (fun N ↦ (#{ν : N.Partition | ν.parts.sup = n} : R)) *
+      qPochhammer X X n = X ^ n := by
+  have hB (k : ℕ) : boundedPartGenFun (1 : R) k * qPochhammer X X k = 1 := by
+    simpa using boundedPartGenFun_mul_qPochhammer (1 : R) k
+  cases n with
+  | zero =>
+    rw [pow_zero, ← hB 0]
+    congr 1
+    ext N
+    simp [card_filter_sup_eq_zero_eq_card_restricted]
+  | succ k =>
+    -- `f_{k+1}` is the difference of the series of partitions with parts at most `k + 1` and `k`.
+    have hF : PowerSeries.mk (fun N ↦ (#{ν : N.Partition | ν.parts.sup = k + 1} : R)) =
+        boundedPartGenFun 1 (k + 1) - boundedPartGenFun 1 k := by
+      ext N
+      simp [← card_filter_sup_eq_add_card_restricted N k]
+    rw [hF, sub_mul, hB, qPochhammer_succ, ← mul_assoc, hB]
+    ring
+
+end GenFun
 
 open PowerSeries.WithPiTopology
 
