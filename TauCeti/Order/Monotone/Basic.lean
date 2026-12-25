@@ -12,6 +12,7 @@ public import Mathlib.Logic.Pairwise
 public import Mathlib.Order.Bounds.Basic
 public import Mathlib.Order.Interval.Set.Basic
 public import Mathlib.Order.Monotone.Defs
+public import Mathlib.Order.SuccPred.Basic
 import Mathlib.Order.SuccPred.IntervalSucc
 import Mathlib.Order.SuccPred.Nat
 
@@ -73,6 +74,10 @@ Composing a function monotone or antitone on `[c, ∞)` with `x ↦ x ⊔ c` yie
 or antitone function (`MonotoneOn.comp_sup_right`, `AntitoneOn.comp_sup_right`), and dually for
 `(-∞, c]` and `x ↦ x ⊓ c` (`MonotoneOn.comp_inf_right`, `AntitoneOn.comp_inf_right`).
 
+When elements have predecessors, as in `ℕ`, a function monotone or antitone on `(-∞, c)` agrees
+there with a globally monotone or antitone function (`MonotoneOn.exists_monotone_eqOn_Iio`,
+`AntitoneOn.exists_antitone_eqOn_Iio`).
+
 A function on a linearly ordered domain that decreases on `s ∩ (-∞, a]` and increases
 on `s ∩ [a, ∞)` attains its global minimum on `s` at `a` (`TauCeti.le_of_antitoneOn_monotoneOn`),
 strictly so away from `a` when both halves are strict (`TauCeti.lt_of_strictAntiOn_strictMonoOn`).
@@ -115,6 +120,8 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
   `Ici c`, then `x ↦ f (x ⊔ c)` is monotone (antitone).
 * `MonotoneOn.comp_inf_right`, `AntitoneOn.comp_inf_right`: if `f` is monotone (antitone) on
   `Iic c`, then `x ↦ f (x ⊓ c)` is monotone (antitone).
+* `MonotoneOn.exists_monotone_eqOn_Iio`, `AntitoneOn.exists_antitone_eqOn_Iio`: a function monotone
+  (antitone) on `Iio c` agrees there with a monotone (antitone) function.
 * `TauCeti.le_of_antitoneOn_monotoneOn`: if `f` is antitone on `s ∩ Iic a` and monotone on
   `s ∩ Ici a` with `a ∈ s`, then `f a ≤ f x` for all `x ∈ s`.
 * `TauCeti.lt_of_strictAntiOn_strictMonoOn`: if `f` is strictly antitone on `s ∩ Iic a` and
@@ -333,6 +340,28 @@ theorem MonotoneOn.comp_inf_right {α β : Type*} [SemilatticeInf α] [Preorder 
 theorem AntitoneOn.comp_inf_right {α β : Type*} [SemilatticeInf α] [Preorder β] {f : α → β}
     {c : α} (hf : AntitoneOn f (Iic c)) : Antitone (fun x => f (x ⊓ c)) :=
   fun _ _ h => hf inf_le_right inf_le_right (inf_le_inf_right c h)
+
+/-- A function that is monotone on `(-∞, c)`, in an order with predecessors, agrees there with a
+monotone function. No boundedness is needed, unlike in `MonotoneOn.exists_monotone_extension`. -/
+theorem MonotoneOn.exists_monotone_eqOn_Iio {α β : Type*} [Preorder α] [PredOrder α] [Preorder β]
+    {f : α → β} {c : α} (hf : MonotoneOn f (Iio c)) :
+    ∃ g : α → β, Monotone g ∧ EqOn f g (Iio c) := by
+  classical
+  refine ⟨fun x ↦ if x < c then f x else f (Order.pred c), fun x y hxy ↦ ?_,
+    fun x hx ↦ (ite_eq_left hx).symm⟩
+  dsimp only
+  split_ifs with hx hy hy
+  · exact hf hx hy hxy
+  · exact hf hx (Order.pred_lt_of_not_isMin hx.not_isMin) (Order.le_pred_of_lt hx)
+  · exact (hx (hxy.trans_lt hy)).elim
+  · exact le_rfl
+
+/-- A function that is antitone on `(-∞, c)`, in an order with predecessors, agrees there with an
+antitone function. No boundedness is needed, unlike in `AntitoneOn.exists_antitone_extension`. -/
+theorem AntitoneOn.exists_antitone_eqOn_Iio {α β : Type*} [Preorder α] [PredOrder α] [Preorder β]
+    {f : α → β} {c : α} (hf : AntitoneOn f (Iio c)) :
+    ∃ g : α → β, Antitone g ∧ EqOn f g (Iio c) :=
+  hf.dual_right.exists_monotone_eqOn_Iio
 
 namespace TauCeti
 

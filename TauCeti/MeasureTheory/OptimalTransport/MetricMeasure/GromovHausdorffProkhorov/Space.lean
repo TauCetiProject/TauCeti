@@ -188,6 +188,16 @@ theorem _root_.MeasureTheory.ProbabilityMeasure.areMeasuredIsometric_measure_toG
       (μ : Measure X) :=
   toGHPSpace_eq_toGHPSpace_iff.1 (toGHPSpace X μ).toGHPSpace_rep
 
+/-- The measure of the chosen space in the class of `(X, μ)` has full support exactly when `μ`
+has. -/
+@[simp]
+theorem _root_.MeasureTheory.ProbabilityMeasure.isOpenPosMeasure_measure_toGHPSpace_iff
+    (μ : ProbabilityMeasure X) :
+    ((toGHPSpace X μ).measure : Measure (toGHPSpace X μ).Rep).IsOpenPosMeasure ↔
+      (μ : Measure X).IsOpenPosMeasure :=
+  ⟨fun _ ↦ μ.areMeasuredIsometric_measure_toGHPSpace.isOpenPosMeasure,
+    fun _ ↦ μ.areMeasuredIsometric_measure_toGHPSpace.symm.isOpenPosMeasure⟩
+
 /-- The Gromov–Hausdorff–Prokhorov metric on classes: the distance of the chosen spaces, which is
 the distance of any two spaces in the classes
 (`MeasureTheory.ProbabilityMeasure.dist_toGHPSpace`). -/
