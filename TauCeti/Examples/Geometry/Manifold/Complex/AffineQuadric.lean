@@ -9,8 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.Sphere
 public import TauCeti.Geometry.Manifold.Complex.CWModel
 public import TauCeti.RingTheory.MvPolynomial.AffineQuadric
 import TauCeti.AlgebraicTopology.Cellular.Dimension
-import TauCeti.AlgebraicTopology.FermatFiber.PhamSkeleton
-import TauCeti.Topology.Homotopy.DeformationRetract
+import TauCeti.AlgebraicTopology.FermatFiber.SkeletonJoin
 
 /-!
 # The affine quadric and its sphere model
@@ -32,9 +31,10 @@ normalised positive real part (`TauCeti.affineQuadricHomotopyEquiv_apply_sq`). C
 even diffeomorphic to the tangent bundle of `Sⁿ`, with the real sphere as zero section; only the
 deformation retraction is used here.
 
-Hence `Q` has the homology of `Sⁿ`: its Betti numbers are `1` in degrees `0` and `n` and zero
-otherwise (`TauCeti.finrank_singularHomology_affineZeroLocus_affineQuadricEquation`), and for
-`n ≥ 1` its top homology `Hₙ(Q; ℤ)` is `ℤ`
+Hence `Q` has the homology of `Sⁿ`
+(`TauCeti.finrank_singularHomology_affineZeroLocus_affineQuadricEquation`): for `n ≥ 1` its Betti
+numbers are `1` in degrees `0` and `n` and zero otherwise, and for `n = 0` the only nonzero one is
+`2` in degree `0`. For `n ≥ 1` its top homology `Hₙ(Q; ℤ)` is `ℤ`
 (`TauCeti.nonempty_singularHomology_affineZeroLocus_affineQuadricEquation_iso`). So every CW model
 of `Q` has an `n`-cell
 (`TauCeti.nonempty_cell_of_cwComplex_homotopyEquiv_affineZeroLocus_affineQuadricEquation`), and the
@@ -84,24 +84,10 @@ variable (ι : Type u) [Fintype ι]
 family `2`, after numbering the coordinates by `Fintype.equivFin ι`. -/
 private def quadricHomeomorphFermatFiber :
     affineZeroLocus (affineQuadricEquation ℂ ι) ≃ₜ
-      fermatFiber (fun _ : Fin (Fintype.card ι) ↦ 2) where
-  toFun z := ⟨fun j ↦ (z : ι → ℂ) ((Fintype.equivFin ι).symm j), by
-    simpa [(Fintype.equivFin ι).symm.sum_comp (fun i ↦ (z : ι → ℂ) i ^ 2)] using
-      mem_affineZeroLocus_affineQuadricEquation.1 z.property⟩
-  invFun w := ⟨fun i ↦ w.val (Fintype.equivFin ι i), by
-    rw [mem_affineZeroLocus_affineQuadricEquation,
-      (Fintype.equivFin ι).sum_comp (fun j ↦ w.val j ^ 2)]
-    exact w.property⟩
-  left_inv z := Subtype.ext <| funext fun i ↦ by simp
-  right_inv w := Subtype.ext <| funext fun j ↦ by simp
-  continuous_toFun := by
-    refine .subtype_mk (.comp (g := fun v : ι → ℂ ↦ fun j ↦ v ((Fintype.equivFin ι).symm j))
-      ?_ continuous_subtypeVal) _
-    fun_prop
-  continuous_invFun := by
-    refine .subtype_mk (.comp (g := fun v : Fin (Fintype.card ι) → ℂ ↦
-      fun i ↦ v (Fintype.equivFin ι i)) ?_ continuous_subtypeVal) _
-    fun_prop
+      fermatFiber (fun _ : Fin (Fintype.card ι) ↦ 2) :=
+  (Homeomorph.piCongrLeft (Y := fun _ ↦ ℂ) (Fintype.equivFin ι).symm).symm.subtype fun z ↦ by
+    rw [mem_affineZeroLocus_affineQuadricEquation, ← (Fintype.equivFin ι).symm.sum_comp]
+    rfl
 
 open scoped ComplexOrder in
 /-- A complex number has a real nonnegative square exactly when it is real. -/
@@ -149,11 +135,8 @@ sphere as the real points of the quadric. -/
 def affineQuadricHomotopyEquiv :
     affineZeroLocus (affineQuadricEquation ℂ ι) ≃ₕ sphere (0 : EuclideanSpace ℝ ι) 1 :=
   (quadricHomeomorphFermatFiber ι).toHomotopyEquiv.trans <|
-    (ContinuousMap.HomotopyEquiv.ofDeformationRetraction (phamInclusion _)
-      (phamRetraction _ fun _ ↦ two_ne_zero) (fun s ↦ by simp)
-      (ContinuousMap.HomotopicRel.homotopic
-        ⟨phamHomotopy _ fun _ ↦ two_ne_zero⟩).symm).symm.trans
-    (phamSkeletonHomeomorphSphere ι).toHomotopyEquiv
+    (fermatFiberHomotopyEquivPhamSkeleton _ fun _ ↦ two_ne_zero).trans
+      (phamSkeletonHomeomorphSphere ι).toHomotopyEquiv
 
 /-- The homotopy equivalence `TauCeti.affineQuadricHomotopyEquiv` is Pham's retraction, read
 through the two homeomorphisms. -/
@@ -161,7 +144,7 @@ private theorem affineQuadricHomotopyEquiv_apply
     (z : affineZeroLocus (affineQuadricEquation ℂ ι)) :
     affineQuadricHomotopyEquiv ι z = phamSkeletonHomeomorphSphere ι
       (phamRetraction _ (fun _ ↦ two_ne_zero) (quadricHomeomorphFermatFiber ι z)) := by
-  simp [affineQuadricHomotopyEquiv, ContinuousMap.HomotopyEquiv.ofDeformationRetraction_symm_apply]
+  simp [affineQuadricHomotopyEquiv]
 
 /-- The homotopy equivalence `TauCeti.affineQuadricHomotopyEquiv` sends a point `z` of the affine
 quadric to the point `x` of the unit sphere with `x i ^ 2 = max (re (z i ^ 2)) 0 / m`, where
@@ -179,7 +162,8 @@ theorem affineQuadricHomotopyEquiv_apply_sq (z : affineZeroLocus (affineQuadricE
   rw [sq, Complex.mul_re, him, mul_zero, sub_zero, ← sq, Complex.ofReal_re] at hw
   rw [affineQuadricHomotopyEquiv_apply,
     ← (Fintype.equivFin ι).symm.sum_comp (fun j ↦ max (((z : ι → ℂ) j) ^ 2).re 0)]
-  simpa [phamSkeletonHomeomorphSphere, quadricHomeomorphFermatFiber] using hw
+  simpa [phamSkeletonHomeomorphSphere, quadricHomeomorphFermatFiber,
+    Homeomorph.piCongrLeft_symm_apply] using hw
 
 /-- The homotopy inverse of `TauCeti.affineQuadricHomotopyEquiv` includes the unit sphere of
 `ℝ^ι` into the affine quadric as its real points. -/
@@ -188,7 +172,7 @@ theorem coe_affineQuadricHomotopyEquiv_symm_apply (x : sphere (0 : EuclideanSpac
     (i : ι) :
     ((affineQuadricHomotopyEquiv ι).symm x : ι → ℂ) i = ((x : EuclideanSpace ℝ ι) i : ℂ) := by
   simp [affineQuadricHomotopyEquiv, ← Homeomorph.symm_toHomotopyEquiv,
-    phamSkeletonHomeomorphSphere, quadricHomeomorphFermatFiber]
+    phamSkeletonHomeomorphSphere, quadricHomeomorphFermatFiber, Homeomorph.piCongrLeft_apply]
 
 /-- **The Betti numbers of the affine quadric.** If `card ι = n + 1`, then over a ring with the
 strong rank condition, with coefficients in a free module `M` of finite rank, the affine quadric
