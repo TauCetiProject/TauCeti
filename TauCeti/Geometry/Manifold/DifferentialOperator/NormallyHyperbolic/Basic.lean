@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.Characteristic
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.OpticalFunction
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Conformal
 import TauCeti.Geometry.Manifold.RegularValue.Rank
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Null.Hyperplane
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
@@ -243,7 +244,8 @@ theorem bijective_of_forall_isSpacelike {y : S} (hy : I.IsInteriorPoint (F y))
   have hself (v : (mfderiv J I F y).range) (hv : (g (F y)).toBilinForm v v = 0) : v = 0 :=
     Subtype.ext <| (LinearMap.BilinForm.isSpacelike_iff.1 (hsp v v.property)).resolve_left hv.not_gt
   exact (hP.bijective_iff_restrict_range_mfderiv_nondegenerate hy hinj hdim hξ hmem).2
-    ⟨fun v hv ↦ hself v (hv v), fun v hv ↦ hself v (hv v)⟩
+    (LinearMap.BilinForm.nondegenerate_of_anisotropic _
+      ((LinearMap.BilinForm.anisotropic_toQuadraticMap_iff _).2 hself))
 
 variable [Nontrivial F₀]
 

@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Differe
 public import TauCeti.Geometry.Manifold.VectorField.Constant
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Acoustical
 import TauCeti.Analysis.InnerProductSpace.Nondegenerate
-import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
 # Checks for normally hyperbolic operators on Minkowski space
@@ -52,12 +51,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-! ### The metric `-dt² + c⁻¹ |dx|²` -/
 
-omit [FiniteDimensional ℝ E] in
-/-- The scaled inner product `c⁻¹ ⟪·, ·⟫` is nondegenerate for `c ≠ 0`. -/
-private theorem nondegenerate_inv_smul_innerₗ {c : ℝ} (hc : c ≠ 0) :
-    (c⁻¹ • innerₗ E : LinearMap.BilinForm ℝ E).Nondegenerate :=
-  (TauCeti.BilinForm.nondegenerate_smul_iff (.of_ne_zero (inv_ne_zero hc))).2 nondegenerate_inner
-
 variable (E) in
 /-- The metric `-dt² + c⁻¹ |dx|²` on `ℝ × E`, for `c ≠ 0`: the acoustical form of unit speed and
 zero velocity over `c⁻¹ ⟪·, ·⟫`, at every point. For `c = 1` it is the Minkowski metric, and for
@@ -66,7 +59,7 @@ def speedMetric {c : ℝ} (hc : c ≠ 0) (k : ℕ∞ω := ∞) :
     ContMDiffNondegenerateMetric (I := 𝓘(ℝ, ℝ × E)) (M := ℝ × E) k :=
   .const (acousticalForm (c⁻¹ • innerₗ E) 1 0).toContinuousBilinearMap
     (isSymm_acousticalForm_iff.2 (isSymm_innerₗ.smul c⁻¹))
-    (nondegenerate_acousticalForm (nondegenerate_inv_smul_innerₗ hc) one_ne_zero)
+    (nondegenerate_acousticalForm (nondegenerate_smul_innerₗ (inv_ne_zero hc)) one_ne_zero)
 
 /-- The metric `-dt² + c⁻¹ |dx|²` pairs `(t, x)` and `(s, y)` to `-ts + c⁻¹ ⟪x, y⟫`. -/
 theorem speedMetric_apply {c : ℝ} (hc : c ≠ 0) {k : ℕ∞ω} (p v w : ℝ × E) :
@@ -89,7 +82,7 @@ theorem dualForm_speedMetric_apply_self {k : ℕ∞ω} {c : ℝ} (hc : c ≠ 0) 
       -ξ ((1, 0) : ℝ × E) ^ 2 + c * ∑ i, ξ ((0, b i) : ℝ × E) ^ 2 := by
   -- Read the covector `ξ` on `TangentSpace 𝓘(ℝ, ℝ × E) p = ℝ × E` as a functional on `ℝ × E`.
   let φ : ℝ × E →L[ℝ] ℝ := ξ
-  have hh := nondegenerate_inv_smul_innerₗ (E := E) hc
+  have hh := nondegenerate_smul_innerₗ (E := E) (inv_ne_zero hc)
   have key : (acousticalForm (c⁻¹ • innerₗ E) 1 0).dualForm
       (nondegenerate_acousticalForm hh one_ne_zero) φ φ =
         -φ (1, 0) ^ 2 + c * ∑ i, φ (0, b i) ^ 2 := by
