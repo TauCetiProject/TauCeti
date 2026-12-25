@@ -42,8 +42,6 @@ With the phase `θ = Real.airyPhase`, for which `Ai = (Ai² + Bi²)^{1/2} sin θ
   the largest real number with this property.
 * `TauCeti.airyAi_pos_of_airyCrossing_le`, `TauCeti.airyAi_le_airyBi`,
   `TauCeti.airyAi_lt_airyBi`: `0 < Ai ≤ Bi` on `[c, ∞)`, and `Ai < Bi` on `(c, ∞)`.
-* `TauCeti.strictMonoOn_airyBi_div_airyAi`: `Bi/Ai` is strictly increasing wherever
-  `Ai` is nonzero on an interval.
 * `TauCeti.airyWeight_of_le`, `TauCeti.airyWeight_of_ge`, `TauCeti.airyWeight_sq`,
   `TauCeti.airyWeight_airyCrossing`: the values of `E`.
 * `TauCeti.continuous_airyWeight`, `TauCeti.monotone_airyWeight`, `Real.one_le_airyWeight`,
@@ -154,9 +152,8 @@ private theorem airyPhase_airyCrossing_and_isGreatest :
   have hneg := strictAnti_airyPhase.lt_iff_gt.mp (h0.trans_eq hc.symm)
   have hgr : IsGreatest {x : ℝ | Real.airyAi x = Real.airyBi x} c := by
     refine ⟨?_, fun y hy => ?_⟩
-    · change Real.airyAi c = Real.airyBi c
-      rw [real_airyAi_eq_modulus_mul_sin, real_airyBi_eq_modulus_mul_cos, hc,
-        Real.sin_pi_div_four, Real.cos_pi_div_four]
+    · rw [mem_ofPred_eq, real_airyAi_eq_modulus_mul_sin, real_airyBi_eq_modulus_mul_cos,
+        hc, Real.sin_pi_div_four, Real.cos_pi_div_four]
     · by_contra! hcy
       exact (airyAi_lt_airyBi_of_airyPhase_lt ((strictAnti_airyPhase hcy).trans_eq hc)).ne hy
   have hn : IsGreatest {x : ℝ | x < 0 ∧ Real.airyAi x = Real.airyBi x} c :=
@@ -200,20 +197,6 @@ theorem airyAi_pos_of_airyCrossing_le (hx : airyCrossing ≤ x) : 0 < Real.airyA
   rw [real_airyAi_eq_modulus_mul_sin]
   exact mul_pos (Real.airyModulus_pos x) (Real.sin_pos_of_pos_of_lt_pi (airyPhase_pos x)
     (by linarith [airyPhase_le_pi_div_four hx, Real.pi_pos]))
-
-/-- The quotient `Bi/Ai` is strictly increasing on any interval avoiding zeros of `Ai`. -/
-theorem strictMonoOn_airyBi_div_airyAi {s : Set ℝ} (hs : Convex ℝ s)
-    (ha : ∀ x ∈ s, Real.airyAi x ≠ 0) :
-    StrictMonoOn (fun x => Real.airyBi x / Real.airyAi x) s := by
-  refine strictMonoOn_of_hasDerivWithinAt_pos hs
-    (Real.differentiable_airyBi.continuous.continuousOn.div
-      Real.differentiable_airyAi.continuous.continuousOn ha)
-    (fun x hx => ((Real.differentiable_airyBi x).hasDerivAt.div
-      (Real.differentiable_airyAi x).hasDerivAt (ha x (interior_subset hx))).hasDerivWithinAt) ?_
-  intro x hx
-  have := ha x (interior_subset hx)
-  rw [mul_comm (deriv Real.airyBi x), mul_comm (Real.airyBi x), Real.wronskian_airyAi_airyBi]
-  positivity
 
 /-! ### The weight function -/
 
@@ -266,9 +249,10 @@ theorem continuous_airyWeight : Continuous airyWeight := by
       fun _ hx => (airyAi_pos_of_airyCrossing_le hx).ne').sqrt).congr fun _ hx =>
         airyWeight_of_ge hx
   rw [airyWeight_eq_IciExtend]
-  exact (continuousOn_iff_continuous_domRestrict.mp hE).comp
-    (show Continuous (projIci airyCrossing) from
-      (continuous_const.max continuous_id).subtype_mk _)
+  refine (hE.comp_continuous (continuous_const.max continuous_id)
+    fun _ => le_max_left _ _).congr ?_
+  intro x
+  rw [Function.comp_apply, id_eq, IciExtend_apply]
 
 /-- The weight function `E` is nondecreasing. -/
 theorem monotone_airyWeight : Monotone airyWeight := by
