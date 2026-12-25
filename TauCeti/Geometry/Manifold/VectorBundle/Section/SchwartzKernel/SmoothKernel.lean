@@ -104,25 +104,17 @@ variable {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
 linear map `W y → V x` sending `w` to `c • v` for the number `c` with `ℓ w = c • ν`. -/
 private def kernelMap {p : M × N} {ν : DensityBundle J N p.2} (hν : ν ≠ 0) :
     KernelCoeff J V W p →ₗ[ℝ] W p.2 →ₗ[ℝ] V p.1 :=
-  let B : (W p.2 →L[ℝ] DensityBundle J N p.2) →ₗ[ℝ] V p.1 →ₗ[ℝ] W p.2 →ₗ[ℝ] V p.1 :=
-    LinearMap.smulRightₗ ∘ₗ
-      LinearMap.compRight ℝ (VectorBundle.lineCoord (F := ℝ) (finrank_self ℝ) hν).toLinearMap ∘ₗ
-        ContinuousLinearMap.coeLM ℝ
-  TensorProduct.lift B.flip
+  dualTensorHom ℝ (W p.2) (V p.1) ∘ₗ (TensorProduct.comm ℝ _ _).toLinearMap ∘ₗ
+    LinearMap.lTensor (V p.1)
+      (LinearMap.compRight ℝ (VectorBundle.lineCoord (F := ℝ) (finrank_self ℝ) hν).toLinearMap ∘ₗ
+        ContinuousLinearMap.coeLM ℝ)
 
 private theorem kernelMap_tmul {p : M × N} {ν : DensityBundle J N p.2} (hν : ν ≠ 0) (v : V p.1)
     (ℓ : W p.2 →L[ℝ] DensityBundle J N p.2) (w : W p.2) :
     kernelMap hν (v ⊗ₜ[ℝ] ℓ : KernelCoeff J V W p) w =
       VectorBundle.lineCoord (F := ℝ) (finrank_self ℝ) hν (ℓ w) • v := by
-  unfold kernelMap
-  -- `simp` does not rewrite `lift.tmul` through the fibre `KernelCoeff J V W p`, so name the
-  -- tensor factors explicitly, then evaluate each wrapper of `B.flip`.
-  refine (LinearMap.congr_fun (TensorProduct.lift.tmul (R := ℝ) (M := V p.1)
-    (N := W p.2 →L[ℝ] DensityBundle J N p.2) v ℓ) w).trans ?_
-  simp only [LinearMap.flip_apply, LinearMap.comp_apply, LinearMap.smulRightₗ_apply,
-    LinearMap.compRight_apply, ContinuousLinearMap.coeLM_apply, LinearMap.smulRight_apply,
-    ContinuousLinearMap.coe_coe, LinearEquiv.coe_toLinearMap,
-    ContinuousLinearEquiv.coe_toLinearEquiv]
+  -- The fibre `KernelCoeff J V W p` is the tensor product `V p.1 ⊗ Hom(W p.2, |Λ|)` by definition.
+  rfl
 
 end KernelMap
 

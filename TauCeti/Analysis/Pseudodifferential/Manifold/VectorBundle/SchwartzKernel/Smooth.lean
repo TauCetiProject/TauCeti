@@ -15,7 +15,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.Glu
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.Support
 import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Localization
 import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.SmoothKernel
-import TauCeti.MeasureTheory.Integral.Pettis.Convex
+import TauCeti.MeasureTheory.Integral.StrongDual
 
 /-!
 # Pseudodifferential operators between bundles through their Schwartz kernels
@@ -108,13 +108,13 @@ variable {K : ∀ x y : M, E y →ₗ[ℝ] F x}
 
 variable [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
 
-omit [∀ x, Module ℝ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+omit [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
   [ContMDiffVectorBundle ∞ W F I₀] in
 /-- Let `u(x, y) ∈ F_x` be a smooth family. If `y ↦ u(x, y)` vanishes off a compact set `C`, then
-its complex functionals are integrable. -/
+its real functionals are integrable. -/
 private theorem integrable_apply_of_contMDiff {u : ∀ x : M, M → F x}
     (hu : ContMDiff I₀₂ ((I₀).prod 𝓘(ℝ, W)) ∞ fun p : M × M ↦ TotalSpace.mk' W p.1 (u p.1 p.2))
-    {x : M} {C : Set M} (hC : IsCompact C) (h0 : ∀ y ∉ C, u x y = 0) (φ : F x →L[ℂ] ℂ) :
+    {x : M} {C : Set M} (hC : IsCompact C) (h0 : ∀ y ∉ C, u x y = 0) (φ : F x →L[ℝ] ℝ) :
     Integrable (fun y ↦ φ (u x y)) μ :=
   (φ.continuous.comp ((FiberBundle.totalSpaceMk_isInducing W F x).continuous_iff.2
     (hu.continuous.comp (Continuous.prodMk_right x)))).integrable_of_hasCompactSupport
@@ -130,15 +130,10 @@ private theorem integrable_and_apply_eq_integral {s : Cₛ^∞⟮I₀; V, E⟯} 
       fun p : M × M ↦ TotalSpace.mk' W p.1 (K p.1 p.2 (s p.2))) {x : M}
     (hKP : ∀ φ : F x →L[ℝ] ℝ, φ (P s x) = ∫ y, φ (K x y (s y)) ∂μ) (φ : F x →L[ℂ] ℂ) :
     Integrable (fun y ↦ φ (K x y (s y))) μ ∧ φ (P s x) = ∫ y, φ (K x y (s y)) ∂μ := by
-  have hi : Integrable (fun y ↦ φ (K x y (s y))) μ :=
+  have hi (ψ : F x →L[ℝ] ℝ) : Integrable (fun y ↦ ψ (K x y (s y))) μ :=
     integrable_apply_of_contMDiff (u := fun x y ↦ K x y (s y)) hK hs
-      (fun y hy ↦ by simp [s.eq_zero_of_notMem_tsupport hy]) φ
-  -- Compare real and imaginary parts.
-  have key (ℓ : ℂ →L[ℝ] ℝ) : ℓ (φ (P s x)) = ℓ (∫ y, φ (K x y (s y)) ∂μ) := by
-    rw [← ℓ.integral_comp_comm hi]
-    simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars'] using
-      hKP (ℓ.comp (φ.restrictScalars ℝ))
-  exact ⟨hi, Complex.ext (key Complex.reCLM) (key Complex.imCLM)⟩
+      (fun y hy ↦ by simp [s.eq_zero_of_notMem_tsupport hy]) ψ
+  exact ⟨integrable_strongDual_apply_of_real hi φ, strongDual_apply_eq_integral_of_real hi hKP φ⟩
 
 /-- A properly supported operator that acts on compactly supported sections as the integral operator
 of a smooth family of real-linear maps `K(x, y) : E_y → F_x` has order `-∞`: the complex-linear
@@ -253,16 +248,17 @@ private theorem exists_eq_ofSection_of_mem_sectionSmoothing [NeZero n]
   have hint (s : BundleTest I₀ V E) (x : M) (φ : F x →L[ℝ] ℝ) :
       φ ((smulLeftCLM f ∘L A ∘L smulLeftCLM g) s x) = ∫ y, φ (K x y (s y)) ∂μ := by
     have := VectorBundle.continuousSMul ℂ W F x
-    rw [smulLeftCLM_comp_comp_apply_eq hA]
+    rw [smulLeftCLM_comp_comp_smulLeftCLM_apply_eq hA]
     set s' := ((ofCompactlySupported I₀ V E).symm s).val
     refine strongDual_real_apply_eq_integral (𝕜 := ℂ) (f := fun y ↦ K x y (s' y))
-      (integrable_apply_of_contMDiff (u := fun x y ↦ K x y (s' y)) (hKs s')
-        (hC.image continuous_snd) fun y hy ↦ by simp [hKC x y fun h ↦ hy ⟨_, h, rfl⟩])
+      (integrable_strongDual_apply_of_real <|
+        integrable_apply_of_contMDiff (u := fun x y ↦ K x y (s' y)) (hKs s')
+          (hC.image continuous_snd) fun y hy ↦ by simp [hKC x y fun h ↦ hy ⟨_, h, rfl⟩])
       (fun ψ ↦ ?_) φ
     simpa using hKP s' x ψ
   obtain ⟨k, hk⟩ := (hiff (smulLeftCLM f ∘L A ∘L smulLeftCLM g)).2
     ⟨fun x y ↦ ((K x y).restrictScalars ℝ).toLinearMap, hKs, hint⟩
-  rw [ContinuousLinearMap.sectionSchwartzKernelDistribution_smulLeftCLM_comp_comp] at hk
+  rw [ContinuousLinearMap.sectionSchwartzKernelDistribution_smulLeftCLM_comp_comp_smulLeftCLM] at hk
   refine ⟨k, ?_⟩
   rw [← hk]
   refine notMem_dsupport_sub_smulLeftDualCLM ?_ _
@@ -361,7 +357,7 @@ private theorem smul_comp_smul_mem_sectionSmoothing_of_notMem_dsupport
         (smulLeftCLM f₁ ∘L A ∘L smulLeftCLM g₁).sectionSchwartzKernelDistribution =
           ofSection I₀₂ (ProjectiveTensor ℝ W (V →L[ℝ] ℝ)) k := by
       refine exists_eq_ofSection_iff_forall_exists_notMem_dsupport_sub.2 fun p ↦ ?_
-      rw [ContinuousLinearMap.sectionSchwartzKernelDistribution_smulLeftCLM_comp_comp]
+      rw [ContinuousLinearMap.sectionSchwartzKernelDistribution_smulLeftCLM_comp_comp_smulLeftCLM]
       by_cases hp : p.1 = p.2
       · refine ⟨0, fun h ↦ ?_⟩
         rw [show ofSection I₀₂ (ProjectiveTensor ℝ W (V →L[ℝ] ℝ)) ⇑(0 : KernelSection) = 0 from
@@ -374,7 +370,7 @@ private theorem smul_comp_smul_mem_sectionSmoothing_of_notMem_dsupport
     obtain ⟨k, hk⟩ := hsmooth
     exact mem_sectionSmoothing_of_eq_ofSection (isSectionProperlySupported_smul_comp_comp_smul
       (ContMDiffMap.hasCompactSupport_ofReal.2 hf₁c) (ContMDiffMap.hasCompactSupport_ofReal.2 hg₁c)
-      P) (smulLeftCLM_comp_comp_apply_eq hA f₁ g₁) hk
+      P) (smulLeftCLM_comp_comp_smulLeftCLM_apply_eq hA f₁ g₁) hk
   convert smul_mem_sectionSmoothingPseudodifferentialOperators
     (comp_smul_mem_sectionSmoothingPseudodifferentialOperators hQ g) f using 1
   -- `f f₁ = f` and `g₁ g = g`.

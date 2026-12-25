@@ -60,7 +60,7 @@ bounds these by the `H^{r + m}` norms of the coordinates of `φ`, which depend c
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_ofReal_smul` and
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_comp`, the cutoff rule
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_smul_comp_smul` (a case of
-  `TauCeti.BundleTest.smulLeftCLM_comp_comp_apply_eq`), and the comparison
+  `TauCeti.BundleTest.smulLeftCLM_comp_comp_smulLeftCLM_apply_eq`), and the comparison
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_eq_localOperatorCLM`.
 * `TauCeti.BundleTest.exists_isCompact_forall_tsupport_sectionPseudodifferentialCLM_subset`,
   `TauCeti.BundleTest.exists_isCompact_forall_sectionPseudodifferentialCLM_apply_eq_zero`: the
@@ -420,7 +420,7 @@ theorem sectionPseudodifferentialCLM_ofReal_smul (c : ℝ) {m' : ℝ}
 omit [T2Space M] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] [SigmaCompactSpace M] in
 /-- If a continuous linear map `A` of bundle tests acts as `P` on the underlying sections, then
 `f A g`, for smooth real functions `f` and `g`, acts as `f P g`. -/
-theorem smulLeftCLM_comp_comp_apply_eq
+theorem smulLeftCLM_comp_comp_smulLeftCLM_apply_eq
     {A : BundleTest 𝓘(ℝ, CoordinateSpace n) V E →L[ℝ] BundleTest 𝓘(ℝ, CoordinateSpace n) W F}
     (hA : ∀ (s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) (x : M),
       A s x = P ((ofCompactlySupported _ V E).symm s).val x)
@@ -447,7 +447,8 @@ theorem sectionPseudodifferentialCLM_smul_comp_smul {f g : C^∞⟮𝓘(ℝ, Coo
       smulLeftCLM f ∘L sectionPseudodifferentialCLM P hP ∘L smulLeftCLM g := by
   ext s x
   rw [sectionPseudodifferentialCLM_apply]
-  exact (smulLeftCLM_comp_comp_apply_eq (sectionPseudodifferentialCLM_apply hP) f g s x).symm
+  exact (smulLeftCLM_comp_comp_smulLeftCLM_apply_eq (sectionPseudodifferentialCLM_apply hP)
+    f g s x).symm
 
 /-- The action on bundle tests of a composite is the composite of the actions. -/
 theorem sectionPseudodifferentialCLM_comp {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U]

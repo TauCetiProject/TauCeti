@@ -27,12 +27,9 @@ vanishes on an open set `U` containing `x`, then for a cutoff `ρ` supported in 
 `ofSection` is injective on continuous sections
 (`TauCeti.BundleDistribution.ofSection_injective_of_continuous`), `ρ u = 0`, so `u x = 0`.
 
-The product of the distributional section of a continuous section `u` with a smooth function `f` is
-the distributional section of `f u`
-(`TauCeti.BundleDistribution.smulLeftDualCLM_ofSection_of_continuous`, and
-`TauCeti.BundleDistribution.smulLeftDualCLM_ofSection` for smooth sections). So multiplication by
-`f` preserves agreement near a point with a smooth section
-(`TauCeti.BundleDistribution.notMem_dsupport_smulLeftDualCLM_sub_ofSection`).
+Multiplication by a smooth function `f` preserves agreement near a point with a smooth section
+(`TauCeti.BundleDistribution.notMem_dsupport_smulLeftDualCLM_sub_ofSection`), since
+`f · ofSection u = ofSection (f u)`.
 
 The description of the support is the bundle form of the scalar statements
 `Distribution.dsupport_ofFun_subset_tsupport` and
@@ -84,32 +81,6 @@ theorem dsupport_ofSection_subset_tsupport (u : (x : M) → W x) :
 open BundleTest
 
 omit [FiniteDimensional ℝ G] in
-/-- The product of the distributional section of a continuous section `u` with a smooth function
-`f` is the distributional section of `f u`: `∫ φ (f u) = ∫ (f φ) (u)`. -/
-theorem smulLeftDualCLM_ofSection_of_continuous (f : C^∞⟮I, M; ℝ⟯)
-    (hu : Continuous fun x ↦ TotalSpace.mk' G x (u x)) :
-    smulLeftDualCLM f (ofSection I G u) = ofSection I G fun x ↦ f x • u x := by
-  have hfu : Continuous fun x ↦ TotalSpace.mk' G x (f x • u x) :=
-    (f.contMDiff.continuous.smul_totalSpace hu :)
-  ext φ
-  rw [smulLeftDualCLM_apply, ofSection_apply (hu.locallyIntegrableSection I),
-    ofSection_apply (hfu.locallyIntegrableSection I)]
-  congr 1
-  funext x
-  simp
-
-omit [FiniteDimensional ℝ G] in
-/-- The product of the distributional section of a smooth section `u` with a smooth function `f` is
-the distributional section of `f u`. -/
-@[simp]
-theorem smulLeftDualCLM_ofSection (f : C^∞⟮I, M; ℝ⟯) (u : Cₛ^∞⟮I; G, W⟯) :
-    smulLeftDualCLM f (ofSection I G u) = ofSection I G ⇑(f • u) := by
-  rw [smulLeftDualCLM_ofSection_of_continuous f u.contMDiff.continuous]
-  congr 1
-  funext x
-  simp
-
-omit [FiniteDimensional ℝ G] in
 /-- If a distributional section `T` agrees near `x` with the distributional section of the smooth
 section `u`, then `f T`, for a smooth function `f`, agrees near `x` with that of `f u`. -/
 theorem notMem_dsupport_smulLeftDualCLM_sub_ofSection {T : BundleDistribution I M G W} {x : M}
@@ -145,7 +116,8 @@ theorem eq_zero_of_notMem_dsupport_ofSection (hu : Continuous fun x ↦ TotalSpa
   -- The distributional section of `ρ u` is `ρ (ofSection u)`, which is zero: for a test `φ`,
   -- `ρ φ` is a test supported in `U`.
   have h0 : ofSection I G (fun y ↦ ρ' y • u y) = ofSection I G (fun y ↦ (0 : W y)) := by
-    rw [← smulLeftDualCLM_ofSection_of_continuous ρ' hu, ofSection_zero]
+    rw [← smulLeftDualCLM_ofSection_of_locallyIntegrableSection ρ'
+      (hu.locallyIntegrableSection I), ofSection_zero]
     ext φ
     rw [BundleTest.smulLeftDualCLM_apply, zero_apply]
     exact BundleTest.isVanishingOn_iff.1 hUu (BundleTest.smulLeftCLM ρ' φ)

@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.RCLike.Extend
 public import Mathlib.Topology.Semicontinuity.Basic
 public import TauCeti.MeasureTheory.Integral.Pettis.Basic
 public import TauCeti.MeasureTheory.Integral.WeakIntegralConvex
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.RCLike.Lemmas
+import TauCeti.MeasureTheory.Integral.StrongDual
 
 /-!
 # Convexity of weak integrals
@@ -74,36 +74,6 @@ public section
 
 open MeasureTheory Set RCLike TopologicalSpace
 open scoped ENNReal
-
-/-! ### Weak integrals for the real dual -/
-
-namespace TauCeti
-
-section RealDual
-
-variable {𝕜 α X : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} [AddCommGroup X] [Module 𝕜 X]
-  [Module ℝ X] [IsScalarTower ℝ 𝕜 X] [TopologicalSpace X] [ContinuousConstSMul 𝕜 X]
-  {μ : Measure α} {f : α → X} {x : X}
-
-/-- If every scalar evaluation of `f` by a `𝕜`-linear functional is integrable, so is every
-evaluation by an `ℝ`-linear functional: the latter is the real part of a `𝕜`-linear one. -/
-theorem integrable_strongDual_real_apply
-    (hf : ∀ ℓ : StrongDual 𝕜 X, Integrable (fun a ↦ ℓ (f a)) μ) (ℓ : StrongDual ℝ X) :
-    Integrable (fun a ↦ ℓ (f a)) μ := by
-  simpa using (hf (StrongDual.extendRCLike (𝕜 := 𝕜) ℓ)).re
-
-/-- A weak integral of `f` for the `𝕜`-dual is also a weak integral for the real dual. -/
-theorem strongDual_real_apply_eq_integral
-    (hf : ∀ ℓ : StrongDual 𝕜 X, Integrable (fun a ↦ ℓ (f a)) μ)
-    (hx : ∀ ℓ : StrongDual 𝕜 X, ℓ x = ∫ a, ℓ (f a) ∂μ) (ℓ : StrongDual ℝ X) :
-    ℓ x = ∫ a, ℓ (f a) ∂μ := by
-  have h := congrArg re (hx (StrongDual.extendRCLike (𝕜 := 𝕜) ℓ))
-  rw [← integral_re (hf _)] at h
-  simpa using h
-
-end RealDual
-
-end TauCeti
 
 variable {𝕜 α X : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} [NormedAddCommGroup X]
   [NormedSpace 𝕜 X] [NormedSpace ℝ X] [IsScalarTower ℝ 𝕜 X]

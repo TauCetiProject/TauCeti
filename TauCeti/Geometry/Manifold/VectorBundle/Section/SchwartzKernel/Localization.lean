@@ -24,7 +24,7 @@ of proper support (Hörmander I, §5.2; Hörmander III, Definition 18.1.21):
   (`TauCeti.BundleDistribution.sectionKernelOperator_smulLeftDualCLM_mulProd_apply`), since
   `(f ⊗ g) (φ ⊗ s) = (f φ) ⊗ (g s)` (`TauCeti.BundleTest.smulLeftCLM_mulProd_dualDensityProd`).
   For an operator `A` between bundle tests, the kernel of `s ↦ f · A (g s)` is `(f ⊗ g) K_A`
-  (`ContinuousLinearMap.sectionSchwartzKernelDistribution_smulLeftCLM_comp_comp`).
+  (`ContinuousLinearMap.sectionSchwartzKernelDistribution_smulLeftCLM_comp_comp_smulLeftCLM`).
 * **Restriction.** For open `O₁ ⊆ M` and `O₂ ⊆ N`, `K` vanishes on `O₁ × O₂` exactly when `A_K s`
   vanishes on `O₁` for every test `s` supported in `O₂`
   (`TauCeti.BundleDistribution.isVanishingOn_prod_iff_isVanishingOn_sectionKernelOperator`,
@@ -111,7 +111,8 @@ variable [I.Boundaryless] [SigmaCompactSpace M] [T2Space M] [J.Boundaryless]
 /-- **The kernel of a cut-off operator between bundle tests.** The Schwartz kernel of
 `s ↦ f · A (g s)`, for smooth functions `f` and `g`, is the kernel of `A` multiplied by
 `(x, y) ↦ f x * g y`. -/
-theorem _root_.ContinuousLinearMap.sectionSchwartzKernelDistribution_smulLeftCLM_comp_comp
+theorem
+    _root_.ContinuousLinearMap.sectionSchwartzKernelDistribution_smulLeftCLM_comp_comp_smulLeftCLM
     [MeasurableSpace E] [BorelSpace E] (A : BundleTest J G W →L[ℝ] BundleTest I F V)
     (f : C^∞⟮I, M; ℝ⟯) (g : C^∞⟮J, N; ℝ⟯) :
     (smulLeftCLM f ∘L A ∘L smulLeftCLM g).sectionSchwartzKernelDistribution =
