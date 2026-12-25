@@ -118,11 +118,14 @@ theorem batchMeansVariance_zero_right (f : S → ℝ) (a : ℕ) (ω : ℕ → S)
 /-- The batch-means estimator through the batch sums `B k = Σ_{i < b} (f (ω (b k + i)) - m)` centred
 at any `m`: it is `a / (a - 1)` times
 `(b a)⁻¹ Σ_{k < a} (B k) ^ 2 - (Σ_{k < a} B k) ^ 2 / (b a²)`. -/
-theorem batchMeansVariance_eq_mul_sub (f : S → ℝ) {a b : ℕ} (ha : 0 < a) (hb : 0 < b)
-    (m : ℝ) (ω : ℕ → S) :
+theorem batchMeansVariance_eq_mul_sub (f : S → ℝ) (a b : ℕ) (m : ℝ) (ω : ℕ → S) :
     batchMeansVariance f a b ω = (a : ℝ) / (a - 1) *
       ((∑ k ∈ range a, (∑ i ∈ range b, (f (ω (b * k + i)) - m)) ^ 2) / (b * a : ℕ) -
         (∑ j ∈ range (b * a), (f (ω j) - m)) ^ 2 / (b * a ^ 2)) := by
+  rcases a.eq_zero_or_pos with rfl | ha
+  · simp [batchMeansVariance_of_le_one]
+  rcases b.eq_zero_or_pos with rfl | hb
+  · simp
   have hb' : (b : ℝ) ≠ 0 := by positivity
   have ha' : (a : ℝ) ≠ 0 := by positivity
   have : Nonempty (Fin a) := ⟨⟨0, ha⟩⟩
@@ -143,20 +146,6 @@ theorem batchMeansVariance_eq_mul_sub (f : S → ℝ) {a b : ℕ} (ha : 0 < a) (
 /-! ### Consistency -/
 
 section Consistency
-
-/-- Convergence in measure of `X m / c m` to `0` from a bound on the second moments of the `X m`. -/
-private theorem tendstoInMeasure_div_of_integral_sq_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {μ : Measure Ω} [IsFiniteMeasure μ] {X : ℕ → Ω → ℝ} {c u : ℕ → ℝ} (hX : ∀ m, MemLp (X m) ⊤ μ)
-    (hle : ∀ᶠ m in atTop, ∫ ω, X m ω ^ 2 ∂μ ≤ u m)
-    (hu : Tendsto (fun m ↦ u m / c m ^ 2) atTop (𝓝 0)) :
-    TendstoInMeasure μ (fun m ω ↦ X m ω / c m) atTop fun _ ↦ 0 := by
-  have hX' (m : ℕ) : Integrable (fun ω ↦ X m ω ^ 2) μ :=
-    ((hX m).mono_exponent (p := 2) le_top).integrable_sq
-  refine tendstoInMeasure_of_tendsto_integral_norm_sq
-    (.of_forall fun m ↦ by simpa [div_pow] using (hX' m).div_const _) ?_
-  simp only [sub_zero, Real.norm_eq_abs, sq_abs, div_pow, integral_div]
-  refine squeeze_zero' (.of_forall fun m ↦ by positivity) (hle.mono fun m hm ↦ ?_) hu
-  exact div_le_div_of_nonneg_right hm (sq_nonneg _)
 
 variable [Fintype S] [MeasurableSpace S] [MeasurableSingletonClass S] {κ : Kernel S S}
 
@@ -182,13 +171,6 @@ private theorem stronglyMeasurable_piLE_succ [Finite S] (F : S → S → ℝ) (j
         (Filtration.adapted_piLE (j + 1)))
   exact hF.stronglyMeasurable
 
-omit [Fintype S] [MeasurableSingletonClass S] in
-/-- The square of a bounded random variable is bounded. -/
-private theorem memLp_top_sq {μ : Measure (ℕ → S)} {X : (ℕ → S) → ℝ} (hX : MemLp X ⊤ μ) :
-    MemLp (fun ω ↦ X ω ^ 2) ⊤ μ := by
-  simp only [sq]
-  exact hX.mul (r := ⊤) hX
-
 /-- The martingale difference `g (X (j + 1)) - (P g) (X j)`. -/
 private def increment (κ : Kernel S S) (g : S → ℝ) (j : ℕ) (ω : ℕ → S) : ℝ :=
   g (ω (j + 1)) - (κ.transitionMatrix *ᵥ g) (ω j)
@@ -199,6 +181,10 @@ private theorem memLp_top_increment (g : S → ℝ) (j : ℕ) (μ : Measure (ℕ
     MemLp (increment κ g j) ⊤ μ :=
   memLp_top_comp_eval_eval (fun x y ↦ g y - (κ.transitionMatrix *ᵥ g) x) j (j + 1) μ
 
+private theorem memLp_top_increment_sq (g : S → ℝ) (j : ℕ) (μ : Measure (ℕ → S)) :
+    MemLp (fun ω ↦ increment κ g j ω ^ 2) ⊤ μ :=
+  memLp_top_comp_eval_eval (fun x y ↦ (g y - (κ.transitionMatrix *ᵥ g) x) ^ 2) j (j + 1) μ
+
 private theorem stronglyMeasurable_increment (g : S → ℝ) (j : ℕ) :
     StronglyMeasurable[Filtration.piLE (j + 1)] (increment κ g j) :=
   stronglyMeasurable_piLE_succ (fun x y ↦ g y - (κ.transitionMatrix *ᵥ g) x) j
@@ -206,6 +192,15 @@ private theorem stronglyMeasurable_increment (g : S → ℝ) (j : ℕ) :
 private theorem memLp_top_sum_increment (g : S → ℝ) (B n : ℕ) (μ : Measure (ℕ → S)) :
     MemLp (fun ω ↦ ∑ i ∈ range n, increment κ g (B + i) ω) ⊤ μ :=
   memLp_finsetSum _ fun i _ ↦ memLp_top_increment g (B + i) μ
+
+omit [MeasurableSingletonClass S] in
+/-- The centred sum of `f` from time `B` on, for a solution `g` of the Poisson equation. -/
+private theorem sum_range_sub_eq_sum_increment
+    (hg : ∀ x, g x - (κ.transitionMatrix *ᵥ g) x = f x - m) (B n : ℕ) (ω : ℕ → S) :
+    ∑ i ∈ range n, (f (ω (B + i)) - m) =
+      ∑ i ∈ range n, increment κ g (B + i) ω + (g (ω B) - g (ω (B + n))) := by
+  simpa only [increment, add_assoc, add_zero] using
+    κ.sum_range_sub_eq_of_poisson hg (fun i ↦ ω (B + i)) n
 
 /-- The sum of the squared centred batch sums of `f`. -/
 private def sumSqBatch (f : S → ℝ) (m : ℝ) (a b : ℕ) (ω : ℕ → S) : ℝ :=
@@ -219,12 +214,17 @@ omit [Fintype S] in
 private theorem memLp_top_sumSqBatch [Finite S] (f : S → ℝ) (m : ℝ) (a b : ℕ)
     (μ : Measure (ℕ → S)) :
     MemLp (sumSqBatch f m a b) ⊤ μ :=
-  memLp_finsetSum _ fun k _ ↦ memLp_top_sq (memLp_finsetSum _ fun i _ ↦
-    memLp_top_comp_eval_eval (fun x _ ↦ f x - m) (b * k + i) (b * k + i) μ)
+  memLp_finsetSum _ fun k _ ↦ by
+    have h : MemLp (fun ω : ℕ → S ↦ ∑ i ∈ range b, (f (ω (b * k + i)) - m)) ⊤ μ :=
+      memLp_finsetSum _ fun i _ ↦
+        memLp_top_comp_eval_eval (fun x _ ↦ f x - m) (b * k + i) (b * k + i) μ
+    simpa only [sq, Pi.mul_def] using h.mul (r := ⊤) h
 
 private theorem memLp_top_sumSqBatchIncrement (g : S → ℝ) (a b : ℕ) (μ : Measure (ℕ → S)) :
     MemLp (sumSqBatchIncrement κ g a b) ⊤ μ :=
-  memLp_finsetSum _ fun _ _ ↦ memLp_top_sq (memLp_top_sum_increment g _ _ μ)
+  memLp_finsetSum _ fun k _ ↦ by
+    have h := memLp_top_sum_increment (κ := κ) g (b * k) b μ
+    simpa only [sq, Pi.mul_def] using h.mul (r := ⊤) h
 
 variable [IsMarkovKernel κ] {ν : Measure S} [IsProbabilityMeasure ν]
 
@@ -233,16 +233,9 @@ variable [IsMarkovKernel κ] {ν : Measure S} [IsProbabilityMeasure ν]
 private theorem integral_sq_sum_increment_le (hD : ∀ x y, |g y - (κ.transitionMatrix *ᵥ g) x| ≤ C)
     (B n : ℕ) :
     ∫ ω, (∑ i ∈ range n, increment κ g (B + i) ω) ^ 2 ∂markovChainLaw ν κ ≤ n * C ^ 2 := by
-  rw [TauCeti.MeasureTheory.integral_sq_sum_range_of_condExp_eq_zero
-    (Y := fun i ↦ increment κ g (B + i))
-    (ℱ := ⟨fun i ↦ Filtration.piLE (B + i), fun _ _ h ↦ Filtration.piLE.mono (by gcongr),
-      fun _ ↦ Filtration.piLE.le _⟩)
-    (fun i ↦ stronglyMeasurable_increment g _)
-    (fun i ↦ (memLp_top_increment g _ _).mono_exponent le_top)
-    (fun i ↦ Measure.condExp_sub_transitionMatrix_mulVec_markovChainLaw κ ν g _)]
-  refine (sum_le_sum fun i _ ↦ integral_mono (g := fun _ ↦ C ^ 2)
-    ((memLp_top_increment g _ _).mono_exponent le_top).integrable_sq (integrable_const _) fun ω ↦
-      sq_le_sq' (abs_le.1 (hD _ _)).1 (abs_le.1 (hD _ _)).2).trans_eq (by simp)
+  exact TauCeti.MeasureTheory.integral_sq_sum_range_add_le_of_condExp_eq_zero
+    (stronglyMeasurable_increment g) (fun _ ↦ ae_of_all _ fun _ ↦ hD _ _)
+    (Measure.condExp_sub_transitionMatrix_mulVec_markovChainLaw κ ν g) B n
 
 /-- Replacing the centred batch sums of `f` by those of the martingale differences changes the sum
 of the `a` squares by a random variable of second moment at most `10 a² b C⁴`. -/
@@ -259,9 +252,7 @@ private theorem integral_sq_sumSqBatch_sub_le
     refine (sq_sum_le_card_mul_sum_sq (s := range a)).trans ?_
     rw [card_range]
     gcongr with k _
-    rw [κ.sum_range_sub_eq_of_poisson hg (fun i ↦ ω (b * k + i)) b]
-    change ((∑ i ∈ range b, increment κ g (b * k + i) ω +
-      (g (ω (b * k)) - g (ω (b * k + b)))) ^ 2 - _) ^ 2 ≤ _
+    rw [sum_range_sub_eq_sum_increment hg]
     set M := ∑ i ∈ range b, increment κ g (b * k + i) ω
     set r := g (ω (b * k)) - g (ω (b * k + b))
     have hr : r ^ 2 ≤ C ^ 2 := sq_le_sq' (abs_le.1 (hgC _ _)).1 (abs_le.1 (hgC _ _)).2
@@ -299,26 +290,21 @@ private theorem integral_sq_sum_sq_increment_sub_le
     (hK : ∀ x y, |(g y - (κ.transitionMatrix *ᵥ g) x) ^ 2 - Var[g; κ x]| ≤ K) (n : ℕ) :
     ∫ ω, (∑ j ∈ range n, increment κ g j ω ^ 2 - ∑ j ∈ range n, Var[g; κ (ω j)]) ^ 2
       ∂markovChainLaw ν κ ≤ n * K ^ 2 := by
-  simp only [← sum_sub_distrib]
   have hV (j : ℕ) : MemLp (fun ω : ℕ → S ↦ Var[g; κ (ω j)]) ⊤ (markovChainLaw ν κ) :=
     memLp_top_comp_eval_eval (fun x _ ↦ Var[g; κ x]) j j _
-  have hL (j : ℕ) := (memLp_top_sq (memLp_top_increment (κ := κ) g j _)).sub (hV j)
   have hHm (j : ℕ) : StronglyMeasurable[Filtration.piLE j] fun ω : ℕ → S ↦ Var[g; κ (ω j)] :=
     ((measurable_of_finite fun x ↦ Var[g; κ x]).comp (Filtration.adapted_piLE j)).stronglyMeasurable
-  rw [TauCeti.MeasureTheory.integral_sq_sum_range_of_condExp_eq_zero (ℱ := Filtration.piLE)
+  have h := TauCeti.MeasureTheory.integral_sq_sum_range_add_le_of_condExp_eq_zero
+    (μ := markovChainLaw ν κ) (ℱ := Filtration.piLE)
     (Y := fun j ω ↦ increment κ g j ω ^ 2 - Var[g; κ (ω j)])
     (fun j ↦ stronglyMeasurable_piLE_succ
       (fun x y ↦ (g y - (κ.transitionMatrix *ᵥ g) x) ^ 2 - Var[g; κ x]) j)
-    (fun j ↦ (hL j).mono_exponent le_top) (fun j ↦ ?_)]
-  · refine (sum_le_sum fun j _ ↦ integral_mono (g := fun _ ↦ K ^ 2)
-      ((hL j).mono_exponent le_top).integrable_sq (integrable_const _) fun ω ↦ ?_).trans_eq
-        (by simp)
-    have h := abs_le.1 (hK (ω j) (ω (j + 1)))
-    exact sq_le_sq' h.1 h.2
+    (fun j ↦ ae_of_all _ fun ω ↦ hK (ω j) (ω (j + 1))) (fun j ↦ ?_) 0 n
+  · simpa only [zero_add, sum_sub_distrib] using h
   · have hi := (hV j).integrable le_top
     have h2 : (markovChainLaw ν κ)[fun ω ↦ increment κ g j ω ^ 2 | Filtration.piLE j] =ᵐ[_] _ :=
       Measure.condExp_sub_transitionMatrix_mulVec_sq_markovChainLaw κ ν g j
-    filter_upwards [condExp_sub ((memLp_top_sq (memLp_top_increment g j _)).integrable le_top) hi
+    filter_upwards [condExp_sub ((memLp_top_increment_sq g j _).integrable le_top) hi
       (Filtration.piLE j), h2] with ω h1 h2
     refine h1.trans ?_
     rw [Pi.sub_apply, h2, condExp_of_stronglyMeasurable (Filtration.piLE.le j) (hHm j) hi]
@@ -332,9 +318,9 @@ private theorem integral_sq_sum_sub_le (hg : ∀ x, g x - (κ.transitionMatrix *
       2 * (n * C ^ 2) + 2 * C ^ 2 := by
   have hpt (ω : ℕ → S) : (∑ j ∈ range n, (f (ω j) - m)) ^ 2 ≤
       2 * (∑ i ∈ range n, increment κ g (0 + i) ω) ^ 2 + 2 * C ^ 2 := by
-    have h := κ.sum_range_sub_eq_of_poisson hg ω n
-    simp only [h, zero_add]
-    change (∑ i ∈ range n, increment κ g i ω + (g (ω 0) - g (ω n))) ^ 2 ≤ _
+    have h := sum_range_sub_eq_sum_increment hg 0 n ω
+    simp only [zero_add] at h ⊢
+    rw [h]
     have hr := sq_le_sq' (abs_le.1 (hgC (ω 0) (ω n))).1 (abs_le.1 (hgC (ω 0) (ω n))).2
     nlinarith [sq_nonneg (∑ i ∈ range n, increment κ g i ω - (g (ω 0) - g (ω n)))]
   have hi := ((memLp_top_sum_increment (κ := κ) g 0 n (markovChainLaw ν κ)).mono_exponent
@@ -366,28 +352,30 @@ private theorem tendstoInMeasure_sumSqBatch_div (hπ : κ.Invariant π)
   have hpos : ∀ᶠ i in atTop, (0 : ℝ) < a i ∧ (0 : ℝ) < b i :=
     (ha'.eventually_gt_atTop 0).and (hb'.eventually_gt_atTop 0)
   have hR (n : ℕ) : MemLp (fun ω ↦ ∑ j ∈ range n, increment κ g j ω ^ 2) ⊤ (markovChainLaw ν κ) :=
-    memLp_finsetSum _ fun j _ ↦ memLp_top_sq (memLp_top_increment g j _)
+    memLp_finsetSum _ fun j _ ↦ memLp_top_increment_sq g j _
   have hV (n : ℕ) : MemLp (fun ω : ℕ → S ↦ ∑ j ∈ range n, Var[g; κ (ω j)]) ⊤
       (markovChainLaw ν κ) :=
     memLp_finsetSum _ fun j _ ↦ memLp_top_comp_eval_eval (fun x _ ↦ Var[g; κ x]) j j _
   -- The boundary terms of the batches: this needs `b → ∞`.
   have h1 := tendstoInMeasure_div_of_integral_sq_le (c := fun i ↦ (b i : ℝ) * a i)
-    (fun i ↦ (memLp_top_sumSqBatch f m (a i) (b i) (markovChainLaw ν κ)).sub
-      (memLp_top_sumSqBatchIncrement (κ := κ) g (a i) (b i) _))
+    (.of_forall fun i ↦ (((memLp_top_sumSqBatch f m (a i) (b i) (markovChainLaw ν κ)).sub
+      (memLp_top_sumSqBatchIncrement (κ := κ) g (a i) (b i) _)).mono_exponent
+        le_top).integrable_sq)
     ((hb.eventually_ge_atTop 1).mono fun i hi ↦
       integral_sq_sumSqBatch_sub_le hg hD hgC (a i) hi)
     ((hb'.const_div_atTop (10 * C ^ 4)).congr' (hpos.mono fun i ⟨_, _⟩ ↦ by field_simp))
   -- The products of different differences of one batch: this needs `a → ∞`.
   have h2 := tendstoInMeasure_div_of_integral_sq_le (c := fun i ↦ (b i : ℝ) * a i)
-    (fun i ↦ (memLp_top_sumSqBatchIncrement (κ := κ) g (a i) (b i) (markovChainLaw ν κ)).sub
-      (hR (b i * a i)))
+    (.of_forall fun i ↦ (((memLp_top_sumSqBatchIncrement (κ := κ) g (a i) (b i)
+      (markovChainLaw ν κ)).sub (hR (b i * a i))).mono_exponent le_top).integrable_sq)
     (.of_forall fun i ↦ TauCeti.MeasureTheory.integral_sq_sum_sq_sum_sub_sum_sq_le
-      (stronglyMeasurable_increment g) (fun _ _ ↦ hD _ _)
+      (stronglyMeasurable_increment g) (fun _ ↦ ae_of_all _ fun _ ↦ hD _ _)
       (Measure.condExp_sub_transitionMatrix_mulVec_markovChainLaw κ ν g) (a i) (b i))
     ((ha'.const_div_atTop (4 * C ^ 4)).congr' (hpos.mono fun i ⟨_, _⟩ ↦ by field_simp))
   -- The squared differences around their conditional means.
   have h3 := tendstoInMeasure_div_of_integral_sq_le (c := fun i ↦ (b i : ℝ) * a i)
-    (fun i ↦ (hR (b i * a i)).sub (hV (b i * a i)))
+    (.of_forall fun i ↦
+      (((hR (b i * a i)).sub (hV (b i * a i))).mono_exponent le_top).integrable_sq)
     (.of_forall fun i ↦ integral_sq_sum_sq_increment_sub_le (fun x y ↦ hK (x, y)) (b i * a i))
     (((hb'.atTop_mul_atTop₀ ha').const_div_atTop (K ^ 2)).congr'
       (hpos.mono fun i ⟨_, _⟩ ↦ by push_cast; field_simp))
@@ -428,7 +416,8 @@ theorem tendstoInMeasure_batchMeansVariance [DecidableEq S] (hπ : κ.Invariant 
   have h2 : TendstoInMeasure (markovChainLaw ν κ)
       (fun i ω ↦ (∑ j ∈ range (b i * a i), (f (ω j) - m)) / √(b i * a i ^ 2)) atTop fun _ ↦ 0 := by
     refine tendstoInMeasure_div_of_integral_sq_le
-      (fun i ↦ memLp_finsetSum _ fun j _ ↦ memLp_top_comp_eval_eval (fun x _ ↦ f x - m) j j _)
+      (.of_forall fun i ↦ ((memLp_finsetSum _ fun j _ ↦ memLp_top_comp_eval_eval
+        (fun x _ ↦ f x - m) j j _).mono_exponent le_top).integrable_sq)
       (u := fun i ↦ 4 * C ^ 2 * (b i * a i)) ?_ ?_
     · filter_upwards [ha.eventually_ge_atTop 1, hb.eventually_ge_atTop 1] with i hi hi'
       have hn : (1 : ℝ) ≤ b i * a i := by exact_mod_cast Nat.mul_pos hi' hi
@@ -454,9 +443,8 @@ theorem tendstoInMeasure_batchMeansVariance [DecidableEq S] (hπ : κ.Invariant 
   filter_upwards [ha.eventually_ge_atTop 1, hb.eventually_ge_atTop 1] with i hi hi'
   refine ae_of_all _ fun ω ↦ ?_
   dsimp only
-  rw [batchMeansVariance_eq_mul_sub f hi hi' m, div_pow, Real.sq_sqrt (by positivity), Nat.cast_mul,
-    sub_eq_add_neg (a i : ℝ)]
-  rfl
+  rw [batchMeansVariance_eq_mul_sub f _ _ m, div_pow, Real.sq_sqrt (by positivity), Nat.cast_mul,
+    sub_eq_add_neg (a i : ℝ), sumSqBatch]
 
 end Consistency
 
