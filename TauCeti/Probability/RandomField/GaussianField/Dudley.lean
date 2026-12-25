@@ -11,6 +11,7 @@ public import TauCeti.Probability.RandomField.MetricEntropy
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
+import TauCeti.MeasureTheory.Order.Lattice
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.Moments.SubGaussian.Basic
 import TauCeti.Probability.Moments.SubGaussian.Gaussian.Real
@@ -557,16 +558,8 @@ theorem lintegral_iSup_abs_sub_le_entropyIntegral_of_hasSubgaussianMGF [IsProbab
     · obtain ⟨r, -, rfl⟩ := Finset.mem_map.mp hp
       exact le_iSup₂_of_le r.val.1 (hD r).1 <| le_iSup₂_of_le r.val.2 (hD r).2.1 <|
         le_iSup_of_le (hD r).2.2 le_rfl
-  have hφm (F : Finset D) : AEMeasurable (φ F) P := by
-    have : φ F = (F.map (Function.Embedding.subtype _)).sup
-        fun p ω ↦ ENNReal.ofReal |X p.2 ω - X p.1 ω| := by
-      ext ω
-      simp [φ, Finset.sup_apply]
-    rw [this]
-    refine Finset.sup_induction (p := fun h ↦ AEMeasurable h P) aemeasurable_const
-      (fun _ h₁ _ h₂ ↦ h₁.sup h₂) fun p _ ↦ ?_
-    have := (hX p.2 p.1).aemeasurable
-    fun_prop
+  have hφm (F : Finset D) : AEMeasurable (φ F) P :=
+    Finset.aemeasurable_sup_apply _ fun p _ ↦ by have := (hX p.2 p.1).aemeasurable; fun_prop
   simp only [hφ]
   rw [lintegral_iSup_directed hφm fun F G ↦ ⟨F ∪ G,
     fun ω ↦ Finset.sup_mono (Finset.map_subset_map.mpr Finset.subset_union_left),
