@@ -43,7 +43,7 @@ noncomputable def flowSubmodule : Submodule ℤ (unitLattice O.carrier) :=
   ker ((G.orientedIncMatrix O ℤ).mulVecLin.comp
     (unitLatticeCarrierEquiv O.carrier).symm.toLinearMap)
 
-/-- A flow is an integer edge function with zero incidence boundary. -/
+/-- A flow is an integer edge function killed by the oriented incidence matrix. -/
 @[simp] theorem mem_flowSubmodule_iff {z : unitLattice O.carrier} :
     z ∈ G.flowSubmodule O ↔
       G.orientedIncMatrix O ℤ *ᵥ (unitLatticeCarrierEquiv O.carrier).symm z = 0 := by
@@ -70,6 +70,19 @@ noncomputable def flowLattice :=
 theorem flowLattice_def :
     G.flowLattice O = (unitLattice O.carrier).restrict (G.flowSubmodule O) := (rfl)
 
+/-- The flow submodule is primitive, so the integer edge lattice modulo flows is torsion-free. -/
+theorem isTorsionFree_quotient_flowSubmodule :
+    Module.IsTorsionFree ℤ (unitLattice O.carrier ⧸ G.flowSubmodule O) := by
+  rw [flowSubmodule]
+  infer_instance
+
+/-- The integral flow lattice is nondegenerate. -/
+instance instIsNondegenerateFlowLattice : (G.flowLattice O).IsNondegenerate := by
+  rw [flowLattice_def]
+  apply isNondegenerate_of_anisotropic (anisotropic_restrict ?_ _)
+  rw [IntegralLattice.norm_def]
+  exact (isPosDef_unitLattice O.carrier).anisotropic
+
 variable [Fintype V]
 
 /-- The integral cut submodule in the standard edge lattice. -/
@@ -93,6 +106,13 @@ noncomputable def cutLattice :=
 theorem cutLattice_def :
     G.cutLattice O = (unitLattice O.carrier).restrict (G.cutSubmodule O) := (rfl)
 
+/-- The integral cut lattice is nondegenerate. -/
+instance instIsNondegenerateCutLattice : (G.cutLattice O).IsNondegenerate := by
+  rw [cutLattice_def]
+  apply isNondegenerate_of_anisotropic (anisotropic_restrict ?_ _)
+  rw [IntegralLattice.norm_def]
+  exact (isPosDef_unitLattice O.carrier).anisotropic
+
 private theorem integralForm_cut (f : V → ℤ) (z : unitLattice O.carrier) :
     (unitLattice O.carrier).integralForm
         (unitLatticeCarrierEquiv O.carrier ((G.orientedIncMatrix O ℤ)ᵀ *ᵥ f)) z =
@@ -102,7 +122,7 @@ private theorem integralForm_cut (f : V → ℤ) (z : unitLattice O.carrier) :
     ← dotProduct, dotProduct_comm, dotProduct_transpose_mulVec]
 
 /-- The flows are the integral orthogonal complement of the cuts. -/
-theorem orthogonal_cutSubmodule :
+@[simp] theorem orthogonal_cutSubmodule :
     (unitLattice O.carrier).integralForm.orthogonal (G.cutSubmodule O) = G.flowSubmodule O := by
   ext z
   rw [BilinForm.mem_orthogonal_iff, mem_flowSubmodule_iff]
@@ -119,7 +139,7 @@ theorem orthogonal_cutSubmodule :
       G.integralForm_cut O, h, dotProduct_zero]
 
 /-- The cuts are the integral orthogonal complement of the flows. -/
-theorem orthogonal_flowSubmodule :
+@[simp] theorem orthogonal_flowSubmodule :
     (unitLattice O.carrier).integralForm.orthogonal (G.flowSubmodule O) = G.cutSubmodule O := by
   let e := unitLatticeCarrierEquiv O.carrier
   let B := G.orientedIncMatrix O ℤ
@@ -144,6 +164,12 @@ theorem orthogonal_flowSubmodule :
   · rintro ⟨v, hv⟩ w hw
     rw [(unitLattice O.carrier).isSymm_integralForm.eq, ← e.apply_symm_apply z, ← hv,
       G.integralForm_cut O, (G.mem_flowSubmodule_iff O).mp hw, dotProduct_zero]
+
+/-- The cut submodule is primitive, so the integer edge lattice modulo cuts is torsion-free. -/
+theorem isTorsionFree_quotient_cutSubmodule :
+    Module.IsTorsionFree ℤ (unitLattice O.carrier ⧸ G.cutSubmodule O) := by
+  rw [← G.orthogonal_flowSubmodule O]
+  infer_instance
 
 variable [DecidableRel G.Adj]
 
@@ -178,8 +204,8 @@ noncomputable def quotientCutSupFlowEquivCriticalGroup (hG : G.Connected) :
   exact (Submodule.quotEquivOfEq _ _ hq).trans
     (f.quotientComapEquivOfSupEqTop _ (by rw [LinearMap.range_eq_top.mpr hf, top_sup_eq]))
 
-/-- The cut–flow quotient equivalence sends an edge class to the class of its incidence
-boundary. -/
+/-- The cut–flow quotient equivalence sends the class of an edge vector `z` to the class of
+`B *ᵥ z`, where `B` is the oriented incidence matrix. -/
 @[simp] theorem quotientCutSupFlowEquivCriticalGroup_mk (hG : G.Connected)
     (z : unitLattice O.carrier) :
     G.quotientCutSupFlowEquivCriticalGroup O hG (Submodule.Quotient.mk z) =
@@ -199,24 +225,16 @@ the cut lattice and the flow lattice. -/
 theorem nonempty_criticalGroup_addEquiv_dual (hG : G.Connected) :
     Nonempty (G.criticalGroup ≃+ (G.cutLattice O).DiscriminantGroup) ∧
       Nonempty (G.criticalGroup ≃+ (G.flowLattice O).DiscriminantGroup) := by
-  let L := unitLattice O.carrier
-  let C := G.cutSubmodule O
-  let F := G.flowSubmodule O
-  have ha : L.norm.Anisotropic := by
-    rw [IntegralLattice.norm_def]
-    exact (isPosDef_unitLattice O.carrier).anisotropic
-  let : (L.restrict C).IsNondegenerate := isNondegenerate_of_anisotropic (anisotropic_restrict ha C)
-  let : (L.restrict F).IsNondegenerate := isNondegenerate_of_anisotropic (anisotropic_restrict ha F)
-  have hC : Module.IsTorsionFree ℤ (L ⧸ C) :=
-    Eq.mp (congrArg (fun S : Submodule ℤ L ↦ Module.IsTorsionFree ℤ (L ⧸ S))
-      (G.orthogonal_flowSubmodule O))
-      inferInstance
-  have hF : Module.IsTorsionFree ℤ (L ⧸ F) :=
-    Eq.mp (congrArg (fun S : Submodule ℤ L ↦ Module.IsTorsionFree ℤ (L ⧸ S))
-      (G.orthogonal_cutSubmodule O))
-      inferInstance
-  have eC := (isUnimodular_unitLattice O.carrier).quotientSupOrthogonalEquivDiscriminantGroup C hC
-  have eF := (isUnimodular_unitLattice O.carrier).quotientSupOrthogonalEquivDiscriminantGroup F hF
+  have : ((unitLattice O.carrier).restrict (G.cutSubmodule O)).IsNondegenerate := by
+    rw [← G.cutLattice_def O]
+    infer_instance
+  have : ((unitLattice O.carrier).restrict (G.flowSubmodule O)).IsNondegenerate := by
+    rw [← G.flowLattice_def O]
+    infer_instance
+  have eC := (isUnimodular_unitLattice O.carrier).quotientSupOrthogonalEquivDiscriminantGroup
+    (G.cutSubmodule O) (G.isTorsionFree_quotient_cutSubmodule O)
+  have eF := (isUnimodular_unitLattice O.carrier).quotientSupOrthogonalEquivDiscriminantGroup
+    (G.flowSubmodule O) (G.isTorsionFree_quotient_flowSubmodule O)
   rw [G.orthogonal_cutSubmodule O] at eC
   rw [G.orthogonal_flowSubmodule O, sup_comm] at eF
   let e := (G.quotientCutSupFlowEquivCriticalGroup O hG).symm

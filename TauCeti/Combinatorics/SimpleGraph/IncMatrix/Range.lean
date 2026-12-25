@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.IncMatrix.Oriented
-public import TauCeti.InformationTheory.Coding.Elementary.SingleParityCheck
+public import TauCeti.InformationTheory.Coding.Elementary.Basic
 public import Mathlib.LinearAlgebra.Dual.Defs
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Combinatorics.Graph.Serre.Cycle.Basic
