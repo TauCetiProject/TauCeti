@@ -10,6 +10,7 @@ public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.PartialSups
 import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
+import TauCeti.MeasureTheory.MeasurableSpace.Eval
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Probability.GaltonWatson.CriticalPGF
 import TauCeti.Probability.GaltonWatson.Forest
@@ -86,9 +87,7 @@ theorem measurable_forestLadderTime : Measurable forestLadderTime := by
 @[fun_prop]
 theorem measurable_forestWalk_forestLadderTime :
     Measurable fun x ↦ forestWalk x (forestLadderTime x) :=
-  (measurable_from_prod_countable_left (f := fun p : (ℕ → ℕ) × ℕ ↦ forestWalk p.1 p.2)
-    fun n ↦ (measurable_pi_apply n).comp measurable_forestWalk).comp
-      (measurable_id.prodMk measurable_forestLadderTime)
+  measurable_forestWalk.eval_index measurable_forestLadderTime
 
 private theorem measurable_toNat_forestWalk_forestLadderTime :
     Measurable fun x ↦ (forestWalk x (forestLadderTime x)).toNat :=
@@ -98,9 +97,7 @@ private theorem measurable_toNat_forestWalk_forestLadderTime :
 theorem measurable_forestLadderShift : Measurable forestLadderShift :=
   measurable_pi_iff.2 fun i ↦ by
     simp only [forestLadderShift_apply]
-    exact (measurable_from_prod_countable_left (f := fun p : (ℕ → ℕ) × ℕ ↦ p.1 (p.2 + i))
-      fun n ↦ measurable_pi_apply (X := fun _ ↦ ℕ) (n + i)).comp
-        (measurable_id.prodMk measurable_forestLadderTime)
+    exact measurable_id.eval_index (measurable_forestLadderTime.add_const i)
 
 @[fun_prop]
 theorem measurable_partialSups_forestWalk (k : ℕ) :

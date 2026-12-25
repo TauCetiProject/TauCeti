@@ -14,6 +14,7 @@ public import TauCeti.Data.Nat.RevPrefix
 public import TauCeti.Order.WeakRecord
 import Mathlib.Algebra.Order.Group.PartialSups
 import TauCeti.Order.PartialSups
+import TauCeti.Probability.IndependentSeries.PartialSum
 import TauCeti.Probability.Process.HittingTime.Basic
 
 /-!
@@ -89,14 +90,11 @@ theorem forestWalkInf_succ (x : ℕ → ℕ) (k : ℕ) :
 time `k`. -/
 theorem forestWalk_reversePrefix (x : ℕ → ℕ) {j : ℕ} (hj : j ≤ k) :
     forestWalk (k.reversePrefix x) j = forestWalk x k - forestWalk x (k - j) := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    have hstep := forestWalk_succ x (k - (j + 1))
-    rw [show k - (j + 1) + 1 = k - j by lia, show k - (j + 1) = k - 1 - j by lia] at hstep
-    rw [forestWalk_succ, ih (by lia), Nat.reversePrefix_apply_of_lt (by lia),
-      show k - (j + 1) = k - 1 - j by lia]
-    lia
+  have h := Probability.partialSum_reflect (fun i (u : ℕ → ℕ) ↦ (u i : ℤ) - 1) hj x
+  simp only [Probability.partialSum_apply] at h
+  rw [forestWalk_eq_sum, forestWalk_eq_sum, forestWalk_eq_sum, ← h]
+  exact sum_congr rfl fun i hi ↦ by
+    rw [Nat.reversePrefix_apply_of_lt ((mem_range.1 hi).trans_le hj)]
 
 /-- The height of the vertex `k` is the number of weak records up to time `k` of the walk with its
 first `k` steps reversed. -/
