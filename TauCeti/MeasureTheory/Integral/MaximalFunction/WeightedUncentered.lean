@@ -100,7 +100,8 @@ private theorem withDensity_eq_zero_or_absolutelyContinuous [OpensMeasurableSpac
     obtain ⟨x₀, hx₀⟩ := hzero
     have hw : ∫⁻ x, w x ∂μ = 0 := by
       simpa only [eNorm_eq_self] using
-        lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero hx₀
+        lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero
+          (fun _ ↦ measure_ball_lt_top.ne) hx₀
     left
     rw [← Measure.measure_univ_eq_zero, withDensity_apply _ MeasurableSet.univ,
       setLIntegral_univ, hw]

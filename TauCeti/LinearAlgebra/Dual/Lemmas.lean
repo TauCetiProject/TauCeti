@@ -71,6 +71,8 @@ space contains such a family, which gives coordinates on the space.
   `span K {p} ⊔ (ker φ₁ ⊓ ker φ₂) ≠ ⊤`.
 * `TauCeti.exists_forall_pos_and_forall_notMem`: find a point preserving finitely many strict
   linear inequalities while avoiding finitely many proper submodules.
+* `Module.Dual.exists_mem_span_eqOn`: the span of a separating family contains a form agreeing
+  with any prescribed functional on a given finite-dimensional subspace.
 * `Module.Dual.span_range_comp_eq_top_of_injective`: pulling a spanning family of forms back along
   an injective linear map still spans the dual.
 * `Submodule.exists_dual_ker_eq_of_finrank_quotient_eq_one`: every codimension-one subspace
@@ -365,6 +367,24 @@ theorem span_sup_inf_ker_ne_top {φ₁ φ₂ : Dual K V} {p : V}
   intro htop
   rw [htop, top_le_iff] at hle
   exact hψ0 (LinearMap.ker_eq_top.mp hle)
+
+/-- If a set of functionals separates points, linear combinations of them realize
+any prescribed functional on a finite-dimensional subspace. -/
+theorem exists_mem_span_eqOn (f : Dual K V) {S : Set (Dual K V)}
+    (hS : ∀ v ≠ 0, ∃ f ∈ S, f v ≠ 0)
+    (P : Submodule K V) [FiniteDimensional K P] :
+    ∃ g ∈ Submodule.span K S, Set.EqOn g f P := by
+  have htop : Submodule.span K (P.dualRestrict '' S) = ⊤ := by
+    apply Submodule.span_eq_top_of_ne_zero
+    intro v hv
+    obtain ⟨g, hg, hgv⟩ := hS v (fun h ↦ hv (Subtype.ext h))
+    exact ⟨_, ⟨g, hg, rfl⟩, hgv⟩
+  rw [← Submodule.map_span] at htop
+  have hf : P.dualRestrict f ∈ (Submodule.span K S).map P.dualRestrict := by
+    rw [htop]
+    exact Submodule.mem_top
+  obtain ⟨g, hg, he⟩ := Submodule.mem_map.mp hf
+  exact ⟨g, hg, fun {v} hv ↦ LinearMap.congr_fun he ⟨v, hv⟩⟩
 
 /-- Pulling a spanning family of forms back along an injective linear map still spans the dual. -/
 theorem span_range_comp_eq_top_of_injective {W : Type*} [AddCommGroup W] [Module K W]

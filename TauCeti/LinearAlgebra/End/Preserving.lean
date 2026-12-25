@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import TauCeti.Algebra.Algebra.Subalgebra.Basic
 public import TauCeti.LinearAlgebra.End.Basic
 public import TauCeti.LinearAlgebra.End.Restrict
 
@@ -169,9 +170,7 @@ variable {R S A M : Type*} [CommSemiring R] [Semiring S] [Semiring A] [Algebra R
 /-- Restriction of `φ : A →ₐ[R] Module.End S M` on `(p.endPreserving S).comap φ` to `p`. -/
 def restrictEndComap (φ : A →ₐ[R] Module.End S M) (p : Submodule R M) :
     (p.endPreserving S).comap φ →ₐ[R] Module.End R p :=
-  (Submodule.endPreservingRestrictHom S p).comp
-    ((φ.comp ((p.endPreserving S).comap φ).val).codRestrict (p.endPreserving S) fun a ↦
-      by simpa only [AlgHom.comp_apply, Subalgebra.val_apply, ← Subalgebra.mem_comap] using a.prop)
+  (Submodule.endPreservingRestrictHom S p).comp (φ.subalgebraComap (p.endPreserving S))
 
 @[simp]
 theorem coe_restrictEndComap_apply (φ : A →ₐ[R] Module.End S M) (p : Submodule R M)

@@ -149,6 +149,13 @@ def basepointChangeComparison (M : BrownModel B b H R P ind) (a : B) :
       cubicalChainModule (MoorePathFrom B a) H R :=
   coefficientPairing M.comparison (MoorePathBetween.transFrom a b)
 
+/-- The basepoint-change comparison is the pairing of the coefficients with the comparison map of
+`M` along the concatenation of paths. -/
+theorem basepointChangeComparison_def (M : BrownModel B b H R P ind) (a : B) :
+    M.basepointChangeComparison a =
+      coefficientPairing M.comparison (MoorePathBetween.transFrom a b) :=
+  (rfl)
+
 /-- The comparison of a coefficient `σ` at a single generator `x` is the concatenation of `σ` with
 the image of `x`. -/
 @[simp]

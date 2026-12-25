@@ -63,6 +63,8 @@ index.
 * `TauCeti.AlgebraicGeometry.eulerDegree_mem_curvePeriodSubgroup`,
   `TauCeti.AlgebraicGeometry.curvePeriod_dvd_eulerDegree`: over a field, the degree of a line
   bundle on `X` is the degree of a rational divisor class, so the period divides it;
+* `TauCeti.AlgebraicGeometry.hasPicardComponent_of_curvePeriod_dvd_sub`: if `Picᵈ_{X/S}` is
+  representable, so is `Picᵈ'_{X/S}` for every `d'` congruent to `d` modulo the period;
 * `TauCeti.AlgebraicGeometry.exists_section_picardComponent_iff`,
   `TauCeti.AlgebraicGeometry.mk_toTorsor_picardComponent_eq_one_iff`: `Picᵈ_{X/S}` has a section,
   equivalently is the trivial torsor, exactly when the period divides `d`;
@@ -285,6 +287,17 @@ theorem curvePeriod_dvd_eulerDegree (a : LineBundleClass X) :
 end Field
 
 section Torsor
+
+/-- **Representability passes between degrees congruent modulo the period.** If `Picᵈ_{X/S}` is
+representable and the period divides `d' - d`, then `Picᵈ'_{X/S}` is representable: an
+`S`-rational divisor class of degree `d' - d` identifies `Picᵈ_{X/S}` with `Picᵈ'_{X/S}` by
+translation (`relativePicardDegreeTranslateIso`). -/
+theorem hasPicardComponent_of_curvePeriod_dvd_sub [IsProper f] [SmoothOfRelativeDimension 1 f]
+    [GeometricallyConnected f] {d d' : ℤ} [HasPicardComponent f d]
+    (h : (curvePeriod f : ℤ) ∣ d' - d) : HasPicardComponent f d' := by
+  obtain ⟨c, hc⟩ := (curvePeriod_dvd_iff f).1 h
+  exact isRepresentable_of_natIso _
+    (relativePicardDegreeTranslateIso f d d' (add_sub_cancel d d') ⟨c, hc⟩)
 
 variable [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f]
   (d : ℤ) [HasPicardComponent f d]

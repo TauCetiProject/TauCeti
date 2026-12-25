@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
+public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 public import TauCeti.LinearAlgebra.Dual.Lemmas
 public import TauCeti.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Determinant
@@ -50,54 +50,25 @@ namespace TauCeti.UpperHalfPlane
 
 variable {I : Type*}
 
-/-- The scalar gauge attached to coordinate `i` and shift `r i`. -/
-def shiftedGauge (w : ℝ) (r : I → ℂ) (F : ℍ → I → ℂ) (i : I) : ℍ → ℂ :=
-  fun τ ↦ Complex.exp ((-2 * (Real.pi : ℂ) * Complex.I * r i / (w : ℂ)) * (τ : ℂ)) * F τ i
-
-@[simp]
-theorem shiftedGauge_apply (w : ℝ) (r : I → ℂ) (F : ℍ → I → ℂ) (i : I) (τ : ℍ) :
-    shiftedGauge w r F i τ =
-      Complex.exp ((-2 * (Real.pi : ℂ) * Complex.I * r i / (w : ℂ)) * (τ : ℂ)) * F τ i :=
-  by simp only [shiftedGauge]
-
-@[simp]
-theorem shiftedGauge_zero (w : ℝ) (r : I → ℂ) (i : I) :
-    shiftedGauge w r (0 : ℍ → I → ℂ) i = 0 := by
-  ext τ
-  simp [shiftedGauge]
-
-@[simp]
-theorem shiftedGauge_add (w : ℝ) (r : I → ℂ) (F G : ℍ → I → ℂ) (i : I) :
-    shiftedGauge w r (F + G) i = shiftedGauge w r F i + shiftedGauge w r G i := by
-  ext τ
-  simp only [shiftedGauge, Pi.add_apply]
-  ring
-
-@[simp]
-theorem shiftedGauge_smul (w : ℝ) (r : I → ℂ) (c : ℂ) (F : ℍ → I → ℂ) (i : I) :
-    shiftedGauge w r (c • F) i = c • shiftedGauge w r F i := by
-  ext τ
-  simp only [shiftedGauge, Pi.smul_apply, smul_eq_mul]
-  ring
-
 /-- Analytic hypotheses on a space of vector-valued functions: positive width, holomorphy
 on the upper half-plane, and meromorphy of the shifted gauges at the cusp. -/
 structure IsShiftedMeromorphicFamily (w : ℝ) (r : I → ℂ)
     (E : Submodule ℂ (ℍ → I → ℂ)) : Prop where
   width_pos : 0 < w
   holomorphic : ∀ F : E, ∀ i, MDiff fun τ ↦ F.val τ i
-  meromorphic : ∀ F : E, ∀ i, MeromorphicAt (cuspFunction w (shiftedGauge w r F.val i)) 0
+  meromorphic : ∀ F : E, ∀ i,
+    MeromorphicAt (cuspFunction w (exponentGauge w (r i) (fun τ ↦ F.val τ i))) 0
 
 variable {w : ℝ} {r : I → ℂ} {E : Submodule ℂ (ℍ → I → ℂ)}
 
 /-- The Laurent coefficient at coordinate `i` and exponent `n`. -/
 def familyCoefficient (w : ℝ) (r : I → ℂ) (F : E) (i : I) (n : ℤ) : ℂ :=
-  (laurentQExpansion w (shiftedGauge w r F.val i)).coeff n
+  (laurentQExpansion w (exponentGauge w (r i) (fun τ ↦ F.val τ i))).coeff n
 
 /-- The actual Laurent coefficient represented by the family coefficient API. -/
 theorem familyCoefficient_def (w : ℝ) (r : I → ℂ) (F : E) (i : I) (n : ℤ) :
     familyCoefficient w r F i n =
-      (laurentQExpansion w (shiftedGauge w r F.val i)).coeff n := by
+      (laurentQExpansion w (exponentGauge w (r i) (fun τ ↦ F.val τ i))).coeff n := by
   simp only [familyCoefficient]
 
 /-- Coefficient extraction is complex-linear on the actual family. -/
@@ -105,13 +76,19 @@ def familyCoefficientLinearMap (H : IsShiftedMeromorphicFamily w r E) (i : I) (n
     E →ₗ[ℂ] ℂ where
   toFun F := familyCoefficient w r F i n
   map_add' F G := by
-    simpa only [familyCoefficient, Submodule.coe_add, shiftedGauge_add, HahnSeries.coeff_add]
-      using congrArg (fun q : LaurentSeries ℂ ↦ q.coeff n)
+    -- Addition of the projected coordinates is addition of scalar functions.
+    change (laurentQExpansion w
+      (exponentGauge w (r i) ((fun τ ↦ F.val τ i) + fun τ ↦ G.val τ i))).coeff n = _
+    rw [exponentGauge_add]
+    simpa only [familyCoefficient, HahnSeries.coeff_add] using
+      congrArg (fun q : LaurentSeries ℂ ↦ q.coeff n)
         (laurentQExpansion_add (H.meromorphic F i) (H.meromorphic G i))
   map_smul' c F := by
-    simpa only [familyCoefficient, Submodule.coe_smul, shiftedGauge_smul,
-      HahnSeries.coeff_smul, RingHom.id_apply, smul_eq_mul]
-      using congrArg (fun q : LaurentSeries ℂ ↦ q.coeff n)
+    change (laurentQExpansion w
+      (exponentGauge w (r i) (c • fun τ ↦ F.val τ i))).coeff n = _
+    rw [exponentGauge_smul]
+    simpa only [familyCoefficient, HahnSeries.coeff_smul, RingHom.id_apply] using
+      congrArg (fun q : LaurentSeries ℂ ↦ q.coeff n)
         (laurentQExpansion_smul (H.meromorphic F i) c)
 
 @[simp]
@@ -145,14 +122,6 @@ theorem allFamilyCoefficients_apply (H : IsShiftedMeromorphicFamily w r E)
     allFamilyCoefficients H F p = familyCoefficient w r F p.1 p.2 := by
   simp only [allFamilyCoefficients, selectedFamilyCoefficients_apply, id_eq]
 
-/-- A shifted coordinate gauge is holomorphic whenever the original coordinate is holomorphic. -/
-theorem mdifferentiable_shiftedGauge (F : ℍ → I → ℂ) (i : I)
-    (hF : MDiff fun τ ↦ F τ i) : MDiff (shiftedGauge w r F i) := by
-  have hlin : Differentiable ℂ
-      (fun z : ℂ ↦ (-2 * (Real.pi : ℂ) * Complex.I * r i / (w : ℂ)) * z) :=
-    differentiable_id.const_mul _
-  exact (hlin.cexp.mdifferentiable.comp mdifferentiable_coe).mul hF
-
 /-- If every coefficient of a family member vanishes, then the actual vector-valued function is
 zero on the whole upper half-plane. -/
 theorem eq_zero_of_forall_familyCoefficient_eq_zero
@@ -160,14 +129,15 @@ theorem eq_zero_of_forall_familyCoefficient_eq_zero
     (hF : ∀ i n, familyCoefficient w r F i n = 0) : F = 0 := by
   apply Subtype.ext
   funext τ i
-  have hseries : laurentQExpansion w (shiftedGauge w r F.val i) = 0 := by
+  change F.val τ i = 0
+  have hseries : laurentQExpansion w (exponentGauge w (r i) (fun τ ↦ F.val τ i)) = 0 := by
     ext n
     simpa [familyCoefficient] using hF i n
   have hg := eq_zero_of_laurentQExpansion_eq_zero H.width_pos (H.meromorphic F i)
-    (mdifferentiable_shiftedGauge F.val i (H.holomorphic F i)) hseries
-  have hvalue := congrFun hg τ
-  simp only [shiftedGauge] at hvalue
-  exact (mul_eq_zero.mp hvalue).resolve_left (Complex.exp_ne_zero _)
+    (mdifferentiable_exponentGauge (H.holomorphic F i)) hseries
+  have hvalue := exp_mul_exponentGauge w (r i) (fun z ↦ F.val z i) τ
+  rw [congrFun hg τ] at hvalue
+  simpa only [Pi.zero_apply, mul_zero] using hvalue.symm
 
 /-- The complete coefficient map determines every member of the family. -/
 theorem allFamilyCoefficients_injective (H : IsShiftedMeromorphicFamily w r E) :
@@ -198,7 +168,8 @@ theorem exists_common_familyCoefficient_lowerBound [Finite I]
   let D := Module.finrank ℂ E
   let b : Module.Basis (Fin D) ℂ E := Module.finBasis ℂ E
   choose k hk using fun p : Fin D × I ↦
-    exists_neg_le_meromorphicOrderAt_cuspFunction w (shiftedGauge w r (b p.1).val p.2)
+    exists_neg_le_meromorphicOrderAt_cuspFunction w
+      (exponentGauge w (r p.2) (fun τ ↦ (b p.1).val τ p.2))
   let K : ℕ := Finset.univ.sup k
   refine ⟨-(K : ℤ), neg_nonpos.mpr (by positivity), fun F i n hn ↦ ?_⟩
   rw [← familyCoefficientLinearMap_apply H F i n]
