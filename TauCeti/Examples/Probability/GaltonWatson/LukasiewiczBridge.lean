@@ -35,7 +35,7 @@ theorem cond_binary_eq_zero {n : ℕ} (hn : Even n) :
     (Measure.pi fun _ : Fin n ↦ GaltonWatsonConditionedTree.binary)[|{x | ∑ i, x i + 1 = n}] =
       0 := by
   have hbinary : ∀ᵐ k ∂GaltonWatsonConditionedTree.binary, Even k := by
-    simp [GaltonWatsonConditionedTree.binary, ae_add_measure_iff]
+    simp [bernoulliMeasure_def, ae_add_measure_iff, ae_smul_measure]
   refine cond_eq_zero.2 (.inr (measure_eq_zero_iff_ae_notMem.2 ?_))
   filter_upwards [ae_pi_of_ae fun _ : Fin n ↦ hbinary] with x hx hsum
   exact Nat.not_even_iff_odd.2 (hsum ▸ (Finset.even_sum _ fun i _ ↦ hx i).add_one) hn
