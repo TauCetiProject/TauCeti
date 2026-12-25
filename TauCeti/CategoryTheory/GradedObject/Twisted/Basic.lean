@@ -129,6 +129,23 @@ lemma inv_ω_mul_inv_ω_neg (i : I) :
   rw [← Units.val_mul, ← mul_inv_rev, mul_eq_one_comm.1 (c.ω_mul_ω_neg_eq_one i), inv_one,
     Units.val_one]
 
+/-- For a normalized `3`-cocycle on a group, the scalars `ω(i, -i, i)` satisfy the cochain identity
+that makes them a pivotal structure on graded objects with associator twisted by `ω`. -/
+lemma ω_add_neg_add_mul {R : Type*} [CommMonoid R] (c : TwistingCocycle I R) (i j : I) :
+    c.ω (i + j) (-(i + j)) (i + j) * (c.ω (-j) (-i) (i + j) * (c.ω (-i) i j)⁻¹) =
+      c.ω i (-i) i * c.ω j (-j) j * (c.ω i j (-j + -i) * (c.ω j (-j) (-i))⁻¹) := by
+  -- Combine the cocycle identities at `(j, -j, -i, i + j)`, `(i, j, -j - i, i + j)` and
+  -- `(i, -i, i, j)`.
+  have h₁ := c.cocycle j (-j) (-i) (i + j)
+  have h₂ := c.cocycle i j (-j + -i) (i + j)
+  have h₃ := c.cocycle i (-i) i j
+  simp only [add_neg_cancel, neg_add_cancel_left, add_neg_cancel_left, neg_add_cancel,
+    add_assoc, c.ω_zero_left, c.ω_zero_right, c.ω_zero, one_mul, mul_one] at h₁ h₂ h₃ ⊢
+  rw [neg_add_rev, h₂, h₁, h₃]
+  apply Additive.ofMul.injective
+  simp only [ofMul_mul, ofMul_inv]
+  abel
+
 end TwistingCocycle
 
 /-- A multiplicative `3`-cocycle `f` of a monoid `G` acting trivially on `Rˣ`, in the sense of

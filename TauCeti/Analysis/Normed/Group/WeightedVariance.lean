@@ -22,8 +22,13 @@ This is the form in which the identity enters lower Lebesgue integrals, for exam
 applied pointwise to quantile functions to describe quadratic Wasserstein barycenters on the real
 line.
 
+The conversion between the two sides, `Finset.sum_mul_edist_sq_eq_ofReal`, holds for points of any
+seminormed group.
+
 ## Main results
 
+* `Finset.sum_mul_edist_sq_eq_ofReal`: a weighted sum of squared extended distances is the image
+  in `ℝ≥0∞` of the corresponding real sum.
 * `Finset.sum_mul_enorm_sub_sq_eq`: the weighted variance decomposition in `ℝ≥0∞`.
 -/
 
@@ -32,6 +37,17 @@ public section
 open scoped ENNReal NNReal
 
 namespace Finset
+
+/-- The weighted sum `∑ i ∈ s, w i * d(y, x i) ^ 2` of squared extended distances, for
+nonnegative weights `w i`, is the image in `ℝ≥0∞` of the corresponding real sum
+`∑ i ∈ s, w i * ‖y - x i‖ ^ 2`. -/
+theorem sum_mul_edist_sq_eq_ofReal {ι F : Type*} [SeminormedAddCommGroup F]
+    (s : Finset ι) (w : ι → ℝ≥0) (y : F) (x : ι → F) :
+    ∑ i ∈ s, (w i : ℝ≥0∞) * edist y (x i) ^ 2 =
+      ENNReal.ofReal (∑ i ∈ s, (w i : ℝ) * ‖y - x i‖ ^ 2) := by
+  simp only [edist_dist, dist_eq_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
+    ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)]
+  rw [ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity]
 
 /-- **The weighted variance decomposition in `ℝ≥0∞`.** If the nonnegative weights `w i` sum to
 `1` over `s`, then for every real `a` the weighted sum `∑ i ∈ s, w i * ‖a - b i‖ₑ ^ 2` equals
@@ -42,14 +58,9 @@ theorem sum_mul_enorm_sub_sq_eq {ι : Type*} (s : Finset ι) {w : ι → ℝ≥0
     ∑ i ∈ s, (w i : ℝ≥0∞) * ‖a - b i‖ₑ ^ 2 =
       ‖a - ∑ i ∈ s, (w i : ℝ) * b i‖ₑ ^ 2 +
         ∑ i ∈ s, (w i : ℝ≥0∞) * ‖∑ j ∈ s, (w j : ℝ) * b j - b i‖ₑ ^ 2 := by
-  have hmul (c : ℝ≥0) (r : ℝ) : (c : ℝ≥0∞) * ‖r‖ₑ ^ 2 = ENNReal.ofReal (c * r ^ 2) := by
-    rw [Real.enorm_sq_eq_ofReal_sq, ← ENNReal.ofReal_coe_nnreal,
-      ← ENNReal.ofReal_mul c.coe_nonneg]
-  simp only [hmul]
-  simp only [Real.enorm_sq_eq_ofReal_sq]
-  rw [← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity,
-    ← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity,
-    ← ENNReal.ofReal_add (sq_nonneg _) (sum_nonneg fun i _ ↦ by positivity),
+  simp only [← eDist_eq_eNorm_sub, sum_mul_edist_sq_eq_ofReal]
+  simp only [eDist_eq_eNorm_sub, Real.enorm_sq_eq_ofReal_sq, Real.norm_eq_abs, sq_abs]
+  rw [← ENNReal.ofReal_add (sq_nonneg _) (sum_nonneg fun i _ ↦ by positivity),
     sum_mul_sub_sq_eq s (w := fun i ↦ (w i : ℝ)) (by exact_mod_cast hw)]
 
 end Finset

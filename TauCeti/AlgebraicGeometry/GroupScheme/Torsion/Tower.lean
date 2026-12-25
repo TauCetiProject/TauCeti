@@ -104,7 +104,10 @@ theorem torsionTowerMap_comp (f : G ⟶ H) (g : H ⟶ K) (p : ℕ) :
   apply Grp.hom_ext
   simp [torsionTower]
 
-/-- Taking the prime-power torsion tower is functorial in the commutative group scheme. -/
+/-- Taking the prime-power torsion tower is functorial in the commutative group scheme. Exposed so
+that the values of the functor are the torsion towers by definition; in particular
+`(torsionTowerFunctor S p).mapIso e` is an isomorphism of torsion towers. -/
+@[expose]
 noncomputable def torsionTowerFunctor (S : Scheme.{u}) (p : ℕ) :
     CommGrp (Over S) ⥤ (ℕ ⥤ Grp (Over S)) where
   obj G := G.torsionTower p
@@ -119,12 +122,8 @@ theorem torsionTowerFunctor_obj (G : CommGrp (Over S)) (p : ℕ) :
 /-- The torsion-tower functor sends a homomorphism to its levelwise restrictions. -/
 @[simp]
 theorem torsionTowerFunctor_map (f : G ⟶ H) (p : ℕ) :
-    (torsionTowerFunctor S p).map f =
-      eqToHom (torsionTowerFunctor_obj G p) ≫ torsionTowerMap f p ≫
-        eqToHom (torsionTowerFunctor_obj H p).symm := by
-  -- Normalize the object transports; simp alone cannot unfold the hidden functor here.
-  change torsionTowerMap f p = 𝟙 _ ≫ torsionTowerMap f p ≫ 𝟙 _
-  simp
+    (torsionTowerFunctor S p).map f = torsionTowerMap f p :=
+  (rfl)
 
 variable (G p)
 

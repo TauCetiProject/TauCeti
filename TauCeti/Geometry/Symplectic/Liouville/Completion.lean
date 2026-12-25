@@ -78,6 +78,8 @@ point-set description of the end; the identification of the primitive on it with
   diffeomorphism.
 * `TauCeti.IsLiouvilleCompletion.mpullback_globalFlowDiffeomorph_eq_exp_smul`: this
   diffeomorphism `ψₜ` is conformally symplectic, `ψₜ^* ω = e^t ω`.
+* `TauCeti.IsLiouvilleCompletion.eventually_flowOf_mem`: the backward Liouville trajectory of every
+  point of a completion ends in `W`.
 
 ## References
 
@@ -377,6 +379,16 @@ theorem isClosed_setOf_flowOf_neg_mem (h : IsLiouvilleCompletion ω α W)
   obtain ⟨ψ, hψ⟩ := h.exists_flow_eq hZ
   simp only [hψ]
   exact h.isClosed.preimage (ψ.continuous continuous_neg continuous_const)
+
+omit [FiniteDimensional ℝ E] in
+/-- **The backward Liouville trajectory of every point of a completion ends in the Liouville
+domain**: `ψ_t x` lies in `W` for all sufficiently negative `t`. -/
+theorem eventually_flowOf_mem (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (x : M) : ∀ᶠ t in Filter.atBot, flowOf Z t x ∈ W := by
+  obtain ⟨s, hs⟩ := h.exists_flowOf_mem hZ x
+  filter_upwards [Filter.eventually_le_atBot s] with t ht
+  simpa only [h.flowOf_flowOf hZ, neg_sub, sub_add_cancel] using
+    h.flowOf_neg_mem hZ (h.isCompleteVectorField hZ) hs (sub_nonneg.2 ht)
 
 omit [FiniteDimensional ℝ E] in
 /-- On a completion, the Liouville trajectory of a boundary point lies in the Liouville domain

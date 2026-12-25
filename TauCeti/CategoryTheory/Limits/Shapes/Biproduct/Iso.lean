@@ -1,0 +1,53 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Limits.Shapes.Biproducts
+
+/-!
+# Transport of biproducts along isomorphisms of the summands
+
+In a category with zero morphisms, a family of objects which is pointwise isomorphic to a family
+with a biproduct has a biproduct. The index type is arbitrary, and no other biproduct has to exist.
+Mathlib's `CategoryTheory.Limits.hasBinaryBiproduct_of_iso` is the binary case, and
+`CategoryTheory.Limits.biproduct.mapIso` compares the two biproducts once both exist.
+
+## Main results
+
+* `TauCeti.hasBiproduct_of_iso`
+-/
+
+public section
+
+open CategoryTheory CategoryTheory.Limits
+
+namespace TauCeti
+
+universe w v u
+
+variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
+
+/-- A family pointwise isomorphic to a family with a biproduct has a biproduct: the bilimit
+bicone transports along the isomorphisms of the summands. -/
+theorem hasBiproduct_of_iso {J : Type w} {f g : J → C} [HasBiproduct f] (e : ∀ j, f j ≅ g j) :
+    HasBiproduct g := by
+  classical
+  let d : Discrete.functor f ≅ Discrete.functor g := Discrete.natIso fun j ↦ e j.as
+  let b : Bicone g :=
+    { pt := ⨁ f
+      π := fun j ↦ biproduct.π f j ≫ (e j).hom
+      ι := fun j ↦ (e j).inv ≫ biproduct.ι f j
+      ι_π := fun i j ↦ by
+        rcases eq_or_ne i j with rfl | hij
+        · simp
+        · simp [hij, biproduct.ι_π_ne_assoc f hij] }
+  exact HasBiproduct.mk ⟨b,
+    ⟨IsLimit.ofIsoLimit ((IsLimit.postcomposeHomEquiv d _).symm (biproduct.isLimit f))
+        (Cone.ext (Iso.refl _) (fun _ ↦ by simp [b, d])),
+      IsColimit.ofIsoColimit ((IsColimit.precomposeInvEquiv d _).symm (biproduct.isColimit f))
+        (Cocone.ext (Iso.refl _) (fun _ ↦ by simp [b, d]))⟩⟩
+
+end TauCeti

@@ -100,19 +100,19 @@ private theorem primaryComponent_eq_bot_of_cyclic_aux (U : OpenSubgroup G)
   have := hZs.discreteTopology
   have : ContinuousSMul (U : Subgroup G) Z.V := (isSmoothDiscrete_iff_continuousSMul Z).1 hZs
   -- the `U`-equivariant map `ψ : Z → Q`, `a ↦ e a • q`, and its coinduction followed by the trace
-  let ψ : Z.V →ₗ[ℤ] Q := ((zmultiplesHom Q q).comp e.toAddMonoidHom).toIntLinearMap
-  have hψ (u : (U : Subgroup G)) (a : Z.V) : ψ (u • a) = u • ψ a := by
-    rw [TopRep.distribMulAction_smul, hZtriv, Subgroup.smul_def]
-    simp [ψ, smul_comm (u : G) (e a) q, hqU]
-  let θ : DiscreteCoind G U Z.V →+ Q :=
-    (DiscreteCoind.trace G U Q).toAddMonoidHom.comp (DiscreteCoind.map ψ hψ).toAddMonoidHom
-  have hθ (g : G) (f : DiscreteCoind G U Z.V) : θ (g • f) = g • θ f := by
-    simp only [θ, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, DiscreteCoind.map_smul]
-    exact _root_.map_smul (DiscreteCoind.trace G U Q) g _
+  let ψ : Z.V →+[(U : Subgroup G)] Q :=
+    { (zmultiplesHom Q q).comp e.toAddMonoidHom with
+      map_smul' := fun u a ↦ by
+        rw [TopRep.distribMulAction_smul, hZtriv, MonoidHom.id_apply, Subgroup.smul_def]
+        simp [smul_comm (u : G) (e a) q, hqU] }
+  have hψ (a : Z.V) : ψ a = e a • q := rfl
+  let θ : DiscreteCoind G U Z.V →+ Q := (DiscreteCoind.traceComp ψ).toAddMonoidHom
+  have hθ (g : G) (f : DiscreteCoind G U Z.V) : θ (g • f) = g • θ f :=
+    _root_.map_smul (DiscreteCoind.traceComp ψ) g f
   -- `θ` sends the coinduced function supported on `U` with value `e⁻¹ 1` to `q`
   have hθq : θ (DiscreteCoind.single G U Z.V U.isOpen 1 (e.symm 1)) = q := by
-    refine (DiscreteCoind.trace_map_single U.isOpen ψ hψ 1 (e.symm 1)).trans ?_
-    simp [ψ]
+    refine (DiscreteCoind.traceComp_single U.isOpen ψ 1 (e.symm 1)).trans ?_
+    rw [hψ, e.apply_symm_apply, inv_one, one_smul, one_zsmul]
   have hθsurj : Function.Surjective θ := fun x ↦ by
     have hle : AddSubgroup.closure (Set.range fun g : G ↦ g • q) ≤ θ.range := by
       rw [AddSubgroup.closure_le]
