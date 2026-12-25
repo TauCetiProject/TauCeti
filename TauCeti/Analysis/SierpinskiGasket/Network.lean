@@ -22,7 +22,7 @@ public section
 
 noncomputable section
 
-open scoped NNReal
+open scoped NNReal Matrix
 
 namespace TauCeti.SierpinskiGasket
 
@@ -64,5 +64,16 @@ theorem levelNetwork_laplacian (m : ℕ) [DecidableEq ↥(vertices m)]
   simp
   -- The graph was given classical decidability inside the network construction.
   congr 1
+
+/-- The Laplacian of the level network at a vertex `x` is `(5/3)^m` times the sum of the
+differences `f x - f y` over the neighbours `y` of `x`, the vertices `y` with `s(x, y)` an edge of
+level `m`. -/
+theorem levelNetwork_laplacian_mulVec_apply (m : ℕ) [DecidableEq ↥(vertices m)]
+    (f : ↥(vertices m) → ℝ) (x : ↥(vertices m)) :
+    ((levelNetwork m).laplacian *ᵥ f) x =
+      (5 / 3 : ℝ) ^ m * ∑ y with s(x.val, y.val) ∈ edges m, (f x - f y) := by
+  rw [ElectricalNetwork.laplacian_mulVec_apply]
+  simp only [levelNetwork_cond, ite_mul, zero_mul]
+  rw [← Finset.sum_filter, ← Finset.mul_sum]
 
 end TauCeti.SierpinskiGasket
