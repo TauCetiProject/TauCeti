@@ -76,30 +76,24 @@ variable {F : Type*} [Field F] [Fintype F] {χ : MulChar F ℂ}
 /-- Expanding the fourth power: the fourth moment is at most the sum, over the quadruples of
 shifts, of the norms of the complete sums `∑_x χ ((x + b₀) (x + b₁) ((x + c₀) (x + c₁)) ^ (d - 1))`,
 where `d` is the order of `χ`. -/
-private theorem sum_norm_sum_apply_add_pow_four_le (hχ : χ ≠ 1) (S : Finset F) :
+private theorem sum_norm_sum_apply_add_pow_four_le (S : Finset F) :
     ∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ 4 ≤
       ∑ b₀ ∈ S, ∑ b₁ ∈ S, ∑ c₀ ∈ S, ∑ c₁ ∈ S,
         ‖∑ x : F, χ ((x + b₀) * (x + b₁) * ((x + c₀) * (x + c₁)) ^ (orderOf χ - 1))‖ := by
-  let T (b₀ b₁ c₀ c₁ : F) : ℂ :=
-    ∑ x : F, χ ((x + b₀) * (x + b₁) * ((x + c₀) * (x + c₁)) ^ (orderOf χ - 1))
-  have hexp : ((∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ 4 : ℝ) : ℂ) =
-      ∑ b : Fin 2 → S, ∑ c : Fin 2 → S, T (b 0) (b 1) (c 0) (c 1) := by
-    rw [Complex.ofReal_sum, ← Fintype.sum_prod_type']
-    simp_rw [show 4 = 2 * 2 from rfl, norm_sum_apply_add_pow_eq hχ S 2, Fin.prod_univ_two]
-    exact sum_comm
   -- the sum over pairs of functions `Fin 2 → S` is the fourfold sum over `S`
   have hfin (g : F → F → ℝ) :
       ∑ b : Fin 2 → S, g (b 0) (b 1) = ∑ b₀ ∈ S, ∑ b₁ ∈ S, g b₀ b₁ := by
     rw [Fintype.sum_finTwoArrow, ← sum_coe_sort S]
     exact sum_congr rfl fun b₀ _ ↦ sum_coe_sort S (g b₀)
+  let T (b₀ b₁ c₀ c₁ : F) : ℝ :=
+    ‖∑ x : F, χ ((x + b₀) * (x + b₁) * ((x + c₀) * (x + c₁)) ^ (orderOf χ - 1))‖
   calc ∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ 4
-      = ‖∑ b : Fin 2 → S, ∑ c : Fin 2 → S, T (b 0) (b 1) (c 0) (c 1)‖ := by
-        rw [← hexp, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-    _ ≤ ∑ b : Fin 2 → S, ∑ c : Fin 2 → S, ‖T (b 0) (b 1) (c 0) (c 1)‖ :=
-        (norm_sum_le _ _).trans (sum_le_sum fun _ _ ↦ norm_sum_le _ _)
-    _ = ∑ b : Fin 2 → S, ∑ c₀ ∈ S, ∑ c₁ ∈ S, ‖T (b 0) (b 1) c₀ c₁‖ :=
-        sum_congr rfl fun b _ ↦ hfin fun c₀ c₁ ↦ ‖T (b 0) (b 1) c₀ c₁‖
-    _ = _ := hfin fun b₀ b₁ ↦ ∑ c₀ ∈ S, ∑ c₁ ∈ S, ‖T b₀ b₁ c₀ c₁‖
+      ≤ ∑ bc : (Fin 2 → S) × (Fin 2 → S), T (bc.1 0) (bc.1 1) (bc.2 0) (bc.2 1) := by
+        simpa only [Fin.prod_univ_two] using sum_norm_sum_apply_add_pow_le_sum_norm S 2
+    _ = ∑ b : Fin 2 → S, ∑ c₀ ∈ S, ∑ c₁ ∈ S, T (b 0) (b 1) c₀ c₁ := by
+        rw [Fintype.sum_prod_type]
+        exact sum_congr rfl fun b _ ↦ hfin fun c₀ c₁ ↦ T (b 0) (b 1) c₀ c₁
+    _ = _ := hfin fun b₀ b₁ ↦ ∑ c₀ ∈ S, ∑ c₁ ∈ S, T b₀ b₁ c₀ c₁
 
 /-- `∑_{a, b ∈ S} [a ≠ b] = |S|² - |S|`. -/
 private theorem sum_sum_ite_eq_zero_one {α : Type*} [DecidableEq α] (S : Finset α) :
@@ -194,13 +188,12 @@ theorem sum_norm_sum_apply_add_pow_four_lt_of_two_lt_orderOf (hχ : 2 < orderOf 
     ∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ 4 <
       (2 * #S ^ 2 - #S) * Nat.card F + 3 * ((#S : ℝ) ^ 4 - 2 * #S ^ 2 + #S) * √(Nat.card F) := by
   classical
-  have hχ1 : χ ≠ 1 := by rintro rfl; simp at hχ
   have hS1 : (1 : ℝ) ≤ #S := Nat.one_le_cast.mpr hS.card_pos
   calc ∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ 4
       ≤ ∑ b₀ ∈ S, ∑ b₁ ∈ S, ∑ c₀ ∈ S, ∑ c₁ ∈ S, (3 * √(Nat.card F) +
           (Nat.card F - 1 - 3 * √(Nat.card F)) * ((if b₀ = c₀ ∧ b₁ = c₁ then 1 else 0) +
             (if b₀ = c₁ ∧ b₁ = c₀ ∧ b₀ ≠ b₁ then 1 else 0))) :=
-        (sum_norm_sum_apply_add_pow_four_le hχ1 S).trans (sum_le_sum fun _ _ ↦ sum_le_sum
+        (sum_norm_sum_apply_add_pow_four_le S).trans (sum_le_sum fun _ _ ↦ sum_le_sum
           fun _ _ ↦ sum_le_sum fun _ _ ↦ sum_le_sum fun _ _ ↦
             norm_sum_apply_mul_pow_le_of_two_lt_orderOf hχ _ _ _ _)
     _ = 3 * √(Nat.card F) * #S ^ 4 +
@@ -332,7 +325,6 @@ private theorem sum_norm_sum_apply_add_pow_four_lt_of_orderOf_eq_two_of_le (hχ 
       (3 * #S ^ 2 - 2 * #S) * Nat.card F + 2 * ((#S : ℝ) ^ 4 - 3 * #S ^ 2 + 2 * #S) *
         √(Nat.card F) := by
   classical
-  have hχ1 : χ ≠ 1 := by rintro rfl; simp at hχ
   set q : ℝ := (Nat.card F : ℝ)
   set h : ℝ := (#S : ℝ)
   have hS1 : 1 ≤ h := Nat.one_le_cast.mpr hS.card_pos
@@ -341,7 +333,7 @@ private theorem sum_norm_sum_apply_add_pow_four_lt_of_orderOf_eq_two_of_le (hχ 
           ((if b₀ = b₁ ∧ c₀ = c₁ then 1 else 0) + (if b₀ = c₀ ∧ b₁ = c₁ ∧ b₀ ≠ b₁ then 1 else 0) +
             (if b₀ = c₁ ∧ b₁ = c₀ ∧ b₀ ≠ b₁ then 1 else 0)) +
           (2 * √q - 1) * (if b₀ ≠ b₁ ∧ c₀ ≠ c₁ then 1 else 0)) := by
-        refine (sum_norm_sum_apply_add_pow_four_le hχ1 S).trans (sum_le_sum fun _ _ ↦ sum_le_sum
+        refine (sum_norm_sum_apply_add_pow_four_le S).trans (sum_le_sum fun _ _ ↦ sum_le_sum
           fun _ _ ↦ sum_le_sum fun _ _ ↦ sum_le_sum fun _ _ ↦ ?_)
         simpa only [hχ, Nat.add_one_sub_one, pow_one] using
           norm_sum_apply_mul_le_of_orderOf_eq_two hχ _ _ _ _
