@@ -73,7 +73,6 @@ def stftSchwartz (g f : 𝓢(E, ℂ)) : 𝓢(Z, ℂ) := partialFourierSnd (slice
 @[fun_prop]
 theorem continuous_stftSchwartz (g : 𝓢(E, ℂ)) : Continuous (stftSchwartz g) := by
   unfold stftSchwartz sliceKernel
-  simp_rw [← prodSMulRightCLM_apply]
   fun_prop
 
 /-- The Schwartz STFT agrees everywhere with the Hilbert space coefficient. -/

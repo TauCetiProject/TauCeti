@@ -22,7 +22,7 @@ public section
 noncomputable section
 
 open MeasureTheory Filter Topology
-open scoped InnerProductSpace
+open scoped ENNReal InnerProductSpace
 
 namespace TauCeti.TimeFrequencyAnalysis
 
@@ -84,6 +84,11 @@ theorem continuous_shift (f : S₀) : Continuous fun z ↦ shift z f := by
   · simpa using ((hc w).tendsto z).sub (tendsto_const_nhds (x := V z w))
   · simp_rw [integral_add (hi _).norm (hi z).norm, hn]
     exact tendsto_const_nhds
+
+/-- The shift orbit is essentially bounded in the algebra norm. -/
+theorem memLp_shift (g : S₀) : MemLp (fun z ↦ shift z g) ∞ volume :=
+  memLp_top_of_bound (continuous_shift g).aestronglyMeasurable ‖g‖
+    (ae_of_all _ fun z ↦ ((shift z).norm_map g).le)
 
 end FeichtingerAlgebra
 

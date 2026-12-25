@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Fourier.STFT.Feichtinger.Fourier
 public import TauCeti.Analysis.Fourier.STFT.Feichtinger.Representative
 public import TauCeti.Analysis.Fourier.STFT.Schwartz
 import TauCeti.Analysis.Fourier.STFT.Feichtinger.Synthesis
@@ -25,7 +26,7 @@ public section
 noncomputable section
 
 open MeasureTheory SchwartzMap
-open scoped InnerProductSpace
+open scoped FourierTransform InnerProductSpace
 
 namespace TauCeti.TimeFrequencyAnalysis.FeichtingerAlgebra
 
@@ -72,6 +73,7 @@ theorem ofSchwartz_injective : Function.Injective (ofSchwartz (E := E)) := by
 @[simp] theorem repr_ofSchwartz (f : 𝓢(E, ℂ)) :
     repr (ofSchwartz f) = f.toZeroAtInfty := by
   apply DFunLike.coe_injective
+  rw [funext f.toZeroAtInfty_apply]
   refine repr_eq_of_ae_eq _ f.continuous ?_
   rw [toL2_ofSchwartz]
   exact f.coeFn_toLp two_ne_zero
@@ -80,8 +82,20 @@ theorem ofSchwartz_injective : Function.Injective (ofSchwartz (E := E)) := by
     reprL1 (ofSchwartz f) = f.toLp 1 volume := by
   apply Lp.ext
   refine (coeFn_reprL1 _).trans ?_
-  rw [repr_ofSchwartz]
+  rw [repr_ofSchwartz, funext f.toZeroAtInfty_apply]
   exact (f.coeFn_toLp one_ne_zero).symm
+
+/-- The Feichtinger Fourier isometry extends the Schwartz Fourier transform. -/
+@[simp] theorem fourier_ofSchwartz (f : 𝓢(E, ℂ)) :
+    fourier (ofSchwartz f) = ofSchwartz (𝓕 f) := by
+  apply toL2_injective
+  rw [toL2_fourier, toL2_ofSchwartz, toL2_ofSchwartz, SchwartzMap.toLp_fourier_eq]
+
+/-- The inverse Fourier isometry extends the inverse Schwartz Fourier transform. -/
+@[simp] theorem fourier_symm_ofSchwartz (f : 𝓢(E, ℂ)) :
+    fourier.symm (ofSchwartz f) = ofSchwartz (𝓕⁻ f) := by
+  apply toL2_injective
+  rw [toL2_fourier_symm, toL2_ofSchwartz, toL2_ofSchwartz, SchwartzMap.toLp_fourierInv_eq]
 
 /-- On Schwartz functions a shift acts by translation followed by modulation. -/
 theorem shift_ofSchwartz (z : E × E) (f : 𝓢(E, ℂ)) :
@@ -95,8 +109,7 @@ theorem shift_ofSchwartz (z : E × E) (f : 𝓢(E, ℂ)) :
 /-- Schwartz functions are dense in the Feichtinger norm. -/
 theorem denseRange_ofSchwartz : DenseRange (ofSchwartz (E := E)) := by
   refine Dense.mono ?_ (dense_span_range_shift (unitGaussian E) (unitGaussian_ne_zero E))
-  suffices Submodule.span ℂ (Set.range fun z ↦ shift z (unitGaussian E)) ≤
-      LinearMap.range (ofSchwartz (E := E)).toLinearMap from this
+  rw [← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range, SetLike.coe_subset_coe]
   apply Submodule.span_le.mpr
   rintro _ ⟨z, rfl⟩
   rw [← ofSchwartz_unitGaussian]
