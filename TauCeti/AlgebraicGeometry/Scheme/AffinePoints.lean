@@ -47,6 +47,8 @@ immersion, and uniqueness of those coordinates for any monomorphic chart.
   `AlgebraicGeometry.Scheme.hom_ext_of_forall_spec_over`: every affine point of a scheme over
   `Spec R` lies over `Spec R` for some `R`-algebra structure, so morphisms out of it are
   determined by its points over `R`-algebras.
+* `AlgebraicGeometry.Scheme.isIso_of_forall_spec_over_bijective`: a morphism over `Spec R` that is
+  bijective on points with values in every `R`-algebra is an isomorphism.
 * `AlgebraicGeometry.Scheme.isPullback_of_forall_spec`: a square is a pullback square if every
   compatible pair of affine points has a unique lift.
 
@@ -245,6 +247,30 @@ theorem hom_ext_of_forall_spec_over {f g : X ⟶ Y}
   hom_ext_of_forall_spec fun _ a ↦ by
     induction a using affinePointOver_induction p with
     | over A a ha => exact h A a ha
+
+/-- **Isomorphisms are detected on points over `R`-algebras.** A morphism `f : X ⟶ Y` over `Spec R`
+that is bijective on points with values in every `R`-algebra is an isomorphism. -/
+theorem isIso_of_forall_spec_over_bijective
+    {X Y : Over (Spec (CommRingCat.of R))} (f : X ⟶ Y)
+    (h : ∀ (A : Type u) [CommRing A] [Algebra R A],
+      Function.Bijective (fun x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ X ↦
+        x ≫ f)) :
+    IsIso f := by
+  -- every affine point of `X` or `Y` lies over `Spec R` for some `R`-algebra structure
+  suffices IsIso ((Over.forget _).map f) from isIso_of_reflects_iso f (Over.forget _)
+  refine isIso_of_forall_spec_bijective f.left fun B ↦ ⟨fun a a' haa' ↦ ?_, fun b ↦ ?_⟩
+  · revert a'
+    induction a using affinePointOver_induction X.hom with
+    | over A a ha =>
+      intro a' (haa' : a ≫ f.left = a' ≫ f.left)
+      have ha' : a' ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap R A)) := by
+        rw [← Over.w f, ← Category.assoc, ← haa', Category.assoc, Over.w f, ha]
+      exact congrArg Over.Hom.left ((h A).injective (a₁ := Over.homMk a ha)
+        (a₂ := Over.homMk a' ha') (Over.OverMorphism.ext haa'))
+  · induction b using affinePointOver_induction Y.hom with
+    | over A b hb =>
+      obtain ⟨x, hx⟩ := (h A).surjective (Over.homMk b hb)
+      exact ⟨x.left, congrArg Over.Hom.left hx⟩
 
 /-- The morphism `Spec A ⟶ Y` assigned by `F` to `a : Spec A ⟶ X` over `Spec R`. The algebra
 structure on `A` is an explicit argument, so that `homOfAffinePointsOverAux_congr` can compare
