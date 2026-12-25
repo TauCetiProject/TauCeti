@@ -68,7 +68,7 @@ by `φ.order.toNat`, and in particular preserves the residue when `φ.order = 1`
   structure acts coefficientwise.
 * `TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff`: the Laurent series coming from power series
   are those with no negative exponents.
-* `TauCeti.LaurentSeries.sub_truncLT_zero_mem_range_ofPowerSeries`: removing the polar part of a
+* `LaurentSeries.sub_truncLT_zero_mem_range_ofPowerSeries`: removing the polar part of a
   Laurent series leaves a power series.
 * `TauCeti.LaurentSeries.ringHom_ext` and `TauCeti.LaurentSeries.algHom_ext`: homomorphisms out of
   `R⸨X⸩` are determined by their values on power series.
@@ -213,7 +213,8 @@ theorem mem_range_ofPowerSeries_iff {R : Type*} [Semiring R] {f : R⸨X⸩} :
 
 /-- Removing the polar part, the terms of negative exponent, from a Laurent series leaves a power
 series. -/
-theorem sub_truncLT_zero_mem_range_ofPowerSeries {R : Type*} [Ring R] (f : R⸨X⸩) :
+theorem _root_.LaurentSeries.sub_truncLT_zero_mem_range_ofPowerSeries {R : Type*} [Ring R]
+    (f : R⸨X⸩) :
     f - HahnSeries.truncLT 0 f ∈ Set.range (HahnSeries.ofPowerSeries ℤ R) :=
   mem_range_ofPowerSeries_iff.2 fun n hn ↦ by
     rw [HahnSeries.coeff_sub, HahnSeries.coeff_truncLT_of_lt hn, sub_self]

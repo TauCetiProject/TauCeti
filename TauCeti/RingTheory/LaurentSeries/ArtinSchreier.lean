@@ -192,7 +192,7 @@ theorem exists_sub_pow_sub_self_mem_artinSchreierReduced_of_coeff_zero_eq_pow_su
   induction N generalizing u with
   | zero =>
     -- Split off the power series part and solve the Artin–Schreier equation there.
-    obtain ⟨v, hv⟩ := TauCeti.LaurentSeries.sub_truncLT_zero_mem_range_ofPowerSeries u
+    obtain ⟨v, hv⟩ := _root_.LaurentSeries.sub_truncLT_zero_mem_range_ofPowerSeries u
     have : CharP R p := (expChar_is_prime_or_one R p).elim
       (fun h ↦ (expChar_prime_iff R h).mp inferInstance) (by omega)
     have hv₀ : PowerSeries.constantCoeff v = a ^ p - a := by

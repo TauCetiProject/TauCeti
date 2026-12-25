@@ -136,26 +136,21 @@ theorem formallyUnramified_quotient_kernelHopfIdeal_conjugationMap {n : ℕ} {R 
     Algebra.FormallyUnramified R (coordinateHopfAlgebra R n ⧸
       (CommHopfAlgCat.kernelHopfIdeal (conjugationMap n R)).toIdeal) := by
   let I := CommHopfAlgCat.kernelHopfIdeal (conjugationMap n R)
-  let π := (CommHopfAlgCat.mkQuotient _ I).hom
-  -- The universal point of the kernel is a central matrix of determinant one.
-  let g : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n)
-    (.of R (coordinateHopfAlgebra R n ⧸ I.toIdeal)) := BialgHom.mapDomain π (toConv (AlgHom.id R _))
-  have hg : g ∈ CommHopfAlgCat.quotientPointsSubgroup _ I _ :=
-    (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ I _ g).2 fun h hh ↦ by
-      rw [BialgHom.mapDomain_apply_apply]
-      exact (CommHopfAlgCat.mkQuotient_apply _ I h).trans (Ideal.Quotient.eq_zero_iff_mem.2 hh)
-  let e := pointsMulEquiv (R := R) (A := coordinateHopfAlgebra R n ⧸ I.toIdeal) n
-  have hpow : e g ^ n = 1 := by
+  let A := CommAlgCat.of R (coordinateHopfAlgebra R n ⧸ I.toIdeal)
+  -- The universal point `x` of the kernel is a central matrix of determinant one.
+  let x : HopfAlgebra.points (R := R) (H := CommHopfAlgCat.quotient _ I) A := toConv (AlgHom.id R _)
+  let e := pointsMulEquiv (R := R) (A := A) n
+  have hpow : e (CommHopfAlgCat.quotientPointsHom _ I A x) ^ n = 1 := by
     obtain ⟨r, hr, h⟩ := Matrix.SpecialLinearGroup.mem_center_iff.1
-      ((mem_quotientPointsSubgroup_kernelHopfIdeal_conjugationMap_iff n _ g).1 hg)
+      ((mem_quotientPointsSubgroup_kernelHopfIdeal_conjugationMap_iff n A _).1
+        (CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup _ I A x))
     rw [Fintype.card_fin] at hr
     refine Subtype.ext ?_
     rw [Matrix.SpecialLinearGroup.coe_pow, ← h, ← map_pow, hr, map_one,
       Matrix.SpecialLinearGroup.coe_one]
-  refine HopfAlgebra.formallyUnramified_of_convPow_id_eq_one hn
-    (BialgHom.mapDomain_injective_of_surjective π (CommHopfAlgCat.mkQuotient_surjective _ I) ?_)
-  rw [map_pow, map_one]
-  exact e.injective (by rw [map_pow, map_one, hpow])
+  have hx : x ^ n = 1 := CommHopfAlgCat.quotientPointsHom_injective _ I A <| e.injective <| by
+    rw [map_pow, map_pow, hpow, map_one, map_one]
+  exact HopfAlgebra.formallyUnramified_of_convPow_id_eq_one hn hx
 
 section Lift
 
