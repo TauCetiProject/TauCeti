@@ -201,6 +201,15 @@ theorem jacobianRepresentableBy_homEquiv {T : Over (Spec (.of k))}
   -- `jacobian_toOver` holds by `rfl`, so its `eqToHom` is the identity.
   congrArg _ (Category.comp_id φ).symm
 
+/-- **The group law of the Jacobian is tensor product of line-bundle classes**: under
+`jacobianRepresentableBy`, the product of two points of the Jacobian represents the sum of the
+degree-zero classes they represent. -/
+theorem jacobianRepresentableBy_homEquiv_mul {T : Over (Spec (.of k))}
+    (φ ψ : T ⟶ (jacobian f).toOver) :
+    (jacobianRepresentableBy f).homEquiv (φ * ψ) =
+      (jacobianRepresentableBy f).homEquiv φ + (jacobianRepresentableBy f).homEquiv ψ :=
+  picardComponentZeroRepresentableBy_homEquiv_mul f φ ψ
+
 /-- The representation of the degree-zero Picard sheaf, written multiplicatively, by the Jacobian:
 the group law of the Jacobian is tensor product of line-bundle classes of degree zero. This is the
 representation `picardComponentZeroMulRepresentableBy` of `picardComponent f 0`. -/
@@ -264,6 +273,27 @@ theorem isoToOver_jacobianBaseChangeIso :
   -- `Pic⁰` on the other, equal only after unfolding `Functor.mapCommGrp`, so `Iso.trans_hom` does
   -- not fire; the two remaining transports agree by proof irrelevance.
   rfl
+
+/-- **`jacobianBaseChangeIso` on points.** A point `ψ` of the Jacobian of the base-changed curve
+`X_K`, carried to the base change of the Jacobian of `X` by `jacobianBaseChangeIso f K`,
+corresponds under the pullback adjunction to the point of the Jacobian of `X` representing the
+base change (`relativePicardDegreeZeroFppfSheafBaseChangeIso`) of the degree-zero class that `ψ`
+represents. -/
+theorem jacobianRepresentableBy_homEquiv_baseChange {T : Over (Spec (.of K))}
+    (ψ : T ⟶ (jacobian (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap k K))) f)).toOver) :
+    (jacobianRepresentableBy f).homEquiv
+        (((Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom (algebraMap k K)))).homEquiv T
+          (jacobian f).toOver).symm
+          (ψ ≫ AbelianVariety.Hom.toOverHom (jacobianBaseChangeIso f K).hom ≫
+            eqToHom ((jacobian f).baseChange_toOver K))) =
+      (relativePicardDegreeZeroFppfSheafBaseChangeIso f _).hom.hom.app (Opposite.op T)
+        ((jacobianRepresentableBy _).homEquiv ψ) := by
+  rw [← AbelianVariety.isoToOver_hom, isoToOver_jacobianBaseChangeIso]
+  simp only [Iso.trans_hom, eqToIso.hom, Functor.mapIso_hom, eqToHom_map, Category.assoc,
+    eqToHom_trans]
+  -- The remaining `eqToHom`s are transports along `jacobian_toOver`, which holds by `rfl`, so the
+  -- goal is the degree-zero statement for `picardComponentBaseChangeIso`.
+  exact picardComponentZeroRepresentableBy_homEquiv_baseChange f _ ψ
 
 end BaseChange
 
