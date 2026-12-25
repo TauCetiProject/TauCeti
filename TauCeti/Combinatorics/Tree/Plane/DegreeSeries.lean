@@ -27,8 +27,9 @@ the only power series with `T = X φ(T)`: a tree is a root, whose number of chil
 `j ∈ D`, with a forest of `j` trees above it. The powers `Tᵏ` are the generating functions of
 forests of `k` trees. The coefficients of `φⁿ` count the words of length `n` with letters in `D`
 by their sum, and the cycle lemma counts forests by such words: `n` times the number of forests of
-`k` trees with `n` vertices is `k` times the number of words of length `n` with letters in `D` and
-sum `n - k`.
+`k` trees with `n` vertices is `k` times the number of words of length `n` with letters in `D` whose
+sum plus `k` is `n`. For `k ≤ n` these words are counted by the coefficient of `Xⁿ⁻ᵏ` in `φⁿ`; for
+`k > n` there are none.
 
 Trees are unlabelled, that is, labelled by `Unit`.
 
@@ -49,7 +50,8 @@ Trees are unlabelled, that is, labelled by `Unit`.
 * `TauCeti.coeff_pow_degreeSeries`: the count of words by the coefficients of `φⁿ`.
 * `TauCeti.mul_card_degreeForests`, `TauCeti.mul_card_degreeTrees`: the counts of forests and trees
   by words.
-* `TauCeti.natCast_mul_card_degreeForests`: the count of forests by the coefficients of `φⁿ`.
+* `TauCeti.natCast_mul_card_degreeForests`: for `k ≤ n`, the count of forests by the coefficients
+  of `φⁿ`.
 
 ## References
 
@@ -87,8 +89,9 @@ def degreeForests (D : Set ℕ) (k n : ℕ) : Set (PlaneForest Unit) :=
     f ∈ degreeForests D k n ↔ f.length = k ∧ f.size = n ∧ ∀ d ∈ f.degrees, d ∈ D := by
   rw [degreeForests, Set.mem_ofPred_eq]
 
-/-- A tree with root `a` and subtrees `f` has its numbers of children in `D` exactly when the
-number of trees of `f` is in `D` and `f` has its numbers of children in `D`. -/
+/-- A tree with root `a` and subtrees `f` has `n + 1` vertices and its numbers of children in `D`
+exactly when the number of trees of `f` is in `D` and `f` has `n` vertices and its numbers of
+children in `D`. -/
 theorem node_mem_degreeTrees_succ_iff {a : Unit} {f : PlaneForest Unit} :
     PlaneTree.node a f ∈ degreeTrees D (n + 1) ↔
       f.length ∈ D ∧ f ∈ degreeForests D f.length n := by
@@ -96,7 +99,8 @@ theorem node_mem_degreeTrees_succ_iff {a : Unit} {f : PlaneForest Unit} :
     List.forall_mem_cons, ← PlaneForest.size_def, Nat.add_comm 1, Nat.add_right_cancel_iff]
   tauto
 
-/-- The empty forest has no trees and no vertices. -/
+/-- The empty forest is a forest of `k` trees with `n` vertices exactly when `k` and `n` are `0`;
+it has no vertex, so there is no condition on `D`. -/
 theorem nil_mem_degreeForests_iff :
     ([] : PlaneForest Unit) ∈ degreeForests D k n ↔ k = 0 ∧ n = 0 := by
   simp [eq_comm]
@@ -110,13 +114,13 @@ theorem cons_mem_degreeForests_succ_iff {t : PlaneTree Unit} {f : PlaneForest Un
     PlaneForest.size_cons, PlaneForest.degrees_cons, List.forall_mem_append, true_and]
   tauto
 
-/-- There are finitely many plane trees with `n` vertices. -/
+/-- There are finitely many plane trees with `n` vertices and all numbers of children in `D`. -/
 instance finite_degreeTrees (D : Set ℕ) (n : ℕ) : Finite (degreeTrees D n) :=
   .of_injective (β := {t : PlaneTree Unit // t.size = n})
     (fun t ↦ ⟨t, (mem_degreeTrees.1 t.property).1⟩) fun _ _ h ↦ Subtype.ext (by simpa using h)
 
-/-- There are finitely many plane forests with `n` vertices: adding a root gives a tree with
-`n + 1` vertices. -/
+/-- There are finitely many plane forests of `k` trees with `n` vertices and all numbers of children
+in `D`: adding a root gives a tree with `n + 1` vertices. -/
 instance finite_degreeForests (D : Set ℕ) (k n : ℕ) : Finite (degreeForests D k n) :=
   .of_injective (β := {t : PlaneTree Unit // t.size = n + 1})
     (fun f ↦ ⟨.node () f, by
@@ -129,7 +133,7 @@ instance finite_degreeForests (D : Set ℕ) (k n : ℕ) : Finite (degreeForests 
   ext t
   simp [t.size_pos.ne']
 
-/-- If no vertex may be a leaf, there are no trees. -/
+/-- If no vertex may be a leaf, that is, if `0 ∉ D`, there are no trees. -/
 theorem degreeTrees_eq_empty_of_zero_notMem (h : 0 ∉ D) (n : ℕ) : degreeTrees D n = ∅ := by
   refine Set.eq_empty_iff_forall_notMem.2 fun t ht ↦ ?_
   refine h ((mem_degreeTrees.1 ht).2 0 ?_)
@@ -147,7 +151,8 @@ theorem degreeForests_zero_left (D : Set ℕ) (n : ℕ) :
   · rintro ⟨rfl, rfl⟩
     simp
 
-/-- A forest has at most as many trees as vertices. -/
+/-- A forest has at most as many trees as vertices, so for `k > n` there is no forest of `k` trees
+with `n` vertices. -/
 theorem degreeForests_eq_empty_of_lt (D : Set ℕ) (h : n < k) : degreeForests D k n = ∅ := by
   refine Set.eq_empty_iff_forall_notMem.2 fun f hf ↦ ?_
   obtain ⟨rfl, rfl, -⟩ := mem_degreeForests.1 hf

@@ -16,8 +16,8 @@ two children they are counted by the Motzkin numbers, of which the fourth, `4`, 
 words of length `4` with letters `0, 1, 2` and sum `3`. If `0` is not allowed, there are no trees.
 
 The count of forests by words is a statement about sums `∑ w + k = n`, not about `∑ w = n - k`
-with truncated subtraction: for `k > n` the word of zeros has sum `0 = n - k`, and there is no
-forest.
+with truncated subtraction: if `0 ∈ D`, then for `k > n` the word of zeros has sum `0 = n - k`, and
+there is no forest.
 -/
 
 public section
@@ -29,7 +29,8 @@ example (n : ℕ) : Nat.card (degreeTrees Set.univ (n + 1)) = catalan n := by
   refine Eq.trans ?_ (PlaneTree.card_planeTree_size (n := n + 1) (by omega))
   exact Nat.card_congr (.subtypeEquivRight fun t ↦ by simp)
 
-/-- Words of length `n` with letters below `m`, as functions between finite types. -/
+/-- The number of words of length `n` with letters below `m` whose sum plus `k` is `n`, as a number
+of functions between finite types. -/
 theorem card_word_Iio (m n k : ℕ) :
     Nat.card {w : Fin n → ℕ // (∀ i, w i ∈ Set.Iio m) ∧ ∑ i, w i + k = n} =
       Fintype.card {w : Fin n → Fin m // ∑ i, (w i : ℕ) + k = n} := by
