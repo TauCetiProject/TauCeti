@@ -46,8 +46,7 @@ boundary, where `v = 0`. By the maximum principle it vanishes on `U`, so `q` van
 `n + 1` at `a`, hence `q = 0` and `c = 0`. No Riemann map, reflection, connectedness of `U` or
 regularity of its boundary is used. The Lean formalization of Li and Luo proves the recognition
 lemma by the same maximum-principle comparison on the frontier
-(`seed_vanish_of_sphereField_vanish_on_frontier` there); the proof here was written independently
-of that code.
+(`seed_vanish_of_sphereField_vanish_on_frontier` there).
 
 The coefficients `ν_k` are linearly independent almost everywhere
 (`TauCeti.eq_zero_of_indicator_closedBall_sum_conj_sub_pow_ae_eq_zero`), the case `v = 0` of the
