@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Data.ZMod.QuotientGroup
+import Mathlib.Data.ZMod.Units
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 
 /-!
@@ -28,6 +29,8 @@ subgroup `zmultiples p`. For elements of infinite order the counterpart is
   `1 : ZMod n` has order `n`.
 * `TauCeti.zmodEquivZMultiples`: `ZMod n ≃+ zmultiples p` for an element `p` of order `n`, sending
   `1` to `p`.
+* `Subgroup.zpowers_eq_zpowers_iff_exists_units`: for `x ^ n = 1` with `n ≠ 0`, the generators of
+  the subgroup of powers of `x` are the powers of `x` by the units of `ZMod n`.
 -/
 
 public section
@@ -76,3 +79,25 @@ theorem zmodEquivZMultiples_symm_mk_zsmul {G : Type*} [AddGroup G] {p : G} {n : 
   (zmodEquivZMultiples hp).symm_apply_eq.2 (Subtype.ext (by simp))
 
 end TauCeti
+
+/-- Let `x` be an element of a group with `x ^ n = 1`, where `n ≠ 0`. The elements generating the
+same subgroup as `x` are the powers of `x` by the units of `ZMod n`. Here `n` need not be the order
+of `x`. -/
+@[to_additive /-- Let `x` be an element of an additive group with `n • x = 0`, where `n ≠ 0`. The
+elements generating the same subgroup as `x` are the multiples of `x` by the units of `ZMod n`. Here
+`n` need not be the order of `x`. -/]
+theorem Subgroup.zpowers_eq_zpowers_iff_exists_units {G : Type*} [Group G] {n : ℕ} [NeZero n]
+    {x y : G} (hx : x ^ n = 1) :
+    zpowers y = zpowers x ↔ ∃ a : (ZMod n)ˣ, y = x ^ (a.val.cast : ℤ) := by
+  have hn : orderOf x ∣ n := orderOf_dvd_of_pow_eq_one hx
+  have key (k : ℤ) : zpowers (x ^ k) = zpowers x ↔ IsUnit (k : ZMod (orderOf x)) := by
+    rw [ZMod.isUnit_intCast_iff_isCoprime, isCoprime_comm, Int.isCoprime_iff_gcd_eq_one]
+    simpa using Subgroup.zpowers_eq_zpowers_iff' x k 1
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨k, rfl⟩ : y ∈ zpowers x := h ▸ mem_zpowers y
+    obtain ⟨a, ha⟩ := ZMod.unitsMap_surjective hn ((key k).1 h).unit
+    refine ⟨a, zpow_eq_zpow_iff_modEq.2 <| (ZMod.intCast_eq_intCast_iff _ _ _).1 ?_⟩
+    rw [ZMod.intCast_cast, ← ZMod.unitsMap_val hn, ha, IsUnit.unit_spec]
+  · rintro ⟨a, rfl⟩
+    rw [key, ZMod.intCast_cast]
+    exact ZMod.isUnit_cast_of_dvd hn a

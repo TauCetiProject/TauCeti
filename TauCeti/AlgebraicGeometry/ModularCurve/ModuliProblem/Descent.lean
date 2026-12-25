@@ -116,21 +116,15 @@ structure SatisfiesFpqcDescent (P : ModuliProblem B) : Prop where
   isSheafFor ⦃X Y : EllObj B⦄ (f : X ⟶ Y) [Surjective f.base] [Flat f.base]
     [QuasiCompact f.base] : Presieve.IsSheafFor P (.singleton f)
 
-/-- If `P` satisfies fpqc descent, the presheaf `T ↦ P(E_T)` on `Sch/S` attached to an object
-`(E/S)` satisfies the sheaf condition for surjective, flat and quasi-compact `T' ⟶ T`. -/
-theorem SatisfiesFpqcDescent.isSheafFor_fibre (hP : P.SatisfiesFpqcDescent) {X : EllObj B}
-    {T T' : Over X.base} (k : T' ⟶ T) [Surjective k.left] [Flat k.left] [QuasiCompact k.left] :
+/-- Let `(E/S)` be an object of `Ell/B` and `k : T' ⟶ T` a morphism of schemes over `S`. If `P`
+satisfies the sheaf condition for the arrow `E_{T'} ⟶ E_T` of `Ell/B`, then the presheaf
+`T ↦ P(E_T)` on `Sch/S` satisfies the sheaf condition for `k`. -/
+theorem isSheafFor_fibre_singleton {X : EllObj B} {T T' : Over X.base} (k : T' ⟶ T)
+    (hk : Presieve.IsSheafFor P (.singleton (X.baseChangeFunctor.map k))) :
     Presieve.IsSheafFor (P.fibre X) (.singleton k) := by
   rw [Presieve.isSheafFor_singleton]
   intro x hx
-  have : Surjective (X.baseChangeFunctor.map k).base := by
-    rwa [EllObj.baseChangeFunctor_map_base]
-  have : Flat (X.baseChangeFunctor.map k).base := by
-    rwa [EllObj.baseChangeFunctor_map_base]
-  have : QuasiCompact (X.baseChangeFunctor.map k).base := by
-    rwa [EllObj.baseChangeFunctor_map_base]
-  refine Presieve.isSheafFor_singleton.1 (hP.isSheafFor (X.baseChangeFunctor.map k)) x
-    fun {Z} g₁ g₂ hg ↦ ?_
+  refine Presieve.isSheafFor_singleton.1 hk x fun {Z} g₁ g₂ hg ↦ ?_
   -- `Z` is the base change of `X` along `Z ⟶ X`, so that `g₁` and `g₂` come from `Over X.base`
   have hb : g₁.base ≫ k.left = g₂.base ≫ k.left := by
     have h := congrArg EllObj.Hom.base hg
@@ -153,6 +147,19 @@ theorem SatisfiesFpqcDescent.isSheafFor_fibre (hP : P.SatisfiesFpqcDescent) {X :
       ((congrArg (· ≫ g₂.base) (EllObj.isoBaseChange_hom_base _)).trans (Category.id_comp _))
   rw [← h₁, ← h₂, op_comp, op_comp, Functor.map_comp, Functor.map_comp]
   exact congrArg (P.map e.hom.op) (hx k₁ k₂ (Over.OverMorphism.ext hb))
+
+/-- If `P` satisfies fpqc descent, the presheaf `T ↦ P(E_T)` on `Sch/S` attached to an object
+`(E/S)` satisfies the sheaf condition for surjective, flat and quasi-compact `T' ⟶ T`. -/
+theorem SatisfiesFpqcDescent.isSheafFor_fibre (hP : P.SatisfiesFpqcDescent) {X : EllObj B}
+    {T T' : Over X.base} (k : T' ⟶ T) [Surjective k.left] [Flat k.left] [QuasiCompact k.left] :
+    Presieve.IsSheafFor (P.fibre X) (.singleton k) := by
+  have : Surjective (X.baseChangeFunctor.map k).base := by
+    rwa [EllObj.baseChangeFunctor_map_base]
+  have : Flat (X.baseChangeFunctor.map k).base := by
+    rwa [EllObj.baseChangeFunctor_map_base]
+  have : QuasiCompact (X.baseChangeFunctor.map k).base := by
+    rwa [EllObj.baseChangeFunctor_map_base]
+  exact isSheafFor_fibre_singleton k (hP.isSheafFor _)
 
 /-- **Descent of relative representability at one object.** Let `f : X ⟶ Y` be an arrow of `Ell/B`
 which is surjective, flat and quasi-compact on bases. If `P` satisfies fpqc descent and is

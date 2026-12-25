@@ -10,9 +10,13 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Limits
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Relative.Basic
 public import TauCeti.AlgebraicGeometry.RelativeSpec.Counit
 public import TauCeti.AlgebraicGeometry.RelativeSpec.MorphismProperties
+public import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 public import TauCeti.RingTheory.Etale.Equalizer
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
+import TauCeti.AlgebraicGeometry.Sites.Fpqc
+import TauCeti.CategoryTheory.Sites.Canonical
 
 /-!
 # Quotients of finite étale schemes by finite groups
@@ -58,6 +62,10 @@ With the finite limits, finite coproducts and direct summands of
 * `TauCeti.FiniteEtaleScheme.exists_comp_map_eq_of_comp_quotientπ_eq F`: two points of `Y` with
   values in a field and the same image in `Y / G` differ by the action of an element of `G`
   (`CommMon.exists_comp_relativeSpecMap_eq`).
+* `TauCeti.FiniteEtaleScheme.comp_quotientπ_hom_left_eq_iff F`: two points of `Y` with values in
+  any scheme have the same image in `Y / G` exactly when they are locally translates of each other.
+* `TauCeti.FiniteEtaleScheme.exists_representableBy_quotient F`: a criterion for `Y / G` to
+  represent a presheaf on schemes over `S`.
 * `HasColimitsOfShape (SingleObj G) (FiniteEtaleScheme S)` for a finite group `G`.
 * `PreGaloisCategory (FiniteEtaleScheme S)` for every scheme `S`.
 
@@ -72,7 +80,7 @@ public section
 
 open CategoryTheory Limits AlgebraicGeometry PreGaloisCategory
 
-universe u v
+universe u v w
 
 namespace TauCeti.FiniteEtaleScheme
 
@@ -249,6 +257,15 @@ lemma map_quotientπ (g : G) :
     F.map (X := SingleObj.star G) (Y := SingleObj.star G) g ≫ quotientπ F = quotientπ F :=
   ObjectProperty.hom_ext _ (Over.OverMorphism.ext (act_quotientMap F g))
 
+/-- The quotient map is surjective. It is also finite and étale, as is every morphism of finite
+étale `S`-schemes. -/
+instance surjective_quotientπ_hom_left : Surjective (quotientπ F).hom.left := by
+  have h : Surjective (inv (F.obj (SingleObj.star G)).obj.hom.relativeSpecFunctionsToScheme ≫
+      (CommMon.invariantSubalgebraPresheaf (functionAlgebraAction F)).relativeSpecπ) :=
+    inferInstance
+  rw [quotientπ_hom_left]
+  exact h
+
 /-- **Points of the quotient are orbits.** Two morphisms from the spectrum of a field to `Y` with
 the same image in `Y / G` differ by the action of an element of `G`. -/
 theorem exists_comp_map_eq_of_comp_quotientπ_eq {K : Type u} [Field K]
@@ -268,6 +285,48 @@ theorem exists_comp_map_eq_of_comp_quotientπ_eq {K : Type u} [Field K]
   have h' := congr($hg ≫ (F.obj (SingleObj.star G)).obj.hom.relativeSpecFunctionsToScheme)
   rwa [Category.assoc, Category.assoc, relativeSpecMap_relativeSpecFunctionsToScheme,
     IsIso.inv_hom_id_assoc, Category.assoc, IsIso.inv_hom_id, Category.comp_id] at h'
+
+/-- **The quotient map identifies exactly the points which are locally translates of each other.**
+Two morphisms `x₁, x₂ : T ⟶ Y` from any scheme `T` have the same image in `Y / G` exactly when,
+locally on `T`, they differ by the action of an element of `G`. The action need not be free, and the
+element need not be unique. -/
+theorem comp_quotientπ_hom_left_eq_iff {T : Scheme.{u}}
+    {x₁ x₂ : T ⟶ (F.obj (SingleObj.star G)).obj.left} :
+    x₁ ≫ (quotientπ F).hom.left = x₂ ≫ (quotientπ F).hom.left ↔
+      ∀ t : T, ∃ (U : T.Opens) (g : G), t ∈ U ∧
+        U.ι ≫ x₁ ≫ (F.map (X := SingleObj.star G) (Y := SingleObj.star G) g).hom.left =
+          U.ι ≫ x₂ := by
+  refine ⟨fun h t ↦ ?_, fun h ↦ ?_⟩
+  · -- the two points differ by some `g` over a field-valued point `z` at `t`
+    obtain ⟨K, _, z, p, rfl⟩ : ∃ (K : Type u) (_ : Field K) (z : Spec (.of K) ⟶ T)
+        (p : Spec (.of K)), z p = t :=
+      ⟨T.residueField t, inferInstance, T.fromSpecResidueField t, default,
+        Scheme.fromSpecResidueField_apply _ _⟩
+    obtain ⟨g, hg⟩ := exists_comp_map_eq_of_comp_quotientπ_eq F
+      (x₁ := z ≫ x₁) (x₂ := z ≫ x₂) (by rw [Category.assoc, Category.assoc, h])
+    have hS : x₂ ≫ (F.obj (SingleObj.star G)).obj.hom =
+        x₁ ≫ (F.obj (SingleObj.star G)).obj.hom := by
+      rw [← Over.w (quotientπ F).hom, reassoc_of% h]
+    -- morphisms over `S` to an étale `S`-scheme agree on an open subscheme
+    let T' : Over S := Over.mk (x₁ ≫ (F.obj (SingleObj.star G)).obj.hom)
+    let y₁ : T' ⟶ (F.obj (SingleObj.star G)).obj :=
+      Over.homMk x₁ ≫ (F.map (X := SingleObj.star G) (Y := SingleObj.star G) g).hom
+    let y₂ : T' ⟶ (F.obj (SingleObj.star G)).obj := Over.homMk x₂ hS
+    let v : Over.mk (z ≫ T'.hom) ⟶ T' := Over.homMk z
+    have hv : v ≫ y₁ = v ≫ y₂ := by
+      ext1
+      simpa [v, y₁, y₂] using hg
+    refine ⟨(equalizer.ι y₁ y₂).left.opensRange, g, ⟨(equalizer.lift v hv).left p, ?_⟩, ?_⟩
+    · rw [← Scheme.Hom.comp_apply, ← Over.comp_left, equalizer.lift_ι]
+      simp [v]
+    · rw [← cancel_epi (equalizer.ι y₁ y₂).left.isoOpensRange.hom]
+      simpa [y₁, y₂] using congrArg (·.left) (equalizer.condition y₁ y₂)
+  · refine Scheme.hom_ext_of_forall _ _ fun t ↦ ?_
+    obtain ⟨U, g, ht, hg⟩ := h t
+    have hπ : (F.map (X := SingleObj.star G) (Y := SingleObj.star G) g).hom.left ≫
+        (quotientπ F).hom.left = (quotientπ F).hom.left :=
+      congrArg (fun f ↦ f.hom.left) (map_quotientπ F g)
+    exact ⟨U, ht, by rw [← reassoc_of% hg, hπ]⟩
 
 /-- The quotient of a finite étale scheme by a finite group, as a cocone over the action. It is a
 colimit (`isColimitQuotientCocone`). -/
@@ -321,6 +380,50 @@ noncomputable def isColimitQuotientCocone : IsColimit (quotientCocone F) where
 /-- A finite group action on a finite étale scheme has a quotient. -/
 instance hasColimit : HasColimit F :=
   ⟨⟨⟨quotientCocone F, isColimitQuotientCocone F⟩⟩⟩
+
+/-- **Presheaves represented by a finite étale quotient.** Let `Q` be a presheaf on schemes over
+`S`, separated for the fppf topology and satisfying the sheaf condition for the quotient map
+`π : Y ⟶ Y / G`, and let `c ∈ Q(Y)` be invariant under `G`. Suppose that two points of `Y` with the
+same pull-back of `c` are fppf-locally translates of each other, and that every section of `Q` is
+fppf-locally a pull-back of `c`. Then `Y / G` represents `Q`, and `π` corresponds to `c`. -/
+theorem exists_representableBy_quotient {Q : (Over S)ᵒᵖ ⥤ Type w}
+    (hQ : Presieve.IsSeparated (Scheme.fppfTopology.over S) Q)
+    (hQπ : Presieve.IsSheafFor Q (.singleton (quotientπ F).hom))
+    (c : Q.obj (.op (F.obj (SingleObj.star G)).obj))
+    (hinv : ∀ g : G, Q.map (F.map (X := SingleObj.star G) (Y := SingleObj.star G) g).hom.op c = c)
+    (horb : ∀ ⦃T : Over S⦄ (y₁ y₂ : T ⟶ (F.obj (SingleObj.star G)).obj),
+      Q.map y₁.op c = Q.map y₂.op c → ∃ R ∈ (Scheme.fppfTopology.over S) T,
+        ∀ ⦃U : Over S⦄ (f : U ⟶ T), R f → ∃ g : G,
+          f ≫ y₁ ≫ (F.map (X := SingleObj.star G) (Y := SingleObj.star G) g).hom = f ≫ y₂)
+    (hloc : ∀ ⦃T : Over S⦄ (q : Q.obj (.op T)), ∃ R ∈ (Scheme.fppfTopology.over S) T,
+      ∀ ⦃U : Over S⦄ (f : U ⟶ T), R f →
+        ∃ y : U ⟶ (F.obj (SingleObj.star G)).obj, Q.map y.op c = Q.map f.op q) :
+    ∃ r : Q.RepresentableBy (quotient F).obj, r.homEquiv (quotientπ F).hom = c := by
+  refine (Scheme.fppfTopology.over S).exists_representableBy_of_isSheafFor_singleton hQ
+    (Scheme.generate_singleton_mem_fppfTopology_over _) hQπ c (fun T y₁ y₂ ↦ ?_) hloc
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · -- translates have the same image in the quotient, and this can be checked on an fppf cover
+    obtain ⟨R, hR, hRg⟩ := horb y₁ y₂ h
+    refine (Scheme.fppfTopology.over S).hom_ext_of_mem hR fun U f hf ↦ ?_
+    obtain ⟨g, hg⟩ := hRg f hf
+    rw [← reassoc_of% hg, ← ObjectProperty.FullSubcategory.comp_hom, map_quotientπ]
+  -- on an open cover of `T`, the point `y₂` is a translate of `y₁`
+  choose U g ht hg using (comp_quotientπ_hom_left_eq_iff F).1 (congrArg (·.left) h)
+  have hU : (Sieve.overEquiv T).symm (Sieve.ofArrows _ fun t ↦ (U t).ι) ∈
+      (Scheme.fppfTopology.over S) T :=
+    Scheme.fppfTopology.overEquiv_symm_mem_over _ _ <|
+      Scheme.zariskiTopology_le_fppfTopology _ <| Scheme.Cover.mem_grothendieckTopology <|
+        T.left.openCoverOfIsOpenCover U <| .mk <| eq_top_iff.2 fun t _ ↦
+          TopologicalSpace.Opens.mem_iSup.2 ⟨t, ht t⟩
+  refine (hQ _ hU).ext fun V f hf ↦ ?_
+  obtain ⟨t, a, ha⟩ := Sieve.ofArrows.exists ((Sieve.overEquiv_symm_iff _ f).1 hf)
+  have hfg : f ≫ y₁ ≫ (F.map (X := SingleObj.star G) (Y := SingleObj.star G) (g t)).hom =
+      f ≫ y₂ := by
+    ext1
+    simp only [Over.comp_left, ha, Category.assoc]
+    rw [hg t]
+  rw [← hinv (g t), ← Functor.map_comp_apply, ← Functor.map_comp_apply, hinv, ← op_comp, ← op_comp,
+    ← Functor.map_comp_apply, ← op_comp, Category.assoc, hfg]
 
 variable (G) in
 /-- **Finite étale schemes over any scheme have quotients by finite groups.** -/

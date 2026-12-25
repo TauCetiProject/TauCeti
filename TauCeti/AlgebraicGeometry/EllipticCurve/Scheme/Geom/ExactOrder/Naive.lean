@@ -9,7 +9,9 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Sub
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveLevel
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.GeometricFiber
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Equalizer
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
+import TauCeti.AlgebraicGeometry.EqualizerCarrier
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 import TauCeti.AlgebraicGeometry.ResidueField
 
@@ -44,6 +46,9 @@ change to the algebraic closures of the residue fields of `S`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsOfExactOrder.isFiberwiseInjective`: where `N` is
   invertible, the homomorphism `ℤ/Nℤ →* E(S)` of a point of exact order `N` is injective on every
   fibre, that is, a naive `[Γ₁(N)]`-structure.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsOfExactOrder.exists_opens_ι_comp_eq_zpow`: where
+  `N` is invertible, two points of exact order `N` which generate the same subgroup are, locally on
+  the base, multiples of each other by a unit of `ℤ/Nℤ`.
 
 ## References
 
@@ -148,6 +153,43 @@ theorem IsOfExactOrder.isFiberwiseInjective [NeZero N]
     (h : E.IsOfExactOrder (φ (.ofAdd 1)) N) (hN : ∀ s : S, (N : S.residueField s) ≠ 0) :
     E.IsFiberwiseInjective φ :=
   isFiberwiseInjective_zmod_iff.mpr fun _ hk hkN s ↦ h.pow_left_apply_ne_zero (hN s) hk hkN
+
+/-- **Generators of the same subgroup are locally unit multiples of each other.** Let `N` be
+invertible in every residue field of `S`, let `P` have exact order `N`, and let `Q` generate the
+same subgroup, `[Q] + ⋯ + [NQ] = [P] + ⋯ + [NP]`. Then every point of `S` has an open neighbourhood
+on which `Q = aP` for a unit `a` of `ℤ/Nℤ`. The unit depends on the neighbourhood if `S` is
+disconnected. Where `N` is not invertible this can fail over a nonreduced base, although it holds
+over every field (`IsOfExactOrder.multiplesDivisor_eq_iff`). -/
+theorem IsOfExactOrder.exists_opens_ι_comp_eq_zpow
+    {Q : 𝟙_ (Over S) ⟶ Over.mk E.structureMap} (hP : E.IsOfExactOrder P N)
+    (hN : ∀ s : S, (N : S.residueField s) ≠ 0)
+    (h : E.multiplesDivisor Q N = E.multiplesDivisor P N) (s : S) :
+    ∃ (U : S.Opens) (a : (ZMod N)ˣ), s ∈ U ∧
+      U.ι ≫ Q.left = U.ι ≫ (P ^ (a.val.cast : ℤ)).left := by
+  -- on the fibre over `s` the two points are unit multiples of each other
+  obtain ⟨a, ha⟩ : ∃ a : (ZMod N)ˣ, Q.left s = (P ^ (a.val.cast : ℤ)).left s := by
+    obtain ⟨K, _, t, p, rfl⟩ : ∃ (K : Type u) (_ : Field K) (t : Spec (.of K) ⟶ S)
+        (p : Spec (.of K)), t p = s :=
+      ⟨S.residueField s, inferInstance, S.fromSpecResidueField s, default,
+        Scheme.fromSpecResidueField_apply _ _⟩
+    have hg := E.isPullback_baseChange t
+    have h0 : (E.baseChange t).zero ≫ (E.baseChangeIso t).hom ≫ pullback.fst _ _ =
+        t ≫ E.zero := by simp
+    obtain ⟨a, ha⟩ := ((hP.pointsPullback hg h0).multiplesDivisor_eq_iff
+      (Q := EllipticCurveGeom.pointsPullback hg h0 Q)).1
+      (by simp only [multiplesDivisor_pointsPullback, h])
+    refine ⟨a, ?_⟩
+    rw [← map_zpow] at ha
+    have hp := congrArg (fun R ↦ (R.left ≫ (E.baseChangeIso t).hom ≫ pullback.fst _ _) p) ha
+    simpa only [pointsPullback_left_comp, Scheme.Hom.comp_apply] using hp
+  -- `Q` and `aP` are killed by `N`, so they agree on an open subscheme
+  have hQN := (hP.of_multiplesDivisor_eq h).comp_mulBy_eq_one
+  have hPN := (hP.zpow (m := a.val.cast) (by simp)).comp_mulBy_eq_one
+  have := E.isOpenImmersion_equalizer_ι_left_of_mulBy_eq_one (by exact_mod_cast hN) hQN hPN
+  refine ⟨(equalizer.ι Q (P ^ (a.val.cast : ℤ))).left.opensRange, a,
+    (range_equalizer_ι_left_of_section Q _).ge ha, ?_⟩
+  rw [← cancel_epi (equalizer.ι Q (P ^ (a.val.cast : ℤ))).left.isoOpensRange.hom]
+  simpa using congrArg (·.left) (equalizer.condition Q (P ^ (a.val.cast : ℤ)))
 
 end Base
 
