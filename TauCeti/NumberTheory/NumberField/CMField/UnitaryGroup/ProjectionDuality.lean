@@ -18,7 +18,11 @@ with the string part of a graded space gives an upper bound on the projected lat
 
 The duality in this setting is as in `New.Grading.mem_latticeMinus_iff_formFin` and
 `New.Grading.mem_latticePlus_iff_formFin` of [grh-lean, `Lib/Weil/Periods/PointLattice`][grh],
-using self-duality of the point lattice and double duality on the orthogonal summand.
+using self-duality of the point lattice and double duality on the orthogonal summand. The scaled
+corollaries `star_smul_map_finiteLattice_le_of_smul_comap_le` and
+`star_smul_map_finiteLattice_le_comap_of_smul_map_le_comap` port
+`New.Grading.star_smul_latticePlus_le` and `New.Grading.star_smul_latticePlus_le_latticeMinus`
+from the same file.
 
 [grh]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Weil/Periods/PointLattice.lean
 -/
@@ -26,7 +30,7 @@ using self-duality of the point lattice and double duality on the orthogonal sum
 public noncomputable section
 
 open IsDedekindDomain NumberField NumberField.IsCMField
-open scoped NumberField.AdeleRing
+open scoped NumberField.AdeleRing Pointwise
 
 namespace TauCeti.FramedHermitianSpace
 
@@ -93,5 +97,47 @@ theorem dualSubmodule_comap_finiteLattice (V : FramedHermitianSpace E s)
       simpa only [LinearMap.compl₂_apply, LinearMap.comp_apply, one_smul, starRingEnd_apply] using
         (V.star_finiteForm (i x) (i y)).symm) hperf b
   rwa [hb] at h
+
+/-- **A lower bound on the intersection gives a conjugately scaled upper bound on the projection.**
+Write `Λ_g⁻ = (V.finiteLattice g).comap i` for the intersection of a point lattice with the summand
+and `Λ_g⁺ = (V.finiteLattice g).map p` for its projection onto it. Then the inclusion
+`c • Λ_x⁻ ≤ Λ_{x'}⁻` dualizes, through the self-duality of the ambient point lattices, to
+`star c • Λ_{x'}⁺ ≤ Λ_x⁺`. -/
+theorem star_smul_map_finiteLattice_le_of_smul_comap_le (V : FramedHermitianSpace E s)
+    {κ : Type*} (i : (κ → 𝔸ᶠ[E]) →ₗ[𝔸ᶠ[E]] (ι → 𝔸ᶠ[E]))
+    (p : (ι → 𝔸ᶠ[E]) →ₗ[𝔸ᶠ[E]] (κ → 𝔸ᶠ[E])) (hp : Function.LeftInverse p i)
+    (horth : ∀ x y, V.finiteForm (i x) (i (p y)) = V.finiteForm (i x) y)
+    {x x' : finiteAdelicUnitaryGroup E ι} {c : 𝔸ᶠ[E]}
+    (h : c • (V.finiteLattice x).comap (i.restrictScalars Ô) ≤
+      (V.finiteLattice x').comap (i.restrictScalars Ô)) :
+    star c • (V.finiteLattice x').map (p.restrictScalars Ô) ≤
+      (V.finiteLattice x).map (p.restrictScalars Ô) := by
+  have key := ((V.finiteForm.comp i).compl₂ i).smul_dualSubmodule_le_of_smul_le
+    star_algebraMap_integralAdeles_mem_one (star c)
+    (L := (V.finiteLattice x).comap (i.restrictScalars Ô))
+    (M := (V.finiteLattice x').comap (i.restrictScalars Ô))
+    (by rw [starRingEnd_apply, star_star]; exact h)
+  rwa [V.dualSubmodule_comap_finiteLattice i p hp horth x',
+    V.dualSubmodule_comap_finiteLattice i p hp horth x] at key
+
+/-- **Self-duality of a point lattice in the scaled bounds.** With `Λ_x⁻ = (V.finiteLattice x).comap
+i` and `Λ_x⁺ = (V.finiteLattice x).map p` as above, an inclusion `c • Λ_x⁺ ≤ Λ_x⁻` of the projection
+into the intersection dualizes to the conjugate inclusion `star c • Λ_x⁺ ≤ Λ_x⁻`. -/
+theorem star_smul_map_finiteLattice_le_comap_of_smul_map_le_comap (V : FramedHermitianSpace E s)
+    {κ : Type*} (i : (κ → 𝔸ᶠ[E]) →ₗ[𝔸ᶠ[E]] (ι → 𝔸ᶠ[E]))
+    (p : (ι → 𝔸ᶠ[E]) →ₗ[𝔸ᶠ[E]] (κ → 𝔸ᶠ[E])) (hp : Function.LeftInverse p i)
+    (horth : ∀ x y, V.finiteForm (i x) (i (p y)) = V.finiteForm (i x) y)
+    {x : finiteAdelicUnitaryGroup E ι} {c : 𝔸ᶠ[E]}
+    (h : c • (V.finiteLattice x).map (p.restrictScalars Ô) ≤
+      (V.finiteLattice x).comap (i.restrictScalars Ô)) :
+    star c • (V.finiteLattice x).map (p.restrictScalars Ô) ≤
+      (V.finiteLattice x).comap (i.restrictScalars Ô) := by
+  have key := ((V.finiteForm.comp i).compl₂ i).smul_dualSubmodule_le_of_smul_le
+    star_algebraMap_integralAdeles_mem_one (star c)
+    (L := (V.finiteLattice x).map (p.restrictScalars Ô))
+    (M := (V.finiteLattice x).comap (i.restrictScalars Ô))
+    (by rw [starRingEnd_apply, star_star]; exact h)
+  rwa [V.dualSubmodule_comap_finiteLattice i p hp horth x,
+    V.dualSubmodule_map_finiteLattice i p horth x] at key
 
 end TauCeti.FramedHermitianSpace
