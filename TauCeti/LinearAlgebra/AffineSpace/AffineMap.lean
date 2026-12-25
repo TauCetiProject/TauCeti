@@ -33,7 +33,7 @@ subspace of `σ → K`, and affine-subspace avoidance for `AffineMap.lineMap`.
 * `AffineMap.map_add_smul`: `f (x + t • v) = f x + t • f₀ v`, for `f₀` the linear part of `f`.
 * `AffineMap.map_sum_smul_of_sum_eq_one`: an affine map preserves weighted sums of total weight `1`.
 * `AffineMap.exists_isFixedPt_of_isPeriodicPt`: an affine map with a periodic point has a fixed
-  point.
+  point, if the period is invertible in the base field.
 * `AffineMap.apply_eq_add_mul_sub`: an affine function on the line is
   `s ↦ f 0 + s * (f 1 - f 0)`.
 * `AffineMap.apply_apply_eq_self_of_apply_eq_sub_smul`: an affine map `x ↦ x - ℓ x • v` with

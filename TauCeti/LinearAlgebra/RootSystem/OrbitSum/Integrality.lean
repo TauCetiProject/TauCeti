@@ -22,12 +22,17 @@ the sum of the numbers `eⱼ` over the `σ`-orbit of `i` is an integer. For the 
 group over a local field and the action of Frobenius, this is the integrality condition satisfied by
 the Newton points.
 
+The subgroup is defined over any commutative ring, and there integral orbit sums are still
+sufficient.
+
 ## Main definitions
 
 * `RootPairing.displacementSubgroup`: the subgroup `ℤΦ + (1 - σ) V + ∑_{j ∈ J} K αⱼ`.
 
 ## Main results
 
+* `RootPairing.Base.sum_smul_root_mem_displacementSubgroup`: over any commutative ring, a
+  combination of the simple roots with integral orbit sums lies in the displacement subgroup.
 * `RootPairing.Base.sum_smul_root_mem_displacementSubgroup_iff`: the criterion by orbit sums.
 
 ## References
@@ -89,8 +94,11 @@ theorem smul_root_sub_smul_root_mem_displacementSubgroup [Finite ι] {i j : ι}
     rw [Equiv.root_indexEquiv_eq_smul, ← smul_comm σ a]
     exact sub_smul_mem_displacementSubgroup _
 
-/-- A combination of simple roots with integral orbit sums lies in the displacement subgroup. -/
-private theorem sum_smul_root_mem_displacementSubgroup [Finite ι] {b : P.Base}
+/-- **Integral orbit sums are sufficient.** Let `σ` permute the simple roots. If, for every simple
+root `αᵢ` outside `J`, the sum of the coefficients `eⱼ` over the `σ`-orbit of `i` is an integer,
+then `∑ᵢ eᵢ αᵢ` lies in `ℤΦ + (1 - σ) V + ∑_{j ∈ J} R αⱼ`. For the converse see
+`RootPairing.Base.sum_smul_root_mem_displacementSubgroup_iff`. -/
+theorem Base.sum_smul_root_mem_displacementSubgroup [Finite ι] {b : P.Base}
     (hσ : ∀ i ∈ b.support, σ.indexEquiv i ∈ b.support) {e : ι → R}
     (h : ∀ i ∈ b.support, i ∉ J → ∃ n : ℤ, ∑ j ∈ P.orbitIndices σ i, e j = n) :
     ∑ i ∈ b.support, e i • P.root i ∈ P.displacementSubgroup σ J := by
@@ -129,22 +137,28 @@ private theorem exists_sum_orbitIndices_eq (hσ : ∀ i ∈ b.support, σ.indexE
       simp only [indexEquiv_mem_orbitIndices_iff]
   obtain ⟨q, hq, v, s, hs, hsum⟩ := mem_displacementSubgroup.mp h
   have hs0 : φ s = 0 := by
-    refine (span_le (p := LinearMap.ker φ)).mpr (Set.forall_mem_image.mpr fun j hj ↦ ?_) hs
-    exact (hφ j (hJ hj)).trans
-      (ite_eq_right fun hji ↦ hiJ ((mem_iff_of_mem_orbitIndices hJσ hji).mp hj))
-  have hqint : φ q ∈ (Int.castAddHom K).range := by
+    refine LinearMap.eqOn_span (g := 0) (Set.forall_mem_image.mpr fun j hj ↦ ?_) hs
+    rw [hφ j (hJ hj), LinearMap.zero_apply]
+    exact ite_eq_right fun hji ↦ hiJ ((mem_iff_of_mem_orbitIndices hJσ hji).mp hj)
+  obtain ⟨n, hn⟩ : ∃ n : ℤ, φ q = n := by
     rw [rootSpan, ← b.span_int_root_support] at hq
-    refine (span_le (p := AddSubgroup.toIntSubmodule
-      ((Int.castAddHom K).range.comap φ.toAddMonoidHom))).mpr ?_ hq
-    refine Set.forall_mem_image.mpr fun j hj ↦ ?_
-    refine ⟨if j ∈ P.orbitIndices σ i then 1 else 0, ?_⟩
-    simpa using (hφ j hj).symm
-  obtain ⟨n, hn⟩ := hqint
+    clear hsum
+    induction hq using span_induction with
+    | mem _ h =>
+      obtain ⟨j, hj, rfl⟩ := h
+      exact ⟨if j ∈ P.orbitIndices σ i then 1 else 0, by simp [hφ j hj]⟩
+    | zero => exact ⟨0, by simp⟩
+    | add _ _ _ _ h₁ h₂ =>
+      obtain ⟨m₁, h₁⟩ := h₁
+      obtain ⟨m₂, h₂⟩ := h₂
+      exact ⟨m₁ + m₂, by simp [h₁, h₂]⟩
+    | smul a _ _ h =>
+      obtain ⟨m, h⟩ := h
+      exact ⟨a * m, by simp [h]⟩
   refine ⟨n, ?_⟩
   have h1 := congrArg φ hsum
   rw [map_add, map_add, map_sub, hφσ, sub_self, zero_add, hs0, add_zero, map_sum] at h1
-  rw [← Int.coe_castAddHom, hn, h1,
-    ← Finset.sum_subset (Base.orbitIndices_subset_support b hσ hi)]
+  rw [← hn, h1, ← Finset.sum_subset (Base.orbitIndices_subset_support b hσ hi)]
   · exact sum_congr rfl fun j hj ↦ by
       simp [hφ j (Base.orbitIndices_subset_support b hσ hi hj), mem_orbitIndices.mp hj]
   · exact fun j hj hji ↦ by simp [hφ j hj, mem_orbitIndices.not.mp hji]

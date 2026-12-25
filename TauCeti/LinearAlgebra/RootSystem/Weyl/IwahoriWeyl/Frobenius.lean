@@ -97,7 +97,9 @@ theorem of_eq_conjExtendedAffineWeylGroup (hg : IsOfFinOrder g)
     obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.mp hg
     refine ⟨n, hn.ne', funext fun y ↦ ?_⟩
     have h1 : (gQ ^ n) • y = y := by rw [← map_pow, ← map_pow, h, map_one, map_one, one_smul]
-    exact (congrFun (smul_iterate gQ n) y).trans h1
+    have hcoe : ⇑(DistribSMul.toLinearMap ℚ (ℚ ⊗[ℤ] N) gQ).toAffineMap = (gQ • ·) :=
+      funext fun y ↦ by simp
+    simpa only [hcoe, smul_iterate, id_eq] using h1
   map_apply f y := by
     have hf (x : N) : (σ f).val (g.coweightEquiv.symm x) = g.coweightEquiv.symm (f.val x) := by
       rw [hσ, conjExtendedAffineWeylGroup_apply_coweightEquiv_symm]
@@ -128,6 +130,25 @@ theorem exists_isNormTranslation [Finite ι] (h : P.IsInnerFrobenius g σ F) (b 
   have := HasUniqueDiv.of_isTorsionFree ℤ N
   exact RootPairing.exists_isNormTranslation (h.mem_periodicPts Subtype.val_injective w)
 
+/-- The characterization of the Newton point of `w` by the axis of `w F`, in terms of the Weyl
+group: if the linear parts of `F` and of `w` are `v g` and `w'`, then `w F` is the affine map
+`y ↦ w' v g y + (w' F(0) + 1 ⊗ w(0))`. As in `MonoidHom.IsAffineFrobenius.newtonPoint_eq_iff`, some
+twisted norm of `w` must be a translation. -/
+private theorem newtonPoint_eq_iff_smul (h : P.IsInnerFrobenius g σ F)
+    {w : P.extendedAffineWeylGroup}
+    (hw : ∃ n x, P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x)
+    {v w' : (P.flip.baseChange ℚ).weylGroup} (hv : ∀ y, F.linear y = v • gQ • y)
+    (hw' : ∀ y, w.val.linear.toLinearMap.baseChange ℚ y = w' • y) {ν : ℚ ⊗[ℤ] N} :
+    P.extendedAffineWeylGroup.subtype.newtonPoint σ w = ν ↔ w' • v • gQ • ν = ν ∧
+      ∃ y, w' • v • gQ • y + (w' • F 0 + 1 ⊗ₜ w.val 0) = y + ν := by
+  have hwF (y : ℚ ⊗[ℤ] N) : w.val.toAffineMap.baseChange ℚ (F y) =
+      w' • v • gQ • y + (w' • F 0 + 1 ⊗ₜ w.val 0) := by
+    rw [AffineMap.baseChange_apply, F.apply_eq_linear_add_apply_zero, ← hv, ← add_assoc, ← smul_add,
+      ← hw']
+    simp
+  rw [h.newtonPoint_eq_iff hw]
+  simp only [Subgroup.subtype_apply, hwF, hw', hv]
+
 variable [Finite ι] [P.flip.IsReduced] {b : P.Base}
 
 /-- **The Newton point is constrained by the Kottwitz class.** For an inner form `F` of the based
@@ -142,10 +163,9 @@ theorem tmul_add_sub_dominantNewtonPoint_mem_displacementSubgroup (h : P.IsInner
   have hgQ : gQ ∈ (b.flip.baseChange ℚ).basedAut :=
     (Base.baseChangeHom_mem_basedAut_iff ℚ).mpr (Base.autFlip_mem_basedAut_flip_iff.mpr hg)
   obtain ⟨v, hv⟩ := h.exists_linear_eq
-  obtain ⟨w', hw'⟩ := P.exists_weylGroup_smul_eq_baseChange_linear ℚ w.property
-  obtain ⟨hfix, y, hy⟩ := (h.newtonPoint_eq_iff
-    (h.exists_isNormTranslation b w)).mp rfl
-  set ν₀ := P.extendedAffineWeylGroup.subtype.newtonPoint σ w with hν₀
+  obtain ⟨w', hw'⟩ := P.exists_baseChange_linear_eq_weylGroup_smul ℚ w.property
+  obtain ⟨hfix, y, hy⟩ := (h.newtonPoint_eq_iff_smul (h.exists_isNormTranslation b w) hv hw').mp rfl
+  set ν₀ := P.extendedAffineWeylGroup.subtype.newtonPoint σ w
   -- Conjugate by an element `u` of the Weyl group which makes the Newton point dominant.
   obtain ⟨u, hu⟩ := (P.flip.baseChange ℚ).dominantRepresentative_mem_orbit (b.flip.baseChange ℚ) ν₀
   replace hu : u • ν₀ = b.dominantNewtonPoint σ w := by
@@ -158,14 +178,11 @@ theorem tmul_add_sub_dominantNewtonPoint_mem_displacementSubgroup (h : P.IsInner
     congr 1
     simp only [Subgroup.coe_mul, Subgroup.coe_inv]
     group
-  rw [Subgroup.subtype_apply, hw', hv] at hfix
-  rw [Subgroup.subtype_apply, AffineMap.baseChange_apply, AffineEquiv.linear_toAffineMap, hw',
-    AffineEquiv.coe_toAffineMap, F.apply_eq_linear_add_apply_zero, hv, smul_add] at hy
   have key := Base.sub_mem_displacementSubgroup_of_smul_smul_add_eq hgQ
     (b.dominantNewtonPoint_mem_dominantChamber σ w)
     (u := u * w' * v * ⟨gQ * u⁻¹ * gQ⁻¹, weylGroup_normal.conj_mem _ (inv_mem u.property) _⟩)
     (by rw [← hu, hconj, hfix]) (a := u • (w' • F 0 + 1 ⊗ₜ w.val 0)) (y := u • y)
-    (by rw [hconj, ← smul_add, ← add_assoc, hy, smul_add, hu])
+    (by rw [hconj, ← smul_add, hy, smul_add, hu])
   refine ⟨key.1, ?_⟩
   -- The Weyl group moves the integral vectors `F 0` and `1 ⊗ w(0)` by elements of `ℤΦ^∨`.
   have h₁ := weylGroup.smul_sub_mem_rootSpan_int h.exists_coroot'_eq (u * w')
@@ -208,11 +225,10 @@ theorem exists_dominantNewtonPoint_eq (h : P.IsInnerFrobenius g σ F) (hg : g �
       abel
     exact h0 ▸ neg_mem (add_mem hq' hz')
   have hnewton : P.extendedAffineWeylGroup.subtype.newtonPoint σ ⟨w, hwP⟩ = ν := by
-    refine (h.newtonPoint_eq_iff (h.exists_isNormTranslation b _)).mpr ⟨?_, y, ?_⟩
-    · rw [Subgroup.subtype_apply, hlin, hv, mul_smul, inv_smul_smul, hgν, hu]
-    · rw [Subgroup.subtype_apply, AffineMap.baseChange_apply, AffineEquiv.linear_toAffineMap, hlin,
-        AffineEquiv.coe_toAffineMap, hw0, F.apply_eq_linear_add_apply_zero, hv, smul_add,
-        mul_smul u, inv_smul_smul, tmul_sub, tmul_sub, hz]
+    refine (h.newtonPoint_eq_iff_smul (h.exists_isNormTranslation b ⟨w, hwP⟩) hv hlin).mpr
+      ⟨?_, y, ?_⟩
+    · rw [mul_smul, inv_smul_smul, hgν, hu]
+    · rw [mul_smul u v⁻¹ (v • _), inv_smul_smul, hw0, tmul_sub, tmul_sub, hz]
       refine Eq.trans ?_ (congrArg (· + ν) hy)
       rw [eq_sub_of_add_eq' hsum]
       abel

@@ -66,7 +66,7 @@ datum, that is, the action for the quasi-split inner form.
 * `RootPairing.Base.hodgeDiamond_mem_invariants`,
   `RootPairing.Base.hodgeDiamond_mem_dominantChamber`: the rational invariant is fixed by `Γ` and
   dominant.
-* `RootPairing.Base.baseChangeHom_autFlip_smul_hodgeDiamond`: the same invariance for the
+* `RootPairing.Base.baseChangeHom_autFlip_smul_hodgeDiamond_eq_self`: the same invariance for the
   automorphisms of the extended dual root pairing.
 * `RootPairing.Base.baseChange_mkQ_hodgeDiamond`: `δ (x^◇)` is the average of `x^♯`, and
   `RootPairing.Base.isOfFinAddOrder_hodgeSharp_iff`: `x^♯` is torsion exactly when `δ (x^◇) = 0`.
@@ -262,8 +262,8 @@ theorem hodgeDiamond_mem_invariants (x : N) :
 /-- The rational Hodge invariant is fixed by the automorphism of `ℚ ⊗ N` attached to an element of
 `Γ`. This is `RootPairing.Base.hodgeDiamond_mem_invariants` for the action of the automorphism group
 of the extended dual root pairing. -/
-theorem baseChangeHom_autFlip_smul_hodgeDiamond [Module.Free ℤ M] [Module.Finite ℤ M] (γ : Γ)
-    (x : N) :
+theorem baseChangeHom_autFlip_smul_hodgeDiamond_eq_self [Module.Free ℤ M] [Module.Finite ℤ M]
+    (γ : Γ) (x : N) :
     Equiv.baseChangeHom P.flip ℚ (Equiv.autFlip P (μ γ)) • b.hodgeDiamond μ x =
       b.hodgeDiamond μ x := by
   rw [← dualGaloisAction_apply, baseChangeHom_dualGaloisAction_smul]

@@ -20,8 +20,9 @@ local field, `F` is the action of Frobenius on the apartment. It need not have a
 lattice `N`, and need not fix the origin.
 
 Then the twisted norms of `w : G` are the powers of the affine transformation `w F`, up to powers of
-`F`. The Newton point `ν` of `w` is the vector by which `w F` translates its axis: it is the only
-vector fixed by the linear part of `w F` such that `w F y = y + ν` for some `y : V`.
+`F`. If some twisted norm of `w` is a translation, the Newton point `ν` of `w` is the vector by
+which `w F` translates its axis: it is the only vector fixed by the linear part of `w F` such that
+`w F y = y + ν` for some `y : V`.
 
 ## Main definitions
 
@@ -80,24 +81,19 @@ theorem mem_periodicPts [IsAddTorsionFree N] (h : ρ.IsAffineFrobenius σ F) (h�
     (g : G) : g ∈ periodicPts σ := by
   obtain ⟨r, hr, hF⟩ := h.exists_iterate_eq_id
   refine mk_mem_periodicPts (Nat.pos_of_ne_zero hr) (hρ (AffineEquiv.ext fun x ↦ ?_))
-  have := h.iterate_apply r g (1 ⊗ₜ x)
-  rw [hF, id_eq, id_eq, AffineMap.baseChange_one_tmul, AffineMap.baseChange_one_tmul,
-    ← sub_eq_zero, ← tmul_sub, TauCeti.one_tmul_eq_zero_iff_isOfFinAddOrder,
-    isOfFinAddOrder_iff_eq_zero, sub_eq_zero] at this
-  exact this
+  have hx : (1 : ℚ) ⊗ₜ[ℤ] (ρ (σ^[r] g) x - ρ g x) = 0 := by
+    simpa [hF, tmul_sub, sub_eq_zero] using h.iterate_apply r g (1 ⊗ₜ x)
+  rwa [TauCeti.one_tmul_eq_zero_iff_isOfFinAddOrder, isOfFinAddOrder_iff_eq_zero, sub_eq_zero] at hx
 
 /-- The iterates of `w F` are the twisted norms of `w` composed with the iterates of `F`. -/
 theorem iterate_comp (h : ρ.IsAffineFrobenius σ F) (w : G) (k : ℕ) (y : ℚ ⊗[ℤ] N) :
     (((ρ w).toAffineMap.baseChange ℚ).comp F)^[k] y =
       (ρ (σ.twistedNorm k w)).toAffineMap.baseChange ℚ (F^[k] y) := by
   induction k with
-  | zero =>
-    rw [iterate_zero_apply, iterate_zero_apply, twistedNorm_zero, map_one, AffineEquiv.one_def,
-      AffineEquiv.coe_refl_to_affineMap, AffineMap.baseChange_id, AffineMap.id_apply]
+  | zero => simp [AffineEquiv.one_def]
   | succ k ih =>
-    rw [iterate_succ_apply', ih, AffineMap.comp_apply, ← h.map_apply, twistedNorm_succ, map_mul,
-      AffineEquiv.mul_def, AffineEquiv.coe_trans_to_affineMap, AffineMap.baseChange_comp,
-      AffineMap.comp_apply, iterate_succ_apply']
+    rw [iterate_succ_apply', ih, AffineMap.comp_apply, ← h.map_apply, iterate_succ_apply']
+    simp [AffineEquiv.mul_def, AffineMap.baseChange_comp]
 
 /-- **The Newton point is the translation along the axis.** Let `σ` be realized by an affine map `F`
 of finite order, and let `w` have an admissible exponent. The Newton point of `w` is `ν` exactly
@@ -112,12 +108,13 @@ theorem newtonPoint_eq_iff (h : ρ.IsAffineFrobenius σ F) {w : G}
   set A := ((ρ w).toAffineMap.baseChange ℚ).comp F with hA
   have hK : ((n * r : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (mul_ne_zero hw.ne_zero hr)
   -- A power of `A = w F` is a translation along the Newton point.
+  have hw' := hw.mul_right hr
+  have hF' : F^[n * r] = _root_.id := by rw [mul_comm, iterate_mul, hF, iterate_id]
+  have hν : ((n * r : ℕ) : ℚ) • ρ.newtonPoint σ w = 1 ⊗ₜ (r • x) := by
+    rw [hw'.newtonPoint_eq, smul_tmul', smul_eq_mul, mul_inv_cancel₀ hK]
   have hpow (y : ℚ ⊗[ℤ] N) : A^[n * r] y = y + ((n * r : ℕ) : ℚ) • ρ.newtonPoint σ w := by
-    have hw' := hw.mul_right hr
-    rw [hA, h.iterate_comp, hw'.map_twistedNorm_eq, AffineMap.baseChange_constVAdd,
-      AffineEquiv.coe_toAffineMap, AffineEquiv.constVAdd_apply, vadd_eq_add, mul_comm n r,
-      iterate_mul, hF, iterate_id, id_eq, hw'.newtonPoint_eq, mul_comm n r, add_comm,
-      smul_tmul', smul_eq_mul, mul_inv_cancel₀ (by rwa [mul_comm] at hK)]
+    rw [hA, h.iterate_comp, hw'.map_twistedNorm_eq, hF', hν]
+    simp [add_comm]
   have hAlin (v : ℚ ⊗[ℤ] N) :
       A.linear v = (ρ w).linear.toLinearMap.baseChange ℚ (F.linear v) := by
     simp [hA]
@@ -137,9 +134,12 @@ theorem newtonPoint_eq_iff (h : ρ.IsAffineFrobenius σ F) {w : G}
   constructor
   · rintro rfl
     have hfix : A.linear (ρ.newtonPoint σ w) = ρ.newtonPoint σ w := by
-      have h1 := A.map_add_smul 0 ((n * r : ℕ) : ℚ) (ρ.newtonPoint σ w)
-      rw [← hpow, ← iterate_succ_apply' A, iterate_succ_apply, hpow] at h1
-      exact (smul_right_injective _ hK (add_left_cancel h1)).symm
+      -- Compute `A (A^k 0) = A^k (A 0)`, for `k = n * r`, in two ways.
+      have h1 : A 0 + ((n * r : ℕ) : ℚ) • A.linear (ρ.newtonPoint σ w) =
+          A 0 + ((n * r : ℕ) : ℚ) • ρ.newtonPoint σ w := by
+        have hcomm : A (A^[n * r] 0) = A^[n * r] (A 0) := Function.Commute.self_iterate A (n * r) 0
+        rwa [hpow, hpow, A.map_add_smul] at hcomm
+      exact smul_right_injective _ hK (add_left_cancel h1)
     refine ⟨hfix, ?_⟩
     -- The map `A - ν` has finite order, hence a fixed point.
     obtain ⟨y, hy⟩ := AffineMap.exists_isFixedPt_of_isPeriodicPt (f := B (ρ.newtonPoint σ w))

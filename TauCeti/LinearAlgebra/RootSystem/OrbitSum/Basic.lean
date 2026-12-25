@@ -69,9 +69,10 @@ are therefore indexed by the image `RootPairing.foldedIndices P σ`, a finite se
   orbits.
 * `RootPairing.mem_support_iff_of_mem_orbitIndices`: for an automorphism permuting the simple roots
   of a base, a root orbit either consists entirely of simple roots or contains none.
-* `RootPairing.apply_eq_of_mem_orbitIndices`: a function invariant under `σ` on the simple roots is
-  constant on each simple orbit.
-* `RootPairing.filter_orbitIndices_eq`: the simple roots with the same orbit as `i` form that orbit.
+* `RootPairing.apply_eq_of_mem_orbitIndices`: for an automorphism `σ` permuting the simple roots, a
+  function invariant under `σ` on the simple roots is constant on each simple orbit.
+* `RootPairing.filter_orbitIndices_eq`: for an automorphism permuting the simple roots, the simple
+  roots with the same orbit as the simple root `i` form that orbit.
 * `RootPairing.Base.orbitIndices_subset_support` and
   `RootPairing.Base.orbitSum_eq_orbitSum_iff_of_mem_support`: for an automorphism permuting the
   simple roots of a base `b`, simple orbits stay in `b.support` and two simple roots have the same
@@ -376,8 +377,8 @@ theorem mem_support_iff_of_mem_orbitIndices (hσ : ∀ k ∈ b.support, σ.index
     (h : j ∈ P.orbitIndices σ i) : j ∈ b.support ↔ i ∈ b.support :=
   mem_iff_of_mem_orbitIndices (J := b.support) (b.mem_support_indexEquiv_iff hσ) h
 
-/-- A function on root indices that is invariant under `σ` on the simple roots is constant on
-each simple orbit. -/
+/-- For an automorphism `σ` permuting the simple roots, a function on root indices that is invariant
+under `σ` on the simple roots is constant on each simple orbit. -/
 theorem apply_eq_of_mem_orbitIndices {X : Type*} {f : ι → X}
     (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support)
     (hf : ∀ j ∈ b.support, f (σ.indexEquiv j) = f j) {i k : ι} (hi : i ∈ b.support)
@@ -391,7 +392,8 @@ theorem apply_eq_of_mem_orbitIndices {X : Type*} {f : ι → X}
     rw [pow_succ', Equiv.Perm.mul_apply,
       hf _ ((mem_support_iff_of_mem_orbitIndices hσ hm).mpr hi), ih hm]
 
-/-- The simple indices whose orbit is the orbit of a simple index `i` form exactly that orbit. -/
+/-- For an automorphism permuting the simple roots, the simple indices whose orbit is the orbit of a
+simple index `i` form exactly that orbit. -/
 theorem filter_orbitIndices_eq [DecidableEq ι]
     (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) {i : ι} (hi : i ∈ b.support) :
     {j ∈ b.support | P.orbitIndices σ j = P.orbitIndices σ i} = P.orbitIndices σ i := by

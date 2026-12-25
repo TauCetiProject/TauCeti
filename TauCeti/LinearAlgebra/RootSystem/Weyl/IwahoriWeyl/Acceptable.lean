@@ -186,6 +186,7 @@ private theorem one_tmul_sub_mem_displacementSubgroup {x y : N}
     ((P.dualGaloisRepresentation μ).baseChange ℚ)).restrictScalars ℤ).comap
       (TensorProduct.mk ℤ ℚ N 1))).mpr ?_ hz
   rintro _ ⟨⟨γ, v⟩, rfl⟩
+  rw [SetLike.mem_coe, Submodule.mem_comap, Submodule.restrictScalars_mem, mk_apply]
   exact Coinvariants.mem_ker_of_eq γ (1 ⊗ₜ v) _ (by simp [tmul_sub])
 
 end Coinvariants
@@ -312,7 +313,7 @@ theorem existsUnique_acceptableNewtonPoints_forall_rootConeLE (h : P.IsInnerFrob
   have hμ (γ : Γ) : μ γ ∈ b.basedAut := (Subgroup.zpowers_le.mpr hb) (hφ γ)
   obtain ⟨ζ, hζ⟩ := h.exists_forall_sub_sum_mem_acceptableNewtonPoints_iff hφ hb x
   obtain ⟨d, hd, hmin⟩ := exists_isAdmissible_forall_le hbQ
-    (b.baseChangeHom_autFlip_smul_hodgeDiamond μ φ x)
+    (b.baseChangeHom_autFlip_smul_hodgeDiamond_eq_self μ φ x)
     (b.hodgeDiamond_mem_dominantChamber hμ x) ζ
   refine existsUnique_of_exists_of_unique ⟨_, (hζ d).mpr hd, fun ν' hν' ↦ ?_⟩
     fun ν₁ ν₂ h₁ h₂ ↦ rootConeLE_antisymm _ _ (h₂.2 _ h₁.1) (h₁.2 _ h₂.1)
@@ -336,7 +337,7 @@ theorem hodgeDiamond_mem_acceptableNewtonPoints_iff (h : P.IsInnerFrobenius (μ 
   rw [h.mem_acceptableNewtonPoints_iff hφ hb, sub_self, add_zero,
     and_iff_right (rootConeLE_refl ..),
     and_iff_right (b.hodgeDiamond_mem_dominantChamber hμ x),
-    and_iff_right (b.baseChangeHom_autFlip_smul_hodgeDiamond μ φ x)]
+    and_iff_right (b.baseChangeHom_autFlip_smul_hodgeDiamond_eq_self μ φ x)]
 
 /-- If `F` fixes the origin, as for a quasi-split group, the maximal acceptable Newton point is
 `x^◇`. -/

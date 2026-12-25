@@ -14,10 +14,10 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.ReflectionSubgroup
 /-!
 # Affine transformations with linear part in a coset of the Weyl group
 
-Let `g` be a based automorphism of a finite root pairing over an ordered field, with weight space
-`V` and Weyl group `W`. This file studies the affine transformations `y ↦ u g y + a` of `V` with
-`u ∈ W`. Let `ν` be a dominant weight, `J` the set of simple roots orthogonal to `ν` and `V_J` its
-span.
+Let `g` be a based automorphism of a finite crystallographic root pairing over an ordered field,
+with weight space `V` and Weyl group `W`. This file studies the affine transformations
+`y ↦ u g y + a` of `V` with `u ∈ W`. Let `ν` be a dominant weight, `J` the set of simple roots
+orthogonal to `ν` and `V_J` its span.
 
 If such a transformation translates some point by `ν`, and its linear part fixes `ν`, then `g` fixes
 `ν` and `a - ν` lies in the subgroup `ℤΦ + (1 - g) V + V_J`
@@ -85,6 +85,7 @@ theorem exists_smul_eq_forall_exists_smul_smul_add_eq (hg : g ∈ b.basedAut)
   have hgV {t : M} (ht : t ∈ V) : g • t ∈ V := by
     refine (span_le (p := V.comap (DistribSMul.toLinearMap K M g))).mpr ?_ ht
     rintro _ ⟨i, hi, rfl⟩
+    rw [SetLike.mem_coe, mem_comap, DistribSMul.toLinearMap_apply]
     exact subset_span ⟨_, (indexEquiv_mem_image_val_wallIndices_iff
       (mem_basedAut_iff_forall_mem_support.mp hg) hgν i).mpr hi,
       Equiv.root_indexEquiv_eq_smul _ i g⟩

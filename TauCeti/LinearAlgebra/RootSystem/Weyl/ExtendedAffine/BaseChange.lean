@@ -23,7 +23,7 @@ Iwahori–Weyl group on the rational apartment.
 
 ## Main results
 
-* `RootPairing.exists_weylGroup_smul_eq_baseChange_linear`: `S ⊗ f₀` is the action of an element of
+* `RootPairing.exists_baseChange_linear_eq_weylGroup_smul`: `S ⊗ f₀` is the action of an element of
   the Weyl group of the extension.
 * `RootPairing.exists_mem_extendedAffineWeylGroup_baseChange_linear_eq_smul`: every element of that
   Weyl group arises, with any translation part in the coweight lattice.
@@ -45,7 +45,7 @@ variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommG
 
 /-- The linear part of an element of the extended affine Weyl group acts on `S ⊗ N` as an element of
 the Weyl group. -/
-theorem exists_weylGroup_smul_eq_baseChange_linear {f : N ≃ᵃ[R] N}
+theorem exists_baseChange_linear_eq_weylGroup_smul {f : N ≃ᵃ[R] N}
     (hf : f ∈ P.extendedAffineWeylGroup) :
     ∃ u : (P.flip.baseChange S).weylGroup,
       ∀ y, f.linear.toLinearMap.baseChange S y = u • y := by

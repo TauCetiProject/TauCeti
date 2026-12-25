@@ -36,15 +36,17 @@ coordinates: the fixed vector `(α₁ + α₂) / 2` of `A₂` under its diagram 
 difference, it agrees on fixed endpoints with dominance for the simple-orbit sums
 (`RootPairing.rootLE_iff_sub_mem_closure_orbitSum`).
 
-Dually, over a field, a linear form on the weight space that is invariant under `σ` can take any
-values at the simple roots that are constant along `σ`.
+Dually, for a balanced root pairing over a field and `σ` permuting the simple roots, a linear form
+on the weight space that is invariant under `σ` can take any values at the simple roots that are
+constant along `σ`.
 
 ## Main results
 
 * `RootPairing.apply_indexEquiv_eq_of_weightMap_sum_smul_root_eq`: a fixed combination of the
   simple roots has coefficients constant along `σ`.
-* `RootPairing.Base.exists_linearMap_smul_eq_and_root_eq`: a `σ`-invariant linear form with
-  prescribed values at the simple roots.
+* `RootPairing.Base.exists_linearMap_smul_eq_and_root_eq`: for a balanced root pairing over a
+  field, a `σ`-invariant linear form with prescribed values, constant along `σ`, at the simple
+  roots.
 * `RootPairing.span_orbitSum_support`: over any coefficient semiring `A`, the `A`-span of the
   simple-orbit sums is the set of fixed vectors in the `A`-span of the simple roots.
 * `RootPairing.mem_posRootCone_iff_mem_closure_orbitSum`: a fixed vector lies in `Q⁺` exactly when
