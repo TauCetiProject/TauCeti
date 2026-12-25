@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Distance
+public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Space
 
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.CommonSpace
 import TauCeti.Topology.MetricSpace.HausdorffDistance
@@ -29,9 +29,11 @@ sequence that does not converge to the same space rooted at `1 / 2`.
   compact or not, gives convergence of the rooted distances.
 * `TauCeti.tendsto_rootedGHPEDist_zero_iff`: rooted convergence of compact spaces takes place in one
   compact space.
+* `TauCeti.tendsto_toRootedGHPSpace_iff`: for compact metric spaces with their Borel σ-algebras,
+  the same criterion for convergence of classes in the metric space `TauCeti.RootedGHPSpace`.
 
-The versions without roots are `TauCeti.tendsto_ghpEDist_zero_of_isometry` and
-`TauCeti.tendsto_ghpEDist_zero_iff`.
+The versions without roots are `TauCeti.tendsto_ghpEDist_zero_of_isometry`,
+`TauCeti.tendsto_ghpEDist_zero_iff` and `TauCeti.tendsto_toGHPSpace_iff`.
 
 ## References
 
@@ -124,5 +126,23 @@ theorem tendsto_rootedGHPEDist_zero_iff {X : ℕ → Type u} {Y : Type v}
     exact tendsto_rootedGHPEDist_zero_of_isometry hφ hψ
       (fun n ↦ (hφ n).continuous.aemeasurable) hψ.continuous.aemeasurable
       ((tendsto_hausdorffDist_zero_iff (hfin hφ hψ)).1 hH) hx hμ
+
+/-- **Convergence in the rooted Gromov–Hausdorff–Prokhorov space takes place in one compact space.**
+The classes of the rooted compact metric probability spaces `(X n, x n, μ n)` converge to the class
+of `(Y, y, ν)` if and only if some compact metric space, with its Borel σ-algebra, contains
+isometric copies of all the `X n` and of `Y` such that the copies of the `X n` converge to that of
+`Y` in Hausdorff distance, the images of the roots `x n` converge to the image of `y`, and the
+images of the `μ n` converge weakly to the image of `ν`. -/
+theorem tendsto_toRootedGHPSpace_iff {X : ℕ → Type u} {Y : Type v} [∀ n, MetricSpace (X n)]
+    [∀ n, CompactSpace (X n)] [∀ n, MeasurableSpace (X n)] [∀ n, BorelSpace (X n)]
+    [MetricSpace Y] [CompactSpace Y] [MeasurableSpace Y] [BorelSpace Y]
+    {x : ∀ n, X n} {μ : ∀ n, ProbabilityMeasure (X n)} {y : Y} {ν : ProbabilityMeasure Y} :
+    Tendsto (fun n ↦ toRootedGHPSpace (X n) (x n) (μ n)) atTop (𝓝 (toRootedGHPSpace Y y ν)) ↔
+      ∃ (W : Type (max u v)) (_ : MetricSpace W) (_ : CompactSpace W) (_ : MeasurableSpace W)
+        (_ : BorelSpace W) (φ : ∀ n, X n → W) (ψ : Y → W), (∀ n, Isometry (φ n)) ∧ Isometry ψ ∧
+        Tendsto (fun n ↦ hausdorffDist (range (φ n)) (range ψ)) atTop (𝓝 0) ∧
+        Tendsto (fun n ↦ φ n (x n)) atTop (𝓝 (ψ y)) ∧
+        Tendsto (fun n ↦ (μ n).map (φ n)) atTop (𝓝 (ν.map ψ)) :=
+  tendsto_toRootedGHPSpace_iff_tendsto_rootedGHPEDist.trans tendsto_rootedGHPEDist_zero_iff
 
 end TauCeti
