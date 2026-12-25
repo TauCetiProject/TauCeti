@@ -74,8 +74,9 @@ namespace TwoJoinSide
 
 variable {T : TwoJoinSide X} {p : G.Walk a b}
 
-/-- A path between the attachments that meets them only at its ends. -/
-structure IsLink (T : TwoJoinSide X) (p : G.Walk a b) : Prop where
+/-- An induced path within the side `X` from the first attachment set to the second,
+meeting the attachment sets only at its ends. -/
+structure IsAttachmentPath (T : TwoJoinSide X) (p : G.Walk a b) : Prop where
   /-- The first end is a first attachment. -/
   start_mem : a ∈ T.A
   /-- The last end is a second attachment. -/
@@ -85,23 +86,25 @@ structure IsLink (T : TwoJoinSide X) (p : G.Walk a b) : Prop where
   /-- Its internal vertices are on this side and are not attachments. -/
   interior_subset : p.interior ⊆ X \ (T.A ∪ T.B)
 
-theorem IsLink.ne (hp : T.IsLink p) : a ≠ b :=
+theorem IsAttachmentPath.ne (hp : T.IsAttachmentPath p) : a ≠ b :=
   T.disjoint.ne_of_mem hp.start_mem hp.end_mem
 
-/-- All vertices of a link belong to its side. -/
-theorem IsLink.mem (hp : T.IsLink p) (hx : x ∈ p.support) : x ∈ X := by
+/-- All vertices of an attachment path belong to its side. -/
+theorem IsAttachmentPath.mem (hp : T.IsAttachmentPath p) (hx : x ∈ p.support) : x ∈ X := by
   rcases Walk.mem_support_iff_eq_or_mem_interior.1 hx with rfl | rfl | hi
   · exact T.A_subset hp.start_mem
   · exact T.B_subset hp.end_mem
   · exact (hp.interior_subset hi).1
 
-theorem IsLink.eq_start (hp : T.IsLink p) (hx : x ∈ p.support) (ha : x ∈ T.A) : x = a := by
+theorem IsAttachmentPath.eq_start (hp : T.IsAttachmentPath p) (hx : x ∈ p.support)
+    (ha : x ∈ T.A) : x = a := by
   rcases Walk.mem_support_iff_eq_or_mem_interior.1 hx with rfl | rfl | hi
   · rfl
   · exact (Set.disjoint_left.1 T.disjoint ha hp.end_mem).elim
   · exact ((hp.interior_subset hi).2 (.inl ha)).elim
 
-theorem IsLink.eq_end (hp : T.IsLink p) (hx : x ∈ p.support) (hb : x ∈ T.B) : x = b := by
+theorem IsAttachmentPath.eq_end (hp : T.IsAttachmentPath p) (hx : x ∈ p.support)
+    (hb : x ∈ T.B) : x = b := by
   rcases Walk.mem_support_iff_eq_or_mem_interior.1 hx with rfl | rfl | hi
   · exact (Set.disjoint_left.1 T.disjoint hp.start_mem hb).elim
   · rfl
@@ -125,12 +128,13 @@ theorem hasWalk_iff :
   · rintro ⟨a, b, p, ha, hb, h⟩
     exact ⟨_, _, ha, hb, ⟨p.induce X h⟩⟩
 
-theorem IsLink.hasWalk (hp : T.IsLink p) : T.HasWalk G :=
+theorem IsAttachmentPath.hasWalk (hp : T.IsAttachmentPath p) : T.HasWalk G :=
   hasWalk_iff.2 ⟨_, _, p, hp.start_mem, hp.end_mem, fun _ ↦ hp.mem⟩
 
 /-- A marker path has least length among all walks on this side between the attachments,
 allowing both ends to vary. -/
-structure IsMarkerPath (T : TwoJoinSide X) (p : G.Walk a b) : Prop extends T.IsLink p where
+structure IsMarkerPath (T : TwoJoinSide X) (p : G.Walk a b) : Prop
+    extends T.IsAttachmentPath p where
   /-- Shortest among all walks between the attachment sets on this side. -/
   shortest : ∀ ⦃c d⦄, c ∈ T.A → d ∈ T.B → ∀ q : G.Walk c d,
     (∀ x ∈ q.support, x ∈ X) → p.length ≤ q.length
@@ -141,7 +145,7 @@ theorem isMarkerPath_iff :
       ∀ ⦃c d⦄, c ∈ T.A → d ∈ T.B → ∀ q : G.Walk c d,
         (∀ x ∈ q.support, x ∈ X) → p.length ≤ q.length := by
   classical
-  refine ⟨fun h ↦ ⟨h.start_mem, h.end_mem, fun _ ↦ h.toIsLink.mem, h.shortest⟩, ?_⟩
+  refine ⟨fun h ↦ ⟨h.start_mem, h.end_mem, fun _ ↦ h.toIsAttachmentPath.mem, h.shortest⟩, ?_⟩
   rintro ⟨ha, hb, hs, hmin⟩
   refine ⟨⟨ha, hb, ?_, ?_⟩, hmin⟩
   · let q := p.induce X hs
@@ -200,8 +204,8 @@ theorem isCompleteBetween_A : G.IsCompleteBetween J.left.A J.right.A :=
 theorem isCompleteBetween_B : G.IsCompleteBetween J.left.B J.right.B :=
   fun _ hb _ hd ↦ (J.adj_iff (J.left.B_subset hb) (J.right.B_subset hd)).2 (.inr ⟨hb, hd⟩)
 
-/-- Between links on opposite sides there are just the two edges joining corresponding ends. -/
-theorem adj_iff_of_mem_support (hp : J.left.IsLink p) (hq : J.right.IsLink q)
+/-- The only edges between attachment paths on opposite sides join corresponding ends. -/
+theorem adj_iff_of_mem_support (hp : J.left.IsAttachmentPath p) (hq : J.right.IsAttachmentPath q)
     (hx : x ∈ p.support) (hy : y ∈ q.support) :
     G.Adj x y ↔ x = a ∧ y = c ∨ x = b ∧ y = d := by
   constructor
@@ -213,15 +217,15 @@ theorem adj_iff_of_mem_support (hp : J.left.IsLink p) (hq : J.right.IsLink q)
     · exact J.isCompleteBetween_A hp.start_mem hq.start_mem
     · exact J.isCompleteBetween_B hp.end_mem hq.end_mem
 
-/-- Two links on opposite sides close up to a hole via the two cross edges. -/
-theorem isHole (hp : J.left.IsLink p) (hq : J.right.IsLink q) :
+/-- Two attachment paths on opposite sides form a hole with the two cross edges. -/
+theorem isHole (hp : J.left.IsAttachmentPath p) (hq : J.right.IsAttachmentPath q) :
     ((p.concat (J.isCompleteBetween_B hp.end_mem hq.end_mem)).append
       (q.reverse.concat (J.isCompleteBetween_A hp.start_mem hq.start_mem).symm)).IsHole := by
   have hd {u v} (hu : u ∈ p.support) (hv : v ∈ q.support) : u ≠ v :=
     J.isCompl.disjoint.ne_of_mem (hp.mem hu) (hq.mem hv)
   have ha := p.start_mem_support
   have hd' := q.end_mem_support
-  -- Extend both links so that the resulting paths run between a and d.
+  -- Extend both attachment paths to run between a and d.
   have h₁ := hp.isInducedPath.concat (J.isCompleteBetween_B hp.end_mem hq.end_mem)
     (fun h ↦ hd h hd' rfl) (by
       intro z hz hne h
@@ -281,7 +285,7 @@ theorem isBlock_iff_of_not_hasWalk (hw : ¬J.right.HasWalk G) :
     J.IsBlock S ↔ ∃ c ∈ J.right.A, ∃ d ∈ J.right.B, S = X ∪ {c, d} := by
   rw [isBlock_iff, and_iff_right hw, or_iff_right]
   rintro ⟨_, _, _, hq, _⟩
-  exact hw hq.toIsLink.hasWalk
+  exact hw hq.toIsAttachmentPath.hasWalk
 
 /-- Every 2-join has a block for the left side. -/
 theorem exists_isBlock (J : TwoJoin G X Y) : ∃ S, J.IsBlock S := by
@@ -296,7 +300,7 @@ variable (J)
 
 /-- The parity comparison only needs the induced graph on the two paths to be Berge.
 In particular it works inside a Berge block containing the opposite marker path. -/
-theorem even_length_iff_of_induce (hp : J.left.IsLink p) (hq : J.right.IsLink q)
+theorem even_length_iff_of_induce (hp : J.left.IsAttachmentPath p) (hq : J.right.IsAttachmentPath q)
     (hS : (G.induce S).IsBerge) (h₁ : ∀ z ∈ p.support, z ∈ S)
     (h₂ : ∀ z ∈ q.support, z ∈ S) :
     Even p.length ↔ Even q.length := by
@@ -313,19 +317,23 @@ theorem even_length_iff_of_induce (hp : J.left.IsLink p) (hq : J.right.IsLink q)
   simpa only [Walk.length_induce, Walk.length_append, Walk.length_concat, Walk.length_reverse,
     Nat.even_add, Nat.even_add_one, not_iff_not] using he
 
-/-- In a Berge graph, paths between the attachments on opposite sides of a 2-join
-that avoid all other attachments have lengths of the same parity. -/
-theorem even_length_iff (hG : G.IsBerge) (hp : J.left.IsLink p) (hq : J.right.IsLink q) :
+/-- In a Berge graph, take an induced path within each side of a 2-join joining its two
+attachment sets, with no attachments in its interior. The two paths have lengths of
+the same parity. -/
+theorem even_length_iff (hG : G.IsBerge)
+    (hp : J.left.IsAttachmentPath p) (hq : J.right.IsAttachmentPath q) :
     Even p.length ↔ Even q.length :=
   J.even_length_iff_of_induce hp hq (hG.induce Set.univ) (by simp) (by simp)
 
-/-- All links on one side have the same parity provided the other side admits a walk
-between its attachments. Together with `TwoJoin.even_length_iff` this compares any two
-links when both sides admit such walks. -/
+/-- In a Berge graph, all attachment paths on one side have the same length parity if
+the other side admits a walk between its attachments. Together with `TwoJoin.even_length_iff`
+this compares any two attachment paths when both sides admit such walks. -/
 theorem even_length_iff_of_hasWalk (hG : G.IsBerge) (hw : J.right.HasWalk G)
-    (hp : J.left.IsLink p) (hq : J.left.IsLink q) : Even p.length ↔ Even q.length := by
+    (hp : J.left.IsAttachmentPath p) (hq : J.left.IsAttachmentPath q) :
+    Even p.length ↔ Even q.length := by
   obtain ⟨_, _, r, hr⟩ := hw.exists_isMarkerPath
-  exact (J.even_length_iff hG hp hr.toIsLink).trans (J.even_length_iff hG hq hr.toIsLink).symm
+  exact (J.even_length_iff hG hp hr.toIsAttachmentPath).trans
+    (J.even_length_iff hG hq hr.toIsAttachmentPath).symm
 
 end TwoJoin
 
@@ -349,16 +357,16 @@ theorem IsProper.hasWalk (h : T.IsProper G) : T.HasWalk G := by
   obtain ⟨b, hb, hr⟩ := (h.reachable ⟨a, T.A_subset ha⟩).2
   exact ⟨_, b, ha, hb, hr⟩
 
-/-- A spanning link forces both attachment sets to be singletons. -/
-theorem IsLink.eq_singletons (hp : T.IsLink p) (hs : ∀ z ∈ X, z ∈ p.support) :
+/-- A spanning attachment path forces both attachment sets to be singletons. -/
+theorem IsAttachmentPath.eq_singletons (hp : T.IsAttachmentPath p) (hs : ∀ z ∈ X, z ∈ p.support) :
     T.A = {a} ∧ T.B = {b} :=
   ⟨Set.Subset.antisymm (fun z hz ↦ hp.eq_start (hs z (T.A_subset hz)) hz)
     (Set.singleton_subset_iff.2 hp.start_mem),
     Set.Subset.antisymm (fun z hz ↦ hp.eq_end (hs z (T.B_subset hz)) hz)
       (Set.singleton_subset_iff.2 hp.end_mem)⟩
 
-/-- A link spanning a proper side has odd length at least three. -/
-theorem IsProper.odd_and_three_le_length (h : T.IsProper G) (hp : T.IsLink p)
+/-- An attachment path spanning a proper side has odd length at least three. -/
+theorem IsProper.odd_and_three_le_length (h : T.IsProper G) (hp : T.IsAttachmentPath p)
     (hs : ∀ z ∈ X, z ∈ p.support) : Odd p.length ∧ 3 ≤ p.length := by
   obtain ⟨ha, hb⟩ := hp.eq_singletons hs
   exact h.path ha hb p hp.isInducedPath (Set.ext fun z ↦ ⟨fun hz ↦ hp.mem hz, hs z⟩)
@@ -366,7 +374,7 @@ theorem IsProper.odd_and_three_le_length (h : T.IsProper G) (hp : T.IsLink p)
 /-- A proper side has at least three vertices. -/
 theorem IsProper.three_le_encard (h : T.IsProper G) : 3 ≤ X.encard := by
   obtain ⟨a, b, p, hm⟩ := h.hasWalk.exists_isMarkerPath
-  have hp := hm.toIsLink
+  have hp := hm.toIsAttachmentPath
   have hs : ({a, b} : Set V) ⊆ X :=
     Set.insert_subset (hp.mem p.start_mem_support)
       (Set.singleton_subset_iff.2 (hp.mem p.end_mem_support))
@@ -407,16 +415,16 @@ namespace TwoJoin
 
 variable {J : TwoJoin G X Y} {q : G.Walk c d}
 
-/-- Internal vertices of a link have no neighbours across the 2-join. -/
-theorem not_adj_of_mem_interior (J : TwoJoin G X Y) (hx : x ∈ X) (hq : J.right.IsLink q)
+/-- Internal vertices of an attachment path have no neighbours across the 2-join. -/
+theorem not_adj_of_mem_interior (J : TwoJoin G X Y) (hx : x ∈ X) (hq : J.right.IsAttachmentPath q)
     (hy : y ∈ q.interior) : ¬G.Adj x y := by
   obtain ⟨hyY, hn⟩ := hq.interior_subset hy
   rw [J.adj_iff hx hyY]
   exact fun h ↦ hn (h.imp And.right And.right)
 
-/-- An internal vertex of a link that spans its side has exactly two neighbours in the
-whole graph. -/
-theorem ncard_neighborSet_eq_two (J : TwoJoin G X Y) (hq : J.right.IsLink q)
+/-- An internal vertex of an attachment path spanning its side has exactly two neighbours
+in the whole graph. -/
+theorem ncard_neighborSet_eq_two (J : TwoJoin G X Y) (hq : J.right.IsAttachmentPath q)
     (hs : ∀ z ∈ Y, z ∈ q.support) (hy : y ∈ q.interior) : (G.neighborSet y).ncard = 2 := by
   obtain ⟨hm, hyc, hyd⟩ := Walk.mem_interior.1 hy
   have he : G.neighborSet y = q.toSubgraph.neighborSet y := by
@@ -466,7 +474,7 @@ theorem IsBlock.exists_iso_cycleGraph (h : J.IsBlock Set.univ) (hY : 3 ≤ Y.enc
   have := hG.finite
   obtain ⟨_, _, q, hq, hs, y, hy⟩ := h.exists_isMarkerPath_of_univ hY
   let := Fintype.ofFinite (G.neighborSet y)
-  have hd := J.ncard_neighborSet_eq_two hq.toIsLink hs hy
+  have hd := J.ncard_neighborSet_eq_two hq.toIsAttachmentPath hs hy
   exact hG.exists_iso_cycleGraph_of_degree_eq_two (v := y) (by simpa using hd)
 
 end TwoJoin
