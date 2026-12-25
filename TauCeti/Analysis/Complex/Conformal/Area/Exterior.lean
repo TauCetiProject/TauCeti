@@ -10,10 +10,8 @@ public import TauCeti.Analysis.Green.Examples.CurveArea.SignedArea
 import TauCeti.Analysis.Fourier.AreaEnergy
 import TauCeti.Analysis.Complex.Laurent.Darboux
 import TauCeti.Analysis.Green.Examples.CurveArea.Jordan
-import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.JordanCurve
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.MetricSpace.Pseudo.Defs
-import TauCeti.Analysis.Complex.PlaneSeparation.Area
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 import Mathlib.Analysis.Normed.Group.Tannery
 

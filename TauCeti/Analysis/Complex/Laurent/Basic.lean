@@ -26,9 +26,9 @@ Iterating, the coefficient of degree `n - m` of the `m`-th derivative is the fal
 `n (n - 1) ⋯ (n - m + 1)` times the coefficient of degree `n` (`circleLaurentCoeff_iteratedDeriv`).
 When `f` tends to `0` at infinity and is holomorphic outside a closed ball, its nonnegative-degree
 circle Laurent coefficients vanish (`circleLaurentCoeff_eq_zero_of_tendsto_zero`), and the Laurent
-coefficients of constant maps (`circleLaurentCoeff_const`), of the identity map
-(`circleLaurentCoeff_id`) and of `z ↦ z + b₀` (`circleLaurentCoeff_id_add_const`) are computed
-explicitly on every circle of positive radius, about any centre.
+coefficients of constant maps (`circleLaurentCoeff_const`) and of `z ↦ z + b₀`
+(`circleLaurentCoeff_id_add_const`, whose `b₀ = 0` case is the identity) are computed explicitly
+on every circle of positive radius, about any centre.
 
 The construction uses Mathlib's Cauchy-Goursat theorem for annuli,
 `Complex.circleIntegral_eq_of_differentiable_on_annulus_off_countable`.
@@ -341,14 +341,6 @@ degree. -/
     ring
   rw [hfun, circleLaurentCoeff_add h1 h2 n, circleLaurentCoeff_sub_zpow_smul (1 : ℂ) c hR 1 n,
     circleLaurentCoeff_const (c + b₀) c hR n]
-
-/-- The identity function has circle Laurent coefficients `1` in degree `1`, `c` in degree `0`,
-and `0` in every other degree, on every circle of positive radius about the centre `c`. This is
-the case `b₀ = 0` of `circleLaurentCoeff_id_add_const`. -/
-@[simp] theorem circleLaurentCoeff_id (c : ℂ) {R : ℝ} (hR : 0 < R) (n : ℤ) :
-    circleLaurentCoeff (fun z : ℂ => z) c R n =
-      (if n = 1 then (1 : ℂ) else 0) + (if n = 0 then c else 0) := by
-  simpa using circleLaurentCoeff_id_add_const (0 : ℂ) c hR n
 
 /-- If `f` is complex-differentiable at every point of `Metric.sphere c R` (`0 < R`) and `deriv f`
 is circle-integrable on `C(c, R)`, then the `n`-th circle Laurent coefficient of `deriv f` equals

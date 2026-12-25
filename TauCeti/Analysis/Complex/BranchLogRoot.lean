@@ -17,7 +17,6 @@ import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Topology.Algebra.Module.LocallyConvex
-import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Convex.SimplyConnected
 
 /-!
@@ -96,7 +95,7 @@ vanishes identically near `z₀`, of order `⊤`, is its own `n`-th root.
   `n` divides its order of vanishing.
 * `TauCeti.deriv_eq_logDeriv_of_eqOn_exp_comp` — the derivative of a branch of the logarithm is the
   logarithmic derivative, and so does not depend on which branch was chosen.
-* `TauCeti.norm_le_mul_exp_of_eqOn_exp_comp` — if `g = exp ∘ L` on a convex set `s`, `L` is
+* `Convex.norm_le_mul_exp_of_eqOn_exp_comp` — if `g = exp ∘ L` on a convex set `s`, `L` is
   complex differentiable at every point of `s`, and `‖L'‖ ≤ M` there, then
   `‖g y‖ ≤ ‖g x‖ * exp (M * ‖y - x‖)` for all `x, y ∈ s`.
 * `ContinuousOn.eqOn_of_eqOn_exp_comp` — on a preconnected set, a continuous lift along
@@ -397,7 +396,7 @@ theorem deriv_eq_logDeriv_of_eqOn_exp_comp {U : Set ℂ} (hUo : IsOpen U) {f g :
 be a convex set, `L` complex differentiable at every point of `s`, and suppose
 `g = Complex.exp ∘ L` on `s`. If `‖L'‖ ≤ M` on `s`, then
 `‖g y‖ ≤ ‖g x‖ * exp (M * ‖y - x‖)` for all `x, y ∈ s`. -/
-theorem norm_le_mul_exp_of_eqOn_exp_comp {L g : ℂ → ℂ} {s : Set ℂ} {M : ℝ}
+theorem _root_.Convex.norm_le_mul_exp_of_eqOn_exp_comp {L g : ℂ → ℂ} {s : Set ℂ} {M : ℝ}
     (hs : Convex ℝ s) {x y : ℂ} (hx : x ∈ s) (hy : y ∈ s)
     (hL : ∀ w ∈ s, DifferentiableAt ℂ L w)
     (hL_exp : EqOn (Complex.exp ∘ L) g s)

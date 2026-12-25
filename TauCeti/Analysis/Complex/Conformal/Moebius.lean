@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Inv
-public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
-import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 public import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
@@ -31,19 +29,15 @@ a closed disc of radius `R < 1` stays Hölder, with the same exponent
 
 Precomposition with `w ↦ (w + z) / (1 + conj z * w)` preserves holomorphy and injectivity on the
 unit disc (`DifferentiableOn.comp_unitDiscMoebiusFormula`,
-`Set.InjOn.comp_unitDiscMoebiusFormula`). The derivatives at `0` of
-`w ↦ f ((w + z) / (1 + conj z * w))` are recorded in
-`DifferentiableAt.deriv_comp_unitDiscMoebiusFormula_zero` and
-`Filter.Eventually.iteratedDeriv_two_comp_unitDiscMoebiusFormula_zero`: they are the first- and
-second-order chain rules through the unit-disc Moebius formula centred at `-z`.
+`Set.InjOn.comp_unitDiscMoebiusFormula`).
 -/
 
 public section
 
 namespace TauCeti
 
-open Complex Filter Metric Set
-open scoped ComplexConjugate Topology
+open Complex Metric Set
+open scoped ComplexConjugate
 
 /-- The standard Moebius factor of the unit disc sending `a` to `0`. -/
 noncomputable def unitDiscMoebius (a z : Complex.UnitDisc) : Complex.UnitDisc :=
@@ -407,49 +401,5 @@ lemma coe_unitDiscMoebiusHomeomorph_apply (a z : Complex.UnitDisc) :
   by
     rw [unitDiscMoebiusHomeomorph_apply]
     exact coe_unitDiscMoebius a z
-
-/-- Reassociate the unit-disc Moebius formula `w ↦ (w + z) / (1 + conj z * w)` centred at `-z`
-with the fractional-linear normal form `(1 * w + z) / (conj z * w + 1)`. -/
-private lemma unitDiscMoebiusFormula_comp_eq (f : ℂ → ℂ) (z : ℂ) :
-    (fun w : ℂ => f ((w + z) / (1 + conj z * w))) =
-      fun w : ℂ => f ((1 * w + z) / (conj z * w + 1)) := by
-  funext w
-  simp only [one_mul, add_comm (conj z * w)]
-
-/-- The derivative at `0` of `w ↦ f ((w + z) / (1 + conj z * w))` is
-`deriv f z * (1 - z * conj z)`. -/
-theorem _root_.DifferentiableAt.deriv_comp_unitDiscMoebiusFormula_zero {f : ℂ → ℂ} {z : ℂ}
-    (hf : DifferentiableAt ℂ f z) :
-    deriv (fun w : ℂ => f ((w + z) / (1 + conj z * w))) 0 =
-      deriv f z * (1 - z * conj z) := by
-  rw [unitDiscMoebiusFormula_comp_eq]
-  have h0 : (1 * (0 : ℂ) + z) / (conj z * 0 + 1) = z := by simp
-  have h := deriv_comp_mul_add_div_mul_add (f := f) (k := (1 : ℂ)) (l := z) (m := conj z)
-    (n := 1) (z := 0) (by norm_num) (by simpa [h0] using hf)
-  simpa [h0] using h
-
-/-- **Second derivative through the disc automorphism.** If `f` is differentiable near `z`, then
-the second derivative at `0` of
-`w ↦ f ((w + z) / (1 + conj z * w))` is
-`deriv (deriv f) z * (1 - z * conj z) ^ 2 + deriv f z * (-2 * conj z * (1 - z * conj z))`. -/
-theorem _root_.Filter.Eventually.iteratedDeriv_two_comp_unitDiscMoebiusFormula_zero {f : ℂ → ℂ}
-    {z : ℂ} (hf : ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ f w) :
-    iteratedDeriv 2 (fun w : ℂ => f ((w + z) / (1 + conj z * w))) 0 =
-      deriv (deriv f) z * (1 - z * conj z) ^ 2 +
-        deriv f z * (-2 * conj z * (1 - z * conj z)) := by
-  have hf' : DifferentiableAt ℂ (deriv f) z :=
-    (Complex.analyticAt_iff_eventually_differentiableAt.mpr hf).deriv.differentiableAt
-  have h0 : (1 * (0 : ℂ) + z) / (conj z * 0 + 1) = z := by simp
-  have hev : ∀ᶠ w in 𝓝 ((1 * (0 : ℂ) + z) / (conj z * 0 + 1)), DifferentiableAt ℂ f w := by
-    rw [h0]
-    exact hf
-  have hf_deriv_at : DifferentiableAt ℂ (deriv f) ((1 * (0 : ℂ) + z) / (conj z * 0 + 1)) := by
-    rw [h0]
-    exact hf'
-  have hder := hasDerivAt_deriv_comp_mul_add_div_mul_add (f := f) (k := (1 : ℂ)) (l := z)
-    (m := conj z) (n := 1) (z := 0) (by norm_num) hev hf_deriv_at
-  rw [← unitDiscMoebiusFormula_comp_eq] at hder
-  rw [iteratedDeriv_succ, iteratedDeriv_one, hder.deriv]
-  simp
 
 end TauCeti

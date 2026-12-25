@@ -47,8 +47,6 @@ reduces the scale-invariant form to the normalized one.
 * `TauCeti.mul_norm_iteratedDeriv_two_le_four_mul_norm_deriv_of_injOn`: the scale- and
   translation-invariant form `R * ‖iteratedDeriv 2 f c‖ ≤ 4 * ‖deriv f c‖` for every holomorphic
   injective `f` on `ball c R` with `R > 0`; the unit-disc form is the case `c = 0`, `R = 1`.
-* `ContinuousOn.comp_neg_eq_of_sq_comp_neg_eq`: evenness of a zero-free continuous function whose
-  square is even, used for the odd symmetrization.
 
 The general analytic root and second-order calculus lemmas used here live in their topic files:
 `AnalyticOnNhd.exists_pow_eq_ball` in `TauCeti.Analysis.Complex.BranchLogRoot`,
@@ -205,32 +203,16 @@ private lemma exteriorMap_tendsto_sub {s : ℂ → ℂ}
   simp only [Function.comp_apply]
   rw [hHval]
 
-/-- **Evenness of a zero-free continuous function with even square.** Let `s` be continuous on a
-preconnected set `S ⊆ ℂ` that is symmetric under negation and contains `0`. If `s z ≠ 0` on `S`
-and `s (-z) ^ 2 = s z ^ 2` there, then `s (-z) = s z` on `S`. -/
-theorem _root_.ContinuousOn.comp_neg_eq_of_sq_comp_neg_eq {s : ℂ → ℂ} {S : Set ℂ}
-    (hs : ContinuousOn s S) (hS : IsPreconnected S) (hneg : ∀ z ∈ S, -z ∈ S)
-    (h0 : (0 : ℂ) ∈ S) (hsq : ∀ z ∈ S, s (-z) ^ 2 = s z ^ 2)
-    (hsz : ∀ z ∈ S, s z ≠ 0) : ∀ z ∈ S, s (-z) = s z := by
-  have hcont_neg : ContinuousOn (fun z : ℂ => s (-z)) S :=
-    hs.comp continuous_neg.continuousOn hneg
-  have hsq' : EqOn ((fun z : ℂ => s (-z)) ^ 2) (s ^ 2) S := by
-    intro z hz
-    simpa [Pi.pow_apply] using hsq z hz
-  have hEq : EqOn (fun z : ℂ => s (-z)) s S :=
-    hS.eq_of_sq_eq (f := fun z : ℂ => s (-z)) (g := s) hcont_neg hs hsq'
-      (fun {z} hz => hsz z hz) h0 (by simp)
-  intro z hz
-  exact hEq hz
-
 /-- The derivative at `0` of a normalized square root of a composed square vanishes. -/
 private lemma deriv_eq_zero_of_sq_eq_comp_sq_on_ball {q s : ℂ → ℂ}
     (hq : AnalyticOnNhd ℂ q (Metric.ball 0 1)) (hs : AnalyticOnNhd ℂ s (Metric.ball 0 1))
     (hs0 : s 0 = 1) (hsq : ∀ z ∈ Metric.ball (0 : ℂ) 1, s z ^ 2 = q (z ^ 2)) :
     deriv s 0 = 0 := by
   have h0ball : (0 : ℂ) ∈ Metric.ball (0 : ℂ) 1 := mem_ball_self zero_lt_one
-  refine ContDiffAt.deriv_eq_zero_of_sq_eq_comp_sq ((hq 0 h0ball).contDiffAt.of_le le_top)
-    ((hs 0 h0ball).contDiffAt.of_le le_top) hs0 ?_
+  refine DifferentiableAt.deriv_eq_zero_of_sq_eq_comp_sq
+    (((hq 0 h0ball).contDiffAt.of_le le_top).differentiableAt two_ne_zero)
+    (((hs 0 h0ball).contDiffAt.of_le le_top).differentiableAt two_ne_zero)
+    (by rw [hs0]; norm_num) ?_
   filter_upwards [isOpen_ball.mem_nhds h0ball] with z hz
   simpa [Pi.pow_apply] using hsq z hz
 
@@ -278,21 +260,15 @@ private lemma circleLaurentCoeff_exteriorMap_neg_one_eq {q s g : ℂ → ℂ}
   dsimp only [h] at hhsecond ⊢
   rw [hhsecond]
 
-/-- The second derivative of a normalized factor: if `f = w * q` near `0` and `q` is `C²` at `0`,
-then `f'' 0 = 2 q' 0`. -/
-private lemma iteratedDeriv_two_eq_two_mul_deriv_of_eq_smul {f q : ℂ → ℂ}
-    (hq : ContDiffAt ℂ 2 q 0) (hfq : f =ᶠ[𝓝 (0 : ℂ)] fun w => w • q w) :
-    iteratedDeriv 2 f 0 = 2 * deriv q 0 := by
-  have h := iteratedDeriv_two_of_eventuallyEq_id_smul (f := f) (q := q) (x := 0) hq hfq
-  simpa [smul_eq_mul] using h
-
 /-- The second derivative of the reciprocal of a normalized square root: if `s w ^ 2 = q (w ^ 2)`
 near `0`, `s 0 = 1`, and `q`, `s` are `C²` at `0`, then `(1 / s)'' 0 = -q' 0`. -/
 private lemma iteratedDeriv_two_inv_eq_neg_deriv_of_sq_eq_comp_sq {q s : ℂ → ℂ}
     (hq : ContDiffAt ℂ 2 q 0) (hs : ContDiffAt ℂ 2 s 0) (hs0 : s 0 = 1)
     (hsq : s ^ 2 =ᶠ[𝓝 0] fun z => q (z ^ 2)) :
     iteratedDeriv 2 (fun w => (s w)⁻¹) 0 = -deriv q 0 := by
-  have hderiv : deriv s 0 = 0 := ContDiffAt.deriv_eq_zero_of_sq_eq_comp_sq hq hs hs0 hsq
+  have hderiv : deriv s 0 = 0 :=
+    DifferentiableAt.deriv_eq_zero_of_sq_eq_comp_sq (hq.differentiableAt two_ne_zero)
+      (hs.differentiableAt two_ne_zero) (by rw [hs0]; norm_num) hsq
   have hs_second : iteratedDeriv 2 s 0 = deriv q 0 :=
     ContDiffAt.iteratedDeriv_two_of_sq_eq_comp_sq hq hs hs0 hsq
   have hsx : s 0 ≠ 0 := by rw [hs0]; norm_num
@@ -320,14 +296,21 @@ private lemma exists_even_sq_root {q : ℂ → ℂ}
     hG_an.exists_pow_eq_ball (n := 2) (w₀ := 1) two_ne_zero hG_ne (by simp [G, hq0])
   have hsq : ∀ z ∈ Metric.ball (0 : ℂ) 1, s z ^ 2 = q (z ^ 2) := fun z hz => hsqG z hz
   have hs_even : ∀ z ∈ Metric.ball (0 : ℂ) 1, s (-z) = s z := by
-    refine hs.continuousOn.comp_neg_eq_of_sq_comp_neg_eq
-      (_root_.convex_ball (0 : ℂ) 1).isPreconnected (fun z hz => ?_) h0ball (fun z hz => ?_) hsne
-    · simpa [mem_ball_zero_iff, norm_neg] using hz
-    · have hzneg : -z ∈ Metric.ball (0 : ℂ) 1 := by
-        simpa [mem_ball_zero_iff, norm_neg] using hz
-      rw [hsq (-z) hzneg, hsq z hz]
+    have hneg : ∀ z ∈ Metric.ball (0 : ℂ) 1, -z ∈ Metric.ball (0 : ℂ) 1 := fun z hz => by
+      simpa [mem_ball_zero_iff, norm_neg] using hz
+    have hcont_neg : ContinuousOn (fun z : ℂ => s (-z)) (Metric.ball (0 : ℂ) 1) :=
+      hs.continuousOn.comp continuous_neg.continuousOn hneg
+    have hsq' : EqOn ((fun z : ℂ => s (-z)) ^ 2) (s ^ 2) (Metric.ball (0 : ℂ) 1) := by
+      intro z hz
+      simp only [Pi.pow_apply]
+      rw [hsq (-z) (hneg z hz), hsq z hz]
       congr 1
       ring
+    have hEq := (_root_.convex_ball (0 : ℂ) 1).isPreconnected.eq_of_sq_eq
+      (f := fun z : ℂ => s (-z)) (g := s) hcont_neg hs.continuousOn hsq'
+      (fun {z} hz => hsne z hz) h0ball (by simp)
+    intro z hz
+    exact hEq hz
   exact ⟨s, hs, hs0, hsq, hsne, hs_even, deriv_eq_zero_of_sq_eq_comp_sq_on_ball hq hs hs0 hsq⟩
 
 /-- **The odd-symmetrization transform.** For a normalized univalent holomorphic `f` on the unit
@@ -377,8 +360,10 @@ private lemma exists_odd_transform {f : ℂ → ℂ}
     have hfq : f =ᶠ[𝓝 (0 : ℂ)] fun w => w • q w :=
       Filter.Eventually.of_forall fun w => by
         simpa [smul_eq_mul] using (hqmul w).symm
-    exact iteratedDeriv_two_eq_two_mul_deriv_of_eq_smul
-      ((hq 0 h0ball).contDiffAt.of_le le_top) hfq
+    rw [hfq.iteratedDeriv_eq 2]
+    have h := iteratedDeriv_succ_id_smul (𝕜 := ℂ) (n := 1) (h := q) (x := 0)
+      ((hq 0 h0ball).contDiffAt.of_le le_top)
+    simpa [iteratedDeriv_one, smul_eq_mul] using h
   have hh_second : iteratedDeriv 2 (fun w => (s w)⁻¹) 0 = -deriv q 0 :=
     iteratedDeriv_two_inv_eq_neg_deriv_of_sq_eq_comp_sq
       ((hq 0 h0ball).contDiffAt.of_le le_top) ((hs 0 h0ball).contDiffAt.of_le le_top) hs0

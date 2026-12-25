@@ -19,7 +19,8 @@ For `q : 𝕜 → E` of class `C²` at `0`, the second derivative of `w ↦ q (w
 applied to the squaring map.
 
 The second-order consequences of an identity `s w ^ 2 = q (w ^ 2)` near `0` are recorded here.
-If `s 0 = 1`, then `deriv s 0 = 0` (`ContDiffAt.deriv_eq_zero_of_sq_eq_comp_sq`). In general,
+If `s` is differentiable at `0` with `s 0 ≠ 0`, then `deriv s 0 = 0`
+(`DifferentiableAt.deriv_eq_zero_of_sq_eq_comp_sq`). In general,
 `deriv s 0 ^ 2 + s 0 * iteratedDeriv 2 s 0 = deriv q 0`
 (`ContDiffAt.deriv_sq_add_mul_iteratedDeriv_two_of_sq_eq_comp_sq`), and specializing to `s 0 = 1`
 gives `iteratedDeriv 2 s 0 = deriv q 0` (`ContDiffAt.iteratedDeriv_two_of_sq_eq_comp_sq`).
@@ -58,10 +59,10 @@ section CharZero
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CharZero 𝕜]
 
-/-- **Derivative at `0` of a square root of a composed square.** If `s` and `q` are `C²` at `0`,
-`s 0 = 1`, and `s w ^ 2 = q (w ^ 2)` near `0`, then `deriv s 0 = 0`. -/
-theorem ContDiffAt.deriv_eq_zero_of_sq_eq_comp_sq {q s : 𝕜 → 𝕜}
-    (hq : ContDiffAt 𝕜 2 q 0) (hs : ContDiffAt 𝕜 2 s 0) (hs0 : s 0 = 1)
+/-- **Derivative at `0` of a square root of a composed square.** If `s` and `q` are differentiable
+at `0`, `s 0 ≠ 0`, and `s w ^ 2 = q (w ^ 2)` near `0`, then `deriv s 0 = 0`. -/
+theorem DifferentiableAt.deriv_eq_zero_of_sq_eq_comp_sq {q s : 𝕜 → 𝕜}
+    (hq : DifferentiableAt 𝕜 q 0) (hs : DifferentiableAt 𝕜 s 0) (hs0 : s 0 ≠ 0)
     (hsq : s ^ 2 =ᶠ[𝓝 0] fun z => q (z ^ 2)) :
     deriv s 0 = 0 := by
   have hsq_fun : (fun z : 𝕜 => s z ^ 2) =ᶠ[𝓝 (0 : 𝕜)] fun z => q (z ^ 2) := by
@@ -73,18 +74,17 @@ theorem ContDiffAt.deriv_eq_zero_of_sq_eq_comp_sq {q s : 𝕜 → 𝕜}
     have hfun : (s ^ 2 : 𝕜 → 𝕜) = fun z => s z ^ 2 := by
       funext z
       simp [Pi.pow_apply]
-    have h := (hs.differentiableAt two_ne_zero).hasDerivAt.pow 2
+    have h := hs.hasDerivAt.pow 2
     rw [hfun] at h
     simpa using h.deriv
   have hR : deriv (fun z : 𝕜 => q (z ^ 2)) 0 = 0 := by
     have hq0 : DifferentiableAt 𝕜 q ((fun z : 𝕜 => z ^ 2) 0) := by
-      simpa using hq.differentiableAt two_ne_zero
+      simpa using hq
     have hsq : DifferentiableAt 𝕜 (fun z : 𝕜 => z ^ 2) 0 := by fun_prop
     have h := deriv_comp (x := (0 : 𝕜)) (h₂ := q) (h := fun z : 𝕜 => z ^ 2) hq0 hsq
     simpa [Function.comp_def] using h
-  rw [hL, hR, hs0] at hderiv
-  have h2 : (2 : 𝕜) * deriv s 0 = 0 := by simpa using hderiv
-  exact (mul_eq_zero.mp h2).resolve_left two_ne_zero
+  rw [hL, hR] at hderiv
+  exact (mul_eq_zero.mp hderiv).resolve_left (mul_ne_zero two_ne_zero hs0)
 
 /-- **Second derivative of a square root of a composed square, general form.** If `s` and `q` are
 `C²` at `0` and `s w ^ 2 = q (w ^ 2)` near `0`, then
@@ -121,7 +121,9 @@ theorem ContDiffAt.iteratedDeriv_two_of_sq_eq_comp_sq {q s : 𝕜 → 𝕜}
     (hq : ContDiffAt 𝕜 2 q 0) (hs : ContDiffAt 𝕜 2 s 0) (hs0 : s 0 = 1)
     (hsq : s ^ 2 =ᶠ[𝓝 0] fun z => q (z ^ 2)) :
     iteratedDeriv 2 s 0 = deriv q 0 := by
-  have hderiv : deriv s 0 = 0 := ContDiffAt.deriv_eq_zero_of_sq_eq_comp_sq hq hs hs0 hsq
+  have hderiv : deriv s 0 = 0 :=
+    DifferentiableAt.deriv_eq_zero_of_sq_eq_comp_sq (hq.differentiableAt two_ne_zero)
+      (hs.differentiableAt two_ne_zero) (by rw [hs0]; norm_num) hsq
   have h := ContDiffAt.deriv_sq_add_mul_iteratedDeriv_two_of_sq_eq_comp_sq hq hs hsq
   rw [hderiv, hs0] at h
   simpa using h

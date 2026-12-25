@@ -12,7 +12,8 @@ public import Mathlib.Analysis.Calculus.LogDeriv
 import TauCeti.Analysis.Complex.Conformal.Bieberbach
 import TauCeti.Analysis.Complex.Conformal.AffineDisc
 import TauCeti.Analysis.Complex.Conformal.Moebius
-import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.Analysis.Complex.Conformal.PreSchwarzian
+import TauCeti.Analysis.Calculus.Deriv.Mobius
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
 import TauCeti.Analysis.Complex.BranchLogRoot
 
@@ -93,47 +94,65 @@ private lemma norm_one_sub_mul_conj_mul_logDeriv_deriv_sub_le_four_of_injOn_unit
   have hK_ne : K ≠ 0 := by
     have h := one_sub_conj_mul_ne_zero_of_mem_ball hz hz
     simpa [K, mul_comm] using h
-  -- The composite `h = F ∘ M` is univalent, with `h' 0 = F'(z) K` and `h'' 0` computed above.
-  let h : ℂ → ℂ := fun w => F ((w + z) / (1 + conj z * w))
+  -- The composite `h = F ∘ M` is univalent, where `M w = (w + z) / (1 + conj z * w)`.
+  let g : ℂ → ℂ := fun w => (w + z) / (1 + conj z * w)
+  let h : ℂ → ℂ := F ∘ g
+  have hg0 : g 0 = z := by simp [g]
   have hh_diff : DifferentiableOn ℂ h (Metric.ball 0 1) := by
-    simpa [h] using hF.comp_unitDiscMoebiusFormula hz
+    simpa [h, g, Function.comp_def] using hF.comp_unitDiscMoebiusFormula hz
   have hh_inj : Set.InjOn h (Metric.ball 0 1) := by
-    simpa [h] using hinj.comp_unitDiscMoebiusFormula hz
-  have hh_deriv0 : deriv h 0 = deriv F z * K := by
-    have hder := DifferentiableAt.deriv_comp_unitDiscMoebiusFormula_zero (f := F) (z := z)
-      (hF_an z hz).differentiableAt
-    simpa [h, K] using hder
+    simpa [h, g, Function.comp_def] using hinj.comp_unitDiscMoebiusFormula hz
+  have h0ball : (0 : ℂ) ∈ Metric.ball (0 : ℂ) 1 := mem_ball_self zero_lt_one
+  have hh_deriv_ne : deriv h 0 ≠ 0 :=
+    deriv_ne_zero_of_injOn hh_diff hball hh_inj h0ball
   have hF_deriv_ne : deriv F z ≠ 0 :=
     deriv_ne_zero_of_injOn hF hball hinj hz
-  -- Apply the scale-invariant coefficient bound to `h`.
+  -- Apply the scale-invariant coefficient bound to `h`, then divide by `deriv h 0`.
   have hbieb : ‖iteratedDeriv 2 h 0‖ ≤ 4 * ‖deriv h 0‖ := by
     simpa using
       mul_norm_iteratedDeriv_two_le_four_mul_norm_deriv_of_injOn (c := 0) (R := 1) zero_lt_one
         hh_diff hh_inj
-  have hh_iter : iteratedDeriv 2 h 0 =
-      deriv (deriv F) z * K ^ 2 + deriv F z * (-2 * conj z * K) := by
-    have hev : ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ F w :=
-      hF_an.differentiableOn.eventually_differentiableAt (hball.mem_nhds hz)
-    have hcomp := Filter.Eventually.iteratedDeriv_two_comp_unitDiscMoebiusFormula_zero
-      (f := F) (z := z) hev
-    simpa [h, K] using hcomp
-  have hmain : ‖deriv (deriv F) z * K ^ 2 + deriv F z * (-2 * conj z * K)‖ ≤
-      4 * ‖deriv F z * K‖ := by
-    rwa [hh_iter, hh_deriv0] at hbieb
-  -- Factor out the nonzero scalar `F'(z) K`.
-  have hfactor : deriv (deriv F) z * K ^ 2 + deriv F z * (-2 * conj z * K) =
-      deriv F z * K * (K * logDeriv (deriv F) z - 2 * conj z) := by
-    rw [logDeriv_apply]
-    field_simp [hF_deriv_ne]
-    ring
-  have hmain' : ‖deriv F z * K‖ * ‖K * logDeriv (deriv F) z - 2 * conj z‖ ≤
-      ‖deriv F z * K‖ * 4 := by
-    rw [hfactor, norm_mul] at hmain
-    simpa [mul_comm, mul_left_comm, mul_assoc] using hmain
-  have hcpos : 0 < ‖deriv F z * K‖ :=
-    norm_pos_iff.mpr (mul_ne_zero hF_deriv_ne hK_ne)
-  have hfin := le_of_mul_le_mul_left hmain' hcpos
-  simpa [K] using hfin
+  have hlog_norm : ‖logDeriv (deriv h) 0‖ ≤ 4 := by
+    have hiter : iteratedDeriv 2 h 0 = deriv (deriv h) 0 := by
+      rw [iteratedDeriv_succ, iteratedDeriv_one]
+    have hlog : logDeriv (deriv h) 0 = iteratedDeriv 2 h 0 / deriv h 0 := by
+      rw [logDeriv_apply, hiter]
+    rw [hlog, norm_div]
+    exact (div_le_iff₀ (norm_pos_iff.mpr hh_deriv_ne)).mpr hbieb
+  -- The pre-Schwarzian chain rule for `h = F ∘ g` at `0`.
+  have hg_an : AnalyticAt ℂ g 0 := by
+    have hnum : AnalyticAt ℂ (fun w : ℂ => w + z) 0 := analyticAt_id.add analyticAt_const
+    have hden : AnalyticAt ℂ (fun w : ℂ => 1 + conj z * w) 0 :=
+      analyticAt_const.add (analyticAt_const.mul analyticAt_id)
+    exact hnum.div hden (by norm_num)
+  have hg_deriv : deriv g 0 = K := by
+    have h := hasDerivAt_mul_add_div_mul_add (k := (1 : ℂ)) (l := z) (m := conj z) (n := 1)
+      (z := 0) (by norm_num)
+    have heq : g = fun w : ℂ => (1 * w + z) / (conj z * w + 1) := by
+      funext w
+      simp [g, add_comm]
+    rw [heq, h.deriv]
+    simp [K]
+  have hg_second : deriv (deriv g) 0 = -2 * conj z * K := by
+    have h := hasDerivAt_deriv_mul_add_div_mul_add (k := (1 : ℂ)) (l := z) (m := conj z) (n := 1)
+      (z := 0) (by norm_num)
+    have heq : g = fun w : ℂ => (1 * w + z) / (conj z * w + 1) := by
+      funext w
+      simp [g, add_comm]
+    rw [← heq] at h
+    rw [h.deriv]
+    simp [K]
+  have hg_logDeriv : logDeriv (deriv g) 0 = -2 * conj z := by
+    rw [logDeriv_apply, hg_second, hg_deriv]
+    field_simp [hK_ne]
+  have hchain : logDeriv (deriv h) 0 = logDeriv (deriv F) z * K + -(2 * conj z) := by
+    have hcomp := logDeriv_deriv_comp (f := F) (g := g) (z := 0)
+      (by simpa [hg0] using hF_an z hz) hg_an (by simpa [hg0] using hF_deriv_ne)
+    simpa [h, hg0, hg_deriv, hg_logDeriv] using hcomp
+  have hmain : ‖logDeriv (deriv F) z * K + -(2 * conj z)‖ ≤ 4 := by
+    rw [← hchain]
+    exact hlog_norm
+  simpa [K, mul_comm, sub_eq_add_neg] using hmain
 
 /-- **Pre-Schwarzian estimate from Bieberbach's second coefficient bound.** For univalent
 holomorphic `f` on a disc `ball c R` and `z` in that disc,
@@ -162,13 +181,7 @@ theorem _root_.DifferentiableOn.norm_sq_sub_mul_conj_mul_logDeriv_deriv_sub_le_f
     rw [hw_def, mul_div_cancel₀ _ (Complex.ofReal_ne_zero.mpr hR.ne'), add_sub_cancel]
   have hRne : (R : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hR.ne'
   have hf_deriv_ne : deriv f z ≠ 0 := deriv_ne_zero_of_injOn hf isOpen_ball hinj hz
-  have hderiv_F : deriv F w = (R : ℂ) * deriv f z := by
-    have h := congrFun (deriv_comp_affine c (R : ℂ) f) w
-    simpa [F, hzb, smul_eq_mul] using h
-  have hderiv2_F : deriv (deriv F) w = (R : ℂ) ^ 2 * deriv (deriv f) z := by
-    have h := congrFun (iteratedDeriv_comp_affine (n := 2) c (R : ℂ) f) w
-    rw [hzb] at h
-    simpa [F, iteratedDeriv_succ, iteratedDeriv_one, smul_eq_mul] using h
+  have hf_an : AnalyticOnNhd ℂ f (Metric.ball c R) := hf.analyticOnNhd isOpen_ball
   have hconj_w : conj w = conj (z - c) / (R : ℂ) := by
     rw [hw_def, map_div₀, Complex.conj_ofReal]
   have h1w : 1 - w * conj w =
@@ -176,8 +189,18 @@ theorem _root_.DifferentiableOn.norm_sq_sub_mul_conj_mul_logDeriv_deriv_sub_le_f
     rw [hw_def, hconj_w]
     field_simp [hRne]
   have hlog : logDeriv (deriv F) w = (R : ℂ) * logDeriv (deriv f) z := by
-    rw [logDeriv_apply, logDeriv_apply, hderiv2_F, hderiv_F]
-    field_simp [hRne, hf_deriv_ne]
+    let g : ℂ → ℂ := fun x => c + (R : ℂ) * x
+    have hg_an : AnalyticAt ℂ g w := analyticAt_const.add (analyticAt_const.mul analyticAt_id)
+    have hg_deriv_fun : deriv g = fun _ => (R : ℂ) := by
+      funext x
+      simp [g]
+    have hg_deriv : deriv g w = (R : ℂ) := congrFun hg_deriv_fun w
+    have hlog_g : logDeriv (deriv g) w = 0 := by
+      rw [logDeriv_apply, hg_deriv_fun]
+      simp
+    have hcomp := logDeriv_deriv_comp (f := f) (g := g) (z := w)
+      (by simpa [g, hzb] using hf_an z hz) hg_an (by simpa [g, hzb] using hf_deriv_ne)
+    simpa [F, g, Function.comp_def, hzb, hg_deriv, hlog_g, mul_comm] using hcomp
   have hpre := norm_one_sub_mul_conj_mul_logDeriv_deriv_sub_le_four_of_injOn_unitDisc
     hF_diff hF_inj w hw
   have hEq : (1 - w * conj w) * logDeriv (deriv F) w - 2 * conj w =
@@ -289,8 +312,8 @@ theorem _root_.DifferentiableOn.norm_deriv_le_mul_exp_of_injOn {f : ℂ → ℂ}
     exact hpoint w hw
   have hL_diff : ∀ w ∈ Metric.closedBall c ρ, DifferentiableAt ℂ L w :=
     fun w hw => (hL_an w (Metric.closedBall_subset_ball hρR hw)).differentiableAt
-  have hbound := norm_le_mul_exp_of_eqOn_exp_comp (s := Metric.closedBall c ρ)
-    (_root_.convex_closedBall c ρ) (Metric.mem_closedBall_self hρ0) hz hL_diff
+  have hbound := (_root_.convex_closedBall c ρ).norm_le_mul_exp_of_eqOn_exp_comp
+    (Metric.mem_closedBall_self hρ0) hz hL_diff
     (hL_exp.mono (Metric.closedBall_subset_ball hρR)) hL_deriv_bound
   have hz_le : ‖z - c‖ ≤ ρ := by simpa [Metric.mem_closedBall, dist_eq_norm] using hz
   have hden : R ^ 2 - ρ ^ 2 ≠ 0 := by

@@ -49,8 +49,6 @@ set with unique derivatives), Leibniz's rule
   denominator (`s' x = 0`) this reduces to `- s'' x / s x ^ 2`.
 * `TauCeti.iteratedDeriv_succ_id_smul`: Leibniz's rule for `z ↦ z • h z`,
   `(z • h z)⁽ⁿ⁺¹⁾ = x • h⁽ⁿ⁺¹⁾ + (n + 1) • h⁽ⁿ⁾`.
-* `TauCeti.iteratedDeriv_two_of_eventuallyEq_id_smul`: the second derivative of a function agreeing
-  near `x` with `w ↦ w • q w`, namely `x • q'' x + 2 • q' x`; in particular `f'' 0 = 2 • q' 0`.
 * `TauCeti.inv_factorial_smul_iteratedDeriv_succ_pow_smul`: Leibniz's rule for `z ↦ zⁿ • h z`
   at order `n + 1`, `(1/n!) (zⁿ • h z)⁽ⁿ⁺¹⁾ = ∑_{k ≤ n} (n + 1 choose k + 1) (xᵏ/k!) • h⁽ᵏ⁺¹⁾`.
 * `ContinuousLinearMap.iteratedDerivWithin_of_bilinear`: Leibniz's rule within a set for a
@@ -254,16 +252,6 @@ theorem iteratedDeriv_succ_id_smul (n : ℕ) {h : 𝕜 → E} {x : 𝕜}
   rw [hfun, hL, Finset.sum_range_succ', Finset.sum_range_succ',
     Finset.sum_eq_zero fun i _ ↦ by simp [iteratedDeriv_fun_id]]
   simp [iteratedDeriv_fun_id, add_comm]
-
-/-- **Second derivative of a function agreeing with `w ↦ w • q w` near `x`.** If `f` agrees near
-`x` with `w ↦ w • q w` and `q` is `C²` at `x`, then
-`f'' x = x • q'' x + 2 • q' x`; in particular `f'' 0 = 2 • q' 0`. -/
-theorem iteratedDeriv_two_of_eventuallyEq_id_smul {f q : 𝕜 → E} {x : 𝕜}
-    (hq : ContDiffAt 𝕜 2 q x) (hfq : f =ᶠ[𝓝 x] fun w => w • q w) :
-    iteratedDeriv 2 f x = x • iteratedDeriv 2 q x + 2 • deriv q x := by
-  rw [hfq.iteratedDeriv_eq 2]
-  have h := iteratedDeriv_succ_id_smul (𝕜 := 𝕜) (n := 1) (h := q) (x := x) hq
-  simpa [iteratedDeriv_one] using h
 
 /-- **Leibniz's rule for multiplication by `zⁿ`, in Li's normalization**: for `h` that is `Cⁿ⁺¹`
 at `x`, `(1/n!) (zⁿ • h z)⁽ⁿ⁺¹⁾ = ∑_{k ≤ n} (n + 1 choose k + 1) (xᵏ/k!) • h⁽ᵏ⁺¹⁾` at `x`. The
