@@ -37,10 +37,15 @@ target is joined by an equivalence to a vertex of the image
 For arbitrary simplicial sets, two edges with the same underlying `1`-simplex have the same class
 up to identifications of their endpoints
 (`SSet.HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom`), in particular up to an isomorphism
-of their targets when they have the same source (`SSet.HomotopyCategory.exists_iso_of_edge_eq`), and
-the induced functors of homotopy categories preserve identities and composition
-(`SSet.mapHomotopyCategory_id`, `SSet.mapHomotopyCategory_comp`). The image of a degenerate edge
-has invertible class (`SSet.Edge.isIso_homotopyCategoryHomMk_map_mk'_σ_zero`), and the image of an
+of their targets when they have the same source (`SSet.HomotopyCategory.exists_iso_of_edge_eq`). A
+composite of two classes of edges is the class of a third exactly when it is so after identifying
+the endpoints (`SSet.Edge.homMk_ofEq_comp_homMk_ofEq_eq_iff`), taking opposite edges gives a functor
+to the opposite of the homotopy category of the opposite simplicial set
+(`SSet.HomotopyCategory.toOp`), so edges with the same class have opposites with the same class
+(`SSet.HomotopyCategory.homMk_op_congr`), and the induced functors of homotopy categories preserve
+identities and composition (`SSet.mapHomotopyCategory_id`, `SSet.mapHomotopyCategory_comp`). The
+image of a degenerate edge has invertible class
+(`SSet.Edge.isIso_homotopyCategoryHomMk_map_mk'_σ_zero`), and the image of an
 edge `(a, b)` of a product has invertible class as soon as the images of `(a, σ₀ y₀)` and
 `(σ₀ x₁, b)` do, as it is their composite
 (`SSet.Edge.isIso_homotopyCategoryHomMk_map_mk'_tensor`).
@@ -358,6 +363,50 @@ lemma exists_iso_of_edge_eq {V : SSet.{u}} {x y z : V _⦋0⦌} {e : Edge x y} {
     (h : e.edge = e'.edge) : ∃ i : mk y ≅ mk z, homMk e ≫ i.hom = homMk e' := by
   have p : mk y = mk z := by rw [← e.tgt_eq, h, e'.tgt_eq]
   exact ⟨eqToIso p, by simpa using congr_eqToHom_comp_homMk_comp_eqToHom e e' h rfl p rfl rfl⟩
+
+/-- Whether the classes of two edges compose to the class of a third does not change when their
+endpoints are replaced by equal vertices. -/
+lemma _root_.SSet.Edge.homMk_ofEq_comp_homMk_ofEq_eq_iff {V : SSet.{u}}
+    {x y z x' y' z' : V _⦋0⦌} (e : Edge x y) (d : Edge y z) (k : Edge x z) (hx : x = x')
+    (hy : y = y') (hz : z = z') :
+    homMk (e.ofEq hx hy) ≫ homMk (d.ofEq hy hz) = homMk (k.ofEq hx hz) ↔
+      homMk e ≫ homMk d = homMk k := by
+  subst hx hy hz
+  rfl
+
+/-- The functor from the homotopy category of `V` to the opposite of the homotopy category of
+`V.op` which sends a vertex to itself and the class of an edge to the class of the opposite edge. -/
+def toOp (V : SSet.{u}) : V.HomotopyCategory ⥤ V.op.HomotopyCategoryᵒᵖ :=
+  Truncated.HomotopyCategory.lift (fun x ↦ .op (mk (V.opObjEquiv.symm x)))
+    (fun e ↦ (homMk (Edge.ofTruncated e).op).op)
+    (fun x ↦ congrArg Quiver.Hom.op ((congrArg homMk (Edge.op_id x)).trans (homMk_id _)))
+    (fun h ↦ congrArg Quiver.Hom.op (homMk_comp_homMk (Edge.CompStruct.ofTruncated h).op))
+
+@[simp]
+lemma toOp_obj_mk {V : SSet.{u}} (x : V _⦋0⦌) :
+    (toOp V).obj (mk x) = .op (mk (V.opObjEquiv.symm x)) :=
+  (rfl)
+
+/-- The functor `toOp` sends the class of an edge to the class of the opposite edge, up to the
+identifications `toOp_obj_mk` of the endpoints. -/
+@[simp]
+lemma toOp_map_homMk {V : SSet.{u}} {x y : V _⦋0⦌} (e : Edge x y) :
+    (toOp V).map (homMk e) =
+      eqToHom (toOp_obj_mk x) ≫ (homMk e.op).op ≫ eqToHom (toOp_obj_mk y).symm := by
+  -- By definition `homMk e` is the truncated class of `e.toTruncated`, and passing from `e` to
+  -- `e.toTruncated` and back by `Edge.ofTruncated` gives `e`.
+  have h : (toOp V).map (homMk e) = (homMk e.op).op :=
+    Truncated.HomotopyCategory.lift_map_homMk _ _ _
+      (fun h ↦ congrArg Quiver.Hom.op (homMk_comp_homMk (Edge.CompStruct.ofTruncated h).op))
+      e.toTruncated
+  exact h.trans ((Category.id_comp _).trans (Category.comp_id _)).symm
+
+/-- Two edges with the same class in the homotopy category have opposites with the same class in
+the homotopy category of the opposite simplicial set. -/
+lemma homMk_op_congr {V : SSet.{u}} {x y : V _⦋0⦌} {e e' : Edge x y} (h : homMk e = homMk e') :
+    homMk e.op = homMk e'.op :=
+  Quiver.Hom.op_inj <| by
+    simpa only [toOp_map_homMk, cancel_epi, cancel_mono] using congrArg (toOp V).map h
 
 end HomotopyCategory
 
