@@ -55,6 +55,8 @@ This file records general-purpose facts about open subsets of schemes.
 * `AlgebraicGeometry.Scheme.forall_affineOpens_map_of_le`: a condition on the restrictions of a
   section over `V` to all affine opens inside `V` is inherited by its restriction to any smaller
   open.
+* `AlgebraicGeometry.Scheme.Opens.le_iSup_affineOpens`: every open is covered by the affine opens
+  contained in it.
 * `AlgebraicGeometry.Scheme.existsUnique_gluing_affineOpens`: sections over the affine opens,
   compatible with restriction, glue to a unique global section.
 * `AlgebraicGeometry.Scheme.eq_of_forall_affineOpens_map_eq`: global sections are determined by
@@ -76,6 +78,13 @@ This file records general-purpose facts about open subsets of schemes.
 * `AlgebraicGeometry.Scheme.Hom.congr_appLE`: equal scheme morphisms induce equal section maps.
 * `AlgebraicGeometry.Scheme.Hom.resLE_appTop_topIso_inv`: on global sections, the restriction
   `f.resLE U V e` of a morphism to open subschemes is the section map `f.appLE U V e`.
+* `AlgebraicGeometry.Scheme.Opens.inf_preimage_eq_ι_image`: the part of `f ⁻¹ᵁ V` in an open `U`
+  is the image of the preimage of `V` under the restriction of `f` to `U`.
+* `AlgebraicGeometry.Scheme.Hom.compactSpace_of_isCompact_opensRange`,
+  `AlgebraicGeometry.Scheme.Hom.isAffine_of_isAffineOpen_opensRange` and
+  `AlgebraicGeometry.Scheme.Hom.preimage_eq_top_of_opensRange_le`: an open immersion with
+  quasi-compact, respectively affine, image has quasi-compact, respectively affine, source, and
+  pulls back an open containing its image to the whole source.
 * `AlgebraicGeometry.Scheme.opensRange_homOfLE_sup_eq_top`: if `T ≤ V ⊔ W` for opens
   `V, W ≤ T`, the inclusions of `V` and `W` into `T` cover `T`.
 * `CategoryTheory.CommSq.preimage_preimage_eq` and
@@ -378,6 +387,13 @@ theorem _root_.AlgebraicGeometry.Scheme.forall_affineOpens_map_of_le {V V' : X.O
   rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp]
   exact h W (hWV'.trans hV'V)
 
+/-- Every open of a scheme is covered by the affine opens contained in it. -/
+theorem _root_.AlgebraicGeometry.Scheme.Opens.le_iSup_affineOpens (V : X.Opens) :
+    V ≤ ⨆ W : {W : X.affineOpens // W.val ≤ V}, W.val.val := fun x hx ↦ by
+  obtain ⟨_, ⟨W, hW, rfl⟩, hxW, hWV⟩ :=
+    X.isBasis_affineOpens.exists_subset_of_mem_open hx V.isOpen
+  exact Opens.mem_iSup.mpr ⟨⟨⟨W, hW⟩, hWV⟩, hxW⟩
+
 /-- **Sections glue along the affine opens.** A family of sections `s U ∈ Γ(X, U)`, one over each
 affine open `U` of `X`, compatible with restriction from an affine open to a smaller one, consists
 of the restrictions of a unique global section. -/
@@ -385,17 +401,12 @@ theorem _root_.AlgebraicGeometry.Scheme.existsUnique_gluing_affineOpens (X : Sch
     (s : ∀ U : X.affineOpens, Γ(X, U.val))
     (hs : ∀ (U V : X.affineOpens) (h : V.val ≤ U.val), X.presheaf.map (homOfLE h).op (s U) = s V) :
     ∃! t : Γ(X, ⊤), ∀ U : X.affineOpens, X.presheaf.map (homOfLE le_top).op t = s U := by
-  -- every open `V` is covered by the affine opens it contains
-  have hcov (V : X.Opens) : V ≤ ⨆ W : {W : X.affineOpens // W.val ≤ V}, W.val.val := fun x hx ↦ by
-    obtain ⟨_, ⟨W, hW, rfl⟩, hxW, hWV⟩ :=
-      X.isBasis_affineOpens.exists_subset_of_mem_open hx V.isOpen
-    exact Opens.mem_iSup.mpr ⟨⟨⟨W, hW⟩, hWV⟩, hxW⟩
   refine X.sheaf.existsUnique_gluing' (fun U : X.affineOpens ↦ U.val) ⊤ (fun _ ↦ homOfLE le_top)
     (iSup_affineOpens_eq_top X).ge s fun U U' ↦ ?_
   -- on `U ⊓ U'`, the two restrictions agree on every affine open `W ⊆ U ⊓ U'`
   refine X.sheaf.eq_of_locally_eq' (fun W : {W : X.affineOpens // W.val ≤ U.val ⊓ U'.val} ↦
       W.val.val) _
-    (fun W ↦ homOfLE W.property) (hcov _) _ _ fun W ↦ ?_
+    (fun W ↦ homOfLE W.property) (Scheme.Opens.le_iSup_affineOpens _) _ _ fun W ↦ ?_
   -- stated through `X.presheaf`, the underlying presheaf of `X.sheaf`
   have h₁ : X.presheaf.map (homOfLE W.property).op (X.presheaf.map (Opens.infLELeft U.val U'.val).op
       (s U)) =
@@ -780,6 +791,41 @@ instance Scheme.Opens.irreducibleSpace {X : Scheme.{u}} [IrreducibleSpace X] (U 
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 
+/-- The inverse image is the whole source exactly when the range lies in the open. -/
+lemma Scheme.Hom.preimage_eq_top_iff_range_subset (U : Y.Opens) :
+    f ⁻¹ᵁ U = ⊤ ↔ Set.range f ⊆ U := by
+  rw [← SetLike.coe_set_eq, Scheme.Hom.coe_preimage, TopologicalSpace.Opens.coe_top,
+    Set.preimage_eq_univ_iff]
+
+/-- The inverse image is empty exactly when the range misses the open. -/
+lemma Scheme.Hom.preimage_eq_bot_iff_disjoint_range (U : Y.Opens) :
+    f ⁻¹ᵁ U = ⊥ ↔ Disjoint (Set.range f) (U : Set Y) := by
+  rw [← SetLike.coe_set_eq, Scheme.Hom.coe_preimage, TopologicalSpace.Opens.coe_bot,
+    Set.preimage_eq_empty_iff, disjoint_comm]
+
+/-- An open with quasi-compact inclusion is closed if it contains or misses each member
+of a closed cover. In fact, the cover makes the open stable under specialization. -/
+lemma Scheme.Opens.isClosed_of_preimage_eq_bot_or_top {ι : Type*} {Z : ι → Scheme.{u}}
+    (g : ∀ i, Z i ⟶ Y)
+    (hc : ∀ i, IsClosed (Set.range (g i)))
+    (hcover : ∀ y : Y, ∃ i, y ∈ Set.range (g i))
+    (U : Y.Opens) [QuasiCompact U.ι] (hU : ∀ i, g i ⁻¹ᵁ U = ⊥ ∨ g i ⁻¹ᵁ U = ⊤) :
+    IsClosed (U : Set Y) := by
+  rw [← U.range_ι]
+  apply IsClosedMap.isClosed_range
+  rw [isClosedMap_iff_specializingMap]
+  intro x y hxy
+  obtain ⟨i, hi⟩ := hcover (U.ι x)
+  have hx : U.ι x ∈ (U : Set Y) := x.property
+  rcases hU i with h | h
+  · exact (Set.disjoint_left.mp ((Scheme.Hom.preimage_eq_bot_iff_disjoint_range _ _).mp h)
+      hi hx).elim
+  have hy := ((Scheme.Hom.preimage_eq_top_iff_range_subset _ _).mp h)
+    ((hc i).stableUnderSpecialization hxy hi)
+  rw [← U.range_ι] at hy
+  obtain ⟨z, rfl⟩ := hy
+  exact ⟨z, U.ι.isOpenEmbedding.isInducing.specializes_iff.mp hxy, rfl⟩
+
 /-- The maps on sections induced by `f` and its section `s` compose to the identity
 on any pair of opens on which both maps restrict. -/
 lemma Scheme.Hom.appLE_comp_appLE_eq_id_of_comp_eq_id {S : Scheme.{u}} (s : S ⟶ X)
@@ -823,6 +869,22 @@ theorem Scheme.Hom.congr_appLE {g : X ⟶ Y} (e : f = g) (U : Y.Opens) (V : X.Op
   subst e
   rfl
 
+/-- An open immersion with quasi-compact image has quasi-compact source. -/
+theorem Scheme.Hom.compactSpace_of_isCompact_opensRange {T : Scheme.{u}} (j : T ⟶ X)
+    [IsOpenImmersion j] (h : IsCompact (j.opensRange : Set X)) : CompactSpace T :=
+  ⟨j.isOpenEmbedding.isCompact_iff.2 (by rwa [Set.image_univ])⟩
+
+/-- An open immersion with affine image has affine source. -/
+theorem Scheme.Hom.isAffine_of_isAffineOpen_opensRange {T : Scheme.{u}} (j : T ⟶ X)
+    [IsOpenImmersion j] (h : IsAffineOpen j.opensRange) : IsAffine T :=
+  have : IsAffine j.opensRange.toScheme := h
+  IsAffine.of_isIso j.isoOpensRange.hom
+
+/-- The inverse image under an open immersion of an open containing its range is everything. -/
+theorem Scheme.Hom.preimage_eq_top_of_opensRange_le {T : Scheme.{u}} (j : T ⟶ X)
+    [IsOpenImmersion j] {W : X.Opens} (h : j.opensRange ≤ W) : j ⁻¹ᵁ W = ⊤ :=
+  top_le_iff.1 (j.preimage_opensRange.symm.trans_le (j.preimage_mono h))
+
 /-- If `T ≤ V ⊔ W` for opens `V, W ≤ T`, the inclusions of `V` and `W` into `T` cover `T`. -/
 lemma Scheme.opensRange_homOfLE_sup_eq_top {T V W : X.Opens} (hV : V ≤ T) (hW : W ≤ T)
     (h : T ≤ V ⊔ W) : (X.homOfLE hV).opensRange ⊔ (X.homOfLE hW).opensRange = ⊤ := by
@@ -840,6 +902,13 @@ theorem Scheme.Opens.ι_image_preimage_comm (V W : X.Opens) :
     V.ι ''ᵁ V.ι ⁻¹ᵁ W = W.ι ''ᵁ W.ι ⁻¹ᵁ V := by
   simp only [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι]
   exact inf_comm _ _
+
+/-- The part of a preimage lying in an open `U` is the image of the preimage under the restriction
+of the morphism to `U`. -/
+theorem Scheme.Opens.inf_preimage_eq_ι_image (U : X.Opens) (f : X ⟶ Y) (V : Y.Opens) :
+    U ⊓ f ⁻¹ᵁ V = U.ι ''ᵁ (U.ι ≫ f) ⁻¹ᵁ V := by
+  rw [Scheme.Hom.comp_preimage, Scheme.Hom.image_preimage_eq_opensRange_inf,
+    Scheme.Opens.opensRange_ι]
 
 /-- A pointwise form of `AlgebraicGeometry.Scheme.Hom.naturality`: pulling back along `f` the
 restriction of a section of `Y` is restricting its pullback. -/
