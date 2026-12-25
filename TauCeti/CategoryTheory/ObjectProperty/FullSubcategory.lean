@@ -69,6 +69,11 @@ theorem range_fullSubcategory_obj : Set.range (FullSubcategory.obj : P.FullSubca
   ext X
   exact ⟨fun ⟨Y, h⟩ ↦ h ▸ Y.property, fun h ↦ ⟨⟨X, h⟩, rfl⟩⟩
 
+/-- The strict image of the inclusion of a full subcategory recovers its defining property. -/
+@[simp]
+lemma ofObj_ι_obj : ofObj P.ι.obj = P :=
+  le_antisymm ((ofObj_le_iff _ _).mpr P.prop_ι_obj) fun X hX ↦ ofObj_apply P.ι.obj ⟨X, hX⟩
+
 /-- A full subcategory of a groupoid is a groupoid, without any closure condition on objects. -/
 instance FullSubcategory.isGroupoid [IsGroupoid C] : IsGroupoid P.FullSubcategory :=
   isGroupoid_of_reflects_iso P.ι

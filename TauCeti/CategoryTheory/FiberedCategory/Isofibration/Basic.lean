@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.FiberedCategory.Opposite
+public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
 # Isofibrations
@@ -251,9 +252,7 @@ variable {C : Type*} [Category* C] (P : ObjectProperty C)
 /-- The inclusion of a full subcategory is an isofibration iff the subcategory is replete. -/
 @[simp]
 lemma isIsofibration_ι_iff : P.ι.IsIsofibration ↔ P.IsClosedUnderIsomorphisms := by
-  have h : ofObj P.ι.obj = P :=
-    le_antisymm ((ofObj_le_iff _ _).mpr P.prop_ι_obj) fun X hX => ofObj_apply P.ι.obj ⟨X, hX⟩
-  rw [Functor.IsIsofibration.iff_isClosedUnderIsomorphisms_ofObj, h]
+  rw [Functor.IsIsofibration.iff_isClosedUnderIsomorphisms_ofObj, ofObj_ι_obj]
 
 /-- The inclusion of a replete full subcategory is an isofibration. -/
 instance isIsofibration_ι [P.IsClosedUnderIsomorphisms] : P.ι.IsIsofibration :=
