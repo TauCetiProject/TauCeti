@@ -228,7 +228,7 @@ theorem exists_forall_eLpNorm_mfderivNorm_le_of_isCompact {K : Set M} (hK : IsCo
 
 end Density
 
-variable [MeasureSpace E] [BorelSpace E] [I.Boundaryless]
+variable [MeasureSpace E] [BorelSpace E]
 
 section Density
 
