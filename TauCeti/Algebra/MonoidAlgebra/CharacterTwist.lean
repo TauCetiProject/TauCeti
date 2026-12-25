@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MonoidAlgebra.Basic
-public import Mathlib.Algebra.MonoidAlgebra.MapDomain
+public import Mathlib.RingTheory.Coalgebra.MonoidAlgebra
 
 /-!
 # Twisting a monoid algebra by a character
@@ -38,6 +37,8 @@ symmetrizer and the column antisymmetrizer of a Young tableau and its transpose.
 * `MonoidAlgebra.coeff_charTwist`: its coefficients are `χ g * x.coeff g`.
 * `MonoidAlgebra.charTwist_charTwist` and `MonoidAlgebra.charTwist_symm`: twists compose like
   characters, and the inverse twist is the twist by the inverse character.
+* `MonoidAlgebra.comul_charTwist`: the comultiplication of a twisted element is the
+  comultiplication of the element, twisted in the first tensor factor.
 * `AddMonoidAlgebra.charTwistAlgHom χ`: the additive-monoid-algebra analogue for
   `χ : Multiplicative M →* R` (`charTwistAlgHom_single`, `coeff_charTwistAlgHom`,
   `charTwistAlgHom_one`, `charTwistAlgHom_comp`, `mapDomainAlgHom_comp_charTwistAlgHom`).
@@ -177,6 +178,18 @@ theorem charTwist_symm (χ : G →* kˣ) : (charTwist χ).symm = charTwist χ⁻
 theorem charTwist_involutive {χ : G →* kˣ} (hχ : χ * χ = 1) :
     Function.Involutive (charTwist χ) := fun x ↦ by
   rw [charTwist_charTwist, hχ, charTwist_one, AlgEquiv.coe_refl, id_eq]
+
+/-- The comultiplication of a twisted element is the comultiplication of the element, twisted in
+the first tensor factor. -/
+theorem comul_charTwist (χ : G →* kˣ) (x : MonoidAlgebra k G) :
+    Coalgebra.comul (R := k) (charTwist χ x) =
+      (charTwist χ).toLinearMap.rTensor (MonoidAlgebra k G) (Coalgebra.comul (R := k) x) := by
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | single g a =>
+    simpa using (TensorProduct.smul_tmul (χ g : k) (single g 1 : MonoidAlgebra k G)
+      (single g a : MonoidAlgebra k G)).symm
 
 end MonoidAlgebra
 
