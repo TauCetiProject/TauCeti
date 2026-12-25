@@ -19,7 +19,8 @@ It is invariant under negation, its image in the reals is `rademacherMeasure`, a
 span `2` on `1 + 2ℤ`.
 It is the image of the uniform law on the signs `ℤˣ`, and on a finite product the image of the
 uniform law on sign vectors is the product of copies of `signLaw`, or of `rademacherMeasure` in
-the reals.
+the reals. So expectations under a product of copies of `rademacherMeasure` are averages over the
+sign vectors (`integral_pi_rademacherMeasure`).
 -/
 
 public section
@@ -132,5 +133,15 @@ theorem uniformOfFinset_univ_map_pi_val_eq_pi_rademacherMeasure {ι : Type*} [Fi
   rw [← Measure.pi_map_pi fun _ ↦ Measurable.of_discrete.aemeasurable,
     ← uniformOfFinset_univ_map_pi_val_eq_pi_signLaw,
     Measure.map_map (by fun_prop) Measurable.of_discrete, Function.comp_def]
+
+/-- The expectation of `F` under a finite product of copies of the Rademacher law is the average of
+`F` over the sign vectors. -/
+theorem integral_pi_rademacherMeasure {ι : Type*} [Fintype ι] [DecidableEq ι] {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (F : (ι → ℝ) → E) :
+    ∫ x, F x ∂Measure.pi (fun _ : ι ↦ rademacherMeasure) =
+      ((2 : ℝ) ^ Fintype.card ι)⁻¹ • ∑ ε : ι → ℤˣ, F fun i ↦ ((ε i : ℤ) : ℝ) := by
+  rw [← uniformOfFinset_univ_map_pi_val_eq_pi_rademacherMeasure,
+    ← Finset.uniformOn_coe_finset_eq_uniformOfFinset, Finset.integral_map_uniformOn_finset]
+  simp
 
 end TauCeti.Probability
