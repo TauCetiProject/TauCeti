@@ -8,9 +8,9 @@ module
 public import Mathlib.RingTheory.Coalgebra.GroupLike
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
+public import TauCeti.Algebra.Bialgebra.BiInvariant
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Basic
 import Mathlib.RingTheory.Flat.Equalizer
-import TauCeti.Algebra.Bialgebra.BiInvariant
 import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.LinearAlgebra.TensorProduct.Intersection
 import TauCeti.RingTheory.TensorProduct.Maps
@@ -51,6 +51,8 @@ This file sets up that candidate and proves its Hopf-algebraic closure propertie
 ## Main declarations
 
 * `TauCeti.HopfIdeal.coinvariants`: the subalgebra of right `N`-invariant functions.
+* `TauCeti.HopfIdeal.coinvariants_eq_rightInvariants`: the coinvariants as the right invariant
+  elements along the quotient map, in the sense of `AlgHom.rightInvariants`.
 * `TauCeti.HopfIdeal.mem_coinvariants_iff` and
   `TauCeti.HopfIdeal.mem_coinvariants_iff_comul_sub_mem_rightTensorIdeal`: membership criteria.
 * `TauCeti.HopfIdeal.ofConv_mul_apply_of_mem_coinvariants` and
@@ -100,6 +102,11 @@ group that are invariant under right translation by the closed subgroup cut out 
 noncomputable def coinvariants (I : HopfIdeal R H) : Subalgebra R H :=
   (Ideal.Quotient.mkₐ R I.toIdeal).rightInvariants
 
+/-- Coinvariants are the right invariant elements along the quotient map `H → H ⧸ I`. -/
+theorem coinvariants_eq_rightInvariants (I : HopfIdeal R H) :
+    I.coinvariants = (Ideal.Quotient.mkₐ R I.toIdeal).rightInvariants :=
+  (rfl)
+
 /-- Coinvariants are the equalizer of the subgroup coaction and the trivial coaction. -/
 theorem coinvariants_eq_equalizer (I : HopfIdeal R H) :
     I.coinvariants = AlgHom.equalizer
@@ -107,7 +114,7 @@ theorem coinvariants_eq_equalizer (I : HopfIdeal R H) :
         (Bialgebra.comulAlgHom R H))
       Algebra.TensorProduct.includeLeft := by
   ext h
-  rw [coinvariants, AlgHom.mem_rightInvariants, AlgHom.lTensor_toLinearMap_apply,
+  rw [coinvariants_eq_rightInvariants, AlgHom.mem_rightInvariants, AlgHom.lTensor_toLinearMap_apply,
     AlgHom.mem_equalizer, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply,
     Algebra.TensorProduct.includeLeft_apply]
 
@@ -119,7 +126,7 @@ theorem mem_coinvariants_iff :
     h ∈ I.coinvariants ↔
       Algebra.TensorProduct.map (AlgHom.id R H) (Ideal.Quotient.mkₐ R I.toIdeal)
           (Coalgebra.comul (R := R) h) = h ⊗ₜ[R] (1 : H ⧸ I.toIdeal) := by
-  rw [coinvariants, AlgHom.mem_rightInvariants, AlgHom.lTensor_toLinearMap_apply]
+  rw [coinvariants_eq_rightInvariants, AlgHom.mem_rightInvariants, AlgHom.lTensor_toLinearMap_apply]
 
 /-- A coinvariant is congruent modulo `I` to the scalar given by its counit: the functions
 invariant under the subgroup cut out by `I` are constant on that subgroup. -/
@@ -153,7 +160,7 @@ function invariant under right translation by `N` is invariant under right trans
 theorem map_mem_coinvariants {K : Type w} [CommRing K] [HopfAlgebra R K] {J : HopfIdeal R K}
     (f : H →ₐc[R] K) (hIJ : I.toIdeal ≤ J.toIdeal.comap f) (hh : h ∈ I.coinvariants) :
     f h ∈ J.coinvariants := by
-  rw [coinvariants] at hh ⊢
+  rw [coinvariants_eq_rightInvariants] at hh ⊢
   refine f.map_mem_rightInvariants ?_
   -- The quotient map of `J` after `f` factors through the quotient map of `I`.
   rw [← Ideal.quotient_map_comp_mkₐ J.toIdeal (f : H →ₐ[R] K) hIJ]
@@ -304,7 +311,7 @@ theorem ofConv_mul_apply_of_mem_coinvariants (hh : h ∈ I.coinvariants) {A : Co
     (hn : n ∈ CommHopfAlgCat.quotientPointsSubgroup H I A) :
     (g * n).ofConv h = g.ofConv h := by
   obtain ⟨n', rfl⟩ := hn
-  rw [coinvariants] at hh
+  rw [coinvariants_eq_rightInvariants] at hh
   rw [CommHopfAlgCat.quotientPointsHom_apply]
   exact AlgHom.convMul_apply_of_mem_rightInvariants hh g.ofConv n'.ofConv
 
@@ -327,7 +334,7 @@ theorem mem_coinvariants_iff_forall_mul :
     (CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup H I A _)
   rw [CommHopfAlgCat.quotientPointsHom_apply, ofConv_toConv, AlgHom.convMul_toConv_comp_apply,
     hlift, AlgHom.id_apply] at key
-  rw [coinvariants]
+  rw [coinvariants_eq_rightInvariants]
   exact AlgHom.mem_rightInvariants.mpr key
 
 /-- Points agreeing on the coinvariants still agree there after left multiplication by any point:

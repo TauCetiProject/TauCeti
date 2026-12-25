@@ -86,13 +86,26 @@ noncomputable def diagonalInvariantFunctionals (V : PowerRep R H I) :
     Submodule R (Module.Dual R V.obj) :=
   (diagonalHom p I).hom.toLinearMap.semiInvariantFunctionals 1 V.obj
 
+/-- The invariant vectors are the semi-invariant vectors of weight `1` along the restriction
+`diagonalHom p I` of functions to `K`. -/
+theorem diagonalInvariants_eq_semiInvariants (V : PowerRep R H I) :
+    V.diagonalInvariants p = (diagonalHom p I).hom.toLinearMap.semiInvariants 1 V.obj :=
+  (rfl)
+
+/-- The invariant functionals are the semi-invariant functionals of weight `1` along the restriction
+`diagonalHom p I` of functions to `K`. -/
+theorem diagonalInvariantFunctionals_eq_semiInvariantFunctionals (V : PowerRep R H I) :
+    V.diagonalInvariantFunctionals p =
+      (diagonalHom p I).hom.toLinearMap.semiInvariantFunctionals 1 V.obj :=
+  (rfl)
+
 /-- A vector is invariant if the restriction of its coaction to `K` is trivial. -/
 @[simp]
 theorem mem_diagonalInvariants {V : PowerRep R H I} {m : V.obj} :
     m ∈ V.diagonalInvariants p ↔
       (diagonalHom p I).hom.toLinearMap.lTensor V.obj
         (Comodule.coact (R := R) (C := tensorPower R H I) m) = m ⊗ₜ[R] 1 := by
-  rw [diagonalInvariants, LinearMap.mem_semiInvariants]
+  rw [diagonalInvariants_eq_semiInvariants, LinearMap.mem_semiInvariants]
 
 /-- The coefficient function `g ↦ φ (g m)` on `G^I` of a vector `m` and a functional `φ`, as a
 bilinear map in `φ` and `m`. -/
@@ -110,27 +123,31 @@ theorem coefficient_def (V : PowerRep R H I) (φ : Module.Dual R V.obj) (m : V.o
 theorem mem_diagonalInvariantFunctionals {V : PowerRep R H I} {φ : Module.Dual R V.obj} :
     φ ∈ V.diagonalInvariantFunctionals p ↔
       ∀ m, (diagonalHom p I).hom (V.coefficient φ m) = φ m • 1 := by
-  simp only [diagonalInvariantFunctionals, LinearMap.mem_semiInvariantFunctionals, coefficient_def]
+  simp only [diagonalInvariantFunctionals_eq_semiInvariantFunctionals,
+    LinearMap.mem_semiInvariantFunctionals, coefficient_def]
   -- The linear map of a bialgebra homomorphism has the same values by definition.
   rfl
 
 /-- A morphism of representations takes invariant vectors to invariant vectors. -/
 theorem map_mem_diagonalInvariants {V W : PowerRep R H I} (g : V ⟶ W) {m : V.obj}
-    (hm : m ∈ V.diagonalInvariants p) : g.hom m ∈ W.diagonalInvariants p :=
-  g.hom.hom.map_mem_semiInvariants hm
+    (hm : m ∈ V.diagonalInvariants p) : g.hom m ∈ W.diagonalInvariants p := by
+  rw [diagonalInvariants_eq_semiInvariants] at hm ⊢
+  exact g.hom.hom.map_mem_semiInvariants hm
 
 /-- The pullback of an invariant functional along a morphism of representations is invariant. -/
 theorem comp_mem_diagonalInvariantFunctionals {V W : PowerRep R H I} (g : V ⟶ W)
     {φ : Module.Dual R W.obj} (hφ : φ ∈ W.diagonalInvariantFunctionals p) :
-    φ ∘ₗ g.hom.hom.toLinearMap ∈ V.diagonalInvariantFunctionals p :=
-  g.hom.hom.comp_mem_semiInvariantFunctionals hφ
+    φ ∘ₗ g.hom.hom.toLinearMap ∈ V.diagonalInvariantFunctionals p := by
+  rw [diagonalInvariantFunctionals_eq_semiInvariantFunctionals] at hφ ⊢
+  exact g.hom.hom.comp_mem_semiInvariantFunctionals hφ
 
 /-- The invariant vectors of the pullback of `V` along `f : I → J` are the invariant vectors of
 `V`. -/
 @[simp]
 theorem diagonalInvariants_repPullbackProjective (f : I → J) (V : PowerRep R H I) :
     diagonalInvariants p ((repPullbackProjective R H f).obj V) = V.diagonalInvariants p := by
-  rw [diagonalInvariants, diagonalInvariants, ← iteratedTensorProductReindex_diagonalHom p f]
+  rw [diagonalInvariants_eq_semiInvariants, diagonalInvariants_eq_semiInvariants,
+    ← iteratedTensorProductReindex_diagonalHom p f]
   -- The comodule of the pullback is the corestriction of the comodule of `V` by definition.
   exact (LinearMap.semiInvariants_comp
     (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom.toCoalgHom _ _ V.obj).symm
@@ -141,7 +158,8 @@ on `V`. -/
 theorem diagonalInvariantFunctionals_repPullbackProjective (f : I → J) (V : PowerRep R H I) :
     diagonalInvariantFunctionals p ((repPullbackProjective R H f).obj V) =
       V.diagonalInvariantFunctionals p := by
-  rw [diagonalInvariantFunctionals, diagonalInvariantFunctionals,
+  rw [diagonalInvariantFunctionals_eq_semiInvariantFunctionals,
+    diagonalInvariantFunctionals_eq_semiInvariantFunctionals,
     ← iteratedTensorProductReindex_diagonalHom p f]
   -- The comodule of the pullback is the corestriction of the comodule of `V` by definition.
   exact (LinearMap.semiInvariantFunctionals_comp
@@ -151,7 +169,7 @@ theorem diagonalInvariantFunctionals_repPullbackProjective (f : I → J) (V : Po
 @[simp]
 theorem diagonalInvariants_tensorUnit : diagonalInvariants p (𝟙_ (PowerRep R H I)) = ⊤ :=
   letI : Comodule R (tensorPower R H I) R := Comodule.trivial
-  eq_top_iff.mpr fun r _ ↦ LinearMap.mem_semiInvariants.mpr <| by
+  eq_top_iff.mpr fun r _ ↦ (mem_diagonalInvariants p).mpr <| by
     -- The unit is `R` with the coaction `Comodule.trivial`.
     refine (congrArg _ (Comodule.trivial_coact_apply r)).trans ?_
     exact (LinearMap.lTensor_tmul _ _ _ _).trans (congrArg _ (map_one (diagonalHom p I).hom))
@@ -161,7 +179,7 @@ theorem diagonalInvariants_tensorUnit : diagonalInvariants p (𝟙_ (PowerRep R 
 theorem diagonalInvariantFunctionals_tensorUnit :
     diagonalInvariantFunctionals p (𝟙_ (PowerRep R H I)) = ⊤ :=
   letI : Comodule R (tensorPower R H I) R := Comodule.trivial
-  eq_top_iff.mpr fun φ _ ↦ LinearMap.mem_semiInvariantFunctionals.mpr fun r ↦ by
+  eq_top_iff.mpr fun φ _ ↦ (mem_diagonalInvariantFunctionals p).mpr fun r ↦ by
     -- The unit is `R` with the coaction `Comodule.trivial`.
     refine (congrArg _ (Comodule.matrixCoefficient_trivial φ r)).trans ?_
     exact (map_smul (diagonalHom p I).hom _ _).trans
@@ -171,6 +189,7 @@ theorem diagonalInvariantFunctionals_tensorUnit :
 theorem tmul_mem_diagonalInvariants {V W : PowerRep R H I} {m : V.obj} {n : W.obj}
     (hm : m ∈ V.diagonalInvariants p) (hn : n ∈ W.diagonalInvariants p) :
     (m ⊗ₜ[R] n : V.obj ⊗[R] W.obj) ∈ (V ⊗ W).diagonalInvariants p := by
+  rw [diagonalInvariants_eq_semiInvariants] at hm hn ⊢
   have h := LinearMap.tmul_mem_semiInvariants
     (f := ((diagonalHom p I).hom : tensorPower R H I →ₐ[R] D)) hm hn
   rw [one_mul] at h
@@ -183,6 +202,7 @@ theorem dualDistrib_tmul_mem_diagonalInvariantFunctionals {V W : PowerRep R H I}
     (hφ : φ ∈ V.diagonalInvariantFunctionals p) (hψ : ψ ∈ W.diagonalInvariantFunctionals p) :
     TensorProduct.dualDistrib R V.obj W.obj (φ ⊗ₜ[R] ψ) ∈
       (V ⊗ W).diagonalInvariantFunctionals p := by
+  rw [diagonalInvariantFunctionals_eq_semiInvariantFunctionals] at hφ hψ ⊢
   have h := LinearMap.dualDistrib_tmul_mem_semiInvariantFunctionals
     (f := ((diagonalHom p I).hom : tensorPower R H I →ₐ[R] D)) hφ hψ
   rw [one_mul] at h
@@ -213,9 +233,11 @@ theorem dualDistrib_tmul_mem_diagonalInvariantFunctionals_externalTensor {V : Po
 /-- **Coefficient functions of invariant data are bi-invariant.** -/
 theorem coefficient_mem_diagonalBiInvariants {V : PowerRep R H I} {φ : Module.Dual R V.obj}
     {m : V.obj} (hφ : φ ∈ V.diagonalInvariantFunctionals p) (hm : m ∈ V.diagonalInvariants p) :
-    V.coefficient φ m ∈ diagonalBiInvariants p I :=
-  (mem_diagonalBiInvariants p).mpr
-    ⟨LinearMap.lTensor_comul_matrixCoefficient hm φ, LinearMap.rTensor_comul_matrixCoefficient hφ m⟩
+    V.coefficient φ m ∈ diagonalBiInvariants p I := by
+  rw [diagonalInvariants_eq_semiInvariants] at hm
+  rw [diagonalInvariantFunctionals_eq_semiInvariantFunctionals] at hφ
+  rw [mem_diagonalBiInvariants, coefficient_def]
+  exact ⟨LinearMap.lTensor_comul_matrixCoefficient hm φ, LinearMap.rTensor_comul_matrixCoefficient hφ m⟩
 
 /-- A morphism of representations moves from the vector to the functional without a change of the
 coefficient function. -/
@@ -315,7 +337,7 @@ theorem mem_diagonalBiInvariants_iff_exists_coefficient_eq [IsDedekindDomain R]
       Comodule.exists_finite_projective_subcomodule_matrixCoefficient_eq hc.2 hc.1
     -- The comodule of the representation `FGComoduleCat.of W` is `W` by definition.
     exact ⟨⟨FGComoduleCat.of W, (FGComoduleCat.isProjective_iff _).mpr hW⟩, φ,
-      LinearMap.mem_semiInvariantFunctionals.mpr hφ, m, LinearMap.mem_semiInvariants.mpr hm, h⟩
+      (mem_diagonalInvariantFunctionals p).mpr hφ, m, (mem_diagonalInvariants p).mpr hm, h⟩
   · rintro ⟨V, φ, hφ, m, hm, rfl⟩
     exact coefficient_mem_diagonalBiInvariants p hφ hm
 

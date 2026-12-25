@@ -71,13 +71,21 @@ diagonal copy of `K`. -/
 noncomputable def diagonalBiInvariants : Subalgebra R (tensorPower R H I) :=
   ((diagonalHom p I).hom : tensorPower R H I →ₐ[R] D).biInvariants
 
+variable (I) in
+/-- The functions on `G^I` that are bi-invariant under the diagonal copy of `K` are the bi-invariant
+elements along the restriction `diagonalHom p I` of functions to `K`. -/
+theorem diagonalBiInvariants_eq_biInvariants :
+    diagonalBiInvariants p I =
+      ((diagonalHom p I).hom : tensorPower R H I →ₐ[R] D).biInvariants :=
+  (rfl)
+
 /-- The bi-invariance under the diagonal copy of `K`, as two equations for the comultiplication. -/
 @[simp]
 theorem mem_diagonalBiInvariants {c : tensorPower R H I} :
     c ∈ diagonalBiInvariants p I ↔
       (diagonalHom p I).hom.toLinearMap.lTensor _ (Coalgebra.comul (R := R) c) = c ⊗ₜ[R] 1 ∧
         (diagonalHom p I).hom.toLinearMap.rTensor _ (Coalgebra.comul (R := R) c) = 1 ⊗ₜ[R] c := by
-  rw [diagonalBiInvariants, AlgHom.mem_biInvariants]
+  rw [diagonalBiInvariants_eq_biInvariants, AlgHom.mem_biInvariants]
   -- The linear maps under the algebra map and under the coalgebra map of a bialgebra homomorphism
   -- are equal by definition.
   rfl
@@ -87,7 +95,7 @@ of `K`. -/
 theorem reindex_mem_diagonalBiInvariants (f : I → J) {c : tensorPower R H I}
     (hc : c ∈ diagonalBiInvariants p I) :
     (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom c ∈ diagonalBiInvariants p J := by
-  rw [diagonalBiInvariants, ← iteratedTensorProductReindex_diagonalHom p f] at hc
+  rw [diagonalBiInvariants_eq_biInvariants, ← iteratedTensorProductReindex_diagonalHom p f] at hc
   -- The bialgebra homomorphism of a composite is the composite of the homomorphisms by definition.
   exact BialgHom.map_mem_biInvariants _ hc
 
@@ -123,7 +131,7 @@ theorem apply_mul_mul_of_mem_diagonalBiInvariants (A : CommAlgCat.{v} R) {c : te
       ← iteratedTensorProductPointsMulEquiv_symm_const, ← map_mul, ← map_mul]
     -- The product of tuples is the product in each coordinate.
     rfl
-  rw [diagonalBiInvariants] at hc
+  rw [diagonalBiInvariants_eq_biInvariants] at hc
   rw [h, BialgHom.mapDomain_apply, BialgHom.mapDomain_apply]
   exact AlgHom.convMul_convMul_apply_of_mem_biInvariants hc a.ofConv b.ofConv _
 

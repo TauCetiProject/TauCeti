@@ -58,6 +58,11 @@ these are the functions on `G` that are invariant under left and right translati
 noncomputable def biInvariants (f : C →ₐ[R] D) : Subalgebra R C :=
   f.rightInvariants ⊓ f.leftInvariants
 
+/-- The bi-invariant elements are the elements that are right invariant and left invariant. -/
+theorem biInvariants_eq_inf (f : C →ₐ[R] D) :
+    f.biInvariants = f.rightInvariants ⊓ f.leftInvariants :=
+  (rfl)
+
 variable {f : C →ₐ[R] D} {c : C}
 
 /-- An element `c` is right invariant exactly when `(id ⊗ f)(Δ c) = c ⊗ 1`. -/
@@ -80,7 +85,7 @@ theorem mem_leftInvariants :
 theorem mem_biInvariants :
     c ∈ f.biInvariants ↔ f.toLinearMap.lTensor C (comul (R := R) c) = c ⊗ₜ[R] 1 ∧
       f.toLinearMap.rTensor C (comul (R := R) c) = 1 ⊗ₜ[R] c := by
-  rw [biInvariants, Algebra.mem_inf, mem_rightInvariants, mem_leftInvariants]
+  rw [biInvariants_eq_inf, Algebra.mem_inf, mem_rightInvariants, mem_leftInvariants]
 
 /-- An element that is right invariant along `f` is right invariant along `g ∘ f`. -/
 theorem rightInvariants_le_comp {E : Type*} [Semiring E] [Algebra R E] (g : D →ₐ[R] E)
@@ -98,8 +103,9 @@ theorem leftInvariants_le_comp {E : Type*} [Semiring E] [Algebra R E] (g : D →
 
 /-- An element that is bi-invariant along `f` is bi-invariant along `g ∘ f`. -/
 theorem biInvariants_le_comp {E : Type*} [Semiring E] [Algebra R E] (g : D →ₐ[R] E)
-    (f : C →ₐ[R] D) : f.biInvariants ≤ (g.comp f).biInvariants :=
-  inf_le_inf (rightInvariants_le_comp g f) (leftInvariants_le_comp g f)
+    (f : C →ₐ[R] D) : f.biInvariants ≤ (g.comp f).biInvariants := by
+  rw [biInvariants_eq_inf, biInvariants_eq_inf]
+  exact inf_le_inf (rightInvariants_le_comp g f) (leftInvariants_le_comp g f)
 
 section Points
 
@@ -124,10 +130,10 @@ images `a ∘ f` and `b ∘ f` of points `a` and `b` of `D`, all with values in 
 `A`, the values of `c` at `a * g * b` and at `g` are equal. -/
 theorem convMul_convMul_apply_of_mem_biInvariants (hc : c ∈ f.biInvariants) (a b : D →ₐ[R] A)
     (g : C →ₐ[R] A) :
-    (toConv (a.comp f) * toConv g * toConv (b.comp f)).ofConv c = g c :=
-  (convMul_apply_of_mem_rightInvariants (Algebra.mem_inf.mp hc).1
-      (toConv (a.comp f) * toConv g).ofConv b).trans
-    (convMul_apply_of_mem_leftInvariants (Algebra.mem_inf.mp hc).2 a g)
+    (toConv (a.comp f) * toConv g * toConv (b.comp f)).ofConv c = g c := by
+  rw [biInvariants_eq_inf, Algebra.mem_inf] at hc
+  exact (convMul_apply_of_mem_rightInvariants hc.1 (toConv (a.comp f) * toConv g).ofConv b).trans
+    (convMul_apply_of_mem_leftInvariants hc.2 a g)
 
 end Points
 
@@ -161,8 +167,8 @@ theorem map_mem_leftInvariants (u : B →ₐc[R] C) {f : C →ₐ[R] D} {b : B}
 /-- A homomorphism of bialgebras `u` takes the elements that are bi-invariant along `f ∘ u` to
 elements that are bi-invariant along `f`. -/
 theorem map_mem_biInvariants (u : B →ₐc[R] C) {f : C →ₐ[R] D} {b : B}
-    (hb : b ∈ (f.comp (u : B →ₐ[R] C)).biInvariants) : u b ∈ f.biInvariants :=
-  Algebra.mem_inf.mpr ⟨u.map_mem_rightInvariants (Algebra.mem_inf.mp hb).1,
-    u.map_mem_leftInvariants (Algebra.mem_inf.mp hb).2⟩
+    (hb : b ∈ (f.comp (u : B →ₐ[R] C)).biInvariants) : u b ∈ f.biInvariants := by
+  rw [AlgHom.biInvariants_eq_inf, Algebra.mem_inf] at hb ⊢
+  exact ⟨u.map_mem_rightInvariants hb.1, u.map_mem_leftInvariants hb.2⟩
 
 end BialgHom
