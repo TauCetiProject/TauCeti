@@ -6,24 +6,27 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.KyFan
+public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry.FixedVector
 import TauCeti.Analysis.InnerProductSpace.Polar.Finite
 
 /-!
-# The trace of an operator of negative determinant
+# The trace of an operator of nonpositive determinant
 
 The trace of an endomorphism `A` of a finite-dimensional inner product space is at most the sum
-`σ₀ + ⋯ + σₙ₋₁` of its singular values. If the space is real and `det A < 0`, this file improves the
+`σ₀ + ⋯ + σₙ₋₁` of its singular values. If the space is real and `det A ≤ 0`, this file improves the
 bound to `σ₀ + ⋯ + σₙ₋₂ - σₙ₋₁`: the smallest singular value changes its sign.
 
-For the proof, write `A = U |A|` with an orthogonal `U`. Since `det U = -1`, some `u ≠ 0` has
-`U u = -u`. For the reflection `R` in the hyperplane `uᗮ`, the operator `R A` has the same singular
-values as `A`, so `tr (R A) ≤ σ₀ + ⋯ + σₙ₋₁`, and `tr A` is smaller than `tr (R A)` by
+If `det A = 0`, then `σₙ₋₁ = 0` and there is nothing to prove. If `det A < 0`, write `A = U |A|`
+with an orthogonal `U`. Since `det U = -1`, some `u ≠ 0` has `U u = -u`. For the reflection `R` in
+the hyperplane `uᗮ`, the operator `R A` has the same singular values as `A`, so
+`tr (R A) ≤ σ₀ + ⋯ + σₙ₋₁`, and `tr A` is smaller than `tr (R A)` by
 `2 ⟪u, |A| u⟫ / ‖u‖² ≥ 2 σₙ₋₁`.
 
 ## Main results
 
-* `LinearMap.trace_le_kyFanSum_sub_of_det_neg`: `tr A ≤ σ₀ + ⋯ + σₙ₋₁ - 2 σₙ₋₁` for `det A < 0`.
+* `LinearMap.trace_le_kyFanSum_sub_of_det_nonpos`: `tr A ≤ σ₀ + ⋯ + σₙ₋₁ - 2 σₙ₋₁` for
+  `det A ≤ 0`. The smallest singular value `σₙ₋₁` is written `LinearMap.minimalStretch`.
 
 ## References
 
@@ -40,8 +43,8 @@ namespace LinearMap
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
-/-- An endomorphism of negative determinant is `U |A|` for a linear isometry `U` that sends some
-unit vector to its negative. -/
+/-- For an endomorphism `A` of negative determinant there is a unit vector `u` with
+`⟪u, A x⟫ = -⟪u, |A| x⟫` for all `x`: a vector with `U u = -u`, where `A = U |A|`. -/
 private theorem exists_unit_apply_eq_neg_operatorAbs (A : E →ₗ[ℝ] E) (hA : A.det < 0) :
     ∃ u : E, ‖u‖ = 1 ∧ ∀ x, ⟪u, A x⟫_ℝ = -⟪u, A.operatorAbs x⟫_ℝ := by
   have hinj : Function.Injective A := ker_eq_bot.1 <| by
@@ -66,13 +69,18 @@ private theorem exists_unit_apply_eq_neg_operatorAbs (A : E →ₗ[ℝ] E) (hA :
     exact congr(⟪v, $hUA x⟫_ℝ).symm
   simp only [real_inner_smul_left, h, mul_neg]
 
-/-- **The trace of an operator of negative determinant.** For an endomorphism `A` of an
-`n`-dimensional real inner product space with `det A < 0`, the trace is at most
+/-- **The trace of an operator of nonpositive determinant.** For an endomorphism `A` of an
+`n`-dimensional real inner product space with `det A ≤ 0`, the trace is at most
 `σ₀(A) + ⋯ + σₙ₋₂(A) - σₙ₋₁(A)`. Without a condition on the determinant the bound is
 `σ₀(A) + ⋯ + σₙ₋₁(A)`, by `LinearMap.norm_trace_comp_linearIsometryEquiv_le_kyFanSum`. -/
-theorem trace_le_kyFanSum_sub_of_det_neg (A : E →ₗ[ℝ] E) (hA : A.det < 0) :
-    trace ℝ E A ≤
-      A.kyFanSum (finrank ℝ E) - 2 * A.singularValues (finrank ℝ E - 1) := by
+theorem trace_le_kyFanSum_sub_of_det_nonpos (A : E →ₗ[ℝ] E) (hA : A.det ≤ 0) :
+    trace ℝ E A ≤ A.kyFanSum (finrank ℝ E) - 2 * A.minimalStretch := by
+  obtain hA | hA := hA.eq_or_lt
+  · have hinj : ¬ Function.Injective A := fun h ↦
+      det_eq_zero_iff_ker_ne_bot.1 hA (ker_eq_bot.2 h)
+    rw [A.minimalStretch_eq_zero_of_not_injective hinj, mul_zero, sub_zero]
+    refine (Real.le_norm_self _).trans ?_
+    simpa using! A.norm_trace_comp_linearIsometryEquiv_le_kyFanSum (.refl ℝ _)
   obtain ⟨u, hu, hAu⟩ := A.exists_unit_apply_eq_neg_operatorAbs hA
   let R : E ≃ₗᵢ[ℝ] E := (ℝ ∙ u)ᗮ.reflection
   have hRA : R.toLinearMap ∘ₗ A = A - (2 : ℝ) • (innerₛₗ ℝ (adjoint A u)).smulRight u := by
@@ -86,10 +94,10 @@ theorem trace_le_kyFanSum_sub_of_det_neg (A : E →ₗ[ℝ] E) (hA : A.det < 0) 
   have hle : trace ℝ E (R.toLinearMap ∘ₗ A) ≤ A.kyFanSum (finrank ℝ E) := by
     rw [trace_comp_comm']
     exact (Real.le_norm_self _).trans (A.norm_trace_comp_linearIsometryEquiv_le_kyFanSum R)
-  have hmin : A.singularValues (finrank ℝ E - 1) ≤ ⟪u, A.operatorAbs u⟫_ℝ := by
+  have hmin : A.minimalStretch ≤ ⟪u, A.operatorAbs u⟫_ℝ := by
     have h := LinearMap.le_re_inner_of_eigenbasis A.operatorAbs A.rightSingularBasis
       A.operatorAbs_rightSingularBasis (s := Set.univ)
-      (fun i _ ↦ A.singularValues_antitone (Nat.le_sub_one_of_lt i.isLt)) (x := u) (by simp)
+      (fun i _ ↦ A.minimalStretch_le_singularValues i.isLt) (x := u) (by simp)
     simpa [hu, real_inner_comm] using h
   linarith
 

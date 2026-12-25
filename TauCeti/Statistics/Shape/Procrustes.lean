@@ -8,8 +8,11 @@ module
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.Analysis.InnerProductSpace.KyFan
+public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
 import TauCeti.Analysis.Matrix.Eigenvalues.Gram
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Trace.SpecialOrthogonal
+import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 
 /-!
 # Ordinary Procrustes analysis
@@ -35,8 +38,8 @@ of Kabsch.
 
 * `TauCeti.isGreatest_procrustesCos`: the supremum is attained.
 * `TauCeti.procrustesCos_eq`: its value through the eigenvalues of `Aᵀ A`, for `A = Z₂ᵀ Z₁`;
-  `TauCeti.procrustesCos_eq_kyFanSum_sub` is the form with Mathlib's singular values.
-* `TauCeti.procrustesCos_nonneg`: it is nonnegative in dimension at least two.
+  `TauCeti.procrustesCos_eq_kyFanSum_sub` is the form with singular values.
+* `TauCeti.procrustesCos_nonneg`: it is nonnegative in every dimension except one.
 * `TauCeti.procrustesCos_comm`, `TauCeti.procrustesCos_mul_left`, `TauCeti.procrustesCos_mul_right`:
   it is symmetric and depends only on the configurations up to rotation.
 * `TauCeti.sum_sum_sq_sub_mul`: the identity above.
@@ -69,12 +72,6 @@ structure IsPreshape (Z : Matrix k m ℝ) : Prop where
   /-- The squares of the coordinates have sum `1`. -/
   sum_sum_sq_eq_one : ∑ i, ∑ j, Z i j ^ 2 = 1
 
-/-- The size of a configuration as a trace. -/
-private theorem trace_transpose_mul_self (Z : Matrix k m ℝ) :
-    (Zᵀ * Z).trace = ∑ i, ∑ j, Z i j ^ 2 := by
-  rw [Finset.sum_comm]
-  simp only [trace, diag_apply, Matrix.mul_apply, transpose_apply, sq]
-
 namespace IsPreshape
 
 variable {Z : Matrix k m ℝ}
@@ -92,9 +89,9 @@ theorem mul_of_mem_orthogonalGroup [DecidableEq m] (hZ : IsPreshape Z) {R : Matr
     rw [Finset.sum_comm]
     simp only [← Finset.sum_mul, hZ.sum_apply_eq_zero, zero_mul, Finset.sum_const_zero]
   sum_sum_sq_eq_one := by
-    rw [← trace_transpose_mul_self, transpose_mul, Matrix.mul_assoc, trace_mul_comm,
-      ← Matrix.mul_assoc, Matrix.mul_assoc _ R, (mem_orthogonalGroup_iff m ℝ).1 hR, Matrix.mul_one,
-      trace_transpose_mul_self, hZ.sum_sum_sq_eq_one]
+    simp_rw [← hZ.sum_sum_sq_eq_one, sq, ← trace_transpose_mul_eq_sum]
+    rw [transpose_mul, Matrix.mul_assoc, trace_mul_comm, ← Matrix.mul_assoc, Matrix.mul_assoc _ R,
+      (mem_orthogonalGroup_iff m ℝ).1 hR, Matrix.mul_one]
 
 end IsPreshape
 
@@ -117,7 +114,7 @@ same formula in terms of eigenvalues. -/
 theorem procrustesCos_eq_kyFanSum_sub (Z₁ Z₂ : Matrix k m ℝ) :
     procrustesCos Z₁ Z₂ = (Z₂ᵀ * Z₁).toEuclideanLin.kyFanSum (Fintype.card m) -
       if (Z₂ᵀ * Z₁).det < 0 then
-        2 * (Z₂ᵀ * Z₁).toEuclideanLin.singularValues (Fintype.card m - 1) else 0 := by
+        2 * (Z₂ᵀ * Z₁).toEuclideanLin.minimalStretch else 0 := by
   exact (isGreatest_trace_mul_specialOrthogonalGroup _).csSup_eq
 
 /-- The supremum in the definition of the Procrustes cosine is attained: some rotation of `Z₁` is
@@ -138,9 +135,11 @@ theorem procrustesCos_eq (Z₁ Z₂ : Matrix k m ℝ)
       if (Z₂ᵀ * Z₁).det < 0 then 2 * ⨅ i, √(hA.eigenvalues i) else 0 := by
   let e : m ≃ Fin (Fintype.card m) := (Fintype.equivOfCardEq (Fintype.card_fin _)).symm
   have hσ (i : m) : √(hA.eigenvalues i) = (Z₂ᵀ * Z₁).toEuclideanLin.singularValues (e i) := by
-    have h := eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues (Z₂ᵀ * Z₁) (e i)
-    rw [← Real.sqrt_sq (LinearMap.singularValues_nonneg _ _), ← h]
-    rfl
+    have h : hA.eigenvalues₀ (e i) = (Z₂ᵀ * Z₁).toEuclideanLin.singularValues (e i) ^ 2 :=
+      eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues (Z₂ᵀ * Z₁) (e i)
+    rw [← Real.sqrt_sq (LinearMap.singularValues_nonneg _ _), ← h,
+      ← hA.eigenvalues_apply_equivOfCardEq]
+    exact congrArg (fun j ↦ √(hA.eigenvalues j)) (e.symm_apply_apply i).symm
   have hsum : ∑ i, √(hA.eigenvalues i) =
       (Z₂ᵀ * Z₁).toEuclideanLin.kyFanSum (Fintype.card m) := by
     simp_rw [hσ]
@@ -153,6 +152,7 @@ theorem procrustesCos_eq (Z₁ Z₂ : Matrix k m ℝ)
       rw [not_nonempty_iff] at h
       norm_num [det_isEmpty] at hdet
     have hpos := Fintype.card_pos (α := m)
+    rw [LinearMap.minimalStretch_def, finrank_euclideanSpace]
     congr 2
     refine (IsLeast.csInf_eq (s := Set.range fun i ↦ √(hA.eigenvalues i))
       ⟨⟨e.symm ⟨Fintype.card m - 1, by lia⟩, (hσ _).trans (by simp)⟩, ?_⟩).symm
@@ -161,21 +161,24 @@ theorem procrustesCos_eq (Z₁ Z₂ : Matrix k m ℝ)
     exact LinearMap.singularValues_antitone _ (by lia)
   · rfl
 
-/-- In dimension at least two the Procrustes cosine is nonnegative. -/
-theorem procrustesCos_nonneg (Z₁ Z₂ : Matrix k m ℝ) (hm : 2 ≤ Fintype.card m) :
+/-- In every dimension except one the Procrustes cosine is nonnegative. -/
+theorem procrustesCos_nonneg (Z₁ Z₂ : Matrix k m ℝ) (hm : Fintype.card m ≠ 1) :
     0 ≤ procrustesCos Z₁ Z₂ := by
   rw [procrustesCos_eq_kyFanSum_sub]
-  obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_le' hm
   set T := (Z₂ᵀ * Z₁).toEuclideanLin
-  have h₁ := T.singularValues_antitone (Nat.le_succ n)
-  have h₂ := T.singularValues_nonneg (n + 1)
-  have h₃ := T.kyFanSum_nonneg n
-  rw [hn, T.kyFanSum_succ, T.kyFanSum_succ]
-  split_ifs
-  · simp only [Nat.add_one_sub_one, Nat.succ_eq_add_one] at *
+  split_ifs with hdet
+  · obtain hm | hm := Nat.lt_or_gt_of_ne hm
+    · have := Fintype.card_eq_zero_iff.1 (Nat.lt_one_iff.1 hm)
+      norm_num [det_isEmpty] at hdet
+    obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_le' (Nat.succ_le_of_lt hm)
+    have h₁ : T.minimalStretch ≤ T.singularValues n :=
+      T.minimalStretch_le_singularValues (by simp [hn])
+    have h₂ : T.minimalStretch ≤ T.singularValues (n + 1) :=
+      T.minimalStretch_le_singularValues (by simp [hn])
+    have h₃ := T.kyFanSum_nonneg n
+    rw [hn, T.kyFanSum_succ, T.kyFanSum_succ]
     linarith
-  · simp only [Nat.succ_eq_add_one] at *
-    linarith
+  · simpa using T.kyFanSum_nonneg _
 
 /-- The Procrustes cosine is symmetric. -/
 theorem procrustesCos_comm (Z₁ Z₂ : Matrix k m ℝ) :
@@ -210,14 +213,14 @@ theorem sum_sum_sq_sub_mul (Z₁ Z₂ : Matrix k m ℝ) {R : Matrix m m ℝ}
       (mem_orthogonalGroup_iff m ℝ).1 hR, Matrix.mul_one]
   have h₂ : ((Z₁ * R)ᵀ * Z₂).trace = (Z₂ᵀ * Z₁ * R).trace := by
     rw [← trace_transpose, transpose_mul, transpose_transpose, Matrix.mul_assoc]
-  simp_rw [← trace_transpose_mul_self]
+  simp_rw [sq, ← trace_transpose_mul_eq_sum]
   rw [transpose_sub, Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub, trace_sub, trace_sub,
     trace_sub, h₁, h₂, Matrix.mul_assoc]
   ring
 
 /-- The Procrustes cosine of a configuration with itself is its squared size. -/
 theorem procrustesCos_self (Z : Matrix k m ℝ) : procrustesCos Z Z = ∑ i, ∑ j, Z i j ^ 2 := by
-  refine IsGreatest.csSup_eq ⟨⟨1, by simp [trace_transpose_mul_self]⟩, ?_⟩
+  refine IsGreatest.csSup_eq ⟨⟨1, by simp [trace_transpose_mul_eq_sum, sq]⟩, ?_⟩
   rintro _ ⟨R, rfl⟩
   have h := sum_sum_sq_sub_mul Z Z R.property.1
   have h₀ : 0 ≤ ∑ i, ∑ j, (Z - Z * (R : Matrix m m ℝ)) i j ^ 2 := by positivity
