@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Density
 public import TauCeti.Analysis.Normed.Interpolation.PiLp
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.PiLp
+import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
@@ -651,10 +652,7 @@ variable {X₀ X₁ V : Type*} [NormedAddCommGroup X₀] [NormedSpace ℂ X₀] 
 variable {C} in
 /-- **The reverse bound for simple functions.** For `0 < θ < 1` and `p < ∞`, an element `v` of
 `[L^{p₀}(μ; X₀), L^{p₁}(μ; X₁)]_θ` whose underlying function is a simple function
-`g ∈ Lᵖ(μ; [X₀, X₁]_θ)` has `‖g‖_p ≤ ‖v‖`. The weighted cell values of `g` on its level sets form
-the image of `v` under `bochnerToPiLpComplexMethod`, a contraction, and their `ℓᵖ` norm is `‖g‖_p`
-by the reverse inequality for finite `ℓᵖ` sums
-(`TauCeti.CompatibleCouple.ComplexMethodSpace.norm_toLp_piLpProj_le`). -/
+`g ∈ Lᵖ(μ; [X₀, X₁]_θ)` has `‖g‖_p ≤ ‖v‖`. -/
 private theorem norm_le_of_sumSpaceEmbed_toSum_eq (hθ : θ ∈ Ioo (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
     (f : SimpleFunc α (C.ComplexMethodSpace θ)) {g : Lp (C.ComplexMethodSpace θ) p μ}
@@ -696,8 +694,7 @@ variable (hθ : θ ∈ Ioo (0 : ℝ) 1)
   (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
 
 /-- **The inclusion `Lᵖ([X₀, X₁]_θ) → [L^{p₀}(X₀), L^{p₁}(X₁)]_θ` preserves norms** for
-`0 < θ < 1`. On simple functions the reverse bound comes from the weighted cell values and the
-reverse inequality for finite `ℓᵖ` sums; it extends to `Lᵖ` by density. -/
+`0 < θ < 1`, `1 / p = (1 - θ) / p₀ + θ / p₁` and `p < ∞`. -/
 @[simp]
 theorem norm_lpToBochnerComplexMethod (f : Lp (C.ComplexMethodSpace θ) p μ) :
     ‖C.lpToBochnerComplexMethod (p₀ := p₀) (p₁ := p₁) (Ioo_subset_Icc_self hθ) hp hp_top f‖ =
@@ -711,19 +708,16 @@ theorem norm_lpToBochnerComplexMethod (f : Lp (C.ComplexMethodSpace θ) p μ) :
     (Lp.simpleFunc.toSimpleFunc_eq_toFun g).symm
     (C.sumSpaceEmbed_toSum_lpToBochnerComplexMethod _ hp hp_top _)
 
-/-- **The reverse inclusion `[L^{p₀}(X₀), L^{p₁}(X₁)]_θ ⊆ Lᵖ([X₀, X₁]_θ)`.** For `0 < θ < 1`, the
-inclusion `Lᵖ([X₀, X₁]_θ) → [L^{p₀}(X₀), L^{p₁}(X₁)]_θ` is onto: it preserves norms, so its range
-is complete, and its range is dense. -/
+/-- **The reverse inclusion `[L^{p₀}(X₀), L^{p₁}(X₁)]_θ ⊆ Lᵖ([X₀, X₁]_θ)`.** For `0 < θ < 1`,
+`1 / p = (1 - θ) / p₀ + θ / p₁` and `p < ∞`, the inclusion
+`Lᵖ([X₀, X₁]_θ) → [L^{p₀}(X₀), L^{p₁}(X₁)]_θ` is onto. -/
 theorem lpToBochnerComplexMethod_surjective [T2Space V] :
     Function.Surjective (C.lpToBochnerComplexMethod (μ := μ) (p₀ := p₀) (p₁ := p₁)
-      (Ioo_subset_Icc_self hθ) hp hp_top) := by
-  set T := C.lpToBochnerComplexMethod (μ := μ) (p₀ := p₀) (p₁ := p₁) (Ioo_subset_Icc_self hθ) hp
-    hp_top
-  have hT : Isometry T :=
-    AddMonoidHomClass.isometry_of_norm T (C.norm_lpToBochnerComplexMethod hθ hp hp_top)
-  have hclosed : IsClosed (Set.range T) := hT.isUniformInducing.isComplete_range.isClosed
-  rw [← Set.range_eq_univ, ← hclosed.closure_eq]
-  exact (C.denseRange_lpToBochnerComplexMethod _ hp hp_top).closure_range
+      (Ioo_subset_Icc_self hθ) hp hp_top) :=
+  LinearIsometry.surjective_of_denseRange
+    ⟨(C.lpToBochnerComplexMethod (Ioo_subset_Icc_self hθ) hp hp_top).toLinearMap,
+      C.norm_lpToBochnerComplexMethod hθ hp hp_top⟩
+    (C.denseRange_lpToBochnerComplexMethod _ hp hp_top)
 
 /-- **Complex interpolation of Bochner spaces (Bergh–Löfström, Theorem 5.1.2).** For `0 < θ < 1`,
 `1 / p = (1 - θ) / p₀ + θ / p₁` and `p < ∞`, the complex interpolation space of the Bochner couple
@@ -733,26 +727,24 @@ theorem lpToBochnerComplexMethod_surjective [T2Space V] :
 the underlying function (`ofLp_toSum_compLp_bochnerComplexMethodEquiv`). -/
 def bochnerComplexMethodEquiv [T2Space V] :
     (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ ≃ₗᵢ[ℂ] Lp (C.ComplexMethodSpace θ) p μ :=
-  (LinearIsometryEquiv.ofSurjective
-    (⟨(C.lpToBochnerComplexMethod (Ioo_subset_Icc_self hθ) hp hp_top).toLinearMap,
-      C.norm_lpToBochnerComplexMethod hθ hp hp_top⟩ :
-      Lp (C.ComplexMethodSpace θ) p μ →ₗᵢ[ℂ] (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ)
-    (C.lpToBochnerComplexMethod_surjective hθ hp hp_top)).symm
+  (LinearIsometry.equivOfDenseRange
+    ⟨(C.lpToBochnerComplexMethod (Ioo_subset_Icc_self hθ) hp hp_top).toLinearMap,
+      C.norm_lpToBochnerComplexMethod hθ hp hp_top⟩
+    (C.denseRange_lpToBochnerComplexMethod _ hp hp_top)).symm
 
 @[simp]
 theorem bochnerComplexMethodEquiv_symm_apply [T2Space V] (f : Lp (C.ComplexMethodSpace θ) p μ) :
     (C.bochnerComplexMethodEquiv (p₀ := p₀) (p₁ := p₁) hθ hp hp_top).symm f =
       C.lpToBochnerComplexMethod (Ioo_subset_Icc_self hθ) hp hp_top f := by
   rw [bochnerComplexMethodEquiv, LinearIsometryEquiv.symm_symm]
-  exact (congrFun (LinearIsometryEquiv.coe_ofSurjective _ _) f).trans <| by
-    rw [LinearIsometry.coe_mk, ContinuousLinearMap.coe_coe]
+  exact congrFun (LinearIsometry.coe_equivOfDenseRange _ _) f
 
 @[simp]
 theorem lpToBochnerComplexMethod_bochnerComplexMethodEquiv [T2Space V]
     (v : (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ) :
     C.lpToBochnerComplexMethod (Ioo_subset_Icc_self hθ) hp hp_top
-      (C.bochnerComplexMethodEquiv hθ hp hp_top v) = v :=
-  (C.bochnerComplexMethodEquiv hθ hp hp_top).symm_apply_apply v
+      (C.bochnerComplexMethodEquiv hθ hp hp_top v) = v := by
+  rw [← C.bochnerComplexMethodEquiv_symm_apply hθ hp hp_top, LinearIsometryEquiv.symm_apply_apply]
 
 @[simp]
 theorem bochnerComplexMethodEquiv_lpToBochnerComplexMethod [T2Space V]

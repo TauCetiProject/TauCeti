@@ -30,9 +30,10 @@ Their complex interpolation spaces are therefore isometric
 case of a single fibre `X₀ = X₁ = X`, for the Bochner couple used for general fibre couples. Its
 inverse lies over the embedding of `Lᵖ(μ; X + X)` into `L¹ + L^∞`, and for `p < ∞` it is the
 contractive inclusion `TauCeti.CompatibleCouple.lpToBochnerComplexMethod` available for every
-couple (`TauCeti.CompatibleCouple.reflBochnerComplexMethodEquiv_symm_apply`). Hence for `p < ∞`
-it is the isometry `TauCeti.CompatibleCouple.bochnerComplexMethodEquiv` of a general couple,
-which needs no σ-finiteness
+couple (`TauCeti.CompatibleCouple.reflBochnerComplexMethodEquiv_symm_apply`). Hence for `p < ∞`,
+`reflBochnerComplexMethodEquiv` itself is the isometry
+`TauCeti.CompatibleCouple.bochnerComplexMethodEquiv` of the couple `(X, X)`, which needs no
+σ-finiteness
 (`TauCeti.CompatibleCouple.reflBochnerComplexMethodEquiv_eq_bochnerComplexMethodEquiv`). The
 fixed-fibre isometry also covers `p = ∞`.
 
