@@ -78,7 +78,7 @@ private theorem exists_lift_isotopy_eq (hn : 1 ≤ n) {g : ℝ × ℝ → ℝ ×
     refine eq_of_stripExp_comp_eq (hKc.continuous.comp (Continuous.prodMk_right 1)) hgc
       (fun p ↦ by rw [hK, hσ1, hk1]) (x₀ := (0, -|r|)) ?_
     rw [hfix _ (fun t ↦ hr _ (hσ t) _ hp), hg _ (by simp)]
-  · refine norm_stripExp_inj.1 ?_
+  · refine norm_stripExp_eq_iff_snd_eq.1 ?_
     rw [hK]
     rcases le_or_gt p.2 (-|r|) with h | h
     · rw [hr _ (hσ t) _ (hlow p h)]

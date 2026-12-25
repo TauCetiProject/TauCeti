@@ -37,7 +37,7 @@ diffeomorphism of the whole plane, equal to the identity near the origin
 ## Main results
 
 * `TauCeti.norm_stripExp`: the norm of `stripExp (x, y)` is `exp (-2 π y)`, so it determines the
-  height (`TauCeti.norm_stripExp_inj`, `TauCeti.norm_stripExp_le_exp_iff`).
+  height (`TauCeti.norm_stripExp_eq_iff_snd_eq`, `TauCeti.norm_stripExp_le_exp_iff`).
 * `TauCeti.stripExp_eq_iff`: the fibres are the orbits of the deck translations.
 * `TauCeti.isLocalDiffeomorph_stripExp`: the exponential covering is a local diffeomorphism.
 * `TauCeti.exists_diffeomorph_stripExp_eq`: descending a deck-equivariant diffeomorphism.
@@ -86,7 +86,7 @@ theorem norm_stripExp (p : ℝ × ℝ) : ‖stripExp p‖ = Real.exp (-(2 * π *
   simp [stripExp, Periodic.norm_qParam]
 
 /-- The norm of the exponential covering determines the height. -/
-theorem norm_stripExp_inj {p q : ℝ × ℝ} : ‖stripExp p‖ = ‖stripExp q‖ ↔ p.2 = q.2 := by
+theorem norm_stripExp_eq_iff_snd_eq {p q : ℝ × ℝ} : ‖stripExp p‖ = ‖stripExp q‖ ↔ p.2 = q.2 := by
   rw [norm_stripExp, norm_stripExp, Real.exp_eq_exp, neg_inj,
     mul_right_inj' (by positivity : 2 * π ≠ 0)]
 
