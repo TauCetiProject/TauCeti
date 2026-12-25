@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.MeasureTheory.Integral.ExpDecay
+import TauCeti.Analysis.Analytic.ExponentialIntegral
 import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.MeasureTheory.Integral.Exp.Complex
 
@@ -36,7 +36,7 @@ These are the analytic inputs of Newman's contour argument for his Tauberian the
 
 public section
 
-open Filter MeasureTheory Set Metric
+open Filter MeasureTheory Set
 open scoped Topology Complex Interval
 
 namespace TauCeti
@@ -66,46 +66,22 @@ theorem differentiable_intervalIntegral_cexp_neg_mul_smul {E : Type*} [NormedAdd
     rw [this]
     exact differentiable_const _
   intro z₀
-  -- On `Ι a b` we have `|t| ≤ C` and, for `z` within distance `1` of `z₀`, `‖exp (-z t)‖ ≤ K`;
-  -- so the `z`-derivative `-t exp (-z t) • g t` of the integrand is dominated by `C * K * ‖g t‖`.
-  set C := max |a| |b|
-  set K := Real.exp ((‖z₀‖ + 1) * C)
-  have habs : ∀ t ∈ Ι a b, |t| ≤ C := by
+  -- On `Ι a b` the functionals `z ↦ -t z` have norm `|t| ≤ max |a| |b|`.
+  have habs : ∀ t ∈ Ι a b, |t| ≤ max |a| |b| := by
     intro t ht
     rcases le_total a b with hab | hab
     · rw [uIoc_of_le hab] at ht
       exact abs_le_max_abs_abs ht.1.le ht.2
     · rw [uIoc_of_ge hab] at ht
       exact (abs_le_max_abs_abs ht.1.le ht.2).trans_eq (max_comm _ _)
-  have hexp : ∀ t ∈ Ι a b, ∀ z ∈ ball z₀ 1, ‖cexp (-z * t)‖ ≤ K := by
-    intro t ht z hz
-    rw [Complex.norm_exp, Complex.re_mul_ofReal, Complex.neg_re]
-    refine Real.exp_le_exp.mpr ?_
-    have hz' : ‖z‖ ≤ ‖z₀‖ + 1 := by
-      have := norm_sub_norm_le z z₀
-      rw [mem_ball_iff_norm] at hz
-      linarith
-    calc -z.re * t ≤ |z.re| * |t| := (le_abs_self _).trans_eq (by rw [abs_mul, abs_neg])
-      _ ≤ (‖z₀‖ + 1) * C :=
-          mul_le_mul ((Complex.abs_re_le_norm z).trans hz') (habs t ht) (abs_nonneg _)
-            (by positivity)
-  have hcont : ∀ z : ℂ, Continuous fun t : ℝ ↦ cexp (-z * t) := fun z ↦ by fun_prop
-  refine (intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (F' := fun z t ↦ (cexp (-z * t) * (-(t : ℂ))) • g t)
-    (bound := fun t ↦ C * K * ‖g t‖) (ball_mem_nhds z₀ one_pos)
-    (.of_forall fun z ↦ (hcont z).aestronglyMeasurable.smul hg.def'.aestronglyMeasurable)
-    ((intervalIntegrable_cexp_neg_mul_smul_iff z₀).mpr hg)
-    ((by fun_prop : Continuous fun t : ℝ ↦
-      cexp (-z₀ * t) * (-(t : ℂ))).aestronglyMeasurable.smul hg.def'.aestronglyMeasurable)
-    (.of_forall fun t ht z hz ↦ ?_) (hg.norm.const_mul _)
-    (.of_forall fun t _ z _ ↦ ?_)).2.differentiableAt
-  · rw [norm_smul, norm_mul, norm_neg, Complex.norm_real, Real.norm_eq_abs]
-    calc ‖cexp (-z * t)‖ * |t| * ‖g t‖ ≤ K * C * ‖g t‖ := by
-          gcongr
-          exacts [hexp t ht z hz, habs t ht]
-      _ = C * K * ‖g t‖ := by ring
-  · have h := ((hasDerivAt_id' z).neg.mul_const (t : ℂ)).cexp.smul_const (g t)
-    simpa using h
+  have h := hasFDerivAt_integral_exp_apply_smul (𝕜 := ℂ) (ν := volume.restrict (Ι a b))
+    (Φ := fun t : ℝ ↦ (-(t : ℂ)) • ContinuousLinearMap.id ℂ ℂ) (K := max |a| |b|)
+    (by fun_prop : Continuous _).aestronglyMeasurable
+    (ae_restrict_of_forall_mem measurableSet_uIoc fun t ht ↦ by
+      simpa [norm_smul] using habs t ht) hg.def' z₀
+  simp only [intervalIntegral.intervalIntegral_eq_integral_uIoc]
+  refine DifferentiableAt.fun_const_smul ?_ _
+  simpa [Complex.exp_eq_exp_ℂ, mul_comm] using h.differentiableAt
 
 /-- **Truncated Laplace transforms are entire.** The function
 `z ↦ ∫ t in a..b, f t * exp (-z t)` is complex differentiable everywhere. If `f` is not

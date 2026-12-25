@@ -69,22 +69,6 @@ private theorem norm_pow_smul_le_half_pow {C B σ : ℝ} {c : ℕ → E}
         · gcongr; norm_num
         · rw [mul_inv, mul_assoc, inv_mul_cancel₀ hB, mul_one, one_div]
 
-/-- If `‖cₙ‖ ≤ C Bⁿ` with `B > 0` and `k > 0`, the Borel series `s ↦ ∑ (s ^ (1 / k))ⁿ cₙ` agrees on
-`(0, R]`, `R = (2B) ^ (-k)`, with a continuous function. -/
-private theorem exists_continuous_eqOn_tsum [CompleteSpace E] {k C B : ℝ} {c : ℕ → E}
-    (hk : 0 < k) (hB : 0 < B) (hc : ∀ n, ‖c n‖ ≤ C * B ^ n) :
-    ∃ G : ℝ → E, Continuous G ∧
-      EqOn G (fun s ↦ ∑' n, (s ^ k⁻¹) ^ n • c n) (Ioc 0 ((2 * B)⁻¹ ^ k)) := by
-  set R := (2 * B)⁻¹ ^ k
-  have hRk : R ^ k⁻¹ = (2 * B)⁻¹ := Real.rpow_rpow_inv (by positivity) hk.ne'
-  refine ⟨fun s ↦ ∑' n, ((min |s| R) ^ k⁻¹) ^ n • c n, continuous_tsum (fun n ↦ ?_)
-    (summable_geometric_two.mul_left C) fun n s ↦ ?_, fun s hs ↦ ?_⟩
-  · exact (((Real.continuous_rpow_const (by positivity)).comp
-      (continuous_abs.min continuous_const)).pow n).smul continuous_const
-  · exact norm_pow_smul_le_half_pow hc (by positivity)
-      (hRk ▸ Real.rpow_le_rpow (by positivity) (min_le_right _ _) (by positivity)) n
-  · simp only [abs_of_pos hs.1, min_eq_left hs.2]
-
 /-- If `‖cₙ‖ ≤ C Bⁿ` with `B > 0` and `k > 0`, the Borel series `∑ (s ^ (1 / k))ⁿ cₙ`, cut off at
 `R = (2B) ^ (-k)`, differs from its partial sum of `N` terms by at most `2C (2B s ^ (1 / k))ᴺ`, for
 every `s > 0`. -/
@@ -135,10 +119,15 @@ private theorem norm_laplace_sub_sum_le [CompleteSpace E] {k C B : ℝ} {c : ℕ
   set w := cexp u
   have hre : 0 < w.re := exp_re_pos hu
   set K : ℝ → ℂ := fun s ↦ w * cexp (-(w * s))
-  obtain ⟨G, hG, hGeq⟩ := exists_continuous_eqOn_tsum hk hB hc
+  have hRk : R ^ k⁻¹ = (2 * B)⁻¹ := Real.rpow_rpow_inv (by positivity) hk.ne'
+  have hG : ContinuousOn (fun s : ℝ ↦ ∑' n, (s ^ k⁻¹) ^ n • c n) (Icc 0 R) :=
+    continuousOn_tsum (fun n ↦ (((Real.continuous_rpow_const (by positivity)).pow n).smul
+      continuous_const).continuousOn) (summable_geometric_two.mul_left C) fun n s hs ↦
+      norm_pow_smul_le_half_pow hc (Real.rpow_nonneg hs.1 _)
+        (hRk ▸ Real.rpow_le_rpow hs.1 hs.2 (by positivity)) n
   have hF : IntegrableOn (fun s ↦ K s • ∑' n, (s ^ k⁻¹) ^ n • c n) (Ioc 0 R) :=
-    (((by fun_prop : Continuous K).smul hG).integrableOn_Icc.mono_set
-      Ioc_subset_Icc_self).congr_fun (fun s hs ↦ congrArg (K s • ·) (hGeq hs)) measurableSet_Ioc
+    ((by fun_prop : Continuous K).continuousOn.smul hG).integrableOn_Icc.mono_set
+      Ioc_subset_Icc_self
   have hKσ (n : ℕ) (s : ℝ) : (w * ((((s ^ k⁻¹) ^ n : ℝ) : ℂ) * cexp (-(w * s)))) • c n =
       K s • ((s ^ k⁻¹) ^ n • c n) := by
     rw [← Complex.coe_smul, smul_smul, mul_comm (((s ^ k⁻¹) ^ n : ℝ) : ℂ), ← mul_assoc]
