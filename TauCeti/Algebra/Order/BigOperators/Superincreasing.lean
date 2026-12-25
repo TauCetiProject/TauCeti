@@ -26,7 +26,7 @@ namespace TauCeti
 strictly decreasing. Its entries are then nonnegative, since each index has only finitely many
 larger ones. -/
 theorem strictAnti_of_sum_Ioi_lt {ι M : Type*} [Preorder ι] [LocallyFiniteOrderTop ι]
-    [AddCommMonoid M] [PartialOrder M] [IsOrderedAddMonoid M] {x : ι → M}
+    [AddCommMonoid M] [Preorder M] [AddLeftMono M] {x : ι → M}
     (hx : ∀ i, ∑ j ∈ Finset.Ioi i, x j < x i) : StrictAnti x := by
   -- Every entry is nonnegative, by induction from the larger indices down.
   have h0 (i : ι) : 0 ≤ x i := by
