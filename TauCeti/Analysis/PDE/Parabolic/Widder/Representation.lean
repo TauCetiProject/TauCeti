@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Uncurry
 import TauCeti.Analysis.PDE.HeatKernel.Determinacy
 import TauCeti.Analysis.PDE.Parabolic.TychonoffRepresentation
 import TauCeti.Analysis.PDE.Parabolic.Widder.Uniqueness
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
@@ -352,7 +353,8 @@ private theorem exists_eq_gaussWeierstrass_of_one_lt (hT : 0 < T) (hc : 1 < 4 * 
   -- Integration against `y ↦ K_t(x - y) exp(c y²)` is continuous on finite measures.
   set G := fun μ : FiniteMeasure ℝ ↦ ∫ y, heatKernel t (x - y) * exp (c * y ^ 2) ∂(μ : Measure ℝ)
   have hG : Continuous G := FiniteMeasure.continuous_integral_of_continuous_of_norm_le _
-    ((continuous_heatKernel_sub t x).mul (by fun_prop)) (norm_heatKernel_sub_mul_exp_le ht hct x)
+    ((continuous_heatKernel_sub t x).mul (by fun_prop))
+    (norm_heatKernel_sub_mul_exp_le_real ht hct x)
   -- Along the slices, `G` takes the values `u(t + s, x)`, which tend to `u(t, x)`.
   have hlim : Tendsto (fun s ↦ G (weightedSlice u c s)) (𝓝[Ioo 0 δ] 0) (𝓝 (u t x)) := by
     have hcu : ContinuousAt (Function.uncurry u) (t, x) :=

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.HeatKernel.GaussWeierstrass
 import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.PDE.HeatKernel.ApproximateIdentity
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Exp.NhdsGTZero
 
 /-!
@@ -105,7 +106,8 @@ theorem integrable_heatKernel_sub_mul (hg : Integrable fun y ↦ exp (-c * y ^ 2
   have hK : Continuous fun y : ℝ ↦ heatKernel t (x - y) * exp (c * y ^ 2) :=
     (continuous_heatKernel_sub t x).mul (by fun_prop)
   refine (hg.bdd_mul hK.aestronglyMeasurable
-    (ae_of_all _ (norm_heatKernel_sub_mul_exp_le ht hct x))).congr (ae_of_all _ fun y ↦ ?_)
+    (ae_of_all _ (norm_heatKernel_sub_mul_exp_le_real ht hct x))).congr
+    (ae_of_all _ fun y ↦ ?_)
   simp only
   linear_combination heatKernel t (x - y) * g y * exp_mul_sq_mul_exp_neg_mul_sq c y
 

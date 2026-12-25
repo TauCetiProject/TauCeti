@@ -49,6 +49,7 @@ hold in the degenerate cases only through those conventions.
 * `TauCeti.heatKernel_eq_mul_heatKernel_one_smul`: its case `s = 1`,
   `K_t(x) = (√t)⁻¹ ^ n K_1((√t)⁻¹ • x)` for `t ≥ 0`.
 * `TauCeti.contDiff_heatKernel`: `K_t` is smooth.
+* `TauCeti.continuous_heatKernel_sub`: `y ↦ K_t(x - y)` is continuous.
 * `TauCeti.contDiffAt_heatKernel_uncurry`, `TauCeti.differentiableAt_heatKernel_uncurry`: joint
   smoothness and differentiability in time and space for `t > 0`.
 * `TauCeti.hasGradientAt_heatKernel`: the gradient of `K_t` at `x` is `-(2t)⁻¹ K_t(x) x`.
@@ -168,6 +169,10 @@ theorem heatKernel_eq_mul_heatKernel_one_smul {t : ℝ} (ht : 0 ≤ t) (x : E) :
 /-- The heat kernel `K_t` is smooth in the space variable (for every `t`). -/
 theorem contDiff_heatKernel (t : ℝ) {k : WithTop ℕ∞} : ContDiff ℝ k (heatKernel t : E → ℝ) :=
   contDiff_const.mul (((contDiff_norm_sq ℝ).neg.div_const _).exp)
+
+/-- The translated and reflected kernel `y ↦ K_t(x - y)` is continuous in `y`. -/
+theorem continuous_heatKernel_sub (t : ℝ) (x : E) : Continuous fun y : E ↦ heatKernel t (x - y) :=
+  (contDiff_heatKernel t (k := 0)).continuous.comp (continuous_const.sub continuous_id)
 
 /-- The heat kernel is jointly smooth in time and space at every positive time. -/
 theorem contDiffAt_heatKernel_uncurry {p : ℝ × E} (hp : 0 < p.1) {k : WithTop ℕ∞} :
