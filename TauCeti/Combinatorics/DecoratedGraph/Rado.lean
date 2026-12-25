@@ -38,11 +38,15 @@ Rado is an additional condition on the decorated graph associated with such a gr
 * `TauCeti.DecoratedGraph.Request.scaleInc`: rescaling the incoming labels of a request.
 * `TauCeti.DecoratedGraph.Request.ofLabelTwoEq`: a request for one graph as a request for another
   with the same labels out of `v_ℓ(2)`.
+* `TauCeti.DecoratedGraph.Request.restrict`: the restriction of an extension request to a smaller
+  finite set of vertices.
 * `TauCeti.DecoratedGraph.IsRado`, `TauCeti.DecoratedGraph.IsWeaklyRado`,
   `TauCeti.DecoratedGraph.IsRadoUpToScaling`: the three Rado conditions.
 
 ## Main results
 
+* `TauCeti.DecoratedGraph.Request.exists_restrict_eq`: every request extends to a larger finite set.
+  There are only countably many requests over a given finite set (a `Countable` instance).
 * `TauCeti.DecoratedGraph.IsRado.isWeaklyRado`, `TauCeti.DecoratedGraph.IsRado.isRadoUpToScaling`:
   a Rado graph is weakly Rado and Rado up to scaling.
 * `TauCeti.DecoratedGraph.Request.isRealizedBy_scale_iff`: a vertex realizes a request with
@@ -240,6 +244,114 @@ theorem Request.ofLabelTwoEq_ofLabelTwoEq {Φ Ψ Θ : DecoratedGraph ℓ L V lev
     (r : Request Φ S) (h : Ψ.labelTwo = Φ.labelTwo) (h' : Θ.labelTwo = Ψ.labelTwo) :
     (r.ofLabelTwoEq h).ofLabelTwoEq h' = r.ofLabelTwoEq (h'.trans h) :=
   rfl
+
+namespace Request
+
+variable {Φ : DecoratedGraph ℓ L V level} {S T : Finset V}
+
+/-! ### Restriction and extension of requests -/
+
+/-- The **restriction** of an extension request over `T` to a subset `S`: the labels between the
+new vertex and `T \ S` are forgotten. -/
+@[expose, simps]
+def restrict (r : Request Φ T) (h : S ⊆ T) : Request Φ S where
+  n := r.n
+  one_le := r.one_le
+  gen := r.gen
+  fromOne := r.fromOne
+  fromTwo := r.fromTwo
+  out s := r.out ⟨s, h s.property⟩
+  inc s := r.inc ⟨s, h s.property⟩
+  fromOne_eq := r.fromOne_eq
+  cast_fromTwo_eq_one_iff := r.cast_fromTwo_eq_one_iff
+  reciprocity h2 s := r.reciprocity h2 ⟨s, h s.property⟩
+
+@[simp]
+theorem restrict_rfl (r : Request Φ S) : r.restrict Finset.Subset.rfl = r :=
+  rfl
+
+@[simp]
+theorem restrict_restrict {U : Finset V} (r : Request Φ U) (hTU : T ⊆ U) (hST : S ⊆ T) :
+    (r.restrict hTU).restrict hST = r.restrict (hST.trans hTU) :=
+  rfl
+
+@[simp]
+theorem restrict_scaleInc (r : Request Φ T) (γ : (v : V) → (ZMod (ℓ ^ level v))ˣ) (h : S ⊆ T) :
+    (r.scaleInc γ).restrict h = (r.restrict h).scaleInc γ :=
+  rfl
+
+@[simp]
+theorem restrict_ofLabelTwoEq {Ψ : DecoratedGraph ℓ L V level} (r : Request Φ T)
+    (e : Ψ.labelTwo = Φ.labelTwo) (h : S ⊆ T) :
+    (r.ofLabelTwoEq e).restrict h = (r.restrict h).ofLabelTwoEq e :=
+  rfl
+
+/-- A vertex realizing a request realizes its restrictions, up to the same unit. -/
+theorem IsRealizedBy.restrict {r : Request Φ T} {v : V} {γ : (ZMod (ℓ ^ r.n))ˣ}
+    (hv : r.IsRealizedBy v γ) (h : S ⊆ T) : (r.restrict h).IsRealizedBy v γ where
+  notMem hvS := hv.notMem (h hvS)
+  level_eq := hv.level_eq
+  cast_gen_eq := hv.cast_gen_eq
+  cast_labelOne_eq := hv.cast_labelOne_eq
+  cast_labelTwo_eq := hv.cast_labelTwo_eq
+  cast_label_out_eq s := hv.cast_label_out_eq ⟨s, h s.property⟩
+  cast_label_inc_eq s := hv.cast_label_inc_eq ⟨s, h s.property⟩
+
+/-- **Every request extends to a larger finite set.** At `ℓ = 2` the reciprocity law can be met at
+each `t ∈ T \ S`, for instance with the label `0` from `t` into the requested vertex. -/
+theorem exists_restrict_eq (r : Request Φ S) (h : S ⊆ T) :
+    ∃ r' : Request Φ T, r'.restrict h = r := by
+  classical
+  refine ⟨{ r with
+    out := fun t ↦ if ht : (t : V) ∈ S then r.out ⟨t, ht⟩ else
+      (Φ.labelTwo t).cast * r.fromTwo.cast
+    inc := fun t ↦ if ht : (t : V) ∈ S then r.inc ⟨t, ht⟩ else 0
+    reciprocity := fun h2 t ↦ ?_ }, ?_⟩
+  · by_cases ht : (t : V) ∈ S
+    · simpa only [ht, dite_true] using r.reciprocity h2 ⟨t, ht⟩
+    · have h2dvd : 2 ∣ ℓ ^ min r.n (level t) := by
+        have := lt_min r.one_le (Φ.level_pos t)
+        subst h2
+        exact dvd_pow_self 2 (by omega)
+      simp only [ht, dite_false, ZMod.cast_zero, zero_add]
+      rw [ZMod.cast_mul h2dvd, ZMod.cast_cast_of_dvd h2dvd (pow_dvd_pow ℓ (min_le_right _ _)),
+        ZMod.cast_cast_of_dvd h2dvd (pow_dvd_pow ℓ (min_le_left _ _))]
+  · cases r
+    simp [restrict]
+
+/-- There is a request for a vertex of any level `n ≥ 1` over the empty set. -/
+theorem exists_n_eq (Φ : DecoratedGraph ℓ L V level) {n : ℕ} (hn : 1 ≤ n) :
+    ∃ r : Request Φ ∅, r.n = n := by
+  refine ⟨{ n := n
+            one_le := hn
+            gen := 1
+            fromOne := if h : padicUnitsDepth ℓ ≤ n then logLabel L h 1 else 0
+            fromTwo := if n = 1 then 1 else 0
+            out := fun s ↦ absurd s.property (Finset.notMem_empty _)
+            inc := fun s ↦ absurd s.property (Finset.notMem_empty _)
+            fromOne_eq := fun h ↦ dite_eq_left h
+            cast_fromTwo_eq_one_iff := fun h2 ↦ ?_
+            reciprocity := fun _ s ↦ absurd s.property (Finset.notMem_empty _) }, rfl⟩
+  have h2dvd : 2 ∣ ℓ ^ n := by
+    subst h2
+    exact dvd_pow_self 2 (by omega)
+  split_ifs with h <;> simp [h, ZMod.cast_one h2dvd]
+
+/-- There are countably many extension requests over a finite set of vertices. -/
+instance : Countable (Request Φ S) := by
+  let f (r : Request Φ S) : Σ n : ℕ, (ZMod (ℓ ^ n))ˣ × ZMod (ℓ ^ n) × ZMod (ℓ ^ n) ×
+      ((s : S) → ZMod (ℓ ^ min n (level s))) × ((s : S) → ZMod (ℓ ^ min (level s) n)) :=
+    ⟨r.n, r.gen, r.fromOne, r.fromTwo, r.out, r.inc⟩
+  refine Function.Injective.countable (f := f) fun r r' h ↦ ?_
+  cases r
+  cases r'
+  simp only [f, Sigma.mk.injEq] at h
+  obtain ⟨rfl, h⟩ := h
+  simp_all
+
+end Request
+
+/-! ### Realizing a request in a scaled graph -/
 
 /-- **Realizing a request in a scaled graph.** A vertex `v` of the requested level realizes, in
 `Φ.scale γ` and up to `γ'`, the request `r` with its incoming labels rescaled by `γ` exactly when it
