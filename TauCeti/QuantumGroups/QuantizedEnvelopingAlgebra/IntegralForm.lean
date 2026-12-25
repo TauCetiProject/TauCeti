@@ -52,6 +52,7 @@ generators is a module over `U_A` (`integralFormSubmodule`).
 * `quantumDividedPower_e_mem_integralForm`, `quantumDividedPower_f_mem_integralForm`,
   `k_mem_integralForm`, `simpleToralBinomial_mem_integralForm`, `toralBinomial_mem_integralForm`,
   and, when `vᵢ ≠ vᵢ⁻¹`, `e_mem_integralForm` and `f_mem_integralForm`.
+* `adjoin_preimage_integralFormGenerators`: the generators, as elements of `U_A`, generate `U_A`.
 * `toralBinomial_simpleTorus_mem_integralForm`: `[Kᵢ; c choose m]` in `vᵢ` lies in `U_A` for every
   `c ≥ 0`, and `toralBinomial_neg_simpleTorus_mem_integralForm`: so does `[Kᵢ⁻¹; 0 choose m]`.
 * `antipodeLinearEquiv_mem_integralForm`, `chevalleyInvolution_mem_integralForm`,
@@ -116,11 +117,7 @@ theorem algebraMap_laurentQuantumBinomialAt (K : Type*) [Field K] [Algebra ℤ[T
     (n r : ℕ) :
     algebraMap ℤ[T;T⁻¹] K (laurentQuantumBinomialAt D i n r) =
       quantumBinomial (laurentParameter K ^ D.symmetrizer i) n r := by
-  have h := DFunLike.congr_fun (comp_laurentEval (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom
-    (isUnit_T (R := ℤ) (D.symmetrizer i)).unit) (laurentQuantumBinomial n r)
-  rw [laurentQuantumBinomialAt_def]
-  refine h.trans ?_
-  rw [laurentEval_laurentQuantumBinomial]
+  rw [laurentQuantumBinomialAt_def, RingHom.map_laurentEval, laurentEval_laurentQuantumBinomial]
   simp
 
 end LaurentQuantumBinomialAt
@@ -173,6 +170,17 @@ theorem integralForm_le
 
 theorem subset_integralForm : integralFormGenerators D K ⊆ integralForm D K :=
   Algebra.subset_adjoin
+
+/-- The generators of `U_A`, as elements of `U_A`, generate it. -/
+@[simp] theorem adjoin_preimage_integralFormGenerators :
+    Algebra.adjoin ℤ[T;T⁻¹]
+      ((↑) ⁻¹' integralFormGenerators D K : Set (integralForm D K)) = ⊤ := by
+  have h (S : Subalgebra ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D (laurentParameter K)))
+      (hS : S = Algebra.adjoin ℤ[T;T⁻¹] (integralFormGenerators D K)) :
+      Algebra.adjoin ℤ[T;T⁻¹] ((↑) ⁻¹' integralFormGenerators D K : Set S) = ⊤ := by
+    subst hS
+    exact Algebra.adjoin_adjoin_coe_preimage
+  exact h _ (integralForm_def D K)
 
 variable {D K}
 

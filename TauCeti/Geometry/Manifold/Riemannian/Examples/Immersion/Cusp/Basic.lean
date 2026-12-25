@@ -1,0 +1,217 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
+public import Mathlib.Topology.Maps.Proper.Basic
+public import TauCeti.Analysis.Complex.Euclidean.Four
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.InnerProductSpace.ProdL2
+import Mathlib.Data.Int.GCD
+import Mathlib.Topology.LocalAtTarget
+import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
+import TauCeti.Topology.Algebra.Polynomial.Basic
+
+/-!
+# The cuspidal minimal surface `z ↦ (z², z³)`
+
+Identify `ℂ²` with `ℝ⁴` by `TauCeti.complexProdToEuclideanFour`. The map `cusp z = (z², z³)` is
+a proper closed embedding of `ℂ` into `ℝ⁴` whose image is the complex cuspidal curve
+`{(a, b) : a³ = b²}`. Removing the origin, it is a proper closed embedding of the punctured plane
+into the punctured space, and the closure of the image of the punctured plane is the whole
+cuspidal curve: it adds exactly the origin. Its coordinates are harmonic. The map is weakly
+conformal everywhere and conformal away from the origin, with
+`⟨d cusp v, d cusp w⟩ = (4|z|² + 9|z|⁴) ⟨v, w⟩`. The induced metric is
+`(4|z|² + 9|z|⁴)|dz|²`, nondegenerate away from the origin.
+
+The cusp is the standard example showing that the removable-singularity theorem for minimal
+surfaces needs codimension one: the punctured surface is a properly embedded minimal surface in a
+punctured ball of `ℝ⁴`, but its closure is not a smooth surface at the origin.
+
+## Main definitions
+
+* `TauCeti.Manifold.Cusp.cusp`: the map `z ↦ (z², z³)` into `ℝ⁴`.
+* `TauCeti.Manifold.Cusp.cuspCurve`: the cuspidal curve `{a³ = b²}` in `ℝ⁴`.
+
+## Main results
+
+* `TauCeti.Manifold.Cusp.isClosedEmbedding_cusp`, `TauCeti.Manifold.Cusp.isProperMap_cusp`: the
+  map is a proper closed embedding of `ℂ`.
+* `TauCeti.Manifold.Cusp.isClosedEmbedding_restrictPreimage_cusp`: it is a closed embedding of
+  the punctured plane into the punctured space.
+* `TauCeti.Manifold.Cusp.range_cusp`, `TauCeti.Manifold.Cusp.closure_image_cusp_compl_zero`: the
+  closure of the punctured image is the cuspidal curve.
+* `TauCeti.Manifold.Cusp.inner_fderiv_cusp`: the induced metric `(4|z|² + 9|z|⁴)|dz|²`.
+* `TauCeti.Manifold.Cusp.injective_fderiv_cusp_iff`: the map is an immersion exactly away from the
+  origin.
+* `TauCeti.Manifold.Cusp.harmonicAt_cusp`: the coordinates are harmonic.
+
+## References
+
+* T. H. Colding and W. P. Minicozzi II, *A course in minimal surfaces*, Chapter 1.
+-/
+
+public noncomputable section
+
+open Complex Function InnerProductSpace Metric Set Topology WithLp
+open scoped ComplexConjugate InnerProductSpace
+
+namespace TauCeti.Manifold.Cusp
+
+local notation "E₄" => EuclideanSpace ℝ (Fin 4)
+
+/-- The cuspidal map `z ↦ (z², z³)`, in the real coordinates of `ℂ² = ℝ⁴`. -/
+def cusp (z : ℂ) : E₄ := complexProdToEuclideanFour (toLp 2 (z ^ 2, z ^ 3))
+
+/-- The defining formula of `cusp`. -/
+theorem cusp_def (z : ℂ) : cusp z = complexProdToEuclideanFour (toLp 2 (z ^ 2, z ^ 3)) := (rfl)
+
+/-- `|cusp z|² = |z|⁴ + |z|⁶`. -/
+@[simp] theorem norm_cusp_sq (z : ℂ) : ‖cusp z‖ ^ 2 = ‖z‖ ^ 4 + ‖z‖ ^ 6 := by
+  rw [cusp, LinearIsometryEquiv.norm_map, prod_norm_sq_eq_of_L2, toLp_fst, toLp_snd, norm_pow,
+    norm_pow]
+  ring
+
+/-- The cuspidal map is injective: `z = z³ / z²` away from the origin. -/
+theorem injective_cusp : Injective cusp := by
+  intro z w h
+  obtain ⟨h2, h3⟩ := Prod.ext_iff.1 ((toLp_injective 2).eq_iff.1
+    (complexProdToEuclideanFour.injective h))
+  exact TauCeti.eq_of_pow_eq_of_pow_succ_eq h2 h3
+
+/-- The cuspidal map vanishes only at the origin. -/
+@[simp] theorem cusp_eq_zero_iff {z : ℂ} : cusp z = 0 ↔ z = 0 :=
+  injective_cusp.eq_iff' (by simp [cusp, -complexProdToEuclideanFour_apply])
+
+private theorem cusp_eq_comp : cusp = complexProdL ∘ fun z : ℂ ↦ (z ^ 2, z ^ 3) := by
+  funext z
+  rw [cusp_def, Function.comp_apply, complexProdL_apply]
+
+/-- The cuspidal map is smooth. -/
+theorem contDiff_cusp {n : WithTop ℕ∞} : ContDiff ℝ n cusp := by
+  rw [cusp_eq_comp]
+  exact complexProdL.contDiff.comp
+    (((contDiff_id.pow 2).prodMk (contDiff_id.pow 3) :
+      ContDiff ℂ n fun z : ℂ ↦ (z ^ 2, z ^ 3)).restrict_scalars ℝ)
+
+/-- The cuspidal map is continuous. -/
+theorem continuous_cusp : Continuous cusp :=
+  contDiff_cusp (n := 0).continuous
+
+/-- The cuspidal map is proper, since its first complex coordinate `z ↦ z²` is. -/
+theorem isProperMap_cusp : IsProperMap cusp := by
+  refine isProperMap_of_comp_of_t2 continuous_cusp
+    (continuous_fst.comp complexProdL.symm.continuous) ?_
+  rw [cusp_eq_comp, Function.comp_assoc, ← Function.comp_assoc complexProdL.symm,
+    complexProdL.symm_comp_self]
+  exact isProperMap_pow two_ne_zero
+
+/-- The cuspidal map is a closed embedding of `ℂ` into `ℝ⁴`. -/
+theorem isClosedEmbedding_cusp : IsClosedEmbedding cusp :=
+  IsClosedEmbedding.of_continuous_injective_isClosedMap continuous_cusp injective_cusp
+    isProperMap_cusp.isClosedMap
+
+/-- The only point sent to the origin by the cuspidal map is the origin. -/
+@[simp] theorem preimage_cusp_zero : cusp ⁻¹' ({0} : Set E₄) = {0} := by
+  ext z
+  simp
+
+/-- The cuspidal map sends exactly the punctured plane to the punctured space. -/
+theorem preimage_cusp_compl_zero : cusp ⁻¹' {0}ᶜ = {0}ᶜ := by
+  rw [preimage_compl, preimage_cusp_zero]
+
+/-- **A proper embedding of the punctured plane into the punctured space.** Restricted to the
+complement of the origin, the cuspidal map is a closed embedding of `ℂ ∖ {0}` into `ℝ⁴ ∖ {0}`. -/
+theorem isClosedEmbedding_restrictPreimage_cusp :
+    IsClosedEmbedding (({0}ᶜ : Set E₄).restrictPreimage cusp) :=
+  isClosedEmbedding_cusp.restrictPreimage _
+
+/-- Restricted to the complement of the origin, the cuspidal map is proper. -/
+theorem isProperMap_restrictPreimage_cusp :
+    IsProperMap (({0}ᶜ : Set E₄).restrictPreimage cusp) :=
+  isClosedEmbedding_restrictPreimage_cusp.isProperMap
+
+/-- A point of the cusp lies in the ball of radius `ρ ≥ 0` iff `|z|⁴ + |z|⁶ < ρ²`. -/
+theorem cusp_mem_ball_zero_iff {z : ℂ} {ρ : ℝ} (hρ : 0 ≤ ρ) :
+    cusp z ∈ ball (0 : E₄) ρ ↔ ‖z‖ ^ 4 + ‖z‖ ^ 6 < ρ ^ 2 := by
+  rw [mem_ball_zero_iff, ← norm_cusp_sq, sq_lt_sq₀ (norm_nonneg _) hρ]
+
+/-- The complex cuspidal curve `{(a, b) ∈ ℂ² : a³ = b²}`, as a subset of `ℝ⁴`. -/
+def cuspCurve : Set E₄ :=
+  {x | (ofLp (complexProdToEuclideanFour.symm x)).1 ^ 3 =
+    (ofLp (complexProdToEuclideanFour.symm x)).2 ^ 2}
+
+/-- A point lies on the cuspidal curve if and only if its complex coordinates `(a, b)` satisfy
+`a³ = b²`. -/
+@[simp] theorem mem_cuspCurve_iff {x : E₄} : x ∈ cuspCurve ↔
+    (ofLp (complexProdToEuclideanFour.symm x)).1 ^ 3 =
+      (ofLp (complexProdToEuclideanFour.symm x)).2 ^ 2 := (Iff.rfl)
+
+/-- The cuspidal map parametrizes the cuspidal curve. -/
+theorem range_cusp : range cusp = cuspCurve := by
+  ext x
+  obtain ⟨⟨a, b⟩, rfl⟩ : ∃ p : ℂ × ℂ, complexProdToEuclideanFour (toLp 2 p) = x :=
+    ⟨ofLp (complexProdToEuclideanFour.symm x), by
+      rw [toLp_ofLp, LinearIsometryEquiv.apply_symm_apply]⟩
+  simp only [cuspCurve, mem_ofPred_eq, LinearIsometryEquiv.symm_apply_apply, mem_range, cusp,
+    complexProdToEuclideanFour.injective.eq_iff, (toLp_injective 2).eq_iff, Prod.mk.injEq]
+  constructor
+  · rintro ⟨z, rfl, rfl⟩
+    ring
+  · intro hx
+    obtain ⟨z, ha, hb⟩ := (pow_eq_pow_iff_of_coprime (by norm_num : Nat.Coprime 3 2)).mp hx
+    exact ⟨z, ha.symm, hb.symm⟩
+
+/-- **The closure of the punctured cusp is the cuspidal curve.** The closure of the image of
+`ℂ ∖ {0}` is the image of `ℂ`, which adds exactly the origin. -/
+theorem closure_image_cusp_compl_zero : closure (cusp '' {0}ᶜ) = cuspCurve := by
+  rw [isClosedEmbedding_cusp.closure_image_eq, closure_compl_singleton (0 : ℂ), image_univ,
+    range_cusp]
+
+private theorem hasFDerivAt_cusp (z : ℂ) : HasFDerivAt cusp (complexProdL.toContinuousLinearMap.comp
+    (((2 * z) • (1 : ℂ →L[ℝ] ℂ)).prod ((3 * z ^ 2) • (1 : ℂ →L[ℝ] ℂ)))) z := by
+  have h2 := (hasDerivAt_pow 2 z).hasFDerivAt.restrictScalars ℝ
+  have h3 := (hasDerivAt_pow 3 z).hasFDerivAt.restrictScalars ℝ
+  rw [cusp_eq_comp]
+  refine (complexProdL.hasFDerivAt.comp z (h2.prodMk h3)).congr_fderiv ?_
+  ext v
+  simp [mul_comm]
+
+/-- The derivative of the cuspidal map: `d cusp(z) v = (2 z v, 3 z² v)`. -/
+@[simp] theorem fderiv_cusp_apply (z v : ℂ) :
+    fderiv ℝ cusp z v = complexProdToEuclideanFour (toLp 2 (2 * z * v, 3 * z ^ 2 * v)) := by
+  rw [(hasFDerivAt_cusp z).fderiv]
+  simp
+
+/-- The induced metric is `(4|z|² + 9|z|⁴)|dz|²`. The map is weakly conformal everywhere
+and conformal wherever `z ≠ 0`. -/
+theorem inner_fderiv_cusp (z v w : ℂ) :
+    ⟪fderiv ℝ cusp z v, fderiv ℝ cusp z w⟫_ℝ = (4 * ‖z‖ ^ 2 + 9 * ‖z‖ ^ 4) * ⟪v, w⟫_ℝ := by
+  rw [fderiv_cusp_apply, fderiv_cusp_apply, LinearIsometryEquiv.inner_map_map, prod_inner_apply]
+  simp only [← smul_eq_mul (2 * z), ← smul_eq_mul (3 * z ^ 2),
+    TauCeti.real_inner_smul_smul, norm_mul, norm_pow]
+  norm_num
+  ring
+
+/-- The cuspidal map is an immersion exactly away from the origin, where its derivative is zero. -/
+@[simp] theorem injective_fderiv_cusp_iff {z : ℂ} : Injective (fderiv ℝ cusp z) ↔ z ≠ 0 := by
+  refine ⟨?_, fun hz v w h ↦ ?_⟩
+  · rintro h rfl
+    exact zero_ne_one (h (by simp : fderiv ℝ cusp 0 0 = fderiv ℝ cusp 0 1))
+  · simp only [fderiv_cusp_apply, complexProdToEuclideanFour.injective.eq_iff,
+      (toLp_injective 2).eq_iff, Prod.mk.injEq] at h
+    exact mul_left_cancel₀ (mul_ne_zero two_ne_zero hz) h.1
+
+/-- The coordinates of the cuspidal map are harmonic: they are real and imaginary parts of the
+holomorphic functions `z²` and `z³`. -/
+theorem harmonicAt_cusp (z : ℂ) : HarmonicAt cusp z := by
+  rw [cusp_eq_comp]
+  exact ((((contDiff_id.pow 2).prodMk (contDiff_id.pow 3) :
+    ContDiff ℂ 2 fun z : ℂ ↦ (z ^ 2, z ^ 3)).contDiffAt).harmonicAt).comp_CLM
+      complexProdL.toContinuousLinearMap
+
+end TauCeti.Manifold.Cusp

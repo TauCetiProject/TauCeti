@@ -182,7 +182,10 @@ right action `(g, n) ↦ gn` and two copies of the morphism induced by the inclu
 coinvariants is a pullback of schemes over `Spec R`: `(g, n) ↦ (g, gn)` identifies `G × N` with
 `G ×_{G/N} G`. -/
 theorem isPullback_specMap_coinvariants :
-    IsPullback (fst _ _) (_root_.CommHopfAlgCat.representedQuotientRightAction H I)
+    IsPullback (fst _ _)
+      (rightTranslationAlong ((Spec.map
+        (CommRingCat.ofHom (CommHopfAlgCat.mkQuotient H I).hom.toAlgHom.toRingHom)).asOver
+        (Spec (CommRingCat.of R))))
       ((Spec.map (CommRingCat.ofHom I.coinvariants.val.toRingHom)).asOver
         (Spec (CommRingCat.of R)))
       ((Spec.map (CommRingCat.ofHom I.coinvariants.val.toRingHom)).asOver

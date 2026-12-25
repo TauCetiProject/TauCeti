@@ -49,6 +49,8 @@ It is a stopping time once the entrance events after `n` are measurable at their
 
 * `Function.hittingAfter_eq_iff`: in well-founded time, a first hit is a hit with no earlier
   visit since the start.
+* `Function.hittingAfter_lt_iff_exists`: a first hit is before a possibly infinite time exactly when
+  some hit is.
 * `Function.min_hittingAfter_congr`: functions which are in the target at the same times before `T`
   have the same hitting time when it is cut at `T`.
 * `MeasureTheory.hittingAfter_comp`: postcomposing the process pulls back the target set.
@@ -94,6 +96,16 @@ theorem Function.hittingAfter_eq_iff {ι α : Type*} [ConditionallyCompleteLinea
   rw [le_antisymm_iff, hittingAfter_le_iff, ← not_lt, hittingAfter_lt_iff]
   simp only [Set.mem_Icc, Set.mem_Ico]
   grind
+
+/-- The first hit from time `t₀` is before `τ` exactly when the path hits the target at some time
+from `t₀` on that is before `τ`. Here `τ` may be infinite; for finite `τ` this is Mathlib's
+`Function.hittingAfter_lt_iff`. -/
+theorem Function.hittingAfter_lt_iff_exists {ι α : Type*} [ConditionallyCompleteLinearOrder ι]
+    {f : ι → α} {A : Set α} {t₀ : ι} {τ : WithTop ι} :
+    hittingAfter f A t₀ < τ ↔ ∃ s, t₀ ≤ s ∧ (s : WithTop ι) < τ ∧ f s ∈ A := by
+  rw [← not_le, le_hittingAfter_iff]
+  simp only [not_forall, not_le, exists_prop]
+  exact exists_congr fun _ ↦ and_congr_right fun _ ↦ and_comm
 
 /-- Moving the start forward no further than the first hit leaves the hitting time unchanged. -/
 theorem Function.hittingAfter_eq_of_le_hittingAfter {ι α : Type*}

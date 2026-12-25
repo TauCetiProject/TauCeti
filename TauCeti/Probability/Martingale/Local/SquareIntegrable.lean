@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Topology.Order.LeftRightLim
-public import TauCeti.Probability.Martingale.SquareIntegrable
+public import TauCeti.Probability.Martingale.SquareIntegrable.Basic
 public import TauCeti.Probability.Process.LocalProperty
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.Probability.Martingale.ContinuousStopping

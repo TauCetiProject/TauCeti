@@ -9,6 +9,7 @@ public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.LevyProcesses.CharFun
 public import TauCeti.Probability.LevyProcesses.Moments
 import Mathlib.Probability.ConditionalExpectation
+import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.SecondMoment
 
 /-!
@@ -104,24 +105,8 @@ theorem martingale_sub_mul_integral (hX : IsLevyProcessInLaw X P) (hℱ : Strong
     (h1 : Integrable (X 1) P) :
     Martingale (fun t ω ↦ X t ω - t * ∫ ω, X 1 ω ∂P) ℱ P := by
   have := hX.isProbabilityMeasure
-  refine ⟨fun t ↦ (hℱ t).sub stronglyMeasurable_const, fun {s t} hst ↦ ?_⟩
-  set m := ∫ ω, X 1 ω ∂P
-  -- `X t - t m` is the past value `X s - t m` plus an increment independent of `ℱ s`.
-  have hD : Integrable (fun ω ↦ X t ω - X s ω) P :=
-    (hX.integrable_eval h1 t).sub (hX.integrable_eval h1 s)
-  have hS : Integrable (fun ω ↦ X s ω - t * m) P :=
-    (hX.integrable_eval h1 s).sub (integrable_const _)
-  have hsplit : (fun ω ↦ X t ω - t * m) = (fun ω ↦ X t ω - X s ω) + fun ω ↦ X s ω - t * m := by
-    ext ω
-    simp only [Pi.add_apply]
-    ring
-  simp only [hsplit]
-  filter_upwards [condExp_add hD hS (ℱ s),
-    hX.condExp_comp_sub_eq_integral hst (hindep hst) (f := fun x ↦ x) aestronglyMeasurable_id]
-    with ω h₁ h₂
-  rw [h₁, Pi.add_apply, h₂, condExp_of_stronglyMeasurable (f := fun ω ↦ X s ω - t * m) (ℱ.le s)
-    ((hℱ s).sub stronglyMeasurable_const) hS, hX.integral_eval, NNReal.coe_sub hst]
-  ring
+  convert hℱ.martingale_sub_integral_of_indep_sub (hX.integrable_eval h1) hindep using 4 with t
+  exact (hX.integral_eval t).symm
 
 /-- **The exponential martingale of a Lévy process.** If `X` is adapted to `ℱ` and every
 increment `X t - X s`, `s ≤ t`, is independent of `ℱ s`, then for every `u`,
