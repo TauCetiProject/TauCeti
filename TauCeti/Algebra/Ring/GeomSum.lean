@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Nat.ModEq
 import TauCeti.Algebra.BigOperators.Finset.Periodic
+import Mathlib.Tactic.Ring
 
 /-!
 # Geometric sums in semirings and rings
@@ -43,6 +44,9 @@ and `[n]_x ∣ [n]_{x ^ c}` for `c` coprime to `n`.
 * `Commute.sq_add_add_one_eq_zero_iff_eq_or_eq_sq`,
   `TauCeti.sq_add_add_one_eq_zero_iff_eq_or_eq_sq`: in a semiring without zero divisors, the roots
   of `T² + T + 1` commuting with a root `ω` are `ω` and `ω²`.
+* `TauCeti.pow_four_eq_self_iff`, `TauCeti.pow_four_eq_self_iff_of_sq_add_add_one`: in a
+  commutative ring without zero divisors, the roots of `x⁴ = x` are `0`, `1` and the roots of
+  `T² + T + 1`, so `0`, `1`, `ω` and `ω²` given one root `ω`.
 * `TauCeti.prod_geom_sum_ne_zero_iff`: in a commutative semiring with `IsRightCancelMulZero`
   and for `x ≠ 1`, a product of `x`-integers is nonzero exactly when every index `dᵢ` satisfies
   `x ^ dᵢ ≠ 1`.
@@ -204,6 +208,19 @@ its square `ω²`. -/
 theorem sq_add_add_one_eq_zero_iff_eq_or_eq_sq {R : Type*} [CommSemiring R] [NoZeroDivisors R]
     {ω : R} (hω : ω ^ 2 + ω + 1 = 0) {x : R} : x ^ 2 + x + 1 = 0 ↔ x = ω ∨ x = ω ^ 2 :=
   (Commute.all x ω).sq_add_add_one_eq_zero_iff_eq_or_eq_sq hω
+
+/-- In a commutative ring without zero divisors, the roots of `x⁴ = x` are `0`, `1` and the roots
+of `T² + T + 1`, since `x⁴ - x = x (x - 1) (x² + x + 1)`. -/
+theorem pow_four_eq_self_iff {R : Type*} [CommRing R] [NoZeroDivisors R] {x : R} :
+    x ^ 4 = x ↔ x = 0 ∨ x = 1 ∨ x ^ 2 + x + 1 = 0 := by
+  rw [← sub_eq_zero, show x ^ 4 - x = x * ((x - 1) * (x ^ 2 + x + 1)) by ring, mul_eq_zero,
+    mul_eq_zero, sub_eq_zero]
+
+/-- In a commutative ring without zero divisors containing a root `ω` of `T² + T + 1`, the roots
+of `x⁴ = x` are `0`, `1`, `ω` and `ω²`. -/
+theorem pow_four_eq_self_iff_of_sq_add_add_one {R : Type*} [CommRing R] [NoZeroDivisors R]
+    {ω : R} (hω : ω ^ 2 + ω + 1 = 0) {x : R} : x ^ 4 = x ↔ x = 0 ∨ x = 1 ∨ x = ω ∨ x = ω ^ 2 := by
+  rw [pow_four_eq_self_iff, sq_add_add_one_eq_zero_iff_eq_or_eq_sq hω]
 
 /-! ### Products, factorizations, and divisibility of geometric sums -/
 

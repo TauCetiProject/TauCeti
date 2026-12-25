@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Verma
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.LocallyNilpotent
 import TauCeti.Algebra.Algebra.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
@@ -558,31 +557,6 @@ theorem finrank_irreducibleIntegrable_of_subsingleton (hq : IsGenericQuantumPara
   simpa using finrank_eq_card_basis (IrreducibleIntegrable.basisOfSubsingleton hq i hn)
 
 end RankOne
-
-namespace IrreducibleIntegrable
-
-/-- For generic `q`, let `x ∈ V(λ)` be nonzero of weight `ν` with `Eᵢ x = 0`. Then
-`n = ⟨ν, hᵢ⟩ ≥ 0` and
-`Fᵢⁿ⁺¹ x = 0`. -/
-theorem coweight_nonneg_and_f_pow_smul_eq_zero
-    (hq : IsGenericQuantumParameter q) {lam nu : X} {i : ι}
-    {x : IrreducibleIntegrable D q lam} (hx : x ∈ weightSpace D q _ nu) (hx0 : x ≠ 0)
-    (he : e D q i • x = 0) :
-    0 ≤ D.coweight nu i ∧ f D q i ^ ((D.coweight nu i).toNat + 1) • x = 0 := by
-  have hgen (k : ι) := hq.pow (D.symmetrizer_pos k)
-  have hF : ∃ N : ℕ, f D q i ^ N • x = 0 := by
-    obtain ⟨u, rfl⟩ := exists_smul_highestVector_eq x
-    exact exists_f_pow_smul_smul_eq_zero (fun j _ => quantumFactorial_ne_zero (hgen i) _) u
-      ⟨_, f_pow_toNat_succ_smul_highestVector_eq_zero i⟩
-  have h0 : 0 ≤ D.coweight nu i := by
-    by_contra! h
-    exact hx0 (eq_zero_of_e_smul_eq_zero_of_pairing_neg i (hgen i) hx he hF
-      (by rwa [← D.coweight_def]))
-  refine ⟨h0, ?_⟩
-  have h := f_pow_smul_eq_zero_of_e_smul_eq_zero i (hgen i) hx he hF
-  rwa [← D.coweight_def, Int.toNat_add h0 zero_le_one] at h
-
-end IrreducibleIntegrable
 
 end QuantizedEnvelopingAlgebra
 

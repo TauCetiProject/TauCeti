@@ -51,7 +51,6 @@ From these data one gets a measure `θ_l` on `G_l` for every floor `l`
   `TauCeti.PlaceData.floorMeasure_succ_top`, `TauCeti.PlaceData.floorMeasure_of_gt`: the measure
   `θ_l` on each floor.
 * `TauCeti.measurable_frameOrbitPoint`: `σ ↦ σ⁻¹ f_b` is measurable.
-* `TauCeti.PlaceData.isUnit_gram`: the matrix `T` of a place datum is invertible.
 * `TauCeti.PlaceData.measureH_ne_zero`: the measure `μ_H` is nonzero.
 * `TauCeti.PlaceData.ae_floorMeasure_mem_floorFixingSubgroup`: `θ_l` is carried by `G_l`.
 
@@ -182,12 +181,6 @@ attribute [instance] sFinite_topFloorMeasure sFinite_measureH neZero_measureH
 
 variable {P : HermitianPlace A} {hT : T.IsHermitian} {ι : Type*} [Fintype ι] [DecidableEq ι]
   {m : ℕ} (F : PlaceData P ϱ hT ι m) {l : ℕ}
-
-include F in
-/-- The matrix `T` of a place datum is invertible: its determinant is a unit. -/
-theorem isUnit_gram : IsUnit T := by
-  obtain ⟨u, hu, -⟩ := F.exists_det_eq
-  exact (isUnit_iff_isUnit_det T).2 (hu ▸ u.isUnit)
 
 /-- The measure `μ_H` of a place datum is nonzero. -/
 @[simp]

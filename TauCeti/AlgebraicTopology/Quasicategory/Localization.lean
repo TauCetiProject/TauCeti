@@ -389,25 +389,8 @@ theorem of_functorCategoryIso {X Y : SSet.{u}} {f : C ⟶ D} (hf : IsLocalizatio
         (Φ E).hom ≫ functorsInverting.precomp f hf.isIso_homotopyCategoryHomMk_map _ := by
       rw [← cancel_mono (functorsInverting W (F E)).ι]
       simp [ψ, hΦΨ]
-    let A : QCat.{u} := ⟨(ihom Y).obj E, inferInstance⟩
-    let A' : QCat.{u} := ⟨(ihom D).obj (F E), inferInstance⟩
-    let B : QCat.{u} := ⟨functorsInverting W' E, inferInstance⟩
-    let B' : QCat.{u} := ⟨functorsInverting W (F E), inferInstance⟩
-    have heq : ObjectProperty.homMk (X := A) (Y := B) (functorsInverting.precomp f' hW' E) ≫
-        ObjectProperty.homMk (X := B) (Y := B') ψ.hom =
-        (ObjectProperty.isoMk (P := Quasicategory) (X := A) (Y := A') (Φ E)).hom ≫
-          ObjectProperty.homMk (X := A') (Y := B')
-            (functorsInverting.precomp f hf.isIso_homotopyCategoryHomMk_map _) := by
-      ext1
-      exact hψ
-    have h : QCat.IsCategoricalEquivalence
-        (ObjectProperty.homMk (X := A) (Y := B) (functorsInverting.precomp f' hW' E) ≫
-          ObjectProperty.homMk (X := B) (Y := B') ψ.hom) :=
-      heq ▸ (QCat.IsCategoricalEquivalence.of_isIso
-        (ObjectProperty.isoMk (P := Quasicategory) (X := A) (Y := A') (Φ E)).hom).comp
-        (hf.isCategoricalEquivalence (F E))
-    exact (QCat.IsCategoricalEquivalence.of_isIso
-      (ObjectProperty.isoMk (P := Quasicategory) (X := B) (Y := B') ψ).hom).of_comp_right h
+    exact (QCat.IsCategoricalEquivalence.iff_of_comm_iso (Φ E) ψ hψ).2
+      (hf.isCategoricalEquivalence (F E))
 
 /-- A localization with quasicategory target sends every marked edge to an equivalence. -/
 lemma isEquivalence_map [Quasicategory D] {f : C ⟶ D} (hf : IsLocalization f W)

@@ -131,19 +131,6 @@ theorem isLiftable_reflection : ArtinGroup.IsLiftable D.coxeterMatrix D.reflecti
   (ArtinGroup.isLiftable_iff _ _).mpr
     (D.coxeterMatrix.isLiftable_iff.mp D.reflection_mul_reflection_pow_coxeterMatrix).2
 
-/-- Reversing both alternating words of length `mᵢⱼ` gives equal products of reflections on
-`X`. For finite `mᵢⱼ` these are the two reduced words of the dihedral longest element. -/
-theorem prod_map_reflection_reverse_alternatingWord (i j : ι) :
-    ((CoxeterSystem.alternatingWord i j (D.coxeterMatrix i j)).reverse.map D.reflection).prod =
-      ((CoxeterSystem.alternatingWord j i (D.coxeterMatrix i j)).reverse.map
-        D.reflection).prod := by
-  have h := (ArtinGroup.isLiftable_iff _ _).mp D.isLiftable_reflection i j
-  rw [CoxeterSystem.braidWord, CoxeterSystem.braidWord, D.coxeterMatrix.symmetric j i] at h
-  rw [reverse_alternatingWord, reverse_alternatingWord]
-  split_ifs
-  · exact h.symm
-  · exact h
-
 /-! ### The actions of the Coxeter group -/
 
 /-- The action of the Coxeter group of `TauCeti.CartanDatum.coxeterMatrix` on the coweight lattice

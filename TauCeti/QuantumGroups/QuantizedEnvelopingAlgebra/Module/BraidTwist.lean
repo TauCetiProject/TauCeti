@@ -205,10 +205,8 @@ theorem exists_f_pow_smul_braidTwist_quantumDividedPower_f_smul_eq_zero
       (fun j _ => quantumFactorial_ne_zero (hgen k) _)
       (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n) hnil
     refine ⟨N, ?_⟩
-    have h1 : f D q k ^ N = quantumFactorial (q ^ D.symmetrizer k) N •
-        quantumDividedPower (q ^ D.symmetrizer k) (f D q k) N := by
-      rw [quantumDividedPower_def, smul_smul,
-        mul_inv_cancel₀ (quantumFactorial_ne_zero (hgen k) N), one_smul]
+    have h1 := (quantumFactorial_smul_quantumDividedPower (quantumFactorial_ne_zero (hgen k) N)
+      (f D q k)).symm
     rw [h1, map_smul, braidOperator_quantumDividedPower_f_of_ne hgen hik, smul_assoc,
       Finset.sum_smul, Finset.sum_eq_zero, smul_zero]
     intro r _
@@ -243,13 +241,11 @@ noncomputable def braidMap : V →ₗ[K] V :=
   have he (k : ι) := e_smul_braidTwist_quantumDividedPower_f_smul hgen
     highestVector_mem_weightSpace (e_smul_highestVector i) hF (e_smul_highestVector k)
   (braidTwist hgen i V).symm.toLinearMap ∘ₗ
-    (lift (braidTwist hgen i V x) (mem_weightSpace.mp hx) he fun k => by
-      have h := f_pow_smul_eq_zero_of_e_smul_eq_zero k (hgen k) hx (he k)
+    (lift (braidTwist hgen i V x) (mem_weightSpace.mp hx) he fun k =>
+      f_pow_toNat_succ_smul_eq_zero_of_e_smul_eq_zero k (hgen k) hx (he k)
         (exists_f_pow_smul_braidTwist_quantumDividedPower_f_smul_eq_zero hgen
           (e_smul_highestVector i) hF
-          ⟨_, f_pow_toNat_succ_smul_highestVector_eq_zero k⟩)
-      rwa [← D.coweight_def, Int.toNat_add (D.isDominant_iff.mp hlam k) zero_le_one]
-        at h).restrictScalars K
+          ⟨_, f_pow_toNat_succ_smul_highestVector_eq_zero k⟩)).restrictScalars K
 
 @[simp]
 theorem braidMap_highestVector : braidMap hgen i hlam (highestVector D q lam) =

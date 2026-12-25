@@ -11,6 +11,7 @@ import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.QuantumGroups.HalfAlgebra.Rename
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BraidTwist
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.Integrable
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.TensorProduct
 
@@ -120,7 +121,8 @@ private theorem extremal_smul_highestVector_mem_and_ne_zero {i j : ι} {k : ℕ}
     obtain ⟨hx, hx0⟩ := ih (i := j) (j := i) (by omega)
     have he := IrreducibleIntegrable.e_smul_eq_zero_of_mem_weightSpace_alternatingWord hlam hq
       (i := j) (j := i) (by omega) hx
-    have h0 := (IrreducibleIntegrable.coweight_nonneg_and_f_pow_smul_eq_zero hq hx hx0 he).1
+    have h0 := coweight_nonneg_of_e_smul_eq_zero j (hgen j) hx hx0 he
+      ((isIntegrable_irreducibleIntegrable hq).exists_pow_f_smul_eq_zero j _)
     rw [CoxeterSystem.alternatingWord_succ, List.concat_eq_append, List.reverse_append,
       List.reverse_singleton, List.singleton_append, extremal_cons_smul]
     set nu := ((alternatingWord j i k).reverse.map D.reflection).prod lam with hnu
@@ -153,9 +155,12 @@ private theorem extremal_add_smul_tmul {i j : ι} {k : ℕ} (hk : k ≤ D.coxete
     have key {nu : X} (hnu : D.IsDominant nu) := by
       obtain ⟨hx, hx0⟩ := extremal_smul_highestVector_mem_and_ne_zero hq hnu (i := j) (j := i)
         (k := k) (by omega)
-      exact And.intro hx (IrreducibleIntegrable.coweight_nonneg_and_f_pow_smul_eq_zero hq hx hx0
-        (IrreducibleIntegrable.e_smul_eq_zero_of_mem_weightSpace_alternatingWord hnu hq
-          (by omega) hx))
+      have he := IrreducibleIntegrable.e_smul_eq_zero_of_mem_weightSpace_alternatingWord hnu hq
+        (by omega) hx
+      have hF := (isIntegrable_irreducibleIntegrable (D := D) (lam := nu) hq)
+        |>.exists_pow_f_smul_eq_zero j
+      exact And.intro hx (And.intro (coweight_nonneg_of_e_smul_eq_zero j (hgen j) hx hx0 he (hF _))
+        (f_pow_toNat_succ_smul_eq_zero_of_e_smul_eq_zero j (hgen j) hx he (hF _)))
     obtain ⟨-, h0, hF⟩ := key hlam
     obtain ⟨hx', h0', hF'⟩ := key hmu
     rw [CoxeterSystem.alternatingWord_succ, List.concat_eq_append, List.reverse_append,
@@ -206,7 +211,10 @@ private theorem extremal_smul_highestVector_eq_add {i j : ι}
   have h1m := (extremal_smul_highestVector_mem_and_ne_zero hq hmu
     (le_refl (D.coxeterMatrix i j))).2
   rw [← hl, ← hm, ← h1] at h2
-  rw [← D.prod_map_reflection_reverse_alternatingWord] at hy
+  have hreverse :=
+    ArtinGroup.IsLiftable.prod_map_reverse_braidWord D.coxeterMatrix D.isLiftable_reflection i j
+  rw [CoxeterSystem.braidWord, CoxeterSystem.braidWord, D.coxeterMatrix.symmetric j i] at hreverse
+  rw [← hreverse] at hy
   rw [IrreducibleIntegrable.weightSpace_list_prod_reflection_eq_span hgen (hlam.add hmu) _ hq]
     at hx hy
   obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp hx

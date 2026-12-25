@@ -128,15 +128,29 @@ instance instModuleBase : Module K (CoeffTwist φ.toRingEquiv V) := inferInstanc
 @[expose]
 def ofLinearEquiv : V ≃ₗ[K] CoeffTwist φ.toRingEquiv V := LinearEquiv.refl K V
 
-variable {V} [Module A V]
+@[simp]
+theorem ofLinearEquiv_apply (v : V) : ofLinearEquiv φ V v = of φ.toRingEquiv V v :=
+  (rfl)
+
+@[simp]
+theorem ofLinearEquiv_symm_apply (x : CoeffTwist φ.toRingEquiv V) :
+    (ofLinearEquiv φ V).symm x = (of φ.toRingEquiv V).symm x :=
+  (rfl)
+
+variable {V}
+
+/-- The additive equivalence into the twist preserves scalar multiplication by `K`. -/
+@[simp]
+theorem base_smul_of (c : K) (v : V) : c • of φ.toRingEquiv V v = of φ.toRingEquiv V (c • v) :=
+  (rfl)
+
+variable [Module A V]
 
 /-- `a` acts on the `φ`-twist as `φ⁻¹(a)` acts on `V`. -/
-@[simp]
 theorem smul_ofLinearEquiv (a : A) (v : V) :
     a • ofLinearEquiv φ V v = ofLinearEquiv φ V (φ.symm a • v) :=
   (rfl)
 
-@[simp]
 theorem ofLinearEquiv_symm_smul (a : A) (x : CoeffTwist φ.toRingEquiv V) :
     (ofLinearEquiv φ V).symm (a • x) = φ.symm a • (ofLinearEquiv φ V).symm x := by
   rw [LinearEquiv.symm_apply_eq, ← smul_ofLinearEquiv, LinearEquiv.apply_symm_apply]
