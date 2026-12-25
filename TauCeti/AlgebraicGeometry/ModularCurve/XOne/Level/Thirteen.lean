@@ -8,10 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.HyperellipticCurve.Point.Basic
 public import TauCeti.AlgebraicGeometry.HyperellipticCurve.Smooth
 public import TauCeti.AlgebraicGeometry.ModularCurve.YOne.Level.Thirteen
--- Proof-only: uniqueness of finite fields, explicit models of `𝔽₄` and `𝔽₉`, the pseudo-division
--- step for resultants and the discriminant as a resultant.
-import Mathlib.Algebra.QuadraticAlgebra.Basic
-import Mathlib.FieldTheory.Finite.GaloisField
+-- Proof-only: explicit finite models of `𝔽₄` and `𝔽₉`, the pseudo-division step for resultants
+-- and the discriminant as a resultant.
+import TauCeti.Algebra.QuadraticAlgebra.Basic
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import TauCeti.RingTheory.Polynomial.Resultant.PseudoDivision
 
@@ -73,8 +72,9 @@ The discriminant of the Weierstrass form is the resultant of the sextic and its 
 is computed by five fraction-free pseudo-division steps
 (`Polynomial.pow_mul_resultant_eq_of_C_mul_eq`) rather than as an `11 × 11` Sylvester
 determinant. The point counts over a finite field `K` are transported along a ring isomorphism
-`K ≃+* F` (`FiniteField.ringEquivOfCardEq`) to an explicit field `F`: `ZMod 2` or `ZMod 3`, or the
-quadratic algebra `𝔽₂[t]/(t² - 1 - t)` or `𝔽₃[t]/(t² + 1)`, where they are decided.
+`K ≃+* F` (`TauCeti.HyperellipticCurve.Model.pointCount_map_int_of_card_eq`) to an explicit field
+`F`: `ZMod 2` or `ZMod 3`, or the quadratic algebra `𝔽₂[t]/(t² - 1 - t)` or `𝔽₃[t]/(t² + 1)`,
+where they are decided.
 
 ## References
 
@@ -254,39 +254,23 @@ theorem pointCount_map :
   rw [Model.pointCount_def, Nat.card_congr (affinePointEquiv K), hh, hf, Nat.card_congr hinf,
     Nat.card_coe_set_eq, Set.ncard_pair (by simp)]
 
-variable {K} {L : Type*} [Field L]
-
-/-- The number of points of the model is the same over isomorphic fields. -/
-private theorem pointCount_map_congr (e : K ≃+* L) :
-    (model.map (Int.castRingHom L)).pointCount = (model.map (Int.castRingHom K)).pointCount := by
-  rw [← Model.pointCount_map_ringEquiv _ e, Model.map_map]
-  congr 2
-  exact RingHom.ext_int _ _
-
 end Field
 
 /-- `t² = 1 + t` has no root in `𝔽₂`, so the quadratic algebra `𝔽₂[t]/(t² - 1 - t)` is a field,
 with four elements. -/
-local instance fact_quadraticAlgebra_zmod_two : Fact (∀ r : ZMod 2, r ^ 2 ≠ 1 + 1 * r) :=
+private local instance fact_quadraticAlgebra_zmod_two : Fact (∀ r : ZMod 2, r ^ 2 ≠ 1 + 1 * r) :=
   ⟨by decide⟩
 
 /-- `-1` is not a square in `𝔽₃`, so the quadratic algebra `𝔽₃[t]/(t² + 1)` is a field, with nine
 elements. -/
-local instance fact_quadraticAlgebra_zmod_three : Fact (∀ r : ZMod 3, r ^ 2 ≠ -1 + 0 * r) :=
+private local instance fact_quadraticAlgebra_zmod_three : Fact (∀ r : ZMod 3, r ^ 2 ≠ -1 + 0 * r) :=
   ⟨by decide⟩
-
-/-- Over a finite field `K` with an explicit model `F` of the same cardinality, the point count is
-the number of affine solutions over `F` plus `2`. -/
-private theorem pointCount_map_of_card_eq {K F : Type*} [Field K] [Fintype K] [Field F] [Fintype F]
-    (hKF : Fintype.card K = Fintype.card F) :
-    (model.map (Int.castRingHom K)).pointCount = Nat.card {p : F × F // Equation p.1 p.2} + 2 := by
-  rw [pointCount_map_congr (FiniteField.ringEquivOfCardEq hKF).symm, pointCount_map]
 
 /-- **`#C(𝔽₂) = 6`**: over a field with two elements the model has four affine points and the two
 points at infinity. -/
 theorem pointCount_map_of_card_eq_two {K : Type*} [Field K] [Fintype K]
     (hK : Fintype.card K = 2) : (model.map (Int.castRingHom K)).pointCount = 6 := by
-  rw [pointCount_map_of_card_eq (F := ZMod 2) (by rw [hK, ZMod.card])]
+  rw [Model.pointCount_map_int_of_card_eq (L := ZMod 2) _ (by rw [hK, ZMod.card]), pointCount_map]
   simp only [equation_iff]
   rw [Nat.card_eq_fintype_card]
   decide
@@ -295,7 +279,7 @@ theorem pointCount_map_of_card_eq_two {K : Type*} [Field K] [Fintype K]
 two points at infinity. -/
 theorem pointCount_map_of_card_eq_three {K : Type*} [Field K] [Fintype K]
     (hK : Fintype.card K = 3) : (model.map (Int.castRingHom K)).pointCount = 6 := by
-  rw [pointCount_map_of_card_eq (F := ZMod 3) (by rw [hK, ZMod.card])]
+  rw [Model.pointCount_map_int_of_card_eq (L := ZMod 3) _ (by rw [hK, ZMod.card]), pointCount_map]
   simp only [equation_iff]
   rw [Nat.card_eq_fintype_card]
   decide
@@ -310,9 +294,8 @@ private theorem pointCount_map_of_card_eq_sq {K R : Type*} [Field K] [Fintype K]
       Nat.card {q : (R × R) × (R × R) // Equation (⟨q.1.1, q.1.2⟩ : QuadraticAlgebra R a b)
         ⟨q.2.1, q.2.2⟩} + 2 := by
   let e := QuadraticAlgebra.equivProd a b
-  let _ : Fintype (QuadraticAlgebra R a b) := Fintype.ofEquiv _ e.symm
-  rw [pointCount_map_of_card_eq (F := QuadraticAlgebra R a b)
-    (by rw [hK, Fintype.card_congr e, Fintype.card_prod, sq]),
+  rw [Model.pointCount_map_int_of_card_eq (L := QuadraticAlgebra R a b) _
+    (by rw [hK, Fintype.card_congr e, Fintype.card_prod, sq]), pointCount_map,
     ← Nat.card_congr ((e.symm.prodCongr e.symm).subtypeEquiv fun _ ↦ Iff.rfl)]
   simp only [e, Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd,
     QuadraticAlgebra.equivProd_symm_apply]

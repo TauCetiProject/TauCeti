@@ -7,10 +7,12 @@ module
 
 public import TauCeti.AlgebraicGeometry.HyperellipticCurve.Model
 public import Mathlib.SetTheory.Cardinal.Finite
+-- Proof-only: finite fields of the same cardinality are isomorphic.
+import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.Tactic.Ring
 
 /-!
-# Affine points on a hyperelliptic model
+# Points of a hyperelliptic model
 
 For a Weierstrass `Model` over a commutative ring, `Model.AffinePoint` consists of the
 solutions of `y² + h(x) y = f(x)`. The map `Model.AffinePoint.involution` fixes the
@@ -26,7 +28,10 @@ points on the line `z = 0` all lie in the chart `x = 1`, where the equation beco
 `y² + h_{g+1} y = f_{2g+2}` in terms of the coefficients of `x ^ (g + 1)` in `h` and of
 `x ^ (2g + 2)` in `f`. `Model.pointCount` counts the points of both charts; when the model is
 smooth this is the number of `K`-points of the smooth projective curve it defines. It is unchanged
-by an isomorphism of fields (`Model.pointCount_map_ringEquiv`).
+by an isomorphism of fields (`Model.pointCount_map_ringEquiv`). For a model over `ℤ`, the count of
+its base change to a field therefore depends only on the field up to isomorphism
+(`Model.pointCount_map_int_congr`), and over a finite field only on its number of elements
+(`Model.pointCount_map_int_of_card_eq`).
 -/
 
 public section
@@ -117,6 +122,21 @@ theorem pointCount_map_ringEquiv (W : Model K g) (e : K ≃+* L) :
       rw [← e.injective.eq_iff]
       simp [map_f, map_h])
   rw [pointCount_def, pointCount_def, Nat.card_congr hpt, Nat.card_congr hinf]
+
+/-- The number of points of the base change of a model over `ℤ` to a field is the same over
+isomorphic fields. -/
+theorem pointCount_map_int_congr (W : Model ℤ g) (e : K ≃+* L) :
+    (W.map (Int.castRingHom L)).pointCount = (W.map (Int.castRingHom K)).pointCount := by
+  rw [← pointCount_map_ringEquiv _ e, map_map]
+  congr 2
+  exact RingHom.ext_int _ _
+
+/-- The number of points of the base change of a model over `ℤ` to a finite field depends only on
+the number of elements of the field. -/
+theorem pointCount_map_int_of_card_eq [Fintype K] [Fintype L] (W : Model ℤ g)
+    (h : Fintype.card K = Fintype.card L) :
+    (W.map (Int.castRingHom K)).pointCount = (W.map (Int.castRingHom L)).pointCount :=
+  (pointCount_map_int_congr W (FiniteField.ringEquivOfCardEq h)).symm
 
 end Field
 
