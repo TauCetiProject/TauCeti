@@ -9,9 +9,11 @@ public import Mathlib.RingTheory.Grassmannian
 public import TauCeti.LinearAlgebra.TensorProduct.Kernel
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
+import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.RingTheory.Flat.LocallyFree
 import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.RingTheory.Spectrum.Prime.Rank.Exact
+import TauCeti.RingTheory.Spectrum.Prime.Rank.Surjective
 -- Proof-only: the body of `Module.Grassmannian.baseChangeMkQ` is not exposed.
 import all Mathlib.RingTheory.Grassmannian
 
@@ -26,8 +28,8 @@ Grassmannian of a finite module is finitely generated, comparable points are equ
 the Grassmannian of a finite flat module of constant rank `k + l` is a direct summand of constant
 rank `l`, extreme-dimension characterisations (`G(0, M; R)` has unique point `⊤`, `G(k, M; R)` is
 empty when `M` is finite of rank `< k` at some prime, and `G(n, M; R)` has unique point `⊥`
-when `M` is finite projective of constant rank `n`), field-point dimensions (`finrank_quotient`,
-`finrank_toSubmodule`), and the behaviour of
+when `M` is finite projective of constant rank `n`), ranks of points over an integral domain
+(`finrank_quotient`, `finrank_toSubmodule`), and the behaviour of
 `Module.Grassmannian.baseChangeMkQ`, the map underlying base change of points, on pure tensors and
 on vectors coming from `A ⊗[R] M`. In particular a vector of a point maps into each of its base
 changes, and, when `B` is an `A`-algebra, the base change of `N` along the structure map is the
@@ -69,8 +71,8 @@ of `M`, naturally in `A`. This is the functorial form of base change of the Gras
 * `Module.Grassmannian.toSubmodule_eq_top_zero`, `Module.Grassmannian.isEmpty_of_rankAtStalk_lt`,
   and `Module.Grassmannian.toSubmodule_eq_bot_of_rankAtStalk_eq`: extreme-dimension behaviour of
   `G(k, M; R)`.
-* `Module.Grassmannian.finrank_quotient` and `Module.Grassmannian.finrank_toSubmodule`: dimensions
-  of `V ⧸ N` and `N` for a field point `N ∈ G(k, V; K)`.
+* `Module.Grassmannian.finrank_quotient` and `Module.Grassmannian.finrank_toSubmodule`: ranks
+  of `M ⧸ N` and `N` for a point `N ∈ G(k, M; R)` over an integral domain `R`.
 * `Module.Grassmannian.baseChangeMkQ_tmul`: `baseChangeMkQ B N` sends `b ⊗ₜ m` to
   `b ⊗ₜ [1 ⊗ₜ m]`.
 * `Module.Grassmannian.baseChangeMkQ_rTensor`: `baseChangeMkQ B N` sends the image of
@@ -210,16 +212,8 @@ theorem isEmpty_of_rankAtStalk_lt [Module.Finite R M]
     (h : ∃ p, rankAtStalk (R := R) M p < k) : IsEmpty G(k, M; R) := by
   refine ⟨fun N ↦ ?_⟩
   obtain ⟨p, hp⟩ := h
-  -- The projective quotient `M ⧸ N` embeds in `M` as a direct summand, also after localization.
-  obtain ⟨g, hg⟩ := Module.projective_lifting_property N.toSubmodule.mkQ LinearMap.id
-    N.toSubmodule.mkQ_surjective
-  have hinj : Function.Injective (g.baseChange (Localization.AtPrime p.asIdeal)) :=
-    .of_comp (f := N.toSubmodule.mkQ.baseChange _) <| by
-      rw [← LinearMap.coe_comp, ← LinearMap.baseChange_comp, hg, LinearMap.baseChange_id]
-      exact Function.injective_id
-  have hle := LinearMap.finrank_le_finrank_of_injective hinj
-  rw [← rankAtStalk_eq_finrank_tensorProduct, ← rankAtStalk_eq_finrank_tensorProduct,
-    N.rankAtStalk_eq] at hle
+  have hle := N.toSubmodule.mkQ.rankAtStalk_le_of_surjective N.toSubmodule.mkQ_surjective p
+  rw [N.rankAtStalk_eq] at hle
   omega
 
 /-- If `M` is finite flat over `R` of constant rank `n`, then every point of `G(n, M; R)` is the
@@ -284,26 +278,34 @@ theorem toSubmodule_ofFinrankQuotient (W : Submodule K V) [Module.Finite K (V �
     (ofFinrankQuotient W h).toSubmodule = W := by
   rw [ofFinrankQuotient, toSubmodule_ofSurjective, Submodule.ker_mkQ]
 
-/-- Over a field `K`, the quotient of a point `N ∈ G(k, V; K)` has dimension `k`. -/
-@[simp]
-theorem finrank_quotient (N : G(k, V; K)) : Module.finrank K (V ⧸ N.toSubmodule) = k := by
-  have h := congrFun (Module.rankAtStalk_eq_finrank_of_free (R := K) (M := V ⧸ N.toSubmodule)) ⊥
-  simpa [N.rankAtStalk_eq] using h.symm
-
-/-- Over a field `K`, a point `N ∈ G(k, V; K)` has dimension `finrank K V - k`. If `V` is
-infinite-dimensional, then so is `N`, and both sides are zero. -/
-theorem finrank_toSubmodule (N : G(k, V; K)) :
-    Module.finrank K N.toSubmodule = Module.finrank K V - k := by
-  by_cases hV : Module.Finite K V
-  swap
-  · have hN : ¬ Module.Finite K N.toSubmodule := fun _ ↦
-      hV (Module.Finite.of_submodule_quotient N.toSubmodule)
-    rw [Module.finrank_of_not_finite hV, Module.finrank_of_not_finite hN, Nat.zero_sub]
-  have hsum := N.toSubmodule.finrank_quotient_add_finrank
-  rw [N.finrank_quotient] at hsum
-  omega
-
 end Field
+
+section IsDomain
+
+/-- Over an integral domain `R`, the quotient of a point `N ∈ G(k, M; R)` has rank `k`. -/
+@[simp]
+theorem finrank_quotient [IsDomain R] (N : G(k, M; R)) :
+    Module.finrank R (M ⧸ N.toSubmodule) = k := by
+  -- The rank at the generic point is the rank over `R`, as `R` has no zero divisors.
+  have hp := (⊥ : PrimeSpectrum R).asIdeal.primeCompl_le_nonZeroDivisors
+  refine Eq.trans ?_ (N.rankAtStalk_eq ⊥)
+  rw [rankAtStalk, IsLocalization.finrank_eq (Localization.AtPrime (⊥ : PrimeSpectrum R).asIdeal) _
+    hp, IsLocalizedModule.finrank_eq _ (LocalizedModule.mkLinearMap _ _) hp]
+
+/-- Over an integral domain `R`, a point `N ∈ G(k, M; R)` has rank `finrank R M - k`. If `M` has
+infinite rank, then so does `N`, and both sides are zero. -/
+theorem finrank_toSubmodule [IsDomain R] (N : G(k, M; R)) :
+    Module.finrank R N.toSubmodule = Module.finrank R M - k := by
+  have hsum := N.toSubmodule.rank_quotient_add_rank
+  rw [← Module.finrank_eq_rank, N.finrank_quotient] at hsum
+  rw [Module.finrank, Module.finrank, ← hsum]
+  obtain hN | hN := lt_or_ge (Module.rank R N.toSubmodule) Cardinal.aleph0
+  · rw [Cardinal.toNat_add Cardinal.natCast_lt_aleph0 hN, Cardinal.toNat_natCast,
+      Nat.add_sub_cancel_left]
+  · rw [Cardinal.toNat_apply_of_aleph0_le hN,
+      Cardinal.toNat_apply_of_aleph0_le (hN.trans (self_le_add_left _ _)), Nat.zero_sub]
+
+end IsDomain
 
 @[simp]
 theorem baseChangeMkQ_tmul {A B : Type w} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
