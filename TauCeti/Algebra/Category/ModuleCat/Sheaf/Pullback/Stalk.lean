@@ -29,6 +29,10 @@ same linear maps into every `T`, and the comparison is the map inducing this bij
 
 ## Main declarations
 
+* `TauCeti.SheafOfModules.pullbackUnitApp`: the unit `G ⟶ f_* f^* G` on sections, which is
+  semilinear (`TauCeti.SheafOfModules.pullbackUnitApp_smul`), commutes with restriction
+  (`TauCeti.SheafOfModules.map_pullbackUnitApp`) and is natural in `G`
+  (`TauCeti.SheafOfModules.pullback_map_val_app_pullbackUnitApp`);
 * `TauCeti.SheafOfModules.pullbackStalkHomEquiv`: linear maps out of `(f^* G)_y` are the
   `𝒪_{X,f(y)}`-linear maps out of `G_{f(y)}`, for `T` with `𝒪_{X,f(y)}` acting through the stalk
   map, through the germs of the unit;
@@ -37,7 +41,9 @@ same linear maps into every `T`, and the comparison is the map inducing this bij
   `TauCeti.SheafOfModules.pullbackStalkEquiv_tmul_germ`;
 * `TauCeti.SheafOfModules.pullbackStalk_isBaseChange`: equivalently, the map
   `TauCeti.SheafOfModules.toPullbackStalk`, `G_{f(y)} → (f^* G)_y`, `m_{f(y)} ↦ (η m)_y`, exhibits
-  `(f^* G)_y` as a scalar extension of `G_{f(y)}`;
+  `(f^* G)_y` as a scalar extension of `G_{f(y)}`. This map is the stalk map of the unit followed
+  by `(f_* f^* G)_{f(y)} → (f^* G)_y`
+  (`TauCeti.SheafOfModules.stalkPushforward_stalkFunctor_map_unit`);
 * `TauCeti.SheafOfModules.pullbackStalkEquiv_naturality`: its naturality in `G`, so that the stalk
   map of `f^* g` at `y` is injective exactly when the base change of the stalk map of `g` at `f y`
   is (`TauCeti.SheafOfModules.injective_stalkMapCommRing_pullback_map_iff`).
@@ -73,6 +79,34 @@ sections over `U`, with values in the sections of `f^* G` over `f⁻¹ U`. -/
 abbrev pullbackUnitApp (U : Opens X) (m : G.val.obj (op U)) :
     ((pullback φ).obj G).val.obj (op ((Opens.map f).obj U)) :=
   ((pullbackPushforwardAdjunction φ).unit.app G).val.app (op U) m
+
+/-- The unit `G ⟶ f_* f^* G` is semilinear on sections over `U`, along the map
+`𝒪_X(U) → 𝒪_Y(f⁻¹ U)` given by `φ`. -/
+-- The target of `φ` over `U` is by definition `𝒪_Y(f⁻¹ U)`, as `show ... from` records.
+theorem pullbackUnitApp_smul (U : Opens X)
+    (r : (ringCatSheaf 𝒪X).obj.obj (op U)) (m : G.val.obj (op U)) :
+    pullbackUnitApp φ G U (r • m) =
+      (show (ringCatSheaf 𝒪Y).obj.obj (op ((Opens.map f).obj U)) from φ.hom.app (op U) r) •
+        pullbackUnitApp φ G U m :=
+  -- `𝒪_X(U)` acts on the sections of `f_* f^* G` over `U` through `φ`, by definition
+  (((pullbackPushforwardAdjunction φ).unit.app G).val.app (op U)).hom.map_smul r m
+
+/-- The unit `G ⟶ f_* f^* G` commutes with restriction from `V` to a smaller open `U`. -/
+theorem map_pullbackUnitApp {U V : Opens X} (i : U ⟶ V)
+    (m : G.val.obj (op V)) :
+    ((pullback φ).obj G).val.map ((Opens.map f).map i).op (pullbackUnitApp φ G V m) =
+      pullbackUnitApp φ G U (G.val.map i.op m) :=
+  -- the restriction maps of `f_* f^* G` are those of `f^* G`, by definition
+  (PresheafOfModules.naturality_apply
+    ((pullbackPushforwardAdjunction φ).unit.app G).val i.op m).symm
+
+/-- The unit `G ⟶ f_* f^* G` is natural in the `𝒪_X`-module `G`, on sections over `U`. -/
+theorem pullback_map_val_app_pullbackUnitApp {G G' : SheafOfModules.{u} (ringCatSheaf 𝒪X)}
+    (g : G ⟶ G') (U : Opens X) (m : G.val.obj (op U)) :
+    ((pullback φ).map g).val.app (op ((Opens.map f).obj U)) (pullbackUnitApp φ G U m) =
+      pullbackUnitApp φ G' U (g.val.app (op U) m) :=
+  -- the component of `f_* f^* g` over `U` is that of `f^* g` over `f⁻¹ U`, by definition
+  congr(($((pullbackPushforwardAdjunction φ).unit.naturality g)).val.app (op U) m).symm
 
 section HomEquiv
 
@@ -150,6 +184,23 @@ theorem toPullbackStalk_germ (U : Opens X) (hy : f y ∈ U) (m : G.val.obj (op U
         ((Opens.map f).obj U) y hy (pullbackUnitApp φ G U m) :=
   letI := pullbackStalkModule φ G y
   pullbackStalkHomEquiv_apply_germ φ G y _ (fun _ _ ↦ rfl) LinearMap.id U hy m
+
+/-- The map `G_{f(y)} → (f^* G)_y` is the stalk map of the unit `G ⟶ f_* f^* G` at `f y`, followed
+by the canonical map `(f_* f^* G)_{f(y)} → (f^* G)_y`. -/
+theorem stalkPushforward_stalkFunctor_map_unit
+    (t : ↑(TopCat.Presheaf.stalk G.val.presheaf (f y))) :
+    TopCat.Presheaf.stalkPushforward AddCommGrpCat.{u} f ((pullback φ).obj G).val.presheaf y
+        ((TopCat.Presheaf.stalkFunctor AddCommGrpCat (f y)).map
+          ((PresheafOfModules.toPresheaf _).map
+            ((pullbackPushforwardAdjunction φ).unit.app G).val) t) =
+      toPullbackStalk φ G y t := by
+  obtain ⟨U, hy, m, rfl⟩ := TopCat.Presheaf.exists_germ_eq G.val.presheaf t
+  refine Eq.trans ?_ (toPullbackStalk_germ φ G y U hy m).symm
+  refine (congrArg _ (TopCat.Presheaf.stalkFunctor_map_germ_apply U _ hy _ m)).trans ?_
+  -- the presheaf of groups underlying `f_* f^* G` is by definition the direct image of that
+  -- underlying `f^* G`
+  exact ConcreteCategory.congr_hom
+    (TopCat.Presheaf.stalkPushforward_germ _ f ((pullback φ).obj G).val.presheaf U y hy) _
 
 /-- The comparison `𝒪_{Y,y} ⊗_{𝒪_{X,f(y)}} G_{f(y)} → (f^* G)_y`, `a ⊗ m_{f(y)} ↦ a · (η m)_y`,
 where `η : G ⟶ f_* f^* G` is the unit of the adjunction between pullback and pushforward. -/
@@ -304,12 +355,7 @@ theorem pullbackStalkEquiv_naturality_apply {G' : SheafOfModules.{u} (ringCatShe
         ((pullback φ).map g).val (pullbackStalkEquiv φ G y (a ⊗ₜ s)) := by
   let := stalkAlgebra φ y
   obtain ⟨U, hy, m, rfl⟩ := TopCat.Presheaf.exists_germ_eq G.val.presheaf s
-  -- The unit is natural: `η_{G'} (g m) = (f_* f^* g) (η_G m)`.
-  have hη : pullbackUnitApp φ G' U (g.val.app (op U) m) =
-      ((pullback φ).map g).val.app (op ((Opens.map f).obj U))
-        (pullbackUnitApp φ G U m) :=
-    congr(($((pullbackPushforwardAdjunction φ).unit.naturality g)).val.app
-      (op U) m)
+  have hη := (pullback_map_val_app_pullbackUnitApp φ g U m).symm
   dsimp only [presheaf_obj_coe] at m hη ⊢
   rw [PresheafOfModules.stalkMapCommRing_germ, pullbackStalkEquiv_tmul_germ,
     pullbackStalkEquiv_tmul_germ, map_smul, hη]

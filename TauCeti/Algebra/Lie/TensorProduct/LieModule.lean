@@ -42,6 +42,12 @@ variable {R L M N P : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
   [AddCommGroup N] [Module R N] [LieRingModule L N] [LieModule R L N]
   [AddCommGroup P] [Module R P] [LieRingModule L P] [LieModule R L P]
 
+/-- If the second module has trivial action, the diagonal Lie action on
+a pure tensor acts on the first factor alone. -/
+theorem lie_tmul_of_isTrivial_right [_root_.LieModule.IsTrivial L N] (x : L) (m : M) (n : N) :
+    ⁅x, m ⊗ₜ[R] n⁆ = ⁅x, m⁆ ⊗ₜ[R] n := by
+  rw [lie_tmul_right, trivial_lie_zero L N, TensorProduct.tmul_zero, add_zero]
+
 variable (R L M N) in
 /-- **The swap of the tensor factors of two Lie modules** is an isomorphism of Lie modules
 `M ⊗ N ≃ N ⊗ M`. The underlying linear equivalence is `TensorProduct.comm`. -/

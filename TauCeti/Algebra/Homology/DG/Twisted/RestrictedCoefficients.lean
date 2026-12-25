@@ -47,6 +47,10 @@ of the target.
 * `continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv_naturality`
   (in `TauCeti.ContinuationCocycle`): a continuation map into a pushed-forward cocycle followed by
   the inverse identification is natural in the coefficient module.
+* `continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv_f_apply`,
+  `quasiIso_continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv`, in
+  `TauCeti.ContinuationCocycle`: a continuation map followed by these identifications, on the
+  underlying functions, and that it is a quasi-isomorphism when the continuation map is.
 
 ## References
 
@@ -224,6 +228,49 @@ theorem continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv_natu
           mQ.twistedCochainComplexMap _ _ ((DGRightModuleCat.restrictScalars f).map ψ) := by
   rw [← TwistingCocycle.twistedCochainComplexRestrictScalarsObjIso_inv_naturality,
     continuationHom_twistedCochainComplexMap_assoc]
+
+/-! ### Continuation maps into restricted coefficients -/
+
+section RestrictedTarget
+
+variable [DecidableEq P] (m : TwistingCocycle 𝒜 dA P ind) {m' : TwistingCocycle ℬ dB P ind}
+  {nQ : TwistingCocycle ℬ dB Q indQ} (M : DGRightModuleCat.{uR, uB, uM} hB)
+
+/-- **A continuation map followed by the identification of restricted coefficients, on the
+underlying functions.** For a continuation cocycle `ν` into a cocycle `m'` equal to `f ∘ m`, its
+continuation map with coefficients `M`, read in the twisted complex of `m` with coefficients
+`f^* M`, sends `u` to the function whose value at `x` is `Σ_z u z · ν z x`. -/
+theorem continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv_f_apply
+    (ν : ContinuationCocycle nQ m') (hm : m' = m.map f) (n : ℤ)
+    (u : (nQ.twistedCochainComplex M.differential M.isDGRightModule).X n) :
+    (twistedCochainComplexXEquiv m.mem_graded m.twisting
+        ((DGRightModuleCat.restrictScalars f).obj M).isDGRightModule n
+        (((ν.continuationHom M.isDGRightModule ≫
+          (ofEq hB.map_one_eq_zero hm).continuationHom M.isDGRightModule ≫
+            (m.twistedCochainComplexRestrictScalarsObjIso f M).inv).f n).hom u) :
+          P → (DGRightModuleCat.restrictScalars f).obj M) =
+      fun x ↦ (DGRightModuleCat.restrictScalarsEquiv f M).symm
+        (∑ z, MulOpposite.op (ν.ν z x) •
+          (twistedCochainComplexXEquiv nQ.mem_graded nQ.twisting M.isDGRightModule n u :
+            Q → M) z) := by
+  subst hm
+  rw [ofEq_rfl, continuationHom_refl, Category.id_comp, HomologicalComplex.comp_f,
+    ModuleCat.hom_comp, LinearMap.comp_apply,
+    TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexRestrictScalarsObjIso_inv_f]
+  simp only [continuationHom_f_apply, continuationMap_apply]
+
+/-- If the continuation map of `ν` with coefficients `M` is a quasi-isomorphism, so is its composite
+with the identification of the restricted coefficients, for a continuation cocycle `ν` into a
+cocycle `m'` equal to `f ∘ m`. -/
+theorem quasiIso_continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv
+    (ν : ContinuationCocycle nQ m') (hm : m' = m.map f)
+    (hν : QuasiIso (ν.continuationHom M.isDGRightModule)) :
+    QuasiIso (ν.continuationHom M.isDGRightModule ≫
+      (ofEq hB.map_one_eq_zero hm).continuationHom M.isDGRightModule ≫
+        (m.twistedCochainComplexRestrictScalarsObjIso f M).inv) := by
+  infer_instance
+
+end RestrictedTarget
 
 end ContinuationCocycle
 

@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.NumberTheory.LocalField.Unramified.Completion
 public import TauCeti.RingTheory.Henselian.Basic
 public import TauCeti.Topology.Algebra.ValuativeRel.Completion
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
@@ -37,6 +38,8 @@ the normalized valuation has the same image as that of `E`. Completion adds no v
 * `TauCeti.MaxUnramifiedCompletion.isUniformizer_algebraMap`,
   `Irreducible.algebraMap_breve_ne_zero`, `Irreducible.not_isSquare_algebraMap_breve`: uniformizers
   of `E` remain uniformizers of `Breve E`, so they are nonzero there, and are not squares in
+  `Breve E`.
+* `Irreducible.isLocalizationAway_breve`: inverting a uniformizer of `E` in `𝒪[Breve E]` gives
   `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.isClosedEmbedding_algebraMap`: `algebraMap E (Breve E)` is a
   closed embedding.
@@ -125,6 +128,12 @@ variable (E) in
 theorem breveHenselianLocalRing : HenselianLocalRing 𝒪[Breve E] :=
   inferInstance
 
+/-- The two algebra structures of `Breve E` over `𝒪[E]` and `𝒪[Breve E]` are compatible. This is a
+case of `Valuation.HasExtension.instIsScalarTowerInteger`, stated separately, since instance search
+does not find it within its limits. -/
+instance breve_isScalarTower_integer : IsScalarTower 𝒪[E] 𝒪[Breve E] (Breve E) :=
+  Valuation.HasExtension.instIsScalarTowerInteger (vR := valuation E) (vA := valuation (Breve E))
+
 variable (E) in
 /-- The maximal ideal of `𝒪[E]` generates the maximal ideal of `𝒪[Breve E]`. -/
 @[simp]
@@ -205,6 +214,11 @@ theorem Irreducible.algebraMap_integer_breve {π : 𝒪[E]} (hπ : Irreducible �
 theorem Irreducible.algebraMap_breve_ne_zero {π : 𝒪[E]} (hπ : Irreducible π) :
     algebraMap E (Breve E) (π : E) ≠ 0 := by
   simpa using hπ.ne_zero
+
+/-- Inverting a uniformizer of `E` in the ring of integers of `Breve E` gives `Breve E`. -/
+theorem Irreducible.isLocalizationAway_breve {π : 𝒪[E]} (hπ : Irreducible π) :
+    IsLocalization.Away (algebraMap 𝒪[E] 𝒪[Breve E] π) (Breve E) :=
+  hπ.algebraMap_integer_breve.isLocalizationAway_fractionRing
 
 /-- No uniformizer `π` of `𝒪[E]` is a square in `Breve E`, since `Breve E` has ramification index
 `1` over `E`. -/

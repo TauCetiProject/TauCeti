@@ -143,10 +143,9 @@ theorem siegelFunction_half_half_apply_neg_one_div {τ : ℂ} (hτ : 0 < τ.im) 
   rw [siegelFunction_zero_half_apply_neg_one_div hτ,
     siegelFunction_half_zero_apply_neg_one_div hτ] at h₁
   have h₂ := siegelFunction_zero_half_mul_half_zero_mul_half_half hτ
-  have h₀ : siegelFunction ![0, 1 / 2] τ * siegelFunction ![1 / 2, 0] τ ≠ 0 := by
-    intro h
-    rw [h, zero_mul] at h₂
-    exact mul_ne_zero two_ne_zero (exp_ne_zero _) h₂.symm
+  have h₀ : siegelFunction ![0, 1 / 2] τ * siegelFunction ![1 / 2, 0] τ ≠ 0 :=
+    mul_ne_zero (siegelFunction_ne_zero_of_apply_eq_half (i := 1) (by simp) hτ)
+      (siegelFunction_ne_zero_of_apply_eq_half (i := 0) (by simp) hτ)
   refine mul_left_cancel₀ h₀ ?_
   linear_combination h₁ - h₂ + siegelFunction ![0, 1 / 2] τ * siegelFunction ![1 / 2, 0] τ *
     siegelFunction ![1 / 2, 1 / 2] (-1 / τ) * I_sq
