@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Process.SkorokhodSpace.MaxJump
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 import TauCeti.Probability.Process.SkorokhodSpace.Continuous
 import TauCeti.Topology.Algebra.Order.Floor
@@ -21,7 +22,8 @@ a normalizing constant, these are the paths whose convergence in law is the subj
 limit theorems such as Donsker's.
 
 For `c > 0`, the path can jump only at the times `(j + 1) / c`, where its jump has size
-`dist (s j) (s (j + 1))`. On a bounded time interval it only depends on finitely many terms of the
+`dist (s j) (s (j + 1))`; the largest jump on `[0, T]` is thus the largest of these distances with
+`j < ⌊c T⌋`. On a bounded time interval it only depends on finitely many terms of the
 sequence, so it is a continuous function of the sequence for the product topology. When `E` is
 second countable it is therefore a measurable one: the step path of a random sequence is a random
 càdlàg path.
@@ -32,7 +34,8 @@ The step paths `TauCeti.Cadlag.finStepPath` have finitely many jumps, at arbitra
 
 * `TauCeti.Cadlag.stepPath`: the step path of a sequence.
 * `TauCeti.Cadlag.continuousAt_stepPath`, `TauCeti.Cadlag.leftLim_stepPath`,
-  `TauCeti.Cadlag.jumpSize_stepPath`: its jumps.
+  `TauCeti.Cadlag.jumpSize_stepPath`, `TauCeti.Cadlag.maxJump_stepPath`: its jumps.
+* `TauCeti.Cadlag.maxJump_stepPath_sum_range`: the largest jump of the step path of partial sums.
 * `TauCeti.Cadlag.continuous_stepPath`, `TauCeti.Cadlag.measurable_stepPath`: its dependence on the
   sequence.
 
@@ -132,6 +135,41 @@ theorem jumpSize_stepPath_natCast_add_one_div (hc : c ≠ 0) (j : ℕ) :
   have h : c * ((j + 1) / c) = ((j + 1 : ℕ) : ℝ≥0) := by
     rw [mul_div_cancel₀ _ hc, Nat.cast_add_one]
   rw [jumpSize_stepPath, h, Nat.ceil_natCast, Nat.floor_natCast, Nat.add_sub_cancel]
+
+/-- The largest jump of the step path on `[0, T]` is the largest distance between consecutive terms
+`s j` and `s (j + 1)` with `j < ⌊c T⌋`. It is `0` if `c T < 1`, where there is no such `j`. -/
+@[simp] theorem maxJump_stepPath (T : ℝ≥0) :
+    (stepPath c s).maxJump T =
+      ((Finset.range ⌊c * T⌋₊).sup fun j ↦ nnDist (s j) (s (j + 1)) : ℝ≥0) := by
+  refine le_antisymm (maxJump_le_iff.2 fun t ht ↦ ?_) ?_
+  · rw [jumpSize_stepPath, ← coe_nnDist, NNReal.coe_le_coe]
+    rcases (Nat.floor_le_ceil (c * t)).lt_or_eq with h | h
+    · have hceil := Nat.ceil_le_floor_add_one (c * t)
+      have hindex : ⌈c * t⌉₊ - 1 = ⌊c * t⌋₊ := by omega
+      simp [hindex]
+    · have hle : ⌊c * t⌋₊ ≤ ⌊c * T⌋₊ := Nat.floor_mono (mul_right_mono ht)
+      rw [← h]
+      generalize ⌊c * t⌋₊ = k at hle ⊢
+      rcases k with _ | j
+      · simp
+      · exact Finset.le_sup (f := fun j ↦ nnDist (s j) (s (j + 1))) (Finset.mem_range.2 hle)
+  · lift (stepPath c s).maxJump T to ℝ≥0 using maxJump_nonneg _ T with M hM
+    refine NNReal.coe_le_coe.2 (Finset.sup_le fun j hj ↦ ?_)
+    have hj' : j + 1 ≤ ⌊c * T⌋₊ := Finset.mem_range.1 hj
+    have hc : c ≠ 0 := by
+      rintro rfl
+      simp at hj
+    rw [← NNReal.coe_le_coe, coe_nnDist, hM,
+      ← jumpSize_stepPath_natCast_add_one_div s hc]
+    refine le_maxJump _ ((div_le_iff₀' (pos_iff_ne_zero.2 hc)).2 ?_)
+    exact_mod_cast (Nat.le_floor_iff' j.succ_ne_zero).1 hj'
+
+/-- The largest jump on `[0, T]` of the step path of the partial sums of `f` is the largest norm
+`‖f j‖` with `j < ⌊c T⌋`, and `0` if there is no such `j`. -/
+theorem maxJump_stepPath_sum_range {E : Type*} [SeminormedAddCommGroup E] (c : ℝ≥0) (f : ℕ → E)
+    (T : ℝ≥0) : (stepPath c fun j ↦ ∑ i ∈ Finset.range j, f i).maxJump T =
+      ((Finset.range ⌊c * T⌋₊).sup fun j ↦ ‖f j‖₊ : ℝ≥0) := by
+  simp [Finset.sum_range_succ, nnDist_eq_nnNorm]
 
 end Jumps
 
