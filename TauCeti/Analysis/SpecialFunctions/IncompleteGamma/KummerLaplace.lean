@@ -226,7 +226,8 @@ theorem kummerLaplace_eq_ray_integral (c : ℕ) (d : ℂ) {z : ℂ} (hz : z ∈ 
   -- the general rotation theorem for the binomial kernel, at `a = c + 1` and `ζ = log z`
   have h := TauCeti.eqOn_rayLaplace_cpow_mul_one_add_cpow (c + 1) d hθ₀ hθ
     (x := log z) ⟨by rwa [log_im], by rwa [log_im]⟩
-  have hray : ∀ θ' : ℝ, TauCeti.rayLaplace (fun t ↦ t ^ ((c : ℂ) + 1 - 1) * (1 + t) ^ d) θ' (log z) =
+  have hray : ∀ θ' : ℝ,
+      TauCeti.rayLaplace (fun t ↦ t ^ ((c : ℂ) + 1 - 1) * (1 + t) ^ d) θ' (log z) =
       cexp (θ' * I) * ∫ r in Ioi (0 : ℝ), kummerLaplaceRayIntegrand c d z θ' r := fun θ' ↦ by
     rw [TauCeti.rayLaplace_def, smul_eq_mul]
     congr 1
