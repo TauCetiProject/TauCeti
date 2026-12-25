@@ -44,6 +44,9 @@ the part of the total space of `V` over the domain of chart `i` by `E × F`: the
   `TauCeti.FiniteBundleAtlas.contMDiffAt_totalSpaceChart`: the bundle charts carry the readings of
   sections back to the sections, and are continuous and `C^n`, over the part of the chart target
   over which the bundle is trivialized.
+* `TauCeti.FiniteBundleAtlas.extend_chartAt_mk_chart_symm`,
+  `TauCeti.FiniteBundleAtlas.mk_mem_chartAt_source`: a section read in the chart of the total space
+  over chart `i`, and the vectors in the source of that chart.
 -/
 
 public section
@@ -147,11 +150,43 @@ theorem continuousOn_totalSpaceChart (i : Fin A.n) :
       (((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet) ×ˢ univ) :=
     ((A.chart i).continuousOn_symm.comp continuousOn_fst
       (mapsTo_fst_prod.mono_right inter_subset_left)).prodMk continuousOn_snd
-  exact ((A.triv i).toOpenPartialHomeomorph.continuousOn_symm.comp h fun z hz ↦
-    (A.triv i).mem_target.2 hz.1.2).congr fun z hz ↦
-      (A.totalSpaceChart_def i z).trans ((A.triv i).mk_symm hz.1.2 z.2)
+  exact ((A.triv i).continuousOn_symm.comp h fun z hz ↦ ⟨hz.1.2, mem_univ _⟩).congr
+    fun z _ ↦ A.totalSpaceChart_def i z
+
+/-- The vectors over the points of the source of chart `i` over which `V` is trivialized lie in the
+source of the chart of the total space at the zero vector over the centre of chart `i`, for the
+model `ModelProd E F`. -/
+theorem mk_mem_chartAt_source (i : Fin A.n) {x : M} (hx : x ∈ (A.chart i).source)
+    (hxb : x ∈ (A.triv i).baseSet) (v : V x) :
+    TotalSpace.mk' F x v ∈
+      (chartAt (ModelProd E F) (⟨A.center i, 0⟩ : TotalSpace F V)).source := by
+  have h₁ := (A.triv i).coe_fst' (x := ⟨x, v⟩) hxb
+  simp only [FiberBundle.chartedSpace_chartAt, mfld_simps]
+  exact ⟨(A.triv i).mem_source.2 hxb, by rwa [h₁]⟩
 
 end Chart
+
+section ExtendedChart
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {M : Type*} [TopologicalSpace M]
+  [ChartedSpace E M] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {V : M → Type*}
+  [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)] [∀ x, Zero (V x)]
+  [FiberBundle F V] (A : FiniteBundleAtlas E M F V)
+
+/-- The extended chart of the total space at the zero vector over the centre of chart `i` reads the
+section `s` over the point with coordinate `y` in chart `i` as `(y, A.coord i s y)`, at every `y`
+over which `V` is trivialized in chart `i`. -/
+theorem extend_chartAt_mk_chart_symm (s : ∀ x, V x) (i : Fin A.n) {y : E}
+    (hy : y ∈ (A.chart i).target) (hyb : (A.chart i).symm y ∈ (A.triv i).baseSet) :
+    (chartAt (ModelProd E F) (⟨A.center i, 0⟩ : TotalSpace F V)).extend (𝓘(ℝ, E).prod 𝓘(ℝ, F))
+      (TotalSpace.mk' F ((A.chart i).symm y) (s ((A.chart i).symm y))) = (y, A.coord i s y) := by
+  have h₁ := (A.triv i).coe_fst' (x := ⟨(A.chart i).symm y, s ((A.chart i).symm y)⟩) hyb
+  refine Prod.ext ?_ ?_
+  · simp only [FiberBundle.chartedSpace_chartAt, mfld_simps]
+    rw [h₁, (A.chart i).right_inv hy]
+  · simp only [FiberBundle.chartedSpace_chartAt, A.coord_def, mfld_simps]
+
+end ExtendedChart
 
 /-! ### Changes of bundle chart -/
 

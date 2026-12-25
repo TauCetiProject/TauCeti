@@ -11,6 +11,7 @@ import TauCeti.Analysis.Sobolev.GraphStep.Local
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Examples
 import TauCeti.Analysis.Sobolev.Wkp.IteratedGraph
 import TauCeti.Geometry.Manifold.Sobolev.Map.Atlas
+import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.TotalSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Chart.Deriv
 
 /-!
@@ -63,36 +64,6 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
   [ContMDiffVectorBundle 1 F V 𝓘(ℝ, E)]
   (A : FiniteBundleAtlas E M F V) {p : ℝ≥0∞} {s : ∀ x, V x}
 
-/-- The chart of the total space over chart `i` of the atlas. -/
-private def totalChart (i : Fin A.n) : OpenPartialHomeomorph (TotalSpace F V) (ModelProd E F) :=
-  chartAt (ModelProd E F) (⟨A.center i, 0⟩ : TotalSpace F V)
-
-omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
-  [(volume : Measure E).IsAddHaarMeasure] [IsManifold 𝓘(ℝ, E) 1 M] [FiniteDimensional ℝ F]
-  [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] [ContMDiffVectorBundle 1 F V 𝓘(ℝ, E)] in
-/-- On an open set of chart `i` of `M` over which `V` is trivialized, the reading of the map
-`x ↦ (x, s x)` in the charts of `M` and of the total space is `y ↦ (y, A.coord i s y)`. -/
-private theorem totalChart_comp (i : Fin A.n) {y : E} (hy : y ∈ (A.chart i).target)
-    (hyb : (A.chart i).symm y ∈ (A.triv i).baseSet) :
-    (totalChart A i).extend (𝓘(ℝ, E).prod 𝓘(ℝ, F))
-      (TotalSpace.mk' F ((A.chart i).symm y) (s ((A.chart i).symm y))) = (y, A.coord i s y) := by
-  have h₁ := (A.triv i).coe_fst' (x := ⟨(A.chart i).symm y, s ((A.chart i).symm y)⟩) hyb
-  refine Prod.ext ?_ ?_
-  · simp only [totalChart, FiberBundle.chartedSpace_chartAt, mfld_simps]
-    rw [h₁, (A.chart i).right_inv hy]
-  · simp only [totalChart, FiberBundle.chartedSpace_chartAt, A.coord_def, mfld_simps]
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
-  [(volume : Measure E).IsAddHaarMeasure] [IsManifold 𝓘(ℝ, E) 1 M] [NormedSpace ℝ F]
-  [FiniteDimensional ℝ F] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V]
-  [ContMDiffVectorBundle 1 F V 𝓘(ℝ, E)] in
-private theorem mk_mem_totalChart_source (i : Fin A.n) {x : M} (hx : x ∈ (A.chart i).source)
-    (hxb : x ∈ (A.triv i).baseSet) (v : V x) :
-    TotalSpace.mk' F x v ∈ (totalChart A i).source := by
-  have h₁ := (A.triv i).coe_fst' (x := ⟨x, v⟩) hxb
-  simp only [totalChart, FiberBundle.chartedSpace_chartAt, mfld_simps]
-  exact ⟨(A.triv i).mem_source.2 hxb, by rwa [h₁]⟩
-
 /-- The reading in chart `i` of a section which is a Sobolev map into the total space is in the
 Euclidean class on the part of the chart target over which the bundle is trivialized. -/
 private theorem memW1pLoc_coord_of_isSobolevMap
@@ -101,17 +72,18 @@ private theorem memW1pLoc_coord_of_isSobolevMap
     MemW1pLoc p ⟨(A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet,
       (A.chart i).isOpen_inter_preimage_symm (A.triv i).open_baseSet⟩ (A.coord i s) := by
   have h := hs.memW1pLoc_extend_comp_extend_symm
-    (IsManifold.chart_mem_maximalAtlas (A.center i)) (e' := totalChart A i)
+    (IsManifold.chart_mem_maximalAtlas (A.center i))
+    (e' := chartAt (ModelProd E F) (⟨A.center i, 0⟩ : TotalSpace F V))
     (IsManifold.chart_mem_maximalAtlas _)
   refine (h.clm_comp (ContinuousLinearMap.snd ℝ E F)).congr_mono (fun y hy ↦ ?_) ?_
-  · have := totalChart_comp A (s := s) i hy.1 hy.2
+  · have := A.extend_chartAt_mk_chart_symm s i hy.1 hy.2
     simp only [Function.comp_apply, OpenPartialHomeomorph.extend_coe_symm,
       modelWithCornersSelf_coe_symm, id_eq]
     exact (congrArg Prod.snd this).symm
   · refine interior_maximal (fun y hy ↦ ?_)
       ((A.chart i).isOpen_inter_preimage_symm (A.triv i).open_baseSet)
     simp only [mfld_simps]
-    exact ⟨hy.1, mk_mem_totalChart_source A i ((A.chart i).map_target hy.1) hy.2 _⟩
+    exact ⟨hy.1, A.mk_mem_chartAt_source i ((A.chart i).map_target hy.1) hy.2 _⟩
 
 /-- **Sobolev maps into the total space, in charts.** The map `x ↦ (x, s x)` defined by a section
 `s` is in `W^{1,p}_loc(M, V)` if and only if it is continuous and the reading of `s` in each chart
@@ -130,13 +102,15 @@ theorem isSobolevMap_mk_iff_forall_memW1pLoc_coord :
   have hint : interior (A.dom i) = A.dom i := (A.isOpen_dom i).interior_eq
   refine ⟨(A.chart i).restr (A.dom i),
     restr_mem_maximalAtlas _ (IsManifold.chart_mem_maximalAtlas _) (A.isOpen_dom i),
-    totalChart A i, IsManifold.chart_mem_maximalAtlas _, ?_, mk_mem_totalChart_source A i
+    chartAt (ModelProd E F) (⟨A.center i, 0⟩ : TotalSpace F V),
+    IsManifold.chart_mem_maximalAtlas _, ?_, A.mk_mem_chartAt_source i
       (A.dom_subset_chart_source i hx) (A.dom_subset_baseSet i hx) _, ?_⟩
   · rw [OpenPartialHomeomorph.restr_source, hint]
     exact ⟨A.dom_subset_chart_source i hx, hx⟩
   · have hsub {y : E} (hy : y ∈ interior ((((A.chart i).restr (A.dom i)).extend 𝓘(ℝ, E)).target ∩
         (((A.chart i).restr (A.dom i)).extend 𝓘(ℝ, E)).symm ⁻¹'
-          ((fun x ↦ TotalSpace.mk' F x (s x)) ⁻¹' (totalChart A i).source))) :
+          ((fun x ↦ TotalSpace.mk' F x (s x)) ⁻¹'
+            (chartAt (ModelProd E F) (⟨A.center i, 0⟩ : TotalSpace F V)).source))) :
         y ∈ (A.chart i).target ∧ (A.chart i).symm y ∈ A.dom i := by
       have := (interior_subset hy).1
       simpa only [OpenPartialHomeomorph.extend_target, OpenPartialHomeomorph.restr_target, hint,
@@ -145,7 +119,7 @@ theorem isSobolevMap_mk_iff_forall_memW1pLoc_coord :
     · have hy' := hsub hy
       simpa only [Function.comp_apply, OpenPartialHomeomorph.extend_coe_symm,
         OpenPartialHomeomorph.restr_symm_apply, modelWithCornersSelf_coe_symm, id_eq] using
-        totalChart_comp A (s := s) i hy'.1 (A.dom_subset_baseSet i hy'.2)
+        A.extend_chartAt_mk_chart_symm s i hy'.1 (A.dom_subset_baseSet i hy'.2)
     · have hy' := hsub hy
       exact A.mem_image.2 ⟨_, hy'.2, (A.chart i).right_inv hy'.1⟩
 

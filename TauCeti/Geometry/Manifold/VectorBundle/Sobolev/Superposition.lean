@@ -158,19 +158,6 @@ variable (h : HasContinuousRepresentatives A μ p 1)
   (hA : ∀ i, closure (A.dom i) ⊆ (trivializationAt G W (A.center i)).baseSet)
 
 include hA in
-omit [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
-  [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, E)] [VectorBundle ℝ F V] [VectorBundle ℝ G W]
-  [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ F] [FiniteDimensional ℝ G]
-  [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [NormedSpace ℝ F] [∀ x, Module ℝ (V x)]
-  [NormedSpace ℝ G] [∀ x, Module ℝ (W x)] [∀ x, AddCommGroup (V x)]
-  [∀ x, AddCommGroup (W x)] in
-private theorem symm_mem_baseSet_of_mem_closure_image {i : Fin A.n} {y : E}
-    (hy : y ∈ closure (A.image i : Set E)) :
-    (A.chart i).symm y ∈ (trivializationAt G W (A.center i)).baseSet := by
-  rw [← A.image_ofBaseSet (h := hA) i] at hy
-  exact ((A.ofBaseSet hA).closure_image_subset_target_inter_preimage_baseSet i hy).2
-
-include hA in
 omit [FiniteDimensional ℝ G] in
 private theorem contDiffAt_reading_coordContinuousW1pL {n : ℕ∞ω} (hn : n ≤ (∞ : ℕ∞ω))
     {w : SobolevSection A μ p 1}
@@ -181,7 +168,8 @@ private theorem contDiffAt_reading_coordContinuousW1pL {n : ℕ∞ω} (hn : n �
       (y.val, WeakDerivStep.prev _ (coordContinuousW1pL h i w) y) := by
   have hy := A.closure_image_subset_target_inter_preimage_baseSet i y.property
   rw [prev_coordContinuousW1pL_apply]
-  exact contDiffAt_reading hn hy.1 hy.2 (symm_mem_baseSet_of_mem_closure_image hA y.property) (hw _)
+  exact contDiffAt_reading hn hy.1 hy.2
+    (A.symm_mem_baseSet_trivializationAt_of_mem_closure_image hA y.property) (hw _)
 
 private theorem prev_superposition_reading {w : SobolevSection A μ p 1}
     (hw : ∀ x, ContMDiffAt (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (𝓘(ℝ, E).prod 𝓘(ℝ, G)) 1

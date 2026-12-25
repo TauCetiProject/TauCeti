@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.MapChart.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.TotalSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContinuousW1p
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Superposition
 

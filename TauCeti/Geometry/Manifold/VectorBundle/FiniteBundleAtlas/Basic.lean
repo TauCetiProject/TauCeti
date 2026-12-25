@@ -578,6 +578,17 @@ theorem image_ofBaseSet_subset (i : Fin A.n) :
     ((A.ofBaseSet h).image i : Set E) ⊆ A.image i :=
   SetLike.coe_subset_coe.2 (image_ofBaseSet i).le
 
+variable (A) in
+/-- If the closures of the chart domains of `A` lie in the base sets of the preferred
+trivializations of `V'`, then chart `i` sends the points of the closure of its image back into the
+base set of the preferred trivialization of `V'` at its centre. -/
+theorem symm_mem_baseSet_trivializationAt_of_mem_closure_image [T2Space E]
+    (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt F' V' (A.center i)).baseSet) {i : Fin A.n}
+    {y : E} (hy : y ∈ closure (A.image i : Set E)) :
+    (A.chart i).symm y ∈ (trivializationAt F' V' (A.center i)).baseSet := by
+  rw [← image_ofBaseSet (h := h) i] at hy
+  exact ((A.ofBaseSet h).closure_image_subset_target_inter_preimage_baseSet i hy).2
+
 @[simp]
 theorem overlap_ofBaseSet (i i' : Fin A.n) : (A.ofBaseSet h).overlap i i' = A.overlap i i' :=
   Set.ext fun _ ↦ (mem_overlap (A := A.ofBaseSet h) (i := i) (i' := i')).trans
