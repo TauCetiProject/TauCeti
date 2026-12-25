@@ -238,8 +238,9 @@ theorem exists_isIntegerRectifiable_hasSum_of_tsum_mass_ne_top {K : Set E} (hK :
   -- Only the countably many summands of nonzero mass contribute to the sum.
   set s := Function.support fun i ↦ mass (Tn i)
   have : Countable s := (Summable.countable_support_ennreal h).to_subtype
-  have hss (φ) : (Function.support fun i ↦ Tn i φ) ⊆ s := fun i hi hm0 ↦
-    hi (by simp [(mass_eq_zero_iff (Tn i)).1 hm0])
+  have hss (φ) : (Function.support fun i ↦ Tn i φ) ⊆ s :=
+    Function.support_subset_iff'.2 fun i hi ↦ by
+      simp [(mass_eq_zero_iff (Tn i)).1 (Function.notMem_support.1 hi)]
   refine ⟨T, IsIntegerRectifiable.of_hasSum_of_tsum_localMass_ne_top (fun i : s ↦ hTn i)
     (fun φ ↦ (hasSum_subtype_iff_of_support_subset (hss φ)).2 (hs φ)) fun _ _ _ ↦
     ne_top_of_le_ne_top h ((tsum_le_tsum fun _ ↦ localMass_le_mass).trans

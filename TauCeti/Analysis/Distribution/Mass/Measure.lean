@@ -410,7 +410,7 @@ theorem enorm_apply_le_massMeasure_mul (hT : HasLocallyFiniteMass T) {φ : 𝓓^
   refine (enorm_apply_le_lintegral_massMeasure hT φ).trans <| (lintegral_mono fun x => ?_).trans
     ((lintegral_indicator_const_le _ _).trans_eq (mul_comm _ _))
   by_cases hx : (x : E) ∈ W
-  · rw [indicator_of_mem (by exact hx)]
+  · rw [indicator_of_mem (mem_preimage.2 hx)]
     simpa [← ofReal_norm, TestFunction.coe_toBoundedContinuousFunction] using
       ENNReal.ofReal_le_ofReal
         (BoundedContinuousFunction.norm_coe_le_norm φ.toBoundedContinuousFunction x)

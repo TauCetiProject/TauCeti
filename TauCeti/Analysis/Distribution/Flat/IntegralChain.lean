@@ -415,13 +415,11 @@ theorem localIntegralFlatMass_ne_top_iff (hW : IsCompact W) (hWΩ : W ⊆ Ω) :
     T.localIntegralFlatMass W ≠ ⊤ ↔ T ∈ locallyIntegralFlatChains Ω k := by
   refine ⟨fun h ↦ by_contra fun hT ↦ h (localIntegralFlatMass_of_notMem hT), ?_⟩
   rintro ⟨A, B, hA, hB, h⟩
-  -- An integer-rectifiable current has finite mass measure on the compact set `W ⊆ Ω`.
-  have hfin {j : ℕ} {C : 𝓓(Ω, V [⋀^Fin j]→L[ℝ] ℝ) →L[ℝ] ℝ} (hC : IsIntegerRectifiable C) :
-      massMeasure C ((↑) ⁻¹' W) ≠ ⊤ := by
-    obtain ⟨O, hWO, hO⟩ := hC.hasLocallyFiniteMass.exists_open_localMass_ne_top hW hWΩ
-    rw [← massMeasure_preimage_coe hC.hasLocallyFiniteMass O.isOpen] at hO
-    exact ne_top_of_le_ne_top hO (measure_mono (preimage_mono hWO))
-  exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hfin hA, hfin hB⟩)
+  -- The mass measures are finite on the compact subset `W` of `Ω`.
+  have hWc : IsCompact (((↑) : Ω → V) ⁻¹' W) :=
+    Topology.IsInducing.subtypeVal.isCompact_preimage' hW (by simpa using hWΩ)
+  exact ne_top_of_le_ne_top
+    (ENNReal.add_ne_top.2 ⟨hWc.measure_lt_top.ne, hWc.measure_lt_top.ne⟩)
     (localIntegralFlatMass_le_of_eq_add_comp_extDerivCLM hA hB h)
 
 @[simp]
