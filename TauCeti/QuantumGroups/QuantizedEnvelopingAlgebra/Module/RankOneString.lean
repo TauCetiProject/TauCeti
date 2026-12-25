@@ -330,6 +330,27 @@ theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq
     hp, add_sub_cancel_left, signedLaurentQuantumBinomial_natCast,
     laurentEval_laurentQuantumBinomial, Units.val_pow_eq_pow_val, Units.val_mk0]
 
+/-- For generic `qᵢ`, a nonzero vector of weight `λ` killed by `Eᵢ` on which `Fᵢ` is nilpotent
+has nonnegative coweight `⟨λ, hᵢ⟩`. -/
+theorem coweight_nonneg_of_e_smul_eq_zero
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    (hm : m ∈ weightSpace D q M lam) (hm0 : m ≠ 0) (he : e D q i • m = 0)
+    (hF : ∃ N : ℕ, f D q i ^ N • m = 0) : 0 ≤ D.coweight lam i := by
+  by_contra! h
+  exact hm0 (eq_zero_of_e_smul_eq_zero_of_pairing_neg i hgen hm he hF
+    (D.coweight_def lam i ▸ h))
+
+/-- For generic `qᵢ`, a vector of weight `λ` killed by `Eᵢ` on which `Fᵢ` is nilpotent
+is killed by `Fᵢ ^ (⟨λ, hᵢ⟩.toNat + 1)`. -/
+theorem f_pow_toNat_succ_smul_eq_zero_of_e_smul_eq_zero
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0)
+    (hF : ∃ N : ℕ, f D q i ^ N • m = 0) :
+    f D q i ^ ((D.coweight lam i).toNat + 1) • m = 0 := by
+  refine pow_smul_eq_zero_of_le ?_ (f_pow_smul_eq_zero_of_e_smul_eq_zero i hgen hm he hF)
+  rw [D.coweight_def]
+  omega
+
 /-! ### Existence of a decomposition into powers of `Fᵢ` -/
 
 variable (D q) in
