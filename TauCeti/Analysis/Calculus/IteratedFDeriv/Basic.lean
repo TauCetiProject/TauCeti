@@ -77,7 +77,7 @@ adding `L` to a differentiable function adds them to its derivatives of positive
 (`TauCeti.fderiv_iteratedFDeriv_comp`), and the derivatives of `(D^0 g) ∘ f` have the same norms as
 those of `g ∘ f` (`TauCeti.norm_iteratedFDeriv_iteratedFDeriv_zero_comp`). The `n`-th derivative
 of a map which is `C^n` at a point is bounded near that point
-(`ContDiffAt.isBigO_iteratedFDeriv_one`). Along a filter, the zeroth derivative of `f` is `O(ρ)`
+(`ContDiffAt.isBigO_one_iteratedFDeriv`). Along a filter, the zeroth derivative of `f` is `O(ρ)`
 exactly when `f` is (`TauCeti.isBigO_iteratedFDeriv_zero_iff`), and where `Df` agrees locally with a
 map `g` whose `n`-th derivative is `O(ρ)`, the `(n + 1)`-th derivative of `f` is `O(ρ)`
 (`TauCeti.isBigO_iteratedFDeriv_succ_of_eventuallyEq`); for power bounds the order goes up by one
@@ -470,7 +470,7 @@ theorem isBigO_iteratedFDeriv_zero_iff {l : Filter E} {f : E → F} {R : Type*} 
 
 open Asymptotics in
 /-- The `n`-th derivative of a map `Cⁿ` at `x` is bounded near `x`. -/
-theorem _root_.ContDiffAt.isBigO_iteratedFDeriv_one {f : E → F} {x : E} {n : ℕ}
+theorem _root_.ContDiffAt.isBigO_one_iteratedFDeriv {f : E → F} {x : E} {n : ℕ}
     (hf : ContDiffAt 𝕜 n f x) : iteratedFDeriv 𝕜 n f =O[𝓝 x] fun _ ↦ (1 : ℝ) :=
   (hf.continuousAt_iteratedFDeriv le_rfl).tendsto.isBigO_one ℝ
 

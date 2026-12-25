@@ -23,12 +23,12 @@ Taylor-type estimate `‖f y - f x‖ ≤ M * ‖y - x‖ ^ (k + 1)`
 (`TauCeti.norm_sub_le_pow_of_iteratedFDeriv_eq_zero`).
 
 If the derivatives of a smooth function vanish along a whole set `A`, then they vanish on the
-closure of `A` too (`ContDiffAt.iteratedFDeriv_eq_zero_of_mem_closure`,
-`ContDiffOn.iteratedFDeriv_eq_zero_of_mem_inter_closure`), and comparing with the points of `A`
-nearest to `y` turns the estimate into a bound by powers of the distance to `A`: if the derivatives
-of `f` of order `n ≤ i < n + N` vanish on `A`, the `n`-th derivative is `O(infDist y A ^ N)`
-(`ContDiffAt.isBigO_iteratedFDeriv_infDist_pow`). A smooth function all of whose derivatives vanish
-on `A` is thus, with all its derivatives, smaller than every power of the distance to `A`.
+closure of `A` too (`ContDiffOn.iteratedFDeriv_eq_zero_of_mem_inter_closure`), and comparing with
+the points of `A` nearest to `y` turns the estimate into a bound by powers of the distance to `A`:
+if the derivatives of `f` of order `n ≤ i < n + N` vanish on `A`, the `n`-th derivative is
+`O(infDist y A ^ N)` (`ContDiffAt.isBigO_iteratedFDeriv_infDist_pow`). A smooth function all of
+whose derivatives vanish on `A` is thus, with all its derivatives, smaller than every power of the
+distance to `A`.
 -/
 
 public section
@@ -102,24 +102,13 @@ section NontriviallyNormedField
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F} {x : E} {n : ℕ}
 
-/-- If the `n`-th derivative of a map `Cⁿ` at `x` vanishes on a set `A` near `x`, and `x` lies in
-the closure of `A`, then the `n`-th derivative vanishes at `x`. -/
-theorem _root_.ContDiffAt.iteratedFDeriv_eq_zero_of_mem_closure {A : Set E}
-    (hf : ContDiffAt 𝕜 n f x) (hx : x ∈ closure A)
-    (hzero : ∀ᶠ y in 𝓝 x, y ∈ A → iteratedFDeriv 𝕜 n f y = 0) :
-    iteratedFDeriv 𝕜 n f x = 0 := by
-  have : (𝓝[A] x).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hx
-  exact tendsto_nhds_unique
-    ((hf.continuousAt_iteratedFDeriv le_rfl).tendsto.mono_left nhdsWithin_le_nhds)
-    (tendsto_const_nhds.congr' ((eventually_nhdsWithin_iff.2 hzero).mono fun _ h ↦ h.symm))
-
 /-- If the `n`-th derivative of a map `Cⁿ` on an open set `U` vanishes at the points of `A` in `U`,
 then it vanishes at the points of the closure of `A` in `U`. -/
 theorem _root_.ContDiffOn.iteratedFDeriv_eq_zero_of_mem_inter_closure {A U : Set E}
     (hf : ContDiffOn 𝕜 n f U) (hU : IsOpen U) (hzero : ∀ y ∈ U ∩ A, iteratedFDeriv 𝕜 n f y = 0)
     (hx : x ∈ U ∩ closure A) : iteratedFDeriv 𝕜 n f x = 0 :=
-  (hf.contDiffAt (hU.mem_nhds hx.1)).iteratedFDeriv_eq_zero_of_mem_closure hx.2 <| by
-    filter_upwards [hU.mem_nhds hx.1] with y hyU hyA using hzero y ⟨hyU, hyA⟩
+  ((hf.contDiffAt (hU.mem_nhds hx.1)).continuousAt_iteratedFDeriv
+    le_rfl).continuousWithinAt.eq_const_of_mem_closure (hU.inter_closure hx) hzero
 
 end NontriviallyNormedField
 
@@ -131,7 +120,7 @@ theorem _root_.ContDiffAt.isBigO_iteratedFDeriv_infDist_pow {A : Set E} {x : E} 
     (hzero : ∀ᶠ y in 𝓝 x, y ∈ A → ∀ i, n ≤ i → i < n + N → iteratedFDeriv ℝ i f y = 0) :
     iteratedFDeriv ℝ n f =O[𝓝 x] fun y ↦ infDist y A ^ N := by
   have hbdd {m : ℕ} (hm : m ≤ n + N) : iteratedFDeriv ℝ m f =O[𝓝 x] fun _ ↦ (1 : ℝ) :=
-    (hf.of_le (by exact_mod_cast hm)).isBigO_iteratedFDeriv_one
+    (hf.of_le (by exact_mod_cast hm)).isBigO_one_iteratedFDeriv
   by_cases hx : x ∈ closure A
   · cases N with
     | zero => simpa using hbdd (Nat.le_add_right n 0)
