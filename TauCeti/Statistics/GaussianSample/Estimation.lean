@@ -46,7 +46,7 @@ theorem exponentialFamilyMeasure_pi_gaussianReal_finiteMean (m : ι → ℝ) (v 
     exponentialFamilyMeasure (Measure.pi fun i : ι ↦ gaussianReal (m i) (v i)) (finiteMean ℝ) η =
       Measure.pi fun i : ι ↦ gaussianReal (m i + v i * (η / Fintype.card ι)) (v i) := by
   have h := Measure.pi_tilted (fun i : ι ↦ gaussianReal (m i) (v i))
-    (f := fun _ x ↦ (η / Fintype.card ι) * x) (fun _ ↦ by fun_prop)
+    fun _ x ↦ (η / Fintype.card ι) * x
   simp only [Probability.gaussianReal_tilted_mul, ← Finset.mul_sum] at h
   rw [exponentialFamilyMeasure_def, h]
   congr 1

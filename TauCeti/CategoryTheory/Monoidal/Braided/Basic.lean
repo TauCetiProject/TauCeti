@@ -43,6 +43,10 @@ It also records that the inverse tensorator `δ` of a braided functor commutes w
 (`CategoryTheory.Functor.δ_braiding`), the `δ`-form of `Functor.map_braiding`.
 A lax braided functor also intertwines the inverse braidings at swapped inputs
 (`CategoryTheory.Functor.LaxBraided.μ_comp_map_braiding_inv`).
+
+To construct a braiding from isomorphisms `σ X Y : X ⊗ Y ≅ Y ⊗ X`, the second hexagon identity can
+be proved as the first one for the inverse isomorphisms
+(`CategoryTheory.BraidedCategory.hexagon_reverse_of_inv`).
 -/
 
 public section
@@ -54,6 +58,18 @@ universe v u
 namespace TauCeti
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [BraidedCategory C]
+
+/-- The hexagon identity for the second bracketing follows from the one for the first bracketing for
+the inverse isomorphisms `(σ X Y).inv : Y ⊗ X ⟶ X ⊗ Y`, by taking inverses of both sides. -/
+theorem _root_.CategoryTheory.BraidedCategory.hexagon_reverse_of_inv {D : Type*} [Category* D]
+    [MonoidalCategory D] (σ : ∀ X Y : D, X ⊗ Y ≅ Y ⊗ X) (X Y Z : D)
+    (h : (α_ Z X Y).hom ≫ (σ (X ⊗ Y) Z).inv ≫ (α_ X Y Z).hom =
+      (σ X Z).inv ▷ Y ≫ (α_ X Z Y).hom ≫ X ◁ (σ Y Z).inv) :
+    (α_ X Y Z).inv ≫ (σ (X ⊗ Y) Z).hom ≫ (α_ Z X Y).inv =
+      X ◁ (σ Y Z).hom ≫ (α_ X Z Y).inv ≫ (σ X Z).hom ▷ Y := by
+  have e : α_ Z X Y ≪≫ (σ (X ⊗ Y) Z).symm ≪≫ α_ X Y Z =
+      whiskerRightIso (σ X Z).symm Y ≪≫ α_ X Z Y ≪≫ whiskerLeftIso X (σ Y Z).symm := Iso.ext h
+  simpa using congrArg Iso.inv e
 
 /-- Braiding `A` past `Z` and then applying `f : A ⊗ A' ⟶ B` after `Z` is braiding `A'` back
 under `Z`, applying `f` before `Z`, and then braiding `B` past `Z`. -/

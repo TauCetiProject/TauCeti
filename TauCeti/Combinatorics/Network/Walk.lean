@@ -279,14 +279,6 @@ theorem vertices_getLast? {s t : V} (p : ArrowWalk Q s t) : p.vertices.getLast? 
   rw [List.getLast?_eq_some_getLast (@Quiver.Path.vertices_ne_nil V ⟨Q⟩ _ _ p),
     @Quiver.Path.vertices_getLast V ⟨Q⟩]
 
-/-- Read backwards, the vertices of a walk are its target followed by `Quiver.Path.toList`, which
-lists the sources of the traversed arrows from last to first. -/
-theorem reverse_vertices {s t : V} (p : ArrowWalk Q s t) :
-    p.vertices.reverse = t :: @Quiver.Path.toList V ⟨Q⟩ s t p := by
-  induction p with
-  | nil => rfl
-  | cons p e ih => simp [ih]
-
 /-- Every list of vertices from `s` to `t` in which consecutive vertices are joined by an arrow is
 the vertex sequence of a walk from `s` to `t`. -/
 theorem exists_vertices_eq_of_isChain {l : List V} (hl : l.IsChain fun v w ↦ Nonempty (Q v w))
@@ -302,11 +294,8 @@ theorem exists_vertices_eq_of_isChain {l : List V} (hl : l.IsChain fun v w ↦ N
 /-- When at most one arrow runs from any vertex to any other, a walk is determined by its
 vertices. -/
 theorem vertices_injective [∀ v w, Subsingleton (Q v w)] {s t : V} :
-    Function.Injective (vertices : ArrowWalk Q s t → List V) := by
-  intro p q h
-  have h' := congrArg List.reverse h
-  rw [reverse_vertices, reverse_vertices] at h'
-  exact @Quiver.Path.toList_injective V ⟨Q⟩ _ s t p q (List.cons_injective h')
+    Function.Injective (vertices : ArrowWalk Q s t → List V) :=
+  @Quiver.Path.vertices_injective V ⟨Q⟩ _ s t
 
 /-- Let `T` be a set of arrows such that no arrow of `T` ends at `s` and at most one arrow of `T`
 ends at each vertex. Then two walks from `s` to `v` whose arrows all lie in `T` are equal. -/

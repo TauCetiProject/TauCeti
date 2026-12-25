@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
+public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.CategoryTheory.ObjectProperty.FactorsThrough
 
 /-!
@@ -34,6 +35,8 @@ and a statement modulo `ℓ`.
   powers of an integer.
 * `CategoryTheory.ObjectProperty.prop_of_trW_of_isNilpotent`: an object with a nilpotent
   endomorphism whose cone is in `P` is in `P`.
+* `CategoryTheory.ObjectProperty.prop_of_trW_of_isNilpotent_mul`: the same for a nilpotent product
+  of two endomorphisms whose cones are in `P`.
 
 ## References
 
@@ -117,18 +120,31 @@ theorem prop_iff_exists_factorsThrough_pow {X : C} {f : End X} (hf : P.trW f.asH
     rw [pow_succ', End.mul_asHom] at h
     exact ih (h.of_comp_of_trW hf)
 
-/-- **Objects are built from the cone of a nilpotent endomorphism** (Balmer 2010, proof of
-Theorem 2.15). Let `P` be closed under fibres and retracts, for example a thick subcategory. If a
-nilpotent endomorphism `f` of `X` has its cone in `P`, then `X` is in `P`. -/
-theorem prop_of_trW_of_isNilpotent {X : C} {f : End X} (hf : P.trW f.asHom)
-    (hn : IsNilpotent f) : P X := by
+/-- Let `P` be closed under fibres and retracts, for example a thick subcategory. If two
+endomorphisms `f` and `g` of `X` have their cones in `P` and their product is nilpotent, then `X`
+is in `P`. -/
+theorem prop_of_trW_of_isNilpotent_mul {X : C} {f g : End X} (hf : P.trW f.asHom)
+    (hg : P.trW g.asHom) (hn : IsNilpotent (f * g)) : P X := by
   obtain ⟨n, hn⟩ := hn
   have : P.Nonempty := by
     obtain ⟨Z, _, _, _, hZ⟩ := hf
     exact ⟨Z, hZ⟩
-  refine (P.prop_iff_exists_factorsThrough_pow hf).2 ⟨n, ?_⟩
-  rw [hn, End.zero_asHom]
-  exact FactorsThrough.zero P X X
+  have h : P.FactorsThrough ((f * g) ^ n).asHom := by
+    rw [hn, End.zero_asHom]
+    exact FactorsThrough.zero P X X
+  clear hn
+  induction n with
+  | zero => exact (P.factorsThrough_id_iff X).1 (by simpa using h)
+  | succ n ih =>
+    rw [pow_succ', mul_assoc, End.mul_asHom, End.mul_asHom] at h
+    exact ih ((h.of_comp_of_trW hf).of_comp_of_trW hg)
+
+/-- **Objects are built from the cone of a nilpotent endomorphism** (Balmer 2010, proof of
+Theorem 2.15). Let `P` be closed under fibres and retracts, for example a thick subcategory. If a
+nilpotent endomorphism `f` of `X` has its cone in `P`, then `X` is in `P`. -/
+theorem prop_of_trW_of_isNilpotent {X : C} {f : End X} (hf : P.trW f.asHom)
+    (hn : IsNilpotent f) : P X :=
+  P.prop_of_trW_of_isNilpotent_mul hf hf ((Commute.refl f).isNilpotent_mul_left hn)
 
 /-- **Membership up to a power of an integer.** Let `X` be an object such that the cone of an
 integer `ℓ` on `X` is in `P`, where `P` is closed under fibres and retracts.
