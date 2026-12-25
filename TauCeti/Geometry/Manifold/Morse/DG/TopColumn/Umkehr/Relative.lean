@@ -58,6 +58,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `shiftMap_dgMorseSuperlevelComplexUmkehrHom_eq_zero_iff_of_forall_eq`: when that class is a unit,
   the relative shriek map of a point vanishes on a class exactly when its component at the maximum
   does.
+* `shiftMap_dgMorseSuperlevelComplexUmkehrHom_homologyMap_g_eq_zero_iff`: the comparison with the
+  closed manifold, for any map `φ` when all the critical points of `f₀` lie in `W`.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
 
@@ -69,8 +71,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
 * `shiftMap_dgMorseSuperlevelComplexUmkehrHom_homologyMap_eq_zero_iff`: the relative shriek map
   vanishes on the image of a class under a morphism `ψ` of DG local systems exactly when `ψ` kills
   the component of the class at the maximum.
-* `shiftMap_dgMorseSuperlevelComplexUmkehrHom_homologyMap_g_eq_zero_iff`: the comparison with the
-  closed manifold.
 
 ## References
 
@@ -206,7 +206,9 @@ theorem coe_dgMorseSuperlevelMaxComponent_shiftMap_dgMorseSuperlevelComplexUmkeh
           hb k α) := by
   rw [ContinuationCocycle.indexClassicalClass_def]
   -- The relative Umkehr map is a shifted cochain map whose component at `x_max` reads only that at
-  -- `z_max`.
+  -- `z_max`. `dgMorseSuperlevelComplex` is by definition the twisted complex of the restricted
+  -- Barraud–Cornea cocycle, to which the general lemma applies. The identities are given as terms,
+  -- because `rw` does not unfold `dgMorseSuperlevelComplex` when it matches them with the goal.
   refine (congrArg (DGRightModuleCat.restrictScalarsCohomologyEquiv (loopChainMap R g hg) 𝓕)
     (coe_dgMorseSuperlevelMaxComponent (hX₀.neg hf₀) hf₀.neg _ _
       (neg_apply_ne_of_forall_criticalPoints_ne hc₀) _ _ hxmax ha _)).trans
@@ -227,10 +229,16 @@ theorem coe_dgMorseSuperlevelMaxComponent_shiftMap_dgMorseSuperlevelComplexUmkeh
     (fun z _ hz ↦ ?_) (fun h ↦ absurd (Finset.mem_univ _) h)).trans ?_
   · have hz' : (Set.equivOfEq criticalPoints_neg).symm z.val ≠ zmax := fun h' ↦
       hz (Subtype.ext ((Equiv.symm_apply_eq _).1 h'))
-    rw [hX₀.morseDirectCochainCocycle_ν_eq_zero_of_finrank_imp φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
-      hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hxmax (z := z.val)
-      (fun h ↦ hν ((Set.equivOfEq criticalPoints_neg).symm z.val) (neg_le_neg z.property) h hz'),
-      MulOpposite.op_zero, zero_smul]
+    have hν₀ : (hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ
+        hθ g hg H Tm T).ν z.val (Set.equivOfEq criticalPoints_neg xmax) = 0 := by
+      by_cases hz₀ : manifoldMorseIndex 𝓘(ℝ, E') f₁ (z.val : M') = 0
+      · -- Another minimum of `f₁` in the sublevel has no entry into `x_max`, by hypothesis.
+        exact hν ((Set.equivOfEq criticalPoints_neg).symm z.val) (neg_le_neg z.property)
+          ((hf₁.manifoldMorseIndex_neg_eq_iff z.val.property (add_zero _)).mpr hz₀) hz'
+      · exact hX₀.morseDirectCochainCocycle_ν_eq_zero_of_manifoldMorseIndex_ne_zero φ hX₁ h₀ h₁ hf₀
+          hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T
+          (hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax) hz₀
+    rw [hν₀, MulOpposite.op_zero, zero_smul]
   · -- `Set.equivOfEq` and its inverse do not move `z_max` (`Equiv.symm_apply_apply`); the
     -- coefficients agree by `Equiv.subtypeEquiv_apply`, reading `{z | f₁ z ≤ b}` as a subtype.
     exact congrArg (_ • ·) (congrArg _ (Equiv.symm_apply_apply _ _))
@@ -339,6 +347,74 @@ theorem shiftMap_dgMorseSuperlevelComplexUmkehrHom_eq_zero_iff_of_forall_eq
       (neg_apply_ne_of_forall_criticalPoints_ne hc₀) _ _ hxmax ha hall _).symm.trans
     (dgMorseSuperlevelMaxComponent_shiftMap_dgMorseSuperlevelComplexUmkehrHom_eq_zero_iff hX₀ φ hX₁
       h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕 hxmax hzmax hφ ha hb hν hu α)
+
+/-! ### Comparison with the closed manifold -/
+
+/-- **The Umkehr map vanishes on a class exactly when the relative Umkehr map vanishes on its
+image in a sublevel relative to its boundary.** Let `φ` send `W = {f₀ ≤ a}` into `W' = {f₁ ≤ b}`,
+and suppose that all the critical points of `f₀` lie in `W`. Then the relative Umkehr map
+vanishes on the image of a class `α` under `H_*(M'; 𝓕) → H_*(M', {f₁ ≥ b}; 𝓕) = H_*(W', ∂W'; 𝓕)`
+exactly when the Umkehr map vanishes on `α`: the two maps correspond under the projection of the DG
+Morse complex of `-f₀` onto its superlevel complex at `-a`, which is an isomorphism.
+
+When `M` is a point, both are shriek maps of the inclusion of a point, and a class of `M'` lives
+over the fundamental class of `M'` exactly when its image lives over that of `(W', ∂W')`. -/
+theorem shiftMap_dgMorseSuperlevelComplexUmkehrHom_homologyMap_g_eq_zero_iff
+    [DecidableEq (criticalPoints 𝓘(ℝ, E') (-f₁))]
+    (hle : ∀ x : criticalPoints 𝓘(ℝ, E) (-f₀), -a ≤ (-f₀) x) {k : ℤ}
+    (α : ((hX₁.neg hf₁).dgMorseComplex hf₁.neg
+        (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
+          (Set.equivOfEq criticalPoints_neg x) y :
+          Ioo ((-f₁) y) ((-f₁) x) ⊆ closure (range (-c₁))))
+        (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+        (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
+        (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) 𝓕).homology k) :
+    ((homologyFunctor _ _ 0).shiftMap
+        (hX₀.dgMorseSuperlevelComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
+          hθ₀ hθφ hθ g hg H Tm T hφ 𝓕) k (k + ((finrank ℝ E' : ℤ) - finrank ℝ E))
+        (add_comm _ _)).hom
+        ((homologyMap ((hX₁.neg hf₁).dgMorseStrictSublevelShortComplex hf₁.neg
+          (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
+            (Set.equivOfEq criticalPoints_neg x) y :
+            Ioo ((-f₁) y) ((-f₁) x) ⊆ closure (range (-c₁))))
+          (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+          (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
+          (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) (-b) 𝓕).g k).hom α) = 0 ↔
+      ((homologyFunctor _ _ 0).shiftMap
+        (hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
+          hθ₀ hθφ hθ g hg H Tm T 𝓕) k (k + ((finrank ℝ E' : ℤ) - finrank ℝ E))
+        (add_comm _ _)).hom α = 0 := by
+  classical
+  have hS := (hX₀.neg hf₀).dgMorseStrictSublevelShortComplex_shortExact hf₀.neg
+    (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₀
+      (Set.equivOfEq criticalPoints_neg x) y :
+      Ioo ((-f₀) y) ((-f₀) x) ⊆ closure (range (-c₀))))
+    (fun x ↦ (hθ₀ (Set.equivOfEq criticalPoints_neg x) : θ₀ x = x₀))
+    (neg_apply_ne_of_forall_criticalPoints_ne hc₀) (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) (-a)
+    ((DGLocalSystem.pullback R g hg).obj 𝓕)
+  -- The strict sublevel complex of `-f₀` at `-a` has no generators, so it vanishes and the
+  -- projection is an isomorphism.
+  have : IsEmpty {x : criticalPoints 𝓘(ℝ, E) (-f₀) | (-f₀) x < -a} :=
+    ⟨fun x ↦ (hle x).not_gt x.property⟩
+  have hiso := hS.isIso_g_iff.2 (by
+    refine (Limits.IsZero.iff_id_eq_zero _).2 (HomologicalComplex.hom_ext _ _ fun i ↦ ?_)
+    ext u
+    exact (twistedCochainComplexXEquiv _ _
+      ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule i).injective
+        (Subtype.ext (Subsingleton.elim _ _)))
+  -- The projections intertwine the two Umkehr maps. The identities are given as terms, because the
+  -- terms of `dgMorseStrictSublevelShortComplex` are the complexes of the statement only by
+  -- definition, which `rw` does not unfold.
+  have h := ((Functor.shiftMap_comp' (homologyFunctor (ModuleCat R) (ComplexShape.up ℤ) 0) _ _ k _
+    (add_comm _ _)).symm.trans (congrArg (fun u ↦ (homologyFunctor (ModuleCat R)
+      (ComplexShape.up ℤ) 0).shiftMap u k (k + ((finrank ℝ E' : ℤ) - finrank ℝ E)) (add_comm _ _))
+      (hX₀.dgMorseStrictSublevelShortComplex_g_comp_dgMorseSuperlevelComplexUmkehrHom φ hX₁ h₀ h₁
+        hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ 𝓕))).trans
+    (Functor.shiftMap_comp _ _ _ _ _ _)
+  refine (Eq.congr_left (congrArg (fun u ↦ u.hom α) h)).trans ?_
+  have hinj {S : ShortComplex (CochainComplex (ModuleCat R) ℤ)} (_ : IsIso S.g) (i : ℤ) :
+      Function.Injective (homologyMap S.g i).hom := (ModuleCat.mono_iff_injective _).1 inferInstance
+  exact map_eq_zero_iff _ (hinj hiso _)
 
 end IsAdaptedPseudoGradient
 
@@ -502,7 +578,7 @@ theorem shiftMap_dgMorseSuperlevelComplexUmkehrHom_eq_zero_iff
     (h.dgMorseSuperlevelMaxComponent_shiftMap_dgMorseSuperlevelComplexUmkehrHom_eq_zero_iff h₀ h₁
       hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕 hxmax hzmax hφ ha hT hμ hst α)
 
-/-! ### The top column, coefficients and the closed manifold -/
+/-! ### The top column and coefficients -/
 
 include h hxmax hzmax ha in
 /-- **Living over the fundamental class of a sublevel is detected by the top column** (the Morse
@@ -628,54 +704,6 @@ theorem shiftMap_dgMorseSuperlevelComplexUmkehrHom_homologyMap_eq_zero_iff
     (Submodule.coe_eq_zero.symm.trans (Eq.congr_left
       ((hX₁.neg hf₁).coe_dgMorseSuperlevelMaxComponent_homologyMap_twistedCochainComplexMap hf₁.neg
         _ _ (neg_apply_ne_of_forall_criticalPoints_ne hc₁) _ 𝓕 hzmax _ ψ α)))
-
-include h hxmax hzmax ha in
-/-- **A class of a closed manifold lives over the fundamental class exactly when its restriction to
-a sublevel relative to its boundary does.** Let `x_max` be the only critical point of `f₀`, a
-minimum, so that the Umkehr map and the relative Umkehr map along the Morse–Smale map `φ` are the
-shriek maps of the inclusion of a point in `M'` and in `W' = {f₁ ≤ b}`. Under the hypotheses of
-`shiftMap_dgMorseSuperlevelComplexUmkehrHom_eq_zero_iff`, the relative shriek map vanishes on the
-image of a class `α` under `H_*(M'; 𝓕) → H_*(M', {f₁ ≥ b}; 𝓕) = H_*(W', ∂W'; 𝓕)` exactly when the
-shriek map vanishes on `α`. -/
-theorem shiftMap_dgMorseSuperlevelComplexUmkehrHom_homologyMap_g_eq_zero_iff
-    [DecidableEq (criticalPoints 𝓘(ℝ, E') (-f₁))]
-    (hall : ∀ x : criticalPoints 𝓘(ℝ, E) (-f₀), x = xmax)
-    (hT : T.IsRepresenting
-      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
-        TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
-      (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) μ)
-    (hμ : IsFundamentalClassRel
-      (μ (Set.equivOfEq criticalPoints_neg xmax) (Set.equivOfEq criticalPoints_neg zmax)))
-    (hst : φ xmax ∈ hX₁.flow.stableSet zmax) {k : ℤ}
-    (α : ((hX₁.neg hf₁).dgMorseComplex hf₁.neg
-        (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
-          (Set.equivOfEq criticalPoints_neg x) y :
-          Ioo ((-f₁) y) ((-f₁) x) ⊆ closure (range (-c₁))))
-        (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
-        (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
-        (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) 𝓕).homology k) :
-    ((homologyFunctor _ _ 0).shiftMap
-        (hX₀.dgMorseSuperlevelComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
-          hθ₀ hθφ hθ g hg H Tm T hφ 𝓕) k (k + ((finrank ℝ E' : ℤ) - finrank ℝ E))
-        (add_comm _ _)).hom
-        ((homologyMap ((hX₁.neg hf₁).dgMorseStrictSublevelShortComplex hf₁.neg
-          (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
-            (Set.equivOfEq criticalPoints_neg x) y :
-            Ioo ((-f₁) y) ((-f₁) x) ⊆ closure (range (-c₁))))
-          (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
-          (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
-          (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) (-b) 𝓕).g k).hom α) = 0 ↔
-      ((homologyFunctor _ _ 0).shiftMap
-        (hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
-          hθ₀ hθφ hθ g hg H Tm T 𝓕) k (k + ((finrank ℝ E' : ℤ) - finrank ℝ E))
-        (add_comm _ _)).hom α = 0 :=
-  (h.shiftMap_dgMorseSuperlevelComplexUmkehrHom_eq_zero_iff h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
-      hθ₀ hθφ hθ g hg H Tm T 𝓕 hxmax hzmax hφ ha (fun x _ ↦ hall x) hT hμ hst _).trans
-    ((Eq.congr_left
-      ((hX₁.neg hf₁).dgMorseSuperlevelMaxComponent_homologyMap_dgMorseStrictSublevelShortComplex_g
-        hf₁.neg _ _ (neg_apply_ne_of_forall_criticalPoints_ne hc₁) _ 𝓕 hzmax _ α)).trans
-      (h.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ
-        hθ g hg H Tm T 𝓕 hxmax hzmax hall hT hμ hst α).symm)
 
 end IsAdaptedPseudoGradient.IsMorseSmaleMap
 

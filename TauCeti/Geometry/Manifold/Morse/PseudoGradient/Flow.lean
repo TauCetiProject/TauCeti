@@ -41,8 +41,9 @@ critical points `x`, and also of their unstable sets `W^u(x)`.
   `df(X)`.
 * `TauCeti.IsAdaptedPseudoGradient.apply_le_apply_flow_neg`: moving a point back along the flow
   does not lower `f`.
-* `TauCeti.IsAdaptedPseudoGradient.apply_le_of_mem_stableSet`: so a point of a stable set `W^s(z)`
-  lies at or above the level of `z`.
+* `TauCeti.IsAdaptedPseudoGradient.apply_le_of_mem_stableSet` and
+  `TauCeti.IsAdaptedPseudoGradient.apply_le_of_mem_unstableSet`: a point of a stable set `W^s(z)`
+  lies at or above the level of `z`, and a point of an unstable set `W^u(z)` at or below it.
 * `TauCeti.IsAdaptedPseudoGradient.flow_apply_of_mfderiv_eq_zero`: critical points are rest points.
 * `TauCeti.IsAdaptedPseudoGradient.mfderiv_flow_ne_zero`: so the orbit of a regular point consists
   of regular points.
@@ -212,7 +213,14 @@ theorem apply_le_apply_flow_neg {t : ℝ} (ht : 0 ≤ t) (y : M) : f y ≤ f (hX
 /-- A point of the stable set `W^s(z)` lies at or above the level of `z`, since `f` decreases along
 its orbit, which converges to `z`. -/
 theorem apply_le_of_mem_stableSet {y z : M} (hy : y ∈ hX.flow.stableSet z) : f z ≤ f y :=
-  Flow.le_of_mem_stableSet_of_antitone hy (hX.mdifferentiable z).continuousAt (hX.antitone_flow y)
+  hX.isBottAdaptedPseudoGradient.apply_le_of_mem_stableSet
+    (hX.isBottAdaptedPseudoGradient_flow.symm ▸ hy)
+
+/-- A point of the unstable set `W^u(z)` lies at or below the level of `z`, since `f` decreases
+along its orbit, which converges to `z` backward in time. -/
+theorem apply_le_of_mem_unstableSet {y z : M} (hy : y ∈ hX.flow.unstableSet z) : f y ≤ f z :=
+  hX.isBottAdaptedPseudoGradient.apply_le_of_mem_unstableSet
+    (hX.isBottAdaptedPseudoGradient_flow.symm ▸ hy)
 
 /-- Critical points of `f` are rest points of the flow. -/
 theorem flow_apply_of_mfderiv_eq_zero {x : M} (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0) (t : ℝ) :

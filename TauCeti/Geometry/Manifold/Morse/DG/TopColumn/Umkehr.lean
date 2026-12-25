@@ -127,27 +127,6 @@ variable {R : Type v} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
 
 namespace IsAdaptedPseudoGradient
 
-omit [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))] [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))] in
-include hxmax in
-/-- **Only minima have entries into a minimum.** Let `x_max` be a critical point of `-f₀` of top
-index, a minimum of `f₀`. The entry of the cochain continuation cocycle `νᵀ`
-(`morseDirectCochainCocycle`) from a critical point `z` of `f₁` into `x_max` vanishes as soon as it
-does when `z` has top index for `-f₁`, that is when `z` is a minimum of `f₁`: the other critical
-points of `f₁` have positive index, and the entries of `νᵀ` never lower the index. -/
-theorem morseDirectCochainCocycle_ν_eq_zero_of_finrank_imp {z : criticalPoints 𝓘(ℝ, E') f₁}
-    (hz : manifoldMorseIndex 𝓘(ℝ, E') (-f₁) z = finrank ℝ E' →
-      (hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
-        Tm T).ν z (Set.equivOfEq criticalPoints_neg xmax) = 0) :
-    (hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
-      Tm T).ν z (Set.equivOfEq criticalPoints_neg xmax) = 0 := by
-  by_cases hz₀ : manifoldMorseIndex 𝓘(ℝ, E') f₁ (z : M') = 0
-  · exact hz ((hf₁.manifoldMorseIndex_neg_eq_iff z.property (add_zero _)).mpr hz₀)
-  · refine ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _
-      (fun _ ↦ cubicalChainGrading_eq_bot _ R) ?_
-    have hx₀ := hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax
-    simp only [hx₀]
-    omega
-
 include hxmax hzmax in
 /-- **The component at the maximum under the Umkehr map.** Let `x_max` be a critical point of
 `-f₀` of top index `n`, that is a minimum of `f₀`, and `z_max` one of `-f₁` of top index `n'`, a
@@ -208,6 +187,9 @@ theorem coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom
           (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) 𝓕 hzmax k α) := by
   rw [ContinuationCocycle.indexClassicalClass_def]
   -- The Umkehr map is a shifted cochain map whose component at `x_max` reads only that at `z_max`.
+  -- `dgMorseComplex` is by definition the twisted complex of the Barraud–Cornea cocycle, to which
+  -- the general lemma applies. The identities are given as terms, because `rw` does not unfold
+  -- `dgMorseComplex` when it matches them with the goal.
   refine (congrArg (DGRightModuleCat.restrictScalarsCohomologyEquiv (loopChainMap R g hg) 𝓕)
     (coe_dgMorseMaxComponent (hX₀.neg hf₀) hf₀.neg _ _
       (neg_apply_ne_of_forall_criticalPoints_ne hc₀) _ _ hxmax _)).trans
@@ -224,11 +206,17 @@ theorem coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom
   -- Only the minimum `z_max` of `f₁` contributes to the sum over the critical points of `f₁`.
   rw [Finset.sum_eq_single (Set.equivOfEq criticalPoints_neg zmax) (fun z _ hz ↦ ?_)
     (fun h ↦ absurd (Finset.mem_univ _) h), Equiv.symm_apply_apply]
-  rw [hX₀.morseDirectCochainCocycle_ν_eq_zero_of_finrank_imp φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
-      hdense₁ hθ₀ hθφ hθ g hg H Tm T hxmax (z := z)
-      (fun h ↦ hν ((Set.equivOfEq criticalPoints_neg).symm z) h
-        fun h' ↦ hz ((Equiv.symm_apply_eq _).1 h')),
-    MulOpposite.op_zero, zero_smul]
+  have hν₀ : (hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ
+      g hg H Tm T).ν z (Set.equivOfEq criticalPoints_neg xmax) = 0 := by
+    by_cases hz₀ : manifoldMorseIndex 𝓘(ℝ, E') f₁ (z : M') = 0
+    · -- Another minimum of `f₁` has no entry into `x_max`, by hypothesis.
+      exact hν ((Set.equivOfEq criticalPoints_neg).symm z)
+        ((hf₁.manifoldMorseIndex_neg_eq_iff z.property (add_zero _)).mpr hz₀)
+        fun h ↦ hz ((Equiv.symm_apply_eq _).1 h)
+    · exact hX₀.morseDirectCochainCocycle_ν_eq_zero_of_manifoldMorseIndex_ne_zero φ hX₁ h₀ h₁ hf₀
+        hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T
+        (hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax) hz₀
+  rw [hν₀, MulOpposite.op_zero, zero_smul]
 
 include hxmax hzmax in
 /-- **Classes with nonzero component at the maximum under the Umkehr map.** Under the hypotheses of

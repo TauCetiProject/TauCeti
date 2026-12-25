@@ -82,7 +82,11 @@ theorem restrictScalarsCohomologyEquiv_topComponentCohomology_shiftMap
     DGRightModuleCat.restrictScalarsCohomologyEquiv_mk,
     IsDGRightModule.cohomologyAction_mk_quotientMk, IsDGRightModule.units_smul_quotientMk]
   refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
-  -- The identification of the terms of the shifted complex does not change the family.
+  -- The identification of the terms of the shifted complex is `XIsoOfEq`, which does not change the
+  -- family; `dsimp only` removes the cycle proofs that depend on it. The lemma is given as a term,
+  -- because `(K⟦e⟧).X k` is `K.X (k + e)` only by definition, which `rw` does not unfold.
+  unfold CochainComplex.shiftFunctorObjXIso
+  dsimp only
   refine (congrArg (fun F : Q → (DGRightModuleCat.restrictScalars f).obj ℳ ↦
     DGRightModuleCat.restrictScalarsEquiv f ℳ (F y))
       (twistedCochainComplexXEquiv_XIsoOfEq_hom_apply _ _ _ _ _)).trans ((hΦ a).trans ?_)
