@@ -130,7 +130,7 @@ theorem inr_snd_of_fst_eq_zero {R A : Type*} [Zero R] {w : Unitization R A} (h :
   Unitization.ext (by simp [h]) rfl
 
 /-- The inclusion of `A` into its unitization commutes with finite sums. -/
-@[norm_cast]
+@[simp, norm_cast]
 theorem inr_sum {ι R A : Type*} [AddCommMonoid R] [AddCommMonoid A] (s : Finset ι) (f : ι → A) :
     ((∑ i ∈ s, f i : A) : Unitization R A) = ∑ i ∈ s, (f i : Unitization R A) :=
   map_sum (⟨⟨(↑), inr_zero R⟩, inr_add R⟩ : A →+ Unitization R A) f s

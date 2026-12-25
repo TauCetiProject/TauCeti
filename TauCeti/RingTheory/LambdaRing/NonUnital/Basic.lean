@@ -134,7 +134,7 @@ private theorem inrTotalSeries_add (x y : I) :
           PowerSeries.mk (fun n => (N.lambda n x : Unitization R I)) *
             PowerSeries.mk (fun n => (N.lambda n y : Unitization R I)) := by
     ext1 n
-    simp [coeff_mul, N.lambda_add, inr_sum]
+    simp [coeff_mul, N.lambda_add]
   rw [inrTotalSeries, inrTotalSeries, inrTotalSeries, h]
   ring
 
@@ -164,20 +164,20 @@ def unitization : PreLambdaStructure (Unitization R I) :=
 private theorem unitization_lambda_eq (n : ℕ) (x : Unitization R I) :
     (Λ.unitization N).lambda n x = inl (Λ.lambda n x.fst) +
       ((∑ p ∈ antidiagonal n, Λ.lambda p.1 x.fst • N.lambda p.2 x.snd : I) : Unitization R I) := by
-  simp [unitization, inrTotalSeries, mul_add, coeff_mul, inl_mul_inr, inr_sum, -inr_smul]
+  simp [unitization, inrTotalSeries, mul_add, coeff_mul, inl_mul_inr, -inr_smul]
 
 /-- The `R`-component of the operations on the unitization. -/
 @[simp]
 theorem fst_unitization_lambda (n : ℕ) (x : Unitization R I) :
     ((Λ.unitization N).lambda n x).fst = Λ.lambda n x.fst := by
-  simp [unitization_lambda_eq]
+  simp [unitization_lambda_eq, -inr_sum]
 
 /-- The `I`-component of the operations on the unitization, as a sum over `i + j = n`. The term with
 `j = 0` is zero. -/
 theorem snd_unitization_lambda (n : ℕ) (x : Unitization R I) :
     ((Λ.unitization N).lambda n x).snd =
       ∑ p ∈ antidiagonal n, Λ.lambda p.1 x.fst • N.lambda p.2 x.snd := by
-  simp [unitization_lambda_eq]
+  simp [unitization_lambda_eq, -inr_sum]
 
 /-- The defining formula of the operations on the unitization:
 `λⁿ (a + x) = λⁿ a + ∑ i < n, λⁱ a • λⁿ⁻ⁱ x`. -/

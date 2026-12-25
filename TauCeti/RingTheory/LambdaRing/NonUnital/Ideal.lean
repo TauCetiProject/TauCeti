@@ -19,12 +19,12 @@ Consequently, a λ-ideal of a special λ-ring is a nonunital λ-algebra over it.
 
 * `TauCeti.PreLambdaStructure.nonUnitalRestrict`: the nonunital pre-λ structure of a λ-ideal.
 * `TauCeti.PreLambdaStructure.unitizationAdd`: addition `R ⊕ I → R`, as a morphism.
-* `TauCeti.PreLambdaStructure.unitizationToProd`: the morphism `R ⊕ I → R × R`.
+* `TauCeti.PreLambdaStructure.unitizationFstProdAdd`: the morphism `R ⊕ I → R × R`.
 
 ## Main results
 
-* `TauCeti.PreLambdaStructure.unitizationToProd_injective`,
-  `TauCeti.PreLambdaStructure.mem_range_unitizationToProd`: the identification of `R ⊕ I` with a
+* `TauCeti.PreLambdaStructure.unitizationFstProdAdd_injective`,
+  `TauCeti.PreLambdaStructure.mem_range_unitizationFstProdAdd`: the identification of `R ⊕ I` with a
   λ-subring of `R × R`.
 * `TauCeti.PreLambdaStructure.IsSpecial.isSpecialOver_nonUnitalRestrict`: a λ-ideal of a special
   λ-ring is a nonunital λ-algebra.
@@ -76,24 +76,24 @@ theorem coe_nonUnitalRestrict_adams (n : ℕ) (x : I) :
   simpa [-PreLambdaHom.map_adams] using (Λ.unitizationAdd I hI).map_adams n (x : Unitization R I)
 
 /-- The morphism `R ⊕ I → R × R`, `a + x ↦ (a, a + x)`, identifying the unitization of a λ-ideal
-with a λ-subring of `R × R` (`TauCeti.PreLambdaStructure.unitizationToProd_injective`,
-`TauCeti.PreLambdaStructure.mem_range_unitizationToProd`). -/
-def unitizationToProd : PreLambdaHom (Λ.unitization (Λ.nonUnitalRestrict I hI)) (Λ.prod Λ) :=
+with a λ-subring of `R × R` (`TauCeti.PreLambdaStructure.unitizationFstProdAdd_injective`,
+`TauCeti.PreLambdaStructure.mem_range_unitizationFstProdAdd`). -/
+def unitizationFstProdAdd : PreLambdaHom (Λ.unitization (Λ.nonUnitalRestrict I hI)) (Λ.prod Λ) :=
   (Λ.unitizationFst _).prod (Λ.unitizationAdd I hI)
 
 @[simp]
-theorem unitizationToProd_apply (x : Unitization R I) :
-    Λ.unitizationToProd I hI x = (x.fst, x.fst + (x.snd : R)) := by
-  simp [unitizationToProd]
+theorem unitizationFstProdAdd_apply (x : Unitization R I) :
+    Λ.unitizationFstProdAdd I hI x = (x.fst, x.fst + (x.snd : R)) := by
+  simp [unitizationFstProdAdd]
 
-theorem unitizationToProd_injective : Function.Injective (Λ.unitizationToProd I hI) :=
+theorem unitizationFstProdAdd_injective : Function.Injective (Λ.unitizationFstProdAdd I hI) :=
   fun x y h => by
-    simp only [unitizationToProd_apply, Prod.mk.injEq] at h
+    simp only [unitizationFstProdAdd_apply, Prod.mk.injEq] at h
     exact Unitization.ext h.1 (Subtype.ext (by simpa [h.1] using h.2))
 
 /-- The unitization of a λ-ideal `I` is the λ-subring `{(a, c) | c - a ∈ I}` of `R × R`. -/
-theorem mem_range_unitizationToProd {p : R × R} :
-    p ∈ (Λ.unitizationToProd I hI : Unitization R I →+* R × R).range ↔ p.2 - p.1 ∈ I := by
+theorem mem_range_unitizationFstProdAdd {p : R × R} :
+    p ∈ (Λ.unitizationFstProdAdd I hI : Unitization R I →+* R × R).range ↔ p.2 - p.1 ∈ I := by
   refine ⟨?_, fun hp => ⟨inl p.1 + inr ⟨p.2 - p.1, hp⟩, by simp⟩⟩
   rintro ⟨x, rfl⟩
   simp
@@ -104,7 +104,7 @@ variable {Λ I}
 theorem IsSpecial.isSpecialOver_nonUnitalRestrict (h : Λ.IsSpecial) :
     (Λ.nonUnitalRestrict I hI).IsSpecialOver Λ :=
   NonUnitalPreLambdaStructure.isSpecialOver_iff_unitization.2 <|
-    (isSpecial_prod_iff.2 ⟨h, h⟩).of_injective _ (Λ.unitizationToProd_injective I hI)
+    (isSpecial_prod_iff.2 ⟨h, h⟩).of_injective _ (Λ.unitizationFstProdAdd_injective I hI)
 
 end PreLambdaStructure
 
