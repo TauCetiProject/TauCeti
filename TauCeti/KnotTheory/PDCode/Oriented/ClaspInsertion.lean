@@ -427,7 +427,8 @@ theorem componentPerm_iterate_insertClasp (x : Fin (4 * n)) :
     ((D.insertClasp p q b hqp hqe).toPDCode.componentPerm ^[
         if x = p ∨ x = D.edgePair.val p ∨ x = q ∨ x = D.edgePair.val q then 3 else 1])
         (halfEdgeSuccEquiv (n + 1) (.inl (halfEdgeSuccEquiv n (.inl x)))) =
-      halfEdgeSuccEquiv (n + 1) (.inl (halfEdgeSuccEquiv n (.inl (D.toPDCode.componentPerm x)))) := by
+      halfEdgeSuccEquiv (n + 1)
+        (.inl (halfEdgeSuccEquiv n (.inl (D.toPDCode.componentPerm x)))) := by
   rcases eq_or_ne x p with rfl | hp
   · simp [Function.iterate_succ_apply', oppositeCrossingSlot_apply]
   rcases eq_or_ne x (D.edgePair.val p) with rfl | hep

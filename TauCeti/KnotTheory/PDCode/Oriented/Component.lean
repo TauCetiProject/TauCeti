@@ -460,9 +460,9 @@ theorem componentEquivOfEq_trans {D E F : OrientedPDCode n} (h : D = E) (k : E =
       componentEquivOfEq D.reverse_reverse.symm c := by
   rcases D.component_cases_halfEdge c with ⟨x, rfl⟩ | ⟨i, rfl⟩ <;> simp
 
-/-- **Relabelling commutes with orientation reversal on components.** Relabelling and then reversing every
-component sends each component where reversing first and then relabelling does, the two codes
-being equal by `OrientedPDCode.reverse_relabel`. -/
+/-- **Relabelling commutes with orientation reversal on components.** Relabelling and then
+reversing every component sends each component where reversing first and then relabelling does,
+the two codes being equal by `OrientedPDCode.reverse_relabel`. -/
 theorem reverseComponentEquiv_relabelComponentEquiv (D : OrientedPDCode n)
     (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m) (c : D.Component) :
     (D.relabel half cross).reverseComponentEquiv (D.relabelComponentEquiv half cross c) =

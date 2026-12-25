@@ -129,9 +129,9 @@ theorem reidemeisterThreeComponentEquiv_componentOfOutgoing_of_notMem
   rw [reidemeisterThreeOutgoingEquiv_apply]
   exact PDCode.reidemeisterThreePerm_crossing_of_notMem D.toPDCode c hi k
 
-/-- **The third Reidemeister move commutes with orientation reversal on components.** Rewiring the triangle and
-then reversing every component sends each component where reversing first and then rewiring
-does, the two codes being equal by `OrientedPDCode.reverse_reidemeisterThree`. -/
+/-- **The third Reidemeister move commutes with orientation reversal on components.** Rewiring
+the triangle and then reversing every component sends each component where reversing first and
+then rewiring does, the two codes being equal by `OrientedPDCode.reverse_reidemeisterThree`. -/
 theorem reverseComponentEquiv_reidemeisterThreeComponentEquiv (x : D.Component) :
     (D.reidemeisterThree c).reverseComponentEquiv (D.reidemeisterThreeComponentEquiv c x) =
       componentEquivOfEq (D.reverse_reidemeisterThree c).symm
