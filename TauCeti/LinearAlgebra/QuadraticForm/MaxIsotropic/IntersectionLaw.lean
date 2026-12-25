@@ -18,7 +18,9 @@ Fix a maximal isotropic subspace `W` in a weakly metabolic quadratic space of di
 `2n` over a field of order `q`. For a uniformly chosen maximal isotropic subspace `Z`,
 `IsWeaklyMetabolic.intersectionWeight_eq_prod` computes the probability that
 `dim (Z ∩ W) = d`. The last product tends to one for fixed `d` as `n` grows, leaving
-the factors of the Poonen–Rains distribution.
+the factors of the Poonen–Rains distribution. Even without the dimension and field
+size assumptions, `QuadraticMap.hasFiniteSupport_intersectionWeight` gives finite support
+for the weights defined by the cardinality ratio.
 
 We extract coefficients from `IsWeaklyMetabolic.finsum_pow_finrank_inf_eq_prod` using
 Cauchy's finite binomial theorem at parameter `q⁻¹`.
@@ -49,6 +51,19 @@ theorem intersectionWeight_def (Q : QuadraticForm K V) (W : Submodule K V) (d : 
     Q.intersectionWeight W d =
       (Nat.card {Z : Q.maxIsotropicSubspaces // finrank K ↥(Z.val ⊓ W) = d} : ℝ) /
         Nat.card Q.maxIsotropicSubspaces := (rfl)
+
+/-- Only finitely many intersection dimensions carry nonzero weight. If the sample
+space is infinite, its `Nat.card` is zero and every weight vanishes. -/
+theorem hasFiniteSupport_intersectionWeight (Q : QuadraticForm K V) (W : Submodule K V) :
+    Function.HasFiniteSupport (Q.intersectionWeight W) := by
+  rcases finite_or_infinite Q.maxIsotropicSubspaces with h | h
+  · refine (Set.finite_range fun Z : Q.maxIsotropicSubspaces ↦ finrank K ↥(Z.val ⊓ W)).subset
+      (Function.support_subset_iff.mpr fun d hd ↦ ?_)
+    rw [intersectionWeight_def] at hd
+    obtain ⟨Z⟩ := (Nat.card_ne_zero.mp (Nat.cast_ne_zero.mp (div_ne_zero_iff.mp hd).1)).1
+    exact ⟨Z.val, Z.property⟩
+  · refine Set.finite_empty.subset (Function.support_subset_iff.mpr fun d hd ↦ ?_)
+    exact (hd (by simp [intersectionWeight_def, Nat.card_eq_zero_of_infinite])).elim
 
 variable {Q : QuadraticForm K V} {W : Submodule K V} {n d : ℕ}
 
