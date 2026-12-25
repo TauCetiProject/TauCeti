@@ -51,7 +51,6 @@ FG-continuous functions with a linear or bilinear map that is a local variable; 
   functions to a module, and the algebra of those to an algebra.
 * `TauCeti.fgContinuousComap`, `TauCeti.fgContinuousCompLeft`: functoriality in the space and in the
   algebra.
-* `TauCeti.fgContinuousEval`: evaluation of FG-continuous functions at a point.
 * `TauCeti.constFGContinuous`, `TauCeti.ofContinuousMapFGContinuous`: the constant functions and the
   continuous functions to `R`, as FG-continuous functions to an algebra.
 * `TauCeti.continuousMapAlgEquivFGContinuous`: the FG-continuous functions to `R` are the continuous
@@ -537,15 +536,6 @@ theorem fgContinuousCompLeft_comp_fgContinuousComap {A B : Type*} [Ring A] [Alge
     (fgContinuousCompLeft R T φ).comp (fgContinuousComap R A π) =
       (fgContinuousComap R B π).comp (fgContinuousCompLeft R S φ) := by
   ext; simp
-
-/-- Evaluation at a point, as an algebra homomorphism from the FG-continuous functions. -/
-def fgContinuousEval (A : Type*) [Ring A] [Algebra R A] (s : S) :
-    fgContinuousSubalgebra R S A →ₐ[R] A :=
-  (Pi.evalAlgHom R (fun _ : S ↦ A) s).comp (fgContinuousSubalgebra R S A).val
-
-@[simp]
-theorem fgContinuousEval_apply {A : Type*} [Ring A] [Algebra R A] (s : S)
-    (f : fgContinuousSubalgebra R S A) : fgContinuousEval R S A s f = (f : S → A) s := (rfl)
 
 section Inclusions
 

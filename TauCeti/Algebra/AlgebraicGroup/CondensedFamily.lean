@@ -137,18 +137,20 @@ with values in the FG-continuous functions `S → A` is a condensed family of po
 def fgContinuousPointsEquiv [IsTopologicalRing R] (S : Type*) [TopologicalSpace S]
     [CompactSpace S] : WithConv (H →ₐ[R] fgContinuousSubalgebra R S A) ≃
       {x : S → WithConv (H →ₐ[R] A) // IsCondensedFamily x} where
-  toFun x := ⟨fun s ↦ toConv ((fgContinuousEval R S A s).comp x.ofConv), fun h ↦ by
+  toFun x := ⟨fun s ↦ toConv
+      ((Pi.evalAlgHom R _ s).comp ((fgContinuousSubalgebra R S A).val.comp x.ofConv)), fun h ↦ by
     simpa using mem_fgContinuousSubalgebra.1 (x.ofConv h).property⟩
   invFun x := toConv ((AlgHom.pi fun s ↦ (x.val s).ofConv).codRestrict _ fun h ↦
     mem_fgContinuousSubalgebra.2 (fgContinuousOnCompacts_iff_fgContinuous.1 (x.property h)))
   left_inv x := by ext; simp
   right_inv x := by ext; simp
 
+/-- The member at `s` of the condensed family of a point `x` sends `h` to the value at `s` of the
+FG-continuous function `x h`. -/
 @[simp]
-theorem coe_fgContinuousPointsEquiv_apply [IsTopologicalRing R] (S : Type*) [TopologicalSpace S]
-    [CompactSpace S] (x : WithConv (H →ₐ[R] fgContinuousSubalgebra R S A)) (s : S) :
-    (fgContinuousPointsEquiv R H A S x : S → WithConv (H →ₐ[R] A)) s =
-      toConv ((fgContinuousEval R S A s).comp x.ofConv) := (rfl)
+theorem ofConv_fgContinuousPointsEquiv_apply [IsTopologicalRing R] (S : Type*) [TopologicalSpace S]
+    [CompactSpace S] (x : WithConv (H →ₐ[R] fgContinuousSubalgebra R S A)) (s : S) (h : H) :
+    ((fgContinuousPointsEquiv R H A S x).val s).ofConv h = (x.ofConv h : S → A) s := (rfl)
 
 /-- The point of a condensed family `x` sends `h` to the FG-continuous function `s ↦ h (x s)`. -/
 @[simp]
@@ -212,22 +214,25 @@ theorem mem_condensedFamilies {x : X → WithConv (H →ₐ[R] A)} :
 
 variable (R H A) in
 /-- For a compact space `S`, the group of points of an affine group with values in the
-FG-continuous functions `S → A` is the group of condensed families on `S`. -/
-def fgContinuousPointsMulEquiv (S : Type*) [TopologicalSpace S] [CompactSpace S] :
+FG-continuous functions `S → A` is the group of condensed families on `S`. It is the restriction of
+the isomorphism `AlgHom.piValueMulEquiv` for the points with values in all functions `S → A`. -/
+noncomputable def fgContinuousPointsMulEquiv (S : Type*) [TopologicalSpace S] [CompactSpace S] :
     WithConv (H →ₐ[R] fgContinuousSubalgebra R S A) ≃* condensedFamilies R H A S where
-  __ := fgContinuousPointsEquiv R H A S
-  map_mul' x y := Subtype.ext (funext fun s ↦ by
-    have h := map_mul (AlgHom.mapValue (H := H) (fgContinuousEval R S A s)) x y
-    simp only [AlgHom.mapValue_apply] at h
-    -- The product of `condensedFamilies` is the pointwise product by definition.
-    exact h)
+  __ := (AlgHom.piValueMulEquiv.toMonoidHom.comp
+    (AlgHom.mapValue (fgContinuousSubalgebra R S A).val)).codRestrict (condensedFamilies R H A S)
+      fun x ↦ isCondensedFamily_iff.2 fun h ↦ by
+        simpa using mem_fgContinuousSubalgebra.1 (x.ofConv h).property
+  invFun x := (fgContinuousPointsEquiv R H A S).symm ⟨x.val, x.property⟩
+  left_inv x := by ext; simp
+  right_inv x := by ext; simp
 
+/-- The member at `s` of the condensed family of a point `x` sends `h` to the value at `s` of the
+FG-continuous function `x h`. -/
 @[simp]
-theorem coe_fgContinuousPointsMulEquiv_apply (S : Type*) [TopologicalSpace S] [CompactSpace S]
-    (x : WithConv (H →ₐ[R] fgContinuousSubalgebra R S A)) (s : S) :
-    (fgContinuousPointsMulEquiv R H A S x : S → WithConv (H →ₐ[R] A)) s =
-      AlgHom.mapValue (fgContinuousEval R S A s) x :=
-  (coe_fgContinuousPointsEquiv_apply S x s).trans (AlgHom.mapValue_apply _ x).symm
+theorem ofConv_fgContinuousPointsMulEquiv_apply (S : Type*) [TopologicalSpace S] [CompactSpace S]
+    (x : WithConv (H →ₐ[R] fgContinuousSubalgebra R S A)) (s : S) (h : H) :
+    ((fgContinuousPointsMulEquiv R H A S x).val s).ofConv h = (x.ofConv h : S → A) s := by
+  simp [fgContinuousPointsMulEquiv]
 
 /-- The point of a condensed family `x` sends `h` to the FG-continuous function `s ↦ h (x s)`. -/
 @[simp]

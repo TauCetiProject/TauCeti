@@ -40,6 +40,8 @@ that the two definitions agree.
 * `TauCeti.CrossedCocycle.isCondensedFamily_iff_of_isOpenEmbedding`: a crossed cocycle is a
   condensed family, as an L-parameter has to be, if and only if its restriction to an open subgroup
   is a condensed family.
+* `TauCeti.LParameter.semidirectHomEquiv_map` and `TauCeti.LParameter.splittingEquiv_map`: the
+  descriptions of L-parameters as lifts and as splittings are natural in `A`.
 * `TauCeti.LParameter.isLocallyConstant`: if `H` is of finite type and each element of `A` has an
   open annihilator in `R`, every L-parameter of a locally compact group is locally constant.
 
@@ -161,6 +163,13 @@ noncomputable def comap (φ : LParameter ρ η A) (f : Δ →ₜ* Γ) : LParamet
     funext (φ.toCrossedCocycle.comap_apply (f : Δ →* Γ)) ▸ φ.isCondensedFamily.comp f.continuous
   ⟨φ.toCrossedCocycle.comap (f : Δ →* Γ), h⟩
 
+/-- The underlying crossed cocycle of `φ.comap f` is the restriction of the underlying crossed
+cocycle of `φ`. -/
+-- Not a simp lemma: the actions in the types of the two sides agree by definition, but not
+-- syntactically, so `simp` could not apply `CrossedCocycle.comap_apply` to the right-hand side.
+theorem toCrossedCocycle_comap (φ : LParameter ρ η A) (f : Δ →ₜ* Γ) :
+    (φ.comap f).toCrossedCocycle = φ.toCrossedCocycle.comap (f : Δ →* Γ) := (rfl)
+
 @[simp]
 theorem comap_apply (φ : LParameter ρ η A) (f : Δ →ₜ* Γ) (δ : Δ) : φ.comap f δ = φ (f δ) :=
   φ.toCrossedCocycle.comap_apply (f : Δ →* Γ) δ
@@ -217,6 +226,15 @@ theorem semidirectHomEquiv_symm_apply
     semidirectHomEquiv.symm s γ = (s.val γ).left :=
   CrossedCocycle.ofSemidirectHom_apply s.val s.property.1 γ
 
+/-- The description of L-parameters as lifts is natural in the algebra of values. -/
+theorem semidirectHomEquiv_map (f : A →ₐ[R] B) (φ : LParameter ρ η A) :
+    (semidirectHomEquiv (φ.map f)).val =
+      (SemidirectProduct.map (AlgHom.mapValue f) (.id Q) fun q ↦
+        MonoidHom.ext (mapValue_pointsAction ρ f q)).comp (semidirectHomEquiv φ).val := by
+  rw [coe_semidirectHomEquiv_apply, coe_semidirectHomEquiv_apply, toCrossedCocycle_map]
+  exact CrossedCocycle.toSemidirectHom_map (AlgHom.mapValue f) (.id Q) (mapValue_pointsAction ρ f)
+    φ.toCrossedCocycle
+
 /-- **L-parameters as sections.** The L-parameters are the splittings of `G(A) ⋊ Γ → Γ` whose first
 coordinate is a condensed family of points. An L-parameter `φ` corresponds to `γ ↦ (φ γ, γ)`. -/
 noncomputable def splittingEquiv : LParameter ρ η A ≃
@@ -239,6 +257,15 @@ theorem splittingEquiv_symm_apply
       IsCondensedFamily fun γ ↦ (s γ).left}) (γ : Γ) :
     splittingEquiv.symm s γ = (s.val γ).left :=
   s.val.toCrossedCocycle_apply γ
+
+/-- The description of L-parameters as sections of `G(A) ⋊ Γ → Γ` is natural in the algebra of
+values. -/
+theorem splittingEquiv_map (f : A →ₐ[R] B) (φ : LParameter ρ η A) (γ : Γ) :
+    (splittingEquiv (φ.map f)).val γ =
+      SemidirectProduct.map (AlgHom.mapValue f) (.id Γ)
+        (fun γ ↦ MonoidHom.ext (mapValue_pointsAction ρ f (η γ))) ((splittingEquiv φ).val γ) := by
+  rw [coe_splittingEquiv_apply, coe_splittingEquiv_apply, toCrossedCocycle_map,
+    CrossedCocycle.toSplitting_map]
 
 /-! ### Gauge -/
 
