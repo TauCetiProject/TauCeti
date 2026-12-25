@@ -45,14 +45,14 @@ In the namespace `TauCeti.Algebra.WeilRestriction`:
 * `smul_multiplicativeGroupCharacter`: `σ • χ_τ = χ_{σ • τ}`.
 * `multiplicativeGroupSplitting`: the bialgebra isomorphism
   `Ω[ℤ^{Hom_K(B, Ω)}] ≃ₐc[Ω] Ω ⊗[K] Res_{B/K} 𝔾ₘ`, for a field `Ω` that splits `B`.
+* `algHom_ext_multiplicativeGroupCharacter`: an algebra map out of the coordinate ring over a
+  field `Ω` that splits `B` is determined by its values on the characters `χ_τ`.
 * `multiplicativeGroupCharacterEquiv`: the additive isomorphism from `ℤ[Hom_K(B, Ω)]` to the
   characters over `Ω`, and `multiplicativeGroupCharacterEquiv_ofMulAction`: it commutes with the
   automorphisms of `Ω` over `K`.
 * `multiplicativeGroupGeometricCharacterRepresentationEquiv`:
   **`X^*(Res_{B/K} 𝔾ₘ) = ℤ[Hom_K(B, Kᵃˡ)]`** as representations of the absolute Galois group, for
   `B` finite étale over a field `K`.
-* `algHom_ext_multiplicativeGroupCharacter`: an algebra map out of the coordinate ring over a
-  commutative ring `Ω` that splits `B` is determined by its values on the characters `χ_τ`.
 * `torus_multiplicativeGroup`: for `B` finite étale over a field `K` the group `Res_{B/K} 𝔾ₘ` is a
   torus, and `multiplicativeGroupTorus K B` is this torus.
 
@@ -131,96 +131,6 @@ theorem smul_multiplicativeGroupCharacter (σ : Ω ≃ₐ[K] Ω) (τ : B →ₐ[
   | tmul b w => simp [ScalarAut.smul_tmul]
 
 end Character
-
-/-! ### Algebra maps are determined by the characters -/
-
-section Ext
-
-variable {K B Ω : Type*} [CommRing K] [CommRing B] [Algebra K B] [Module.Finite K B]
-  [Module.Projective K B] [CommRing Ω] [Algebra K Ω]
-
-/-- The map `B → Ω` that is the `i`-th coordinate of a splitting `e` of `Ω ⊗[K] B`. -/
-private noncomputable def coordAlgHom {n : ℕ} (e : Ω ⊗[K] B ≃ₐ[Ω] Fin n → Ω) (i : Fin n) :
-    B →ₐ[K] Ω :=
-  (((Pi.evalAlgHom Ω _ i).comp e.toAlgHom).restrictScalars K).comp
-    Algebra.TensorProduct.includeRight
-
-omit [Module.Finite K B] [Module.Projective K B] in
-/-- The maps `b ⊗ r ↦ τ(b) r`, for `τ` the coordinates of a splitting, identify `B ⊗[K] R` with a
-power of `R`. -/
-private theorem bijective_productMap_coordAlgHom {n : ℕ} (e : Ω ⊗[K] B ≃ₐ[Ω] Fin n → Ω)
-    (R : Type*) [CommRing R] [Algebra K R] [Algebra Ω R] [IsScalarTower K Ω R] :
-    Function.Bijective fun (y : B ⊗[K] R) (i : Fin n) ↦
-      Algebra.TensorProduct.productMap ((IsScalarTower.toAlgHom K Ω R).comp (coordAlgHom e i))
-        (AlgHom.id K R) y := by
-  let Θ : B ⊗[K] R ≃ₐ[K] (Fin n → R) := (Algebra.TensorProduct.comm K B R).trans <|
-    ((Algebra.TensorProduct.cancelBaseChange K Ω Ω R B).symm.trans <|
-      (Algebra.TensorProduct.congr AlgEquiv.refl e).trans
-        (Algebra.TensorProduct.piScalarRight Ω Ω R (Fin n))).restrictScalars K
-  convert Θ.bijective using 1
-  funext y i
-  refine DFunLike.congr_fun (?_ : _ = (Pi.evalAlgHom K _ i).comp Θ.toAlgHom) y
-  ext x <;> simp [Θ, coordAlgHom, Algebra.smul_def, ← Algebra.TensorProduct.one_def]
-
-/-- Two points over a commutative `Ω`-algebra with the same values on the characters of the
-coordinates of a splitting are equal. -/
-private theorem algHom_ext_coordAlgHom {n : ℕ} (e : Ω ⊗[K] B ≃ₐ[Ω] Fin n → Ω)
-    {R : Type*} [CommRing R] [Algebra Ω R] {f g : Ω ⊗[K] WeilRestriction K B B[T;T⁻¹] →ₐ[Ω] R}
-    (h : ∀ i, f (multiplicativeGroupCharacter (coordAlgHom e i)).val =
-      g (multiplicativeGroupCharacter (coordAlgHom e i)).val) : f = g := by
-  let := Algebra.compHom R (algebraMap K Ω)
-  have : IsScalarTower K Ω R := .of_algebraMap_eq' rfl
-  obtain ⟨f, rfl⟩ := (AlgHom.liftEquiv K Ω _ R).surjective f
-  obtain ⟨g, rfl⟩ := (AlgHom.liftEquiv K Ω _ R).surjective g
-  congr 1
-  refine toConv_injective <| (multiplicativeGroupPoints K B R).injective <| Units.ext <|
-    (bijective_productMap_coordAlgHom e R).injective <| funext fun i ↦ ?_
-  simpa only [apply_multiplicativeGroupCharacter] using h i
-
-/-- Any units of a commutative `Ω`-algebra are the values of a point on the characters of the
-coordinates of a splitting. -/
-private theorem exists_algHom_apply_coordAlgHom {n : ℕ} (e : Ω ⊗[K] B ≃ₐ[Ω] Fin n → Ω)
-    {R : Type*} [CommRing R] [Algebra Ω R] (c : Fin n → Rˣ) :
-    ∃ p : Ω ⊗[K] WeilRestriction K B B[T;T⁻¹] →ₐ[Ω] R,
-      ∀ i, p (multiplicativeGroupCharacter (coordAlgHom e i)).val = c i := by
-  let := Algebra.compHom R (algebraMap K Ω)
-  have : IsScalarTower K Ω R := .of_algebraMap_eq' rfl
-  have hb := bijective_productMap_coordAlgHom e R
-  obtain ⟨y, hy⟩ := hb.surjective fun i ↦ (c i : R)
-  obtain ⟨z, hz⟩ := hb.surjective fun i ↦ ((c i)⁻¹ : Rˣ)
-  have hyz : y * z = 1 := hb.injective <| funext fun i ↦ by
-    simp only [map_mul, congr_fun hy i, congr_fun hz i, Units.mul_inv, map_one]
-  refine ⟨AlgHom.liftEquiv K Ω _ R ((multiplicativeGroupPoints K B R).symm
-    ⟨y, z, hyz, (mul_comm _ _).trans hyz⟩).ofConv, fun i ↦ ?_⟩
-  rw [apply_multiplicativeGroupCharacter, toConv_ofConv, MulEquiv.apply_symm_apply]
-  exact congr_fun hy i
-
-/-- **An algebra map out of the coordinate ring of `Res_{B/K} 𝔾ₘ` over `Ω` is determined by its
-values on the characters `χ_τ`**, for a commutative ring `Ω` that splits `B`. -/
-theorem algHom_ext_multiplicativeGroupCharacter [Algebra.IsFiniteSplit Ω (Ω ⊗[K] B)]
-    {R : Type*} [Semiring R] [Algebra Ω R]
-    {f g : Ω ⊗[K] WeilRestriction K B B[T;T⁻¹] →ₐ[Ω] R}
-    (h : ∀ τ : B →ₐ[K] Ω, f (multiplicativeGroupCharacter τ).val =
-      g (multiplicativeGroupCharacter τ).val) : f = g := by
-  obtain ⟨n, ⟨e⟩⟩ := Algebra.IsFiniteSplit.nonempty_algEquiv_fun Ω (Ω ⊗[K] B)
-  -- the characters `χ_τ` are units of the equalizer of `f` and `g`
-  let χ (i : Fin n) := multiplicativeGroupCharacter (coordAlgHom e i)
-  have hmul (i) : (χ i).val * (χ i)⁻¹.val = 1 := congrArg GroupLike.val (mul_inv_cancel (χ i))
-  have hinv (i) : f (χ i)⁻¹.val = g (χ i)⁻¹.val :=
-    left_inv_eq_right_inv (a := f (χ i).val)
-      (by rw [← map_mul, mul_comm, hmul, map_one]) (by rw [h, ← map_mul, hmul, map_one])
-  let c (i : Fin n) : (AlgHom.equalizer f g)ˣ :=
-    ⟨⟨(χ i).val, h _⟩, ⟨(χ i)⁻¹.val, hinv i⟩, Subtype.ext (hmul i),
-      Subtype.ext ((mul_comm _ _).trans (hmul i))⟩
-  -- so the identity factors through the equalizer
-  obtain ⟨p, hp⟩ := exists_algHom_apply_coordAlgHom e c
-  have hid : (AlgHom.equalizer f g).val.comp p = AlgHom.id Ω _ :=
-    algHom_ext_coordAlgHom e fun i ↦ congrArg Subtype.val (hp i)
-  ext1 x
-  have hx := (p x).property
-  rwa [AlgHom.mem_equalizer, show (p x : _) = x from DFunLike.congr_fun hid x] at hx
-
-end Ext
 
 /-! ### The splitting over a field that splits `B` -/
 
@@ -337,6 +247,19 @@ theorem multiplicativeGroupSplitting_symm_val (τ : B →ₐ[K] Ω) :
   apply EquivLike.injective (multiplicativeGroupSplitting K B Ω)
   rw [BialgEquiv.apply_symm_apply, multiplicativeGroupSplitting_single_one,
     Finsupp.prod_single_index (zpow_zero _), zpow_one]
+
+/-- **An algebra map out of the coordinate ring of `Res_{B/K} 𝔾ₘ` over `Ω` is determined by its
+values on the characters `χ_τ`**, for a field `Ω` that splits `B`. -/
+theorem algHom_ext_multiplicativeGroupCharacter {R : Type*} [Semiring R] [Algebra Ω R]
+    {f g : Ω ⊗[K] WeilRestriction K B B[T;T⁻¹] →ₐ[Ω] R}
+    (h : ∀ τ : B →ₐ[K] Ω, f (multiplicativeGroupCharacter τ).val =
+      g (multiplicativeGroupCharacter τ).val) : f = g := by
+  let e := (multiplicativeGroupSplitting K B Ω).toAlgEquiv
+  have key : f.comp e.toAlgHom = g.comp e.toAlgHom := by
+    refine MonoidAlgebra.algHom_ext' (Finsupp.mulHom_ext' fun τ ↦ MonoidHom.ext_mint ?_)
+      (Subsingleton.elim _ _)
+    simpa [e] using h τ
+  exact (AlgHom.cancel_right e.surjective).mp key
 
 variable (K B Ω)
 

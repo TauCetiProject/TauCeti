@@ -104,17 +104,13 @@ theorem cocharacter_multiplicativeGroupCharacter (φ : E →+* ℂ) [Decidable (
   | add y z hy hz => simp only [map_add, hy, hz]
   | tmul b w => simp [mul_comm]
 
-private theorem T_one_ne_one : (.T 1 : ℂ[T;T⁻¹]) ≠ 1 := by
-  rw [LaurentPolynomial.T, AddMonoidAlgebra.one_def, Ne,
-    AddMonoidAlgebra.single_left_inj one_ne_zero]
-  exact one_ne_zero
-
 /-- An embedding `φ` lies in `Φ` if and only if `μ_Φ` pairs with `χ_φ` to one. -/
 theorem cocharacter_multiplicativeGroupCharacter_eq_T_one_iff {φ : E →+* ℂ} :
     Φ.cocharacter (multiplicativeGroupCharacter (K := ℚ) φ.toRatAlgHom).val = .T 1 ↔ φ ∈ Φ := by
   classical
-  rw [cocharacter_multiplicativeGroupCharacter, ite_eq_left_iff]
-  exact ⟨fun h ↦ by_contra fun hφ ↦ T_one_ne_one (h hφ).symm, fun h hφ ↦ absurd h hφ⟩
+  have hT : (1 : ℂ[T;T⁻¹]) ≠ .T 1 := by
+    simpa [sub_eq_zero] using LaurentPolynomial.T_sub_T_ne_zero (R := ℂ) zero_ne_one
+  simp [hT]
 
 /-- **A CM type is determined by its cocharacter.** -/
 theorem cocharacter_injective : Function.Injective (cocharacter : CMType E → _) :=
