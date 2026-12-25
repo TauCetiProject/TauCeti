@@ -17,6 +17,9 @@ For a fixed vertex `v ∈ s`, `SimpleGraph.connectedComponentSuppEquiv` identifi
 whose component at `v` has vertex set `s` with pairs consisting of a connected graph
 on `s` and any graph on its complement. The identification works on arbitrary vertex
 types, so in particular it can be used to count the graphs with a prescribed component.
+
+Without the condition at `v`, `SimpleGraph.induceComplEquiv` identifies the graphs with no edge
+between `s` and its complement with pairs of arbitrary graphs on `s` and on its complement.
 -/
 
 public section
@@ -24,6 +27,37 @@ public section
 namespace SimpleGraph
 
 variable {V : Type*} {s : Set V}
+
+/-- A graph with no edge between `s` and its complement amounts to a graph on `s` and a graph on
+the complement, the two induced graphs. -/
+def induceComplEquiv :
+    {G : SimpleGraph V // ∀ v ∈ s, ∀ w ∉ s, ¬G.Adj v w} ≃
+      SimpleGraph s × SimpleGraph ↥sᶜ where
+  toFun G := (G.val.induce s, G.val.induce sᶜ)
+  invFun p := ⟨p.1.spanningCoe ⊔ p.2.spanningCoe, fun _ hv _ hw h ↦ (sup_adj _ _ _ _).1 h |>.elim
+    (fun h ↦ hw (Subgraph.mem_of_adj_spanningCoe _ h.symm))
+    (fun h ↦ Subgraph.mem_of_adj_spanningCoe _ h hv)⟩
+  left_inv G := by
+    ext v w
+    have hvw := G.property v
+    have hwv := G.property w
+    have hsymm := G.val.adj_comm v w
+    by_cases hv : v ∈ s <;> by_cases hw : w ∈ s <;> simp_all
+  right_inv p := Prod.ext
+    (induce_spanningCoe_sup_of_disjoint _ _ disjoint_compl_right)
+    ((congrArg (fun K : SimpleGraph V ↦ K.induce sᶜ)
+      (sup_comm p.1.spanningCoe p.2.spanningCoe)).trans
+        (induce_spanningCoe_sup_of_disjoint _ _ disjoint_compl_left))
+
+/-- The two factors are the induced graphs on `s` and on its complement. -/
+@[simp] theorem induceComplEquiv_apply
+    (G : {G : SimpleGraph V // ∀ v ∈ s, ∀ w ∉ s, ¬G.Adj v w}) :
+    induceComplEquiv G = (G.val.induce s, G.val.induce sᶜ) := (rfl)
+
+/-- The inverse puts both graphs on the ambient vertex type and takes their union. -/
+@[simp] theorem induceComplEquiv_symm_apply_coe (p : SimpleGraph s × SimpleGraph ↥sᶜ) :
+    (induceComplEquiv.symm p).val = p.1.spanningCoe ⊔ p.2.spanningCoe :=
+  (rfl)
 
 /-- A graph whose component at `v` has prescribed vertex set `s` amounts to
 a connected graph on `s` and an arbitrary graph on its complement. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
+import TauCeti.Combinatorics.SimpleGraph.Sum
 
 /-!
 # Constructions of colourings
@@ -18,6 +19,8 @@ graph is `(k + 1)`-colourable (`SimpleGraph.IsIndepSet.colorable_succ`). A verte
 is the graph (`SimpleGraph.Colorable.of_induce_compl_singleton_of_degree_lt`).
 A `k`-clique missing two colours of a `k`-colouring of `G - w` contains `w`, and the two colours
 agree (`SimpleGraph.IsNClique.eq_and_mem_of_coloring_induce_compl`).
+A graph with no edge between a set of vertices and its complement can be coloured on the two sets
+separately (`SimpleGraph.colorable_iff_induce_and_induce_compl`).
 -/
 
 public section
@@ -91,5 +94,15 @@ theorem IsNClique.eq_and_mem_of_coloring_induce_compl {w : V} {S : Finset V}
   split_ifs at hxa with hxw
   · exact ⟨hxa.symm, by rwa [← hxw]⟩
   · exact (ha x hxw hx hxa).elim
+
+/-- A graph with no edge between `s` and its complement is `k`-colourable exactly when the graphs
+induced on `s` and on the complement are. -/
+theorem colorable_iff_induce_and_induce_compl {s : Set V}
+    (h : ∀ v ∈ s, ∀ w ∉ s, ¬G.Adj v w) :
+    G.Colorable k ↔ (G.induce s).Colorable k ∧ (G.induce sᶜ).Colorable k := by
+  classical
+  rw [← colorable_sum]
+  exact ⟨fun hG ↦ hG.of_hom (Iso.sumInduceCompl G s h).toHom,
+    fun hG ↦ hG.of_hom (Iso.sumInduceCompl G s h).symm.toHom⟩
 
 end SimpleGraph
