@@ -72,6 +72,8 @@ not treated in this file.
 * `TauCeti.FunctorOfPoints.EtaleChart.map`: a chart pushed forward along an open immersion;
   and `TauCeti.FunctorOfPoints.EtaleChart.isChartingSubfunctor_top`: a presheaf with a chart étale
   over a torus whose locus is everything is charting in itself.
+* `TauCeti.FunctorOfPoints.EtaleChart.hom_ext_of_comp_eq`: two maps out of the algebra of a chart
+  agree once they agree on the coordinates and after a map with nilpotent kernel.
 
 ## References
 
@@ -144,6 +146,15 @@ lemma isOpenSubfunctor_locus : IsOpenSubfunctor c.locus :=
 lemma map_injective {A : CommAlgCat.{u} k} :
     Function.Injective fun φ : c.R ⟶ A ↦ F.map φ.op.op c.pt := fun _ _ h ↦
   Quiver.Hom.op_inj (c.isOpenImmersion.injective (op (op A)) h)
+
+/-- Two maps out of the algebra of a chart that agree after a map `π` with nilpotent kernel, and
+agree on the coordinates, are equal. -/
+lemma hom_ext_of_comp_eq {C D : CommAlgCat.{u} k} (π : C ⟶ D)
+    (hπ : IsNilpotent (RingHom.ker (π.hom : C →+* D))) {α β : c.R ⟶ C}
+    (h_comp : α ≫ π = β ≫ π) (h_coord : ∀ i, α.hom (c.coord i) = β.hom (c.coord i)) :
+    α = β :=
+  CommAlgCat.hom_ext (c.etale_aeval.formallyUnramified.algHom_ext_aeval (π := π.hom) hπ
+    (CommAlgCat.hom_ext_iff.1 h_comp) h_coord)
 
 /-- The maps `R ⟶ A` out of the algebra of an étale chart correspond bijectively to the points of
 its locus with values in `A`, through `φ ↦ F(φ)(y)`. Stated on its own so that the equivalence of
