@@ -177,30 +177,31 @@ theorem apply_lt_of_lt_hgRow_succ (hj : π.hgColumn ≤ j) (hm : (π.hgRow j, j)
   π.apply_lt_of_lt_blockTop hm (π.hgRow_succ hj ▸ hk)
 
 /-- Once it has left the diagram, the path stays in the same row. -/
-theorem hgRow_eq_of_notMem (hj : π.hgColumn ≤ j) (hjk : j ≤ k) (h : (π.hgRow j, j) ∉ μ) :
-    π.hgRow k = π.hgRow j := by
+theorem hgRow_eq_of_notMem (hjk : j ≤ k) (h : (π.hgRow j, j) ∉ μ) : π.hgRow k = π.hgRow j := by
   induction k, hjk using Nat.le_induction with
   | base => rfl
   | succ k hk ih =>
-    rw [π.hgRow_succ (hj.trans hk), ih, π.blockTop_of_notMem]
-    exact fun hm => h (μ.up_left_mem le_rfl hk hm)
+    rcases lt_or_ge k π.hgColumn with hc | hc
+    · rw [π.hgRow_of_le hc, ← ih, π.hgRow_of_le hc.le]
+    · rw [π.hgRow_succ hc, ih, π.blockTop_of_notMem]
+      exact fun hm => h (μ.up_left_mem le_rfl hk hm)
 
 /-- If the path enters a column inside the diagram, it does so in the earlier columns too. -/
-theorem hgRow_mem_of_le (hj : π.hgColumn ≤ j) (hjk : j ≤ k) (h : (π.hgRow k, k) ∈ μ) :
-    (π.hgRow j, j) ∈ μ := by
+theorem hgRow_mem_of_le (hjk : j ≤ k) (h : (π.hgRow k, k) ∈ μ) : (π.hgRow j, j) ∈ μ := by
   by_contra hn
-  exact hn (μ.up_left_mem le_rfl hjk (hgRow_eq_of_notMem hj hjk hn ▸ h))
+  exact hn (μ.up_left_mem le_rfl hjk (hgRow_eq_of_notMem hjk hn ▸ h))
 
 /-- The entries increase weakly along the path. -/
-theorem apply_hgRow_le_apply_hgRow (hj : π.hgColumn ≤ j) (hjk : j ≤ k)
-    (h : (π.hgRow k, k) ∈ μ) : π (π.hgRow j) j ≤ π (π.hgRow k) k := by
+theorem apply_hgRow_le_apply_hgRow (hjk : j ≤ k) (h : (π.hgRow k, k) ∈ μ) :
+    π (π.hgRow j) j ≤ π (π.hgRow k) k := by
   induction k, hjk using Nat.le_induction with
   | base => exact le_rfl
-  | succ k hk ih =>
-    have hk' := hj.trans hk
-    refine (ih (hgRow_mem_of_le hk' k.le_succ h)).trans ?_
-    rw [← apply_blockTop, ← π.hgRow_succ hk']
-    exact π.row_weak k.le_succ h
+  | succ k _ ih =>
+    refine (ih (hgRow_mem_of_le k.le_succ h)).trans ?_
+    rcases lt_or_ge k π.hgColumn with hc | hc
+    · simp [π.apply_eq_zero_of_lt_hgColumn hc]
+    · rw [← apply_blockTop, ← π.hgRow_succ hc]
+      exact π.row_weak k.le_succ h
 
 /-- The path of a nonzero reverse plane partition starts at a positive entry. -/
 theorem apply_hgRow_hgColumn_pos (h : π ≠ 0) : 0 < π (π.hgRow π.hgColumn) π.hgColumn := by
@@ -263,7 +264,7 @@ theorem eq_or_mem_of_mem_hgPath (h : (i, j) ∈ π.hgPath) :
 /-- Every entry on the path of a nonzero reverse plane partition is positive. -/
 theorem apply_pos_of_mem_hgPath (h : π ≠ 0) (hm : (i, j) ∈ π.hgPath) : 0 < π i j := by
   rw [apply_eq_apply_hgRow hm]
-  exact (apply_hgRow_hgColumn_pos h).trans_le <| apply_hgRow_le_apply_hgRow le_rfl
+  exact (apply_hgRow_hgColumn_pos h).trans_le <| apply_hgRow_le_apply_hgRow
     (π.mem_hgPath.mp hm).2.1 (hgRow_mem_of_mem_hgPath hm)
 
 /-! ### One step of the algorithm -/
@@ -282,13 +283,13 @@ noncomputable def hgStep : ReversePlanePartition μ where
       · simp [π.apply_eq_zero_of_lt_hgColumn hj]
       · refine Nat.le_sub_one_of_lt ?_
         have hmk := hgRow_mem_of_mem_hgPath h₂
-        have hmj := hgRow_mem_of_le hj hjk hmk
+        have hmj := hgRow_mem_of_le hjk hmk
         have hi := (π.mem_hgPath.mp h₂).2.2.2
         have hlt : i < π.hgRow (j + 1) := not_le.mp fun h => h₁ <| π.mem_hgPath.mpr
           ⟨μ.up_left_mem le_rfl hjk hm, hj, h, hi.trans (π.hgRow_antitone hjk)⟩
         rw [apply_eq_apply_hgRow h₂]
         exact (apply_lt_of_lt_hgRow_succ hj hmj hlt).trans_le
-          (apply_hgRow_le_apply_hgRow hj hjk hmk)
+          (apply_hgRow_le_apply_hgRow hjk hmk)
     · exact hw
   col_weak' {i k j} hik hm := by
     have hw := π.col_weak hik hm
@@ -321,7 +322,7 @@ variable {π}
 
 /-- The path of a nonzero reverse plane partition starts in a column of the diagram. -/
 theorem hgColumn_lt_rowLen_zero (h : π ≠ 0) : π.hgColumn < μ.rowLen 0 :=
-  YoungDiagram.mem_iff_lt_rowLen.mp (μ.up_left_mem (Nat.zero_le _) le_rfl (hgRow_hgColumn_mem h))
+  YoungDiagram.snd_lt_of_rowLen_zero_le_of_mem le_rfl (hgRow_hgColumn_mem h)
 
 /-- The cell recorded for a nonzero reverse plane partition lies in the diagram. -/
 theorem hgCell_mem (h : π ≠ 0) : π.hgCell ∈ μ :=
@@ -338,13 +339,13 @@ theorem rowEnd_mem_hgPath (h : π ≠ 0) :
     π.hgRow_antitone (by omega)⟩
   rw [Nat.sub_add_cancel (by omega)]
   refine le_of_not_gt fun hlt => hlt.ne ?_
-  refine hgRow_eq_of_notMem hr.le hle fun hm => ?_
+  refine hgRow_eq_of_notMem hle fun hm => ?_
   exact (YoungDiagram.mem_iff_lt_rowLen.mp hm).not_ge (μ.rowLen_anti _ _ hlt.le)
 
 /-- No cell of the path lies above the row of the recorded cell. -/
 theorem hgCell_fst_le_of_mem_hgPath (h : (i, j) ∈ π.hgPath) : π.hgCell.1 ≤ i := by
   obtain ⟨hm, -, h₁, -⟩ := π.mem_hgPath.mp h
-  have hj := YoungDiagram.mem_iff_lt_rowLen.mp (μ.up_left_mem (Nat.zero_le i) le_rfl hm)
+  have hj := YoungDiagram.snd_lt_of_rowLen_zero_le_of_mem le_rfl hm
   exact (π.hgRow_antitone (Nat.succ_le_of_lt hj)).trans h₁
 
 private theorem card_hgPath_filter_snd_eq (hj : π.hgColumn ≤ j) (hm : (π.hgRow j, j) ∈ μ) :
@@ -389,7 +390,7 @@ theorem card_hgPath (h : π ≠ 0) : #π.hgPath = μ.hookLength π.hgCell := by
     omega
   · have hk := Finset.mem_range.mp hk
     rw [card_hgPath_filter_snd_eq (Nat.le_add_right _ _) <|
-      hgRow_mem_of_le (Nat.le_add_right _ _) (by omega) (hgRow_mem_of_mem_hgPath he)]
+      hgRow_mem_of_le (by omega) (hgRow_mem_of_mem_hgPath he)]
     have h₁ := π.hgRow_antitone (Nat.le_add_right π.hgColumn k)
     have h₂ : π.hgRow (π.hgColumn + k + 1) ≤ π.hgRow (π.hgColumn + k) :=
       π.hgRow_antitone (Nat.le_succ _)
@@ -400,9 +401,8 @@ theorem card_hgPath (h : π ≠ 0) : #π.hgPath = μ.hookLength π.hgCell := by
 recorded cell. -/
 theorem size_eq_size_hgStep_add (h : π ≠ 0) :
     π.size = π.hgStep.size + μ.hookLength π.hgCell := by
-  have hc : #π.hgPath = ∑ c ∈ μ.cells, if c ∈ π.hgPath then 1 else 0 := by
-    simp [Finset.inter_eq_right.mpr π.hgPath_subset_cells]
-  rw [← card_hgPath h, hc, size_eq_sum, size_eq_sum, ← Finset.sum_add_distrib]
+  rw [← card_hgPath h, Finset.card_eq_sum_ite π.hgPath_subset_cells, size_eq_sum, size_eq_sum,
+    ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun c _ => ?_
   rw [hgStep_apply]
   split_ifs with hc
@@ -448,7 +448,7 @@ theorem hgRow_hgStep_le (h : π.hgStep.hgColumn = π.hgColumn) (j : ℕ) :
     · exact (blockTop_le _ _ _).trans hle
     · have hm : (π.hgRow j, j) ∈ μ := by
         by_contra hn
-        exact hlt.not_ge (ih.trans_eq (hgRow_eq_of_notMem hj j.le_succ hn).symm)
+        exact hlt.not_ge (ih.trans_eq (hgRow_eq_of_notMem j.le_succ hn).symm)
       have hp : ∀ i, π.hgRow (j + 1) ≤ i → i ≤ π.hgRow j → (i, j) ∈ π.hgPath := fun i h₁ h₂ =>
         π.mem_hgPath.mpr ⟨μ.up_left_mem h₂ le_rfl hm, hj, h₁, h₂⟩
       have h₁ := hp _ le_rfl (π.hgRow_antitone j.le_succ)
