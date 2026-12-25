@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Family.Pullback
 public import TauCeti.Geometry.Manifold.Morse.DG.Cochain.BasepointChange
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr
 import TauCeti.Algebra.Homology.DG.Twisted.BimoduleContinuation.MixedComp
+import TauCeti.Algebra.Homology.DG.Twisted.BimoduleContinuation.Transpose
 import TauCeti.Algebra.Homology.HomologicalComplex.HomologyMapComp
 import TauCeti.Algebra.Homology.HomotopyCategory.ShiftedConjugate
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.BasepointChange.Augmentation

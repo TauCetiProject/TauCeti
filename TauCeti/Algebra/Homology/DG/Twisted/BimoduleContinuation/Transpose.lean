@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DG.Bimodule.Reversal
 public import TauCeti.Algebra.Homology.DG.Twisted.BimoduleContinuation.Homotopy
 public import TauCeti.Algebra.Homology.DG.Twisted.Transpose
 
@@ -12,14 +13,11 @@ public import TauCeti.Algebra.Homology.DG.Twisted.Transpose
 # Transposes of continuation cocycles through a bimodule
 
 Let `N` be a differential graded `(𝒜, ℬ)`-bimodule and `N'` a differential graded
-`(ℬ', 𝒜')`-bimodule. A **reversal** from `N` to `N'` over maps `rA : A → A'` and `rB : B → B'`
-(`TauCeti.DGBimoduleCat.IsReversal`) is a linear map `ρ : N → N'` of degree `0` which commutes with
-the differentials and exchanges the two actions with the Koszul sign:
-
-`ρ (a • n) = (-1) ^ (|a| |n|) • ρ n • rA a`,  `ρ (n • b) = (-1) ^ (|b| |n|) • rB b • ρ n`.
-
-The example in view is the reversal of paths, from the chains of the Moore paths from `a` to `b` to
-the chains of those from `b` to `a`, over the reversal of loops.
+`(ℬ', 𝒜')`-bimodule, and let `ρ : N → N'` be a reversal over maps `rA : A → A'` and `rB : B → B'`
+(`TauCeti.DGBimoduleCat.IsReversal`): a linear map of degree `0` which commutes with the
+differentials and exchanges the two actions with the Koszul sign. The example in view is the
+reversal of paths, from the chains of the Moore paths from `a` to `b` to the chains of those from
+`b` to `a`, over the reversal of loops.
 
 Let the twisting cocycles `mP'` and `mQ'`, over `𝒜'` and `ℬ'`, be the transposes of `mP` and `mQ`
 read through `rA` and `rB` (`TauCeti.TwistingCocycle.IsTranspose`). A reversal then carries a
@@ -33,7 +31,6 @@ parametrized cocycle as soon as their transposes are.
 
 ## Main definitions
 
-* `TauCeti.DGBimoduleCat.IsReversal`: a linear map of DG bimodules exchanging the two actions.
 * `TauCeti.BimoduleContinuationCocycle.transpose`, `TauCeti.BimoduleParametrizedCocycle.transpose`:
   the transposes.
 
@@ -72,23 +69,6 @@ variable {R : Type uR} [CommRing R]
 
 variable {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra ℬ dB} {hA' : IsDGAlgebra 𝒜' dA'}
   {hB' : IsDGAlgebra ℬ' dB'}
-
-/-- A linear map `ρ : N → N'` from a DG `(𝒜, ℬ)`-bimodule to a DG `(ℬ', 𝒜')`-bimodule **is a
-reversal** over the maps `rA : A → A'` and `rB : B → B'`: it has degree `0`, it commutes with the
-differentials, and it exchanges the left and right actions, with the Koszul sign. -/
-structure DGBimoduleCat.IsReversal {N : DGBimoduleCat.{uR, uA, uB, uN} hA hB}
-    {N' : DGBimoduleCat.{uR, uB', uA', uN'} hB' hA'} (rA : A → A') (rB : B → B')
-    (ρ : N →ₗ[R] N') : Prop where
-  /-- A reversal preserves degrees. -/
-  map_mem : ∀ {q : ℤ} {n : N}, n ∈ N.grading q → ρ n ∈ N'.grading q
-  /-- A reversal commutes with the differentials. -/
-  map_differential : ∀ n, ρ (N.differential n) = N'.differential (ρ n)
-  /-- A reversal turns the left action into the right action. -/
-  map_smul_of_mem : ∀ {p q : ℤ} {a : A} {n : N}, a ∈ 𝒜 p → n ∈ N.grading q →
-    ρ (a • n) = (p * q).negOnePow • (op (rA a) • ρ n)
-  /-- A reversal turns the right action into the left action. -/
-  map_op_smul_of_mem : ∀ {p q : ℤ} {b : B} {n : N}, b ∈ ℬ p → n ∈ N.grading q →
-    ρ (op b • n) = (p * q).negOnePow • (rB b • ρ n)
 
 variable {N : DGBimoduleCat.{uR, uA, uB, uN} hA hB} {N' : DGBimoduleCat.{uR, uB', uA', uN'} hB' hA'}
   {rA : A → A'} {rB : B → B'} {ρ : N →ₗ[R] N'} (hρ : DGBimoduleCat.IsReversal rA rB ρ)

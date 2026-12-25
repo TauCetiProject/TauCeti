@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DG.Twisted.BimoduleContinuation.Transpose
+public import TauCeti.Algebra.Homology.DG.Bimodule.Reversal
 public import TauCeti.AlgebraicTopology.DGLocalSystem.LoopAlgebra.Reversal
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Bimodule
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Augmentation
