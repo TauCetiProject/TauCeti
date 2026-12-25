@@ -196,6 +196,27 @@ lemma ihomObj₀Equiv_ihomSwapEquiv_app {Y Z : SSet.{u}} (g : Y ⟶ (ihom K).obj
     ← curry_evalAt, curry_uncurry]
 
 variable {K} in
+/-- The isomorphism `Fun(Y, Fun(K, Z)) ≅ Fun(K, Fun(Y, Z))` sends the vertex given by a map
+`g : Y ⟶ Fun(K, Z)` to the vertex given by the exchanged map `K ⟶ Fun(Y, Z)`. -/
+@[simp]
+lemma ihomCompIhomIso_hom_app_ihomObj₀Equiv_symm {Y Z : SSet.{u}} (g : Y ⟶ (ihom K).obj Z) :
+    dsimp% (((ihomCompIhomIso K Y).hom.app Z).app _ ((ihomObj₀Equiv Y ((ihom K).obj Z)).symm g)) =
+      (ihomObj₀Equiv K ((ihom Y).obj Z)).symm (ihomSwapEquiv K Y Z g) := by
+  apply yonedaEquiv.symm.injective
+  rw [← yonedaEquiv_symm_comp, yonedaEquiv_symm_ihomObj₀Equiv_symm,
+    yonedaEquiv_symm_ihomObj₀Equiv_symm, ihomCompIhomIso_hom_app, ihomSwapEquiv_apply,
+    ← curry_natural_left, ← curry_natural_left, ← curry_natural_left]
+  -- Naturality moves the curried map next to the evaluation at `Y`, which undoes the currying.
+  rw [associator_inv_naturality_right_assoc, whisker_exchange_assoc,
+    associator_naturality_right_assoc, ← MonoidalCategory.whiskerLeft_comp_assoc,
+    whiskerLeft_curry_ihom_ev_app, MonoidalCategory.whiskerLeft_comp_assoc, ← uncurry_eq]
+  -- Both sides now braid `Y` past `K` and forget `Δ[0]`, before applying `uncurry g`.
+  have h : (α_ Y K Δ[0]).inv ≫ (β_ Y K).hom ▷ Δ[0] ≫ (α_ K Y Δ[0]).hom ≫ K ◁ fst Y Δ[0] =
+      Y ◁ fst K Δ[0] ≫ (β_ Y K).hom := by
+    ext : 1 <;> simp
+  rw [reassoc_of% h]
+
+variable {K} in
 /-- Evaluating the exchanged map `K ⟶ Fun(Y, Z)` at a vertex `y` of `Y` gives the map
 `K ⟶ Z` represented by the vertex `g y` of `Fun(K, Z)`. -/
 @[reassoc (attr := simp)]

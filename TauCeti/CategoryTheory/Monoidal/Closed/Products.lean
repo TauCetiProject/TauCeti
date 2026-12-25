@@ -7,19 +7,25 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 
 /-!
-# The internal hom takes coproducts to products
+# The internal hom takes coproducts to products and pushouts to pullbacks
 
 In a braided monoidal closed category, the contravariant functor `X ↦ [X, A]` sends colimits to
-limits. This file gives the case of coproducts with explicit projections: if `P` is the coproduct
-of a family `Y i` with inclusions `c i`, then `[P, A]` is the product of the `[Y i, A]`, and the
-projections are the precompositions with the `c i`.
+limits. This file gives the cases of coproducts and pushouts with explicit projections: if `P` is
+the coproduct of a family `Y i` with inclusions `c i`, then `[P, A]` is the product of the
+`[Y i, A]`, and the projections are the precompositions with the `c i`; and a pushout square induces
+a pullback square of internal homs, whose maps are the precompositions.
 
 ## Main definitions
 
 * `CategoryTheory.Limits.IsColimit.isLimitFanPre`: the product above, as a limit fan.
+
+## Main results
+
+* `CategoryTheory.IsPushout.isPullback_pre_app`: the pullback square above.
 -/
 
 public section
@@ -41,3 +47,18 @@ def isLimitFanPre {ι : Type*} {Y : ι → C} {P : C} {c : ∀ i, Y i ⟶ P}
   isLimitFanMkObjOfIsLimit (internalHom.flip.obj A) _ _ (Cofan.IsColimit.op hP)
 
 end CategoryTheory.Limits.IsColimit
+
+namespace CategoryTheory
+
+open MonoidalClosed
+
+variable {C : Type*} [Category* C] [MonoidalCategory C] [BraidedCategory C] [MonoidalClosed C]
+
+/-- **The internal hom takes pushouts to pullbacks.** A pushout square induces, by precomposition, a
+pullback square of internal homs into any object `A`. -/
+lemma IsPushout.isPullback_pre_app {X₀ X₁ X₂ X : C} {t : X₀ ⟶ X₁} {l : X₀ ⟶ X₂} {r : X₁ ⟶ X}
+    {b : X₂ ⟶ X} (sq : IsPushout t l r b) (A : C) :
+    IsPullback ((pre r).app A) ((pre b).app A) ((pre t).app A) ((pre l).app A) :=
+  (sq.op.map (internalHom.flip.obj A)).flip
+
+end CategoryTheory
