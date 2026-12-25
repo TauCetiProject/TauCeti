@@ -72,20 +72,6 @@ theorem rankAtStalk_sections_primeIdealOf {V : X.Opens} (hV : IsAffineOpen V) (x
     Module.rankAtStalk Γ(E.obj, V) (hV.primeIdealOf x) = E.rank x := by
   rw [E.rankAtStalk_sections hV, hV.fromSpec_primeIdealOf]
 
-/-- If the sections of `E` over an affine open `V` have a basis over `Γ(X, V)`, then the rank of `E`
-at every point of `V` is the number of elements of the basis, which is finite if `V` is nonempty. -/
-theorem rank_apply_eq_natCard_of_basis_sections {V : X.Opens} (hV : IsAffineOpen V) {x : X}
-    (hx : x ∈ V) {ι : Type*} (b : Module.Basis ι Γ(X, V) Γ(E.obj, V)) :
-    E.rank x = Nat.card ι := by
-  have : Nonempty V := ⟨⟨x, hx⟩⟩
-  have : Module.Free Γ(X, V) Γ(E.obj, V) := .of_basis b
-  have : Module.Finite Γ(X, V) Γ(E.obj, V) :=
-    (E.obj.isFiniteLocallyFree_iff_forall_isAffineOpen.1 E.property V hV).1
-  rw [← Module.finrank_eq_nat_card_basis b]
-  -- The point `(⟨x, hx⟩ : V)` coerces to `x` by definition.
-  exact (E.rankAtStalk_sections_primeIdealOf hV ⟨x, hx⟩).symm.trans
-    (congrFun Module.rankAtStalk_eq_finrank_of_free _)
-
 /-- A condition on the rank of `E` holds at every point of `X` exactly when it holds for the rank
 of the sections of `E` over every affine open, at every prime. -/
 theorem forall_rankAtStalk_sections_iff {P : ℕ → Prop} :
@@ -137,6 +123,13 @@ theorem finrank_stalk :
   have := Module.rankAtStalk_isBaseChange hb (IsLocalRing.closedPoint _)
   rw [Module.rankAtStalk_eq_finrank_of_free, hp, rankAtStalk_sections_primeIdealOf E hV] at this
   exact this
+
+variable {x} in
+/-- If the sections of `E` over an affine open `V` have a basis over `Γ(X, V)`, then the rank of `E`
+at every point of `V` is the number of elements of the basis, which is finite if `V` is nonempty. -/
+theorem rank_apply_eq_natCard_of_basis_sections {V : X.Opens} (hV : IsAffineOpen V) (hx : x ∈ V)
+    {ι : Type*} (b : Module.Basis ι Γ(X, V) Γ(E.obj, V)) : E.rank x = Nat.card ι :=
+  (E.finrank_stalk x).symm.trans (E.obj.finrank_stalk_of_basis ⟨x, hx⟩ hV b)
 
 end FiniteLocallyFreeSheaf
 

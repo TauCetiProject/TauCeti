@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import Mathlib.CategoryTheory.Limits.Types.Products
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
+public import TauCeti.AlgebraicGeometry.Modules.Sections
 
 /-!
 # Sections of products of modules on a scheme
@@ -45,9 +46,10 @@ theorem bijective_app_π_of_subsingleton {ι : Type v} [Small.{u} ι] (F : ι �
   -- Sections over `U` form a limit-preserving functor to types, so they turn the product into
   -- the product of the types of sections.
   let G : X.Modules ⥤ Type u :=
-    toPresheaf X ⋙ (evaluation _ _).obj (Opposite.op U) ⋙ CategoryTheory.forget Ab
+    toPresheaf X ⋙ (CategoryTheory.evaluation _ _).obj (Opposite.op U) ⋙ CategoryTheory.forget Ab
   have : PreservesLimitsOfSize.{u, u}
-      ((evaluation (Opens X)ᵒᵖ Ab.{u}).obj (Opposite.op U) ⋙ CategoryTheory.forget Ab.{u}) :=
+      ((CategoryTheory.evaluation (Opens X)ᵒᵖ Ab.{u}).obj (Opposite.op U) ⋙
+        CategoryTheory.forget Ab.{u}) :=
     comp_preservesLimits _ _
   have : PreservesLimitsOfSize.{u, u} G := comp_preservesLimits _ _
   -- `ι` is `u`-small, so `G` preserves `ι`-indexed products.
@@ -78,9 +80,7 @@ variable {ι : Type*} [Fintype ι] {N : ι → X.Modules} {b : Bicone N}
 the summands, through the projections. -/
 noncomputable def sectionsLinearEquivPi (hb : b.IsBilimit) (U : X.Opens) :
     Γ(b.pt, U) ≃ₗ[Γ(X, U)] ∀ i, Γ(N i, U) where
-  toFun s i := (b.π i).app U s
-  map_add' s t := by ext i; simp
-  map_smul' r s := by ext i; simp
+  __ := LinearMap.pi fun i ↦ (b.π i).appₗ U
   invFun t := ∑ i, (b.ι i).app U (t i)
   left_inv s := by
     -- Evaluate the identity `∑ i, π i ≫ ι i = 𝟙` at `s`.
@@ -101,7 +101,7 @@ noncomputable def sectionsLinearEquivPi (hb : b.IsBilimit) (U : X.Opens) :
 @[simp]
 theorem sectionsLinearEquivPi_apply (hb : b.IsBilimit) (U : X.Opens) (s : Γ(b.pt, U)) (i : ι) :
     sectionsLinearEquivPi hb U s i = (b.π i).app U s :=
-  (rfl)
+  Hom.appₗ_apply (b.π i) U s
 
 @[simp]
 theorem sectionsLinearEquivPi_symm_apply (hb : b.IsBilimit) (U : X.Opens) (t : ∀ i, Γ(N i, U)) :

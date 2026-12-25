@@ -9,7 +9,9 @@ public import Mathlib.RingTheory.AlgebraTower
 public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.AlgebraicGeometry.Modules.RingAction
 public import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
+import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
+import TauCeti.LinearAlgebra.Basis.BaseChangeAlgebra
 
 /-!
 # Sheaves that are locally free over `𝒪_S ⊗ R`
@@ -28,6 +30,9 @@ to `(𝒪_S ⊗ R)^r` near `x`, compatibly with the actions of `R`.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Modules.isTensorFreeAt_iff_of_iso`: invariance under equivariant
+  isomorphisms.
+* `AlgebraicGeometry.Scheme.Modules.IsTensorFreeAt.pullbackAction`: stability under base change.
 * `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_of_forall_exists_isTensorFreeAt`: if `R` is
   finite and free over `ℤ`, a sheaf that is locally free of finite rank over `𝒪_S ⊗ R` is finite
   locally free over `𝒪_S`.
@@ -62,6 +67,45 @@ theorem isTensorFreeAt_iff {act : R →+* End M} {r : ℕ} {x : S} :
       letI := sectionsTensorModule act U
       Nonempty (Module.Basis (Fin r) (Γ(S, U) ⊗[ℤ] R) Γ(M, U)) :=
   Iff.rfl
+
+/-- Local freeness over `𝒪_S ⊗ R` is invariant under `R`-equivariant isomorphisms. -/
+theorem isTensorFreeAt_iff_of_iso {N : S.Modules} {act : R →+* End M} {actN : R →+* End N}
+    (e : M ≅ N) (he : ∀ a, (act a).asHom ≫ e.hom = e.hom ≫ (actN a).asHom) {r : ℕ} {x : S} :
+    IsTensorFreeAt act r x ↔ IsTensorFreeAt actN r x := by
+  refine exists_congr fun U ↦ and_congr_right fun _ ↦ and_congr_right fun _ ↦ ?_
+  let := sectionsTensorModule act U
+  let := sectionsTensorModule actN U
+  let E : Γ(M, U) ≃ₗ[Γ(S, U) ⊗[ℤ] R] Γ(N, U) :=
+    { toFun := e.hom.app U
+      map_add' := map_add _
+      map_smul' := app_sectionsTensorAction_of_comm he U
+      invFun := e.inv.app U
+      left_inv := e.modules_hom_inv_id_app_apply U
+      right_inv := e.modules_inv_hom_id_app_apply U }
+  exact ⟨fun ⟨b⟩ ↦ ⟨b.map E⟩, fun ⟨b⟩ ↦ ⟨b.map E.symm⟩⟩
+
+/-- **Base change of local freeness**: if the quasi-coherent sheaf `M` is free of rank `r` over
+`𝒪_S ⊗ R` near `f t`, then `f^* M` is free of rank `r` over `𝒪_T ⊗ R` near `t`. -/
+theorem IsTensorFreeAt.pullbackAction [M.IsQuasicoherent] {act : R →+* End M} {r : ℕ}
+    {T : Scheme.{u}} {f : T ⟶ S} {t : T} (h : IsTensorFreeAt act r (f t)) :
+    IsTensorFreeAt (pullbackAction act f) r t := by
+  obtain ⟨U, hU, hxU, ⟨b⟩⟩ := h
+  obtain ⟨V, hV, htV, hVU⟩ := exists_isAffineOpen_mem_and_subset (x := t) (U := f ⁻¹ᵁ U) hxU
+  refine ⟨V, hV, htV, ?_⟩
+  let := (f.appLE U V hVU).hom.toAlgebra
+  let := Module.compHom Γ((pullback f).obj M, V) (f.appLE U V hVU).hom
+  have := IsScalarTower.of_compHom Γ(S, U) Γ(T, V) Γ((pullback f).obj M, V)
+  let := sectionsTensorModule act U
+  let := sectionsTensorModule (Scheme.Modules.pullbackAction act f) V
+  have := isScalarTower_sectionsTensorModule act U
+  have := isScalarTower_sectionsTensorModule (Scheme.Modules.pullbackAction act f) V
+  let φ : Γ(S, U) ⊗[ℤ] R →ₐ[Γ(S, U)] Γ(T, V) ⊗[ℤ] R :=
+    Algebra.TensorProduct.map (Algebra.ofId Γ(S, U) Γ(T, V)) (.id ℤ R)
+  have hφ : IsBaseChange Γ(T, V) φ.toLinearMap :=
+    isBaseChange_tensorProduct_map (R := ℤ) (P := R) _ (IsBaseChange.linearMap Γ(S, U) Γ(T, V))
+  refine ⟨hφ.basisOfAlgHom (f.isBaseChange_pullbackSectionsLE_appLE M hU hV hVU) (fun a m ↦ ?_) b⟩
+  rw [LinearMap.coe_toLinearMapOfCompHom]
+  exact pullbackSectionsLE_sectionsTensorAction act f hVU a m
 
 /-- A basis of `Γ(M, U)` over `Γ(S, U) ⊗[ℤ] R` and a basis of `R` over `ℤ` give a basis of
 `Γ(M, U)` over `Γ(S, U)`, indexed by the pairs. -/

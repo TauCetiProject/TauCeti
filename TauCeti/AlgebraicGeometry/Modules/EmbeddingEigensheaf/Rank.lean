@@ -49,6 +49,9 @@ no `M(σ)` has rank greater than one.
   the rank of `M`.
 * `AlgebraicGeometry.Scheme.Modules.isTensorFreeAt_iff_forall_embeddingEigenRank_eq`: `M` is free of
   rank `r` over `𝒪_S ⊗ 𝓞 L` near `x` if and only if every `M(σ)` has rank `r` at `x`.
+* `AlgebraicGeometry.Scheme.Modules.embeddingEigenRank_eq_of_iso` and
+  `AlgebraicGeometry.Scheme.Modules.hasEmbeddingType_iff_of_iso`: invariance under equivariant
+  isomorphisms.
 * `AlgebraicGeometry.Scheme.Modules.embeddingEigenRank_pullbackAction`: the ranks commute with base
   change.
 * `AlgebraicGeometry.Scheme.Modules.HasEmbeddingType.eq_setOf_not_isZero` and
@@ -194,6 +197,14 @@ theorem isTensorFreeAt_iff_forall_embeddingEigenRank_eq {r : ℕ} {x : S} :
     exact ⟨U, hU, hxU, (nonempty_basis_sectionsTensorModule_iff hK hd act U (Fin r)).2 fun τ ↦
       ⟨(hb τ).some.reindex (finCongr (h τ))⟩⟩
 
+/-- The ranks of the embedding eigensheaves are invariant under `𝓞 L`-equivariant isomorphisms. -/
+theorem embeddingEigenRank_eq_of_iso {N : S.Modules} {actN : 𝓞 L →+* End N}
+    (hN : isFiniteLocallyFree S N) (e : M ≅ N)
+    (he : ∀ ℓ, (act ℓ).asHom ≫ e.hom = e.hom ≫ (actN ℓ).asHom) :
+    embeddingEigenRank hK hd act hM σ = embeddingEigenRank hK hd actN hN σ :=
+  FiniteLocallyFreeSheaf.rank_eq_of_iso (E := ⟨_, _⟩) (F := ⟨_, _⟩)
+    (embeddingEigensheafIso hK hd σ e he)
+
 /-- **Base change of the ranks**: the rank of `(f^* M)(σ)` at `t` is the rank of `M(σ)` at `f t`. -/
 @[simp]
 theorem embeddingEigenRank_pullbackAction {T : Scheme.{u}} [T.Over (Spec (.of (𝓞 K)))]
@@ -230,6 +241,15 @@ theorem hasEmbeddingType_iff :
           (embeddingEigensheaf hK hd act σ)) ∧
         (σ ∉ Φ → IsZero (embeddingEigensheaf hK hd act σ)) :=
   Iff.rfl
+
+/-- The embedding type is invariant under `𝓞 L`-equivariant isomorphisms. -/
+theorem hasEmbeddingType_iff_of_iso {N : S.Modules} {actN : 𝓞 L →+* End N} (e : M ≅ N)
+    (he : ∀ ℓ, (act ℓ).asHom ≫ e.hom = e.hom ≫ (actN ℓ).asHom) :
+    HasEmbeddingType hK hd act Φ ↔ HasEmbeddingType hK hd actN Φ :=
+  forall_congr' fun σ ↦
+    let E := embeddingEigensheafIso hK hd σ e he
+    and_congr (imp_congr_right fun _ ↦ ObjectProperty.prop_iff_of_iso _ E)
+      (imp_congr_right fun _ ↦ E.isZero_iff)
 
 /-- A finite locally free sheaf has embedding type `Φ` if and only if the rank of `M(σ)` is one for
 `σ ∈ Φ` and zero for `σ ∉ Φ`. -/

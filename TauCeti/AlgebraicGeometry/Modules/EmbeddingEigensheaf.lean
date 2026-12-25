@@ -38,7 +38,7 @@ This is the sheaf form of `TauCeti.NumberField.isInternal_embeddingEigenspace`.
 * `AlgebraicGeometry.Scheme.Modules.embeddingEigensheaf`: the direct summand `M(σ)`, with
   inclusion `embeddingEigensheafι` and projection `embeddingEigensheafπ`.
 * `AlgebraicGeometry.Scheme.Modules.embeddingEigensheafMap`: functoriality in equivariant
-  morphisms.
+  morphisms, and `embeddingEigensheafIso` for equivariant isomorphisms.
 * `AlgebraicGeometry.Scheme.Modules.pullbackEmbeddingEigensheafIso`: `f^* (M(σ)) ≅ (f^* M)(σ)`.
 
 ## Main results
@@ -453,6 +453,28 @@ theorem embeddingEigensheafMap_comp_embeddingEigensheafMap (φ : M ⟶ N) (ψ : 
         (fun ℓ ↦ by rw [reassoc_of% (hφ ℓ), hψ, Category.assoc]) := by
   rw [← cancel_mono (embeddingEigensheafι hK hd actP σ)]
   simp
+
+/-- The isomorphism `M(σ) ≅ N(σ)` induced by an `𝓞 L`-equivariant isomorphism `M ≅ N`. -/
+def embeddingEigensheafIso (e : M ≅ N) (he : ∀ ℓ, (act ℓ).asHom ≫ e.hom = e.hom ≫ (actN ℓ).asHom) :
+    embeddingEigensheaf hK hd act σ ≅ embeddingEigensheaf hK hd actN σ where
+  hom := embeddingEigensheafMap hK hd σ e.hom he
+  inv := embeddingEigensheafMap hK hd σ e.inv fun ℓ ↦ by
+    rw [Iso.comp_inv_eq, Category.assoc, he, Iso.inv_hom_id_assoc]
+  hom_inv_id := by simp
+  inv_hom_id := by simp
+
+@[simp]
+theorem embeddingEigensheafIso_hom (e : M ≅ N)
+    (he : ∀ ℓ, (act ℓ).asHom ≫ e.hom = e.hom ≫ (actN ℓ).asHom) :
+    (embeddingEigensheafIso hK hd σ e he).hom = embeddingEigensheafMap hK hd σ e.hom he :=
+  (rfl)
+
+@[simp]
+theorem embeddingEigensheafIso_inv (e : M ≅ N)
+    (he : ∀ ℓ, (act ℓ).asHom ≫ e.hom = e.hom ≫ (actN ℓ).asHom) :
+    (embeddingEigensheafIso hK hd σ e he).inv = embeddingEigensheafMap hK hd σ e.inv
+      (fun ℓ ↦ by rw [Iso.comp_inv_eq, Category.assoc, he, Iso.inv_hom_id_assoc]) :=
+  (rfl)
 
 end Functoriality
 

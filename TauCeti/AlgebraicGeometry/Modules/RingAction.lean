@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.Algebra.TensorProduct.Module
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
+public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
 /-!
@@ -34,6 +36,9 @@ direct summand of `M`. The action of `R` pulls back along every morphism of sche
 
 * `AlgebraicGeometry.Scheme.Modules.tensorToEnd_app_apply`: the action of `Γ(S, ⊤) ⊗[ℤ] R` on `M`
   restricts to the action of `Γ(S, U) ⊗[ℤ] R` on the sections over `U`.
+* `AlgebraicGeometry.Scheme.Modules.app_sectionsTensorAction_of_comm` and
+  `AlgebraicGeometry.Scheme.Modules.pullbackSectionsLE_sectionsTensorAction`: equivariant morphisms
+  and the pullback of sections respect the action of `Γ(S, U) ⊗[ℤ] R` on sections.
 * `AlgebraicGeometry.Scheme.Modules.ActsThrough.comp_tensorToEnd`: where `R` acts through `χ`, the
   ring `Γ(S, ⊤) ⊗[ℤ] R` acts through `s ⊗ r ↦ s χ(r)`.
 * `AlgebraicGeometry.Scheme.Modules.ActsThrough.pullback`: the condition is stable under pullback.
@@ -73,10 +78,7 @@ theorem tensorToEnd_tmul_asHom [Ring R] (act : R →+* End M) (s : Γ(S, ⊤)) (
 /-- The action of `R` on the sections of `M` over an open `U`, by `Γ(S, U)`-linear maps. -/
 def sectionsAction [Semiring R] (act : R →+* End M) (U : S.Opens) :
     R →+* Module.End Γ(S, U) Γ(M, U) where
-  toFun r :=
-    { toFun := (act r).asHom.app U
-      map_add' := map_add _
-      map_smul' := Hom.app_smul (act r).asHom }
+  toFun r := (act r).asHom.appₗ U
   map_one' := by ext m; simp
   map_mul' r s := by ext m; simp
   map_zero' := by ext m; simp
@@ -85,7 +87,7 @@ def sectionsAction [Semiring R] (act : R →+* End M) (U : S.Opens) :
 @[simp]
 theorem sectionsAction_apply [Semiring R] (act : R →+* End M) (U : S.Opens) (r : R)
     (m : Γ(M, U)) : sectionsAction act U r m = (act r).asHom.app U m :=
-  (rfl)
+  Hom.appₗ_apply (act r).asHom U m
 
 /-- The action of `Γ(S, U) ⊗[ℤ] R` on the sections over an open `U` of a sheaf of modules with an
 action of `R`: a function on `U` acts by multiplication, and `R` acts through `act`. Over `U = ⊤` it
@@ -104,7 +106,7 @@ theorem sectionsTensorAction_tmul_apply [Ring R] (act : R →+* End M) (U : S.Op
   letI : Module R Γ(M, U) := Module.compHom _ (sectionsAction act U)
   haveI : SMulCommClass R Γ(S, U) Γ(M, U) := ⟨fun r s m ↦ (sectionsAction act U r).map_smul s m⟩
   -- The scalar action of `R` in `tensorToModuleEnd_tmul` is `sectionsAction act U` by definition.
-  TauCeti.tensorToModuleEnd_tmul s r m
+  (TauCeti.tensorToModuleEnd_tmul s r m).trans (congrArg (s • ·) (sectionsAction_apply act U r m))
 
 /-- An element `t` of `Γ(S, ⊤) ⊗[ℤ] R` acts on the sections over `U` through its restriction to
 `Γ(S, U) ⊗[ℤ] R`. -/
@@ -133,6 +135,18 @@ theorem tensorToEnd_app_top_apply [Ring R] (act : R →+* End M) (t : Γ(S, ⊤)
   | add s t hs ht =>
     rw [map_add, map_add, End.add_asHom, LinearMap.add_apply, ← hs, ← ht, Hom.add_app,
       AddCommGrpCat.hom_add_apply]
+
+/-- An equivariant morphism is linear for the actions of `Γ(S, U) ⊗[ℤ] R` on sections over `U`. -/
+theorem app_sectionsTensorAction_of_comm [Ring R] {N : S.Modules} {act : R →+* End M}
+    {actN : R →+* End N} {φ : M ⟶ N} (hφ : ∀ r, (act r).asHom ≫ φ = φ ≫ (actN r).asHom)
+    (U : S.Opens) (t : Γ(S, U) ⊗[ℤ] R) (m : Γ(M, U)) :
+    φ.app U (sectionsTensorAction act U t m) = sectionsTensorAction actN U t (φ.app U m) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul s r =>
+    rw [sectionsTensorAction_tmul_apply, sectionsTensorAction_tmul_apply, Hom.app_smul,
+      ← ConcreteCategory.comp_apply, ← Hom.comp_app, hφ, Hom.comp_app, ConcreteCategory.comp_apply]
+  | add s t hs ht =>
+    rw [map_add, map_add, LinearMap.add_apply, LinearMap.add_apply, map_add, hs, ht]
 
 /-- The sections over an open `U` of a sheaf of modules with an action of `R`, as a module over
 `Γ(S, U) ⊗[ℤ] R`. It depends on the action `act`, so it is not an instance. -/
@@ -167,6 +181,22 @@ def pullbackAction [Semiring R] (act : R →+* End M) (f : T ⟶ S) :
 theorem pullbackAction_asHom [Semiring R] (act : R →+* End M) (f : T ⟶ S) (r : R) :
     (pullbackAction act f r).asHom = (pullback f).map (act r).asHom := by
   simp [pullbackAction]
+
+/-- Pulling back sections along `f : T ⟶ S`, from `U` to `V ≤ f⁻¹ U`, carries the action of
+`t : Γ(S, U) ⊗[ℤ] R` to that of the pullback of `t` to `Γ(T, V) ⊗[ℤ] R`. -/
+theorem pullbackSectionsLE_sectionsTensorAction [Ring R] (act : R →+* End M) (f : T ⟶ S)
+    {U : S.Opens} {V : T.Opens} (hV : V ≤ f ⁻¹ᵁ U) (t : Γ(S, U) ⊗[ℤ] R) (m : Γ(M, U)) :
+    f.pullbackSectionsLE M U V hV (sectionsTensorAction act U t m) =
+      sectionsTensorAction (pullbackAction act f) V
+        (Algebra.TensorProduct.map (f.appLE U V hV).hom.toIntAlgHom (.id ℤ R) t)
+        (f.pullbackSectionsLE M U V hV m) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul s r =>
+    rw [sectionsTensorAction_tmul_apply, map_smulₛₗ, Algebra.TensorProduct.map_tmul,
+      sectionsTensorAction_tmul_apply, pullbackAction_asHom, f.pullbackSectionsLE_naturality]
+    rfl
+  | add s t hs ht =>
+    rw [map_add, map_add, map_add, LinearMap.add_apply, LinearMap.add_apply, map_add, hs, ht]
 
 /-! ### Actions through a ring homomorphism to the global functions -/
 
