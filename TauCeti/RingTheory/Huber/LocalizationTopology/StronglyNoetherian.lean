@@ -21,7 +21,7 @@ localisation `S` of `A` at `s`, and the choice is immaterial: two carriers of th
 presentation have isomorphic completions. Strong noetherianness therefore depends on the
 presentation alone.
 
-**Strong noetherianity itself.** When `A` is a strongly noetherian Tate ring and the numerators
+**Strong noetherianity itself.** When `A` is a strongly noetherian Huber ring and the numerators
 generate the unit ideal together with `s`, the completion `A⟨T/s⟩` is again strongly noetherian.
 The route is the presentation: `A⟨T/s⟩` is strictly topologically of finite type over `A`
 (`TauCeti.Huber.PairOfDefinition.isStrictlyTopologicallyFiniteType_toCompletionLoc`), and strong
@@ -38,7 +38,8 @@ this.
 * `TauCeti.Huber.PairOfDefinition.isStronglyNoetherian_completion_self`: the carrier does not
   matter.
 * `TauCeti.Huber.PairOfDefinition.isStronglyNoetherian_completion`: a rational localisation of a
-  strongly noetherian Tate ring is strongly noetherian.
+  strongly noetherian Huber ring is strongly noetherian, when the numerators together with the
+  denominator generate the unit ideal.
 -/
 
 public section
@@ -92,17 +93,16 @@ theorem isStronglyNoetherian_completion_self (P : PairOfDefinition A) (T : Finse
     (continuous_presentationRingEquiv P T s S hden T s S' hden' _ _ _ _ _ _)
     (continuous_presentationRingEquiv_symm P T s S hden T s S' hden' _ _ _ _ _ _)).mp hSN
 
-/-- **A rational localisation of a strongly noetherian Tate ring is strongly noetherian**,
+/-- **A rational localisation of a strongly noetherian Huber ring is strongly noetherian**,
 whenever the numerators together with the denominator `s` generate the unit ideal.
 
-Strong noetherianity of `A` alone suffices: nothing is assumed of the localisation, and the
-hypothesis on the numerators is the rational-subset condition, which holds by definition wherever
-`A⟨T/s⟩` is the ring of a rational subset.
+Nothing is assumed of the localisation. The unit ideal hypothesis holds for every rational subset
+of a Tate ring; over a general Huber ring a rational subset only needs its numerators to generate
+an open ideal, and this theorem does not cover all of those.
 
 This is the form Wedhorn's §8.2 needs in order to iterate: it makes strong noetherianity stable
 under passing to a rational localisation, so the argument may be repeated inside `A⟨T/s⟩`. -/
-theorem isStronglyNoetherian_completion [IsTateRing A]
-    [IsStronglyNoetherian A]
+theorem isStronglyNoetherian_completion [IsHuberRing A] [IsStronglyNoetherian A]
     (P : PairOfDefinition A) (T : Finset A) (s : A)
     (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
     (hden : HasDenominatorPower P T s S)

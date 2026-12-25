@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Huber.WeightedEval.Completion
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.OpenIdeal
 
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.FirstCountable
+import TauCeti.Topology.Algebra.Group.Basic
 import TauCeti.Topology.Algebra.Nonarchimedean.Completion.Surjective
 
 /-!
@@ -453,8 +454,6 @@ theorem weightedRationalEvalHom_surjective :
   let _ := locUniformSpace P T s S hden
   have _ := isUniformAddGroup_locUniformSpace P T s S hden
   have _ := isTopologicalRing_locUniformSpace P T s S hden
-  have _ : (nhds (0 : weightedPolynomials (rationalWeight T s) hW)).IsCountablyGenerated := by
-    rw [nhds_induced, ZeroMemClass.coe_zero]; infer_instance
   have hopen := isOpenMap_weightedPolyEvalHom P T s S hden hW
   rw [← locUniformSpace_toTopologicalSpace P T s S hden] at hopen
   intro y
@@ -473,25 +472,14 @@ theorem isOpenMap_weightedRationalEvalHom :
   let _ := locUniformSpace P T s S hden
   have _ := isUniformAddGroup_locUniformSpace P T s S hden
   have _ := isTopologicalRing_locUniformSpace P T s S hden
-  have _ : (nhds (0 : weightedPolynomials (rationalWeight T s) hW)).IsCountablyGenerated := by
-    rw [nhds_induced, ZeroMemClass.coe_zero]; infer_instance
   have hopen := isOpenMap_weightedPolyEvalHom P T s S hden hW
   rw [← locUniformSpace_toTopologicalSpace P T s S hden] at hopen
-  have hcompl := AddMonoidHom.isOpenMap_completion (weightedPolyEvalHom T s S hW).toAddMonoidHom
-    (continuous_weightedPolyEvalHom_locUniformSpace P T s S hden hW) hopen
-  -- the image of a neighbourhood `V` of zero contains the image, under the open completion of the
-  -- polynomial evaluation, of the preimage of `V` in the completion of the polynomials
-  rw [IsTopologicalAddGroup.isOpenMap_iff_nhds_zero, Filter.le_map_iff]
-  intro V hV
-  have hpre : Completion.map (Subtype.val : weightedPolynomials (rationalWeight T s) hW → _) ⁻¹' V
-      ∈ nhds 0 := by
-    refine Completion.continuous_map.continuousAt.preimage_mem_nhds ?_
-    rwa [← Completion.coe_zero, Completion.map_coe uniformContinuous_subtypeVal,
-      ZeroMemClass.coe_zero, Completion.coe_zero]
-  refine Filter.mem_of_superset
-    (Filter.le_map_iff.mp (IsTopologicalAddGroup.isOpenMap_iff_nhds_zero.mp hcompl) _ hpre) ?_
-  rintro _ ⟨w, hw, rfl⟩
-  exact ⟨_, hw, congrFun (weightedRationalEvalHom_comp_completionMap P T s S hden hW) w⟩
+  refine AddMonoidHom.isOpenMap_of_isOpenMap_comp _ Completion.continuous_map
+    (j := Completion.map
+      (Subtype.val : weightedPolynomials (rationalWeight T s) hW → _)) ?_
+  rw [Function.comp_def, weightedRationalEvalHom_comp_completionMap P T s S hden hW]
+  exact AddMonoidHom.isOpenMap_completion _
+      (continuous_weightedPolyEvalHom_locUniformSpace P T s S hden hW) hopen
 
 /-- **The evaluation map `A⟨X⟩_{T ∪ {s}} → A⟨T/s⟩` is an open quotient map**: it presents the
 rational localisation of a Huber ring as a topological quotient of a weighted restricted
