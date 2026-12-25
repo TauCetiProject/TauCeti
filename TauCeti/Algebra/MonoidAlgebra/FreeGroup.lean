@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.GroupTheory.FreeGroup.Basic
-public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.GroupTheory.FreeGroup.Sphere
 import Mathlib.Logic.Equiv.Bool
 import TauCeti.GroupTheory.FreeGroup.Reduce
@@ -181,6 +181,19 @@ section Ring
 
 variable {R : Type*} [Ring R] {α : Type*} [DecidableEq α] [Fintype α]
 
+/-- The sphere recursion with the branching factor computed in the coefficient ring.
+For an empty alphabet the positive-radius sphere sums vanish. -/
+theorem sphereSum_one_mul_sphereSum_add_two_of_ring (m : ℕ) :
+    sphereSum (α := α) R 1 * sphereSum R (m + 2) =
+      sphereSum R (m + 3) + (2 * Fintype.card α - 1 : R) • sphereSum R (m + 1) := by
+  rw [sphereSum_one_mul_sphereSum_add_two]
+  cases isEmpty_or_nonempty α
+  · simp [sphereSum_succ_of_isEmpty]
+  · have hd : 1 ≤ 2 * Fintype.card α := by
+      have := Fintype.card_pos (α := α)
+      omega
+    rw [← Nat.cast_smul_eq_nsmul R, Nat.cast_sub hd, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
+
 open PowerSeries in
 /-- **The generating series of the sphere sums.** Over a ring, `S = ∑ₘ A_m zᵐ` satisfies
 `(1 + (2 |α| - 1) z² - z A₁) S = 1 - z²` in `R[FreeGroup α]⟦z⟧`. -/
@@ -195,13 +208,18 @@ theorem mul_powerSeriesMk_sphereSum_eq_one_sub_X_sq :
   · simp [coeff_succ_X_mul, coeff_X_pow_mul', coeff_X_pow, coeff_C_mul]
   · simp [coeff_succ_X_mul, coeff_X_pow_mul', coeff_X_pow, coeff_C_mul,
       sphereSum_one_mul_sphereSum_one]
-  · rcases isEmpty_or_nonempty α with hα | hα
-    · simp [coeff_X_pow_mul', coeff_X_pow, coeff_one, sphereSum_succ_of_isEmpty]
-    · have hd : 1 ≤ 2 * Fintype.card α := by
-        have := Fintype.card_pos (α := α)
-        omega
-      simp [coeff_succ_X_mul, coeff_X_pow_mul', coeff_X_pow, coeff_C_mul, coeff_one,
-        sphereSum_one_mul_sphereSum_add_two, Nat.cast_sub hd, sub_mul, mul_assoc]
+  · simp [coeff_succ_X_mul, coeff_X_pow_mul', coeff_X_pow, coeff_C_mul, coeff_one,
+      sphereSum_one_mul_sphereSum_add_two_of_ring, sub_smul, Nat.cast_smul_eq_nsmul,
+      two_mul, add_smul, nsmul_eq_mul]
+
+open PowerSeries in
+/-- Recover the sphere series by inverting the quadratic series with constant term one. -/
+theorem powerSeriesMk_sphereSum_eq_invOfUnit_mul :
+    PowerSeries.mk (sphereSum (α := α) R) =
+      invOfUnit (1 + (2 * Fintype.card α - 1 : (MonoidAlgebra R (FreeGroup α))⟦X⟧) * X ^ 2 -
+        X * C (sphereSum R 1)) 1 * (1 - X ^ 2) := by
+  rw [← mul_powerSeriesMk_sphereSum_eq_one_sub_X_sq (α := α) (R := R),
+    ← mul_assoc, invOfUnit_mul _ _ (by simp), one_mul]
 
 end Ring
 
