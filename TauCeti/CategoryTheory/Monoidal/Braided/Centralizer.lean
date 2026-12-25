@@ -101,21 +101,14 @@ instance (A : C) : (braidedCentralizer A).IsStableUnderRetracts where
 /-- If `X` centralizes `A`, then so does any right dual `X'` of `X`. -/
 theorem braidedCentralizer_of_exactPairing {A X X' : C} [ExactPairing X X']
     (h : braidedCentralizer A X) : braidedCentralizer A X' := by
-  rw [braidedCentralizer_iff, Iso.comp_hom_eq_id] at h ⊢
-  -- The braidings `(β_ X' A).hom` and `(β_ A X').inv` both describe the braiding of `A` with `X'`
-  -- through the evaluation `X' ⊗ X ⟶ 𝟙_ C`, by the hexagon identities, and these descriptions
-  -- agree once `(β_ X A).hom = (β_ A X).inv`. So compare both after transposing `X'` to the
-  -- evaluation against `X` and precomposing with the invertible `X' ◁ (β_ X A).hom`.
+  rw [braidedCentralizer_iff, Iso.hom_comp_eq_id] at h
+  rw [braidedCentralizer_iff, Iso.comp_hom_eq_id]
+  -- Transpose `X'` to the evaluation `X' ⊗ X ⟶ 𝟙_ C`, then move `A` past the evaluation on both
+  -- sides; the two descriptions agree once `(β_ X A).inv = (β_ A X).hom`.
   apply (tensorRightHomEquiv (X' ⊗ A) X X' A).symm.injective
-  rw [← cancel_epi ((α_ X' X A).hom ≫ X' ◁ (β_ X A).hom ≫ (α_ X' A X).inv),
-    tensorRightHomEquiv_symm_apply, tensorRightHomEquiv_symm_apply]
-  simp only [Category.assoc]
-  conv_rhs => rw [h]
-  -- by the hexagon identities, both sides braid `X' ⊗ X` past `A` and then evaluate
-  rw [← braiding_tensor_left_hom_assoc, ← braiding_tensor_right_inv_assoc]
-  -- by naturality, both sides evaluate and then braid `𝟙_ C` past `A`
-  rw [← braiding_naturality_left_assoc, ← braiding_inv_naturality_left_assoc]
-  simp [braiding_tensorUnit_left, braiding_inv_tensorUnit_right]
+  rw [tensorRightHomEquiv_symm_apply, tensorRightHomEquiv_symm_apply,
+    braiding_whiskerRight_comp_whiskerLeft_assoc, ← h, whiskerLeft_braiding_comp_whiskerRight_assoc]
+  simp
 
 /-- The two members of an exact pairing centralize the same objects. -/
 theorem braidedCentralizer_iff_of_exactPairing {A X X' : C} [ExactPairing X X'] :
