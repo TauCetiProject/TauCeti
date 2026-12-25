@@ -16,6 +16,8 @@ Basic facts about the underlying spaces and global section maps of morphisms of 
 
 * `AlgebraicGeometry.Scheme.Hom.image_comp`: the image under a composite is the image of the
   image.
+* `AlgebraicGeometry.Scheme.Hom.base_eq_of_surjective_of_comp_eq`: morphisms which agree after
+  composition with a morphism surjective on points agree on points.
 * `AlgebraicGeometry.Scheme.Hom.appTop_hom_eq_comp`: a commuting triangle induces the opposite
   commuting triangle of global section rings.
 * `AlgebraicGeometry.Scheme.Hom.appTop_surjective_of_comp_eq`: surjectivity on global sections
@@ -40,6 +42,11 @@ variable {X Y Z : Scheme.{u}}
 /-- The image of a set under a composite of morphisms of schemes is the image of its image. -/
 theorem image_comp (f : X ⟶ Y) (g : Y ⟶ Z) (s : Set X) : (f ≫ g) '' s = g '' (f '' s) := by
   rw [Scheme.Hom.comp_base, TopCat.coe_comp, Set.image_comp]
+
+/-- Morphisms which agree after a morphism `σ` surjective on points agree on points. -/
+theorem base_eq_of_surjective_of_comp_eq {σ : X ⟶ Y} {ψ₁ ψ₂ : Y ⟶ Z}
+    (hσ : Function.Surjective σ) (h : σ ≫ ψ₁ = σ ≫ ψ₂) : ψ₁.base = ψ₂.base :=
+  TopCat.ext (hσ.forall.2 fun x ↦ congr($h x))
 
 /-- A commuting triangle of schemes induces the opposite triangle of global section rings. -/
 lemma appTop_hom_eq_comp {p : Z ⟶ Y} {f : Y ⟶ X} {q : Z ⟶ X} (h : p ≫ f = q) :
