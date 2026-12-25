@@ -43,8 +43,8 @@ almost everywhere strongly measurable. For `p = ∞` the density factors are `1`
   measures give `Lᵖ` norms that are bounded by multiples of each other, uniformly in the `Df` whose
   norm on the smaller side is almost everywhere strongly measurable.
 * `TauCeti.memLp_restrict_mfderivNorm_iff_of_isCompact`, `TauCeti.memLpLocM_mfderivNorm_iff`: for
-  continuous `f`, whether `‖Df‖` is in `Lᵖ` on a compact set, or locally `Lᵖ`, does not depend on
-  the choices.
+  continuous `f` and chart measurable `Df`, such as a weak differential, whether `‖Df‖` is in `Lᵖ`
+  on a compact set, or locally `Lᵖ`, does not depend on the choices.
 
 ## References
 

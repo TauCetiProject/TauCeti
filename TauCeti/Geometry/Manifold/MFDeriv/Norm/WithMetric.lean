@@ -58,13 +58,6 @@ variable {E H M E' H' N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   (h : ContMDiffRiemannianMetric J m E' (fun y : N ↦ TangentSpace J y))
   (h₂ : ContMDiffRiemannianMetric J m₂ E' (fun y : N ↦ TangentSpace J y)) {a a' b : ℝ≥0}
 
-/-- The norm of a tangent vector of the copy of `M` carrying `g` is the norm for `g` of the
-corresponding tangent vector of `M`. -/
-theorem WithMetric.seminorm_mfderiv_ofWithMetric (x : WithMetric g) (v : TangentSpace I x) :
-    g.toRiemannianMetric.seminorm x.ofWithMetric (mfderiv I I ofWithMetric x v) = ‖v‖ := by
-  refine (RiemannianMetric.seminorm_apply _ _ _).trans ?_
-  exact (congrArg Real.sqrt (norm_sq_eq_inner x v)).symm.trans (Real.sqrt_sq (norm_nonneg v))
-
 /-- The operator norm of `Df`, read between the copies of `M` and `N` carrying `g` and `h`, is
 `‖Df‖` for the tangent norms of `g` and `h`. -/
 theorem norm_toWithMetric_comp_ofWithMetric (x : WithMetric g) :
@@ -75,11 +68,11 @@ theorem norm_toWithMetric_comp_ofWithMetric (x : WithMetric g) :
   rw [← Seminorm.opNorm_normSeminorm, mfderivNorm_apply]
   have hg : normSeminorm ℝ (TangentSpace I x) = (g.toRiemannianMetric.seminorm x.ofWithMetric).comp
       (mfderiv I I ofWithMetric x).toLinearMap :=
-    Seminorm.ext fun v ↦ (seminorm_mfderiv_ofWithMetric g x v).symm
+    Seminorm.ext fun v ↦ (seminorm_mfderiv_ofWithMetric x v).symm
   have hh : normSeminorm ℝ (TangentSpace J (toWithMetric h (f x.ofWithMetric))) =
       (h.toRiemannianMetric.seminorm (f x.ofWithMetric)).comp
         (mfderiv J J ofWithMetric (toWithMetric h (f x.ofWithMetric))).toLinearMap :=
-    Seminorm.ext fun w ↦ (seminorm_mfderiv_ofWithMetric h _ w).symm
+    Seminorm.ext fun w ↦ (seminorm_mfderiv_ofWithMetric _ w).symm
   rw [hg, hh]
   exact Seminorm.opNorm_comp_comp
     (fun v ↦ ⟨mfderiv I I (toWithMetric g) x.ofWithMetric v,
