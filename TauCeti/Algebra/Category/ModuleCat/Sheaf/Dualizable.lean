@@ -32,6 +32,10 @@ Restriction to a chart is strong monoidal and commutes with internal Hom
 The same charts show that the dual `𝓗om(M, 𝒪)` is again finite locally free
 (`SheafOfModules.isFiniteLocallyFree_ihom_unit`), and hence so is `𝓗om(M, N) ≅ 𝓗om(M, 𝒪) ⊗ N`
 for finite locally free `M` and `N` (`SheafOfModules.isFiniteLocallyFree_ihom`).
+
+As a consequence, tensoring with a locally free sheaf of modules of finite type is right adjoint to
+tensoring with its dual, so it preserves limits: such a sheaf is flat
+(`SheafOfModules.preservesLimits_tensorLeft_of_isLocallyFree`).
 -/
 
 public section
@@ -87,6 +91,19 @@ instance _root_.SheafOfModules.isIso_dualTensorIhom_of_isLocallyFree
     infer_instance
   have := hq i
   exact Functor.isIso_map_dualTensorIhom_app (overFunctor (ringCatSheaf R) (q.X i)) M Z
+
+/-- Tensoring on the right with a locally free sheaf of modules `M` of finite type preserves
+limits: it is right adjoint to tensoring on the right with the dual `𝓗om(M, 𝒪)`. -/
+instance _root_.SheafOfModules.preservesLimits_tensorRight_of_isLocallyFree [M.IsLocallyFree]
+    [M.IsFiniteType] : PreservesLimits (tensorRight M) :=
+  letI : ExactPairing ((ihom M).obj (𝟙_ _)) M := exactPairingOfIsIsoDualTensorIhom
+  (tensorRightAdjunction ((ihom M).obj (𝟙_ _)) M).rightAdjoint_preservesLimits
+
+/-- Tensoring on the left with a locally free sheaf of modules `M` of finite type preserves
+limits, so `M` is flat. -/
+instance _root_.SheafOfModules.preservesLimits_tensorLeft_of_isLocallyFree [M.IsLocallyFree]
+    [M.IsFiniteType] : PreservesLimits (tensorLeft M) :=
+  preservesLimits_of_natIso (BraidedCategory.tensorLeftIsoTensorRight M).symm
 
 variable [∀ X Y, HasSheafify ((J.over X).over Y) AddCommGrpCat.{u}]
   [∀ X Y, ((J.over X).over Y).WEqualsLocallyBijective AddCommGrpCat.{u}]
