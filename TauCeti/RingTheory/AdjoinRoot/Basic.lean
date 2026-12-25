@@ -83,6 +83,7 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
   `root f ^ n = of f c`.
 * `AdjoinRoot.root_pow_eq_sum`: for `g` monic of degree `n`, the relation expressing `root ^ n`
   through the lower powers of the root.
+* `AdjoinRoot.powerBasisAux'_apply`: for `g` monic, `powerBasisAux' hg i = root g ^ i`.
 * `AdjoinRoot.rootPowBasis`: for `g` monic with `natDegree g = n`, the basis
   `1, root, …, root ^ (n - 1)` of `AdjoinRoot g` indexed by `Fin n`, Mathlib's
   `AdjoinRoot.powerBasis'` reindexed along `natDegree g = n`; `AdjoinRoot.rootPowBasis_apply`
@@ -508,6 +509,13 @@ theorem root_pow_eq_sum {g : R[X]} (hg : g.Monic) {n : ℕ} (hn : g.natDegree = 
   rw [mk_self, map_add, map_pow, mk_X, map_sum, eq_comm, add_eq_zero_iff_eq_neg, hn,
     Finset.sum_range] at h
   simpa [Algebra.smul_def] using h
+
+/-- For `g` monic, the `i`-th vector of Mathlib's basis `AdjoinRoot.powerBasisAux'` of
+`AdjoinRoot g` is the `i`-th power of the root. -/
+@[simp] theorem powerBasisAux'_apply {g : R[X]} (hg : g.Monic) (i : Fin g.natDegree) :
+    powerBasisAux' hg i = root g ^ (i : ℕ) :=
+  -- By definition, `powerBasis' hg` has basis `powerBasisAux' hg` and generator `root g`.
+  (powerBasis' hg).basis_eq_pow i
 
 /-- The basis `1, root, …, root ^ (n - 1)` of `AdjoinRoot g` for `g` monic of degree `n`, indexed
 by `Fin n`: Mathlib's power basis `AdjoinRoot.powerBasis'`, reindexed along `natDegree g = n`.
