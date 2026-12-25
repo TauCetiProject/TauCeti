@@ -63,22 +63,15 @@ theorem asdimLE_iff_multiplicity :
   constructor
   · intro h r
     obtain ⟨D, 𝒰, hcov, hdiam, hsep⟩ := h (r + r)
-    refine ⟨D, ⋃ i, 𝒰 i, (sUnion_iUnion 𝒰).trans hcov, ?_, ?_⟩
-    · intro U hU
-      obtain ⟨i, hi⟩ := mem_iUnion.mp hU
-      exact hdiam i U hi
-    · simp only [NNReal.coe_add] at hsep
-      simpa using encard_nonempty_inter_closedBall_le_of_pairwise_lt_dist (r := r) hsep
+    refine ⟨D, ⋃ i, 𝒰 i, ?_⟩
+    simpa only [Fintype.card_fin, Nat.cast_add, Nat.cast_one] using
+      bounded_cover_iUnion_of_pairwise_lt_dist (r := r) hcov hdiam hsep
   · intro h r
     have h' := (exists_cover_encard_nonempty_inter_le_iff_exists_closedBall_subset_cover
       (X := X) (m := n + 1)).mp (by simpa using h)
     obtain ⟨D, 𝒰, hdiam, hm, hball⟩ := h' ((n + 1 : ℕ) * r)
-    obtain ⟨𝒱, hcov, href, hsep⟩ :=
-      exists_separated_refinement_of_closedBall_subset (r := r) hm (by simpa using hball)
-    refine ⟨D, 𝒱, hcov, ?_, hsep⟩
-    intro i V hV x hx y hy
-    obtain ⟨U, hU, hsub⟩ := href i V hV
-    exact hdiam U hU x (hsub hx) y (hsub hy)
+    exact ⟨D, exists_bounded_separated_cover_of_closedBall_subset (r := r) hdiam hm
+      (by simpa using hball)⟩
 
 /-- A space has asymptotic dimension at most `n` iff it has uniformly bounded covers of
 point multiplicity at most `n + 1` with arbitrarily large Lebesgue numbers, measured

@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Data.Int.Interval
 import Mathlib.Order.Interval.Set.Card
-import TauCeti.Topology.MetricSpace.AsymptoticDimension.Characterization
+import TauCeti.Topology.MetricSpace.AsymptoticDimension.Basic
+import TauCeti.Topology.MetricSpace.AsymptoticDimension.Cover
 
 /-!
 # Multiplicity of interval covers of the integers
