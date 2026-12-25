@@ -58,14 +58,14 @@ theorem transvection_mem_doubleCoset_diag2nUnit (hu : (u : R) = f ϖ) (h : IsCop
       doubleCoset (diag2nUnit (zero_ne_one' (Fin 2)) u) (map (n := Fin 2) f).range
         (map (n := Fin 2) f).range := by
   obtain ⟨x, y, hxy⟩ := h
-  have hu' : (u : R) * ↑u⁻¹ = 1 := u.mul_inv
   have hxy' : f x * u + f y * f a = 1 := by simpa [hu] using congrArg f hxy
   refine mem_doubleCoset.mpr ⟨map f (.mk !![-1, -(ϖ * y); 0, -1] (by simp)), ⟨_, rfl⟩,
     map f (.mk !![-x, y; -a, -ϖ] (by simp [det_fin_two_of]; linear_combination hxy)), ⟨_, rfl⟩, ?_⟩
   refine Matrix.SpecialLinearGroup.ext _ _ fun i j ↦ ?_
   fin_cases i <;> fin_cases j <;>
     simp [Matrix.mul_apply, Fin.sum_univ_two, map_apply_coe, ← hu]
-  grind
+  -- Only the `(0, 0)` entry `1 = u f(x) + u f(y) u⁻¹ f(a)` is left: it is `f(x ϖ + y a) = 1`.
+  linear_combination -hxy' - f y * f a * u.mul_inv
 
 /-- Let `ϖ ∈ O` have a unit `u` of `R` as its image under an injective homomorphism `f`. If the
 lower transvection `!![1, 0; u⁻¹ f(a), 1]` lies in the double coset of `diag(u, u⁻¹)` for the
@@ -84,11 +84,10 @@ theorem isCoprime_of_transvection_mem_doubleCoset_diag2nUnit (hf : Function.Inje
     group
   generalize p⁻¹ = p at ht
   generalize q⁻¹ = q at ht
-  have h11 := congrArg (fun g : SpecialLinearGroup (Fin 2) R ↦ (u : R) * g 1 1) ht
-  simp only [diag2nUnit_coe, diagonal_apply_eq, one_ne_zero, ↓reduceIte, Units.mul_inv, coe_mul,
-    map_apply_coe, coe_transvection_one_zero, Matrix.mul_apply, map_apply, of_apply, cons_val',
-    cons_val_fin_one, Fin.sum_univ_two, cons_val_zero, cons_val_one, mul_one, mul_zero,
-    zero_add] at h11
+  have h11 : (1 : R) =
+      u * ((f (p 1 0) + f (p 1 1) * (↑u⁻¹ * f a)) * f (q 0 1) + f (p 1 1) * f (q 1 1)) := by
+    simpa [Matrix.mul_apply, Fin.sum_univ_two, map_apply_coe, coe_transvection_one_zero] using
+      congrArg (fun g : SpecialLinearGroup (Fin 2) R ↦ (u : R) * g 1 1) ht
   refine ⟨p 1 0 * q 0 1 + p 1 1 * q 1 1, p 1 1 * q 0 1, hf ?_⟩
   simp only [map_add, map_mul, map_one, ← hu]
   linear_combination -h11 - f (p 1 1) * f (q 0 1) * f a * u.mul_inv

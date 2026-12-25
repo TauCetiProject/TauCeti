@@ -45,8 +45,9 @@ presheaf of cosets, before sheafification.
 
 ## Main results
 
-* `Matrix.SpecialLinearGroup.transvection_single_mem_doubleCoset_iff`: the lower root element
-  `!![1, 0; X⁻¹ a, 1]` lies in the double coset of `diag(X, X⁻¹)` exactly when `a` is a unit.
+* `Matrix.SpecialLinearGroup.transvection_hahnSeriesSingle_mem_doubleCoset_diag2nUnit_unitX_iff`:
+  the lower root element `!![1, 0; X⁻¹ a, 1]` lies in the double coset of `diag(X, X⁻¹)` exactly
+  when `a` is a unit.
 * `TauCeti.SpecialLinear.schubertCurve_app_zero`: the value at `0` is the base point.
 * `TauCeti.SpecialLinear.schubertCurve_app_mem_orbit_iff`: a point of the curve lies in the orbit
   of the translation exactly when its parameter is a unit.
@@ -71,7 +72,8 @@ namespace Matrix.SpecialLinearGroup
 
 /-- **The lower root element `!![1, 0; X⁻¹ a, 1]` lies in the double coset of `diag(X, X⁻¹)` for
 `SL₂(S⟦X⟧)` exactly when `a` is a unit**, for every commutative ring `S`. -/
-theorem transvection_single_mem_doubleCoset_iff {S : Type*} [CommRing S] {a : S} :
+theorem transvection_hahnSeriesSingle_mem_doubleCoset_diag2nUnit_unitX_iff {S : Type*} [CommRing S]
+    {a : S} :
     transvection (one_ne_zero' (Fin 2)) (HahnSeries.single (-1) a : S⸨X⸩) ∈
       doubleCoset (diag2nUnit (zero_ne_one' (Fin 2)) unitX)
         (map (n := Fin 2) (HahnSeries.ofPowerSeries ℤ S)).range
@@ -91,6 +93,7 @@ namespace TauCeti.SpecialLinear
 
 variable {k : Type u} [CommRing k] {A : Type w} [CommRing A] [Algebra k A]
 
+variable (A) in
 /-- **The rank-one Schubert curve of `SL₂`**: the morphism from the affine line to the cosets of
 the positive loops that sends `a ∈ R` to the class of `!![1, 0; X⁻¹ a, 1]` over
 `(A ⊗[k] R)⸨X⸩`. -/
@@ -105,20 +108,21 @@ noncomputable def schubertCurve :
     rw [loopGroup_map_apply, SpecialLinearGroup.map_transvection, HahnSeries.mapRingHom_single]
     simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.TensorProduct.map_tmul,
       map_one]
-    -- `(forget _).map f` applies `f` to `a`.
+    -- Both sides apply `f` to `a`; they differ only in implicit arguments (the carrier of `R`
+    -- seen through `forget`), so `ConcreteCategory.forget_map_eq_ofHom` cannot rewrite them.
     rfl
 
 /-- The curve sends `a` to the class of the lower root element with parameter `X⁻¹ (1 ⊗ a)`. -/
 @[simp]
 theorem schubertCurve_app_apply (R : CommAlgCat.{w} k) (a : R) :
-    schubertCurve.app R a = cosetPresheaf.mk (positiveLoopToLoop (Fin 2) A) R
+    (schubertCurve A).app R a = cosetPresheaf.mk (positiveLoopToLoop (Fin 2) A) R
       (SpecialLinearGroup.transvection (one_ne_zero' (Fin 2))
         (HahnSeries.single (-1) ((1 : A) ⊗ₜ[k] a))) :=
   (rfl)
 
 /-- **The curve sends `0` to the base point.** -/
 theorem schubertCurve_app_zero (R : CommAlgCat.{w} k) :
-    schubertCurve.app R (0 : R) = cosetPresheaf.mk (positiveLoopToLoop (Fin 2) A) R 1 := by
+    (schubertCurve A).app R (0 : R) = cosetPresheaf.mk (positiveLoopToLoop (Fin 2) A) R 1 := by
   rw [schubertCurve_app_apply, tmul_zero, map_zero, SpecialLinearGroup.transvection_coeff_zero]
   -- The two sides are the identities of the same group, of `(loopGroup (Fin 2) A).obj R` on the
   -- right.
@@ -129,13 +133,14 @@ multiplicative group**, if `A` is faithfully flat over `k`. Here the group of po
 `(A ⊗[k] R)⟦X⟧` acts. -/
 theorem schubertCurve_app_mem_orbit_iff [Module.FaithfullyFlat k A] {R : CommAlgCat.{w} k}
     {a : R} :
-    schubertCurve.app R a ∈ MulAction.orbit ((positiveLoopToLoop (Fin 2) A).app R).hom.range
+    (schubertCurve A).app R a ∈ MulAction.orbit ((positiveLoopToLoop (Fin 2) A).app R).hom.range
       (cosetPresheaf.mk (positiveLoopToLoop (Fin 2) A) R
         (SpecialLinearGroup.diag2nUnit (zero_ne_one' (Fin 2)) unitX)) ↔ IsUnit a := by
   rw [schubertCurve_app_apply]
   refine (cosetPresheaf.mk_mem_orbit_iff _ _ _ _).trans ?_
   rw [range_positiveLoopToLoop_app]
-  exact SpecialLinearGroup.transvection_single_mem_doubleCoset_iff.trans
-    Module.FaithfullyFlat.isUnit_one_tmul_iff
+  exact
+    SpecialLinearGroup.transvection_hahnSeriesSingle_mem_doubleCoset_diag2nUnit_unitX_iff.trans
+      Module.FaithfullyFlat.isUnit_one_tmul_iff
 
 end TauCeti.SpecialLinear
