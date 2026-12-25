@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.Polynomial.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Localization.Away.AdjoinRoot
-import Mathlib.RingTheory.Polynomial.Ideal
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
 import TauCeti.RingTheory.Localization.Ideal
@@ -213,11 +212,15 @@ theorem mulLeft_C_mul_X_sub_one_injective (R : Type*) [CommRing R] {B : Type*} [
 
 /-- For a ring homomorphism `f : A →+* R[X]`, for instance the inclusion of a subring, the ideal
 of the elements of `A` whose image has no constant term becomes nilpotent modulo `(X ^ n)`. -/
-theorem isNilpotent_map_ker_constantCoeff {R A : Type*} [CommRing R] [CommRing A]
+theorem isNilpotent_map_ker_constantCoeff {R A : Type*} [CommSemiring R] [CommRing A]
     (f : A →+* R[X]) (n : ℕ) :
     IsNilpotent ((RingHom.ker (constantCoeff.comp f)).map
       (Ideal.Quotient.mk ((Ideal.span {(X : R[X]) ^ n}).comap f))) := by
-  rw [← RingHom.comap_ker, ker_constantCoeff, ← Ideal.span_singleton_pow]
+  -- Mathlib's `Polynomial.ker_constantCoeff` assumes that `R` is a ring.
+  have hker : RingHom.ker (constantCoeff : R[X] →+* R) = Ideal.span {X} := by
+    ext p
+    rw [RingHom.mem_ker, constantCoeff_apply, Ideal.mem_span_singleton, X_dvd_iff]
+  rw [← RingHom.comap_ker, hker, ← Ideal.span_singleton_pow]
   exact Ideal.isNilpotent_map_mk_comap_pow f _ n
 
 end Polynomial
