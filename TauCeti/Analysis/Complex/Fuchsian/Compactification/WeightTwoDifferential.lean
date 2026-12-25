@@ -23,7 +23,7 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 A covariant holomorphic coefficient on the upper half-plane determines a meromorphic one-form
 on the compactification. Native differential-section normalization removes the arbitrary values
 of a reference-form quotient at its zeros. The interior coefficient identity includes ramified
-elliptic charts, and the normalized cusp coefficients satisfy the total residue theorem.
+elliptic charts. Near each cusp puncture the chart coefficients agree with `weightTwoCuspCoeff`.
 
 The coordinate conventions follow Diamond and Shurman, *A First Course in Modular Forms*
 (Springer, 2005), Sections 2.2 and 2.4, pages 50–52 and 58–60. Compactness for general discrete
@@ -114,7 +114,7 @@ private theorem rawForm_cusp_eventuallyEq
   filter_upwards [(meromorphicOrderAt_ne_top_iff_eventually_ne_zero hm).mp hn, self_mem_nhdsWithin,
     nhdsWithin_le_nhds (Metric.ball_mem_nhds 0 (cuspRadius_pos D D.width))] with q hωq hq₀ hq
   have hq₁ := mem_ball_zero_iff.mp hq
-  obtain ⟨hcoord, hτ, heq⟩ := cuspChart_logarithmicLift D le_rfl hq₁ hq₀
+  obtain ⟨hcoord, hτ, heq⟩ := coordinate_inv_smul_invQParam_eq_and_mem_horodisc D le_rfl hq₁ hq₀
   let z := ofComplex (Periodic.invQParam D.width q)
   let τ := D.scaling⁻¹ • z
   have hframe := (TauCeti.Subgroup.CuspDatum.hasDerivAt_coordinate D τ).deriv
@@ -191,13 +191,6 @@ private theorem rawForm_order_nonneg {τ : ℍ}
       omega
     exact_mod_cast ha
 
-private theorem pullbackCoeff_congr_nhdsNE {ω η : OneForm Γ.CompactifiedQuotient} {τ : ℍ}
-    (h : ∀ᶠ x in 𝓝[≠] (π₀ τ), ω x = η x) :
-    pullbackCoeff ω =ᶠ[𝓝[≠] τ] pullbackCoeff η :=
-  ((Subgroup.tendsto_ofQuotient_mk_nhdsNE Γ τ).eventually h).mono fun z hz ↦ by
-    exact (pullbackCoeff_eq_mul_of_apply_eq_smul η (η := ω) (c := 1)
-      (by simpa only [one_smul] using hz)).trans (one_mul _)
-
 /-- A holomorphic weight-two coefficient with meromorphic normalized cusp expansions determines
 a meromorphic differential on the compactification. Its interior pullback recovers the original
 coefficient at every point, including elliptic points. -/
@@ -260,52 +253,9 @@ theorem exists_weightTwoDifferential [CompactSpace Γ.CompactifiedQuotient]
     refine EventuallyEq.trans ?_ (rawForm_cusp_eventuallyEq ω hω hω₀ hf D)
     filter_upwards [(tendsto_cuspChart_symm_nhdsNE D le_rfl).eventually
       (heq (ofCusp D.cuspOrbit))] with q hq
+    -- Unfold the local abbreviations η and θ only to expose their chart coefficient values.
     change η.coeff (cuspChart D le_rfl) q = θ.coeff (cuspChart D le_rfl) q
     simp only [OneForm.coeff, hq]
 
-/-- In every interior chart, the coefficient of the descended form times the coordinate
-derivative recovers the original coefficient. This includes charts with ramification. -/
-theorem pullbackCoeff_eq_coeff_chart_mul_deriv (η : OneForm Γ.CompactifiedQuotient)
-    {τ : ℍ} {e : OpenPartialHomeomorph Γ.CompactifiedQuotient ℂ}
-    (he : e ∈ maximalAtlas 𝓘(ℂ) 1 Γ.CompactifiedQuotient) (hτ : π₀ τ ∈ e.source) :
-    pullbackCoeff η τ =
-      η.coeff e (e (π₀ τ)) * deriv (fun z ↦ e (π₀ (ofComplex z))) (τ : ℂ) := by
-  have h := OneForm.coeff_pullback (f := π₀) η
-    (chart_mem_maximalAtlas τ) he (mem_chart_source ℂ τ) hτ
-    (Γ.mdifferentiable_ofQuotient_comp_quotientMk τ)
-  rw [pullbackCoeff, h]
-  congr 1
-
-/-- The preferred interior chart is the stabilizer power of the disc coordinate. The pullback
-formula uses that power also at an elliptic point, where its derivative can vanish. -/
-theorem pullbackCoeff_eq_coeff_ellipticChart_mul_deriv (η : OneForm Γ.CompactifiedQuotient)
-    (q : orbitRel.Quotient Γ ℍ) {τ : ℍ} (hτ : dist τ q.out < Subgroup.chartRadius Γ q.out) :
-    let e := chartAt ℂ (ofQuotient q : Γ.CompactifiedQuotient)
-    let m := Nat.card (stabilizer Γ q.out)
-    pullbackCoeff η τ =
-      η.coeff e ((discCoordinate q.out τ : ℂ) ^ m) *
-        deriv (fun z ↦ (discCoordinate q.out (ofComplex z) : ℂ) ^ m) (τ : ℂ) := by
-  let e := chartAt ℂ (ofQuotient q : Γ.CompactifiedQuotient)
-  let m := Nat.card (stabilizer Γ q.out)
-  have hε := Subgroup.chartRadius_pos Γ q.out
-  have hopen := Subgroup.isOpenEmbedding_orbitRelQuotientMap_stabilizerBall_chartRadius Γ q.out
-  have he (z : ℍ) (hz : dist z q.out < Subgroup.chartRadius Γ q.out) :
-      e (π₀ z) = (discCoordinate q.out z : ℂ) ^ m := by
-    -- Expose the locally chosen chart so the canonical chart transition rewrites apply.
-    rw [show e = chartAt ℂ (ofQuotient q : Γ.CompactifiedQuotient) from rfl,
-      chartAt_ofQuotient, Subgroup.chartAt_eq, ofQuotientChart_ofQuotient]
-    exact Subgroup.stabilizerBallQuotientChart_mk hε hopen hz
-  have hs : π₀ τ ∈ e.source := by
-    -- Expand the same local chart abbreviation in its source membership statement.
-    change π₀ τ ∈ (chartAt ℂ (ofQuotient q : Γ.CompactifiedQuotient)).source
-    rw [chartAt_ofQuotient, Subgroup.chartAt_eq, ofQuotient_mem_ofQuotientChart_source_iff]
-    apply (Subgroup.mem_stabilizerBallQuotientChart_source_iff hε hopen).2
-    exact ⟨1, by simpa only [one_smul] using hτ⟩
-  rw [pullbackCoeff_eq_coeff_chart_mul_deriv η (chart_mem_maximalAtlas _) hs, he τ hτ]
-  congr 1
-  apply Filter.EventuallyEq.deriv_eq
-  rw [← UpperHalfPlane.isOpenEmbedding_coe.map_nhds_eq, Filter.eventuallyEq_map]
-  filter_upwards [Metric.isOpen_ball.mem_nhds hτ] with z hz
-  simpa only [Function.comp_apply, ofComplex_apply, e, m] using he z hz
 
 end Subgroup.CompactifiedQuotient

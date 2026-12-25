@@ -4,16 +4,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Guujincheng
 -/
 module
-public import TauCeti.NumberTheory.ModularForms.Terry.ResiduePairing
+public import TauCeti.NumberTheory.ModularForms.VectorValued.Pairing.Residue
 public import TauCeti.RingTheory.LaurentSeries.Multiplication
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 /-!
-# Native Laurent convolution and the cusp residue pairing
+# The finite Laurent constant-coefficient pairing
 
 The constant Laurent coefficient of a bilinear product is a finite sum when both series have
-lower cutoffs. The same coefficient is the residue of the corresponding cusp function divided
-by the coordinate, even when the cusp function has a pole. These identities identify the
-coefficient pairing used with inverse-transposed modular representations.
+lower cutoffs. This identifies the coefficient pairing used with inverse-transposed modular
+representations. The residue identity is `TauCeti.UpperHalfPlane.residue_cuspFunction_div_eq_laurentQExpansion_coeff_zero`.
 
 ## References
 
@@ -24,11 +23,11 @@ open scoped Complex.UnitDisc ComplexConjugate Manifold Matrix MatrixGroups Point
   UpperHalfPlane
 open Complex Filter Matrix MulAction NormedSpace Set Topology UpperHalfPlane
 public noncomputable section
-namespace TauCeti.Terry
+namespace TauCeti.VectorValuedModularForm
 /-- Vector Laurent coefficients give the finite contragredient constant pairing. -/
 theorem laurentSeries_coeff_zero_sum_mul_eq_finiteCoefficientPairing
-    {ι : Type*} [Fintype ι] (p q : ℤ) (A B : ι → LaurentSeries ℂ)
-    (a b : ℤ → ι → ℂ)
+    {R ι : Type*} [Semiring R] [Fintype ι] (p q : ℤ) (A B : ι → LaurentSeries R)
+    (a b : ℤ → ι → R)
     (hA : ∀ i n, (A i).coeff n = a n i) (hB : ∀ i n, (B i).coeff n = b n i)
     (ha : ∀ n < p, a n = 0) (hb : ∀ n < q, b n = 0) :
     (∑ i, A i * B i).coeff 0 = finiteCoefficientPairing p q a b := by
@@ -49,7 +48,7 @@ theorem laurentSeries_coeff_zero_sum_mul_eq_finiteCoefficientPairing
     _ = ∑ n ∈ Finset.Icc p (-q), a n ⬝ᵥ b (-n) := by
       simp only [hA, hB, dotProduct]
 /-- The paired cusp function has the finite coefficient pairing as its constant term. -/
-theorem laurentQExpansion_pairedScalar_coeff_zero_eq_finiteCoefficientPairing
+theorem laurentQExpansion_dotProduct_coeff_zero
     {ι : Type*} [Fintype ι] (width : ℝ) (F G : ℍ → ι → ℂ) (p q : ℤ)
     (a b : ℤ → ι → ℂ)
     (hF : ∀ i, MeromorphicAt (UpperHalfPlane.cuspFunction width (fun z ↦ F z i)) 0)
@@ -63,4 +62,4 @@ theorem laurentQExpansion_pairedScalar_coeff_zero_eq_finiteCoefficientPairing
   exact laurentSeries_coeff_zero_sum_mul_eq_finiteCoefficientPairing p q _ _ a b
     hcoeffF hcoeffG ha hb
 
-end TauCeti.Terry
+end TauCeti.VectorValuedModularForm

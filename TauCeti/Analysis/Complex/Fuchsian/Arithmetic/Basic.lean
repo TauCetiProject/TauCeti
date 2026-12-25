@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Fuchsian.Compactification.LevelOne
+public import TauCeti.Analysis.Complex.Fuchsian.Compactification.LevelOne.Basic
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Finite
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.FiniteIndex
 import TauCeti.Analysis.Complex.Fuchsian.DirichletDomain.Cofinite

@@ -6,10 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.WeightTwoDifferential
-public import TauCeti.Analysis.Complex.Fuchsian.Compactification.LevelOne
+public import TauCeti.Analysis.Complex.Fuchsian.Compactification.LevelOne.WeightTwoDifferential
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 
-/-! # Actual level-one differentials from weak weight-two forms -/
+/-!
+# Actual level-one differentials from weak weight-two forms
+
+Slash invariance becomes weight-two covariance under the image in PSL₂(ℝ). Meromorphy at the
+canonical cusp supplies the general descent theorem with its normalized cusp coefficient.
+The resulting one-form is meromorphic everywhere and holomorphic in the interior, so it can
+be used with the residue theorem.
+-/
 
 public noncomputable section
 
@@ -54,13 +61,8 @@ theorem exists_weightTwoDifferential {f : ℍ → ℂ}
       _root_.MeromorphicAt (weightTwoCuspCoeff f (D c).val) 0 := by
     apply (((_root_.MeromorphicAt.const (1 / (2 * (Real.pi : ℂ) * I)) 0).mul hm).div
       (_root_.MeromorphicAt.id 0)).congr
-    filter_upwards [self_mem_nhdsWithin] with q hq
-    have hq₀ : q ≠ 0 := Set.mem_compl_singleton_iff.mp hq
-    -- Expand the pointwise meromorphic product at the canonical level-one cusp.
-    change 1 / (2 * (Real.pi : ℂ) * I) * UpperHalfPlane.cuspFunction 1 f q / q =
-      weightTwoCuspCoeff f cuspDatumInfty q
-    simp [weightTwoCuspCoeff_def, cuspDatumInfty_width, cuspDatumInfty_scaling, smulDeriv_one,
-      UpperHalfPlane.cuspFunction_of_ne_zero, hq₀]
+    exact Filter.Eventually.of_forall fun q ↦
+      (weightTwoCuspCoeff_cuspDatumInfty f q).symm
   exact Subgroup.CompactifiedQuotient.exists_weightTwoDifferential hcov hf.mdifferentiable D hc
 
 end TauCeti.IsWeakForm

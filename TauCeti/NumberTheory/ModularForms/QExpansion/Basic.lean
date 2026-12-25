@@ -416,6 +416,16 @@ theorem UpperHalfPlane.meromorphicAt_cuspFunction_sum {ι : Type*} {s : Finset �
     exact meromorphicAt_cuspFunction_add (hF i (Finset.mem_insert_self i s))
       (ih fun k hk ↦ hF k (Finset.mem_insert_of_mem hk))
 
+/-- A dot product of componentwise meromorphic cusp functions is meromorphic at the cusp. -/
+theorem UpperHalfPlane.meromorphicAt_cuspFunction_dotProduct
+    {ι : Type*} [Fintype ι] (width : ℝ) (F G : ℍ → ι → ℂ)
+    (hF : ∀ i, MeromorphicAt (cuspFunction width (fun z ↦ F z i)) 0)
+    (hG : ∀ i, MeromorphicAt (cuspFunction width (fun z ↦ G z i)) 0) :
+    MeromorphicAt (cuspFunction width (fun z ↦ F z ⬝ᵥ G z)) 0 := by
+  simpa only [_root_.dotProduct, Finset.sum_apply, Pi.mul_apply] using
+    (meromorphicAt_cuspFunction_sum (s := Finset.univ)
+      (fun i _ ↦ meromorphicAt_cuspFunction_mul (hF i) (hG i)))
+
 /-- The cusp function of a finite product is meromorphic at `0` when all the cusp functions of
 the factors are. -/
 theorem UpperHalfPlane.meromorphicAt_cuspFunction_prod {ι : Type*} {s : Finset ι}

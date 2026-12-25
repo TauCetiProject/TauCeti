@@ -486,23 +486,14 @@ section Weight
 
 variable {R : Type*} [Field R]
 
-/-- Pairing weights `k` and `2 - k` through contragredient data produces scalar weight `2`. -/
-theorem dotProduct_weight_contragredient (P : Matrix ι ι R) (hP : IsUnit P.det)
-    (j : R) (k : ℤ) (a b : ι → R) :
-    ((j ^ k) • (P *ᵥ a)) ⬝ᵥ ((j ^ (2 - k)) • ((P⁻¹)ᵀ *ᵥ b)) =
-      j ^ (2 : ℤ) * (a ⬝ᵥ b) := by
+/-- Scalar powers multiply under an invertible matrix and inverse-transpose frame change. -/
+theorem zpow_smul_mulVec_dotProduct_zpow_smul_invTranspose_mulVec
+    (P : Matrix ι ι R) (hP : IsUnit P.det) (j : R) (hj : j ≠ 0)
+    (k l : ℤ) (a b : ι → R) :
+    ((j ^ k) • (P *ᵥ a)) ⬝ᵥ ((j ^ l) • ((P⁻¹)ᵀ *ᵥ b)) =
+      j ^ (k + l) * (a ⬝ᵥ b) := by
   rw [smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul,
-    dotProduct_mulVec_invTranspose_mulVec P hP]
-  by_cases hj : j = 0
-  · subst j
-    by_cases hk : k = 0
-    · subst k; norm_num
-    · rw [show (0 : R) ^ k = 0 from zero_zpow k hk]; norm_num
-  calc
-    j ^ k * (j ^ (2 - k) * (a ⬝ᵥ b)) =
-        (j ^ k * j ^ (2 - k)) * (a ⬝ᵥ b) := by ring
-    _ = j ^ (k + (2 - k)) * (a ⬝ᵥ b) := by rw [← zpow_add₀ hj]
-    _ = j ^ (2 : ℤ) * (a ⬝ᵥ b) := by congr 2; omega
+    dotProduct_mulVec_invTranspose_mulVec P hP, ← mul_assoc, ← zpow_add₀ hj]
 
 end Weight
 
