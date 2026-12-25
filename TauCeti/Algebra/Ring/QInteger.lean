@@ -35,6 +35,9 @@ does, the product `[p]_q · φ([p]_q) ⋯ φ^(r - 1)([p]_q)` telescopes to `[p ^
 `n ∈ ([n]_q, [n]_{q ^ n})` (`TauCeti.QCrys.natCast_mem_span_qInteger_qInteger_pow`), since
 `[n]_q` divides `[n]_{q ^ n} - n`. An additive map `V` with `V(q x) = r V(x)` satisfies
 `V([n]_{q ^ k} x) = [n]_{r ^ k} V(x)` (`TauCeti.QCrys.apply_qInteger_pow_mul`).
+If `e ∣ d`, `k ≠ 0` and `q ^ gcd(d, k) - 1` kills `y`, then
+`[d/e]_{q ^ e} y = (lcm(d, k) / lcm(e, k)) [gcd(d, k) / gcd(e, k)]_{q ^ gcd(e, k)} y`
+(`TauCeti.QCrys.qInteger_pow_mul_eq_of_pow_gcd_sub_one_mul_eq_zero`).
 
 ## References
 

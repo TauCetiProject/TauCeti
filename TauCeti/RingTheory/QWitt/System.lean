@@ -118,6 +118,18 @@ theorem q_pow_sub_one_mul_verschiebung {d m : S} (h : (d : ℕ) ∈ divisors m) 
     (Φ.q m ^ (d : ℕ) - 1) * Φ.verschiebung h x = 0 := by
   rw [sub_one_mul, ← Φ.verschiebung_q_pow_mul, Φ.q_pow, one_mul, sub_self]
 
+/-- The relation `[d/e]_{q ^ e} V_{m/d}(x) = V_{m/e}(F_{d/e}(x))`, for `x ∈ W_d(R)`, holds in every
+q-FV-system. -/
+theorem qInteger_mul_structureMap_divisorsVerschiebung {d e m : S} (hd : (d : ℕ) ∈ divisors m)
+    (he : (e : ℕ) ∈ divisors d) (x : BigWittVector (divisors d) R) :
+    qInteger (Φ.q m ^ (e : ℕ)) (d / e) *
+        Φ.structureMap m (BigWittVector.divisorsVerschiebung hd x) =
+      Φ.structureMap m (BigWittVector.divisorsVerschiebung (mem_divisors_trans he hd)
+        (BigWittVector.divisorsFrobenius he x)) := by
+  rw [← BigWittVector.divisorsVerschiebung_divisorsVerschiebung he hd,
+    ← Φ.verschiebung_structureMap, ← Φ.verschiebung_structureMap, ← Φ.verschiebung_structureMap,
+    ← Φ.frobenius_structureMap, Φ.verschiebung_frobenius, Φ.verschiebung_qInteger_mul]
+
 /-- The restriction of a q-FV-system to a smaller truncation set. -/
 @[expose, simps]
 def restrict (h : T ≤ S) : QFVSystem T R fun m ↦ E ⟨m, h m.property⟩ where
@@ -151,6 +163,7 @@ def comap (f : R' →+* R) : QFVSystem S R' E where
   frobenius_verschiebung := Φ.frobenius_verschiebung
   verschiebung_frobenius := Φ.verschiebung_frobenius
 
+-- The fields of a restriction are those of `Φ`, so the next two equalities hold by definition.
 @[simp]
 theorem restrict_self : Φ.restrict le_rfl = Φ :=
   rfl

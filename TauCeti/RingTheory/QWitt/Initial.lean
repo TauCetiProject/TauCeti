@@ -39,27 +39,9 @@ noncomputable section
 
 namespace TauCeti
 
-open BigWitt TruncationSet QCrys
+open BigWitt TruncationSet
 
 variable {S T : TruncationSet} {R R' : Type*} [CommRing R] [CommRing R']
-
-namespace QFVSystem
-
-variable {E : S → Type*} [∀ m, CommRing (E m)] (Φ : QFVSystem S R E)
-
-/-- The relation `[d/e]_{q ^ e} V_{m/d}(x) = V_{m/e}(F_{d/e}(x))`, for `x ∈ W_d(R)`, holds in every
-q-FV-system. -/
-theorem qInteger_mul_structureMap_divisorsVerschiebung {d e m : S} (hd : (d : ℕ) ∈ divisors m)
-    (he : (e : ℕ) ∈ divisors d) (x : BigWittVector (divisors d) R) :
-    qInteger (Φ.q m ^ (e : ℕ)) (d / e) *
-        Φ.structureMap m (BigWittVector.divisorsVerschiebung hd x) =
-      Φ.structureMap m (BigWittVector.divisorsVerschiebung (mem_divisors_trans he hd)
-        (BigWittVector.divisorsFrobenius he x)) := by
-  rw [← BigWittVector.divisorsVerschiebung_divisorsVerschiebung he hd,
-    ← Φ.verschiebung_structureMap, ← Φ.verschiebung_structureMap, ← Φ.verschiebung_structureMap,
-    ← Φ.frobenius_structureMap, Φ.verschiebung_frobenius, Φ.verschiebung_qInteger_mul]
-
-end QFVSystem
 
 namespace QWittVector
 
@@ -130,7 +112,8 @@ instance instUniqueSystemHom : Unique (QFVSystem.Hom (system S R) Φ) where
 /-! ### Values of a morphism out of `system S R`
 
 `simp` rewrites the fields of `system S R` to the maps between the rings `qW_m(R)`, so the
-compatibilities of a morphism are restated here for these maps. -/
+compatibilities of a morphism are restated here for these maps. They are the same statements, by
+the definition of `system`. -/
 
 section Hom
 
@@ -140,6 +123,11 @@ variable {Φ} (g : QFVSystem.Hom (system S R) Φ)
 theorem hom_app_ofWitt (m : S) (x : BigWittVector (divisors m) R) :
     g.app m (ofWitt m R x) = Φ.structureMap m x :=
   g.app_structureMap m x
+
+@[simp]
+theorem hom_app_teichmuller (m : S) (r : R) :
+    g.app m (teichmuller m r) = Φ.structureMap m (BigWittVector.teichmuller _ r) := by
+  rw [← ofWitt_teichmuller, hom_app_ofWitt]
 
 @[simp]
 theorem hom_app_q (m : S) : g.app m (q m R) = Φ.q m :=

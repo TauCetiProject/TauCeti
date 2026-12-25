@@ -65,7 +65,7 @@ namespace TauCeti
 
 open BigWitt TruncationSet QCrys Polynomial
 
-variable {d e k m : ℕ} {R R' R'' A : Type*} [CommRing R] [CommRing R'] [CommRing R'']
+variable {c d e k m : ℕ} {R R' R'' A : Type*} [CommRing R] [CommRing R'] [CommRing R'']
   [CommRing A]
 
 namespace QWittVector
@@ -170,7 +170,7 @@ theorem qInteger_mul_ofWitt_divisorsVerschiebung (hd : d ∈ divisors m) (he : e
       C (BigWittVector.divisorsVerschiebung (mem_divisors_trans he hd)
         (BigWittVector.divisorsFrobenius he x))) = 0 :=
     Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span (Or.inr ⟨d, e, hd, he, x, rfl⟩))
-  rw [map_sub, map_mul, map_qInteger, map_pow, sub_eq_zero] at hz
+  rw [map_sub, map_mul, map_qInteger, map_pow, sub_eq_zero, mk_X, mk_C, mk_C] at hz
   exact hz
 
 section Lift
@@ -196,14 +196,19 @@ def lift : QWittVector m R →+* A :=
     · rw [SetLike.mem_coe, RingHom.mem_ker, map_sub, map_mul, map_qInteger, map_pow]
       simpa [sub_eq_zero] using h₂ d e hd he x
 
-@[simp]
-theorem lift_ofWitt (x : BigWittVector (divisors m) R) :
-    lift φ a h₁ h₂ (ofWitt m R x) = φ x :=
-  eval₂_C φ a
+private theorem lift_mk (p : (BigWittVector (divisors m) R)[X]) :
+    lift φ a h₁ h₂ (mk m R p) = eval₂ φ a p :=
+  -- `lift` and `mk` are by definition the lift to the quotient ring and the quotient map.
+  Ideal.Quotient.lift_mk _ _ _
 
 @[simp]
-theorem lift_q : lift φ a h₁ h₂ (q m R) = a :=
-  eval₂_X φ a
+theorem lift_ofWitt (x : BigWittVector (divisors m) R) :
+    lift φ a h₁ h₂ (ofWitt m R x) = φ x := by
+  rw [← mk_C, lift_mk, eval₂_C]
+
+@[simp]
+theorem lift_q : lift φ a h₁ h₂ (q m R) = a := by
+  rw [← mk_X, lift_mk, eval₂_X]
 
 end Lift
 
@@ -272,12 +277,20 @@ private def verschiebungAux (h : d ∈ divisors m) :
 private theorem verschiebungAux_monomial (h : d ∈ divisors m) (n : ℕ)
     (a : BigWittVector (divisors d) R) :
     verschiebungAux h (monomial n a) =
-      q m R ^ n * ofWitt m R (BigWittVector.divisorsVerschiebung h a) :=
-  sum_monomial_index a _ (by simp)
+      q m R ^ n * ofWitt m R (BigWittVector.divisorsVerschiebung h a) := by
+  simp [verschiebungAux, lsum_apply, sum_monomial_index]
 
 private theorem verschiebungAux_C (h : d ∈ divisors m) (a : BigWittVector (divisors d) R) :
     verschiebungAux h (C a) = ofWitt m R (BigWittVector.divisorsVerschiebung h a) := by
   simpa using verschiebungAux_monomial h 0 a
+
+private theorem verschiebungAux_C_mul (hc : c ∈ divisors d) (h : d ∈ divisors m)
+    (a : BigWittVector (divisors d) R) (x : BigWittVector (divisors c) R) :
+    verschiebungAux h (C (a * BigWittVector.divisorsVerschiebung hc x)) =
+      ofWitt m R (BigWittVector.divisorsVerschiebung (mem_divisors_trans hc h)
+        (BigWittVector.divisorsFrobenius hc a * x)) := by
+  rw [verschiebungAux_C, ← BigWittVector.divisorsVerschiebung_divisorsFrobenius_mul,
+    BigWittVector.divisorsVerschiebung_divisorsVerschiebung]
 
 private theorem verschiebungAux_X_mul (h : d ∈ divisors m)
     (p : (BigWittVector (divisors d) R)[X]) :
@@ -304,16 +317,11 @@ private theorem verschiebungAux_eq_zero (h : d ∈ divisors m)
       rw [← C_mul_X_pow_eq_monomial, mul_comm (C a), mul_assoc, hpow]
       refine mul_eq_zero_of_right _ ?_
       obtain ⟨c, hc, x, rfl⟩ | ⟨c, e, hc, he, x, rfl⟩ := hz
-      · rw [mul_left_comm, ← C_mul, sub_one_mul, map_sub, hpow, verschiebungAux_C,
-          ← BigWittVector.divisorsVerschiebung_divisorsFrobenius_mul,
-          BigWittVector.divisorsVerschiebung_divisorsVerschiebung, ← sub_one_mul,
-          q_pow_sub_one_mul_ofWitt_divisorsVerschiebung]
+      · rw [mul_left_comm, ← C_mul, sub_one_mul, map_sub, hpow, verschiebungAux_C_mul,
+          ← sub_one_mul, q_pow_sub_one_mul_ofWitt_divisorsVerschiebung]
       · rw [mul_sub, mul_left_comm, ← C_mul, ← C_mul, map_sub,
-          apply_qInteger_pow_mul _ (verschiebungAux_X_mul h), verschiebungAux_C, verschiebungAux_C,
-          ← BigWittVector.divisorsVerschiebung_divisorsFrobenius_mul,
-          ← BigWittVector.divisorsVerschiebung_divisorsFrobenius_mul,
-          BigWittVector.divisorsVerschiebung_divisorsVerschiebung,
-          BigWittVector.divisorsVerschiebung_divisorsVerschiebung,
+          apply_qInteger_pow_mul _ (verschiebungAux_X_mul h), verschiebungAux_C_mul,
+          verschiebungAux_C_mul,
           ← BigWittVector.divisorsFrobenius_divisorsFrobenius he hc, ← map_mul,
           qInteger_mul_ofWitt_divisorsVerschiebung _ he, sub_self]
 
@@ -325,12 +333,13 @@ def verschiebung (h : d ∈ divisors m) : QWittVector d R →+ QWittVector m R :
 
 private theorem verschiebung_mk (h : d ∈ divisors m) (p : (BigWittVector (divisors d) R)[X]) :
     verschiebung h (mk d R p) = verschiebungAux h p :=
+  -- `mk d R p` is by definition the value at `p` of the additive map underlying `mk d R`.
   AddMonoidHom.liftOfRightInverse_comp_apply _ _ _ _ p
 
 @[simp]
 theorem verschiebung_ofWitt (h : d ∈ divisors m) (x : BigWittVector (divisors d) R) :
-    verschiebung h (ofWitt d R x) = ofWitt m R (BigWittVector.divisorsVerschiebung h x) :=
-  (verschiebung_mk h (C x)).trans (verschiebungAux_C h x)
+    verschiebung h (ofWitt d R x) = ofWitt m R (BigWittVector.divisorsVerschiebung h x) := by
+  rw [← mk_C, verschiebung_mk, verschiebungAux_C]
 
 /-- `V_{m/d}(q x) = q V_{m/d}(x)`. -/
 @[simp]
@@ -459,6 +468,18 @@ theorem ofWitt_teichmuller (r : R) :
 @[simp]
 theorem teichmuller_zero : teichmuller m (0 : R) = 0 := by
   rw [← ofWitt_teichmuller, BigWittVector.teichmuller_zero, map_zero]
+
+@[simp]
+theorem lift_teichmuller (φ : BigWittVector (divisors m) R →+* A) (a : A) (h₁ h₂) (r : R) :
+    lift φ a h₁ h₂ (teichmuller m r) = φ (BigWittVector.teichmuller _ r) := by
+  rw [← ofWitt_teichmuller, lift_ofWitt]
+
+/-- `V_{m/d}(τ_d(r))` is the image of the corresponding big Witt vector. -/
+@[simp]
+theorem verschiebung_teichmuller (h : d ∈ divisors m) (r : R) :
+    verschiebung h (teichmuller d r) = ofWitt m R
+      (BigWittVector.divisorsVerschiebung h (BigWittVector.teichmuller _ r)) := by
+  rw [← ofWitt_teichmuller, verschiebung_ofWitt]
 
 /-- `F_{m/d}(τ_m(r)) = τ_d(r) ^ (m / d)`. -/
 @[simp]
