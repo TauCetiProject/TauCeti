@@ -5,42 +5,40 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.RingHom.Unramified
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
-import TauCeti.RingTheory.LaurentSeries.Etale
+import TauCeti.RingTheory.LaurentSeries.Unramified
 
 /-!
-# Loops and étale homomorphisms
+# Loops and unramified homomorphisms
 
 A homomorphism of affine groups `G ⟶ G'` over a commutative ring `k` sends a loop `g ∈ G(R⸨t⸩)` to
 the trivial loop exactly when `g` is a point over `R⸨t⸩` of its scheme-theoretic kernel.
 
-Suppose now that `G ⟶ G'` is finite étale, for instance an isogeny with étale kernel
-(`CommHopfAlgCat.etale_iff_algebraEtale_quotient_kernelHopfIdeal`). For every commutative
-`k`-algebra `R`, reduced or not:
+Suppose now that `G ⟶ G'` is finite and formally unramified, for instance a closed immersion, or an
+isogeny with étale kernel (`CommHopfAlgCat.etale_iff_algebraEtale_quotient_kernelHopfIdeal`). For
+every commutative `k`-algebra `R`, reduced or not:
 
 * a loop `g ∈ G(R⸨t⸩)` is a positive loop as soon as its image in `G'(R⸨t⸩)` is;
 * a loop with trivial image is the constant loop of a point of the kernel over `R`. So, with `Z` the
   kernel, `Z(R⸨t⸩) = Z(R⟦t⟧) = Z(R)`.
 
-The second statement holds for every formally unramified homomorphism, without finiteness, and the
-first does not use finite presentation.
+The second statement holds for every formally unramified homomorphism, without finiteness.
 
 Over a reduced `R` the first statement already holds for finite homomorphisms. Over a nonreduced
-`R` étaleness is needed: if `p` is a prime with `p = 0` in `R` and `ε ≠ 0` satisfies `ε ^ p = 0`,
+`R` this is false: if `p` is a prime with `p = 0` in `R` and `ε ≠ 0` satisfies `ε ^ p = 0`,
 the loop `1 + ε t⁻¹` of `𝔾ₘ` is not positive, but the finite homomorphism `x ↦ x ^ p` kills it.
 
 ## Main results
 
 * `CommHopfAlgCat.Hom.loopGroupFunctor_map_app_eq_one_iff`: the loops killed by a homomorphism
   are the points of its kernel over the Laurent series.
-* `CommHopfAlgCat.Hom.loopGroupFunctor_map_app_mem_range_positiveLoopToLoop_app_iff`: finite étale
-  homomorphisms detect positive loops.
-* `CommHopfAlgCat.Hom.loopGroupFunctor_map_app_eq_one_iff_exists_mapValue_eq`: loops in the kernel of
-  a formally unramified homomorphism are constant.
+* `CommHopfAlgCat.Hom.loopGroupFunctor_map_app_mem_range_positiveLoopToLoop_app_iff`: finite
+  unramified homomorphisms detect positive loops.
+* `CommHopfAlgCat.Hom.loopGroupFunctor_map_app_eq_one_iff_exists_mapValue_eq`: loops in the kernel
+  of a formally unramified homomorphism are constant.
 
 ## References
 
@@ -65,6 +63,7 @@ variable {k : Type u} [CommRing k] {H K : CommHopfAlgCat.{v} k} {φ : H ⟶ K}
 /-- **Loops in the kernel.** Let `φ` be a morphism of coordinate Hopf algebras. A loop over `R` has
 trivial image under the corresponding homomorphism of affine groups exactly when it is a point over
 `R⸨t⸩` of the closed subgroup cut out by the kernel Hopf ideal of `φ`. -/
+@[simp]
 theorem loopGroupFunctor_map_app_eq_one_iff (φ : H ⟶ K) (R : CommAlgCat.{w} k)
     (g : WithConv (K →ₐ[k] R⸨X⸩)) :
     ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app R g = 1 ↔
@@ -79,22 +78,22 @@ theorem loopGroupFunctor_map_app_eq_one_iff (φ : H ⟶ K) (R : CommAlgCat.{w} k
   exact (iff_of_eq (congrArg (· = 1) h)).trans
     (TauCeti.CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff φ (.of k R⸨X⸩) g)
 
-/-- **Finite étale homomorphisms detect positive loops.** Let `φ` be a finite, formally étale
-morphism of coordinate Hopf algebras. A loop over any commutative algebra is positive exactly when
-its image under the corresponding homomorphism of affine groups is. -/
+/-- **Finite unramified homomorphisms detect positive loops.** Let `φ` be a finite, formally
+unramified morphism of coordinate Hopf algebras. A loop over any commutative algebra is positive
+exactly when its image under the corresponding homomorphism of affine groups is. -/
 theorem loopGroupFunctor_map_app_mem_range_positiveLoopToLoop_app_iff
-    (hfin : φ.hom.toAlgHom.Finite) (het : φ.hom.toAlgHom.toRingHom.FormallyEtale)
+    (hfin : φ.hom.toAlgHom.Finite) (hφ : φ.hom.toAlgHom.toRingHom.FormallyUnramified)
     (R : CommAlgCat.{w} k) (g : (loopGroup k K).obj R) :
     ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app R g ∈
         ((positiveLoopToLoop k H).app R).hom.range ↔
       g ∈ ((positiveLoopToLoop k K).app R).hom.range := by
   refine ⟨fun hg ↦ ?_, loopGroupFunctor_map_app_mem_range_positiveLoopToLoop_app φ R g⟩
   let _ := φ.hom.toAlgHom.toRingHom.toAlgebra
-  have : Algebra.FormallyEtale H K := het
+  have : Algebra.FormallyUnramified H K := hφ
   have : Module.Finite H K := hfin
   refine mem_range_positiveLoopToLoop_app_iff.2 fun h ↦
     TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff.1 ?_
-  refine RingHom.map_mem_range_ofPowerSeries_of_formallyEtale (S := H)
+  refine RingHom.map_mem_range_ofPowerSeries_of_formallyUnramified (S := H)
     (g.ofConv : K →ₐ[k] R⸨X⸩).toRingHom
     (fun s ↦ TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff.2 fun n hn ↦ ?_) h
   exact (congrArg (HahnSeries.coeff · n) (φ.ofConv_loopGroupFunctor_map_app_apply R g s)).symm.trans

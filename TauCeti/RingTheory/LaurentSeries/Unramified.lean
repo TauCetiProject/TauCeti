@@ -5,29 +5,32 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Etale.Basic
+public import Mathlib.RingTheory.FiniteType
+public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.RingTheory.LaurentSeries.Basic
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import TauCeti.Algebra.Ring.Hom
-import TauCeti.RingTheory.Etale.Lifting
 import TauCeti.RingTheory.HahnSeries.Ideal
 import TauCeti.RingTheory.LaurentSeries.IntegrallyClosed
 import TauCeti.RingTheory.LaurentSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.CyclotomicSeries
 import TauCeti.RingTheory.Unramified.AdicCompletion
+import TauCeti.RingTheory.Unramified.Epi
 
 /-!
-# Étale algebras over power series subrings of Laurent series
+# Unramified algebras over power series subrings of Laurent series
 
-Let `R` be a commutative ring, not necessarily reduced, and let `T` be an integral, formally étale
-`S`-algebra of finite type, for instance a finite étale one. A ring homomorphism `f : T → R⸨X⸩`
-that carries `S` into `R⟦X⟧` carries `T` into `R⟦X⟧`.
+Let `R` be a commutative ring, not necessarily reduced, and let `T` be a finite, formally unramified
+`S`-algebra, for instance a finite étale one or a quotient of `S`. A ring homomorphism
+`f : T → R⸨X⸩` that carries `S` into `R⟦X⟧` carries `T` into `R⟦X⟧`. Instead of finiteness it is
+enough that `T` is integral and of finite type.
 
 If `R` is a domain this only needs integrality, because the power series over a field are integrally
 closed. In general an integral element of `R⸨X⸩` is a power series up to a nilpotent, and the
-nilpotent correction is removed by the unique infinitesimal lifting property of étale algebras.
-Étaleness cannot be weakened to finiteness here: if `R` has characteristic two and `ε ≠ 0` satisfies
-`ε ^ 2 = 0`, then `1 + ε X⁻¹` is a root of `Y ^ 2 - 1`, but it is not a power series.
+nilpotent correction vanishes because homomorphisms out of an unramified algebra have no
+infinitesimal deformations. Finiteness of `T` alone does not suffice: if `R` has characteristic two
+and `ε ≠ 0` satisfies `ε ^ 2 = 0`, then `1 + ε X⁻¹` is a root of `Y ^ 2 - 1`, but it is not a power
+series.
 
 Similarly, if `T` is a formally unramified `S`-algebra and `f : T → R⸨X⸩` takes constant values on
 `S`, then it takes constant values on `T`. No finiteness is needed here. After adjoining a variable
@@ -37,7 +40,7 @@ value of `f`, and `a = 0` if `n ≠ 0`.
 
 ## Main results
 
-* `RingHom.map_mem_range_ofPowerSeries_of_formallyEtale`: the first statement.
+* `RingHom.map_mem_range_ofPowerSeries_of_formallyUnramified`: the first statement.
 * `RingHom.map_mem_range_C_of_formallyUnramified`: the second statement.
 -/
 
@@ -49,14 +52,14 @@ namespace RingHom
 
 variable {S T R : Type*} [CommRing S] [CommRing T] [Algebra S T] [CommRing R]
 
-/-- Let `T` be an integral, formally étale `S`-algebra of finite type. A ring homomorphism from `T`
-to the Laurent series over any commutative ring that takes power series values on `S` takes power
-series values on `T`. -/
-theorem map_mem_range_ofPowerSeries_of_formallyEtale [Algebra.FormallyEtale S T]
+/-- Let `T` be an integral, formally unramified `S`-algebra of finite type. A ring homomorphism from
+`T` to the Laurent series over any commutative ring that takes power series values on `S` takes
+power series values on `T`. -/
+theorem map_mem_range_ofPowerSeries_of_formallyUnramified [Algebra.FormallyUnramified S T]
     [Algebra.FiniteType S T] [Algebra.IsIntegral S T] (f : T →+* R⸨X⸩)
     (hf : ∀ s, f (algebraMap S T s) ∈ (HahnSeries.ofPowerSeries ℤ R).range) (t : T) :
     f t ∈ (HahnSeries.ofPowerSeries ℤ R).range := by
-  refine Algebra.FormallyEtale.map_mem_of_forall_exists_isNilpotent_sub f _ hf (fun t ↦ ?_) t
+  refine Algebra.FormallyUnramified.map_mem_of_forall_exists_isNilpotent_sub f _ hf (fun t ↦ ?_) t
   -- The value `f t` is integral over the power series, since `t` is integral over `S`.
   let φ := (f.comp (algebraMap S T)).codRestrictOfInjective _ HahnSeries.ofPowerSeries_injective hf
   have hφ : (algebraMap R⟦X⟧ R⸨X⸩).comp φ = f.comp (algebraMap S T) := RingHom.ext fun s ↦ by
@@ -68,7 +71,7 @@ theorem map_mem_range_ofPowerSeries_of_formallyEtale [Algebra.FormallyEtale S T]
 
 /-- Let `T` be a formally unramified `S`-algebra. A ring homomorphism from `T` to the Laurent series
 over any commutative ring that takes constant values on `S` takes constant values on `T`. In
-contrast to `RingHom.map_mem_range_ofPowerSeries_of_formallyEtale`, no finiteness is needed. -/
+contrast to `RingHom.map_mem_range_ofPowerSeries_of_formallyUnramified`, no finiteness is needed. -/
 theorem map_mem_range_C_of_formallyUnramified [Algebra.FormallyUnramified S T] (f : T →+* R⸨X⸩)
     (hf : ∀ s, f (algebraMap S T s) ∈ (HahnSeries.C : R →+* R⸨X⸩).range) (t : T) :
     f t ∈ (HahnSeries.C : R →+* R⸨X⸩).range := by

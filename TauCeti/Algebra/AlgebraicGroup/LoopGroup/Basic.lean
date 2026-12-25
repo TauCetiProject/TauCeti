@@ -421,6 +421,7 @@ open TauCeti TauCeti.HopfAlgebra
 
 /-- The image of a loop `g` under a homomorphism of affine groups, given by a morphism `φ : H ⟶ K`
 of coordinate Hopf algebras, has the values of `g` on the image of `φ`. -/
+@[simp]
 theorem ofConv_loopGroupFunctor_map_app_apply {k : Type u} [CommRing k] {H K : CommHopfAlgCat.{v} k}
     (φ : H ⟶ K) (R : CommAlgCat.{w} k) (g : WithConv (K →ₐ[k] R⸨X⸩)) (h : H) :
     WithConv.ofConv (A := H →ₐ[k] R⸨X⸩)
