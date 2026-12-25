@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Pi.Basic
-public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.Tangent.Hom
 public import TauCeti.Geometry.Manifold.Algebra.Pi
 import TauCeti.Geometry.Manifold.MFDeriv.Pi
@@ -15,9 +14,9 @@ import TauCeti.Geometry.Manifold.MFDeriv.Pi
 # The Lie algebra of a finite product of Lie groups
 
 The differentials of the projections give a Lie algebra isomorphism with
-the product of the individual Lie algebras. Under this isomorphism the
-adjoint action is componentwise. For automorphic representations the factors
-are the groups at the infinite places.
+the product of the individual Lie algebras. The differential of a factor
+inclusion inserts one component, and summing these components recovers the
+original vector. The adjoint action is treated in `Adjoint.Pi`.
 -/
 
 public noncomputable section
@@ -36,7 +35,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {ι : Type*} [Fintype ι]
 local notation "prodModel" => ModelWithCorners.pi I
 
 /-- The differential of a coordinate projection is the corresponding linear projection. -/
-theorem _root_.MonoidHom.groupLieAlgebraMap_eval (i : ι) :
+theorem _root_.MonoidHom.groupLieAlgebraMap_evalMonoidHom (i : ι) :
     (Pi.evalMonoidHom G i).groupLieAlgebraMap prodModel (I i) = ContinuousLinearMap.proj i := by
   apply ContinuousLinearMap.ext
   intro X
@@ -45,7 +44,8 @@ theorem _root_.MonoidHom.groupLieAlgebraMap_eval (i : ι) :
   rw [TauCeti.mfderiv_apply]
 
 /-- The differential of the factor inclusion inserts a vector into a single coordinate. -/
-theorem _root_.MonoidHom.groupLieAlgebraMap_mulSingle [DecidableEq ι] (i : ι) :
+theorem _root_.MonoidHom.groupLieAlgebraMap_mulSingle
+    [DecidableEq ι] (i : ι) :
     (MonoidHom.mulSingle G i).groupLieAlgebraMap (I i) prodModel =
       ContinuousLinearMap.single 𝕜 E i := by
   apply ContinuousLinearMap.ext
@@ -58,20 +58,24 @@ theorem _root_.MonoidHom.groupLieAlgebraMap_mulSingle [DecidableEq ι] (i : ι) 
 
 /-- Projecting after inclusion reads out the corresponding slot of a single vector. -/
 @[simp]
-theorem _root_.MonoidHom.groupLieAlgebraMap_eval_mulSingle [DecidableEq ι] (i j : ι)
+theorem _root_.MonoidHom.groupLieAlgebraMap_evalMonoidHom_groupLieAlgebraMap_mulSingle
+    [DecidableEq ι] (i j : ι)
     (X : GroupLieAlgebra (I i) (G i)) :
     (Pi.evalMonoidHom G j).groupLieAlgebraMap prodModel (I j)
         ((MonoidHom.mulSingle G i).groupLieAlgebraMap (I i) prodModel X) =
       (Pi.single i X : ∀ k, GroupLieAlgebra (I k) (G k)) j := by
-  rw [MonoidHom.groupLieAlgebraMap_eval, MonoidHom.groupLieAlgebraMap_mulSingle]
-  rfl
+  rw [MonoidHom.groupLieAlgebraMap_evalMonoidHom, MonoidHom.groupLieAlgebraMap_mulSingle]
+  -- The single map unfolds to Pi.single on the family of tangent spaces, modelled on E.
+  exact ContinuousLinearMap.proj_apply (R := 𝕜) j (ContinuousLinearMap.single 𝕜 E i X)
 
 /-- Every tangent vector is the sum of its projections included back into the product. -/
-theorem _root_.MonoidHom.sum_groupLieAlgebraMap_mulSingle_eval [DecidableEq ι]
+theorem _root_.MonoidHom.sum_groupLieAlgebraMap_mulSingle_groupLieAlgebraMap_evalMonoidHom
+    [DecidableEq ι]
     (X : GroupLieAlgebra prodModel (∀ i, G i)) :
     ∑ i, (MonoidHom.mulSingle G i).groupLieAlgebraMap (I i) prodModel
       ((Pi.evalMonoidHom G i).groupLieAlgebraMap prodModel (I i) X) = X := by
-  simp only [MonoidHom.groupLieAlgebraMap_eval, MonoidHom.groupLieAlgebraMap_mulSingle]
+  simp only [MonoidHom.groupLieAlgebraMap_evalMonoidHom, MonoidHom.groupLieAlgebraMap_mulSingle]
+  -- TangentSpace reduces to the product model, where single i (proj i X) is Pi.single i (X i).
   exact Finset.univ_sum_single (X : ∀ i, E i)
 
 variable [∀ i, LieGroup (I i) (minSmoothness 𝕜 3) (G i)]
@@ -93,7 +97,7 @@ def groupLieAlgebraPiEquiv :
     funext i
     have h := (Pi.evalMonoidHom G i).groupLieAlgebraMap_lie (J := prodModel) (I := I i)
       (by rw [Pi.coe_evalMonoidHom]; exact contMDiff_apply (Ii := I) (Mi := G) (i := i)) X Y
-    rw [MonoidHom.groupLieAlgebraMap_eval] at h
+    rw [MonoidHom.groupLieAlgebraMap_evalMonoidHom] at h
     -- The tangent space of the product is the product of the model spaces.
     -- Specify the family to distinguish the pointwise bracket on the right.
     exact h.trans (LieAlgebra.Pi.bracket_apply
@@ -104,12 +108,13 @@ def groupLieAlgebraPiEquiv :
 theorem groupLieAlgebraPiEquiv_apply (X : GroupLieAlgebra prodModel (∀ i, G i)) (i : ι) :
     groupLieAlgebraPiEquiv I G X i =
       (Pi.evalMonoidHom G i).groupLieAlgebraMap prodModel (I i) X := by
-  rw [MonoidHom.groupLieAlgebraMap_eval]
-  rfl
+  rw [MonoidHom.groupLieAlgebraMap_evalMonoidHom]
+  -- The forward map of groupLieAlgebraPiEquiv is the identity on the product model.
+  exact (ContinuousLinearMap.proj_apply (R := 𝕜) i (X : ∀ i, E i)).symm
 
 /-- Evaluation after the inverse equivalence recovers the given component. -/
 @[simp]
-theorem groupLieAlgebraMap_eval_groupLieAlgebraPiEquiv_symm
+theorem groupLieAlgebraMap_evalMonoidHom_groupLieAlgebraPiEquiv_symm
     (Y : ∀ i, GroupLieAlgebra (I i) (G i)) (i : ι) :
     (Pi.evalMonoidHom G i).groupLieAlgebraMap prodModel (I i)
       ((groupLieAlgebraPiEquiv I G).symm Y) = Y i := by
@@ -124,15 +129,5 @@ theorem groupLieAlgebraPiEquiv_symm_single [DecidableEq ι] (i : ι)
   rw [MonoidHom.groupLieAlgebraMap_mulSingle]
   -- Under the product identification both linear maps insert a vector in coordinate i.
   rfl
-
-attribute [local instance] lieGroupOne in
-/-- The adjoint representation of the product acts componentwise. -/
-theorem groupLieAlgebraPiEquiv_tangentAd (g : ∀ i, G i) (X : GroupLieAlgebra prodModel (∀ i, G i))
-    (i : ι) :
-    groupLieAlgebraPiEquiv I G (tangentAd (I := prodModel) g X) i =
-      tangentAd (I := I i) (g i) (groupLieAlgebraPiEquiv I G X i) := by
-  rw [groupLieAlgebraPiEquiv_apply, groupLieAlgebraPiEquiv_apply, tangentAd_apply,
-    tangentAd_apply, MonoidHom.groupLieAlgebraMap_adjointContinuousLinearMap,
-    Pi.evalMonoidHom_apply]
 
 end TauCeti.Lie

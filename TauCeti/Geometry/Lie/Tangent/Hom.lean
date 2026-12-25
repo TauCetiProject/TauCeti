@@ -11,9 +11,11 @@ import TauCeti.Geometry.Manifold.VectorField.Related
 /-!
 # The differential of a group homomorphism preserves Lie brackets
 
-The chain rule for left translation relates the two invariant vector fields.
-Naturality of the manifold bracket then gives the bracket identity at the identity
-of the source group.
+Over a nontrivially normed field, a differentiable group homomorphism relates
+left-invariant vector fields to those determined by its differential at the identity.
+With sufficient smoothness it also preserves the tangent Lie bracket. This gives
+the bracket identity for the real Lie functor in `Geometry.Lie.Functor` and for
+the projections from a finite product in `Geometry.Lie.Tangent.Pi`.
 -/
 
 public section
@@ -51,7 +53,9 @@ theorem mfderiv_mulInvariantVectorField_eq_mulInvariantVectorField
   rw [mulInvariantVectorField, mulInvariantVectorField, groupLieAlgebraMap_apply]
   exact h
 
-/-- A twice continuously differentiable homomorphism preserves the tangent Lie bracket. -/
+/-- A homomorphism of class `minSmoothness 𝕜 2` (C² over ℝ or ℂ, analytic otherwise)
+between Lie groups of class `minSmoothness 𝕜 3` modelled on complete spaces preserves
+the tangent Lie bracket. -/
 theorem groupLieAlgebraMap_lie [LieGroup J (minSmoothness 𝕜 3) K]
     [LieGroup I (minSmoothness 𝕜 3) G] [CompleteSpace F] [CompleteSpace E]
     (φ : K →* G) (hφ : ContMDiff J I (minSmoothness 𝕜 2) φ) (X Y : GroupLieAlgebra J K) :
