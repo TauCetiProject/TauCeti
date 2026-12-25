@@ -584,7 +584,7 @@ theorem exists_uniformDenominator_mul_eq_add {p : ℕ} [hp : Fact p.Prime] {D : 
   refine ⟨uniformDenominator n * d + ∑ i ∈ Icc 1 m, e i, ∑ i ∈ Icc 1 m, b i, ?_⟩
   have hsum : (uniformDenominator n : E) * ∑ i ∈ Icc 1 m, ((p : ℚ) ^ denominatorExponent p i)⁻¹ •
       algebraMap D E ((q - 1) ^ (p - 2 + i) * y i) =
-        algebraMap D E (∑ i ∈ Icc 1 m, e i) + algebraMap D E ((q - 1) ^ n) * ∑ i ∈ Icc 1 m, b i := by
+      algebraMap D E (∑ i ∈ Icc 1 m, e i) + algebraMap D E ((q - 1) ^ n) * ∑ i ∈ Icc 1 m, b i := by
     simp only [mul_sum, map_sum]
     rw [← sum_add_distrib]
     exact sum_congr rfl fun i hi ↦ h i (mem_Icc.1 hi).1
