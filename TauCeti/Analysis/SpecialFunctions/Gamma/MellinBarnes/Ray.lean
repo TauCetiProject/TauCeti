@@ -23,12 +23,20 @@ arguments `a + b t` with complex shifts and signed real slopes. For a horizontal
 `s = -t + η i`, absorb the height into the shifts. For instance `Γ(u + β s)` contributes
 `(u + β η i, -β)`. Multiplicities are retained and denominator poles are allowed.
 
-For the leftward loop with kernel `z^(-s)` in Paris–Kaminski, *Asymptotics and
-Mellin–Barnes Integrals*, §2.4, Lemma 2.5 (Rule 2), the net slope is `-κ`. Write
-`ρ = ∏ β_j^{β_j} / ∏ α_j^{α_j}` for the reciprocal of Paris–Kaminski's `h`.
-Then `log ρ` is the sum of `b log |b|` over denominator slopes minus the corresponding
-sum over numerator slopes. Thus when `κ = 0`, the hypothesis `hd` for the exponential
-factor `exp(w t)` reads `Re w < log ρ`.
+For the Fox H integral, substitute `s ↦ −s` in Paris–Kaminski, *Asymptotics and
+Mellin–Barnes Integrals*, §2.4, Lemma 2.5 (Rule 2). Their `z^s` becomes `z^(-s)`.
+With `w = log z` and positive weights `α_j` and `β_j`, the integrand is
+`(N(s) / D(s)) exp(−s w)`, where
+
+* `N(s) = ∏_{j≤m} Γ(b_j + β_j s) ∏_{j≤n} Γ(1 − a_j − α_j s)`,
+* `D(s) = ∏_{j>m} Γ(1 − b_j − β_j s) ∏_{j>n} Γ(a_j + α_j s)`.
+
+Set `κ = Σ β_j − Σ α_j` and `ρ = ∏ β_j^{β_j} / ∏ α_j^{α_j}` over all weights in
+each family. Thus `ρ` is the reciprocal of Paris–Kaminski's `h`. On the leftward ray
+`s = -t + η i`, the numerator slope sum minus the denominator slope sum is `-κ`.
+The sum of `b log |b|` over denominator slopes minus the corresponding sum over
+numerator slopes is `log ρ`. Hence `hd` holds exactly when `κ > 0` or when
+`κ = 0` and `Re w < log ρ`.
 -/
 
 public section
