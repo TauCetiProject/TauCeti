@@ -22,6 +22,9 @@ If the multiplier `exp (2πi s)` is the `t`-th power of `exp (2πi r)`, then
 * `periodic_exponentGauge_comp_ofComplex_iff` characterizes periodicity at nonzero width
   by the translation multiplier of `f`. The gauge preserves linear combinations, and
   `exp_mul_exponentGauge` recovers the original function pointwise.
+* `laurentQExpansion_exponentGauge_intCast` multiplies the expansion by `X ^ (-m)` for a gauge
+  with integral exponent `m`, so `laurentQExpansion_coeff_exponentGauge_intCast` moves the
+  coefficient at `n + m` to `n`. Only meromorphy at the cusp is needed.
 * `exponentGauge_pnat_mul` identifies the new gauge with the old one times the
   `d`-th power of the new q-parameter. Periodicity and meromorphy pass to the new gauge.
 * `laurentQExpansion_pnat_mul_exponentGauge` gives the width-`t * h` expansion as
@@ -36,11 +39,21 @@ If the multiplier `exp (2πi s)` is the `t`-th power of `exp (2πi r)`, then
   exponent `s`, when each `f_j` with `c_j ≠ 0` has an exponent `e_j = s + m_j` with `m_j` an
   integer and its gauge at `e_j` is meromorphic at the cusp. Its coefficient at `n` is
   `∑ c_j a_j(n - m_j)`, where `a_j` are the coefficients of `f_j` at the exponent `e_j`.
+* `exponentGauge_mul` gauges products at the sum of the exponents; the corresponding
+  Laurent order laws add cusp orders under meromorphy hypotheses.
+
+## References
+
+* Terry Gannon, *The theory of vector-valued modular forms for the modular group*,
+  arXiv:1310.4458v1, §2.2 (p. 6), Eq. (12): an exponent `λ` satisfies `exp (2πiλ) = T`,
+  and `q⁻λ X(τ)` is invariant under translation by one. Here `exponentGauge` removes this
+  factor in one scalar component; the product laws do not assume a modular transformation law.
 -/
 
 public section
 
 open UpperHalfPlane Complex Real Function
+open scoped Manifold
 
 namespace TauCeti.UpperHalfPlane
 
@@ -91,7 +104,26 @@ noncomputable def exponentGauge (h : ℝ) (r : ℂ) (f : ℍ → ℂ) (τ : ℍ)
   funext τ
   simp only [exponentGauge_apply, Finset.sum_apply, Finset.mul_sum]
 
-variable {h : ℝ} {r s : ℂ} {t : ℕ+} {d : ℤ} {f : ℍ → ℂ}
+/-- Gauging a product at the sum of two exponents gives the product of the two gauges. -/
+theorem exponentGauge_mul (h : ℝ) (r s : ℂ) (f g : ℍ → ℂ) :
+    exponentGauge h (r + s) (f * g) = exponentGauge h r f * exponentGauge h s g := by
+  funext τ
+  simp only [exponentGauge_apply, Pi.mul_apply, mul_add, add_mul, add_div, neg_add,
+    Complex.exp_add]
+  ring
+
+/-- A factor that is not gauged passes through the gauge. -/
+theorem exponentGauge_mul_left (h : ℝ) (r : ℂ) (g f : ℍ → ℂ) :
+    exponentGauge h r (g * f) = g * exponentGauge h r f := by
+  funext τ
+  simp only [exponentGauge_apply, Pi.mul_apply, mul_left_comm]
+
+variable {h : ℝ} {r s : ℂ} {t : ℕ+} {d : ℤ} {f g : ℍ → ℂ}
+
+/-- The gauge of a holomorphic function is holomorphic. -/
+theorem mdifferentiable_exponentGauge (hf : MDiff f) : MDiff (exponentGauge h r f) := by
+  have he : Differentiable ℂ fun z : ℂ ↦ Complex.exp (-(2 * π * I * r * z / h)) := by fun_prop
+  exact (he.mdifferentiable.comp mdifferentiable_coe).mul hf
 
 /-- At nonzero width, the gauge is periodic exactly when translation by `h`
 multiplies `f` by `exp (2πi r)`. -/
@@ -121,6 +153,42 @@ theorem exponentGauge_pnat_mul (hd : (t : ℂ) * r - s = d) :
   have ht : (t : ℂ) ≠ 0 := by positivity
   rw [← mul_div_mul_left (2 * π * I * r * τ) (h : ℂ) ht]
   ring
+
+/-- A gauge with integral exponent `m` is multiplication by `q ^ (-m)`. -/
+theorem exponentGauge_intCast (h : ℝ) (m : ℤ) (f : ℍ → ℂ) :
+    exponentGauge h m f = (fun τ : ℍ ↦ Function.Periodic.qParam h τ) ^ (-m) * f := by
+  funext τ
+  simpa only [PNat.one_coe, Nat.cast_one, one_mul, exponentGauge_zero_exponent, Pi.mul_apply,
+    Pi.pow_apply] using congrFun
+      (exponentGauge_pnat_mul (t := 1) (h := h) (r := 0) (s := m) (d := -m) (f := f) (by simp)) τ
+
+/-- A gauge with integral exponent preserves meromorphy at the cusp. -/
+theorem meromorphicAt_cuspFunction_exponentGauge_intCast
+    (hf : MeromorphicAt (cuspFunction h f) 0) (m : ℤ) :
+    MeromorphicAt (cuspFunction h (exponentGauge h m f)) 0 := by
+  rw [exponentGauge_intCast]
+  exact meromorphicAt_cuspFunction_mul
+    (meromorphicAt_cuspFunction_zpow (analyticAt_cuspFunction_qParam h).meromorphicAt _) hf
+
+/-- The Laurent expansion of a gauge with integral exponent `m` is the original expansion
+multiplied by `X ^ (-m)`. No periodicity is needed. -/
+theorem laurentQExpansion_exponentGauge_intCast (hh : 0 < h)
+    (hf : MeromorphicAt (cuspFunction h f) 0) (m : ℤ) :
+    laurentQExpansion h (exponentGauge h m f) =
+      HahnSeries.single (-m) 1 * laurentQExpansion h f := by
+  have hq := analyticAt_cuspFunction_qParam h
+  rw [exponentGauge_intCast,
+    laurentQExpansion_mul (meromorphicAt_cuspFunction_zpow hq.meromorphicAt _) hf,
+    laurentQExpansion_zpow hq.meromorphicAt, laurentQExpansion_of_analyticAt hq,
+    qExpansion_qParam hh, HahnSeries.ofPowerSeries_X, ← RatFunc.single_zpow]
+
+/-- A gauge with integral exponent `m` moves the coefficient at `n + m` to `n`. -/
+theorem laurentQExpansion_coeff_exponentGauge_intCast (hh : 0 < h)
+    (hf : MeromorphicAt (cuspFunction h f) 0) (m n : ℤ) :
+    (laurentQExpansion h (exponentGauge h m f)).coeff n =
+      (laurentQExpansion h f).coeff (n + m) := by
+  rw [laurentQExpansion_exponentGauge_intCast hh hf, HahnSeries.coeff_single_mul, one_mul,
+    sub_neg_eq_add]
 
 /-- The gauge at the enlarged width has period `t * h`. -/
 theorem periodic_pnat_mul_exponentGauge (hp : Periodic (exponentGauge h r f ∘ ofComplex) h)
@@ -291,5 +359,27 @@ theorem laurentQExpansion_coeff_exponentGauge_sum_smul (hh : 0 < h)
   simp [HahnSeries.coeff_single_mul]
 
 end LinearCombination
+
+/-! ### Products -/
+
+/-- **Cusp orders add.** If the gauges of `f` and `g` with exponents `r` and `s` are meromorphic
+at the cusp, the order of the gauge of `f * g` with exponent `r + s` is the sum of the orders.
+Thus the leading actual exponents `(n + r) / h` add under multiplication. -/
+theorem orderTop_laurentQExpansion_exponentGauge_mul
+    (hf : MeromorphicAt (cuspFunction h (exponentGauge h r f)) 0)
+    (hg : MeromorphicAt (cuspFunction h (exponentGauge h s g)) 0) :
+    (laurentQExpansion h (exponentGauge h (r + s) (f * g))).orderTop =
+      (laurentQExpansion h (exponentGauge h r f)).orderTop +
+        (laurentQExpansion h (exponentGauge h s g)).orderTop := by
+  rw [exponentGauge_mul, laurentQExpansion_mul hf hg, HahnSeries.orderTop_mul]
+
+/-- Multiplying by a function `g` meromorphic at the cusp keeps the exponent `r` and adds the
+order of `g` to the order of the gauge of `f`. -/
+theorem orderTop_laurentQExpansion_exponentGauge_mul_left
+    (hg : MeromorphicAt (cuspFunction h g) 0)
+    (hf : MeromorphicAt (cuspFunction h (exponentGauge h r f)) 0) :
+    (laurentQExpansion h (exponentGauge h r (g * f))).orderTop =
+      (laurentQExpansion h g).orderTop + (laurentQExpansion h (exponentGauge h r f)).orderTop := by
+  rw [exponentGauge_mul_left, laurentQExpansion_mul hg hf, HahnSeries.orderTop_mul]
 
 end TauCeti.UpperHalfPlane

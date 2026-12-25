@@ -507,11 +507,15 @@ theorem tendsto_normalizedCoordinateFlux_conformal_one_add_mul_rpow (hn : 3 ≤ 
 
 /-! ### A non-conformal perturbation -/
 
-/-- The coefficients `x_i x_j |x| ^ (-n)` have flux density `(n - 1) |x| ^ (1 - n)` away from the
-origin. -/
-theorem coordinateFluxIntegrand_mul_mul_rpow {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) :
+/-- The coefficients `x_i x_j |x| ^ (-n)` have flux density `(n - 1) |x| ^ (1 - n)`. At the
+origin both sides are `0`, by the conventions `x / 0 = 0` and `0 ^ s = 0` for `s ≠ 0`. -/
+theorem coordinateFluxIntegrand_mul_mul_rpow (x : EuclideanSpace ℝ (Fin n)) :
     coordinateFluxIntegrand (fun y i j ↦ y i * y j * ‖y‖ ^ (-(n : ℝ))) x =
       (n - 1) * ‖x‖ ^ (1 - n : ℝ) := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · rcases eq_or_ne n 1 with rfl | hn
+    · simp
+    · simp [Real.zero_rpow (sub_ne_zero.2 (Nat.cast_ne_one.2 hn).symm)]
   set a := -(n : ℝ) * ‖x‖ ^ (-(n : ℝ) - 2)
   set ψ := ‖x‖ ^ (-(n : ℝ))
   have hψ := hasFDerivAt_norm_rpow_of_ne (-(n : ℝ)) hx
@@ -569,8 +573,7 @@ theorem normalizedCoordinateFlux_mul_mul_rpow (hn : 2 ≤ n) {r : ℝ} (hr : 0 <
       y i * y j * ‖y‖ ^ (-(n : ℝ))) r = 1 / 2 := by
   have hn' : (n : ℝ) - 1 ≠ 0 := sub_ne_zero.2 (Nat.one_lt_cast.2 hn).ne'
   rw [normalizedCoordinateFlux_eq_of_eqOn_sphere_mul_rpow (c := n - 1) (by omega) hr
-    fun x hx ↦ coordinateFluxIntegrand_mul_mul_rpow
-      (norm_pos_iff.1 ((mem_sphere_zero_iff_norm.1 hx).symm ▸ hr))]
+    fun x _ ↦ coordinateFluxIntegrand_mul_mul_rpow x]
   field_simp
 
 end TauCeti

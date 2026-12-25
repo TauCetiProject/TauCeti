@@ -238,7 +238,8 @@ private theorem exists_isUnit_restrict {f : BasicNeighbourhood p} {x : Completed
     ∃ (g : BasicNeighbourhood p) (h : f ≤ g), IsUnit (CompletedAway.restrict
       ((BasicNeighbourhood.le_iff_mem_radical (IsAdicRing.ideal_spec A).2.1).mp h) x) := by
   -- modulo `I A_{f}`, `x` is a fraction `a / fⁿ`
-  obtain ⟨y, hy⟩ := CompletedAway.exists_sub_mem_map A f.elem x
+  obtain ⟨y, hy⟩ := CompletedAway.exists_sub_mem_map_pow A f.elem 1 x
+  rw [pow_one] at hy
   obtain ⟨n, a, hya⟩ := IsLocalization.Away.surj f.elem y
   have hya' : algebraMap _ (CompletedAway A f.elem) y * algebraMap A _ f.elem ^ n =
       algebraMap A (CompletedAway A f.elem) a := by

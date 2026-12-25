@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Adjoint
 public import Mathlib.Geometry.Manifold.VectorBundle.ContinuousAlternatingMap
+import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
 import TauCeti.Topology.VectorBundle.Trivial
 
 /-!
@@ -345,8 +346,6 @@ theorem isSmoothBundleForm_ofAdjointBundleForm
     ext u
     exact Trivial.continuousLinearMapAt_trivializationAt_apply (F := AdjointModule IG G) b₀ y _
   have hψ := hβ.mpullback_form (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG x₀) (by simp)
-  rw [contMDiffAt_continuousAlternatingMap_bundle] at hψ ⊢
-  refine ⟨contMDiffAt_id, ?_⟩
   -- Near `x₀`, `η` is `π^* β` followed by `Ad(g⁻¹)`, where `g` is the fibre coordinate at `b₀`.
   have hx₀ : ((homeomorph G P).symm x₀).proj ∈ (trivializationAt G P b₀).baseSet :=
     mem_baseSet_trivializationAt G P b₀
@@ -356,19 +355,16 @@ theorem isSmoothBundleForm_ofAdjointBundleForm
           (AdjointModule.of (I := IG) (G := G)).symm.toContinuousLinearMap) x₀ :=
     ((contMDiff_adjointContinuousLinearMap.contMDiffAt.comp x₀
       (ManifoldTotalSpace.contMDiffAt_fiberCoord hx₀).inv).clm_comp contMDiffAt_const)
-  refine (hL.compContinuousAlternatingMapCLM.clm_apply hψ.2).congr_of_eventuallyEq ?_
+  refine (hL.clm_compContinuousAlternatingMap hψ).congr_of_eventuallyEq ?_
   filter_upwards [ManifoldTotalSpace.eventually_mem_baseSet_trivializationAt hx₀] with x hx
-  ext v
+  refine congrArg (TotalSpace.mk' _ x) (ContinuousAlternatingMap.ext fun v ↦ ?_)
   have hxe : proj G P x ∈ e.baseSet := by rwa [AssociatedBundle.baseSet_trivializationAt]
-  -- Both sides are read in trivial charts of trivial bundles.
-  refine (Trivial.continuousLinearMapAt_trivializationAt_apply (F := EG) x₀ x _).trans
-    ((ofAdjointBundleForm_apply_of_mem_baseSet α hx _).trans ?_)
-  rw [ContinuousLinearMap.compContinuousAlternatingMapCLM_apply_apply]
+  refine (ofAdjointBundleForm_apply_of_mem_baseSet α hx _).trans ?_
+  rw [ContinuousLinearMap.compContinuousAlternatingMap_coe, Function.comp_apply]
   exact congrArg (fun z ↦ adjointContinuousLinearMap (I := IG)
     (ManifoldTotalSpace.fiberCoord G P b₀ x)⁻¹ ((AdjointModule.of (I := IG) (G := G)).symm z))
       ((Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) (e := e) hxe _).symm.trans
-        ((Trivial.continuousLinearMapAt_trivializationAt_apply (F := AdjointModule IG G) x₀ x
-          _).trans (mpullback_apply _ β x _)).symm)
+        (mpullback_apply _ β x _).symm)
 
 /-- **Smooth `ad(P)`-valued forms give tensorial forms.** The `𝔤`-valued form on the total space
 of a smooth `ad(P)`-valued form is tensorial of type `Ad`. -/
