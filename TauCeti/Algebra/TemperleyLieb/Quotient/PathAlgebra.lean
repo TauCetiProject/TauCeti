@@ -50,6 +50,8 @@ variable [Semiring K] {n : ℕ}
 /-- A matrix entry supported on a single endpoint block `t` at `(p, q)`. -/
 def blockSingle (t : G.walkEndpoints v₀ n) (p q : G.EndpointWalk v₀ n t.val) (c : K) :
     PathAlgebra K G v₀ n := Pi.single t (Matrix.single p q c)
+theorem blockSingle_eq_piSingle (t : G.walkEndpoints v₀ n) (p q : G.EndpointWalk v₀ n t.val)
+    (c : K) : blockSingle t p q c = Pi.single t (Matrix.single p q c) := (rfl)
 @[simp] theorem blockSingle_apply_same (t : G.walkEndpoints v₀ n) (p q : G.EndpointWalk v₀ n t.val)
     (c : K) : blockSingle t p q c t = Matrix.single p q c := Pi.single_eq_same t _
 theorem blockSingle_apply_of_ne {t s : G.walkEndpoints v₀ n} (hts : s ≠ t)
@@ -187,6 +189,19 @@ adjoint. -/
 @[simp] theorem pathAlgebraExtend_star [StarRing K] (X : PathAlgebra K G v₀ n) :
     pathAlgebraExtend G v₀ (star X) = star (pathAlgebraExtend G v₀ X) := funext fun _ ↦ by
   simp [pathAlgebraExtend_apply, Matrix.star_eq_conjTranspose, Matrix.blockDiagonal'_conjTranspose]
+variable {G v₀} in
+/-- The trace of the `v`-block of `pathAlgebraExtend G v₀ X` is the sum of the traces of the blocks
+of `X` at the neighbours of `v`. -/
+theorem trace_blockAt_pathAlgebraExtend {v : V} (hv : v ∈ G.walkEndpoints v₀ (n + 1))
+    (X : PathAlgebra K G v₀ n) :
+    (PathAlgebra.blockAt v (pathAlgebraExtend G v₀ X)).trace =
+      ∑ u ∈ G.neighborFinset v, (PathAlgebra.blockAt u X).trace := by
+  rw [PathAlgebra.blockAt_of_mem hv, Matrix.trace, G.sum_endpointWalk_succ v₀ n v,
+    ← (G.neighborFinset v).sum_attach fun u ↦ (PathAlgebra.blockAt u X).trace]
+  refine Finset.sum_congr rfl fun u _ ↦ ?_
+  by_cases hu : u.val ∈ G.walkEndpoints v₀ n; · simp [hu, Matrix.trace]
+  have := G.isEmpty_endpointWalk_of_notMem v₀ hu
+  simp [PathAlgebra.blockAt_of_notMem hu]
 /-- One-step `⋆`-algebra extension homomorphism (injective without reachable dead ends). -/
 def pathAlgebraStarExtend [StarRing K] : PathAlgebra K G v₀ n →⋆ₐ[K] PathAlgebra K G v₀ (n + 1) :=
   { pathAlgebraExtend G v₀ with map_star' := pathAlgebraExtend_star G v₀ }
@@ -234,16 +249,7 @@ theorem pathAlgebraTrace_pathAlgebraExtend {δ : K} {n : ℕ}
     (X : PathAlgebra K G v₀ n) :
     pathAlgebraTrace G v₀ r (pathAlgebraExtend G v₀ X) = δ * pathAlgebraTrace G v₀ r X := by
   rw [pathAlgebraTrace_eq_sum_walkEndpoints, pathAlgebraTrace_eq_sum_walkEndpoints, Finset.mul_sum]
-  have htr {v : V} (hv : v ∈ G.walkEndpoints v₀ (n + 1)) :
-      (PathAlgebra.blockAt v (pathAlgebraExtend G v₀ X)).trace =
-        ∑ u ∈ G.neighborFinset v, (PathAlgebra.blockAt u X).trace := by
-    rw [PathAlgebra.blockAt_of_mem hv, Matrix.trace, G.sum_endpointWalk_succ v₀ n v,
-      ← (G.neighborFinset v).sum_attach fun u ↦ (PathAlgebra.blockAt u X).trace]
-    refine Finset.sum_congr rfl fun u _ ↦ ?_
-    by_cases hu : u.val ∈ G.walkEndpoints v₀ n; · simp [hu, Matrix.trace]
-    have := G.isEmpty_endpointWalk_of_notMem v₀ hu
-    simp [PathAlgebra.blockAt_of_notMem hu]
-  rw [Finset.sum_congr rfl fun _ hv ↦ by rw [htr hv, Finset.mul_sum],
+  rw [Finset.sum_congr rfl fun _ hv ↦ by rw [trace_blockAt_pathAlgebraExtend hv, Finset.mul_sum],
     G.sum_walkEndpoints_succ v₀ n (fun v u ↦ (r v / r v₀) ^ 2 * (PathAlgebra.blockAt u X).trace)
       fun _ _ hu ↦ by rw [PathAlgebra.blockAt_of_notMem hu, Matrix.trace_zero, mul_zero]]
   refine Finset.sum_congr rfl fun u hu ↦ ?_

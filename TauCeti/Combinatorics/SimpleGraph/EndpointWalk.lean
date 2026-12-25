@@ -11,7 +11,8 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 
 `SimpleGraph.EndpointWalk G v₀ m v` records an `m`-step walk in `G` from `v₀` to `v`. On locally
 finite `G`, `walkEndpoints G v₀ m` is the `Finset` of `m`-step endpoints, `EndpointWalk.succEquiv`
-decomposes `(m + 1)`-step walks along `neighborSet v`, and `forall_apply_eq_val_or_nonempty`
+decomposes `(m + 1)`-step walks along `neighborSet v`, walk endpoints concatenate
+(`walkEndpoints_subset_walkEndpoints_add`), and `forall_apply_eq_val_or_nonempty`
 gives the step-back dichotomy under an injective unit-step height function. -/
 public section
 open Function
@@ -244,5 +245,25 @@ theorem card_walkEndpoints_one_le_one {f : V → ℕ} (hf : Function.Injective f
     have h := hadj w.adj_init_last; simp only [Fin.last_zero, Fin.castSucc_zero, w.apply_zero,
       hf₀] at h; omega
   exact Finset.card_le_one.2 fun _ hu _ hv ↦ hf ((h1 hu).trans (h1 hv).symm)
+variable {G v₀}
+/-- Every neighbour of an `n`-step endpoint is an `(n + 1)`-step endpoint. -/
+theorem neighborFinset_subset_walkEndpoints_succ {n : ℕ} {u : V} (hu : u ∈ G.walkEndpoints v₀ n) :
+    G.neighborFinset u ⊆ G.walkEndpoints v₀ (n + 1) := by
+  rw [walkEndpoints_succ]
+  exact Finset.subset_biUnion_of_mem (G.neighborFinset ·) hu
+/-- An `(n + 1)`-step endpoint is a neighbour of an `n`-step endpoint. -/
+theorem exists_mem_walkEndpoints_of_mem_succ {n : ℕ} {v : V}
+    (hv : v ∈ G.walkEndpoints v₀ (n + 1)) :
+    ∃ u ∈ G.walkEndpoints v₀ n, v ∈ G.neighborFinset u := by
+  rwa [walkEndpoints_succ, Finset.mem_biUnion] at hv
+/-- **Concatenation of walks.** The `k`-step endpoints from an `n`-step endpoint `x` are
+`(n + k)`-step endpoints. -/
+theorem walkEndpoints_subset_walkEndpoints_add {n : ℕ} {x : V} (hx : x ∈ G.walkEndpoints v₀ n)
+    (k : ℕ) : G.walkEndpoints x k ⊆ G.walkEndpoints v₀ (n + k) := by
+  induction k with
+  | zero => simpa using hx
+  | succ k ih =>
+    rw [walkEndpoints_succ, ← add_assoc, walkEndpoints_succ]
+    exact Finset.biUnion_subset_biUnion_of_subset_left _ ih
 end LocallyFinite
 end SimpleGraph
