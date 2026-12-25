@@ -765,7 +765,7 @@ private def subsumPeirceDegree [DecidableEq ι] (S : Finset ι) : Sym2 ι → Fi
     fun i j ↦ by by_cases hi : i ∈ S <;> by_cases hj : j ∈ S <;> simp [hi, hj]⟩
 
 omit [IsCommJordan J] in
-private theorem sum_mul_sum_eq_sum [DecidableEq ι] (hc : IsCompleteSystem c) (S : Finset ι) :
+private theorem sum_mul_sum_eq_sum (hc : IsCompleteSystem c) (S : Finset ι) :
     (∑ k ∈ S, c k) * (∑ k ∈ S, c k) = ∑ k ∈ S, c k := by
   rw [Finset.sum_mul]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
