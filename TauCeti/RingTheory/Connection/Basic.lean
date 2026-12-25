@@ -24,6 +24,9 @@ one-forms `φ : Ω → Ω'` and connections relative to derivations `d : A → �
 such as a comparison map from algebraic to overconvergent coefficients, and Frobenius structures,
 which are semilinear over a Frobenius lift `σ : A → A`.
 
+A linear map of one-forms compatible with the derivations carries connections relative to one
+derivation to connections relative to the other (`TauCeti.ModuleConnection.mapForms`).
+
 ## References
 
 * The Stacks Project, [Remark 60.6.8](https://stacks.math.columbia.edu/tag/07I0).
@@ -190,6 +193,46 @@ theorem isSemilinearHorizontal_moduleConnection_iff (φ : Ω →ₛₗ[g] Ω') :
   exact (TensorProduct.lid B Ω').symm.injective.eq_iff
 
 end Semilinear
+
+section MapForms
+
+variable {S Ω' Ω'' : Type*} [CommSemiring S] [Algebra S A] [AddCommMonoid Ω'] [Module A Ω']
+  [Module S Ω'] {d' : Derivation S A Ω'}
+
+/-- Change of forms: an `A`-linear map `φ : Ω → Ω'` with `φ (d a) = d' a` turns a connection
+relative to `d` into the connection `m ↦ (id ⊗ φ) (∇ m)` relative to `d'`. The two derivations may
+have different base semirings, for instance in a passage to relative differentials. -/
+def mapForms (c : ModuleConnection d M) (φ : Ω →ₗ[A] Ω') (hφ : ∀ a, φ (d a) = d' a) :
+    ModuleConnection d' M where
+  toAddMonoidHom := (φ.lTensor M).toAddMonoidHom.comp c.toAddMonoidHom
+  leibniz' a m := by simp [hφ]
+
+@[simp]
+theorem mapForms_apply (c : ModuleConnection d M) (φ : Ω →ₗ[A] Ω') (hφ : ∀ a, φ (d a) = d' a)
+    (m : M) : c.mapForms φ hφ m = φ.lTensor M (c m) := (rfl)
+
+@[simp]
+theorem mapForms_id (c : ModuleConnection d M) :
+    c.mapForms LinearMap.id (fun _ ↦ rfl) = c := by
+  ext m
+  simp
+
+theorem mapForms_mapForms {T : Type*} [CommSemiring T] [Algebra T A] [AddCommMonoid Ω'']
+    [Module A Ω''] [Module T Ω''] {d'' : Derivation T A Ω''} (c : ModuleConnection d M)
+    (φ : Ω →ₗ[A] Ω') (hφ : ∀ a, φ (d a) = d' a) (ψ : Ω' →ₗ[A] Ω'') (hψ : ∀ a, ψ (d' a) = d'' a) :
+    (c.mapForms φ hφ).mapForms ψ hψ = c.mapForms (ψ ∘ₗ φ) (fun a ↦ by simp [hφ, hψ]) := by
+  ext m
+  simp [LinearMap.lTensor_comp]
+
+/-- A horizontal map remains horizontal after a change of forms. -/
+theorem IsHorizontal.mapForms {c : ModuleConnection d M} {c' : ModuleConnection d N}
+    {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) (φ : Ω →ₗ[A] Ω') (hφ : ∀ a, φ (d a) = d' a) :
+    (c.mapForms φ hφ).IsHorizontal (c'.mapForms φ hφ) f := by
+  intro m
+  rw [mapForms_apply, mapForms_apply, hf, ← LinearMap.comp_apply, ← LinearMap.comp_apply,
+    LinearMap.lTensor_comp_rTensor, LinearMap.rTensor_comp_lTensor]
+
+end MapForms
 
 end ModuleConnection
 

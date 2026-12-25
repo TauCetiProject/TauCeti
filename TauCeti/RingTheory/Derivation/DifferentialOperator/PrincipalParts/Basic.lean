@@ -344,6 +344,17 @@ theorem span_range_jet (m : ℕ) :
     LinearMap.range_eq_top]
   exact mkQ_surjective R A M m
 
+/-- To prove an additive statement about principal parts, it suffices to prove it for the multiples
+`a • jet R A M m x` of jets. -/
+@[elab_as_elim]
+theorem inductionOn {m : ℕ} {motive : PrincipalParts R A M m → Prop}
+    (z : PrincipalParts R A M m) (smul_jet : ∀ (a : A) (x : M), motive (a • jet R A M m x))
+    (add : ∀ y z, motive y → motive z → motive (y + z)) : motive z := by
+  obtain ⟨z, rfl⟩ := mkQ_surjective R A M m z
+  induction z using TensorProduct.inductionOn with
+  | tmul a x => simpa using smul_jet a x
+  | add y z hy hz => simpa using add _ _ hy hz
+
 /-- Two `A`-linear maps out of `PrincipalParts R A M m` are equal as soon as they agree on
 `jet R A M m x` for all `x : M`. -/
 @[ext high + 1]
@@ -356,6 +367,16 @@ theorem hom_ext {N : Type*} [AddCommMonoid N] [Module A N] {m : ℕ}
 theorem jet_mem_differentialOperators (m : ℕ) :
     jet R A M m ∈ differentialOperators R A M (PrincipalParts R A M m) m := by
   rw [← principalPartsRel_le_ker_liftBaseChange_iff, liftBaseChange_jet, ker_mkQ]
+
+/-- The product rule for the first-order jet. -/
+theorem jet_one_mul_smul (a b : A) (x : M) :
+    jet R A M 1 ((a * b) • x) =
+      a • jet R A M 1 (b • x) + b • jet R A M 1 (a • x) - (a * b) • jet R A M 1 x := by
+  have h := mem_differentialOperators_zero_iff.1 (smulCommutator_mem_differentialOperators
+    (jet_mem_differentialOperators (R := R) (A := A) (M := M) 1) b) a x
+  simp only [smulCommutator_apply_apply, smul_sub, smul_smul, mul_comm b a] at h
+  rw [sub_eq_iff_eq_add.1 h]
+  abel
 
 section Universal
 
@@ -660,6 +681,10 @@ def counit (m : ℕ) : PrincipalParts R A M m →ₗ[A] M :=
 @[simp]
 theorem counit_jet (m : ℕ) (x : M) : counit R A M m (jet R A M m x) = x := by
   simp [counit]
+
+/-- The counit is surjective, since the jet is a section of it. -/
+theorem counit_surjective (m : ℕ) : Function.Surjective (counit R A M m) :=
+  Function.LeftInverse.surjective (counit_jet m)
 
 @[simp]
 theorem counit_zero : counit R A M 0 = (zeroEquiv R A M).toLinearMap := by
