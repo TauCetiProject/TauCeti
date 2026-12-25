@@ -15,17 +15,22 @@ import Mathlib.CategoryTheory.Monad.Equalizer
 /-!
 # Strict monadicity
 
-The strict form of Beck's theorem (Mac Lane, *Categories for the Working Mathematician*,
-VI.7, Theorem 1) recognizes categories of algebras up to isomorphism of categories.
+Beck's strict monadicity theorem (Mac Lane, *Categories for the Working Mathematician*,
+VI.7, Theorem 1) and its dual characterize when the comparison functor is an isomorphism
+of categories. The two categories may have different hom universes.
+
+* `Functor.isStrictlyMonadic_iff_strictlyCreatesSplitCoequalizers`: a right adjoint is
+  strictly monadic iff it strictly creates coequalizers of pairs that split under it.
+* `Functor.isStrictlyComonadic_iff_strictlyCreatesSplitEqualizers`: a left adjoint is
+  strictly comonadic iff it strictly creates equalizers of pairs that cosplit under it.
+
+Strict creation requires a unique lift of the specified object and map on the nose.
 For instance, the recognition theorem for algebraic weak factorization systems needs a
 bijection between structured arrows and algebras, with the underlying arrow fixed.
 
 We use Mathlib's lifted (co)cones in the Eilenberg–Moore categories from
 `Mathlib.CategoryTheory.Monad.Limits` and the split presentations from
-`Monad.beckSplitCoequalizer` and `Comonad.beckSplitEqualizer`. Strict creation makes the
-lift of each presentation unique even on objects. Applied to the counit or unit of the
-adjunction, the same presentation gives full faithfulness. The two categories may have
-different hom universes.
+`Monad.beckSplitCoequalizer` and `Comonad.beckSplitEqualizer`.
 -/
 
 public section
@@ -51,6 +56,18 @@ is an isomorphism of categories. -/
 def IsStrictlyComonadic (F : C ⥤ D) : Prop :=
   ∃ (G : D ⥤ C) (adj : F ⊣ G), (Comonad.comparison adj).IsIso
 
+/-- A strictly monadic functor has a left adjoint. -/
+theorem IsStrictlyMonadic.isRightAdjoint {G : D ⥤ C} (h : G.IsStrictlyMonadic) :
+    G.IsRightAdjoint := by
+  obtain ⟨_, adj, _⟩ := h
+  exact adj.isRightAdjoint
+
+/-- A strictly comonadic functor has a right adjoint. -/
+theorem IsStrictlyComonadic.isLeftAdjoint {F : C ⥤ D} (h : F.IsStrictlyComonadic) :
+    F.IsLeftAdjoint := by
+  obtain ⟨_, adj, _⟩ := h
+  exact adj.isLeftAdjoint
+
 /-- Strict creation of coequalizers of split pairs. Every specified split coequalizer
 downstairs lifts to a coequalizer with exactly the given underlying object and map.
 Uniqueness is among all coequalizing maps over the given one, including those for
@@ -65,6 +82,19 @@ def StrictlyCreatesSplitCoequalizers (G : D ⥤ C) : Prop :=
       G.map p ≫ eqToHom e = q ∧ Nonempty (IsColimit (Cofork.ofπ p w)) ∧
       ∀ (W' : D) (p' : Y ⟶ W'), f ≫ p' = g ≫ p' → ∀ e' : G.obj W' = Z,
         G.map p' ≫ eqToHom e' = q → ∃ h : W' = W, p' ≫ eqToHom h = p
+
+/-- Strict creation amounts to a coequalizer lift unique among all coequalizing lifts. -/
+@[to_dual
+/-- Strict creation amounts to an equalizer lift unique among all equalizing lifts. -/]
+theorem strictlyCreatesSplitCoequalizers_iff (G : D ⥤ C) :
+    G.StrictlyCreatesSplitCoequalizers ↔
+      ∀ ⦃X Y : D⦄ (f g : X ⟶ Y) ⦃Z : C⦄ (q : G.obj Y ⟶ Z),
+        IsSplitCoequalizer (G.map f) (G.map g) q →
+        ∃ (W : D) (p : Y ⟶ W) (w : f ≫ p = g ≫ p) (e : G.obj W = Z),
+          G.map p ≫ eqToHom e = q ∧ Nonempty (IsColimit (Cofork.ofπ p w)) ∧
+          ∀ (W' : D) (p' : Y ⟶ W'), f ≫ p' = g ≫ p' → ∀ e' : G.obj W' = Z,
+            G.map p' ≫ eqToHom e' = q → ∃ h : W' = W, p' ≫ eqToHom h = p :=
+  Iff.rfl
 
 /-- Any cofork whose image is split is colimiting under strict creation. -/
 @[to_dual
@@ -140,7 +170,11 @@ theorem forget_strictlyCreatesSplitCoequalizers (T : Monad C) :
     preservesColimit_of_iso_diagram (K₁ := parallelPair (T.map f.f) (T.map g.f)) _
       (diagramIsoParallelPair ((D ⋙ T.forget) ⋙ T.toFunctor)).symm
   let d : Cofork f g := liftedCocone c hc
-  have hp : d.π.f = q := id_comp q
+  have hp : d.π.f = q := by
+    rw [← Cofork.app_one_eq_π, liftedCocone_ι_app_f]
+    simp only [c, i, Cocone.precompose, NatTrans.comp_app, diagramIsoParallelPair_hom_app,
+      eqToHom_refl, Cofork.app_one_eq_π, IsSplitCoequalizer.asCofork_ι]
+    exact id_comp q
   refine ⟨d.pt, d.π, d.condition, rfl, (comp_id _).trans hp, ?_, ?_⟩
   · exact ⟨IsColimit.ofIsoColimit (liftedCoconeIsColimit c hc) d.isoCoforkOfπ⟩
   · intro W p _ e he
@@ -205,7 +239,8 @@ namespace Adjunction
 
 variable {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G)
 
-/-- Strict Beck monadicity for a specified adjunction. -/
+/-- For an adjunction `F ⊣ G`, the comparison functor to algebras is an isomorphism of
+categories iff `G` strictly creates coequalizers of `G`-split pairs. -/
 theorem isIso_comparison_iff_strictlyCreatesSplitCoequalizers :
     (Monad.comparison adj).IsIso ↔ G.StrictlyCreatesSplitCoequalizers := by
   constructor
@@ -257,7 +292,11 @@ theorem forget_strictlyCreatesSplitEqualizers (T : Comonad C) :
     preservesLimit_of_iso_diagram (K₁ := parallelPair (T.map f.f) (T.map g.f)) _
       (diagramIsoParallelPair ((D ⋙ T.forget) ⋙ T.toFunctor)).symm
   let d : Fork f g := liftedCone c hc
-  have hp : d.ι.f = q := comp_id q
+  have hp : d.ι.f = q := by
+    rw [← Fork.app_zero_eq_ι, liftedCone_π_app_f]
+    simp only [c, i, Cone.postcompose, NatTrans.comp_app, diagramIsoParallelPair_inv_app,
+      eqToHom_refl, Fork.app_zero_eq_ι, IsSplitEqualizer.asFork_ι]
+    exact comp_id q
   refine ⟨d.pt, d.ι, d.condition, rfl, (id_comp _).trans hp, ?_, ?_⟩
   · exact ⟨IsLimit.ofIsoLimit (liftedConeIsLimit c hc) d.isoForkOfι⟩
   · intro W p _ e he
@@ -322,7 +361,8 @@ namespace Adjunction
 
 variable {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G)
 
-/-- Strict Beck comonadicity for a specified adjunction. -/
+/-- For an adjunction `F ⊣ G`, the comparison functor to coalgebras is an isomorphism of
+categories iff `F` strictly creates equalizers of `F`-cosplit pairs. -/
 theorem isIso_comparison_iff_strictlyCreatesSplitEqualizers :
     (Comonad.comparison adj).IsIso ↔ F.StrictlyCreatesSplitEqualizers := by
   constructor
