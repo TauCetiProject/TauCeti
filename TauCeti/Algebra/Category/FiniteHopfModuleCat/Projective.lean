@@ -81,12 +81,11 @@ theorem moduleProjective_of_projective (M : FiniteHopfModuleCat k H) [Projective
   let p := C.2.val
   let _ : Epi p := C.2.property
   let s := Projective.factorThru (𝟙 M) p
+  have hs : s ≫ p = 𝟙 M := Projective.factorThru_comp _ _
   let _ : Module.Free H (ofShrink k H (Fin C.1 → H)) :=
     Module.Free.of_equiv (ofShrinkEquiv k H (Fin C.1 → H)).symm
   apply Module.Projective.of_split s.hom.hom p.hom.hom
-  apply LinearMap.ext
-  intro x
-  exact congrArg (fun g : M ⟶ M ↦ g.hom.hom x) (Projective.factorThru_comp (𝟙 M) p)
+  rw [← hom_hom_comp, hs, hom_hom_id]
 
 /-- A finite-dimensional module over a finite-dimensional algebra is a projective object exactly
 when it is projective as a module. -/
