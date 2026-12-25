@@ -6,15 +6,45 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.Basic
-public import TauCeti.RingTheory.Connection.Flat
+public import TauCeti.RingTheory.Connection.Basic
+import Mathlib.LinearAlgebra.Projection
+
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
 /-!
 # The connection on a horizontal submodule
 
 Let `∇` be a connection on `M` and `P ⊆ M` a submodule such that `P ⊗ Ω → M ⊗ Ω` is injective, for
-example with `Ω` flat or `P` a direct summand. If `∇ P ⊆ P ⊗ Ω`, there is a unique connection on
-`P` for which the inclusion is horizontal. For flat `Ω` this applies to the kernel of a horizontal
-map.
+example when `Ω` is flat or `P` is a direct summand. If `∇ P ⊆ P ⊗ Ω`, there is a unique connection
+on `P` for which the inclusion is horizontal (`TauCeti.ModuleConnection.restrict`).
+
+For a horizontal map `f : M →ₗ[A] N`, right-exactness of tensor products shows that `ker f` is a
+horizontal submodule as soon as `(range f) ⊗ Ω → N ⊗ Ω` is injective
+(`TauCeti.ModuleConnection.IsHorizontal.apply_mem_range_rTensor_ker`), and if `(ker f) ⊗ Ω → M ⊗ Ω`
+is also injective, `ker f` carries the unique induced connection
+`TauCeti.ModuleConnection.IsHorizontal.kerConnection`. Both injectivity hypotheses hold whenever `Ω`
+is flat or the relevant submodule is a direct summand.
+
+## Main definitions
+
+* `TauCeti.ModuleConnection.restrict`: the connection on a horizontal submodule `P`.
+* `TauCeti.ModuleConnection.IsHorizontal.kerConnection`: the connection on the kernel of a
+  horizontal map.
+
+## Main results
+
+* `TauCeti.ModuleConnection.rTensor_subtype_restrict`,
+  `TauCeti.ModuleConnection.isHorizontal_subtype_restrict`,
+  `TauCeti.ModuleConnection.eq_restrict_iff`,
+  `TauCeti.ModuleConnection.IsHorizontal.codRestrict`: characteristic API for `restrict`.
+* `TauCeti.ModuleConnection.IsHorizontal.apply_mem_range_rTensor_ker`,
+  `TauCeti.ModuleConnection.IsHorizontal.apply_mem_range_rTensor_ker_of_flat`: `ker f` is a
+  horizontal submodule.
+* `TauCeti.ModuleConnection.IsHorizontal.rTensor_subtype_kerConnection`,
+  `TauCeti.ModuleConnection.IsHorizontal.isHorizontal_subtype_kerConnection`,
+  `TauCeti.ModuleConnection.IsHorizontal.eq_kerConnection_iff`,
+  `TauCeti.ModuleConnection.IsHorizontal.codRestrict_kerConnection`: characteristic API and
+  universal property for `kerConnection`.
 
 ## References
 
@@ -27,8 +57,11 @@ open TensorProduct
 
 namespace TauCeti.ModuleConnection
 
-variable {R A Ω M N : Type*} [CommRing R] [CommRing A] [Algebra R A] [AddCommGroup Ω] [Module A Ω]
-  [Module R Ω] [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N] {d : Derivation R A Ω}
+section Restrict
+
+variable {R A Ω M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [AddCommMonoid Ω]
+  [Module A Ω] [Module R Ω] [AddCommMonoid M] [Module A M] [AddCommMonoid N] [Module A N]
+  {d : Derivation R A Ω}
 
 /-- **The connection on a horizontal submodule** `P` of a module with connection `∇`: if
 `P ⊗ Ω → M ⊗ Ω` is injective and `∇ P ⊆ P ⊗ Ω`, then `∇` restricts to a connection on `P`. -/
@@ -74,22 +107,87 @@ theorem IsHorizontal.codRestrict {cN : ModuleConnection d N} {f : N →ₗ[A] M}
     LinearMap.subtype_comp_codRestrict]
   exact (isHorizontal_iff ..).1 hf n
 
-/-- The kernel of a horizontal map is a horizontal submodule when `Ω` is flat. -/
-theorem IsHorizontal.apply_mem_range_rTensor_ker [Module.Flat A Ω] {cN : ModuleConnection d N}
-    {f : M →ₗ[A] N} (hf : c.IsHorizontal cN f) {m : M} (hm : m ∈ LinearMap.ker f) :
-    c m ∈ LinearMap.range ((LinearMap.ker f).subtype.rTensor Ω) := by
-  refine (Module.Flat.rTensor_exact Ω (LinearMap.exact_subtype_ker_map f) (c m)).1 ?_
-  rw [← (isHorizontal_iff ..).1 hf m, LinearMap.mem_ker.1 hm, map_zero]
+end Restrict
 
-/-- **The connection on the kernel of a horizontal map**, for flat `Ω`. -/
-noncomputable def ker [Module.Flat A Ω] {cN : ModuleConnection d N} {f : M →ₗ[A] N}
-    (hf : c.IsHorizontal cN f) : ModuleConnection d (LinearMap.ker f) :=
-  c.restrict _ (Module.Flat.rTensor_preserves_injective_linearMap _ (Submodule.subtype_injective _))
-    fun _ ↦ hf.apply_mem_range_rTensor_ker
+section Ker
+
+variable {R A Ω M N L : Type*} [CommRing R] [CommRing A] [Algebra R A] [AddCommGroup Ω]
+  [Module A Ω] [Module R Ω] [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N]
+  [AddCommGroup L] [Module A L] {d : Derivation R A Ω} {c : ModuleConnection d M}
+
+/-- If `P` is a direct summand of `M`, then `P ⊗ Ω → M ⊗ Ω` is injective for any `Ω`. -/
+theorem rTensor_subtype_injective_of_isCompl {P Q : Submodule A M} (hPQ : IsCompl P Q) :
+    Function.Injective (P.subtype.rTensor Ω) := by
+  have hcomp : (P.projectionOnto Q hPQ).rTensor Ω ∘ₗ P.subtype.rTensor Ω = LinearMap.id := by
+    rw [← LinearMap.rTensor_comp, P.projectionOnto_comp_subtype hPQ, LinearMap.rTensor_id]
+  exact Function.HasLeftInverse.injective ⟨_, LinearMap.congr_fun hcomp⟩
+
+/-- The kernel of a horizontal map is a horizontal submodule whenever `(range f) ⊗ Ω → N ⊗ Ω` is
+injective. -/
+theorem IsHorizontal.apply_mem_range_rTensor_ker {cN : ModuleConnection d N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal cN f) (hr : Function.Injective ((LinearMap.range f).subtype.rTensor Ω))
+    {m : M} (hm : m ∈ LinearMap.ker f) :
+    c m ∈ LinearMap.range ((LinearMap.ker f).subtype.rTensor Ω) := by
+  have hex : Function.Exact ((LinearMap.ker f).subtype.rTensor Ω) (f.rangeRestrict.rTensor Ω) :=
+    rTensor_exact Ω
+      (by rw [LinearMap.exact_iff, LinearMap.ker_rangeRestrict, Submodule.range_subtype])
+      f.surjective_rangeRestrict
+  refine (hex (c m)).1 (hr ?_)
+  rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, LinearMap.subtype_comp_rangeRestrict,
+    ← (isHorizontal_iff ..).1 hf m, LinearMap.mem_ker.1 hm, map_zero, map_zero]
+
+/-- The kernel of a horizontal map is a horizontal submodule when `Ω` is flat. -/
+theorem IsHorizontal.apply_mem_range_rTensor_ker_of_flat [Module.Flat A Ω]
+    {cN : ModuleConnection d N} {f : M →ₗ[A] N} (hf : c.IsHorizontal cN f) {m : M}
+    (hm : m ∈ LinearMap.ker f) :
+    c m ∈ LinearMap.range ((LinearMap.ker f).subtype.rTensor Ω) :=
+  hf.apply_mem_range_rTensor_ker
+    (Module.Flat.rTensor_preserves_injective_linearMap _ (Submodule.subtype_injective _)) hm
+
+/-- **The connection on the kernel of a horizontal map**, whenever `(range f) ⊗ Ω → N ⊗ Ω` and
+`(ker f) ⊗ Ω → M ⊗ Ω` are injective (for example when `Ω` is flat or the submodules are direct
+summands). -/
+noncomputable def IsHorizontal.kerConnection {cN : ModuleConnection d N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal cN f) (hr : Function.Injective ((LinearMap.range f).subtype.rTensor Ω))
+    (hk : Function.Injective ((LinearMap.ker f).subtype.rTensor Ω)) :
+    ModuleConnection d (LinearMap.ker f) :=
+  c.restrict _ hk fun _ ↦ hf.apply_mem_range_rTensor_ker hr
+
+/-- The kernel connection has the values of `c` under the inclusion `(ker f) ⊗ Ω → M ⊗ Ω`. -/
+@[simp]
+theorem IsHorizontal.rTensor_subtype_kerConnection {cN : ModuleConnection d N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal cN f) (hr : Function.Injective ((LinearMap.range f).subtype.rTensor Ω))
+    (hk : Function.Injective ((LinearMap.ker f).subtype.rTensor Ω)) (m : LinearMap.ker f) :
+    (LinearMap.ker f).subtype.rTensor Ω (hf.kerConnection hr hk m) = c m :=
+  rTensor_subtype_restrict hk (fun _ ↦ hf.apply_mem_range_rTensor_ker hr) m
 
 /-- The inclusion of the kernel of a horizontal map is horizontal. -/
-theorem isHorizontal_subtype_ker [Module.Flat A Ω] {cN : ModuleConnection d N} {f : M →ₗ[A] N}
-    (hf : c.IsHorizontal cN f) : (ker hf).IsHorizontal c (LinearMap.ker f).subtype :=
+theorem IsHorizontal.isHorizontal_subtype_kerConnection {cN : ModuleConnection d N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal cN f) (hr : Function.Injective ((LinearMap.range f).subtype.rTensor Ω))
+    (hk : Function.Injective ((LinearMap.ker f).subtype.rTensor Ω)) :
+    (hf.kerConnection hr hk).IsHorizontal c (LinearMap.ker f).subtype :=
   isHorizontal_subtype_restrict ..
+
+/-- The kernel connection is the unique connection on `ker f` for which the inclusion is
+horizontal. -/
+theorem IsHorizontal.eq_kerConnection_iff {cN : ModuleConnection d N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal cN f) (hr : Function.Injective ((LinearMap.range f).subtype.rTensor Ω))
+    (hk : Function.Injective ((LinearMap.ker f).subtype.rTensor Ω))
+    (c' : ModuleConnection d (LinearMap.ker f)) :
+    c' = hf.kerConnection hr hk ↔ c'.IsHorizontal c (LinearMap.ker f).subtype :=
+  eq_restrict_iff hk (fun _ ↦ hf.apply_mem_range_rTensor_ker hr) c'
+
+/-- Universal property of the kernel connection: a horizontal map `g : L →ₗ[A] M` factoring through
+`ker f` is horizontal for `hf.kerConnection`. -/
+theorem IsHorizontal.codRestrict_kerConnection {cN : ModuleConnection d N}
+    {cL : ModuleConnection d L}
+    {f : M →ₗ[A] N} (hf : c.IsHorizontal cN f)
+    (hr : Function.Injective ((LinearMap.range f).subtype.rTensor Ω))
+    (hk : Function.Injective ((LinearMap.ker f).subtype.rTensor Ω)) {g : L →ₗ[A] M}
+    (hg : cL.IsHorizontal c g) (hfg : ∀ x, g x ∈ LinearMap.ker f) :
+    cL.IsHorizontal (hf.kerConnection hr hk) (g.codRestrict (LinearMap.ker f) hfg) :=
+  hg.codRestrict hk (fun _ ↦ hf.apply_mem_range_rTensor_ker hr) hfg
+
+end Ker
 
 end TauCeti.ModuleConnection
