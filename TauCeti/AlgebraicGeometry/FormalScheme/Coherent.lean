@@ -26,7 +26,7 @@ abelian category whose inclusion in all `𝒪_X`-modules is exact.
 The proof does not use the comparison of coherent modules with modules over the ring of sections of
 an affine formal open. For a noetherian affine formal open `U`, the ring `Γ(X, U)` is noetherian and
 its maps to the stalks of `X` at the points of `U` are flat, and that is enough for `𝒪_X` to be
-coherent (`SheafOfModules.isCoherentRing_of_flat`).
+coherent (`CategoryTheory.Sheaf.IsCoherentRing.of_flat`).
 
 ## Main results
 
@@ -61,11 +61,6 @@ namespace TauCeti.FormalScheme
 
 variable (X : FormalScheme.{u})
 
-/-- Finite products of coherent `𝒪_X`-modules are coherent, so `Coh X` has finite products. -/
-instance Coh.closedUnderFiniteProducts :
-    (isFinitePresentation X.ringCatSheaf).IsClosedUnderFiniteProducts :=
-  .mk'
-
 /-- The cokernel of a map of coherent `𝒪_X`-modules is coherent. -/
 instance Coh.closedUnderCokernels : (isFinitePresentation X.ringCatSheaf).IsClosedUnderCokernels :=
   isClosedUnderCokernels_isFinitePresentation X.sheaf
@@ -76,19 +71,21 @@ instance Coh.closedUnderExtensions :
     (isFinitePresentation X.ringCatSheaf).IsClosedUnderExtensions :=
   isClosedUnderExtensions_isFinitePresentation X.sheaf
 
-/-- The cokernel of a map of coherent `𝒪_X`-modules, formed in all `𝒪_X`-modules, is coherent. -/
-instance Coh.coker_mem {X : FormalScheme.{u}} {F G : X.Modules} [hF : F.IsFinitePresentation]
-    [hG : G.IsFinitePresentation] (f : F ⟶ G) : (cokernel f).IsFinitePresentation :=
-  (isFinitePresentation X.ringCatSheaf).prop_cokernel f hF hG
+/-- The cokernel of a map from an `𝒪_X`-module of finite type to a coherent one, formed in all
+`𝒪_X`-modules, is coherent. In particular cokernels of maps of coherent modules are coherent. -/
+instance Coh.coker_mem {X : FormalScheme.{u}} {F G : X.Modules} [F.IsFiniteType]
+    [G.IsFinitePresentation] (f : F ⟶ G) : (cokernel f).IsFinitePresentation :=
+  isFinitePresentation_cokernel (R := X.sheaf) f
 
 variable [X.IsLocallyNoetherian]
 
 /-- **The structure sheaf of a locally noetherian formal scheme is a coherent sheaf of rings**
 (EGA I, Ch. I, 10.10.3). -/
-instance isCoherentRing_structureSheaf : IsCoherentRing X.sheaf :=
-  isCoherentRing_of_flat fun U x hx ↦ by
+instance isCoherentRing_structureSheaf : X.sheaf.IsCoherentRing :=
+  .of_flat fun U x hx ↦ by
     obtain ⟨V, hV, hxV, hVU⟩ := Opens.isBasis_iff_nbhd.mp X.isBasis_affineOpens hx
-    exact ⟨V, hVU, hxV, IsAffineOpen.isNoetherianRing hV, fun y hy ↦ IsAffineOpen.flat_germ hV hy⟩
+    have : IsNoetherianRing (X.sheaf.obj.obj (op V)) := IsAffineOpen.isNoetherianRing hV
+    exact ⟨V, hVU, hxV, inferInstance, fun y hy ↦ IsAffineOpen.flat_germ hV hy⟩
 
 variable {X}
 

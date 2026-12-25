@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.LocallyFree
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Over
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Restriction
+import TauCeti.Algebra.Category.ModuleCat.Presheaf.Restriction
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 
@@ -313,13 +314,12 @@ def _root_.SheafOfModules.combinationSieve (s : I → M.val.obj (Opposite.op Y))
     ∑ k, a k • M.val.map (f ≫ g).op (s k) = M.val.map f.op m
   downward_closed := by
     rintro W W' f ⟨a, ha⟩ f'
+    have h := PresheafOfModules.map_sum_smul_map M.val (𝟙 W) f' (fun _ ↦ f ≫ g) s a
     rw [Category.assoc]
-    refine ⟨fun k ↦ R.obj.map f'.op (a k), ?_⟩
-    refine Eq.trans ?_ ((congrArg (M.val.map f'.op) ha).trans
-      (PresheafOfModules.map_comp_apply M.val f.op f'.op m).symm)
-    refine Eq.trans (Finset.sum_congr rfl fun k _ ↦ ?_) (map_sum (M.val.map f'.op).hom _ _).symm
-    refine Eq.trans ?_ (PresheafOfModules.map_smul M.val f'.op (a k) _).symm
-    exact congrArg _ (PresheafOfModules.map_comp_apply M.val (f ≫ g).op f'.op (s k))
+    refine ⟨fun k ↦ R.obj.map (f' ≫ 𝟙 W).op (a k), h.symm.trans ?_⟩
+    refine (congrArg (M.val.map f'.op) (Eq.trans (Finset.sum_congr rfl fun k _ ↦ ?_) ha)).trans
+      (PresheafOfModules.map_comp_apply M.val f.op f'.op m).symm
+    exact congrArg (· • _) (by simp)
 
 /-- Membership in `combinationSieve`: the restriction of `m` is a linear combination of the
 restrictions of the `s k`. -/
@@ -386,6 +386,17 @@ theorem _root_.SheafOfModules.LocallyGenerates.generatingSections_I {I : Type u}
     [HasSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
     {T : C} (hT : IsTerminal T) {s : I → M.val.obj (Opposite.op T)} (h : M.LocallyGenerates s) :
     (h.generatingSections hT).I = I :=
+  (rfl)
+
+/-- The generating sections defined by sections `s k` over a terminal object are the global sections
+whose value over any object is the restriction of `s k`. -/
+@[simp]
+theorem _root_.SheafOfModules.LocallyGenerates.generatingSections_s_eval {I : Type u} [Fintype I]
+    [HasSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
+    {T : C} (hT : IsTerminal T) {s : I → M.val.obj (Opposite.op T)} (h : M.LocallyGenerates s)
+    (k : I) (Z : Cᵒᵖ) :
+    ((h.generatingSections hT).s (cast (h.generatingSections_I hT).symm k)).eval Z =
+      M.val.map (hT.from Z.unop).op (s k) :=
   (rfl)
 
 /-- The generating sections defined by finitely many sections over a terminal object are finite in

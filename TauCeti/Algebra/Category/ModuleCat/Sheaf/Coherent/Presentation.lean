@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Relations
 import TauCeti.Algebra.Category.ModuleCat.Kernels
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
+import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination.Ker
 import TauCeti.Topology.Sets.OpenCover
 import TauCeti.Topology.Sheaves.Over
@@ -61,12 +63,18 @@ section Kernel
 
 variable {I : Type u} [Fintype I]
 
+/-- A section of `R` over `Y.left`, as a scalar for sections over `Y` of sheaves of modules over
+`U`. The ring of these scalars is `R(Y.left)` by definition of the restriction of a sheaf to `U`, so
+this is the identity; it only records the type in which the scalar multiplication is found. -/
+private abbrev overScalar (Y : Over U) (a : R.obj.obj (op Y.left)) :
+    ((TauCeti.SheafOfModules.ringCatSheaf R).over U).obj.obj (op Y) :=
+  a
+
 /-- The section `∑ k, a k • e k` of the free module `Rᴵ` over `Y`, where the `e k` are its
 standard sections. -/
 private noncomputable def freeComb (Y : Over U) (a : I → R.obj.obj (op Y.left)) :
     (free (R := (TauCeti.SheafOfModules.ringCatSheaf R).over U) I).val.obj (op Y) :=
-  ∑ k, (show ((TauCeti.SheafOfModules.ringCatSheaf R).over U).obj.obj (op Y) from a k) •
-    (freeSection (R := (TauCeti.SheafOfModules.ringCatSheaf R).over U) k).eval (op Y)
+  ∑ k, overScalar Y (a k) • (freeSection (R := (TauCeti.SheafOfModules.ringCatSheaf R).over U) k).eval (op Y)
 
 /-- Every section of `Rᴵ` is a combination of the standard sections, in a unique way. -/
 private theorem freeComb_bijective (Y : Over U) :
@@ -75,8 +83,7 @@ private theorem freeComb_bijective (Y : Over U) :
   · let b := TauCeti.SheafOfModules.freeBasis (R := R.over U) I (op Y)
     have h (a : I → R.obj.obj (op Y.left)) : b.equivFun.symm a = freeComb Y a :=
       (b.equivFun_symm_apply a).trans (Finset.sum_congr rfl fun k _ ↦
-        congrArg (fun m ↦ (show (R.over U).obj.obj (op Y) from a k) • m)
-          (TauCeti.SheafOfModules.freeBasis_apply I (op Y) k))
+        congrArg _ (TauCeti.SheafOfModules.freeBasis_apply I (op Y) k))
     exact fun a₁ a₂ ha ↦ b.equivFun.symm.injective ((h a₁).trans (ha.trans (h a₂).symm))
   · intro c
     obtain ⟨a, ha⟩ := TauCeti.SheafOfModules.exists_eq_sum_smul_freeSection c
@@ -93,8 +100,7 @@ private theorem map_freeComb {Y Z : Over U} (f : Z ⟶ Y) (a : I → R.obj.obj (
 /-- A combination of combinations of the standard sections. -/
 private theorem sum_smul_freeComb {J : Type*} [Fintype J] (Y : Over U)
     (d : J → R.obj.obj (op Y.left)) (r : J → I → R.obj.obj (op Y.left)) :
-    ∑ j, (show ((TauCeti.SheafOfModules.ringCatSheaf R).over U).obj.obj (op Y) from d j) •
-      freeComb Y (r j) = freeComb Y fun k ↦ ∑ j, d j * r j k := by
+    ∑ j, overScalar Y (d j) • freeComb Y (r j) = freeComb Y fun k ↦ ∑ j, d j * r j k := by
   have h {S E : Type u} [Ring S] [AddCommGroup E] [Module S E] (d : J → S) (r : J → I → S)
       (e : I → E) : ∑ j, d j • ∑ k, r j k • e k = ∑ k, (∑ j, d j * r j k) • e k := by
     simp only [Finset.smul_sum, smul_smul, Finset.sum_smul]
@@ -118,18 +124,6 @@ private theorem overFreeHom_freeComb (Y : Over U) (a : I → R.obj.obj (op Y.lef
   exact Finset.sum_congr rfl fun k _ ↦ congrArg (fun m : M.val.obj (op Y.left) ↦ a k • m)
     (M.overSectionsEquiv_symm_apply_eval U (s k) Y)
 
-/-- A combination of the sections `s k` vanishes if and only if the germs of its coefficients at
-every point are a relation between the germs of the `s k`. -/
-theorem sum_smul_map_eq_zero_iff {V : Opens X} (f : V ⟶ U) (a : I → R.obj.obj (op V)) :
-    ∑ k, a k • M.val.map f.op (s k) = 0 ↔
-      ∀ y (hy : y ∈ V), (fun k ↦ germ R.obj V y hy (a k)) ∈ germRelations s y (f.le hy) := by
-  have h (y : X) (hy : y ∈ V) := PresheafOfModules.germ_sum_smul_map (S := R.obj) y M.val f hy a s
-  simp only [germRelations_def, LinearMap.mem_ker]
-  refine ⟨fun h0 y hy ↦ ?_, fun H ↦ ?_⟩
-  · exact (h y hy).symm.trans ((congrArg (germ M.val.presheaf V y hy) h0).trans (map_zero _))
-  · refine TopCat.Presheaf.section_ext ⟨M.val.presheaf, M.isSheaf⟩ V _ _ fun y hy ↦ ?_
-    exact (h y hy).trans (Eq.trans (H y hy) (map_zero _).symm)
-
 /-- A section `∑ k, a k • e k` of `Rᴵ` lies in the kernel of `Rᴵ ⟶ M` if and only if the germs of
 the `a k` at every point are a relation between the germs of the `s k`. -/
 private theorem exists_kernel_ι_eq_iff (Y : Over U) (a : I → R.obj.obj (op Y.left)) :
@@ -137,7 +131,9 @@ private theorem exists_kernel_ι_eq_iff (Y : Over U) (a : I → R.obj.obj (op Y.
       ∀ y (hy : y ∈ Y.left),
         (fun k ↦ germ R.obj Y.left y hy (a k)) ∈ germRelations s y (Y.hom.le hy) := by
   let E := evaluation ((TauCeti.SheafOfModules.ringCatSheaf R).over U) (op Y)
-  have : E.PreservesZeroMorphisms := ⟨fun _ _ ↦ rfl⟩
+  -- `SheafOfModules.evaluation` is this composite of additive functors by definition
+  have : E.PreservesZeroMorphisms :=
+    inferInstanceAs (forget _ ⋙ PresheafOfModules.evaluation _ _).PreservesZeroMorphisms
   refine Iff.trans ⟨?_, E.exists_map_kernel_ι_eq (M.overFreeHom s) _⟩
     ((Eq.congr_left (overFreeHom_freeComb s Y a)).trans (sum_smul_map_eq_zero_iff s Y.hom a))
   rintro ⟨z, hz⟩
@@ -159,8 +155,7 @@ private theorem kernel_ι_sum_smul_map {J : Type*} [Fintype J] {Y Z : Over U}
     (hk : ∀ j, (kernel.ι (M.overFreeHom s)).val.app (op Y) (k j) = freeComb Y (r j))
     (f : Z ⟶ Y) (d : J → R.obj.obj (op Z.left)) :
     (kernel.ι (M.overFreeHom s)).val.app (op Z)
-      (∑ j, (show ((TauCeti.SheafOfModules.ringCatSheaf R).over U).obj.obj (op Z) from d j) •
-        (kernel (M.overFreeHom s)).val.map f.op (k j)) =
+      (∑ j, overScalar Z (d j) • (kernel (M.overFreeHom s)).val.map f.op (k j)) =
       freeComb Z fun i ↦ ∑ j, d j * R.obj.map f.left.op (r j i) := by
   refine Eq.trans ?_ (sum_smul_freeComb Z d fun j i ↦ R.obj.map f.left.op (r j i))
   refine (map_sum ((kernel.ι (M.overFreeHom s)).val.app (op Z)).hom _ _).trans
@@ -193,10 +188,8 @@ private theorem exists_locallyGenerates_kernel {J : Type*} [Fintype J] (Y : Over
   obtain ⟨V, hxV, a, b, hab⟩ := germ_eq_family R.obj hxW hx
     (fun i ↦ ∑ j, d j * R.obj.map (homOfLE hWZ ≫ g.left).op (r j i)) c fun i ↦ by
       rw [← congrFun hd i]
-      simp only [Fintype.linearCombination_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
-        map_sum, map_mul]
-      exact Finset.sum_congr rfl fun j _ ↦ congrArg _
-        (germ_res_apply R.obj (homOfLE hWZ ≫ g.left) x hxW (r j i))
+      exact (germ_sum_mul_map x (homOfLE hWZ ≫ g.left) hxW d fun j ↦ r j i).trans
+        (by simp [Fintype.linearCombination_apply])
   refine ⟨V, b, (Sieve.overEquiv_iff _ b).mpr (combinationSieve_apply.mpr
     ⟨fun j ↦ R.obj.map a.op (d j), ?_⟩), hxV⟩
   refine kernel_ι_app_injective s _ ((kernel_ι_sum_smul_map hk _ _).trans ?_)
@@ -208,7 +201,7 @@ private theorem exists_locallyGenerates_kernel {J : Type*} [Fintype J] (Y : Over
   simp only [map_sum, map_mul]
   refine Finset.sum_congr rfl fun j _ ↦ congrArg _ ?_
   rw [← ConcreteCategory.comp_apply, ← Functor.map_comp]
-  rfl
+  exact congrArg (fun e ↦ R.obj.map e (r j i)) (Subsingleton.elim _ _)
 
 /-- If finitely many sections over `Y` generate the kernel of `Rᴵ ⟶ M`, then the relations `r j`
 between the `s k` which they define have germs spanning the relations between the germs of the
@@ -231,22 +224,8 @@ private theorem exists_span_eq_germRelations_of_locallyGenerates {J : Type*} [Fi
     exact (exists_kernel_ι_eq_iff s Y (r j)).mp ⟨k j, (hr j).symm⟩ y hy
   -- Lift the relation `c` between germs to a relation `c'` between sections over a neighbourhood
   -- `W` of `y`, that is, to a section of the kernel over `W`.
-  obtain ⟨W, hWY, hyW, c', rfl, hc'⟩ : ∃ (W : Opens X) (hWY : W ≤ Y.left) (hyW : y ∈ W)
-      (c' : I → R.obj.obj (op W)), (fun i ↦ germ R.obj W y hyW (c' i)) = c ∧
-        ∀ y' (hy' : y' ∈ W), (fun i ↦ germ R.obj W y' hy' (c' i)) ∈
-          germRelations s y' (Y.hom.le (hWY hy')) := by
-    obtain ⟨W, hWY, hyW, c', hc'⟩ := exists_le_germ_eq_family R.obj c hy
-    obtain rfl := funext hc'
-    have h0 {y' : X} (hy' : y' ∈ W) := PresheafOfModules.germ_sum_smul_map (S := R.obj) y' M.val
-      (homOfLE hWY ≫ Y.hom) hy' c' s
-    obtain ⟨V, hVW, _, hyV, hV⟩ := exists_forall_germ_eq_family M.val.presheaf hyW hyW
-      (fun _ : Unit ↦ ∑ i, c' i • M.val.map (homOfLE hWY ≫ Y.hom).op (s i)) (fun _ ↦ 0)
-      fun _ ↦ (h0 hyW).trans (Eq.trans (LinearMap.mem_ker.mp (germRelations_def s _ ▸ hc))
-        (map_zero _).symm)
-    refine ⟨V, hVW.trans hWY, hyV, fun i ↦ R.obj.map (homOfLE hVW).op (c' i),
-      funext fun i ↦ germ_res_apply R.obj (homOfLE hVW) y hyV _, fun y' hy' ↦ ?_⟩
-    simp only [germ_res_apply, germRelations_def, LinearMap.mem_ker]
-    exact (h0 (hVW hy')).symm.trans ((hV y' hy' ()).trans (map_zero _))
+  obtain ⟨W, hWY, hyW, c', rfl, hc'⟩ :=
+    exists_germ_eq_and_forall_mem_germRelations s Y.hom hy hc
   obtain ⟨z, hz⟩ := (exists_kernel_ι_eq_iff s (Over.mk (homOfLE hWY ≫ Y.hom)) c').mpr hc'
   let g : Over.mk (homOfLE hWY ≫ Y.hom) ⟶ Y := Over.homMk (homOfLE hWY)
   obtain ⟨V, b, hb, hyV⟩ := ((Opens.grothendieckTopology X).mem_over_iff _).mp
@@ -263,9 +242,8 @@ private theorem exists_span_eq_germRelations_of_locallyGenerates {J : Type*} [Fi
   refine ⟨fun j ↦ germ R.obj V y hyV (d j), funext fun i ↦ ?_⟩
   refine Eq.trans ?_ ((congrArg (germ R.obj V y hyV) (congrFun hcoef i)).trans
     (germ_res_apply R.obj b y hyV (c' i)))
-  simp only [Fintype.linearCombination_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, map_sum]
-  exact Finset.sum_congr rfl fun j _ ↦ (congrArg _
-    (germ_res_apply R.obj (b ≫ homOfLE hWY) y hyV (r j i)).symm).trans (map_mul _ _ _).symm
+  exact Eq.trans (by simp [Fintype.linearCombination_apply])
+    (germ_sum_mul_map y (b ≫ homOfLE hWY) hyV d fun j ↦ r j i).symm
 
 end Kernel
 

@@ -240,6 +240,15 @@ theorem germ_sum_smul_map {ι : Type*} [Fintype ι] {U V : Opens X} (f : V ⟶ U
     (Finset.sum_congr rfl fun i _ ↦ (N.germ_smul x V hx (c i) _).trans
       (congrArg _ (TopCat.Presheaf.germ_res_apply N.presheaf f x hx (s i))))
 
+/-- The germ of a combination of ring sections over an open `U`, with coefficients over a smaller
+open `V`, is the combination of their germs: the analogue of `germ_sum_smul_map` for the presheaf of
+rings itself. -/
+theorem _root_.TopCat.Presheaf.germ_sum_mul_map {ι : Type*} [Fintype ι] {U V : Opens X}
+    (f : V ⟶ U) (hx : x ∈ V) (c : ι → S.obj (op V)) (s : ι → S.obj (op U)) :
+    S.germ V x hx (∑ i, c i * S.map f.op (s i)) =
+      ∑ i, S.germ V x hx (c i) * S.germ U x (f.le hx) (s i) := by
+  simp only [map_sum, map_mul, TopCat.Presheaf.germ_res_apply]
+
 /-- If the germs at `x` of finitely many sections `t k` of `N'` are in the image of the stalk map
 of `f : N ⟶ N'`, then near `x` the `t k` are, on germs, the images of sections of `N`. -/
 theorem exists_forall_stalkMapCommRing_germ_eq (f : N ⟶ N') {κ : Type*} [Finite κ]

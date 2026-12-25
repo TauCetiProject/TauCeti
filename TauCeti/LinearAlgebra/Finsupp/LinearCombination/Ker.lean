@@ -35,11 +35,10 @@ family spans a plane, the kernel has rank `#ι - 2`.
 
 The kernel of `V` is the module of relations between the `v i`. The last section computes relations
 along exact sequences `M₁ → M₂ → M₃`: from generators of `M₁` and relations in `M₂` one gets the
-relations in `M₃` (`Function.Exact.ker_linearCombination_comp`), from generators and relations of
-`M₁` and `M₃` one gets those of an extension (`Function.Exact.span_range_sumElim_eq_top`,
-`Function.Exact.span_range_sumElim_eq_ker_sumElim`), and from generators of `M₂` and relations in
-`M₃` one gets generators of `M₁` (`Function.Exact.span_range_eq_top_of_injective`) when `M₁ → M₂` is
-injective. Relations between elements of a ring are preserved by flat base change
+relations in `M₃` (`Function.Exact.ker_linearCombination_comp`), from relations in `M₁` and `M₃` one
+gets those of an extension (`Function.Exact.span_range_sumElim_eq_ker_sumElim`), and from generators
+of `M₂` and relations in `M₃` one gets generators of `M₁`
+(`Function.Exact.span_range_eq_top_of_injective`) when `M₁ → M₂` is injective. Relations between elements of a ring are preserved by flat base change
 (`Fintype.span_algebraMap_eq_ker_linearCombination`).
 -/
 
@@ -140,46 +139,20 @@ section Relations
 variable {R M₁ M₂ M₃ ι κ μ : Type*} [Ring R] [AddCommGroup M₁] [AddCommGroup M₂] [AddCommGroup M₃]
   [Module R M₁] [Module R M₂] [Module R M₃] [Fintype ι] [Fintype κ] [Fintype μ]
 
-/-- A linear map carries linear combinations of a finite family to linear combinations of its
-image. -/
-theorem LinearMap.comp_fintypeLinearCombination {S N₁ N₂ : Type*} [Semiring S] [AddCommMonoid N₁]
-    [AddCommMonoid N₂] [Module S N₁] [Module S N₂] (f : N₁ →ₗ[S] N₂) (v : ι → N₁) :
-    f ∘ₗ Fintype.linearCombination S v = Fintype.linearCombination S (f ∘ v) :=
-  LinearMap.ext fun c ↦ by simp [Fintype.linearCombination_apply]
-
-/-- The relations between the members of a finite family, computed after reindexing it along an
-equivalence `e`: the basis vector at `j` is sent to the basis vector at `e j`. -/
-theorem Fintype.ker_linearCombination_eq_map_comp_equiv {S N : Type*} [Semiring S]
-    [AddCommMonoid N] [Module S N] [DecidableEq ι] (e : κ ≃ ι) (v : ι → N) :
-    LinearMap.ker (Fintype.linearCombination S v) =
-      (LinearMap.ker (Fintype.linearCombination S (v ∘ e))).map
-        (Fintype.linearCombination S fun j ↦ Pi.single (e j) (1 : S)) := by
-  have h (d : κ → S) :
-      Fintype.linearCombination S (fun j ↦ (Pi.single (e j) 1 : ι → S)) d = d ∘ e.symm := by
-    funext i
-    rw [Fintype.linearCombination_apply, Finset.sum_apply, Fintype.sum_eq_single (e.symm i)]
-    · simp
-    · intro j hj
-      simp [Pi.single_eq_of_ne' (fun h : e j = i ↦ hj (by simp [← h]))]
-  ext c
-  simp only [Submodule.mem_map, h]
-  refine ⟨fun hc ↦ ⟨c ∘ e, (Fintype.comp_mem_ker_linearCombination_iff e v c).mpr hc,
-    by ext; simp⟩, ?_⟩
-  rintro ⟨d, hd, rfl⟩
-  exact (Fintype.comp_mem_ker_linearCombination_iff e v _).mp
-    (by simpa [Function.comp_assoc] using hd)
-
-omit [Fintype ι] in
 /-- If `f` is injective and `f (a j) = φ (r j)`, then the elements of the span of the `r j` killed
 by `φ` are the combinations of the `r j` whose coefficients are relations between the `a j`. -/
-theorem Fintype.span_range_inf_ker_eq_map (φ : (ι → R) →ₗ[R] M₂) (f : M₁ →ₗ[R] M₂)
-    (hf : Function.Injective f) (r : κ → ι → R) (a : κ → M₁) (ha : ∀ j, f (a j) = φ (r j)) :
+theorem Fintype.span_range_inf_ker_eq_map {N : Type*} [AddCommGroup N] [Module R N]
+    (φ : N →ₗ[R] M₂) (f : M₁ →ₗ[R] M₂) (hf : Function.Injective f) (r : κ → N) (a : κ → M₁)
+    (ha : ∀ j, f (a j) = φ (r j)) :
     Submodule.span R (Set.range r) ⊓ LinearMap.ker φ =
       (LinearMap.ker (Fintype.linearCombination R a)).map (Fintype.linearCombination R r) := by
-  rw [← LinearMap.ker_comp_of_ker_eq_bot _ (LinearMap.ker_eq_bot.mpr hf),
-    f.comp_fintypeLinearCombination, show f ∘ a = φ ∘ r from funext ha,
-    ← φ.comp_fintypeLinearCombination, LinearMap.ker_comp, Submodule.map_comap_eq,
-    Fintype.range_linearCombination]
+  have hφ : φ ∘ₗ Fintype.linearCombination R r = f ∘ₗ Fintype.linearCombination R a := by
+    rw [φ.comp_fintypeLinearCombination, f.comp_fintypeLinearCombination]
+    exact congrArg _ (funext ha).symm
+  have hker : LinearMap.ker (Fintype.linearCombination R a) =
+      (LinearMap.ker φ).comap (Fintype.linearCombination R r) := by
+    rw [← LinearMap.ker_comp, hφ, LinearMap.ker_comp_of_ker_eq_bot _ (LinearMap.ker_eq_bot.mpr hf)]
+  rw [hker, Submodule.map_comap_eq, Fintype.range_linearCombination]
 
 /-- Let `M₁ → M₂ → M₃` be exact with maps `f` and `g`, and let `a` span `M₁`. The relations between
 the `g (v i)` are the first components of the relations in `M₂` between the `v i` and the
@@ -222,22 +195,18 @@ theorem Function.Exact.span_range_eq_top_of_injective {f : M₁ →ₗ[R] M₂} 
     (hr : Submodule.span R (Set.range r) = LinearMap.ker (Fintype.linearCombination R (g ∘ v)))
     {a : κ → M₁} (ha : ∀ j, f (a j) = Fintype.linearCombination R v (r j)) :
     Submodule.span R (Set.range a) = ⊤ := by
+  -- the combinations `∑ i, r j i • v i` span the image of `f`, which is the kernel of `g`
+  have hmap : (Submodule.span R (Set.range a)).map f =
+      (Submodule.span R (Set.range r)).map (Fintype.linearCombination R v) := by
+    rw [Submodule.map_span, Submodule.map_span, ← Set.range_comp, ← Set.range_comp]
+    exact congrArg (fun w ↦ Submodule.span R (Set.range w)) (funext ha)
+  have hker : LinearMap.ker (Fintype.linearCombination R (g ∘ v)) =
+      (LinearMap.range f).comap (Fintype.linearCombination R v) := by
+    rw [← g.comp_fintypeLinearCombination, LinearMap.ker_comp, hfg.linearMap_ker_eq]
+  have hsurj : Function.Surjective (Fintype.linearCombination R v) := by
+    rw [← LinearMap.range_eq_top, Fintype.range_linearCombination, hv]
   refine Submodule.map_injective_of_injective hf ?_
-  rw [Submodule.map_span, ← Set.range_comp, show f ∘ a = Fintype.linearCombination R v ∘ r from
-    funext ha, Set.range_comp, ← Submodule.map_span, hr, ← g.comp_fintypeLinearCombination,
-    LinearMap.ker_comp, Submodule.map_comap_eq, Fintype.range_linearCombination, hv, top_inf_eq,
-    Submodule.map_top, hfg.linearMap_ker_eq]
-
-omit [Fintype ι] [Fintype κ] in
-/-- Let `M₁ → M₂ → M₃` be exact with maps `f` and `g`. If `a` spans `M₁` and the `g (v i)` span
-`M₃`, then the `v i` and the `f (a k)` together span `M₂`. -/
-theorem Function.Exact.span_range_sumElim_eq_top {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
-    (hfg : Function.Exact f g) {v : ι → M₂} (hv : Submodule.span R (Set.range (g ∘ v)) = ⊤)
-    {a : κ → M₁} (ha : Submodule.span R (Set.range a) = ⊤) :
-    Submodule.span R (Set.range (Sum.elim v (f ∘ a))) = ⊤ := by
-  rw [Set.range_comp, ← Submodule.map_span] at hv
-  rw [Set.Sum.elim_range, Submodule.span_union, Set.range_comp f, ← Submodule.map_span, ha,
-    Submodule.map_top, ← hfg.linearMap_ker_eq, ← Submodule.comap_map_eq, hv, Submodule.comap_top]
+  rw [hmap, hr, hker, Submodule.map_comap_eq_of_surjective hsurj, Submodule.map_top]
 
 omit [Fintype κ] [Fintype μ] in
 /-- Let `M₁ → M₂ → M₃` be exact with maps `f` and `g`, let `a` span `M₁`, and let the `r j` span the
@@ -250,11 +219,16 @@ theorem Function.Exact.span_range_sumElim_eq_ker {f : M₁ →ₗ[R] M₂} {g : 
     (hc : ∀ k, Fintype.linearCombination R v (c k) = f (a k)) :
     Submodule.span R (Set.range (Sum.elim r c)) =
       LinearMap.ker (Fintype.linearCombination R (g ∘ v)) := by
-  rw [← g.comp_fintypeLinearCombination, LinearMap.ker_comp, hfg.linearMap_ker_eq,
-    ← Submodule.map_top, ← ha, Submodule.map_span, ← Set.range_comp,
-    show f ∘ a = Fintype.linearCombination R v ∘ c from (funext hc).symm, Set.range_comp,
-    ← Submodule.map_span, Submodule.comap_map_eq, Set.Sum.elim_range, Submodule.span_union, hr,
-    sup_comm]
+  -- the `c k` are coefficients of generators of the image of `f`, which is the kernel of `g`
+  have hmap : (Submodule.span R (Set.range c)).map (Fintype.linearCombination R v) =
+      LinearMap.ker g := by
+    have h : Fintype.linearCombination R v ∘ c = f ∘ a := funext hc
+    rw [hfg.linearMap_ker_eq, ← Submodule.map_top, ← ha, Submodule.map_span, Submodule.map_span,
+      ← Set.range_comp, ← Set.range_comp, h]
+  have hker : LinearMap.ker (Fintype.linearCombination R (g ∘ v)) =
+      Submodule.span R (Set.range c) ⊔ LinearMap.ker (Fintype.linearCombination R v) := by
+    rw [← g.comp_fintypeLinearCombination, LinearMap.ker_comp, ← hmap, Submodule.comap_map_eq]
+  rw [hker, Set.Sum.elim_range, Submodule.span_union, hr, sup_comm]
 
 omit [Fintype κ] [Fintype μ] in
 /-- Let `0 → M₁ → M₂ → M₃` be exact with maps `f` and `g`. Let the `q l` span the relations between
@@ -316,11 +290,12 @@ theorem Function.Exact.span_range_sumElim_eq_ker_sumElim {ι' : Type*} [Fintype 
     ext (i | i) <;> simp
   rw [hz, Set.Sum.elim_range, Submodule.span_union]
   refine Submodule.add_mem_sup hae ?_
-  have h' := Submodule.mem_map_of_mem
-    (f := (LinearEquiv.sumArrowLequivProdArrow ι ι' R R).symm.toLinearMap ∘ₗ
-      LinearMap.inr R (ι → R) (ι' → R)) hb
-  rw [Submodule.map_span, ← Set.range_comp] at h'
-  exact h'
+  let i₂ : (ι' → R) →ₗ[R] (ι ⊕ ι' → R) :=
+    (LinearEquiv.sumArrowLequivProdArrow ι ι' R R).symm.toLinearMap ∘ₗ LinearMap.inr R _ _
+  have hi₂ (b : ι' → R) : i₂ b = Sum.elim (0 : ι → R) b := by
+    ext (i | i) <;> simp [i₂]
+  have h' := Submodule.mem_map_of_mem (f := i₂) hb
+  rwa [Submodule.map_span, ← Set.range_comp, hi₂, funext (f := i₂ ∘ q) fun l ↦ hi₂ (q l)] at h'
 
 /-- Let the `r j` span the relations between the `v i`. The relations between the combinations
 `∑ i, a k i • v i` are the first components of the common relations, over all `i`, between the
@@ -362,8 +337,13 @@ theorem Fintype.span_algebraMap_eq_ker_linearCombination {A B : Type*} [CommRing
       have h : (fun i ↦ c i j) ∈ Submodule.span A (Set.range r) := by
         rw [hr]
         simpa [Fintype.linearCombination_apply, mul_comm] using hc j
+      have hmap (v : ι → A) :
+          (Algebra.linearMap A B).compLeft ι v = fun i ↦ algebraMap A B (v i) := by
+        ext i
+        simp
       have h' := Submodule.mem_map_of_mem (f := (Algebra.linearMap A B).compLeft ι) h
-      rw [Submodule.map_span, ← Set.range_comp] at h'
+      rw [Submodule.map_span, ← Set.range_comp, hmap,
+        funext (f := (Algebra.linearMap A B).compLeft ι ∘ r) fun j ↦ hmap (r j)] at h'
       exact Submodule.span_le_restrictScalars A B _ h'
     have hb' : b = ∑ j, y j • fun i ↦ algebraMap A B (c i j) := by
       ext i

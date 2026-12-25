@@ -135,6 +135,11 @@ instance isClosedUnderBinaryProducts_isFinitePresentation (X : FormalScheme.{u})
     (SheafOfModules.isFinitePresentation X.ringCatSheaf).IsClosedUnderBinaryProducts :=
   TauCeti.SheafOfModules.isClosedUnderBinaryProducts_isFinitePresentation.{u, u, u}
 
+/-- Finite products of coherent `𝒪_X`-modules are coherent, so `Coh X` has finite products. -/
+instance Coh.closedUnderFiniteProducts (X : FormalScheme.{u}) :
+    (SheafOfModules.isFinitePresentation X.ringCatSheaf).IsClosedUnderFiniteProducts :=
+  .mk'
+
 /-! ### Finite locally free modules -/
 
 /-- The zero module is finite locally free. This is

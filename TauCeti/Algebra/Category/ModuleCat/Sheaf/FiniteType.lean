@@ -130,7 +130,7 @@ variable {X : TopCat.{u}} {R : Sheaf (Opens.grothendieckTopology X) CommRingCat.
 /-- If every point of a topological space has a neighbourhood with finitely many sections of `M`
 whose germs span all stalks there, then `M` is of finite type. -/
 theorem IsFiniteType.of_exists_span_germ_eq_top
-    (h : ∀ x : X, ∃ (U : Opens X) (_ : x ∈ U) (I : Type) (_ : Finite I)
+    (h : ∀ x : X, ∃ (U : Opens X) (_ : x ∈ U) (I : Type*) (_ : Finite I)
       (s : I → M.val.obj (Opposite.op U)), ∀ y (hy : y ∈ U),
         Submodule.span ↑(TopCat.Presheaf.stalk R.obj y)
           (Set.range fun i ↦ TopCat.Presheaf.germ M.val.presheaf U y hy (s i)) = ⊤) :

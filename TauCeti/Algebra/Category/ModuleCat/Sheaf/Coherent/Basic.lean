@@ -9,7 +9,9 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Relations
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import Mathlib.CategoryTheory.ObjectProperty.Kernels
 public import Mathlib.RingTheory.RingHom.Flat
+public import TauCeti.RingTheory.Coherent.Basic
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Presentation
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination.Ker
 
 /-!
@@ -17,7 +19,7 @@ import TauCeti.LinearAlgebra.Finsupp.LinearCombination.Ker
 
 Let `R` be a sheaf of commutative rings on a topological space `X`. It is *coherent* when, over
 every open `U`, the kernel of every map `Rⁿ ⟶ R` is of finite type
-(`SheafOfModules.IsCoherentRing`). A sheaf of `R`-modules is then of finite presentation if and only
+(`CategoryTheory.Sheaf.IsCoherentRing`). A sheaf of `R`-modules is then of finite presentation if and only
 if it is of finite type and the kernels of all maps `Rⁿ ⟶ M` over open subsets are of finite type,
 that is, if and only if it is a coherent module. The sheaves of modules of finite presentation are
 closed under cokernels and extensions over any `R`, and over a coherent `R` also under kernels.
@@ -34,8 +36,10 @@ the number of families.
 * `SheafOfModules.isClosedUnderKernels_isFinitePresentation`,
   `SheafOfModules.isClosedUnderCokernels_isFinitePresentation`,
   `SheafOfModules.isClosedUnderExtensions_isFinitePresentation`: closure properties.
-* `SheafOfModules.isCoherentRing_of_flat`: `R` is coherent if `X` has a basis of open sets `V` for
-  which `R(V)` is noetherian and the stalks of `R` at the points of `V` are flat over `R(V)`.
+* `SheafOfModules.isFinitePresentation_cokernel`: the cokernel of a map from a sheaf of modules of
+  finite type to one of finite presentation is of finite presentation.
+* `CategoryTheory.Sheaf.IsCoherentRing.of_flat`: `R` is coherent if `X` has a basis of open sets `V`
+  for which `R(V)` is a coherent ring and the stalks of `R` at the points of `V` are flat over `R(V)`.
 
 ## References
 
@@ -59,7 +63,7 @@ variable (R) in
 of `R` over an open set are of finite type. Equivalently, over every open the kernel of every map
 from a finite free module to `R` is of finite type
 (`SheafOfModules.hasFiniteTypeRelations_iff_forall_isFiniteType_kernel`). -/
-abbrev IsCoherentRing : Prop :=
+abbrev _root_.CategoryTheory.Sheaf.IsCoherentRing : Prop :=
   (unit (TauCeti.SheafOfModules.ringCatSheaf R)).HasFiniteTypeRelations
 
 /-- The relations between the germs of sections of `R`, regarded as sections of the unit module, are
@@ -80,7 +84,7 @@ theorem germRelations_unit {I : Type*} [Fintype I] (s : I → R.obj.obj (op U)) 
 /-- Over a coherent sheaf of rings, let `w k i` be a finite matrix of sections over `U`. The common
 relations between the germs of its columns, that is, the vectors killed by the matrix, are finitely
 spanned near every point of `U`. -/
-theorem isFinitelySpannedNear_iInf_ker [IsCoherentRing R] {I K : Type*} [Finite I] [Fintype K]
+theorem isFinitelySpannedNear_iInf_ker [R.IsCoherentRing] {I K : Type*} [Finite I] [Fintype K]
     (w : K → I → R.obj.obj (op U)) (hx : x ∈ U) :
     IsFinitelySpannedNear (R := R) (U := U) (fun y hy ↦
       ⨅ i, LinearMap.ker (Fintype.linearCombination ↑(TopCat.Presheaf.stalk R.obj y)
@@ -113,13 +117,12 @@ theorem isFinitelySpannedNear_iInf_ker [IsCoherentRing R] {I K : Type*} [Finite 
     refine Eq.trans ?_ (congrArg (Submodule.map _) (germRelations_unit _ hy).symm)
     refine Fintype.span_range_inf_ker_eq_map _
       (LinearMap.id (M := ↑(TopCat.Presheaf.stalk R.obj y))) Function.injective_id _ _ fun j ↦ ?_
-    simp only [LinearMap.id_apply, Fintype.linearCombination_apply, smul_eq_mul]
-    refine (map_sum _ _ _).trans (Finset.sum_congr rfl fun k _ ↦ (map_mul _ _ _).trans ?_)
-    exact congrArg _ (germ_res_apply R.obj _ y hy (w k a))
+    exact (germ_sum_mul_map y (homOfLE hVU) hy (r j) fun k ↦ w k a).trans
+      (by simp [Fintype.linearCombination_apply])
 
 /-- Over a coherent sheaf of rings, the relations between finitely many sections of a sheaf of
 modules of finite presentation are of finite type. -/
-instance (priority := 100) hasFiniteTypeRelations_of_isFinitePresentation [IsCoherentRing R]
+instance (priority := 100) hasFiniteTypeRelations_of_isFinitePresentation [R.IsCoherentRing]
     [hM : M.IsFinitePresentation] : M.HasFiniteTypeRelations where
   isFinitelySpannedNear_fin U n t x hx := by
     classical
@@ -164,7 +167,7 @@ theorem IsFinitePresentation.of_hasFiniteTypeRelations [hM : M.IsFiniteType]
 /-- **Over a coherent sheaf of rings, finite presentation is coherence**: a sheaf of modules is of
 finite presentation if and only if it is of finite type and the relations between finitely many of
 its sections are of finite type. -/
-theorem isFinitePresentation_iff_of_isCoherentRing [IsCoherentRing R] :
+theorem isFinitePresentation_iff_of_isCoherentRing [R.IsCoherentRing] :
     M.IsFinitePresentation ↔ M.IsFiniteType ∧ M.HasFiniteTypeRelations :=
   ⟨fun _ ↦ ⟨inferInstance, inferInstance⟩, fun ⟨_, _⟩ ↦ .of_hasFiniteTypeRelations⟩
 
@@ -174,7 +177,7 @@ variable (R)
 
 /-- Over a coherent sheaf of rings, the kernel of a map of sheaves of modules of finite presentation
 is of finite presentation. -/
-instance isClosedUnderKernels_isFinitePresentation [IsCoherentRing R] :
+instance isClosedUnderKernels_isFinitePresentation [R.IsCoherentRing] :
     (isFinitePresentation (TauCeti.SheafOfModules.ringCatSheaf R)).IsClosedUnderKernels where
   kernels_le := by
     rintro _ (@⟨M, N, f, k, hk, hM, hN⟩)
@@ -186,6 +189,15 @@ instance isClosedUnderKernels_isFinitePresentation [IsCoherentRing R] :
     have : IsFiniteType.{u, u, u} k.pt := .of_exact_of_mono hS
     have : HasFiniteTypeRelations k.pt := .of_mono k.ι
     exact IsFinitePresentation.of_hasFiniteTypeRelations
+
+variable {R} in
+/-- The cokernel of a map from a sheaf of modules of finite type to one of finite presentation is of
+finite presentation. -/
+instance isFinitePresentation_cokernel
+    {M N : SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf R)} (f : M ⟶ N)
+    [M.IsFiniteType] [N.IsFinitePresentation] : (cokernel f).IsFinitePresentation :=
+  IsFinitePresentation.of_exact_of_epi (ShortComplex.exact_of_g_is_cokernel
+    (.mk f (cokernel.π f) (cokernel.condition f)) (cokernelIsCokernel f))
 
 /-- The cokernel of a map of sheaves of modules of finite presentation is of finite presentation. -/
 instance isClosedUnderCokernels_isFinitePresentation :
@@ -211,16 +223,16 @@ instance isClosedUnderExtensions_isFinitePresentation :
 end Closure
 
 /-- **A criterion for coherence.** A sheaf of commutative rings `R` is coherent if every point of an
-open `U` has an open neighbourhood `V ⊆ U` such that `R(V)` is noetherian and the maps from `R(V)`
-to the stalks of `R` at the points of `V` are flat. -/
-theorem isCoherentRing_of_flat (h : ∀ (U : Opens X) (x : X), x ∈ U →
-    ∃ V ≤ U, x ∈ V ∧ IsNoetherianRing (R.obj.obj (op V)) ∧
-      ∀ y (hy : y ∈ V), (germ R.obj V y hy).hom.Flat) : IsCoherentRing R where
+open `U` has an open neighbourhood `V ⊆ U` such that `R(V)` is a coherent ring, for instance a
+noetherian one, and the maps from `R(V)` to the stalks of `R` at the points of `V` are flat. -/
+theorem _root_.CategoryTheory.Sheaf.IsCoherentRing.of_flat (h : ∀ (U : Opens X) (x : X), x ∈ U →
+    ∃ V ≤ U, x ∈ V ∧ TauCeti.IsCoherentRing (R.obj.obj (op V)) ∧
+      ∀ y (hy : y ∈ V), (germ R.obj V y hy).hom.Flat) : R.IsCoherentRing where
   isFinitelySpannedNear_fin U n s x hx := by
-    obtain ⟨V, hVU, hxV, _, hflat⟩ := h U x hx
+    obtain ⟨V, hVU, hxV, hV, hflat⟩ := h U x hx
     let a (i : Fin n) : R.obj.obj (op V) := R.obj.map (homOfLE hVU).op (s i)
     obtain ⟨m, r, hr⟩ := Submodule.fg_iff_exists_fin_generating_family.mp
-      (IsNoetherian.noetherian (LinearMap.ker (Fintype.linearCombination (R.obj.obj (op V)) a)))
+      ((Module.isCoherent_iff_forall_fg_ker.mp hV).2 n (Fintype.linearCombination _ a))
     refine .of_span hVU hxV r fun y hy ↦ ?_
     algebraize [(germ R.obj V y hy).hom]
     have : Module.Flat (R.obj.obj (op V)) ↑(TopCat.Presheaf.stalk R.obj y) := hflat y hy

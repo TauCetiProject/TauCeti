@@ -369,26 +369,6 @@ open _root_.AlgebraicGeometry.Scheme.Modules
 
 variable {M N : (Spec R).Modules}
 
-/-- The ambient cokernel of a morphism from a quasicoherent sheaf of finite type to a finitely
-presented sheaf on a spectrum is finitely presented, without a Noetherian hypothesis. -/
-instance _root_.AlgebraicGeometry.Scheme.Modules.isFinitePresentation_cokernel_spec
-    (f : M ⟶ N) [M.IsQuasicoherent] [M.IsFiniteType] [N.IsFinitePresentation] :
-    (cokernel f).IsFinitePresentation := by
-  have : N.IsQuasicoherent := SheafOfModules.instIsQuasicoherentOfIsFinitePresentation N
-  let g := (moduleSpecΓFunctor (R := R)).map f
-  have : Module.Finite R (moduleSpecΓFunctor.obj M) :=
-    finite_moduleSpecΓ M
-  have : Module.FinitePresentation R (moduleSpecΓFunctor.obj N) :=
-    finitePresentation_moduleSpecΓ N
-  have : Module.FinitePresentation R
-      ((moduleSpecΓFunctor.obj N) ⧸ LinearMap.range g.hom) :=
-    Module.finitePresentation_of_surjective (LinearMap.range g.hom).mkQ
-      (LinearMap.range g.hom).mkQ_surjective (by simp)
-  have : Module.FinitePresentation R (cokernel g : ModuleCat R) :=
-    Module.FinitePresentation.of_equiv (ModuleCat.cokernelIsoRangeQuotient g).symm.toLinearEquiv
-  exact (SheafOfModules.isFinitePresentation (Spec R).ringCatSheaf).prop_of_iso
-    (tildeCokernelIso f) (isFinitePresentation_tilde (cokernel g))
-
 /-- Over a Noetherian ring, the ambient kernel of a morphism from a quasicoherent sheaf
 of finite type to a quasicoherent sheaf is finitely presented. -/
 instance _root_.AlgebraicGeometry.Scheme.Modules.isFinitePresentation_kernel_spec

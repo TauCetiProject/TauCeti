@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Presentation
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.FiniteType
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.FinitePresentationDescent
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Basic
 
 /-!
 # Restriction criteria for finitely presented modules on schemes
@@ -19,10 +20,9 @@ open contained in a member of the cover carries a finite global presentation, an
 presentations descend. This is the finite-presentation analogue of
 `TauCeti.AlgebraicGeometry.isFiniteType_of_isFiniteType_restrict`.
 
-As an application, the cokernel of a morphism from a quasi-coherent module of finite type to a
-finitely presented module is finitely presented on every scheme: restriction to an open
-subscheme preserves cokernels, and over the spectra of the affine opens this is
-`TauCeti.AlgebraicGeometry.Scheme.Modules.isFinitePresentation_cokernel_spec`.
+The cokernel of a morphism from a module of finite type to a finitely presented module is finitely
+presented on every scheme (`AlgebraicGeometry.Scheme.Modules.isFinitePresentation_cokernel`), as
+over any sheaf of commutative rings.
 -/
 
 public section
@@ -99,34 +99,11 @@ theorem isFinitePresentation_restrict_iSup {X : Scheme.{u}} (M : X.Modules) {ι 
         (restrictFunctorCongr (V.ι.resLE_comp_ι le_rfl)).app M ≪≫
         (restrictFunctorComp (W i).ι V.ι).app M) this
 
-/-- The cokernel of a morphism from a quasi-coherent module of finite type to a finitely presented
-module is finitely presented. There is no Noetherian hypothesis. -/
+/-- The cokernel of a morphism from a module of finite type to a finitely presented module is
+finitely presented, on every scheme. This is `SheafOfModules.isFinitePresentation_cokernel`, which
+instance search does not find on its own because `X.Modules` is not reducible. -/
 instance isFinitePresentation_cokernel {X : Scheme.{u}} {M N : X.Modules} (f : M ⟶ N)
-    [M.IsQuasicoherent] [M.IsFiniteType] [N.IsFinitePresentation] :
-    (cokernel f).IsFinitePresentation := by
-  refine isFinitePresentation_of_isFinitePresentation_restrict _ (fun U : X.affineOpens ↦ U.val)
-    (iSup_affineOpens_eq_top X) fun U ↦ ?_
-  have hU := U.property
-  have : IsOpenImmersion hU.fromSpec := hU.isOpenImmersion_fromSpec
-  -- Over the spectrum `Spec Γ(X, U)`, restriction preserves the cokernel.
-  let R := restrictFunctor hU.fromSpec
-  have : (R.obj M).IsQuasicoherent := isQuasicoherent_restrictFunctor _ _
-  have : ((cokernel f).restrict hU.fromSpec).IsFinitePresentation :=
-    (SheafOfModules.isFinitePresentation (Spec Γ(X, U.val)).ringCatSheaf).prop_of_iso
-      (PreservesCokernel.iso R f).symm inferInstance
-  exact (SheafOfModules.isFinitePresentation U.val.toScheme.ringCatSheaf).prop_of_iso
-    (((restrictFunctorComp hU.isoSpec.hom hU.fromSpec).app _).symm ≪≫
-      (restrictFunctorCongr hU.isoSpec_hom_fromSpec).app _)
-    (isFinitePresentation_restrict hU.isoSpec.hom ((cokernel f).restrict hU.fromSpec))
-
-/-- Finitely presented sheaves are closed under ambient cokernels on every scheme. -/
-instance isClosedUnderCokernels_isFinitePresentation (X : Scheme.{u}) :
-    (SheafOfModules.isFinitePresentation X.ringCatSheaf).IsClosedUnderCokernels where
-  cokernels_le := by
-    rintro _ ⟨f, c, hc, hM, hN⟩
-    have := hM
-    have := hN
-    exact (SheafOfModules.isFinitePresentation X.ringCatSheaf).prop_of_iso
-      (colimit.isoColimitCocone ⟨c, hc⟩) (isFinitePresentation_cokernel f)
+    [M.IsFiniteType] [N.IsFinitePresentation] : (cokernel f).IsFinitePresentation :=
+  SheafOfModules.isFinitePresentation_cokernel (R := X.sheaf) f
 
 end AlgebraicGeometry.Scheme.Modules

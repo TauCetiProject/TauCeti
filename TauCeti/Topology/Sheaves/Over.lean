@@ -402,12 +402,9 @@ exactly when it covers `U` as a family of sets. -/
 theorem TopologicalSpace.Opens.coversTop_over_iff {X : Type*} [TopologicalSpace X] {U : Opens X}
     {ι : Type*} (Y : ι → Over U) :
     ((Opens.grothendieckTopology X).over U).CoversTop Y ↔ ∀ x ∈ U, ∃ i, x ∈ (Y i).left := by
-  rw [GrothendieckTopology.coversTop_iff_of_isTerminal _ _ Over.mkIdTerminal,
-    GrothendieckTopology.mem_over_iff]
-  refine forall₂_congr fun x _ ↦ ⟨?_, ?_⟩
-  · rintro ⟨V, f, hf, hxV⟩
-    obtain ⟨i, ⟨g⟩⟩ := (Sieve.mem_ofObjects_iff ..).mp ((Sieve.overEquiv_iff _ f).mp hf)
-    exact ⟨i, g.left.le hxV⟩
+  refine ((Opens.grothendieckTopology X).coversTop_over_mk_iff fun i ↦ (Y i).hom).trans
+    (forall₂_congr fun x _ ↦ ⟨?_, ?_⟩)
+  · rintro ⟨V, _, ⟨_, g, _, ⟨i⟩, _⟩, hxV⟩
+    exact ⟨i, g.le hxV⟩
   · rintro ⟨i, hi⟩
-    exact ⟨_, (Y i).hom, (Sieve.overEquiv_iff _ _).mpr
-      ((Sieve.mem_ofObjects_iff ..).mpr ⟨i, ⟨Over.homMk (𝟙 _)⟩⟩), hi⟩
+    exact ⟨_, (Y i).hom, Sieve.ofArrows_mk _ _ i, hi⟩

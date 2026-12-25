@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.FiniteType
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination.Ker
+import TauCeti.Topology.Sheaves.Stalks.FiniteFamilies
 
 /-!
 # Sheaves of modules whose relations are of finite type
@@ -98,10 +100,8 @@ theorem IsFinitelySpannedNear.of_eq_map [Fintype J] {N' : ∀ y ∈ V,
   rw [h y (hWV hy), ← hq y hy, Submodule.map_span, ← Set.range_comp]
   congr 2
   funext l i
-  simp only [Function.comp_apply, Fintype.linearCombination_apply, Finset.sum_apply,
-    Pi.smul_apply, smul_eq_mul, map_sum, map_mul]
-  exact Finset.sum_congr rfl fun j _ ↦ congrArg _
-    ((germ_res_apply R.obj (homOfLE hWV) y hy (r j i)).trans (hρ y (hWV hy) j i))
+  refine (germ_sum_mul_map y (homOfLE hWV) hy (q l) fun j ↦ r j i).trans ?_
+  simp [Fintype.linearCombination_apply, hρ y (hWV hy)]
 
 /-- The germs of the coordinates of a standard basis vector of `R(U)ᴵ`. -/
 private theorem germ_pi_single [DecidableEq I] (hx : x ∈ U) (i k : I) :
@@ -142,6 +142,14 @@ theorem germRelations_def (s : I → M.val.obj (op U)) (hx : x ∈ U) :
       ↑(TopCat.Presheaf.stalk R.obj x) fun i ↦ germ M.val.presheaf U x hx (s i)) :=
   (rfl)
 
+/-- Membership in `germRelations`: the linear combination of the germs vanishes. -/
+@[simp]
+theorem mem_germRelations_iff {s : I → M.val.obj (op U)} {hx : x ∈ U}
+    {c : I → ↑(TopCat.Presheaf.stalk R.obj x)} : c ∈ germRelations s x hx ↔
+      Fintype.linearCombination ↑(TopCat.Presheaf.stalk R.obj x)
+        (fun i ↦ germ M.val.presheaf U x hx (s i)) c = 0 := by
+  rw [germRelations_def, LinearMap.mem_ker]
+
 /-- The relations between the images of sections under `f : M ⟶ M'` are the combinations of their
 germs killed by the stalk map of `f`. -/
 theorem germRelations_app (f : M ⟶ M') (s : I → M.val.obj (op U)) (hx : x ∈ U) :
@@ -154,17 +162,54 @@ theorem germRelations_app (f : M ⟶ M') (s : I → M.val.obj (op U)) (hx : x �
       (congrArg LinearMap.ker (LinearMap.comp_fintypeLinearCombination _ _).symm)
 
 /-- A monomorphism does not change the relations between sections. -/
+@[simp]
 theorem germRelations_app_of_mono (f : M ⟶ M') [Mono f] (s : I → M.val.obj (op U)) (hx : x ∈ U) :
     germRelations (fun i ↦ f.val.app (op U) (s i)) x hx = germRelations s x hx := by
   rw [germRelations_app, LinearMap.ker_comp_of_ker_eq_bot _ (LinearMap.ker_eq_bot.mpr
     ((mono_iff_forall_injective_stalkMapCommRing f).mp inferInstance x))]
-  rfl
+  exact (germRelations_def s hx).symm
 
 /-- Restricting sections to a smaller open does not change the relations between their germs. -/
+@[simp]
 theorem germRelations_map (f : V ⟶ U) (s : I → M.val.obj (op U)) (hx : x ∈ V) :
     germRelations (fun i ↦ M.val.map f.op (s i)) x hx = germRelations s x (f.le hx) :=
   congrArg (fun v ↦ LinearMap.ker (Fintype.linearCombination ↑(TopCat.Presheaf.stalk R.obj x) v))
     (funext fun i ↦ germ_res_apply M.val.presheaf f x hx (s i))
+
+/-- A combination of the sections `s k` vanishes if and only if the germs of its coefficients at
+every point are a relation between the germs of the `s k`. -/
+theorem sum_smul_map_eq_zero_iff (s : I → M.val.obj (op U)) (f : V ⟶ U)
+    (a : I → R.obj.obj (op V)) :
+    ∑ k, a k • M.val.map f.op (s k) = 0 ↔
+      ∀ y (hy : y ∈ V), (fun k ↦ germ R.obj V y hy (a k)) ∈ germRelations s y (f.le hy) := by
+  have h (y : X) (hy : y ∈ V) := PresheafOfModules.germ_sum_smul_map (S := R.obj) y M.val f hy a s
+  simp only [mem_germRelations_iff]
+  refine ⟨fun h0 y hy ↦ ?_, fun H ↦ ?_⟩
+  · exact (h y hy).symm.trans ((congrArg (germ M.val.presheaf V y hy) h0).trans (map_zero _))
+  · refine TopCat.Presheaf.section_ext ⟨M.val.presheaf, M.isSheaf⟩ V _ _ fun y hy ↦ ?_
+    exact (h y hy).trans (Eq.trans (H y hy) (map_zero _).symm)
+
+/-- Relations between germs spread out: a relation `c` between the germs at `x` of the sections `s i`
+is the germ of a family `c'` of sections of `R` near `x` whose germs are relations between the germs
+of the `s i` at every point. By `sum_smul_map_eq_zero_iff`, `c'` is a relation between sections. -/
+theorem exists_germ_eq_and_forall_mem_germRelations (s : I → M.val.obj (op U)) (f : V ⟶ U)
+    (hx : x ∈ V) {c : I → ↑(TopCat.Presheaf.stalk R.obj x)}
+    (hc : c ∈ germRelations s x (f.le hx)) :
+    ∃ (W : Opens X) (hWV : W ≤ V) (hxW : x ∈ W) (c' : I → R.obj.obj (op W)),
+      (fun i ↦ germ R.obj W x hxW (c' i)) = c ∧
+        ∀ y (hy : y ∈ W), (fun i ↦ germ R.obj W y hy (c' i)) ∈
+          germRelations s y (f.le (hWV hy)) := by
+  obtain ⟨W, hWV, hxW, c', hc'⟩ := exists_le_germ_eq_family R.obj c hx
+  obtain rfl := funext hc'
+  have h {y : X} (hy : y ∈ W) := PresheafOfModules.germ_sum_smul_map (S := R.obj) y M.val
+    (homOfLE hWV ≫ f) hy c' s
+  obtain ⟨W', hW', _, hxW', H⟩ := exists_forall_germ_eq_family M.val.presheaf hxW hxW
+    (fun _ : Unit ↦ ∑ i, c' i • M.val.map (homOfLE hWV ≫ f).op (s i)) (fun _ ↦ 0)
+    fun _ ↦ (h hxW).trans ((mem_germRelations_iff.mp hc).trans (map_zero _).symm)
+  refine ⟨W', hW'.trans hWV, hxW', fun i ↦ R.obj.map (homOfLE hW').op (c' i),
+    funext fun i ↦ germ_res_apply R.obj (homOfLE hW') x hxW' _, fun y hy ↦ ?_⟩
+  simp only [germ_res_apply, mem_germRelations_iff]
+  exact (h (hW' hy)).symm.trans ((H y hy ()).trans (map_zero _))
 
 /-- Whether the relations between finitely many sections are finitely spanned near `x` can be
 checked after reindexing the sections along an equivalence. -/
