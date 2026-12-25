@@ -366,8 +366,12 @@ theorem tangent_act_eq_id_iff {x : C} (g : x ⟶ x) :
     ((ActionCategory.totalEquiv (Aut x) U).symm (k, x')).hom ?_).2 ?_
   · rw [ActionCategory.totalEquiv_symm_apply_hom_hom]
     exact hopen k
-  · rw [ActionCategory.totalEquiv_symm_apply_hom_hom, ActionCategory.totalEquiv_symm_apply_left]
-    exact ((ActionCategory.objEquiv (Aut x) U).left_inv x').symm ▸ hgerm
+  · -- `ActionCategory.back` is the inverse of `ActionCategory.objEquiv`.
+    have hback : (ActionCategory.objEquiv (Aut x) U x').back = x' :=
+      (ActionCategory.objEquiv (Aut x) U).left_inv x'
+    rw [ActionCategory.totalEquiv_symm_apply_hom_hom, ActionCategory.totalEquiv_symm_apply_left,
+      hback]
+    exact hgerm
 
 end IsProperEtaleGroupoid
 
