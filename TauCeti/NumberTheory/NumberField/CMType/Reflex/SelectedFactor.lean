@@ -264,21 +264,14 @@ theorem trace_typeFactor_tmul (Φ : CMType E) {k : IntermediateField ℚ ℂ}
 -- algebra one.
 attribute [local instance 2000] Algebra.toModule in
 /-- Over a field containing the reflex field, the selected factor has dimension the number of
-selected embeddings: the trace of `1` is the sum of its `Nat.card Φ` coordinates. -/
+selected embeddings. -/
 theorem finrank_typeFactor (Φ : CMType E) {k : IntermediateField ℚ ℂ}
     (hk : Φ.reflexField ≤ k) : Module.finrank k (Φ.typeFactor k) = Nat.card Φ := by
-  have h := Φ.trace_typeFactor hk 1
-  rw [← map_one (algebraMap k (Φ.typeFactor k)), Algebra.trace_algebraMap] at h
-  simp only [nsmul_eq_mul, mul_one, SubringClass.coe_natCast, map_one, OneMemClass.coe_one,
-    Pi.one_apply] at h
-  rcases finite_or_infinite Φ with _ | _
-  · cases nonempty_fintype Φ
-    rw [finsum_eq_sum_of_fintype, Finset.sum_const, Finset.card_univ, nsmul_one] at h
-    rw [Nat.card_eq_fintype_card]
-    exact_mod_cast h
-  · rw [finsum_of_infinite_support (by simpa using Set.infinite_univ (α := Φ))] at h
-    rw [Nat.card_eq_zero_of_infinite]
-    exact_mod_cast h
+  -- The type trace formula at `1 ⊗ 1`: the trace of `1` is `typeTrace 1 = Nat.card Φ`.
+  have h := Φ.trace_typeFactor_tmul hk 1 1
+  rw [← Algebra.TensorProduct.one_def, map_one, ← map_one (algebraMap k (Φ.typeFactor k)),
+    Algebra.trace_algebraMap, typeTrace_one] at h
+  simpa using h
 
 variable [IsReduced E]
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Examples.NumberTheory.NumberField.CMType.GaussianRationals.Basic
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Discriminant
 import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
+import TauCeti.FieldTheory.Trace
 
 /-!
 # The reflex order of `ℚ(i)`, its relative discriminant and the order of conductor three
@@ -103,22 +104,19 @@ not the relative discriminant of the reflex order, which is the unit ideal
 (`reflexDiscr_conductorThreeOrder`). -/
 theorem discr_one_three_mul_ζ : Algebra.discr ℚ ![1, 3 * ζ] = -36 := by
   have hζ : ζ ^ 2 = -1 := φ.injective (by simp [φ_ζ])
+  have h9 : (3 * ζ) ^ 2 = algebraMap ℚ K (-9) := by
+    rw [mul_pow, hζ]
+    norm_num
+  -- No rational number squares to `-9`, so `3 i` is not rational.
+  have hirr : 3 * ζ ∉ (algebraMap ℚ K).range := by
+    rintro ⟨q, hq⟩
+    have hq2 : q ^ 2 = -9 := (algebraMap ℚ K).injective (by rw [map_pow, hq, h9])
+    nlinarith [sq_nonneg q]
+  -- `ℚ(i)` has degree `2 · |Φ| = 2`; the cyclotomic instance behind
+  -- `finrank_eq_two_of_isCyclotomicExtension_four` is local to the file defining `K`.
   have h2 : Module.finrank ℚ K = 2 := by
     rw [← Φ.two_mul_card_eq_finrank, natCard_eq_one]
-  have h1 : Algebra.trace ℚ K 1 = 2 := by
-    rw [← map_one (algebraMap ℚ K), Algebra.trace_algebraMap, h2]
-    norm_num
-  have h3 : Algebra.trace ℚ K (3 * ζ) = 0 := by
-    rw [show (3 : K) * ζ = ζ + ζ + ζ by ring, map_add, map_add, trace_ζ, add_zero, add_zero]
-  have h9 : Algebra.trace ℚ K (3 * ζ * (3 * ζ)) = -18 := by
-    rw [show (3 : K) * ζ * (3 * ζ) = algebraMap ℚ K (-9) by
-      rw [show (3 : K) * ζ * (3 * ζ) = 9 * ζ ^ 2 by ring, hζ]; simp,
-      Algebra.trace_algebraMap, h2]
-    norm_num
-  rw [Algebra.discr_def, Matrix.det_fin_two]
-  simp only [Algebra.traceMatrix_apply, Algebra.traceForm_apply, Matrix.cons_val_zero,
-    Matrix.cons_val_one, one_mul, mul_one]
-  rw [h1, h3, h9]
+  rw [TauCeti.Algebra.discr_one_elem_eq_of_sq_algebraMap h2 h9 hirr]
   norm_num
 
 end TauCeti.GaussianRationalsCMType
