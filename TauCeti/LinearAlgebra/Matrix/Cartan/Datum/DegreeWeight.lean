@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.AddChar
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
-import TauCeti.Algebra.Group.AddChar.Finsupp
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
@@ -29,9 +27,6 @@ image is the positive cone `Q⁺` of the root lattice. `CartanDatum.degreeTorus`
 * `TauCeti.CartanDatum.linearCombination_root_mapRange_natCast`: the weight of `ν` as an integer
   linear combination of the simple roots.
 * `TauCeti.CartanDatum.pairing_degreeWeight_simpleTorus`: `⟨∑ⱼ νⱼ αⱼ, dᵢ hᵢ⟩ = ⟨αᵢ, κ(ν)⟩`.
-* `TauCeti.CartanDatum.addChar_degreeWeight_eq_zpow`: a character of `X` with the values
-  `q^(dᵢ⟨μ, hᵢ⟩)` at the simple roots has the value `q^⟨μ, κ(ν)⟩` at the weight of `ν`, where
-  `κ(ν) = ∑ᵢ νᵢ dᵢ hᵢ`.
 -/
 
 public section
@@ -95,16 +90,6 @@ theorem pairing_degreeWeight_simpleTorus (ν : ι →₀ ℕ) (i : ι) :
     D.pairing (D.degreeWeight ν) (D.simpleTorus i) = D.pairing (D.root i) (D.degreeTorus ν) := by
   rw [pairing_degreeWeight, pairing_degreeTorus]
   simp only [D.pairing_root_simpleTorus_comm i]
-
-/-- If a character `χ` of the weight lattice has the value `q^(dᵢ⟨μ, hᵢ⟩)` at every simple root
-`αᵢ`, then its value at `∑ᵢ νᵢ αᵢ` is `q^⟨μ, κ(ν)⟩`, where `κ(ν) = ∑ᵢ νᵢ dᵢ hᵢ`. -/
-theorem addChar_degreeWeight_eq_zpow {G : Type*} [Group G] {q : G} {μ : X} (χ : AddChar X G)
-    (h : ∀ i, χ (D.root i) = q ^ D.pairing μ (D.simpleTorus i)) (ν : ι →₀ ℕ) :
-    χ (D.degreeWeight ν) = q ^ D.pairing μ (D.degreeTorus ν) := by
-  have h' (i : ι) : χ (D.root i) = ↑(toUnits q ^ D.pairing μ (D.simpleTorus i)) := by
-    rw [h, ← map_zpow, val_toUnits_apply]
-  rw [degreeWeight_def, AddChar.map_linearCombination_eq_zpow h', ← pairing_degreeTorus,
-    ← map_zpow, val_toUnits_apply]
 
 end CartanDatum
 
