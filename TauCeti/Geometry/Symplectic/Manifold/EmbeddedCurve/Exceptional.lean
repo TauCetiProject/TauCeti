@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Adjunction
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Genus
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Positivity
 
@@ -38,8 +39,10 @@ embedded curves vanishes in every class which is not good, with no positivity hy
   discharged.
 
 The results here take `⟨c₁(TX, J), [S]⟩ = 1` as a hypothesis on the exceptional images. For the
-complex orientation of `X` it is the adjunction formula for `S`; for an arbitrary orientation the
-adjunction identity only gives `2 g - 2 = ±([S] · [S]) + κ · [S]`
+complex orientation of `X` it is the adjunction formula for `S`, so it holds for every exceptional
+image (`TauCeti.`
+`singularKronecker_firstChernClass_embeddedCurveClass_eq_one_of_mem_exceptionalImages`); for an
+arbitrary orientation the adjunction identity only gives `2 g - 2 = ±([S] · [S]) + κ · [S]`
 (`TauCeti.EmbeddedPseudoholomorphicCurve.two_mul_genus_sub_two_eq_or_eq`), so for a sphere of
 square `-1` the hypothesis says that the sign is `+`. The hypothesis cannot be dropped: for the
 orientation of `CP²` opposite to the complex one, a line `L` has square `-1`, so it is an
@@ -73,6 +76,22 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
   (G' : Type) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
   [Fact (finrank ℝ E = 2 * finrank ℂ G')]
   (o : HomologicalOrientation X E 4) (hE : finrank ℝ E = 4)
+
+/-- **Exceptional images satisfy the adjunction formula for the complex orientation.** If `X` is
+oriented by `J`, every exceptional image `S`, an embedded sphere with `[S] · [S] = -1`, has
+`⟨c₁(TX, J), [S]⟩ = 1`, that is `κ · [S] = -1`, by the adjunction formula
+`2 g - 2 = [S] · [S] - ⟨c₁(TX, J), [S]⟩` with `g = 0`. -/
+theorem singularKronecker_firstChernClass_embeddedCurveClass_eq_one_of_mem_exceptionalImages
+    {S : Set X} (hS : S ∈ exceptionalImages J
+      (((J.orientation hE).toHomologicalOrientation hE).intersectionForm hE rfl)) :
+    (((TopCat.of X).singularKronecker ℤ 2
+      (firstChernClass G' (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber)).hom
+        (embeddedCurveClass J S)).down = 1 := by
+  obtain ⟨⟨C, rfl, ⟨e⟩⟩, hsq⟩ := mem_exceptionalImages.1 hS
+  rw [embeddedCurveClass_range] at hsq ⊢
+  have h := C.two_mul_genus_sub_two_eq G' hE
+  rw [e.toHomotopyEquiv.genus_eq_zero, hsq] at h
+  omega
 
 namespace HomologicalOrientation
 
