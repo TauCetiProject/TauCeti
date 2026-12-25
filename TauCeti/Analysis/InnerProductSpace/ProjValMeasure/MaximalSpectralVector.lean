@@ -51,7 +51,9 @@ diagonal measure of the component.
   point and singular continuous analogues, in the namespace `TauCeti.ProjValMeasure`: the
   component of a maximal spectral vector in each type subspace is maximal there.
 * `TauCeti.ProjValMeasure.IsMaximalSpectralVector.acSpectrum_eq_support_restrict`: the absolutely
-  continuous spectrum is the essential closure of the set where the density of `μ_ψ` is positive.
+  continuous spectrum is the essential closure of the set where the density of `μ_ψ` is positive;
+  `TauCeti.ProjValMeasure.IsMaximalSpectralVector.mem_acSpectrum_iff_forall_Ioo` spells this out
+  on the real line with intervals `(t - ε, t + ε)`.
 * `TauCeti.ProjValMeasure.IsMaximalSpectralVector.acSpectrum_eq_support_withDensity_rnDeriv`,
   `TauCeti.ProjValMeasure.IsMaximalSpectralVector.ppSpectrum_eq_support_atomicPart`,
   `TauCeti.ProjValMeasure.IsMaximalSpectralVector.scSpectrum_eq_support_singularContinuousPart`:
@@ -250,6 +252,15 @@ theorem IsMaximalSpectralVector.acSpectrum_eq_support_restrict [SigmaFinite ν]
     P.acSpectrum ν = (ν.restrict {x | h x ≠ 0}).support := by
   rw [hψ.acSpectrum_eq_support_withDensity_rnDeriv, ← withDensity_congr_ae hh,
     support_withDensity ((measurable_rnDeriv _ _).aemeasurable.congr hh.symm)]
+
+/-- **The absolutely continuous spectrum on the real line.** If `ψ` is a maximal spectral vector
+and `h` is a version of the density `μ_ψ.rnDeriv ν`, then `t` lies in the absolutely continuous
+spectrum exactly when every interval `(t - ε, t + ε)` meets `{h ≠ 0}` in positive `ν`-measure. -/
+theorem IsMaximalSpectralVector.mem_acSpectrum_iff_forall_Ioo {P : ProjValMeasure ℝ H}
+    {ν : Measure ℝ} [SigmaFinite ν] (hψ : P.IsMaximalSpectralVector ψ) {h : ℝ → ℝ≥0∞}
+    (hh : h =ᵐ[ν] (P.diag ψ).rnDeriv ν) {t : ℝ} :
+    t ∈ P.acSpectrum ν ↔ ∀ ε > 0, 0 < ν (Ioo (t - ε) (t + ε) ∩ {x | h x ≠ 0}) := by
+  rw [hψ.acSpectrum_eq_support_restrict hh, mem_support_restrict_iff_forall_Ioo]
 
 variable [MeasurableSingletonClass X]
 

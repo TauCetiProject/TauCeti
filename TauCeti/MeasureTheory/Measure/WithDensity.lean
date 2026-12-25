@@ -43,7 +43,8 @@ extended by zero off a null-measurable set weights the restriction to that set
 A measure restricted to a measurable set and then weighted still lives on that set.
 
 The topological support of a weighted measure is also computed: it is the support of the reference
-measure restricted to the set where the density does not vanish, an almost-everywhere nonzero
+measure restricted to the set where the density does not vanish (on the real line, the points every
+interval around which meets that set in positive measure), an almost-everywhere nonzero
 density preserves it, and, when the reference measure is positive on nonempty open sets, a density
 positive on an open set and zero off its closure gives that closure as support. A measure is
 absolutely continuous with respect to itself weighted by an almost-everywhere positive density, and
@@ -83,6 +84,9 @@ requiring the reference measure itself to be sigma-finite.
   obtained by the same substitution and Jacobian factor.
 * `MeasureTheory.Measure.support_withDensity`: a measure with a density has the support of the
   reference measure restricted to the set where the density does not vanish.
+* `MeasureTheory.Measure.mem_support_restrict_iff_forall_Ioo`: on the real line, a point lies in
+  the support of a restricted measure exactly when every interval around it meets the set in
+  positive measure.
 * `MeasureTheory.Measure.support_withDensity_eq`: weighting a measure by an almost-everywhere
   nonzero density preserves its topological support.
 * `MeasureTheory.Measure.support_withDensity_eq_closure_of_subset`: for a measure positive on
@@ -286,6 +290,13 @@ theorem support_withDensity {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
     Filter.ext fun s ↦ ae_withDensity_iff_ae_restrict' (p := (· ∈ s)) hf
   exact (ae_le_iff_absolutelyContinuous.1 h.le).support_mono.antisymm
     (ae_le_iff_absolutelyContinuous.1 h.ge).support_mono
+
+/-- On the real line, `t` lies in the support of `μ` restricted to `N`, the essential closure of
+`N`, exactly when every interval `(t - ε, t + ε)` meets `N` in positive `μ`-measure. -/
+theorem mem_support_restrict_iff_forall_Ioo {μ : Measure ℝ} {N : Set ℝ} {t : ℝ} :
+    t ∈ (μ.restrict N).support ↔ ∀ ε > 0, 0 < μ (Set.Ioo (t - ε) (t + ε) ∩ N) := by
+  simp [Metric.nhds_basis_ball.mem_measureSupport, Real.ball_eq_Ioo,
+    restrict_apply measurableSet_Ioo]
 
 /-- If a measurable density is positive on an open set and zero off its closure, then its weighted
 measure has topological support equal to that closure, provided the reference measure is positive
