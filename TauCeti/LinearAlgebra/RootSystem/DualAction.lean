@@ -197,7 +197,8 @@ the Galois action on the cocharacter lattice of the based root datum. -/
 noncomputable def dualGaloisRepresentation : Representation R Γ N :=
   P.flip.weightRepresentation (dualGaloisAction μ)
 
-/-- The weights of the dual root pairing are the coweights of the original pairing. -/
+/-- The weight representation of the dual action on `P.flip` equals the coweight
+representation of the original action on `P`. -/
 theorem weightRepresentation_dualGaloisAction :
     P.flip.weightRepresentation (dualGaloisAction μ) = P.dualGaloisRepresentation μ :=
   (rfl)

@@ -10,12 +10,14 @@ public import TauCeti.LinearAlgebra.RootSystem.DualAction
 /-!
 # The dual action on a based root pairing
 
-For the pinned dual group the action on the root datum must take
-values in automorphisms of the based root datum. An action on a based
-root pairing gives such an action on the dual base. Forgetting the
-bases recovers the dual Galois action and its representation on
-coweights. In particular the two weight representations preserve
-the evaluation pairing.
+The action on the root datum of a pinned dual group preserves the dual
+base. Given a monoid action preserving the original base, `dualAction`
+constructs the corresponding action on the dual base. Forgetting the
+base recovers `RootPairing.dualGaloisAction` by `subtype_comp_dualAction`.
+
+Dualization commutes with restriction along a homomorphism. Applying it
+twice recovers the original action, so the dual action is trivial exactly
+when the original one is.
 
 See K. Buzzard and T. Gee, *The conjectural connections between automorphic
 representations and Galois representations*, §2.1 (arXiv:1009.0785).
