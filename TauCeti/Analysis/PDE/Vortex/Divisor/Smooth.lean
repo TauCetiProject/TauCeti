@@ -549,10 +549,8 @@ theorem exists_forall_norm_orthogonalRightInverse_le_and_orthogonalLeftInverse_l
       ‖ContinuousLinearMap.orthogonalRightInverse sobolevFieldValues
         (sobolevGaugeFixedOperator (polynomialVortexLp (P y)))‖ ≤ M ∧
       ‖(sobolevGaugeFixedAdjoint (polynomialVortexLp (P y))).orthogonalLeftInverse‖ ≤ M := by
-  obtain ⟨C₁, hC₁⟩ := hK.exists_bound_of_continuousOn
-    (E := Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤ →L[ℝ] (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2))
-    (continuous_orthogonalRightInverse_sobolevGaugeFixedOperator_polynomialVortexLp hm
-      hmonic hdeg hcoeff).continuousOn
+  obtain ⟨C₁, hC₁⟩ := exists_norm_orthogonalRightInverse_sobolevGaugeFixedOperator_le_of_isCompact
+    hm hmonic hdeg hcoeff hK
   obtain ⟨C₂, hC₂⟩ := hK.exists_bound_of_continuousOn
     (E := Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤ →L[ℝ] (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2))
     (continuous_orthogonalLeftInverse_sobolevGaugeFixedAdjoint_polynomialVortexLp hm
