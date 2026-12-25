@@ -6,19 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialOperator.PrincipalSymbol.Section
+import TauCeti.Geometry.Manifold.Boundary.Invariance
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
+import TauCeti.Topology.FiberBundle.Separation
 
 /-!
 # Left cancellation by an operator with injective principal symbol
 
-Suppose that `P` acts between smooth real vector bundles and its principal symbol is injective
-at every nonzero cotangent vector. On a positive-dimensional manifold without boundary,
-`P ∘ Q = 0` then forces any finite-order differential operator `Q` to vanish. The operator `P`
-itself can have nonzero solutions, for example parallel sections for a connection.
-
-We first cancel the principal symbol at one covector. Varying the covector and using
-`TauCeti.forall_sectionPrincipalSymbol_eq_zero_iff` lowers the order of `Q`. In order zero
-the symbol at a single nonzero covector at each point detects the full value of `Q`.
+Over a positive-dimensional finite-dimensional Hausdorff manifold, it suffices to
+check the principal symbol of the outer operator at nonzero covectors over interior
+points. Its injectivity forces the principal symbol of the inner operator to vanish
+there. By polarization, every top iterated commutator then vanishes on the interior.
+It vanishes on the boundary as well by continuity. This lowers the order of the inner
+operator. At order zero a single nonzero covector detects the full value at each
+interior point.
 -/
 
 public section
@@ -62,31 +63,45 @@ theorem sectionPrincipalSymbol_eq_zero_of_comp_eq_zero {x : M} (hx : I.IsInterio
   rw [LinearMap.zero_apply, map_zero]
   exact DFunLike.congr_fun hc v
 
-/-- **Left cancellation for finite-order differential operators.** On a manifold of positive
-dimension, an operator whose principal symbol is injective away from the zero section admits
-no nonzero differential operator with image in its kernel. -/
+/-- **Left cancellation for finite-order differential operators.** On a positive-dimensional
+finite-dimensional manifold, it suffices that the outer symbol be injective at nonzero
+covectors over interior points. Continuity of the iterated commutator sections propagates
+the vanishing to the boundary. -/
 theorem comp_eq_zero_iff_of_injective_sectionPrincipalSymbol [Nontrivial E]
-    [BoundarylessManifold I M] (hP : P ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ _ _ m)
+    (hP : P ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ _ _ m)
     (hQ : Q ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ _ _ k)
-    (hσ : ∀ (x : M) (ξ : TangentSpace I x →L[ℝ] ℝ), ξ ≠ 0 →
-      Function.Injective (sectionPrincipalSymbol I BoundarylessManifold.isInteriorPoint
-        ⟨P, hP⟩ ξ)) :
+    (hσ : ∀ (x : M) (hx : I.IsInteriorPoint x) (ξ : TangentSpace I x →L[ℝ] ℝ), ξ ≠ 0 →
+      Function.Injective (sectionPrincipalSymbol I hx ⟨P, hP⟩ ξ)) :
     P ∘ₗ Q = 0 ↔ Q = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, LinearMap.comp_zero]⟩
+  have vanish (t : Cₛ^∞⟮I; F', W⟯) (ht : ∀ x, I.IsInteriorPoint x → t x = 0) : t = 0 := by
+    have he := Continuous.ext_on (I.dense_interior_of_finiteDimensional (M := M))
+      t.contMDiff.continuous (0 : Cₛ^∞⟮I; F', W⟯).contMDiff.continuous (fun x hx ↦ by
+        change (⟨x, t x⟩ : TotalSpace F' W) = ⟨x, (0 : W x)⟩
+        rw [ht x hx])
+    exact ContMDiffSection.ext fun x ↦ TotalSpace.mk_injective x (congrFun he x)
   induction k with
   | zero =>
-    refine LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ ?_
-    have hx : I.IsInteriorPoint x := BoundarylessManifold.isInteriorPoint
+    refine LinearMap.ext fun s ↦ vanish _ fun x hx ↦ ?_
     obtain ⟨ξ, hξ⟩ := exists_ne (0 : TangentSpace I x →L[ℝ] ℝ)
-    have hz := sectionPrincipalSymbol_eq_zero_of_comp_eq_zero hx hP hQ h (hσ x ξ hξ)
+    have hz := sectionPrincipalSymbol_eq_zero_of_comp_eq_zero hx hP hQ h (hσ x hx ξ hξ)
     have he := sectionPrincipalSymbol_mvfderiv hx ⟨Q, hQ⟩ (covectorLift I hx ξ) s
     rw [mvfderiv_covectorLift, hz] at he
     simpa using he.symm
   | succ k ih =>
     apply ih
-    refine (forall_sectionPrincipalSymbol_eq_zero_iff ⟨Q, hQ⟩).mp fun x ξ ↦ ?_
-    by_cases hξ : ξ = 0
-    · exact hξ.symm ▸ sectionPrincipalSymbol_zero_covector _ (Nat.succ_ne_zero k) ⟨Q, hQ⟩
-    exact sectionPrincipalSymbol_eq_zero_of_comp_eq_zero _ hP hQ h (hσ x ξ hξ)
+    let R : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ (k + 1) :=
+      ⟨Q, hQ⟩
+    refine (commutatorSymbol_eq_zero_iff R).mp ?_
+    refine MultilinearMap.ext fun f ↦ LinearMap.ext fun s ↦ vanish _ fun x hx ↦ ?_
+    have hz (ξ : TangentSpace I x →L[ℝ] ℝ) : sectionPrincipalSymbol I hx R ξ = 0 := by
+      by_cases hξ : ξ = 0
+      · exact hξ.symm ▸ sectionPrincipalSymbol_zero_covector hx (Nat.succ_ne_zero k) R
+      exact sectionPrincipalSymbol_eq_zero_of_comp_eq_zero hx hP hQ h (hσ x hx ξ hξ)
+    have hc : sectionCommutatorSymbol I hx R = 0 := by
+      simpa using compMultilinearMap_sectionCommutatorSymbol_eq_of_apply_const
+        hx R LinearMap.id 0 (by simp) (by simp [hz])
+    rw [← sectionCommutatorSymbol_mvfderiv hx, hc]
+    simp
 
 end TauCeti

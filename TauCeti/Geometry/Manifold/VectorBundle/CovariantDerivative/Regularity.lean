@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
 import Mathlib.Geometry.Manifold.BumpFunction
 import Mathlib.Geometry.Manifold.VectorBundle.Hom
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
 
 /-!
 # Regularity of covariant derivatives along vector fields
@@ -156,6 +157,14 @@ theorem smoothCovariantDerivative_apply (cov : CovariantDerivative I F V)
     [ContMDiffCovariantDerivative cov ∞] (σ : Cₛ^∞⟮I; F, V⟯) (x : M) :
     cov.smoothCovariantDerivative σ x = cov σ x :=
   (rfl)
+
+/-- In dimension zero every section is parallel. -/
+theorem smoothCovariantDerivative_eq_zero_of_subsingleton [Subsingleton E]
+    (cov : CovariantDerivative I F V) [ContMDiffCovariantDerivative cov ∞] :
+    cov.smoothCovariantDerivative = 0 := by
+  refine LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ ?_
+  ext v
+  rw [Subsingleton.elim v 0, map_zero, map_zero]
 
 omit [IsManifold I 1 M] in
 /-- **The Leibniz rule for smooth sections**: `∇(a σ) = a ∇σ + da ⊗ σ` for a smooth function `a`

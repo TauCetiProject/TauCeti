@@ -34,6 +34,8 @@ covector `ξ`, so `∇_X` is of Dirac type for every fibre metric on `V`.
 
 * `CovariantDerivative.alongVectorField_mem_differentialOperators_one`: `∇_X` is a differential
   operator of order at most one.
+* `CovariantDerivative.alongVectorField_smulCommutator_pow_succ`: differentiating a commutator
+  of an operator with parallel values removes one factor.
 * `CovariantDerivative.tsupport_alongVectorField_apply_subset`: `∇_X` does not enlarge supports.
 * `CovariantDerivative.sectionPrincipalSymbol_alongVectorField`: the principal symbol of `∇_X` is
   `ξ ↦ ξ(X) Id`.
@@ -95,6 +97,36 @@ theorem smoothCovariantDerivative_mem_differentialOperators_one :
   simp only [sub_apply, add_apply, smul_apply, ContinuousLinearMap.smulRight_apply]
   module
 
+section
+
+variable {S : Type*} [AddCommMonoid S] [Module ℝ S] [Module C^∞⟮I, M; ℝ⟯ S]
+  [IsScalarTower ℝ C^∞⟮I, M; ℝ⟯ S]
+  {Z : S →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯}
+  (f : C^∞⟮I, M; ℝ⟯)
+
+/-- For an operator with parallel values along `X`, differentiation of an iterated
+commutator with `f` removes one commutator and supplies the factor `-n X(f)`. -/
+theorem alongVectorField_smulCommutator_pow_succ
+    (h : ∀ s, cov.alongVectorField X (Z s) = 0) (n : ℕ) (s : S) (x : M) :
+    cov.alongVectorField X (((smulCommutator ℝ f) ^ (n + 1)) Z s) x =
+      (-((n : ℝ) + 1) * mvfderiv I f x (X x)) •
+        (((smulCommutator ℝ f) ^ n) Z s x) := by
+  induction n generalizing s with
+  | zero =>
+    rw [pow_succ', pow_zero, mul_one]
+    simp only [Nat.cast_zero, smulCommutator_apply_apply, map_sub, alongVectorField_smul,
+      h, ContMDiffSection.coe_sub, Pi.sub_apply, ContMDiffSection.coe_zero, Pi.zero_apply,
+      one_apply_eq_self]
+    module
+  | succ n ih =>
+    rw [pow_succ' _ (n + 1), mul_apply_eq_comp, smulCommutator_apply_apply, map_sub,
+      ContMDiffSection.coe_sub, Pi.sub_apply, alongVectorField_smul, ih, ih, pow_succ' _ n,
+      mul_apply_eq_comp, smulCommutator_apply_apply, ContMDiffSection.coe_sub, Pi.sub_apply,
+      ContMDiffSection.smul_apply, Nat.cast_succ]
+    module
+
+end
+
 variable [FiniteDimensional ℝ E] [T2Space M]
 
 /-- The covariant derivative along a smooth vector field does not enlarge supports. -/
@@ -139,6 +171,19 @@ theorem sectionPrincipalSymbol_smoothCovariantDerivative_apply {x : M} (hx : I.I
   rw [ContMDiffSection.evalLinearMap_apply, sectionPrincipalSymbol_mvfderiv_of_order_one,
     smoothCovariantDerivative_apply, smoothCovariantDerivative_apply, apply_smul,
     add_sub_cancel_left]
+
+/-- The principal symbol of a connection is injective at every nonzero covector. -/
+theorem injective_sectionPrincipalSymbol_smoothCovariantDerivative {x : M}
+    (hx : I.IsInteriorPoint x) {ξ : TangentSpace I x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
+    Function.Injective (sectionPrincipalSymbol I hx
+      ⟨cov.smoothCovariantDerivative, cov.smoothCovariantDerivative_mem_differentialOperators_one⟩
+      ξ) := by
+  obtain ⟨v, hv⟩ : ∃ v, ξ v ≠ 0 := not_forall.mp fun h ↦ hξ (ContinuousLinearMap.ext h)
+  intro s t h
+  rw [sectionPrincipalSymbol_smoothCovariantDerivative_apply,
+    sectionPrincipalSymbol_smoothCovariantDerivative_apply] at h
+  apply smul_right_injective (V x) hv
+  simpa only [ContinuousLinearMap.smulRight_apply] using DFunLike.congr_fun h v
 
 end CovariantDerivative
 
