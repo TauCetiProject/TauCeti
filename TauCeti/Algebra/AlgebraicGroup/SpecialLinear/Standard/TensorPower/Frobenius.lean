@@ -121,6 +121,8 @@ private theorem exists_hom_twist_cube_isSplitMono :
         standardRep R 2 ⊗ (standardRep R 2 ⊗ standardRep R 2),
       IsSplitMono ((forget₂ (FGComoduleCat.{u, u, u} R _) (SemimoduleCat.{u} R)).map f) := by
   let b := stdBasis R
+  -- The tensor product in `FGComoduleCat` is `⊗[R]` with the coaction `Comodule.tensor`, by
+  -- definition. So the morphism of comodules `f` is a morphism between the objects of the statement.
   let f : Comodule.Hom R (coordinateHopfAlgebra R 2)
       (standardRep R 2 ⊗[R] (frobeniusTwist R 2 2).obj (standardRep R 2))
       (standardRep R 2 ⊗[R] (standardRep R 2 ⊗[R] standardRep R 2)) :=
@@ -168,6 +170,7 @@ theorem exists_hom_frobeniusTwist_standardTensorPow_isSplitMono_forget₂_map (m
   let _ := standardPairing R
   have hη : IsSplitMono ((forget₂ (FGComoduleCat.{u, u, u} R _) (SemimoduleCat.{u} R)).map
       (η_ (standardRep R 2) (standardRep R 2))) := by
+    -- The unit of `FGComoduleCat` is `R`, and the tensor product is `⊗[R]`, by definition.
     let r : (Fin 2 → R) ⊗[R] (Fin 2 → R) →ₗ[R] R :=
       LinearMap.mul' R R ∘ₗ TensorProduct.map (LinearMap.proj 1) (LinearMap.proj 0)
     refine (FGComoduleCat.isSplitMono_forget₂_map_iff _).mpr

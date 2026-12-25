@@ -48,6 +48,8 @@ namespace Module.Basis
 variable {R : Type u} [CommSemiring R] {C : Type v} [Semiring C] [Bialgebra R C]
   {X : TauCeti.FGComoduleCat.{u, v, u} R C} {ι : Type*} (b : Module.Basis ι R X)
 
+-- The unit of `FGComoduleCat R C` is `R`, and the tensor product of `X` and `Y` is `X ⊗[R] Y`, by
+-- definition of the monoidal structure. The basis and the lemmas below use this.
 /-- For a basis `b` of a finitely generated comodule `X`, the basis of the `m`-th tensor power of
 `X` which consists of the tensors `b (i 0) ⊗ ⋯ ⊗ b (i (m - 1))`. -/
 noncomputable def tensorPow : (m : ℕ) → Module.Basis (Fin m → ι) R ↥(TauCeti.tensorPow X m)
@@ -93,6 +95,8 @@ theorem coefficientMatrix_tensorPow {R : Type u} [CommSemiring R] {C : Type v} [
     (i j : Fin m → ι) :
     coefficientMatrix (C := C) (b.tensorPow m) i j =
       ∏ s, coefficientMatrix (C := C) b (i s) (j s) := by
+  -- By definition of the monoidal structure of `FGComoduleCat R C`, the coaction of the unit is
+  -- `Comodule.trivial`, and the coaction of a tensor product is `Comodule.tensor`.
   induction m with
   | zero =>
     rw [Fin.prod_univ_zero, coefficientMatrix_apply]
