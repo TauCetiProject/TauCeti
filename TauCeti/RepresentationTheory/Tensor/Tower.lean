@@ -60,6 +60,7 @@ lemma towerTprod_comp {H : Type*} [Monoid H] (f : H →* G) :
 /-- For `A = R` the representation `towerTprod` is Mathlib's `Representation.tprod`. -/
 lemma towerTprod_eq_tprod {V : Type*} [AddCommMonoid V] [Module R V] (ρ : Representation R G V) :
     towerTprod ρ τ = ρ.tprod τ :=
-  MonoidHom.ext fun _ ↦ TensorProduct.ext' fun _ _ ↦ rfl
+  MonoidHom.ext fun _ ↦ TensorProduct.ext' fun _ _ ↦ by
+    rw [towerTprod_apply_tmul, tprod_apply, TensorProduct.map_tmul]
 
 end Representation

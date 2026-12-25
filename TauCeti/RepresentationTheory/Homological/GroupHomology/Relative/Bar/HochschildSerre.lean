@@ -10,7 +10,8 @@ public import TauCeti.RepresentationTheory.Homological.GroupHomology.Conjugation
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.H1
 
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
-import TauCeti.RepresentationTheory.Coinvariants.Quotient
+import TauCeti.RepresentationTheory.Coinvariants
+import TauCeti.RepresentationTheory.Quotient
 
 /-!
 # The Hochschild–Serre edge isomorphism for relative `H₁`
@@ -34,10 +35,8 @@ This is an edge map of the relative Hochschild–Serre spectral sequence
 `TauCeti.RelativeBarH1` one has `[h n] ⊗ m = [n] ⊗ m` for `h ∈ H`, and `[h n] ⊗ m ↦ [n] ⊗ m` is a
 well-defined cocycle with values in the coinvariants.
 
-The coefficients of the pair `(N, N ∩ H)` are the restriction `Rep.res N.subtype M`. The rules that
-evaluate maps on `[n] ⊗ m ∈ H₁(N, N ∩ H; M)` are not `simp` lemmas: `simp` replaces the carrier of
-this restriction by that of `M`, and then no longer recognizes their left-hand sides. They are used
-with `rw`.
+As with `TauCeti.RelativeBarH1.cores_mk`, the rule `conjNormalRepresentation_mk` for the action on
+`[n] ⊗ m ∈ H₁(N, N ∩ H; M)` is not a `simp` lemma and is used with `rw`.
 
 The isomorphism is natural in `(G, H, N, M)`. It follows that a map of such data which is an
 isomorphism on `H₁(N, N ∩ H; M)` and onto on the quotients `Q` is an isomorphism on `H₁(G, H; M)`.
@@ -79,69 +78,9 @@ namespace TauCeti
 namespace RelativeBarH1
 
 variable {k : Type u} {G : Type v} [CommRing k] [Group G]
-
-/-! ### Restriction to a subgroup -/
-
-section MapSubgroupOf
-
-variable {G' : Type*} [Group G'] {H N : Subgroup G} {H' N' : Subgroup G'}
-  {M : Rep.{w} k G} {M' : Rep.{w} k G'}
-
-/-- The map `H₁(N, N ∩ H; M) → H₁(N', N' ∩ H'; M')`, `[n] ⊗ m ↦ [f n] ⊗ u m`, induced by a group
-homomorphism `f : G →* G'` with `f(H) ≤ H'` and `f(N) ≤ N'` and a coefficient map
-`u : M ⟶ Res_f M'`. -/
-def mapSubgroupOf (f : G →* G') (hH : H ≤ H'.comap f) (hN : N ≤ N'.comap f)
-    (u : M ⟶ Rep.res f M') :
-    RelativeBarH1 (H.subgroupOf N) (Rep.res N.subtype M) →ₗ[k]
-      RelativeBarH1 (H'.subgroupOf N') (Rep.res N'.subtype M') :=
-  map ((f.comp N.subtype).codRestrict N' fun n ↦ hN n.property)
-    (fun _ hn ↦ hH hn) ((Rep.resFunctor N.subtype).map u)
-
-lemma mapSubgroupOf_mk (f : G →* G') (hH : H ≤ H'.comap f) (hN : N ≤ N'.comap f)
-    (u : M ⟶ Rep.res f M') (n : N) (m : M.V) :
-    mapSubgroupOf f hH hN u (mk (H.subgroupOf N) (Rep.res N.subtype M) n m) =
-      mk (H'.subgroupOf N') (Rep.res N'.subtype M') ⟨f n, Subgroup.mem_comap.1 (hN n.property)⟩
-        (u.hom m) :=
-  map_mk ..
-
-@[simp]
-lemma mapSubgroupOf_id :
-    mapSubgroupOf (.id G) H.comap_id.ge N.comap_id.ge (𝟙 M) =
-      (LinearMap.id : RelativeBarH1 (H.subgroupOf N) (Rep.res N.subtype M) →ₗ[k] _) :=
-  hom_ext fun n ↦ LinearMap.ext fun m ↦ mapSubgroupOf_mk _ _ _ _ n m
-
-/-- The maps `mapSubgroupOf` compose. -/
-lemma mapSubgroupOf_comp_mapSubgroupOf {G'' : Type*} [Group G''] {H'' N'' : Subgroup G''}
-    {M'' : Rep.{w} k G''} (f : G →* G') (hH : H ≤ H'.comap f) (hN : N ≤ N'.comap f)
-    (u : M ⟶ Rep.res f M') (f' : G' →* G'') (hH' : H' ≤ H''.comap f') (hN' : N' ≤ N''.comap f')
-    (u' : M' ⟶ Rep.res f' M'') :
-    mapSubgroupOf f' hH' hN' u' ∘ₗ mapSubgroupOf f hH hN u =
-      mapSubgroupOf (H' := H'') (N' := N'') (f'.comp f)
-        (by rw [← Subgroup.comap_comap]; exact hH.trans (Subgroup.comap_mono hH'))
-        (by rw [← Subgroup.comap_comap]; exact hN.trans (Subgroup.comap_mono hN'))
-        (u ≫ (Rep.resFunctor f).map u') :=
-  hom_ext fun n ↦ LinearMap.ext fun m ↦ by
-    simp only [LinearMap.comp_apply]
-    rw [mapSubgroupOf_mk, mapSubgroupOf_mk, mapSubgroupOf_mk]
-    simp
-
-end MapSubgroupOf
-
-variable (H N : Subgroup G) (M : Rep.{w} k G)
-
-/-- Corestriction `H₁(N, N ∩ H; M) → H₁(G, H; M)`, `[n] ⊗ m ↦ [n] ⊗ m`: the map induced by the
-inclusion of a subgroup `N`. -/
-def cores : RelativeBarH1 (H.subgroupOf N) (Rep.res N.subtype M) →ₗ[k] RelativeBarH1 H M :=
-  map N.subtype le_rfl (𝟙 _)
-
-variable {H N M} in
-lemma cores_mk (n : N) (m : M.V) :
-    cores H N M (mk (H.subgroupOf N) (Rep.res N.subtype M) n m) = mk H M n m :=
-  map_mk ..
+  (H N : Subgroup G) (M : Rep.{w} k G) [N.Normal]
 
 /-! ### The conjugation action -/
-
-variable [N.Normal]
 
 /-- The map `[n] ⊗ m ↦ [h n h⁻¹] ⊗ h • m` by which `h ∈ H` acts on `H₁(N, N ∩ H; M)`. -/
 private def conjNormalMap (h : H) :
@@ -156,8 +95,8 @@ private def conjNormalMap (h : H) :
 variable {H N M} in
 private lemma conjNormalMap_mk (h : H) (n : N) (m : M.V) :
     conjNormalMap H N M h (mk (H.subgroupOf N) (Rep.res N.subtype M) n m) =
-      mk (H.subgroupOf N) (Rep.res N.subtype M) (MulAut.conjNormal (h : G) n) (M.ρ h m) :=
-  (map_mk ..).trans (congrArg _ (conjNormalCoeff_hom_apply N M h m))
+      mk (H.subgroupOf N) (Rep.res N.subtype M) (MulAut.conjNormal (h : G) n) (M.ρ h m) := by
+  rw [conjNormalMap, map_mk, conjNormalCoeff_hom_apply, MulEquiv.coe_toMonoidHom]
 
 /-- For a normal subgroup `N` and a subgroup `H` of `G`, the action of `H` on `H₁(N, N ∩ H; M)`
 given by `h • ([n] ⊗ m) = [h n h⁻¹] ⊗ h • m`. -/
@@ -184,6 +123,7 @@ instance : IsTrivial ((conjNormalRepresentation H N M).comp (N.subgroupOf H).sub
     have hh' : h' ∈ H.subgroupOf N := (h : H).property
     refine (conjNormalRepresentation_mk (h : H) n m).trans ?_
     rw [hconj]
+    -- `h'` acts on `Rep.res N.subtype M` as `h` acts on `M`, by definition (`Rep.coe_res_obj_ρ'`).
     exact mk_conj_apply_of_mem (M := Rep.res N.subtype M) hh' n m
 
 /-- Corestriction to `H₁(G, H; M)` is invariant under the action of `H`. -/
@@ -213,21 +153,22 @@ section Edge
 
 variable {H N}
 
-private lemma exists_mul_eq (hHN : H ⊔ N = ⊤) (g : G) : ∃ n : N, ∃ h ∈ H, h * n = g := by
-  obtain ⟨h, hh, n, hn, rfl⟩ := Subgroup.mem_sup_of_normal_right.1 (hHN ▸ Subgroup.mem_top g)
-  exact ⟨⟨n, hn⟩, h, hh, rfl⟩
-
 /-- The value at `g` of the cocycle on `G`, with values in the coinvariants of
 `H₁(N, N ∩ H; M)`, which sends `(h n, m)` to the class of `[n] ⊗ m`. -/
 private def edgeCocycle (hHN : H ⊔ N = ⊤) (g : G) :
     M.V →ₗ[k] Coinvariants (conjNormalRepresentation H N M) :=
-  Coinvariants.mk _ ∘ₗ mk (H.subgroupOf N) (Rep.res N.subtype M) (exists_mul_eq hHN g).choose
+  have hg := Subgroup.mem_sup_of_normal_right.1 (hHN.ge (Subgroup.mem_top g))
+  Coinvariants.mk _ ∘ₗ mk (H.subgroupOf N) (Rep.res N.subtype M)
+    ⟨hg.choose_spec.2.choose, hg.choose_spec.2.choose_spec.1⟩
 
 private lemma edgeCocycle_mul_coe (hHN : H ⊔ N = ⊤) {h : G} (hh : h ∈ H) (n : N) (m : M.V) :
     edgeCocycle M hHN (h * n) m = Coinvariants.mk _ (mk _ _ n m) := by
-  obtain ⟨h', hh', heq⟩ := (exists_mul_eq hHN (h * n)).choose_spec
+  have hg := Subgroup.mem_sup_of_normal_right.1 (hHN.ge (Subgroup.mem_top (h * n)))
+  have hh' := hg.choose_spec.1
+  have heq := hg.choose_spec.2.choose_spec.2
   rw [edgeCocycle, LinearMap.comp_apply]
-  set n' := (exists_mul_eq hHN (h * n)).choose
+  set h' := hg.choose
+  set n' : N := ⟨hg.choose_spec.2.choose, hg.choose_spec.2.choose_spec.1⟩
   have hn : n' = (n' * n⁻¹) * n := (inv_mul_cancel_right _ _).symm
   have hmem : n' * n⁻¹ ∈ H.subgroupOf N := by
     have : (n' : G) * (n : G)⁻¹ = h'⁻¹ * h := by
@@ -238,8 +179,11 @@ private lemma edgeCocycle_mul_coe (hHN : H ⊔ N = ⊤) {h : G} (hh : h ∈ H) (
 
 private lemma edgeCocycle_mul (hHN : H ⊔ N = ⊤) (g g' : G) (m : M.V) :
     edgeCocycle M hHN (g * g') m = edgeCocycle M hHN g (M.ρ g' m) + edgeCocycle M hHN g' m := by
-  obtain ⟨n, h, hh, rfl⟩ := exists_mul_eq hHN g
-  obtain ⟨n', h', hh', rfl⟩ := exists_mul_eq hHN g'
+  obtain ⟨h, hh, n, hn, rfl⟩ := Subgroup.mem_sup_of_normal_right.1 (hHN.ge (Subgroup.mem_top g))
+  obtain ⟨h', hh', n', hn', rfl⟩ :=
+    Subgroup.mem_sup_of_normal_right.1 (hHN.ge (Subgroup.mem_top g'))
+  lift n to N using hn
+  lift n' to N using hn'
   -- `(h n) (h' n') = (h h') ((h'⁻¹ n h') n')`, and `h'⁻¹` acts trivially on the coinvariants.
   have hmul : h * n * (h' * n') = h * h' * ((MulAut.conjNormal h'⁻¹ n * n' : N) : G) := by
     simp [mul_assoc]
@@ -258,7 +202,9 @@ def coresCoinvariantsEquiv (hHN : H ⊔ N = ⊤) :
     (lift (edgeCocycle M hHN) (edgeCocycle_mul M hHN) fun h hh ↦ LinearMap.ext fun m ↦ by
       simpa using edgeCocycle_mul_coe M hHN hh 1 m)
     (hom_ext fun g ↦ LinearMap.ext fun m ↦ by
-      obtain ⟨n, h, hh, rfl⟩ := exists_mul_eq hHN g
+      obtain ⟨h, hh, n, hn, rfl⟩ :=
+        Subgroup.mem_sup_of_normal_right.1 (hHN.ge (Subgroup.mem_top g))
+      lift n to N using hn
       rw [LinearMap.comp_apply, LinearMap.comp_apply, lift_mk, edgeCocycle_mul_coe M hHN hh,
         coresCoinvariants_mk, cores_mk, LinearMap.id_comp, mk_mul_apply_of_mem_left hh])
     (Coinvariants.hom_ext <| hom_ext fun n ↦ LinearMap.ext fun m ↦ by
@@ -286,20 +232,26 @@ lemma coresCoinvariantsEquiv_symm_mk_coe (hHN : H ⊔ N = ⊤) (n : N) (m : M.V)
       Coinvariants.mk _ (mk (H.subgroupOf N) (Rep.res N.subtype M) n m) := by
   simpa using coresCoinvariantsEquiv_symm_mk_mul M hHN H.one_mem n m
 
+/-- The kernel `N ∩ H` of `H → G ⧸ N` acts trivially on `H₁(N, N ∩ H; M)`. -/
+private instance : IsTrivial ((conjNormalRepresentation H N M).comp
+    ((QuotientGroup.mk' N).comp H.subtype).ker.subtype) where
+  out h := IsTrivial.out (ρ := (conjNormalRepresentation H N M).comp (N.subgroupOf H).subtype)
+    ⟨h, Subgroup.mem_subgroupOf.2 ((QuotientGroup.eq_one_iff _).1 (MonoidHom.mem_ker.1 h.property))⟩
+
 /-- If `HN = G`, the group `G ⧸ N` acts on `H₁(N, N ∩ H; M)`: the class of `h ∈ H` acts by
 `[n] ⊗ m ↦ [h n h⁻¹] ⊗ h • m`. -/
 def quotientConjNormalRepresentation (hHN : H ⊔ N = ⊤) :
     Representation k (G ⧸ N) (RelativeBarH1 (H.subgroupOf N) (Rep.res N.subtype M)) :=
-  ((conjNormalRepresentation H N M).ofQuotient (N.subgroupOf H)).comp
-    (Subgroup.quotientSubgroupOfMulEquivOfSupEqTop H N hHN).symm.toMonoidHom
+  (conjNormalRepresentation H N M).ofSurjective ((QuotientGroup.mk' N).comp H.subtype)
+    (QuotientGroup.mk'_comp_subtype_surjective_of_sup_eq_top hHN)
 
 @[simp]
 lemma quotientConjNormalRepresentation_coe (hHN : H ⊔ N = ⊤) (h : H) :
     quotientConjNormalRepresentation M hHN ((h : G) : G ⧸ N) =
       conjNormalRepresentation H N M h := by
-  refine LinearMap.ext fun x ↦ ?_
-  rw [quotientConjNormalRepresentation, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    Subgroup.quotientSubgroupOfMulEquivOfSupEqTop_symm_apply_mk, ofQuotient_coe_apply]
+  rw [quotientConjNormalRepresentation]
+  -- The class of `h` is the value at `h` of `H → G → G ⧸ N`, by definition.
+  exact ofSurjective_apply _ ((QuotientGroup.mk' N).comp H.subtype) _ h
 
 /-- The coinvariants of `H₁(N, N ∩ H; M)` under `H` are those under `G ⧸ N`. -/
 def coinvariantsQuotientEquiv (hHN : H ⊔ N = ⊤) :
@@ -318,6 +270,12 @@ lemma coinvariantsQuotientEquiv_mk (hHN : H ⊔ N = ⊤)
     coinvariantsQuotientEquiv M hHN (Coinvariants.mk _ x) = Coinvariants.mk _ x :=
   Coinvariants.compMap_mk ..
 
+@[simp]
+lemma coinvariantsQuotientEquiv_symm_mk (hHN : H ⊔ N = ⊤)
+    (x : RelativeBarH1 (H.subgroupOf N) (Rep.res N.subtype M)) :
+    (coinvariantsQuotientEquiv M hHN).symm (Coinvariants.mk _ x) = Coinvariants.mk _ x := by
+  rw [LinearEquiv.symm_apply_eq, coinvariantsQuotientEquiv_mk]
+
 /-- **The Hochschild–Serre edge isomorphism** `H₁(N, N ∩ H; M)_(G/N) ≅ H₁(G, H; M)`, for `N` normal
 in `G` and `HN = G`. -/
 def coresQuotientCoinvariantsEquiv (hHN : H ⊔ N = ⊤) :
@@ -328,8 +286,8 @@ def coresQuotientCoinvariantsEquiv (hHN : H ⊔ N = ⊤) :
 lemma coresQuotientCoinvariantsEquiv_mk (hHN : H ⊔ N = ⊤)
     (x : RelativeBarH1 (H.subgroupOf N) (Rep.res N.subtype M)) :
     coresQuotientCoinvariantsEquiv M hHN (Coinvariants.mk _ x) = cores H N M x := by
-  rw [coresQuotientCoinvariantsEquiv, LinearEquiv.trans_apply, ← coinvariantsQuotientEquiv_mk,
-    LinearEquiv.symm_apply_apply, coresCoinvariantsEquiv_apply, coresCoinvariants_mk]
+  rw [coresQuotientCoinvariantsEquiv, LinearEquiv.trans_apply, coinvariantsQuotientEquiv_symm_mk,
+    coresCoinvariantsEquiv_apply, coresCoinvariants_mk]
 
 @[simp]
 lemma coresQuotientCoinvariantsEquiv_symm_mk_coe (hHN : H ⊔ N = ⊤) (n : N) (m : M.V) :
@@ -346,15 +304,6 @@ section Naturality
 variable {H N M} {G' : Type*} [Group G'] {H' N' : Subgroup G'} [N'.Normal] {M' : Rep.{w} k G'}
   (f : G →* G') (hH : H ≤ H'.comap f) (hN : N ≤ N'.comap f) (u : M ⟶ Rep.res f M')
 
-omit [N.Normal] [N'.Normal] in
-/-- Corestriction is natural. -/
-lemma map_cores (x : RelativeBarH1 (H.subgroupOf N) (Rep.res N.subtype M)) :
-    map f hH u (cores H N M x) = cores H' N' M' (mapSubgroupOf f hH hN u x) := by
-  induction x using induction_on with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | mk n m => rw [cores_mk, map_mk, mapSubgroupOf_mk, cores_mk]
-
 /-- The maps `mapSubgroupOf` commute with the conjugation actions. -/
 lemma mapSubgroupOf_conjNormalRepresentation (h : H)
     (x : RelativeBarH1 (H.subgroupOf N) (Rep.res N.subtype M)) :
@@ -368,8 +317,7 @@ lemma mapSubgroupOf_conjNormalRepresentation (h : H)
         Subgroup.mem_comap.1 (hN (Subtype.property _))⟩ : N') =
         MulAut.conjNormal (f h) ⟨f n, Subgroup.mem_comap.1 (hN n.property)⟩ := Subtype.ext (by simp)
     rw [conjNormalRepresentation_mk, mapSubgroupOf_mk, mapSubgroupOf_mk,
-      conjNormalRepresentation_mk, hconj]
-    exact congrArg _ (Rep.hom_comm_apply u h m)
+      conjNormalRepresentation_mk, hconj, Rep.hom_comm_apply, Rep.coe_res_obj_ρ']
 
 /-- `mapSubgroupOf` as an intertwining map, for the action of `H` through `f` on its target. -/
 private def mapSubgroupOfIntertwining :
@@ -377,6 +325,10 @@ private def mapSubgroupOfIntertwining :
       ((f.comp H.subtype).codRestrict H' fun h ↦ hH h.property)) where
   __ := mapSubgroupOf f hH hN u
   isIntertwining' h := LinearMap.ext (mapSubgroupOf_conjNormalRepresentation f hH hN u h)
+
+private lemma coe_mapSubgroupOfIntertwining :
+    ⇑(mapSubgroupOfIntertwining f hH hN u) = mapSubgroupOf f hH hN u :=
+  rfl
 
 /-- The map `H₁(N, N ∩ H; M)_H → H₁(N', N' ∩ H'; M')_(H')` on the coinvariants of the conjugation
 actions induced by `f` and `u`. -/
@@ -390,9 +342,8 @@ def mapCoinvariants :
 lemma mapCoinvariants_mk (x : RelativeBarH1 (H.subgroupOf N) (Rep.res N.subtype M)) :
     mapCoinvariants f hH hN u (Coinvariants.mk _ x) =
       Coinvariants.mk _ (mapSubgroupOf f hH hN u x) := by
-  rw [mapCoinvariants, LinearMap.comp_apply, Coinvariants.map_mk, Coinvariants.compMap_mk]
-  -- The underlying function of `mapSubgroupOfIntertwining` is `mapSubgroupOf` by definition.
-  rfl
+  rw [mapCoinvariants, LinearMap.comp_apply, Coinvariants.map_mk, Coinvariants.compMap_mk,
+    coe_mapSubgroupOfIntertwining]
 
 @[simp]
 lemma mapCoinvariants_id :
@@ -431,15 +382,16 @@ theorem map_bijective_of_mapSubgroupOf_bijective (hHN : H ⊔ N = ⊤) (hHN' : H
   have hco : Function.Bijective (mapCoinvariants f hH hN u) := by
     rw [mapCoinvariants, LinearMap.coe_comp]
     refine (Coinvariants.compMap_bijective _ _ _ fun h' ↦ ?_).comp
-      (IntertwiningMap.coinvariantsMap_bijective _ hbij)
+      (IntertwiningMap.coinvariantsMap_bijective _ (coe_mapSubgroupOfIntertwining f hH hN u ▸ hbij))
     -- The class of `h'` modulo `N'` is that of `f h` for some `h ∈ H`.
-    obtain ⟨n', _, ⟨h, hh, rfl⟩, heq⟩ := exists_mul_eq hHN' (h' : G')
+    obtain ⟨_, ⟨h, hh, rfl⟩, n', hn', heq⟩ :=
+      Subgroup.mem_sup_of_normal_right.1 (hHN'.ge (Subgroup.mem_top (h' : G')))
     refine ⟨⟨h, hh⟩, apply_eq_of_coe_eq (conjNormalRepresentation H' N' M') (N'.subgroupOf H')
       ⟨f h, hH hh⟩ h' ?_⟩
-    simp [QuotientGroup.eq, Subgroup.mem_subgroupOf, ← heq]
+    simp [QuotientGroup.eq, Subgroup.mem_subgroupOf, ← heq, hn']
   have hcomp : map f hH u ∘ coresCoinvariantsEquiv M hHN =
       coresCoinvariantsEquiv M' hsup ∘ mapCoinvariants f hH hN u :=
-    funext fun x ↦ map_coresCoinvariants f hH hN u x
+    funext fun x ↦ by simp [map_coresCoinvariants f hH hN u]
   exact (Function.Bijective.of_comp_iff _ (coresCoinvariantsEquiv M hHN).bijective).1
     (hcomp ▸ (coresCoinvariantsEquiv M' hsup).bijective.comp hco)
 

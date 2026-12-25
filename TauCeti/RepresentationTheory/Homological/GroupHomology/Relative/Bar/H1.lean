@@ -29,6 +29,9 @@ with the homology of that complex, and with `TauCeti.relativeGroupHomology`, is 
   `RelativeBarH1.mk H M g m = [g] ⊗ m` and the universal property `RelativeBarH1.lift`.
 * `TauCeti.RelativeBarH1.map`: the map `[g] ⊗ m ↦ [f g] ⊗ u m` induced by a map of pairs `f` and a
   coefficient map `u`.
+* `TauCeti.RelativeBarH1.mapSubgroupOf`: the map `H₁(N, N ∩ H; M) → H₁(N', N' ∩ H'; M')` induced by
+  a map of pairs which carries a subgroup `N` into `N'`.
+* `TauCeti.RelativeBarH1.cores H N M`: corestriction `H₁(N, N ∩ H; M) → H₁(G, H; M)`.
 
 ## Main results
 
@@ -37,6 +40,12 @@ with the homology of that complex, and with `TauCeti.relativeGroupHomology`, is 
   `H₁(G, H; M)`.
 * `TauCeti.RelativeBarH1.liftEquiv`: a `k`-linear map `H₁(G, H; M) → T` is the same as a family
   of `k`-linear maps `α g : M → T` vanishing on `H` and satisfying the cocycle relation.
+* `TauCeti.RelativeBarH1.map_cores`: corestriction is natural.
+
+The coefficients of a pair `(N, N ∩ H)` are the restriction `Rep.res N.subtype M`. The rules that
+evaluate maps on `[n] ⊗ m ∈ H₁(N, N ∩ H; M)` are not `simp` lemmas: `simp` replaces the carrier of
+this restriction by that of `M`, and then no longer recognizes their left-hand sides. They are used
+with `rw`.
 
 ## References
 
@@ -242,6 +251,77 @@ lemma map_comp_map (f : G →* G') (hf : H ≤ H'.comap f) (u : M ⟶ Rep.res f 
   hom_ext fun g ↦ LinearMap.ext fun m ↦ by simp
 
 end Functoriality
+
+/-! ### Restriction to a subgroup and corestriction -/
+
+section Subgroup
+
+variable {G' : Type*} [Group G'] {H N : Subgroup G} {H' N' : Subgroup G'}
+  {M : Rep.{w} k G} {M' : Rep.{w} k G'}
+
+/-- The map `H₁(N, N ∩ H; M) → H₁(N', N' ∩ H'; M')`, `[n] ⊗ m ↦ [f n] ⊗ u m`, induced by a group
+homomorphism `f : G →* G'` with `f(H) ≤ H'` and `f(N) ≤ N'` and a coefficient map
+`u : M ⟶ Res_f M'`. -/
+def mapSubgroupOf (f : G →* G') (hH : H ≤ H'.comap f) (hN : N ≤ N'.comap f)
+    (u : M ⟶ Rep.res f M') :
+    RelativeBarH1 (H.subgroupOf N) (Rep.res N.subtype M) →ₗ[k]
+      RelativeBarH1 (H'.subgroupOf N') (Rep.res N'.subtype M') :=
+  map ((f.comp N.subtype).codRestrict N' fun n ↦ hN n.property)
+    (fun _ hn ↦ hH hn) ((Rep.resFunctor N.subtype).map u)
+
+lemma mapSubgroupOf_mk (f : G →* G') (hH : H ≤ H'.comap f) (hN : N ≤ N'.comap f)
+    (u : M ⟶ Rep.res f M') (n : N) (m : M.V) :
+    mapSubgroupOf f hH hN u (mk (H.subgroupOf N) (Rep.res N.subtype M) n m) =
+      mk (H'.subgroupOf N') (Rep.res N'.subtype M') ⟨f n, Subgroup.mem_comap.1 (hN n.property)⟩
+        (u.hom m) :=
+  -- The coefficients of the target are restricted along `N → N' → G'` on the left and along
+  -- `N → G → G'` on the right; these two restrictions of `M'` agree by definition.
+  map_mk ..
+
+@[simp]
+lemma mapSubgroupOf_id :
+    mapSubgroupOf (.id G) H.comap_id.ge N.comap_id.ge (𝟙 M) =
+      (LinearMap.id : RelativeBarH1 (H.subgroupOf N) (Rep.res N.subtype M) →ₗ[k] _) :=
+  hom_ext fun n ↦ LinearMap.ext fun m ↦ by
+    rw [LinearMap.comp_apply, mapSubgroupOf_mk]
+    simp
+
+/-- The maps `mapSubgroupOf` compose. -/
+lemma mapSubgroupOf_comp_mapSubgroupOf {G'' : Type*} [Group G''] {H'' N'' : Subgroup G''}
+    {M'' : Rep.{w} k G''} (f : G →* G') (hH : H ≤ H'.comap f) (hN : N ≤ N'.comap f)
+    (u : M ⟶ Rep.res f M') (f' : G' →* G'') (hH' : H' ≤ H''.comap f') (hN' : N' ≤ N''.comap f')
+    (u' : M' ⟶ Rep.res f' M'') :
+    mapSubgroupOf f' hH' hN' u' ∘ₗ mapSubgroupOf f hH hN u =
+      mapSubgroupOf (H' := H'') (N' := N'') (f'.comp f)
+        (by rw [← Subgroup.comap_comap]; exact hH.trans (Subgroup.comap_mono hH'))
+        (by rw [← Subgroup.comap_comap]; exact hN.trans (Subgroup.comap_mono hN'))
+        (u ≫ (Rep.resFunctor f).map u') :=
+  hom_ext fun n ↦ LinearMap.ext fun m ↦ by
+    simp only [LinearMap.comp_apply]
+    rw [mapSubgroupOf_mk, mapSubgroupOf_mk, mapSubgroupOf_mk]
+    simp
+
+variable (H N M) in
+/-- Corestriction `H₁(N, N ∩ H; M) → H₁(G, H; M)`, `[n] ⊗ m ↦ [n] ⊗ m`: the map induced by the
+inclusion of a subgroup `N`. -/
+def cores : RelativeBarH1 (H.subgroupOf N) (Rep.res N.subtype M) →ₗ[k] RelativeBarH1 H M :=
+  map N.subtype (H.comap_subtype N).ge (𝟙 _)
+
+lemma cores_mk (n : N) (m : M.V) :
+    cores H N M (mk (H.subgroupOf N) (Rep.res N.subtype M) n m) = mk H M n m := by
+  rw [cores, map_mk]
+  simp
+
+/-- Corestriction is natural. -/
+lemma map_cores (f : G →* G') (hH : H ≤ H'.comap f) (hN : N ≤ N'.comap f)
+    (u : M ⟶ Rep.res f M') (x : RelativeBarH1 (H.subgroupOf N) (Rep.res N.subtype M)) :
+    map f hH u (cores H N M x) = cores H' N' M' (mapSubgroupOf f hH hN u x) := by
+  induction x using induction_on with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | mk n m => rw [cores_mk, map_mk, mapSubgroupOf_mk, cores_mk]
+
+end Subgroup
 
 end RelativeBarH1
 
