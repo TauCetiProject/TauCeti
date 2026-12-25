@@ -8,7 +8,6 @@ module
 public import TauCeti.SetTheory.Forcing.CodedPreorder.Definable
 public import TauCeti.SetTheory.Forcing.CodedPreorder.Generic
 public import TauCeti.SetTheory.Forcing.CodedPreorder.Name
-public import TauCeti.SetTheory.Forcing.CodedPreorder.Prod
 public import TauCeti.SetTheory.Forcing.PName.Extension
 public import TauCeti.SetTheory.Forcing.Projection
 
@@ -19,8 +18,7 @@ Let `P` and `Q` be preorders of forcing conditions coded in a transitive model `
 `f` be a map from the conditions of `P` to the conditions of `Q`. The map is *coded in the ground*
 (`TauCeti.Forcing.CodedPreorder.IsCodedMap`) when some element of `M` contains, among the ordered
 pairs of conditions, exactly the pairs `⟨p, f p⟩`. Images and preimages along such a map of sets
-coded in the ground are coded in the ground, by Separation in `M`. The coordinate projections of
-the coded product (`TauCeti.Forcing.CodedPreorder.prod`) are projections coded in the ground.
+coded in the ground are coded in the ground, by Separation in `M`.
 
 When `f` is moreover a projection (`TauCeti.Forcing.IsProjection`), this file proves the
 order-level theorems of `TauCeti.SetTheory.Forcing.Projection` over the ground, with genericity
@@ -66,9 +64,6 @@ the forcing theorem; it is not proved here.
 * `TauCeti.Forcing.CodedPreorder.isGeneric_map_subtype_of_isProjection`,
   `TauCeti.Forcing.CodedPreorder.map_map_subtype_eq_of_isProjection`: **the quotient lemma** over a
   ground model.
-* `TauCeti.Forcing.CodedPreorder.isProjection_fst_prodOrderIso_symm`,
-  `TauCeti.Forcing.CodedPreorder.isCodedMap_fst_prodOrderIso_symm` and their analogues for the
-  second coordinate: the coordinate projections of the coded product.
 
 ## References
 
@@ -111,16 +106,21 @@ private theorem mem_carrier_and_pair_mem_iff {f : P.Cond → Q.Cond} {F : ZFSet.
 variable (hM : M.IsTransitive) [M ⊨ Theory.zf]
 include hM
 
+/-- In a transitive model of ZF, a map is coded in the ground as soon as a definable predicate holds
+of a pair of conditions `⟨p, q⟩` exactly when `q = f p`: the code is the set of the pairs of
+conditions satisfying it, by Separation in `M`. -/
+private theorem isCodedMap_of_definable {f : P.Cond → Q.Cond} {φ : ZFSet.{u} → Prop}
+    (h : (Set.univ : Set M).Definable Language.set {v : Fin 1 → M | φ (v 0)})
+    (hφ : ∀ p q, φ (pair p.val q.val) ↔ f p = q) : IsCodedMap f :=
+  ⟨⟨_, hM.sep_mem_of_definable h (hM.prod_mem P.carrier.prop Q.carrier.prop)⟩, fun p q ↦ by
+    simpa only [mem_sep, pair_mem_prod, p.mem_carrier, q.mem_carrier, true_and] using hφ p q⟩
+
 /-- In a transitive model of ZF, the identity of the conditions of a coded preorder is coded in the
 ground, by the set of pairs `⟨p, p⟩` of conditions. -/
 theorem isCodedMap_id : IsCodedMap (id : P.Cond → P.Cond) := by
-  have h : (Set.univ : Set M).Definable Language.set
-      {v : Fin 1 → M | ∃ a : M, (v 0 : ZFSet.{u}) = pair (a : ZFSet.{u}) a} :=
-    .ofPred_exists <| hM.definable_eq_pair _ _ _ _
-  refine ⟨⟨_, hM.sep_mem_of_definable (p := fun w ↦ ∃ a : M, w = pair (a : ZFSet.{u}) a) h
-    (hM.prod_mem P.carrier.prop P.carrier.prop)⟩, fun p q ↦ ?_⟩
-  simp only [mem_sep, pair_mem_prod, id, p.mem_carrier, q.mem_carrier, true_and]
-  refine ⟨fun ⟨a, ha⟩ ↦ ?_, fun h ↦ h ▸ ⟨⟨_, p.val_mem hM⟩, rfl⟩⟩
+  refine isCodedMap_of_definable hM (φ := fun w ↦ ∃ a : M, w = pair (a : ZFSet.{u}) a)
+    (.ofPred_exists <| hM.definable_eq_pair _ _ _ _) fun p q ↦
+      ⟨fun ⟨a, ha⟩ ↦ ?_, fun h ↦ h ▸ ⟨⟨_, p.val_mem hM⟩, rfl⟩⟩
   obtain ⟨hp, hq⟩ := pair_inj.1 ha
   exact Cond.ext (hp.trans hq.symm)
 
@@ -131,22 +131,18 @@ theorem IsCodedMap.comp {g : Q.Cond → R.Cond} {f : P.Cond → Q.Cond} (hg : Is
     (hf : IsCodedMap f) : IsCodedMap (g ∘ f) := by
   obtain ⟨F, hF⟩ := hf
   obtain ⟨F', hF'⟩ := hg
-  have h : (Set.univ : Set M).Definable Language.set {v : Fin 1 → M | ∃ a c t : M,
-      (v 0 : ZFSet.{u}) = pair (a : ZFSet.{u}) c ∧ (t : ZFSet.{u}) ∈ (Q.carrier : ZFSet.{u}) ∧
-        pair (a : ZFSet.{u}) t ∈ (F : ZFSet.{u}) ∧ pair (t : ZFSet.{u}) c ∈ (F' : ZFSet.{u})} :=
-    .ofPred_exists <| .ofPred_exists <| .ofPred_exists <| (hM.definable_eq_pair _ _ _ _).inter <|
-      (Q.definable_mem_carrier _).inter <|
-        (hM.definable_pair_mem_const F.prop _ _).inter (hM.definable_pair_mem_const F'.prop _ _)
-  refine ⟨⟨_, hM.sep_mem_of_definable (p := fun w ↦ ∃ a c t : M, w = pair (a : ZFSet.{u}) c ∧
+  refine isCodedMap_of_definable hM (φ := fun w ↦ ∃ a c t : M, w = pair (a : ZFSet.{u}) c ∧
     (t : ZFSet.{u}) ∈ (Q.carrier : ZFSet.{u}) ∧ pair (a : ZFSet.{u}) t ∈ (F : ZFSet.{u}) ∧
-      pair (t : ZFSet.{u}) c ∈ (F' : ZFSet.{u})) h
-    (hM.prod_mem P.carrier.prop R.carrier.prop)⟩, fun p r ↦ ?_⟩
-  simp only [mem_sep, pair_mem_prod, p.mem_carrier, r.mem_carrier, true_and, Function.comp_apply]
+      pair (t : ZFSet.{u}) c ∈ (F' : ZFSet.{u}))
+    (.ofPred_exists <| .ofPred_exists <| .ofPred_exists <| (hM.definable_eq_pair _ _ _ _).inter <|
+      (Q.definable_mem_carrier _).inter <|
+        (hM.definable_pair_mem_const F.prop _ _).inter (hM.definable_pair_mem_const F'.prop _ _))
+    fun p r ↦ ?_
   constructor
   · rintro ⟨a, c, t, he, ht, hat, htc⟩
     obtain ⟨ha, hc⟩ := pair_inj.1 he
     have hft := (hF p ⟨t, ht⟩).1 (ha ▸ hat)
-    rw [hft]
+    rw [Function.comp_apply, hft]
     exact (hF' _ r).1 (hc ▸ htc)
   · rintro rfl
     exact ⟨⟨_, p.val_mem hM⟩, ⟨_, (g (f p)).val_mem hM⟩, ⟨_, (f p).val_mem hM⟩, rfl,
@@ -368,7 +364,7 @@ theorem isGeneric_map_subtype_of_isProjection (hf : IsProjection f) (hfc : IsCod
       obtain ⟨x, hx, hxC, hxD⟩ := hfc.exists_mem_extension_decode_eq_inter_preimage hM
         (mem_codedDenseSets.1 hD).1 H
       exact ⟨x, hx, hxC, by rw [hxD, Subtype.image_preimage_coe, Set.inter_comm]⟩)
-    (hK.subset fun _ ↦ id)
+    (hK.subset fun _ hE ↦ mem_quotientDenseSets.1 hE)
 
 /-- **The projection of the lift over a ground model.** Let `P` and `Q` be preorders coded in a
 transitive model `M` of ZF and `f` a projection from `P` to `Q` coded in `M`. If a filter `H` of `Q`
@@ -379,77 +375,10 @@ theorem map_map_subtype_eq_of_isProjection {F : Type*} [FunLike F P.Cond Q.Cond]
     [OrderHomClass F P.Cond Q.Cond] {f : F} (hf : IsProjection f) (hfc : IsCodedMap f)
     {H : PFilter Q.Cond} (hH : H.IsGeneric Q.codedDenseSets) {K : PFilter (f ⁻¹' (H : Set Q.Cond))}
     (hK : K.IsGeneric (quotientDenseSets f H)) :
-    (K.map (OrderEmbedding.subtype (· ∈ f ⁻¹' (H : Set Q.Cond)))).map f = H := by
-  refine PFilter.map_eq_of_map_le f ((PFilter.map_le_iff f).2 fun p hp ↦ ?_) fun q _ ↦
+    (K.map (OrderEmbedding.subtype (· ∈ f ⁻¹' (H : Set Q.Cond)))).map f = H :=
+  PFilter.map_map_subtype_eq fun q _ ↦
     (isGeneric_map_subtype_of_isProjection hM hf hfc hH hK).exists_mem <|
       mem_codedDenseSets.2 ⟨hfc.isCoded_setOf_apply_le_or_not_compatible hM q,
         hf.isCoinitial_setOf_apply_le_or_not_compatible q⟩
-  -- a condition above a member of the quotient has its image in `H`
-  obtain ⟨x, -, hxp⟩ := (PFilter.mem_map _).1 hp
-  exact H.mem_of_le (hf.monotone hxp) x.property
-
-/-! ### The coordinate projections of the product -/
-
-section Prod
-
-variable (P Q)
-
-/-- In a transitive model of ZF, the first coordinate of the coded product of `P` and `Q`, read
-through `TauCeti.Forcing.CodedPreorder.prodOrderIso`, is a projection. -/
-theorem isProjection_fst_prodOrderIso_symm :
-    IsProjection (Prod.fst ∘ (P.prodOrderIso Q hM).symm) :=
-  isProjection_fst.comp <| isProjection_of_isCoinitial_range (P.prodOrderIso Q hM).symm.monotone
-    (fun _ _ ↦ (P.prodOrderIso Q hM).symm.le_iff_le.1)
-    ((P.prodOrderIso Q hM).symm.surjective.range_eq ▸ IsCoinitial.univ)
-
-/-- In a transitive model of ZF, the second coordinate of the coded product of `P` and `Q`, read
-through `TauCeti.Forcing.CodedPreorder.prodOrderIso`, is a projection. -/
-theorem isProjection_snd_prodOrderIso_symm :
-    IsProjection (Prod.snd ∘ (P.prodOrderIso Q hM).symm) :=
-  isProjection_snd.comp <| isProjection_of_isCoinitial_range (P.prodOrderIso Q hM).symm.monotone
-    (fun _ _ ↦ (P.prodOrderIso Q hM).symm.le_iff_le.1)
-    ((P.prodOrderIso Q hM).symm.surjective.range_eq ▸ IsCoinitial.univ)
-
-/-- In a transitive model of ZF, the first coordinate of the coded product of `P` and `Q` is coded
-in the ground, by the set of pairs `⟨⟨a, b⟩, a⟩` with `⟨a, b⟩` a condition of the product. -/
-theorem isCodedMap_fst_prodOrderIso_symm :
-    IsCodedMap (Prod.fst ∘ (P.prodOrderIso Q hM).symm) := by
-  have h : (Set.univ : Set M).Definable Language.set {v : Fin 1 → M | ∃ a b s : M,
-      (s : ZFSet.{u}) = pair (a : ZFSet.{u}) b ∧ (v 0 : ZFSet.{u}) = pair (s : ZFSet.{u}) a} :=
-    .ofPred_exists <| .ofPred_exists <| .ofPred_exists <|
-      (hM.definable_eq_pair _ _ _ _).inter (hM.definable_eq_pair _ _ _ _)
-  refine ⟨⟨_, hM.sep_mem_of_definable (p := fun w ↦ ∃ a b s : M,
-    (s : ZFSet.{u}) = pair (a : ZFSet.{u}) b ∧ w = pair (s : ZFSet.{u}) a) h
-    (hM.prod_mem (P.prod Q hM).carrier.prop P.carrier.prop)⟩, fun c p ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := (P.prodOrderIso Q hM).surjective c
-  simp only [mem_sep, pair_mem_prod, coe_prod_carrier, Cond.mem_carrier, and_self, true_and,
-    Function.comp_apply, OrderIso.symm_apply_apply, val_prodOrderIso_apply]
-  refine ⟨fun ⟨a, b, s, hs, he⟩ ↦ Cond.ext ?_, fun h ↦ h ▸ ⟨⟨_, x.1.val_mem hM⟩,
-    ⟨_, x.2.val_mem hM⟩, ⟨pair x.1.val x.2.val,
-    by simpa using (P.prodOrderIso Q hM x).val_mem hM⟩, rfl, rfl⟩⟩
-  obtain ⟨hxs, hpa⟩ := pair_inj.1 he
-  exact (pair_inj.1 (hxs.trans hs)).1.trans hpa.symm
-
-/-- In a transitive model of ZF, the second coordinate of the coded product of `P` and `Q` is coded
-in the ground, by the set of pairs `⟨⟨a, b⟩, b⟩` with `⟨a, b⟩` a condition of the product. -/
-theorem isCodedMap_snd_prodOrderIso_symm :
-    IsCodedMap (Prod.snd ∘ (P.prodOrderIso Q hM).symm) := by
-  have h : (Set.univ : Set M).Definable Language.set {v : Fin 1 → M | ∃ a b s : M,
-      (s : ZFSet.{u}) = pair (a : ZFSet.{u}) b ∧ (v 0 : ZFSet.{u}) = pair (s : ZFSet.{u}) b} :=
-    .ofPred_exists <| .ofPred_exists <| .ofPred_exists <|
-      (hM.definable_eq_pair _ _ _ _).inter (hM.definable_eq_pair _ _ _ _)
-  refine ⟨⟨_, hM.sep_mem_of_definable (p := fun w ↦ ∃ a b s : M,
-    (s : ZFSet.{u}) = pair (a : ZFSet.{u}) b ∧ w = pair (s : ZFSet.{u}) b) h
-    (hM.prod_mem (P.prod Q hM).carrier.prop Q.carrier.prop)⟩, fun c q ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := (P.prodOrderIso Q hM).surjective c
-  simp only [mem_sep, pair_mem_prod, coe_prod_carrier, Cond.mem_carrier, and_self, true_and,
-    Function.comp_apply, OrderIso.symm_apply_apply, val_prodOrderIso_apply]
-  refine ⟨fun ⟨a, b, s, hs, he⟩ ↦ Cond.ext ?_, fun h ↦ h ▸ ⟨⟨_, x.1.val_mem hM⟩,
-    ⟨_, x.2.val_mem hM⟩, ⟨pair x.1.val x.2.val,
-    by simpa using (P.prodOrderIso Q hM x).val_mem hM⟩, rfl, rfl⟩⟩
-  obtain ⟨hxs, hqb⟩ := pair_inj.1 he
-  exact (pair_inj.1 (hxs.trans hs)).2.trans hqb.symm
-
-end Prod
 
 end TauCeti.Forcing.CodedPreorder
