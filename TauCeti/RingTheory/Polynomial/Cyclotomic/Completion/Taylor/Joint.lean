@@ -85,25 +85,24 @@ element at the universal root `z_m` of `A_m(R) = R[q]/(Φ_m)` in the variable `u
 `q = z_m (1 - u)`: it is the additive Taylor expansion `taylorAt` at `z_m`, in `X = q - z_m`,
 followed by the change of variable `X = -z_m u`. -/
 noncomputable def iota : CycloCompletion R {n | 0 < n} →ₐ[R] TaylorProduct R :=
-  AlgHom.pi fun m ↦
-    ((PowerSeries.rescaleAlgHom (-AdjoinRoot.root (cyclotomic (m : ℕ) R))).restrictScalars R).comp
-      (taylorAt m.pos (AdjoinRoot.root _) (by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]))
+  (TaylorProduct.multiplicativeCoordinates R).toAlgHom.comp <|
+    AlgHom.pi fun m ↦ taylorAt m.pos _ (aeval_root_cyclotomic R R m)
 
 variable {R}
-
-/-- The order-`m` component of `ι(x)` is the additive Taylor expansion of `x` at `z_m` after the
-change of variable `X = -z_m u`. -/
-theorem iota_apply (x : CycloCompletion R {n | 0 < n}) (m : ℕ+) :
-    iota R x m = PowerSeries.rescale (-AdjoinRoot.root (cyclotomic (m : ℕ) R))
-      (taylorAt m.pos (AdjoinRoot.root _) (by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]) x) := by
-  simp [iota, ← PowerSeries.coe_rescaleAlgHom]
 
 /-- The joint Taylor collection of `x` is the collection of its additive Taylor expansions at the
 `z_m`, after the change of variable `X = -z_m u` in every order. -/
 theorem iota_eq_multiplicativeCoordinates (x : CycloCompletion R {n | 0 < n}) :
     iota R x = TaylorProduct.multiplicativeCoordinates R fun m ↦
-      taylorAt m.pos _ (aeval_root_cyclotomic R R m) x :=
-  funext fun m ↦ by rw [iota_apply, TaylorProduct.multiplicativeCoordinates_apply]
+      taylorAt m.pos _ (aeval_root_cyclotomic R R m) x := by
+  simp [iota, funext_iff]
+
+/-- The order-`m` component of `ι(x)` is the additive Taylor expansion of `x` at `z_m` after the
+change of variable `X = -z_m u`. -/
+theorem iota_apply (x : CycloCompletion R {n | 0 < n}) (m : ℕ+) :
+    iota R x m = PowerSeries.rescale (-AdjoinRoot.root (cyclotomic (m : ℕ) R))
+      (taylorAt m.pos _ (aeval_root_cyclotomic R R m) x) := by
+  rw [iota_eq_multiplicativeCoordinates, TaylorProduct.multiplicativeCoordinates_apply]
 
 /-- **The image in additive coordinates.** A family `f` consists of the additive Taylor expansions
 at the `z_m` of an element of the completion exactly when it lies in the image of `ι` after the

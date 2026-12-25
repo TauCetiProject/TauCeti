@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import TauCeti.LinearAlgebra.Submodule.CompleteFiltration
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
-import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.RingTheory.PowerSeries.Coordinate.Basic
 
 /-!
 # The universal Taylor product and its weighted filtration
@@ -448,14 +448,15 @@ universal Taylor product which substitutes `x = -z_m u` in the component of orde
 `m`. It turns a collection of series in `x = q - z_m` into the collection of the same series in the
 variable `u` with `q = z_m (1 - u)`. -/
 noncomputable def multiplicativeCoordinates : TaylorProduct R ≃ₐ[R] TaylorProduct R :=
-  AlgEquiv.piCongrRight fun m ↦ (PowerSeries.rescaleAlgEquiv
-    (Polynomial.isUnit_root_adjoinRoot_cyclotomic R m).neg.unit).restrictScalars R
+  AlgEquiv.piCongrRight fun m ↦ (FormalCoordinate.homothety
+    (Polynomial.isUnit_root_adjoinRoot_cyclotomic R m).neg.unit).substAlgEquiv.restrictScalars R
 
 @[simp]
 theorem multiplicativeCoordinates_apply (x : TaylorProduct R) (m : ℕ+) :
     multiplicativeCoordinates R x m =
       PowerSeries.rescale (-AdjoinRoot.root (cyclotomic (m : ℕ) R)) (x m) := by
-  simp [multiplicativeCoordinates]
+  simp [multiplicativeCoordinates, FormalCoordinate.substAlgEquiv_homothety_apply,
+    -FormalCoordinate.substAlgEquiv_apply]
 
 /-- The inverse change of variable is `u = -z_m⁻¹ x`, where `z_m⁻¹ = z_m ^ (m - 1)`. -/
 @[simp]
