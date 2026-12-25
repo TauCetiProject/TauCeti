@@ -46,6 +46,7 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
   (`TauCeti.mem_partialUnitriangularSubgroup_iff_frame`), and for `l ≥ ϱ + 2` it is `U`.
 * `TauCeti.besselS ϱ T`, `TauCeti.besselH ϱ T`: the Bessel subgroup `S = Q_{ϱ+1}` and the group
   `H = H_{ϱ+1}` of isometries fixing every `e_a`, `e*_a` and `z`.
+* `TauCeti.frameFixingSubgroup_le_besselS`: the isometries fixing every frame vector lie in `S`.
 * `TauCeti.besselSimpleRootSum γ`: the sum `σ(γ)` of the entries `γ_{f_a, f_{a+1}}`.
 * `TauCeti.besselTraceMatrix ϱ T`: the matrix `C` with `tr(C u) = σ(u) + star σ(u⁻¹)`.
 * `Matrix.frameMinor T γ j`: the leading principal minor `δ_j(γ)` of the frame Gram matrix.
@@ -285,6 +286,11 @@ theorem mem_partialUnitriangularSubgroup_iff_frame {l : ℕ} (hl : l ≤ ϱ + 1)
   obtain ⟨b, hb, rfl⟩ := exists_besselFrame_eq_of_besselFloor_lt hjf hjl hl
   refine h b hb i fun c hc ↦ ?_
   simpa [hc] using hji
+
+/-- An isometry that fixes every frame vector lies in the Bessel subgroup. -/
+theorem frameFixingSubgroup_le_besselS : frameFixingSubgroup ϱ T ≤ besselS ϱ T := fun _ hg ↦
+  (mem_partialUnitriangularSubgroup_iff_frame le_rfl).2 fun b _ i _ ↦
+    (mem_frameFixingSubgroup _ _).1 hg i _ ⟨b, rfl⟩
 
 /-- The frame block `s (f_a, f_b)` of an element `s` of the Bessel subgroup `S` is upper
 unitriangular: `s f_b - f_b` is a combination of the `f_a` with `a < b`. -/
