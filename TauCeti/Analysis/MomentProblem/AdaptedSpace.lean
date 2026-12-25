@@ -132,8 +132,9 @@ private theorem exists_positiveLinearMap_le (hE : IsAdapted E) {L : E →ₗ[ℝ
   let s : PointedCone ℝ F :=
     (PointedCone.nonneg ℝ (X → ℝ)).comap (FunLike.coeLinearMap ℝ C(X, ℝ) ∘ₗ F.subtype)
   let f : F →ₗ.[ℝ] ℝ := ⟨E.comap F.subtype, L ∘ₗ F.subtype.restrict fun _ hx ↦ hx⟩
-  have hs (h : F) : h ∈ s ↔ 0 ≤ (h : C(X, ℝ)) := Iff.rfl
-  obtain ⟨G, hGf, hGs⟩ := riesz_extension s f (fun x hx ↦ hL _ hx) fun y ↦ by
+  have hs (h : F) : h ∈ s ↔ 0 ≤ (h : C(X, ℝ)) := by
+    simp [s, PointedCone.mem_comap, PointedCone.mem_nonneg, ContinuousMap.le_def, Pi.le_def]
+  obtain ⟨G, hGf, hGs⟩ := riesz_extension s f (fun x hx ↦ hL _ ((hs _).1 hx)) fun y ↦ by
     obtain ⟨e, he, c, hc, hy⟩ := Submodule.mem_sup.1 y.property
     obtain ⟨g, hgE, -, hcg⟩ := hE.exists_abs_le_of_hasCompactSupport hc
     refine ⟨⟨⟨g - e, Submodule.mem_sup_left (sub_mem hgE he)⟩, sub_mem hgE he⟩,
@@ -146,10 +147,11 @@ private theorem exists_positiveLinearMap_le (hE : IsAdapted E) {L : E →ₗ[ℝ
     { toFun φ := ⟨φ.toContinuousMap, Submodule.mem_sup_right φ.hasCompactSupport⟩
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
-  refine ⟨.mk₀ (G ∘ₗ ι) fun φ hφ ↦ hGs (ι φ) fun x ↦ hφ x, fun φ e ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩⟩
-  · have := hGs (⟨e, Submodule.mem_sup_left e.property⟩ - ι φ) (sub_nonneg.2 h)
+  refine ⟨.mk₀ (G ∘ₗ ι) fun φ hφ ↦ hGs (ι φ) ((hs _).2 (ContinuousMap.le_def.2 fun x ↦ hφ x)),
+    fun φ e ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩⟩
+  · have := hGs (⟨e, Submodule.mem_sup_left e.property⟩ - ι φ) ((hs _).2 (sub_nonneg.2 h))
     rwa [map_sub, hGE, sub_nonneg] at this
-  · have := hGs (ι φ - ⟨e, Submodule.mem_sup_left e.property⟩) (sub_nonneg.2 h)
+  · have := hGs (ι φ - ⟨e, Submodule.mem_sup_left e.property⟩) ((hs _).2 (sub_nonneg.2 h))
     rwa [map_sub, hGE, sub_nonneg] at this
 
 /-- A nonnegative continuous function agrees on a compact set `K` with a compactly supported
