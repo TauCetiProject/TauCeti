@@ -177,33 +177,6 @@ theorem eAtomicNorm_const_smul (hq : 1 ≤ q) (t : 𝕜) :
   · simp [ht, eAtomicNorm_zero hq]
   · exact eAtomicNorm_const_smul_of_ne_zero ht
 
-/-- Subadditivity of the extended atomic `(1, q)`-norm. -/
-theorem eAtomicNorm_add_le : eAtomicNorm (f + g) q μ ≤ eAtomicNorm f q μ + eAtomicNorm g q μ := by
-  rw [← tsub_le_iff_left, le_eAtomicNorm_iff]; intro c₂ a₂ ha₂ hsum₂
-  rw [tsub_le_iff_left, ← tsub_le_iff_right, le_eAtomicNorm_iff]; intro c₁ a₁ ha₁ hsum₁
-  rw [tsub_le_iff_right]
-  -- Reindex both representations together over `ℕ ⊕ ℕ`; any bijection with `ℕ` serves.
-  obtain ⟨e⟩ : Nonempty (ℕ ≃ ℕ ⊕ ℕ) := ⟨Equiv.natSumNatEquivNat.symm⟩
-  have ha (s : ℕ ⊕ ℕ) : IsHardyAtom (Sum.elim a₁ a₂ s) q μ := by
-    rcases s with n | n
-    · simpa only [Sum.elim_inl] using ha₁ n
-    · simpa only [Sum.elim_inr] using ha₂ n
-  have hsum : ∀ᵐ x ∂μ,
-      HasSum (fun n ↦ Sum.elim c₁ c₂ (e n) * Sum.elim a₁ a₂ (e n) x) ((f + g) x) := by
-    filter_upwards [hsum₁, hsum₂] with x hx₁ hx₂
-    have hx : HasSum (fun s ↦ Sum.elim c₁ c₂ s * Sum.elim a₁ a₂ s x) (f x + g x) :=
-      HasSum.sum (by simpa only [Function.comp_def, Sum.elim_inl] using hx₁)
-        (by simpa only [Function.comp_def, Sum.elim_inr] using hx₂)
-    simpa only [Function.comp_def, Pi.add_apply] using e.hasSum_iff.2 hx
-  calc eAtomicNorm (f + g) q μ
-      ≤ ∑' n, ‖Sum.elim c₁ c₂ (e n)‖ₑ :=
-        eAtomicNorm_le (c := fun n ↦ Sum.elim c₁ c₂ (e n)) (a := fun n ↦ Sum.elim a₁ a₂ (e n))
-          (fun n ↦ ha (e n)) hsum
-    _ = ∑' s, ‖Sum.elim c₁ c₂ s‖ₑ := e.tsum_eq fun s ↦ ‖Sum.elim c₁ c₂ s‖ₑ
-    _ = ∑' n, ‖c₁ n‖ₑ + ∑' n, ‖c₂ n‖ₑ := by
-        rw [Summable.tsum_sum CompleteLattice.summable CompleteLattice.summable]
-        simp only [Sum.elim_inl, Sum.elim_inr]
-
 /-- Exponent monotonicity: for `1 ≤ q₂ ≤ q₁`, `eAtomicNorm f q₂ μ ≤ eAtomicNorm f q₁ μ`. -/
 theorem eAtomicNorm_mono_exponent {q₁ q₂ : ℝ≥0∞} (hq₂ : 1 ≤ q₂) (hq : q₂ ≤ q₁) :
     eAtomicNorm f q₂ μ ≤ eAtomicNorm f q₁ μ :=
@@ -257,6 +230,15 @@ theorem eAtomicNorm_le_tsum_of_ae_hasSum {ι : Type*} [Countable ι] [Nonempty �
   have h := hx.of_norm.hasSum
   rw [(h.prod_fiberwise hrow).unique hfx] at h
   exact e.hasSum_iff.2 h
+
+/-- Subadditivity of the extended atomic `(1, q)`-norm. -/
+theorem eAtomicNorm_add_le : eAtomicNorm (f + g) q μ ≤ eAtomicNorm f q μ + eAtomicNorm g q μ := by
+  have hsum (x : X) : HasSum (fun b : Bool ↦ (bif b then f else g) x) ((f + g) x) := by
+    simpa only [Fintype.sum_bool, Bool.cond_true, Bool.cond_false, Pi.add_apply] using
+      hasSum_fintype fun b : Bool ↦ (bif b then f else g) x
+  simpa only [tsum_fintype, Fintype.sum_bool, Bool.cond_true, Bool.cond_false] using
+    eAtomicNorm_le_tsum_of_ae_hasSum (q := q) (μ := μ) (F := fun b : Bool ↦ bif b then f else g)
+      (.of_forall hsum)
 
 /-- **Mean-zero property.** If `μ univ = ∞`, then every function of finite atomic `(1, q)`-norm
 has integral zero. -/
