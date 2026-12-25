@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.Ring.Pullback.Units
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 import Mathlib.CategoryTheory.Limits.Types.Pushouts
@@ -39,6 +40,10 @@ locality of stalks.
 
 This is the criterion by which a ring fibre product along a surjection gives a pushout of
 affine schemes, which is the affine case of Ferrand's pinching construction.
+
+For any scheme pushout, the global section rings form a pullback in `CommRingCat`.
+Compatible sections and units glue uniquely, and the map on global units identifies
+`Γ(Z, ⊤)ˣ` with the pairs of units on `X` and `Y` that agree on `W`.
 
 ## Implementation notes
 
@@ -222,3 +227,34 @@ theorem isPushout_of_isPushout_base : IsPushout i j f g :=
     (fun s _ hm₁ hm₂ ↦ eq_desc h hbase hsec s.condition hm₁ hm₂)
 
 end CategoryTheory.CommSq
+
+section SectionsAndUnits
+
+open AlgebraicGeometry CategoryTheory
+
+variable {W X Y Z : Scheme.{u}} {i : W ⟶ X} {j : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
+
+open MonoidHom
+
+namespace CategoryTheory.IsPushout
+
+/-- The global sections of a pushout form a pullback square of commutative rings. -/
+theorem isPullback_appTop (h : IsPushout i j f g) :
+    IsPullback f.appTop g.appTop i.appTop j.appTop :=
+  (Scheme.Γ.map_isPullback h.op).flip
+
+/-- A global unit on a scheme pushout is determined by its restrictions to `X` and `Y`. -/
+theorem unitsMapProd_appTop_injective (h : IsPushout i j f g) :
+    Function.Injective
+      (unitsMapProd f.appTop.hom.toMonoidHom g.appTop.hom.toMonoidHom) := by
+  exact h.isPullback_appTop.units_leftExact_of_commRingCat.1
+
+/-- The global units sequence of a pushout is exact at the pair of units. -/
+theorem mulExact_unitsMapProd_appTop_unitsDivHom_appTop (h : IsPushout i j f g) :
+    Function.MulExact (unitsMapProd f.appTop.hom.toMonoidHom g.appTop.hom.toMonoidHom)
+      (unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom) := by
+  exact h.isPullback_appTop.units_leftExact_of_commRingCat.2
+
+end CategoryTheory.IsPushout
+
+end SectionsAndUnits

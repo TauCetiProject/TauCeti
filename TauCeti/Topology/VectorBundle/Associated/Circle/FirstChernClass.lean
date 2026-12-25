@@ -11,7 +11,7 @@ import TauCeti.Topology.VectorBundle.Associated.Equiv
 import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
 
 /-!
-# The first Chern classes of the inverse and the tensor product of circle bundles
+# The first Chern classes of inverses, tensor products and sections of circle bundles
 
 A principal `U(1)`-bundle `P` has the Hermitian line `P ×_{U(1)} ℂ`
 (`TauCeti.AssociatedBundle Circle P ℂ`), and its first Chern class is that of this line. The
@@ -35,7 +35,9 @@ bundle `K ⊗ E⁻¹` of the charge conjugation isomorphism
 `conj (s_ω ⊗ E) ≃ s_ω ⊗ (K ⊗ E⁻¹)`
 (`TauCeti.OrthonormalFrameBundle.chargeConjTwistEquivTwistCanonicalBundle`) has first Chern class
 `c₁(K) - c₁(E)`. The first Chern class depends only on the equivalence class of the principal
-`U(1)`-bundle (`TauCeti.PrincipalBundle.Equiv.lineFirstChernClass_eq`).
+`U(1)`-bundle (`TauCeti.PrincipalBundle.Equiv.lineFirstChernClass_eq`), and it vanishes when the
+bundle has a continuous global section `s`, since `b ↦ [s b, 1]` is then a nowhere-vanishing
+section of the line (`TauCeti.PrincipalBundle.lineFirstChernClass_eq_zero_of_continuous_section`).
 
 ## Main results
 
@@ -43,6 +45,8 @@ bundle `K ⊗ E⁻¹` of the charge conjugation isomorphism
 * `TauCeti.PrincipalBundle.lineFirstChernClass_tensor`: `c₁(P ⊗ Q) = c₁(P) + c₁(Q)`.
 * `TauCeti.PrincipalBundle.Equiv.lineFirstChernClass_eq`: equivalent principal `U(1)`-bundles have
   equal first Chern classes.
+* `TauCeti.PrincipalBundle.lineFirstChernClass_eq_zero_of_continuous_section`: a principal
+  `U(1)`-bundle with a continuous global section has a line with vanishing first Chern class.
 
 ## References
 
@@ -95,5 +99,19 @@ theorem Equiv.lineFirstChernClass_eq (ψ : Equiv Circle P Q) :
   rw [lineFirstChernClass_def, lineFirstChernClass_def]
   exact complexEulerClass_eq_of_fiberwise (finrank_self ℂ) (finrank_self ℂ)
     (ψ.continuous_associatedContinuousLinearEquiv (𝕜 := ℂ) (F := ℂ))
+
+variable {P} in
+/-- **A principal circle bundle with a continuous section has a line with vanishing first Chern
+class.** If `P` has a global section `s` that is continuous into the total space, the first Chern
+class of its line `P ×_{U(1)} ℂ` is zero. -/
+theorem lineFirstChernClass_eq_zero_of_continuous_section {s : ∀ b, P b}
+    (hs : Continuous fun b ↦ TotalSpace.mk' Circle b (s b)) :
+    lineFirstChernClass ℂ (AssociatedBundle Circle P ℂ) (finrank_self ℂ) = 0 := by
+  rw [lineFirstChernClass_def]
+  -- The section `b ↦ [s b, 1]` of the line vanishes nowhere.
+  refine complexEulerClass_eq_zero_of_forall_ne_zero ℂ _ (finrank_self ℂ)
+    (s := fun b ↦ AssociatedBundle.mk Circle (s b) (1 : ℂ))
+    (hs.totalSpaceMk_associatedBundleMk continuous_const) fun b hb ↦ ?_
+  exact one_ne_zero ((AssociatedBundle.mk_eq_zero_iff (s b) (1 : ℂ)).1 hb)
 
 end TauCeti.PrincipalBundle

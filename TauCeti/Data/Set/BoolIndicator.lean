@@ -31,6 +31,8 @@ sets is a sum over those functions.
   Boolean functions whose sets satisfy `P`.
 * `TauCeti.finsum_mem_setOf_eq_sum_setOf_eq_true`: a sum over finitely many sets as a sum over
   their Boolean functions.
+* `TauCeti.sum_filter_toFinset_eq_sum_filter_setOf_eq_true`: the same for the sets among them that
+  satisfy a second predicate `Q`, with finite sums on both sides.
 -/
 
 public section
@@ -122,5 +124,16 @@ theorem finsum_mem_setOf_eq_sum_setOf_eq_true {β : Type*} [AddCommMonoid β]
       fun M hM => ⟨fun a => decide (a ∈ M), ?_, setOf_decide_mem_eq M⟩⟩ fun _ _ => rfl).symm
   rw [Set.mem_ofPred_eq, setOf_decide_mem_eq]
   exact hM
+
+/-- A sum over those of the finitely many sets satisfying `P` that also satisfy `Q`, as a sum over
+the Boolean functions whose sets satisfy `P` and `Q`. -/
+theorem sum_filter_toFinset_eq_sum_filter_setOf_eq_true {β : Type*} [AddCommMonoid β]
+    {P : Set α → Prop} (h : {M | P M}.Finite) (Q : Set α → Prop) [DecidablePred Q]
+    (g : Set α → β) :
+    ∑ M ∈ h.toFinset with Q M, g M =
+      ∑ ω ∈ (finite_setOf_setOf_eq_true h).toFinset with Q {a | ω a = true},
+        g {a | ω a = true} := by
+  rw [Finset.sum_filter, Finset.sum_filter, ← finsum_mem_eq_finite_toFinset_sum,
+    finsum_mem_setOf_eq_sum_setOf_eq_true h fun M => if Q M then g M else 0]
 
 end TauCeti

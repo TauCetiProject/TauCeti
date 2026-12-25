@@ -57,6 +57,8 @@ the divisors of a nonzero element. All of them hold in an arbitrary Dedekind dom
   only the vanishing of almost all exponents matters.
 * `FractionalIdeal.finprod_unitOfPrime_zpow_count`: unique factorization of an invertible
   fractional ideal as a finite product of powers of the `unitOfPrime`s.
+* `FractionalIdeal.count_finprod_unitOfPrime_zpow`: the multiplicity of `v` in `∏ᶠ w, w ^ n w` is
+  `n v`, for `n` vanishing at all but finitely many primes.
 * `FractionalIdeal.units_ext_count`: invertible fractional ideals with the same multiplicities at
   every height one prime are equal.
 * `FractionalIdeal.mem_closure_unitOfPrime_of_count_eq_zero`: an invertible fractional ideal
@@ -330,6 +332,23 @@ lemma finprod_unitOfPrime_zpow_count (I : (FractionalIdeal R⁰ K)ˣ) :
   simp only [Units.coeHom_apply, Units.val_zpow_eq_zpow_val, HeightOneSpectrum.coe_unitOfPrime]
   exact (finprod_heightOneSpectrum_factorization' (K := K)
     (I := (I : FractionalIdeal R⁰ K)) (Units.ne_zero I)).symm
+
+/-- The multiplicity of `v` in `∏ᶠ w, w ^ n w` is `n v`, for `n` vanishing at all but finitely
+many primes. -/
+theorem count_finprod_unitOfPrime_zpow {n : HeightOneSpectrum R → ℤ}
+    (hn : ∀ᶠ v in Filter.cofinite, n v = 0) (v : HeightOneSpectrum R) :
+    count K v ((∏ᶠ w : HeightOneSpectrum R, w.unitOfPrime K ^ n w :
+      (FractionalIdeal R⁰ K)ˣ) : FractionalIdeal R⁰ K) = n v := by
+  have hfin : (Function.mulSupport fun w : HeightOneSpectrum R ↦ w.unitOfPrime K ^ n w).Finite :=
+    (Filter.eventually_cofinite.mp hn).subset fun w hw hc ↦ hw (by simp only [hc, zpow_zero])
+  have hmap : ((∏ᶠ w : HeightOneSpectrum R, w.unitOfPrime K ^ n w :
+        (FractionalIdeal R⁰ K)ˣ) : FractionalIdeal R⁰ K) =
+      ∏ᶠ w : HeightOneSpectrum R,
+        ((w.unitOfPrime K ^ n w : (FractionalIdeal R⁰ K)ˣ) : FractionalIdeal R⁰ K) :=
+    MonoidHom.map_finprod (Units.coeHom (FractionalIdeal R⁰ K)) hfin
+  rw [hmap]
+  simp only [Units.val_zpow_eq_zpow_val, HeightOneSpectrum.coe_unitOfPrime]
+  exact count_finprod K v n hn
 
 /-- Invertible fractional ideals are equal if their multiplicities agree at every prime. -/
 lemma units_ext_count {I J : (FractionalIdeal R⁰ K)ˣ}

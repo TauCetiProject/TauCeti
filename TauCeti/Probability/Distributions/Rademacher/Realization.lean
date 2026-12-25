@@ -23,7 +23,7 @@ coefficient laws, `MeasureTheory.Measure.lawNorm_rademacherMeasure` says that th
 `rademacherMeasure.lawNorm` is the Rademacher moment; at exponent two it is the Rademacher
 second moment (`MeasureTheory.Measure.lawNorm_rademacherMeasure_two`).
 
-The product-law calculation uses the integer sign law and its real pushforward from
+The product-law calculation uses the uniform law on sign vectors from
 `TauCeti.Probability.Distributions.Rademacher.Int`, and the cube moment identity from
 `TauCeti.Probability.Distributions.Rademacher.Moment`.
 
@@ -50,26 +50,16 @@ theorem eLpNorm_sum_smul_pi_rademacherMeasure_eq
       (Measure.pi fun _ : ι ↦ rademacherMeasure) =
         ENNReal.ofReal (rademacherMoment p x) := by
   let U := uniformOn (Set.univ : Set (ι → ℤˣ))
-  have hcast : Measurable (fun z : ι → ℤ ↦ fun i ↦ (z i : ℝ)) := by fun_prop
-  have hval : Measurable (fun ε : ι → ℤˣ ↦ fun i ↦ (ε i : ℤ)) := by fun_prop
   have hmap : U.map (fun ε i ↦ ((ε i : ℤ) : ℝ)) =
       Measure.pi (fun _ : ι ↦ rademacherMeasure) := by
-    have hU : U.map (fun ε i ↦ (ε i : ℤ)) = Measure.pi (fun _ : ι ↦ signLaw) := by
-      simpa only [U, ← Finset.coe_univ,
-        Finset.uniformOn_coe_finset_eq_uniformOfFinset] using
-        uniformOfFinset_univ_map_pi_val_eq_pi_signLaw (ι := ι)
-    calc
-      _ = (U.map (fun ε i ↦ (ε i : ℤ))).map (fun z i ↦ (z i : ℝ)) := by
-        simpa only [Function.comp_def] using (Measure.map_map hcast hval (μ := U)).symm
-      _ = _ := by
-        rw [hU, Measure.pi_map_pi (fun _ ↦ Measurable.of_discrete.aemeasurable)]
-        simp only [signLaw_map_intCast]
+    simpa only [U, ← Finset.coe_univ, Finset.uniformOn_coe_finset_eq_uniformOfFinset] using
+      uniformOfFinset_univ_map_pi_val_eq_pi_rademacherMeasure (ι := ι)
   have hsum : Continuous (fun z : ι → ℝ ↦ ∑ i, z i • x i) := by fun_prop
   calc
     _ = eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ((ε i : ℤ) : ℝ) • x i) (.ofReal p) U := by
       rw [← hmap]
       simpa only [Function.comp_def] using
-        eLpNorm_map_measure hsum.aestronglyMeasurable (hcast.comp hval).aemeasurable
+        eLpNorm_map_measure hsum.aestronglyMeasurable Measurable.of_discrete.aemeasurable
     _ = _ := by
       simpa only [Int.cast_smul_eq_zsmul, Units.smul_def, U] using
         eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment hp x

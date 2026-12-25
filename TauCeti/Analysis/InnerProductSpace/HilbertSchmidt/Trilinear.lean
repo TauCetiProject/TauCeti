@@ -118,19 +118,10 @@ theorem trilinearHilbertSchmidtEnergy_eq_zero_iff
     trilinearHilbertSchmidtEnergy T = 0 ↔ T = 0 := by
   constructor
   · intro h
-    let L := (uncurryThreefold T).toContinuousLinearMap
-    let b := (stdOrthonormalBasis 𝕜 ((E₁ ⊗[𝕜] E₂) ⊗[𝕜] E₃)).toHilbertBasis
-    have hL := L.enorm_sq_le_hilbertSchmidtEnergy b
-    have henergy : L.hilbertSchmidtEnergy b = ENNReal.ofReal (trilinearHilbertSchmidtEnergy T) := by
-      rw [hilbertSchmidtEnergy_eq_ofReal_sq_frobenius]
-      simp only [L, LinearMap.coe_toContinuousLinearMap,
-        trilinearHilbertSchmidtEnergy_eq_sq_frobenius]
-    rw [henergy, h, ENNReal.ofReal_zero] at hL
-    have hLzero : L = 0 := by
-      simpa using hL
+    rw [trilinearHilbertSchmidtEnergy_eq_sq_frobenius, sq_eq_zero_iff,
+      TauCeti.UnitarilyInvariantSeminorm.frobenius_apply_eq_zero_iff] at h
     ext x y z
-    simpa only [L, LinearMap.coe_toContinuousLinearMap', uncurryThreefold_tmul,
-      zero_apply] using congrArg (fun f ↦ f ((x ⊗ₜ[𝕜] y) ⊗ₜ[𝕜] z)) hLzero
+    simpa using congr($h ((x ⊗ₜ[𝕜] y) ⊗ₜ[𝕜] z))
   · rintro rfl
     exact trilinearHilbertSchmidtEnergy_zero
 

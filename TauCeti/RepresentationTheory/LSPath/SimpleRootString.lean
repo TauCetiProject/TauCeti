@@ -8,8 +8,9 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.RepresentationTheory.LSPath.RootOperator
 
-import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Module
 import TauCeti.RepresentationTheory.LSPath.PartialInverse
+import TauCeti.RepresentationTheory.LSPath.StraightString
 
 /-!
 # Ambient simple-root string of piecewise-linear paths
@@ -109,15 +110,9 @@ theorem minHeight_simpleRootBent_self
 theorem lower_straight_root
     (hF : ∀ (i : b.support) (x : X), F i (f x) = (P.coroot' i x : 𝕜)) (i : b.support) :
     lower (F i) (f (P.root i)) (straight 𝕜 (f (P.root i))) = some (simpleRootBent 𝕜 f i) := by
-  have hv := apply_root_eq_two hF i
-  rw [lower_straight (by linarith : (1 : 𝕜) ≤ F i (f (P.root i))), hv]
-  congr 1
-  have hrefl :
-      preReflection (f (P.root i)) (F i) ((2 : 𝕜)⁻¹ • f (P.root i)) =
-        -(2 : 𝕜)⁻¹ • f (P.root i) := by
-    rw [map_smul, preReflection_apply_self hv, smul_neg, neg_smul]
-  have hsub : (1 - (2 : 𝕜)⁻¹) = (2 : 𝕜)⁻¹ := by norm_num
-  rw [hrefl, hsub, simpleRootBent]
+  rw [lower_straight_of_eq_two (apply_root_eq_two hF i), simpleRootBent]
+  congr 3
+  module
 
 /-- Raising `simpleRootBent` recovers `straight 𝕜 (f (P.root i))`. -/
 theorem raise_simpleRootBent

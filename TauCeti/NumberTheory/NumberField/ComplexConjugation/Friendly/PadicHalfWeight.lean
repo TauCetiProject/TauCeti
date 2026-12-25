@@ -118,9 +118,10 @@ theorem exists_openSubgroup_artinMap_eq_norm_zpow_of_isSelfConjugate
       ∃ U : OpenSubgroup (unitFiltration (v.val.adicCompletion K) 0),
         ∀ u ∈ U, TopologicalAbelianization.lift ρ
           (artinMap (v.val.adicCompletion K) u.val) = Algebra.normUnits ℚ_[p] u.val ^ (w / 2) := by
-  have hpv : (p : 𝓞 K) ∈ v.val.asIdeal :=
-    (Rat.HeightOneSpectrum.liesOver_asIdeal_primesEquiv_symm_iff (R := 𝓞 ℚ)
-      v.val.isPrime.ne_top ⟨p, Fact.out⟩).mp v.property
+  have hpv : (p : 𝓞 K) ∈ v.val.asIdeal := by
+    have h := (Rat.HeightOneSpectrum.liesOver_asIdeal_iff (R := 𝓞 ℚ) v.val.isPrime.ne_top
+      (Rat.HeightOneSpectrum.primesEquiv.symm ⟨p, Fact.out⟩)).mp v.property
+    rwa [Rat.HeightOneSpectrum.natGenerator_primesEquiv_symm (R := 𝓞 ℚ) ⟨p, Fact.out⟩] at h
   obtain ⟨σ, hσ⟩ := TauCeti.exists_ringHom_padicAlgCl_padicPrime_eq p hpv
   let m (τ : K →+* PadicAlgCl p) := k ⟨τ.padicPrime p, inferInstance⟩
   have hplace (τ : K →+* PadicAlgCl p) (h : τ.padicPrime p = σ.padicPrime p) :

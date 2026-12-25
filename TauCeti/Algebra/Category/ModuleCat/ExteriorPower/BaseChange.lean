@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.ExteriorPower
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comp
 public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
 public import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveDeterminant.BaseChange
 
@@ -23,6 +24,7 @@ powers of quasicoherent sheaves on affine schemes.
 For finite projective modules, `projectiveDeterminant` also commutes with arbitrary extension
 of scalars, compatibly with `projectiveDeterminantOfExteriorPower` and
 `projectiveDeterminantComponent`. Neither flatness nor constant rank is required.
+These base changes are compatible with `ModuleCat.extendScalarsComp`.
 
 ## References
 
@@ -236,5 +238,72 @@ theorem projectiveDeterminantComponent_extendScalarsProjectiveDeterminantIso_hom
     map_smul, algebraMap_rankIdempotent (A := S) n]
 
 end
+
+section Composition
+
+universe u
+
+variable {R S T : Type u} [CommRing R] [CommRing S] [CommRing T] (f : R →+* S) (g : S →+* T)
+
+/-- Exterior base change along two maps agrees with base change along their composite. -/
+theorem exteriorPowerBaseChange_comp (M : ModuleCat.{u} R) (n : ℕ)
+    (x : M.exteriorPower n) :
+    exteriorPowerBaseChange g n _ (exteriorPowerBaseChange f n M x) =
+      ModuleCat.exteriorPower.map ((ModuleCat.extendScalarsComp f g).hom.app M) n
+        (exteriorPowerBaseChange (g.comp f) n M x) := by
+  let P (y : M.exteriorPower n) := exteriorPowerBaseChange g n _ (exteriorPowerBaseChange f n M y) =
+    ModuleCat.exteriorPower.map ((ModuleCat.extendScalarsComp f g).hom.app M) n
+      (exteriorPowerBaseChange (g.comp f) n M y)
+  change P x
+  have span : ∀ y : M.exteriorPower n,
+      y ∈ Submodule.span R
+        (Set.range (fun m : Fin n → M ↦ ModuleCat.exteriorPower.mk (M := M) m)) :=
+    fun y ↦ _root_.exteriorPower.mem_span_ιMulti (R := R) (M := M) (n := n) y
+  refine Submodule.span_induction (p := fun y _ ↦ P y) ?_ ?_ ?_ ?_ (span x)
+  · rintro _ ⟨m, rfl⟩
+    simp only [P, exteriorPowerBaseChange_mk]
+    refine (exteriorPowerBaseChange_mk g n ((ModuleCat.extendScalars f).obj M)
+      (fun i ↦ (1 : S) ⊗ₜ[R,f] m i)).trans ?_
+    symm
+    refine (ModuleCat.exteriorPower.map_mk ((ModuleCat.extendScalarsComp f g).hom.app M)
+      (fun i ↦ (1 : T) ⊗ₜ[R,g.comp f] m i)).trans ?_
+    exact congrArg (ModuleCat.exteriorPower.mk (M := (ModuleCat.extendScalars g).obj
+      ((ModuleCat.extendScalars f).obj M))) (funext fun i ↦
+        ModuleCat.extendScalarsComp_hom_app_one_tmul f g M (m i))
+  · simp [P]
+  · intro a b _ _ ha hb
+    simp only [P] at *
+    simp only [map_add, ha, hb]
+  · intro a b _ hb
+    simp only [P] at *
+    simp only [map_smulₛₗ, RingHom.id_apply, RingHom.comp_apply, hb]
+
+/-- Determinant base change respects composition of ring homomorphisms. -/
+theorem extendScalarsProjectiveDeterminantIso_comp (M : ModuleCat.{u} R)
+    [Module.Finite R M] [Module.Projective R M] :
+    (ModuleCat.extendScalarsComp f g).hom.app (ModuleCat.of R (projectiveDeterminant R M)) ≫
+      (ModuleCat.extendScalars g).map (extendScalarsProjectiveDeterminantIso f M).hom ≫
+      (extendScalarsProjectiveDeterminantIso g ((ModuleCat.extendScalars f).obj M)).hom =
+    (extendScalarsProjectiveDeterminantIso (g.comp f) M).hom ≫
+      ModuleCat.ofHom (LinearMap.projectiveDeterminantMap (Q := (ModuleCat.extendScalars g).obj
+        ((ModuleCat.extendScalars f).obj M))
+          ((ModuleCat.extendScalarsComp f g).hom.app M).hom
+          (Module.rankAtStalk_eq_of_equiv
+            ((ModuleCat.extendScalarsComp f g).app M).toLinearEquiv)) := by
+  refine ModuleCat.extendScalarsComp_hom_ext f g _ _ _ _ fun x ↦ ?_
+  let _ := f.toAlgebra
+  let _ := g.toAlgebra
+  let _ := (g.comp f).toAlgebra
+  have : IsScalarTower R S T := .of_algebraMap_eq fun _ ↦ rfl
+  have h := projectiveDeterminantCongr_projectiveDeterminantBaseChangeEquiv_trans
+    (LinearEquiv.refl S (S ⊗[R] M)) (LinearEquiv.refl T (T ⊗[S] (S ⊗[R] M)))
+    ((ModuleCat.extendScalarsComp f g).app M).toLinearEquiv
+    (fun m ↦ (ModuleCat.extendScalarsComp_hom_app_one_tmul f g M m).symm) x
+  rw [LinearEquiv.projectiveDeterminantCongr_refl, LinearEquiv.projectiveDeterminantCongr_refl,
+    LinearEquiv.refl_apply, LinearEquiv.refl_apply] at h
+  -- The isomorphisms of categories of modules unfold to the linear equivalences in `h`.
+  exact h.trans (LinearMap.congr_fun (LinearEquiv.projectiveDeterminantCongr_toLinearMap _) _)
+
+end Composition
 
 end TauCeti

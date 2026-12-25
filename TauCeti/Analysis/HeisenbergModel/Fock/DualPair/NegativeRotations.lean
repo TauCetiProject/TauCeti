@@ -41,19 +41,6 @@ namespace TauCeti.Fock
 variable {R C : Type*} [Fintype R] [Fintype C] [DecidableEq R] [DecidableEq C]
   {ε : R → ℤˣ} {ε' : C → ℤˣ}
 
-private theorem mem_unitarySubgroup_of_negRows (g : unitaryGroup ε)
-    (hg : ∀ i j, ε i ≠ -1 ∨ ε j ≠ -1 → g.val.val i j = (1 : Matrix R R ℂ) i j) :
-    g.val ∈ unitarySubgroup (GL R ℂ) := by
-  apply mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2
-  apply (Matrix.mem_unitary_iff_commute_of_mem_unitaryGroupOf isUnit_signMatrix g.property).2
-  apply mem_blockDiagonalSubalgebra.1
-  refine mem_blockDiagonalSubalgebra_iff_apply_eq_zero.2 fun i j hij ↦ ?_
-  have hpos : ε i ≠ -1 ∨ ε j ≠ -1 := by
-    by_cases hi : ε i = -1
-    · exact Or.inr (fun hj ↦ hij (hi.trans hj.symm))
-    · exact Or.inl hi
-  rw [hg i j hpos, Matrix.one_apply_ne (fun h ↦ hij (congrArg ε h))]
-
 private theorem inv_val_apply_of_negRows (g : unitaryGroup ε)
     (hg : ∀ i j, ε i ≠ -1 ∨ ε j ≠ -1 → g.val.val i j = (1 : Matrix R R ℂ) i j)
     (i j : R) (h : ε i ≠ -1 ∨ ε j ≠ -1) :

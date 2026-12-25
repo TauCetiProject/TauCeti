@@ -27,7 +27,9 @@ available as `Complex.analyticAt_Gamma` in `Gamma/Basic.lean`; this file proves 
 (`Complex.analyticAt_Gamma_sub_mul_cpow`). Deligne's
 factors inherit exactly the pole lattices `-2n` and `-n`. Their meromorphic orders are
 nonpositive: none has a zero as a meromorphic germ. At `1 - n`, `Γ_ℝ` is regular for even `n`
-and has a simple pole for odd `n` (`Complex.meromorphicOrderAt_Gammaℝ_one_sub_nat`).
+and has a simple pole for odd `n` (`Complex.meromorphicOrderAt_Gammaℝ_one_sub_nat`). At an
+integer `k`, `Γ_ℝ` has order `-1` exactly when `k` is nonpositive and even, and `Γ_ℂ` has order
+`-1` exactly when `k ≤ 0`; the order is `0` otherwise.
 
 The total values at poles are zero by Mathlib's convention. The zero-order characterizations
 therefore use nonzero total values, while the negative-order characterizations identify the
@@ -39,6 +41,21 @@ strictly to the right of a vertical line `Re t = σ` (together with `mem_gammaPo
 `add_ne_neg_natCast_of_notMem_gammaPolesRightOf_union_sdiff`).
 These formulas supply the local orders and pole sets from which shifted products and archimedean
 divisors of L-function records are assembled.
+
+## Main results
+
+* `Complex.meromorphicOrderAt_Gamma_neg_nat`, `Complex.meromorphicTrailingCoeffAt_Gamma_neg_nat`:
+  Gamma has a simple pole at `-n`, with leading Laurent coefficient `(-1)^n / n!`.
+* `Complex.meromorphicOrderAt_Gamma_eq_neg_one_iff`, `Complex.meromorphicOrderAt_Gamma_eq_zero_iff`:
+  the order of Gamma is `-1` exactly at the nonpositive integers and `0` elsewhere.
+* `Complex.meromorphicOrderAt_Gammaℝ`, `Complex.meromorphicOrderAt_Gammaℂ`: the orders of `Γ_ℝ`
+  and `Γ_ℂ` at an arbitrary point, with `Complex.meromorphicOrderAt_Gammaℝ_eq_neg_one_iff` and
+  `Complex.meromorphicOrderAt_Gammaℂ_eq_neg_one_iff` for their pole lattices.
+* `Complex.meromorphicOrderAt_Gammaℝ_intCast`, `Complex.meromorphicOrderAt_Gammaℂ_intCast`: the
+  orders of `Γ_ℝ` and `Γ_ℂ` at an integer.
+* `Complex.meromorphicOrderAt_Gammaℝ_one_sub_nat`: the order of `Γ_ℝ` at `1 - n`.
+* `Complex.gammaPolesRightOf`: the finite set of poles of `t ↦ Γ(a + t)` to the right of a vertical
+  line.
 
 ## References
 
@@ -284,18 +301,40 @@ theorem meromorphicOrderAt_Gammaℂ_eq_zero_iff (s : ℂ) :
     meromorphicOrderAt Gammaℂ s = 0 ↔ Gammaℂ s ≠ 0 :=
   (TauCeti.meromorphicNFOn_Gammaℂ (Set.mem_univ s)).meromorphicOrderAt_eq_zero_iff
 
+/-- At an integer `k`, `Γ_ℝ` has order `-1` when `k` is a nonpositive even integer, and order `0`
+otherwise. -/
+theorem meromorphicOrderAt_Gammaℝ_intCast (k : ℤ) :
+    meromorphicOrderAt Gammaℝ (k : ℂ) = if k ≤ 0 ∧ k % 2 = 0 then -1 else 0 := by
+  split_ifs with h
+  · obtain ⟨n, rfl⟩ : ∃ n : ℕ, k = -(2 * n) := ⟨(-k / 2).toNat, by omega⟩
+    exact (meromorphicOrderAt_Gammaℝ_eq_neg_one_iff _).mpr ⟨n, by push_cast; ring⟩
+  · rw [meromorphicOrderAt_Gammaℝ_eq_zero_iff, Ne, Gammaℝ_eq_zero_iff]
+    rintro ⟨n, hn⟩
+    have : k = -(2 * n) := by exact_mod_cast hn
+    omega
+
+/-- At an integer `k`, `Γ_ℂ` has order `-1` when `k ≤ 0`, and order `0` otherwise. -/
+theorem meromorphicOrderAt_Gammaℂ_intCast (k : ℤ) :
+    meromorphicOrderAt Gammaℂ (k : ℂ) = if k ≤ 0 then -1 else 0 := by
+  rw [meromorphicOrderAt_Gammaℂ]
+  split_ifs with h
+  · obtain ⟨n, rfl⟩ : ∃ n : ℕ, k = -n := ⟨(-k).toNat, by omega⟩
+    push_cast
+    exact meromorphicOrderAt_Gamma_neg_nat n
+  · refine meromorphicOrderAt_Gamma_of_ne_neg_nat fun n hn ↦ h ?_
+    have : k = -n := by exact_mod_cast hn
+    omega
+
 /-- The real archimedean factor at `1 - n` is regular for even `n` and has a simple pole for odd
 `n`. -/
 theorem meromorphicOrderAt_Gammaℝ_one_sub_nat (n : ℕ) :
     meromorphicOrderAt Gammaℝ (1 - n) = if Even n then 0 else -1 := by
-  split_ifs with he
-  · rw [meromorphicOrderAt_Gammaℝ_eq_zero_iff, Ne, Gammaℝ_eq_zero_iff]
-    rintro ⟨m, hm⟩
-    obtain ⟨k, rfl⟩ := he
-    have : (1 : ℤ) - (k + k : ℕ) = -(2 * m) := by exact_mod_cast hm
-    omega
-  · obtain ⟨k, rfl⟩ := Nat.not_even_iff_odd.mp he
-    exact (meromorphicOrderAt_Gammaℝ_eq_neg_one_iff _).mpr ⟨k, by push_cast; ring⟩
+  rw [show (1 - n : ℂ) = ((1 - n : ℤ) : ℂ) by simp, meromorphicOrderAt_Gammaℝ_intCast]
+  by_cases h : n % 2 = 0
+  · have h₁ : ¬(1 - (n : ℤ) ≤ 0 ∧ (1 - (n : ℤ)) % 2 = 0) := by omega
+    simp only [h₁, Nat.even_iff, h, ↓reduceIte]
+  · have h₁ : 1 - (n : ℤ) ≤ 0 ∧ (1 - (n : ℤ)) % 2 = 0 := by omega
+    simp only [h₁, Nat.even_iff, h, and_self, ↓reduceIte]
 
 /-- The poles `t = -a - k` (`k : ℕ`) of `t ↦ Γ(a + t)` that lie to the right of the vertical line
 `Re t = σ`. There are finitely many, since `Re (-a - k) = -Re a - k`. -/
