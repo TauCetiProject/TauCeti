@@ -132,7 +132,7 @@ theorem isCharacteristicMonotone_transportSystem_cone_iff (a M : ℝ) :
       obtain ⟨q, ⟨h0, h1, hq, hx⟩, hq'⟩ :=
         (Measure.dense_of_ae h).inter_open_nonempty _ hopen (nonempty_side M hσ)
       obtain ⟨hd, hs⟩ := fderiv_cone_space (M := M) hσ hx
-      simpa only [fderiv_cone_time hd, hs] using hq' ⟨⟨h0.le, h1.le⟩, hq⟩
+      simpa only [fderiv_cone_time hd, hs] using hq' (mem_lens.2 ⟨⟨h0.le, h1.le⟩, hq⟩)
     have h1 := hside 1 (by simp)
     have h2 := hside (-1) (by simp)
     exact abs_le.2 ⟨by linarith, by linarith⟩

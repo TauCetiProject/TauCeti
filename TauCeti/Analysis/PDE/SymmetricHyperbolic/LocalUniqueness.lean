@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.WeightedEnergy
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
-import TauCeti.Analysis.Calculus.LocalExtr.Touching
 import TauCeti.Analysis.PDE.SymmetricHyperbolic.DifferenceBound
 import TauCeti.Analysis.PDE.SymmetricHyperbolic.DominatingCone
 
@@ -31,9 +30,11 @@ for nothing away from the closure of the lens, no cutoff is needed.
 
 * `TauCeti.QuasilinearSystem.linearize`: the linear system with the principal coefficients of a
   quasilinear system frozen along a field.
-* `TauCeti.QuasilinearSystem.IsSpacelike`: spacelike functions. The condition is preserved by
-  multiplication by a positive constant, by maxima and by minima, and holds for the periodised
-  moving cones whose speed and velocity dominate the system on the lens
+* `TauCeti.QuasilinearSystem.IsSpacelike`: spacelike functions, that is, characteristic-monotone
+  weights for the linearised system. The condition is therefore preserved by multiplication by a
+  positive constant, by maxima and by minima
+  (`TauCeti.SymmetricHyperbolic.LinearSystem.IsCharacteristicMonotone.const_mul`, `.max`, `.min`).
+  It holds for the periodised moving cones whose speed and velocity dominate the system on the lens
   (`TauCeti.QuasilinearSystem.isSpacelike_periodizedMovingCone`).
 * `TauCeti.QuasilinearSystem.eqOn_lens`: local uniqueness on a lens.
 * `TauCeti.QuasilinearSystem.eqOn_lens_periodizedMovingCone`: local uniqueness on a periodised
@@ -111,91 +112,30 @@ theorem apply_linearize {W : ℝ × EuclideanSpace ℝ (Fin n) → EuclideanSpac
 /-- A function `φ` on the slab `[t₁, t₂] × ℝⁿ` is *spacelike* for a field `U` when the symbol
 `σ(U(q); dφ(q))` is negative semidefinite at almost every point `q` of the lens `{φ > 0}`. At the
 points where `φ` is not differentiable `dφ` is read as `0`, and the condition holds trivially; for a
-Lipschitz function these points form a null set. -/
-def IsSpacelike (U : ℝ × EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin N)) (t₁ t₂ : ℝ)
-    (φ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ) : Prop :=
-  ∀ᵐ q, q ∈ lens t₁ t₂ φ → (-Q.symbol (U q) (fderiv ℝ φ q)).PosSemidef
+Lipschitz function these points form a null set.
 
-/-- The definition of a spacelike function. -/
+In other words, `φ` is a characteristic-monotone weight for the system linearised at `U`, and
+this is the definition; the lemmas on characteristic-monotone weights apply. -/
+abbrev IsSpacelike (U : ℝ × EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin N)) (t₁ t₂ : ℝ)
+    (φ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ) : Prop :=
+  (Q.linearize U).IsCharacteristicMonotone t₁ t₂ φ
+
+/-- The spacelike condition in terms of the symbol of the quasilinear system. -/
 theorem isSpacelike_iff (U : ℝ × EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin N)) (t₁ t₂ : ℝ)
     (φ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ) :
     Q.IsSpacelike U t₁ t₂ φ ↔
-      ∀ᵐ q, q ∈ lens t₁ t₂ φ → (-Q.symbol (U q) (fderiv ℝ φ q)).PosSemidef := Iff.rfl
+      ∀ᵐ q, q ∈ lens t₁ t₂ φ → (-Q.symbol (U q) (fderiv ℝ φ q)).PosSemidef := by
+  simp only [SymmetricHyperbolic.LinearSystem.isCharacteristicMonotone_iff, symbol_linearize]
 
-variable {Q} {t₁ t₂ : ℝ} {φ ψ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ}
+variable {Q} {t₁ t₂ : ℝ} {φ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ}
   {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))}
-
-/-- Where the derivative of `f` vanishes or agrees with that of a function satisfying the spacelike
-condition, `f` satisfies it. -/
-private theorem posSemidef_neg_symbol_of_eventually_le {u : EuclideanSpace ℝ (Fin N)}
-    {f g : ℝ × EuclideanSpace ℝ (Fin n) → ℝ} {q : ℝ × EuclideanSpace ℝ (Fin n)}
-    (hg : (-Q.symbol u (fderiv ℝ g q)).PosSemidef) (hgd : DifferentiableAt ℝ g q)
-    (h : f ≤ᶠ[𝓝 q] g ∨ g ≤ᶠ[𝓝 q] f) (hq : f q = g q) :
-    (-Q.symbol u (fderiv ℝ f q)).PosSemidef := by
-  by_cases hf : DifferentiableAt ℝ f q
-  · rcases h with h | h
-    · rwa [hf.hasFDerivAt.eq_of_eventuallyLE hgd.hasFDerivAt h hq]
-    · rwa [← hgd.hasFDerivAt.eq_of_eventuallyLE hf.hasFDerivAt h hq.symm]
-  · simpa [fderiv_zero_of_not_differentiableAt hf, symbol_apply] using PosSemidef.zero
-
-namespace IsSpacelike
-
-/-- A positive multiple of a spacelike function is spacelike. -/
-theorem const_mul (h : Q.IsSpacelike U t₁ t₂ φ) {c : ℝ} (hc : 0 < c) :
-    Q.IsSpacelike U t₁ t₂ fun q ↦ c * φ q := by
-  filter_upwards [(Q.isSpacelike_iff U t₁ t₂ φ).1 h] with q hq hqL
-  have hfd : fderiv ℝ (fun q ↦ c * φ q) q = c • fderiv ℝ φ q :=
-    congrFun (fderiv_const_smul_field (f := φ) c) q
-  rw [hfd, symbol_smul, ← smul_neg]
-  exact (hq ⟨hqL.1, pos_of_mul_pos_right hqL.2 hc.le⟩).smul hc.le
-
-/-- The maximum of two spacelike lens functions, whose lens is the union of their lenses, is
-spacelike. -/
-protected theorem max (h : Q.IsSpacelike U t₁ t₂ φ) (h' : Q.IsSpacelike U t₁ t₂ ψ)
-    (hφ : IsLensFunction Λ t₁ t₂ φ) (hψ : IsLensFunction Λ t₁ t₂ ψ) :
-    Q.IsSpacelike U t₁ t₂ fun q ↦ max (φ q) (ψ q) := by
-  filter_upwards [(Q.isSpacelike_iff U t₁ t₂ φ).1 h, (Q.isSpacelike_iff U t₁ t₂ ψ).1 h',
-    hφ.ae_differentiableAt, hψ.ae_differentiableAt] with q hq hq' hd hd' hqL
-  rcases le_total (ψ q) (φ q) with hle | hle
-  · exact posSemidef_neg_symbol_of_eventually_le (hq ⟨hqL.1, by simpa [hle] using hqL.2⟩)
-      (hd hqL.1) (.inr (.of_forall fun _ ↦ le_max_left _ _)) (max_eq_left hle)
-  · exact posSemidef_neg_symbol_of_eventually_le (hq' ⟨hqL.1, by simpa [hle] using hqL.2⟩)
-      (hd' hqL.1) (.inr (.of_forall fun _ ↦ le_max_right _ _)) (max_eq_right hle)
-
-/-- The minimum of two spacelike lens functions, whose lens is the intersection of their lenses, is
-spacelike. -/
-protected theorem min (h : Q.IsSpacelike U t₁ t₂ φ) (h' : Q.IsSpacelike U t₁ t₂ ψ)
-    (hφ : IsLensFunction Λ t₁ t₂ φ) (hψ : IsLensFunction Λ t₁ t₂ ψ) :
-    Q.IsSpacelike U t₁ t₂ fun q ↦ min (φ q) (ψ q) := by
-  filter_upwards [(Q.isSpacelike_iff U t₁ t₂ φ).1 h, (Q.isSpacelike_iff U t₁ t₂ ψ).1 h',
-    hφ.ae_differentiableAt, hψ.ae_differentiableAt] with q hq hq' hd hd' hqL
-  have hpos := lt_min_iff.1 hqL.2
-  rcases le_total (φ q) (ψ q) with hle | hle
-  · exact posSemidef_neg_symbol_of_eventually_le (hq ⟨hqL.1, hpos.1⟩)
-      (hd hqL.1) (.inl (.of_forall fun _ ↦ min_le_left _ _)) (min_eq_left hle)
-  · exact posSemidef_neg_symbol_of_eventually_le (hq' ⟨hqL.1, hpos.2⟩)
-      (hd' hqL.1) (.inl (.of_forall fun _ ↦ min_le_right _ _)) (min_eq_right hle)
-
-/-- The positive part of a spacelike lens function is a characteristic-monotone weight for the
-linearised system. -/
-theorem isCharacteristicMonotone_linearize (h : Q.IsSpacelike U t₁ t₂ φ)
-    (hφ : IsLensFunction Λ t₁ t₂ φ) :
-    (Q.linearize U).IsCharacteristicMonotone t₁ t₂ fun q ↦ max (φ q) 0 := by
-  rw [SymmetricHyperbolic.LinearSystem.isCharacteristicMonotone_iff]
-  filter_upwards [(Q.isSpacelike_iff U t₁ t₂ φ).1 h, hφ.ae_differentiableAt] with q hq hd hqL
-  rw [lens_max_zero] at hqL
-  rw [symbol_linearize]
-  exact posSemidef_neg_symbol_of_eventually_le (hq hqL) (hd hqL.1)
-    (.inr (.of_forall fun _ ↦ le_max_left _ _)) (max_eq_left hqL.2.le)
-
-end IsSpacelike
 
 /-- A periodised moving cone of speed `M` and velocity `w` is spacelike for every field at whose
 values on the lens the round cone `(M, w)` dominates the system. -/
 theorem isSpacelike_periodizedMovingCone {M R t₀ : ℝ} {w x₀ : EuclideanSpace ℝ (Fin n)}
     (hU : ∀ q ∈ lens t₁ t₂ (periodizedMovingCone Λ t₀ x₀ w R M), Q.Dominates (U q) M w) :
     Q.IsSpacelike U t₁ t₂ (periodizedMovingCone Λ t₀ x₀ w R M) :=
-  .of_forall fun q hq ↦
+  (Q.isSpacelike_iff U t₁ t₂ _).2 <| .of_forall fun q hq ↦
     (hU q hq).posSemidef_neg_symbol_fderiv_periodizedMovingCone Λ t₀ x₀ R q
 
 /-! ### Local uniqueness -/
@@ -297,10 +237,10 @@ theorem eqOn_lens [DiscreteTopology Λ] (hφ : IsLensFunction Λ t₁ t₂ φ)
     EqOn U₁ U₂ (lens t₁ t₂ φ) := by
   intro q hq
   rcases le_or_gt t₂ t₁ with h | h
-  · have hq1 : q.1 = t₁ := le_antisymm (hq.1.2.trans h) hq.1.1
+  · obtain ⟨hqt, hqpos⟩ := mem_lens.1 hq
     obtain ⟨t, x⟩ := q
-    obtain rfl : t = t₁ := hq1
-    exact hbase x hq.2
+    obtain rfl : t = t₁ := le_antisymm (hqt.2.trans h) hqt.1
+    exact hbase x hqpos
   -- Both solutions are `C¹` within the slab at the points of the closure of the lens.
   have hnhds := mem_nhdsWithin_of_closure_lens_subset hO hLO
   have hC₁ (p) (hp : p ∈ closure (lens t₁ t₂ φ)) :=
@@ -322,7 +262,7 @@ theorem eqOn_lens [DiscreteTopology Λ] (hφ : IsLensFunction Λ t₁ t₂ φ)
     fun p hp ↦ hcK _ (hm₁ hp)
   -- The difference solves the linearised system up to an error bounded by the difference.
   have hW0 := hS.eq_zero_of_eq_zero_base (W := fun t x ↦ (U₁ (t, x) - U₂ (t, x)).ofLp)
-    hφ.max_zero (fun _ _ _ ↦ le_max_right _ _) (hsp.isCharacteristicMonotone_linearize hφ)
+    hφ.max_zero (fun _ _ _ ↦ le_max_right _ _) (hsp.max_zero hφ.exists_lipschitzOnWith)
     (by
       rw [lens_max_zero]
       exact fun p hp ↦ PiLp.contDiff_ofLp.comp_contDiffWithinAt ((hC₁ p hp).sub (hC₂ p hp)))

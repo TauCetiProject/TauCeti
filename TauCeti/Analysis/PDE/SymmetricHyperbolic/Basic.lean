@@ -21,7 +21,8 @@ import TauCeti.Analysis.Normed.Module.Basic
 
 A linear system on spacetime has a time coefficient, one coefficient for each spatial derivative,
 and a zeroth-order coefficient. Symmetric hyperbolicity requires symmetry of the principal
-coefficients and a uniform positive lower bound for the time coefficient. A classical solution
+coefficients and a uniform positive lower bound for the time coefficient. The principal symbol pairs
+the principal coefficients with a spacetime covector (`LinearSystem.symbol`). A classical solution
 is jointly `C¹` on the closed time slab and satisfies the forced equation on its interior.
 Symmetric hyperbolicity makes the time coefficient positive definite, and a change of unknown
 `u = P v` yields the expression with coefficients `A0 * P`, `A j * P` and a collected
@@ -216,6 +217,54 @@ theorem LinearSystem.IsPropagationSpeed.dotProduct_add_sum_nonneg {S : LinearSys
   have h := ((S.isPropagationSpeed_iff c).1 hc).2 t x w hw ξ
   simp only [sum_mulVec, smul_mulVec, dotProduct_sum, dotProduct_smul, smul_eq_mul] at h
   linarith [neg_abs_le (∑ j, w j * (ξ ⬝ᵥ (S.A j t x *ᵥ ξ)))]
+
+/-- The principal symbol `ζ₀ A⁰(t, x) + Σⱼ ζⱼ Aʲ(t, x)` of a linear system at a point, for a
+spacetime covector `ζ`. -/
+noncomputable def LinearSystem.symbol (S : LinearSystem n N) (t : ℝ) (x : EuclideanSpace ℝ (Fin n))
+    (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) : Matrix (Fin N) (Fin N) ℝ :=
+  ζ (1, 0) • S.A0 t x + ∑ j, ζ (0, EuclideanSpace.single j 1) • S.A j t x
+
+/-- The defining formula of the principal symbol. -/
+theorem LinearSystem.symbol_def (S : LinearSystem n N) (t : ℝ) (x : EuclideanSpace ℝ (Fin n))
+    (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
+    S.symbol t x ζ = ζ (1, 0) • S.A0 t x + ∑ j, ζ (0, EuclideanSpace.single j 1) • S.A j t x := by
+  rw [LinearSystem.symbol]
+
+/-- The symbol is additive in the covector. -/
+@[simp]
+theorem LinearSystem.symbol_add (S : LinearSystem n N) (t : ℝ) (x : EuclideanSpace ℝ (Fin n))
+    (ζ η : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
+    S.symbol t x (ζ + η) = S.symbol t x ζ + S.symbol t x η := by
+  simp only [LinearSystem.symbol, add_apply, add_smul, Finset.sum_add_distrib]
+  abel
+
+/-- The symbol commutes with scalar multiplication of covectors. -/
+@[simp]
+theorem LinearSystem.symbol_smul (S : LinearSystem n N) (t : ℝ) (x : EuclideanSpace ℝ (Fin n))
+    (r : ℝ) (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
+    S.symbol t x (r • ζ) = r • S.symbol t x ζ := by
+  simp only [LinearSystem.symbol, smul_apply, smul_eq_mul, mul_smul, smul_add, Finset.smul_sum]
+
+/-- The symbol of the zero covector vanishes. -/
+@[simp]
+theorem LinearSystem.symbol_zero (S : LinearSystem n N) (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
+    S.symbol t x 0 = 0 := by
+  simpa using S.symbol_smul t x 0 0
+
+/-- The symbol of a negated covector is the negated symbol. -/
+@[simp]
+theorem LinearSystem.symbol_neg (S : LinearSystem n N) (t : ℝ) (x : EuclideanSpace ℝ (Fin n))
+    (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
+    S.symbol t x (-ζ) = -S.symbol t x ζ := by
+  rw [← neg_one_smul ℝ ζ, LinearSystem.symbol_smul, neg_one_smul]
+
+/-- The quadratic form of the principal symbol. -/
+theorem LinearSystem.dotProduct_symbol_mulVec (S : LinearSystem n N) (t : ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) (ξ : Fin N → ℝ) :
+    ξ ⬝ᵥ S.symbol t x ζ *ᵥ ξ = ζ (1, 0) * (ξ ⬝ᵥ S.A0 t x *ᵥ ξ) +
+      ∑ j, ζ (0, EuclideanSpace.single j 1) * (ξ ⬝ᵥ S.A j t x *ᵥ ξ) := by
+  simp [LinearSystem.symbol_def, add_mulVec, smul_mulVec, Matrix.sum_mulVec,
+    dotProduct_add, dotProduct_sum, dotProduct_smul]
 
 /-- A classical solution with source `F` has joint `C¹` regularity on the closed slab and
 satisfies the equation pointwise on the open slab. -/

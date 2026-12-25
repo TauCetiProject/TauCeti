@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Quotient
+public import Mathlib.MeasureTheory.Group.FundamentalDomain
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Quasilinear
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.ContDiff.Operations
@@ -13,10 +16,14 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.Topology.MetricSpace.Lipschitz
 import TauCeti.Analysis.Calculus.LineDeriv.FundamentalDomain
+import TauCeti.Analysis.Convex.Measure
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Translation
+import TauCeti.Topology.MetricSpace.Lipschitz.Compact
 
 /-!
 # Lens functions and periodised moving cones
@@ -44,6 +51,10 @@ The main results are:
   on the lens if it is `C¹` near that closure;
 * `TauCeti.IsLensFunction.exists_lipschitzOnWith_mul`: the product of a nonnegative lens function
   and a real function periodic on the lens and `C¹` near its closure is Lipschitz on the slab;
+* `TauCeti.IsLensFunction.ae_differentiableAt`: a lens function is differentiable at almost every
+  point of its slab;
+* `TauCeti.IsLensFunction.setIntegral_mul_sub_eq`: integration by parts over `[t₁, t₂] × F` against
+  a lens function, for a fundamental domain `F` of the periods and a scalar flux;
 * `TauCeti.isLensFunction_periodizedMovingCone`: a periodised moving cone is a lens function on
   every slab of a proper space;
 * `TauCeti.periodizedMovingCone_pos_iff`: its positive set at time `t` is the union of the
@@ -152,7 +163,7 @@ variable [NormedAddCommGroup E] {Λ : AddSubgroup E} {s₁ s₂ t₁ t₂ : ℝ}
 
 /-- The *lens* of a function `φ` on the slab `[t₁, t₂] × E`: the set of points of the slab at which
 `φ` is positive. -/
-@[expose] def lens (t₁ t₂ : ℝ) (φ : ℝ × E → ℝ) : Set (ℝ × E) := {q | q.1 ∈ Icc t₁ t₂ ∧ 0 < φ q}
+def lens (t₁ t₂ : ℝ) (φ : ℝ × E → ℝ) : Set (ℝ × E) := {q | q.1 ∈ Icc t₁ t₂ ∧ 0 < φ q}
 
 omit [NormedAddCommGroup E] in
 /-- A point is in the lens of `φ` when it lies in the slab and `φ` is positive there. -/
@@ -349,6 +360,138 @@ end Deriv
 end IsLensFunction
 
 end LensSet
+
+/-! ### Integration by parts against a lens function -/
+
+section Divergence
+
+open Function MeasureTheory
+
+variable [NormedAddCommGroup E] [NormedSpace ℝ E] {Λ : AddSubgroup E} {t₁ t₂ : ℝ}
+  {φ : ℝ × E → ℝ}
+
+namespace IsLensFunction
+
+/-- At an interior time, where a nonnegative function `φ` is differentiable, the product rule holds
+for `φ p` in every direction as soon as `p` is `C¹` within the slab at the points of the closure of
+the lens. -/
+private theorem lineDeriv_mul_eq (hφ0 : ∀ t ∈ Icc t₁ t₂, ∀ x, 0 ≤ φ (t, x)) {p : ℝ × E → ℝ}
+    (hp : ∀ q ∈ closure (lens t₁ t₂ φ), ContDiffWithinAt ℝ 1 p (Icc t₁ t₂ ×ˢ univ) q)
+    {q : ℝ × E} (hq : q.1 ∈ Ioo t₁ t₂) (hd : DifferentiableAt ℝ φ q) (w : ℝ × E) :
+    lineDeriv ℝ (fun r ↦ φ r * p r) q w = φ q * fderiv ℝ p q w + fderiv ℝ φ q w * p q := by
+  have hnhds : Icc t₁ t₂ ×ˢ univ ∈ 𝓝 q := prod_mem_nhds (Icc_mem_nhds hq.1 hq.2) univ_mem
+  by_cases hqL : q ∈ closure (lens t₁ t₂ φ)
+  · have hpd := ((hp q hqL).contDiffAt hnhds).differentiableAt one_ne_zero
+    rw [(hd.fun_mul hpd).lineDeriv_eq_fderiv, fderiv_fun_mul hd hpd]
+    simp [mul_comm]
+  · have h0 : φ =ᶠ[𝓝 q] 0 := by
+      simpa only [nhdsWithin_eq_nhds.2 hnhds] using
+        eventuallyEq_zero_of_notMem_closure_lens hφ0 hqL
+    have h1 : (fun r ↦ φ r * p r) =ᶠ[𝓝 q] fun _ ↦ 0 := h0.mono fun r hr ↦ by simp [hr]
+    rw [h1.lineDeriv_eq, h0.fderiv_eq, h0.eq_of_nhds]
+    simp [lineDeriv]
+
+/-- At each time, the product of a nonnegative lens function and a function which is periodic on the
+lens and `C¹` within the slab at the points of the closure of the lens is continuous in space. -/
+theorem continuous_mul [ProperSpace E] (hφ : IsLensFunction Λ t₁ t₂ φ)
+    (hφ0 : ∀ t ∈ Icc t₁ t₂, ∀ x, 0 ≤ φ (t, x)) {p : ℝ × E → ℝ}
+    (hp : ∀ q ∈ closure (lens t₁ t₂ φ), ContDiffWithinAt ℝ 1 p (Icc t₁ t₂ ×ˢ univ) q)
+    (hper : ∀ ℓ ∈ Λ, ∀ q ∈ lens t₁ t₂ φ, p (q.1, q.2 + ℓ) = p q) {t : ℝ} (ht : t ∈ Icc t₁ t₂) :
+    Continuous fun x ↦ φ (t, x) * p (t, x) := by
+  obtain ⟨C, hC⟩ := hφ.exists_lipschitzOnWith_mul hφ0 hp hper
+  exact continuousOn_univ.1 (hC.continuousOn.comp (Continuous.prodMk_right t).continuousOn
+    fun x _ ↦ ⟨ht, mem_univ x⟩)
+
+variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+  [μ.IsAddHaarMeasure]
+
+/-- **Rademacher's theorem on a slab**: a real function which is Lipschitz on `[t₁, t₂] × E` is
+differentiable at almost every point of it. -/
+theorem _root_.LipschitzOnWith.ae_differentiableAt_of_mem_slab {C : ℝ≥0}
+    (hφ : LipschitzOnWith C φ (Icc t₁ t₂ ×ˢ univ)) :
+    ∀ᵐ q ∂(volume : Measure ℝ).prod μ, q.1 ∈ Icc t₁ t₂ → DifferentiableAt ℝ φ q := by
+  filter_upwards [hφ.ae_differentiableWithinAt_of_mem (μ := (volume : Measure ℝ).prod μ),
+    ((convex_Icc t₁ t₂).prod (convex_univ (E := E))).ae_mem_interior] with q hq hqi hqt
+  have hqs : q ∈ Icc t₁ t₂ ×ˢ (univ : Set E) := ⟨hqt, mem_univ _⟩
+  exact (hq hqs).differentiableAt (mem_interior_iff_mem_nhds.1 (hqi hqs))
+
+/-- A lens function is differentiable at almost every point of its slab. -/
+theorem ae_differentiableAt (hφ : IsLensFunction Λ t₁ t₂ φ) :
+    ∀ᵐ q ∂(volume : Measure ℝ).prod μ, q.1 ∈ Icc t₁ t₂ → DifferentiableAt ℝ φ q := by
+  obtain ⟨C, hC⟩ := hφ.exists_lipschitzOnWith
+  exact hC.ae_differentiableAt_of_mem_slab
+
+variable [Countable Λ] {F : Set E}
+
+/-- The product of a nonnegative lens function `φ` and a function `p` which is periodic on the lens
+and `C¹` within the slab at the points of the closure of the lens is integrable over a fundamental
+domain of the periods at each time. -/
+theorem integrableOn_mul (hφ : IsLensFunction Λ t₁ t₂ φ) (hφ0 : ∀ t ∈ Icc t₁ t₂, ∀ x, 0 ≤ φ (t, x))
+    (hF : IsAddFundamentalDomain Λ F μ) {p : ℝ × E → ℝ}
+    (hp : ∀ q ∈ closure (lens t₁ t₂ φ), ContDiffWithinAt ℝ 1 p (Icc t₁ t₂ ×ˢ univ) q)
+    (hper : ∀ ℓ ∈ Λ, ∀ q ∈ lens t₁ t₂ φ, p (q.1, q.2 + ℓ) = p q) {t : ℝ} (ht : t ∈ Icc t₁ t₂) :
+    IntegrableOn (fun x ↦ φ (t, x) * p (t, x)) F μ := by
+  obtain ⟨K, hK, hφK⟩ := hφ.exists_isCompact_support_subset hφ0
+  exact hF.integrableOn_of_continuous_of_support_subset hK
+    (hφ.continuous_mul hφ0 hp hper ht) (fun ℓ hℓ x ↦ hφ.mul_periodic hφ0 hper ℓ hℓ t ht x)
+    fun x hx ↦ hφK t ht (left_ne_zero_of_mul hx)
+
+/-- The integral of `φ p` over a fundamental domain of the periods is a Lipschitz function of time,
+for a nonnegative lens function `φ` and a function `p` which is periodic on the lens and `C¹` within
+the slab at the points of the closure of the lens. -/
+theorem exists_lipschitzOnWith_setIntegral_mul (hφ : IsLensFunction Λ t₁ t₂ φ)
+    (hφ0 : ∀ t ∈ Icc t₁ t₂, ∀ x, 0 ≤ φ (t, x)) (hF : IsAddFundamentalDomain Λ F μ)
+    {p : ℝ × E → ℝ}
+    (hp : ∀ q ∈ closure (lens t₁ t₂ φ), ContDiffWithinAt ℝ 1 p (Icc t₁ t₂ ×ˢ univ) q)
+    (hper : ∀ ℓ ∈ Λ, ∀ q ∈ lens t₁ t₂ φ, p (q.1, q.2 + ℓ) = p q) :
+    ∃ C, LipschitzOnWith C (fun t ↦ ∫ x in F, φ (t, x) * p (t, x) ∂μ) (Icc t₁ t₂) := by
+  obtain ⟨K, hK, hφK⟩ := hφ.exists_isCompact_support_subset hφ0
+  obtain ⟨C, hC⟩ := hφ.exists_lipschitzOnWith_mul hφ0 hp hper
+  exact hF.exists_lipschitzOnWith_setIntegral hK hC
+    (fun t ht x hx ↦ hφK t ht (left_ne_zero_of_mul hx))
+    fun t ht ↦ hφ.integrableOn_mul hφ0 hF hp hper ht
+
+/-- **Integration by parts against a lens function.** Let `φ` be a nonnegative lens function on
+`[t₁, t₂] × E`, and let `p` and `rᵢ` be functions which are periodic on the lens and `C¹` within the
+slab at the points of the closure of the lens. Then, for a fundamental domain `F` of the periods and
+vectors `vᵢ` of `E`,
+`∫_F (φ p)(t₂) - ∫_F (φ p)(t₁) = ∫ ∫_F (φ (∂ₜp + Σᵢ ∂_{vᵢ} rᵢ) + (∂ₜφ p + Σᵢ ∂_{vᵢ}φ rᵢ))`,
+the outer integral over `[t₁, t₂]`. -/
+theorem setIntegral_mul_sub_eq {ι : Type*} [Fintype ι] (hφ : IsLensFunction Λ t₁ t₂ φ)
+    (hφ0 : ∀ t ∈ Icc t₁ t₂, ∀ x, 0 ≤ φ (t, x)) (hF : IsAddFundamentalDomain Λ F μ)
+    (h : t₁ ≤ t₂) {p : ℝ × E → ℝ} {r : ι → ℝ × E → ℝ}
+    (hp : ∀ q ∈ closure (lens t₁ t₂ φ), ContDiffWithinAt ℝ 1 p (Icc t₁ t₂ ×ˢ univ) q)
+    (hr : ∀ i, ∀ q ∈ closure (lens t₁ t₂ φ), ContDiffWithinAt ℝ 1 (r i) (Icc t₁ t₂ ×ˢ univ) q)
+    (hpper : ∀ ℓ ∈ Λ, ∀ q ∈ lens t₁ t₂ φ, p (q.1, q.2 + ℓ) = p q)
+    (hrper : ∀ i, ∀ ℓ ∈ Λ, ∀ q ∈ lens t₁ t₂ φ, r i (q.1, q.2 + ℓ) = r i q) (v : ι → E) :
+    ∫ x in F, φ (t₂, x) * p (t₂, x) ∂μ - ∫ x in F, φ (t₁, x) * p (t₁, x) ∂μ =
+      ∫ t in t₁..t₂, ∫ x in F,
+        (φ (t, x) * (fderiv ℝ p (t, x) (1, 0) + ∑ i, fderiv ℝ (r i) (t, x) (0, v i)) +
+          (fderiv ℝ φ (t, x) (1, 0) * p (t, x) +
+            ∑ i, fderiv ℝ φ (t, x) (0, v i) * r i (t, x))) ∂μ := by
+  obtain ⟨K, hK, hφK⟩ := hφ.exists_isCompact_support_subset hφ0
+  obtain ⟨C, hC⟩ := hφ.exists_lipschitzOnWith_mul hφ0 hp hpper
+  choose D hD using fun i ↦ hφ.exists_lipschitzOnWith_mul hφ0 (hr i) (hrper i)
+  rw [hF.setIntegral_sub_eq_integral_divergence h hC hD (hφ.mul_periodic hφ0 hpper)
+    (fun i ↦ hφ.mul_periodic hφ0 (hrper i)) hK
+    (fun t ht x hx ↦ hφK t ht (left_ne_zero_of_mul hx))
+    (fun i t ht x hx ↦ hφK t ht (left_ne_zero_of_mul hx)) v]
+  -- Almost everywhere `φ` is differentiable, and the product rule applies.
+  refine intervalIntegral.integral_congr_ae ?_
+  filter_upwards [Measure.ae_ae_of_ae_prod (hφ.ae_differentiableAt (μ := μ)),
+    Measure.ae_ne volume t₂] with t ht htne htI
+  rw [uIoc_of_le h] at htI
+  have htI' : t ∈ Ioo t₁ t₂ := ⟨htI.1, htI.2.lt_of_ne htne⟩
+  refine integral_congr_ae (ae_restrict_of_ae ?_)
+  filter_upwards [ht] with x hx
+  have hd : DifferentiableAt ℝ φ (t, x) := hx (Ioo_subset_Icc_self htI')
+  simp only [lineDeriv_mul_eq hφ0 hp htI' hd, lineDeriv_mul_eq hφ0 (hr _) htI' hd,
+    Finset.sum_add_distrib, Finset.mul_sum, mul_add]
+  ring
+
+end IsLensFunction
+
+end Divergence
 
 /-! ### Periodised moving cones -/
 

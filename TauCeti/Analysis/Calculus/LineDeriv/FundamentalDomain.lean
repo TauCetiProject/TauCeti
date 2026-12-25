@@ -9,10 +9,12 @@ public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
-import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+import TauCeti.Algebra.Group.Subgroup.Pointwise.Set
+import TauCeti.Analysis.Calculus.LineDeriv.Prod
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Translation
+import TauCeti.Topology.MetricSpace.Lipschitz.Compact
 
 /-!
 # The divergence theorem over a fundamental domain for periodic Lipschitz functions
@@ -22,10 +24,6 @@ fundamental domain `F`, and let `K ⊆ E` be compact. The functions considered h
 `Λ`-periodic, Lipschitz, and supported in the translates `Λ + K` of `K`; the quotient `E/Λ` need
 not be compact.
 
-* `MeasureTheory.IsAddFundamentalDomain.integrableOn_of_support_subset`: a bounded measurable
-  function supported in `Λ + K` is integrable over `F`.
-* `MeasureTheory.IsAddFundamentalDomain.exists_lipschitzOnWith_setIntegral`: the integral over `F`
-  of a Lipschitz function on a time slab, supported in `Λ + K` at each time, is Lipschitz in time.
 * `MeasureTheory.IsAddFundamentalDomain.setIntegral_lineDeriv_eq_zero`: the integral over `F` of a
   directional derivative of such a function vanishes. There are no boundary terms, because the
   integral over `F` of a periodic function is translation invariant.
@@ -34,10 +32,16 @@ not be compact.
   `∫_F f(b, ·) - ∫_F f(a, ·) = ∫ₐᵇ ∫_F (∂ₜf + Σᵢ ∂_{vᵢ} gᵢ)`.
   This is the form in which energy identities for first-order systems with periodic coefficients
   use the divergence theorem.
-* `LocallyLipschitzOn.exists_lipschitzOnWith_of_periodic`: on a slab `[a, b] × E` a locally
-  Lipschitz function which is periodic in space and supported in `[a, b] × (Λ + K)` is Lipschitz.
 
 For `Λ = ⊥` and `F = E` these are the statements for functions with compact support in space.
+
+## Acknowledgments
+
+The proof of `setIntegral_lineDeriv_eq_zero` adapts that of Mathlib's
+`LipschitzWith.integral_lineDeriv_mul_eq` (`Mathlib.Analysis.Calculus.Rademacher`), which is for
+compactly supported functions on the whole space, to periodic functions and fundamental domains. It
+uses the limit of difference quotients proved there,
+`LipschitzWith.integral_inv_smul_sub_mul_tendsto_integral_lineDeriv_mul`.
 -/
 
 public section
@@ -47,151 +51,22 @@ open scoped NNReal Pointwise Topology
 
 variable {E : Type*} [NormedAddCommGroup E] {Λ : AddSubgroup E} {K : Set E}
 
-/-! ### Periodic functions supported in the translates of a compact set -/
-
-/-- A point is in the support set `Λ + K` exactly when a translate by a period is in `K`. -/
-private theorem mem_coe_add_iff {x : E} : x ∈ (Λ : Set E) + K ↔ ∃ ℓ ∈ Λ, x - ℓ ∈ K := by
-  constructor
-  · rintro ⟨ℓ, hℓ, k, hk, rfl⟩
-    exact ⟨ℓ, hℓ, by simpa using hk⟩
-  · rintro ⟨ℓ, hℓ, hk⟩
-    exact ⟨ℓ, hℓ, _, hk, by simp⟩
-
-/-- A periodic function on a slab, supported in `Λ + K` with `K` compact and continuous on
-`[a, b] × K`, is bounded. -/
-private theorem exists_norm_le_of_periodic {V : Type*} [NormedAddCommGroup V] {a b : ℝ}
-    {f : ℝ × E → V} (hf : ContinuousOn f (Icc a b ×ˢ K)) (hK : IsCompact K)
-    (hper : ∀ ℓ ∈ Λ, ∀ t ∈ Icc a b, ∀ x, f (t, x + ℓ) = f (t, x))
-    (hsupp : ∀ t ∈ Icc a b, support (fun x ↦ f (t, x)) ⊆ (Λ : Set E) + K) :
-    ∃ M : ℝ, 0 ≤ M ∧ ∀ t ∈ Icc a b, ∀ x, ‖f (t, x)‖ ≤ M := by
-  obtain ⟨M, hM⟩ := (isCompact_Icc.prod hK).exists_bound_of_continuousOn hf
-  refine ⟨max M 0, le_max_right _ _, fun t ht x ↦ ?_⟩
-  by_cases hx : f (t, x) = 0
-  · simp [hx]
-  · obtain ⟨ℓ, hℓ, hk⟩ := mem_coe_add_iff.1 (hsupp t ht hx)
-    have := hper ℓ hℓ t ht (x - ℓ)
-    rw [sub_add_cancel] at this
-    rw [this]
-    exact (hM _ ⟨ht, hk⟩).trans (le_max_left _ _)
-
-/-- On a slab `[a, b] × E` a locally Lipschitz function which is `Λ`-periodic in space and whose
-support lies in the translates by `Λ` of a compact set is Lipschitz. -/
-theorem LocallyLipschitzOn.exists_lipschitzOnWith_of_periodic [ProperSpace E] {a b : ℝ}
-    {V : Type*} [NormedAddCommGroup V]
-    {f : ℝ × E → V} (hf : LocallyLipschitzOn (Icc a b ×ˢ univ) f)
-    (hper : ∀ ℓ ∈ Λ, ∀ t ∈ Icc a b, ∀ x, f (t, x + ℓ) = f (t, x)) (hK : IsCompact K)
-    (hsupp : ∀ t ∈ Icc a b, support (fun x ↦ f (t, x)) ⊆ (Λ : Set E) + K) :
-    ∃ C, LipschitzOnWith C f (Icc a b ×ˢ univ) := by
-  obtain ⟨M, hM0, hM⟩ := exists_norm_le_of_periodic
-    (hf.continuousOn.mono (prod_mono_right (subset_univ K))) hK hper hsupp
-  obtain ⟨C, hC⟩ := (hf.mono (prod_mono_right (subset_univ _))).exists_lipschitzOnWith_of_compact
-    (isCompact_Icc.prod (hK.cthickening (r := 1)))
-  -- The bound at two points, the first of which has its space component in `Λ + K`: translate
-  -- that component to `K`, and use the Lipschitz bound near `K` or the bound of `f`.
-  have key : ∀ p ∈ Icc a b ×ˢ (univ : Set E), ∀ q ∈ Icc a b ×ˢ (univ : Set E),
-      p.2 ∈ (Λ : Set E) + K → dist (f p) (f q) ≤ max (C : ℝ) (2 * M) * dist p q := by
-    rintro ⟨s, x⟩ ⟨hs, -⟩ ⟨t, y⟩ ⟨ht, -⟩ hx
-    obtain ⟨ℓ, hℓ, hk⟩ := mem_coe_add_iff.1 hx
-    rcases le_or_gt (dist (s, x) (t, y)) 1 with h1 | h1
-    · have hd : dist (s, x - ℓ) (t, y - ℓ) = dist (s, x) (t, y) := by
-        simp [Prod.dist_eq]
-      have hy : y - ℓ ∈ cthickening 1 K := by
-        refine mem_cthickening_of_dist_le _ (x - ℓ) _ _ hk ?_
-        rw [dist_sub_right, dist_comm]
-        exact (le_max_right _ _).trans h1
-      have := hC.dist_le_mul (s, x - ℓ) ⟨hs, self_subset_cthickening K hk⟩ (t, y - ℓ) ⟨ht, hy⟩
-      rw [← hper ℓ hℓ s hs, ← hper ℓ hℓ t ht, sub_add_cancel, sub_add_cancel, hd] at this
-      exact this.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) dist_nonneg)
-    · calc dist (f (s, x)) (f (t, y)) ≤ ‖f (s, x)‖ + ‖f (t, y)‖ := dist_le_norm_add_norm _ _
-        _ ≤ 2 * M := by linarith [hM s hs x, hM t ht y]
-        _ ≤ 2 * M * dist (s, x) (t, y) := le_mul_of_one_le_right (by positivity) h1.le
-        _ ≤ _ := mul_le_mul_of_nonneg_right (le_max_right _ _) dist_nonneg
-  refine ⟨(max (C : ℝ) (2 * M)).toNNReal, LipschitzOnWith.of_dist_le_mul fun p hp q hq ↦ ?_⟩
-  rw [Real.coe_toNNReal _ (le_max_of_le_left C.coe_nonneg)]
-  by_cases hp' : p.2 ∈ (Λ : Set E) + K
-  · exact key p hp q hq hp'
-  by_cases hq' : q.2 ∈ (Λ : Set E) + K
-  · rw [dist_comm, dist_comm p]
-    exact key q hq p hp hq'
-  · have h0 (r : ℝ × E) (hr : r ∈ Icc a b ×ˢ (univ : Set E)) (hr' : r.2 ∉ (Λ : Set E) + K) :
-        f r = 0 := by
-      by_contra h
-      exact hr' (hsupp r.1 hr.1 h)
-    rw [h0 p hp hp', h0 q hq hq', dist_self]
-    exact mul_nonneg (le_max_of_le_left C.coe_nonneg) dist_nonneg
-
 namespace MeasureTheory.IsAddFundamentalDomain
 
 variable [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E} {F : Set E}
   [Countable Λ]
 
-section Integrable
-
-omit [NormedSpace ℝ E]
-
-/-- The part of a fundamental domain in the translates `Λ + K` of a compact set has finite
-measure. -/
-theorem measure_inter_coe_add_lt_top [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ]
-    (hF : IsAddFundamentalDomain Λ F μ) (hK : IsCompact K) : μ (F ∩ ((Λ : Set E) + K)) < ⊤ := by
-  have h : (Λ : Set E) + K = ⋃ ℓ : Λ, ℓ +ᵥ K := by
-    ext x
-    simp [mem_coe_add_iff, mem_iUnion, mem_vadd_set_iff_neg_vadd_mem, AddSubgroup.vadd_def,
-      neg_add_eq_sub]
-  rw [inter_comm, h]
-  exact (hF.measure_iUnion_vadd_inter_le K).trans_lt hK.measure_lt_top
-
-/-- A bounded measurable function supported in the translates `Λ + K` of a compact set is
-integrable over a fundamental domain of `Λ`. -/
-theorem integrableOn_of_support_subset {V : Type*} [NormedAddCommGroup V]
-    [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ]
-    (hF : IsAddFundamentalDomain Λ F μ) (hK : IsCompact K) {f : E → V}
-    (hf : AEStronglyMeasurable f (μ.restrict F)) {M : ℝ} (hM : ∀ x, ‖f x‖ ≤ M)
-    (hsupp : support f ⊆ (Λ : Set E) + K) : IntegrableOn f F μ := by
-  have hfin := hF.measure_inter_coe_add_lt_top hK
-  have h : IntegrableOn f (F ∩ ((Λ : Set E) + K)) μ :=
-    .of_bound hfin (hf.mono_set inter_subset_left) M (.of_forall hM)
-  refine h.of_ae_sdiff_eq_zero hF.nullMeasurableSet (.of_forall fun x hx ↦ ?_)
-  by_contra hne
-  exact hx.2 ⟨hx.1, hsupp hne⟩
-
-/-- A continuous `Λ`-periodic function supported in the translates `Λ + K` of a compact set is
-integrable over a fundamental domain of `Λ`. -/
-theorem integrableOn_of_continuous_of_support_subset {V : Type*} [NormedAddCommGroup V]
-    [SecondCountableTopologyEither E V] [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ]
-    (hF : IsAddFundamentalDomain Λ F μ) (hK : IsCompact K) {f : E → V} (hf : Continuous f)
-    (hper : ∀ ℓ ∈ Λ, Periodic f ℓ) (hsupp : support f ⊆ (Λ : Set E) + K) : IntegrableOn f F μ := by
-  obtain ⟨M, -, hM⟩ := exists_norm_le_of_periodic (a := 0) (b := 0) (f := fun q : ℝ × E ↦ f q.2)
-    (hf.comp continuous_snd).continuousOn hK (fun ℓ hℓ _ _ x ↦ hper ℓ hℓ x) fun _ _ ↦ hsupp
-  exact hF.integrableOn_of_support_subset hK hf.aestronglyMeasurable
-    (fun x ↦ hM 0 (by simp) x) hsupp
-
-/-- On a slab `[a, b] × E` let `f` be Lipschitz and supported in the translates `Λ + K` of a compact
-set. Then the integral of `f` over a fundamental domain of `Λ` is a Lipschitz function of time. -/
-theorem exists_lipschitzOnWith_setIntegral {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ]
-    (hF : IsAddFundamentalDomain Λ F μ) (hK : IsCompact K)
-    {a b : ℝ} {f : ℝ × E → V} {C : ℝ≥0} (hf : LipschitzOnWith C f (Icc a b ×ˢ univ))
-    (hsupp : ∀ t ∈ Icc a b, support (fun x ↦ f (t, x)) ⊆ (Λ : Set E) + K)
-    (hint : ∀ t ∈ Icc a b, IntegrableOn (fun x ↦ f (t, x)) F μ) :
-    ∃ D, LipschitzOnWith D (fun t ↦ ∫ x in F, f (t, x) ∂μ) (Icc a b) := by
-  set A := F ∩ ((Λ : Set E) + K)
-  refine ⟨C * (μ A).toNNReal, LipschitzOnWith.of_dist_le_mul fun s hs t ht ↦ ?_⟩
-  have h : ∫ x in F, (f (s, x) - f (t, x)) ∂μ = ∫ x in A, (f (s, x) - f (t, x)) ∂μ := by
-    refine (setIntegral_eq_of_subset_of_ae_sdiff_eq_zero (μ := μ) (s := A)
-      (f := fun x ↦ f (s, x) - f (t, x)) hF.nullMeasurableSet
-      inter_subset_left (.of_forall fun x hx ↦ ?_))
-    have h0 (r : ℝ) (hr : r ∈ Icc a b) : f (r, x) = 0 :=
-      by_contra fun hne ↦ hx.2 ⟨hx.1, hsupp r hr hne⟩
-    rw [h0 s hs, h0 t ht, sub_zero]
-  rw [dist_eq_norm, ← integral_sub (hint s hs) (hint t ht), h]
-  refine (norm_setIntegral_le_of_norm_le_const (hF.measure_inter_coe_add_lt_top hK)
-    (C := C * dist s t) fun x _ ↦ ?_).trans_eq ?_
-  · simpa [← dist_eq_norm, Prod.dist_eq] using
-      hf.dist_le_mul (s, x) ⟨hs, mem_univ x⟩ (t, x) ⟨ht, mem_univ x⟩
-  · rw [NNReal.coe_mul, ENNReal.coe_toNNReal_eq_toReal, measureReal_def]
-    ring
-
-end Integrable
+omit [MeasurableSpace E] [BorelSpace E] [Countable Λ] in
+/-- Moving a function supported in `Λ + K` by at most `v` keeps its support in the translates of a
+closed thickening of `K`. -/
+private theorem support_comp_add_smul_subset {V : Type*} [Zero V] {g : E → V}
+    (hsupp : support g ⊆ (Λ : Set E) + K) (v : E) {t : ℝ} (ht : ‖t‖ ≤ 1) :
+    support (fun x ↦ g (x + t • v)) ⊆ (Λ : Set E) + cthickening ‖v‖ K := by
+  intro x hx
+  obtain ⟨ℓ, hℓ, hk⟩ := AddSubgroup.mem_coe_add_iff.1 (hsupp hx)
+  refine AddSubgroup.mem_coe_add_iff.2 ⟨ℓ, hℓ, mem_cthickening_of_dist_le _ _ _ _ hk ?_⟩
+  rw [dist_sub_right, dist_self_add_right, norm_smul]
+  exact mul_le_of_le_one_left (norm_nonneg v) ht
 
 omit [MeasurableSpace E] [BorelSpace E] [Countable Λ] in
 /-- A directional derivative of a function supported in `Λ + K` vanishes off the translates of a
@@ -205,10 +80,7 @@ private theorem support_lineDeriv_subset {V : Type*} [NormedAddCommGroup V] [Nor
   have h0 : (fun t : ℝ ↦ g (x + t • v)) =ᶠ[𝓝 0] fun _ ↦ 0 := by
     filter_upwards [closedBall_mem_nhds (0 : ℝ) one_pos] with t ht
     by_contra hne
-    obtain ⟨ℓ, hℓ, hk⟩ := mem_coe_add_iff.1 (hsupp hne)
-    refine hxK (mem_coe_add_iff.2 ⟨ℓ, hℓ, mem_cthickening_of_dist_le _ _ _ _ hk ?_⟩)
-    rw [dist_eq_norm, show x - ℓ - (x + t • v - ℓ) = -(t • v) by abel, norm_neg, norm_smul]
-    exact mul_le_of_le_one_left (norm_nonneg v) (by simpa using ht)
+    exact hxK (support_comp_add_smul_subset hsupp v (by simpa using ht) hne)
   simp only [lineDeriv, h0.deriv_eq, deriv_const]
 
 variable [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure]
@@ -225,11 +97,8 @@ theorem setIntegral_lineDeriv_eq_zero (hF : IsAddFundamentalDomain Λ F μ) {g :
   have hKK' : (Λ : Set E) + K ⊆ (Λ : Set E) + K' := add_subset_add_left (self_subset_cthickening K)
   have hK' : IsCompact K' := hK.cthickening
   set A := F ∩ ((Λ : Set E) + K')
-  have hKm : MeasurableSet ((Λ : Set E) + K') := by
-    rw [← iUnion_add_left_image]
-    exact .biUnion (countable_coe_iff.1 ‹Countable Λ›) fun ℓ _ ↦
-      (hK'.image (continuous_const_add ℓ)).measurableSet
-  have hAm : NullMeasurableSet A μ := hF.nullMeasurableSet.inter hKm.nullMeasurableSet
+  have hAm : NullMeasurableSet A μ :=
+    hF.nullMeasurableSet.inter (Λ.measurableSet_coe_add hK'.measurableSet).nullMeasurableSet
   have hφ : Integrable (A.indicator fun _ ↦ (1 : ℝ)) μ :=
     (integrableOn_const (hF.measure_inter_coe_add_lt_top hK').ne).integrable_indicator₀ hAm
   -- Functions supported in `Λ + K'` integrate against `φ` as over `F`.
@@ -245,23 +114,16 @@ theorem setIntegral_lineDeriv_eq_zero (hF : IsAddFundamentalDomain Λ F μ) {g :
   have hT := hg.integral_inv_smul_sub_mul_tendsto_integral_lineDeriv_mul (μ := μ) hφ v
   rw [hint _ (support_lineDeriv_subset hsupp v)] at hT
   refine tendsto_nhds_unique hT (tendsto_const_nhds.congr' ?_)
-  obtain ⟨M, -, hM⟩ := exists_norm_le_of_periodic (a := 0) (b := 0) (f := fun q : ℝ × E ↦ g q.2)
-    (hg.continuous.comp continuous_snd).continuousOn hK (fun ℓ hℓ _ _ x ↦ hper ℓ hℓ x)
-    fun _ _ ↦ hsupp
+  obtain ⟨M, -, hM⟩ := hK.exists_norm_le_of_periodic hg.continuous.continuousOn hper hsupp
   have hgi : IntegrableOn g F μ :=
     hF.integrableOn_of_continuous_of_support_subset hK hg.continuous hper hsupp
   filter_upwards [Ioc_mem_nhdsGT (zero_lt_one' ℝ)] with t ht
   -- The increment along `t v` is supported in `Λ + K'`, and its integral over `F` vanishes.
-  have hshift : support (fun x ↦ g (x + t • v)) ⊆ (Λ : Set E) + K' := by
-    intro x hx
-    obtain ⟨ℓ, hℓ, hk⟩ := mem_coe_add_iff.1 (hsupp hx)
-    refine mem_coe_add_iff.2 ⟨ℓ, hℓ, mem_cthickening_of_dist_le _ _ _ _ hk ?_⟩
-    rw [dist_eq_norm, show x - ℓ - (x + t • v - ℓ) = -(t • v) by abel, norm_neg, norm_smul,
-      Real.norm_of_nonneg ht.1.le]
-    exact mul_le_of_le_one_left (norm_nonneg v) ht.2
+  have hshift : support (fun x ↦ g (x + t • v)) ⊆ (Λ : Set E) + K' :=
+    support_comp_add_smul_subset hsupp v (by simpa [abs_of_pos ht.1] using ht.2)
   have hgi' : IntegrableOn (fun x ↦ g (x + t • v)) F μ := hF.integrableOn_of_support_subset hK'
     (hg.continuous.comp (continuous_add_const _)).aestronglyMeasurable
-    (fun x ↦ hM 0 (by simp) _) hshift
+    (fun x ↦ hM _) hshift
   rw [hint (fun x ↦ t⁻¹ • (g (x + t • v) - g x)), integral_smul, integral_sub hgi' hgi,
     hF.setIntegral_comp_add_right hper, sub_self, smul_zero]
   intro x hx
@@ -277,13 +139,6 @@ section Slab
 
 variable {ι : Type*} [Fintype ι] {a b : ℝ}
 
-omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
-/-- The time derivative of a function on a slab is the derivative of its time slices. -/
-private theorem lineDeriv_time_eq_deriv (f : ℝ × E → ℝ) (t : ℝ) (x : E) :
-    lineDeriv ℝ f (t, x) (1, 0) = deriv (fun s ↦ f (s, x)) t := by
-  simp only [lineDeriv, Prod.smul_mk, smul_eq_mul, mul_one, smul_zero, Prod.mk_add_mk, add_zero]
-  simpa using deriv_comp_const_add (fun s ↦ f (s, x)) t 0
-
 omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] [Countable Λ] in
 /-- The time derivative of a function supported in `Λ + K` at each time is supported there. -/
 private theorem support_lineDeriv_time_subset {f : ℝ × E → ℝ}
@@ -293,7 +148,7 @@ private theorem support_lineDeriv_time_subset {f : ℝ × E → ℝ}
   by_contra hxK
   refine hne ?_
   have h0 : (fun s ↦ f (s, x)) = fun _ ↦ 0 := funext fun s ↦ by_contra fun h ↦ hxK (hfK s h)
-  simp only [lineDeriv_time_eq_deriv, h0, deriv_const]
+  simp only [TauCeti.lineDeriv_one_zero, h0, deriv_const]
 
 /-- The time derivative of a Lipschitz function supported in `Λ + K` at each time is integrable
 over a fundamental domain. -/
@@ -323,7 +178,7 @@ private theorem setIntegral_sub_eq_integral_lineDeriv_time (hF : IsAddFundamenta
     have hL : LipschitzWith C fun s ↦ f (s, x) := by
       simpa [comp_def] using hf.comp (LipschitzWith.prodMk_right x)
     rw [← intervalIntegral.integral_of_le hab]
-    simp only [lineDeriv_time_eq_deriv]
+    simp only [TauCeti.lineDeriv_one_zero]
     exact (hL.lipschitzOnWith.absolutelyContinuousOnInterval.integral_deriv_eq_sub).symm
   rw [← integral_sub (hfi b) (hfi a), intervalIntegral.integral_of_le hab]
   simp only [hftc]
@@ -355,13 +210,10 @@ private theorem setIntegral_sub_eq_integral_divergence_aux (hF : IsAddFundamenta
       ∫ t in a..b, ∫ x in F, (lineDeriv ℝ f (t, x) (1, 0) +
         ∑ i, lineDeriv ℝ (g i) (t, x) (0, v i)) ∂μ := by
   -- The space derivatives are derivatives of the slices, and integrate to zero at each time.
-  have hx (i : ι) (t : ℝ) (x : E) :
-      lineDeriv ℝ (g i) (t, x) (0, v i) = lineDeriv ℝ (fun y ↦ g i (t, y)) x (v i) := by
-    simp only [lineDeriv, Prod.smul_mk, smul_zero, Prod.mk_add_mk, add_zero]
   have hslice (i : ι) (t : ℝ) : LipschitzWith (D i) fun y ↦ g i (t, y) := by
     simpa [comp_def] using (hg i).comp (LipschitzWith.prodMk_left t)
   have hxi (i : ι) (t : ℝ) : IntegrableOn (fun x ↦ lineDeriv ℝ (g i) (t, x) (0, v i)) F μ := by
-    simp only [hx]
+    simp only [TauCeti.lineDeriv_zero_mk]
     exact hF.integrableOn_of_support_subset hK.cthickening
       (measurable_lineDeriv (hslice i t).continuous).aestronglyMeasurable
       (fun x ↦ norm_lineDeriv_le_of_lipschitz ℝ (hslice i t))
@@ -370,7 +222,7 @@ private theorem setIntegral_sub_eq_integral_divergence_aux (hF : IsAddFundamenta
       ∑ i, lineDeriv ℝ (g i) (t, x) (0, v i)) ∂μ = ∫ x in F, lineDeriv ℝ f (t, x) (1, 0) ∂μ := by
     rw [integral_add (hF.integrableOn_lineDeriv_time hf hK hfK t)
       (integrable_finsetSum _ fun i _ ↦ hxi i t), integral_finsetSum _ fun i _ ↦ hxi i t]
-    simp only [hx, hF.setIntegral_lineDeriv_eq_zero (hslice _ t)
+    simp only [TauCeti.lineDeriv_zero_mk, hF.setIntegral_lineDeriv_eq_zero (hslice _ t)
       (fun ℓ hℓ x ↦ hgper _ ℓ hℓ t x) hK (hgK _ t), Finset.sum_const_zero, add_zero]
   simp only [hzero]
   exact hF.setIntegral_sub_eq_integral_lineDeriv_time hab hf hfb hK hfK
@@ -406,8 +258,8 @@ theorem setIntegral_sub_eq_integral_divergence (hF : IsAddFundamentalDomain Λ F
     refine Filter.EventuallyEq.lineDeriv_eq ?_
     filter_upwards [prod_mem_nhds (Ioo_mem_nhds ht.1 ht.2) (univ_mem (f := 𝓝 x))] with q hq
     exact congrArg h (hel (Ioo_subset_Icc_self hq.1) q.2)
-  obtain ⟨M, -, hM⟩ := exists_norm_le_of_periodic
-    (hf.continuousOn.mono (prod_mono_right (subset_univ K))) hK hfper hfK
+  obtain ⟨M, -, hM⟩ := hK.exists_norm_le_of_periodic_slab
+    (hf.continuousOn.mono (prod_mono_right (subset_univ K))) hfper hfK
   have key := hF.setIntegral_sub_eq_integral_divergence_aux (f := f ∘ e) (g := fun i ↦ g i ∘ e)
     hab (lipschitzOnWith_univ.1 (hf.comp he.lipschitzOnWith hmaps))
     (fun i ↦ lipschitzOnWith_univ.1 ((hg i).comp he.lipschitzOnWith hmaps))
