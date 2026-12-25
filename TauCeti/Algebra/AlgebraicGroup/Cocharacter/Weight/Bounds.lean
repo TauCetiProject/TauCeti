@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 import TauCeti.Algebra.Module.Filtration.Finrank
+import TauCeti.Algebra.Module.GradedModule.Finite.Rank
 
 /-!
 # Bounds for the weight filtration of a cocharacter
@@ -68,9 +69,7 @@ theorem finite_setOf_cocharacterWeightSpace_ne_bot [Module.Finite R V] :
 have nonzero `Module.finrank`. (Over the zero ring, `Module.finrank` is `1`.) -/
 theorem finite_support_finrank_cocharacterWeightSpace [Nontrivial R] [Module.Finite R V] :
     (Function.support fun n ↦ Module.finrank R (l.cocharacterWeightSpace V n)).Finite :=
-  (l.finite_setOf_cocharacterWeightSpace_ne_bot V).subset fun n hn hb ↦ by
-    rw [Function.mem_support, hb, finrank_bot] at hn
-    exact hn rfl
+  (InternalGrading.mk _ (l.isInternal_cocharacterWeightSpace V)).finite_support_finrank_piece
 
 /-- For a finitely generated comodule, every sufficiently small filtration step is the whole
 comodule. -/

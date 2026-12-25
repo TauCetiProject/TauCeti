@@ -419,7 +419,7 @@ theorem pointsHom_cocharacter (ψ : ArthurHom W H) (u : kˣ) :
 @[simp]
 theorem cocharacter_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) :
     (g • ψ).cocharacter = ψ.cocharacter.conjCocharacter g := by
-  rw [cocharacter_def, cocharacter_def, sl2_smul, BialgHom.comp_hom_smul]
+  rw [cocharacter_def, cocharacter_def, sl2_smul, BialgHom.comp_smul_hom_eq_conjCocharacter]
 
 /-- The cocharacter of the composite with a homomorphism of affine groups. -/
 @[simp]
@@ -452,7 +452,7 @@ theorem cocharacter_ofSl2 (s : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2) :
 @[simp]
 theorem conjCocharacter_weil_cocharacter (ψ : ArthurHom W H) (w : W) :
     ψ.cocharacter.conjCocharacter (ψ.weil w) = ψ.cocharacter := by
-  rw [cocharacter_def, ← BialgHom.comp_hom_smul, ψ.weil_smul_sl2]
+  rw [cocharacter_def, ← BialgHom.comp_smul_hom_eq_conjCocharacter, ψ.weil_smul_sl2]
 
 /-! ### The associated Langlands homomorphism -/
 

@@ -43,8 +43,9 @@ weights.
 
 * `TauCeti.Langlands.ArthurHom.charpoly_basePointsRepresentation_langlandsHom`: the factorization
   of the characteristic polynomial over the weight spaces.
-* `TauCeti.Langlands.ArthurHom.map_iotaWeight_aroots_charpoly_langlandsHom`,
-  `TauCeti.Langlands.ArthurHom.count_map_iotaWeight_aroots_charpoly_langlandsHom`: the `ι`-weights.
+* `TauCeti.Langlands.ArthurHom.map_iotaWeight_aroots_charpoly_basePointsRepresentation_langlandsHom`,
+  `TauCeti.Langlands.ArthurHom.count_map_iotaWeight_aroots_charpoly_basePointsRepresentation_langlandsHom`:
+  the `ι`-weights.
 * `TauCeti.Langlands.ArthurHom.weightMultiset_basePointsRepresentation_langlandsHom`,
   `TauCeti.Langlands.ArthurHom.finrank_weightPart_basePointsRepresentation_langlandsHom`: the
   weights in the sense of Weil numbers.
@@ -147,7 +148,7 @@ variable {Ω : Type*} [Field Ω] [IsAlgClosed Ω] [Algebra k Ω] {ι : Ω →+* 
 characteristic roots of `ψ(w)` on `V` have `ι`-weight zero, then the `ι`-weights of the
 characteristic roots of `ψ(w, diag(χ w, (χ w)⁻¹))` on `V` are the weights `i` of the cocharacter of
 `ψ`, each repeated `dim V_i` times. -/
-theorem map_iotaWeight_aroots_charpoly_langlandsHom
+theorem map_iotaWeight_aroots_charpoly_basePointsRepresentation_langlandsHom
     (hχ : IsIotaPure ι q 1 (algebraMap k Ω (χ w)))
     (hw : ∀ α ∈ (Comodule.basePointsRepresentation (R := k) (H := H) V
       (ψ.weil w)).charpoly.aroots Ω, IsIotaPure ι q 0 α) :
@@ -170,14 +171,14 @@ theorem map_iotaWeight_aroots_charpoly_langlandsHom
 
 /-- The integer `i` is the `ι`-weight of exactly `dim V_i` characteristic roots of the Langlands
 homomorphism at `w`. -/
-theorem count_map_iotaWeight_aroots_charpoly_langlandsHom
+theorem count_map_iotaWeight_aroots_charpoly_basePointsRepresentation_langlandsHom
     (hχ : IsIotaPure ι q 1 (algebraMap k Ω (χ w)))
     (hw : ∀ α ∈ (Comodule.basePointsRepresentation (R := k) (H := H) V
       (ψ.weil w)).charpoly.aroots Ω, IsIotaPure ι q 0 α) (i : ℤ) :
     (((Comodule.basePointsRepresentation (R := k) (H := H) V
       (ψ.langlandsHom χ w)).charpoly.aroots Ω).map (iotaWeight ι q)).count (i : ℝ) =
       finrank k (ψ.cocharacter.cocharacterWeightSpace V i) := by
-  rw [ψ.map_iotaWeight_aroots_charpoly_langlandsHom χ w V hχ hw]
+  rw [ψ.map_iotaWeight_aroots_charpoly_basePointsRepresentation_langlandsHom χ w V hχ hw]
   exact Multiset.count_finsum_replicate Int.cast_injective
     (ψ.cocharacter.finite_support_finrank_cocharacterWeightSpace V) i
 

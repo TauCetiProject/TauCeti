@@ -45,7 +45,7 @@ over a commutative base ring.
 * `BialgHom.conjCocharacter`: the conjugate of a cocharacter by a rational point. It is the
   cocharacter itself exactly for the points of `Z(λ)` (`BialgHom.conjCocharacter_eq_self_iff`).
   Conjugating a homomorphism of affine groups conjugates its composites with cocharacters
-  (`BialgHom.comp_hom_smul`).
+  (`BialgHom.comp_smul_hom_eq_conjCocharacter`).
 * `BialgHom.genericPoint_conjCocharacter_mul_inv`: the ratio `(gλg⁻¹)(T) λ(T)⁻¹` of generic
   points. It extends over the origin for `g` in `P(λ)`
   (`BialgHom.ofPolyPoint_constPolyPoint_mul_extend_inv`).
@@ -139,7 +139,7 @@ theorem conjCocharacter_conjCocharacter (l : H →ₐc[R] LaurentPolynomial R)
 
 /-- Conjugating a homomorphism `s : L → H` of affine groups by a rational point conjugates the
 cocharacter `s ∘ l` of `H`, for every cocharacter `l` of `L`. -/
-theorem comp_hom_smul {R : Type u} [CommRing R] {H L : CommHopfAlgCat.{u} R}
+theorem comp_smul_hom_eq_conjCocharacter {R : Type u} [CommRing R] {H L : CommHopfAlgCat.{u} R}
     (l : L →ₐc[R] LaurentPolynomial R)
     (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) (s : H ⟶ L) :
     l.comp (g • s).hom = (l.comp s.hom).conjCocharacter g := by
