@@ -132,6 +132,7 @@ theorem coe_resKerInvariantsAdjunction_unit_app_hom_hom_apply (M : SmoothRep.{w}
 
 /-- Under the adjunction, a `G`-map `f : M → V` from an inflated representation corresponds to the
 map `M → V^{ker φ}` with the same values. -/
+@[simp]
 theorem coe_resKerInvariantsAdjunction_homEquiv_apply_hom_hom_apply {M : SmoothRep.{w} A Q}
     {V : SmoothRep.{w} A G} (f : (resFunctor A φ).obj M ⟶ V) (m : M.obj) :
     Subtype.val (((resKerInvariantsAdjunction A φ hφ).homEquiv M V f).hom.hom m) = f.hom.hom m := by

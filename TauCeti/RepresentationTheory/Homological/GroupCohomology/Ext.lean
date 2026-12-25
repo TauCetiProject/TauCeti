@@ -21,7 +21,7 @@ Mathlib's `groupCohomologyIsoExt` identifies the cohomology `Hⁿ(H, A)` of a re
 `H` over `k` with `Extⁿ(k, A)` in the category of representations. The first result of this file is
 that the identification is natural in the group: for `f : G →* H` and `φ : Res_f A ⟶ B` it carries
 Mathlib's change-of-group map `groupCohomology.map f φ n` to the action of the exact functor
-`Res_f` on `Ext` groups, followed by `φ` (`groupCohomologyIsoExt_hom_map`).
+`Res_f` on `Ext` groups, followed by `φ` (`MonoidHom.groupCohomologyIsoExt_hom_map`).
 
 Now let `T : C ⥤ Rep k H` be an exact `k`-linear functor from an abelian category, `X` an object
 of `C` and `η : k ⟶ T(X)` a morphism from the trivial representation, that is, an `H`-invariant
@@ -47,10 +47,11 @@ evaluation at `η` is an isomorphism `Extⁿ(F(k), V) ≅ Hⁿ(H, T(V))`.
 
 ## Main results
 
-* `groupCohomologyIsoExt_hom_map`: `groupCohomologyIsoExt` is natural in the group.
+* `MonoidHom.groupCohomologyIsoExt_hom_map`: `groupCohomologyIsoExt` is natural in the group.
 * `CategoryTheory.Functor.extToGroupCohomology_mk₀_comp`,
   `CategoryTheory.Functor.extToGroupCohomology_comp_mk₀`: naturality in the two variables of `Ext`.
-* `CategoryTheory.Functor.map_extToGroupCohomology`: compatibility with change of groups.
+* `CategoryTheory.Functor.groupCohomologyMap_extToGroupCohomology`: compatibility with change of
+  groups.
 * `CategoryTheory.Functor.corestriction_extToGroupCohomology`: compatibility with corestriction.
 * `CategoryTheory.Functor.extToGroupCohomology_bijective`: bijectivity for an adjunction.
 
@@ -73,7 +74,7 @@ variable {k G H : Type u} [CommRing k] [Group G] [Group H]
 `Hⁿ(H, A) ⟶ Hⁿ(G, B)` corresponds to the map `Extⁿ(k, A) ⟶ Extⁿ(k, Res_f A)` given by the exact
 functor `Res_f`, followed by postcomposition with `φ`. The trivial representation of `H` restricts
 to the trivial representation of `G` by definition. -/
-theorem groupCohomologyIsoExt_hom_map (f : G →* H) {A : Rep.{u} k H} {B : Rep.{u} k G}
+theorem MonoidHom.groupCohomologyIsoExt_hom_map (f : G →* H) {A : Rep.{u} k H} {B : Rep.{u} k G}
     (φ : res f A ⟶ B) (n : ℕ) (x : groupCohomology A n) :
     (groupCohomologyIsoExt B n).hom (groupCohomology.map f φ n x) =
       (((groupCohomologyIsoExt A n).hom x : Abelian.Ext (Rep.trivial k H k) A n).mapExactFunctor
@@ -186,13 +187,14 @@ theorem extToGroupCohomology_mk₀_comp (η : Rep.trivial k H k ⟶ T.obj X) (p 
 `τ : T ⋙ Res_f ⟶ T'` be a natural transformation to an exact functor with values in the
 representations of `G`. The change-of-group map given by `f` and `τ` carries evaluation at
 `η : k ⟶ T(X)` to evaluation at the image of `η` in `T'(X)`. -/
-theorem map_extToGroupCohomology (f : G →* H) {T' : C ⥤ Rep.{u} k G} [T'.Additive] [T'.Linear k]
-    [PreservesFiniteLimits T'] [PreservesFiniteColimits T'] (τ : T ⋙ resFunctor f ⟶ T')
+theorem groupCohomologyMap_extToGroupCohomology (f : G →* H) {T' : C ⥤ Rep.{u} k G}
+    [T'.Additive] [T'.Linear k] [PreservesFiniteLimits T'] [PreservesFiniteColimits T']
+    (τ : T ⋙ resFunctor f ⟶ T')
     (η : Rep.trivial k H k ⟶ T.obj X) (e : Abelian.Ext.{w} X V n) :
     groupCohomology.map f (τ.app V) n (T.extToGroupCohomology η V n e) =
       T'.extToGroupCohomology ((resFunctor f).map η ≫ τ.app X) V n e := by
   refine (T'.extToGroupCohomology_eq_of ?_).symm
-  rw [groupCohomologyIsoExt_hom_map, groupCohomologyIsoExt_hom_extToGroupCohomology,
+  rw [MonoidHom.groupCohomologyIsoExt_hom_map, groupCohomologyIsoExt_hom_extToGroupCohomology,
     Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀, ← Ext.comp_mapExactFunctor,
     Ext.comp_assoc_of_third_deg_zero, Ext.mapExactFunctor_comp_mk₀_natTransApp]
   exact (Ext.mk₀_comp_mk₀_assoc _ _ _).symm
@@ -203,7 +205,7 @@ theorem extToGroupCohomology_comp_mk₀ {V' : C} (η : Rep.trivial k H k ⟶ T.o
     T.extToGroupCohomology η V' n (e.comp (Ext.mk₀ g) (add_zero n)) =
       groupCohomology.map (MonoidHom.id H) (T.map g) n (T.extToGroupCohomology η V n e) := by
   refine T.extToGroupCohomology_eq_of ?_
-  rw [groupCohomologyIsoExt_hom_map, groupCohomologyIsoExt_hom_extToGroupCohomology,
+  rw [MonoidHom.groupCohomologyIsoExt_hom_map, groupCohomologyIsoExt_hom_extToGroupCohomology,
     Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀, ← Ext.comp_assoc_of_third_deg_zero]
   -- Restriction along the identity is the identity functor.
   exact congrArg (Ext.comp · _ _) (Ext.id_mapExactFunctor _).symm
@@ -236,13 +238,13 @@ theorem corestriction_extToGroupCohomology (S : Subgroup H) [S.FiniteIndex] [Fin
       (Φ.extToGroupCohomology η' V n e) =
         (T ⋙ resFunctor S.subtype).extToGroupCohomology η V n e := by
     rw [TauCeti.groupCohomology.coindIso_hom]
-    exact (Φ.map_extToGroupCohomology S.subtype (T' := T ⋙ resFunctor S.subtype)
+    exact (Φ.groupCohomologyMap_extToGroupCohomology S.subtype (T' := T ⋙ resFunctor S.subtype)
       (Functor.whiskerLeft (T ⋙ resFunctor S.subtype) (resCoindAdjunction k S.subtype).counit)
       η' e).trans
         (congrArg (fun t ↦ (T ⋙ resFunctor S.subtype).extToGroupCohomology t V n e) hη')
   rw [← hS]
   exact congr($(TauCeti.groupCohomology.coindIso_hom_comp_corestriction S (T.obj V) n) _).trans
-    (Φ.map_extToGroupCohomology (MonoidHom.id H) (T' := T)
+    (Φ.groupCohomologyMap_extToGroupCohomology (MonoidHom.id H) (T' := T)
       (Functor.whiskerLeft T (coindResAdjunction.{u, u, u} k S).counit) η' e)
 
 /-- **`Ext` out of the left adjoint of the trivial representation is group cohomology.** Let `F` be

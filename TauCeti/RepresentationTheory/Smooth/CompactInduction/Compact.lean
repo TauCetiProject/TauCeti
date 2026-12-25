@@ -18,6 +18,7 @@ import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 import TauCeti.RepresentationTheory.Smooth.Induction.Exact
 import TauCeti.RepresentationTheory.Smooth.Invariants.Inflation
 import TauCeti.RepresentationTheory.Smooth.Res.Exact
+import TauCeti.Topology.Algebra.Group.Quotient.Compact
 
 /-!
 # Compactness of the compact induction of the trivial representation
@@ -132,13 +133,9 @@ theorem hasUnitProOrder_of_isCompactForCoproducts_cIndFunctor_trivial [IsTopolog
   -- The quotient `K ⧸ N` is finite and discrete, so its order is a unit.
   have : Finite (K ⧸ N.toSubgroup) := N.toSubgroup.quotient_finite_of_isOpen N.isOpen
   have : DiscreteTopology (K ⧸ N.toSubgroup) := QuotientGroup.discreteTopology N.isOpen
-  have hker : (QuotientTopGroup.mk N.toSubgroup : K →* K ⧸ N.toSubgroup).ker = N.toSubgroup :=
-    QuotientGroup.ker_mk' _
-  have : CompactSpace (QuotientTopGroup.mk N.toSubgroup : K →* K ⧸ N.toSubgroup).ker := by
-    rw [hker]
-    exact isCompact_iff_compactSpace.1 N.toOpenSubgroup.isClosed.isCompact
+  have := QuotientTopGroup.compactSpace_ker_mk N.toOpenSubgroup.isClosed
   have hcard := isUnit_natCard_of_isCompactForCoproducts hK (QuotientTopGroup.mk N.toSubgroup)
-    QuotientGroup.isOpenQuotientMap_mk (by rwa [hker]) h
+    QuotientGroup.isOpenQuotientMap_mk (by rwa [QuotientTopGroup.ker_mk]) h
   exact hN.of_subgroup_of_isUnit_index (by rwa [Subgroup.index_eq_card])
 
 end TauCeti.SmoothRep

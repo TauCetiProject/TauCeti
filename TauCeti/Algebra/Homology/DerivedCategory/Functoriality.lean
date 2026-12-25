@@ -30,7 +30,9 @@ These comparisons satisfy the associativity and unit laws of a pseudofunctor
 the abelian level, so do the induced comparisons on derived categories, where an identification
 of an exact functor with the identity induces one of its derived functor with the identity
 by `CategoryTheory.NatIso.mapDerivedCategoryToId`. On objects placed in a single degree, the
-comparison is induced by the original identification in that degree.
+comparison is induced by the original identification in that degree. Mathlib's identification of
+the derived functor of `F` on such objects with `F` itself is described through complexes by
+`CategoryTheory.Functor.mapDerivedCategory_map_comp_mapDerivedCategorySingleFunctor_hom_app`.
 This is the coherence used for derived restriction of module sheaves to nested open subschemes.
 
 A morphism of complexes `f : K ⟶ F(K')` induces a morphism `Q(K) ⟶ F'(Q(K'))` in the derived
@@ -146,6 +148,34 @@ lemma mapDerivedCategoryIdIso_hom_app_singleFunctor_obj' (X : C₁) (n : ℤ) :
     mapDerivedCategorySingleFunctor_hom_app,
     HomologicalComplex.singleMapHomologicalComplex_id_hom_app, singleFunctorIsoCompQ_hom_app,
     singleFunctorIsoCompQ_inv_app]
+
+variable (F : C₁ ⥤ C₂) [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+
+/-- Mathlib's identification `mapDerivedCategorySingleFunctor n` of the derived functor of `F` on
+objects in degree `n` is the image in the derived category of the identification
+`mapCochainComplexSingleFunctor n` for complexes. For the inverse, see
+`CategoryTheory.Functor.Q_map_comp_mapDerivedCategorySingleFunctor_inv_app`. -/
+@[reassoc]
+lemma mapDerivedCategory_map_comp_mapDerivedCategorySingleFunctor_hom_app (X : C₁) (n : ℤ) :
+    F.mapDerivedCategory.map ((singleFunctorIsoCompQ C₁ n).inv.app X) ≫
+        (F.mapDerivedCategorySingleFunctor n).hom.app X =
+      F.mapDerivedCategoryFactors.hom.app ((CochainComplex.singleFunctor C₁ n).obj X) ≫
+        Q.map ((F.mapCochainComplexSingleFunctor n).hom.app X) ≫
+          (singleFunctorIsoCompQ C₂ n).inv.app (F.obj X) := by
+  simp [mapDerivedCategorySingleFunctor_hom_app, mapCochainComplexSingleFunctor,
+    ← Functor.map_comp_assoc]
+
+/-- The inverse of Mathlib's identification `mapDerivedCategorySingleFunctor n`, in terms of the
+identification `mapCochainComplexSingleFunctor n` for complexes. -/
+@[reassoc]
+lemma Q_map_comp_mapDerivedCategorySingleFunctor_inv_app (X : C₁) (n : ℤ) :
+    Q.map ((F.mapCochainComplexSingleFunctor n).hom.app X) ≫
+        (singleFunctorIsoCompQ C₂ n).inv.app (F.obj X) ≫
+          (F.mapDerivedCategorySingleFunctor n).inv.app X =
+      F.mapDerivedCategoryFactors.inv.app ((CochainComplex.singleFunctor C₁ n).obj X) ≫
+        F.mapDerivedCategory.map ((singleFunctorIsoCompQ C₁ n).inv.app X) := by
+  simp [mapDerivedCategorySingleFunctor_inv_app, mapCochainComplexSingleFunctor,
+    ← Functor.map_comp_assoc]
 
 end CategoryTheory.Functor
 

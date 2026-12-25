@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.FiniteIndex
 public import TauCeti.RepresentationTheory.RelativeNorm
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Restricting to a finite-index subgroup and coming back
@@ -115,8 +116,7 @@ theorem coindResAdjunction_counit_app_hom_apply_of_forall_eq [Fintype (G ⧸ S)]
   · exact (coindResAdjunction_counit_app_hom_apply S A F).trans
       (Finset.sum_congr (by ext; simp) fun q _ ↦ congrArg (A.ρ q.out⁻¹) (hF _))
   · convert (QuotientGroup.quotientRightRelEquivQuotientLeftRel S).bijective with q
-    conv_rhs => rw [← Quotient.out_eq q]
-    rfl
+    exact (QuotientGroup.quotientRightRelEquivQuotientLeftRel_apply q).symm
 
 end Subgroup
 

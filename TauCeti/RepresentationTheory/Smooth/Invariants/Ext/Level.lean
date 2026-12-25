@@ -21,18 +21,10 @@ discrete quotient with compact kernel of invertible pro-order.
 * Let `φ' : U' → Q'` be another such quotient and `f : Q' →* Q` a homomorphism with `f ∘ φ' = φ` on
   `U'`. Then `ker φ' ≤ ker φ`, and the projection acts as the change-of-group map
   `Hⁿ(Q, V^{ker φ}) ⟶ Hⁿ(Q', V^{ker φ'})` attached to `f` and the inclusion
-  `V^{ker φ} ⊆ V^{ker φ'}`. It is a restriction map if `f` is injective, and an inflation map if
-  `f` is surjective.
+  `V^{ker φ} ⊆ V^{ker φ'}` (`TauCeti.SmoothRep.levelInvariantsInclusion`).
 * Let `U' = φ⁻¹(S)` be the preimage of a subgroup `S` of finite index in `Q`, and `φ'` the
-  restriction of `φ`. Then `V^{ker φ'} = V^{ker φ}`, and the transfer acts as the corestriction
-  `Hⁿ(S, V^{ker φ}) ⟶ Hⁿ(Q, V^{ker φ})`.
-
-## Main definitions
-
-* `TauCeti.SmoothRep.levelInvariantsInclusion`: the inclusion `V^{ker φ} ⊆ V^{ker φ'}`, natural in
-  `V` and compatible with `f`.
-* `TauCeti.SmoothRep.levelInvariantsIso`: the equality `V^{ker φ'} = V^{ker φ}` for the preimage of
-  a subgroup of `Q`, as a natural isomorphism.
+  restriction of `φ`. Then `V^{ker φ'} = V^{ker φ}` (`TauCeti.SmoothRep.levelInvariantsIso`), and
+  the transfer acts as the corestriction `Hⁿ(S, V^{ker φ}) ⟶ Hⁿ(Q, V^{ker φ})`.
 
 ## Main results
 
@@ -63,25 +55,6 @@ variable {Q' : Type u} [Group Q'] [TopologicalSpace Q']
   {φ' : (U' : Subgroup G) →ₜ* Q'} (hφ' : IsOpenQuotientMap φ')
   (hU : (U' : Subgroup G) ≤ U) (f : Q' →* Q) (hf : ∀ x, f (φ' x) = φ (Subgroup.inclusion hU x))
 
-/-- The inclusion `V^{ker φ} ⊆ V^{ker φ'}`, for `U' ≤ U` and quotients `φ : U → Q` and
-`φ' : U' → Q'` with a homomorphism `f : Q' →* Q` such that `f ∘ φ' = φ` on `U'`. It is a natural
-map of representations of `Q'`. -/
-noncomputable def levelInvariantsInclusion :
-    levelInvariantsFunctor A φ hφ ⋙ Rep.resFunctor f ⟶ levelInvariantsFunctor A φ' hφ' where
-  app V := levelInvariantsLift A φ' hφ' (M := Rep.res f ((levelInvariantsFunctor A φ hφ).obj V))
-    (invariants ((V.obj.ρ.comp (U : Subgroup G).subtype).comp
-      (φ : (U : Subgroup G) →* Q).ker.subtype)).subtype fun x v ↦
-        (congrArg (fun q ↦ Subtype.val (((levelInvariantsFunctor A φ hφ).obj V).ρ q v))
-          (hf x)).trans (coe_levelInvariantsFunctor_obj_ρ_apply A φ hφ V _ v)
-  naturality _ _ _ := rfl
-
-/-- The inclusion `levelInvariantsInclusion` does not change the vector of `V`. It is not a `simp`
-lemma, since `simp` rewrites the functor objects in the type of its left-hand side. -/
-theorem coe_levelInvariantsInclusion_app_hom_apply (V : SmoothRep.{u} A G)
-    (v : (levelInvariantsFunctor A φ hφ).obj V) :
-    Subtype.val (((levelInvariantsInclusion hφ hφ' hU f hf).app V).hom v) = Subtype.val v :=
-  (rfl)
-
 variable [NonarchimedeanGroup G] [DiscreteTopology Q] [DiscreteTopology Q']
   [CompactSpace (φ : (U : Subgroup G) →* Q).ker] [CompactSpace (φ' : (U' : Subgroup G) →* Q').ker]
   [HasExt.{w} (SmoothRep.{u} A G)]
@@ -101,11 +74,13 @@ theorem extCosetEquiv_cosetProjection_comp
   have := preservesFiniteColimits_levelInvariantsFunctor hφ hN
   have := preservesFiniteColimits_levelInvariantsFunctor hφ' hN'
   rw [extCosetEquiv_apply, extCosetEquiv_apply, Functor.extToGroupCohomology_mk₀_comp,
-    Functor.map_extToGroupCohomology]
+    Functor.groupCohomologyMap_extToGroupCohomology]
   refine congrArg (fun η ↦ Functor.extToGroupCohomology _ η V n e)
     (trivial_hom_levelInvariantsFunctor_ext ?_)
   exact (coe_cosetInvariant_comp_map_hom_one A φ' hφ' _).trans
-    ((cosetProjection_single hU 1 1).trans (coe_cosetInvariant_hom_one A φ hφ).symm)
+    ((cosetProjection_single hU 1 1).trans
+      ((coe_levelInvariantsInclusion_app_hom_apply hφ hφ' hU f hf _ _).trans
+        (coe_cosetInvariant_hom_one A φ hφ)).symm)
 
 end Projection
 
@@ -114,46 +89,6 @@ section Transfer
 variable {S : Subgroup Q} {φ' : (U' : Subgroup G) →ₜ* S} (hφ' : IsOpenQuotientMap φ')
   (hU : (U' : Subgroup G) ≤ U) (hS : ∀ x, (φ' x : Q) = φ (Subgroup.inclusion hU x))
   (hU' : ∀ x : (U : Subgroup G), φ x ∈ S → (x : G) ∈ U')
-
-/-- If `U'` is the preimage under `φ : U → Q` of a subgroup `S` of `Q`, and `φ' : U' → S` is the
-restriction of `φ`, then `V^{ker φ'} = V^{ker φ}` as representations of `S`, naturally in `V`. -/
-noncomputable def levelInvariantsIso :
-    levelInvariantsFunctor A φ' hφ' ≅ levelInvariantsFunctor A φ hφ ⋙ Rep.resFunctor S.subtype where
-  hom :=
-    { app V :=
-        let f : (levelInvariantsFunctor A φ' hφ').obj V →ₗ[A]
-            (levelInvariantsFunctor A φ hφ).obj V :=
-          -- A vector fixed by `ker φ'` is fixed by `ker φ`, which is contained in `U'`.
-          (invariants ((V.obj.ρ.comp (U' : Subgroup G).subtype).comp
-            (φ' : (U' : Subgroup G) →* S).ker.subtype)).subtype.codRestrict
-              (invariants ((V.obj.ρ.comp (U : Subgroup G).subtype).comp
-                (φ : (U : Subgroup G) →* Q).ker.subtype)) fun v x ↦ by
-          have hx : φ (x : (U : Subgroup G)) = 1 := x.property
-          exact v.property ⟨⟨x, hU' x (hx ▸ S.one_mem)⟩, Subtype.ext ((hS _).trans hx)⟩
-        Rep.ofHom ⟨f, fun q ↦ by
-          obtain ⟨x, rfl⟩ := hφ'.surjective q
-          refine LinearMap.ext fun v ↦ levelInvariantsFunctor_obj_ext (V := V) ?_
-          exact (coe_levelInvariantsFunctor_obj_ρ_apply A φ' hφ' V x v).trans
-            ((congrArg (fun q ↦ Subtype.val (((levelInvariantsFunctor A φ hφ).obj V).ρ q (f v)))
-              (hS x)).trans (coe_levelInvariantsFunctor_obj_ρ_apply A φ hφ V _ (f v))).symm⟩
-      naturality _ _ _ := rfl }
-  inv := levelInvariantsInclusion hφ hφ' hU S.subtype hS
-  hom_inv_id := rfl
-  inv_hom_id := rfl
-
-/-- The isomorphism `levelInvariantsIso` does not change the vector of `V`. It is not a `simp`
-lemma, since `simp` rewrites the functor objects in the type of its left-hand side. -/
-theorem coe_levelInvariantsIso_hom_app_hom_apply (V : SmoothRep.{u} A G)
-    (v : (levelInvariantsFunctor A φ' hφ').obj V) :
-    Subtype.val (((levelInvariantsIso hφ hφ' hU hS hU').hom.app V).hom v) = Subtype.val v :=
-  (rfl)
-
-/-- The inverse of `levelInvariantsIso` is the inclusion `levelInvariantsInclusion`. -/
-@[simp]
-theorem levelInvariantsIso_inv :
-    (levelInvariantsIso (A := A) hφ hφ' hU hS hU').inv =
-      levelInvariantsInclusion hφ hφ' hU S.subtype hS :=
-  (rfl)
 
 include hS hU' in
 /-- `φ` induces a bijection `U ⧸ U' ≃ Q ⧸ S`, so lifts of representatives of `Q ⧸ S` to `U`
@@ -222,7 +157,8 @@ private theorem cosetInvariant_comp_map_cosetTransfer_hom_one [SeparatelyContinu
   have hv : (Subtype.val (((Rep.resFunctor (MonoidHom.id S)).map (cosetInvariant A φ' hφ') ≫
       (levelInvariantsIso hφ hφ' hU hS hU').hom.app _).hom 1) : MonoidAlgebra A _) =
       MonoidAlgebra.single ((1 : G) : G ⧸ (U' : Subgroup G)) (1 : A) :=
-    coe_cosetInvariant_hom_one A φ' hφ'
+    (coe_levelInvariantsIso_hom_app_hom_apply hφ hφ' hU hS hU' _ _).trans
+      (coe_cosetInvariant_hom_one A φ' hφ')
   refine levelInvariantsFunctor_obj_ext ((coe_cosetInvariant_comp_map_hom_one A φ hφ _).trans
     ((cosetTransfer_single_one_eq_sum hU hS hU' hu).trans (Eq.symm ?_)))
   refine (coe_relNorm_levelInvariants hφ hu _).trans (Finset.sum_congr rfl fun q _ ↦ ?_)
@@ -252,7 +188,7 @@ theorem extCosetEquiv_cosetTransfer_comp [S.FiniteIndex]
   have := Fintype.ofFinite (Q ⧸ S)
   rw [extCosetEquiv_apply, extCosetEquiv_apply, Functor.extToGroupCohomology_mk₀_comp]
   refine Eq.symm ((congrArg (groupCohomology.corestriction S _ n)
-    ((levelInvariantsFunctor A φ' hφ').map_extToGroupCohomology (MonoidHom.id S)
+    ((levelInvariantsFunctor A φ' hφ').groupCohomologyMap_extToGroupCohomology (MonoidHom.id S)
       (T' := levelInvariantsFunctor A φ hφ ⋙ Rep.resFunctor S.subtype)
       (levelInvariantsIso hφ hφ' hU hS hU').hom (cosetInvariant A φ' hφ') e)).trans ?_)
   exact Functor.corestriction_extToGroupCohomology _ S _ _
