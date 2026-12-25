@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.Algebra.Polynomial.Module.AEval
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.Nakayama
+import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
@@ -44,6 +45,8 @@ ideal, this is the statement that `φ` is surjective exactly when the relative c
 * `TauCeti.surjective_of_isPrecomplete_of_lifts_generators`: the criterion above.
 * `AddMonoidHom.surjective_of_forall_exists_sub_eq_smul`: the criterion for additive maps which
   carry multiplication by `a` to multiplication by `b`.
+* `LinearMap.le_range_of_le_range_sup_smul`: a submodule `N` with `N ≤ range f + J N` lies in the
+  range of `f`, given precompleteness of the source and separatedness of the target.
 * `Ideal.mk_map_pow_comp_surjective`: lifting congruences modulo `J.map f` to its powers.
 * `IsLocalRing.surjective_of_maximalIdeal_le_sup_map`: the cotangent criterion for surjectivity
   onto a Noetherian local ring.
@@ -173,6 +176,34 @@ theorem AddMonoidHom.surjective_of_forall_exists_sub_eq_smul {R S M N : Type*} [
   refine Submodule.mem_span_singleton_smul_top_iff.2 ⟨z, ?_⟩
   rw [← algebraMap_smul S, hb]
   exact hz.symm
+
+/-- **Successive approximation for submodules.** Let `f : A → B` be linear with `A` `J`-adically
+precomplete and `B` `J`-adically separated. A submodule `N` of `B` contained in `range f + J N` is
+contained in the range of `f`. -/
+theorem LinearMap.le_range_of_le_range_sup_smul {R A B : Type*} [CommRing R] [AddCommGroup A]
+    [Module R A] [AddCommGroup B] [Module R B] (f : A →ₗ[R] B) (J : Ideal R) [IsPrecomplete J A]
+    [IsHausdorff J B] {N : Submodule R B} (h : N ≤ LinearMap.range f ⊔ J • N) :
+    N ≤ LinearMap.range f := by
+  let P := LinearMap.range f ⊔ N
+  let f' : A →ₗ[R] P :=
+    f.codRestrict P fun x ↦ Submodule.mem_sup_left (LinearMap.mem_range_self f x)
+  have : IsHausdorff J P := .of_injective J P.subtype P.injective_subtype
+  have hf' : Function.Surjective f' := by
+    refine surjective_of_mkQ_comp_surjective (I := J) fun q ↦ ?_
+    obtain ⟨⟨y, hy⟩, rfl⟩ := Submodule.mkQ_surjective _ q
+    obtain ⟨_, ⟨a, rfl⟩, n, hn, rfl⟩ := Submodule.mem_sup.1 hy
+    obtain ⟨_, ⟨b, rfl⟩, w, hw, rfl⟩ := Submodule.mem_sup.1 (h hn)
+    refine ⟨a + b, (Submodule.Quotient.eq _).2 ?_⟩
+    rw [Submodule.mem_smul_top_iff]
+    have hsub : (f' (a + b) : B) - (f a + (f b + w)) = -w := by
+      have hcod : (f' (a + b) : B) = f (a + b) := LinearMap.codRestrict_apply P f _
+      rw [hcod, map_add]
+      abel
+    rw [Submodule.coe_sub, hsub]
+    exact neg_mem (Submodule.smul_mono le_rfl le_sup_right hw)
+  intro y hy
+  obtain ⟨a, ha⟩ := hf' ⟨y, Submodule.mem_sup_right hy⟩
+  exact ⟨a, congrArg Subtype.val ha⟩
 
 namespace IsLocalRing
 
