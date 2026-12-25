@@ -82,6 +82,8 @@ tensor expressions in the regular cocycle identity.
 * `TauCeti.Comodule.baseChange_comp_endOfPoint_of_coact`: a linear map carrying one coaction to
   another pushed forward along an algebra map intertwines the corresponding point actions.
 * `TauCeti.Comodule.endOfPoint_tensor`: point actions preserve the diagonal tensor product.
+* `TauCeti.Comodule.endOfPoint_tensor_eq_smul_id`: if a point acts by scalars on two comodules,
+  then it acts on their tensor product by the product of the scalars.
 * `TauCeti.Comodule.endOfPoint_groupLike`: on a group-like comodule a point acts by the scalar
   given by its value on the group-like element.
 * `TauCeti.Comodule.endOfPoint_trivial`: every point acts identically on a trivial comodule.
@@ -93,6 +95,8 @@ tensor expressions in the regular cocycle identity.
   comodule.
 * `TauCeti.Comodule.isNilpotent_endOfPoint_sub_one_of_injective`: nilpotence of `ρ(g) - 1` pulls
   back along a comodule morphism with injective scalar extension.
+* `TauCeti.Comodule.Hom.tmul_apply_eq_tmul_apply`: a morphism between two comodules on which a
+  point acts by scalars.
 * `TauCeti.Comodule.Hom.map_endOfPoint_baseChange_eq_iff`: injective comodule morphisms
   preserve and reflect subspace stabilizers after flat scalar extension.
 * `BialgHom.baseChange_comp_endOfPoint_regular`: bialgebra morphisms intertwine regular actions.
@@ -303,6 +307,14 @@ theorem isNilpotent_endOfPoint_sub_one_of_injective {B : Type*} [CommRing B] [Al
   rw [Module.End.map_pow_sub_one_apply (f.toLinearMap.baseChange B) h n z,
     LinearMap.zero_apply, map_zero]
   exact LinearMap.congr_fun hn _
+
+/-- Suppose that a point acts on `V` by the scalar `a` and on `W` by the scalar `b`. Then every
+morphism of comodules `f : V → W` satisfies `a ⊗ f v = b ⊗ f v`. -/
+theorem Hom.tmul_apply_eq_tmul_apply (f : Hom R H V W) {g : H →ₐ[R] A} {a b : A}
+    (hV : endOfPoint V g = a • LinearMap.id) (hW : endOfPoint W g = b • LinearMap.id) (v : V) :
+    a ⊗ₜ[R] f v = b ⊗ₜ[R] f v := by
+  have h := LinearMap.congr_fun (baseChange_comp_endOfPoint f g) (1 ⊗ₜ[R] v)
+  simpa [hV, hW, TensorProduct.smul_tmul'] using h
 
 /-- An injective comodule morphism preserves and reflects the stabilizer of a subspace
 after flat scalar extension. Thus a subspace has the same stabilizer in a subrepresentation
@@ -681,6 +693,20 @@ theorem endOfPoint_tensor (g : H →ₐ[R] A) :
       endOfPoint (V ⊗[R] W) g ∘ₗ
         (TensorProduct.AlgebraTensorModule.distribBaseChange R A V W).symm.toLinearMap :=
   endOfPoint_tensor_of_coact_eq tensor_coact g
+
+/-- If a point acts on `V` by the scalar `a` and on `W` by the scalar `b`, then it acts on `V ⊗ W`
+by the scalar `a * b`. -/
+theorem endOfPoint_tensor_eq_smul_id {g : H →ₐ[R] A} {a b : A}
+    (hV : endOfPoint V g = a • LinearMap.id) (hW : endOfPoint W g = b • LinearMap.id) :
+    endOfPoint (V ⊗[R] W) g = (a * b) • LinearMap.id := by
+  have h := endOfPoint_tensor (V := V) (W := W) g
+  rw [hV, hW] at h
+  refine (LinearMap.cancel_right (LinearEquiv.surjective
+    (TensorProduct.AlgebraTensorModule.distribBaseChange R A V W).symm)).mp ?_
+  simpa only [TensorProduct.map_smul_left, TensorProduct.map_smul_right, TensorProduct.map_id,
+    smul_smul, mul_comm b a, LinearMap.comp_smul, LinearMap.comp_id, LinearMap.smul_comp,
+    LinearMap.id_comp]
+    using h.symm
 
 end Tensor
 

@@ -14,7 +14,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Localization.Defs
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import Mathlib.RingTheory.Flat.Domain
-import TauCeti.LinearAlgebra.LinearIndependent.Quotient
+import TauCeti.LinearAlgebra.LinearIndependent.Quotient.SMul
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Flat
 import TauCeti.RingTheory.Ideal.Operations.Bilinear
 

@@ -14,6 +14,10 @@ public import TauCeti.RingTheory.Length.Localization
 public import TauCeti.RingTheory.Length.Quotient
 public import TauCeti.RingTheory.Length.Support
 import TauCeti.Algebra.Algebra.Hom.Ker
+import TauCeti.Algebra.MvPolynomial.Laurent.KrullDimension
+import TauCeti.LinearAlgebra.Span.Range
+import TauCeti.RingTheory.Intersection.Proper
+import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 
 /-!
 # Multiplicities of common zeros on the torus
@@ -34,6 +38,10 @@ change under an isomorphism of Laurent rings carrying one point to another, and 
 variables it is finite at every point whose ideal is minimal over the ideal of the system. Over an
 algebraically closed field and in finitely many variables this applies to every common zero when
 the system has only finitely many common zeros on the torus, so every multiplicity is then finite.
+For a system of at most as many members as variables, the multiplicity is additive when one member
+is replaced by a product: the local ring of the torus at a point is a regular local ring of
+dimension the number of variables, hence Cohen–Macaulay, and the system is a system of parameters
+there whenever its multiplicity is finite and positive.
 
 `TauCeti.LaurentRing.torusRootCount f` adds up the multiplicities over all points (it is their
 `tsum` in `ℕ∞`, `TauCeti.LaurentRing.torusRootCount_eq_tsum`), and is `⊤` as soon as one of them
@@ -63,6 +71,8 @@ the finite sum of the multiplicities over the common zeros.
   member of the system does not vanish at the point.
 * `TauCeti.LaurentRing.torusMultiplicity_map_algEquiv`: multiplicities are invariant under
   isomorphisms of Laurent rings, in particular under automorphisms.
+* `TauCeti.LaurentRing.torusMultiplicity_update_mul`: for at most as many members as variables,
+  replacing one member of the system by a product `g * g'` adds the multiplicities.
 * `TauCeti.LaurentRing.torusMultiplicity_ne_top_of_mem_minimalPrimes`: in finitely many
   variables, the multiplicity at a point whose ideal is minimal over the ideal of the system is
   finite.
@@ -79,7 +89,7 @@ the finite sum of the multiplicities over the common zeros.
 
 * P. Mondal, *How many zeroes? Counting the number of solutions of systems of polynomials via
   geometry at infinity*, CMS/CAIMS Books in Mathematics 2, Springer, 2021 (arXiv:1806.05346),
-  Appendix C: the intersection multiplicity (80) and Proposition C.8 (1), (2).
+  Appendix C: the intersection multiplicity (80) and Proposition C.8 (1), (2), (5).
 -/
 
 public section
@@ -199,6 +209,47 @@ theorem torusMultiplicity_map_algEquiv {K' : Type*} (e : LaurentRing k K ≃ₐ[
     simp [φ, Localization.localRingHom_to_map]
   rw [torusMultiplicity_def, torusMultiplicity_def, hJ]
   exact Ideal.length_quotient_map_ringEquiv _ φ
+
+/-- **Multiplicities add along a product.** For a system of at most as many Laurent polynomials
+as variables, replacing the member `f j` by a product `g * g'` adds the multiplicities at every
+point `x` of the torus: `[…, g * g', …]_x = […, g, …]_x + […, g', …]_x` in `ℕ∞`. The local ring of
+the torus at `x` is a regular, hence Cohen–Macaulay, local ring whose dimension is the number of
+variables, and there the system is a system of parameters whenever its multiplicity is finite and
+positive. With more equations than variables this fails: in one variable, `((x - 1)², x - 1)` and
+`(x - 1, x - 1)` both have multiplicity `1` at `1`. -/
+theorem torusMultiplicity_update_mul [Finite ι] [DecidableEq ι] (hι : Nat.card ι ≤ Nat.card K)
+    (f : ι → LaurentRing k K) (j : ι) (g g' : LaurentRing k K) (x : K → kˣ) :
+    torusMultiplicity (Function.update f j (g * g')) x =
+      torusMultiplicity (Function.update f j g) x +
+        torusMultiplicity (Function.update f j g') x := by
+  have : Nonempty ι := ⟨j⟩
+  have hιpos : 0 < Nat.card ι := Nat.card_pos
+  have : Finite K := Nat.finite_of_card_ne_zero (by omega)
+  -- The local ring of the torus at `x` is Cohen–Macaulay of dimension `Nat.card K`, and the
+  -- members of the system other than `f j` are `Nat.card ι - 1 < Nat.card K` elements of it.
+  have hdim : ((Nat.card {i // i ≠ j} + 1 : ℕ) : WithBot ℕ∞) ≤
+      ringKrullDim (Localization.AtPrime (torusIdeal x)) := by
+    have := Fintype.ofFinite ι
+    have hcard : Nat.card {i // i ≠ j} = Nat.card ι - 1 := by
+      simp only [Nat.card_eq_fintype_card, Fintype.card_subtype_compl, Fintype.card_subtype_eq]
+    rw [IsLocalization.AtPrime.ringKrullDim_eq_height (torusIdeal x),
+      height_eq_natCard_of_isMaximal, hcard]
+    have h : ((Nat.card ι - 1 + 1 : ℕ) : ℕ∞) ≤ Nat.card K := by exact_mod_cast (by omega)
+    rw [← WithBot.coe_natCast]
+    exact WithBot.coe_le_coe.2 h
+  -- In the local ring, the ideal of the updated system is that of the other members plus `(h)`.
+  have hupd (h : LaurentRing k K) :
+      (Ideal.span (Set.range (Function.update f j h))).map
+          (algebraMap _ (Localization.AtPrime (torusIdeal x))) =
+        Ideal.span (Set.range fun i : {i // i ≠ j} ↦
+            algebraMap _ (Localization.AtPrime (torusIdeal x)) (f i)) ⊔
+          Ideal.span {algebraMap _ (Localization.AtPrime (torusIdeal x)) h} := by
+    rw [Ideal.span, Submodule.span_range_update, Ideal.map_sup, ← Ideal.span, ← Ideal.span,
+      Ideal.map_span, Ideal.map_span, Set.image_singleton, ← Set.range_comp']
+  rw [torusMultiplicity_def, torusMultiplicity_def, torusMultiplicity_def, hupd, hupd, hupd,
+    map_mul]
+  exact length_quotient_span_range_sup_span_mul_eq_add_of_isCohenMacaulay
+    IsRegularLocalRing.isCohenMacaulay _ hdim _ _
 
 /-- Over an algebraically closed field and in finitely many variables, a common zero `x` of a
 system with finitely many common zeros on the torus gives a minimal prime over the ideal of the

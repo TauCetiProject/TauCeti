@@ -8,12 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.LinearAlgebra.Span.Basic
-public import Mathlib.Algebra.Module.Torsion.Basic
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
-import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 
 /-!
-# Independent families modulo the span of a subfamily or modulo an ideal
+# Independent families modulo the span of a subfamily
 
 Let `v : ι → M` be linearly independent on a set `A` of indices and let `s ⊆ A`. A linear map
 `φ : M → M'` whose kernel lies in the span of `v '' s`, for instance the quotient map
@@ -27,21 +24,12 @@ with an explicit basis. For a basis indexed by `Fin (n + 1)` and the line spanne
 vector, the images of the other vectors form a basis indexed by `Fin n`
 (`Module.Basis.exists_basis_apply_eq_apply_succ`).
 
-For a two-sided ideal `I` of a ring `R`, the classes of a family in `M ⧸ I M` are linearly
-independent over `R ⧸ I` if and only if every combination of the family that lies in `I M` has all
-its coefficients in `I` (`Module.linearIndependent_mk_smul_top_iff`). For a family in a submodule
-`L` of `M` this condition can be stated in `M`, with `I • L` in place of `I M`
-(`Submodule.linearIndependent_mk_smul_top_iff`).
-
 ## Main results
 
 * `LinearIndepOn.comp_sdiff_of_ker_le_span`: the images of the remaining vectors are independent.
 * `Submodule.span_image_comp_sdiff_eq_top`: the images of the remaining vectors span.
 * `Module.Basis.exists_basis_apply_eq_apply_succ`: modulo the line of the first vector of a basis,
   the images of the other vectors form a basis.
-* `Module.linearIndependent_mk_smul_top_iff`: independence modulo an ideal, in terms of
-  coefficients.
-* `Submodule.linearIndependent_mk_smul_top_iff`: the criterion for a family in a submodule.
 -/
 
 public section
@@ -105,40 +93,3 @@ theorem Module.Basis.exists_basis_apply_eq_apply_succ {R M M' : Type*} [Ring R] 
   exact ⟨Basis.mk ((linearIndepOn_range_iff (Fin.succ_injective n) _).1 hli) hsp.ge,
     fun k ↦ Basis.mk_apply _ _ k⟩
 
-section Ideal
-
-variable {R M ι : Type*} [Ring R] {I : Ideal R} [I.IsTwoSided] [AddCommGroup M] [Module R M]
-  {v : ι → M}
-
-/-- Let `I` be a two-sided ideal. The classes of the `v i` modulo `I • ⊤` are linearly independent
-over `R ⧸ I` if and only if every combination of the `v i` that lies in `I • ⊤` has all its
-coefficients in `I`. -/
-theorem Module.linearIndependent_mk_smul_top_iff :
-    LinearIndependent (R ⧸ I) (fun i =>
-      (Submodule.Quotient.mk (v i) : M ⧸ (I • ⊤ : Submodule R M))) ↔
-      ∀ c : ι →₀ R, (c.sum fun i a => a • v i) ∈ (I • ⊤ : Submodule R M) → ∀ i, c i ∈ I := by
-  have key (c : ι →₀ R) : Finsupp.linearCombination (R ⧸ I)
-      (fun i => (Submodule.Quotient.mk (v i) : M ⧸ (I • ⊤ : Submodule R M)))
-        (c.mapRange (Ideal.Quotient.mk I) (map_zero _)) = 0 ↔
-      (c.sum fun i a => a • v i) ∈ (I • ⊤ : Submodule R M) := by
-    rw [← Submodule.Quotient.mk_linearCombination_eq_linearCombination_mapRange (J := I) (v := v)
-      (fun _ => rfl), Submodule.Quotient.mk_eq_zero, Finsupp.linearCombination_apply]
-  rw [linearIndependent_iff]
-  refine ⟨fun h c hc i => ?_, fun h l hl => ?_⟩
-  · simpa [Ideal.Quotient.eq_zero_iff_mem] using DFunLike.congr_fun (h _ ((key c).mpr hc)) i
-  · obtain ⟨c, rfl⟩ := Finsupp.mapRange_surjective _ (map_zero _) Ideal.Quotient.mk_surjective l
-    ext i
-    simpa [Ideal.Quotient.eq_zero_iff_mem] using h c ((key c).mp hl) i
-
-/-- Let `I` be a two-sided ideal, `L` a submodule of `M`, and `v i ∈ L`. The classes of the `v i` in
-`L ⧸ I L` are linearly independent over `R ⧸ I` if and only if every combination of the `v i` that
-lies in `I • L` has all its coefficients in `I`. -/
-theorem Submodule.linearIndependent_mk_smul_top_iff {L : Submodule R M} (hv : ∀ i, v i ∈ L) :
-    LinearIndependent (R ⧸ I)
-        (fun i => (Quotient.mk (⟨v i, hv i⟩ : L) : L ⧸ (I • ⊤ : Submodule R L))) ↔
-      ∀ c : ι →₀ R, (c.sum fun i a => a • v i) ∈ I • L → ∀ i, c i ∈ I := by
-  refine Module.linearIndependent_mk_smul_top_iff.trans (forall_congr' fun c => ?_)
-  rw [mem_smul_top_iff, ← L.subtype_apply, map_finsuppSum]
-  simp only [map_smul, subtype_apply]
-
-end Ideal

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.RingTheory.TwoSidedIdeal.Kernel
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.BlockSum
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Relative algebraic `K₁` of a two-sided ideal
@@ -53,6 +54,8 @@ it is an isomorphism, and `K₁(R, 0)` is trivial.
 
 * `TauCeti.StableGeneralLinearGroup.of_mem_congruenceSubgroup_iff`: an invertible matrix lies in
   `GL_∞(R, I)` exactly when it is entrywise congruent to the identity modulo `I`.
+* `TauCeti.StableGeneralLinearGroup.of_mem_congruenceSubgroup_toTwoSided_iff`: over a commutative
+  ring, it does so exactly when it lies in the kernel of `GLₙ(R) → GLₙ(R ⧸ I)`.
 * `TauCeti.StableGeneralLinearGroup.ker_map`: the kernel of `GL_∞(R) → GL_∞(S)` along any ring
   homomorphism `f` is `GL_∞(R, ker f)`.
 * `TauCeti.StableGeneralLinearGroup.inv_map_mul_map_mem_relativeElementarySubgroup`: ring
@@ -127,6 +130,14 @@ theorem of_mem_congruenceSubgroup_iff {n : ℕ} {u : GL (Fin n) R} :
     of R n u ∈ congruenceSubgroup I ↔
       ∀ i j, (u : Matrix (Fin n) (Fin n) R) i j - (1 : Matrix (Fin n) (Fin n) R) i j ∈ I := by
   rw [congruenceSubgroup, of_mem_ker_map_iff, ker_ringCon_mk']
+
+/-- For an ideal `I` of a commutative ring `A`, an invertible matrix lies in `GL_∞(A, I)` exactly
+when it lies in `GLₙ(A, I)`, the kernel of reduction modulo `I`. -/
+theorem of_mem_congruenceSubgroup_toTwoSided_iff {A : Type*} [CommRing A] {I : Ideal A} {n : ℕ}
+    {g : GL (Fin n) A} : of A n g ∈ congruenceSubgroup I.toTwoSided ↔
+      g ∈ (Matrix.GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker := by
+  rw [of_mem_congruenceSubgroup_iff, Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff]
+  simp
 
 /-- An invertible matrix indexed by a finite type, enumerated along `e`, lies in `GL_∞(R, I)`
 exactly when it is entrywise congruent to the identity modulo `I`. -/
