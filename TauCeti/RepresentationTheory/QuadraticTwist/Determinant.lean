@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.InvariantForm.CharEigenspace
 public import TauCeti.RepresentationTheory.QuadraticTwist.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Restrict
+import TauCeti.LinearAlgebra.BilinearForm.SelfAdjoint
 import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
@@ -25,12 +27,14 @@ whenever `θ² ≠ 1`. Inserting the reflection repairs this. The form
 
 `[x, y] = B x (w y)`
 
-is alternating when `k` has no additive torsion, since `B y (w x) = B (w y) x = -B x (w y)`; it
-scales by `χ(g)` under the twisted action (`Representation.compl₁₂_quadraticTwist_eq_smul`); and
+is alternating when `2` is a non-zero-divisor in `k`, since
+`B y (w x) = B (w y) x = -B x (w y)` (`LinearMap.BilinForm.IsAlt.isAlt_compl₂_of_isSelfAdjoint`);
+it scales by `χ(g)` under the twisted action (`Representation.compl₁₂_quadraticTwist_eq_smul`); and
 when the order of `A` is a unit and `B` is left-separating, its restriction to `V^θ` is
-left-separating, because `w` maps `V^θ` onto `V^{θ⁻¹}`. On a free module of rank two a
-left-separating alternating form scaled by `χ(g)` forces the determinant to be `χ(g)`. Hence the
-twisted action on a rank-two eigensubmodule `V^θ` has determinant `χ`
+left-separating, because `w` maps `V^θ` onto `V^{θ⁻¹}`
+(`TauCeti.Representation.IsInvariantForm.separatingLeft_restrict_compl₂`). On a free module of
+rank two a left-separating alternating form scaled by `χ(g)` forces the determinant to be `χ(g)`.
+Hence the twisted action on a rank-two eigensubmodule `V^θ` has determinant `χ`
 (`Representation.det_quadraticTwistCharEigenspace`). For the cohomology of a cyclic cover this is
 the statement that each descended character system has determinant the inverse cyclotomic
 character.
@@ -82,37 +86,19 @@ variable [Group A] (δ : Representation k A V) (hwδ : ∀ a, w * δ a = δ a⁻
 
 /-- **The twisted action on a rank-two eigensubmodule has determinant `χ`.** Let `B` be an
 alternating, left-separating form, invariant under the rotations `δ` and the reflection `w`, on
-which `ρ` acts through the character `χ`. Suppose that `k` has no additive torsion and that
-the order of the finite group `A` is a unit in `k`. Then on a `θ`-eigensubmodule of the rotations
-that is free of rank two, every operator `w ^ e(g) ρ(g)` of the twisted action has determinant
-`χ(g)`. -/
-theorem det_quadraticTwistCharEigenspace [Finite A] [IsAddTorsionFree k] (hB : B.IsAlt)
+which `ρ` acts through the character `χ`. Suppose that `2` is a non-zero-divisor in `k` and that
+the order of `A` is a unit in `k`. Then on a `θ`-eigensubmodule of the rotations that is free of
+rank two, every operator `w ^ e(g) ρ(g)` of the twisted action has determinant `χ(g)`. -/
+theorem det_quadraticTwistCharEigenspace (h2 : IsSMulRegular k 2) (hB : B.IsAlt)
     (hB' : B.SeparatingLeft) (hδB : IsInvariantForm δ B) (hwB : TauCeti.BilinForm.IsIsometry B w)
     (hρB : ∀ g x y, B (ρ g x) (ρ g y) = χ g * B x y) (hA : IsUnit (Nat.card A : k))
     (θ : A →* kˣ) (b : Module.Basis (Fin 2) k (δ.charEigenspace θ)) (g : G) :
     LinearMap.det (ρ.quadraticTwistCharEigenspace w hw ε hρw δ hwδ hρδ θ g) = χ g := by
-  set W := δ.charEigenspace θ
-  -- The reflected pairing `[x, y] = B x (w y)` on `V^θ`.
-  let ω : BilinForm k W := (B.compl₂ w).compl₁₂ W.subtype W.subtype
-  have hω (x y : W) : ω x y = B x (w y) := (rfl)
-  refine LinearMap.det_eq_of_compl₁₂_self_eq_smul_of_separatingLeft (ω := ω) b (fun x ↦ ?_)
-    (fun x hx ↦ ?_) (LinearMap.ext₂ fun x y ↦ ?_)
-  · -- `[x, x] = B (w x) (w (w x)) = B (w x) x = -[x, x]`.
-    have hww : w (w x) = x := congr($hw x)
-    have h : B x (w x) = -B x (w x) := by
-      conv_lhs => rw [← hwB.apply, hww]
-      exact (LinearMap.IsAlt.neg hB x (w x)).symm
-    rw [hω]
-    exact two_nsmul_eq_zero.1 (by rw [two_nsmul]; linear_combination h)
-  · -- A vector of `V^θ` with `[x, V^θ] = 0` is orthogonal to `w (V^θ) = V^{θ⁻¹}`.
-    refine Subtype.ext (hδB.eq_zero_of_mem_charEigenspace_of_forall_apply_eq_zero hB' hA x.property
-      fun y hy ↦ ?_)
-    have hwy : w y ∈ W :=
-      (congrArg δ.charEigenspace (inv_inv θ)).le (apply_mem_charEigenspace_inv hwδ hy)
-    simpa [hω, show w (w y) = y from congr($hw y)] using hx ⟨w y, hwy⟩
-  · have h := congr($(compl₁₂_quadraticTwist_eq_smul ρ w hw ε hρw hwB hρB g) x y)
-    simp only [LinearMap.compl₁₂_apply, LinearMap.compl₂_apply, LinearMap.smul_apply] at h ⊢
-    rw [hω, hω, coe_quadraticTwistCharEigenspace_apply, coe_quadraticTwistCharEigenspace_apply, h,
-      Units.smul_def]
+  -- The reflected pairing `[x, y] = B x (w y)` on `V^θ` is alternating and left-separating.
+  refine LinearMap.det_eq_of_compl₁₂_self_eq_smul_of_separatingLeft b
+    ((hB.isAlt_compl₂_of_isSelfAdjoint (hwB.isSelfAdjoint_of_mul_self_eq_one hw) h2).restrict _)
+    (hδB.separatingLeft_restrict_compl₂ hB' hA hw hwδ θ) (LinearMap.ext₂ fun x y ↦ ?_)
+  simpa [Units.smul_def] using
+    congr($(compl₁₂_quadraticTwist_eq_smul ρ w hw ε hρw hwB hρB g) x y)
 
 end Representation

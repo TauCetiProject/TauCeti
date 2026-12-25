@@ -9,13 +9,16 @@ public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Symmetric
 
 /-!
-# Self-adjoint endomorphisms of a symmetric bilinear form
+# Self-adjoint endomorphisms of a bilinear form
 
 Let `B` be a symmetric bilinear form on a module `M`. An endomorphism `A` of `M` is self-adjoint
 for `B` exactly when the bilinear form `(x, y) ↦ B(A x, y)` is symmetric. When `B` is a
 nondegenerate form on a finite-dimensional vector space, every bilinear form arises in this way
 from a unique endomorphism, so the self-adjoint endomorphisms correspond to the symmetric
 bilinear forms: on a space of dimension `n` they make up a space of dimension `n (n + 1) / 2`.
+
+For an alternating form `B` and a self-adjoint `A`, the form `(x, y) ↦ B(x, A y)` is alternating
+when `2` is a non-zero-divisor.
 
 The file also records the self-adjoint endomorphisms built from vectors. For any bilinear form
 `B`, the endomorphism `x ↦ B(x, u) w` has the adjoint `x ↦ B(w, x) u`. So for symmetric `B` the
@@ -26,6 +29,8 @@ conjugates `x ↦ B(u, x) w` to `x ↦ B(e u, x) e w`.
 
 * `LinearMap.BilinForm.IsSymm.isSymm_compLeft_iff`: `A` is self-adjoint exactly when
   `(x, y) ↦ B(A x, y)` is symmetric.
+* `LinearMap.BilinForm.IsAlt.isAlt_compl₂_of_isSelfAdjoint`: for alternating `B` and self-adjoint
+  `A`, the form `(x, y) ↦ B(x, A y)` is alternating, when `2` is a non-zero-divisor.
 * `LinearMap.BilinForm.finrank_selfAdjointSubmodule`: for a nondegenerate symmetric form on a
   space of dimension `n`, the self-adjoint endomorphisms make up a space of dimension
   `n (n + 1) / 2`.
@@ -81,6 +86,22 @@ theorem IsSymm.isSelfAdjoint_smulRight_add_smulRight (hB : B.IsSymm) (u w : M) :
   rwa [add_comm ((B w).smulRight u : M → M)] at h
 
 end CommSemiring
+
+section CommRing
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  {B : LinearMap.BilinForm R M} {A : Module.End R M}
+
+/-- For an alternating bilinear form `B` and a self-adjoint endomorphism `A`, the bilinear form
+`(x, y) ↦ B(x, A y)` is alternating when `2` is a non-zero-divisor. This hypothesis is needed: over
+`ZMod 2` the swap of `e₁` and `e₂` is self-adjoint for the alternating form with `B(e₁, e₂) = 1`,
+and `B(e₁, A e₁) = 1`. -/
+theorem IsAlt.isAlt_compl₂_of_isSelfAdjoint (hB : B.IsAlt) (hA : B.IsSelfAdjoint A)
+    (h2 : IsSMulRegular R 2) : LinearMap.BilinForm.IsAlt (B.compl₂ A) := fun x ↦ by
+  refine (isSelfNeg_of_isSMulRegular_two h2).1 ?_
+  rw [isSelfNeg_iff, LinearMap.compl₂_apply, hB.neg_eq, hA x x]
+
+end CommRing
 
 section Field
 

@@ -70,6 +70,8 @@ those components.
   `χ(g) - 1` acts injectively on `V`, then that vector, or `V^χ`, is `0`.
 * `Representation.apply_mem_charEigenspace_of_forall_commute`: the eigensubmodule of the
   restriction along `ι : Δ →* G` is stable under the elements commuting with the image of `ι`.
+* `Representation.apply_mem_charEigenspace_inv`: an operator `w` with `w ρ(g) = ρ(g⁻¹) w` for all
+  `g` maps `V^χ` into `V^{χ⁻¹}`.
 * `Representation.exists_mem_charEigenspace_of_apply_mem_span`: over a field, a nonzero vector
   spanning a `G`-stable line lies in `V^χ` for some linear character `χ`.
 * `Representation.charSum_apply_mem`, `Representation.charSum_apply_of_mem`,
@@ -249,6 +251,18 @@ theorem charEigenspace_eq_invariants_charTwist :
 theorem charEigenspace_one : ρ.charEigenspace 1 = ρ.invariants := by
   ext v
   simp [mem_invariants]
+
+variable {ρ χ} in
+/-- **An operator inverting the action inverts the characters.** If `w` satisfies
+`w * ρ g = ρ g⁻¹ * w` for every `g`, it maps `V^χ` into `V^{χ⁻¹}`. For an involution `w`, this
+says that `w` conjugates `ρ g` to `ρ g⁻¹`. -/
+theorem apply_mem_charEigenspace_inv {w : Module.End k V} (hw : ∀ g, w * ρ g = ρ g⁻¹ * w) {v : V}
+    (hv : v ∈ ρ.charEigenspace χ) : w v ∈ ρ.charEigenspace χ⁻¹ := by
+  rw [mem_charEigenspace_iff] at hv ⊢
+  intro g
+  have h := congr($(hw g⁻¹) v)
+  simp only [mul_apply_eq_comp, inv_inv, hv, map_smul] at h
+  rw [← h, inv_apply, map_inv]
 
 /-- **Eigenvectors of the contragredient.** A linear form `ψ` lies in the `χ`-eigensubmodule of
 the dual representation exactly when `ψ(ρ(g) v) = χ(g)⁻¹ ψ(v)` for every `g` and `v`. -/
