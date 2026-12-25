@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.LinearAlgebra.Matrix.Action
 public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Axis
@@ -208,7 +207,7 @@ instance [Finite K] : Finite (poles K) :=
 /-- The stabilizer of a pole is nontrivial. -/
 instance (p : poles K) : Nontrivial (stabilizer K p) := by
   obtain ⟨g, hg, hgp⟩ := poles.exists_ne_one_smul_eq p
-  exact ⟨⟨g, mem_stabilizer_iff.mpr hgp⟩, 1, fun h ↦ hg ((Subgroup.mk_eq_one _).mp h)⟩
+  exact (Subgroup.nontrivial_iff_exists_ne_one _).mpr ⟨g, mem_stabilizer_iff.mpr hgp, hg⟩
 
 /-- **A pole with at most two images spans an invariant axis.** If the orbit of a pole `p` of a
 finite group `K` of rotations has at most two points, then every element of `K` fixes `p` or sends

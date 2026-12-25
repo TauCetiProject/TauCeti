@@ -10,17 +10,16 @@ public import Mathlib.Algebra.Field.Rat
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
-import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Data.Fin.Tuple.Sort
-import Mathlib.NumberTheory.ADEInequality
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
-import TauCeti.GroupTheory.GroupAction.CardCommute
+import TauCeti.GroupTheory.DoubleCoset.Mass
+import TauCeti.NumberTheory.ADEInequality
 
 /-!
 # Actions in which every nonidentity element fixes exactly two points
@@ -40,8 +39,8 @@ Counting the pairs `(g, x)` with `g • x = x` by Burnside's lemma gives the **d
 
 where `s` is the number of orbits: the identity fixes all of `X`, and each of the other `|G| - 1`
 elements exactly two points. If the orbits have stabilizers of orders `m₁, …, mₛ`, the class
-formula `|X| = Σⱼ |G| / mⱼ` (`TauCeti.card_eq_finsum_card_group_div_cardStabilizerOnOrbit`) turns
-this into the **pole-orbit equation**
+formula `|X| = Σⱼ |G| / mⱼ`, in the form `|G| · Σⱼ 1 / mⱼ = |X|` (`TauCeti.natCard_mul_orbitMass`),
+turns this into the **pole-orbit equation**
 
 `Σⱼ (1 - 1 / mⱼ) = 2 - 2 / |G|`.
 
@@ -52,7 +51,8 @@ lies in `[1, 2)`; hence `s = 2` or `s = 3`. When `s = 2` the equation forces `m�
 reads `1/m₁ + 1/m₂ + 1/m₃ = 1 + 2/|G| > 1`, whose solutions are classified in Mathlib
 (`Rat.one_lt_one_div_add_one_div_add_one_div_iff`). Since every `mⱼ ≥ 2`, the triple is
 `(2, 2, n)`, `(2, 3, 3)`, `(2, 3, 4)` or `(2, 3, 5)`, and the equation then fixes
-`|G| = 2n, 12, 24, 60`: the orders of the dihedral, tetrahedral, octahedral and icosahedral groups.
+`|G| = 2n, 12, 24, 60` (`TauCeti.eq_of_inv_add_inv_add_inv_eq_one_add_two_div`): the orders of the
+dihedral, tetrahedral, octahedral and icosahedral groups.
 In particular three orbits force `|G|` to be even, so a group of odd order fixes every point.
 
 ## Main results
@@ -122,8 +122,7 @@ theorem one_lt_cardStabilizerOnOrbit [Finite G] (hpole : ∀ x : X, ∃ g : G, g
   induction ω using Quotient.inductionOn with | h x => ?_
   rw [cardStabilizerOnOrbit_mk]
   obtain ⟨g, hg, hgx⟩ := hpole x
-  have : Nontrivial (stabilizer G x) :=
-    ⟨⟨g, mem_stabilizer_iff.mpr hgx⟩, 1, fun h ↦ hg (congrArg Subtype.val h)⟩
+  have := (Subgroup.nontrivial_iff_exists_ne_one _).mpr ⟨g, mem_stabilizer_iff.mpr hgx, hg⟩
   exact Finite.one_lt_card
 
 variable (G X) in
@@ -159,13 +158,11 @@ theorem finsum_one_sub_inv_cardStabilizerOnOrbit_eq_two_sub_two_div_natCard [Fin
   classical
   have := Fintype.ofFinite (orbitRel.Quotient G X)
   have hN : (0 : ℚ) < Nat.card G := Nat.cast_pos.mpr Nat.card_pos
-  -- Divide the class formula by `|G|`, then use the double count.
+  -- Divide the orbit mass identity `|G| · Σ_ω 1 / m_ω = |X|` by `|G|`, then use the double count.
   have hsum : ∑ ω : orbitRel.Quotient G X, (cardStabilizerOnOrbit ω : ℚ)⁻¹ =
       Nat.card X / Nat.card G := by
-    rw [card_eq_finsum_card_group_div_cardStabilizerOnOrbit G X ℚ, finsum_eq_sum_of_fintype,
-      Finset.sum_div]
-    refine Finset.sum_congr rfl fun ω _ ↦ ?_
-    rw [div_div_cancel_left₀ hN.ne']
+    rw [← finsum_eq_sum_of_fintype, ← orbitMass_def, eq_div_iff hN.ne', mul_comm,
+      natCard_mul_orbitMass]
   have hcount : (Nat.card X : ℚ) + 2 * (Nat.card G - 1) =
       Nat.card (orbitRel.Quotient G X) * Nat.card G := by
     have h := congrArg (Nat.cast : ℕ → ℚ)
@@ -272,42 +269,6 @@ theorem stabilizer_eq_top_of_natCard_orbitRel_quotient_eq_two [Finite G]
     (Quotient.mk'' x) (Finset.mem_univ _)
   rw [cardStabilizerOnOrbit_mk, sub_eq_zero, _root_.inv_inj, Nat.cast_inj] at hterm
   exact (Subgroup.card_eq_iff_eq_top _).mp hterm
-
-/-- The solutions of the three-orbit pole equation. If `2 ≤ a ≤ b ≤ c` and
-`1/a + 1/b + 1/c = 1 + 2/N` with `N > 0`, then `(a, b, c; N)` is `(2, 2, c; 2c)`, `(2, 3, 3; 12)`,
-`(2, 3, 4; 24)` or `(2, 3, 5; 60)`. -/
-private theorem eq_of_inv_add_inv_add_inv_eq_one_add_two_div {a b c N : ℕ} (ha : 2 ≤ a)
-    (hab : a ≤ b) (hbc : b ≤ c) (hN : 0 < N)
-    (h : (a : ℚ)⁻¹ + (b : ℚ)⁻¹ + (c : ℚ)⁻¹ = 1 + 2 / N) :
-    a = 2 ∧ b = 2 ∧ N = 2 * c ∨ a = 2 ∧ b = 3 ∧ c = 3 ∧ N = 12 ∨
-      a = 2 ∧ b = 3 ∧ c = 4 ∧ N = 24 ∨ a = 2 ∧ b = 3 ∧ c = 5 ∧ N = 60 := by
-  -- The equation says `1/a + 1/b + 1/c > 1`, and Mathlib's classification of the solutions of
-  -- this inequality bounds `a`, then `b`, then `c`.
-  have hbound : a < 3 ∧ (a = 2 → b < 4) ∧ (a = 2 → b = 3 → c < 6) := by
-    have H : (1 : ℚ) < 1 / a + 1 / b + 1 / c := by
-      rw [one_div, one_div, one_div, h, lt_add_iff_pos_right]
-      positivity
-    have := (Rat.one_lt_one_div_add_one_div_add_one_div_iff a b c (by omega) hab hbc).1 H
-    omega
-  obtain rfl : a = 2 := by omega
-  have hN' : (N : ℚ) ≠ 0 := by positivity
-  -- In each remaining case the equation is linear in `N`.
-  obtain rfl | rfl : b = 2 ∨ b = 3 := by have := hbound.2.1 rfl; omega
-  · have hc : (c : ℚ) ≠ 0 := by norm_cast; omega
-    norm_num at h
-    field_simp at h
-    refine Or.inl ⟨rfl, rfl, ?_⟩
-    rw [← Nat.cast_inj (R := ℚ)]
-    push_cast
-    linarith
-  · have := hbound.2.2 rfl rfl
-    obtain rfl | rfl | rfl : c = 3 ∨ c = 4 ∨ c = 5 := by omega
-    all_goals
-      norm_num at h ⊢
-      field_simp at h
-      rw [← Nat.cast_inj (R := ℚ)]
-      push_cast
-      linarith
 
 variable (G X) in
 /-- **The three-orbit case of the pole-orbit equation.** If a finite group `G` acts on `X` so
