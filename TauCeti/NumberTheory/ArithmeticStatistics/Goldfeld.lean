@@ -32,6 +32,7 @@ the height. For instance the radicands `3` and `-3` have heights `12` and `3`, r
 * `WeierstrassCurve.evenGoldfeld_iff_analyticOrderNatAt_eq_zero` identifies the rank-zero
   formulation, including existence of the continuation for each twist counted.
 * `WeierstrassCurve.evenGoldfeld_iff_of_finite_symmDiff` permits finite changes to both counts.
+* `WeierstrassCurve.variableChange_evenGoldfeld_iff` gives invariance under change of model.
 * `WeierstrassCurve.evenGoldfeld_iff_squarefree` gives the signed squarefree parametrization
   with the height pulled back from the fundamental discriminant.
 
@@ -50,13 +51,15 @@ namespace WeierstrassCurve
 variable (E : WeierstrassCurve ℚ)
 
 /-- The even Goldfeld proposition for `E`. Among fundamental discriminants `d` of either sign,
-ordered by `|d|`, the twists by `d` with nonzero central L-value have density one half. -/
+ordered by `|d|`, the twists by `d` with nonzero central L-value have density one half.
+The reference family includes the trivial character `d = 1`. -/
 def EvenGoldfeld : Prop :=
   (ofNat Int.natAbs).HasDensity
     {d : ℤ | (E.quadraticTwistOf 0 (-(d : ℚ))).LNonvanishingAtOne}
     {d : ℤ | d.IsFundamentalDiscr} (1 / 2)
 
-/-- The reference family for the even Goldfeld proposition includes `d = 1`. -/
+/-- `E.EvenGoldfeld` says that twists with nonvanishing L-function at `1` have relative density
+one half among fundamental discriminants ordered by absolute value. -/
 theorem evenGoldfeld_def :
     E.EvenGoldfeld ↔ (ofNat Int.natAbs).HasDensity
       {d : ℤ | (E.quadraticTwistOf 0 (-(d : ℚ))).LNonvanishingAtOne}
@@ -91,11 +94,8 @@ theorem evenGoldfeld_iff_of_finite_symmDiff {S T : Set ℤ}
   have hinf : {d : ℤ | d.IsFundamentalDiscr}.Infinite := by
     refine Set.Infinite.mono ?_ (infinite_isFundamentalDiscr_isSquare_div ∅ (fun _ ↦ 1) 1)
     exact fun _ h ↦ h.1
-  rw [evenGoldfeld_def, ← hasDensity_inter_self_right_iff (S := S),
-    ← hasDensity_iff_of_finite_symmDiff hinf hT,
-    ← hasDensity_inter_self_right_iff (S := {d : ℤ |
-      (E.quadraticTwistOf 0 (-(d : ℚ))).LNonvanishingAtOne})]
-  exact ⟨fun h ↦ h.congr_finite hS hinf, fun h ↦ h.congr_finite (by rwa [symmDiff_comm]) hinf⟩
+  rw [evenGoldfeld_def]
+  exact hasDensity_iff_of_finite_symmDiff hinf hT hS
 
 /-- Omitting the trivial character gives the same proposition. -/
 theorem evenGoldfeld_iff_ne_one :
@@ -116,6 +116,17 @@ theorem evenGoldfeld_congr {E E' : WeierstrassCurve ℚ}
     E.EvenGoldfeld ↔ E'.EvenGoldfeld := by
   rw [evenGoldfeld_def, evenGoldfeld_def]
   exact hasDensity_congr fun d hd ↦ lNonvanishingAtOne_congr (h d hd)
+
+/-- The even Goldfeld proposition for an elliptic curve is independent of its Weierstrass
+model. -/
+@[simp]
+theorem variableChange_evenGoldfeld_iff (C : VariableChange ℚ) (E : WeierstrassCurve ℚ)
+    [E.IsElliptic] : (C • E).EvenGoldfeld ↔ E.EvenGoldfeld := by
+  refine evenGoldfeld_congr fun d hd ↦ ?_
+  have hd₀ : (d : ℚ) ≠ 0 := Int.cast_ne_zero.mpr hd.ne_zero
+  have := E.isElliptic_quadraticTwistOf 0 (-(d : ℚ)) (by simp [hd₀])
+  obtain ⟨C', hC⟩ := E.exists_smul_quadraticTwistOf_eq_quadraticTwistOf_smul 0 (-(d : ℚ)) C
+  rw [← hC, variableChange_LFunction]
 
 /-- Count signed squarefree radicands `m` with height `|m|` for `m ≡ 1 mod 4` and `4|m|`
 otherwise. The twist itself can be taken at `m` in both cases. -/

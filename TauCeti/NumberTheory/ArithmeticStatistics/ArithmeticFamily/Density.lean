@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ArithmeticStatistics.ArithmeticFamily.Basic
 public import Mathlib.Topology.Algebra.Order.Field
 public import Mathlib.Topology.Order.LiminfLimsup
+import TauCeti.Order.Filter.AtTopBot
 
 /-!
 # Relative densities in arithmetic families
@@ -29,8 +30,8 @@ densities in this sense, with the reference family `T` named explicitly.
   density one in their union.
 * `hasDensity_zero_of_finite`, `HasDensity.congr_finite`: finite sets are negligible in an
   infinite reference family.
-* `hasDensity_iff_of_finite_symmDiff`: finite changes of the reference family do not affect
-  relative density when the reference family is infinite.
+* `hasDensity_iff_of_finite_symmDiff`: finite changes to either counted set preserve
+  relative density in an infinite reference family.
 * `hasDensity_ofNat_iff`: natural cutoffs suffice for a natural-valued height.
 * `hasDensity_iff_tendsto_ratioLT`: the inclusive and the strict cutoffs give the same
   densities.
@@ -406,10 +407,10 @@ to determine the relative density. -/
 theorem hasDensity_ofNat_iff (N : ι → ℕ) [Northcott N] :
     (ofNat N).HasDensity S T d ↔
       Tendsto (fun n : ℕ ↦ (ofNat N).ratio S T n) atTop (𝓝 d) := by
-  refine ⟨fun h ↦ h.tendsto.comp tendsto_natCast_atTop_atTop, fun h ↦ ?_⟩
-  refine (h.comp tendsto_nat_floor_atTop).congr' ?_
+  rw [hasDensity_iff_tendsto_ratio, ← tendsto_comp_natFloor_iff (R := ℝ)]
+  refine tendsto_congr' ?_
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with X hX
-  simp only [Function.comp_apply, ratio_apply, count_eq_card_filter, heightLE_ofNat,
+  simp only [ratio_apply, count_eq_card_filter, heightLE_ofNat,
     normLE_eq_normLE_natFloor N hX]
 
 /-- Reindex an injectively parametrized reference family by pulling back both the height and
@@ -486,10 +487,11 @@ theorem hasDensity_iff_of_subset_of_hasDensity_one (hTU : T ⊆ U) (hT : F.HasDe
     filter_upwards [hT.tendsto.eventually_ne one_ne_zero] with X hX
     rw [Pi.div_apply, ← ratio_mul_ratio hTU, mul_div_cancel_right₀ _ hX]
 
-/-- Changing finitely many members of an infinite reference family does not affect relative
-density. Both the numerator and denominator are counted in the new family. -/
-theorem hasDensity_iff_of_finite_symmDiff (hT : T.Infinite) (hTU : (symmDiff T U).Finite) :
-    F.HasDensity S T d ↔ F.HasDensity S U d := by
+/-- In an infinite reference family, finite changes to both the reference family and the
+subset counted in the numerator preserve relative density. -/
+theorem hasDensity_iff_of_finite_symmDiff (hT : T.Infinite) (hTU : (symmDiff T U).Finite)
+    (hS : (symmDiff (S ∩ T) (S' ∩ U)).Finite) :
+    F.HasDensity S T d ↔ F.HasDensity S' U d := by
   have hV := hT.mono (Set.subset_union_left (t := U))
   have h := F.hasDensity_self hV.nonempty
   have ht : F.HasDensity T (T ∪ U) 1 :=
@@ -498,10 +500,7 @@ theorem hasDensity_iff_of_finite_symmDiff (hT : T.Infinite) (hTU : (symmDiff T U
     h.congr_finite (hTU.subset (by simp only [Set.symmDiff_def]; grind)) hV
   rw [hasDensity_iff_of_subset_of_hasDensity_one Set.subset_union_left ht,
     hasDensity_iff_of_subset_of_hasDensity_one Set.subset_union_right hu]
-  have hfin : (symmDiff (S ∩ T) (S ∩ U)).Finite := by
-    rw [← Set.inter_symmDiff_distrib_left]
-    exact hTU.inter_of_right _
-  exact ⟨fun h ↦ h.congr_finite hfin hV,
+  exact ⟨fun h ↦ h.congr_finite hS hV,
     fun h ↦ h.congr_finite (by rwa [symmDiff_comm]) hV⟩
 
 /-- A subfamily `A` of density one in `T` has density one in every subfamily `U ⊆ T` of

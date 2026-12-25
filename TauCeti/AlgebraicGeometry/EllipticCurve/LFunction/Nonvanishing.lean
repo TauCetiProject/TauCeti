@@ -49,6 +49,8 @@ statement about that choice.
 * `WeierstrassCurve.lNonvanishingAtOne_iff_apply_one_ne_zero` and
   `WeierstrassCurve.lNonvanishingAtOne_iff_analyticOrderAt_eq_zero`: the predicate read on a given
   entire continuation, as nonvanishing and as order of vanishing zero.
+* `WeierstrassCurve.lNonvanishingAtOne_iff_exists_analyticOrderNatAt_eq_zero` characterizes
+  nonvanishing by the existence of an entire continuation of analytic rank zero.
 * `WeierstrassCurve.LNonvanishingAtOne.hasEntireExtension`: the coefficients have an entire
   extension.
 * `WeierstrassCurve.LNonvanishingAtOne.apply_one_ne_zero_of_isContinuationOn`: every analytic
@@ -149,7 +151,8 @@ theorem lNonvanishingAtOne_iff_analyticOrderAt_eq_zero {F : ℂ → ℂ} (hF : D
   rw [lNonvanishingAtOne_iff_apply_one_ne_zero hF hFW, (hF.analyticAt 1).analyticOrderAt_eq_zero]
 
 /-- Nonvanishing at one is equivalent to the existence of an entire continuation of analytic
-rank zero. The natural order here is finite because the first coefficient is one. -/
+rank zero. Although `analyticOrderNatAt` also returns zero at points of infinite order, an
+entire continuation of this `L`-series cannot have infinite order at `1`. -/
 theorem lNonvanishingAtOne_iff_exists_analyticOrderNatAt_eq_zero :
     W.LNonvanishingAtOne ↔ ∃ F : ℂ → ℂ,
       LSeries.IsContinuationOn ((↑) ∘ W.LFunction) F Set.univ ∧ analyticOrderNatAt F 1 = 0 := by
