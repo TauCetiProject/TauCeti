@@ -110,6 +110,8 @@ with families converging in measure
 * `Topology.IsInducing.tendsto_measure_notMem_nhds_iff`: convergence in measure to a constant
   can be checked on a family of metric-valued tests inducing the topology, even when the
   measure spaces vary with the index.
+* `IsCompact.exists_mem_uniformity_forall_measure_le_edist_le`: a process continuous in measure at
+  the times of a compact set is uniformly continuous in measure there.
 * `TauCeti.tendstoInMeasure_of_tendsto_measure_rate_lt_edist`: the `edist`
   form, for an `ℝ≥0∞`-valued rate and a target with an extended distance.
 * `TauCeti.tendstoInMeasure_of_tendsto_measure_rate_lt_dist`: the `dist`
@@ -1189,3 +1191,36 @@ theorem tendsto_measure_notMem_nhds_iff {X J E ι : Type*} [TopologicalSpace X]
     exact hω (hVU (hWV fun j hj ↦ hδW j (hgood j hj)))
 
 end Topology.IsInducing
+
+namespace IsCompact
+
+open Filter MeasureTheory Set
+open scoped ENNReal Topology Uniformity
+
+/-- **Continuity in measure is uniform on compact sets.** If `X s` tends to `X t` in measure as
+`s → t`, for every time `t` in the compact set `K`, then for all `ε, η > 0` there is an entourage
+`V` of the space of times such that `X s` and `X t` are at distance at least `ε` with measure at
+most `η` whenever `s ∈ K` and `(t, s) ∈ V`. The time `t` need not lie in `K`, and no measurability
+is assumed. -/
+theorem exists_mem_uniformity_forall_measure_le_edist_le {T Ω E : Type*}
+    [UniformSpace T] {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [PseudoEMetricSpace E]
+    {X : T → Ω → E} {K : Set T} (hK : IsCompact K)
+    (hX : ∀ t ∈ K, TendstoInMeasure μ X (𝓝 t) (X t)) {ε η : ℝ≥0∞} (hε : 0 < ε) (hη : 0 < η) :
+    ∃ V ∈ 𝓤 T, ∀ s ∈ K, ∀ t, (t, s) ∈ V → μ {ω | ε ≤ edist (X s ω) (X t ω)} ≤ η := by
+  have hU (r) (hr : r ∈ K) : {t | μ {ω | ε / 2 ≤ edist (X t ω) (X r ω)} ≤ η / 2} ∈ 𝓝 r :=
+    (hX r hr _ (ENNReal.half_pos hε.ne')).eventually_le_const (ENNReal.half_pos hη.ne')
+  obtain ⟨V, hV, hball⟩ := lebesgue_number_lemma_nhds hK hU
+  refine ⟨V, hV, fun s hs t hst ↦ ?_⟩
+  obtain ⟨r, hr⟩ := hball s hs
+  calc μ {ω | ε ≤ edist (X s ω) (X t ω)}
+      ≤ μ ({ω | ε / 2 ≤ edist (X s ω) (X r ω)} ∪ {ω | ε / 2 ≤ edist (X t ω) (X r ω)}) := by
+        refine measure_mono fun ω hω ↦ ?_
+        by_contra hnot
+        simp only [mem_union, mem_ofPred_eq, not_or, not_le] at hnot hω
+        refine (hω.trans (edist_triangle_right _ _ (X r ω))).not_gt ?_
+        simpa using ENNReal.add_lt_add hnot.1 hnot.2
+    _ ≤ η / 2 + η / 2 :=
+        (measure_union_le _ _).trans (add_le_add (hr (refl_mem_uniformity hV)) (hr hst))
+    _ = η := ENNReal.add_halves η
+
+end IsCompact
