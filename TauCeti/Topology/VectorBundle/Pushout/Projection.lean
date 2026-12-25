@@ -11,6 +11,7 @@ public import TauCeti.Topology.VectorBundle.IdempotentRange
 public import TauCeti.Topology.VectorBundle.Pushout.Basic
 public import TauCeti.Topology.Algebra.Module.Matrix
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Existence of clutched bundles over a pushout

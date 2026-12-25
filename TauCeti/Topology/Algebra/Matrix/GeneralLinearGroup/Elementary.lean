@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.Topology.Homotopy.HomotopyClassGroup.Basic
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Elementary matrices of continuous functions are nullhomotopic
@@ -40,8 +41,6 @@ real circle.
 
 * `TauCeti.continuous_transvectionUnit`: the elementary matrix `1 + a Eᵢⱼ` depends continuously
   on `a`.
-* `Matrix.continuous_map_evalRingHom`: the value at `x` of a matrix over `C(X, R)` depends
-  continuously on `x`.
 * `ContinuousMap.evalGL_homotopic_one_of_mem_elementarySubgroup`: the evaluation of an elementary
   matrix over `C(X, R)` is homotopic to the constant map `1`.
 * `ContinuousMap.evalGL_homotopicRel_one_of_mem_elementarySubgroup`: if moreover it equals `1`
@@ -78,12 +77,6 @@ theorem continuous_transvectionUnit {i j : n} (hij : i ≠ j) :
       fun_prop
 
 end TauCeti
-
-/-- The value at `x` of a matrix of continuous functions depends continuously on `x`. -/
-theorem Matrix.continuous_map_evalRingHom {X k l R : Type*} [TopologicalSpace X]
-    [NonAssocSemiring R] [TopologicalSpace R] [IsTopologicalSemiring R] (M : Matrix k l C(X, R)) :
-    Continuous fun x ↦ M.map (FunLike.evalRingHom C(X, R) x) :=
-  continuous_matrix fun i j ↦ by simpa using (M i j).continuous
 
 namespace ContinuousMap
 
