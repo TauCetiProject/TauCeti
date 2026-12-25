@@ -612,7 +612,8 @@ theorem X_mul_derivative_X_sub_C_pow_succ_mul_X_pow {R : Type*} [CommRing R] (a 
     ring
 
 /-- The derivative of `p = c X ^ m (1 - X) ^ n` satisfies `X (1 - X) p' = (m - (m + n) X) p`,
-over any ring, commutative or not. Multiplying by `X (1 - X)` avoids the exponents `m - 1` and `n - 1`. -/
+over any ring, commutative or not. Multiplying by `X (1 - X)` avoids the exponents `m - 1` and
+`n - 1`. -/
 theorem X_mul_one_sub_X_mul_derivative_C_mul_X_pow_mul_one_sub_X_pow {R : Type*} [Ring R]
     (c : R) (m n : ℕ) :
     X * (1 - X) * derivative (C c * X ^ m * (1 - X) ^ n) =
