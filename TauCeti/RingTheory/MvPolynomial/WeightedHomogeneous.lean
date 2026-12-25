@@ -110,6 +110,9 @@ with a finite degree sublevel, the piece of that degree is a finitely generated 
   homogeneous of the weights of the variables preserves weighted homogeneity.
 * `MvPolynomial.weightedHomogeneousComponent_aeval`: such a substitution commutes with taking
   weighted homogeneous components.
+* `MvPolynomial.isWeightedHomogeneous_algHom_apply_iff`: an injective algebra homomorphism whose
+  values on the variables are weighted homogeneous of the weights of the variables preserves and
+  reflects weighted homogeneity.
 * `MvPolynomial.aeval_weightedHomogeneousComponent`: evaluation at elements of graded pieces of
   the weights of the variables carries weighted homogeneous components to graded components.
 * `MvPolynomial.isWeightedHomogeneous_of_isHomogeneous_aeval`: the converse of the homogeneous
@@ -350,6 +353,22 @@ theorem weightedHomogeneousComponent_aeval {M : Type*} [AddCommMonoid M] {w : σ
   rw [aeval_weightedHomogeneousComponent (weightedHomogeneousSubmodule R v) hg]
   -- `DirectSum.decompose` unfolds to the `decompose'` field of `weightedDecomposition`.
   exact (weightedDecomposition.decompose'_apply R v _ m).symm
+
+/-- **Weighted homogeneity along an injective homomorphism.** If the values of an injective algebra
+homomorphism `φ` on the variables are weighted homogeneous for the weights `v`, each `φ (X i)` of
+weight `w i`, then `φ p` is weighted homogeneous of weight `m` for `v` if and only if `p` is for
+`w`. -/
+theorem isWeightedHomogeneous_algHom_apply_iff {M : Type*} [AddCommMonoid M] {w : σ → M}
+    {v : τ → M} (φ : MvPolynomial σ R →ₐ[R] MvPolynomial τ R) (hφ : Function.Injective φ)
+    (hw : ∀ i, (φ (X i)).IsWeightedHomogeneous v (w i)) {p : MvPolynomial σ R} {m : M} :
+    (φ p).IsWeightedHomogeneous v m ↔ p.IsWeightedHomogeneous w m := by
+  classical
+  obtain ⟨g, rfl⟩ : ∃ g, φ = MvPolynomial.aeval g := ⟨_, aeval_unique φ⟩
+  simp only [aeval_X] at hw
+  refine ⟨fun hp ↦ ?_, fun hp ↦ hp.aeval hw⟩
+  rw [← hφ ((weightedHomogeneousComponent_aeval hw p m).symm.trans
+    (weightedHomogeneousComponent_eq_self hp))]
+  exact weightedHomogeneousComponent_isWeightedHomogeneous m p
 
 /-- **Weighted homogeneous components as coefficients.** For weights `w` in an additive
 commutative monoid `M`, substituting the monomial `x i * T ^ w i` of the monoid algebra `A[M]` for

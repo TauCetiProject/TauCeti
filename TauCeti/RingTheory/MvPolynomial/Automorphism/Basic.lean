@@ -8,8 +8,6 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Ideal
 public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
 import Mathlib.Algebra.MvPolynomial.Nilpotent
-import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
-import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # Polynomial automorphisms: the Jacobian and coordinates
@@ -34,6 +32,8 @@ variables (`AlgEquiv.quotientSpanImageEquiv`); in two variables the quotient is 
 
 ## Main results
 
+* `MvPolynomial.algEquiv_ext`: two algebra isomorphisms from `R[X_σ]` to the same algebra that
+  agree on every variable are equal.
 * `AlgHom.jacobian_comp`: the chain rule for Jacobian determinants of endomorphisms.
 * `AlgEquiv.isUnit_jacobian`: the Jacobian determinant of an automorphism is a unit.
 * `AlgEquiv.exists_jacobian_eq_C`: over a reduced ring it is a constant unit.
@@ -42,13 +42,6 @@ variables (`AlgEquiv.quotientSpanImageEquiv`); in two variables the quotient is 
 * `AlgEquiv.exists_coeff_single_apply_X_ne_zero`: in finitely many variables over a nontrivial
   ring, every coordinate has a nonzero linear coefficient.
 * `AlgEquiv.prime_apply_X`: over a domain, every coordinate is prime.
-* `AlgEquiv.algEquiv_ext`: two automorphisms of `R[X_σ]` that agree on every variable are equal.
-* `AlgHom.apply_toMvPolynomial` and `AlgEquiv.apply_toMvPolynomial`: an endomorphism or
-  automorphism acts on a one-variable polynomial placed in the coordinate `i` by evaluating it at
-  the image of `X i`.
-* `AlgEquiv.isWeightedHomogeneous_apply_iff`: an automorphism whose values on the variables are
-  weighted homogeneous of the weights of those variables preserves and reflects weighted
-  homogeneity.
 * `AlgEquiv.quotientSpanApplyXEquivPolynomial`: in two variables, the quotient by a coordinate
   `α (X i)` is the polynomial ring `R[X]`.
 
@@ -59,6 +52,23 @@ reduced ring every automorphism of `R[X]` is `X ↦ a X + b` with `a` a unit.
 public section
 
 open MvPolynomial TauCeti
+
+namespace MvPolynomial
+
+variable {R σ τ A : Type*} [CommSemiring R]
+
+/-- Two algebra isomorphisms out of `R[X_σ]` that agree on every variable are equal. -/
+@[ext high]
+theorem algEquiv_ext [Semiring A] [Algebra R A] {α β : MvPolynomial σ R ≃ₐ[R] A}
+    (h : ∀ i, α (X i) = β (X i)) : α = β :=
+  AlgEquiv.coe_toAlgHom_injective (algHom_ext h)
+
+/-- An algebra isomorphism between polynomial rings over `R` fixes the constants. -/
+@[simp]
+theorem algEquiv_C (α : MvPolynomial σ R ≃ₐ[R] MvPolynomial τ R) (r : R) : α (C r) = C r :=
+  α.commutes r
+
+end MvPolynomial
 
 variable {R σ : Type*} [CommRing R]
 
@@ -74,13 +84,6 @@ theorem jacobian_comp [Fintype σ] [DecidableEq σ] (φ ψ : MvPolynomial σ R �
   rw [show (fun i ↦ φ (ψ (X i))) = fun i ↦ aeval (fun i ↦ φ (X i)) (ψ (X i)) from
     funext fun i ↦ hφ _, hφ (jacobian _)]
   exact jacobian_aeval _ _
-
-/-- An algebra endomorphism of `R[X_σ]` acts on a one-variable polynomial placed in the
-coordinate `i` by evaluating it at the image of `X i`. -/
-theorem apply_toMvPolynomial (φ : MvPolynomial σ R →ₐ[R] MvPolynomial σ R) (h : Polynomial R)
-    (i : σ) : φ (h.toMvPolynomial i) = Polynomial.aeval (φ (X i)) h := by
-  rw [← Polynomial.aeval_X_eq_toMvPolynomial]
-  exact (Polynomial.aeval_algHom_apply φ (X i) h).symm
 
 end AlgHom
 
@@ -124,42 +127,6 @@ theorem exists_coeff_single_apply_X_ne_zero [Finite σ] [Nontrivial R] (i : σ) 
   exact not_isUnit_zero hdet
 
 end Jacobian
-
-/-- Two algebra automorphisms of `R[X_σ]` that agree on every variable are equal. -/
-theorem algEquiv_ext {α β : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R}
-    (h : ∀ i, α (X i) = β (X i)) : α = β :=
-  AlgEquiv.coe_toAlgHom_injective (algHom_ext h)
-
-/-- An algebra automorphism of `R[X_σ]` fixes the constants. -/
-@[simp]
-theorem algEquiv_C (α : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R) (r : R) : α (C r) = C r :=
-  α.commutes r
-
-/-- An algebra automorphism of `R[X_σ]` acts on a one-variable polynomial placed in the
-coordinate `i` by evaluating it at the image of `X i`. -/
-theorem apply_toMvPolynomial (α : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R) (h : Polynomial R)
-    (i : σ) : α (h.toMvPolynomial i) = Polynomial.aeval (α (X i)) h := by
-  rw [← Polynomial.aeval_X_eq_toMvPolynomial]
-  exact (Polynomial.aeval_algHom_apply α (X i) h).symm
-
-/-- If the values of an automorphism of `R[X_σ]` on the variables are weighted homogeneous, each
-`α (X i)` of weight `w i` for the weights `w`, then `α p` is weighted homogeneous of weight `m`
-if and only if `p` is. -/
-theorem isWeightedHomogeneous_apply_iff {M : Type*} [AddCommMonoid M] {w : σ → M}
-    (α : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R)
-    (hw : ∀ i, (α (X i)).IsWeightedHomogeneous w (w i)) {p : MvPolynomial σ R} {m : M} :
-    (α p).IsWeightedHomogeneous w m ↔ p.IsWeightedHomogeneous w m := by
-  classical
-  have hα (q : MvPolynomial σ R) : α q = aeval (fun i ↦ α (X i)) q :=
-    DFunLike.congr_fun (aeval_unique (α : MvPolynomial σ R →ₐ[R] MvPolynomial σ R)) q
-  refine ⟨fun hp ↦ ?_, fun hp ↦ by rw [hα p]; exact hp.aeval hw⟩
-  rw [hα p] at hp
-  have hcomp : α p = α (weightedHomogeneousComponent w m p) := by
-    rw [hα p, hα (weightedHomogeneousComponent w m p)]
-    exact (weightedHomogeneousComponent_eq_self hp).symm.trans
-      (weightedHomogeneousComponent_aeval hw p m)
-  rw [α.injective hcomp]
-  exact weightedHomogeneousComponent_isWeightedHomogeneous m p
 
 section Coordinate
 

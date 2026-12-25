@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
 public import TauCeti.RingTheory.MvPolynomial.Automorphism.Tame
 public import TauCeti.RingTheory.MvPolynomial.Automorphism.Triangular
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Algebra.MvPolynomial.Units
 import TauCeti.Algebra.MvPolynomial.Variables
 import TauCeti.RingTheory.MvPolynomial.Automorphism.Basic
 
@@ -71,9 +72,17 @@ namespace MvPolynomial
 
 variable {R : Type*} [CommRing R]
 
-private theorem C_inv_mul_C (u : Rˣ) :
-    (C ((u⁻¹ : Rˣ) : R) * C (u : R) : MvPolynomial (Fin 2) R) = 1 := by
-  rw [← C_mul, Units.inv_mul, C_1]
+/-- The polynomials of total degree at most one in `R[x, y]` are the `p x + q y + r`. -/
+private theorem totalDegree_le_one_iff {f : MvPolynomial (Fin 2) R} :
+    f.totalDegree ≤ 1 ↔ ∃ p q r : R, f = C p * X 0 + C q * X 1 + C r := by
+  constructor
+  · intro hf
+    obtain ⟨ℓ, rfl⟩ := AffineMap.exists_toMvPolynomial_eq_of_totalDegree_le_one hf
+    exact ⟨_, _, _, by rw [AffineMap.toMvPolynomial_eq_sum, Fin.sum_univ_two]⟩
+  · rintro ⟨p, q, r, rfl⟩
+    exact (totalDegree_add _ _).trans <| max_le ((totalDegree_add _ _).trans <| max_le
+      (isHomogeneous_C_mul_X _ _).totalDegree_le (isHomogeneous_C_mul_X _ _).totalDegree_le)
+      (by simp)
 
 /-- A polynomial in `R[x, y]` not involving one of the variables is a polynomial in the other. -/
 private theorem exists_toMvPolynomial_eq {i j : Fin 2} (hij : i ≠ j) {p : MvPolynomial (Fin 2) R}
@@ -141,6 +150,16 @@ theorem shearAutHom_apply_X_one (h : Multiplicative R[X]) :
     shearAutHom h (X 1) = X 1 + h.toAdd.toMvPolynomial 0 :=
   elementaryAutHom_apply_X_self _ _
 
+@[simp]
+theorem shearAutHom_symm_apply_X_zero (h : Multiplicative R[X]) :
+    (shearAutHom h).symm (X 0) = X 0 := by
+  rw [AlgEquiv.symm_apply_eq, shearAutHom_apply_X_zero]
+
+@[simp]
+theorem shearAutHom_symm_apply_X_one (h : Multiplicative R[X]) :
+    (shearAutHom h).symm (X 1) = X 1 - h.toAdd.toMvPolynomial 0 := by
+  rw [← AlgEquiv.aut_inv, ← map_inv, shearAutHom_apply_X_one, toAdd_inv, map_neg, sub_eq_add_neg]
+
 theorem shearAutHom_injective : Function.Injective (shearAutHom (R := R)) := fun h k hk ↦
   Multiplicative.toAdd.injective <| Polynomial.toMvPolynomial_injective (0 : Fin 2) <| by
     simpa using congr($hk (X 1))
@@ -154,7 +173,7 @@ theorem range_shearAutHom : (shearAutHom (R := R)).range = (elementaryAutHom 1).
   refine le_antisymm (by rintro _ ⟨h, rfl⟩; exact ⟨_, rfl⟩) ?_
   rintro _ ⟨h, rfl⟩
   obtain ⟨p, hp⟩ := exists_toMvPolynomial_eq Fin.zero_ne_one.symm h.toAdd.property
-  exact ⟨.ofAdd p, AlgEquiv.algEquiv_ext <| Fin.forall_fin_two.2 ⟨(by simp), (by simpa using hp)⟩⟩
+  exact ⟨.ofAdd p, algEquiv_ext <| Fin.forall_fin_two.2 ⟨(by simp), (by simpa using hp)⟩⟩
 
 /-! ### The complement of the shears -/
 
@@ -169,7 +188,8 @@ noncomputable def affineProdUnitsAutHom :
       map_mul' q r := by
         refine algHom_ext <| Fin.forall_fin_two.2 ⟨?_, ?_⟩
         · simp
-          linear_combination (C ((r.1.right⁻¹ : Rˣ) : R) * C r.1.left.toAdd) * C_inv_mul_C q.1.right
+          linear_combination (C ((r.1.right⁻¹ : Rˣ) : R) * C r.1.left.toAdd) *
+            C_inv_mul_C (σ := Fin 2) q.1.right
         · simp
           ring }
 
@@ -191,6 +211,28 @@ theorem affineProdUnitsAutHom_apply_X_one (q : TauCeti.AffineGroup R × Rˣ) :
     affineProdUnitsAutHom q (X 1) = C ((q.2⁻¹ : Rˣ) : R) * X 1 := by
   simp [affineProdUnitsAutHom_apply]
 
+/-- The inverse of `affineProdUnitsAutHom q` sends `x` to `a x - b`, for `q = ((b, a), c)`. -/
+@[simp]
+theorem affineProdUnitsAutHom_symm_apply_X_zero (q : TauCeti.AffineGroup R × Rˣ) :
+    (affineProdUnitsAutHom q).symm (X 0) = C (q.1.right : R) * X 0 - C q.1.left.toAdd := by
+  rw [AlgEquiv.symm_apply_eq]
+  simp only [map_sub, map_mul, algEquiv_C, affineProdUnitsAutHom_apply_X_zero]
+  linear_combination (-(X 0 + C q.1.left.toAdd)) * C_inv_mul_C (σ := Fin 2) q.1.right
+
+/-- The inverse of `affineProdUnitsAutHom q` sends `y` to `c y`, for `q = ((b, a), c)`. -/
+@[simp]
+theorem affineProdUnitsAutHom_symm_apply_X_one (q : TauCeti.AffineGroup R × Rˣ) :
+    (affineProdUnitsAutHom q).symm (X 1) = C (q.2 : R) * X 1 := by
+  rw [AlgEquiv.symm_apply_eq, map_mul, algEquiv_C, affineProdUnitsAutHom_apply_X_one, ← mul_assoc,
+    C_mul_C_inv, one_mul]
+
+theorem affineProdUnitsAutHom_mem_affineSubgroup (q : TauCeti.AffineGroup R × Rˣ) :
+    affineProdUnitsAutHom q ∈ affineSubgroup (Fin 2) R :=
+  mem_affineSubgroup.2 <| Fin.forall_fin_two.2
+    ⟨totalDegree_le_one_iff.2 ⟨((q.1.right⁻¹ : Rˣ) : R), 0,
+      ((q.1.right⁻¹ : Rˣ) : R) * q.1.left.toAdd, by simp [mul_add]⟩,
+    totalDegree_le_one_iff.2 ⟨0, ((q.2⁻¹ : Rˣ) : R), 0, by simp⟩⟩
+
 theorem affineProdUnitsAutHom_mem_triangularSubgroup (q : TauCeti.AffineGroup R × Rˣ) :
     affineProdUnitsAutHom q ∈ triangularSubgroup (Fin 2) R :=
   mem_triangularSubgroup_fin_two.2 ⟨q.1.right⁻¹, ((q.1.right⁻¹ : Rˣ) : R) * q.1.left.toAdd, q.2⁻¹,
@@ -208,10 +250,10 @@ theorem mem_range_affineProdUnitsAutHom
       by simp⟩
   · rintro ⟨a, b, c, h₀, h₁⟩
     refine ⟨(⟨.ofAdd ((a⁻¹ : Rˣ) * b), a⁻¹⟩, c⁻¹),
-      AlgEquiv.algEquiv_ext <| Fin.forall_fin_two.2 ⟨?_, ?_⟩⟩
+      algEquiv_ext <| Fin.forall_fin_two.2 ⟨?_, ?_⟩⟩
     · rw [h₀, affineProdUnitsAutHom_apply_X_zero]
       simp only [inv_inv, toAdd_ofAdd, C_mul]
-      linear_combination C b * C_inv_mul_C a
+      linear_combination C b * C_inv_mul_C (σ := Fin 2) a
     · rw [h₁, affineProdUnitsAutHom_apply_X_one, inv_inv]
 
 variable (R) in
@@ -233,6 +275,8 @@ noncomputable def shearRep : Representation R (TauCeti.AffineGroup R × Rˣ) R[X
     simp
     linear_combination (Polynomial.C ((r.1.right⁻¹ : Rˣ) : R) * Polynomial.C r.1.left.toAdd) * h'
 
+/-- The element `((b, a), c)` acts on `R[X]` by `h ↦ c h(a⁻¹ (X + b))`. -/
+@[simp]
 theorem shearRep_apply (q : TauCeti.AffineGroup R × Rˣ) (h : R[X]) :
     shearRep R q h = (q.2 : R) • h.comp (Polynomial.C ((q.1.right⁻¹ : Rˣ) : R) *
       (Polynomial.X + Polynomial.C q.1.left.toAdd)) :=
@@ -244,21 +288,20 @@ theorem affineProdUnitsAutHom_conj_shearAutHom (q : TauCeti.AffineGroup R × Rˣ
     (h : Multiplicative R[X]) :
     affineProdUnitsAutHom q * shearAutHom h * (affineProdUnitsAutHom q)⁻¹ =
       shearAutHom ((shearRep R).toMulAut q h) := by
-  refine mul_inv_eq_of_eq_mul (AlgEquiv.algEquiv_ext <| Fin.forall_fin_two.2 ⟨?_, ?_⟩)
-  · simp [AlgEquiv.algEquiv_C]
+  refine mul_inv_eq_of_eq_mul (algEquiv_ext <| Fin.forall_fin_two.2 ⟨?_, ?_⟩)
+  · simp
   · have hq : affineProdUnitsAutHom q (h.toAdd.toMvPolynomial 0) =
         (h.toAdd.comp (Polynomial.C ((q.1.right⁻¹ : Rˣ) : R) *
           (Polynomial.X + Polynomial.C q.1.left.toAdd))).toMvPolynomial 0 := by
-      rw [AlgEquiv.apply_toMvPolynomial, affineProdUnitsAutHom_apply_X_zero,
-        Polynomial.comp_eq_aeval,
-        ← Polynomial.aeval_algHom_apply]
+      rw [Polynomial.algHom_toMvPolynomial, affineProdUnitsAutHom_apply_X_zero,
+        Polynomial.comp_eq_aeval, ← Polynomial.aeval_algHom_apply]
       simp
     simp only [AlgEquiv.mul_apply, shearAutHom_apply_X_one, map_add, map_mul, hq,
-      affineProdUnitsAutHom_apply_X_one, AlgEquiv.algEquiv_C, Representation.toMulAut_apply,
-      toAdd_ofAdd,
+      affineProdUnitsAutHom_apply_X_one, algEquiv_C, Representation.toMulAut_apply, toAdd_ofAdd,
       shearRep_apply, map_smul, smul_eq_C_mul]
     linear_combination (-(h.toAdd.comp (Polynomial.C ((q.1.right⁻¹ : Rˣ) : R) *
-          (Polynomial.X + Polynomial.C q.1.left.toAdd))).toMvPolynomial 0) * C_inv_mul_C q.2
+          (Polynomial.X + Polynomial.C q.1.left.toAdd))).toMvPolynomial 0) *
+      C_inv_mul_C (σ := Fin 2) q.2
 
 /-! ### The semidirect product decomposition -/
 
@@ -278,13 +321,13 @@ private theorem triangularHom_apply_X_zero
     (x : Multiplicative R[X] ⋊[(shearRep R).toMulAut] (TauCeti.AffineGroup R × Rˣ)) :
     triangularHom x (X 0) =
       C ((x.right.1.right⁻¹ : Rˣ) : R) * (X 0 + C x.right.1.left.toAdd) := by
-  simp [triangularHom_apply, AlgEquiv.algEquiv_C]
+  simp [triangularHom_apply]
 
 private theorem triangularHom_apply_X_one
     (x : Multiplicative R[X] ⋊[(shearRep R).toMulAut] (TauCeti.AffineGroup R × Rˣ)) :
     triangularHom x (X 1) =
       C ((x.right.2⁻¹ : Rˣ) : R) * (X 1 + x.left.toAdd.toMvPolynomial 0) := by
-  simp [triangularHom_apply, AlgEquiv.algEquiv_C]
+  simp [triangularHom_apply]
 
 theorem affineProdUnitsAutHom_injective :
     Function.Injective (affineProdUnitsAutHom (R := R)) := by
@@ -304,18 +347,17 @@ theorem affineProdUnitsAutHom_injective :
 private theorem triangularHom_injective : Function.Injective (triangularHom (R := R)) := by
   refine (injective_iff_map_eq_one _).2 fun x hx ↦ ?_
   rw [triangularHom_apply] at hx
-  have hx' : shearAutHom x.left * affineProdUnitsAutHom x.right = 1 := hx
   -- Setting `y = 0` in the images of `y` shows that the shear is trivial.
   have hh : x.left⁻¹ = 1 := by
     have h : affineProdUnitsAutHom x.right (X 1) = shearAutHom x.left⁻¹ (X 1) := by
-      rw [eq_inv_of_mul_eq_one_right hx', map_inv]
+      rw [eq_inv_of_mul_eq_one_right hx, map_inv]
     rw [affineProdUnitsAutHom_apply_X_one, shearAutHom_apply_X_one] at h
     refine Multiplicative.toAdd.injective (Polynomial.toMvPolynomial_injective (0 : Fin 2) ?_)
     simpa [Polynomial.aeval_X_eq_toMvPolynomial] using
       congr(aeval ![(X 0 : MvPolynomial (Fin 2) R), 0] $h).symm
   rw [inv_eq_one] at hh
-  rw [hh, map_one, one_mul] at hx'
-  exact SemidirectProduct.ext hh (affineProdUnitsAutHom_injective (hx'.trans (map_one _).symm))
+  rw [hh, map_one, one_mul] at hx
+  exact SemidirectProduct.ext hh (affineProdUnitsAutHom_injective (hx.trans (map_one _).symm))
 
 private theorem range_triangularHom :
     (triangularHom (R := R)).range = triangularSubgroup (Fin 2) R := by
@@ -326,13 +368,13 @@ private theorem range_triangularHom :
       (affineProdUnitsAutHom_mem_triangularSubgroup _)
   · obtain ⟨a, b, c, h, h₀, h₁⟩ := mem_triangularSubgroup_fin_two.1 hα
     refine ⟨⟨.ofAdd (((c⁻¹ : Rˣ) : R) • h), (⟨.ofAdd ((a⁻¹ : Rˣ) * b), a⁻¹⟩, c⁻¹)⟩,
-      AlgEquiv.algEquiv_ext <| Fin.forall_fin_two.2 ⟨?_, ?_⟩⟩
+      algEquiv_ext <| Fin.forall_fin_two.2 ⟨?_, ?_⟩⟩
     · rw [h₀, triangularHom_apply_X_zero]
       simp only [inv_inv, toAdd_ofAdd, C_mul]
-      linear_combination C b * C_inv_mul_C a
+      linear_combination C b * C_inv_mul_C (σ := Fin 2) a
     · rw [h₁, triangularHom_apply_X_one]
       simp only [inv_inv, toAdd_ofAdd, map_smul, smul_eq_C_mul]
-      linear_combination h.toMvPolynomial 0 * C_inv_mul_C c
+      linear_combination h.toMvPolynomial 0 * C_inv_mul_C (σ := Fin 2) c
 
 variable (R) in
 /-- **The triangular subgroup of the plane as a semidirect product.** The pair `(h, q)` corresponds
@@ -419,15 +461,11 @@ theorem mem_affineSubgroup_inf_triangularSubgroup_fin_two
     conv_lhs => rw [h₁, Polynomial.eq_X_add_C_of_natDegree_le_one ((le_max_right _ _).trans hh)]
     simp [add_assoc]
   · rintro ⟨a, b, c, d, e, h₀, h₁⟩
-    refine ⟨mem_affineSubgroup.2 <| Fin.forall_fin_two.2 ⟨?_, ?_⟩, mem_triangularSubgroup_fin_two.2
-      ⟨a, b, c, Polynomial.C d * Polynomial.X + Polynomial.C e, h₀, by simp [h₁, add_assoc]⟩⟩
-    · rw [h₀]
-      exact (totalDegree_add _ _).trans
-        (max_le (isHomogeneous_C_mul_X _ _).totalDegree_le (by simp))
-    · rw [h₁]
-      exact (totalDegree_add _ _).trans (max_le ((totalDegree_add _ _).trans
-        (max_le (isHomogeneous_C_mul_X _ _).totalDegree_le
-          (isHomogeneous_C_mul_X _ _).totalDegree_le)) (by simp))
+    exact ⟨mem_affineSubgroup.2 <| Fin.forall_fin_two.2
+        ⟨totalDegree_le_one_iff.2 ⟨a, 0, b, by simp [h₀]⟩,
+          totalDegree_le_one_iff.2 ⟨d, c, e, by rw [h₁, add_comm (C (c : R) * X 1)]⟩⟩,
+      mem_triangularSubgroup_fin_two.2
+        ⟨a, b, c, Polynomial.C d * Polynomial.X + Polynomial.C e, h₀, by simp [h₁, add_assoc]⟩⟩
 
 /-- The triangular subgroup of the plane is generated by the affine triangular automorphisms and
 the shears. -/
@@ -437,11 +475,12 @@ theorem affineSubgroup_inf_triangularSubgroup_sup_range_shearAutHom :
   refine le_antisymm (sup_le inf_le_right ?_) fun α hα ↦ ?_
   · rintro _ ⟨h, rfl⟩
     exact shearAutHom_mem_triangularSubgroup h
-  · obtain ⟨x, hx⟩ := (triangularSubgroupFinTwoEquiv R).surjective ⟨α, hα⟩
-    rw [← show _ = α from congr(($hx).val), coe_triangularSubgroupFinTwoEquiv]
-    refine mul_mem (Subgroup.mem_sup_right ⟨_, rfl⟩) (Subgroup.mem_sup_left ?_)
-    obtain ⟨a, b, c, h₀, h₁⟩ := mem_range_affineProdUnitsAutHom.1 ⟨x.right, rfl⟩
-    exact mem_affineSubgroup_inf_triangularSubgroup_fin_two.2 ⟨a, b, c, 0, 0, h₀, by simp [h₁]⟩
+  · obtain ⟨x, rfl⟩ : ∃ x, (triangularSubgroupFinTwoEquiv R x :
+        MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R) = α :=
+      ((triangularSubgroupFinTwoEquiv R).surjective ⟨α, hα⟩).imp fun _ ↦ congrArg Subtype.val
+    rw [coe_triangularSubgroupFinTwoEquiv]
+    exact mul_mem (Subgroup.mem_sup_right ⟨_, rfl⟩) (Subgroup.mem_sup_left
+      ⟨affineProdUnitsAutHom_mem_affineSubgroup _, affineProdUnitsAutHom_mem_triangularSubgroup _⟩)
 
 variable (R) in
 /-- The exchange `x ↦ y`, `y ↦ x` of the variables of `R[x, y]`. -/
@@ -456,7 +495,18 @@ theorem swapAut_apply_X_one : swapAut R (X 1) = X 0 := by simp [swapAut]
 
 @[simp]
 theorem swapAut_mul_self : swapAut R * swapAut R = 1 :=
-  AlgEquiv.algEquiv_ext <| Fin.forall_fin_two.2 ⟨(by simp), (by simp)⟩
+  algEquiv_ext <| Fin.forall_fin_two.2 ⟨(by simp), (by simp)⟩
+
+/-- The exchange of the variables is its own inverse. -/
+@[simp]
+theorem swapAut_symm : (swapAut R).symm = swapAut R :=
+  algEquiv_ext <| Fin.forall_fin_two.2
+    ⟨by simp [AlgEquiv.symm_apply_eq], by simp [AlgEquiv.symm_apply_eq]⟩
+
+/-- The exchange of the variables is its own inverse in the automorphism group. -/
+@[simp]
+theorem swapAut_inv : (swapAut R)⁻¹ = swapAut R :=
+  (AlgEquiv.aut_inv _).trans swapAut_symm
 
 theorem swapAut_mem_affineSubgroup : swapAut R ∈ affineSubgroup (Fin 2) R :=
   mem_affineSubgroup.2 <| Fin.forall_fin_two.2 ⟨by simp [TauCeti.totalDegree_X_le],
@@ -471,25 +521,21 @@ theorem swapAut_notMem_triangularSubgroup [Nontrivial R] :
 /-- The conjugate by the exchange of the shear by `h` is `x ↦ x + h(y)`, `y ↦ y`. -/
 private theorem swapAut_conj_shearAutHom_apply_X_zero (h : Multiplicative R[X]) :
     (swapAut R * shearAutHom h * swapAut R) (X 0) = X 0 + h.toAdd.toMvPolynomial 1 := by
-  simp [AlgEquiv.apply_toMvPolynomial, Polynomial.aeval_X_eq_toMvPolynomial]
+  simp [Polynomial.algHom_toMvPolynomial, Polynomial.aeval_X_eq_toMvPolynomial]
 
 private theorem swapAut_conj_shearAutHom_apply_X_one (h : Multiplicative R[X]) :
     (swapAut R * shearAutHom h * swapAut R) (X 1) = X 1 := by
   simp
 
-/-- A polynomial of degree at most one in `R[x, y]` is `p x + q y + r`. -/
-private theorem eq_of_totalDegree_le_one {f : MvPolynomial (Fin 2) R} (hf : f.totalDegree ≤ 1) :
-    ∃ p q r : R, f = C p * X 0 + C q * X 1 + C r := by
-  obtain ⟨ℓ, rfl⟩ := AffineMap.exists_toMvPolynomial_eq_of_totalDegree_le_one hf
-  exact ⟨_, _, _, by rw [AffineMap.toMvPolynomial_eq_sum, Fin.sum_univ_two]⟩
-
-/-- An affine automorphism for which the coefficient of `y` in the image of `y` is a unit is
-generated by the affine triangular automorphisms and the exchange. -/
+/-- An automorphism `x ↦ p x + q y + r`, `y ↦ t x + s y + w` with `s` a unit is generated by the
+affine triangular automorphisms and the exchange. -/
 private theorem mem_sup_zpowers_swapAut {α : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R}
-    (hα : α ∈ affineSubgroup (Fin 2) R) {p q r t w : R} {s : Rˣ}
+    {p q r t w : R} {s : Rˣ}
     (h₀ : α (X 0) = C p * X 0 + C q * X 1 + C r)
     (h₁ : α (X 1) = C t * X 0 + C (s : R) * X 1 + C w) :
     α ∈ affineSubgroup (Fin 2) R ⊓ triangularSubgroup (Fin 2) R ⊔ Subgroup.zpowers (swapAut R) := by
+  have hα : α ∈ affineSubgroup (Fin 2) R := mem_affineSubgroup.2 <| Fin.forall_fin_two.2
+    ⟨totalDegree_le_one_iff.2 ⟨_, _, _, h₀⟩, totalDegree_le_one_iff.2 ⟨_, _, _, h₁⟩⟩
   -- Composing with `x ↦ x - q s⁻¹ y` removes `y` from the image of `x`.
   set l : R[X] := -(Polynomial.C (q * (s⁻¹ : Rˣ)) * Polynomial.X) with hl
   have hswap : swapAut R ∈ affineSubgroup (Fin 2) R ⊓ triangularSubgroup (Fin 2) R ⊔
@@ -510,8 +556,8 @@ private theorem mem_sup_zpowers_swapAut {α : MvPolynomial (Fin 2) R ≃ₐ[R] M
     (b := r - q * (s⁻¹ : Rˣ) * w) (c := s)
     (h := Polynomial.C t * Polynomial.X + Polynomial.C w) ?_ ?_
   · rw [AlgEquiv.mul_apply, hβ, swapAut_conj_shearAutHom_apply_X_zero]
-    simp [hl, h₀, h₁, AlgEquiv.algEquiv_C]
-    linear_combination (-C q * X 1) * C_inv_mul_C s
+    simp [hl, h₀, h₁]
+    linear_combination (-C q * X 1) * C_inv_mul_C (σ := Fin 2) s
   · rw [AlgEquiv.mul_apply, hβ, swapAut_conj_shearAutHom_apply_X_one, h₁]
     simp
     ring
@@ -524,8 +570,8 @@ theorem affineSubgroup_inf_triangularSubgroup_sup_zpowers_swapAut [IsLocalRing R
   refine le_antisymm (sup_le inf_le_left ?_) fun α hα ↦ ?_
   · rw [Subgroup.zpowers_le]
     exact swapAut_mem_affineSubgroup
-  obtain ⟨p, q, r, h₀⟩ := eq_of_totalDegree_le_one (mem_affineSubgroup.1 hα 0)
-  obtain ⟨t, s, w, h₁⟩ := eq_of_totalDegree_le_one (mem_affineSubgroup.1 hα 1)
+  obtain ⟨p, q, r, h₀⟩ := totalDegree_le_one_iff.1 (mem_affineSubgroup.1 hα 0)
+  obtain ⟨t, s, w, h₁⟩ := totalDegree_le_one_iff.1 (mem_affineSubgroup.1 hα 1)
   -- The Jacobian determinant `p s - q t` is a unit, so `s` or `q` is.
   have hu := (Matrix.isUnit_iff_isUnit_det _).1 (α.isUnit_jacobiMatrixAt 0)
   have hdet : (TauCeti.jacobiMatrixAt (fun i ↦ α (X i)) 0).det = p * s + -(q * t) := by
@@ -534,12 +580,11 @@ theorem affineSubgroup_inf_triangularSubgroup_sup_zpowers_swapAut [IsLocalRing R
   rw [hdet] at hu
   obtain hu | hu := IsLocalRing.isUnit_or_isUnit_of_isUnit_add hu
   · obtain ⟨s, rfl⟩ := isUnit_of_mul_isUnit_right hu
-    exact mem_sup_zpowers_swapAut hα h₀ h₁
+    exact mem_sup_zpowers_swapAut h₀ h₁
   · obtain ⟨q, rfl⟩ := isUnit_of_mul_isUnit_left (IsUnit.neg_iff _ |>.1 hu)
     refine (Subgroup.mul_mem_cancel_right _ (Subgroup.mem_sup_right
       (Subgroup.mem_zpowers (swapAut R)))).1 (mem_sup_zpowers_swapAut
-        (mul_mem hα swapAut_mem_affineSubgroup) (p := t) (q := s) (r := w) (t := p) (s := q)
-          (w := r) ?_ ?_)
+        (p := t) (q := s) (r := w) (t := p) (s := q) (w := r) ?_ ?_)
     · simp [h₁]
     · simp [h₀]
 
@@ -547,15 +592,14 @@ theorem affineSubgroup_inf_triangularSubgroup_sup_zpowers_swapAut [IsLocalRing R
 theorem tameSubgroup_fin_two :
     tameSubgroup (Fin 2) R = affineSubgroup (Fin 2) R ⊔ triangularSubgroup (Fin 2) R := by
   have hshear : (elementaryAutHom (R := R) (1 : Fin 2)).range ≤ triangularSubgroup (Fin 2) R := by
-    rw [← range_shearAutHom]
-    rintro _ ⟨h, rfl⟩
-    exact shearAutHom_mem_triangularSubgroup h
+    rw [← range_shearAutHom, ← affineSubgroup_inf_triangularSubgroup_sup_range_shearAutHom]
+    exact le_sup_right
   refine le_antisymm (tameSubgroup_le le_sup_left <| Fin.forall_fin_two.2
     ⟨?_, hshear.trans le_sup_right⟩) (sup_le affineSubgroup_le_tameSubgroup ?_)
   · rintro _ ⟨h, rfl⟩
     obtain ⟨p, hp⟩ := exists_toMvPolynomial_eq Fin.zero_ne_one h.toAdd.property
     have : elementaryAutHom 0 h = swapAut R * shearAutHom (.ofAdd p) * swapAut R := by
-      refine AlgEquiv.algEquiv_ext <| Fin.forall_fin_two.2 ⟨?_, ?_⟩
+      refine algEquiv_ext <| Fin.forall_fin_two.2 ⟨?_, ?_⟩
       · rw [swapAut_conj_shearAutHom_apply_X_zero, elementaryAutHom_apply_X_self]
         exact congr(X 0 + $hp.symm)
       · rw [swapAut_conj_shearAutHom_apply_X_one,

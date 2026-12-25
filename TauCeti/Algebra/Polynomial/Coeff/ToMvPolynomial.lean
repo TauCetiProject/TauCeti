@@ -18,7 +18,8 @@ This description lets coefficient constructions commute with placement in one co
 In particular, the partial degree in `Xᵢ` and the total degree of the placed polynomial are its
 natural degree, and its exponents are the `Finsupp.single i n` with `n` an exponent of `p`
 (`Polynomial.mem_support_toMvPolynomial`). The rewrite `Polynomial.aeval_X_eq_toMvPolynomial`
-turns evaluation at a variable `Xᵢ` into this placement.
+turns evaluation at a variable `Xᵢ` into this placement, and an algebra homomorphism sends the
+placed polynomial to the value of `p` at the image of `Xᵢ` (`Polynomial.algHom_toMvPolynomial`).
 -/
 
 public section
@@ -31,6 +32,14 @@ variable {R σ : Type*} [CommSemiring R]
 theorem aeval_X_eq_toMvPolynomial (p : Polynomial R) (i : σ) :
     aeval (MvPolynomial.X i) p = p.toMvPolynomial i :=
   rfl
+
+/-- An algebra homomorphism out of a multivariate polynomial ring sends a polynomial placed in the
+coordinate `Xᵢ` to its value at the image of `Xᵢ`. -/
+theorem algHom_toMvPolynomial {A F : Type*} [Semiring A] [Algebra R A]
+    [FunLike F (MvPolynomial σ R) A] [AlgHomClass F R (MvPolynomial σ R) A] (φ : F)
+    (p : Polynomial R) (i : σ) : φ (p.toMvPolynomial i) = aeval (φ (MvPolynomial.X i)) p := by
+  rw [← aeval_X_eq_toMvPolynomial]
+  exact (aeval_algHom_apply φ _ p).symm
 
 /-- Placement in one coordinate reindexes the native coefficient vector by the
 corresponding single-coordinate exponent embedding. -/

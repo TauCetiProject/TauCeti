@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Automorphism.Affine
 import TauCeti.Algebra.MvPolynomial.Variables
+import TauCeti.RingTheory.MvPolynomial.Automorphism.Basic
 
 /-!
 # Elementary automorphisms and the tame subgroup
@@ -45,12 +46,6 @@ section Elementary
 
 variable [DecidableEq σ] (i : σ)
 
-/-- The substitution `X i ↦ X i + h` fixes the polynomials that do not involve `X i`. -/
-private theorem aeval_update_of_mem_supported (h : MvPolynomial σ R) {p : MvPolynomial σ R}
-    (hp : p ∈ supported R {i}ᶜ) : aeval (Function.update X i (X i + h)) p = p :=
-  aeval_eq_self_of_forall_mem_vars (f := Function.update X i (X i + h)) fun _ hj ↦
-    Function.update_of_ne (mem_supported.1 hp hj) _ _
-
 /-- The elementary automorphisms `X i ↦ X i + h`, fixing the other variables, as a homomorphism
 from the additive group of the polynomials `h` that do not involve `X i`. -/
 noncomputable def elementaryAutHom :
@@ -79,10 +74,22 @@ theorem elementaryAutHom_apply_X_of_ne (h : Multiplicative (supported R ({i}ᶜ 
     (hj : j ≠ i) : elementaryAutHom i h (X j) = X j := by
   simp [elementaryAutHom_apply, hj]
 
+@[simp]
+theorem elementaryAutHom_symm_apply_X_self (h : Multiplicative (supported R ({i}ᶜ : Set σ))) :
+    (elementaryAutHom i h).symm (X i) = X i - (h.toAdd : MvPolynomial σ R) := by
+  rw [← AlgEquiv.aut_inv, ← map_inv, elementaryAutHom_apply_X_self]
+  simp [sub_eq_add_neg]
+
+@[simp]
+theorem elementaryAutHom_symm_apply_X_of_ne (h : Multiplicative (supported R ({i}ᶜ : Set σ)))
+    {j : σ} (hj : j ≠ i) : (elementaryAutHom i h).symm (X j) = X j := by
+  rw [AlgEquiv.symm_apply_eq, elementaryAutHom_apply_X_of_ne i h hj]
+
 /-- An elementary automorphism in the variable `X i` fixes the polynomials not involving `X i`. -/
 theorem elementaryAutHom_apply_of_mem_supported (h : Multiplicative (supported R ({i}ᶜ : Set σ)))
-    {p : MvPolynomial σ R} (hp : p ∈ supported R {i}ᶜ) : elementaryAutHom i h p = p :=
-  aeval_update_of_mem_supported i _ hp
+    {p : MvPolynomial σ R} (hp : p ∈ supported R {i}ᶜ) : elementaryAutHom i h p = p := by
+  rw [elementaryAutHom_apply]
+  exact aeval_update_of_mem_supported i _ hp
 
 theorem elementaryAutHom_injective : Function.Injective (elementaryAutHom (R := R) i) :=
   fun h h' hh ↦ Multiplicative.toAdd.injective <| Subtype.ext <| by
@@ -98,13 +105,10 @@ theorem mem_range_elementaryAutHom {α : MvPolynomial σ R ≃ₐ[R] MvPolynomia
     exact ⟨fun j hj ↦ elementaryAutHom_apply_X_of_ne i h hj,
       ⟨h.toAdd, h.toAdd.property, elementaryAutHom_apply_X_self i h⟩⟩
   · rintro ⟨hfix, h, hh, happ⟩
-    refine ⟨.ofAdd ⟨h, hh⟩, AlgEquiv.ext fun p ↦ ?_⟩
-    have hα : (α : MvPolynomial σ R →ₐ[R] MvPolynomial σ R) =
-        elementaryAutHom i (.ofAdd ⟨h, hh⟩) := algHom_ext fun j ↦ by
-      obtain rfl | hj := eq_or_ne j i
-      · simp [happ]
-      · simp [hj, hfix j hj]
-    exact (DFunLike.congr_fun hα p).symm
+    refine ⟨.ofAdd ⟨h, hh⟩, algEquiv_ext fun j ↦ ?_⟩
+    obtain rfl | hj := eq_or_ne j i
+    · simp [happ]
+    · simp [hj, hfix j hj]
 
 end Elementary
 

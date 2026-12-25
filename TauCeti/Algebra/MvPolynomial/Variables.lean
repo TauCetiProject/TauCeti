@@ -42,6 +42,10 @@ recursion along the variable order.
   the range of `f` is the renaming along `f` of a polynomial, with no injectivity assumption on `f`.
 * `MvPolynomial.aeval_eq_self_of_forall_mem_vars`: a substitution fixing every variable of `p`
   fixes `p`.
+* `MvPolynomial.aeval_update_of_mem_supported`: substituting a polynomial for one variable fixes
+  the polynomials that do not involve this variable.
+* `MvPolynomial.algHom_apply_mem_of_mem_supported`: an algebra homomorphism that sends the
+  variables in `s` into a subalgebra sends every polynomial in these variables into it.
 * `MvPolynomial.bijective_aeval_of_vars_sub_smul_X_lt` and
   `MvPolynomial.bijective_aeval_of_vars_sub_X_lt`: a triangular substitution with unit diagonal
   coefficients along a well-founded variable order is bijective.
@@ -97,6 +101,22 @@ theorem aeval_eq_self_of_forall_mem_vars {f : σ → MvPolynomial σ R} {p : MvP
     (h : ∀ j ∈ p.vars, f j = X j) : aeval f p = p := by
   simpa using hom_congr_vars (f₁ := (aeval f).toRingHom) (f₂ := RingHom.id _) (by ext; simp)
     (fun j hj _ ↦ by simp [h j hj]) rfl
+
+/-- Substituting a polynomial for `X i` fixes the polynomials that do not involve `X i`. -/
+theorem aeval_update_of_mem_supported [DecidableEq σ] (i : σ) (r : MvPolynomial σ R)
+    {p : MvPolynomial σ R} (hp : p ∈ supported R {i}ᶜ) : aeval (Function.update X i r) p = p :=
+  aeval_eq_self_of_forall_mem_vars fun _ hj ↦ Function.update_of_ne (mem_supported.1 hp hj) _ _
+
+/-- An algebra homomorphism that sends every variable in `s` into the subalgebra `S` sends every
+polynomial in the variables in `s` into `S`. -/
+theorem algHom_apply_mem_of_mem_supported {A : Type*} [Semiring A] [Algebra R A]
+    {φ : MvPolynomial σ R →ₐ[R] A} {s : Set σ} {S : Subalgebra R A} (hφ : ∀ i ∈ s, φ (X i) ∈ S)
+    {p : MvPolynomial σ R} (hp : p ∈ supported R s) : φ p ∈ S := by
+  suffices h : supported R s ≤ S.comap φ from h hp
+  rw [supported_eq_adjoin_X]
+  refine Algebra.adjoin_le ?_
+  rintro _ ⟨i, hi, rfl⟩
+  exact (Subalgebra.mem_comap _ _ _).2 (hφ i hi)
 
 section Triangular
 
