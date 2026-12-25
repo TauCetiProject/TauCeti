@@ -24,7 +24,8 @@ geometric points.
 `grpObjOfClosedImmersion` constructs the group law from these three conditions, and
 `exists_grpObj_isMonHom_iff_ker_le` proves the converse; `exists_grpObj_isMonHom_iff_le` states
 the criterion for the closed subscheme `V(D)` cut out by an ideal sheaf `D`, whose ideal is `D`
-itself. The compatible group structure is unique,
+itself, and `exists_grpObj_isMonHom_iff_ker_subschemeι` passes between a closed immersion and the
+closed subscheme cut out by its ideal sheaf. The compatible group structure is unique,
 and is commutative if the ambient group scheme is commutative. The resulting inclusion
 can be used with `ClosedSubgroupScheme.mk`. A subgroup scheme is stable under translation by its
 own points (`ker_comap_leftTranslation_le`).
@@ -142,6 +143,16 @@ theorem exists_grpObj_isMonHom_iff_le (D : G.left.IdealSheafData) :
   rw [exists_grpObj_isMonHom_iff_ker_le i]
   simp only [i, Over.comp_left, Over.homMk_left, Over.tensorHom_left, Over.tensorObj_left,
     Over.mk_hom, Scheme.IdealSheafData.ker_subschemeι]
+
+/-- A closed immersion `i : K ⟶ M` into a monoid scheme carries a group law on `K` for which it is
+a homomorphism exactly when the closed subscheme `V(ker i)` of `M` it cuts out does: `K` and
+`V(ker i)` are isomorphic over `M`. -/
+theorem exists_grpObj_isMonHom_iff_ker_subschemeι {K M : Over S} [MonObj M] (i : K ⟶ M)
+    [IsClosedImmersion i.left] :
+    (∃ _ : GrpObj K, IsMonHom i) ↔
+      ∃ _ : GrpObj (Over.mk (i.left.ker.subschemeι ≫ M.hom)),
+        IsMonHom (Over.homMk i.left.ker.subschemeι : Over.mk (i.left.ker.subschemeι ≫ M.hom) ⟶ M) :=
+  Iso.exists_grpObj_isMonHom_iff (Over.isoMk (asIso i.left.toImage) (by simp)) (by ext; simp)
 
 /-- The compatible group structure supplied by the closed-subgroup criterion is unique. -/
 theorem eq_grpObjOfClosedImmersion (i : H ⟶ G) [IsClosedImmersion i.left]
