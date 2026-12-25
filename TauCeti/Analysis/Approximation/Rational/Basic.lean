@@ -66,6 +66,7 @@ theorem IsRationalOn.mono {r : RatFunc ℝ} (hr : IsRationalOn a b m n r) (hm : 
   ⟨hr.1.trans hm, hr.2.1.trans hn, hr.2.2⟩
 
 /-- The zero function is of every type. -/
+@[simp]
 theorem isRationalOn_zero : IsRationalOn a b m n 0 := by
   simp [isRationalOn_iff]
 
@@ -75,9 +76,9 @@ theorem isRationalOn_div {p q : ℝ[X]} (hp : p.natDegree ≤ m) (hq : q.natDegr
     (hq₀ : ∀ x ∈ Icc a b, q.eval x ≠ 0) :
     IsRationalOn a b m n (algebraMap ℝ[X] (RatFunc ℝ) p / algebraMap ℝ[X] (RatFunc ℝ) q) := by
   rcases eq_or_ne p 0 with rfl | hp0
-  · simpa using isRationalOn_zero
+  · simp
   rcases eq_or_ne q 0 with rfl | hq0
-  · simpa using isRationalOn_zero
+  · simp
   have hdvd := RatFunc.denom_div_dvd p q
   exact ⟨(natDegree_le_of_dvd (RatFunc.num_div_dvd p hq0) hp0).trans hp,
     (natDegree_le_of_dvd hdvd hq0).trans hq,

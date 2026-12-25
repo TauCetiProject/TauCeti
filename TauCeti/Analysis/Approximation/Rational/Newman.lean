@@ -9,6 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import TauCeti.Analysis.Approximation.Rational.Basic
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.Analysis.SpecialFunctions.Artanh
 
 /-!
 # Newman's rational approximation of `|x|`
@@ -44,7 +46,8 @@ is a rational function of type `(n + 1, n)` that satisfies `| |x| - N_n(x) | ≤
 For `x ≥ 0` the error is `2 * x * p(-x) / (p(x) + p(-x))`. If `x ≤ ξ ^ n = exp (-√n)`, then every
 factor of `p(-x)` is nonnegative and the error is at most `x`. If `ξ ^ (j + 1) < x ≤ ξ ^ j` with
 `j < n`, then `(1 - t) / (1 + t) ≤ exp (-2 * t)` bounds each factor of `p(-x) / p(x)`, and the
-exponents add up to at least `2 * (ξ + ⋯ + ξ ^ n) ≥ √n`.
+exponents add up to at least `2 * (ξ + ⋯ + ξ ^ n)`, which is at least `√n` for `n ≥ 2`. For `n ≤ 1`
+the error is at most `x ≤ 1 ≤ 3 * exp (-√n)`.
 
 ## References
 
@@ -71,8 +74,7 @@ theorem exists_mem_rationalSet_eq_mul_sub_div_add {a b : ℝ} {n : ℕ} {p : ℝ
     (hp : p.natDegree ≤ n) (h₀ : ∀ x ∈ Set.Icc a b, p.eval x + p.eval (-x) ≠ 0) :
     ∃ g ∈ rationalSet a b (n + 1) n, ∀ x : Set.Icc a b,
       g x = x * (p.eval (x : ℝ) - p.eval (-x : ℝ)) / (p.eval (x : ℝ) + p.eval (-x : ℝ)) := by
-  have hcomp : (p.comp (-X)).natDegree ≤ n :=
-    natDegree_comp_le.trans (by simpa using hp)
+  have hcomp : (p.comp (-X)).natDegree ≤ n := natDegree_comp_neg_X.trans_le hp
   let g : C(Set.Icc a b, ℝ) :=
     { toFun x := x * (p.eval (x : ℝ) - p.eval (-x : ℝ)) / (p.eval (x : ℝ) + p.eval (-x : ℝ))
       continuous_toFun := Continuous.div (by fun_prop) (by fun_prop) fun x ↦ h₀ x x.property }
@@ -110,15 +112,6 @@ theorem natDegree_newmanPoly (n : ℕ) : (newmanPoly n).natDegree = n := by
   rw [newmanPoly_def, natDegree_prod_of_monic _ _ fun _ _ ↦ monic_X_add_C _]
   simp
 
-/-- `|∏ (c k - x)| < ∏ (c k + x)` for a nonempty product with `c k > 0` and `x > 0`. -/
-private theorem abs_prod_sub_lt_prod_add {c : ℕ → ℝ} (hc : ∀ k, 0 < c k) {x : ℝ} (hx : 0 < x)
-    (n : ℕ) : |∏ k ∈ range (n + 1), (-x + c k)| < ∏ k ∈ range (n + 1), (x + c k) := by
-  have hle (k : ℕ) : |-x + c k| ≤ x + c k := abs_le.2 ⟨by linarith [hc k], by linarith⟩
-  have hlt : |-x + c n| < x + c n := abs_lt.2 ⟨by linarith [hc n], by linarith⟩
-  rw [prod_range_succ, prod_range_succ, abs_mul, abs_prod]
-  exact mul_lt_mul' (prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun k _ ↦ hle k) hlt (abs_nonneg _)
-    (prod_pos fun k _ ↦ by linarith [hc k])
-
 /-- Newman's polynomial is positive on `[0, ∞)`. -/
 theorem eval_newmanPoly_pos (n : ℕ) {x : ℝ} (hx : 0 ≤ x) : 0 < (newmanPoly n).eval x := by
   rw [eval_newmanPoly]
@@ -127,16 +120,7 @@ theorem eval_newmanPoly_pos (n : ℕ) {x : ℝ} (hx : 0 ≤ x) : 0 < (newmanPoly
 /-- The denominator `p(x) + p(-x)` of Newman's function is positive for every real `x`. -/
 theorem eval_newmanPoly_add_eval_neg_pos (n : ℕ) (x : ℝ) :
     0 < (newmanPoly n).eval x + (newmanPoly n).eval (-x) := by
-  wlog hx : 0 ≤ x generalizing x
-  · simpa [add_comm] using this (-x) (by linarith)
-  rcases hx.eq_or_lt with rfl | hx
-  · simpa using eval_newmanPoly_pos n le_rfl
-  rcases n with - | n
-  · simp
-  have h := (abs_lt.1 (abs_prod_sub_lt_prod_add
-    (c := fun k ↦ exp (-(k / √(n + 1 : ℕ)))) (fun _ ↦ exp_pos _) hx n)).1
-  rw [eval_newmanPoly, eval_newmanPoly]
-  linarith
+  simpa only [eval_newmanPoly] using prod_add_add_prod_neg_add_pos (fun _ _ ↦ exp_pos _) x
 
 /-! ### Newman's function -/
 
@@ -177,20 +161,19 @@ theorem sub_newmanFun (n : ℕ) (x : ℝ) :
 
 /-! ### The upper bound -/
 
-/-- For `0 ≤ t ≤ u / v ≤ 1`, the quotient `(v - u) / (v + u)` is at most `exp (-2 * t)`. This is
-`Real.exp_le_two_add_div_two_sub` at `2 * t`, with denominators cleared. -/
-private theorem sub_le_exp_neg_mul_add {t u v : ℝ} (ht : 0 ≤ t) (hv : 0 < v) (htu : t * v ≤ u)
-    (huv : u ≤ v) : v - u ≤ exp (-(2 * t)) * (v + u) := by
-  rcases huv.eq_or_lt with rfl | huv
-  · rw [sub_self]; positivity
-  have ht₁ : t < 1 := lt_of_mul_lt_mul_right (by linarith) hv.le
-  have h := exp_le_two_add_div_two_sub (x := 2 * t) (by positivity) (by linarith)
-  rw [le_div_iff₀ (by linarith)] at h
-  rw [exp_neg, ← div_eq_inv_mul, le_div_iff₀' (exp_pos _)]
-  calc exp (2 * t) * (v - u) ≤ exp (2 * t) * (v - t * v) := by gcongr
-    _ = v / 2 * (exp (2 * t) * (2 - 2 * t)) := by ring
-    _ ≤ v / 2 * (2 + 2 * t) := by gcongr
-    _ ≤ v + u := by linarith
+/-- For `0 ≤ t ≤ u / v`, the quotient `(v - u) / (v + u)` is at most `exp (-2 * t)`. This is
+`Real.one_sub_mul_exp_le_one_add_mul_exp_neg`, multiplied by `v * exp (-t)`. -/
+private theorem sub_le_exp_neg_mul_add {t u v : ℝ} (ht : 0 ≤ t) (hv : 0 < v) (htu : t * v ≤ u) :
+    v - u ≤ exp (-(2 * t)) * (v + u) := by
+  have hexp : exp (-(2 * t)) = exp (-t) * exp (-t) := by rw [← exp_add]; ring_nf
+  have hone : exp (-t) * exp t = 1 := by rw [← exp_add, neg_add_cancel, exp_zero]
+  calc v - u ≤ v * exp (-t) * ((1 - t) * exp t) := by
+        linear_combination htu - v * (1 - t) * hone
+    _ ≤ v * exp (-t) * ((1 + t) * exp (-t)) := by
+        gcongr ?_ * ?_
+        exact one_sub_mul_exp_le_one_add_mul_exp_neg ht
+    _ = exp (-(2 * t)) * (v + t * v) := by rw [hexp]; ring
+    _ ≤ exp (-(2 * t)) * (v + u) := by gcongr
 
 /-- Factorwise bounds `|f k| ≤ exp (-2 * t k) * g k` multiply. -/
 private theorem prod_abs_le_exp_neg_mul_prod {s : Finset ℕ} {t f g : ℕ → ℝ}
@@ -229,7 +212,7 @@ private theorem abs_prod_neg_add_pow_le {ξ x : ℝ} {n : ℕ} (h₀ : 0 < ξ) (
     have hkj : k ≤ j := Nat.lt_succ_iff.1 (mem_range.1 hk)
     have hxk : x ≤ ξ ^ k := hj'.trans (pow_le_pow_of_le_one h₀.le h₁.le hkj)
     rw [abs_of_nonneg (by linarith), add_comm x, neg_add_eq_sub]
-    refine sub_le_exp_neg_mul_add (by positivity) (by positivity) ?_ hxk
+    refine sub_le_exp_neg_mul_add (by positivity) (by positivity) ?_
     rw [← pow_add, Nat.sub_add_cancel (by omega)]
     exact hj.le
   have hlow : ∀ i ∈ range m,
@@ -238,7 +221,7 @@ private theorem abs_prod_neg_add_pow_le {ξ x : ℝ} {n : ℕ} (h₀ : 0 < ξ) (
     have hix : ξ ^ (j + 1 + i) ≤ x :=
       (pow_le_pow_of_le_one h₀.le h₁.le (Nat.le_add_right _ _)).trans hj.le
     rw [abs_of_nonpos (by linarith), neg_add, neg_neg, ← sub_eq_add_neg]
-    refine sub_le_exp_neg_mul_add (by positivity) hx₀ ?_ hix
+    refine sub_le_exp_neg_mul_add (by positivity) hx₀ ?_
     calc ξ ^ (i + 1) * x ≤ ξ ^ (i + 1) * ξ ^ j := by gcongr
       _ = ξ ^ (j + 1 + i) := by ring
   rw [abs_prod, prod_range_add, prod_range_add (fun k ↦ x + ξ ^ k)]
@@ -314,7 +297,8 @@ private theorem eval_newmanPoly_eq_prod_pow (n : ℕ) (x : ℝ) :
   congr 2
   ring
 
-/-- Below all the knots, the error of Newman's function at `x` lies in `[0, x]`. -/
+/-- Below all the knots, the error of Newman's function at `x ≥ 0` is at most `x` in absolute
+value. -/
 private theorem abs_sub_newmanFun_le_self {n : ℕ} {x : ℝ} (hx : 0 ≤ x)
     (hk : ∀ k ∈ range n, x ≤ exp (-(1 / √n)) ^ k) : |x - newmanFun n x| ≤ x := by
   have hD := eval_newmanPoly_add_eval_neg_pos n x
