@@ -14,10 +14,11 @@ import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 
 In a multivariate one-way layout, a map `g : ι → G` assigns a group to each observation of a finite
 type `ι` (empty groups are allowed), and `Y : ι → EuclideanSpace ℝ (Fin p)` records `p` real
-responses per observation. Letting `Ȳⱼ` be the mean of the rows in group `j` (`groupMeanVec`) and
-`Ȳ` be the grand mean (`finiteMean`), the total scatter matrix `∑ᵣ (Yᵣ - Ȳ)(Yᵣ - Ȳ)ᵀ` splits into
-the within-groups matrix `withinSSCP g Y = ∑ᵣ (Yᵣ - Ȳ_{g r})(Yᵣ - Ȳ_{g r})ᵀ` and the
-between-groups matrix `betweenSSCP g Y = ∑ᵣ (Ȳ_{g r} - Ȳ)(Ȳ_{g r} - Ȳ)ᵀ`.
+responses per observation. Letting `Ybarⱼ` be the mean of the rows in group `j` (`groupMeanVec`) and
+`Ybar` be the grand mean (`finiteMean`), the total scatter matrix
+`∑ᵣ (Yᵣ - Ybar)(Yᵣ - Ybar)ᵀ` splits into the within-groups matrix
+`withinSSCP g Y = ∑ᵣ (Yᵣ - Ybar_{g r})(Yᵣ - Ybar_{g r})ᵀ` and the
+between-groups matrix `betweenSSCP g Y = ∑ᵣ (Ybar_{g r} - Ybar)(Ybar_{g r} - Ybar)ᵀ`.
 
 Geometrically, the group space `groupSpace g` is the span of the group indicator vectors in
 `EuclideanSpace ℝ ι`, and `constantSpace ι` is the line of constant vectors. The constant vectors
@@ -127,13 +128,13 @@ def groupMeanVec (g : ι → G) (Y : ι → EuclideanSpace ℝ (Fin p)) (j : G) 
   finiteMean ℝ fun r : {r // g r = j} ↦ Y r
 
 /-- The within-groups sum-of-squares-and-products matrix
-`∑ᵣ (Yᵣ - Ȳ_{g r})(Yᵣ - Ȳ_{g r})ᵀ`. -/
+`∑ᵣ (Yᵣ - Ybar_{g r})(Yᵣ - Ybar_{g r})ᵀ`. -/
 def withinSSCP (g : ι → G) (Y : ι → EuclideanSpace ℝ (Fin p)) :
     selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) :=
   wishartGram fun r ↦ Y r - groupMeanVec g Y (g r)
 
 /-- The between-groups sum-of-squares-and-products matrix
-`∑ᵣ (Ȳ_{g r} - Ȳ)(Ȳ_{g r} - Ȳ)ᵀ`, where `Ȳ` is the grand mean. -/
+`∑ᵣ (Ybar_{g r} - Ybar)(Ybar_{g r} - Ybar)ᵀ`, where `Ybar` is the grand mean. -/
 def betweenSSCP (g : ι → G) (Y : ι → EuclideanSpace ℝ (Fin p)) :
     selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) :=
   wishartGram fun r ↦ groupMeanVec g Y (g r) - finiteMean ℝ Y
@@ -342,7 +343,7 @@ theorem betweenSSCP_eq_projectedSSCP (g : ι → G) (Y : ι → EuclideanSpace �
   simp [groupMeanVec_apply, finiteMean_apply]
 
 /-- Projecting the columns of `Y` onto `(constantSpace ι)ᗮ` gives the total scatter matrix
-`∑ᵣ (Yᵣ - Ȳ)(Yᵣ - Ȳ)ᵀ`. -/
+`∑ᵣ (Yᵣ - Ybar)(Yᵣ - Ybar)ᵀ`. -/
 theorem projectedSSCP_orthogonal_constantSpace (Y : ι → EuclideanSpace ℝ (Fin p)) :
     (constantSpace ι)ᗮ.projectedSSCP Y = wishartGram fun r ↦ Y r - finiteMean ℝ Y := by
   refine Subtype.ext ?_
@@ -355,7 +356,7 @@ theorem projectedSSCP_orthogonal_constantSpace (Y : ι → EuclideanSpace ℝ (F
 /-- **The multivariate one-way decomposition.** The within-groups matrix is the matrix of columns
 projected onto `(groupSpace g)ᗮ`, the between-groups matrix is the matrix of columns projected
 onto `groupSpace g ⊓ (constantSpace ι)ᗮ`, and their sum is the total scatter matrix
-`∑ᵣ (Yᵣ - Ȳ)(Yᵣ - Ȳ)ᵀ`. -/
+`∑ᵣ (Yᵣ - Ybar)(Yᵣ - Ybar)ᵀ`. -/
 theorem withinSSCP_betweenSSCP_eq (g : ι → G) (Y : ι → EuclideanSpace ℝ (Fin p)) :
     withinSSCP g Y = (groupSpace g)ᗮ.projectedSSCP Y ∧
       betweenSSCP g Y = (groupSpace g ⊓ (constantSpace ι)ᗮ).projectedSSCP Y ∧
