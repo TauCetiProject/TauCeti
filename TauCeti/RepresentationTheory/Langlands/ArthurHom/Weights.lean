@@ -12,7 +12,6 @@ public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Conjugation
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Data.Multiset.Replicate
-import TauCeti.LinearAlgebra.Charpoly.DirectSum
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 import TauCeti.NumberTheory.WeilNumber.Twist
 
@@ -43,8 +42,8 @@ weights.
 
 * `TauCeti.Langlands.ArthurHom.charpoly_basePointsRepresentation_langlandsHom`: the factorization
   of the characteristic polynomial over the weight spaces.
-* `TauCeti.Langlands.ArthurHom.map_iotaWeight_aroots_charpoly_basePointsRepresentation_langlandsHom`,
-  `TauCeti.Langlands.ArthurHom.count_map_iotaWeight_aroots_charpoly_basePointsRepresentation_langlandsHom`:
+* `ArthurHom.map_iotaWeight_aroots_charpoly_basePointsRepresentation_langlandsHom`,
+  `ArthurHom.count_map_iotaWeight_aroots_charpoly_basePointsRepresentation_langlandsHom`:
   the `ι`-weights.
 * `TauCeti.Langlands.ArthurHom.weightMultiset_basePointsRepresentation_langlandsHom`,
   `TauCeti.Langlands.ArthurHom.finrank_weightPart_basePointsRepresentation_langlandsHom`: the
@@ -75,11 +74,9 @@ variable [CommRing k] {H : CommHopfAlgCat.{u} k} (ψ : ArthurHom W H) (χ : W �
 /-- The image of `W` preserves the weight spaces of the cocharacter of `ψ`. -/
 theorem mapsTo_basePointsRepresentation_weil (i : ℤ) :
     Set.MapsTo (Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.weil w))
-      (ψ.cocharacter.cocharacterWeightSpace V i) (ψ.cocharacter.cocharacterWeightSpace V i) := by
-  intro v hv
-  have h := ψ.cocharacter.basePointsRepresentation_mem_cocharacterWeightSpace_conjCocharacter
-    (ψ.weil w) hv
-  rwa [ψ.conjCocharacter_weil_cocharacter w] at h
+      (ψ.cocharacter.cocharacterWeightSpace V i) (ψ.cocharacter.cocharacterWeightSpace V i) :=
+  BialgHom.mapsTo_basePointsRepresentation_cocharacterWeightSpace V
+    (ψ.conjCocharacter_weil_cocharacter w) i
 
 /-- On a vector of weight `i`, the Langlands homomorphism acts at `w` as `(χ w) ^ i` times
 `ψ(w)`. -/
@@ -88,9 +85,8 @@ theorem basePointsRepresentation_langlandsHom_of_mem {v : V}
     Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.langlandsHom χ w) v =
       ((χ w ^ i : kˣ) : k) •
         Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.weil w) v := by
-  rw [langlandsHom_apply, map_mul, mul_apply_eq_comp,
-    ψ.cocharacter.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace (χ w) hv,
-    _root_.map_smul]
+  rw [langlandsHom_apply,
+    ψ.cocharacter.basePointsRepresentation_mul_pointsHom_of_mem_cocharacterWeightSpace _ _ hv]
 
 end CommRing
 
@@ -106,16 +102,9 @@ theorem charpoly_basePointsRepresentation_langlandsHom :
       ∏ i ∈ (ψ.cocharacter.finite_setOf_cocharacterWeightSpace_ne_bot V).toFinset,
         (((χ w ^ i : kˣ) : k) • (Comodule.basePointsRepresentation (R := k) (H := H) V
           (ψ.weil w)).restrict (ψ.mapsTo_basePointsRepresentation_weil w i)).charpoly := by
-  have hf (i : ℤ) : Set.MapsTo
-      (Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.langlandsHom χ w))
-      (ψ.cocharacter.cocharacterWeightSpace V i) (ψ.cocharacter.cocharacterWeightSpace V i) :=
-    fun v hv ↦ ψ.basePointsRepresentation_langlandsHom_of_mem χ w hv ▸
-      Submodule.smul_mem _ _ (ψ.mapsTo_basePointsRepresentation_weil w i hv)
-  rw [LinearMap.charpoly_eq_prod_charpoly_restrict'
-    (ψ.cocharacter.isInternal_cocharacterWeightSpace V)
-    (ψ.cocharacter.finite_setOf_cocharacterWeightSpace_ne_bot V) hf]
-  refine Finset.prod_congr rfl fun i _ ↦ congrArg _ <| LinearMap.ext fun v ↦ Subtype.ext ?_
-  exact ψ.basePointsRepresentation_langlandsHom_of_mem χ w v.property
+  rw [langlandsHom_apply]
+  exact BialgHom.charpoly_basePointsRepresentation_mul_pointsHom V
+    (ψ.conjCocharacter_weil_cocharacter w) (χ w)
 
 variable {V} in
 /-- If a function takes the constant value `c i` on the characteristic roots of `(χ w) ^ i • ψ(w)`

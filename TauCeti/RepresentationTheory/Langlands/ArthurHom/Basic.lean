@@ -113,7 +113,9 @@ theorem sl2Points_apply (ψ : ArthurHom W H) (s : SL(2, k)) :
 /-- The images of `W` and `SL₂(k)` commute. -/
 theorem commute_weil_sl2Points (ψ : ArthurHom W H) (w : W) (s : SL(2, k)) :
     Commute (ψ.weil w) (ψ.sl2Points s) := by
-  have h := (CommHopfAlgCat.Hom.mem_stabilizer_iff ψ.sl2 (ψ.weil w)).mp (ψ.weil_smul_sl2 w)
+  rw [sl2Points_apply]
+  have h := (CommHopfAlgCat.Hom.mem_stabilizer_iff ψ.sl2 (ψ.weil w)).mp
+    (MulAction.mem_stabilizer_iff.mpr (ψ.weil_smul_sl2 w))
     (CommAlgCat.of k k) ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm s)
   rwa [HopfAlgebra.extendPoint_self] at h
 
@@ -203,6 +205,7 @@ theorem map_id (ψ : ArthurHom W H) : ψ.map (𝟙 H) = ψ := by
   · simp
 
 /-- Successive composites are composites with the composition. -/
+@[simp]
 theorem map_map (g : H'' ⟶ H') (f : H' ⟶ H) (ψ : ArthurHom W H) :
     (ψ.map f).map g = ψ.map (g ≫ f) := by
   ext1
@@ -214,7 +217,7 @@ theorem map_smul (f : H' ⟶ H) (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W
     (g • ψ).map f = BialgHom.mapDomain f.hom g • ψ.map f := by
   ext1
   · exact MonoidHom.ext fun w ↦ by simp [-BialgHom.mapDomain_apply]
-  · exact CommHopfAlgCat.Hom.comp_smul f g ψ.sl2
+  · rw [sl2_map, sl2_smul, sl2_smul, sl2_map, CommHopfAlgCat.Hom.comp_smul]
 
 /-- The values of a composite at points of `SL₂`. -/
 @[simp]
@@ -273,6 +276,7 @@ theorem comp_id : ψ.comp (MonoidHom.id W) = ψ :=
   ArthurHom.ext (by simp) (by simp)
 
 /-- Successive restrictions are restrictions along the composite. -/
+@[simp]
 theorem comp_comp {W'' : Type*} [Monoid W''] (g : W'' →* W') :
     (ψ.comp f).comp g = ψ.comp (f.comp g) :=
   ArthurHom.ext (by simp [MonoidHom.comp_assoc]) (by simp)
@@ -322,9 +326,11 @@ theorem toMonoidHom_ofWeil : (ofWeil φ).toMonoidHom = φ.comp (MonoidHom.fst _ 
 /-- Conjugating the Arthur homomorphism of `φ` conjugates `φ`. -/
 @[simp]
 theorem smul_ofWeil (g : WithConv (H →ₐ[k] k)) :
-    g • ofWeil φ = ofWeil ((MulAut.conj g).toMonoidHom.comp φ) :=
-  ArthurHom.ext (MonoidHom.ext fun w ↦ by simp)
-    (CommHopfAlgCat.smul_hom_unit_comp_counit (L := SpecialLinear.coordinateHopfAlgebra k 2) g)
+    g • ofWeil φ = ofWeil ((MulAut.conj g).toMonoidHom.comp φ) := by
+  refine ArthurHom.ext (MonoidHom.ext fun w ↦ by simp) ?_
+  rw [sl2_smul, sl2_ofWeil, sl2_ofWeil]
+  -- `L` is given because the carrier of `coordinateHopfAlgebra k 2` is displayed as a quotient.
+  exact CommHopfAlgCat.smul_hom_unit_comp_counit (L := SpecialLinear.coordinateHopfAlgebra k 2) g
 
 /-- Composition with a homomorphism of affine groups on the Arthur homomorphism of `φ`. -/
 @[simp]
@@ -415,6 +421,12 @@ theorem pointsHom_cocharacter (ψ : ArthurHom W H) (u : kˣ) :
   rw [sl2Points_apply, ← h, MulEquiv.symm_apply_apply]
   simp [cocharacter_def, pointsHom_apply, AlgHom.comp_assoc]
 
+/-- The image of `W` commutes with the values of the cocharacter. -/
+theorem commute_weil_pointsHom_cocharacter (ψ : ArthurHom W H) (w : W) (u : kˣ) :
+    Commute (ψ.weil w) (pointsHom k ψ.cocharacter u) := by
+  rw [pointsHom_cocharacter]
+  exact ψ.commute_weil_sl2Points w _
+
 /-- Conjugation of an Arthur homomorphism conjugates its cocharacter. -/
 @[simp]
 theorem cocharacter_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) :
@@ -459,8 +471,8 @@ theorem conjCocharacter_weil_cocharacter (ψ : ArthurHom W H) (w : W) :
 /-- The *Langlands homomorphism* `w ↦ ψ(w, diag(χ w, (χ w)⁻¹))` associated with an Arthur
 homomorphism `ψ` and a character `χ : W → kˣ`, usually a square root of the norm character. -/
 noncomputable def langlandsHom (ψ : ArthurHom W H) (χ : W →* kˣ) : W →* WithConv (H →ₐ[k] k) :=
-  (ψ.weil.noncommCoprod (pointsHom k ψ.cocharacter) fun w u ↦
-    ψ.pointsHom_cocharacter u ▸ ψ.commute_weil_sl2Points w _).comp ((MonoidHom.id W).prod χ)
+  (ψ.weil.noncommCoprod (pointsHom k ψ.cocharacter) ψ.commute_weil_pointsHom_cocharacter).comp
+    ((MonoidHom.id W).prod χ)
 
 /-- The Langlands homomorphism in terms of the cocharacter. -/
 theorem langlandsHom_apply (ψ : ArthurHom W H) (χ : W →* kˣ) (w : W) :
@@ -472,6 +484,11 @@ theorem langlandsHom_apply_eq_toMonoidHom (ψ : ArthurHom W H) (χ : W →* kˣ)
     ψ.langlandsHom χ w =
       ψ.toMonoidHom (w, Matrix.SpecialLinearGroup.diag2nUnit zero_ne_one (χ w)) := by
   rw [langlandsHom_apply, pointsHom_cocharacter, toMonoidHom_apply]
+
+/-- For the trivial character, the Langlands homomorphism is the restriction to `W`. -/
+@[simp]
+theorem langlandsHom_one (ψ : ArthurHom W H) : ψ.langlandsHom 1 = ψ.weil :=
+  MonoidHom.ext fun w ↦ by rw [langlandsHom_apply, one_apply, map_one, mul_one]
 
 /-- Conjugate Arthur homomorphisms have conjugate Langlands homomorphisms. -/
 @[simp]
@@ -530,12 +547,8 @@ theorem map_langlandsHom_eq_map_weil [CharZero k] {Γ : Type*} [Monoid Γ] [Fini
 theorem isSemisimplePoint_langlandsHom_iff (ψ : ArthurHom W H) (χ : W →* kˣ) (w : W) :
     HopfAlgebra.IsSemisimplePoint (ψ.langlandsHom χ w) ↔
       HopfAlgebra.IsSemisimplePoint (ψ.weil w) := by
-  have hc (u : kˣ) : Commute (ψ.weil w) (pointsHom k ψ.cocharacter u) :=
-    ψ.pointsHom_cocharacter u ▸ ψ.commute_weil_sl2Points w _
-  rw [langlandsHom_apply]
-  refine ⟨fun h ↦ ?_, fun h ↦ h.mul_pointsHom _ _ (hc _)⟩
-  simpa [← map_mul, mul_assoc] using h.mul_pointsHom ψ.cocharacter (χ w)⁻¹
-    ((hc _).mul_left (by rw [map_inv]; exact (Commute.refl _).inv_right))
+  rw [langlandsHom_apply, HopfAlgebra.isSemisimplePoint_mul_pointsHom_iff _ _
+    (ψ.commute_weil_pointsHom_cocharacter w _)]
 
 end Field
 

@@ -21,6 +21,7 @@ is semisimple, over any field.
 * `TauCeti.MultiplicativeGroup.isSemisimplePoint`: every point of `𝔾ₘ` is semisimple.
 * `TauCeti.HopfAlgebra.IsSemisimplePoint.mul_pointsHom`: multiplication by a commuting value of a
   cocharacter preserves semisimple points.
+* `TauCeti.HopfAlgebra.isSemisimplePoint_mul_pointsHom_iff`: it also reflects them.
 -/
 
 public section
@@ -63,5 +64,18 @@ theorem HopfAlgebra.IsSemisimplePoint.mul_pointsHom {R : Type u} {H : Type*} {K 
     simp
   rw [hu] at h ⊢
   exact hg.mul_mapDomain_monoidAlgebra _ _ h
+
+/-- The product of a point and a commuting value of a cocharacter is semisimple exactly when the
+point is. -/
+theorem HopfAlgebra.isSemisimplePoint_mul_pointsHom_iff {R : Type u} {H : Type*} {K : Type x}
+    [CommSemiring R] [Semiring H] [_root_.HopfAlgebra R H] [Field K] [Algebra R K]
+    {g : WithConv (H →ₐ[R] K)} (l : H →ₐc[R] LaurentPolynomial R) (u : Kˣ)
+    (h : Commute g (Cocharacter.pointsHom K l u)) :
+    IsSemisimplePoint (g * Cocharacter.pointsHom K l u) ↔ IsSemisimplePoint g := by
+  refine ⟨fun hg ↦ ?_, fun hg ↦ hg.mul_pointsHom l u h⟩
+  have hu : Commute (g * Cocharacter.pointsHom K l u) (Cocharacter.pointsHom K l u⁻¹) := by
+    rw [map_inv]
+    exact (h.mul_left (Commute.refl _)).inv_right
+  simpa [mul_assoc, ← map_mul] using hg.mul_pointsHom l u⁻¹ hu
 
 end TauCeti
