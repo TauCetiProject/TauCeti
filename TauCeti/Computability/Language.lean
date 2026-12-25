@@ -8,6 +8,12 @@ module
 public import Mathlib.Computability.Language
 
 /-!
+# Membership and inclusion of languages
+
+Mathlib's `Language α` is a type synonym of `Set (List α)`, so lemmas about sets do not apply to it
+directly. This file adds the membership lemmas for the language of all words and for the language of
+a single word, and describes the order of languages by membership.
+
 # Preimages of languages under a map of alphabets
 
 A map `f : α → β` of alphabets acts letterwise on words, and `Language.comap f C` is the set of
@@ -25,9 +31,24 @@ a homomorphism of semirings: it preserves unions and concatenations of languages
 
 public section
 
-open scoped Computability
-
 namespace Language
+
+variable {α : Type*}
+
+/-- Every word belongs to the largest language. -/
+@[simp] theorem mem_top (x : List α) : x ∈ (⊤ : Language α) := Set.mem_univ x
+
+/-- A word belongs to the language of a single word exactly when it is that word. -/
+@[simp] theorem mem_singleton {x y : List α} : x ∈ ({y} : Language α) ↔ x = y :=
+  Set.mem_singleton_iff
+
+/-- The language containing only the empty word is `1`. -/
+@[simp] theorem singleton_nil : ({[]} : Language α) = 1 := rfl
+
+/-- A language is smaller than another exactly when each of its words belongs to the other. -/
+theorem le_def {l m : Language α} : l ≤ m ↔ ∀ x ∈ l, x ∈ m := Iff.rfl
+
+open scoped Computability
 
 variable {α β : Type*}
 

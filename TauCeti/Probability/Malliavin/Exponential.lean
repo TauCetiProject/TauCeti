@@ -9,7 +9,6 @@ public import TauCeti.Probability.Malliavin.Isonormal
 import Mathlib.MeasureTheory.Constructions.Projective
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Unique
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import TauCeti.Probability.Malliavin.Cylinder
@@ -287,13 +286,7 @@ theorem continuous_integral_mul_cexp (hW : IsIsonormal W P) (X : Ω → ℝ) :
     simp [mul_assoc, ← Complex.exp_add]
   refine continuous_iff_seqContinuous.2 fun h h₀ hh ↦ tendsto_of_subseq_tendsto fun ns hns ↦ ?_
   -- Along a subsequence `W (h n)` converges almost surely; conclude by dominated convergence.
-  have hnorm (k : H) : eLpNorm (W k - W h₀) 2 P = ENNReal.ofReal ‖k - h₀‖ := by
-    rw [← eLpNorm_congr_ae (hW.isLinearRandomField.apply_sub k h₀), hW.eLpNorm_two]
-  have hmeas : TendstoInMeasure P (fun n ↦ W (h (ns n))) atTop (W h₀) := by
-    refine tendstoInMeasure_of_tendsto_eLpNorm (p := 2) two_ne_zero ?_
-    simp_rw [hnorm]
-    simpa using ENNReal.tendsto_ofReal (tendsto_iff_norm_sub_tendsto_zero.1 (hh.comp hns))
-  obtain ⟨ms, -, hms⟩ := hmeas.exists_seq_tendsto_ae
+  obtain ⟨ms, -, hms⟩ := (hW.tendstoInMeasure (hh.comp hns)).exists_seq_tendsto_ae
   refine ⟨ms, tendsto_integral_of_dominated_convergence (fun ω ↦ ‖X ω‖) (fun n ↦ ?_) hX.norm
     (fun n ↦ .of_forall fun ω ↦ ?_) ?_⟩
   · have := hW.measurable (h (ns (ms n)))
