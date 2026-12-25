@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.H
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.Multiplier
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass.MulVec
 
@@ -86,7 +87,7 @@ theorem nsmul_mk_comp_eq_zero_of_smul_star_mul_self_eq {g : GL ι 𝔸ᶠ[E]}
       integralAdeles (𝓞 E) E := by
     rw [Matrix.mul_smul, Matrix.mul_one, Matrix.smul_apply, smul_eq_mul, star_apply]
     exact mul_mem (zhatUnitsMap_mem_integralAdeles ε) (star_mem_integralAdeles_iff.2 (hg j i))
-  have h₁ := mk_comp_eq_zero_iff.1 (mk_comp_mulVec_eq_zero hint hz)
+  have h₁ := Matrix.mulVec_apply_mem hint (mk_comp_eq_zero_iff.1 hz)
   rw [mulVec_mulVec, ← hN] at h₁
   refine nsmul_mk_comp_eq_zero_iff.2 fun i ↦ ?_
   simpa [smul_mulVec] using h₁ i

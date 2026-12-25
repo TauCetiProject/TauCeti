@@ -19,8 +19,6 @@ components of `M` and `z` at the finite places.
 
 ## Main results
 
-* `IsDedekindDomain.FiniteAdeleRing.mk_comp_mulVec_eq_zero`: an integral matrix maps classes that
-  vanish to classes that vanish.
 * `IsDedekindDomain.FiniteAdeleRing.mk_comp_mulVec_eq_self`: `[M z] = [z]` when at every place `M`
   is trivial or `z` is integral.
 
@@ -43,14 +41,6 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Al
   [IsFractionRing R K] {m n : Type*}
 
 variable [Fintype n]
-
-/-- If `M` is a matrix with integral entries and the class of `z ∈ 𝔸_fⁿ` in `(𝔸_f/Ô)ⁿ` vanishes,
-then so does the class of `M z`. -/
-theorem mk_comp_mulVec_eq_zero {M : Matrix m n (FiniteAdeleRing R K)}
-    (hM : ∀ i j, M i j ∈ integralAdeles R K) {z : n → FiniteAdeleRing R K}
-    (hz : Submodule.Quotient.mk (p := Subalgebra.toSubmodule (integralAdeles R K)) ∘ z = 0) :
-    Submodule.Quotient.mk (p := Subalgebra.toSubmodule (integralAdeles R K)) ∘ (M *ᵥ z) = 0 :=
-  mk_comp_eq_zero_iff.2 (Matrix.mulVec_apply_mem hM (mk_comp_eq_zero_iff.1 hz))
 
 /-- **Integral matrices that fix a class.** Let `M` be a matrix with integral entries and
 `z ∈ 𝔸_fⁿ`. If at every finite place the component of `M` is `1` or that of `z` is integral, then
