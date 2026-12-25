@@ -7,8 +7,10 @@ module
 
 public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
+public import TauCeti.RingTheory.LaurentSeries.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
+import TauCeti.RingTheory.PowerSeries.Dvd
 
 /-!
 # Lower transvections in the double coset of `diag(ϖ, ϖ⁻¹)`
@@ -35,6 +37,9 @@ If `x ϖ + y a = 1`, then
   the lower transvection lies in the double coset, for any `f`.
 * `Matrix.SpecialLinearGroup.transvection_mem_doubleCoset_diag2nUnit_iff`: for injective `f` the
   converse holds.
+* `Matrix.SpecialLinearGroup.transvection_hahnSeriesSingle_mem_doubleCoset_diag2nUnit_unitX_iff`:
+  the case `O = S⟦X⟧`, `ϖ = X`: the lower transvection `!![1, 0; X⁻¹ a, 1]` with `a ∈ S` lies in
+  the double coset of `diag(X, X⁻¹)` exactly when `a` is a unit.
 
 ## References
 
@@ -44,7 +49,8 @@ If `x ϖ + y a = 1`, then
 
 public section
 
-open DoubleCoset
+open DoubleCoset LaurentSeries
+open TauCeti.LaurentSeries (unitX)
 
 namespace Matrix.SpecialLinearGroup
 
@@ -103,5 +109,22 @@ theorem transvection_mem_doubleCoset_diag2nUnit_iff (hf : Function.Injective f)
         (map (n := Fin 2) f).range ↔ IsCoprime ϖ a :=
   ⟨isCoprime_of_transvection_mem_doubleCoset_diag2nUnit f hf hu,
     transvection_mem_doubleCoset_diag2nUnit f hu⟩
+
+/-- **The lower root element `!![1, 0; X⁻¹ a, 1]` lies in the double coset of `diag(X, X⁻¹)` for
+`SL₂(S⟦X⟧)` exactly when `a` is a unit**, for every commutative ring `S`. -/
+theorem transvection_hahnSeriesSingle_mem_doubleCoset_diag2nUnit_unitX_iff {S : Type*} [CommRing S]
+    {a : S} :
+    transvection (one_ne_zero' (Fin 2)) (HahnSeries.single (-1) a : S⸨X⸩) ∈
+      doubleCoset (diag2nUnit (zero_ne_one' (Fin 2)) unitX)
+        (map (n := Fin 2) (HahnSeries.ofPowerSeries ℤ S)).range
+        (map (n := Fin 2) (HahnSeries.ofPowerSeries ℤ S)).range ↔ IsUnit a := by
+  have ha : (HahnSeries.single (-1) a : S⸨X⸩) =
+      ↑(unitX⁻¹ : S⸨X⸩ˣ) * HahnSeries.ofPowerSeries ℤ S (PowerSeries.C a) := by
+    rw [TauCeti.LaurentSeries.val_inv_unitX, HahnSeries.ofPowerSeries_C, HahnSeries.C_apply,
+      HahnSeries.single_mul_single]
+    simp
+  rw [ha, transvection_mem_doubleCoset_diag2nUnit_iff _ HahnSeries.ofPowerSeries_injective
+    (ϖ := PowerSeries.X) (by rw [TauCeti.LaurentSeries.val_unitX, HahnSeries.ofPowerSeries_X])]
+  simp
 
 end Matrix.SpecialLinearGroup

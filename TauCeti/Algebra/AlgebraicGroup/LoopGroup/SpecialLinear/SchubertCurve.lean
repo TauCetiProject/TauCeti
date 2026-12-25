@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.Flat.FaithfullyFlat.Algebra
 public import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.DoubleCoset
-import TauCeti.RingTheory.PowerSeries.Dvd
 
 /-!
 # The rank-one Schubert curve of the split group `SL₂`
@@ -32,9 +31,11 @@ extension of the coefficients.
 
 The orbit statement rests on a computation in `SL₂` of Laurent series over an arbitrary
 commutative ring `S`: the lower root element `!![1, 0; X⁻¹ a, 1]` lies in the double coset of
-`diag(X, X⁻¹)` for `SL₂(S⟦X⟧)` exactly when `a` is a unit of `S`. This is the special case
-`ϖ = X` of `Matrix.SpecialLinearGroup.transvection_mem_doubleCoset_diag2nUnit_iff`, since `X` and
-`a` are coprime in `S⟦X⟧` exactly when `a` is a unit.
+`diag(X, X⁻¹)` for `SL₂(S⟦X⟧)` exactly when `a` is a unit of `S`
+(`Matrix.SpecialLinearGroup.transvection_hahnSeriesSingle_mem_doubleCoset_diag2nUnit_unitX_iff`).
+This is the special case `ϖ = X` of
+`Matrix.SpecialLinearGroup.transvection_mem_doubleCoset_diag2nUnit_iff`, since `X` and `a` are
+coprime in `S⟦X⟧` exactly when `a` is a unit.
 
 The affine line is the forgetful functor of commutative `k`-algebras, and `LG / L⁺G` is the
 presheaf of cosets, before sheafification.
@@ -45,9 +46,6 @@ presheaf of cosets, before sheafification.
 
 ## Main results
 
-* `Matrix.SpecialLinearGroup.transvection_hahnSeriesSingle_mem_doubleCoset_diag2nUnit_unitX_iff`:
-  the lower root element `!![1, 0; X⁻¹ a, 1]` lies in the double coset of `diag(X, X⁻¹)` exactly
-  when `a` is a unit.
 * `TauCeti.SpecialLinear.schubertCurve_app_zero`: the value at `0` is the base point.
 * `TauCeti.SpecialLinear.schubertCurve_app_mem_orbit_iff`: a point of the curve lies in the orbit
   of the translation exactly when its parameter is a unit.
@@ -67,27 +65,6 @@ open TauCeti.CategoryTheory (cosetPresheaf)
 open TauCeti.LaurentSeries (unitX)
 
 universe u w
-
-namespace Matrix.SpecialLinearGroup
-
-/-- **The lower root element `!![1, 0; X⁻¹ a, 1]` lies in the double coset of `diag(X, X⁻¹)` for
-`SL₂(S⟦X⟧)` exactly when `a` is a unit**, for every commutative ring `S`. -/
-theorem transvection_hahnSeriesSingle_mem_doubleCoset_diag2nUnit_unitX_iff {S : Type*} [CommRing S]
-    {a : S} :
-    transvection (one_ne_zero' (Fin 2)) (HahnSeries.single (-1) a : S⸨X⸩) ∈
-      doubleCoset (diag2nUnit (zero_ne_one' (Fin 2)) unitX)
-        (map (n := Fin 2) (HahnSeries.ofPowerSeries ℤ S)).range
-        (map (n := Fin 2) (HahnSeries.ofPowerSeries ℤ S)).range ↔ IsUnit a := by
-  have ha : (HahnSeries.single (-1) a : S⸨X⸩) =
-      ↑(unitX⁻¹ : S⸨X⸩ˣ) * HahnSeries.ofPowerSeries ℤ S (PowerSeries.C a) := by
-    rw [TauCeti.LaurentSeries.val_inv_unitX, HahnSeries.ofPowerSeries_C, HahnSeries.C_apply,
-      HahnSeries.single_mul_single]
-    simp
-  rw [ha, transvection_mem_doubleCoset_diag2nUnit_iff _ HahnSeries.ofPowerSeries_injective
-    (ϖ := PowerSeries.X) (by rw [TauCeti.LaurentSeries.val_unitX, HahnSeries.ofPowerSeries_X])]
-  simp
-
-end Matrix.SpecialLinearGroup
 
 namespace TauCeti.SpecialLinear
 
