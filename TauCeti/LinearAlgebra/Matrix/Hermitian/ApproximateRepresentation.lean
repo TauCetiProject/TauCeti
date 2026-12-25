@@ -9,7 +9,9 @@ public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.RepresentationCount
 import TauCeti.RingTheory.AdicCompletion.FiniteQuotient
+import TauCeti.LinearAlgebra.SModEq.Basic
 import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Approximate hermitian representations over a complete ring
@@ -78,11 +80,8 @@ theorem exists_conjTranspose_mul_mul_eq_of_forall_exists [Finite n] (I : Ideal R
     (h : ∀ N, ∃ X : Matrix m n R, (Xᴴ * G * X).map (Ideal.Quotient.mk (I ^ N)) =
       B.map (Ideal.Quotient.mk (I ^ N))) :
     ∃ X : Matrix m n R, Xᴴ * G * X = B := by
-  have hpow (N : ℕ) : ∀ x ∈ I ^ N, star x ∈ I ^ N := fun x hx ↦ by
-    have hle : I.map (starRingEnd R) ≤ I := Ideal.map_le_iff_le_comap.2 hI
-    have hx' := Ideal.mem_map_of_mem (starRingEnd R) hx
-    rw [Ideal.map_pow] at hx'
-    exact Ideal.pow_right_mono hle N hx'
+  have hpow (N : ℕ) : ∀ x ∈ I ^ N, star x ∈ I ^ N := fun _ hx ↦
+    Ideal.map_mem_pow_of_le_comap (starRingEnd R) hI hx
   -- Matrices are treated as coordinate families indexed by `m × n`.
   obtain ⟨Y, hY, hYc⟩ := TauCeti.exists_seq_sub_mem_pow I hfin
     (fun N (Y : m × n → R) ↦ ((of fun i j ↦ Y (i, j))ᴴ * G * of fun i j ↦ Y (i, j)).map
@@ -108,7 +107,7 @@ theorem exists_conjTranspose_mul_mul_eq_of_forall_exists [Finite n] (I : Ideal R
   ext i j
   rw [IsHausdorff.eq_iff_smodEq (I := I)]
   intro N
-  rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, ← Ideal.Quotient.mk_eq_mk_iff_sub_mem]
+  rw [SModEq.ideal_smul_top_iff_sub_mem, ← Ideal.Quotient.mk_eq_mk_iff_sub_mem]
   exact congr_fun₂ (hmod N) i j
 
 /-- An exact solution modulo the kernel `J` of a surjective ring homomorphism `f : R →+* A`
