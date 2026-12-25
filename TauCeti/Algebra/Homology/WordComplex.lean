@@ -76,7 +76,7 @@ theorem wordBoundary_single (l : List V) (r : k) :
       ∑ i ∈ Finset.range l.length, (-1 : ℤ) ^ i • single (l.eraseIdx i) r := by
   simp only [wordBoundary, linearCombination_single, Finset.smul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [smul_comm, smul_single, smul_eq_mul, mul_one]
+  rw [smul_comm r, smul_single, smul_eq_mul, mul_one]
 
 /-- The empty word has no faces. -/
 @[simp]
@@ -88,8 +88,10 @@ theorem wordBoundary_single_cons (v : V) (l : List V) (r : k) :
     wordBoundary k V (single (v :: l) r) =
       single l r - mapDomain (v :: ·) (wordBoundary k V (single l r)) := by
   rw [wordBoundary_single, wordBoundary_single, List.length_cons, Finset.sum_range_succ',
-    ← lmapDomain_apply k k, map_sum, sub_eq_add_neg, add_comm, ← Finset.sum_neg_distrib]
-  simp [pow_succ, mapDomain_single]
+    ← lmapDomain_apply k k, map_sum]
+  simp only [pow_succ, mul_neg_one, neg_smul, Finset.sum_neg_distrib, pow_zero, one_smul,
+    List.eraseIdx_cons_succ, List.eraseIdx_cons_zero, map_zsmul, lmapDomain_apply, mapDomain_single]
+  abel
 
 /-- The boundary of the chain obtained by prepending a letter `v`: `∂(v z) = z - v ∂z`. -/
 theorem wordBoundary_mapDomain_cons (v : V) (z : List V →₀ k) :
@@ -296,7 +298,7 @@ private theorem wordBoundary_eq_zero_of_tail {v : V} (hv : v ∉ X) {t : List V}
       fun l hl ↦ (tail_append hl w).trans htail
   have hne : mapDomain (· ++ w) (wordBoundary k V x) ∈ supported k k {l | tail X l ≠ w} := by
     rw [map_add, wordBoundary_mapDomain_append k (supported_mono (by exact fun l hl ↦ hl.2) hx),
-      add_left_comm] at h
+      add_left_comm (wordBoundary k V z')] at h
     rw [eq_neg_of_add_eq_zero_left h]
     refine neg_mem (add_mem (wordBoundary_mem_supported k hz' fun l hl i hi ↦
       tail_eraseIdx_ne hl.1 hl.2 hi) (Submodule.smul_of_tower_mem _ _ (Submodule.sum_mem _

@@ -61,22 +61,6 @@ namespace TauCeti
 variable {R : Type*} [Ring R] {m κ : Type*} [Fintype m] [DecidableEq m] [Fintype κ]
   [DecidableEq κ] {r p q : ℕ}
 
-/-- The acyclicity theorem for unimodular lists in coordinates: the lists of columns `x` whose
-coordinates in the summand `Fin c` of the index type are those of `d`, and which the list `w`
-completes to a unimodular list. -/
-private theorem isWordExactAt_columns (hR : HasStableRangeLE R r) (k : Type*) [Ring k]
-    {ι : Type*} {n c : ℕ} (e : Fin n ⊕ Fin c ≃ ι) (d : Fin c → R) (w : List (ι → R))
-    (hp : p + w.length + r ≤ n) :
-    IsWordExactAt k (unimodularListsIn Rᵐᵒᵖ {a : ι → R | ∀ i, a (e (.inr i)) = d i} w) p := by
-  let E : (ι → R) ≃ₗ[Rᵐᵒᵖ] (Fin n → Rᵐᵒᵖ) × (Fin c → Rᵐᵒᵖ) :=
-    ((LinearEquiv.funCongrLeft Rᵐᵒᵖ R e).trans
-      (LinearEquiv.piCongrRight fun _ ↦ MulOpposite.opLinearEquiv Rᵐᵒᵖ)).trans
-      (LinearEquiv.sumArrowLequivProdArrow _ _ _ _)
-  refine isWordExactAt_unimodularListsIn_of_equiv E (fun a ↦ ?_)
-    ((hasStableRangeLE_mop_iff.2 hR).isWordExactAt_unimodularListsIn k
-      (fun i ↦ MulOpposite.op (d i)) (w.map E) (by simpa using hp))
-  simp [E, funext_iff]
-
 variable (k : Type*) [Ring k]
 
 /-- **Van der Kallen's acyclicity theorem, relative form.** Let `R` be a ring of Bass stable range
@@ -87,10 +71,9 @@ theorem HasStableRangeLE.completedFrameSystem_chainComplex_exactAt (hR : HasStab
     (d : κ → R) (u : Matrix (m ⊕ κ) (Fin q) R) (hp : p + q + r ≤ Fintype.card m) :
     ((completedFrameSystem d u).chainComplex k).ExactAt p := by
   refine ColumnSystem.chainComplex_exactAt_of_isWordExactAt _ k (fun {s} A ↦ ?_)
-    (isWordExactAt_columns hR k ((Fintype.equivFin m).symm.sumCongr (Fintype.equivFin κ).symm)
-      (d ∘ (Fintype.equivFin κ).symm) (List.ofFn u.col) (by simpa using hp))
-  rw [mem_completedFrameSystem_carrier_iff, mem_unimodularListsIn, and_comm, ← List.ofFn_fin_append]
-  refine and_congr ?_ ?_
+    (hR.isWordExactAt_unimodularListsIn_pi k (.refl _) d (List.ofFn u.col) (by simpa using hp))
+  rw [mem_completedFrameSystem_carrier_iff, mem_unimodularListsIn, ← List.ofFn_fin_append]
+  refine and_comm.trans (and_congr ?_ ?_)
   · -- the columns of `(A, u)`, indexed by `Fin (s + q)`
     have h₁ : Fin.append A.col u.col = ((fromCols A u).submatrix id finSumFinEquiv.symm).col := by
       ext j i
@@ -98,10 +81,7 @@ theorem HasStableRangeLE.completedFrameSystem_chainComplex_exactAt (hR : HasStab
     rw [h₁, isUnimodularList_ofFn_col_iff]
     refine ⟨fun h ↦ ?_, fun h ↦ submatrix_mem_unimodularFrames h (Equiv.injective _)⟩
     simpa using submatrix_mem_unimodularFrames h (finSumFinEquiv (m := s) (n := q)).injective
-  · simp only [List.forall_mem_ofFn_iff, Set.mem_ofPred_eq, col_apply, Equiv.sumCongr_apply,
-      Sum.map_inr, Function.comp_apply]
-    rw [forall_comm]
-    exact (Fintype.equivFin κ).symm.forall_congr_right (q := fun c ↦ ∀ j, A (.inr c) j = d c)
+  · simpa using forall_comm
 
 /-- **Van der Kallen's acyclicity theorem for the frames of `Rᵐ`.** Over a ring of Bass stable range
 at most `r`, the augmented complex of unimodular frames of `Rᵐ` is exact in every degree `p` with
@@ -109,8 +89,7 @@ at most `r`, the augmented complex of unimodular frames of `Rᵐ` is exact in ev
 theorem HasStableRangeLE.frameSystem_chainComplex_exactAt (hR : HasStableRangeLE R r)
     (hp : p + r ≤ Fintype.card m) : ((frameSystem R m).chainComplex k).ExactAt p := by
   refine ColumnSystem.chainComplex_exactAt_of_isWordExactAt _ k (fun A ↦ ?_)
-    (isWordExactAt_columns hR k ((Equiv.sumEmpty _ (Fin 0)).trans (Fintype.equivFin m).symm)
-      Fin.elim0 [] (by simpa using hp))
+    (hR.isWordExactAt_unimodularListsIn_pi k (Equiv.sumEmpty m Empty) Empty.elim [] (by simpa))
   simp [isUnimodularList_ofFn_col_iff]
 
 /-- **Van der Kallen's acyclicity theorem for the frames in an affine hyperplane.** Over a ring of
@@ -119,8 +98,7 @@ vectors in `Rᵐ + e_*` is exact in every degree `p` with `p + r ≤ card m`. -/
 theorem HasStableRangeLE.affineFrameSystem_chainComplex_exactAt (hR : HasStableRangeLE R r)
     (hp : p + r ≤ Fintype.card m) : ((affineFrameSystem R m).chainComplex k).ExactAt p := by
   refine ColumnSystem.chainComplex_exactAt_of_isWordExactAt _ k (fun A ↦ ?_)
-    (isWordExactAt_columns hR k ((Fintype.equivFin m).symm.sumCongr finOneEquiv) 1 []
-      (by simpa using hp))
-  simp [isUnimodularList_ofFn_col_iff, and_comm]
+    (hR.isWordExactAt_unimodularListsIn_pi k (.refl _) 1 [] (by simpa))
+  simp [isUnimodularList_ofFn_col_iff, and_comm, Unique.forall_iff]
 
 end TauCeti

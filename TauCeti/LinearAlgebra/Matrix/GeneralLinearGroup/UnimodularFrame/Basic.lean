@@ -160,14 +160,14 @@ theorem isUnimodularList_ofFn_col_iff {p : ℕ} {A : Matrix n (Fin p) R} :
   induction p with
   | zero => simpa using ⟨0, Subsingleton.elim _ _⟩
   | succ p ih =>
-    have hA : A = of fun r ↦ vecCons (A r 0) (A.submatrix id Fin.succ r) := by
+    have hA : (of fun r ↦ vecCons (A.col 0 r) (A.submatrix id Fin.succ r)) = A := by
       ext r c
       cases c using Fin.cases <;> simp
-    have hA₀ : (fun r ↦ A r 0) = A.col 0 := (A.col_apply' 0).symm
-    rw [List.ofFn_succ, isUnimodularList_cons, hA, of_vecCons_mem_unimodularFrames_iff, ← hA, hA₀,
-      and_comm]
-    refine and_congr (ih (A := A.submatrix id Fin.succ))
-      ⟨fun ⟨f, hf, hf'⟩ ↦ ?_, fun ⟨b, hb', hb⟩ ↦ ?_⟩
+    have hcons := of_vecCons_mem_unimodularFrames_iff (A := A.submatrix id Fin.succ) (v := A.col 0)
+    rw [hA] at hcons
+    rw [List.ofFn_succ, isUnimodularList_cons, hcons]
+    refine and_comm.trans (and_congr (ih (A := A.submatrix id Fin.succ))
+      ⟨fun ⟨f, hf, hf'⟩ ↦ ?_, fun ⟨b, hb', hb⟩ ↦ ?_⟩)
     · -- a linear functional on columns is given by a row
       have hfb (v : n → R) : (fun i ↦ (f (Pi.single i 1)).unop) ⬝ᵥ v = (f v).unop := by
         simpa [dotProduct] using (LinearMap.apply_eq_sum_apply_single_one_mul (LinearMap.pi

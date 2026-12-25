@@ -56,6 +56,8 @@ smaller one `X`.
 * `TauCeti.HasStableRangeLE.isWordExactAt_unimodularListsIn_pair`: the lists in the union of
   `Rⁿ + d` and `Rⁿ + d + e` completed by `w` are exact in the degrees `p` with
   `p + |w| + r ≤ n + 1`.
+* `TauCeti.HasStableRangeLE.isWordExactAt_unimodularListsIn_pi`: the theorem for lists of columns
+  `ι → R` with prescribed coordinates in a part of `ι`, unimodular over the opposite ring.
 
 ## References
 
@@ -383,6 +385,21 @@ private theorem isWordExactAt_of_subsingleton [Subsingleton R] {M : Type*} [AddC
 
 variable {n : ℕ} {N : Type*} [AddCommGroup N] [Module R N]
 
+/-- To prove exactness for the lists in `Rⁿ × D`, one may assume that `R` has positive stable range
+and replace `N` by its copy in a universe above that of `R`. -/
+private theorem HasStableRangeLE.isWordExactAt_of_uLift (hR : HasStableRangeLE R r) {D : Set N}
+    (hD : D.Nonempty) (w : List ((Fin n → R) × N)) {p : ℕ}
+    (h : 0 < r → ∀ w' : List ((Fin n → R) × ULift.{u} N), w'.length = w.length →
+      IsWordExactAt k (unimodularListsIn R {x | x.2.down ∈ D} w') p) :
+    IsWordExactAt k (unimodularListsIn R {x | x.2 ∈ D} w) p := by
+  obtain rfl | hr := r.eq_zero_or_pos
+  · have := hasStableRangeLE_zero_iff.1 hR
+    obtain ⟨d, hd⟩ := hD
+    exact isWordExactAt_of_subsingleton k ⟨(0, d), hd⟩ w p
+  · exact isWordExactAt_unimodularListsIn_of_equiv
+      ((LinearEquiv.refl R (Fin n → R)).prodCongr (ULift.moduleEquiv.{_, _, u} (M := N)).symm)
+      (fun x ↦ by simp) (h hr _ (List.length_map _))
+
 /-- **Van der Kallen's acyclicity theorem.** Let `R` be a ring of Bass stable range at most `r`, let
 `d` be a vector of a module `N`, and let `w` be a list of vectors of `Rⁿ × N`. The lists `x` of
 vectors of the affine subspace `Rⁿ + d` for which `x, w` is unimodular form a semi-simplicial set
@@ -392,14 +409,9 @@ Kallen's indexing by the dimension `p - 1`, its reduced homology vanishes in deg
 theorem HasStableRangeLE.isWordExactAt_unimodularListsIn (hR : HasStableRangeLE R r) (d : N)
     (w : List ((Fin n → R) × N)) {p : ℕ} (hp : p + w.length + r ≤ n) :
     IsWordExactAt k (unimodularListsIn R {x | x.2 = d} w) p := by
-  obtain rfl | hr := r.eq_zero_or_pos
-  · have := hasStableRangeLE_zero_iff.1 hR
-    exact isWordExactAt_of_subsingleton k ⟨(0, d), rfl⟩ w p
-  · -- the induction adds copies of `R` to `N`, so that it needs `N` in a universe above that of `R`
-    refine isWordExactAt_unimodularListsIn_of_equiv
-      ((LinearEquiv.refl R (Fin n → R)).prodCongr (ULift.moduleEquiv.{_, _, u} (M := N)).symm)
-      (fun x ↦ ?_) ((hR.isWordExactAt_aux k hr n _).1 (.up d) _ p (by rwa [List.length_map]))
-    simp [ULift.ext_iff]
+  refine hR.isWordExactAt_of_uLift k (D := {d}) (Set.singleton_nonempty d) w fun hr w' hw ↦ ?_
+  convert (hR.isWordExactAt_aux k hr n _).1 (.up d) w' p (by rwa [hw]) using 3
+  simp [ULift.ext_iff]
 
 /-- **Van der Kallen's acyclicity theorem for two parallel affine subspaces.** Let `d` and `e` be
 vectors of `N` separated by a functional `f`, with `f d = 0` and `f e = 1`. For the lists of vectors
@@ -409,16 +421,33 @@ theorem HasStableRangeLE.isWordExactAt_unimodularListsIn_pair (hR : HasStableRan
     {f : N →ₗ[R] R} (hd : f d = 0) (he : f e = 1) (w : List ((Fin n → R) × N)) {p : ℕ}
     (hp : p + w.length + r ≤ n + 1) :
     IsWordExactAt k (unimodularListsIn R {x | x.2 = d ∨ x.2 = d + e} w) p := by
-  obtain rfl | hr := r.eq_zero_or_pos
-  · have := hasStableRangeLE_zero_iff.1 hR
-    exact isWordExactAt_of_subsingleton k ⟨(0, d), Or.inl rfl⟩ w p
-  · have hf (x : N) : (f ∘ₗ (ULift.moduleEquiv.{_, _, u} (R := R)).toLinearMap) (.up x) = f x := by
-      simp
-    refine isWordExactAt_unimodularListsIn_of_equiv
-      ((LinearEquiv.refl R (Fin n → R)).prodCongr (ULift.moduleEquiv.{_, _, u} (M := N)).symm)
-      (fun x ↦ ?_) ((hR.isWordExactAt_aux k hr n _).2 (.up d) (.up e) _ ((hf d).trans hd)
-        ((hf e).trans he) _ p (by rwa [List.length_map]))
-    simp [ULift.ext_iff]
+  refine hR.isWordExactAt_of_uLift k (D := {d, d + e}) (Set.insert_nonempty _ _) w
+    fun hr w' hw ↦ ?_
+  convert (hR.isWordExactAt_aux k hr n _).2 (.up d) (.up e)
+    (f ∘ₗ (ULift.moduleEquiv.{_, _, u} (R := R)).toLinearMap) (by simpa) (by simpa) w' p
+    (by rwa [hw]) using 3
+  simp [ULift.ext_iff]
+
+/-- **Van der Kallen's acyclicity theorem for lists of columns.** Let `R` be a ring of Bass stable
+range at most `r`, and let the index type `ι` be the disjoint union of a finite type `m` and a type
+`κ`. The lists `x` of columns `ι → R` whose coordinates in `κ` are those of a fixed `d`, and which
+the list `w` completes to a list `x, w` unimodular over the opposite ring, are exact in every degree
+`p` with `p + |w| + r ≤ card m`. No group action enters, so that
+`TauCeti.ColumnSystem.chainComplex_exactAt_of_isWordExactAt` applies it to frames with the action of
+any group. -/
+theorem HasStableRangeLE.isWordExactAt_unimodularListsIn_pi (hR : HasStableRangeLE R r)
+    {ι m κ : Type*} [Fintype m] (e : m ⊕ κ ≃ ι) (d : κ → R) (w : List (ι → R)) {p : ℕ}
+    (hp : p + w.length + r ≤ Fintype.card m) :
+    IsWordExactAt k (unimodularListsIn Rᵐᵒᵖ {a : ι → R | ∀ i, a (e (.inr i)) = d i} w) p := by
+  let E : (ι → R) ≃ₗ[Rᵐᵒᵖ] (Fin (Fintype.card m) → Rᵐᵒᵖ) × (κ → Rᵐᵒᵖ) :=
+    ((LinearEquiv.funCongrLeft Rᵐᵒᵖ R
+      (((Fintype.equivFin m).symm.sumCongr (.refl κ)).trans e)).trans
+      (LinearEquiv.piCongrRight fun _ ↦ MulOpposite.opLinearEquiv Rᵐᵒᵖ)).trans
+      (LinearEquiv.sumArrowLequivProdArrow _ _ _ _)
+  refine isWordExactAt_unimodularListsIn_of_equiv E (fun a ↦ ?_)
+    ((hasStableRangeLE_mop_iff.2 hR).isWordExactAt_unimodularListsIn k
+      (fun i ↦ MulOpposite.op (d i)) (w.map E) (by simpa using hp))
+  simp [E, funext_iff]
 
 end Main
 
