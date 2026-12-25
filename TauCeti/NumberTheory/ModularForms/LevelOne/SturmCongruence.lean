@@ -33,13 +33,15 @@ graded ring of level-one forms (`ModularForm.evalE₄E₆_surjective`), but run 
 in `R`. Tracking the coefficients through the induction follows the proof of
 `exists_finsupp_E₄_discriminant` in
 `TauCeti/NumberTheory/ModularForms/LevelOne/E4Discriminant.lean`, which does so over a field.
-In every nonnegative even weight `k ≠ 2` there is a form `E₄ᵃ E₆ᵇ` with integral `q`-expansion and
-constant coefficient `1` (`TauCeti.ModularForm.exists_qExpansion_eq_map_intCast`). Subtracting
+In every nonnegative even weight `k ≠ 2` there is a form with integral `q`-expansion and constant
+coefficient `1`, the Tate expansion of an integral modular form
+(`TauCeti.exists_isIntegralModularForm_constantCoeff_specialize_tateCurve_eq_one`). Subtracting
 `a₀(f)` times it from `f` leaves a cusp form whose coefficients have the same images under `ψ`,
-since `ψ (a₀(f)) = 0`. That cusp form is `Δ h` with `h` of weight `k - 12`, and `Δ = q u` with `u`
-a unit of `ℤ⟦q⟧` (`TauCeti.exists_tateCurve_Δ_eq_X_mul`, the discriminant of the Tate curve). A
-unit times `q` shifts the order of vanishing by exactly one over any ring, so `h` satisfies the
-hypothesis in weight `k - 12`.
+since `ψ (a₀(f)) = 0`. That cusp form is `Δ h` with `h` of weight `k - 12` and coefficients in `R`
+(`TauCeti.exists_map_eq_qExpansion_discriminantEquiv`), and `Δ = q u` with `u` a unit of `ℤ⟦q⟧`
+(`TauCeti.exists_tateCurve_Δ_eq_X_mul`, the discriminant of the Tate curve). A unit times `q`
+shifts the order of vanishing by exactly one over any ring, so `h` satisfies the hypothesis in
+weight `k - 12`.
 Odd weights, weight `2` and negative weights carry no nonzero form.
 
 The injectivity of `R → ℂ` is needed: the coefficients in `R` must be determined by `f`.
@@ -92,26 +94,9 @@ private theorem coeff_eq_zero_of_X_mul_unit_mul {S : Type*} [CommRing S] {k : �
 private theorem map_eq_zero_of_eq_zero {R S : Type*} [CommRing R] [CommRing S] {φ : R →+* ℂ}
     (hφ : Function.Injective φ) (ψ : R →+* S) {k : ℤ} {f : ModularForm 𝒮ℒ k} {F : R⟦X⟧}
     (hF : F.map φ = qExpansion 1 f) (hf : f = 0) : F.map ψ = 0 := by
-  have : F = 0 := map_injective φ hφ (by rw [hF, hf, map_zero]; exact qExpansion_zero 1)
+  have : F = 0 := map_injective φ hφ (by
+    rw [hF, hf, map_zero, FunLike.coe_zero, qExpansion_zero])
   rw [this, map_zero]
-
-/-- Division of a cusp form by `Δ`, over `R`: a lift `G` to `R` of the `q`-expansion of a level-one
-cusp form `g` is `X` times an integral unit times a lift `H` of the `q`-expansion of `g / Δ`. -/
-private theorem exists_X_mul_unit_mul_eq {R : Type*} [CommRing R] {φ : R →+* ℂ}
-    (hφ : Function.Injective φ) {k : ℤ} {g : CuspForm 𝒮ℒ k} {G : R⟦X⟧}
-    (hG : G.map φ = qExpansion 1 g) :
-    ∃ (U : ℤ⟦X⟧) (H : R⟦X⟧), IsUnit U ∧
-      H.map φ = qExpansion 1 (CuspForm.discriminantEquiv g) ∧
-      X * U.map (Int.castRingHom R) * H = G := by
-  obtain ⟨H, hH⟩ := TauCeti.ModularForm.qExpansion_discriminantEquiv_mem_range φ ⟨G, hG⟩
-  obtain ⟨U, -, hU, hΔ⟩ := TauCeti.exists_tateCurve_Δ_eq_X_mul
-  have hΔg : qExpansion 1 discriminant * qExpansion 1 (CuspForm.discriminantEquiv g) =
-      qExpansion 1 g :=
-    (qExpansion_eq_qExpansion_discriminant_mul (ModularFormClass.modularForm g)
-      (CuspFormClass.qExpansion_coeff_zero g one_pos one_mem_strictPeriods_SL)).symm
-  refine ⟨U, H, hU, hH, map_injective φ hφ ?_⟩
-  simp only [map_mul, map_X, map_map_intCastRingHom, hH, hG, ← hΔg,
-    ← TauCeti.map_tateCurve_Δ_eq_qExpansion_discriminant, hΔ]
 
 /-- **The Sturm bound for the reduction of a level-one form.** Let `φ : R →+* ℂ` be injective and
 let the `q`-expansion of a level-one modular form `f` of weight `k` be the image under `φ` of a
@@ -134,8 +119,11 @@ theorem map_eq_zero_of_sturm_bound_levelOne {R S : Type*} [CommRing R] [CommRing
         (rank_zero_iff_forall_zero.mp levelOne_weight_two_rank_zero f)
     -- Subtract `a₀(f)` times a form `m` with integral expansion `M` and constant coefficient `1`;
     -- the result is a cusp form `g`, lifted to `R` by `G`, with `ψ G = ψ F`.
-    obtain ⟨m, M, hM, hM0⟩ :=
-      TauCeti.ModularForm.exists_qExpansion_eq_map_intCast (Nat.not_odd_iff_even.mp hodd) h2
+    obtain ⟨p, -, hp, hM0⟩ :=
+      TauCeti.exists_isIntegralModularForm_constantCoeff_specialize_tateCurve_eq_one
+        (Nat.not_odd_iff_even.mp hodd) h2
+    obtain ⟨m, hM⟩ := hp.exists_qExpansion_eq_map_specialize_tateCurve
+    set M := TauCeti.tateCurve.specialize p
     obtain ⟨g, hg⟩ := sub_smul_isCuspForm f m (by
       rw [hM, coeff_map, coeff_zero_eq_constantCoeff_apply, hM0, map_one])
     have hgf : ⇑g = ⇑f - (qExpansion 1 f).coeff 0 • ⇑m := by
@@ -144,16 +132,15 @@ theorem map_eq_zero_of_sturm_bound_levelOne {R S : Type*} [CommRing R] [CommRing
     have ha₀ : φ (coeff 0 F) = (qExpansion 1 f).coeff 0 := by rw [← hF, coeff_map]
     set G : R⟦X⟧ := F - C (coeff 0 F) * M.map (Int.castRingHom R) with hGdef
     have hG : G.map φ = qExpansion 1 g := by
-      simp only [hgf, hGdef, map_sub, map_mul, map_C, hF, map_map_intCastRingHom, ← hM, ha₀]
-      simpa [smul_eq_C_mul, ModularForm.qExpansion_smul one_pos one_mem_strictPeriods_SL] using
-        (ModularForm.qExpansion_sub one_pos one_mem_strictPeriods_SL f
-          ((qExpansion 1 f).coeff 0 • m)).symm
+      rw [hgf, ModularForm.qExpansion_sub_smul one_pos one_mem_strictPeriods_SL]
+      simp only [hGdef, map_sub, map_mul, map_C, hF, map_map_intCastRingHom, hM, ha₀]
     have hψG : G.map ψ = F.map ψ := by
       simp only [hGdef, map_sub, map_mul, map_C, h 0 (by simp), map_zero, zero_mul, sub_zero]
     -- The cusp form `g` is `Δ` times a form of weight `k - 12`, lifted to `R` by `H`.
-    obtain ⟨U, H, hU, hH, hDH⟩ := exists_X_mul_unit_mul_eq hφ hG
+    obtain ⟨H, hH, hDH⟩ := TauCeti.exists_map_eq_qExpansion_discriminantEquiv hφ hG
+    obtain ⟨U, -, hU, hΔ⟩ := TauCeti.exists_tateCurve_Δ_eq_X_mul
     have hψDH : X * U.map (Int.castRingHom S) * H.map ψ = F.map ψ := by
-      simpa [hψG] using congrArg (PowerSeries.map ψ) hDH
+      simpa [hψG, hΔ] using congrArg (PowerSeries.map ψ) hDH
     -- The hypothesis passes to `H` in weight `k - 12`, so `ψ H = 0`, hence `ψ F = 0`.
     have hH0 : H.map ψ = 0 := by
       refine ih (k - 12) (by omega) _ hH fun n hn ↦ ?_

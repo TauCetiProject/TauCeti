@@ -46,8 +46,6 @@ The Eisenstein coefficients are `240 σ₃(n)` and `-504 σ₅(n)` (Mathlib's
 * `TauCeti.ModularForm.qExpansion_E₄_eq`, `TauCeti.ModularForm.qExpansion_E₆_eq`: the
   `q`-expansions `E₄ = 1 + 240 ∑ σ₃(n) qⁿ` and `E₆ = 1 - 504 ∑ σ₅(n) qⁿ`, as images of integral
   power series.
-* `TauCeti.ModularForm.exists_qExpansion_eq_map_intCast`: in each nonnegative even weight `k ≠ 2`
-  there is a level-one form with integral `q`-expansion and constant coefficient `1`.
 * `TauCeti.ModularForm.E_apply_eq_divisorSumAt`, `TauCeti.ModularForm.E₄_apply_eq_divisorSumAt`,
   `TauCeti.ModularForm.E₆_apply_eq_divisorSumAt`: the values `E_k(z) = 1 - (2k / B_k) s_{k-1}(q)`,
   `E₄(z) = 1 + 240 s₃(q)` and `E₆(z) = 1 - 504 s₅(q)` at `q = e^(2π i z)`.
@@ -80,6 +78,8 @@ The Eisenstein coefficients are `240 σ₃(n)` and `-504 σ₅(n)` (Mathlib's
   period `N`.
 * `TauCeti.ModularForm.mem_range_map_of_qExpansion_discriminant_mul_mem`: if `Δ Q` is the image
   of a power series over a ring `R` under `R →+* ℂ`, then so is the power series `Q`.
+* `CuspForm.qExpansion_discriminant_mul_qExpansion_discriminantEquiv`: the `q`-expansion of a
+  level-one cusp form `g` is that of `Δ` times that of `g / Δ`.
 * `TauCeti.ModularForm.qExpansion_discriminantEquiv_mem_range`: dividing a level-one cusp form by
   `Δ` preserves the property that its `q`-expansion is the image of a power series over a ring `R`
   under `R →+* ℂ`.
@@ -122,24 +122,6 @@ theorem qExpansion_E₆_eq :
   · simp
   · simp [hm]
     norm_num
-
-/-- **A level-one form with integral `q`-expansion and constant coefficient `1`** in every
-nonnegative even weight `k ≠ 2`: the product `E₄ᵃ E₆ᵇ` with `4 a + 6 b = k`. In weight `0` it is
-the constant form `1`. -/
-theorem exists_qExpansion_eq_map_intCast {k : ℕ} (hk : Even k) (h2 : k ≠ 2) :
-    ∃ (m : ModularForm 𝒮ℒ k) (M : PowerSeries ℤ),
-      qExpansion 1 m = M.map (Int.castRingHom ℂ) ∧ M.constantCoeff = 1 := by
-  -- `b = 1` exactly when `k ≡ 2 [MOD 4]`, and then `k ≠ 2` gives `1 ≤ k / 4`.
-  rw [Nat.even_iff] at hk
-  obtain ⟨a, b, hab⟩ : ∃ a b : ℕ, 4 * a + 6 * b = k := ⟨k / 4 - k % 4 / 2, k % 4 / 2, by omega⟩
-  refine ⟨mcast (by rw [← hab]; push_cast; ring) ((E₄.pow a).mul (E₆.pow b)),
-    (1 + 240 * TauCeti.divisorSumSeries 3) ^ a * (1 - 504 * TauCeti.divisorSumSeries 5) ^ b,
-    ?_, ?_⟩
-  · simp only [ModularForm.qExpansion_mcast,
-      ModularForm.qExpansion_mul one_pos one_mem_strictPeriods_SL,
-      ModularForm.qExpansion_pow one_pos one_mem_strictPeriods_SL,
-      qExpansion_E₄_eq, qExpansion_E₆_eq, map_mul, map_pow]
-  · simp [TauCeti.constantCoeff_divisorSumSeries]
 
 open scoped Real in
 /-- The value of the normalised Eisenstein series of even weight `k ≥ 4` at `z`, as the sum of its
@@ -541,16 +523,22 @@ theorem mem_range_map_of_qExpansion_discriminant_mul_mem {R : Type*} [Ring R] (�
   simpa using
     qExpansion_natCast_discriminant_coeff_mem (N := 1) (R := φ.range) i
 
+/-- The `q`-expansion of a level-one cusp form `g` is the `q`-expansion of `Δ` times that of
+`g / Δ`. This is Mathlib's `ModularForm.qExpansion_eq_qExpansion_discriminant_mul` for a form given
+as a cusp form. -/
+theorem _root_.CuspForm.qExpansion_discriminant_mul_qExpansion_discriminantEquiv {k : ℤ}
+    (g : CuspForm 𝒮ℒ k) :
+    qExpansion 1 discriminant * qExpansion 1 (CuspForm.discriminantEquiv g) = qExpansion 1 g := by
+  rw [← CuspForm.coe_discriminant, ← ModularForm.qExpansion_mul_coe one_pos
+    one_mem_strictPeriods_SL, CuspForm.coe_discriminant, discriminant_mul_discriminantEquiv]
+
 /-- Dividing a level-one cusp form by `Δ` preserves the property that its `q`-expansion is
 the image of a power series over a ring `R` under `φ : R →+* ℂ`. -/
 theorem qExpansion_discriminantEquiv_mem_range {R : Type*} [Ring R] (φ : R →+* ℂ) {k : ℤ}
     {g : CuspForm 𝒮ℒ k} (hg : qExpansion 1 g ∈ (PowerSeries.map φ).range) :
-    qExpansion 1 (CuspForm.discriminantEquiv g) ∈ (PowerSeries.map φ).range := by
-  have hΔg : qExpansion 1 discriminant * qExpansion 1 (CuspForm.discriminantEquiv g) =
-      qExpansion 1 g := by
-    rw [← CuspForm.coe_discriminant, ← ModularForm.qExpansion_mul_coe one_pos
-      one_mem_strictPeriods_SL, CuspForm.coe_discriminant, discriminant_mul_discriminantEquiv]
-  exact mem_range_map_of_qExpansion_discriminant_mul_mem φ (hΔg ▸ hg)
+    qExpansion 1 (CuspForm.discriminantEquiv g) ∈ (PowerSeries.map φ).range :=
+  mem_range_map_of_qExpansion_discriminant_mul_mem φ
+    (g.qExpansion_discriminant_mul_qExpansion_discriminantEquiv ▸ hg)
 
 /-- The discriminant is asymptotic to `q` at `i∞`: `Δ / q → 1`. -/
 theorem tendsto_discriminant_div_qParam_atImInfty :
