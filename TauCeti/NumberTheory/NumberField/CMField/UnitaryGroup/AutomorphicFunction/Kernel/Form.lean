@@ -191,10 +191,7 @@ theorem petersson_eq_integral_mul_of_conj_eq_partialKernel (he : Integrable e μ
         exact integral_prod_symm _ ((integrable_prodHaar_iff μ).1 hf)
     _ = ∫ h, φ h * v (x * ofFinite E s h) ∂finiteAdelicUnitaryGroup.haar E ι := by
         refine integral_congr_ae (.of_forall fun h ↦ ?_)
-        have hpt (z) : (prodEquiv E s).symm (z, h) = ofFinite E s h * ofInfinite E s z := by
-          rw [← prodEquiv_symm_one_mk, ← prodEquiv_symm_mk_one, ← map_mul, Prod.mk_mul_mk,
-            one_mul, mul_one]
-        simp only [f, hpt, map_mul, infinitePart_ofFinite, infinitePart_ofInfinite,
+        simp only [f, prodEquiv_symm_mk, map_mul, infinitePart_ofFinite, infinitePart_ofInfinite,
           finitePart_ofFinite, finitePart_ofInfinite, one_mul, mul_one, ← mul_assoc x]
         rw [← (mem_formsOfType_iff v).1 hv he (x * ofFinite E s h), infiniteConv_apply,
           ← integral_const_mul]
