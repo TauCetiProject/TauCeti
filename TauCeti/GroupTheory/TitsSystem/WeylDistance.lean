@@ -242,10 +242,11 @@ section PanelProj
 
 variable {s : T.WeylGroup} {p q r : G ⧸ T.subgroupB}
 
-/-- If `s` does not shorten `δ(p, r)`, then `TauCeti.TitsSystem.panelProj` sends `r` to `p`. -/
-theorem panelProj_eq_self (h : ℓ T.weylDist p r ≤ ℓ (s * T.weylDist p r)) :
+/-- If `s` is not a simple reflection that shortens `δ(p, r)`, then
+`TauCeti.TitsSystem.panelProj` sends `r` to `p`. This includes the case where `s` is not simple. -/
+theorem panelProj_eq_self (h : s ∈ T.simple → ℓ T.weylDist p r ≤ ℓ (s * T.weylDist p r)) :
     T.panelProj s p r = p :=
-  dite_eq_right fun h' ↦ h'.2.not_ge h
+  dite_eq_right fun h' ↦ h'.2.not_ge (h h'.1)
 
 /-- If the simple reflection `s` shortens `δ(p, r)`, the projection of `r` to the panel of type `s`
 through `p` is the unique point `q` with `δ(p, q) = s` and `δ(q, r) = s δ(p, r)`. -/
@@ -274,10 +275,11 @@ theorem weylDist_panelProj_left (hs : s ∈ T.simple)
 @[simp]
 theorem panelProj_smul_smul (g : G) :
     T.panelProj s (g • p) (g • r) = g • T.panelProj s p r := by
-  by_cases h : s ∈ T.simple ∧ ℓ (s * T.weylDist p r) < ℓ T.weylDist p r
-  · rw [T.panelProj_eq_iff h.1 (by simpa using h.2)]
+  by_cases h : s ∈ T.simple → ℓ T.weylDist p r ≤ ℓ (s * T.weylDist p r)
+  · rw [T.panelProj_eq_self h, T.panelProj_eq_self (by simpa using h)]
+  · push Not at h
+    rw [T.panelProj_eq_iff h.1 (by simpa using h.2)]
     simp [T.weylDist_panelProj_right h.1 h.2, T.weylDist_panelProj_left h.1 h.2]
-  · rw [panelProj, panelProj, dite_eq_right h, dite_eq_right (by simpa using h)]
 
 end PanelProj
 
