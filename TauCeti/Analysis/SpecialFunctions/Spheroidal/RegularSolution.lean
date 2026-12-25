@@ -37,7 +37,7 @@ there jointly in `(λ, γ², z)`.
 
 ## Main results
 
-* `TauCeti.factorRegularCoeff_add_one`: the recurrence, for every `k`.
+* `TauCeti.mul_factorRegularCoeff_add_one`: the recurrence, for every `k`.
 * `TauCeti.norm_factorRegularCoeff_mul_two_pow_le`: the bound of the coefficients.
 * `TauCeti.hasFPowerSeriesOnBall_factorRegular`: the power series converges for `|z - 1| < 2`.
 * `TauCeti.factorRegular_one`, `TauCeti.deriv_factorRegular_one`: `h(1) = 1` and
@@ -96,7 +96,7 @@ theorem factorRegularCoeff_one :
   rw [factorRegularCoeff]
 
 /-- **The recurrence of the coefficients**, with the terms of negative index absent. -/
-theorem factorRegularCoeff_add_one (k : ℕ) :
+theorem mul_factorRegularCoeff_add_one (k : ℕ) :
     2 * ((k : ℂ) + 1) * (k + m + 1) * factorRegularCoeff m lam c2 (k + 1) =
       (lam - (m + k) * (m + k + 1)) * factorRegularCoeff m lam c2 k -
         c2 * ((if 1 ≤ k then 2 * factorRegularCoeff m lam c2 (k - 1) else 0) +
@@ -140,13 +140,13 @@ private theorem eq_mul_factorRegularCoeff {m : ℕ} {lam c2 : ℂ} {a : ℕ → 
       have h1 : (k : ℂ) + 1 ≠ 0 := by exact_mod_cast k.succ_ne_zero
       have h2 : (k : ℂ) + m + 1 ≠ 0 := by exact_mod_cast (k + m).succ_ne_zero
       refine mul_left_cancel₀ (mul_ne_zero (mul_ne_zero two_ne_zero h1) h2) ?_
-      rw [ha, mul_left_comm, factorRegularCoeff_add_one, ih k (by lia), ih (k - 1) (by lia),
+      rw [ha, mul_left_comm, mul_factorRegularCoeff_add_one, ih k (by lia), ih (k - 1) (by lia),
         ih (k - 2) (by lia)]
       split_ifs <;> ring
 
 variable {m lam c2} in
 /-- The norm of the right side of the recurrence, when `2 ^ i ‖h_i‖ ≤ B` for all `i ≤ k`. -/
-private theorem norm_factorRegularCoeff_succ_le {k : ℕ} {B : ℝ}
+private theorem mul_norm_factorRegularCoeff_add_one_le {k : ℕ} {B : ℝ}
     (hB : ∀ i ≤ k, ‖factorRegularCoeff m lam c2 i‖ * 2 ^ i ≤ B) :
     ((k : ℝ) + 1) * (k + m + 1) * (‖factorRegularCoeff m lam c2 (k + 1)‖ * 2 ^ (k + 1)) ≤
       (((m : ℝ) + k) * (m + k + 1) + (‖lam‖ + 8 * ‖c2‖)) * B := by
@@ -175,7 +175,7 @@ private theorem norm_factorRegularCoeff_succ_le {k : ℕ} {B : ℝ}
     _ ≤ ((‖lam‖ + ((m : ℝ) + k) * (m + k + 1)) * ‖factorRegularCoeff m lam c2 k‖ +
           ‖c2‖ * (‖if 1 ≤ k then 2 * factorRegularCoeff m lam c2 (k - 1) else 0‖ +
             ‖if 2 ≤ k then factorRegularCoeff m lam c2 (k - 2) else 0‖)) * 2 ^ k := by
-        rw [factorRegularCoeff_add_one, ← hcoef]
+        rw [mul_factorRegularCoeff_add_one, ← hcoef]
         refine mul_le_mul_of_nonneg_right ((norm_sub_le _ _).trans ?_) (by positivity)
         rw [norm_mul, norm_mul]
         gcongr
@@ -205,7 +205,7 @@ theorem norm_factorRegularCoeff_mul_two_pow_le {K : ℕ} (hm : m ≤ K) (hK : �
         rw [add_right_comm, Nat.add_sub_cancel] at h
         rw [add_right_comm]
         exact_mod_cast h
-      refine le_of_mul_le_mul_left ((norm_factorRegularCoeff_succ_le
+      refine le_of_mul_le_mul_left ((mul_norm_factorRegularCoeff_add_one_le
         (B := ((k + K).choose K : ℝ)) fun i hi ↦ (ih i (by lia)).trans ?_).trans ?_)
         (by positivity : (0 : ℝ) < (k + 1) * (k + m + 1))
       · exact_mod_cast Nat.choose_le_choose K (by lia)
@@ -332,7 +332,7 @@ theorem factorRegular_ode {z : ℂ} (hz : ‖z - 1‖ < 2) :
     (by simpa using eNorm_lt_ofReal_iff.2 hz)
   rw [sub_add_cancel] at h
   refine h.unique ((hasSum_zero (α := ℂ) (β := ℕ)).congr_fun fun k ↦ ?_)
-  rw [factorRegularCoeff_add_one, sub_self, zero_mul]
+  rw [mul_factorRegularCoeff_add_one, sub_self, zero_mul]
 
 variable {m lam c2} in
 /-- **Uniqueness of the regular solution.** A function `g` that is analytic at `1` and solves the
