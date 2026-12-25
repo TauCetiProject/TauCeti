@@ -122,8 +122,9 @@ of the real derivative to its minimal stretch. -/
 theorem pointwiseDilatation_eq_norm_div_minimalStretch {x : X}
     (hf : (complexManifoldOrientation ℂ X).IsOrientationPreservingAt
       (complexManifoldOrientation ℂ Y) f x) :
-    f.pointwiseDilatation x = ‖(show ℂ →L[ℝ] ℂ from mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x)‖ /
-      (show ℂ →L[ℝ] ℂ from mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x).toLinearMap.minimalStretch := by
+    f.pointwiseDilatation x =
+      let A : ℂ →L[ℝ] ℂ := mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x
+      ‖A‖ / A.toLinearMap.minimalStretch := by
   rw [pointwiseDilatation_def, f.beltramiNorm_eq_norm_beltramiCoeff hf]
   let A : ℂ →L[ℝ] ℂ := mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x
   have hdet := isOrientationPreservingAt_complexManifoldOrientation_iff_det_pos.mp hf
@@ -137,13 +138,20 @@ real derivative with respect to the standard complex orientation. -/
 theorem pointwiseDilatation_eq_innerDistortion {x : X}
     (hf : (complexManifoldOrientation ℂ X).IsOrientationPreservingAt
       (complexManifoldOrientation ℂ Y) f x) :
-    f.pointwiseDilatation x = Complex.orientation.innerDistortion Complex.orientation
-      (show ℂ →L[ℝ] ℂ from mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x).toLinearMap := by
-  rw [f.pointwiseDilatation_eq_norm_div_minimalStretch hf,
-    Complex.orientation.innerDistortion_eq_norm_div_minimalStretch_of_fin_two
-      Complex.orientation ?_, LinearMap.toContinuousLinearMap_coe]
-  rw [Orientation.orientedJacobian_self]
-  exact isOrientationPreservingAt_complexManifoldOrientation_iff_det_pos.mp hf
+    f.pointwiseDilatation x =
+      let A : ℂ →L[ℝ] ℂ := mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x
+      Complex.orientation.innerDistortion Complex.orientation A.toLinearMap := by
+  let A : ℂ →L[ℝ] ℂ := mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x
+  have hJ : 0 < Complex.orientation.orientedJacobian Complex.orientation A.toLinearMap := by
+    rw [Orientation.orientedJacobian_self]
+    exact isOrientationPreservingAt_complexManifoldOrientation_iff_det_pos.mp hf
+  calc
+    f.pointwiseDilatation x = ‖A‖ / A.toLinearMap.minimalStretch :=
+      f.pointwiseDilatation_eq_norm_div_minimalStretch hf
+    _ = Complex.orientation.innerDistortion Complex.orientation A.toLinearMap := by
+      simpa only [LinearMap.toContinuousLinearMap_coe] using
+        (Complex.orientation.innerDistortion_eq_norm_div_minimalStretch_of_fin_two
+          Complex.orientation hJ).symm
 
 /-- The pointwise dilatation at an orientation-preserving point is at least one. -/
 theorem one_le_pointwiseDilatation {x : X}

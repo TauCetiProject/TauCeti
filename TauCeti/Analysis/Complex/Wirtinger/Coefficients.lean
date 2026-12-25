@@ -189,15 +189,12 @@ theorem conjCoeff_mul_comp_comp_mul {F : ℂ →ₗ[ℝ] ℂ} {μ : ℂ}
     (hF : F.conjCoeff = μ * F.complexCoeff) (a b : ℂ) :
     ((mul ℝ ℂ b).comp (F.comp (mul ℝ ℂ a))).conjCoeff =
       (conj a / a * μ) * ((mul ℝ ℂ b).comp (F.comp (mul ℝ ℂ a))).complexCoeff := by
-  have hmul (c : ℂ) : mul ℝ ℂ c = (TauCeti.wirtingerPartsCLM c 0 : ℂ →ₗ[ℝ] ℂ) := by
-    ext z
-    simp [TauCeti.wirtingerPartsCLM_apply, mul_comm]
   have hphase : conj a / a * a = conj a := by
     by_cases ha : a = 0
     · simp [ha]
     · exact div_mul_cancel₀ _ ha
-  simp only [hmul, conjCoeff_comp, complexCoeff_comp, conjCoeff_wirtingerPartsCLM,
-    complexCoeff_wirtingerPartsCLM, map_zero, zero_mul, mul_zero, add_zero, zero_add, hF]
+  simp only [conjCoeff_comp, complexCoeff_comp, conjCoeff_mul, complexCoeff_mul,
+    map_zero, zero_mul, mul_zero, add_zero, zero_add, hF]
   linear_combination -b * μ * F.complexCoeff * hphase
 
 /-- Pre- and postcomposing a real-linear planar map with nonzero complex multiplications
@@ -210,8 +207,10 @@ theorem norm_conjCoeff_div_complexCoeff_mul_comp_comp_mul (A : ℂ →ₗ[ℝ] �
       ‖A.conjCoeff / A.complexCoeff‖ := by
   simp only [conjCoeff_comp, complexCoeff_comp, conjCoeff_mul, complexCoeff_mul,
     map_zero, zero_mul, mul_zero, zero_add, add_zero, norm_div, norm_mul, Complex.norm_conj]
-  simpa only [mul_assoc, mul_comm ‖a‖] using
-    mul_div_mul_left ‖A.conjCoeff‖ ‖A.complexCoeff‖
-      (mul_ne_zero (norm_ne_zero_iff.2 hb) (norm_ne_zero_iff.2 ha))
+  let factor := ‖b‖ * ‖a‖
+  have regroup (r : ℝ) : ‖b‖ * (r * ‖a‖) = factor * r := by
+    rw [mul_comm r ‖a‖, ← mul_assoc]
+  rw [regroup ‖A.conjCoeff‖, regroup ‖A.complexCoeff‖]
+  exact mul_div_mul_left _ _ (mul_ne_zero (norm_ne_zero_iff.2 hb) (norm_ne_zero_iff.2 ha))
 
 end LinearMap
