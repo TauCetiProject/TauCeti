@@ -62,7 +62,8 @@ of a normal current by a Lipschitz function is normal.
 * `Distribution.slice_comp_extDerivCLM`: the boundary law `∂⟨T, u, t⟩ = -⟨∂T, u, t⟩`.
 * `Distribution.measurable_slice_apply`: slices depend measurably on the level, and on a parameter
   on which the current depends measurably.
-* `Distribution.dsupport_slice_subset`: `spt ⟨T, u, t⟩ ⊆ spt T ∩ u⁻¹{t}`.
+* `Distribution.dsupport_slice_subset`: `spt ⟨T, u, t⟩ ⊆ spt T ∩ u⁻¹{t}`, and
+  `Distribution.dsupport_slice_subset_dsupport`: `spt ⟨T, u, t⟩ ⊆ spt T` for arbitrary `T` and `u`.
 * `Distribution.lintegral_mass_slice_le`: the slicing inequality
   `∫ M(⟨T, u, t⟩) dt ≤ (k + 1) ∫ ‖du‖ d‖T‖` for smooth `u`.
 * `Distribution.lintegral_mass_slice_le_mul_mass`: if `‖du‖ ≤ L` on `Ω`, then
@@ -195,6 +196,27 @@ theorem measurable_slice_apply [SecondCountableTopology F] {α : Type*} [Measura
 
 /-! ### Support -/
 
+/-- **A slice is supported in the support of the current.** Unlike
+`Distribution.dsupport_slice_subset`, this needs no hypothesis on `T` or `u`. -/
+theorem dsupport_slice_subset_dsupport (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ) (u : E → ℝ)
+    (t : ℝ) : dsupport (slice T u t) ⊆ dsupport T := by
+  refine compl_subset_compl.1 fun x hx => (notMem_dsupport_iff x).2
+    ⟨(dsupport T)ᶜ, fun φ hφ => ?_, isClosed_dsupport.isOpen_compl, hx⟩
+  by_cases hum : Measurable u
+  swap
+  · simp [hum]
+  have hA : MeasurableSet {x : Ω | u x < t} :=
+    measurableSet_lt (hum.comp measurable_subtypeVal) measurable_const
+  -- Off `spt T`, both Borel restrictions vanish.
+  have h₁ : massRestrict T hA (extDerivCLM φ) = 0 :=
+    isVanishingOn_compl_dsupport (massRestrict T hA) _ ((tsupport_extDerivCLM_subset φ).trans
+      (hφ.trans (compl_subset_compl.2 (dsupport_massRestrict_subset hA))))
+  have h₂ : massRestrict (T ∘L extDerivCLM) hA φ = 0 :=
+    isVanishingOn_compl_dsupport (massRestrict (T ∘L extDerivCLM) hA) _
+      (hφ.trans (compl_subset_compl.2 ((dsupport_massRestrict_subset hA).trans
+        (dsupport_comp_extDerivCLM_subset T))))
+  simp [slice_apply _ hum, h₁, h₂]
+
 /-- **Support of a slice.** For a locally normal current `T` and a continuous function `u`, the
 slice `⟨T, u, t⟩` is supported in `spt T ∩ u⁻¹{t}`. -/
 theorem dsupport_slice_subset {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ}
@@ -204,16 +226,6 @@ theorem dsupport_slice_subset {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L
   have hum : Measurable u := hu.measurable
   have hA : MeasurableSet {x : Ω | u x < t} :=
     measurableSet_lt (hum.comp measurable_subtypeVal) measurable_const
-  -- Off `spt T`, both Borel restrictions vanish.
-  have hv₁ : IsVanishingOn (slice T u t) (dsupport T)ᶜ := fun φ hφ => by
-    have h₁ : massRestrict T hA (extDerivCLM φ) = 0 :=
-      isVanishingOn_compl_dsupport (massRestrict T hA) _ ((tsupport_extDerivCLM_subset φ).trans
-        (hφ.trans (compl_subset_compl.2 (dsupport_massRestrict_subset hA))))
-    have h₂ : massRestrict (T ∘L extDerivCLM) hA φ = 0 :=
-      isVanishingOn_compl_dsupport (massRestrict (T ∘L extDerivCLM) hA) _
-        (hφ.trans (compl_subset_compl.2 ((dsupport_massRestrict_subset hA).trans
-          (dsupport_comp_extDerivCLM_subset T))))
-    simp [slice_apply _ hum, h₁, h₂]
   -- On `{u < t}`, both restrictions are the unrestricted currents, so their difference vanishes.
   have hv₂ : IsVanishingOn (slice T u t) {x | u x < t} := fun φ hφ => by
     have h₁ : ∀ x : Ω, x ∉ {x : Ω | u x < t} → extDerivCLM φ x = 0 := fun x hx =>
@@ -233,9 +245,7 @@ theorem dsupport_slice_subset {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L
     rw [slice_apply _ hum, massRestrict_apply_eq_zero_of_ae hA (ae_of_all _ h₁),
       massRestrict_apply_eq_zero_of_ae hA (ae_of_all _ h₂), sub_zero]
   intro x hx
-  refine ⟨?_, ?_⟩
-  · by_contra h
-    exact (notMem_dsupport_iff x).2 ⟨_, hv₁, isClosed_dsupport.isOpen_compl, h⟩ hx
+  refine ⟨dsupport_slice_subset_dsupport T u t hx, ?_⟩
   rcases lt_trichotomy (u x) t with h | h | h
   · exact ((notMem_dsupport_iff x).2 ⟨_, hv₂, isOpen_lt hu continuous_const, h⟩ hx).elim
   · exact h
