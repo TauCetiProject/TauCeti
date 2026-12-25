@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 import Mathlib.Tactic.TypeStar
 import TauCeti.Geometry.Manifold.Boundary.Invariance
 import TauCeti.Geometry.Manifold.InvarianceOfDomain
+import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Real
 
 /-!
 # Topological invariance of the boundary under homeomorphisms
@@ -21,14 +22,6 @@ structures and the homeomorphism.
 -/
 
 open Set Module
-
-/-- A real model with the same coordinate maps. -/
-private def ModelWithCorners.toRealModel {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    {E H : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E] [TopologicalSpace H]
-    (I : ModelWithCorners 𝕜 E H) : ModelWithCorners ℝ E H :=
-  ModelWithCorners.ofConvexRange I.toPartialEquiv I.source_eq
-    (I.target_eq.symm ▸ I.convex_range) I.continuous I.continuous_symm
-    (I.target_eq.symm ▸ I.nonempty_interior)
 
 public section
 
