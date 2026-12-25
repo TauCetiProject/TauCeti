@@ -39,15 +39,15 @@ open Set
 
 namespace AddSubgroup
 
-section NormedSpace
+section Module
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {Λ : AddSubgroup E}
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] {Λ : AddSubgroup E}
 
 /-- A period, as an element of the span of the periods. -/
 abbrev periodInSpan (a : Λ) : Submodule.span ℝ (Λ : Set E) :=
   ⟨a, Submodule.subset_span a.property⟩
 
-end NormedSpace
+end Module
 
 section InnerProductSpace
 
