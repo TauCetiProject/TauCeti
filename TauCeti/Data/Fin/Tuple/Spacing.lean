@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.BigOperators.Fin
-public import TauCeti.Algebra.BigOperators.Fin.PrefixSum
+public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 public import Mathlib.Order.Fin.Tuple
 public import Mathlib.Order.Fin.Basic
 public import Mathlib.Algebra.Order.Group.Unbundled.Basic
@@ -87,7 +87,7 @@ theorem tupleSpacings_empty (a b : R) (x : Fin 0 → R) :
   | cast i => exact Fin.elim0 i
 
 /-- Every gap is nonnegative exactly when the points, with their endpoints, increase weakly. -/
-theorem tupleSpacings_nonneg_iff [LinearOrder R] [IsOrderedAddMonoid R]
+theorem tupleSpacings_nonneg_iff [Preorder R] [IsOrderedAddMonoid R]
     (a b : R) (x : Fin n → R) :
     (∀ i, 0 ≤ tupleSpacings a b x i) ↔
       Monotone x ∧ (∀ i, a ≤ x i) ∧ (∀ i, x i ≤ b) ∧ a ≤ b := by

@@ -22,8 +22,8 @@ geometric simplicial complex `kuhnComplex 𝕜 n N`, which for `N > 0` triangula
 
 The partial sums `x₀ + ⋯ + xⱼ` turn the scaled simplex into the order simplex
 `0 ≤ z₀ ≤ ⋯ ≤ z_(n-1) ≤ N`, and the staircase simplices into those of the Freudenthal triangulation:
-the simplex with base `v` and step order `σ` is cut out by the inequalities `vⱼ ≤ zⱼ ≤ vⱼ + 1` and
-by the order `σ` of the differences `zⱼ - vⱼ`.
+with `bⱼ = v₀ + ⋯ + vⱼ`, the simplex with base `v` and step order `σ` is cut out by the inequalities
+`bⱼ ≤ zⱼ ≤ bⱼ + 1` and by the differences `zⱼ - bⱼ` decreasing weakly in the order `σ`.
 
 ## Main definitions
 
@@ -108,9 +108,22 @@ theorem coe_kuhnSimplex [IntCast 𝕜] [DecidableEq 𝕜]
     (c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)) : #(kuhnSimplex 𝕜 c) = n + 1 := by
   rw [kuhnSimplex, card_image_of_injective _ Int.cast_injective.comp_left, card_kuhnCellVertices]
 
+/-- Different staircase chains have different simplices. -/
+theorem kuhnSimplex_injective [AddGroupWithOne 𝕜] [CharZero 𝕜] [DecidableEq 𝕜] :
+    Function.Injective (kuhnSimplex 𝕜 (n := n)) :=
+  (image_injective Int.cast_injective.comp_left).comp (kuhnCellVertices_injective n)
+
+/-- Two staircase simplices are equal exactly when their chains are. -/
+@[simp] theorem kuhnSimplex_inj [AddGroupWithOne 𝕜] [CharZero 𝕜] [DecidableEq 𝕜]
+    {c d : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)} :
+    kuhnSimplex 𝕜 c = kuhnSimplex 𝕜 d ↔ c = d :=
+  kuhnSimplex_injective.eq_iff
+
 end Simplex
 
-variable {𝕜 : Type*} [Field 𝕜]
+section AffineIndependent
+
+variable {𝕜 : Type*} [Ring 𝕜]
 
 /-- The prefix sums of a combination of staircase vertices, by the partial sums of its weights. -/
 private lemma prefixSum_sum_smul_kuhnVertex (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n))
@@ -157,7 +170,9 @@ theorem affineIndependent_kuhnSimplex [DecidableEq 𝕜] (c : (Fin (n + 1) → �
   have h := (affineIndependent_intCast_comp_kuhnVertex (𝕜 := 𝕜) c.1 c.2).range
   rwa [← coe_kuhnSimplex] at h
 
-variable [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+end AffineIndependent
+
+variable {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
 
 /-- The points of a staircase simplex are the convex combinations of the staircase vertices. -/
 private lemma mem_convexHull_kuhnSimplex {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)}
@@ -198,7 +213,8 @@ theorem mem_convexHull_kuhnSimplex_iff {v : Fin (n + 1) → ℤ} {σ : Equiv.Per
       dsimp only
       linarith
   · rintro ⟨hsum, hb, hanti⟩
-    -- the partial sums of the weights are the gaps `1 - (z j - v j)` in the order of the steps
+    -- the partial sums of the weights are the gaps `1 - (zⱼ - bⱼ)` in the order of the steps, for
+    -- the partial sums `zⱼ` of `x` and `bⱼ` of `v`
     let s : Fin n → 𝕜 := fun k ↦
       1 - (prefixSum ((σ k).val + 1) x - ((prefixSum ((σ k).val + 1) v : ℤ) : 𝕜))
     refine ⟨tupleSpacings 0 1 s, (tupleSpacings_nonneg_iff 0 1 s).2
@@ -246,10 +262,9 @@ private lemma prefixSum_kuhnVertex_le_and_lt {v : Fin (n + 1) → ℤ} {σ : Equ
   obtain ⟨w, hw, hw1, hx⟩ := mem_convexHull_kuhnSimplex.1 h
   obtain ⟨t, hl, hu⟩ := exists_sum_Iio_le_and_lt_sum_Iic (w := w) le_rfl (hw1 ▸ zero_lt_one)
   refine mem_kuhnCellVertices.2 ⟨t, eq_of_sum_eq_of_forall_prefixSum_eq ?_ fun j ↦ ?_⟩
-  · have hsum := sum_sum_smul_kuhnVertex c.1 c.2 w
-    rw [hx, hw1, one_mul] at hsum
-    rw [sum_kuhnVertex]
-    simpa only [Function.comp_apply, ← Int.cast_sum, Int.cast_inj] using hsum.symm
+  · rw [sum_kuhnVertex]
+    simpa only [Function.comp_apply, ← Int.cast_sum, Int.cast_inj] using
+      (mem_convexHull_kuhnSimplex_iff.1 h).1.symm
   · have h := prefixSum_kuhnVertex_le_and_lt hw hw1 hx le_rfl hl hu j
     simp only [add_zero, Function.comp_def, ← Int.cast_prefixSum] at h
     norm_cast at h
@@ -273,12 +288,9 @@ theorem convexHull_inter_convexHull_kuhnSimplex_subset
     obtain ⟨t', hl', hu'⟩ := exists_sum_Iio_le_and_lt_sum_Iic (w := w') hs
       (hw1' ▸ hu.trans_le (hw1 ▸ sum_le_univ_sum_of_nonneg hw))
     refine mem_kuhnCellVertices.2 ⟨t', eq_of_sum_eq_of_forall_prefixSum_eq ?_ fun j ↦ ?_⟩
-    · have h := sum_sum_smul_kuhnVertex c.1 c.2 w
-      have h' := sum_sum_smul_kuhnVertex d.1 d.2 w'
-      rw [hx, hw1, one_mul] at h
-      rw [hx', hw1', one_mul, h] at h'
-      simp only [sum_kuhnVertex]
-      exact_mod_cast h'.symm
+    · simp only [sum_kuhnVertex]
+      exact_mod_cast (mem_convexHull_kuhnSimplex_iff.1 hd).1.symm.trans
+        (mem_convexHull_kuhnSimplex_iff.1 hc).1
     · have h := prefixSum_kuhnVertex_le_and_lt hw hw1 hx hs le_rfl hu j
       have h' := prefixSum_kuhnVertex_le_and_lt hw' hw1' hx' hs hl' hu' j
       have h1 := h.1.trans_lt h'.2
@@ -336,8 +348,7 @@ theorem exists_mem_kuhnCells_mem_convexHull (hN : 0 < N) {x : Fin (n + 1) → �
   · rw [hsum, ← Int.cast_sum]
     simp [v]
   · simpa [hv] using ⟨hal j, hau j⟩
-  · simp only [hv, Int.cast_natCast]
-    exact Tuple.monotone_sort u (Fin.rev_le_rev.2 hkl)
+  · simpa [hv, σ, u, z] using Tuple.monotone_sort u (Fin.rev_le_rev.2 hkl)
 
 variable (𝕜) in
 /-- **The Kuhn triangulation of the scaled simplex**: the simplicial complex of the staircase
@@ -354,14 +365,11 @@ def kuhnComplex (n N : ℕ) : SimplicialComplex 𝕜 (Fin (n + 1) → 𝕜) :=
   simp only [Subtype.exists, exists_prop]
 
 /-- The Kuhn triangulation has finitely many faces. -/
-theorem finite_faces_kuhnComplex : (kuhnComplex 𝕜 n N).faces.Finite := by
-  refine ((kuhnCells n N).biUnion fun c ↦ (kuhnSimplex 𝕜 c).powerset).finite_toSet.subset
-    fun s hs ↦ ?_
-  obtain ⟨-, c, hc, hsc⟩ := mem_kuhnComplex_faces.1 hs
-  exact mem_coe.2 (mem_biUnion.2 ⟨c, hc, mem_powerset.2 hsc⟩)
+theorem finite_faces_kuhnComplex : (kuhnComplex 𝕜 n N).faces.Finite :=
+  SimplicialComplex.finite_faces_ofSimplices
 
 /-- The facets of the Kuhn triangulation are the staircase simplices of the cells. -/
-theorem facets_kuhnComplex :
+@[simp] theorem facets_kuhnComplex :
     (kuhnComplex 𝕜 n N).facets = kuhnSimplex 𝕜 '' (kuhnCells n N : Set _) := by
   ext s
   have hface {c} (hc : c ∈ kuhnCells n N) : kuhnSimplex 𝕜 c ∈ (kuhnComplex 𝕜 n N).faces :=
@@ -377,23 +385,24 @@ theorem facets_kuhnComplex :
 
 /-- **The Kuhn cells triangulate the scaled simplex**: for `N > 0`, the underlying space of the
 Kuhn triangulation is the set of points with nonnegative coordinates and coordinate sum `N`. -/
-theorem space_kuhnComplex (hN : 0 < N) :
+@[simp] theorem space_kuhnComplex (hN : 0 < N) :
     (kuhnComplex 𝕜 n N).space = {x : Fin (n + 1) → 𝕜 | (∀ i, 0 ≤ x i) ∧ ∑ i, x i = (N : 𝕜)} := by
   ext x
   simp only [kuhnComplex, SimplicialComplex.space_ofSimplices, Set.mem_iUnion, Subtype.exists,
     exists_prop, Set.mem_ofPred_eq]
   refine ⟨?_, fun hx ↦ exists_mem_kuhnCells_mem_convexHull hN hx.1 hx.2⟩
   rintro ⟨c, hc, hx⟩
-  obtain ⟨w, hw, hw1, rfl⟩ := mem_convexHull_kuhnSimplex.1 hx
+  have hsum' := (mem_convexHull_kuhnSimplex_iff.1 hx).1
+  obtain ⟨w, hw, -, rfl⟩ := mem_convexHull_kuhnSimplex.1 hx
   obtain ⟨hpos, hsum⟩ := mem_kuhnCells.1 hc
   refine ⟨fun i ↦ ?_, ?_⟩
   · rw [Finset.sum_apply]
     exact sum_nonneg fun t _ ↦ mul_nonneg (hw t) (Int.cast_nonneg (hpos t i))
-  · rw [sum_sum_smul_kuhnVertex, hw1, one_mul]
+  · rw [hsum']
     exact_mod_cast hsum
 
 /-- The vertices of the Kuhn triangulation are all the grid points. -/
-theorem vertices_kuhnComplex (hN : 0 < N) :
+@[simp] theorem vertices_kuhnComplex (hN : 0 < N) :
     (kuhnComplex 𝕜 n N).vertices = (Int.cast ∘ ·) '' (simplexGrid n N : Set (Fin (n + 1) → ℤ)) := by
   ext x
   simp only [kuhnComplex, SimplicialComplex.vertices_ofSimplices, Set.mem_iUnion, Subtype.exists,

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.BigOperators.Fin.PrefixSum
+public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 public import Mathlib.Algebra.BigOperators.Pi
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Int.Interval
