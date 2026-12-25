@@ -8,8 +8,9 @@ module
 public import TauCeti.Order.Partition.Finpartition
 public import Mathlib.Order.Hom.Set
 
-import TauCeti.Order.Partition.Icc
-import TauCeti.Order.Partition.Refinement
+import TauCeti.Order.Hom.Set
+import TauCeti.Order.Partition.Coarsen
+import TauCeti.Order.Partition.Interval
 import TauCeti.Order.Pi
 
 /-!
@@ -19,12 +20,22 @@ Let `Π_n` be the lattice of partitions of `Fin n`, ordered by refinement. The p
 than a partition `P` with `k` parts form a copy of `Π_k`, and the partitions finer than a partition
 `P` of a finite set form a copy of the product of the `Π_{#B}`, one factor for each part `B` of `P`.
 In these two statements the partition lattices are those of the standard finite sets, so that they
-depend on the sizes alone.
+depend on the sizes alone. For partitions of a finite set, `Finpartition.iciOrderIso` and
+`Finpartition.iicOrderIso` give explicit isomorphisms onto the partition lattices of the set of
+parts and of the parts. The statement on coarser partitions here holds in every modular lattice.
+
+If the elements above `ρ` in a preorder form a partition lattice, and `ρ ≤ π`, then the elements
+between `ρ` and `π`, and those above `π`, are described in the same way by the partition
+corresponding to `π`.
 
 ## Main results
 
+* `Finpartition.nonempty_orderIso_fin`: `Finpartition s ≃o Π_n` for a set `s` with `n` elements.
 * `Finpartition.nonempty_orderIso_Ici_fin`: `Set.Ici P ≃o Π_{#P.parts}`.
 * `Finpartition.nonempty_orderIso_Iic_fin`: `Set.Iic P ≃o ∏_{B ∈ P} Π_{#B}`.
+* `OrderIso.nonempty_orderIso_Icc_fin` and `OrderIso.nonempty_orderIso_Ici_fin`: for an isomorphism
+  `e` from `Set.Ici ρ` onto a partition lattice and `σ = e π`, `Set.Icc ρ π ≃o ∏_{B ∈ σ} Π_{#B}` and
+  `Set.Ici π ≃o Π_{#σ.parts}`.
 
 ## References
 
@@ -44,7 +55,7 @@ namespace Finpartition
 
 /-- The partition lattice of a set with `n` elements is that of `Fin n`: pull partitions back along
 an enumeration of the set. -/
-private theorem nonempty_orderIso_fin {α : Type*} [DecidableEq α] {s : Finset α} {n : ℕ}
+theorem nonempty_orderIso_fin {α : Type*} [DecidableEq α] {s : Finset α} {n : ℕ}
     (h : #s = n) : Nonempty (Finpartition s ≃o Finpartition (univ : Finset (Fin n))) := by
   subst h
   obtain ⟨g, hg, hgs⟩ : ∃ g : Fin #s → α, Function.Injective g ∧ univ.image g = s :=
@@ -71,10 +82,34 @@ theorem nonempty_orderIso_Ici_fin {α : Type*} [Lattice α] [OrderBot α] [IsMod
 parts `B` of `P` of the lattices of partitions of `Fin #B`. -/
 theorem nonempty_orderIso_Iic_fin {α : Type*} [DecidableEq α] {s : Finset α}
     (P : Finpartition s) :
-    Nonempty (Set.Iic P ≃o ((B : P.parts) → Finpartition (univ : Finset (Fin #B.val)))) := by
-  have e (B : P.parts) := (nonempty_orderIso_fin
-    (card_filter_subset_bot (P.le B.property))).some
-  exact ⟨((Set.orderIsoOfEq _ _ Set.Icc_bot.symm).trans (iccOrderIso bot_le)).trans
-    (.piCongrRight e)⟩
+    Nonempty (Set.Iic P ≃o ((B : P.parts) → Finpartition (univ : Finset (Fin #B.val)))) :=
+  ⟨P.iicOrderIso.trans (.piCongrRight fun _ => (nonempty_orderIso_fin rfl).some)⟩
 
 end Finpartition
+
+namespace OrderIso
+
+variable {γ : Type*} [Preorder γ] {ρ π : γ}
+
+/-- Let `e` be an isomorphism from the elements above `ρ` onto the lattice of partitions of a finite
+set, and let `ρ ≤ π`. Then the interval `[ρ, π]` is the product over the parts `B` of the partition
+`e π` of the lattices of partitions of `Fin #B`. -/
+theorem nonempty_orderIso_Icc_fin {α : Type*} [DecidableEq α] {s : Finset α}
+    (e : Set.Ici ρ ≃o Finpartition s) (h : ρ ≤ π) :
+    Nonempty (Set.Icc ρ π ≃o
+      ((B : (e ⟨π, h⟩).parts) → Finpartition (univ : Finset (Fin #B.val)))) := by
+  obtain ⟨f⟩ := (e ⟨π, h⟩).nonempty_orderIso_Iic_fin
+  exact ⟨((iicSubtypeIci ⟨π, h⟩).symm.trans
+    (e.subtypeEquiv fun _ => e.le_iff_le.symm)).trans f⟩
+
+/-- Let `e` be an isomorphism from the elements above `ρ` onto a lattice of finite partitions, and
+let `ρ ≤ π`. Then the elements above `π` form the lattice of partitions of `Fin k`, where `k` is the
+number of parts of the partition `e π`. -/
+theorem nonempty_orderIso_Ici_fin {α : Type*} [Lattice α] [OrderBot α] [IsModularLattice α] {a : α}
+    (e : Set.Ici ρ ≃o Finpartition a) (h : ρ ≤ π) :
+    Nonempty (Set.Ici π ≃o Finpartition (univ : Finset (Fin #(e ⟨π, h⟩).parts))) := by
+  obtain ⟨f⟩ := (e ⟨π, h⟩).nonempty_orderIso_Ici_fin
+  exact ⟨((iciSubtype ⟨π, h⟩ fun _ => h.trans).symm.trans
+    (e.subtypeEquiv fun _ => e.le_iff_le.symm)).trans f⟩
+
+end OrderIso

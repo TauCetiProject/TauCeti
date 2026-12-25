@@ -31,7 +31,9 @@ the forward direction only.
 applies to the intervals of partial orders, where `OrderIso.Iic` and its companions need lattices.
 
 For a predicate `p` that holds above an element `x` of `Subtype p`, the elements of `Subtype p`
-above `x` are all the elements above `x` in the ambient order (`OrderIso.iciSubtype`).
+above `x` are all the elements above `x` in the ambient order (`OrderIso.iciSubtype`). An interval
+`[x, y]` is the set of elements below `y` in `Set.Ici x` (`OrderIso.iicSubtypeIci`) and the set of
+elements above `x` in `Set.Iic y` (`OrderIso.iciSubtypeIic`).
 
 Two subsingleton sets, both empty or both nonempty, are order isomorphic
 (`Set.Subsingleton.nonempty_orderIso`).
@@ -71,7 +73,7 @@ theorem Set.univ_apply {α : Type*} [Preorder α] (x : (_root_.Set.univ : _root_
 
 section Subtype
 
-variable {α β : Type*} [Preorder α] [Preorder β] {p : α → Prop} {q : β → Prop}
+variable {α β : Type*} [LE α] [LE β] {p : α → Prop} {q : β → Prop}
 
 /-- An order isomorphism `e : α ≃o β` restricts to an order isomorphism of subtypes when their
 predicates correspond under `e`. This is `Equiv.subtypeEquiv` for order isomorphisms. -/
@@ -111,6 +113,44 @@ theorem iciSubtype_apply_coe (x : Subtype p) (h : ∀ y, x.val ≤ y → p y) (y
 @[simp]
 theorem iciSubtype_symm_apply_coe (x : Subtype p) (h : ∀ y, x.val ≤ y → p y)
     (y : Set.Ici x.val) : (((iciSubtype x h).symm y : Subtype p) : γ) = y :=
+  (rfl)
+
+/-- The elements below `y` in the upper set `Set.Ici x` form the interval `[x, y]` of the ambient
+order. -/
+def iicSubtypeIci {x : γ} (y : Set.Ici x) : Set.Iic y ≃o Set.Icc x y.val where
+  toFun z := ⟨z.val.val, z.val.property, z.property⟩
+  invFun z := ⟨⟨z.val, z.property.1⟩, z.property.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_rel_iff' := Iff.rfl
+
+@[simp]
+theorem iicSubtypeIci_apply_coe {x : γ} (y : Set.Ici x) (z : Set.Iic y) :
+    (iicSubtypeIci y z : γ) = z.val.val :=
+  (rfl)
+
+@[simp]
+theorem iicSubtypeIci_symm_apply_coe {x : γ} (y : Set.Ici x) (z : Set.Icc x y.val) :
+    (((iicSubtypeIci y).symm z : Set.Ici x) : γ) = z :=
+  (rfl)
+
+/-- The elements above `x` in the lower set `Set.Iic y` form the interval `[x, y]` of the ambient
+order. -/
+def iciSubtypeIic {y : γ} (x : Set.Iic y) : Set.Ici x ≃o Set.Icc x.val y where
+  toFun z := ⟨z.val.val, z.property, z.val.property⟩
+  invFun z := ⟨⟨z.val, z.property.2⟩, z.property.1⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_rel_iff' := Iff.rfl
+
+@[simp]
+theorem iciSubtypeIic_apply_coe {y : γ} (x : Set.Iic y) (z : Set.Ici x) :
+    (iciSubtypeIic x z : γ) = z.val.val :=
+  (rfl)
+
+@[simp]
+theorem iciSubtypeIic_symm_apply_coe {y : γ} (x : Set.Iic y) (z : Set.Icc x.val y) :
+    (((iciSubtypeIic x).symm z : Set.Iic y) : γ) = z :=
   (rfl)
 
 end Subtype

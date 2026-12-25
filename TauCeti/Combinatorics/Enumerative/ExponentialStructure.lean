@@ -35,12 +35,11 @@ with `xⁿ / (n! M(n))` in place of `xⁿ / n!`.
 ## Main results
 
 * `TauCeti.IsExponentialStructure.nonempty_orderIso_Ici_of_isMin`: above a minimal element, `Q n` is
-  the partition lattice `Π_n`.
-* `TauCeti.IsExponentialStructure.exists_finpartition_orderIso`: for a minimal `ρ ≤ π` in
-  `Q n` there is a partition `σ` of `Fin n` such that `[ρ, π]` is the product of the `Π_{#B}` over
-  the parts `B` of `σ`, and the elements above `π` form `Π_k` with `k` the number of parts of `σ`.
+  the partition lattice `Π_n`. For each isomorphism `e : Set.Ici ρ ≃o Π_n` and each `π` above `ρ`,
+  `OrderIso.nonempty_orderIso_Icc_fin` and `OrderIso.nonempty_orderIso_Ici_fin` then describe
+  `[ρ, π]` and the elements above `π` by the parts of the partition `e π`.
 * `TauCeti.isExponentialStructure_iff`: in the definition it is enough to decompose the principal
-  ideals; the decomposition of the intervals `[ρ, π]` with the same `b_j` follows.
+  ideals; the decomposition of the intervals `[ρ, π]` need not be assumed.
 * `TauCeti.isExponentialStructure_finpartition`: the partition lattices `Π_n` form an exponential
   structure, with denominators `1` (`TauCeti.ExponentialStructure.denom_finpartition`).
 
@@ -153,36 +152,11 @@ theorem nonempty_orderIso_Ici_of_isMin (hQ : IsExponentialStructure Q) (hρ : Is
   · obtain ⟨k, ⟨e⟩⟩ := hQ.exists_orderIso_Ici ρ
     exact nonempty_orderIso_Ici_of_ncard_eq (fun _ hC => hQ.ncard_of_isMaxChain hn hC) hρ e
 
-/-- Let `ρ ≤ π` in the member `Q n` of an exponential structure, with `ρ` minimal. Then there is a
-partition `σ` of `Fin n` such that the interval `[ρ, π]` is the product over the parts `B` of `σ` of
-the lattices of partitions of `Fin #B`, and the elements above `π` form the lattice of partitions of
-`Fin k`, where `k` is the number of parts of `σ`. -/
-theorem exists_finpartition_orderIso (hQ : IsExponentialStructure Q) (hρ : IsMin ρ) (hρπ : ρ ≤ π) :
-    ∃ σ : Finpartition (univ : Finset (Fin n)),
-      Nonempty (Set.Icc ρ π ≃o
-        ((B : σ.parts) → Finpartition (univ : Finset (Fin #B.val)))) ∧
-      Nonempty (Set.Ici π ≃o Finpartition (univ : Finset (Fin #σ.parts))) := by
-  obtain ⟨e⟩ := hQ.nonempty_orderIso_Ici_of_isMin hρ
-  let π' : Set.Ici ρ := ⟨π, hρπ⟩
-  obtain ⟨f⟩ := (e π').nonempty_orderIso_Iic_fin
-  obtain ⟨g⟩ := (e π').nonempty_orderIso_Ici_fin
-  -- intervals of `Q n` above `ρ` are intervals of `Set.Ici ρ`, which `e` maps to those of `Π_n`
-  let i : Set.Icc ρ π ≃o Set.Iic π' :=
-    { toFun x := ⟨⟨x.val, x.property.1⟩, x.property.2⟩
-      invFun x := ⟨x.val.val, x.val.property, x.property⟩
-      left_inv _ := rfl
-      right_inv _ := rfl
-      map_rel_iff' := Iff.rfl }
-  let j : Set.Ici π ≃o Set.Ici π' := (OrderIso.iciSubtype π' fun _ h => hρπ.trans h).symm
-  exact ⟨e π', ⟨(i.trans (e.subtypeEquiv fun _ => e.le_iff_le.symm)).trans f⟩,
-    ⟨(j.trans (e.subtypeEquiv fun _ => e.le_iff_le.symm)).trans g⟩⟩
-
 end IsExponentialStructure
 
-/-- In the definition of an exponential structure, it is enough to ask that the elements below each
-`π` in `Q n` form a product of members `Q (b j)` with positive `b j` of sum `n`. Then for every
-minimal `ρ ≤ π` the interval `[ρ, π]` is the product of the lattices of partitions of `Fin (b j)`
-for the same numbers `b j`. -/
+/-- A sequence `Q` is an exponential structure exactly when it satisfies the other axioms and the
+elements below each `π` in `Q n` form a product of members `Q (b j)` with positive `b j` of sum `n`.
+The decomposition of the intervals `[ρ, π]` with `ρ` minimal need not be assumed. -/
 theorem isExponentialStructure_iff :
     IsExponentialStructure Q ↔
       (∀ n, Finite (Q n)) ∧ Nat.card (Q 0) = 1 ∧ (∀ n, ∃ t : Q n, IsTop t) ∧
@@ -209,20 +183,10 @@ theorem isExponentialStructure_iff :
         Nonempty (Set.Ici (f ρ' j) ≃o Finpartition (univ : Finset (Fin (b j)))) := by
       obtain ⟨k, ⟨e⟩⟩ := hupper (b j) (f ρ' j)
       exact nonempty_orderIso_Ici_of_ncard_eq (hchain (b j) (hb j).ne') (hfρ.apply j) e
-    let i : Set.Icc ρ π ≃o Set.Ici ρ' :=
-      { toFun x := ⟨⟨x.val, x.property.2⟩, x.property.1⟩
-        invFun x := ⟨x.val.val, x.property, x.val.property⟩
-        left_inv _ := rfl
-        right_inv _ := rfl
-        map_rel_iff' := Iff.rfl }
-    let p : Set.Ici (f ρ') ≃o ((j : Fin m) → Set.Ici (f ρ' j)) :=
-      { toFun x j := ⟨x.val j, x.property j⟩
-        invFun x := ⟨fun j => (x j).val, fun j => (x j).property⟩
-        left_inv _ := rfl
-        right_inv _ := rfl
-        map_rel_iff' := Iff.rfl }
-    exact ⟨m, b, hb, hsum, ⟨((i.trans (f.subtypeEquiv fun _ => f.le_iff_le.symm)).trans p).trans
-      (.piCongrRight fun j => (key j).some)⟩, ⟨f⟩⟩
+    let i : Set.Icc ρ π ≃o Set.Ici (f ρ') :=
+      (OrderIso.iciSubtypeIic ρ').symm.trans (f.subtypeEquiv fun _ => f.le_iff_le.symm)
+    let p : Set.Ici (f ρ') ≃o ((j : Fin m) → Set.Ici (f ρ' j)) := .subtypePiEquivPi
+    exact ⟨m, b, hb, hsum, ⟨(i.trans p).trans (.piCongrRight fun j => (key j).some)⟩, ⟨f⟩⟩
 
 /-- The lattices of partitions of `Fin n`, ordered by refinement, form an exponential structure. -/
 theorem isExponentialStructure_finpartition :

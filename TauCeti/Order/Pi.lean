@@ -14,7 +14,9 @@ public import Mathlib.Order.Hom.Basic
 For the pointwise order on dependent functions, `IsMin.apply` projects a minimal
 element to a minimal element of a factor. The order isomorphism `OrderIso.piCongrLeft'`
 reindexes a dependent product along an equivalence of its index types,
-`OrderIso.piCongrRight` is the product of a family of order isomorphisms, and
+`OrderIso.piCongrRight` is the product of a family of order isomorphisms,
+`OrderIso.subtypePiEquivPi` identifies the dependent functions satisfying a condition at each
+coordinate with a product of subtypes, and
 `Pi.exists_le_le_iff` says that two dependent functions have a common lower bound exactly when
 their values at each coordinate do.
 -/
@@ -81,6 +83,26 @@ coordinatewise. -/
 @[simp] theorem piCongrRight_symm_apply {ι : Type*} {α β : ι → Type*} [∀ i, LE (α i)]
     [∀ i, LE (β i)] (e : ∀ i, α i ≃o β i) (y : ∀ i, β i) (i : ι) :
     (piCongrRight e).symm y i = (e i).symm (y i) :=
+  (rfl)
+
+/-- The dependent functions whose value at each coordinate `i` satisfies `p i` form the product of
+the subtypes of the `p i`. This is `Equiv.subtypePiEquivPi` for order isomorphisms. For example, the
+elements above `x` in a product form the product of the `Set.Ici (x i)`. -/
+def subtypePiEquivPi {ι : Type*} {α : ι → Type*} [∀ i, LE (α i)] {p : ∀ i, α i → Prop} :
+    {f : ∀ i, α i // ∀ i, p i (f i)} ≃o ∀ i, {a : α i // p i a} where
+  toEquiv := Equiv.subtypePiEquivPi
+  map_rel_iff' := Iff.rfl
+
+/-- The function into the subtypes has the same values as the original function. -/
+@[simp] theorem subtypePiEquivPi_apply_coe {ι : Type*} {α : ι → Type*} [∀ i, LE (α i)]
+    {p : ∀ i, α i → Prop} (f : {f : ∀ i, α i // ∀ i, p i (f i)}) (i : ι) :
+    (subtypePiEquivPi f i : α i) = f.val i :=
+  (rfl)
+
+/-- The function obtained from a function into the subtypes has the same values. -/
+@[simp] theorem subtypePiEquivPi_symm_apply_coe {ι : Type*} {α : ι → Type*} [∀ i, LE (α i)]
+    {p : ∀ i, α i → Prop} (f : ∀ i, {a : α i // p i a}) (i : ι) :
+    (subtypePiEquivPi.symm f).val i = (f i).val :=
   (rfl)
 
 end OrderIso

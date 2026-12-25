@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.KrullDimension
 public import Mathlib.Order.LatticeIntervals
+public import TauCeti.Order.Hom.Set
 
 /-!
 # The proper part of a bounded order
@@ -48,16 +49,17 @@ variable {α β γ : Type*} [PartialOrder α] [BoundedOrder α] [PartialOrder β
   [PartialOrder γ] [BoundedOrder γ]
 
 /-- An isomorphism of bounded orders restricts to an isomorphism of their proper parts. -/
-def properPart (e : α ≃o β) : TauCeti.ProperPart α ≃o TauCeti.ProperPart β where
-  toEquiv := e.toEquiv.subtypeEquiv fun x ↦ by simp
-  map_rel_iff' := e.map_rel_iff
+def properPart (e : α ≃o β) : TauCeti.ProperPart α ≃o TauCeti.ProperPart β :=
+  e.subtypeEquiv fun x ↦ by simp
 
 @[simp]
 lemma coe_properPart_apply (e : α ≃o β) (x : TauCeti.ProperPart α) :
-    (e.properPart x : β) = e x := (rfl)
+    (e.properPart x : β) = e x :=
+  e.subtypeEquiv_apply_coe _ x
 
 @[simp]
-lemma properPart_symm (e : α ≃o β) : e.properPart.symm = e.symm.properPart := (rfl)
+lemma properPart_symm (e : α ≃o β) : e.properPart.symm = e.symm.properPart := by
+  ext; simp [properPart]
 
 @[simp]
 lemma properPart_refl : (OrderIso.refl α).properPart = .refl _ := by
