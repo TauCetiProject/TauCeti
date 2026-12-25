@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 public import Mathlib.Topology.Compactness.SigmaCompact
 import Mathlib.Algebra.Order.Ring.Pow
@@ -83,9 +82,6 @@ double series `∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s
 * `Summable.prod_mul_of_hasSum_one`, `HasSum.tsum_mul_of_hasSum_one`: mixing nonnegative
   families `ν i` summing to one with nonnegative summable weights `a i` gives a summable family
   on the product, and the mixture `∑' i, a i * ν i m` sums to `∑' i, a i`.
-* `TauCeti.exists_summable_bound_of_norm_add_le`: continuous functions `T n` on a proper metric
-  space with `‖T (M + k) q‖ ≤ u k` on a ball, `u` summable, are bounded on the ball by a summable
-  sequence at every index.
 * `TauCeti.exists_pos_forall_summable_mul`: positive weights `c i` making `∑' i, c i * F i x`
   summable everywhere, for countably many continuous real functions `F i` on a `σ`-compact space.
 * `TauCeti.summable_of_monotoneOn_Icc`: a series of functions monotone on `[a, b]` that
@@ -565,27 +561,6 @@ theorem summable_and_tsum_le_of_le_mul {α : Type*} {f g : α → ℝ} {M b : �
   calc ∑' a, f a ≤ ∑' a, M * g a := hfs.tsum_le_tsum hle hMg
     _ = M * ∑' a, g a := tsum_mul_left
     _ ≤ M * b := mul_le_mul_of_nonneg_left hsum hM
-
-/-- A sequence of continuous functions on a proper metric space that is bounded on a ball about `p`
-from the index `M` on by a summable sequence, `‖T (M + k) q‖ ≤ u k`, is bounded on that ball at
-every index by a summable sequence: the first `M` functions are bounded on the compact closed
-ball. -/
-theorem exists_summable_bound_of_norm_add_le {X F : Type*} [PseudoMetricSpace X] [ProperSpace X]
-    [SeminormedAddCommGroup F] {T : ℕ → X → F} (hT : ∀ n, Continuous (T n)) {p : X} {ε : ℝ}
-    {M : ℕ} {u : ℕ → ℝ} (hu : Summable u)
-    (hbound : ∀ k, ∀ q ∈ Metric.ball p ε, ‖T (M + k) q‖ ≤ u k) :
-    ∃ v : ℕ → ℝ, Summable v ∧ ∀ n, ∀ q ∈ Metric.ball p ε, ‖T n q‖ ≤ v n := by
-  choose B hB using fun n ↦ (isCompact_closedBall p ε).exists_bound_of_continuousOn
-    (hT n).continuousOn
-  refine ⟨fun n ↦ if n < M then B n else u (n - M), ?_, fun n q hq ↦ ?_⟩
-  · rw [← summable_nat_add_iff M]
-    exact hu.congr fun k ↦ by simp
-  · dsimp only
-    split_ifs with hn
-    · exact hB n q (Metric.ball_subset_closedBall hq)
-    · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (not_lt.mp hn)
-      rw [Nat.add_sub_cancel_left]
-      exact hbound k q hq
 
 /-- Countably many continuous real functions on a `σ`-compact space admit positive weights `c i`
 for which the series `∑' i, c i * F i x` is summable at every point `x`. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
 
 /-!
@@ -31,6 +32,10 @@ at or beyond `N` is bounded in norm by the tail `∑' k, ‖r (k + N)‖`
 If the norms of the functions `u i` are bounded on a set `K` by the terms `g i` of a summable real
 series, then the series of suprema over `K` of these norms is summable
 (`TauCeti.summable_iSup_norm_of_le`). This is the comparison test behind normal convergence.
+
+For continuous functions on a proper metric space, a summable bound on their norms on a ball
+from some index onward extends to a summable bound at every index
+(`TauCeti.exists_summable_bound_of_norm_add_le`).
 
 A family whose finite partial sums are not Cauchy, for instance a non-summable family in a complete
 space, has pairwise disjoint finite blocks whose sums all have norm at least some fixed `ε > 0`
@@ -167,6 +172,27 @@ theorem summable_iSup_norm_of_le {ι α E : Type*} [SeminormedAddGroup E] {u : �
   · simp
   exact hg.of_nonneg_of_le (fun _ ↦ Real.iSup_nonneg fun _ ↦ norm_nonneg _)
     fun i ↦ Real.iSup_le (fun x ↦ hu i x x.property) ((norm_nonneg _).trans (hu i w hw))
+
+/-- A sequence of continuous functions on a proper metric space that is bounded on a ball about `p`
+from the index `M` on by a summable sequence, `‖T (M + k) q‖ ≤ u k`, is bounded on that ball at
+every index by a summable sequence: the first `M` functions are bounded on the compact closed
+ball. -/
+theorem exists_summable_bound_of_norm_add_le {X F : Type*} [PseudoMetricSpace X] [ProperSpace X]
+    [SeminormedAddCommGroup F] {T : ℕ → X → F} (hT : ∀ n, Continuous (T n)) {p : X} {ε : ℝ}
+    {M : ℕ} {u : ℕ → ℝ} (hu : Summable u)
+    (hbound : ∀ k, ∀ q ∈ Metric.ball p ε, ‖T (M + k) q‖ ≤ u k) :
+    ∃ v : ℕ → ℝ, Summable v ∧ ∀ n, ∀ q ∈ Metric.ball p ε, ‖T n q‖ ≤ v n := by
+  choose B hB using fun n ↦ (isCompact_closedBall p ε).exists_bound_of_continuousOn
+    (hT n).continuousOn
+  refine ⟨fun n ↦ if n < M then B n else u (n - M), ?_, fun n q hq ↦ ?_⟩
+  · rw [← summable_nat_add_iff M]
+    exact hu.congr fun k ↦ by simp
+  · dsimp only
+    split_ifs with hn
+    · exact hB n q (Metric.ball_subset_closedBall hq)
+    · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (not_lt.mp hn)
+      rw [Nat.add_sub_cancel_left]
+      exact hbound k q hq
 
 open Function in
 /-- A family whose finite partial sums are not Cauchy has pairwise disjoint finite blocks whose

@@ -12,7 +12,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.UniformLimit
-import TauCeti.Topology.Algebra.InfiniteSum.Real
+import TauCeti.Analysis.Normed.Group.InfiniteSum
 
 /-!
 # Analyticity of series of entire functions in several variables
