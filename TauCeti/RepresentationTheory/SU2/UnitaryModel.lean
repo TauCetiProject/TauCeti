@@ -46,6 +46,7 @@ on `e_i` by `e^{2imθ}`, and the models `d ↦ unitaryModel d` form a skeleton o
 
 * `TauCeti.SU2.isUnitary_unitaryModel`: the unitary model is unitary.
 * `TauCeti.SU2.isIrreducible_unitaryModel`: it is irreducible.
+* `TauCeti.SU2.character_unitaryModel`: its character is that of `Symᵈ(ℂ²)`.
 * `TauCeti.SU2.unitaryModel_torusExp_single`: the torus acts on `e_i` by `e^{2imθ}`.
 * `TauCeti.SU2.unitaryModel_torusExp_pi`: the centre element `torusExp π = -1` acts by the
   scalar `(-1)^d`.
@@ -260,6 +261,14 @@ theorem isUnitary_unitaryModel : (unitaryModel d).IsUnitary :=
         ← inner_monomialScale_monomialScale, ContinuousLinearEquiv.apply_symm_apply,
         ContinuousLinearEquiv.apply_symm_apply]
 
+/-- The character of the unitary model of spin `d / 2` is the character of `Symᵈ(ℂ²)`: the
+transport by `monomialScale d` does not change the trace. -/
+@[simp]
+theorem character_unitaryModel :
+    ContRepresentation.character (unitaryModel d) (continuous_unitaryModel d) =
+      symPowerCharacter d := by
+  simp only [unitaryModel, ContinuousLinearEquiv.character_congr, character_symPowerModel]
+
 /-- The unitary model is irreducible, being a transport of `Symᵈ(ℂ²)`. -/
 theorem isIrreducible_unitaryModel : (unitaryModel d).toRepresentation.IsIrreducible :=
   (monomialScale d).isIrreducible_congr (isIrreducible_symPowerModel d)
@@ -321,6 +330,14 @@ theorem irrepModel_dim : (irrepModel d).dim = d + 1 := (rfl)
 
 @[simp]
 theorem irrepModel_rep : (irrepModel d).rep = unitaryModel d := (rfl)
+
+/-- The character of `irrepModel d` is the character of `Symᵈ(ℂ²)`. This is
+`TauCeti.SU2.character_unitaryModel`, stated with the projections of `irrepModel d`, for rewriting
+before `irrepModel_rep` applies. -/
+theorem character_irrepModel :
+    ContRepresentation.character (irrepModel d).rep (irrepModel d).continuous_rep =
+      symPowerCharacter d :=
+  character_unitaryModel d
 
 /-- **The unitary dual of `SU(2)`.** The unitary models `irrepModel d`, `d : ℕ`, are pairwise
 inequivalent, and every continuous unitary irreducible representation of `SU(2)` on a standard

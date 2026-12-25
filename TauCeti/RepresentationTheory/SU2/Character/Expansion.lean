@@ -6,12 +6,10 @@ Authors: Bastiaan J Braams
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import TauCeti.RepresentationTheory.Compact.Character.Basis
+public import TauCeti.RepresentationTheory.Compact.Character.Expansion
 public import TauCeti.RepresentationTheory.SU2.Completeness
 public import TauCeti.RepresentationTheory.SU2.UnitaryModel
 
-import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.RepresentationTheory.SU2.MatrixElement.Character
 import TauCeti.RepresentationTheory.SU2.Weyl.Character
 import TauCeti.RepresentationTheory.SU2.Weyl.Angle
 
@@ -20,7 +18,8 @@ import TauCeti.RepresentationTheory.SU2.Weyl.Angle
 
 The irreducible characters `χ_d` of `SU(2)`, those of the symmetric powers `Symᵈ(ℂ²)`, are a Hilbert
 basis of the class functions in `L²(SU(2))`: this is `TauCeti.characterBasis` for the skeleton
-`TauCeti.SU2.irrepModel`. This file states the resulting expansion
+`TauCeti.SU2.irrepModel`. This file specializes the expansion of class functions of a compact group
+in characters (`TauCeti/RepresentationTheory/Compact/Character/Expansion.lean`) to `SU(2)`:
 
 `f = Σ_d (∫ f conj χ_d) χ_d`
 
@@ -29,8 +28,9 @@ function `f` that is invariant under conjugation almost everywhere, with the sum
 in the mean. A continuous class function is an example. Parseval's formula is
 `∫ |f|² = Σ_d |∫ f conj χ_d|²`.
 
-In the angle `θ` of the maximal torus, where `χ_d = sin((d + 1)θ) / sin θ`, the coefficient of a
-class function is a sine coefficient:
+In the angle `θ` of the maximal torus, where `sin θ · χ_d = sin((d + 1)θ)` (so
+`χ_d = sin((d + 1)θ) / sin θ` when `sin θ ≠ 0`), the coefficient of a class function is a sine
+coefficient:
 `∫ f conj χ_d = (2/π) ∫₀^π f(diag(e^{iθ}, e^{−iθ})) sin θ sin((d + 1)θ) dθ`.
 
 ## Main results
@@ -60,15 +60,6 @@ namespace TauCeti
 
 namespace SU2
 
-/-- The character of the unitary model of spin `d / 2` is the character of `Symᵈ(ℂ²)`. -/
-theorem character_unitaryModel (d : ℕ) :
-    ContRepresentation.character (unitaryModel d) (continuous_unitaryModel d) =
-      symPowerCharacter d := by
-  ext g
-  rw [symPowerCharacter_apply, ← sum_matrixElement_self, ContRepresentation.character_apply,
-    LinearMap.trace_eq_sum_inner _ (EuclideanSpace.basisFun _ ℂ)]
-  simp [matrixElement_def]
-
 /-- The element at `d` of the basis of characters of the class functions is the class in
 `L²(SU(2))` of the character of `Symᵈ(ℂ²)`. -/
 theorem coe_characterFamily_irrepModel (d : ℕ) :
@@ -84,12 +75,7 @@ theorem characterBasis_irrepModel_repr_apply
     (f : classFunctionLp ℂ ℂ 2 (haarProb SU2)) (d : ℕ) :
     (characterBasis isIrrepSkeleton_irrepModel).repr f d =
       ∫ g, (f : Lp ℂ 2 (haarProb SU2)) g * conj ((symPower d).character g) ∂haarProb SU2 := by
-  rw [HilbertBasis.repr_apply_apply, coe_characterBasis, Submodule.coe_inner,
-    coe_characterFamily_irrepModel, L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) (haarProb SU2) (symPowerCharacter d)]
-    with g hg
-  rw [hg, symPowerCharacter_apply, RCLike.inner_apply]
+  simp only [characterBasis_repr_apply, character_irrepModel, symPowerCharacter_apply]
 
 /-- **The expansion of a class function in characters**, in `L²(SU(2))`:
 `f = Σ_d (∫ f conj χ_d) χ_d`. -/
@@ -97,26 +83,9 @@ theorem hasSum_integral_mul_conj_character_smul {f : Lp ℂ 2 (haarProb SU2)}
     (hf : f ∈ classFunctionLp ℂ ℂ 2 (haarProb SU2)) :
     HasSum (fun d : ℕ ↦ (∫ g, f g * conj ((symPower d).character g) ∂haarProb SU2) •
       ContinuousMap.toLp 2 (haarProb SU2) ℂ (symPowerCharacter d)) f := by
-  have h := ((characterBasis isIrrepSkeleton_irrepModel).hasSum_repr ⟨f, hf⟩).mapL
-    (classFunctionLp ℂ ℂ 2 (haarProb SU2)).subtypeL
-  simpa only [map_smul, characterBasis_irrepModel_repr_apply, coe_characterBasis,
-    Submodule.subtypeL_apply, coe_characterFamily_irrepModel] using h
-
-/-- The class in `L²(SU(2))` of a function that is invariant under each conjugation almost
-everywhere is a class function. -/
-private theorem toLp_mem_classFunctionLp_of_ae {f : SU2 → ℂ} (hf : MemLp f 2 (haarProb SU2))
-    (hconj : ∀ u : SU2, (fun g ↦ f (u * g * u⁻¹)) =ᵐ[haarProb SU2] f) :
-    hf.toLp f ∈ classFunctionLp ℂ ℂ 2 (haarProb SU2) :=
-  mem_classFunctionLp_iff_ae.2 fun u ↦
-    ((measurePreserving_conj (haarProb SU2) u).quasiMeasurePreserving.ae_eq_comp
-      hf.coeFn_toLp).trans ((hconj u).trans hf.coeFn_toLp.symm)
-
-/-- The coefficients of `f` and of its class in `L²(SU(2))` agree. -/
-private theorem integral_toLp_mul_conj_character {f : SU2 → ℂ} (hf : MemLp f 2 (haarProb SU2))
-    (d : ℕ) :
-    ∫ g, hf.toLp f g * conj ((symPower d).character g) ∂haarProb SU2 =
-      ∫ g, f g * conj ((symPower d).character g) ∂haarProb SU2 :=
-  integral_congr_ae (hf.coeFn_toLp.mono fun g hg ↦ by simp only [hg])
+  simpa only [ContRepresentation.characterLp_def, character_irrepModel,
+    symPowerCharacter_apply] using
+    TauCeti.hasSum_integral_mul_conj_character_smul isIrrepSkeleton_irrepModel hf
 
 /-- **The expansion of a class function in characters**, as convergence in the mean. If `f` is
 square-integrable on `SU(2)` and, for each `u`, `f(u g u⁻¹) = f(g)` for almost every `g`, then the
@@ -127,16 +96,8 @@ theorem tendsto_eLpNorm_sub_sum_character {f : SU2 → ℂ} (hf : MemLp f 2 (haa
     Tendsto (fun s : Finset ℕ ↦ eLpNorm (fun g ↦ f g - ∑ d ∈ s,
       (∫ h, f h * conj ((symPower d).character h) ∂haarProb SU2) * (symPower d).character g)
         2 (haarProb SU2)) atTop (𝓝 0) := by
-  have h := hasSum_integral_mul_conj_character_smul (toLp_mem_classFunctionLp_of_ae hf hconj)
-  simp only [integral_toLp_mul_conj_character, ← map_smul] at h
-  have h' := (Lp.tendsto_Lp_iff_tendsto_eLpNorm _ f hf).1 h
-  refine h'.congr fun s ↦ ?_
-  rw [← map_sum, eLpNorm_sub_comm]
-  refine eLpNorm_congr_ae ?_
-  filter_upwards [ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) (haarProb SU2) (∑ d ∈ s,
-    (∫ h, f h * conj ((symPower d).character h) ∂haarProb SU2) • symPowerCharacter d)] with g hg
-  rw [Pi.sub_apply, hg]
-  simp
+  simpa only [character_irrepModel, symPowerCharacter_apply] using
+    TauCeti.tendsto_eLpNorm_sub_sum_character isIrrepSkeleton_irrepModel hf hconj
 
 /-- **Parseval's formula for class functions on `SU(2)`**: `∫ |f|² = Σ_d |∫ f conj χ_d|²` for a
 square-integrable `f` that is invariant under each conjugation almost everywhere. -/
@@ -145,10 +106,8 @@ theorem hasSum_norm_sq_integral_mul_conj_character {f : SU2 → ℂ}
     (hconj : ∀ u : SU2, (fun g ↦ f (u * g * u⁻¹)) =ᵐ[haarProb SU2] f) :
     HasSum (fun d : ℕ ↦ ‖∫ g, f g * conj ((symPower d).character g) ∂haarProb SU2‖ ^ 2)
       (∫ g, ‖f g‖ ^ 2 ∂haarProb SU2) := by
-  have h := (characterBasis isIrrepSkeleton_irrepModel).hasSum_norm_inner_sq
-    ⟨_, toLp_mem_classFunctionLp_of_ae hf hconj⟩
-  simpa only [← HilbertBasis.repr_apply_apply, characterBasis_irrepModel_repr_apply,
-    integral_toLp_mul_conj_character, ← Submodule.norm_coe, hf.norm_toLp_sq] using h
+  simpa only [character_irrepModel, symPowerCharacter_apply] using
+    TauCeti.hasSum_norm_sq_integral_mul_conj_character isIrrepSkeleton_irrepModel hf hconj
 
 /-- **The coefficient of a class function at `χ_d` is a sine coefficient**:
 `∫ f conj χ_d = (2/π) ∫₀^π f(diag(e^{iθ}, e^{−iθ})) sin θ sin((d + 1)θ) dθ`. If `f conj χ_d` is not

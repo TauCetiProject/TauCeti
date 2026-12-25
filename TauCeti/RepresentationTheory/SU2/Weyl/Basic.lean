@@ -34,7 +34,7 @@ the circle parametrisation `z ↦ diag (z, z⁻¹)` as a homomorphism
 `TauCeti.SU2.weylAut : W → MulAut Circle`. It is faithful, and its nontrivial element is inversion.
 That is the sense in which the characters of `SU(2)` are `W`-invariant functions on `T`; the
 evenness of characters that this yields is proved in
-`TauCeti/RepresentationTheory/SU2/Character.lean`.
+`TauCeti/RepresentationTheory/SU2/Character/Basic.lean`.
 
 ## Main definitions
 
