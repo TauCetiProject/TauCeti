@@ -38,7 +38,7 @@ theorem walshCoeff_singleton_eq_rademacherCoeff {ι E : Type*} [Fintype ι] [Dec
     walshCoeff f {i} = rademacherCoeff ℝ (f ∘ signCubeEquiv ι) i := by
   rw [walshCoeff_eq_inv_card_smul_sum, rademacherCoeff_apply,
     ← Fintype.card_congr (signCubeEquiv ι), ← (signCubeEquiv ι).sum_comp]
-  simp only [walsh_singleton_signCubeEquiv, Int.cast_smul_eq_zsmul, Units.smul_def,
+  simp only [walsh_singleton_signCubeEquiv_smul, Units.smul_def,
     Function.comp_apply]
 
 variable {ι E F : Type*} [Fintype ι] [DecidableEq ι]
@@ -104,7 +104,7 @@ theorem _root_.Equiv.rademacherProjection_comp_piCongrLeft
   have h : (fun x ↦ ∑ i, walsh {i} x • v i) ∘ signCubeEquiv ι =
       (fun ε : ι → ℤˣ ↦ ∑ i, ε i • v i) := by
     ext ε
-    simp [Int.cast_smul_eq_zsmul, Units.smul_def]
+    exact sum_walsh_singleton_signCubeEquiv_smul ε v
   ext x
   simp only [rademacherProjection_apply, walshCoeff_singleton_eq_rademacherCoeff,
     h, rademacherCoeff_sum_units_smul]
