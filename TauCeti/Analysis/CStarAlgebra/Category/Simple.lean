@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Category.Basic
 public import TauCeti.CategoryTheory.Dagger.Biproduct
 public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
-public import TauCeti.CategoryTheory.Semisimple.Basic
 public import Mathlib.CategoryTheory.Simple
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import TauCeti.CategoryTheory.Semisimple.Basic
 import TauCeti.Analysis.CStarAlgebra.Category.Order
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.FiniteSpectrum
 import TauCeti.CategoryTheory.Dagger.Isometry
