@@ -11,7 +11,6 @@ import Mathlib.Algebra.Module.Torsion.Field
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Derivative
-import TauCeti.Data.Nat.Factorial.Field
 import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -236,8 +235,15 @@ theorem derivative_gegenbauer (lam : R) (n : ℕ) :
       coeff_gegenbauer_add_two_mul, show m + 1 + k = m + k + 1 by omega,
       ascPochhammer_succ_eval_left]
     simp only [Algebra.smul_def]
-    have hq := Nat.algebraMap_pow_div_factorial_mul_factorial_succ (A := R) (2 : ℚ) m k
-    rw [map_ofNat] at hq
+    have hq : algebraMap ℚ R ((2 : ℚ) ^ (m + 1) / (k ! * (m + 1)!)) * ((m : R) + 1) =
+        2 * algebraMap ℚ R ((2 : ℚ) ^ m / (k ! * m !)) := by
+      have h : (2 : ℚ) ^ (m + 1) / (k ! * (m + 1)!) * ((m : ℚ) + 1) =
+          2 * ((2 : ℚ) ^ m / (k ! * m !)) := by
+        rw [Nat.factorial_succ]
+        push_cast
+        field_simp
+        ring
+      simpa [map_ofNat] using congrArg (algebraMap ℚ R) h
     linear_combination ((-1 : R) ^ k * (lam * (ascPochhammer R (m + k)).eval (lam + 1))) * hq
   · push Not at h
     rw [coeff_gegenbauer_eq_zero_of_forall lam (fun k hk ↦ h k (by omega)),

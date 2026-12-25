@@ -8,11 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
-import Mathlib.Analysis.Normed.Ring.InfiniteSum
-import Mathlib.RingTheory.PowerSeries.Derivative
-import TauCeti.Analysis.Analytic.Binomial
+import TauCeti.Analysis.SpecialFunctions.Jacobi.Gegenbauer.GeneratingFunction
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 
@@ -28,10 +25,10 @@ sign corrected for `h < -1`).
 Let `w` be a square root of `z² - 1`, so that `1 - 2zh + h² = (1 - (z + w)h)(1 - (z - w)h)` and
 `(z + w)(z - w) = 1`. The first expansion holds for `|h| < min (|z + w|, |z - w|)`, and the second
 for `|h| > max (|z + w|, |z - w|)`; on `-1 ≤ x ≤ 1` both moduli are `1`, and for `x ≥ 1` they are
-`x ∓ (x² - 1)^{1/2}`. In `ℂ⟦X⟧` Bonnet's recurrence gives `(1 - 2zX + X²) G² = 1` for the
-formal generating function `G = ∑ₙ Pₙ(z) Xⁿ`, so `G` is the product of the binomial series of
-`(1 - (z ± w)X)^{-1/2}`; on the disc both series converge absolutely and the product of their sums
-is the principal power, because both factors have positive real part.
+`x ∓ (x² - 1)^{1/2}`. Since `Pₙ = Cₙ^{(1/2)}` (`TauCeti.eval_gegenbauer_one_div_two`), the first
+expansion is the case `λ = 1/2` of the generating function of the Gegenbauer polynomials,
+`Polynomial.hasSum_gegenbauer_cpow`, and the formal generating function `G = ∑ₙ Pₙ(z) Xⁿ` in `ℂ⟦X⟧`
+is the binomial power `(1 - 2zX + X²)^{-1/2}` (`Polynomial.mk_eval_gegenbauer`).
 
 ## Main results
 
@@ -60,7 +57,10 @@ Adapted from lean-DLMF (https://github.com/bjbraams/lean-DLMF),
 `DLMF/Legendre/GeneratingPolynomials.lean` (`GeneratingSeries.generatingSeries_ode`,
 `GeneratingSeries.quadratic_generatingSeries_sq`, `GeneratingSeries.sq_inj`,
 `GeneratingSeries.binomialSeries_mul`, `GeneratingSeries.generating`), rewritten for Mathlib's
-`Polynomial.shiftedLegendre` and Mathlib's binomial series.
+`Polynomial.shiftedLegendre`. The argument with the formal generating series and the two binomial
+series is carried out for the Gegenbauer polynomials in
+`TauCeti/RingTheory/Polynomial/Jacobi/Gegenbauer/GeneratingFunction.lean` and
+`TauCeti/Analysis/SpecialFunctions/Jacobi/Gegenbauer/GeneratingFunction.lean`.
 
 ## References
 
@@ -80,107 +80,19 @@ theorem legP_zero (z : ℂ) :
     ((shiftedLegendre 0).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) = 1 := by
   simp
 
-/-- Bonnet's recurrence as a differential equation for the formal generating function
-`G = ∑ₙ Pₙ(z) Xⁿ`: `(1 - 2zX + X²) G' = (z - X) G`. -/
-private theorem mk_legP_ode (z : ℂ) :
-    (1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2) *
-        PowerSeries.derivative (PowerSeries.mk fun n =>
-          ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)) =
-      (PowerSeries.C z - PowerSeries.X) * PowerSeries.mk fun n =>
-          ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) := by
-  have h0 : 2 * ((shiftedLegendre 2).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) =
-      3 * z ^ 2 - 1 := by
-    have h := TauCeti.legP_succ_succ 0 z
-    simp only [Nat.cast_zero, zero_add, mul_zero, legP_zero, legP_one, mul_one] at h
-    linear_combination h
-  set P : ℕ → ℂ := fun n => ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)
-  -- Put each power of X on the left so coefficient extraction uses the shift lemmas.
-  have hdistrib : (1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2) *
-      PowerSeries.derivative (PowerSeries.mk P) = PowerSeries.derivative (PowerSeries.mk P) -
-        PowerSeries.C (2 * z) * (PowerSeries.X * PowerSeries.derivative (PowerSeries.mk P)) +
-        PowerSeries.X * (PowerSeries.X * PowerSeries.derivative (PowerSeries.mk P)) := by ring
-  rw [hdistrib, sub_mul, mul_comm (PowerSeries.C z)]
-  ext n
-  rcases n with _ | _ | n
-  · simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_zero_X_mul,
-      PowerSeries.coeff_derivative, PowerSeries.coeff_mk, PowerSeries.coeff_mul_C]
-    simp only [P, zero_add, legP_zero, legP_one, Nat.cast_zero, mul_one, mul_zero, sub_zero,
-      add_zero, one_mul]
-  · simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul,
-      PowerSeries.coeff_zero_X_mul, PowerSeries.coeff_derivative, PowerSeries.coeff_mk,
-      PowerSeries.coeff_mul_C]
-    simp only [P, zero_add, Nat.reduceAdd, Nat.cast_one, legP_zero, legP_one, Nat.cast_zero,
-      mul_one, add_zero]
-    linear_combination h0
-  · simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul,
-      PowerSeries.coeff_derivative, PowerSeries.coeff_mk, PowerSeries.coeff_mul_C]
-    have := TauCeti.legP_succ_succ (n + 1) z
-    push_cast at this ⊢
-    linear_combination this
-
 /-- The formal generating function `G = ∑ₙ Pₙ(z) Xⁿ` of the Legendre polynomials satisfies
 `(1 - 2zX + X²) G² = 1` in `ℂ⟦X⟧`: `G` is the formal power series of `(1 - 2zX + X²)^{-1/2}`. -/
 theorem mk_legP_sq_mul_eq_one (z : ℂ) :
     (1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2) *
         (PowerSeries.mk fun n =>
           ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)) ^ 2 = 1 := by
-  set G : PowerSeries ℂ := PowerSeries.mk fun n =>
-    ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)
-  refine PowerSeries.derivative.ext ?_ ?_
-  · -- `(QG²)' = Q'G² + 2G (QG') = Q'G² + 2(z - X)G² = 0`
-    have hQ : PowerSeries.derivative
-        (1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2) =
-          -PowerSeries.C (2 * z) + 2 * PowerSeries.X := by
-      simp [two_mul]
-    have hC : PowerSeries.C (2 * z) = 2 * PowerSeries.C z := by rw [map_mul, map_ofNat]
-    rw [Derivation.leibniz, PowerSeries.derivative_pow, hQ]
-    simp only [Derivation.map_one_eq_zero, hC, smul_eq_mul, Nat.add_one_sub_one, pow_one,
-      Nat.cast_ofNat]
-    have h := mk_legP_ode z
-    rw [hC] at h
-    linear_combination (2 * G) * h
-  · simp only [map_mul, map_add, map_sub, map_pow, map_one, PowerSeries.constantCoeff_C,
-      PowerSeries.constantCoeff_X, mul_zero, sub_zero, zero_pow two_ne_zero, add_zero,
-      G, PowerSeries.constantCoeff_mk, legP_zero, one_pow, mul_one]
-
-/-- The formal generating function of the Legendre polynomials at `z` is the product of the
-binomial series of `(1 - ζ₁X)^{-1/2}` and `(1 - ζ₂X)^{-1/2}` when `ζ₁ + ζ₂ = 2z` and `ζ₁ζ₂ = 1`. -/
-private theorem rescale_binomialSeries_mul_eq_mk_legP {z ζ₁ ζ₂ : ℂ} (hs : ζ₁ + ζ₂ = 2 * z)
-    (hp : ζ₁ * ζ₂ = 1) :
-    PowerSeries.rescale (-ζ₁) (PowerSeries.binomialSeries ℂ (-1 / 2 : ℂ)) *
-        PowerSeries.rescale (-ζ₂) (PowerSeries.binomialSeries ℂ (-1 / 2 : ℂ)) =
-      PowerSeries.mk fun n => ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) := by
-  have hB (ζ : ℂ) :
-      PowerSeries.rescale (-ζ) (PowerSeries.binomialSeries ℂ (-1 / 2 : ℂ)) =
-        (1 - PowerSeries.C ζ * PowerSeries.X).binomialPow (-1 / 2 : ℂ) := by
-    rw [← PowerSeries.binomialPow_one_add_X,
-      PowerSeries.rescale_binomialPow (by simp)]
-    simp only [map_add, map_one, PowerSeries.rescale_X, map_neg, neg_mul, sub_eq_add_neg]
-  have hQ : 1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2 =
-      (1 - PowerSeries.C ζ₁ * PowerSeries.X) * (1 - PowerSeries.C ζ₂ * PowerSeries.X) := by
-    rw [← hs, map_add]
-    have : PowerSeries.C ζ₁ * PowerSeries.C ζ₂ = (1 : PowerSeries ℂ) := by
-      rw [← map_mul, hp, map_one]
-    linear_combination -(PowerSeries.X ^ 2 : PowerSeries ℂ) * this
-  rw [hB, hB, ← PowerSeries.binomialPow_mul (by simp) (by simp), ← hQ]
-  set Q := 1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2
-  set G := PowerSeries.mk fun n =>
-    ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)
-  have hQ0 : PowerSeries.constantCoeff Q = 1 := by simp [Q]
-  have hG0 : PowerSeries.constantCoeff G = 1 := by
-    simp only [G, PowerSeries.constantCoeff_mk, legP_zero]
-  -- Squaring is injective on series with constant coefficient one.
-  apply (PowerSeries.binomialPow_left_inj
-    (PowerSeries.constantCoeff_binomialPow hQ0 _) hG0 (Units.mk0 (2 : ℂ) (by norm_num))).mp
-  simp only [Units.val_mk0]
-  rw [PowerSeries.binomialPow_ofNat (PowerSeries.constantCoeff_binomialPow hQ0 _) 2,
-    PowerSeries.binomialPow_ofNat hG0 2]
-  have hQne : Q ≠ 0 := by
-    intro h
-    simp [h] at hQ0
-  refine mul_right_cancel₀ hQne ?_
-  rw [PowerSeries.pow_binomialPow_mul_eq_one hQ0 (by norm_num : 2 • (-1 / 2 : ℂ) = -1)]
-  exact ((mul_comm _ _).trans (mk_legP_sq_mul_eq_one z)).symm
+  set Q : PowerSeries ℂ := 1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2
+  have hG : (PowerSeries.mk fun n =>
+      ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)) =
+        Q.binomialPow (-(1 / 2) : ℂ) := by
+    simp only [Q, ← mk_eval_gegenbauer, TauCeti.eval_gegenbauer_one_div_two]
+  rw [hG, mul_comm]
+  exact PowerSeries.pow_binomialPow_mul_eq_one (by simp [Q]) (by norm_num)
 
 /-- The generating function of the Legendre polynomials in the product form: if
 `ζ₁ + ζ₂ = 2z`, `ζ₁ζ₂ = 1` and `|hζ₁|, |hζ₂| < 1`, then `∑ₙ Pₙ(z) hⁿ = (1 - 2zh + h²)^{-1/2}`. -/
@@ -188,25 +100,9 @@ private theorem hasSum_legP_mul_pow_of_add_of_mul {z ζ₁ ζ₂ h : ℂ} (hs : 
     (hp : ζ₁ * ζ₂ = 1) (h₁ : ‖h * ζ₁‖ < 1) (h₂ : ‖h * ζ₂‖ < 1) :
     HasSum (fun n : ℕ => ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) * h ^ n)
       ((1 - 2 * z * h + h ^ 2) ^ (-1 / 2 : ℂ)) := by
-  obtain ⟨hs₁, hB₁⟩ := summable_norm_and_hasSum_rescale_binomialSeries (-1 / 2) h₁
-  obtain ⟨hs₂, hB₂⟩ := summable_norm_and_hasSum_rescale_binomialSeries (-1 / 2) h₂
-  have hprod := tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm hs₁ hs₂
-  rw [hB₁.tsum_eq, hB₂.tsum_eq] at hprod
-  have hre (ζ : ℂ) (hζ : ‖h * ζ‖ < 1) : 0 < (1 - h * ζ).re := by
-    have := Complex.re_le_norm (h * ζ)
-    simp only [sub_re, one_re]
-    linarith
-  rw [show 1 - 2 * z * h + h ^ 2 = (1 - h * ζ₁) * (1 - h * ζ₂) by
-      rw [← hs]; linear_combination -h ^ 2 * hp,
-    TauCeti.mul_cpow_of_re_pos (hre ζ₁ h₁) (hre ζ₂ h₂), hprod]
-  refine (summable_norm_sum_mul_antidiagonal_of_summable_norm hs₁ hs₂).of_norm.hasSum.congr_fun
-    fun n => ?_
-  have hc := congrArg (PowerSeries.coeff n) (rescale_binomialSeries_mul_eq_mk_legP hs hp)
-  rw [PowerSeries.coeff_mk, PowerSeries.coeff_mul] at hc
-  rw [← hc, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun kl hkl => ?_
-  rw [← Finset.mem_antidiagonal.1 hkl, pow_add]
-  ring
+  rw [mul_comm] at h₁ h₂
+  have hG := hasSum_gegenbauer_cpow (1 / 2) hs hp h₁ h₂
+  simpa only [TauCeti.eval_gegenbauer_one_div_two, ← neg_div] using hG
 
 /-- The two roots associated to a Legendre argument have product and norm product one. -/
 private theorem legP_roots_mul_and_norm {z w : ℂ} (hw : w ^ 2 = z ^ 2 - 1) :

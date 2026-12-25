@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Polynomial.Jacobi.Gegenbauer.GeneratingFunction
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
@@ -34,6 +35,12 @@ Cauchy product is the series above. For real `t` with `|t| ≤ 1` one takes `|w|
 * NIST *Digital Library of Mathematical Functions*, formulas 18.5.11 and 18.12.4.
 * N. Ja. Vilenkin, A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 2,
   §9.3.7 (1).
+
+The factorization and the Cauchy product of the two binomial series generalize, from the exponent
+`-1/2` to `-λ`, an argument for the Legendre polynomials (now in
+`TauCeti/Analysis/SpecialFunctions/Legendre/GeneratingFunction.lean` as the case `λ = 1/2`), adapted
+from B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), file
+`DLMF/Legendre/GeneratingPolynomials.lean`.
 -/
 
 public section
@@ -69,13 +76,11 @@ real `λ`, and for `|t| ≤ 1` and `|z| < 1`, `∑_l C_l^{(λ)}(t) zˡ = (1 - 2t
 theorem hasSum_gegenbauer (lam : ℝ) {t z : ℝ} (ht : |t| ≤ 1) (hz : |z| < 1) :
     HasSum (fun l : ℕ ↦ (gegenbauer lam l).eval t * z ^ l)
       ((1 - 2 * t * z + z ^ 2) ^ (-lam)) := by
-  have hsq : √(1 - t ^ 2) ^ 2 = 1 - t ^ 2 :=
-    Real.sq_sqrt (sub_nonneg.mpr ((sq_le_one_iff_abs_le_one t).mpr ht))
   -- `w = t + i √(1 - t²)` has modulus `1` and real part `t`.
   set w : ℂ := ⟨t, √(1 - t ^ 2)⟩
   have hnorm : ‖w‖ = 1 := by
-    rw [Complex.norm_def, Complex.normSq_mk, ← pow_two, ← pow_two, hsq, add_sub_cancel,
-      Real.sqrt_one]
+    rw [Complex.norm_def, Complex.normSq_mk, ← pow_two, ← pow_two, Real.sq_sqrt_one_sub_sq ht,
+      add_sub_cancel, Real.sqrt_one]
   have hlt {u : ℂ} (hu : ‖u‖ = 1) : ‖u * z‖ < 1 := by
     rwa [norm_mul, hu, one_mul, Complex.norm_real, Real.norm_eq_abs]
   have hbase : 0 ≤ 1 - 2 * t * z + z ^ 2 := by

@@ -33,6 +33,11 @@ The comparison of the recurrence with the differential equation of the generatin
 the method of B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), file
 `DLMF/OrthogonalPolynomials/GegenbauerSeries.lean` (`gegenbauerSeries_ode`,
 `coeff_gegenbauerSeries_recurrence`), for ultraspherical polynomials over `ℂ`.
+
+The factorization of the generating series into two binomial series generalizes, from the exponent
+`-1/2` to `-λ`, an argument for the Legendre polynomials (now in
+`TauCeti/Analysis/SpecialFunctions/Legendre/GeneratingFunction.lean` as the case `λ = 1/2`), adapted
+from B. Braams, `lean-DLMF`, file `DLMF/Legendre/GeneratingPolynomials.lean`.
 -/
 
 public section
