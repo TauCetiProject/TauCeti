@@ -265,11 +265,10 @@ theorem apply_tameGenerator_eq_ite [DecidableEq (HeightOneSpectrum (𝓞 E))]
     exact hdv.apply_tameGenerator
   -- `χ w` is unramified at `v`, since `v` is neither `w` nor its conjugate
   have := hdv.liesOver
-  refine (hJ.isAuxPrimeData w hw).apply_eq_one_of_mem_inertiaGroup (v := v) ?_
-    hdv.mem_inertiaGroup
-  rintro (hvw | hvw)
-  · exact hwv (Set.mem_singleton_iff.1 hvw).symm
-  · exact hJ.isAuxiliarySet.conjPlace_notMem_self hv (Set.mem_singleton_iff.1 hvw ▸ hw)
+  have hvw : v ∉ ({w} : Set _) ∪ HeightOneSpectrum.conjPlace ⁻¹' {w} := by
+    simp only [Set.mem_union, Set.mem_preimage, Set.mem_singleton_iff, not_or]
+    exact ⟨Ne.symm hwv, fun h ↦ hJ.isAuxiliarySet.conjPlace_notMem_self hv (h ▸ hw)⟩
+  exact (hJ.isAuxPrimeData w hw).apply_eq_one_of_mem_inertiaGroup hvw hdv.mem_inertiaGroup
 
 end IsTiedPrimes
 
