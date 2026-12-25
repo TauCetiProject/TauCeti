@@ -42,7 +42,7 @@ prime.
   `1`, and `{a, b}` is divisible by `ℓ` in `K₂(L)`. As `[L : K]` is prime to `ℓ`, the transfer shows
   that `{a, b}` is divisible by `ℓ` in `K₂(K)`.
 * If `ℓ = 0` in `K`, then `[K : K ^ ℓ] = ℓ`, and `K₂(K)` is `ℓ`-divisible by Bass and Tate's
-  theorem (`TauCeti.MilnorK.surjective_nsmul_degree_of_rank_le`).
+  theorem (`TauCeti.MilnorK.bijective_nsmul_degree_of_rank_le`).
 
 In degrees `n ≥ 3` the whole Milnor K-group `K_nᴹ(K)` is divisible. The only case left is a prime
 `ℓ ∣ w` in degree three. Given `a, b, c ∈ Kˣ`, the group `Kˣ / (Kˣ) ^ ℓ` has order at least `ℓ ^ 2`,
@@ -51,6 +51,8 @@ so there is `b'` with `(b', c)_{K, ℓ} = 1` which is not an `ℓ`-th power, and
 
 ## Main results
 
+* `TauCeti.MilnorK.bijective_expChar_nsmul_degree_of_isNonarchimedeanLocalField`: if `K` has
+  exponential characteristic `p`, then `K_nᴹ(K)` is uniquely `p`-divisible for `n ≥ 2`.
 * `TauCeti.SymbolGroup.isDivisible_normResidueKernel`: `U(K)` is divisible.
 * `TauCeti.SymbolGroup.range_nsmul_eq_normResidueKernel`,
   `TauCeti.SymbolGroup.divisibleSubgroup_eq_normResidueKernel`,
@@ -76,16 +78,34 @@ public section
 
 namespace TauCeti
 
+namespace MilnorK
+
+/-- For a nonarchimedean local field `K` of exponential characteristic `p`, multiplication by `p` is
+bijective on `K_nᴹ(K)` for every `n ≥ 2`. -/
+theorem bijective_expChar_nsmul_degree_of_isNonarchimedeanLocalField (K : Type*) [Field K]
+    [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] (p : ℕ) [ExpChar K p]
+    {n : ℕ} (hn : 2 ≤ n) :
+    Function.Bijective fun x : degree K n ↦ p • x :=
+  bijective_nsmul_degree_of_rank_le p ((Cardinal.toNat_eq_iff (expChar_ne_zero K p)).1
+    (IsNonarchimedeanLocalField.finrank_fieldRange_frobenius K p)).le hn
+
+end MilnorK
+
 variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
 
 namespace SymbolGroup
 
-/-- If `ℓ` is a prime with `ℓ ≠ 0` in `K` and `K` has no primitive `ℓ`-th root of unity, then every
-symbol `{a, b}` is divisible by `ℓ` in `K₂(K)`. -/
-private theorem exists_nsmul_eq_symbol_of_not_dvd {ℓ : ℕ} (hℓ : ℓ.Prime) (hK : (ℓ : K) ≠ 0)
+/-- If a prime `ℓ` does not divide the number of roots of unity of `K`, then every symbol `{a, b}`
+is divisible by `ℓ` in `K₂(K)`. -/
+private theorem exists_nsmul_eq_symbol_of_not_dvd {ℓ : ℕ} (hℓ : ℓ.Prime)
     (h : ¬ℓ ∣ Nat.card (CommGroup.torsion Kˣ)) (a b : Kˣ) :
     ∃ y : SymbolGroup K, ℓ • y = symbol a b := by
   have : Fact ℓ.Prime := ⟨hℓ⟩
+  by_cases hK : (ℓ : K) = 0
+  · have : CharP K ℓ := (CharP.charP_iff_prime_eq_zero hℓ).2 hK
+    obtain ⟨y, hy⟩ := (MilnorK.bijective_expChar_nsmul_degree_of_isNonarchimedeanLocalField K ℓ
+      le_rfl).2 ((MilnorK.degreeTwoEquiv K).symm (symbol a b))
+    exact ⟨MilnorK.degreeTwoEquiv K y, by simpa using congrArg (MilnorK.degreeTwoEquiv K) hy⟩
   have : NeZero (ℓ : K) := ⟨hK⟩
   have h1 (x : K) (hx : x ^ ℓ = 1) : x = 1 := by
     by_contra hne
@@ -110,8 +130,8 @@ private theorem exists_nsmul_eq_symbol_of_not_dvd {ℓ : ℕ} (hℓ : ℓ.Prime)
     obtain ⟨x, hx⟩ := (IsGalois.mem_range_algebraMap_iff_fixed (F := K) (E := L) _).2 fun σ ↦
       algEquiv_normResidueSymbol_unitsMap_algebraMap (n := ℓ) σ a b
     have hx1 : x = 1 := h1 x <| (algebraMap K L).injective <| by
-      rw [map_pow, hx, ← Units.val_pow_eq_pow_val, (normResidueSymbol L ℓ _ _).property,
-        Units.val_one, map_one]
+      rw [map_pow, hx, map_one]
+      exact (mem_rootsOfUnity' ℓ _).1 (normResidueSymbol L ℓ _ _).property
     exact Subtype.ext (Units.ext (by rw [← hx, hx1]; simp))
   obtain ⟨z, hz⟩ := MilnorK.exists_nsmul_eq_of_nsmul_eq_degreeMap_algebraMap (E := L) hcop
     (x := (MilnorK.degreeTwoEquiv K).symm (symbol a b)) (y := (MilnorK.degreeTwoEquiv L).symm y) <|
@@ -125,31 +145,22 @@ private theorem exists_nsmul_eq_symbol_of_not_dvd {ℓ : ℕ} (hℓ : ℓ.Prime)
 private theorem surjective_nsmul_of_prime_of_not_dvd {ℓ : ℕ} (hℓ : ℓ.Prime)
     (h : ¬ℓ ∣ Nat.card (CommGroup.torsion Kˣ)) :
     Function.Surjective fun x : SymbolGroup K ↦ ℓ • x := by
-  by_cases hK : (ℓ : K) = 0
-  · -- In characteristic `ℓ` one has `[K : K ^ ℓ] = ℓ`.
-    have : Fact ℓ.Prime := ⟨hℓ⟩
-    have : CharP K ℓ := (CharP.charP_iff_prime_eq_zero hℓ).2 hK
-    intro x
-    obtain ⟨y, hy⟩ := MilnorK.surjective_nsmul_degree_of_rank_le (F := K) ℓ
-      ((Cardinal.toNat_eq_iff hℓ.ne_zero).1
-        (IsNonarchimedeanLocalField.finrank_fieldRange_frobenius K ℓ)).le le_rfl
-      ((MilnorK.degreeTwoEquiv K).symm x)
-    exact ⟨MilnorK.degreeTwoEquiv K y, by
-      simpa using congrArg (MilnorK.degreeTwoEquiv K) hy⟩
-  · intro x
-    induction x using SymbolGroup.induction_on with
-    | symbol a b => exact exists_nsmul_eq_symbol_of_not_dvd hℓ hK h a b
-    | add x y hx hy =>
-      obtain ⟨x, rfl⟩ := hx
-      obtain ⟨y, rfl⟩ := hy
-      exact ⟨x + y, smul_add _ _ _⟩
+  intro x
+  induction x using SymbolGroup.induction_on with
+  | symbol a b => exact exists_nsmul_eq_symbol_of_not_dvd hℓ h a b
+  | add x y hx hy =>
+    obtain ⟨x, rfl⟩ := hx
+    obtain ⟨y, rfl⟩ := hy
+    exact ⟨x + y, smul_add _ _ _⟩
 
 variable (K) in
 /-- **The norm-residue kernel is `w K₂(K)`**, where `w` is the number of roots of unity of `K`. -/
 theorem range_nsmul_eq_normResidueKernel :
     (nsmulAddMonoidHom (α := SymbolGroup K) (Nat.card (CommGroup.torsion Kˣ))).range =
-      normResidueKernel K :=
-  AddSubgroup.ext fun _ ↦ (mem_normResidueKernel_iff.trans normResidueHom_eq_zero_iff).symm
+      normResidueKernel K := by
+  ext x
+  simp only [AddMonoidHom.mem_range, nsmulAddMonoidHom_apply, mem_normResidueKernel_iff,
+    normResidueHom_eq_zero_iff]
 
 variable (K) in
 /-- **The norm-residue kernel is divisible.** For every nonarchimedean local field `K`, the kernel
@@ -206,10 +217,11 @@ theorem surjective_nsmul_of_coprime {m : ℕ} (hm : m ≠ 0)
     (h : m.Coprime (Nat.card (CommGroup.torsion Kˣ))) :
     Function.Surjective fun x : SymbolGroup K ↦ m • x := fun x ↦ by
   refine (exists_nsmul_eq_normResidueHom_iff hm).1 ?_
-  refine (nsmulCoprime (G := Additive (rootsOfUnity (Nat.card (CommGroup.torsion Kˣ)) K)) ?_
-    ).surjective _
-  rw [Nat.card_congr Additive.toMul, HasEnoughRootsOfUnity.natCard_rootsOfUnity]
-  exact h.symm
+  have hcard : (Nat.card (Additive (rootsOfUnity (Nat.card (CommGroup.torsion Kˣ)) K))).Coprime
+      m := by
+    rw [Nat.card_congr Additive.toMul, HasEnoughRootsOfUnity.natCard_rootsOfUnity]
+    exact h.symm
+  simpa only [nsmulCoprime_apply] using (nsmulCoprime hcard).surjective (normResidueHom K _ x)
 
 variable (K) in
 /-- **The structure of `K₂` of a local field.** The group `K₂(K)` is noncanonically the direct sum
@@ -225,63 +237,9 @@ theorem nonempty_addEquiv_maxDivisible_prod_zmod :
     (QuotientAddGroup.quotientKerEquivOfSurjective _ normResidueHom_surjective).trans
       (hζ.isUnit_unit (NeZero.ne _)).zmodEquivRootsOfUnity.symm)⟩
 
-/-- Let `ℓ` be a prime with `μ_ℓ ⊆ K`. For `a, b, c ∈ Kˣ` there are `a', b' ∈ Kˣ` with
-`(a', b') = (a, b)` and `(b', c) = 1` for the norm-residue symbol of degree `ℓ`. -/
-private theorem exists_normResidueSymbol_eq_and_eq_one {ℓ : ℕ} [Fact ℓ.Prime]
-    [HasEnoughRootsOfUnity K ℓ] (a b c : Kˣ) :
-    ∃ a' b' : Kˣ, normResidueSymbol K ℓ a' b' = normResidueSymbol K ℓ a b ∧
-      normResidueSymbol K ℓ b' c = 1 := by
-  have hcard : Nat.card (rootsOfUnity ℓ K) = ℓ := HasEnoughRootsOfUnity.natCard_rootsOfUnity K ℓ
-  have hK : (ℓ : K) ≠ 0 :=
-    (HasEnoughRootsOfUnity.exists_isPrimitiveRoot K ℓ).choose_spec.neZero'.out
-  -- The kernel of `(-, c)` has index at most `ℓ`, so it is not contained in `(Kˣ) ^ ℓ`.
-  let χ : Kˣ →* rootsOfUnity ℓ K :=
-    .mk' (normResidueSymbol K ℓ · c) fun x y ↦ normResidueSymbol_mul_left x y c
-  obtain ⟨b', hb'c, hb'⟩ : ∃ b' ∈ χ.ker, b' ∉ powerSubgroup Kˣ ℓ := by
-    by_contra! hle
-    have hdvd := Subgroup.index_dvd_of_le (show χ.ker ≤ powerSubgroup Kˣ ℓ from hle)
-    have hχ : χ.ker.index ≤ ℓ := by
-      rw [Subgroup.index_ker]
-      exact (Subgroup.card_le_card_group _).trans_eq hcard
-    have hpos : 0 < χ.ker.index := by
-      rw [Subgroup.index_ker]
-      exact Nat.card_pos
-    have hℓ := (Fact.out : ℓ.Prime).one_lt
-    have := (Nat.le_of_dvd hpos hdvd).trans hχ
-    rw [powerSubgroup_eq_range_powMonoidHom, Subgroup.index, card_powerClasses hK, hcard] at this
-    have : ℓ * ℓ ≤ ℓ := (Nat.le_mul_of_pos_right _ (pow_pos Nat.card_pos _)).trans this
-    nlinarith
-  -- As `b'` is not an `ℓ`-th power, `(-, b')` is onto the group `μ_ℓ` of prime order.
-  obtain ⟨e, he⟩ : ∃ e, normResidueSymbol K ℓ e b' ≠ 1 := by
-    simpa using mt (forall_normResidueSymbol_eq_one_iff_right b').1 hb'
-  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1
-    (mem_zpowers_of_prime_card hcard he (g' := normResidueSymbol K ℓ a b))
-  exact ⟨e ^ k, b', by rw [normResidueSymbol_zpow_left, hk], hb'c⟩
-
 end SymbolGroup
 
 namespace MilnorK
-
-/-- If `ℓ` is a prime with `μ_ℓ ⊆ K`, then every symbol `{a, b, c}` is divisible by `ℓ` in
-`K_3ᴹ(K)`. -/
-private theorem exists_nsmul_eq_ofUnit_mul_ofUnit_mul_ofUnit {ℓ : ℕ} [Fact ℓ.Prime]
-    [HasEnoughRootsOfUnity K ℓ] (a b c : Kˣ) :
-    ∃ y ∈ degree K 3, ℓ • y = ofUnit a * (ofUnit b * ofUnit c) := by
-  obtain ⟨a', b', hab, hbc⟩ := SymbolGroup.exists_normResidueSymbol_eq_and_eq_one (ℓ := ℓ) a b c
-  -- `{a, b} = {a', b'} + ℓ y` and `{b', c} = ℓ z`.
-  obtain ⟨y, hy⟩ := SymbolGroup.normResidueHom_eq_zero_iff (n := ℓ)
-    (x := SymbolGroup.symbol a b - SymbolGroup.symbol a' b') |>.1 (by simp [hab])
-  obtain ⟨z, hz⟩ := SymbolGroup.exists_nsmul_eq_symbol_of_normResidueSymbol_eq_one hbc
-  have hy' := congrArg (fun x ↦ ((degreeTwoEquiv K).symm x : MilnorK K)) hy
-  have hz' := congrArg (fun x ↦ ((degreeTwoEquiv K).symm x : MilnorK K)) hz
-  simp only [map_nsmul, map_sub, Submodule.coe_smul_of_tower, Submodule.coe_sub,
-    coe_degreeTwoEquiv_symm_symbol] at hy' hz'
-  refine ⟨(degreeTwoEquiv K).symm y * ofUnit c + ofUnit a' * (degreeTwoEquiv K).symm z,
-    add_mem (SetLike.GradedMul.mul_mem (Submodule.coe_mem _) (ofUnit_mem_degree_one c))
-      (SetLike.GradedMul.mul_mem (i := 1) (j := 2) (ofUnit_mem_degree_one a')
-        (Submodule.coe_mem _)), ?_⟩
-  rw [smul_add, ← smul_mul_assoc, hy', ← mul_smul_comm, hz']
-  noncomm_ring
 
 /-- **Divisibility of higher Milnor K-groups.** For a nonarchimedean local field `K` of either
 characteristic and `n ≥ 3`, the group `K_nᴹ(K)` is divisible. -/
@@ -296,7 +254,31 @@ theorem surjective_nsmul_degree_of_isNonarchimedeanLocalField {n : ℕ} (hn : 3 
     have : HasEnoughRootsOfUnity K ℓ := .of_dvd K h
     refine surjective_nsmul_degree_of_forall_symbol (fun l hl ↦ ?_) hn
     obtain ⟨a, b, c, rfl⟩ := List.length_eq_three.1 hl
-    simpa [symbol_cons] using exists_nsmul_eq_ofUnit_mul_ofUnit_mul_ofUnit (ℓ := ℓ) a b c
+    -- Choose `b'` with `(b', c) = 1` and `(-, b')` nontrivial, hence onto the group `μ_ℓ` of prime
+    -- order, and then `a'` with `(a', b') = (a, b)`.
+    obtain ⟨b', hbc, hb'⟩ :=
+      exists_normResidueSymbol_eq_one_and_notMem_powerSubgroup (n := ℓ) hℓ.ne_one c
+    obtain ⟨e, he⟩ : ∃ e, normResidueSymbol K ℓ e b' ≠ 1 := by
+      simpa using mt (forall_normResidueSymbol_eq_one_iff_right b').1 hb'
+    obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1 (mem_zpowers_of_prime_card
+      (HasEnoughRootsOfUnity.natCard_rootsOfUnity K ℓ) he (g' := normResidueSymbol K ℓ a b))
+    obtain ⟨a', hab⟩ : ∃ a', normResidueSymbol K ℓ a' b' = normResidueSymbol K ℓ a b :=
+      ⟨e ^ k, by rw [normResidueSymbol_zpow_left, hk]⟩
+    -- `{a, b} = {a', b'} + ℓ y` and `{b', c} = ℓ z`.
+    obtain ⟨y, hy⟩ := SymbolGroup.normResidueHom_eq_zero_iff (n := ℓ)
+      (x := SymbolGroup.symbol a b - SymbolGroup.symbol a' b') |>.1 (by simp [hab])
+    obtain ⟨z, hz⟩ := SymbolGroup.exists_nsmul_eq_symbol_of_normResidueSymbol_eq_one hbc
+    have hy' := congrArg (fun x ↦ ((degreeTwoEquiv K).symm x : MilnorK K)) hy
+    have hz' := congrArg (fun x ↦ ((degreeTwoEquiv K).symm x : MilnorK K)) hz
+    simp only [map_nsmul, map_sub, Submodule.coe_smul_of_tower, Submodule.coe_sub,
+      coe_degreeTwoEquiv_symm_symbol] at hy' hz'
+    refine ⟨(degreeTwoEquiv K).symm y * ofUnit c + ofUnit a' * (degreeTwoEquiv K).symm z,
+      add_mem (SetLike.GradedMul.mul_mem (Submodule.coe_mem _) (ofUnit_mem_degree_one c))
+        (SetLike.GradedMul.mul_mem (i := 1) (j := 2) (ofUnit_mem_degree_one a')
+          (Submodule.coe_mem _)), ?_⟩
+    rw [smul_add, ← smul_mul_assoc, hy', ← mul_smul_comm, hz', symbol_cons, symbol_cons,
+      symbol_cons, symbol_nil]
+    noncomm_ring
   · refine surjective_nsmul_degree_of_forall_symbol (k := 2) (fun l hl ↦ ?_) (by omega)
     obtain ⟨a, b, rfl⟩ := List.length_eq_two.1 hl
     obtain ⟨y, hy⟩ := SymbolGroup.surjective_nsmul_of_coprime hℓ.ne_zero

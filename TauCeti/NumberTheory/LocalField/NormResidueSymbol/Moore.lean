@@ -11,10 +11,8 @@ public import TauCeti.RingTheory.MilnorK.Basic
 import Mathlib.Algebra.CharP.Subring
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.CharP.LocalRing
-import TauCeti.FieldTheory.MilnorK.PDivisible
 import TauCeti.GroupTheory.Divisible.LocalizationAtPrime
 import TauCeti.GroupTheory.Divisible.Torsion
-import TauCeti.NumberTheory.LocalField.EqualCharacteristic
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Divisibility
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.MaxDivisible
 import TauCeti.RingTheory.MilnorK.Grading
@@ -38,14 +36,12 @@ The group `U(K)` is uncountable by `TauCeti.SymbolGroup.uncountable_normResidueK
 Unique divisibility of `U(K)` by integers prime to `p` is
 `TauCeti.SymbolGroup.bijective_nsmul_normResidueKernel`. For `p` itself, `[K : K ^ p] = p`, so
 `K_nᴹ(K)` is uniquely `p`-divisible for every `n ≥ 2`
-(`TauCeti.MilnorK.bijective_nsmul_degree_of_rank_le`); in particular the subgroup `U(K)` of `K₂(K)`
-has no `p`-torsion. The rest is formal: a homomorphism onto a finite group with uniquely
-divisible kernel splits off the torsion subgroup of its source.
+(`TauCeti.MilnorK.bijective_expChar_nsmul_degree_of_isNonarchimedeanLocalField`); in particular the
+subgroup `U(K)` of `K₂(K)` has no `p`-torsion. The rest is formal: a homomorphism onto a finite
+group with uniquely divisible kernel splits off the torsion subgroup of its source.
 
 ## Main results
 
-* `TauCeti.MilnorK.bijective_expChar_nsmul_degree_of_isNonarchimedeanLocalField`: `K_nᴹ(K)` is
-  uniquely `p`-divisible for `n ≥ 2`.
 * `TauCeti.MilnorK.bijective_nsmul_degree_of_isNonarchimedeanLocalField_of_charP`: `K_nᴹ(K)` is
   uniquely divisible for `n ≥ 3`.
 * `TauCeti.SymbolGroup.bijective_nsmul_normResidueKernel_of_charP`: `U(K)` is uniquely divisible.
@@ -74,15 +70,6 @@ variable (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchi
   (p : ℕ) [Fact p.Prime] [CharP K p]
 
 include p
-
-omit [Fact p.Prime] [CharP K p] in
-/-- For a nonarchimedean local field `K` of exponential characteristic `p`, multiplication by `p` is
-bijective on `K_nᴹ(K)` for every `n ≥ 2`. -/
-theorem bijective_expChar_nsmul_degree_of_isNonarchimedeanLocalField [ExpChar K p] {n : ℕ}
-    (hn : 2 ≤ n) :
-    Function.Bijective fun x : degree K n ↦ p • x :=
-  bijective_nsmul_degree_of_rank_le p ((Cardinal.toNat_eq_iff (expChar_ne_zero K p)).1
-    (IsNonarchimedeanLocalField.finrank_fieldRange_frobenius K p)).le hn
 
 /-- **Unique divisibility of higher Milnor K-groups.** For a nonarchimedean local field `K` of
 characteristic `p` and `n ≥ 3`, multiplication by every `m ≠ 0` is bijective on `K_nᴹ(K)`. -/

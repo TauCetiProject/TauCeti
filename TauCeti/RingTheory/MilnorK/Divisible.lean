@@ -176,7 +176,7 @@ theorem surjective_nsmul_degree_of_forall_symbol {m k n : ℕ}
         hlen ▸ SetLike.GradedMul.mul_mem hy (symbol_mem_degree _), ?_⟩
       rw [DistribSMul.toAddMonoidHom_apply, ← smul_mul_assoc, hyl, ← symbol_append,
         List.take_append_drop]) hx
-  exact ⟨⟨y, hy⟩, Subtype.ext hyx⟩
+  exact ⟨⟨y, hy⟩, Subtype.ext (by simpa using hyx)⟩
 
 /-- If `Xᵐ - a` splits for every unit `a`, the Steinberg relation modules are `m`-divisible. -/
 theorem steinbergRelations_le_smul {m : ℕ} (hm : m ≠ 0)
