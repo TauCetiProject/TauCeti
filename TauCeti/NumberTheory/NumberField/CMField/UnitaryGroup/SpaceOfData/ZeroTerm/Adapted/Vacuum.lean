@@ -209,7 +209,7 @@ theorem IsMixedLaw.exists_eq_smul (hT : D.IsMixedLaw W T)
 
 include h₄ h₇ in
 /-- A family with the mixed law of `D` that is nonzero at `0` is a nonzero multiple of any other
-such family. -/
+such family. Here `E` contains primitive fourth and seventh roots of unity. -/
 theorem IsMixedLaw.exists_ne_zero_eq_smul (hT : D.IsMixedLaw W T) (hT0 : T 0 ≠ 0)
     {S : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
     (hS : D.IsMixedLaw W S) (hS0 : S 0 ≠ 0) : ∃ c : ℂ, c ≠ 0 ∧ S = c • T := by

@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.InfiniteHaar
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 public import TauCeti.MeasureTheory.Measure.Haar.ArchimedeanMultHaar
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # The infinite ideles in the coordinates of a CM type
@@ -115,7 +116,7 @@ variable {E : Type} [Field E] [NumberField E] (Φ : CMType E)
 omit [NumberField E] in
 /-- The units of `E_∞` with `1 ≤ |Φ_w(x_w)| ≤ e` at every infinite place are the units of the unit
 box of the mixed space. -/
-theorem infiniteAdeleUnitsEquiv_preimage_box :
+private theorem infiniteAdeleUnitsEquiv_preimage_box :
     Φ.infiniteAdeleUnitsEquiv ⁻¹'
         Set.univ.pi (fun _ ↦ {z : ℂˣ | ‖(z : ℂ)‖ ∈ Set.Icc 1 (Real.exp 1)}) =
       (fun x : (InfiniteAdeleRing E)ˣ ↦ InfiniteAdeleRing.ringEquiv_mixedSpace E x) ⁻¹'
@@ -157,14 +158,7 @@ theorem map_infiniteIdeleHaar_infiniteAdeleUnitsEquiv :
       infiniteAdeleUnitsEquiv_preimage_box, infiniteIdeleHaar_box_one_exp_one]
   have ha : a ≠ 0 := pow_ne_zero _ (ENNReal.ofReal_pos.2 (by positivity)).ne'
   have ha' : a ≠ ⊤ := ENNReal.pow_ne_top ENNReal.ofReal_ne_top
-  have h := Measure.isMulLeftInvariant_eq_smul ((infiniteIdeleHaar E).map Φ.infiniteAdeleUnitsEquiv)
-    (Measure.pi fun _ : InfinitePlace E ↦ complexUnitsMultHaar)
-  have hc : (Measure.haarScalarFactor ((infiniteIdeleHaar E).map Φ.infiniteAdeleUnitsEquiv)
-      (Measure.pi fun _ : InfinitePlace E ↦ complexUnitsMultHaar) : ENNReal) = 1 := by
-    have h1 := congrArg (fun m : Measure _ ↦ m B) h
-    simp only [smul_apply, ENNReal.smul_def, smul_eq_mul, hπ, hρ] at h1
-    exact (ENNReal.mul_eq_right ha ha').mp h1.symm
-  rw [h, ENNReal.coe_eq_one.1 hc, one_smul]
+  exact Measure.isMulLeftInvariant_eq_of_apply_eq _ _ (hπ ▸ ha) (hπ ▸ ha') (hρ.trans hπ.symm)
 
 /-- Pushing the product of the measures `d^×z` back to `E_∞ˣ` gives `d^×x_∞`. -/
 theorem map_pi_infiniteAdeleUnitsEquiv_symm :
@@ -189,7 +183,8 @@ theorem measurableEmbedding_infiniteAdeleUnitsEquiv_symm_mul (s : InfinitePlace 
 variable {X Y G : Type*} [MeasurableSpace X] [MeasurableSpace Y] [NormedAddCommGroup G]
   [NormedSpace ℝ G] (m : Measure X) (κ : Measure Y) [SFinite m] [SFinite κ]
 
-theorem measurePreserving_prodMap_infiniteAdeleUnitsEquiv_symm_mul (s : InfinitePlace E → ℂˣ) :
+private theorem measurePreserving_prodMap_infiniteAdeleUnitsEquiv_symm_mul
+    (s : InfinitePlace E → ℂˣ) :
     MeasurePreserving
       (Prod.map id (Prod.map id fun a ↦ Φ.infiniteAdeleUnitsEquiv.symm (s * a)))
       (m.prod (κ.prod (Measure.pi fun _ : InfinitePlace E ↦ complexUnitsMultHaar)))
@@ -198,7 +193,8 @@ theorem measurePreserving_prodMap_infiniteAdeleUnitsEquiv_symm_mul (s : Infinite
     ((MeasurePreserving.id κ).prod (Φ.measurePreserving_infiniteAdeleUnitsEquiv_symm_mul s))
 
 omit [SFinite m] [SFinite κ] in
-theorem measurableEmbedding_prodMap_infiniteAdeleUnitsEquiv_symm_mul (s : InfinitePlace E → ℂˣ) :
+private theorem measurableEmbedding_prodMap_infiniteAdeleUnitsEquiv_symm_mul
+    (s : InfinitePlace E → ℂˣ) :
     MeasurableEmbedding
       (Prod.map (id : X → X) (Prod.map (id : Y → Y) fun a ↦
         Φ.infiniteAdeleUnitsEquiv.symm (s * a))) :=

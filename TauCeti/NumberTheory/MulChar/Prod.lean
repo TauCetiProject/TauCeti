@@ -123,11 +123,14 @@ theorem exists_isUnit_one_add_mul_and_piCoprod_ne_one {ψ : ∀ i, (k i)ˣ →* 
 /-- A product of nontrivial characters of the units of fields has a primitive inverse: for every
 nonzero `a` of `∏_i k_i` some `1 + c a` is a unit at which the inverse of the character
 `x ↦ ∏_i ψ_i(x_i)` is not `1`. -/
-theorem exists_isUnit_one_add_mul_and_inv_piCoprod_ne_one {R : Type*} [CommGroupWithZero R]
-    {ψ : ∀ i, (k i)ˣ →* Rˣ} (hψ : ∀ i, ψ i ≠ 1) {a : ∀ i, k i} (ha : a ≠ 0) :
+theorem exists_isUnit_one_add_mul_and_inv_piCoprod_ne_one {ψ : ∀ i, (k i)ˣ →* Rˣ}
+    (hψ : ∀ i, ψ i ≠ 1) {a : ∀ i, k i} (ha : a ≠ 0) :
     ∃ c, IsUnit (1 + c * a) ∧ (piCoprod ψ)⁻¹ (1 + c * a) ≠ 1 := by
   obtain ⟨c, hu, hne⟩ := exists_isUnit_one_add_mul_and_piCoprod_ne_one hψ ha
-  exact ⟨c, hu, by rwa [inv_apply_eq_inv', ne_eq, inv_eq_one]⟩
+  refine ⟨c, hu, fun h ↦ hne ?_⟩
+  -- the value of the character at a unit is a unit, so it is `1` when its inverse is
+  rw [inv_apply_eq_inv] at h
+  rw [← Ring.inverse_inverse (hu.map (piCoprod ψ)), h, Ring.inverse_one]
 
 end Primitive
 

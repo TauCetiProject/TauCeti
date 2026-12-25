@@ -26,8 +26,8 @@ and if the zero term vanished, every such function would vanish, and with it `θ
 * `TauCeti.IsotropicSplitting.hasSum_apply_slice`: if the family `θ₀(f[ξ])` is summable, its sum
   is `θ(f)`.
 * `TauCeti.IsotropicSplitting.zeroTerm_ne_zero`: for `θ ≠ 0` the zero term is not `0`.
-* `TauCeti.IsotropicSplitting.exists_isMixedLaw_ne_zero`: so every splitting has a family with
-  the mixed law that is nonzero at `0`.
+* `TauCeti.IsotropicSplitting.exists_isMixedLaw_ne_zero`: if `E` contains primitive fourth and
+  seventh roots of unity, every splitting has a family with the mixed law that is nonzero at `0`.
 
 ## References
 
@@ -139,8 +139,8 @@ theorem zeroTerm_ne_zero (h_ne : θ ≠ 0) : D.zeroTerm W μ θ θ₀ ≠ 0 := b
   exact h.unique hasSum_zero
 
 include h₄ h₇ in
-/-- Every splitting has a family with the mixed law that is nonzero at `0`: the slices of theta
-functionals of the two spaces. -/
+/-- If `E` contains primitive fourth and seventh roots of unity, every splitting has a family with
+the mixed law that is nonzero at `0`: the slices of theta functionals of the two spaces. -/
 theorem exists_isMixedLaw_ne_zero :
     ∃ T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀,
       D.IsMixedLaw W T ∧ T 0 ≠ 0 := by

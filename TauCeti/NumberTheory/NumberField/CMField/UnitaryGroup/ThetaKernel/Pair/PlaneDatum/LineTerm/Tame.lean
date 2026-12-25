@@ -111,7 +111,7 @@ theorem ite_mul_invExtend_mul_dite_eq_lineFiniteFactor
     rw [← Units.val_mul, mul_left_comm, inv_mul_cancel_left]
   have hB' : B ↔ (a : 𝔸ᶠ[E]) ∈ sIntegralAdeles (𝓞 E) E (conjClosure P) := by
     rw [hB, mem_sIntegralAdeles, ← Units.val_mul, mul_left_comm, inv_mul_cancel_left]
-    rfl
+    simp only [Set.mem_compl_iff, a]
   have hshift := lineFiniteFactor_mul_star_extendByOneUnits (ϖ := ϖP) ν hS a
   rw [show a * star c = x by simp [a]] at hshift
   rw [ha, hB', hshift]
@@ -165,17 +165,15 @@ theorem exists_lineTerm_planeDatum_eq_lineFiniteFactor_smul [DecidableEq (Infini
             (readsAt_restrictAt P.finite_toSet) σ y _
             (hν.isLocallyConstant_semilocalIntegerCharacter hS) v) = 0) := by
   -- the tame data of `ν`: the reduction of `𝒪_P` to the product of the residue fields
-  let R := ∀ v : P, IsLocalRing.ResidueField (v.val.adicCompletionIntegers E)
+  let R := ∀ v : (P : Set (HeightOneSpectrum (𝓞 E))),
+    IsLocalRing.ResidueField (v.val.adicCompletionIntegers E)
   let : Fintype R := Fintype.ofFinite R
-  have : IsLocalHom (piIntegersResidue E (P : Set (HeightOneSpectrum (𝓞 E))) :
-      piIntegers E (P : Set (HeightOneSpectrum (𝓞 E))) →+* R) :=
-    inferInstanceAs (IsLocalHom (piIntegersResidue E (P : Set (HeightOneSpectrum (𝓞 E)))))
   obtain ⟨hϖ, hker, hη, hχη⟩ := hν.tameReduction hψ hS hϖP
   obtain ⟨γ, hγ, h_term⟩ := exists_lineTerm_planeDatum_eq hD hX (readsAt_restrictAt P.finite_toSet)
     σ _ (hν.isLocallyConstant_semilocalIntegerCharacter hS) W h₄ h₇
     (indicatorOne_mul_star_eq_zero_iff.2 hS) hϖ (R := R) piIntegersResidue_surjective hker hη hχη
     σX hT₁ hT₁0 hT₂ hT₂0 hc₁ hc₂
-  refine ⟨γ, by rw [hγ, ← Nat.card_eq_fintype_card]; rfl, fun y α x v ↦ ?_,
+  refine ⟨γ, by rw [hγ, ← Nat.card_eq_fintype_card], fun y α x v ↦ ?_,
     fun ⟨w, hw⟩ y α v ↦ ?_⟩
   · rw [h_term]
     congr 1

@@ -22,6 +22,8 @@ kernel on them.
 
 ## Main results
 
+* `TauCeti.WeilData.integrable_pairTheta_localDatum_coneIntegrand`: the theta kernel of the cone
+  integrand is integrable over `G(t) × K × (Φ → ℂˣ)`.
 * `TauCeti.WeilData.localThetaIntegral_coneIntegral_eq_integral_prod`: the theta integral of
   `C_z(v)` is the integral of the theta kernel over `G(t) × K × (Φ → ℂˣ)`.
 * `TauCeti.WeilData.localThetaIntegral_coneIntegral`: the theta integral of `C_z(v)` is the
@@ -73,6 +75,23 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {F : Type*} [Ring F]
   (κ : Measure K) [IsFiniteMeasure κ] {χ : K → ℂ} {u : K → Fock.unitaryGroup ε'} (hχ : Continuous χ)
   (hu : Continuous u) (w : Φ' → ℤ) {z : ℝ} (hz : 0 < z) {v : Fock.FockSpace ε'}
   (hv : Fock.HasFiniteMoments v)
+
+include hθ hΨ hemb_meas hemb_norm hχ hu hz hv in
+/-- **The theta kernel of the cone integrand is integrable.** Let `Ψ` be supported on `m × n`
+matrices `x` with `L xᵀ = 1` for some `L`, `μ` a finite measure on `G(t)`, `κ` a finite measure on
+the compact space `K`, `z > 0` and `v` a Fock vector of finite moments. Then for all characters `a`
+and `a'` the function `θ(ω_{a,a'}(g, x) D(c_z(k, b), Ψ))` of `(x, (k, b))` is integrable over
+`G(t) × K × (Φ → ℂˣ)`. -/
+theorem integrable_pairTheta_localDatum_coneIntegrand (a' : normOneAutomorphicCharacters E)
+    (g : adelicUnitaryGroup E s) :
+    Integrable (fun p : adelicUnitaryGroup E t × K × (Φ' → ℂˣ) ↦
+      W.pairTheta a a' h₄ h₇ θ
+        (W.localDatum (pairSigns t s) hc h Ψ (hM.coneIntegrand emb χ u w z v p.2)) (g, p.1))
+      (μ.prod (κ.prod (Measure.pi fun _ : Φ' ↦ TauCeti.complexUnitsMultHaar))) :=
+  W.integrable_pairTheta_localDatum a a' h₄ h₇ hθ μ hc h hΨ
+    (hM.stronglyMeasurable_coneIntegrand emb hemb_meas hχ.stronglyMeasurable
+      hu.stronglyMeasurable w z v).aestronglyMeasurable
+    (hM.lintegral_moment_coneIntegrand_ne_top emb κ hemb_norm hχ hu w hz hv) g
 
 include hΨ hemb_meas hemb_norm hχ hu hz hv in
 /-- **The theta integral of a cone integral, over the product.** Let `Ψ` be supported on `m × n`

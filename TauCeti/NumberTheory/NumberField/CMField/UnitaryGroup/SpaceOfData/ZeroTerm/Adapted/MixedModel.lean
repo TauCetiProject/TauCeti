@@ -459,17 +459,9 @@ private theorem IsAdapted.mixedModel_eq_of_eq_smul (hT : D.IsMixedLaw W T)
   have h_slice : (hg.mixedModel W h₄ h₇ hS hS0).slice = (hg.mixedModel W h₄ h₇ hT hT0).slice := by
     funext a
     rw [IsAdapted.mixedModel_slice, IsAdapted.mixedModel_slice, hL]
-  -- the other fields of the two models are the same terms
-  generalize hM : hg.mixedModel W h₄ h₇ hS hS0 = M at h_slice
-  generalize hN : hg.mixedModel W h₄ h₇ hT hT0 = N at h_slice
-  have hML : M.L = N.L := by rw [← hM, ← hN, IsAdapted.mixedModel_L, IsAdapted.mixedModel_L]
-  have hMK : M.K = N.K := by rw [← hM, ← hN, IsAdapted.mixedModel_K, IsAdapted.mixedModel_K]
-  have hMI : M.I = N.I := by rw [← hM, ← hN, IsAdapted.mixedModel_I, IsAdapted.mixedModel_I]
-  cases M
-  cases N
-  simp only at hML hMK hMI h_slice
-  subst hML hMK hMI h_slice
-  rfl
+  exact Fock.MixedModel.ext (by rw [IsAdapted.mixedModel_L, IsAdapted.mixedModel_L])
+    (by rw [IsAdapted.mixedModel_K, IsAdapted.mixedModel_K])
+    (by rw [IsAdapted.mixedModel_I, IsAdapted.mixedModel_I]) h_slice
 
 /-- The real mixed model at an adapted point does not depend on the family with the mixed law:
 two such families nonzero at `0` are proportional (`IsMixedLaw.exists_ne_zero_eq_smul`), and the

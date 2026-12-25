@@ -361,19 +361,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
   (hv : Fock.HasFiniteMoments v)
 
 include hθ hΨ hemb_meas hemb hχ hu hv in
-/-- The theta kernel of the cone integrand is integrable over `G(t) × Kc × (Φ → ℂˣ)`. -/
-theorem integrable_pairTheta_localDatum_coneIntegrand {z : ℝ} (hz : 0 < z)
-    (g : adelicUnitaryGroup E s) :
-    Integrable (fun p : adelicUnitaryGroup E t × Kc × (InfinitePlace E → ℂˣ) ↦
-      W.pairTheta a₀ b₀ h₄ h₇ θ (W.localDatum _ hc h Ψ (hM.coneIntegrand emb χ u μ z v p.2))
-        (g, p.1))
-      (m₁.prod (κ.prod (Measure.pi fun _ : InfinitePlace E ↦ complexUnitsMultHaar))) :=
-  W.integrable_pairTheta_localDatum a₀ b₀ h₄ h₇ hθ m₁ hc h hΨ
-    (hM.stronglyMeasurable_coneIntegrand emb hemb_meas hχ.stronglyMeasurable
-      hu.stronglyMeasurable μ z v).aestronglyMeasurable
-    (hM.lintegral_moment_coneIntegrand_ne_top emb κ hemb hχ hu μ hz hv) g
-
-include hθ hΨ hemb_meas hemb hχ hu hv in
 /-- **The cone identity.** Let `Λ` read the values of the mixed model on the line `emb`:
 `slice(emb a) = Λ(Φ⁻¹(λ a))`. For `r > 0`, the integral over `G(t) × Kc × E_∞ˣ` of the theta kernel
 of `Λ(y)(χ(k) ω(u(k)) v)` times `∏_w (y_w / |y_w|)^{2 μ_w} (∏_w |y_w|²)^r` is `(∏_w λ_w²)^r` times
@@ -452,8 +439,8 @@ theorem integrable_pairTheta_mul_cpow
     (((by fun_prop : Continuous fun a : InfinitePlace E → ℂˣ ↦
       ((∏ w, ‖(a w : ℂ)‖ ^ 2 : ℝ) : ℂ)).measurable.comp measurable_snd.snd).pow_const
         _).const_mul _
-  refine ((integrable_pairTheta_localDatum_coneIntegrand W a₀ b₀ h₄ h₇ hθ m₁ hc h hΨ hM hemb_meas
-    hemb κ hχ hu μ hv hσ g).bdd_mul (c := ‖((∏ w, W.realScale w ^ 2 : ℝ) : ℂ) ^ σ‖)
+  refine ((W.integrable_pairTheta_localDatum_coneIntegrand a₀ h₄ h₇ hθ m₁ hc h hΨ hM
+    hemb_meas hemb κ hχ hu μ hσ hv b₀ g).bdd_mul (c := ‖((∏ w, W.realScale w ^ 2 : ℝ) : ℂ) ^ σ‖)
       hmeas.aestronglyMeasurable (.of_forall fun y ↦ ?_)).congr (.of_forall fun y ↦ ?_)
   · rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos (hN y.2.2)]
     simp
