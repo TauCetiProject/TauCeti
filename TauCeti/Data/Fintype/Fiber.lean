@@ -18,6 +18,7 @@ public import Mathlib.Data.Multiset.Fintype
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 import Mathlib.Data.Fintype.Perm
 import TauCeti.GroupTheory.Perm.DomMulAct
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-! # Occurrence counts in finite families
 
@@ -72,6 +73,9 @@ covering the range is weighted by its occurrence count.
   with values in `α` have every value occurring an even number of times.
 * `Function.card_filter_forall_occCount_eq_le`: at most `r! |α|ʳ` pairs of `r`-tuples with values
   in `α` have equal occurrence counts.
+* `Function.occCount_multiset_coe`: the occurrence counts of the elements of a multiset are its
+  multiplicities.
+* `Function.occCount_sigma_fst`: occurrence counts of a family pulled back to a sigma type.
 * `Function.occCount_sigma_snd`, `Setoid.exists_equiv_of_sigma_equiv`: occurrence counts on a
   constant sigma type `Σ _ : ι, X` and cancelling a finite nonempty factor from a
   `Setoid`-preserving bijection of sigma types.
@@ -334,6 +338,13 @@ theorem occCount_eq_count_map_univ [Fintype X] [DecidableEq S] (f : X → S) (y 
   congr 1
   exact Finset.filter_congr fun _ _ => eq_comm
 
+/-- The inclusion of the type of elements of a multiset `s` takes the value `y` as often as `y`
+occurs in `s`. -/
+@[simp]
+theorem occCount_multiset_coe [DecidableEq S] (s : Multiset S) (y : S) :
+    occCount (fun x : s ↦ (x : S)) y = s.count y := by
+  rw [occCount_eq_count_map_univ, Multiset.map_univ_coe]
+
 /-- Finite families with the same multiset of values are related by a bijection of their index
 types. -/
 theorem exists_equiv_of_map_univ_eq {Y : Type*} [Fintype X] [Fintype Y] {u : X → S} {v : Y → S}
@@ -359,6 +370,14 @@ theorem occCount_sigma_snd {ι : Type*} (f : X → S) (y : S) :
     ((Equiv.subtypeEquiv (Equiv.sigmaEquivProd ι X) fun _ ↦ Iff.rfl).trans
       (Equiv.subtypeProdEquivSigmaSubtype fun (_ : ι) (x : X) ↦ f x = y)).trans
       (Equiv.sigmaEquivProd ι {x : X // f x = y})
+
+/-- If the types `F a` with `f a = y` all have cardinality `n`, then the family `⟨a, b⟩ ↦ f a` on
+`Σ a, F a` takes the value `y` exactly `n` times as often as `f`. -/
+theorem occCount_sigma_fst {F : X → Type*} {f : X → S} {y : S} {n : ℕ}
+    (h : ∀ a, f a = y → Nat.card (F a) = n) :
+    occCount (fun p : Σ a, F a ↦ f p.fst) y = n * occCount f y := by
+  rw [occCount_def, occCount_def, Nat.card_congr (Equiv.subtypeSigmaEquiv F fun a ↦ f a = y)]
+  exact Nat.card_sigma_of_forall_card_eq fun a ↦ h a a.property
 
 /-- Removing a position `0` and a partner `j` with the same value from a tuple in which every
 value occurs an even number of times leaves such a tuple. -/
