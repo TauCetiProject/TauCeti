@@ -81,9 +81,8 @@ theorem baseChangeEquiv_symm_single [DecidableEq ι] (i : ι) (y : A ⊗[R] L i)
     LinearMap.ext fun x ↦ LieHom.single_apply i x
   have h := LieHom.coe_baseChange A (LieHom.single R L i)
   rw [hs] at h
-  change Pi.single i y = (baseChangeEquiv R A L).toLinearEquiv
-    (((LieHom.single R L i).baseChange A : _ →ₗ[A] _) y)
-  rw [toLinearEquiv_baseChangeEquiv, h]
+  rw [← LieEquiv.coe_toLinearEquiv, toLinearEquiv_baseChangeEquiv,
+    ← LieHom.coe_toLinearMap, h]
   exact (LinearMap.congr_fun
     (TensorProduct.piRight_comp_baseChange_single (R := R) (M := L) A i) y).symm
 
