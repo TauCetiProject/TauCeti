@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Independence.Basic
-public import TauCeti.Probability.Approximation.Poisson.Occurrences
+public import TauCeti.Probability.Approximation.Poisson.ChenStein
 public import TauCeti.Probability.Distributions.PoissonBinomial.Basic
 import Mathlib.Probability.Independence.Integration
 import TauCeti.Probability.Distributions.PoissonBinomial.Count
@@ -23,6 +23,11 @@ Total variation is Mathlib's `MeasureTheory.tvDist`, which on probability measur
 `[0, 2]`. At intensity `0` the factor `(1 - exp (-λ)) / λ` is Lean's `0`, and the bound holds as
 written there.
 
+The number of occurrences `TauCeti.Probability.occurrences`, the intensity
+`TauCeti.Probability.intensity` and the Chen-Stein reduction
+`TauCeti.Probability.tvDist_le_of_abs_integral_stein_le` are in
+`TauCeti.Probability.Approximation.Poisson.ChenStein`.
+
 ## Main statements
 
 * `TauCeti.Probability.tvDist_le_of_dependencyNeighbourhoods`: the local dependence theorem of
@@ -32,12 +37,11 @@ written there.
 
 ## Implementation notes
 
-For `A ⊆ ℕ` and the Stein solution `f = TauCeti.Probability.poissonSteinSolution λ A`, the
-difference `ξ(W ∈ A) - Po(λ)(A)` is `E[λ f(W + 1) - W f(W)]`. With `Wᵢ` the count without the
+By the Chen-Stein reduction it suffices to bound `E[λ f(W + 1) - W f(W)]` for the functions `f`
+that are Lipschitz with the Stein factor as constant. With `Wᵢ` the count without the
 `i`-th indicator and `Vᵢ` the count outside `N i`, each summand of this expectation splits as
 `pᵢ (f(W + 1) - f(Wᵢ + 1)) + (pᵢ - xᵢ) (f(Wᵢ + 1) - f(Vᵢ + 1)) + (pᵢ - xᵢ) f(Vᵢ + 1)`. The last
-term has mean `0` by the independence, and the Lipschitz bound
-`TauCeti.Probability.abs_poissonSteinSolution_sub_le` bounds the other two.
+term has mean `0` by the independence, and the Lipschitz bound on `f` bounds the other two.
 
 ## References
 
@@ -163,17 +167,8 @@ private theorem abs_integral_stein_le [DecidableEq ι] {ξ : Measure (ι → Boo
     |∫ x, ((intensity ξ : ℝ) * f (occurrences x + 1) - occurrences x * f (occurrences x)) ∂ξ| ≤
       D * (∑ i, ∑ j ∈ N i, ξ.real {x | x i = true} * ξ.real {x | x j = true} +
         ∑ i, ∑ j ∈ (N i).erase i, ξ.real {x | x i = true ∧ x j = true}) := by
-  have hpt : ∀ x : ι → Bool, (intensity ξ : ℝ) * f (occurrences x + 1) -
-      occurrences x * f (occurrences x) = ∑ i, (ξ.real {x | x i = true} *
-        f (occurrences x + 1) - (x i).toNat * f (occurrences x)) := fun x ↦ by
-    have hc : (occurrences x : ℝ) = ∑ i, ((x i).toNat : ℝ) := by
-      rw [occurrences_eq_sum_toNat, Nat.cast_sum]
-    rw [coe_intensity, hc, Finset.sum_mul, Finset.sum_mul, ← Finset.sum_sub_distrib]
-  rw [integral_congr_ae (.of_forall hpt), integral_finsetSum _ fun _ _ ↦ .of_finite]
-  have hsum := fun i ↦ abs_integral_stein_summand_le (N := N i)
-    (by rw [Finset.insert_eq_of_mem (hN i)]; exact hind i) hf
-  refine (Finset.abs_sum_le_sum_abs _ _).trans
-    ((Finset.sum_le_sum fun i _ ↦ hsum i).trans_eq ?_)
+  refine (abs_integral_stein_le_sum fun i ↦ abs_integral_stein_summand_le (N := N i)
+    (by rw [Finset.insert_eq_of_mem (hN i)]; exact hind i) hf).trans_eq ?_
   rw [← Finset.mul_sum, ← Finset.sum_add_distrib]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -192,10 +187,8 @@ theorem tvDist_le_of_dependencyNeighbourhoods [DecidableEq ι] (ξ : Measure (ι
     tvDist (ξ.map occurrences) (poissonMeasure (intensity ξ)) ≤
       2 * ((1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ) *
         (∑ i, ∑ j ∈ N i, ξ.real {x | x i = true} * ξ.real {x | x j = true} +
-          ∑ i, ∑ j ∈ (N i).erase i, ξ.real {x | x i = true ∧ x j = true}) := by
-  refine tvDist_le_of_integral_stein_le ξ fun _ A ↦ ?_
-  exact (le_abs_self _).trans (abs_integral_stein_le hN hind
-    (abs_poissonSteinSolution_sub_le (intensity ξ) A))
+          ∑ i, ∑ j ∈ (N i).erase i, ξ.real {x | x i = true ∧ x j = true}) :=
+  tvDist_le_of_abs_integral_stein_le ξ fun _ hf ↦ abs_integral_stein_le hN hind hf
 
 /-- **The bound of Barbour and Hall** for independent indicators: the Poisson-binomial law with
 success probabilities `p i` and the Poisson law with the same mean `λ = ∑ p i` are within
