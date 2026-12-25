@@ -16,8 +16,8 @@ import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 /-!
 # Shifted integer p-series
 
-The sums `∑_{m ∈ ℤ} (m + w)^{−k}` of inverse powers over all integers. With `w = nτ + c` they are the
-inner rows of the lattice sums `∑_n ∑_m (m + nτ + c)^{−k}` over `ℤ + ℤτ`, summed in
+The sums `∑_{m ∈ ℤ} (m + w)^{−k}` of inverse powers over all integers. With `w = nτ + c` they are
+the inner rows of the lattice sums `∑_n ∑_m (m + nτ + c)^{−k}` over `ℤ + ℤτ`, summed in
 `TauCeti.Analysis.SpecialFunctions.JacobiTheta.LatticeSums`.
 
 For `k < 2` the series diverges, and `∑'` is `0` by convention. So the duplication formula, stated
