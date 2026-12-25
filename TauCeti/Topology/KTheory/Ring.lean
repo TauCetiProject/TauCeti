@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.GrothendieckGroup.Monoidal.Basic
 public import TauCeti.Topology.KTheory.Pullback
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Monoidal
+import TauCeti.Topology.LocallyConstant.Algebra
 
 /-!
 # The ring structure on topological `K⁰`
@@ -155,10 +156,7 @@ theorem trivialHom_mul (r s : LocallyConstant X ℤ) :
     trivialHom 𝕜 X (r * s) = trivialHom 𝕜 X r * trivialHom 𝕜 X s := by
   have hsplit (r : LocallyConstant X ℤ) :
       ∃ p q : LocallyConstant X ℕ, r = p.map (↑) - q.map (↑) :=
-    ⟨r.map Int.toNat, (-r).map Int.toNat, LocallyConstant.ext fun x ↦ by
-      simp only [LocallyConstant.map_apply, Function.comp_apply, FunLike.coe_sub, Pi.sub_apply,
-        FunLike.coe_neg, Pi.neg_apply]
-      omega⟩
+    ⟨r.map Int.toNat, (-r).map Int.toNat, r.map_toNat_sub_map_toNat_neg.symm⟩
   have hnat (p q : LocallyConstant X ℕ) :
       trivialHom 𝕜 X (p.map (↑) * q.map (↑)) =
         trivialHom 𝕜 X (p.map (↑)) * trivialHom 𝕜 X (q.map (↑)) := by
