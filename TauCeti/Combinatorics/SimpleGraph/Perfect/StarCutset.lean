@@ -21,7 +21,7 @@ imperfect graph. By `SimpleGraph.isStarCutset_singleton_iff`, deleting any singl
 such a graph leaves a preconnected graph.
 
 The lemma has the following consequences for a minimal imperfect graph `G`, which are the forms in
-which it is used to exclude decompositions such as homogeneous pairs and skew partitions.
+which it is used in the homogeneous pair lemma.
 
 * `SimpleGraph.IsMinimalImperfect.connected`, `SimpleGraph.IsMinimalImperfect.connected_compl`:
   `G` and its complement are connected.
