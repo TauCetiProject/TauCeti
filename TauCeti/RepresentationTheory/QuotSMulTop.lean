@@ -28,7 +28,9 @@ of `k`, and reductions modulo the powers `Iⁿ` describe its `I`-adic topology.
 
 * `Representation.quotSMulTop`: the representation induced by `ρ` on `V ⧸ r • V`.
 * `Representation.quotSMulTopMkQ`: the reduction map `V → V ⧸ r • V` as an intertwining map.
-* `Representation.IntertwiningMap.quotSMulTop`: the reduction modulo `r` of an intertwining map.
+* `Representation.IntertwiningMap.quotSMulTop`: the reduction modulo `r` of an intertwining map,
+  compatible with the reduction maps
+  (`Representation.IntertwiningMap.quotSMulTop_comp_quotSMulTopMkQ`).
 * `Representation.smulTopSubrepresentation`: the subrepresentation `I • V` for an ideal `I`.
 * `Representation.quotientSMulTop`, `Representation.IntertwiningMap.quotientSMulTop`: the
   reductions modulo an ideal `I`, on `V ⧸ I • V`.
@@ -96,6 +98,12 @@ theorem quotSMulTopMkQ_apply (ρ : Representation k G V) (r : k) (x : V) :
     ρ.quotSMulTopMkQ r x = Submodule.Quotient.mk x :=
   (rfl)
 
+/-- The linear map underlying `ρ.quotSMulTopMkQ r` is the quotient map `Submodule.mkQ`. -/
+@[simp]
+theorem toLinearMap_quotSMulTopMkQ (ρ : Representation k G V) (r : k) :
+    (ρ.quotSMulTopMkQ r).toLinearMap = (r • ⊤ : Submodule k V).mkQ :=
+  (rfl)
+
 /-- The reduction map `V → V ⧸ r • V` is surjective. -/
 theorem quotSMulTopMkQ_surjective (ρ : Representation k G V) (r : k) :
     Function.Surjective (ρ.quotSMulTopMkQ r) :=
@@ -119,6 +127,12 @@ noncomputable def quotSMulTop (f : IntertwiningMap ρ σ) (r : k) :
 theorem toLinearMap_quotSMulTop (f : IntertwiningMap ρ σ) (r : k) :
     (f.quotSMulTop r).toLinearMap = QuotSMulTop.map r f.toLinearMap :=
   (rfl)
+
+/-- Reducing an intertwining map modulo `r` is compatible with the reduction maps: the square
+formed by `f`, `f.quotSMulTop r` and the two maps `quotSMulTopMkQ r` commutes. -/
+theorem quotSMulTop_comp_quotSMulTopMkQ (f : IntertwiningMap ρ σ) (r : k) :
+    (f.quotSMulTop r).comp (ρ.quotSMulTopMkQ r) = (σ.quotSMulTopMkQ r).comp f :=
+  IntertwiningMap.ext (LinearMap.ext fun _ ↦ rfl)
 
 end IntertwiningMap
 

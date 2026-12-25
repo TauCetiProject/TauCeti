@@ -9,9 +9,10 @@ public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.TensorProduct.Free
-import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.Algebra.Module.Torsion.Finite
 import TauCeti.Algebra.MonoidAlgebra.Center
+import TauCeti.LinearAlgebra.TensorProduct.Hom
 import TauCeti.LinearAlgebra.LinearIndependent.BaseChange
 import TauCeti.LinearAlgebra.Matrix.Spanning
 
@@ -24,10 +25,10 @@ the fibre of `ρ` over some field `k` is absolutely irreducible, so is its fibre
 is nonzero in `k`, hence in `K`. Over a field `A = k`, applied to `k` itself, this says that
 absolute irreducibility is unchanged by extension of scalars to any field.
 
-Conversely, when the operators `ρ g` span the endomorphisms of the generic fibre `K ⊗_A V`, for
-`K` the fraction field of `A`, their `A`-span need not be all of `End_A(V)`, but it contains
-`d • End_A(V)` for a single nonzero divisor `d` of `A`: the quotient of `End_A(V)` by this span is
-finitely generated and vanishes after inverting the nonzero divisors. For a lattice over a discrete
+Conversely, when the operators `ρ g` span the endomorphisms of `K ⊗_A V`, for `K` a localization
+of `A` at a submonoid `S`, such as the fraction field of `A`, their `A`-span need not be all of
+`End_A(V)`, but it contains `d • End_A(V)` for a single `d ∈ S`: the quotient of `End_A(V)` by this
+span is finitely generated and vanishes after inverting `S`. For a lattice over a discrete
 valuation ring this bounds, uniformly in `m`, how far the reductions modulo `ϖ ^ m` are from being
 absolutely irreducible.
 
@@ -42,9 +43,9 @@ absolutely irreducible.
   acts as the identity after every extension of scalars.
 * `Representation.isAbsolutelyIrreducible_baseChange_iff`: over a field, a representation is
   absolutely irreducible exactly when its extension of scalars to a field is.
-* `Representation.exists_mem_nonZeroDivisors_smul_top_le_span_range`: if the operators `ρ g` span
-  the endomorphisms of the generic fibre, then their `A`-span contains `d • End_A(V)` for some
-  nonzero divisor `d`.
+* `Representation.exists_mem_smul_top_le_span_range`: if the operators `ρ g` span the
+  endomorphisms after localizing at `S`, then their `A`-span contains `d • End_A(V)` for some
+  `d ∈ S`.
 -/
 
 public section
@@ -120,41 +121,34 @@ theorem asAlgebraHom_baseChange_mapRingHom_eq_one [Module.Free A V] (K : Type*) 
   rw [asAlgebraHom_baseChange_mapRingHom, hone, Module.End.one_eq_id, LinearMap.baseChange_id,
     Module.End.one_eq_id]
 
-/-- **The span of a representation with spanning generic fibre has bounded index.** Let `ρ` be a
-representation on a finite free module `V` over a commutative ring `A` with fraction field `K`. If
-the operators of the generic fibre `K ⊗_A V` span `End_K(K ⊗_A V)`, for instance when it is
-absolutely irreducible, then some nonzero divisor `d` of `A` multiplies every endomorphism of `V`
-into the `A`-span of the operators `ρ g`. -/
-theorem exists_mem_nonZeroDivisors_smul_top_le_span_range [Module.Free A V] [Module.Finite A V]
-    (K : Type*) [Field K] [Algebra A K] [IsFractionRing A K]
+/-- **The span of a representation with spanning localization has bounded index.** Let `ρ` be a
+representation on a finite free module `V` over a commutative ring `A`, and let `K` be the
+localization of `A` at a submonoid `S`, for instance the fraction field of `A`. If the operators of
+`K ⊗_A V` span `End_K(K ⊗_A V)`, for instance when it is absolutely irreducible, then some `d ∈ S`
+multiplies every endomorphism of `V` into the `A`-span of the operators `ρ g`. -/
+theorem exists_mem_smul_top_le_span_range [Module.Free A V] [Module.Finite A V]
+    (S : Submonoid A) (K : Type*) [CommRing K] [Algebra A K] [IsLocalization S K]
     (h : Submodule.span K (Set.range (baseChange K ρ)) = ⊤) :
-    ∃ d ∈ nonZeroDivisors A, d • (⊤ : Submodule A (Module.End A V)) ≤
-      Submodule.span A (Set.range ρ) := by
-  -- Extension of scalars `End_A(V) → End_K(K ⊗_A V)` is a localization at the nonzero divisors.
-  have j := TensorProduct.isBaseChange A V K
-  have he (f : Module.End A V) : j.endHom f = f.baseChange K := by
-    refine TensorProduct.AlgebraTensorModule.ext fun a v ↦ ?_
-    have hf := j.endHom_comp_apply f v
-    simp only [TensorProduct.mk_apply] at hf
-    rw [← mul_one a, ← smul_eq_mul, ← TensorProduct.smul_tmul', LinearMap.map_smul, hf,
-      LinearMap.map_smul, LinearMap.baseChange_tmul]
-  have : IsLocalizedModule (nonZeroDivisors A) j.endHom :=
-    (isLocalizedModule_iff_isBaseChange (nonZeroDivisors A) K _).mpr j.end
-  -- So the quotient of `End_A(V)` by the span is torsion, and, being finite, has a single
-  -- nonzero annihilator.
-  have htop : (Submodule.span A (Set.range ρ)).localized' K (nonZeroDivisors A) j.endHom = ⊤ := by
+    ∃ d ∈ S, d • (⊤ : Submodule A (Module.End A V)) ≤ Submodule.span A (Set.range ρ) := by
+  -- Extension of scalars `End_A(V) → End_K(K ⊗_A V)` is a localization at `S`.
+  have : IsLocalizedModule S (LinearMap.baseChangeHom A K V V) :=
+    (isLocalizedModule_iff_isBaseChange S K _).mpr (LinearMap.isBaseChange_baseChangeHom A K V V)
+  -- So the quotient of `End_A(V)` by the span is `S`-torsion, and, being finite, is killed by a
+  -- single element of `S`.
+  have htop : (Submodule.span A (Set.range ρ)).localized' K S
+      (LinearMap.baseChangeHom A K V V) = ⊤ := by
     rw [Submodule.localized'_span, ← Set.range_comp, ← h]
     congr 2
     ext g : 1
-    simp [he]
-  obtain ⟨d, hd, hd0⟩ := Submodule.annihilator_top_inter_nonZeroDivisors
+    simp
+  obtain ⟨d, hd, hdt⟩ := Module.IsTorsion'.exists_isTorsionBy_of_finite
     (((Submodule.span A (Set.range ρ)).isTorsion'_quotient_iff_localized'_eq_top (A := K)
-      (N := K ⊗[A] V →ₗ[K] K ⊗[A] V) (nonZeroDivisors A) j.endHom).mpr htop)
-  refine ⟨d, hd0, fun x hx ↦ ?_⟩
+      (N := K ⊗[A] V →ₗ[K] K ⊗[A] V) S (LinearMap.baseChangeHom A K V V)).mpr htop)
+  refine ⟨d, hd, fun x hx ↦ ?_⟩
   obtain ⟨y, -, rfl⟩ := hx
   rw [← Submodule.Quotient.mk_eq_zero, DistribSMul.toLinearMap_apply,
     Submodule.Quotient.mk_smul]
-  exact Submodule.mem_annihilator.mp hd _ Submodule.mem_top
+  exact hdt (x := Submodule.Quotient.mk y)
 
 end Ring
 
