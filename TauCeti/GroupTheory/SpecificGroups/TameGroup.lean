@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.FinitelyPresentedGroup
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.GroupTheory.GraphOfGroups.Cyclic
 public import TauCeti.GroupTheory.GroupAction.ConjAct.Conjugators
@@ -62,6 +63,11 @@ variable (q : ℕ)
 
 instance : Group (TameGroup q) :=
   inferInstanceAs (Group (PresentedGroup {baumslagSolitarRelator (q : ℤ) 1}))
+
+/-- The tame group is finitely presented. -/
+instance : Group.IsFinitelyPresented (TameGroup q) :=
+  inferInstanceAs (Group.IsFinitelyPresented
+    (PresentedGroup {baumslagSolitarRelator (q : ℤ) 1}))
 
 /-- The generator `τ` of the tame group, which stands for a generator of tame inertia. -/
 def τ : TameGroup q :=
