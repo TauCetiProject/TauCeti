@@ -16,7 +16,8 @@ constant coefficient lies in the Jacobson radical of `R` (`PowerSeries.mem_jacob
 one-variable case of `MvPowerSeries.mem_jacobson_iff`. In particular a constant lies in the
 Jacobson radical of `R⟦X⟧` exactly when it lies in that of `R` (`PowerSeries.C_mem_jacobson_iff`);
 for instance `p` lies in the Jacobson radical of `W(k)⟦X⟧` for a perfect ring `k` of
-characteristic `p`.
+characteristic `p`. Consequently the class of `X` lies in the Jacobson radical of every quotient
+of `R⟦X⟧` (`PowerSeries.mk_X_mem_jacobson`).
 -/
 
 public section
@@ -36,5 +37,10 @@ lies in the Jacobson radical of `R`. -/
 @[simp]
 theorem C_mem_jacobson_iff {r : R} : C r ∈ Ring.jacobson R⟦X⟧ ↔ r ∈ Ring.jacobson R := by
   rw [mem_jacobson_iff, constantCoeff_C]
+
+/-- In every quotient of `R⟦X⟧`, the class of `X` lies in the Jacobson radical. -/
+theorem mk_X_mem_jacobson (J : Ideal R⟦X⟧) :
+    Ideal.Quotient.mk J X ∈ Ring.jacobson (R⟦X⟧ ⧸ J) :=
+  Ring.le_comap_jacobson (Ideal.Quotient.mk J) (mem_jacobson_iff.mpr (by simp))
 
 end PowerSeries

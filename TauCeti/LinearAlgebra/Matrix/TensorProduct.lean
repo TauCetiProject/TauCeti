@@ -28,6 +28,8 @@ matrix algebras, the algebra homomorphisms that tensor a matrix by the identity 
 * `Matrix.kroneckerOneStarAlgHom`, `Matrix.oneKroneckerStarAlgHom`: their unital ⋆-algebra
   versions, injective when the identity factor is nonempty
   (`Matrix.kroneckerOneStarAlgHom_injective`, `Matrix.oneKroneckerStarAlgHom_injective`).
+* `Matrix.map_includeLeft_mul_map_includeRight_apply`: the product of a matrix over `A` and a
+  matrix over `B`, both read in `A ⊗[R] B`, has entries `∑ k, M i k ⊗ₜ N k j`.
 -/
 
 public section
@@ -190,5 +192,17 @@ theorem oneKroneckerStarAlgHom_injective [Nonempty m] :
   oneKroneckerAlgHom_injective
 
 end StarAlgHom
+
+/-- The product of a matrix over `A` and a matrix over `B`, read in `A ⊗[R] B` through the
+inclusions of the two tensor factors, has entries `∑ k, M i k ⊗ₜ N k j`. -/
+theorem map_includeLeft_mul_map_includeRight_apply {R A B l m n : Type*} [CommSemiring R]
+    [Semiring A] [Algebra R A] [Semiring B] [Algebra R B] [Fintype m] (M : Matrix l m A)
+    (N : Matrix m n B) (i : l) (j : n) :
+    (M.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] B) *
+        N.map (Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B)) i j =
+      ∑ k, M i k ⊗ₜ[R] N k j := by
+  simp only [Matrix.mul_apply, map_apply, Algebra.TensorProduct.includeLeft_apply,
+    Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
+    one_mul]
 
 end Matrix

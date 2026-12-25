@@ -12,6 +12,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.OpensModelSpace
 
 /-!
@@ -24,11 +25,10 @@ the bilinear form `(v, w) ↦ b_{f x}(df_x v, df_x w)` on `T_x M`. This file pro
 of these forms is `C^n` at `x₀`, as a section of the bundle of bilinear forms on the tangent bundle
 of `M`.
 
-No injectivity of the differential is assumed: the statement is only about smoothness. When `b` is
-positive definite (for instance a Riemannian metric), the pulled-back forms are positive definite
-exactly where `df` is injective. This is the regularity
-input for Riemannian metrics that are defined by pulling back along local diffeomorphisms, such as
-the metric that a manifold with a geometric structure receives through its charts.
+The smoothness statements do not assume injectivity of the differential. When `b` is positive
+definite (for instance a Riemannian metric), the pulled-back forms are positive definite exactly
+where `df` is injective. In equal dimensions, this gives invertibility of the differential.
+These are inputs for constructing Riemannian metrics by pullback along local diffeomorphisms.
 
 ## Main results
 
@@ -45,6 +45,9 @@ the metric that a manifold with a geometric structure receives through its chart
   `C^n` section.
 * `Bundle.contMDiffAt_bilinearForm_pullback`: the pullback of a family of bilinear forms that is
   `C^n` at `f x₀`, along a map `f` that is `C^(n+1)` at `x₀`, is a `C^n` section at `x₀`.
+* `TauCeti.isInvertible_mfderiv_of_inner_pos`: positive definiteness of the pulled back inner
+  product implies invertibility when the target model is finite dimensional and the model ranks
+  agree.
 * `Bundle.RiemannianMetric.pullback`, `Bundle.RiemannianMetric.pullback_id`,
   `Bundle.RiemannianMetric.pullback_comp_inner_mfderiv`,
   `Bundle.RiemannianMetric.pullback_comp_inner`, and
@@ -90,6 +93,30 @@ open Bundle Manifold Filter
 open scoped ContDiff Manifold Topology
 
 noncomputable section
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+
+/-- A map with positive definite pulled back inner product has invertible differential at a
+point if its target model is finite dimensional and its source model has the same rank. -/
+theorem isInvertible_mfderiv_of_inner_pos
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
+    [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+    {f : M → N} {x : M} (hdim : Module.finrank ℝ E = Module.finrank ℝ F)
+    (hpos : ∀ v : TangentSpace I x, v ≠ 0 →
+      0 < inner ℝ (mfderiv I J f x v) (mfderiv I J f x v)) :
+    (mfderiv I J f x).IsInvertible := by
+  refine (isInvertible_mfderiv_iff_injective hdim).2 ((injective_iff_map_eq_zero _).2 ?_)
+  intro v hv
+  by_contra hne
+  simpa only [hv, inner_zero_left, lt_irrefl] using hpos v hne
+
+end TauCeti
 
 namespace Bundle
 

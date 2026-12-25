@@ -7,12 +7,12 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Basic
-import TauCeti.FieldTheory.FunctionField.ConstantExtension.Degree
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Place
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.RatFunc
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.RelativeRamification
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Unramified
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.FieldTheory.RatFunc.Map
-import TauCeti.FieldTheory.RatFunc.Transcendental
 
 /-!
 # Ramification over the rational function field after extending constants
@@ -35,7 +35,9 @@ place of `k'(t)`, because `q` stays squarefree over `k'`, `k` being perfect.
 
 For arbitrary (possibly transcendental) extensions `k' / k`, places of `F'` trivial on `F` are
 unramified over `k'(t)` when `F / k(t)` is finite separable, while places contracting to `Q` on `F`
-preserve `e(Q ∣ k(t))` and polynomial orders whenever `k` is perfect and exact in `F`.
+preserve `e(Q ∣ k(t))` and polynomial orders whenever `k` is perfect and exact in `F`. The two
+statements about ramification indices are the case `E = k(t)` of the comparison for an arbitrary
+finite map `F / E` in `ConstantExtension.RelativeRamification`.
 
 For a Belyi map this is what makes being unramified outside `t = 0`, `t = 1` and `t = ∞`
 invariant under extension of the constant field
@@ -215,23 +217,6 @@ theorem ord_restrict_algebraMap_eq_zero_of_isTrivialOn [Algebra.IsIntegral (RatF
   by simpa [ratFuncMapRingHom_algebraMap] using
     ord_restrict_ratFuncMapRingHom_eq_zero_of_isTrivialOn hX hQ' hr
 
-private theorem adjoin_ratFunc_eq_top_of_adjoin_eq_top
-    (hcomp : constantCompositum F k' F' = ⊤)
-    (hX : algebraMap F F' (algebraMap (RatFunc k) F RatFunc.X) =
-      algebraMap (RatFunc k') F' RatFunc.X) {y : F} (hy : (RatFunc k)⟮y⟯ = ⊤) :
-    (RatFunc k')⟮algebraMap F F' y⟯ = ⊤ := by
-  let _ := ratFuncMapAlgebra k k'
-  let _ : Algebra (RatFunc k) F' := ((algebraMap F F').comp (algebraMap (RatFunc k) F)).toAlgebra
-  have : IsScalarTower (RatFunc k) F F' := .of_algebraMap_eq' rfl
-  have : IsScalarTower (RatFunc k) (RatFunc k') F' :=
-    .of_algebraMap_eq fun r ↦ (algebraMap_ratFuncMapRingHom hX r).symm
-  have hcomp_rat : constantCompositum F (RatFunc k') F' = ⊤ :=
-    eq_top_iff.mpr (hcomp ▸ (constantCompositum_le_iff F k' F').mpr fun c ↦ by
-      rw [IsScalarTower.algebraMap_apply k' (RatFunc k') F']
-      exact algebraMap_mem_constantCompositum F (RatFunc k') F' _)
-  simpa using adjoin_image_eq_top_of_constantCompositum_eq_top
-    (k := RatFunc k) (k' := RatFunc k') (S := {y}) hy hcomp_rat
-
 /-- Places of `F' = F · k'` trivial on `F` are unramified over `k'(t)` (`F / k(t)` separable). -/
 theorem ramificationIdx_ratFunc_eq_one_of_isTrivialOn [FiniteDimensional (RatFunc k) F]
     [Algebra.IsSeparable (RatFunc k) F] (hcomp : constantCompositum F k' F' = ⊤)
@@ -239,46 +224,14 @@ theorem ramificationIdx_ratFunc_eq_one_of_isTrivialOn [FiniteDimensional (RatFun
       algebraMap (RatFunc k') F' RatFunc.X) {Q' : Place k' F'}
     (hQ' : Q'.valuation.IsTrivialOn F) :
     ramificationIdx (RatFunc k') Q' = 1 := by
-  have : FiniteDimensional (RatFunc k') F' :=
-    finiteDimensional_ratFunc_of_constantCompositum_eq_top hcomp hX
-  obtain ⟨y, hy⟩ := Field.exists_primitive_element (RatFunc k) F
-  let y' : F' := algebraMap F F' y
-  have hgen : (RatFunc k')⟮y'⟯ = ⊤ := adjoin_ratFunc_eq_top_of_adjoin_eq_top hcomp hX hy
-  have : Algebra.IsSeparable (RatFunc k') F' := by
-    have : Algebra.IsSeparable k⟮algebraMap (RatFunc k) F RatFunc.X⟯ F :=
-      isSeparable_adjoin_algebraMap_X_iff.mpr inferInstance
-    have hsep' := isSeparable_adjoin_image_of_constantCompositum_eq_top (k := k) (k' := k')
-      (S := {algebraMap (RatFunc k) F RatFunc.X}) hcomp
-    rwa [Set.image_singleton, hX, isSeparable_adjoin_algebraMap_X_iff] at hsep'
-  let p := minpoly (RatFunc k) y
-  let p' := p.map (ratFuncMapRingHom k k')
-  have hcomp_rh : (algebraMap (RatFunc k') F').comp (ratFuncMapRingHom k k') =
-      (algebraMap F F').comp (algebraMap (RatFunc k) F) :=
-    RingHom.ext (algebraMap_ratFuncMapRingHom hX)
-  have hmap_eval (q : (RatFunc k)[X]) :
-      aeval y' (q.map (ratFuncMapRingHom k k')) = algebraMap F F' (aeval y q) := by
-    rw [aeval_def, eval₂_map, hcomp_rh,
-      ← hom_eval₂ q (algebraMap (RatFunc k) F) (algebraMap F F') y, ← aeval_def]
-  have hroot : aeval y' p' = 0 := by rw [hmap_eval, minpoly.aeval, map_zero]
-  have hpcoeff : ∀ i, p'.coeff i ∈ (Q'.restrict k' (RatFunc k')).integers := fun i ↦ by
-    rw [coeff_map]
-    rcases eq_or_ne (p.coeff i) 0 with h0 | h0
-    · simp [h0]
-    · rw [(Q'.restrict k' (RatFunc k')).mem_integers_iff_ord_nonneg,
-        ord_restrict_ratFuncMapRingHom_eq_zero_of_isTrivialOn hX hQ' h0]
-  have hderiv : Q'.valuation (aeval y' (derivative p')) = 1 := by
-    rw [derivative_map, hmap_eval]
-    exact hQ'.eq_one _ ((Algebra.IsSeparable.isSeparable (RatFunc k) y).aeval_derivative_ne_zero
-      (minpoly.aeval (RatFunc k) y))
-  have hunram : Algebra.IsUnramifiedAt (Q'.restrict k' (RatFunc k')).integers
-      (centerIntegralClosure k' (RatFunc k') Q').asIdeal :=
-    (differentExponent_eq_zero_iff k' (RatFunc k') Q').mp
-      (differentExponent_eq_zero_of_valuation_aeval_derivative_eq_one k' (RatFunc k') hgen
-        ((minpoly.monic (Algebra.IsSeparable.isIntegral (RatFunc k) y)).map _) hpcoeff hroot hderiv)
-  rw [ramificationIdx_eq_ramificationIdx_center (R := (Q'.restrict k' (RatFunc k')).integers)
-    k' (RatFunc k') Q' (algebraMap_mem_integers_of_mem_integralClosure k' (RatFunc k') Q'),
-    ← centerIntegralClosure_def]
-  exact Ideal.ramificationIdx_eq_one_of_isUnramifiedAt
+  -- View `F'` as the compositum of `F` and `k'(t)` over `k(t)`.
+  let _ := ratFuncMapAlgebra k k'
+  let _ : Algebra (RatFunc k) F' := ((algebraMap F F').comp (algebraMap (RatFunc k) F)).toAlgebra
+  have : IsScalarTower (RatFunc k) F F' := .of_algebraMap_eq' rfl
+  have : IsScalarTower (RatFunc k) (RatFunc k') F' :=
+    .of_algebraMap_eq fun r ↦ (algebraMap_ratFuncMapRingHom hX r).symm
+  exact ramificationIdx_eq_one_of_isTrivialOn (RatFunc k)
+    (constantCompositum_eq_top_of_isScalarTower hcomp) hQ'
 
 /-- Extending constants by an arbitrary extension preserves ramification over `k(t)` at contracting
 places (`k` perfect and exact in `F`). -/
@@ -289,11 +242,15 @@ theorem ramificationIdx_ratFunc_eq_of_integers_comap_eq [PerfectField k]
       algebraMap (RatFunc k') F' RatFunc.X) {Q : Place k F} {Q' : Place k' F'}
     (hQ' : Q'.integers.comap (algebraMap F F') = Q.integers) :
     ramificationIdx (RatFunc k') Q' = ramificationIdx (RatFunc k) Q := by
-  have : FiniteDimensional (RatFunc k') F' :=
-    finiteDimensional_ratFunc_of_constantCompositum_eq_top hcomp hX
-  have hF : IsFunctionField k F := (IsFunctionField.ratFunc k).finite_extension
-  exact ramificationIdx_ratFunc_eq_of_ord_algebraMap_eq hX
-    (ord_algebraMap_eq_of_integers_comap_eq hF hex hcomp hQ')
+  -- View `k'(t)` and `F'` as the constant extensions of `k(t)` and `F`.
+  let _ := ratFuncMapAlgebra k k'
+  have := isScalarTower_ratFuncMapAlgebra k k'
+  let _ : Algebra (RatFunc k) F' := ((algebraMap F F').comp (algebraMap (RatFunc k) F)).toAlgebra
+  have : IsScalarTower (RatFunc k) F F' := .of_algebraMap_eq' rfl
+  have : IsScalarTower (RatFunc k) (RatFunc k') F' :=
+    .of_algebraMap_eq fun r ↦ (algebraMap_ratFuncMapRingHom hX r).symm
+  exact ramificationIdx_eq_of_integers_comap_eq (IsFunctionField.ratFunc k).finite_extension hex
+    (constantCompositum_ratFunc_eq_top (ratFuncMapRingHom_X k k')) hcomp hQ'
 
 /-- Extending constants preserves orders of polynomials over `k` at contracting places (`k` perfect
 and exact in `F`). -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.MaxTensor.Norm
 public import TauCeti.Analysis.CStarAlgebra.Completion
 public import TauCeti.Analysis.Normed.Ring.Completion
+import TauCeti.Analysis.CStarAlgebra.MaxTensor.Map
 
 /-!
 # C*-norms on the tensor product of unital C*-algebras are bounded by the maximal norm
@@ -19,25 +20,35 @@ injective, a seminorm in general). Every such seminorm is bounded by the maximal
 `TauCeti.maxTensorNorm` (`NonUnitalStarAlgHom.norm_apply_le_maxTensorNorm`).
 
 The proof: `Φ` is the integrated form of its restrictions `a ↦ Φ (a ⊗ 1)` and `b ↦ Φ (1 ⊗ b)`
-(`Algebra.TensorProduct.liftNonUnitalStarAlgHom_unique`), so a star homomorphism into a
-C*-algebra in the universe `max u v` of `A ⊗[ℂ] B` is bounded by the universal bound
-`TauCeti.norm_liftNonUnitalStarAlgHom_le_maxTensorNorm`. For general `D`, the completion of
-`A ⊗[ℂ] B` in the seminorm `y ↦ ‖Φ y‖` is such a C*-algebra. In particular every C*-seminorm on
-`A ⊗[ℂ] B` is subcross, `‖Φ (a ⊗ b)‖ ≤ ‖a‖ ‖b‖` (`NonUnitalStarAlgHom.norm_apply_tmul_le`).
+(`Algebra.TensorProduct.liftNonUnitalStarAlgHom_unique`). Commuting star homomorphisms into a
+C*-algebra in the universe `max u v` of `A ⊗[ℂ] B` integrate to a star homomorphism bounded by the
+maximal norm, because a faithful representation of that C*-algebra turns them into a commuting
+pair of representations. For general `D`, the completion of `A ⊗[ℂ] B` in the seminorm
+`y ↦ ‖Φ y‖` is such a C*-algebra. In particular every C*-seminorm on `A ⊗[ℂ] B` is subcross,
+`‖Φ (a ⊗ b)‖ ≤ ‖a‖ ‖b‖` (`NonUnitalStarAlgHom.norm_apply_tmul_le`).
 
-The nonunital case, the lower bound by the minimal norm and the cross-norm property, which
-complete the comparison of C*-norms, are not in this file.
+**The universal bound.** For possibly nonunital `A` and `B`, commuting star homomorphisms
+`φ : A → D` and `ψ : B → D` into a C*-algebra `D` in any universe integrate to a star homomorphism
+`A ⊗[ℂ] B → D` bounded by the maximal norm
+(`TauCeti.norm_liftNonUnitalStarAlgHom_le_maxTensorNorm`). Both extend to unital star
+homomorphisms of the unitizations into the unitization of `D`, where the bound above applies, and
+`A ⊗[ℂ] B → Unitization ℂ A ⊗[ℂ] Unitization ℂ B` is contractive for the maximal norms.
+
+The nonunital case of the bound for C*-seminorms, the lower bound by the minimal norm and the
+cross-norm property, which complete the comparison of C*-norms, are not in this file.
 
 ## Main declarations
 
 * `NonUnitalStarAlgHom.norm_apply_le_maxTensorNorm`: `‖Φ x‖ ≤ ‖x‖_max` for a star homomorphism
   `Φ` from `A ⊗[ℂ] B` into a normed star algebra with the C*-identity.
 * `NonUnitalStarAlgHom.norm_apply_tmul_le`: `‖Φ (a ⊗ b)‖ ≤ ‖a‖ ‖b‖`.
+* `TauCeti.norm_liftNonUnitalStarAlgHom_le_maxTensorNorm`: the universal bound of the maximal norm
+  for commuting star homomorphisms into a C*-algebra in any universe.
 
 ## References
 
 * B. Blackadar, *Operator Algebras: Theory of C*-Algebras and von Neumann Algebras*,
-  II.9.5.1–II.9.5.2.
+  II.9.2.1–II.9.2.3, II.9.5.1–II.9.5.2.
 -/
 
 public section
@@ -47,6 +58,34 @@ noncomputable section
 open UniformSpace TensorProduct TauCeti
 
 universe u v
+
+namespace TauCeti
+
+variable {A : Type u} {B : Type v} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
+
+/-- The universal bound for a C*-algebra `C` in the universe `max u v`, through a faithful
+representation of `C`. -/
+private theorem norm_liftNonUnitalStarAlgHom_le_maxTensorNorm_aux {C : Type (max u v)}
+    [NonUnitalCStarAlgebra C] (φ : A →⋆ₙₐ[ℂ] C) (ψ : B →⋆ₙₐ[ℂ] C)
+    (h : ∀ a b, Commute (φ a) (ψ b)) (x : A ⊗[ℂ] B) :
+    ‖Algebra.TensorProduct.liftNonUnitalStarAlgHom φ ψ h x‖ ≤ maxTensorNorm A B x := by
+  obtain ⟨K, _, _, _, σ, hσ, -⟩ := CStarAlgebra.exists_faithful_nondegenerate_representation C
+  let p : CommutingRepresentationPair A B :=
+    { H := K
+      left := σ.comp φ
+      right := σ.comp ψ
+      commute a b := (h a b).map σ }
+  have hpx : p.tensorHom x = σ (Algebra.TensorProduct.liftNonUnitalStarAlgHom φ ψ h x) := by
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
+    | tmul a b =>
+      rw [CommutingRepresentationPair.tensorHom_tmul,
+        Algebra.TensorProduct.liftNonUnitalStarAlgHom_tmul, map_mul]
+      simp [p]
+  rw [← NonUnitalStarAlgHom.norm_map σ hσ, ← hpx]
+  exact norm_tensorHom_le_maxTensorNorm p x
+
+end TauCeti
 
 namespace NonUnitalStarAlgHom
 
@@ -58,7 +97,7 @@ the maximal norm. -/
 private theorem norm_apply_le_maxTensorNorm_of_nonUnitalCStarAlgebra {C : Type (max u v)}
     [NonUnitalCStarAlgebra C] (Φ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] C) (x : A ⊗[ℂ] B) :
     ‖Φ x‖ ≤ maxTensorNorm A B x := by
-  have h := norm_liftNonUnitalStarAlgHom_le_maxTensorNorm _ _
+  have h := norm_liftNonUnitalStarAlgHom_le_maxTensorNorm_aux _ _
     (commute_comp_includeLeftNonUnitalStarAlgHom_includeRightNonUnitalStarAlgHom Φ) x
   rwa [liftNonUnitalStarAlgHom_unique]
     at h
@@ -94,3 +133,43 @@ theorem norm_apply_tmul_le (Φ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D) (a : A) (b : 
   (Φ.norm_apply_le_maxTensorNorm _).trans (maxTensorNorm_tmul a b).le
 
 end NonUnitalStarAlgHom
+
+namespace TauCeti
+
+variable {A : Type u} {B : Type v} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
+
+/-- **Universal bound.** Commuting star homomorphisms `φ : A → D` and `ψ : B → D` into a
+C*-algebra `D`, in any universe, integrate to a star homomorphism `A ⊗[ℂ] B → D` bounded by the
+maximal norm. -/
+theorem norm_liftNonUnitalStarAlgHom_le_maxTensorNorm {D : Type*} [NonUnitalCStarAlgebra D]
+    (φ : A →⋆ₙₐ[ℂ] D) (ψ : B →⋆ₙₐ[ℂ] D) (h : ∀ a b, Commute (φ a) (ψ b)) (x : A ⊗[ℂ] B) :
+    ‖Algebra.TensorProduct.liftNonUnitalStarAlgHom φ ψ h x‖ ≤ maxTensorNorm A B x := by
+  let ι := Unitization.inrNonUnitalStarAlgHom ℂ D
+  let φ' : Unitization ℂ A →⋆ₐ[ℂ] Unitization ℂ D := Unitization.starLift (ι.comp φ)
+  let ψ' : Unitization ℂ B →⋆ₐ[ℂ] Unitization ℂ D := Unitization.starLift (ι.comp ψ)
+  have h' (a : Unitization ℂ A) (b : Unitization ℂ B) :
+      Commute (φ'.toNonUnitalStarAlgHom a) (ψ'.toNonUnitalStarAlgHom b) := by
+    induction a using Unitization.ind with
+    | inl_add_inr c a =>
+      induction b using Unitization.ind with
+      | inl_add_inr d b =>
+        have hc : Commute (algebraMap ℂ (Unitization ℂ D) c + ι (φ a))
+            (algebraMap ℂ (Unitization ℂ D) d + ι (ψ b)) :=
+          ((Algebra.commute_algebraMap_left _ _).add_right (Algebra.commute_algebraMap_left _ _))
+            |>.add_left ((Algebra.commute_algebraMap_right _ _).add_right ((h a b).map ι))
+        simpa [φ', ψ', Unitization.starLift_apply_apply] using hc
+  let Φ := Algebra.TensorProduct.liftNonUnitalStarAlgHom φ'.toNonUnitalStarAlgHom
+    ψ'.toNonUnitalStarAlgHom h'
+  have hx : ι (Algebra.TensorProduct.liftNonUnitalStarAlgHom φ ψ h x) =
+      Φ (Algebra.TensorProduct.mapNonUnitalStarAlgHom (Unitization.inrNonUnitalStarAlgHom ℂ A)
+        (Unitization.inrNonUnitalStarAlgHom ℂ B) x) := by
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul a b => simp [Φ, φ', ψ', ι, Unitization.starLift_apply_apply]
+  have hι : ‖Algebra.TensorProduct.liftNonUnitalStarAlgHom φ ψ h x‖ =
+      ‖ι (Algebra.TensorProduct.liftNonUnitalStarAlgHom φ ψ h x)‖ :=
+    (Unitization.norm_inr _).symm
+  rw [hι, hx]
+  exact (Φ.norm_apply_le_maxTensorNorm _).trans (maxTensorNorm_mapNonUnitalStarAlgHom_le _ _ x)
+
+end TauCeti

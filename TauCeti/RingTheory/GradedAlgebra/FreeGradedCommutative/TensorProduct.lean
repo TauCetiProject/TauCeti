@@ -233,8 +233,8 @@ private theorem adjoinMul_comp_adjoinSplit :
 private theorem adjoinSplit_comp_adjoinMul :
     (hx.adjoinSplit S h₂).comp (hx.adjoinMul S).toAlgHom = AlgHom.id K (𝒮 ᵍ⊗[K] 𝒯) := by
   refine GradedTensorProduct.algHom_ext 𝒮 𝒯
-    (AlgHom.ext_of_adjoin_eq_top (Algebra.adjoin_range_adjoinImageGen x S) ?_)
-    (AlgHom.ext_of_adjoin_eq_top (Algebra.adjoin_range_adjoinImageGen x Sᶜ) ?_)
+    (AlgHom.ext_of_adjoin_eq_top (s := Set.range (Algebra.adjoinImageGen K x S)) (by simp) ?_)
+    (AlgHom.ext_of_adjoin_eq_top (s := Set.range (Algebra.adjoinImageGen K x Sᶜ)) (by simp) ?_)
   · rintro _ ⟨i, rfl⟩
     simp [adjoinSplit, splitGen, i.property, adjoinMul_tmul]
   · rintro _ ⟨i, rfl⟩

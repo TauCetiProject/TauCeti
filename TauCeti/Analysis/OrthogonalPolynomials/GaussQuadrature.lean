@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.OrthogonalPolynomials.ChristoffelDarboux
 public import TauCeti.Analysis.OrthogonalPolynomials.Zeros
+import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Analysis.OrthogonalPolynomials.KernelPolynomial
 import TauCeti.LinearAlgebra.Lagrange
@@ -25,6 +26,8 @@ most `2n − 1`, and the weights are the reciprocals of the Christoffel function
 ## Main definitions
 
 * `TauCeti.OrthogonalPolynomials.christoffelNumber μ n i`: the Christoffel number `w_i`.
+* `TauCeti.OrthogonalPolynomials.gaussMeasure μ n`: the `n`-point Gauss measure, which is
+  `Σ_i w_i δ_{x_i}` for an orthogonality measure (in general the weights are truncated at `0`).
 
 ## Main results
 
@@ -33,6 +36,11 @@ most `2n − 1`, and the weights are the reciprocals of the Christoffel function
 * `TauCeti.OrthogonalPolynomials.christoffelNumber_eq`: `w_i = 1 / K_n(x_i, x_i)` for the zeros
   `x_i` of `p_{n+1}` and the monic Christoffel–Darboux kernel `K_n`.
 * `TauCeti.OrthogonalPolynomials.sum_christoffelNumber`: `Σ_i w_i = μ(ℝ)` for `n ≥ 1`.
+* `TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure.integral_gaussMeasure`,
+  `TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure.integral_eval_gaussMeasure`: integrals
+  against the Gauss measure are the quadrature sums, and agree with `∫ q dμ` for `deg q < 2n`.
+* `TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure.ae_gaussMeasure_mem_Ioo`: if `μ` is
+  concentrated on `[a, b]`, its Gauss measures are concentrated on `(a, b)`.
 * `TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure.modByMonic_eq_sum_C_mul_divByMonic`:
   the remainder modulo `p_n` in the basis `p_n /ₘ (X − x_i)`.
 
@@ -196,5 +204,81 @@ theorem sum_christoffelNumber (hμ : IsOrthogonalityMeasure μ) {n : ℕ} (hn : 
     ∑ i, christoffelNumber μ n i = μ.real Set.univ := by
   have := hμ.integral_eq_sum_christoffelNumber (q := 1) (by simp; omega)
   simpa using this.symm
+
+/-! ### The Gauss measure -/
+
+/-- The `n`-point *Gauss measure* of `μ`: the point masses at the nodes `zeros μ n i`, weighted
+by `ENNReal.ofReal (christoffelNumber μ n i)`, the Christoffel numbers truncated at `0` (for an
+arbitrary measure a Christoffel number may be negative). For an orthogonality measure the nodes
+are the `n` distinct real zeros `x_i` of `monic μ n` (`IsOrthogonalityMeasure.eval_monic_zeros`),
+the Christoffel numbers `w_i` are positive (`IsOrthogonalityMeasure.christoffelNumber_pos`), so no
+truncation occurs and the Gauss measure is `Σ_i w_i δ_{x_i}`, and integrating against it is the
+`n`-point Gauss quadrature rule (`IsOrthogonalityMeasure.integral_gaussMeasure`). -/
+noncomputable def gaussMeasure (μ : Measure ℝ) (n : ℕ) : Measure ℝ :=
+  ∑ i, ENNReal.ofReal (christoffelNumber μ n i) • Measure.dirac (zeros μ n i)
+
+theorem gaussMeasure_def (μ : Measure ℝ) (n : ℕ) :
+    gaussMeasure μ n =
+      ∑ i, ENNReal.ofReal (christoffelNumber μ n i) • Measure.dirac (zeros μ n i) :=
+  (rfl)
+
+/-- The Gauss measure of a set is the total weight `ENNReal.ofReal (christoffelNumber μ n i)` of
+the nodes `zeros μ n i` it contains; for an orthogonality measure these weights are the
+Christoffel numbers themselves. -/
+theorem gaussMeasure_apply (μ : Measure ℝ) (n : ℕ) (s : Set ℝ) :
+    gaussMeasure μ n s =
+      ∑ i, ENNReal.ofReal (christoffelNumber μ n i) * s.indicator 1 (zeros μ n i) := by
+  simp [gaussMeasure_def, Measure.dirac_apply]
+
+instance (μ : Measure ℝ) (n : ℕ) : IsFiniteMeasure (gaussMeasure μ n) :=
+  ⟨by simp [gaussMeasure_apply, ENNReal.sum_lt_top]⟩
+
+/-- The Gauss measure is concentrated on its nodes `zeros μ n i` (which, for an orthogonality
+measure, are the zeros of `monic μ n`). -/
+theorem ae_gaussMeasure_mem_range_zeros (μ : Measure ℝ) (n : ℕ) :
+    ∀ᵐ x ∂gaussMeasure μ n, x ∈ Set.range (zeros μ n) := by
+  rw [ae_iff, gaussMeasure_apply]
+  refine sum_eq_zero fun i _ => ?_
+  rw [Set.indicator_of_notMem (by simp), mul_zero]
+
+/-- Every function is integrable for the Gauss measure, a finite sum of point masses. -/
+@[simp]
+theorem integrable_gaussMeasure {E : Type*} [SeminormedAddGroup E] (μ : Measure ℝ) (n : ℕ)
+    (f : ℝ → E) : Integrable f (gaussMeasure μ n) := by
+  rw [gaussMeasure_def]
+  exact integrable_finsetSum_measure.2 fun i _ =>
+    (integrable_dirac eNorm_lt_top).smul_measure ENNReal.ofReal_ne_top
+
+namespace IsOrthogonalityMeasure
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- Integration against the Gauss measure of an orthogonality measure is the Gauss quadrature
+rule: `∫ f d(Σ_i w_i δ_{x_i}) = Σ_i w_i f(x_i)`. -/
+theorem integral_gaussMeasure (hμ : IsOrthogonalityMeasure μ) (n : ℕ) (f : ℝ → E) :
+    ∫ x, f x ∂gaussMeasure μ n = ∑ i, christoffelNumber μ n i • f (zeros μ n i) := by
+  rw [gaussMeasure_def, ← Measure.sum_fintype,
+    integral_sum_dirac_eq_tsum (fun _ => ENNReal.ofReal_ne_top) .of_finite, tsum_fintype]
+  exact sum_congr rfl fun i _ => by rw [ENNReal.toReal_ofReal (hμ.christoffelNumber_pos n i).le]
+
+/-- The Gauss measure of an orthogonality measure has the same integrals as `μ` for the
+polynomials of degree less than `2n`. -/
+theorem integral_eval_gaussMeasure (hμ : IsOrthogonalityMeasure μ) {n : ℕ} {q : ℝ[X]}
+    (hq : q.natDegree < 2 * n) :
+    ∫ x, q.eval x ∂gaussMeasure μ n = ∫ x, q.eval x ∂μ := by
+  simp_rw [hμ.integral_gaussMeasure, hμ.integral_eq_sum_christoffelNumber hq, smul_eq_mul]
+
+/-- For `n ≥ 1`, the Gauss measure of an orthogonality measure has the same total mass as `μ`. -/
+theorem measureReal_gaussMeasure_univ (hμ : IsOrthogonalityMeasure μ) {n : ℕ} (hn : 0 < n) :
+    (gaussMeasure μ n).real Set.univ = μ.real Set.univ := by
+  simpa using hμ.integral_eval_gaussMeasure (q := 1) (n := n) (by simp; omega)
+
+/-- If an orthogonality measure is concentrated on `[a, b]`, its Gauss measures are concentrated
+on `(a, b)`. -/
+theorem ae_gaussMeasure_mem_Ioo (hμ : IsOrthogonalityMeasure μ) {a b : ℝ}
+    (hab : ∀ᵐ x ∂μ, x ∈ Set.Icc a b) (n : ℕ) : ∀ᵐ x ∂gaussMeasure μ n, x ∈ Set.Ioo a b :=
+  (ae_gaussMeasure_mem_range_zeros μ n).mono fun _ ⟨i, hi⟩ => hi ▸ hμ.zeros_mem_Ioo hab n i
+
+end IsOrthogonalityMeasure
 
 end TauCeti.OrthogonalPolynomials

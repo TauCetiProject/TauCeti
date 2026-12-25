@@ -35,6 +35,7 @@ has no proper symmetric extension (`LinearPMap.eq_of_le_of_isFormalAdjoint`).
 * `LinearPMap.evenToOddBlock`: the even-to-odd block `x ↦ (D (x, 0))₂` of an operator on `E ⊕ F`.
 * `LinearPMap.mem_graph_evenToOddBlock_iff`: for odd `D`, `K x = y` exactly when
   `D (x, 0) = (0, y)`.
+* `LinearPMap.isClosed_evenToOddBlock`: for closed odd `D`, `K` is closed.
 * `LinearPMap.eq_hermitianDilation_evenToOddBlock`: a self-adjoint operator odd for `1 ⊕ -1` is the
   Hermitian dilation of its even-to-odd block.
 * `LinearPMap.evenToOddBlock_hermitianDilation`: the even-to-odd block of `D_T` is `T`.
@@ -134,6 +135,22 @@ theorem dense_evenToOddBlock_domain
   rintro _ ⟨u, hu, rfl⟩
   exact mem_evenToOddBlock_domain.2 (mem_domain_of_mem_graph
     (mem_graph_of_mem_graph_of_odd hodd (D.mem_graph ⟨u, hu⟩)).1)
+
+/-- The even-to-odd block of a closed operator odd for `1 ⊕ -1` is closed: by
+`LinearPMap.mem_graph_evenToOddBlock_iff`, its graph is the preimage of the graph of `D` under the
+continuous map `(x, y) ↦ ((x, 0), (0, y))`. -/
+theorem isClosed_evenToOddBlock
+    (hodd : ∀ {u w : WithLp 2 (E × F)}, (u, w) ∈ D.graph →
+      ((ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F) u,
+        -(ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F) w) ∈ D.graph)
+    (hD : D.IsClosed) : D.evenToOddBlock.IsClosed := by
+  have h : (D.evenToOddBlock.graph : Set (E × F)) =
+      (fun p : E × F ↦ (WithLp.toLp 2 (p.1, (0 : F)), WithLp.toLp 2 ((0 : E), p.2))) ⁻¹'
+        D.graph := by
+    ext p
+    exact mem_graph_evenToOddBlock_iff hodd
+  rw [LinearPMap.IsClosed, h]
+  exact hD.preimage (by fun_prop)
 
 variable [CompleteSpace E] [CompleteSpace F]
 

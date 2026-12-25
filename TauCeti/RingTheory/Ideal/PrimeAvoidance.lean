@@ -8,20 +8,29 @@ module
 public import Mathlib.RingTheory.Ideal.Operations
 
 /-!
-# Prime avoidance for a coset of an ideal
+# Prime avoidance
 
 Mathlib's `Ideal.subset_union_prime` is prime avoidance for an ideal: an ideal contained in a
-finite union of primes is contained in one of them. This file proves the version for a coset
-`a + I` of an ideal, due to Davis: if no prime `p` of a finite family contains both `a` and `I`,
-then some element of `a + I` lies outside every `p`.
+finite union of primes is contained in one of them. This file proves two variants.
 
-It is the step used to move an element of a unimodular row outside every minimal prime of a
-noetherian ring by elementary operations, which drives Bass's bound on the stable range of a
-commutative noetherian ring by its Krull dimension.
+The first is the version for a coset `a + I` of an ideal, due to Davis: if no prime `p` of a finite
+family contains both `a` and `I`, then some element of `a + I` lies outside every `p`. It is the
+step used to move an element of a unimodular row outside every minimal prime of a noetherian ring by
+elementary operations, which drives Bass's bound on the stable range of a commutative noetherian
+ring by its Krull dimension.
+
+The second avoids, besides the primes of a finite family, one further ideal `J` that need not be
+prime. With `J` the ideal of elements vanishing at a prime `p` to order at least two, it gives an
+element of `p` that vanishes there to order exactly one and lies outside finitely many other primes.
+With `J = 0` it gives a nonzero element of an ideal outside finitely many primes, for instance a
+denominator of a fraction. These are the approximation steps for valuations centred at the primes of
+height one of a domain.
 
 ## Main results
 
 * `Ideal.exists_mem_forall_add_notMem`: coset prime avoidance.
+* `Ideal.exists_mem_notMem_of_finite`: an ideal contained neither in an ideal `J` nor in any prime
+  of a finite family has an element outside all of them.
 
 ## References
 
@@ -69,5 +78,20 @@ theorem exists_mem_forall_add_notMem {S : Set (Ideal R)} (hS : S.Finite)
   · exact hyA m (Finset.mem_filter.mpr ⟨hmM, ham⟩) ((m.add_mem_iff_right ham).mp (hpm hayp))
   · exact ham ((m.add_mem_iff_left (Submodule.mem_finsetInf.mp hyB m
       (Finset.mem_filter.mpr ⟨hmM, ham⟩))).mp (hpm hayp))
+
+/-- **Prime avoidance with one further ideal**, which need not be prime. If `I` is contained neither
+in `J` nor in any of the primes `f i`, `i ∈ T`, with `T` finite, then some element of `I` lies
+outside all of them. -/
+theorem exists_mem_notMem_of_finite {ι : Type*} {f : ι → Ideal R} {T : Set ι} (hT : T.Finite)
+    (hf : ∀ i ∈ T, (f i).IsPrime) {I J : Ideal R} (hJ : ¬I ≤ J) (hI : ∀ i ∈ T, ¬I ≤ f i) :
+    ∃ a ∈ I, a ∉ J ∧ ∀ i ∈ T, a ∉ f i := by
+  classical
+  have h : ¬(I : Set R) ⊆ J ∪ J ∪ ⋃ p ∈ (↑(hT.toFinset.image f) : Set (Ideal R)), p := by
+    refine mt (subset_union_prime' (f := id) (a := J) (b := J) ?_).mp ?_
+    · simpa using hf
+    · simpa [hJ] using hI
+  obtain ⟨a, ha, ha'⟩ := Set.not_subset.mp h
+  simp only [Set.mem_union, Set.mem_iUnion, not_or, not_exists] at ha'
+  exact ⟨a, ha, ha'.1.1, fun i hi ↦ ha'.2 (f i) (by simpa using ⟨i, hi, rfl⟩)⟩
 
 end Ideal

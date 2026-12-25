@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Artinian.Ring
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.Algebra.Ring.EqLocus
+public import TauCeti.Algebra.Ring.Subring.EqLocus
 public import TauCeti.RingTheory.Ideal.Quotient.Operations
 import Mathlib.Algebra.Algebra.Subalgebra.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -141,13 +142,13 @@ theorem IsTameAtLevel.of_sq_eq_one_of_isUnit_sub {σ : R →+* R} {m x : R}
     exact P.mem_of_dvd hx.dvd h_mem
 
 /-- If `θ` and `ρ` are commuting endomorphisms of `R`, `ρ` is an involution, and `γ` is `θ`-fixed
-with `γ - ρ γ` a unit, then `ρ.restrictEqLocus h_comm` is tame of exponent `2` at any
-`ρ`-fixed level `mF`. -/
-theorem isTameAtLevel_restrictEqLocus {θ ρ : R →+* R} (hρρ : ρ.comp ρ = RingHom.id R)
+with `γ - ρ γ` a unit, then `RingHom.restrictEqLocusOfComm ρ h_comm.symm` is tame of exponent `2`
+at any `ρ`-fixed level `mF`. -/
+theorem isTameAtLevel_restrictEqLocusOfComm {θ ρ : R →+* R} (hρρ : ρ.comp ρ = RingHom.id R)
     (h_comm : θ.comp ρ = ρ.comp θ) {γ : R} (hγ : θ γ = γ) (hγ_unit : IsUnit (γ - ρ γ))
     {mF : θ.eqLocus (RingHom.id R)} (hρm : ρ mF = mF) :
-    IsTameAtLevel (ρ.restrictEqLocus h_comm) 2 mF := by
-  have hr_sq : ρ.restrictEqLocus h_comm ^ 2 = 1 :=
+    IsTameAtLevel (RingHom.restrictEqLocusOfComm ρ h_comm.symm) 2 mF := by
+  have hr_sq : RingHom.restrictEqLocusOfComm ρ h_comm.symm ^ 2 = 1 :=
     RingHom.ext fun x ↦ Subtype.ext (by simpa [sq] using RingHom.congr_fun hρρ x)
   exact .of_sq_eq_one_of_isUnit_sub (x := ⟨γ, hγ⟩) hr_sq
     (.of_map (θ.eqLocus (RingHom.id R)).subtype _ (by simpa using hγ_unit))

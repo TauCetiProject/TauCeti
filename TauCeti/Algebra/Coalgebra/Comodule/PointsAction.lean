@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.EvalBaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Bialgebra.Convolution
@@ -237,6 +236,25 @@ lemma rTensor_comp_endOfPoint (φ : A →ₐ[R] A') (g : H →ₐ[R] A) :
   simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply,
     LinearMap.rTensor_tmul, endOfPoint_tmul, AlgHom.rTensor_toLinearMap_apply_smul, hc,
     AlgHom.toLinearMap_apply]
+
+/-- Acting with a point on the first factor of `(A ⊗[R] V) ⊗[R] B` is acting with its image in the
+value algebra `A ⊗[R] B`. -/
+theorem rightComm_rTensor_endOfPoint {B : Type*} [CommSemiring B] [Algebra R B] (g : H →ₐ[R] A)
+    (t : (A ⊗[R] V) ⊗[R] B) :
+    TensorProduct.rightComm R A V B (((endOfPoint V g).restrictScalars R).rTensor B t) =
+      endOfPoint V ((Algebra.TensorProduct.includeLeft (S := R) (B := B)).comp g)
+        (TensorProduct.rightComm R A V B t) := by
+  induction t with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul z b =>
+    induction z with
+    | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, hx, hy]
+    | tmul a v =>
+      rw [LinearMap.rTensor_tmul, TensorProduct.rightComm_tmul, endOfPoint_tmul,
+        LinearMap.restrictScalars_apply, endOfPoint_tmul]
+      induction coact (R := R) (C := H) v with
+      | add x y hx hy => simp only [map_add, smul_add, TensorProduct.add_tmul, hx, hy]
+      | tmul v h => simp [TensorProduct.smul_tmul']
 
 end BaseChange
 
@@ -589,17 +607,14 @@ theorem endOfPoint_tensor_tmul_of_coact_eq [Comodule R H (V ⊗[R] W)]
     (TensorProduct.AlgebraTensorModule.distribBaseChange R A V W).symm
         (endOfPoint V g (a ⊗ₜ[R] v) ⊗ₜ[A] endOfPoint W g (b ⊗ₜ[R] w)) =
       endOfPoint (V ⊗[R] W) g ((a * b) ⊗ₜ[R] (v ⊗ₜ[R] w)) := by
-  rw [endOfPoint_tmul, endOfPoint_tmul, endOfPoint_tmul, hcoact, tensorCoact_tmul]
-  simp only [TensorProduct.smul_tmul', TensorProduct.tmul_smul, smul_smul]
-  rw [mul_comm b a, ← TensorProduct.smul_tmul', map_smul]
-  congr 1
-  have h := LinearMap.congr_fun
-    (lTensor_comp_tensorCombine (R := R) (C := H) (D := A) (M := V) (N := W) g)
-    (coact (R := R) (C := H) (M := V) v ⊗ₜ[R] coact (R := R) (C := H) (M := W) w)
-  simp only [LinearMap.comp_apply, TensorProduct.map_tmul] at h
-  rw [h]
-  exact (comm_tensorCombine_eq_distribBaseChange_symm_tmul
-    (R := R) (A := A) (M := V) (N := W) _ _).symm
+  have hid : TensorProduct.mapOfCompatibleSMul R R R V W = LinearMap.id :=
+    TensorProduct.ext' fun _ _ ↦ by simp
+  have h := g.distribBaseChange_evalBaseChange_tensorCombine (A := R)
+    (coact (R := R) (C := H) v) (coact (R := R) (C := H) w)
+  rw [hid, LinearMap.rTensor_id, LinearMap.id_apply] at h
+  rw [LinearEquiv.symm_apply_eq]
+  simp only [endOfPoint_tmul, hcoact, tensorCoact_tmul, map_smul, ← pointCochain_apply,
+    pointCochain, h, TensorProduct.smul_tmul_smul]
 
 /-- A point action preserves tensor products. Under the canonical comparison
 `(A ⊗ M) ⊗[A] (A ⊗ N) ≃ A ⊗ (M ⊗ N)`, acting on the two factors separately
@@ -737,6 +752,31 @@ theorem _root_.WithConv.points_smul_def (g : WithConv (H →ₐ[R] A))
   congrArg (fun f ↦ Multiplicative.ofAdd (f x.toAdd)) (pointsRepresentation_apply V g)
 
 end Bialgebra
+
+section DiagonalCoaction
+
+variable {R H V A : Type*} [CommSemiring R] [CommSemiring H] [Bialgebra R H]
+  [AddCommMonoid V] [Module R V] [Comodule R H V]
+  [CommSemiring A] [Algebra R A] [Comodule R H A]
+
+/-- The diagonal coaction on `A ⊗[R] V`, read in `(A ⊗[R] H) ⊗[R] V`: apply the coaction of `A`,
+then act with the universal point of `Spec H`. -/
+theorem rightComm_tensorCoact (z : A ⊗[R] V) :
+    TensorProduct.rightComm R A V H (tensorCoact (R := R) (C := H) z) =
+      endOfPoint V (Algebra.TensorProduct.includeRight : H →ₐ[R] A ⊗[R] H)
+        ((coact (R := R) (C := H) (M := A)).rTensor V z) := by
+  induction z with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a v =>
+    rw [LinearMap.rTensor_tmul, endOfPoint_tmul, tensorCoact_tmul]
+    induction coact (R := R) (C := H) a with
+    | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, add_smul, hx, hy]
+    | tmul a h =>
+      induction coact (R := R) (C := H) v with
+      | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, smul_add, hx, hy]
+      | tmul v h' => simp [TensorProduct.smul_tmul']
+
+end DiagonalCoaction
 
 section HopfAlgebra
 

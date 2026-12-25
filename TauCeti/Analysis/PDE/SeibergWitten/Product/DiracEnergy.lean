@@ -22,9 +22,10 @@ Let `M` be an oriented Riemannian four-manifold without boundary with a parallel
 `T`, completed to an orthonormal frame by smooth fields `e₁, e₂, e₃` commuting with `T`; on a
 product `S¹ × Y` with the product metric these are `T = ∂ₛ` and a frame of `Y`. Let `V` be a
 Clifford module bundle over `M` with a metric connection `∇` compatible with Clifford
-multiplication `c` and with the Levi-Civita connection, and let `J` be a parallel field of
+multiplication `c` and with the Levi-Civita connection, and let `J` be a smooth field of
 skew-adjoint endomorphisms commuting with `c`, such as multiplication by `i` on the spinor bundle
-of a `Spinᶜ` structure. For a smooth real one-form `θ`, the connection `∇' = ∇ + θ ⊗ J` has the
+of a `Spinᶜ` structure; the energy identities below need `J` to be parallel only along the section
+`σ` that they concern. For a smooth real one-form `θ`, the connection `∇' = ∇ + θ ⊗ J` has the
 Dirac operator `D'` and the transverse Dirac operator `B'_T`, with `D' = c(T) ∇'_T + B'_T`.
 
 On the spinor bundle of a `Spinᶜ` structure, if `∇` is the spin connection of a reference
@@ -176,15 +177,13 @@ variable [FiniteDimensional ℝ G] [ContMDiffVectorBundle ∞ G V I]
     (fun x ↦ TotalSpace.mk' (G →L[ℝ] G) (E := fun y ↦ V y →L[ℝ] V y) x (J x)))
   (hJskew : ∀ x (s t : V x), ⟪J x s, t⟫ = -⟪s, J x t⟫)
   (hJc : ∀ x (v : TangentSpace I x) (s : V x), J x (c x v s) = c x v (J x s))
-  (hJpar : ∀ τ : Π y : M, V y, CMDiff ∞ (T% τ) →
-    ∀ x v, cov (fun y ↦ J y (τ y)) x v = J x (cov τ x v))
+  {σ : Π y : M, V y} (hJpar : ∀ x v, cov (fun y ↦ J y (σ y)) x v = J x (cov σ x v))
   (hTs : CMDiff ∞ (T% T)) (hTpar : ∀ x, leviCivitaConnection I M T x = 0)
-  (hT1 : ∀ x, ‖T x‖ = 1) {ι : Type*} [Fintype ι] (e : ι → Π y : M, TangentSpace I y)
-  (he : ∀ i, CMDiff ∞ (T% (e i)))
+  {ι : Type*} [Fintype ι] (e : ι → Π y : M, TangentSpace I y) (he : ∀ i, CMDiff ∞ (T% (e i)))
   (hframe : ∀ x, ∃ b : OrthonormalBasis (Option ι) ℝ (TangentSpace I x),
     b none = T x ∧ ∀ i, b (some i) = e i x)
   (hbr : ∀ i x, VectorField.mlieBracket I T (e i) x = 0)
-  {σ : Π y : M, V y} (hσ : CMDiff ∞ (T% σ)) (hσc : IsCompact (closure {x | σ x ≠ 0}))
+  (hσ : CMDiff ∞ (T% σ)) (hσc : IsCompact (closure {x | σ x ≠ 0}))
   (hR : ∀ i x, curvatureOperator cov T (e i) σ x = 0)
   (o : Manifold.Orientation I M (Fin (2 + 2))) {F : SmoothForm I M ℝ 2}
   (hF : F ∈ compactlySupportedForms I M 2)
@@ -250,7 +249,7 @@ private theorem integral_inner_clifford_sum_mextDeriv_eq {ds : RoughForm I M ℝ
           (ξ := RoughForm.wedge dsF.val ιF.val) (.inr ((mem_compactlySupportedForms I).mp
             (SmoothForm.selfDualPart_mem_compactlySupportedForms o hF))))]
 
-include hc hskew hcomp hcov hcl hJs hJskew hJc hJpar hTs hTpar hT1 he hframe hbr hσ hσc hR hF hθF
+include hc hskew hcomp hcov hcl hJs hJskew hJc hJpar hTs hTpar he hframe hbr hσ hσc hR hF hθF
   hq
 
 /-- **The integrated energy identity of the unperturbed Seiberg–Witten equations on a product.**
@@ -273,6 +272,7 @@ theorem integral_norm_diracOperator_sq_eq_add_integralTopForm_wedge :
         ∫ x, alternatingFormInner (TangentSpace I x) 1 (RoughForm.interior T F.val x)
           (RoughForm.interior T F.val x) ∂riemannianVolume I M +
         integralTopForm o (RoughForm.wedge F.val F.val) / 2 := by
+  have hT1 (x : M) : ‖T x‖ = 1 := let ⟨b, hb, _⟩ := hframe x; hb ▸ b.norm_eq_one none
   -- `|ι_T F|²` is continuous and supported in the compact support of `F`.
   have hιs : IsSmoothForm I ∞ (RoughForm.interior T F.val) := F.isSmoothForm.interior hTs
   have hι := (hιs.contMDiff_alternatingFormInner hιs).continuous
@@ -281,7 +281,7 @@ theorem integral_norm_diracOperator_sq_eq_add_integralTopForm_wedge :
     simpa only [formMetric_inner] using (formMetric I M 1).hasCompactSupport_inner
       (.inl (RoughForm.isCompact_tsupport_interior T ((mem_compactlySupportedForms I).mp hF)))
   rw [IsMetricCompatible.integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq θ hc hskew
-      hcomp hcov hcl hJs hJskew hJc hJpar hTs hTpar hT1 e he hframe hbr hσ hσc hR,
+      hcomp hcov hcl hJs hJskew hJc hJpar hTs hTpar e he hframe hbr hσ hσc hR,
     integral_inner_clifford_sum_mextDeriv_eq θ hTs e hframe o hF hθF hq fun _ ↦ rfl,
     SmoothForm.two_mul_integralTopForm_inner_wedge_interior_selfDualPart o hT1 hTs
       (fun _ ↦ rfl) hF,
@@ -296,9 +296,10 @@ theorem interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_diracOperator_eq_z
     (hD : ∀ x, (cov.addOneForm (smulRightOneForm θ J)).diracOperator c σ x = 0)
     (hpos : 0 ≤ integralTopForm o (RoughForm.wedge F.val F.val)) :
     RoughForm.interior T F.val = 0 ∧ integralTopForm o (RoughForm.wedge F.val F.val) = 0 := by
+  have hT1 (x : M) : ‖T x‖ = 1 := let ⟨b, hb, _⟩ := hframe x; hb ▸ b.norm_eq_one none
   -- With `D' σ = 0`, the twisting term is `-(∫ ‖∇'_T σ‖² + ∫ ‖B'_T σ‖²) ≤ 0`.
   have h := IsMetricCompatible.integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq θ hc
-    hskew hcomp hcov hcl hJs hJskew hJc hJpar hTs hTpar hT1 e he hframe hbr hσ hσc hR
+    hskew hcomp hcov hcl hJs hJskew hJc hJpar hTs hTpar e he hframe hbr hσ hσc hR
   rw [integral_inner_clifford_sum_mextDeriv_eq θ hTs e hframe o hF hθF hq fun _ ↦ rfl] at h
   simp only [hD, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
     integral_zero] at h

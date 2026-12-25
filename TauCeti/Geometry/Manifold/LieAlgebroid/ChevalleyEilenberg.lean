@@ -12,6 +12,8 @@ public import TauCeti.Algebra.LieRinehartAlgebra.Cohomology
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Alternating
 public import TauCeti.LinearAlgebra.Alternating.RestrictScalars
+import TauCeti.Algebra.Lie.AlternatingMap
+import TauCeti.Algebra.Lie.Cohomology.Cup
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
@@ -48,7 +50,10 @@ the smooth bundle sections with:
   `extDeriv`, together with degree transport commutation (`TauCeti.LieAlgebroid.extDeriv_cast`)
   and the graded derivation laws of `lieDeriv` and `extDeriv` across the fibrewise wedge product
   `ContMDiffSection.wedge` (`TauCeti.LieAlgebroid.lieDeriv_wedge`,
-  `TauCeti.LieAlgebroid.extDeriv_wedge`).
+  `TauCeti.LieAlgebroid.extDeriv_wedge`). The embedding into Lie-algebra cochains sends the wedge
+  product to the paired wedge along multiplication of smooth functions, so these laws are the
+  Lie-algebra ones, `AlternatingMap.lie_pairedWedge` and
+  `TauCeti.LieModule.Cohomology.d_pairedWedge`.
 
 ## References
 
@@ -547,154 +552,53 @@ theorem lieDeriv_bracket (k : ℕ) (a b : Cₛ^∞⟮I; F, V⟯) (φ : Ω[k]) :
 
 /-! ### Graded derivations on the fibrewise wedge product -/
 
-omit [FiniteDimensional ℝ E] [T2Space M] [FiniteDimensional ℝ F]
-  [ContMDiffVectorBundle ∞ F V I] in
-/-- Reindexing the Lie-bracket slot sum along `σ : Equiv.Perm (Fin (k + l))` splits it into the
-slots of `φ` and the slots of `ψ`. -/
-private theorem sum_update_wedge_split {k l : ℕ} (a : Cₛ^∞⟮I; F, V⟯) (φ : Ω[k]) (ψ : Ω[l])
-    (s : Fin (k + l) → Cₛ^∞⟮I; F, V⟯) (σ : Equiv.Perm (Fin (k + l))) :
-    (∑ r : Fin (k + l),
-        φ.evalAlternating (fun i ↦ update s r (A.bracket a (s r)) (σ (Fin.castAdd l i))) *
-          ψ.evalAlternating (fun j ↦ update s r (A.bracket a (s r)) (σ (Fin.natAdd k j)))) =
-      (∑ i : Fin k,
-          φ.evalAlternating (update (fun i' ↦ s (σ (Fin.castAdd l i'))) i
-            (A.bracket a (s (σ (Fin.castAdd l i))))) *
-            ψ.evalAlternating (fun j ↦ s (σ (Fin.natAdd k j)))) +
-        ∑ j : Fin l,
-          φ.evalAlternating (fun i ↦ s (σ (Fin.castAdd l i))) *
-            ψ.evalAlternating (update (fun j' ↦ s (σ (Fin.natAdd k j'))) j
-              (A.bracket a (s (σ (Fin.natAdd k j))))) := by
-  have hdisj (i : Fin k) (j : Fin l) : σ (Fin.castAdd l i) ≠ σ (Fin.natAdd k j) :=
-    σ.injective.ne fun heq ↦ by have := congrArg Fin.val heq; simp at this; omega
-  rw [← Equiv.sum_comp σ, Fin.sum_univ_add]
-  congr 1
-  · refine Finset.sum_congr rfl fun i _ ↦ congrArg₂ (· * ·)
-      (congrArg φ.evalAlternating <|
-        update_comp_eq_of_injective s (σ.injective.comp (Fin.castAdd_injective k l)) i _)
-      (congrArg ψ.evalAlternating <|
-        update_comp_eq_of_forall_ne s (f := σ ∘ Fin.natAdd k) _ fun j ↦ (hdisj i j).symm)
-  · refine Finset.sum_congr rfl fun j _ ↦ congrArg₂ (· * ·)
-      (congrArg φ.evalAlternating <|
-        update_comp_eq_of_forall_ne s (f := σ ∘ Fin.castAdd l) _ fun i ↦ hdisj i j)
-      (congrArg ψ.evalAlternating <|
-        update_comp_eq_of_injective s (σ.injective.comp (Fin.natAdd_injective l k)) j _)
+/-- `A.toLieCochain` sends the fibrewise wedge product to the paired wedge of Lie-algebra cochains
+along multiplication of smooth functions: alternatizing the product counts each shuffle `k! l!`
+times, which cancels the normalization of `ContMDiffSection.wedge`. -/
+private theorem toLieCochain_wedge {k l : ℕ} (φ : Ω[k]) (ψ : Ω[l]) :
+    A.toLieCochain (k + l) (φ.wedge ψ) =
+      AlternatingMap.pairedWedge (LinearMap.mul ℝ C^∞⟮I, M; ℝ⟯) (A.toLieCochain k φ)
+        (A.toLieCochain l ψ) := by
+  have hc : ((k.factorial : ℝ) * l.factorial) ≠ 0 := by positivity
+  have key : ((k.factorial : ℝ) * l.factorial) •
+      AlternatingMap.pairedWedge (LinearMap.mul ℝ C^∞⟮I, M; ℝ⟯) (A.toLieCochain k φ)
+        (A.toLieCochain l ψ) =
+      MultilinearMap.alternatization
+        ((TensorProduct.lift (LinearMap.mul ℝ C^∞⟮I, M; ℝ⟯)).compMultilinearMap
+          ((MultilinearMap.domCoprod (A.toLieCochain k φ : (Fin k → A.Sections) →ₘₗ[ℝ] _)
+            (A.toLieCochain l ψ : (Fin l → A.Sections) →ₘₗ[ℝ] _)).domDomCongr
+              finSumFinEquiv)) := by
+    rw [AlternatingMap.alternatization_domCoprod_eq_smul_pairedWedge, ← Nat.cast_smul_eq_nsmul ℝ,
+      Nat.cast_mul]
+  rw [← inv_smul_smul₀ hc (AlternatingMap.pairedWedge _ _ _), key]
+  ext s
+  simp [ContMDiffSection.evalAlternating_wedge_apply, MultilinearMap.alternatization_apply,
+    Function.comp_def]
+
+omit [FiniteDimensional ℝ F] in
+/-- Sections act on smooth functions by derivations of their product. -/
+private theorem lie_mul_eq (x : A.Sections) (f g : C^∞⟮I, M; ℝ⟯) :
+    ⁅x, LinearMap.mul ℝ C^∞⟮I, M; ℝ⟯ f g⁆ =
+      LinearMap.mul ℝ C^∞⟮I, M; ℝ⟯ ⁅x, f⁆ g + LinearMap.mul ℝ C^∞⟮I, M; ℝ⟯ f ⁅x, g⁆ := by
+  simp only [LinearMap.mul_apply', LieRinehartRing.leibniz_mul_right, smul_eq_mul]
+  ring
+
+/-- `A.toLieCochain` turns degree transport into reindexing the arguments. -/
+private theorem toLieCochain_cast {m n : ℕ} (h : m = n) (φ : Ω[m]) :
+    A.toLieCochain n (LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) h φ) =
+      (A.toLieCochain m φ).domDomCongr (finCongr h) := by
+  subst h
+  simp
 
 /-- The Lie derivative is an even derivation of the fibrewise wedge product:
 `L_a (φ ∧ ψ) = L_a φ ∧ ψ + φ ∧ L_a ψ`. -/
 theorem lieDeriv_wedge {k l : ℕ} (a : Cₛ^∞⟮I; F, V⟯) (φ : Ω[k]) (ψ : Ω[l]) :
     A.lieDeriv (k + l) a (φ.wedge ψ) =
       (A.lieDeriv k a φ).wedge ψ + φ.wedge (A.lieDeriv l a ψ) := by
-  refine ContMDiffSection.eq_of_evalAlternating_eq <| AlternatingMap.ext fun s ↦ ?_
-  -- Expand both sides via `evalAlternating_wedge_apply` and reindex the slot sum along `σ`.
-  let D : C^∞⟮I, M; ℝ⟯ →+ C^∞⟮I, M; ℝ⟯ :=
-    AddMonoidHom.mk' (A.anchorDeriv a) (A.anchorDeriv_add_right a)
-  have hD (f : C^∞⟮I, M; ℝ⟯) : A.anchorDeriv a f = D f := rfl
-  rw [A.evalAlternating_lieDeriv, ContMDiffSection.evalAlternating_add, add_apply]
-  simp only [ContMDiffSection.evalAlternating_wedge_apply]
-  rw [A.anchorDeriv_const_smul_right, hD, map_sum, ← Finset.smul_sum, Finset.sum_comm]
-  simp only [Units.smul_def, map_zsmul]
-  simp only [← hD, ← Finset.smul_sum, A.sum_update_wedge_split a φ ψ s]
-  rw [← smul_sub, ← smul_add, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-  congr 1
-  refine Finset.sum_congr rfl fun σ _ ↦ ?_
-  rw [← zsmul_sub, ← zsmul_add]
-  congr 1
-  rw [A.evalAlternating_lieDeriv, A.evalAlternating_lieDeriv, A.anchorDeriv_mul_right,
-    sub_mul, mul_sub, Finset.sum_mul, Finset.mul_sum]
-  ring
-
-omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] [FiniteDimensional ℝ F]
-  [ContMDiffVectorBundle ∞ F V I] in
-private theorem interior_cast_add_smul {m n : ℕ} (h : m + 1 = n + 1)
-    (α : Ω[m + 1]) (c : ℝ) (β : Ω[n + 1]) (a : Cₛ^∞⟮I; F, V⟯) :
-    (LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) h α + c • β).interior a =
-      LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (Nat.succ.inj h)
-          (α.interior a) +
-        c • β.interior a := by
-  simp only [ContMDiffSection.interior_add_left, ContMDiffSection.interior_cast,
-    ContMDiffSection.interior_const_smul_left]
-
-private theorem extDeriv_wedge_zero_zero (φ ψ : Ω[0]) :
-    A.extDeriv (0 + 0) (φ.wedge ψ) =
-      LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (Nat.succ_add 0 0)
-          ((A.extDeriv 0 φ).wedge ψ) +
-        (-1 : ℝ) ^ 0 • φ.wedge (A.extDeriv 0 ψ) := by
-  refine ContMDiffSection.eq_of_interior_eq fun a ↦ ?_
-  rw [A.interior_extDeriv_zero, A.lieDeriv_wedge (k := 0) (l := 0),
-    interior_cast_add_smul]
-  simp only [ContMDiffSection.interior_wedge_zero_right,
-    ContMDiffSection.interior_wedge_zero_left, A.interior_extDeriv_zero,
-    LinearEquiv.cast_refl, LinearEquiv.refl_apply, pow_zero, one_smul]
-
-private theorem extDeriv_wedge_succ_zero {k : ℕ} (φ : Ω[k + 1]) (ψ : Ω[0])
-    (ih : ∀ φ' : Ω[k], A.extDeriv (k + 0) (φ'.wedge ψ) =
-      LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (Nat.succ_add k 0)
-          ((A.extDeriv k φ').wedge ψ) +
-        (-1 : ℝ) ^ k • φ'.wedge (A.extDeriv 0 ψ)) :
-    A.extDeriv ((k + 1) + 0) (φ.wedge ψ) =
-      LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (Nat.succ_add (k + 1) 0)
-          ((A.extDeriv (k + 1) φ).wedge ψ) +
-        (-1 : ℝ) ^ (k + 1) • φ.wedge (A.extDeriv 0 ψ) := by
-  refine ContMDiffSection.eq_of_interior_eq fun a ↦ ?_
-  rw [A.interior_extDeriv_succ (k := k + 0), A.lieDeriv_wedge (k := k + 1) (l := 0),
-    ContMDiffSection.interior_wedge_zero_right, ih (φ.interior a), interior_cast_add_smul]
-  simp only [ContMDiffSection.interior_wedge_zero_right, ContMDiffSection.interior_wedge_succ,
-    A.interior_extDeriv_succ, A.interior_extDeriv_zero, ContMDiffSection.wedge_sub_left, map_sub,
-    LinearEquiv.cast_refl, LinearEquiv.refl_apply, smul_add, smul_smul, ← mul_pow, neg_mul,
-    one_mul, neg_neg, one_pow, one_smul]
-  simp only [pow_succ, mul_neg_one]
-  module
-
-private theorem extDeriv_wedge_zero_succ {l : ℕ} (φ : Ω[0]) (ψ : Ω[l + 1])
-    (ih : ∀ ψ' : Ω[l], A.extDeriv (0 + l) (φ.wedge ψ') =
-      LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (Nat.succ_add 0 l)
-          ((A.extDeriv 0 φ).wedge ψ') +
-        (-1 : ℝ) ^ 0 • φ.wedge (A.extDeriv l ψ')) :
-    A.extDeriv (0 + (l + 1)) (φ.wedge ψ) =
-      LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (Nat.succ_add 0 (l + 1))
-          ((A.extDeriv 0 φ).wedge ψ) +
-        (-1 : ℝ) ^ 0 • φ.wedge (A.extDeriv (l + 1) ψ) := by
-  refine ContMDiffSection.eq_of_interior_eq fun a ↦ ?_
-  have hC : ((A.extDeriv (0 + (l + 1))) (φ.wedge ψ)).interior a =
-      A.lieDeriv (0 + (l + 1)) a (φ.wedge ψ) - A.extDeriv (0 + l) ((φ.wedge ψ).interior a) :=
-    A.interior_extDeriv_succ (k := 0 + l) (φ.wedge ψ) a
-  rw [hC, A.lieDeriv_wedge (k := 0) (l := l + 1),
-    ContMDiffSection.interior_wedge_zero_left, ih (ψ.interior a), interior_cast_add_smul]
-  simp only [ContMDiffSection.interior_wedge_succ, ContMDiffSection.interior_wedge_zero_left,
-    A.interior_extDeriv_zero, A.interior_extDeriv_succ, ContMDiffSection.wedge_sub_right,
-    map_add, LinearEquiv.cast_cast, LinearEquiv.cast_refl, LinearEquiv.refl_apply]
-  rw [LinearMapClass.map_smul_of_tower, pow_succ (-1 : ℝ) 0, pow_zero, one_mul]
-  module
-
-private theorem extDeriv_wedge_succ_succ {k l : ℕ} (φ : Ω[k + 1]) (ψ : Ω[l + 1])
-    (ih₁ : ∀ φ' : Ω[k], A.extDeriv (k + (l + 1)) (φ'.wedge ψ) =
-      LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (Nat.succ_add k (l + 1))
-          ((A.extDeriv k φ').wedge ψ) +
-        (-1 : ℝ) ^ k • φ'.wedge (A.extDeriv (l + 1) ψ))
-    (ih₂ : ∀ ψ' : Ω[l], A.extDeriv ((k + 1) + l) (φ.wedge ψ') =
-      LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (Nat.succ_add (k + 1) l)
-          ((A.extDeriv (k + 1) φ).wedge ψ') +
-        (-1 : ℝ) ^ (k + 1) • φ.wedge (A.extDeriv l ψ')) :
-    A.extDeriv ((k + 1) + (l + 1)) (φ.wedge ψ) =
-      LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (Nat.succ_add (k + 1) (l + 1))
-          ((A.extDeriv (k + 1) φ).wedge ψ) +
-        (-1 : ℝ) ^ (k + 1) • φ.wedge (A.extDeriv (l + 1) ψ) := by
-  refine ContMDiffSection.eq_of_interior_eq fun a ↦ ?_
-  have hC : ((A.extDeriv ((k + 1) + (l + 1))) (φ.wedge ψ)).interior a =
-      A.lieDeriv ((k + 1) + (l + 1)) a (φ.wedge ψ) -
-        A.extDeriv ((k + 1) + l) ((φ.wedge ψ).interior a) :=
-    A.interior_extDeriv_succ (k := (k + 1) + l) (φ.wedge ψ) a
-  have hIH₁ : A.extDeriv (k + l + 1) ((φ.interior a).wedge ψ) = _ := ih₁ (φ.interior a)
-  rw [hC, A.lieDeriv_wedge (k := k + 1) (l := l + 1),
-    ContMDiffSection.interior_wedge_succ, map_add, A.extDeriv_cast, hIH₁,
-    LinearMap.map_smul, ih₂ (ψ.interior a), interior_cast_add_smul]
-  simp only [ContMDiffSection.interior_wedge_succ, A.interior_extDeriv_succ,
-    ContMDiffSection.wedge_sub_left, ContMDiffSection.wedge_sub_right, map_add, map_sub,
-    LinearEquiv.cast_cast, LinearEquiv.cast_refl, LinearEquiv.refl_apply,
-    smul_add, smul_sub, smul_smul, ← mul_pow, neg_mul, one_mul, neg_neg, one_pow, one_smul]
-  rw [LinearMapClass.map_smul_of_tower, LinearMapClass.map_smul_of_tower]
-  simp only [pow_succ, mul_neg_one, neg_neg]
-  module
+  refine A.toLieCochain_injective _ ?_
+  rw [map_add, A.toLieCochain_lieDeriv, A.toLieCochain_wedge, A.toLieCochain_wedge,
+    A.toLieCochain_wedge, A.toLieCochain_lieDeriv, A.toLieCochain_lieDeriv]
+  exact AlternatingMap.lie_pairedWedge _ _ (A.lie_mul_eq _) _ _
 
 /-- **Graded derivation law** for the algebroid exterior derivative on the fibrewise wedge product:
 `d_A (φ ∧ ψ) = LinearEquiv.cast ... (Nat.succ_add k l) (d_A φ ∧ ψ) + (-1)^k • (φ ∧ d_A ψ)`. -/
@@ -703,23 +607,17 @@ theorem extDeriv_wedge {k l : ℕ} (φ : Ω[k]) (ψ : Ω[l]) :
       LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (Nat.succ_add k l)
           ((A.extDeriv k φ).wedge ψ) +
         (-1 : ℝ) ^ k • φ.wedge (A.extDeriv l ψ) := by
-  -- Induct on `k + l`, reducing via Cartan's magic formula `ι_a d_A + d_A ι_a = L_a`.
-  suffices h : ∀ n : ℕ, ∀ {k l : ℕ}, k + l = n →
-      ∀ (φ : Ω[k]) (ψ : Ω[l]),
-        A.extDeriv (k + l) (φ.wedge ψ) =
-          LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (Nat.succ_add k l)
-              ((A.extDeriv k φ).wedge ψ) +
-            (-1 : ℝ) ^ k • φ.wedge (A.extDeriv l ψ) from h (k + l) rfl φ ψ
-  intro n; induction n using Nat.strongRecOn with
-  | ind n ih =>
-    rintro k l rfl φ ψ
-    rcases k with _ | k <;> rcases l with _ | l
-    · exact A.extDeriv_wedge_zero_zero φ ψ
-    · exact A.extDeriv_wedge_zero_succ φ ψ fun ψ' ↦ ih (0 + l) (by omega) rfl φ ψ'
-    · exact A.extDeriv_wedge_succ_zero φ ψ fun φ' ↦ ih (k + 0) (by omega) rfl φ' ψ
-    · exact A.extDeriv_wedge_succ_succ φ ψ
-        (fun φ' ↦ ih (k + (l + 1)) (by omega) rfl φ' ψ)
-        (fun ψ' ↦ ih ((k + 1) + l) (by omega) rfl φ ψ')
+  -- Transport the graded Leibniz rule for Lie-algebra cochains along `A.toLieCochain`.
+  refine A.toLieCochain_injective _ ?_
+  simp only [map_add, map_smul, A.toLieCochain_extDeriv, A.toLieCochain_wedge,
+    A.toLieCochain_cast]
+  rw [LieModule.Cohomology.d_pairedWedge _ A.lie_mul_eq, ← Int.cast_smul_eq_zsmul ℝ]
+  push_cast
+  -- The last wedge has degree `k + l + 1`, which only reduces to the `k + (l + 1)` of
+  -- `toLieCochain_wedge`, so `simp only` left it alone.
+  congr 2
+  rw [← A.toLieCochain_extDeriv]
+  exact (A.toLieCochain_wedge φ (A.extDeriv l ψ)).symm
 
 /-- Pointwise **graded derivation law** for the algebroid exterior derivative on the fibrewise
 wedge product: `d_A (φ ∧ ψ) = d_A φ ∧ ψ + (-1)^k φ ∧ d_A ψ` up to

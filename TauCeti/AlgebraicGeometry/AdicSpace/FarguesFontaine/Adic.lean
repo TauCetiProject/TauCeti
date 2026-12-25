@@ -247,7 +247,7 @@ theorem isAnalytic_spaXAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
   exact AdicSpace.IsAnalytic.of_jointly_surjective f
     (fun x ↦ by
       let W : TopologicalSpace.Opens (spaYAdicSpace P hI h).obj := V x
-      exact AdicSpace.IsAnalytic.of_isOpenImmersion
+      exact AdicSpace.IsAnalytic.of_hom
         ((spaYAdicSpace P hI h).ofRestrict W) (isAnalytic_spaYAdicSpace hI h))
     (fun x ↦ ⟨x, y x, hbase x⟩)
 
