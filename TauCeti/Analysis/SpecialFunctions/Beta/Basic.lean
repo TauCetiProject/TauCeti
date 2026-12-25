@@ -63,6 +63,7 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
   `TauCeti.integral_Ioo_sub_rpow_mul_sub_rpow` — the beta integral on an arbitrary interval,
   `∫ v in (c, w), (v - c) ^ (a - 1) * (w - v) ^ (b - 1) = Β(a, b) (w - c) ^ (a + b - 1)`,
   obtained by the affine substitution `v = c + (w - c) u`;
+* `Nat.integral_Ioo_sub_pow_mul_sub_pow` — its value for `(v - c) ^ m * (w - v) ^ n`, `m n : ℕ`;
 * `TauCeti.hasDerivAt_rpow_mul_one_sub_rpow` — the derivative of `t ^ a * (1 - t) ^ b`;
 * `TauCeti.integral_rpow_mul_one_sub_rpow_add_one_right` — raising the second parameter by one
   splits the integral as a difference;
@@ -359,6 +360,17 @@ theorem integral_Ioo_sub_rpow_mul_sub_rpow (ha : 0 < a) (hb : 0 < b) {c w : ℝ}
   rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hcw.le, ← h,
     show a + b - 1 = a - 1 + (b - 1) + 1 by ring, Real.rpow_add_one hL.ne']
   ring
+
+/-- Euler's beta integral at natural exponents on an arbitrary interval: for `c ≤ w`,
+`∫_c^w (v - c) ^ m (w - v) ^ n dv = m! n! / (m + n + 1)! (w - c) ^ (m + n + 1)`. -/
+theorem _root_.Nat.integral_Ioo_sub_pow_mul_sub_pow (m n : ℕ) {c w : ℝ} (hcw : c ≤ w) :
+    ∫ v in Ioo c w, (v - c) ^ m * (w - v) ^ n =
+      m.factorial * n.factorial / (m + n + 1).factorial * (w - c) ^ (m + n + 1) := by
+  rcases hcw.eq_or_lt with rfl | hcw
+  · simp
+  have hs : (m + 1 + (n + 1) : ℝ) = (m + n + 1 : ℕ) + 1 := by push_cast; ring
+  simpa only [beta, hs, add_sub_cancel_right, Real.Gamma_nat_eq_factorial, Real.rpow_natCast] using
+    integral_Ioo_sub_rpow_mul_sub_rpow m.cast_add_one_pos n.cast_add_one_pos hcw
 
 /-- The derivative of the kernel `t ^ a * (1 - t) ^ b` primitivised by the beta integrand. Each
 endpoint has to be avoided only when the exponent that degenerates there is smaller than `1`:
