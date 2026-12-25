@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.RingTheory.WittVector.Ramified.Teichmuller
 
 import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.LinearAlgebra.SModEq.Pow
 import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
@@ -220,13 +219,10 @@ theorem adicLift_teichmuller (hπ : algebraMap O A π = 0) (φ : A →ₐ[O] R �
     adicLift hπ φ (teichmuller a) = s a := by
   have hq : (q : R) ∈ 𝔭 := Ideal.mem_span_singleton.2 <|
     algebraMap_dvd_natCard_residueField (Fact.out : maximalIdeal O = _).le
-  refine IsHausdorff.eq_iff_smodEq (I := 𝔭) |>.2 fun n ↦ ?_
-  -- Both sides are the `q ^ n`-th powers of elements which agree modulo `π`.
-  obtain ⟨b, rfl⟩ := (powMulEquiv A (q ^ n)).surjective a
-  have h : adicLift hπ φ (teichmuller b) ≡ s b [SMOD 𝔭] :=
-    SModEq.idealQuotientMk.2 (by rw [mk_adicLift, coeff_zero_teichmuller, hs])
-  rw [powMulEquiv_apply, map_pow, map_pow, map_pow, smul_eq_mul, Ideal.mul_top]
-  exact (SModEq.pow_pow_add_one hq h n).mono (Ideal.pow_le_pow_right n.le_succ)
+  exact DFunLike.congr_fun (IsHausdorff.monoidHom_ext_of_surjective_pow hq
+    PerfectRing.bijective_frobenius.surjective
+    (f := ((adicLift hπ φ : W A →ₐ[O] R) : W A →* R).comp teichmuller)
+    fun a ↦ by simp [hs]) a
 
 /-- If `φ` is injective and `π` is a nonzerodivisor of `R`, the lift of `φ` maps `x` into `π ^ n R`
 exactly when the first `n` coordinates of `x` vanish. -/
