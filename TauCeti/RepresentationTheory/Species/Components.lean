@@ -194,7 +194,8 @@ theorem extend_mem_branchSystem {x : W → ℤ} (hx : x ∈ H.branchSystem) :
       exact hx j
     · rw [extend_apply' _ _ _ hv]
   · have hm : (l.map e).filterMap (partialInv e) = l := by
-      rw [List.filterMap_map, show partialInv e ∘ e = some from funext (partialInv_left e.injective),
+      rw [List.filterMap_map,
+        show partialInv e ∘ e = some from funext (partialInv_left e.injective),
         List.filterMap_some]
     rw [h.reflectionList_extend, hm, hi, e.injective.extend_single]
 
