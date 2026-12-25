@@ -118,19 +118,17 @@ private theorem TendstoScale.of_le {u : ι → E → F} {u₀ : E → F}
   | succ n _ ih => exact ih h.of_succ
 
 omit [FiniteDimensional ℝ E] in
-private theorem TendstoScale.add (hd : finrank ℝ E ≠ 0) (hma : m + a ≤ finrank ℝ E)
-    {u w : ι → E → F} {u₀ w₀ : E → F} (hu : TendstoScale Ω l μ m a u u₀)
-    (hw : TendstoScale Ω l μ m a w w₀) :
+private theorem TendstoScale.add {u w : ι → E → F} {u₀ w₀ : E → F}
+    (hu : TendstoScale Ω l μ m a u u₀) (hw : TendstoScale Ω l μ m a w w₀) :
     TendstoScale Ω l μ m a (fun i => u i + w i) (u₀ + w₀) := by
   induction m generalizing a u u₀ w w₀ with
-  | zero =>
-    exact BoundedTendstoLp.add ((ENNReal.one_le_natCast_div_natCast_iff hd).2 (by omega)) hu hw
+  | zero => exact BoundedTendstoLp.add hu hw
   | succ m ih =>
-    refine ⟨hu.1.add ((ENNReal.one_le_natCast_div_natCast_iff hd).2 (by omega)) hw.1, fun e => ?_⟩
+    refine ⟨hu.1.add hw.1, fun e => ?_⟩
     obtain ⟨D, D₀, hD, hD₀, hDm⟩ := hu.2 e
     obtain ⟨D', D₀', hD', hD₀', hDm'⟩ := hw.2 e
     exact ⟨_, _, by filter_upwards [hD, hD'] with i hi hi' using hi.add hi',
-      hD₀.add hD₀', ih (by omega) hDm hDm'⟩
+      hD₀.add hD₀', ih hDm hDm'⟩
 
 /-- The Leibniz rule in the scale of critical exponents. -/
 private theorem hasWeakLineDerivOn_bilin [μ.IsAddHaarMeasure] [CompleteSpace H]
@@ -182,11 +180,10 @@ private theorem TendstoScale.bilin [μ.IsAddHaarMeasure] [CompleteSpace H]
   induction m generalizing a b f f₀ g g₀ with
   | zero =>
     have := ENNReal.HolderTriple.natCast_div hd a b
-    exact BoundedTendstoLp.bilin B ((ENNReal.one_le_natCast_div_natCast_iff hd).2 (by omega)) hf hg
+    exact BoundedTendstoLp.bilin B hf hg
   | succ m ih =>
     have := ENNReal.HolderTriple.natCast_div hd a b
-    refine ⟨BoundedTendstoLp.bilin B
-      ((ENNReal.one_le_natCast_div_natCast_iff hd).2 (by omega)) hf.1 hg.1, fun e => ?_⟩
+    refine ⟨BoundedTendstoLp.bilin B hf.1 hg.1, fun e => ?_⟩
     obtain ⟨D, D₀, hD, hD₀, hDm⟩ := hf.2 e
     obtain ⟨D', D₀', hD', hD₀', hDm'⟩ := hg.2 e
     have h₁ := ih (by omega) hDm hg.of_succ
@@ -195,7 +192,7 @@ private theorem TendstoScale.bilin [μ.IsAddHaarMeasure] [CompleteSpace H]
     refine ⟨_, _, ?_,
       hasWeakLineDerivOn_bilin B (by omega) hD₀ hD₀' hf.1.memLp_lim
         hDm.boundedTendstoLp.memLp_lim hg.1.memLp_lim hDm'.boundedTendstoLp.memLp_lim,
-      h₁.add hd (by omega) h₂⟩
+      h₁.add h₂⟩
     filter_upwards [hD, hD', hf.1.memLp, hDm.boundedTendstoLp.memLp, hg.1.memLp,
       hDm'.boundedTendstoLp.memLp] with i hDi hDi' hfi hDmi hgi hDmi'
     exact hasWeakLineDerivOn_bilin B (by omega) hDi hDi' hfi hDmi hgi hDmi'
@@ -271,7 +268,7 @@ private theorem boundedTendstoLp_of_hasWeakLineDerivOn_basis [μ.IsAddHaarMeasur
         ⟨hw.eLpNorm_lt_top, ENNReal.sum_lt_top.2 fun j _ => (hw' j).eLpNorm_lt_top⟩
   have hDm := eventually_all.2 fun j => (hD j).memLp
   have hfD' := eventually_all.2 hfD
-  refine boundedTendstoLp_of_tendsto ((ENNReal.one_le_natCast_div_natCast_iff hd).2 (by omega))
+  refine boundedTendstoLp_of_tendsto
     (by filter_upwards [hf.memLp, hDm, hfD'] with i hi hDi hfDi using hmem hi hDi hfDi)
     (hmem hf.memLp_lim (fun j => (hD j).memLp_lim) hfD₀) ?_
   have hne : (finrank ℝ E : ℝ≥0∞) / (a + 1 : ℕ) ≠ ∞ :=
@@ -305,8 +302,8 @@ private theorem tendstoScale_of_tendstoWkp [μ.IsAddHaarMeasure] [FiniteDimensio
     · rw [TendstoScale, htop]
       exact hf0 rfl
     · rw [Nat.zero_add] at hf hf₀ h
-      exact boundedTendstoLp_of_tendsto ((ENNReal.one_le_natCast_div_natCast_iff hd).2 (by omega))
-        (hf.mono fun _ hi => hi.memLp) hf₀.memLp h.tendsto_eLpNorm
+      exact boundedTendstoLp_of_tendsto (hf.mono fun _ hi => hi.memLp) hf₀.memLp
+        h.tendsto_eLpNorm
   | succ n ih =>
     have hnat : n + 1 + a = n + (a + 1) := by omega
     rw [hnat] at hf hf₀ h

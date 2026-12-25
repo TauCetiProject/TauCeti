@@ -132,7 +132,6 @@ theorem MemWkp.tendstoWkp_bilin_inv_weakDeriv (hΩ : (Ω : Set E).IsLipschitzDom
     (TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
       (by simpa only [Nat.sub_add_cancel hk] using hO₀.memWkp) hD₀)
     (TauCeti.TendstoWkp.of_hasWeakFDerivOn
-      ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le)
       (by simpa only [Nat.sub_add_cancel hk] using h) hD hD₀)
 
 /-- **Products of `O⁻¹` and the derivative of `O` depend continuously on `O ∈ G^{k,d/k}_loc`.** Let
@@ -156,7 +155,6 @@ theorem MemWkpLoc.tendstoWkpLoc_bilin_inv_weakDeriv (hk : 1 ≤ k) (hkd : k < fi
       (by simpa only [Nat.sub_add_cancel hk] using hO₀.memWkp hW hWΩ)
       (hD₀.mono (subset_closure.trans hWΩ)))
     (TauCeti.TendstoWkpLoc.of_hasWeakFDerivOn
-      ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le)
       (by simpa only [Nat.sub_add_cancel hk] using h) hD hD₀)
 
 end Bilin
@@ -346,7 +344,7 @@ theorem MemWkp.tendstoWkp_conj (hΩ : (Ω : Set E).IsLipschitzDomain E')
       (fun h => (boundedTendstoLp_top hO hO₀
         ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le)
           hb.measure_lt_top.ne hOt).bilin
-            (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) le_top (hBb h))
+            (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) (hBb h))
       (by filter_upwards [hO, hB, eventually_imp_distrib_left.2 fun h => (hBb h).memLp]
         with i hi hBi hBi' using
           hi.memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hΩ hb hj hk hkd hBi' hBi)

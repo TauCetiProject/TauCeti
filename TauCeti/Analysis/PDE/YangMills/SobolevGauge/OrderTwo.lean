@@ -19,10 +19,10 @@ import TauCeti.Data.ENNReal.NatCastDiv
 Let `G` be a closed subgroup of `U(n)` with Lie algebra `𝔤`, let `Ω` be an open subset of a real
 inner product space `E` of finite dimension `d`, and let `O ∈ G^{2,d/2}_loc(Ω)`
 (`ClosedSubgroup.MemWkpLoc`). These are the gauge transformations that act on connections of class
-`W^{1,d/2}_loc`. By the critical Sobolev embedding of its derivative, `O` lies in `G^{1,d}_loc(Ω)`,
-and it is bounded, since its values are unitary. For `d ≥ 3` such maps multiply `W^{1,d/2}_loc`
-(`TauCeti.MemW1pLoc.bilin_of_finrank`), although they need not be continuous. It follows that the
-adjoint action `B ↦ Ad(O) B = O B O⁻¹` preserves `W^{1,d/2}_loc`, with
+`W^{1,d/2}_loc`. By the critical embedding `ClosedSubgroup.MemWkpLoc.critical_of_le`, `O` lies in
+`G^{1,d}_loc(Ω)`, and it is bounded, since its values are unitary. For `d ≥ 3` such maps multiply
+`W^{1,d/2}_loc` (`TauCeti.MemW1pLoc.bilin_of_finrank`), although they need not be continuous. It
+follows that the adjoint action `B ↦ Ad(O) B = O B O⁻¹` preserves `W^{1,d/2}_loc`, with
 `∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]` almost everywhere, where `O;v = (∂ᵥO) O⁻¹`.
 
 Products of elements of `G^{2,d/2}_loc(Ω)` are in `G^{2,d/2}_loc(Ω)`, and the right Maurer–Cartan
@@ -36,8 +36,8 @@ almost everywhere (`ClosedSubgroup.MemWkpLoc.ae_rightMaurerCartan_mem_matrixLieA
 
 ## Main results
 
-* `ClosedSubgroup.MemWkpLoc.memW1pLoc_weakDeriv`, `ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank`:
-  the derivative is in `W^{1,p}_loc`, and `G^{2,d/2}_loc ⊆ G^{1,d}_loc`.
+* `ClosedSubgroup.MemWkpLoc.memW1pLoc_weakDeriv`: the derivative of an element of `G^{2,p}_loc` is
+  in `W^{1,p}_loc`.
 * `ClosedSubgroup.MemWkpLoc.memW1pLoc_bilin`, `ClosedSubgroup.MemWkpLoc.hasWeakFDerivOn_bilin`:
   products of `O ∈ G^{1,d}_loc` with maps of class `W^{1,d/2}_loc`.
 * `ClosedSubgroup.MemWkpLoc.memW1pLoc_conj`, `ClosedSubgroup.MemWkpLoc.ae_weakDeriv_conj`: the
@@ -81,15 +81,6 @@ end NormedSpace
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure]
 
 /-! ### Products with maps of class `W^{1,d/2}_loc` -/
-
-/-- **`G^{2,d/2}_loc ⊆ G^{1,d}_loc`** in dimension `d`, by the critical Sobolev embedding of the
-derivative. -/
-theorem MemWkpLoc.memWkpLoc_one_finrank (h : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ) :
-    G.MemWkpLoc 1 (finrank ℝ E) Ω O μ := by
-  obtain ⟨D, hD, -⟩ := (h.memW1pLoc one_le_two).exists_hasWeakFDerivOn
-  have hDd := (h.memW1pLoc_weakDeriv hD).memLpLoc_finrank
-  exact memWkpLoc_one_iff.2 ⟨TauCeti.memW1pLoc_iff.2
-    ⟨h.memLp_top.memLpLoc.mono_exponent le_top, D, hD, hDd⟩, h.ae_mem⟩
 
 section Bilin
 

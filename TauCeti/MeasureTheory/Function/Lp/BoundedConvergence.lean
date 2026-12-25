@@ -19,8 +19,8 @@ alone, and convergence in `L^∞` is too strong a demand on, for example, Sobole
 a compact group at the critical exponent. The notion in between is
 `TauCeti.BoundedTendstoLp q f f₀ l μ`: the limit `f₀` lies in `L^q`, the functions `f i` eventually
 lie in `L^q` and are bounded there, and `f i → f₀` in `Lʳ` for every finite `r` with `1 ≤ r ≤ q`.
-On a finite measure space it follows from convergence in `L^q`, `q ≥ 1`, and is equivalent to it for
-finite `q` (`TauCeti.boundedTendstoLp_of_tendsto`). For `q = ∞` it is boundedness together with
+On a finite measure space it follows from convergence in `L^q`, and is equivalent to it for finite
+`q ≥ 1` (`TauCeti.boundedTendstoLp_of_tendsto`). For `q = ∞` it is boundedness together with
 convergence in one, equivalently every, finite `Lʳ`, `r ≥ 1`
 (`TauCeti.boundedTendstoLp_top_of_tendsto`).
 
@@ -131,19 +131,21 @@ theorem BoundedTendstoLp.mono_exponent {f : ι → α → E} {f₀ : α → E}
     exact ⟨c * C, by finiteness, hfC.mono fun i hi ↦ (hc _).trans (by gcongr)⟩
   tendsto r h1 hrp hr := h.tendsto r h1 (hrp.trans hpq) hr
 
-/-- On a finite measure space and for `q ≥ 1`, convergence in `L^q` of functions that are eventually
-in `L^q` is bounded convergence. For finite `q` the two are equivalent, by
+/-- On a finite measure space, convergence in `L^q` of functions that are eventually in `L^q` is
+bounded convergence. For finite `q ≥ 1` the two are equivalent, by
 `TauCeti.BoundedTendstoLp.tendsto`; for `q = ∞` convergence in `L^∞` is stronger. -/
-theorem boundedTendstoLp_of_tendsto (hq : 1 ≤ q) {f : ι → α → E} {f₀ : α → E}
+theorem boundedTendstoLp_of_tendsto {f : ι → α → E} {f₀ : α → E}
     (hf : ∀ᶠ i in l, MemLp (f i) q μ) (hf₀ : MemLp f₀ q μ)
     (h : Tendsto (fun i ↦ eLpNorm (f i - f₀) q μ) l (𝓝 0)) : BoundedTendstoLp q f f₀ l μ where
   memLp := hf
   memLp_lim := hf₀
   exists_eLpNorm_le := by
-    refine ⟨1 + eLpNorm f₀ q μ, by simpa using hf₀.eLpNorm_ne_top, ?_⟩
+    have hq := ENNReal.LpAddConst_lt_top q
+    have hf₀q := hf₀.eLpNorm_ne_top
+    refine ⟨ENNReal.LpAddConst q * (1 + eLpNorm f₀ q μ), by finiteness, ?_⟩
     filter_upwards [h.eventually (ge_mem_nhds one_pos)] with i hi
     calc eLpNorm (f i) q μ = eLpNorm (f i - f₀ + f₀) q μ := by rw [sub_add_cancel]
-      _ ≤ 1 + eLpNorm f₀ q μ := (eLpNorm_add_le hq).trans (by gcongr)
+      _ ≤ ENNReal.LpAddConst q * (1 + eLpNorm f₀ q μ) := (eLpNorm_add_le' q).trans (by gcongr)
   tendsto _ _ hrq _ := tendsto_eLpNorm_zero_of_exponent_le hrq h
 
 /-- On a finite measure space, a family of functions that is eventually in `L^∞` and bounded there
@@ -172,8 +174,8 @@ theorem boundedTendstoLp_top_of_tendsto (hr : 1 ≤ r) {f : ι → α → E} {f�
 
 end Finite
 
-/-- Bounded convergence in `L^q`, `q ≥ 1`, is compatible with addition. -/
-theorem BoundedTendstoLp.add (hq : 1 ≤ q) {f g : ι → α → E} {f₀ g₀ : α → E}
+/-- Bounded convergence in `L^q` is compatible with addition. -/
+theorem BoundedTendstoLp.add {f g : ι → α → E} {f₀ g₀ : α → E}
     (hf : BoundedTendstoLp q f f₀ l μ) (hg : BoundedTendstoLp q g g₀ l μ) :
     BoundedTendstoLp q (fun i ↦ f i + g i) (f₀ + g₀) l μ where
   memLp := by filter_upwards [hf.memLp, hg.memLp] with i hi hi' using hi.add hi'
@@ -181,8 +183,9 @@ theorem BoundedTendstoLp.add (hq : 1 ≤ q) {f g : ι → α → E} {f₀ g₀ :
   exists_eLpNorm_le := by
     obtain ⟨C, hC, hfC⟩ := hf.exists_eLpNorm_le
     obtain ⟨C', hC', hgC⟩ := hg.exists_eLpNorm_le
-    exact ⟨C + C', by finiteness, by
-      filter_upwards [hfC, hgC] with i hi hi' using (eLpNorm_add_le hq).trans (add_le_add hi hi')⟩
+    have hq := ENNReal.LpAddConst_lt_top q
+    exact ⟨ENNReal.LpAddConst q * (C + C'), by finiteness, by
+      filter_upwards [hfC, hgC] with i hi hi' using (eLpNorm_add_le' q).trans (by gcongr)⟩
   tendsto r h1 hrq hr := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (by simpa using (hf.tendsto r h1 hrq hr).add (hg.tendsto r h1 hrq hr)) (fun _ ↦ zero_le)
@@ -199,11 +202,11 @@ theorem BoundedTendstoLp.neg {f : ι → α → E} {f₀ : α → E} (h : Bounde
   tendsto r h1 hrq hr := by
     simpa only [← neg_sub', eLpNorm_neg] using h.tendsto r h1 hrq hr
 
-/-- Bounded convergence in `L^q`, `q ≥ 1`, is compatible with subtraction. -/
-theorem BoundedTendstoLp.sub (hq : 1 ≤ q) {f g : ι → α → E} {f₀ g₀ : α → E}
+/-- Bounded convergence in `L^q` is compatible with subtraction. -/
+theorem BoundedTendstoLp.sub {f g : ι → α → E} {f₀ g₀ : α → E}
     (hf : BoundedTendstoLp q f f₀ l μ) (hg : BoundedTendstoLp q g g₀ l μ) :
     BoundedTendstoLp q (fun i ↦ f i - g i) (f₀ - g₀) l μ := by
-  simpa only [sub_eq_add_neg] using hf.add hq hg.neg
+  simpa only [sub_eq_add_neg] using hf.add hg.neg
 
 /-- A continuous linear map of the fibres preserves bounded convergence in `L^q`. -/
 theorem BoundedTendstoLp.clm_comp {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
@@ -251,10 +254,10 @@ private theorem BoundedTendstoLp.tendsto_bilin_top_left (B : E →L[𝕜] F →L
   simp only [Pi.add_apply, sub_add_sub_cancel]
 
 /-- **Hölder products of boundedly convergent families.** On a finite measure space let
-`1/p + 1/q = 1/r` with `r ≥ 1`. If `f i → f₀` boundedly in `Lᵖ` and `g i → g₀` boundedly in `L^q`,
+`1/p + 1/q = 1/r`. If `f i → f₀` boundedly in `Lᵖ` and `g i → g₀` boundedly in `L^q`,
 then `B (f i, g i) → B (f₀, g₀)` boundedly in `Lʳ`. All exponents may be infinite. -/
 theorem BoundedTendstoLp.bilin [IsFiniteMeasure μ] (B : E →L[𝕜] F →L[𝕜] G)
-    [ENNReal.HolderTriple p q r] (hr : 1 ≤ r) {f : ι → α → E} {f₀ : α → E} {g : ι → α → F}
+    [ENNReal.HolderTriple p q r] {f : ι → α → E} {f₀ : α → E} {g : ι → α → F}
     {g₀ : α → F} (hf : BoundedTendstoLp p f f₀ l μ) (hg : BoundedTendstoLp q g g₀ l μ) :
     BoundedTendstoLp r (fun i x ↦ B (f i x) (g i x)) (fun x ↦ B (f₀ x) (g₀ x)) l μ where
   memLp := by filter_upwards [hf.memLp, hg.memLp] with i hi hi' using B.memLp_of_bilin r hi hi'
@@ -275,8 +278,8 @@ theorem BoundedTendstoLp.bilin [IsFiniteMeasure μ] (B : E →L[𝕜] F →L[�
       exact hg.tendsto_bilin_top_left B.flip h1 hs (hf.mono_exponent hsr)
     · exact tendsto_eLpNorm_zero_of_exponent_le hsr <|
         B.tendsto_eLpNorm_bilin_sub hf.memLp_lim hg.memLp_lim
-          (hf.tendsto p (hr.trans (ENNReal.HolderTriple.le p q r)) le_rfl hp)
-          (hg.tendsto q (hr.trans (ENNReal.HolderTriple.le q p r)) le_rfl hq)
+          (hf.tendsto p ((h1.trans hsr).trans (ENNReal.HolderTriple.le p q r)) le_rfl hp)
+          (hg.tendsto q ((h1.trans hsr).trans (ENNReal.HolderTriple.le q p r)) le_rfl hq)
 
 end Bilin
 

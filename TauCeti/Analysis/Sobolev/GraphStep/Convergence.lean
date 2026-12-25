@@ -243,22 +243,23 @@ theorem tendstoWkp_succ (hu : Tendsto (fun i => eLpNorm (u i - u₀) p (μ.restr
     filter_upwards [hD, hw] with i hi hi'
     simpa only [Fin.cons_self_tail] using hi'.cons (hi.sub hD₀)
 
-/-- Convergence in `W^{k,p}`, `p ≥ 1`, is compatible with addition. -/
-theorem TendstoWkp.add (hp : 1 ≤ p) (hu : TendstoWkp k p Ω u u₀ l μ)
+/-- Convergence in `W^{k,p}` is compatible with addition. -/
+theorem TendstoWkp.add (hu : TendstoWkp k p Ω u u₀ l μ)
     (hw : TendstoWkp k p Ω w w₀ l μ) :
     TendstoWkp k p Ω (fun i => u i + w i) (u₀ + w₀) l μ := fun n hn v => by
   obtain ⟨f, hf, hf0⟩ := hu n hn v
   obtain ⟨g, hg, hg0⟩ := hw n hn v
   refine ⟨fun i => f i + g i, ?_, tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (by simpa using hf0.add hg0) (fun _ => zero_le) fun i => eLpNorm_add_le hp⟩
+    (by simpa using ENNReal.Tendsto.const_mul (hf0.add hg0) (.inr (ENNReal.LpAddConst_lt_top p).ne))
+    (fun _ => zero_le) fun i => eLpNorm_add_le' p⟩
   filter_upwards [hf, hg] with i hi hi'
   simpa only [add_sub_add_comm] using hi.add hi'
 
-/-- Convergence in `W^{k,p}_loc`, `p ≥ 1`, is compatible with addition. -/
-theorem TendstoWkpLoc.add (hp : 1 ≤ p) (hu : TendstoWkpLoc k p Ω u u₀ l μ)
+/-- Convergence in `W^{k,p}_loc` is compatible with addition. -/
+theorem TendstoWkpLoc.add (hu : TendstoWkpLoc k p Ω u u₀ l μ)
     (hw : TendstoWkpLoc k p Ω w w₀ l μ) :
     TendstoWkpLoc k p Ω (fun i => u i + w i) (u₀ + w₀) l μ :=
-  fun W hW hWΩ => (hu W hW hWΩ).add hp (hw W hW hWΩ)
+  fun W hW hWΩ => (hu W hW hWΩ).add (hw W hW hWΩ)
 
 omit [OpensMeasurableSpace E] in
 /-- Convergence in `W^{k,p}` is compatible with negation. -/
@@ -274,20 +275,20 @@ theorem TendstoWkpLoc.neg (hu : TendstoWkpLoc k p Ω u u₀ l μ) :
     TendstoWkpLoc k p Ω (fun i => -u i) (-u₀) l μ :=
   fun W hW hWΩ => (hu W hW hWΩ).neg
 
-/-- Convergence in `W^{k,p}`, `p ≥ 1`, is compatible with subtraction. -/
-theorem TendstoWkp.sub (hp : 1 ≤ p) (hu : TendstoWkp k p Ω u u₀ l μ)
+/-- Convergence in `W^{k,p}` is compatible with subtraction. -/
+theorem TendstoWkp.sub (hu : TendstoWkp k p Ω u u₀ l μ)
     (hw : TendstoWkp k p Ω w w₀ l μ) :
     TendstoWkp k p Ω (fun i => u i - w i) (u₀ - w₀) l μ := by
-  simpa only [sub_eq_add_neg] using hu.add hp hw.neg
+  simpa only [sub_eq_add_neg] using hu.add hw.neg
 
-/-- Convergence in `W^{k,p}_loc`, `p ≥ 1`, is compatible with subtraction. -/
-theorem TendstoWkpLoc.sub (hp : 1 ≤ p) (hu : TendstoWkpLoc k p Ω u u₀ l μ)
+/-- Convergence in `W^{k,p}_loc` is compatible with subtraction. -/
+theorem TendstoWkpLoc.sub (hu : TendstoWkpLoc k p Ω u u₀ l μ)
     (hw : TendstoWkpLoc k p Ω w w₀ l μ) :
     TendstoWkpLoc k p Ω (fun i => u i - w i) (u₀ - w₀) l μ :=
-  fun W hW hWΩ => (hu W hW hWΩ).sub hp (hw W hW hWΩ)
+  fun W hW hWΩ => (hu W hW hWΩ).sub (hw W hW hWΩ)
 
-/-- Convergence in `W^{k,p}`, `p ≥ 1`, is compatible with finite sums. -/
-theorem TendstoWkp.sum [CompleteSpace X] {κ : Type*} (s : Finset κ) (hp : 1 ≤ p)
+/-- Convergence in `W^{k,p}` is compatible with finite sums. -/
+theorem TendstoWkp.sum [CompleteSpace X] {κ : Type*} (s : Finset κ)
     {u : κ → ι → E → X} {u₀ : κ → E → X} (h : ∀ j ∈ s, TendstoWkp k p Ω (u j) (u₀ j) l μ) :
     TendstoWkp k p Ω (fun i => ∑ j ∈ s, u j i) (∑ j ∈ s, u₀ j) l μ := by
   classical
@@ -295,24 +296,24 @@ theorem TendstoWkp.sum [CompleteSpace X] {κ : Type*} (s : Finset κ) (hp : 1 �
   | empty => simpa using tendstoWkp_const (0 : E → X)
   | insert j s hj ih =>
     simp only [Finset.sum_insert hj]
-    exact (h j (Finset.mem_insert_self j s)).add hp
+    exact (h j (Finset.mem_insert_self j s)).add
       (ih fun m hm => h m (Finset.mem_insert_of_mem hm))
 
-/-- Convergence in `W^{k,p}_loc`, `p ≥ 1`, is compatible with finite sums. -/
-theorem TendstoWkpLoc.sum [CompleteSpace X] {κ : Type*} (s : Finset κ) (hp : 1 ≤ p)
+/-- Convergence in `W^{k,p}_loc` is compatible with finite sums. -/
+theorem TendstoWkpLoc.sum [CompleteSpace X] {κ : Type*} (s : Finset κ)
     {u : κ → ι → E → X} {u₀ : κ → E → X} (h : ∀ j ∈ s, TendstoWkpLoc k p Ω (u j) (u₀ j) l μ) :
     TendstoWkpLoc k p Ω (fun i => ∑ j ∈ s, u j i) (∑ j ∈ s, u₀ j) l μ :=
-  fun W hW hWΩ => TendstoWkp.sum s hp fun j hj => h j hj W hW hWΩ
+  fun W hW hWΩ => TendstoWkp.sum s fun j hj => h j hj W hW hWΩ
 
-/-- **The weak derivative of a convergent family.** If `u i → u₀` in `W^{k+1,p}(Ω; X)`, `p ≥ 1`,
-then the weak Fréchet derivatives converge in `W^{k,p}(Ω; E →L[ℝ] X)`. -/
-theorem TendstoWkp.of_hasWeakFDerivOn [FiniteDimensional ℝ E] [CompleteSpace X] (hp : 1 ≤ p)
+/-- **The weak derivative of a convergent family.** If `u i → u₀` in `W^{k+1,p}(Ω; X)`, then
+the weak Fréchet derivatives converge in `W^{k,p}(Ω; E →L[ℝ] X)`. -/
+theorem TendstoWkp.of_hasWeakFDerivOn [FiniteDimensional ℝ E] [CompleteSpace X]
     (h : TendstoWkp (k + 1) p Ω u u₀ l μ) {D : ι → E → E →L[ℝ] X} {D₀ : E → E →L[ℝ] X}
     (hD : ∀ᶠ i in l, HasWeakFDerivOn μ Ω (u i) (D i)) (hD₀ : HasWeakFDerivOn μ Ω u₀ D₀) :
     TendstoWkp k p Ω D D₀ l μ := by
   -- Expand the derivative along a basis of `E`.
   let b := Module.finBasis ℝ E
-  have key := TendstoWkp.sum Finset.univ hp fun j _ =>
+  have key := TendstoWkp.sum Finset.univ fun j _ =>
     (h.of_hasWeakLineDerivOn (hD.mono fun i hi => hi.hasWeakLineDerivOn (b j))
       (hD₀.hasWeakLineDerivOn (b j))).clm_comp
         (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E X (b.coord j).toContinuousLinearMap)
@@ -324,12 +325,12 @@ theorem TendstoWkp.of_hasWeakFDerivOn [FiniteDimensional ℝ E] [CompleteSpace X
   simpa only [hfun] using key
 
 /-- **The weak derivative of a locally convergent family.** If `u i → u₀` in `W^{k+1,p}_loc(Ω; X)`,
-`p ≥ 1`, then the weak Fréchet derivatives converge in `W^{k,p}_loc(Ω; E →L[ℝ] X)`. -/
-theorem TendstoWkpLoc.of_hasWeakFDerivOn [FiniteDimensional ℝ E] [CompleteSpace X] (hp : 1 ≤ p)
+then the weak Fréchet derivatives converge in `W^{k,p}_loc(Ω; E →L[ℝ] X)`. -/
+theorem TendstoWkpLoc.of_hasWeakFDerivOn [FiniteDimensional ℝ E] [CompleteSpace X]
     (h : TendstoWkpLoc (k + 1) p Ω u u₀ l μ) {D : ι → E → E →L[ℝ] X} {D₀ : E → E →L[ℝ] X}
     (hD : ∀ᶠ i in l, HasWeakFDerivOn μ Ω (u i) (D i)) (hD₀ : HasWeakFDerivOn μ Ω u₀ D₀) :
     TendstoWkpLoc k p Ω D D₀ l μ := fun W hW hWΩ =>
-  (h W hW hWΩ).of_hasWeakFDerivOn hp (hD.mono fun _ hi => hi.mono (subset_closure.trans hWΩ))
+  (h W hW hWΩ).of_hasWeakFDerivOn (hD.mono fun _ hi => hi.mono (subset_closure.trans hWΩ))
     (hD₀.mono (subset_closure.trans hWΩ))
 
 end Derivative

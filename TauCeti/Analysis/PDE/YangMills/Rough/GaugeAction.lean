@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.YangMills.Rough.Energy
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Basic
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Approximation
+import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Critical
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.OrderTwo
 import TauCeti.Analysis.PDE.YangMills.StructureGroup.MatrixInclusion
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
@@ -253,7 +254,9 @@ private theorem exists_hasWeakFDerivOn_matrixGaugeTransform
         (D x v * (A x w : Matrix n n ℂ) + O x * (DA x v w : Matrix n n ℂ) - D₂ x v w) * (O x)⁻¹ -
           (O x * (A x w : Matrix n n ℂ) - D x w) * ((O x)⁻¹ * D x v * (O x)⁻¹) := by
   have hd1 : (1 : ℝ≥0∞) < finrank ℝ E := by exact_mod_cast (by omega : 1 < finrank ℝ E)
-  have hO₁ := hO.memWkpLoc_one_finrank
+  have hO₁ : S.group.MemWkpLoc 1 (finrank ℝ E) Ω O μ := by
+    simpa using ClosedSubgroup.MemWkpLoc.critical_of_le (k := 2) le_rfl one_le_two (by omega)
+      (by simpa using hO)
   have hΦA := MemW1pLoc.clm_comp (isRoughPotential_iff.1 hA)
     (ContinuousLinearMap.compL ℝ E S.NormedLieAlgebra _ S.toMatrixCLM)
   -- First `O A - D`, then its product with `O⁻¹`.
