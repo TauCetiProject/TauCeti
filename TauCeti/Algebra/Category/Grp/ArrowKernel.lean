@@ -18,6 +18,11 @@ its cokernel, the quotient of the target by `range d`, are functorial in `d`
 (`AddCommGrpCat.kerFunctor`, `AddCommGrpCat.cokerFunctor`). The values of these functors are the
 subgroup and the quotient group themselves, so that sections of presheaves built from them are
 elements of kernels and cosets.
+
+Mathlib's functors `CategoryTheory.Limits.ker` and `CategoryTheory.Limits.coker` on `Arrow C` are
+defined in every category with kernels and cokernels, by a choice of limits and colimits. Their
+values on a homomorphism of abelian groups are only isomorphic to `ker d` and to the quotient by
+`range d`.
 -/
 
 public section
