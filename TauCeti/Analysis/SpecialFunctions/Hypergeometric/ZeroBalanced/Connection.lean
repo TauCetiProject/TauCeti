@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.ZeroBalanced.Basi
 import Mathlib.Analysis.Complex.AbelLimit
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.NearZero
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
@@ -443,30 +444,19 @@ theorem ordinaryHypergeometric_one_sub_eq_zeroBalancedSeries {a : ℂ} (ha : ∀
     ordinaryHypergeometric a a (2 * a) (1 - x) = zeroBalancedSeries a x := by
   have hlens : x ∈ ball (0 : ℂ) 1 ∩ ball 1 1 :=
     ⟨mem_ball_zero_iff.mpr hx, by rw [mem_ball, dist_eq_norm, norm_sub_rev]; exact hx'⟩
-  -- The two sides agree at the real parameters `1/2 + 1/(4(n + 1)) ∈ (1/2, 1)`, which accumulate
-  -- at `1/2`.
-  set u : ℕ → ℝ := fun n ↦ 1 / 2 + 1 / ((n : ℝ) + 1) * (1 / 4) with hu_def
-  have hpos (n : ℕ) : 0 < 1 / ((n : ℝ) + 1) * (1 / 4) := by positivity
-  have hle (n : ℕ) : 1 / ((n : ℝ) + 1) ≤ 1 := by
-    rw [div_le_one (by positivity)]; linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]
-  have hu0 (n : ℕ) : 0 < u n := by simp only [hu_def]; linarith [hpos n]
-  have hu1 (n : ℕ) : u n < 1 := by simp only [hu_def]; linarith [hle n]
-  have hu : Tendsto (fun n ↦ (u n : ℂ)) atTop (𝓝[≠] (1 / 2 : ℂ)) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, Eventually.of_forall fun n ↦ ?_⟩
-    · have h : Tendsto u atTop (𝓝 (1 / 2 + 0 * (1 / 4))) :=
-        tendsto_const_nhds.add (tendsto_one_div_add_atTop_nhds_zero_nat.mul_const _)
-      rw [zero_mul, add_zero] at h
-      have h' := (continuous_ofReal.tendsto _).comp h
-      rwa [show ((1 / 2 : ℝ) : ℂ) = 1 / 2 by norm_num] at h'
-    · rw [mem_compl_iff, mem_singleton_iff, show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by norm_num]
-      exact_mod_cast (show u n ≠ 1 / 2 by simp only [hu_def]; linarith [hpos n])
-  have hhalf : (1 / 2 : ℂ) ∈ {a : ℂ | ∀ n : ℕ, 2 * a ≠ -n} :=
+  have hopen : IsOpen {a : ℂ | ∀ n : ℕ, 2 * a ≠ -n} :=
+    isOpen_iff_mem_nhds.2 fun b hb ↦
+      (continuous_const.mul continuous_id).continuousAt.eventually (eventually_ne_neg_natCast hb)
+  have hhalf : ((1 / 2 : ℝ) : ℂ) ∈ {a : ℂ | ∀ n : ℕ, 2 * a ≠ -n} :=
     ne_neg_natCast_of_re_pos (by norm_num)
-  refine AnalyticOnNhd.eqOn_of_preconnected_of_frequently_eq
-    (fun b hb ↦ analyticAt_id.ordinaryHypergeometric analyticAt_id
-      (analyticAt_const.mul analyticAt_id) analyticAt_const hb hx')
-    (analyticOnNhd_zeroBalancedSeries_left hx) isPreconnected_setOf_two_mul_ne_neg_natCast hhalf
-    (hu.frequently (Frequently.of_forall fun n ↦ ?_)) ha
-  exact ordinaryHypergeometric_one_sub_eq_zeroBalancedSeries_ofReal (hu0 n) (hu1 n) hlens
+  -- The two sides agree at the real parameters in `(0, 1)`, which accumulate at `1/2`.
+  refine DifferentiableOn.eqOn_of_frequently_ofReal_eq
+    (fun b hb ↦ (analyticAt_id.ordinaryHypergeometric analyticAt_id
+      (analyticAt_const.mul analyticAt_id) analyticAt_const hb hx').differentiableWithinAt)
+    (analyticOnNhd_zeroBalancedSeries_left hx).differentiableOn hopen
+    isPreconnected_setOf_two_mul_ne_neg_natCast hhalf ?_ ha
+  exact (eventually_nhdsWithin_of_eventually_nhds
+    (Ioo_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2) (by norm_num : (1 / 2 : ℝ) < 1))).frequently.mono
+    fun t ht ↦ ordinaryHypergeometric_one_sub_eq_zeroBalancedSeries_ofReal ht.1 ht.2 hlens
 
 end TauCeti
