@@ -61,10 +61,10 @@ Suppose `f` is continuous on a neighborhood `U` of `x`, differentiable at `x` wi
 complex derivative, and `x` is the only point of `U` mapped to `f x`. Then the local homology maps
 of `f` and the matching translation agree in every degree and for every abelian coefficient object.
 For a holomorphic coordinate change preserving the zero-normal plane near `(a, 0)`, the same
-comparison applies to its normal component on a neighborhood `U` of `0` inside the chart source
-where `0` is the only zero of that component. Under the stated derivative hypotheses, its local
-homology map agrees with inclusion. This is the normal-slice comparison used for independence of
-supported classes from the holomorphic normal chart.
+comparison applies to its normal component on any neighborhood `U` of `0` where `0` is the only
+zero of that component, provided the centre `(a, 0)` lies in the chart source. Under the stated
+derivative hypotheses, its local homology map agrees with inclusion. This is the normal-slice
+comparison used for independence of supported classes from the holomorphic normal chart.
 
 ## Proof
 
@@ -119,8 +119,9 @@ preimages.
   translation.
 * `OpenPartialHomeomorph.localHomologyMap_normalSlice_eq_localHomologyMap_subtypeVal`: if a
   coordinate change preserves the zero-normal plane near `(a, 0)`, satisfies the stated derivative
-  hypotheses, and its normal component has `0` as its only zero on a neighborhood of `0` in the
-  chart source, then the normal-slice map agrees with inclusion.
+  hypotheses, and its normal component has `0` as its only zero on a neighborhood `U` of `0`,
+  provided the centre `(a, 0)` lies in the chart source, then the normal-slice map agrees with
+  inclusion.
 
 The examples in the `Disc` section compute the local intersection numbers of the line `w = 0`
 with the lines `z = 0` and `w = z` (both `1`) and with itself (there is no isolated intersection,
