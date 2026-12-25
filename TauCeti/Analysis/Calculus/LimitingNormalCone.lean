@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.Calculus.TangentCone.Defs
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import TauCeti.Analysis.Convex.NormalCone
+public import TauCeti.Topology.Sets.OuterInnerLimit
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Topology.Sequences
+import TauCeti.Analysis.Calculus.FDeriv.ClosedCone
 import TauCeti.Analysis.Calculus.TangentCone.Polar
 
 /-!
@@ -21,12 +23,19 @@ Let `E` be a real normed space and `C ⊆ E`. A continuous linear functional `v`
 when it is the norm limit of regular normals `w n` to `C` at points `u n ∈ C` tending to `x`
 (`TauCeti.limitingNormalCone`). Both cones are empty at points outside `C`.
 
-In finite dimensions this limiting cone agrees with Rockafellar–Wets Definition 6.3 and
-Mordukhovich Definition 1.1. In general we take norm limits of exact regular normals, while
-Mordukhovich takes weak-star sequential limits of ε-normals as ε decreases to zero.
+In finite dimensions this is Rockafellar–Wets Definition 6.3. It agrees with Mordukhovich
+Definition 1.1 when `C` is locally closed around `x` in finite dimensions. Without local closedness
+the constructions can differ even in finite dimensions. Mordukhovich takes weak-star sequential
+limits of ε-normals as ε decreases to zero.
 
 ## Main results
 
+* `TauCeti.add_mem_regularNormalCone`, `TauCeti.convex_regularNormalCone` and
+  `TauCeti.isClosed_regularNormalCone` give addition, convexity and closedness in every dimension.
+* `Filter.EventuallyEqSet.regularNormalCone_eq` and `Filter.EventuallyEqSet.limitingNormalCone_eq`
+  show that both cones depend only on the set near the base point.
+* `TauCeti.limitingNormalCone_eq_outerLimit` identifies the limiting cone at a point of the set
+  with the outer limit of nearby regular cones.
 * `TauCeti.regularNormalCone_subset_polar`, `TauCeti.polar_subset_regularNormalCone`,
   `TauCeti.regularNormalCone_eq_polar`: the regular normal cone is the polar of the one-sided
   tangent cone `posTangentConeAt C x`; the inclusion `⊇` uses a proper (that is, finite
@@ -68,8 +77,8 @@ def regularNormalCone (C : Set E) (x : E) : Set (StrongDual ℝ E) :=
 
 /-- The limiting normal cone of `C` at `x ∈ C` consists of norm limits of exact regular normals
 at points of `C` tending to `x`. It is empty when `x ∉ C`. In finite dimensions it agrees with
-Rockafellar–Wets Definition 6.3 and Mordukhovich Definition 1.1. In infinite dimensions it can
-differ from the weak-star sequential limit construction using ε-normals. -/
+Rockafellar–Wets Definition 6.3, and for `C` locally closed around `x` it then also agrees with
+Mordukhovich Definition 1.1. -/
 def limitingNormalCone (C : Set E) (x : E) : Set (StrongDual ℝ E) :=
   {v | x ∈ C ∧ ∃ u : ℕ → E, ∃ w : ℕ → StrongDual ℝ E,
     (∀ n, u n ∈ C ∧ w n ∈ regularNormalCone C (u n)) ∧ Tendsto u atTop (𝓝 x) ∧
@@ -118,6 +127,39 @@ theorem smul_mem_regularNormalCone {t : ℝ} (ht : 0 ≤ t) (hv : v ∈ regularN
   filter_upwards [h _ (div_pos hε ht)] with y hy
   simpa [← mul_assoc, mul_div_cancel₀ _ ht.ne'] using mul_le_mul_of_nonneg_left hy ht.le
 
+/-- The regular normal cone depends only on the set near the base point. -/
+theorem _root_.Filter.EventuallyEqSet.regularNormalCone_eq {D : Set E} (h : C =ᶠ[𝓝 x] D) :
+    regularNormalCone C x = regularNormalCone D x := by
+  ext v
+  have hm : x ∈ C ↔ x ∈ D := mem_of_mem_nhds h
+  rw [mem_regularNormalCone_iff, mem_regularNormalCone_iff, nhdsWithin_eq_iff_eventuallyEqSet.mpr h,
+    hm]
+
+/-- The sum of two regular normals is a regular normal. -/
+theorem add_mem_regularNormalCone {w : StrongDual ℝ E} (hv : v ∈ regularNormalCone C x)
+    (hw : w ∈ regularNormalCone C x) : v + w ∈ regularNormalCone C x := by
+  refine ⟨hv.1, fun ε hε ↦ ?_⟩
+  filter_upwards [hv.2 _ (half_pos hε), hw.2 _ (half_pos hε)] with y hy hz
+  simpa [← add_mul] using add_le_add hy hz
+
+/-- The regular normal cone is convex. -/
+theorem convex_regularNormalCone : Convex ℝ (regularNormalCone C x) :=
+  fun _ hv _ hw _ _ ha hb _ ↦
+    add_mem_regularNormalCone (smul_mem_regularNormalCone ha hv) (smul_mem_regularNormalCone hb hw)
+
+/-- The regular normal cone is closed in the operator norm. -/
+theorem isClosed_regularNormalCone : IsClosed (regularNormalCone C x) := by
+  refine isClosed_of_closure_subset fun v hv ↦ ?_
+  obtain ⟨w, hw, -⟩ := Metric.mem_closure_iff.mp hv 1 zero_lt_one
+  refine ⟨hw.1, fun ε hε ↦ ?_⟩
+  obtain ⟨u, hu, hdist⟩ := Metric.mem_closure_iff.mp hv _ (half_pos hε)
+  rw [dist_eq_norm] at hdist
+  filter_upwards [hu.2 _ (half_pos hε)] with y hy
+  have h := (le_abs_self _).trans ((v - u).le_opNorm (y - x) |>.trans
+    (mul_le_mul_of_nonneg_right hdist.le (norm_nonneg _)))
+  simpa [← add_mul] using
+    add_le_add h hy
+
 /-- Nonnegative multiples of limiting normals are limiting normals. -/
 theorem smul_mem_limitingNormalCone {t : ℝ} (ht : 0 ≤ t) (hv : v ∈ limitingNormalCone C x) :
     t • v ∈ limitingNormalCone C x := by
@@ -131,18 +173,12 @@ theorem smul_mem_limitingNormalCone {t : ℝ} (ht : 0 ≤ t) (hv : v ∈ limitin
 theorem regularNormalCone_subset_polar :
     regularNormalCone C x ⊆ {v | ∀ w ∈ posTangentConeAt C x, v w ≤ 0} := by
   intro v hv w hw
-  obtain ⟨α, l, hl, c, d, hd₀, hdC, hcd⟩ := exists_fun_of_mem_tangentConeAt hw
-  -- `v w ≤ ε ‖w‖` for every `ε > 0`, as the limit of `v (c • d) ≤ ε ‖c • d‖`.
   have hle : ∀ ε ∈ Ioi (0 : ℝ), v w ≤ ε * ‖w‖ := by
     intro ε hε
-    have hxd : Tendsto (fun n ↦ x + d n) l (𝓝[C] x) :=
-      tendsto_nhdsWithin_iff.2 ⟨by simpa using tendsto_const_nhds.add hd₀, hdC⟩
-    refine le_of_tendsto_of_tendsto ((v.continuous.tendsto w).comp hcd)
-      ((continuous_norm.tendsto w).comp hcd |>.const_mul ε) ?_
-    filter_upwards [hxd.eventually (hv.2 ε hε)] with n hn
-    simp only [add_sub_cancel_left] at hn
-    simpa [NNReal.smul_def, norm_smul, mul_left_comm] using
-      mul_le_mul_of_nonneg_left hn (c n).coe_nonneg
+    refine (hasFDerivWithinAt_id x C).apply_mem_of_eventually_sub_mem_of_smul_mem
+      (C := {z | v z ≤ ε * ‖z‖}) (isClosed_le (by fun_prop) (by fun_prop)) (hv.2 ε hε) ?_ hw
+    intro t ht z hz
+    simpa [norm_smul, abs_of_pos ht, mul_left_comm] using mul_le_mul_of_nonneg_left hz ht.le
   -- Let `ε → 0⁺`.
   exact ge_of_tendsto (tendsto_nhdsWithin_of_tendsto_nhds
     (by simpa using (continuous_id.mul_const ‖w‖).tendsto 0)) (eventually_nhdsWithin_of_forall hle)
@@ -173,14 +209,46 @@ theorem mem_limitingNormalCone_iff_mem_closure :
   exact ⟨fun n ↦ (p n).1, fun n ↦ (p n).2, fun n ↦ ⟨(hp n).1, hp n⟩,
     (continuous_fst.tendsto _).comp hlim, (continuous_snd.tendsto _).comp hlim⟩
 
+/-- At a point of the set the limiting cone is the outer limit of the regular cones. -/
+theorem limitingNormalCone_eq_outerLimit (hx : x ∈ C) :
+    limitingNormalCone C x = outerLimit (𝓝[C] x) (regularNormalCone C) := by
+  ext v
+  constructor
+  · rintro ⟨-, u, w, huw, hu, hw⟩
+    exact mem_outerLimit_of_tendsto (φ := u)
+      (tendsto_nhdsWithin_iff.mpr ⟨hu, .of_forall fun n ↦ (huw n).1⟩)
+      (.of_forall fun n ↦ (huw n).2) hw
+  · intro hv
+    refine mem_limitingNormalCone_iff_mem_closure.mpr ⟨hx, Metric.mem_closure_iff.mpr ?_⟩
+    intro ε hε
+    have h := mem_outerLimit_iff.mp hv _ (Metric.ball_mem_nhds v hε)
+    obtain ⟨y, ⟨w, hw, hwv⟩, hy⟩ :=
+      (h.and_eventually (mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds x hε))).exists
+    refine ⟨(y, w), hw, ?_⟩
+    rw [dist_comm, Prod.dist_eq]
+    exact max_lt hy hwv
+
+/-- The limiting normal cone depends only on the set near the base point. -/
+theorem _root_.Filter.EventuallyEqSet.limitingNormalCone_eq {D : Set E} (h : C =ᶠ[𝓝 x] D) :
+    limitingNormalCone C x = limitingNormalCone D x := by
+  have hm : x ∈ C ↔ x ∈ D := mem_of_mem_nhds h
+  by_cases hx : x ∈ C
+  · rw [limitingNormalCone_eq_outerLimit hx, limitingNormalCone_eq_outerLimit (hm.mp hx),
+      nhdsWithin_eq_iff_eventuallyEqSet.mpr h]
+    ext v
+    simp only [mem_outerLimit_iff]
+    refine forall_congr' fun U ↦ forall_congr' fun _ ↦ frequently_congr ?_
+    filter_upwards [nhdsWithin_le_nhds (eventually_eventually_nhds.mpr h)] with y hy
+    rw [Filter.EventuallyEqSet.regularNormalCone_eq hy]
+  · rw [limitingNormalCone_of_notMem hx, limitingNormalCone_of_notMem (mt hm.mpr hx)]
+
 /-- The limiting normal cone is closed. -/
 theorem isClosed_limitingNormalCone : IsClosed (limitingNormalCone C x) := by
-  have h : limitingNormalCone C x = {_v | x ∈ C} ∩
-      (fun v ↦ (x, v)) ⁻¹' closure {p : E × StrongDual ℝ E | p.2 ∈ regularNormalCone C p.1} := by
-    ext v
-    exact mem_limitingNormalCone_iff_mem_closure
-  rw [h]
-  exact isClosed_const.inter (isClosed_closure.preimage (continuous_const.prodMk continuous_id))
+  by_cases hx : x ∈ C
+  · rw [limitingNormalCone_eq_outerLimit hx]
+    exact isClosed_outerLimit _ _
+  · rw [limitingNormalCone_of_notMem hx]
+    exact isClosed_empty
 
 /-- Every regular normal is a limiting normal. -/
 theorem regularNormalCone_subset_limitingNormalCone :
