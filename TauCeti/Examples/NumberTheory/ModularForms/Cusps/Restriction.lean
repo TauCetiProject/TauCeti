@@ -19,8 +19,12 @@ level-one form to `Γ(2)` gives, at every cusp, its expansion at `∞` in `q ^ 2
 
 After adjoining `-I`, the strict widths are the effective widths of the original groups.
 In these widths the coordinate power at a level map gives the same substitution on the
-completed series of the restricted form. This is the local analytic comparison for
-ModularCurvesPartII §6.2 with a common cusp representative.
+completed series of the restricted form. This is the local analytic form of cusp ramification
+under a level map at a common cusp representative.
+
+## References
+
+* [F. Diamond and J. Shurman, *A First Course in Modular Forms*][diamondshurman2005], §§2.4, 3.1.
 -/
 
 public section

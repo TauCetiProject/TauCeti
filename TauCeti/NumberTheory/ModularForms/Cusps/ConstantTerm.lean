@@ -279,10 +279,9 @@ theorem exists_qExpansion_translate_eq_expand_qExpansionAt {h : ℝ} (hh : 0 < h
 /-- **Expansions under restriction to a subgroup.** Let `Γ' ≤ Γ` be arithmetic, and let `w` and `w'`
 be the strict widths of `γ⁻¹ Γ γ` and `γ⁻¹ Γ' γ` at `∞`. Then `w' = m w` for a positive integer
 `m`, and the expansion at `γ` of `f`, regarded as a form for `Γ'`, is the expansion of `f` at `γ`
-in the variable `q ^ m`, since `𝕢 w τ = (𝕢 w' τ) ^ m`. Here `m` is not assumed: `w'` is a strict
-period of `γ⁻¹ Γ γ`, whose strict periods are the integer multiples of `w`. The widths need not be
-integers, and `m` is the ratio of strict widths; when `-I ∈ Γ` and `-I ∉ Γ'` it can be twice the
-ratio of the widths up to `±I`. -/
+in the variable `q ^ m`, with `𝕢 w τ = (𝕢 w' τ) ^ m`. The widths need not be integers, and
+`m` is the ratio of strict widths; when `-I ∈ Γ` and `-I ∉ Γ'` it can be twice the ratio of the
+widths up to `±I`. -/
 theorem exists_qExpansionAt_restrict_eq_expand {Γ' : Subgroup (GL (Fin 2) ℝ)} [Γ'.HasDetOne]
     [Γ'.IsArithmetic] (h : Γ' ≤ Γ) (γ : SL(2, ℤ)) (f : ModularForm Γ k) :
     ∃ (m : ℕ) (hm : 0 < m),
@@ -298,7 +297,8 @@ theorem exists_qExpansionAt_restrict_eq_expand {Γ' : Subgroup (GL (Fin 2) ℝ)}
   obtain ⟨m, hm, hwidth, he⟩ :=
     exists_qExpansion_translate_eq_expand_qExpansionAt G'.strictWidthInfty_pos hmem f
   have hcoe : ⇑(translate (ModularForm.restrict h f) (mapGL ℝ γ)) =
-      ⇑(translate f (mapGL ℝ γ)) := rfl
+      ⇑(translate f (mapGL ℝ γ)) := by
+    rw [coe_translate, coe_translate, ModularForm.coe_restrict]
   refine ⟨m, hm, hwidth, ?_⟩
   rw [qExpansionAt_apply, hcoe]
   exact he
