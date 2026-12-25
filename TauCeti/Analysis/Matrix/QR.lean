@@ -47,11 +47,11 @@ of the positive definite matrix `Aᴴ A`, and the reduced QR factorization is un
 * `TauCeti.exists_phase_of_mul_eq_mul`: two QR factorizations `Q₁ R₁ = Q₂ R₂` of a nonsingular
   square matrix, with `Q₁`, `Q₂` unitary, differ by a phase matrix: `Q₂ = Q₁ S` and `R₂ = Sᴴ R₁`
   with `S = diagonal s`, `‖s i‖ = 1`.
+* `TauCeti.eq_and_eq_of_mul_eq_mul_of_pos`: such factorizations with positive real diagonals of
+  `R₁`, `R₂` coincide.
 * `TauCeti.exists_phase_tendsto_of_tendsto_mul`: the QR factorization is continuous up to phases:
   if `P k * V k` tends to a nonsingular `U * T`, with `P k`, `U` unitary and `V k`, `T` upper
   triangular, then `P k * S k → U` and `(S k)ᴴ * V k → T` for some phase matrices `S k`.
-* `TauCeti.eq_and_eq_of_mul_eq_mul_of_pos`: such factorizations with positive real diagonals of
-  `R₁`, `R₂` coincide.
 * `Matrix.IsReducedQR.transpose_eq_cholesky`: for real `A` of rank `n`, the factor `R` with
   positive diagonal is the transpose of the Cholesky factor of `Aᵀ A`.
 
@@ -366,9 +366,11 @@ private theorem tendsto_mul_diagonal_conjPhase {W N : ι → Matrix n n 𝕜}
   -- By compactness of the unitary group it is enough to argue along an ultrafilter on which `W k`
   -- converges, to a unitary matrix `W₀`.
   refine (tendsto_iff_ultrafilter _ _ _).mpr fun g hg ↦ ?_
-  obtain ⟨W₀, hW₀, hlim : Tendsto W g (𝓝 W₀)⟩ :=
+  obtain ⟨W₀, hW₀, hle⟩ :=
     Matrix.isCompact_unitary.ultrafilter_le_nhds' (g.map W)
       (Ultrafilter.mem_map.mpr (Eventually.of_forall hW : ∀ᶠ k in (g : Filter ι), _))
+  have hlim : Tendsto W g (𝓝 W₀) := by
+    rwa [Ultrafilter.coe_map] at hle
   -- The upper triangular matrices `N k = (W k)ᴴ * (W k * N k)` tend to `W₀ᴴ`.
   have hNlim : Tendsto N g (𝓝 W₀ᴴ) := by
     have hstar : Tendsto (fun k ↦ (W k)ᴴ) g (𝓝 W₀ᴴ) :=
@@ -389,8 +391,9 @@ private theorem tendsto_mul_diagonal_conjPhase {W N : ι → Matrix n n 𝕜}
     (continuous_id.matrix_diagonal.tendsto _).comp <| tendsto_pi_nhds.2 fun i ↦
       (tendsto_conjPhase (hn' i)).comp (tendsto_pi_nhds.1 (tendsto_pi_nhds.1 hlim i) i)
   have hone : W₀ * diagonal (fun i ↦ star (W₀ i i)) = 1 := by
-    have hd' : diagonal (fun i ↦ star (W₀ i i)) = W₀ᴴ := hd
-    rw [hd', ← star_eq_conjTranspose, Unitary.mul_star_self_of_mem hW₀]
+    have hdiag : (fun i ↦ star (W₀ i i)) = (star W₀).diag :=
+      funext fun i ↦ by rw [diag_apply, star_apply]
+    rw [hdiag, hd, Unitary.mul_star_self_of_mem hW₀]
   exact hone ▸ hlim.mul hphase
 
 /-- **The QR factorization is continuous up to phases.** Let `P k` be unitary and `V k` upper

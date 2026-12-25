@@ -301,10 +301,9 @@ theorem IsLU.unique [NoZeroDivisors R] (h : IsLU A L U) (h' : IsLU A L' U')
       nonsing_inv_mul_cancel_left _ _ h'.blockUnitriangular.isUnit_det]
   -- So `M` is upper triangular as well, since only the last diagonal entry of `U` may vanish.
   have hup : (L'⁻¹ * L).IsUpperTriangular :=
-    h.isUpperTriangular.of_mul_right (fun j hj ↦ by
+    (hMU ▸ h'.isUpperTriangular).of_mul_left h.isUpperTriangular fun j hj ↦ by
       obtain ⟨i, hji⟩ := not_isMax_iff.mp hj
-      exact h.right_apply_self_ne_zero j (hA (j + 1) (by have := i.isLt; omega)))
-      (hMU ▸ h'.isUpperTriangular)
+      exact h.right_apply_self_ne_zero j (hA (j + 1) (by have := i.isLt; omega))
   have hM1 : L'⁻¹ * L = 1 := by
     ext i j
     rcases lt_trichotomy i j with hij | rfl | hij

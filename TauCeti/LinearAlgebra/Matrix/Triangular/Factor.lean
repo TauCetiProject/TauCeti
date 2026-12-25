@@ -24,7 +24,7 @@ triangular, and keeps its diagonal.
 
 ## Main results
 
-* `Matrix.IsUpperTriangular.of_mul_right`: `M` is upper triangular if `M * N` is.
+* `Matrix.IsUpperTriangular.of_mul_left`: `M` is upper triangular if `M * N` is.
 * `Matrix.IsUpperTriangular.mul_mul_inv`, `Matrix.IsUpperTriangular.diag_mul_mul_inv`: the
   similarity `T * M * T⁻¹` is upper triangular with the diagonal of `M`.
 -/
@@ -37,9 +37,9 @@ variable {m R : Type*} [Fintype m] [LinearOrder m]
 
 /-- If `M * N` and `N` are upper triangular and the diagonal entries of `N`, except possibly the
 one at the largest index, are nonzero, then `M` is upper triangular. -/
-theorem IsUpperTriangular.of_mul_right [NonUnitalNonAssocSemiring R] [NoZeroDivisors R]
-    {M N : Matrix m m R} (hN : N.IsUpperTriangular) (hdiag : ∀ j, ¬ IsMax j → N j j ≠ 0)
-    (hMN : (M * N).IsUpperTriangular) : M.IsUpperTriangular := by
+theorem IsUpperTriangular.of_mul_left [NonUnitalNonAssocSemiring R] [NoZeroDivisors R]
+    {M N : Matrix m m R} (hMN : (M * N).IsUpperTriangular) (hN : N.IsUpperTriangular)
+    (hdiag : ∀ j, ¬ IsMax j → N j j ≠ 0) : M.IsUpperTriangular := by
   suffices h : ∀ j i, j < i → M i j = 0 from fun i j hji ↦ h j i hji
   -- Column by column: in `(M * N) i j = 0` for `j < i`, the earlier columns of `M` and the entries
   -- of `N` below the diagonal leave `M i j * N j j`.

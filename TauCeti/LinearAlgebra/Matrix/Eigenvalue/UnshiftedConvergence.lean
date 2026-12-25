@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.Eigenvalue.QRIteration
 public import TauCeti.LinearAlgebra.Matrix.LU
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Matrix.QR
-import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.Triangular.Factor
 
 /-!
@@ -37,8 +37,12 @@ the QR factorization is continuous up to phases (`TauCeti.exists_phase_tendsto_o
 
 ## Main results
 
-* `Matrix.IsLowerTriangular.exists_tendsto_one_diagonal_pow_mul`: `D ^ k * L = M k * D ^ k` with
-  `M k → 1`, for `L` lower unitriangular.
+* `Matrix.diagonalPowConj`: the matrices `M k`, given by their entries
+  (`Matrix.diagonalPowConj_apply`).
+* `Matrix.IsLowerTriangular.diagonal_pow_mul`, `Matrix.IsLowerTriangular.tendsto_diagonalPowConj`:
+  for `L` lower triangular, `D ^ k * L = M k * D ^ k`, and `M k` tends to the diagonal part of `L`.
+* `TauCeti.IsQRIteration.isUpperTriangular_conjTranspose_accumulatedQ_mul`: `(P k)ᴴ * (X * M k)` is
+  upper triangular, so `P k` is a unitary factor in a QR factorization of `X * M k`.
 * `TauCeti.IsQRIteration.exists_tendsto_accumulatedQ_mul_diagonal`: the accumulated unitary
   factors converge to `U` up to phases.
 * `TauCeti.IsQRIteration.exists_tendsto_conjTranspose_mul`: up to phases, `Q k → 1` and both `R k`
@@ -57,34 +61,59 @@ public section
 
 open Matrix Filter Topology
 
-/-- Let `L` be lower triangular with ones on the diagonal, and let the moduli of the entries of `d`
-be strictly decreasing. Then `D ^ k * L = M k * D ^ k` for `D = diagonal d` and matrices `M k` that
-tend to the identity. For nonsingular `D` these are `M k = D ^ k * L * (D ^ k)⁻¹`; the last entry
-of `d` may be `0`. -/
-theorem Matrix.IsLowerTriangular.exists_tendsto_one_diagonal_pow_mul {n K : Type*} [Fintype n]
-    [LinearOrder n] [NormedField K] {L : Matrix n n K} (hL : L.IsLowerTriangular)
-    (hL1 : ∀ i, L i i = 1) {d : n → K} (hd : StrictAnti fun i ↦ ‖d i‖) :
-    ∃ M : ℕ → Matrix n n K, (∀ k, diagonal d ^ k * L = M k * diagonal d ^ k) ∧
-      Tendsto M atTop (𝓝 1) := by
-  have hL0 {i j : n} (hij : i < j) : L i j = 0 := hL (OrderDual.toDual_lt_toDual.mpr hij)
-  refine ⟨fun k ↦ of fun i j ↦ if i = j then 1 else (d i / d j) ^ k * L i j, fun k ↦ ?_, ?_⟩
-  · ext i j
-    simp only [diagonal_pow, diagonal_mul, mul_diagonal, of_apply, Pi.pow_apply]
-    rcases lt_trichotomy i j with hij | rfl | hij
-    · simp [hL0 hij, hij.ne]
-    · simp [hL1]
-    · have hj : d j ≠ 0 := norm_pos_iff.1 ((norm_nonneg _).trans_lt (hd hij))
-      rw [ite_eq_right hij.ne', div_pow, mul_right_comm, div_mul_cancel₀ _ (pow_ne_zero k hj)]
-  · refine tendsto_pi_nhds.2 fun i ↦ tendsto_pi_nhds.2 fun j ↦ ?_
-    rcases lt_trichotomy i j with hij | rfl | hij
-    · simp [hij.ne, hL0 hij]
-    · simp
-    · have hlt : ‖d i / d j‖ < 1 := by
-        rw [norm_div, div_lt_one ((norm_nonneg _).trans_lt (hd hij))]
-        exact hd hij
-      simpa [hij.ne'] using (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hlt).mul_const (L i j)
+namespace Matrix
+
+variable {n K : Type*} [LinearOrder n]
+
+/-- The matrix with the diagonal of `L` and the entries `(d i / d j) ^ k * L i j` off the diagonal.
+For `D = diagonal d` nonsingular it is `D ^ k * L * (D ^ k)⁻¹`. If `L` is lower triangular, then it
+satisfies `D ^ k * L = diagonalPowConj d L k * D ^ k` even when the last entry of `d` is `0`; see
+`Matrix.IsLowerTriangular.diagonal_pow_mul`. -/
+def diagonalPowConj [Field K] (d : n → K) (L : Matrix n n K) (k : ℕ) : Matrix n n K :=
+  of fun i j ↦ if i = j then L i j else (d i / d j) ^ k * L i j
+
+theorem diagonalPowConj_apply [Field K] (d : n → K) (L : Matrix n n K) (k : ℕ) (i j : n) :
+    diagonalPowConj d L k i j = if i = j then L i j else (d i / d j) ^ k * L i j := by
+  rw [diagonalPowConj, of_apply]
+
+/-- If `L` is lower triangular and the entries of `d`, except possibly the one at the largest
+index, are nonzero, then `D ^ k * L = diagonalPowConj d L k * D ^ k` for `D = diagonal d`. -/
+theorem IsLowerTriangular.diagonal_pow_mul [Fintype n] [Field K] {L : Matrix n n K}
+    (hL : L.IsLowerTriangular) {d : n → K} (hd : ∀ j, ¬ IsMax j → d j ≠ 0) (k : ℕ) :
+    diagonal d ^ k * L = diagonalPowConj d L k * diagonal d ^ k := by
+  ext i j
+  simp only [diagonal_pow, diagonal_mul, mul_diagonal, diagonalPowConj_apply, Pi.pow_apply]
+  rcases lt_trichotomy i j with hij | rfl | hij
+  · simp [hL (OrderDual.toDual_lt_toDual.mpr hij)]
+  · simp [mul_comm]
+  · rw [ite_eq_right hij.ne', div_pow, mul_right_comm,
+      div_mul_cancel₀ _ (pow_ne_zero k (hd j (not_isMax_of_lt hij)))]
+
+/-- If `L` is lower triangular and the moduli of the entries of `d` are strictly decreasing, then
+`diagonalPowConj d L k` tends to the diagonal part of `L` as `k → ∞`. -/
+theorem IsLowerTriangular.tendsto_diagonalPowConj [NormedField K] {L : Matrix n n K}
+    (hL : L.IsLowerTriangular) {d : n → K} (hd : StrictAnti fun i ↦ ‖d i‖) :
+    Tendsto (diagonalPowConj d L) atTop (𝓝 (diagonal L.diag)) := by
+  refine tendsto_pi_nhds.2 fun i ↦ tendsto_pi_nhds.2 fun j ↦ ?_
+  simp only [diagonalPowConj_apply]
+  rcases lt_trichotomy i j with hij | rfl | hij
+  · simp [hij.ne, hL (OrderDual.toDual_lt_toDual.mpr hij)]
+  · simp
+  · have hlt : ‖d i / d j‖ < 1 := by
+      rw [norm_div, div_lt_one ((norm_nonneg _).trans_lt (hd hij))]
+      exact hd hij
+    simpa [hij.ne'] using (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hlt).mul_const (L i j)
+
+end Matrix
 
 namespace TauCeti
+
+/-- If the moduli of the entries of `d` are strictly decreasing, then only the entry at the largest
+index may vanish. -/
+private theorem ne_zero_of_strictAnti_norm {n K : Type*} [Preorder n] [NormedAddCommGroup K]
+    {d : n → K} (hd : StrictAnti fun i ↦ ‖d i‖) {j : n} (hj : ¬ IsMax j) : d j ≠ 0 := by
+  obtain ⟨i, hi⟩ := not_isMax_iff.1 hj
+  exact norm_pos_iff.1 ((norm_nonneg _).trans_lt (hd hi))
 
 namespace IsQRIteration
 
@@ -94,19 +123,19 @@ section LinearOrder
 
 variable {n : Type*} [Fintype n] [LinearOrder n] {A : Matrix n n 𝕜} {B Q R : ℕ → Matrix n n 𝕜}
 
-/-- The matrix `V` with `P k * V = X * M` is upper triangular when `D ^ k * L = M * D ^ k`, since
-`V * (D ^ k * Y)` is the accumulated triangular factor. -/
-private theorem isUpperTriangular_conjTranspose_accumulatedQ_mul (h : IsQRIteration A B Q R)
+/-- **The accumulated unitary factor `P k` is a unitary QR factor of `X * M`.** Let
+`A = X * D * X⁻¹` with `D = diagonal d` and entries of `d` of strictly decreasing modulus, and let
+`X⁻¹ = L * Y` be an LU factorization. If `D ^ k * L = M * D ^ k`, then `V = (P k)ᴴ * (X * M)`, the
+matrix with `P k * V = X * M`, is upper triangular, since `V * (D ^ k * Y)` is the accumulated
+triangular factor. One such `M` is `Matrix.diagonalPowConj d L k`. -/
+theorem isUpperTriangular_conjTranspose_accumulatedQ_mul (h : IsQRIteration A B Q R)
     {d : n → 𝕜} (hd : StrictAnti fun i ↦ ‖d i‖) {X : Matrix n n 𝕜} (hX : IsUnit X.det)
     (hA : A = X * diagonal d * X⁻¹) {L Y : Matrix n n 𝕜} (hLU : IsLU X⁻¹ L Y) {k : ℕ}
     {M : Matrix n n 𝕜} (hM : diagonal d ^ k * L = M * diagonal d ^ k) :
     ((accumulatedQ Q k)ᴴ * (X * M)).IsUpperTriangular := by
   have hPP : (accumulatedQ Q k)ᴴ * accumulatedQ Q k = 1 :=
     Unitary.star_mul_self_of_mem (h.accumulatedQ_mem_unitary k)
-  have hApow : A ^ k = X * diagonal d ^ k * X⁻¹ := by
-    let _ := invertibleOfIsUnitDet X hX
-    rw [hA, ← invOf_eq_nonsing_inv]
-    exact (Units.conj_pow (unitOfInvertible X) (diagonal d) k)
+  have hApow : A ^ k = X * diagonal d ^ k * X⁻¹ := by rw [hA, Matrix.conj_pow hX]
   have hY (i : n) : Y i i ≠ 0 := by
     refine hLU.isUpperTriangular.det_ne_zero_iff.mp (right_ne_zero_of_mul (a := L.det) ?_) i
     rw [← det_mul, hLU.mul_eq]
@@ -114,11 +143,7 @@ private theorem isUpperTriangular_conjTranspose_accumulatedQ_mul (h : IsQRIterat
   have hDY : (diagonal d ^ k * Y).IsUpperTriangular := by
     rw [diagonal_pow]
     exact (blockTriangular_diagonal _).mul hLU.isUpperTriangular
-  refine hDY.of_mul_right (fun j hj ↦ ?_) ?_
-  · -- only the entry of `d` at the largest index may vanish
-    obtain ⟨i, hi⟩ := not_isMax_iff.1 hj
-    rw [diagonal_pow, diagonal_mul]
-    exact mul_ne_zero (pow_ne_zero k (norm_pos_iff.1 ((norm_nonneg _).trans_lt (hd hi)))) (hY j)
+  refine IsUpperTriangular.of_mul_left ?_ hDY fun j hj ↦ ?_
   · have hacc : (accumulatedQ Q k)ᴴ * (X * M) * (diagonal d ^ k * Y) = accumulatedR R k :=
       calc (accumulatedQ Q k)ᴴ * (X * M) * (diagonal d ^ k * Y)
           = (accumulatedQ Q k)ᴴ * (X * (M * diagonal d ^ k) * Y) := by
@@ -130,6 +155,8 @@ private theorem isUpperTriangular_conjTranspose_accumulatedQ_mul (h : IsQRIterat
             rw [h.pow_eq_accumulatedQ_mul_accumulatedR, ← Matrix.mul_assoc, hPP, Matrix.one_mul]
     rw [hacc]
     exact h.isUpperTriangular_accumulatedR k
+  · rw [diagonal_pow, diagonal_mul]
+    exact mul_ne_zero (pow_ne_zero k (ne_zero_of_strictAnti_norm hd hj)) (hY j)
 
 /-- **The accumulated unitary factors of the QR algorithm converge up to phases.** Let
 `A = X * diagonal d * X⁻¹` with entries of `d` of strictly decreasing modulus, let `X⁻¹` have an LU
@@ -143,13 +170,16 @@ theorem exists_tendsto_accumulatedQ_mul_diagonal (h : IsQRIteration A B Q R) {d 
     (hUT : X = U * T) :
     ∃ s : ℕ → n → 𝕜, (∀ k i, ‖s k i‖ = 1) ∧
       Tendsto (fun k ↦ accumulatedQ Q k * diagonal (s k)) atTop (𝓝 U) := by
-  obtain ⟨M, hM, hM1⟩ :=
-    hLU.isLowerTriangular.exists_tendsto_one_diagonal_pow_mul hLU.left_apply_self hd
+  have hM1 : Tendsto (diagonalPowConj d L) atTop (𝓝 1) := by
+    have hL1 : L.diag = 1 := funext hLU.left_apply_self
+    simpa only [hL1, diagonal_one'] using hLU.isLowerTriangular.tendsto_diagonalPowConj hd
   have hTd : T.det ≠ 0 := by
     rw [hUT, det_mul] at hX
     exact right_ne_zero_of_mul hX
-  have hlim : Tendsto (fun k ↦ accumulatedQ Q k * ((accumulatedQ Q k)ᴴ * (X * M k))) atTop
-      (𝓝 (U * T)) := by
+  have hM (k : ℕ) := hLU.isLowerTriangular.diagonal_pow_mul
+    (fun _ hj ↦ ne_zero_of_strictAnti_norm hd hj) k
+  have hlim : Tendsto (fun k ↦ accumulatedQ Q k *
+      ((accumulatedQ Q k)ᴴ * (X * diagonalPowConj d L k))) atTop (𝓝 (U * T)) := by
     rw [← hUT]
     have hXM := hM1.const_mul X
     rw [Matrix.mul_one] at hXM
