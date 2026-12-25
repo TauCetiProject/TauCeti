@@ -40,11 +40,16 @@ variable {A : Type u} [Ring A] {T : FGModuleCat.{u} A}
 
 variable (hfin : (additiveClosure T).IsContravariantlyFinite)
 
-/-- Right approximations make the Hom modules finite over the opposite endomorphism ring. -/
+/-- The functor `Hom(T, -)` from finitely generated left `A`-modules to finitely generated
+left modules over `(End T)ᵐᵒᵖ` when `add T` is contravariantly finite. -/
 @[expose] noncomputable def homFunctor : FGModuleCat.{u} A ⥤ FGModuleCat.{u} (End T)ᵐᵒᵖ :=
   (ModuleCat.isFG _).lift (preadditiveCoyonedaObj T) fun X ↦ by
     obtain ⟨_, _, hp⟩ := isContravariantlyFinite_iff.mp hfin X
     exact isFG_preadditiveCoyonedaObj_obj_of_isRightApproximation hp
+
+instance : (homFunctor hfin).Additive := by
+  unfold homFunctor
+  infer_instance
 
 @[simp] theorem homFunctor_obj_obj (X : FGModuleCat.{u} A) :
     ((homFunctor hfin).obj X).obj = (preadditiveCoyonedaObj T).obj X := rfl
