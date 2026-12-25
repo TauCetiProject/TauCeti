@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Basis
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Valuation.Discrete.Basic
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.Algebra.Module.LinearMap.Iterate
@@ -16,6 +17,7 @@ import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Data.Matrix.Mul
 import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.RingTheory.Valuation.ZPow
 
 /-!
@@ -52,6 +54,8 @@ whether or not `σ` fixes it:
   semilinear maps, such as `σ`-conjugation of the matrix of `Φ`.
 * `LinearMap.hasNewtonSlopes_mulVecSemilinear_toMatrix_iff`: a semilinear map and the map
   `x ↦ A σ(x)` given by its matrix `A` have the same Newton slopes.
+* `Matrix.hasNewtonSlopes_mulVecSemilinear_of_inv_mul_mul_map_eq_diagonal`: if
+  `g⁻¹ M σ(g) = diag(π ^ d i)`, then the `d i` are Newton slopes of `x ↦ M σ(x)`.
 * `LinearMap.HasNewtonSlopes.comp_equiv`: Newton slopes can be reindexed, for instance sorted.
 * `LinearMap.HasNewtonSlopes.exists_basis_iterate_mul`: if `σ` fixes `π`, the period of a decent
   basis may be replaced by any multiple.
@@ -144,6 +148,22 @@ theorem hasNewtonSlopes_mulVecSemilinear_toMatrix_iff [Fintype ι] (Φ : V →�
   refine ⟨fun hs ↦ hs.of_linearEquiv e.equivFun.symm fun x ↦ ?_, fun hs ↦
     hs.of_linearEquiv e.equivFun h⟩
   rw [LinearEquiv.symm_apply_eq, h, LinearEquiv.apply_symm_apply]
+
+/-- **Newton slopes of a diagonalized semilinear map.** If a change of basis `g` brings the matrix
+`M` of the semilinear map `x ↦ M σ(x)` to the diagonal matrix with entries `π ^ d i`, that is, if
+`g⁻¹ M σ(g) = diag(π ^ d i)`, then the exponents `d i` are Newton slopes of the map. The basis of
+columns of `g` is a decent basis of period one, so no condition on `σ` and `π` is needed. -/
+theorem _root_.Matrix.hasNewtonSlopes_mulVecSemilinear_of_inv_mul_mul_map_eq_diagonal [Fintype ι]
+    [DecidableEq ι] {π : L} {M : Matrix ι ι L} {g : Matrix.GeneralLinearGroup ι L} {d : ι → ℤ}
+    (h : g⁻¹.val * M * g.val.map σ = Matrix.diagonal fun i ↦ π ^ d i) :
+    (M.mulVecSemilinear σ).HasNewtonSlopes π fun i ↦ (d i : ℚ) := by
+  rw [Matrix.mul_assoc, Units.inv_mul_eq_iff_eq_mul] at h
+  refine hasNewtonSlopes_iff.2
+    ⟨g • Pi.basisFun L ι, 1, d, one_pos, fun i ↦ by simp, fun i ↦ ?_⟩
+  rw [iterate_one, Matrix.GeneralLinearGroup.coe_smul_basisFun, Matrix.mulVecSemilinear_apply,
+    ← Matrix.col_map, ← Matrix.col_mul_eq_mulVec_col, h]
+  ext j
+  simp [mul_comm]
 
 section Coordinates
 

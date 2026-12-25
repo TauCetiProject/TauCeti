@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.FieldTheory.PerfectClosure
 public import TauCeti.AlgebraicGeometry.Frobenius.Etale
 public import TauCeti.AlgebraicGeometry.Frobenius.Iterate
+import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.RingTheory.Etale.Basic
 import TauCeti.RingTheory.Perfect.Basic
 
@@ -235,10 +236,7 @@ universe. -/
 theorem _root_.Algebra.Etale.perfectRing {R : Type u} (S : Type v) [CommRing R] [CommRing S]
     [Algebra R S] [Algebra.Etale R S] (hR : (p : R) = 0) [PerfectRing R p] : PerfectRing S p := by
   -- `S` is of finite type over `R`, so it is isomorphic to an algebra in the universe of `R`
-  have : Small.{u} S := by
-    obtain ⟨n, f, hf⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial''.1
-      (inferInstance : Algebra.FiniteType R S)
-    exact small_of_surjective hf
+  have : Small.{u} S := Algebra.FiniteType.small (R := R)
   have := (isPerfect_Spec_iff (p := p) R).2 ⟨hR, ‹_›⟩
   let f := Spec.map (CommRingCat.ofHom (algebraMap R (Shrink.{u} S)))
   have : Etale f := HasRingHomProperty.Spec_iff.2 (RingHom.etale_algebraMap.2 inferInstance)

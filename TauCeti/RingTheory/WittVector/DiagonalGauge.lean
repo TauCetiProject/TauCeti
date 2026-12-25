@@ -7,12 +7,11 @@ module
 
 public import Mathlib.RingTheory.WittVector.Isocrystal
 public import TauCeti.RingTheory.Etale.FiniteEtaleSplit.Basic
+public import TauCeti.RingTheory.Etale.Torsor.Tower.Colimit
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import Mathlib.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.AdicCompletion.DiagonalGauge
 import TauCeti.RingTheory.Etale.ArtinSchreier
-import TauCeti.RingTheory.Etale.Torsor.Tower.Colimit
-import TauCeti.RingTheory.Isocrystal.DecentBasis.GeneralLinearGroup
 import TauCeti.RingTheory.WittVector.FractionRing
 
 /-!
@@ -24,7 +23,8 @@ where `D` is the diagonal matrix of the powers `p ^ d i`, `d i ∈ ℤ`, and `A`
 `W(R)` with `A ≡ 1` modulo `p`. This file proves that after a pro-finite étale extension the
 matrix `A` can be removed: there are an `R`-algebra `S`, which is a union of faithfully flat finite
 étale `R`-subalgebras, and `U ∈ GL_n(W(S))` with `U ≡ 1` modulo `p` and `U⁻¹ (A D) φ ^ a (U) = D`.
-The union does not have to be completed, and one `S` serves for all `A`, `D` and `a`. This is a
+The union does not have to be completed, and one `S` serves for all `A`, `D` and `a`: one can take
+the colimit of any finite étale torsor tower over `R` (`TauCeti.FiniteEtaleTorsorTower`). This is a
 lemma of Kedlaya and Liu, who use it for matrices over their extended Robba rings, which are
 subrings of `W(R)` and `W(R)[1/p]`.
 
@@ -37,6 +37,8 @@ divides by `a` and changes the sign, the slopes are `-d i / a`.
 
 * `TauCeti.WittVector.exists_inv_mul_mul_map_eq_diagonal`: the gauge `U` over `W(S)` for a perfect
   ring `S` without nonsplit finite étale covers.
+* `TauCeti.WittVector.exists_colim_inv_mul_mul_map_eq_diagonal`: over a perfect ring `R`, the gauge
+  exists over the colimit of every finite étale torsor tower over `R`.
 * `TauCeti.WittVector.exists_algebra_inv_mul_mul_map_eq_diagonal`: over a perfect ring
   `R`, the gauge exists over a union `S` of faithfully flat finite étale `R`-subalgebras.
 * `TauCeti.WittVector.hasNewtonSlopes_mulVecSemilinear_mul_diagonal`: the Newton slopes at a
@@ -104,6 +106,33 @@ theorem exists_inv_mul_mul_map_eq_diagonal {ι : Type v} [Fintype ι] [Decidable
       simp only [map_sub, hφ, constantCoeff_apply, teichmuller_coeff_zero]
       rw [← neg_sub, hy, neg_neg]⟩
 
+/-- **Diagonal Frobenius gauge over a finite étale torsor tower.** Let `R` be a perfect ring of
+characteristic `p` and let `S = T.colim` be the colimit of a finite étale torsor tower `T` over `R`.
+Let `a ≠ 0`, let `K` be a `W(S)`-algebra in which the image `ϖ` of `p` is a unit, for instance
+`W(S)[1/p]`, and let `σ` be an endomorphism of `K` compatible with `φ ^ a`. If `A` is a square
+matrix over `W(R)` with `A ≡ 1` modulo `p` and `D` is the diagonal matrix with entries `p ^ d i`,
+`d i ∈ ℤ`, then `U⁻¹ (A D) σ(U) = D` for some `U ∈ GL_n(W(S))` with `U ≡ 1` modulo `p`.
+
+The ring `S` is perfect by `TauCeti.FiniteEtaleTorsorTower.perfectRing_colim`, and it is a union of
+faithfully flat finite étale `R`-subalgebras by
+`TauCeti.FiniteEtaleTorsorTower.exists_subalgebra_of_finite`. -/
+theorem exists_colim_inv_mul_mul_map_eq_diagonal {ι : Type v} [Fintype ι] [DecidableEq ι]
+    {R : Type u} [CommRing R] [CharP R p] [PerfectRing R p] (T : FiniteEtaleTorsorTower R) {a : ℕ}
+    (ha : a ≠ 0) {K : Type w} [CommRing K] [Algebra (𝕎 T.colim) K] {σ : K →+* K}
+    (hσ : ∀ x, σ (algebraMap (𝕎 T.colim) K x) = algebraMap (𝕎 T.colim) K (frobenius^[a] x))
+    {ϖ : Kˣ} (hϖ : (ϖ : K) = p) {A : Matrix ι ι (𝕎 R)} (hA : A.map constantCoeff = 1)
+    (d : ι → ℤ) :
+    ∃ U : GL ι (𝕎 T.colim), U.val.map constantCoeff = 1 ∧
+      (GeneralLinearGroup.map (algebraMap (𝕎 T.colim) K) U)⁻¹.val *
+          ((A.map (_root_.WittVector.map (algebraMap R T.colim))).map (algebraMap _ K) *
+            diagonal fun i ↦ ((ϖ ^ d i : Kˣ) : K)) *
+        (GeneralLinearGroup.map (algebraMap (𝕎 T.colim) K) U).val.map σ =
+      diagonal fun i ↦ ((ϖ ^ d i : Kˣ) : K) := by
+  have : CharP T.colim p :=
+    charP_of_injective_algebraMap (FaithfulSMul.algebraMap_injective R T.colim) p
+  have := T.perfectRing_colim p (CharP.cast_eq_zero R p)
+  exact exists_inv_mul_mul_map_eq_diagonal ha hσ hϖ (map_map_constantCoeff_eq_one _ hA) d
+
 variable (p) in
 /-- **Diagonal Frobenius gauge normal form.** Let `R` be a perfect ring of characteristic `p`. There
 is a perfect `R`-algebra `S` of characteristic `p` which is a union of faithfully flat finite étale
@@ -113,7 +142,10 @@ for instance `W(S)[1/p]`, and let `σ` be an endomorphism of `K` compatible with
 a square matrix over `W(R)` with `A ≡ 1` modulo `p` and `D` is the diagonal matrix with entries
 `p ^ d i`, `d i ∈ ℤ`, then `U⁻¹ (A D) σ(U) = D` for some `U ∈ GL_n(W(S))` with `U ≡ 1` modulo `p`.
 
-The algebra `S` depends only on `R`, and it need not be completed. -/
+The algebra `S` is chosen before `ι`, `a`, `K`, `A` and `D`, and it need not be completed. It is the
+colimit of a finite étale torsor tower over `R`. To use one and the same `S` for `ι` and `K` in
+several universes, or to use the tower, fix a tower and apply
+`TauCeti.WittVector.exists_colim_inv_mul_mul_map_eq_diagonal`. -/
 theorem exists_algebra_inv_mul_mul_map_eq_diagonal (R : Type u) [CommRing R] [CharP R p]
     [PerfectRing R p] :
     ∃ (S : Type u) (_ : CommRing S) (_ : Algebra R S) (_ : CharP S p) (_ : PerfectRing S p),
@@ -136,7 +168,7 @@ theorem exists_algebra_inv_mul_mul_map_eq_diagonal (R : Type u) [CommRing R] [Ch
   have hperf := T.perfectRing_colim p (CharP.cast_eq_zero R p)
   refine ⟨T.colim, inferInstance, inferInstance, hchar, hperf,
     fun s hs ↦ T.exists_subalgebra_of_finite hs, fun d ha hσ hϖ hA ↦
-      exists_inv_mul_mul_map_eq_diagonal ha hσ hϖ (map_map_constantCoeff_eq_one _ hA) d⟩
+      exists_colim_inv_mul_mul_map_eq_diagonal T ha hσ hϖ hA d⟩
 
 /-- **Newton slopes at a geometric point.** Let `f : R → k` be a ring map to an algebraically closed
 field of characteristic `p`, let `A` be a square matrix over `W(R)` whose reduction along

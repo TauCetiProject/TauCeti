@@ -156,7 +156,9 @@ theorem exists_inv_mul_mul_map_eq_diagonal [IsAdicComplete (span {π}) W]
       (RingHom.isLocalHom_iff_ker_le_jacobson hφ.of_comp).2 (hρ ▸ IsAdicComplete.le_jacobson _)
     exact (Matrix.isUnit_map_iff ρ _).1 (hX ▸ isUnit_one)
   have hU : (GeneralLinearGroup.map (algebraMap W K) hunit.unit).val =
-      (1 + π • X).map (algebraMap W K) := rfl
+      (1 + π • X).map (algebraMap W K) := by
+    ext i j
+    rw [GeneralLinearGroup.map_apply, IsUnit.unit_spec, Matrix.map_apply]
   refine ⟨hunit.unit, by simpa using hX, ?_⟩
   rw [Matrix.mul_assoc, Units.inv_mul_eq_iff_eq_mul, hU, Matrix.mul_assoc,
     diagonal_mul_map_map_eq hσ hu (V := 1 + π • Z) fun i j ↦ ?_, ← Matrix.mul_assoc,

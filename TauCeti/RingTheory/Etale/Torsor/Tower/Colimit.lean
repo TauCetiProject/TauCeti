@@ -56,7 +56,8 @@ base after pullback to a finite stage of the tower.
 * `TauCeti.FiniteEtaleTorsorTower.faithfullyFlat_colim`: `A_∞` is faithfully flat over `A`.
 * `TauCeti.FiniteEtaleTorsorTower.exists_subalgebra_of_finite`: a finite subset of `A_∞` lies in a
   faithfully flat finite étale subalgebra.
-* `TauCeti.FiniteEtaleTorsorTower.perfectRing_colim`: `A_∞` is perfect if `A` is.
+* `TauCeti.FiniteEtaleTorsorTower.perfectRing_colim`: `A_∞` is perfect if `A` is
+  perfect and `p = 0` in `A`.
 * `TauCeti.FiniteEtaleTorsorTower.indEtale_colim`: `A_∞` is ind-étale over `A`.
 
 ## References
@@ -170,8 +171,8 @@ theorem exists_subalgebra_of_finite {s : Set T.colim} (hs : s.Finite) :
   have := T.faithfullyFlat_level i
   exact ⟨_, hi, .of_equiv e, .equiv e.toLinearEquiv, .of_linearEquiv A _ e.symm.toLinearEquiv⟩
 
-/-- **The colimit of a finite étale torsor tower over a perfect ring is perfect**, as a union of
-étale subalgebras. -/
+/-- **The colimit of a finite étale torsor tower over a perfect ring in which `p = 0` is perfect**,
+as a union of étale subalgebras. -/
 theorem perfectRing_colim (p : ℕ) [Fact p.Prime] (hA : (p : A) = 0) [PerfectRing A p] :
     PerfectRing T.colim p := by
   refine ⟨fun x y hxy ↦ ?_, fun x ↦ ?_⟩
