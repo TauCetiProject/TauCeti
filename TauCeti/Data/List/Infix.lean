@@ -26,9 +26,10 @@ entry at `e|ℓ| + r` is `ℓ[r]` (`List.getElem_flatten_replicate`). A list whi
 `v₁` nor `v₂` starts with `x`, an equality `replicate m x ++ v₁ = replicate n x ++ v₂` forces `m =
 n` and `v₁ = v₂` (`List.replicate_append_eq_replicate_append_iff`). A list with no entry in `l₁`
 that is an infix of `l₁ ++ l₂` is an infix of `l₂`. An injective map preserves and reflects infixes.
-A bijection of lists preserving and reflecting prefixes preserves the parent `l ↦ l.dropLast`. In
-the tree of lists, with an edge between each nonempty list and its parent, a path from `[]` out of a
-set containing `[]` crosses an edge that leaves the set
+A list has extensions with a prescribed entry at any position at or beyond its length
+(`List.exists_prefix_getElem?_eq_some`). A bijection of lists preserving and reflecting prefixes
+preserves the parent `l ↦ l.dropLast`. In the tree of lists, with an edge between each nonempty list
+and its parent, a path from `[]` out of a set containing `[]` crosses an edge that leaves the set
 (`List.exists_prefix_notMem_and_dropLast_mem`).
 -/
 
@@ -162,6 +163,12 @@ theorem eq_of_forall_prefix_succ_of_getElem?_eq_some {σs : ℕ → List α}
     exact Option.some.inj ((prefix_iff_getElem?.1 (hle h) x hlt₁).symm.trans h₂)
   · obtain ⟨hlt₂, rfl⟩ := getElem?_eq_some_iff.1 h₂
     exact Option.some.inj (h₁.symm.trans (prefix_iff_getElem?.1 (hle h) x hlt₂))
+
+/-- A list extends to one with a prescribed entry at any position at or beyond its length. -/
+theorem exists_prefix_getElem?_eq_some (l : List α) {n : ℕ} (hn : l.length ≤ n) (a : α) :
+    ∃ l', l <+: l' ∧ l'[n]? = some a :=
+  ⟨l ++ replicate (n - l.length + 1) a, prefix_append _ _, by
+    rw [getElem?_append_right hn, getElem?_replicate, ite_eq_left (Nat.lt_succ_self _)]⟩
 
 /-- A list with no entry in `l₁` that is an infix of `l₁ ++ l₂` is an infix of `l₂`. This is the
 infix analogue of `List.Sublist.of_sublist_append_right`. -/
