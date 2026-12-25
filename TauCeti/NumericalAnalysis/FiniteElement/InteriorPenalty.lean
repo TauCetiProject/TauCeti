@@ -10,7 +10,7 @@ import TauCeti.LinearAlgebra.BilinearForm.Restrict
 import TauCeti.NumericalAnalysis.FiniteElement.BrokenEnergy
 
 /-!
-# The symmetric interior penalty method and its coercivity
+# The symmetric interior penalty method: coercivity and well-posedness
 
 The symmetric interior penalty (SIPG) discontinuous Galerkin method approximates the Dirichlet
 problem for `-Δu = f` by *broken polynomials* (`TauCeti.SimplicialMesh.brokenPoly`): families of
@@ -125,11 +125,11 @@ theorem sipgNormSq_nonneg (v : M.CellPolynomials) : 0 ≤ M.sipgNormSq v := by
   exact add_nonneg (M.brokenGradientForm_self_nonneg v) (M.jumpForm_self_nonneg v)
 
 /-- For `2 ≤ d` the discrete energy vanishes only at zero, for cellwise polynomials of any
-degree. This is `TauCeti.SimplicialMesh.sum_setIntegral_pderiv_sq_add_jumpPoly_sq_eq_zero_iff`
-with the jump weights `faceWeight / h_F`, which are positive since facets have positive
-diameter. -/
+degree. -/
 theorem sipgNormSq_eq_zero_iff (hd : 2 ≤ d) {v : M.CellPolynomials} :
     M.sipgNormSq v = 0 ↔ v = 0 := by
+  -- Facets have positive diameter since `2 ≤ d`, so the jump weights `faceWeight / h_F` are
+  -- positive and the definiteness of the broken Dirichlet energy applies.
   have : NeZero (d - 1) := ⟨by omega⟩
   rw [← M.sum_setIntegral_pderiv_sq_add_jumpPoly_sq_eq_zero_iff (fun i a ↦ div_pos
     (M.faceWeight_pos i a) ((M.cell i).faceOpposite a).cellDiam_pos) v, sipgNormSq_apply,
