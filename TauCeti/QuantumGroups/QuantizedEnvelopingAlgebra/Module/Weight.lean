@@ -14,6 +14,7 @@ import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Transport
 import TauCeti.Algebra.Module.Submodule.ISupRange
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # Type-1 weight modules and integrable modules
@@ -80,6 +81,9 @@ these classes are closed under quotients and direct sums, and under submodules.
 * `TauCeti.QuantizedEnvelopingAlgebra.list_prod_e_smul_mem_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.list_prod_f_smul_mem_weightSpace`: words in the `Eᵢ` raise,
   and words in the `Fᵢ` lower, weights by the sum of the corresponding simple roots.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.map_smul_of_generators`: a `K`-linear
+  map out of a type-1 weight module is `U`-linear if it commutes with the generators on weight
+  vectors.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.exists_forall_list_prod_smul_eq_zero`:
   if long words in a family of elements of `U` kill every weight vector of a type-1 weight module,
   they kill every vector of it.
@@ -669,6 +673,27 @@ theorem IsTypeOneWeightModule.exists_forall_list_prod_smul_eq_zero
     obtain ⟨l', hl'⟩ := hn
     exact ⟨max l l', fun w hw => by
       rw [smul_add, hl w (le_of_max_le_left hw), hl' w (le_of_max_le_right hw), add_zero]⟩
+
+/-- A `K`-linear map from a type-1 weight module to a `U`-module is `U`-linear if it commutes with
+the generators on weight vectors. -/
+theorem IsTypeOneWeightModule.map_smul_of_generators (hM : IsTypeOneWeightModule D q M)
+    {T : M →ₗ[K] N}
+    (hk : ∀ lam, ∀ m ∈ weightSpace D q M lam, ∀ y, T (k D q y • m) = k D q y • T m)
+    (he : ∀ lam, ∀ m ∈ weightSpace D q M lam, ∀ i, T (e D q i • m) = e D q i • T m)
+    (hf : ∀ lam, ∀ m ∈ weightSpace D q M lam, ∀ i, T (f D q i • m) = f D q i • T m)
+    (u : QuantizedEnvelopingAlgebra D q) (m : M) : T (u • m) = u • T m := by
+  have key (u : QuantizedEnvelopingAlgebra D q)
+      (h : ∀ lam, ∀ m ∈ weightSpace D q M lam, T (u • m) = u • T m) (m : M) :
+      T (u • m) = u • T m :=
+    LinearMap.congr_fun (Submodule.hom_ext_of_iSup_eq_top (isTypeOneWeightModule_iff.mp hM)
+      (f := T ∘ₗ DistribSMul.toLinearMap K M u) (g := DistribSMul.toLinearMap K N u ∘ₗ T) h) m
+  induction u using QuantizedEnvelopingAlgebra.induction generalizing m with
+  | algebraMap' c => simp only [algebraMap_smul, map_smul]
+  | e i => exact key _ (fun lam m hm => he lam m hm i) m
+  | f i => exact key _ (fun lam m hm => hf lam m hm i) m
+  | k y => exact key _ (fun lam m hm => hk lam m hm y) m
+  | add a b ha hb => rw [add_smul, map_add, ha, hb, add_smul]
+  | mul a b ha hb => rw [mul_smul, ha, hb, mul_smul]
 
 variable {α : Type*} {P : α → Type*} [∀ a, AddCommGroup (P a)] [∀ a, Module K (P a)]
   [∀ a, Module (QuantizedEnvelopingAlgebra D q) (P a)]

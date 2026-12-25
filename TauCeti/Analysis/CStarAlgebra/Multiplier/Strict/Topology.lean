@@ -183,6 +183,10 @@ noncomputable instance instCoeTC : CoeTC A 𝓜ₛ(𝕜, A) := ⟨DoubleCentrali
     ((c • a : A) : 𝓜ₛ(𝕜, A)) = c • (a : 𝓜ₛ(𝕜, A)) :=
   toDoubleCentralizer_injective (DoubleCentralizer.coe_smul c a)
 
+@[simp, norm_cast] theorem coe_sum {ι : Type*} (s : Finset ι) (f : ι → A) :
+    ((∑ i ∈ s, f i : A) : 𝓜ₛ(𝕜, A)) = ∑ i ∈ s, (f i : 𝓜ₛ(𝕜, A)) :=
+  map_sum (AddMonoidHom.mk' (DoubleCentralizerStrict.coe 𝕜) coe_add) f s
+
 section Star
 
 variable [StarRing 𝕜] [StarRing A] [StarModule 𝕜 A] [NormedStarGroup A]

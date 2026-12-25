@@ -28,8 +28,9 @@ of the components as inputs.
   `TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Area`): the area of `A₀` is nonzero.
 * **The ray count is the ray series.** Let `T` be a set of subsets of `X`, the subset `S` of class
   `m S • A₀`, carrying the four-twist weight `w S = w_(σ S, i S)`, and let `n ↦ n • A₀` be
-  injective. Every member of `T` is then an embedded image, since other subsets have class `0`,
-  and distinct images of `T` are disjoint, by positivity of intersections
+  injective. Every member of `T` is then an embedded image, since other subsets have class `0`
+  (`TauCeti.isEmbeddedPseudoholomorphicImage_of_embeddedCurveClass_ne_zero`), and distinct images
+  of `T` are disjoint, by positivity of intersections
   (`TauCeti.HomologicalOrientation.pairwise_disjoint_of_embeddedCurveClass_eq_nsmul`), so every
   multiplicity assignment on `T` is a configuration. Hence the count in class `j • A₀` of the
   configurations supported in `T` is the `j`-th coefficient of the ray series
@@ -98,23 +99,15 @@ variable (o : HomologicalOrientation X E 4) (hE : finrank ℝ E = 4) {T : Set (S
   {m : Set X → ℕ+} {σ : Set X → Bool} {i : Set X → Fin 4} {w : Set X → ℕ → ℤ}
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space X] [CompactSpace X] in
-/-- On the ray of a class `A₀` that is not torsion, a subset of class `m • A₀`, `m ≠ 0`, is an
-embedded pseudoholomorphic image, since every other subset has class `0`. -/
-private theorem isEmbeddedPseudoholomorphicImage_of_embeddedCurveClass_eq_nsmul
-    (hinj : Function.Injective fun n : ℕ ↦ n • A₀) {S : Set X} {m : ℕ} (hm : m ≠ 0)
-    (hcls : embeddedCurveClass J S = m • A₀) : IsEmbeddedPseudoholomorphicImage J S := by
-  by_contra hS
-  rw [embeddedCurveClass_of_not hS] at hcls
-  exact hm (hinj (hcls.symm.trans (zero_smul ℕ A₀).symm))
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space X] [CompactSpace X] in
 /-- The images of a family on the ray of a class `A₀` that is not torsion, of classes `m S • A₀`
 with `m S` positive, are embedded pseudoholomorphic images. -/
 private theorem forall_isEmbeddedPseudoholomorphicImage
     (hcls : ∀ S ∈ T, embeddedCurveClass J S = (m S : ℕ) • A₀)
     (hinj : Function.Injective fun n : ℕ ↦ n • A₀) :
     ∀ S ∈ T, IsEmbeddedPseudoholomorphicImage J S := fun S hS ↦
-  isEmbeddedPseudoholomorphicImage_of_embeddedCurveClass_eq_nsmul hinj (m S).ne_zero (hcls S hS)
+  isEmbeddedPseudoholomorphicImage_of_embeddedCurveClass_ne_zero <| by
+    rw [hcls S hS, ← zero_smul ℕ A₀]
+    exact hinj.ne (m S).ne_zero
 
 /-- **The ray count with torus weights is the ray series.** Let `T` be a set of subsets of `X`,
 the subset `S` of class `m S • A₀`, where `A₀ · A₀ = 0` and `n ↦ n • A₀` is injective, so that
