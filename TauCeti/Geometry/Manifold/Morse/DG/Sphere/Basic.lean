@@ -21,12 +21,13 @@ the results of `TauCeti.Geometry.Manifold.Morse.DG.Unbroken` on Morse functions 
 trajectories apply in every dimension: representing chain systems exist
 (`exists_isRepresenting_sphereHeight`), their DG Morse complexes do not depend on the choice
 (`nonempty_dgMorseComplex_iso_sphereHeight`), and the chain of every twisting chain system is a
-cycle (`cubicalChainDifferential_chain_sphereHeight_eq_zero`): on `L(v, -v)` it is an `(n - 1)`-cycle of `Sⁿ⁻¹`. Its push-forward to the Moore loops of `Sⁿ`, the
-entry of the Barraud–Cornea cocycle from the north pole to the south pole, is then an
-`(n - 1)`-cycle of loops, along which the DG Morse differential attaches the north pole to the
-south pole. Brown's model of the sphere (`TauCeti.sphereCellCocycle`) attaches its top cell along
-the attaching cycle `TauCeti.sphereAttachingCycle` instead, and the class of the evaluated cycle
-in `Hₙ₋₁(ΩSⁿ)` is what relates the two.
+cycle (`cubicalChainDifferential_chain_sphereHeight_eq_zero`): on `L(v, -v)` it is an
+`(n - 1)`-cycle of `Sⁿ⁻¹`. Its push-forward to the Moore loops of `Sⁿ`, the entry of the
+Barraud–Cornea cocycle from the north pole to the south pole, is then an `(n - 1)`-cycle of loops,
+along which the DG Morse differential attaches the north pole to the south pole. Brown's model of
+the sphere (`TauCeti.sphereCellCocycle`) attaches its top cell along the attaching cycle
+`TauCeti.sphereAttachingCycle` instead, and the class of the evaluated cycle in `Hₙ₋₁(ΩSⁿ)` is what
+relates the two.
 
 ## Main results
 
