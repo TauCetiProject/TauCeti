@@ -108,6 +108,8 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
 * `FixedPoints.apply_mem_subgroup_iff` and `FixedPoints.map_subgroup`: an isomorphism of groups
   intertwining two actions along a surjection of the acting monoids identifies their fixed
   subgroups.
+* `FixedPoints.map_subgroup_comap`: for such an isomorphism along a surjection `e` of groups, the
+  fixed subgroup of `e⁻¹(T)` is carried onto that of `T`.
 * `MonoidHom.map_fixedPointsSubgroup_of_commute`: an automorphism commuting with an action
   `ρ : E →* MulAut Γ` maps its fixed subgroup onto itself.
 * `MonoidHom.fixedSecondSubgroup`, `MonoidHom.firstFactorActionOnFixed`, and
@@ -635,6 +637,23 @@ theorem _root_.FixedPoints.map_subgroup (hφ : Function.Surjective φ)
   simpa using (FixedPoints.apply_mem_subgroup_iff hφ hf g).symm
 
 end MulEquiv
+
+section Comap
+
+variable {S S' Γ Γ' : Type*} [Group S] [Group S'] [Group Γ] [Group Γ']
+  [MulDistribMulAction S Γ] [MulDistribMulAction S' Γ'] {f : Γ ≃* Γ'} {e : S →* S'}
+
+/-- If `f : Γ ≃* Γ'` satisfies `f (s • g) = e s • f g` for a surjection `e : S →* S'` of groups,
+then `f` maps the fixed subgroup of the preimage `e⁻¹(T)` of a subgroup `T` of `S'` onto the fixed
+subgroup of `T`. -/
+theorem _root_.FixedPoints.map_subgroup_comap (he : Function.Surjective e)
+    (hf : ∀ (s : S) (g : Γ), f (s • g) = e s • f g) (T : Subgroup S') :
+    (FixedPoints.subgroup (T.comap e) Γ).map (f : Γ →* Γ') = FixedPoints.subgroup T Γ' :=
+  FixedPoints.map_subgroup (e.subgroupComap_surjective T he) fun s g ↦ by
+    rw [Subgroup.smul_def, hf]
+    exact congrArg (fun t : S' ↦ t • f g) (e.subgroupComap_apply_coe T s).symm
+
+end Comap
 
 section Functoriality
 

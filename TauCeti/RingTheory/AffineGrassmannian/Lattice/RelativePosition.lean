@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Order.BigOperators.Majorization
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Cartan
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.QuotientType
-public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors
+public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors.Chain
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
@@ -66,6 +66,8 @@ standard lattice it is `TauCeti.ProjectiveLattice.HasQuotientTypeLE`.
   relative position exists and is unique up to permutation.
 * `TauCeti.ProjectiveLattice.hasRelativePosition_iff_latticeElementaryDivisors_eq`: it is given by
   the elementary divisors.
+* `TauCeti.ProjectiveLattice.hasRelativePositionLE_iff_isTypeLE`: over a discrete valuation ring,
+  relative position at most `μ` is the bound `Submodule.IsTypeLE` on the elementary divisors.
 * `TauCeti.ProjectiveLattice.hasRelativePosition_iff_forall_not_hasRelativePositionLE`: the exact
   relative position in terms of the bounded ones.
 * `TauCeti.ProjectiveLattice.hasRelativePositionLE_natCast_iff_sum_min_le`,
@@ -443,6 +445,17 @@ theorem hasRelativePosition_iff_latticeElementaryDivisors_eq {K : Type*} [Field 
     Function.exists_perm_of_map_univ_eq (h.symm.trans (hb.latticeElementaryDivisors_eq hϖ))
   exact (hasRelativePosition_comp_perm_iff σ).mpr hb
 
+/-- Over a discrete valuation ring with uniformizer `ϖ`, two lattices are in relative position at
+most `μ` exactly when their elementary divisors are bounded by `μ`. -/
+theorem hasRelativePositionLE_iff_isTypeLE {K : Type*} [Field K] [Algebra R K]
+    [IsFractionRing R K] {hξ : IsUnit (algebraMap R K ϖ)}
+    {Λ Λ' : ProjectiveLattice R K (ι → K)} (hϖ : Irreducible ϖ) :
+    haveI := Λ.isFullLattice (nonZeroDivisors R)
+    haveI := Λ'.isFullLattice (nonZeroDivisors R)
+    HasRelativePositionLE hξ μ Λ Λ' ↔ Λ.toSubmodule.IsTypeLE K Λ'.toSubmodule μ := by
+  simp only [hasRelativePositionLE_iff, Submodule.isTypeLE_iff,
+    hasRelativePosition_iff_latticeElementaryDivisors_eq hϖ]
+
 /-- **Bounded relative position and the quotient.** Over a discrete valuation ring with maximal
 ideal `𝔪`, let `Λ' ⊆ Λ` with `Λ ⧸ Λ' ≅ ∏ₗ R ⧸ 𝔪 ^ νₗ`. For natural `μ`, the lattices are in
 relative position at most `μ` exactly when `∑ᵢ μᵢ = ∑ₗ νₗ` and
@@ -473,11 +486,9 @@ theorem hasRelativePositionLE_natCast_iff_sum_min_le (hϖ : Irreducible ϖ) (hΛ
 a natural `μ` exactly when `Λ` has quotient type at most `μ`. -/
 theorem hasRelativePositionLE_standard_natCast_iff (hϖ : Irreducible ϖ) {μ : ι → ℕ} :
     HasRelativePositionLE hξ (fun i ↦ (μ i : ℤ)) (standard R K ι) Λ ↔
-      Λ.HasQuotientTypeLE μ := by
-  obtain ⟨ν, ⟨f⟩⟩ := exists_linearEquiv_relQuotient_standard (nonZeroDivisors R) Λ
-  have key (h : Λ ≤ standard R K ι) := (hasRelativePositionLE_natCast_iff_sum_min_le
-    (hξ := hξ) (μ := μ) hϖ h f).trans (hasQuotientTypeLE_iff_sum_min_le h f).symm
-  exact ⟨fun h ↦ (key (h.ge fun i ↦ Int.natCast_nonneg _)).mp h, fun h ↦ (key h.le_standard).mpr h⟩
+      Λ.HasQuotientTypeLE μ :=
+  let := IsFractionRing.toField R (K := K)
+  (hasRelativePositionLE_iff_isTypeLE hϖ).trans isTypeLE_standard_iff_hasQuotientTypeLE
 
 end Fintype
 

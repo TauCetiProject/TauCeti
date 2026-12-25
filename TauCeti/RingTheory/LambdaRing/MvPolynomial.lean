@@ -75,6 +75,8 @@ weighted homogeneous polynomials of degree `n m`. The Adams operations are
 * `TauCeti.PreLambdaStructure.mvPolynomial_adams_monomial`,
   `TauCeti.PreLambdaStructure.mvPolynomial_adams_smul_map`: `ψⁿ (a xˢ) = ψⁿ(a) x^(n s)`, and
   `ψⁿ (a p) = ψⁿ(a) p(x₀ⁿ, x₁ⁿ, …)` for `p` with integer coefficients and `n ≥ 1`.
+* `TauCeti.PreLambdaStructure.mvPolynomial_binomial_adams_apply`: over a binomial ring
+  `ψⁿ p = p(x₀ⁿ, x₁ⁿ, …)` for `n ≥ 1`.
 * `TauCeti.PreLambdaStructure.mvPolynomial_lambda_sum_X`: `λⁿ (x₀ + ⋯ + x_(d-1)) = eₙ`.
 
 ## References
@@ -361,13 +363,14 @@ theorem mvPolynomial_adams_smul_map (n : ℕ) (a : A) (p : MvPolynomial σ ℤ) 
     rw [← zsmul_eq_mul', ← zsmul_eq_mul', map_zsmul]
   | add p q hp hq => rw [map_add, smul_add, map_add, hp, hq, map_add, smul_add]
 
-/-- **The Adams operations of the line-monomial structure on `ℤ[σ]`** are the substitutions
-`xᵢ ↦ xᵢⁿ`: `ψⁿ p = MvPolynomial.expand n p` for `n ≥ 1`. -/
+/-- **The Adams operations of the line-monomial structure over a binomial ring**, such as `ℤ` or a
+`ℚ`-algebra, are the substitutions `xᵢ ↦ xᵢⁿ`: `ψⁿ p = MvPolynomial.expand n p` for `n ≥ 1`. -/
 @[simp]
-theorem mvPolynomial_binomial_int_adams_apply {n : ℕ} (hn : n ≠ 0) (p : MvPolynomial σ ℤ) :
-    (mvPolynomial (binomial ℤ) σ).adams n p = expand n p := by
-  simpa [binomial_adams_apply hn, MvPolynomial.map_id] using
-    mvPolynomial_adams_smul_map (Λ := binomial ℤ) n 1 p
+theorem mvPolynomial_binomial_adams_apply [BinomialRing A] {n : ℕ} (hn : n ≠ 0)
+    (p : MvPolynomial σ A) : (mvPolynomial (binomial A) σ).adams n p = expand n p := by
+  induction p using MvPolynomial.induction_on' with
+  | monomial s a => rw [mvPolynomial_adams_monomial, binomial_adams_apply hn, expand_monomial]
+  | add p q hp hq => rw [map_add, hp, hq, map_add]
 
 /-- **The λ-operations on the sum of the variables** are the elementary symmetric polynomials:
 `λⁿ (x₀ + ⋯ + x_(d-1)) = eₙ`, as the sum of `d` line elements. Here `1` is assumed to be a line
