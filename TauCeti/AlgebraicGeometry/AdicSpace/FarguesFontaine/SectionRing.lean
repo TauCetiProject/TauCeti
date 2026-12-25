@@ -31,8 +31,10 @@ compatible with restriction in `U` and with the overlap maps `P_(f) → P_(fg)`.
 
 In the classical description of Fargues and Fontaine, `𝒪_𝒴(𝒴)^{φ = pⁿ}` is the space
 `H⁰(𝒳, 𝒪(n))` of global sections of a line bundle `𝒪(n)` on `𝒳`, which is why `P` is called the
-homogeneous section ring. That identification is not formalized here: the graded pieces of `P` are
-defined as the eigenspaces.
+homogeneous section ring. The bundles `𝒪(n)` are constructed in
+`TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Twist`, under the hypothesis that `𝒪_𝒴` is a
+sheaf. The identification of their global sections with the graded pieces of `P` is not formalized
+here: the pieces are defined as the eigenspaces.
 
 The eigenvalue `p` is a uniformizer of `ℚ_p`, so this is the curve for the local field `ℚ_p`. No
 structure of `ℚ_p`-algebra on `𝒪_𝒴(𝒴)` is used: the rings are considered over `ℤ`.

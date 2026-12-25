@@ -63,6 +63,11 @@ of `Q(E)` is the space whose loop space is the algebraic K-theory of `E`.
   Q-construction are exactly those `ofIso e` coming from isomorphisms `e` of `C`.
 * `TauCeti.ExactStructure.QConstruction.subsingleton_hom_of_isZero`: there is at most one
   Q-morphism into a zero object.
+* `TauCeti.ExactStructure.QConstruction.isZero_of_hom_of_isZero`: the source of a Q-morphism into
+  a zero object is a zero object.
+* `TauCeti.ExactStructure.QConstruction.comp_ofInflation_zero` and
+  `TauCeti.ExactStructure.QConstruction.comp_ofDeflation_zero`: replacing `0` by another zero object
+  `Z` in the Q-morphisms from `0` to `X` of the zero and of the whole subobject.
 * `TauCeti.ExactStructure.QConstruction.isConnected`: the Q-construction is a connected
   category.
 * `TauCeti.ExactStructure.QConstruction.ofInflation_zero_comp_ofDeflation`: for a conflation
@@ -609,6 +614,35 @@ theorem subsingleton_hom_of_isZero (X : C) {Z : C} (hZ : IsZero Z) :
   have := hi'.mono
   have hM : IsZero M := IsZero.of_mono i hZ
   exact homMk_eq_homMk_iff.2 ⟨hM.iso (IsZero.of_mono i' hZ), hM.eq_of_src _ _, hM.eq_of_src _ _⟩⟩
+
+/-- The source of a Q-morphism into a zero object is a zero object: in a span `X ↞ M ↣ Z` with `Z`
+zero, `M` is zero because `M ↣ Z` is a monomorphism, and so is `X` because `M ↠ X` is an
+epimorphism. -/
+theorem isZero_of_hom_of_isZero {X Z : C} (hZ : IsZero Z) (f : mk E X ⟶ mk E Z) : IsZero X := by
+  obtain ⟨M, p, hp, i, hi, -⟩ := homMk_surjective f
+  have := hp.epi
+  have := hi.mono
+  exact IsZero.of_epi p (IsZero.of_mono i hZ)
+
+/-- A Q-morphism `Z ⟶ 0`, which exists only for a zero object `Z`, followed by the zero subobject
+of `X` is the Q-morphism of any inflation `Z ↣ X`. -/
+theorem comp_ofInflation_zero {X Z : C} (f : mk E Z ⟶ mk E 0) {i : Z ⟶ X}
+    (hi : E.IsInflation i) :
+    f ≫ ofInflation (0 : 0 ⟶ X) (E.isInflation_zero X) = ofInflation i hi := by
+  have hZ := isZero_of_hom_of_isZero (isZero_zero C) f
+  rw [(subsingleton_hom_of_isZero Z (isZero_zero C)).elim f (ofIso hZ.isoZero).hom, ofIso_hom,
+    ← ofInflation_comp, ofInflation_inj]
+  exact hZ.eq_of_src _ _
+
+/-- A Q-morphism `Z ⟶ 0`, which exists only for a zero object `Z`, followed by the whole subobject
+of `X` is the reversed Q-morphism of any deflation `X ↠ Z`. -/
+theorem comp_ofDeflation_zero {X Z : C} (f : mk E Z ⟶ mk E 0) {p : X ⟶ Z}
+    (hp : E.IsDeflation p) :
+    f ≫ ofDeflation (0 : X ⟶ 0) (E.isDeflation_zero X) = ofDeflation p hp := by
+  have hZ := isZero_of_hom_of_isZero (isZero_zero C) f
+  rw [(subsingleton_hom_of_isZero Z (isZero_zero C)).elim f (ofIso hZ.isoZero).hom,
+    ← ofDeflation_inv, ← ofDeflation_comp, ofDeflation_inj]
+  exact hZ.eq_of_tgt _ _
 
 /-- **The Q-construction is connected.** Every object `X` receives the Q-morphism of the inflation
 `0 ↣ X`, so any two objects are joined through the zero object. -/

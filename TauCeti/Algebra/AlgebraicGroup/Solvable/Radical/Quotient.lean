@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Semisimple
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 import TauCeti.Algebra.AlgebraicGroup.Connected.Finite
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Image
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Reduced
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
@@ -71,9 +72,8 @@ theorem comap_of_injective (hI : IsSolvableRadicalCandidate H I)
     IsSolvableRadicalCandidate D (I.comap f.hom) := by
   let Q := FiniteTypeCommHopfAlgCat.quotient H I
   let g : D.obj ⟶ Q.obj := f ≫ CommHopfAlgCat.mkQuotient H.obj I
-  have hker : HopfIdeal.ker g.hom = I.comap f.hom := by
-    simp only [g, CommHopfAlgCat.hom_comp, HopfIdeal.ker_comp,
-      CommHopfAlgCat.hom_mkQuotient, HopfIdeal.ker_mkBialgHom I]
+  have hker : HopfIdeal.ker g.hom = I.comap f.hom :=
+    CommHopfAlgCat.ker_comp_mkQuotient f I
   have hsmooth : smoothCommHopfAlgProperty k (CommHopfAlgCat.image g) :=
     smoothCommHopfAlgProperty.image g ((smoothCommHopfAlgProperty_iff _).mpr hI.smooth)
   have hsolvable : geometricallySolvablePointsCommHopfAlgProperty k

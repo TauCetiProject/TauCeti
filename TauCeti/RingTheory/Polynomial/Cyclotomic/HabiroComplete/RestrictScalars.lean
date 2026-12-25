@@ -20,8 +20,9 @@ with `m ≥ 1`. Habiro-completeness is defined over `R[X]`, by `RHom_{R[X]}(S⁻
   (`TauCeti.map_toLaurent_xPowSubOneSubmonoid`), if and only if its restriction to `D(R[X])` is
   Habiro-complete (`TauCeti.habiroComplete_restrictScalars_toLaurent_iff`). Moreover, the variable
   `X` acts invertibly on every Habiro-complete object of `D(R[X])`
-  (`TauCeti.isIso_X_smul_id_of_habiroComplete`); that every such object is the restriction of an
-  object of `D(R[T;T⁻¹])` is not proved here.
+  (`TauCeti.isIso_X_smul_id_of_habiroComplete`), so every such object is the restriction of an
+  object of `D(R[T;T⁻¹])`; this is `TauCeti.habiroComplete_iff_exists_laurent`, in the module
+  `TauCeti.RingTheory.Polynomial.Cyclotomic.HabiroComplete.Laurent`.
 * **Change of coefficients.** For a ring homomorphism `R → R'`, an object of `D(R'[X])` is
   Habiro-complete if and only if its restriction to `D(R[X])` is
   (`TauCeti.habiroComplete_restrictScalars_mapRingHom_iff`). For `R = ℤ`, this says that

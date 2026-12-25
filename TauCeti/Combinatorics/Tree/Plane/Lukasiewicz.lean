@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Plane.Address
+public import TauCeti.Combinatorics.Words.Primitive
 public import Mathlib.Data.List.Rotate
 public import Mathlib.Logic.Function.DependsOn
-public import Mathlib.Basic.Countable.Defs
-public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Data.List.GetD
 import TauCeti.Combinatorics.Enumerative.CycleLemma
 import TauCeti.Data.List.Rotate
@@ -46,7 +45,11 @@ The second main result is the cycle lemma, `List.card_filter_isForestCode_rotate
 satisfies `w.sum + r = w.length`, exactly `r` of the indices `i < w.length` make the rotation
 `w.rotate i` a forest code for `r`. It is the cycle lemma `TauCeti.card_filter_forall_pos_rotate_eq`
 for the steps `k_i - 1` of the path, since the path of a rotation sums these steps cyclically
-(`List.lukasiewiczPath_rotate_eq_sum`).
+(`List.lukasiewiczPath_rotate_eq_sum`). The lemma counts indices. If `w = tᵐ` is nonempty with `t`
+primitive, the number of distinct words among these rotations is `r / m`
+(`List.ncard_setOf_isRotated_and_isForestCode_mul`). For `r = 1` the word is primitive
+(`List.isPrimitive_of_sum_add_one_eq_length`), so its rotations are distinct words. In particular
+the word of a tree is primitive (`TauCeti.PlaneTree.isPrimitive_degrees`).
 
 For explicit times before and after the wrap, `List.lukasiewiczPath_rotate_of_le` expresses the
 path of a rotation directly in terms of the original path. The separate suffix identity
@@ -410,6 +413,14 @@ theorem card_filter_isForestCode_rotate {w : List ℕ} {r : ℕ} (hw : w.sum + r
   exact TauCeti.card_filter_forall_pos_rotate_eq (y := fun i ↦ (w.getD i 0 : ℤ) - 1)
     (fun i _ ↦ by omega) (by omega)
 
+/-- **The cycle lemma for distinct words.** Let `w` satisfy `w.sum + r = w.length`, and let `m` be
+its exponent, that is, `w = tᵐ` with `t` its primitive root. Then `m` times the number of distinct
+rotations of `w` that are forest codes for `r` is `r`. For the empty word `r = 0`, and `m = 0`. -/
+theorem ncard_setOf_isRotated_and_isForestCode_mul {w : List ℕ} {r : ℕ}
+    (hw : w.sum + r = w.length) :
+    {v | w ~r v ∧ v.IsForestCode r}.ncard * (w.length / w.primitiveRoot.length) = r := by
+  rw [← card_filter_rotate, card_filter_isForestCode_rotate hw]
+
 end List
 
 namespace TauCeti
@@ -459,6 +470,11 @@ end PlaneForest
 time `t.size` and equals `-1` at time `t.size`. -/
 theorem PlaneTree.isForestCode_degrees (t : PlaneTree α) : t.degrees.IsForestCode 1 := by
   simpa using PlaneForest.isForestCode_degrees [t]
+
+/-- The word of a tree is primitive: it is not a power `uⁿ` of a word `u` with `n ≥ 2`. The word
+of a forest can be such a power: two leaves have the word `[0, 0]`. -/
+theorem PlaneTree.isPrimitive_degrees (t : PlaneTree α) : t.degrees.IsPrimitive :=
+  List.isPrimitive_of_sum_add_one_eq_length (by simp [sum_degrees_add_one])
 
 /-! ### The walk of an offspring sequence -/
 
