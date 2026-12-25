@@ -42,7 +42,9 @@ universe t u
 
 namespace TauCeti.CommAlgCat.HodgePair
 
-variable {k : Type u} [Field k] [CharZero k] [HasExt.{t} (HodgePair.{u} k ⥤ AddCommGrpCat.{u})]
+section CrossClass
+
+variable {k : Type u} [CommRing k] [Algebra ℚ k] [HasExt.{t} (HodgePair.{u} k ⥤ AddCommGrpCat.{u})]
 
 /-- The Leray–Hirsch product of `v` with the class `crossClass x` is the external product of `x`
 and `v` along the wedge product. -/
@@ -54,6 +56,10 @@ lemma comp_map_of_crossClass {M M' : HodgePair.{u} k ⥤ AddCommGrpCat.{u}} [M.H
       DirectSum.of _ n (Ext.externalProduct exteriorMulPairing x v h) := by
   rw [crossClass_def, ← TotalExt.comp_assoc, ← TotalExt.externalProduct_apply]
   exact TotalExt.externalProduct_of_of_comp_mk₀ exteriorMulPairing x v h
+
+end CrossClass
+
+variable {k : Type u} [Field k] [CharZero k] [HasExt.{t} (HodgePair.{u} k ⥤ AddCommGrpCat.{u})]
 
 /-- **The Künneth formula for functors built from corepresentable ones.** Let `k` be a field of
 characteristic zero, and let `N` and `N'` be functors from commutative `k`-algebras to abelian
