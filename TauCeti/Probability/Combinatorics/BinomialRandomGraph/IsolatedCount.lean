@@ -36,8 +36,6 @@ this is the coupling that bounds the distance of `W` from the normal and Poisson
 * `SimpleGraph.binomialRandom_restrict_setOf_isIsolated`: restricted to the event that `v` is
   isolated, `G(V, p)` is the probability of that event times the law of `G.deleteIncidenceSet v`;
 * `SimpleGraph.binomialRandom_cond_setOf_isIsolated`: the conditional form;
-* `SimpleGraph.binomialRandom_real_setOf_neighborSet_eq`: a vertex of `G(V, p)` has a prescribed
-  set `S` of neighbours with probability `p ^ #S * (1 - p) ^ (|V| - 1 - #S)`;
 * `SimpleGraph.binomialRandom_real_setOf_isIsolated`: a vertex of `G(V, p)` is isolated with
   probability `(1 - p) ^ (|V| - 1)`;
 * `SimpleGraph.integral_isolatedCount`: the mean number of isolated vertices is
@@ -104,14 +102,9 @@ theorem binomialRandom_restrict_setOf_isIsolated (v : V) :
   rw [restrict_apply hS, smul_apply, map_apply (measurable_deleteIncidenceSet v) hS, smul_eq_mul]
   -- On the event that `v` is isolated, erasing the edges at `v` changes nothing.
   have hS' : S ∩ {G | G.IsIsolated v} =
-      {G | G.IsIsolated v} ∩ (fun G ↦ G.deleteIncidenceSet v) ⁻¹' S := by
-    ext G
-    simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_preimage]
-    constructor
-    · rintro ⟨hG, hv⟩
-      exact ⟨hv, by rwa [hv.deleteIncidenceSet_eq]⟩
-    · rintro ⟨hv, hG⟩
-      exact ⟨by rwa [hv.deleteIncidenceSet_eq] at hG, hv⟩
+      {G | G.IsIsolated v} ∩ (fun G ↦ G.deleteIncidenceSet v) ⁻¹' S :=
+    (Set.inter_comm _ _).trans <| Set.EqOn.inter_preimage_eq (f₁ := id)
+      (fun _ hv ↦ (IsIsolated.deleteIncidenceSet_eq hv).symm) S
   rw [hS']
   exact (Indep_iff _ _ _).1 hind _ _ (measurableSet_blockSigma_setOf_isIsolated v)
     (measurable_blockSigma_deleteIncidenceSet v hS)
@@ -129,32 +122,10 @@ section Fintype
 
 variable [Fintype V]
 
-/-- **The law of a neighbourhood.** A vertex `w` of `G(V, p)` has exactly the neighbours `S`, a
-set of vertices other than `w`, with probability `p ^ #S * (1 - p) ^ (|V| - 1 - #S)`: the pairs
-joining `w` to `S` are edges and the other pairs containing `w` are not. -/
-theorem binomialRandom_real_setOf_neighborSet_eq {w : V} {S : Finset V} (hw : w ∉ S) :
-    G(V, p).real {G | G.neighborSet w = S} =
-      p ^ #S * (1 - p : ℝ) ^ (Fintype.card V - 1 - #S) := by
-  classical
-  have hS : S ⊆ Finset.univ.erase w :=
-    fun u hu ↦ Finset.mem_erase.2 ⟨fun h ↦ hw (h ▸ hu), Finset.mem_univ u⟩
-  -- Having the neighbours `S` is witnessing the extension request `(S, V \ ({w} ∪ S))`.
-  have hset : {G : SimpleGraph V | G.neighborSet w = S} =
-      {G | G.IsExtensionWitness S (Finset.univ.erase w \ S) w} := by
-    ext G
-    simp only [Set.mem_ofPred_eq, isExtensionWitness_def, Set.ext_iff, mem_neighborSet,
-      Finset.mem_coe, Finset.mem_sdiff, Finset.mem_erase, Finset.mem_univ, and_true,
-      not_true_eq_false, ne_eq, false_and, not_false_eq_true, true_and]
-    refine ⟨fun h ↦ ⟨fun u hu ↦ (h u).2 hu, fun u hu hwu ↦ hu.2 ((h u).1 hwu)⟩,
-      fun ⟨h₁, h₂⟩ u ↦ ⟨fun hwu ↦ by_contra fun hu ↦ h₂ u ⟨(G.ne_of_adj hwu).symm, hu⟩ hwu, h₁ u⟩⟩
-  rw [hset, binomialRandom_real_setOf_isExtensionWitness (p := p) Finset.disjoint_sdiff hw
-    (by simp), coe_witnessProbability, Finset.card_sdiff_of_subset hS,
-    Finset.card_erase_of_mem (Finset.mem_univ w), Finset.card_univ]
-
 /-- A vertex of `G(V, p)` is isolated with probability `(1 - p) ^ (|V| - 1)`. -/
 theorem binomialRandom_real_setOf_isIsolated (v : V) :
     G(V, p).real {G | G.IsIsolated v} = (1 - p : ℝ) ^ (Fintype.card V - 1) := by
-  have h := binomialRandom_real_setOf_neighborSet_eq p (Finset.notMem_empty v)
+  have h := binomialRandom_real_setOf_neighborSet_eq (p := p) (Finset.notMem_empty v)
   simpa using h
 
 /-- The expectation of a function of `G(V, p)` over the event that `v` is isolated is the
@@ -176,7 +147,7 @@ private theorem integral_isolatedCount_deleteIncidenceSet_eq (f : ℕ → ℝ) (
       ∫ G, f (G.deleteIncidenceSet v).isolatedCount ∂G(V, p) := by
   classical
   rw [← integral_comp_comap_binomialRandom p (Equiv.swap v w).toEmbedding]
-  simp [deleteIncidenceSet_comap_equiv]
+  simp [deleteIncidenceSet_comap _ (Equiv.swap v w).injective]
 
 /-- The mean number of isolated vertices of `G(V, p)` is `|V| (1 - p) ^ (|V| - 1)`. -/
 theorem integral_isolatedCount :
@@ -206,14 +177,6 @@ theorem integral_isolatedCount_mul (f : ℕ → ℝ) (v : V) :
   simp_rw [integral_indicator_setOf_isIsolated,
     integral_isolatedCount_deleteIncidenceSet_eq p f v]
   simp [mul_assoc]
-
-/-- A vertex `w ≠ v` of `G(V, p)` has `v` as its only neighbour with probability
-`p (1 - p) ^ (|V| - 2)`. -/
-theorem binomialRandom_real_setOf_neighborSet_eq_singleton {v w : V} (hwv : w ≠ v) :
-    G(V, p).real {G | G.neighborSet w = {v}} = p * (1 - p : ℝ) ^ (Fintype.card V - 2) := by
-  have h := binomialRandom_real_setOf_neighborSet_eq p (S := {v})
-    (Finset.notMem_singleton.2 hwv)
-  rwa [Finset.coe_singleton, Finset.card_singleton, pow_one, Nat.sub_sub] at h
 
 /-- **The difference of the size-bias coupling.** For the number `W` of isolated vertices of
 `G(V, p)` and the number `Wˢ` of isolated vertices of the graph with the edges at `v` erased,
@@ -246,7 +209,7 @@ theorem integral_abs_isolatedCount_add_one_sub (v : V) :
     integral_indicator_one (measurableSet_setOf_isIsolated v), binomialRandom_real_setOf_isIsolated]
   simp_rw [integral_indicator_one (hmeas _)]
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ v),
-    Finset.sum_congr rfl fun w hw ↦ binomialRandom_real_setOf_neighborSet_eq_singleton p
+    Finset.sum_congr rfl fun w hw ↦ binomialRandom_real_setOf_neighborSet_eq_singleton (p := p)
       (Finset.mem_erase.1 hw).1,
     Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ v), Finset.card_univ,
     nsmul_eq_mul, Nat.cast_sub (Fintype.card_pos_iff.2 ⟨v⟩)]

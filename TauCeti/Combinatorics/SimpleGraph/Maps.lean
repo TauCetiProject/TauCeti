@@ -57,10 +57,10 @@ automorphism (`SimpleGraph.Hom.isoOfBijective`).
 * `SimpleGraph.comap_compl`: pulling back along an injective map commutes with complements;
 * `SimpleGraph.compl_comap_compl_adj`: adjacency in `(Gᶜ.comap f)ᶜ`, the graph that replaces
   each vertex of `G` by a clique on its fibre;
-* `SimpleGraph.isIsolated_comap_equiv_iff`: pulling back along a bijection permutes the isolated
-  vertices;
-* `SimpleGraph.deleteIncidenceSet_comap_equiv`: erasing the edges at a vertex commutes with
-  pulling back along a bijection;
+* `SimpleGraph.isIsolated_comap_iff`: along a surjective map, a vertex of the pullback is isolated
+  exactly when its image is;
+* `SimpleGraph.deleteIncidenceSet_comap`: erasing the edges at a vertex commutes with pulling back
+  along an injective map;
 * `SimpleGraph.restrictFin_adj` — two labels are joined in a window exactly when they are joined
   in the graph;
 * `SimpleGraph.comap_restrictFin_castLE` — a window of a longer window is the shorter window;
@@ -149,20 +149,19 @@ theorem compl_comap_compl_adj (G : SimpleGraph W) {f : V → W} {a b : V} :
     (Gᶜ.comap f)ᶜ.Adj a b ↔ a ≠ b ∧ (f a = f b ∨ G.Adj (f a) (f b)) := by
   simp only [compl_adj, comap_adj, not_and_not_right, imp_iff_not_or, not_not]
 
-/-- A vertex of the pullback of `G` along a bijection `e` is isolated exactly when its image is
-isolated in `G`. -/
+/-- A vertex of the pullback of `G` along a surjective map `f` is isolated exactly when its image
+is isolated in `G`. -/
 @[simp]
-theorem isIsolated_comap_equiv_iff (G : SimpleGraph W) (e : V ≃ W) {v : V} :
-    (G.comap e).IsIsolated v ↔ G.IsIsolated (e v) := by
-  simp only [IsIsolated, comap_adj]
-  exact ⟨fun h w hw ↦ h (e.symm w) (by simpa using hw), fun h w ↦ h (e w)⟩
+theorem isIsolated_comap_iff (G : SimpleGraph W) {f : V → W} (hf : f.Surjective) {v : V} :
+    (G.comap f).IsIsolated v ↔ G.IsIsolated (f v) := by
+  simp only [IsIsolated, comap_adj, hf.forall]
 
-/-- Erasing the edges at `v` commutes with pulling back along a bijection `e`, which carries `v` to
-`e v`. -/
-theorem deleteIncidenceSet_comap_equiv (G : SimpleGraph W) (e : V ≃ W) (v : V) :
-    (G.comap e).deleteIncidenceSet v = (G.deleteIncidenceSet (e v)).comap e := by
+/-- Erasing the edges at `v` commutes with pulling back along an injective map `f`, which carries
+`v` to `f v`. -/
+theorem deleteIncidenceSet_comap (G : SimpleGraph W) {f : V → W} (hf : f.Injective) (v : V) :
+    (G.comap f).deleteIncidenceSet v = (G.deleteIncidenceSet (f v)).comap f := by
   ext a b
-  simp [deleteIncidenceSet_adj, e.injective.ne_iff]
+  simp [deleteIncidenceSet_adj, hf.ne_iff]
 
 /-- The window of a graph on `ℕ` spanned by the first `n` labels. -/
 def restrictFin (G : SimpleGraph ℕ) (n : ℕ) : SimpleGraph (Fin n) :=

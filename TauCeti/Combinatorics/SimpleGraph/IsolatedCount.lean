@@ -117,6 +117,6 @@ theorem isolatedCount_comap_equiv [Fintype W] (G : SimpleGraph W) (e : V ≃ W) 
     (G.comap e).isolatedCount = G.isolatedCount := by
   classical
   simp only [isolatedCount_eq_card_filter_isIsolated, ← Fintype.card_subtype]
-  exact Fintype.card_congr (e.subtypeEquiv fun v ↦ isIsolated_comap_equiv_iff G e)
+  exact Fintype.card_congr (e.subtypeEquiv fun v ↦ isIsolated_comap_iff G e.surjective)
 
 end SimpleGraph
