@@ -53,16 +53,14 @@ theorem ofAdditive_X_eq_translate {R : Type*} [CommRing R] :
 
 /-- **The second axiom of an exponential map cannot be dropped**: over a ring in which `2 ≠ 0`, such
 as `ℚ`, the substitution `x ↦ x + t + t²`, whose value at `t = 0` is the identity, is not an
-exponential map. -/
+exponential map, since `t + t²` is not additive. -/
 theorem apply_X_ne_C_X_add_Y_add_Y_sq {R : Type*} [CommRing R] (h2 : (2 : R) ≠ 0)
     (φ : ExponentialMap R R[X]) : φ X ≠ C X + Y + Y ^ 2 := by
   intro h
-  -- Here `D₁ x = D₂ x = 1`, so the iterative rule `D₁ (D₁ x) = 2 D₂ x` reads `0 = 2`.
-  have h₁ : φ.coeff 1 X = 1 := by simp [coeff_apply, h, coeff_X, coeff_X_pow]
-  have h₂ : φ.coeff 2 X = 1 := by simp [coeff_apply, h, coeff_X]
-  have h₃ := φ.coeff_coeff 1 1 X
-  rw [h₁, coeff_one, ite_eq_right one_ne_zero, one_add_one_eq_two, h₂] at h₃
-  exact h2 (by simpa using (congrArg (fun q : R[X] ↦ q.coeff 0) h₃).symm)
+  have hf := aeval_C_X_add_Y_eq_of_apply_X_eq (f := X + X ^ 2) (h.trans (by simp [add_assoc]))
+  -- The coefficient of `t²` in an additive polynomial is killed by `2`, and here it is `1`.
+  have h₂ := (aeval_C_X_add_Y_eq_iff.1 hf).2 1 1 one_ne_zero one_ne_zero
+  exact h2 (by simpa [coeff_X] using h₂)
 
 section Prime
 

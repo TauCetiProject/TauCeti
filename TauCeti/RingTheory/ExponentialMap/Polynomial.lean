@@ -14,11 +14,11 @@ import TauCeti.Algebra.Polynomial.AlgebraMap
 
 Let `R` be a commutative ring. A polynomial `f` over `R` is *additive* when
 `f(s + t) = f(s) + f(t)`, that is, when `aeval (C X + Y) f = C f + f.map C` in `R[X][Y]`. For an
-additive `f` the substitution `x ↦ x + f(t)` is an exponential map on `R[x]` over `R`. If `R` is
-reduced, for instance a domain, there are no others: the exponential maps on `R[x]` over `R`
-correspond bijectively to the additive polynomials over `R`, through `f ↦ (x ↦ x + f(t))`. So over
-a domain of characteristic zero they are the maps `x ↦ x + c t`, and over a domain of prime
-characteristic `p` the maps `x ↦ x + ∑ⱼ cⱼ t^(pʲ)`.
+additive `f` the substitution `x ↦ x + f(t)` is an exponential map on `R[x]` over `R`, and
+conversely it is one only if `f` is additive. If `R` is reduced, for instance a domain, there are no
+others: the exponential maps on `R[x]` over `R` correspond bijectively to the additive polynomials
+over `R`, through `f ↦ (x ↦ x + f(t))`. So over a domain of characteristic zero they are the maps
+`x ↦ x + c t`, and over a domain of prime characteristic `p` the maps `x ↦ x + ∑ⱼ cⱼ t^(pʲ)`.
 
 An exponential map `φ` on `R[x]` over `R` is the substitution `x ↦ φ x`, so over a ring without
 zero divisors `φ g` has degree `deg g * deg (φ x)` in `t`. Hence only the constants satisfy
@@ -45,6 +45,8 @@ instance `x ↦ x + 2 x t` on `(ℤ/4)[x]`. See `TauCeti.RingTheory.ExponentialM
   ring without zero divisors, the degree and the leading coefficient in `t` of `φ g`.
 * `TauCeti.ExponentialMap.apply_eq_C_iff_natDegree_eq_zero`: over a ring without zero divisors,
   a nontrivial exponential map on `R[x]` over `R` fixes only the constants.
+* `TauCeti.ExponentialMap.aeval_C_X_add_Y_eq_of_apply_X_eq`: over any commutative ring, if an
+  exponential map sends `x` to `x + f(t)`, then `f` is additive.
 * `TauCeti.ExponentialMap.not_monic_ofAdditive`: over a ring without zero divisors, if the leading
   coefficient of `f` is not a unit, then `φ g` is not monic in `t` for any `g` not fixed by
   `φ : x ↦ x + f(t)`.
@@ -180,6 +182,19 @@ theorem ofAdditive_apply (f : R[X]) (hf) (g : R[X]) :
     ofAdditive f hf g = aeval (C X + f.map C : R[X][Y]) g := by
   rw [apply_eq_aeval, ofAdditive_X]
 
+/-- **If an exponential map on `R[X]` over `R` sends `x` to `x + f(t)`, then `f` is additive.** This
+holds over every commutative ring `R`, and is the converse of `ofAdditive`. -/
+theorem aeval_C_X_add_Y_eq_of_apply_X_eq {φ : ExponentialMap R R[X]} {f : R[X]}
+    (h : φ X = C X + f.map C) : aeval (C X + Y : R[X][Y]) f = C f + f.map C := by
+  have hcoeff (n : ℕ) (hn : n ≠ 0) : φ.coeff n X = C (f.coeff n) := by
+    simp [coeff_apply, h, coeff_C, hn]
+  refine aeval_C_X_add_Y_eq_iff.2 ⟨by simpa [h] using φ.coeff_apply_zero X, fun a b ha hb ↦ ?_⟩
+  -- The iterative rule at `x`, where the inner component is a constant.
+  have hab := φ.coeff_coeff a b X
+  rw [hcoeff b hb, hcoeff (a + b) (by omega), ← algebraMap_eq, coeff_algebraMap,
+    ite_eq_right ha] at hab
+  simpa using (congrArg constantCoeff hab).symm
+
 @[simp]
 theorem coeff_ofAdditive_X (f : R[X]) (hf) {n : ℕ} (hn : n ≠ 0) :
     (ofAdditive f hf).coeff n X = C (f.coeff n) := by
@@ -279,13 +294,8 @@ theorem apply_X_eq : φ X = C X + ((φ X).map constantCoeff).map C := by
 /-- Over a reduced ring, the value `f(t)` of `φ x` at `x = 0` is an additive polynomial. -/
 theorem aeval_C_X_add_Y_map_constantCoeff_apply_X :
     aeval (C X + Y : R[X][Y]) ((φ X).map constantCoeff) =
-      C ((φ X).map constantCoeff) + ((φ X).map constantCoeff).map C := by
-  refine aeval_C_X_add_Y_eq_iff.2 ⟨by simp, fun a b ha hb ↦ ?_⟩
-  -- The iterative rule at `x`, where the inner component is already constant.
-  have h := φ.coeff_coeff a b X
-  rw [eq_C_of_natDegree_eq_zero (φ.natDegree_coeff_X hb), ← algebraMap_eq, coeff_algebraMap,
-    ite_eq_right ha] at h
-  simpa [coeff_apply] using (congrArg constantCoeff h).symm
+      C ((φ X).map constantCoeff) + ((φ X).map constantCoeff).map C :=
+  aeval_C_X_add_Y_eq_of_apply_X_eq φ.apply_X_eq
 
 /-- **Every exponential map on `R[X]` over a reduced ring `R` is `x ↦ x + f(t)` for an additive
 `f`**, namely for the value `f(t)` of `φ x` at `x = 0`. -/
