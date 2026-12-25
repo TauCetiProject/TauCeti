@@ -90,14 +90,15 @@ theorem toBraidedSubstitution_comp_eq_iff (τ : BraidedSubstitution T U)
   rw [comp_coupon]
   exact s.toBraidedSubstitution_coupon_heq _
 
-/-- A square of renamings and braided substitutions commuting on generators commutes on
-all raw braided expressions, including both signs of crossing. -/
-theorem subst_toBraidedSubstitution_subst_heq_of_comm (s : Renaming U V)
-    (σ : BraidedSubstitution S U) (τ : BraidedSubstitution T V)
-    (ho : ∀ a, τ.obj (r.obj a) = s.toBraidedSubstitution.toFunctor.obj (σ.obj a))
-    (hc : ∀ g, τ.coupon (r.coupon g) ≍ (σ.coupon g).subst s.toBraidedSubstitution)
+/-- If `τ` sends each generator renamed by `r` to the result of applying `υ` to its replacement
+under `σ`, then substituting `r` then `τ` agrees with substituting `σ` then `υ` on every raw
+braided expression, including both signs of crossing. -/
+theorem subst_toBraidedSubstitution_subst_heq_of_comm (σ : BraidedSubstitution S U)
+    (τ : BraidedSubstitution T V) (υ : BraidedSubstitution U V)
+    (ho : ∀ a, τ.obj (r.obj a) = υ.toFunctor.obj (σ.obj a))
+    (hc : ∀ g, τ.coupon (r.coupon g) ≍ (σ.coupon g).subst υ)
     {X Y : FreeMonoidalCategory S.Obj} (f : FreeBraided.Hom X Y) :
-    (f.subst r.toBraidedSubstitution).subst τ ≍ (f.subst σ).subst s.toBraidedSubstitution := by
+    (f.subst r.toBraidedSubstitution).subst τ ≍ (f.subst σ).subst υ := by
   apply FreeBraided.Hom.subst_subst_heq_of_comm
   exact (r.toBraidedSubstitution_comp_eq_iff _ _).mpr
     ⟨fun a ↦ (ho a).trans (BraidedSubstitution.comp_obj _ _ a).symm,

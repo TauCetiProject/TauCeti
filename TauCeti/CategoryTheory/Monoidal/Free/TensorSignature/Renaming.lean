@@ -136,14 +136,15 @@ theorem toSubstitution_comp_eq_iff (τ : Substitution T U) (σ : Substitution S 
   exact (r.toSubstitution_comp_eq_iff _ _).mpr ⟨fun _ ↦ rfl, fun g ↦
     (s.toSubstitution_coupon_heq (r.coupon g)).trans ((r.comp s).toSubstitution_coupon_heq g).symm⟩
 
-/-- If `τ` sends renamed generators to the renamings by `s` of their replacements under `σ`,
-then renaming and substitution commute on every raw monoidal expression. -/
-theorem subst_toSubstitution_subst_heq_of_comm (s : Renaming U V) (σ : Substitution S U)
-    (τ : Substitution T V)
-    (ho : ∀ a, τ.obj (r.obj a) = projectObj s.toSubstitution.obj (σ.obj a).as)
-    (hc : ∀ g, τ.coupon (r.coupon g) ≍ (σ.coupon g).subst s.toSubstitution)
+/-- If `τ` sends each generator renamed by `r` to the result of applying `υ` to its replacement
+under `σ`, then substituting `r` then `τ` agrees with substituting `σ` then `υ` on every raw
+monoidal expression. -/
+theorem subst_toSubstitution_subst_heq_of_comm (σ : Substitution S U) (τ : Substitution T V)
+    (υ : Substitution U V)
+    (ho : ∀ a, τ.obj (r.obj a) = projectObj υ.obj (σ.obj a).as)
+    (hc : ∀ g, τ.coupon (r.coupon g) ≍ (σ.coupon g).subst υ)
     {X Y : FreeMonoidalCategory S.Obj} (f : FreeMonoidal.Hom X Y) :
-    (f.subst r.toSubstitution).subst τ ≍ (f.subst σ).subst s.toSubstitution := by
+    (f.subst r.toSubstitution).subst τ ≍ (f.subst σ).subst υ := by
   apply FreeMonoidal.Hom.subst_subst_heq_of_comm
   exact (r.toSubstitution_comp_eq_iff _ _).mpr
     ⟨fun a ↦ (ho a).trans (Substitution.comp_obj _ _ a).symm,
