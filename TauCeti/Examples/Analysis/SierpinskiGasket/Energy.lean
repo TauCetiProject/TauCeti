@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SierpinskiGasket.Energy
+import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+import TauCeti.Analysis.Convex.Midpoint.Basic
 import TauCeti.Analysis.SierpinskiGasket.EdgeDecomposition
 
 /-!
@@ -25,14 +27,15 @@ midpoints `qᵢ = midpoint(pᵢ₊₁, pᵢ₊₂)`.
 * *Corner values `(1, 0, 0)`.* A function with these corner values has `E₀ = 2`
   (`energy_zero_eq_two`). Among such functions the least value of the unrenormalised level-`1`
   energy `∑ᵢ E₀(g ∘ Fᵢ)` is `6/5 = (3/5) · 2` (`isLeast_sum_energy_zero_comp_cellMap`). It is
-  attained by `minimiser`, the quadratic interpolant of the values `1, 0, 0` at the corners and
+  attained by `minimizer`, the quadratic interpolant of the values `1, 0, 0` at the corners and
   `1/5, 2/5, 2/5` at `q₀, q₁, q₂` (the `(2/5, 2/5, 1/5)` rule), and `E₁ = 2` exactly when `g` takes
   these values at the midpoints (`energy_one_eq_two_iff`). The renormalisation factor is forced:
   `c` times the least value equals `E₀ = 2` only for `c = 5/3`
   (`isLeast_mul_sum_energy_zero_comp_cellMap_iff`).
-* *Linear interpolation is the wrong rule.* The barycentric coordinate `bary 0` has corner values
-  `(1, 0, 0)` and takes the values `1/2, 1/2, 0` at `q₂, q₁, q₀`, the average of the two ends of
-  each side. Being affine, it has `E₁ = (5/4) · 2 = 5/2 > 2` (`energy_bary_zero`).
+* *Linear interpolation is the wrong rule.* The corners form an affine basis `cornerBasis` of the
+  plane. Its barycentric coordinate `cornerBasis.coord 0` has corner values `(1, 0, 0)` and takes
+  the values `1/2, 1/2, 0` at `q₂, q₁, q₀`, the average of the two ends of each side. Being affine,
+  it has `E₁ = (5/4) · 2 = 5/2 > 2` (`energy_coord_cornerBasis_zero`).
 
 ## References
 
@@ -50,24 +53,17 @@ namespace TauCeti.Examples.SierpinskiGasketEnergy
 
 open TauCeti SierpinskiGasket Finset Filter
 
-/-- An affine function takes at a midpoint the average of its values at the two ends. -/
-private theorem apply_midpoint (f : Plane →ᵃ[ℝ] ℝ) (x y : Plane) :
-    f (midpoint ℝ x y) = (f x + f y) / 2 := by
-  rw [AffineMap.map_midpoint, midpoint_eq_smul_add, invOf_eq_inv, smul_eq_mul]
-  ring
-
-/-- The level-`1` energy is `5/3` times the sum of the level-`0` energies on the three cells of
-level `1`. -/
-private theorem energy_one (g : Plane → ℝ) :
-    energy 1 g = 5 / 3 * ∑ i, energy 0 (g ∘ cellMap i) := by
-  have h := sum_edges_succ 0
-    (Sym2.lift ⟨fun x y ↦ (g x - g y) ^ 2, fun _ _ ↦ by ring⟩)
-  simp only [zero_add] at h
-  simp only [energy_eq_sum_edges, h, pow_one, pow_zero, one_mul]
-  congr 1
+/-- The level-`(m + 1)` energy is `5/3` times the sum of the level-`m` energies on the three
+cells of level `1`. This local copy of the self-similar identity is to be replaced by the public
+library theorem of roadmap target 2.1 once that lands. -/
+private theorem energy_succ (m : ℕ) (g : Plane → ℝ) :
+    energy (m + 1) g = 5 / 3 * ∑ i, energy m (g ∘ cellMap i) := by
+  simp only [energy_eq_sum_edges, sum_edges_succ, mul_sum, pow_succ]
   refine sum_congr rfl fun i _ ↦ sum_congr rfl fun e _ ↦ ?_
   induction e using Sym2.ind with
-  | _ x y => simp
+  | _ x y =>
+    simp only [Sym2.map_mk, Sym2.lift_mk, Function.comp_apply]
+    ring
 
 /-! ### Affine functions -/
 
@@ -78,18 +74,16 @@ theorem energy_affineMap (f : Plane →ᵃ[ℝ] ℝ) (m : ℕ) :
   induction m with
   | zero => simp
   | succ m ih =>
-    have key (i : Fin 3) (e : Sym2 Plane) :
-        Sym2.lift ⟨fun x y ↦ (f x - f y) ^ 2, fun _ _ ↦ by ring⟩ (e.map (cellMap i)) =
-          Sym2.lift ⟨fun x y ↦ (f x - f y) ^ 2, fun _ _ ↦ by ring⟩ e / 4 := by
-      induction e using Sym2.ind with
-      | _ x y =>
-        simp only [Sym2.map_mk, Sym2.lift_mk, cellMap_apply, apply_midpoint]
+    have key (i : Fin 3) : energy m (f ∘ cellMap i) = energy m f / 4 := by
+      have h : f ∘ cellMap i = fun x ↦ ((1 / 2 : ℝ) • ⇑f) x + f (corner i) / 2 := by
+        ext x
+        simp only [Function.comp_apply, cellMap_apply, AffineMap.map_midpoint,
+          midpoint_eq_add_div_two, Pi.smul_apply, smul_eq_mul]
         ring
-    rw [energy_eq_sum_edges, sum_edges_succ]
-    simp only [key, ← sum_div, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
-    rw [show (5 / 4 : ℝ) ^ (m + 1) * energy 0 f = 5 / 4 * ((5 / 4) ^ m * energy 0 f) by ring,
-      ← ih, energy_eq_sum_edges]
-    push_cast
+      rw [h, energy_add_const, energy_smul]
+      ring
+    rw [energy_succ, Fin.sum_univ_three, key, key, key, pow_succ, mul_comm _ (5 / 4 : ℝ),
+      mul_assoc, ← ih]
     ring
 
 /-- **A nonconstant affine function has unbounded level energies.** If the affine function `f`
@@ -131,43 +125,78 @@ theorem energy_zero_eq_two {g : Plane → ℝ} (h₀ : g (corner 0) = 1) (h₁ :
     show (2 : Fin 3) + 1 = 0 from rfl, h₀, h₁, h₂]
   norm_num
 
-/-- The barycentric coordinates with respect to the corners, as affine functions of the plane:
-`bary 1 x = x₀ - x₁/√3`, `bary 2 x = 2 x₁/√3` and `bary 0 = 1 - bary 1 - bary 2`. -/
-def bary : Fin 3 → Plane →ᵃ[ℝ] ℝ :=
-  let b₁ : Plane →ᵃ[ℝ] ℝ := LinearMap.toAffineMap
-    (EuclideanSpace.projₗ 0 - (Real.sqrt 3)⁻¹ • EuclideanSpace.projₗ 1 : Plane →ₗ[ℝ] ℝ)
-  let b₂ : Plane →ᵃ[ℝ] ℝ := LinearMap.toAffineMap
-    ((2 / Real.sqrt 3) • EuclideanSpace.projₗ 1 : Plane →ₗ[ℝ] ℝ)
-  ![AffineMap.const ℝ Plane 1 - b₁ - b₂, b₁, b₂]
+/-- The three corners of the gasket are affinely independent. -/
+theorem affineIndependent_corner : AffineIndependent ℝ corner := by
+  rw [show corner = ![corner 0, corner 1, corner 2] from by ext i : 1; fin_cases i <;> rfl,
+    affineIndependent_iff_not_collinear_set, collinear_iff_of_mem (p₀ := corner 0) (by simp)]
+  rintro ⟨v, hv⟩
+  obtain ⟨r, hr⟩ := hv (corner 1) (by simp)
+  obtain ⟨s, hs⟩ := hv (corner 2) (by simp)
+  have h₁ := congrArg (· 0) hr
+  have h₂ := congrArg (· 1) hr
+  have h₃ := congrArg (· 1) hs
+  simp only [corner_zero, corner_one, corner_two, vadd_eq_add, PiLp.add_apply, PiLp.smul_apply,
+    PiLp.toLp_apply, smul_eq_mul, Matrix.cons_val_zero, Matrix.cons_val_one, add_zero] at h₁ h₂ h₃
+  rcases mul_eq_zero.1 h₂.symm with rfl | h₂
+  · simp at h₁
+  · simp [h₂] at h₃
 
-/-- The barycentric coordinate `bary i` is `1` at the corner `pᵢ` and `0` at the other two. -/
-theorem bary_corner (i j : Fin 3) : bary i (corner j) = if i = j then 1 else 0 := by
-  fin_cases i <;> fin_cases j <;> simp [bary] <;> field_simp <;> norm_num
+/-- The corners of the gasket, as an affine basis of the plane. Its coordinates
+`cornerBasis.coord i` are the barycentric coordinates with respect to the corners. -/
+def cornerBasis : AffineBasis (Fin 3) ℝ Plane :=
+  ⟨corner, affineIndependent_corner,
+    affineIndependent_corner.affineSpan_eq_top_iff_card_eq_finrank_add_one.2 (by simp)⟩
+
+/-- The points of `cornerBasis` are the corners. -/
+@[simp]
+theorem cornerBasis_apply (i : Fin 3) : cornerBasis i = corner i := by
+  rfl
+
+/-- The barycentric coordinate `cornerBasis.coord i` is `1` at the corner `pᵢ` and `0` at the
+other two. -/
+@[simp]
+theorem coord_cornerBasis_corner (i j : Fin 3) :
+    cornerBasis.coord i (corner j) = if i = j then 1 else 0 := by
+  rw [← cornerBasis_apply, AffineBasis.coord_apply]
 
 /-- The quadratic interpolant of the values `1, 0, 0` at the corners `p₀, p₁, p₂` and
 `1/5, 2/5, 2/5` at the side midpoints `q₀, q₁, q₂`, written in the barycentric coordinates
-`λᵢ = bary i` as `λ₀ (2 λ₀ - 1) + (8/5) λ₀ λ₁ + (8/5) λ₀ λ₂ + (4/5) λ₁ λ₂`. -/
-def minimiser (x : Plane) : ℝ :=
-  bary 0 x * (2 * bary 0 x - 1) + 8 / 5 * bary 0 x * bary 1 x + 8 / 5 * bary 0 x * bary 2 x +
-    4 / 5 * bary 1 x * bary 2 x
+`λᵢ = cornerBasis.coord i` as `λ₀ (2 λ₀ - 1) + (8/5) λ₀ λ₁ + (8/5) λ₀ λ₂ + (4/5) λ₁ λ₂`
+(`minimizer_def`). -/
+def minimizer (x : Plane) : ℝ :=
+  cornerBasis.coord 0 x * (2 * cornerBasis.coord 0 x - 1) +
+    8 / 5 * cornerBasis.coord 0 x * cornerBasis.coord 1 x +
+    8 / 5 * cornerBasis.coord 0 x * cornerBasis.coord 2 x +
+    4 / 5 * cornerBasis.coord 1 x * cornerBasis.coord 2 x
 
-/-- The corner values of `minimiser` are `(1, 0, 0)`. -/
-theorem minimiser_corner (j : Fin 3) : minimiser (corner j) = if j = 0 then 1 else 0 := by
-  fin_cases j <;> norm_num [minimiser, bary_corner, -corner_zero, -corner_one, -corner_two]
+/-- The formula for `minimizer` in the barycentric coordinates `λᵢ = cornerBasis.coord i`. -/
+theorem minimizer_def (x : Plane) :
+    minimizer x = cornerBasis.coord 0 x * (2 * cornerBasis.coord 0 x - 1) +
+      8 / 5 * cornerBasis.coord 0 x * cornerBasis.coord 1 x +
+      8 / 5 * cornerBasis.coord 0 x * cornerBasis.coord 2 x +
+      4 / 5 * cornerBasis.coord 1 x * cornerBasis.coord 2 x := by
+  rfl
 
-/-- `minimiser` follows the `(2/5, 2/5, 1/5)` rule at the three side midpoints. -/
-theorem minimiser_midpoint (i : Fin 3) :
-    minimiser (midpoint ℝ (corner (i + 1)) (corner (i + 2))) =
-      2 / 5 * (minimiser (corner (i + 1)) + minimiser (corner (i + 2))) +
-        1 / 5 * minimiser (corner i) := by
+/-- The corner values of `minimizer` are `(1, 0, 0)`. -/
+@[simp]
+theorem minimizer_corner (j : Fin 3) : minimizer (corner j) = if j = 0 then 1 else 0 := by
+  fin_cases j <;> norm_num [minimizer_def, coord_cornerBasis_corner, -corner_zero, -corner_one,
+    -corner_two]
+
+/-- `minimizer` follows the `(2/5, 2/5, 1/5)` rule at the three side midpoints. -/
+theorem minimizer_midpoint (i : Fin 3) :
+    minimizer (midpoint ℝ (corner (i + 1)) (corner (i + 2))) =
+      2 / 5 * (minimizer (corner (i + 1)) + minimizer (corner (i + 2))) +
+        1 / 5 * minimizer (corner i) := by
   fin_cases i <;>
-    simp only [minimiser, apply_midpoint, bary_corner] <;> norm_num
+    simp only [minimizer_def, AffineMap.map_midpoint, midpoint_eq_add_div_two,
+      coord_cornerBasis_corner] <;> norm_num
 
-/-- The unrenormalised level-`1` energy of `minimiser` is `6/5`. -/
-theorem sum_energy_zero_comp_cellMap_minimiser :
-    ∑ i, energy 0 (minimiser ∘ cellMap i) = 6 / 5 := by
-  rw [(sum_energy_zero_comp_cellMap_eq_iff minimiser).2 minimiser_midpoint,
-    energy_zero_eq_two (minimiser_corner 0) (minimiser_corner 1) (minimiser_corner 2)]
+/-- The unrenormalised level-`1` energy of `minimizer` is `6/5`. -/
+theorem sum_energy_zero_comp_cellMap_minimizer :
+    ∑ i, energy 0 (minimizer ∘ cellMap i) = 6 / 5 := by
+  rw [(sum_energy_zero_comp_cellMap_eq_iff minimizer).2 minimizer_midpoint,
+    energy_zero_eq_two (minimizer_corner 0) (minimizer_corner 1) (minimizer_corner 2)]
   norm_num
 
 /-- **The unrenormalised level-`1` minimum.** Among the functions with corner values
@@ -175,47 +204,52 @@ theorem sum_energy_zero_comp_cellMap_minimiser :
 theorem isLeast_sum_energy_zero_comp_cellMap :
     IsLeast {s | ∃ g : Plane → ℝ, g (corner 0) = 1 ∧ g (corner 1) = 0 ∧ g (corner 2) = 0 ∧
       ∑ i, energy 0 (g ∘ cellMap i) = s} (6 / 5) := by
-  refine ⟨⟨minimiser, minimiser_corner 0, minimiser_corner 1, minimiser_corner 2,
-    sum_energy_zero_comp_cellMap_minimiser⟩, ?_⟩
+  refine ⟨⟨minimizer, minimizer_corner 0, minimizer_corner 1, minimizer_corner 2,
+    sum_energy_zero_comp_cellMap_minimizer⟩, ?_⟩
   rintro s ⟨g, h₀, h₁, h₂, rfl⟩
   have h := mul_energy_zero_le_sum_energy_zero_comp_cellMap g
   rw [energy_zero_eq_two h₀ h₁ h₂] at h
   linarith
 
-/-- **The renormalisation factor is forced.** For `c ≥ 0`, the least value of
-`c ∑ᵢ E₀(g ∘ Fᵢ)` over the functions with corner values `(1, 0, 0)` equals their level-`0` energy
-`2` exactly when `c = 5/3`. -/
-theorem isLeast_mul_sum_energy_zero_comp_cellMap_iff {c : ℝ} (hc : 0 ≤ c) :
+/-- **The renormalisation factor is forced.** The least value of `c ∑ᵢ E₀(g ∘ Fᵢ)` over the
+functions with corner values `(1, 0, 0)` equals their level-`0` energy `2` exactly when
+`c = 5/3`. -/
+theorem isLeast_mul_sum_energy_zero_comp_cellMap_iff {c : ℝ} :
     IsLeast {s | ∃ g : Plane → ℝ, g (corner 0) = 1 ∧ g (corner 1) = 0 ∧ g (corner 2) = 0 ∧
       c * ∑ i, energy 0 (g ∘ cellMap i) = s} 2 ↔ c = 5 / 3 := by
-  have hl : IsLeast {s | ∃ g : Plane → ℝ, g (corner 0) = 1 ∧ g (corner 1) = 0 ∧
+  obtain ⟨⟨g, h₀, h₁, h₂, hg⟩, hlb⟩ := isLeast_sum_energy_zero_comp_cellMap
+  have hl (hc : 0 ≤ c) : IsLeast {s | ∃ g : Plane → ℝ, g (corner 0) = 1 ∧ g (corner 1) = 0 ∧
       g (corner 2) = 0 ∧ c * ∑ i, energy 0 (g ∘ cellMap i) = s} (c * (6 / 5)) := by
-    obtain ⟨⟨g, h₀, h₁, h₂, hg⟩, hlb⟩ := isLeast_sum_energy_zero_comp_cellMap
     refine ⟨⟨g, h₀, h₁, h₂, by rw [hg]⟩, ?_⟩
     rintro s ⟨g', h₀', h₁', h₂', rfl⟩
     exact mul_le_mul_of_nonneg_left (hlb ⟨g', h₀', h₁', h₂', rfl⟩) hc
   constructor
   · intro h
-    have := h.unique hl
+    obtain ⟨g', h₀', h₁', h₂', hg'⟩ := h.1
+    have hs : 6 / 5 ≤ ∑ i, energy 0 (g' ∘ cellMap i) := hlb ⟨g', h₀', h₁', h₂', rfl⟩
+    have hc : 0 ≤ c := by nlinarith
+    have := h.unique (hl hc)
     linarith
   · rintro rfl
-    convert hl using 1
+    convert hl (by norm_num) using 1
     norm_num
 
-/-- The level-`1` energy of `minimiser` is `2`, its level-`0` energy. -/
-theorem energy_one_minimiser : energy 1 minimiser = 2 := by
-  rw [energy_one, sum_energy_zero_comp_cellMap_minimiser]
+/-- The level-`1` energy of `minimizer` is `2`, its level-`0` energy. -/
+theorem energy_one_minimizer : energy 1 minimizer = 2 := by
+  rw [energy_succ, sum_energy_zero_comp_cellMap_minimizer]
   norm_num
 
-/-- **The level-`1` minimiser is unique on `V₁`.** A function with corner values `(1, 0, 0)` has
-`E₁ = 2` exactly when it takes the values `1/5, 2/5, 2/5` at the side midpoints `q₀, q₁, q₂`. -/
+/-- **Level-`1` energy `2` forces the rule values.** A function with corner values `(1, 0, 0)`
+has `E₁ = 2` exactly when it takes the values `1/5, 2/5, 2/5` at the side midpoints
+`q₀, q₁, q₂`. That `2` is the least value of `E₁` on such functions is
+`isLeast_mul_sum_energy_zero_comp_cellMap_iff`. -/
 theorem energy_one_eq_two_iff {g : Plane → ℝ} (h₀ : g (corner 0) = 1) (h₁ : g (corner 1) = 0)
     (h₂ : g (corner 2) = 0) :
     energy 1 g = 2 ↔ g (midpoint ℝ (corner 1) (corner 2)) = 1 / 5 ∧
       g (midpoint ℝ (corner 2) (corner 0)) = 2 / 5 ∧
       g (midpoint ℝ (corner 0) (corner 1)) = 2 / 5 := by
   have hE : energy 1 g = 2 ↔ ∑ i, energy 0 (g ∘ cellMap i) = 3 / 5 * energy 0 g := by
-    rw [energy_one, energy_zero_eq_two h₀ h₁ h₂]
+    rw [energy_succ, energy_zero_eq_two h₀ h₁ h₂]
     constructor <;> intro h <;> linarith
   rw [hE, sum_energy_zero_comp_cellMap_eq_iff]
   constructor
@@ -232,20 +266,22 @@ theorem energy_one_eq_two_iff {g : Plane → ℝ} (h₀ : g (corner 0) = 1) (h�
 
 /-! ### Linear interpolation -/
 
-/-- **Linear interpolation has too much energy.** The barycentric coordinate `bary 0`, the affine
-function with corner values `(1, 0, 0)`, has `E_m = 2 (5/4)^m`; at level `1` this is `5/2`, more
-than the least value `2` of `energy_one_eq_two_iff`. -/
-theorem energy_bary_zero (m : ℕ) : energy m (bary 0) = 2 * (5 / 4) ^ m := by
+/-- **Linear interpolation has too much energy.** The barycentric coordinate
+`cornerBasis.coord 0`, the affine function with corner values `(1, 0, 0)`, has `E_m = 2 (5/4)^m`;
+at level `1` this is `5/2`, more than `2`, the least value of `(5/3) ∑ᵢ E₀(g ∘ Fᵢ)` by
+`isLeast_mul_sum_energy_zero_comp_cellMap_iff`. -/
+theorem energy_coord_cornerBasis_zero (m : ℕ) :
+    energy m (cornerBasis.coord 0) = 2 * (5 / 4) ^ m := by
   rw [energy_affineMap, energy_zero_eq_two, mul_comm] <;>
-    simp [bary_corner, -corner_zero, -corner_one, -corner_two]
+    simp [coord_cornerBasis_corner, -corner_zero, -corner_one, -corner_two]
 
-/-- The barycentric coordinate `bary 0` takes at each side midpoint the average of its values at
-the two ends: `1/2, 1/2, 0` at `q₂, q₁, q₀`. -/
-theorem bary_zero_midpoint :
-    bary 0 (midpoint ℝ (corner 0) (corner 1)) = 1 / 2 ∧
-      bary 0 (midpoint ℝ (corner 2) (corner 0)) = 1 / 2 ∧
-      bary 0 (midpoint ℝ (corner 1) (corner 2)) = 0 := by
-  simp only [apply_midpoint, bary_corner]
+/-- The barycentric coordinate `cornerBasis.coord 0` takes at each side midpoint the average of
+its values at the two ends: `1/2, 1/2, 0` at `q₂, q₁, q₀`. -/
+theorem coord_cornerBasis_zero_midpoint :
+    cornerBasis.coord 0 (midpoint ℝ (corner 0) (corner 1)) = 1 / 2 ∧
+      cornerBasis.coord 0 (midpoint ℝ (corner 2) (corner 0)) = 1 / 2 ∧
+      cornerBasis.coord 0 (midpoint ℝ (corner 1) (corner 2)) = 0 := by
+  simp only [AffineMap.map_midpoint, midpoint_eq_add_div_two, coord_cornerBasis_corner]
   norm_num
 
 end TauCeti.Examples.SierpinskiGasketEnergy
