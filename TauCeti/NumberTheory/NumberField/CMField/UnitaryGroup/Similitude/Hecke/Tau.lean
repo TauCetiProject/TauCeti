@@ -58,6 +58,8 @@ Hecke operator of `η_j` (`HeckeRing.GLn.minusculeDiag`) that they use.
 
 ## Main results
 
+* `TauCeti.inv_heckeElement_apply_mem_integralAdeles`: `(c_w^{-j} j_w(γᵀ))⁻¹` is integral, for any
+  subfield `K₀`.
 * `TauCeti.heckeElement_mem_unitarySimilitudesPlus`: `c_w^{-j} j_w(γᵀ) ∈ GU⁺`;
   `TauCeti.heckeElement_minusculeDiag_mem_unitarySimilitudesPlus`: `c_w^{-j} j_w(η_jᵀ) ∈ GU⁺`.
 * `TauCeti.map_proj_inv_heckeElement`: the component of `(c_w^{-j} j_w(γᵀ))⁻¹` at `w` is `γ` when
@@ -158,20 +160,16 @@ theorem map_proj_inv_heckeElement_of_ne [IsCMField K₀] {u : HeightOneSpectrum 
   rw [inv_heckeElement, map_mul, map_pow, map_proj_centralScalar_of_under_ne h₁, one_pow, mul_one,
     ← proj_eq_map, proj_ofSplitPlace_of_ne hw hu h₂]
 
-/-- **The Hecke elements lie in `GU⁺`.** For an imaginary quadratic field `K₀ ⊆ E`, an element
-`ϖ ∈ 𝒪_w` whose image `π` in `E_w` is a unit, and `γ ∈ GL_n(E_w)` the image of an integral
-matrix `A` with `A B = ϖ 1` for an integral `B`, the element `c_w^{-j} j_w(γᵀ)` lies in `GU⁺` for
-every `j` such that `ker Ā = 0` when `j = 0`; in particular for `j = dim ker Ā`. -/
-theorem heckeElement_mem_unitarySimilitudesPlus [IsCMField K₀] [Algebra.IsQuadraticExtension ℚ K₀]
-    {ϖ : w.adicCompletionIntegers E} {π : (w.adicCompletion E)ˣ}
-    (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {A B : Matrix ι ι (w.adicCompletionIntegers E)}
-    (hAB : A * B = ϖ • 1) {γ : GL ι (w.adicCompletion E)}
-    (hγ : A.map (algebraMap _ (w.adicCompletion E)) = γ) {j : ℕ} (hj₀ : j = 0 → A.residueKer = ⊥) :
-    heckeElement K₀ hw π j γ ∈ unitarySimilitudesPlus E ι := by
-  -- `c_w^{-j} ∈ GU`, `j_w(γᵀ) ∈ U(𝔸_f) ⊆ GU`, and the inverse `ι_w(γ) c_w^j` is integral
-  refine mem_unitarySimilitudesPlus_iff.2 ⟨mul_mem (inv_mem (pow_mem
-    (centralScalar_mem_unitarySimilitudes w π) j))
-    (finiteAdelicUnitaryGroup_le_unitarySimilitudes (SetLike.coe_mem _)), fun i k ↦ ?_⟩
+/-- **The inverses of the Hecke elements are integral.** For an element `ϖ ∈ 𝒪_w` whose image `π`
+in `E_w` is a unit, and `γ ∈ GL_n(E_w)` the image of an integral matrix `A` with `A B = ϖ 1` for an
+integral `B`, the inverse `ι_w(γ) c_w^j` of `c_w^{-j} j_w(γᵀ)` has integral entries for every `j`
+such that `ker Ā = 0` when `j = 0`. -/
+theorem inv_heckeElement_apply_mem_integralAdeles {ϖ : w.adicCompletionIntegers E}
+    {π : (w.adicCompletion E)ˣ} (hπ : algebraMap _ (w.adicCompletion E) ϖ = π)
+    {A B : Matrix ι ι (w.adicCompletionIntegers E)} (hAB : A * B = ϖ • 1)
+    {γ : GL ι (w.adicCompletion E)} (hγ : A.map (algebraMap _ (w.adicCompletion E)) = γ) {j : ℕ}
+    (hj₀ : j = 0 → A.residueKer = ⊥) (i k : ι) :
+    (↑(heckeElement K₀ hw π j γ)⁻¹ : Matrix ι ι 𝔸ᶠ[E]) i k ∈ integralAdeles (𝓞 E) E := by
   have hπ_int : (π : w.adicCompletion E) ∈ w.adicCompletionIntegers E := hπ ▸ ϖ.property
   have hy := star_finiteAdeleExtension_normUnitsOfAdicCompletion_mem_integralAdeles
     (K₀ := K₀) hπ_int
@@ -198,6 +196,22 @@ theorem heckeElement_mem_unitarySimilitudesPlus [IsCMField K₀] [Algebra.IsQuad
       exact mem_integralAdeles.1 (pow_mem hy j) _
     · rw [zero_mul]
       exact zero_mem _
+
+/-- **The Hecke elements lie in `GU⁺`.** For an imaginary quadratic field `K₀ ⊆ E`, an element
+`ϖ ∈ 𝒪_w` whose image `π` in `E_w` is a unit, and `γ ∈ GL_n(E_w)` the image of an integral
+matrix `A` with `A B = ϖ 1` for an integral `B`, the element `c_w^{-j} j_w(γᵀ)` lies in `GU⁺` for
+every `j` such that `ker Ā = 0` when `j = 0`; in particular for `j = dim ker Ā`. -/
+theorem heckeElement_mem_unitarySimilitudesPlus [IsCMField K₀] [Algebra.IsQuadraticExtension ℚ K₀]
+    {ϖ : w.adicCompletionIntegers E} {π : (w.adicCompletion E)ˣ}
+    (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {A B : Matrix ι ι (w.adicCompletionIntegers E)}
+    (hAB : A * B = ϖ • 1) {γ : GL ι (w.adicCompletion E)}
+    (hγ : A.map (algebraMap _ (w.adicCompletion E)) = γ) {j : ℕ} (hj₀ : j = 0 → A.residueKer = ⊥) :
+    heckeElement K₀ hw π j γ ∈ unitarySimilitudesPlus E ι :=
+  -- `c_w^{-j} ∈ GU`, `j_w(γᵀ) ∈ U(𝔸_f) ⊆ GU`, and the inverse `ι_w(γ) c_w^j` is integral
+  mem_unitarySimilitudesPlus_iff.2 ⟨mul_mem (inv_mem (pow_mem
+    (centralScalar_mem_unitarySimilitudes w π) j))
+    (finiteAdelicUnitaryGroup_le_unitarySimilitudes (SetLike.coe_mem _)),
+    inv_heckeElement_apply_mem_integralAdeles hw hπ hAB hγ hj₀⟩
 
 /-- **`c_w^{-j} j_w(η_jᵀ)` lies in `GU⁺`.** For an imaginary quadratic field `K₀ ⊆ E`, an element
 `ϖ ∈ 𝒪_w` whose image `π` in `E_w` is a unit, and any `j`, the element `c_w^{-j} j_w(η_jᵀ)`, for

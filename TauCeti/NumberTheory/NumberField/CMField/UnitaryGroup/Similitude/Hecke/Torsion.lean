@@ -99,6 +99,7 @@ variable [IsCMField K₀] [Algebra.IsQuadraticExtension ℚ K₀] {ϖ : w.adicCo
   {π : (w.adicCompletion E)ˣ} {A B : Matrix ι ι (w.adicCompletionIntegers E)}
   {γ : GL ι (w.adicCompletion E)} {j : ℕ} {z : ι → 𝔸ᶠ[E]}
 
+omit [Algebra.IsQuadraticExtension ℚ K₀] in
 /-- **The Hecke elements at a safe place fix the classes killed by the level.** Let `conj w ≠ w`,
 and let the ideal `𝔑` be contained neither in `w` nor in a place above the conjugate of the place
 of `K₀` below `w`; for a place `w` safe for `𝔑` (`TauCeti.IsSafePlace`), these hypotheses are
@@ -115,8 +116,8 @@ theorem mk_comp_inv_heckeElement_mulVec_eq_self (hw : w.conjPlace ≠ w) {𝔑 :
     Submodule.Quotient.mk (p := Subalgebra.toSubmodule (integralAdeles (𝓞 E) E)) ∘
         ((↑(heckeElement K₀ hw π j γ)⁻¹ : Matrix ι ι 𝔸ᶠ[E]) *ᵥ z) =
       Submodule.Quotient.mk ∘ z := by
-  refine mk_comp_mulVec_eq_self (mem_unitarySimilitudesPlus_iff.1
-    (heckeElement_mem_unitarySimilitudesPlus hw hπ hAB hγ hj₀)).2 fun u ↦ ?_
+  refine mk_comp_mulVec_eq_self (inv_heckeElement_apply_mem_integralAdeles hw hπ hAB hγ hj₀)
+    fun u ↦ ?_
   by_cases hu : 𝔑 ≤ u.asIdeal
   · -- a place containing `𝔑` is neither `w` nor above the conjugate of the place below `w`
     have h := congrArg Units.val (map_proj_inv_heckeElement_of_ne hw (fun h ↦ h𝔑 (h ▸ hu))
