@@ -17,6 +17,9 @@ the preimage of the corresponding interval of `ℕ`; `Fin.mem_uIoo_iff_val` unfo
 strict inequalities against the minimum and maximum of the values of the endpoints, the form
 consumed by `omega`.
 
+The open intervals between consecutive values of a monotone family indexed by `Fin (n + 1)` are
+ordered as their indices.
+
 A closed interval also carries the order embedding from the finite type of its consecutive
 indices. The strict-endpoint form records its first and last indices separately.
 
@@ -24,6 +27,8 @@ indices. The strict-endpoint form records its first and last indices separately.
 
 * `Fin.mem_uIoo_iff_val`: a point of `Fin n` lies strictly between `a` and `b` exactly when its
   value lies strictly between theirs.
+* `TauCeti.lt_of_mem_Ioo_castSucc_succ`: points in two of the gaps between consecutive values of a
+  monotone `Fin` family are ordered as the gaps.
 * `Fin.intervalOrderEmb` and `Fin.intervalOrderEmbOfLt`: order embeddings onto closed intervals.
 -/
 
@@ -108,3 +113,11 @@ theorem range_intervalOrderEmbOfLt {m : ℕ} (i j : Fin m) (hij : i < j) :
   simpa only [intervalOrderEmbOfLt_apply_zero, intervalOrderEmbOfLt_apply_last] using hrange
 
 end Fin
+
+/-- For a monotone family `a` indexed by `Fin (n + 1)`, every point strictly between the consecutive
+values at `i` is less than every point strictly between those at `k`, if `i < k`. -/
+theorem TauCeti.lt_of_mem_Ioo_castSucc_succ {β : Type*} [Preorder β] {n : ℕ} {a : Fin (n + 1) → β}
+    (ha : Monotone a) {i k : Fin n} (hik : i < k) {u v : β}
+    (hu : u ∈ Set.Ioo (a i.castSucc) (a i.succ)) (hv : v ∈ Set.Ioo (a k.castSucc) (a k.succ)) :
+    u < v :=
+  (hu.2.trans_le (ha (Fin.succ_le_castSucc_iff.mpr hik))).trans hv.1

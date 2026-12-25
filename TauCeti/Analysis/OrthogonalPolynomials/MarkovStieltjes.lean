@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.OrthogonalPolynomials.GaussQuadrature
 import Mathlib.MeasureTheory.Integral.Bochner.Set
-import TauCeti.Analysis.Polynomial.StepInterpolation
+import TauCeti.Algebra.Polynomial.StepInterpolation
 
 /-!
 # The Markov–Stieltjes inequalities

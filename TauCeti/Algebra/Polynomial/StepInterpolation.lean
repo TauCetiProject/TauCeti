@@ -11,6 +11,7 @@ import TauCeti.Data.Fin.Basic
 import TauCeti.FieldTheory.RealClosure.AbstractRolle
 import TauCeti.FieldTheory.RealClosure.Basic
 import TauCeti.LinearAlgebra.HermiteInterpolation
+import TauCeti.Order.Interval.Set.Fin
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
@@ -94,13 +95,6 @@ private theorem exists_interpolant [CharZero R] {n : ℕ} {x : Fin (n + 1) → R
   · have hk : 1 < m i := by simp [m, hi]
     simpa [ordinaryHermiteJet_apply, jet] using congrFun (congrFun hp i) ⟨1, hk⟩
 
-omit [Field R] [IsStrictOrderedRing R] [IsRealClosed R] in
-/-- Points in two different gaps are ordered as the gaps. -/
-private theorem gap_point_lt {n : ℕ} {x : Fin (n + 1) → R} (hx : Monotone x)
-    {i k : Fin n} (hik : i < k) {u v : R} (hu : u ∈ Ioo (x i.castSucc) (x i.succ))
-    (hv : v ∈ Ioo (x k.castSucc) (x k.succ)) : u < v :=
-  hu.2.trans_le ((hx (Fin.succ_le_castSucc_iff.mpr hik)).trans hv.1.le)
-
 omit [IsRealClosed R] in
 /-- For `t` in the gap of `i` and `c` in the gap of `k ≠ i`, `(t - x k) (t - c) > 0`. -/
 private theorem pair_pos_of_other_gap {n : ℕ} {x : Fin (n + 1) → R} (hx : Monotone x)
@@ -108,7 +102,7 @@ private theorem pair_pos_of_other_gap {n : ℕ} {x : Fin (n + 1) → R} (hx : Mo
     (hc : c ∈ Ioo (x k.castSucc) (x k.succ)) (hki : k ≠ i) :
     0 < (t - x k.castSucc) * (t - c) := by
   rcases lt_or_gt_of_ne hki with hk | hk
-  · have hct := gap_point_lt hx hk hc ht
+  · have hct := TauCeti.lt_of_mem_Ioo_castSucc_succ hx hk hc ht
     exact mul_pos (sub_pos.mpr (hc.1.trans hct)) (sub_pos.mpr hct)
   · have htx : t < x k.castSucc :=
       ht.2.trans_le (hx (Fin.succ_le_castSucc_iff.mpr hk))
@@ -146,7 +140,8 @@ private theorem derivative_eval_eq_prod {n : ℕ} {x : Fin (n + 1) → R} (hx : 
   have hm (i : Fin n) (hi : i ∈ I) : c i ∈ Ioo (x i.castSucc) (x i.succ) :=
     (hc i (Finset.mem_erase.mp hi).1).1
   have hB : Set.InjOn c I :=
-    StrictMonoOn.injOn fun i hi k hk hik => gap_point_lt hx.monotone hik (hm i hi) (hm k hk)
+    StrictMonoOn.injOn fun i hi k hk hik =>
+      TauCeti.lt_of_mem_Ioo_castSucc_succ hx.monotone hik (hm i hi) (hm k hk)
   have hAB : Disjoint A B := Finset.disjoint_left.mpr fun z hzA hzB => by
     obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hzA
     obtain ⟨k, hk, hcz⟩ := Finset.mem_image.mp hzB
