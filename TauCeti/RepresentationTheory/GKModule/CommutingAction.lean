@@ -11,7 +11,6 @@ public import TauCeti.RepresentationTheory.GKModule.Irreducible
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import Mathlib.Algebra.Lie.IdealOperations
 import TauCeti.RepresentationTheory.Intertwining
-import TauCeti.RepresentationTheory.Invariants
 
 /-!
 # Commuting actions on a `(𝔤, K)`-module
@@ -270,8 +269,7 @@ theorem IsSubquotientOf.of_injective (h : B.IsSubquotientOf A) (q : M.Hom P)
     (by rw [Hom.coe_comp]; exact hi.comp U.incl_injective)
   exact he.of_surjective f hf hs
 
-/-- Subquotients of subquotients are subquotients. Lift the inner stable submodule
-through the outer surjection before composing the quotient maps. -/
+/-- Subquotients of subquotients are subquotients. -/
 theorem IsSubquotientOf.trans (h : B.IsSubquotientOf A) (h' : A.IsSubquotientOf C) :
     B.IsSubquotientOf C := by
   obtain ⟨U, hU, f, hf, sf⟩ := h
@@ -320,49 +318,29 @@ theorem mem_invariants {J : Subgroup G} {v : V} :
 
 variable {B} {C : CommutingAction P G}
 
-private theorem coe_invariantsMap_aux (q : N.Hom P)
-    (hq : B.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap)
-    (J : Subgroup G) (v : (B.invariants J).toLieSubmodule) :
-    let t := q.toLieModuleHom.toLinearMap.intertwiningMap_of_isIntertwiningMap B.ρ C.ρ
-      hq.isIntertwining
-    ((t.res J.subtype).invariantsMap v : D) = q v := by
-  intro t
-  exact ((t.res J.subtype).coe_invariantsMap_apply v).trans
-    (congrFun (t.coe_res J.subtype) (v : W))
-
 /-- Restriction of a joint intertwiner to the `J`-fixed vectors. -/
 noncomputable def invariantsMap (q : N.Hom P)
     (hq : B.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap)
     (J : Subgroup G) : (N.submodule (B.invariants J)).Hom (P.submodule (C.invariants J)) :=
-  let t := q.toLieModuleHom.toLinearMap.intertwiningMap_of_isIntertwiningMap B.ρ C.ρ
-    hq.isIntertwining
-  let he := coe_invariantsMap_aux q hq J
-  { toLieModuleHom :=
-      { toLinearMap := (t.res J.subtype).invariantsMap
-        map_lie' := fun {x v} ↦ Subtype.ext <| (he ⁅x, v⁆).trans <|
-          (q.map_lie x v.val).trans (congrArg (fun w ↦ ⁅x, w⁆) (he v).symm) }
-    map_ρ := fun a v ↦ by
-      apply Subtype.ext
-      rw [GKModule.submodule_ρ_apply_coe]
-      exact (he _).trans <| (congrArg q (N.submodule_ρ_apply_coe _ a v)).trans <|
-        (q.map_ρ_apply a v).trans (congrArg (P.ρ a) (he v).symm) }
+  (q.comp (B.invariants J).incl).codRestrict (C.invariants J) fun v ↦ by
+    rw [Hom.comp_apply, GKSubmodule.coe_incl]
+    exact C.mem_invariants.mpr fun g ↦ (hq.isIntertwining g.val v.val).symm.trans
+      (congrArg q (B.mem_invariants.mp v.property g))
 
 @[simp]
 theorem invariantsMap_apply_coe (q : N.Hom P)
     (hq : B.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap)
-    (J : Subgroup G) (v : (B.invariants J).toLieSubmodule) : (invariantsMap q hq J v : D) = q v :=
-  coe_invariantsMap_aux q hq J v
+    (J : Subgroup G) (v : (B.invariants J).toLieSubmodule) :
+    (invariantsMap q hq J v : D) = q v := by
+  rw [invariantsMap, Hom.codRestrict_apply_coe, Hom.comp_apply, GKSubmodule.coe_incl]
 
 /-- An injective joint intertwiner is injective at every subgroup level. -/
 theorem invariantsMap_injective (q : N.Hom P)
     (hq : B.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap)
     (J : Subgroup G) (hi : Function.Injective q) :
     Function.Injective (invariantsMap q hq J) := by
-  let t := q.toLieModuleHom.toLinearMap.intertwiningMap_of_isIntertwiningMap B.ρ C.ρ
-    hq.isIntertwining
-  exact (t.res J.subtype).invariantsMap_injective (by
-    rw [Representation.IntertwiningMap.coe_res]
-    exact hi)
+  refine fun x y h ↦ Subtype.ext (hi ?_)
+  simpa only [invariantsMap_apply_coe] using congrArg Subtype.val h
 
 @[simp]
 theorem invariantsMap_id (J : Subgroup G) :

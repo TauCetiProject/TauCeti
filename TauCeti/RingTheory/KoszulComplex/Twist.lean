@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.KoszulComplex.Commuting
+import TauCeti.LinearAlgebra.Quotient.Subquotient
 
 /-!
 # Twisting a Koszul complex by commuting automorphisms
@@ -215,11 +216,9 @@ noncomputable def koszulCohomologyTwistEquiv (q : ℕ) :
       (koszulCocycles (fun i ↦ (u i : Module.End R M) * D i) q ⧸
         (koszulCoboundaries (fun i ↦ (u i : Module.End R M) * D i) q).comap
           (koszulCocycles (fun i ↦ (u i : Module.End R M) * D i) q).subtype) :=
-  Submodule.Quotient.equiv _ _
-    (((koszulCochainTwistEquiv u hu).submoduleMap (koszulCocycles D q)).trans
-      (LinearEquiv.ofEq _ _ (map_koszulCochainTwistEquiv_koszulCocycles u hu D huD q))) (by
-    ext ω
-    simp [Submodule.mem_map_equiv, ← map_koszulCochainTwistEquiv_koszulCoboundaries u hu D huD])
+  Submodule.Subquotient.congr (koszulCochainTwistEquiv u hu)
+    (map_koszulCochainTwistEquiv_koszulCocycles u hu D huD q)
+    (map_koszulCochainTwistEquiv_koszulCoboundaries u hu D huD q)
 
 /-- The isomorphism `TauCeti.koszulCohomologyTwistEquiv` sends the class of a cocycle `ω` to the
 class of its twist. -/
@@ -228,11 +227,8 @@ theorem koszulCohomologyTwistEquiv_mk (q : ℕ) (ω : koszulCocycles D q) :
     koszulCohomologyTwistEquiv u hu D huD q (Submodule.Quotient.mk ω) =
       Submodule.Quotient.mk ⟨koszulCochainTwistEquiv u hu ω, by
         rw [← map_koszulCochainTwistEquiv_koszulCocycles u hu D huD q]
-        exact Submodule.mem_map_of_mem ω.prop⟩ := by
-  simp only [koszulCohomologyTwistEquiv, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply]
-  exact congrArg _ (Subtype.ext (by
-    simp only [LinearEquiv.coe_ofEq_apply, LinearEquiv.submoduleMap_apply]))
+        exact Submodule.mem_map_of_mem ω.prop⟩ :=
+  Submodule.Subquotient.congr_mk _ _ _ ω
 
 end Ring
 

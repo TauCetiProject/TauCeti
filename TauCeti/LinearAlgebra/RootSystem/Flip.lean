@@ -42,7 +42,8 @@ construction of the Langlands dual group with its Galois action.
 
 ## Main results
 
-* `RootPairing.flip_root'`: the root functionals of the coroot flip are the coroot functionals.
+* `RootPairing.flip_root'` and `RootPairing.flip_coroot'`: the root functionals of the coroot flip
+  are the coroot functionals, and conversely.
 * `RootPairing.pairingIn_flip`: flipping transposes the *chosen* preimage of a pairing in
   the coefficient ring `S`, not only the pairing itself.
 * `RootPairing.Base.cartanMatrixIn_flip`: the Cartan matrix of the flipped base is the
@@ -96,6 +97,12 @@ variable (P : RootPairing ι R M N) in
 theorem flip_root' (i : ι) : P.flip.root' i = P.coroot' i := by
   ext x
   simp only [root', coroot', flip_toLinearMap, flip_root, LinearMap.flip_apply]
+
+variable (P : RootPairing ι R M N) in
+/-- The coroot functionals of the coroot flip are the root functionals. -/
+@[simp]
+theorem flip_coroot' (i : ι) : P.flip.coroot' i = P.root' i := by
+  rw [← flip_root', flip_flip]
 
 namespace Base
 
