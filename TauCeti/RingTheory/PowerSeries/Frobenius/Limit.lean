@@ -96,8 +96,7 @@ theorem frobeniusNormLimit_eq_of_forall_dvd [IsHausdorff (Ideal.span {(p : R)}) 
   have hex : ∃ L : R⟦X⟧, ∀ k, (p : R⟦X⟧) ^ (k + 1) ∣ L - (⇑N)^[k] u := ⟨L, h⟩
   simp only [frobeniusNormLimit, hex, ↓reduceDIte]
   -- The difference of two such limits is divisible by every power of `p`.
-  have := isHausdorff_span_C (R := R) (r := p)
-  rw [map_natCast] at this
+  have := isHausdorff_span_natCast (R := R) (n := p)
   refine sub_eq_zero.mp (IsHausdorff.eq_zero_of_forall_pow_dvd (p : R⟦X⟧) fun n ↦
     (pow_dvd_pow _ n.le_succ).trans ?_)
   rw [← sub_sub_sub_cancel_right _ _ ((⇑N)^[n] u)]
@@ -140,8 +139,7 @@ private theorem exists_forall_natCast_pow_succ_dvd_sub_iterate (u : R⟦X⟧ˣ) 
     ∃ L : R⟦X⟧, ∀ k, (p : R⟦X⟧) ^ (k + 1) ∣ L - (⇑N)^[k] u := by
   have hcong {k₁ k₂ : ℕ} (h : k₁ ≤ k₂) :=
     natCast_pow_succ_dvd_iterate_norm_frobeniusAlgebra_sub_iterate p hp hF u h
-  have := isPrecomplete_span_C (R := R) (r := p)
-  rw [map_natCast] at this
+  have := isPrecomplete_span_natCast (R := R) (n := p)
   obtain ⟨L, hL⟩ := IsPrecomplete.prec this (f := fun k ↦ (⇑N)^[k] u) fun {m n} hmn ↦
     (TauCeti.sModEq_span_singleton_pow_iff _ _ _ _).mpr <| dvd_sub_comm.mp <|
       (pow_dvd_pow _ m.le_succ).trans (hcong hmn)
@@ -247,24 +245,36 @@ theorem frobeniusNormLimitHom_coe (u : frobeniusNormFixedUnits R p) :
 
 /-! ### Values at `-1` and `1 + X` -/
 
+/-- The sign `(-1) ^ (p - 1)` is `1` modulo `p`: it is `1` for odd `p`, and `-1 ≡ 1` modulo `2`. -/
+private theorem natCast_dvd_neg_one_pow_pred_sub_one {S : Type*} [CommRing S] :
+    (p : S) ∣ (-1) ^ (p - 1) - 1 := by
+  rcases (Fact.out : p.Prime).eq_two_or_odd' with rfl | h
+  · norm_num
+  · rw [(Nat.Odd.sub_odd h odd_one).neg_one_pow, sub_self]
+    exact dvd_zero _
+
 include hp in
-/-- Coleman's norm of `-1` is `(-1) ^ p`. -/
-private theorem norm_frobeniusAlgebra_neg_one : N (-1) = (-1) ^ p := by
-  simpa using norm_frobeniusAlgebra_C p hp (-1)
+/-- Coleman's norm of the sign `(-1) ^ (p - 1)` is `1`. -/
+private theorem norm_frobeniusAlgebra_neg_one_pow_pred : N ((-1) ^ (p - 1)) = 1 := by
+  rw [map_pow, norm_frobeniusAlgebra_neg_one p hp, ← pow_mul,
+    (Nat.even_mul_pred_self p).neg_one_pow]
 
 include hp in
 /-- The norm limit of `-1` is `(-1) ^ p`: it is `-1` for odd `p`, where `-1` is norm-fixed, and
 `1` at `p = 2`, where `N (-1) = 1`. -/
 @[simp]
 theorem frobeniusNormLimit_neg_one : frobeniusNormLimit p (-1 : R⟦X⟧ˣ) = (-1) ^ p := by
-  -- `N (-1) = (-1) ^ p` is norm-fixed and congruent to `-1` modulo `p`.
-  rw [frobeniusNormLimit_eq_norm_frobeniusAlgebra p] <;>
-    simp only [Units.val_neg, Units.val_one, map_pow, norm_frobeniusAlgebra_neg_one p hp]
-  all_goals rcases (Fact.out : p.Prime).eq_two_or_odd' with rfl | h
-  · norm_num
-  · simp [h.neg_one_pow]
-  · norm_num
-  · simp [h.neg_one_pow]
+  have hN : N ((-1 : R⟦X⟧ˣ) : R⟦X⟧) = (-1) ^ p := by
+    rw [Units.val_neg, Units.val_one, norm_frobeniusAlgebra_neg_one p hp]
+  have hpow : (-1 : R⟦X⟧) ^ p = (-1) ^ (p - 1) * -1 := by
+    rw [← pow_succ, Nat.sub_add_cancel (Fact.out : p.Prime).one_le]
+  refine (frobeniusNormLimit_eq_norm_frobeniusAlgebra p ?h ?hu).trans hN
+  · -- `N ((-1) ^ p) = N ((-1) ^ (p - 1)) * N (-1) = N (-1)`.
+    rw [hN, hpow, map_mul, norm_frobeniusAlgebra_neg_one_pow_pred p hp, one_mul,
+      norm_frobeniusAlgebra_neg_one p hp, hpow]
+  · -- `N (-1) - (-1) = ((-1) ^ (p - 1) - 1) * (-1)`, and `p ∣ (-1) ^ (p - 1) - 1`.
+    rw [hN, Units.val_neg, Units.val_one, hpow, ← sub_one_mul]
+    exact dvd_mul_of_dvd_left (natCast_dvd_neg_one_pow_pred_sub_one p) _
 
 include hp in
 /-- The norm limit of a unit with underlying series `1 + X` is `(-1) ^ (p - 1) * (1 + X)`: it is
@@ -273,18 +283,12 @@ theorem frobeniusNormLimit_of_coe_eq_one_add_X {u : R⟦X⟧ˣ} (hu : (u : R⟦X
     frobeniusNormLimit p u = (-1) ^ (p - 1) * (1 + X) := by
   have hN : N u = (-1) ^ (p - 1) * (1 + X) := by
     rw [hu, norm_frobeniusAlgebra_one_add_X p hp]
-  have hs : N ((-1) ^ (p - 1)) = 1 := by
-    rw [map_pow, norm_frobeniusAlgebra_neg_one p hp, ← pow_mul,
-      (Nat.even_mul_pred_self p).neg_one_pow]
-  rw [frobeniusNormLimit_eq_norm_frobeniusAlgebra p, hN]
-  · rw [hN, map_mul, hs, one_mul, norm_frobeniusAlgebra_one_add_X p hp]
+  refine (frobeniusNormLimit_eq_norm_frobeniusAlgebra p ?h ?hu).trans hN
+  · rw [hN, map_mul, norm_frobeniusAlgebra_neg_one_pow_pred p hp, one_mul,
+      norm_frobeniusAlgebra_one_add_X p hp]
   · -- `N u - u = ((-1) ^ (p - 1) - 1) * (1 + X)`, and `p ∣ (-1) ^ (p - 1) - 1`.
     rw [hN, hu, ← sub_one_mul]
-    refine dvd_mul_of_dvd_left ?_ _
-    rcases (Fact.out : p.Prime).eq_two_or_odd' with rfl | h
-    · norm_num
-    · rw [(Nat.Odd.sub_odd h odd_one).neg_one_pow, sub_self]
-      exact dvd_zero _
+    exact dvd_mul_of_dvd_left (natCast_dvd_neg_one_pow_pred_sub_one p) _
 
 /-! ### Convergence and continuity -/
 
