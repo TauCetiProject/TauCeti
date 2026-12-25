@@ -357,6 +357,17 @@ theorem homeomorph_symm_fiberwiseMap (φ : ∀ b, E b → E' b) (x : ManifoldTot
       ⟨((homeomorph F E).symm x).proj, φ _ ((homeomorph F E).symm x).snd⟩ := by
   simp [fiberwiseMap]
 
+/-- A fibrewise map lies over the identity of the base. -/
+@[simp]
+theorem proj_fiberwiseMap (φ : ∀ b, E b → E' b) (x : ManifoldTotalSpace F E) :
+    proj F' E' (fiberwiseMap φ x) = proj F E x := by
+  simp only [proj, homeomorph_symm_fiberwiseMap]
+
+/-- A fibrewise map lies over the identity of the base, as an equation of maps. -/
+theorem proj_comp_fiberwiseMap (φ : ∀ b, E b → E' b) :
+    proj F' E' ∘ fiberwiseMap (F := F) φ = proj F E :=
+  funext (proj_fiberwiseMap φ)
+
 /-- The fibrewise map of the identity maps is the identity on the charted total space. -/
 @[simp]
 theorem fiberwiseMap_id :
@@ -618,6 +629,21 @@ theorem mfderiv_proj_mfderiv_homeomorph_mk {s : ∀ y, E y} {x : B}
     funext fun y ↦ proj_homeomorph F y _
   rw [hid, mfderiv_id] at hcomp
   exact (congrArg (fun T ↦ T v) hcomp).symm
+
+/-- **The derivative of a fibrewise map commutes with the derivatives of the projections**: for a
+fibrewise map `φ` differentiable at `x`, `dπ (dφ v) = dπ v`. -/
+theorem mfderiv_proj_mfderiv_fiberwiseMap
+    {F' EF' HF' : Type*} [NormedAddCommGroup EF'] [NormedSpace 𝕜 EF'] [TopologicalSpace HF']
+    {IF' : ModelWithCorners 𝕜 EF' HF'} [TopologicalSpace F'] [ChartedSpace HF' F']
+    {E' : B → Type*} [TopologicalSpace (TotalSpace F' E')] [∀ b, TopologicalSpace (E' b)]
+    [FiberBundle F' E'] {φ : ∀ b, E b → E' b} {x : ManifoldTotalSpace F E}
+    (hφ : MDifferentiableAt (IB.prod IF) (IB.prod IF') (fiberwiseMap (F' := F') φ) x)
+    (v : TangentSpace (IB.prod IF) x) :
+    mfderiv (IB.prod IF') IB (proj F' E') (fiberwiseMap φ x)
+        (mfderiv (IB.prod IF) (IB.prod IF') (fiberwiseMap (F' := F') φ) x v) =
+      mfderiv (IB.prod IF) IB (proj F E) x v := by
+  rw [← mfderiv_comp_apply x (mdifferentiableAt_proj _) hφ,
+    proj_comp_fiberwiseMap φ]
 
 variable (n IB IF) in
 /-- Near a point `x` of the total space, the fibre coordinate in the trivialization at the base
