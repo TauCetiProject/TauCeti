@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.Probability.Martingale.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # Martingales with vanishing quadratic variation
@@ -339,17 +340,26 @@ private theorem ae_eq_of_ae_tendsto_sum_sq {M : ι → Ω → ℝ} (hM : Marting
   exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (h.antisymm (sq_nonneg _)))
 
 /-- **Martingales with vanishing quadratic variation.** Let `M` be a martingale with values in a
-Banach space and let `u k` be monotone grids from `S` to `T`. If the sums of the squared norms of
-the increments of `M` along `u k` tend to zero in measure, and almost every path is bounded along
-the grids, then `M T = M S` almost surely. The bound may depend on the path. Neither a second
-moment nor a condition on the filtration is required. -/
+Banach space and let `u k 0 ≤ ⋯ ≤ u k (n k)` be grids from `S` to `T`. If the sums of the squared
+norms of the increments of `M` along these grids tend to zero in measure, and almost every path is
+bounded along the grids, then `M T = M S` almost surely. The bound may depend on the path. Neither a
+second moment nor a condition on the filtration is required. -/
 theorem ae_eq_of_tendstoInMeasure_sum_norm_sq [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] {M : ι → Ω → E} (hM : Martingale M ℱ P)
-    (hu : ∀ k, Monotone (u k)) (hu₀ : ∀ k, u k 0 = S) (hun : ∀ k, u k (n k) = T)
+    (hu : ∀ k, MonotoneOn (u k) (Set.Iic (n k))) (hu₀ : ∀ k, u k 0 = S) (hun : ∀ k, u k (n k) = T)
     (hQ : TendstoInMeasure P
       (fun k ω ↦ ∑ i ∈ range (n k), ‖M (u k (i + 1)) ω - M (u k i) ω‖ ^ 2) atTop 0)
     (hb : ∀ᵐ ω ∂P, ∃ C, ∀ᶠ k in atTop, ∀ i ≤ n k, ‖M (u k i) ω - M S ω‖ ≤ C) :
     M T =ᵐ[P] M S := by
+  -- Only the points `u k i` with `i ≤ n k` matter: make every grid constant after its last point.
+  wlog hmono : ∀ k, Monotone (u k) generalizing u
+  · refine this (u := fun k i ↦ u k (i ⊓ n k)) (fun k ↦ (hu k).comp_inf_right.monotoneOn _)
+      (by simpa using hu₀) (by simpa using hun) (hQ.congr_left fun k ↦ ae_of_all _ fun ω ↦
+        sum_congr rfl fun i hi ↦ ?_) (hb.mono fun ω ⟨C, hC⟩ ↦ ⟨C, hC.mono fun k hk i hi ↦ ?_⟩)
+      fun k ↦ (hu k).comp_inf_right
+    · have hi := mem_range.1 hi
+      rw [min_eq_left hi.le, min_eq_left (Nat.succ_le_of_lt hi)]
+    · simpa only [min_eq_left hi] using hk i hi
   -- Pass to a subsequence along which the sums converge almost surely, then test against
   -- continuous linear forms.
   obtain ⟨φ, hφ, hQφ⟩ := hQ.exists_seq_tendsto_ae
@@ -357,7 +367,7 @@ theorem ae_eq_of_tendstoInMeasure_sum_norm_sq [NormedAddCommGroup E] [NormedSpac
     ((hM.integrable T).sub (hM.integrable S)).aestronglyMeasurable.isSeparable_ae_range
   have h : M T - M S =ᵐ[P] 0 := by
     refine ae_eq_zero_of_forall_dual_of_isSeparable ℝ ht (fun L ↦ ?_) htM
-    have hL := ae_eq_of_ae_tendsto_sum_sq (L.martingale_comp hM) (fun k ↦ hu (φ k))
+    have hL := ae_eq_of_ae_tendsto_sum_sq (L.martingale_comp hM) (fun k ↦ hmono (φ k))
       (fun k ↦ hu₀ (φ k)) (fun k ↦ hun (φ k)) (hQφ.mono fun ω hω ↦ ?_) (hb.mono fun ω hω ↦ ?_)
     · filter_upwards [hL] with ω hω
       simpa [sub_eq_zero] using hω

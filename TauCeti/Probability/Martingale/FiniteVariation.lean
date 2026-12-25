@@ -25,7 +25,7 @@ a process of finite variation, when both have no jumps. On a single interval, a 
 paths there have bounded variation and no jumps has equal values at the two ends, almost surely
 (`MeasureTheory.Martingale.ae_eq_of_boundedVariationOn`).
 
-The time index is a linear order with a second-countable order topology and compact closed
+The time index is a linear order with a separable order topology and compact closed
 intervals, such as `ℝ≥0`, `[0, T]` or `ℕ`. The values are in a Banach space. No condition is
 imposed on the filtration, and no moment or deterministic bound on the martingale or on its
 variation.
@@ -61,7 +61,7 @@ open Filter MeasureTheory ProbabilityTheory Set
 open scoped Topology
 
 variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
-  [SecondCountableTopology ι] [CompactIccSpace ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+  [TopologicalSpace.SeparableSpace ι] [CompactIccSpace ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   [IsFiniteMeasure P] {ℱ : Filtration ι mΩ} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [CompleteSpace E]
 
@@ -77,7 +77,8 @@ theorem ae_eq_of_boundedVariationOn {M : ι → Ω → E} (hM : Martingale M ℱ
     (hv : ∀ᵐ ω ∂P, BoundedVariationOn (M · ω) (Icc S T)) : M T =ᵐ[P] M S := by
   obtain ⟨u, hu, hu₀, huT, hmem, hdense⟩ := TauCeti.exists_seq_monotone_grid_mem_Ioo hST
   have hMm (t : ι) : AEStronglyMeasurable (M t) P := (hM.integrable t).aestronglyMeasurable
-  refine hM.ae_eq_of_tendstoInMeasure_sum_norm_sq hu hu₀ (n := fun k ↦ k + 1) huT ?_ ?_
+  refine hM.ae_eq_of_tendstoInMeasure_sum_norm_sq (n := fun k ↦ k + 1)
+    (fun k ↦ (hu k).monotoneOn _) hu₀ huT ?_ ?_
   · refine tendstoInMeasure_of_tendsto_ae (fun k ↦ Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
       ((hMm (u k (i + 1))).sub (hMm (u k i))).norm.pow 2) ?_
     filter_upwards [hc, hgap, hv] with ω hc hgap hv
