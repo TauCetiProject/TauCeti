@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.CongruenceSubgroup
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.LaurentSeries
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -127,10 +128,8 @@ variable (k) in
 entries, the image of `SLₙ(R⟦t⟧)`. -/
 theorem range_positiveLoopMatrixHom :
     (positiveLoopMatrixHom k R n).range =
-      (Matrix.SpecialLinearGroup.map (n := Fin n) (HahnSeries.ofPowerSeries ℤ R)).range := by
-  rw [positiveLoopMatrixHom, MonoidHom.range_comp,
-    MonoidHom.range_eq_top.2 (pointsMulEquiv (R := k) (A := R⟦X⟧) n).surjective,
-    ← MonoidHom.range_eq_map]
+      (Matrix.SpecialLinearGroup.map (n := Fin n) (HahnSeries.ofPowerSeries ℤ R)).range :=
+  MonoidHom.range_comp_of_surjective _ _ (pointsMulEquiv (R := k) (A := R⟦X⟧) n).surjective
 
 end PositiveLoops
 
