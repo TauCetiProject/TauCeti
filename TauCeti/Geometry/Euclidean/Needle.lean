@@ -146,11 +146,12 @@ private theorem collinear_of_forall_exists_halfSpace {S : Set E} {V : Submodule 
       (fun n hn ↦ ?_) (x := ⟨x, _⟩) (y := ⟨y, _⟩) (z := ⟨z, _⟩) hx hy hz
     obtain ⟨s, t, hst, hle⟩ := h n <| LinearIndependent.pair_iff.2 fun s t h0 ↦
       LinearIndependent.pair_iff.1 hn s t (Subtype.ext (by simpa using h0))
-    exact ⟨s, t, hst, fun w hw ↦ hle w hw⟩
+    exact ⟨s, t, hst, fun w hw ↦ by simpa only [Submodule.coe_inner] using hle w hw⟩
   obtain ⟨p, v, hv⟩ := (collinear_iff_exists_forall_eq_smul_vadd _).1 hcol
   refine (collinear_iff_exists_forall_eq_smul_vadd _).2 ⟨p, v, ?_⟩
   have hv' {w : V} (hw : w ∈ ({⟨y, hSV hy⟩, ⟨x, hSV hx⟩, ⟨z, hSV hz⟩} : Set V)) :
-      ∃ r : ℝ, (w : E) = r • (v : E) +ᵥ (p : E) := (hv w hw).imp fun r ↦ congrArg Subtype.val
+      ∃ r : ℝ, (w : E) = r • (v : E) +ᵥ (p : E) := (hv w hw).imp fun r hr ↦ by
+    simpa only [vadd_eq_add, Submodule.coe_add, Submodule.coe_smul] using congrArg Subtype.val hr
   rintro _ (rfl | rfl | rfl)
   exacts [hv' (.inl rfl), hv' (.inr (.inl rfl)), hv' (.inr (.inr rfl))]
 

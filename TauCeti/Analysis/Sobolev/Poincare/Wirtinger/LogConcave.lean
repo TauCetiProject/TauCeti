@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Integral.Average.InnerProduct
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # The sharp Poincaré–Wirtinger inequality for log-concave measures on an interval
@@ -163,13 +164,14 @@ private theorem mul_variance_exp_le {a b k : ℝ} (hab : a ≤ b)
     simp only [ENNReal.toReal_ofReal (Real.exp_nonneg _), smul_eq_mul]
   have hfin : IsFiniteMeasure ν := isFiniteMeasure_withDensity_ofReal
     (Continuous.integrableOn_Ioc (by fun_prop)).hasFiniteIntegral
-  have hv2 : MemLp v 2 ν := by
-    obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn (hvc.continuousOn (s := Icc a b))
-    exact .of_bound hvc.aestronglyMeasurable C <| (withDensity_absolutelyContinuous _ _).ae_le <|
-      (ae_restrict_iff' measurableSet_Ioc).2 (.of_forall fun t ht ↦ hC t (Ioc_subset_Icc_self ht))
+  have hsupp : ∀ᵐ t ∂ν, t ∈ Icc a b := (withDensity_absolutelyContinuous _ _).ae_le <|
+    (ae_restrict_iff' measurableSet_Ioc).2 (.of_forall fun _ ht ↦ Ioc_subset_Icc_self ht)
+  have hv2 : MemLp v 2 ν := (memLp_two_iff_integrable_sq hvc.aestronglyMeasurable).2 <|
+    integrable_of_continuousOn_of_measure_compl_eq_zero isCompact_Icc (mem_ae_iff.1 hsupp)
+      (hvc.pow 2).continuousOn
   have h := mul_integral_exp_mul_sq_le_of_integral_eq_zero hab hk hkab hψ hψ' hψ''
     (fun t ↦ (hv t).sub_const (⨍ s, v s ∂ν)) hv' (by rw [← hint, integral_sub_average])
-  have hvar := measureReal_univ_mul_integral_norm_sub_average_sq hv2
+  have hvar := hv2.measureReal_univ_mul_integral_norm_sub_average_sq
   have hM : ν.real univ = ∫ t in a..b, Real.exp (ψ t) := by simpa using hint fun _ ↦ 1
   simp only [Real.norm_eq_abs, sq_abs, hint, hM] at hvar
   rw [← hvar, mul_left_comm]
@@ -200,6 +202,17 @@ private theorem continuous_doubleAverage {ψ : ℝ → ℝ} (hψ : Continuous ψ
 private theorem doubleAverage_zero (ψ : ℝ → ℝ) (t : ℝ) : doubleAverage ψ 0 t = ψ t := by
   simp [doubleAverage]
 
+/-- The second difference quotient of a differentiable function is differentiable, and its
+derivative is the second difference quotient of the derivative. -/
+private theorem hasDerivAt_secondDifferenceQuotient {F F' : ℝ → ℝ}
+    (hF : ∀ t, HasDerivAt F (F' t) t) (h t : ℝ) :
+    HasDerivAt (fun t ↦ (F (t + h + h) - F (t + h) - (F (t + h) - F t)) / h / h)
+      ((F' (t + h + h) - F' (t + h) - (F' (t + h) - F' t)) / h / h) t := by
+  have h1 : HasDerivAt (fun t ↦ F (t + h)) (F' (t + h)) t := (hF (t + h)).comp_add_const t h
+  have h2 : HasDerivAt (fun t ↦ F (t + h + h)) (F' (t + h + h)) t :=
+    ((hF (t + h + h)).comp_add_const (t + h) h).comp_add_const t h
+  exact (((h2.sub h1).sub (h1.sub (hF t))).div_const h).div_const h
+
 /-- The iterated average is twice differentiable, and its second derivative is a second
 difference quotient. -/
 private theorem exists_hasDerivAt_doubleAverage {ψ : ℝ → ℝ} (hψ : Continuous ψ) {h : ℝ}
@@ -220,15 +233,10 @@ private theorem exists_hasDerivAt_doubleAverage {ψ : ℝ → ℝ} (hψ : Contin
       integral_comp_add_mul_eq_div (Γ := fun x ↦ (Θ (x + h) - Θ x) / h) (by fun_prop)
         (fun x ↦ (((hΘ (x + h)).comp_add_const x h).sub (hΘ x)).div_const h) hh]
     ring
-  refine ⟨fun t ↦ (Φ (t + h + h) - Φ (t + h) - (Φ (t + h) - Φ t)) / h / h, fun t ↦ ?_,
-    fun t ↦ ?_⟩
-  · rw [heq]
-    exact ((((((hΘ (t + h + h)).comp_add_const (t + h) h).comp_add_const t h).sub
-      ((hΘ (t + h)).comp_add_const t h)).sub
-        (((hΘ (t + h)).comp_add_const t h).sub (hΘ t))).div_const h).div_const h
-  · exact ((((((hΦ (t + h + h)).comp_add_const (t + h) h).comp_add_const t h).sub
-      ((hΦ (t + h)).comp_add_const t h)).sub
-        (((hΦ (t + h)).comp_add_const t h).sub (hΦ t))).div_const h).div_const h
+  refine ⟨fun t ↦ (Φ (t + h + h) - Φ (t + h) - (Φ (t + h) - Φ t)) / h / h, ?_,
+    hasDerivAt_secondDifferenceQuotient hΦ h⟩
+  rw [heq]
+  exact hasDerivAt_secondDifferenceQuotient hΘ h
 
 /-- The inequality for a weight `exp ψ` with `ψ` continuous and concave on a neighbourhood of
 `[a, b]` to the right. -/
@@ -317,14 +325,13 @@ private theorem mul_integral_mul_integral_sub_average_sq_le {f : ℝ → ℝ≥0
     k ^ 2 * ((∫ _, (1 : ℝ) ∂volume.withDensity f) * (∫ t, v t ^ 2 ∂volume.withDensity f) -
         (∫ t, v t ∂volume.withDensity f) ^ 2) ≤
       (∫ _, (1 : ℝ) ∂volume.withDensity f) * ∫ t, deriv v t ^ 2 ∂volume.withDensity f := by
-  obtain ⟨α, β, haα, hαβ, hβb, hpos, hres⟩ := hf.exists_Ioo_of_withDensity h0 hsupp
+  obtain ⟨α, β, haα, hαβ, hβb, hpos, hres⟩ := hf.exists_Ioo_forall_ne_zero_and_ne_top h0 hsupp
   set ν := volume.withDensity f
   -- Exhaust the open interval by compact intervals.
   have hlim {w : ℝ → ℝ} (hw : Continuous w) :
       Tendsto (fun s ↦ ∫ t in Icc (α + s) (β - s), w t ∂ν) (𝓝[>] 0) (𝓝 (∫ t, w t ∂ν)) := by
-    have hint : Integrable w ν := by
-      obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn (hw.continuousOn (s := Icc a b))
-      exact .of_bound hw.aestronglyMeasurable C (hsupp.mono fun t ht ↦ hC t ht)
+    have hint : Integrable w ν := integrable_of_continuousOn_of_measure_compl_eq_zero
+      isCompact_Icc (mem_ae_iff.1 hsupp) hw.continuousOn
     have hα : Tendsto (fun s ↦ α + s) (𝓝[>] 0) (𝓝 α) :=
       (Continuous.tendsto' (by fun_prop) 0 α (by simp)).mono_left nhdsWithin_le_nhds
     have hβ : Tendsto (fun s ↦ β - s) (𝓝[>] 0) (𝓝 β) :=
@@ -357,13 +364,12 @@ theorem HasLogConcaveDensity.integral_sub_average_sq_le {ν : Measure ℝ}
   swap
   · rw [hf.integral_withDensity_eq_zero_of_not_isFiniteMeasure hsupp hfin,
       hf.integral_withDensity_eq_zero_of_not_isFiniteMeasure hsupp hfin, mul_zero]
-  obtain ⟨α, β, haα, hαβ, hβb, -⟩ := hf.exists_Ioo_of_withDensity h0 hsupp
+  obtain ⟨α, β, haα, hαβ, hβb, -⟩ := hf.exists_Ioo_forall_ne_zero_and_ne_top h0 hsupp
   set ν := volume.withDensity f
   have hab : 0 < b - a := by linarith
-  have hv2 : MemLp v 2 ν := by
-    obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn
-      (hv.continuous.continuousOn (s := Icc a b))
-    exact .of_bound hv.continuous.aestronglyMeasurable C (hsupp.mono fun t ht ↦ hC t ht)
+  have hv2 : MemLp v 2 ν := (memLp_two_iff_integrable_sq hv.continuous.aestronglyMeasurable).2 <|
+    integrable_of_continuousOn_of_measure_compl_eq_zero isCompact_Icc (mem_ae_iff.1 hsupp)
+      (hv.continuous.pow 2).continuousOn
   have hM : 0 < ∫ _, (1 : ℝ) ∂ν := by
     have : NeZero ν := ⟨h0⟩
     simp
@@ -375,7 +381,7 @@ theorem HasLogConcaveDensity.integral_sub_average_sq_le {ν : Measure ℝ}
     refine le_of_tendsto (((continuous_pow 2).mul continuous_const).continuousAt.tendsto.mono_left
       nhdsWithin_le_nhds : Tendsto (fun k : ℝ ↦ k ^ 2 * _) (𝓝[<] (Real.pi / (b - a))) _) ?_
     filter_upwards [Ioo_mem_nhdsLT hk0] with k hk
-    have hvar := measureReal_univ_mul_integral_norm_sub_average_sq hv2
+    have hvar := hv2.measureReal_univ_mul_integral_norm_sub_average_sq
     simp only [Real.norm_eq_abs, sq_abs, show ν.real univ = ∫ _, (1 : ℝ) ∂ν by simp] at hvar
     rw [hvar]
     exact mul_integral_mul_integral_sub_average_sq_le hf h0 hsupp hv hk.1

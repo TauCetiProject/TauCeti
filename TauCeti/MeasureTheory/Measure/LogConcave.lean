@@ -14,6 +14,7 @@ import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.SupportingChord
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
+import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Probability.Moments.IntegrableExpMul
 import TauCeti.Topology.Order.OpenInterval
 
@@ -29,8 +30,8 @@ statements. In particular they apply to unnormalized densities as well.
 A nonzero measure on `ℝ` with a log-concave density `f`, carried by a bounded interval, is carried
 by the open interval which is the interior of the support of `f`
 (`TauCeti.LogConcave.exists_Ioo_eq_interior_support`). If the measure is finite, then `f` is finite
-there (`TauCeti.LogConcave.exists_Ioo_of_withDensity`). Otherwise the measure is a multiple of
-Lebesgue measure on that interval by `∞`, and all its Bochner integrals are `0`
+there (`TauCeti.LogConcave.exists_Ioo_forall_ne_zero_and_ne_top`). Otherwise the measure is a
+multiple of Lebesgue measure on that interval by `∞`, and all its Bochner integrals are `0`
 (`TauCeti.LogConcave.integral_withDensity_eq_zero_of_not_isFiniteMeasure`).
 
 The marginal theorem of Prékopa is the key input for both convolution and projection.
@@ -116,13 +117,10 @@ theorem LogConcave.exists_Ioo_eq_interior_support {f : ℝ → ℝ≥0∞} (hf :
     by_contra hemp
     rw [not_nonempty_iff_eq_empty] at hemp
     exact h0 (ae_eq_bot.1 (by simpa [hemp] using hnull))
-  have hsub : I ⊆ Icc a b := by
-    have hz : volume (I ∩ (Icc a b)ᶜ) = 0 := by
-      rw [measure_eq_zero_iff_ae_notMem]
-      filter_upwards [(ae_withDensity_iff hf.measurable).1 hsupp] with t ht h
-      exact h.2 (ht (interior_subset h.1))
-    have := (isOpen_interior.inter isClosed_Icc.isOpen_compl).measure_eq_zero_iff volume |>.1 hz
-    exact fun t ht ↦ by_contra fun h ↦ (this ▸ (⟨ht, h⟩ : t ∈ I ∩ (Icc a b)ᶜ) : t ∈ (∅ : Set ℝ))
+  have hsub : I ⊆ Icc a b :=
+    (isOpen_interior.subset_closure_of_ae_le (μ := volume)
+      (((ae_withDensity_iff hf.measurable).1 hsupp).mono fun _ ht h ↦
+        ht (interior_subset h))).trans_eq isClosed_Icc.closure_eq
   have hIoo : I = Ioo (sInf I) (sSup I) :=
     hconv.isPreconnected.eq_Ioo_csInf_csSup_of_isOpen isOpen_interior hne
       (bddBelow_Icc.mono hsub) (bddAbove_Icc.mono hsub)
@@ -167,7 +165,7 @@ theorem LogConcave.integral_withDensity_eq_zero_of_not_isFiniteMeasure {F : Type
 
 /-- A nonzero finite measure with a log-concave density `f`, carried by `[a, b]`, is carried by
 an open interval inside `[a, b]` on which `f` is positive and finite. -/
-theorem LogConcave.exists_Ioo_of_withDensity {f : ℝ → ℝ≥0∞} (hf : LogConcave f)
+theorem LogConcave.exists_Ioo_forall_ne_zero_and_ne_top {f : ℝ → ℝ≥0∞} (hf : LogConcave f)
     [IsFiniteMeasure (volume.withDensity f)] (h0 : volume.withDensity f ≠ 0) {a b : ℝ}
     (hsupp : ∀ᵐ t ∂volume.withDensity f, t ∈ Icc a b) :
     ∃ α β, a ≤ α ∧ α < β ∧ β ≤ b ∧ (∀ t ∈ Ioo α β, f t ≠ 0 ∧ f t ≠ ∞) ∧

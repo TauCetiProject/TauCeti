@@ -322,9 +322,12 @@ private theorem W1p.norm_value_sub_const_setAverage_le (u : W1p μ Ω 2)
     ‖W1p.value u - Lp.const 2 (μ.restrict (Ω : Set E)) (⨍ y in Ω, W1p.value u y ∂μ)‖ ≤
       diam (Ω : Set E) / Real.pi * ‖W1p.gradient u‖ := by
   -- Both sides are continuous in `u`, so test functions of the whole space suffice.
-  have hdense := Wkp.denseRange_restrictL_ofTestFunctionₗ_top_of_convex (mu := μ) (p := 2)
-    ENNReal.ofNat_ne_top 1 hΩ
-  simp only [Wkp.restrictL_one, Wkp.ofTestFunctionₗ_one] at hdense
+  have hdense : DenseRange fun φ ↦
+      W1p.restrictL (le_top : Ω ≤ ⊤) (W1p.ofTestFunctionₗ μ ⊤ 2 φ) := by
+    have h := Wkp.denseRange_restrictL_ofTestFunctionₗ_top_of_convex (mu := μ) (p := 2)
+      ENNReal.ofNat_ne_top 1 hΩ
+    simp only [Wkp.restrictL_one, Wkp.ofTestFunctionₗ_one] at h
+    exact h
   refine hdense.induction_on (p := fun w : W1p μ Ω 2 ↦
     ‖W1p.value w - Lp.const 2 (μ.restrict (Ω : Set E)) (⨍ y in Ω, W1p.value w y ∂μ)‖ ≤
       diam (Ω : Set E) / Real.pi * ‖W1p.gradient w‖) u (isClosed_le ?_ ?_) fun φ ↦ ?_
@@ -338,8 +341,6 @@ private theorem W1p.norm_value_sub_const_setAverage_le (u : W1p μ Ω 2)
     have havg : ⨍ y in Ω, W1p.value w y ∂μ = ⨍ y in Ω, φ y ∂μ := average_congr hval
     have hsq := hΩ.setIntegral_sub_setAverage_sq_le (μ := μ) hb
       (φ.contDiff.of_le (by simp) : ContDiff ℝ 1 (φ : E → ℝ))
-    change ‖W1p.value w - Lp.const 2 (μ.restrict (Ω : Set E)) (⨍ y in Ω, W1p.value w y ∂μ)‖ ≤
-      diam (Ω : Set E) / Real.pi * ‖W1p.gradient w‖
     rw [← pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero, mul_pow,
       ← Lp.integral_norm_sq_eq_norm_sq, ← Lp.integral_norm_sq_eq_norm_sq, havg]
     refine (integral_congr_ae ?_).trans_le (hsq.trans_eq (congrArg _ (integral_congr_ae ?_)))
