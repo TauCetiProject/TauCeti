@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Presentable.LocallyPresentable
+public import Mathlib.CategoryTheory.SmallObject.Basic
 public import TauCeti.CategoryTheory.MorphismProperty.WeakFactorizationSystem
 
 /-!
@@ -25,7 +26,7 @@ construction. This file shows that the condition is automatic once the sources a
 * `MorphismProperty.hasSmallObjectArgument_of_isLocallyPresentable`: in a locally presentable
   category, every small class of morphisms permits the small object argument.
 
-Combined with `MorphismProperty.isWeakFactorizationSystem_llp_rlp_of_hasSmallObjectArgument`, every
+Combined with the instance `MorphismProperty.isWeakFactorizationSystem_llp_rlp`, every
 small class `I` in a locally presentable category generates a weak factorization system
 `(I.rlp.llp, I.rlp)`, whose left class consists of the retracts of transfinite compositions of
 pushouts of coproducts of morphisms of `I` (`MorphismProperty.llp_rlp_of_hasSmallObjectArgument`).
