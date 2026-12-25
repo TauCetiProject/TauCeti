@@ -64,8 +64,8 @@ theorem circleIntegrable_of_tendsto_circleMap (hR : 0 < R)
 
 /-- A function continuous from within the open disc at all but countably many points of its
 boundary circle has radial limits at almost every point of the circle. -/
-theorem ae_tendsto_circleMap_of_continuousWithinAt_off_countable (hR : 0 < R)
-    {s : Set ℂ} (hs : s.Countable)
+theorem ae_tendsto_circleMap_of_continuousWithinAt_off_countable {X : Type*}
+    [TopologicalSpace X] {f : ℂ → X} (hR : 0 < R) {s : Set ℂ} (hs : s.Countable)
     (hcont : ∀ z ∈ sphere c R \ s, ContinuousWithinAt f (ball c R) z) :
     ∀ᵐ θ, Tendsto (fun r ↦ f (circleMap c r θ)) (𝓝[<] R) (𝓝 (f (circleMap c R θ))) := by
   filter_upwards [(hs.preimage_circleMap c hR.ne').ae_notMem volume] with θ hθ
