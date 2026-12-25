@@ -19,8 +19,7 @@ A partial isomorphism `φ`, an isomorphism between dense opens of `X` and `Y` (M
 For the composite `φ.trans ψ` of partial isomorphisms (Mathlib's
 `AlgebraicGeometry.Scheme.PartialIso.trans`), the inverse is `ψ.symm.trans φ.symm`, and on its
 source the composite is `ψ` after `φ`: the source lies in that of `φ`, which maps it into the
-source of `ψ` (`AlgebraicGeometry.Scheme.PartialIso.transSourceRestrict`). For `X` reduced and `Y`
-separated, a partial isomorphism with the rational map of a morphism `f` is `f` on its source.
+source of `ψ` (`AlgebraicGeometry.Scheme.PartialIso.transSourceRestrict`).
 
 ## Main results
 
@@ -40,8 +39,6 @@ separated, a partial isomorphism with the rational map of a morphism `f` is `f` 
 * `AlgebraicGeometry.Scheme.PartialIso.transSourceRestrict`: the restriction of `φ` to the source
   of `φ.trans ψ`, as a morphism into the source of `ψ`, with `transSourceRestrict_ι` and
   `transSourceRestrict_iso_hom`.
-* `AlgebraicGeometry.Scheme.PartialIso.iso_hom_ι_of_toRationalMap_eq`: for `X` reduced and `Y`
-  separated, a partial isomorphism with the rational map of a morphism `f` is `f` on its source.
 -/
 
 public section
@@ -193,14 +190,5 @@ theorem transSourceRestrict_iso_hom (φ : X.PartialIso Y) (ψ : Y.PartialIso Z) 
   simp [transSourceRestrict, this]
 
 end Trans
-
-/-- For `X` reduced and `Y` separated, a partial isomorphism `φ` whose rational map is that of a
-morphism `f : X ⟶ Y` is `f` on its source. -/
-theorem iso_hom_ι_of_toRationalMap_eq [IsReduced X] [Y.IsSeparated] {φ : X.PartialIso Y}
-    {f : X ⟶ Y} (h : φ.toRationalMap = f.toRationalMap) :
-    φ.iso.hom ≫ φ.target.ι = φ.source.ι ≫ f :=
-  (PartialMap.equiv_toPartialMap_iff_of_isSeparated (Limits.terminal.from X)
-    (Limits.terminal.from Y) (Limits.terminal.hom_ext _ _)).1
-    (PartialMap.toRationalMap_eq_iff.1 h)
 
 end AlgebraicGeometry.Scheme.PartialIso

@@ -61,7 +61,8 @@ every closed subscheme through which the morphism factors
   `TauCeti.AlgebraicGeometry.IsModification.partialIso` of a modification, and, passing to
   inverses, when `φ` is proper birational and `ψ⁻¹` is a proper morphism on its source. For `X`
   reduced and `Y` separated, `φ` is `f` on its source as soon as it has the rational map of `f`
-  (`AlgebraicGeometry.Scheme.PartialIso.iso_hom_ι_of_toRationalMap_eq`).
+  (Mathlib's `AlgebraicGeometry.Scheme.PartialMap.toRationalMap_eq_iff` and
+  `AlgebraicGeometry.Scheme.PartialMap.equiv_toPartialMap_iff_of_isSeparated`).
 
 ## Main definitions
 
