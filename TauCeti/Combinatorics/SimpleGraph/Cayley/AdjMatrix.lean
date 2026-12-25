@@ -14,6 +14,11 @@ import TauCeti.Combinatorics.SimpleGraph.Cayley.Basic
 
 For a symmetric connection set avoiding the identity, the adjacency matrix is the group
 matrix of its indicator function.
+
+## Main results
+
+* `TauCeti.adjMatrix_mulCayley`: the adjacency matrix of the Cayley graph of `S` has the entry `1`
+  at `(x, y)` when `x⁻¹ * y ∈ S` and `0` otherwise.
 -/
 
 public section

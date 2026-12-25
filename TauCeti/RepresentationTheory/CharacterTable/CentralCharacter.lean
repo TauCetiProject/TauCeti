@@ -52,6 +52,8 @@ centre, and is `TauCeti.isClassEigenrow_classSumRow` applied to a central charac
 * `Representation.sum_mul_character_mul_mul_character_one`: for a class function `f`, the identity
   `(∑_g f(g) χ(x g)) · χ(1) = (∑_g f(g) χ(g)) · χ(x)`, the trace form of the scalar action of the
   central element `∑_g f(g) g`.
+* `Representation.sum_classFunction_smul_eq_smul_one`: for a class function `f`, the operator
+  `∑_g f(g) ρ(g)` is the scalar `d⁻¹ ∑_g f(g) χ(g)` if the degree `d` is nonzero in `k`.
 * `TauCeti.Representation.isIntegral_centralCharacter_classSumCenter`: the values of the central
   character on the class sums are algebraic integers.
 * `TauCeti.Representation.centralCharacter_trivial_classSumCenter`: the worked case of the trivial
@@ -234,8 +236,8 @@ open TauCeti TauCeti.Representation
 /-- **A class function acts on an irreducible representation by a scalar.** If the degree `d` of
 the irreducible representation `ρ` is nonzero in `k`, the operator `∑_g f(g) ρ(g)` of a class
 function `f` is the scalar `d⁻¹ ∑_g f(g) χ(g)`. -/
-theorem sum_smul_eq_smul_one {k G V : Type*} [Field k] [IsAlgClosed k] [Group G] [Fintype G]
-    [AddCommGroup V] [Module k V]
+theorem sum_classFunction_smul_eq_smul_one {k G V : Type*} [Field k] [IsAlgClosed k] [Group G]
+    [Fintype G] [AddCommGroup V] [Module k V]
     (ρ : Representation k G V) [ρ.IsIrreducible] (hd : (finrank k V : k) ≠ 0)
     (f : ClassFunction k G) :
     ∑ g, f.val g • ρ g = ((finrank k V : k)⁻¹ * ∑ g, f.val g * ρ.character g) • 1 := by

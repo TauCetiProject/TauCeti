@@ -39,6 +39,9 @@ eigenvalues of arithmetic and geometric Frobenius.
 
 ## Main results
 
+* `Representation.charpoly_sum_of_finrank_eq_one`, `Finset.charpoly_sum_trivial`: the
+  characteristic polynomial of a sum of operators `∑ s ∈ S, ρ s` of a representation of degree
+  one, and of the trivial one.
 * `Representation.Equiv.charpoly_apply_eq`, `Representation.Equiv.det_apply_eq`: invariance of
   the characteristic polynomial and of the determinant under isomorphism.
 * `Representation.isUnit_det_apply`: a group element acts with a unit determinant.

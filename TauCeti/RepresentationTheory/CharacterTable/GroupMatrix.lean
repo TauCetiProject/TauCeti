@@ -20,7 +20,8 @@ import TauCeti.RepresentationTheory.CharacterTable.Fourier
 
 A function `f` on a finite group `G` with values in a commutative ring `k` gives the **group
 matrix** `(f(x⁻¹ y))_{x, y}`. In the basis of the inverses of the group elements it is the matrix
-of left multiplication by `a = ∑_g f(g) e_g` on the group algebra `k[G]`.
+of left multiplication by `a = ∑_g f(g) e_g` on the group algebra `k[G]`
+(`TauCeti.Matrix.charpoly_of_inv_mul_eq_charpoly_mulLeft`).
 
 Let `k` be an algebraically closed field in which `|G|` is invertible, and `ρᵢ` a complete family
 of irreducible representations of `G`. The Fourier transform `k[G] ≃ Π i, End(Vᵢ)`
@@ -29,15 +30,12 @@ the blocks `ρᵢ(a) = ∑_g f(g) ρᵢ(g)`, and left multiplication on `End(V�
 action on `Vᵢ`. So the characteristic polynomial of the group matrix is the product of the
 characteristic polynomials of the blocks, each to the power `dim Vᵢ`. This is Frobenius's
 factorization of the group determinant, for the characteristic polynomial. For a class function
-`f` the blocks are scalars, by Schur's lemma, and taking traces gives their values.
+`f` the blocks are scalars, by Schur's lemma
+(`Representation.sum_classFunction_smul_eq_smul_one`), and taking traces gives their values.
 
 ## Main results
 
-* `TauCeti.charpoly_of_inv_mul_eq_charpoly_mulLeft`: the group matrix of `f` and left
-  multiplication by `∑_g f(g) e_g` have the same characteristic polynomial.
 * `TauCeti.charpoly_of_inv_mul`: the factorization over the irreducible representations.
-* `Representation.sum_smul_eq_smul_one`: a class function acts on an irreducible
-  representation by a scalar.
 * `TauCeti.ClassFunction.charpoly_of_inv_mul`: the factorization for a class function into powers
   of linear factors.
 
@@ -56,6 +54,13 @@ namespace TauCeti
 
 universe u v w
 
+/-- Left multiplication on an algebra, as the value of the algebra homomorphism `Algebra.lmul` and
+as `LinearMap.mulLeft`. -/
+private theorem lmul_eq_mulLeft {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] (a : A) :
+    Algebra.lmul R A a = LinearMap.mulLeft R a := by
+  ext x
+  simp
+
 section Complete
 
 variable {k : Type u} {G : Type v} [Field k] [IsAlgClosed k] [Group G] [Fintype G] [DecidableEq G]
@@ -70,15 +75,12 @@ theorem charpoly_of_inv_mul (ρ : ∀ i, Representation k G (V i)) [∀ i, (ρ i
     (hcard : Nat.card ι = Nat.card (ConjClasses G)) (f : G → k) :
     (Matrix.of fun x y : G ↦ f (x⁻¹ * y)).charpoly =
       ∏ i, (∑ g, f g • ρ i g).charpoly ^ finrank k (V i) := by
-  set a : k[G] := ∑ g, MonoidAlgebra.single g (f g) with ha
   let F := fourierAlgEquiv ρ hind hcard
-  -- The Fourier transform carries left multiplication by `a` to that by its blocks.
-  rw [charpoly_of_inv_mul_eq_charpoly_mulLeft, ← LinearEquiv.charpoly_conj F.toLinearEquiv,
-    AlgEquiv.linearEquivConj_mulLeft]
-  change (Algebra.lmul k _ (F a)).charpoly = _
-  rw [Algebra.charpoly_lmul_pi]
-  change (∏ i, (LinearMap.mulLeft k (F a i)).charpoly) = _
-  simp [F, ha]
+  -- The Fourier transform carries left multiplication by `∑_g f(g) e_g` to that by the blocks.
+  rw [Matrix.charpoly_of_inv_mul_eq_charpoly_mulLeft, ← LinearEquiv.charpoly_conj F.toLinearEquiv,
+    AlgEquiv.linearEquivConj_mulLeft, ← lmul_eq_mulLeft, Algebra.charpoly_lmul_pi]
+  simp only [lmul_eq_mulLeft, LinearMap.charpoly_mulLeft]
+  simp [F]
 
 end Complete
 
@@ -104,7 +106,7 @@ theorem charpoly_of_inv_mul [DecidableEq G] [Invertible (Nat.card G : k)] {ι : 
   have hd : (finrank k (V i) : k) ≠ 0 := by
     rw [← (ρ i).char_one]
     exact (ρ i).isUnit_char_one.ne_zero
-  rw [(ρ i).sum_smul_eq_smul_one hd f,
+  rw [(ρ i).sum_classFunction_smul_eq_smul_one hd f,
     LinearMap.charpoly_eq_pow_of_isNilpotent_sub_smul _ _ (by rw [sub_self]; exact .zero),
     ← pow_mul, sq]
 
