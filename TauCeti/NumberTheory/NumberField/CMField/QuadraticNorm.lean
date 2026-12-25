@@ -52,7 +52,7 @@ Adapted from `New.Variety.pow_smul_conj_pow_smul_eq_zero` in
 `src/Lib/Shimura/CongruenceRelation/HeckeNeighbours.lean` of the Riemann Hypothesis project of the
 Lean community (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, at commit
 `bc0e48a9c6`), which descends from grh-lean (https://github.com/lsernau/grh-lean). -/
-theorem pow_smul_conj_pow_smul_eq_zero {K L : Type*} [Field K] [NumberField K] [IsCMField K]
+theorem pow_smul_complexConj_pow_smul_eq_zero {K L : Type*} [Field K] [NumberField K] [IsCMField K]
     [Algebra.IsQuadraticExtension ℚ K] [Field L] [Algebra K L] {P : Ideal (𝓞 L)} [P.IsPrime]
     {M : Type*} [AddCommGroup M] [Module (𝓞 L) M] {x : 𝓞 K} (hx : algebraMap (𝓞 K) (𝓞 L) x ∈ P)
     {l : ℕ} (hl : l.Prime) (hlP : (l : 𝓞 L) ∈ P) {n : ℕ} {s : M} (hs : l ^ n • s = 0) :

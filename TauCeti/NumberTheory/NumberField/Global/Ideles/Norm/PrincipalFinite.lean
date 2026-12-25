@@ -15,14 +15,14 @@ import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 Let `K` be a number field. A finite idele `a` of `ℚ`, read in `𝔸ᶠ[K]`, becomes the image of a
 unit of `Ô_ℚ` after multiplication by some rational `c > 0`
 (`NumberField.exists_pos_algebraMap_mul_finiteAdeleExtension_eq`). This `c` is the idele norm of
-`a` (`TauCeti.GlobalNumberFields.cast_eq_coe_ideleNorm_ofFiniteIdele`), so it is unique and can be
-computed place by place. The proof uses the product formula for the principal finite idele `c`
+`a` (`TauCeti.GlobalNumberFields.ratCast_eq_coe_ideleNorm_ofFiniteIdele`), so it is unique and can
+be computed place by place. The proof uses the product formula for the principal finite idele `c`
 (`NumberField.FiniteAdeleRing.unitEmbedding_norm_eq_inv_abs_norm`).
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.cast_eq_coe_ideleNorm_ofFiniteIdele`: if `c > 0` is rational and `c a`
-  is the image of a unit of `Ô_ℚ`, then `c` is the idele norm of `a`.
+* `TauCeti.GlobalNumberFields.ratCast_eq_coe_ideleNorm_ofFiniteIdele`: if `c > 0` is rational and
+  `c a` is the image of a unit of `Ô_ℚ`, then `c` is the idele norm of `a`.
 
 ## Attribution
 
@@ -44,7 +44,7 @@ variable {K : Type*} [Field K] [NumberField K]
 /-- **The rational multiple of a finite idele of `ℚ` that is a unit.** Let `a` be a finite idele of
 `ℚ` and `c > 0` a rational number. If `c a`, read in `𝔸ᶠ[K]` for a number field `K`, is the image of
 a unit of `Ô_ℚ`, then `c` is the idele norm of `a`. -/
-theorem cast_eq_coe_ideleNorm_ofFiniteIdele {c : ℚ} (hc : 0 < c) {ε : (integralAdeles ℤ ℚ)ˣ}
+theorem ratCast_eq_coe_ideleNorm_ofFiniteIdele {c : ℚ} (hc : 0 < c) {ε : (integralAdeles ℤ ℚ)ˣ}
     {a : (𝔸ᶠ[ℚ])ˣ}
     (h : algebraMap K 𝔸ᶠ[K] c * finiteAdeleExtension (𝓞 ℚ) ℚ (𝓞 K) K a = zhatUnitsMap K ε) :
     (c : ℝ) = ((ideleNorm (IdeleGroup.ofFiniteIdele (𝓞 ℚ) ℚ a) : ℝ≥0) : ℝ) := by

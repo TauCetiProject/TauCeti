@@ -63,7 +63,7 @@ theorem exists_smul_star_conjScalar_mul_self_eq [IsCMField K₀] [Algebra.IsQuad
   obtain ⟨c', hc', ε, h⟩ := exists_pos_algebraMap_mul_finiteAdeleExtension_eq E
     (Units.map (finiteAdeleNorm ℚ K₀) y)
   -- the positive rational multiplier of `Y` is the idele norm of `N_{K₀/ℚ}(y)`
-  have h₂ := cast_eq_coe_ideleNorm_ofFiniteIdele hc' h
+  have h₂ := ratCast_eq_coe_ideleNorm_ofFiniteIdele hc' h
   rw [← Units.ideleNormMap_ofFiniteIdele, ideleNorm_ideleNormMap, ← hc] at h₂
   refine ⟨ε, ?_⟩
   rw [← Rat.cast_injective h₂, star_conjScalar_mul_self, smul_smul, ← h, Units.coe_map]
