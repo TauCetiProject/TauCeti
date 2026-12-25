@@ -63,8 +63,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- The circle integral of `z ^ s F(z)` over `|z| = ρ` is `i ∫_{-π}^{π} g(log ρ + i y) dy` for
 `g(w) = e^{(1 + s) w} F(e^w)`: on `(-π, π]` the principal power of `ρ e^{i y}` is
-`e^{s (log ρ + i y)}`. -/
-private theorem circleIntegral_cpow_smul_eq {ρ : ℝ} (hρ : 0 < ρ) (s : ℂ) (F : ℂ → E) :
+`e^{s (log ρ + i y)}`. The integrand on the right is continuous in `y` across `± π`, unlike the
+principal power on the left. -/
+theorem circleIntegral_cpow_smul_eq_smul_intervalIntegral_exp {ρ : ℝ} (hρ : 0 < ρ)
+    (s : ℂ) (F : ℂ → E) :
     (∮ z in C(0, ρ), z ^ s • F z) =
       I • ∫ y in -π..π, exp ((1 + s) * (Real.log ρ + y * I)) • F (exp (Real.log ρ + y * I)) := by
   rw [← TauCeti.integral_neg_pi_pi_eq_circleIntegral, ← intervalIntegral.integral_smul]
@@ -134,7 +136,8 @@ theorem circleIntegral_cpow_smul_sub_circleIntegral_cpow_smul {F : ℂ → E}
     (hexp.differentiableOn.smul (hFd.comp differentiable_exp.differentiableOn hmo))
   simp only [hg] at hrect
   -- The vertical sides are the two circle integrals.
-  rw [← circleIntegral_cpow_smul_eq hr, ← circleIntegral_cpow_smul_eq hε] at hrect
+  rw [← circleIntegral_cpow_smul_eq_smul_intervalIntegral_exp hr,
+    ← circleIntegral_cpow_smul_eq_smul_intervalIntegral_exp hε] at hrect
   -- The horizontal sides are the edges of the cut, after the substitution `t = e^x`.
   have hside {c : ℝ} (hc : exp (c * I) = -1) :
       (∫ x in Real.log ε..Real.log r, exp ((1 + s) * (x + c * I)) • F (exp (x + c * I))) =
