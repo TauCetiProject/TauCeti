@@ -91,13 +91,6 @@ theorem IsHermitian.exists_eq_real_smul_of_eq_smul {ι 𝕜 : Type*} [RCLike �
     refine ⟨RCLike.re c, ?_⟩
     rw [hc, RCLike.conj_eq_iff_re.mp (by simpa [RCLike.star_def] using hc_conj)]
 
-/-- For square matrices `S` and `T`, the matrix `S * Tᴴ + T * Sᴴ` is Hermitian. -/
-theorem isHermitian_mul_conjTranspose_add_mul_conjTranspose {n α : Type*} [Fintype n]
-    [NonUnitalSemiring α] [StarRing α] (S T : Matrix n n α) :
-    (S * Tᴴ + T * Sᴴ).IsHermitian := by
-  rw [IsHermitian, conjTranspose_add, conjTranspose_mul, conjTranspose_mul,
-    conjTranspose_conjTranspose, conjTranspose_conjTranspose, add_comm]
-
 /-- If the principal submatrices of `M` avoiding `u` and avoiding `v` are Hermitian, `u ≠ v`,
 then the entries of `M` are conjugate-symmetric away from the positions `(u, v)` and `(v, u)`. -/
 theorem star_apply_eq_of_isHermitian_submatrix_ne {ι R : Type*} [Star R] {M : Matrix ι ι R}

@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Bilinear
-import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 
 /-!
 # The derivative of the triangular Gram map
@@ -64,9 +63,12 @@ def lowerGramPolar :
     selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) →L[ℝ]
       selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) →L[ℝ]
         selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) :=
+  have h (A B : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
+      IsSelfAdjoint (lowerPart A * (lowerPart B)ᴴ + lowerPart B * (lowerPart A)ᴴ) := by
+    simpa only [star_eq_conjTranspose, conjTranspose_mul, conjTranspose_conjTranspose] using
+      IsSelfAdjoint.add_star_self (lowerPart A * (lowerPart B)ᴴ)
   (LinearMap.mk₂ ℝ
-    (fun A B ↦ ⟨lowerPart A * (lowerPart B)ᴴ + lowerPart B * (lowerPart A)ᴴ,
-      (isHermitian_mul_conjTranspose_add_mul_conjTranspose _ _).isSelfAdjoint⟩)
+    (fun A B ↦ ⟨lowerPart A * (lowerPart B)ᴴ + lowerPart B * (lowerPart A)ᴴ, h A B⟩)
     (fun A B C ↦ Subtype.ext (by
       simp only [lowerPart_add, conjTranspose_add, add_mul, mul_add, Submodule.coe_add]; abel))
     (fun c A B ↦ Subtype.ext (by simp))
