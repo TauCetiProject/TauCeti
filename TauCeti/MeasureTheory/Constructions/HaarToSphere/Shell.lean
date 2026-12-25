@@ -22,6 +22,12 @@ continuity is assumed, only measurability, so the statements hold for almost eve
 
 ## Main declarations
 
+* `TauCeti.isOpen_preimage_norm_Ioo`, `TauCeti.measurableSet_preimage_norm_Ioo`: the shell is open,
+  hence measurable.
+* `TauCeti.closure_preimage_norm_Ioo_subset`, `TauCeti.isCompact_closure_preimage_norm_Ioo`: its
+  closure lies in the closed shell, and is compact in a proper space.
+* `TauCeti.norm_smul_mem_Ioo_of_mem_sphere`: for `r ∈ (a, b)` the sphere of radius `r` lies in the
+  shell.
 * `MeasureTheory.Measure.ae_restrict_Ioo_ae_toSphere_of_ae`: a property that holds almost
   everywhere on the shell holds almost everywhere on almost every sphere.
 * `TauCeti.setLIntegral_preimage_norm_Ioo_eq`: integration over the shell, with the radius
@@ -42,14 +48,41 @@ open scoped ENNReal
 
 namespace TauCeti
 
+section Set
+
+variable {E : Type*} [SeminormedAddCommGroup E] {a b : ℝ}
+
+/-- The shell `{a < ‖x‖ < b}` is open. -/
+theorem isOpen_preimage_norm_Ioo : IsOpen ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b) :=
+  isOpen_Ioo.preimage continuous_norm
+
+/-- The shell `{a < ‖x‖ < b}` is measurable. -/
+theorem measurableSet_preimage_norm_Ioo [MeasurableSpace E] [OpensMeasurableSpace E] :
+    MeasurableSet ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b) :=
+  isOpen_preimage_norm_Ioo.measurableSet
+
+/-- The closure of the shell `{a < ‖x‖ < b}` lies in the closed shell `{a ≤ ‖x‖ ≤ b}`. -/
+theorem closure_preimage_norm_Ioo_subset :
+    closure ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b) ⊆ (fun x : E ↦ ‖x‖) ⁻¹' Icc a b :=
+  closure_minimal (preimage_mono Ioo_subset_Icc_self) (isClosed_Icc.preimage continuous_norm)
+
+/-- In a proper space the shell `{a < ‖x‖ < b}` has compact closure. -/
+theorem isCompact_closure_preimage_norm_Ioo [ProperSpace E] :
+    IsCompact (closure ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b)) :=
+  (isCompact_closedBall (0 : E) b).of_isClosed_subset isClosed_closure fun _ hx ↦
+    mem_closedBall_zero_iff.2 (closure_preimage_norm_Ioo_subset hx).2
+
+/-- For `r ∈ (a, b)` and `0 ≤ a`, the sphere of radius `r`, parametrized by the unit sphere, lies in
+the shell `{a < ‖x‖ < b}`. -/
+theorem norm_smul_mem_Ioo_of_mem_sphere [NormedSpace ℝ E] (ha : 0 ≤ a) {r : ℝ} (hr : r ∈ Ioo a b)
+    (θ : sphere (0 : E) 1) : ‖r • (θ : E)‖ ∈ Ioo a b := by
+  rwa [norm_smul_of_mem_sphere (ha.trans hr.1.le)]
+
+end Set
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   {a b : ℝ}
-
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
-private theorem measurableSet_preimage_norm_Ioo :
-    MeasurableSet ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b) :=
-  measurable_norm measurableSet_Ioo
 
 /-- **Almost everywhere on a shell is almost everywhere on almost every sphere.** -/
 theorem _root_.MeasureTheory.Measure.ae_restrict_Ioo_ae_toSphere_of_ae (μ : Measure E)
@@ -63,9 +96,8 @@ theorem _root_.MeasureTheory.Measure.ae_restrict_Ioo_ae_toSphere_of_ae (μ : Mea
     r • (θ : E) ∈ (fun x : E ↦ ‖x‖) ⁻¹' Ioo a b → P (r • (θ : E))).1 h
   rw [ae_restrict_iff' measurableSet_Ioo]
   filter_upwards [h'] with r hr hrI
-  have hr0 := ha.trans_lt hrI.1
-  filter_upwards [hr hr0] with θ hθ
-  exact hθ (by rwa [mem_preimage, norm_smul_of_mem_sphere hr0.le])
+  filter_upwards [hr (ha.trans_lt hrI.1)] with θ hθ
+  exact hθ (norm_smul_mem_Ioo_of_mem_sphere ha hrI θ)
 
 /-- The restrictions to almost every sphere of a function that is almost everywhere measurable on
 the shell are almost everywhere measurable. -/
@@ -107,7 +139,7 @@ theorem setLIntegral_preimage_norm_Ioo_eq {f : E → ℝ≥0∞} (ha : 0 ≤ a)
   have _ : Measurable fun q : sphere (0 : E) 1 × ℝ ↦ F (q.2 • (q.1 : E)) :=
     hm.comp (by fun_prop)
   calc ∫⁻ x in (fun x : E ↦ ‖x‖) ⁻¹' Ioo a b, f x ∂μ
-      = ∫⁻ x, ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b).indicator (F) x ∂μ := by
+      = ∫⁻ x, ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b).indicator F x ∂μ := by
         rw [lintegral_indicator measurableSet_preimage_norm_Ioo]
         exact lintegral_congr_ae hfF
     _ = ∫⁻ θ : sphere (0 : E) 1, ∫⁻ r in Ioo a b,
@@ -115,11 +147,11 @@ theorem setLIntegral_preimage_norm_Ioo_eq {f : E → ℝ≥0∞} (ha : 0 ≤ a)
         rw [lintegral_eq_lintegral_toSphere_lintegral_Ioi
           (hm.indicator measurableSet_preimage_norm_Ioo)]
         refine lintegral_congr fun θ ↦ ?_
-        rw [← show Ioo a b ∩ Ioi 0 = Ioo a b from
-            inter_eq_left.2 (Ioo_subset_Ioi_self.trans (Ioi_subset_Ioi ha)),
-          ← setLIntegral_indicator measurableSet_Ioo,
-          show Ioo a b ∩ Ioi 0 = Ioo a b from
-            inter_eq_left.2 (Ioo_subset_Ioi_self.trans (Ioi_subset_Ioi ha))]
+        have hIoo : Ioo a b ∩ Ioi 0 = Ioo a b :=
+          inter_eq_left.2 (Ioo_subset_Ioi_self.trans (Ioi_subset_Ioi ha))
+        -- On the ray through `θ`, the indicator of the shell is that of `(a, b)`.
+        refine Eq.trans ?_ ((setLIntegral_indicator measurableSet_Ioo fun r ↦
+          ENNReal.ofReal (r ^ (finrank ℝ E - 1)) * F (r • (θ : E))).trans (by rw [hIoo]))
         refine setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
         by_cases hrI : r ∈ Ioo a b
         · rw [indicator_of_mem hrI, indicator_of_mem (by

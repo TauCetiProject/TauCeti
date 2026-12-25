@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.Homotopy.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.NearestPoint
+public import TauCeti.Topology.Algebra.Group.Basic
+public import TauCeti.Topology.Homotopy.HomotopyClassGroup.Basic
 import TauCeti.Topology.Homotopy.Affine
 
 /-!
@@ -19,30 +21,21 @@ continuous maps `f, g : X → G` from any space with `‖f x - g x‖ < ε` for 
 `ClosedSubgroup.matrixNearestPoint` is continuous, and the retraction moves the affine homotopy
 into `G`.
 
-The file also packages a continuous matrix-valued map with values in `G` as a continuous map into
-`G` (`ClosedSubgroup.exists_continuousMap_coe_eq`).
+Consequently, if continuous maps into `G` converge uniformly, then their homotopy classes are
+eventually that of the limit (`ClosedSubgroup.exists_eventually_mk_eq_of_tendstoUniformly`).
 -/
 
 public section
 
 noncomputable section
 
-open Metric Set
-open scoped Matrix.Norms.Frobenius
+open Filter Metric Set TauCeti
+open scoped Matrix.Norms.Frobenius Topology
 
 namespace ClosedSubgroup
 
 variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
   {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)}
-
-/-- A continuous matrix-valued map with values in `G` is a continuous map into `G`. -/
-theorem exists_continuousMap_coe_eq {X : Type*} [TopologicalSpace X] {f : X → Matrix n n 𝕜}
-    (hf : Continuous f)
-    (hG : ∀ x, f x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) :
-    ∃ g : C(X, G), ∀ x, ((g x : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜) = f x := by
-  choose g hgG hg using hG
-  exact ⟨⟨fun x ↦ ⟨g x, hgG x⟩, continuous_induced_rng.2 (continuous_induced_rng.2
-    (hf.congr fun x ↦ (hg x).symm))⟩, hg⟩
 
 variable (G) in
 /-- **Uniformly close maps into `G` are homotopic.** For a closed subgroup `G` of `U(n)` there is
@@ -69,5 +62,30 @@ theorem exists_pos_forall_homotopic_of_norm_sub_lt :
     exact G.matrixNearestPoint_coe (f x).property
   · rw [Function.comp_apply, H.apply_one]
     exact G.matrixNearestPoint_coe (g x).property
+
+/-- **Homotopy classes are locally constant under uniform convergence.** If continuous maps `W j`
+with values in `G` converge uniformly to `f`, then `f` is a continuous map into `G`, and its
+homotopy class is eventually that of `W j`. The class of `W j` is given as `c j`. -/
+theorem exists_eventually_mk_eq_of_tendstoUniformly {X ι : Type*} [TopologicalSpace X]
+    {l : Filter ι} [l.NeBot] {W : ι → X → Matrix n n 𝕜} {f : X → Matrix n n 𝕜}
+    {c : ι → HomotopyClassGroup X G} (hW : ∀ j, Continuous (W j))
+    (hWG : ∀ j x, W j x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G)
+    (hf : TendstoUniformly W f l)
+    (hc : ∀ j (h : C(X, G)), (∀ x, ((h x : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜) = W j x) →
+      HomotopyClassGroup.mk X G h = c j) :
+    ∃ g : C(X, G), (∀ x, ((g x : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜) = f x) ∧
+      ∀ᶠ j in l, c j = HomotopyClassGroup.mk X G g := by
+  obtain ⟨ε, hε, hεG⟩ := G.exists_pos_forall_homotopic_of_norm_sub_lt
+  obtain ⟨g, hg⟩ := exists_continuousMap_coe_eq (G := G)
+    (hf.continuous (Eventually.of_forall hW).frequently) fun x ↦
+      G.isCompact_image_coe_matrix.isClosed.mem_of_tendsto (hf.tendsto_at x)
+        (Eventually.of_forall fun j ↦ hWG j x)
+  refine ⟨g, hg, ?_⟩
+  filter_upwards [Metric.tendstoUniformly_iff.1 hf ε hε] with j hj
+  obtain ⟨h, hh⟩ := exists_continuousMap_coe_eq (G := G) (hW j) (hWG j)
+  rw [← hc j h hh]
+  refine HomotopyClassGroup.mk_eq_mk_iff.2 (hεG _ _ fun x ↦ ?_)
+  rw [hg, hh, ← dist_eq_norm, dist_comm]
+  exact hj x
 
 end ClosedSubgroup

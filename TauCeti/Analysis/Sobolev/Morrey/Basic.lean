@@ -61,6 +61,8 @@ inequality, bounds `u` itself by its `W^{1,p}` norm.
 * `TauCeti.exists_enorm_le_rpow_mul_eLpNorm_add_rpow_mul_eLpNorm_fderiv_ball`: on a ball of
   radius `r`, `‖u x‖ ≤ C (r ^ (-n / p) ‖u‖_{Lᵖ} + r ^ (1 - n / p) ‖Du‖_{Lᵖ})` at its center, with
   one constant for all radii.
+* `TauCeti.exists_enorm_rpow_le_mul_setLIntegral_ball`: the case of the unit ball, with integrals:
+  `‖u x‖ ^ p ≤ C ∫ (‖u‖ ^ p + ‖Du‖ ^ p)`.
 * `TauCeti.exists_eLpNorm_top_le_mul_eLpNorm_add_eLpNorm_fderiv`: on the whole space,
   `‖u‖_∞ ≤ C (‖u‖_{Lᵖ} + ‖Du‖_{Lᵖ})` for every `C¹` function `u`.
 * `TauCeti.enorm_sub_le_of_mem_ball_of_finrank_lt`: Morrey's inequality on a ball.
@@ -306,6 +308,39 @@ theorem exists_enorm_le_rpow_mul_eLpNorm_add_rpow_mul_eLpNorm_fderiv_ball [Compl
       rw [mul_assoc A, mul_assoc B, mul_add, add_comm (A * _)]
       gcongr
       exacts [le_add_self, le_self_add]
+
+/-- **Morrey's bound at the centre of the unit ball, with integrals of `p`-th powers.** Let `p ≥ 1`
+exceed the dimension of the space. There is a constant `C` such that every `C¹` function `u` on the
+unit ball `B` about `x` satisfies `‖u x‖ ^ p ≤ C ∫_B (‖u‖ ^ p + ‖Du‖ ^ p)`. -/
+theorem exists_enorm_rpow_le_mul_setLIntegral_ball [CompleteSpace F] (hp1 : 1 ≤ p)
+    (hp : (finrank ℝ E : ℝ≥0) < p) :
+    ∃ C : ℝ≥0, ∀ (u : E → F) (x : E), ContDiffOn ℝ 1 u (ball x 1) → ‖u x‖ₑ ^ (p : ℝ) ≤
+      C * ∫⁻ y in ball x 1, (‖u y‖ₑ ^ (p : ℝ) + ‖fderiv ℝ u y‖ₑ ^ (p : ℝ)) ∂μ := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp1).ne'
+  obtain ⟨C₀, hC₀⟩ := exists_enorm_le_rpow_mul_eLpNorm_add_rpow_mul_eLpNorm_fderiv_ball
+    (F := F) (μ := μ) hp1 hp
+  refine ⟨C₀ ^ (p : ℝ) * 2 ^ ((p : ℝ) - 1), fun u x hu ↦ ?_⟩
+  have hum : AEStronglyMeasurable u (μ.restrict (ball x 1)) :=
+    hu.continuousOn.aestronglyMeasurable measurableSet_ball
+  have key := hC₀ u x one_pos hu
+  simp only [Real.one_rpow, ENNReal.ofReal_one, one_mul] at key
+  calc ‖u x‖ₑ ^ (p : ℝ)
+      ≤ (C₀ * (eLpNorm u p (μ.restrict (ball x 1)) +
+          eLpNorm (fderiv ℝ u) p (μ.restrict (ball x 1)))) ^ (p : ℝ) := by gcongr
+    _ ≤ C₀ ^ (p : ℝ) * (2 ^ ((p : ℝ) - 1) * (eLpNorm u p (μ.restrict (ball x 1)) ^ (p : ℝ) +
+          eLpNorm (fderiv ℝ u) p (μ.restrict (ball x 1)) ^ (p : ℝ))) := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ p.coe_nonneg]
+        gcongr
+        exact ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ (by exact_mod_cast hp1)
+    _ = _ := by
+        rw [eLpNorm_nnreal_pow_eq_lintegral hp0 hum,
+          eLpNorm_nnreal_pow_eq_lintegral hp0
+            ((hu.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl).aestronglyMeasurable
+              measurableSet_ball),
+          ← lintegral_add_left' (hum.eNorm.pow_const _), ← mul_assoc]
+        congr 1
+        rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ p.coe_nonneg,
+          ENNReal.coe_rpow_of_ne_zero two_ne_zero, ENNReal.coe_ofNat]
 
 /-- **The supremum of a `C¹` function is bounded by its `W^{1,p}` norm for `p > n`.** There is a
 constant `C`, depending only on `n`, `p` and `μ`, such that every `C¹` function `u` on the whole

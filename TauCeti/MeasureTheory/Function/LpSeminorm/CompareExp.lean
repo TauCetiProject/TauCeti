@@ -368,6 +368,17 @@ theorem exists_eLpNorm_le_mul_eLpNorm_of_le [IsFiniteMeasure μ] (hpq : p ≤ q)
     (measure_ne_top μ _)), mul_comm]
   exact eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hpq (pos_iff_ne_zero.2 hp0)
 
+/-- On a finite measure space, convergence to zero in `Lᵠ` implies convergence to zero in `Lᵖ` for
+`p ≤ q`. -/
+theorem tendsto_eLpNorm_zero_of_exponent_le [IsFiniteMeasure μ] (hpq : p ≤ q) {ι : Type*}
+    {l : Filter ι} {f : ι → α → E} (hf : Tendsto (fun i ↦ eLpNorm (f i) q μ) l (𝓝 0)) :
+    Tendsto (fun i ↦ eLpNorm (f i) p μ) l (𝓝 0) := by
+  obtain ⟨c, hc⟩ := exists_eLpNorm_le_mul_eLpNorm_of_le (μ := μ) (E := E) hpq
+  have h := ENNReal.Tendsto.const_mul hf (.inr (ENNReal.coe_ne_top (r := c)))
+  rw [mul_zero] at h
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le)
+    fun i ↦ hc (f i)
+
 /-- On a set `s` of finite measure, one constant bounds the `Lᵖ(s)` seminorms of all functions
 whose norm is at most `r` almost everywhere on `s`: `μ s ^ (1 / p) * r` will do. -/
 theorem exists_eLpNorm_le_of_ae_norm_le {F : Type*} [NormedAddCommGroup F] {s : Set α}

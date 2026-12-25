@@ -22,7 +22,9 @@ For a finite exponent `p ≠ 0`, Mathlib's `MeasureTheory.eLpNorm_nnreal_pow_eq_
 measurability the seminorm is `∞` by convention, so the inequality
 `∫⁻ ‖f‖ₑ ^ p ∂μ ≤ eLpNorm f p μ ^ p` holds for every `f`
 (`TauCeti.lintegral_rpow_enorm_le_rpow_eLpNorm`). This is the form in which a bound on the `Lᵖ`
-seminorm is used to bound an integral, with no measurability side condition. For a natural
+seminorm is used to bound an integral, with no measurability side condition; in particular
+convergence to zero in `Lᵖ` gives convergence to zero of the integrals
+(`TauCeti.tendsto_lintegral_rpow_enorm_of_tendsto_eLpNorm`). For a natural
 exponent `n ≠ 0` and measurable `f` the identity reads `∫⁻ ‖f‖ₑ ^ n ∂μ = eLpNorm f n μ ^ n`
 (`TauCeti.lintegral_enorm_pow_eq_eLpNorm_pow`); for `n = 2` and `f` with values in `[0, ∞]` it
 reads `eLpNorm f 2 μ ^ 2 = ∫⁻ f ^ 2 ∂μ` (`TauCeti.eLpNorm_two_sq_eq_lintegral_sq`). For an
@@ -100,6 +102,16 @@ the integral of its square. -/
 theorem eLpNorm_two_sq_eq_lintegral_sq {f : α → ℝ≥0∞} (hf : AEMeasurable f μ) :
     eLpNorm f 2 μ ^ 2 = ∫⁻ x, f x ^ 2 ∂μ := by
   simpa using (lintegral_enorm_pow_eq_eLpNorm_pow two_ne_zero hf.aestronglyMeasurable).symm
+
+/-- If the `Lᵖ` seminorms of `f i` tend to zero, `p ≠ 0`, so do the integrals of `‖f i‖ₑ ^ p`. No
+measurability is needed. -/
+theorem tendsto_lintegral_rpow_enorm_of_tendsto_eLpNorm {ι : Type*} {l : Filter ι} {p : ℝ≥0}
+    (hp : p ≠ 0) {f : ι → α → ε} (hf : Tendsto (fun i ↦ eLpNorm (f i) p μ) l (𝓝 0)) :
+    Tendsto (fun i ↦ ∫⁻ x, ‖f i x‖ₑ ^ (p : ℝ) ∂μ) l (𝓝 0) := by
+  have h := ((ENNReal.continuous_rpow_const (y := (p : ℝ))).tendsto 0).comp hf
+  rw [ENNReal.zero_rpow_of_pos (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hp))] at h
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le)
+    fun i ↦ lintegral_rpow_enorm_le_rpow_eLpNorm hp (f i)
 
 end TauCeti
 
