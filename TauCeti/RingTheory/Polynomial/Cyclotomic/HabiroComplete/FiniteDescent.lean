@@ -69,7 +69,7 @@ variable [HasDerivedCategory.{w} (ModuleCat.{u} R[X])]
 
 /-- For `m ≥ 1`, derived completeness along `X ^ m - 1` is derived completeness at the join of the
 powers of the `Φ_d` with `d ∣ m`. -/
-theorem derivedCompleteAt_powers_X_pow_sub_one {m : ℕ} (hm : 0 < m) :
+theorem derivedCompleteAt_powers_X_pow_sub_one_eq_iSup {m : ℕ} (hm : 0 < m) :
     derivedCompleteAt.{w} (powers (X ^ m - 1 : R[X])) =
       derivedCompleteAt (⨆ d : m.divisors, powers (cyclotomic d R)) := by
   refine le_antisymm (derivedCompleteAt_mono (powers_le.2 ?_))
@@ -99,7 +99,7 @@ theorem isIso_derivedCompletionAt_X_pow_sub_one_map_iff {m : ℕ} (hm : 0 < m) :
     IsIso ((derivedCompletionAt (powers (X ^ m - 1 : R[X]))).map f) ↔
       ∀ d ∈ m.divisors, IsIso ((derivedCompletionAt (powers (cyclotomic d R))).map f) := by
   simp only [isIso_derivedCompletionAt_map_iff]
-  rw [derivedCompleteAt_powers_X_pow_sub_one R hm, isLocal_derivedCompleteAt_iSup_iff,
+  rw [derivedCompleteAt_powers_X_pow_sub_one_eq_iSup R hm, isLocal_derivedCompleteAt_iSup_iff,
     Subtype.forall]
 
 /-- A morphism becomes an isomorphism after Habiro completion if and only if it does so after
@@ -164,7 +164,7 @@ theorem isIso_biproduct_lift_derivedCompletionAtMap_cyclotomic_app {m : ℕ}
       have h₀ : ((0 : ℕ) : R[X]) • 𝟙 M = 0 := by rw [Nat.cast_zero, zero_smul]
       have hM : IsZero M := IsZero.of_mono_eq_zero _ h₀
       exact ObjectProperty.prop_of_isZero _ (Functor.map_isZero _ hM)
-    · rw [← derivedCompleteAt_powers_X_pow_sub_one R hm]
+    · rw [← derivedCompleteAt_powers_X_pow_sub_one_eq_iSup R hm]
       exact derivedCompleteAt_derivedCompletionAt_obj _ M
   · -- The adjacency index divides `b * a`, hence `m ^ 2`, so `m ^ 2` lies in `(Φ_b, Φ_a)`.
     refine isZero_derivedCompletionAt_obj_derivedCompletionAt_obj_of_mem_span_pair
