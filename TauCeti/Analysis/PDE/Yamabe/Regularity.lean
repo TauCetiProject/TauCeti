@@ -37,10 +37,11 @@ If moreover `w ≥ 0` is nonzero and `M` is connected, then `w` is smooth and po
 continuous representative `u ≥ 0`, the equation reads `Δ⁺ w + V w = 0` for the continuous potential
 `V = aₙ⁻¹ (Scal_g - μ u ^ (pₙ - 2))`, so the strong maximum principle for weak solutions
 (`TauCeti.Manifold.SobolevH1.eq_zero_or_forall_pos_of_dirichletForm_add_eq`) makes `u` positive.
-Where `u > 0` the right-hand side is as regular as `u`, so `w` is smooth. This part only needs a continuous representative and works for the equations
-`L_g w = μ w ^ (q - 1)` with any `q ≥ 2`, which include the subcritical ones. Applied to the weak
-minimizer of the Yamabe quotient, it proves Theorem A of Yamabe, Trudinger and Aubin: below the
-sphere constant, the Yamabe quotient attains its infimum at a smooth positive function.
+Where `u > 0` the right-hand side is as regular as `u`, so `w` is smooth. This part only needs a
+continuous representative and works for the equations `L_g w = μ w ^ (q - 1)` with any `q ≥ 2`,
+which include the subcritical ones. Applied to the weak minimizer of the Yamabe quotient, it
+proves Theorem A of Yamabe, Trudinger and Aubin: below the sphere constant, the Yamabe quotient
+attains its infimum at a smooth positive function.
 
 ## Main results
 
