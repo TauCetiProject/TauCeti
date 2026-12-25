@@ -30,6 +30,8 @@ derivative there is `T` up to the invertible derivatives of the charts.
   with derivative `P ∘ dψ ∘ dF`.
 * `TauCeti.contMDiffOn_of_eqOn_extend`: a map that reads as a `C^n` map in extended charts is `C^n`
   on the source of the chart.
+* `TauCeti.mfderiv_extend_comp_mfderiv_of_eqOn_extend`: if `f` reads as a continuous linear map `T`
+  in extended charts `φ` and `ψ`, then `dψ ∘ df = T ∘ dφ`.
 * `TauCeti.exists_equiv_comp_mfderiv_eq_of_eqOn_extend`: the derivative of a map that reads as a
   continuous linear map `T` in extended charts is `T`, up to continuous linear equivalences.
 -/
@@ -83,6 +85,28 @@ theorem contMDiffOn_of_eqOn_extend {g : E → F} (hφ : φ ∈ IsManifold.maxima
   rw [← φ.contMDiffOn_writtenInExtend_iff hφ hψ le_rfl hmaps, ← φ.extend_target_eq_image_source]
   exact hg.contMDiffOn.congr h
 
+/-- **The derivative of a map that is linear in charts.** If `f` reads as the continuous linear map
+`T` in the extended charts `φ` and `ψ` of the maximal `C^1` atlases, then `dψ ∘ df = T ∘ dφ` at
+every point of the source of `φ`. -/
+theorem mfderiv_extend_comp_mfderiv_of_eqOn_extend {T : E →L[𝕜] F}
+    (hφ : φ ∈ IsManifold.maximalAtlas I 1 M) (hψ : ψ ∈ IsManifold.maximalAtlas J 1 N)
+    (hmaps : MapsTo f φ.source ψ.source)
+    (h : EqOn (ψ.extend J ∘ f ∘ (φ.extend I).symm) T (φ.extend I).target) {y : M}
+    (hy : y ∈ φ.source) :
+    mfderiv J 𝓘(𝕜, F) (ψ.extend J) (f y) ∘L mfderiv I J f y =
+      T ∘L mfderiv I 𝓘(𝕜, E) (φ.extend I) y := by
+  have hf : MDifferentiableAt I J f y :=
+    ((contMDiffOn_of_eqOn_extend hφ hψ hmaps T.contDiff.contDiffOn h).contMDiffAt
+      (φ.open_source.mem_nhds hy)).mdifferentiableAt one_ne_zero
+  have heq : ψ.extend J ∘ f =ᶠ[𝓝 y] T ∘ φ.extend I := by
+    filter_upwards [φ.open_source.mem_nhds hy] with z hz
+    have hz' : z ∈ (φ.extend I).source := by rwa [φ.extend_source]
+    simpa only [Function.comp_apply, (φ.extend I).left_inv hz'] using
+      h ((φ.extend I).map_source hz')
+  exact hasMFDerivAt_unique ((ψ.mdifferentiableAt_extend hψ (hmaps hy)).hasMFDerivAt.comp y
+    hf.hasMFDerivAt) ((T.hasMFDerivAt.comp y
+      (φ.mdifferentiableAt_extend hφ hy).hasMFDerivAt).congr_of_eventuallyEq_abuse heq)
+
 /-- Up to continuous linear equivalences, the derivatives of the charts, the derivative of a map
 that reads as the continuous linear map `T` in extended charts of the maximal `C^1` atlases is `T`,
 at every point of the source of the chart of the source manifold. -/
@@ -95,17 +119,7 @@ theorem exists_equiv_comp_mfderiv_eq_of_eqOn_extend {T : E →L[𝕜] F}
       c.toContinuousLinearMap ∘L mfderiv I J f y = T ∘L d.toContinuousLinearMap := by
   obtain ⟨c, hc⟩ := isInvertible_mfderiv_extend hψ (hmaps hy)
   obtain ⟨d, hd⟩ := isInvertible_mfderiv_extend hφ hy
-  have hf : MDifferentiableAt I J f y :=
-    ((contMDiffOn_of_eqOn_extend hφ hψ hmaps T.contDiff.contDiffOn h).contMDiffAt
-      (φ.open_source.mem_nhds hy)).mdifferentiableAt one_ne_zero
-  have heq : ψ.extend J ∘ f =ᶠ[𝓝 y] T ∘ φ.extend I := by
-    filter_upwards [φ.open_source.mem_nhds hy] with z hz
-    have hz' : z ∈ (φ.extend I).source := by rwa [φ.extend_source]
-    simpa only [Function.comp_apply, (φ.extend I).left_inv hz'] using
-      h ((φ.extend I).map_source hz')
-  have hcomp := hasMFDerivAt_unique ((ψ.mdifferentiableAt_extend hψ (hmaps hy)).hasMFDerivAt.comp y
-    hf.hasMFDerivAt) ((T.hasMFDerivAt.comp y
-      (φ.mdifferentiableAt_extend hφ hy).hasMFDerivAt).congr_of_eventuallyEq_abuse heq)
+  have hcomp := mfderiv_extend_comp_mfderiv_of_eqOn_extend hφ hψ hmaps h hy
   rw [← hc, ← hd] at hcomp
   exact ⟨c, d, hcomp⟩
 
