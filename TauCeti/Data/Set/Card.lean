@@ -82,8 +82,10 @@ a strictly increasing tail `z : ℕ → ι` above `a`, the rank of `z n` is `a.n
 indexed by `ℕ`, such as the zeros of an analytic function ordered by modulus.
 
 A set contained in a finset `F` is finite, with at most `#F` elements
-(`Set.finite_and_ncard_le_of_subset_finset`). A set covered by finitely many finite sets `C i` is
-finite, with at most `∑ i, |C i|` elements (`Set.finite_and_ncard_le_sum_of_subset_biUnion`).
+(`Set.finite_and_ncard_le_of_subset_finset`), and the number of its elements is the sum over `F` of
+the indicator of membership (`Set.ncard_eq_sum_ite_of_subset`). A set covered by finitely many
+finite sets `C i` is finite, with at most `∑ i, |C i|` elements
+(`Set.finite_and_ncard_le_sum_of_subset_biUnion`).
 Over a finite index type, the triples `(i, a, b)` with `a ∈ A i` and `b ∈ B i` are counted
 fibrewise by `∑ i, |A i| * |B i|`
 (`Set.ncard_setOf_and_and_mem_and_mem`); this is the count behind the coefficients of a composite
@@ -778,6 +780,14 @@ theorem ncard_inter_preimage_eq_mul_ncard {α β : Type*} (f : α → β) (s : S
         fun y hy ↦ finite_of_ncard_ne_zero (hne y hy),
       Finset.sum_congr rfl fun y hy ↦ h y ((Finite.mem_toFinset ht).mp hy), Finset.sum_const,
       smul_eq_mul, ncard_eq_toFinset_card t ht, mul_comm]
+
+/-- The number of elements of a set contained in a finset `t`, as a sum over `t`. -/
+theorem ncard_eq_sum_ite_of_subset {α : Type*} {s : Set α} {t : Finset α} (hs : s ⊆ t)
+    [DecidablePred (· ∈ s)] : s.ncard = ∑ a ∈ t, if a ∈ s then 1 else 0 := by
+  rw [← Finset.card_filter, ← ncard_coe_finset]
+  congr 1
+  ext a
+  simpa using @hs a
 
 end Set
 

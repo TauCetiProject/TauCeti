@@ -155,7 +155,7 @@ theorem braidTwist_quantumDividedPower_f_smul_mem_weightSpace
 private theorem quantumDividedPower_f_smul_smul_eq_zero (hF : f D q i ^ (n + 1) • m = 0) {r : ℕ}
     (hr : r ≠ 0) (d d' : K) :
     quantumDividedPower d (f D q i) r • quantumDividedPower d' (f D q i) n • m = 0 := by
-  refine quantumDividedPower_smul_eq_zero_of_le (a := 1) (by omega) ?_ d
+  refine quantumDividedPower_smul_eq_zero_of_le (N := 1) ?_ (by omega) d
   rw [pow_one, quantumDividedPower_def, smul_assoc, smul_comm, ← mul_smul, ← pow_succ', hF,
     smul_zero]
 
@@ -262,25 +262,20 @@ theorem braidMap_smul (u : QuantizedEnvelopingAlgebra D q) (m : V) :
 /-- The operator `t` on `V(λ)` is surjective. -/
 theorem braidMap_surjective : Function.Surjective (braidMap hgen i hlam : V → V) := by
   intro m
-  set n := (D.coweight lam i).toNat
-  have hv := highestVector_mem_weightSpace (D := D) (q := q) (lam := lam)
-  have hq : q ≠ 0 := (pow_ne_zero_iff (D.symmetrizer_pos i).ne').mp (hgen i).ne_zero
-  -- `u_λ` is a multiple of `Eᵢ^n t(u_λ)`
-  have h0 := e_pow_smul_f_pow_smul_ne_zero i (hgen i) hv (e_smul_highestVector i)
-    (highestVector_ne_zero hq hlam) (a := n)
-    (by rw [← D.coweight_def]; exact (Int.toNat_of_nonneg (D.isDominant_iff.mp hlam i)).le)
-  have h1 := e_pow_smul_f_pow_smul_self i hv (e_smul_highestVector i) n
-  rw [h1] at h0
+  let n := (D.coweight lam i).toNat
+  have hn : D.pairing lam (D.coroot i) = (n : ℤ) := by
+    rw [← D.coweight_def, Int.toNat_of_nonneg (D.isDominant_iff.mp hlam i)]
+  -- The raising divided power takes the bottom of the rank-one string back to its top.
+  have htop : quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n •
+      braidMap hgen i hlam (highestVector D q lam) = highestVector D q lam := by
+    rw [braidMap_highestVector]
+    simpa only [Nat.sub_zero, quantumDividedPower_zero, one_smul] using
+      quantumDividedPower_e_sub_smul_quantumDividedPower_f_smul i highestVector_mem_weightSpace
+        (e_smul_highestVector i) hn (quantumFactorial_ne_zero (hgen i) n) (Nat.zero_le n)
   obtain ⟨u, rfl⟩ := exists_smul_highestVector_eq m
-  set c := ∏ j ∈ Finset.range n, quantumInteger (q ^ D.symmetrizer i) (j + 1) *
-    quantumInteger (q ^ D.symmetrizer i) (D.pairing lam (D.coroot i) - j)
-  have hc : c ≠ 0 := left_ne_zero_of_smul h0
-  refine ⟨(c⁻¹ * quantumFactorial (q ^ D.symmetrizer i) n) •
-    (braidOperator hgen i).symm (u * e D q i ^ n) • highestVector D q lam, ?_⟩
-  rw [map_smul, braidMap_smul, AlgEquiv.apply_symm_apply, braidMap_highestVector,
-    quantumDividedPower_def, smul_assoc _ (f D q i ^ _), smul_comm (u * _), smul_smul,
-    mul_assoc, mul_inv_cancel₀ (quantumFactorial_ne_zero (hgen i) n), mul_one, mul_smul, h1,
-    smul_comm u, smul_smul, inv_mul_cancel₀ hc, one_smul]
+  refine ⟨(braidOperator hgen i).symm
+    (u * quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n) • highestVector D q lam, ?_⟩
+  simp only [braidMap_smul, AlgEquiv.apply_symm_apply, mul_smul, htop]
 
 /-- `t` maps `V(λ)_μ` into `V(λ)_(sᵢμ)`. -/
 theorem braidMap_mem_weightSpace {mu : X} {m : V} (hm : m ∈ weightSpace D q V mu) :

@@ -104,6 +104,20 @@ variable (hq : IsGenericQuantumParameter q) {lam mu : X} (hlam : D.IsDominant la
   (hmu : D.IsDominant mu)
 include hq hlam
 
+/-- At the weight of a short alternating word, a nonzero vector is highest for the next
+rank-one string, with nonnegative coweight and the corresponding bound on lowering powers. -/
+private theorem alternatingWord_weightSpace_string {i j : ι} {k : ℕ}
+    {x : IrreducibleIntegrable D q lam} (hk : k < D.coxeterMatrix i j)
+    (hx : x ∈ weightSpace D q _ (((alternatingWord i j k).reverse.map D.reflection).prod lam))
+    (hx0 : x ≠ 0) :
+    let nu := ((alternatingWord i j k).reverse.map D.reflection).prod lam
+    e D q i • x = 0 ∧ 0 ≤ D.coweight nu i ∧ f D q i ^ ((D.coweight nu i).toNat + 1) • x = 0 := by
+  have he := IrreducibleIntegrable.e_smul_eq_zero_of_mem_weightSpace_alternatingWord hlam hq hk hx
+  have hgen := hq.pow (D.symmetrizer_pos i)
+  have hF := (isIntegrable_irreducibleIntegrable hq).exists_pow_f_smul_eq_zero i x
+  exact ⟨he, coweight_nonneg_of_e_smul_eq_zero i hgen hx hx0 he hF,
+    f_pow_toNat_succ_smul_eq_zero_of_e_smul_eq_zero i hgen hx he hF⟩
+
 /-- The extremal vector of an alternating word of length at most `mᵢⱼ` is a nonzero vector of the
 extremal weight space. -/
 private theorem extremal_smul_highestVector_mem_and_ne_zero {i j : ι} {k : ℕ}
@@ -119,10 +133,8 @@ private theorem extremal_smul_highestVector_mem_and_ne_zero {i j : ι} {k : ℕ}
   | succ k ih =>
     rw [D.coxeterMatrix.symmetric] at hk
     obtain ⟨hx, hx0⟩ := ih (i := j) (j := i) (by omega)
-    have he := IrreducibleIntegrable.e_smul_eq_zero_of_mem_weightSpace_alternatingWord hlam hq
-      (i := j) (j := i) (by omega) hx
-    have h0 := coweight_nonneg_of_e_smul_eq_zero j (hgen j) hx hx0 he
-      ((isIntegrable_irreducibleIntegrable hq).exists_pow_f_smul_eq_zero j _)
+    have hshort : k < D.coxeterMatrix j i := by omega
+    obtain ⟨he, h0, -⟩ := alternatingWord_weightSpace_string hq hlam hshort hx hx0
     rw [CoxeterSystem.alternatingWord_succ, List.concat_eq_append, List.reverse_append,
       List.reverse_singleton, List.singleton_append, extremal_cons_smul]
     set nu := ((alternatingWord j i k).reverse.map D.reflection).prod lam with hnu
@@ -152,17 +164,11 @@ private theorem extremal_add_smul_tmul {i j : ι} {k : ℕ} (hk : k ≤ D.coxete
   | zero => simp [alternatingWord, extremal]
   | succ k ih =>
     rw [D.coxeterMatrix.symmetric] at hk
-    have key {nu : X} (hnu : D.IsDominant nu) := by
-      obtain ⟨hx, hx0⟩ := extremal_smul_highestVector_mem_and_ne_zero hq hnu (i := j) (j := i)
-        (k := k) (by omega)
-      have he := IrreducibleIntegrable.e_smul_eq_zero_of_mem_weightSpace_alternatingWord hnu hq
-        (by omega) hx
-      have hF := (isIntegrable_irreducibleIntegrable (D := D) (lam := nu) hq)
-        |>.exists_pow_f_smul_eq_zero j
-      exact And.intro hx (And.intro (coweight_nonneg_of_e_smul_eq_zero j (hgen j) hx hx0 he (hF _))
-        (f_pow_toNat_succ_smul_eq_zero_of_e_smul_eq_zero j (hgen j) hx he (hF _)))
-    obtain ⟨-, h0, hF⟩ := key hlam
-    obtain ⟨hx', h0', hF'⟩ := key hmu
+    have hshort : k < D.coxeterMatrix j i := by omega
+    obtain ⟨hx, hx0⟩ := extremal_smul_highestVector_mem_and_ne_zero hq hlam hshort.le
+    obtain ⟨hx', hx0'⟩ := extremal_smul_highestVector_mem_and_ne_zero hq hmu hshort.le
+    obtain ⟨-, h0, hF⟩ := alternatingWord_weightSpace_string hq hlam hshort hx hx0
+    obtain ⟨-, h0', hF'⟩ := alternatingWord_weightSpace_string hq hmu hshort hx' hx0'
     rw [CoxeterSystem.alternatingWord_succ, List.concat_eq_append, List.reverse_append,
       List.reverse_singleton, List.singleton_append, extremal_cons_smul, extremal_cons_smul,
       extremal_cons_smul, ih (by omega), map_add, D.coweight_add, Int.toNat_add h0 h0']

@@ -447,8 +447,8 @@ theorem weylLattice_eq_span_of_coweight_eq_zero (h : ∀ i, D.coweight lam i = 0
     · exact ⟨1, by simp⟩
     refine ⟨0, ?_⟩
     rw [map_zero, zero_smul]
-  · exact quantumDividedPower_smul_eq_zero_of_le (a := 1) (by omega)
-      (by rw [pow_one, e_smul_highestVector i]) _
+  · exact quantumDividedPower_smul_eq_zero_of_le (N := 1)
+      (by rw [pow_one, e_smul_highestVector i]) (Nat.le_add_left 1 n) _
   · rw [quantumDividedPower_def, smul_assoc, pow_smul_eq_zero_of_le (Nat.le_add_left 1 n)
       (f_pow_succ_smul_highestVector_eq_zero (n := 0) (h i)), smul_zero]
   · exact simpleToralBinomial_succ_smul_eq_zero_of_coweight_eq_zero highestVector_mem_weightSpace

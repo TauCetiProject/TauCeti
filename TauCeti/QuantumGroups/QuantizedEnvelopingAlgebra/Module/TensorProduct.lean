@@ -215,10 +215,10 @@ theorem quantumDividedPower_f_add_smul_tmul {i : ι} {r s : ℕ}
       pow_mul_zpow_neg_pow hrs, one_smul]
   · intro a _ har
     rcases lt_or_gt_of_ne har with h | h
-    · rw [quantumDividedPower_smul_eq_zero_of_le (m := simpleKInv D q i ^ a • n) (a := s + 1)
-        (by omega) (by rw [hK, smul_comm, hn, smul_zero])]
+    · rw [quantumDividedPower_smul_eq_zero_of_le (m := simpleKInv D q i ^ a • n) (N := s + 1)
+        (by rw [hK, smul_comm, hn, smul_zero]) (by omega)]
       simp
-    · rw [quantumDividedPower_smul_eq_zero_of_le h hm]
+    · rw [quantumDividedPower_smul_eq_zero_of_le hm h]
       simp
   · simp
 
@@ -257,10 +257,10 @@ theorem quantumDividedPower_e_add_smul_tmul {i : ι} {r s : ℕ}
       hc, one_smul]
   · intro a _ har
     rcases lt_or_gt_of_ne har with h | h
-    · rw [quantumDividedPower_smul_eq_zero_of_le (by omega : s + 1 ≤ r + s - a) hn]
+    · rw [quantumDividedPower_smul_eq_zero_of_le hn (by omega : s + 1 ≤ r + s - a)]
       simp
     · rw [quantumDividedPower_smul_eq_zero_of_le (m := simpleK D q i ^ (r + s - a) • m)
-        h (by rw [hK, smul_comm, hm, smul_zero])]
+        (by rw [hK, smul_comm, hm, smul_zero]) h]
       simp
   · simp
 

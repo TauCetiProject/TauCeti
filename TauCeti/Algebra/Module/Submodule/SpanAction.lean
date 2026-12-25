@@ -25,8 +25,10 @@ theorem _root_.RingHom.smul_eq_of_sub_mem_span {A B M : Type*} [Ring A] [Ring B]
     [Module B M] (φ : A →+* B) {s : Set A} {u v : A}
     (h : u - v ∈ Submodule.span A s) {m : M} (hs : ∀ x ∈ s, φ x • m = 0) :
     φ u • m = φ v • m := by
-  have hle : Submodule.span A s ≤ (Ideal.torsionOf B M m).comap φ := Submodule.span_le.mpr hs
+  have hle : Submodule.span A s ≤ (Ideal.torsionOf B M m).comap φ :=
+    Submodule.span_le.mpr fun x hx =>
+      Ideal.mem_comap.mpr ((Ideal.mem_torsionOf_iff m (φ x)).mpr (hs x hx))
   rw [← sub_eq_zero, ← sub_smul, ← map_sub]
-  exact hle h
+  exact (Ideal.mem_torsionOf_iff m (φ (u - v))).mp (Ideal.mem_comap.mp (hle h))
 
 end TauCeti
