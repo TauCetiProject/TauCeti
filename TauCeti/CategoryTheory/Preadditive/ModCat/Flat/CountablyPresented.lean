@@ -14,7 +14,7 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Submodule
 public import TauCeti.SetTheory.Cardinal.AlephOne
 
 import Mathlib.CategoryTheory.Functor.OfSequence
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Factorization
@@ -291,13 +291,11 @@ theorem Submodule.projective_toModCat_range_of_flat_cokernel
   -- The cokernel has projective dimension at most `1`, and the image is the kernel of the
   -- projection of the projective module `∐ᵢ Hom(-, Zᵢ)` onto the cokernel.
   have : (cokernel (Submodule.range f).ι).Flat := Flat.of_iso (Submodule.cokernelRangeIso f).symm
-  have h₃ : HasProjectiveDimensionLE (cokernel (Submodule.range f).ι) 1 :=
+  have : HasProjectiveDimensionLE (cokernel (Submodule.range f).ι) 1 :=
     Flat.hasProjectiveDimensionLE_one_of_cokernel (Submodule.cokernelRangeIso f).symm
   have : Projective (∐ fun i ↦ (yoneda C).obj (Z i)) :=
     Projective.of_isColimit_cofan (coproductIsCoproduct _)
-  rw [projective_iff_hasProjectiveDimensionLT_one]
-  exact (cokernelSequence_shortExact (Submodule.range f).ι).hasProjectiveDimensionLT_X₁ 1
-    (projective_iff_hasProjectiveDimensionLT_one.1 this) h₃
+  exact projective_of_mono_of_hasProjectiveDimensionLE_one (Submodule.range f).ι
 
 end CountableFlatRetract
 
