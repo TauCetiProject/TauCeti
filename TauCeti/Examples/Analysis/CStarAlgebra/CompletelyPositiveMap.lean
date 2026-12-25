@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Choi
 public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Matrix.Order
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 /-!
 # The transpose on `M_m(ℂ)` is positive but not `2`-positive
@@ -94,16 +95,13 @@ theorem not_posSemidef_choiMatrix_transposeₗ {m : Type*} [DecidableEq m] [Nont
     ¬ (choiMatrix (ofMatrix.symm ∘ (transposeₗ ℂ : CStarMatrix m m ℂ →ₗ[ℂ] _) ∘
       ofMatrix)).PosSemidef := by
   obtain ⟨i, j, hij⟩ := exists_pair_ne m
+  -- The flip has a zero diagonal entry at `(i, j)` but the entry `1` at `((i, j), (j, i))`, and a
+  -- positive semidefinite matrix vanishes on the row of a zero diagonal entry.
+  rw [choiMatrix_transposeₗ]
   intro h
-  -- The principal `2 × 2` block at the indices `(i, j)` and `(j, i)` is the flip of `ℂ²`, whose
-  -- quadratic form at `(1, -1)` is `-2`.
-  have hsub : (Equiv.Perm.permMatrix ℂ (Equiv.prodComm m m)).submatrix ![(i, j), (j, i)]
-      ![(i, j), (j, i)] = !![0, 1; 1, 0] := by
-    ext a b
-    fin_cases a <;> fin_cases b <;> simp [PEquiv.toMatrix_apply, hij, hij.symm]
-  have := (h.submatrix ![(i, j), (j, i)]).dotProduct_mulVec_nonneg ![1, -1]
-  rw [choiMatrix_transposeₗ, hsub] at this
-  norm_num [dotProduct, Fin.sum_univ_two, Complex.le_def] at this
+  have := h.eq_zero_of_apply_self_eq_zero_left (a := (i, j)) (b := (j, i))
+    (by simp [PEquiv.toMatrix_apply, hij])
+  simp [PEquiv.toMatrix_apply] at this
 
 /- The transpose is not completely positive, by Choi's criterion: on `M_m(ℂ)`, with `m` having two
 distinct indices, it is not `card m`-positive, since its Choi matrix is not positive semidefinite.
