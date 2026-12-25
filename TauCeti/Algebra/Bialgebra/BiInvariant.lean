@@ -149,8 +149,11 @@ elements that are right invariant along `f`. -/
 theorem map_mem_rightInvariants (u : B →ₐc[R] C) {f : C →ₐ[R] D} {b : B}
     (hb : b ∈ (f.comp (u : B →ₐ[R] C)).rightInvariants) : u b ∈ f.rightInvariants := by
   rw [AlgHom.mem_rightInvariants] at hb ⊢
+  rw [AlgHom.comp_toLinearMap, AlgHom.toLinearMap_eq_coe (u : B →ₐ[R] C),
+    BialgHom.toAlgHom_toLinearMap] at hb
   have h := congrArg ((u : B →ₗ[R] C).rTensor D) hb
-  rw [LinearMap.rTensor_tmul, ← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor] at h
+  rw [LinearMap.rTensor_tmul, ← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor,
+    BialgHom.coe_toLinearMap] at h
   rw [← CoalgHomClass.map_comp_comul_apply u b, ← LinearMap.comp_apply, LinearMap.lTensor_comp_map]
   exact h
 
@@ -159,8 +162,11 @@ elements that are left invariant along `f`. -/
 theorem map_mem_leftInvariants (u : B →ₐc[R] C) {f : C →ₐ[R] D} {b : B}
     (hb : b ∈ (f.comp (u : B →ₐ[R] C)).leftInvariants) : u b ∈ f.leftInvariants := by
   rw [AlgHom.mem_leftInvariants] at hb ⊢
+  rw [AlgHom.comp_toLinearMap, AlgHom.toLinearMap_eq_coe (u : B →ₐ[R] C),
+    BialgHom.toAlgHom_toLinearMap] at hb
   have h := congrArg ((u : B →ₗ[R] C).lTensor D) hb
-  rw [LinearMap.lTensor_tmul, ← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor] at h
+  rw [LinearMap.lTensor_tmul, ← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor,
+    BialgHom.coe_toLinearMap] at h
   rw [← CoalgHomClass.map_comp_comul_apply u b, ← LinearMap.comp_apply, LinearMap.rTensor_comp_map]
   exact h
 
