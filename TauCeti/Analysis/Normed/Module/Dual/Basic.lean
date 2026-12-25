@@ -339,6 +339,17 @@ theorem mul_norm_le_norm_of_mul_sq_le {α : ℝ} {f : StrongDual ℝ V} {v : V}
       _ ≤ ‖f v‖ := h.trans (Real.le_norm_self _)
       _ ≤ ‖f‖ * ‖v‖ := f.le_opNorm v
 
+/-- A test vector of norm at most `D * r` on which a real functional attains at least
+`r ^ 2` gives a lower bound of `D⁻¹ * r` on its dual norm. -/
+theorem inv_mul_le_norm_of_sq_le {D r : ℝ} {f : StrongDual ℝ V} {v : V}
+    (hv : ‖v‖ ≤ D * r) (hf : r ^ 2 ≤ f v) : D⁻¹ * r ≤ ‖f‖ := by
+  calc D⁻¹ * r = r ^ 2 / (D * r) := by
+        by_cases hr : r = 0
+        · simp [hr]
+        rw [sq, mul_div_mul_right _ _ hr, div_eq_inv_mul]
+    _ ≤ ‖f‖ := div_le_of_le_mul₀ ((norm_nonneg v).trans hv) (norm_nonneg f)
+      (hf.trans ((Real.le_norm_self _).trans (f.le_opNorm_of_le hv)))
+
 end ContinuousLinearMap
 
 namespace TauCeti
