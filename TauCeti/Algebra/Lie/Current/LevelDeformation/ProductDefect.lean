@@ -116,18 +116,12 @@ theorem levelProductDefect_envelopingι_sub (u v : currentAlgebra K L) :
         δ (toCompletedEnveloping Φ hΦ hΦs a (envelopingι c a u))
           (toCompletedEnveloping Φ hΦ hΦs a (envelopingι c a v)) =
       algebraMap K Û (residuePairing K L Φ u v) := by
-  have h1 : levelCoeff Φ hΦ hΦs a b 1 (1 : Aℏ) = 0 := by
-    simpa using levelCoeff_succ_levelSection (b := b) 0 (1 : Û)
-  have hs (w : currentAlgebra K L) : levelCoeff Φ hΦ hΦs a b 1 (toLevelDeformation Φ hΦ hΦs a
-      (UniversalEnvelopingAlgebra.ι K (ofProd c (w, 0)))) = 0 := by
-    rw [← levelSection_envelopingι (b := b), levelCoeff_succ_levelSection]
-  have hℏ : levelCoeff Φ hΦ hΦs a b 1 ℏ = 1 := by
-    simpa using levelCoeff_succ_levelParameter_mul (b := b) 0 (1 : Aℏ)
   rw [levelProductDefect_eq_neg_levelCoeff, levelProductDefect_eq_neg_levelCoeff, neg_sub_neg,
     ← map_sub]
   simp only [levelSection_envelopingι]
   rw [toLevelDeformation_ι_ofProd_mul_sub_mul]
-  simp only [map_add, map_smul, hs, h1, hℏ, Algebra.algebraMap_eq_smul_one, smul_zero, zero_add]
+  simp only [map_add, levelCoeff_succ_toLevelDeformation_ι_ofProd]
+  simp [Algebra.algebraMap_eq_smul_one]
 
 variable (Φ hΦ hΦs a) in
 /-- **The bracket on the center is jointly continuous.** -/

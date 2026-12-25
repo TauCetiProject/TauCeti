@@ -18,8 +18,10 @@ ordered PBW section for an ordered basis of `L` (`TauCeti.CurrentAlgebra.levelSe
 
 `x = ∑ⱼ ℏʲ s(xⱼ)`, with `xⱼ ∈ Û_a`,
 
-and the coefficients `xⱼ` depend continuously on `x`. Together these say that `x ↦ (xⱼ)ⱼ` is an
-isomorphism of topological vector spaces from `A_ℏ` to the space of sequences in `Û_a`
+and the coefficients `xⱼ` depend continuously on `x`. Conversely, for every sequence `(xⱼ)ⱼ` in
+`Û_a` the series `∑ⱼ ℏʲ s(xⱼ)` converges, and its sum depends continuously on the sequence. So
+`x ↦ (xⱼ)ⱼ` is an isomorphism of topological vector spaces from `A_ℏ` to the space of sequences in
+`Û_a`
 (`TauCeti.CurrentAlgebra.levelExpansion`). Multiplication by `ℏ` shifts the coefficients
 (`TauCeti.CurrentAlgebra.levelCoeff_succ_levelParameter_mul`).
 
@@ -130,10 +132,29 @@ theorem limπ_levelDivision_eq_zero {n : ℕ} {x : Aℏ}
 theorem levelDivision_levelSection (z : Û) : D (s z) = 0 :=
   levelDivision_eq_of_mul_eq (by simp)
 
+/-- The unit has quotient zero. -/
+@[simp]
+theorem levelDivision_one : D 1 = 0 := by
+  simpa using levelDivision_levelSection (b := b) (1 : Û)
+
+/-- The formal currents have quotient zero. -/
+-- A pre-simplification rule, since `coe_toLevelDeformation` rewrites a subterm of the left-hand
+-- side.
+@[simp↓]
+theorem levelDivision_toLevelDeformation_ι_ofProd (u : currentAlgebra K L) :
+    D (toLevelDeformation Φ hΦ hΦs a (UniversalEnvelopingAlgebra.ι K
+      (ofProd (twoCocycleOfBilinear K L Φ hΦ hΦs) (u, 0)))) = 0 := by
+  rw [← levelSection_envelopingι (b := b), levelDivision_levelSection]
+
 /-- The division by `ℏ` is a left inverse of multiplication by `ℏ`. -/
 @[simp]
 theorem levelDivision_levelParameter_mul (x : Aℏ) : D (ℏ * x) = x :=
   levelDivision_eq_of_mul_eq (by simp)
+
+/-- The quotient of `ℏ` by `ℏ` is `1`. -/
+@[simp]
+theorem levelDivision_levelParameter : D ℏ = 1 := by
+  simpa using levelDivision_levelParameter_mul (b := b) (1 : Aℏ)
 
 /-! ### The coefficients -/
 
@@ -165,11 +186,30 @@ theorem levelCoeff_succ_levelSection (j : ℕ) (z : Û) :
     levelCoeff Φ hΦ hΦs a b (j + 1) (s z) = 0 := by
   rw [levelCoeff_succ, levelDivision_levelSection, map_zero]
 
+/-- The unit has no higher coefficients. -/
+@[simp]
+theorem levelCoeff_succ_one (j : ℕ) : levelCoeff Φ hΦ hΦs a b (j + 1) 1 = 0 := by
+  rw [levelCoeff_succ, levelDivision_one, map_zero]
+
+/-- The formal currents have no higher coefficients. -/
+-- A pre-simplification rule, since `coe_toLevelDeformation` rewrites a subterm of the left-hand
+-- side.
+@[simp↓]
+theorem levelCoeff_succ_toLevelDeformation_ι_ofProd (j : ℕ) (u : currentAlgebra K L) :
+    levelCoeff Φ hΦ hΦs a b (j + 1) (toLevelDeformation Φ hΦ hΦs a (UniversalEnvelopingAlgebra.ι K
+      (ofProd (twoCocycleOfBilinear K L Φ hΦ hΦs) (u, 0)))) = 0 := by
+  rw [levelCoeff_succ, levelDivision_toLevelDeformation_ι_ofProd, map_zero]
+
 /-- Multiplication by `ℏ` shifts the coefficients. -/
 @[simp]
 theorem levelCoeff_succ_levelParameter_mul (j : ℕ) (x : Aℏ) :
     levelCoeff Φ hΦ hΦs a b (j + 1) (ℏ * x) = levelCoeff Φ hΦ hΦs a b j x := by
   rw [levelCoeff_succ, levelDivision_levelParameter_mul]
+
+/-- The coefficient of `ℏ` in `ℏ` is `1`. -/
+@[simp]
+theorem levelCoeff_one_levelParameter : levelCoeff Φ hΦ hΦs a b 1 ℏ = 1 := by
+  simp [levelCoeff_succ 0]
 
 /-- **The estimate for the coefficients**: if the coordinate of `x` of index `n + 1 + j` vanishes,
 so does the coordinate of index `n + 1` of the coefficient of `ℏʲ`. -/
