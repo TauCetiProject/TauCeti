@@ -167,16 +167,7 @@ theorem map_localLattice_exteriorPowerTop_eq_detNorm {n : ℕ} (x : X)
       (((E.exteriorPowerGenericFiberEquiv n).trans b.exteriorPowerTopEquiv).toLinearMap
         |>.restrictScalars (X.stalkSubring x)) = (E.localLattice x).detNorm b := by
   rw [LinearEquiv.coe_trans, LinearMap.restrictScalars_comp, Submodule.map_comp,
-    E.map_localLattice_exteriorPower_eq_span, Submodule.map_span, Set.image_image,
-    Submodule.detNorm_def]
-  have h : (fun v ↦ b.exteriorPowerTopEquiv.toLinearMap.restrictScalars (X.stalkSubring x)
-      (_root_.exteriorPower.ιMulti X.functionField n v)) = ⇑b.det := by
-    funext v
-    rw [LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
-      b.exteriorPowerTopEquiv_apply_ιMulti]
-  rw [h]
-  congr 2
-  ext
-  simp [Set.mem_pi]
+    E.map_localLattice_exteriorPower_eq_span]
+  exact (E.localLattice x).map_span_ιMulti_eq_detNorm b
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf

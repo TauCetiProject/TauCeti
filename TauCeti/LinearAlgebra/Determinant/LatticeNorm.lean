@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Determinant
+public import TauCeti.LinearAlgebra.ExteriorPower.Basis
 public import Mathlib.RingTheory.FractionalIdeal.Operations
 public import Mathlib.RingTheory.Norm.Defs
 import TauCeti.LinearAlgebra.Multilinear.Span
@@ -30,6 +31,8 @@ spans `V` over `K`.
 ## Main definitions and results
 
 * `Submodule.detNorm`: the determinant-lattice norm of `M` relative to `b`.
+* `Submodule.map_span_ιMulti_eq_detNorm`: the top exterior coordinate of the span of
+  wedges of elements of `M` is the determinant-lattice norm.
 * `Submodule.detNorm_span`: the norm of a span is spanned by the determinants of families of
   generators.
 * `Submodule.detNorm_span_range`: the norm of the `R`-span of `n` vectors `v` is `R ∙ b.det v`.
@@ -73,6 +76,23 @@ noncomputable def detNorm (M : Submodule R V) (b : Basis ι K V) : Submodule R K
 theorem detNorm_def (M : Submodule R V) (b : Basis ι K V) :
     M.detNorm b = span R (b.det '' univ.pi fun _ ↦ (M : Set V)) := by
   rw [detNorm]
+
+/-- The top exterior coordinate carries the span of wedges of elements of a submodule
+to its determinant-lattice norm. -/
+theorem map_span_ιMulti_eq_detNorm [IsScalarTower R K V] {n : ℕ} (M : Submodule R V)
+    (b : Basis (Fin n) K V) :
+    (span R (exteriorPower.ιMulti K n '' {v | ∀ i, v i ∈ M})).map
+      (b.exteriorPowerTopEquiv.toLinearMap.restrictScalars R) = M.detNorm b := by
+  rw [Submodule.map_span, Set.image_image, Submodule.detNorm_def]
+  have h : (fun v ↦ b.exteriorPowerTopEquiv.toLinearMap.restrictScalars R
+      (exteriorPower.ιMulti K n v)) = ⇑b.det := by
+    funext v
+    rw [LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
+      b.exteriorPowerTopEquiv_apply_ιMulti]
+  rw [h]
+  congr 2
+  ext
+  simp [Set.mem_pi]
 
 variable {M N : Submodule R V} {b : Basis ι K V}
 
