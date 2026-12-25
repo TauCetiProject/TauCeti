@@ -84,7 +84,8 @@ each by the sign of the permutation it induces (the sixfold symmetry).
 * `TauCeti.Polylog.hasFDerivAt_blochWigner`: the real differential of `D` at `z ≠ 0, 1`.
 * `HasFDerivAt.blochWigner`, `HasDerivAt.blochWigner`: the chain rule for `D` composed with a
   real-differentiable map, and its form along a curve, at values `≠ 0, 1`.
-* `TauCeti.Polylog.continuous_blochWigner`: `D` is continuous on `ℂ`.
+* `TauCeti.Polylog.continuous_blochWigner`, `TauCeti.Polylog.tendsto_blochWigner_cocompact`: `D` is
+  continuous on `ℂ` and tends to `0` at infinity.
 
 ## References
 
@@ -602,5 +603,11 @@ theorem continuous_blochWigner : Continuous blochWigner := by
   rcases eq_or_ne z 1 with rfl | h₁
   · exact continuousAt_blochWigner_one
   exact (hasFDerivAt_blochWigner h₀ h₁).continuousAt
+
+/-- **The Bloch–Wigner function vanishes at infinity**, by inversion and continuity at `0`. -/
+theorem tendsto_blochWigner_cocompact : Tendsto blochWigner (cocompact ℂ) (𝓝 0) := by
+  have h : Tendsto blochWigner (𝓝 0) (𝓝 0) := continuous_blochWigner.tendsto' 0 0 (by simp)
+  rw [← Metric.cobounded_eq_cocompact]
+  simpa [Function.comp_def] using (h.comp tendsto_inv₀_cobounded).neg
 
 end TauCeti.Polylog
