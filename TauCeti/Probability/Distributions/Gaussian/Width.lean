@@ -45,7 +45,8 @@ by `R √(2 log #K)`. The unit-ball bound `√(2 log #K)` is the case `R = 1`.
   convex hull and closure.
 * `DenseRange.tendsto_integral_sup'_inner_gaussianWidth`: finite samples of a dense sequence
   recover the width of a bounded set.
-* `Submodule.gaussianWidth_inter_sphere`: the width of the unit sphere of a subspace.
+* `Submodule.gaussianWidth_inter_sphere`, `Set.gaussianWidth_sphere`: the width of the unit sphere
+  of a subspace and of the whole space.
 * `Finset.gaussianWidth_le_mul_sqrt_two_log_card`: the width of a finite set in the closed ball
   of radius `R` is at most `R √(2 log #K)`; in the unit ball
   (`Finset.gaussianWidth_le_sqrt_two_log_card`) it is at most `√(2 log #K)`.
@@ -157,6 +158,16 @@ theorem Submodule.gaussianWidth_inter_sphere (L : Submodule ℝ E) :
   rw [← integral_map (φ := L.orthogonalProjectionOnto) (f := fun x : L ↦ ‖x‖) (by fun_prop)
       (by fun_prop), L.map_orthogonalProjectionOnto_stdGaussian, integral_norm_stdGaussian,
     integral_norm_stdGaussian, finrank_euclideanSpace_fin]
+
+omit [BorelSpace E] in
+/-- The Gaussian width of the unit sphere of `E` is the mean norm of a standard Gaussian vector
+of `E`. -/
+theorem Set.gaussianWidth_sphere :
+    (Metric.sphere (0 : E) 1).gaussianWidth = ∫ g, ‖g‖ ∂stdGaussian E := by
+  have hS : ((⊤ : Submodule ℝ E) : Set E) ∩ Metric.sphere 0 1 = Metric.sphere 0 1 := by simp
+  rw [← hS, Set.gaussianWidth_def]
+  exact integral_congr_ae (ae_of_all _ fun g ↦ (Submodule.iSup_inner_inter_sphere ⊤ g).trans
+    (Submodule.norm_orthogonalProjectionOnto_apply ⊤ Submodule.mem_top))
 
 /-- **The width of a finite set.** A finite set in the closed ball of radius `R` has Gaussian
 width at most `R √(2 log #K)`. -/

@@ -22,6 +22,7 @@ function of the least nonnegative representative is a sum or product over `range
 * `ZMod.finEquiv_apply`: `ZMod.finEquiv n j` is the natural cast of `j.val`.
 * `ZMod.finEquiv_symm_apply_val`: the canonical `Fin n` representative
   `(ZMod.finEquiv n).symm z` of `z : ZMod n` has natural value `z.val`.
+* `ZMod.card_subtype_natCast_fin_val_eq`: exactly one element of `Fin n` has a given residue.
 * `ZMod.prod_val_eq_prod_range`, `ZMod.sum_val_eq_sum_range`: multiplying or summing a function
   of the representatives over `range n`.
 * `ZMod.prod_val_sub_eq_prod_range`, `ZMod.sum_val_sub_eq_sum_range`: the same for the
@@ -61,6 +62,11 @@ lemma finEquiv_symm_apply_val {n : ℕ} [NeZero n] (z : ZMod n) :
   -- identifies with `finEquiv` applied to it, that is with `z`.
   rw [← ZMod.val_natCast_of_lt ((ZMod.finEquiv n).symm z).isLt, ← finEquiv_apply,
     RingEquiv.apply_symm_apply]
+
+/-- For `n > 0`, every residue modulo `n` is the residue of exactly one element of `Fin n`. -/
+theorem card_subtype_natCast_fin_val_eq {n : ℕ} [NeZero n] (z : ZMod n) :
+    Fintype.card {i : Fin n // ((i : ℕ) : ZMod n) = z} = 1 := by
+  simp only [← finEquiv_apply, ← RingEquiv.eq_symm_apply, Fintype.card_subtype_eq]
 
 /-- **Multiplying over the representatives.** For `n > 0`, a function of the least nonnegative
 representative multiplied over the residues modulo `n` is its product over `range n`. -/

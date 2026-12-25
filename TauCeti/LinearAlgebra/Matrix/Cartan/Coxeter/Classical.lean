@@ -8,12 +8,14 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Data.List.OneDegenerateOrder
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Coxeter.Basic
+import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.Data.Matrix.Mul
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.GroupTheory.Perm.Coxeter
 import TauCeti.LinearAlgebra.Charpoly.Permutation
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Cartan.Chain
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
 import TauCeti.LinearAlgebra.Matrix.Permutation
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
@@ -574,14 +576,6 @@ private theorem isLeftRegular_det_basisD (m : ℕ) : IsLeftRegular (basisD m).de
   isLeftRegular_det_right_of_mul_eq_smul_one (IsRegular.of_ne_zero' two_ne_zero).left
     (adjBasisD_mul_basisD m)
 
-/-- The entries of `CartanMatrix.D n`, with the edge condition written as a single disjunction. -/
-private lemma cartanMatrixD_apply_eq_ite (n : ℕ) (i j : Fin n) :
-    CartanMatrix.D n i j = if i = j then 2 else
-      if ¬ n ≤ 2 ∧ ((i.val = 2 ∧ j.val < 2) ∨ (j.val = 2 ∧ i.val < 2) ∨
-        (i.val + 1 = j.val ∧ 2 ≤ i.val) ∨ (j.val + 1 = i.val ∧ 2 ≤ j.val)) then -1 else 0 := by
-  simp only [CartanMatrix.D, Matrix.of_apply]
-  split_ifs <;> omega
-
 /-- `CartanMatrix.D n` read in Bourbaki's order, the reverse of its own: the fork nodes are
 `n - 2` and `n - 1`, and the chain runs from `0` to the branch node `n - 3`. -/
 private def cartanMatrixDB (n : ℕ) : Matrix (Fin n) (Fin n) ℤ :=
@@ -602,7 +596,7 @@ private theorem cartanMatrix_D_apply_succ_succ (m : ℕ) (i j : Fin (m + 2)) :
   have hi := i.isLt; have hj := j.isLt
   have hir : (i.rev : ℕ) = m + 1 - i := by rw [Fin.val_rev]; omega
   have hjr : (j.rev : ℕ) = m + 1 - j := by rw [Fin.val_rev]; omega
-  rw [cartanMatrixDB, Matrix.submatrix_apply, cartanMatrixD_apply_eq_ite]
+  rw [cartanMatrixDB, Matrix.submatrix_apply, cartanMatrix_D_apply]
   simp only [Fin.rev_inj]
   generalize (i.rev : ℕ) = a at hir ⊢
   generalize (j.rev : ℕ) = b at hjr ⊢
@@ -722,23 +716,13 @@ private theorem reflMatrix_mul_self {n : ℕ} (A : Matrix (Fin n) (Fin n) ℤ) (
   simp only [reflMatrix_apply, Matrix.one_apply]
   split_ifs <;> simp_all
 
-/-- The product of involutions in reversed order is a left inverse of their product. -/
-private theorem prod_map_reverse_mul_prod_map {α M : Type*} [Monoid M] (f : α → M)
-    (hf : ∀ x, f x * f x = 1) (l : List α) :
-    (l.reverse.map f).prod * (l.map f).prod = 1 := by
-  induction l with
-  | nil => simp
-  | cons a t ih =>
-    simp only [List.reverse_cons, List.map_append, List.prod_append, List.map_cons,
-      List.prod_cons, List.map_nil, List.prod_nil, mul_one]
-    rw [mul_assoc, ← mul_assoc (f a), hf, one_mul, ih]
-
 /-- The product of the simple reflections of `CartanMatrix.D n` in reversed order. -/
 private def coxDRev (n : ℕ) : Matrix (Fin n) (Fin n) ℤ :=
   (((List.finRange n).reverse).map (reflMatrix (CartanMatrix.D n))).prod
 
 private theorem coxDRev_mul_coxD (n : ℕ) : coxDRev n * coxD n = 1 :=
-  prod_map_reverse_mul_prod_map _ (fun i ↦ reflMatrix_mul_self _ i (CartanMatrix.D_diag n i)) _
+  List.prod_map_reverse_mul_prod_map fun i _ ↦
+    reflMatrix_mul_self _ i (CartanMatrix.D_diag n i)
 
 /-- The Bourbaki-ordered Coxeter element is the reversed product, reindexed along `Fin.rev`. -/
 private theorem coxDB_eq_reindex (n : ℕ) :

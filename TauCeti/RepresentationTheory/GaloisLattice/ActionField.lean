@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GaloisLattice.FiniteQuotient
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
 
 /-!
 # Finite action fields of Galois lattices

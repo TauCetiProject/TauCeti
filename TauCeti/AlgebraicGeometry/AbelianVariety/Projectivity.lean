@@ -6,11 +6,11 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Basic
-public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.AffineComplement
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.AffineCoverProjectivity
 public import TauCeti.AlgebraicGeometry.LineBundle.Cube.Translation
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 import TauCeti.AlgebraicGeometry.Descent.Ample
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.AffineComplement
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap

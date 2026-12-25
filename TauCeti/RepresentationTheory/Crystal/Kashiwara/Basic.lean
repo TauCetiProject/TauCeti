@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Monoid.Unbundled.WithTop
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
+public import TauCeti.Data.Option.Iterate
 
 /-!
 # Kashiwara crystals over a Cartan datum
@@ -54,6 +55,9 @@ determined by `wt`, `eᵢ` and `εᵢ`.
 * `TauCeti.KashiwaraCrystal.wt_of_f_eq_some`, `TauCeti.KashiwaraCrystal.ε_of_f_eq_some`,
   `TauCeti.KashiwaraCrystal.φ_of_e_eq_some`, `TauCeti.KashiwaraCrystal.φ_of_f_eq_some`: the
   shifts of weights and string functions along the root operators.
+* `TauCeti.KashiwaraCrystal.iterate_e_eq_some_iff`: `eᵢⁿ` and `fᵢⁿ` are partial inverses.
+* `TauCeti.KashiwaraCrystal.φ_of_iterate_f_eq_some`,
+  `TauCeti.KashiwaraCrystal.ε_of_iterate_f_eq_some`: the string functions along `fᵢⁿ`.
 * `TauCeti.KashiwaraCrystal.e_eq_none_of_φ_eq_bot`,
   `TauCeti.KashiwaraCrystal.f_eq_none_of_φ_eq_bot`: the root operators vanish where `φᵢ = −∞`.
 * `TauCeti.KashiwaraCrystal.e_ne_some_self`, `TauCeti.KashiwaraCrystal.f_ne_some_self`: no root
@@ -135,6 +139,10 @@ theorem f_eq_none_of_ε_eq_bot (hx : c.ε i x = ⊥) : c.f i x = none :=
 theorem φ_eq_bot_iff : c.φ i x = ⊥ ↔ c.ε i x = ⊥ := by
   simp [c.φ_eq_ε_add]
 
+/-- If `fᵢ x = y`, then `φᵢ y` is finite. -/
+theorem φ_ne_bot_of_f_eq_some (h : c.f i x = some y) : c.φ i y ≠ ⊥ :=
+  mt c.φ_eq_bot_iff.1 (c.ε_ne_bot_of_e_eq_some (c.f_eq_some_iff.1 h))
+
 /-- Raising vanishes where `φᵢ = −∞`. -/
 theorem e_eq_none_of_φ_eq_bot (hx : c.φ i x = ⊥) : c.e i x = none :=
   c.e_eq_none_of_ε_eq_bot (c.φ_eq_bot_iff.1 hx)
@@ -173,6 +181,22 @@ theorem ext {c d : KashiwaraCrystal D B} (hwt : c.wt = d.wt) (he : c.e = d.e) (h
     rw [c.f_eq_some_iff, d.f_eq_some_iff, he]
   cases c; cases d
   simp_all
+
+/-- Powers of `eᵢ` and `fᵢ` are partial inverses. -/
+theorem iterate_e_eq_some_iff {n : ℕ} {x y : B} :
+    Option.iterate (c.e i) n x = some y ↔ Option.iterate (c.f i) n y = some x :=
+  Option.iterate_eq_some_iff_iterate_eq_some fun _ _ => c.e_eq_some_iff
+
+/-- If `fᵢⁿ x = y` then `φᵢ y + n = φᵢ x`. -/
+theorem φ_of_iterate_f_eq_some {n : ℕ} {x y : B} (h : Option.iterate (c.f i) n x = some y) :
+    c.φ i y + (n : WithBot ℤ) = c.φ i x := by
+  rw [Option.eq_add_nsmul_of_iterate_eq_some (fun _ _ => c.φ_of_e_eq_some)
+    (c.iterate_e_eq_some_iff.2 h), nsmul_one]
+
+/-- If `fᵢⁿ x = y` then `εᵢ y = εᵢ x + n`. -/
+theorem ε_of_iterate_f_eq_some {n : ℕ} {x y : B} (h : Option.iterate (c.f i) n x = some y) :
+    c.ε i y = c.ε i x + (n : WithBot ℤ) := by
+  rw [Option.eq_add_nsmul_of_iterate_eq_some (fun _ _ => c.ε_of_f_eq_some) h, nsmul_one]
 
 end Basic
 

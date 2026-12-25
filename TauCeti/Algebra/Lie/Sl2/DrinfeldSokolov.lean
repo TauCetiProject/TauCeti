@@ -38,8 +38,9 @@ The unique `x` is `IsSl2Triple.normalFormGauge`, and the representative `δ + f 
 (`IsSl2Triple.map_normalFormGauge`, `IsSl2Triple.map_normalForm`), in particular with every change
 of the coefficient algebra `R` in `R((t))` or `R[[t]]`.
 
-Gauge transformations appear here through their logarithms, as `LieDerivation.expGauge`. The file
-does not identify them with the points of a unipotent algebraic group.
+Gauge transformations appear here through their logarithms, as `LieDerivation.expGauge`. They are
+identified with the points of a unipotent algebraic group in
+`TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.DrinfeldSokolov`.
 
 Nothing in the argument is special to principal triples. For an arbitrary `sl₂` triple `(h, e, f)`
 in a finite-dimensional Lie algebra, the same statement holds with `𝔟` and `𝔫` replaced by the sums
@@ -61,10 +62,14 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
 * `IsSl2Triple.ker_ad_e_le_layer_zero`: the centralizer of `e` has nonnegative weights.
 * `IsSl2Triple.existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e`: the normal form for an
   arbitrary `sl₂` triple.
+* `IsSl2Triple.eq_of_expGauge_sub_expGauge_mem_ker_ad_e`: two gauge transforms of a connection that
+  agree modulo `B ⊗ ker (ad e)` come from the same element, so the action is free.
 * `IsSl2Triple.eq_normalFormGauge`: the characterization of the gauge element.
 * `IsSl2Triple.normalForm_eq_self_of_sub_mem_ker_ad_e` and `IsSl2Triple.normalForm_normalForm`: a
   connection in `δ + f + B ⊗ ker (ad e)` is its own normal form, so taking the normal form is
   idempotent.
+* `IsSl2Triple.normalForm_expGauge`: gauge transformations by the exponentials of the elements of
+  weight at least `2` do not change the normal form.
 * `IsSl2Triple.map_normalFormGauge` and `IsSl2Triple.map_normalForm`: naturality in the differential
   algebra.
 * `TauCeti.existsUnique_mem_positiveNilradical_expGauge_sub_mem_ker_ad_e`: the Drinfeld–Sokolov
@@ -166,6 +171,23 @@ theorem existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e (t : IsSl2Triple h 
     (fun i _ b hb ↦ t.exists_mem_layer_add_lie_mem_ker_ad_e hb)
     (fun y ↦ t.eq_zero_of_mem_layer_two_of_lie_mem_ker_ad_e) δ ha
 
+/-- **Gauge transforms that agree modulo the centralizer of `e`.** Let `a - f` have nonnegative
+weight, and let `x` and `y` have weight at least `2`. If the gauge transforms of `δ + a` by `exp x`
+and `exp y` differ by an element of `B ⊗ ker (ad e)`, then `x = y`. In particular `exp x` fixes
+`δ + a` only if `x = 0`. -/
+theorem eq_of_expGauge_sub_expGauge_mem_ker_ad_e (t : IsSl2Triple h e f) {B : Type*}
+    [CommRing B] [Algebra K B] (δ : Derivation K B B) {a x y : B ⊗[K] 𝔤}
+    (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B)
+    (hx : x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B)
+    (hy : y ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B)
+    (hxy : (Lie.Derivation.ofDerivation 𝔤 δ).expGauge x a -
+      (Lie.Derivation.ofDerivation 𝔤 δ).expGauge y a ∈ (ad K 𝔤 e).ker.baseChange B) :
+    x = y := by
+  obtain ⟨M, N, hM, hN⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
+  exact eq_of_expGauge_sub_expGauge_mem_baseChange hM hN t.f_mem_ofEigenspaceAd_layer_neg_two
+    (fun i _ b hb ↦ t.exists_mem_layer_add_lie_mem_ker_ad_e hb)
+    (fun y ↦ t.eq_zero_of_mem_layer_two_of_lie_mem_ker_ad_e) δ ha hx hy hxy
+
 /-! ### The gauge element and the normal form -/
 
 section NormalForm
@@ -252,6 +274,27 @@ theorem normalForm_eq_self_of_sub_mem_ker_ad_e (t : IsSl2Triple h e f) (δ : Der
     t.normalForm δ a = a := by
   rw [normalForm_def, t.normalFormGauge_eq_zero_of_sub_mem_ker_ad_e δ ha,
     LieDerivation.expGauge_zero_left]
+
+/-- **Invariance of the normal form.** For a connection `δ + a` with `a - f` of nonnegative weight,
+the gauge transformation by `exp x`, for `x` of weight at least `2`, does not change the normal
+form. -/
+theorem normalForm_expGauge (t : IsSl2Triple h e f) (δ : Derivation K B B) {a x : B ⊗[K] 𝔤}
+    (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B)
+    (hx : x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B) :
+    t.normalForm δ ((Lie.Derivation.ofDerivation 𝔤 δ).expGauge x a) = t.normalForm δ a := by
+  obtain ⟨M, N, hM, hN⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
+  have hg := t.normalFormGauge_mem_layer_two δ a
+  rw [← LieFiltration.baseChange_layer] at hx hg
+  -- `exp z` undoes `exp x` and then carries `δ + a` to its normal form.
+  obtain ⟨z, hz, -, hzc⟩ :=
+    (Lie.Derivation.ofDerivation 𝔤 δ).exists_mem_layer_expGauge_eq_expGauge_expGauge
+      (LieFiltration.baseChange_layer_eq_top B _ hM) (LieFiltration.baseChange_layer_eq_bot B _ hN)
+      zero_lt_two hg (neg_mem hx)
+  have hza := hzc ((Lie.Derivation.ofDerivation 𝔤 δ).expGauge x a)
+  rw [LieDerivation.expGauge_neg_expGauge, ← normalForm_def] at hza
+  rw [LieFiltration.baseChange_layer] at hz
+  rw [normalForm_def, ← t.eq_normalFormGauge δ hz (by
+    rw [hza]; exact t.normalForm_sub_mem_ker_ad_e δ ha), hza]
 
 /-- Taking the normal form is idempotent. -/
 @[simp]

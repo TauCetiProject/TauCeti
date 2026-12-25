@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Lie.Functor
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 import Mathlib.Algebra.Lie.CartanCriterion
 import TauCeti.Algebra.Lie.GeneralLinear.Radical
+import TauCeti.Geometry.Lie.Adjoint.Units.LieMap
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Lie.AutomaticSmoothness
 
@@ -46,6 +47,9 @@ Matrix statements use the `L∞` operator norm. Enable `open scoped Matrix.Norms
   semisimple.
 * `Matrix.SpecialLinearGroup.mvfderiv_subtypeVal_adjointContinuousLinearMap`: the adjoint action
   in matrix coordinates is conjugation.
+* `Matrix.SpecialLinearGroup.coe_lieAlgebraLieEquiv_Ad` and
+  `Matrix.SpecialLinearGroup.coe_realLieAlgebraLieEquiv_Ad`: the same statement on left-invariant
+  derivations, for `SL_n(𝕜)` as a real Lie group and for `SL_n(ℝ)`.
 
 ## References
 
@@ -192,6 +196,28 @@ theorem coe_lieAlgebraLieEquiv_apply (D : LeftInvariantDerivation 𝓘(ℝ, E) S
   rw [comparison_comp_inclusion] at hcomp
   exact congrArg (unitsLieAlgebraLieEquiv (R := Matrix n n 𝕜)) hcomp.symm
 
+variable {n 𝕜} in
+/-- **The adjoint action of `SL_n(𝕜)`, as a real Lie group, is conjugation**: in the matrix
+coordinates of `Matrix.SpecialLinearGroup.lieAlgebraLieEquiv`, `Ad g` is `X ↦ g X g⁻¹`. -/
+@[simp high]
+theorem coe_lieAlgebraLieEquiv_Ad (g : S) (D : LeftInvariantDerivation 𝓘(ℝ, E) S) :
+    (RestrictScalars.addEquiv ℝ 𝕜 (LieAlgebra.SpecialLinear.sl n 𝕜)
+      (lieAlgebraLieEquiv n 𝕜 (Ad (I := 𝓘(ℝ, E)) g D)) : Matrix n n 𝕜) =
+      (g : Matrix n n 𝕜) * (RestrictScalars.addEquiv ℝ 𝕜 (LieAlgebra.SpecialLinear.sl n 𝕜)
+        (lieAlgebraLieEquiv n 𝕜 D)).val * ((g⁻¹ : S) : Matrix n n 𝕜) := by
+  -- The coordinates are the differential of the inclusion into `GL_n(𝕜)`.
+  have h (D : LeftInvariantDerivation 𝓘(ℝ, E) S) :
+      (RestrictScalars.addEquiv ℝ 𝕜 (LieAlgebra.SpecialLinear.sl n 𝕜)
+        (lieAlgebraLieEquiv n 𝕜 D) : Matrix n n 𝕜) =
+      ContinuousMonoidHom.unitsLieMap 𝓘(ℝ, E) ⟨(toGL : S →* GL n 𝕜), continuous_toGL⟩ D := by
+    rw [coe_lieAlgebraLieEquiv_apply, ContinuousMonoidHom.unitsLieMap_apply,
+      ContinuousMonoidHom.lieMap_def, unitsLieAlgebraLieEquiv_apply, toGLRealSmoothHom]
+  have hf (x : S) : (⟨(toGL : S →* GL n 𝕜), continuous_toGL⟩ : S →ₜ* GL n 𝕜) x = toGL x := by
+    rw [← toGLRealSmoothHom_apply, toGLRealSmoothHom,
+      ContinuousMonoidHom.coe_toContMDiffMonoidMorphism]
+  rw [h, h, ContinuousMonoidHom.unitsLieMap_Ad]
+  simp only [hf, ← map_inv, coe_GL_coe_matrix]
+
 /-- The real Lie algebra of the real special linear group is `𝔰𝔩_n(ℝ)`, without the restriction of
 scalars from `ℝ` to `ℝ` in `Matrix.SpecialLinearGroup.lieAlgebraLieEquiv`. -/
 def realLieAlgebraLieEquiv :
@@ -212,6 +238,19 @@ theorem coe_realLieAlgebraLieEquiv_apply
   simp only [realLieAlgebraLieEquiv, LieEquiv.trans_apply, LieEquiv.ofEq_apply, slInclusionEquiv,
     LieEquiv.ofInjective_apply, LieSubalgebra.restrictScalarsIncl_apply]
   exact coe_lieAlgebraLieEquiv_apply n ℝ D
+
+variable {n} in
+/-- **The adjoint action of `SL_n(ℝ)` is conjugation**: in the matrix coordinates of
+`Matrix.SpecialLinearGroup.realLieAlgebraLieEquiv`, `Ad g` is `X ↦ g X g⁻¹`. -/
+@[simp high]
+theorem coe_realLieAlgebraLieEquiv_Ad (g : SpecialLinearGroup n ℝ)
+    (D : LeftInvariantDerivation 𝓘(ℝ, Model n ℝ) (SpecialLinearGroup n ℝ)) :
+    ((realLieAlgebraLieEquiv n (Ad (I := 𝓘(ℝ, Model n ℝ)) g D) : LieAlgebra.SpecialLinear.sl n ℝ) :
+        Matrix n n ℝ) =
+      (g : Matrix n n ℝ) * (realLieAlgebraLieEquiv n D : LieAlgebra.SpecialLinear.sl n ℝ).val *
+        ((g⁻¹ : SpecialLinearGroup n ℝ) : Matrix n n ℝ) := by
+  simpa only [coe_lieAlgebraLieEquiv_apply, ← coe_realLieAlgebraLieEquiv_apply] using
+    coe_lieAlgebraLieEquiv_Ad g D
 
 /-- The Lie algebra of `SL_n(ℝ)` is semisimple. -/
 instance isSemisimple_leftInvariantDerivation :

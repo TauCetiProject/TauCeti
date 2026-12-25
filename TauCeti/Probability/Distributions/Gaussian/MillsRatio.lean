@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.Cdf
 import Mathlib.Analysis.Convex.Deriv
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Erf.Inequalities
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Probability.Distributions.Gaussian.Basic
@@ -33,6 +34,10 @@ shape theorems below:
 * the hazard rate has derivative `λ(x)(λ(x) − x)`, which lies strictly between `0` and `1`;
 * consequently `1 − Φ` and `Φ` are strictly log-concave on `ℝ`.
 
+Gordon's bound only gives `1 − x R(x) > 0`. The rational upper bound
+`x R(x) < (x² + 2)/(x² + 3)`, from DLMF 7.8.5 at `x/√2`, gives `1 − x R(x) > 1/(x² + 3)`, which
+has the true order `1/x²` as `x → ∞`.
+
 ## Main declarations
 
 * `TauCeti.Probability.millsRatio`, `TauCeti.Probability.gaussianHazard` — the Mills ratio and the
@@ -43,6 +48,8 @@ shape theorems below:
   `TauCeti.Probability.div_one_add_sq_lt_millsRatio`, `TauCeti.Probability.mul_millsRatio_lt_one`
   — the strict bounds `(√(x² + 4) − x)/2 < R(x)` and `x/(1 + x²) < R(x)` for every real `x`, and
   `x R(x) < 1`.
+* `TauCeti.Probability.mul_millsRatio_lt_sq_add_two_div_sq_add_three` — the sharper upper bound
+  `x R(x) < (x² + 2)/(x² + 3)` for every real `x`.
 * `TauCeti.Probability.strictAnti_millsRatio`, `TauCeti.Probability.strictConvexOn_millsRatio` —
   the Mills ratio is strictly decreasing and strictly convex.
 * `TauCeti.Probability.hasDerivAt_gaussianHazard`, `TauCeti.Probability.gaussianHazard_mul_sub_pos`,
@@ -149,6 +156,30 @@ theorem mul_millsRatio_lt_one (x : ℝ) : x * millsRatio x < 1 := by
   rw [← millsRatio_mul_gaussianPDFReal, lt_div_iff₀ hx] at h
   have hφ := gaussianPDFReal_pos 0 1 x one_ne_zero
   nlinarith
+
+/-- The rational upper bound `x R(x) < (x² + 2)/(x² + 3)` for every real `x`, that is,
+`1 − x R(x) > 1/(x² + 3)`. For `x > 0` this is the third and fourth inequalities of DLMF 7.8.5
+(`TauCeti.Real.mul_millsRatio_bounds`) at `x/√2`, since `R(x)` is `√2` times the Mills ratio of
+`erfc` at `x/√2`; for `x ≤ 0` the left side is nonpositive. -/
+theorem mul_millsRatio_lt_sq_add_two_div_sq_add_three (x : ℝ) :
+    x * millsRatio x < (x ^ 2 + 2) / (x ^ 2 + 3) := by
+  rcases le_or_gt x 0 with hx | hx
+  · have h0 : 0 < (x ^ 2 + 2) / (x ^ 2 + 3) := by positivity
+    linarith [mul_nonpos_of_nonpos_of_nonneg hx (millsRatio_pos x).le]
+  have hy : 0 ≤ x / √2 := by positivity
+  have h := (Real.mul_millsRatio_bounds hy).2.2.1.trans (Real.mul_millsRatio_bounds hy).2.2.2
+  have hsq : (x / √2) ^ 2 = x ^ 2 / 2 := by rw [div_pow, Real.sq_sqrt zero_le_two]
+  have h2 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
+  have hR : x * millsRatio x =
+      2 * (x / √2 * (√π / 2 * Real.exp (x ^ 2 / 2) * Real.erfc (x / √2))) := by
+    rw [millsRatio_def, one_sub_cdf_gaussianReal_eq_erfc, gaussianPDFReal_zero_one,
+      Real.sqrt_mul zero_le_two, Real.exp_neg]
+    field_simp
+    linear_combination Real.erfc (x / √2) * h2
+  rw [hsq] at h
+  rw [hR]
+  calc _ < 2 * ((x ^ 2 / 2 + 1) / (2 * (x ^ 2 / 2) + 3)) := by linarith
+    _ = (x ^ 2 + 2) / (x ^ 2 + 3) := by field_simp
 
 /-- **Comparison lemma for the Mills ratio.** Let `u` be continuous on `[x, ∞)`, have derivative
 `u′` on `(x, ∞)`, be bounded above on `[x, ∞)`, and satisfy `y u(y) − 1 − u′(y) < 0` for

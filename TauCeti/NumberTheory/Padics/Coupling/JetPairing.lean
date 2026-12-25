@@ -86,11 +86,7 @@ theorem HasNormalForm.norm_jetPairing_le_of_aeval_transpose_eq_smul
   have hdeg : d.degree = B := by
     rw [Finsupp.degree_eq_weight_one]
     exact hQ (mem_support_iff.mp hd)
-  rw [norm_mul, norm_mul, Finsupp.prod, ← Nat.cast_prod,
-    TauCeti.norm_natCast_eq_norm_padic (p := p),
-    Padic.norm_natCast_eq_zpow (by simp [Finset.prod_ne_zero_iff, Nat.factorial_ne_zero]),
-    ← Real.rpow_intCast]
-  simp only [Int.cast_neg, Int.cast_natCast, Nat.padicValNat_def]
+  rw [norm_mul, norm_mul, TauCeti.norm_prod_factorial_eq_rpow p d]
   have hleg := TauCeti.div_sub_log_le_multiplicity_prod_factorial p d
   rw [hdeg] at hleg
   have hcard : (d.support.card : ℝ) ≤ Fintype.card τ := by exact_mod_cast d.support.card_le_univ

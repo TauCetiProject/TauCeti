@@ -81,6 +81,8 @@ groupoid reduction.
 * `TauCeti.IsLieGroupoid.isLieGroupoidAction_totalLeft`: a Lie groupoid acts smoothly on its
   source map.
 * `TauCeti.IsLieGroupoid.isLieGroupoidAction_id`: a Lie groupoid acts smoothly on its objects.
+* `TauCeti.isLieGroupoidAction_ofEquiv`: the transport of a smooth action along a diffeomorphism
+  over the objects is smooth.
 * `TauCeti.IsLieGroupoidAction.isSmoothEmbedding_graph`: the graph `(g, x) ↦ (g, x, g · x)` of a
   smooth action is a smooth embedding.
 * `TauCeti.IsLieGroupoidAction.mfderiv_infinitesimalAction`: `dp(a_X(x)) = dt(a)`.
@@ -268,6 +270,27 @@ theorem _root_.ContMDiff.groupoidAct {p : X → C} [GroupoidAction C p]
     (hx : ContMDiff L K n x) (h : ∀ y, (a y).left = p (x y)) :
     ContMDiff L K n fun y ↦ GroupoidAction.act (a y) (x y) (h y) :=
   contMDiffOn_univ.1 ((contMDiffOn_univ.2 ha).groupoidAct I J hn (contMDiffOn_univ.2 hx) h)
+
+/-- **Transport of a smooth action along a diffeomorphism.** For a smooth action on `p : X → C` and
+a diffeomorphism `e : Y → X` over `C`, that is, `p ∘ e = q`, the transported action
+`a · y = e⁻¹ (a · e y)` on `q : Y → C` (`TauCeti.GroupoidAction.ofEquiv`) is smooth. -/
+theorem isLieGroupoidAction_ofEquiv {p : X → C} [GroupoidAction C p]
+    [IsLieGroupoidAction I J K p] {EY HY Y : Type*} [NormedAddCommGroup EY] [NormedSpace ℝ EY]
+    [FiniteDimensional ℝ EY] [TopologicalSpace HY] {L : ModelWithCorners ℝ EY HY}
+    [L.Boundaryless] [TopologicalSpace Y] [ChartedSpace HY Y] [IsManifold L ∞ Y] {q : Y → C}
+    (e : Y ≃ₘ^∞⟮L, K⟯ X) (he : ∀ y, p (e y) = q y) :
+    letI := GroupoidAction.ofEquiv e.toEquiv he
+    IsLieGroupoidAction I J L q := by
+  let := GroupoidAction.ofEquiv e.toEquiv he
+  have hq : ContMDiff L I ∞ q :=
+    ((IsLieGroupoidAction.contMDiff_anchor (I := I) (J := J) (K := K) (p := p)).comp
+      e.contMDiff).congr fun y ↦ (he y).symm
+  refine ⟨hq, ?_⟩
+  let := IsLieGroupoid.actionDomainChartedSpace I J hq
+  have hemb := (IsLieGroupoid.isSmoothEmbedding_coe_actionDomain I J hq).contMDiff
+  exact (e.symm.contMDiff.comp (hemb.fst.groupoidAct I J le_rfl (e.contMDiff.comp hemb.snd)
+    fun r ↦ r.property.trans (he _).symm)).congr
+      fun r ↦ GroupoidAction.act_ofEquiv e.toEquiv he r.val.1 r.val.2 r.property
 
 namespace IsLieGroupoidAction
 

@@ -21,7 +21,8 @@ The map onto the scheme-theoretic image is scheme-theoretically dominant. For a 
 the image is the reduced induced closed subscheme on the closure of the topological image, so a
 reduced source gives a reduced image, and an integral source an integral image. For a reduced
 source or a quasi-compact morphism, the underlying set of the image is the closure of the
-topological image and the map onto the image is dominant. For a quasi-compact morphism, an
+topological image and the map onto the image is dominant. The image lies in every closed
+subscheme through which the morphism factors. For a quasi-compact morphism, an
 irreducible source gives an irreducible image, and when the topological image is closed the
 factorization is surjective on points.
 
@@ -31,6 +32,8 @@ factorization is surjective on points.
   kernel of the corresponding ring homomorphism.
 * `AlgebraicGeometry.Scheme.Hom.ker_imageι_comp`: following the inclusion of the scheme-theoretic
   image of `f` by `g` has the same kernel as `f ≫ g`.
+* `AlgebraicGeometry.Scheme.Hom.exists_isClosedImmersion_comp_eq_imageι`: the scheme-theoretic
+  image of `f` lies in every closed subscheme through which `f` factors.
 * `AlgebraicGeometry.Scheme.Hom.isIntegral_of_isSchemeTheoreticallyDominant`: the target of a
   scheme-theoretically dominant morphism from an integral scheme is integral.
 * `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_toImage`: a morphism surjective on stalks, for
@@ -92,6 +95,21 @@ variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 theorem ker_imageι_comp {Z : Scheme.{u}} (g : Y ⟶ Z) : (f.imageι ≫ g).ker = (f ≫ g).ker :=
   -- `f.ker.map g` is by definition the kernel of `f.ker.subschemeι ≫ g`, which is `f.imageι ≫ g`.
   Scheme.IdealSheafData.map_ker f g
+
+/-- **The scheme-theoretic image is the smallest closed subscheme through which `f` factors**: if
+`f` factors through a closed immersion `i : C ⟶ Y`, then the inclusion of the scheme-theoretic
+image of `f` factors through `i` by a closed immersion. -/
+theorem exists_isClosedImmersion_comp_eq_imageι {C : Scheme.{u}} (i : C ⟶ Y)
+    [IsClosedImmersion i] (k : X ⟶ C) (hk : k ≫ i = f) :
+    ∃ j : f.image ⟶ C, IsClosedImmersion j ∧ j ≫ i = f.imageι := by
+  have hle : i.ker ≤ f.imageι.ker := by
+    rw [Scheme.Hom.imageι, Scheme.IdealSheafData.ker_subschemeι, ← hk]
+    exact Scheme.Hom.le_ker_comp k i
+  have hj := IsClosedImmersion.lift_fac i f.imageι hle
+  have : IsClosedImmersion (IsClosedImmersion.lift i f.imageι hle ≫ i) := by
+    rw [hj]
+    infer_instance
+  exact ⟨_, .of_comp_isClosedImmersion _ i, hj⟩
 
 /-- The factorization through the scheme-theoretic image is scheme-theoretically dominant. -/
 instance isSchemeTheoreticallyDominant_toImage : IsSchemeTheoreticallyDominant f.toImage := by

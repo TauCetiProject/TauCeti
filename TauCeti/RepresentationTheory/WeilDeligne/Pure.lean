@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.WeilNumber.GradedPure
 public import TauCeti.RepresentationTheory.WeilDeligne.Special
+import TauCeti.NumberTheory.WeilNumber.Twist
+import TauCeti.RepresentationTheory.WeilDeligne.Geometric.Basic
 
 /-!
 # Pure Weil–Deligne parameters
@@ -29,6 +31,11 @@ weights `0, -2, …, -2 (n - 1)` and is pure of weight `1 - n`, the eigenvector 
 spanning the graded piece of degree `n - 1 - 2 i`. Purity is invariant under isomorphism, and a
 direct sum is pure of weight `w` exactly when both summands are.
 
+If the inertia image is finite, purity can be read off the weight decomposition of `V` under one
+geometric Frobenius lift: the parameter is pure of weight `w` exactly when the weight parts span `V`
+and `N ^ j` maps the part of weight `w + j` isomorphically onto the part of weight `w - j` for all
+`j ≥ 0`.
+
 ## Main definitions
 
 * `TauCeti.WeilDeligneParameter.IsPure D w`: every geometric Frobenius lift is pure of weight `w`
@@ -43,6 +50,13 @@ direct sum is pure of weight `w` exactly when both summands are.
 * `TauCeti.WeilDeligneParameter.Iso.isPure_iff`: purity is invariant under isomorphism.
 * `TauCeti.WeilDeligneParameter.isPure_prod_iff`: a direct sum is pure of weight `w` exactly when
   both summands are.
+* `TauCeti.WeilDeligneParameter.map_N_weightPart_r_le`: the monodromy operator carries the part of
+  weight `k` of `r(x)` into the part of weight `k + 2 deg x`.
+* `TauCeti.WeilDeligneParameter.isPure_iff_isMonodromyGrading`: with finite inertia image, a
+  parameter is pure of weight `w` exactly when the weight parts of one geometric Frobenius lift are
+  a monodromy grading of `N` centred at `w`.
+* `TauCeti.WeilDeligneParameter.IsPure.isMonodromyGrading`: the weight parts of a geometric
+  Frobenius lift of a pure parameter of weight `w` are a monodromy grading of `N` centred at `w`.
 * `TauCeti.WeilDeligneParameter.isPure_special`: for `q ≥ 2`, `Sp(n)` is pure of weight `1 - n`.
 
 ## References
@@ -104,9 +118,10 @@ every geometric Frobenius lift is pure of weight `w`. -/
 theorem isPure_iff_of_N_eq_zero {D : WeilDeligneParameter E W V deg q} (hN : D.N = 0) :
     D.IsPure w ↔ ∀ Φ : W, deg Φ = Multiplicative.ofAdd (-1) → TauCeti.IsPure (q : ℝ) w (D.r Φ) := by
   rw [isPure_iff, hN]
-  exact forall₂_congr fun _ _ ↦ isGradedPure_iff_isPure_of_eq_bot_of_eq_top
+  refine forall₂_congr fun _ _ ↦ ?_
+  rw [isGradedPure_iff_isPure_of_eq_bot_of_eq_top
     (fun _ ↦ Module.End.monodromyFiltration_zero_eq_bot_of_neg)
-    (fun _ ↦ Module.End.monodromyFiltration_zero_eq_top_of_nonneg)
+    (fun _ ↦ Module.End.monodromyFiltration_zero_eq_top_of_nonneg), add_zero]
 
 /-- **Purity is invariant under isomorphism.** -/
 theorem Iso.isPure_iff {D : WeilDeligneParameter E W V deg q}
@@ -127,6 +142,63 @@ theorem isPure_prod_iff {D : WeilDeligneParameter E W V deg q}
   simp only [isPure_iff, prod_N, prod_r, Representation.prod_apply, ← forall_and]
   rw [funext (D.N.monodromyFiltration_prodMap D'.N)]
   exact forall₂_congr fun _ _ ↦ isGradedPure_prodMap_iff
+
+/-! ### Purity in terms of the weight parts -/
+
+section WeightPart
+
+/-- The monodromy operator carries the weight-`k` part of `r(x)` into the part of weight
+`k + 2 deg x`. For a geometric Frobenius lift it lowers the weight by two. -/
+theorem map_N_weightPart_r_le (D : WeilDeligneParameter E W V deg q) (x : W) (k : ℤ) :
+    (weightPart (q : ℝ) k (D.r x)).map D.N ≤
+      weightPart (q : ℝ) (2 * (deg x).toAdd + k) (D.r x) := by
+  by_cases hq : 1 < q
+  · have hb := isWeilNumber_ratCast_zpow (K := E) (q := (q : ℚ)) (by exact_mod_cast hq)
+      (deg x).toAdd
+    simp only [Rat.cast_natCast] at hb
+    rw [← weightPart_smul hb]
+    refine D.N.map_weightPart_le ?_
+    rw [← Module.End.mul_eq_comp, D.r_mul_N, LinearMap.comp_smul, Module.End.mul_eq_comp]
+  · -- For `q ≤ 1` there are no Weil `q`-numbers, so the weight parts vanish.
+    rw [weightPart_eq_bot_iff.2 fun α _ hα ↦ hq (by exact_mod_cast hα.one_lt), Submodule.map_bot]
+    exact bot_le
+
+variable {D : WeilDeligneParameter E W V deg q} {Φ : W}
+
+/-- For a pure parameter of weight `w`, the weight parts of a geometric Frobenius lift are a
+monodromy grading of `N` centred at `w`.
+
+In particular the weights which occur are symmetric about `w`
+(`Module.End.IsMonodromyGrading.eq_bot_iff_of_add_eq`), and if the weight `w + r` occurs, then the
+weights `w + r`, `w + r - 2`, …, `w - r` all occur (`Module.End.IsMonodromyGrading.eq_bot_of_le`).
+So some Weil actions have no pure completion: a geometric Frobenius lift acting by `diag(1, q²)` has
+the weights `0` and `4`, so a pure completion would have weight `w = 2`, and the weight `2` would
+occur too. -/
+theorem IsPure.isMonodromyGrading (h : D.IsPure w) (hΦ : deg Φ = Multiplicative.ofAdd (-1)) :
+    D.N.IsMonodromyGrading w fun k ↦ weightPart (q : ℝ) k (D.r Φ) :=
+  (isGradedPure_monodromyFiltration_iff_isMonodromyGrading D.isNilpotent_N fun k ↦
+    (D.map_N_weightPart_r_le Φ k).trans_eq (by rw [hΦ, toAdd_ofAdd]; ring_nf)).1 (h.isGradedPure hΦ)
+
+/-- **Purity in terms of weights.** A parameter with finite inertia image is pure of weight `w`
+exactly when, for one geometric Frobenius lift `Φ`, the parts of `V` on which `r(Φ)` has weight `k`
+span `V` and `N ^ j` maps the part of weight `w + j` isomorphically onto the part of weight `w - j`
+for every `j ≥ 0`. -/
+theorem isPure_iff_isMonodromyGrading (hI : (D.r '' (deg.ker : Set W)).Finite)
+    (hΦ : deg Φ = Multiplicative.ofAdd (-1)) :
+    D.IsPure w ↔ D.N.IsMonodromyGrading w fun k ↦ weightPart (q : ℝ) k (D.r Φ) := by
+  refine ⟨fun h ↦ h.isMonodromyGrading hΦ, fun h ↦ isPure_iff.2 fun Φ' hΦ' ↦ ?_⟩
+  simp only [Representation.weightPart_apply_eq_of_finite_image_ker hI (hΦ.trans hΦ'.symm)] at h
+  exact (isGradedPure_monodromyFiltration_iff_isMonodromyGrading D.isNilpotent_N h.map_le).2 h
+
+/-- A nonzero pure parameter with a geometric Frobenius lift can only exist for `q > 1`. -/
+theorem IsPure.one_lt [Nontrivial V] (h : D.IsPure w) (hΦ : deg Φ = Multiplicative.ofAdd (-1)) :
+    1 < q := by
+  by_contra hq
+  refine top_ne_bot (α := Submodule E V) ?_
+  rw [← (h.isMonodromyGrading hΦ).isInternal.submodule_iSup_eq_top, iSup_eq_bot]
+  exact fun k ↦ weightPart_eq_bot_iff.2 fun α _ hα ↦ hq (by exact_mod_cast hα.one_lt)
+
+end WeightPart
 
 /-! ### The special parameters -/
 

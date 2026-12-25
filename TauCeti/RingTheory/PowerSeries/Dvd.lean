@@ -34,7 +34,8 @@ The linear factor `X - C a` divides `X ^ n` exactly when the principal ideals of
 and `a ^ (n + 1)` coincide. In the Jacobson radical this reduces to `a ^ n = 0`.
 
 A power series is `X` times a unit exactly when its constant coefficient vanishes and its
-coefficient of `X` is a unit.
+coefficient of `X` is a unit. A power series is coprime to `X` exactly when its constant coefficient
+is a unit.
 
 This file also records basic unit facts for polynomial factors of formal power series with
 constant term `1`: any polynomial factor `Q` of such a power series has unit constant term, and over
@@ -53,6 +54,8 @@ a field it has unit leading coefficient.
   semiring, `C r` and a natural number `n` are regular in `R⟦X⟧` exactly when they are in `R`.
 * `PowerSeries.associated_X_iff`: `f` is `X` times a unit if and only if `constantCoeff f = 0`
   and `coeff 1 f` is a unit.
+* `PowerSeries.isCoprime_X_iff`: over a commutative ring, `f` is coprime to `X` if and only if
+  `constantCoeff f` is a unit.
 * `PowerSeries.isUnit_coeff_zero_of_eq_coe_mul`: a polynomial factor of a power series with
   constant term `1` has unit constant term.
 * `PowerSeries.isUnit_leadingCoeff_of_eq_coe_mul`: over a field, a polynomial factor of a power
@@ -135,6 +138,16 @@ theorem associated_X_iff {f : R⟦X⟧} :
     exact associated_mul_unit_right X w h1
 
 end AssociatedX
+
+/-- A power series over a commutative ring is coprime to `X` exactly when its constant coefficient
+is a unit. -/
+@[simp]
+theorem isCoprime_X_iff {R : Type*} [CommRing R] {f : R⟦X⟧} :
+    IsCoprime X f ↔ IsUnit (constantCoeff f) := by
+  refine ⟨fun ⟨p, q, h⟩ ↦ .of_mul_eq_one_right (constantCoeff q) ?_,
+    fun h ↦ isCoprime_one_right.of_isCoprime_of_dvd_right <|
+      isUnit_iff_dvd_one.mp (isUnit_iff_constantCoeff.mpr h)⟩
+  simpa using congrArg constantCoeff h
 
 section PolynomialFactor
 

@@ -37,6 +37,8 @@ measure of a triplet, and the exponent is continuous by dominated convergence.
 * `TauCeti.integrable_levyIntegrand`: the integrand is integrable against every measure
   integrating `min 1 x²`, and `TauCeti.LevyTriplet.integrable_levyIntegrand` against the Lévy
   measure of a triplet.
+* `TauCeti.lintegral_min_one_sq_lt_top_of_integrable_min_one`: a measure that integrates
+  `min 1 x` integrates `min 1 x²`.
 * `TauCeti.tendsto_sq_mul_measureReal_abs_gt`: `r² ν {x | r < |x|} → 0` as `r → 0+`, for every
   measure integrating `min 1 x²`.
 * `TauCeti.LevyTriplet.pos_of_le_measureReal_abs_gt` and
@@ -163,6 +165,20 @@ theorem integrable_min_one_sq {ν : Measure ℝ}
     Integrable (fun x : ℝ ↦ min 1 (x ^ 2)) ν :=
   (lintegral_ofReal_ne_top_iff_integrable (by fun_prop)
     (ae_of_all _ fun x ↦ le_min zero_le_one (sq_nonneg x))).1 hν.ne
+
+/-- A measure that integrates `min 1 x` also integrates `min 1 x²`, since
+`min 1 x² ≤ |min 1 x|`. -/
+theorem lintegral_min_one_sq_lt_top_of_integrable_min_one {ν : Measure ℝ}
+    (hint : Integrable (fun x : ℝ ↦ min 1 x) ν) :
+    ∫⁻ x, ENNReal.ofReal (min 1 (x ^ 2)) ∂ν < ∞ := by
+  refine (lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal ?_).trans_lt hint.abs.lintegral_lt_top
+  rcases le_total 1 |x| with h | h
+  · refine (min_le_left _ _).trans ?_
+    rcases le_abs.1 h with hx | hx
+    · simp [hx]
+    · rwa [min_eq_right (by linarith)]
+  · rw [min_eq_right ((le_abs_self x).trans h), ← sq_abs]
+    exact (min_le_right _ _).trans (sq_le (abs_nonneg x) h)
 
 /-- A measure `ν` with `∫⁻ min 1 x² dν < ∞` may be infinite near `0`, but
 `r² ν {x | r < |x|} → 0` as `r → 0+`. -/

@@ -243,6 +243,14 @@ lemma isClosedImmersion_subschemeToSpecialFiber {I : X.IdealSheafData}
     infer_instance
   exact .of_comp_isClosedImmersion _ (specialFiberι R toBase)
 
+/-- The closed subscheme cut out by the ideal sheaf `𝔪·𝒪_X` of the special fibre is the special
+fibre: its morphism to the special fibre is an isomorphism. -/
+instance isIso_subschemeToSpecialFiber_ker :
+    IsIso (subschemeToSpecialFiber (le_refl (specialFiberι R toBase).ker)) :=
+  haveI := isClosedImmersion_specialFiberι R toBase
+  IsClosedImmersion.isIso_of_ker_eq _ (specialFiberι R toBase) _
+    (subschemeToSpecialFiber_specialFiberι _) (Scheme.IdealSheafData.ker_subschemeι _)
+
 /-- Composing an inclusion of closed subschemes contained in the special fibre with
 `subschemeToSpecialFiber` gives `subschemeToSpecialFiber` on the smaller subscheme. -/
 @[reassoc (attr := simp)]

@@ -190,8 +190,7 @@ theorem mem_range_tangentEnd_iff_leibniz
   · intro hd
     let q := (definingHopfIdeal n R).quotientLieEquiv (B := B)
     let d := q.symm ⟨e.symm X, hd⟩
-    have hqd := congrArg Subtype.val (q.apply_symm_apply ⟨e.symm X, hd⟩)
-    rw [HopfIdeal.quotientLieEquiv_apply_coe] at hqd
+    have hqd := (definingHopfIdeal n R).quotientLieHom_quotientLieEquiv_symm ⟨e.symm X, hd⟩
     refine ⟨d, ?_⟩
     rw [tangentEnd_apply, ← GeneralLinear.tangentLieEquivMatrix_apply, hqd, hX, hf]
 

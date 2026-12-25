@@ -46,7 +46,7 @@ variable {R A Ω M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
   {d : Derivation R A Ω} (c : ModuleConnection d M) (p : ℕ) [CharP A p]
 
 /-- The horizontal sections of a connection, as a module over the Frobenius image. -/
-def horizontalSections : Submodule (frobeniusImage R A p) M where
+def horizontalSectionsOverFrobenius : Submodule (frobeniusImage R A p) M where
   toAddSubmonoid := AddMonoidHom.mker c
   smul_mem' a m hm := by
     have hm' := (AddMonoidHom.mem_mker (f := c) (x := m)).mp hm
@@ -56,24 +56,28 @@ def horizontalSections : Submodule (frobeniusImage R A p) M where
 
 /-- Membership in the horizontal sections means that the connection vanishes on the section. -/
 @[simp]
-theorem mem_horizontalSections (m : M) : m ∈ c.horizontalSections p ↔ c m = 0 := Iff.rfl
+theorem mem_horizontalSectionsOverFrobenius (m : M) :
+    m ∈ c.horizontalSectionsOverFrobenius p ↔ c m = 0 := Iff.rfl
 
 /-- The connection vanishes on a horizontal section. -/
 @[simp]
-theorem apply_horizontalSections (m : c.horizontalSections p) : c (m : M) = 0 :=
-  (c.mem_horizontalSections p _).mp m.property
+theorem apply_horizontalSectionsOverFrobenius (m : c.horizontalSectionsOverFrobenius p) :
+    c (m : M) = 0 :=
+  (c.mem_horizontalSectionsOverFrobenius p _).mp m.property
 
 /-- The Cartier comparison map multiplies scalars and horizontal sections. -/
-noncomputable def cartierComparison : A ⊗[frobeniusImage R A p] c.horizontalSections p →ₗ[A] M :=
-  (c.horizontalSections p).subtype.liftBaseChange A
+noncomputable def cartierComparison :
+    A ⊗[frobeniusImage R A p] c.horizontalSectionsOverFrobenius p →ₗ[A] M :=
+  (c.horizontalSectionsOverFrobenius p).subtype.liftBaseChange A
 
 /-- The Cartier comparison map is the scalar extension of the inclusion of horizontal sections. -/
 theorem cartierComparison_def :
-    c.cartierComparison p = (c.horizontalSections p).subtype.liftBaseChange A := (rfl)
+    c.cartierComparison p = (c.horizontalSectionsOverFrobenius p).subtype.liftBaseChange A := by
+  rw [cartierComparison]
 
 /-- On a pure tensor the comparison map multiplies the horizontal section by its scalar. -/
 @[simp]
-theorem cartierComparison_tmul (a : A) (m : c.horizontalSections p) :
+theorem cartierComparison_tmul (a : A) (m : c.horizontalSectionsOverFrobenius p) :
     c.cartierComparison p (a ⊗ₜ m) = a • (m : M) := by
   simp [cartierComparison]
 
@@ -81,7 +85,7 @@ theorem cartierComparison_tmul (a : A) (m : c.horizontalSections p) :
 theorem range_cartierComparison :
     LinearMap.range (c.cartierComparison p) = Submodule.span A {m : M | c m = 0} := by
   rw [cartierComparison, LinearMap.range_liftBaseChange, Submodule.range_subtype]
-  exact congrArg (Submodule.span A) (Set.ext fun m ↦ c.mem_horizontalSections p m)
+  exact congrArg (Submodule.span A) (Set.ext fun m ↦ c.mem_horizontalSectionsOverFrobenius p m)
 
 end HorizontalSections
 

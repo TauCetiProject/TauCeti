@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.UniformMulAction
 public import Mathlib.Topology.UniformSpace.HeineCantor
 import Mathlib.Topology.UniformSpace.Compact
 import Mathlib.Topology.UniformSpace.UniformConvergenceTopology
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Composing uniformly convergent families with continuous maps
@@ -17,7 +18,11 @@ Mathlib composes a uniformly convergent family with a uniformly continuous map
 (`UniformContinuous.comp_tendstoUniformlyOn`). A map that is only continuous at the points of the
 set of values of the limit suffices, provided that set is compact: by the Heine–Cantor argument
 (`IsCompact.uniformContinuousAt_of_continuousAt`) the map is uniformly continuous at that compact
-set, so it sends points close to it close to their images.
+set, so it sends points close to it close to their images. It is also enough that the values of the
+limit lie in some compact set at whose points the map is continuous
+(`IsCompact.comp_tendstoUniformlyOn_of_mapsTo`), as for the values on a bounded interval of a path
+with left and right limits. If the map induces the topology of its domain, composing with it also
+reflects uniform convergence to such a limit (`Topology.IsInducing.tendstoUniformlyOn_comp_iff`).
 
 This applies, for instance, to families of paths converging uniformly on a compact interval to a
 continuous limit, composed with a continuous integrand. To compose with a map that also depends on
@@ -64,14 +69,40 @@ open Filter Set Topology
 variable {α β γ ι : Type*} [UniformSpace β] [UniformSpace γ]
   {F : ι → α → β} {f : α → β} {s : Set α} {g : β → γ} {p : Filter ι}
 
+/-- Composing a family converging uniformly on `s` with a map continuous at every point of a compact
+set `K` preserves uniform convergence on `s`, provided the limit maps `s` into `K`. The values of
+the family may leave `K`. -/
+theorem IsCompact.comp_tendstoUniformlyOn_of_mapsTo {K : Set β} (hK : IsCompact K)
+    (hg : ∀ y ∈ K, ContinuousAt g y) (hf : MapsTo f s K) (h : TendstoUniformlyOn F f p s) :
+    TendstoUniformlyOn (fun i x ↦ g (F i x)) (fun x ↦ g (f x)) p s := fun _ hu ↦ by
+  filter_upwards [h _ (hK.uniformContinuousAt_of_continuousAt g hg hu)] with i hi x hx
+  exact hi x hx (hf hx)
+
 /-- Composing a family converging uniformly on `s` with a map continuous at every value of the
 limit on `s` preserves uniform convergence on `s`, provided the values of the limit on `s` form a
 compact set. -/
 theorem IsCompact.comp_tendstoUniformlyOn (hf : IsCompact (f '' s))
     (hg : ∀ y ∈ f '' s, ContinuousAt g y) (h : TendstoUniformlyOn F f p s) :
-    TendstoUniformlyOn (fun i x ↦ g (F i x)) (fun x ↦ g (f x)) p s := fun _ hu ↦ by
-  filter_upwards [h _ (hf.uniformContinuousAt_of_continuousAt g hg hu)] with i hi x hx
-  exact hi x hx (mem_image_of_mem f hx)
+    TendstoUniformlyOn (fun i x ↦ g (F i x)) (fun x ↦ g (f x)) p s :=
+  hf.comp_tendstoUniformlyOn_of_mapsTo hg (mapsTo_image f s) h
+
+/-- If `g` induces the topology of its domain and `f` maps `s` into a compact set, then a family
+converges to `f` uniformly on `s` exactly when its composition with `g` converges to `g ∘ f`
+uniformly on `s`. The uniform structure of the domain need not be the one induced by `g`. -/
+theorem Topology.IsInducing.tendstoUniformlyOn_comp_iff {K : Set β} (hg : IsInducing g)
+    (hK : IsCompact K) (hf : MapsTo f s K) :
+    TendstoUniformlyOn (fun i x ↦ g (F i x)) (fun x ↦ g (f x)) p s ↔
+      TendstoUniformlyOn F f p s := by
+  refine ⟨fun h ↦ ?_, hK.comp_tendstoUniformlyOn_of_mapsTo
+    (fun _ _ ↦ hg.continuous.continuousAt) hf⟩
+  rw [tendstoUniformlyOn_iff_tendsto] at h ⊢
+  -- Along an ultrafilter the values of `f` converge in `K`, hence so do those of the family.
+  refine tendsto_iff_ultrafilter _ _ _ |>.2 fun U hU ↦ ?_
+  obtain ⟨x, -, hx⟩ := hK.exists_tendsto_of_eventually_mem (u := fun q : ι × α ↦ f q.2)
+    ((tendsto_snd.mono_left hU).eventually (eventually_principal.2 fun _ ↦ (hf ·)))
+  have hF : Tendsto (fun q : ι × α ↦ F q.1 q.2) U (𝓝 x) :=
+    hg.tendsto_nhds_iff.2 (((hg.continuous.tendsto x).comp hx).congr_uniformity (h.mono_left hU))
+  exact (hx.prodMk_nhds hF).mono_right (nhds_le_uniformity x)
 
 /-- Let `G i → g` uniformly on `t`, with `g` uniformly continuous on `t`, and let `F i → f`
 uniformly on `s`, where `f` and eventually every `F i` map `s` into `t`. Then `G i ∘ F i → g ∘ f`
