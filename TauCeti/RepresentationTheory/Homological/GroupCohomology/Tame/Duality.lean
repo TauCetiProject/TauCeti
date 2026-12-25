@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.LinearHomComplex.ExtendDual
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.Complex
 public import TauCeti.RepresentationTheory.Rep.Dual
 import TauCeti.LinearAlgebra.Eigenspace.ConjugatePow
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.End.CyclicNorm
 
 /-!
@@ -100,7 +101,7 @@ theorem map_dualityMap {N : Type*} [AddCommGroup N] [Module k N] {F' τ' : End k
   have hF' (m : M) : f (F m) = F' (f m) := LinearMap.congr_fun hF m
   have hτ' (m : M) : f (τ m) = τ' (f m) := LinearMap.congr_fun hτ m
   have hpow (i : ℕ) (m : M) : f ((τ ^ i) m) = (τ' ^ i) (f m) :=
-    (LinearMap.congr_fun (Module.End.commute_pow_left_of_commute hτ.symm i) m).symm
+    (Module.End.pow_apply_of_comp_eq hτ i m).symm
   simp [hF', hτ', hpow]
 
 end Pairing

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Linear
 public import TauCeti.Algebra.Homology.DerivedCategory.KInjective
+import TauCeti.Algebra.Homology.DerivedCategory.HomologyQh
 public import TauCeti.Algebra.Homology.LinearHomComplex.Cohomology
 public import TauCeti.Algebra.Homology.LinearHomComplex.Homotopy
 public import TauCeti.Algebra.Homology.LinearHomComplex.KInjective
@@ -191,24 +192,6 @@ private def homologyDerivedHomIso (L M : DerivedCategory C) (n : ℤ) :
           ((kInjectiveReplacement C).obj L).as ((kInjectiveReplacement C).obj M).as))) :=
   Iso.refl _
 
-/-- The cohomology of the class of a complex of modules in the derived category, computed through
-the homotopy category. -/
-private def homologyQhIso (n : ℤ) :
-    (HomotopyCategory.quotient (ModuleCat.{v} R) (ComplexShape.up ℤ) ⋙ Qh) ⋙
-        homologyFunctor (ModuleCat.{v} R) n ≅
-      HomologicalComplex.homologyFunctor _ _ n :=
-  Functor.isoWhiskerLeft (HomotopyCategory.quotient _ _) (homologyFunctorFactorsh _ n) ≪≫
-    HomotopyCategory.homologyFunctorFactors _ _ n
-
-/-- The identification `homologyQhIso` is natural. -/
-private theorem homologyQhIso_hom_app_map {M M' : CochainComplex (ModuleCat.{v} R) ℤ} (φ : M ⟶ M')
-    (n : ℤ) (z : (homologyFunctor (ModuleCat.{v} R) n).obj
-      (Qh.obj ((HomotopyCategory.quotient _ _).obj M))) :
-    ((homologyQhIso R n).hom.app M').hom
-        (((homologyFunctor _ n).map (Qh.map ((HomotopyCategory.quotient _ _).map φ))).hom z) =
-      (HomologicalComplex.homologyMap φ n).hom (((homologyQhIso R n).hom.app M).hom z) :=
-  LinearMap.congr_fun (congrArg ModuleCat.Hom.hom ((homologyQhIso R n).hom.naturality φ)) z
-
 /-- The shift of the K-injective replacement of `M` represents `M⟦n⟧`. -/
 private def shiftKInjectiveReplacementIso (M : DerivedCategory C) (n : ℤ) :
     Qh.obj ((HomotopyCategory.quotient C _).obj (((kInjectiveReplacement C).obj M).as⟦n⟧)) ≅
@@ -266,8 +249,7 @@ private lemma counit_inv_naturality {L L' : DerivedCategory C} (f : L' ⟶ L)
 def derivedHomHomologyLinearEquiv (L M : DerivedCategory C) (n : ℤ) :
     (homologyFunctor (ModuleCat.{v} R) n).obj (((derivedHom R C).obj (op L)).obj M) ≃ₗ[R]
       (L ⟶ M⟦n⟧) :=
-  (homologyDerivedHomIso R L M n ≪≫ (Functor.isoWhiskerLeft _ (homologyFunctorFactorsh _ n) ≪≫
-    HomotopyCategory.homologyFunctorFactors _ _ n).app _).toLinearEquiv ≪≫ₗ
+  (homologyDerivedHomIso R L M n ≪≫ (homologyQhIso (ModuleCat.{v} R) n).app _).toLinearEquiv ≪≫ₗ
     linearHomComplexHomologyLinearEquivOfIsKInjective R ((kInjectiveReplacement C).obj L).as
       ((kInjectiveReplacement C).obj M).as n ≪≫ₗ
     Linear.homCongr R ((quotientCompQhIso C).symm.app _ ≪≫
@@ -283,9 +265,8 @@ private lemma derivedHomHomologyLinearEquiv_apply (L M : DerivedCategory C) (n :
       (((asIso (kInjectiveReplacementAdjunction C).counit).app L).inv ≫
         Qh.map (linearHomComplexHomologyLinearEquiv R ((kInjectiveReplacement C).obj L).as
           ((kInjectiveReplacement C).obj M).as n
-            ((homologyDerivedHomIso R L M n ≪≫ (Functor.isoWhiskerLeft _
-              (homologyFunctorFactorsh _ n) ≪≫
-                HomotopyCategory.homologyFunctorFactors _ _ n).app _).toLinearEquiv z))) ≫
+            ((homologyDerivedHomIso R L M n ≪≫
+              (homologyQhIso (ModuleCat.{v} R) n).app _).toLinearEquiv z))) ≫
         (shiftKInjectiveReplacementIso M n).hom :=
   homCongr_linearHomComplexHomologyLinearEquivOfIsKInjective R _ _ _
 
@@ -309,12 +290,12 @@ theorem derivedHomHomologyLinearEquiv_naturality_right (L : DerivedCategory C)
   let J := ((kInjectiveReplacement C).obj M).as
   let J' := ((kInjectiveReplacement C).obj M').as
   let Φ := linearHomComplexPostcomp R I g'
-  let e := homologyQhIso R n
+  let e := homologyQhIso (ModuleCat.{v} R) n
   let w := (e.hom.app (CochainComplex.linearHomComplex R I J)).hom z
   have hz : (e.hom.app (CochainComplex.linearHomComplex R I J')).hom
       (((homologyFunctor _ n).map (Qh.map ((HomotopyCategory.quotient _ _).map Φ))).hom z) =
         (HomologicalComplex.homologyMap Φ n).hom w :=
-    homologyQhIso_hom_app_map R Φ n z
+    homologyQhIso_hom_naturality_apply Φ n z
   have hcomp (a : (HomotopyCategory.quotient C _).obj I ⟶
       (HomotopyCategory.quotient C _).obj (J⟦n⟧)) :
       (((asIso (kInjectiveReplacementAdjunction C).counit).app L).inv ≫
@@ -361,12 +342,12 @@ theorem derivedHomHomologyLinearEquiv_naturality_left {L L' : DerivedCategory C}
   let I' := ((kInjectiveReplacement C).obj L').as
   let J := ((kInjectiveReplacement C).obj M).as
   let Φ := linearHomComplexPrecomp R f' J
-  let e := homologyQhIso R n
+  let e := homologyQhIso (ModuleCat.{v} R) n
   let w := (e.hom.app (CochainComplex.linearHomComplex R I J)).hom z
   have hz : (e.hom.app (CochainComplex.linearHomComplex R I' J)).hom
       (((homologyFunctor _ n).map (Qh.map ((HomotopyCategory.quotient _ _).map Φ))).hom z) =
         (HomologicalComplex.homologyMap Φ n).hom w :=
-    homologyQhIso_hom_app_map R Φ n z
+    homologyQhIso_hom_naturality_apply Φ n z
   have hcomp (a : (HomotopyCategory.quotient C _).obj I ⟶
       (HomotopyCategory.quotient C _).obj (J⟦n⟧)) :
       (((asIso (kInjectiveReplacementAdjunction C).counit).app L').inv ≫
@@ -448,17 +429,10 @@ private def postcompUnit (X Y : HomotopyCategory C (ComplexShape.up ℤ)) :
   Qh.map (((linearHomComplexHomotopyFunctor R C).obj (op X)).map
     ((kInjectiveReplacementAdjunction C).unit.app Y))
 
-/-- The unit `K ⟶ I(K)` of the K-injective replacement is represented by a quasi-isomorphism. -/
-private theorem exists_quasiIso_quotient_map_eq_unit_app (K : CochainComplex C ℤ) :
-    ∃ p : K ⟶ ((kInjectiveReplacement C).obj (Qh.obj ((HomotopyCategory.quotient C _).obj K))).as,
-      QuasiIso p ∧ (HomotopyCategory.quotient C _).map p =
-        (kInjectiveReplacementAdjunction C).unit.app ((HomotopyCategory.quotient C _).obj K) :=
-  have ⟨p, hp⟩ := (HomotopyCategory.quotient C _).map_surjective _
-  ⟨p, quasiIso_of_quotient_map_eq_kInjectiveReplacementAdjunction_unit_app p hp, hp⟩
-
 private instance isIso_precompUnit (K : CochainComplex C ℤ) (M : DerivedCategory C) :
     IsIso (precompUnit R ((HomotopyCategory.quotient C _).obj K) M) := by
-  obtain ⟨p, _, hp⟩ := exists_quasiIso_quotient_map_eq_unit_app K
+  obtain ⟨p, _, hp⟩ :=
+    exists_quasiIso_quotient_map_eq_kInjectiveReplacementAdjunction_unit_app K
   have h : IsIso ((derivedHomObjIsoOfQuasiIso R _ p).hom.app M) := inferInstance
   rw [derivedHomObjIsoOfQuasiIso_hom_app] at h
   rw [precompUnit, ← hp]
@@ -469,7 +443,8 @@ private instance isIso_precompUnit (K : CochainComplex C ℤ) (M : DerivedCatego
 private instance isIso_postcompUnit (K L : CochainComplex C ℤ) [K.IsKProjective] :
     IsIso (postcompUnit R ((HomotopyCategory.quotient C _).obj K)
       ((HomotopyCategory.quotient C _).obj L)) := by
-  obtain ⟨p, _, hp⟩ := exists_quasiIso_quotient_map_eq_unit_app L
+  obtain ⟨p, _, hp⟩ :=
+    exists_quasiIso_quotient_map_eq_kInjectiveReplacementAdjunction_unit_app L
   have h := (isIso_Qh_map_quotient_map_iff_quasiIso _).2 (quasiIso_linearHomComplexPostcomp R K p)
   rw [postcompUnit, ← hp]
   -- As above, `h` writes the K-injective replacement of `L` as the class of its underlying complex.
@@ -577,24 +552,6 @@ theorem derivedHomQObjIsoOfIsKProjective_hom_naturality_right (K : CochainComple
   -- The comparison is by definition the composite of the five isomorphisms.
   exact (s₁.horiz_comp (s₂.horiz_comp (s₃.horiz_comp (s₄.horiz_comp (hq ▸ s₅))))).w.symm
 
-/-- The inverse of the counit at the image of a complex is the image of the unit. -/
-private theorem counit_app_inv_Qh_obj (X : HomotopyCategory C (ComplexShape.up ℤ)) :
-    ((asIso (kInjectiveReplacementAdjunction C).counit).app (Qh.obj X)).inv =
-      Qh.map ((kInjectiveReplacementAdjunction C).unit.app X) :=
-  ((Iso.comp_hom_eq_id _).1 ((kInjectiveReplacementAdjunction C).left_triangle_components X)).symm
-
-/-- The identification `homologyQhIso` is the one for the localization functor on complexes. -/
-private theorem homologyQhIso_hom_app_apply (M : CochainComplex (ModuleCat.{v} R) ℤ) (n : ℤ)
-    (z : (homologyFunctor (ModuleCat.{v} R) n).obj
-      (Qh.obj ((HomotopyCategory.quotient _ _).obj M))) :
-    ((homologyQhIso R n).hom.app M).hom z = ((homologyFunctorFactors _ n).hom.app M).hom
-      (((homologyFunctor _ n).map ((quotientCompQhIso _).hom.app M)).hom z) := by
-  have h : (homologyQhIso R n).hom.app M =
-      (homologyFunctor _ n).map ((quotientCompQhIso _).hom.app M) ≫
-        (homologyFunctorFactors _ n).hom.app M := by
-    simp [homologyQhIso, homologyFunctorFactorsh_hom_app_quotient_obj]
-  exact LinearMap.congr_fun (congrArg ModuleCat.Hom.hom h) z
-
 /-- Let `z` be a class in the cohomology of `RHom` and `w` a class in the cohomology of the linear
 Hom complex. If their images in the cohomology of the linear Hom complex from `K` to the K-injective
 replacement of `L` agree, then `z` corresponds to the image under `Qh` of the morphism that
@@ -611,21 +568,24 @@ private theorem derivedHomHomologyLinearEquiv_Qh_obj_apply (K L : CochainComplex
         ((HomotopyCategory.quotient C _).obj L))).hom w) :
     derivedHomHomologyLinearEquiv R _ _ n z =
       Qh.map (linearHomComplexHomologyLinearEquiv R K L n
-          (((homologyQhIso R n).hom.app _).hom w)) ≫
+          (((homologyQhIso (ModuleCat.{v} R) n).hom.app _).hom w)) ≫
         Qh.map (((HomotopyCategory.quotient C _).commShiftIso n).hom.app L) ≫
           (Qh.commShiftIso n).hom.app ((HomotopyCategory.quotient C _).obj L) := by
-  obtain ⟨p, _, hp⟩ := exists_quasiIso_quotient_map_eq_unit_app K
-  obtain ⟨r, _, hr⟩ := exists_quasiIso_quotient_map_eq_unit_app L
+  obtain ⟨p, _, hp⟩ :=
+    exists_quasiIso_quotient_map_eq_kInjectiveReplacementAdjunction_unit_app K
+  obtain ⟨r, _, hr⟩ :=
+    exists_quasiIso_quotient_map_eq_kInjectiveReplacementAdjunction_unit_app L
   let J := ((kInjectiveReplacement C).obj (Qh.obj ((HomotopyCategory.quotient C _).obj L))).as
   have h' : (HomologicalComplex.homologyMap (linearHomComplexPrecomp R p J) n).hom
-        (((homologyQhIso R n).hom.app _).hom z) =
+        (((homologyQhIso (ModuleCat.{v} R) n).hom.app _).hom z) =
       (HomologicalComplex.homologyMap (linearHomComplexPostcomp R K r) n).hom
-        (((homologyQhIso R n).hom.app _).hom w) := by
+        (((homologyQhIso (ModuleCat.{v} R) n).hom.app _).hom w) := by
     rw [precompUnit, postcompUnit, ← hp, ← hr] at h
     -- A term, since `z` is a class in the cohomology of a value of `derivedHom`, which is the class
-    -- of a linear Hom complex only by unfolding; this blocks `rw` with `homologyQhIso_hom_app_map`.
-    exact (homologyQhIso_hom_app_map R _ n z).symm.trans
-      ((congrArg ((homologyQhIso R n).hom.app _).hom h).trans (homologyQhIso_hom_app_map R _ n w))
+    -- of a linear Hom complex only by unfolding; this blocks `rw` with the naturality lemma.
+    exact (homologyQhIso_hom_naturality_apply _ n z).symm.trans
+      ((congrArg ((homologyQhIso (ModuleCat.{v} R) n).hom.app _).hom h).trans
+        (homologyQhIso_hom_naturality_apply _ n w))
   have hr' : Qh.map ((HomotopyCategory.quotient C _).map r) ≫
       (kInjectiveReplacementAdjunction C).counit.app _ = 𝟙 _ := by
     rw [hr]
@@ -636,7 +596,8 @@ private theorem derivedHomHomologyLinearEquiv_Qh_obj_apply (K L : CochainComplex
     congrArg (_ ≫ ·) <| (congrArg (_ ≫ ·) ((shiftFunctor _ n).map_id _)).trans (Category.comp_id _)
   have h'' := (linearHomComplexHomologyLinearEquiv_homologyMap_precomp R p _).symm.trans
     ((congrArg _ h').trans (linearHomComplexHomologyLinearEquiv_homologyMap_postcomp R r _))
-  rw [derivedHomHomologyLinearEquiv_apply, counit_app_inv_Qh_obj, ← hp, ← hs, ← Qh.map_comp_assoc,
+  rw [derivedHomHomologyLinearEquiv_apply, Iso.app_inv, asIso_inv, NatIso.isIso_inv_app,
+    inv_kInjectiveReplacementAdjunction_counit_app_Qh_obj, ← hp, ← hs, ← Qh.map_comp_assoc,
     ← h'']
   -- The objects `((kInjectiveReplacement C).obj _).as` defeat `rw`, so this step is a term.
   exact congrArg (· ≫ _) (Qh.map_comp _ _).symm
@@ -693,7 +654,8 @@ theorem derivedHomHomologyLinearEquiv_Q_obj_apply (K L : CochainComplex C ℤ) [
     rw [← Functor.map_comp, Iso.inv_hom_id_app, CategoryTheory.Functor.map_id]
   have hs := NatTrans.shift_app_comm (quotientCompQhIso C).hom n L
   rw [Functor.commShiftIso_comp_hom_app, Category.assoc] at hs
-  rw [hiso, ← homologyQhIso_hom_app_apply, ← hs, ← Iso.app_inv, Iso.eq_inv_comp]
+  rw [homologyQhIso_hom_app, ModuleCat.hom_comp, LinearMap.comp_apply] at key
+  rw [hiso, ← hs, ← Iso.app_inv, Iso.eq_inv_comp]
   simpa only [Category.assoc, hβ, Category.comp_id, α, β', Iso.app_hom, Functor.comp_obj] using
     congrArg (· ≫ β'⟦n⟧') key
 

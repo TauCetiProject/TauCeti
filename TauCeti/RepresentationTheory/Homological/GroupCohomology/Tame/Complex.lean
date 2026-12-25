@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.LinearYoneda
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Resolution
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.Resolution
 import Mathlib.RingTheory.Finiteness.Prod
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.Resolution
 
 /-!
 # The tame complex as a cochain complex
@@ -29,7 +29,8 @@ representation. So it is quasi-isomorphic to the complex of inhomogeneous cochai
   complex of a representation, and its functoriality.
 * `TauCeti.TameCohomology.linearYonedaObjIsoTameComplex`: the tame complex is `Hom(P, A)`.
 * `TauCeti.TameCohomology.tameComplexToCochains`: the natural quasi-isomorphism from the tame
-  complex to the inhomogeneous cochains.
+  complex to the inhomogeneous cochains; `TauCeti.TameCohomology.homologyMap_tameComplexToCochains`
+  compares it with `groupCohomologyIso` on cohomology.
 
 ## References
 
@@ -64,6 +65,20 @@ def tameComplexD (A : Rep.{w} k Γ) : ∀ n : ℕ, tameComplexX A n ⟶ tameComp
   | 0 => ModuleCat.ofHom (d₀ (A.ρ F) (A.ρ τ))
   | 1 => ModuleCat.ofHom (d₁ q (A.ρ F) (A.ρ τ))
   | _ + 2 => 0
+
+@[simp]
+theorem tameComplexD_zero (A : Rep.{w} k Γ) :
+    tameComplexD q F τ A 0 = ModuleCat.ofHom (d₀ (A.ρ F) (A.ρ τ)) :=
+  (rfl)
+
+@[simp]
+theorem tameComplexD_one (A : Rep.{w} k Γ) :
+    tameComplexD q F τ A 1 = ModuleCat.ofHom (d₁ q (A.ρ F) (A.ρ τ)) :=
+  (rfl)
+
+@[simp]
+theorem tameComplexD_add_two (A : Rep.{w} k Γ) (n : ℕ) : tameComplexD q F τ A (n + 2) = 0 :=
+  (rfl)
 
 /-- Consecutive differentials of the tame complex compose to zero. -/
 theorem tameComplexD_comp (h : F * τ = τ ^ q * F) (A : Rep.{w} k Γ) :
@@ -158,23 +173,34 @@ theorem tameComplexMap_f_two :
     (tameComplexMap h φ).f 2 = ModuleCat.ofHom φ.hom.toLinearMap :=
   (rfl)
 
+variable (A) in
+/-- The map of tame complexes induced by an identity is the identity. -/
+@[simp]
+theorem tameComplexMap_id : tameComplexMap h (𝟙 A) = 𝟙 (tameComplex h A) := by
+  ext n : 1
+  match n with
+  -- In degrees at most two, both sides are the same linear maps by definition of `tameComplexMap`.
+  | 0 | 1 | 2 => rfl
+  | n + 3 => exact (isZero_tameComplex_X h A (by lia)).eq_of_tgt _ _
+
+/-- The map of tame complexes induced by a composite is the composite of the induced maps. -/
+@[reassoc (attr := simp)]
+theorem tameComplexMap_comp {B' : Rep.{w} k Γ} (ψ : B ⟶ B') :
+    tameComplexMap h (φ ≫ ψ) = tameComplexMap h φ ≫ tameComplexMap h ψ := by
+  ext n : 1
+  match n with
+  -- As above, both sides are the same linear maps by definition.
+  | 0 | 1 | 2 => rfl
+  | n + 3 => exact (isZero_tameComplex_X h B' (by lia)).eq_of_tgt _ _
+
 variable (k) in
 /-- The tame complex as a functor of the representation. -/
 @[expose, simps]
 def tameComplexFunctor : Rep.{w} k Γ ⥤ CochainComplex (ModuleCat.{w} k) ℕ where
   obj A := tameComplex h A
   map φ := tameComplexMap h φ
-  -- In degrees at most two, both sides are the same linear maps by definition of `tameComplexMap`.
-  map_id A := by
-    ext n : 1
-    match n with
-    | 0 | 1 | 2 => rfl
-    | n + 3 => exact (isZero_tameComplex_X h A (by lia)).eq_of_tgt _ _
-  map_comp {A B C} φ ψ := by
-    ext n : 1
-    match n with
-    | 0 | 1 | 2 => rfl
-    | n + 3 => exact (isZero_tameComplex_X h C (by lia)).eq_of_tgt _ _
+  map_id A := tameComplexMap_id h A
+  map_comp φ ψ := tameComplexMap_comp h φ ψ
 
 end Complex
 
@@ -309,6 +335,26 @@ def tameComplexToCochains :
     tameComplex (of_true_mul_of_false e) A ⟶ groupCohomology.inhomogeneousCochains A :=
   (linearYonedaObjIsoTameComplex e A).inv ≫
     Rep.linearYonedaObjToInhomogeneousCochains A (projectiveResolution k e)
+
+variable (A) in
+/-- Under the identification of the tame complex with `Hom(P, A)`, the comparison with the
+inhomogeneous cochains is the one of the resolution `P`. -/
+@[reassoc (attr := simp)]
+theorem linearYonedaObjIsoTameComplex_hom_comp_tameComplexToCochains :
+    (linearYonedaObjIsoTameComplex e A).hom ≫ tameComplexToCochains e A =
+      Rep.linearYonedaObjToInhomogeneousCochains A (projectiveResolution k e) := by
+  rw [tameComplexToCochains, Iso.hom_inv_id_assoc]
+
+variable (A) in
+/-- On cohomology, the comparison of the tame complex with the inhomogeneous cochains is the inverse
+of the identification `groupCohomologyIso` of the group cohomology with the cohomology of
+`Hom(P, A)`. -/
+theorem homologyMap_tameComplexToCochains (n : ℕ) :
+    HomologicalComplex.homologyMap (tameComplexToCochains e A) n =
+      HomologicalComplex.homologyMap (linearYonedaObjIsoTameComplex e A).inv n ≫
+        (groupCohomologyIso A n (projectiveResolution k e)).inv := by
+  rw [tameComplexToCochains, HomologicalComplex.homologyMap_comp,
+    Rep.groupCohomologyIso_inv_eq_homologyMap_linearYonedaObjToInhomogeneousCochains]
 
 /-- The comparison of the tame complex with the inhomogeneous cochains is natural in the
 representation. -/
