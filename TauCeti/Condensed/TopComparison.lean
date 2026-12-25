@@ -77,7 +77,7 @@ noncomputable def toCondensedSetMap (f : C(X, Y)) :
     (TopCat.of (ULift.{u + 1} X)).toCondensedSet ⟶ (TopCat.of (ULift.{u + 1} Y)).toCondensedSet :=
   topCatToCondensedSet.map (TopCat.uliftFunctor.{u + 1}.map (TopCat.ofHom f))
 
-/-- The morphism `ContinuousMap.toCondensedSetMap f` is the image of `f` under Mathlib's functors. -/
+/-- The morphism of condensed sets of `f` is the image of `f` under Mathlib's functors. -/
 theorem toCondensedSetMap_def (f : C(X, Y)) : f.toCondensedSetMap =
     topCatToCondensedSet.map (TopCat.uliftFunctor.{u + 1}.map (TopCat.ofHom f)) := (rfl)
 
@@ -92,6 +92,7 @@ theorem toCondensedSetMap_app (f : C(X, Y)) (g : C(S, X)) :
 theorem toCondensedSetMap_id : (ContinuousMap.id X).toCondensedSetMap = 𝟙 _ :=
   (TopCat.uliftFunctor.{u + 1} ⋙ topCatToCondensedSet).map_id (TopCat.of X)
 
+@[simp, reassoc]
 theorem toCondensedSetMap_comp {Z : Type u} [TopologicalSpace Z] (g : C(Y, Z)) (f : C(X, Y)) :
     (g.comp f).toCondensedSetMap = f.toCondensedSetMap ≫ g.toCondensedSetMap :=
   (TopCat.uliftFunctor.{u + 1} ⋙ topCatToCondensedSet).map_comp (TopCat.ofHom f) (TopCat.ofHom g)
