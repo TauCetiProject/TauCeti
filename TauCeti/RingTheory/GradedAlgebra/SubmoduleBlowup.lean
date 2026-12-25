@@ -38,7 +38,8 @@ rational localizations `B(F/f')`.
 
 The construction of the isomorphism follows the ideal case `reesAlgebra.awayEquivAffineBlowup` in
 `TauCeti/RingTheory/ReesAlgebra/AffineBlowup.lean`, which is `C = B` with `J` an ideal and
-`#S = 1`: it is `TauCeti.coeffSubalgebra.awayLift`, induced by evaluation at `T = 1`. The
+`#S = 1`. Here the map to `B_t` is `TauCeti.coeffSubalgebra.awayLift`, induced by evaluation at
+`T = 1`; the ideal case builds the corresponding map with `HomogeneousLocalization.Away.lift`. The
 description `mem_fractionSubalgebra_iff` of the elements of `C[F/S]` parallels
 `Ideal.mem_affineBlowup_iff` in `TauCeti/RingTheory/Ideal/AffineBlowup/Basic.lean`.
 

@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import TauCeti.LinearAlgebra.Eigenspace.AlgHom
 public import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Basic
 
 /-!
 # The graded ring of eigenspaces for the powers of a scalar
 
 Let `B` be an `E`-algebra with an endomorphism `φ`, and let `π : E`. The eigenspaces
-`B^{φ = πⁿ}`, `n ∈ ℕ`, satisfy `B^{φ = πᵐ} · B^{φ = πⁿ} ⊆ B^{φ = πᵐ⁺ⁿ}`, so their direct sum
+`B^{φ = πⁿ}`, `n ∈ ℕ` (`AlgHom.powEigenspace φ π n`), satisfy
+`B^{φ = πᵐ} · B^{φ = πⁿ} ⊆ B^{φ = πᵐ⁺ⁿ}`, so their direct sum
 
 `P = ⨁ₙ B^{φ = πⁿ}`
 
@@ -28,7 +29,6 @@ are computed in `TauCeti.RingTheory.GradedAlgebra.EigenspaceRing.Away`.
 
 ## Main definitions
 
-* `AlgHom.powEigenspace φ π n`: the eigenspace `B^{φ = πⁿ}`.
 * `AlgHom.eigenspaceRing φ π`: the ring `⨁ₙ B^{φ = πⁿ}`, inside `B[X]`.
 * `AlgHom.eigenspaceRingGrade φ π`: its grading, `n ↦ B^{φ = πⁿ} Xⁿ`. The isomorphism
   `b ↦ b Xⁿ` from `B^{φ = πⁿ}` onto the degree `n` piece is `TauCeti.coeffSubalgebra.gradeEquiv`.
@@ -55,22 +55,6 @@ namespace AlgHom
 
 variable {E B : Type*} [CommRing E] [Ring B] [Algebra E B] (φ : B →ₐ[E] B) (π : E)
 
-/-- The eigenspace `B^{φ = πⁿ}` of the elements `b` with `φ b = πⁿ b`. -/
-abbrev powEigenspace (n : ℕ) : Submodule E B :=
-  Module.End.eigenspace φ.toLinearMap (π ^ n)
-
-variable {φ π} in
-/-- The eigenvector equation for `B^{φ = πⁿ}`. -/
-theorem mem_powEigenspace_iff {n : ℕ} {b : B} : b ∈ φ.powEigenspace π n ↔ φ b = π ^ n • b := by
-  simp
-
-/-- `B^{φ = πᵐ} · B^{φ = πⁿ} ⊆ B^{φ = πᵐ⁺ⁿ}`, and `1 ∈ B^{φ = 1}`. -/
-instance gradedMonoid_powEigenspace : SetLike.GradedMonoid (φ.powEigenspace π) where
-  one_mem := by simp
-  mul_mem m n b c hb hc := by
-    rw [mem_powEigenspace_iff] at hb hc ⊢
-    rw [map_mul, hb, hc, smul_mul_smul_comm, pow_add]
-
 /-- The graded ring `⨁ₙ B^{φ = πⁿ}`, realized as the polynomials `∑ bₙ Xⁿ` with
 `φ bₙ = πⁿ bₙ`. -/
 noncomputable abbrev eigenspaceRing : Subalgebra E B[X] :=
@@ -90,31 +74,27 @@ theorem mem_eigenspaceRing_iff {f : B[X]} :
 /-- The degree-zero part of `⨁ₙ B^{φ = πⁿ}` is the algebra `B^{φ = 1}` of elements fixed by `φ`:
 the isomorphism sends `b` to the constant polynomial `b`. -/
 noncomputable def eigenspaceRingGradeZeroEquiv :
-    equalizer φ (AlgHom.id E B) ≃ₐ[E] φ.eigenspaceRingGrade π 0 where
-  toFun b := ⟨coeffSubalgebra.monomial _ 0 b (by
-      rw [mem_powEigenspace_iff, pow_zero, one_smul]
-      exact b.property), coeffSubalgebra.monomial_mem_grade _ _ _⟩
-  invFun f := ⟨((f : φ.eigenspaceRing π) : B[X]).coeff 0, by
-    simpa using mem_eigenspaceRing_iff.mp (f : φ.eigenspaceRing π).property 0⟩
-  left_inv b := by ext1; simp
-  right_inv f := by
-    ext1; ext1
-    exact (coeffSubalgebra.coe_monomial _ _ _).trans
-      (coeffSubalgebra.mem_grade_iff_monomial_coeff.mp f.property)
-  map_mul' b c := by ext1; ext1; simp
-  map_add' b c := by ext1; ext1; simp
-  map_smul' r b := by ext1; ext1; simp
+    equalizer φ (AlgHom.id E B) ≃ₐ[E] φ.eigenspaceRingGrade π 0 :=
+  have h := toSubmodule_equalizer_id φ π
+  AlgEquiv.ofLinearEquiv
+    ((LinearEquiv.ofEq _ _ h).trans (coeffSubalgebra.gradeEquiv (φ.powEigenspace π) 0))
+    fun b c ↦ by
+      ext1; ext1
+      simp [LinearEquiv.coe_ofEq_apply h b, LinearEquiv.coe_ofEq_apply h c,
+        LinearEquiv.coe_ofEq_apply h (b * c)]
 
 @[simp]
 theorem coe_eigenspaceRingGradeZeroEquiv_apply (b : equalizer φ (AlgHom.id E B)) :
     ((φ.eigenspaceRingGradeZeroEquiv π b : φ.eigenspaceRing π) : B[X]) = C (b : B) := by
-  simp [eigenspaceRingGradeZeroEquiv]
+  simp [eigenspaceRingGradeZeroEquiv,
+    LinearEquiv.coe_ofEq_apply (toSubmodule_equalizer_id φ π) b]
 
 @[simp]
 theorem coe_eigenspaceRingGradeZeroEquiv_symm_apply (f : φ.eigenspaceRingGrade π 0) :
     ((φ.eigenspaceRingGradeZeroEquiv π).symm f : B) =
-      ((f : φ.eigenspaceRing π) : B[X]).coeff 0 :=
-  (rfl)
+      ((f : φ.eigenspaceRing π) : B[X]).coeff 0 := by
+  obtain ⟨b, rfl⟩ := (φ.eigenspaceRingGradeZeroEquiv π).surjective f
+  simp
 
 /-! ### Functoriality -/
 
@@ -122,12 +102,6 @@ section Map
 
 variable {φ} {B' B'' : Type*} [Ring B'] [Algebra E B'] {φ' : B' →ₐ[E] B'} [Ring B'']
   [Algebra E B''] {φ'' : B'' →ₐ[E] B''}
-
-/-- A homomorphism that commutes with the endomorphisms preserves eigenspaces. -/
-theorem map_mem_powEigenspace (ψ : B →ₐ[E] B') (h : φ'.comp ψ = ψ.comp φ) {n : ℕ} {b : B}
-    (hb : b ∈ φ.powEigenspace π n) : ψ b ∈ φ'.powEigenspace π n := by
-  rw [mem_powEigenspace_iff] at hb ⊢
-  rw [← comp_apply, h, comp_apply, hb, map_smul]
 
 /-- The homomorphism of graded rings `⨁ₙ B^{φ = πⁿ} → ⨁ₙ B'^{φ' = πⁿ}` induced by a homomorphism
 `ψ : B → B'` with `φ' ∘ ψ = ψ ∘ φ`. -/

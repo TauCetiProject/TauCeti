@@ -38,6 +38,7 @@ nilpotent both sides are zero (`HomogeneousLocalization.subsingleton`).
 
 ## Main results
 
+* `AlgHom.eigenspaceRingAwayLift_mk_eq_iff`: the defining property of the image of a fraction.
 * `AlgHom.eigenspaceRingAwayLift_awayMap`: compatibility with the overlap maps
   `P_(f) → P_(fg)`.
 * `AlgHom.eigenspaceRingAwayLift_map`: compatibility with homomorphisms `(B, φ) → (C, ρ)`.
@@ -89,14 +90,12 @@ private theorem apply_awayLift (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMa
   obtain ⟨n, x, hx, rfl⟩ := Away.mk_surjective _ hf z
   have key := coeffSubalgebra.awayLift_mk_mul_pow hf hu hx
   have h := congrArg φ' key
-  have hsmul (c : E) (b : B) : algebraMap B L (c • b) = c • algebraMap B L b :=
-    map_smul (IsScalarTower.toAlgHom E B L) c b
   have hfn : φ' (algebraMap B L ((f : B[X]).coeff d)) ^ n =
       π ^ (n • d) • algebraMap B L ((f : B[X]).coeff d) ^ n := by
-    rw [hφ', mem_eigenspaceRing_iff.mp f.property, hsmul, smul_pow, ← pow_mul,
+    rw [hφ', mem_eigenspaceRing_iff.mp f.property, algebraMap.smul, smul_pow, ← pow_mul,
       smul_eq_mul, mul_comm n]
-  rw [map_mul, map_pow, hφ' ((x : B[X]).coeff _), mem_eigenspaceRing_iff.mp x.property, hsmul,
-    ← key, ← mul_smul_comm, ← hfn] at h
+  rw [map_mul, map_pow, hφ' ((x : B[X]).coeff _), mem_eigenspaceRing_iff.mp x.property,
+    algebraMap.smul, ← key, ← mul_smul_comm, ← hfn] at h
   exact ((hu.map φ').pow n).mul_left_inj.mp h
 
 /-- Let `L` be a `B`-algebra with an endomorphism `φ'` compatible with `φ`, in which
@@ -116,6 +115,18 @@ theorem coe_eigenspaceRingAwayLift (hφ' : ∀ b, φ' (algebraMap B L b) = algeb
     (eigenspaceRingAwayLift hφ' hf hu z : L) = coeffSubalgebra.awayLift hf hu z :=
   (rfl)
 
+/-- The value `y` of `AlgHom.eigenspaceRingAwayLift` at `b Xⁿᵈ / (f Xᵈ)ⁿ` is characterized by
+`y fⁿ = b` in `L`. -/
+theorem eigenspaceRingAwayLift_mk_eq_iff
+    (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
+    (hf : f ∈ φ.eigenspaceRingGrade π d) (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d)))
+    {n : ℕ} {x : φ.eigenspaceRing π} (hx : x ∈ φ.eigenspaceRingGrade π (n • d))
+    {y : equalizer φ' (AlgHom.id E L)} :
+    eigenspaceRingAwayLift hφ' hf hu (Away.mk _ hf n x hx) = y ↔
+      (y : L) * algebraMap B L ((f : B[X]).coeff d) ^ n =
+        algebraMap B L ((x : B[X]).coeff (n • d)) := by
+  rw [Subtype.ext_iff, coe_eigenspaceRingAwayLift, coeffSubalgebra.awayLift_mk_eq_iff]
+
 /-- The value of `AlgHom.eigenspaceRingAwayLift` at `b Xⁿᵈ / (f Xᵈ)ⁿ`, multiplied by `fⁿ`,
 is `b`. -/
 @[simp]
@@ -126,7 +137,7 @@ theorem eigenspaceRingAwayLift_mk_mul_pow
     (eigenspaceRingAwayLift hφ' hf hu (Away.mk _ hf n x hx) : L) *
         algebraMap B L ((f : B[X]).coeff d) ^ n =
       algebraMap B L ((x : B[X]).coeff (n • d)) :=
-  coeffSubalgebra.awayLift_mk_mul_pow hf hu hx
+  (eigenspaceRingAwayLift_mk_eq_iff hφ' hf hu hx).mp rfl
 
 /-- **Overlaps.** Let `x = f * g`, let `f` be invertible in `L` and `x` in `L'`, and let
 `ψ : L → L'` be a homomorphism of `B`-algebras. Then `ψ` restricts on `L^{φ' = 1}` to the overlap
@@ -158,15 +169,14 @@ theorem eigenspaceRingAwayLift_map {C L' : Type*} [CommRing C] [CommRing L'] [Al
     (ψ : B →ₐ[E] C) (hψ : ρ.comp ψ = ψ.comp φ) (ψ' : L →+* L')
     (hψ' : ∀ b, ψ' (algebraMap B L b) = algebraMap C L' (ψ b))
     (hf : f ∈ φ.eigenspaceRingGrade π d)
-    (hf' : eigenspaceRingMap π ψ hψ f ∈ ρ.eigenspaceRingGrade π d)
     (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d)))
     (hu' : IsUnit (algebraMap C L' ((eigenspaceRingMap π ψ hψ f : C[X]).coeff d)))
     (z : Away (φ.eigenspaceRingGrade π) f) :
-    (eigenspaceRingAwayLift hρ' hf' hu'
+    (eigenspaceRingAwayLift hρ' (Graded.map_mem (eigenspaceRingMap π ψ hψ).toGradedRingHom hf) hu'
         (Away.map (eigenspaceRingMap π ψ hψ).toGradedRingHom f z) : L') =
       ψ' (eigenspaceRingAwayLift hφ' hf hu z) :=
   coeffSubalgebra.awayLift_map (eigenspaceRingMap π ψ hψ).toGradedRingHom ψ'
-    (fun n x _ ↦ by simpa using hψ' ((x : B[X]).coeff n)) hf hf' hu hu' z
+    (fun n x _ ↦ by simpa using hψ' ((x : B[X]).coeff n)) hf hu hu' z
 
 section IsLocalization
 
@@ -180,9 +190,7 @@ theorem eigenspaceRingAwayLift_bijective
     Function.Bijective (eigenspaceRingAwayLift hφ' hf hu) := by
   refine ⟨(AlgHom.injective_codRestrict _ _ _).mpr (coeffSubalgebra.awayLift_injective hf hu),
     fun y ↦ ?_⟩
-  have hy : (y : L) ∈ φ'.powEigenspace π 0 := by
-    rw [mem_powEigenspace_iff, pow_zero, one_smul]
-    exact y.property
+  have hy : (y : L) ∈ φ'.powEigenspace π 0 := (toSubmodule_equalizer_id φ' π).le y.property
   obtain ⟨z, hz⟩ := (coeffSubalgebra.mem_range_awayLift_iff hf hu).mpr
     (by simpa only [add_zero] using
       (mem_powEigenspace_iff_of_away hφ' (mem_coeffSubalgebra_iff.mp f.property d)).mp hy)
@@ -219,8 +227,8 @@ theorem eigenspaceRingAwayEquiv_symm_apply_of_mul_pow_eq
     (eigenspaceRingAwayEquiv hφ' hf).symm y =
       Away.mk _ hf n (coeffSubalgebra.monomial _ _ b hb)
         (coeffSubalgebra.monomial_mem_grade _ _ _) := by
-  rw [AlgEquiv.symm_apply_eq, eigenspaceRingAwayEquiv_apply, eq_comm]
-  refine Subtype.ext ((coeffSubalgebra.awayLift_mk_eq_iff hf _ _).mpr ?_)
+  rw [AlgEquiv.symm_apply_eq, eigenspaceRingAwayEquiv_apply, eq_comm,
+    eigenspaceRingAwayLift_mk_eq_iff]
   simpa using hy
 
 end IsLocalization

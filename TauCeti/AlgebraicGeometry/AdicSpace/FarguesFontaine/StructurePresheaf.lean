@@ -58,6 +58,10 @@ valuation on a field.
   `q_* 𝒪_𝒴`.
 * `TauCeti.FarguesFontaine.spaXPresheaf` : the structure presheaf `𝒪_𝒳` of the orbit space, with
   its inclusion `TauCeti.FarguesFontaine.spaXPresheafι` into `q_* 𝒪_𝒴`.
+* `TauCeti.FarguesFontaine.frobeniusSections` : Frobenius acting on the ring `𝒪_𝒴(q⁻¹U)`, denoted
+  `TauCeti.FarguesFontaine.PreimageSections`.
+* `TauCeti.FarguesFontaine.fixedSectionsEquiv` : `𝒪_𝒳(U)` is the subring of `𝒪_𝒴(q⁻¹U)` fixed by
+  Frobenius.
 
 ## Main results
 
@@ -377,6 +381,57 @@ theorem range_spaXPresheafι_app (U : (Opens (spaX hI))ᵒᵖ) :
   rw [he, Set.range_comp, e.range_coe, Set.image_univ, Subtype.range_coe_subtype]
   ext s
   exact eq_comm
+
+/-- The ring `𝒪_𝒴(q⁻¹U)` of analytic functions on the preimage of an open `U ⊆ 𝒳`. -/
+abbrev PreimageSections (U : (Opens (spaX hI))ᵒᵖ) : Type v :=
+  ((TopCat.Presheaf.pushforward _ (quotientTopHom hI)).obj (spaYPresheaf P ϖ)).obj U
+
+/-- Frobenius acting on the ring `𝒪_𝒴(q⁻¹U)`, for an open `U ⊆ 𝒳`. -/
+abbrev frobeniusSections (U : (Opens (spaX hI))ᵒᵖ) :
+    PreimageSections P hI U →ₐ[ℤ] PreimageSections P hI U :=
+  ((pushforwardSpaYPresheafFrobenius P hI).app U).hom.val.toIntAlgHom
+
+/-- The restriction map `𝒪_𝒴(q⁻¹U) → 𝒪_𝒴(q⁻¹V)`, for opens `V ⊆ U` of `𝒳`. -/
+abbrev restrictSections {U V : (Opens (spaX hI))ᵒᵖ} (i : U ⟶ V) :
+    PreimageSections P hI U →+* PreimageSections P hI V :=
+  (((TopCat.Presheaf.pushforward _ (quotientTopHom hI)).obj (spaYPresheaf P ϖ)).map i).hom.val
+
+/-- Restriction of functions commutes with Frobenius. -/
+theorem frobeniusSections_restrictSections {U V : (Opens (spaX hI))ᵒᵖ} (i : U ⟶ V)
+    (s : PreimageSections P hI U) :
+    frobeniusSections P hI V (restrictSections P hI i s) =
+      restrictSections P hI i (frobeniusSections P hI U s) :=
+  ConcreteCategory.congr_hom ((pushforwardSpaYPresheafFrobenius P hI).naturality i) s
+
+/-- **Sections of `𝒪_𝒳` are Frobenius-invariant functions**: the ring `𝒪_𝒳(U)` is the subring of
+`𝒪_𝒴(q⁻¹U)` fixed by Frobenius. -/
+def fixedSectionsEquiv (U : (Opens (spaX hI))ᵒᵖ) :
+    (spaXPresheaf P hI).obj U ≃+*
+      AlgHom.equalizer (frobeniusSections P hI U) (AlgHom.id ℤ _) :=
+  RingEquiv.ofBijective
+    ((((spaXPresheafι P hI).app U).hom.val : _ →+* PreimageSections P hI U).codRestrict
+      (AlgHom.equalizer (frobeniusSections P hI U) (AlgHom.id ℤ _))
+      fun s ↦ (range_spaXPresheafι_app P hI U).subset ⟨s, rfl⟩)
+    ⟨fun _ _ h ↦ (isClosedEmbedding_spaXPresheafι_app P hI U).injective (congrArg Subtype.val h),
+      fun s ↦ by
+        obtain ⟨t, ht⟩ := (range_spaXPresheafι_app P hI U).superset s.property
+        exact ⟨t, Subtype.ext ht⟩⟩
+
+@[simp]
+theorem coe_fixedSectionsEquiv_apply (U : (Opens (spaX hI))ᵒᵖ) (s : (spaXPresheaf P hI).obj U) :
+    (fixedSectionsEquiv P hI U s : PreimageSections P hI U) =
+      ((spaXPresheafι P hI).app U).hom.val s :=
+  (rfl)
+
+/-- The inclusion `𝒪_𝒳(U) → 𝒪_𝒴(q⁻¹U)` recovers a fixed function from the section it defines. -/
+-- `dsimp%` puts the target `(q_* 𝒪_𝒴)(U)` of the inclusion in the simp-normal form `𝒪_𝒴(q⁻¹U)`;
+-- otherwise `simp` rewrites that type first and the lemma never applies.
+@[simp]
+theorem spaXPresheafι_fixedSectionsEquiv_symm (U : (Opens (spaX hI))ᵒᵖ)
+    (s : AlgHom.equalizer (frobeniusSections P hI U) (AlgHom.id ℤ _)) :
+    dsimp% ((spaXPresheafι P hI).app U).hom.val ((fixedSectionsEquiv P hI U).symm s) = s :=
+  (coe_fixedSectionsEquiv_apply P hI U _).symm.trans
+    (congrArg Subtype.val ((fixedSectionsEquiv P hI U).apply_symm_apply s))
 
 /-- **`𝒪_𝒳` is a sheaf when `𝒪_𝒴` is**: pushforwards and equalizers of sheaves are sheaves. -/
 theorem isSheaf_spaXPresheaf (h : (spaYPresheaf P ϖ).IsSheaf) : (spaXPresheaf P hI).IsSheaf :=

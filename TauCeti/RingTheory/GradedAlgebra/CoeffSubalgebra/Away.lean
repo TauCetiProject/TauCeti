@@ -147,14 +147,14 @@ theorem awayLift_map {S C L' : Type*} [CommRing S] [CommRing C] [CommRing L'] [A
     [SetLike.GradedMonoid N] (F : grade M →+*ᵍ grade N) (ψ : L →+* L')
     (hψ : ∀ n, ∀ x ∈ grade M n,
       ψ (algebraMap B L ((x : B[X]).coeff n)) = algebraMap C L' ((F x : C[X]).coeff n))
-    (hf : f ∈ grade M d) (hf' : F f ∈ grade N d)
+    (hf : f ∈ grade M d)
     (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d)))
     (hu' : IsUnit (algebraMap C L' ((F f : C[X]).coeff d))) (z : Away (grade M) f) :
-    awayLift hf' hu' (Away.map F f z) = ψ (awayLift hf hu z) := by
+    awayLift (Graded.map_mem F hf) hu' (Away.map F f z) = ψ (awayLift hf hu z) := by
   obtain ⟨n, x, hx, rfl⟩ := Away.mk_surjective _ hf z
   have h := congrArg ψ (awayLift_mk_mul_pow hf hu hx)
   rw [map_mul, map_pow, hψ _ _ hf, hψ _ _ hx] at h
   rw [Away.map_mk]
-  exact (awayLift_mk_eq_iff hf' hu' _).mpr h
+  exact (awayLift_mk_eq_iff _ hu' _).mpr h
 
 end TauCeti.coeffSubalgebra

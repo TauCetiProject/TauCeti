@@ -384,7 +384,9 @@ private theorem range_awayLift :
   ext z
   rw [coeffSubalgebra.mem_range_awayLift_iff,
     mem_holomorphyRing_iff_exists_mul_pow_mem_riemannRochSpace hF hfn]
-  simp [mul_comm]
+  refine exists_congr fun r ↦ ?_
+  simp only [Algebra.algebraMap_self, RingHom.id_apply, exists_eq_right', smul_eq_mul,
+    Nat.mul_comm r n]
 
 private theorem awayLift_injective :
     Function.Injective (coeffSubalgebra.awayLift hf (isUnit_coeff hf hf0)) :=

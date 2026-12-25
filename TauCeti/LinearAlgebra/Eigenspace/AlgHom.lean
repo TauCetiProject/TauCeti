@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 
 /-!
-# Generalized eigenspaces of algebra endomorphisms
+# Eigenspaces and generalized eigenspaces of algebra endomorphisms
 
 For an algebra endomorphism `f` of an `R`-algebra `A`, generalized eigenvalues multiply: the
 product of a generalized `λ`-eigenvector and a generalized `μ`-eigenvector of `f` is a
@@ -19,6 +20,13 @@ It applies for instance to translation by a point on the coordinate algebra of a
 where it shows that the eigenvalues of a point in all representations are controlled by its
 eigenvalues on generators of the coordinate algebra.
 
+For a scalar `a`, the eigenspaces `A^{f = aⁿ}`, `n ∈ ℕ`, form a graded family of submodules of `A`:
+the product of an `aᵐ`-eigenvector and an `aⁿ`-eigenvector is an `aᵐ⁺ⁿ`-eigenvector.
+
+## Main definitions
+
+* `AlgHom.powEigenspace f a n`: the eigenspace `A^{f = aⁿ}`.
+
 ## Main results
 
 * `AlgHom.mul_mem_genEigenspace`: generalized eigenvectors multiply, with exponents adding.
@@ -26,6 +34,10 @@ eigenvalues on generators of the coordinate algebra.
 * `AlgHom.one_mem_iSup_maxGenEigenspace`, `AlgHom.mul_mem_iSup_maxGenEigenspace`: the sum of the
   generalized eigenspaces for the eigenvalues in a submonoid contains `1` and is closed under
   multiplication.
+* `AlgHom.toSubmodule_equalizer_id`: `A^{f = a⁰}` is the subalgebra of elements fixed by `f`.
+* `AlgHom.gradedMonoid_powEigenspace`: `A^{f = aᵐ} · A^{f = aⁿ} ⊆ A^{f = aᵐ⁺ⁿ}`.
+* `AlgHom.map_mem_powEigenspace`: a homomorphism that commutes with the endomorphisms preserves
+  these eigenspaces.
 -/
 
 public section
@@ -108,5 +120,36 @@ theorem mul_mem_iSup_maxGenEigenspace (f : A →ₐ[R] A) {S : Submonoid R} {x y
   refine iSup₂_le fun b hb ↦ iSup₂_le fun a ha ↦ Submodule.mul_le.mpr fun x hx y hy ↦ ?_
   exact Submodule.mem_iSup_of_mem (a * b) <|
     Submodule.mem_iSup_of_mem (S.mul_mem ha hb) (f.mul_mem_maxGenEigenspace hx hy)
+
+/-! ### Eigenspaces for the powers of a scalar -/
+
+/-- The eigenspace `A^{f = aⁿ}` of the elements `x` with `f x = aⁿ x`. -/
+abbrev powEigenspace (f : A →ₐ[R] A) (a : R) (n : ℕ) : Submodule R A :=
+  Module.End.eigenspace f.toLinearMap (a ^ n)
+
+/-- The eigenvector equation for `A^{f = aⁿ}`. -/
+theorem mem_powEigenspace_iff {f : A →ₐ[R] A} {a : R} {n : ℕ} {x : A} :
+    x ∈ f.powEigenspace a n ↔ f x = a ^ n • x := by
+  simp
+
+/-- The subalgebra of elements fixed by `f` is the eigenspace `A^{f = a⁰}`. -/
+theorem toSubmodule_equalizer_id (f : A →ₐ[R] A) (a : R) :
+    (equalizer f (AlgHom.id R A)).toSubmodule = f.powEigenspace a 0 := by
+  ext; simp
+
+/-- `A^{f = aᵐ} · A^{f = aⁿ} ⊆ A^{f = aᵐ⁺ⁿ}`, and `1 ∈ A^{f = 1}`. -/
+instance gradedMonoid_powEigenspace (f : A →ₐ[R] A) (a : R) :
+    SetLike.GradedMonoid (f.powEigenspace a) where
+  one_mem := by simp
+  mul_mem m n x y hx hy := by
+    rw [mem_powEigenspace_iff] at hx hy ⊢
+    rw [map_mul, hx, hy, smul_mul_smul_comm, pow_add]
+
+/-- A homomorphism that commutes with the endomorphisms preserves eigenspaces. -/
+theorem map_mem_powEigenspace {A' : Type*} [Ring A'] [Algebra R A'] {f : A →ₐ[R] A}
+    {f' : A' →ₐ[R] A'} (a : R) (ψ : A →ₐ[R] A') (h : f'.comp ψ = ψ.comp f) {n : ℕ} {x : A}
+    (hx : x ∈ f.powEigenspace a n) : ψ x ∈ f'.powEigenspace a n := by
+  rw [mem_powEigenspace_iff] at hx ⊢
+  rw [← comp_apply, h, comp_apply, hx, map_smul]
 
 end AlgHom
