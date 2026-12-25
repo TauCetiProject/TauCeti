@@ -55,9 +55,11 @@ import TauCeti.Data.Set.PowersetCard
   deleting an existing element of an ordered finset in either order, deleting two distinct
   elements in either order, or inserting two distinct new elements in either order, gives
   opposite Koszul signs.
-* `Finset.card_filter_lt_add_card_filter_gt_add_one` splits a finset of a linear order at one of its
-  elements, and `Finset.filter_lt_subset_Ioo` and `Finset.filter_gt_subset_Ioo` place the two
-  halves of a finset inside an open interval between the split point and an endpoint;
+* `Finset.card_filter_lt_add_card_filter_gt_add_one` and
+  `Finset.card_filter_lt_add_card_filter_gt_of_notMem` split a finset of a linear order at one of
+  its elements or at a point outside it, and `Finset.filter_lt_subset_Ioo` and
+  `Finset.filter_gt_subset_Ioo` place the two halves of a finset inside an open interval between
+  the split point and an endpoint;
   `Finset.add_one_add_card_erase_eq_zero` and `Finset.neg_card_filter_lt_add_neg_card_filter_gt`
   are the corresponding identities for an integer cancelling the cardinality of the finset.
 * `Finset.card_filter_apply_lt_add_card_filter_apply_gt_add_one` splits a finset at one of its
@@ -727,6 +729,17 @@ theorem card_filter_lt_add_card_filter_gt_add_one {α : Type*} [LinearOrder α] 
   have h₂ : {x ∈ s | t < x} = {x ∈ s.erase t | ¬ x < t} := by
     ext x; simp only [mem_filter, mem_erase]; grind
   rw [h₁, h₂]
+
+/-- Splitting a finset of a linear order at a point outside it: the elements below it and the
+elements above it account for all of them. -/
+theorem card_filter_lt_add_card_filter_gt_of_notMem {α : Type*} [LinearOrder α] {s : Finset α}
+    {t : α} (ht : t ∉ s) : #{x ∈ s | x < t} + #{x ∈ s | t < x} = #s := by
+  rw [← card_filter_add_card_filter_not (s := s) (p := fun x ↦ x < t)]
+  congr 2
+  refine filter_congr fun x hx ↦ ?_
+  have : x ≠ t := fun h ↦ ht (h ▸ hx)
+  rw [not_lt]
+  exact ⟨le_of_lt, fun h ↦ lt_of_le_of_ne h this.symm⟩
 
 /-- If an integer `d` cancels the cardinality of a finset `s`, then `d + 1` cancels the cardinality
 of `s` with one of its elements removed. -/

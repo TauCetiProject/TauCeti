@@ -35,6 +35,8 @@ For a group acting by isometries, `TauCeti.dist_conj_smul` computes the displace
 The product and commutator displacement bounds control short elements of isometric actions.
 In a commutative group with isometric right translation, `TauCeti.dist_add_sub_eq` records that
 translating by `c - c₀` preserves distances to `c₀` and `c`.
+With isometric left and right translations, `TauCeti.ediam_image_inv` and `TauCeti.ediam_image_neg`
+show that inverting or negating a function preserves its oscillation on any set.
 `Metric.injOn_eball_of_forall_add_le_edist_smul` gives ball injectivity for maps whose fibers
 are contained in the orbits when every nonidentity displacement bounds the doubled radius.
 
@@ -171,5 +173,12 @@ theorem dist_add_sub_eq {E : Type*} [AddCommGroup E] [PseudoMetricSpace E]
     [IsIsometricVAdd Eᵃᵒᵖ E] (x c c₀ : E) :
     dist (x + (c - c₀)) c = dist x c₀ := by
   rw [← dist_add_right x c₀ (c - c₀), add_sub_cancel]
+
+/-- Inverting a function preserves its oscillation on any set. -/
+@[to_additive (attr := simp↓) /-- Negating a function preserves its oscillation on any set. -/]
+theorem ediam_image_inv {α E : Type*} [Group E] [PseudoEMetricSpace E]
+    [IsIsometricSMul E E] [IsIsometricSMul Eᵐᵒᵖ E] (F : α → E) (s : Set α) :
+    Metric.ediam ((F⁻¹) '' s) = Metric.ediam (F '' s) := by
+  rw [Pi.inv_def, ← Set.image_image (fun x : E ↦ x⁻¹) F, isometry_inv.ediam_image]
 
 end TauCeti

@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Stack.Monomorphism
 public import TauCeti.AlgebraicGeometry.Stack.Yoneda
 public import TauCeti.CategoryTheory.Sites.Descent.AutomorphismGroup.Functoriality
 public import TauCeti.CategoryTheory.Sites.Descent.Discrete.StrongTrans
+public import TauCeti.CategoryTheory.Sites.Over.SigmaRestrict
 
 /-!
 # The automorphism group space of an object of a stack
@@ -107,12 +108,21 @@ namespace automorphismGroupSpace
 -- the image of a section, as in the type of `universalAut_app`.
 @[expose]
 def toBase : automorphismGroupSpace x ⟶ Scheme.fppfTopology.yoneda.obj T where
-  hom := { app U := TypeCat.ofHom Sigma.fst }
+  hom := Over.sigmaPresheafFst (automorphismPresheafOfSets x)
 
 /-- The structure morphism sends a pair `(f, a)` to `f`. -/
+@[simp]
 lemma toBase_hom_app_apply (U : Scheme.{u}ᵒᵖ) (r : (automorphismGroupSpace x).obj.obj U) :
-    (toBase x).hom.app U r = r.1 :=
-  (rfl)
+    dsimp% (toBase x).hom.app U r = r.1 :=
+  Over.sigmaPresheafFst_app_apply _ U r
+
+/-- The form of `toBase_hom_app_apply` for an explicit pair, to which `simp` does not apply that
+lemma because it does not unfold the sections of `G_x` to a type of pairs. -/
+@[simp]
+lemma toBase_hom_app_mk (U : Scheme.{u}ᵒᵖ) (f : U.unop ⟶ T)
+    (a : (automorphismPresheafOfSets x).obj (op (Over.mk f))) :
+    dsimp% (toBase x).hom.app U ⟨f, a⟩ = f :=
+  Over.sigmaPresheafFst_app_mk _ U f a
 
 /-- The composite `G_x ⟶ h_T ⟶ X`. -/
 abbrev toStack : (ofSheaf (automorphismGroupSpace x)).toSchPseudofunctor ⟶ X.toSchPseudofunctor :=
@@ -326,20 +336,9 @@ regarded as an automorphism of `(f ≫ q)^* x ≅ f^* (q^* x)`. -/
 def baseChange :
     automorphismGroupSpace ((X.toSchPseudofunctor.map q.op.toLoc).toFunctor.obj x) ⟶
       automorphismGroupSpace x where
-  hom :=
-    { app U := ↾fun r ↦ ⟨r.1 ≫ q,
-        (X.toSchPseudofunctor.overMapCompAutomorphismPresheafIso x q).inv.app
-          (op (Over.mk r.1)) r.2⟩
-      naturality U V g := by
-        ext ⟨f, a⟩
-        let e := X.toSchPseudofunctor.overMapCompAutomorphismPresheafIso x q
-        let φ : Over.mk (g.unop ≫ f) ⟶ Over.mk f := Over.homMk g.unop rfl
-        -- Restricting along `φ` commutes with `e⁻¹`, and pairs restrict along morphisms over `T`.
-        have h := ConcreteCategory.congr_hom (e.inv.naturality φ.op) a
-        exact (congrArg (Sigma.mk (β := fun k : V.unop ⟶ T ↦
-            (automorphismPresheafOfSets x).obj (op (Over.mk k))) ((g.unop ≫ f) ≫ q)) h).trans
-          (Over.sigmaPresheaf_map_left_mk (P := automorphismPresheafOfSets x) ((Over.map q).map φ)
-            (e.inv.app (op (Over.mk f)) a)).symm }
+  hom := Over.sigmaPresheafMap (Functor.whiskerRight
+      (X.toSchPseudofunctor.overMapCompAutomorphismPresheafIso x q).inv (forget GrpCat)) ≫
+    Over.sigmaPresheafRestrict q (automorphismPresheafOfSets x)
 
 @[simp]
 lemma baseChange_hom_app_apply (U : Scheme.{u}ᵒᵖ) (r : (automorphismGroupSpace
@@ -347,27 +346,26 @@ lemma baseChange_hom_app_apply (U : Scheme.{u}ᵒᵖ) (r : (automorphismGroupSpa
     (baseChange x q).hom.app U r = ⟨r.1 ≫ q,
       (X.toSchPseudofunctor.overMapCompAutomorphismPresheafIso x q).inv.app
         (op (Over.mk r.1)) r.2⟩ :=
-  (rfl)
+  -- `simp` cannot evaluate the composite, since the presheaf of `automorphismGroupSpace` is
+  -- `Over.sigmaPresheaf` only after unfolding.
+  (congrArg ((Over.sigmaPresheafRestrict q (automorphismPresheafOfSets x)).app U)
+    (Over.sigmaPresheafMap_app_apply _ U r)).trans (Over.sigmaPresheafRestrict_app_apply q _ U _)
 
 /-- **Base change of the automorphism group space.** For `q : T' ⟶ T`, the space `G_{q^* x}` is the
 fibre product `G_x ×_T T'`. -/
 theorem isPullback_baseChange :
     IsPullback (baseChange x q) (toBase _) (toBase x) (Scheme.fppfTopology.yoneda.map q) := by
-  refine .of_map_of_faithful (sheafToPresheaf _ _) (.of_forall_isPullback_app fun U ↦ ?_)
-  let e := X.toSchPseudofunctor.overMapCompAutomorphismPresheafIso x q
-  have he (f : U.unop ⟶ T') : Function.Bijective (e.inv.app (op (Over.mk f))) :=
-    (ConcreteCategory.isIso_iff_bijective _).1 inferInstance
-  refine (Types.isPullback_iff _ _ _ _).2 ⟨?_, ?_, ?_⟩
-  · ext r
-    rfl
-  · rintro ⟨f, a⟩ ⟨f', a'⟩ ⟨h₁, h₂⟩
-    obtain rfl : f = f' := h₂
-    exact congrArg (Sigma.mk f) ((he f).1 (sigma_mk_injective (β := fun k : U.unop ⟶ T ↦
-      (automorphismPresheafOfSets x).obj (op (Over.mk k))) h₁))
-  · rintro ⟨g, b⟩ f h
-    obtain rfl : g = f ≫ q := h
-    obtain ⟨a, rfl⟩ := (he f).2 b
-    exact ⟨⟨f, a⟩, rfl, rfl⟩
+  let e := Functor.isoWhiskerRight (X.toSchPseudofunctor.overMapCompAutomorphismPresheafIso x q)
+    (forget GrpCat)
+  have : IsIso (Over.sigmaPresheafMap e.inv) := by
+    rw [← Over.sigmaPresheafMapIso_inv]
+    infer_instance
+  have h : IsPullback (Over.sigmaPresheafMap e.inv) (Over.sigmaPresheafFst _)
+      (Over.sigmaPresheafFst _) (𝟙 (yoneda.obj T')) := .of_horiz_isIso ⟨by simp⟩
+  have h' := h.paste_horiz (Over.isPullback_sigmaPresheafRestrict q (automorphismPresheafOfSets x))
+  rw [Category.id_comp] at h'
+  -- `h'` is the square of underlying presheaves: its sides define `baseChange` and `toBase`.
+  exact .of_map_of_faithful (sheafToPresheaf _ _) h'
 
 end baseChange
 
@@ -402,12 +400,9 @@ end automorphismGroupSpace
 representable by algebraic spaces. -/
 theorem isAlgebraicSpaceOver_automorphismPresheafOfSets
     (h : IsRepresentableBySpaces (diagonal X)) :
-    Spaces.IsAlgebraicSpaceOver T (automorphismPresheafOfSets x) := by
-  let P := automorphismPresheafOfSets x
-  let e := (overYonedaEquivPresheafOver T).counitIso.app P
-  exact ((Over.isAlgebraicSpaceOver_overYonedaEquivPresheafOver_iff _).2
-    ((automorphismGroupSpace.isAlgebraicSpace x h).of_iso ((Over.sigmaPresheafMapIso e).symm ≪≫
-      Over.sigmaPresheafOverYonedaEquivPresheafOverIso _))).of_iso e
+    Spaces.IsAlgebraicSpaceOver T (automorphismPresheafOfSets x) :=
+  (Spaces.isAlgebraicSpaceOver_iff_isAlgebraicSpace_sigmaPresheaf _).2
+    (automorphismGroupSpace.isAlgebraicSpace x h)
 
 /-! ### Morphisms inducing isomorphisms of automorphism groups -/
 
