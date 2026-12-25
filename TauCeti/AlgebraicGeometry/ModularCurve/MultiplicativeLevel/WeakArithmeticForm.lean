@@ -1,0 +1,161 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Category.CommAlgCat.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularForm
+public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Weight
+public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Weierstrass
+import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.HopfAlgebroid
+
+/-!
+# Weak arithmetic modular forms on `Γ₁(N)`
+
+Let `K` be a commutative ring, `N ≥ 1` and `k ∈ ℤ`. Following Katz, a modular form of weight `k` on
+`Γ₁(N)` over `K` is a rule which assigns to every elliptic curve `E` over a `K`-algebra `A`, with a
+closed immersion of group schemes `α : μ_N ↪ E[N]`, a section of `ω_{E/A}^{⊗k}`, compatibly with
+isomorphisms and with every base change. Locally on the base `E` has a Weierstrass equation, whose
+invariant differential trivializes `ω`. On curves with an equation the rule becomes a function `f`
+of marked Weierstrass curves with values in `A`, and compatibility with isomorphisms becomes the
+weight law `f(C • (E, α)) = u⁻ᵏ f(E, α)` for the changes of variables `C = (u, r, s, t)`. This is
+the definition used here (`TauCeti.IsWeakArithmeticForm`); its comparison with rules valued in
+`ω^{⊗k}` on all elliptic curves is not part of this file.
+
+No condition is imposed at the cusps: the values on Tate curves are not required to be integral
+power series in `q`. The word *weak* records this, as it does for `TauCeti.IsWeakForm` over the
+upper half-plane.
+
+The weak arithmetic modular forms of weight `k` form a `K`-module
+`TauCeti.weakArithmeticForms K N k`, and weights add under multiplication. Every integral modular
+form of weight `k`, a polynomial in the coefficients of the curve, is an example
+(`WeierstrassCurve.IsIntegralModularForm.isWeakArithmeticForm`); so are `c₄`, `c₆` and `Δ`, of
+weights `4`, `6` and `12`.
+
+## Implementation notes
+
+The algebras are quantified over as objects of `CommAlgCat K`, in the universe of `K`, so that rules
+form a product of rings and inherit its algebraic structure.
+
+## References
+
+* N. M. Katz, *p-adic properties of modular schemes and modular forms*, in *Modular functions of
+  one variable III*, Lecture Notes in Math. 350, Springer, 1973, §1.
+-/
+
+public section
+
+open TauCeti.WeierstrassCurve WeierstrassCurve
+
+universe u
+
+namespace TauCeti
+
+variable {K : Type u} [CommRing K] {N : ℕ} [NeZero N] {k l : ℤ}
+
+/-- A rule `f`, assigning an element of `A` to every `μ_N`-marked Weierstrass curve over a
+`K`-algebra `A`, is a **weak arithmetic modular form** of weight `k` on `Γ₁(N)` over `K` if it
+scales by `u⁻ᵏ` under changes of variables and commutes with every base change. No condition is
+imposed at the cusps. -/
+structure IsWeakArithmeticForm (k : ℤ)
+    (f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A) : Prop where
+  /-- The value scales by `u⁻ᵏ` under a change of variables. -/
+  hasWeight : ∀ A : CommAlgCat.{u} K, HasWeight k (f A)
+  /-- The value commutes with every base change. -/
+  apply_map : ∀ {A B : CommAlgCat.{u} K} (φ : A →ₐ[K] B)
+    (X : MuMarkedWeierstrassCurve A N), f B (X.map φ) = φ (f A X)
+
+namespace IsWeakArithmeticForm
+
+variable {f g : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A}
+
+/-- The zero rule has every weight. -/
+theorem zero : IsWeakArithmeticForm (K := K) (N := N) k 0 where
+  hasWeight _ := hasWeight_zero k
+  apply_map φ _ := (map_zero φ).symm
+
+/-- The rule with constant value `1` has weight `0`. -/
+theorem one : IsWeakArithmeticForm (K := K) (N := N) 0 1 where
+  hasWeight _ := hasWeight_one
+  apply_map φ _ := (map_one φ).symm
+
+/-- The sum of two weak arithmetic modular forms of the same weight. -/
+theorem add (hf : IsWeakArithmeticForm k f) (hg : IsWeakArithmeticForm k g) :
+    IsWeakArithmeticForm k (f + g) where
+  hasWeight A := (hf.hasWeight A).add (hg.hasWeight A)
+  apply_map φ X := by simp [hf.apply_map, hg.apply_map]
+
+/-- A scalar multiple of a weak arithmetic modular form. -/
+theorem smul (hf : IsWeakArithmeticForm k f) (a : K) : IsWeakArithmeticForm k (a • f) where
+  hasWeight A := (hf.hasWeight A).smul a
+  apply_map φ X := by simp [hf.apply_map]
+
+/-- The product of weak arithmetic modular forms of weights `k` and `l` has weight `k + l`. -/
+theorem mul (hf : IsWeakArithmeticForm k f) (hg : IsWeakArithmeticForm l g) :
+    IsWeakArithmeticForm (k + l) (f * g) where
+  hasWeight A := (hf.hasWeight A).mul (hg.hasWeight A)
+  apply_map φ X := by simp [hf.apply_map, hg.apply_map]
+
+end IsWeakArithmeticForm
+
+variable (K N) in
+/-- The `K`-module of weak arithmetic modular forms of weight `k`. -/
+def weakArithmeticForms (k : ℤ) :
+    Submodule K (∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A) where
+  carrier := {f | IsWeakArithmeticForm k f}
+  add_mem' := .add
+  zero_mem' := .zero
+  smul_mem' a _ hf := hf.smul a
+
+@[simp]
+theorem mem_weakArithmeticForms
+    {f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A} :
+    f ∈ weakArithmeticForms K N k ↔ IsWeakArithmeticForm k f :=
+  Iff.rfl
+
+instance : SetLike.GradedMonoid (weakArithmeticForms K N) where
+  one_mem := .one
+  mul_mem _ _ _ _ := .mul
+
+/-! ### Forms of level one -/
+
+/-- A rule on elliptic Weierstrass curves which scales by `u⁻ᵏ` under changes of variables and
+commutes with base change gives a weak arithmetic modular form of every level `N`, which forgets the
+marking. -/
+theorem IsWeakArithmeticForm.of_curve
+    {f : ∀ (A : CommAlgCat.{u} K) (W : WeierstrassCurve A) [W.IsElliptic], A}
+    (hf : ∀ (A : CommAlgCat.{u} K) (C : VariableChange A) (W : WeierstrassCurve A) [W.IsElliptic],
+      f A (C • W) = ↑(C.u ^ (-k)) * f A W)
+    (hmap : ∀ {A B : CommAlgCat.{u} K} (φ : A →ₐ[K] B) (W : WeierstrassCurve A) [W.IsElliptic],
+      f B (W.map (φ : A →+* B)) = φ (f A W)) :
+    IsWeakArithmeticForm (N := N) k fun A X ↦ f A X.curve where
+  hasWeight A := hasWeight_iff.mpr fun C X ↦ by
+    simp only [MuMarkedWeierstrassCurve.smul_curve, hf]
+  apply_map φ X := by simp only [MuMarkedWeierstrassCurve.map_curve, hmap]
+
+/-- **Integral modular forms are weak arithmetic modular forms** of the same weight and of every
+level `N`: the value at a marked curve is the value at the underlying curve. -/
+theorem _root_.WeierstrassCurve.IsIntegralModularForm.isWeakArithmeticForm {m : ℕ}
+    {p : MvPolynomial Coeff ℤ} (hp : IsIntegralModularForm m p) :
+    IsWeakArithmeticForm (K := K) (N := N) m fun _ X ↦ X.curve.specialize p :=
+  .of_curve (f := fun _ W _ ↦ W.specialize p) (fun _ C W _ ↦ hp.hasWeight_specialize.apply_smul C W)
+    fun _ _ _ ↦ by simp
+
+/-- The coefficient `c₄` is a weak arithmetic modular form of weight `4`. -/
+theorem isWeakArithmeticForm_c₄ :
+    IsWeakArithmeticForm (K := K) (N := N) 4 fun _ X ↦ X.curve.c₄ := by
+  simpa using isIntegralModularForm_c₄.isWeakArithmeticForm (K := K) (N := N)
+
+/-- The coefficient `c₆` is a weak arithmetic modular form of weight `6`. -/
+theorem isWeakArithmeticForm_c₆ :
+    IsWeakArithmeticForm (K := K) (N := N) 6 fun _ X ↦ X.curve.c₆ := by
+  simpa using isIntegralModularForm_c₆.isWeakArithmeticForm (K := K) (N := N)
+
+/-- The discriminant is a weak arithmetic modular form of weight `12`. -/
+theorem isWeakArithmeticForm_Δ :
+    IsWeakArithmeticForm (K := K) (N := N) 12 fun _ X ↦ X.curve.Δ := by
+  simpa using isIntegralModularForm_Δ.isWeakArithmeticForm (K := K) (N := N)
+
+end TauCeti
