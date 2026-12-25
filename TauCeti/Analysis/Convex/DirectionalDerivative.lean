@@ -329,18 +329,12 @@ section Topology
 
 variable [TopologicalSpace E] [SeparatelyContinuousAdd E] [ContinuousSMul ℝ E]
 
-/-- The ray from an interior point of the effective domain of `f`, in any direction, meets the
-effective domain at some `t > 0`. -/
-private theorem exists_pos_apply_add_smul_ne_top (hx : x ∈ interior {y | f y ≠ ⊤}) (d : E) :
-    ∃ t : ℝ, 0 < t ∧ f (x + t • d) ≠ ⊤ :=
-  (((tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) x d).eventually
-    (mem_interior_iff_mem_nhds.1 hx)).and self_mem_nhdsWithin).exists.imp fun _ h ↦ ⟨h.2, h.1⟩
-
 /-- At an interior point `x` of the effective domain of `f` with `f x ≠ ⊥`, no directional
 derivative is `⊤`. No convexity is needed. -/
 theorem dirDeriv_ne_top_of_mem_interior (hxb : f x ≠ ⊥) (hx : x ∈ interior {y | f y ≠ ⊤}) (d : E) :
     dirDeriv f x d ≠ ⊤ :=
-  (dirDeriv_ne_top_iff_exists hxb (interior_subset hx)).2 (exists_pos_apply_add_smul_ne_top hx d)
+  (dirDeriv_ne_top_iff_exists hxb (interior_subset hx)).2
+    (exists_pos_add_smul_mem_of_mem_interior hx d)
 
 /-- At an interior point `x` of the effective domain of a convex `f` with `f x ≠ ⊥`, no directional
 derivative is `⊥`. With `TauCeti.dirDeriv_ne_top_of_mem_interior`, every directional derivative
@@ -352,9 +346,10 @@ theorem _root_.Convex.dirDeriv_ne_bot_of_mem_interior (hf : Convex ℝ {p : E ×
 
 /-- If a convex `f` takes the value `⊥` at an interior point `x` of its effective domain, every
 directional derivative at `x` is `⊥`. -/
-theorem _root_.Convex.dirDeriv_eq_bot_of_mem_interior (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
-    (hxb : f x = ⊥) (hx : x ∈ interior {y | f y ≠ ⊤}) (d : E) : dirDeriv f x d = ⊥ := by
-  obtain ⟨t, ht, htop⟩ := exists_pos_apply_add_smul_ne_top hx d
+theorem _root_.Convex.dirDeriv_eq_bot_of_eq_bot_of_mem_interior
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hxb : f x = ⊥)
+    (hx : x ∈ interior {y | f y ≠ ⊤}) (d : E) : dirDeriv f x d = ⊥ := by
+  obtain ⟨t, ht, htop⟩ := exists_pos_add_smul_mem_of_mem_interior (R := ℝ) hx d
   -- `f` is `⊥` at the midpoint of `x` and `x + t • d`.
   have hmid := hf.apply_smul_add_smul_eq_bot_of_convex_epigraph hxb htop
     (a := 2⁻¹) (b := 2⁻¹) (by norm_num) (by norm_num) (by norm_num)
@@ -368,7 +363,7 @@ theorem _root_.Convex.dirDeriv_add_le_of_mem_interior (hf : Convex ℝ {p : E ×
     (hx : x ∈ interior {y | f y ≠ ⊤}) (d e : E) :
     dirDeriv f x (d + e) ≤ dirDeriv f x d + dirDeriv f x e := by
   rcases eq_or_ne (f x) ⊥ with hxb | hxb
-  · simp [hf.dirDeriv_eq_bot_of_mem_interior hxb hx]
+  · simp [hf.dirDeriv_eq_bot_of_eq_bot_of_mem_interior hxb hx]
   · exact hf.dirDeriv_add_le (.inl (hf.dirDeriv_ne_bot_of_mem_interior hxb hx d))
       (.inl (dirDeriv_ne_top_of_mem_interior hxb hx d))
 

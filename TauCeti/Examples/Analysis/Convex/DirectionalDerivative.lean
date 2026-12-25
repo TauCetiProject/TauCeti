@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Convex.DirectionalDerivative
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Checks: one-sided directional derivatives on the line
@@ -66,10 +67,8 @@ private theorem slope_sqrt_abs_zero (d : ℝ) {t : ℝ} (ht : 0 < t) :
     ((t⁻¹ : ℝ) : EReal) * (((√|0 + t • d| : ℝ) : EReal) - ((√|0| : ℝ) : EReal)) =
       ((√|d| / √t : ℝ) : EReal) := by
   rw [← EReal.coe_sub, ← EReal.coe_mul, EReal.coe_eq_coe_iff, zero_add, abs_zero, Real.sqrt_zero,
-    sub_zero, smul_eq_mul, abs_mul, abs_of_pos ht, Real.sqrt_mul ht.le]
-  have hs : √t ≠ 0 := (Real.sqrt_pos.2 ht).ne'
-  field_simp
-  rw [Real.sq_sqrt ht.le]
+    sub_zero, smul_eq_mul, abs_mul, abs_of_pos ht, Real.sqrt_mul ht.le, ← mul_assoc,
+    inv_mul_eq_div, Real.sqrt_div_self, inv_mul_eq_div]
 
 /-- The directional derivative of the nonconvex function `√|·|` at `0` is `0` in every
 direction. -/
@@ -91,12 +90,9 @@ theorem tendsto_slope_sqrt_abs_zero {d : ℝ} (hd : d ≠ 0) :
     Tendsto (fun t : ℝ ↦
       ((t⁻¹ : ℝ) : EReal) * (((√|0 + t • d| : ℝ) : EReal) - ((√|0| : ℝ) : EReal)))
       (𝓝[>] 0) (𝓝 ⊤) := by
-  have hs : Tendsto (fun t : ℝ ↦ √t) (𝓝[>] 0) (𝓝[>] 0) :=
-    tendsto_nhdsWithin_iff.2 ⟨tendsto_nhdsWithin_of_tendsto_nhds
-      (Real.continuous_sqrt.tendsto' 0 0 Real.sqrt_zero),
-      eventually_mem_nhdsWithin.mono fun _ ht ↦ Real.sqrt_pos.2 ht⟩
   have hlim : Tendsto (fun t : ℝ ↦ √|d| / √t) (𝓝[>] 0) atTop :=
-    (tendsto_inv_nhdsGT_zero.comp hs).const_mul_atTop (Real.sqrt_pos.2 (abs_pos.2 hd))
+    (tendsto_inv_nhdsGT_zero.comp Real.tendsto_sqrt_nhdsGT_zero).const_mul_atTop
+      (Real.sqrt_pos.2 (abs_pos.2 hd))
   refine (EReal.tendsto_coe_nhds_top_iff.2 hlim).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with t ht
   exact (slope_sqrt_abs_zero d ht).symm
