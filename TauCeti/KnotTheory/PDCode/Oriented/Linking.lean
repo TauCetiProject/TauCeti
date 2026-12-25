@@ -207,7 +207,8 @@ theorem overComponent_reidemeisterOne_last :
   rw [← Equiv.symm_apply_eq]
   simp [overComponent]
 
-/-- The under-strand of the new kink crossing belongs to the transported component of the cut arc. -/
+/-- The under-strand of the new kink crossing belongs to the transported component of the cut
+arc. -/
 @[simp]
 theorem underComponent_reidemeisterOne_last :
     (D.reidemeisterOne h b).underComponent (Fin.last n) =
