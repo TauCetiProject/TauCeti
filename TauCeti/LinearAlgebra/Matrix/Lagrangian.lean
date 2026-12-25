@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
+import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
@@ -39,6 +41,8 @@ left-separating hermitian form; here no assumption is made on `A`. The form is t
 * `Matrix.IsLagrangian.mem_iff`: a vector lies in a Lagrangian `L` exactly when it is orthogonal
   to `L`.
 * `Matrix.IsLagrangian.eq_of_le`: a Lagrangian contained in another Lagrangian is equal to it.
+* `Matrix.IsLagrangian.smul`: the image of a Lagrangian under an element of the unitary group of
+  `A` is a Lagrangian.
 -/
 
 public section
@@ -95,5 +99,28 @@ theorem IsLagrangian.dotProduct_eq_zero (hL : A.IsLagrangian L) {x y : n → R} 
 theorem IsLagrangian.eq_of_le {L' : Submodule R (n → R)} (hL : A.IsLagrangian L)
     (hL' : A.IsLagrangian L') (h : L ≤ L') : L = L' :=
   le_antisymm h fun _ hy ↦ hL.mem_iff.2 fun _ hx ↦ hL'.dotProduct_eq_zero (h hx) hy
+
+section UnitaryGroup
+
+open Pointwise
+
+variable [DecidableEq n]
+
+/-- **Isometries carry Lagrangians to Lagrangians**: for `g` in the unitary group of `A`, the image
+`g • L` of a Lagrangian `L` of `A` is a Lagrangian of `A`. -/
+theorem IsLagrangian.smul (hL : A.IsLagrangian L) (g : unitaryGroupOf A) :
+    A.IsLagrangian (g • L) := by
+  have hg := mem_unitaryGroupOf_iff_forall_dotProduct.1 g.property
+  have pair (x y : n → R) : star (g • x) ⬝ᵥ A *ᵥ y = star x ⬝ᵥ A *ᵥ (g⁻¹ • y) := by
+    conv_lhs => rw [← smul_inv_smul g y]
+    simpa only [Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec] using hg x (g⁻¹ • y)
+  refine isLagrangian_iff.2 fun y ↦
+    (Submodule.mem_pointwise_smul_iff_inv_smul_mem.trans hL.mem_iff).trans ?_
+  simp only [← pair]
+  -- The action of `g` on submodules is that of its matrix, to which `coe_pointwise_smul` applies.
+  simp only [Subgroup.smul_def, Units.smul_def, ← SetLike.mem_coe, Submodule.coe_pointwise_smul,
+    Set.forall_mem_smul_set]
+
+end UnitaryGroup
 
 end Matrix

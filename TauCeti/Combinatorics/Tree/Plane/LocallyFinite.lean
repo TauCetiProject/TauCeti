@@ -359,17 +359,10 @@ theorem truncate_prune_eq_iff {d : List ℕ → ℕ} {h : ℕ} {t : PlaneTree Un
     refine ⟨height_truncate_le h _, fun u hu hlen ↦ ?_⟩
     simp [hlen, isVertex_prune.1 (mem_vertices_truncate.1 hu).1]
   · rintro ⟨ht, hd⟩
-    have hadd : ∀ u ∈ t.vertices, u.length ≤ h → IsAddress d u := by
-      intro u
-      induction u using List.reverseRecOn with
-      | nil => simp
-      | append_singleton v j ih =>
-        intro hu hlen
-        rw [List.length_append, List.length_singleton] at hlen
-        have hv : v ∈ t.vertices := PlaneTree.mem_vertices_of_append_mem hu
-        rw [PlaneTree.append_singleton_mem_vertices_iff] at hu
-        rw [isAddress_append_singleton, hd v hv (by omega)]
-        exact ⟨ih hv (by omega), hu⟩
+    have hadd (u : List ℕ) (hu : u ∈ t.vertices) (hlen : u.length ≤ h) : IsAddress d u :=
+      (isAddress_iff_of_forall_prefix_eq fun v hvu hne hv ↦ hd v (PlaneTree.isAddress_degreeAt.1 hv)
+        ((hvu.length_le.lt_of_ne fun hl ↦ hne (hvu.eq_of_length hl)).trans_le hlen)).2
+          (PlaneTree.isAddress_degreeAt.2 hu)
     rw [← truncate_toLocallyFinite ht]
     refine truncate_eq_of_val_eq_on_isVertex fun u hu hlen ↦ ?_
     rw [PlaneTree.isVertex_toLocallyFinite] at hu

@@ -37,6 +37,9 @@ function `φⁿ` whose square `|φ|²ⁿ` is integrable.
 * `MeasureTheory.memLp_charFun_withDensity_two`: a finite measure with a square-integrable density
   has a square-integrable characteristic function.
 * `MeasureTheory.memLp_charFun_withDensity_two_of_ae_le`: the same for a bounded density.
+* `MeasureTheory.integrable_norm_charFun_withDensity_ofReal_sq`: for a real density bounded above,
+  the square of the modulus of the characteristic function is integrable, which is the smoothing
+  condition with exponent `2`.
 
 The real-density identity is adapted from B. Braams, `lean-MSSS`
 (<https://github.com/bjbraams/lean-MSSS>), file `MSSS/RandomFields/Spectral.lean`.
@@ -118,5 +121,14 @@ theorem memLp_charFun_withDensity_two_of_ae_le (hg : AEMeasurable g) {C : ℝ≥
   filter_upwards [hgC] with x hx
   rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), sq]
   exact mul_le_mul_of_nonneg_right (ENNReal.toReal_le_coe_of_le_coe hx) ENNReal.toReal_nonneg
+
+/-- A measure with an almost everywhere bounded real density satisfies the smoothing condition with
+exponent `2`: the square of the modulus of its characteristic function is integrable. -/
+theorem integrable_norm_charFun_withDensity_ofReal_sq {f : V → ℝ} (hf : AEMeasurable f) {C : ℝ}
+    (hC : ∀ᵐ x, f x ≤ C) :
+    Integrable fun t ↦ ‖charFun (volume.withDensity fun x ↦ ENNReal.ofReal (f x)) t‖ ^ 2 := by
+  have h := memLp_charFun_withDensity_two_of_ae_le hf.ennreal_ofReal (C := C.toNNReal)
+    (hC.mono fun x hx ↦ ENNReal.ofReal_le_ofReal hx)
+  exact (memLp_two_iff_integrable_sq_norm h.aestronglyMeasurable).1 h
 
 end MeasureTheory
