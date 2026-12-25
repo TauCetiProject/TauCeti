@@ -25,6 +25,9 @@ Along `l ×ˢ 𝓝 x`, a radius sequence tending to zero plus the distance to `x
 stays below any positive `r` (`Metric.eventually_add_dist_lt_of_tendsto_zero`), so the closed
 balls of those radii about the points near `x` eventually lie in `ball x r`.
 
+Moving two points by at most `a` and `b` increases their distance by at most `a + b`
+(`TauCeti.dist_le_dist_add_add`).
+
 The bounded transform `dist x y / (1 + dist x y)` satisfies the triangle inequality
 (`Metric.dist_div_one_add_dist_le`).
 
@@ -42,6 +45,12 @@ The metric entourages `{p | dist p.1 p.2 < ε}` and `{p | dist p.1 p.2 ≤ ε}` 
 public section
 
 open Metric
+
+/-- Moving two points `x` and `y` by at most `a` and `b` increases their distance by at most
+`a + b`. -/
+theorem TauCeti.dist_le_dist_add_add {X : Type*} [PseudoMetricSpace X] {x x' y y' : X} {a b : ℝ}
+    (hx : dist x' x ≤ a) (hy : dist y' y ≤ b) : dist x' y' ≤ dist x y + a + b := by
+  linarith [dist_triangle4 x' x y y', dist_comm y y']
 
 /-- A sphere of positive radius `r < R` lies in the open ball of radius `R` about the same
 centre; the radius is written `|r|`, as in circle integrals. -/
