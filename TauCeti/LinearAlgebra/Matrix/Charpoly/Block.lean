@@ -184,7 +184,7 @@ theorem charpoly_eq_prod_toSquareBlock {n α : Type*} [Fintype n] [DecidableEq n
     [DecidableEq α] (M : Matrix n n R) {b : n → α} (h : ∀ i j, b i ≠ b j → M i j = 0) :
     M.charpoly = ∏ a, (M.toSquareBlock b a).charpoly := by
   rw [← charpoly_blockDiagonal', ← charpoly_reindex (Equiv.sigmaFiberEquiv b),
-    reindex_blockDiagonal'_toSquareBlock M h]
+    reindex_blockDiagonal'_toBlock_eq_iff.2 h]
 
 section BlockTriangular
 

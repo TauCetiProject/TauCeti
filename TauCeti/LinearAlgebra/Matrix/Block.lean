@@ -109,8 +109,9 @@ identity matrices.
 * `Matrix.blockTriangular_reindex_blockDiagonal'` and `Matrix.toSquareBlock_reindex_blockDiagonal'`:
   the block diagonal matrix with the blocks `M a` on the fibres of `b` is block triangular with
   diagonal blocks `M a`.
-* `Matrix.reindex_blockDiagonal'_toSquareBlock`: a matrix vanishing between different fibres of
-  `b` is the block diagonal matrix of its diagonal blocks.
+* `Matrix.reindex_blockDiagonal'_toBlock_eq_iff`: a matrix with rows labelled by `b` and columns by
+  `c` is the block diagonal matrix of its blocks at equal labels exactly when its entries vanish
+  between different labels.
 * `Matrix.BlockTriangular.inv`: Mathlib's nonsingular inverse preserves block triangularity.
 * `Matrix.inv_apply_eq_zero_of_notMem_of_mem`: Mathlib's nonsingular inverse preserves a zero block
   from columns in a subset `s` to rows outside `s`.
@@ -383,7 +384,7 @@ public protected theorem IsIndecomposable.transpose {m R : Type*} [Finite m] [Ze
 
 section DiagonalBlocks
 
-variable {m R α : Type*}
+variable {m n R α : Type*}
 
 /-- If every summand through an inner index outside `q` vanishes on the selected rows and
 columns, the block of the product is the product of the blocks through `q`. -/
@@ -538,18 +539,23 @@ public theorem toSquareBlock_reindex_blockDiagonal' [DecidableEq α] [Zero R] {b
       (Equiv.sigmaFiberEquiv_symm_apply_snd_coe b j)
   simp [h_i, h_j]
 
-/-- A matrix whose entries vanish between different fibres of `b` is the block diagonal matrix of
-its diagonal blocks `M.toSquareBlock b a`, reindexed along `Equiv.sigmaFiberEquiv b`. -/
-public theorem reindex_blockDiagonal'_toSquareBlock [DecidableEq α] [Zero R] {b : m → α}
-    (M : Matrix m m R) (h : ∀ i j, b i ≠ b j → M i j = 0) :
-    reindex (Equiv.sigmaFiberEquiv b) (Equiv.sigmaFiberEquiv b)
-      (blockDiagonal' fun a ↦ M.toSquareBlock b a) = M := by
-  ext i j
-  by_cases hij : b i = b j
-  · exact apply_eq_of_toSquareBlock_eq
-      (fun a ↦ toSquareBlock_reindex_blockDiagonal' (fun a ↦ M.toSquareBlock b a) a) hij
-  · rw [h i j hij, reindex_apply, submatrix_apply, blockDiagonal'_apply, dite_eq_right]
-    simpa using hij
+/-- **A matrix is block diagonal exactly when its entries vanish between different labels.** Here
+the rows are labelled by `b` and the columns by `c`, and the diagonal blocks are the submatrices
+with rows in a fibre of `b` and columns in the fibre of `c` over the same label. For a square matrix
+with `b = c` these are the blocks `M.toSquareBlock b a`. -/
+public theorem reindex_blockDiagonal'_toBlock_eq_iff [DecidableEq α] [Zero R] {b : m → α}
+    {c : n → α} {M : Matrix m n R} :
+    reindex (Equiv.sigmaFiberEquiv b) (Equiv.sigmaFiberEquiv c)
+        (blockDiagonal' fun a ↦ M.toBlock (fun i ↦ b i = a) fun j ↦ c j = a) = M ↔
+      ∀ i j, b i ≠ c j → M i j = 0 := by
+  rw [← Equiv.eq_symm_apply, ← Matrix.ext_iff]
+  constructor
+  · intro h i j hij
+    simpa [blockDiagonal'_apply_ne _ _ _ hij] using (h ⟨b i, i, rfl⟩ ⟨c j, j, rfl⟩).symm
+  · rintro h ⟨a, i, hi⟩ ⟨a', j, hj⟩
+    obtain rfl | ha := eq_or_ne a a'
+    · simp [blockDiagonal'_apply_eq]
+    · simp [blockDiagonal'_apply_ne _ _ _ ha, h i j (hi.trans_ne (hj ▸ ha))]
 
 /-- If `M` has zero entries from columns in a subset `s` to rows outside `s`, then Mathlib's
 nonsingular inverse `M⁻¹` has the same property. When `M.det` is not a unit, `M⁻¹ = 0` by
