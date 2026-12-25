@@ -129,12 +129,9 @@ theorem nonempty_continuousMulEquiv_absoluteGaloisGroupAbelianization :
   obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer (K := K)
   obtain ⟨u⟩ := nonempty_continuousMulEquiv_unitFiltration_one (K := K) p
   -- `G_K^ab ≃ 𝒪[K]ˣ × ℤ̂ ≃ (μ_{q-1}(K) × U(K,1)) × ℤ̂`.
-  let o : 𝒪[K]ˣ ≃ₜ* unitFiltration K 0 :=
-    .ofBijectiveOfCompact unitFiltrationZeroEquivIntegerUnits.symm
-      continuous_unitFiltrationZeroEquivIntegerUnits_symm
-      unitFiltrationZeroEquivIntegerUnits.symm.bijective
   let a := (ClassFieldTheory.artinCoordinateEquiv hϖ).symm.trans
-    ((o.trans (unitFiltrationZeroEquivProd K)).prodCongr (.refl zHat.{0}))
+    ((unitFiltrationZeroContinuousMulEquivIntegerUnits.symm.trans
+      (unitFiltrationZeroEquivProd K)).prodCongr (.refl zHat.{0}))
   -- `μ_{q-1}(K) × μ_{p^∞}(K) ≃ μ(K)`, an isomorphism of finite discrete groups.
   let t₀ : rootsOfUnity (Nat.card 𝓀[K] - 1) K × pPowerRootsOfUnity p K ≃* torsion Kˣ :=
     (MulEquiv.prodCongr (.refl _) (.subgroupCongr (by rw [hp]))).trans

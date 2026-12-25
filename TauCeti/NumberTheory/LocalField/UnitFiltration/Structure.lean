@@ -9,9 +9,9 @@ public import TauCeti.NumberTheory.LocalField.IwasawaLog.Rational
 public import TauCeti.RingTheory.RootsOfUnity.PPower
 public import TauCeti.Topology.Algebra.Group.Generation.Basic
 import TauCeti.LinearAlgebra.Dimension.Prod
+import TauCeti.NumberTheory.LocalField.PowerSubgroup.Open
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.Basic
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
-import TauCeti.NumberTheory.LocalField.UnitFiltration.Pow.Basic
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.FiniteGeneration
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Frattini.Basic
@@ -31,9 +31,9 @@ as topological groups.
 Together with the Teichmüller splitting `𝒪[K]ˣ ≃ μ_{q-1}(K) × U(K,1)` this describes the integral
 units of `K`, and through local class field theory the abelianized absolute Galois group of `K`.
 
-The proof combines three facts. In characteristic zero the `p`-th powers of `U(K,1)` contain a
-deep step `U(K,j)` of the unit filtration (`TauCeti.map_powMonoidHom_unitFiltration`), so they form
-an open subgroup and the pro-`p` group `U(K,1)` is topologically finitely generated
+The proof combines three facts. In characteristic zero the `p`-th power map of `Kˣ` is open at `1`
+(`TauCeti.nhds_one_le_map_pow`), so the `p`-th powers of `U(K,1)` form an open subgroup and the
+pro-`p` group `U(K,1)` is topologically finitely generated
 (`TauCeti.isTopologicallyFinitelyGenerated_unitFiltration_one`). The structure theorem for such
 groups then gives `U(K,1) ≃ ℤ_[p]^r × T` as `ℤ_[p]`-modules, with `T` the torsion submodule. The
 torsion of `U(K,1)` is `μ_{p^∞}(K)`, and the rank `r` is `d` because the Iwasawa logarithm
@@ -72,18 +72,15 @@ theorem isTopologicallyFinitelyGenerated_unitFiltration_one [CharZero K] :
   have : Fact p.Prime := ⟨hp⟩
   have hpK : (p : K) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
   have hA := unitFiltration_one_isProP (K := K) p rfl
-  set i := natCastValuation K p hpK + 1
-  -- `p`-th powers of `U(K,i)` fill `U(K,i + v_K(p))`, and `U(K,i) ≤ U(K,1)`.
-  have hi : ∀ ℓ : ℕ, ℓ.Prime → ∀ hℓK : (ℓ : K) ≠ 0, ℓ ∣ p →
-      natCastValuation K ℓ hℓK < (ℓ - 1) * i := fun ℓ hℓ hℓK hℓp ↦
-    natCastValuation_lt_sub_one_mul_of_lt_of_dvd hpK (Nat.lt_succ_self _) hℓ hℓK hℓp
   rw [hA.isTopologicallyFinitelyGenerated_iff_isOpen_proPFrattini,
     proPFrattini_eq_range_powMonoidHom hp]
-  refine Subgroup.isOpen_mono (H₁ := (unitFiltration K (i + natCastValuation K p hpK)).subgroupOf
-    (unitFiltration K 1)) (fun x hx ↦ ?_) ((isOpen_unitFiltration _).preimage continuous_subtypeVal)
-  rw [Subgroup.mem_subgroupOf, ← map_powMonoidHom_unitFiltration hpK hi] at hx
-  obtain ⟨y, hy, hyx⟩ := hx
-  exact ⟨⟨y, unitFiltration_antitone (by omega) hy⟩, Subtype.ext hyx⟩
+  -- The `p`-th powers of the neighbourhood `U(K,1)` of `1` form a neighbourhood of `1` in `Kˣ`.
+  have hU : (· ^ p) '' (unitFiltration K 1 : Set Kˣ) ∈ nhds ((1 : unitFiltration K 1) : Kˣ) :=
+    nhds_one_le_map_pow hpK (Filter.image_mem_map (unitFiltration_mem_nhds_one 1))
+  refine Subgroup.isOpen_of_mem_nhds _ (g := 1)
+    (Filter.mem_of_superset (continuous_subtypeVal.continuousAt hU) ?_)
+  rintro x ⟨y, hy, hyx⟩
+  exact ⟨⟨y, hy⟩, Subtype.ext hyx⟩
 
 variable (p : ℕ) [Fact p.Prime] [FinitePadicExtension K p]
 
