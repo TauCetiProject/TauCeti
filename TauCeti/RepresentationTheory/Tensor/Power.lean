@@ -430,9 +430,7 @@ theorem map_snocPairing (f : M →+ N) (t : DiagonalTensorPower G M h) (y : M) :
       ((snocPairing H N h).flip (f y)).comp (map G H f) := by
     ext x
     simp only [AddMonoidHom.comp_apply, AddMonoidHom.flip_apply, snocPairing_tprod, map_tprod]
-    congr 1
-    funext i
-    induction i using Fin.lastCases <;> simp
+    exact congrArg tprod (Fin.comp_snoc f x y)
   exact DFunLike.congr_fun hcomp t
 
 /-- The tensor power of the identity is the identity. -/

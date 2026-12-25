@@ -338,45 +338,15 @@ theorem corestriction_cup_res (m n : ℕ)
         ((ofDiscreteModulePairing μ fun (u : U) ↦ hμ u).cup m n
           (res U (ofDiscreteModule ℤ G M) m a) b) =
       (ofDiscreteModulePairing μ hμ).cup m n a (corestriction U N hU n b) := by
-  have hUc := U.isClosed_of_isOpen hU
-  -- the coinduced pairing `M × Coind N → Coind P`, `(x, f) ↦ (g ↦ μ (g • x) (f g))`
-  let Q := ofDiscreteModulePairing (G := G)
-    (DiscreteCoind.pairing U hU μ fun (u : U) ↦ hμ u)
-    (DiscreteCoind.pairing_smul U hU μ fun (u : U) ↦ hμ u)
-  have hQ (x : M) (f : DiscreteCoind G U N) :
-      Q.bil x f = DiscreteCoind.pairing U hU μ (fun (u : U) ↦ hμ u) x f :=
-    ofDiscreteModulePairing_bil_apply _ _ x f
-  obtain ⟨b', rfl⟩ : ∃ b', shapiroMap U N n b' = b :=
-    ⟨(shapiroIso U hUc N n).inv b, by
-      rw [← ConcreteCategory.comp_apply, shapiroIso_inv_shapiroMap]; rfl⟩
-  -- evaluation at `1` turns the cup product along `Q` into `res a ⌣ b`
-  have hshapiro : shapiroMap U P (m + n) (Q.cup m n a b') =
-      (ofDiscreteModulePairing μ fun (u : U) ↦ hμ u).cup m n
-        (res U (ofDiscreteModule ℤ G M) m a) (shapiroMap U N n b') := by
-    rw [shapiroMap_def, shapiroMap_def, res_def]
-    refine Q.cup_map _ _ _ _ _ (fun x f ↦ ?_) m n a b'
-    -- a chain of equalities rather than `rw`: the carriers of the coefficient objects only agree
-    -- with `DiscreteCoind G U N` and `DiscreteCoind G U P` up to unfolding `ofDiscreteModule`
-    refine (ofDiscreteModulePair_hom_apply _ _ _ _).trans ?_
-    refine (congrArg (DiscreteCoind.eval G U P) (hQ x f)).trans ?_
-    refine (DiscreteCoind.eval_pairing U hU μ _ x f).trans ?_
-    refine ((ofDiscreteModulePairing_bil_apply (G := U) μ (fun (u : U) ↦ hμ u) x _).trans ?_).symm
-    exact congrArg (μ x) (ofDiscreteModulePair_hom_apply (R := ℤ) _
-      (DiscreteCoind.eval G U N).toIntLinearMap _ (f : DiscreteCoind G U N))
-  -- the trace turns the cup product along `Q` into the cup product along `μ`
-  have htrace := Q.cup_coeffMap_left_id (ofDiscreteModulePairing μ hμ)
-    (ofDiscreteModuleMap (DiscreteCoind.trace G U N).toAddMonoidHom.toIntLinearMap
-      fun g f ↦ _root_.map_smul (DiscreteCoind.trace G U N) g f)
-    (ofDiscreteModuleMap (DiscreteCoind.trace G U P).toAddMonoidHom.toIntLinearMap
-      fun g f ↦ _root_.map_smul (DiscreteCoind.trace G U P) g f) (fun x f ↦ ?_) m n a b'
-  · rw [← hshapiro, ← ConcreteCategory.comp_apply, shapiroMap_comp_corestriction, htrace,
-      ← ConcreteCategory.comp_apply (shapiroMap U N n), shapiroMap_comp_corestriction]
-  · refine (ofDiscreteModuleMap_hom_apply _ _ _).trans ?_
-    refine (congrArg (DiscreteCoind.trace G U P) (hQ x f)).trans ?_
-    refine (DiscreteCoind.trace_pairing U hU μ hμ x f).trans ?_
-    refine ((ofDiscreteModulePairing_bil_apply μ hμ x _).trans ?_).symm
-    exact congrArg (μ x) (ofDiscreteModuleMap_hom_apply (R := ℤ) (G := G)
-      (DiscreteCoind.trace G U N).toAddMonoidHom.toIntLinearMap _ (f : DiscreteCoind G U N))
+  -- the restricted pairing has the same bilinear map as the pairing over `G`
+  have hPres : (ofDiscreteModulePairing μ fun (u : U) ↦ hμ u).bil =
+      (ofDiscreteModulePairing μ hμ).bil :=
+    LinearMap.ext fun x ↦ LinearMap.ext fun y ↦
+      (ofDiscreteModulePairing_bil_apply μ (fun (u : U) ↦ hμ u) x y).trans
+        (ofDiscreteModulePairing_bil_apply μ hμ x y).symm
+  rw [← corestrictionTopRep_ofDiscreteModule, ← corestrictionTopRep_ofDiscreteModule]
+  exact TopPairing.cup_projection U hU ⟨_, ofDiscreteModule_isSmoothDiscrete ℤ G N⟩
+    ⟨_, ofDiscreteModule_isSmoothDiscrete ℤ G P⟩ _ _ hPres m n a b
 
 end ContinuousCohomology
 
