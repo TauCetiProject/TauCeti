@@ -199,8 +199,6 @@ whose differential is `v ↦ v - B(w, v)` for symmetric `B`, has vanishing first
 theorem hasFDerivAt_apply_sub_apply_sub {g : E → E →L[ℝ] E →L[ℝ] ℝ} (hg : HasFDerivAt g A 0)
     (hB : ∀ x u v, g 0 (B x u) v + g 0 u (B x v) = A x u v) (u v : E) :
     HasFDerivAt (𝕜 := ℝ) (fun w ↦ g (w - (2⁻¹ : ℂ) • B w w) (u - B w u) (v - B w v)) 0 0 := by
-  have hB' : HasFDerivAt (𝕜 := ℝ) (fun w ↦ B w) (B.restrictScalars ℝ) 0 :=
-    (B.hasFDerivAt (x := 0)).restrictScalars ℝ
   have hv (v : E) : HasFDerivAt (𝕜 := ℝ) (fun w ↦ v - B w v) (-(B.flip v).restrictScalars ℝ) 0 := by
     simpa using ((B.flip v).hasFDerivAt (x := 0)).restrictScalars ℝ |>.const_sub v
   have hq : HasFDerivAt (𝕜 := ℝ) (fun w ↦ w - (2⁻¹ : ℂ) • B w w) (.id ℝ E) 0 := by

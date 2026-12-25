@@ -369,8 +369,8 @@ theorem hermitianMatrix_apply_eq_twoFormHermitianForm (b : ι → E) {ψ : E →
     g.hermitianMatrix b ψ w j k = twoFormHermitianForm E (g.fundamentalForm hg).val (ψ w)
       (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w (b j)) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w (b k)) := by
   have hs := hψ.mfderiv_modelWithCornersSelf_smul ℝ Complex.I (b j)
-  rw [hermitianMatrix_apply, coordinateForm_apply, coordinateForm_apply, twoFormHermitianForm_def]
-  refine congrArg₂ Complex.mk ?_ ?_
+  rw [hermitianMatrix_apply, coordinateForm_apply, coordinateForm_apply]
+  refine .trans (congrArg₂ Complex.mk ?_ ?_) (twoFormHermitianForm_def _ _).symm
   · exact ((g.fundamentalForm_apply_eq_inner_I_smul hg (ψ w) _).trans (hg _ _ _)).symm
   · refine Eq.trans ?_ (g.fundamentalForm_apply_eq_inner_I_smul hg (ψ w) _).symm
     exact congrArg (fun a ↦ g.inner (ψ w) a (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w (b k))) hs
@@ -409,7 +409,6 @@ theorem exists_mem_maximalAtlas_quadratic (he₀ : e₀ ∈ IsManifold.maximalAt
       {w : E} (hw : w ∈ e.target) : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ e.symm w :=
     contMDiffAt_symm_real he hw
   let G := g.coordinateForm e₀.symm 0
-  let A := fderiv ℝ (g.coordinateForm e₀.symm) 0
   have hA := (g.differentiableAt_coordinateForm_symm he₀ h₀).hasFDerivAt
   have hAs := fun x u v ↦ (g.derivative_coordinateForm_symmetries hg he₀ h₀ x u v).1
   have hAI := fun x u v ↦ (g.derivative_coordinateForm_symmetries hg he₀ h₀ x u v).2
@@ -534,12 +533,13 @@ theorem contDiffAt_hermitianMatrix_apply (b : ι → E) {ψ : E → M}
 omit [FiniteDimensional ℂ E] in
 /-- **The metric osculates the flat metric to second order.** If `H(0) = 1` and `dH(0) = 0` in a
 holomorphic chart, then every entry of `H(w) - 1` is bounded by `C ‖w‖²` on a ball around `0`. -/
-theorem exists_norm_hermitianMatrix_sub_one_le [Fintype ι] [DecidableEq ι] (b : ι → E)
+theorem exists_norm_hermitianMatrix_sub_one_le [Finite ι] [DecidableEq ι] (b : ι → E)
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M) (h0 : 0 ∈ e.target)
     (h1 : g.hermitianMatrix b e.symm 0 = 1)
     (hd : ∀ j k, HasFDerivAt (𝕜 := ℝ) (fun w ↦ g.hermitianMatrix b e.symm w j k) 0 0) :
     ∃ r > 0, ∃ C : ℝ, Metric.ball 0 r ⊆ e.target ∧ ∀ w ∈ Metric.ball (0 : E) r, ∀ j k,
       ‖(g.hermitianMatrix b e.symm w - 1) j k‖ ≤ C * ‖w‖ ^ 2 := by
+  have := Fintype.ofFinite ι
   have hψ := contMDiffAt_symm_real he h0
   have key (jk : ι × ι) : ∃ C : ℝ, ∀ᶠ w in 𝓝 (0 : E),
       ‖(g.hermitianMatrix b e.symm w - 1) jk.1 jk.2‖ ≤ C * ‖w‖ ^ 2 := by
@@ -571,8 +571,8 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
 the metric in the identity coordinates and an orthonormal basis is the identity at every point. -/
 theorem hermitianMatrix_id_of_inner_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
     {g : ContMDiffRiemannianMetric 𝓘(ℝ, V) ∞ V (fun x : V ↦ TangentSpace 𝓘(ℝ, V) x)}
-    (hg : ∀ x (u v : V), g.inner x u v = (Inner.inner ℂ u v).re) (b : OrthonormalBasis ι ℂ V) (w :
-  V) : g.hermitianMatrix b id w = 1 := by
+    (hg : ∀ x (u v : V), g.inner x u v = (Inner.inner ℂ u v).re) (b : OrthonormalBasis ι ℂ V)
+    (w : V) : g.hermitianMatrix b id w = 1 := by
   have h (u v : V) : g.coordinateForm id w u v = (Inner.inner ℂ u v).re := by
     rw [coordinateForm_apply, mfderiv_id]
     exact hg w u v

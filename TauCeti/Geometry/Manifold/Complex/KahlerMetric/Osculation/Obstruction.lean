@@ -63,26 +63,32 @@ theorem mem_stretchedDomain {z : ℂ × ℂ} : z ∈ stretchedDomain ↔ 0 < 1 +
 /-- The origin lies in the domain of the metric. -/
 theorem zero_mem_stretchedDomain : (0 : ℂ × ℂ) ∈ stretchedDomain := by simp
 
+/-- The real bilinear form `Re(conj u * v)` on `ℂ`. -/
+private def rePairing : ℂ →L[ℝ] ℂ →L[ℝ] ℝ := innerSL ℝ
+
+private theorem rePairing_apply (u v : ℂ) : rePairing u v = (conj u * v).re := by
+  rw [rePairing, innerSL_apply_apply, Complex.inner, mul_comm]
+
 /-- The linear part `x ↦ 2 Re x₂ · Re(conj u₁ * v₁)` of the coefficients of the metric. -/
 private def stretchedLinear : ℂ × ℂ →L[ℝ] ℂ × ℂ →L[ℝ] ℂ × ℂ →L[ℝ] ℝ :=
   (Complex.reCLM.comp (.snd ℝ ℂ ℂ)).smulRight
-    ((2 : ℝ) • (innerSL ℝ (E := ℂ)).bilinearComp (.fst ℝ ℂ ℂ) (.fst ℝ ℂ ℂ))
+    ((2 : ℝ) • rePairing.bilinearComp (.fst ℝ ℂ ℂ) (.fst ℝ ℂ ℂ))
 
 /-- The coefficients `(1 + 2 Re z₂) Re(conj u₁ * v₁) + Re(conj u₂ * v₂)` of the metric. -/
 private def stretchedForm (z : ℂ × ℂ) : ℂ × ℂ →L[ℝ] ℂ × ℂ →L[ℝ] ℝ :=
-  ((innerSL ℝ (E := ℂ)).bilinearComp (.fst ℝ ℂ ℂ) (.fst ℝ ℂ ℂ) +
-    (innerSL ℝ (E := ℂ)).bilinearComp (.snd ℝ ℂ ℂ) (.snd ℝ ℂ ℂ)) + stretchedLinear z
+  (rePairing.bilinearComp (.fst ℝ ℂ ℂ) (.fst ℝ ℂ ℂ) +
+    rePairing.bilinearComp (.snd ℝ ℂ ℂ) (.snd ℝ ℂ ℂ)) + stretchedLinear z
 
 private theorem stretchedLinear_apply (x u v : ℂ × ℂ) :
     stretchedLinear x u v = 2 * x.2.re * (conj u.1 * v.1).re := by
-  simp [stretchedLinear, Complex.inner]
+  simp [stretchedLinear, rePairing_apply]
   ring
 
 private theorem stretchedForm_apply (z u v : ℂ × ℂ) :
     stretchedForm z u v =
       (1 + 2 * z.2.re) * (conj u.1 * v.1).re + (conj u.2 * v.2).re := by
   rw [stretchedForm, add_apply, add_apply, stretchedLinear_apply]
-  simp [Complex.inner]
+  simp [rePairing_apply]
   ring
 
 private theorem hasFDerivAt_stretchedForm (z : ℂ × ℂ) :
@@ -118,7 +124,6 @@ theorem stretchedMetric_inner_I_smul (z : stretchedDomain) (u v : ℂ × ℂ) :
     stretchedMetric.inner z (Complex.I • u) (Complex.I • v) = stretchedMetric.inner z u v := by
   refine (stretchedMetric_inner z _ _).trans (.trans ?_ (stretchedMetric_inner z u v).symm)
   simp
-  ring
 
 /-- In the preferred chart, the inclusion into `ℂ²`, the metric is given by its coefficients. -/
 private theorem coordinateForm_stretchedMetric (p : stretchedDomain) {z : ℂ × ℂ}
@@ -129,8 +134,8 @@ private theorem coordinateForm_stretchedMetric (p : stretchedDomain) {z : ℂ ×
     stretchedDomain.mfderiv_extChartAt_opens_model_space_symm_apply p hz v
   have hz' : (((chartAt (ℂ × ℂ) p).symm z : stretchedDomain) : ℂ × ℂ) = z :=
     congrArg Subtype.val (Opens.extChartAt_opens_model_space_symm_apply (𝕜 := ℝ) p hz)
-  ext u v
-  refine (stretchedMetric.coordinateForm_apply _ z u v).trans ?_
+  refine ContinuousLinearMap.ext fun u ↦ ContinuousLinearMap.ext fun v ↦ ?_
+  refine (stretchedMetric.coordinateForm_apply (chartAt (ℂ × ℂ) p).symm z u v).trans ?_
   refine (ofContDiffOnBilin_inner _ _ _ _ _ _).trans ?_
   rw [hz']
   exact congrArg₂ (fun a b ↦ stretchedForm z a b) (h u) (h v)
@@ -144,7 +149,8 @@ theorem hermitianMatrix_stretchedMetric (p : stretchedDomain) {z : ℂ × ℂ}
   ext j k
   rw [hermitianMatrix_apply, coordinateForm_stretchedMetric p hz, stretchedForm_apply,
     stretchedForm_apply]
-  fin_cases j <;> fin_cases k <;> apply Complex.ext <;> simp <;> ring
+  fin_cases j <;> fin_cases k <;> apply Complex.ext <;> simp
+  ring
 
 /-- The exterior derivative of the fundamental form does not vanish at the origin. -/
 theorem mextDeriv_fundamentalForm_stretchedMetric_ne_zero :
@@ -179,7 +185,8 @@ theorem not_forall_hasFDerivAt_hermitianMatrix_stretchedMetric {ι : Type*}
       (fun w ↦ stretchedMetric.hermitianMatrix b e.symm w j k) 0 0 := by
   intro h
   have ht : (0 : ℂ × ℂ) ∈ e.target := h0 ▸ e.map_source hp
-  have hep : e.symm 0 = ⟨0, zero_mem_stretchedDomain⟩ := by rw [← h0, e.left_inv hp]
+  have hep : e.symm 0 = ⟨0, zero_mem_stretchedDomain⟩ :=
+    (congrArg e.symm h0).symm.trans (e.left_inv hp)
   refine mextDeriv_fundamentalForm_stretchedMetric_ne_zero ?_
   rw [← hep, stretchedMetric.mextDeriv_fundamentalForm_eq_zero_iff stretchedMetric_inner_I_smul
     he ht, (stretchedMetric.hasFDerivAt_hermitianMatrix_zero_iff stretchedMetric_inner_I_smul b
