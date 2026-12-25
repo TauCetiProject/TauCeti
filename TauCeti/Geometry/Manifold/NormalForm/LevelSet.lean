@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import TauCeti.Geometry.Manifold.LocallyFlat.Basic
 public import TauCeti.Geometry.Manifold.NormalForm.Basic
+import TauCeti.Algebra.Module.LinearMap.Index
+import TauCeti.Analysis.Normed.Operator.GeneralizedInverse.Operators
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.NormalForm.Theorem
 
@@ -28,6 +31,13 @@ complex Banach space has a continuous linear right inverse at `x`, then a `C^n` 
 is included. For zero sets of maps between Banach spaces, see also
 `HasStrictFDerivAt.exists_isSliceChart_preimage_zero`.
 
+When the derivative is Fredholm, this is a finite-dimensional reduction: the normal form theorem
+gives normal-form charts whose linear part is the derivative, so that the kernel of the linear part
+and the cokernel are finite-dimensional, and the difference of their dimensions is the index of the
+derivative. The Kuranishi map is then a `C^n` map between finite-dimensional spaces
+(`TauCeti.AbstractNormalForm.contDiffOn_kuranishiMap`), and the chart of `M` carries the level set
+onto its zero set.
+
 ## Main results
 
 * `TauCeti.NormalFormAt.apply_eq_apply_self_iff`: on the source of the chart of `M`, `f y = f x`
@@ -37,19 +47,21 @@ is included. For zero sets of maps between Banach spaces, see also
 * `TauCeti.NormalFormAt.isSliceChart_preimage_of_cokernel_eq_bot`: when the cokernel is trivial, it
   is a slice chart of `f⁻¹ {f x}` onto the kernel of the linear part.
 * `ContMDiffOn.exists_isSliceChart_preimage`: the local regular value theorem.
+* `ContMDiffOn.exists_normalFormAt_of_isFredholm`: the finite-dimensional reduction of a map with
+  Fredholm derivative.
 
 ## References
 
 * T. Diez and G. Rudolph, *Normal form of equivariant maps in infinite dimensions*, Ann. Global
-  Anal. Geom. (2021), doi:10.1007/s10455-021-09777-2, (3.2) and the discussion of the
-  Lyapunov–Schmidt reduction after Theorem 3.5.
+  Anal. Geom. (2021), doi:10.1007/s10455-021-09777-2, (3.2), Remark 3.4 and the discussion of
+  the Lyapunov–Schmidt reduction after Theorem 3.5.
 * M. Kuranishi, *New proof for the existence of locally complete families of complex structures*,
   Proc. Conf. Complex Analysis (Minneapolis, 1964), Springer (1965), 142–154.
 -/
 
 public section
 
-open Set
+open Module Set
 open scoped Manifold
 
 namespace TauCeti.NormalFormAt
@@ -147,3 +159,30 @@ theorem ContMDiffOn.exists_isSliceChart_preimage [CompleteSpace E] [I.Boundaryle
     rw [mem_preimage, mem_preimage, mem_singleton_iff, mem_singleton_iff, Function.comp_apply]
     exact ((extChartAt J (f x)).injOn.eq_iff (by simpa using (hsource hy).2)
       (mem_extChartAt_source (f x))).symm
+
+/-- **Finite-dimensional reduction of a Fredholm map** [DR, Remark 3.4]. Let `f : M → N` be `C^n`,
+`1 ≤ n`, on an open set `s ∋ x`, between manifolds over `ℝ` or `ℂ` with boundaryless models, the
+model of `M` being a Banach space. If `mfderiv I J f x` is Fredholm, then `f` has normal-form charts
+at `x` whose charts have the identity as derivative at `x` and at `f x`, and whose normal form has
+linear part `mfderiv I J f x` and a finite-dimensional cokernel. Then the kernel of the linear part
+is finite-dimensional too, and the dimension of the kernel minus that of the cokernel is the index
+of `mfderiv I J f x`. -/
+theorem ContMDiffOn.exists_normalFormAt_of_isFredholm [CompleteSpace E] [I.Boundaryless]
+    [J.Boundaryless] [IsManifold I n M] [IsManifold J n N] (hf : ContMDiffOn I J n f s)
+    (hs : IsOpen s) (hx : x ∈ s) (hn : 1 ≤ n) (hT : (mfderiv I J f x).IsFredholm) :
+    ∃ h : NormalFormAt I J n f x,
+      HasMFDerivAt I 𝓘(𝕜, E) h.domChart x (.id 𝕜 E) ∧
+      HasMFDerivAt J 𝓘(𝕜, E') h.codChart (f x) (.id 𝕜 E') ∧
+      h.normalForm.linear = mfderiv I J f x ∧
+      FiniteDimensional 𝕜 h.normalForm.linear.ker ∧ FiniteDimensional 𝕜 h.normalForm.cokernel ∧
+      (finrank 𝕜 h.normalForm.linear.ker : ℤ) - finrank 𝕜 h.normalForm.cokernel =
+        (mfderiv I J f x).toLinearMap.index := by
+  obtain ⟨C, hC⟩ := hT.closedComplemented_ker.exists_isTopCompl
+  obtain ⟨Q, hQ⟩ := hT.closedComplemented_range.exists_isTopCompl
+  obtain ⟨h, hdom, hcod, hlin, -, hcoker⟩ :=
+    hf.exists_normalFormAt hs hx hn hT.hasGeneralizedInverse hC hQ.symm
+  refine ⟨h, hdom, hcod, hlin, hlin ▸ hT.finite_ker, ?_, ?_⟩
+  · have hfg : h.normalForm.cokernel.FG := hcoker ▸ hT.finite_coker.fg_of_isCompl hQ.isCompl
+    exact Module.Finite.iff_fg.2 hfg
+  · rw [hcoker, hlin]
+    exact (LinearMap.index_eq_finrank_sub_of_isCompl hQ.symm.isCompl).symm
