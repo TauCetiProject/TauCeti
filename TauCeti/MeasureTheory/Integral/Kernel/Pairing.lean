@@ -22,12 +22,14 @@ functions with separated supports.
 Without a kernel, the pairing `⟪u x, v y⟫` of two integrable functions is integrable on the
 product (`MeasureTheory.Integrable.inner_fst_snd`), and Fubini's theorem writes the pairing of their
 integrals as its integral, `⟪∫ u, ∫ v⟫ = ∫∫ ⟪u x, v y⟫`
-(`TauCeti.inner_integral_integral_eq_integral_prod`).
+(`TauCeti.inner_integral_integral_eq_integral_prod`). Applied to a function paired with itself, a
+bound on this double integral bounds the norm of the integral, the `TT*` argument
+(`TauCeti.enorm_integral_le_sqrt_mul_of_enorm_integral_inner_le`).
 -/
 
 public section
 
-open scoped InnerProductSpace
+open scoped ENNReal InnerProductSpace NNReal
 
 namespace MeasureTheory
 
@@ -63,6 +65,33 @@ theorem inner_integral_integral_eq_integral_prod {u : α → V} {v : β → V} (
   exact (integral_inner_left hu _).symm
 
 end Inner
+
+/-- **`TT*` for an integral.** A bound `|∫∫ ⟪u(x), u(y)⟫ dx dy| ≤ C a²` on the pairings over the
+product gives `‖∫ u‖ ≤ √C a`: in a complete space and for an integrable `u`, the double integral
+is `‖∫ u‖²`. If `u` is not integrable or the space is not complete, `∫ u` is `0` by convention. -/
+theorem enorm_integral_le_sqrt_mul_of_enorm_integral_inner_le {α 𝕜 H : Type*}
+    {mα : MeasurableSpace α} {μ : Measure α} [SFinite μ] [RCLike 𝕜] [NormedAddCommGroup H]
+    [InnerProductSpace 𝕜 H] [NormedSpace ℝ H] {u : α → H} {C : ℝ≥0} {a : ℝ≥0∞}
+    (h : ‖∫ z, ⟪u z.1, u z.2⟫_𝕜 ∂(μ.prod μ)‖ₑ ≤ C * a * a) :
+    ‖∫ x, u x ∂μ‖ₑ ≤ NNReal.sqrt C * a := by
+  by_cases hH : CompleteSpace H
+  swap
+  · simp [integral_of_not_completeSpace hH]
+  by_cases hu : Integrable u μ
+  swap
+  · simp [integral_undef hu]
+  have hsq : ‖∫ x, u x ∂μ‖ₑ ^ (2 : ℝ) ≤ C * a * a := by
+    calc ‖∫ x, u x ∂μ‖ₑ ^ (2 : ℝ) = ‖⟪∫ x, u x ∂μ, ∫ y, u y ∂μ⟫_𝕜‖ₑ := by
+          rw [inner_self_eq_norm_sq_to_K, eNorm_pow, ← ENNReal.rpow_natCast]
+          simp
+      _ = ‖∫ z, ⟪u z.1, u z.2⟫_𝕜 ∂(μ.prod μ)‖ₑ := by
+          rw [inner_integral_integral_eq_integral_prod hu hu]
+      _ ≤ C * a * a := h
+  have hrhs : ((NNReal.sqrt C : ℝ≥0∞) * a) ^ (2 : ℝ) = C * a * a := by
+    rw [ENNReal.mul_rpow_of_nonneg _ _ zero_le_two, ENNReal.rpow_two, ENNReal.rpow_two,
+      ← ENNReal.coe_pow, NNReal.sq_sqrt, sq]
+    ring
+  rwa [← ENNReal.rpow_le_rpow_iff (z := 2) two_pos, hrhs]
 
 variable {G 𝕜 F : Type*} [MeasurableSpace G] [AddGroup G] [MeasurableSub₂ G]
   {μ ν : Measure G} [SFinite μ] [SFinite ν] [RCLike 𝕜] [NormedAddCommGroup F]
