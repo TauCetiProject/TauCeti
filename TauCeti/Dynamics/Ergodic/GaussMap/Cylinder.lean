@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Ergodic.GaussMap.Digit
 public import TauCeti.Dynamics.Ergodic.GaussMap.Word
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.NumberTheory.Real.Irrational
+import TauCeti.Order.Interval.Set.UnorderedInterval
 
 /-!
 # Cylinders of the Gauss map
@@ -36,6 +37,9 @@ fraction digits.
   `(0, 1)`.
 * `TauCeti.gaussCylinder_cons`: the cylinder of `a :: w` is the set of irrational points of
   `(0, 1)` with digit `0` equal to `a` and with Gauss image in the cylinder of `w`.
+* `TauCeti.gaussCylinder_append`, `TauCeti.gaussCylinder_append_subset`: the cylinder of `u ++ w`
+  is the set of points of the cylinder of `u` whose image under the iterate of the Gauss map
+  `u.length` times lies in the cylinder of `w`; in particular it lies in the cylinder of `u`.
 * `TauCeti.measurableSet_gaussCylinder`: cylinders are Borel sets.
 * `TauCeti.gaussCylinder_eq_empty_of_zero_mem`: a word containing `0` has empty cylinder.
 * `TauCeti.mapsTo_gaussMap_gaussCylinder_nil`, `TauCeti.volume_gaussCylinder_nil`,
@@ -113,6 +117,25 @@ theorem gaussCylinder_cons (a : ℕ) (w : List ℕ) :
       rw [← gaussDigit_gaussMap]
       exact hT i (Nat.lt_of_succ_lt_succ hi)
 
+/-- **Cylinders of a concatenation.** The cylinder of `u ++ w` is the set of points of the
+cylinder of `u` whose image under the iterate of the Gauss map `u.length` times lies in the
+cylinder of `w`. -/
+theorem gaussCylinder_append (u w : List ℕ) :
+    gaussCylinder (u ++ w) = gaussCylinder u ∩ (gaussMap^[u.length]) ⁻¹' gaussCylinder w := by
+  induction u with
+  | nil =>
+    rw [List.nil_append, List.length_nil, Function.iterate_zero, preimage_id,
+      inter_eq_right.2 (gaussCylinder_subset_nil w)]
+  | cons a u ih =>
+    rw [List.cons_append, gaussCylinder_cons, ih, gaussCylinder_cons, List.length_cons,
+      Function.iterate_succ, preimage_comp, preimage_inter]
+    simp only [inter_assoc]
+
+/-- The cylinder of `u ++ w` is contained in the cylinder of its prefix `u`. -/
+theorem gaussCylinder_append_subset (u w : List ℕ) : gaussCylinder (u ++ w) ⊆ gaussCylinder u := by
+  rw [gaussCylinder_append]
+  exact inter_subset_left
+
 /-- Every Gauss cylinder is a Borel set. -/
 @[measurability]
 theorem measurableSet_gaussCylinder (w : List ℕ) : MeasurableSet (gaussCylinder w) := by
@@ -134,19 +157,6 @@ theorem gaussCylinder_eq_empty_of_zero_mem {w : List ℕ} (h : 0 ∈ w) : gaussC
   have hpos := hx.2.1.gaussDigit_pos hx.1.1.le hx.1.2.le i
   rw [hx.2.2 i hi, hwi] at hpos
   exact lt_irrefl 0 hpos
-
-/-- The Gauss measure of the irrational points of `(0, 1)` is one. -/
-theorem gaussMeasure_gaussCylinder_nil : gaussMeasure (gaussCylinder []) = 1 := by
-  refine (prob_compl_eq_zero_iff (measurableSet_gaussCylinder [])).1
-    (gaussMeasure_absolutelyContinuous ?_)
-  rw [Measure.restrict_apply' measurableSet_Ioc]
-  refine measure_mono_null (fun x hx => ?_) ((countable_range ((↑) : ℚ → ℝ)).measure_zero _)
-  by_contra hq
-  refine hx.1 ?_
-  rw [gaussCylinder_nil]
-  refine ⟨⟨hx.2.1, hx.2.2.lt_of_ne ?_⟩, hq⟩
-  rintro rfl
-  exact hq ⟨1, Rat.cast_one⟩
 
 /-! ### Inverse words and cylinders -/
 
@@ -202,21 +212,8 @@ theorem bijOn_gaussInverseWord {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) :
     ⟨_, mapsTo_gaussMap_gaussCylinder_nil.iterate _ (gaussCylinder_subset_nil w hx),
       gaussInverseWord_iterate_gaussMap hx⟩⟩
 
-/-- For `0 < a` and nonnegative `p`, `q`, `y`, the branch value `(a + y)⁻¹` lies strictly between
-`(a + p)⁻¹` and `(a + q)⁻¹` if and only if `y` lies strictly between `p` and `q`. -/
-private theorem inv_natCast_add_mem_uIoo_iff {a : ℕ} (ha : 0 < a) {p q y : ℝ} (hp : 0 ≤ p)
-    (hq : 0 ≤ q) (hy : 0 ≤ y) :
-    ((a : ℝ) + y)⁻¹ ∈ uIoo ((a : ℝ) + p)⁻¹ ((a : ℝ) + q)⁻¹ ↔ y ∈ uIoo p q := by
-  have h : ∀ {t : ℝ}, 0 ≤ t → 0 < (a : ℝ) + t := fun ht => by
-    have : (0 : ℝ) < a := Nat.cast_pos.2 ha
-    linarith
-  simp only [uIoo_eq_union, mem_union, mem_Ioo, inv_lt_inv₀ (h hp) (h hy),
-    inv_lt_inv₀ (h hy) (h hq), inv_lt_inv₀ (h hq) (h hy), inv_lt_inv₀ (h hy) (h hp),
-    add_lt_add_iff_left]
-  tauto
-
-/-- **Cylinders are intervals.** For a word of positive letters, the cylinder of the word is the
-set of irrational points strictly between `v_w 0` and `v_w 1`. -/
+/-- **Cylinders are cut out by intervals.** For a word of positive letters, the cylinder of the
+word is the set of irrational points strictly between `v_w 0` and `v_w 1`. -/
 theorem gaussCylinder_eq_inter_uIoo {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) :
     gaussCylinder w =
       gaussCylinder [] ∩ uIoo (gaussInverseWord w 0) (gaussInverseWord w 1) := by
@@ -227,6 +224,14 @@ theorem gaussCylinder_eq_inter_uIoo {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) :
     have hw' : ∀ b ∈ w, 0 < b := fun b hb => hw b (List.mem_cons_of_mem a hb)
     have hp := mapsTo_gaussInverseWord_Icc hw' (left_mem_Icc.2 zero_le_one)
     have hq := mapsTo_gaussInverseWord_Icc hw' (right_mem_Icc.2 zero_le_one)
+    have hapos : (0 : ℝ) < a := Nat.cast_pos.2 ha
+    -- The branch `y ↦ (a + y)⁻¹` reverses the order between its positive values.
+    have hbranch (y : ℝ) :
+        ((a : ℝ) + y)⁻¹ ∈ uIoo ((a : ℝ) + gaussInverseWord w 0)⁻¹
+          ((a : ℝ) + gaussInverseWord w 1)⁻¹ ↔
+          y ∈ uIoo (gaussInverseWord w 0) (gaussInverseWord w 1) := by
+      rw [inv_mem_uIoo_inv_iff (by linarith [hp.1]) (by linarith [hq.1]), mem_uIoo, mem_uIoo]
+      simp only [add_lt_add_iff_left]
     rw [gaussCylinder_cons, ih hw', gaussInverseWord_cons, gaussInverseWord_cons]
     ext x
     simp only [mem_inter_iff, mem_ofPred_eq, mem_preimage]
@@ -236,20 +241,12 @@ theorem gaussCylinder_eq_inter_uIoo {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) :
       have hx : x = ((a : ℝ) + gaussMap x)⁻¹ := by
         rw [← h0, ← inv_eq_gaussDigit_zero_add_gaussMap hD.1.1.le, inv_inv]
       rw [hx]
-      exact (inv_natCast_add_mem_uIoo_iff ha hp.1 hq.1 (gaussMap_mem_Ico x).1).2 hTI
+      exact (hbranch _).2 hTI
     · rintro ⟨hD, hI⟩
-      have hapos : (0 : ℝ) < a := Nat.cast_pos.2 ha
-      -- The point `x` lies below `a⁻¹`, so `x = (a + y)⁻¹` with `y = x⁻¹ - a` nonnegative.
-      have hxa : x ≤ (a : ℝ)⁻¹ := hI.2.le.trans (sup_le
-        (inv_anti₀ hapos (le_add_of_nonneg_right hp.1))
-        (inv_anti₀ hapos (le_add_of_nonneg_right hq.1)))
+      -- Write `x = (a + y)⁻¹` with `y = x⁻¹ - a`.
       obtain ⟨y, rfl⟩ : ∃ y : ℝ, x = ((a : ℝ) + y)⁻¹ :=
         ⟨x⁻¹ - a, by rw [add_sub_cancel, inv_inv]⟩
-      have hy : 0 ≤ y := by
-        have := (le_inv_comm₀ hapos hD.1.1).2 hxa
-        rw [inv_inv] at this
-        linarith
-      have hyI := (inv_natCast_add_mem_uIoo_iff ha hp.1 hq.1 hy).1 hI
+      have hyI := (hbranch _).1 hI
       have hyIco : y ∈ Ico (0 : ℝ) 1 := Ioo_subset_Ico_self (uIoo_subset_Ioo hp hq hyI)
       refine ⟨⟨hD, gaussDigit_inv_natCast_add_zero a hyIco⟩,
         mapsTo_gaussMap_gaussCylinder_nil hD, ?_⟩
@@ -273,6 +270,17 @@ theorem volume_gaussCylinder {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) :
 /-- The Lebesgue measure of the irrational points of `(0, 1)` is one. -/
 theorem volume_gaussCylinder_nil : volume (gaussCylinder []) = 1 := by
   simp [volume_gaussCylinder (w := []) (by simp)]
+
+/-- The Gauss measure of the irrational points of `(0, 1)` is one. -/
+theorem gaussMeasure_gaussCylinder_nil : gaussMeasure (gaussCylinder []) = 1 := by
+  refine (prob_compl_eq_zero_iff (measurableSet_gaussCylinder [])).1
+    (gaussMeasure_absolutelyContinuous ?_)
+  -- Inside `(0, 1]`, the complement has Lebesgue measure `1 - 1 = 0`.
+  have hsub : gaussCylinder [] ⊆ Ioc 0 1 := fun _ hx => Ioo_subset_Ioc_self hx.1
+  rw [Measure.restrict_apply' measurableSet_Ioc, ← sdiff_eq_compl_inter,
+    measure_sdiff hsub (measurableSet_gaussCylinder []).nullMeasurableSet
+      (volume_gaussCylinder_nil ▸ ENNReal.one_ne_top), volume_gaussCylinder_nil, Real.volume_Ioc]
+  simp
 
 /-- The cylinder of a word of positive letters has positive Lebesgue measure. -/
 theorem volume_gaussCylinder_pos {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) :

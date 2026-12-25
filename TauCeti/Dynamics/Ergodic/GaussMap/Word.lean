@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
@@ -45,7 +44,8 @@ are the bounds behind the cylinder geometry in the metric theory of continued fr
 * `TauCeti.det_gaussWordMatrix`: the determinant of the word matrix of `w` is
   `(-1) ^ w.length`.
 * `TauCeti.one_le_gaussWordMatrix_one_zero`, `TauCeti.gaussWordMatrix_one_zero_le_one_one`: for
-  a nonempty word of positive letters, the bottom row `(r, q)` satisfies `1 ≤ r ≤ q`.
+  a word of positive letters, the bottom row `(r, q)` satisfies `r ≤ q`, and `1 ≤ r` when the
+  word is nonempty.
 * `TauCeti.gaussInverseWord_eq_div`: for a word of positive letters and `0 ≤ y`, the inverse word
   is the fractional linear map `y ↦ (W₀₀ y + W₀₁) / (W₁₀ y + W₁₁)` of its word matrix `W`.
 
@@ -207,11 +207,13 @@ theorem one_le_gaussWordMatrix_one_zero {w : List ℕ} (hw : ∀ a ∈ w, 0 < a)
     1 ≤ gaussWordMatrix w 1 0 :=
   (gaussWordMatrix_rows hw hne).2.1
 
-/-- For a nonempty word of positive letters, the bottom-left entry `r` of the word matrix is at
-most the bottom-right entry `q`. -/
-theorem gaussWordMatrix_one_zero_le_one_one {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) (hne : w ≠ []) :
-    gaussWordMatrix w 1 0 ≤ gaussWordMatrix w 1 1 :=
-  (gaussWordMatrix_rows hw hne).2.2
+/-- For a word of positive letters, the bottom-left entry `r` of the word matrix is at most the
+bottom-right entry `q`. -/
+theorem gaussWordMatrix_one_zero_le_one_one {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) :
+    gaussWordMatrix w 1 0 ≤ gaussWordMatrix w 1 1 := by
+  rcases eq_or_ne w [] with rfl | hne
+  · simp
+  · exact (gaussWordMatrix_rows hw hne).2.2
 
 /-- For a word of positive letters, the bottom-right entry `q` of the word matrix is at
 least `1`. -/
@@ -219,8 +221,7 @@ theorem one_le_gaussWordMatrix_one_one {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) 
     1 ≤ gaussWordMatrix w 1 1 := by
   rcases eq_or_ne w [] with rfl | hne
   · simp
-  · exact (one_le_gaussWordMatrix_one_zero hw hne).trans
-      (gaussWordMatrix_one_zero_le_one_one hw hne)
+  · exact (one_le_gaussWordMatrix_one_zero hw hne).trans (gaussWordMatrix_one_zero_le_one_one hw)
 
 /-- For a word of positive letters and `0 ≤ y`, the denominator `r y + q` of the bottom row of
 the word matrix is positive. -/
