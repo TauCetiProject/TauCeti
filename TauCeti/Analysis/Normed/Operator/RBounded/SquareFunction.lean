@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Operator.RBounded.Algebra
+public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 public import TauCeti.Probability.RandomSums.SquareFunction.MomentBound
 public import TauCeti.Probability.RandomSums.SquareFunction.Lp
 import TauCeti.Probability.RandomSums.MomentBound.Rademacher
 import TauCeti.Probability.RandomSums.MomentBound.Complex
-import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # Square bounds and families between Lᵖ spaces
@@ -207,35 +206,42 @@ variable [InnerProductSpace 𝕜 H] [InnerProductSpace 𝕜 K]
   {S : Set (Lp H p μ →L[𝕜] Lp K q ν)}
 
 /-- **Square bound from a random family bound.** The two moment multipliers are from `q` to
-two on the output and from two to `p` on the input. The coefficient law is invariant under
-negation and has second absolute moment one. -/
-theorem squareFunctionBound_le_mul_familyBound_mul [ρ.IsNegInvariant]
+two on the output and from two to `p` on the input. The coefficient law only needs to be
+centered with second absolute moment one. -/
+theorem squareFunctionBound_le_mul_familyBound_mul (h0 : ∫ z, z ∂ρ = 0)
     (h2 : ∫ z, ‖z‖ ^ 2 ∂ρ = 1) (hp : p ≠ ∞) (hq : q ≠ ∞)
     {a b : ℝ≥0} (ha : MomentBound ρ K 2 q a) (hb : MomentBound ρ H p 2 b) :
     squareFunctionBound μ ν p q S ≤ a * familyBound ρ q p S * b := by
-  rcases subsingleton_or_nontrivial H with hH | hH
-  · refine (squareFunctionBound_le_of_forall fun k T _ x ↦ ?_).trans zero_le
-    have hx : x = 0 := funext fun i ↦
-      Lp.eq_zero_iff_ae_eq_zero.2 (.of_forall fun _ ↦ Subsingleton.elim _ _)
-    have hout : (fun i ↦ T i (x i)) = 0 := by ext i; simp [hx]
-    rw [(squareFunctionNorm_eq_zero_iff
-      (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne' _).2 hout]
+  have htriv (h : ∀ (T : Lp H p μ →L[𝕜] Lp K q ν) (x : Lp H p μ), T x = 0) :
+      squareFunctionBound μ ν p q S ≤ a * familyBound ρ q p S * b := by
+    refine (squareFunctionBound_le_of_forall fun k T _ x ↦ ?_).trans zero_le
+    rw [(squareFunctionNorm_eq_zero_iff (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne' _).2
+      (funext fun i ↦ h (T i) (x i))]
     exact bot_le
+  rcases subsingleton_or_nontrivial H with hH | hH
+  · exact htriv fun T x ↦ by
+      rw [Lp.eq_zero_iff_ae_eq_zero.2 (.of_forall fun _ ↦ Subsingleton.elim (x _) _), map_zero]
+  rcases subsingleton_or_nontrivial K with hK | hK
+  · exact htriv fun T x ↦ Lp.eq_zero_iff_ae_eq_zero.2 (.of_forall fun _ ↦ Subsingleton.elim _ _)
   have hL2 : MemLp id 2 ρ :=
     (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).2
       (Integrable.of_integral_ne_zero (h2.trans_ne one_ne_zero))
   have hmem : MemLp id p ρ := (memLp_iff_eLpNorm_of_pos
     (zero_lt_one.trans_le (Fact.out : 1 ≤ p))).2 (hb.eLpNorm_id_le.trans_lt
       (ENNReal.mul_lt_top ENNReal.coe_lt_top hL2.eLpNorm_lt_top))
-  have h0 : ∫ z, z ∂ρ = 0 := integral_eq_zero_of_odd (.of_forall fun _ ↦ rfl)
-  have hnonzero : eLpNorm id p ρ ≠ 0 := by
+  have hnonzero {r : ℝ≥0∞} (hr : r ≠ 0) : eLpNorm id r ρ ≠ 0 := by
     intro hz
-    have hae := (eLpNorm_eq_zero_iff (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').1 hz
-    have hz2 : ∫ z, ‖z‖ ^ 2 ∂ρ = 0 :=
-      integral_eq_zero_of_ae (f := fun z : 𝕜 ↦ ‖z‖ ^ 2) (hae.mono fun z hz ↦ by
-        have hz0 : z = 0 := hz
-        simp [hz0])
+    have hz2 : ∫ z, ‖z‖ ^ 2 ∂ρ = 0 := integral_eq_zero_of_ae (f := fun z : 𝕜 ↦ ‖z‖ ^ 2)
+      (((eLpNorm_eq_zero_iff hr).1 hz).mono fun z hz ↦ by simp [show z = 0 from hz])
     exact one_ne_zero (h2.symm.trans hz2)
+  rcases eq_or_ne (familyBound ρ q p S) ∞ with hS | hS
+  · have ha0 : a ≠ 0 := by
+      rintro rfl
+      exact hnonzero two_ne_zero (by simpa using ha.eLpNorm_id_le)
+    have hb0 : b ≠ 0 := by
+      rintro rfl
+      exact hnonzero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' (by simpa using hb.eLpNorm_id_le)
+    simp [hS, ha0, hb0]
   refine squareFunctionBound_le_of_forall fun k T hT x ↦ ?_
   have hout := squareFunctionNorm_le_mul_lawNorm (p := q) hq h0 h2
     (by simpa only [min_self] using ha) (fun i ↦ T i (x i))
@@ -245,7 +251,7 @@ theorem squareFunctionBound_le_mul_familyBound_mul [ρ.IsNegInvariant]
     _ ≤ a * lawNorm ρ q (fun i ↦ T i (x i)) := hout
     _ ≤ a * (familyBound ρ q p S * lawNorm ρ p x) := by
       gcongr
-      exact lawNorm_le_familyBound_mul_of_memLp hmem hnonzero hT x
+      exact lawNorm_le_familyBound_mul hS hT (hmem.lawNorm_ne_top x)
     _ ≤ a * (familyBound ρ q p S * (b * squareFunctionNorm μ p (fun i ↦ x i))) := by
       gcongr
     _ = _ := by ring
@@ -272,31 +278,30 @@ theorem familyBound_le_mul_squareFunctionBound_mul (h0 : ∫ z, z ∂ρ = 0)
 
 /-- Moment comparisons in both directions identify finiteness of the square and
 random family bounds. -/
-theorem squareFunctionBound_lt_top_iff_familyBound_lt_top [ρ.IsNegInvariant]
+theorem squareFunctionBound_lt_top_iff_familyBound_lt_top (h0 : ∫ z, z ∂ρ = 0)
     (h2 : ∫ z, ‖z‖ ^ 2 ∂ρ = 1) (hp : p ≠ ∞) (hq : q ≠ ∞)
     {a b c d : ℝ≥0} (ha : MomentBound ρ K 2 q a) (hb : MomentBound ρ H p 2 b)
     (hc : MomentBound ρ K q 2 c) (hd : MomentBound ρ H 2 p d) :
     squareFunctionBound μ ν p q S < ∞ ↔ familyBound ρ q p S < ∞ := by
   constructor
   · intro h
-    exact (familyBound_le_mul_squareFunctionBound_mul
-      (integral_eq_zero_of_odd (.of_forall fun _ ↦ rfl)) h2 hp hq hc hd).trans_lt (by finiteness)
+    exact (familyBound_le_mul_squareFunctionBound_mul h0 h2 hp hq hc hd).trans_lt (by finiteness)
   · intro h
-    exact (squareFunctionBound_le_mul_familyBound_mul h2 hp hq ha hb).trans_lt (by finiteness)
+    exact (squareFunctionBound_le_mul_familyBound_mul h0 h2 hp hq ha hb).trans_lt (by finiteness)
 
 /-- At spatial and random exponent two the square and random tests have exactly the same
 optimal bound. In particular there is no moment-comparison loss. -/
-theorem squareFunctionBound_eq_familyBound_two [ρ.IsNegInvariant]
+theorem squareFunctionBound_eq_familyBound_two (h0 : ∫ z, z ∂ρ = 0)
     (h2 : ∫ z, ‖z‖ ^ 2 ∂ρ = 1)
     (S : Set (Lp H 2 μ →L[𝕜] Lp K 2 ν)) :
     squareFunctionBound μ ν 2 2 S = familyBound ρ 2 2 S := by
   have hH : MomentBound ρ H 2 2 1 := momentBound_iff.2 fun _ _ ↦ by simp
   have hK : MomentBound ρ K 2 2 1 := momentBound_iff.2 fun _ _ ↦ by simp
   apply le_antisymm
-  · simpa using squareFunctionBound_le_mul_familyBound_mul (S := S) h2
+  · simpa using squareFunctionBound_le_mul_familyBound_mul (S := S) h0 h2
       (by norm_num) (by norm_num) hK hH
-  · simpa using familyBound_le_mul_squareFunctionBound_mul (S := S)
-      (integral_eq_zero_of_odd (.of_forall fun _ ↦ rfl)) h2 (by norm_num) (by norm_num) hK hH
+  · simpa using familyBound_le_mul_squareFunctionBound_mul (S := S) h0 h2
+      (by norm_num) (by norm_num) hK hH
 
 private theorem squareFunctionBound_lt_top_iff_of_momentBounds (hρ : IsUnitLaw ρ)
     (hH : ∀ {a b : ℝ}, 0 < a → 0 < b →
@@ -305,7 +310,6 @@ private theorem squareFunctionBound_lt_top_iff_of_momentBounds (hρ : IsUnitLaw 
       ∃ C : ℝ≥0, MomentBound ρ K (ENNReal.ofReal a) (ENNReal.ofReal b) C)
     (hp : p ≠ ∞) (hq : q ≠ ∞) :
     squareFunctionBound μ ν p q S < ∞ ↔ familyBound ρ q p S < ∞ := by
-  have : ρ.IsNegInvariant := hρ.symmetricLaw.isNegInvariant
   have hp0 : 0 < p.toReal := ENNReal.toReal_pos
     (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp
   have hq0 : 0 < q.toReal := ENNReal.toReal_pos
@@ -314,7 +318,7 @@ private theorem squareFunctionBound_lt_top_iff_of_momentBounds (hρ : IsUnitLaw 
   obtain ⟨b, hb⟩ := hH hp0 (by norm_num : (0 : ℝ) < 2)
   obtain ⟨c, hc⟩ := hK hq0 (by norm_num : (0 : ℝ) < 2)
   obtain ⟨d, hd⟩ := hH (by norm_num : (0 : ℝ) < 2) hp0
-  apply squareFunctionBound_lt_top_iff_familyBound_lt_top hρ.integral_norm_sq hp hq
+  apply squareFunctionBound_lt_top_iff_familyBound_lt_top hρ.integral_id hρ.integral_norm_sq hp hq
   · simpa only [ENNReal.ofReal_toReal hq, ENNReal.ofReal_ofNat] using ha
   · simpa only [ENNReal.ofReal_toReal hp, ENNReal.ofReal_ofNat] using hb
   · simpa only [ENNReal.ofReal_toReal hq, ENNReal.ofReal_ofNat] using hc
