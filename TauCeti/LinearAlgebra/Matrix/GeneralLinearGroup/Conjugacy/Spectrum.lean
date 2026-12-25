@@ -8,7 +8,12 @@ module
 public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.Algebra.Group.Conj
+import TauCeti.FieldTheory.IsAlgClosed.Factor
+import TauCeti.LinearAlgebra.Eigenspace.ConjugatePow
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Descent
 import TauCeti.LinearAlgebra.Matrix.JordanBlock.JordanForm
 
 /-!
@@ -24,11 +29,19 @@ finiteness of the unipotent classes. Fargues and Scholze use this finiteness, fo
 in the proof of Lemma VIII.1.4. A set of roots of unity of bounded order contains the eigenvalues of
 each invertible matrix that is conjugate to its `q`-th power, for a fixed `q ≥ 2` and a fixed size.
 
+The Jordan form also shows that an invertible matrix with eigenvalues in a subfield `k` of `L` is
+conjugate to a matrix over `k`. If `k` is algebraically closed, this applies to each invertible
+matrix that is conjugate to its `q`-th power, for `q ≠ 1`.
+
 ## Main declarations
 
 * `Set.Finite.conjClasses_matrix_of_spectrum_subset`: finitely many classes of matrices.
 * `Set.Finite.conjClasses_generalLinearGroup_of_spectrum_subset`: finitely many classes in the
   general linear group.
+* `Matrix.GeneralLinearGroup.exists_isConj_map_of_spectrum_subset_range`: a matrix with eigenvalues
+  in a subfield is conjugate to a matrix over this subfield.
+* `Matrix.GeneralLinearGroup.exists_isConj_map_of_mul_mul_inv_eq_pow`: a matrix that is conjugate to
+  its `q`-th power is conjugate to a matrix over each algebraically closed subfield.
 
 ## References
 
@@ -71,3 +84,65 @@ theorem conjClasses_generalLinearGroup_of_spectrum_subset {S : Set L} (hS : S.Fi
   exact ⟨u.val, hu, (ConjClasses.map_mk (Units.coeHom (Matrix ι ι L)) u).symm⟩
 
 end Set.Finite
+
+namespace Matrix.GeneralLinearGroup
+
+/-- **Rational representatives of conjugacy classes.** An invertible matrix over an algebraically
+closed extension `L` of a field `k` is conjugate to a matrix over `k` if its eigenvalues are in
+`k`. -/
+theorem exists_isConj_map_of_spectrum_subset_range {ι k L : Type*} [Fintype ι]
+    [DecidableEq ι] [Field k] [Field L] [IsAlgClosed L] [Algebra k L] (u : GL ι L)
+    (hu : spectrum L u.val ⊆ Set.range (algebraMap k L)) :
+    ∃ v : GL ι k, IsConj (v.map (algebraMap k L)) u := by
+  obtain ⟨B, hB, h⟩ := Matrix.exists_isConj_forall_mem_insert_spectrum u.val
+  have hr (i j : ι) : B i j ∈ (algebraMap k L).range := by
+    obtain h | h | h := h i j
+    · exact h ▸ zero_mem _
+    · exact h ▸ one_mem _
+    · exact hu h
+  choose C hC using hr
+  obtain rfl : (algebraMap k L).mapMatrix (of C) = B := by ext i j; exact hC i j
+  have hdet : IsUnit (of C).det := by
+    obtain ⟨c, hc⟩ := hB
+    rw [← isUnit_map_iff (algebraMap k L), RingHom.map_det, ← Matrix.isUnit_iff_isUnit_det]
+    exact c.isUnit_units_mul _ |>.mp (hc.eq ▸ (u * c).isUnit)
+  refine ⟨GeneralLinearGroup.mk'' _ hdet, ?_⟩
+  exact ConjClasses.mk_eq_mk_iff_isConj.mp <| ConjClasses.map_coeHom_injective _ <|
+    ConjClasses.mk_eq_mk_iff_isConj.mpr hB
+
+/-- The case of an algebraically closed field `L` in `exists_isConj_map_of_mul_mul_inv_eq_pow`. -/
+private theorem exists_isConj_map_of_mul_mul_inv_eq_pow_of_isAlgClosed {ι k L : Type*} [Fintype ι]
+    [DecidableEq ι] [Field k] [IsAlgClosed k] [Field L] [IsAlgClosed L] [Algebra k L] {q : ℕ}
+    (hq : q ≠ 1) {g u : GL ι L} (h : g * u * g⁻¹ = u ^ q) :
+    ∃ v : GL ι k, IsConj (v.map (algebraMap k L)) u := by
+  refine exists_isConj_map_of_spectrum_subset_range u fun μ hμ ↦ ?_
+  have hmul : u.val.mulVecLin * (g⁻¹).val.mulVecLin =
+      (g⁻¹).val.mulVecLin * u.val.mulVecLin ^ q := by
+    rw [← mulVecLin_pow, Module.End.mul_eq_comp, Module.End.mul_eq_comp, ← mulVecLin_mul,
+      ← mulVecLin_mul, ← Units.val_pow_eq_pow_val, ← h, ← Units.val_mul, ← Units.val_mul]
+    simp only [mul_assoc, inv_mul_cancel_left]
+  have hinj : Function.Injective (g⁻¹).val.mulVecLin :=
+    Matrix.mulVec_injective_of_isUnit (g⁻¹).isUnit
+  rw [← spectrum_mulVecLin, ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ
+  obtain ⟨i, hi, hpow⟩ := hμ.exists_pow_pow_eq_self_of_mul_eq_mul_pow hmul hinj
+  have hqi : q ^ i ≠ 1 := fun h ↦ hq ((Nat.pow_eq_one.mp h).resolve_right (by grind))
+  rw [← RingHom.coe_range, SetLike.mem_coe,
+    ← TauCeti.IsAlgClosed.isIntegral_iff_mem_range, ← isAlgebraic_iff_isIntegral]
+  refine ⟨Polynomial.X ^ q ^ i - Polynomial.X, fun h ↦ hqi ?_, by simp [hpow]⟩
+  simpa using congrArg Polynomial.natDegree (sub_eq_zero.mp h)
+
+/-- Let `L` be an extension of an algebraically closed field `k`, and `q ≠ 1`. An invertible matrix
+over `L` that is conjugate to its `q`-th power is conjugate to a matrix over `k`: each of its
+eigenvalues `μ` satisfies `μ ^ q ^ i = μ` for some `i ≥ 1`, so it is algebraic over `k`. For `q = 1`
+this fails for the scalar matrices that are not over `k`. -/
+theorem exists_isConj_map_of_mul_mul_inv_eq_pow {ι k L : Type*} [Fintype ι]
+    [DecidableEq ι] [Field k] [IsAlgClosed k] [Field L] [Algebra k L] {q : ℕ}
+    (hq : q ≠ 1) {g u : GL ι L} (h : g * u * g⁻¹ = u ^ q) :
+    ∃ v : GL ι k, IsConj (v.map (algebraMap k L)) u := by
+  let f := GeneralLinearGroup.map (n := ι) (algebraMap L (AlgebraicClosure L))
+  obtain ⟨v, hv⟩ := exists_isConj_map_of_mul_mul_inv_eq_pow_of_isAlgClosed (k := k) hq
+    (g := f g) (u := f u) (by simp only [← map_mul, ← map_inv, ← map_pow, h])
+  refine ⟨v, isConj_of_isConj_map (k' := AlgebraicClosure L) ?_⟩
+  rwa [IsScalarTower.algebraMap_eq k L, map_comp] at hv
+
+end Matrix.GeneralLinearGroup
