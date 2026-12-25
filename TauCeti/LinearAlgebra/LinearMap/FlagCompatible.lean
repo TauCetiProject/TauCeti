@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import TauCeti.LinearAlgebra.Basis.Filtration
+import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 
 /-!
 # Linear maps compatible with two flags
@@ -21,15 +22,16 @@ the flag `A` (a parabolic subalgebra) when `A = B`. For representations of a qui
 of the variety of representations stabilizing that flag: the fibre is the product of these spaces
 over the arrows.
 
-If `b` is a basis of `M` adapted to `A`, with each `A l` spanned by the basis vectors `b i` of
-level `p i ≤ l`, a map is compatible exactly when it sends each `b i` into `B (p i)`, so the space
-of compatible maps is `Π i, B (p i)`. Over a field this computes its dimension:
+If each `A l` is spanned by the vectors `v i` of level `p i ≤ l`, a map is compatible exactly
+when it sends each `v i` into `B (p i)`; the levels may lie in any preordered type. When `v` is a
+basis of `M`, the space of compatible maps is therefore `Π i, B (p i)`. For `ℕ`-indexed flags
+over a field this computes its dimension:
 `Σ_(l < n) (dim A (l + 1) - dim A l) · dim B (l + 1)`.
 
 ## Main results
 
-* `Submodule.mem_iInf_compatibleMaps_iff_of_basis`: compatibility with the flags is checked on a
-  basis adapted to `A`.
+* `Submodule.mem_iInf_compatibleMaps_iff_of_span`: compatibility with the flags is checked on a
+  spanning family adapted to `A`.
 * `Submodule.iInfCompatibleMapsEquivOfBasis`: the compatible maps are `Π i, B (p i)`, through
   evaluation at the adapted basis.
 * `Submodule.finrank_iInf_compatibleMaps`: the dimension of the space of compatible maps.
@@ -43,19 +45,18 @@ namespace Submodule
 
 section Basis
 
-variable {R M N ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
-  [Module R N] {A : ℕ → Submodule R M} {B : ℕ → Submodule R N}
+variable {R M N ι P : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] [Preorder P] {A : P → Submodule R M} {B : P → Submodule R N}
 
-/-- If each `A l` is spanned by the vectors `b i` of a basis with level `p i ≤ l` and `B` is
-increasing, a linear map sends every `A l` into `B l` exactly when it sends every `b i` into
-`B (p i)`. -/
-theorem mem_iInf_compatibleMaps_iff_of_basis {b : Basis ι R M} {p : ι → ℕ} (hB : Monotone B)
-    (hA : ∀ l, A l = span R (b '' {i | p i ≤ l})) {f : M →ₗ[R] N} :
-    f ∈ ⨅ l, (A l).compatibleMaps (B l) ↔ ∀ i, f (b i) ∈ B (p i) := by
+/-- If each `A l` is spanned by the vectors `v i` with level `p i ≤ l` and `B` is increasing, a
+linear map sends every `A l` into `B l` exactly when it sends every `v i` into `B (p i)`. -/
+theorem mem_iInf_compatibleMaps_iff_of_span {v : ι → M} {p : ι → P} (hB : Monotone B)
+    (hA : ∀ l, A l = span R (v '' {i | p i ≤ l})) {f : M →ₗ[R] N} :
+    f ∈ ⨅ l, (A l).compatibleMaps (B l) ↔ ∀ i, f (v i) ∈ B (p i) := by
   simp only [mem_iInf, mem_compatibleMaps, hA, span_le, Set.image_subset_iff]
   exact ⟨fun h i ↦ h (p i) (show p i ≤ p i from le_rfl), fun h l i hi ↦ hB hi (h i)⟩
 
-variable (b : Basis ι R M) (p : ι → ℕ)
+variable (b : Basis ι R M) (p : ι → P)
 
 /-- If each `A l` is spanned by the vectors `b i` of a basis with level `p i ≤ l` and `B` is
 increasing, the linear maps sending every `A l` into `B l` are identified with `Π i, B (p i)` by
@@ -63,11 +64,11 @@ evaluation at the basis vectors. -/
 noncomputable def iInfCompatibleMapsEquivOfBasis (hB : Monotone B)
     (hA : ∀ l, A l = span R (b '' {i | p i ≤ l})) :
     ↥(⨅ l, (A l).compatibleMaps (B l)) ≃ₗ[R] ∀ i, B (p i) where
-  toFun f i := ⟨f.val (b i), (mem_iInf_compatibleMaps_iff_of_basis hB hA).1 f.property i⟩
+  toFun f i := ⟨f.val (b i), (mem_iInf_compatibleMaps_iff_of_span hB hA).1 f.property i⟩
   map_add' f g := by ext; simp
   map_smul' c f := by ext; simp
   invFun g := ⟨b.constr R fun i ↦ (g i : N),
-    (mem_iInf_compatibleMaps_iff_of_basis hB hA).2 fun i ↦ by simp [Basis.constr_basis]⟩
+    (mem_iInf_compatibleMaps_iff_of_span hB hA).2 fun i ↦ by simp [Basis.constr_basis]⟩
   left_inv f := Subtype.ext <| b.ext fun i ↦ by simp [Basis.constr_basis]
   right_inv g := by ext i; simp [Basis.constr_basis]
 
@@ -103,10 +104,8 @@ theorem finrank_iInf_compatibleMaps {A : ℕ → Submodule K M} {B : ℕ → Sub
   obtain ⟨b, p, hp, hspan⟩ := TauCeti.exists_basis_level_of_monotone A hA hA0 n hAn
   -- `A l` is spanned by the basis vectors of level at most `l`, so its dimension counts them.
   have hcard (l : ℕ) : finrank K (A l) = #{i | p i ≤ l} := by
-    rw [hspan, Set.image_eq_range, finrank_span_eq_card
-      (b := fun i : ({i | p i ≤ l} : Set _) ↦ b i)
-      (b.linearIndependent.comp _ Subtype.val_injective)]
-    simp [Fintype.card_subtype]
+    rw [hspan, b.linearIndependent.finrank_span_image, Set.ncard_eq_toFinset_card']
+    simp
   -- The basis vectors of level exactly `l + 1` account for the jump from `A l` to `A (l + 1)`.
   have hjump (l : ℕ) : finrank K (A (l + 1)) - finrank K (A l) = #{i | p i - 1 = l} := by
     rw [hcard, hcard, ← card_filter_add_card_filter_not (fun i ↦ p i ≤ l), filter_filter,

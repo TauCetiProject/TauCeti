@@ -141,14 +141,9 @@ theorem exists_basis_level_of_monotone (F : ℕ → Submodule K V) (hF : Monoton
   rcases le_total l N with hl | hl
   · have hx := hmem (N - l) x
     rw [Nat.sub_sub_self hl] at hx
-    rw [hx]
-    refine ⟨fun h i hi ↦ ?_, fun h i hi ↦ ?_⟩
-    · by_contra hpi
-      exact Finsupp.mem_support_iff.1 hi (h i (by simp only [Set.mem_ofPred_eq] at hpi; omega))
-    · by_contra hne
-      have := h (Finsupp.mem_support_iff.2 hne)
-      simp only [Set.mem_ofPred_eq] at this
-      omega
+    rw [hx, Finsupp.support_subset_iff]
+    exact forall_congr' fun i ↦
+      imp_congr_left (by have := hw i; simp only [Set.mem_ofPred_eq]; omega)
   · -- Above `N` the flag is everything, and every basis vector has level at most `N`.
     have hFl : F l = ⊤ := top_unique (hN ▸ hF hl)
     simp only [hFl, Submodule.mem_top, true_iff]
