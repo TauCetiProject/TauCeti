@@ -82,11 +82,8 @@ private theorem eval_eq_sum_taylor {P : MvPolynomial ι R} {L : ι → ℕ}
   · rw [mem_support_iff, coeff_taylor] at hd
     exact le_sum_div_of_le_weightedIndex hL ht hd
 
-variable [Nontrivial R]
-
 namespace AbsoluteValue
 
-omit [Nontrivial R] in
 /-- **The jets of a polynomial.** If `P` has partial degrees `degreeOf i P ≤ L i` and
 coefficients of absolute value at most `B`, then every Hasse derivative of `P` satisfies
 `v((∂^d P)(a)) ≤ B ∏ i, (L i + 1) ∏ i, (2 max(v(a_i), 1)) ^ L i`. -/
@@ -114,6 +111,9 @@ theorem apply_eval_le_of_le_weightedIndex (v : AbsoluteValue R ℝ) {P : MvPolyn
     v (eval x P) ≤
       B * (∏ i, ((L i : ℝ) + 1)) ^ 2 * (∏ i, (2 * max (v (a i)) 1) ^ L i) * E := by
   have hB0 : 0 ≤ B := (v.nonneg _).trans (hB 0)
+  rcases subsingleton_or_nontrivial R with _ | _
+  · rw [Subsingleton.elim (eval x P) 0, v.map_zero]
+    positivity
   obtain ⟨heval, hT⟩ := eval_eq_sum_taylor hL ht x
   rw [heval]
   refine (v.sum_le _ _).trans <| (Finsupp.sum_le_prod_mul_of_forall_le (fun d hd ↦ (hT d hd).1)
@@ -147,7 +147,7 @@ degrees `degreeOf i P ≤ L i` and coefficients with `v`-value at most `B`. If t
 `0 ≤ E` for every multi-index `d ≤ L` of weight at least `t`, then
 `v(P(x)) ≤ B (∏ i, (L i + 1))² ∏ i, (2 max(w(a_i), 1)) ^ L i · E` for `x : ι → K`. -/
 theorem LiesOver.apply_eval_le_of_le_weightedIndex {K F : Type*} [CommRing K] [CommRing F]
-    [Nontrivial F] [Algebra K F] [FaithfulSMul K F] (w : AbsoluteValue F ℝ)
+    [Algebra K F] [FaithfulSMul K F] (w : AbsoluteValue F ℝ)
     (v : AbsoluteValue K ℝ) [w.LiesOver v] {P : MvPolynomial ι K} {L : ι → ℕ}
     (hL : ∀ i, P.degreeOf i ≤ L i) {B : ℝ} (hB : ∀ s, v (P.coeff s) ≤ B) {a : ι → F} {t : ℝ}
     (ht : ENNReal.ofReal t ≤ weightedIndex L a (P.map (algebraMap K F))) (x : ι → K) {E : ℝ}
@@ -177,6 +177,9 @@ theorem apply_eval_le_of_le_weightedIndex {v : AbsoluteValue R ℝ} (hv : IsNona
       ∏ i, v (x i - a i) ^ d i ≤ E) :
     v (eval x P) ≤ B * (∏ i, max (v (a i)) 1 ^ L i) * E := by
   have hB0 : 0 ≤ B := (v.nonneg _).trans (hB 0)
+  rcases subsingleton_or_nontrivial R with _ | _
+  · rw [Subsingleton.elim (eval x P) 0, v.map_zero]
+    positivity
   obtain ⟨heval, hT⟩ := eval_eq_sum_taylor hL ht x
   rw [heval]
   rcases (taylor a P).support.eq_empty_or_nonempty with hP | hP
@@ -200,7 +203,7 @@ absolute value.** Let `w` be a nonarchimedean absolute value of `F` lying over t
 `a : ι → F`, and `∏ i, w(x_i - a_i) ^ d i ≤ E` with `0 ≤ E` for every multi-index `d ≤ L` of
 weight at least `t`, then `v(P(x)) ≤ B ∏ i, max(w(a_i), 1) ^ L i · E` for `x : ι → K`. -/
 theorem LiesOver.apply_eval_le_of_le_weightedIndex_of_isNonarchimedean {K F : Type*} [CommRing K]
-    [CommRing F] [Nontrivial F] [Algebra K F] [FaithfulSMul K F] {w : AbsoluteValue F ℝ}
+    [CommRing F] [Algebra K F] [FaithfulSMul K F] {w : AbsoluteValue F ℝ}
     (hw : IsNonarchimedean w) (v : AbsoluteValue K ℝ) [w.LiesOver v] {P : MvPolynomial ι K}
     {L : ι → ℕ} (hL : ∀ i, P.degreeOf i ≤ L i) {B : ℝ} (hB : ∀ s, v (P.coeff s) ≤ B)
     {a : ι → F} {t : ℝ} (ht : ENNReal.ofReal t ≤ weightedIndex L a (P.map (algebraMap K F)))
