@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Monoidal.Action.Basic
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
-public import TauCeti.CategoryTheory.Monoidal.Preadditive
+public import Mathlib.CategoryTheory.Monoidal.Linear
 
 /-!
 # Additive and linear monoidal left actions
