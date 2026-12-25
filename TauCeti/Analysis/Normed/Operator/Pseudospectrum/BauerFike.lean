@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.Normed.Operator.BauerFike
 public import TauCeti.Analysis.Normed.Operator.Pseudospectrum.Basic
 public import TauCeti.Analysis.Normed.Ring.StableSequence
+import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # The Bauer–Fike inclusion for pseudospectra
@@ -28,8 +29,9 @@ For a square matrix `A = V D V⁻¹` with `V` invertible and `D = diagonal d`, a
 space, this says that the `ε`-pseudospectrum lies in the union of the open discs of radius
 `ε κ₂(V)` about the `d i`, where `κ₂(V) = ‖V‖ ‖V⁻¹‖` is the condition number of `V` in the
 spectral norm (`Matrix.pseudospectrum_toEuclideanCLM_subset_iUnion_ball_conditionNumber`). For
-`ε` small the discs are disjoint and the inclusion locates each component of the pseudospectrum;
-a badly conditioned eigenvector basis makes the discs, and possibly the pseudospectrum, large.
+`ε` small the discs about distinct eigenvalues are disjoint, so each component of the
+pseudospectrum lies near a single eigenvalue; a badly conditioned eigenvector basis makes the
+discs, and possibly the pseudospectrum, large.
 
 ## References
 
@@ -69,16 +71,7 @@ theorem pseudospectrum_subset_iUnion_ball (A : E →L[𝕜] E)
     rw [not_nonempty_iff] at hι
     obtain ⟨u, hu⟩ := exists_ne (0 : E)
     exact hu (V.symm.injective (Subsingleton.elim _ _))
-  have hκ : 1 ≤ κ := by
-    obtain ⟨u, hu⟩ := exists_ne (0 : E)
-    refine le_of_mul_le_mul_right ?_ (norm_pos_iff.2 hu)
-    calc 1 * ‖u‖ = ‖V (V.symm u)‖ := by rw [V.apply_symm_apply, one_mul]
-      _ ≤ ‖(V : PiLp p (fun _ : ι ↦ 𝕜) →L[𝕜] E)‖ * ‖V.symm u‖ :=
-          (V : PiLp p (fun _ : ι ↦ 𝕜) →L[𝕜] E).le_opNorm _
-      _ ≤ κ * ‖u‖ := by
-          rw [mul_assoc]
-          gcongr
-          exact (V.symm : E →L[𝕜] PiLp p (fun _ : ι ↦ 𝕜)).le_opNorm u
+  have hκ : 1 ≤ κ := V.one_le_norm_mul_norm_symm
   refine Set.mem_iUnion.2 ?_
   simp only [Metric.mem_ball, dist_eq_norm, norm_sub_rev z]
   rcases mem_pseudospectrum_iff.1 hz with ⟨hε, hz⟩ | ⟨v, hv, hlt⟩
@@ -113,12 +106,7 @@ theorem pseudospectrum_toEuclideanCLM_subset_iUnion_ball_conditionNumber
       ⋃ i, Metric.ball (d i) (ε * TauCeti.conditionNumber V) := by
   have hdet : IsUnit V.det := (isUnit_iff_isUnit_det V).1 hV
   -- `V` acting on Euclidean space, as a continuous linear equivalence.
-  let W : EuclideanSpace 𝕜 ι ≃L[𝕜] EuclideanSpace 𝕜 ι :=
-    .ofContinuousLinearMap (toEuclideanCLM (𝕜 := 𝕜) V) (toEuclideanCLM (𝕜 := 𝕜) V⁻¹)
-      (by rw [← ContinuousLinearMap.mul_def, ← map_mul, mul_nonsing_inv _ hdet, map_one,
-        ContinuousLinearMap.one_def])
-      (by rw [← ContinuousLinearMap.mul_def, ← map_mul, nonsing_inv_mul _ hdet, map_one,
-        ContinuousLinearMap.one_def])
+  let W := V.toEuclideanCLE hdet.ne_zero
   have hAV : A * V = V * diagonal d := by
     rw [hA, mul_assoc, nonsing_inv_mul _ hdet, mul_one]
   have hW : ∀ i, toEuclideanCLM (𝕜 := 𝕜) A (W (PiLp.single 2 i 1)) =
@@ -130,7 +118,7 @@ theorem pseudospectrum_toEuclideanCLM_subset_iUnion_ball_conditionNumber
     have key : A *ᵥ (V *ᵥ Pi.single i 1) = d i • (V *ᵥ Pi.single i 1) := by
       rw [mulVec_mulVec, hAV, ← mulVec_mulVec, hD, mulVec_smul]
     apply WithLp.ofLp_injective
-    simp only [W, ContinuousLinearEquiv.coe_ofContinuousLinearMap, ofLp_toEuclideanCLM,
+    simp only [W, toEuclideanCLE_apply, ← toEuclideanCLM_apply, ofLp_toEuclideanCLM,
       WithLp.ofLp_smul, PiLp.ofLp_single]
     exact key
   have hκ : TauCeti.conditionNumber V =
@@ -138,8 +126,10 @@ theorem pseudospectrum_toEuclideanCLM_subset_iUnion_ball_conditionNumber
         ‖(W.symm : EuclideanSpace 𝕜 ι →L[𝕜] EuclideanSpace 𝕜 ι)‖ := by
     rw [TauCeti.conditionNumber_def, ← nonsing_inv_eq_ringInverse, ← l2_opNorm_toEuclideanCLM,
       ← l2_opNorm_toEuclideanCLM]
-    simp only [W, ContinuousLinearEquiv.symm_ofContinuousLinearMap,
-      ContinuousLinearEquiv.toContinuousLinearMap_ofContinuousLinearMap]
+    rw [coe_toEuclideanCLE]
+    congr 2
+    exact ContinuousLinearMap.ext fun y ↦ by
+      rw [ContinuousLinearEquiv.coe_coe, toEuclideanCLE_symm_apply, toEuclideanCLM_apply]
   rw [hκ]
   exact (toEuclideanCLM (𝕜 := 𝕜) A).pseudospectrum_subset_iUnion_ball W hW ε
 

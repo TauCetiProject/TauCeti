@@ -9,10 +9,8 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.Normed.Operator.Pseudospectrum.Basic
 import Mathlib.Algebra.QuadraticDiscriminant
-import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.Analysis.CStarAlgebra.Spectrum.Perturbation
-import TauCeti.LinearAlgebra.Eigenspace.KernelChain
+import TauCeti.Analysis.InnerProductSpace.NormalOperator
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.FiniteDimensional
 
 /-!
@@ -40,8 +38,10 @@ smaller than half the distance from `λ` to the rest of the spectrum, the lower 
 `λ`-eigenvector and `s` real gives a quadratic inequality in `s` with no constant term, whose
 linear coefficient, a multiple of the real part of `⟪x, (T - λ) y⟫`, must therefore vanish;
 rotating `y` by a complex phase shows that `⟪x, (T - λ) y⟫ = 0`. Hence every `λ`-eigenvector of
-`T` is a `conj λ`-eigenvector of `T⋆`, so `T` has no Jordan chains of length two and its
-eigenvectors span the space; on each eigenvector `T⋆ T` and `T T⋆` both act as `|λ|²`.
+`T` is a `conj λ`-eigenvector of `T⋆`, and such an operator is normal
+(`ContinuousLinearMap.isStarNormal_of_forall_adjoint_apply_eq_smul`): it has no Jordan chains of
+length two, so its eigenvectors span the space, and on each eigenvector `T⋆ T` and `T T⋆` both
+act as `|λ|²`.
 
 The converse needs finite dimension: the unilateral shift `S` on `ℓ²` is not normal, but its
 spectrum is the closed unit disc and `‖(z - S)⁻¹‖ = 1 / (‖z‖ - 1)` outside it, so its
@@ -162,37 +162,8 @@ private theorem adjoint_apply_eq_of_apply_eq [CompleteSpace E] {T : E →L[ℂ] 
 operator whose `ε`-pseudospectrum lies in the open `ε`-neighbourhood of its spectrum for every
 `ε > 0` is normal. -/
 theorem isStarNormal_of_pseudospectrum_subset_iUnion_ball [CompleteSpace E] (T : E →L[ℂ] E)
-    (h : ∀ ε > 0, T.pseudospectrum ε ⊆ ⋃ μ ∈ spectrum ℂ T, Metric.ball μ ε) : IsStarNormal T := by
-  set f : Module.End ℂ E := (T : E →ₗ[ℂ] E)
-  -- `T` has no Jordan chains of length two, so its eigenvectors span `E`.
-  have hsemi (lam : ℂ) : f.maxGenEigenspace lam = f.eigenspace lam := by
-    have hker : LinearMap.ker ((f - lam • 1) ^ 2) = LinearMap.ker (f - lam • 1) := by
-      refine le_antisymm (fun v hv ↦ ?_) fun v hv ↦ ?_
-      · have hv2 : (f - lam • 1) ((f - lam • 1) v) = 0 := by simpa [sq] using hv
-        have hv' : T (T v - lam • v) = lam • (T v - lam • v) := by
-          rw [← sub_eq_zero, ← hv2]
-          simp [f]
-        have := inner_apply_sub_smul_eq_zero h hv' v
-        rw [inner_self_eq_zero] at this
-        simpa [f] using this
-      · simp_all [sq]
-    rw [Module.End.maxGenEigenspace_eq_maxGenEigenspace_zero,
-      Module.End.maxGenEigenspace_zero_eq_ker_of_ker_sq_eq _ hker, Module.End.eigenspace_def]
-  have htop : ⨆ lam, f.eigenspace lam = ⊤ := by
-    simpa [hsemi] using f.iSup_maxGenEigenspace_eq_top
-  -- On a `λ`-eigenvector both `T⋆ T` and `T T⋆` act as `|λ|²`.
-  have hle : ⨆ lam, f.eigenspace lam ≤
-      LinearMap.eqLocus ((star T * T : E →L[ℂ] E) : E →ₗ[ℂ] E) (T * star T : E →L[ℂ] E) := by
-    refine iSup_le fun lam x hx ↦ ?_
-    replace hx : T x = lam • x := by simpa [f] using Module.End.mem_eigenspace_iff.1 hx
-    rw [LinearMap.mem_eqLocus]
-    simp only [coe_coe, star_eq_adjoint, mul_apply_eq_comp]
-    rw [hx, map_smul, adjoint_apply_eq_of_apply_eq h hx, map_smul, hx, smul_comm]
-  refine ⟨ContinuousLinearMap.ext fun v ↦ ?_⟩
-  have hv : v ∈ ⨆ lam, f.eigenspace lam := by
-    rw [htop]
-    exact Submodule.mem_top
-  simpa only [coe_coe] using LinearMap.mem_eqLocus.1 (hle hv)
+    (h : ∀ ε > 0, T.pseudospectrum ε ⊆ ⋃ μ ∈ spectrum ℂ T, Metric.ball μ ε) : IsStarNormal T :=
+  isStarNormal_of_forall_adjoint_apply_eq_smul fun _ _ hx ↦ adjoint_apply_eq_of_apply_eq h hx
 
 /-- **Normality is equality.** On a finite-dimensional complex inner product space, the
 `ε`-pseudospectra of an operator are the open `ε`-neighbourhoods of its spectrum for every
