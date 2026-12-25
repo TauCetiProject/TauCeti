@@ -169,6 +169,19 @@ theorem partialDeriv_fun_smul_self {c : ℂ → ℂ} (hc : Differentiable ℂ c)
   simp only [update_eq_self] at h
   simpa only [update_self] using h.deriv
 
+omit [DecidableEq ι] in
+/-- Multiplying by a scalar function which is differentiable and nonzero at `z` preserves and
+reflects differentiability at `z`. -/
+private theorem differentiableAt_fun_smul_iff {a : (ι → ℂ) → ℂ} {f : (ι → ℂ) → E} {z : ι → ℂ}
+    (ha : DifferentiableAt ℂ a z) (h₀ : a z ≠ 0) :
+    DifferentiableAt ℂ (fun w ↦ a w • f w) z ↔ DifferentiableAt ℂ f z := by
+  refine ⟨fun h ↦ ?_, fun hf ↦ (ha.hasFDerivAt.smul_of_tvs hf.hasFDerivAt).differentiableAt⟩
+  have hinv : DifferentiableAt ℂ (fun w ↦ (a w)⁻¹) z :=
+    DifferentiableAt.comp z (g := Inv.inv) (differentiableAt_inv h₀) ha
+  refine (hinv.hasFDerivAt.smul_of_tvs h.hasFDerivAt).differentiableAt.congr_of_eventuallyEq ?_
+  filter_upwards [ha.continuousAt.eventually_ne h₀] with w hw
+  exact (inv_smul_smul₀ hw _).symm
+
 /-- A factor depending only on the `i`-th variable is a constant for `∂ⱼ` with `j ≠ i`:
 `∂ⱼ (c(zᵢ) f) = c(zᵢ) ∂ⱼ f`. This needs no differentiability of `f`, as `∂ⱼ` vanishes by convention
 where a function is not differentiable. -/
@@ -183,18 +196,11 @@ theorem partialDeriv_fun_smul_of_ne {c : ℂ → ℂ} (hc : Differentiable ℂ c
     simp only [update_of_ne hji.symm, deriv_fun_const_smul_field]
     rcases eq_or_ne (c (z i)) 0 with h₀ | h₀
     · simp [h₀]
-    · have hf : DifferentiableAt ℂ f z := by
-        have hinv : DifferentiableAt ℂ (fun w : ι → ℂ ↦ (c (w i))⁻¹) z :=
-          DifferentiableAt.comp z (g := fun s ↦ (c s)⁻¹) ((hc _).fun_inv h₀)
-            (differentiableAt_apply i z)
-        refine (hinv.hasFDerivAt.smul_of_tvs
-          h.hasFDerivAt).differentiableAt.congr_of_eventuallyEq ?_
-        filter_upwards [hci.continuousAt.eventually_ne h₀] with w hw
-        exact (inv_smul_smul₀ hw _).symm
-      rw [partialDeriv_eq_deriv_update hf]
-  · by_cases hf : DifferentiableAt ℂ f z
-    · exact absurd (hci.hasFDerivAt.smul_of_tvs hf.hasFDerivAt).differentiableAt h
-    · simp [partialDeriv_apply, fderiv_zero_of_not_differentiableAt h,
+    · rw [partialDeriv_eq_deriv_update ((differentiableAt_fun_smul_iff hci h₀).1 h)]
+  · rcases eq_or_ne (c (z i)) 0 with h₀ | h₀
+    · simp [partialDeriv_apply, fderiv_zero_of_not_differentiableAt h, h₀]
+    · have hf := (differentiableAt_fun_smul_iff hci h₀).not.1 h
+      simp [partialDeriv_apply, fderiv_zero_of_not_differentiableAt h,
         fderiv_zero_of_not_differentiableAt hf]
 
 /-- A factor depending only on the `i`-th variable commutes with the iterated partial derivatives

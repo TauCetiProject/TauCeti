@@ -391,22 +391,26 @@ end CompInv
 
 /-- For a continuous linear map `g` with a continuous linear right inverse `s`, the derivative of
 `h ∘ g` at `x` is the derivative of `h` at `g x` composed with `g`, for every `h` (no
-differentiability assumption). -/
-theorem _root_.ContinuousLinearMap.fderiv_comp_right_of_rightInverse (g : G →L[𝕜] E) (s : E →L[𝕜] G)
-    (hgs : Function.RightInverse s g) (h : E → F) (x : G) :
-    fderiv 𝕜 (h ∘ g) x = (fderiv 𝕜 h (g x)).comp g := by
+differentiability assumption). The spaces may be any topological vector spaces, with `h` taking
+values in a Hausdorff one. -/
+theorem _root_.ContinuousLinearMap.fderiv_comp_right_of_rightInverse {E F G : Type*}
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul 𝕜 E]
+    [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [ContinuousAdd F] [ContinuousSMul 𝕜 F]
+    [T2Space F] [AddCommGroup G] [Module 𝕜 G] [TopologicalSpace G] [ContinuousAdd G]
+    [ContinuousSMul 𝕜 G] (g : G →L[𝕜] E) (s : E →L[𝕜] G) (hgs : Function.RightInverse s g)
+    (h : E → F) (x : G) : fderiv 𝕜 (h ∘ g) x = (fderiv 𝕜 h (g x)).comp g := by
   by_cases hd : DifferentiableAt 𝕜 h (g x)
-  · rw [fderiv_comp x hd g.differentiableAt, g.fderiv]
+  · exact (hd.hasFDerivAt.comp x g.hasFDerivAt).fderiv
   · have hnd : ¬ DifferentiableAt 𝕜 (h ∘ g) x := fun hd' ↦ hd (by
       have hx : (fun u ↦ s u + (x - s (g x))) (g x) = x := by simp
       have hcomp : h = (h ∘ g) ∘ fun u ↦ s u + (x - s (g x)) := by
         funext u
         simp [hgs _]
       have := (hx ▸ hd').comp (g x)
-        (by fun_prop : DifferentiableAt 𝕜 (fun u ↦ s u + (x - s (g x))) (g x))
+        (s.hasFDerivAt.add_const (x - s (g x)) : HasFDerivAt _ s (g x)).differentiableAt
       rwa [← hcomp] at this)
-    rw [fderiv_zero_of_not_differentiableAt hnd, fderiv_zero_of_not_differentiableAt hd]
-    simp
+    rw [fderiv_zero_of_not_differentiableAt hnd, fderiv_zero_of_not_differentiableAt hd,
+      ContinuousLinearMap.zero_comp]
 
 /-- For a continuous linear map `Φ` with a continuous linear left inverse `Ψ`, the derivative of
 `Φ ∘ k` at `y` is `Φ` composed with the derivative of `k` at `y`, for every `k` (no

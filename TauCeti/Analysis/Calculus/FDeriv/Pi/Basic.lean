@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Pi
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 import TauCeti.Topology.Algebra.Module.Equiv.Pi
 
@@ -79,9 +80,8 @@ theorem _root_.DifferentiableWithinAt.comp_update {s : Set (∀ i, E i)}
     (h : DifferentiableWithinAt 𝕜 f s y) (i : ι) {t : Set (E i)}
     (hst : Set.MapsTo (update y i) t s) :
     DifferentiableWithinAt 𝕜 (fun x => f (update y i x)) t (y i) := by
-  have hu : update y i = fun x ↦ update y i 0 + ContinuousLinearMap.single 𝕜 E i x := by
-    ext x j
-    rcases eq_or_ne j i with rfl | hj <;> simp [*]
+  have hu : update y i = fun x ↦ y - Pi.single i (y i) + ContinuousLinearMap.single 𝕜 E i x :=
+    funext fun x ↦ Pi.update_eq_sub_add_single i y x
   refine DifferentiableWithinAt.comp (y i) (by rwa [update_eq_self]) ?_ hst
   rw [hu]
   exact ((ContinuousLinearMap.single 𝕜 E i).hasFDerivAt.const_add _).differentiableAt
@@ -209,18 +209,10 @@ theorem fderiv_comp_perm_apply_single {f : (ι → E) → F} {σ : Equiv.Perm ι
   set L : (ι → E) ≃L[𝕜] (ι → E) := (ContinuousLinearEquiv.piCongrLeft 𝕜 (fun _ ↦ E) σ).symm
   have hL (v : ι → E) : L v = v ∘ σ :=
     funext (ContinuousLinearEquiv.piCongrLeft_symm_apply 𝕜 (fun _ ↦ E) σ v)
-  -- `ContinuousLinearEquiv.comp_right_fderiv` without norms.
-  have h : fderiv 𝕜 (f ∘ L) μ = (fderiv 𝕜 f (L μ)).comp (L : (ι → E) →L[𝕜] ι → E) := by
-    by_cases h : DifferentiableAt 𝕜 f (L μ)
-    · exact (h.hasFDerivAt.comp μ (L : (ι → E) →L[𝕜] ι → E).hasFDerivAt).fderiv
-    · have h' : ¬ DifferentiableAt 𝕜 (f ∘ L) μ := fun h' ↦ h <| by
-        have := DifferentiableAt.comp (L μ) (g := f ∘ L) (by simpa using h')
-          (L.symm : (ι → E) →L[𝕜] ι → E).differentiableAt
-        simpa [Function.comp_def] using this
-      rw [fderiv_zero_of_not_differentiableAt h, fderiv_zero_of_not_differentiableAt h',
-        ContinuousLinearMap.zero_comp]
-  rw [show f ∘ L = fun ν ↦ f (ν ∘ σ) from funext fun v ↦ by rw [Function.comp_apply, hL],
-    hf.fderiv_eq, hL] at h
+  have h := (L : (ι → E) →L[𝕜] ι → E).fderiv_comp_right_of_rightInverse
+    (L.symm : (ι → E) →L[𝕜] ι → E) L.apply_symm_apply f μ
+  rw [show f ∘ (L : (ι → E) →L[𝕜] ι → E) = fun ν ↦ f (ν ∘ σ) from
+      funext fun v ↦ congrArg f (hL v), hf.fderiv_eq, ContinuousLinearEquiv.coe_coe, hL] at h
   rw [h, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hL]
   congr 1
   funext k
@@ -264,11 +256,9 @@ theorem HasFDerivAt.update_self {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     HasFDerivAt (fun x ↦ Function.update x i (w x))
       (ContinuousLinearMap.pi (Function.update (fun j ↦
         (ContinuousLinearMap.proj j : (∀ k, E k) →L[𝕜] E j)) i w')) x := by
-  -- Split off the replaced coordinate; `hasFDerivAt_pi` would need finitely many of them.
-  have h := (ContinuousLinearMap.pi (Function.update (fun j ↦
-    (ContinuousLinearMap.proj j : (∀ k, E k) →L[𝕜] E j)) i 0)).hasFDerivAt.add
-      ((ContinuousLinearMap.single 𝕜 E i).hasFDerivAt.comp x hw)
-  refine (h.congr_fderiv ?_).congr_of_eventuallyEq (.of_forall fun y ↦ funext fun j ↦ ?_)
-  · ext v j
-    rcases eq_or_ne j i with rfl | hj <;> simp [*]
-  · rcases eq_or_ne j i with rfl | hj <;> simp [*]
+  rw [hasFDerivAt_iff_isLittleOTVS, Asymptotics.isLittleOTVS_pi]
+  intro j
+  rcases eq_or_ne j i with rfl | hj
+  · simpa using hw.isLittleOTVS
+  · simpa [hj] using
+      ((ContinuousLinearMap.proj j : (∀ k, E k) →L[𝕜] E j).hasFDerivAt (x := x)).isLittleOTVS
