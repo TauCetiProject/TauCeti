@@ -48,6 +48,8 @@ measure `Z` and the stochastic integrals `∫ g dZ` of the classical spectral re
 
 ## Main results
 
+* `TauCeti.IsInnerStationary.continuousAt_autocov_zero_iff`: a stationary family is continuous
+  at `0` exactly when its autocovariance is.
 * `TauCeti.IsInnerStationary.autocov_eq_integral_spectralMeasure`: the spectral measure
   represents the autocovariance, `autocov X τ = ∫ exp (2πiτξ) dμ(ξ)`.
 * `MeasureTheory.Measure.eq_spectralMeasure` and
@@ -131,6 +133,21 @@ theorem IsInnerStationary.inner_eq_autocov (hX : IsInnerStationary ℂ X) (s t :
 theorem IsInnerStationary.autocov_neg (hX : IsInnerStationary ℂ X) (τ : ℝ) :
     autocov X (-τ) = conj (autocov X τ) := by
   simp only [autocov_def, hX.inner_neg]
+
+/-- **Mean-square continuity in terms of the autocovariance.** A stationary family is continuous at
+`0` exactly when its autocovariance is, because `‖X τ - X 0‖ ^ 2 = 2 re (C(0) - C(τ))`. -/
+theorem IsInnerStationary.continuousAt_autocov_zero_iff (hX : IsInnerStationary ℂ X) :
+    ContinuousAt (autocov X) 0 ↔ ContinuousAt X 0 := by
+  refine ⟨fun h => ?_, fun h => (hX.continuous_of_continuousAt_zero h).autocov.continuousAt⟩
+  have hsq (τ : ℝ) : ‖X τ - X 0‖ ^ 2 = 2 * (autocov X 0 - autocov X τ).re := by
+    rw [norm_sub_rev, norm_sub_sq (𝕜 := ℂ), hX.norm_apply_eq τ, ← autocov_def, autocov_zero,
+      sub_re, ← ofReal_pow, ofReal_re, RCLike.re_eq_complex_re]
+    ring
+  have hlim : Filter.Tendsto (fun τ => 2 * (autocov X 0 - autocov X τ).re) (nhds 0) (nhds 0) := by
+    simpa using (continuous_re.tendsto _).comp (h.tendsto.const_sub (autocov X 0)) |>.const_mul 2
+  simp_rw [← hsq] at hlim
+  rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
+  simpa only [Real.sqrt_sq (norm_nonneg _), Real.sqrt_zero] using hlim.sqrt
 
 /-- The time-reversed autocovariance of a stationary family is positive definite. -/
 theorem IsInnerStationary.isPositiveDefiniteSub_autocov_neg (hX : IsInnerStationary ℂ X) :

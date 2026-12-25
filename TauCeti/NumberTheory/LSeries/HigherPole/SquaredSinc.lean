@@ -64,6 +64,9 @@ controlled by boundary values of a Laplace transform on a compact segment only.
 * `integral_squaredSinc_tail_le`: the mass of `{v | a ≤ |v|}` is at most `2 / (π λ a)`.
 * `one_sub_le_intervalIntegral_squaredSinc`: the mass of `[-h, h]` is at least
   `1 - 2 / (π λ h)`.
+* `tendsto_integral_squaredSinc_smul`: the kernel is an approximate identity: its averages of a
+  bounded function continuous at the origin tend to the value there as `λ → ∞`.
+* `integrable_triangle`: the triangle `max 0 (1 - |y| / L)` is integrable for `L > 0`.
 * `fourier_triangle`: Mathlib's Fourier transform `𝓕` of the triangle `max 0 (1 - |y| / (2λ))` is
   `2π K_λ(2π ·)`.
 * `integral_exp_mul_I_mul_squaredSinc`: `∫ v, e^{i t v} K_λ(v) dv = max 0 (1 - |t| / (2λ))`.
@@ -283,6 +286,35 @@ theorem one_sub_le_intervalIntegral_squaredSinc (hell : 0 < ell) (hh : 0 < h) :
   have := integral_squaredSinc_tail_add_intervalIntegral hell hh
   linarith [integral_squaredSinc_tail_le hell.le hh]
 
+/-- **The kernel is an approximate identity.** For a bounded function `f` continuous at the origin,
+the averages `∫ v, K_λ(v) f(v) dv` tend to `f 0` as `λ → ∞`. -/
+theorem tendsto_integral_squaredSinc_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [CompleteSpace F] {f : ℝ → F} {M : ℝ} (hf : AEStronglyMeasurable f) (hM : ∀ v, ‖f v‖ ≤ M)
+    (h0 : ContinuousAt f 0) :
+    Tendsto (fun ell ↦ ∫ v, squaredSinc ell v • f v) atTop (𝓝 (f 0)) := by
+  -- In the variable `u = λ v` the kernel is fixed and `f (u / λ)` tends to `f 0`.
+  have hlim : Tendsto (fun ell : ℝ ↦ ∫ u, squaredSinc 1 u • f (ell⁻¹ * u)) atTop
+      (𝓝 (∫ u, squaredSinc 1 u • f 0)) := by
+    refine tendsto_integral_filter_of_dominated_convergence (fun u ↦ squaredSinc 1 u * M) ?_ ?_
+      ((integrable_squaredSinc 1).mul_const M) (ae_of_all _ fun u ↦ ?_)
+    · filter_upwards [eventually_gt_atTop 0] with ell hell
+      exact (continuous_squaredSinc 1).aestronglyMeasurable.smul (hf.comp_quasiMeasurePreserving
+        (Measure.quasiMeasurePreserving_smul volume (inv_ne_zero hell.ne')))
+    · refine .of_forall fun ell ↦ ae_of_all _ fun u ↦ ?_
+      rw [norm_smul, Real.norm_of_nonneg (squaredSinc_nonneg zero_le_one u)]
+      exact mul_le_mul_of_nonneg_left (hM _) (squaredSinc_nonneg zero_le_one u)
+    · refine (Tendsto.comp h0 ?_).const_smul _
+      simpa using tendsto_inv_atTop_zero.mul_const u
+  rw [integral_smul_const, squaredSinc_mass one_pos, one_smul] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with ell hell
+  have hscale (v : ℝ) : squaredSinc ell v = ell * squaredSinc 1 (ell * v) := by
+    simp only [squaredSinc_def, one_mul]
+    ring
+  have hsub := Measure.integral_comp_mul_left (fun u ↦ squaredSinc 1 u • f (ell⁻¹ * u)) ell
+  simp only [inv_mul_cancel_left₀ hell.ne', abs_of_pos (inv_pos.2 hell)] at hsub
+  simp_rw [hscale, mul_smul, integral_smul, hsub, smul_inv_smul₀ hell.ne']
+
 /-! ### The triangle formula -/
 
 /-- The triangle `1 - |y| / (2λ)` of `squaredSinc_fourier` has absolute value at most `1` on its
@@ -353,6 +385,13 @@ theorem fourierIntegral_probChar_triangle (hell : 0 ≤ ell) (t : ℝ) :
   push_cast
   ring
 
+/-- The triangle `max 0 (1 - |y| / L)` of positive width `L` is integrable. -/
+theorem integrable_triangle {L : ℝ} (hL : 0 < L) :
+    Integrable fun y : ℝ ↦ max 0 (1 - |y| / L) :=
+  Continuous.integrable_of_hasCompactSupport (by fun_prop) <|
+    HasCompactSupport.intro (isCompact_Icc (a := -L) (b := L)) fun _ hy ↦
+      max_zero_one_sub_abs_div_eq_zero_of_le hL (not_le.1 fun h ↦ hy (abs_le.1 h)).le
+
 /-- **The Fourier transform of the clipped triangle.** For `λ ≥ 0`, in Mathlib's normalisation
 `𝓕 f ξ = ∫ y, e^(-2π i y ξ) f y`, the triangle `max 0 (1 - |y| / (2λ))` has Fourier transform
 `2π K_λ(2π ξ)`. This is `fourierIntegral_probChar_triangle` at `t = 2π ξ`. At `λ = 0` the
@@ -391,13 +430,9 @@ inversion recovers it from the kernel. -/
 theorem integral_exp_mul_I_mul_squaredSinc (hell : 0 < ell) (t : ℝ) :
     ∫ v : ℝ, Complex.exp (t * v * Complex.I) * (squaredSinc ell v : ℂ) =
       ((max 0 (1 - |t| / (2 * ell)) : ℝ) : ℂ) := by
-  set f : ℝ → ℂ := fun y ↦ ((max 0 (1 - |y| / (2 * ell)) : ℝ) : ℂ) with hf
+  set f : ℝ → ℂ := fun y ↦ ((max 0 (1 - |y| / (2 * ell)) : ℝ) : ℂ)
   have hfc : Continuous f := by fun_prop
-  have hfi : Integrable f := hfc.integrable_of_hasCompactSupport
-    (HasCompactSupport.intro (isCompact_Icc (a := -(2 * ell)) (b := 2 * ell)) fun y hy ↦ by
-      simp only [hf]
-      rw [max_zero_one_sub_abs_div_eq_zero_of_le (by positivity)
-        (not_le.1 fun h ↦ hy (abs_le.1 h)).le, Complex.ofReal_zero])
+  have hfi : Integrable f := (integrable_triangle (by positivity)).ofReal
   have hFf : 𝓕 f = fun ξ ↦ ((2 * π * squaredSinc ell (2 * π * ξ) : ℝ) : ℂ) :=
     funext (fourier_triangle hell.le)
   have hFi : Integrable (𝓕 f) := by
