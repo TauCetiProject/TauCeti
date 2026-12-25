@@ -29,10 +29,13 @@ with a bound on the lower right difference quotients at every point.
 Without continuity, both one-sided derivatives must be controlled at every point:
 `monotoneOn_of_lowerDini_nonneg` shows that a function whose lower right Dini derivative is
 nonnegative on `[a, b)` and whose lower left Dini derivative is nonnegative on `(a, b]` is monotone
-on `[a, b]`. This is the monotonicity that Perron major and minor functions, which need not be
-continuous, rely on. The function equal to `0` for `x ≤ 0` and to `-1` for `x > 0` has both left
-Dini derivatives `0` everywhere, yet it is not monotone: its right difference quotients at `0` are
-`-1 / h`.
+on `[a, b]`. It follows from the mean value inequality `mul_sub_le_image_sub_of_le_lowerDini`
+(for `a ≤ b`, `m * (b - a) ≤ f b - f a` under the same two-sided hypotheses with bound `m`) applied
+with `m = 0` on each subinterval; the upper form of that inequality, with upper Dini derivatives
+bounded above, is `image_sub_le_mul_sub_of_upperDini_le`. Perron major and minor functions, which
+need not be continuous, rely on this monotonicity. The function equal to `0` for `x ≤ 0` and to
+`-1` for `x > 0` has both left Dini derivatives `0` everywhere, yet it is not monotone: its right
+difference quotients at `0` are `-1 / h`.
 
 ## Implementation notes
 
@@ -42,9 +45,11 @@ below `m` gives a function `g` with `g b < g a`. Some level strictly between the
 of reals is not. The last point of `[a, b]` at which `g` reaches that level lies in `(a, b)`
 outside the exceptional set, and the upper right Dini derivative of `f` there is below `m`.
 
-For `monotoneOn_of_lowerDini_nonneg`, tilting `f` by `t ↦ ε * t` with `ε > 0` makes it not
-decrease just to the right, and not increase just to the left, of every point; then
-`TauCeti.monotoneOn_Icc_of_eventually_le` applies, and `ε → 0`.
+For `mul_sub_le_image_sub_of_le_lowerDini`, fix `c < m`. The two Dini bounds let us apply
+`TauCeti.monotoneOn_Icc_of_eventually_le` to show that `t ↦ f t - c * t` is monotone on
+`[a, b]`. Comparing endpoint values gives `c * (b - a) ≤ f b - f a`. Letting `c` approach
+`m` from below gives the desired inequality. Applying it with `m = 0` on each subinterval
+proves `monotoneOn_of_lowerDini_nonneg`.
 
 ## References
 
@@ -157,16 +162,18 @@ theorem antitoneOn_of_lowerRightDini_nonpos {f : ℝ → ℝ} {D s : Set ℝ} (h
       simpa using hf' z (hint hz) hzs
   linarith
 
-/-- **Monotonicity without continuity.** A function whose lower right Dini derivative is
-nonnegative at every point of `[a, b)` and whose lower left Dini derivative is nonnegative at every
-point of `(a, b]` is monotone on `[a, b]`. -/
-theorem monotoneOn_of_lowerDini_nonneg {f : ℝ → ℝ} {a b : ℝ}
-    (hr : ∀ x ∈ Ico a b, 0 ≤ lowerRightDini f x)
-    (hl : ∀ x ∈ Ioc a b, 0 ≤ lowerLeftDini f x) : MonotoneOn f (Icc a b) := by
-  -- Tilted by a positive slope `ε`, `f` does not decrease to the right of any point of `[a, b)`
-  -- and does not increase to the left of any point of `(a, b]`, so it is monotone.
-  have htilt (ε : ℝ) (hε : 0 < ε) : MonotoneOn (fun t ↦ f t + ε * t) (Icc a b) := by
-    have hlt : ((-ε : ℝ) : EReal) < 0 := EReal.coe_lt_coe_iff.2 (neg_neg_iff_pos.2 hε)
+/-- **Mean value inequality without continuity.** Let `a ≤ b`. If `m` is at most the lower right
+Dini derivative of `f` at every point of `[a, b)` and at most its lower left Dini derivative at
+every point of `(a, b]`, then `m * (b - a) ≤ f b - f a`. No continuity is assumed. -/
+theorem mul_sub_le_image_sub_of_le_lowerDini {f : ℝ → ℝ} {a b m : ℝ} (hab : a ≤ b)
+    (hr : ∀ x ∈ Ico a b, (m : EReal) ≤ lowerRightDini f x)
+    (hl : ∀ x ∈ Ioc a b, (m : EReal) ≤ lowerLeftDini f x) :
+    m * (b - a) ≤ f b - f a := by
+  refine le_of_tendsto ((tendsto_id (x := 𝓝 m)).mul_const (b - a) |>.mono_left
+    (nhdsWithin_le_nhds (s := Iio m))) ?_
+  filter_upwards [self_mem_nhdsWithin] with c hc
+  have hlt : (c : EReal) < m := EReal.coe_lt_coe_iff.2 hc
+  have htilt : MonotoneOn (fun t ↦ f t - c * t) (Icc a b) := by
     refine TauCeti.monotoneOn_Icc_of_eventually_le (fun x hx ↦ ?_) fun x hx ↦ ?_
     · have hx' := hlt.trans_le (hr x hx)
       rw [lowerRightDini_def] at hx'
@@ -178,11 +185,34 @@ theorem monotoneOn_of_lowerDini_nonneg {f : ℝ → ℝ} {a b : ℝ}
       filter_upwards [eventually_lt_of_lt_liminf hx', self_mem_nhdsWithin] with y hy hyx
       have hs : (y - x) * slope f x y = f y - f x := sub_smul_slope f x y
       nlinarith [EReal.coe_lt_coe_iff.1 hy, sub_pos.2 (mem_Iio.1 hyx)]
-  -- Let the tilt `ε` tend to `0`.
-  refine monotoneOn_of_frequently_monotoneOn_of_tendsto (l := 𝓝[>] (0 : ℝ))
-    (F := fun ε t ↦ f t + ε * t)
-    (eventually_mem_nhdsWithin.mono fun ε hε ↦ htilt ε hε).frequently fun x _ ↦ ?_
-  simpa using ((tendsto_const_nhds (x := f x)).add
-    ((tendsto_id (x := 𝓝 (0 : ℝ))).mul_const x)).mono_left nhdsWithin_le_nhds
+  -- `change` unfolds the multiplication `(· * (b - a)) id c` of the limit statement
+  change c * (b - a) ≤ f b - f a
+  linarith [htilt (left_mem_Icc.2 hab) (right_mem_Icc.2 hab) hab]
+
+/-- **Mean value inequality without continuity, upper form.** Let `a ≤ b`. If the upper right Dini
+derivative of `f` is at most `M` at every point of `[a, b)` and its upper left Dini derivative is
+at most `M` at every point of `(a, b]`, then `f b - f a ≤ M * (b - a)`. No continuity is
+assumed. -/
+theorem image_sub_le_mul_sub_of_upperDini_le {f : ℝ → ℝ} {a b M : ℝ} (hab : a ≤ b)
+    (hr : ∀ x ∈ Ico a b, upperRightDini f x ≤ (M : EReal))
+    (hl : ∀ x ∈ Ioc a b, upperLeftDini f x ≤ (M : EReal)) :
+    f b - f a ≤ M * (b - a) := by
+  have h := mul_sub_le_image_sub_of_le_lowerDini (f := -f) (m := -M) hab
+    (fun x hx ↦ by rw [lowerRightDini_neg, EReal.coe_neg, EReal.neg_le_neg_iff]; exact hr x hx)
+    (fun x hx ↦ by rw [lowerLeftDini_neg, EReal.coe_neg, EReal.neg_le_neg_iff]; exact hl x hx)
+  simp only [Pi.neg_apply] at h
+  linarith
+
+/-- **Monotonicity without continuity.** A function whose lower right Dini derivative is
+nonnegative at every point of `[a, b)` and whose lower left Dini derivative is nonnegative at every
+point of `(a, b]` is monotone on `[a, b]`. -/
+theorem monotoneOn_of_lowerDini_nonneg {f : ℝ → ℝ} {a b : ℝ}
+    (hr : ∀ x ∈ Ico a b, 0 ≤ lowerRightDini f x)
+    (hl : ∀ x ∈ Ioc a b, 0 ≤ lowerLeftDini f x) : MonotoneOn f (Icc a b) := by
+  intro x hx y hy hxy
+  have h := mul_sub_le_image_sub_of_le_lowerDini (f := f) (m := 0) hxy
+    (fun z hz ↦ by simpa using hr z ⟨hx.1.trans hz.1, hz.2.trans_le hy.2⟩)
+    (fun z hz ↦ by simpa using hl z ⟨hx.1.trans_lt hz.1, hz.2.trans hy.2⟩)
+  simpa using h
 
 end TauCeti.Real

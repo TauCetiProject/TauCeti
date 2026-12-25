@@ -54,6 +54,9 @@ the adapted frame read through `π`.
 * `TauCeti.IsotropicSplitting.sliceDatum_homTarget_zero_apply`: the slice at `0` of the induced
   splitting of maps into a split space, on a function supported on the integral coordinates along
   the frame `K` of the adapted frame.
+* `TauCeti.IsotropicSplitting.sliceDatum_homSource_zero_apply`: the slice at `0` of the induced
+  splitting of maps out of a split space, on a function supported on the integral coordinates
+  along the dual frame `L^∨` of the adapted frame.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.apply_localDatum_homSource_standardColDatum`: the
   slice of the local datum of the standard column datum of `r Iᵀ`.
 
@@ -77,7 +80,9 @@ The zero slice of the splitting of `Hom(S, T′)` induced by a splitting `X` of 
 (`TauCeti.IsotropicSplitting.sliceDatum_homTarget_zero_apply`) is the outer integral over the
 frame variable in the second slice of `New.Exchange.exists_lineTerm_localDatum` in
 `src/Lib/SiegelWeil/Tower/LineGaussSums.lean` of the same repository and commit, which there is
-one integral over the frame of the composite splitting `New.Exchange.lineTermSplitting`.
+one integral over the frame of the composite splitting `New.Exchange.lineTermSplitting`; the zero
+slice of the splitting of `Hom(V, T)` induced by `D`
+(`TauCeti.IsotropicSplitting.sliceDatum_homSource_zero_apply`) is the same step for the dual term.
 -/
 
 public section
@@ -159,6 +164,12 @@ theorem adaptedFrame_dualL_apply (c : p) (i : n) :
     (adaptedFrame hD h).dualL c i = π (star (D.finiteSplitting.k i c)) := by
   rw [adaptedFrame_dualL, Matrix.map_apply, lCoord_def, Matrix.mul_one, conjTranspose_apply]
 
+/-- The entries of the frame `K` of the adapted frame are the conjugates of those of the finite
+coordinate `lCoord`, read through `π`. -/
+theorem map_star_finiteSplitting_lCoord (c : p) (i : n) :
+    π (star (D.finiteSplitting.lCoord c i)) = (adaptedFrame hD h).K i c := by
+  rw [lCoord_def, Matrix.mul_one, conjTranspose_apply, star_star, adaptedFrame_K, map_apply]
+
 /-- The dual rows `I^∨` of the adapted frame read through `π` are the transpose of the block `I` of
 the adapted frame read through `π ∘ conj`: both are read from `x⁻¹ ι x₀`, whose coordinates are its
 conjugate transpose. -/
@@ -206,29 +217,50 @@ theorem sliceDatum_homTarget_zero_apply (Ψ : (m' × n → 𝔸ᶠ[E]) → ℂ) 
     (y : m × n → 𝔸ᶠ[E]) :
     (X.homTarget S).sliceDatum 1 (S.homTargetScaling q) W A Ψ 0 y =
       Ψ₀ (of fun i j ↦ π (y (i, j))) := by
-  have := h.isTopologicalRing
-  have := h.secondCountableTopology
-  borelize F
-  -- Integrate against an additive Haar measure giving `O` mass one.
-  obtain ⟨μ, _, hμ⟩ := h.exists_isAddHaarMeasure_eq_one
-  have := h.sigmaFinite μ (by rw [hμ]; exact ENNReal.one_ne_top)
-  set B : Set (q × n → F) := Set.univ.pi fun _ ↦ (O : Set F)
-  have hB : MeasurableSet B := MeasurableSet.univ_pi fun _ ↦ h.isOpen.measurableSet
-  rw [sliceDatum_apply_eq_integral_of_comp W μ h hμ
-    (G := B.indicator fun _ ↦ Ψ₀ (of fun i j ↦ π (y (i, j))))
-    (measurable_const.indicator hB) 0 y fun w ↦ ?_]
-  · simp only [Pi.zero_apply, star_zero, map_zero, zero_mul, AddChar.map_zero_eq_one,
-      Circle.coe_one, Finset.prod_const_one, one_mul]
-    rw [integral_indicator hB, setIntegral_const, measureReal_def, Measure.pi_pi]
-    simp [hμ]
-  · rw [hΨ (π ∘ w) (of fun i j ↦ π (y (i, j))) _ ?_, Set.indicator_apply]
-    · simp [B]
-    ext i
-    rw [Function.comp_apply, finFrameVector_def, RingHom.map_mulVec, Sum.comp_elim,
-      Sum.comp_elim, adelicFramesAt_homTarget_one_homTargetScaling_snd_map_mulVec]
-    simp [adaptedFrame_K, adaptedFrame_I, Matrix.mul_apply]
+  refine sliceDatum_apply_zero_eq_of_finFrameVector_eq_ite W h fun w ↦ ?_
+  rw [hΨ (π ∘ w) (of fun i j ↦ π (y (i, j))) _ ?_]
+  · rfl
+  ext i
+  rw [Function.comp_apply, finFrameVector_def, RingHom.map_mulVec, Sum.comp_elim, Sum.comp_elim,
+    adelicFramesAt_homTarget_one_homTargetScaling_snd_map_mulVec]
+  simp [adaptedFrame_K, adaptedFrame_I, Matrix.mul_apply]
 
 end Target
+
+/-! ### The zero slice of maps out of a split space -/
+
+section Source
+
+variable {m : Type*} [Fintype m] [DecidableEq m] {t : m → ℤˣ} {T : FramedHermitianSpace E t}
+  (hD : IsBaseAdapted V V₀ D) (h : ReadsAt O A π) {Φ : CMType E} (W : WeilData Φ)
+
+open scoped Classical in
+/-- **The zero slice of maps out of a split space, on a function supported on integral frame
+coordinates.** Let `D` split `V` over `V₀`, base-adapted, with adapted frame `(K | I | L)` and
+dual frame `(K^∨; I^∨; L^∨)` read through `π`. If a function `Ψ` on the `m × n` adelic matrices
+takes the value `Ψ₀(Y)` at every `y′` read through `π` as `Y I^∨ + Z L^∨` with `Z` integral, and
+`0` at those with `Z` not integral, then the slice at `0` of the induced splitting of `Hom(V, T)`
+over `Hom(V₀, T)`, seen from `1` and scaled by `(x_T*)⁻¹ ⊗ 1`, sends `Ψ` to the function
+`y ↦ Ψ₀(π ∘ y)`. -/
+theorem sliceDatum_homSource_zero_apply (Ψ : (m × n → 𝔸ᶠ[E]) → ℂ) (Ψ₀ : Matrix m n₀ F → ℂ)
+    (hΨ : ∀ (Z : m × p → F) (Y : Matrix m n₀ F) (y' : m × n → 𝔸ᶠ[E]),
+      π ∘ y' = (fun i ↦ (Y * (adaptedFrame hD h).dualI +
+        of (fun i c ↦ Z (i, c)) * (adaptedFrame hD h).dualL : Matrix m n F) i.1 i.2) →
+      Ψ y' = if ∀ j, Z j ∈ O then Ψ₀ Y else 0)
+    (y : m × n₀ → 𝔸ᶠ[E]) :
+    (D.homSource T).sliceDatum 1 (T.homScaling p) W A Ψ 0 y =
+      Ψ₀ (of fun i j ↦ π (y (i, j))) := by
+  -- `F` is commutative, since `π` reads `A`.
+  let : CommRing F := { ‹Ring F› with mul_comm := fun a b ↦ (h.commute a b).eq }
+  refine sliceDatum_apply_zero_eq_of_finFrameVector_eq_ite W h fun w ↦ ?_
+  rw [hΨ (π ∘ w) (of fun i j ↦ π (y (i, j))) _ ?_]
+  · rfl
+  ext i
+  rw [Function.comp_apply, finFrameVector_def, RingHom.map_mulVec, Sum.comp_elim, Sum.comp_elim,
+    adelicFramesAt_homSource_one_homScaling_snd_map_mulVec]
+  simp [adaptedFrame_dualI, adaptedFrame_dualL, Matrix.mul_apply]
+
+end Source
 
 /-! ### The slice of a standard local datum -/
 

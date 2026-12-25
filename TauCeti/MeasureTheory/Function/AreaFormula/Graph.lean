@@ -139,7 +139,6 @@ theorem lintegral_normalGraphEmbedding_image_eq_lintegral_sqrt_one_add_norm_fder
       ∫⁻ x in s, ENNReal.ofReal (Real.sqrt (1 + ‖fderiv ℝ φ x‖ ^ 2)) *
         g (normalGraphEmbedding φ x) := by
   rw [lintegral_image_eq_lintegral_normDet_fderiv_mul (f := normalGraphEmbedding φ) hs
-    (fun x hx => (hφ x hx).hasFDerivAt.normalGraphEmbedding.differentiableAt)
     (fun x hx => (hφ x hx).injective_fderiv_normalGraphEmbedding)
     (injective_normalGraphEmbedding φ).injOn]
   exact setLIntegral_congr_fun hs fun x hx => by
@@ -168,7 +167,6 @@ theorem integrableOn_normalGraphEmbedding_image_iff_integrableOn_sqrt_one_add_no
         g (normalGraphEmbedding φ x)) s := by
   rw [integrableOn_image_iff_integrableOn_normDet_fderiv_smul
     (f := normalGraphEmbedding φ) hs
-    (fun x hx => (hφ x hx).hasFDerivAt.normalGraphEmbedding.differentiableAt)
     (fun x hx => (hφ x hx).injective_fderiv_normalGraphEmbedding)
     (injective_normalGraphEmbedding φ).injOn]
   exact integrableOn_congr_fun (fun x hx => by
@@ -186,7 +184,6 @@ theorem integral_normalGraphEmbedding_image_eq_integral_sqrt_one_add_norm_fderiv
       ∫ x in s, Real.sqrt (1 + ‖fderiv ℝ φ x‖ ^ 2) •
         g (normalGraphEmbedding φ x) := by
   rw [integral_image_eq_integral_normDet_fderiv_smul (f := normalGraphEmbedding φ) hs
-    (fun x hx => (hφ x hx).hasFDerivAt.normalGraphEmbedding.differentiableAt)
     (fun x hx => (hφ x hx).injective_fderiv_normalGraphEmbedding)
     (injective_normalGraphEmbedding φ).injOn]
   apply setIntegral_congr_fun hs
@@ -481,7 +478,6 @@ theorem lintegral_graph_image_eq_lintegral_sqrt_det_mul (hφ : LocallyLipschitzO
   have himg := ((hφ.mono hsU).hasLusinN_graph.image_ae_eq_image_of_subset
     inter_subset_left hsD).symm
   rw [setLIntegral_congr himg, TauCeti.lintegral_image_eq_lintegral_normDet_fderiv_mul hD
-    (fun x hx ↦ hx.2.hasFDerivAt.graph.differentiableAt)
     (fun x hx ↦ by rw [hx.2.fderiv_graph]; exact ContinuousLinearMap.injective_graphL _)
     (fun x _ y _ hxy ↦ congrArg Prod.fst (WithLp.toLp_injective 2 hxy)) g,
     ← setLIntegral_congr hsD]

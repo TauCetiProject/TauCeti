@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.ProjectiveLine
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Rational
-public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.NegativeTwist
+public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.TwistingSheaf.NegativeTwist
 
 /-!
 # The normalized trace on projective-line differentials

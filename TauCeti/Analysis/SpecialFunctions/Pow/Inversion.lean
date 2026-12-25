@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
@@ -83,10 +84,8 @@ theorem neg_cpow_mul_one_sub_inv_cpow {z : ℂ} (hz : -z ∈ slitPlane) (p : ℂ
   have hne := slitPlane_ne_zero (one_sub_mem_slitPlane_of_neg_mem_slitPlane hz)
   have hi := one_sub_inv_mem_slitPlane_of_neg_mem_slitPlane hz
   have h := one_sub_inv_cpow hne p
-  have harg : 1 - (1 - z)⁻¹ = (1 - z⁻¹)⁻¹ := by
-    have hne' : z - 1 ≠ 0 := sub_ne_zero.mpr (sub_ne_zero.mp hne).symm
-    field_simp
-    ring
+  have harg : 1 - (1 - z)⁻¹ = (1 - z⁻¹)⁻¹ :=
+    eq_inv_of_mul_eq_one_left (TauCeti.one_sub_mul_one_sub_inv_eq_one hz₀ (inv_mul_cancel₀ hne))
   have heq : (1 - z⁻¹) ^ p = ((-z) ^ p)⁻¹ * (1 - z) ^ p := by
     simpa only [harg, inv_cpow _ _ (slitPlane_arg_ne_pi hi), sub_sub_cancel_left, cpow_neg,
       mul_inv, inv_inv] using congrArg Inv.inv h

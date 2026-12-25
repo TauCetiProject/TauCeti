@@ -90,10 +90,7 @@ theorem measurePreserving_restrictAt_finiteAdeleHaar_restrict :
   set S : Set (HeightOneSpectrum (𝓞 K)) := ↑T
   set μ := Measure.pi fun v : S ↦ localAddHaar (v.val.adicCompletion K)
   have hμ : μ (piIntegers K S) = 1 := by
-    have hO : (piIntegers K S : Set (∀ v : S, v.val.adicCompletion K)) =
-        univ.pi fun v : S ↦ (v.val.adicCompletionIntegers K : Set (v.val.adicCompletion K)) :=
-      Set.ext fun y ↦ by simp [mem_piIntegers]
-    rw [hO, Measure.pi_pi]
+    rw [coe_piIntegers_eq_pi, Measure.pi_pi]
     exact Finset.prod_eq_one fun v _ ↦ v.val.localAddHaar_adicCompletionIntegers
   -- Read a finite adele as a vector indexed by `Unit`, and apply the vector form.
   have h₁ := (measurePreserving_funUnique (finiteAdeleHaar K) Unit).symm.restrict_preimage_emb

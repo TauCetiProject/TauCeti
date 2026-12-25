@@ -122,10 +122,7 @@ theorem hasLaw_immigrationKernel_apply (ν ρ : Measure ℕ) [IsProbabilityMeasu
       ((Measure.infinitePi fun _ : ℕ => ν).prod ρ) := by
   have hrow : HasLaw (fun v : ℕ → ℕ => ∑ i ∈ range x, v i) (ν.convolutionPower x)
       (Measure.infinitePi fun _ : ℕ => ν) := by
-    simpa only [card_range, sum_fn, id_eq] using
-      (iIndepFun_infinitePi (P := fun _ : ℕ => ν) (X := fun _ => (id : ℕ → ℕ))
-        fun _ => measurable_id).hasLaw_finset_sum_convolutionPower
-        (fun i => (measurePreserving_eval_infinitePi (fun _ : ℕ => ν) i).hasLaw) (range x)
+    simpa only [card_range] using ν.hasLaw_finset_sum_infinitePi_convolutionPower (range x)
   have hmeas : Measurable fun v : ℕ → ℕ => ∑ i ∈ range x, v i := by fun_prop
   refine ⟨by fun_prop, ?_⟩
   -- The law is the image of `(infinitePi ν).prod ρ` under the sum of the first `x` offspring counts

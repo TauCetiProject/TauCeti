@@ -8,21 +8,24 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Topology.Algebra.Module.Cardinality
-import TauCeti.Analysis.Complex.NormSq
+import TauCeti.Algebra.Field.Basic
+import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.EulerTransformation
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Transformations
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.SolutionPairs.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Inversion
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 
 /-!
-# Linear transformations and connection formulas of the Gauss function on the cut plane
+# Connection formulas of the Gauss function on the cut plane
 
 Write `𝐅(a, b; c; z) = Complex.regularizedGaussHypergeometric a b c z` for the principal branch of
-the regularized Gauss function on the cut plane `1 - z ∈ slitPlane`. This file proves the Euler
-and Pfaff transformations on the cut plane, the four basic connection formulas, which express
+the regularized Gauss function on the cut plane `1 - z ∈ slitPlane`. This file proves the four basic
+connection formulas, which express
 `𝐅(a, b; c; z)` through two functions of `1 - z`, of `(1 - z)⁻¹`, of `z⁻¹` or of `1 - z⁻¹`, and
 the jump of `𝐅(a, b; c; ·)` across the cut `(1, ∞)`.
 
@@ -41,8 +44,6 @@ follows from the neighbouring values of `c` by the maximum principle.
 
 ## Main results
 
-* `Complex.regularizedGaussHypergeometric_euler`, `Complex.regularizedGaussHypergeometric_pfaff`:
-  DLMF 15.8.1.
 * `Complex.regularizedGaussHypergeometric_connection_infty`: DLMF 15.8.2, argument `z⁻¹`.
 * `Complex.regularizedGaussHypergeometric_connection_inv_one_sub`: DLMF 15.8.3, argument
   `(1 - z)⁻¹`.
@@ -73,50 +74,6 @@ open scoped Topology Real
 namespace Complex
 
 variable {a b c z : ℂ}
-
-/-! ### The Euler and Pfaff transformations -/
-
-/-- **Euler's transformation** (DLMF 15.8.1) on the cut plane, for all complex `a`, `b`, `c`:
-`𝐅(a, b; c; z) = (1 - z)^{c - a - b} 𝐅(c - a, c - b; c; z)`. Off the cut plane both sides are
-`0`. -/
-theorem regularizedGaussHypergeometric_euler (a b c z : ℂ) :
-    regularizedGaussHypergeometric a b c z =
-      (1 - z) ^ (c - a - b) * regularizedGaussHypergeometric (c - a) (c - b) c z := by
-  by_cases hz : 1 - z ∉ slitPlane
-  · simp only [regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane hz, mul_zero]
-  rw [not_not] at hz
-  refine eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball
-    (g := fun w => (1 - w) ^ (c - a - b) * regularizedGaussHypergeometric (c - a) (c - b) c w)
-    (analyticOnNhd_regularizedGaussHypergeometric a b c) (fun w hw => ?_) (fun w hw => ?_) hz
-  · exact ((analyticAt_const.sub analyticAt_id).cpow analyticAt_const hw).mul
-      (analyticOnNhd_regularizedGaussHypergeometric _ _ _ w hw)
-  · have hw' := mem_ball_zero_iff.mp hw
-    simp only [regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ hw']
-    exact regularizedGaussHGFun_euler a b c hw'
-
-/-- **Pfaff's transformation** (DLMF 15.8.1) on the cut plane, for all complex `a`, `b`, `c`:
-`𝐅(a, b; c; z) = (1 - z)^{-a} 𝐅(a, c - b; c; z / (z - 1))`. -/
-theorem regularizedGaussHypergeometric_pfaff (a b c : ℂ) {z : ℂ} (hz : 1 - z ∈ slitPlane) :
-    regularizedGaussHypergeometric a b c z =
-      (1 - z) ^ (-a) * regularizedGaussHypergeometric a (c - b) c (z / (z - 1)) := by
-  have hg : AnalyticOnNhd ℂ
-      (fun w => (1 - w) ^ (-a) * regularizedGaussHypergeometric a (c - b) c (w / (w - 1)))
-      {w | 1 - w ∈ slitPlane} := fun w hw => by
-    have hw₁ : w - 1 ≠ 0 := sub_ne_zero.mpr (sub_ne_zero.mp (slitPlane_ne_zero hw)).symm
-    exact ((analyticAt_const.sub analyticAt_id).cpow analyticAt_const hw).mul
-      ((analyticOnNhd_regularizedGaussHypergeometric _ _ _ _
-        (one_sub_div_sub_one_mem_slitPlane hw)).comp
-        (f := fun w => w / (w - 1)) (analyticAt_id.div (analyticAt_id.sub analyticAt_const) hw₁))
-  refine (analyticOnNhd_regularizedGaussHypergeometric a b c).eqOn_of_preconnected_of_eventuallyEq
-    hg isPreconnected_setOf_one_sub_mem_slitPlane (z₀ := 0) (by simp) ?_ hz
-  have hre : ∀ᶠ w : ℂ in 𝓝 0, w.re < 1 / 2 :=
-    continuous_re.continuousAt.eventually_lt_const (by simp)
-  filter_upwards [hre, Metric.ball_mem_nhds (0 : ℂ) one_pos] with w hwre hw
-  have hw' := mem_ball_zero_iff.mp hw
-  rw [regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ hw',
-    regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _
-      (norm_div_sub_one_lt_one_of_re_lt_half hwre)]
-  exact regularizedGaussHGFun_pfaff_of_re_lt_half a b c hw' hwre
 
 /-! ### The connection formula at `1` on the unit disks -/
 
@@ -379,12 +336,14 @@ theorem regularizedGaussHypergeometric_connection_inv_one_sub (a b c : ℂ) {z :
           regularizedGaussHypergeometric b (c - a) (b - a + 1) (1 - z)⁻¹ := by
   have hz₁ := one_sub_mem_slitPlane_of_neg_mem_slitPlane hz
   have hne := slitPlane_ne_zero hz₁
-  have hw₁ := one_sub_div_sub_one hne
+  have hw₁ : 1 - z / (z - 1) = (1 - z)⁻¹ := by
+    rw [← neg_sub 1 z, div_neg, sub_neg_eq_add, TauCeti.one_add_div_one_sub hne]
   have hw : z / (z - 1) ∈ slitPlane := by
     have h : z / (z - 1) = (1 - z⁻¹)⁻¹ := by
       have hz₀ := neg_ne_zero.mp (slitPlane_ne_zero hz)
-      have hz₂ : z - 1 ≠ 0 := sub_ne_zero.mpr (sub_ne_zero.mp hne).symm
-      field_simp
+      exact eq_inv_of_mul_eq_one_right (by
+        simpa only [one_div] using TauCeti.one_sub_one_div_mul_div_sub_one hz₀
+          (sub_ne_zero.mp hne).symm)
     rw [h, inv_mem_slitPlane_iff]
     exact one_sub_inv_mem_slitPlane_of_neg_mem_slitPlane hz
   have h := regularizedGaussHypergeometric_connection_one a (c - b) c hw
@@ -447,10 +406,7 @@ private theorem sub_eq_jump {w w' : ℂ} (hs : sin (π * (c - a - b)) ≠ 0) (hw
     mem_slitPlane_pair_of_im_ne_zero (v := 1 + v) (by simpa)
   have h := regularizedGaussHypergeometric_connection_one a b c (hmem hw.ne').1 (hmem hw.ne').2
   have h' := regularizedGaussHypergeometric_connection_one a b c (hmem hw'.ne).1 (hmem hw'.ne).2
-  have harg : 0 < arg w := lt_of_le_of_ne (arg_nonneg_iff.mpr hw.le) fun h => by
-    rw [eq_comm, arg_eq_zero_iff] at h
-    exact hw.ne' h.2
-  rw [sub_add_cancel_left, TauCeti.neg_cpow_of_arg_pos harg] at h
+  rw [sub_add_cancel_left, TauCeti.neg_cpow_of_arg_pos (arg_pos_of_im_pos hw)] at h
   rw [sub_add_cancel_left, TauCeti.neg_cpow_of_arg_nonpos (arg_neg_iff.mpr hw').le] at h'
   unfold jump
   rw [← inv_div, eq_inv_mul_iff_mul_eq₀ (div_ne_zero hs (by simp))]
