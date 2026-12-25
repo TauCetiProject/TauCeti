@@ -173,11 +173,7 @@ coefficients, `X ∑_{n < N} s_n X ^ n P_n = ∑_{n < N} b_n P_n - (∑_{n < N} 
 theorem X_mul_sum_sum_mul_X_pow_mul_factorialPoly (b : ℕ → R[X]) (N : ℕ) :
     X * ∑ n ∈ range N, (∑ m ∈ range (n + 1), b m) * X ^ n * factorialPoly R n =
       ∑ n ∈ range N, b n * factorialPoly R n - (∑ n ∈ range N, b n) * factorialPoly R N := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    simp only [sum_range_succ _ N, mul_add, ih, factorialPoly_succ]
-    ring
+  simpa only [factorialPoly_eq_qPochhammer] using mul_sum_sum_mul_pow_mul_qPochhammer X X b N
 
 /-- The factorial polynomial commutes with coefficient change. -/
 @[simp]
