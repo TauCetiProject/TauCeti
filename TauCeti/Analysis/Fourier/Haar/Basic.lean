@@ -73,6 +73,22 @@ theorem haarStep_eq_zero_of_notMem_Ico {x : ℝ} (hx : x ∉ Ico (0 : ℝ) 1) : 
   simp only [mem_Ico] at hx
   split_ifs <;> grind
 
+/-- The support of the Haar step lies in the half-open unit interval. -/
+theorem support_haarStep_subset : Function.support haarStep ⊆ Ico 0 1 :=
+  Function.support_subset_iff'.2 fun _ ↦ haarStep_eq_zero_of_notMem_Ico
+
+/-- The Haar step has norm at most one everywhere. -/
+theorem norm_haarStep_le (x : ℝ) : ‖haarStep x‖ ≤ 1 := by
+  rw [haarStep_apply]
+  split_ifs <;> norm_num
+
+/-- The square of the Haar step is one on the half-open unit interval. -/
+theorem haarStep_mul_self_of_mem_Ico {x : ℝ} (hx : x ∈ Ico (0 : ℝ) 1) :
+    haarStep x * haarStep x = 1 := by
+  rw [haarStep_apply]
+  split_ifs <;> norm_num at *
+  grind [hx.1, hx.2]
+
 section Depth
 
 variable {d : ℕ} {c : ℕ → ℝ} {k : ℝ → ℝ}
