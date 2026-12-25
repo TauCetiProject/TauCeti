@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.MvPolynomial.Quotient.Polystable.Character
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Polystable.Tower
 import TauCeti.Algebra.DirectSum.Component
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.RingTheory.Idempotents.Module
 
 /-!
 # Projection traces of completed polystable blocks
@@ -244,11 +245,8 @@ theorem isInternal_completedCharacterSummand [DecidableEq (Character σ n)] (b :
     DirectSum.IsInternal (completedCharacterSummand (σ := σ) I n b) := by
   classical
   let := Fintype.ofFinite (Character σ n)
-  refine DirectSum.isInternal_range_of_sum_eq (p := fun χ ↦ mapExtended I (component n b χ))
-    Finset.univ (fun χ y ↦ ?_) (fun χ ψ h y ↦ ?_) (fun y ↦ ?_)
-  · rw [mapExtended_comp]
-    refine congrArg (fun f ↦ mapExtended I f y) (LinearMap.ext fun x ↦ ?_)
-    exact component_eq_self n (component_mem n χ x)
+  refine isInternal_range_of_sum_eq (p := fun χ ↦ mapExtended I (component n b χ))
+    Finset.univ (fun χ ψ h y ↦ ?_) (fun y ↦ ?_)
   · refine AdicCompletion.ext fun d ↦ ?_
     obtain ⟨z, hz⟩ := Submodule.Quotient.mk_surjective _ (y.val d)
     rw [val_mapExtended_of_eq_mk I _ (val_mapExtended_of_eq_mk I _ hz.symm),
