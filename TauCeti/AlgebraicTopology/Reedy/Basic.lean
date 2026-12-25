@@ -10,12 +10,15 @@ public import Mathlib.AlgebraicTopology.Reedy.Basic
 /-!
 # Reedy categories with automorphisms
 
-Mathlib's `HomotopicalAlgebra.ReedyStructure W₁ W₂ α` describes *strict* Reedy categories: every
-morphism factors in exactly one way as a morphism of `W₁` followed by one of `W₂`, which forces
-every isomorphism to be an identity. This file defines the more general structure in which objects
-may have non-identity automorphisms, and distinct objects may be isomorphic. The degree-lowering
-class `W₁` and the degree-raising class `W₂` then meet in the class of all isomorphisms, and
-factorizations are unique only up to an isomorphism of the middle object.
+Mathlib's `HomotopicalAlgebra.ReedyStructure W₁ W₂ α` describes *strict* Reedy categories.
+Every non-identity morphism in `W₁` strictly lowers degree, and every non-identity morphism
+in `W₂` strictly raises degree. Every morphism factors uniquely as a morphism in `W₁` followed
+by one in `W₂`. Together these conditions force every isomorphism to be an identity.
+
+`TauCeti.ReedyData` imposes the strict degree inequalities only on non-invertible morphisms.
+Objects may have non-identity automorphisms, and distinct objects may be isomorphic. The two
+classes meet in the class of all isomorphisms, and factorizations are unique only up to an
+isomorphism of the middle object.
 
 For example, a groupoid, with both classes consisting of all morphisms and a constant degree, is a
 Reedy category in this sense, and it is strict only when all its morphisms are identities.
