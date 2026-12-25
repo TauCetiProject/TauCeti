@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Bundle
+public import Mathlib.LinearAlgebra.Matrix.Defs
 public import Mathlib.RingTheory.LocalRing.Pullback
 public import Mathlib.Topology.Category.CompHaus.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
+public import TauCeti.RingTheory.MilnorSquare.PatchedModule
+public import TauCeti.RingTheory.Pullback
 public import TauCeti.Topology.ContinuousMap.Algebra
 public import TauCeti.Topology.ContinuousMap.Compact
 public import TauCeti.Topology.Instances.Shrink
@@ -38,6 +42,11 @@ correspond to modules over `C(X, A)` and `C(Y, A)` glued along `C(S, A)`.
 * `CompHaus.continuousMapPushoutAlgEquiv i j R A`: the `R`-algebra isomorphism of
   `C(pushout i j, A)` with the fibre product `AlgHom.pullback` of the restrictions
   `C(X, A) → C(S, A)` and `C(Y, A) → C(S, A)`.
+* `CompHaus.compRightRingHom A f`: precomposition with `f` as a ring homomorphism, and
+  `CompHaus.continuousMapPushoutRingEquiv i j A`: the same identification for the fibre product
+  `RingHom.pullback` of rings. For commutative `A`,
+  `CompHaus.continuousMapPushoutOpRingEquiv i j A` is the same map onto the opposite of the fibre
+  product, whose left modules are the right modules over the fibre product.
 
 ## Main results
 
@@ -45,6 +54,10 @@ correspond to modules over `C(X, A)` and `C(Y, A)` glued along `C(S, A)`.
   `Y`.
 * `CompHaus.continuousMap_pushout_ext`: continuous maps on `pushout i j` are determined by their
   restrictions to `X` and `Y`.
+* `CompHaus.exists_continuous_section_pushout`: continuous sections along the two legs that agree
+  over `S` glue to a continuous section over the pushout, for a family with Hausdorff total space.
+* `CompHaus.mem_patchedSubgroup_compRightRingHom_iff`: membership in the patched module
+  `RingHom.patchedSubgroup` of rings of functions, read pointwise on `S`.
 * `CompHaus.norm_continuousMap_pushout_eq_max`: for a seminormed additive group `E`, the supremum
   norm of `f : C(pushout i j, E)` is the maximum of the norms of its restrictions to `X` and `Y`.
   `CompHaus.norm_coe_continuousMapPushoutAlgEquiv_apply` restates this for the algebra isomorphism.
@@ -74,7 +87,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits
+open Bundle CategoryTheory Limits
 
 namespace CompHaus
 
@@ -176,6 +189,35 @@ theorem continuousMapPushoutDesc_inr (f : C(X, T)) (g : C(Y, T)) (h : ∀ s, f (
     (y : Y) : continuousMapPushoutDesc i j f g h (pushout.inr i j y) = g y := by
   simp [continuousMapPushoutDesc, descCompact_inr]
 
+variable {i j} in
+/-- **Gluing sections over a pushout.** Let `E` be a family of types over the pushout of two maps of
+compact Hausdorff spaces, with a Hausdorff topology on its total space. Continuous families `a x`
+and `b y` of points of the fibres over the images of `x ∈ X` and `y ∈ Y` that agree over `S` come
+from a continuous section of `E`. For a fibre bundle with Hausdorff model fibre the total space is
+Hausdorff by `TauCeti.FiberBundle.t2Space_totalSpace`. -/
+theorem exists_continuous_section_pushout {F : Type*} {E : ↥(pushout i j : CompHaus.{u}) → Type*}
+    [TopologicalSpace (TotalSpace F E)] [T2Space (TotalSpace F E)]
+    {a : ∀ x, E (pushout.inl i j x)} {b : ∀ y, E (pushout.inr i j y)}
+    (ha : Continuous fun x ↦ TotalSpace.mk' F (pushout.inl i j x) (a x))
+    (hb : Continuous fun y ↦ TotalSpace.mk' F (pushout.inr i j y) (b y))
+    (hab : ∀ s, TotalSpace.mk' F (pushout.inl i j (i s)) (a (i s)) =
+      TotalSpace.mk' F (pushout.inr i j (j s)) (b (j s))) :
+    ∃ σ : ∀ m, E m, Continuous (fun m ↦ TotalSpace.mk' F m (σ m)) ∧
+      (∀ x, σ (pushout.inl i j x) = a x) ∧ ∀ y, σ (pushout.inr i j y) = b y := by
+  let H : C((pushout i j : CompHaus.{u}), TotalSpace F E) :=
+    continuousMapPushoutDesc i j ⟨_, ha⟩ ⟨_, hb⟩ hab
+  have hl (x : X) : H (pushout.inl i j x) = TotalSpace.mk' F _ (a x) :=
+    continuousMapPushoutDesc_inl i j _ _ hab x
+  have hr (y : Y) : H (pushout.inr i j y) = TotalSpace.mk' F _ (b y) :=
+    continuousMapPushoutDesc_inr i j _ _ hab y
+  have hσ (m : (pushout i j : CompHaus.{u})) : ∃ e : E m, TotalSpace.mk' F m e = H m := by
+    obtain ⟨x, rfl⟩ | ⟨y, rfl⟩ := pushout_jointly_surjective i j m
+    exacts [⟨a x, (hl x).symm⟩, ⟨b y, (hr y).symm⟩]
+  choose σ hσ using hσ
+  exact ⟨σ, H.continuous.congr fun m ↦ (hσ m).symm,
+    fun x ↦ TotalSpace.mk_inj.1 ((hσ _).trans (hl x)),
+    fun y ↦ TotalSpace.mk_inj.1 ((hσ _).trans (hr y))⟩
+
 end Glue
 
 /-- For a seminormed additive group `E`, the supremum norm of a function on the pushout is the
@@ -271,6 +313,154 @@ theorem surjective_compRightAlgHom_of_injective [TietzeExtension.{u} A]
     ((ConcreteCategory.hom i).continuous.isClosedEmbedding hi)
 
 end Algebra
+
+section Ring
+
+variable (A : Type*) [Ring A] [TopologicalSpace A] [IsTopologicalRing A]
+
+/-- Precomposition of `A`-valued continuous functions with a map `f : S ⟶ X` of compact Hausdorff
+spaces, as a ring homomorphism `C(X, A) → C(S, A)`. This is `ContinuousMap.compRightAlgHom` as a
+homomorphism of rings; for `f` injective it is restriction to `S`. -/
+def compRightRingHom (f : S ⟶ X) : C(X, A) →+* C(S, A) :=
+  (ContinuousMap.compRightAlgHom ℤ A (ConcreteCategory.hom (C := CompHaus.{u}) f)).toRingHom
+
+@[simp]
+theorem compRightRingHom_apply_apply (f : S ⟶ X) (g : C(X, A)) (s : S) :
+    compRightRingHom A f g s = g (f s) :=
+  (rfl)
+
+/-- `CompHaus.compRightRingHom A f` is precomposition with `f`. Rewriting with this lemma turns
+surjectivity of the restriction into the statement of `CompHaus.surjective_comp_of_injective`. -/
+theorem coe_compRightRingHom (f : S ⟶ X) :
+    ⇑(compRightRingHom A f) = fun g : C(X, A) ↦
+      g.comp (ConcreteCategory.hom (C := CompHaus.{u}) f) :=
+  (rfl)
+
+variable {i j A} in
+/-- A pair of functions lies in the fibre product of the restrictions along `i` and `j` exactly when
+the two functions agree on `S`. -/
+theorem mem_pullback_compRightRingHom_iff {p : C(X, A) × C(Y, A)} :
+    p ∈ (compRightRingHom A i).pullback (compRightRingHom A j) ↔ ∀ s, p.1 (i s) = p.2 (j s) := by
+  simp [ContinuousMap.ext_iff]
+
+open Matrix in
+variable {i j A} in
+/-- A pair of vectors of functions on `X` and `Y` lies in the patched module of `u` exactly when
+`u(s)` carries the first vector at `i s` to the second at `j s`, for every `s ∈ S`. -/
+theorem mem_patchedSubgroup_compRightRingHom_iff {n : Type*} [Fintype n] [DecidableEq n]
+    {u : GL n C(S, A)} {p : (n → C(X, A)) × (n → C(Y, A))} :
+    p ∈ (compRightRingHom A i).patchedSubgroup (compRightRingHom A j) u ↔
+      ∀ s, (u : Matrix n n C(S, A)).map (FunLike.evalRingHom C(S, A) s) *ᵥ (fun k ↦ p.1 k (i s)) =
+        fun k ↦ p.2 k (j s) := by
+  simp only [RingHom.mem_patchedSubgroup, funext_iff, ContinuousMap.ext_iff, mulVec, dotProduct,
+    FunLike.coe_sum, Finset.sum_apply, mul_apply, Function.comp_apply,
+    compRightRingHom_apply_apply, map_apply, FunLike.evalRingHom_apply]
+  exact forall_comm
+
+/-- **The ring of functions on a pushout of compact Hausdorff spaces** is the fibre product
+`RingHom.pullback` of the restrictions `C(X, A) → C(S, A)` and `C(Y, A) → C(S, A)`. This is
+`CompHaus.continuousMapPushoutAlgEquiv` as an isomorphism of rings, in the form used for Milnor
+squares. -/
+def continuousMapPushoutRingEquiv [T2Space A] :
+    C((pushout i j : CompHaus.{u}), A) ≃+*
+      (compRightRingHom A i).pullback (compRightRingHom A j) :=
+  -- By definition, `compRightRingHom A f` is the ring homomorphism underlying the algebra map
+  -- `ContinuousMap.compRightAlgHom ℤ A f`.
+  (continuousMapPushoutAlgEquiv i j ℤ A).toRingEquiv.trans (AlgHom.pullbackRingEquiv
+    (ContinuousMap.compRightAlgHom ℤ A (ConcreteCategory.hom (C := CompHaus.{u}) i))
+    (ContinuousMap.compRightAlgHom ℤ A (ConcreteCategory.hom (C := CompHaus.{u}) j))).symm
+
+/-- `CompHaus.continuousMapPushoutRingEquiv` sends a function to its restrictions to `X` and
+`Y`. -/
+@[simp]
+theorem coe_continuousMapPushoutRingEquiv_apply [T2Space A]
+    (f : C((pushout i j : CompHaus.{u}), A)) :
+    (continuousMapPushoutRingEquiv i j A f : C(X, A) × C(Y, A)) =
+      (compRightRingHom A (pushout.inl i j) f, compRightRingHom A (pushout.inr i j) f) :=
+  (AlgHom.coe_pullbackRingEquiv_symm_apply _ _ _).trans <|
+    (coe_continuousMapPushoutAlgEquiv_apply i j ℤ A f).trans (by ext <;> simp)
+
+/-- The function glued from a pair in the fibre product restricts to its first member on `X`. -/
+@[simp]
+theorem continuousMapPushoutRingEquiv_symm_apply_inl [T2Space A]
+    (p : (compRightRingHom A i).pullback (compRightRingHom A j)) (x : X) :
+    (continuousMapPushoutRingEquiv i j A).symm p (pushout.inl i j x) =
+      (p : C(X, A) × C(Y, A)).1 x := by
+  obtain ⟨f, rfl⟩ := (continuousMapPushoutRingEquiv i j A).surjective p
+  simp
+
+/-- The function glued from a pair in the fibre product restricts to its second member on `Y`. -/
+@[simp]
+theorem continuousMapPushoutRingEquiv_symm_apply_inr [T2Space A]
+    (p : (compRightRingHom A i).pullback (compRightRingHom A j)) (y : Y) :
+    (continuousMapPushoutRingEquiv i j A).symm p (pushout.inr i j y) =
+      (p : C(X, A) × C(Y, A)).2 y := by
+  obtain ⟨f, rfl⟩ := (continuousMapPushoutRingEquiv i j A).surjective p
+  simp
+
+/-- A matrix over the fibre product, read as a matrix of functions on the pushout and evaluated at
+the image of `x ∈ X`, is its first component evaluated at `x`. -/
+theorem map_continuousMapPushoutRingEquiv_symm_map_eval_inl [T2Space A] {k l : Type*}
+    (M : Matrix k l ((compRightRingHom A i).pullback (compRightRingHom A j))) (x : X) :
+    (M.map (continuousMapPushoutRingEquiv i j A).symm).map
+        (FunLike.evalRingHom C((pushout i j : CompHaus.{u}), A) (pushout.inl i j x)) =
+      (M.map ((compRightRingHom A i).pullbackFst (compRightRingHom A j))).map
+        (FunLike.evalRingHom C(X, A) x) := by
+  ext
+  simp [RingHom.pullbackFst]
+
+/-- A matrix over the fibre product, read as a matrix of functions on the pushout and evaluated at
+the image of `y ∈ Y`, is its second component evaluated at `y`. -/
+theorem map_continuousMapPushoutRingEquiv_symm_map_eval_inr [T2Space A] {k l : Type*}
+    (M : Matrix k l ((compRightRingHom A i).pullback (compRightRingHom A j))) (y : Y) :
+    (M.map (continuousMapPushoutRingEquiv i j A).symm).map
+        (FunLike.evalRingHom C((pushout i j : CompHaus.{u}), A) (pushout.inr i j y)) =
+      (M.map ((compRightRingHom A i).pullbackSnd (compRightRingHom A j))).map
+        (FunLike.evalRingHom C(Y, A) y) := by
+  ext
+  simp [RingHom.pullbackSnd]
+
+end Ring
+
+section CommRing
+
+variable (A : Type*) [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [T2Space A]
+
+/-- The ring of functions on a pushout is commutative, so it is also the opposite of the fibre
+product of the rings of functions on the two legs. This is
+`CompHaus.continuousMapPushoutRingEquiv` as an identification of the scalars of left modules over
+`C(pushout i j, A)` with those of right modules over the fibre product. -/
+def continuousMapPushoutOpRingEquiv : C((pushout i j : CompHaus.{u}), A) ≃+*
+    ((compRightRingHom A i).pullback (compRightRingHom A j))ᵐᵒᵖ :=
+  (continuousMapPushoutRingEquiv i j A).trans (RingEquiv.toOpposite _)
+
+@[simp]
+theorem continuousMapPushoutOpRingEquiv_apply (f : C((pushout i j : CompHaus.{u}), A)) :
+    continuousMapPushoutOpRingEquiv i j A f = .op (continuousMapPushoutRingEquiv i j A f) :=
+  (rfl)
+
+@[simp]
+theorem continuousMapPushoutOpRingEquiv_symm_apply
+    (d : ((compRightRingHom A i).pullback (compRightRingHom A j))ᵐᵒᵖ) :
+    (continuousMapPushoutOpRingEquiv i j A).symm d =
+      (continuousMapPushoutRingEquiv i j A).symm d.unop :=
+  (rfl)
+
+/-- `CompHaus.continuousMapPushoutOpRingEquiv` and its inverse form an inverse pair of ring
+homomorphisms, so that one can speak of semilinear equivalences along it. -/
+instance continuousMapPushoutOpRingEquivInvPair :
+    RingHomInvPair (RingHomClass.toRingHom (continuousMapPushoutOpRingEquiv i j A))
+      (RingHomClass.toRingHom (continuousMapPushoutOpRingEquiv i j A).symm) :=
+  RingHomInvPair.of_ringEquiv _
+
+/-- The inverse of `CompHaus.continuousMapPushoutOpRingEquiv` and the equivalence itself form an
+inverse pair of ring homomorphisms. -/
+instance continuousMapPushoutOpRingEquivInvPairSymm :
+    RingHomInvPair (RingHomClass.toRingHom (continuousMapPushoutOpRingEquiv i j A).symm)
+      (RingHomClass.toRingHom (continuousMapPushoutOpRingEquiv i j A)) :=
+  RingHomInvPair.of_ringEquiv_symm _
+
+end CommRing
 
 /-- For a normed ring `A`, the identification of `C(pushout i j, A)` with the fibre product is
 isometric for the supremum norm of the product `C(X, A) × C(Y, A)`
