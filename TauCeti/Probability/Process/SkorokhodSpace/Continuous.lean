@@ -18,8 +18,10 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 limit with locally uniform convergence, even when the approximating paths jump. In particular
 the inclusion of continuous paths with the compact-open topology is a closed embedding
 (`TauCeti.Cadlag.isClosedEmbedding_ofContinuous`), so the continuous paths form a closed set
-(`TauCeti.Cadlag.isClosed_setOf_continuous`). This lets one transfer convergence in law
-of continuous processes to the space of càdlàg paths.
+(`TauCeti.Cadlag.isClosed_setOf_continuous`), and continuous paths depending jointly continuously
+on a parameter depend J1-continuously on it (`Continuous.cadlagOfContinuous`). The closed
+embedding lets one transfer convergence in law of continuous processes to the space of càdlàg
+paths.
 
 For the compact-interval analogue see P. Billingsley, *Convergence of Probability Measures*,
 second edition, §12, p. 124. A related statement for compact intervals is
@@ -117,5 +119,13 @@ theorem isClosedEmbedding_ofContinuous : IsClosedEmbedding (ofContinuous (E := E
 theorem isClosed_setOf_continuous : IsClosed {x : Cadlag E | Continuous x} := by
   simpa only [← mem_range_ofContinuous, ofPred_mem_eq] using
     (isClosedEmbedding_ofContinuous (E := E)).isClosed_range
+
+/-- Continuous paths `f a` depending jointly continuously on the parameter `a` and on time depend
+J1-continuously on `a`. -/
+theorem _root_.Continuous.cadlagOfContinuous {X : Type*} [TopologicalSpace X] {f : X → ℝ≥0 → E}
+    (hf : Continuous (Function.uncurry f)) :
+    Continuous fun a ↦ ofContinuous ⟨f a, hf.uncurry_left a⟩ :=
+  isClosedEmbedding_ofContinuous.continuous.comp
+    (ContinuousMap.continuous_of_continuous_uncurry _ hf)
 
 end TauCeti.Cadlag
