@@ -60,7 +60,7 @@ theorem sheafifyULiftYonedaEquiv_comp {U : C} {F G : Sheaf J (Type (max u v))}
 /-- `sheafifyULiftYonedaEquiv` is natural in the object of the site. -/
 -- The high priority makes this fire before `sheafifyULiftYonedaEquiv_comp`.
 @[simp high]
-theorem sheafifyULiftYonedaEquiv_map_comp {U V : C} {F : Sheaf J (Type (max u v))} (k : V ⟶ U)
+theorem sheafifyULiftYonedaEquiv_naturality {U V : C} {F : Sheaf J (Type (max u v))} (k : V ⟶ U)
     (α : (presheafToSheaf J (Type (max u v))).obj (uliftYoneda.{u}.obj U) ⟶ F) :
     sheafifyULiftYonedaEquiv
         ((presheafToSheaf J (Type (max u v))).map (uliftYoneda.{u}.map k) ≫ α) =
@@ -75,7 +75,7 @@ theorem sheafifyULiftYonedaEquiv_map_uliftYoneda_map {U V : C} (k : V ⟶ U) :
         ((presheafToSheaf J (Type (max u v))).map (uliftYoneda.{u}.map k)) =
       (CategoryTheory.toSheafify J (uliftYoneda.{u}.obj U)).app (op V) ⟨k⟩ := by
   rw [← Category.comp_id ((presheafToSheaf J (Type (max u v))).map (uliftYoneda.{u}.map k)),
-    sheafifyULiftYonedaEquiv_map_comp, sheafifyULiftYonedaEquiv_apply]
+    sheafifyULiftYonedaEquiv_naturality, sheafifyULiftYonedaEquiv_apply]
   refine (NatTrans.naturality_apply
     (CategoryTheory.toSheafify J (uliftYoneda.{u}.obj U)) k.op ⟨𝟙 U⟩).symm.trans ?_
   -- Restricting the identity of `U` along `k` gives `k ≫ 𝟙 U`.
@@ -83,19 +83,21 @@ theorem sheafifyULiftYonedaEquiv_map_uliftYoneda_map {U V : C} (k : V ⟶ U) :
   rw [Category.comp_id]
 
 /-- The inverse of `sheafifyULiftYonedaEquiv` is natural in the sheaf. -/
+@[simp, reassoc]
 theorem sheafifyULiftYonedaEquiv_symm_comp {U : C} {F G : Sheaf J (Type (max u v))}
     (x : F.obj.obj (op U)) (β : F ⟶ G) :
     sheafifyULiftYonedaEquiv.symm x ≫ β = sheafifyULiftYonedaEquiv.symm (β.hom.app (op U) x) :=
   sheafifyULiftYonedaEquiv.injective (by simp)
 
 /-- The inverse of `sheafifyULiftYonedaEquiv` is natural in the object of the site. -/
+@[simp, reassoc]
 theorem sheafifyULiftYonedaEquiv_symm_map {U V : C} {F : Sheaf J (Type (max u v))} (k : V ⟶ U)
     (x : F.obj.obj (op U)) :
     sheafifyULiftYonedaEquiv.symm (F.obj.map k.op x) =
       (presheafToSheaf J (Type (max u v))).map (uliftYoneda.{u}.map k) ≫
         sheafifyULiftYonedaEquiv.symm x :=
   sheafifyULiftYonedaEquiv.injective
-    (by simp only [sheafifyULiftYonedaEquiv_map_comp, Equiv.apply_symm_apply])
+    (by simp only [sheafifyULiftYonedaEquiv_naturality, Equiv.apply_symm_apply])
 
 /-- The morphism corresponding to the section `x` sends the image of `f` under the sheafification
 map to the restriction of `x` along `f`. -/

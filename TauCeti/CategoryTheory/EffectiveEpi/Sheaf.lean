@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Sites.LeftExact
 public import Mathlib.CategoryTheory.Sites.Limits
+public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Sites.LocallySurjective
 public import Mathlib.CategoryTheory.Topos.Sheaf
 public import TauCeti.CategoryTheory.Sites.SheafifyYoneda
@@ -226,7 +227,7 @@ instance effectiveEpiFamily_pullback_snd {G : Sheaf J (Type (max u v))} (f : G �
   obtain ⟨i, y, hy⟩ := hx g hg
   have w : sheafifyULiftYonedaEquiv.symm y ≫ π i =
       sheafifyULiftYonedaEquiv.symm (G.obj.map g.op x) ≫ f :=
-    sheafifyULiftYonedaEquiv.injective (by simp [hy, NatTrans.naturality_apply])
+    sheafifyULiftYonedaEquiv.injective (by simp [hy])
   refine ⟨i, sheafifyULiftYonedaEquiv (pullback.lift _ _ w), ?_⟩
   rw [← sheafifyULiftYonedaEquiv_comp, pullback.lift_snd, Equiv.apply_symm_apply]
 
@@ -234,28 +235,27 @@ end Family
 
 /-- The sheafified representables of a family of arrows into `U` form an effective epimorphic
 family if and only if the arrows generate a covering sieve. -/
-theorem effectiveEpiFamily_sheafify_uliftYoneda_iff {U : C} {ι : Type*} {V : ι → C}
-    (f : (i : ι) → V i ⟶ U) :
+theorem effectiveEpiFamily_sheafify_uliftYoneda_iff {U : C} {ι : Type*} [Small.{max u v} ι]
+    {V : ι → C} (f : (i : ι) → V i ⟶ U) :
     EffectiveEpiFamily
         (fun i ↦ (presheafToSheaf J (Type (max u v))).obj (uliftYoneda.{u}.obj (V i)))
         (fun i ↦ (presheafToSheaf J (Type (max u v))).map (uliftYoneda.{u}.map (f i))) ↔
       Sieve.ofArrows V f ∈ J U := by
-  refine ⟨fun h ↦ ?_, fun h ↦ effectiveEpiFamily_iff_jointly_epi.2 fun W m m' hm ↦ ?_⟩
-  · have key : sheafifyULiftYonedaEquiv.symm (closureSection (J := J) (Sieve.ofArrows V f)) =
-        sheafifyULiftYonedaEquiv.symm (topSection U) := by
-      refine effectiveEpiFamily_iff_jointly_epi.1 h _ _ _ fun i ↦
-        sheafifyULiftYonedaEquiv.injective ?_
-      simp only [sheafifyULiftYonedaEquiv_map_comp, Equiv.apply_symm_apply]
-      rw [map_closureSection, map_topSection, closureSection_eq_topSection_iff,
-        Sieve.pullback_eq_top_of_mem _ (Sieve.ofArrows_mk V f i)]
-      exact J.top_mem _
-    exact (closureSection_eq_topSection_iff _).1 (sheafifyULiftYonedaEquiv.symm.injective key)
-  · apply sheafifyULiftYonedaEquiv.injective
-    refine (((isSheaf_iff_isSheaf_of_type J _).1 W.property) _ h).isSeparatedFor.ext
-      fun Z g hg ↦ ?_
-    obtain ⟨_, k, _, ⟨i⟩, rfl⟩ := hg
-    rw [op_comp, Functor.map_comp, comp_apply, comp_apply]
-    simp only [← sheafifyULiftYonedaEquiv_map_comp]
-    rw [hm i]
+  -- Instance search does not find the coproducts over a small index type by itself.
+  have : HasColimitsOfShape (Discrete ι) (Cᵒᵖ ⥤ Type (max u v)) :=
+    hasColimitsOfShape_of_equivalence (Discrete.equivalence (equivShrink.{max u v} ι).symm)
+  have : HasColimitsOfShape (Discrete (Shrink.{max u v} ι)) (Sheaf J (Type (max u v))) :=
+    CategoryTheory.Sheaf.instHasColimitsOfShape
+  have : HasColimitsOfShape (Discrete ι) (Sheaf J (Type (max u v))) :=
+    hasColimitsOfShape_of_equivalence (Discrete.equivalence (equivShrink.{max u v} ι).symm)
+  rw [J.ofArrows_mem_iff_isLocallySurjective_sigmaDesc_uliftYoneda_map.{u} f,
+    ← Presheaf.isLocallySurjective_presheafToSheaf_map_iff, Sheaf.isLocallySurjective_iff_epi,
+    ← epi_comp_iff_of_epi (sigmaComparison (presheafToSheaf J (Type (max u v))) _),
+    sigmaComparison_map_desc, effectiveEpiFamily_iff_jointly_epi]
+  refine ⟨fun h ↦ ⟨fun m m' hm ↦ h _ m m' fun i ↦ ?_⟩, fun _ W m m' hm ↦ ?_⟩
+  · simpa using congrArg (Sigma.ι _ i ≫ ·) hm
+  · refine (cancel_epi (Sigma.desc fun i ↦
+      (presheafToSheaf J (Type (max u v))).map (uliftYoneda.{u}.map (f i)))).1 ?_
+    exact Sigma.hom_ext _ _ fun i ↦ by simpa using hm i
 
 end CategoryTheory.Sheaf

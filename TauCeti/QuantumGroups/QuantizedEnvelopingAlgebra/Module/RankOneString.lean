@@ -44,10 +44,17 @@ integrable modules behind Lusztig's braid operators on them.
   and `isStringDecomposition_single` decomposes a single term.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_pow_smul_f_pow_add_smul`,
   `TauCeti.QuantizedEnvelopingAlgebra.e_pow_smul_f_pow_smul_eq_zero`: `Eᵢᵃ Fᵢᵇ` on a vector with
-  `Eᵢm = 0`.
+  `Eᵢm = 0`, and
+  `quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq`:
+  `Eᵢ^(a) Fᵢ^(b + a)` in terms of quantum binomial coefficients.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`:
   `Eᵢ^(r) Fᵢ^(j+r) m = [⟨λ, hᵢ⟩ - j choose r]_(qᵢ) Fᵢ^(j) m` for `m ∈ M_λ` with `Eᵢm = 0`, when
   `[j+r]_(qᵢ)! ≠ 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_sub_smul_quantumDividedPower_f_smul`:
+  `Eᵢ^(p-n) Fᵢ^(p) m = Fᵢ^(n) m` for such a vector and `n ≤ p`, if `p = ⟨λ, hᵢ⟩` and `[p]! ≠ 0`.
+* `quantumDividedPower_f_smul_quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`:
+  the vectors `Fᵢ^(n) m`, `n ≤ ⟨λ, hᵢ⟩`, for the same `m`, are eigenvectors of `Fᵢ^(a) Eᵢ^(a)` for
+  `a ≤ n`, with eigenvalues products of Gaussian binomials.
 * `TauCeti.QuantizedEnvelopingAlgebra.f_pow_smul_ne_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_f_pow_smul`: for generic parameters, the
   `Fᵢʲ m` with `j ≤ ⟨λ, hᵢ⟩` are nonzero and linearly independent, for a nonzero
@@ -57,11 +64,17 @@ integrable modules behind Lusztig's braid operators on them.
   vectors for the rank-one subalgebra.
 * `TauCeti.QuantizedEnvelopingAlgebra.isStringDecomposition_normalizedF_iff`: rescaling turns a
   decomposition for `Fᵢ` into one for `fᵢ` and back.
+* `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_reflection_ne_bot`: for generic `qᵢ`, if `M_λ`
+  contains a nonzero vector on which `Eᵢ` and `Fᵢ` act nilpotently, then `sᵢλ` is a weight.
+  `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.weightSpace_reflection_ne_bot` is the version
+  for integrable modules.
 * `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_isStringDecomposition_f`,
   `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_isStringDecomposition_normalizedF` and their
   `IsIntegrable` versions, from `exists_isStringDecomposition_f`,
   `exists_isStringDecomposition_normalizedF`, `IsStringDecomposition.unique_f` and
   `IsStringDecomposition.unique_normalizedF`: existence and uniqueness.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsStringDecomposition.eq_zero_of_e_pow_smul_eq_zero`: only
+  the terms with `n < N` occur when `Eᵢᴺ u = 0`.
 
 ## References
 
@@ -153,6 +166,51 @@ theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul {u : Kˣ} (hu 
   simp only [zero_add, Nat.sub_self, quantumDividedPower_zero, mul_one, Nat.add_sub_cancel,
     mul_smul, hc]
   rw [toralBinomial_smul_of_k_smul D _ hk, h, smul_comm]
+
+/-- If `m` has weight `λ`, `Eᵢ m = 0`, `p = ⟨λ, hᵢ⟩` and `[p]_(qᵢ)! ≠ 0`, then
+`Eᵢ^(p-n) Fᵢ^(p) m = Fᵢ^(n) m` for `n ≤ p`. In particular `Eᵢ^(p) Fᵢ^(p) m = m`. -/
+theorem quantumDividedPower_e_sub_smul_quantumDividedPower_f_smul (hm : m ∈ weightSpace D q M lam)
+    (he : e D q i • m = 0) {p : ℕ} (hp : D.pairing lam (D.coroot i) = p)
+    (h0 : quantumFactorial (q ^ D.symmetrizer i) p ≠ 0) {n : ℕ} (hn : n ≤ p) :
+    quantumDividedPower (q ^ D.symmetrizer i) (e D q i) (p - n) •
+        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) p • m =
+      quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • m := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simp [Nat.le_zero.1 hn]
+  have hq : q ≠ 0 :=
+    ne_zero_pow (D.symmetrizer_pos i).ne' (ne_zero_of_quantumFactorial_ne_zero hp0 h0)
+  have h := quantumDividedPower_e_smul_quantumDividedPower_f_add_smul i (q := q)
+    (Units.val_mk0 hq) hm he (r := p - n) (j := n) (by rwa [Nat.add_sub_cancel' hn])
+  rw [Nat.add_sub_cancel' hn, hp, ← Nat.cast_sub hn] at h
+  simpa using h
+
+/-- On a vector `m ∈ M_λ` with `Eᵢm = 0` and `⟨λ, hᵢ⟩ = b + a + c`, the vector `Fᵢ^(b + a) m` is an
+eigenvector of `Fᵢ^(a) Eᵢ^(a)`, with eigenvalue `[c + a choose a]ᵢ [b + a choose a]ᵢ`. There is no
+assumption on `qᵢ`, but `quantumDividedPower` is `0` when `[n]ᵢ! = 0`, so at a root of unity this
+says nothing about Lusztig's divided powers of such orders. -/
+theorem quantumDividedPower_f_smul_quantumDividedPower_e_smul_quantumDividedPower_f_add_smul
+    (hm : m ∈ weightSpace D q M lam)
+    (he : e D q i • m = 0) {a b c : ℕ} (hp : D.pairing lam (D.coroot i) = b + a + c) :
+    quantumDividedPower (q ^ D.symmetrizer i) (f D q i) a •
+        quantumDividedPower (q ^ D.symmetrizer i) (e D q i) a •
+          quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (b + a) • m =
+      (quantumBinomial (q ^ D.symmetrizer i) (c + a) a *
+        quantumBinomial (q ^ D.symmetrizer i) (b + a) a) •
+          quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (b + a) • m := by
+  rcases eq_or_ne (quantumFactorial (q ^ D.symmetrizer i) (b + a)) 0 with h0 | h0
+  · -- Here the divided power `Fᵢ^(b + a)` is zero.
+    simp [quantumDividedPower_def _ _ (b + a), h0]
+  rcases Nat.eq_zero_or_pos (b + a) with hab | hab
+  · obtain ⟨rfl, rfl⟩ : b = 0 ∧ a = 0 := by omega
+    simp
+  have hq : q ≠ 0 := ne_zero_pow (D.symmetrizer_pos i).ne'
+    (ne_zero_of_quantumFactorial_ne_zero hab.ne' h0)
+  have hc : D.pairing lam (D.coroot i) - b = ((c + a : ℕ) : ℤ) := by rw [hp]; push_cast; ring
+  rw [quantumDividedPower_e_smul_quantumDividedPower_f_add_smul i (Units.val_mk0 hq) hm he h0, hc,
+    signedLaurentQuantumBinomial_natCast, laurentEval_laurentQuantumBinomial,
+    Units.val_pow_eq_pow_val, Units.val_mk0, smul_comm, ← mul_smul,
+    quantumDividedPower_mul_quantumDividedPower _ (by rwa [add_comm]), add_comm a b, smul_assoc,
+    smul_smul]
 
 /-- For generic `qᵢ`, `Eᵢᵃ Fᵢᵃ m ≠ 0` for a nonzero `m ∈ M_λ` with `Eᵢm = 0` and
 `a ≤ ⟨λ, hᵢ⟩`. -/
@@ -246,6 +304,25 @@ theorem eq_zero_of_e_smul_eq_zero_of_pairing_neg
     (hp : D.pairing lam (D.coroot i) < 0) : m = 0 := by
   have h := f_pow_smul_eq_zero_of_e_smul_eq_zero i hgen hm he hF
   rwa [show (D.pairing lam (D.coroot i) + 1).toNat = 0 by omega, pow_zero, one_smul] at h
+
+/-- On a vector `m ∈ M_λ` with `Eᵢm = 0` and `⟨λ, hᵢ⟩ = b + k`,
+`Eᵢ^(a) Fᵢ^(b + a) m = [k choose a] Fᵢ^(b) m`, if `[b + a]ᵢ! ≠ 0`. For `k < a` both sides are zero.
+-/
+theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq
+    {a b k : ℕ} (hfac : quantumFactorial (q ^ D.symmetrizer i) (b + a) ≠ 0)
+    (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0)
+    (hp : D.pairing lam (D.coroot i) = b + k) :
+    quantumDividedPower (q ^ D.symmetrizer i) (e D q i) a •
+        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (b + a) • m =
+      quantumBinomial (q ^ D.symmetrizer i) k a •
+        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) b • m := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  have hq0 : q ≠ 0 := ne_zero_pow (D.symmetrizer_pos i).ne'
+    (ne_zero_of_quantumFactorial_ne_zero (by omega) hfac)
+  rw [quantumDividedPower_e_smul_quantumDividedPower_f_add_smul i (Units.val_mk0 hq0) hm he hfac,
+    hp, add_sub_cancel_left, signedLaurentQuantumBinomial_natCast,
+    laurentEval_laurentQuantumBinomial, Units.val_pow_eq_pow_val, Units.val_mk0]
 
 /-! ### Existence of a decomposition into powers of `Fᵢ` -/
 
@@ -569,17 +646,20 @@ theorem exists_isStringDecomposition_f (hgen : IsGenericQuantumParameter (q ^ D.
       exact pow_smul_eq_zero_of_le (by omega)
         (f_pow_smul_eq_zero_of_e_smul_eq_zero i hgen (hw n) (he n) ((mem_fNil i).mp (hFus n)))
 
-/-- For generic `qᵢ`, the only string decomposition of `0` for `Fᵢ` is the zero one. -/
-theorem IsStringDecomposition.eq_zero_of_f {i : ι}
-    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {us : ℕ →₀ M}
-    (h : IsStringDecomposition D q i (f D q i) lam 0 us) : us = 0 := by
+/-- For generic `qᵢ`, if `Eᵢᴺ u = 0`, then only the terms with `n < N` occur in a string
+decomposition of `u` for `Fᵢ`. -/
+theorem IsStringDecomposition.eq_zero_of_e_pow_smul_eq_zero {i : ι}
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {u : M} {us : ℕ →₀ M}
+    (h : IsStringDecomposition D q i (f D q i) lam u us) {N : ℕ} (hN : e D q i ^ N • u = 0)
+    {n : ℕ} (hn : N ≤ n) : us n = 0 := by
   classical
   by_contra hne
-  have hS : us.support.Nonempty := Finsupp.support_nonempty_iff.mpr hne
+  have hS : us.support.Nonempty := ⟨n, Finsupp.mem_support_iff.mpr hne⟩
   set a := us.support.max' hS
   have ha : a ∈ us.support := us.support.max'_mem hS
+  have hNa : N ≤ a := hn.trans (us.support.le_max' n (Finsupp.mem_support_iff.mpr hne))
   have key := congrArg (e D q i ^ a • ·) h.eq_sum.symm
-  simp only [smul_zero, Finsupp.sum, Finset.smul_sum] at key
+  simp only [pow_smul_eq_zero_of_le hNa hN, Finsupp.sum, Finset.smul_sum] at key
   rw [Finset.sum_eq_single a (fun n hn hna => ?_) (fun h => absurd ha h)] at key
   · have ha0 := Finsupp.mem_support_iff.mp ha
     rw [quantumDividedPower_def, smul_assoc, smul_comm] at key
@@ -590,6 +670,12 @@ theorem IsStringDecomposition.eq_zero_of_f {i : ι}
     rw [quantumDividedPower_def, smul_assoc, smul_comm,
       e_pow_smul_f_pow_smul_eq_zero i (h.e_smul_eq_zero n) hlt, smul_zero]
 
+/-- For generic `qᵢ`, the only string decomposition of `0` for `Fᵢ` is the zero one. -/
+theorem IsStringDecomposition.eq_zero_of_f {i : ι}
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {us : ℕ →₀ M}
+    (h : IsStringDecomposition D q i (f D q i) lam 0 us) : us = 0 :=
+  Finsupp.ext fun n => h.eq_zero_of_e_pow_smul_eq_zero hgen (N := 0) (smul_zero _) n.zero_le
+
 /-- **Uniqueness of the string decomposition for `Fᵢ`**, for generic `qᵢ`. -/
 theorem IsStringDecomposition.unique_f {i : ι}
     (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {u : M} {us vs : ℕ →₀ M}
@@ -598,6 +684,37 @@ theorem IsStringDecomposition.unique_f {i : ι}
   have h := hus.sub hvs
   rw [sub_self] at h
   exact sub_eq_zero.mp (h.eq_zero_of_f hgen)
+
+/-! ### The weight spaces of weights `λ` and `sᵢλ` -/
+
+/-- For generic `qᵢ`, if `M_λ` contains a nonzero vector on which `Eᵢ` and `Fᵢ` act nilpotently,
+then `M_(sᵢλ) ≠ 0`. -/
+theorem weightSpace_reflection_ne_bot (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    {u : M} (hu : u ∈ weightSpace D q M lam) (hu0 : u ≠ 0) (hE : ∃ N : ℕ, e D q i ^ N • u = 0)
+    (hF : ∃ N : ℕ, f D q i ^ N • u = 0) : weightSpace D q M (D.reflection i lam) ≠ ⊥ := by
+  obtain ⟨us, hus⟩ := exists_isStringDecomposition_f i hgen hu hE hF
+  -- One of the highest vectors `uₙ` in `u = ∑ Fᵢ^(n) uₙ` is nonzero; go down its string.
+  rw [hus.eq_sum] at hu0
+  obtain ⟨n, hn, -⟩ := Finset.exists_ne_zero_of_sum_ne_zero hu0
+  rw [Finsupp.mem_support_iff] at hn
+  have hle := hus.le_pairing hn
+  have hp := D.pairing_add_nsmul_root_coroot_self lam i n
+  obtain ⟨a, ha⟩ := Int.eq_ofNat_of_zero_le (a := D.pairing lam (D.coroot i) + n) (by omega)
+  have hmem := f_pow_smul_mem_weightSpace (hus.mem_weightSpace n) i a
+  have hwt : lam + n • D.root i - a • D.root i = D.reflection i lam := by
+    rw [D.reflection_apply, ← natCast_zsmul (D.root i) a, ← ha, add_smul, natCast_zsmul]
+    abel
+  rw [hwt] at hmem
+  exact (Submodule.ne_bot_iff _).mpr ⟨_, hmem, f_pow_smul_ne_zero i hgen (hus.mem_weightSpace n)
+    (hus.e_smul_eq_zero n) hn (by omega)⟩
+
+/-- For generic `qᵢ`, if `λ` is a weight of an integrable module, then so is `sᵢλ`. -/
+theorem IsIntegrable.weightSpace_reflection_ne_bot (hM : IsIntegrable D q M)
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) (h : weightSpace D q M lam ≠ ⊥) :
+    weightSpace D q M (D.reflection i lam) ≠ ⊥ :=
+  let ⟨u, hu, hu0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
+  QuantizedEnvelopingAlgebra.weightSpace_reflection_ne_bot i hgen hu hu0
+    (hM.exists_pow_e_smul_eq_zero i u) (hM.exists_pow_f_smul_eq_zero i u)
 
 /-! ### Passing between `Fᵢ` and `fᵢ = FᵢKᵢ` -/
 
@@ -733,14 +850,33 @@ theorem existsUnique_isStringDecomposition_normalizedF
 
 end
 
-/-- In an integrable module, for generic `qᵢ`, every vector of a weight space has a unique string
-decomposition for `Fᵢ`. -/
-theorem IsIntegrable.existsUnique_isStringDecomposition_f {lam : X} (hM : IsIntegrable D q M)
-    (i : ι) (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {u : M}
+/-- In a module integrable along `S ∋ i`, for generic `qᵢ`, every vector of a weight space has a
+unique string decomposition for `Fᵢ`. -/
+theorem IsIntegrableAlong.existsUnique_isStringDecomposition_f {S : Set ι} {lam : X}
+    (hM : IsIntegrableAlong D q M S) {i : ι} (hi : i ∈ S)
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {u : M}
     (hu : u ∈ weightSpace D q M lam) :
     ∃! us : ℕ →₀ M, IsStringDecomposition D q i (f D q i) lam u us :=
   QuantizedEnvelopingAlgebra.existsUnique_isStringDecomposition_f i hgen hu
-    (hM.exists_pow_e_smul_eq_zero i u) (hM.exists_pow_f_smul_eq_zero i u)
+    (hM.exists_pow_e_smul_eq_zero hi u) (hM.exists_pow_f_smul_eq_zero hi u)
+
+/-- In an integrable module, for generic `qᵢ`, every vector of a weight space has a unique string
+decomposition for `Fᵢ`. -/
+theorem IsIntegrable.existsUnique_isStringDecomposition_f {lam : X}
+    (hM : IsIntegrable D q M) (i : ι) (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    {u : M} (hu : u ∈ weightSpace D q M lam) :
+    ∃! us : ℕ →₀ M, IsStringDecomposition D q i (f D q i) lam u us :=
+  (hM.isIntegrableAlong {i}).existsUnique_isStringDecomposition_f rfl hgen hu
+
+/-- In a module integrable along `S ∋ i`, for generic `qᵢ`, every vector of a weight space has a
+unique string decomposition for `fᵢ = FᵢKᵢ`. -/
+theorem IsIntegrableAlong.existsUnique_isStringDecomposition_normalizedF {S : Set ι} {lam : X}
+    (hM : IsIntegrableAlong D q M S) {i : ι} (hi : i ∈ S)
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {u : M}
+    (hu : u ∈ weightSpace D q M lam) :
+    ∃! us : ℕ →₀ M, IsStringDecomposition D q i (normalizedF D q i) lam u us :=
+  QuantizedEnvelopingAlgebra.existsUnique_isStringDecomposition_normalizedF i hgen hu
+    (hM.exists_pow_e_smul_eq_zero hi u) (hM.exists_pow_f_smul_eq_zero hi u)
 
 /-- In an integrable module, for generic `qᵢ`, every vector of a weight space has a unique string
 decomposition for `fᵢ = FᵢKᵢ`. -/
@@ -748,7 +884,6 @@ theorem IsIntegrable.existsUnique_isStringDecomposition_normalizedF {lam : X}
     (hM : IsIntegrable D q M) (i : ι) (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
     {u : M} (hu : u ∈ weightSpace D q M lam) :
     ∃! us : ℕ →₀ M, IsStringDecomposition D q i (normalizedF D q i) lam u us :=
-  QuantizedEnvelopingAlgebra.existsUnique_isStringDecomposition_normalizedF i hgen hu
-    (hM.exists_pow_e_smul_eq_zero i u) (hM.exists_pow_f_smul_eq_zero i u)
+  (hM.isIntegrableAlong {i}).existsUnique_isStringDecomposition_normalizedF rfl hgen hu
 
 end TauCeti.QuantizedEnvelopingAlgebra

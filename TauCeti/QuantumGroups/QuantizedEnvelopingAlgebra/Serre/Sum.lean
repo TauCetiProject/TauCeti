@@ -10,6 +10,7 @@ public import Mathlib.Algebra.FreeAlgebra
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
 
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.RingTheory.GradedAlgebra.DirectSum
@@ -35,6 +36,8 @@ computation behind the coproduct of the quantum Serre relations.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumFactorial_smul_serreSum`: if `[n]_(qᵢ)! ≠ 0`, then
   `[n]_(qᵢ)!` times the quantum Serre combination has the signed quantum binomials
   `(-1)^r [n choose r]_(qᵢ)` as coefficients.
+* `TauCeti.QuantizedEnvelopingAlgebra.serreSum_eq_zero_iff_of_cartan_eq_neg_one`: the quantum Serre
+  relation for `aᵢⱼ = -1`, if `[2]_(qᵢ)! ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreSum_add`: additivity on `q`-commuting families.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreSumWithCoefficients_mem_graded`, `serreSum_mem_graded`:
   homogeneity.
@@ -331,6 +334,28 @@ theorem serreSum_of_cartan_eq_zero {A : Type*} [Ring A] [Algebra K A]
   simp only [pow_zero, pow_one, one_smul, neg_one_smul, Nat.sub_zero, Nat.sub_self,
     quantumDividedPower_def, quantumFactorial_zero, quantumFactorial_one, inv_one, one_mul,
     mul_one, smul_mul_assoc, mul_smul_comm, smul_add, smul_neg, sub_eq_add_neg]
+
+/-- If `aᵢⱼ = -1` and `[2]_(qᵢ)! ≠ 0`, then the quantum Serre relation for `xᵢ` and `xⱼ` is
+`xᵢ² xⱼ - (qᵢ + qᵢ⁻¹) xᵢ xⱼ xᵢ + xⱼ xᵢ² = 0`. -/
+theorem serreSum_eq_zero_iff_of_cartan_eq_neg_one {A : Type*} [Ring A]
+    [Algebra K A] {D : CartanDatum ι X Y} {q : K} {x : ι → A} {i j : ι}
+    (hij : D.cartan i j = -1) (hfac : quantumFactorial (q ^ D.symmetrizer i) 2 ≠ 0) :
+    serreSum D q x i j = 0 ↔
+      x i ^ 2 * x j - (q ^ D.symmetrizer i + (q ^ D.symmetrizer i)⁻¹) • (x i * x j * x i) +
+        x j * x i ^ 2 = 0 := by
+  have hu := sub_inv_ne_zero_of_quantumFactorial_ne_zero two_ne_zero hfac
+  have hl : D.serreLength i j = 2 := by rw [D.serreLength_def, hij]; rfl
+  have h := quantumFactorial_smul_serreSum D q x (i := i) (j := j) (by rwa [hl])
+  replace h : quantumFactorial (q ^ D.symmetrizer i) 2 • serreSum D q x i j =
+      x i ^ 2 * x j - (q ^ D.symmetrizer i + (q ^ D.symmetrizer i)⁻¹) • (x i * x j * x i) +
+        x j * x i ^ 2 := by
+    rw [hl, sum_range_succ, sum_range_succ, sum_range_one] at h
+    simp only [quantumBinomial_zero_right, quantumBinomial_one_right hu, quantumBinomial_self,
+      Nat.cast_ofNat, quantumInteger_two hu, pow_zero, pow_one, neg_one_sq, one_mul, mul_one,
+      one_smul, neg_one_mul, neg_smul, Nat.sub_zero, Nat.sub_self, Nat.reduceSub] at h
+    rw [h]
+    abel
+  rw [← h, smul_eq_zero_iff_right hfac]
 
 /-- The Serre elements in the free algebra with prescribed power coefficients. -/
 def serreElementsWithCoefficients {R : Type*} [CommRing R]

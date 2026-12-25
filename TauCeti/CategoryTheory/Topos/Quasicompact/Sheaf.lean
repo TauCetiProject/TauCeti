@@ -80,7 +80,7 @@ theorem isQuasicompact_sheafify_uliftYoneda_iff (U : C) :
         sheafifyULiftYonedaEquiv.symm (y g) ≫ π (i g) := by
       apply sheafifyULiftYonedaEquiv.injective
       rw [sheafifyULiftYonedaEquiv_comp, Equiv.apply_symm_apply, hy,
-        ← sheafifyULiftYonedaEquiv_map_comp, Category.comp_id]
+        ← sheafifyULiftYonedaEquiv_naturality, Category.comp_id]
     rw [hg, Category.assoc, Category.assoc,
       hm ⟨i g, Finset.mem_image_of_mem _ (Finset.mem_attach _ _)⟩]
 
