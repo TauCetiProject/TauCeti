@@ -222,7 +222,6 @@ theorem setIntegral_methodOfRotationsKernel_smul {Ω : E → ℂ} {F : ℝ → �
   · -- On the zero space both sides vanish: opposite parity makes the kernel zero.
     have hK : ∀ y, methodOfRotationsKernel h Ω F x y = 0 := fun y ↦ by
       simpa [Subsingleton.elim y x, self_eq_neg] using methodOfRotationsKernel_swap hpar h x x
-    have : IsEmpty (sphere (0 : E) 1) := ⟨(ne_zero_of_mem_unit_sphere · (Subsingleton.elim _ _))⟩
     simp [hK, integral_of_isEmpty]
   have hS : MeasurableSet {y : E | ε < ‖x - y‖} := measurableSet_lt (by fun_prop) (by fun_prop)
   rw [← integral_indicator hS, ← integral_sub_left_eq_self _ μ x,

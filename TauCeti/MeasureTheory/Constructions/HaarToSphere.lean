@@ -284,7 +284,7 @@ theorem _root_.MeasureTheory.Integrable.ae_toSphere_integrableOn_Ioi_pow_smul {f
     ∀ᵐ u : sphere (0 : E) 1 ∂μ.toSphere,
       IntegrableOn (fun r : ℝ ↦ r ^ (Module.finrank ℝ E - 1) • f (r • (u : E))) (Ioi 0) := by
   rcases subsingleton_or_nontrivial E with hE | hE
-  · exact ae_of_all _ fun u ↦ absurd (Subsingleton.elim (u : E) 0) (ne_zero_of_mem_unit_sphere u)
+  · exact ae_of_all _ fun u ↦ isEmptyElim u
   filter_upwards [((integrable_iff_integrable_prod_toSphere f).1 hf).prod_right_ae] with u hu
   refine (integrable_fun_norm_addHaar μ).1 ((integrable_iff_integrable_prod_toSphere _).2 ?_)
   refine (hu.comp_snd μ.toSphere).congr (ae_of_all _ fun p ↦ ?_)
