@@ -9,14 +9,13 @@ public import TauCeti.Analysis.Fourier.Stieltjes
 public import TauCeti.Probability.Cdf.Smoothing
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
-import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Fejer
-import TauCeti.NumberTheory.LSeries.HigherPole.SquaredSinc
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 
 /-!
 # Esseen's smoothing inequality
 
 Let `P` be a probability measure on `ℝ` with a first moment, and `g` an integrable signed density
-with `∫ g = 1`, a first moment and `|g| ≤ m`. For every `T > 0` and every `x`,
+with `∫ g = 1`, a first moment and `|g| ≤ m` almost everywhere. For every `T > 0` and every `x`,
 
 `|cdf P x - ∫_{-∞}^{x} g| ≤ π⁻¹ ∫_{-T}^{T} ‖charFun P t - ĝ t‖ / |t| dt + 24 m / (π T)`,
 
@@ -30,8 +29,9 @@ smoothed by the Pólya law `h_T` is bounded by `c`, is
 `TauCeti.Probability.abs_cdf_sub_integral_Iic_le_of_abs_integral_polyaMeasure_le`. This file
 supplies the Fourier half. By Fubini, the smoothed difference at `t` is
 `∫ H(t - z) d(P - g)(z)` for the distribution function `H` of `h_T`. Its density is the cosine
-transform of the triangle `1 - s / T` on `[0, T]` (`TauCeti.integral_one_sub_div_mul_cos_mul`), so
-`H u - H 0 = π⁻¹ ∫_0^T (1 - s / T) u sinc (s u) ds`. Since `P - g` has mass `0`, a second
+transform of the triangle `1 - s / T` on `[0, T]`, so
+`H u - H 0 = π⁻¹ ∫_0^T (1 - s / T) u sinc (s u) ds`
+(`TauCeti.Probability.measureReal_polyaMeasure_Iic_sub`). Since `P - g` has mass `0`, a second
 application of Fubini, justified by the first moments, gives the smoothed difference as
 `π⁻¹ ∫_0^T (1 - s / T) B(s) ds`, where `s B(s) = ∫ sin (s (t - z)) d(P - g)(z)` is the imaginary
 part of `-e^{-i s t} (charFun P s - ĝ s)`. Hence `c = π⁻¹ ∫_0^T ‖charFun P s - ĝ s‖ / s ds`, and
@@ -51,54 +51,10 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Real Set Complex
-open TauCeti.HigherPoleTauberian
 
 namespace TauCeti.Probability
 
 variable {T : ℝ}
-
-/-- `∫ v in 0..u, cos (s * v) = u * sinc (s * u)`. -/
-private theorem integral_cos_mul_eq_mul_sinc (s u : ℝ) :
-    ∫ v in 0..u, Real.cos (s * v) = u * sinc (s * u) := by
-  rcases eq_or_ne s 0 with rfl | hs
-  · simp
-  rw [intervalIntegral.integral_comp_mul_left (fun x ↦ Real.cos x) hs, integral_cos, mul_zero,
-    Real.sin_zero, sub_zero, smul_eq_mul]
-  rcases eq_or_ne u 0 with rfl | hu
-  · simp
-  rw [sinc_of_ne_zero (mul_ne_zero hs hu)]
-  field_simp
-
-/-- The distribution function of the Pólya law `h_T`, relative to its value at `0`, as a cosine
-transform of the triangle on `[0, T]`. -/
-private theorem measureReal_polyaMeasure_Iic_sub (hT : 0 < T) (u : ℝ) :
-    (polyaMeasure T).real (Iic u) - (polyaMeasure T).real (Iic 0) =
-      π⁻¹ * ∫ s in 0..T, (1 - s / T) * (u * sinc (s * u)) := by
-  rw [measureReal_polyaMeasure hT.le measurableSet_Iic.nullMeasurableSet,
-    measureReal_polyaMeasure hT.le measurableSet_Iic.nullMeasurableSet,
-    intervalIntegral.integral_Iic_sub_Iic (integrable_squaredSinc _).integrableOn
-      (integrable_squaredSinc _).integrableOn]
-  have hk (v : ℝ) :
-      squaredSinc (T / 2) v = π⁻¹ * ∫ s in 0..T, (1 - s / T) * Real.cos (s * v) := by
-    rw [integral_one_sub_div_mul_cos_mul, squaredSinc_def]
-    ring_nf
-  simp_rw [hk]
-  rw [intervalIntegral.integral_const_mul]
-  congr 1
-  rw [intervalIntegral_intervalIntegral_swap
-    ((ContinuousOn.integrableOn_compact (isCompact_uIcc.prod isCompact_uIcc)
-      (Continuous.continuousOn (by fun_prop))).mono_set
-        (prod_mono uIoc_subset_uIcc uIoc_subset_uIcc))]
-  refine intervalIntegral.integral_congr fun s _ ↦ ?_
-  rw [intervalIntegral.integral_const_mul, integral_cos_mul_eq_mul_sinc]
-
-/-- For `s ≠ 0`, `s * (u * sinc (s * u)) = sin (s * u)`. -/
-private theorem mul_mul_sinc (s u : ℝ) (hs : s ≠ 0) :
-    s * (u * sinc (s * u)) = Real.sin (s * u) := by
-  rcases eq_or_ne u 0 with rfl | hu
-  · simp
-  rw [sinc_of_ne_zero (mul_ne_zero hs hu)]
-  field_simp
 
 variable {μ : Measure ℝ} {w : ℝ → ℝ}
 
@@ -174,7 +130,7 @@ private theorem integral_setIntegral_Iic_polyaMeasure (hT : 0 < T) [SFinite μ]
   -- The distribution function of `h_T` as a cosine transform.
   have hK (z : ℝ) : w z * ν.real (Iic (t - z)) =
       ν.real (Iic 0) * w z + π⁻¹ * ∫ s in 0..T, f s z := by
-    have h := measureReal_polyaMeasure_Iic_sub hT (t - z)
+    have h := measureReal_polyaMeasure_Iic_sub hT.le (t - z)
     have h2 : ∫ s in 0..T, f s z =
         w z * ∫ s in 0..T, (1 - s / T) * ((t - z) * sinc (s * (t - z))) := by
       rw [← intervalIntegral.integral_const_mul]
@@ -190,9 +146,9 @@ private theorem integral_setIntegral_Iic_polyaMeasure (hT : 0 < T) [SFinite μ]
   congr 2
   exact intervalIntegral.integral_congr fun s _ ↦ integral_const_mul (1 - s / T) _
 
-/-- For `s ≠ 0`, the frequency integrand `s * B s` is the imaginary part of the transform of the
-weight, rotated by the phase `-s * t`. -/
-private theorem mul_integral_mul_sinc_eq_im (hw : Integrable w μ) {s : ℝ} (hs : s ≠ 0) (t : ℝ) :
+/-- The frequency integrand `s * B s` is the imaginary part of the transform of the weight,
+rotated by the phase `-s * t`. -/
+private theorem mul_integral_mul_sinc_eq_im (hw : Integrable w μ) (s t : ℝ) :
     s * ∫ z, w z * ((t - z) * sinc (s * (t - z))) ∂μ =
       -(cexp (↑(-(s * t)) * I) * ∫ z, cexp (s * z * I) * (w z : ℂ) ∂μ).im := by
   have hI := (integrable_cexp_mul hw s).const_mul (cexp (↑(-(s * t)) * I))
@@ -200,7 +156,7 @@ private theorem mul_integral_mul_sinc_eq_im (hw : Integrable w μ) {s : ℝ} (hs
       = ∫ z, w z * Real.sin (s * (t - z)) ∂μ := by
         rw [← integral_const_mul]
         congr 1 with z
-        rw [← mul_mul_sinc s (t - z) hs]
+        rw [← Real.mul_sinc (s * (t - z))]
         ring
     _ = ∫ z, -(cexp (↑(-(s * t)) * I) * (cexp (s * z * I) * (w z : ℂ))).im ∂μ := by
         congr 1 with z
@@ -233,11 +189,23 @@ private theorem norm_integral_cexp_mul_sub_le (hw : Integrable w μ)
 
 variable {P : Measure ℝ} [IsProbabilityMeasure P] {g : ℝ → ℝ}
 
-omit [IsProbabilityMeasure P] in
-/-- The transform of the constant weight `1` against `P` is the characteristic function. -/
-private theorem integral_cexp_mul_one_eq_charFun (s : ℝ) :
-    ∫ z, cexp (s * z * I) * (((fun _ : ℝ ↦ (1 : ℝ)) z : ℝ) : ℂ) ∂P = charFun P s := by
-  simp [charFun_apply_real]
+/-- Smoothing `cdf P` by the Pólya law: the weight `1` case of
+`integral_setIntegral_Iic_polyaMeasure`, written with `cdf P`. -/
+private theorem integral_cdf_polyaMeasure (hP : Integrable id P) (hT : 0 < T) (t : ℝ) :
+    Integrable (fun y ↦ cdf P (t - y)) (polyaMeasure T) ∧
+      IntervalIntegrable (fun s ↦ (1 - s / T) * ∫ z, (t - z) * sinc (s * (t - z)) ∂P) volume 0 T ∧
+      ∫ y, cdf P (t - y) ∂polyaMeasure T =
+        (polyaMeasure T).real (Iic 0) +
+          π⁻¹ * ∫ s in 0..T, (1 - s / T) * ∫ z, (t - z) * sinc (s * (t - z)) ∂P := by
+  simpa [cdf_eq_real] using integral_setIntegral_Iic_polyaMeasure hT (μ := P)
+    (w := fun _ ↦ (1 : ℝ)) (integrable_const _) (by simp only [mul_one]; exact hP) t
+
+/-- The frequency integrand for `P`: the weight `1` case of `mul_integral_mul_sinc_eq_im`, written
+with `charFun P`. -/
+private theorem mul_integral_mul_sinc_eq_im_charFun (s t : ℝ) :
+    s * ∫ z, (t - z) * sinc (s * (t - z)) ∂P = -(cexp (↑(-(s * t)) * I) * charFun P s).im := by
+  simpa [charFun_apply_real] using
+    mul_integral_mul_sinc_eq_im (μ := P) (w := fun _ ↦ (1 : ℝ)) (integrable_const _) s t
 
 /-- If `P` and `g` have first moments and the same total mass `1`, the integrand
 `t ↦ ‖charFun P t - ĝ t‖ / |t|` of Esseen's inequality is bounded by the sum of the first
@@ -246,7 +214,7 @@ value `1` at `0`. -/
 theorem intervalIntegrable_norm_charFun_sub_fourierStieltjes_div (hP : Integrable id P)
     (hg1 : ∫ x, g x = 1) (hgx : Integrable fun x ↦ x * g x) (a b : ℝ) :
     IntervalIntegrable (fun t ↦ ‖charFun P t - fourierStieltjes g t‖ / |t|) volume a b := by
-  have hg : Integrable g := Integrable.of_integral_ne_zero (by rw [hg1]; exact one_ne_zero)
+  have hg : Integrable g := integrable_of_integral_eq_one hg1
   set M := (∫ z, |z| ∂P) + ∫ z, |z * g z|
   have hM : 0 ≤ M := add_nonneg (integral_nonneg fun _ ↦ abs_nonneg _)
     (integral_nonneg fun _ ↦ abs_nonneg _)
@@ -255,14 +223,13 @@ theorem intervalIntegrable_norm_charFun_sub_fourierStieltjes_div (hP : Integrabl
       continuous_abs.measurable).aestronglyMeasurable) (ae_of_all _ fun s ↦ ?_)
   rcases eq_or_ne s 0 with rfl | hs
   · simpa using hM
-  change ‖‖charFun P s - fourierStieltjes g s‖ / |s|‖ ≤ M
-  rw [norm_div, norm_norm, Real.norm_eq_abs, abs_abs, div_le_iff₀ (abs_pos.2 hs), mul_comm]
-  have h1 := norm_integral_cexp_mul_sub_le (μ := P) (w := fun _ ↦ (1 : ℝ)) (integrable_const _)
-    (by simp only [mul_one]; exact hP) s
+  simp only [norm_div, abs_norm, Real.norm_eq_abs, abs_abs]
+  rw [div_le_iff₀ (abs_pos.2 hs), mul_comm]
+  have h1 : ‖charFun P s - 1‖ ≤ |s| * ∫ z, |z| ∂P := by
+    simpa [charFun_apply_real] using norm_integral_cexp_mul_sub_le (μ := P)
+      (w := fun _ ↦ (1 : ℝ)) (integrable_const _) (by simp only [mul_one]; exact hP) s
   have h2 := norm_integral_cexp_mul_sub_le hg hgx s
-  rw [integral_cexp_mul_one_eq_charFun] at h1
   rw [hg1, ← fourierStieltjes_def] at h2
-  simp only [integral_const, probReal_univ, smul_eq_mul, mul_one, ofReal_one] at h1
   calc ‖charFun P s - fourierStieltjes g s‖
       = ‖(charFun P s - 1) - (fourierStieltjes g s - 1)‖ := by rw [sub_sub_sub_cancel_right]
     _ ≤ ‖charFun P s - 1‖ + ‖fourierStieltjes g s - 1‖ := norm_sub_le _ _
@@ -291,27 +258,28 @@ private theorem integral_norm_charFun_sub_div_eq_two_mul
 `s ∈ (0, T]`. -/
 private theorem norm_one_sub_div_mul_sub_le (hg : Integrable g) {T s : ℝ} (hs : s ∈ Ioc 0 T)
     (t : ℝ) :
-    ‖(1 - s / T) * ∫ z, 1 * ((t - z) * sinc (s * (t - z))) ∂P -
+    ‖(1 - s / T) * ∫ z, (t - z) * sinc (s * (t - z)) ∂P -
         (1 - s / T) * ∫ z, g z * ((t - z) * sinc (s * (t - z)))‖ ≤
       ‖charFun P s - fourierStieltjes g s‖ / |s| := by
   have hs0 : 0 < s := hs.1
-  have kP := mul_integral_mul_sinc_eq_im (μ := P) (w := fun _ ↦ (1 : ℝ)) (integrable_const _)
-    hs0.ne' t
-  have kg := mul_integral_mul_sinc_eq_im hg hs0.ne' t
-  rw [integral_cexp_mul_one_eq_charFun] at kP
-  rw [← fourierStieltjes_def] at kg
   have h1 : |1 - s / T| ≤ 1 := by
     have : s / T ≤ 1 := (div_le_one (hs0.trans_le hs.2)).2 hs.2
     have : 0 ≤ s / T := div_nonneg hs0.le (hs0.le.trans hs.2)
     rw [abs_le]
     constructor <;> linarith
-  rw [← mul_sub, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos hs0, le_div_iff₀ hs0,
-    mul_assoc, ← abs_of_pos hs0, ← abs_mul, abs_of_pos hs0, mul_comm _ s, mul_sub, kP, kg]
+  have kg := mul_integral_mul_sinc_eq_im hg s t
+  rw [← fourierStieltjes_def] at kg
   set c := cexp (↑(-(s * t)) * I)
-  calc |1 - s / T| * |-(c * charFun P s).im - -(c * fourierStieltjes g s).im|
-      = |1 - s / T| * |(c * (charFun P s - fourierStieltjes g s)).im| := by
-        rw [mul_sub, sub_im, neg_sub_neg, abs_sub_comm (c * fourierStieltjes g s).im]
-    _ ≤ 1 * ‖c * (charFun P s - fourierStieltjes g s)‖ :=
+  -- `s` times the difference of the two frequency integrals is an imaginary part
+  have key : s * ((∫ z, (t - z) * sinc (s * (t - z)) ∂P) -
+      ∫ z, g z * ((t - z) * sinc (s * (t - z)))) =
+        -(c * (charFun P s - fourierStieltjes g s)).im := by
+    rw [mul_sub, mul_integral_mul_sinc_eq_im_charFun, kg, mul_sub, sub_im]
+    ring
+  rw [le_div_iff₀ (abs_pos.2 hs0.ne'), ← mul_sub, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs,
+    mul_assoc, ← abs_mul, mul_comm _ s, key, abs_neg]
+  calc |1 - s / T| * |(c * (charFun P s - fourierStieltjes g s)).im|
+      ≤ 1 * ‖c * (charFun P s - fourierStieltjes g s)‖ :=
         mul_le_mul h1 (abs_im_le_norm _) (abs_nonneg _) zero_le_one
     _ = ‖charFun P s - fourierStieltjes g s‖ := by
         rw [one_mul, norm_mul, norm_exp_ofReal_mul_I, one_mul]
@@ -322,15 +290,9 @@ private theorem abs_integral_polyaMeasure_cdf_sub_le (hP : Integrable id P) (hg 
     (hg1 : ∫ x, g x = 1) (hgx : Integrable fun x ↦ x * g x) {T : ℝ} (hT : 0 < T) (t : ℝ) :
     |∫ y, (cdf P (t - y) - ∫ z in Iic (t - y), g z) ∂polyaMeasure T| ≤
       π⁻¹ * ∫ s in 0..T, ‖charFun P s - fourierStieltjes g s‖ / |s| := by
-  obtain ⟨hIP, hBP, hP'⟩ := integral_setIntegral_Iic_polyaMeasure hT (μ := P)
-    (w := fun _ ↦ (1 : ℝ)) (integrable_const _) (by simp only [mul_one]; exact hP) t
+  obtain ⟨hIP, hBP, hP'⟩ := integral_cdf_polyaMeasure hP hT t
   obtain ⟨hIg, hBg, hg'⟩ := integral_setIntegral_Iic_polyaMeasure hT hg hgx t
-  have hcdf : (fun y ↦ cdf P (t - y)) =
-      fun y ↦ ∫ z in Iic (t - y), (fun _ : ℝ ↦ (1 : ℝ)) z ∂P := by
-    ext y
-    simp [cdf_eq_real]
-  rw [integral_sub (hcdf ▸ hIP) hIg, hcdf, hP', hg', hg1,
-    show ∫ z, (fun _ : ℝ ↦ (1 : ℝ)) z ∂P = 1 by simp, add_sub_add_left_eq_sub, ← mul_sub,
+  rw [integral_sub hIP hIg, hP', hg', hg1, mul_one, add_sub_add_left_eq_sub, ← mul_sub,
     ← intervalIntegral.integral_sub hBP hBg, abs_mul, abs_of_pos (inv_pos.2 pi_pos)]
   refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 pi_pos.le)
   rw [← Real.norm_eq_abs]
@@ -340,18 +302,18 @@ private theorem abs_integral_polyaMeasure_cdf_sub_le (hP : Integrable id P) (hg 
 
 /-- **Esseen's smoothing inequality.** Let `P` be a probability measure on `ℝ` with a first
 moment, and `g` a signed density with total mass `1` (hence integrable), a first moment and
-`|g| ≤ m`. For every `T > 0` and every `x`, the distance between `cdf P x` and `∫_{-∞}^x g` is at
-most `π⁻¹ ∫_{-T}^{T} |charFun P t - ĝ t| / |t| dt + 24 m / (π T)`, where `ĝ` is the
-Fourier–Stieltjes transform of `g`. -/
+`|g| ≤ m` almost everywhere. For every `T > 0` and every `x`, the distance between `cdf P x`
+and `∫_{-∞}^x g` is at most `π⁻¹ ∫_{-T}^{T} |charFun P t - ĝ t| / |t| dt + 24 m / (π T)`, where
+`ĝ` is the Fourier–Stieltjes transform of `g`. -/
 theorem abs_cdf_sub_integral_le_smoothing (P : Measure ℝ) [IsProbabilityMeasure P]
     (hP : Integrable id P) (g : ℝ → ℝ) (hg1 : ∫ x, g x = 1)
-    (hgx : Integrable fun x ↦ x * g x) (m : ℝ) (hm : ∀ x, |g x| ≤ m) (T : ℝ) (hT : 0 < T)
+    (hgx : Integrable fun x ↦ x * g x) (m : ℝ) (hm : ∀ᵐ x, |g x| ≤ m) (T : ℝ) (hT : 0 < T)
     (x : ℝ) :
     |cdf P x - ∫ y in Iic x, g y| ≤
       Real.pi⁻¹ * (∫ t in -T..T, ‖charFun P t - fourierStieltjes g t‖ / |t|) +
         24 * m / (Real.pi * T) := by
-  have hg : Integrable g := Integrable.of_integral_ne_zero (by rw [hg1]; exact one_ne_zero)
-  have h := abs_cdf_sub_integral_Iic_le_of_abs_integral_polyaMeasure_le P hg (ae_of_all _ hm) hT
+  have hg : Integrable g := integrable_of_integral_eq_one hg1
+  have h := abs_cdf_sub_integral_Iic_le_of_abs_integral_polyaMeasure_le P hg hm hT
     (abs_integral_polyaMeasure_cdf_sub_le hP hg hg1 hgx hT) x
   rw [integral_norm_charFun_sub_div_eq_two_mul
     (intervalIntegrable_norm_charFun_sub_fourierStieltjes_div hP hg1 hgx)]

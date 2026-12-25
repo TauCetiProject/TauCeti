@@ -123,6 +123,7 @@ theorem fourierStieltjes_neg (g : ℝ → ℝ) (t : ℝ) :
 
 /-- The transform of a real function at `-t` is the conjugate of its value at `t`, as for
 Mathlib's `charFun_neg`. -/
+@[simp]
 theorem fourierStieltjes_apply_neg (g : ℝ → ℝ) (t : ℝ) :
     fourierStieltjes g (-t) = conj (fourierStieltjes g t) := by
   rw [fourierStieltjes_def, fourierStieltjes_def, ← integral_conj]

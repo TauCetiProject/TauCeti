@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.NumberTheory.LSeries.HigherPole.SquaredSinc
+import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Fejer
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Group.Measure
 
@@ -36,6 +40,8 @@ The Pólya law here is unrelated to the Pólya urn and to the Pólya–Eggenberg
 
 * `TauCeti.Probability.polyaMeasure`: the Pólya law of parameter `L`.
 * `TauCeti.Probability.measureReal_polyaMeasure`: the mass of a set is the integral of the density.
+* `TauCeti.Probability.measureReal_polyaMeasure_Iic_sub`: the distribution function, relative to
+  its value at `0`, is a cosine transform of the triangle `1 - s / L` on `[0, L]`.
 * `TauCeti.Probability.isProbabilityMeasure_polyaMeasure`: it is a probability measure for `L > 0`.
 * `TauCeti.Probability.charFun_polyaMeasure`: its characteristic function is `(1 - |t| / L)⁺`.
 * `TauCeti.Probability.isNegInvariant_polyaMeasure`: it is invariant under `x ↦ -x`.
@@ -83,6 +89,30 @@ theorem measureReal_polyaMeasure (hL : 0 ≤ L) {s : Set ℝ} (hs : NullMeasurab
     (polyaMeasure L).real s = ∫ x in s, squaredSinc (L / 2) x :=
   TauCeti.MeasureTheory.measureReal_withDensity_ofReal
     (ae_of_all _ (squaredSinc_nonneg (by positivity))) hs (continuous_squaredSinc _).aemeasurable
+
+/-- The distribution function of the Pólya law of a parameter `L ≥ 0`, relative to its value at
+`0`, is a cosine transform of the triangle `1 - s / L` on `[0, L]`:
+`h_L(Iic u) - h_L(Iic 0) = π⁻¹ ∫_0^L (1 - s / L) u sinc (s u) ds`. -/
+theorem measureReal_polyaMeasure_Iic_sub (hL : 0 ≤ L) (u : ℝ) :
+    (polyaMeasure L).real (Iic u) - (polyaMeasure L).real (Iic 0) =
+      π⁻¹ * ∫ s in 0..L, (1 - s / L) * (u * sinc (s * u)) := by
+  rw [measureReal_polyaMeasure hL measurableSet_Iic.nullMeasurableSet,
+    measureReal_polyaMeasure hL measurableSet_Iic.nullMeasurableSet,
+    intervalIntegral.integral_Iic_sub_Iic (integrable_squaredSinc _).integrableOn
+      (integrable_squaredSinc _).integrableOn]
+  -- the density is the cosine transform of the triangle (the Fejér kernel)
+  have hk (v : ℝ) :
+      squaredSinc (L / 2) v = π⁻¹ * ∫ s in 0..L, (1 - s / L) * cos (s * v) := by
+    rw [integral_one_sub_div_mul_cos_mul, squaredSinc_def]
+    ring_nf
+  simp_rw [hk]
+  rw [intervalIntegral.integral_const_mul, intervalIntegral_intervalIntegral_swap
+    ((ContinuousOn.integrableOn_compact (isCompact_uIcc.prod isCompact_uIcc)
+      (Continuous.continuousOn (by fun_prop))).mono_set
+        (prod_mono uIoc_subset_uIcc uIoc_subset_uIcc))]
+  congr 1
+  refine intervalIntegral.integral_congr fun s _ ↦ ?_
+  rw [intervalIntegral.integral_const_mul, integral_cos_mul_eq_mul_sinc]
 
 /-- The Pólya law of a parameter `L > 0` is a probability measure. -/
 theorem isProbabilityMeasure_polyaMeasure (hL : 0 < L) : IsProbabilityMeasure (polyaMeasure L) :=

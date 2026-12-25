@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # The sinc function: smoothness, nonnegativity and the scaled function `t ↦ t sinc (ω t)`
@@ -44,7 +45,8 @@ For `ω ≠ 0` the function `t ↦ t sinc (ω t)` is `t ↦ sin (ω t) / ω`, an
 identity. Either way its derivative is `t ↦ cos (ω t)`, so it is the solution of
 `f'' = -ω² f` with `f 0 = 0` and `f' 0 = 1`, uniformly in the frequency `ω`, including the
 degenerate frequency `0`. Together with `t ↦ cos (ω t)` it satisfies the subtraction formulas of
-`sin` and `cos` (`Real.sub_mul_sinc_sub_mul`, `Real.cos_sub_mul`), again for every `ω`.
+`sin` and `cos` (`Real.sub_mul_sinc_sub_mul`, `Real.cos_sub_mul`), again for every `ω`. In
+integral form, `∫ t in 0..u, cos (ω t) = u sinc (ω u)` (`Real.integral_cos_mul_eq_mul_sinc`).
 
 For each frequency `a`, the function `t ↦ sin (a * t) / t` is interval-integrable because
 it agrees almost everywhere with `t ↦ a * sinc (a * t)`.
@@ -124,6 +126,13 @@ theorem hasDerivAt_mul_sinc_mul (ω t : ℝ) :
   · simp_rw [mul_sinc_mul_of_ne_zero hω]
     convert ((hasDerivAt_id' t).const_mul ω).sin.div_const ω using 1
     field_simp
+
+/-- `∫ t in 0..u, cos (ω t) = u sinc (ω u)` for every frequency `ω`, including `ω = 0`. -/
+theorem integral_cos_mul_eq_mul_sinc (ω u : ℝ) :
+    ∫ t in 0..u, cos (ω * t) = u * sinc (ω * u) := by
+  simpa using intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun t _ ↦ hasDerivAt_mul_sinc_mul ω t)
+    ((by fun_prop : Continuous fun t ↦ cos (ω * t)).intervalIntegrable 0 u)
 
 /-- `sin (π x / 2)² - 1 = (π / 2)² sinc (π (1 - x) / 2) sinc (π (1 + x) / 2) (x² - 1)`: the defect
 `sin (π x / 2)² - 1` is a continuous function of `x` times `x² - 1`, because `cos (π x / 2)` is
