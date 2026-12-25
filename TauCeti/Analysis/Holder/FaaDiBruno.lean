@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import TauCeti.Topology.MetricSpace.Holder
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Holder.IsBigO
 import TauCeti.Analysis.Normed.Operator.Holder
 
@@ -30,6 +31,9 @@ resulting estimate gives a Hölder bound on a ball (`Asymptotics.IsBigO.exists_h
 On a convex source that need only be relatively open, positive-order composition
 also preserves the Hölder exponent when both factors are only `C^k` with Hölder
 top derivative (`TauCeti.exists_holderOnWith_iteratedFDerivWithin_comp_of_convex`).
+On such a source, the case of an inner map of class `C^{k+1}` holds in every order and over `ℝ` or
+`ℂ` (`TauCeti.exists_holderOnWith_iteratedFDerivWithin_comp_of_contDiffOn_succ_of_convex`); this is
+the form used for the transition maps of manifolds with boundary or corners.
 The lower derivative factors use the real mean-value estimate within the source.
 This is the local counterpart of the positive-order composition estimate in
 de la Llave and Obaya, *Regularity of the composition operator in spaces of
@@ -155,6 +159,54 @@ theorem exists_holderOnWith_iteratedFDerivWithin_comp (hα : α ≤ 1) (hs : s �
         (eventuallyEqSet_univ.mpr (mem_interior_iff_mem_nhds.mp hz)).symm) k
   filter_upwards [prod_mem_prod hs' hs'] with a ha
   rw [hint _ ha.1, hint _ ha.2]
+
+/-- A function that is `C¹` within a convex set satisfies an `α`-Hölder estimate near each point of
+the set, for `α ≤ 1`. -/
+private theorem isBigO_sub_dist_rpow_of_contDiffWithinAt_of_convex [NormedSpace ℝ E]
+    [IsScalarTower ℝ 𝕜 E] (hα : α ≤ 1) (hs : Convex ℝ s) (hτ : ContDiffWithinAt 𝕜 1 τ s z₀) :
+    (fun a : E × E ↦ τ a.1 - τ a.2) =O[𝓝[s] z₀ ×ˢ 𝓝[s] z₀] fun a ↦ dist a.1 a.2 ^ (α : ℝ) := by
+  let : NormedSpace ℝ F := .restrictScalars ℝ 𝕜 F
+  have : IsScalarTower ℝ 𝕜 F := .of_algebraMap_smul fun _ _ ↦ rfl
+  exact (hτ.restrict_scalars ℝ).isBigO_sub_dist_rpow_of_convex hs hα
+
+/-- **The Hölder chain rule for the top derivative on a convex source.** Let `τ` be `C^{k+1}` on a
+convex set `s` of unique differentiability, mapping it into a set `t` of unique differentiability on
+which `g` is `C^k`. If the `k`th derivative of `g` within `t` is `α`-Hölder on a neighbourhood of
+`τ z₀` within `t`, with `α ≤ 1`, then the `k`th derivative of `g ∘ τ` within `s` is `α`-Hölder on
+the points of `s` in a ball around `z₀`. The set `s` need not be open, so this applies to transition
+maps between charts at a boundary or corner point. -/
+theorem exists_holderOnWith_iteratedFDerivWithin_comp_of_contDiffOn_succ_of_convex
+    [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E] (hα : α ≤ 1) (hs : Convex ℝ s) (hz : z₀ ∈ s)
+    (hus : UniqueDiffOn 𝕜 s) (hut : UniqueDiffOn 𝕜 t) (hτ : ContDiffOn 𝕜 (k + 1) τ s)
+    (hg : ContDiffOn 𝕜 k g t) (hst : MapsTo τ s t) {K : Set F} (hK : K ∈ 𝓝[t] (τ z₀)) {C : ℝ≥0}
+    (hH : HolderOnWith C α (iteratedFDerivWithin 𝕜 k g t) K) :
+    ∃ r > 0, ∃ L : ℝ≥0,
+      HolderOnWith L α (iteratedFDerivWithin 𝕜 k (g ∘ τ) s) (s ∩ Metric.ball z₀ r) := by
+  have hτ₁ : ContDiffWithinAt 𝕜 1 τ s z₀ := (hτ z₀ hz).of_le (by simp)
+  have htc : Tendsto τ (𝓝[s] z₀) (𝓝[t] τ z₀) :=
+    tendsto_nhdsWithin_iff.mpr ⟨hτ₁.continuousWithinAt, mem_of_superset self_mem_nhdsWithin hst⟩
+  -- `τ` is Lipschitz near `z₀` within `s`.
+  obtain ⟨L, W, hW, hL⟩ : ∃ L : ℝ≥0, ∃ W ∈ 𝓝[s] z₀, LipschitzOnWith L τ W := by
+    let : NormedSpace ℝ F := .restrictScalars ℝ 𝕜 F
+    have : IsScalarTower ℝ 𝕜 F := .of_algebraMap_smul fun _ _ ↦ rfl
+    exact (hτ₁.restrict_scalars ℝ).exists_lipschitzOnWith hs
+  -- The derivatives of `τ` of order at most `k` are `C^1` within `s` at `z₀`.
+  have hτm (m : ℕ) (hm : m ≤ k) : ContDiffWithinAt 𝕜 1 (iteratedFDerivWithin 𝕜 m τ s) s z₀ :=
+    (hτ z₀ hz).iteratedFDerivWithin_right hus (by exact_mod_cast (by omega : 1 + m ≤ k + 1)) hz
+  refine (isBigO_iteratedFDerivWithin_comp_of_factors (z₀ := z₀) self_mem_nhdsWithin hus hut
+    (hτ.of_le (by simp)) hg hst (fun m hm ↦ (hτm m hm).continuousWithinAt.tendsto)
+    (fun m hm ↦ (((hg.continuousOn_iteratedFDerivWithin (by exact_mod_cast hm) hut) _
+      (hst hz)).comp hτ₁.continuousWithinAt hst).tendsto)
+    (fun m hm ↦ ?_)
+    (fun m hm ↦ isBigO_sub_dist_rpow_of_contDiffWithinAt_of_convex hα hs
+      (hτm m hm))).exists_holderOnWith_inter_ball
+  obtain hm | rfl := hm.lt_or_eq
+  · -- Below the top order, the derivatives of `g` along `τ` are `C^1`.
+    exact isBigO_sub_dist_rpow_of_contDiffWithinAt_of_convex
+      (τ := fun z ↦ iteratedFDerivWithin 𝕜 m g t (τ z)) hα hs
+      (((hg _ (hst hz)).iteratedFDerivWithin_right hut
+        (by exact_mod_cast (by omega : 1 + m ≤ k)) (hst hz)).comp z₀ hτ₁ hst)
+  · exact hH.isBigO_comp_sub_dist_rpow_of_lipschitzOnWith hW hL (htc.eventually hK)
 
 section Relative
 
