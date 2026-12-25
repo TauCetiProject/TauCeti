@@ -368,8 +368,8 @@ theorem intervalModule_end_app_injective (ht : t ∈ I) :
 section
 
 variable (x : ∀ a, a ∈ I → V.obj a)
-  (hx : ∀ {a b} (f : a ⟶ b) (ha : a ∈ I) (hb : b ∈ I), V.map f (x a ha) = x b hb)
-  (dead : ∀ {a b} (f : a ⟶ b) (ha : a ∈ I), b ∉ I → V.map f (x a ha) = 0)
+  (hx : ∀ ⦃a b⦄ (f : a ⟶ b) (ha : a ∈ I) (hb : b ∈ I), V.map f (x a ha) = x b hb)
+  (dead : ∀ ⦃a b⦄ (f : a ⟶ b) (ha : a ∈ I), b ∉ I → V.map f (x a ha) = 0)
 
 /-- Compatible vectors on `I` that die past its right boundary define a morphism from the
 interval module, sending the generator of each nonzero fiber to the given vector. -/
@@ -406,8 +406,8 @@ theorem intervalModuleDesc_app_of_notMem (ht : t ∉ I) :
   exact dite_eq_right ht
 
 variable (p : ∀ a, a ∈ I → V.obj a →ₗ[R] R)
-  (hp : ∀ {a b} (f : a ⟶ b) (ha : a ∈ I) (hb : b ∈ I), p b hb ∘ₗ (V.map f).hom = p a ha)
-  (early : ∀ {a b} (f : a ⟶ b), a ∉ I → ∀ hb : b ∈ I, p b hb ∘ₗ (V.map f).hom = 0)
+  (hp : ∀ ⦃a b⦄ (f : a ⟶ b) (ha : a ∈ I) (hb : b ∈ I), p b hb ∘ₗ (V.map f).hom = p a ha)
+  (early : ∀ ⦃a b⦄ (f : a ⟶ b), a ∉ I → ∀ hb : b ∈ I, p b hb ∘ₗ (V.map f).hom = 0)
 
 /-- Compatible forms on `I` vanishing on images from before its left boundary define a morphism
 into the interval module. -/
@@ -487,9 +487,7 @@ theorem intervalModuleEndOfFiber_asHom_app (ht : t ∈ I)
     (g : End ((intervalModule R I hI).obj t)) :
     (intervalModuleEndOfFiber ht g).asHom.app t = g.asHom := by
   dsimp only [intervalModuleEndOfFiber]
-  -- Make the compatibility and vanishing proofs available to the component lemma.
-  generalize_proofs
-  simp (disch := assumption) only [intervalModuleDesc_app_of_mem]
+  simp only [intervalModuleDesc_app_of_mem, ht]
   apply ModuleCat.hom_ext
   ext x
   simp only [ModuleCat.hom_ofHom, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,

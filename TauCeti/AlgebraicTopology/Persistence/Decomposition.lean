@@ -76,7 +76,7 @@ variable {I : Set ℝ} (x : ∀ s, V.obj s)
 private theorem exists_forms (ht : t ∈ I) (hn : ∀ a ∈ I, x a ≠ 0)
     (hx : ∀ {a b} (f : a ⟶ b), a ∈ I → b ∈ I → V.map f (x a) = x b) :
     ∃ p : ∀ a, a ∈ I → Module.Dual K (V.obj a), p t ht (x t) = 1 ∧
-      ∀ {a b} (f : a ⟶ b) (ha : a ∈ I) (hb : b ∈ I), p b hb ∘ₗ (V.map f).hom = p a ha := by
+      ∀ ⦃a b⦄ (f : a ⟶ b) (ha : a ∈ I) (hb : b ∈ I), p b hb ∘ₗ (V.map f).hom = p a ha := by
   let F := (Subtype.val_monotone (· ∈ I)).functor ⋙ V
   have : Nonempty I := ⟨⟨t, ht⟩⟩
   have h : (colimit.ι F ⟨t, ht⟩).hom (x t) ≠ 0 := by
@@ -111,7 +111,7 @@ public theorem IsPFD.exists_retract_intervalModule (hV : IsPFD V) (ht : ¬ IsZer
   have early {a} (f : a ⟶ t) (ha : a ∉ I) := he f (hz a ha)
   obtain ⟨p, hp, hc⟩ := exists_forms (I := I) x hn (fun _ h ↦ h) (fun f ha _ ↦ hx f ha)
   refine ⟨I, hn, hI, ⟨⟨_, _, intervalModuleDesc_comp_intervalModuleLift
-    (fun a _ ↦ x a) (fun f ha _ ↦ hx f ha) (fun f ha hb ↦ (hx f ha).trans (hz _ hb))
+    (fun a _ ↦ x a) (fun _ _ f ha _ ↦ hx f ha) (fun _ _ f ha hb ↦ (hx f ha).trans (hz _ hb))
     p hc ?_ hn hp⟩⟩⟩
   -- Forms on the support kill images from before its birth, since all maps into `t` do.
   intro a b f ha hb
