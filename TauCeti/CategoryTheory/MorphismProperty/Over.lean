@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Equalizers
 public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction
+import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Presentations and iterated slices of a restricted over category
@@ -33,6 +34,13 @@ its structure morphism has `P` (`CategoryTheory.MorphismProperty.Over.isLimitFor
 morphisms of `P.Over ⊤ X` have an equalizer if they have one in `C` whose structure morphism has `P`
 (`CategoryTheory.MorphismProperty.Over.hasEqualizer`), and the two equalizers have the same
 underlying object (`CategoryTheory.MorphismProperty.Over.equalizerLeftIso`).
+
+Let `P` moreover be stable under base change, `f : X ⟶ Y`, and `U : P.Over ⊤ Y`. Under the
+identifications of slices above, base change along the projection `U ×_Y X ⟶ U` is the functor on
+slices induced by base change along `f`
+(`CategoryTheory.MorphismProperty.Over.iteratedSlicePullbackIso`). So if base change along `f` is
+an equivalence, then so is base change along `U ×_Y X ⟶ U`
+(`CategoryTheory.MorphismProperty.Over.isEquivalence_pullback_fst`).
 -/
 
 public section
@@ -256,6 +264,53 @@ theorem equalizerLeftIso_inv_comp_ι :
   rw [Iso.inv_comp_eq, equalizerLeftIso_hom_comp_ι]
 
 end Equalizer
+
+section IteratedSlicePullback
+
+open Limits
+
+variable {C : Type*} [Category* C] {P : MorphismProperty C} [P.IsStableUnderComposition]
+  [P.HasOfPostcompProperty P] [P.IsStableUnderBaseChange] {X Y : C} (f : X ⟶ Y)
+  [HasPullbacksAlong f] (U : P.Over ⊤ Y)
+
+/-- Base change along the projection `U ×_Y X ⟶ U` is the functor `Over U ⥤ Over (U ×_Y X)` induced
+by base change along `f : X ⟶ Y`. On `W : P.Over ⊤ U.left` it is the isomorphism
+`W ×_Y X ≅ W ×_U (U ×_Y X)`. -/
+noncomputable def iteratedSlicePullbackIso :
+    (iteratedSliceEquiv U).inverse ⋙ CategoryTheory.Over.post (Over.pullback P ⊤ f) ⋙
+        (iteratedSliceEquiv ((Over.pullback P ⊤ f).obj U)).functor ≅
+      Over.pullback P ⊤ (X := Limits.pullback U.hom f) (pullback.fst U.hom f) :=
+  -- both proofs hold because `Over.pullback_map_left` is a definitional equality
+  NatIso.ofComponents (fun W ↦ Over.isoMk (pullbackRightPullbackFstIso U.hom f W.hom).symm
+      (pullback.hom_ext
+        ((Category.assoc _ _ _).trans <|
+          (pullbackRightPullbackFstIso_inv_snd_fst _ _ _).trans (pullback.lift_fst _ _ _).symm)
+        ((Category.assoc _ _ _).trans <|
+          (pullbackRightPullbackFstIso_inv_snd_snd _ _ _).trans (pullback.lift_snd _ _ _).symm)))
+    (fun h ↦ Over.Hom.ext
+      (CategoryTheory.Over.pullbackRightPullbackFstIso_inv_comp_pullback_map f U.hom
+        ((Over.forget P ⊤ U.left).map h)).symm)
+
+@[simp]
+lemma iteratedSlicePullbackIso_hom_app_left (W : P.Over ⊤ U.left) :
+    ((iteratedSlicePullbackIso f U).hom.app W).left =
+      (pullbackRightPullbackFstIso U.hom f W.hom).inv := (rfl)
+
+@[simp]
+lemma iteratedSlicePullbackIso_inv_app_left (W : P.Over ⊤ U.left) :
+    ((iteratedSlicePullbackIso f U).inv.app W).left =
+      (pullbackRightPullbackFstIso U.hom f W.hom).hom := (rfl)
+
+/-- If base change along `f : X ⟶ Y` is an equivalence `P.Over ⊤ Y ⥤ P.Over ⊤ X`, then for
+`U : P.Over ⊤ Y`, base change along the projection `U ×_Y X ⟶ U` is an equivalence. -/
+instance isEquivalence_pullback_fst [(Over.pullback P ⊤ f).IsEquivalence] :
+    (Over.pullback P ⊤ (pullback.fst U.hom f)).IsEquivalence :=
+  (Functor.isEquivalence_iff_of_iso (iteratedSlicePullbackIso f U)).1
+    ((iteratedSliceEquiv U).symm.trans
+      ((CategoryTheory.Over.post (X := U) (Over.pullback P ⊤ f)).asEquivalence.trans
+        (iteratedSliceEquiv ((Over.pullback P ⊤ f).obj U)))).isEquivalence_functor
+
+end IteratedSlicePullback
 
 end Over
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.ClusterSpace
 public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.Continuity
 public import TauCeti.Analysis.Normed.Operator.Compact.Decomposition
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
@@ -43,11 +44,18 @@ the spectral values of `S` in the disc add up to that of `μ`. This is the multi
 of the Babuška–Osborn spectral approximation theory for norm-convergent approximations of a
 compact operator.
 
+The algebraic eigenspaces converge too, at a rate that involves `T - S` only on
+`maxGenEigenspace T μ`: the gap between this space and the sum of the algebraic eigenspaces of `S`
+in the disc is at most a constant times the norm of the restriction of `T - S`
+(`IsCompactOperator.exists_eventually_gap_maxGenEigenspace_clusterSpace_le`).
+
 ## References
 
 * J. B. Conway, *A Course in Functional Analysis*, second edition, VII.4 and VII.7.
 * D. Boffi, *Finite element approximation of eigenvalue problems*, Acta Numerica 19 (2010),
-  1–120, Theorem 9.1.
+  1–120, Theorems 9.1 and 9.3.
+* A. Ern, J.-L. Guermond, *Finite Elements II*, Texts in Applied Mathematics 73, Springer, 2021,
+  Theorem 48.1.
 -/
 
 public section
@@ -153,5 +161,28 @@ theorem eventually_sum_finrank_maxGenEigenspace_eq (hT : IsCompactOperator T) {�
   rw [← image_coe_spectrumBallClopens hS,
     ← ContinuousLinearMap.finrank_range_rieszIdempotent_eq_finsum_finrank_maxGenEigenspace, hrank]
   exact ⟨(ContinuousLinearMap.finite_of_finiteDimensional_range_rieszIdempotent S _).image _, rfl⟩
+
+open Metric Set in
+/-- **The gap between generalized eigenspaces.** Let `μ ≠ 0` be the only point of the spectrum of a
+compact operator `T` in the closed disc `closedBall μ r`, and let `G` be its generalized eigenspace.
+For every operator `S` near `T` in norm, the gap between `G` and the cluster space of `S` for the
+open disc `ball μ r`, the sum of the generalized eigenspaces of `S` for its spectral values there,
+is at most a constant times the norm of `T - S` on `G`. The operators `S` need not be compact. -/
+theorem exists_eventually_gap_maxGenEigenspace_clusterSpace_le (hT : IsCompactOperator T) {μ : ℂ}
+    (hμ : μ ≠ 0) {r : ℝ} (hr : 0 < r) (hiso : spectrum ℂ T ∩ closedBall μ r = {μ}) :
+    ∃ c : ℝ, ∀ᶠ S : E →L[ℂ] E in 𝓝 T,
+      (Module.End.maxGenEigenspace (T : E →ₗ[ℂ] E) μ).gap (S.clusterSpace (ball μ r)) ≤
+        c * ‖(T - S) ∘L (Module.End.maxGenEigenspace (T : E →ₗ[ℂ] E) μ).subtypeL‖ := by
+  have h := disjoint_sphere_spectrum_of_inter_closedBall_eq_singleton hr hiso
+  have := hT.finiteDimensional_maxGenEigenspace hμ
+  rw [← hT.range_rieszIdempotent_eq_maxGenEigenspace hμ
+    fun _ ↦ mem_spectrumBallClopens_iff_eq_of_inter_closedBall_eq_singleton hr hiso,
+    spectrumBallClopens_def] at this
+  have hball : spectrum ℂ T ∩ ball μ r = {μ} := by
+    refine (inter_subset_inter_right _ ball_subset_closedBall).trans_eq hiso |>.antisymm ?_
+    exact singleton_subset_iff.2 ⟨(hiso.ge rfl).1, mem_ball_self hr⟩
+  rw [← ContinuousLinearMap.clusterSpace_eq_maxGenEigenspace hball]
+  exact ContinuousLinearMap.exists_eventually_gap_clusterSpace_le
+    (h.mono_left frontier_ball_subset_sphere)
 
 end IsCompactOperator

@@ -23,6 +23,7 @@ fields it has the same dimension as `H`.
 ## Main definitions
 
 * `LieSubalgebra.baseChange`: the extension of scalars of a Lie subalgebra.
+* `LieSubalgebra.includeRightBaseChange`: the inclusion `h ↦ 1 ⊗ h` of `H` in `H.baseChange A`.
 
 ## Main results
 
@@ -66,6 +67,19 @@ variable {A H} in
 /-- The tensor `a ⊗ x` lies in `H.baseChange A` for every `x ∈ H`. -/
 theorem tmul_mem_baseChange (a : A) {x : L} (hx : x ∈ H) : a ⊗ₜ[R] x ∈ H.baseChange A :=
   mem_baseChange_iff.mpr (Submodule.tmul_mem_baseChange_of_mem a hx)
+
+/-- **The inclusion of a Lie subalgebra in its extension of scalars**, `h ↦ 1 ⊗ h`, as an
+`R`-linear map from `H` to `H.baseChange A`. A weight of `H.baseChange A` restricts along it to a
+function on `H`. -/
+def includeRightBaseChange : H →ₗ[R] H.baseChange A where
+  toFun h := ⟨1 ⊗ₜ[R] (h : L), tmul_mem_baseChange 1 h.property⟩
+  map_add' h h' := by ext; simp [tmul_add]
+  map_smul' c h := by ext; simp
+
+@[simp]
+theorem coe_includeRightBaseChange_apply (h : H) :
+    (H.includeRightBaseChange A h : A ⊗[R] L) = 1 ⊗ₜ[R] (h : L) :=
+  (rfl)
 
 /-- The extension of scalars of a nilpotent Lie subalgebra is nilpotent. -/
 instance [LieRing.IsNilpotent H] : LieRing.IsNilpotent (H.baseChange A) :=
