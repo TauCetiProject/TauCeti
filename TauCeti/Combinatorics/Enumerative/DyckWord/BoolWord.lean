@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.DyckWord
+import TauCeti.Combinatorics.Enumerative.DyckWord
 import TauCeti.Data.List.AppendCons
 
 /-!
@@ -54,26 +55,25 @@ theorem boolWord_zero : boolWord 0 = [] := by
 
 @[simp]
 theorem boolWord_add (p q : DyckWord) : (p + q).boolWord = p.boolWord ++ q.boolWord := by
-  simp only [boolWord_def, ← List.map_append]
-  rfl
+  simp only [boolWord_def, toList_add, List.map_append]
 
 @[simp]
 theorem boolWord_nest (p : DyckWord) : p.nest.boolWord = true :: (p.boolWord ++ [false]) := by
-  simp [boolWord_def, nest]
+  simp [boolWord_def, toList_nest]
 
 private theorem decide_eq_U_injective :
     Function.Injective fun s : DyckStep ↦ decide (s = DyckStep.U) := fun s t h ↦ by
   cases s <;> cases t <;> simp_all
 
 /-- A Dyck word is determined by its list of booleans. -/
-theorem boolWord_injective : Function.Injective boolWord := fun _ _ h ↦
-  DyckWord.ext (List.map_injective_iff.2 decide_eq_U_injective h)
+theorem boolWord_injective : Function.Injective boolWord := fun p p' h ↦ by
+  rw [boolWord_def, boolWord_def] at h
+  exact DyckWord.ext (List.map_injective_iff.2 decide_eq_U_injective h)
 
 /-- The list of booleans of a Dyck word has twice its semilength as length. -/
 @[simp]
 theorem length_boolWord (p : DyckWord) : p.boolWord.length = 2 * p.semilength := by
-  rw [p.two_mul_semilength_eq_length]
-  exact List.length_map _
+  rw [boolWord_def, List.length_map, p.two_mul_semilength_eq_length]
 
 private theorem count_map_eq_U (l : List DyckStep) :
     (l.map (fun s ↦ decide (s = DyckStep.U))).count true = l.count .U ∧
@@ -104,7 +104,8 @@ theorem exists_boolWord_eq {l : List Bool} (h : l.count true = l.count false)
       (l.map f).count .D = l.count false :=
     ⟨List.count_map_of_injective l f hf.injective true,
       List.count_map_of_injective l f hf.injective false⟩
-  refine ⟨⟨l.map f, by rw [(hc l).1, (hc l).2, h], fun i ↦ ?_⟩, hf.list_map l⟩
+  refine ⟨⟨l.map f, by rw [(hc l).1, (hc l).2, h], fun i ↦ ?_⟩,
+    (boolWord_def _).trans (hf.list_map l)⟩
   rw [← List.map_take, (hc _).1, (hc _).2]
   exact hl _ (List.take_prefix i l)
 

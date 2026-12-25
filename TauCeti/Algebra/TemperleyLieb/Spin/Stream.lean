@@ -171,19 +171,21 @@ strand. -/
 theorem cupAt_eq_iterate_shift (i : ℕ) : cupAt q i = shift^[i] (cupZero q) := (rfl)
 
 @[simp]
-theorem cupAt_zero : cupAt q 0 = cupZero q := (rfl)
+theorem cupAt_zero : cupAt q 0 = cupZero q := by
+  rw [cupAt_eq_iterate_shift, Function.iterate_zero_apply]
 
-theorem cupAt_succ (i : ℕ) : cupAt q (i + 1) = shift (cupAt q i) :=
-  Function.iterate_succ_apply' _ _ _
+theorem cupAt_succ (i : ℕ) : cupAt q (i + 1) = shift (cupAt q i) := by
+  rw [cupAt_eq_iterate_shift, cupAt_eq_iterate_shift, Function.iterate_succ_apply']
 
 /-- The generator on the strands `i` and `i + 1` is the `i`-th shift of the one on the first two
 strands. -/
 theorem genAt_eq_iterate_shift (i : ℕ) : genAt q i = shift^[i] (cupZero q * capZero q) := (rfl)
 
-theorem genAt_zero : genAt q 0 = cupZero q * capZero q := (rfl)
+theorem genAt_zero : genAt q 0 = cupZero q * capZero q := by
+  rw [genAt_eq_iterate_shift, Function.iterate_zero_apply]
 
-theorem genAt_succ (i : ℕ) : genAt q (i + 1) = shift (genAt q i) :=
-  Function.iterate_succ_apply' _ _ _
+theorem genAt_succ (i : ℕ) : genAt q (i + 1) = shift (genAt q i) := by
+  rw [genAt_eq_iterate_shift, genAt_eq_iterate_shift, Function.iterate_succ_apply']
 
 /-! The reductions of a generator after a cup are tagged `simp↓`: they have to apply before
 `cupAt_zero` rewrites a cup at the index zero. -/
@@ -256,46 +258,54 @@ theorem genAt_mul_genAt_mul_genAt {i j : ℕ} (h : j = i + 1 ∨ i = j + 1) :
     rw [← mul_assoc, mul_assoc (genAt q (j + 1)), genAt_mul_cupAt_succ, genAt_succ_mul_cupAt,
       ← genAt_eq_cupAt_mul]
 
+/-- Two generators whose strands are disjoint commute. -/
+private theorem genAt_mul_genAt_comm {i j : ℕ} (h : i + 2 ≤ j) :
+    genAt q i * genAt q j = genAt q j * genAt q i := by
+  rw [genAt_eq_iterate_shift q j, genAt_mul_iterate_shift q h]
+
 /-! ### The operators applied to a function -/
 
 /-- Two insertions of cups can be interchanged. -/
 theorem cupAt_cupAt {i j : ℕ} (h : i ≤ j) (v : SpinFun R) :
-    cupAt q i (cupAt q j v) = cupAt q (j + 2) (cupAt q i v) :=
-  DFunLike.congr_fun (cupAt_mul_iterate_shift q h (cupZero q)) v
+    cupAt q i (cupAt q j v) = cupAt q (j + 2) (cupAt q i v) := by
+  rw [cupAt_eq_iterate_shift q j, cupAt_eq_iterate_shift q (j + 2), ← mul_apply_eq_comp,
+    ← mul_apply_eq_comp, cupAt_mul_iterate_shift q h]
 
 /-- The generator to the left of a cup moves it one strand to the left. -/
 @[simp↓]
 theorem genAt_cupAt_succ (i : ℕ) (v : SpinFun R) :
-    genAt q i (cupAt q (i + 1) v) = cupAt q i v :=
-  DFunLike.congr_fun (genAt_mul_cupAt_succ q i) v
+    genAt q i (cupAt q (i + 1) v) = cupAt q i v := by
+  rw [← mul_apply_eq_comp, genAt_mul_cupAt_succ]
 
 /-- The generator to the right of a cup moves it one strand to the right. -/
 @[simp↓]
 theorem genAt_succ_cupAt (i : ℕ) (v : SpinFun R) :
-    genAt q (i + 1) (cupAt q i v) = cupAt q (i + 1) v :=
-  DFunLike.congr_fun (genAt_succ_mul_cupAt q i) v
+    genAt q (i + 1) (cupAt q i v) = cupAt q (i + 1) v := by
+  rw [← mul_apply_eq_comp, genAt_succ_mul_cupAt]
 
 /-- A generator on the strands of a cup closes a loop. -/
 @[simp↓]
 theorem genAt_cupAt_self (i : ℕ) (v : SpinFun R) :
-    genAt q i (cupAt q i v) = (-((q : R) + ((q⁻¹ : Rˣ) : R))) • cupAt q i v :=
-  DFunLike.congr_fun (genAt_mul_cupAt_self q i) v
+    genAt q i (cupAt q i v) = (-((q : R) + ((q⁻¹ : Rˣ) : R))) • cupAt q i v := by
+  rw [← mul_apply_eq_comp, genAt_mul_cupAt_self, LinearMap.smul_apply]
 
 /-- A generator to the right of a cup acts on the remaining strands. -/
 theorem genAt_cupAt_of_le {i j : ℕ} (h : i ≤ j) (v : SpinFun R) :
-    genAt q (j + 2) (cupAt q i v) = cupAt q i (genAt q j v) :=
-  (DFunLike.congr_fun (cupAt_mul_iterate_shift q h (cupZero q * capZero q)) v).symm
+    genAt q (j + 2) (cupAt q i v) = cupAt q i (genAt q j v) := by
+  rw [genAt_eq_iterate_shift q (j + 2), genAt_eq_iterate_shift q j, ← mul_apply_eq_comp,
+    ← mul_apply_eq_comp, cupAt_mul_iterate_shift q h]
 
 /-- A generator to the left of a cup acts on the remaining strands. -/
 theorem genAt_cupAt_of_add_two_le {i j : ℕ} (h : i + 2 ≤ j) (v : SpinFun R) :
-    genAt q i (cupAt q j v) = cupAt q j (genAt q i v) :=
-  DFunLike.congr_fun (genAt_mul_iterate_shift q h (cupZero q)) v
+    genAt q i (cupAt q j v) = cupAt q j (genAt q i v) := by
+  rw [cupAt_eq_iterate_shift q j, ← mul_apply_eq_comp, ← mul_apply_eq_comp,
+    genAt_mul_iterate_shift q h]
 
 /-- Cups inserted in front move a later cup to the right. -/
 theorem iterate_cupAt_zero (l i : ℕ) (v : SpinFun R) :
     (cupAt q 0)^[l] (cupAt q i v) = cupAt q (i + 2 * l) ((cupAt q 0)^[l] v) := by
   induction l with
-  | zero => rfl
+  | zero => rw [Function.iterate_zero_apply, Function.iterate_zero_apply, mul_zero, add_zero]
   | succ l ih =>
     rw [Function.iterate_succ_apply', ih, cupAt_cupAt q (Nat.zero_le _),
       Function.iterate_succ_apply', mul_add_one, add_assoc]
@@ -310,8 +320,8 @@ def streamRep (n : ℕ) : TemperleyLieb R δ n →ₐ[R] End R (SpinFun R) :=
     (fun {i j} h ↦ genAt_mul_genAt_mul_genAt q (by omega))
     (fun {i j} h ↦ by
       rcases h with h | h
-      · exact genAt_mul_iterate_shift q (by omega) _
-      · exact (genAt_mul_iterate_shift q (by omega) _).symm)
+      · exact genAt_mul_genAt_comm q (by omega)
+      · exact (genAt_mul_genAt_comm q (by omega)).symm)
 
 /-- The generator `e i` acts by `TauCeti.TemperleyLieb.genAt q i`. -/
 @[simp]
@@ -324,7 +334,7 @@ theorem streamRep_strandIncl (x : TemperleyLieb R δ (n + 1)) :
     streamRep q hδ (n + 2) (strandIncl x) = streamRep q hδ (n + 1) x := by
   have h : (streamRep q hδ (n + 2)).comp strandIncl = streamRep q hδ (n + 1) :=
     hom_ext fun i ↦ by simp [strandIncl_e]
-  exact DFunLike.congr_fun h x
+  rw [← h, AlgHom.comp_apply]
 
 /-- Operators to the right of the first `n` strands commute with the action. -/
 theorem streamRep_mul_iterate_shift {j : ℕ} (hj : ∀ i : Fin (n - 1), (i : ℕ) + 2 ≤ j)
@@ -339,15 +349,17 @@ theorem streamRep_mul_iterate_shift {j : ℕ} (hj : ∀ i : Fin (n - 1), (i : �
 /-- The action on the first `n` strands commutes with a generator to the right of them. -/
 theorem genAt_streamRep {n j : ℕ} (hj : ∀ i : Fin (n - 1), (i : ℕ) + 2 ≤ j)
     (x : TemperleyLieb R δ n) (v : SpinFun R) :
-    genAt q j (streamRep q hδ n x v) = streamRep q hδ n x (genAt q j v) :=
-  (DFunLike.congr_fun (streamRep_mul_iterate_shift q hδ hj x (cupZero q * capZero q)) v).symm
+    genAt q j (streamRep q hδ n x v) = streamRep q hδ n x (genAt q j v) := by
+  rw [genAt_eq_iterate_shift, ← mul_apply_eq_comp, ← mul_apply_eq_comp,
+    streamRep_mul_iterate_shift q hδ hj]
 
 /-- The action on the first `n` strands commutes with the insertion of a cup to the right of
 them. -/
 theorem cupAt_streamRep {n j : ℕ} (hj : ∀ i : Fin (n - 1), (i : ℕ) + 2 ≤ j)
     (x : TemperleyLieb R δ n) (v : SpinFun R) :
-    cupAt q j (streamRep q hδ n x v) = streamRep q hδ n x (cupAt q j v) :=
-  (DFunLike.congr_fun (streamRep_mul_iterate_shift q hδ hj x (cupZero q)) v).symm
+    cupAt q j (streamRep q hδ n x v) = streamRep q hδ n x (cupAt q j v) := by
+  rw [cupAt_eq_iterate_shift, ← mul_apply_eq_comp, ← mul_apply_eq_comp,
+    streamRep_mul_iterate_shift q hδ hj]
 
 end Rep
 
@@ -430,9 +442,8 @@ theorem streamRep_apply (x : TemperleyLieb R δ n) (p : ℕ → Bool) (f : SpinF
     simpa [Algebra.algebraMap_eq_smul_one, Matrix.smul_mulVec] using h
   | add x y hx hy =>
     rw [map_add, map_add, Matrix.add_mulVec, ← hx, ← hy]
-    exact funext fun s ↦ congrFun
-      (LinearMap.add_apply (streamRep q hδ n x) (streamRep q hδ n y) f)
-      (Function.extend Fin.val s p)
+    ext s
+    simp only [LinearMap.add_apply, Pi.add_apply]
   | mul x y hx hy =>
     rw [map_mul, map_mul, ← Matrix.mulVec_mulVec, ← hy, ← hx]
     simp only [mul_apply_eq_comp]

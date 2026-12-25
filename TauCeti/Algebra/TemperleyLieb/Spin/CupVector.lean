@@ -74,7 +74,7 @@ theorem isCupVector_nestedCup : ∀ n, IsCupVector q n (nestedCup q n)
 /-- On nested cups, a generator on the right half acts as its mirror image on the left half. -/
 theorem genAt_nestedCup : ∀ n k : ℕ, k ≤ n →
     genAt q (n + k) (nestedCup q (n + 1)) = genAt q (n - k) (nestedCup q (n + 1))
-  | _, 0, _ => rfl
+  | _, 0, _ => by rw [Nat.add_zero, Nat.sub_zero]
   | n + 1, 1, _ => by
     rw [Nat.add_sub_cancel, nestedCup_succ, nestedCup_succ, genAt_succ_cupAt, genAt_cupAt_succ,
       cupAt_cupAt q le_rfl]
