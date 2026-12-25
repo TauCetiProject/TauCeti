@@ -46,6 +46,12 @@ a homomorphism, see `CategoryTheory.Precoverage.ZeroHypercover.grp_hom_ext` and
   the new base, expressed as points over the base-change morphism.
 * `TauCeti.GroupScheme.pullback_mapGrp_mul_left_fst` (and its `one`/`inv` analogues): the group
   law of a base change projects to the group law of the original group scheme.
+* `TauCeti.GroupScheme.baseChangePointMulEquiv_grpMk_apply_left` and
+  `TauCeti.GroupScheme.pullback_one_left_fst`: the first projection of a point, and of the unit
+  point, of the base change `(Over.pullback s).obj G` of a group object `G` of `Over X`.
+* `TauCeti.GroupScheme.baseChangePointMulEquiv_naturality_left` and
+  `TauCeti.GroupScheme.baseChangePointMulEquiv_naturality_right`: naturality of the
+  identification in the test scheme and in the group scheme.
 * `TauCeti.GroupScheme.pullbackMapGrp_preservesFiniteLimits`: base change of group schemes
   preserves finite limits.
 * `TauCeti.GroupScheme.isAffineHom_pullback_mapGrp_obj_X_hom`,
@@ -200,6 +206,41 @@ theorem baseChangePointMulEquiv_naturality_left
       (Over.map s).map f ≫ baseChangePointMulEquiv s G T p := by
   simp only [baseChangePointMulEquiv_apply]
   exact (Over.mapPullbackAdj s).homEquiv_naturality_left_symm f p
+
+/-- The point-group equivalence intertwines the pullback of a morphism `f` between the underlying
+schemes of two group schemes with `f`. The morphism `f` need not be a homomorphism. -/
+theorem baseChangePointMulEquiv_naturality_right
+    (s : Y ⟶ X) {G H : Grp (Over X)} (T : Over Y) (f : G.X ⟶ H.X)
+    (p : T ⟶ ((Over.pullback s).mapGrp.obj G).X) :
+    baseChangePointMulEquiv s H T (p ≫ (Over.pullback s).map f) =
+      baseChangePointMulEquiv s G T p ≫ f := by
+  simp only [baseChangePointMulEquiv_apply]
+  exact (Over.mapPullbackAdj s).homEquiv_naturality_right_symm p f
+
+section GrpObj
+
+open scoped CategoryTheory.Obj
+
+variable (s : Y ⟶ X) {G : Over X} [GrpObj G] {T : Scheme.{u}} {t : T ⟶ Y}
+
+/-- The point of `G` over `t ≫ s` attached to a point `y` of the base change of `G` along `s` over
+`t` has underlying morphism `y.left` followed by the first projection. This is
+`baseChangePointMulEquiv_apply_left` for `Grp.mk G`, whose base change has underlying object
+`(Over.pullback s).obj G` by definition. -/
+theorem baseChangePointMulEquiv_grpMk_apply_left (y : Over.mk t ⟶ (Over.pullback s).obj G) :
+    (baseChangePointMulEquiv s (Grp.mk G) (Over.mk t) y).left =
+      y.left ≫ Limits.pullback.fst G.hom s :=
+  baseChangePointMulEquiv_apply_left s (Grp.mk G) (Over.mk t) y
+
+/-- The unit point of the base change of `G` along `s` over `t` projects to the unit point of `G`
+over `t ≫ s`. -/
+theorem pullback_one_left_fst :
+    (1 : Over.mk t ⟶ (Over.pullback s).obj G).left ≫ Limits.pullback.fst G.hom s =
+      (1 : Over.mk (t ≫ s) ⟶ G).left :=
+  (baseChangePointMulEquiv_grpMk_apply_left s 1).symm.trans
+    (congrArg Over.Hom.left (map_one (baseChangePointMulEquiv s (Grp.mk G) (Over.mk t))))
+
+end GrpObj
 
 /-- Pullback of group schemes along an arbitrary base morphism preserves finite limits. In
 particular, it preserves kernels. -/
