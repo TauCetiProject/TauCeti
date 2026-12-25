@@ -129,7 +129,9 @@ private theorem basepointSplitting_r (n : ℕ) : (basepointSplitting R X x₀ n)
 
 /-- The inclusion `H_*(X, x₀; R) ⟶ H_*(X; R)` of the reduced homology: the section of
 `H_*(X; R) ⟶ H_*(X, x₀; R)` given by the constant map at the basepoint, through the splitting
-`TopPair.singularHomologySplittingOfRetraction`. -/
+`TopPair.singularHomologySplittingOfRetraction`. It is defined on the relative homology,
+unlike `TauCeti.reducedSingularHomologyι`, which includes the kernel of the augmentation in degree
+zero and is the identity in positive degrees. -/
 def gradedReducedSingularHomologyι :
     gradedReducedSingularHomology R X x₀ ⟶ (gradedSingularHomology R).obj (TopCat.of X) :=
   fun n ↦ (basepointSplitting R X x₀ n).s

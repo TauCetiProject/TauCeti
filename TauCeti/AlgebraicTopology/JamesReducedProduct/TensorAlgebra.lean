@@ -267,6 +267,8 @@ theorem tensorPowToHomology_one : tensorPowToHomology X x₀ k 1 =
     GradedObject.Monoidal.leftUnitor_inv_apply, Category.assoc, Category.assoc, h, ← tensorHom_id,
     tensorHom_comp_tensorHom_assoc, ht₀, Category.id_comp]
   refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.leftUnitor_inv_apply, ModuleCat.MonoidalCategory.tensorHom_tmul]
   exact ι_homologyMulLetter_one_tmul k n
     (gradedReducedSingularHomologyι (ModuleCat.of k k) X x₀ n x)
 
@@ -488,6 +490,9 @@ theorem isIso_tensorAlgebraToHomology : IsIso (tensorAlgebraToHomology X x₀ k)
     (tensorPowToHomology X x₀ k) fun r ↦ isColimitHomologyFiltrationSucc k h hx₀ r
   let i := (coproductIsCoproduct
     (tensorPow (gradedReducedSingularHomology (ModuleCat.of k k) X x₀))).coconePointUniqueUpToIso hc
+  -- By definition `GradedObject.ιTotal` is the injection into the coproduct, and the `r`-th
+  -- injection of `hc` is `tensorPowToHomology` followed by the map induced by the inclusion of
+  -- `J_r X`.
   have hi : tensorAlgebraToHomology X x₀ k = i.hom := GradedObject.total_hom_ext fun r ↦
     (ιTotal_tensorAlgebraToHomology X x₀ k r).trans
       (IsColimit.comp_coconePointUniqueUpToIso_hom _ hc ⟨r⟩).symm

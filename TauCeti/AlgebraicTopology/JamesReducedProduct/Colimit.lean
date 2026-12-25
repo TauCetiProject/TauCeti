@@ -176,6 +176,8 @@ def isColimitSingularHomologyFiltration (hx₀ : Nonempty (NeighborhoodDeformati
     have he : (filtrationMap N.endpoint N.endpoint_self s).comp i =
         e.comp ⟨hKL.restrict, (ContinuousMap.subtypeVal _).continuous.restrict hKL⟩ :=
       ContinuousMap.ext fun w ↦ Subtype.ext (coe_filtrationMap N.endpoint _ s (i w))
+    -- The transition map from `J_r X` to `J_s X` is by definition the inclusion, so `i` is its
+    -- composite with the inclusion of `K`.
     exact he ▸ h.comp (.refl i)
 
 end Homology
