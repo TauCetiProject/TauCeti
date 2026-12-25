@@ -47,7 +47,8 @@ infinite-dimensional space vanishes, so there the condition only says that `u` i
 * A proper `C¹` map `g : N → P` carries colocally weakly differentiable maps to such maps
   (`TauCeti.IsColocallyWeaklyDifferentiable.contMDiff_comp_of_isProperMap`); so the notion is
   invariant under `C¹` diffeomorphisms of the target
-  (`Diffeomorph.isColocallyWeaklyDifferentiable_comp_iff`). Without properness this fails.
+  (`Diffeomorph.isColocallyWeaklyDifferentiable_diffeomorph_comp_iff`). Without properness this
+  fails.
 * Continuous Sobolev maps (`TauCeti.IsSobolevMap.isColocallyWeaklyDifferentiable`), `C¹` maps
   (`ContMDiff.isColocallyWeaklyDifferentiable`) and members of `W^{1,p}_loc(M; F)` for a
   normed space `F` (`TauCeti.MemW1pLocM.isColocallyWeaklyDifferentiable`) are
@@ -173,8 +174,9 @@ theorem IsColocallyWeaklyDifferentiable.contMDiff_comp_of_isProperMap [T2Space N
 
 /-- **Invariance under diffeomorphisms of the target.** Composition with a `C¹` diffeomorphism of
 the target preserves and reflects colocal weak differentiability. -/
-theorem _root_.Diffeomorph.isColocallyWeaklyDifferentiable_comp_iff [T2Space N] [T2Space P]
-    [BorelSpace N] [BorelSpace P] (g : N ≃ₘ^1⟮J, K⟯ P) :
+@[simp]
+theorem _root_.Diffeomorph.isColocallyWeaklyDifferentiable_diffeomorph_comp_iff [T2Space N]
+    [T2Space P] [BorelSpace N] [BorelSpace P] (g : N ≃ₘ^1⟮J, K⟯ P) :
     IsColocallyWeaklyDifferentiable I K (g ∘ u) ↔ IsColocallyWeaklyDifferentiable I J u := by
   refine ⟨fun h ↦ ?_, fun h ↦
     h.contMDiff_comp_of_isProperMap g.contMDiff g.toHomeomorph.isProperMap⟩
