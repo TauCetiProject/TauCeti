@@ -9,19 +9,21 @@ public import Mathlib.Analysis.InnerProductSpace.Reproducing
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Normed.Module.Dual.Interpolation
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Scalar reproducing kernels and minimal-norm interpolation
 
 Pairing with the kernel vector `RKHS.kerFun H x 1` of a real or complex RKHS evaluates at `x`
 (`RKHS.kerFun_one_inner`). The scalar reproducing kernel `RKHS.kernel H x y 1` is conjugate
-symmetric (`RKHS.kernel_one_eq_conj`), and its diagonal value at `x` is the squared norm of the
-kernel vector `RKHS.kerFun H x 1` (`RKHS.kernel_self_one_eq_norm_sq`), which is the maximum of
-`‖h x‖²` over the unit ball of `H` (`RKHS.isGreatest_norm_apply_sq`). For a space of functions
-with values in any Hilbert space, a bound `‖K(x, x)‖ ≤ r²` gives `‖f x‖ ≤ ‖f‖ |r|`
-(`RKHS.norm_apply_le_of_norm_kernel_le`), so composing evaluation at `x` with a `G`-Lipschitz map
-moves values by at most `G ‖f - g‖ |r|` (`RKHS.dist_comp_apply_le_of_norm_kernel_le`). For a real
-space, composing evaluation with a convex function is convex (`RKHS.convexOn_comp_apply`).
+symmetric (`RKHS.kernel_one_eq_conj`), hence symmetric for real scalars (`RKHS.kernel_one_comm`),
+and its diagonal value at `x` is the squared norm of the kernel vector `RKHS.kerFun H x 1`
+(`RKHS.kernel_self_one_eq_norm_sq`), which is the maximum of `‖h x‖²` over the unit ball of `H`
+(`RKHS.isGreatest_norm_apply_sq`). For a space of functions with values in any Hilbert space, a
+bound `‖K(x, x)‖ ≤ r²` gives `‖f x‖ ≤ ‖f‖ |r|` (`RKHS.norm_apply_le_of_norm_kernel_le`), so
+composing evaluation at `x` with a `G`-Lipschitz map moves values by at most `G ‖f - g‖ |r|`
+(`RKHS.dist_comp_apply_le_of_norm_kernel_le`). For a real space, composing evaluation with a convex
+function is convex (`RKHS.convexOn_comp_apply`).
 
 Its expansion over an orthonormal or Hilbert basis is Mathlib's `RKHS.sum_outerKernel` and
 `RKHS.hasSum_outerKernel_apply`, evaluated at `1`.
@@ -39,6 +41,9 @@ For an RKHS `H` of functions `X → V` with values in any Hilbert space `V`, amo
 `H` with prescribed values at finitely many points, a combination
 `∑ᵢ K_{xᵢ} bᵢ` of kernel vectors at these points has the least norm, and it is the only one of that
 norm (`RKHS.norm_sum_kerFun_le`, `RKHS.eq_sum_kerFun_of_norm_le`).
+
+An RKHS on a separable space, with values in a separable space and kernel sections continuous in
+the point, is separable (`RKHS.separableSpace_of_continuous_kerFun`).
 -/
 
 public section
@@ -150,6 +155,17 @@ theorem convexOn_comp_apply {s : Set V} {c : V → ℝ} (hc : ConvexOn ℝ s c) 
 
 end Convex
 
+section Real
+
+variable {H X : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  [RKHS ℝ H X ℝ]
+
+/-- **Symmetry of a real scalar reproducing kernel**: `K(x, y) = K(y, x)`. -/
+theorem kernel_one_comm (x y : X) : kernel H x y 1 = kernel H y x 1 := by
+  simpa using kernel_one_eq_conj (H := H) x y
+
+end Real
+
 section MinimalNorm
 
 variable {𝕜 H X V ι : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
@@ -219,5 +235,33 @@ theorem integral_kerFun_apply (hint : Integrable (fun x ↦ kerFun H x 1) μ) (y
   simp only [eval_apply, kerFun_apply]
 
 end Integral
+
+section Separable
+
+open Set Submodule TopologicalSpace
+
+variable {𝕜 H X V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
+  [CompleteSpace V] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+  [RKHS 𝕜 H X V]
+
+/-- A reproducing kernel Hilbert space on a separable space, with values in a separable space and
+kernel sections `x ↦ kerFun H x v` continuous in `x`, is separable: the kernel sections at a
+countable dense set of points and of values span a dense subspace. For a scalar kernel, continuity
+of `(x, y) ↦ kernel H x y` suffices (`RKHS.continuous_kernel_iff_continuous_kerFun`). -/
+theorem separableSpace_of_continuous_kerFun [TopologicalSpace X] [SeparableSpace X]
+    [SeparableSpace V] (h : ∀ v, Continuous fun x ↦ kerFun H x v) : SeparableSpace H := by
+  obtain ⟨D, hD, hDdense⟩ := exists_countable_dense V
+  have := hD.to_subtype
+  have hs : IsSeparable (⋃ v : D, range fun x ↦ kerFun H x (v : V)) :=
+    .iUnion fun v ↦ isSeparable_range (h v)
+  refine hs.separableSpace_of_dense_span (R := 𝕜) (dense_iff_topologicalClosure_eq_top.2 ?_)
+  -- Restricting the values to `D` keeps the closed span of all kernel sections.
+  rw [hDdense.denseRange_subtypeVal.topologicalClosure_span_iUnion_range_comp_eq
+    (L := fun v x ↦ kerFun H x v) fun x ↦ (kerFun H x).continuous, ← kerFun_dense H]
+  congr 2
+  ext
+  simpa [eq_comm] using exists_comm
+
+end Separable
 
 end RKHS

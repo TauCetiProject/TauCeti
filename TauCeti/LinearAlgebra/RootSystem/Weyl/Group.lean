@@ -457,6 +457,16 @@ theorem weylGroup.smul_sub_mem_rootSpan (w : P.weylGroup) (x : M) :
     exact add_mem (iha _) (ihb x)
 
 variable {P} in
+/-- A linear map vanishing on the roots takes the same value throughout each Weyl orbit. -/
+theorem weylGroup.map_smul_of_forall_root_eq_zero {A : Type*} [AddCommGroup A] [Module R A]
+    (g : M →ₗ[R] A) (hg : ∀ i, g (P.root i) = 0) (w : P.weylGroup) (x : M) :
+    g (w • x) = g x := by
+  have hk : P.rootSpan R ≤ LinearMap.ker g :=
+    Submodule.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ hg i)
+  have he : g (w • x - x) = 0 := hk (weylGroup.smul_sub_mem_rootSpan w x)
+  rwa [map_sub, sub_eq_zero] at he
+
+variable {P} in
 /-- **The Weyl group acts trivially on the quotient of the weight space by the root span.** -/
 @[simp]
 theorem weylGroup.mk_rootSpan_smul (w : P.weylGroup) (x : M) :

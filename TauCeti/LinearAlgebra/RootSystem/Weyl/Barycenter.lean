@@ -68,6 +68,18 @@ theorem sum_weylGroup_smul_mem_corootKer [CommRing R] [NeZero (2 : R)] [NoZeroDi
   mem_corootKer.mpr fun i ↦
     TauCeti.ofIdx_smul_eq_self_iff.mp (TauCeti.smul_sum_smul (weylGroup.ofIdx P i) x)
 
+/-- The sum over the Weyl group of the translates of a root is zero if the weight
+module has no 2-torsion. Reflection in that root negates the sum. -/
+theorem sum_weylGroup_smul_root_eq_zero [CommRing R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] (P : RootPairing ι R M N)
+    [Fintype P.weylGroup] (h₂ : IsSMulRegular M (2 : R)) (i : ι) :
+    ∑ w : P.weylGroup, w • P.root i = 0 := by
+  have h := P.weylGroupRootRep.norm_self_apply (weylGroup.ofIdx P i) (P.root i)
+  rw [weylGroupRootRep_ofIdx_apply, reflection_apply_self, map_neg, neg_eq_iff_add_eq_zero,
+    weylGroupRootRep, Representation.norm_ofDistribMulAction_eq] at h
+  apply h₂
+  simpa only [two_smul R, add_zero] using h
+
 section CommRing
 
 variable [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
