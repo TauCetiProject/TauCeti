@@ -19,12 +19,12 @@ elsewhere (`TauCeti.poissonModification`). It is again superharmonic on `Ω`, ha
 ball and at most `s`, and it is monotone in `s`. Replacing a superharmonic function on a ball by
 the harmonic function with the same boundary values is the basic operation of Perron's method:
 the lower envelope of a downward directed family of superharmonic functions that is closed under
-Poisson modification is harmonic, and this is how greatest harmonic minorants and Perron
-solutions are shown to be harmonic.
+Poisson modification is, on each component of `Ω`, either harmonic or identically `-∞`, and this
+is how greatest harmonic minorants and Perron solutions are shown to be harmonic.
 
 The boundary values `y ↦ (s y).toReal` are integrable on the sphere
-(`TauCeti.IsSuperharmonicOn.integrable_toReal_sphere_comp_add_smul`), because `s` is finite
-almost everywhere in the ball. The Poisson inequality
+(`TauCeti.IsSuperharmonicOn.integrable_toReal_sphere_comp_add_smul_of_isOpen`), because `s` is
+finite almost everywhere in the ball. The Poisson inequality
 `TauCeti.IsSuperharmonicOn.rescaledBallPoissonIntegral_le` gives `P_{c,R}[s] ≤ s` in the ball,
 so the modification lies below `s`. Superharmonicity is a local property
 (`TauCeti.isSuperharmonicOn_of_frequently_ballMean_le`), so it is enough to check the
@@ -68,9 +68,9 @@ variable {n : ℕ} {s t : EuclideanSpace ℝ (Fin n) → EReal} {Ω : Set (Eucli
 
 open scoped Classical in
 /-- The **Poisson modification** of `s` on the ball `ball c R`: the Poisson integral
-`P_{c,R}[s]` of the values of `s` on `sphere c R` inside the open ball, and `s` elsewhere. For `s`
-superharmonic near `closedBall c R` it is superharmonic, harmonic in the ball and at most `s`
-(`TauCeti.IsSuperharmonicOn.poissonModification`). -/
+`P_{c,R}[s]` of the values of `s` on `sphere c R` inside the open ball, and `s` elsewhere. For
+`n ≠ 0` and `s` superharmonic on an open set containing `closedBall c R` it is superharmonic,
+harmonic in the ball and at most `s` (`TauCeti.IsSuperharmonicOn.poissonModification`). -/
 def poissonModification (s : EuclideanSpace ℝ (Fin n) → EReal) (c : EuclideanSpace ℝ (Fin n))
     (R : ℝ) (x : EuclideanSpace ℝ (Fin n)) : EReal :=
   if x ∈ ball c R then (rescaledBallPoissonIntegral c R (fun y ↦ (s y).toReal) x : EReal)
@@ -99,23 +99,10 @@ theorem harmonicOnNhd_toReal_poissonModification (s : EuclideanSpace ℝ (Fin n)
   filter_upwards [isOpen_ball.mem_nhds hx] with y hy
   rw [poissonModification_of_mem hy, EReal.toReal_coe]
 
-/-- A superharmonic function near `closedBall c R`, `0 < R`, is finite at some point of the open
-ball, so its values on the sphere are finite almost everywhere and integrable. -/
-private theorem IsSuperharmonicOn.integrable_and_ae_ne_top_sphere (hn : n ≠ 0)
-    (hs : IsSuperharmonicOn s Ω) (hΩ : IsOpen Ω) (hR : 0 < R) (hsub : closedBall c R ⊆ Ω) :
-    Integrable (fun θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ (s (c + R • (θ : _))).toReal)
-      volume.toSphere ∧
-    ∀ᵐ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ∂volume.toSphere, s (c + R • (θ : _)) ≠ ⊤ := by
-  obtain ⟨x₀, hx₀, hfin⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae
-    (isOpen_ball.measure_ne_zero volume ⟨c, mem_ball_self hR⟩)
-    (ae_restrict_of_ae_restrict_of_subset (ball_subset_closedBall.trans hsub) (hs.ae_ne_top hΩ))
-  exact ⟨hs.integrable_toReal_sphere_comp_add_smul hn hsub hx₀ hfin,
-    hs.ae_ne_top_sphere_comp_add_smul hn hsub hx₀ hfin⟩
-
 /-- **Lower semicontinuity of the Poisson integral at the sphere.** At a point `ξ` of the sphere,
 the Poisson integral of the values of a superharmonic function eventually exceeds every level
 below `s ξ` as the point approaches `ξ` through the ball. -/
-private theorem IsSuperharmonicOn.eventually_lt_rescaledBallPoissonIntegral (hn : n ≠ 0)
+private theorem IsSuperharmonicOn.eventually_lt_rescaledBallPoissonIntegral
     (hs : IsSuperharmonicOn s Ω) (hΩ : IsOpen Ω) (hsub : closedBall c R ⊆ Ω)
     {ξ : EuclideanSpace ℝ (Fin n)} (hξ : ξ ∈ sphere c R) {a : EReal} (ha : a < s ξ) :
     ∀ᶠ y in 𝓝[ball c R] ξ,
@@ -123,7 +110,8 @@ private theorem IsSuperharmonicOn.eventually_lt_rescaledBallPoissonIntegral (hn 
   rcases le_or_gt R 0 with hR | hR
   · rw [ball_eq_empty.2 hR, nhdsWithin_empty]
     exact eventually_bot
-  obtain ⟨hint, hae⟩ := hs.integrable_and_ae_ne_top_sphere hn hΩ hR hsub
+  have hint := hs.integrable_toReal_sphere_comp_add_smul_of_isOpen hΩ hR hsub
+  have hae := hs.ae_ne_top_sphere_comp_add_smul_of_isOpen hΩ hR hsub
   obtain ⟨b, hab, hbs⟩ := EReal.exists_between_coe_real ha
   obtain ⟨m, hm⟩ := hs.exists_forall_coe_le (isCompact_closedBall c R) hsub
   have hξΩ : ξ ∈ Ω := hsub (sphere_subset_closedBall hξ)
@@ -169,7 +157,7 @@ private theorem IsSuperharmonicOn.eventually_lt_rescaledBallPoissonIntegral (hn 
   exact hy.trans_le (EReal.coe_le_coe_iff.2 (hgle y hyB))
 
 /-- **The Poisson modification is lower semicontinuous.** -/
-private theorem IsSuperharmonicOn.lowerSemicontinuousOn_poissonModification (hn : n ≠ 0)
+private theorem IsSuperharmonicOn.lowerSemicontinuousOn_poissonModification
     (hs : IsSuperharmonicOn s Ω) (hΩ : IsOpen Ω) (hsub : closedBall c R ⊆ Ω) :
     LowerSemicontinuousOn (poissonModification s c R) Ω := by
   intro x hx a ha
@@ -190,7 +178,7 @@ private theorem IsSuperharmonicOn.lowerSemicontinuousOn_poissonModification (hn 
     by_cases hcl : x ∈ closure (ball c R)
     · have hxS : x ∈ sphere c R :=
         le_antisymm (mem_closedBall.1 (closure_ball_subset_closedBall hcl)) (not_lt.1 hxB)
-      exact hs.eventually_lt_rescaledBallPoissonIntegral hn hΩ hsub hxS ha
+      exact hs.eventually_lt_rescaledBallPoissonIntegral hΩ hsub hxS ha
     · rw [notMem_closure_iff_nhdsWithin_eq_bot.1 hcl]
       exact eventually_bot
   filter_upwards [hs.lowerSemicontinuousOn x hx a ha,
@@ -221,7 +209,7 @@ theorem IsSuperharmonicOn.poissonModification (hn : n ≠ 0) (hs : IsSuperharmon
     IsSuperharmonicOn (TauCeti.poissonModification s c R) Ω := by
   have hle := hs.poissonModification_le hn hsub
   refine isSuperharmonicOn_of_frequently_ballMean_le
-    (hs.lowerSemicontinuousOn_poissonModification hn hΩ hsub) (fun x hx ↦ ?_) (fun x hx ↦ ?_)
+    (hs.lowerSemicontinuousOn_poissonModification hΩ hsub) (fun x hx ↦ ?_) (fun x hx ↦ ?_)
     fun x hx ↦ ?_
   · by_cases hxB : x ∈ ball c R
     · rw [poissonModification_of_mem hxB]
@@ -244,18 +232,19 @@ theorem IsSuperharmonicOn.poissonModification (hn : n ≠ 0) (hs : IsSuperharmon
   · obtain ⟨y, hy, hfin⟩ := hs.exists_ne_top x hx
     exact ⟨y, hy, ne_top_of_le_ne_top hfin (hle y)⟩
 
-/-- **Poisson modification is monotone.** If `s ≤ t` on an open set `Ω` of `ℝⁿ`, `n ≠ 0`,
-containing `closedBall c R`, where both are superharmonic, then their Poisson modifications on
+/-- **Poisson modification is monotone.** If `s ≤ t` on an open set `Ω` of `ℝⁿ` containing
+`closedBall c R`, where both are superharmonic, then their Poisson modifications on
 `ball c R` satisfy the same inequality on `Ω`. -/
-theorem IsSuperharmonicOn.poissonModification_mono (hn : n ≠ 0) (hs : IsSuperharmonicOn s Ω)
+theorem IsSuperharmonicOn.poissonModification_mono (hs : IsSuperharmonicOn s Ω)
     (ht : IsSuperharmonicOn t Ω) (hΩ : IsOpen Ω) (hsub : closedBall c R ⊆ Ω)
     (hst : ∀ x ∈ Ω, s x ≤ t x) :
     ∀ x ∈ Ω, TauCeti.poissonModification s c R x ≤ TauCeti.poissonModification t c R x := by
   intro x hx
   by_cases hxB : x ∈ ball c R
   · have hR : 0 < R := pos_of_mem_ball hxB
-    obtain ⟨hsi, -⟩ := hs.integrable_and_ae_ne_top_sphere hn hΩ hR hsub
-    obtain ⟨hti, hae⟩ := ht.integrable_and_ae_ne_top_sphere hn hΩ hR hsub
+    have hsi := hs.integrable_toReal_sphere_comp_add_smul_of_isOpen hΩ hR hsub
+    have hti := ht.integrable_toReal_sphere_comp_add_smul_of_isOpen hΩ hR hsub
+    have hae := ht.ae_ne_top_sphere_comp_add_smul_of_isOpen hΩ hR hsub
     rw [poissonModification_of_mem hxB, poissonModification_of_mem hxB, EReal.coe_le_coe_iff]
     refine rescaledBallPoissonIntegral_mono_ae hsi hti (hae.mono fun θ hθ ↦ ?_) hxB
     have hθΩ := hsub (sphere_subset_closedBall (add_smul_mem_sphere_one hR.le θ.property))
