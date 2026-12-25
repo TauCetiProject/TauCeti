@@ -106,6 +106,7 @@ two shorter closed walks, one of them of odd length.
 * `SimpleGraph.IsRegularOfDegree.nonempty_iso_completeBipartiteGraph`: a `k`-regular bipartite
   graph on `2k` vertices is isomorphic to the complete bipartite graph `K_{k,k}`, which is
   `k`-regular (`SimpleGraph.isRegularOfDegree_completeBipartiteGraph`).
+* `SimpleGraph.connected_completeBipartiteGraph`: `K_{a,b}` is connected for `a, b ≥ 1`.
 * `SimpleGraph.isBipartite_cycleGraph_iff`: a cycle graph is bipartite exactly when it has an even
   number of vertices or a single vertex.
 * `SimpleGraph.colorable_induce_compl_singleton_cycleGraph`: deleting a vertex from a cycle graph
@@ -539,6 +540,18 @@ theorem isRegularOfDegree_completeBipartiteGraph (h : Fintype.card α = Fintype.
   rintro (a | b) <;> simp [h]
 
 end CompleteBipartite
+
+/-- A complete bipartite graph with both sides nonempty is connected. -/
+theorem connected_completeBipartiteGraph (α β : Type*) [Nonempty α] [Nonempty β] :
+    (completeBipartiteGraph α β).Connected := by
+  obtain ⟨a₀⟩ := ‹Nonempty α›
+  obtain ⟨b₀⟩ := ‹Nonempty β›
+  have hr (b : β) : (completeBipartiteGraph α β).Reachable (.inl a₀) (.inr b) :=
+    Adj.reachable (by simp)
+  refine (connected_iff_exists_forall_reachable _).2 ⟨.inl a₀, ?_⟩
+  rintro (a | b)
+  · exact (hr b₀).trans (Adj.reachable (by simp))
+  · exact hr b
 
 /-- **A `k`-regular bipartite graph on `2k` vertices is `K_{k,k}`**: each colour class has `k`
 vertices, and each vertex is adjacent to all `k` vertices of the other class. -/
