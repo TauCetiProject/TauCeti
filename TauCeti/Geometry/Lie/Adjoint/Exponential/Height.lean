@@ -111,17 +111,12 @@ theorem hasDerivAt_deriv_apply_tangentAd_mulInvariantExp_smul :
       fun s ↦ B ⁅A, tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (s • A)) p⁆ X :=
     funext fun s ↦ (hasDerivAt_apply_tangentAd_mulInvariantExp_smul B A p X s).deriv
   rw [hderiv]
-  -- `v ↦ B ⁅A, v⁆ X` as a continuous functional on the model space `E`, read as in
-  -- `hasDerivAt_apply_tangentAd_mulInvariantExp_smul`.
-  let ψ : E →L[ℝ] ℝ := LinearMap.toContinuousLinearMap
-    (show E →ₗ[ℝ] ℝ from B.flip X ∘ₗ LieAlgebra.ad ℝ (GroupLieAlgebra I G) A)
+  -- The linear form `B.flip X ∘ₗ ad A` is `v ↦ B ⁅A, v⁆ X`.
   have h : HasDerivAt
       (fun s : ℝ ↦ B ⁅A, tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (s • A)) p⁆ X)
       (B ⁅A, ⁅A, tangentAd (I := I) (mulInvariantExp (I := I) (G := G) ((0 : ℝ) • A)) p⁆⁆ X) 0 :=
-    -- As in `hasDerivAt_apply_tangentAd_mulInvariantExp_smul`, `ψ` applied to the model-space
-    -- derivative of the orbit curve unfolds definitionally to `B ⁅A, ⁅A, ·⁆⁆ X`.
-    ψ.hasFDerivAt.comp_hasDerivAt 0
-      (hasDerivAt_tangentAd_mulInvariantExp_smul_apply (I := I) (G := G) A p 0)
+    hasDerivAt_dual_apply_tangentAd_mulInvariantExp_smul
+      (B.flip X ∘ₗ LieAlgebra.ad ℝ (GroupLieAlgebra I G) A) A p 0
   simpa [mulInvariantExp_zero, adjointContinuousLinearMap_one] using h
 
 /-- **The second derivative of a height for an invariant form.** For an invariant form `B`, the

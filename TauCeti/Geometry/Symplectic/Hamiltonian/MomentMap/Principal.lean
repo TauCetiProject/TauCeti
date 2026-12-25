@@ -204,8 +204,8 @@ theorem adjointRepresentation_sub_mem_isotropy_of_mem_principalPoints
     exact (Submodule.mem_inf.1 h).2
   have hB (Z : GroupLieAlgebra I G) (v : TangentSpace IM p) :
       σ.bilinFormAt p (a.eval p Z) v = hμ.toIsMomentMap.differential p v Z := by
-    rw [IsMomentMap.differential_eq]
-    rfl
+    rw [SmoothForm.bilinFormAt_apply, InfinitesimalAction.eval_apply,
+      IsMomentMap.differential_apply_eq_eval₂]
   have hk' : k⁻¹ ∈ stabilizer G p := inv_mem hk
   rw [InfinitesimalAction.mem_isotropy_iff, ← InfinitesimalAction.eval_apply]
   refine (hσ.nondegenerate_bilinFormAt p).1 _ fun u ↦ ?_
