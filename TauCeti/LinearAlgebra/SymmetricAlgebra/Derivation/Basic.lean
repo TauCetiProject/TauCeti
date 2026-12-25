@@ -25,8 +25,8 @@ The public interface follows Mathlib's analogous `Polynomial.mkDerivation` and
   canonical generators.
 * `SymmetricAlgebra.derivation_ext_single`: derivations of the symmetric algebra on `α →₀ M`
   agree when they agree on the generators `ι (single a x)`.
-* `SymmetricAlgebra.derivation_ext_basis`: symmetric-algebra derivations agree when they agree on
-  the generators `ι (b j)`, for a basis `b`.
+* `Module.Basis.symmetricAlgebra_derivation_ext`: symmetric-algebra derivations agree when they
+  agree on the generators `ι (b j)`, for a basis `b`.
 * `SymmetricAlgebra.mkDerivationEquiv`: derivations are linearly equivalent to their restrictions
   to the canonical generators.
 
@@ -150,7 +150,7 @@ variable [AddCommMonoid A] [Module R A] [Module (SymmetricAlgebra R M) A]
 
 /-- Two derivations of a symmetric algebra are equal if they agree on the generators `ι (b j)`,
 for a basis `b` of `M`. -/
-theorem derivation_ext_basis (b : Module.Basis n R M)
+theorem _root_.Module.Basis.symmetricAlgebra_derivation_ext (b : Module.Basis n R M)
     {D₁ D₂ : Derivation R (SymmetricAlgebra R M) A}
     (h : ∀ j, D₁ (ι R M (b j)) = D₂ (ι R M (b j))) : D₁ = D₂ :=
   derivation_ext <| LinearMap.congr_fun <|

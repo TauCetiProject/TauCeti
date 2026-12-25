@@ -25,7 +25,7 @@ Jacobian `J = det (∂ (f i) / ∂ (b j))` (`SymmetricAlgebra.jacobian`) has two
   on through the contragredient representation `ρ.dual`, the character is `det (ρ g)` itself:
   `g • J = det (ρ g) • J`. In particular a reflection, of determinant `-1`, negates `J`.
 * For a finite group over a domain, of any characteristic, if the `f i` generate the invariant
-  subalgebra, then `J ≠ 0`. By `SymmetricAlgebra.jacobian_ne_zero_iff_forall_derivation` it
+  subalgebra, then `J ≠ 0`. By `Module.Basis.jacobian_ne_zero_iff_forall_derivation` it
   suffices that a derivation of `Sym M` killing the invariants is zero, and this holds since the
   fraction field of `Sym M` is Galois, hence separable, over that of the invariants
   (`Representation.isGalois_fractionRing_symmetricAlgebraInvariants`).
@@ -103,15 +103,15 @@ theorem jacobian_ne_zero_of_surjective_aeval [IsDomain R] [Finite G]
     (hf : Function.Surjective (MvPolynomial.aeval (R := R) f)) :
     jacobian b (fun i ↦ (f i : SymmetricAlgebra R M)) ≠ 0 := by
   have := Module.Free.of_basis b
-  refine (jacobian_ne_zero_iff_forall_derivation b).2 fun D hD ↦ ?_
+  refine b.jacobian_ne_zero_iff_forall_derivation.2 fun D hD ↦ ?_
   -- A derivation killing the `f i` kills the invariants, which they generate.
+  have hadj : Algebra.adjoin R (Set.range f) = ⊤ := by
+    rw [Algebra.adjoin_range_eq_range_aeval, AlgHom.range_eq_top]
+    exact hf
+  have h0 : D.compAlgebraMap ρ.symmetricAlgebraInvariants = 0 :=
+    Derivation.ext_of_adjoin_eq_top (Set.range f) hadj (by rintro _ ⟨i, rfl⟩; simpa using hD i)
   have hD' : ∀ x ∈ ρ.symmetricAlgebraInvariants, D x = 0 := fun x hx ↦ by
-    obtain ⟨p, hp⟩ := hf ⟨x, hx⟩
-    have hx' : x ∈ Algebra.adjoin R (Set.range fun i ↦ (f i : SymmetricAlgebra R M)) := by
-      rw [Algebra.adjoin_range_eq_range_aeval]
-      exact ⟨p, (DFunLike.congr_fun (MvPolynomial.comp_aeval (f := f)
-        ρ.symmetricAlgebraInvariants.val) p).symm.trans (congrArg Subtype.val hp)⟩
-    exact Derivation.eqOn_adjoin (D2 := 0) (by rintro _ ⟨i, rfl⟩; exact hD i) hx'
+    simpa using DFunLike.congr_fun h0 ⟨x, hx⟩
   -- `Frac (Sym M)` is Galois, hence separable, over the fraction field of the invariants.
   have := ρ.isGalois_fractionRing_symmetricAlgebraInvariants
   exact Derivation.ext fun x ↦ D.apply_eq_zero_of_isSeparable hD'
