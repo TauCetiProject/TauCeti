@@ -106,21 +106,10 @@ theorem isIso_map_affineInclusion_of_algebra (S : Type*) [CommSemiring S] [Algeb
     { toFun g := mulRightLinearMap m S ((g⁻¹ : GL n R) : Matrix n n R)
       map_one' := by ext; simp
       map_mul' g h := by ext; simp [Matrix.mul_assoc] }
-  let E : GroupExtension (Multiplicative (Matrix m n R)) (affineGroup R n m) (GL n R) :=
-    { inl := affineTranslation R n m
-      rightHom := affineProjection R n m
-      inl_injective := affineTranslation_injective R n m
-      range_inl_eq_ker_rightHom := (ker_affineProjection R n m).symm
-      rightHom_surjective := affineProjection_surjective R n m }
-  let s : E.Splitting :=
-    { __ := affineInclusion R n m
-      rightInverse_rightHom := affineProjection_affineInclusion R n m }
-  refine isIso_map_splitting ρ s (fun g u ↦ ?_)
+  rw [← affineGroup.splitting_toMonoidHom]
+  refine isIso_map_splitting ρ _ (fun g u ↦ ?_)
     (fun c ↦ ⟨_, inv_mem (scalar_algebraMap_mem_center c), fun u ↦ ?_⟩) V i
-  · -- by the definitions of `E` and `s`
-    change affineTranslation R n m _ = affineInclusion R n m g * affineTranslation R n m _ *
-      (affineInclusion R n m g)⁻¹
-    rw [eq_mul_inv_iff_mul_eq]
+  · rw [affineGroup.toGroupExtension_inl, affineGroup.splitting_apply, eq_mul_inv_iff_mul_eq]
     exact Subtype.ext (Units.ext (by simp [fromBlocks_multiply, ρ, Matrix.mul_assoc]))
   · ext
     simp [ρ, Algebra.smul_def, Algebra.commutes]
@@ -145,25 +134,10 @@ theorem isIso_map_GL2Borel_torusHom {R k : Type u} [CommRing R] [CommRing k] [Ha
       (isIntertwiningMap_trivial (R := k) V _).toRes i) := by
   let ρ : Representation R (Rˣ × Rˣ) R :=
     (Representation.ofDistribMulAction R Rˣ R).comp (MonoidHom.fst Rˣ Rˣ / MonoidHom.snd Rˣ Rˣ)
-  let S : GroupExtension (Multiplicative R) (GL2Borel R) (Rˣ × Rˣ) :=
-    { inl := AddChar.toMonoidHom (GL2Borel.unipotentHom (R := R))
-      rightHom := GL2Borel.diag
-      inl_injective := fun a b h ↦ by
-        have h := congr((($h : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) 0 1)
-        simpa [GeneralLinearGroup.upperRightHom] using h
-      range_inl_eq_ker_rightHom := by
-        ext g
-        exact ⟨fun ⟨b, hb⟩ ↦ (GL2Borel.mem_ker_diag_iff g).2 ⟨b.toAdd, hb.symm⟩, fun hg ↦
-          let ⟨b, hb⟩ := (GL2Borel.mem_ker_diag_iff g).1 hg; ⟨ofAdd b, hb.symm⟩⟩
-      rightHom_surjective := GL2Borel.diag_surjective }
-  let s : S.Splitting :=
-    { __ := GL2Borel.torusHom
-      rightInverse_rightHom := GL2Borel.diag_torusHom }
-  refine isIso_map_splitting ρ s (fun g u ↦ ?_) (fun c ↦ ⟨(c, 1), ?_, fun u ↦ ?_⟩) V i
-  · -- by the definitions of `S` and `s`
-    change GL2Borel.unipotentHom (ρ g u) = GL2Borel.torusHom g * GL2Borel.unipotentHom u *
-      (GL2Borel.torusHom g)⁻¹
-    rw [eq_mul_inv_iff_mul_eq]
+  rw [← GL2Borel.splitting_toMonoidHom]
+  refine isIso_map_splitting ρ _ (fun g u ↦ ?_) (fun c ↦ ⟨(c, 1), ?_, fun u ↦ ?_⟩) V i
+  · rw [GL2Borel.toGroupExtension_inl, GL2Borel.splitting_apply, AddChar.toMonoidHom_apply,
+      AddChar.toMonoidHom_apply, toAdd_ofAdd, toAdd_ofAdd, eq_mul_inv_iff_mul_eq]
     have h : ((g.1 / g.2 : Rˣ) : R) * u * g.2 = g.1 * u := by
       rw [mul_right_comm, ← Units.val_mul, div_mul_cancel]
     refine Subtype.ext (Units.ext (Matrix.ext fun a b ↦ ?_))

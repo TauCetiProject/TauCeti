@@ -163,7 +163,6 @@ private theorem sum_map_killHom {ι : Type u} [Fintype ι] [DecidableEq ι] (V :
     rw [mem_coordSubgroup]
     simp [hk]
 
-omit [Group L] in
 /-- If the endomorphisms `f a` of `G` factor as `f a = r ∘ g a ∘ j` through endomorphisms `g a` of
 `H`, a linear relation between the maps on homology induced by the `g a` holds for the `f a`. -/
 private theorem sum_map_eq_zero_of_factor {G H : Type u} [Group G] [Group H] {V : Type u}
@@ -267,31 +266,6 @@ theorem isIso_map_splitting [HasUnitSubsetSums R] {G : Type u} [Group G]
 
 section Acyclicity
 
-section MulAut
-
-variable {N : Type u} [Group N] (φ : L →* MulAut N) (V : Type u) [AddCommGroup V] [Module k V]
-
-variable {φ} in
-/-- An endomorphism of `N` commuting with the action of `L` induces an endomorphism of the
-representation `Hₙ(N, V)` of `L`. -/
-private def mulAutEnd (f : N →* N) (hf : ∀ l x, f (φ l x) = φ l (f x)) (n : ℕ) :
-    Rep.of (mulAutRepresentation k φ V n) ⟶ Rep.of (mulAutRepresentation k φ V n) :=
-  Rep.ofHom ⟨(groupHomology.map f (isIntertwiningMap_trivial (R := k) V f).toRes n).hom,
-    fun l ↦ by
-      rw [mulAutRepresentation_apply, ← ModuleCat.hom_comp, ← ModuleCat.hom_comp,
-        groupHomology.map_trivial_comp_map, groupHomology.map_trivial_comp_map]
-      exact congrArg _ (_root_.groupHomology.map_congr
-        (MonoidHom.ext fun x ↦ hf l x) (by ext; simp) n)⟩
-
-/-- The underlying linear map of `mulAutEnd` is the map induced on homology. -/
-private theorem forget₂_map_mulAutEnd (f : N →* N)
-    (hf : ∀ l x, f (φ l x) = φ l (f x)) (n : ℕ) :
-    (forget₂ (Rep k L) (ModuleCat k)).map (mulAutEnd V f hf n) =
-      groupHomology.map f (isIntertwiningMap_trivial (R := k) V f).toRes n :=
-  rfl
-
-end MulAut
-
 /-- Multiplication by `c` on `U`, in multiplicative notation. -/
 private abbrev mulSmul (U : Type u) [AddCommGroup U] [Module R U] (c : R) :
     Multiplicative U →* Multiplicative U :=
@@ -318,12 +292,12 @@ theorem isZero_groupHomology_mulAutRepresentation [HasUnitSubsetSums R]
     (V : Type u) [AddCommGroup V] [Module k V] (i j : ℕ) :
     IsZero (groupHomology (Rep.of (mulAutRepresentation k ρ.toMulAut V (j + 1))) i) := by
   let A := Rep.of (mulAutRepresentation k ρ.toMulAut V (j + 1))
-  let m (c : R) : A ⟶ A := mulAutEnd V (mulSmul U c) (fun l x ↦ by simp) (j + 1)
+  let m (c : R) : A ⟶ A := mulAutRepresentationMap V (mulSmul U c) (fun l x ↦ by simp) (j + 1)
   let F := forget₂ (Rep k L) (ModuleCat k)
   have hm (a : ULift.{u} (Fin (j + 1 + 1)) → R) :
       ∑ I : Finset (ULift.{u} (Fin (j + 1 + 1))), (-1 : ℤ) ^ #I • m (∑ i ∈ Iᶜ, a i) = 0 := by
     apply F.map_injective
-    simp only [F.map_sum, F.map_zsmul, F.map_zero, F, m, forget₂_map_mulAutEnd]
+    simp only [F.map_sum, F.map_zsmul, F.map_zero, F, m, forget₂_map_mulAutRepresentationMap]
     exact sum_map_mulSmul V a (by simp)
   -- a unit `c` acts on `Hᵢ(L, A)` as the identity, being the action of a central element of `L`
   have h1 (c : Rˣ) : (_root_.groupHomology.functor k L i).map (m c) = 𝟙 _ := by
@@ -334,14 +308,14 @@ theorem isZero_groupHomology_mulAutRepresentation [HasUnitSubsetSums R]
     have h' := _root_.groupHomology.map_congr h
       (φ := (isIntertwiningMap_trivial (R := k) V _).toRes)
       (ψ := (isIntertwiningMap_trivial (R := k) V _).toRes) (by ext; simp) (j + 1)
-    exact congr(ModuleCat.Hom.hom $h' a).symm.trans
-      (LinearMap.congr_fun (mulAutRepresentation_apply ρ.toMulAut V (j + 1) z) a).symm
+    rw [mulAutRepresentationMap_hom_apply, Rep.of_ρ, mulAutRepresentation_apply]
+    exact congr(ModuleCat.Hom.hom $h' a).symm
   -- multiplication by `0` factors through the trivial group, so is zero on `Hⱼ₊₁(U, V)`
   have h0 : m 0 = 0 := by
     have h : (1 : PUnit.{u + 1} →* Multiplicative U).comp (1 : Multiplicative U →* PUnit.{u + 1}) =
       mulSmul U (0 : R) := by ext; simp
     apply F.map_injective
-    rw [F.map_zero, forget₂_map_mulAutEnd, ← _root_.groupHomology.map_congr h
+    rw [F.map_zero, forget₂_map_mulAutRepresentationMap, ← _root_.groupHomology.map_congr h
       (φ := (isIntertwiningMap_trivial (R := k) V _).toRes)
       (ψ := (isIntertwiningMap_trivial (R := k) V _).toRes) (by ext; simp) (j + 1),
       ← groupHomology.map_trivial_comp_map]

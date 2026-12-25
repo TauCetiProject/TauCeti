@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Permutation
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.RepresentationTheory.Augmentation.Basic
 
 /-!
 # The higher cross effects of group homology vanish
@@ -63,22 +65,29 @@ variable {k G : Type u} [CommRing k] [Group G]
 
 /-- If `ρ(f(g)) = ρ(g)` for an endomorphism `f` of `G`, the identity is a morphism `A ⟶ Res_f A`. -/
 private def selfRes (f : G →* G) (A : Rep.{u} k G) (h : ∀ g, A.ρ (f g) = A.ρ g) : A ⟶ res f A :=
-  Rep.ofHom ⟨LinearMap.id, fun g ↦ by
-    rw [LinearMap.id_comp, LinearMap.comp_id]
-    exact (h g).symm⟩
+  Representation.IsIntertwiningMap.toRes (φ := LinearMap.id) ⟨fun g v ↦ by simp [h]⟩
 
 private theorem selfRes_hom_toLinearMap (f : G →* G) (A : Rep.{u} k G)
-    (h : ∀ g, A.ρ (f g) = A.ρ g) : (selfRes f A h).hom.toLinearMap = LinearMap.id := by
-  rfl
+    (h : ∀ g, A.ρ (f g) = A.ρ g) : (selfRes f A h).hom.toLinearMap = LinearMap.id :=
+  Representation.IsIntertwiningMap.toRes_hom_toLinearMap _
+
+/-- The morphisms `selfRes f A` are natural in `A`. -/
+private theorem selfRes_naturality (f : G →* G) {A B : Rep.{u} k G}
+    (hA : ∀ g, A.ρ (f g) = A.ρ g) (hB : ∀ g, B.ρ (f g) = B.ρ g) (ψ : A ⟶ B) :
+    selfRes f A hA ≫ (resFunctor f).map ψ = ψ ≫ selfRes f B hB := by
+  ext v
+  simp [selfRes]
 
 /-- For a `G`-set `X`, the projection `k[X] ⊗ A ⟶ A`, `[x] ⊗ a ↦ a`. -/
 private def permProj (X : Type u) [MulAction G X] (A : Rep.{u} k G) :
     Rep.ofMulAction k G X ⊗ A ⟶ A :=
-  (Rep.ofMulActionLift (Rep.trivial k G k) (fun _ : X ↦ (1 : k)) (by simp)) ▷ A ≫ (λ_ A).hom
+  permutationAugmentation k G X ▷ A ≫ (λ_ A).hom
 
 private theorem permProj_hom_single_tmul {X : Type u} [MulAction G X] (A : Rep.{u} k G) (x : X)
     (a : A) : (permProj X A).hom (MonoidAlgebra.single x (1 : k) ⊗ₜ[k] a) = a := by
-  have h := ofMulActionLift_hom_single (Rep.trivial k G k) (fun _ : X ↦ (1 : k)) (by simp) x 1
+  have h : (permutationAugmentation k G X).hom (MonoidAlgebra.single x (1 : k)) = 1 := by
+    rw [permutationAugmentation_apply, ← MonoidAlgebra.basis_apply,
+      Module.Basis.sumCoords_self_apply]
   simp [permProj, h]
 
 private theorem epi_permProj {X : Type u} [MulAction G X] (A : Rep.{u} k G) (x : X) :
@@ -117,16 +126,16 @@ private theorem comp_map_eq_self {X : Type u} [MulAction G X] [IsPretransitive G
   rw [ModuleCat.comp_apply, ← hy]
   exact congr($h y)
 
-/-- The kernel of `k[X] ⊗ A ⟶ A`, as a short exact sequence. -/
+/-- The kernel of `k[X] ⊗ A ⟶ A`, as a short exact sequence. This is `ShortComplex.kernelSequence`,
+written out so that its terms are visible to `rw`. -/
 private abbrev permSES (X : Type u) [MulAction G X] (A : Rep.{u} k G) :
     ShortComplex (Rep.{u} k G) :=
   ShortComplex.mk (kernel.ι (permProj X A)) (permProj X A) (kernel.condition _)
 
 private theorem permSES_shortExact {X : Type u} [MulAction G X] (A : Rep.{u} k G) (x : X) :
     (permSES X A).ShortExact :=
-  have : Epi (permSES X A).g := epi_permProj A x
-  have : Mono (permSES X A).f := inferInstanceAs (Mono (kernel.ι (permProj X A)))
-  { exact := ShortComplex.exact_kernel _ }
+  have := epi_permProj A x
+  kernelSequence_shortExact (permProj X A)
 
 /-- An endomorphism of `G` acting trivially on `X` and on `A` does so on `k[X] ⊗ A`. -/
 private theorem ρ_ofMulAction_tensor {X : Type u} [MulAction G X] (A : Rep.{u} k G) (f : G →* G)
@@ -156,9 +165,8 @@ private theorem δ_permSES_naturality {X : Type u} [MulAction G X] (A : Rep.{u} 
     { τ₁ := selfRes f _ (ρ_permSES_X₁ A f hX hA)
       τ₂ := selfRes f _ (ρ_ofMulAction_tensor A f hX hA)
       τ₃ := selfRes f A hA
-      -- on elements, all the vertical maps are the identity
-      comm₁₂ := by ext; rfl
-      comm₂₃ := by ext; rfl } (n + 1) n rfl
+      comm₁₂ := selfRes_naturality f _ _ _
+      comm₂₃ := selfRes_naturality f _ _ _ } (n + 1) n rfl
 
 section Sum
 
@@ -186,10 +194,9 @@ private theorem sum_powerset_insert_map (hφ : ∀ I, (φ I).hom.toLinearMap = L
 omit [DecidableEq ι] in
 private theorem ρ_apply_eq_of_hom_eq_id (hφ : ∀ I, (φ I).hom.toLinearMap = LinearMap.id)
     (I : Finset ι) (g : G) : A.ρ (E I g) = A.ρ g := by
-  have h : (φ I).hom.toLinearMap ∘ₗ A.ρ g = A.ρ (E I g) ∘ₗ (φ I).hom.toLinearMap :=
-    (φ I).hom.isIntertwining' g
+  have h := Rep.isIntertwiningMap_hom_res (φ I)
   rw [hφ I] at h
-  exact h.symm
+  exact LinearMap.ext fun v ↦ by simpa using (h.isIntertwining g v).symm
 
 /-- The connecting map of `0 ⟶ N ⟶ k[X] ⊗ A ⟶ A ⟶ 0` carries the alternating sum over the subsets
 of `T` for `A` to the one for `N`, if `E_I` acts trivially on `X` for every `I` without the element
@@ -208,7 +215,8 @@ private theorem sum_powerset_map_comp_δ (hφ : ∀ I, (φ I).hom.toLinearMap = 
   have hsI : I.erase s = I := Finset.erase_eq_of_notMem fun h ↦ hsT (Finset.mem_powerset.1 hI h)
   rw [Preadditive.zsmul_comp, Preadditive.comp_zsmul, δ_permSES_naturality A x _
     (hX _ (Finset.notMem_erase s I)) (ρ_apply_eq_of_hom_eq_id hφ _)]
-  exact congrArg _ (congrArg (· ≫ _) (map_congr (by rw [hsI]) (by rw [hφ]; rfl) _))
+  exact congrArg _ (congrArg (· ≫ _) (map_congr (by rw [hsI])
+    (by rw [hφ, selfRes_hom_toLinearMap]) _))
 
 /-- **Higher cross effects of group homology vanish.** Let `(E_I)`, for the finite subsets `I` of
 `ι`, be endomorphisms of a group `G` with `E_(I ∪ {i}) = E_i ∘ E_I` for `i ∈ S` and `i ∉ I`. Let

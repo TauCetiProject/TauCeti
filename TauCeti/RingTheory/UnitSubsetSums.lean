@@ -71,12 +71,12 @@ theorem exists_isUnit_sum (R : Type*) [Semiring R] [HasUnitSubsetSums R] (ι : T
 
 /-- Let `F` be a function on a ring with unit subset sums. If the alternating sums
 `∑_I (-1)^|I| F(∑_(i ∉ I) aᵢ)` over families `a` indexed by a nonempty finite type vanish, and `F`
-takes the value `e` at every unit, then `F 0 = e`: all terms but the one with `I` everything are
-known. -/
+takes the value `e` at every unit, then `F 0 = e`. -/
 theorem apply_zero_eq_of_forall_units {R : Type*} [Semiring R] [HasUnitSubsetSums R] {ι : Type*}
     [Fintype ι] [DecidableEq ι] [Nonempty ι] {M : Type*} [AddCommGroup M] (F : R → M)
     (hF : ∀ a : ι → R, ∑ I : Finset ι, (-1 : ℤ) ^ #I • F (∑ i ∈ Iᶜ, a i) = 0) {e : M}
     (he : ∀ c : Rˣ, F c = e) : F 0 = e := by
+  -- for a family `a` with unit partial sums, all terms but the one with `I = univ` are known
   obtain ⟨a, ha⟩ := exists_isUnit_sum R ι
   have h : ∑ I : Finset ι, (-1 : ℤ) ^ #I • (F (∑ i ∈ Iᶜ, a i) - e) = 0 := by
     simp_rw [smul_sub, sum_sub_distrib, hF, ← sum_smul, ← powerset_univ]
@@ -93,9 +93,10 @@ theorem of_ringHom {R S : Type*} [Semiring R] [Semiring S] [HasUnitSubsetSums R]
     obtain ⟨a, ha⟩ := exists_fin R m
     exact ⟨f ∘ a, fun I hI ↦ by simpa using (ha I hI).map f⟩
 
-/-- A nontrivial ring with unit subset sums is infinite. If `R` had `q` elements, two of the `q + 1`
-sums `a₁ + ⋯ + a_j`, `0 ≤ j ≤ q`, would agree, and their difference `0` would be a unit. -/
+/-- A nontrivial ring with unit subset sums is infinite. -/
 theorem infinite (R : Type*) [Ring R] [Nontrivial R] [HasUnitSubsetSums R] : Infinite R := by
+  -- if `R` had `q` elements, two of the `q + 1` sums `a₁ + ⋯ + a_j`, `0 ≤ j ≤ q`, would agree, and
+  -- their difference `0` would be a unit
   refine not_finite_iff_infinite.1 fun _ ↦ ?_
   have := Fintype.ofFinite R
   obtain ⟨a, ha⟩ := exists_fin R (Fintype.card R)

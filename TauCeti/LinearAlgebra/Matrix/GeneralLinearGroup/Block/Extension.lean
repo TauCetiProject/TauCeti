@@ -166,6 +166,28 @@ theorem diag_diagonalHom (g : G₁ × G₂) :
     diag G₁ G₂ M hG₁ hG₂ (diagonalHom G₁ G₂ M hG₁ hG₂ g) = g :=
   diag_eq_of_coe_eq (u := 0) (by simp)
 
+/-- The projection to the diagonal blocks is trivial on the block unipotent matrices. -/
+@[simp]
+theorem diag_unipotentHom (u : Multiplicative M) :
+    diag G₁ G₂ M hG₁ hG₂ (unipotentHom G₁ G₂ M hG₁ hG₂ u) = 1 :=
+  diag_eq_of_coe_eq (u := u.toAdd) (by simp)
+
+/-- The first component of `diag A` is the upper left block of `A`. -/
+@[simp]
+theorem coe_diag_fst (A : blockExtensionGroup G₁ G₂ M hG₁ hG₂) :
+    (((diag G₁ G₂ M hG₁ hG₂ A).1 : GL n R) : Matrix n n R) =
+      ((A : GL (n ⊕ m) R) : Matrix (n ⊕ m) (n ⊕ m) R).toBlocks₁₁ := by
+  obtain ⟨g, u, -, h⟩ := exists_eq_fromBlocks A
+  rw [diag_eq_of_coe_eq h, h, toBlocks_fromBlocks₁₁]
+
+/-- The second component of `diag A` is the lower right block of `A`. -/
+@[simp]
+theorem coe_diag_snd (A : blockExtensionGroup G₁ G₂ M hG₁ hG₂) :
+    (((diag G₁ G₂ M hG₁ hG₂ A).2 : GL m R) : Matrix m m R) =
+      ((A : GL (n ⊕ m) R) : Matrix (n ⊕ m) (n ⊕ m) R).toBlocks₂₂ := by
+  obtain ⟨g, u, -, h⟩ := exists_eq_fromBlocks A
+  rw [diag_eq_of_coe_eq h, h, toBlocks_fromBlocks₂₂]
+
 /-- The group of block triangular matrices `(g₁ u; 0 g₂)` as an extension of `G₁ × G₂` by the
 additive group `M`. -/
 def toGroupExtension :
@@ -179,7 +201,7 @@ def toGroupExtension :
     ext A
     refine ⟨?_, fun hA ↦ ?_⟩
     · rintro ⟨u, rfl⟩
-      exact diag_eq_of_coe_eq (u := u.toAdd) (by simp)
+      exact diag_unipotentHom G₁ G₂ M hG₁ hG₂ u
     · obtain ⟨g, u, hu, h⟩ := exists_eq_fromBlocks A
       obtain rfl : g = 1 := (diag_eq_of_coe_eq h).symm.trans hA
       exact ⟨ofAdd ⟨u, hu⟩, Subtype.ext (Units.ext (by simp [h]))⟩

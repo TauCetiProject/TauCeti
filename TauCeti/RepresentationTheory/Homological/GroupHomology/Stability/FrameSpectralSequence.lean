@@ -37,7 +37,8 @@ file identifies its first page and the range in which its abutment vanishes.
   (`TauCeti.isZero_groupHyperhomology_frameSystem_of_lt`).
 
 The Nesterenko–Suslin property, that `g ↦ diag(g, 1)` induces isomorphisms
-`H_q(GL_{n-p}(R)) ≅ H_q(A_{n-p,p}(R))` for such rings, then rewrites the first page as
+`H_q(GL_{n-p}(R)) ≅ H_q(A_{n-p,p}(R))` for such rings
+(`TauCeti.groupHomology.isIso_map_affineInclusion`), then rewrites the first page as
 `E¹_(p,q) ≅ H_q(GL_{n-p}(R))`.
 
 ## Main definitions
