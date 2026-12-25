@@ -605,8 +605,8 @@ theorem tendsto_discriminant_div_qParam_atImInfty :
     TauCeti.UpperHalfPlane.tendsto_div_qParam_atImInfty one_pos
       (SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant
         one_mem_strictPeriods_SL)
-      (ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-        one_mem_strictPeriods_SL).differentiableAt
+      (by simpa only [CuspForm.coe_discriminant] using
+        (analyticAt_cuspFunction_discriminant (N := 1)).differentiableAt)
       discriminant_qExpansion_coeff_zero
 
 /-- The level-one `q`-expansions of `E₄` and `E₆` satisfy no nonzero polynomial relation over
