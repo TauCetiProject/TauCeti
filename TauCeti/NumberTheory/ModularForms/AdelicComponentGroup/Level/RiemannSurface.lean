@@ -84,18 +84,18 @@ variable (U g)
 /-- The map `Γ_{g,U}\ℍ → X_U` sending the orbit of `z` to the class of `(z, g)`, on the quotient by
 the image of `Γ_{g,U}` in `PSL₂(ℝ)`. -/
 def componentMapPSL : orbitRel.Quotient (componentGroupPSL U g) ℍ → LevelSpace U :=
-  componentMap U g ∘ componentQuotientHomeomorph U g
+  componentMap U g ∘ componentQuotientPSLHomeomorphReal U g
 
 /-- `componentMapPSL` is `componentMap` read on the quotient by the image in `PSL₂(ℝ)`. -/
 theorem componentMapPSL_def :
-    componentMapPSL U g = componentMap U g ∘ componentQuotientHomeomorph U g :=
+    componentMapPSL U g = componentMap U g ∘ componentQuotientPSLHomeomorphReal U g :=
   (rfl)
 
 /-- `componentMapPSL U g` sends the orbit of `z` to the class of `(z, g)`. -/
 @[simp]
 theorem componentMapPSL_mk (z : ℍ) :
     componentMapPSL U g (Quotient.mk _ z) = Quotient.mk (levelSetoid U) (z, g) := by
-  rw [componentMapPSL, Function.comp_apply, componentQuotientHomeomorph_mk, componentMap_mk]
+  rw [componentMapPSL, Function.comp_apply, componentQuotientPSLHomeomorphReal_mk, componentMap_mk]
 
 /-- The composite of `ℍ → Γ_{g,U}\ℍ` and `Γ_{g,U}\ℍ → X_U` is `z ↦ [(z, g)]`. -/
 theorem componentMapPSL_comp_mk :
@@ -109,7 +109,7 @@ open embedding `Γ_{g,U}\ℍ → X_U`. -/
 theorem isOpenEmbedding_componentMapPSL
     (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) :
     IsOpenEmbedding (componentMapPSL U g) :=
-  (isOpenEmbedding_componentMap hU g).comp (componentQuotientHomeomorph U g).isOpenEmbedding
+  (isOpenEmbedding_componentMap hU g).comp (componentQuotientPSLHomeomorphReal U g).isOpenEmbedding
 
 /-- For `q ∈ GL₂(ℚ)^+` and `u ∈ U`, the biholomorphism `Γ_{g,U}\ℍ ≃ Γ_{qgu,U}\ℍ`, `[z] ↦ [q z]`, is
 compatible with the maps to `X_U`. -/
@@ -137,7 +137,7 @@ theorem exists_componentMapPSL_rep_eq {rep : Components U → GL (Fin 2) (Finite
     ∃ c y, componentMapPSL U (rep c) y = x := by
   induction x using Quotient.inductionOn with | _ x
   obtain ⟨y, hy⟩ := mk_mem_range_componentMap U (hrep (DoubleCoset.mk glPosRat U x.2)) x.1
-  refine ⟨_, (componentQuotientHomeomorph U _).symm y, ?_⟩
+  refine ⟨_, (componentQuotientPSLHomeomorphReal U _).symm y, ?_⟩
   rwa [componentMapPSL, Function.comp_apply, Homeomorph.apply_symm_apply]
 
 /-- The homeomorphism `⊔_c Γ_{rep c,U}\ℍ ≃ X_U` of `componentHomeomorph`, on the quotients by the
@@ -146,7 +146,7 @@ def componentHomeomorphPSL (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing �
     (rep : Components U → GL (Fin 2) (FiniteAdeleRing ℤ ℚ))
     (hrep : ∀ c, DoubleCoset.mk glPosRat U (rep c) = c) :
     (Σ c : Components U, orbitRel.Quotient (componentGroupPSL U (rep c)) ℍ) ≃ₜ LevelSpace U :=
-  (Homeomorph.sigmaCongrRight fun c ↦ componentQuotientHomeomorph U (rep c)).trans
+  (Homeomorph.sigmaCongrRight fun c ↦ componentQuotientPSLHomeomorphReal U (rep c)).trans
     (componentHomeomorph hU rep hrep)
 
 /-- `componentHomeomorphPSL` sends the orbit of `z` in the component `c` to the class of
@@ -339,7 +339,8 @@ theorem componentMapPSL_bijective (hU' : IsOpen (U : Set (GL (Fin 2) (FiniteAdel
   have h : ⇑(levelSpaceHomeomorph hU' hdet g) = componentMap U g :=
     funext (levelSpaceHomeomorph_apply hU' hdet g)
   rw [componentMapPSL_def, ← h]
-  exact (levelSpaceHomeomorph hU' hdet g).bijective.comp (componentQuotientHomeomorph U g).bijective
+  exact (levelSpaceHomeomorph hU' hdet g).bijective.comp
+    (componentQuotientPSLHomeomorphReal U g).bijective
 
 /-- **A connected level space.** If `det U` contains the everywhere-integral units, then
 `[z] ↦ [(z, g)]` is a biholomorphism `Γ_{g,U}\ℍ ≃ X_U` for every `g ∈ GL₂(𝔸_f)`. -/

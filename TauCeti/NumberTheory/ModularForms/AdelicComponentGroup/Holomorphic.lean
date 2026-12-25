@@ -26,8 +26,8 @@ its `_symm` form apply). For compact open `U' ≤ U` the map `Γ_{g,U'}\ℍ → 
 
 ## Main definitions
 
-* `TauCeti.AdelicExamples.GL2.componentQuotientHomeomorph`: the quotients of `ℍ` by the images of
-  `Γ_{g,U}` in `PSL₂(ℝ)` and in `GL₂(ℝ)` are the same space.
+* `TauCeti.AdelicExamples.GL2.componentQuotientPSLHomeomorphReal`: the quotients of `ℍ` by the
+  images of `Γ_{g,U}` in `PSL₂(ℝ)` and in `GL₂(ℝ)` are the same space.
 * `TauCeti.AdelicExamples.GL2.componentQuotientMap`: for `U' ≤ U`, the map
   `Γ_{g,U'}\ℍ → Γ_{g,U}\ℍ` sending the orbit of `z` to the orbit of `z`.
 
@@ -104,16 +104,16 @@ theorem orbitRel_componentGroupReal_iff {z w : ℍ} :
 variable (U g) in
 /-- The quotients of `ℍ` by the images of `Γ_{g,U}` in `PSL₂(ℝ)` and in `GL₂(ℝ)` are the same
 space. -/
-def componentQuotientHomeomorph :
+def componentQuotientPSLHomeomorphReal :
     orbitRel.Quotient (componentGroupPSL U g) ℍ ≃ₜ orbitRel.Quotient (componentGroupReal U g) ℍ :=
   Homeomorph.Quotient.congrRight fun _ _ ↦ orbitRel_componentGroupReal_iff.symm
 
 variable (U g) in
-/-- `componentQuotientHomeomorph` sends the orbit of `z` to the orbit of `z`. -/
+/-- `componentQuotientPSLHomeomorphReal` sends the orbit of `z` to the orbit of `z`. -/
 @[simp]
-theorem componentQuotientHomeomorph_mk (z : ℍ) :
-    componentQuotientHomeomorph U g (Quotient.mk _ z) = Quotient.mk _ z := by
-  rw [componentQuotientHomeomorph, Homeomorph.Quotient.congrRight_mk]
+theorem componentQuotientPSLHomeomorphReal_mk (z : ℍ) :
+    componentQuotientPSLHomeomorphReal U g (Quotient.mk _ z) = Quotient.mk _ z := by
+  rw [componentQuotientPSLHomeomorphReal, Homeomorph.Quotient.congrRight_mk]
 
 /-- **The image of `Γ_{g,U'}` has finite index in that of `Γ_{g,U}` in `PSL₂(ℝ)`** whenever
 `U'` is open and `U` is compact. -/
