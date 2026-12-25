@@ -11,6 +11,7 @@ public import TauCeti.Probability.Moments.Poisson.Tail
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Probability.Independence.Integration
 import TauCeti.Probability.Distributions.Bernoulli.Basic
+import TauCeti.Probability.Distributions.Poisson.Tail
 
 /-!
 # Chernoff bounds on coins and on the Poisson law
@@ -44,9 +45,9 @@ models, showing which bounds are attained and which hypotheses cannot be dropped
   `TauCeti.Probability.HasPoissonUpperMGF.measureReal_ge_le_two_rpow_neg`.
 * **The constant `-1`** has the lower Poisson moment bound for no parameter, since that bound
   forces `S ≥ 0` almost surely.
-* **The binomial law** with mean `n p` satisfies `P(S ≥ 2 n p) ≤ exp (-n p / 3)`, and summands
-  with means at most `1/2` satisfy `P(S ≥ 3n/4) ≤ (16/27)^(n/4)`, as
-  `klBin (3/4) (1/2) = log (27/16) / 4`.
+* **The binomial law** with mean `n p` satisfies `P(S ≥ 2 n p) ≤ exp (-n p / 3)`, and `n`
+  independent `[0, 1]`-valued summands with means at most `1/2` satisfy
+  `P(S ≥ 3n/4) ≤ (16/27)^(n/4)`, as `klBin (3/4) (1/2) = log (27/16) / 4`.
 
 ## References
 
@@ -90,8 +91,7 @@ theorem ae_coins_mem_Icc (n : ℕ) (p : I) (i : Fin n) :
     rw [ae_iff]
     exact bernoulliMeasure_apply_of_notMem_of_notMem p measurableSet_Icc.compl (by simp)
       (by simp)
-  rw [← hX.map_eq] at h
-  exact ae_of_ae_map hX.aemeasurable h
+  exact (hX.ae_iff (p := (· ∈ Set.Icc (0 : ℝ) 1)) measurableSet_Icc.mem).2 h
 
 /-- Each coin has mean `p`. -/
 theorem integral_coins (n : ℕ) (p : I) (i : Fin n) : ∫ ω, (ω i : ℝ) ∂coins n p = p :=
@@ -117,8 +117,9 @@ theorem mgf_sum_coins (n : ℕ) (p : I) (t : ℝ) :
   rw [(hasLaw_cast_eval_bernoulliMeasure (fun _ ↦ p) i).mgf_bernoulliMeasure, integral_coins]
   ring
 
-/-- **A binomial count has both Poisson moment bounds.** The sum of `n` coins with success
-probability `p` has the upper Poisson moment bound with parameter `n p`. -/
+/-- **A binomial count has the upper Poisson moment bound.** The sum of `n` coins with success
+probability `p` has the upper Poisson moment bound with parameter `n p`; the lower one is
+`TauCeti.Examples.PoissonChernoff.hasPoissonLowerMGF_sum_coins`. -/
 theorem hasPoissonUpperMGF_sum_coins (n : ℕ) (p : I) :
     HasPoissonUpperMGF (fun ω : Fin n → ℕ ↦ ∑ i, (ω i : ℝ)) (n * p) (coins n p) :=
   ((iIndepFun_coins n p).mgf_sum_le_prod_of_mem_Icc (fun i _ ↦ aemeasurable_coins n p i)
@@ -135,8 +136,7 @@ theorem hasPoissonLowerMGF_sum_coins (n : ℕ) (p : I) :
 `Bin(n, p)`. -/
 private theorem coins_real_sum_eq_binomial (n : ℕ) (p : I) (P : ℝ → Prop) :
     (coins n p).real {ω | P (∑ i, (ω i : ℝ))} = Bin(n, p).real {k : ℕ | P k} := by
-  rw [← (hasLaw_sum_coins n p).map_eq, map_measureReal_apply (by fun_prop) (.of_discrete)]
-  simp [Set.preimage]
+  simpa using (hasLaw_sum_coins n p).measureReal_eq (p := fun k : ℕ ↦ P k) .of_discrete
 
 /-- All `n` coins succeed with probability `p^n`. -/
 theorem coins_real_le_sum (n : ℕ) (p : I) :
@@ -198,7 +198,7 @@ theorem coins_two_half_real_two_le_sum :
 
 /-- For two fair coins the bound of Hoeffding at `p = 1/2` and `q = 1` is
 `exp (-2 klBin 1 (1/2)) = exp (-2 log 2) = 1/4`, the probability that both succeed. -/
-theorem exp_neg_two_mul_klBin_one_half : exp (-(2 * klBin 1 (1 / 2))) = 1 / 4 := by
+theorem exp_neg_two_mul_klBin_one_one_div_two : exp (-(2 * klBin 1 (1 / 2))) = 1 / 4 := by
   rw [klBin_one_left, one_div, log_inv, neg_neg, exp_neg, mul_comm, exp_mul, exp_log two_pos,
     rpow_two]
   norm_num
@@ -219,7 +219,7 @@ theorem exp_neg_klFun_two : exp (-(1 * klFun (1 + 1))) = exp 1 / 4 := by
 /-- **Two fair coins, upper tail.** With `m = 1` and `δ = 1`, both coins succeed with probability
 `1/4`, strictly below the bound `exp (-klFun 2) = e/4` of
 `TauCeti.Probability.HasPoissonUpperMGF.measureReal_ge_le_exp_neg_mul_klFun`. -/
-theorem coins_two_half_real_upper_tail_lt :
+theorem coins_two_half_real_two_le_sum_lt :
     (coins 2 half).real {ω | (1 + 1) * 1 ≤ ∑ i, (ω i : ℝ)} < exp (-(1 * klFun (1 + 1))) := by
   rw [exp_neg_klFun_two, show ((1 : ℝ) + 1) * 1 = 2 by norm_num, coins_two_half_real_two_le_sum]
   linarith [exp_one_gt_d9]
@@ -233,7 +233,7 @@ example :
 /-- **Two fair coins, lower tail.** With `m = 1` and `δ = 1`, both coins fail with probability
 `1/4`, strictly below the bound `exp (-klFun 0) = e^(-1)` of
 `TauCeti.Probability.HasPoissonLowerMGF.measureReal_le_le_exp_neg_mul_klFun`, since `e < 4`. -/
-theorem coins_two_half_real_lower_tail_lt :
+theorem coins_two_half_real_sum_le_zero_lt :
     (coins 2 half).real {ω | ∑ i, (ω i : ℝ) ≤ (1 - 1) * 1} < exp (-(1 * klFun (1 - 1))) := by
   rw [sub_self, zero_mul, coins_real_sum_le_zero, klFun_zero, one_mul, exp_neg,
     lt_inv_comm₀ (by norm_num [coe_half]) (exp_pos 1)]
@@ -329,7 +329,7 @@ theorem exp_neg_klBin_lt_bernoulliMeasure_half_real :
     · have : (1 : ℝ) ≤ k := by exact_mod_cast hk
       linarith
   rw [hset, bernoulliMeasure_real_apply_of_mem_of_notMem _ .of_discrete (by simp) (by simp),
-    card_univ, Fintype.card_fin, Nat.cast_ofNat, exp_neg_two_mul_klBin_one_half, coe_half]
+    card_univ, Fintype.card_fin, Nat.cast_ofNat, exp_neg_two_mul_klBin_one_one_div_two, coe_half]
   norm_num
 
 /-! ### The Poisson law -/
@@ -337,14 +337,14 @@ theorem exp_neg_klBin_lt_bernoulliMeasure_half_real :
 /-- Under the Poisson law of mean `1`, `P(S ≥ 6) = 1 - (163/60) e^(-1)`. -/
 theorem map_cast_poissonMeasure_one_real_six_le :
     Po(ℝ, 1).real {x | 6 ≤ x} = 1 - 163 / 60 * exp (-1) := by
-  have hset : (Nat.cast : ℕ → ℝ) ⁻¹' {x | 6 ≤ x} = (↑(range 6) : Set ℕ)ᶜ := by
+  have hset : (Nat.cast : ℕ → ℝ) ⁻¹' {x | 6 ≤ x} = {k : ℕ | 4 + 1 < k} := by
     ext k
-    simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_compl_iff, coe_range, Set.mem_Iio,
-      not_lt]
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq]
     exact_mod_cast Iff.rfl
   rw [map_measureReal_apply measurable_from_nat (s := {x : ℝ | 6 ≤ x}) measurableSet_Ici, hset,
-    measureReal_compl (by measurability), probReal_univ, ← sum_measureReal_singleton]
-  simp only [poissonMeasure_real_singleton, sum_range_succ, range_zero, sum_empty]
+    poissonMeasure_real_tail_succ, poissonMeasure_real_tail_succ 1 3,
+    poissonMeasure_real_tail_succ 1 2, poissonMeasure_real_tail_succ 1 1,
+    poissonMeasure_real_tail_succ 1 0, poissonMeasure_real_tail_zero]
   norm_num [Nat.factorial]
   ring
 
@@ -399,9 +399,10 @@ theorem klBin_three_div_four_one_div_two : klBin (3 / 4) (1 / 2) = log (27 / 16)
 
 /-- **Summands with means at most `1/2`.** For independent variables `X i`, `i ∈ s`, with values
 in `[0, 1]` and means summing to at most `#s / 2`, `P(S ≥ 3 #s / 4) ≤ (16/27)^(#s / 4)`. -/
-theorem measureReal_sum_ge_three_div_four_le {Ω ι : Type*} {mΩ : MeasurableSpace Ω}
-    {μ : Measure Ω} {X : ι → Ω → ℝ} (h_indep : iIndepFun X μ) {s : Finset ι}
-    (hX : ∀ i ∈ s, AEMeasurable (X i) μ) (h01 : ∀ i ∈ s, ∀ᵐ ω ∂μ, X i ω ∈ Set.Icc (0 : ℝ) 1)
+theorem _root_.ProbabilityTheory.iIndepFun.measureReal_sum_ge_three_div_four_le {Ω ι : Type*}
+    {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : ι → Ω → ℝ} (h_indep : iIndepFun X μ)
+    {s : Finset ι} (hX : ∀ i ∈ s, AEMeasurable (X i) μ)
+    (h01 : ∀ i ∈ s, ∀ᵐ ω ∂μ, X i ω ∈ Set.Icc (0 : ℝ) 1)
     (hmean : ∑ i ∈ s, ∫ ω, X i ω ∂μ ≤ #s * (1 / 2)) :
     μ.real {ω | 3 / 4 * #s ≤ ∑ i ∈ s, X i ω} ≤ (16 / 27 : ℝ) ^ ((#s : ℝ) / 4) := by
   refine (h_indep.measureReal_sum_ge_le_exp_klBin hX h01 (by norm_num) (by norm_num)
