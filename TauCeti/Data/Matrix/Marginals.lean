@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Basic.Finite.Prod
 public import Mathlib.Data.Finsupp.Basic
+public import Mathlib.Data.Matrix.Block
 public import Mathlib.Data.Matrix.PEquiv
 public import Mathlib.LinearAlgebra.Matrix.Defs
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -24,9 +25,10 @@ These sums bound the entries of a nonnegative matrix and determine its cost when
 entry's unit cost splits into a row price and a column price.
 
 Transposing a matrix exchanges its marginals (`Matrix.hasMarginals_transpose`), and relabelling the
-rows and columns relabels them (`Matrix.hasMarginals_submatrix_equiv`). The matrix of a bijection
-has unit marginals (`Equiv.hasMarginals_toMatrix_toPEquiv`). The marginals of a finitely supported
-function on a product, read as a matrix, are its push-forwards along the two projections
+rows and columns relabels them (`Matrix.hasMarginals_submatrix_equiv`). The marginals of a block
+diagonal matrix are those of its blocks (`Matrix.hasMarginals_blockDiagonal'`). The matrix of a
+bijection has unit marginals (`Equiv.hasMarginals_toMatrix_toPEquiv`). The marginals of a finitely
+supported function on a product, read as a matrix, are its push-forwards along the two projections
 (`Matrix.hasMarginals_of_iff_mapDomain`).
 
 Over a monoid such as `ℕ`, in which nonzero elements do not add up to zero, a finitely supported
@@ -41,6 +43,10 @@ reduces to finite matrices (`Finsupp.marginsEquivMatrix`).
   <https://github.com/AxiomMath/EnumerativeCombinatorics> (Colin Defant, Apache-2.0, commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`), which counts the matrices of natural
   numbers with given row and column sums by those supported on a finite set of positions in `ℕ × ℕ`.
+* `Matrix.hasMarginals_blockDiagonal'` is the line sum computation in
+  `exists_mem_lineSumMatrices_forall_block_eq` in
+  `EnumerativeCombinatorics/ExponentialFormula/LineSumIrreducible.lean` of the same repository, for
+  any row and column sums.
 -/
 
 public section
@@ -86,6 +92,23 @@ theorem hasMarginals_submatrix_equiv [AddCommMonoid R] {ι' κ' : Type*} [Fintyp
   simp only [hasMarginals_def, submatrix_apply, Function.comp_apply]
   exact and_congr (e.forall_congr fun i => by rw [Equiv.sum_comp f (P (e i))])
     (f.forall_congr fun j => by rw [Equiv.sum_comp e (P · (f j))])
+
+/-- A block diagonal matrix has row sums `a` and column sums `b` exactly when each of its diagonal
+blocks has the row and column sums that `a` and `b` prescribe for it. -/
+theorem hasMarginals_blockDiagonal' [AddCommMonoid R] {o : Type*} [Fintype o] [DecidableEq o]
+    {m n : o → Type*} [∀ k, Fintype (m k)] [∀ k, Fintype (n k)] {P : ∀ k, Matrix (m k) (n k) R}
+    {a : (Σ k, m k) → R} {b : (Σ k, n k) → R} :
+    (blockDiagonal' P).HasMarginals a b ↔
+      ∀ k, (P k).HasMarginals (fun i => a ⟨k, i⟩) fun j => b ⟨k, j⟩ := by
+  have hrow (k : o) (i : m k) : ∑ x, blockDiagonal' P ⟨k, i⟩ x = ∑ j, P k i j := by
+    rw [Fintype.sum_sigma, Fintype.sum_eq_single k fun k' hk' =>
+      Finset.sum_eq_zero fun j _ => blockDiagonal'_apply_ne P i j hk'.symm]
+    simp only [blockDiagonal'_apply_eq]
+  have hcol (k : o) (j : n k) : ∑ x, blockDiagonal' P x ⟨k, j⟩ = ∑ i, P k i j := by
+    rw [Fintype.sum_sigma, Fintype.sum_eq_single k fun k' hk' =>
+      Finset.sum_eq_zero fun i _ => blockDiagonal'_apply_ne P i j hk']
+    simp only [blockDiagonal'_apply_eq]
+  simp only [hasMarginals_def, Sigma.forall, hrow, hcol, forall_and]
 
 /-- A function on `ι × κ`, as a matrix, has row sums `a` and column sums `b` exactly when these are
 its push-forwards along the two projections. -/
