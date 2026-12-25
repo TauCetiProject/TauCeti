@@ -84,8 +84,7 @@ theorem exists_mvPolynomial_algEquiv_fiberCone_maximalIdeal
   have hs : Ideal.ofList rs = maximalIdeal R := by
     rw [Ideal.ofList_ofFn, EquivLike.range_comp, maximalIdeal_eq_span_range_X]
   have hn : rs.length ≤ (maximalIdeal R).spanFinrank := by
-    rw [List.length_ofFn]
-    exact (TauCeti.MvPowerSeries.spanFinrank_maximalIdeal σ k).ge
+    simp [rs, R, TauCeti.MvPowerSeries.spanFinrank_maximalIdeal]
   let u : σ ≃ Fin rs.length := b.trans (finCongr List.length_ofFn.symm)
   let c : k ≃ₐ[k] IsLocalRing.ResidueField R :=
     AlgEquiv.ofBijective (Algebra.ofId k _) bijective_algebraMap_residueField
