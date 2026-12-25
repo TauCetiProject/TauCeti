@@ -34,11 +34,13 @@ meant for Lusztig's operators on type-1 modules: with `w = Eⱼ^(m)` for `j ≠ 
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.simpleK_mul_qCommString`,
-  `TauCeti.QuantizedEnvelopingAlgebra.simpleKInv_mul_qCommString`: the weights of `s_r`.
+  `TauCeti.QuantizedEnvelopingAlgebra.simpleKInv_mul_qCommString`: the weights of `s_r` for `Kᵢ`
+  and `Kᵢ⁻¹`, if `w` has weight `a` for `Kᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.qCommString_succ_mul_f_sub`: the commutator of `s_(r+1)` and
-  `Fᵢ`, when `[r + 1]ᵢ! ≠ 0`.
+  `Fᵢ`, if `w` commutes with `Fᵢ` and has weight `a` for `Kᵢ`, and `[r + 1]ᵢ! ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_f_mul_qCommString`: the expansion of
-  `Fᵢ^(b) s_t`.
+  `Fᵢ^(b) s_t`, if `w` commutes with `Fᵢ` and has weight `-R` for `Kᵢ`, `t ≤ R`, and `[b]ᵢ!` and
+  `[t]ᵢ!` are nonzero.
 
 ## References
 
@@ -94,9 +96,9 @@ theorem simpleKInv_mul_qCommString (hK : simpleK D q i * w = qi ^ a • (w * sim
     ⟨⟨_, _, simpleKInv_mul_simpleK D q i, simpleK_mul_simpleKInv D q i⟩, rfl⟩
     (by decide) (by rw [simpleKInv_mul_e, D.cartan_apply_self]) (simpleKInv_mul_of_simpleK_mul hK) r
 
-/-- One step of the recursion for `qCommString_succ_mul_f_sub`: if `[s_r, Fᵢ] = -[-a-r+1] y Kᵢ⁻¹`
-and the twisted commutator of `Eᵢ` with `y` is `[r] s_r`, then
-`[s_(r+1), Fᵢ] = -[-a-r] s_r Kᵢ⁻¹`. -/
+/-- One step of the recursion for `qCommString_succ_mul_f_sub`, for `w` of weight `a` for `Kᵢ` and
+`[r+1]ᵢ! ≠ 0`: if `[s_r, Fᵢ] = -[-a-r+1]ᵢ y Kᵢ⁻¹` and
+`Eᵢ y - qᵢ^(a+2r-2) y Eᵢ = [r]ᵢ s_r`, then `[s_(r+1), Fᵢ] = -[-a-r]ᵢ s_r Kᵢ⁻¹`. -/
 private theorem qCommString_succ_mul_f_sub_step
     (hK : simpleK D q i * w = qi ^ a • (w * simpleK D q i)) (r : ℕ)
     (hr : quantumFactorial qi (r + 1) ≠ 0) (y : QuantizedEnvelopingAlgebra D q)
@@ -191,7 +193,7 @@ private theorem coeff_add {p : K} (hp : p ≠ 0) (b m : ℕ) (c : K) :
   · simp [mul_comm]
   · rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), add_zero]
 
-/-- `Fᵢ Fᵢ^(b-m) Kᵢ^(-m) = [b + 1 - m] Fᵢ^(b+1-m) Kᵢ^(-m)`. -/
+/-- `Fᵢ Fᵢ^(b-m) Kᵢ^(-m) = [b + 1 - m]ᵢ Fᵢ^(b+1-m) Kᵢ^(-m)` for `m ≤ b` and `[b + 1]ᵢ! ≠ 0`. -/
 private theorem f_mul_quantumDividedPower_f_mul {b m : ℕ}
     (hb : quantumFactorial qi (b + 1) ≠ 0) (hm : m ≤ b) :
     f D q i * (quantumDividedPower qi (f D q i) (b - m) * simpleKInv D q i ^ m) =
@@ -202,7 +204,8 @@ private theorem f_mul_quantumDividedPower_f_mul {b m : ℕ}
   congr 2
   omega
 
-/-- `Fᵢ` times the term `m < t` of `quantumDividedPower_f_mul_qCommString`, `t = m + s + 1`. -/
+/-- `Fᵢ` times the term `m < t` of `quantumDividedPower_f_mul_qCommString`, `t = m + s + 1`, for
+`m ≤ b` and `[b + 1]ᵢ!`, `[s + 1]ᵢ!` nonzero. -/
 private theorem f_mul_qCommString_mul {R : ℕ} (hF : w * f D q i = f D q i * w)
     (hK : simpleK D q i * w = qi ^ (-R : ℤ) • (w * simpleK D q i))
     {b m s : ℕ} (hb : quantumFactorial qi (b + 1) ≠ 0)
@@ -255,7 +258,8 @@ private theorem f_mul_qCommString_mul {R : ℕ} (hF : w * f D q i = f D q i * w)
   rw [hexp]
   linear_combination qi ^ ((m : ℤ) * (b - m)) * qi ^ (2 * (b - m) : ℤ) * hbin
 
-/-- `Fᵢ` times the term `m` of `quantumDividedPower_f_mul_qCommString`. -/
+/-- `Fᵢ` times the term `m ≤ b, t` of `quantumDividedPower_f_mul_qCommString`, for `[b + 1]ᵢ!` and
+`[t]ᵢ!` nonzero. -/
 private theorem f_mul_term {R : ℕ} (hF : w * f D q i = f D q i * w)
     (hK : simpleK D q i * w = qi ^ (-R : ℤ) • (w * simpleK D q i))
     {b m t : ℕ} (hb : quantumFactorial qi (b + 1) ≠ 0) (ht0 : quantumFactorial qi t ≠ 0)
@@ -281,9 +285,9 @@ private theorem f_mul_term {R : ℕ} (hF : w * f D q i = f D q i * w)
       show m + s + 1 - (m + 1) = s by omega, show b + 1 - (m + 1) = b - m by omega]
     exact f_mul_qCommString_mul hF hK hb (quantumFactorial_ne_zero_of_le (by omega) ht0) hmb ht
 
-/-- Left multiplication of a string term by a divided power of `Fᵢ`, in weight `a = -R`, for
-`t ≤ R` and when `[b]ᵢ!` and `[t]ᵢ!` are nonzero:
-`Fᵢ^(b) s_t = ∑_m qᵢ^(m(b-m)) [R-t+m choose m] s_(t-m) Fᵢ^(b-m) Kᵢ^(-m)`, the sum over the
+/-- If `w` commutes with `Fᵢ` and has weight `-R` for `Kᵢ`, `t ≤ R`, and `[b]ᵢ!` and `[t]ᵢ!` are
+nonzero, then a divided power of `Fᵢ` times the string term `s_t`, for `a = -R`, is
+`Fᵢ^(b) s_t = ∑_m qᵢ^(m(b-m)) [R-t+m choose m]ᵢ s_(t-m) Fᵢ^(b-m) Kᵢ^(-m)`, the sum over the
 `m ≤ b, t`. -/
 theorem quantumDividedPower_f_mul_qCommString {R : ℕ} (hF : w * f D q i = f D q i * w)
     (hK : simpleK D q i * w = qi ^ (-R : ℤ) • (w * simpleK D q i))

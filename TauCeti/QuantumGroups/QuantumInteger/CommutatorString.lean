@@ -26,8 +26,8 @@ of Lusztig's braid operator `Tᵢ` on `Eⱼ`.
 ## Main definitions and results
 
 * `TauCeti.qCommString`: the string.
-* `TauCeti.mul_qCommString_sub`: `z sᵣ - q^(a + 2r) sᵣ z = [r + 1]_q sᵣ₊₁`, and
-  `TauCeti.qCommString_succ`, the same identity solved for `sᵣ₊₁`.
+* `TauCeti.mul_qCommString_sub`: `z sᵣ - q^(a + 2r) sᵣ z = [r + 1]_q sᵣ₊₁` for `[r + 1]_q! ≠ 0`,
+  and `TauCeti.qCommString_succ`, the same identity solved for `sᵣ₊₁`.
 * `TauCeti.mul_qCommString_of_mul_eq_smul_mul`: if `x z = c z x` and `x w = d w x`, then
   `x sᵣ = cʳ d sᵣ x`.
 * `TauCeti.mul_quantumDividedPower_eq_sum_qCommString`: for `[m]_q! ≠ 0`,
@@ -40,7 +40,7 @@ of Lusztig's braid operator `Tᵢ` on `Eⱼ`.
   at length `n m`.
 * `TauCeti.commutator_twistedComm_left`, `TauCeti.commutator_twistedComm_right`: twisted
   Leibniz rules for commutators with a twisted commutator.
-* `TauCeti.unop_qCommString_op_eq_smul`: read backwards, a string in the parameter `q` is a
+* `TauCeti.unop_qCommString_op_eq_smul`: read backwards, a string in the parameter `q ≠ 0` is a
   multiple of the string in the parameter `q⁻¹`.
 * `TauCeti.quantumDividedPower_mul_eq_sum_qCommString`: `z^(c) w` as a sum of the products
   `sₜ z^(c-t)`, for `[c]_q! ≠ 0`.

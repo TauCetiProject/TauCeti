@@ -29,8 +29,8 @@ the braid images.
 
 * `adStringE_serreLength_eq_zero`: `x_(1 - aᵢⱼ) = 0` for `i ≠ j` with `[1 - aᵢⱼ]_(qᵢ)! ≠ 0`, the
   quantum Serre relation.
-* `adStringE_succ_mul_f_sub`: `xᵣ₊₁ Fᵢ - Fᵢ xᵣ₊₁ = -[-aᵢⱼ - r]ᵢ xᵣ Kᵢ⁻¹`, and its Chevalley
-  image `adStringF_succ_mul_e_sub`.
+* `adStringE_succ_mul_f_sub`: `xᵣ₊₁ Fᵢ - Fᵢ xᵣ₊₁ = -[-aᵢⱼ - r]ᵢ xᵣ Kᵢ⁻¹` for `i ≠ j` and
+  `[r + 1]ᵢ! ≠ 0`, and its Chevalley image `adStringF_succ_mul_e_sub`.
 * `adStringE_one_eq_reverse`, `adStringF_one_eq_reverse`: the strings of length one of `j` over
   `i` are the reversed strings of length one of `i` over `j`.
 * `smul_adStringE_succ_mul_adStringF_succ_sub`: the recursion for `[xᵣ, yₛ]` in `s`.
@@ -153,7 +153,8 @@ theorem simpleKInv_mul_adStringE (i j : ι) (r : ℕ) :
     simp only [map_neg, mul_neg, ← neg_add, zpow_neg, zpow_pairing_adString]
   rw [simpleKInv_def, k_mul_adStringE, hexp]
 
-/-- Lowering a raising string: `xᵣ₊₁ Fᵢ - Fᵢ xᵣ₊₁ = -[-aᵢⱼ - r]ᵢ xᵣ Kᵢ⁻¹` for `i ≠ j`. -/
+/-- Lowering a raising string: `xᵣ₊₁ Fᵢ - Fᵢ xᵣ₊₁ = -[-aᵢⱼ - r]ᵢ xᵣ Kᵢ⁻¹` for `i ≠ j` and
+`[r + 1]ᵢ! ≠ 0`. -/
 theorem adStringE_succ_mul_f_sub {i j : ι} (hij : i ≠ j) (r : ℕ)
     (hr : quantumFactorial (q ^ D.symmetrizer i) (r + 1) ≠ 0) :
     adStringE D q i j (r + 1) * f D q i - f D q i * adStringE D q i j (r + 1) =
@@ -218,7 +219,8 @@ theorem simpleKInv_mul_adStringF_mul_simpleK (i j : ι) (r : ℕ) :
   rw [← mul_assoc, simpleKInv_mul_adStringF, smul_mul_assoc, mul_assoc, simpleKInv_mul_simpleK,
     mul_one]
 
-/-- Raising a lowering string: `yᵣ₊₁ Eᵢ - Eᵢ yᵣ₊₁ = -[-aᵢⱼ - r]ᵢ yᵣ Kᵢ` for `i ≠ j`. -/
+/-- Raising a lowering string: `yᵣ₊₁ Eᵢ - Eᵢ yᵣ₊₁ = -[-aᵢⱼ - r]ᵢ yᵣ Kᵢ` for `i ≠ j` and
+`[r + 1]ᵢ! ≠ 0`. -/
 theorem adStringF_succ_mul_e_sub {i j : ι} (hij : i ≠ j) (r : ℕ)
     (hr : quantumFactorial (q ^ D.symmetrizer i) (r + 1) ≠ 0) :
     adStringF D q i j (r + 1) * e D q i - e D q i * adStringF D q i j (r + 1) =
