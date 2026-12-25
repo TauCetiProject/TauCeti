@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Hom
+public import TauCeti.CategoryTheory.Linear.FullyFaithful
 public import TauCeti.CategoryTheory.Linear.Mat
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Basic
+public import TauCeti.CategoryTheory.Monoidal.ListTensor
 
 /-!
 # Clasped web spaces
@@ -22,7 +24,7 @@ to `X_{a'₁} ⊗ ⋯ ⊗ X_{a'ₖ}` are the clasped webs, in the idempotent com
 (`TauCeti.TLCat.envelopeClaspedHomEquiv`).
 
 The proof is that a morphism killed by the generators of a clasp is fixed by the Jones–Wenzl
-projection of the clasp, because the Temperley–Lieb algebra acts on it through the augmentation.
+projection of the clasp (`TauCeti.TLCat.comp_map_jonesWenzlHom`). This direction needs no units.
 
 ## Main definitions
 
@@ -34,6 +36,9 @@ projection of the clasp, because the Temperley–Lieb algebra acts on it through
 
 ## Main results
 
+* `TauCeti.TLCat.claspProj_comp_of_mem_claspedHom`,
+  `TauCeti.TLCat.comp_claspProj_of_mem_claspedHom`: the projections on the clasps fix every clasped
+  web, over every commutative ring and at every loop value.
 * `TauCeti.TLCat.mem_claspedHom_iff_claspProj_comp`: a morphism is a clasped web exactly when the
   Jones–Wenzl projections on the clasps fix it.
 * `TauCeti.TLCat.claspObj_cons`: `claspObj (a :: l)` is the tensor product `X_a ⊗ claspObj l`.
@@ -56,70 +61,20 @@ universe u
 
 variable {R : Type u} [CommRing R] {δ : R}
 
-/-! ### The Temperley–Lieb algebra on morphisms killed by the generators -/
-
-section Absorb
-
-variable {D : Type*} [Category* D] [Preadditive D] [Linear R D]
-  (G : TLCat R δ ⥤ D) [G.Additive] [G.Linear R] {n : ℕ}
-
-/-- If the generators vanish after `y`, then the Temperley–Lieb algebra acts after `y` through its
-augmentation. -/
-private theorem comp_map_toTLAlg {X : D} (y : X ⟶ G.obj (of n))
-    (hy : ∀ i, y ≫ G.map (TLAlg.e R δ i).asHom = 0) (x : TemperleyLieb R δ n) :
-    y ≫ G.map (toTLAlg R δ n x).asHom = aug x • y := by
-  induction x using TemperleyLieb.induction with
-  | e i => rw [toTLAlg_e, hy, aug_e, zero_smul]
-  | algebraMap r =>
-    rw [AlgHom.commutes, AlgHom.commutes, End.algebraMap_asHom, G.map_smul, G.map_id,
-      Linear.comp_smul, Category.comp_id, Algebra.algebraMap_self_apply]
-  | add x x' hx hx' =>
-    rw [map_add, End.add_asHom, G.map_add, Preadditive.comp_add, hx, hx', map_add, add_smul]
-  | mul x x' hx hx' =>
-    rw [map_mul, End.mul_asHom, G.map_comp, ← Category.assoc, hx', Linear.smul_comp, hx,
-      smul_smul, map_mul, mul_comm]
-
-/-- If the generators vanish before `y`, then the Temperley–Lieb algebra acts before `y` through its
-augmentation. -/
-private theorem map_toTLAlg_comp {X : D} (y : G.obj (of n) ⟶ X)
-    (hy : ∀ i, G.map (TLAlg.e R δ i).asHom ≫ y = 0) (x : TemperleyLieb R δ n) :
-    G.map (toTLAlg R δ n x).asHom ≫ y = aug x • y := by
-  induction x using TemperleyLieb.induction with
-  | e i => rw [toTLAlg_e, hy, aug_e, zero_smul]
-  | algebraMap r =>
-    rw [AlgHom.commutes, AlgHom.commutes, End.algebraMap_asHom, G.map_smul, G.map_id,
-      Linear.smul_comp, Category.id_comp, Algebra.algebraMap_self_apply]
-  | add x x' hx hx' =>
-    rw [map_add, End.add_asHom, G.map_add, Preadditive.add_comp, hx, hx', map_add, add_smul]
-  | mul x x' hx hx' =>
-    rw [map_mul, End.mul_asHom, G.map_comp, Category.assoc, hx, Linear.comp_smul, hx',
-      smul_smul, map_mul]
-
-/-- A morphism which the generators kill on the target is fixed by the Jones–Wenzl projection. -/
-private theorem comp_map_jonesWenzlHom {X : D} (y : X ⟶ G.obj (of n))
-    (hy : ∀ i, y ≫ G.map (TLAlg.e R δ i).asHom = 0) : y ≫ G.map (jonesWenzlHom δ n) = y := by
-  rw [← asHom_toTLAlg_jonesWenzl, comp_map_toTLAlg G y hy, aug_jonesWenzl, one_smul]
-
-/-- A morphism which the generators kill on the source is fixed by the Jones–Wenzl projection. -/
-private theorem map_jonesWenzlHom_comp {X : D} (y : G.obj (of n) ⟶ X)
-    (hy : ∀ i, G.map (TLAlg.e R δ i).asHom ≫ y = 0) : G.map (jonesWenzlHom δ n) ≫ y = y := by
-  rw [← asHom_toTLAlg_jonesWenzl, map_toTLAlg_comp G y hy, aug_jonesWenzl, one_smul]
-
-end Absorb
-
 /-! ### Clasped webs -/
 
 /-- The points of a clasp sequence: `a₁ + ⋯ + aₘ` points for `[a₁, …, aₘ]`, bracketed as the tensor
 product `of a₁ ⊗ (⋯ ⊗ (of aₘ ⊗ 𝟙_))`. -/
-noncomputable abbrev claspPoints (R : Type u) [CommRing R] (δ : R) : List ℕ → TLCat R δ
-  | [] => 𝟙_ _
-  | a :: l => of a ⊗ claspPoints R δ l
+noncomputable abbrev claspPoints (R : Type u) [CommRing R] (δ : R) (l : List ℕ) : TLCat R δ :=
+  listTensor of l
 
 /-- A clasp sequence has as many points as the sum of its clasps. -/
 theorem claspPoints_eq_of_sum (l : List ℕ) : claspPoints R δ l = of l.sum := by
   induction l with
   | nil => rfl
-  | cons a l ih => rw [claspPoints, ih, List.sum_cons, tensorObj_of]
+  | cons a l ih =>
+    refine (congrArg (of a ⊗ ·) ih).trans ?_
+    rw [List.sum_cons, tensorObj_of]
 
 /-- The Temperley–Lieb generators on the points of a clasp sequence which join two adjacent strands
 of one clasp. -/
@@ -151,17 +106,8 @@ theorem mem_claspedHom {l l' : List ℕ} {x : claspPoints R δ l ⟶ claspPoints
 
 variable (δ) in
 /-- The Jones–Wenzl projections side by side on the clasps of a clasp sequence. -/
-@[expose]
-noncomputable def claspProj : (l : List ℕ) → (claspPoints R δ l ⟶ claspPoints R δ l)
-  | [] => 𝟙 _
-  | a :: l => jonesWenzlHom δ a ⊗ₘ claspProj l
-
-@[simp]
-theorem claspProj_nil : claspProj δ [] = 𝟙 (𝟙_ (TLCat R δ)) := rfl
-
-@[simp]
-theorem claspProj_cons (a : ℕ) (l : List ℕ) :
-    claspProj δ (a :: l) = jonesWenzlHom δ a ⊗ₘ claspProj δ l := rfl
+noncomputable abbrev claspProj (l : List ℕ) : claspPoints R δ l ⟶ claspPoints R δ l :=
+  listTensorMap (jonesWenzlHom δ) l
 
 /-- The projection of a clasp sequence is idempotent, when `[1], …, [a]` are units for every clasp
 `a`. -/
@@ -170,22 +116,13 @@ theorem claspProj_comp_self {l : List ℕ}
     (h : ∀ a ∈ l, ∀ k ∈ Finset.Icc 1 a, IsUnit (qInt R δ k)) :
     claspProj δ l ≫ claspProj δ l = claspProj δ l := by
   induction l with
-  | nil => exact Category.comp_id _
+  | nil =>
+    rw [claspProj, listTensorMap_nil]
+    exact Category.comp_id _
   | cons a l ih =>
     rw [List.forall_mem_cons] at h
-    rw [claspProj_cons, tensorHom_comp_tensorHom, jonesWenzlHom_comp_self h.1, ih h.2]
-
-private theorem jonesWenzlHom_comp_generator {n : ℕ}
-    (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) (i : Fin (n - 1)) :
-    jonesWenzlHom δ n ≫ (TLAlg.e R δ i).asHom = 0 := by
-  rw [← toTLAlg_e, ← asHom_toTLAlg_jonesWenzl, ← End.mul_asHom, ← map_mul, e_mul_jonesWenzl h,
-    map_zero, End.zero_asHom]
-
-private theorem generator_comp_jonesWenzlHom {n : ℕ}
-    (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) (i : Fin (n - 1)) :
-    (TLAlg.e R δ i).asHom ≫ jonesWenzlHom δ n = 0 := by
-  rw [← toTLAlg_e, ← asHom_toTLAlg_jonesWenzl, ← End.mul_asHom, ← map_mul, jonesWenzl_mul_e h,
-    map_zero, End.zero_asHom]
+    rw [claspProj, listTensorMap_cons, tensorHom_comp_tensorHom, jonesWenzlHom_comp_self h.1,
+      ih h.2]
 
 /-- Every generator on one clasp kills the projection of the clasp sequence on the target, when
 `[1], …, [a]` are units for every clasp `a`. -/
@@ -195,10 +132,10 @@ theorem claspProj_comp_eq_zero {l : List ℕ}
     claspProj δ l ≫ g = 0 := by
   induction hg with
   | head a l i =>
-    rw [claspProj_cons, tensorHom_comp_whiskerRight,
-      jonesWenzlHom_comp_generator (h a List.mem_cons_self), MonoidalPreadditive.zero_tensor]
+    rw [claspProj, listTensorMap_cons, tensorHom_comp_whiskerRight,
+      jonesWenzlHom_comp_asHom_e (h a List.mem_cons_self), MonoidalPreadditive.zero_tensor]
   | tail a l g _ ih =>
-    rw [claspProj_cons, tensorHom_comp_whiskerLeft, ih (List.forall_mem_cons.mp h).2,
+    rw [claspProj, listTensorMap_cons, tensorHom_comp_whiskerLeft, ih (List.forall_mem_cons.mp h).2,
       MonoidalPreadditive.tensor_zero]
 
 /-- Every generator on one clasp kills the projection of the clasp sequence on the source, when
@@ -209,10 +146,10 @@ theorem comp_claspProj_eq_zero {l : List ℕ}
     g ≫ claspProj δ l = 0 := by
   induction hg with
   | head a l i =>
-    rw [claspProj_cons, whiskerRight_comp_tensorHom,
-      generator_comp_jonesWenzlHom (h a List.mem_cons_self), MonoidalPreadditive.zero_tensor]
+    rw [claspProj, listTensorMap_cons, whiskerRight_comp_tensorHom,
+      asHom_e_comp_jonesWenzlHom (h a List.mem_cons_self), MonoidalPreadditive.zero_tensor]
   | tail a l g _ ih =>
-    rw [claspProj_cons, whiskerLeft_comp_tensorHom, ih (List.forall_mem_cons.mp h).2,
+    rw [claspProj, listTensorMap_cons, whiskerLeft_comp_tensorHom, ih (List.forall_mem_cons.mp h).2,
       MonoidalPreadditive.tensor_zero]
 
 /-- The object `W` stands for the clasps to the left. -/
@@ -220,7 +157,9 @@ private theorem comp_whiskerLeft_claspProj (l : List ℕ) (W : TLCat R δ) {X : 
     (y : X ⟶ W ⊗ claspPoints R δ l) (hy : ∀ g, IsClaspGenerator l g → y ≫ W ◁ g = 0) :
     y ≫ W ◁ claspProj δ l = y := by
   induction l generalizing W X with
-  | nil => rw [claspProj_nil, MonoidalCategory.whiskerLeft_id, Category.comp_id]
+  | nil =>
+    rw [claspProj, listTensorMap_nil]
+    exact (congrArg (y ≫ ·) (MonoidalCategory.whiskerLeft_id W _)).trans (Category.comp_id y)
   | cons a l ih =>
     have h₁ : y ≫ W ◁ jonesWenzlHom δ a ▷ claspPoints R δ l = y :=
       comp_map_jonesWenzlHom (tensorRight (claspPoints R δ l) ⋙ tensorLeft W) y
@@ -230,15 +169,17 @@ private theorem comp_whiskerLeft_claspProj (l : List ℕ) (W : TLCat R δ) {X : 
         hy _ (.tail a l g hg), Limits.zero_comp]
     rw [Category.assoc, tensor_whiskerLeft, Iso.inv_hom_id_assoc, ← Category.assoc,
       cancel_mono] at h₂
-    rw [claspProj_cons, MonoidalCategory.tensorHom_def, MonoidalCategory.whiskerLeft_comp,
-      ← Category.assoc, h₁, h₂]
+    rw [claspProj, listTensorMap_cons, MonoidalCategory.tensorHom_def,
+      MonoidalCategory.whiskerLeft_comp, ← Category.assoc, h₁, h₂]
 
 /-- The object `W` stands for the clasps to the left. -/
 private theorem whiskerLeft_claspProj_comp (l : List ℕ) (W : TLCat R δ) {X : TLCat R δ}
     (y : W ⊗ claspPoints R δ l ⟶ X) (hy : ∀ g, IsClaspGenerator l g → W ◁ g ≫ y = 0) :
     W ◁ claspProj δ l ≫ y = y := by
   induction l generalizing W X with
-  | nil => rw [claspProj_nil, MonoidalCategory.whiskerLeft_id, Category.id_comp]
+  | nil =>
+    rw [claspProj, listTensorMap_nil]
+    exact (congrArg (· ≫ y) (MonoidalCategory.whiskerLeft_id W _)).trans (Category.id_comp y)
   | cons a l ih =>
     have h₁ : W ◁ jonesWenzlHom δ a ▷ claspPoints R δ l ≫ y = y :=
       map_jonesWenzlHom_comp (tensorRight (claspPoints R δ l) ⋙ tensorLeft W) y
@@ -248,8 +189,26 @@ private theorem whiskerLeft_claspProj_comp (l : List ℕ) (W : TLCat R δ) {X : 
         hy _ (.tail a l g hg), Limits.comp_zero]
     rw [tensor_whiskerLeft, Category.assoc, Category.assoc, Iso.inv_hom_id_assoc,
       cancel_epi] at h₂
-    rw [claspProj_cons, MonoidalCategory.tensorHom_def', MonoidalCategory.whiskerLeft_comp,
-      Category.assoc, h₁, h₂]
+    rw [claspProj, listTensorMap_cons, MonoidalCategory.tensorHom_def',
+      MonoidalCategory.whiskerLeft_comp, Category.assoc, h₁, h₂]
+
+/-- The Jones–Wenzl projections on the clasps of the source fix every clasped web. No unit
+hypothesis is needed. -/
+theorem claspProj_comp_of_mem_claspedHom {l l' : List ℕ}
+    {x : claspPoints R δ l ⟶ claspPoints R δ l'} (hx : x ∈ claspedHom l l') :
+    claspProj δ l ≫ x = x := by
+  have := whiskerLeft_claspProj_comp l (𝟙_ _) ((λ_ _).hom ≫ x) fun g hg ↦ by
+    rw [leftUnitor_naturality_assoc, hx.1 g hg, Limits.comp_zero]
+  rwa [leftUnitor_naturality_assoc, cancel_epi] at this
+
+/-- The Jones–Wenzl projections on the clasps of the target fix every clasped web. No unit
+hypothesis is needed. -/
+theorem comp_claspProj_of_mem_claspedHom {l l' : List ℕ}
+    {x : claspPoints R δ l ⟶ claspPoints R δ l'} (hx : x ∈ claspedHom l l') :
+    x ≫ claspProj δ l' = x := by
+  have := comp_whiskerLeft_claspProj l' (𝟙_ _) (x ≫ (λ_ _).inv) fun g hg ↦ by
+    rw [Category.assoc, ← leftUnitor_inv_naturality, ← Category.assoc, hx.2 g hg, Limits.zero_comp]
+  rwa [Category.assoc, ← leftUnitor_inv_naturality, ← Category.assoc, cancel_mono] at this
 
 /-- **A morphism is a clasped web exactly when the Jones–Wenzl projections on the clasps fix it**,
 when `[1], …, [a]` are units for every clasp `a`. -/
@@ -258,14 +217,8 @@ theorem mem_claspedHom_iff_claspProj_comp {l l' : List ℕ}
     (h' : ∀ a ∈ l', ∀ k ∈ Finset.Icc 1 a, IsUnit (qInt R δ k))
     {x : claspPoints R δ l ⟶ claspPoints R δ l'} :
     x ∈ claspedHom l l' ↔ claspProj δ l ≫ x = x ∧ x ≫ claspProj δ l' = x := by
-  rw [mem_claspedHom]
-  refine ⟨fun ⟨hx, hx'⟩ ↦ ⟨?_, ?_⟩, fun ⟨hx, hx'⟩ ↦ ⟨fun g hg ↦ ?_, fun g hg ↦ ?_⟩⟩
-  · have := whiskerLeft_claspProj_comp l (𝟙_ _) ((λ_ _).hom ≫ x) fun g hg ↦ by
-      rw [leftUnitor_naturality_assoc, hx g hg, Limits.comp_zero]
-    rwa [leftUnitor_naturality_assoc, cancel_epi] at this
-  · have := comp_whiskerLeft_claspProj l' (𝟙_ _) (x ≫ (λ_ _).inv) fun g hg ↦ by
-      rw [Category.assoc, ← leftUnitor_inv_naturality, ← Category.assoc, hx' g hg, Limits.zero_comp]
-    rwa [Category.assoc, ← leftUnitor_inv_naturality, ← Category.assoc, cancel_mono] at this
+  refine ⟨fun hx ↦ ⟨claspProj_comp_of_mem_claspedHom hx, comp_claspProj_of_mem_claspedHom hx⟩,
+    fun ⟨hx, hx'⟩ ↦ mem_claspedHom.mpr ⟨fun g hg ↦ ?_, fun g hg ↦ ?_⟩⟩
   · rw [← hx, ← Category.assoc, comp_claspProj_eq_zero h hg, Limits.zero_comp]
   · rw [← hx', Category.assoc, claspProj_comp_eq_zero h' hg, Limits.comp_zero]
 
@@ -292,7 +245,9 @@ theorem claspObj_p {l : List ℕ} (h : ∀ a ∈ l, ∀ k ∈ Finset.Icc 1 a, Is
 /-- The object of the empty clasp sequence is the tensor unit. -/
 @[simp]
 theorem claspObj_nil (h : ∀ a ∈ [], ∀ k ∈ Finset.Icc 1 a, IsUnit (qInt R δ k)) :
-    claspObj [] h = 𝟙_ (Karoubi (TLCat R δ)) := rfl
+    claspObj [] h = 𝟙_ (Karoubi (TLCat R δ)) :=
+  Karoubi.ext rfl <| (Category.comp_id _).trans <|
+    (listTensorMap_nil (jonesWenzlHom δ)).trans (Category.id_comp _).symm
 
 /-- The object of a clasp sequence is the tensor product of the Jones–Wenzl object of the first
 clasp with the object of the rest. -/
@@ -300,7 +255,9 @@ clasp with the object of the rest. -/
 theorem claspObj_cons {a : ℕ} {l : List ℕ}
     (h : ∀ b ∈ a :: l, ∀ k ∈ Finset.Icc 1 b, IsUnit (qInt R δ k)) :
     claspObj (a :: l) h = jonesWenzlObj a (List.forall_mem_cons.mp h).1 ⊗
-      claspObj l (List.forall_mem_cons.mp h).2 := rfl
+      claspObj l (List.forall_mem_cons.mp h).2 :=
+  Karoubi.ext rfl <| (Category.comp_id _).trans <|
+    (listTensorMap_cons (jonesWenzlHom δ) a l).trans (Category.id_comp _).symm
 
 /-- **The morphisms between tensor products of Jones–Wenzl objects are the clasped webs**, in the
 idempotent completion of the linear Temperley–Lieb category. -/
@@ -343,10 +300,7 @@ noncomputable def envelopeClaspedHomEquiv {l l' : List ℕ}
     ((Karoubi.toEnvelope (TLCat R δ)).obj (claspObj l h) ⟶
       (Karoubi.toEnvelope (TLCat R δ)).obj (claspObj l' h')) ≃ₗ[R]
         claspedHom (R := R) (δ := δ) l l' :=
-  (LinearEquiv.ofBijective ((Karoubi.toEnvelope (TLCat R δ)).mapLinearMap R)
-    ((Functor.FullyFaithful.ofFullyFaithful
-      (Mat_.embedding (TLCat R δ))).functorExtension₂.map_bijective _ _)).symm ≪≫ₗ
-    claspedHomEquiv h h'
+  ((Karoubi.toEnvelope (TLCat R δ)).homLinearEquiv R _ _).symm ≪≫ₗ claspedHomEquiv h h'
 
 /-- The clasped web of the image in the envelope of a morphism `f` is the clasped web of `f`. -/
 @[simp]
@@ -356,6 +310,19 @@ theorem envelopeClaspedHomEquiv_map {l l' : List ℕ}
     (f : claspObj l h ⟶ claspObj l' h') :
     envelopeClaspedHomEquiv h h' ((Karoubi.toEnvelope (TLCat R δ)).map f) =
       claspedHomEquiv h h' f :=
-  congrArg (claspedHomEquiv h h') (LinearEquiv.ofBijective_symm_apply_apply _ f)
+  congrArg (claspedHomEquiv h h')
+    ((LinearEquiv.symm_apply_eq _).mpr
+      ((Karoubi.toEnvelope (TLCat R δ)).homLinearEquiv_apply R f).symm)
+
+/-- The morphism of the envelope which a clasped web gives is the image of the morphism which it
+gives in the idempotent completion. -/
+@[simp]
+theorem envelopeClaspedHomEquiv_symm_apply {l l' : List ℕ}
+    {h : ∀ a ∈ l, ∀ k ∈ Finset.Icc 1 a, IsUnit (qInt R δ k)}
+    {h' : ∀ a ∈ l', ∀ k ∈ Finset.Icc 1 a, IsUnit (qInt R δ k)}
+    (x : claspedHom (R := R) (δ := δ) l l') :
+    (envelopeClaspedHomEquiv h h').symm x =
+      (Karoubi.toEnvelope (TLCat R δ)).map ((claspedHomEquiv h h').symm x) :=
+  (Karoubi.toEnvelope (TLCat R δ)).homLinearEquiv_apply R _
 
 end TauCeti.TLCat
