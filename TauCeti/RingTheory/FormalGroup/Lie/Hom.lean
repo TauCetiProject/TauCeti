@@ -178,6 +178,7 @@ theorem pullback_id (F : FormalLieGroup R) : (id F).pullback = AlgHom.id R _ := 
   simp [pullback_apply, subst_self]
 
 /-- The pullback along a composite is the composite of the pullbacks, in the opposite order. -/
+@[simp]
 theorem pullback_comp (g : Hom G H) (f : Hom F G) :
     (g.comp f).pullback = f.pullback.comp g.pullback := by
   ext φ : 1
@@ -229,6 +230,14 @@ noncomputable instance : Add (Hom F G) where
 @[simp]
 theorem toPowerSeries_zero : (0 : Hom F G).toPowerSeries = fun _ ↦ 0 :=
   by rfl
+
+/-- The pullback along the zero homomorphism sends a series to its constant coefficient. -/
+@[simp]
+theorem pullback_zero (φ : MvPowerSeries (Fin G.dimension) R) :
+    (0 : Hom F G).pullback φ = algebraMap R _ (constantCoeff φ) := by
+  rw [pullback_apply, toPowerSeries_zero, ← Pi.zero_def, subst_zero_eq_C_constantCoeff,
+    Algebra.algebraMap_self, map_id, RingHom.id_apply, algebraMap_apply, Algebra.algebraMap_self,
+    RingHom.id_apply]
 
 /-- The coordinates of a sum are obtained by substituting the two maps into the codomain law. -/
 @[simp]
