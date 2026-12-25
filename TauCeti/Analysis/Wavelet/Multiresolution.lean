@@ -16,10 +16,10 @@ import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
 A multiresolution analysis of `L²(ℝ)` is a nested sequence of closed subspaces `V j`, `j ∈ ℤ`, with
 dense union and trivial intersection, such that `f ∈ V j` if and only if `f (2 ·) ∈ V (j + 1)`,
 together with a scaling function `φ` whose integer translates form an orthonormal basis of `V 0`.
-Every function of `V 0` then has the form `f (2 ·)` for a function `f` of `V 1`, and `φ` itself
-lies in `V 1`; expanding it in the orthonormal basis `φ_{1,n}` of `V 1` gives the *refinement
-equation* `φ = ∑ₙ hₙ φ(2 · − n)`, whose coefficients `hₙ` are the *refinement mask*. The mask is
-the starting point of the construction of the wavelet of `φ`.
+Every function of `V 1` then has the form `f (2 ·)` for a function `f` of `V 0`, and since
+`V 0 ≤ V 1`, `φ` itself lies in `V 1`; expanding it in the orthonormal basis `φ_{1,n}` of `V 1`
+gives the *refinement equation* `φ = ∑ₙ hₙ φ(2 · − n)`, whose coefficients `hₙ` are the
+*refinement mask*. The mask is the starting point of the construction of the wavelet of `φ`.
 
 We write `g_{j,k}` for the atom `2^{j/2} g(2^j · − k)` (`TauCeti.waveletAtom`), so that the atoms
 `φ_{j,k}` have the norm of `φ` and the refinement equation reads `φ = ∑ₙ (hₙ / √2) φ_{1,n}`. With
@@ -122,19 +122,27 @@ theorem waveletAtom_shift_zero_waveletAtom (j j' k : ℤ) (g : L2R) :
   congr 2
   exact h.symm
 
+/-- The atom of level `0` and shift `k` is the translation `g ↦ g (· − k)`. -/
+theorem waveletAtom_zero_left (k : ℤ) : waveletAtom 0 k = translateLp volume 2 (-(k : ℝ)) := by
+  refine LinearIsometryEquiv.ext fun f ↦ ?_
+  rw [waveletAtom_apply]
+  simp only [neg_zero, zpow_zero, dilateLp_one]
+
 /-- Translating an atom of level `j ≥ 0` by an integer: `(g_{j,n})_{0,k} = g_{j,n+2^j k}`. -/
 theorem waveletAtom_level_zero_waveletAtom (j : ℕ) (k n : ℤ) (g : L2R) :
     waveletAtom 0 k (waveletAtom j n g) = waveletAtom j (n + 2 ^ j * k) g := by
-  have h₀ : waveletAtom 0 k = translateLp volume 2 (-(k : ℝ)) := by
-    refine LinearIsometryEquiv.ext fun f ↦ ?_
-    rw [waveletAtom_apply]
-    simp only [neg_zero, zpow_zero, dilateLp_one]
-  rw [h₀, waveletAtom_apply, waveletAtom_apply, translateLp_dilateLp,
+  rw [waveletAtom_zero_left, waveletAtom_apply, waveletAtom_apply, translateLp_dilateLp,
     ← LinearIsometryEquiv.trans_apply (translateLp volume 2 (-(n : ℝ))), ← translateLp_add]
   congr 3
   rw [smul_eq_mul, zpow_neg, inv_inv, zpow_natCast]
   push_cast
   ring
+
+/-- Translating an atom of level `1` by an integer: `(g_{1,n})_{0,k} = g_{1,n+2k}`. -/
+@[simp]
+theorem waveletAtom_zero_waveletAtom_one (k n : ℤ) (g : L2R) :
+    waveletAtom 0 k (waveletAtom 1 n g) = waveletAtom 1 (n + 2 * k) g := by
+  simpa using waveletAtom_level_zero_waveletAtom 1 k n g
 
 /-- An **orthonormal multiresolution analysis** of `L²(ℝ)` with scaling function `φ`: a nested
 sequence of closed subspaces `V j`, `j ∈ ℤ`, with dense union and trivial intersection, such that
@@ -250,10 +258,8 @@ theorem hasSum_refinementMask_mul_refinementMask (hV : IsOrthonormalMRA V φ) (k
   -- translating the refinement equation by `k` shifts the atoms `φ_{1,n}` to `φ_{1,n+2k}`
   have htr : HasSum (fun n : ℤ ↦ c n • waveletAtom 1 (n + 2 * k) φ) (waveletAtom 0 k φ) := by
     have := hφ.map (waveletAtom 0 k).toLinearEquiv.toLinearMap (waveletAtom 0 k).continuous
-    have hk (n : ℤ) : waveletAtom 0 k (waveletAtom 1 n φ) = waveletAtom 1 (n + 2 * k) φ := by
-      simpa using waveletAtom_level_zero_waveletAtom 1 k n φ
     simpa only [Function.comp_def, LinearEquiv.coe_toLinearMap,
-      LinearIsometryEquiv.coe_toLinearEquiv, map_smul, hk] using this
+      LinearIsometryEquiv.coe_toLinearEquiv, map_smul, waveletAtom_zero_waveletAtom_one] using this
   have hinner := htr.mapL (innerSL ℝ φ)
   simp only [innerSL_apply_apply, inner_smul_right] at hinner
   have hδ : ⟪φ, waveletAtom 0 k φ⟫ = if k = 0 then 1 else 0 := by
@@ -288,30 +294,25 @@ theorem refinementMask_eq_zero_of_lt_abs {φ : L2R} {R : ℝ}
   set u : ℝ → ℝ := {y | |y| ≤ R}.indicator φ with hu
   have hφu : φ =ᵐ[volume] u := by
     filter_upwards [hR] with y hy
-    by_cases h : |y| ≤ R
-    · rw [hu, indicator_of_mem (by exact h)]
-    · rw [hu, indicator_of_notMem (by exact h), hy (not_le.1 h)]
-  have hzero : ∀ x, u (2 ^ (1 : ℤ) * x - n) * u x = 0 := by
-    intro x
-    by_contra hne
-    have h₁ : |(2 : ℝ) ^ (1 : ℤ) * x - n| ≤ R := by
-      by_contra h
-      exact hne (by
-        rw [hu, indicator_of_notMem (show (2 : ℝ) ^ (1 : ℤ) * x - n ∉ {y : ℝ | |y| ≤ R} from h),
-          zero_mul])
-    have h₂ : |x| ≤ R := by
-      by_contra h
-      exact hne (by rw [hu, indicator_of_notMem (show x ∉ {y : ℝ | |y| ≤ R} from h), mul_zero])
-    rw [zpow_one] at h₁
-    have h₃ : |(n : ℝ)| ≤ |2 * x - n| + |2 * x| := by
-      calc |(n : ℝ)| = |(2 * x - n) - 2 * x| := by rw [sub_sub_cancel_left, abs_neg]
-        _ ≤ |2 * x - n| + |2 * x| := abs_sub _ _
-    rw [abs_mul, abs_two] at h₃
-    linarith
+    simp only [hu, indicator_apply, mem_ofPred_eq]
+    split_ifs with h
+    · rfl
+    · exact hy (not_le.1 h)
+  have hzero (x : ℝ) : u (2 * x - n) * u x = 0 := by
+    simp only [hu, indicator_apply, mem_ofPred_eq]
+    split_ifs with h₁ h₂ h₂
+    · have h₃ : |(n : ℝ)| ≤ |2 * x - n| + |2 * x| := by
+        calc |(n : ℝ)| = |(2 * x - n) - 2 * x| := by rw [sub_sub_cancel_left, abs_neg]
+          _ ≤ |2 * x - n| + |2 * x| := abs_sub _ _
+      rw [abs_mul, abs_two] at h₃
+      exact absurd hn (by linarith)
+    · exact mul_zero _
+    · exact zero_mul _
+    · exact zero_mul _
   rw [refinementMask_def, L2.inner_def, integral_eq_zero_of_ae, mul_zero]
   filter_upwards [coeFn_waveletAtom_of_ae_eq 1 n hφu, hφu] with x h₁ h₂
-  rw [Pi.zero_apply, h₁, h₂, real_inner_eq_re_inner, RCLike.inner_apply, conj_trivial, mul_comm,
-    RCLike.re_to_real, mul_assoc, hzero, mul_zero]
+  simp only [Pi.zero_apply, h₁, h₂, RCLike.inner_apply, conj_trivial, Int.cast_one, zpow_one]
+  rw [mul_comm, mul_assoc, hzero, mul_zero]
 
 /-- A function vanishing almost everywhere outside a bounded interval has a finite refinement
 mask. -/

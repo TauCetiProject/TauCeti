@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 public import Mathlib.Analysis.InnerProductSpace.Subspace
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
+import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.Analysis.Normed.Module.FiniteDimension.Separable
 
 /-!
@@ -187,11 +188,7 @@ needed. -/
 theorem _root_.Orthonormal.hasSum_inner_smul_of_mem_topologicalClosure {v : ι → E}
     (hv : Orthonormal 𝕜 v) {x : E} (hx : x ∈ (span 𝕜 (Set.range v)).topologicalClosure) :
     HasSum (fun i ↦ ⟪v i, x⟫_𝕜 • v i) x := by
-  have hV : OrthogonalFamily 𝕜 (fun i ↦ 𝕜 ∙ v i) fun i ↦ (𝕜 ∙ v i).subtypeₗᵢ :=
-    orthogonalFamily_iff_pairwise.2 fun i j hij ↦ (isOrtho_span).2 fun a ha b hb ↦ by
-      rw [Set.mem_singleton_iff] at ha hb
-      rw [ha, hb]
-      exact hv.2 hij
+  have hV := TauCeti.orthogonalFamily_span_singleton_iff.2 hv.2
   rw [span_range_eq_iSup] at hx
   simpa only [starProjection_unit_singleton 𝕜 (hv.1 _)] using hV.hasSum_starProjection hx
 
