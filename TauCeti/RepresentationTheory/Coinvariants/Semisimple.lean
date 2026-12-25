@@ -65,7 +65,7 @@ theorem isCompl_invariants_coinvariantsKer [ρ.IsSemisimpleRepresentation] :
   refine hD'.disjoint.mono_right (Submodule.span_le.mpr ?_)
   rintro _ ⟨⟨g, v⟩, rfl⟩
   obtain ⟨a, ha, d, hd, rfl⟩ := Submodule.mem_sup.mp (hD'.sup_eq_top ▸ Submodule.mem_top (x := v))
-  have ha' : ρ g a = a := ha g
+  have ha' : ρ g a = a := (mem_invariants ρ a).mp ha g
   simpa [ha'] using sub_mem (D.apply_mem_toSubmodule g hd) hd
 
 end Representation

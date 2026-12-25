@@ -74,7 +74,7 @@ theorem isEllipticIn_iff_isFiniteRelIndex_center :
     ← inf_relIndex_right (center J), inf_assoc, inf_eq_right.mpr (inf_le_right (b := N))]
 
 @[simp]
-theorem isEllipticIn_top_iff :
+theorem isEllipticIn_top_right_iff :
     IsEllipticIn Γ ⊤ ↔ (center J).IsFiniteRelIndex (centralizer (Γ : Set J)) := by
   rw [isEllipticIn_iff_isFiniteRelIndex_center, inf_top_eq]
 
@@ -135,10 +135,7 @@ theorem isEllipticIn_iff_of_isFiniteRelIndex (hN : N' ≤ N) [N'.IsFiniteRelInde
   rw [isEllipticIn_iff_isFiniteRelIndex_center] at h ⊢
   have hC : (centralizer (Γ : Set J) ⊓ N').IsFiniteRelIndex (centralizer (Γ : Set J) ⊓ N) := by
     have := isFiniteRelIndex_of_le_right N' (inf_le_right : centralizer (Γ : Set J) ⊓ N ≤ N)
-    have hΓ : (centralizer (Γ : Set J)).IsFiniteRelIndex (centralizer (Γ : Set J) ⊓ N) := by
-      rw [isFiniteRelIndex_iff_relIndex_ne_zero, relIndex_eq_one.mpr inf_le_left]
-      exact one_ne_zero
-    exact hΓ.inf this
+    exact (isFiniteRelIndex_of_le_left (H := centralizer (Γ : Set J) ⊓ N) _ inf_le_left).inf this
   exact h.trans hC
 
 /-- Ellipticity is invariant under isomorphisms of the ambient group. -/

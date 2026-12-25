@@ -10,8 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.IdentityComponent
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Semisimple
-import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Subcomodule
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
@@ -49,29 +48,6 @@ public section
 
 open WithConv
 
-namespace Derivation
-
-open TauCeti
-
-variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
-  [Module.Finite R (Bialgebra.CotangentSpace R H)]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)]
-
-/-- The identification of the dual of the cotangent space with the derivations at the identity
-carries the adjoint comodule action of a rational point to its adjoint representation. -/
-theorem cotangentLinearEquiv_basePointsRepresentation (g : WithConv (H →ₐ[R] R))
-    (x : Module.Dual R (Bialgebra.CotangentSpace R H)) :
-    letI := adjointComodule (R := R) (H := H)
-    cotangentLinearEquiv (B := R) (Comodule.basePointsRepresentation (H := H)
-        (Module.Dual R (Bialgebra.CotangentSpace R H)) g x) =
-      adjointRepresentation R H R g (cotangentLinearEquiv (B := R) x) := by
-  let _ := adjointComodule (R := R) (H := H)
-  rw [← dualCotangentMap_pointConjugationBialgEquiv, cotangentLinearEquiv_dualCotangentMap,
-    derivationComp_pointConjugationBialgEquiv, mapValue_ofId_eq_pointInCounitAlgebra,
-    adjointRepresentation_apply]
-
-end Derivation
-
 namespace TauCeti.HopfIdeal
 
 section CommRing
@@ -103,8 +79,9 @@ theorem IsNormal.mem_invariants_adjointRepresentation_comp_iff (hI : I.IsNormal)
     d ∈ Representation.invariants ((hI.adjointRepresentation R).comp Γ.subtype) ↔
       (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) ∈
         (pointCentralizer (Γ : Set (WithConv (H →ₐ[R] R)))).lieSubalgebra (B := R) := by
-  rw [mem_lieSubalgebra_pointCentralizer_iff, Representation.mem_invariants, Subtype.forall]
-  exact forall₂_congr fun γ _ ↦ Subtype.ext_iff
+  simp only [mem_lieSubalgebra_pointCentralizer_iff, Representation.mem_invariants, Subtype.forall,
+    Subtype.ext_iff, MonoidHom.comp_apply, Subgroup.subtype_apply,
+    hI.coe_adjointRepresentation_apply, SetLike.mem_coe]
 
 end CommRing
 
@@ -140,8 +117,10 @@ theorem isSemisimpleRepresentation_adjointRepresentation_comp (J : HopfIdeal k H
     .mk (Derivation.cotangentLinearEquiv (B := k)) fun g ↦ by
       ext1 x
       have hg := LinearMap.congr_fun (Comodule.basePointsRepresentation_corestrict (M := M) q g) x
-      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hg]
-      exact Derivation.cotangentLinearEquiv_basePointsRepresentation (φ g) x
+      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hg,
+        Derivation.cotangentLinearEquiv_basePointsRepresentation, MonoidHom.comp_apply,
+        MonoidHom.comp_apply, Subgroup.subtype_apply, MonoidHom.coe_rangeRestrict,
+        LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   exact e.isSemisimpleRepresentation_iff.mp h
 
 /-- Over an algebraically closed field, the rational points of a reduced linearly reductive closed
@@ -155,8 +134,10 @@ theorem IsNormal.isSemisimpleRepresentation_adjointRepresentation_comp {I : Hopf
   let N := CommHopfAlgCat.quotientPointsSubgroup H.obj J (CommAlgCat.of k k)
   let f : Representation.IntertwiningMap ((hI.adjointRepresentation k).comp N.subtype)
       ((Derivation.adjointRepresentation k H k).comp N.subtype) :=
-    ⟨(I.lieSubalgebra (B := k)).toSubmodule.subtype, fun g ↦ LinearMap.ext fun d ↦
-      hI.coe_adjointRepresentation_apply g.val d⟩
+    ⟨(I.lieSubalgebra (B := k)).toSubmodule.subtype, fun g ↦ LinearMap.ext fun d ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.subtype_apply,
+        Submodule.subtype_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
+        hI.coe_adjointRepresentation_apply]⟩
   f.isSemisimpleRepresentation_of_injective Subtype.val_injective
 
 end LinearlyReductive
