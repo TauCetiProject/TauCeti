@@ -80,11 +80,7 @@ theorem lastCoeff_root_pow {k : ℕ} (hk : k < f.natDegree) :
 theorem basis_eq_map :
     h.basis = (AdjoinRoot.powerBasisAux' h.monic).map h.adjoinRootAlgEquiv.toLinearEquiv := by
   ext i
-  -- Mathlib states the power formula for powerBasis', whose basis is powerBasisAux'.
-  have hpow (i : Fin f.natDegree) :
-      AdjoinRoot.powerBasisAux' h.monic i = AdjoinRoot.root f ^ (i : ℕ) :=
-    (AdjoinRoot.powerBasis' h.monic).basis_eq_pow i
-  simp [hpow]
+  simp
 
 /-- Coefficient extraction in any monic root presentation gives a perfect multiplication pairing. -/
 instance isPerfPair_lastCoeff : ((LinearMap.mul R S).compr₂ h.lastCoeff).IsPerfPair :=
