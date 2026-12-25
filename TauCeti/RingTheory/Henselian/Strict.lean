@@ -50,7 +50,9 @@ The second half of the file establishes permanence properties (Stacks, Tag 04GH)
   with `Field.henselian` and `IsStrictlyHenselianLocalRing.of_isSepClosed`);
 * surjective ring homomorphisms onto nontrivial targets and ring isomorphisms preserve strict
   henselianity (`RingHom.isStrictlyHenselianLocalRing_of_surjective`,
-  `Ideal.isStrictlyHenselianLocalRing_quotient`, `RingEquiv.isStrictlyHenselianLocalRing`);
+  `Ideal.isStrictlyHenselianLocalRing_quotient`, `RingEquiv.isStrictlyHenselianLocalRing`), and so
+  do injective algebra homomorphisms, for their range
+  (`AlgHom.isStrictlyHenselianLocalRing_range`);
 * integral (in particular finite) local extensions and integral closures in domains over strictly
   henselian local rings are strictly henselian (`IsStrictlyHenselianLocalRing.of_isIntegral`,
   `integralClosure.isStrictlyHenselianLocalRing`);
@@ -281,3 +283,14 @@ protected theorem isStrictlyHenselianLocalRing {R S : Type*} [CommRing R]
   (e : R →+* S).isStrictlyHenselianLocalRing_of_surjective e.surjective
 
 end RingEquiv
+
+namespace AlgHom
+
+/-- The image of a strictly henselian local ring under an injective algebra homomorphism is
+strictly henselian. -/
+theorem isStrictlyHenselianLocalRing_range {R S A : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [CommRing A] [Algebra R A] [TauCeti.IsStrictlyHenselianLocalRing S] (f : S →ₐ[R] A)
+    (hf : Function.Injective f) : TauCeti.IsStrictlyHenselianLocalRing f.range :=
+  (AlgEquiv.ofInjective f hf).toRingEquiv.isStrictlyHenselianLocalRing
+
+end AlgHom
