@@ -76,13 +76,9 @@ private theorem epi_pre_app_of_shortExact (hS : S.ShortExact) (h₃ : isFiniteLo
 `0 → 𝓗om(Q, N) → 𝓗om(E, N) → 𝓗om(K, N) → 0` is short exact for every `𝒪_X`-module `N`. For
 `N = 𝟙_ X.Modules`, the structure sheaf, this is the dual sequence `0 → Q^∨ → E^∨ → K^∨ → 0`. -/
 theorem shortExact_pre_app (hS : S.ShortExact) (h₃ : isFiniteLocallyFree X S.X₃) (N : X.Modules) :
-    (ShortComplex.mk ((pre S.g).app N) ((pre S.f).app N)
-      (TauCeti.pre_app_comp_pre_app_eq_zero S.f S.g S.zero N)).ShortExact := by
+    (S.ihomShortComplex N).ShortExact := by
   have := hS.epi_g
-  have h := TauCeti.isLimitKernelForkPreOfIsColimit S.f S.g S.zero hS.exact.gIsCokernel N
-  exact
-    { exact := ShortComplex.exact_of_f_is_kernel _ h
-      mono_f := mono_of_isLimit_fork h
-      epi_g := epi_pre_app_of_shortExact hS h₃ N }
+  have := epi_pre_app_of_shortExact hS h₃ N
+  exact hS.exact.ihomShortComplex_shortExact N
 
 end AlgebraicGeometry.Scheme.Modules

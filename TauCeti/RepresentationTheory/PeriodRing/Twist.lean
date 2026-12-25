@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Character.Twist
+public import TauCeti.RepresentationTheory.Character.WeightSpace
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
-public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.Algebra.Group.Action.MulDistribMulAction
 import TauCeti.RepresentationTheory.PeriodRing.ScalarCharacter
 

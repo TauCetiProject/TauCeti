@@ -11,7 +11,8 @@ public import Mathlib.Probability.Moments.Variance
 # The variance of a sum with few correlated pairs
 
 For square-integrable `X` and `Y` under a finite measure, `|cov[X, Y]| ≤ (Var X + Var Y) / 2`,
-since both `Var (X + Y)` and `Var (X - Y)` are nonnegative.
+since both `Var (X + Y)` and `Var (X - Y)` are nonnegative. Rescaling `X` gives the weighted form
+`2 |cov[X, Y]| ≤ Var X / r + r Var Y` for `r > 0`.
 
 Consequently, if a finite family `(Y k)_{k ∈ s}` is such that `Y k` is uncorrelated with every
 `Y l` with `l ∉ t k`, then `Var (∑ₖ Yₖ) ≤ ∑ₖ |t k| Var Yₖ`: expanding the variance into
@@ -23,6 +24,7 @@ variables are independent of `Y k`.
 ## Main results
 
 * `TauCeti.abs_covariance_le_add_variance`: `|cov[X, Y]| ≤ (Var X + Var Y) / 2`;
+* `TauCeti.two_mul_abs_covariance_le`: `2 |cov[X, Y]| ≤ Var X / r + r Var Y` for `r > 0`;
 * `TauCeti.variance_sum_le_sum_card_mul_variance`: the bound `Var (∑ₖ Yₖ) ≤ ∑ₖ |t k| Var Yₖ`.
 -/
 
@@ -44,6 +46,17 @@ theorem abs_covariance_le_add_variance [IsFiniteMeasure μ] {X Y : Ω → ℝ} (
   have h₂ := variance_nonneg (X - Y) μ
   rw [abs_le]
   constructor <;> linarith
+
+/-- The weighted form of `TauCeti.abs_covariance_le_add_variance`: for square-integrable `X` and `Y`
+and `r > 0`, `2 |cov[X, Y]| ≤ Var X / r + r Var Y`. -/
+theorem two_mul_abs_covariance_le [IsFiniteMeasure μ] {X Y : Ω → ℝ} (hX : MemLp X 2 μ)
+    (hY : MemLp Y 2 μ) {r : ℝ} (hr : 0 < r) :
+    2 * |cov[X, Y; μ]| ≤ Var[X; μ] / r + r * Var[Y; μ] := by
+  have h := abs_covariance_le_add_variance (hX.const_mul r⁻¹) hY
+  rw [covariance_const_mul_left, variance_const_mul, abs_mul, abs_of_pos (inv_pos.2 hr)] at h
+  calc 2 * |cov[X, Y; μ]| = r * (2 * (r⁻¹ * |cov[X, Y; μ]|)) := by field_simp
+    _ ≤ r * (r⁻¹ ^ 2 * Var[X; μ] + Var[Y; μ]) := by gcongr; linarith
+    _ = Var[X; μ] / r + r * Var[Y; μ] := by field_simp
 
 /-- **The variance of a sum with few correlated pairs.** If `Y k` is uncorrelated with `Y l`
 whenever `k, l ∈ s` and `l ∉ t k`, then `Var (∑_{k ∈ s} Y k) ≤ ∑_{k ∈ s} |t k| Var (Y k)`. -/

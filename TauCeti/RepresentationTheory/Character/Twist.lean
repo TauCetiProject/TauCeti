@@ -10,7 +10,6 @@ public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.Algebra.MonoidAlgebra.CharacterTwist
 public import TauCeti.RepresentationTheory.Admissible
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
-public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.Algebra.Module.LinearMap.UnitSMul
 import TauCeti.RepresentationTheory.AsAlgebraHom
 
@@ -141,16 +140,6 @@ theorem charTwist_apply (χ : G →* kˣ) (ρ : Representation k G V) (g : G) :
 theorem charTwist_apply_apply (χ : G →* kˣ) (ρ : Representation k G V) (g : G) (v : V) :
     charTwist χ ρ g v = (χ g : k) • ρ g v :=
   (rfl)
-
-/-- The weight space for a unit-valued character is the weight-one space after twisting
-by the inverse character. -/
-theorem weightSpace_coe_eq_weightSpace_charTwist_inv (ρ : Representation k G V) (χ : G →* kˣ) :
-    ρ.weightSpace ((Units.coeHom k).comp χ) = (ρ.charTwist χ⁻¹).weightSpace 1 := by
-  ext x
-  rw [mem_weightSpace, mem_weightSpace]
-  refine forall_congr' fun g ↦ ?_
-  rw [charTwist_apply_apply, inv_apply, one_apply, one_smul, MonoidHom.comp_apply,
-    Units.coeHom_apply, ← Units.smul_def, ← Units.smul_def, inv_smul_eq_iff]
 
 /-- Twisting by the trivial character changes nothing. -/
 @[simp]
