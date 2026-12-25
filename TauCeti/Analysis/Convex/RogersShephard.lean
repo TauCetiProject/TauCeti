@@ -8,9 +8,11 @@ module
 public import Mathlib.Analysis.Convex.Measure
 import Mathlib.Analysis.Convex.Gauge
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
-import TauCeti.Analysis.Convex.Measure
-import TauCeti.Analysis.SpecialFunctions.Beta.Complex
+import Mathlib.Data.Nat.Choose.Cast
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Group.OrbitImage
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # The Rogers–Shephard inequality
@@ -65,56 +67,25 @@ private theorem choose_mul_lintegral_pow_mul_one_sub_pow {n : ℕ} (hn : n ≠ 0
     ((2 * n).choose n : ℝ≥0∞) * ∫⁻ t in Ioo (0 : ℝ) 1,
       ENNReal.ofReal (n * (1 - t) ^ (n - 1)) * ENNReal.ofReal (t ^ n) = 1 := by
   have hreal : ∫ t in (0 : ℝ)..1, n * (1 - t) ^ (n - 1) * t ^ n = ((2 * n).choose n : ℝ)⁻¹ := by
-    have h := Complex.integral_pow_mul_one_sub_pow n (n - 1)
-    have h' : ∫ t in (0 : ℝ)..1, t ^ n * (1 - t) ^ (n - 1) =
-        (n.factorial * (n - 1).factorial : ℕ) / ((2 * n).factorial : ℕ) := by
-      rw [show 2 * n = n + (n - 1) + 1 by omega]
-      apply Complex.ofReal_injective
-      rw [← intervalIntegral.integral_ofReal]
-      push_cast
-      exact h
     simp_rw [mul_assoc, mul_comm _ (_ ^ n)]
-    rw [intervalIntegral.integral_const_mul, h', Nat.choose_eq_factorial_div_factorial (by omega),
-      Nat.cast_div (Nat.factorial_mul_factorial_dvd_factorial (by omega)) (by positivity),
-      show 2 * n - n = n by omega, inv_div, ← mul_div_assoc]
-    rw [← Nat.mul_factorial_pred hn]
+    rw [intervalIntegral.integral_const_mul, TauCeti.integral_pow_mul_one_sub_pow,
+      show n + (n - 1) + 1 = n + n by omega, two_mul, Nat.cast_add_choose, inv_div,
+      ← Nat.mul_factorial_pred hn]
     push_cast
     ring
   have hset : ∫⁻ t in Ioo (0 : ℝ) 1, ENNReal.ofReal (n * (1 - t) ^ (n - 1)) *
       ENNReal.ofReal (t ^ n) = ENNReal.ofReal ((2 * n).choose n : ℝ)⁻¹ := by
-    rw [← hreal, intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo,
-      ofReal_integral_eq_lintegral_ofReal
-        ((by fun_prop : Continuous fun t : ℝ ↦
-          n * (1 - t) ^ (n - 1) * t ^ n).integrableOn_Icc.mono_set Ioo_subset_Icc_self)
-        ((ae_restrict_mem measurableSet_Ioo).mono fun t ht ↦ by
-          have := sub_nonneg.2 ht.2.le
-          have := ht.1.le
-          simp only [Pi.zero_apply]
-          positivity)]
-    refine setLIntegral_congr_fun measurableSet_Ioo fun t ht ↦ ?_
-    have := sub_nonneg.2 ht.2.le
-    exact (ENNReal.ofReal_mul (by positivity)).symm
+    have hnonneg {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) : 0 ≤ n * (1 - t) ^ (n - 1) := by
+      have := sub_nonneg.2 ht.2.le
+      positivity
+    rw [← hreal, ← TauCeti.setLIntegral_Ioo_ofReal_eq_ofReal_intervalIntegral zero_le_one
+      (Continuous.intervalIntegrable (by fun_prop) _ _)
+      fun t ht ↦ mul_nonneg (hnonneg ht) (pow_nonneg ht.1.le n)]
+    exact setLIntegral_congr_fun measurableSet_Ioo fun t ht ↦
+      (ENNReal.ofReal_mul (hnonneg ht)).symm
   have hc : 0 < (2 * n).choose n := Nat.choose_pos (by omega)
   rw [hset, ENNReal.ofReal_inv_of_pos (by exact_mod_cast hc), ENNReal.ofReal_natCast]
   exact ENNReal.mul_inv_cancel (by exact_mod_cast hc.ne') (by simp)
-
-/-- `n ∫_g^1 (1 - t)ⁿ⁻¹ dt = (1 - g)ⁿ`. -/
-private theorem lintegral_Ioo_mul_one_sub_pow {n : ℕ} (hn : n ≠ 0) {g : ℝ} (hg : g ≤ 1) :
-    ∫⁻ t in Ioo g 1, ENNReal.ofReal (n * (1 - t) ^ (n - 1)) = ENNReal.ofReal ((1 - g) ^ n) := by
-  have hreal : ∫ t in g..1, n * (1 - t) ^ (n - 1) = (1 - g) ^ n := by
-    rw [intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_comp_sub_left (fun u ↦ u ^ (n - 1)) 1, integral_pow]
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-    have : (m : ℝ) + 1 ≠ 0 := by positivity
-    simp [field]
-  rw [← hreal, intervalIntegral.integral_of_le hg, integral_Ioc_eq_integral_Ioo,
-    ofReal_integral_eq_lintegral_ofReal
-      ((by fun_prop : Continuous fun t : ℝ ↦ n * (1 - t) ^ (n - 1)).integrableOn_Icc.mono_set
-        Ioo_subset_Icc_self)
-      ((ae_restrict_mem measurableSet_Ioo).mono fun t ht ↦ by
-        have := sub_nonneg.2 ht.2.le
-        simp only [Pi.zero_apply]
-        positivity)]
 
 /-- The overlap of an open convex set with its translate by `-x`, bounded below by an integral over
 the dilation factors `t ∈ (0, 1)` with `x ∈ t • (K - K)`. -/
@@ -131,7 +102,15 @@ private theorem Convex.setLIntegral_mul_addHaar_le_addHaar_inter (hK : Convex �
   refine (mul_le_mul_left (lintegral_mono_set hsub) _).trans ?_
   rcases le_or_gt 1 g with hg | hg
   · simp [Ioo_eq_empty_of_le hg]
-  rw [lintegral_Ioo_mul_one_sub_pow hn hg.le]
+  have hint : ∫⁻ t in Ioo g 1, ENNReal.ofReal (finrank ℝ E * (1 - t) ^ (finrank ℝ E - 1)) =
+      ENNReal.ofReal ((1 - g) ^ finrank ℝ E) := by
+    have hpos := Nat.pos_of_ne_zero hn
+    simp_rw [ENNReal.ofReal_mul (Nat.cast_nonneg _)]
+    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+      TauCeti.lintegral_ofReal_sub_pow_Ioo _ hg.le, ← ENNReal.ofReal_mul (Nat.cast_nonneg _),
+      Nat.cast_pred hpos, sub_add_cancel, Nat.sub_add_cancel hpos,
+      mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn)]
+  rw [hint]
   -- Let `t` decrease to `g` in the overlap bound for the dilation factors `t > g`.
   have hlim : Filter.Tendsto (fun t : ℝ ↦ ENNReal.ofReal ((1 - t) ^ finrank ℝ E) * μ K) (𝓝[>] g)
       (𝓝 (ENNReal.ofReal ((1 - g) ^ finrank ℝ E) * μ K)) :=
@@ -163,14 +142,15 @@ private theorem Convex.addHaar_sub_mul_le_of_isOpen (hK : Convex ℝ K) (hKo : I
         ∫⁻ t in Ioo (0 : ℝ) 1, P.indicator (fun p ↦ w p.2) (x, t) := by
       have hPx : MeasurableSet {t : ℝ | t⁻¹ • x ∈ K - K} := measurable_prodMk_left hP
       rw [inter_comm, ← setLIntegral_indicator hPx]
-      rfl
+      exact lintegral_congr fun t ↦ indicator_comp_right (s := P) (g := fun p ↦ w p.2) (x, ·)
     simp_rw [h₁]
     rw [lintegral_lintegral_swap (f := fun x t ↦ P.indicator (fun p ↦ w p.2) (x, t))
         ((hw.comp measurable_snd).indicator hP).aemeasurable,
       ← lintegral_mul_const _ (by fun_prop)]
     refine setLIntegral_congr_fun measurableSet_Ioo fun t ht ↦ ?_
     have h₂ : (fun x ↦ P.indicator (fun p ↦ w p.2) (x, t)) =
-        ((t⁻¹ • ·) ⁻¹' (K - K)).indicator fun _ ↦ w t := rfl
+        ((t⁻¹ • ·) ⁻¹' (K - K)).indicator fun _ ↦ w t :=
+      funext fun x ↦ (indicator_comp_right (s := P) (g := fun p ↦ w p.2) (·, t)).symm
     simp only [h₂]
     rw [lintegral_indicator_const ((measurable_const_smul _) hKo.sub_right.measurableSet),
       preimage_smul_inv₀ ht.1.ne', addHaar_smul_of_nonneg μ ht.1.le, mul_assoc]

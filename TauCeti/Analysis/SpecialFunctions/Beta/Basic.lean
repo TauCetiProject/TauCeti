@@ -59,6 +59,8 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
   endpoints of the unit interval;
 * `TauCeti.integral_rpow_mul_one_sub_rpow` — Euler's beta integral,
   `∫ t in 0..1, t ^ (a - 1) * (1 - t) ^ (b - 1) = Β(a, b)`;
+* `TauCeti.integral_pow_mul_one_sub_pow` — the beta integral at natural exponents,
+  `∫ t in 0..1, t ^ p * (1 - t) ^ q = p! * q! / (p + q + 1)!`;
 * `TauCeti.integrableOn_Ioo_sub_rpow_mul_sub_rpow` and
   `TauCeti.integral_Ioo_sub_rpow_mul_sub_rpow` — the beta integral on an arbitrary interval,
   `∫ v in (c, w), (v - c) ^ (a - 1) * (w - v) ^ (b - 1) = Β(a, b) (w - c) ^ (a + b - 1)`,
@@ -320,6 +322,17 @@ theorem integral_rpow_mul_one_sub_rpow (ha : 0 < a) (hb : 0 < b) :
     all_goals linarith
   · convert! Complex.betaIntegral_convergent (u := a) (v := b) (by simpa) (by simpa)
     rw [intervalIntegrable_iff_integrableOn_Ioc_of_le (zero_le_one : (0 : ℝ) ≤ 1), IntegrableOn]
+
+/-- Euler's beta integral at natural exponents:
+`∫₀¹ tᵖ (1 - t)^q dt = p! q! / (p + q + 1)!`. The complex-valued form is
+`Complex.integral_pow_mul_one_sub_pow`. -/
+theorem integral_pow_mul_one_sub_pow (p q : ℕ) :
+    ∫ t in (0 : ℝ)..1, t ^ p * (1 - t) ^ q =
+      p.factorial * q.factorial / (p + q + 1).factorial := by
+  have h := integral_rpow_mul_one_sub_rpow p.cast_add_one_pos q.cast_add_one_pos
+  have hsum : (p : ℝ) + 1 + (q + 1) = ((p + q + 1 : ℕ) : ℝ) + 1 := by push_cast; ring
+  simpa only [add_sub_cancel_right, Real.rpow_natCast, beta, hsum,
+    Real.Gamma_nat_eq_factorial] using h
 
 /-- The beta integrand on an arbitrary interval, `(v - c) ^ (a - 1) * (w - v) ^ (b - 1)`, is
 integrable on `(c, w)` for positive parameters. -/

@@ -32,15 +32,6 @@ namespace TauCeti.Examples.RogersShephard
 
 variable {ι : Type*} [Fintype ι]
 
-/-- The coordinate simplex has volume `1 / n!`. -/
-private theorem volume_coordinateSimplex (ι : Type*) [Fintype ι] :
-    volume (coordinateSimplex ι) = ((Fintype.card ι).factorial : ℝ≥0∞)⁻¹ := by
-  have h := volume_setOf_forall_nonneg_and_sum_mul_le (ι := ι) (a := fun _ ↦ 1)
-    (fun _ ↦ one_pos) zero_le_one
-  simp only [one_mul, Finset.prod_const_one, mul_one, one_pow, one_div, ← mem_coordinateSimplex,
-    ofPred_mem_eq] at h
-  rw [h, ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_natCast]
-
 open Classical in
 /-- The points whose coordinates in `S` lie in the open coordinate simplex, and whose other
 coordinates lie in the reflected coordinate simplex. -/
