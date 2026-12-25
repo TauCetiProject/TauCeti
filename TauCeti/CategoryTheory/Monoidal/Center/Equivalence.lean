@@ -533,7 +533,7 @@ def mapCenterFunctorIsoOfIso (φ : e.functor ≅ e'.functor) [NatTrans.IsMonoida
   NatIso.ofComponents (fun X ↦ Center.mkIso (φ.app X.1) fun V ↦
     HalfBraiding.comm_of_essSurj _ _ _ e.functor (fun U ↦ by
       rw [mapCenterFunctor_obj_snd_β_hom_functor_obj]
-      exact HalfBraiding.whiskerRight_app_comp_β_hom_functor_obj φ X.2
+      exact HalfBraiding.whiskerRight_app_comp_β_hom φ X.2
         ((mapCenterFunctor e').obj X).2 U
         (mapCenterFunctor_obj_snd_β_hom_functor_obj e' X U)) V)
     (fun g ↦ by ext; exact φ.hom.naturality g.f)

@@ -259,7 +259,7 @@ theorem comm_of_map_comm {F : C ⥤ D} [F.Monoidal] [F.Faithful]
 
 /-- The components of a monoidal natural isomorphism `F ≅ G` commute with the
 half-braidings at objects `F.obj U`, given the image formula for the target. -/
-theorem whiskerRight_app_comp_β_hom_functor_obj {F G : C ⥤ D} [F.Monoidal] [G.Monoidal]
+theorem whiskerRight_app_comp_β_hom {F G : C ⥤ D} [F.Monoidal] [G.Monoidal]
     (φ : F ≅ G) [NatTrans.IsMonoidal φ.hom] {A : C}
     (b : HalfBraiding A) (c : HalfBraiding (G.obj A)) (U : C)
     (hc : (c.β (G.obj U)).hom = μ G A U ≫ G.map (b.β U).hom ≫ δ G U A) :
