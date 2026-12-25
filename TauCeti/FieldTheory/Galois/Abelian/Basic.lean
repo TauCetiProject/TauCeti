@@ -21,9 +21,9 @@ The file also extends Mathlib's `IsAbelianGalois.sup` from two subextensions to 
 family: a compositum of abelian Galois subextensions is abelian Galois.
 
 A separable quadratic extension is abelian, its Galois group being cyclic of order two:
-`Algebra.IsQuadraticExtension.isAbelianGalois`. More generally, a Galois extension of prime degree
-has cyclic Galois group, `IsGalois.isCyclic_of_prime_finrank`, so it is abelian:
-`IsAbelianGalois.of_prime_finrank`.
+`Algebra.IsQuadraticExtension.isAbelianGalois`. More generally, an extension of prime degree has
+cyclic automorphism group, `TauCeti.isCyclic_aut_of_prime_finrank`, so a Galois extension of prime
+degree is abelian: `IsAbelianGalois.of_prime_finrank`.
 
 For a subgroup `H` of `Gal(L/K)` whose fixed field is abelian over `K`, the restriction of
 `σ ∈ Gal(L/K)` to that fixed field has trivial image in the abelianization exactly when `σ ∈ H`.
@@ -35,7 +35,7 @@ For a subgroup `H` of `Gal(L/K)` whose fixed field is abelian over `K`, the rest
 * `TauCeti.abelianization_of_restrictNormalHom_fixedField_eq_one_iff`
 * `IntermediateField.isAbelianGalois_iSup`
 * `Algebra.IsQuadraticExtension.isAbelianGalois`
-* `IsGalois.isCyclic_of_prime_finrank`
+* `TauCeti.isCyclic_aut_of_prime_finrank`
 * `IsAbelianGalois.of_prime_finrank`
 -/
 
@@ -131,16 +131,24 @@ instance Algebra.IsQuadraticExtension.isAbelianGalois (F K : Type*) [Field F] [F
     IsAbelianGalois F K :=
   .of_isCyclic F K
 
-/-- The Galois group of a Galois extension of prime degree is cyclic, of prime order. -/
-theorem IsGalois.isCyclic_of_prime_finrank {F K : Type*} [Field F] [Field K] [Algebra F K]
-    [IsGalois F K] (hp : (Module.finrank F K).Prime) : IsCyclic Gal(K/F) :=
+/-- The automorphism group of a field extension of prime degree is cyclic: its order
+`[K : K^{Aut(K/F)}]` divides the prime `[K : F]`. No Galois hypothesis is needed. -/
+theorem TauCeti.isCyclic_aut_of_prime_finrank {F K : Type*} [Field F] [Field K] [Algebra F K]
+    (hp : (Module.finrank F K).Prime) : IsCyclic Gal(K/F) := by
   have : FiniteDimensional F K := Module.finite_of_finrank_pos hp.pos
-  have : Fact (Module.finrank F K).Prime := ⟨hp⟩
-  isCyclic_of_prime_card (IsGalois.card_aut_eq_finrank F K)
+  have hdvd : Nat.card Gal(K/F) ∣ Module.finrank F K := by
+    rw [← Module.finrank_mul_finrank F (IntermediateField.fixedField (⊤ : Subgroup Gal(K/F))) K,
+      IntermediateField.finrank_fixedField_eq_card, Subgroup.card_top]
+    exact dvd_mul_left _ _
+  rcases (Nat.dvd_prime hp).mp hdvd with h | h
+  · have := (Nat.card_eq_one_iff_unique.mp h).1
+    infer_instance
+  · have : Fact (Module.finrank F K).Prime := ⟨hp⟩
+    exact isCyclic_of_prime_card h
 
 /-- **A Galois extension of prime degree is abelian**, its Galois group being cyclic of prime
 order. -/
 theorem IsAbelianGalois.of_prime_finrank {F K : Type*} [Field F] [Field K] [Algebra F K]
     [IsGalois F K] (hp : (Module.finrank F K).Prime) : IsAbelianGalois F K :=
-  have := IsGalois.isCyclic_of_prime_finrank hp
+  have := TauCeti.isCyclic_aut_of_prime_finrank hp
   .of_isCyclic F K
