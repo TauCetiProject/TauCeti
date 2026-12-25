@@ -53,6 +53,12 @@ construct the Schubert cells or their closures as schemes.
 * `Module.Basis.flag_eq_span_range_castLE`: `F_j` is the span of the first `j` basis vectors,
   indexed by `Fin j`.
 * `Module.Basis.flag_baseChange`: the flag of a base-changed basis is the base change of the flag.
+* `Module.Basis.flag_reindex`: the flag of a reindexed basis.
+* `Module.Basis.flagPivots_mono`, `Module.Basis.flagPivots_congr`, `Module.Basis.flagPivots_map`:
+  pivots grow with the subspace, depend on the basis only through its flag, and are invariant under
+  linear equivalences.
+* `Module.Basis.mem_flagPivots_span_image`: the pivots of the span of some basis vectors are their
+  indices.
 * `Module.Basis.finrank_inf_flag`: `dim (W ⊓ F_j)` is the number of pivots of `W` below `j`.
 * `Module.Basis.card_flagPivots`: `W` has `dim W` pivots.
 * `Module.Basis.flagPivots_eq_iff`, `Module.Basis.flagPivots_eq_image_iff`: the pivot set is the
@@ -261,6 +267,44 @@ theorem lt_of_mem_support_repr_of_mem_span_range {k : ℕ} (b : Basis (Fin n) R 
   rcases hsupp hi with ⟨i', hi'⟩
   rw [← hi']
   exact he i'
+
+/-- The flag of a reindexed basis: for `e : ι ≃ Fin n`, `(b.reindex e).flag k` is spanned by the
+vectors `b i` with `e i < k`. -/
+theorem flag_reindex {ι : Type*} (b : Basis ι R M) (e : ι ≃ Fin n) (k : Fin (n + 1)) :
+    (b.reindex e).flag k = span R (b '' {i | (e i).castSucc < k}) := by
+  rw [flag, coe_reindex, Set.image_comp, e.symm.image_eq_preimage_symm, Equiv.symm_symm,
+    Set.preimage_ofPred_eq]
+
+/-- A larger subspace has more pivots. -/
+theorem flagPivots_mono : Monotone b.flagPivots := fun _ _ h _ hi ↦
+  mem_flagPivots_iff_not_le.mpr fun h' ↦
+    mem_flagPivots_iff_not_le.mp hi ((inf_le_inf_right _ h).trans h')
+
+/-- The pivots of a subspace depend on the basis only through its flag. -/
+theorem flagPivots_congr {e : Basis (Fin n) R M} (h : b.flag = e.flag) :
+    b.flagPivots W = e.flagPivots W := by
+  ext i
+  rw [mem_flagPivots_iff_not_le, mem_flagPivots_iff_not_le, h]
+
+/-- Pivots are invariant under linear equivalences: the pivots of `W.map g` relative to the flag of
+`b.map g` are those of `W` relative to the flag of `b`. -/
+@[simp]
+theorem flagPivots_map {M₂ : Type*} [AddCommMonoid M₂] [Module R M₂] (g : M ≃ₗ[R] M₂) :
+    (b.map g).flagPivots (W.map (g : M →ₗ[R] M₂)) = b.flagPivots W := by
+  ext i
+  rw [mem_flagPivots_iff_not_le, mem_flagPivots_iff_not_le, flag_map, flag_map,
+    ← map_inf _ g.injective, map_le_map_iff_of_injective g.injective]
+
+/-- The pivots of the coordinate subspace spanned by the basis vectors `b i`, `i ∈ s`, are the
+indices in `s`. -/
+@[simp]
+theorem mem_flagPivots_span_image [Nontrivial R] {s : Set (Fin n)} {i : Fin n} :
+    i ∈ b.flagPivots (span R (b '' s)) ↔ i ∈ s := by
+  refine ⟨fun hi ↦ ?_, fun hi ↦ mem_flagPivots.mpr ⟨b i, subset_span ⟨i, hi, rfl⟩,
+    b.self_mem_flag Fin.castSucc_lt_succ, by simp⟩⟩
+  obtain ⟨x, hx, -, hxi⟩ := mem_flagPivots.mp hi
+  by_contra his
+  exact hxi (b.mem_span_image_iff_repr_eq_zero.mp hx i his)
 
 end Semiring
 
