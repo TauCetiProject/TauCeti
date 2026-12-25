@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 public import TauCeti.RepresentationTheory.Continuous.IntegralModel.Basic
 public import TauCeti.Topology.Algebra.Group.Units
+public import TauCeti.Topology.Algebra.IsOpenUnits
+import TauCeti.Algebra.Module.Lattice.ValuationRing
 import TauCeti.Topology.Algebra.ValuativeRel.Integer
 import TauCeti.Topology.Instances.Matrix
 
@@ -25,12 +27,13 @@ and an `O`-basis `b` of `Λ` of size `n` identifies this stabilizer with `GL_n(O
 basis `b`, which is also a basis of `V` over `E`, has entries in `O`, as has its inverse.
 
 When `O` is a topological ring and `Λ` carries its `O`-module topology, the matrix form is
-continuous (`TauCeti.GaloisLattice.IntegralModel.continuous_toGL`). This applies to the
-valuation ring `𝒪[E]` of a field with a valuative topology, where the subspace topology on a
-lattice is its module topology. Over a nonarchimedean local field `E`, where `𝒪[E]` is a
-discrete valuation ring and integral models exist for compact groups, a jointly continuous
-representation of a compact group on a finite-dimensional `E`-vector space is therefore, in a
-suitable basis of `V`, a continuous homomorphism `Γ → GL_n(𝒪[E])`
+continuous if inversion on `Γ` is (`TauCeti.GaloisLattice.IntegralModel.continuous_toGL`), or if `O`
+has open units (`TauCeti.GaloisLattice.IntegralModel.continuous_toGL_of_isOpenUnits`). This applies
+to the valuation ring `𝒪[E]` of a field `E` with a valuative topology, for example a nonarchimedean
+local field: its units are open, and the subspace topology on a lattice is its module topology.
+Lattices over `𝒪[E]` are free and integral models exist for compact groups, so a jointly continuous
+representation of a compact group on a finite-dimensional `E`-vector space is, in a suitable basis
+of `V`, a continuous homomorphism `Γ → GL_n(𝒪[E])`
 (`TauCeti.ContinuousRep.exists_basis_continuousMonoidHom_GL`).
 
 ## Main definitions
@@ -44,9 +47,12 @@ suitable basis of `V`, a continuous homomorphism `Γ → GL_n(𝒪[E])`
   restricted action on `Λ`.
 * `TauCeti.GaloisLattice.IntegralModel.map_toGL_apply`: its image in `GL ι E` is the matrix of
   `ρ g` in the extended basis of `V`.
-* `TauCeti.GaloisLattice.IntegralModel.continuous_toGL`: the matrix form is continuous.
-* `TauCeti.ContinuousRep.exists_basis_continuousMonoidHom_GL`: over a nonarchimedean local field,
-  a representation of a compact group is a continuous homomorphism to `GL_n(𝒪[E])` in some basis.
+* `TauCeti.GaloisLattice.IntegralModel.continuous_toGL` and
+  `TauCeti.GaloisLattice.IntegralModel.continuous_toGL_of_isOpenUnits`: the matrix form is
+  continuous.
+* `TauCeti.ContinuousRep.exists_basis_continuousMonoidHom_GL`: over a field with a valuative
+  topology, a representation of a compact group is a continuous homomorphism to `GL_n(𝒪[E])` in
+  some basis.
 
 ## References
 
@@ -122,6 +128,15 @@ theorem continuous_toGL [ContinuousInv Γ] [TopologicalSpace O] [IsTopologicalSe
   (MonoidHom.continuous_iff_continuous_val _).2 <| by
     simpa only [coe_toGL_apply] using Λ.toContinuousRep.continuous_toMatrix b
 
+/-- **The matrix form of an integral model over a ring with open units is continuous**, for
+instance over the valuation ring of a field with a valuative topology. Here `GL ι O` has the
+topology of the matrix entries, so nothing is asked of the inversion of `Γ`. -/
+theorem continuous_toGL_of_isOpenUnits [TopologicalSpace O] [IsTopologicalRing O] [IsOpenUnits O]
+    (Λ : IntegralModel O ρ) [IsModuleTopology O Λ.lattice] (b : Basis ι O Λ.lattice) :
+    Continuous (Λ.toGL b) :=
+  IsOpenUnits.isOpenEmbedding_unitsVal.continuous_iff.2 <| by
+    simpa only [Function.comp_def, coe_toGL_apply] using Λ.toContinuousRep.continuous_toMatrix b
+
 end TauCeti.GaloisLattice.IntegralModel
 
 namespace TauCeti.ContinuousRep
@@ -129,26 +144,24 @@ namespace TauCeti.ContinuousRep
 open ValuativeRel
 
 variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [CompactSpace Γ]
-  {E V : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
+  {E V : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E] [IsValuativeTopology E]
   [AddCommGroup V] [Module E V] [TopologicalSpace V] [IsModuleTopology E V]
   [FiniteDimensional E V]
 
 /-- **The matrix form of the stable-lattice theorem.** A jointly continuous representation `ρ` of
-a compact group `Γ` on a finite-dimensional vector space `V` over a nonarchimedean local field
-`E` is, in a suitable basis of `V`, a continuous homomorphism `Γ → GL_n(𝒪[E])` with
-`n = dim V`: the matrix of every `ρ g` has entries in `𝒪[E]`. The basis is a basis of a stable
-lattice. The inversion of `Γ` need not be continuous: `GL_n(𝒪[E])` has the topology of its matrix
-entries, as the units of `𝒪[E]` are open and inversion is continuous on them. -/
+a compact group `Γ` on a finite-dimensional vector space `V` over a field `E` with a valuative
+topology, for instance a nonarchimedean local field, is, in a suitable basis of `V`, a continuous
+homomorphism `Γ → GL_n(𝒪[E])` with `n = dim V`: the matrix of every `ρ g` has entries in `𝒪[E]`.
+The basis is a basis of a stable lattice. The inversion of `Γ` need not be continuous, as the units
+of `𝒪[E]` are open. -/
 theorem exists_basis_continuousMonoidHom_GL (ρ : ContinuousRep Γ E V) :
     ∃ (c : Basis (Fin (finrank E V)) E V) (φ : Γ →ₜ* GL (Fin (finrank E V)) 𝒪[E]),
       ∀ g, (φ g : Matrix _ _ 𝒪[E]).map (algebraMap 𝒪[E] E) = LinearMap.toMatrix c c (ρ g) := by
   obtain ⟨Λ⟩ : Nonempty (GaloisLattice.IntegralModel 𝒪[E] ρ) := inferInstance
-  have := IsLattice.free E Λ.lattice
+  have := IsLattice.free_of_valuationRing E Λ.lattice
   let b := Module.finBasisOfFinrankEq 𝒪[E] Λ.lattice
     (IsFullLattice.finrank_eq (A := E) (M := Λ.lattice))
-  have hb : Continuous (Λ.toGL b) := IsOpenUnits.isOpenEmbedding_unitsVal.continuous_iff.2 <| by
-    simpa only [Function.comp_def, GaloisLattice.IntegralModel.coe_toGL_apply] using
-      Λ.toContinuousRep.continuous_toMatrix b
-  exact ⟨b.extendOfIsFullLattice E, ⟨Λ.toGL b, hb⟩, Λ.map_toGL_apply b⟩
+  exact ⟨b.extendOfIsFullLattice E, ⟨Λ.toGL b, Λ.continuous_toGL_of_isOpenUnits b⟩,
+    Λ.map_toGL_apply b⟩
 
 end TauCeti.ContinuousRep
