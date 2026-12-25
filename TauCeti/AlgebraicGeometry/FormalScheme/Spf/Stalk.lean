@@ -13,10 +13,12 @@ public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.RingHom.Flat
 
 import Mathlib.RingTheory.Flat.Localization
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.AlgebraicGeometry.FormalScheme.Spf.CompletedNeighbourhood.Noetherian
 import TauCeti.RingTheory.CohenMacaulay.Flat
 import TauCeti.RingTheory.Flat.Colimit
 import TauCeti.RingTheory.KrullDimension.Fiber
+import TauCeti.RingTheory.Regular.Flat
 import TauCeti.RingTheory.RegularLocalRing.Flat
 
 /-!
@@ -59,6 +61,9 @@ Cohen–Macaulay condition at a point of a formal spectrum are computed from its
   `A_𝔭 → O_{Spf A, p}` is faithfully flat.
 * `TauCeti.FormalScheme.Spf.map_maximalIdeal_localizationToStalk`: the maximal ideal of `A_𝔭`
   generates the maximal ideal of the stalk.
+* `TauCeti.FormalScheme.Spf.germ_topSectionsIso_inv`: the germ at `p` of the global section given
+  by `a ∈ A` is the image of `a`; for noetherian `A` it is a nonzerodivisor exactly when the image
+  of `a` in `A_𝔭` is (`germ_topSectionsIso_inv_mem_nonZeroDivisors_iff`).
 * `TauCeti.FormalScheme.Spf.ringKrullDim_stalk`: the stalk `O_{Spf A, p}` and `A_𝔭` have the same
   Krull dimension.
 * `TauCeti.FormalScheme.Spf.ringKrullDim_stalk_eq_height`: the stalk `O_{Spf A, p}` has Krull
@@ -248,13 +253,6 @@ theorem localizationToStalk_algebraMap (f : BasicNeighbourhood p) (a : A) :
     fromLocalization_comp_algebraMap, ← leg_algebraMap p f]
   exact ConcreteCategory.congr_hom (completedNeighbourhoodColimitIso_germ p _ _ f) _
 
-/-- The map `A_𝔭 → O_{Spf A, p}` sends `a ∈ A` to the germ at `p` of the global section of `Spf A`
-corresponding to `a`. -/
-theorem localizationToStalk_algebraMap_eq_germ_top (a : A) :
-    localizationToStalk p (algebraMap A _ a) =
-      (Spf A).presheaf.germ ⊤ p trivial ((topSectionsIso A).inv a) :=
-  (localizationToStalk_algebraMap p ⊥ a).trans (germ_basicOpenSectionsIso_inv_algebraMap ⊥ a)
-
 /-- The local ring of `Spf A` at an open prime `𝔭`, as an `A`-algebra through
 `A → A_𝔭 → 𝒪_{Spf A, 𝔭}`. -/
 noncomputable instance stalkAlgebra : Algebra A ((Spf A).presheaf.stalk p) :=
@@ -318,6 +316,14 @@ theorem exists_germAway_eq (s : (Spf A).presheaf.stalk p) :
       (IsAdicRing.ideal_spec A).1).inv s)
   exact ⟨f, x, (germAway_eq p f x).trans ((congrArg _ hx).trans (Iso.inv_hom_id_apply _ s))⟩
 
+/-- The germ at `p` of the global section of `Spf A` given by `a ∈ A` is the image of `a` under
+`A → A_𝔭 → O_{Spf A, p}`. -/
+theorem germ_topSectionsIso_inv (a : A) :
+    (Spf A).presheaf.germ ⊤ p trivial ((topSectionsIso A).inv a) =
+      localizationToStalk p (algebraMap A _ a) :=
+  ((localizationToStalk_algebraMap p ⊥ a).trans
+    (germ_basicOpenSectionsIso_inv_algebraMap ⊥ a)).symm
+
 /-- The stalks of the formal spectrum of a noetherian adic ring are noetherian (EGA I, Ch. 0,
 7.6.17; Ch. I, 10.1.6). -/
 instance isNoetherianRing_stalk [IsNoetherianRing A] :
@@ -335,7 +341,7 @@ theorem flat_germ_top [IsNoetherianRing A] :
     ((Spf A).presheaf.germ ⊤ p trivial).hom.Flat := by
   have h : ((Spf A).presheaf.germ ⊤ p trivial).hom = ((localizationToStalk p).comp
       (algebraMap A _)).comp (topSectionsIso A).commRingCatIsoToRingEquiv.toRingHom :=
-    RingHom.ext fun s ↦ .symm <| (localizationToStalk_algebraMap_eq_germ_top p _).trans
+    RingHom.ext fun s ↦ .symm <| (germ_topSectionsIso_inv p _).symm.trans
       (congrArg _ (Iso.hom_inv_id_apply (topSectionsIso A) s))
   rw [h]
   exact (RingHom.Flat.of_bijective (topSectionsIso A).commRingCatIsoToRingEquiv.bijective).comp
@@ -378,6 +384,18 @@ theorem faithfullyFlat_localizationToStalk [IsNoetherianRing A] :
   have : IsLocalHom (algebraMap (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)
     ((Spf A).presheaf.stalk p)) := isLocalHom_localizationToStalk p
   Module.FaithfullyFlat.of_flat_of_isLocalHom
+
+/-- For a noetherian adic ring `A`, the germ at `p` of the global section of `Spf A` given by an
+element `a` of `A` is a nonzerodivisor exactly when the image of `a` in `A_𝔭` is. -/
+theorem germ_topSectionsIso_inv_mem_nonZeroDivisors_iff [IsNoetherianRing A] {a : A} :
+    (Spf A).presheaf.germ ⊤ p trivial ((topSectionsIso A).inv a) ∈
+        nonZeroDivisors ↑((Spf A).presheaf.stalk p) ↔
+      algebraMap A (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) a ∈ nonZeroDivisors _ := by
+  have : Module.FaithfullyFlat (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)
+      ((Spf A).presheaf.stalk p) := faithfullyFlat_localizationToStalk p
+  rw [germ_topSectionsIso_inv, ← isSMulRegular_iff_mem_nonZeroDivisors,
+    ← isSMulRegular_iff_mem_nonZeroDivisors]
+  exact (IsBaseChange.linearMap _ _).isSMulRegular_algebraMap_iff_of_faithfullyFlat _
 
 /-- The stalk of the formal spectrum of a noetherian adic ring `A` at an open prime `𝔭` has the
 Krull dimension of `A_𝔭`. -/
