@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.Resolution
-public import Mathlib.LinearAlgebra.Complex.Module
 public import TauCeti.LinearAlgebra.SymmetricPower.Derivation
-import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.LinearAlgebra.End.Exponential
 import TauCeti.LinearAlgebra.End.Nilpotent.Basic
 import TauCeti.LinearAlgebra.End.TensorProduct
@@ -29,11 +27,10 @@ nilpotent endomorphisms `N` and `N'`. Let `ℤ²` act on `Symⁿ M ⊗ Symᵐ M'
 `a d - b c ≠ 0`, the cohomology has dimensions `1, 2, 1` in degrees `0, 1, 2`, and it vanishes from
 degree three on by `TauCeti.TameCohomology.isZero_groupCohomology_add_three`.
 
-This is the cohomology of a cusp torus of a neat Bianchi group with coefficients in
-`Eₙ = Symⁿ ℂ² ⊗ conj Symⁿ ℂ²`: the unipotent stabilizer of the cusp is a lattice `ℤ ω₁ + ℤ ω₂` in
-`ℂ`, and `ω` acts by `Symⁿ (1 + ω N) ⊗ Symⁿ (1 + conj ω N)` for the raising operator `N`. The
-determinant `ω₁ conj ω₂ - conj ω₁ ω₂` is nonzero because `ω₁` and `ω₂` are linearly independent
-over `ℝ` (`TauCeti.linearIndependent_pair_iff_mul_conj_sub_conj_mul_ne_zero`).
+This is the algebraic input for the cohomology of a cusp torus of a neat Bianchi group with
+coefficients in `Eₙ = Symⁿ ℂ² ⊗ conj Symⁿ ℂ²`; the specialisation to the periods of the cusp is in
+`TauCeti/NumberTheory/Bianchi/Cohomology/CuspTorus.lean`. Identifying the cohomology of the torus
+with this group cohomology is not part of this file.
 
 The proof follows the Koszul complex of the two generators, which computes the cohomology of the
 tame group by `TauCeti.TameCohomology.groupCohomologyIso₂` and
@@ -52,11 +49,6 @@ group is zero, which gives degree one.
 * `TauCeti.TameCohomology.finrank_H0_eq_one_of_unipotent`,
   `TauCeti.TameCohomology.finrank_H1_eq_two_of_unipotent` and
   `TauCeti.TameCohomology.finrank_H2_eq_one_of_unipotent`: the cohomology has dimensions `1, 2, 1`.
-* `TauCeti.TameCohomology.finrank_H0_eq_one_of_unipotent_of_linearIndependent`,
-  `TauCeti.TameCohomology.finrank_H1_eq_two_of_unipotent_of_linearIndependent` and
-  `TauCeti.TameCohomology.finrank_H2_eq_one_of_unipotent_of_linearIndependent`: the Bianchi case,
-  with `a, b, c, d = ω₁, conj ω₁, ω₂, conj ω₂` for complex numbers `ω₁`, `ω₂` linearly independent
-  over `ℝ`.
 
 ## References
 
@@ -204,52 +196,5 @@ theorem finrank_H1_eq_two_of_unipotent (hM : finrank K M = 2) (hM' : finrank K M
     finrank_H2_eq_one_of_unipotent e ρ hM hM' hN hN0 hN' hN'0 hdet hτ hF]
 
 end Field
-
-section Bianchi
-
-open ComplexConjugate
-
-variable {Γ M M' : Type} [Group Γ] [AddCommGroup M] [Module ℂ M] [AddCommGroup M'] [Module ℂ M']
-  {N : End ℂ M} {N' : End ℂ M'} {n m : ℕ}
-  (e : PresentedGroup {baumslagSolitarRelator ((1 : ℕ) : ℤ) 1} ≃* Γ)
-  (ρ : Representation ℂ Γ (Sym[ℂ]^n M ⊗[ℂ] Sym[ℂ]^m M')) {ω₁ ω₂ : ℂ}
-
-/-- **`H⁰` of a Bianchi cusp torus.** Let `ω₁`, `ω₂` be complex numbers, linearly independent over
-`ℝ`, and let `τ` act on `Symⁿ M ⊗ Symᵐ M'` by `Symⁿ (1 + ω₁ N) ⊗ Symᵐ (1 + conj ω₁ N')` and `F`
-by `Symⁿ (1 + ω₂ N) ⊗ Symᵐ (1 + conj ω₂ N')`. Then the invariants form a line. For `m = n`, this
-is the cohomology of the coefficient system `Eₙ` on a cusp torus with periods `ω₁`, `ω₂`. -/
-theorem finrank_H0_eq_one_of_unipotent_of_linearIndependent (hω : LinearIndependent ℝ ![ω₁, ω₂])
-    (hM : finrank ℂ M = 2) (hM' : finrank ℂ M' = 2)
-    (hN : IsNilpotent N) (hN0 : N ≠ 0) (hN' : IsNilpotent N') (hN'0 : N' ≠ 0)
-    (hτ : ρ (e (.of false)) = TensorProduct.map (map (1 + ω₁ • N)) (map (1 + conj ω₁ • N')))
-    (hF : ρ (e (.of true)) = TensorProduct.map (map (1 + ω₂ • N)) (map (1 + conj ω₂ • N'))) :
-    finrank ℂ (H0 (Rep.of ρ)) = 1 :=
-  finrank_H0_eq_one_of_unipotent e ρ hM hM' hN hN0 hN' hN'0
-    (linearIndependent_pair_iff_mul_conj_sub_conj_mul_ne_zero.1 hω) hτ hF
-
-/-- **`H¹` of a Bianchi cusp torus.** With the action of
-`TauCeti.TameCohomology.finrank_H0_eq_one_of_unipotent_of_linearIndependent`, `H¹` has dimension
-two. -/
-theorem finrank_H1_eq_two_of_unipotent_of_linearIndependent (hω : LinearIndependent ℝ ![ω₁, ω₂])
-    (hM : finrank ℂ M = 2) (hM' : finrank ℂ M' = 2)
-    (hN : IsNilpotent N) (hN0 : N ≠ 0) (hN' : IsNilpotent N') (hN'0 : N' ≠ 0)
-    (hτ : ρ (e (.of false)) = TensorProduct.map (map (1 + ω₁ • N)) (map (1 + conj ω₁ • N')))
-    (hF : ρ (e (.of true)) = TensorProduct.map (map (1 + ω₂ • N)) (map (1 + conj ω₂ • N'))) :
-    finrank ℂ (H1 (Rep.of ρ)) = 2 :=
-  finrank_H1_eq_two_of_unipotent e ρ hM hM' hN hN0 hN' hN'0
-    (linearIndependent_pair_iff_mul_conj_sub_conj_mul_ne_zero.1 hω) hτ hF
-
-/-- **`H²` of a Bianchi cusp torus.** With the action of
-`TauCeti.TameCohomology.finrank_H0_eq_one_of_unipotent_of_linearIndependent`, `H²` is a line. -/
-theorem finrank_H2_eq_one_of_unipotent_of_linearIndependent (hω : LinearIndependent ℝ ![ω₁, ω₂])
-    (hM : finrank ℂ M = 2) (hM' : finrank ℂ M' = 2)
-    (hN : IsNilpotent N) (hN0 : N ≠ 0) (hN' : IsNilpotent N') (hN'0 : N' ≠ 0)
-    (hτ : ρ (e (.of false)) = TensorProduct.map (map (1 + ω₁ • N)) (map (1 + conj ω₁ • N')))
-    (hF : ρ (e (.of true)) = TensorProduct.map (map (1 + ω₂ • N)) (map (1 + conj ω₂ • N'))) :
-    finrank ℂ (H2 (Rep.of ρ)) = 1 :=
-  finrank_H2_eq_one_of_unipotent e ρ hM hM' hN hN0 hN' hN'0
-    (linearIndependent_pair_iff_mul_conj_sub_conj_mul_ne_zero.1 hω) hτ hF
-
-end Bianchi
 
 end TauCeti.TameCohomology
