@@ -32,6 +32,8 @@ parameters `κ > 0` and `Cbd ≥ 0`, and for every level `k : ℤ` a countable s
   each of its points.
 * `TauCeti.DyadicSystem.mem_cube_iff_eq_centerOf`: uniqueness of the level-`k` cube containing a
   given point.
+* `TauCeti.DyadicSystem.le_dist_of_ne`: centres of distinct cubes at the same level are at distance
+  at least `c₀ δ ^ k`.
 * `TauCeti.DyadicSystem.parent_eq_centerOf`, `TauCeti.DyadicSystem.parent_centerOf`,
   `TauCeti.DyadicSystem.parent_eq_iff`, `TauCeti.DyadicSystem.iUnion_cube_parent_eq`:
   characterization of `parent` and decomposition of each cube into its children.
@@ -130,6 +132,13 @@ theorem cube_subset_ball_of_mem {k : ℤ} {z : 𝒟.centers k} {x : X} (hx : x �
     𝒟.cube k z ⊆ ball x (2 * 𝒟.C₀ * 𝒟.δ ^ k) :=
   (𝒟.cube_subset_ball k z).trans
     (ball_subset_ball' (by linarith [mem_ball'.1 (𝒟.cube_subset_ball k z hx)]))
+
+/-- Centres of distinct cubes at level `k` are at distance at least `c₀ δ ^ k`. -/
+theorem le_dist_of_ne {k : ℤ} {z₁ z₂ : 𝒟.centers k} (hne : z₁ ≠ z₂) :
+    𝒟.c₀ * 𝒟.δ ^ k ≤ dist z₁.val z₂.val := by
+  by_contra! hlt
+  have hmem : z₁.val ∈ 𝒟.cube k z₂ := 𝒟.ball_subset_cube k z₂ (mem_ball.2 hlt)
+  exact Set.disjoint_left.1 (𝒟.pairwiseDisjoint_cube k hne) (𝒟.center_mem_cube k z₁) hmem
 
 /-- The cubes at level `k` form an indexed partition of `X`, indexed by the level-`k` centres. -/
 noncomputable def partition (k : ℤ) : IndexedPartition (𝒟.cube k) :=
