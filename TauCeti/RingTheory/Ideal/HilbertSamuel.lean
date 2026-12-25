@@ -13,13 +13,16 @@ import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Group.ForwardDiff
 import TauCeti.Algebra.Module.GradedModule.HilbertSerre
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.RingTheory.AdicCompletion.Exactness
 import TauCeti.RingTheory.Filtration.AssociatedGraded
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Ideal.Operations.SMulTop
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.SMulTop
 import TauCeti.RingTheory.Polynomial.HilbertPoly
@@ -93,14 +96,24 @@ polynomial of `N`, which share their coefficient of `X ^ d`.
   numerator over `(1 - X) ^ (s.card + 1)`.
 * `Ideal.degree_hilbertSamuelPoly_le` and `Ideal.exists_int_eval_hilbertSamuelPoly`: it has degree
   at most the number of generators of `I` and takes integer values at integers.
-* `Ideal.hilbertSamuelPoly_eq_zero_iff`: it vanishes exactly when `IM = M`.
+* `Ideal.hilbertSamuelPoly_eq_zero_iff`: for `I` finitely generated and `M / IM` of finite length,
+  it vanishes exactly when `IM = M`.
+* `Ideal.hilbertSamuelPoly_eq_zero_of_not_isFiniteLength`: it vanishes when `M / IM` does not have
+  finite length.
 * `Ideal.eventually_exists_eval_hilbertSamuelPoly_eq_natCast`,
   `Ideal.eventually_nonneg_eval_hilbertSamuelPoly` and
   `Ideal.leadingCoeff_hilbertSamuelPoly_nonneg`: with no hypotheses, it takes natural-number
   values at all large natural numbers, so it is eventually nonnegative there and has nonnegative
   leading coefficient.
-* `Ideal.hilbertSamuelPoly_congr` and `Ideal.hilbertSamuelMultiplicity_congr`: the polynomial and
-  the multiplicity are invariant under linear equivalence.
+* `Ideal.hilbertSamuelPoly_congr`, `Ideal.hilbertSamuelPoly_eq_of_smul_top_eq`,
+  `Ideal.hilbertSamuelPoly_map_algebraMap_of_surjective` and
+  `Ideal.hilbertSamuelMultiplicity_congr`: invariance of the polynomial and multiplicity under
+  linear equivalence, ideals with the same action on `M`, and surjective scalar extension.
+* `Ideal.eventually_eval_hilbertSamuelPoly_of_pow_smul_top_le` and
+  `Ideal.natDegree_hilbertSamuelPoly_le_of_pow_smul_top_le`: if `Q` is finitely generated,
+  `M / QM` has finite length and `Q ^ k • ⊤ ≤ I • ⊤`, then `I.hilbertSamuelPoly M` agrees
+  eventually with the `I`-adic lengths and its degree is at most that for `Q` (without assuming `I`
+  is finitely generated).
 * `Ideal.natCast_hilbertSamuelMultiplicity`: integrality of `d!` times the coefficient of `X ^ d`
   when the polynomial has degree at most `d`.
 * `Ideal.hilbertSamuelMultiplicity_pos_iff`: `e_I^d(M)` is positive exactly when `IM ≠ M` and the
@@ -438,19 +451,53 @@ theorem exists_int_eval_hilbertSamuelPoly (hI : I.FG)
 theorem hilbertSamuelPoly_of_subsingleton [Subsingleton M] : I.hilbertSamuelPoly M = 0 :=
   (eq_hilbertSamuelPoly_of_eventually_eval_eq I (.of_forall fun n ↦ by simp)).symm
 
-/-- Linearly equivalent modules have the same Hilbert–Samuel polynomial, for every ideal. -/
-theorem hilbertSamuelPoly_congr {M' : Type*} [AddCommGroup M'] [Module R M'] (e : M ≃ₗ[R] M') :
-    I.hilbertSamuelPoly M = I.hilbertSamuelPoly M' := by
-  have hlen (n : ℕ) : Module.length R (M ⧸ (I ^ (n + 1) • (⊤ : Submodule R M))) =
-      Module.length R (M' ⧸ (I ^ (n + 1) • (⊤ : Submodule R M'))) :=
-    TauCeti.length_quotient_smul_top_congr e _
+/-- Two ideal-module pairs whose adic truncations have the same lengths have the same
+Hilbert–Samuel polynomial. -/
+private theorem hilbertSamuelPoly_eq_of_length_eq {S N : Type*} [CommRing S] [AddCommGroup N]
+    [Module S N] {J : Ideal S}
+    (hlen : ∀ n : ℕ, Module.length R (M ⧸ (I ^ (n + 1) • (⊤ : Submodule R M))) =
+      Module.length S (N ⧸ (J ^ (n + 1) • (⊤ : Submodule S N)))) :
+    I.hilbertSamuelPoly M = J.hilbertSamuelPoly N := by
   by_cases h : ∃ P : ℚ[X], ∀ᶠ n : ℕ in atTop,
       P.eval (n : ℚ) = (Module.length R (M ⧸ (I ^ (n + 1) • (⊤ : Submodule R M)))).toNat
   · obtain ⟨P, hP⟩ := h
     rw [← eq_hilbertSamuelPoly_of_eventually_eval_eq I hP,
-      ← eq_hilbertSamuelPoly_of_eventually_eval_eq I (hP.mono fun n hn ↦ hn.trans (by rw [hlen]))]
+      ← eq_hilbertSamuelPoly_of_eventually_eval_eq J (hP.mono fun n hn ↦ hn.trans (by rw [hlen]))]
   · rw [hilbertSamuelPoly, hilbertSamuelPoly, dite_eq_right h,
       dite_eq_right (by simpa only [hlen] using h)]
+
+/-- Linearly equivalent modules have the same Hilbert–Samuel polynomial, for every ideal. -/
+theorem hilbertSamuelPoly_congr {M' : Type*} [AddCommGroup M'] [Module R M'] (e : M ≃ₗ[R] M') :
+    I.hilbertSamuelPoly M = I.hilbertSamuelPoly M' :=
+  I.hilbertSamuelPoly_eq_of_length_eq fun _ ↦ TauCeti.length_quotient_smul_top_congr e _
+
+/-- Two ideals with the same action `I • ⊤ = J • ⊤` on `M` have the same Hilbert–Samuel
+polynomial. -/
+theorem hilbertSamuelPoly_eq_of_smul_top_eq {J : Ideal R}
+    (h : I • (⊤ : Submodule R M) = J • (⊤ : Submodule R M)) :
+    I.hilbertSamuelPoly M = J.hilbertSamuelPoly M :=
+  I.hilbertSamuelPoly_eq_of_length_eq fun n ↦
+    (Submodule.quotEquivOfEq _ _ ((Commute.all I J).pow_smul_eq_pow_smul h (n + 1))).length_eq
+
+/-- Extending an ideal along a surjective ring homomorphism preserves the Hilbert–Samuel
+polynomial of a module over the target. -/
+theorem hilbertSamuelPoly_map_algebraMap_of_surjective {S : Type*} [CommRing S] [Algebra R S]
+    [Module S M] [IsScalarTower R S M] (hsurj : Function.Surjective (algebraMap R S)) :
+    (I.map (algebraMap R S)).hilbertSamuelPoly M = I.hilbertSamuelPoly M :=
+  (I.map (algebraMap R S)).hilbertSamuelPoly_eq_of_length_eq fun n ↦ by
+    rw [← Ideal.map_pow]
+    exact (I ^ (n + 1)).length_quotient_map_algebraMap_smul_top hsurj
+
+/-- If `M / IM` does not have finite length, then every truncation `M / I ^ (n + 1) M` has
+infinite length, so `I.hilbertSamuelPoly M = 0`. -/
+theorem hilbertSamuelPoly_eq_zero_of_not_isFiniteLength
+    (hM : ¬ IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M)))) :
+    I.hilbertSamuelPoly M = 0 := by
+  have htop (n : ℕ) : Module.length R (M ⧸ (I ^ (n + 1) • (⊤ : Submodule R M))) = ⊤ :=
+    top_le_iff.mp <| (not_ne_iff.mp (Module.length_ne_top_iff.not.mpr hM)) ▸
+      TauCeti.length_quotient_anti (Submodule.smul_mono_left (I.pow_le_self n.succ_ne_zero))
+  exact (eq_hilbertSamuelPoly_of_eventually_eval_eq I (.of_forall fun n ↦ by
+    simp [htop n])).symm
 
 /-- The Hilbert–Samuel polynomial takes natural-number values at all large natural numbers. This
 needs no hypothesis: by definition it either agrees eventually with natural-number lengths or is
@@ -472,6 +519,56 @@ theorem eventually_nonneg_eval_hilbertSamuelPoly :
 theorem leadingCoeff_hilbertSamuelPoly_nonneg : 0 ≤ (I.hilbertSamuelPoly M).leadingCoeff :=
   Polynomial.coeff_nonneg_of_eventually_eval_natCast_nonneg le_rfl
     (I.eventually_nonneg_eval_hilbertSamuelPoly (M := M))
+
+/-- If `Q` is finitely generated, `M / Q M` has finite length, and `Q ^ k • ⊤ ≤ I • ⊤`, then
+`I.hilbertSamuelPoly M` agrees with the lengths of `M / I ^ (n + 1) M` for all large `n` (without
+assuming `I` is finitely generated). -/
+theorem eventually_eval_hilbertSamuelPoly_of_pow_smul_top_le {Q : Ideal R} (hQ : Q.FG)
+    (hQfl : IsFiniteLength R (M ⧸ (Q • (⊤ : Submodule R M)))) {k : ℕ}
+    (hk : Q ^ k • (⊤ : Submodule R M) ≤ I • (⊤ : Submodule R M)) :
+    ∀ᶠ n : ℕ in atTop, (I.hilbertSamuelPoly M).eval (n : ℚ) =
+      (Module.length R (M ⧸ (I ^ (n + 1) • (⊤ : Submodule R M)))).toNat := by
+  have hQpowfl := Q.isFiniteLength_quotient_pow_smul_top hQ hQfl k
+  have : IsNoetherian R (M ⧸ (Q ^ k • (⊤ : Submodule R M))) :=
+    (isFiniteLength_iff_isNoetherian_isArtinian.mp hQpowfl).1
+  obtain ⟨I₀, -, hI₀fg, hI₀eq⟩ := exists_fg_le_sup_smul_top_eq hk hQ.pow
+  have hI₀fl : IsFiniteLength R (M ⧸ (I₀ • (⊤ : Submodule R M))) := by
+    rw [← Module.length_ne_top_iff]
+    exact ne_top_of_le_ne_top (Module.length_ne_top_iff.mpr hQpowfl)
+      (TauCeti.length_quotient_anti (hI₀eq ▸ hk))
+  rw [← I₀.hilbertSamuelPoly_eq_of_smul_top_eq hI₀eq]
+  filter_upwards [I₀.eventually_eval_hilbertSamuelPoly hI₀fg hI₀fl] with n hn
+  rw [hn, (Commute.all I₀ I).pow_smul_eq_pow_smul hI₀eq (n + 1)]
+
+/-- If `Q` is finitely generated, `M / Q M` has finite length, and `Q ^ k • ⊤ ≤ I • ⊤`,
+then `(I.hilbertSamuelPoly M).natDegree ≤ (Q.hilbertSamuelPoly M).natDegree` (without assuming `I`
+is finitely generated). -/
+theorem natDegree_hilbertSamuelPoly_le_of_pow_smul_top_le {Q : Ideal R} (hQ : Q.FG)
+    (hQfl : IsFiniteLength R (M ⧸ (Q • (⊤ : Submodule R M)))) {k : ℕ}
+    (hk : Q ^ k • (⊤ : Submodule R M) ≤ I • (⊤ : Submodule R M)) :
+    (I.hilbertSamuelPoly M).natDegree ≤ (Q.hilbertSamuelPoly M).natDegree := by
+  have hQr : Q ^ (k + 1) • (⊤ : Submodule R M) ≤ I • (⊤ : Submodule R M) :=
+    (Submodule.smul_mono_left (pow_le_pow_right k.le_succ)).trans hk
+  let f : ℚ[X] := (Q.hilbertSamuelPoly M).comp
+    (Polynomial.C ((k + 1 : ℕ) : ℚ) * Polynomial.X + Polynomial.C (k : ℚ))
+  have hfdeg : f.natDegree ≤ (Q.hilbertSamuelPoly M).natDegree :=
+    Polynomial.natDegree_comp_le_of_natDegree_le_one Polynomial.natDegree_linear_le
+  have htend : Tendsto (fun n : ℕ ↦ (k + 1) * n + k) atTop atTop :=
+    tendsto_atTop_mono (fun n ↦ Nat.le_add_right_of_le (Nat.le_mul_of_pos_left n k.succ_pos))
+      tendsto_id
+  refine Polynomial.natDegree_le_of_eventually_eval_le hfdeg
+    (I.eventually_nonneg_eval_hilbertSamuelPoly (M := M)) ?_
+  filter_upwards [I.eventually_eval_hilbertSamuelPoly_of_pow_smul_top_le hQ hQfl hk,
+    htend.eventually (Q.eventually_eval_hilbertSamuelPoly hQ hQfl)] with n hIn hQn
+  have hle : Q ^ (((k + 1) * n + k) + 1) • (⊤ : Submodule R M) ≤
+      I ^ (n + 1) • (⊤ : Submodule R M) := by
+    have hpow := pow_smul_le_of_smul_le hQr (n + 1)
+    rwa [← pow_mul, show (k + 1) * (n + 1) = ((k + 1) * n + k) + 1 by ring] at hpow
+  have hfeval : f.eval (n : ℚ) = (Q.hilbertSamuelPoly M).eval (((k + 1) * n + k : ℕ) : ℚ) := by
+    simp [f]
+  rw [hIn, hfeval, hQn, Nat.cast_le]
+  exact ENat.toNat_le_toNat (TauCeti.length_quotient_anti hle)
+    (Module.length_ne_top_iff.mpr (Q.isFiniteLength_quotient_pow_smul_top hQ hQfl _))
 
 /-- If `I` is finitely generated and `M / IM` has finite length, the Hilbert–Samuel polynomial
 vanishes exactly when `IM = M`. -/
