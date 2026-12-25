@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.ODE.GlobalSolution
 public import TauCeti.Analysis.PDE.HamiltonJacobi.Characteristics
 public import TauCeti.Statistics.Bayes.Leapfrog
-import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
 
@@ -160,16 +159,14 @@ theorem globalSolution_separableHamiltonianField_momentumFlip
     (hv : LipschitzWith K (separableHamiltonianField g)) (z : E × E) (t : ℝ) :
     ODE.globalSolution (separableHamiltonianField g) hv (momentumFlip z) t =
       momentumFlip (ODE.globalSolution (separableHamiltonianField g) hv z (-t)) := by
-  have hγ (s : ℝ) : HasDerivAt
-      (fun s ↦ momentumFlip (ODE.globalSolution (separableHamiltonianField g) hv z (-s)))
-      (separableHamiltonianField g
-        (momentumFlip (ODE.globalSolution (separableHamiltonianField g) hv z (-s))))
-      s := by
-    have h := (ODE.hasDerivAt_globalSolution _ hv z (-s)).scomp s (hasDerivAt_neg s)
-    simpa [Function.comp_def] using
-      HasDerivAt.prodMk (hasFDerivAt_fst.comp_hasDerivAt s h)
-        (hasFDerivAt_snd.comp_hasDerivAt s h).neg
-  simpa using (congrFun (ODE.eq_globalSolution _ hv hγ) t).symm
+  -- The momentum flip as a continuous linear map; it intertwines the field with its negative.
+  let S : E × E →L[ℝ] E × E :=
+    (ContinuousLinearMap.fst ℝ E E).prod (-ContinuousLinearMap.snd ℝ E E)
+  have hS (y : E × E) : S y = momentumFlip y := by simp [S]
+  have h := ODE.map_globalSolution S (w := fun y ↦ -separableHamiltonianField g y) hv hv.neg
+    (fun y ↦ by rw [hS, hS, separableHamiltonianField_momentumFlip, neg_neg]) z (-t)
+  rw [hS, hS, ← ODE.globalSolution_neg, neg_neg] at h
+  exact h.symm
 
 /-- The flow of Hamilton's equations for time `t`, followed by the momentum flip, is an
 involution. -/
