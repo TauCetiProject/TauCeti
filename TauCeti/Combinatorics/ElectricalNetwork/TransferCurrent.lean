@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.ElectricalNetwork.Flow
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.Combinatorics.ElectricalNetwork.ResistanceMetric
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The transfer-current matrix
@@ -22,13 +23,13 @@ identity and the Poisson equation `L v_f = δ_{f.1} - δ_{f.2}` then give the pr
 the basis of the edges, `Y` is the matrix of the orthogonal projection onto the star space.
 
 The same pairing `Y(e, f) = c(f) (v_e ⬝ᵥ L v_f)` with the positive semidefinite Laplacian `L`
-shows that for every finite family `e` of ordered pairs the rescaled matrix
-`K(i, j) = √(c(e i) / c(e j)) Y(e i, e j)` is a Gram matrix, hence positive semidefinite, and it
-has the same determinant as `Y_e = (Y(e i, e j))`. So `det Y_e ≥ 0`, and by the Hadamard–Fischer
-inequality the determinant of `Y_e` over a disjoint union of two families is at most the product of
-the two determinants. These are the principal minors that give the joint inclusion probabilities
-of the uniform spanning tree, and the inequality is the negative correlation of disjoint sets of
-edges.
+shows that for every family `e` of ordered pairs the rescaled matrix
+`K(i, j) = √(c(e i) / c(e j)) Y(e i, e j)` is a Gram matrix, hence positive semidefinite, and
+for a finite family it has the same determinant as `Y_e = (Y(e i, e j))`. So `det Y_e ≥ 0`, and
+by the Hadamard–Fischer inequality the determinant of `Y_e` over a disjoint union of two families
+is at most the product of the two determinants. These are the principal minors that give the
+joint inclusion probabilities of the uniform spanning tree, and the inequality is the negative
+correlation of disjoint sets of edges.
 
 ## Main definitions
 
@@ -52,8 +53,8 @@ edges.
   corrected and updated paperback edition, author's version of 19 August 2026,
   `rdlyons.pages.iu.edu/prbtree/book.pdf`: §2.4, (2.11)-(2.12), pp. 34-35; the negative
   correlation of edges, §4.2, p. 108.
-* R. Lyons, *Determinantal probability measures*, Publ. Math. IHÉS 98 (2003), 167-212: the
-  remark after Theorem 6.5, p. 21.
+* R. Lyons, *Determinantal probability measures*, Publ. Math. IHÉS 98 (2003), 167-212;
+  arXiv:math/0204325v4: the remark after Theorem 6.5, p. 21.
 -/
 
 public section
@@ -181,8 +182,8 @@ private theorem sqrt_div_mul_transferCurrent (e f : V × V) :
   · rw [div_mul_eq_mul_div, mul_div_assoc, Real.div_sqrt]
 
 omit [Fintype ι] in
-/-- **The rescaled transfer-current matrix is positive semidefinite.** For every finite family
-`e` of ordered pairs, the matrix `K(i, j) = √(c(e i) / c(e j)) Y(e i, e j)` is positive
+/-- **The rescaled transfer-current matrix is positive semidefinite.** For every family `e`
+of ordered pairs, the matrix `K(i, j) = √(c(e i) / c(e j)) Y(e i, e j)` is positive
 semidefinite: it is the Gram matrix `√c(e i) √c(e j) (v_{e i} ⬝ᵥ L v_{e j})` of the voltages for
 the positive semidefinite Laplacian `L`. No connectivity is assumed. -/
 theorem posSemidef_sqrt_div_mul_transferCurrent (e : ι → V × V) :
@@ -191,12 +192,11 @@ theorem posSemidef_sqrt_div_mul_transferCurrent (e : ι → V × V) :
   let W : Matrix V ι ℝ := of fun x i => √(N.cond (e i).1 (e i).2) * N.voltage (e i).1 (e i).2 x
   have hK : (of fun i j => √(N.cond (e i).1 (e i).2 / N.cond (e j).1 (e j).2) *
       N.transferCurrent (e i) (e j)) = Wᴴ * N.laplacian * W := by
+    have hcol (i : ι) : W.col i = √(N.cond (e i).1 (e i).2) • N.voltage (e i).1 (e i).2 := rfl
     ext i j
-    rw [of_apply, sqrt_div_mul_transferCurrent, Matrix.mul_apply]
-    simp only [Matrix.mul_apply, conjTranspose_apply, star_trivial, W, of_apply, dotProduct, mulVec,
-      mul_sum, sum_mul]
-    rw [sum_comm]
-    exact sum_congr rfl fun x _ => sum_congr rfl fun y _ => by ring
+    rw [of_apply, sqrt_div_mul_transferCurrent, conjTranspose_mul_mul_apply, hcol, hcol]
+    simp only [star_trivial, mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul]
+    ring
   rw [hK]
   exact N.posSemidef_laplacian.conjTranspose_mul_mul_same W
 
@@ -242,7 +242,8 @@ theorem det_transferCurrent_le_mul (e : ι₁ ⊕ ι₂ → V × V) :
         (of fun i j => N.transferCurrent (e (.inr i)) (e (.inr j))).det := by
   rw [← det_sqrt_div_mul_transferCurrent, ← det_sqrt_div_mul_transferCurrent,
     ← det_sqrt_div_mul_transferCurrent]
-  exact (N.posSemidef_sqrt_div_mul_transferCurrent e).det_le_det_toBlocks
+  simpa only [toBlocks₁₁, toBlocks₂₂, of_apply] using
+    (N.posSemidef_sqrt_div_mul_transferCurrent e).det_le_det_toBlocks
 
 /-- **The Hadamard–Fischer inequality for transfer currents over disjoint sets.** For an
 orientation map `o` into ordered pairs and disjoint finite sets `S₁`, `S₂`, the determinant of
@@ -254,7 +255,8 @@ theorem det_transferCurrent_union_le {α : Type*} [DecidableEq α] (o : α → V
       (of fun i j : S₁ => N.transferCurrent (o i) (o j)).det *
         (of fun i j : S₂ => N.transferCurrent (o i) (o j)).det := by
   rw [← det_submatrix_equiv_self (Equiv.Finset.union S₁ S₂ h)]
-  exact N.det_transferCurrent_le_mul fun i => o (Equiv.Finset.union S₁ S₂ h i)
+  simpa only [submatrix, of_apply, Equiv.Finset.union_inl, Equiv.Finset.union_inr] using
+    N.det_transferCurrent_le_mul fun i => o (Equiv.Finset.union S₁ S₂ h i)
 
 end Determinant
 
