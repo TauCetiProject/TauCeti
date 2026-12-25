@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.AlmostSplit.Uniqueness
 public import TauCeti.CategoryTheory.Minimal
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Exact.YonedaExt.Minimal
 import TauCeti.CategoryTheory.Exact.Abelian
 

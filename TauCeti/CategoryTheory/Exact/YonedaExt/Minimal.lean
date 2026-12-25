@@ -67,8 +67,8 @@ private theorem isAlmostSplit_of_minimal_deflation {X Z : C} (e : E.Extension Z 
 theorem isAlmostSplit_of_isRightAlmostSplit (hS : E.Conflation S) (hg : IsRightAlmostSplit S.g)
     (hmin : IsRightMinimal S.g) : S.IsAlmostSplit := by
   revert hg hmin
-  simpa only [Extension.ofConflation_shortComplex] using
-    E.isAlmostSplit_of_minimal_deflation (Extension.ofConflation S hS)
+  rw [← Extension.ofConflation_shortComplex S hS]
+  exact E.isAlmostSplit_of_minimal_deflation (Extension.ofConflation S hS)
 
 /-- A conflation whose inflation is minimal left almost split is almost split. -/
 theorem isAlmostSplit_of_isLeftAlmostSplit (hS : E.Conflation S) (hf : IsLeftAlmostSplit S.f)
