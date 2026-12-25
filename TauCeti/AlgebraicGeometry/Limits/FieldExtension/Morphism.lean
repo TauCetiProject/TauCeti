@@ -155,6 +155,41 @@ private theorem exists_fg_forall_le_of_le_sup (P : MorphismProperty Scheme.{u})
     rw [Functor.comp_map] at hnat
     rw [reassoc_of% hnat, hv]
 
+/-- Let `P` be a property stable under base change and `u : A_L ⟶ B_L`. Suppose that, given that
+`Spec L` is the limit of the spectra of the intermediate fields finitely generated over `E₀`, `u`
+is the base change of a morphism with `P` over some member of that diagram. Then for some `E₁`
+finitely generated over `K`, `u` is the base change of a morphism with `P` over every intermediate
+field `E ⊇ E₀ ⊔ E₁`. -/
+private theorem exists_fg_forall_le_of_exists_stage (P : MorphismProperty Scheme.{u})
+    [P.IsStableUnderBaseChange] {A B : Over (Spec (.of E₀))}
+    {u : (Over.pullback (Spec.algebraMap E₀ L)).obj A ⟶
+      (Over.pullback (Spec.algebraMap E₀ L)).obj B}
+    (H : IsLimit (intermediateFieldSpecCone (FGAbove.toIntermediateField (E₀ := E₀))) →
+      ∃ (j : (FGAbove E₀)ᵒᵖ) (f : j ⟶ op FGAbove.base)
+        (v : (Over.pullback ((intermediateFieldSpecDiagram FGAbove.toIntermediateField).map
+            f)).obj A ⟶
+          (Over.pullback ((intermediateFieldSpecDiagram FGAbove.toIntermediateField).map
+            f)).obj B),
+        P v.left ∧
+          (Over.pullback ((intermediateFieldSpecCone FGAbove.toIntermediateField).π.app j)).map
+                v ≫
+              (Over.pullbackCompIsoOfEq
+                ((intermediateFieldSpecCone FGAbove.toIntermediateField).w f)).hom.app B =
+            (Over.pullbackCompIsoOfEq
+              ((intermediateFieldSpecCone FGAbove.toIntermediateField).w f)).hom.app A ≫ u) :
+    ∃ E₁ : IntermediateField K L, E₁.FG ∧ ∀ (E : IntermediateField K L) (h : E₀ ≤ E), E₁ ≤ E →
+      ∃ w : (Over.pullback (Spec.map (CommRingCat.ofHom
+          (IntermediateField.inclusion h).toRingHom))).obj A ⟶
+        (Over.pullback (Spec.map (CommRingCat.ofHom
+          (IntermediateField.inclusion h).toRingHom))).obj B,
+        P w.left ∧
+          (Over.pullback (Spec.algebraMap E L)).map w ≫
+              (Over.pullbackCompIsoOfEq (Spec.algebraMap_comp_map_inclusion h)).hom.app B =
+            (Over.pullbackCompIsoOfEq (Spec.algebraMap_comp_map_inclusion h)).hom.app A ≫ u := by
+  obtain ⟨⟨E₂, h₂, E₁, hE₁, hE₂⟩, _, v, hP, hv⟩ :=
+    H (isLimitIntermediateFieldSpecCone _ FGAbove.iSup_toIntermediateField)
+  exact exists_fg_forall_le_of_le_sup P h₂ hE₁ hE₂ v hP hv
+
 end Stage
 
 /-- **Morphisms descend to finitely generated intermediate fields.** Let `L / K` be a field
@@ -178,20 +213,19 @@ theorem exists_fg_forall_le_overPullback_map_comp_eq {A B : Over (Spec (.of E₀
           (Over.pullbackCompIsoOfEq (Spec.algebraMap_comp_map_inclusion h)).hom.app A ≫ u := by
   have : LocallyOfFinitePresentation B.hom :=
     LocallyOfFinitePresentation.iff_locallyOfFiniteType.mpr inferInstance
-  let F := FGAbove.toIntermediateField (E₀ := E₀)
-  let hc := isLimitIntermediateFieldSpecCone F FGAbove.iSup_toIntermediateField
+  refine (exists_fg_forall_le_of_exists_stage ⊤ fun hc ↦ ?_).imp fun _ ⟨hfg, H⟩ ↦
+    ⟨hfg, fun E h hE ↦ (H E h hE).imp fun _ ↦ And.right⟩
   -- The member of the diagram at `E₀` is `Spec E₀`, and its cone leg is `Spec L ⟶ Spec E₀`.
-  let i₀ : (FGAbove E₀)ᵒᵖ := op FGAbove.base
-  let A' : Over ((intermediateFieldSpecDiagram F).obj i₀) := A
-  let B' : Over ((intermediateFieldSpecDiagram F).obj i₀) := B
+  let A' : Over ((intermediateFieldSpecDiagram FGAbove.toIntermediateField).obj
+    (op (FGAbove.base (E₀ := E₀)))) := A
+  let B' : Over ((intermediateFieldSpecDiagram FGAbove.toIntermediateField).obj
+    (op (FGAbove.base (E₀ := E₀)))) := B
   have : QuasiCompact A'.hom := ‹QuasiCompact A.hom›
   have : QuasiSeparated A'.hom := ‹QuasiSeparated A.hom›
   have : LocallyOfFinitePresentation B'.hom := ‹LocallyOfFinitePresentation B.hom›
   obtain ⟨j, f, hlift⟩ := hc.exists_overPullback_map_comp_eq (A := A') (B := B') u
   obtain ⟨v, hv⟩ := (Cone.liftsAlong_iff _ _).mp hlift
-  rcases j with ⟨⟨E₂, h₂, E₁, hE₁, hE₂⟩⟩
-  exact (exists_fg_forall_le_of_le_sup ⊤ h₂ hE₁ hE₂ v trivial hv).imp fun _ ⟨hfg, H⟩ ↦
-    ⟨hfg, fun E h hE ↦ (H E h hE).imp fun _ ↦ And.right⟩
+  exact ⟨j, f, v, trivial, hv⟩
 
 /-- **Finite morphisms descend to finitely generated intermediate fields.** Let `L / K` be a field
 extension, `E₀` an intermediate field and `A`, `B` quasi-compact schemes locally of finite type over
@@ -221,22 +255,19 @@ theorem exists_fg_forall_le_isFinite_overPullback_map_comp_eq {A B : Over (Spec 
   have : QuasiSeparated B.hom := QuasiSeparated.of_quasiSeparatedSpace B.hom
   have : LocallyOfFinitePresentation B.hom :=
     LocallyOfFinitePresentation.iff_locallyOfFiniteType.mpr inferInstance
-  let F := FGAbove.toIntermediateField (E₀ := E₀)
-  let hc := isLimitIntermediateFieldSpecCone F FGAbove.iSup_toIntermediateField
+  refine exists_fg_forall_le_of_exists_stage @IsFinite fun hc ↦ ?_
   -- The member of the diagram at `E₀` is `Spec E₀`, and its cone leg is `Spec L ⟶ Spec E₀`.
-  let i₀ : (FGAbove E₀)ᵒᵖ := op FGAbove.base
-  let A' : Over ((intermediateFieldSpecDiagram F).obj i₀) := A
-  let B' : Over ((intermediateFieldSpecDiagram F).obj i₀) := B
+  let A' : Over ((intermediateFieldSpecDiagram FGAbove.toIntermediateField).obj
+    (op (FGAbove.base (E₀ := E₀)))) := A
+  let B' : Over ((intermediateFieldSpecDiagram FGAbove.toIntermediateField).obj
+    (op (FGAbove.base (E₀ := E₀)))) := B
   have : QuasiCompact A'.hom := ‹QuasiCompact A.hom›
   have : QuasiSeparated A'.hom := ‹QuasiSeparated A.hom›
   have : LocallyOfFiniteType A'.hom := ‹LocallyOfFiniteType A.hom›
   have : QuasiCompact B'.hom := ‹QuasiCompact B.hom›
   have : QuasiSeparated B'.hom := ‹QuasiSeparated B.hom›
   have : LocallyOfFinitePresentation B'.hom := ‹LocallyOfFinitePresentation B.hom›
-  obtain ⟨j, f, v, hvfin, hv⟩ :=
-    hc.exists_isFinite_overPullback_map_comp_eq (A := A') (B := B') u hu
-  rcases j with ⟨⟨E₂, h₂, E₁, hE₁, hE₂⟩⟩
-  exact exists_fg_forall_le_of_le_sup @IsFinite h₂ hE₁ hE₂ v hvfin hv
+  exact hc.exists_isFinite_overPullback_map_comp_eq (A := A') (B := B') u hu
 
 /-- **Finitely many morphisms descend to the same finitely generated intermediate fields.** Let
 `L / K` be a field extension, `E₀` an intermediate field and `Aₘ`, `Bₘ` quasi-compact schemes

@@ -35,8 +35,9 @@ corresponding theorem for arbitrary small cofiltered diagrams
 quasi-separated, locally finite type morphism `q : Y ⟶ Dᵢ` to a quasi-compact member, the same
 says that if the base change `Y ×_{Dᵢ} S ⟶ S` is finite, then so is `Y ×_{Dᵢ} Dⱼ ⟶ Dⱼ` for some
 `j ⟶ i` (`CategoryTheory.Limits.IsLimit.exists_isFinite_pullback_snd`). Combined with the descent
-of morphisms, a finite morphism between the base changes to the limit of two finite type schemes
-over a member descends to a finite morphism over a later member
+of morphisms, a finite morphism `A ×_{Dᵢ} S ⟶ B ×_{Dᵢ} S`, with `A` and `B` quasi-compact and
+quasi-separated over `Dᵢ`, `A` locally of finite type and `B` locally of finite presentation,
+descends to a finite morphism over a later member
 (`CategoryTheory.Limits.IsLimit.exists_isFinite_overPullback_map_comp_eq`).
 -/
 
