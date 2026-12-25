@@ -17,6 +17,7 @@ import Mathlib.RingTheory.Ideal.GoingDown
 import Mathlib.RingTheory.Ideal.GoingUp
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.RingTheory.TensorProduct.Maps
 import TauCeti.RingTheory.Valuation.Extension
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -54,6 +55,7 @@ integral ring maps have going up, so are integral ring homomorphisms surjective 
 * `RingHom.IsVCover.respectsIso`, `RingHom.IsVCover.isStableUnderBaseChange`: v-covers respect
   isomorphisms and are stable under base change.
 * `RingHom.IsVCover.comap_surjective`: a v-cover is surjective on prime spectra.
+* `RingHom.IsVCover.injective`: a v-cover out of a reduced ring is injective.
 * `RingHom.IsVCover.pi_of_span_eq_top`: a covering by basic opens is a v-cover.
 * `TauCeti.exists_lift_iff_exists_isPrime_le`: a single test map `A →+* V` lifts if and only if
   the prime spectrum of `V ⊗[A] B` contains such a pair.
@@ -215,6 +217,12 @@ theorem comap_surjective {f : A →+* B} (h : f.IsVCover) :
   obtain ⟨W, _, _, _, e, ψ, he, _, hψ⟩ := h p.asIdeal.ResidueField (algebraMap A _)
   refine ⟨⟨RingHom.ker ψ, RingHom.ker_isPrime ψ⟩, PrimeSpectrum.ext ?_⟩
   simp [RingHom.comap_ker, hψ, RingHom.ker_comp_of_injective _ he]
+
+/-- A v-cover out of a reduced ring is injective. -/
+protected theorem injective [IsReduced A] {f : A →+* B} (h : f.IsVCover) :
+    Function.Injective f :=
+  -- As `f` is surjective on prime spectra, its kernel consists of nilpotent elements.
+  (denseRange_comap_iff_injective f).mp h.comap_surjective.denseRange
 
 /-- A family of localizations `A →+* S i` away from elements `s i` generating the unit ideal
 gives a v-cover `A →+* ∏ i, S i`; on spectra, a covering of `Spec A` by basic opens is a v-cover.

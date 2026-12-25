@@ -42,6 +42,8 @@ hypothesis.
   radical.
 * `Ideal.isRadical_span_singleton_mul`: in a domain, the ideal of a product of two non-associated
   primes is radical.
+* `Ideal.IsRadical.exists_notMem_algebraMap_mul_mem_iff`: membership in a radical ideal of an
+  `R`-algebra after localization at a prime `p` of `R` is tested on the primes contracting into `p`.
 * `Ideal.sup_span_singleton_pow_eq_top_of_forall_prime`: if `x, y` are coprime and every prime
   containing `L` contains `x`, then `L ⊔ (y ^ k) = ⊤`.
 * `RingHom.squarefree_generator_ker`, `RingHom.isRadical_ker_of_map_squarefree_eq_zero`, and
@@ -110,6 +112,29 @@ theorem isRadical_span_singleton_mul [IsDomain R] {p q : R} (hp : Prime p) (hq :
   obtain ⟨y, rfl⟩ := hp.dvd_of_dvd_pow ((dvd_mul_right p q).trans hn)
   refine mul_dvd_mul_left p <| (hq.dvd_or_dvd (hq.dvd_of_dvd_pow
     ((dvd_mul_left q p).trans hn))).resolve_left fun h ↦ hpq (hq.associated_of_dvd hp h).symm
+
+/-- Let `J` be a radical ideal of an `R`-algebra `S` and `p` a prime of `R`. An element `y` of `S`
+lies in `J` after localization at `p`, that is, some multiple of `y` by an element outside `p` lies
+in `J`, if and only if `y` lies in every prime containing `J` whose contraction is contained in
+`p`. -/
+theorem IsRadical.exists_notMem_algebraMap_mul_mem_iff {S : Type*} [CommSemiring S] [Algebra R S]
+    {J : Ideal S} (hJ : J.IsRadical) {p : Ideal R} [p.IsPrime] {y : S} :
+    (∃ t ∉ p, algebraMap R S t * y ∈ J) ↔
+      ∀ Q : Ideal S, Q.IsPrime → J ≤ Q → Q.comap (algebraMap R S) ≤ p → y ∈ Q := by
+  refine ⟨fun ⟨t, ht, hty⟩ Q hQ hJQ hQp ↦
+    (hQ.mem_or_mem (hJQ hty)).resolve_left fun h ↦ ht (hQp h), fun h ↦ ?_⟩
+  by_contra! hcon
+  -- Otherwise some prime over `J` avoids the powers of `y` and the image of the complement of `p`.
+  let M := p.primeCompl.map (algebraMap R S) ⊔ Submonoid.powers y
+  obtain ⟨Q, hQ, hJQ, hQM⟩ := J.exists_le_prime_disjoint M <| Set.disjoint_left.2 fun z hz hzM ↦ by
+    obtain ⟨_, ⟨t, ht, rfl⟩, _, ⟨n, rfl⟩, rfl⟩ := Submonoid.mem_sup.1 hzM
+    refine hcon t ht (hJ ⟨n + 1, ?_⟩)
+    convert J.mul_mem_left (algebraMap R S t ^ n * y) hz using 1
+    ring
+  refine Set.disjoint_left.1 hQM (h Q hQ hJQ fun r hr ↦ ?_)
+    (Submonoid.mem_sup_right (Submonoid.mem_powers y))
+  by_contra hrp
+  exact Set.disjoint_left.1 hQM hr (Submonoid.mem_sup_left ⟨r, hrp, rfl⟩)
 
 /-- If `x` and `y` are coprime and every prime containing `L` contains `x`, then `L` is comaximal
 with every power of `y`. -/
