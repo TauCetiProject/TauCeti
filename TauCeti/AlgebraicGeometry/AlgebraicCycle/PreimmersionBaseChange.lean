@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Basic
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Pullback
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
+import TauCeti.AlgebraicGeometry.ResidueDegree
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 import TauCeti.RingTheory.Length
 
@@ -38,6 +39,9 @@ defined.
   multiplicity at a generic point of a reduced fibre is one, by base change to the fibre.
 * `AlgebraicGeometry.AlgebraicCycle.pullback_single_of_isFiberGenericPoint`: hence the pullback of
   the cycle `[y]` is `[v]`, for `v` the generic point of an integral fibre over `y`.
+* `AlgebraicGeometry.AlgebraicCycle.pullback_single_of_isIntegral`: in particular, for an integral
+  scheme `X` over a field `K`, the pullback of the point cycle `[pt]` of `Spec K` is the
+  fundamental cycle `[X]`.
 -/
 
 public section
@@ -145,6 +149,23 @@ theorem pullback_single_of_isFiberGenericPoint {R : Type*} [Semiring R] {E X : S
   -- The irreducible fibre over `p v` has only one generic point.
   exact fun hw ↦ hwv <|
     (hw.eq_fiberι_genericPoint hpw).trans (hv.eq_fiberι_genericPoint rfl).symm
+
+/-- **The pullback of the point cycle is the fundamental cycle.** For an integral scheme `X` over a
+field `K`, the pullback of `c [y]`, for the point `y` of `Spec K`, is `c [X]`, where `[X]` is the
+cycle of the generic point of `X`. -/
+theorem pullback_single_of_isIntegral {R : Type*} [Semiring R] {K : Type u} [Field K]
+    {X : Scheme.{u}} [IsIntegral X] [IsLocallyNoetherian X] [DecidableEq X]
+    [DecidableEq (Spec (.of K))] (p : X ⟶ Spec (.of K)) (y : Spec (.of K)) (c : R) :
+    pullback p (Function.locallyFinsuppWithin.single y c) =
+      Function.locallyFinsuppWithin.single (genericPoint X) c := by
+  obtain rfl : p (genericPoint X) = y := Subsingleton.elim _ _
+  -- The fibre over the point of `Spec K` is all of `X`, as `Spec κ(y) ⟶ Spec K` is an isomorphism.
+  have : IsIso (p.fiberι (p (genericPoint X))) := pullback_fst_iso_of_right_iso _ _
+  have : Nonempty (p.fiber (p (genericPoint X))) := ⟨p.asFiber _⟩
+  have := isIntegral_of_isOpenImmersion (p.fiberι (p (genericPoint X)))
+  refine pullback_single_of_isFiberGenericPoint p ?_ c
+  exact (p.isFiberGenericPoint_iff_forall_specializes _).mpr fun _ _ hz ↦
+    (hz.antisymm ((genericPoint_spec X).specializes (Set.mem_univ _))).eq
 
 end AlgebraicCycle
 
