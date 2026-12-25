@@ -53,8 +53,9 @@ dimensions are real, giving `S_{i* j} = conj S_ij`.
 * `TauCeti.sMatrix_mul_sMatrix_eq_simpleDim_mul_sum_fusionCoeff`,
   `TauCeti.sum_fusionCoeff_mul_sMatrix`, `TauCeti.sum_finrank_hom_mul_sMatrix`: the
   fusion-character identity in division-free, fusion-coefficient, and Hom-dimension forms;
-* `TauCeti.fusionMatrix_map_mulVec_sMatrix_col`, `TauCeti.fusionMatrix_map_mulVec_sMatrix_row`:
-  the columns and rows of the S-matrix are eigenvectors of the fusion matrices;
+* `TauCeti.fusionMatrix_map_mulVec_sMatrix_col`, `TauCeti.fusionMatrix_map_mulVec_sMatrix_row`,
+  `TauCeti.fusionMatrix_map_mul_sMatrix`: the columns and rows of the S-matrix are eigenvectors of
+  the fusion matrices;
 * `TauCeti.conj_simpleDim`, `TauCeti.sMatrix_dual_left`, `TauCeti.sMatrix_dual_right`: reality of
   simple dimensions and complex conjugation of S-matrix entries under duality over `ℂ`.
 
@@ -304,6 +305,16 @@ theorem fusionMatrix_map_mulVec_sMatrix_row (i l : SimpleClasses C) :
   have hcol : sMatrix k C l = fun j ↦ sMatrix k C j l := funext fun j ↦ sMatrix_comm l j
   rw [hcol]
   exact fusionMatrix_map_mulVec_sMatrix_col i l
+
+/-- The columns of the S-matrix are common eigenvectors of the fusion matrices, in matrix form:
+`N_i * S = S * diag (S_il / d_l)`. -/
+theorem fusionMatrix_map_mul_sMatrix [DecidableEq (SimpleClasses C)] (i : SimpleClasses C) :
+    (fusionMatrix k i).map (Nat.cast : ℕ → k) * sMatrix k C =
+      sMatrix k C * Matrix.diagonal fun l ↦ sMatrix k C i l / simpleDim k C l := by
+  ext j l
+  have h := congrFun (fusionMatrix_map_mulVec_sMatrix_col (k := k) i l) j
+  simp only [Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul] at h
+  rw [Matrix.mul_apply, h, Matrix.mul_diagonal, mul_comm]
 
 /-- **Fusion-character identity** (Etingof–Gelaki–Nikshych–Ostrik, (8.49) and
 Proposition 8.13.11(i)): in a braided pivotal fusion category over an algebraically closed field
