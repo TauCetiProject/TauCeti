@@ -85,8 +85,9 @@ pass to vectors with coefficients in any `E`-algebra, such as the finite adeles.
   form is `ϱ - grade / 2`.
 * `TauCeti.gradedGram_eq_of_even`: for even length the Gram matrix is independent of `N`,
   Hermitian and unimodular.
-* `TauCeti.gradedGram_submatrix_finCongr`: the Gram matrix does not change along an equality of
-  string lengths.
+* `TauCeti.gradedGram_submatrix_finCongr`, `TauCeti.gradedGram_submatrix_sumCongr`: the Gram
+  matrix does not change along an equality of string lengths or an equivalence of definite
+  blocks.
 * `TauCeti.gradedGram_eq_submatrix_splitGram`, `TauCeti.reindex_gradedGram`: for odd length the
   graded Gram matrix is the split form `splitGram ϱ (middleGram N)`, reordered.
 * `TauCeti.unitaryGroupOf_gradedGram_apply_mid_eq_zero`,
@@ -590,6 +591,15 @@ theorem gradedGram_submatrix_finCongr {R : Type*} [Zero R] [One R] [Neg R] {s' :
         (Equiv.sumCongr (Equiv.refl X) (finCongr h)) = gradedGram X s N := by
   subst h
   simp
+
+/-- Reindexing the definite block along an equivalence does not change the graded Gram matrix. -/
+@[simp]
+theorem gradedGram_submatrix_sumCongr {R : Type*} [Zero R] [One R] [Neg R] {X' : Type*}
+    [DecidableEq X']
+    (e : X ≃ X') (N : R) :
+    (gradedGram X' s N).submatrix (Equiv.sumCongr e (Equiv.refl _))
+        (Equiv.sumCongr e (Equiv.refl _)) = gradedGram X s N := by
+  ext (x | i) (y | j) <;> simp [gradedGram_eq_fromBlocks, Matrix.one_apply, e.apply_eq_iff_eq]
 
 /-- For an even string there is no middle coordinate, so the graded Gram matrix does not
 depend on the middle parameter. -/

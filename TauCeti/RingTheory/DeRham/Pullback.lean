@@ -314,7 +314,6 @@ theorem exteriorPower_map_mapBaseChange_baseChangeEquiv {r : ℕ} (α : Forms R 
         (exteriorPower.baseChangeEquiv A Ω[A⁄R] S r (1 ⊗ₜ α)) =
       pullback (IsScalarTower.toAlgHom R A S) r α := by
   induction α using induction_elementary with
-  | zero => simp
   | add _ _ h h' => simp only [TensorProduct.tmul_add, map_add, h, h']
   | elem c v =>
     rw [pullback_elementary, elementary_def, elementary_def, TensorProduct.tmul_smul,

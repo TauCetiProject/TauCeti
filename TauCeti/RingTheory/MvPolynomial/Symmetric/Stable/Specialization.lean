@@ -62,13 +62,16 @@ for every `n`.
 ## Main results
 
 * `TauCeti.SymmetricFunction.apply_eq_pow_mul_apply_of_stableEsymm`: a specialization with
-  `φ(eₙ) = cⁿ ψ(eₙ)` for every `n ≥ 1` satisfies `φ(f) = cⁿ ψ(f)` for every `f` of degree `n`.
+  `φ(eᵣ) = cʳ ψ(eᵣ)` for `1 ≤ r ≤ n` satisfies `φ(f) = cⁿ ψ(f)` for every `f` of degree `n`.
 * `TauCeti.SymmetricFunction.extendScalars_map`: the `S`-linear extension of a specialization
   restricts to it along the change of coefficients.
 * `TauCeti.SymmetricFunction.eval_comp_perm`, `TauCeti.SymmetricFunction.eval_snoc_zero`: the
   evaluation is invariant under permutations and under adjoining a zero.
-* `TauCeti.SymmetricFunction.eval_of_stableEsymm_of_lt`: an evaluation at `d` elements kills `eₙ`
-  for `n > d`.
+* `TauCeti.SymmetricFunction.eval_of_stableEsymm_of_lt`,
+  `TauCeti.SymmetricFunction.eval_of_stableSchur_of_lt`: an evaluation at `d` elements kills `eₙ`
+  for `n > d`, and `s_μ` when `μ` has more than `d` parts.
+* `TauCeti.SymmetricFunction.eval_single_of_stableSchur`: the evaluation at one element `x` sends
+  `s_μ`, for `μ` a partition of `n`, to `xⁿ` when `μ` has at most one part and to `0` otherwise.
 * `TauCeti.SymmetricFunction.toConv_eval_elim0`: the evaluation at the empty family is the identity
   of the convolution group.
 * `TauCeti.SymmetricFunction.toConv_eval_mul_toConv_eval`: `eval_a ∗ eval_b = eval_(a, b)`.
@@ -175,21 +178,24 @@ theorem liftPsum_symm_apply (φ : SymmetricFunction R →ₐ[R] A) (r : ℕ) :
 
 end Rat
 
-/-- **A specialization scaling the `eₙ` scales every homogeneous symmetric function**: if
-`φ(eₙ) = cⁿ ψ(eₙ)` for every `n ≥ 1`, then `φ(f) = cⁿ ψ(f)` for every `f` of degree `n`, since `f`
-is a polynomial of weighted degree `n` in the `eᵣ`. -/
-theorem apply_eq_pow_mul_apply_of_stableEsymm {φ ψ : SymmetricFunction R →ₐ[R] A} {c : A}
-    (h : ∀ r, φ (DirectSum.of _ (r + 1) (stableEsymm R (r + 1))) =
+/-- **A specialization scaling `e₁, …, eₙ` scales every symmetric function of degree `n`**: if
+`φ(eᵣ) = cʳ ψ(eᵣ)` for `1 ≤ r ≤ n`, then `φ(f) = cⁿ ψ(f)` for every `f` of degree `n`, since `f`
+is a polynomial of weighted degree `n` in the `eᵣ`. For `c = 1`, a specialization is determined in
+degree `n` by its values on `e₁, …, eₙ`. -/
+theorem apply_eq_pow_mul_apply_of_stableEsymm {φ ψ : SymmetricFunction R →ₐ[R] A} {c : A} {n : ℕ}
+    (h : ∀ r < n, φ (DirectSum.of _ (r + 1) (stableEsymm R (r + 1))) =
       c ^ (r + 1) * ψ (DirectSum.of _ (r + 1) (stableEsymm R (r + 1))))
-    {n : ℕ} (f : stableSymmetricSubmodule R n) :
+    (f : stableSymmetricSubmodule R n) :
     φ (DirectSum.of _ n f) = c ^ n * ψ (DirectSum.of _ n f) := by
   have key (χ : SymmetricFunction R →ₐ[R] A) : χ (DirectSum.of _ n f) =
       aeval (fun r => χ (DirectSum.of _ (r + 1) (stableEsymm R (r + 1))))
         ((esymmAlgEquiv R).symm (DirectSum.of _ n f)) := by
     conv_lhs => rw [← (liftEsymm R).apply_symm_apply χ]
     simp [liftEsymm]
-  rw [key φ, key ψ, ← (isWeightedHomogeneous_esymmAlgEquiv_symm_of R f).aeval_pow_mul]
-  simp only [h]
+  have hf := isWeightedHomogeneous_esymmAlgEquiv_symm_of R f
+  rw [key φ, key ψ, ← hf.aeval_pow_mul]
+  -- only the variables `X r` with `r < n` occur in a polynomial of weighted degree `n`
+  exact eval₂Hom_congr' rfl (fun r hr _ => h r (hf.le_of_mem_vars' hr)) rfl
 
 end Lift
 
@@ -306,10 +312,26 @@ theorem eval_of_stableEsymm_of_lt {d n : ℕ} (a : Fin d → A) (h : d < n) :
   rw [eval_of, coe_stableSymmetricProj_stableEsymm,
     MvPolynomial.esymm_eq_zero_of_card_lt (by simpa using h), map_zero]
 
+/-- **An evaluation at `d` elements kills `s_μ` when `μ` has more than `d` parts.** -/
+theorem eval_of_stableSchur_of_lt {d n : ℕ} (a : Fin d → A) {μ : n.Partition}
+    (h : d < μ.parts.card) : eval R a (DirectSum.of _ n (stableSchur R μ)) = 0 := by
+  rw [eval_of, coe_stableSymmetricProj_stableSchur,
+    schurPoly_eq_zero_of_card_lt μ (by rwa [Fintype.card_fin]), map_zero]
+
 /-- The evaluation at one element `x` sends `hₙ` to `xⁿ`. -/
 theorem eval_single_of_stableHsymm (x : A) (n : ℕ) :
     eval R ![x] (DirectSum.of _ n (stableHsymm R n)) = x ^ n := by
   simp [hsymm, Fin.fin_one_eq_zero]
+
+/-- **The evaluation of a Schur function at one element**: for a partition `μ` of `n`, the
+evaluation at `x` sends `s_μ` to `xⁿ` when `μ` has at most one part, and to `0` otherwise. -/
+theorem eval_single_of_stableSchur (x : A) {n : ℕ} (μ : n.Partition) :
+    eval R ![x] (DirectSum.of _ n (stableSchur R μ)) =
+      if μ.parts.card ≤ 1 then x ^ n else 0 := by
+  split_ifs with h
+  · rw [(Nat.Partition.card_parts_le_one_iff μ).mp h, stableSchur_indiscrete,
+      eval_single_of_stableHsymm]
+  · exact eval_of_stableSchur_of_lt ![x] (not_le.mp h)
 
 end Eval
 

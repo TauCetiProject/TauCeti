@@ -61,6 +61,8 @@ The proofs write the chain quadratic as the least-squares objective
   most one step along an increasing chain of subspaces stays in the chain.
 * `TauCeti.IsSpanFirstOrder.smul_sub`: a span method `x` for `y ↦ c f (a • (y - b))` gives the
   span method `k ↦ a • (x k - b)` for `f`.
+* `TauCeti.exists_pos_rescale_minimizer_norm_sub_eq`: a function with a nonzero minimizer can be
+  rescaled around any given point so that its minimizer is at a given distance `R > 0` from it.
 * `TauCeti.norm_chainMinimizer_sq`: for `k ≤ n`,
   `‖chainMinimizer n k‖² = k (2k + 1)/(6 (k + 1))`.
 * `TauCeti.chainQuadratic_eq_of_chainCoord_eq_zero`: for `k ≤ p`, the chain quadratics of levels
@@ -137,6 +139,27 @@ theorem IsSpanFirstOrder.smul_sub {f : E → ℝ} {c a : ℝ} {b : E} {x : ℕ �
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, hi, rfl⟩)
   rw [← _root_.smul_sub, sub_sub_sub_cancel_right]
   exact Submodule.smul_mem _ _ (hspan (hx k))
+
+/-- **Rescaling to a minimizer at a given distance.** If `z ≠ 0` minimizes `φ`, then for every
+`x₀` and `R > 0` some scale `s > 0` puts the minimizer `x₀ + s • z` of
+`y ↦ s² φ (s⁻¹ • (y - x₀))` at distance `R` from `x₀`. Moreover `R² = s² ‖z‖²`, and the squared
+distance from any `w` to `x₀ + s • z` is `s²` times the squared distance from `s⁻¹ • (w - x₀)`
+to `z`. -/
+theorem exists_pos_rescale_minimizer_norm_sub_eq {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {φ : F → ℝ} {z : F} (hz : z ≠ 0) (hmin : ∀ y, φ z ≤ φ y) (x₀ : F) {R : ℝ}
+    (hR : 0 < R) :
+    ∃ s : ℝ, 0 < s ∧ ‖x₀ - (x₀ + s • z)‖ = R ∧ R ^ 2 = s ^ 2 * ‖z‖ ^ 2 ∧
+      (∀ y, s ^ 2 * φ (s⁻¹ • (x₀ + s • z - x₀)) ≤ s ^ 2 * φ (s⁻¹ • (y - x₀))) ∧
+      ∀ w, ‖w - (x₀ + s • z)‖ ^ 2 = s ^ 2 * ‖s⁻¹ • (w - x₀) - z‖ ^ 2 := by
+  have hz0 : 0 < ‖z‖ := norm_pos_iff.2 hz
+  have hs : 0 < R / ‖z‖ := div_pos hR hz0
+  have hsR : R / ‖z‖ * ‖z‖ = R := div_mul_cancel₀ R hz0.ne'
+  refine ⟨R / ‖z‖, hs, ?_, by rw [← mul_pow, hsR], fun y ↦ ?_, fun w ↦ ?_⟩
+  · rw [sub_add_cancel_left, norm_neg, norm_smul, Real.norm_of_nonneg hs.le, hsR]
+  · rw [add_sub_cancel_left, inv_smul_smul₀ hs.ne']
+    exact mul_le_mul_of_nonneg_left (hmin _) (sq_nonneg _)
+  · rw [← sub_sub, ← smul_inv_smul₀ hs.ne' (w - x₀), ← _root_.smul_sub, norm_smul,
+      Real.norm_of_nonneg hs.le, mul_pow, inv_smul_smul₀ hs.ne']
 
 end SpanMethod
 

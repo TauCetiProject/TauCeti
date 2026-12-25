@@ -175,6 +175,15 @@ def inhomogeneousCochainsDualIso :
     (TauCeti.ChainComplex.linearYonedaFunctor k (ModuleCat.of k N)).mapIso
       (groupHomology.inhomogeneousChainsIso A).op
 
+/-- The duality of cochains and chains is `Rep.inhomogeneousCochainsIhomIso` followed by the dual of
+the chain map `groupHomology.inhomogeneousChainsIso`. -/
+theorem inhomogeneousCochainsDualIso_hom :
+    (A.inhomogeneousCochainsDualIso N).hom =
+      (A.inhomogeneousCochainsIhomIso N).hom ≫
+        (TauCeti.ChainComplex.linearYonedaFunctor k (ModuleCat.of k N)).map
+          (groupHomology.inhomogeneousChainsIso A).hom.op :=
+  (rfl)
+
 /-- The linear form of a cochain sums the values of the cochain at the tuples of a chain, applied
 to their coefficients. -/
 theorem inhomogeneousCochainsDualIso_hom_f_apply (n : ℕ)
@@ -197,16 +206,22 @@ theorem groupCohomologyKronecker_eq_kronecker (n : ℕ)
     A.groupCohomologyKronecker N n x =
       TauCeti.ChainComplex.kronecker k (groupHomology.inhomogeneousChains A) (ModuleCat.of k N) n
         (homologyMap (A.inhomogeneousCochainsDualIso N).hom n x) := by
+  let t := (groupHomology.inhomogeneousChainsIso A).hom
+  let t' := (TauCeti.ChainComplex.linearYonedaFunctor k (ModuleCat.of k N)).map t.op
+  have hx : homologyMap (A.inhomogeneousCochainsDualIso N).hom n x =
+      homologyMap t' n (homologyMap (A.inhomogeneousCochainsIhomIso N).hom n x) := by
+    rw [inhomogeneousCochainsDualIso_hom]
+    -- `homologyMap_comp` does not rewrite here: the object `(linearYonedaFunctor k _).obj (op X)`
+    -- in the type of `t'` is `X.linearYonedaObj k _` only by definition, and `exact` identifies
+    -- the two.
+    exact (ConcreteCategory.congr_hom
+      (homologyMap_comp (A.inhomogeneousCochainsIhomIso N).hom t' n) x).trans
+        (ConcreteCategory.comp_apply _ _ _)
   refine ModuleCat.hom_ext <| LinearMap.ext fun y ↦ ?_
   refine (A.groupCohomologyKronecker_eq_resolution N n (barResolution k G) x y).trans ?_
-  rw [groupHomologyIso_barResolution_hom, ← inhomogeneousCochainsIhomIso_homologyMap_hom]
-  have hx := ConcreteCategory.congr_hom (homologyMap_comp (A.inhomogeneousCochainsIhomIso N).hom
-    ((TauCeti.ChainComplex.linearYonedaFunctor k (ModuleCat.of k N)).map
-      (groupHomology.inhomogeneousChainsIso A).hom.op) n) x
-  have h := (congrArg (TauCeti.ChainComplex.kronecker k (groupHomology.inhomogeneousChains A)
-    (ModuleCat.of k N) n) hx).trans (TauCeti.ChainComplex.kronecker_naturality
-      (groupHomology.inhomogeneousChainsIso A).hom n _)
-  exact (ConcreteCategory.congr_hom h y).symm
+  rw [groupHomologyIso_barResolution_hom, ← inhomogeneousCochainsIhomIso_homologyMap_hom, hx]
+  -- `exact` identifies the same two objects.
+  exact (ConcreteCategory.congr_hom (TauCeti.ChainComplex.kronecker_naturality t n _) y).symm
 
 /-- The cohomology of `Homₖ(A, N)` as the cohomology of the dual of the inhomogeneous chains of
 `A`: the isomorphism that `Rep.inhomogeneousCochainsDualIso` induces on cohomology. -/
@@ -215,6 +230,8 @@ def groupCohomologyDualEquiv (n : ℕ) :
       ((groupHomology.inhomogeneousChains A).linearYonedaObj k (ModuleCat.of k N)).homology n :=
   (homologyMapIso (A.inhomogeneousCochainsDualIso N) n).toLinearEquiv
 
+/-- `Rep.groupCohomologyDualEquiv` is the map that `Rep.inhomogeneousCochainsDualIso` induces on
+cohomology. -/
 theorem groupCohomologyDualEquiv_apply (n : ℕ)
     (x : groupCohomology ((Rep.ihom A).obj (Rep.trivial k G N)) n) :
     A.groupCohomologyDualEquiv N n x =

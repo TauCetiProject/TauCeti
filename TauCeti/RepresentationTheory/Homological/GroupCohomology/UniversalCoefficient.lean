@@ -36,8 +36,9 @@ bijective in all degrees when `N` is injective.
 ## Main declarations
 
 For a representation `A` whose inhomogeneous chains have projective cycles and split inclusions
-`Zₙ ⟶ Cₙ` in the degrees that occur. Instance search finds these conditions when `A` is projective
-over `k` and every `k`-module has projective dimension at most one:
+`Zₙ ⟶ Cₙ` in the degrees that occur; each declaration has only the conditions that it needs.
+Instance search finds these conditions when `A` is projective over `k` and every `k`-module has
+projective dimension at most one:
 
 * `Rep.extToGroupCohomology`: the map `Ext¹(Hₙ(G, A), N) →ₗ[k] Hⁿ⁺¹(G, Homₖ(A, N))`, characterized
   by `Rep.extToGroupCohomology_extClass_comp_mk₀`.
@@ -47,14 +48,17 @@ over `k` and every `k`-module has projective dimension at most one:
 * `Rep.groupCohomologyUniversalCoefficientEquiv`: the resulting decomposition
   `Hⁿ⁺¹(G, Homₖ(A, N)) ≃ₗ[k] Ext¹(Hₙ(G, A), N) × (Hₙ₊₁(G, A) ⟶ N)`.
 
-For trivial coefficients:
+For trivial coefficients, with the same conditions for `A = k`:
 
 * `groupCohomology.trivialCochainsDualIso`: the inhomogeneous cochains with values in `N` are the
   linear dual of the inhomogeneous chains. It is `Rep.inhomogeneousCochainsDualIso` for `A = k`.
 * `groupCohomology.cohomologyEvaluation`: the evaluation `Hⁿ(G, N) →ₗ[k] (Hₙ(G, k) ⟶ N)`,
-  computed on representatives by `groupCohomology.cohomologyEvaluation_π_π`.
+  computed on representatives by `groupCohomology.cohomologyEvaluation_π_π`. It is defined for every
+  `k`, and `groupCohomology.cohomologyEvaluation_apply` compares it with
+  `Rep.groupCohomologyKronecker`.
 * `groupCohomology.extToCohomology`: the map `Ext¹(Hₙ(G, k), N) →ₗ[k] Hⁿ⁺¹(G, N)`, characterized
-  by `groupCohomology.extToCohomology_extClass_comp_mk₀`.
+  by `groupCohomology.extToCohomology_extClass_comp_mk₀`. The comparison with
+  `Rep.extToGroupCohomology` is `groupCohomology.map_ihomUnitIso_extToCohomology`.
 * `groupCohomology.universalCoefficient_cohomology`: the sequence is exact and splits.
 * `groupCohomology.universalCoefficientEquiv`: the resulting decomposition
   `Hⁿ⁺¹(G, N) ≃ₗ[k] Ext¹(Hₙ(G, k), N) × (Hₙ₊₁(G, k) ⟶ N)`.
@@ -224,6 +228,8 @@ theorem groupCohomologyUniversalCoefficientEquiv_symm_inl
     (e : Ext.{u} (groupHomology A n) (ModuleCat.of k N) 1) :
     (A.groupCohomologyUniversalCoefficientEquiv N n).symm (e, 0) =
       A.extToGroupCohomology N n e :=
+  -- By definition, the decomposition is `Rep.groupCohomologyDualEquiv` followed by the one for the
+  -- chain complex, so its inverse applies `Rep.groupCohomologyDualEquiv.symm` last.
   congrArg (A.groupCohomologyDualEquiv N (n + 1)).symm
     (TauCeti.ChainComplex.universalCoefficientEquiv_symm_inl rfl e)
 
@@ -234,6 +240,8 @@ theorem groupCohomologyUniversalCoefficientEquiv_symm_inr
     (g : groupHomology A (n + 1) ⟶ ModuleCat.of k N) :
     (A.groupCohomologyUniversalCoefficientEquiv N n).symm (0, g) =
       A.groupCohomologyKroneckerSection N (n + 1) g :=
+  -- By definition, the decomposition is `Rep.groupCohomologyDualEquiv` followed by the one for the
+  -- chain complex, so its inverse applies `Rep.groupCohomologyDualEquiv.symm` last.
   congrArg (A.groupCohomologyDualEquiv N (n + 1)).symm
     (TauCeti.ChainComplex.universalCoefficientEquiv_symm_inr rfl g)
 
@@ -356,10 +364,15 @@ def cohomologyEvaluation (n : ℕ) :
 
 variable {k G N}
 
-private theorem cohomologyEvaluation_apply (n : ℕ) (x : groupCohomology (Rep.trivial k G N) n) :
+/-- The evaluation of a class is the pairing `Rep.groupCohomologyKronecker` for `A = k` with the
+image of the class under `N ≅ Homₖ(k, N)`. -/
+-- Not a `simp` lemma: `simp` evaluates on representatives with `cohomologyEvaluation_π_π`.
+theorem cohomologyEvaluation_apply (n : ℕ) (x : groupCohomology (Rep.trivial k G N) n) :
     cohomologyEvaluation k G N n x =
-      (Rep.trivial k G k).groupCohomologyKronecker N n (unitEquiv k G N n x) := by
-  rw [cohomologyEvaluation, unitEquiv_apply]
+      (Rep.trivial k G k).groupCohomologyKronecker N n
+        (map (A := Rep.trivial k G N) (MonoidHom.id G) ((Rep.trivial k G N).ihomUnitIso).hom n
+          x) := by
+  rw [cohomologyEvaluation]
   exact LinearMap.comp_apply _ _ _
 
 /-- The evaluation is the Kronecker map of the complex of inhomogeneous chains. -/
@@ -367,7 +380,7 @@ theorem cohomologyEvaluation_eq_kronecker (n : ℕ) (x : groupCohomology (Rep.tr
     cohomologyEvaluation k G N n x =
       TauCeti.ChainComplex.kronecker k (groupHomology.inhomogeneousChains (Rep.trivial k G k))
         (ModuleCat.of k N) n (homologyMap (trivialCochainsDualIso k G N).hom n x) := by
-  rw [cohomologyEvaluation_apply, homologyMap_trivialCochainsDualIso]
+  rw [cohomologyEvaluation_apply, ← unitEquiv_apply, homologyMap_trivialCochainsDualIso]
   exact (Rep.trivial k G k).groupCohomologyKronecker_eq_kronecker N n _
 
 /-- On representatives, the evaluation of a cocycle `κ` on a cycle `∑ r_g [g]` is
@@ -378,7 +391,7 @@ theorem cohomologyEvaluation_π_π (n : ℕ) (κ : cocycles (Rep.trivial k G N) 
     cohomologyEvaluation k G N n (π _ n κ) (groupHomology.π _ n c) =
       Finsupp.sum (M := k) (groupHomology.iCycles (Rep.trivial k G k) n c)
         (fun g r ↦ r • (iCocycles (Rep.trivial k G N) n κ g : N)) := by
-  rw [cohomologyEvaluation_apply, unitEquiv_π]
+  rw [cohomologyEvaluation_apply, ← unitEquiv_apply, unitEquiv_π]
   exact ((Rep.trivial k G k).groupCohomologyKronecker_π_π n _ c).trans <|
     Finsupp.sum_congr fun g _ ↦ iCocycles_cocyclesMap_ihomUnitIso_apply n κ g _
 
@@ -389,7 +402,7 @@ private theorem cohomologyEvaluation_bijective {n : ℕ}
     Function.Bijective (cohomologyEvaluation k G N n) := by
   have he : ⇑(cohomologyEvaluation k G N n) =
       (Rep.trivial k G k).groupCohomologyKronecker N n ∘ unitEquiv k G N n :=
-    funext (cohomologyEvaluation_apply n)
+    funext fun x ↦ by rw [cohomologyEvaluation_apply, ← unitEquiv_apply, Function.comp_apply]
   rw [he]
   exact h.comp (unitEquiv k G N n).bijective
 
@@ -411,36 +424,93 @@ example (G N : Type) [Group G] [AddCommGroup N] [IsDivisibleBy N ℕ] (n : ℕ) 
     Function.Bijective (cohomologyEvaluation ℤ G N n) :=
   cohomologyEvaluation_bijective_of_injective n
 
-section Hereditary
+section KroneckerSection
 
-variable [∀ V : ModuleCat.{u} k, HasProjectiveDimensionLE V 1]
+variable (n : ℕ) [IsSplitMono ((groupHomology.inhomogeneousChains (Rep.trivial k G k)).iCycles n)]
+
+variable (k G N) in
+/-- A `k`-linear right inverse of the evaluation. It depends on a chosen retraction of the chains
+onto the cycles. -/
+def cohomologyEvaluationSection :
+    (groupHomology (Rep.trivial k G k) n ⟶ ModuleCat.of k N) →ₗ[k]
+      groupCohomology (Rep.trivial k G N) n :=
+  (unitEquiv k G N n).symm.toLinearMap.comp
+    ((Rep.trivial k G k).groupCohomologyKroneckerSection N n)
+
+/-- Under `N ≅ Homₖ(k, N)`, `groupCohomology.cohomologyEvaluationSection` is the section
+`Rep.groupCohomologyKroneckerSection` for `A = k`. -/
+theorem map_ihomUnitIso_cohomologyEvaluationSection
+    (g : groupHomology (Rep.trivial k G k) n ⟶ ModuleCat.of k N) :
+    map (A := Rep.trivial k G N) (MonoidHom.id G) ((Rep.trivial k G N).ihomUnitIso).hom n
+        (cohomologyEvaluationSection k G N n g) =
+      (Rep.trivial k G k).groupCohomologyKroneckerSection N n g := by
+  rw [← unitEquiv_apply]
+  exact (unitEquiv k G N n).apply_symm_apply _
+
+/-- Under the duality of cochains and chains, `groupCohomology.cohomologyEvaluationSection` is the
+section `TauCeti.ChainComplex.kroneckerSection` of the inhomogeneous chains. -/
+theorem homologyMap_cohomologyEvaluationSection
+    (g : groupHomology (Rep.trivial k G k) n ⟶ ModuleCat.of k N) :
+    homologyMap (trivialCochainsDualIso k G N).hom n (cohomologyEvaluationSection k G N n g) =
+      TauCeti.ChainComplex.kroneckerSection k
+        (groupHomology.inhomogeneousChains (Rep.trivial k G k)) (ModuleCat.of k N) n g := by
+  rw [homologyMap_trivialCochainsDualIso, unitEquiv_apply,
+    map_ihomUnitIso_cohomologyEvaluationSection]
+  exact (Rep.trivial k G k).homologyMap_groupCohomologyKroneckerSection n g
+
+/-- `groupCohomology.cohomologyEvaluationSection` is a right inverse of the evaluation. -/
+@[simp]
+theorem cohomologyEvaluation_cohomologyEvaluationSection
+    (g : groupHomology (Rep.trivial k G k) n ⟶ ModuleCat.of k N) :
+    cohomologyEvaluation k G N n (cohomologyEvaluationSection k G N n g) = g := by
+  rw [cohomologyEvaluation_eq_kronecker, homologyMap_cohomologyEvaluationSection]
+  exact TauCeti.ChainComplex.kronecker_kroneckerSection n g
+
+/-- Every morphism `Hₙ(G, k) ⟶ N` is the evaluation of a class in `Hⁿ(G, N)`. -/
+theorem cohomologyEvaluation_surjective :
+    Function.Surjective (cohomologyEvaluation k G N n) :=
+  fun g ↦
+    ⟨cohomologyEvaluationSection k G N n g, cohomologyEvaluation_cohomologyEvaluationSection n g⟩
+
+end KroneckerSection
+
+section Ext
+
+variable (n : ℕ) [Projective ((groupHomology.inhomogeneousChains (Rep.trivial k G k)).cycles n)]
+  [IsSplitMono ((groupHomology.inhomogeneousChains (Rep.trivial k G k)).iCycles n)]
 
 variable (k G N) in
 /-- **The `Ext` term of the universal coefficient sequence**: the class of a morphism `β` from the
 boundaries of `C(G; k)` in degree `n` goes to the class of the cocycle given by the boundary map
 followed by `β`; see `groupCohomology.extToCohomology_extClass_comp_mk₀`. -/
-def extToCohomology (n : ℕ) :
+def extToCohomology :
     Ext.{u} (groupHomology (Rep.trivial k G k) n) (ModuleCat.of k N) 1 →ₗ[k]
       groupCohomology (Rep.trivial k G N) (n + 1) :=
   (unitEquiv k G N (n + 1)).symm.toLinearMap.comp ((Rep.trivial k G k).extToGroupCohomology N n)
 
+/-- Under `N ≅ Homₖ(k, N)`, `groupCohomology.extToCohomology` is the map `Rep.extToGroupCohomology`
+for `A = k`. -/
+theorem map_ihomUnitIso_extToCohomology
+    (e : Ext.{u} (groupHomology (Rep.trivial k G k) n) (ModuleCat.of k N) 1) :
+    map (A := Rep.trivial k G N) (MonoidHom.id G) ((Rep.trivial k G N).ihomUnitIso).hom (n + 1)
+        (extToCohomology k G N n e) = (Rep.trivial k G k).extToGroupCohomology N n e := by
+  rw [← unitEquiv_apply]
+  exact (unitEquiv k G N (n + 1)).apply_symm_apply _
+
 /-- Under the duality of cochains and chains, `groupCohomology.extToCohomology` is the map
 `TauCeti.ChainComplex.extToHomology` of the inhomogeneous chains. -/
-theorem homologyMap_extToCohomology (n : ℕ)
+theorem homologyMap_extToCohomology
     (e : Ext.{u} (groupHomology (Rep.trivial k G k) n) (ModuleCat.of k N) 1) :
     homologyMap (trivialCochainsDualIso k G N).hom (n + 1) (extToCohomology k G N n e) =
       TauCeti.ChainComplex.extToHomology k (groupHomology.inhomogeneousChains (Rep.trivial k G k))
         (ModuleCat.of k N) (n + 1) n e := by
-  have h : unitEquiv k G N (n + 1) (extToCohomology k G N n e) =
-      (Rep.trivial k G k).extToGroupCohomology N n e :=
-    (unitEquiv k G N (n + 1)).apply_symm_apply _
-  rw [homologyMap_trivialCochainsDualIso, h]
+  rw [homologyMap_trivialCochainsDualIso, unitEquiv_apply, map_ihomUnitIso_extToCohomology]
   exact (Rep.trivial k G k).homologyMap_extToGroupCohomology n e
 
 /-- **The characterization of `groupCohomology.extToCohomology`**: if the cocycle `κ` has the value
 `β (∂[g])` at each tuple `g`, then the class of `β` in `Ext¹(Hₙ(G, k), N)` goes to the class
 of `κ`. -/
-theorem extToCohomology_extClass_comp_mk₀ (n : ℕ)
+theorem extToCohomology_extClass_comp_mk₀
     (β : kernel (groupHomology.π (Rep.trivial k G k) n) ⟶ ModuleCat.of k N)
     (κ : cocycles (Rep.trivial k G N) (n + 1))
     (hκ : ∀ g : Fin (n + 1) → G, iCocycles (Rep.trivial k G N) (n + 1) κ g =
@@ -461,60 +531,26 @@ theorem extToCohomology_extClass_comp_mk₀ (n : ℕ)
     β).hom.map_smul r _).symm
 
 /-- The map `Ext¹(Hₙ(G, k), N) ⟶ Hⁿ⁺¹(G, N)` is injective. -/
-theorem extToCohomology_injective (n : ℕ) : Function.Injective (extToCohomology k G N n) :=
+theorem extToCohomology_injective : Function.Injective (extToCohomology k G N n) :=
   (unitEquiv k G N (n + 1)).symm.injective.comp
     ((Rep.trivial k G k).extToGroupCohomology_injective n)
 
 /-- A class in `Hⁿ⁺¹(G, N)` evaluates to zero on `Hₙ₊₁(G, k)` exactly when it comes from
 `Ext¹(Hₙ(G, k), N)`. -/
-theorem exact_extToCohomology_cohomologyEvaluation (n : ℕ) :
+theorem exact_extToCohomology_cohomologyEvaluation :
     Function.Exact (extToCohomology k G N n) (cohomologyEvaluation k G N (n + 1)) := by
   intro x
-  rw [cohomologyEvaluation_apply]
+  rw [cohomologyEvaluation_apply, ← unitEquiv_apply]
   refine ((Rep.trivial k G k).exact_extToGroupCohomology_groupCohomologyKronecker n _).trans ?_
   exact exists_congr fun e ↦ (LinearEquiv.symm_apply_eq (unitEquiv k G N (n + 1))).symm
 
-variable (k G N) in
-/-- A `k`-linear right inverse of the evaluation. It depends on a chosen retraction of the chains
-onto the cycles. -/
-def cohomologyEvaluationSection (n : ℕ) :
-    (groupHomology (Rep.trivial k G k) n ⟶ ModuleCat.of k N) →ₗ[k]
-      groupCohomology (Rep.trivial k G N) n :=
-  (unitEquiv k G N n).symm.toLinearMap.comp
-    ((Rep.trivial k G k).groupCohomologyKroneckerSection N n)
+variable [IsSplitMono ((groupHomology.inhomogeneousChains (Rep.trivial k G k)).iCycles (n + 1))]
 
-/-- Under the duality of cochains and chains, `groupCohomology.cohomologyEvaluationSection` is the
-section `TauCeti.ChainComplex.kroneckerSection` of the inhomogeneous chains. -/
-theorem homologyMap_cohomologyEvaluationSection (n : ℕ)
-    (g : groupHomology (Rep.trivial k G k) n ⟶ ModuleCat.of k N) :
-    homologyMap (trivialCochainsDualIso k G N).hom n (cohomologyEvaluationSection k G N n g) =
-      TauCeti.ChainComplex.kroneckerSection k
-        (groupHomology.inhomogeneousChains (Rep.trivial k G k)) (ModuleCat.of k N) n g := by
-  have h : unitEquiv k G N n (cohomologyEvaluationSection k G N n g) =
-      (Rep.trivial k G k).groupCohomologyKroneckerSection N n g :=
-    (unitEquiv k G N n).apply_symm_apply _
-  rw [homologyMap_trivialCochainsDualIso, h]
-  exact (Rep.trivial k G k).homologyMap_groupCohomologyKroneckerSection n g
-
-/-- `groupCohomology.cohomologyEvaluationSection` is a right inverse of the evaluation. -/
-@[simp]
-theorem cohomologyEvaluation_cohomologyEvaluationSection (n : ℕ)
-    (g : groupHomology (Rep.trivial k G k) n ⟶ ModuleCat.of k N) :
-    cohomologyEvaluation k G N n (cohomologyEvaluationSection k G N n g) = g := by
-  rw [cohomologyEvaluation_eq_kronecker, homologyMap_cohomologyEvaluationSection]
-  exact TauCeti.ChainComplex.kronecker_kroneckerSection n g
-
-/-- Every morphism `Hₙ(G, k) ⟶ N` is the evaluation of a class in `Hⁿ(G, N)`. -/
-theorem cohomologyEvaluation_surjective (n : ℕ) :
-    Function.Surjective (cohomologyEvaluation k G N n) :=
-  fun g ↦
-    ⟨cohomologyEvaluationSection k G N n g, cohomologyEvaluation_cohomologyEvaluationSection n g⟩
-
-/-- **The universal coefficient theorem for group cohomology**: if every `k`-module has projective
-dimension at most one and `G` acts trivially on `N`, then
+/-- **The universal coefficient theorem for group cohomology**: let `G` act trivially on `N`. If the
+cycles `Zₙ` of `C(G; k)` are projective and the inclusions `Zₙ ⟶ Cₙ` and `Zₙ₊₁ ⟶ Cₙ₊₁` split, then
 `0 ⟶ Ext¹(Hₙ(G, k), N) ⟶ Hⁿ⁺¹(G, N) ⟶ Hom(Hₙ₊₁(G, k), N) ⟶ 0` is exact, and the evaluation has a
 `k`-linear right inverse. -/
-theorem universalCoefficient_cohomology (n : ℕ) :
+theorem universalCoefficient_cohomology :
     Function.Injective (extToCohomology k G N n) ∧
       Function.Exact (extToCohomology k G N n) (cohomologyEvaluation k G N (n + 1)) ∧
       ∃ s : (groupHomology (Rep.trivial k G k) (n + 1) ⟶ ModuleCat.of k N) →ₗ[k]
@@ -533,7 +569,7 @@ variable (k G N) in
 `groupCohomology.cohomologyEvaluationSection` on the second
 (`groupCohomology.universalCoefficientEquiv_symm_inr`). It depends on a chosen retraction of the
 chains onto the cycles. -/
-def universalCoefficientEquiv (n : ℕ) :
+def universalCoefficientEquiv :
     groupCohomology (Rep.trivial k G N) (n + 1) ≃ₗ[k]
       Ext.{u} (groupHomology (Rep.trivial k G k) n) (ModuleCat.of k N) 1 ×
         (groupHomology (Rep.trivial k G k) (n + 1) ⟶ ModuleCat.of k N) :=
@@ -543,35 +579,47 @@ def universalCoefficientEquiv (n : ℕ) :
 /-- The inverse of `groupCohomology.universalCoefficientEquiv` restricts to
 `groupCohomology.extToCohomology` on the `Ext` term. -/
 @[simp]
-theorem universalCoefficientEquiv_symm_inl (n : ℕ)
+theorem universalCoefficientEquiv_symm_inl
     (e : Ext.{u} (groupHomology (Rep.trivial k G k) n) (ModuleCat.of k N) 1) :
     (universalCoefficientEquiv k G N n).symm (e, 0) = extToCohomology k G N n e :=
+  -- By definition, the decomposition is `unitEquiv` followed by the decomposition for
+  -- the representation `k`, so its inverse applies `unitEquiv.symm` last.
   congrArg (unitEquiv k G N (n + 1)).symm
     ((Rep.trivial k G k).groupCohomologyUniversalCoefficientEquiv_symm_inl n e)
 
 /-- The inverse of `groupCohomology.universalCoefficientEquiv` restricts to
 `groupCohomology.cohomologyEvaluationSection` on the second factor. -/
 @[simp]
-theorem universalCoefficientEquiv_symm_inr (n : ℕ)
+theorem universalCoefficientEquiv_symm_inr
     (g : groupHomology (Rep.trivial k G k) (n + 1) ⟶ ModuleCat.of k N) :
     (universalCoefficientEquiv k G N n).symm (0, g) =
       cohomologyEvaluationSection k G N (n + 1) g :=
+  -- By definition, the decomposition is `unitEquiv` followed by the decomposition for
+  -- the representation `k`, so its inverse applies `unitEquiv.symm` last.
   congrArg (unitEquiv k G N (n + 1)).symm
     ((Rep.trivial k G k).groupCohomologyUniversalCoefficientEquiv_symm_inr n g)
 
 /-- The second component of `groupCohomology.universalCoefficientEquiv` is the evaluation. -/
 @[simp]
-theorem universalCoefficientEquiv_apply_snd (n : ℕ)
+theorem universalCoefficientEquiv_apply_snd
     (x : groupCohomology (Rep.trivial k G N) (n + 1)) :
     (universalCoefficientEquiv k G N n x).2 = cohomologyEvaluation k G N (n + 1) x := by
-  rw [cohomologyEvaluation_apply]
+  rw [cohomologyEvaluation_apply, ← unitEquiv_apply]
   exact (Rep.trivial k G k).groupCohomologyUniversalCoefficientEquiv_apply_snd n _
 
-/-- The hypothesis on projective dimension holds for `k = ℤ`, by instance search. -/
+end Ext
+
+/-- The conditions on the cycles hold when every `k`-module has projective dimension at most one, by
+instance search. -/
+example [∀ V : ModuleCat.{u} k, HasProjectiveDimensionLE V 1] (n : ℕ) :
+    groupCohomology (Rep.trivial k G N) (n + 1) ≃ₗ[k]
+      Ext.{u} (groupHomology (Rep.trivial k G k) n) (ModuleCat.of k N) 1 ×
+        (groupHomology (Rep.trivial k G k) (n + 1) ⟶ ModuleCat.of k N) :=
+  universalCoefficientEquiv k G N n
+
+/-- The conditions on the cycles hold for `k = ℤ`, by instance search. -/
 example (G A : Type) [Group G] [AddCommGroup A] (n : ℕ) :
     Function.Exact (extToCohomology ℤ G A n) (cohomologyEvaluation ℤ G A (n + 1)) :=
   exact_extToCohomology_cohomologyEvaluation n
-
-end Hereditary
 
 end groupCohomology

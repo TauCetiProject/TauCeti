@@ -27,7 +27,8 @@ preserves projective objects (`Rep.preservesProjectiveObjects_tensorLeft`). For 
 a projective representation by a one-dimensional representation keeps it projective.
 
 Every representation `A` is the internal hom `Homₖ(k, A)` from the trivial representation `k`
-(`Rep.ihomUnitIso`); an element `x` corresponds to the linear map `r ↦ r • x`.
+(`Rep.ihomUnitIso`); an element `x` corresponds to the linear map `r ↦ r • x`. This isomorphism is
+natural in `A` (`Rep.ihomUnitIso_hom_naturality`).
 
 For a group homomorphism `f : G →* H`, an equivariant map `φ : A ⟶ Rep.res f B`,
 and a module `N` with trivial action, precomposition with `φ` gives an equivariant map
@@ -164,6 +165,13 @@ theorem pre_app_hom_apply {A B : Rep.{u} k G} (f : A ⟶ B) (M : Rep.{u} k G) (�
 `k`. -/
 def ihomUnitIso (A : Rep.{u} k G) : A ≅ (Rep.ihom (Rep.trivial k G k)).obj A :=
   (MonoidalClosed.unitNatIso (C := Rep.{u} k G)).app A
+
+/-- The isomorphism `Rep.ihomUnitIso` is natural in the representation. -/
+@[reassoc]
+theorem ihomUnitIso_hom_naturality {A B : Rep.{u} k G} (f : A ⟶ B) :
+    f ≫ B.ihomUnitIso.hom = A.ihomUnitIso.hom ≫ (Rep.ihom (Rep.trivial k G k)).map f :=
+  -- `Rep.ihomUnitIso` is by definition a component of this natural isomorphism.
+  (MonoidalClosed.unitNatIso (C := Rep.{u} k G)).hom.naturality f
 
 /-- Under `Rep.ihomUnitIso`, an element `x` corresponds to the linear map `r ↦ r • x`. -/
 @[simp↓]
