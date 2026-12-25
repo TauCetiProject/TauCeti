@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Along
+import Mathlib.RingTheory.IsTensorProduct
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Semilinear maps that exhibit a base change
@@ -18,7 +20,9 @@ that is, that `f` exhibits `N` as the base change of `M` along `σ`, and records
 universal property and functoriality for arbitrary target modules `N`.
 
 Working over `TauCeti.TensorAlong` keeps `σ.toAlgebra` local so that `S = R` with a non-identity
-endomorphism `σ` (such as Frobenius) does not compete with `Algebra.id`.
+endomorphism `σ` (such as Frobenius) does not compete with `Algebra.id`. This is the semilinear
+analogue of Mathlib's `IsBaseChange` (`Mathlib.RingTheory.IsTensorProduct`, Andrew Yang), whose
+API it follows; `of_lift_unique` reduces to `IsBaseChange.of_lift_unique`.
 
 ## Main definitions
 
@@ -33,11 +37,15 @@ endomorphism `σ` (such as Frobenius) does not compete with `Algebra.id`.
 
 * `LinearMap.isSemilinearBaseChange_iff`: characterization via bijectivity of `TensorAlong.lift`.
 * `LinearMap.IsSemilinearBaseChange.of_lift_unique`: universal-property constructor.
-* `TauCeti.TensorAlong.includeRight_isSemilinearBaseChange`: the canonical base change
+* `TauCeti.TensorAlong.isSemilinearBaseChange_includeRight`: the canonical base change
   `m ↦ 1 ⊗ m` into `TauCeti.TensorAlong σ M`.
 * `LinearMap.IsSemilinearBaseChange.hom_ext`, `map_id`, `map_comp`: uniqueness and functoriality.
 * `LinearEquiv.isSemilinearBaseChange`: a semilinear equivalence along a ring isomorphism is a
   base change.
+
+## References
+
+* A. Yang, `Mathlib.RingTheory.IsTensorProduct` (`IsBaseChange` API).
 -/
 
 public section
@@ -80,33 +88,37 @@ theorem equiv_symm_apply (h : f.IsSemilinearBaseChange) (m : M) :
   simp
 
 /-- **Universal-property constructor**: if every `σ`-semilinear map out of `M` factors uniquely
-through `f`, then `f` exhibits `N` as the base change of `M` along `σ`. -/
+through `f`, then `f` exhibits `N` as the base change of `M` along `σ`. Adapted from Mathlib's
+`IsBaseChange.of_lift_unique`. -/
 theorem of_lift_unique
     (hlift : ∀ (Q : Type (max uS uM uN)) [AddCommMonoid Q] [Module S Q] (g : M →ₛₗ[σ] Q),
       ∃! g' : N →ₗ[S] Q, g'.comp f = g) : f.IsSemilinearBaseChange := by
-  let eT : ULift.{uN} (TauCeti.TensorAlong σ M) ≃ₗ[S] TauCeti.TensorAlong σ M :=
-    ULift.moduleEquiv
-  let eN : ULift.{max uS uM} N ≃ₗ[S] N := ULift.moduleEquiv
-  obtain ⟨ψ', hψ', _⟩ :=
-    hlift (ULift.{uN} (TauCeti.TensorAlong σ M))
-      (eT.symm.toLinearMap.comp (TauCeti.TensorAlong.includeRight σ M))
-  let ψ : N →ₗ[S] TauCeti.TensorAlong σ M := eT.toLinearMap.comp ψ'
-  have hψ : ∀ m, ψ (f m) = TauCeti.TensorAlong.tmul 1 m := fun m ↦ by
-    have hm := LinearMap.congr_fun hψ' m
-    simpa [ψ, eT] using congrArg eT hm
-  have hleft : ψ.comp (TauCeti.TensorAlong.lift f) = LinearMap.id :=
-    TauCeti.TensorAlong.ext fun m ↦ by simp [hψ]
-  have hright : (TauCeti.TensorAlong.lift f).comp ψ = LinearMap.id := by
-    obtain ⟨_, _, huniq⟩ := hlift (ULift.{max uS uM} N) (eN.symm.toLinearMap.comp f)
-    have h1 : (eN.symm.toLinearMap.comp ((TauCeti.TensorAlong.lift f).comp ψ)).comp f =
-        eN.symm.toLinearMap.comp f :=
-      LinearMap.ext fun m ↦ by simp [hψ]
-    have h2 : eN.symm.toLinearMap.comp f = eN.symm.toLinearMap.comp f := rfl
-    have heq := (huniq _ h1).trans (huniq _ h2).symm
-    refine LinearMap.ext fun n ↦ ?_
-    simpa [eN] using congrArg eN (LinearMap.congr_fun heq n)
-  exact Function.bijective_iff_has_inverse.2
-    ⟨ψ, LinearMap.congr_fun hleft, LinearMap.congr_fun hright⟩
+  let _ : Algebra R S := σ.toAlgebra
+  let _ : Module R N := Module.compHom N σ
+  have _ : IsScalarTower R S N := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
+  let fR : M →ₗ[R] N :=
+    { toFun := f, map_add' := f.map_add, map_smul' := fun r m ↦ f.map_smulₛₗ r m }
+  have hbc : IsBaseChange S fR := IsBaseChange.of_lift_unique fR fun Q _ _ _ _ g ↦ by
+    let gσ : M →ₛₗ[σ] Q :=
+      { toFun := g, map_add' := g.map_add,
+        map_smul' := fun r m ↦ by rw [g.map_smul, ← algebraMap_smul S]; rfl }
+    obtain ⟨g', hg', huniq⟩ := hlift Q gσ
+    refine ⟨g', LinearMap.ext fun m ↦ LinearMap.congr_fun hg' m,
+      fun h hh ↦ huniq h (LinearMap.ext fun m ↦ LinearMap.congr_fun hh m)⟩
+  have heq : ⇑(TauCeti.TensorAlong.lift f) ∘ ⇑(TauCeti.TensorAlong.algebraMapEquiv R S M) =
+      ⇑(fR.liftBaseChange S) := by
+    funext x
+    induction x with
+    | tmul s m =>
+      rw [Function.comp_apply, TauCeti.TensorAlong.algebraMapEquiv_tmul,
+        TauCeti.TensorAlong.lift_tmul, LinearMap.liftBaseChange_tmul]
+      rfl
+    | add x y hx hy =>
+      simp only [map_add, Function.comp_apply] at hx hy ⊢
+      rw [hx, hy]
+  rw [isSemilinearBaseChange_iff,
+    ← (TauCeti.TensorAlong.algebraMapEquiv R S M).bijective.of_comp_iff, heq]
+  exact hbc.liftBaseChange_bijective
 
 /-- The `S`-linear map out of the base change `N` of `M` induced by a `σ`-semilinear map out of
 `M`. -/
@@ -164,7 +176,7 @@ end LinearMap
 
 /-- The canonical inclusion `m ↦ 1 ⊗ m` into `TauCeti.TensorAlong σ M` exhibits it as the base
 change of `M` along `σ`. -/
-theorem TauCeti.TensorAlong.includeRight_isSemilinearBaseChange {R S : Type*} [CommSemiring R]
+theorem TauCeti.TensorAlong.isSemilinearBaseChange_includeRight {R S : Type*} [CommSemiring R]
     [CommSemiring S] (σ : R →+* S) (M : Type*) [AddCommMonoid M] [Module R M] :
     (TauCeti.TensorAlong.includeRight σ M).IsSemilinearBaseChange := by
   rw [LinearMap.isSemilinearBaseChange_iff]

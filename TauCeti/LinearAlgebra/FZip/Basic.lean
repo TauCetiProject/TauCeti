@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.Algebra.Module.Projective
-public import TauCeti.LinearAlgebra.Quotient.Subquotient
+public import Mathlib.RingTheory.Finiteness.Defs
+public import TauCeti.Algebra.Module.Filtration.Basic
 public import TauCeti.RingTheory.TensorProduct.BaseChange.Semilinear
 
 /-!
@@ -22,7 +22,7 @@ isomorphism (`LinearMap.IsSemilinearBaseChange`). A **`σ`-zip** (an `F`-zip whe
 * a descending filtration `C : ℤ → Submodule R M'` of the pullback,
 * an ascending filtration `D : ℤ → Submodule R M`,
 * `R`-linear graded isomorphisms
-  `φ i : (C i).Subquotient (C (i + 1)) ≃ₗ[R] (D i).Subquotient (D (i - 1))`,
+  `φ i : (C i).Subquotient (C (i + 1)) ≃ₗ[R] TauCeti.GradedPiece D i`,
 
 where both filtrations are finite, exhaustive and separated, by direct summands. A morphism of
 `σ`-zips is a linear map `f : M₁ → M₂` preserving `D` whose pullback `M₁' → M₂'` preserves `C`, such
@@ -31,8 +31,9 @@ that the induced graded maps commute with the `φ i`.
 A `σ`-zip is **ordinary** if `IsCompl (Submodule.span R (fr '' D (i - 1))) (C i)` for every
 `i : ℤ`. When `σ` is a ring automorphism and `fr` is a `σ`-semilinear equivalence (for instance
 over a perfect field of characteristic `p`), transporting submodules along `fr` preserves and
-reflects `IsCompl`, so ordinarity implies opposite-flag transversality before Frobenius pullback
-(`TauCeti.FZip.isCompl_of_isOrdinary_of_semilinearEquiv`, Wedhorn, Definition 1.12).
+reflects `IsCompl`: if `C i = (F i).map fr` for a filtration `F : ℤ → Submodule R M` of `M`, then
+ordinarity holds if and only if `IsCompl (D (i - 1)) (F i)` for every `i : ℤ`
+(`TauCeti.FZip.isOrdinary_iff_isCompl_of_semilinearEquiv`, Wedhorn, Definition 1.12).
 
 ## Main definitions
 
@@ -44,8 +45,9 @@ reflects `IsCompl`, so ordinarity implies opposite-flag transversality before Fr
 ## Main results
 
 * `TauCeti.FZip.isOrdinary_iff`: characterization of ordinarity.
-* `TauCeti.FZip.isCompl_of_isOrdinary_of_semilinearEquiv`: over a semilinear equivalence (such as
-  Frobenius pullback over a perfect field), ordinarity implies `IsCompl (D (i - 1)) (F i)`.
+* `TauCeti.FZip.isOrdinary_iff_isCompl_of_semilinearEquiv`: over a semilinear equivalence `e`
+  (such as Frobenius pullback over a perfect field), if `C i = (F i).map e` for a filtration
+  `F : ℤ → Submodule R M`, then ordinarity is equivalent to `∀ i, IsCompl (D (i - 1)) (F i)`.
 
 ## References
 
@@ -66,7 +68,7 @@ variable {R : Type*} [CommRing R] {σ : R →+* R}
 with pullback `fr : M →ₛₗ[σ] M'` along `σ` (Wedhorn, Definitions 1.7 and 1.13): a descending
 filtration `C` on `M'` and an ascending filtration `D` on `M`, both finite, exhaustive and separated
 by direct summands, and `R`-linear graded isomorphisms
-`φ i : (C i).Subquotient (C (i + 1)) ≃ₗ[R] (D i).Subquotient (D (i - 1))`. -/
+`φ i : (C i).Subquotient (C (i + 1)) ≃ₗ[R] GradedPiece D i`. -/
 structure FZip [Module.Finite R M] [Module.Projective R M] (fr : M →ₛₗ[σ] M') where
   /-- `fr` exhibits `M'` as the pullback of `M` along `σ`. -/
   isSemilinearBaseChange : fr.IsSemilinearBaseChange
@@ -91,7 +93,7 @@ structure FZip [Module.Finite R M] [Module.Projective R M] (fr : M →ₛₗ[σ]
   /-- The steps of `D` are direct summands. -/
   isComplemented_D : ∀ i, IsComplemented (D i)
   /-- Graded `R`-linear isomorphisms `gr^i_C ≃ gr_i^D`. -/
-  φ : ∀ i : ℤ, (C i).Subquotient (C (i + 1)) ≃ₗ[R] (D i).Subquotient (D (i - 1))
+  φ : ∀ i : ℤ, (C i).Subquotient (C (i + 1)) ≃ₗ[R] GradedPiece D i
 
 namespace FZip
 
@@ -131,9 +133,8 @@ structure Hom (Z₁ : FZip fr₁) (Z₂ : FZip fr₂) where
   map_C_le : ∀ i, (Z₁.C i).map (Z₁.isSemilinearBaseChange.map fr₂ toLinearMap) ≤ Z₂.C i
   /-- Compatibility with the graded isomorphisms `φ`. -/
   comm_φ : ∀ i,
-    (Submodule.Subquotient.map toLinearMap
-        (Submodule.map_le_iff_le_comap.mp (map_D_le i))
-        (Submodule.map_le_iff_le_comap.mp (map_D_le (i - 1)))).comp (Z₁.φ i).toLinearMap =
+    (GradedPiece.map toLinearMap (fun j ↦ Submodule.map_le_iff_le_comap.mp (map_D_le j)) i).comp
+        (Z₁.φ i).toLinearMap =
       (Z₂.φ i).toLinearMap.comp
         (Submodule.Subquotient.map (Z₁.isSemilinearBaseChange.map fr₂ toLinearMap)
           (Submodule.map_le_iff_le_comap.mp (map_C_le i))
@@ -146,10 +147,30 @@ underlying linear map. -/
 noncomputable def pullbackMap (f : Hom Z₁ Z₂) : M₁' →ₗ[R] M₂' :=
   Z₁.isSemilinearBaseChange.map fr₂ f.toLinearMap
 
+/-- Characterization of `pullbackMap` as the semilinear base change of `f.toLinearMap`. -/
+theorem pullbackMap_def (f : Hom Z₁ Z₂) :
+    f.pullbackMap = Z₁.isSemilinearBaseChange.map fr₂ f.toLinearMap := by
+  rfl
+
 @[simp]
 theorem pullbackMap_apply (f : Hom Z₁ Z₂) (m : M₁) :
     f.pullbackMap (fr₁ m) = fr₂ (f.toLinearMap m) :=
   Z₁.isSemilinearBaseChange.map_apply fr₂ f.toLinearMap m
+
+/-- The pullback map of a morphism of `σ`-zips preserves the descending filtration `C`. -/
+theorem map_pullbackMap_C_le (f : Hom Z₁ Z₂) (i : ℤ) :
+    (Z₁.C i).map f.pullbackMap ≤ Z₂.C i :=
+  f.map_C_le i
+
+/-- Graded compatibility of a morphism of `σ`-zips stated in terms of `pullbackMap`. -/
+theorem comm_φ_pullbackMap (f : Hom Z₁ Z₂) (i : ℤ) :
+    (GradedPiece.map f.toLinearMap
+        (fun j ↦ Submodule.map_le_iff_le_comap.mp (f.map_D_le j)) i).comp (Z₁.φ i).toLinearMap =
+      (Z₂.φ i).toLinearMap.comp
+        (Submodule.Subquotient.map f.pullbackMap
+          (Submodule.map_le_iff_le_comap.mp (f.map_pullbackMap_C_le i))
+          (Submodule.map_le_iff_le_comap.mp (f.map_pullbackMap_C_le (i + 1)))) :=
+  f.comm_φ i
 
 /-- Identity morphism of a `σ`-zip. -/
 def id (Z : FZip fr₁) : Hom Z Z where
@@ -164,7 +185,7 @@ def id (Z : FZip fr₁) : Hom Z Z where
         (LinearMap.id : (Z.C i).Subquotient (Z.C (i + 1)) →ₗ[R] _) := by
       ext x
       simp
-    rw [Submodule.Subquotient.map_id, hC, LinearMap.id_comp, LinearMap.comp_id]
+    rw [GradedPiece.map_id, hC, LinearMap.id_comp, LinearMap.comp_id]
 
 @[simp]
 theorem id_toLinearMap (Z : FZip fr₁) : (id Z).toLinearMap = LinearMap.id := by
@@ -180,20 +201,9 @@ def comp (g : Hom Z₂ Z₃) (f : Hom Z₁ Z₂) : Hom Z₁ Z₃ where
     rw [Z₁.isSemilinearBaseChange.map_comp Z₂.isSemilinearBaseChange, Submodule.map_comp]
     exact (Submodule.map_mono (f.map_C_le i)).trans (g.map_C_le i)
   comm_φ i := by
-    have hD : Submodule.Subquotient.map (g.toLinearMap.comp f.toLinearMap)
-        (Submodule.map_le_iff_le_comap.mp (by
-          rw [Submodule.map_comp]
-          exact (Submodule.map_mono (f.map_D_le i)).trans (g.map_D_le i)))
-        (Submodule.map_le_iff_le_comap.mp (by
-          rw [Submodule.map_comp]
-          exact (Submodule.map_mono (f.map_D_le (i - 1))).trans (g.map_D_le (i - 1)))) =
-        (Submodule.Subquotient.map g.toLinearMap
-          (Submodule.map_le_iff_le_comap.mp (g.map_D_le i))
-          (Submodule.map_le_iff_le_comap.mp (g.map_D_le (i - 1)))).comp
-          (Submodule.Subquotient.map f.toLinearMap
-            (Submodule.map_le_iff_le_comap.mp (f.map_D_le i))
-            (Submodule.map_le_iff_le_comap.mp (f.map_D_le (i - 1)))) :=
-      Submodule.Subquotient.map_comp _ _ _ _ _ _
+    have hD := GradedPiece.map_comp f.toLinearMap
+      (fun j ↦ Submodule.map_le_iff_le_comap.mp (f.map_D_le j))
+      g.toLinearMap (fun j ↦ Submodule.map_le_iff_le_comap.mp (g.map_D_le j)) (p := i)
     have hC : Submodule.Subquotient.map
         (Z₁.isSemilinearBaseChange.map fr₃ (g.toLinearMap.comp f.toLinearMap))
         (Submodule.map_le_iff_le_comap.mp (by
@@ -253,17 +263,18 @@ variable {R : Type*} [CommRing R] {σ σ' : R →+* R} [RingHomInvPair σ σ'] [
   {M M' : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M']
 
 /-- **Opposite-flag transversality over a semilinear equivalence** (Wedhorn, Definition 1.12).
-If `Z` is an ordinary `σ`-zip along a semilinear equivalence `e : M ≃ₛₗ[σ] M'` whose descending
-filtration `C` is the transport `F i ↦ (F i).map e` of a filtration `F` on `M` (as happens for
-Frobenius pullback over a perfect field), then `D (i - 1)` and `F i` are complementary in `M`
-for every `i : ℤ`. -/
-theorem FZip.isCompl_of_isOrdinary_of_semilinearEquiv [Module.Finite R M] [Module.Projective R M]
+For a `σ`-zip `Z` along a semilinear equivalence `e : M ≃ₛₗ[σ] M'` whose descending filtration `C`
+is the transport `F i ↦ (F i).map e` of a filtration `F` on `M` (as happens for Frobenius pullback
+over a perfect field), `Z` is ordinary if and only if `D (i - 1)` and `F i` are complementary in
+`M` for every `i : ℤ`. -/
+theorem FZip.isOrdinary_iff_isCompl_of_semilinearEquiv [Module.Finite R M] [Module.Projective R M]
     (e : M ≃ₛₗ[σ] M') (Z : FZip e.toLinearMap) (F : ℤ → Submodule R M)
-    (hC : ∀ i, Z.C i = (F i).map e.toLinearMap) (hord : Z.IsOrdinary) (i : ℤ) :
-    IsCompl (Z.D (i - 1)) (F i) := by
-  have hi := (FZip.isOrdinary_iff Z).mp hord i
-  rw [← Submodule.map_coe, Submodule.span_eq, hC i] at hi
-  exact (Submodule.orderIsoMapComap e).isCompl_iff.mpr hi
+    (hC : ∀ i, Z.C i = (F i).map e.toLinearMap) :
+    Z.IsOrdinary ↔ ∀ i : ℤ, IsCompl (Z.D (i - 1)) (F i) := by
+  rw [FZip.isOrdinary_iff]
+  refine forall_congr' fun i ↦ ?_
+  rw [← Submodule.map_coe, Submodule.span_eq, hC i]
+  exact (Submodule.orderIsoMapComap e).isCompl_iff.symm
 
 end SemilinearEquiv
 
