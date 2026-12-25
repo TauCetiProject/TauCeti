@@ -23,10 +23,15 @@ comparisons are also isomorphisms in the vanishing ranges for twists of finite
 free modules. For a finite spanning family of `M`, arbitrary coefficient extension
 commutes with quasi-coherent cohomology on `Proj (Sym M)` in degrees at least the
 family cardinality minus one, by the associated standard open cover.
+Together these results give scalar extension in every degree for any finite free module
+(`bijective_cohomologyBaseChange_twistingSheaf`).
 
 ## References
 
-* [Stacks Project, Lemma 30.8.1](https://stacks.math.columbia.edu/tag/01XT).
+* [Stacks Project, Lemma 30.8.1](https://stacks.math.columbia.edu/tag/01XT), for the
+  cohomology calculation for `𝒪(m)` on projective space.
+* [Stacks Project, Lemma 30.8.2](https://stacks.math.columbia.edu/tag/01XV), for compatibility
+  with extension of the coefficient ring.
 -/
 
 public section
@@ -232,6 +237,25 @@ theorem bijective_cohomologyBaseChange_twistingSheaf_of_vanishing_range {κ : Ty
     (Proj.pullbackTwistingSheafSymmetricBaseChangeIso R S M m) q).toEquiv.subsingleton_congr.mpr
       (vanishes (b.baseChange S))
   exact Function.bijective_of_subsingleton' _
+
+/-- Cohomology of a twisting sheaf on the projective spectrum of a finite free module
+commutes with arbitrary coefficient extension in every degree. -/
+theorem bijective_cohomologyBaseChange_twistingSheaf {κ : Type*} [Finite κ]
+    (b : Module.Basis κ R M) (m : ℤ) (q : ℕ) :
+    Function.Bijective
+      (cohomologyBaseChange (R := R) (R' := S) (g := f) H (Proj.twistingSheaf 𝒜 m) q) := by
+  by_cases h : Nat.card κ ≤ q + 1
+  · exact bijective_cohomologyBaseChange_of_span_eq_top R S M b b.span_eq
+      (Proj.twistingSheaf 𝒜 m) h
+  · have hlt := lt_of_not_ge h
+    let : Nontrivial κ := Finite.one_lt_card_iff_nontrivial.mp
+      (lt_of_le_of_lt (Nat.succ_le_succ (Nat.zero_le q)) hlt)
+    cases q with
+    | zero => exact bijective_cohomologyBaseChange_zero_twistingSheaf R S M b m
+    | succ q =>
+      let := Fintype.ofFinite κ
+      exact bijective_cohomologyBaseChange_twistingSheaf_of_vanishing_range R S M b m
+        (Nat.succ_pos _) (Or.inl (by simpa only [Nat.card_eq_fintype_card] using hlt))
 
 end
 

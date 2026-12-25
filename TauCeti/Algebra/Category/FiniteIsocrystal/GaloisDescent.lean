@@ -50,8 +50,8 @@ the action on the scalars. -/
 @[simp] theorem galoisDescentEquivalence_functor_obj_obj (D : FiniteIsocrystal.{u} σ) :
     ((galoisDescentEquivalence σ σ' h).functor.obj D).obj =
       (GaloisDescentCat.extendScalarsFunctor
-        (algebraMap_comp_of_compat σ.toRingEquiv σ' h)
-        (algAutCongr_smul_apply σ.toRingEquiv σ' h)).obj
+        (RingEquiv.algebraMap_comp_of_compat σ.toRingEquiv σ' h)
+        (RingEquiv.algAutCongr_smul_apply σ.toRingEquiv σ' h)).obj
           D.toFrobeniusModuleCat := (rfl)
 
 /-- On morphisms, the equivalence is the scalar extension of the linearization. -/
@@ -59,15 +59,15 @@ the action on the scalars. -/
     (f : D ⟶ D') :
     ((galoisDescentEquivalence σ σ' h).functor.map f).hom =
       (GaloisDescentCat.extendScalarsFunctor
-        (algebraMap_comp_of_compat σ.toRingEquiv σ' h)
-        (algAutCongr_smul_apply σ.toRingEquiv σ' h)).map
+        (RingEquiv.algebraMap_comp_of_compat σ.toRingEquiv σ' h)
+        (RingEquiv.algAutCongr_smul_apply σ.toRingEquiv σ' h)).map
           ((linearizationFunctor σ).map f) := (rfl)
 
 /-- The linearization of the descended isocrystal is the invariant submodule with the restricted
 operator. -/
 def linearizationGaloisDescentInverseIso (M : FiniteGalDescentCat σ.toRingEquiv σ' h) :
     ((galoisDescentEquivalence σ σ' h).inverse.obj M).toFrobeniusModuleCat ≅
-      M.obj.data.descend (algebraMap_comp_of_compat σ.toRingEquiv σ' h) :=
+      M.obj.data.descend (RingEquiv.algebraMap_comp_of_compat σ.toRingEquiv σ' h) :=
   (ObjectProperty.ι _).mapIso ((linearizationEquivalence σ).counitIso.app
     ((finiteGalDescentEquivalence σ.toRingEquiv σ' h).inverse.obj M))
 
@@ -93,12 +93,12 @@ theorem linearizationGaloisDescentInverseIso_hom_naturality
     (linearizationFunctor σ).map ((galoisDescentEquivalence σ σ' h).inverse.map f) ≫
         (linearizationGaloisDescentInverseIso σ σ' h N).hom =
       (linearizationGaloisDescentInverseIso σ σ' h M).hom ≫
-        M.obj.data.descendMap (algebraMap_comp_of_compat σ.toRingEquiv σ' h) N.obj.data
+        M.obj.data.descendMap (RingEquiv.algebraMap_comp_of_compat σ.toRingEquiv σ' h) N.obj.data
           f.hom.hom f.hom.isEquivariant := by
   rw [linearizationGaloisDescentInverseIso_hom, linearizationGaloisDescentInverseIso_hom,
     ← linearizationEquivalence_functor_map_hom,
     ← finiteGaloisDescentEquivalence_inverse_map_hom
-      (hτ := algAutCongr_smul_apply σ.toRingEquiv σ' h)]
+      (hτ := RingEquiv.algAutCongr_smul_apply σ.toRingEquiv σ' h)]
   -- By the definition of `Equivalence.trans`, the inverse of `galoisDescentEquivalence` is the
   -- composite of the two inverse functors. The composites in the goal are the underlying maps of
   -- composites in the full subcategory (`ObjectProperty.FullSubcategory.comp_hom`).
@@ -111,7 +111,7 @@ through `linearizationGaloisDescentInverseIso`. -/
     {M N : FiniteGalDescentCat σ.toRingEquiv σ' h} (f : M ⟶ N) :
     (linearizationFunctor σ).map ((galoisDescentEquivalence σ σ' h).inverse.map f) =
       (linearizationGaloisDescentInverseIso σ σ' h M).hom ≫
-        M.obj.data.descendMap (algebraMap_comp_of_compat σ.toRingEquiv σ' h) N.obj.data
+        M.obj.data.descendMap (RingEquiv.algebraMap_comp_of_compat σ.toRingEquiv σ' h) N.obj.data
             f.hom.hom f.hom.isEquivariant ≫
           (linearizationGaloisDescentInverseIso σ σ' h N).inv :=
   ((Iso.eq_comp_inv _).mpr (linearizationGaloisDescentInverseIso_hom_naturality σ σ' h f)).trans
@@ -126,8 +126,8 @@ theorem linearizationFunctor_map_galoisDescentEquivalence_unitIso_hom_app
         (linearizationGaloisDescentInverseIso σ σ' h
           ((galoisDescentEquivalence σ σ' h).functor.obj D)).hom =
       (descendOfExtendScalarsIso (L ≃ₐ[K] L) (σ.toRingEquiv.algAutCongr σ' h)
-        (algebraMap_comp_of_compat σ.toRingEquiv σ' h) D.toFrobeniusModuleCat
-          (algAutCongr_smul_apply σ.toRingEquiv σ' h)).hom := by
+        (RingEquiv.algebraMap_comp_of_compat σ.toRingEquiv σ' h) D.toFrobeniusModuleCat
+          (RingEquiv.algAutCongr_smul_apply σ.toRingEquiv σ' h)).hom := by
   rw [linearizationGaloisDescentInverseIso_hom, ← linearizationEquivalence_functor_map_hom]
   -- The left side is the underlying map of a composite in the full subcategory
   -- (`ObjectProperty.FullSubcategory.comp_hom`), for the composite equivalence.
@@ -144,8 +144,8 @@ theorem linearizationFunctor_map_galoisDescentEquivalence_unitIso_inv_app
           ((galoisDescentEquivalence σ σ' h).functor.obj D)).inv ≫
         (linearizationFunctor σ).map ((galoisDescentEquivalence σ σ' h).unitIso.inv.app D) =
       (descendOfExtendScalarsIso (L ≃ₐ[K] L) (σ.toRingEquiv.algAutCongr σ' h)
-        (algebraMap_comp_of_compat σ.toRingEquiv σ' h) D.toFrobeniusModuleCat
-          (algAutCongr_smul_apply σ.toRingEquiv σ' h)).inv := by
+        (RingEquiv.algebraMap_comp_of_compat σ.toRingEquiv σ' h) D.toFrobeniusModuleCat
+          (RingEquiv.algAutCongr_smul_apply σ.toRingEquiv σ' h)).inv := by
   rw [linearizationGaloisDescentInverseIso_inv, ← linearizationEquivalence_functor_map_hom]
   -- As for the unit: the left side is the underlying map of a composite in the full subcategory.
   exact (congrArg (·.hom) (Equivalence.counitInv_app_comp_functor_map_trans_unitInv_app
@@ -158,12 +158,12 @@ scalar extension of `linearizationGaloisDescentInverseIso`. -/
     (M : FiniteGalDescentCat σ.toRingEquiv σ' h) :
     ((galoisDescentEquivalence σ σ' h).counitIso.hom.app M).hom.hom =
       (extendScalars (algebraMap K L)
-          (algebraMap_comp_of_compat σ.toRingEquiv σ' h)).map
+          (RingEquiv.algebraMap_comp_of_compat σ.toRingEquiv σ' h)).map
             (linearizationGaloisDescentInverseIso σ σ' h M).hom ≫
-        (M.obj.data.descendIso (algebraMap_comp_of_compat σ.toRingEquiv σ' h)).hom := by
+        (M.obj.data.descendIso (RingEquiv.algebraMap_comp_of_compat σ.toRingEquiv σ' h)).hom := by
   rw [linearizationGaloisDescentInverseIso_hom,
     ← finiteGaloisDescentEquivalence_counitIso_hom_app_hom_hom
-      (hτ := algAutCongr_smul_apply σ.toRingEquiv σ' h)]
+      (hτ := RingEquiv.algAutCongr_smul_apply σ.toRingEquiv σ' h)]
   -- The right side is the underlying map of a composite of equivariant maps, where the functor
   -- acts on morphisms by `finiteGaloisDescentEquivalence_functor_map_hom`.
   exact congrArg (·.hom.hom) (Equivalence.trans_counit_app (linearizationEquivalence σ)
@@ -174,13 +174,13 @@ comparison `L ⊗ Mᴳ ≅ M`, before the scalar extension of `linearizationGalo
 @[simp] theorem galoisDescentEquivalence_counitIso_inv_app_hom_hom
     (M : FiniteGalDescentCat σ.toRingEquiv σ' h) :
     ((galoisDescentEquivalence σ σ' h).counitIso.inv.app M).hom.hom =
-      (M.obj.data.descendIso (algebraMap_comp_of_compat σ.toRingEquiv σ' h)).inv ≫
+      (M.obj.data.descendIso (RingEquiv.algebraMap_comp_of_compat σ.toRingEquiv σ' h)).inv ≫
         (extendScalars (algebraMap K L)
-          (algebraMap_comp_of_compat σ.toRingEquiv σ' h)).map
+          (RingEquiv.algebraMap_comp_of_compat σ.toRingEquiv σ' h)).map
             (linearizationGaloisDescentInverseIso σ σ' h M).inv := by
   rw [linearizationGaloisDescentInverseIso_inv,
     ← finiteGaloisDescentEquivalence_counitIso_inv_app_hom_hom
-      (hτ := algAutCongr_smul_apply σ.toRingEquiv σ' h)]
+      (hτ := RingEquiv.algAutCongr_smul_apply σ.toRingEquiv σ' h)]
   -- As for the counit: the right side is the underlying map of a composite of equivariant maps.
   exact congrArg (·.hom.hom) (Equivalence.trans_counitInv_app (linearizationEquivalence σ)
     (finiteGalDescentEquivalence σ.toRingEquiv σ' h) M)
