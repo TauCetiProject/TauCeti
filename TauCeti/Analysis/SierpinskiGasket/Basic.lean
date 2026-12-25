@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Affine.AddTorsor
 public import Mathlib.LinearAlgebra.AffineSpace.MidpointZero
-public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Basic
+public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Basic
 
 /-!
 # Corner contractions of the Sierpiński gasket
@@ -17,7 +17,8 @@ public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Basic
 The half-scale similitudes `cellMap` form the iterated function system `sierpinskiIFS` whose
 attractor is the Sierpiński gasket. This file records their exact distance scaling, Lipschitz
 bound, injectivity, fixed corners, and agreement at shared edge midpoints; the fixed corners lie
-in every attractor of the system (`corner_mem_of_isAttractor`). The three side midpoints, where
+in every attractor of the system (`corner_mem_of_isAttractor`), and the system is a similarity
+system (`isSimilarity_sierpinskiIFS`). The three side midpoints, where
 the cells of level `1` meet, are distinct and are not corners.
 -/
 
@@ -131,6 +132,10 @@ theorem sierpinskiIFS_apply (i : Fin 3) : sierpinskiIFS i = cellMap i :=
 @[simp]
 theorem sierpinskiIFS_ratio (i : Fin 3) : sierpinskiIFS.ratio i = 1 / 2 :=
   (rfl)
+
+/-- The Sierpiński system is a similarity system: each cell map halves all distances. -/
+theorem isSimilarity_sierpinskiIFS : sierpinskiIFS.IsSimilarity :=
+  ⟨fun i x y ↦ by rw [sierpinskiIFS_apply, dist_cellMap, sierpinskiIFS_ratio]; push_cast; ring⟩
 
 /-- A constant word fixes the corresponding corner. -/
 @[simp]

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Convex.Topology
 public import TauCeti.Analysis.SierpinskiGasket.Basic
-public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Basic
 
 /-!
 # Separation of cells of the Sierpiński gasket
@@ -248,13 +247,9 @@ theorem exists_common_corner_of_mem_inter {w v : List (Fin 3)} (hlen : w.length 
     ⟨mem_image_of_mem _ (hc i), ⟨corner j, hc j, he.symm⟩⟩
   exact ⟨i, j, hi, hi.trans he⟩
 
-/-- The Sierpiński system is a similarity system: each cell map halves all distances. -/
-theorem isSimilarity_sierpinskiIFS : sierpinskiIFS.IsSimilarity :=
-  ⟨fun i x y ↦ by rw [sierpinskiIFS_apply, dist_cellMap, sierpinskiIFS_ratio]; push_cast; ring⟩
-
-/-- A point of the solid triangle other than a corner determines its solid cell: if its images
-under two words of the same length coincide with images of points of the triangle, the words are
-equal. -/
+/-- A point of a solid cell that is not one of its corners determines the cell among those of its
+level: if `x` and `y` lie in the solid triangle, `x` is not a corner, and `F_w x = F_v y` for words
+`w` and `v` of the same length, then `w = v`. -/
 theorem eq_of_wordMap_eq_wordMap {w v : List (Fin 3)} (hlen : w.length = v.length) {x y : Plane}
     (hx : x ∈ convexHull ℝ (range corner)) (hy : y ∈ convexHull ℝ (range corner))
     (hxc : x ∉ range corner) (h : sierpinskiIFS.wordMap w x = sierpinskiIFS.wordMap v y) :

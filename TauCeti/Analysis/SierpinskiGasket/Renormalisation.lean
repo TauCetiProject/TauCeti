@@ -107,27 +107,33 @@ theorem energy_succ_eq_iff (m : ℕ) (g : Plane → ℝ) :
 
 /-! ### The rule extension -/
 
-open Classical in
 /-- The extension of `f` from the vertices `V_m` to `V_(m+1)` by the `(2/5, 2/5, 1/5)` rule. At the
 image `F_w(midpoint(pᵢ₊₁, pᵢ₊₂))` of a side midpoint under a word `w` of length `m` it takes the
 value `(2/5) (f(F_w pᵢ₊₁) + f(F_w pᵢ₊₂)) + (1/5) f(F_w pᵢ)`; at every other point it agrees
 with `f`. These points are distinct for distinct pairs `(w, i)` (`wordMap_midpoint_injective`),
 so the value is well defined. -/
-def ruleExtension (m : ℕ) (f : Plane → ℝ) : Plane → ℝ := fun x ↦
-  if h : ∃ p : (Fin m → Fin 3) × Fin 3,
-      sierpinskiIFS.wordMap (List.ofFn p.1) (midpoint ℝ (corner (p.2 + 1)) (corner (p.2 + 2))) = x
-  then
-    2 / 5 * (f (sierpinskiIFS.wordMap (List.ofFn h.choose.1) (corner (h.choose.2 + 1))) +
-      f (sierpinskiIFS.wordMap (List.ofFn h.choose.1) (corner (h.choose.2 + 2)))) +
-    1 / 5 * f (sierpinskiIFS.wordMap (List.ofFn h.choose.1) (corner h.choose.2))
-  else f x
+def ruleExtension (m : ℕ) (f : Plane → ℝ) : Plane → ℝ :=
+  Function.extend
+    (fun p : (Fin m → Fin 3) × Fin 3 ↦
+      sierpinskiIFS.wordMap (List.ofFn p.1) (midpoint ℝ (corner (p.2 + 1)) (corner (p.2 + 2))))
+    (fun p ↦ 2 / 5 * (f (sierpinskiIFS.wordMap (List.ofFn p.1) (corner (p.2 + 1))) +
+        f (sierpinskiIFS.wordMap (List.ofFn p.1) (corner (p.2 + 2)))) +
+      1 / 5 * f (sierpinskiIFS.wordMap (List.ofFn p.1) (corner p.2)))
+    f
+
+/-- The rule extension agrees with `f` at every point that is not the image of a side midpoint
+under a word of length `m`. -/
+theorem ruleExtension_of_forall_ne {m : ℕ} {f : Plane → ℝ} {x : Plane}
+    (h : ∀ (w : Fin m → Fin 3) (i : Fin 3),
+      sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 1)) (corner (i + 2))) ≠ x) :
+    ruleExtension m f x = f x :=
+  Function.extend_apply' _ _ _ fun ⟨p, hp⟩ ↦ h p.1 p.2 hp
 
 /-- The rule extension agrees with `f` on the vertices of level `m`. -/
+@[simp]
 theorem ruleExtension_of_mem_vertices {m : ℕ} {f : Plane → ℝ} {x : Plane} (hx : x ∈ vertices m) :
-    ruleExtension m f x = f x := by
-  rw [ruleExtension, dite_eq_right]
-  rintro ⟨p, rfl⟩
-  exact wordMap_midpoint_notMem_vertices p.1 p.2 hx
+    ruleExtension m f x = f x :=
+  ruleExtension_of_forall_ne fun w i h ↦ wordMap_midpoint_notMem_vertices w i (h ▸ hx)
 
 /-- The value of the rule extension at the image of a side midpoint is given by the
 `(2/5, 2/5, 1/5)` rule. -/
@@ -137,16 +143,12 @@ theorem ruleExtension_wordMap_midpoint (m : ℕ) (f : Plane → ℝ) (w : Fin m 
         (sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 1)) (corner (i + 2)))) =
       2 / 5 * (f (sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 1))) +
         f (sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 2)))) +
-      1 / 5 * f (sierpinskiIFS.wordMap (List.ofFn w) (corner i)) := by
-  have h : ∃ p : (Fin m → Fin 3) × Fin 3,
-      sierpinskiIFS.wordMap (List.ofFn p.1) (midpoint ℝ (corner (p.2 + 1)) (corner (p.2 + 2))) =
-        sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 1)) (corner (i + 2))) :=
-    ⟨(w, i), rfl⟩
-  have hp : h.choose = (w, i) := wordMap_midpoint_injective m h.choose_spec
-  rw [ruleExtension, dite_eq_left h, hp]
+      1 / 5 * f (sierpinskiIFS.wordMap (List.ofFn w) (corner i)) :=
+  (wordMap_midpoint_injective m).extend_apply _ _ (w, i)
 
 /-- **The rule extension keeps the energy.** Its level-`(m + 1)` energy is the level-`m` energy
 of `f`. -/
+@[simp]
 theorem energy_succ_ruleExtension (m : ℕ) (f : Plane → ℝ) :
     energy (m + 1) (ruleExtension m f) = energy m f := by
   have hv (w : Fin m → Fin 3) (j : Fin 3) :
