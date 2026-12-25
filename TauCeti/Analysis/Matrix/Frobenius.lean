@@ -69,6 +69,8 @@ and the inner product together.
 * `Matrix.frobenius_norm_add_one_sq_sub_norm_sub_one_sq` — `‖M + 1‖² - ‖M - 1‖² = 4 Re tr M`.
 * `Matrix.frobenius_norm_unique` — the Frobenius norm of a matrix with a single entry is the norm
   of that entry.
+* `Matrix.frobenius_norm_sq_smul_one` — the squared Frobenius norm of the scalar matrix `c • 1` is
+  `card n * ‖c‖ ^ 2`.
 * `Matrix.IsHermitian.exists_add_orthogonal`: a Hermitian matrix splits into Hermitian parts in a
   subspace stable under the conjugate transpose and orthogonal to it.
 * `Matrix.IsHermitian.frobenius_real_inner_eq_zero_of_conjTranspose_eq_neg` — a Hermitian and a
@@ -469,6 +471,11 @@ theorem frobenius_norm_unique [SeminormedAddCommGroup E] [Unique m] [Unique n]
     (A : Matrix m n E) : ‖A‖ = ‖A default default‖ := by
   rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), frobenius_norm_sq_eq_sum_norm_sq]
   simp
+
+/-- The squared Frobenius norm of the scalar matrix `c • 1` is `card n * ‖c‖ ^ 2`. -/
+theorem frobenius_norm_sq_smul_one {R : Type*} [SeminormedRing R] [DecidableEq n] (c : R) :
+    ‖c • (1 : Matrix n n R)‖ ^ 2 = Fintype.card n * ‖c‖ ^ 2 := by
+  simp [frobenius_norm_sq_eq_sum_norm_sq, Matrix.one_apply, apply_ite]
 
 /-- Each squared entry norm is at most the squared Frobenius norm. -/
 theorem norm_apply_sq_le_frobenius_norm_sq [SeminormedAddCommGroup E] (A : Matrix m n E) (i : m)
