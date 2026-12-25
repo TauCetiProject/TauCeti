@@ -37,6 +37,7 @@ the cocone through `Δ[2] ⋆ Δ[0] ≅ Δ[3]`.
 * `SSet.square.coconeIso`: the isomorphism `Λ[2, 0] ⋆ Δ[0] ≅ Δ[1] ⊗ Δ[1]`.
 * `SSet.square.spanIso`, `SSet.square.cospanIso`: the isomorphisms `Δ[0] ⋆ ∂Δ[1] ≅ Λ[2, 0]` and
   `∂Δ[1] ⋆ Δ[0] ≅ Λ[2, 2]`.
+* `SSet.square.underIso`: the isomorphism `(Δ[0] ⋆ ∂Δ[1]) ⋆ Δ[0] ≅ Δ[1] ⊗ Δ[1]`.
 * `SSet.square.point`: the point `(a, b)` of `Δ[1] ⊗ Δ[1]`.
 * `SSet.square.diagonal f`: the diagonal square `(a, b) ↦ f (a ⊓ b)` of an edge `f`, whose edges
   into `(1, 1)` are `f` and whose edges out of `(0, 0)` are identities
@@ -61,9 +62,14 @@ the cocone through `Δ[2] ⋆ Δ[0] ≅ Δ[3]`.
   associator of the join.
 * `SSet.square.inr_comp_spanIso_hom_comp_inl_comp_coconeIso_hom`: under these descriptions, `∂Δ[1]`
   consists of the vertices `(1, 0)` and `(0, 1)`.
+* `SSet.square.inl_comp_inl_comp_underIso_hom`, `SSet.square.inr_comp_underIso_hom`,
+  `SSet.square.ι_one_comp_inr_comp_inl_comp_underIso_hom`: the vertices `(0, 0)`, `(1, 1)` and
+  `(1, 0)` of the square in `(Δ[0] ⋆ ∂Δ[1]) ⋆ Δ[0]`.
 * `SSet.square.stdSimplexIso_inv_comp_map_const_comp_coconeIso_hom`: the edge of the cocone from the
   vertex `2` of the span to the cone point is the edge of the square from `(0, 1)` to `(1, 1)`.
 * `SSet.square.app_point`: the vertex `(a, b)` of a square is its value at the point `(a, b)`.
+* `SSet.square.inr_comp_coneIso_hom_app_vertex`: the vertices of the base `Λ[2, 2]` of the cone are
+  the points `(1, 0)`, `(0, 1)` and `(1, 1)`.
 * `SSet.square.vertex_flip`, `SSet.square.edgeFst_flip_edge`, `SSet.square.edgeSnd_flip_edge`:
   transposing a square interchanges the coordinates of its vertices and its edges in the two
   directions.
@@ -728,6 +734,43 @@ lemma inr_comp_spanIso_hom_comp_inl_comp_coconeIso_hom :
     -- Evaluate the face of Δ[1] and the two-entry vertex map.
     rfl
 
+/-- The square as the cocone `(Δ[0] ⋆ ∂Δ[1]) ⋆ Δ[0]` under its span, the cone `Δ[0] ⋆ ∂Δ[1]`
+on the corners `(1, 0)` and `(0, 1)`. -/
+noncomputable def underIso : join (join Δ[0] ∂Δ[1]) Δ[0] ≅ (Δ[1] ⊗ Δ[1] : SSet.{u}) :=
+  { hom := join.map spanIso.hom (𝟙 _)
+    inv := join.map spanIso.inv (𝟙 _)
+    hom_inv_id := by simp [← join.map_comp]
+    inv_hom_id := by simp [← join.map_comp] } ≪≫ coconeIso
+
+/-- `SSet.square.underIso` is `SSet.square.coconeIso`, read along `SSet.square.spanIso`. -/
+@[reassoc]
+lemma underIso_hom : underIso.{u}.hom = join.map spanIso.hom (𝟙 _) ≫ coconeIso.hom :=
+  (rfl)
+
+/-- The innermost cone point of `(Δ[0] ⋆ ∂Δ[1]) ⋆ Δ[0]` is the vertex `(0, 0)` of the square. -/
+@[reassoc (attr := simp)]
+lemma inl_comp_inl_comp_underIso_hom : join.inl _ _ ≫ join.inl _ _ ≫ underIso.hom =
+    CartesianMonoidalCategory.lift (stdSimplex.δ 1) (stdSimplex.{u}.δ 1) := by
+  have h := join.inl _ _ ≫= join.inl _ _ ≫= map_spanIso_hom_comp_coconeIso_hom.{u}
+  rw [← underIso_hom] at h
+  simpa only [join.inl_inl_associator_hom_assoc, join.inl_map_assoc, Category.id_comp,
+    inl_comp_coneIso_hom] using h
+
+/-- The final cone point of `(Δ[0] ⋆ ∂Δ[1]) ⋆ Δ[0]` is the vertex `(1, 1)` of the square. -/
+@[reassoc (attr := simp)]
+lemma inr_comp_underIso_hom : join.inr _ _ ≫ underIso.hom =
+    CartesianMonoidalCategory.lift (stdSimplex.δ 0) (stdSimplex.{u}.δ 0) := by
+  rw [underIso_hom, join.inr_map_assoc, Category.id_comp, inr_comp_coconeIso_hom]
+
+/-- The vertex `0` of `∂Δ[1]` in `(Δ[0] ⋆ ∂Δ[1]) ⋆ Δ[0]` is the vertex `(1, 0)` of the square. -/
+@[reassoc (attr := simp)]
+lemma ι_one_comp_inr_comp_inl_comp_underIso_hom :
+    boundary.ι 1 ≫ join.inr _ _ ≫ join.inl _ _ ≫ underIso.hom =
+      CartesianMonoidalCategory.lift (stdSimplex.δ 0) (stdSimplex.{u}.δ 1) := by
+  have h := boundary.ι 1 ≫= inr_comp_spanIso_hom_comp_inl_comp_coconeIso_hom.{u}
+  rw [boundary.ι_one_comp_descOne, Equiv.symm_apply_apply] at h
+  rw [underIso_hom, join.inl_map_assoc, h]
+
 open CartesianMonoidalCategory in
 /-- The edge of the cocone `Λ[2, 0] ⋆ Δ[0]` from the vertex `2` of the span to the cone point is the
 edge of the square from `(0, 1)` to `(1, 1)`. -/
@@ -814,6 +857,28 @@ lemma lift_const_id_app_vertex (a b : Fin 2) :
       (stdSimplex.obj₀Equiv.symm b) = point a b :=
   Prod.ext (stdSimplex.ext _ _ fun j ↦ stdSimplex.const_app_apply a
     (stdSimplex.obj₀Equiv.{u}.symm b) j) rfl
+
+/-- The vertices of the base of the cone `Δ[0] ⋆ Λ[2, 2]` are the points `(1, 0)`, `(0, 1)` and
+`(1, 1)` of the square. -/
+lemma inr_comp_coneIso_hom_app_vertex (w : (Λ[2, 2] : SSet.{u}) _⦋0⦌) :
+    (join.inr _ _ ≫ coneIso.hom).app _ w = ![point 1 0, point 0 1, point 1 1] (w.val 0) := by
+  have h₁ (a : Fin 2) : (join.inr _ _ ≫ coneIso.hom).app _ ((horn.ι 2 1 (by decide)).app _
+      (stdSimplex.obj₀Equiv.symm a)) = point.{u} 1 a := by
+    rw [← NatTrans.comp_app_apply, ι_one_comp_inr_comp_coneIso_hom, lift_const_id_app_vertex]
+  have h₀ (a : Fin 2) : (join.inr _ _ ≫ coneIso.hom).app _ ((horn.ι 2 0 (by decide)).app _
+      (stdSimplex.obj₀Equiv.symm a)) = point.{u} a 1 := by
+    rw [← NatTrans.comp_app_apply, ι_zero_comp_inr_comp_coneIso_hom, lift_id_const_app_vertex]
+  have hw (i : Fin 3) (z : (Λ[2, 2] : SSet.{u}) _⦋0⦌) (hz : z.val 0 = i) (hi : w.val 0 = i) :
+      w = z := by
+    apply Subtype.ext
+    ext j
+    obtain rfl := Fin.fin_one_eq_zero j
+    exact congrArg Fin.val (hi.trans hz.symm)
+  generalize hi : w.val 0 = i
+  fin_cases i
+  · exact (congrArg _ (hw 0 _ (by rfl) hi)).trans (h₁ 0)
+  · exact (congrArg _ (hw 1 _ (by rfl) hi)).trans (h₀ 0)
+  · exact (congrArg _ (hw 2 _ (by rfl) hi)).trans (h₁ 1)
 
 /-- Transposing a square interchanges its two vertex coordinates. -/
 @[simp]

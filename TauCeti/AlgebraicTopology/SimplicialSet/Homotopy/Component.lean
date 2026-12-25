@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
-public import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
-public import Mathlib.AlgebraicTopology.SimplicialSet.HomotopyCat
-import Mathlib.AlgebraicTopology.SimplicialSet.FundamentalGroupoid.Homotopy
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Edge
 
 /-!
 # The components of a homotopy
@@ -49,35 +48,6 @@ universe u
 open CategoryTheory MonoidalCategory MonoidalClosed CartesianMonoidalCategory Simplicial
 
 namespace SSet
-
-namespace HomotopyCategory
-
-variable {X : SSet.{u}}
-
-/-- Two pairs of edges with the same underlying `1`-simplices have equal classes at the same
-time. -/
-lemma homMk_eq_homMk_iff_of_edge_eq {x y x' y' : X _⦋0⦌} {a b : X.Edge x y}
-    {a' b' : X.Edge x' y'} (ha : a.edge = a'.edge) (hb : b.edge = b'.edge) :
-    homMk a = homMk b ↔ homMk a' = homMk b' := by
-  obtain rfl : x = x' := by rw [← a.src_eq, ← a'.src_eq, ha]
-  obtain rfl : y = y' := by rw [← a.tgt_eq, ← a'.tgt_eq, ha]
-  rw [Edge.ext ha, Edge.ext hb]
-
-/-- Two squares of edges with the same underlying `1`-simplices commute at the same time in the
-homotopy category. -/
-lemma homMk_comp_homMk_eq_iff_of_edge_eq {x y z w x' y' z' w' : X _⦋0⦌}
-    {a : X.Edge x y} {b : X.Edge y w} {c : X.Edge x z} {d : X.Edge z w}
-    {a' : X.Edge x' y'} {b' : X.Edge y' w'} {c' : X.Edge x' z'} {d' : X.Edge z' w'}
-    (ha : a.edge = a'.edge) (hb : b.edge = b'.edge) (hc : c.edge = c'.edge)
-    (hd : d.edge = d'.edge) :
-    homMk a ≫ homMk b = homMk c ≫ homMk d ↔ homMk a' ≫ homMk b' = homMk c' ≫ homMk d' := by
-  obtain rfl : x = x' := by rw [← a.src_eq, ← a'.src_eq, ha]
-  obtain rfl : y = y' := by rw [← a.tgt_eq, ← a'.tgt_eq, ha]
-  obtain rfl : z = z' := by rw [← c.tgt_eq, ← c'.tgt_eq, hc]
-  obtain rfl : w = w' := by rw [← d.tgt_eq, ← d'.tgt_eq, hd]
-  rw [Edge.ext ha, Edge.ext hb, Edge.ext hc, Edge.ext hd]
-
-end HomotopyCategory
 
 namespace Homotopy
 
@@ -162,13 +132,8 @@ of `e` under `g`. -/
 lemma homMk_map_comp_homMk_component (H : Homotopy f g) {v w : K _⦋0⦌} (e : K.Edge v w) :
     homMk (e.map f) ≫ homMk (H.component w) = homMk (H.component v) ≫ homMk (e.map g) := by
   have hc (v : K _⦋0⦌) :
-      H.component v = Edge.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy v := by
-    refine Edge.ext ?_
-    rw [component_edge_eq_app, Edge.ofSimplicialObjectHomotopy_edge,
-      toSimplicialObjectHomotopy_h_apply]
-    refine congrArg (H.h.app _) (Prod.ext (verticalEdge_fst v) ((verticalEdge_snd v).trans ?_))
-    ext i
-    fin_cases i <;> rfl
+      H.component v = Edge.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy v :=
+    Edge.ext ((H.component_edge_eq_app v).trans (H.ofSimplicialObjectHomotopy_edge_eq v).symm)
   rw [hc, hc, homMk_comp_homMk (Edge.CompStruct.ofSimplicialObjectHomotopy _ e),
     homMk_comp_homMk (Edge.CompStruct.ofSimplicialObjectHomotopy' _ e)]
 

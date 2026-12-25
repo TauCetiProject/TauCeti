@@ -202,6 +202,8 @@ theorem connectingHom_comp_shift_map (hs : IsCofiberSquare f σ) (hs' : IsCofibe
 
 /-! ### The triangle of a cofibre square -/
 
+-- The body is exposed because statements about morphisms of triangles, such as `triangleMap_hom₁`
+-- and `exists_triangle_hom`, typecheck only if the objects of the triangle unfold.
 /-- The **triangle of a cofibre square** `σ` of `f : x ⟶ y`: the triangle
 `x ⟶ y ⟶ cofib f ⟶ x⟦1⟧` in the homotopy category. -/
 @[expose, simps!]
@@ -299,6 +301,8 @@ end IsCofiberSquare
 
 namespace Edge
 
+-- The body is exposed because the statements of `cofiberTriangle_mor₂`, `cofiberTriangle_mor₃` and
+-- `exists_cofiberTriangle_hom` typecheck only if the first two objects unfold.
 /-- The **cofibre triangle** `x ⟶ y ⟶ cofib f ⟶ x⟦1⟧` of an edge `f : x ⟶ y` of a stable
 quasicategory, in the homotopy category: the triangle of the chosen cofibre square of `f`. -/
 @[expose, simps! obj₁ obj₂ mor₁]

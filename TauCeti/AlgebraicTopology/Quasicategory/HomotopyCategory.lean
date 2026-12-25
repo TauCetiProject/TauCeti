@@ -40,7 +40,10 @@ For arbitrary simplicial sets, two edges with the same underlying `1`-simplex ha
 up to identifications of their endpoints
 (`SSet.HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom`,
 `SSet.HomotopyCategory.homMk_ofEq`), in particular up to an isomorphism of their targets when they
-have the same source (`SSet.HomotopyCategory.exists_iso_of_edge_eq`). A degenerate edge has the
+have the same source (`SSet.HomotopyCategory.exists_iso_of_edge_eq`). Hence equalities of classes of
+edges, and commutativity of squares of edges, depend only on the underlying `1`-simplices
+(`SSet.HomotopyCategory.homMk_eq_homMk_iff_of_edge_eq`,
+`SSet.HomotopyCategory.homMk_comp_homMk_eq_iff_of_edge_eq`). A degenerate edge has the
 class of an identity (`SSet.HomotopyCategory.homMk_eq_eqToHom`), and the induced functors of
 homotopy categories preserve identities and composition
 (`SSet.mapHomotopyCategory_id`, `SSet.mapHomotopyCategory_comp`). The image of a degenerate edge
@@ -384,6 +387,29 @@ lemma congr_eqToHom_comp_homMk_comp_eqToHom {V : SSet.{u}} {a b : V.HomotopyCate
   obtain rfl : y = y' := by rw [← e.tgt_eq, ← e'.tgt_eq, h]
   obtain rfl : e = e' := by cases e; cases e'; cases h; rfl
   rfl
+
+/-- Two pairs of edges with the same underlying `1`-simplices have equal classes at the same
+time. -/
+lemma homMk_eq_homMk_iff_of_edge_eq {X : SSet.{u}} {x y x' y' : X _⦋0⦌}
+    {a b : X.Edge x y} {a' b' : X.Edge x' y'} (ha : a.edge = a'.edge) (hb : b.edge = b'.edge) :
+    homMk a = homMk b ↔ homMk a' = homMk b' := by
+  obtain rfl : x = x' := by rw [← a.src_eq, ← a'.src_eq, ha]
+  obtain rfl : y = y' := by rw [← a.tgt_eq, ← a'.tgt_eq, ha]
+  rw [Edge.ext ha, Edge.ext hb]
+
+/-- Two squares of edges with the same underlying `1`-simplices commute at the same time in the
+homotopy category. -/
+lemma homMk_comp_homMk_eq_iff_of_edge_eq {X : SSet.{u}} {x y z w x' y' z' w' : X _⦋0⦌}
+    {a : X.Edge x y} {b : X.Edge y w} {c : X.Edge x z} {d : X.Edge z w}
+    {a' : X.Edge x' y'} {b' : X.Edge y' w'} {c' : X.Edge x' z'} {d' : X.Edge z' w'}
+    (ha : a.edge = a'.edge) (hb : b.edge = b'.edge) (hc : c.edge = c'.edge)
+    (hd : d.edge = d'.edge) :
+    homMk a ≫ homMk b = homMk c ≫ homMk d ↔ homMk a' ≫ homMk b' = homMk c' ≫ homMk d' := by
+  obtain rfl : x = x' := by rw [← a.src_eq, ← a'.src_eq, ha]
+  obtain rfl : y = y' := by rw [← a.tgt_eq, ← a'.tgt_eq, ha]
+  obtain rfl : z = z' := by rw [← c.tgt_eq, ← c'.tgt_eq, hc]
+  obtain rfl : w = w' := by rw [← d.tgt_eq, ← d'.tgt_eq, hd]
+  rw [Edge.ext ha, Edge.ext hb, Edge.ext hc, Edge.ext hd]
 
 /-- Two edges out of `x` with the same `1`-simplex agree in the homotopy category up to an
 isomorphism of their targets. It serves to compare edges whose targets are equal, but not by

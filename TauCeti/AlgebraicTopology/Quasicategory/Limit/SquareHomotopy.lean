@@ -202,28 +202,6 @@ theorem IsPushoutSquare.exists_homotopy_of_isTerminalVertex {x y x' y' o : C _�
     ← yonedaEquiv_δ_rev]
   exact L'.component_edge_of_whiskerRight_comp _ hL₁
 
-/-- The vertices of the base of the cone `Δ[0] ⋆ Λ[2, 2]` are the points `(1, 0)`, `(0, 1)` and
-`(1, 1)` of the square. -/
-private lemma square.inr_comp_coneIso_hom_app_vertex (w : (Λ[2, 2] : SSet.{u}) _⦋0⦌) :
-    (join.inr _ _ ≫ coneIso.hom).app _ w = ![point 1 0, point 0 1, point 1 1] (w.val 0) := by
-  have h₁ (a : Fin 2) : (join.inr _ _ ≫ coneIso.hom).app _ ((horn.ι 2 1 (by decide)).app _
-      (stdSimplex.obj₀Equiv.symm a)) = point.{u} 1 a := by
-    rw [← NatTrans.comp_app_apply, ι_one_comp_inr_comp_coneIso_hom, lift_const_id_app_vertex]
-  have h₀ (a : Fin 2) : (join.inr _ _ ≫ coneIso.hom).app _ ((horn.ι 2 0 (by decide)).app _
-      (stdSimplex.obj₀Equiv.symm a)) = point.{u} a 1 := by
-    rw [← NatTrans.comp_app_apply, ι_zero_comp_inr_comp_coneIso_hom, lift_id_const_app_vertex]
-  have hw (i : Fin 3) (z : (Λ[2, 2] : SSet.{u}) _⦋0⦌) (hz : z.val 0 = i) (hi : w.val 0 = i) :
-      w = z := by
-    apply Subtype.ext
-    ext j
-    obtain rfl := Fin.fin_one_eq_zero j
-    exact congrArg Fin.val (hi.trans hz.symm)
-  generalize hi : w.val 0 = i
-  fin_cases i
-  · exact (congrArg _ (hw 0 _ (by rfl) hi)).trans (h₁ 0)
-  · exact (congrArg _ (hw 1 _ (by rfl) hi)).trans (h₀ 0)
-  · exact (congrArg _ (hw 2 _ (by rfl) hi)).trans (h₁ 1)
-
 /-- **The component classes of a natural transformation to a pullback square are determined by the
 one at `(1, 1)`** when the vertices `(1, 0)` and `(0, 1)` of its source are initial: if two natural
 transformations have components of the same class at `(1, 1)`, then their components at every vertex
@@ -264,28 +242,6 @@ theorem IsPullbackSquare.homMk_vertexComponent_eq {τ τ' : Δ[1] ⊗ Δ[1] ⟶ 
       ((Homotopy.homMk_component_eq_iff _ _ (coneIso.inv.app _ (point a b))).2 (by rw [key])))
   rw [← NatTrans.comp_app_apply, Iso.inv_hom_id, NatTrans.id_app, ConcreteCategory.id_apply]
 
-/-- The square as the cocone `(Δ[0] ⋆ ∂Δ[1]) ⋆ Δ[0]` under its span. -/
-private noncomputable abbrev underIso :
-    join (join Δ[0] ∂Δ[1]) Δ[0] ≅ (Δ[1] ⊗ Δ[1] : SSet.{u}) :=
-  { hom := join.map spanIso.hom (𝟙 _)
-    inv := join.map spanIso.inv (𝟙 _)
-    hom_inv_id := by simp [← join.map_comp]
-    inv_hom_id := by simp [← join.map_comp] } ≪≫ coconeIso
-
-private lemma inl_comp_inl_comp_underIso_hom : (join.inl _ _ ≫ join.inl _ _) ≫ underIso.hom =
-    lift (stdSimplex.δ 1) (stdSimplex.{u}.δ 1) := by
-  have h := join.inl _ _ ≫= join.inl _ _ ≫= map_spanIso_hom_comp_coconeIso_hom.{u}
-  simp only [join.inl_inl_associator_hom_assoc, join.inl_map_assoc, Category.id_comp,
-    inl_comp_coneIso_hom] at h
-  simpa using h
-
-private lemma ι_one_comp_inr_comp_inl_comp_underIso_hom :
-    (boundary.ι 1 ≫ join.inr _ _ ≫ join.inl _ _) ≫ underIso.hom =
-      lift (stdSimplex.δ 0) (stdSimplex.{u}.δ 1) := by
-  have h := boundary.ι 1 ≫= inr_comp_spanIso_hom_comp_inl_comp_coconeIso_hom.{u}
-  rw [boundary.ι_one_comp_descOne, Equiv.symm_apply_apply] at h
-  simpa using h
-
 omit [Quasicategory C] in
 /-- Compatible morphisms `φ` of the spans and `ψ` of the cospans of two squares with the same
 corners are given by a natural transformation of the squares. Its component at the corner `(1, 0)`
@@ -304,25 +260,29 @@ theorem square.exists_homotopy_of_compatible {p : (∂Δ[1] : SSet.{u}) ⟶ C}
         (mapHomotopyCategory (coslice.π p)).map ψ ≫ eqToHom (congrArg mk (π_toUnder h')) := by
   obtain ⟨f, ε, G, rfl, rfl, h₀, hp, h₁⟩ := hc.exists_homotopy
   let H : Homotopy τ τ' := .mk' (underIso.inv ▷ _ ≫ G.h)
-    (by rw [ι₀_comp_assoc, G.h₀, objEquiv_toUnder]; exact underIso.inv_hom_id_assoc τ)
-    (by rw [ι₁_comp_assoc, G.h₁, objEquiv_toUnder]; exact underIso.inv_hom_id_assoc τ')
+    (by rw [ι₀_comp_assoc, G.h₀, objEquiv_toUnder, ← underIso_hom_assoc,
+      Iso.inv_hom_id_assoc])
+    (by rw [ι₁_comp_assoc, G.h₁, objEquiv_toUnder, ← underIso_hom_assoc,
+      Iso.inv_hom_id_assoc])
   have hG : underIso.hom ▷ _ ≫ H.h = G.h := by
     rw [Homotopy.mk'_h, ← comp_whiskerRight_assoc, Iso.hom_inv_id, id_whiskerRight,
       Category.id_comp]
   have key₀ : (H.component (point 0 0)).edge = (f.map (slice.π p)).edge := by
     rw [← yonedaEquiv_lift_δ_rev]
     refine H.component_edge_of_whiskerRight_comp _
-      ((congrArg (· ▷ _ ≫ H.h) inl_comp_inl_comp_underIso_hom.symm).trans ?_)
+      ((congrArg (· ▷ _ ≫ H.h)
+        ((Category.assoc _ _ _).trans inl_comp_inl_comp_underIso_hom).symm).trans ?_)
     rw [comp_whiskerRight, Category.assoc, hG, h₀]
   have key₁ : (H.component (point 1 1)).edge = (ε.map (coslice.π p)).edge := by
     rw [← yonedaEquiv_lift_δ_rev]
     refine H.component_edge_of_whiskerRight_comp _ ((congrArg (· ▷ _ ≫ H.h)
-      (by simp : join.inr _ _ ≫ underIso.hom = _).symm).trans ?_)
+      inr_comp_underIso_hom.symm).trans ?_)
     rw [comp_whiskerRight, Category.assoc, hG, h₁]
   have key : (H.component (point 1 0)).edge = (Edge.id (vertex τ 1 0)).edge := by
     rw [← yonedaEquiv_lift_δ_rev]
     refine H.component_edge_of_whiskerRight_comp _
-      ((congrArg (· ▷ _ ≫ H.h) ι_one_comp_inr_comp_inl_comp_underIso_hom.symm).trans ?_)
+      ((congrArg (· ▷ _ ≫ H.h) ((Category.assoc _ _ _).trans ((_ ≫= Category.assoc _ _ _).trans
+        ι_one_comp_inr_comp_inl_comp_underIso_hom)).symm).trans ?_)
     have hp' : boundary.ι 1 ≫ p = const (vertex τ 1 0) := by
       rw [← h, corners_def, boundary.ι_one_comp_descOne, yonedaEquiv_symm_zero]
     rw [comp_whiskerRight, Category.assoc, hG, comp_whiskerRight, Category.assoc, hp,
