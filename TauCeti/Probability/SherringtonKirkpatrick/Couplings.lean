@@ -181,13 +181,31 @@ theorem pairFieldMatrix_mul_transpose [Nonempty ι] (β : ℝ) :
 
 /-- **The law of the pair field.** The field `(β / √N) Σ_{{i, j}} g_{ij} σ_i σ_j` of independent
 standard Gaussian couplings, one for each unordered pair `{i, j}` of distinct sites, is the centred
-Gaussian field of covariance `(β² / 2) (N R(x, y)² - 1)`. -/
-theorem map_pairFieldMatrix_stdGaussian [Nonempty ι] (β : ℝ) :
+Gaussian field of covariance `(β² / 2) (N R(x, y)² - 1)`. With no sites both sides are the point
+mass at `0`: there are no couplings, and `multivariateGaussian` of the matrix `-β² / 2`, which is
+not positive semidefinite unless `β = 0`, is a point mass by definition. -/
+theorem map_pairFieldMatrix_stdGaussian (β : ℝ) :
     (stdGaussian (EuclideanSpace ℝ {e : Sym2 ι // ¬ e.IsDiag})).map
         (pairFieldMatrix β ι).toEuclideanLin =
       multivariateGaussian 0
         (Matrix.of fun x y ↦ β ^ 2 / 2 * (Fintype.card ι * spinOverlap x y ^ 2 - 1)) := by
-  rw [Matrix.map_toEuclideanLin_stdGaussian, pairFieldMatrix_mul_transpose]
+  rw [Matrix.map_toEuclideanLin_stdGaussian]
+  cases isEmpty_or_nonempty ι
+  · have h0 : pairFieldMatrix β ι * (pairFieldMatrix β ι).transpose = 0 := by
+      ext x y
+      simp [Matrix.mul_apply]
+    rcases eq_or_ne β 0 with rfl | hβ
+    · congr 1
+      ext x y
+      simp [h0]
+    · rw [h0, TauCeti.Probability.multivariateGaussian_zero_right,
+        multivariateGaussian_of_not_posSemidef]
+      intro h
+      have h1 := h.diag_nonneg (i := isEmptyElim)
+      have h2 : 0 < β ^ 2 := by positivity
+      simp only [Matrix.of_apply, Fintype.card_eq_zero, Nat.cast_zero, zero_mul] at h1
+      linarith
+  · rw [pairFieldMatrix_mul_transpose]
 
 /-- **The pair field and the energy field of the Sherrington–Kirkpatrick mixture.** The pair field
 plus an independent centred Gaussian of variance `β² / 2`, the same for every configuration, has the
