@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.OrientedRel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 public import TauCeti.RingTheory.MennickeSymbol.Dedekind
+import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.Permutation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
@@ -470,15 +471,7 @@ theorem map_ofGL_conj_permutationGL (hs : IsMennickeSymbol s) (σ : Equiv.Perm (
     (hx' : (x' : GL (Fin 2) A) =
       permutationGL σ * (x : GL (Fin 2) A) * (permutationGL σ)⁻¹) :
     s (ofGL x') = s (ofGL x) := by
-  have hσ : σ = 1 ∨ σ = Equiv.swap 0 1 := by
-    have h0 : σ 0 = 0 ∨ σ 0 = 1 := by omega
-    have h1 : σ 1 = 0 ∨ σ 1 = 1 := by omega
-    rcases h0 with h0 | h0 <;> rcases h1 with h1 | h1
-    · exact (zero_ne_one (σ.injective (h0.trans h1.symm))).elim
-    · left; ext i; fin_cases i <;> simp [h0, h1]
-    · right; ext i; fin_cases i <;> simp [h0, h1]
-    · exact (zero_ne_one (σ.injective (h0.trans h1.symm))).elim
-  rcases hσ with rfl | rfl
+  rcases σ.eq_one_or_swap_fin_two with rfl | rfl
   · rw [_root_.map_one, one_mul, inv_one, mul_one] at hx'
     exact congrArg (s ∘ ofGL) (Subtype.ext hx')
   · let w : GL (Fin 2) A := transvectionWeylElement (zero_ne_one : (0 : Fin 2) ≠ 1)
