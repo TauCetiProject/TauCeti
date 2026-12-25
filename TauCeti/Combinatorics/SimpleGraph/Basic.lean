@@ -32,6 +32,9 @@ finite sets.
   `SimpleGraph.fromRel`.
 * `SimpleGraph.symmDiff_adj` and `SimpleGraph.edgeSet_symmDiff`: adjacency in `G₁ ∆ G₂` is given by
   `Xor`, and `(G₁ ∆ G₂).edgeSet = G₁.edgeSet ∆ G₂.edgeSet`.
+* `SimpleGraph.incidenceSet_eq_image_neighborSet`: the edges at `u` are the pairs joining `u` to
+  its neighbours, and `SimpleGraph.edgeSet_inter_incidenceSet_of_le` cuts them out of the edges at
+  `u` of a supergraph.
 * `SimpleGraph.neighborTraces G A`: the subsets `{a ∈ A | G.Adj b a}` of a finite set `A`, for `b`
   a vertex of the whole graph, with `SimpleGraph.mem_neighborTraces` and the restriction law
   `SimpleGraph.image_inter_neighborTraces`.
@@ -145,6 +148,25 @@ theorem symmDiff_adj (G₁ G₂ : SimpleGraph V) (u v : V) :
 theorem edgeSet_symmDiff (G₁ G₂ : SimpleGraph V) :
     (G₁ ∆ G₂).edgeSet = G₁.edgeSet ∆ G₂.edgeSet := by
   simp only [symmDiff_def, edgeSet_sup, edgeSet_sdiff]
+
+/-! ### Incidence sets -/
+
+/-- The edges at `u` are the pairs joining `u` to its neighbours. -/
+theorem incidenceSet_eq_image_neighborSet (G : SimpleGraph V) (u : V) :
+    G.incidenceSet u = Sym2.mkEmbedding u '' G.neighborSet u := by
+  ext e
+  constructor
+  · rintro ⟨he, hue⟩
+    obtain ⟨x, rfl⟩ := Sym2.mem_iff_exists.1 hue
+    exact ⟨x, (mem_neighborSet G u x).2 ((mem_edgeSet G).1 he), rfl⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact (G.mem_incidenceSet u x).2 hx
+
+/-- For a subgraph `G ≤ H`, the edges of `G` among the edges of `H` at `u` are the edges of `G` at
+`u`. -/
+theorem edgeSet_inter_incidenceSet_of_le {G H : SimpleGraph V} (h : G ≤ H) (u : V) :
+    G.edgeSet ∩ H.incidenceSet u = G.incidenceSet u :=
+  Set.ext fun _ => ⟨fun he => ⟨he.1, he.2.2⟩, fun he => ⟨he.1, edgeSet_mono h he.1, he.2⟩⟩
 
 /-! ### Neighbourhood traces -/
 

@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Order.Interval.Finset.Defs
+public import TauCeti.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Tactic.Abel
 
 /-!
 # Comparing finite sums and products after removing one index
@@ -47,6 +49,9 @@ product over the same interval of the subtype without that element, times the re
 * `Fintype.prod_smul_eq_smul_prod_erase_smul`, `Fintype.sum_vadd_eq_vadd_sum_erase_vadd`: scaling
   a family `x` by the product of all entries of `m` scales each `xᵢ` by `mᵢ` and by the product of
   the other entries of `m`.
+* `Finset.sum_eq_add_mul_of_forall_ne`, `Finset.sum_eq_add_add_mul_of_forall_ne`: a sum over a
+  finset of a function that is constant away from one index, or from two distinct indices; these
+  are the one- and two-point cases of `Finset.sum_eq_card_nsmul_add_sum_sub`.
 -/
 
 public section
@@ -164,6 +169,30 @@ theorem prod_mul_mul_eq_prod_mul_mul_of_eq_outside_two {ι M : Type*} [CommMonoi
     prod_congr rfl fun i hi ↦ hout i (mem_of_mem_erase (mem_of_mem_erase hi))
       (ne_of_mem_erase (mem_of_mem_erase hi)) (ne_of_mem_erase hi)]
   ac_rfl
+
+/-- A sum over `s` of a function that is constant, `c`, on `s` away from one index `a ∈ s` is
+`f a + (#s - 1) * c`. -/
+theorem sum_eq_add_mul_of_forall_ne {ι R : Type*} [NonAssocRing R] {s : Finset ι} {a : ι}
+    (ha : a ∈ s) {f : ι → R} {c : R} (hf : ∀ i ∈ s, i ≠ a → f i = c) :
+    ∑ i ∈ s, f i = f a + (#s - 1) * c := by
+  rw [sum_eq_card_nsmul_add_sum_sub (singleton_subset_iff.2 ha) c
+      fun i hi his => hf i hi (notMem_singleton.1 his),
+    sum_singleton, nsmul_eq_mul, sub_mul, one_mul]
+  abel
+
+/-- A sum over `s` of a function that is constant, `c`, on `s` away from two distinct indices
+`a, b ∈ s` is `f a + f b + (#s - 2) * c`. -/
+theorem sum_eq_add_add_mul_of_forall_ne {ι R : Type*} [NonAssocRing R] {s : Finset ι} {a b : ι}
+    (ha : a ∈ s) (hb : b ∈ s) (hab : a ≠ b) {f : ι → R} {c : R}
+    (hf : ∀ i ∈ s, i ≠ a → i ≠ b → f i = c) :
+    ∑ i ∈ s, f i = f a + f b + (#s - 2) * c := by
+  classical
+  rw [sum_eq_card_nsmul_add_sum_sub (insert_subset ha (singleton_subset_iff.2 hb)) c
+      fun i hi his => by
+        simp only [mem_insert, mem_singleton, not_or] at his
+        exact hf i hi his.1 his.2,
+    sum_pair hab, nsmul_eq_mul, sub_mul, two_mul]
+  abel
 
 end Finset
 

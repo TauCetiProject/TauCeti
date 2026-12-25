@@ -43,7 +43,9 @@ disjoint prescribed set are not.
   `setBer(Sym2.diagSetᶜ, p)`;
 * `SimpleGraph.iIndepFun_mem_edgeSet_binomialRandom` — the edge indicators are independent;
 * `SimpleGraph.binomialRandom_setOf_subset_and_disjoint_edgeSet` — the finite pattern law
-  `p ^ #A * (1 - p) ^ #B`;
+  `p ^ #A * (1 - p) ^ #B`, and `SimpleGraph.binomialRandom_setOf_edgeSet_inter_eq` — the
+  edges within a finite set `S` of pairs are those of `A ⊆ S` with probability
+  `p ^ #A * (1 - p) ^ (#S - #A)`;
 * `SimpleGraph.binomialRandom_map_comap` — restriction along an injection, and
   `SimpleGraph.binomialRandom_map_restrictFin` — the initial windows of `G(ℕ, p)`;
 * `SimpleGraph.binomialRandom_setOf_comap_eq` — the probability of a prescribed induced graph;
@@ -168,6 +170,24 @@ theorem binomialRandom_real_setOf_subset_and_disjoint_edgeSet {A B : Finset (Sym
     G(V, p).real {G | (A : Set (Sym2 V)) ⊆ G.edgeSet ∧ Disjoint (B : Set (Sym2 V)) G.edgeSet} =
       (p : ℝ) ^ #A * (1 - p : ℝ) ^ #B := by
   simp [measureReal_def, binomialRandom_setOf_subset_and_disjoint_edgeSet p hA hB hAB]
+
+/-- **Finite edge windows.** For a finite set `S` of non-diagonal pairs and a subset `A` of `S`,
+the pairs of `S` that are edges of `G(V, p)` are exactly those of `A` with probability
+`p ^ #A * (1 - p) ^ (#S - #A)`. -/
+theorem binomialRandom_setOf_edgeSet_inter_eq {S A : Finset (Sym2 V)}
+    (hS : (S : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ) (hAS : A ⊆ S) :
+    G(V, p) {G | G.edgeSet ∩ S = A} =
+      (toNNReal p : ℝ≥0∞) ^ #A * (toNNReal (σ p) : ℝ≥0∞) ^ (#S - #A) :=
+  (binomialRandom_preimage_edgeSet p {s | s ∩ (S : Set (Sym2 V)) = A}).trans
+    (setBernoulli_setOf_inter_eq p hS hAS)
+
+/-- **Finite edge windows.** For a finite set `S` of non-diagonal pairs and a subset `A` of `S`,
+the pairs of `S` that are edges of `G(V, p)` are exactly those of `A` with probability
+`p ^ #A * (1 - p) ^ (#S - #A)`. -/
+theorem binomialRandom_real_setOf_edgeSet_inter_eq {S A : Finset (Sym2 V)}
+    (hS : (S : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ) (hAS : A ⊆ S) :
+    G(V, p).real {G | G.edgeSet ∩ S = A} = (p : ℝ) ^ #A * (1 - p : ℝ) ^ (#S - #A) := by
+  simp [measureReal_def, binomialRandom_setOf_edgeSet_inter_eq p hS hAS]
 
 /-- Two distinct vertices of `G(V, p)` are adjacent with probability `p`. -/
 @[simp]
