@@ -10,7 +10,7 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic.Bounds
 
 /-!
 # Examples: the Strang splitting
@@ -26,34 +26,42 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 public section
 
 open Asymptotics Filter Topology
-open scoped NNReal
+open scoped ContDiff NNReal
 
 namespace TauCeti.Examples.Splitting
 
 /-- The drift `(q, p) ↦ (p, 0)`. -/
 def drift (z : ℝ × ℝ) : ℝ × ℝ := (z.2, 0)
 
+@[simp]
+theorem drift_apply (z : ℝ × ℝ) : drift z = (z.2, 0) := (rfl)
+
 /-- The drift is `1`-Lipschitz. -/
 theorem lipschitzWith_drift : LipschitzWith 1 drift :=
-  LipschitzWith.of_dist_le_mul fun z w ↦ by simp [drift, Prod.dist_eq]
+  LipschitzWith.of_dist_le_mul fun z w ↦ by simp [Prod.dist_eq]
 
 /-- The kick `(q, p) ↦ (0, F q)` of a force `F`. -/
 def kick (F : ℝ → ℝ) (z : ℝ × ℝ) : ℝ × ℝ := (0, F z.1)
+
+@[simp]
+theorem kick_apply (F : ℝ → ℝ) (z : ℝ × ℝ) : kick F z = (0, F z.1) := (rfl)
 
 /-- The kick of a `K`-Lipschitz force is `K`-Lipschitz. -/
 theorem lipschitzWith_kick {F : ℝ → ℝ} {K : ℝ≥0} (hF : LipschitzWith K F) :
     LipschitzWith K (kick F) :=
   LipschitzWith.of_dist_le_mul fun z w ↦ by
-    simpa [kick, Prod.dist_eq] using (hF.dist_le_mul z.1 w.1).trans
+    simpa [Prod.dist_eq] using (hF.dist_le_mul z.1 w.1).trans
       (mul_le_mul_of_nonneg_left (le_max_left _ (dist z.2 w.2)) K.coe_nonneg)
 
-/-- The drift is smooth. -/
-theorem contDiff_drift : ContDiff ℝ 2 drift := by
-  unfold drift; fun_prop
+/-- The drift is `Cⁿ` for every `n`. -/
+theorem contDiff_drift {n : ℕ∞ω} : ContDiff ℝ n drift := by
+  rw [funext drift_apply]
+  fun_prop
 
-/-- The kick of a `C²` force is `C²`. -/
-theorem contDiff_kick {F : ℝ → ℝ} (hF : ContDiff ℝ 2 F) : ContDiff ℝ 2 (kick F) := by
-  unfold kick; fun_prop
+/-- The kick of a `Cⁿ` force is `Cⁿ`. -/
+theorem contDiff_kick {F : ℝ → ℝ} {n : ℕ∞ω} (hF : ContDiff ℝ n F) : ContDiff ℝ n (kick F) := by
+  rw [funext (kick_apply F)]
+  fun_prop
 
 -- The leapfrog method for the pendulum has local error `O(t³)` at every point.
 example (z : ℝ × ℝ) :
@@ -71,7 +79,7 @@ theorem flowOfLipschitz_drift (t : ℝ) (z : ℝ × ℝ) :
     flowOfLipschitz drift lipschitzWith_drift t z = (z.1 + t * z.2, z.2) := by
   have h := eq_flowOfLipschitz lipschitzWith_drift (γ := fun t ↦ (z.1 + t * z.2, z.2))
     (fun s ↦ by
-      simpa [drift] using
+      simpa using
         (((hasDerivAt_id' s).mul_const z.2).const_add z.1).prodMk (hasDerivAt_const s z.2)) t
   simpa using h.symm
 
@@ -80,7 +88,7 @@ theorem flowOfLipschitz_kick {F : ℝ → ℝ} {K : ℝ≥0} (hF : LipschitzWith
     flowOfLipschitz (kick F) (lipschitzWith_kick hF) t z = (z.1, z.2 + t * F z.1) := by
   have h := eq_flowOfLipschitz (lipschitzWith_kick hF) (γ := fun t ↦ (z.1, z.2 + t * F z.1))
     (fun s ↦ by
-      simpa [kick] using
+      simpa using
         (hasDerivAt_const s z.1).prodMk (((hasDerivAt_id' s).mul_const (F z.1)).const_add z.2)) t
   simpa using h.symm
 
@@ -91,7 +99,7 @@ theorem flowOfLipschitz_kick_id_add_drift (t : ℝ) :
       (Real.sinh t, Real.cosh t) := by
   have h := eq_flowOfLipschitz ((lipschitzWith_kick LipschitzWith.id).add lipschitzWith_drift)
     (γ := fun t ↦ (Real.sinh t, Real.cosh t)) (fun s ↦ by
-      simpa [kick, drift] using (Real.hasDerivAt_sinh s).prodMk (Real.hasDerivAt_cosh s)) t
+      simpa using (Real.hasDerivAt_sinh s).prodMk (Real.hasDerivAt_cosh s)) t
   simpa using h.symm
 
 -- The local error of the Strang splitting is not `o(t³)`.
@@ -103,10 +111,7 @@ example : ¬ (fun t ↦ strangStep (lipschitzWith_kick LipschitzWith.id) lipschi
   have h' := ((h.bound (by norm_num : (0 : ℝ) < 1 / 7)).filter_mono nhdsWithin_le_nhds).and
     (self_mem_nhdsWithin (s := Set.Ioi (0 : ℝ)))
   obtain ⟨t, ht, ht0 : 0 < t⟩ := h'.exists
-  have hsinh : t + t ^ 3 / 6 ≤ Real.sinh t := by
-    have := sum_le_hasSum (Finset.range 2) (fun n _ ↦ by positivity) (Real.hasSum_sinh t)
-    norm_num [Finset.sum_range_succ, Nat.factorial] at this
-    exact this
+  have hsinh := Real.add_pow_three_div_six_le_sinh ht0.le
   have ht3 : 0 < t ^ 3 := pow_pos ht0 3
   have hS : strangStep (lipschitzWith_kick LipschitzWith.id) lipschitzWith_drift t (0, 1) =
       (t, 1 + t / 2 * t) := by

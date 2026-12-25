@@ -46,26 +46,14 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {v : E → E} {K : ℝ≥0}
 
-omit [NormedSpace ℝ E] [CompleteSpace E] in
-private theorem fst_isBigO_norm_sub (y : E) :
-    (fun p : ℝ × E ↦ p.1) =O[𝓝 (0, y)] fun p ↦ ‖p - (0, y)‖ :=
-  isBigO_of_le _ fun p ↦ by
-    have h := norm_fst_le (p - ((0 : ℝ), y))
-    rw [show (p - ((0 : ℝ), y)).1 = p.1 from sub_zero p.1] at h
-    exact h.trans (le_abs_self _)
-
-omit [NormedSpace ℝ E] [CompleteSpace E] in
-private theorem snd_sub_isBigO_norm_sub (y : E) :
-    (fun p : ℝ × E ↦ p.2 - y) =O[𝓝 (0, y)] fun p ↦ ‖p - (0, y)‖ :=
-  isBigO_of_le _ fun p ↦ (norm_snd_le (p - (0, y))).trans (le_abs_self _)
-
 /-- **First-order expansion of the flow, uniformly in the initial value.** For a Lipschitz vector
 field `v`, the displacement of `x` along the flow is `t • v y` up to `O(‖(t, x) - (0, y)‖²)` as
 `(t, x) → (0, y)`. -/
 theorem flowOfLipschitz_sub_sub_smul_isBigO_norm_sq (hv : LipschitzWith K v) (y : E) :
     (fun p : ℝ × E ↦ flowOfLipschitz v hv p.1 p.2 - p.2 - p.1 • v y) =O[𝓝 (0, y)]
       fun p ↦ ‖p - (0, y)‖ ^ 2 := by
-  have hr1 := fst_isBigO_norm_sub y
+  have hr1 : (fun p : ℝ × E ↦ p.1) =O[𝓝 (0, y)] fun p ↦ ‖p - (0, y)‖ :=
+    (isBigO_fst_prod' (f' := fun p : ℝ × E ↦ p - (0, y))).norm_right.congr_left fun p ↦ sub_zero p.1
   have hfst : Tendsto (Prod.fst : ℝ × E → ℝ) (𝓝 (0, y)) (𝓝 0) := continuous_fst.tendsto' _ _ rfl
   have hexp : (fun p : ℝ × E ↦ Real.exp (K * |p.1|) - 1) =O[𝓝 (0, y)] fun p ↦ p.1 := by
     have hc : Tendsto (fun p : ℝ × E ↦ (K : ℝ) * |p.1|) (𝓝 (0, y)) (𝓝 0) :=
@@ -76,9 +64,9 @@ theorem flowOfLipschitz_sub_sub_smul_isBigO_norm_sq (hv : LipschitzWith K v) (y 
   have hmove : (fun p : ℝ × E ↦ (flowOfLipschitz v hv p.1 p.2 - p.2) -
       (flowOfLipschitz v hv p.1 y - y)) =O[𝓝 (0, y)] fun p ↦ ‖p - (0, y)‖ ^ 2 := by
     refine (isBigO_of_le' (c := 1) _ fun p ↦ ?_).trans
-      (((hexp.trans hr1).mul (snd_sub_isBigO_norm_sub y).norm_left).congr_right
-        fun p ↦ (sq ‖p - (0, y)‖).symm)
-    simpa only [one_mul, Real.norm_eq_abs] using
+      (((hexp.trans hr1).mul (isBigO_snd_prod' (f' := fun p : ℝ × E ↦ p - (0, y))).norm_norm)
+        |>.congr_right fun p ↦ (sq ‖p - (0, y)‖).symm)
+    simpa only [one_mul, Real.norm_eq_abs, Prod.snd_sub] using
       (norm_flowOfLipschitz_sub_sub_le hv p.1 p.2 y).trans (le_abs_self _)
   refine (hmove.add (((flowOfLipschitz_sub_sub_smul_isBigO hv y).comp_tendsto hfst).trans
     (hr1.pow 2))).congr_left fun p ↦ ?_
@@ -96,10 +84,15 @@ private theorem comp_flowOfLipschitz_sub_isBigO_norm_sq (hv : LipschitzWith K v)
   have h2 : (fun p : ℝ × E ↦ flowOfLipschitz v hv p.1 p.2 - y) =O[𝓝 (0, y)] r := by
     have hsq : (fun p ↦ r p ^ 2) =O[𝓝 (0, y)] r := by
       simpa only [sq, one_mul] using (hr0.isBigO_one ℝ).mul (isBigO_refl r (𝓝 (0, y)))
-    refine (((h1.trans hsq).add (snd_sub_isBigO_norm_sub y)).add
-      (((fst_isBigO_norm_sub y).smul (isBigO_refl (fun _ ↦ v y) _)).trans
+    have hfst : (fun p : ℝ × E ↦ p.1) =O[𝓝 (0, y)] r :=
+      (isBigO_fst_prod' (f' := fun p : ℝ × E ↦ p - (0, y))).norm_right.congr_left
+        fun p ↦ sub_zero p.1
+    have hsnd := (isBigO_snd_prod' (f' := fun p : ℝ × E ↦ p - (0, y)) (l := 𝓝 (0, y))).norm_right
+    refine (((h1.trans hsq).add hsnd).add
+      ((hfst.smul (isBigO_refl (fun _ ↦ v y) _)).trans
         (isBigO_of_le' (c := ‖v y‖) _ fun p ↦ by
           simp [r, norm_smul, mul_comm]))).congr_left fun p ↦ ?_
+    simp only [Prod.snd_sub]
     abel
   have ht : Tendsto (fun p : ℝ × E ↦ flowOfLipschitz v hv p.1 p.2) (𝓝 (0, y)) (𝓝 y) := by
     simpa using (h2.trans_tendsto hr0).add_const y
@@ -119,8 +112,7 @@ theorem flowOfLipschitz_sub_isBigO_norm_pow_three (hv : LipschitzWith K v) {y : 
       fun p ↦ ‖p - (0, y)‖ ^ 3 := by
   set r : ℝ × E → ℝ := fun p ↦ ‖p - (0, y)‖
   have hfst_le (p : ℝ × E) : ‖p.1‖ ≤ r p := by
-    have h := norm_fst_le (p - ((0 : ℝ), y))
-    rwa [show (p - ((0 : ℝ), y)).1 = p.1 from sub_zero p.1] at h
+    simpa only [Prod.fst_sub, sub_zero] using norm_fst_le (p - ((0 : ℝ), y))
   -- The derivative in `t` of the difference is `O(r²)`.
   obtain ⟨C, hC0, hC⟩ := (comp_flowOfLipschitz_sub_isBigO_norm_sq hv hv').exists_nonneg
   obtain ⟨ε, hε, hP⟩ := Metric.eventually_nhds_iff.1 hC.bound
