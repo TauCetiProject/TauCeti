@@ -173,6 +173,30 @@ the first. -/
 theorem comp_isoOfIsLocal_inv : f' ≫ (isoOfIsLocal hf hf' hY hY').inv = f := by
   simp [isoOfIsLocal]
 
+/-- The isomorphism from the target of a local morphism to itself is the identity. -/
+@[simp]
+theorem isoOfIsLocal_self : isoOfIsLocal hf hf hY hY = Iso.refl Y :=
+  Iso.ext ((hf Y hY).1 (by simp))
+
+/-- The inverse of the isomorphism between the targets of two local morphisms is the isomorphism for
+the two morphisms in the other order. -/
+theorem isoOfIsLocal_symm : (isoOfIsLocal hf hf' hY hY').symm = isoOfIsLocal hf' hf hY' hY :=
+  Iso.ext ((hf' Y hY).1 (by simp))
+
+/-- The isomorphisms between the targets of three local morphisms compose. -/
+@[reassoc (attr := simp)]
+theorem isoOfIsLocal_hom_comp_hom {Y'' : C} {f'' : X ⟶ Y''} (hf'' : P.isLocal f'') (hY'' : P Y'') :
+    (isoOfIsLocal hf hf' hY hY').hom ≫ (isoOfIsLocal hf' hf'' hY' hY'').hom =
+      (isoOfIsLocal hf hf'' hY hY'').hom :=
+  (hf Y'' hY'').1 (by simp)
+
+/-- The isomorphisms between the targets of three local morphisms compose. -/
+@[simp]
+theorem isoOfIsLocal_trans {Y'' : C} {f'' : X ⟶ Y''} (hf'' : P.isLocal f'') (hY'' : P Y'') :
+    isoOfIsLocal hf hf' hY hY' ≪≫ isoOfIsLocal hf' hf'' hY' hY'' =
+      isoOfIsLocal hf hf'' hY hY'' :=
+  Iso.ext (by simp)
+
 /-- The isomorphism between the targets of two local morphisms is natural: morphisms `v : Y ⟶ Z` and
 `v' : Y' ⟶ Z'` over the same morphism `u` of the sources commute with the isomorphisms. -/
 @[reassoc]

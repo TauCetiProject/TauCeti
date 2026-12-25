@@ -239,6 +239,38 @@ theorem derivedCompletionAtUnit_app_comp_derivedCompletionAtCyclotomicPrimePowMu
   rw [derivedCompletionAtCyclotomicPrimePowMulIso,
     derivedCompletionAtUnit_app_comp_derivedCompletionAtObjIso_inv]
 
+/-- The comparison of the completion along `Φ_{p ^ a * n}` with itself is the identity. -/
+@[simp]
+theorem derivedCompletionAtCyclotomicPrimePowMulIso_self (n a : ℕ) :
+    derivedCompletionAtCyclotomicPrimePowMulIso hp hM n a a = Iso.refl _ := by
+  rw [derivedCompletionAtCyclotomicPrimePowMulIso, derivedCompletionAtObjIso_self]
+
+/-- The inverse of the comparison of the completions along `Φ_{p ^ a * n}` and `Φ_{p ^ b * n}` is
+the comparison in the other direction. -/
+theorem derivedCompletionAtCyclotomicPrimePowMulIso_symm (n a b : ℕ) :
+    (derivedCompletionAtCyclotomicPrimePowMulIso hp hM n a b).symm =
+      derivedCompletionAtCyclotomicPrimePowMulIso hp hM n b a := by
+  rw [derivedCompletionAtCyclotomicPrimePowMulIso, derivedCompletionAtCyclotomicPrimePowMulIso,
+    derivedCompletionAtObjIso_symm]
+
+/-- The comparisons of the completions along `Φ_{p ^ a * n}`, `Φ_{p ^ b * n}` and `Φ_{p ^ c * n}`
+compose. -/
+@[reassoc (attr := simp)]
+theorem derivedCompletionAtCyclotomicPrimePowMulIso_hom_comp_hom (n a b c : ℕ) :
+    (derivedCompletionAtCyclotomicPrimePowMulIso hp hM n a b).hom ≫
+        (derivedCompletionAtCyclotomicPrimePowMulIso hp hM n b c).hom =
+      (derivedCompletionAtCyclotomicPrimePowMulIso hp hM n a c).hom := by
+  simp only [derivedCompletionAtCyclotomicPrimePowMulIso, derivedCompletionAtObjIso_hom_comp_hom]
+
+/-- The comparisons of the completions along `Φ_{p ^ a * n}`, `Φ_{p ^ b * n}` and `Φ_{p ^ c * n}`
+compose. -/
+@[simp]
+theorem derivedCompletionAtCyclotomicPrimePowMulIso_trans (n a b c : ℕ) :
+    derivedCompletionAtCyclotomicPrimePowMulIso hp hM n a b ≪≫
+        derivedCompletionAtCyclotomicPrimePowMulIso hp hM n b c =
+      derivedCompletionAtCyclotomicPrimePowMulIso hp hM n a c :=
+  Iso.ext (by simp)
+
 /-- The comparison of the completions along `Φ_{p ^ a * n}` and `Φ_{p ^ b * n}` is natural in the
 derived `p`-complete object. -/
 @[reassoc]

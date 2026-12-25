@@ -821,6 +821,41 @@ theorem derivedCompletionAtUnit_app_comp_derivedCompletionAtObjIso_inv :
   -- As for `derivedCompletionAtUnit_app_comp_derivedCompletionAtObjIso_hom`.
   exact ObjectProperty.comp_isoOfIsLocal_inv ..
 
+/-- The comparison of the derived completion of `M` at `S` with itself is the identity. -/
+@[simp]
+theorem derivedCompletionAtObjIso_self (h : derivedCompleteAt S ((derivedCompletionAt S).obj M)) :
+    derivedCompletionAtObjIso h h = Iso.refl _ :=
+  Iso.ext (derivedCompletionAt_hom_ext h (by simp))
+
+/-- The inverse of the comparison of two derived completions of `M` is the comparison in the other
+direction. -/
+theorem derivedCompletionAtObjIso_symm :
+    (derivedCompletionAtObjIso hS hT).symm = derivedCompletionAtObjIso hT hS :=
+  Iso.ext (derivedCompletionAt_hom_ext hS (by simp))
+
+/-- The comparisons of three derived completions of `M` compose. -/
+@[reassoc (attr := simp)]
+theorem derivedCompletionAtObjIso_hom_comp_hom {U : Submonoid A}
+    (hT' : derivedCompleteAt U ((derivedCompletionAt T).obj M))
+    (hU : derivedCompleteAt T ((derivedCompletionAt U).obj M)) :
+    (derivedCompletionAtObjIso hS hT).hom ≫ (derivedCompletionAtObjIso hT' hU).hom =
+      (derivedCompletionAtObjIso
+        ((derivedCompleteAt U).prop_of_iso (derivedCompletionAtObjIso hS hT).symm hT')
+        ((derivedCompleteAt S).prop_of_iso (derivedCompletionAtObjIso hT' hU) hT)).hom :=
+  derivedCompletionAt_hom_ext
+    ((derivedCompleteAt S).prop_of_iso (derivedCompletionAtObjIso hT' hU) hT) (by simp)
+
+/-- The comparisons of three derived completions of `M` compose. -/
+@[simp]
+theorem derivedCompletionAtObjIso_trans {U : Submonoid A}
+    (hT' : derivedCompleteAt U ((derivedCompletionAt T).obj M))
+    (hU : derivedCompleteAt T ((derivedCompletionAt U).obj M)) :
+    derivedCompletionAtObjIso hS hT ≪≫ derivedCompletionAtObjIso hT' hU =
+      derivedCompletionAtObjIso
+        ((derivedCompleteAt U).prop_of_iso (derivedCompletionAtObjIso hS hT).symm hT')
+        ((derivedCompleteAt S).prop_of_iso (derivedCompletionAtObjIso hT' hU) hT) :=
+  Iso.ext (by simp)
+
 /-- The comparison of two derived completions is natural. -/
 @[reassoc]
 theorem map_comp_derivedCompletionAtObjIso_hom {N : DerivedCategory (ModuleCat.{u} A)}

@@ -83,11 +83,11 @@ theorem bijective_unit_app_comp (adj : L ⊣ P.ι) (X : C) {Y : C} (hY : P Y) :
 is left orthogonal to `P`, that is, has no nonzero map to an object satisfying `P`. -/
 theorem isZero_ι_obj_leftAdjoint_obj_iff [HasZeroMorphisms C] (adj : L ⊣ P.ι) {X : C} :
     IsZero (P.ι.obj (L.obj X)) ↔ P.leftOrthogonal X := by
-  refine ⟨fun h Y f hY ↦ ?_, fun hX ↦ (IsZero.iff_id_eq_zero _).2 ?_⟩
-  · obtain ⟨g, rfl⟩ := (bijective_unit_app_comp adj X hY).2 f
-    exact (congrArg _ (h.eq_of_src g 0)).trans comp_zero
-  · exact (bijective_unit_app_comp adj X (L.obj X).property).1
-      ((hX _ (L.obj X).property).trans (hX _ (L.obj X).property).symm)
+  have h := adj.isBousfieldLocalization.leftOrthogonal_essImage
+  rw [adj.essImage_comp, essImage_ι] at h
+  refine (iff_of_eq (congrFun h X)).symm.trans
+    ⟨antitone_leftOrthogonal P.le_isoClosure X, fun hX Y f ⟨Z, hZ, ⟨e⟩⟩ ↦ ?_⟩
+  exact (cancel_mono e.hom).1 ((hX (f ≫ e.hom) hZ).trans zero_comp.symm)
 
 /-- For a left adjoint `L` of the inclusion of a property `P` closed under isomorphisms, the unit
 `X ⟶ ι(L X)` is an isomorphism exactly when `X` satisfies `P`. -/
