@@ -33,7 +33,7 @@ central idempotent. If moreover `|G|` is invertible in `k`, then `e_χ` is nonze
 of representations over `k` whose base changes form a complete list of irreducible representations
 over `K` (the case of a field `k` that splits `G`), the elements sum to `1`. Orthogonality needs no
 extension, only that the representations are irreducible over `k` and not isomorphic
-(`TauCeti.Representation.primitiveCentralIdempotent_mul_primitiveCentralIdempotent_eq_zero`).
+(`Representation.primitiveCentralIdempotent_mul_primitiveCentralIdempotent_eq_zero`).
 Compatibility with scalar extension also lets `e_χ` be computed over a number field `F` and then
 mapped to a completion `F_v` of `F`, where it is the element attached to the base change of `ρ` to
 `F_v`.

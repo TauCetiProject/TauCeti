@@ -98,7 +98,7 @@ field. -/
 @[simp]
 theorem primitiveCentralIdempotent_mul_eq_zero {i j : ι} (hij : i ≠ j) :
     primitiveCentralIdempotent (ρ i) * primitiveCentralIdempotent (ρ j) = 0 :=
-  primitiveCentralIdempotent_mul_primitiveCentralIdempotent_eq_zero _ _ (hind hij)
+  Representation.primitiveCentralIdempotent_mul_primitiveCentralIdempotent_eq_zero _ _ (hind hij)
 
 /-- **A member of the family other than `ρ i` sees `e_{ρ i}` as `0`.** -/
 @[simp]
