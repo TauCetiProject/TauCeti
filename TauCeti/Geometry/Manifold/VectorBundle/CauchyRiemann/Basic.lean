@@ -643,7 +643,7 @@ theorem leibniz_complex (hD : IsRealCauchyRiemannOperator F j D)
     Complex.imCLM.mvfderiv_comp_apply hf v
   have hIσ := hσ.const_smul_section Complex.I
   have hsplit : f • σ = a • σ + b • (Complex.I • σ) :=
-    Complex.smul_eq_reCLM_comp_smul_add_imCLM_comp_smul f σ
+    Complex.smul_eq_reCLM_comp_smul_add_imCLM_comp_smul_I_smul f σ
   have hdf : (d% f x).smulRight (σ x) =
       (d% a x).smulRight (σ x) + Complex.I • (d% b x).smulRight (σ x) := by
     ext v

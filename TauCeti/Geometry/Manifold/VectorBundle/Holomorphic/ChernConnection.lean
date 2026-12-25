@@ -109,12 +109,14 @@ variable [FiniteDimensional ℂ E] [T2Space M] [ContMDiffVectorBundle ∞ F V �
 instance contMDiffCovariantDerivative_chernConnection
     [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ F V] :
     (chernConnection E F V hI).ContMDiffCovariantDerivative ∞ := by
-  have h1 : (∞ : ℕ∞ω) + 1 = ∞ := rfl
+  -- `∞ + 1 = ∞` holds by `rfl`, but instance search does not see it.
   have : ContMDiffVectorBundle (∞ + 1) F V 𝓘(ℝ, E) :=
-    h1.symm ▸ (inferInstance : ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E))
-  have : IsContMDiffRiemannianBundle 𝓘(ℝ, E) (∞ + 1) F V := h1.symm ▸ inferInstance
+    inferInstanceAs (ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E))
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, E) (∞ + 1) F V :=
+    ‹IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ F V›
+  have h1 : (∞ : ℕ∞ω) + 1 ≤ ∞ := le_rfl
   exact isRealCauchyRiemannOperator_dbarSection.contMDiffCovariantDerivative_chernConnection hI
-    h1.le (contMDiffCovariantDerivativeOn_dbarSection h1.le h1.le)
+    h1 (contMDiffCovariantDerivativeOn_dbarSection h1 h1)
 
 /-- **The curvature of the Chern connection has type `(1,1)`**: `R(j u, j v) = R(u, v)`, for `j`
 the almost complex structure of the complex manifold `M`. -/

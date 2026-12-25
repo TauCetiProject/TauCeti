@@ -58,7 +58,7 @@ theorem leibniz_complex (hcov : IsCovariantDerivativeOn F cov u) {f : M → ℂ}
     Complex.imCLM.differentiableAt.comp_mdifferentiableAt hf
   have hIσ := hσ.const_smul_section Complex.I
   ext v
-  rw [Complex.smul_eq_reCLM_comp_smul_add_imCLM_comp_smul,
+  rw [Complex.smul_eq_reCLM_comp_smul_add_imCLM_comp_smul_I_smul,
     hcov.add (ha.smul_section hσ) (hb.smul_section hIσ) hx, add_apply,
     hcov.leibniz_apply hσ ha v hx, hcov.leibniz_apply hIσ hb v hx, hI,
     Complex.reCLM.mvfderiv_comp_apply hf, Complex.imCLM.mvfderiv_comp_apply hf, add_add_add_comm]
