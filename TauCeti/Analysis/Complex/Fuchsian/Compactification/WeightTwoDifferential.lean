@@ -204,7 +204,6 @@ theorem exists_weightTwoDifferential [CompactSpace Γ.CompactifiedQuotient]
       (∀ q : orbitRel.Quotient Γ ℍ, η.HolomorphicAt (ofQuotient q)) ∧
       pullbackCoeff η = f ∧
       ∀ D : Γ.CuspDatum, η.coeff (cuspChart D le_rfl) =ᶠ[𝓝[≠] 0] weightTwoCuspCoeff f D := by
-  -- First construct the descended meromorphic germ using a native reference differential.
   obtain ⟨ω, hω, hω₀⟩ := exists_oneForm_meromorphicAt_order_ne_top
     (X := Γ.CompactifiedQuotient)
   let θ := rawForm f ω
@@ -218,14 +217,12 @@ theorem exists_weightTwoDifferential [CompactSpace Γ.CompactifiedQuotient]
       -- Identify divisor evaluation with its integer coefficient before normalization.
       change ((θ.divisor x : ℤ) : WithTop ℤ) ≤ θ.order x at hx'
       simpa only [B, neg_apply, neg_neg] using hx'
-  -- Normalize point values through differential sections while preserving every germ.
   let s := differentialSections.normalize B θ hθ hB
   let η := differentialSections.toOneForm B s
   have hη (x : Γ.CompactifiedQuotient) :=
     differentialSections.isDifferentialSectionAt_toOneForm s x
   have heq (x : Γ.CompactifiedQuotient) : ∀ᶠ y in 𝓝[≠] x, η y = θ y :=
     differentialSections.toOneForm_normalize_eventuallyEq hθ hB x
-  -- Ramified interior pullback orders force the normalized differential to be holomorphic.
   have hηhol (q : orbitRel.Quotient Γ ℍ) : η.HolomorphicAt (ofQuotient q) := by
     induction q using Quotient.inductionOn with
     | h τ =>
@@ -240,7 +237,6 @@ theorem exists_weightTwoDifferential [CompactSpace Γ.CompactifiedQuotient]
       by_cases ht : θ.order (π₀ τ) = ⊤
       · simp [ht]
       · exact WithTop.coe_nonneg.mp ((WithTop.coe_untop₀_of_ne_top ht).symm ▸ hx)
-  -- Recover the interior coefficient by continuity, then transfer each punctured cusp germ.
   refine ⟨η, fun x ↦ (hη x).meromorphicAt, hηhol, ?_, ?_⟩
   · funext τ
     exact tendsto_nhds_unique_of_eventuallyEq (l := 𝓝[≠] τ)
