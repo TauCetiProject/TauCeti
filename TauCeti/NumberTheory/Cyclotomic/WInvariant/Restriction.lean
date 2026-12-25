@@ -70,7 +70,8 @@ theorem invariants_comp_subtype_embeddingSubgroup :
       ((rootsOfUnityTwist Gal(K/F) K i).comp (embeddingSubgroup F E K).subtype) =
         WInvariant E K i := by
   have h := rootsOfUnityTwist_comp (L := K)
-    (AlgEquiv.restrictScalarsHom F : Gal(K/E) →* Gal(K/F)) (fun _ _ ↦ rfl) i
+    (AlgEquiv.restrictScalarsHom F : Gal(K/E) →* Gal(K/F))
+    (fun _ _ ↦ by simp [AlgEquiv.smul_def]) i
   ext x
   rw [eq_invariants, ← h, ← range_restrictScalarsHom_eq_embeddingSubgroup]
   simp
@@ -78,7 +79,9 @@ theorem invariants_comp_subtype_embeddingSubgroup :
 /-- `W_i(F) ⊆ W_i(E)` for a field extension `E / F` inside `K`. -/
 theorem le_of_isScalarTower : WInvariant F K i ≤ WInvariant E K i := by
   rw [← invariants_comp_subtype_embeddingSubgroup F E K i, eq_invariants]
-  exact fun x hx σ ↦ hx σ
+  intro x hx
+  rw [Representation.mem_invariants] at hx ⊢
+  exact fun σ ↦ by simpa using hx σ
 
 /-- **Restriction** `W_i(F) → W_i(E)` for a field extension `E / F` inside `K`: the inclusion. -/
 noncomputable def res : WInvariant F K i →ₗ[ℤ] WInvariant E K i :=
@@ -103,7 +106,8 @@ theorem le_mul_finSepDegree [Normal F K] :
   intro x hx
   rw [← invariants_comp_subtype_embeddingSubgroup F E K i, Representation.mem_invariants] at hx
   rw [mem_iff, ← index_embeddingSubgroup_eq_finSepDegree F E K]
-  exact (Units.isOfFinOrder_val.2 x.toMul.property).zpow_mul_index_smul_eq_self fun g hg ↦
+  have hfin := Units.isOfFinOrder_val.2 (CommGroup.isOfFinOrder_coe_torsion x.toMul)
+  exact hfin.zpow_mul_index_smul_eq_self fun g hg ↦
     rootsOfUnityTwist_apply_eq_self_iff.1 (hx ⟨g, hg⟩)
 
 /-- `W_i(E) ⊆ W_{i · [E : F]}(F)` for an extension `E / F` inside a normal extension `K / F`. The
@@ -211,9 +215,11 @@ private theorem coe_mapOfRestrict (j : K →ₐ[F] K')
 
 private theorem mapOfRestrict_injective (j : K →ₐ[F] K')
     (hj : ∀ σ : Gal(K'/E), ∃ τ : Gal(K/F), ∀ y, j (τ y) = σ (j y)) (i : ℤ) :
-    Function.Injective (mapOfRestrict j hj i) := fun _ _ h ↦
-  Subtype.ext <| Additive.toMul.injective <|
-    MonoidHom.torsionMap_injective (Units.map_injective j.injective) (congrArg Subtype.val h)
+    Function.Injective (mapOfRestrict j hj i) := by
+  intro x y h
+  ext
+  refine j.injective (?_ : j _ = j _)
+  rw [← coe_mapOfRestrict j hj, h, coe_mapOfRestrict]
 
 variable [Algebra F E] [IsScalarTower F E K'] [Normal F K]
 

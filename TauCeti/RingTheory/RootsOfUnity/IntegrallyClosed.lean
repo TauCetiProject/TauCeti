@@ -78,11 +78,11 @@ private theorem torsionMap_unitsMap_algebraMap_bijective (R A : Type*) [CommRing
     Function.Bijective (Units.map (algebraMap R A : R →* A)).torsionMap := by
   refine ⟨MonoidHom.torsionMap_injective
     (Units.map_injective (IsIntegralClosure.algebraMap_injective R R A)), fun x ↦ ?_⟩
-  obtain ⟨n, hn, hx⟩ := isOfFinOrder_iff_pow_eq_one.1 ((CommGroup.mem_torsion _).1 x.property)
+  obtain ⟨n, hn, hx⟩ := isOfFinOrder_iff_pow_eq_one.1 (CommGroup.isOfFinOrder_coe_torsion x)
   have : NeZero n := ⟨hn.ne'⟩
   obtain ⟨ζ, hζ⟩ := exists_rootsOfUnity_algebraMap_eq (R := R) (w := ((x : Aˣ) : A)) <| by
     rw [← Units.val_pow_eq_pow_val, hx, Units.val_one]
-  exact ⟨⟨ζ, isOfFinOrder_iff_pow_eq_one.2 ⟨n, hn, ζ.property⟩⟩,
+  exact ⟨⟨ζ, isOfFinOrder_iff_pow_eq_one.2 ⟨n, hn, (mem_rootsOfUnity _ _).1 ζ.property⟩⟩,
     Subtype.ext (Units.ext (by simpa using hζ))⟩
 
 /-- If `R` is integrally closed in `A`, the inclusion `R → A` identifies the group of all roots of

@@ -81,7 +81,7 @@ private theorem pow_nsmul_eq_self_of_mem_rat {K : Type*} [Field K] [Algebra ℚ 
   have hpow : ζ ^ n = 1 :=
     (mem_rootsOfUnity' _ _).1 (nsmul_eq_zero_iff_toMul_mem_rootsOfUnity.1 hny)
   have : NeZero (orderOf ζ) :=
-    ⟨(Units.isOfFinOrder_val.2 y.toMul.property).orderOf_pos.ne'⟩
+    ⟨(Units.isOfFinOrder_val.2 (CommGroup.isOfFinOrder_coe_torsion y.toMul)).orderOf_pos.ne'⟩
   obtain ⟨σ, hσ⟩ := (IsPrimitiveRoot.orderOf ζ).exists_algEquiv_apply_eq_pow_of_coprime
     (hcop.of_dvd_left (orderOf_dvd_of_pow_eq_one hpow))
     (Polynomial.cyclotomic.irreducible_rat (NeZero.pos _))
@@ -129,8 +129,7 @@ private theorem finite_of_numberField_of_normal_rat (F K : Type*) [Field F] [Num
     · rwa [h] at hle
     · rwa [h, neg_eq] at hle
   refine .of_injective (fun x ↦ (⟨_, hmem x⟩ : rootsOfUnity _ K)) fun x y hxy ↦ ?_
-  have hval := congrArg Subtype.val hxy
-  exact Subtype.ext (Additive.toMul.injective (Subtype.ext hval))
+  simpa using hxy
 
 /-- **`W_i(F)` is finite for a number field `F` and `i ≠ 0`.** Here `K` can be any normal extension
 of `F`, for instance a separable closure. -/
@@ -148,7 +147,8 @@ integers.** This holds for every field `F` and normal extension `K / F`. -/
 noncomputable def oneEquivUnitsTorsion (F K : Type*) [Field F] [Field K] [Algebra F K]
     [Normal F K] : WInvariant F K 1 ≃+ Additive (NumberField.Units.torsion F) :=
   (oneEquivRootsOfUnity F K).trans
-    (torsionUnitsMulEquiv (NumberField.RingOfIntegers F) F).symm.toAdditive
+    ((torsionUnitsMulEquiv (NumberField.RingOfIntegers F) F).symm.trans
+      (.subgroupCongr (by rw [NumberField.Units.torsion]))).toAdditive
 
 /-- The unit attached to an element of `W_1(F)` has that element as image in `K`. -/
 @[simp]
@@ -156,9 +156,9 @@ theorem algebraMap_oneEquivUnitsTorsion {F K : Type*} [Field F] [Field K] [Algeb
     [Normal F K] (x : WInvariant F K 1) :
     algebraMap F K (((oneEquivUnitsTorsion F K x).toMul : (NumberField.RingOfIntegers F)ˣ) :
       NumberField.RingOfIntegers F) = (((x : Additive (CommGroup.torsion Kˣ)).toMul : Kˣ) : K) := by
-  rw [← algebraMap_oneEquivRootsOfUnity]
-  exact congrArg (algebraMap F K)
-    (algebraMap_torsionUnitsMulEquiv_symm_apply (NumberField.RingOfIntegers F) F _)
+  rw [← algebraMap_oneEquivRootsOfUnity,
+    ← algebraMap_torsionUnitsMulEquiv_symm_apply (R := NumberField.RingOfIntegers F)]
+  simp [oneEquivUnitsTorsion]
 
 /-- The element of `W_1(F)` attached to a torsion unit of the ring of integers is its image in
 `K`. -/
@@ -185,7 +185,7 @@ theorem mem_iff_of_finite {F K : Type*} [Field F] [Finite F] [Field K] [Algebra 
     mem_iff_forall_rootsOfUnityTwist_apply, Nat.card_eq_fintype_card]
   refine ⟨fun h ↦ ?_, fun h σ ↦ ?_⟩
   · rw [← rootsOfUnityTwist_natCast_apply_of_smul_eq_pow
-      (g := FiniteField.frobeniusAlgEquivOfAlgebraic F K) rfl n]
+      (g := FiniteField.frobeniusAlgEquivOfAlgebraic F K) (by simp [AlgEquiv.smul_def]) n]
     exact h _
   · -- Every automorphism acts on `x` as a power of the Frobenius does.
     obtain ⟨k, hk⟩ := (FiniteField.mem_orbit_iff_exists_pow_card_pow F).1 <|
@@ -224,10 +224,10 @@ theorem wInvariant_of_finite (F K : Type*) [Field F] [Finite F] [Field K] [Algeb
     { toFun x := ⟨_, nsmul_eq_zero_iff_toMul_mem_rootsOfUnity.1
         (WInvariant.mem_iff_of_finite.1 x.property)⟩
       invFun ζ := ⟨Additive.ofMul
-        ⟨ζ, isOfFinOrder_iff_pow_eq_one.2 ⟨N, NeZero.pos N, ζ.property⟩⟩,
+        ⟨ζ, isOfFinOrder_iff_pow_eq_one.2 ⟨N, NeZero.pos N, (mem_rootsOfUnity _ _).1 ζ.property⟩⟩,
         WInvariant.mem_iff_of_finite.2 (nsmul_eq_zero_iff_toMul_mem_rootsOfUnity.2 ζ.property)⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
+      left_inv _ := by ext; simp
+      right_inv _ := by ext; simp }
   rw [Nat.card_congr e, HasEnoughRootsOfUnity.natCard_rootsOfUnity]
 
 end TauCeti

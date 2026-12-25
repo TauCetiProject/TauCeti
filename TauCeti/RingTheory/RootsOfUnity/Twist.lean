@@ -101,7 +101,8 @@ def rootsOfUnityTwist (i : ℤ) : Representation ℤ G (Additive (CommGroup.tors
     simp
   map_mul' g h := by
     ext x
-    simpa using (Units.isOfFinOrder_val.2 x.toMul.property).mul_zpow_smul g h i
+    have hx := Units.isOfFinOrder_val.2 (CommGroup.isOfFinOrder_coe_torsion x.toMul)
+    simpa using hx.mul_zpow_smul g h i
 
 /-- In the `i`-th twist, `g` acts on a root of unity as `g ^ i` does. -/
 @[simp]

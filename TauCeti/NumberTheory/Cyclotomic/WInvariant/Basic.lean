@@ -150,8 +150,9 @@ instance isAddCyclic [Finite (WInvariant F K i)] : IsAddCyclic (WInvariant F K i
   let f : Multiplicative (WInvariant F K i) →* K :=
     ((Units.coeHom K).comp (CommGroup.torsion Kˣ).subtype).comp
       (WInvariant F K i).subtype.toAddMonoidHom.toMultiplicativeLeft
-  exact isCyclic_of_injective_ringHom f fun x y h ↦
-    Subtype.ext (Additive.toMul.injective (Subtype.ext (Units.ext h)))
+  refine isCyclic_of_injective_ringHom f fun x y h ↦ ?_
+  ext
+  simpa [f] using h
 
 section One
 
@@ -169,20 +170,23 @@ private theorem bijective_codRestrict_torsionMap_algebraMap :
         (WInvariant F K 1) (torsionMap_algebraMap_mem F K)) := by
   have hf : Function.Injective (Units.map (algebraMap F K : F →* K)) :=
     Units.map_injective (algebraMap F K).injective
-  refine ⟨fun x y h ↦ Additive.toMul.injective <|
-    MonoidHom.torsionMap_injective hf (congrArg Subtype.val h), fun x ↦ ?_⟩
+  refine ⟨fun x y h ↦ ?_, fun x ↦ ?_⟩
+  · ext
+    simpa using congrArg
+      (fun z : WInvariant F K 1 ↦ (((z : Additive (CommGroup.torsion Kˣ)).toMul : Kˣ) : K)) h
+  have hx := CommGroup.isOfFinOrder_coe_torsion (x : Additive (CommGroup.torsion Kˣ)).toMul
   obtain ⟨a, ha⟩ := mem_range_algebraMap_of_isSeparable_of_fixed
-    ((Units.isOfFinOrder_val.2 (x : Additive (CommGroup.torsion Kˣ)).toMul.property).isSeparable F)
-      fun σ ↦ by simpa using mem_iff.1 x.property σ
+    ((Units.isOfFinOrder_val.2 hx).isSeparable F) fun σ ↦ by simpa using mem_iff.1 x.property σ
   have ha0 : a ≠ 0 := by
     rintro rfl
     exact Units.ne_zero _ (ha.symm.trans (map_zero _))
   have hmap : Units.map (algebraMap F K : F →* K) (Units.mk0 a ha0) =
       (x : Additive (CommGroup.torsion Kˣ)).toMul := Units.ext ha
   have hfin : IsOfFinOrder (Units.mk0 a ha0) :=
-    hf.isOfFinOrder_iff.1 (hmap ▸ (x : Additive (CommGroup.torsion Kˣ)).toMul.property)
-  exact ⟨Additive.ofMul ⟨_, hfin⟩, Subtype.ext (Additive.toMul.injective (Subtype.ext
-    ((MonoidHom.coe_torsionMap _ _).trans hmap)))⟩
+    hf.isOfFinOrder_iff.1 (hmap ▸ hx)
+  refine ⟨Additive.ofMul ⟨_, (CommGroup.mem_torsion _).2 hfin⟩, ?_⟩
+  ext
+  simpa using ha
 
 /-- **`W_1(F)` is the group of roots of unity of `F`**, for a normal extension `K / F`. -/
 noncomputable def oneEquivRootsOfUnity :
@@ -226,8 +230,10 @@ theorem mem_primary_iff {ℓ : ℕ} {x : WInvariant F K i} :
 /-- Every element of `W_i(F)` has finite order. -/
 theorem isAddTorsion : IsAddTorsion (WInvariant F K i) := fun x ↦ by
   rw [← (WInvariant F K i).subtype_injective.isOfFinAddOrder_iff
-    (f := (WInvariant F K i).subtype.toAddMonoidHom), ← isOfFinOrder_ofAdd_iff]
-  exact Submonoid.isOfFinOrder_coe.1 (x : Additive (CommGroup.torsion Kˣ)).toMul.property
+    (f := (WInvariant F K i).subtype.toAddMonoidHom), LinearMap.toAddMonoidHom_coe,
+    Submodule.subtype_apply, ← ofMul_toMul (x : Additive (CommGroup.torsion Kˣ)),
+    isOfFinAddOrder_ofMul_iff, ← (CommGroup.torsion Kˣ).subtype_injective.isOfFinOrder_iff]
+  exact CommGroup.isOfFinOrder_coe_torsion _
 
 /-- **`W_i(F)` is the internal direct sum of its primary parts.** -/
 theorem isInternal_primary :
@@ -249,7 +255,8 @@ theorem primary_eq_bot (ℓ : ℕ) [ExpChar K ℓ] : primary F K i ℓ = ⊥ := 
     nsmul_eq_zero_iff_toMul_mem_rootsOfUnity.1 (by simpa using congrArg Subtype.val hn)
   have h1 := congrArg Subtype.val <|
     (subsingleton_rootsOfUnity_prime_pow (R := K) ℓ n).elim ⟨_, h⟩ 1
-  exact Subtype.ext (Additive.toMul.injective (Subtype.ext (by simpa using h1)))
+  ext
+  simpa using h1
 
 end Primary
 
