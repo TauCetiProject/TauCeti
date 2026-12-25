@@ -69,10 +69,10 @@ theorem percolationLaw_mem_rootCluster (p : I) {x : List ℕ} (hx : T.IsVertex x
 theorem IsCutset.exists_mem_rootCluster {C : Set (List ℕ)} (hC : T.IsCutset C)
     {ω : Set (List ℕ)} (hω : (T.rootCluster ω).Infinite) :
     ∃ x ∈ C, x ∈ T.rootCluster ω := by
-  obtain ⟨N, hN⟩ := hC.exists_level
-  obtain ⟨y, hy, hyl⟩ := (T.infinite_rootCluster_iff ω).1 hω N
-  obtain ⟨k, _, _, hkC⟩ := hN y (rootCluster_subset hy) hyl
-  exact ⟨y.take k, hkC, mem_rootCluster_of_prefix (List.take_prefix k y) hy⟩
+  obtain ⟨r, hr, hrU⟩ := T.exists_isRay_forall_mem (fun _ hx ↦ rootCluster_subset hx)
+    (fun _ _ h hy ↦ mem_rootCluster_of_prefix h hy) hω
+  obtain ⟨n, hn⟩ := hC.exists_apply_mem hr
+  exact ⟨r n, hn, hrU n⟩
 
 /-- **First-moment cutset bound**: the percolation probability is bounded by the infimum of
 the sums of `p ^ |x|` over cutsets. -/

@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Combinatorics.Tree.LocallyFinite
 public import TauCeti.Probability.Distributions.SetBernoulli
+import TauCeti.Combinatorics.Tree.Cutset
 import Mathlib.MeasureTheory.Measure.Continuity
-import Mathlib.MeasureTheory.MeasurableSpace.NCard
 
 /-!
 # Bernoulli bond percolation on locally finite trees
@@ -110,14 +110,9 @@ theorem infinite_rootCluster_iff (ω : Set (List ℕ)) :
     (T.rootCluster ω).Infinite ↔ ∀ n, ∃ x ∈ T.rootCluster ω, x.length = n := by
   constructor
   · intro hinf n
-    have hfin : {x | x ∈ T.rootCluster ω ∧ x.length ≤ n}.Finite :=
-      (T.finite_setOf_isVertex_length_le n).subset fun x hx ↦
-        ⟨rootCluster_subset hx.1, hx.2⟩
-    obtain ⟨x, hx, hxn⟩ := (hinf.sdiff hfin).nonempty
-    have hn : n ≤ x.length := by
-      by_contra h
-      exact hxn ⟨hx, by omega⟩
-    exact ⟨x.take n, mem_rootCluster_of_prefix (List.take_prefix n x) hx, by simp [hn]⟩
+    obtain ⟨r, hr, hrU⟩ := T.exists_isRay_forall_mem (fun _ hx ↦ rootCluster_subset hx)
+      (fun _ _ h hy ↦ mem_rootCluster_of_prefix h hy) hinf
+    exact ⟨r n, hrU n, hr.length_apply n⟩
   · intro h hfin
     obtain ⟨B, hB⟩ := (hfin.image List.length).bddAbove
     obtain ⟨x, hx, hxl⟩ := h (B + 1)
@@ -133,10 +128,8 @@ theorem infinite_rootCluster_iff (ω : Set (List ℕ)) :
 
 /-- Having an infinite root cluster is a measurable event. -/
 theorem measurableSet_infinite_rootCluster :
-    MeasurableSet {ω | (T.rootCluster ω).Infinite} := by
-  simpa only [Set.preimage, Function.comp_apply, Set.mem_singleton_iff,
-    Set.encard_eq_top_iff] using
-    (measurable_encard.comp T.measurable_rootCluster) (measurableSet_singleton ⊤)
+    MeasurableSet {ω | (T.rootCluster ω).Infinite} :=
+  MeasurableSet.setOfPred_infinite.preimage T.measurable_rootCluster
 
 /-- Reaching a specified generation is a measurable event. -/
 theorem measurableSet_reachLevel (n : ℕ) :
@@ -163,14 +156,10 @@ theorem percolationLaw_reachLevel_congr (S : LocallyFiniteTree) (n : ℕ)
     (hTS : ∀ x : List ℕ, x.length ≤ n → (T.IsVertex x ↔ S.IsVertex x)) (p : I) :
     T.percolationLaw p {ω | ∃ x ∈ T.rootCluster ω, x.length = n} =
       S.percolationLaw p {ω | ∃ x ∈ S.rootCluster ω, x.length = n} := by
-  have hmeas (u : Set (List ℕ)) :
-      Measurable (fun U : List ℕ → I ↦ {x | x ∈ u ∧ U x < p}) :=
-    measurable_set_iff.2 fun x ↦ measurable_const.and
-      ((measurable_pi_apply x).lt measurable_const)
   rw [percolationLaw_def, percolationLaw_def,
     ← map_infinitePi_volume_eq_setBernoulli, ← map_infinitePi_volume_eq_setBernoulli,
-    Measure.map_apply (hmeas _) (T.measurableSet_reachLevel n),
-    Measure.map_apply (hmeas _) (S.measurableSet_reachLevel n)]
+    Measure.map_apply (measurable_setOf_mem_and_lt _ p) (T.measurableSet_reachLevel n),
+    Measure.map_apply (measurable_setOf_mem_and_lt _ p) (S.measurableSet_reachLevel n)]
   congr 1
   ext U
   simp only [Set.mem_preimage, Set.mem_ofPred_eq]
