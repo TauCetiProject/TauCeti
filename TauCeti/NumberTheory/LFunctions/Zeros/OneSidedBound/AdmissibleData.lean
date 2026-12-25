@@ -34,6 +34,8 @@ in that tower's CM field, while the auxiliary norm witness lives in the quadrati
 
 `AdmissibleData.four_mul_log_x₁_le_log_b` compares the logarithmic cutoff scales, and
 `AdmissibleData.constantBound_le_log_b` bounds the parameter constant by `log b`.
+`AdmissibleData.cast_sourceRank_mem` places the source rank `3 ^ e' + 1 - 2 ^ e` between
+`x ^ 5 / 2` and `3 x ^ 5`.
 `AdmissibleData.pow_eleven_le_towerDeg` and `AdmissibleData.q₁_le_pow_twelve` bound the tower
 degree below by `x ^ 11` and the cyclotomic level above by `x ^ 12`, and
 `AdmissibleData.q₂_le` bounds the progression modulus by `x ^ (33 q₀ d)`.
@@ -344,6 +346,23 @@ theorem two_mul_chainLength_le_rank (D : AdmissibleData P vacuumBound x) :
       _ = x ^ 2 := (sq x).symm
       _ ≤ x ^ 5 := Nat.pow_le_pow_right (by omega) (by norm_num)
   omega
+
+/-- The source rank `k = 3 ^ e' + 1 - 2 ^ e` lies between `x ^ 5 / 2` and `3 x ^ 5`. -/
+theorem cast_sourceRank_mem (D : AdmissibleData P vacuumBound x) :
+    ((3 ^ D.e' + 1 - 2 ^ D.e : ℕ) : ℝ) ∈ Icc ((x : ℝ) ^ 5 / 2) (3 * (x : ℝ) ^ 5) := by
+  have hle := D.chainLength_le_rank
+  have hx : (3 : ℝ) ^ 8 ≤ x := by exact_mod_cast D.three_pow_eight_le_cutoff
+  have hr := D.rank_mem
+  have hr₁ : (x : ℝ) ^ 5 ≤ (3 : ℝ) ^ D.e' := by exact_mod_cast hr.1
+  have hr₂ : (3 : ℝ) ^ D.e' ≤ 3 * (x : ℝ) ^ 5 := by exact_mod_cast hr.2
+  have hm : (2 : ℝ) ^ D.e ≤ x := by exact_mod_cast D.chainLength_le_cutoff
+  have h1 : (1 : ℝ) ≤ (2 : ℝ) ^ D.e := one_le_pow₀ (by norm_num)
+  rw [Nat.cast_sub (by omega), Nat.cast_add, Nat.cast_pow, Nat.cast_pow, Nat.cast_one,
+    Nat.cast_ofNat, Nat.cast_ofNat]
+  have hx5 : 4 * (x : ℝ) ≤ (x : ℝ) ^ 5 := by
+    have : (4 : ℝ) ≤ (x : ℝ) ^ 4 := by nlinarith [pow_le_pow_left₀ (by norm_num) hx 4]
+    nlinarith
+  constructor <;> nlinarith
 
 /-- The order `d * q₁` of the containing rational cyclotomic field is at most `x ^ 12`. -/
 theorem d_mul_q₁_le_pow_twelve (D : AdmissibleData P vacuumBound x) :

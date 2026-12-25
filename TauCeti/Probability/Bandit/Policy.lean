@@ -217,6 +217,28 @@ theorem lintegral_envLaw_succ (n : ℕ) {f : ((_ : Iic n) → ι × ℝ) → ι 
         lintegral_map hf.lintegral_kernel_prod_right' (measurable_frestrictLe n)
     _ = _ := by simp_rw [hstep]
 
+/-- The form of `lintegral_envLaw_succ` in which the history argument of `f` is the whole
+trajectory, of which `f` may read only the rounds through `n`: a function of these rounds and of
+the arm and reward of round `n + 1` integrates as the reward integral at each arm, averaged over
+the policy's choice at the history through round `n`. -/
+theorem lintegral_envLaw_succ_of_dependsOn (n : ℕ) {f : (ℕ → ι × ℝ) → ι × ℝ → ℝ≥0∞}
+    (hf : Measurable (Function.uncurry f))
+    (hdep : ∀ p, DependsOn (fun ω ↦ f ω p) (Set.Iio (n + 1))) :
+    ∫⁻ ω, f ω (ω (n + 1)) ∂envLaw ρ π =
+      ∫⁻ ω, ∫⁻ a, ∫⁻ x, f ω (a, x) ∂ρ (n + 1) a ∂π.next n (frestrictLe n ω) ∂envLaw ρ π := by
+  obtain ⟨ω₀⟩ := nonempty_of_isProbabilityMeasure (envLaw ρ π)
+  -- Complete each finite history arbitrarily. Predictability makes the completion irrelevant.
+  let F : ((_ : Iic n) → ι × ℝ) → ι × ℝ → ℝ≥0∞ := fun h p ↦
+    f (Function.updateFinset ω₀ (Iic n) h) p
+  have hF : Measurable (Function.uncurry F) :=
+    hf.comp ((measurable_updateFinset.comp measurable_fst).prodMk measurable_snd)
+  have heq (ω : ℕ → ι × ℝ) (p : ι × ℝ) : f ω p = F (frestrictLe n ω) p :=
+    hdep p fun i hi ↦ by
+      have hi' : i ≤ n := Nat.le_of_lt_succ hi
+      simp [Function.updateFinset, hi']
+  simp_rw [heq]
+  exact lintegral_envLaw_succ ρ π n hF
+
 /-- A nonnegative function of the past and the current arm and reward can be averaged
 first over the reward law of the selected arm. The trajectory argument of `f` may only
 read rounds strictly before `t`. -/
@@ -233,26 +255,14 @@ theorem lintegral_envLaw_reward (t : ℕ) {f : (ℕ → ι × ℝ) → ι × ℝ
       ← envLaw_map_arm_zero ρ π, lintegral_map hf.of_uncurry_left.lintegral_kernel_prod_right'
         (by fun_prop)]
   | succ n =>
-    -- Complete each finite history arbitrarily. Predictability makes the completion irrelevant.
-    let F : (((_ : Iic n) → ι × ℝ) × ι) × ℝ → ℝ≥0∞ := fun p ↦
-      f (Function.updateFinset ω₀ (Iic n) p.1.1) (p.1.2, p.2)
-    have hF : Measurable F :=
-      hf.comp ((measurable_updateFinset.comp measurable_fst.fst).prodMk
-        (measurable_fst.snd.prodMk measurable_snd))
-    have heq (ω : ℕ → ι × ℝ) (a : ι) (x : ℝ) :
-        f ω (a, x) = F ((frestrictLe n ω, a), x) := by
-      apply hdep
-      intro i hi
-      have hi' : i ≤ n := Nat.le_of_lt_succ hi
-      simp [Function.updateFinset, hi']
-    have hpair (ω : ℕ → ι × ℝ) :
-        f ω (ω (n + 1)) = F ((frestrictLe n ω, (ω (n + 1)).1), (ω (n + 1)).2) :=
-      heq ω _ _
-    simp_rw [hpair, heq]
-    rw [← lintegral_map hF (by fun_prop), envLaw_map_history_arm_reward_succ,
-      Measure.lintegral_compProd hF,
-      lintegral_map hF.lintegral_kernel_prod_right' (by fun_prop)]
-    simp only [Kernel.prodMkLeft_apply]
+    let g : (ℕ → ι × ℝ) → ι × ℝ → ℝ≥0∞ := fun ω p ↦ ∫⁻ x, f ω (p.1, x) ∂ρ (n + 1) p.1
+    have hg : Measurable (Function.uncurry g) :=
+      (hf.comp (measurable_fst.fst.prodMk (measurable_fst.snd.fst.prodMk measurable_snd))
+        ).lintegral_kernel_prod_right' (κ := (ρ (n + 1)).comap (fun q ↦ q.2.1) (by fun_prop))
+    rw [lintegral_envLaw_succ_of_dependsOn ρ π n hf hdep,
+      lintegral_envLaw_succ_of_dependsOn ρ π n hg
+        fun p _ _ h ↦ lintegral_congr fun x ↦ hdep (p.1, x) h]
+    simp [g]
 
 /-- A product of factors chosen from past rounds and evaluated at the current arm and
 reward has expectation at most one if each factor averages to at most one under the
@@ -495,6 +505,35 @@ theorem deterministic_playsIn_iff [MeasurableSingletonClass ι] {S : ℕ → (�
     simpa [Measure.dirac_apply, hω] using h.1 ω
   · by_contra hω
     simpa [Kernel.deterministic_apply, Measure.dirac_apply, hω] using h.2 n ω
+
+/-- For countably many arms, some deterministic policy plays in the sets `S` if every `S t ω` is
+nonempty, is determined by the rounds before `t`, and contains each arm on a measurable set of
+trajectories. -/
+theorem exists_playsIn [Countable ι] [Nonempty ι] {S : ℕ → (ℕ → ι × ℝ) → Set ι}
+    (hne : ∀ t ω, (S t ω).Nonempty)
+    (hdep : ∀ t, DependsOn (S t) (Set.Iio t)) (hmeas : ∀ t a, MeasurableSet {ω | a ∈ S t ω}) :
+    ∃ (a₀ : ι) (f : (n : ℕ) → ((_ : Iic n) → ι × ℝ) → ι) (hf : ∀ n, Measurable (f n)),
+      (deterministic a₀ f hf).PlaysIn S := by
+  classical
+  obtain ⟨e, he⟩ := exists_surjective_nat ι
+  obtain ⟨ω₀⟩ : Nonempty (ℕ → ι × ℝ) := inferInstance
+  -- In each round play the first arm of `S t ω` in the enumeration `e` of the arms.
+  have hw (t : ℕ) (ω : ℕ → ι × ℝ) : ∃ k, e k ∈ S t ω :=
+    (hne t ω).elim fun a ha ↦ (he a).elim fun k hk ↦ ⟨k, hk ▸ ha⟩
+  let g (t : ℕ) (ω : ℕ → ι × ℝ) : ι := e (Nat.find (hw t ω))
+  have hg (t : ℕ) : Measurable (g t) :=
+    Measurable.find (f := fun k _ ↦ e k) (fun _ ↦ measurable_const) (fun k ↦ hmeas t (e k))
+      (hw t)
+  have hgS (t : ℕ) (ω : ℕ → ι × ℝ) : g t ω ∈ S t ω := Nat.find_spec (hw t ω)
+  refine ⟨g 0 ω₀, fun n h ↦ g (n + 1) (Function.updateFinset ω₀ (Iic n) h),
+    fun n ↦ (hg (n + 1)).comp measurable_updateFinset, deterministic_playsIn
+    (fun ω ↦ ?_) (fun n ω ↦ ?_)⟩
+  · have h : S 0 ω₀ = S 0 ω := hdep 0 fun i hi ↦ absurd hi (Nat.not_lt_zero i)
+    exact h ▸ hgS 0 ω₀
+  · have h : S (n + 1) (Function.updateFinset ω₀ (Iic n) (frestrictLe n ω)) = S (n + 1) ω :=
+      hdep (n + 1) fun i hi ↦ by
+        simp [Function.updateFinset_def, Nat.lt_succ_iff.1 (Set.mem_Iio.1 hi)]
+    exact h ▸ hgS _ _
 
 end Policy
 

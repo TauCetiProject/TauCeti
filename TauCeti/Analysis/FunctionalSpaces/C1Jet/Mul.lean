@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import TauCeti.Analysis.FunctionalSpaces.C1Jet.Comp
+public import TauCeti.Analysis.Normed.Operator.BoundedLinearMaps
 
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 
@@ -38,7 +39,9 @@ the summands of transfer operators, by `‖w‖ max 1 ‖DΦ‖_∞`.
 
 ## Main results
 
-* `TauCeti.C1Jet.value_mul`, `TauCeti.C1Jet.deriv_mul_apply`: the Leibniz rule.
+* `TauCeti.C1Jet.value_mul`, `TauCeti.C1Jet.deriv_mul_apply`: the pointwise Leibniz rule.
+* `TauCeti.C1Jet.deriv_mul'` and `TauCeti.C1Jet.deriv_mul`: the identity of continuous
+  derivative fields, in general and for commutative targets respectively.
 * `TauCeti.C1Jet.norm_deriv_mul_le`: `‖D (f g)‖_∞ ≤ ‖f‖_∞ ‖Dg‖_∞ + ‖Df‖_∞ ‖g‖_∞`.
 * `TauCeti.C1Jet.mul_comp`: pullback is multiplicative.
 
@@ -60,9 +63,10 @@ namespace TauCeti.C1Jet
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {K : Set E} [CompactSpace K]
 
-section Ring
+section One
 
-variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [NormedSpace 𝕜 A] [SMulCommClass ℝ 𝕜 A]
+variable {A : Type*} [NormedAddCommGroup A] [NormedSpace ℝ A] [NormedSpace 𝕜 A]
+  [SMulCommClass ℝ 𝕜 A] [One A]
 
 /-- The constant jet `1`, with value `1` and derivative `0`. -/
 instance instOne : One (C1Jet 𝕜 K A) where
@@ -75,6 +79,27 @@ theorem value_one : (1 : C1Jet 𝕜 K A).value = 1 :=
 @[simp]
 theorem deriv_one : (1 : C1Jet 𝕜 K A).deriv = 0 :=
   deriv_mk _ _ _
+
+/-- On a nonempty set, the constant jet `1` has norm `1`. -/
+instance instNormOneClass [Nonempty K] [NormOneClass A] : NormOneClass (C1Jet 𝕜 K A) where
+  norm_one := by
+    rw [norm_def, value_one, deriv_one, norm_one, norm_zero (E := C(K, E →L[ℝ] A)), add_zero]
+
+variable [CompleteSpace A] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  {J : Set F} [CompactSpace J]
+
+/-- Pullback by a C¹ map preserves the constant jet `1`. -/
+@[simp]
+theorem one_comp (Φ : C1Jet ℝ K F) (hK : Convex ℝ K) (hJ : Convex ℝ J)
+    (hΦ : ∀ x : K, Φ.value x ∈ J) :
+    (1 : C1Jet 𝕜 J A).comp Φ hK hJ hΦ = 1 := by
+  ext x : 2 <;> simp
+
+end One
+
+section Ring
+
+variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [NormedSpace 𝕜 A] [SMulCommClass ℝ 𝕜 A]
 
 /-- The product of jets, by the Leibniz rule: the value is `f g` and the derivative is
 `f • Dg + Df <• g`, that is `v ↦ f (Dg v) + (Df v) g`. -/
@@ -123,6 +148,14 @@ theorem deriv_mul_apply (j k : C1Jet 𝕜 K A) (x : K) :
     (j * k).deriv x = j.value x • k.deriv x + j.deriv x <• k.value x := by
   -- By definition, `j * k` is the jet `mk` of the Leibniz pair.
   rw [show j * k = mk _ _ _ from rfl, deriv_mk, ContinuousMap.coe_mk]
+
+/-- The Leibniz rule as an equality of continuous maps, with the second factor acting
+on the right through the opposite algebra. -/
+theorem deriv_mul' (j k : C1Jet 𝕜 K A) :
+    (j * k).deriv = j.value • k.deriv +
+      (MulOpposite.opHomeomorph.toContinuousMap.comp k.value) • j.deriv := by
+  ext x
+  simp
 
 /-- The jets with values in a real normed algebra form a ring under the Leibniz product. -/
 instance instRing : Ring (C1Jet 𝕜 K A) where
@@ -219,11 +252,6 @@ instance instNormedRing : NormedRing (C1Jet 𝕜 K A) where
     have := mul_nonneg (norm_nonneg j.deriv) (norm_nonneg k.deriv)
     nlinarith
 
-/-- On a nonempty set, the constant jet `1` has norm `1`. -/
-instance instNormOneClass [Nonempty K] [NormOneClass A] : NormOneClass (C1Jet 𝕜 K A) where
-  norm_one := by
-    rw [norm_def, value_one, deriv_one, norm_one, norm_zero (E := C(K, E →L[ℝ] A)), add_zero]
-
 /-- The jet of a product of functions that are `C¹` on `K` is the product of their jets. -/
 theorem ofContDiffOn_mul [CompleteSpace A] (hKu : UniqueDiffOn ℝ K) {f g : E → A}
     (hf : ContDiffOn ℝ 1 f K) (hg : ContDiffOn ℝ 1 g K) :
@@ -236,13 +264,6 @@ theorem ofContDiffOn_mul [CompleteSpace A] (hKu : UniqueDiffOn ℝ K) {f g : E �
 
 variable [CompleteSpace A] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
   {J : Set F} [CompactSpace J]
-
-/-- Pullback by a C¹ map preserves the constant jet `1`. -/
-@[simp]
-theorem one_comp (Φ : C1Jet ℝ K F) (hK : Convex ℝ K) (hJ : Convex ℝ J)
-    (hΦ : ∀ x : K, Φ.value x ∈ J) :
-    (1 : C1Jet 𝕜 J A).comp Φ hK hJ hΦ = 1 := by
-  ext x : 2 <;> simp
 
 /-- Pullback by a C¹ map is multiplicative. -/
 @[simp]
@@ -291,6 +312,13 @@ section CommRing
 
 variable {A : Type*} [NormedCommRing A] [NormedAlgebra ℝ A] [NormedSpace 𝕜 A]
   [SMulCommClass ℝ 𝕜 A]
+
+/-- For a commutative target both terms of the Leibniz rule use the left action. -/
+@[simp]
+theorem deriv_mul (j k : C1Jet 𝕜 K A) :
+    (j * k).deriv = j.value • k.deriv + k.value • j.deriv := by
+  ext x
+  simp
 
 /-- The jets with values in a commutative real normed algebra form a commutative normed ring. -/
 instance instNormedCommRing : NormedCommRing (C1Jet 𝕜 K A) where

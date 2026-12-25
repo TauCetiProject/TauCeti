@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
+public import TauCeti.AlgebraicGeometry.Scheme.OverPoints
 public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
@@ -36,8 +37,9 @@ algebra homomorphism `a`, a regular function takes the value of `a` at its restr
 image of a polynomial under a map `k[Xᵢ] → Γ(X, W)` is the polynomial evaluated at the values of
 the images of the variables (`TauCeti.SchemePointTopology.sectionValue_algebraMap_eq_aeval`).
 
-The points are also the morphisms from `Spec R` to `X` in the category of schemes over `Spec k`
-(`TauCeti.SchemePointTopology.overHomEquiv`); under this identification both actions on points,
+The points (`TauCeti.SchemePointTopology.Points`) are also the morphisms from `Spec R` to `X` in
+the category of schemes over `Spec k` (`TauCeti.SchemePointTopology.overHomEquiv`, both in
+`TauCeti.AlgebraicGeometry.Scheme.OverPoints`); under this identification both actions on points,
 of a morphism over the base and of a homomorphism of coefficient algebras, are compositions.
 
 ## References
@@ -57,11 +59,6 @@ namespace TauCeti.SchemePointTopology
 
 variable {k R : Type u} [CommRing k] [CommRing R] [Algebra k R]
   {X : Scheme.{u}} (f : X ⟶ Spec (.of k))
-
-/-- The `R`-points of a scheme with structure morphism `f`, including the condition of
-being a morphism over `Spec k`. -/
-abbrev Points :=
-  {x : Spec (.of R) ⟶ X // x ≫ f = Spec.algebraMap k R}
 
 /-- A scheme whose structure morphism is a monomorphism, for instance the base `Spec k` itself,
 has at most one `R`-point. -/
@@ -183,28 +180,6 @@ theorem sectionValue_mapAlgHom (ψ : R →ₐ[k] R') (x : Points (R := R) f) {U 
 end MapAlgHom
 
 section OverHom
-
-variable (R) in
-/-- The `R`-points of a scheme `X` over `Spec k` are the morphisms from `Spec R` to `X` in the
-category of schemes over `Spec k`. -/
-noncomputable def overHomEquiv (X : Over (Spec (.of k))) :
-    (Over.mk (Spec.algebraMap k R) ⟶ X) ≃ Points (R := R) X.hom where
-  toFun g := ⟨g.left, Over.w g⟩
-  invFun x := Over.homMk x.val x.property
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-/-- The underlying morphism of the point of a morphism from `Spec R` over `Spec k`. -/
-@[simp]
-theorem overHomEquiv_apply_val {X : Over (Spec (.of k))} (g : Over.mk (Spec.algebraMap k R) ⟶ X) :
-    (overHomEquiv R X g).val = g.left :=
-  (rfl)
-
-/-- The underlying morphism of the morphism over `Spec k` of a point. -/
-@[simp]
-theorem overHomEquiv_symm_apply_left {X : Over (Spec (.of k))} (x : Points (R := R) X.hom) :
-    ((overHomEquiv R X).symm x).left = x.val :=
-  (rfl)
 
 /-- The action of a morphism over `Spec k` on points is composition with it. -/
 theorem overHomEquiv_comp {X Y : Over (Spec (.of k))} (g : Over.mk (Spec.algebraMap k R) ⟶ X)

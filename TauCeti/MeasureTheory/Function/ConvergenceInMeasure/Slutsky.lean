@@ -23,6 +23,12 @@ outer measure (`TauCeti.TendstoInProbability`). With a constant `c`, `Y i → Z`
 measurable for the product σ-algebra (for instance when one factor is second countable), and a
 family converging in distribution is bounded in probability.
 
+More generally, the random elements `X k i` which approximate `Y i` may depend on a further index
+`k`. If `X k i → W k` in distribution for each `k`, if `W k → Z` in distribution, and if for every
+`ε > 0` the upper limit over `i` of the probability of `{ε ≤ dist (Y i) (X k i)}` tends to `0` in
+`k`, then `Y i → Z` in distribution (Billingsley, Theorem 3.2). Slutsky's lemma is the case in which
+`X k i` and `W k` do not depend on `k`.
+
 Mathlib's `MeasureTheory.tendstoInDistribution_of_tendstoInMeasure_sub` and
 `MeasureTheory.TendstoInDistribution.prodMk_of_tendstoInMeasure_const` are the fixed-space,
 second-countable forms along countably generated filters. Here the filter is arbitrary: for a
@@ -34,6 +40,8 @@ bounded continuous function is approximated from below and above by bounded Lips
 
 * `MeasureTheory.abs_integral_sub_integral_le_of_lipschitzWith`: for a `K`-Lipschitz `f` of
   oscillation at most `C`, `|∫ f(Y) - ∫ f(X)| ≤ K δ + C μ {δ ≤ dist Y X}`, with the outer measure.
+* `MeasureTheory.TendstoInDistribution.of_tendsto_limsup_measure_dist`: converging together with an
+  iterated limit.
 * `MeasureTheory.TendstoInDistribution.of_tendstoInProbability_dist`: Slutsky's lemma on varying
   spaces.
 * `MeasureTheory.TendstoInDistribution.prodMk_of_tendstoInProbability`: the joint form with a
@@ -45,6 +53,7 @@ bounded continuous function is approximated from below and above by bounded Lips
 
 * A. W. van der Vaart, *Asymptotic Statistics*, Cambridge University Press, 1998, Theorem 2.7,
   p. 10, and §2.2, pp. 12–13.
+* P. Billingsley, *Convergence of Probability Measures*, second edition, Wiley, 1999, Theorem 3.2.
 -/
 
 public section
@@ -95,31 +104,43 @@ theorem abs_integral_sub_integral_le_of_lipschitzWith {α : Type*} {_ : Measurab
     integral_indicator_const _ hS]
   simp [S, Measure.real, measure_toMeasurable, mul_comm]
 
-/-- The integrals of a bounded Lipschitz function along two families whose distance tends to `0`
-in probability become asymptotically equal. -/
-private theorem tendsto_integral_sub_integral_of_lipschitzWith
-    {X Y : ∀ i, Ω i → E} (hX : ∀ i, AEMeasurable (X i) (μ i))
+/-- **Converging together, with an iterated limit** (Billingsley, Theorem 3.2), on varying spaces.
+Let `X k i` be random elements which approximate `Y i`, in the sense that for every `ε > 0` the
+upper limit over `i` of the probability that `Y i` and `X k i` are at distance at least `ε` tends
+to `0` in `k`. If `X k i → W k` in distribution for frequently many `k`, and `W k → Z` in
+distribution, then `Y i → Z` in distribution. The filters are arbitrary, and the distances need not
+be measurable. -/
+theorem TendstoInDistribution.of_tendsto_limsup_measure_dist {κ : Type*} {m : Filter κ}
+    {Ω'' : κ → Type*} [∀ k, MeasurableSpace (Ω'' k)] {ν : ∀ k, Measure (Ω'' k)}
+    [∀ k, IsProbabilityMeasure (ν k)] {X : κ → ∀ i, Ω i → E} {Y : ∀ i, Ω i → E}
+    {W : ∀ k, Ω'' k → E} {Z : Ω' → E} (hWZ : TendstoInDistribution W m Z ν μ')
     (hY : ∀ i, AEMeasurable (Y i) (μ i))
-    (hXY : TendstoInProbability μ (fun i ω ↦ dist (Y i ω) (X i ω)) l 0) (g : E →ᵇ ℝ) {K : ℝ≥0}
-    (hg : LipschitzWith K g) :
-    Tendsto (fun i ↦ ∫ ω, g (Y i ω) ∂μ i - ∫ ω, g (X i ω) ∂μ i) l (𝓝 0) := by
-  -- choose `δ` with `K δ < ε / 2`; the tail term of the coupling estimate is eventually small
-  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  set δ := ε / (2 * (K + 1))
-  have hδ : 0 < δ := by positivity
-  have hKδ : K * δ < ε / 2 := by
-    have : ((K : ℝ) + 1) * δ = ε / 2 := by simp only [δ]; field_simp
-    nlinarith
-  have htail : Tendsto (fun i ↦ 2 * ‖g‖ * (μ i).real {ω | δ ≤ dist (Y i ω) (X i ω)}) l
-      (𝓝 0) := by
-    have h := tendstoInProbability_iff_dist.1 hXY δ hδ
-    simp only [Real.dist_eq, sub_zero, abs_dist] at h
-    simpa [Measure.real] using
-      ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h).const_mul (2 * ‖g‖)
-  filter_upwards [htail.eventually (gt_mem_nhds (half_pos hε))] with i hi
-  rw [Real.dist_eq, sub_zero]
-  linarith [abs_integral_sub_integral_le_of_lipschitzWith hg g.dist_le_two_norm (hX i) (hY i)
-    hδ.le]
+    (hXW : ∃ᶠ k in m, TendstoInDistribution (X k) l (W k) μ (ν k))
+    (hXY : ∀ ε > 0,
+      Tendsto (fun k ↦ limsup (fun i ↦ μ i {ω | ε ≤ dist (Y i ω) (X k i ω)}) l) m (𝓝 0)) :
+    TendstoInDistribution Y l Z μ μ' := by
+  have hZ := hWZ.aemeasurable_limit
+  rw [tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ hWZ.forall_aemeasurable hZ] at hWZ
+  refine .of_forall_lipschitzWith_integral_tendsto hY hZ fun g K hg ↦
+    Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+  -- Choose `δ` and `η` so that the coupling estimate is at most `ε / 2` if the tail is below `η`.
+  obtain ⟨δ, hδ, hKδ⟩ := exists_pos_mul_lt (show 0 < ε / 4 by positivity) K
+  obtain ⟨η, hη, hgη⟩ := exists_pos_mul_lt (show 0 < ε / 4 by positivity) (2 * ‖g‖)
+  -- Fix `k` for which the tail and the distance from `W k` to `Z` are small.
+  obtain ⟨k, hXk, hWk, htail⟩ := (hXW.and_eventually
+    ((Metric.tendsto_nhds.1 (hWZ g) (ε / 4) (by positivity)).and
+      ((hXY δ hδ).eventually_lt_const (ENNReal.ofReal_pos.2 hη)))).exists
+  have hXg := (tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ
+    hXk.forall_aemeasurable hXk.aemeasurable_limit).1 hXk g
+  filter_upwards [Metric.tendsto_nhds.1 hXg (ε / 4) (by positivity),
+    eventually_lt_of_limsup_lt htail] with i hi hηi
+  have hreal : (μ i).real {ω | δ ≤ dist (Y i ω) (X k i ω)} ≤ η :=
+    ENNReal.toReal_le_of_le_ofReal hη.le hηi.le
+  have hYX := abs_integral_sub_integral_le_of_lipschitzWith hg g.dist_le_two_norm
+    (hXk.forall_aemeasurable i) (hY i) hδ.le
+  rw [← Real.dist_eq] at hYX
+  linarith [dist_triangle4 (∫ ω, g (Y i ω) ∂μ i) (∫ ω, g (X k i ω) ∂μ i) (∫ ω, g (W k ω) ∂ν k)
+    (∫ ω, g (Z ω) ∂μ'), mul_le_mul_of_nonneg_left hreal (by positivity : 0 ≤ 2 * ‖g‖)]
 
 /-- **Slutsky's lemma on varying spaces** (van der Vaart, Theorem 2.7 (iv)). If `X i → Z` in
 distribution and `dist (Y i) (X i) → 0` in probability along any filter, with every `Y i` almost
@@ -128,11 +149,14 @@ theorem TendstoInDistribution.of_tendstoInProbability_dist {X Y : ∀ i, Ω i �
     (hY : ∀ i, AEMeasurable (Y i) (μ i)) (hXZ : TendstoInDistribution X l Z μ μ')
     (hXY : TendstoInProbability μ (fun i ω ↦ dist (Y i ω) (X i ω)) l 0) :
     TendstoInDistribution Y l Z μ μ' := by
-  have hX := hXZ.forall_aemeasurable
-  have hZ := hXZ.aemeasurable_limit
-  rw [tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ hX hZ] at hXZ
-  refine .of_forall_lipschitzWith_integral_tendsto hY hZ fun g K hg ↦ ?_
-  simpa using (tendsto_integral_sub_integral_of_lipschitzWith hX hY hXY g hg).add (hXZ g)
+  -- This is the case of approximations which do not depend on `k`.
+  refine (tendstoInDistribution_const (l := (⊤ : Filter Unit)) hXZ.aemeasurable_limit
+    ).of_tendsto_limsup_measure_dist (X := fun _ ↦ X) hY (.of_forall fun _ ↦ hXZ) fun ε hε ↦ ?_
+  have h := tendstoInProbability_iff_dist.1 hXY ε hε
+  simp only [Real.dist_eq, sub_zero, abs_dist] at h
+  rcases l.eq_or_neBot with rfl | _
+  · simp
+  · simp [h.limsup_eq]
 
 end Slutsky
 

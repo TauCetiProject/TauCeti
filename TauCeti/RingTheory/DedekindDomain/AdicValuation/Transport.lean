@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Aut
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
@@ -50,6 +51,9 @@ how an automorphism permuting the places above a given place acts on their compl
   its identity, composition, and inverse laws, `valued_adicCompletionCongr` (it preserves the
   valuations) and `adicCompletionCongr_mem_adicCompletionIntegers_iff` (so it carries the local
   integers onto the local integers).
+* `IsDedekindDomain.HeightOneSpectrum.adicCompletionCongr_pow`: for an automorphism `τ` of `K`
+  preserving the `v`-adic valuation, the `i`-th power of the action of `τ` on `K_v` is the action
+  of `τ ^ i`.
 
 The ideal-level input this rests on — that `Ideal.map e` preserves divisibility and
 factorisation multiplicities, and that Mathlib's `equivOfRingEquiv` is `Ideal.map e` on
@@ -264,6 +268,35 @@ theorem adicCompletionCongr_mem_adicCompletionIntegers_iff {x : v.adicCompletion
     adicCompletionCongr v w σ hσ x ∈ w.adicCompletionIntegers K' ↔
       x ∈ v.adicCompletionIntegers K := by
   rw [mem_adicCompletionIntegers, mem_adicCompletionIntegers, valued_adicCompletionCongr]
+
+omit [IsFractionRing R' K'] in
+/-- An automorphism preserving the `v`-adic valuation preserves it in every power. -/
+theorem valuation_pow_apply {τ : K ≃+* K} (hτ : ∀ x, v.valuation K (τ x) = v.valuation K x)
+    (i : ℕ) (x : K) : v.valuation K ((τ ^ i) x) = v.valuation K x := by
+  induction i generalizing x with
+  | zero => rw [pow_zero, RingAut.one_apply]
+  | succ i ih => rw [pow_succ, RingAut.mul_apply, ih, hτ]
+
+omit [IsFractionRing R' K'] in
+/-- The `i`-th power of the action on `K_v` of an automorphism `τ` of `K` preserving the `v`-adic
+valuation is the action of `τ ^ i`. -/
+@[simp]
+theorem adicCompletionCongr_pow {τ : K ≃+* K} (hτ : ∀ x, v.valuation K (τ x) = v.valuation K x)
+    (i : ℕ) :
+    adicCompletionCongr v v τ hτ ^ i =
+      adicCompletionCongr v v (τ ^ i) (valuation_pow_apply hτ i) := by
+  induction i with
+  | zero =>
+    simp only [pow_zero, adicCompletionCongr_one]
+    exact RingAut.one_eq_refl
+  | succ i ih =>
+    rw [pow_succ, ih]
+    refine RingEquiv.ext fun x ↦ ?_
+    rw [RingAut.mul_apply, ← RingEquiv.trans_apply, adicCompletionCongr_trans]
+    -- in `RingAut K`, `τ ^ (i + 1) = τ ^ i * τ` is the composite `τ.trans (τ ^ i)`
+    have h : τ.trans (τ ^ i) = τ ^ (i + 1) :=
+      RingEquiv.ext fun _ ↦ by rw [pow_succ, RingAut.mul_apply, RingEquiv.trans_apply]
+    simp only [h]
 
 end Completion
 
