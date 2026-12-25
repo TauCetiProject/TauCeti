@@ -35,13 +35,9 @@ orientation API enters, its quarter turn `Complex.rightAngleRotation` being mult
 `I`), and pairing `g z` against `e` and against `e * I` recovers `g z` as `e * z` in the first case
 and as `e * conj z` in the second — the alternative being fixed once, by `f`, and not per point.
 
-That argument is adapted from the proof of
-`TauCeti.exists_norm_eq_one_eqOn_ball_const_mul_or_const_mul_conj` and its `private` scaffolding
-(`real_inner_eq`, `im_conj_mul`, `exists_orthonormal_pair_real_inner_map_eq`,
-`eq_mul_I_or_eq_neg_mul_I`) in
-`TauCeti/Analysis/Complex/Conformal/Poincare/Isometry/Classification.lean`, as merged in
-TauCeti#1502; here the unit radius is relaxed to an arbitrary `r > 0` and the hyperbolic
-hypothesis is replaced by the Euclidean one the argument actually used.
+The classification holds for every real `r`: for `r ≤ 0` the disc is empty and there is nothing to
+prove, so the argument above is needed only for `0 < r`. The converse does assume `0 < r`, which
+puts `0` in the disc, so that agreeing there with one of the two maps forces `g 0 = 0`.
 
 ## Main results
 
@@ -166,11 +162,13 @@ No linearity and no surjectivity are assumed, and the map is only constrained on
 what separates the statement from Mathlib's `linear_isometry_complex`, which classifies the
 elements of `ℂ ≃ₗᵢ[ℝ] ℂ`. The single `u`, and the single choice between the two alternatives, are
 the content: a priori each point of the disc could be reflected or not independently. -/
-theorem exists_norm_eq_one_eqOn_ball_const_mul_or_const_mul_conj_of_dist_map_eq (hr : 0 < r)
+theorem exists_norm_eq_one_eqOn_ball_const_mul_or_const_mul_conj_of_dist_map_eq
     (h0 : g 0 = 0) (hg : ∀ z ∈ ball (0 : ℂ) r, ∀ w ∈ ball (0 : ℂ) r, dist (g z) (g w) = dist z w) :
     ∃ u : ℂ, ‖u‖ = 1 ∧
       (EqOn g (fun z => u * z) (ball (0 : ℂ) r) ∨
         EqOn g (fun z => u * conj z) (ball (0 : ℂ) r)) := by
+  rcases le_or_gt r 0 with hr | hr
+  · exact ⟨1, norm_one, Or.inl (by simp [ball_eq_empty.2 hr])⟩
   obtain ⟨e, f, hne, hnf, horth, hre, him⟩ :=
     exists_orthonormal_pair_real_inner_map_eq_of_dist_map_eq hr h0 hg
   refine ⟨e, hne, ?_⟩
@@ -196,7 +194,7 @@ theorem exists_norm_eq_one_eqOn_ball_const_mul_or_const_mul_conj_iff (hr : 0 < r
           EqOn g (fun z => u * conj z) (ball (0 : ℂ) r)) := by
   constructor
   · rintro ⟨h0, hg⟩
-    exact exists_norm_eq_one_eqOn_ball_const_mul_or_const_mul_conj_of_dist_map_eq hr h0 hg
+    exact exists_norm_eq_one_eqOn_ball_const_mul_or_const_mul_conj_of_dist_map_eq h0 hg
   · rintro ⟨u, hu, hcase⟩
     have hzero : (0 : ℂ) ∈ ball (0 : ℂ) r := mem_ball_self hr
     rcases hcase with hcase | hcase
