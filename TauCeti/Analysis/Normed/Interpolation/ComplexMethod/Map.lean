@@ -38,7 +38,9 @@ spaces `[X₀, X₁]_θ` (`TauCeti.CompatibleCouple.ComplexMethodSpace`), define
   `z ↦ (λ ↦ λ ∑ i ∈ s, φ i z • x i)` out of the trivial couple `(ℂ, ℂ)` through elements `x i` of
   the intersection (`isBoundedAnalyticFamily_toSpanSingletonFamily`). Stein's theorem for these
   families, applied to `1 ∈ [ℂ, ℂ]_θ`, puts `∑ i ∈ s, φ i θ • x i` in `[X₀, X₁]_θ` with norm at most
-  `N` when the boundary values are bounded by `N ^ (1 + (j - θ) k)` on the lines `re z = j`
+  `M₀ ^ (1 - θ) * M₁ ^ θ` when the boundary values are bounded by `M₀` and `M₁`
+  (`ComplexMethodSpace.exists_toSum_eq_sum_smul_and_norm_le_rpow_mul_rpow`), in particular with
+  norm at most `N` when they are bounded by `N ^ (1 + (j - θ) k)` on the lines `re z = j`
   (`ComplexMethodSpace.exists_toSum_eq_sum_smul_and_norm_le`).
 * `ComplexMethodSpace.map`: the constant families (`IsBoundedAnalyticFamily.const`). Continuous
   linear maps `T₀ : X₀ → Y₀`, `T₁ : X₁ → Y₁` that agree on the intersection, with norms at most
@@ -484,9 +486,35 @@ theorem opNorm_analyticFamilyMap_le (hT : IsBoundedAnalyticFamily T T₀ T₁) (
 
 /-- **Stein's theorem for `toSpanSingletonFamily`.** Let `φ i` be entire and bounded on the closed
 strip, and suppose that on the lines `re z = 0` and `re z = 1` the vectors `∑ i ∈ S, φ i z • x i`
-have norms at most `N ^ r(z)` in `X₀`, respectively `X₁`, where `r(z) = 1 + (re z - θ) k` and
-`N ≥ 0`. Then `∑ i ∈ S, φ i θ • x i` lies in `[X₀, X₁]_θ` with norm at most `N`, the average
-`N ^ ((1 - θ) r(0) + θ r(1)) = N`; it is the image of `1 ∈ [ℂ, ℂ]_θ` under the family. -/
+have norms at most `M₀` in `X₀`, respectively `M₁` in `X₁`, where `M₀, M₁ ≥ 0`. Then
+`∑ i ∈ S, φ i θ • x i` lies in `[X₀, X₁]_θ` with norm at most `M₀ ^ (1 - θ) * M₁ ^ θ`; it is the
+image of `1 ∈ [ℂ, ℂ]_θ` under the family. -/
+theorem exists_toSum_eq_sum_smul_and_norm_le_rpow_mul_rpow (hθ : θ ∈ Icc 0 1) {ι : Type*}
+    (S : Finset ι) {φ : ι → ℂ → ℂ} (x : ι → C.inter) (hφ : ∀ i, Differentiable ℂ (φ i))
+    (hb : ∀ i, ∃ K, ∀ z ∈ verticalClosedStrip 0 1, ‖φ i z‖ ≤ K) {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀)
+    (hM₁ : 0 ≤ M₁) (h₀ : ∀ t : ℝ, ‖∑ i ∈ S, φ i (t * I) • C.interFst (x i)‖ ≤ M₀)
+    (h₁ : ∀ t : ℝ, ‖∑ i ∈ S, φ i (1 + t * I) • C.interSnd (x i)‖ ≤ M₁) :
+    ∃ v : C.ComplexMethodSpace θ,
+      toSum v = ∑ i ∈ S, φ i θ • C.fstToSum (C.interFst (x i)) ∧
+        ‖v‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ := by
+  have hT := isBoundedAnalyticFamily_toSpanSingletonFamily C S φ x hφ hb
+  set one : (refl ℂ ℂ).inter := ⟨(1, 1), by simp [mem_inter_iff]⟩
+  refine ⟨analyticFamilyMap θ hT (ofInter θ one), ?_, ?_⟩
+  · have hone : (refl ℂ ℂ).interFst one = 1 := by rw [interFst_apply]
+    rw [toSum_analyticFamilyMap, toSum_ofInter hθ, hone, toSpanSingletonFamily_apply_fstToSum,
+      one_smul]
+  refine (norm_analyticFamilyMap_le hT hθ hM₀ hM₁ (fun t c ↦ ?_) (fun t c ↦ ?_) _).trans ?_
+  · rw [ContinuousLinearMap.toSpanSingleton_apply, norm_smul, mul_comm]
+    exact mul_le_mul_of_nonneg_right (h₀ t) (norm_nonneg c)
+  · rw [ContinuousLinearMap.toSpanSingleton_apply, norm_smul, mul_comm]
+    exact mul_le_mul_of_nonneg_right (h₁ t) (norm_nonneg c)
+  -- `‖1‖_θ ≤ 1`
+  exact mul_le_of_le_one_right (by positivity) ((norm_ofInter_le hθ one).trans (by simp [one]))
+
+/-- `ComplexMethodSpace.exists_toSum_eq_sum_smul_and_norm_le_rpow_mul_rpow` for boundary bounds
+`N ^ r(z)` on the lines `re z = 0` and `re z = 1`, where `r(z) = 1 + (re z - θ) k` and `N ≥ 0`.
+Then `∑ i ∈ S, φ i θ • x i` lies in `[X₀, X₁]_θ` with norm at most `N`, the average
+`N ^ ((1 - θ) r(0) + θ r(1)) = N`. -/
 theorem exists_toSum_eq_sum_smul_and_norm_le (hθ : θ ∈ Icc 0 1) {ι : Type*} (S : Finset ι)
     {φ : ι → ℂ → ℂ} (x : ι → C.inter) (hφ : ∀ i, Differentiable ℂ (φ i))
     (hb : ∀ i, ∃ K, ∀ z ∈ verticalClosedStrip 0 1, ‖φ i z‖ ≤ K) {N k : ℝ} (hN : 0 ≤ N)
@@ -494,22 +522,11 @@ theorem exists_toSum_eq_sum_smul_and_norm_le (hθ : θ ∈ Icc 0 1) {ι : Type*}
     (h₁ : ∀ t : ℝ, ‖∑ i ∈ S, φ i (1 + t * I) • C.interSnd (x i)‖ ≤ N ^ (1 + (1 - θ) * k)) :
     ∃ v : C.ComplexMethodSpace θ,
       toSum v = ∑ i ∈ S, φ i θ • C.fstToSum (C.interFst (x i)) ∧ ‖v‖ ≤ N := by
-  have hT := isBoundedAnalyticFamily_toSpanSingletonFamily C S φ x hφ hb
-  set one : (refl ℂ ℂ).inter := ⟨(1, 1), by simp [mem_inter_iff]⟩
-  refine ⟨analyticFamilyMap θ hT (ofInter θ one), ?_, ?_⟩
-  · have hone : (refl ℂ ℂ).interFst one = 1 := by rw [interFst_apply]
-    rw [toSum_analyticFamilyMap, toSum_ofInter hθ, hone, toSpanSingletonFamily_apply_fstToSum,
-      one_smul]
-  refine (norm_analyticFamilyMap_le hT hθ (M₀ := N ^ (1 + (0 - θ) * k))
-    (M₁ := N ^ (1 + (1 - θ) * k)) (by positivity) (by positivity) (fun t c ↦ ?_) (fun t c ↦ ?_)
-    _).trans ?_
-  · rw [ContinuousLinearMap.toSpanSingleton_apply, norm_smul, mul_comm]
-    exact mul_le_mul_of_nonneg_right (h₀ t) (norm_nonneg c)
-  · rw [ContinuousLinearMap.toSpanSingleton_apply, norm_smul, mul_comm]
-    exact mul_le_mul_of_nonneg_right (h₁ t) (norm_nonneg c)
-  -- the exponents average to `(1 - θ) r(0) + θ r(1) = 1`, and `‖1‖_θ ≤ 1`
-  rw [Real.rpow_rpow_mul_rpow_rpow_of_add_eq hN one_ne_zero (by ring), Real.rpow_one]
-  exact mul_le_of_le_one_right hN ((norm_ofInter_le hθ one).trans (by simp [one]))
+  obtain ⟨v, hv, hvN⟩ := exists_toSum_eq_sum_smul_and_norm_le_rpow_mul_rpow hθ S x hφ hb
+    (by positivity) (by positivity) h₀ h₁
+  -- the exponents average to `(1 - θ) r(0) + θ r(1) = 1`
+  rw [Real.rpow_rpow_mul_rpow_rpow_of_add_eq hN one_ne_zero (by ring), Real.rpow_one] at hvN
+  exact ⟨v, hv, hvN⟩
 
 end ComplexMethodSpace
 
@@ -701,18 +718,13 @@ namespace ComplexMethodSpace
 `x ∈ X₀ ∩ X₁`, `‖x‖_θ ≤ ‖x‖_{X₀} ^ (1 - θ) * ‖x‖_{X₁} ^ θ`. -/
 theorem norm_ofInter_le_rpow_mul_rpow {θ : ℝ} (hθ : θ ∈ Icc 0 1) (x : C.inter) :
     ‖ofInter θ x‖ ≤ ‖C.interFst x‖ ^ (1 - θ) * ‖C.interSnd x‖ ^ θ := by
-  let T₀ : ℂ →L[ℂ] X₀ := (ContinuousLinearMap.id ℂ ℂ).smulRight (C.interFst x)
-  let T₁ : ℂ →L[ℂ] X₁ := (ContinuousLinearMap.id ℂ ℂ).smulRight (C.interSnd x)
-  have h (y : (refl ℂ ℂ).inter) :
-      C.fstToSum (T₀ ((refl ℂ ℂ).interFst y)) = C.sndToSum (T₁ ((refl ℂ ℂ).interSnd y)) := by
-    have hy : (y : ℂ × ℂ).1 = (y : ℂ × ℂ).2 := by simpa using (refl ℂ ℂ).mem_inter_iff.1 y.property
-    simpa [T₀, T₁, hy] using congrArg ((y : ℂ × ℂ).2 • ·) (C.fstToSum_interFst x)
-  let e : (refl ℂ ℂ).inter := ⟨(1, 1), by simp⟩
-  rw [← map_ofInter T₀ T₁ h hθ (x := e) (y := x) (by simp [T₀, e])]
-  exact (norm_map_le T₀ T₁ h hθ (norm_nonneg _) (norm_nonneg _)
-    (fun _ => by simp [T₀, norm_smul, mul_comm]) (fun _ => by simp [T₁, norm_smul, mul_comm])
-    (ofInter θ e)).trans (mul_le_of_le_one_right (by positivity)
-      ((norm_ofInter_le hθ e).trans_eq (by simp [e])))
+  -- Stein's theorem for the constant family `z ↦ (λ ↦ λ x)`
+  obtain ⟨v, hv, hle⟩ := exists_toSum_eq_sum_smul_and_norm_le_rpow_mul_rpow hθ
+    (Finset.univ : Finset Unit) (φ := fun _ _ ↦ 1) (fun _ ↦ x) (fun _ ↦ differentiable_const 1)
+    (fun _ ↦ ⟨1, fun _ _ ↦ by simp⟩) (M₀ := ‖C.interFst x‖) (M₁ := ‖C.interSnd x‖)
+    (norm_nonneg _) (norm_nonneg _) (fun _ ↦ by simp) (fun _ ↦ by simp)
+  have hvx : v = ofInter θ x := toSum_injective (by simp [hv, toSum_ofInter hθ])
+  rwa [← hvx]
 
 /-- On `X₀ ∩ X₁`, the `[X₀, X₁]_0` norm coincides with the `X₀` norm. -/
 @[simp] theorem norm_ofInter_zero (x : C.inter) : ‖ofInter 0 x‖ = ‖C.interFst x‖ :=

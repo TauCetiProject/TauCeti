@@ -157,13 +157,6 @@ section Family
 
 variable {θ κ : ℝ}
 
-/-- On the vertical line `re z = t`, the test function `‖g x‖ ^ ((z - θ) κ) • g x` has norm at
-most `‖g x‖ ^ (1 + (t - θ) κ)`, with equality where `g x ≠ 0`. -/
-private theorem norm_expSubMulLog_smul_le (w : StrongDual ℂ E) (z : ℂ) :
-    ‖expSubMulLog θ κ ‖w‖ z • w‖ ≤ ‖w‖ ^ (1 + (z.re - θ) * κ) := by
-  rw [norm_smul]
-  exact norm_expSubMulLog_mul_le θ κ (norm_nonneg w) z
-
 /-- The scalar analytic family `Φ z = ∑_w expSubMulLog θ κ ‖w‖ z ∫ g_w (F z)` over the restrictions
 `g_w` of an integrable simple function `g` with values in `E⋆` to its fibres `g = w`, for a family
 `F` in `L¹ + L^∞`. For `w ≠ 0` the coefficient is `‖w‖ ^ ((z - θ) κ)`; the fibre `w = 0`
@@ -234,7 +227,7 @@ private theorem norm_pairingFamily_le {g : SimpleFunc α (StrongDual ℂ E)} (hg
     (g.map fun w => expSubMulLog θ κ ‖w‖ z • w).aestronglyMeasurable
   have hule : eLpNorm u r.conjExponent μ ≤ eLpNorm g q μ ^ β :=
     eLpNorm_le_eLpNorm_rpow hβ hu hr (ae_of_all _ fun x => by
-      simpa [u, hzβ] using norm_expSubMulLog_smul_le (θ := θ) (κ := κ) (g x) z)
+      simpa [u, hzβ] using norm_expSubMulLog_smul_le θ κ (g x) z)
   have hΦz : ‖pairingFamily hg θ κ F z‖ₑ ≤ eLpNorm g q μ ^ β * eLpNorm f r μ := by
     rw [pairingFamily_eq, hFz, L1AddLinfty.toAEEqFun_ofLp]
     exact enorm_integral_clm_apply_le.trans (mul_le_mul_left hule _)

@@ -17,8 +17,10 @@ Hadamard's three-lines estimate is the affine interpolation of the two edge expo
 
 Conversely, the entire function `expSubMulLog θ k σ z = exp ((z - θ) k log σ)`, which is
 `σ ^ ((z - θ) k)` for `σ > 0`, rescales a size `σ ≥ 0` so that on the line `re z = t` it becomes
-`σ ^ (1 + (t - θ) k)` (`TauCeti.Complex.HadamardThreeLines.norm_expSubMulLog_mul_le`), and it is
-`1` at `z = θ` and bounded on the closed unit strip. These are the coefficients of the analytic
+`σ ^ (1 + (t - θ) k)` (`TauCeti.Complex.HadamardThreeLines.norm_expSubMulLog_mul_le`; for a
+vector `v` scaled with `σ = ‖v‖`,
+`TauCeti.Complex.HadamardThreeLines.norm_expSubMulLog_smul_le`), and it is `1` at `z = θ` and
+bounded on the closed unit strip. These are the coefficients of the analytic
 families of Stein's interpolation theorem for `Lᵖ`-type norms.
 -/
 
@@ -104,6 +106,14 @@ theorem norm_expSubMulLog_mul_le (θ k : ℝ) {σ : ℝ} (hσ : 0 ≤ σ) (z : �
   refine le_of_eq ?_
   rw [norm_expSubMulLog, Real.rpow_add hpos, Real.rpow_one, Real.rpow_def_of_pos hpos]
   ring_nf
+
+/-- The vector form of `norm_expSubMulLog_mul_le`: `‖‖v‖ ^ ((z - θ) k) • v‖ ≤
+‖v‖ ^ (1 + (re z - θ) k)`, with equality for `v ≠ 0`. -/
+theorem norm_expSubMulLog_smul_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (θ k : ℝ) (v : E) (z : ℂ) :
+    ‖expSubMulLog θ k ‖v‖ z • v‖ ≤ ‖v‖ ^ (1 + (z.re - θ) * k) := by
+  rw [norm_smul]
+  exact norm_expSubMulLog_mul_le θ k (norm_nonneg v) z
 
 end ExpSubMulLog
 

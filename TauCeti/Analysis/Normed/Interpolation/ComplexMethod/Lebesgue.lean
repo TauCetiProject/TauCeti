@@ -84,13 +84,6 @@ private def famSMul (θ s : ℝ) (z : ℂ) (v : E) : E :=
 private theorem famSMul_self (v : E) : famSMul θ s θ v = v := by
   simp [famSMul]
 
-/-- The pointwise size of the analytic family: `‖‖v‖ ^ ((z - θ) s) v‖ ≤ ‖v‖ ^ (1 + (re z - θ) s)`,
-with equality for `v ≠ 0`. -/
-private theorem norm_famSMul_le (z : ℂ) (v : E) :
-    ‖famSMul θ s z v‖ ≤ ‖v‖ ^ (1 + (z.re - θ) * s) := by
-  rw [famSMul, norm_smul]
-  exact norm_expSubMulLog_mul_le θ s (norm_nonneg v) z
-
 end Family
 
 /-! ### Simple functions -/
@@ -160,7 +153,7 @@ private theorem norm_sum_coeff_smul_le {θ s : ℝ} (f : SimpleFunc α E)
   rw [Lp.norm_def, eLpNorm_congr_ae (coeFn_sum_coeff_smul_toLp f h z), ENNReal.toReal_rpow]
   refine ENNReal.toReal_mono (ENNReal.rpow_ne_top_of_nonneg hr hf.eLpNorm_ne_top)
     (eLpNorm_le_eLpNorm_rpow hr (f.map (famSMul θ s z)).aestronglyMeasurable hq
-      (ae_of_all _ fun x => norm_famSMul_le z (f x)))
+      (ae_of_all _ fun x => norm_expSubMulLog_smul_le θ s (f x) z))
 
 /-- At `z = θ` the analytic family `λ ↦ λ f_z` through a simple function `f` sends `1` to `f`. -/
 private theorem sumSpaceEmbed_sum_expSubMulLog_smul_fiberInter {s : ℝ} (f : SimpleFunc α E)
