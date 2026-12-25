@@ -24,7 +24,7 @@ its Poisson algebra `C^∞(X)` of smooth functions
 * takes the reduced bracket to the Poisson bracket of the stratum's symplectic form
   (`reducedPoissonBracket_comp_orbitTypeStratumMap`).
 
-This is the condition of Lerman and Sjamaar that the inclusions of the strata be Poisson maps.
+This is the condition of Sjamaar and Lerman that the inclusions of the strata be Poisson maps.
 
 ## Main results
 
@@ -35,8 +35,9 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
 
 ## References
 
-* E. Lerman and R. Sjamaar, *Stratified symplectic spaces and reduction*, Ann. of Math. (2) 134
-  (1991), 375–422, Definition 1.12 (the strata of a stratified symplectic space are Poisson).
+* R. Sjamaar and E. Lerman, *Stratified symplectic spaces and reduction*, Ann. of Math. (2) 134
+  (1991), 375–422, Definition 1.12 (stratified symplectic spaces, whose condition iii is that the
+  inclusions of the strata are Poisson).
 * L. Bates and E. Lerman, *Proper group actions and symplectic stratified spaces*, Pacific J.
   Math. 181 (1997), 201–229, Theorem 15 (the reduced space at a locally closed coadjoint orbit).
 -/

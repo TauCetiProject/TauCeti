@@ -14,7 +14,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.SingularPoisson
 Let a Lie group `G` act smoothly on a symplectic manifold `(M, σ)` by symplectomorphisms, with
 coadjoint-equivariant momentum map `μ : M → 𝔤*`, and let `O` be the coadjoint orbit of a value
 `c ∈ 𝔤*`. The singular reduced space `X = μ⁻¹(O) / G` is in general not a manifold. Following
-Arms, Cushman and Gotay, and Lerman and Sjamaar, its smooth functions are the functions `F` on `X`
+Arms, Cushman and Gotay, and Sjamaar and Lerman, its smooth functions are the functions `F` on `X`
 whose pullback to `μ⁻¹(O)` is the restriction of a smooth `G`-invariant function `f` on `M`,
 `F [x] = f x`. This file shows that they form a Poisson algebra of continuous functions on `X`:
 
@@ -81,9 +81,10 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
 * J. M. Arms, R. H. Cushman, M. J. Gotay, *A universal reduction procedure for Hamiltonian group
   actions*, in *The Geometry of Hamiltonian Systems* (T. Ratiu, ed.), MSRI Publications 22,
   Springer, 1991, 33–51.
-* E. Lerman and R. Sjamaar, *Stratified symplectic spaces and reduction*, Ann. of Math. (2) 134
-  (1991), 375–422, Definition 1.12 and Theorem 2.1 (the Poisson algebra `C^∞(M)^G / I` of
-  continuous functions on the reduced space).
+* R. Sjamaar and E. Lerman, *Stratified symplectic spaces and reduction*, Ann. of Math. (2) 134
+  (1991), 375–422, Example 1.11 (the smooth functions `C^∞(M)^G / I` on the reduced space, after
+  Arms, Cushman and Gotay), Definition 1.12 (stratified symplectic spaces) and Proposition 3.1
+  (the bracket of two smooth functions on the reduced space is smooth).
 * L. Bates and E. Lerman, *Proper group actions and symplectic stratified spaces*, Pacific J.
   Math. 181 (1997), 201–229, Theorem 15 (the reduced space at a locally closed coadjoint orbit).
 -/
