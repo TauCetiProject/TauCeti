@@ -47,7 +47,8 @@ the preferences passes the preferred pieces to the limit.
 ## References
 
 * F. E. Su, *Rental harmony: Sperner's lemma in fair division*, Amer. Math. Monthly 106 (1999),
-  930–942, §3 (the theorem on p. 6 and its proof on pp. 6–7) and §4 (pp. 7–8).
+  930–942, §3 (the theorem and its proof) and §4; in the copy on the author's page at Harvey
+  Mudd College, the theorem is on p. 6, its proof on pp. 6–7 and §4 on pp. 7–8.
 * A. R. Karlin and Y. Peres, *Game Theory, Alive*, American Mathematical Society, 2017,
   Theorem 11.1.7 and Corollary 11.1.8, pp. 196–198.
 -/
@@ -78,8 +79,7 @@ private theorem exists_close_forall_mem_pref
     obtain ⟨h0, hsum⟩ := mem_simplexGrid.1 hz
     refine mem_simplex_iff.2 ⟨fun i ↦ div_nonneg (Int.cast_nonneg (h0 i)) hN.le, ?_⟩
     rw [← Finset.sum_div, ← Int.cast_sum, hsum, div_eq_one_iff_eq hN.ne']
-    push_cast
-    rfl
+    norm_cast
   have hS (p) : IsSpernerLabelling n (N + 1) fun z ↦ L p (c z) :=
     isSpernerLabelling_iff.2 fun z hz h0 ↦ by
       have h := hLpos p (c z) (hc z hz)
