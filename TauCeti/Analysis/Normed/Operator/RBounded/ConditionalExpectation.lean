@@ -9,9 +9,9 @@ public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Constants
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.LpOperator
 import Mathlib.Data.Fin.Tuple.Sort
-import Mathlib.Order.Fin.Clamp
 import TauCeti.Analysis.Normed.Module.RademacherSum.Embedding
 import TauCeti.Analysis.Normed.Module.UMD.Randomized.Stein
+import TauCeti.Order.Fin.Clamp
 import TauCeti.Probability.Process.Filtration.Comp
 
 /-!
@@ -48,8 +48,10 @@ variable {Ω E ι : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [LinearOrder ι] {F : Filtration ι m} [SigmaFiniteFiltration μ F]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {C : ℝ≥0}
 
-/-- Stein's inequality for an arbitrary finite selection of conditioning levels, including
-repetitions and arbitrary ordering. It holds at every finite exponent `1 ≤ p < ∞`. -/
+/-- If `C` is an upper randomized martingale bound of the fibre at the exponent `1 ≤ p < ∞`,
+applying the conditional expectations at levels `t i` to `f i` increases the real-sign random
+`Lᵖ` norm by at most the factor `C`. The levels may be selected in any order and with
+repetitions. -/
 theorem UMD.RandomBound.lawNorm_relativeCondExpLpCLM_le
     (hC : UMD.RandomBound E true p C) (hp : p ≠ ∞) {n : ℕ}
     (t : Fin n → ι) (f : Fin n → Lp E p μ) :
@@ -67,10 +69,8 @@ theorem UMD.RandomBound.lawNorm_relativeCondExpLpCLM_le
     let g (i : Fin (n + 1)) := relativeCondExpLpCLM ℝ p (F.le (t (e i))) (f (e i))
     have hg (i : Fin (n + 1)) :
         IsRelativeCondExp (G.le i.val) μ (f (e i)) (g i) := by
-      have hi : Fin.clamp (i : ℕ) n = i := by
-        ext
-        exact Nat.min_eq_left (by omega)
-      have hGi : G (i : ℕ) = F (t (e i)) := by rw [Filtration.comp_apply, hi]
+      have hGi : G (i : ℕ) = F (t (e i)) := by
+        rw [Filtration.comp_apply, Fin.clamp_val_self]
       dsimp only [g]
       convert
         isRelativeCondExp_relativeCondExpLpCLM (𝕜 := ℝ) (F.le (t (e i))) (f (e i))
