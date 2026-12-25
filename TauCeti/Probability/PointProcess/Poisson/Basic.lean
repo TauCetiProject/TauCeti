@@ -11,6 +11,7 @@ public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import TauCeti.Probability.Distributions.Poisson.Basic
 
 import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.Independence.InfinitePi
 import Mathlib.MeasureTheory.Function.Floor
 
 /-!
@@ -215,18 +216,12 @@ theorem IsPoissonRandomMeasure.isProbabilityMeasure (h : IsPoissonRandomMeasure 
 theorem IsPoissonRandomMeasure.of_identDistrib (h : IsPoissonRandomMeasure P N Λ)
     (hN' : Measurable N') (hLaw : IdentDistrib N N' P P') :
     IsPoissonRandomMeasure P' N' Λ := by
-  let := h.isProbabilityMeasure
-  let : IsProbabilityMeasure P' :=
-    (hLaw.hasLaw (hasLaw_map h.measurable.aemeasurable)).isProbabilityMeasure
   refine isPoissonRandomMeasure_iff.mpr ⟨hN', ?_, ?_⟩
   · intro n A hA hd
     have hcounts := (isPoissonRandomMeasure_iff.mp h).2.1 n A hA hd
     have hvec := hLaw.comp (measurable_pi_iff.mpr fun i => Measure.measurable_coe (hA i).1)
-    have hpi := hvec.hasLaw (iIndepFun.hasLaw_pi hcounts.2 hcounts.1)
-    have hlaw : ∀ i, HasLaw (fun ω => N' ω (A i))
-        ((poissonMeasure (Λ (A i)).toNNReal).map (Nat.cast : ℕ → ℝ≥0∞)) P' :=
-      fun i => (hLaw.comp (Measure.measurable_coe (hA i).1)).hasLaw (hcounts.2 i)
-    exact ⟨(iIndepFun_iff_hasLaw_pi_pi hlaw).mpr hpi, hlaw⟩
+    exact ⟨hcounts.1.of_identDistrib hvec,
+      fun i => (hLaw.comp (Measure.measurable_coe (hA i).1)).hasLaw (hcounts.2 i)⟩
   · intro A hA hΛ
     exact (hLaw.comp (Measure.measurable_coe hA)).ae_snd
       (measurableSet_singleton ∞) (h.ae_eq_top hA hΛ)

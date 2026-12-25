@@ -5,18 +5,26 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.Basic
+public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.BaseChange
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.BaseChange
-import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
-import TauCeti.CategoryTheory.Yoneda
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # Base change of the degree-zero Picard component
 
-The pullback of a representing degree-zero Picard component represents the degree-zero Picard
-fppf sheaf of the pulled-back curve. The representing isomorphism preserves the group law
-given by tensor product of line-bundle classes.
+`TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.BaseChange` constructs
+`picardComponentBaseChangeIso` for arbitrary represented degrees. Here we study its
+degree-zero specialization.
+
+## Main results
+
+* `relativePicardDegreeZeroFppfSheafIso_hom_app_baseChange`: the comparison for the degree-zero
+  Picard fppf sheaf agrees with the comparison for the degree-zero subfunctor.
+* `picardComponentZeroRepresentableBy_homEquiv_baseChange`: on points the degree-zero scheme
+  comparison induces `relativePicardDegreeZeroFppfSheafBaseChangeIso` on the represented classes.
+* `picardComponentZeroBaseChangeCommGrpIso`: the degree-zero comparison is an isomorphism of
+  commutative group schemes, whose underlying isomorphism is `picardComponentBaseChangeIso` at zero.
 
 ## References
 
@@ -26,7 +34,8 @@ given by tensor product of line-bundle classes.
 
 public section
 
-open CategoryTheory Limits Opposite
+open CategoryTheory Limits Opposite CartesianMonoidalCategory
+open scoped MonoidalCategory
 open scoped CategoryTheory.Obj CategoryTheory.MonObj
 
 namespace TauCeti.AlgebraicGeometry
@@ -38,95 +47,97 @@ universe u
 noncomputable section
 
 variable {S S' X : Scheme.{u}} (f : X ⟶ S) (g : S' ⟶ S)
-  [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f]
-  [HasPicardComponent f 0]
 
-/-- Existence of the degree-zero Picard component is preserved by arbitrary base change. -/
-instance instHasPicardComponentZeroFstPullback : HasPicardComponent (pullback.fst g f) 0 :=
-  ((relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy f g
-    (picardComponentZeroRepresentableBy f)).ofIso
-      (relativePicardDegreeZeroFppfSheafIso (pullback.fst g f))).isRepresentable
+variable [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f]
 
-/-- The degree-zero Picard component of the pulled-back curve is the pullback of the
-degree-zero Picard component. -/
-def picardComponentZeroBaseChangeIso :
-    picardComponent (pullback.fst g f) 0 ≅ (Over.pullback g).obj (picardComponent f 0) :=
-  (picardComponentZeroRepresentableBy (pullback.fst g f)).uniqueUpToIso
-    (relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy f g
-      (picardComponentZeroRepresentableBy f))
+/-- Identifying sections of the degree-zero Picard sheaf with the degree-zero subfunctor
+commutes with the two base-change comparisons. -/
+theorem relativePicardDegreeZeroFppfSheafIso_hom_app_baseChange {T : (Over S')ᵒᵖ}
+    (a : (relativePicardDegreeZeroFppfSheaf (pullback.fst g f)).obj.obj T) :
+    (relativePicardDegreeZeroFppfSheafIso f).hom.app ((Over.map g).op.obj T)
+        ((relativePicardDegreeZeroFppfSheafBaseChangeIso f g).hom.hom.app T a) =
+      (relativePicardDegreeFppfSubfunctorBaseChangeIso f g 0).hom.app T
+        ((relativePicardDegreeZeroFppfSheafIso (pullback.fst g f)).hom.app T a) := by
+  apply Subtype.ext
+  let b : (relativePicardDegreeZeroFppfSheaf f).obj.obj ((Over.map g).op.obj T) :=
+    (relativePicardDegreeZeroFppfSheafBaseChangeIso f g).hom.hom.app T a
+  -- The inclusion square is stated for an object of `Over S`. For `Over.mk f` its
+  -- structure map is definitionally `f`, so it carries the same curve hypotheses.
+  have : IsProper (Over.mk f).hom := ‹IsProper f›
+  have : SmoothOfRelativeDimension 1 (Over.mk f).hom := ‹SmoothOfRelativeDimension 1 f›
+  have : GeometricallyConnected (Over.mk f).hom := ‹GeometricallyConnected f›
+  have h := congrArg (fun k ↦ k.hom)
+    (relativePicardDegreeZeroFppfSheafBaseChangeIso_hom_comp_ι (X := Over.mk f) g)
+  refine (relativePicardDegreeZeroFppfSheafIso_hom_app_val f b).trans
+    ((ConcreteCategory.congr_hom (NatTrans.congr_app h T) a).trans ?_)
+  rw [relativePicardDegreeFppfSubfunctorBaseChangeIso_hom_app_val,
+    relativePicardDegreeZeroFppfSheafIso_hom_app_val]
+  simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+    ConcreteCategory.comp_apply]
+  -- The two component maps now differ only by `(Over.mk f).hom` versus `f`.
+  rfl
 
-/-- The base-change isomorphism on `T`-points sends a Picard class to the class on
-`T` viewed over the original base. -/
+variable [HasPicardComponent f 0]
+
+/-- Under the scheme comparison, a point of the base-changed degree-zero component represents
+the base change of its class in the degree-zero Picard sheaf. -/
 theorem picardComponentZeroRepresentableBy_homEquiv_baseChange {T : Over S'}
     (φ : T ⟶ picardComponent (pullback.fst g f) 0) :
     (picardComponentZeroRepresentableBy f).homEquiv
         (((Over.mapPullbackAdj g).homEquiv T (picardComponent f 0)).symm
-          (φ ≫ (picardComponentZeroBaseChangeIso f g).hom)) =
+          (φ ≫ (picardComponentBaseChangeIso f g 0).hom)) =
       (relativePicardDegreeZeroFppfSheafBaseChangeIso f g).hom.hom.app (op T)
         ((picardComponentZeroRepresentableBy (pullback.fst g f)).homEquiv φ) := by
-  rw [← relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy_homEquiv]
-  congr 1
-  let e := picardComponentZeroRepresentableBy (pullback.fst g f)
-  let e' := relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy f g
-    (picardComponentZeroRepresentableBy f)
-  -- Expose the comparison as the unique isomorphism of the two representations.
-  change e'.homEquiv (φ ≫ (e.uniqueUpToIso e').hom) = e.homEquiv φ
-  rw [e'.homEquiv_comp, e.homEquiv_uniqueUpToIso_hom e', ← e.homEquiv_comp, Category.comp_id]
+  rw [picardComponentZeroRepresentableBy_homEquiv,
+    picardComponentRepresentableBy_homEquiv_baseChange,
+    picardComponentZeroRepresentableBy_homEquiv]
+  let e := relativePicardDegreeZeroFppfSheafIso f
+  let e' := relativePicardDegreeZeroFppfSheafIso (pullback.fst g f)
+  let b := (picardComponentRepresentableBy (pullback.fst g f) 0).homEquiv φ
+  apply (e.app (op ((Over.map g).obj T))).toEquiv.injective
+  rw [Iso.toEquiv_fun, Iso.app_hom, Iso.inv_hom_id_app_apply]
+  symm
+  exact (relativePicardDegreeZeroFppfSheafIso_hom_app_baseChange f g
+    (e'.inv.app (op T) b)).trans
+    (congrArg ((relativePicardDegreeFppfSubfunctorBaseChangeIso f g 0).hom.app (op T))
+      (Iso.inv_hom_id_app_apply e' (op T) b))
 
-private theorem isMonHom_picardComponentZeroBaseChangeIso :
-    IsMonHom (picardComponentZeroBaseChangeIso f g).hom := by
-  rw [isMonHom_iff_forall_one_comp_mul_comp]
-  let f' := pullback.fst g f
-  let e (T : Over S') : (T ⟶ (Over.pullback g).obj (picardComponent f 0)) ≃* _ :=
-    (GroupScheme.baseChangePointMulEquiv g (Grp.mk (picardComponent f 0)) T).trans
-      (picardComponentZeroHomMulEquiv f ((Over.map g).obj T))
-  have he (T : Over S') (p : T ⟶ (Over.pullback g).obj (picardComponent f 0)) :
-      e T p = picardComponentZeroHomMulEquiv f ((Over.map g).obj T)
-        (((Over.mapPullbackAdj g).homEquiv T (picardComponent f 0)).symm p) :=
-    congrArg (picardComponentZeroHomMulEquiv f ((Over.map g).obj T))
-      (GroupScheme.baseChangePointMulEquiv_apply g (Grp.mk (picardComponent f 0)) T p)
-  have h (T : Over S') (φ : T ⟶ picardComponent f' 0) :
-      e T (φ ≫ (picardComponentZeroBaseChangeIso f g).hom) =
-        Multiplicative.ofAdd
-          ((relativePicardDegreeZeroFppfSheafBaseChangeIso f g).hom.hom.app (op T)
-            (picardComponentZeroHomMulEquiv f' T φ).toAdd) := by
-    apply Multiplicative.toAdd.injective
-    rw [he, picardComponentZeroHomMulEquiv_toAdd, picardComponentZeroHomMulEquiv_toAdd]
-    exact picardComponentZeroRepresentableBy_homEquiv_baseChange f g φ
-  intro T
-  constructor
-  · apply (e T).injective
-    rw [h, map_one, map_one]
-    exact congrArg Multiplicative.ofAdd (map_zero _)
-  · intro φ ψ
-    apply (e T).injective
-    rw [h, map_mul (e T), h, h, map_mul]
-    exact congrArg Multiplicative.ofAdd (map_add _ _ _)
+private theorem isMonHom_picardComponentBaseChangeIso_zero :
+    IsMonHom (picardComponentBaseChangeIso f g 0).hom := by
+  apply (isMonHom_iff_mul_hom _).2
+  rw [← lift_fst_comp_snd_comp, ← Hom.mul_def]
+  let P := picardComponent (pullback.fst g f) 0
+  let T := P ⊗ P
+  apply ((Over.mapPullbackAdj g).homEquiv T (picardComponent f 0)).symm.injective
+  rw [Over.mapPullbackAdj_homEquiv_symm_mul]
+  have h := picardComponentBaseChangeIso_add f g 0 0 0 (zero_add 0) (fst P P) (snd P P)
+  rw [← Category.assoc, lift_fst_snd, Category.id_comp] at h
+  simpa only [Hom.mul_def, ← picardComponentSMul_zero, picardComponentSMul_eq_add] using h
 
 /-- The base-change isomorphism of degree-zero Picard components is an isomorphism of
 commutative group schemes. -/
 def picardComponentZeroBaseChangeCommGrpIso :
     CommGrp.mk (picardComponent (pullback.fst g f) 0) ≅
       (Over.pullback g).mapCommGrp.obj (CommGrp.mk (picardComponent f 0)) :=
-  letI := isMonHom_picardComponentZeroBaseChangeIso f g
-  CommGrp.mkIso' (picardComponentZeroBaseChangeIso f g)
+  letI := isMonHom_picardComponentBaseChangeIso_zero f g
+  CommGrp.mkIso' (picardComponentBaseChangeIso f g 0)
 
 /-- The forward group isomorphism has the underlying morphism of the representation comparison. -/
 @[simp]
 theorem picardComponentZeroBaseChangeCommGrpIso_hom_hom_hom_hom :
     (picardComponentZeroBaseChangeCommGrpIso f g).hom.hom.hom.hom =
-      (picardComponentZeroBaseChangeIso f g).hom := (rfl)
+      (picardComponentBaseChangeIso f g 0).hom := (rfl)
 
 /-- The inverse group isomorphism has the underlying inverse of the representation comparison. -/
 @[simp]
 theorem picardComponentZeroBaseChangeCommGrpIso_inv_hom_hom_hom :
     (picardComponentZeroBaseChangeCommGrpIso f g).inv.hom.hom.hom =
-      (picardComponentZeroBaseChangeIso f g).inv := (rfl)
+      (picardComponentBaseChangeIso f g 0).inv := (rfl)
 
 /-- The underlying scheme isomorphism is the one induced by the two representations. -/
 theorem picardComponentZeroBaseChangeCommGrpIso_forget :
     (CommGrp.forget _).mapIso (picardComponentZeroBaseChangeCommGrpIso f g) =
-      picardComponentZeroBaseChangeIso f g :=
+      picardComponentBaseChangeIso f g 0 :=
   Iso.ext (picardComponentZeroBaseChangeCommGrpIso_hom_hom_hom_hom f g)
 
 end

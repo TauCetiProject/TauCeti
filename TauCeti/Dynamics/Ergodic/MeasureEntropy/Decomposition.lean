@@ -28,24 +28,22 @@ variable {X : Type*} [MeasurableSpace X] [StandardBorelSpace X]
 theorem _root_.MeasureTheory.MeasurePreserving.aemeasurable_measureEntropy_ergodicComponentKernel
     [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ) :
     AEMeasurable (fun x ↦ measureEntropy (ergodicComponentKernel μ T x) T) μ := by
-  let κ : Kernel X X := (ergodicComponentKernel μ T).comap id (measurable_id'' (invariants_le T))
-  apply aemeasurable_measureEntropy_kernel (κ := κ) hT.measurable
-  simpa only [κ, Kernel.comap_apply, id_eq] using hT.ae_measurePreserving_ergodicComponentKernel
+  simpa only [ambientErgodicComponentKernel_apply] using
+    aemeasurable_measureEntropy_kernel (κ := ambientErgodicComponentKernel μ T) hT.measurable
+      (by simpa only [ambientErgodicComponentKernel_apply] using
+        hT.ae_measurePreserving_ergodicComponentKernel)
 
 /-- The entropy of an invariant probability is the integral of its ergodic component
 entropies, allowing infinite entropy. -/
 theorem _root_.MeasureTheory.MeasurePreserving.measureEntropy_eq_lintegral_ergodicComponentKernel
     [IsProbabilityMeasure μ] (hT : MeasurePreserving T μ μ) :
     measureEntropy μ T = ∫⁻ x, measureEntropy (ergodicComponentKernel μ T x) T ∂μ := by
-  let κ : Kernel X X := (ergodicComponentKernel μ T).comap id (measurable_id'' (invariants_le T))
-  have hκ : ∀ᵐ x ∂μ, MeasurePreserving T (κ x) (κ x) := by
-    simpa only [κ, Kernel.comap_apply, id_eq] using hT.ae_measurePreserving_ergodicComponentKernel
-  have hμ : κ ∘ₘ μ = μ := by
-    ext s hs
-    rw [Measure.bind_apply hs (Kernel.aemeasurable _),
-      measure_eq_lintegral_ergodicComponentKernel (T := T) hs]
-    simp only [κ, Kernel.comap_apply, id_eq]
+  have hκ : ∀ᵐ x ∂μ, MeasurePreserving T (ambientErgodicComponentKernel μ T x)
+      (ambientErgodicComponentKernel μ T x) := by
+    simpa only [ambientErgodicComponentKernel_apply] using
+      hT.ae_measurePreserving_ergodicComponentKernel
   let : Nonempty X := nonempty_of_isProbabilityMeasure μ
-  simpa only [hμ, κ, Kernel.comap_apply, id_eq] using measureEntropy_kernel_comp hT.measurable hκ
+  simpa only [ambientErgodicComponentKernel_comp, ambientErgodicComponentKernel_apply] using
+    measureEntropy_kernel_comp hT.measurable hκ
 
 end TauCeti

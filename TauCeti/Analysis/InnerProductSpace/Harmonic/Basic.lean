@@ -8,11 +8,14 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 
 /-!
-# Finite sums and differences of harmonic functions
+# Sums, differences and locally constant harmonic functions
 
 Mathlib's `InnerProductSpace.HarmonicAt.add` and `InnerProductSpace.HarmonicOnNhd.add` show that
 harmonic functions are closed under addition. This file extends this to finite sums, and shows
 that two `C²` functions with the same Laplacian near a point differ by a harmonic function there.
+
+A function equal to `0` on an open set `V` and to a constant on a disjoint open set `W` is
+locally constant on `V ∪ W`, hence harmonic there.
 
 ## Main declarations
 
@@ -20,6 +23,8 @@ that two `C²` functions with the same Laplacian near a point differ by a harmon
   harmonic functions is harmonic.
 * `ContDiffAt.harmonicAt_sub_of_laplacian_eventuallyEq`: two `C²` functions whose Laplacians agree
   near `x` differ by a function harmonic at `x`.
+* `InnerProductSpace.harmonicOnNhd_indicator_const`: the indicator of an open set, with a constant
+  value, is harmonic on its union with a disjoint open set.
 -/
 
 public section
@@ -51,5 +56,17 @@ theorem _root_.ContDiffAt.harmonicAt_sub_of_laplacian_eventuallyEq {g h : E → 
   refine ⟨hg.sub hh, ?_⟩
   filter_upwards [hg.laplacian_sub_nhds hh, hgh] with y hy hy'
   rw [hy, Pi.sub_apply, hy', sub_self, Pi.zero_apply]
+
+/-- If `V` and `W` are disjoint open sets, the function equal to `c` on `W` and to `0` elsewhere
+is harmonic on `V ∪ W`, being constant near each of its points. -/
+theorem harmonicOnNhd_indicator_const {V W : Set E} (hV : IsOpen V) (hW : IsOpen W)
+    (hVW : Disjoint V W) (c : F) : HarmonicOnNhd (W.indicator fun _ ↦ c) (V ∪ W) := by
+  rintro x (hx | hx)
+  · refine (harmonicAt_congr_nhds (f₂ := fun _ ↦ (0 : F)) ?_).2 (harmonicAt_const _)
+    filter_upwards [hV.mem_nhds hx] with y hy
+    exact Set.indicator_of_notMem (hVW.notMem_of_mem_left hy) _
+  · refine (harmonicAt_congr_nhds (f₂ := fun _ ↦ c) ?_).2 (harmonicAt_const _)
+    filter_upwards [hW.mem_nhds hx] with y hy
+    exact Set.indicator_of_mem hy _
 
 end InnerProductSpace

@@ -21,6 +21,7 @@ import Mathlib.Analysis.Convolution
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Integral.Bochner.Star
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Circle.AddCircle
 
@@ -955,6 +956,30 @@ theorem fourierCoeff_smul_fourierBasis (a : Lp ℂ ∞ (haarAddCircle (T := T)))
     rw [hx, Pi.smul_apply', AddCircle.coe_fourierBasis, hm, hma, smul_eq_mul, mul_comm]
   rw [AddCircle.fourierCoeff_congr_ae hae, fourierCoeff_fourierLp_smul]
 
+/-- Pairing an absolutely convergent Fourier series with an integrable function equals
+its coefficient pairing with the reflected Fourier coefficients of that function. -/
+theorem _root_.Summable.integral_tsum_fourier_mul {b : ℤ → ℂ}
+    (hb : Summable (fun n ↦ ‖b n‖)) {g : AddCircle T → ℂ}
+    (hg : Integrable g haarAddCircle) :
+    (∫ x : AddCircle T, (∑' n, b n * AddCircle.fourier n x) * g x ∂haarAddCircle) =
+      ∑' n, b n * AddCircle.fourierCoeff g (-n) := by
+  have hF (n : ℤ) : Integrable
+      (fun x : AddCircle T ↦ (b n * AddCircle.fourier n x) * g x) haarAddCircle := by
+    simpa only [mul_comm] using hg.mul_continuous_of_compactSpace
+      (show Continuous (fun x : AddCircle T ↦ b n * AddCircle.fourier n x) by fun_prop)
+  have hnorm : Summable (fun n : ℤ ↦ ∫ x : AddCircle T,
+      ‖(b n * AddCircle.fourier n x) * g x‖ ∂haarAddCircle) := by
+    simpa only [norm_mul, AddCircle.fourier_apply, Circle.norm_coe, mul_one,
+      integral_const_mul] using hb.mul_right (∫ x, ‖g x‖ ∂haarAddCircle)
+  simp_rw [← tsum_mul_right]
+  rw [← integral_tsum_of_summable_integral_norm hF hnorm]
+  apply tsum_congr
+  intro n
+  rw [AddCircle.fourierCoeff, neg_neg, ← integral_const_mul]
+  congr 1
+  funext x
+  simp only [smul_eq_mul, mul_assoc]
+
 /-- In a complex normed star module with continuous `star`, the Fourier coefficients of
 `x ↦ star (f x)` are `star` of the reflected Fourier coefficients of `f`. -/
 theorem fourierCoeff_star {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -1010,13 +1035,23 @@ theorem coeFn_fourierModeLp (n : ℤ) (x : E) :
     with t ht hn
   simpa only [ContinuousLinearMap.toSpanSingleton_apply, hn] using ht
 
-/-- The representative of a finite sum of vector-valued Fourier modes. -/
-theorem coeFn_sum_fourierModeLp (s : Finset ℤ) (c : ℤ → E) :
-    (∑ n ∈ s, fourierModeLp p n (c n) : Lp E p (haarAddCircle (T := T))) =ᵐ[haarAddCircle]
-      fun t ↦ ∑ n ∈ s, AddCircle.fourier n t • c n := by
-  filter_upwards [Lp.coeFn_finsetSum s (fun n ↦ fourierModeLp p n (c n)),
-    ae_all_iff.mpr (fun n ↦ coeFn_fourierModeLp (p := p) n (c n))] with t ht hm
-  simpa only [Finset.sum_apply, hm] using ht
+/-- The scalar Fourier mode of amplitude `c` is the multiple `c • e_n` of the `Lᵖ` monomial. -/
+theorem fourierModeLp_eq_smul_fourierLp (n : ℤ) (c : ℂ) :
+    fourierModeLp (T := T) p n c = c • AddCircle.fourierLp p n := by
+  simpa only [fourierModeLp_apply, ContinuousLinearMap.id_compLpL,
+    ContinuousLinearMap.id_apply, ContinuousLinearMap.compLpL_apply] using
+    ContinuousLinearMap.compLpL_toSpanSingleton (ContinuousLinearMap.id ℂ ℂ) c
+      (AddCircle.fourierLp (T := T) p n)
+
+/-- The representative of a finite sum of vector-valued Fourier modes, indexed by any type and
+possibly with repeated frequencies. -/
+theorem coeFn_sum_fourierModeLp {ι : Type*} (s : Finset ι) (n : ι → ℤ) (c : ι → E) :
+    (∑ b ∈ s, fourierModeLp p (n b) (c b) : Lp E p (haarAddCircle (T := T))) =ᵐ[haarAddCircle]
+      fun t ↦ ∑ b ∈ s, AddCircle.fourier (n b) t • c b := by
+  filter_upwards [Lp.coeFn_finsetSum s (fun b ↦ fourierModeLp p (n b) (c b)),
+    s.eventually_all.mpr fun b _ ↦ coeFn_fourierModeLp (p := p) (n b) (c b)] with t ht hm
+  rw [ht, Finset.sum_apply]
+  exact Finset.sum_congr rfl hm
 
 /-- A Fourier mode has the norm of its amplitude, at every exponent at least one. -/
 @[simp]

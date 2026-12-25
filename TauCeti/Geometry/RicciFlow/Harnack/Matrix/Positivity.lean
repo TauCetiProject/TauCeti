@@ -14,6 +14,7 @@ import TauCeti.Algebra.ArraySymmetry
 import TauCeti.Algebra.BigOperators.Finset.SumComm
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 import TauCeti.LinearAlgebra.Matrix.Vec
 
@@ -296,29 +297,11 @@ lemma hamiltonBlock_quadratic_antisymmetrize_eq
     rw [Finset.sum_comm_cycle]
     simp_rw [hmixed]
     exact Finset.sum_comm_cycle.symm
-  have hright (a b : I) :
-      (∑ c, ∑ d, R a b c d * ((U a b - U b a) / 2) * ((U c d - U d c) / 2)) =
-      ∑ c, ∑ d, R a b c d * ((U a b - U b a) / 2) * U c d := by
-    let A := Matrix.of fun c d ↦ R a b c d * ((U a b - U b a) / 2)
-    have hA : Aᵀ = -A := Matrix.ext fun c d ↦ by
-      simp only [Matrix.transpose_apply, Matrix.neg_apply, A, Matrix.of_apply]
-      rw [hlast a b d c, neg_mul]
-    simpa only [A, Matrix.of_apply, Matrix.sub_apply, Matrix.transpose_apply,
-      invOf_eq_inv, div_eq_mul_inv] using A.sum_mul_antisymmetrize_eq_of_skew (Matrix.of U) hA
-  have hleft (c d : I) :
-      (∑ a, ∑ b, R a b c d * ((U a b - U b a) / 2) * U c d) =
-      ∑ a, ∑ b, R a b c d * U a b * U c d := by
-    simpa only [Finset.sum_mul, Matrix.of_apply, Matrix.sub_apply, Matrix.transpose_apply,
-      invOf_eq_inv, div_eq_mul_inv] using congrArg (fun z : ℝ ↦ z * U c d)
-        ((Matrix.of fun a b ↦ R a b c d).sum_mul_antisymmetrize_eq_of_skew (Matrix.of U)
-          (Matrix.ext fun a b ↦ hfirst b a c d))
   rw [hmix]
   congr 1
-  simp_rw [hright]
-  rw [Finset.sum_comm_pairs (f := fun a b c d ↦
-    R a b c d * ((U a b - U b a) / 2) * U c d)]
-  simp_rw [hleft]
-  exact Finset.sum_comm_pairs
+  simpa only [Matrix.of_apply, Matrix.sub_apply, Matrix.transpose_apply, invOf_eq_inv,
+    div_eq_mul_inv] using Matrix.sum_mul_antisymmetrize_mul_antisymmetrize_eq_of_skew
+      R (Matrix.of U) (Matrix.of U) hfirst hlast
 
 /-- For symmetric curvature and vector blocks with first-pair skew curvature and mixed tensors,
 nonnegativity on skew tests implies block positive semidefiniteness. -/

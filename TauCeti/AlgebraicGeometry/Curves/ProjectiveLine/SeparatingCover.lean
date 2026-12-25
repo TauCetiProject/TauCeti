@@ -8,9 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.FiniteCover
 public import TauCeti.AlgebraicGeometry.Morphisms.RamificationLocus
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
-import TauCeti.AlgebraicGeometry.Curves.Smooth
+import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Rational
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Regular
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Generic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
@@ -70,12 +71,8 @@ theorem homToProjectiveLine_branchLocus_finite
 /-- The projective-line morphism is étale over the complement of its branch locus. -/
 theorem etale_homToProjectiveLine_morphismRestrict_branchLocusCompl :
     Etale (homToProjectiveLine ht ∣_
-      (homToProjectiveLine ht).branchLocusCompl (homToProjectiveLine ht).isClosed_branchLocus) := by
-  have : IsLocallyNoetherian (projectiveLine k) :=
-    LocallyOfFiniteType.isLocallyNoetherian (projectiveLine k ↘ Spec (.of k))
-  have : TauCeti.AlgebraicGeometry.IsRegular (projectiveLine k) :=
-    ⟨fun _ ↦ inferInstance⟩
-  exact (homToProjectiveLine ht).etale_morphismRestrict_branchLocusCompl
+      (homToProjectiveLine ht).branchLocusCompl (homToProjectiveLine ht).isClosed_branchLocus) :=
+  (homToProjectiveLine ht).etale_morphismRestrict_branchLocusCompl
     (homToProjectiveLine ht).isClosed_branchLocus
 
 end Regular

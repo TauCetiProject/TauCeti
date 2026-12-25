@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Finsupp.Defs
 public import Mathlib.LinearAlgebra.Span.Basic
 public import TauCeti.Algebra.Homology.Contraction.Linear.Basic
-import Mathlib.Tactic.Abel
 import TauCeti.Data.Finsupp.MapDomain
 
 /-!
@@ -175,18 +174,6 @@ private theorem subtypeDomain_homotopy (z : ι →₀ R) :
 variable (hd : d ∘ₗ d = 0) (hxy : x ≠ y) (hu : IsUnit (d (Finsupp.single x 1) y))
 
 include hxy hu in
-private theorem complement_homotopy (z : ι →₀ R) :
-    complement d x y (d.gaussianEliminationHomotopy x y z) = 0 := by
-  rw [complement_apply, homotopy_homotopy hxy, homotopy_d_homotopy hu, map_zero]
-  abel
-
-include hxy hu in
-private theorem homotopy_complement (z : ι →₀ R) :
-    d.gaussianEliminationHomotopy x y (complement d x y z) = 0 := by
-  rw [complement_apply, map_sub, map_sub, homotopy_d_homotopy hu, homotopy_homotopy hxy]
-  abel
-
-include hxy hu in
 private theorem complement_apply_right (z : ι →₀ R) : complement d x y z y = 0 := by
   have hx : (Finsupp.single x 1 : ι →₀ R) y = 0 := single_eq_of_ne' hxy
   rw [complement_apply, gaussianEliminationHomotopy_apply, gaussianEliminationHomotopy_apply,
@@ -201,80 +188,37 @@ private theorem complement_single_left (a : R) :
   simp [gaussianEliminationHomotopy_apply, single_eq_of_ne' hxy,
     Ring.mul_inverse_cancel _ hu]
 
-include hd
-
-private theorem d_d (z : ι →₀ R) : d (d z) = 0 := congr($hd z)
-
-private theorem complement_d (z : ι →₀ R) : complement d x y (d z) = d (complement d x y z) := by
-  simp [complement_apply, d_d hd]
-
-private theorem gaussianElimination_eq (w : ({x, y}ᶜ : Set ι) →₀ R) :
-    d.gaussianElimination x y w =
-      (complement d x y (d (w.mapDomain (↑)))).subtypeDomain (· ∈ ({x, y}ᶜ : Set ι)) := by
-  simp [gaussianElimination, complement_apply, d_d hd, lsubtypeDomain_apply]
-
-include hxy hu
-
-private theorem complement_complement (z : ι →₀ R) :
-    complement d x y (complement d x y z) = complement d x y z := by
-  rw [complement_apply (complement d x y z), homotopy_complement hxy hu, ← complement_d hd,
-    homotopy_complement hxy hu, map_zero]
-  abel
-
-private theorem complement_mapDomain_subtypeDomain_complement (z : ι →₀ R) :
-    complement d x y (((complement d x y z).subtypeDomain (· ∈ ({x, y}ᶜ : Set ι))).mapDomain (↑)) =
-      complement d x y z := by
+include hxy hu in
+/-- The complementary idempotent kills the part of its image at `x` and `y`. -/
+private theorem complement_sub_mapDomain_subtypeDomain (z : ι →₀ R) :
+    complement d x y (complement d x y z -
+      ((complement d x y z).subtypeDomain (· ∈ ({x, y}ᶜ : Set ι))).mapDomain (↑)) = 0 := by
   rw [mapDomain_subtypeDomain_compl_pair hxy, complement_apply_right hxy hu, single_zero, sub_zero,
-    map_sub, complement_complement hd hxy hu, complement_single_left hxy hu, sub_zero]
+    sub_sub_cancel, complement_single_left hxy hu]
 
 variable (d x y) in
 /-- **Gaussian elimination.** If `d` squares to zero and the coefficient `⟨d x, y⟩` is a unit for
 generators `x ≠ y`, then `d` contracts onto its reduced differential on the free module on the
 remaining generators, by a special contraction with homotopy `z ↦ ⟨z, y⟩ ⟨d x, y⟩⁻¹ x`. -/
 noncomputable def gaussianEliminationContraction :
-    TauCeti.LinearSpecialContraction d (d.gaussianElimination x y) where
-  incl := complement d x y ∘ₗ lmapDomain R R (↑)
-  proj := lsubtypeDomain _ ∘ₗ complement d x y
-  homotopy := d.gaussianEliminationHomotopy x y
-  dM_comp_incl := by
-    refine LinearMap.ext fun w ↦ ?_
-    simp only [LinearMap.comp_apply, lmapDomain_apply]
-    rw [gaussianElimination_eq hd, complement_mapDomain_subtypeDomain_complement hd hxy hu,
-      complement_d hd]
-  proj_comp_dM := by
-    refine LinearMap.ext fun z ↦ ?_
-    simp only [LinearMap.comp_apply, lsubtypeDomain_apply]
-    rw [gaussianElimination_eq hd, complement_d hd, complement_d hd,
-      complement_mapDomain_subtypeDomain_complement hd hxy hu]
-  proj_comp_incl := by
-    refine LinearMap.ext fun w ↦ ?_
-    simp only [LinearMap.comp_apply, lmapDomain_apply, lsubtypeDomain_apply, LinearMap.id_apply,
-      complement_complement hd hxy hu]
-    rw [complement_apply, homotopy_mapDomain, map_zero, sub_zero, Finsupp.subtypeDomain_sub,
-      subtypeDomain_homotopy, sub_zero, subtypeDomain_mapDomain_subtype]
-  dM_comp_homotopy_add_homotopy_comp_dM := by
-    refine LinearMap.ext fun z ↦ ?_
-    simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.id_apply,
-      lmapDomain_apply, lsubtypeDomain_apply]
-    rw [complement_mapDomain_subtypeDomain_complement hd hxy hu, complement_apply]
-    abel
-  homotopy_comp_incl := by
-    refine LinearMap.ext fun w ↦ ?_
-    simp only [LinearMap.comp_apply, LinearMap.zero_apply, homotopy_complement hxy hu]
-  proj_comp_homotopy := by
-    refine LinearMap.ext fun z ↦ ?_
-    simp only [LinearMap.comp_apply, LinearMap.zero_apply, lsubtypeDomain_apply,
-      complement_homotopy hxy hu, subtypeDomain_zero]
-  homotopy_comp_homotopy := by
-    refine LinearMap.ext fun z ↦ ?_
-    simp only [LinearMap.comp_apply, LinearMap.zero_apply, homotopy_homotopy hxy]
+    TauCeti.LinearSpecialContraction d (d.gaussianElimination x y) := by
+  refine .ofHomotopy d (d.gaussianEliminationHomotopy x y)
+    (lmapDomain R R ((↑) : ({x, y}ᶜ : Set ι) → ι)) (lsubtypeDomain _) hd
+    (LinearMap.ext (homotopy_homotopy hxy)) (LinearMap.ext (homotopy_d_homotopy hu))
+    (LinearMap.ext fun w ↦ ?_) (LinearMap.ext fun w ↦ ?_) (LinearMap.ext fun z ↦ ?_)
+    (LinearMap.ext fun z ↦ ?_)
+  · rw [comp_apply, lmapDomain_apply, lsubtypeDomain_apply, subtypeDomain_mapDomain_subtype,
+      id_apply]
+  · rw [comp_apply, lmapDomain_apply, homotopy_mapDomain, LinearMap.zero_apply]
+  · rw [comp_apply, lsubtypeDomain_apply, subtypeDomain_homotopy, LinearMap.zero_apply]
+  · exact complement_sub_mapDomain_subtypeDomain hxy hu z
 
 /-- The homotopy of Gaussian elimination is `z ↦ ⟨z, y⟩ u⁻¹ x`, where `u = ⟨d x, y⟩`. -/
 @[simp]
 theorem gaussianEliminationContraction_homotopy :
     (d.gaussianEliminationContraction x y hd hxy hu).homotopy =
-      d.gaussianEliminationHomotopy x y :=
-  (rfl)
+      d.gaussianEliminationHomotopy x y := by
+  rw [gaussianEliminationContraction, TauCeti.LinearSpecialContraction.ofHomotopy_homotopy]
 
 /-- The inclusion of Gaussian elimination corrects a chain `w` on the remaining generators by a
 multiple of `x`, so that the coefficient of `y` in its boundary vanishes. -/
@@ -283,8 +227,9 @@ theorem gaussianEliminationContraction_incl_apply (w : ({x, y}ᶜ : Set ι) →�
     (d.gaussianEliminationContraction x y hd hxy hu).incl w =
       w.mapDomain (↑) -
         (d (w.mapDomain (↑)) y * (d (Finsupp.single x 1) y)⁻¹ʳ) • Finsupp.single x 1 := by
-  simp only [gaussianEliminationContraction, LinearMap.comp_apply, lmapDomain_apply]
-  rw [complement_apply, homotopy_mapDomain, map_zero, sub_zero, gaussianEliminationHomotopy_apply]
+  rw [gaussianEliminationContraction, TauCeti.LinearSpecialContraction.ofHomotopy_incl,
+    LinearMap.comp_apply, lmapDomain_apply, ← complement.eq_def, complement_apply,
+    homotopy_mapDomain, map_zero, sub_zero, gaussianEliminationHomotopy_apply]
 
 /-- The projection of Gaussian elimination removes from a chain `z` the multiple of `d x`
 cancelling its coefficient of `y`, and restricts to the remaining generators. -/
@@ -294,12 +239,14 @@ theorem gaussianEliminationContraction_proj_apply (z : ι →₀ R) :
       z.subtypeDomain (· ∈ ({x, y}ᶜ : Set ι)) -
         (z y * (d (Finsupp.single x 1) y)⁻¹ʳ) •
           (d (Finsupp.single x 1)).subtypeDomain (· ∈ ({x, y}ᶜ : Set ι)) := by
-  simp only [gaussianEliminationContraction, LinearMap.comp_apply, lsubtypeDomain_apply]
-  rw [complement_apply, subtypeDomain_sub, subtypeDomain_sub, subtypeDomain_homotopy, sub_zero,
+  rw [gaussianEliminationContraction, TauCeti.LinearSpecialContraction.ofHomotopy_proj,
+    LinearMap.comp_apply, lsubtypeDomain_apply, ← complement.eq_def, complement_apply,
+    subtypeDomain_sub, subtypeDomain_sub, subtypeDomain_homotopy, sub_zero,
     gaussianEliminationHomotopy_apply, map_smul]
   ext j
   simp
 
+include hd hxy hu in
 /-- The reduced differential of Gaussian elimination squares to zero. -/
 theorem gaussianElimination_comp_self :
     d.gaussianElimination x y ∘ₗ d.gaussianElimination x y = 0 :=

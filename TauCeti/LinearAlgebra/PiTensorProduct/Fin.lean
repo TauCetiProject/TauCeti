@@ -29,6 +29,10 @@ Symmetrically, `PiTensorProduct.finSnocEquiv` appends a final factor `M (Fin.las
 With a further left factor `V`, `PiTensorProduct.lTensorFinSnocEquiv` appends the final factor to
 `V ⊗ ⨂ᵢ M i.castSucc`, `(V ⊗ ⨂ᵢ M i.castSucc) ⊗ M (Fin.last n) ≃ V ⊗ ⨂ᵢ Mᵢ`.
 
+Appending one factor at a time shows that a property of modules which holds for the scalar ring and
+passes to isomorphic modules and to binary tensor products passes to all finite tensor products
+(`PiTensorProduct.module_induction`).
+
 ## Main definitions
 
 * `PiTensorProduct.finConsEquiv`: prepending a factor at `0` to a tensor product indexed by `Fin n`
@@ -49,6 +53,9 @@ With a further left factor `V`, `PiTensorProduct.lTensorFinSnocEquiv` appends th
   `PiTensorProduct.lTensorFinSnocEquiv_symm_tmul_tprod` and
   `PiTensorProduct.lTensorFinSnocEquiv_comp_rTensor_rTensor`: the formula on pure tensors in both
   directions, and naturality in `V`.
+* `PiTensorProduct.module_induction`: a property of modules stable under isomorphisms and binary
+  tensor products and true for the scalar ring holds for a finite tensor product if it holds for
+  each factor.
 
 ## Provenance
 
@@ -245,5 +252,33 @@ theorem lTensorFinSnocEquiv_comp_rTensor_rTensor {V V' : Type*} [AddCommMonoid V
   refine TensorProduct.ext (TensorProduct.ext (LinearMap.ext fun v => ?_))
   refine PiTensorProduct.ext (MultilinearMap.ext fun m => LinearMap.ext fun x => ?_)
   simp
+
+universe x
+
+variable {R} in
+/-- **Induction on finite tensor products.** Let `motive` be a property of `R`-modules that holds
+for `R`, passes to isomorphic modules, and holds for `N ⊗ N'` whenever it holds for `N` and `N'`.
+If it holds for every module `M i` of a finite family, it holds for `⨂[R] i, M i`. The property is
+stated in one universe containing `R`, the modules and the index type, so `R` and the `M i` enter
+through `ULift`. -/
+theorem module_induction {motive : ∀ (N : Type (max x u v)) [AddCommMonoid N] [Module R N], Prop}
+    (congr : ∀ {N N' : Type (max x u v)} [AddCommMonoid N] [Module R N] [AddCommMonoid N']
+      [Module R N'], (N ≃ₗ[R] N') → motive N → motive N')
+    (scalars : motive (ULift.{max x v} R))
+    (tensorProduct : ∀ {N N' : Type (max x u v)} [AddCommMonoid N] [Module R N] [AddCommMonoid N']
+      [Module R N'], motive N → motive N' → motive (N ⊗[R] N'))
+    {ι : Type x} [Finite ι] {M : ι → Type v} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+    (h : ∀ i, motive (ULift.{max x u} (M i))) : motive (⨂[R] i, M i) := by
+  -- For families indexed by `Fin n`, split off the last factor.
+  have key (n : ℕ) : ∀ (N : Fin n → Type (max x u v)) [∀ i, AddCommMonoid (N i)]
+      [∀ i, Module R (N i)], (∀ i, motive (N i)) → motive (⨂[R] i, N i) := by
+    induction n with
+    | zero => exact fun N _ _ _ ↦ congr (ULift.moduleEquiv.trans (isEmptyEquiv _).symm) scalars
+    | succ n ih =>
+      exact fun N _ _ hN ↦
+        congr (finSnocEquiv R N) (tensorProduct (ih _ fun i ↦ hN i.castSucc) (hN _))
+  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
+  exact congr ((PiTensorProduct.congr fun j ↦ ULift.moduleEquiv).trans (reindex R M e).symm)
+    (key n (fun j ↦ ULift (M (e.symm j))) fun j ↦ h (e.symm j))
 
 end PiTensorProduct

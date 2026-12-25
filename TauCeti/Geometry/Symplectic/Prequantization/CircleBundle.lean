@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Circle
 public import TauCeti.Geometry.Lie.MaurerCartan.Circle
 public import TauCeti.Geometry.Lie.Subgroup.Commutative
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Trivial
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central
@@ -95,8 +95,7 @@ local notation "P" => ManifoldTotalSpace Circle (Bundle.Trivial M Circle)
 
 /-- The real line read in the Lie algebra of the circle: `t ↦ t ξ` for the generator `ξ` of
 `t ↦ exp (i t)`. -/
-local notation "ι₁" => ContinuousLinearMap.toSpanSingleton ℝ (M₁ := EuclideanSpace ℝ (Fin 1))
-  (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ))
+local notation "ι₁" => (circleGroupLieAlgebraEquiv.symm : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1))
 
 /-- The identification of the trivial circle bundle with the product `M × U(1)`. -/
 local notation "D" => ManifoldTotalSpace.diffeomorphProd ∞ M Circle I (𝓡 1)
@@ -163,11 +162,7 @@ theorem mpullback_graph_exactPrequantumConnectionForm (g : C^∞⟮I, M; 𝓡 1,
     SmoothForm.mpullback_id, LinearMap.id_apply]
   congr 1
   -- On `dt`, this is the Maurer–Cartan form of the circle along `g`.
-  refine SmoothBundleForm.ext_eval₁ fun x v ↦ ?_
-  simp only [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
-  rw [SmoothForm.mpullback_apply_one, ContMDiffMap.leftMaurerCartanForm_apply_mfderiv_circle]
-  exact (DFunLike.congr_fun (ContinuousLinearMap.toSpanSingleton_apply_map_one ℝ _ :
-    ι₁ = mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0) _).symm
+  exact g.mpullback_leftMaurerCartanForm_circle
 
 variable {θ ℏ} in
 /-- **The principal potential.** Along the unit section `x ↦ (x, 1)`, the exact prequantum
@@ -193,10 +188,7 @@ theorem gaugeCurvature_exactPrequantumConnectionForm {β : 𝔲₁ →L[ℝ] �
       SmoothForm.mpullback (ManifoldTotalSpace.proj Circle (Bundle.Trivial M Circle))
         (ManifoldTotalSpace.contMDiff_proj ∞ Circle (Bundle.Trivial M Circle) I (𝓡 1))
         (SmoothForm.mapCoeff ι₁ (ℏ⁻¹ • σ)) := by
-  have hβ0 : β = 0 := ContinuousLinearMap.ext fun a ↦ ContinuousLinearMap.ext fun b ↦
-    (hβ a b).trans (trivial_lie_zero (GroupLieAlgebra (𝓡 1) Circle)
-      (GroupLieAlgebra (𝓡 1) Circle) a b)
-  subst hβ0
+  obtain rfl := Lie.eq_zero_of_forall_eq_lie_of_isMulCommutative hβ
   have htriv := PrincipalBundle.gaugeCurvature_trivialConnectionForm (B := M) (IB := I) hβ
   rw [gaugeCurvature_zero_bracket] at htriv
   rw [gaugeCurvature_zero_bracket, exactPrequantumConnectionForm_def, map_sub, htriv,
@@ -223,7 +215,7 @@ theorem curvaturePairing_exactPrequantumConnectionForm [I.Boundaryless]
     gaugeCurvature_exactPrequantumConnectionForm hβ hθ, SmoothForm.mpullback_mapCoeff,
     SmoothForm.mapCoeff_mapCoeff]
   have hL' : L.comp ι₁ = ContinuousLinearMap.id ℝ ℝ := ContinuousLinearMap.ext_ring <|
-    (congrArg L (ContinuousLinearMap.toSpanSingleton_apply_one ℝ (M₁ := 𝔲₁) _)).trans hL
+    (congrArg L (circleGroupLieAlgebraEquiv_symm_apply 1)).trans hL
   rw [hL', SmoothForm.mapCoeff_id, LinearMap.id_apply]
 
 /-! ### Horizontal lifts and holonomy -/
@@ -284,8 +276,7 @@ private theorem isHorizontalMap_exactPrequantumConnectionForm {γ : ℝ → M} {
     subst hg hw
     rw [leftMaurerCartanForm_apply_mfderiv_mul_circleExp (hφ u).differentiableAt z v,
       (hφ u).hasFDerivAt.fderiv]
-    exact (DFunLike.congr_fun (ContinuousLinearMap.toSpanSingleton_apply_map_one ℝ _ :
-      ι₁ = mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0) _).symm
+    exact (DFunLike.congr_fun coe_circleGroupLieAlgebraEquiv_symm _).symm
   exact (hMC _ _ (congrFun hsnd u) rfl).trans
     (mapCoeff_smul_apply_mfderiv θ ℏ v _ _ (congrFun hproj u) rfl).symm
 

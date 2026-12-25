@@ -25,6 +25,9 @@ pairing `L`, the transform of `∑ i ∈ s, g i` is `∑ i ∈ s, 𝓕 (g i)` wh
   integrable functions is the sum of their inverse transforms.
 * `Finset.fourier_sum_smul_comp_sub_const`: the transform of a finite weighted sum of
   translates factors into a character sum acting on the transform of the original function.
+* `Finset.fourierInv_sum_comp_sub_smul_const`: the inverse transform of a finite sum of
+  translates times constant vectors is the inverse transform of the original function times a
+  trigonometric sum.
 -/
 
 public section
@@ -99,5 +102,21 @@ theorem fourier_sum_smul_comp_sub_const {ι D F : Type*} [NormedAddCommGroup D]
     _ = _ := by
       rw [Real.fourier_const_smul]
       simp only [Pi.smul_apply, Circle.smul_def, smul_smul, mul_comm]
+
+/-- The inverse Fourier transform of a finite sum of translates of an integrable scalar function
+times constant vectors is the inverse transform of the original function times the corresponding
+trigonometric sum: `𝓕⁻ (∑ k ∈ s, g (· - b k) • c k) x = 𝓕⁻ g x • ∑ k ∈ s, 𝐞 ⟪b k, x⟫ • c k`. -/
+theorem fourierInv_sum_comp_sub_smul_const {ι D F : Type*} [NormedAddCommGroup D]
+    [InnerProductSpace ℝ D] [FiniteDimensional ℝ D] [MeasurableSpace D] [BorelSpace D]
+    [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F] {g : D → ℂ} (hg : Integrable g)
+    (s : Finset ι) (b : ι → D) (c : ι → F) :
+    𝓕⁻ (∑ k ∈ s, fun ξ ↦ g (ξ - b k) • c k) =
+      fun x ↦ 𝓕⁻ g x • ∑ k ∈ s, (Real.fourierChar ⟪b k, x⟫ : ℂ) • c k := by
+  rw [Real.fourierInv_finsetSum s fun k _ ↦ (hg.comp_sub_right (b k)).smul_const (c k)]
+  ext x
+  rw [Finset.sum_apply, Finset.smul_sum]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [TauCeti.fourierInv_comp_sub_const (fun ξ ↦ g ξ • c k), TauCeti.fourierInv_smul_const,
+    Circle.smul_def, smul_comm]
 
 end Finset

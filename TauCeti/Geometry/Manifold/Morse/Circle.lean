@@ -50,7 +50,8 @@ second derivative `-4 δ cos (2 (y - r))`. So the critical points are the angles
   `TauCeti.circleCosTwoMax_add_pi`, `TauCeti.circleCosTwoMin_add_pi`: it exchanges the labels.
 * `TauCeti.coe_sub_pi_div_two_eq_circleCosTwoMin`, `TauCeti.coe_add_pi_div_two_eq_circleCosTwoMin`:
   the ends of the arc `[r + j π - π / 2, r + j π + π / 2]` around a maximum are the minima
-  `q_{j + 1}` and `q_j`.
+  `q_{j + 1}` and `q_j`; `TauCeti.circleCosTwoMin_add_coe_ne_circleCosTwoMax`: no point at distance
+  less than `π / 2` from a minimum is a maximum.
 * `TauCeti.circleCosTwoMaxCrit`, `TauCeti.circleCosTwoMinCrit`: the same points as elements of
   the set of critical points, the basis elements of the Morse complex;
   `TauCeti.circleCosTwoMaxCrit_ne_circleCosTwoMinCrit`: a maximum is never a minimum among them.
@@ -304,6 +305,31 @@ theorem coe_add_pi_div_two_eq_circleCosTwoMin (r : ℝ) (j : Fin 2) :
   rw [circleCosTwoMin_def]
   congr 1
   ring
+
+/-- A point at distance less than `π / 2` from a minimum `q_i = r + π / 2 + i π` is not a maximum:
+the maxima `r + j π` lie at distance `π / 2` from the minima. -/
+theorem circleCosTwoMin_add_coe_ne_circleCosTwoMax (r : ℝ) (i j : Fin 2) {e : ℝ}
+    (he : |e| < π / 2) : circleCosTwoMin r i + (e : AddCircle (2 * π)) ≠ circleCosTwoMax r j := by
+  rw [circleCosTwoMin_def, circleCosTwoMax_def, ← coe_add, ne_eq, ← sub_eq_zero, ← coe_sub,
+    coe_eq_zero_iff]
+  rintro ⟨m, hm⟩
+  -- Otherwise `π / 2 + e` would be an integer multiple `k π` of `π`, with `0 < k π < π`.
+  set k : ℤ := 2 * m - (i : ℕ) + (j : ℕ)
+  have hk : π / 2 + e = k * π := by
+    rw [zsmul_eq_mul] at hm
+    simp only [k]
+    push_cast
+    linarith
+  obtain ⟨he₀, he₁⟩ := abs_lt.1 he
+  have hk₀ : (0 : ℝ) < k := by
+    by_contra h
+    nlinarith [Real.pi_pos]
+  have hk₁ : (k : ℝ) < 1 := by
+    by_contra h
+    nlinarith [Real.pi_pos]
+  have hk₀' : 0 < k := by exact_mod_cast hk₀
+  have hk₁' : k < 1 := by exact_mod_cast hk₁
+  omega
 
 /-! ### The function in charts -/
 

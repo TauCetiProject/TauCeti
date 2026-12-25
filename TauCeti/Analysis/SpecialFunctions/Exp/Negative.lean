@@ -41,6 +41,12 @@ theorem coe_expNeg (x : ℝ≥0∞) : (expNeg x : ℝ≥0∞) = EReal.exp (-x.to
 @[simp] theorem expNeg_coe (x : ℝ≥0) : expNeg (x : ℝ≥0∞) = Real.toNNReal (Real.exp (-x)) := by
   simp [expNeg, EReal.coe_nnreal_eq_coe_real, ← EReal.coe_neg, ENNReal.ofReal]
 
+/-- At a finite argument, the coercion of `expNeg` is `ENNReal.ofReal` of the real negative
+exponential. -/
+theorem coe_expNeg_coe_eq_ofReal (t : ℝ≥0) :
+    (expNeg (t : ℝ≥0∞) : ℝ≥0∞) = ENNReal.ofReal (Real.exp (-t)) := by
+  rw [expNeg_coe, ofNNReal_toNNReal]
+
 /-- At a nonnegative real argument, the negative exponential agrees with the real formula. -/
 theorem coe_expNeg_ofReal {x : ℝ} (hx : 0 ≤ x) :
     (expNeg (ENNReal.ofReal x) : ℝ≥0∞) = ENNReal.ofReal (Real.exp (-x)) := by
@@ -73,6 +79,17 @@ theorem expNeg_lt_one {x : ℝ≥0∞} (hx : x ≠ 0) : (expNeg x : ℝ≥0∞) 
 theorem monotone_one_sub_expNeg : Monotone fun x => 1 - (expNeg x : ℝ≥0∞) := by
   intro x y h
   exact tsub_le_tsub_left (coe_le_coe.mpr (antitone_expNeg h)) 1
+
+/-- The gap `1 - expNeg x` is at most `min x 1`, also at `x = ∞`. -/
+theorem one_sub_expNeg_le_min (x : ℝ≥0∞) : 1 - (expNeg x : ℝ≥0∞) ≤ min x 1 := by
+  refine le_min ?_ tsub_le_self
+  induction x using ENNReal.recTopCoe with
+  | top => exact le_top
+  | coe t =>
+    rw [coe_expNeg_coe_eq_ofReal]
+    have hreal : 1 - Real.exp (-t) ≤ t := by
+      linarith [Real.one_sub_le_exp_neg (t : ℝ)]
+    simpa [ofReal_sub, Real.exp_nonneg] using ofReal_le_ofReal hreal
 
 /-- Addition becomes multiplication, even when an argument is infinite. -/
 @[simp] theorem expNeg_add (x y : ℝ≥0∞) : expNeg (x + y) = expNeg x * expNeg y := by

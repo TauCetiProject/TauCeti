@@ -7,9 +7,12 @@ module
 
 public import Mathlib.GroupTheory.Coset.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.OrientedRel
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 public import TauCeti.RingTheory.MennickeSymbol.Dedekind
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
 
 /-!
 # Mennicke pairs as first rows of congruence matrices
@@ -59,6 +62,15 @@ matrices, which Kubota and Bass–Milnor–Serre show to be a homomorphism over 
   the same first row exactly when they lie in one right coset of the stabilizer.
 * `Ideal.IsMennickeSymbol.map_ofGL_eq_inv_of_transpose`: transposition inverts the value of a
   Mennicke symbol on `GL₂(A, I)`.
+* `Ideal.IsMennickeSymbol.map_ofGL_mul_transvectionUnit`: right multiplication by an elementary
+  matrix of `GL₂(A, I)` preserves the value of a Mennicke symbol, and so does left multiplication
+  by its conjugates under elementary matrices
+  (`Ideal.IsMennickeSymbol.map_ofGL_conj_transvectionUnit_mul`).
+* `Ideal.IsMennickeSymbol.map_ofGL_conj_of_mem_elementarySubgroup`,
+  `Ideal.IsMennickeSymbol.map_ofGL_conj_diagonal`: conjugation by elementary and by diagonal
+  matrices of `GL₂(A)` preserves the value of a Mennicke symbol.
+* `Ideal.IsMennickeSymbol.map_ofGL_eq_of_orientedRel`: a Mennicke symbol takes equal values on
+  matrices in oriented relation.
 * `Ideal.IsMennickeSymbol.map_ofGL_eq_of_row_one`: over a Dedekind domain, the value on
   `[[a, b], [c, d]]` is also `[c/d]`.
 
@@ -352,6 +364,137 @@ theorem map_ofGL_eq_inv_of_transpose (hs : IsMennickeSymbol s)
     (by simp [h₀]) ?_)
   rw [ofGL_fst, ofGL_snd, ofGL_snd, h₁]
   exact GeneralLinearGroup.isUnit_mul_sub_mul _
+
+open MennickePair in
+/-- A Mennicke symbol is trivial on the lower triangular matrices of `GL₂(A, I)`, and in particular
+on the diagonal ones. -/
+theorem map_ofGL_eq_one_of_apply_zero_one (hs : IsMennickeSymbol s)
+    {g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker}
+    (hg : (g : GL (Fin 2) A) 0 1 = 0) : s (ofGL g) = 1 :=
+  hs.map_eq_one_of_snd_eq_zero (by rw [ofGL_snd, hg])
+
+open MennickePair in
+/-- A Mennicke symbol is trivial on the upper triangular matrices of `GL₂(A, I)`. -/
+theorem map_ofGL_eq_one_of_apply_one_zero (hs : IsMennickeSymbol s)
+    {g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker}
+    (hg : (g : GL (Fin 2) A) 1 0 = 0) : s (ofGL g) = 1 := by
+  rw [← inv_eq_one, ← hs.map_ofGL_eq_inv_of_transpose
+    (h := (GeneralLinearGroup.transposeMulEquivKerMap (Fin 2) _ g).unop) (by simp)]
+  exact hs.map_ofGL_eq_one_of_apply_zero_one (by simp [hg])
+
+open MennickePair TauCeti in
+/-- **Elementary matrices do not change a Mennicke symbol on matrices**: if `k` is an elementary
+matrix of `GL₂(A, I)`, then the first rows of `g k` and of `g` have the same symbol. -/
+theorem map_ofGL_mul_transvectionUnit (hs : IsMennickeSymbol s)
+    (g k : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) {i j : Fin 2}
+    (hij : i ≠ j) {c : A} (hk : (k : GL (Fin 2) A) = transvectionUnit hij c) :
+    s (ofGL (g * k)) = s (ofGL g) := by
+  have hkI := (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 k.property i j
+  rw [hk, coe_transvectionUnit_apply_same, Matrix.one_apply_ne hij, sub_zero] at hkI
+  have hent (l : Fin 2) : ((g * k : _) : GL (Fin 2) A) 0 l =
+      (g : GL (Fin 2) A) 0 l + if l = j then (g : GL (Fin 2) A) 0 i * c else 0 := by
+    rw [Subgroup.coe_mul, hk, coe_mul_transvectionUnit_apply]
+  obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ : i = 0 ∧ j = 1 ∨ i = 1 ∧ j = 0 := by omega
+  · refine hs.map_eq_of_snd_eq (t := c) ?_ hkI ?_
+    · rw [ofGL_fst, hent, ofGL_fst, ite_eq_right zero_ne_one, add_zero]
+    · rw [ofGL_snd, hent, ofGL_snd, ofGL_fst, ite_eq_left rfl, mul_comm]
+  · refine hs.map_eq_of_fst_eq c ?_ ?_
+    · rw [ofGL_fst, hent, ofGL_fst, ofGL_snd, ite_eq_left rfl, mul_comm]
+    · rw [ofGL_snd, hent, ofGL_snd, ite_eq_right one_ne_zero, add_zero]
+
+open MennickePair TauCeti in
+/-- **Conjugation by elementary matrices of `GL₂(A)`**, not necessarily at level `I`, does not
+change a Mennicke symbol on the matrices of `GL₂(A, I)`. -/
+theorem map_ofGL_conj_of_mem_elementarySubgroup (hs : IsMennickeSymbol s) {e : GL (Fin 2) A}
+    (he : e ∈ elementarySubgroup (Fin 2) A)
+    (x x' : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker)
+    (hx' : (x' : GL (Fin 2) A) = e * x * e⁻¹) : s (ofGL x') = s (ofGL x) := by
+  suffices H : ∀ x : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker,
+      s (ofGL (MulAut.conjNormal e x)) = s (ofGL x) by
+    rw [← H x]
+    exact congrArg _ (congrArg _ (Subtype.ext (by simpa using hx')))
+  clear hx' x x'
+  -- Conjugation by `e₁₀(c)` changes the first row `(a, b)` into `(a - c b, b)`.
+  have key (c : A) (x : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
+      s (ofGL (MulAut.conjNormal (transvectionUnit one_ne_zero c) x)) = s (ofGL x) := by
+    have hent (l : Fin 2) : (MulAut.conjNormal (transvectionUnit one_ne_zero c) x : GL (Fin 2) A)
+        0 l = (x : GL (Fin 2) A) 0 l + if l = 0 then (x : GL (Fin 2) A) 0 1 * -c else 0 := by
+      simp only [MulAut.conjNormal_apply, transvectionUnit_inv, coe_mul_transvectionUnit_apply,
+        Units.val_mul, coe_transvectionUnit,
+        Matrix.transvection_mul_apply_of_ne _ _ _ _ (zero_ne_one : (0 : Fin 2) ≠ 1)]
+    refine hs.map_eq_of_fst_eq (-c) ?_ ?_
+    · rw [ofGL_fst, hent, ofGL_fst, ofGL_snd, ite_eq_left rfl, mul_comm]
+    · rw [ofGL_snd, hent, ofGL_snd, ite_eq_right one_ne_zero, add_zero]
+  rw [elementarySubgroup_def] at he
+  induction he using Subgroup.closure_induction with
+  | mem e he =>
+    obtain ⟨i, j, hij, c, rfl⟩ := he
+    intro x
+    obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ : i = 0 ∧ j = 1 ∨ i = 1 ∧ j = 0 := by omega
+    · -- Transposition turns conjugation by `e₀₁(c)` into conjugation by `e₁₀(-c)`.
+      let τ (y : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :=
+        (GeneralLinearGroup.transposeMulEquivKerMap (Fin 2) _ y).unop
+      have hτ (y) : s (ofGL (τ y)) = (s (ofGL y))⁻¹ :=
+        hs.map_ofGL_eq_inv_of_transpose (by simp [τ])
+      have hconj : τ (MulAut.conjNormal (transvectionUnit hij c) x) =
+          MulAut.conjNormal (transvectionUnit one_ne_zero (-c)) (τ x) :=
+        Subtype.ext <| Units.ext <| by
+          simp [τ, mul_assoc, Matrix.transpose_transvection]
+      rw [← inv_inj, ← hτ, ← hτ, hconj, key]
+    · exact key c x
+  | one => simp
+  | mul e e' _ _ h h' => intro x; rw [_root_.map_mul, MulAut.mul_apply, h, h']
+  | inv e _ h => intro x; rw [← h, ← MulAut.mul_apply, ← _root_.map_mul, mul_inv_cancel,
+      _root_.map_one, MulAut.one_apply]
+
+open MennickePair TauCeti in
+/-- Conjugation by the diagonal matrices of `GL₂(A)` does not change a Mennicke symbol on the
+matrices of `GL₂(A, I)`. -/
+theorem map_ofGL_conj_diagonal (hs : IsMennickeSymbol s) (d : Fin 2 → Aˣ)
+    (x x' : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker)
+    (hx' : (x' : GL (Fin 2) A) =
+      GeneralLinearGroup.diagonal d * x * (GeneralLinearGroup.diagonal d)⁻¹) :
+    s (ofGL x') = s (ofGL x) := by
+  refine hs.map_eq_of_snd_eq_mul_of_isUnit (d 0 * (d 1)⁻¹).isUnit ?_ ?_
+  · rw [ofGL_fst, hx', diagGL_mul_mul_inv_apply_self, ofGL_fst]
+  · rw [ofGL_snd, hx', diagGL_mul_mul_inv_apply, ofGL_snd, Units.val_mul]
+    ring
+
+open MennickePair TauCeti in
+/-- Left multiplication by a conjugate `e k e⁻¹`, for `k` an elementary matrix at level `I` and `e`
+in the elementary subgroup of `GL₂(A)`, does not change a Mennicke symbol on matrices. -/
+theorem map_ofGL_conj_transvectionUnit_mul (hs : IsMennickeSymbol s)
+    {e : GL (Fin 2) A} (he : e ∈ elementarySubgroup (Fin 2) A) {i j : Fin 2} (hij : i ≠ j) {c : A}
+    (y x : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker)
+    (hy : (y : GL (Fin 2) A) = e * transvectionUnit hij c * e⁻¹) :
+    s (ofGL (y * x)) = s (ofGL x) := by
+  let k : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker :=
+    ⟨transvectionUnit hij c, by
+      simpa [hy, mul_assoc] using (MonoidHom.normal_ker _).conj_mem _ y.property e⁻¹⟩
+  let z := MulAut.conjNormal e⁻¹ x
+  have hk := transvectionUnit_mem_elementarySubgroup hij c
+  -- `y x = e (k z) e⁻¹`, and `k z = k (z k) k⁻¹`.
+  rw [hs.map_ofGL_conj_of_mem_elementarySubgroup he (k * z) (y * x) (by
+      simp only [k, z, hy, Subgroup.coe_mul, MulAut.conjNormal_apply]; group),
+    hs.map_ofGL_conj_of_mem_elementarySubgroup hk (z * k) (k * z) (by
+      simp only [k, Subgroup.coe_mul]; group),
+    hs.map_ofGL_mul_transvectionUnit z k hij rfl]
+  exact hs.map_ofGL_conj_of_mem_elementarySubgroup (inv_mem he) x z (by simp [z])
+
+open MennickePair TauCeti in
+/-- A Mennicke symbol takes equal values on matrices of `GL₂(A, I)` in oriented relation. The
+parameter `t` of the relation is an arbitrary element of `A`. -/
+theorem map_ofGL_eq_of_orientedRel (hs : IsMennickeSymbol s) {t : A}
+    (x x' : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker)
+    (h : I.OrientedRel 0 t ((x : GL (Fin 2) A) : Matrix (Fin 2) (Fin 2) A)
+      ((x' : GL (Fin 2) A) : Matrix (Fin 2) (Fin 2) A)) : s (ofGL x) = s (ofGL x') := by
+  -- The first rows are `(a, b)` and `(a, t b)` with `a = 1 + t r` and `r ∈ I`.
+  obtain ⟨⟨r, hr, hx, hx'⟩, -, hrow, -⟩ := orientedRel_iff.1 h
+  refine (hs.map_eq_of_snd_eq_mul_of_one_sub_eq_mul (t := t) (I.neg_mem hr) ?_ ?_ ?_).symm
+  · rw [ofGL_fst, hx]
+    ring
+  · rw [ofGL_fst, ofGL_fst, hx, hx']
+  · rw [ofGL_snd, ofGL_snd, hrow 1 one_ne_zero, mul_comm]
 
 open MennickePair in
 /-- **The value of a Mennicke symbol from the second row of a matrix.** Over a Dedekind domain,
