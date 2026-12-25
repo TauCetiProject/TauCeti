@@ -238,7 +238,7 @@ theorem finite_singularHomology_sublevel_of_contMDiff {k : Type u} [Ring k] [IsN
     hf.continuous (hp.isCompact_preimage_Iic hbdd b)
   have := finite_singularHomology_sublevelPair_of_contMDiff V hf hp hab ha hb n
   exact Module.Finite.equiv
-    (singularHomologySublevelIsoSublevelPair f hab V n).symm.toLinearEquiv
+    ((sublevelPair f hab).singularHomologyIsoOfIsEmpty V n).symm.toLinearEquiv
 
 variable (I M) in
 include I in

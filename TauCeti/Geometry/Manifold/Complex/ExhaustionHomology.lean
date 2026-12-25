@@ -354,7 +354,7 @@ theorem isZero_singularHomology_sublevel_of_isProperMap_of_isManifoldStronglyPse
   obtain ⟨a, hab, _, -, ha⟩ := exists_isEmpty_sublevelPair_of_isCompact_sublevel (I := 𝓘(ℝ, E))
     hf.continuous (hp.isCompact_preimage_Iic hbdd b)
   exact (isZero_singularHomology_sublevelPair_of_isProperMap_of_isManifoldStronglyPseudoconvexAt hf
-    hp hq hab ha hb R hk).of_iso (singularHomologySublevelIsoSublevelPair f hab R k)
+    hp hq hab ha hb R hk).of_iso ((sublevelPair f hab).singularHomologyIsoOfIsEmpty R k)
 
 end StronglyPseudoconvex
 
@@ -373,7 +373,7 @@ theorem isZero_singularHomology_sublevelPair_of_isProperMap_of_isManifoldStrictl
   · -- The relative homology is that of the empty space `{f ≤ b}`.
     have : IsEmpty (sublevelPair f hab).snd := inferInstanceAs (IsEmpty {x : M | f x ≤ a})
     exact (isZero_singularHomology_of_isEmpty R (TopCat.of {x : M | f x ≤ b}) k).of_iso
-      (singularHomologySublevelIsoSublevelPair f hab R k).symm
+      ((sublevelPair f hab).singularHomologyIsoOfIsEmpty R k).symm
   · have := hp.finiteDimensional_of_manifold 𝓘(ℂ, E)
     exact isZero_singularHomology_sublevelPair_of_isProperMap_of_isManifoldStronglyPseudoconvexAt
       (q := 0) hf hp (fun x ↦ (hpsh x).isManifoldStronglyPseudoconvexAt 0) hab ha hb R hk

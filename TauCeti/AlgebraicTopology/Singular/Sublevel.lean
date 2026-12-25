@@ -21,7 +21,7 @@ or regularity of `f` is needed. Since the subspace is empty, the comparison is t
 `TopPair.singularHomologyπ`, an isomorphism by `TauCeti.AlgebraicTopology.Singular.Empty`. More
 generally, whenever the sublevel `{f ≤ a}` is empty, the same quotient map identifies the homology
 of the sublevel `{f ≤ b}` with the relative homology of the pair
-(`TauCeti.singularHomologySublevelIsoSublevelPair`).
+(`TopPair.singularHomologyIsoOfIsEmpty`).
 Similarly, if `f ≤ b` everywhere and the sublevel `{f ≤ a}` is contractible (hence nonempty), the
 pair is `(X, {f ≤ a})` and its relative homology is the homology of `X` in positive degrees
 (`TauCeti.singularHomologyIsoSublevelPairOfContractibleSpace`). This reads the homology of `X` off
@@ -96,50 +96,6 @@ private theorem isEmpty_sublevelPair_snd (hab : a ≤ b) (ha : ∀ x, a < f x) :
     IsEmpty (sublevelPair f hab).snd :=
   ⟨fun (x : {x : X | f x ≤ a}) ↦ (ha x).not_ge x.property⟩
 
-/-- If the subspace `{f ≤ a}` is empty, the quotient map from the homology of `{f ≤ b}` to the
-relative homology of the sublevel pair is an isomorphism. -/
-private theorem isIso_singularHomologyπ_sublevelPair (f : X → β) (hab : a ≤ b)
-    [IsEmpty (sublevelPair f hab).snd] (R : C) (n : ℕ) :
-    IsIso ((sublevelPair f hab).singularHomologyπ R n) :=
-  inferInstance
-
-/-- **The sublevel pair over an empty sublevel.** If the subspace `{f ≤ a}` is empty, the singular
-homology of the sublevel `{f ≤ b}` is the relative singular homology of the sublevel pair
-`({f ≤ b}, {f ≤ a})`. The isomorphism is the quotient map `TopPair.singularHomologyπ`
-(`TauCeti.singularHomologySublevelIsoSublevelPair_hom`). -/
-def singularHomologySublevelIsoSublevelPair (f : X → β) (hab : a ≤ b)
-    [IsEmpty (sublevelPair f hab).snd] (R : C) (n : ℕ) :
-    ((AlgebraicTopology.singularHomologyFunctor C n).obj R).obj (TopCat.of {x | f x ≤ b}) ≅
-      (sublevelPair f hab).singularHomology R n :=
-  @asIso _ _ _ _ _ (isIso_singularHomologyπ_sublevelPair f hab R n)
-
-/-- The isomorphism `TauCeti.singularHomologySublevelIsoSublevelPair` is the quotient map
-`TopPair.singularHomologyπ`. -/
-@[simp]
-theorem singularHomologySublevelIsoSublevelPair_hom (f : X → β) (hab : a ≤ b)
-    [IsEmpty (sublevelPair f hab).snd] (R : C) (n : ℕ) :
-    (singularHomologySublevelIsoSublevelPair f hab R n).hom =
-      (sublevelPair f hab).singularHomologyπ R n :=
-  (rfl)
-
-/-- The quotient map from the homology of `{f ≤ b}`, followed by the inverse of
-`TauCeti.singularHomologySublevelIsoSublevelPair`, is the identity. -/
-@[reassoc (attr := simp)]
-theorem singularHomologyπ_comp_singularHomologySublevelIsoSublevelPair_inv (f : X → β)
-    (hab : a ≤ b) [IsEmpty (sublevelPair f hab).snd] (R : C) (n : ℕ) :
-    (sublevelPair f hab).singularHomologyπ R n ≫
-        (singularHomologySublevelIsoSublevelPair f hab R n).inv = 𝟙 _ :=
-  (singularHomologySublevelIsoSublevelPair f hab R n).hom_inv_id
-
-/-- The inverse of `TauCeti.singularHomologySublevelIsoSublevelPair`, followed by the quotient map
-from the homology of `{f ≤ b}`, is the identity. -/
-@[simp, reassoc]
-theorem singularHomologySublevelIsoSublevelPair_inv_comp_singularHomologyπ (f : X → β)
-    (hab : a ≤ b) [IsEmpty (sublevelPair f hab).snd] (R : C) (n : ℕ) :
-    (singularHomologySublevelIsoSublevelPair f hab R n).inv ≫
-        (sublevelPair f hab).singularHomologyπ R n = 𝟙 _ :=
-  (singularHomologySublevelIsoSublevelPair f hab R n).inv_hom_id
-
 /-- **The sublevel pair of a band covering `X`.** If `a < f ≤ b` everywhere, the relative singular
 homology of `({f ≤ b}, {f ≤ a}) = (X, ∅)` is the singular homology of `X`. The isomorphism is the
 map induced by the homeomorphism `X ≃ {f ≤ b}`, followed by the quotient map
@@ -153,7 +109,7 @@ def singularHomologyIsoSublevelPair (hab : a ≤ b) (ha : ∀ x, a < f x) (hb : 
     (TopCat.isoOfHomeo ((Homeomorph.setCongr (eq_univ_of_forall hb)).trans
       (Homeomorph.Set.univ X))).symm ≪≫
     haveI := isEmpty_sublevelPair_snd hab ha
-    singularHomologySublevelIsoSublevelPair f hab R n
+    (sublevelPair f hab).singularHomologyIsoOfIsEmpty R n
 
 /-- The inverse of `TauCeti.singularHomologyIsoSublevelPair`, after the quotient map from the
 homology of `{f ≤ b}`, is the map induced by the inclusion `{f ≤ b} → X`. -/
@@ -166,7 +122,7 @@ theorem singularHomologyπ_comp_singularHomologyIsoSublevelPair_inv (hab : a ≤
         (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩) := by
   rw [singularHomologyIsoSublevelPair, Iso.trans_inv]
   have := isEmpty_sublevelPair_snd hab ha
-  exact (singularHomologySublevelIsoSublevelPair f hab R n).hom_inv_id_assoc _
+  exact (sublevelPair f hab).singularHomologyπ_comp_singularHomologyIsoOfIsEmpty_inv_assoc R n _
 
 section Contractible
 
