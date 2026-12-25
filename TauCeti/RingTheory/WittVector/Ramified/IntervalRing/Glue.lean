@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 import Mathlib.Analysis.Normed.Group.ControlledClosure
 import Mathlib.Analysis.Normed.Group.HomCompletion
 import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.RingTheory.Localization.Defs
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 import TauCeti.Topology.MetricSpace.Ultra.Prod
 
@@ -139,10 +140,8 @@ theorem exists_intervalRingRestrict_sub_eq (w : B[hr.trans_le hrs, hr.trans_le h
     refine ⟨(IsLocalization.mk' L[hr, hr.trans_le hrs] u m,
       -(IsLocalization.mk' L[hr.trans_le hrs, (hr.trans_le hrs).trans_le hst] v m :
         L[hr.trans_le hrs, (hr.trans_le hrs).trans_le hst])), ?_, ?_⟩
-    · rw [IsLocalization.mk'_eq_mul_mk'_one (u + v), map_add, add_mul,
-        ← IsLocalization.mk'_eq_mul_mk'_one, ← IsLocalization.mk'_eq_mul_mk'_one, hg, map_neg,
-        sub_neg_eq_add, intervalRingRestrict_coe_mk', intervalRingRestrict_coe_mk',
-        map_add toCompl, toCompl_apply, toCompl_apply]
+    · rw [hg, map_neg, sub_neg_eq_add, intervalRingRestrict_coe_mk', intervalRingRestrict_coe_mk',
+        ← Completion.coe_add, IsLocalization.mk'_add_mk'_same, toCompl_apply]
     · rw [one_mul, Prod.norm_def, norm_neg, Completion.norm_coe, Completion.norm_coe]
       exact max_le hu hv
   rcases eq_or_ne w 0 with rfl | hw
@@ -168,8 +167,7 @@ private theorem dist_coe_mk' (hs : 0 < s) (a b : Wᵇ) (m : Submonoid.powers (al
     dist ((IsLocalization.mk' L[hr, hs] a m : L[hr, hs]) : B[hr, hs])
         (IsLocalization.mk' L[hr, hs] b m : L[hr, hs]) =
       ‖IsLocalization.mk' L[hr, hs] (a - b) m‖ := by
-  rw [Completion.dist_eq, dist_eq_norm, IsLocalization.mk'_eq_mul_mk'_one a,
-    IsLocalization.mk'_eq_mul_mk'_one b, ← sub_mul, ← map_sub, ← IsLocalization.mk'_eq_mul_mk'_one]
+  rw [Completion.dist_eq, dist_eq_norm, IsLocalization.mk'_sub_mk'_same]
 
 /-- Functions on two adjacent annuli that agree on the common circle are approximated by the
 restrictions of a function on the union. -/

@@ -126,28 +126,26 @@ private theorem localizationExtend_algebraMap (φ : Wᵇ →ₐ[O] Wᵇ') (x : W
       algebraMap Wᵇ' L' (φ x) := by
   simp [localizationExtend]
 
-variable {hpow hπ hr hs hpow' hπ' hr' hs'}
+/-- The extension of `φ` sends `a / πⁿ` to `φ a / πⁿ`. -/
+private theorem localizationExtend_mk' (φ : Wᵇ →ₐ[O] Wᵇ') (a : Wᵇ) (n : ℕ) :
+    localizationExtend hpow hπ hc hr hs hpow' hπ' hr' hs' φ
+        (IsLocalization.mk' L a (⟨algebraMap O Wᵇ π ^ n, n, rfl⟩ : Submonoid.powers _)) =
+      IsLocalization.mk' L' (φ a) (⟨algebraMap O Wᵇ' π ^ n, n, rfl⟩ : Submonoid.powers _) := by
+  have := congrArg (localizationExtend hpow hπ hc hr hs hpow' hπ' hr' hs' φ)
+    (IsLocalization.mk'_spec L a (⟨algebraMap O Wᵇ π ^ n, n, rfl⟩ : Submonoid.powers _))
+  rw [IsLocalization.eq_mk'_iff_mul_eq]
+  simpa only [map_mul, localizationExtend_algebraMap, map_pow, AlgHom.commutes] using this
 
-/-- Both sides are multiplied by the same power of `c` if an element is multiplied by a power
-of `π`, so the norms can be compared on bounded vectors. -/
-private theorem exists_norm_localizationExtend (φ : Wᵇ →ₐ[O] Wᵇ') (x : L) : ∃ (d : ℝ) (a : Wᵇ),
-    0 < d ∧ d * ‖x‖ = max (gaussNorm f c r (a : W A)) (gaussNorm f c s (a : W A)) ∧
-      d * ‖localizationExtend hpow hπ hc hr hs hpow' hπ' hr' hs' φ x‖ =
-        max (gaussNorm f' c r' (φ a : W A')) (gaussNorm f' c s' (φ a : W A')) := by
-  obtain ⟨n, a, h⟩ := IntervalLocalization.exists_algebraMap_self_pow_mul_eq hpow hπ hc hr hs x
-  refine ⟨c ^ n, a, pow_pos hc.1 n, ?_, ?_⟩
-  · rw [← IntervalLocalization.norm_algebraMap_self_pow_mul, h,
-      IntervalLocalization.norm_algebraMap]
-  · rw [← IntervalLocalization.norm_algebraMap_self_pow_mul, ← AlgHom.commutes
-      (localizationExtend hpow hπ hc hr hs hpow' hπ' hr' hs' φ), ← map_pow, ← map_mul, h,
-      localizationExtend_algebraMap, IntervalLocalization.norm_algebraMap]
+variable {hpow hπ hr hs hpow' hπ' hr' hs'}
 
 private theorem norm_localizationExtend_le {φ : Wᵇ →ₐ[O] Wᵇ'}
     (hφ : ∀ x, max (gaussNorm f' c r' (φ x : W A')) (gaussNorm f' c s' (φ x : W A')) ≤
       max (gaussNorm f c r (x : W A)) (gaussNorm f c s (x : W A))) (x : L) :
     ‖localizationExtend hpow hπ hc hr hs hpow' hπ' hr' hs' φ x‖ ≤ ‖x‖ := by
-  obtain ⟨d, a, hd, h, h'⟩ := exists_norm_localizationExtend hc φ x
-  exact le_of_mul_le_mul_left (h'.trans_le ((hφ a).trans_eq h.symm)) hd
+  obtain ⟨a, ⟨_, n, rfl⟩, rfl⟩ :=
+    IsLocalization.exists_mk'_eq (Submonoid.powers (algebraMap O Wᵇ π)) x
+  rw [localizationExtend_mk', IntervalLocalization.norm_mk', IntervalLocalization.norm_mk']
+  exact div_le_div_of_nonneg_right (hφ a) (pow_pos hc.1 n).le
 
 private theorem continuous_localizationExtend {φ : Wᵇ →ₐ[O] Wᵇ'}
     (hφ : ∀ x, max (gaussNorm f' c r' (φ x : W A')) (gaussNorm f' c s' (φ x : W A')) ≤
@@ -206,9 +204,9 @@ theorem norm_intervalRingExtend {φ : Wᵇ →ₐ[O] Wᵇ'}
   | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
   | ih x =>
     rw [intervalRingExtend, Completion.mapAlgHom_coe, Completion.norm_coe, Completion.norm_coe]
-    obtain ⟨d, a, hd, hx, hx'⟩ := exists_norm_localizationExtend (r' := r') (s' := s')
-      (hr' := hr') (hs' := hs') hc φ x
-    exact mul_left_cancel₀ hd.ne' (hx'.trans ((h a).trans hx.symm))
+    obtain ⟨a, ⟨_, n, rfl⟩, rfl⟩ :=
+      IsLocalization.exists_mk'_eq (Submonoid.powers (algebraMap O Wᵇ π)) x
+    rw [localizationExtend_mk', IntervalLocalization.norm_mk', IntervalLocalization.norm_mk', h]
 
 /-- The extension of a map that is surjective up to powers of `π` has dense image. -/
 theorem denseRange_intervalRingExtend {φ : Wᵇ →ₐ[O] Wᵇ'}
@@ -218,19 +216,14 @@ theorem denseRange_intervalRingExtend {φ : Wᵇ →ₐ[O] Wᵇ'}
     DenseRange (intervalRingExtend hpow hπ hc hr hs hpow' hπ' hr' hs' φ hφ) := by
   refine Completion.denseRange_coe.mono ?_
   rintro _ ⟨y, rfl⟩
-  obtain ⟨m, a', ha'⟩ :=
-    IntervalLocalization.exists_algebraMap_self_pow_mul_eq hpow' hπ' hc hr' hs' y
+  obtain ⟨a', ⟨_, m, rfl⟩, rfl⟩ :=
+    IsLocalization.exists_mk'_eq (Submonoid.powers (algebraMap O Wᵇ' π)) y
+  -- If `φ a = πⁿ a'`, then `a / πⁿ⁺ᵐ` is sent to `a' / πᵐ`.
   obtain ⟨n, a, ha⟩ := h a'
-  have hu := (IntervalLocalization.isUnit_algebraMap_self hpow hπ hc hr hs).pow (n + m)
-  obtain ⟨x, hx⟩ := hu.dvd (a := algebraMap Wᵇ L a)
-  refine ⟨x, ?_⟩
-  rw [intervalRingExtend, Completion.mapAlgHom_coe]
-  congr 1
-  have hu' := (IntervalLocalization.isUnit_algebraMap_self hpow' hπ' hc hr' hs').pow (n + m)
-  refine hu'.mul_left_cancel ?_
-  rw [← AlgHom.commutes (localizationExtend hpow hπ hc hr hs hpow' hπ' hr' hs' φ), ← map_pow,
-    ← map_mul, ← hx, localizationExtend_algebraMap, ha, map_pow, AlgHom.commutes, pow_add,
-    mul_assoc, ha', map_mul, map_pow, ← IsScalarTower.algebraMap_apply]
+  refine ⟨(IsLocalization.mk' L a (⟨algebraMap O Wᵇ π ^ (n + m), n + m, rfl⟩ :
+    Submonoid.powers _) : L), ?_⟩
+  rw [intervalRingExtend, Completion.mapAlgHom_coe, localizationExtend_mk', ha]
+  exact congrArg _ (IsLocalization.mk'_eq_of_eq (by ring))
 
 end Extend
 
@@ -289,14 +282,9 @@ theorem intervalRingRestrict_coe_mk' (x : Wᵇ) (m : Submonoid.powers (algebraMa
     intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂ (IsLocalization.mk' L x m : L) =
       (IsLocalization.mk' (IntervalLocalization hpow hπ hc (hr.trans_le h₁)
         ((hr.trans_le h₁).trans_le h₁₂)) x m : IntervalLocalization hpow hπ hc _ _) := by
-  have hu : IsUnit (algebraMap Wᵇ (IntervalRing hpow hπ hc (hr.trans_le h₁)
-      ((hr.trans_le h₁).trans_le h₁₂)) m) := by
-    rw [Completion.algebraMap_def]
-    exact (IsLocalization.map_units _ m).map Completion.coeRingHom
-  refine hu.mul_left_cancel ?_
-  rw [algebraMap_mul_coe_mk'_intervalRing,
-    ← AlgHom.commutes (intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂), ← map_mul,
-    algebraMap_mul_coe_mk'_intervalRing, AlgHom.commutes]
+  obtain ⟨_, n, rfl⟩ := m
+  simp only [coe_intervalRingRestrict, intervalRingExtend, Completion.mapAlgHom_coe,
+    localizationExtend_mk', AlgHom.id_apply]
 
 /-- Restriction of an interval to itself is the identity. -/
 @[simp]

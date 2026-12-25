@@ -170,12 +170,6 @@ theorem norm_algebraMap_self_pow_mul (n : ℕ) (x : L) :
   RingSeminorm.map_pow_mul_of_forall_map_mul_eq (p := normRingSeminorm L)
     (norm_algebraMap_self_mul hpow hπ hc hr hs) n x
 
-/-- Every element becomes a bounded vector after multiplication by a power of `π`. -/
-theorem exists_algebraMap_self_pow_mul_eq (x : L) :
-    ∃ (n : ℕ) (a : Wᵇ), algebraMap O L π ^ n * x = algebraMap Wᵇ L a := by
-  obtain ⟨n, a, h⟩ := IsLocalization.Away.surj (algebraMap O Wᵇ π) x
-  exact ⟨n, a, by rw [← h, ← IsScalarTower.algebraMap_apply, mul_comm]⟩
-
 instance : IsUltrametricDist L :=
   IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm
     (RingSeminorm.isNonarchimedean_localization _ _
@@ -255,14 +249,6 @@ theorem norm_algebraMap_self_pow_mul_intervalRing (n : ℕ) (x : B) :
     ‖algebraMap O B π ^ n * x‖ = c ^ n * ‖x‖ :=
   RingSeminorm.map_pow_mul_of_forall_map_mul_eq (p := normRingSeminorm B)
     (norm_algebraMap_self_mul_intervalRing hpow hπ hc hr hs) n x
-
-/-- In `B_[r,s]`, the fraction `x / πⁿ` multiplied by `πⁿ` is `x`. -/
-theorem algebraMap_mul_coe_mk'_intervalRing (x : Wᵇ)
-    (m : Submonoid.powers (algebraMap O Wᵇ π)) :
-    algebraMap Wᵇ B m * (IsLocalization.mk' (IntervalLocalization hpow hπ hc hr hs) x m :
-      IntervalLocalization hpow hπ hc hr hs) = algebraMap Wᵇ B x := by
-  rw [Completion.algebraMap_def, Completion.algebraMap_def, ← Completion.coe_mul,
-    IsLocalization.mk'_spec']
 
 /-- Continuous ring homomorphisms out of `B_[r,s]` are determined by their values on bounded
 vectors. -/
