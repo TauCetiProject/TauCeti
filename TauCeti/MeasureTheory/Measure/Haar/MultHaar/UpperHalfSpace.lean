@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
+import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 
 /-!
 # Upper half-space measure and square-function measure
@@ -37,6 +38,9 @@ Carleson-measure, and tent-space theory.
   `MeasureTheory.Measure.ae_snd_pos_squareFunctionMeasure`,
   `MeasureTheory.Measure.lintegral_squareFunctionMeasure`: absolute continuity, positive-height
   support, and lower integration for `μ.squareFunctionMeasure F`.
+* `MeasureTheory.Measure.squareFunctionMeasure_const_smul`,
+  `MeasureTheory.Measure.squareFunctionMeasure_add_rpow_le`: homogeneity, and Minkowski's
+  inequality for the square root of `μ.squareFunctionMeasure F s` on any set `s`.
 
 ## References
 
@@ -171,6 +175,38 @@ theorem squareFunctionMeasure_mono {E' : Type*} [ENorm E'] (μ : Measure X)
     (h : (fun p => ‖F p‖ₑ) ≤ᵐ[μ.upperHalfSpaceMeasure] fun p => ‖G p‖ₑ) :
     μ.squareFunctionMeasure F ≤ μ.squareFunctionMeasure G :=
   withDensity_mono (h.mono fun _ hp => pow_le_pow_left hp 2)
+
+/-- The square-function measure scales by `‖c‖ₑ²` under a scalar `c` of finite extended norm. -/
+theorem squareFunctionMeasure_const_smul {R : Type*} [ENorm R] [SMul R E] [ENormSMulClass R E]
+    (μ : Measure X) {c : R} (hc : ‖c‖ₑ ≠ ∞) (F : X × ℝ → E) :
+    μ.squareFunctionMeasure (c • F) = ‖c‖ₑ ^ 2 • μ.squareFunctionMeasure F := by
+  have h : (fun p => ‖(c • F) p‖ₑ ^ 2) = (‖c‖ₑ ^ 2) • fun p => ‖F p‖ₑ ^ 2 := by
+    ext p
+    simp [eNorm_smul, mul_pow]
+  rw [squareFunctionMeasure_def, h, withDensity_smul' _ _ (ENNReal.pow_ne_top hc),
+    squareFunctionMeasure_def]
+
+/-- **Minkowski's inequality** for the square-function measure of a set `s`, measurable or not:
+the square root of `μ.squareFunctionMeasure (F + G) s` is at most the sum of those for `F` and `G`.
+Only the extended norm of `G` needs to be a.e. measurable. -/
+theorem squareFunctionMeasure_add_rpow_le {E' : Type*} [TopologicalSpace E']
+    [ESeminormedAddMonoid E'] (μ : Measure X) (F : X × ℝ → E') {G : X × ℝ → E'}
+    (hG : AEMeasurable (fun p => ‖G p‖ₑ) μ.upperHalfSpaceMeasure) (s : Set (X × ℝ)) :
+    μ.squareFunctionMeasure (F + G) s ^ (1 / 2 : ℝ) ≤
+      μ.squareFunctionMeasure F s ^ (1 / 2 : ℝ) + μ.squareFunctionMeasure G s ^ (1 / 2 : ℝ) := by
+  -- As `s` need not be measurable, integrate over a measurable set `t ⊇ s` that has the same
+  -- measure as `s` for both `F` and `G`.
+  obtain ⟨t, hst, ht, hFt, hGt⟩ :=
+    exists_measurable_superset₂ (μ.squareFunctionMeasure F) (μ.squareFunctionMeasure G) s
+  have hsq (a : ℝ≥0∞) : (a ^ (1 / 2 : ℝ)) ^ 2 = a := by
+    rw [← ENNReal.rpow_two, one_div, ENNReal.rpow_inv_rpow two_ne_zero]
+  rw [one_div, ENNReal.rpow_inv_le_iff two_pos, ENNReal.rpow_two, ← one_div]
+  refine (measure_mono hst).trans ?_
+  rw [squareFunctionMeasure_apply _ _ ht.nullMeasurableSet]
+  refine (lintegral_mono fun p => pow_le_pow_left (eNorm_add_le (F p) (G p)) 2).trans <|
+    lintegral_add_sq_le_of_le hG.restrict ?_ ?_
+  · rw [← squareFunctionMeasure_apply _ _ ht.nullMeasurableSet, hFt, hsq]
+  · rw [← squareFunctionMeasure_apply _ _ ht.nullMeasurableSet, hGt, hsq]
 
 /-- Congruence of `MeasureTheory.Measure.squareFunctionMeasure` under a.e. equality of extended
 norms. -/
