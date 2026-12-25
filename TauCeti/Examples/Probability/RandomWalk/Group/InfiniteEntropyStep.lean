@@ -108,11 +108,12 @@ private theorem invMulLogSqStep_singleton (n : ℤ) :
 /-- **Infinite first moment.** `∑ₙ |n| μ{n} = ∞` for `μ = invMulLogSqStep`. -/
 theorem lintegral_natAbs_invMulLogSqStep :
     ∫⁻ n, (n.natAbs : ℝ≥0∞) ∂invMulLogSqStep = ∞ := by
-  -- For `|n| ≥ 2` the terms are `c / log² |n| ≥ c / (4 |n|)`, `c` the normalising constant.
+  -- For `|n| ≥ 2` the terms are `|n| μ{n} = 1 / (c log² |n|) ≥ 1 / (4 c |n|)`, where
+  -- `c = normalizer` is the normalising constant.
   rw [lintegral_countable']
   refine eq_top_mono (tsum_comp_le_tsum_of_injective (f := fun k : ℕ ↦ ((k + 2 : ℕ) : ℤ))
     (fun a b h ↦ by simpa using h) _) ?_
-  -- Compare with the divergent series `∑ (4 c (k + 2))⁻¹`, `c` the normalising constant.
+  -- Compare with the divergent series `∑ (4 c (k + 2))⁻¹`, `c = normalizer`.
   have hc := normalizer_pos
   refine eq_top_mono (tsum_le_tsum (f := fun k : ℕ ↦
     ENNReal.ofReal ((4 * normalizer)⁻¹ * ((k : ℝ) + 2)⁻¹)) fun k ↦ ?_) ?_
@@ -151,7 +152,8 @@ theorem not_integrable_abs_invMulLogSqStep :
   refine lintegral_congr fun n ↦ ?_
   rw [← Int.cast_abs, ← Int.natCast_natAbs, Int.cast_natCast, ENNReal.ofReal_natCast]
 
-/-- `negMulLog (μ{k}) ≥ (c k log k)⁻¹` for the natural numbers `k`, where `μ{k} ≤ 1 / k`. -/
+/-- `negMulLog (μ{k}) ≥ (c k log k)⁻¹` for the natural numbers `k`, where `c = normalizer` is the
+normalising constant (so `μ{k} = (c k log² k)⁻¹`); the proof uses `μ{k} ≤ 1 / k`. -/
 private theorem inv_mul_inv_mul_log_le_negMulLog (k : ℕ) :
     normalizer⁻¹ * ((k : ℝ) * log k)⁻¹ ≤ negMulLog (invMulLogSqStep.real {(k : ℤ)}) := by
   rcases lt_or_ge k 2 with hk | hk
@@ -191,8 +193,8 @@ private theorem inv_mul_inv_mul_log_le_negMulLog (k : ℕ) :
 `H(μ) = ∑ₙ -μ{n} log μ{n} = ∞`. -/
 theorem countablePartitionEntropy_invMulLogSqStep :
     countablePartitionEntropy invMulLogSqStep id = ∞ := by
-  -- For `n ≥ 2` the terms are at least `c / (n log n)`, `c` the normalising constant, and
-  -- `∑ 1 / (n log n)` diverges.
+  -- For `n ≥ 2` the terms are at least `1 / (c n log n)`, where `c = normalizer` is the
+  -- normalising constant, and `∑ 1 / (n log n)` diverges.
   rw [countablePartitionEntropy_def]
   simp only [Set.preimage_id]
   refine eq_top_mono
