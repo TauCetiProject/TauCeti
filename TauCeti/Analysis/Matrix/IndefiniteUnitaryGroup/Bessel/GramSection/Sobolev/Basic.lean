@@ -33,7 +33,7 @@ complex matrices (`(Matrix.stdBasis ℂ _ _).complexToReal`), on the ball of rad
 `Z`, with cubes of side `P⁻⁸`. The derivatives in `Y` come from the logarithmic derivative of the
 Gram section (`TauCeti.exists_hasDerivAt_besselGramSection_mul_and_norm_le`), and the integrals
 over the ball are bounded by the mean square bound
-`TauCeti.lintegral_setLIntegral_besselGramSection_le`.
+`TauCeti.setLIntegral_lintegral_besselGramSection_le`.
 
 ## Main results
 
@@ -83,8 +83,8 @@ private theorem sobolev_cost_le {P A : ℝ} (hP : 8 ≤ P) (hA0 : 0 ≤ A) (hA :
     _ ≤ P * P ^ 224 := by gcongr
     _ = P ^ 225 := by ring
 
-/-- The cubes of side `P⁻⁸` around the points of the ball of radius `P⁻⁶ / 2` lie in the ball of
-radius `P⁻⁶`, for `P ≥ 8 n`. -/
+/-- For `P ≥ 8 (n + 1)`, the cube of side `P⁻⁸` in `2 (n + 1)²` coordinates of norm at most `1`
+lies in the ball of radius `P⁻⁶ / 2`. -/
 private theorem sobolev_radius_lt {P : ℝ} {n : ℕ} (hP : 8 * (n + 1) ≤ P) :
     (P ^ 8)⁻¹ * (2 * ((n : ℝ) + 1) ^ 2) < (P ^ 6)⁻¹ / 2 := by
   have := n.cast_nonneg (α := ℝ)
@@ -168,7 +168,7 @@ private theorem setLIntegral_setLIntegral_enorm_sq_le {N : ℕ} (e : BesselIndex
   have hsub : Metric.ball Z ((P ^ 6)⁻¹ / 2) ⊆ Metric.ball Z (P ^ 6)⁻¹ :=
     Metric.ball_subset_ball (half_le_self (by positivity))
   refine (lintegral_mono fun x ↦ (setLIntegral_le_lintegral B _).trans_eq ?_).trans
-    (lintegral_setLIntegral_besselGramSection_le e k μ hc Metric.isOpen_ball.measurableSet
+    (setLIntegral_lintegral_besselGramSection_le e k μ hc Metric.isOpen_ball.measurableSet
       (fun Y hY ↦ hdisc Y (hsub hY)) (fun Y hY ↦ hcell Y (hsub hY))
       (hV₀.eNorm.pow_const 2) (fun s hs y ↦ by rw [hV₀_inv s hs y]) hμG)
   simp only [lintegral_smul_measure, smul_eq_mul]

@@ -30,7 +30,7 @@ their `L²` norms on `U \ G`, and Sobolev's inequality at the Gram section
 
 ## Main results
 
-* `TauCeti.setLIntegral_enorm_integral_smul_besselGramSection_le`: the bound.
+* `TauCeti.setLIntegral_enorm_integral_smul_sq_besselGramSection_le`: the bound.
 
 ## References
 
@@ -128,7 +128,7 @@ For `φ` integrable on `G` and vanishing where `‖y‖ > P ^ 20`, the integral 
 `‖∫ φ(y) F(γ_Z (u ι(h))⁻¹ y) dμG(y)‖²` over the `(u, h) ∈ U⁰ × U(κ)` with `‖u‖ ≤ P ^ 20`, for the
 measure `besselU0Volume × μ` times `besselOpenCellConstant * c ^ (|κ| - 1)`, is at most
 `P ^ (2000 n²) D ∫ |φ|²`, `n = ϱ + 1`. -/
-theorem setLIntegral_enorm_integral_smul_besselGramSection_le {N : ℕ}
+theorem setLIntegral_enorm_integral_smul_sq_besselGramSection_le {N : ℕ}
     (e : BesselIndex ϱ κ ≃ Fin N) (k : κ)
     (μ : Measure (unitaryGroup κ ℂ)) [IsProbabilityMeasure μ] [μ.IsHaarMeasure]
     {μG : Measure (unitaryGroupOf J)}

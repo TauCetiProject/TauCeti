@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Unipotent.Fr
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Unipotent.Haar
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Block
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.TotalMass
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.StandardPosition
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
@@ -21,9 +21,10 @@ Let `G = U(J)` be the unitary group of the split form `J` of `diag(1_κ, -1)`, l
 let `γ_Z = TauCeti.besselGramSection k Z` be the Gram section over the open cell of complex `n × n`
 matrices. For a measurable set `Q` of matrices that are bounded in the open cell by `P` and have
 `c ≤ gramDisc 1 Z`, and a function `w ≥ 0` on `G` invariant under left translation by the Bessel
-subgroup, this file bounds the integral over `Z ∈ Q` of the mean of `w(γ_Z (u ι(h))⁻¹)` over the
-fixer `U⁰ ι(U(κ))` of the Bessel frame, weighted by `besselOpenCellConstant * c ^ (|κ| - 1)`, by
-`(2 P²) ^ (2 n²)` times the integral of `w` over `U \ G`.
+subgroup, this file bounds the integral over `Z ∈ Q` of the integral of `w(γ_Z (u ι(h))⁻¹)`
+over the fixer `U⁰ ι(U(κ))` of the Bessel frame for `du dh`, weighted by
+`besselOpenCellConstant * c ^ (|κ| - 1)`, by `(2 P²) ^ (2 n²)` times the integral of `w` over
+`U \ G`.
 
 The proof inserts the orbit cutoff of `U⁰`, restricted to the Gram matrices in `Q`; along the orbit
 of the fixer only the cutoff varies, and inversion on the fixer preserves its measure
@@ -35,8 +36,7 @@ and the bound for the entries of the frame block in the cell
 
 ## Main results
 
-* `TauCeti.splitInclusion_mem_frameFixingSubgroup`: `ι(U(κ))` fixes the Bessel frame.
-* `TauCeti.lintegral_setLIntegral_besselGramSection_le`: the bound.
+* `TauCeti.setLIntegral_lintegral_besselGramSection_le`: the bound.
 
 ## References
 
@@ -64,12 +64,6 @@ local notation "ℚ₀" => besselU0 ϱ (middleGram (κ := κ) (1 : ℂ)) × unit
 local notation "mat(" g ")" =>
   (Units.val (Subtype.val g) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)
 
-/-- The image of `U(κ)` fixes the Bessel frame. -/
-theorem splitInclusion_mem_frameFixingSubgroup (h : unitaryGroup κ ℂ) :
-    splitInclusion ϱ 1 h ∈ frameFixingSubgroup ϱ T₁ := by
-  rw [mem_frameFixingSubgroup_iff_mul_frameColumns, ← besselFrameMatrix_eq_submatrix,
-    splitInclusion_mul_besselFrameMatrix]
-
 variable [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))]
   [BorelSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))]
   [MeasurableSpace (besselU0 ϱ (middleGram (κ := κ) (1 : ℂ)))]
@@ -95,7 +89,7 @@ private theorem lintegral_indicator_mul_fixer_orbit (k : κ) (μ : Measure (unit
         w (besselGramSection k Z * r) := by
     have hfix : q.1.val * splitInclusion ϱ 1 q.2 ∈ frameFixingSubgroup ϱ T₁ :=
       mul_mem (besselU0_le_frameFixingSubgroup _ _ q.1.property)
-        (splitInclusion_mem_frameFixingSubgroup q.2)
+        (splitInclusion_mem_frameFixingSubgroup 1 q.2)
     have hS : q.1.val * splitInclusion ϱ 1 q.2 ∈ besselS ϱ T₁ :=
       mul_mem (besselU_le_partialUnitriangularSubgroup _
         (besselU0_le_besselU _ _ q.1.property)) (splitInclusion_mem_besselS 1 q.2)
@@ -111,9 +105,10 @@ private theorem lintegral_indicator_mul_fixer_orbit (k : κ) (μ : Measure (unit
   rw [lintegral_mul_const _ hmeas, lintegral_prod_symm _ hmeas.aemeasurable]
   simp [hχ_orbit]
 
-/-- At one `Z ∈ Q` with `c ≤ gramDisc 1 Z`, the mean of `w(γ_Z (u ι(h))⁻¹)` over the fixer is at
-most the double integral over the fixer of the integrand of the mean value inequality, for `w`
-times the orbit cutoff `χ` restricted to the Gram matrices in `Q`. -/
+/-- At one `Z ∈ Q` with `c ≤ gramDisc 1 Z`, the integral of `w(γ_Z (u ι(h))⁻¹)` over the fixer
+`U⁰ ι(U(κ))` for `du dh` is at most the double integral over the fixer of the integrand of the
+mean value inequality, for `w` times the orbit cutoff `χ` restricted to the Gram matrices in
+`Q`. -/
 private theorem mul_lintegral_besselGramSection_inv_le (k : κ) (μ : Measure (unitaryGroup κ ℂ))
     [IsProbabilityMeasure μ] [μ.IsInvInvariant] {c : ℝ} (hc : 0 ≤ c) {Q : Set M}
     (hQ : MeasurableSet Q) {χ w : unitaryGroupOf J → ℝ≥0∞} (hχ : Measurable χ)
@@ -142,7 +137,7 @@ private theorem mul_lintegral_besselGramSection_inv_le (k : κ) (μ : Measure (u
   rw [lintegral_lintegral_swap hjoint.aemeasurable]
   have horbit (q : ℚ₀) := lintegral_indicator_mul_fixer_orbit k μ hχ hχ_orbit hw_inv hZ hZ_cell
     (mul_mem (besselU0_le_frameFixingSubgroup _ _ q.1.property)
-      (splitInclusion_mem_frameFixingSubgroup q.2))
+      (splitInclusion_mem_frameFixingSubgroup 1 q.2))
   -- Inversion on the fixer preserves `du dh`.
   have hinv := (measurePreserving_semidirectGraphAction_inv_inv_besselU0Volume_prod (ϱ := ϱ)
     (N := (1 : ℂ)) μ).lintegral_comp (hw.comp (Continuous.measurable (by fun_prop) :
@@ -164,7 +159,7 @@ For the Haar measure `μG` of `G` normalised by the Cayley measure, the integral
 `besselOpenCellConstant * c ^ (|κ| - 1)` times the integral of `w(γ_Z (u ι(h))⁻¹)` over
 `(u, h) ∈ U⁰ × U(κ)` is at most `(2 P²) ^ (2 n²)` times the integral of `w` over `U \ G`
 (`μG.cosetMeasure`). -/
-theorem lintegral_setLIntegral_besselGramSection_le {N : ℕ} (e : BesselIndex ϱ κ ≃ Fin N) (k : κ)
+theorem setLIntegral_lintegral_besselGramSection_le {N : ℕ} (e : BesselIndex ϱ κ ≃ Fin N) (k : κ)
     (μ : Measure (unitaryGroup κ ℂ)) [IsProbabilityMeasure μ] [μ.IsHaarMeasure]
     {P c : ℝ} (hc : 0 ≤ c) {Q : Set M}
     (hQ : MeasurableSet Q) (hdisc : ∀ Z ∈ Q, c ≤ gramDisc 1 Z)
