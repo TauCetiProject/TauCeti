@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 
 import TauCeti.FieldTheory.Galois.AxSen
 import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.Topology.Algebra.Valued.NormedValued
 
 /-!
 # The Ax–Sen–Tate theorem
@@ -182,12 +183,11 @@ theorem eventually_smul_sub_mem_span (a : 𝓞_ℂ_[p]) {c : 𝓞_ℂ_[p]} (hc :
     continuous_smul.comp (continuous_id.prodMk continuous_const)
   have hlim := hcont.tendsto' 1 (a : ℂ_[p]) (by simp)
   filter_upwards [hlim.eventually (Metric.ball_mem_nhds _ (norm_pos_iff.mpr hc0))] with σ hσ
-  have hmem : (σ • (a : ℂ_[p]) - a) / c ∈ 𝓞_ℂ_[p] := by
-    rw [PadicComplexInt.mem_iff_norm_le_one, norm_div, div_le_one (norm_pos_iff.mpr hc0),
-      ← dist_eq_norm]
-    exact (Metric.mem_ball.mp hσ).le
-  refine Ideal.mem_span_singleton'.mpr ⟨⟨_, hmem⟩, Subtype.ext ?_⟩
-  rw [MulMemClass.coe_mul, div_mul_cancel₀ _ hc0, AddSubgroupClass.coe_sub, smul_eq_galoisEquiv,
-    galoisEquiv_apply_coe]
+  rw [← pow_one (Ideal.span {c}),
+    (PadicComplexInt.integers_normedFieldValuation p).mem_span_singleton_pow_iff_norm_le, pow_one,
+    map_sub]
+  simpa only [Algebra.algebraMap_ofSubsemiring_apply, AddSubgroupClass.coe_sub, smul_eq_galoisEquiv,
+    galoisEquiv_apply_coe, dist_eq_norm] using
+    (Metric.mem_ball.mp hσ).le
 
 end TauCeti.PadicComplexInt
