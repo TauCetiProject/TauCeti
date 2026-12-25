@@ -54,6 +54,9 @@ When the groups are abelian this orbit set is the cokernel of the shift map
 * `TauCeti.GroupTower.subsingleton_limOne_of_surjective`: towers with surjective transition maps
   have trivial `lim¹`.
 * `TauCeti.GroupTower.limOneEquivConj`: change of the reference family.
+* `TauCeti.GroupTower.Hom.mem_range_limMap_iff`: when the transition maps are surjective on the
+  kernels of a morphism of towers, a compatible family lies in the image of the induced map of
+  limits exactly when each of its coordinates is an image.
 
 ## References
 
@@ -329,6 +332,41 @@ lemma Hom.limMap_id : (Hom.id r).limMap = MonoidHom.id r.lim :=
 lemma Hom.limMap_comp (f : Hom r s) (f' : Hom s t) :
     (f.comp f').limMap = f'.limMap.comp f.limMap :=
   (rfl)
+
+/-- An element of `lim G` lies in the kernel of `f.limMap` exactly when each of its coordinates lies
+in the kernel of `f.app n`. -/
+lemma Hom.mem_ker_limMap_iff (f : Hom r s) {g : r.lim} :
+    g ∈ f.limMap.ker ↔ ∀ n, r.proj n g ∈ (f.app n).ker := by
+  simp only [MonoidHom.mem_ker, Subtype.ext_iff, funext_iff, coe_limMap_apply, proj_apply,
+    OneMemClass.coe_one, Pi.one_apply]
+
+/-- **Lifting compatible families along a morphism of towers.** If each transition map `rₙ` carries
+the kernel of `f.app (n + 1)` onto the kernel of `f.app n`, then a compatible family of `lim H` is
+the image of a compatible family of `lim G` as soon as each of its coordinates is the image of some
+element of `Gₙ`. -/
+theorem Hom.mem_range_limMap_iff (f : Hom r s)
+    (hker : ∀ n, (f.app n).ker ≤ (f.app (n + 1)).ker.map (r n)) {x : s.lim} :
+    x ∈ f.limMap.range ↔ ∀ n, s.proj n x ∈ (f.app n).range := by
+  refine ⟨fun ⟨g, hg⟩ n ↦ ⟨r.proj n g, by rw [← hg, proj_apply, proj_apply, coe_limMap_apply]⟩,
+    fun hx ↦ ?_⟩
+  -- A preimage `g` of the `n`-th coordinate extends to a preimage of the `(n + 1)`-st one lying
+  -- over `g`: correct an arbitrary preimage `u` by a kernel element over `(rₙ u)⁻¹ g`.
+  have step (n : ℕ) (g : G n) (hg : f.app n g = s.proj n x) :
+      ∃ g' : G (n + 1), f.app (n + 1) g' = s.proj (n + 1) x ∧ r n g' = g := by
+    obtain ⟨u, hu⟩ := hx (n + 1)
+    have hk : (r n u)⁻¹ * g ∈ (f.app n).ker := by
+      rw [MonoidHom.mem_ker, map_mul, map_inv, ← f.comm, hu, hg, proj_apply, proj_apply,
+        map_coe_succ, inv_mul_cancel]
+    obtain ⟨k, hk, hkg⟩ := hker n hk
+    exact ⟨u * k, by rw [map_mul, hu, (f.app (n + 1)).mem_ker.mp hk, mul_one],
+      by rw [map_mul, hkg, mul_inv_cancel_left]⟩
+  choose next hnext hr using step
+  obtain ⟨g₀, hg₀⟩ := hx 0
+  -- Starting from `g₀`, the successive extensions form a compatible family of preimages; by the
+  -- definition of `Nat.rec`, `seq (n + 1)` is the extension of `seq n`.
+  let seq (n : ℕ) : {g : G n // f.app n g = s.proj n x} :=
+    Nat.rec ⟨g₀, hg₀⟩ (fun n g ↦ ⟨next n g.val g.property, hnext n g.val g.property⟩) n
+  exact ⟨⟨fun n ↦ (seq n).val, fun n ↦ hr n _ _⟩, s.lim_ext fun n ↦ (seq n).property⟩
 
 /-- The map `∏ₙ Gₙ → ∏ₙ Hₙ` of twisted products given levelwise by a morphism of towers. -/
 def Hom.twistedMap (f : Hom r s) (x : r.Twisted) : s.Twisted :=
