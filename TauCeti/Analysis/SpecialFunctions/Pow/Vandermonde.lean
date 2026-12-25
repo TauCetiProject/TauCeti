@@ -44,8 +44,7 @@ theorem abs_det_vandermonde_const_mul_add_rpow {n : ℕ} (c d : ℝ) (x : Fin n 
       |c| ^ (β * (n * (n - 1) / 2)) * |(Matrix.vandermonde x).det| ^ β := by
   have h : (Matrix.vandermonde fun i ↦ c * x i + d).det =
       c ^ n.choose 2 * (Matrix.vandermonde x).det := by
-    simp only [det_vandermonde_eq_prod_finStrictUpper, add_sub_add_right_eq_sub, ← mul_sub,
-      Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, card_finStrictUpper]
+    rw [Matrix.det_vandermonde_add fun i ↦ c * x i, det_vandermonde_const_mul]
   rw [h, abs_mul, abs_pow, Real.mul_rpow (pow_nonneg (abs_nonneg c) _) (abs_nonneg _),
     ← Real.rpow_natCast, ← Real.rpow_mul (abs_nonneg c), Nat.cast_choose_two, mul_comm β]
 

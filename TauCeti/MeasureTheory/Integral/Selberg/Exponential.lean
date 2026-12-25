@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import TauCeti.Algebra.BigOperators.Field
+import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.SpecialFunctions.Gamma.Quotient
 import TauCeti.MeasureTheory.Integral.Lebesgue.ConvergenceFromBelow
 import TauCeti.MeasureTheory.Integral.Selberg.Basic
@@ -37,7 +38,7 @@ Both are limits of Selberg's integral over a growing interval
 most `exp (-(c / 2) x ^ 2)` and tends to it. The integrals converge by
 `TauCeti.tendsto_lintegral_ofReal_prod_mul`, which does not need the limit to be integrable, and the
 Gamma products converge by `Real.tendsto_rpow_mul_Gamma_div_Gamma` and
-`Real.tendsto_two_pow_mul_rpow_mul_Gamma_sq_div_Gamma`.
+`Real.tendsto_two_rpow_mul_rpow_mul_Gamma_sq_div_Gamma`.
 
 ## Main results
 
@@ -62,21 +63,15 @@ namespace TauCeti
 
 variable {n : ℕ} {α γ c : ℝ}
 
-/-- Moving the indicator of a box into the factors of a product weight. -/
-private theorem setLIntegral_pi_ofReal_prod_mul {s : Set ℝ} (hs : MeasurableSet s) (w : ℝ → ℝ)
-    (G : (Fin n → ℝ) → ℝ) :
-    ∫⁻ x in Set.univ.pi fun _ : Fin n ↦ s, ENNReal.ofReal ((∏ i, w (x i)) * G x) =
-      ∫⁻ x, ENNReal.ofReal ((∏ i, s.indicator w (x i)) * G x) := by
-  classical
-  rw [← lintegral_indicator (MeasurableSet.univ_pi fun _ ↦ hs)]
-  refine lintegral_congr fun x ↦ ?_
-  simp only [indicator_apply, Fintype.prod_ite_zero, Set.mem_univ_pi, ite_mul, zero_mul,
-    apply_ite ENNReal.ofReal, ENNReal.ofReal_zero]
-
-private theorem measurable_abs_det_vandermonde_rpow (n : ℕ) (β : ℝ) :
-    Measurable fun x : Fin n → ℝ ↦ |(vandermonde x).det| ^ β := by
-  simp only [det_vandermonde]
-  fun_prop
+/-- Pulling a factor `R ^ N` out of each of the `n` factors of a product weight. -/
+private theorem ofReal_prod_mul_eq_rpow_mul {R : ℝ} (hR : 0 < R) {N : ℕ} {u v : Fin n → ℝ}
+    (h : ∀ i, u i = R ^ N * v i) (G : ℝ) :
+    ENNReal.ofReal ((∏ i, v i) * G) =
+      ENNReal.ofReal (R ^ (-(n * N : ℝ))) * ENNReal.ofReal ((∏ i, u i) * G) := by
+  rw [Finset.prod_congr rfl fun i _ ↦ h i, ← Finset.pow_card_mul_prod, Finset.card_univ,
+    Fintype.card_fin, ← ENNReal.ofReal_mul (by positivity), ← mul_assoc, ← mul_assoc,
+    Real.rpow_neg hR.le, ← Nat.cast_mul, Real.rpow_natCast, ← pow_mul, mul_comm N n,
+    inv_mul_cancel₀ (by positivity), one_mul]
 
 /-- Selberg's integral over `(0, N / c)ⁿ` with weight `x ^ (α - 1) (1 - c x / N) ^ N`. -/
 private theorem setLIntegral_laguerre_approx (hc : 0 < c) (hα : 0 < α) (hγ : 0 ≤ γ) (n : ℕ)
@@ -91,20 +86,13 @@ private theorem setLIntegral_laguerre_approx (hc : 0 < c) (hα : 0 < α) (hγ : 
   have hN' : (0 : ℝ) < N := mod_cast hN
   have hr : 0 < N / c := div_pos hN' hc
   have h := lintegral_selberg_Ioo hr hα (β := N + 1) (by positivity) hγ n
-  have hint (x : Fin n → ℝ) : ENNReal.ofReal ((∏ i, x i ^ (α - 1) * (1 - c * x i / N) ^ N) *
-      |(vandermonde x).det| ^ (2 * γ)) = ENNReal.ofReal ((N / c) ^ (-(n * N : ℝ))) *
-        ENNReal.ofReal ((∏ i, (x i - 0) ^ (α - 1) * (N / c - x i) ^ ((N : ℝ) + 1 - 1)) *
-          |(vandermonde x).det| ^ (2 * γ)) := by
-    have hfac (i : Fin n) : (x i - 0) ^ (α - 1) * (N / c - x i) ^ ((N : ℝ) + 1 - 1) =
-        (N / c) ^ N * (x i ^ (α - 1) * (1 - c * x i / N) ^ N) := by
-      rw [sub_zero, add_sub_cancel_right, Real.rpow_natCast,
-        show N / c - x i = N / c * (1 - c * x i / N) by field_simp, mul_pow]
-      ring
-    rw [Finset.prod_congr rfl fun i _ ↦ hfac i, ← Finset.pow_card_mul_prod, Finset.card_univ,
-      Fintype.card_fin, ← ENNReal.ofReal_mul (by positivity), ← mul_assoc, ← mul_assoc,
-      Real.rpow_neg hr.le, ← Nat.cast_mul, Real.rpow_natCast, ← pow_mul, mul_comm N n,
-      inv_mul_cancel₀ (by positivity), one_mul]
-  simp only [hint]
+  have hfac (t : ℝ) : (t - 0) ^ (α - 1) * (N / c - t) ^ ((N : ℝ) + 1 - 1) =
+      (N / c) ^ N * (t ^ (α - 1) * (1 - c * t / N) ^ N) := by
+    rw [sub_zero, add_sub_cancel_right, Real.rpow_natCast,
+      show N / c - t = N / c * (1 - c * t / N) by field_simp, mul_pow]
+    ring
+  simp only [fun x : Fin n → ℝ ↦ ofReal_prod_mul_eq_rpow_mul hr (fun i ↦ hfac (x i))
+    (|(vandermonde x).det| ^ (2 * γ))]
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, h, ← ENNReal.ofReal_mul (by positivity),
     ← mul_assoc, sub_zero, ← Real.rpow_add hr, Real.div_rpow hN'.le hc.le,
     show -((n : ℝ) * N) + n * (α + (N + 1) - 1 + (n - 1) * γ) = (α + (n - 1) * γ) * n by ring,
@@ -120,8 +108,8 @@ private theorem setLIntegral_laguerre_approx (hc : 0 < c) (hα : 0 < α) (hγ : 
 
 private theorem measurable_laguerre_selberg_integrand (c α γ : ℝ) (n : ℕ) :
     Measurable fun x : Fin n → ℝ ↦
-      (∏ i, x i ^ (α - 1) * Real.exp (-(c * x i))) * |(vandermonde x).det| ^ (2 * γ) :=
-  Measurable.mul (by fun_prop) (measurable_abs_det_vandermonde_rpow n _)
+      (∏ i, x i ^ (α - 1) * Real.exp (-(c * x i))) * |(vandermonde x).det| ^ (2 * γ) := by
+  fun_prop
 
 private theorem ae_laguerre_selberg_integrand_nonneg (c α γ : ℝ) (n : ℕ) :
     0 ≤ᵐ[volume.restrict (Set.univ.pi fun _ : Fin n ↦ Ioi (0 : ℝ))] fun x : Fin n → ℝ ↦
@@ -172,16 +160,18 @@ theorem lintegral_laguerre_selberg (hc : 0 < c) (hα : 0 < α) (hγ : 0 ≤ γ) 
       exact tendsto_const_nhds.congr fun N ↦
         (indicator_of_notMem (fun h : t ∈ Ioo (0 : ℝ) (N / c) ↦ ht h.1) _).symm
   have key := tendsto_lintegral_ofReal_prod_mul (volume : Measure (Fin n → ℝ))
-    (fun N ↦ Measurable.indicator (by fun_prop) measurableSet_Ioo) h0 hle hlim
-    (measurable_abs_det_vandermonde_rpow n (2 * γ)) fun x ↦ Real.rpow_nonneg (abs_nonneg _) _
-  simp only [← setLIntegral_pi_ofReal_prod_mul measurableSet_Ioo,
-    ← setLIntegral_pi_ofReal_prod_mul measurableSet_Ioi] at key
+    (G := fun x ↦ |(vandermonde x).det| ^ (2 * γ))
+    (.of_forall fun N ↦ Measurable.indicator (by fun_prop) measurableSet_Ioo) (.of_forall h0)
+    (.of_forall hle) hlim (by fun_prop)
+  simp only [← setLIntegral_univ_pi_ofReal_prod_mul _ fun _ ↦ measurableSet_Ioo,
+    ← setLIntegral_univ_pi_ofReal_prod_mul _ fun _ ↦ measurableSet_Ioi] at key
   refine tendsto_nhds_unique key (Tendsto.congr' ((eventually_gt_atTop 0).mono fun N hN ↦
     (setLIntegral_laguerre_approx hc hα hγ n hN).symm) (ENNReal.tendsto_ofReal ?_))
   refine Tendsto.const_mul _ (tendsto_finsetProd _ fun j _ ↦ ?_)
-  simpa only [one_mul] using
-    (Real.tendsto_rpow_mul_Gamma_div_Gamma (j * γ) (α + (n + j - 1) * γ)).mul_const
-      (Real.Gamma (α + j * γ) * Real.Gamma (1 + (j + 1) * γ) / Real.Gamma (1 + γ))
+  simpa only [one_mul, Function.comp_def] using
+    ((Real.tendsto_rpow_mul_Gamma_div_Gamma (j * γ) (α + (n + j - 1) * γ)).comp
+      tendsto_natCast_atTop_atTop).mul_const
+        (Real.Gamma (α + j * γ) * Real.Gamma (1 + (j + 1) * γ) / Real.Gamma (1 + γ))
 
 /-- The integrand of the Laguerre form of Selberg's integral is integrable over the positive orthant
 for `0 < c`, `0 < α` and `0 ≤ γ`. -/
@@ -242,20 +232,12 @@ private theorem setLIntegral_mehta_approx (hc : 0 < c) (hγ : 0 ≤ γ) (n : ℕ
   have hr : 0 < √R := Real.sqrt_pos.2 hR0
   have h := lintegral_selberg_Ioo (neg_lt_self hr) (α := N + 1) (β := N + 1) (by positivity)
     (by positivity) hγ n
-  have hint (x : Fin n → ℝ) : ENNReal.ofReal ((∏ i, (1 - c / 2 * x i ^ 2 / N) ^ N) *
-      |(vandermonde x).det| ^ (2 * γ)) = ENNReal.ofReal (R ^ (-(n * N : ℝ))) *
-        ENNReal.ofReal ((∏ i, (x i - -√R) ^ ((N : ℝ) + 1 - 1) * (√R - x i) ^ ((N : ℝ) + 1 - 1)) *
-          |(vandermonde x).det| ^ (2 * γ)) := by
-    have hfac (i : Fin n) : (x i - -√R) ^ ((N : ℝ) + 1 - 1) * (√R - x i) ^ ((N : ℝ) + 1 - 1) =
-        R ^ N * (1 - c / 2 * x i ^ 2 / N) ^ N := by
-      have hsq : (x i - -√R) * (√R - x i) = R * (1 - c / 2 * x i ^ 2 / N) := by
-        rw [show (x i - -√R) * (√R - x i) = √R ^ 2 - x i ^ 2 by ring, Real.sq_sqrt hR0.le, hR]
-        field_simp
-      rw [add_sub_cancel_right, Real.rpow_natCast, Real.rpow_natCast, ← mul_pow, hsq, mul_pow]
-    rw [Finset.prod_congr rfl fun i _ ↦ hfac i, ← Finset.pow_card_mul_prod, Finset.card_univ,
-      Fintype.card_fin, ← ENNReal.ofReal_mul (by positivity), ← mul_assoc, ← mul_assoc,
-      Real.rpow_neg hR0.le, ← Nat.cast_mul, Real.rpow_natCast, ← pow_mul, mul_comm N n,
-      inv_mul_cancel₀ (by positivity), one_mul]
+  have hfac (t : ℝ) : (t - -√R) ^ ((N : ℝ) + 1 - 1) * (√R - t) ^ ((N : ℝ) + 1 - 1) =
+      R ^ N * (1 - c / 2 * t ^ 2 / N) ^ N := by
+    have hsq : (t - -√R) * (√R - t) = R * (1 - c / 2 * t ^ 2 / N) := by
+      rw [show (t - -√R) * (√R - t) = √R ^ 2 - t ^ 2 by ring, Real.sq_sqrt hR0.le, hR]
+      field_simp
+    rw [add_sub_cancel_right, Real.rpow_natCast, Real.rpow_natCast, ← mul_pow, hsq, mul_pow]
   -- Collect the powers of `2`, `N` and `2 / c`.
   have hpow : R ^ (-(n * N : ℝ)) * (√R - -√R) ^ (n * ((N : ℝ) + 1 + (N + 1) - 1 + (n - 1) * γ)) =
       (2 / c) ^ (n / 2 + γ * (n * (n - 1) / 2)) * (2 ^ (n * (2 * N + 1 + (n - 1) * γ)) *
@@ -269,7 +251,8 @@ private theorem setLIntegral_mehta_approx (hc : 0 < c) (hγ : 0 ≤ γ) (n : ℕ
     · rw [hR]
       ring
     · ring
-  simp only [hint]
+  simp only [fun x : Fin n → ℝ ↦ ofReal_prod_mul_eq_rpow_mul hR0 (fun i ↦ hfac (x i))
+    (|(vandermonde x).det| ^ (2 * γ))]
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, h, ← ENNReal.ofReal_mul (by positivity),
     ← mul_assoc, hpow, two_rpow_mul_rpow_eq_prod hN', mul_assoc, ← Finset.prod_mul_distrib]
   congr 2
@@ -304,14 +287,15 @@ theorem lintegral_mehta (hc : 0 < c) (hγ : 0 ≤ γ) (n : ℕ) :
     filter_upwards [tendsto_natCast_atTop_atTop.eventually_gt_atTop (c / 2 * t ^ 2)] with N hN
     rw [indicator_of_mem (hmem.2 hN), neg_div, ← sub_eq_add_neg]
   have key := tendsto_lintegral_ofReal_prod_mul (volume : Measure (Fin n → ℝ))
-    (fun N ↦ Measurable.indicator (by fun_prop) measurableSet_Ioo) h0 hle hlim
-    (measurable_abs_det_vandermonde_rpow n (2 * γ)) fun x ↦ Real.rpow_nonneg (abs_nonneg _) _
-  simp only [← setLIntegral_pi_ofReal_prod_mul measurableSet_Ioo, v, ← Real.exp_sum,
+    (G := fun x ↦ |(vandermonde x).det| ^ (2 * γ))
+    (.of_forall fun N ↦ Measurable.indicator (by fun_prop) measurableSet_Ioo) (.of_forall h0)
+    (.of_forall hle) hlim (by fun_prop)
+  simp only [← setLIntegral_univ_pi_ofReal_prod_mul _ fun _ ↦ measurableSet_Ioo, v, ← Real.exp_sum,
     Finset.sum_neg_distrib, ← Finset.mul_sum] at key
   refine (tendsto_nhds_unique key (Tendsto.congr' ((eventually_gt_atTop 0).mono fun N hN ↦
     (setLIntegral_mehta_approx hc hγ n hN).symm) (ENNReal.tendsto_ofReal (Tendsto.const_mul _
-      (tendsto_finsetProd _ fun j _ ↦ (Real.tendsto_two_pow_mul_rpow_mul_Gamma_sq_div_Gamma (j * γ)
-        ((n + j - 1) * γ)).mul_const _))))).trans ?_
+      (tendsto_finsetProd _ fun j _ ↦ ((Real.tendsto_two_rpow_mul_rpow_mul_Gamma_sq_div_Gamma
+        (j * γ) ((n + j - 1) * γ)).comp tendsto_natCast_atTop_atTop).mul_const _))))).trans ?_
   have htwo : ∏ j ∈ Finset.range n, (2 : ℝ) ^ (-(j * γ)) = 2 ^ (-(γ * (n * (n - 1) / 2))) := by
     rw [← Real.rpow_sum_of_pos two_pos, Finset.sum_neg_distrib, ← Finset.sum_mul,
       Finset.sum_range_natCast, mul_comm]
@@ -324,8 +308,8 @@ theorem lintegral_mehta (hc : 0 < c) (hγ : 0 ≤ γ) (n : ℕ) :
 
 private theorem measurable_mehta_integrand (c γ : ℝ) (n : ℕ) :
     Measurable fun x : Fin n → ℝ ↦
-      Real.exp (-(c / 2 * ∑ i, x i ^ 2)) * |(vandermonde x).det| ^ (2 * γ) :=
-  Measurable.mul (by fun_prop) (measurable_abs_det_vandermonde_rpow n _)
+      Real.exp (-(c / 2 * ∑ i, x i ^ 2)) * |(vandermonde x).det| ^ (2 * γ) := by
+  fun_prop
 
 private theorem mehta_integrand_nonneg (c γ : ℝ) (x : Fin n → ℝ) :
     0 ≤ Real.exp (-(c / 2 * ∑ i, x i ^ 2)) * |(vandermonde x).det| ^ (2 * γ) := by

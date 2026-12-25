@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
 import TauCeti.Data.Fin.Tuple.Spacing
 import TauCeti.LinearAlgebra.Vandermonde
@@ -229,40 +230,49 @@ private theorem abs_det_vandermonde_pos {x : Fin n → ℝ} (hx : x ∈ selbergC
     0 < |(vandermonde x).det| :=
   abs_pos.2 (det_vandermonde_ne_zero_iff.2 hx.1.injective)
 
+/-- Integrating the pair weight one configuration at a time. Let the pairs `e x y` interlace exactly
+when `x` lies in the chamber and `y` in the box `B x`. If, for `x` in the chamber, the integral over
+`B x` is `c` times a Selberg integrand at `x`, then the double integral over the interlacing pairs
+is `c` times the integral of that integrand over the chamber. -/
+private theorem lintegral_lintegral_pairWeight {m k : ℕ} {α' β' c : ℝ}
+    {e : (Fin m → ℝ) → (Fin k → ℝ) → (Fin (n + 1) → ℝ) × (Fin n → ℝ)}
+    {B : (Fin m → ℝ) → Set (Fin k → ℝ)} (hB : ∀ x, MeasurableSet (B x))
+    (he : ∀ {x y}, e x y ∈ interlacingPairs n ↔ x ∈ selbergChamber m ∧ y ∈ B x) (hc : 0 ≤ c)
+    (h : ∀ x ∈ selbergChamber m, ∫⁻ y in B x,
+      ENNReal.ofReal (pairWeight α β γ (e x y).1 (e x y).2) =
+        ENNReal.ofReal (c * (selbergWeight α' β' x * |(vandermonde x).det| ^ (2 * γ)))) :
+    ∫⁻ x, ∫⁻ y, (interlacingPairs n).indicator
+        (fun p ↦ ENNReal.ofReal (pairWeight α β γ p.1 p.2)) (e x y) =
+      ENNReal.ofReal c * selbergChamberIntegral m α' β' γ := by
+  classical
+  rw [selbergChamberIntegral, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    ← lintegral_indicator (measurableSet_selbergChamber _)]
+  refine lintegral_congr fun x ↦ ?_
+  by_cases hx : x ∈ selbergChamber m
+  · rw [indicator_of_mem hx, ← ENNReal.ofReal_mul hc, ← h x hx, ← lintegral_indicator (hB x)]
+    refine lintegral_congr fun y ↦ ?_
+    simp only [indicator_apply, he, hx, true_and]
+  · rw [indicator_of_notMem hx]
+    refine (lintegral_congr fun y ↦ ?_).trans lintegral_zero
+    exact indicator_of_notMem (fun h ↦ hx (he.1 h).1) _
+
 /-- Integrating the pair weight over the inner configurations. -/
 private theorem lintegral_pairWeight_left (hγ : 0 < γ) :
     ∫⁻ x, ∫⁻ y, (interlacingPairs n).indicator
         (fun p ↦ ENNReal.ofReal (pairWeight α β γ p.1 p.2)) (x, y) =
       ENNReal.ofReal (Real.Gamma γ ^ (n + 1) / Real.Gamma ((n + 1) * γ)) *
         selbergChamberIntegral (n + 1) α β γ := by
-  classical
-  have hΓ : 0 ≤ Real.Gamma γ ^ (n + 1) / Real.Gamma ((n + 1) * γ) :=
-    div_nonneg (pow_nonneg (Real.Gamma_pos_of_pos hγ).le _)
-      (Real.Gamma_pos_of_pos (by positivity)).le
-  rw [selbergChamberIntegral, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    ← lintegral_indicator (measurableSet_selbergChamber _)]
-  refine lintegral_congr fun x ↦ ?_
-  by_cases hx : x ∈ selbergChamber (n + 1)
-  · have hV := abs_det_vandermonde_pos hx
-    have hw : 0 ≤ selbergWeight α β x * |(vandermonde x).det| :=
-      mul_nonneg (selbergWeight_nonneg hx) hV.le
-    calc ∫⁻ y, (interlacingPairs n).indicator
-          (fun p ↦ ENNReal.ofReal (pairWeight α β γ p.1 p.2)) (x, y)
-        = ∫⁻ y in Set.univ.pi fun i : Fin n ↦ Ioo (x i.castSucc) (x i.succ),
-            ENNReal.ofReal (pairWeight α β γ x y) := by
-          rw [← lintegral_indicator (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioo)]
-          refine lintegral_congr fun y ↦ ?_
-          simp only [indicator_apply, mem_interlacingPairs_iff_left, hx, true_and]
-      _ = _ := by
-          simp only [pairWeight, ENNReal.ofReal_mul hw]
-          rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, setLIntegral_inner hx.1 hγ,
-            ← ENNReal.ofReal_mul hw, indicator_of_mem hx, ← ENNReal.ofReal_mul hΓ,
-            ← rpow_two_mul_sub_one_mul_self hV]
-          congr 1
-          ring
-  · rw [indicator_of_notMem hx]
-    refine (lintegral_congr fun y ↦ ?_).trans lintegral_zero
-    exact indicator_of_notMem (fun h ↦ hx (mem_interlacingPairs_iff_left.1 h).1) _
+  refine lintegral_lintegral_pairWeight (fun _ ↦ MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioo)
+    mem_interlacingPairs_iff_left (div_nonneg (pow_nonneg (Real.Gamma_pos_of_pos hγ).le _)
+      (Real.Gamma_pos_of_pos (by positivity)).le) fun x hx ↦ ?_
+  have hV := abs_det_vandermonde_pos hx
+  have hw : 0 ≤ selbergWeight α β x * |(vandermonde x).det| :=
+    mul_nonneg (selbergWeight_nonneg hx) hV.le
+  simp only [pairWeight, ENNReal.ofReal_mul hw]
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, setLIntegral_inner hx.1 hγ,
+    ← ENNReal.ofReal_mul hw, ← rpow_two_mul_sub_one_mul_self hV]
+  congr 1
+  ring
 
 /-- Integrating the pair weight over the outer configurations. -/
 private theorem lintegral_pairWeight_right (hα : 0 < α) (hβ : 0 < β) (hγ : 0 < γ) :
@@ -270,37 +280,21 @@ private theorem lintegral_pairWeight_right (hα : 0 < α) (hβ : 0 < β) (hγ : 
         (fun p ↦ ENNReal.ofReal (pairWeight α β γ p.1 p.2)) (x, y) =
       ENNReal.ofReal (Real.Gamma α * Real.Gamma β * Real.Gamma γ ^ n /
         Real.Gamma (α + β + n * γ)) * selbergChamberIntegral n (α + γ) (β + γ) γ := by
-  classical
-  have hΓ : 0 ≤ Real.Gamma α * Real.Gamma β * Real.Gamma γ ^ n / Real.Gamma (α + β + n * γ) :=
-    div_nonneg (mul_nonneg (mul_pos (Real.Gamma_pos_of_pos hα) (Real.Gamma_pos_of_pos hβ)).le
-      (pow_nonneg (Real.Gamma_pos_of_pos hγ).le _)) (Real.Gamma_pos_of_pos (by positivity)).le
-  rw [selbergChamberIntegral, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    ← lintegral_indicator (measurableSet_selbergChamber _)]
-  refine lintegral_congr fun y ↦ ?_
-  by_cases hy : y ∈ selbergChamber n
-  · have hV := abs_det_vandermonde_pos hy
-    have hcomm (x : Fin (n + 1) → ℝ) : pairWeight α β γ x y = |(vandermonde y).det| *
-        (selbergWeight α β x * |(vandermonde x).det| * ∏ i, ∏ l, |x i - y l| ^ (γ - 1)) := by
-      rw [pairWeight]
-      ring
-    calc ∫⁻ x, (interlacingPairs n).indicator
-          (fun p ↦ ENNReal.ofReal (pairWeight α β γ p.1 p.2)) (x, y)
-        = ∫⁻ x in Set.univ.pi fun i : Fin (n + 1) ↦
-            Ioo (unitNodes y i.castSucc) (unitNodes y i.succ),
-            ENNReal.ofReal (pairWeight α β γ x y) := by
-          rw [← lintegral_indicator (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioo)]
-          refine lintegral_congr fun x ↦ ?_
-          simp only [indicator_apply, mem_interlacingPairs_iff_right, hy, true_and]
-      _ = _ := by
-          simp only [hcomm, ENNReal.ofReal_mul hV.le]
-          rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, setLIntegral_outer hy hα hβ hγ,
-            ← ENNReal.ofReal_mul hV.le, indicator_of_mem hy, ← ENNReal.ofReal_mul hΓ,
-            ← rpow_two_mul_sub_one_mul_self hV]
-          congr 1
-          ring
-  · rw [indicator_of_notMem hy]
-    refine (lintegral_congr fun x ↦ ?_).trans lintegral_zero
-    exact indicator_of_notMem (fun h ↦ hy (mem_interlacingPairs_iff_right.1 h).1) _
+  refine lintegral_lintegral_pairWeight (e := fun y x ↦ (x, y))
+    (fun _ ↦ MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioo) mem_interlacingPairs_iff_right
+    (div_nonneg (mul_nonneg (mul_pos (Real.Gamma_pos_of_pos hα) (Real.Gamma_pos_of_pos hβ)).le
+      (pow_nonneg (Real.Gamma_pos_of_pos hγ).le _)) (Real.Gamma_pos_of_pos (by positivity)).le)
+    fun y hy ↦ ?_
+  have hV := abs_det_vandermonde_pos hy
+  have hcomm (x : Fin (n + 1) → ℝ) : pairWeight α β γ x y = |(vandermonde y).det| *
+      (selbergWeight α β x * |(vandermonde x).det| * ∏ i, ∏ l, |x i - y l| ^ (γ - 1)) := by
+    rw [pairWeight]
+    ring
+  simp only [hcomm, ENNReal.ofReal_mul hV.le]
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, setLIntegral_outer hy hα hβ hγ,
+    ← ENNReal.ofReal_mul hV.le, ← rpow_two_mul_sub_one_mul_self hV]
+  congr 1
+  ring
 
 /-- **Anderson's recursion**: the double integral over the interlacing pairs in both orders. -/
 private theorem selbergChamberIntegral_succ (hα : 0 < α) (hβ : 0 < β) (hγ : 0 < γ) (n : ℕ) :
@@ -311,7 +305,7 @@ private theorem selbergChamberIntegral_succ (hα : 0 < α) (hβ : 0 < β) (hγ :
   rw [← lintegral_pairWeight_left hγ, ← lintegral_pairWeight_right hα hβ hγ]
   refine lintegral_lintegral_swap (Measurable.aemeasurable ?_)
   refine Measurable.indicator ?_ (measurableSet_interlacingPairs n)
-  simp only [pairWeight, selbergWeight, det_vandermonde]
+  simp only [pairWeight, selbergWeight]
   fun_prop
 
 /-- The closed form of the integral over the strictly increasing configurations. -/
@@ -506,7 +500,6 @@ private theorem selberg_integrand_nonneg (α β γ : ℝ) {x : Fin n → ℝ}
 private theorem measurable_selberg_integrand (a b α β γ : ℝ) (n : ℕ) :
     Measurable fun x : Fin n → ℝ ↦
       (∏ i, (x i - a) ^ (α - 1) * (b - x i) ^ (β - 1)) * |(vandermonde x).det| ^ (2 * γ) := by
-  simp only [det_vandermonde]
   fun_prop
 
 /-- The integrand of Selberg's integral is integrable over `(a, b)ⁿ` for `0 < α`, `0 < β` and

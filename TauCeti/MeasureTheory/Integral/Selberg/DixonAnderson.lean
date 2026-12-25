@@ -8,17 +8,20 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.MeasureTheory.Constructions.Pi
+import Mathlib.Analysis.Convex.Measure
 import Mathlib.FieldTheory.IsRealClosed.Real
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
+import TauCeti.Analysis.Convex.CoordinateSimplex
+import TauCeti.Analysis.Matrix.MeasurableSpace
+import TauCeti.Analysis.SpecialFunctions.Gamma.Dirichlet.Simplex
 import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
 import TauCeti.FieldTheory.RealClosure.IVT
 import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.Matrix.Determinant.Cauchy
 import TauCeti.Order.Fin.Interlacing
-import TauCeti.Probability.Distributions.Dirichlet.Density
 
 /-!
 # The Dixon–Anderson integral
@@ -37,8 +40,7 @@ positive because `x` interlaces the nodes, and they sum to `1`. Conversely, Lagr
 and the intermediate value theorem recover an interlacing `x` from positive residues of sum `1`. So
 the residues at `a₁, …, aₙ` map the interlacing configurations bijectively onto the open simplex.
 The Jacobian matrix is a Cauchy matrix up to a scaling of its rows, and the integral becomes
-Dirichlet's integral, the normalization `TauCeti.Probability.lintegral_dirichletChartPDF_eq_one` of
-the Dirichlet density.
+Dirichlet's integral over the simplex (`TauCeti.lintegral_simplex_dirichlet`).
 
 ## Main results
 
@@ -328,45 +330,21 @@ private theorem abs_det_residueJacobian_mul (ha : StrictMono a) (hx : x ∈ inte
     ← prod_prod_succAbove_rpow_mul_abs_det ha.injective, Finset.prod_comm, mul_inv]
   ring
 
-/-- Dirichlet's integral in the form that the substitution needs: for positive
-`s : Fin (n + 1) → ℝ`, the integral of `∏ᵢ wᵢ ^ (sᵢ₊₁ - 1) * (1 - ∑ᵢ wᵢ) ^ (s₀ - 1)` over the open
-simplex `{wᵢ > 0, ∑ᵢ wᵢ < 1}` in `ℝⁿ` is `∏ⱼ Γ(sⱼ) / Γ(∑ⱼ sⱼ)`. It is the normalization of the
-Dirichlet density in the chart that drops the coordinate `0`, with the coordinates away from `0`
-numbered by `Fin n`. -/
-private theorem lintegral_prod_rpow_mul_one_sub_sum_rpow {n : ℕ} {s : Fin (n + 1) → ℝ}
-    (hs : ∀ j, 0 < s j) :
-    ∫⁻ w in {w : Fin n → ℝ | (∀ i, 0 < w i) ∧ ∑ i, w i < 1},
-        ENNReal.ofReal ((∏ i, w i ^ (s i.succ - 1)) * (1 - ∑ i, w i) ^ (s 0 - 1)) =
-      ENNReal.ofReal ((∏ j, Real.Gamma (s j)) / Real.Gamma (∑ j, s j)) := by
-  have hG : 0 < Real.Gamma (∑ j, s j) :=
-    Real.Gamma_pos_of_pos (Finset.sum_pos (fun j _ ↦ hs j) Finset.univ_nonempty)
-  have hP : 0 < ∏ j, Real.Gamma (s j) := Finset.prod_pos fun j _ ↦ Real.Gamma_pos_of_pos (hs j)
-  let e : Fin n ≃ {j : Fin (n + 1) // j ≠ 0} := finSuccAboveEquiv 0
-  have he (i : Fin n) : (e i : Fin (n + 1)) = i.succ := by
-    simp [e, finSuccAboveEquiv_apply]
-  have hmp := volume_measurePreserving_piCongrLeft (fun _ ↦ ℝ) e
-  have hval (w : Fin n → ℝ) (i : Fin n) :
-      MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) e w (e i) = w i :=
-    Equiv.piCongrLeft_apply_apply (fun _ ↦ ℝ) e w i
-  have hset : MeasurableSet {w : Fin n → ℝ | (∀ i, 0 < w i) ∧ ∑ i, w i < 1} := by
-    measurability
-  have h := Probability.lintegral_dirichletChartPDF_eq_one hs 0
-  rw [← hmp.lintegral_comp_emb (MeasurableEquiv.measurableEmbedding _)] at h
-  have hK : ENNReal.ofReal (Real.Gamma (∑ j, s j) / ∏ j, Real.Gamma (s j)) ≠ 0 := by
-    simpa using div_pos hG hP
-  rw [← ENNReal.mul_right_inj hK ENNReal.ofReal_ne_top, ← ENNReal.ofReal_mul (by positivity),
-    div_mul_div_comm, mul_comm (Real.Gamma _), div_self (by positivity), ENNReal.ofReal_one, ← h,
-    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← lintegral_indicator hset]
-  refine lintegral_congr fun w ↦ ?_
-  have hmem : MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) e w ∈ Probability.dirichletChartRegion 0 ↔
-      w ∈ {w : Fin n → ℝ | (∀ i, 0 < w i) ∧ ∑ i, w i < 1} := by
-    rw [Probability.mem_dirichletChartRegion_iff, ← e.forall_congr_right, ← Equiv.sum_comp e]
-    simp only [hval, mem_ofPred_eq]
-  by_cases hw : w ∈ {w : Fin n → ℝ | (∀ i, 0 < w i) ∧ ∑ i, w i < 1}
-  · rw [indicator_of_mem hw, Probability.dirichletChartPDF_of_mem _ (hmem.2 hw),
-      ← Equiv.sum_comp e, ← Equiv.prod_comp e, ← ENNReal.ofReal_mul (by positivity)]
-    simp only [hval, he, mul_assoc]
-  · rw [indicator_of_notMem hw, Probability.dirichletChartPDF_of_notMem _ (mt hmem.1 hw)]
+/-- The residues at the nodes `a₁, …, aₙ` map the interlacing configurations onto the open
+simplex. -/
+private theorem image_residue_interlacingBox (ha : StrictMono a) :
+    (fun x (i : Fin n) ↦ residue a x i.succ) '' interlacingBox a =
+      {w : Fin n → ℝ | (∀ i, 0 < w i) ∧ ∑ i, w i < 1} := by
+  refine Subset.antisymm ?_ fun w hw ↦ ?_
+  · rintro _ ⟨x, hx, rfl⟩
+    refine ⟨fun i ↦ residue_pos hx _, ?_⟩
+    have h := sum_residue ha.injective x
+    rw [Fin.sum_univ_succ] at h
+    linarith [residue_pos hx 0]
+  · obtain ⟨x, hx, hxw⟩ := exists_residue_eq ha (w := Fin.cons (1 - ∑ i, w i) w)
+      (Fin.cases (by simpa using hw.2) fun i ↦ by simpa using hw.1 i)
+      (by simp [Fin.sum_univ_succ])
+    exact ⟨x, hx, funext fun i ↦ by simp [hxw]⟩
 
 /-- **The Dixon–Anderson integral**, in the form of an extended nonnegative integral. For nodes
 `a₀ < a₁ < ⋯ < aₙ` and exponents `sⱼ > 0`, the integral of
@@ -384,25 +362,26 @@ theorem lintegral_dixonAnderson (ha : StrictMono a)
     (abs_pos.2 (sub_ne_zero.2 (ha.injective.ne (Finset.mem_Ioi.1 hj).ne))) _
   have hbox : MeasurableSet (interlacingBox a) :=
     MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioo
-  have himage : (fun x (i : Fin n) ↦ residue a x i.succ) '' interlacingBox a =
-      {w : Fin n → ℝ | (∀ i, 0 < w i) ∧ ∑ i, w i < 1} := by
-    refine Subset.antisymm ?_ fun w hw ↦ ?_
-    · rintro _ ⟨x, hx, rfl⟩
-      refine ⟨fun i ↦ residue_pos hx _, ?_⟩
-      have h := sum_residue ha.injective x
-      rw [Fin.sum_univ_succ] at h
-      linarith [residue_pos hx 0]
-    · obtain ⟨x, hx, hxw⟩ := exists_residue_eq ha (w := Fin.cons (1 - ∑ i, w i) w)
-        (Fin.cases (by simpa using hw.2) fun i ↦ by simpa using hw.1 i)
-        (by simp [Fin.sum_univ_succ])
-      exact ⟨x, hx, funext fun i ↦ by simp [hxw]⟩
-  have hdir := lintegral_prod_rpow_mul_one_sub_sum_rpow hs
-  rw [← himage, lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hbox
-    (fun x hx ↦ (hasFDerivAt_residue hx).hasFDerivWithinAt) (injOn_residue ha)] at hdir
+  -- Dirichlet's integral, with `s₀` as the exponent of `1 - ∑ᵢ wᵢ`, over the open simplex.
+  have hopen : {w : Fin n → ℝ | (∀ i, 0 < w i) ∧ ∑ i, w i < 1} =ᵐ[volume]
+      {w : Fin n → ℝ | (∀ i, 0 ≤ w i) ∧ ∑ i, w i ≤ 1} := by
+    have h : coordinateSimplex (Fin n) = {w : Fin n → ℝ | (∀ i, 0 ≤ w i) ∧ ∑ i, w i ≤ 1} :=
+      Set.ext (mem_coordinateSimplex (Fin n))
+    rw [← h, ← interior_coordinateSimplex]
+    exact interior_ae_eq_of_null_frontier
+      ((convex_coordinateSimplex (Fin n)).addHaar_frontier volume)
+  have hdir := lintegral_simplex_dirichlet (Fin.snoc (fun i ↦ s i.succ) (s 0) : Fin (n + 1) → ℝ)
+    (Fin.lastCases (by simpa using hs 0) fun i ↦ by simpa using hs i.succ)
+  simp only [Fin.prod_univ_castSucc, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last]
+    at hdir
+  rw [mul_comm _ (Real.Gamma (s 0)), add_comm _ (s 0), ← Fin.prod_univ_succ fun j ↦
+      Real.Gamma (s j), ← Fin.sum_univ_succ, ← setLIntegral_congr hopen,
+    ← image_residue_interlacingBox ha, lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hbox
+      (fun x hx ↦ (hasFDerivAt_residue hx).hasFDerivWithinAt) (injOn_residue ha)] at hdir
   have hcongr : ∀ x ∈ interlacingBox a,
       ENNReal.ofReal |((residueJacobian a x).mulVecLin.toContinuousLinearMap).det| *
-        ENNReal.ofReal ((∏ i : Fin n, residue a x i.succ ^ (s i.succ - 1)) *
-          (1 - ∑ i : Fin n, residue a x i.succ) ^ (s 0 - 1)) =
+        ENNReal.ofReal ((1 - ∑ i : Fin n, residue a x i.succ) ^ (s 0 - 1) *
+          ∏ i : Fin n, residue a x i.succ ^ (s i.succ - 1)) =
       ENNReal.ofReal K⁻¹ * ENNReal.ofReal (|(vandermonde x).det| *
         ∏ i, ∏ j, |x i - a j| ^ (s j - 1)) := by
     intro x hx
@@ -410,7 +389,7 @@ theorem lintegral_dixonAnderson (ha : StrictMono a)
       rw [← sum_residue ha.injective x, Fin.sum_univ_succ, add_sub_cancel_right]
     rw [h0, ← ENNReal.ofReal_mul (abs_nonneg _), ← ENNReal.ofReal_mul (inv_nonneg.2 hK.le),
       ← abs_det_residueJacobian_mul ha hx s, Fin.prod_univ_succ, ContinuousLinearMap.det,
-      LinearMap.coe_toContinuousLinearMap, det_mulVecLin, mul_comm (residue a x 0 ^ _)]
+      LinearMap.coe_toContinuousLinearMap, det_mulVecLin]
   rw [setLIntegral_congr_fun hbox hcongr, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top] at hdir
   rw [mul_comm _ K, ENNReal.ofReal_mul hK.le, ← hdir, ← mul_assoc, ← ENNReal.ofReal_mul hK.le,
     mul_inv_cancel₀ hK.ne', ENNReal.ofReal_one, one_mul, interlacingBox]
@@ -418,7 +397,6 @@ theorem lintegral_dixonAnderson (ha : StrictMono a)
 private theorem measurable_dixonAnderson_integrand (a s : Fin (n + 1) → ℝ) :
     Measurable fun x : Fin n → ℝ ↦
       |(vandermonde x).det| * ∏ i, ∏ j, |x i - a j| ^ (s j - 1) := by
-  simp only [det_vandermonde]
   fun_prop
 
 private theorem dixonAnderson_integrand_nonneg (a s : Fin (n + 1) → ℝ) (x : Fin n → ℝ) :
