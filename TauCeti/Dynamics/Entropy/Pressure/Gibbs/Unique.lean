@@ -158,13 +158,13 @@ whose fibers lie in Bowen balls `B_(2m+1)(x i, 2 r)`, a point sharing its label 
 `T^[m] ⁻¹' K` lies in `T^[m] ⁻¹' U`. Two such points stay `δ`-close at the times `-m, …, m` around
 the time `m`, which by expansivity forces closeness at the time `m`. -/
 private theorem exists_iterate_mem_of_label_eq {T : Equiv.Perm X} {δ : ℝ} (h : IsExpansive T δ)
-    (hT : Continuous T) (hT' : Continuous T.symm) {K U : Set X} (hK : IsCompact K)
-    (hU : IsOpen U) (hKU : K ⊆ U) {r : ℝ} (hrδ : 4 * r ≤ δ) :
+    (hT : Continuous T) {K U : Set X} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) {r : ℝ}
+    (hrδ : 4 * r ≤ δ) :
     ∃ m : ℕ, ∀ {N : ℕ} {x : Fin N → X} {ℓ : X → Fin N},
       (∀ y, y ∈ (dynEntourage T {p | dist p.1 p.2 < 2 * r} (2 * m + 1)).ball (x (ℓ y))) →
         ∀ y z, ℓ y = ℓ z → T^[m] z ∈ K → T^[m] y ∈ U := by
   obtain ⟨ρ, hρ, hρU⟩ := hK.exists_thickening_subset_open hU hKU
-  obtain ⟨m, hm⟩ := h.exists_window hT hT' hρ
+  obtain ⟨m, hm⟩ := h.exists_window hT hT.continuous_symm_of_equiv_compact_to_t2 hρ
   refine ⟨m, fun {N x ℓ} hmem y z hyz hz ↦
     hρU (Metric.mem_thickening_iff.2 ⟨_, hz, hm _ _ fun j hj ↦ ?_⟩)⟩
   obtain ⟨hj₁, hj₂⟩ := abs_le.1 hj
@@ -203,7 +203,7 @@ theorem IsGibbsMeasure.measureEntropy_add_integral_lt_topologicalPressure_of_mut
   -- A compact `K` with `ν(K) > 1/2` inside an open `U` with `μ(U) < exp (-2 (L + 1))`.
   obtain ⟨K, U, hKc, hUo, hKU, hνK, hμU⟩ := hνμ.exists_isCompact_subset_isOpen
     (ε₁ := 2⁻¹) (by norm_num) (ENNReal.ofReal_pos.2 (exp_pos (-(2 * (L + 1))))).ne'
-  obtain ⟨m, hm⟩ := exists_iterate_mem_of_label_eq h hT hT' hKc hUo hKU hrδ
+  obtain ⟨m, hm⟩ := exists_iterate_mem_of_label_eq h hT hKc hUo hKU hrδ
   have hνKm : 2⁻¹ ≤ ν.real (T^[m] ⁻¹' K) := by
     rw [measure_univ, ← ENNReal.inv_two_add_inv_two, ENNReal.add_lt_add_iff_right (by simp)]
       at hνK
