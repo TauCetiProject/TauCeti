@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.Extension.Presentation.Submersive
 public import TauCeti.RingTheory.Extension.Presentation.Basic
 public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
+
+import Mathlib.RingTheory.Smooth.StandardSmoothOfFree
 
 /-!
 # The Jacobian minor at points of a submersive presentation
@@ -18,6 +21,8 @@ of the algebraic Jacobian of the presentation at `x`. For a submersive presentat
 is a unit, so the evaluated minor is invertible at every solution of the relations, with the
 coefficient point allowed to vary. These are the local equations to which the implicit function
 theorem applies.
+
+An étale algebra has a submersive presentation with as many relations as variables.
 
 We use Mathlib's `Algebra.PreSubmersivePresentation` and `Algebra.SubmersivePresentation`,
 developed by Jung Tao Cheng, Christian Merten and Andrew Yang. The submersive case supplies the
@@ -31,6 +36,8 @@ local equations of B. Conrad, *Weil and Grothendieck approaches to adelic points
   of a submersive presentation is invertible at every solution, and
   `Algebra.SubmersivePresentation.isUnit_det_jacobiMatrixAt_submatrix`: over the base ring, the
   minor of `TauCeti.jacobiMatrixAt` at the generator values of a point is.
+* `Algebra.Etale.exists_submersivePresentation_map_eq_id`: an étale algebra has a submersive
+  presentation whose map from relations to variables is the identity of `Fin N`.
 -/
 
 public section
@@ -97,3 +104,26 @@ theorem isUnit_det_jacobiMatrixAt_submatrix (x : S →ₐ[R] R) :
 end BaseRing
 
 end Algebra.SubmersivePresentation
+
+namespace Algebra.Etale
+
+/-- An étale algebra has a submersive presentation with as many relations as variables, in which
+the `i`-th relation belongs to the `i`-th variable. -/
+theorem exists_submersivePresentation_map_eq_id (R S : Type*) [CommRing R] [CommRing S]
+    [Algebra R S] [Algebra.Etale R S] :
+    ∃ (N : ℕ) (P : SubmersivePresentation R S (Fin N) (Fin N)), P.map = _root_.id := by
+  have _ : IsStandardSmoothOfRelativeDimension 0 R S :=
+    Etale.iff_isStandardSmoothOfRelativeDimension_zero.mp inferInstance
+  obtain ⟨ι, σ, _, _, P, hP⟩ :=
+    IsStandardSmoothOfRelativeDimension.out (n := 0) (R := R) (S := S)
+  have hcard : Nat.card ι = Nat.card σ := by
+    have h := Nat.card_le_card_of_injective P.map P.map_inj
+    rw [Presentation.dimension] at hP
+    omega
+  let f : Fin (Nat.card σ) ≃ σ := (Finite.equivFin σ).symm
+  let e : σ ≃ ι := Equiv.ofBijective P.map
+    ((Nat.bijective_iff_injective_and_card _).mpr ⟨P.map_inj, hcard.symm⟩)
+  -- By definition, the map of `P.reindex (f.trans e) f` is `(f.trans e).symm ∘ P.map ∘ f`.
+  exact ⟨Nat.card σ, P.reindex (f.trans e) f, funext (f.trans e).symm_apply_apply⟩
+
+end Algebra.Etale
