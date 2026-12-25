@@ -14,6 +14,7 @@ public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.GeneratingFunction
 import Mathlib.Order.Interval.Set.Nat
 import Mathlib.Probability.Independence.InfinitePi
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Distributions.Binomial.Support
 
@@ -182,14 +183,10 @@ theorem binomial_singleton_eq_one_iff {n k : ℕ} {p : unitInterval} :
   simp only [hp0, hp1, or_false, and_false]
   constructor
   · intro h
-    -- The masses at `j` and `k` add up to at most `1`, so `Bin(n, p)` charges no `j ≠ k`.
+    -- Full mass at `k` makes `Bin(n, p)` the point mass at `k`, so it charges no `j ≠ k`.
     have hz : ∀ j ≠ k, Bin(n, p) {j} = 0 := fun j hj ↦ by
-      have hle : Bin(n, p) {j} + Bin(n, p) {k} ≤ 1 := by
-        rw [← measure_union (by simpa using hj) (measurableSet_singleton k)]
-        exact prob_le_one
-      rw [h] at hle
-      exact nonpos_iff_eq_zero.1 (ENNReal.le_of_add_le_add_right ENNReal.one_ne_top
-        (hle.trans (zero_add 1).ge))
+      rw [Measure.eq_dirac_of_measure_singleton_eq_one h]
+      simp [hj.symm]
     -- Both `0` and `n` carry positive mass, so both are `k`.
     have h0 : 0 = k := by_contra fun hk ↦
       ((binomial_singleton_pos_iff n 0 p).2 ⟨n.zero_le, .inr rfl, .inl hp1⟩).ne' (hz 0 hk)

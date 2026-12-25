@@ -49,6 +49,6 @@ theorem measurable_of_inter_eq {F : Set ι} (hF : F.Finite) {g : Set ι → β}
 measurable. -/
 theorem measurableSet_of_inter_mem_iff {F : Set ι} (hF : F.Finite) {S : Set (Set ι)}
     (hS : ∀ s, s ∩ F ∈ S ↔ s ∈ S) : MeasurableSet S :=
-  measurableSet_setOfPred.2 (measurable_of_inter_eq hF fun s ↦ propext (hS s))
+  measurable_mem.1 (measurable_of_inter_eq hF fun s ↦ propext (hS s))
 
 end TauCeti.MeasureTheory

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
-import Mathlib.Data.Set.Finite.List
+import TauCeti.SetTheory.Descriptive.Tree
 
 /-!
 # The rooted `b`-ary tree
@@ -126,16 +126,12 @@ theorem reachable_nil_iff_isOpenWord {G : SimpleGraph (List (Fin b))} (hG : G �
 every length. -/
 theorem infinite_setOf_isOpenWord_iff [Finite α] {ω : Set (List α × α)} :
     {w | IsOpenWord ω w}.Infinite ↔ ∀ n, {w | w.length = n ∧ IsOpenWord ω w}.Nonempty := by
-  constructor
-  · intro h n
-    by_contra hn
-    refine h ((List.finite_length_lt α n).subset fun w hw ↦ ?_)
-    by_contra hlen
-    exact hn ⟨w.take n, by simp at hlen ⊢; omega, hw.take n⟩
-  · intro h hfin
-    obtain ⟨N, hN⟩ := (hfin.image List.length).bddAbove
-    obtain ⟨w, hw, hwo⟩ := h (N + 1)
-    have := hN ⟨w, hwo, rfl⟩
-    omega
+  -- The open words are closed under prefixes, so they form a descriptive tree.
+  let T : Descriptive.tree α :=
+    ⟨{w | IsOpenWord ω w}, fun _ _ h ↦ (IsOpenWord.append_singleton_iff.1 h).1⟩
+  have hT : (T : Set (List α)) = {w | IsOpenWord ω w} := rfl
+  rw [← hT, Set.Infinite, Descriptive.Tree.finite_iff_exists_forall_length_notMem T]
+  push Not
+  simp [Set.Nonempty, ← SetLike.mem_coe, hT]
 
 end TauCeti

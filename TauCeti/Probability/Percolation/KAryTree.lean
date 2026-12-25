@@ -452,12 +452,18 @@ with positive probability exactly when `b p > 1`, or `b = 1` and `p = 1`. -/
 theorem treePercolation_real_setOf_supp_infinite_pos_iff (b : ℕ) (p : I) :
     0 < (treePercolation b p).real {G | (G.connectedComponentMk []).supp.Infinite} ↔
       1 < (b : ℝ) * p ∨ (b = 1 ∧ p = 1) := by
+  -- The three inputs: the mean of `Bin(b, p)`, and when it is the point mass at `1`.
+  have hmean : (binomial b p).offspringMean ≤ 1 ↔ (b : ℝ) * p ≤ 1 := by
+    rw [offspringMean_binomial, ← ENNReal.ofReal_natCast,
+      ← ENNReal.ofReal_mul (Nat.cast_nonneg b), ENNReal.ofReal_le_one]
+  have hone : binomial b p {1} = 1 ↔ b = 1 ∧ p = 1 := by
+    rw [binomial_singleton_eq_one_iff]
+    simp [eq_comm (a := 1)]
+  -- The extinction criterion: the cluster survives exactly when extinction is not certain.
   rw [treePercolation_real_setOf_supp_infinite_eq_one_sub_extinctionProb, sub_pos,
     (Measure.extinctionProb_le_one (ν := binomial b p)).lt_iff_ne, ne_eq,
-    Measure.extinctionProb_eq_one_iff, not_and_or, not_le, not_not,
-    binomial_singleton_eq_one_iff, iff_false_intro Nat.one_ne_zero, false_and, false_or,
-    eq_comm (a := 1), offspringMean_binomial, ← ENNReal.ofReal_natCast,
-    ← ENNReal.ofReal_mul (Nat.cast_nonneg b), ENNReal.one_lt_ofReal]
+    Measure.extinctionProb_eq_one_iff, hmean, ne_eq, hone]
+  grind
 
 /-- **The critical probability of the `b`-ary tree is `1 / b`.** For `b ≥ 2`, the open cluster
 of the root is infinite with positive probability exactly when `p > 1 / b`. -/
