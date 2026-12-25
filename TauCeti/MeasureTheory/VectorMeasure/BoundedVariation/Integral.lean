@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.VectorMeasure.WithDensityVec
 public import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Iic
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.VectorMeasure.DistributionFunction
 import TauCeti.MeasureTheory.VectorMeasure.Integral
 import TauCeti.MeasureTheory.VectorMeasure.WithDensity
@@ -268,9 +269,8 @@ theorem norm_stieltjesIntegral_le :
 against the variation of `df`. -/
 theorem eNorm_stieltjesIntegral_le :
     ‖stieltjesIntegral B v f t‖ₑ ≤
-      ‖B‖ₑ * ∫⁻ x in Ioc ⊥ t, ‖v x‖ₑ ∂(stieltjesMeasureIic f t).variation := by
-  rw [stieltjesIntegral, ← variation_restrict measurableSet_Ioc]
-  exact eNorm_integral_le_lintegral_eNorm
+      ‖B‖ₑ * ∫⁻ x in Ioc ⊥ t, ‖v x‖ₑ ∂(stieltjesMeasureIic f t).variation :=
+  eNorm_setIntegral_le_lintegral_eNorm
 
 /-- **Dominated convergence theorem** for the Stieltjes integral. The hypotheses only concern the
 functions on `(⊥, t]`. -/
@@ -513,9 +513,8 @@ theorem tendstoUniformlyOn_stieltjesIntegral_of_dominated_convergence
   set μ := (stieltjesMeasureIic f T).variation
   have hV_int : ∀ᶠ n in l, Integrable (V n) μ := by
     filter_upwards [hV_meas, h_le] with n hn hn' using h_bound.mono' hn hn'
-  have hv_meas : AEStronglyMeasurable v μ := by
-    obtain ⟨u, hu, hu_meas⟩ := exists_seq_forall_of_frequently hV_meas.frequently
-    exact aestronglyMeasurable_of_tendsto_ae atTop hu_meas (h_lim.mono fun x hx ↦ hx.comp hu)
+  have hv_meas : AEStronglyMeasurable v μ :=
+    aestronglyMeasurable_of_tendsto_ae_of_eventually l hV_meas h_lim
   have h_L1 : Tendsto (fun n ↦ ∫⁻ x, ‖V n x - v x‖ₑ ∂μ) l (𝓝 0) :=
     (tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le ENNReal.one_ne_top hV_meas
       (memLp_one_iff_integrable.2 h_bound).eNorm (h_le.mono fun n hn ↦ hn.mono fun x hx ↦
