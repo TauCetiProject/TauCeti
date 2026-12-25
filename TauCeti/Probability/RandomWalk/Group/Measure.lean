@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Group.Convolution.Power
+public import TauCeti.MeasureTheory.Group.Convolution.Countable
 public import TauCeti.Probability.RandomWalk.Group.Basic
 
 /-!
@@ -19,29 +19,11 @@ function-valued powers `TauCeti.convPow` for return probabilities.
 
 public section
 
-open DiscreteConvolution TauCeti
-open scoped DiscreteConvolution
+open TauCeti
 
 namespace MeasureTheory.Measure
 
 variable {M : Type*} [Monoid M] [MeasurableSpace M] [MeasurableSingletonClass M] [Countable M]
-
-/-- The mass function of a convolution of σ-finite measures is the discrete convolution of
-their mass functions, with the pairs of factors taken in order. -/
-theorem measureReal_mconv_singleton_eq_ringConvolution (μ ν : Measure M)
-    [SigmaFinite μ] [SigmaFinite ν] (x : M) :
-    (μ ∗ₘ ν).real {x} = ((fun a ↦ μ.real {a}) ⋆ᵣ (fun b ↦ ν.real {b})) x := by
-  have hf : (fun ab : M × M ↦ ab.1 * ab.2) ⁻¹' {x} = mulFiber x := by
-    ext
-    simp only [Set.mem_preimage, Set.mem_singleton_iff, mem_mulFiber]
-  have hsum : (μ.prod ν) (mulFiber x) = ∑' ab : mulFiber x, (μ.prod ν) {ab.val} := by
-    simpa using (tsum_measure_preimage_singleton (μ := μ.prod ν) (f := id)
-      (Set.to_countable (mulFiber x)) fun y _ ↦ measurableSet_singleton y).symm
-  rw [measureReal_def, mconv, map_apply (by fun_prop) (measurableSet_singleton _), hf, hsum,
-    ENNReal.tsum_toReal_eq (fun _ ↦ measure_singleton_lt_top.ne), ringConvolution_apply]
-  refine tsum_congr fun ⟨⟨a, b⟩, _⟩ ↦ ?_
-  rw [← Set.singleton_prod_singleton, prod_prod, ENNReal.toReal_mul, measureReal_def,
-    measureReal_def]
 
 /-- The time-`n` masses of a walk with step law `μ` are the `n`-th discrete convolution
 power of its mass function, including the point mass at the identity at time zero. -/
