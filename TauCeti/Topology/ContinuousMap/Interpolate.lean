@@ -294,6 +294,12 @@ theorem interpolate_mono {n : ℕ} {f g : ℕ → ℝ} (h : ∀ k ≤ n, f k ≤
   ext s
   exact interpolate_apply_of_mul_eq f (by simp)
 
+/-- The interpolation of the negated sequence is the negated interpolation. -/
+@[simp] theorem interpolate_neg (n : ℕ) (f : ℕ → ℝ) :
+    interpolate n (fun k ↦ -f k) = -interpolate n f := by
+  ext s
+  simp only [interpolate_apply, neg_apply, neg_mul, Finset.sum_neg_distrib]
+
 /-- The interpolation of a constant sequence is constant. -/
 @[simp] theorem interpolate_const (n : ℕ) (a : ℝ) :
     interpolate n (fun _ ↦ a) = ContinuousMap.const I a := by
