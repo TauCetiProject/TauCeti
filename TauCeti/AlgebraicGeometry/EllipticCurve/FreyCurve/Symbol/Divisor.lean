@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Map.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.PointPlace
-public import TauCeti.AlgebraicGeometry.EllipticCurve.FreyCurve.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.TwoTorsion
 public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 -- Proof-only: the divisors of lines.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.Line
@@ -17,8 +17,10 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Line
 # Three functions on the curve `y² = x (x + 1) (x + u²)`
 
 For `u` in a field `F` the curve `E_u : y² = x (x + 1) (x + u²)` is the Frey curve
-`TauCeti.freyCurve (-1) (u ^ 2)`; it is elliptic exactly when the characteristic is not `2` and
-`u ≠ 0, 1, -1`. Its function field carries the three units
+`TauCeti.freyCurve (-1) (u ^ 2)`. It is written here as the scaled Legendre equation
+`TauCeti.scaledLegendre (-1) (u ^ 2)` (see `TauCeti.scaledLegendre_eq_freyCurve`), whose three
+points of order two are the `TauCeti.scaledLegendreRootPoint`s. It is elliptic exactly when the
+characteristic is not `2` and `u ≠ 0, 1, -1`. Its function field carries the three units
 ```text
 v = (x + u²) / y,   w = (u (x + 1) - y) / (u (x + 1) + y) = (u - x v) / (u + x v),
 h = (u (x + 1) + y) / (x + u),
@@ -35,6 +37,8 @@ its numerator and its denominator.
 * `TauCeti.FreySymbol.curve u`: the curve `y² = x (x + 1) (x + u²)`.
 * `TauCeti.FreySymbol.freyV`, `TauCeti.FreySymbol.freyW`, `TauCeti.FreySymbol.freyH`: the three
   units `v`, `w` and `h`.
+* `TauCeti.FreySymbol.rootPoint`: the three points of order two, as points of the scaled Legendre
+  equation.
 * `TauCeti.FreySymbol.pointZero`, `TauCeti.FreySymbol.pointNegOne`, `TauCeti.FreySymbol.pointNegSq`,
   `TauCeti.FreySymbol.pointU`, `TauCeti.FreySymbol.pointNegU`: the points `(0, 0)`, `(-1, 0)`,
   `(-u², 0)`, `(u, u² + u)` and `(-u, u² - u)`.
@@ -78,21 +82,21 @@ namespace TauCeti.FreySymbol
 
 variable {F : Type*} [Field F] (u : F)
 
-/-- The curve `y² = x (x + 1) (x + u²)`. -/
-abbrev curve : Affine F := (freyCurve (-1) (u ^ 2)).toAffine
+/-- The curve `y² = x (x + 1) (x + u²)`, as a scaled Legendre equation. -/
+abbrev curve : Affine F := (scaledLegendre (-1) (u ^ 2)).toAffine
 
 /-- The equation `y² = x (x + 1) (x + u²)`. -/
 theorem equation_curve_iff (a b : F) :
     (curve u).Equation a b ↔ b ^ 2 = a * (a + 1) * (a + u ^ 2) := by
-  rw [equation_freyCurve_iff, sub_neg_eq_add]
+  rw [equation_scaledLegendre_iff, neg_one_mul, sub_neg_eq_add, sub_neg_eq_add]
 
 /-- The equation in the function field. -/
 theorem genericY_sq_curve : (curve u).genericY ^ 2 =
     (curve u).genericX * ((curve u).genericX + 1) *
       ((curve u).genericX + algebraMap F _ u ^ 2) := by
   have h := equation_genericX_genericY (curve u)
-  simpa only [WeierstrassCurve.baseChange, map_freyCurve, equation_freyCurve_iff, map_neg, map_one,
-    sub_neg_eq_add, map_pow] using h
+  simpa only [WeierstrassCurve.baseChange, map_scaledLegendre, equation_scaledLegendre_iff, map_neg,
+    map_one, neg_one_mul, sub_neg_eq_add, map_pow] using h
 
 /-- `(u (x + 1) + y) (u (x + 1) - y) = (x + 1) (u² - x²)`. -/
 private theorem line_mul_line :
@@ -183,11 +187,7 @@ theorem valuation_infinity_freyW_add_one_lt_one :
 and `u ≠ 0, 1, -1`. -/
 theorem isElliptic_curve_iff :
     (curve u).IsElliptic ↔ (2 : F) ≠ 0 ∧ u ≠ 0 ∧ u ≠ 1 ∧ u ≠ -1 := by
-  by_cases h2 : (2 : F) = 0
-  · simp [isElliptic_freyCurve_iff, h2]
-  rw [isElliptic_freyCurve_iff_ne_zero h2]
-  simp only [ne_eq, neg_eq_zero, one_ne_zero, not_false_eq_true, pow_eq_zero_iff,
-    OfNat.ofNat_ne_zero, true_and, h2]
+  rw [isElliptic_scaledLegendre_iff, isUnit_iff_ne_zero]
   grind
 
 /-- The curve `y² = x (x + 1) (x + 16)` over `ℚ` is elliptic. -/
@@ -203,14 +203,20 @@ theorem nonsingular_of_sq_eq {a b : F} (h : b ^ 2 = a * (a + 1) * (a + u ^ 2)) :
     (curve u).Nonsingular a b :=
   equation_iff_nonsingular.1 ((equation_curve_iff u a b).2 h)
 
+/-- The points `(0, 0)`, `(-1, 0)` and `(-u², 0)` of order two, in this order. -/
+noncomputable abbrev rootPoint : Fin 3 → (curve u).Point :=
+  scaledLegendreRootPoint (neg_ne_zero.2 one_ne_zero)
+    (pow_ne_zero 2 ((isElliptic_curve_iff u).1 ‹_›).2.1)
+    (sq_ne_one_iff.2 ((isElliptic_curve_iff u).1 ‹_›).2.2)
+
 /-- The point `(0, 0)`, of order two. -/
-def pointZero : (curve u).Point := .some 0 0 (nonsingular_of_sq_eq u (by ring))
+noncomputable abbrev pointZero : (curve u).Point := rootPoint u 0
 
 /-- The point `(-1, 0)`, of order two. -/
-def pointNegOne : (curve u).Point := .some (-1) 0 (nonsingular_of_sq_eq u (by ring))
+noncomputable abbrev pointNegOne : (curve u).Point := rootPoint u 1
 
 /-- The point `(-u², 0)`, of order two. -/
-def pointNegSq : (curve u).Point := .some (-u ^ 2) 0 (nonsingular_of_sq_eq u (by ring))
+noncomputable abbrev pointNegSq : (curve u).Point := rootPoint u 2
 
 /-- The point `(u, u² + u)`. -/
 def pointU : (curve u).Point := .some u (u ^ 2 + u) (nonsingular_of_sq_eq u (by ring))
@@ -218,16 +224,19 @@ def pointU : (curve u).Point := .some u (u ^ 2 + u) (nonsingular_of_sq_eq u (by 
 /-- The point `(-u, u² - u)`. -/
 def pointNegU : (curve u).Point := .some (-u) (u ^ 2 - u) (nonsingular_of_sq_eq u (by ring))
 
-/-- Unfolding of `TauCeti.FreySymbol.pointZero`. -/
-theorem pointZero_eq_some : pointZero u = .some 0 0 (nonsingular_of_sq_eq u (by ring)) := (rfl)
+/-- The coordinates of `TauCeti.FreySymbol.pointZero`. -/
+theorem pointZero_eq_some : pointZero u = .some 0 0 (nonsingular_of_sq_eq u (by ring)) := by
+  simp [scaledLegendreRootPoint_eq_some]
 
-/-- Unfolding of `TauCeti.FreySymbol.pointNegOne`. -/
+/-- The coordinates of `TauCeti.FreySymbol.pointNegOne`. -/
 theorem pointNegOne_eq_some :
-    pointNegOne u = .some (-1) 0 (nonsingular_of_sq_eq u (by ring)) := (rfl)
+    pointNegOne u = .some (-1) 0 (nonsingular_of_sq_eq u (by ring)) := by
+  simp [scaledLegendreRootPoint_eq_some]
 
-/-- Unfolding of `TauCeti.FreySymbol.pointNegSq`. -/
+/-- The coordinates of `TauCeti.FreySymbol.pointNegSq`. -/
 theorem pointNegSq_eq_some :
-    pointNegSq u = .some (-u ^ 2) 0 (nonsingular_of_sq_eq u (by ring)) := (rfl)
+    pointNegSq u = .some (-u ^ 2) 0 (nonsingular_of_sq_eq u (by ring)) := by
+  simp [scaledLegendreRootPoint_eq_some]
 
 /-- Unfolding of `TauCeti.FreySymbol.pointU`. -/
 theorem pointU_eq_some :
@@ -236,21 +245,6 @@ theorem pointU_eq_some :
 /-- Unfolding of `TauCeti.FreySymbol.pointNegU`. -/
 theorem pointNegU_eq_some :
     pointNegU u = .some (-u) (u ^ 2 - u) (nonsingular_of_sq_eq u (by ring)) := (rfl)
-
-/-- The point `(0, 0)` is its own negative. -/
-@[simp]
-theorem neg_pointZero : -pointZero u = pointZero u := by
-  simp [pointZero_eq_some, Point.neg_some, negY]
-
-/-- The point `(-1, 0)` is its own negative. -/
-@[simp]
-theorem neg_pointNegOne : -pointNegOne u = pointNegOne u := by
-  simp [pointNegOne_eq_some, Point.neg_some, negY]
-
-/-- The point `(-u², 0)` is its own negative. -/
-@[simp]
-theorem neg_pointNegSq : -pointNegSq u = pointNegSq u := by
-  simp [pointNegSq_eq_some, Point.neg_some, negY]
 
 /-- The point `-(u, u² + u) = (u, -(u² + u))`. -/
 theorem neg_pointU_eq_some :
@@ -281,13 +275,11 @@ private theorem principal_Y :
         WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (pointNegSq u)).val -
         (3 : ℤ) • WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace 0).val := by
   classical
-  have hu := (isElliptic_curve_iff u).1 ‹_›
   have hx : (0 : F) ≠ -1 := by simp
   have hadd : -(pointZero u + pointNegOne u) = pointNegSq u := by
-    rw [pointZero, pointNegOne, pointNegSq]
-    exact neg_eq_of_add_eq_zero_right (Point.some_add_some_add_some_eq_zero (μ := 0) (ν := 0)
-      _ _ _ hx (by grind) (by grind) (by ring) (by ring) (by ring))
-  rw [← hadd, pointZero, pointNegOne, Point.zero_def, coe_pointEquivDegreeOnePlace_zero]
+    rw [scaledLegendreRootPoint_zero_add_one, neg_scaledLegendreRootPoint]
+  rw [← hadd, pointZero_eq_some, pointNegOne_eq_some, Point.zero_def,
+    coe_pointEquivDegreeOnePlace_zero]
   exact principal_eq_of_eq_genericY_sub_line _ _ _ (fun h ↦ hx h.1) (by simp)
 
 /-- The line `m (x + 1) + y = 0`, for `m = ± u`. -/
@@ -308,10 +300,10 @@ private theorem principal_line {m : F} (hm : m ^ 2 = u ^ 2) {z : (curve u).Funct
     field_simp
     ring
   have hadd : -(pointNegOne u + .some _ _ h₁) = .some _ _ h₂ := by
-    rw [pointNegOne]
+    rw [pointNegOne_eq_some]
     exact neg_eq_of_add_eq_zero_right (Point.some_add_some_add_some_eq_zero (μ := -m) (ν := -m)
       _ _ _ hx (by grind) (by grind) (by ring) (by ring) (by ring))
-  rw [← hadd, pointNegOne, Point.zero_def, coe_pointEquivDegreeOnePlace_zero]
+  rw [← hadd, pointNegOne_eq_some, Point.zero_def, coe_pointEquivDegreeOnePlace_zero]
   refine principal_eq_of_eq_genericY_sub_line _ _ _ (fun h ↦ hx h.1) ?_
   rw [hz, hs]
   simp only [map_neg, map_one, map_zero]
@@ -324,8 +316,8 @@ theorem principal_freyV : Divisor.principal (isFunctionField _) (freyV u) =
       WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (pointNegOne u)).val +
       WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace 0).val := by
   rw [freyV, Divisor.principal_div, principal_Y, principal_X_add u (u ^ 2)
-    (nonsingular_of_sq_eq u (a := -u ^ 2) (b := 0) (by ring)) (by ring), ← pointNegSq,
-    neg_pointNegSq]
+    (nonsingular_of_sq_eq u (a := -u ^ 2) (b := 0) (by ring)) (by ring), ← pointNegSq_eq_some,
+    neg_scaledLegendreRootPoint]
   module
 
 /-- **The divisor of `h`** is `((-1, 0)) + ((u, -(u² + u))) - ((-u, -(u² - u))) - (O)`. -/
@@ -422,7 +414,7 @@ theorem valuation_pointNegOne_freyW_add_one_lt_one :
     (by
       simp only [evalEval_add, evalEval_mul, evalEval_C, evalEval_X, eval_C, eval_X]
       grind) (c := -1) (by simp [evalEval_C])
-  rwa [← pointNegOne, map_neg, map_one, sub_neg_eq_add] at h
+  rwa [← pointNegOne_eq_some, map_neg, map_one, sub_neg_eq_add] at h
 
 end Points
 
