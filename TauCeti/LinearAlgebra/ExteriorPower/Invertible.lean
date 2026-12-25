@@ -92,8 +92,7 @@ theorem subsingleton_of_rankAtStalk_lt [Module.Finite R M] [Module.Projective R 
 /-- Over a domain, the exterior powers of a finite projective module above its rank vanish. -/
 theorem subsingleton_of_finrank_lt [IsDomain R] [Module.Finite R M] [Module.Projective R M]
     {n : ℕ} (hn : finrank R M < n) : Subsingleton (⋀[R]^n M) :=
-  subsingleton_of_rankAtStalk_lt fun p ↦ by
-    rwa [rankAtStalk_eq, p.asIdeal.finrank_fiber_eq_finrank]
+  subsingleton_of_rankAtStalk_lt fun p ↦ by simpa using hn
 
 /-- The exterior powers of an invertible module vanish in degrees above one. -/
 theorem subsingleton_of_invertible_of_one_lt [Module.Invertible R M] {n : ℕ} (hn : 1 < n) :
@@ -114,8 +113,7 @@ theorem invertible_of_rankAtStalk_eq [Module.Finite R M] [Module.Projective R M]
 is an invertible module. -/
 theorem invertible_of_finrank_eq [IsDomain R] [Module.Finite R M] [Module.Projective R M] {d : ℕ}
     (hd : finrank R M = d) : Module.Invertible R (⋀[R]^d M) :=
-  invertible_of_rankAtStalk_eq fun p ↦ by
-    rw [rankAtStalk_eq, p.asIdeal.finrank_fiber_eq_finrank, hd]
+  invertible_of_rankAtStalk_eq fun p ↦ by simp [hd]
 
 /-- Let `S` be a finite projective `R`-algebra of constant rank `d`. The top exterior power
 `⋀[R]^d M` of an invertible `S`-module `M`, viewed as an `R`-module, is an invertible `R`-module. -/
