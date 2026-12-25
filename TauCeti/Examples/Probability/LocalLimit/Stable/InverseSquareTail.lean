@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.LocalLimit.Stable.InverseSquareTail
+public import TauCeti.Probability.LocalLimit.Stable.SlowVariation
 public import Mathlib.Probability.Distributions.Pareto
 public import TauCeti.Probability.LocalLimit.MaximalSpan.One
 import Mathlib.MeasureTheory.Function.Floor

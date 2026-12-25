@@ -164,13 +164,8 @@ theorem IsRegularlyVarying.rpow {ρ : ℝ} {U : ℝ → ℝ} (h : IsRegularlyVar
 /-- The reciprocal of a function regularly varying with index `ρ` is regularly varying with
 index `-ρ`. -/
 theorem IsRegularlyVarying.inv {ρ : ℝ} {U : ℝ → ℝ} (h : IsRegularlyVarying ρ U) :
-    IsRegularlyVarying (-ρ) (fun t ↦ (U t)⁻¹) where
-  eventually_pos := by
-    filter_upwards [h.eventually_pos] with t ht using inv_pos.2 ht
-  tendsto_div x hx := by
-    rw [Real.rpow_neg hx.le]
-    refine ((h.tendsto_div x hx).inv₀ (Real.rpow_pos_of_pos hx ρ).ne').congr (fun t ↦ ?_)
-    rw [inv_div_inv, inv_div]
+    IsRegularlyVarying (-ρ) (fun t ↦ (U t)⁻¹) := by
+  simpa only [Real.rpow_neg_one, mul_neg_one] using h.rpow (-1)
 
 /-- A function asymptotic to a positive multiple of a regularly varying function is regularly
 varying with the same index: if `V t / U t → k > 0`, then `V` varies like `U`. -/

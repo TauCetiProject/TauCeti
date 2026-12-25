@@ -45,7 +45,8 @@ uses. The first and the third are Kallenberg's Lemma 6.19.
 * `TauCeti.tendsto_tail_div_truncSecondMoment`: if `L₀` is slowly varying, then
   `x^{2-p} ∫_{|y| > x} |y|^p dμ / L₀ x → 0` for every `p < 2`.
 * `TauCeti.integrable_abs_rpow_of_isRegularlyVarying_truncSecondMoment`: if `L₀` is slowly varying
-  and `μ` is finite on compact sets, then `μ` has absolute moments of every order `0 ≤ p < 2`.
+  and `μ` is finite on compact sets, then `μ` has absolute moments of every order `0 ≤ p < 2`;
+  `TauCeti.integrable_id_of_isRegularlyVarying_truncSecondMoment` is the finiteness of the mean.
 * `TauCeti.tendsto_rpow_mul_setIntegral_Icc_div_truncSecondMoment`: if `L₀` is slowly varying, then
   `x^{2-p} ∫_{[-x, x]} |y|^p dμ / L₀ x → 0` for every `p > 2`.
 * `Filter.Tendsto.truncSecondMoment_div_log`: if `μ` is finite and `x² μ {|y| > x} → c`, then
@@ -257,6 +258,13 @@ theorem integrable_abs_rpow_of_isRegularlyVarying_truncSecondMoment [IsFiniteMea
   rw [hasFiniteIntegral_iff_ofReal (.of_forall fun y ↦ by positivity), lt_top_iff_ne_top]
   intro htop
   simp [htop, ENNReal.mul_top, Real.rpow_pos_of_pos hx0, ENNReal.top_div] at hx
+
+/-- **The mean under slow variation.** A measure, finite on compact sets, whose truncated second
+moment is slowly varying has a finite first moment. -/
+theorem integrable_id_of_isRegularlyVarying_truncSecondMoment [IsFiniteMeasureOnCompacts μ]
+    (hL : IsRegularlyVarying 0 (truncSecondMoment μ)) : Integrable (fun x ↦ x) μ := by
+  refine (integrable_norm_iff (by fun_prop)).1 ?_
+  simpa using integrable_abs_rpow_of_isRegularlyVarying_truncSecondMoment hL zero_le_one one_lt_two
 
 /-! ### Truncated moments of order above two -/
 

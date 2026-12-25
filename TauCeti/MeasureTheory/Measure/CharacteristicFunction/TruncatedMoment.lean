@@ -11,6 +11,7 @@ import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Slope
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 import TauCeti.Probability.Distributions.Pareto.Basic
+import TauCeti.Probability.Moments.PowerTail
 
 /-!
 # Characteristic functions and truncated second moments
@@ -55,18 +56,6 @@ open scoped Topology
 namespace TauCeti
 
 variable {μ : Measure ℝ}
-
-/-- A measure, finite on compact sets, with slowly varying truncated second moment has a finite
-first moment. -/
-private theorem integrable_id_of_isRegularlyVarying_truncSecondMoment
-    [IsFiniteMeasureOnCompacts μ] (hL : IsRegularlyVarying 0 (truncSecondMoment μ)) :
-    Integrable (fun x ↦ x) μ := by
-  refine (integrable_norm_iff (by fun_prop)).1 ?_
-  simpa using integrable_abs_rpow_of_isRegularlyVarying_truncSecondMoment hL zero_le_one one_lt_two
-
-/-- `1 / |t| → ∞` as `t → 0` with `t ≠ 0`. -/
-private theorem tendsto_abs_inv_nhdsNE_zero : Tendsto (fun t : ℝ ↦ |t|⁻¹) (𝓝[≠] 0) atTop := by
-  simpa only [norm_inv, Real.norm_eq_abs] using tendsto_norm_inv_nhdsNE_zero_atTop (α := ℝ)
 
 /-- The second-order remainder at `t`, with the second moment truncated at `|t|⁻¹`: the cubic Taylor
 bound applies on `|x| ≤ |t|⁻¹`, and `|exp (i t x) - 1 - i t x| ≤ 2 |t x|` beyond. -/
@@ -121,14 +110,15 @@ private theorem norm_charFun_sub_add_le [IsFiniteMeasure μ] (hμ : Integrable (
 
 /-- **The characteristic function near the origin.** Let `μ` be a finite measure on `ℝ` whose
 truncated second moment `L₀` is slowly varying, with characteristic function `φ` and first moment
-`m = ∫ x dμ`, which is then finite. As `t → 0` with `t ≠ 0`,
-`(φ(t) - (μ(ℝ) + i m t)) / (t² L₀(1 / |t|)) → -1 / 2`. -/
+`m = ∫ x dμ`, which is finite by `TauCeti.integrable_id_of_isRegularlyVarying_truncSecondMoment`. As
+`t → 0` with `t ≠ 0`, `(φ(t) - (μ(ℝ) + i m t)) / (t² L₀(1 / |t|)) → -1 / 2`. -/
 theorem tendsto_charFun_sub_div_truncSecondMoment [IsFiniteMeasure μ]
     (hL : IsRegularlyVarying 0 (truncSecondMoment μ)) :
     Tendsto (fun t : ℝ ↦ (charFun μ t - (μ.real univ + t * (∫ x, x ∂μ : ℝ) * I)) /
       ((t ^ 2 * truncSecondMoment μ |t|⁻¹ : ℝ) : ℂ)) (𝓝[≠] 0) (𝓝 (-1 / 2)) := by
   have hμ := integrable_id_of_isRegularlyVarying_truncSecondMoment hL
-  have hr := tendsto_abs_inv_nhdsNE_zero
+  have hr : Tendsto (fun t : ℝ ↦ |t|⁻¹) (𝓝[≠] 0) atTop := by
+    simpa only [norm_inv, Real.norm_eq_abs] using tendsto_norm_inv_nhdsNE_zero_atTop (α := ℝ)
   -- The first absolute moment beyond the level `x` is `o(L₀ x / x)`.
   have htail : Tendsto (fun x ↦ x * (∫ y in {y | x < |y|}, |y| ∂μ) / truncSecondMoment μ x) atTop
       (𝓝 0) := by
@@ -164,13 +154,12 @@ theorem tendsto_charFun_sub_div_truncSecondMoment [IsFiniteMeasure μ]
 slowly. -/
 private theorem tendsto_charFun_sub_div_log_of_pos [IsFiniteMeasure μ] {c : ℝ} (hc : 0 < c)
     (h : Tendsto (fun x ↦ x ^ 2 * μ.real {y | x < |y|}) atTop (𝓝 c)) :
-    Integrable (fun x ↦ x) μ ∧
     Tendsto (fun t : ℝ ↦ (charFun μ t - (μ.real univ + t * (∫ x, x ∂μ : ℝ) * I)) /
       ((t ^ 2 * Real.log |t|⁻¹ : ℝ) : ℂ)) (𝓝[≠] 0) (𝓝 (-c)) := by
   have hlog := h.truncSecondMoment_div_log
   have hL := isRegularlyVarying_log.of_tendsto_div hlog (by positivity)
-  refine ⟨integrable_id_of_isRegularlyVarying_truncSecondMoment hL, ?_⟩
-  have hr := tendsto_abs_inv_nhdsNE_zero
+  have hr : Tendsto (fun t : ℝ ↦ |t|⁻¹) (𝓝[≠] 0) atTop := by
+    simpa only [norm_inv, Real.norm_eq_abs] using tendsto_norm_inv_nhdsNE_zero_atTop (α := ℝ)
   have hlim := ((continuous_ofReal.tendsto _).comp (hlog.comp hr)).mul
     (tendsto_charFun_sub_div_truncSecondMoment hL)
   rw [show ((2 * c : ℝ) : ℂ) * (-1 / 2) = -c by push_cast; ring] at hlim
@@ -182,8 +171,8 @@ private theorem tendsto_charFun_sub_div_log_of_pos [IsFiniteMeasure μ] {c : ℝ
 
 /-- **Tails of order `x⁻²` and the characteristic function.** Let `μ` be a finite measure on `ℝ`
 with `x² μ {|y| > x} → c` as `x → ∞`, with characteristic function `φ` and first moment
-`m = ∫ x dμ`, which is then finite. As `t → 0` with `t ≠ 0`,
-`(φ(t) - (μ(ℝ) + i m t)) / (t² log (1 / |t|)) → -c`. The constant `c` may be `0`. -/
+`m = ∫ x dμ`, which is finite by `AEMeasurable.integrable_of_tendsto_weighted_tail`. As `t → 0` with
+`t ≠ 0`, `(φ(t) - (μ(ℝ) + i m t)) / (t² log (1 / |t|)) → -c`. The constant `c` may be `0`. -/
 theorem _root_.Filter.Tendsto.charFun_sub_div_log [IsFiniteMeasure μ] {c : ℝ}
     (h : Tendsto (fun x ↦ x ^ 2 * μ.real {y | x < |y|}) atTop (𝓝 c)) :
     Tendsto (fun t : ℝ ↦ (charFun μ t - (μ.real univ + t * (∫ x, x ∂μ : ℝ) * I)) /
@@ -200,13 +189,15 @@ theorem _root_.Filter.Tendsto.charFun_sub_div_log [IsFiniteMeasure μ] {c : ℝ}
   have hν : Tendsto (fun x ↦ x ^ 2 * (μ + π).real {y | x < |y|}) atTop (𝓝 (c + 1)) := by
     refine (h.add hπ).congr fun x ↦ ?_
     rw [measureReal_add_apply, mul_add]
-  obtain ⟨hiπ, hlimπ⟩ := tendsto_charFun_sub_div_log_of_pos one_pos hπ
-  obtain ⟨hiν, hlimν⟩ := tendsto_charFun_sub_div_log_of_pos (by positivity) hν
-  have hlim := hlimν.sub hlimπ
+  have hlim := (tendsto_charFun_sub_div_log_of_pos (by positivity) hν).sub
+    (tendsto_charFun_sub_div_log_of_pos one_pos hπ)
   rw [show -((c + 1 : ℝ) : ℂ) - -((1 : ℝ) : ℂ) = -c by push_cast; ring] at hlim
+  have hi {ρ : Measure ℝ} [IsFiniteMeasure ρ] {b : ℝ}
+      (hρ : Tendsto (fun x ↦ x ^ 2 * ρ.real {y | x < |y|}) atTop (𝓝 b)) :
+      Integrable (fun x ↦ x) ρ :=
+    aemeasurable_id'.integrable_of_tendsto_weighted_tail one_lt_two (by simpa using hρ)
   refine hlim.congr fun t ↦ ?_
-  rw [← sub_div, charFun_add_measure, measureReal_add_apply,
-    integral_add_measure (hiν.mono_measure (Measure.le_add_right le_rfl)) hiπ]
+  rw [← sub_div, charFun_add_measure, measureReal_add_apply, integral_add_measure (hi h) (hi hπ)]
   push_cast
   ring_nf
 
