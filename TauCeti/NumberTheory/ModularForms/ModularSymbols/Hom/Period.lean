@@ -39,6 +39,8 @@ transformation law of the period integrals
 
 ## Main definitions
 
+* `TauCeti.ModularSymbol.periodValue w f a b`: the polynomial `2πi ∫_a^b f(z) (zX + Y)ʷ dz`,
+  coefficientwise.
 * `TauCeti.ModularSymbol.rawPeriodSymbol f hk`: the additive map `ψ_f : Δ₀ →+ V_w(ℂ)` of a cusp
   form `f` of weight `k = w + 2`.
 * `TauCeti.ModularSymbol.periodSymbol Γ hk`: the `ℂ`-linear map
@@ -48,8 +50,8 @@ transformation law of the period integrals
 
 * `TauCeti.ModularSymbol.eval_rawPeriodSymbol_divisor`: the value of `ψ_f({b} - {a})` at `(x, y)`
   is `2πi ∫_a^b f(z) (zx + y)ʷ dz`.
-* `TauCeti.ModularSymbol.coe_rawPeriodSymbol_divisor`: the coefficient formula
-  `ψ_f({b} - {a}) = ∑ⱼ (w choose j) · 2πi ∫_a^b f(z) zʲ dz · Xʲ Yʷ⁻ʲ`.
+* `TauCeti.ModularSymbol.coe_rawPeriodSymbol_divisor`: `ψ_f({b} - {a}) = periodValue w f a b`,
+  that is, `ψ_f({b} - {a}) = ∑ⱼ (w choose j) · 2πi ∫_a^b f(z) zʲ dz · Xʲ Yʷ⁻ʲ`.
 * `TauCeti.ModularSymbol.binaryFormDetPairing_rawPeriodSymbol`: under the determinant pairing,
   `⟨ψ_f(D), Q⟩ = 2πi ⟨f, D ⊗ Q(-Y, X)⟩`, the homological period pairing; so `ψ_f` is the period
   pairing transported from homological to cohomological symbols.
@@ -76,6 +78,27 @@ open scoped MatrixGroups Real
 namespace TauCeti.ModularSymbol
 
 open ModularSymbols
+
+/-! ### The period polynomial -/
+
+/-- **The period polynomial** `2πi ∫_a^b f(z) (zX + Y)ʷ dz` of `f : ℍ → ℂ` between the cusps `a`
+and `b`, defined coefficientwise: the coefficient of `Xʲ Yʷ⁻ʲ` is
+`(w choose j) · 2πi ∫_a^b f(z) zʲ dz`, the integrals being the improper cusp integrals
+`TauCeti.cuspIntegral` from `a` to `b` (`TauCeti.ModularSymbol.periodValue_def`). For a cusp form
+`f` it is the value of the period symbol on `{b} - {a}`
+(`TauCeti.ModularSymbol.coe_rawPeriodSymbol_divisor`). -/
+def periodValue (w : ℕ) (f : ℍ → ℂ) (a b : OnePoint ℚ) : MvPolynomial (Fin 2) ℂ :=
+  ∑ j ∈ Finset.range (w + 1),
+    C ((w.choose j : ℂ) * (2 * π * I) * cuspIntegral (fun z ↦ f z * (z : ℂ) ^ j) a b) *
+      X 0 ^ j * X 1 ^ (w - j)
+
+/-- The period polynomial in the monomial basis: the coefficient of `Xʲ Yʷ⁻ʲ` is
+`(w choose j) · 2πi ∫_a^b f(z) zʲ dz`. -/
+theorem periodValue_def (w : ℕ) (f : ℍ → ℂ) (a b : OnePoint ℚ) :
+    periodValue w f a b = ∑ j ∈ Finset.range (w + 1),
+      C ((w.choose j : ℂ) * (2 * π * I) * cuspIntegral (fun z ↦ f z * (z : ℂ) ^ j) a b) *
+        X 0 ^ j * X 1 ^ (w - j) :=
+  (rfl)
 
 /-! ### The period symbol as an additive map -/
 
@@ -111,7 +134,7 @@ variable (f : F) (hk : k = w + 2)
 
 /-- **The period symbol** `ψ_f : Δ₀ →+ V_w(ℂ)` of a cusp form `f` of weight `k = w + 2`: the
 additive map on the integral degree-zero divisors on the cusps with
-`ψ_f({b} - {a}) = 2πi ∫_a^b f(z) (zX + Y)ʷ dz`
+`ψ_f({b} - {a}) = 2πi ∫_a^b f(z) (zX + Y)ʷ dz = periodValue w f a b`
 (`TauCeti.ModularSymbol.eval_rawPeriodSymbol_divisor`,
 `TauCeti.ModularSymbol.coe_rawPeriodSymbol_divisor`). It is the binary form attached by
 `TauCeti.binaryFormDual` to the period functional of the divisor, with the variables rotated by
@@ -163,15 +186,12 @@ private theorem rawPeriodSymbol_eq_sum (D : degreeZero ℤ) :
     smul_eval, eval_mul, eval_pow, eval_X]
   ring
 
-/-- **The coefficients of the period symbol.**
-`ψ_f({b} - {a}) = ∑ⱼ (w choose j) · 2πi ∫_a^b f(z) zʲ dz · Xʲ Yʷ⁻ʲ`, the polynomial
+/-- **The coefficients of the period symbol.** `ψ_f({b} - {a})` is the period polynomial
+`periodValue w f a b = ∑ⱼ (w choose j) · 2πi ∫_a^b f(z) zʲ dz · Xʲ Yʷ⁻ʲ`, the polynomial
 `2πi ∫_a^b f(z) (zX + Y)ʷ dz` expanded coefficientwise. -/
 theorem coe_rawPeriodSymbol_divisor (a b : OnePoint ℚ) :
-    (rawPeriodSymbol f hk (divisor ℤ a b) : MvPolynomial (Fin 2) ℂ) =
-      ∑ j ∈ Finset.range (w + 1),
-        C ((w.choose j : ℂ) * (2 * π * I) * cuspIntegral (fun z ↦ f z * (z : ℂ) ^ j) a b) *
-          X 0 ^ j * X 1 ^ (w - j) := by
-  rw [rawPeriodSymbol_eq_sum, Submodule.coe_sum, ← Fin.sum_univ_eq_sum_range
+    (rawPeriodSymbol f hk (divisor ℤ a b) : MvPolynomial (Fin 2) ℂ) = periodValue w f a b := by
+  rw [periodValue_def, rawPeriodSymbol_eq_sum, Submodule.coe_sum, ← Fin.sum_univ_eq_sum_range
     (fun j ↦ C ((w.choose j : ℂ) * (2 * π * I) * cuspIntegral (fun z ↦ f z * (z : ℂ) ^ j) a b) *
       X 0 ^ j * X 1 ^ (w - j))]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
