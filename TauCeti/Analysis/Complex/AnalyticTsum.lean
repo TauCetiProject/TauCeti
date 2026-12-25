@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.UniformLimit
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Analyticity of series of entire functions in several variables
@@ -26,9 +27,6 @@ and their argument.
 
 ## Main results
 
-* `TauCeti.exists_summable_bound_of_norm_add_le`: continuous functions `T n` on a proper metric
-  space with `‖T (M + k) q‖ ≤ u k` on a ball, `u` summable, are bounded on the ball by a summable
-  sequence at every index.
 * `TauCeti.analyticAt_tsum_of_norm_add_le`: if entire functions `T n` satisfy
   `‖T (M + k) q‖ ≤ u k` on a ball about `p`, with `u` summable, then `q ↦ ∑' n, T n q` is
   analytic at `p`.
@@ -39,27 +37,6 @@ public section
 open Filter
 
 namespace TauCeti
-
-/-- A sequence of continuous functions on a proper metric space that is bounded on a ball about `p`
-from the index `M` on by a summable sequence, `‖T (M + k) q‖ ≤ u k`, is bounded on that ball at
-every index by a summable sequence: the first `M` functions are bounded on the compact closed
-ball. -/
-theorem exists_summable_bound_of_norm_add_le {X F : Type*} [PseudoMetricSpace X] [ProperSpace X]
-    [SeminormedAddCommGroup F] {T : ℕ → X → F} (hT : ∀ n, Continuous (T n)) {p : X} {ε : ℝ}
-    {M : ℕ} {u : ℕ → ℝ} (hu : Summable u)
-    (hbound : ∀ k, ∀ q ∈ Metric.ball p ε, ‖T (M + k) q‖ ≤ u k) :
-    ∃ v : ℕ → ℝ, Summable v ∧ ∀ n, ∀ q ∈ Metric.ball p ε, ‖T n q‖ ≤ v n := by
-  choose B hB using fun n ↦ (isCompact_closedBall p ε).exists_bound_of_continuousOn
-    (hT n).continuousOn
-  refine ⟨fun n ↦ if n < M then B n else u (n - M), ?_, fun n q hq ↦ ?_⟩
-  · rw [← summable_nat_add_iff M]
-    exact hu.congr fun k ↦ by simp
-  · dsimp only
-    split_ifs with hn
-    · exact hB n q (Metric.ball_subset_closedBall hq)
-    · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (not_lt.mp hn)
-      rw [Nat.add_sub_cancel_left]
-      exact hbound k q hq
 
 variable {V E : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
