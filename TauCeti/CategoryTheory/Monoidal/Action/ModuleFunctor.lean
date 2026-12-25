@@ -23,6 +23,10 @@ build its morphisms and isomorphisms from left-linear natural transformations.
 These categories and precomposition are used to construct dual tensor categories
 and their actions on categories of module functors.
 
+A morphism of module functors is an isomorphism exactly when its underlying natural
+transformation is (`ModuleFunctor.isIso_iff_isIso_val`), since the inverse of an invertible
+equivariant transformation is equivariant (`NatTrans.IsLeftLinear.inv`).
+
 ## References
 
 * [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15],
@@ -223,6 +227,34 @@ left-linear; its inverse is then left-linear as well. -/
     (he : NatTrans.IsLeftLinear e.hom C) : (isoMk e he).inv.val = e.inv := (rfl)
 
 end Hom
+
+/-- An equivariant transformation whose underlying natural transformation is invertible is an
+isomorphism of module functors: the inverse natural transformation is again equivariant. -/
+instance forget_reflectsIsomorphisms :
+    (forget (R := R) (C := C) (M := M) (N := N)).ReflectsIsomorphisms where
+  reflects {F G} τ (_ : IsIso τ.val) := by
+    exact (isoMk (asIso τ.val) τ.property).isIso_hom
+
+/-- A morphism of module functors is an isomorphism if and only if its underlying natural
+transformation is. -/
+theorem isIso_iff_isIso_val {F G : ModuleFunctor R C M N} (τ : F ⟶ G) :
+    IsIso τ ↔ IsIso τ.val :=
+  (isIso_iff_of_reflects_iso τ (forget (R := R) (C := C) (M := M) (N := N))).symm
+
+/-- The underlying natural transformation of an isomorphism of module functors is invertible. -/
+instance isIso_val {F G : ModuleFunctor R C M N} (τ : F ⟶ G) [IsIso τ] : IsIso τ.val :=
+  (isIso_iff_isIso_val τ).1 ‹_›
+
+/-- The inverse of an isomorphism of module functors has the inverse underlying natural
+transformation. -/
+@[simp] theorem inv_val {F G : ModuleFunctor R C M N} (τ : F ⟶ G) [IsIso τ] :
+    (CategoryTheory.inv τ).val = CategoryTheory.inv τ.val :=
+  IsIso.eq_inv_of_hom_inv_id (congrArg Subtype.val (IsIso.hom_inv_id τ))
+
+/-- A morphism of module functors is an isomorphism if and only if all of its components are. -/
+theorem isIso_iff_forall_isIso_app {F G : ModuleFunctor R C M N} (τ : F ⟶ G) :
+    IsIso τ ↔ ∀ x, IsIso (τ.val.app x) := by
+  rw [isIso_iff_isIso_val, NatTrans.isIso_iff_isIso_app]
 
 /-! ### The tensor product of module endofunctors
 
