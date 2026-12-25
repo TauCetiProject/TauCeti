@@ -108,7 +108,8 @@ private theorem derivativeUnit_smul_gradedPullback_tmul (φ : FormalCoordinate R
   have hu : (LaurentSeries.substAlgEquivRestrictScalars K φ).toAlgHom u =
       LaurentSeries.substAlgEquiv φ u := by simp
   rw [hu]
-  ring_nf
+  congr 1
+  ring
 
 variable [Invertible (2 : R)]
 

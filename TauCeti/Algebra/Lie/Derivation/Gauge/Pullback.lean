@@ -122,7 +122,8 @@ theorem gradedPullback_gradedPullback (σ : B →ₐ[K] B') (v : B'ˣ) (τ : B' 
   | tmul j b x hx =>
     simp only [gradedPullback_tmul_of_mem hρ _ _ hx, mul_zpow, ← map_zpow, map_mul, Units.val_mul,
       Units.coe_map, MonoidHom.coe_ofClass, AlgHom.comp_apply]
-    ring_nf
+    congr 1
+    ring
 
 /-- **Naturality of the graded pullback in the coefficients.** -/
 theorem map_gradedPullback {C C' : Type*} [CommRing C] [Algebra K C] [CommRing C'] [Algebra K C']
@@ -188,9 +189,9 @@ theorem isNilpotent_ad_gradedPullback (σ : B →ₐ[K] B') (v : B'ˣ) {x : B �
   | add y z hy hz => simp only [map_add, hy, hz]
   | tmul j b y hy =>
     have hb : b ⊗ₜ[K] y = (b * ((v ^ (-j) : B'ˣ) : B')) • gradedPullback hρ σ v (1 ⊗ₜ y) := by
-      rw [gradedPullback_tmul_of_mem hρ σ v hy, TensorProduct.smul_tmul', map_one, mul_one,
-        smul_eq_mul, mul_assoc, ← Units.val_mul, ← zpow_add, neg_add_cancel, zpow_zero,
-        Units.val_one, mul_one]
+      rw [gradedPullback_tmul_of_mem hρ σ v hy, TensorProduct.smul_tmul']
+      congr 1
+      simp [mul_assoc]
     have hpow (n : ℕ) (c : B') (u : B' ⊗[K] 𝔤) :
         (ad K (B' ⊗[K] 𝔤) (gradedPullback hρ σ v x) ^ n) (c • u) =
           c • (ad K (B' ⊗[K] 𝔤) (gradedPullback hρ σ v x) ^ n) u := by
@@ -220,7 +221,8 @@ theorem ofDerivation_gradedPullback {δ : Derivation K B B} {δ' : Derivation K 
       gradedPullback_tmul_of_mem hρ _ _ hx, ExtendScalars.bracket_tmul, hlie,
       TensorProduct.smul_tmul', ← TensorProduct.add_tmul, Derivation.leibniz, hv, hσ, smul_eq_mul,
       ← TensorProduct.smul_tmul, Algebra.smul_def, map_intCast]
-    ring_nf
+    congr 1
+    ring
 
 /-! ### The pullback of connections -/
 

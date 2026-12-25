@@ -168,9 +168,9 @@ theorem map_operPullback {C C' : Type*} [CommRing C] [Algebra K C] [CommRing C']
       t.operPullback hρ τ (Units.map (g' : B' →* C') v) ε (ExtendScalars.map g LieHom.id q) := by
   have hS : g' (δ'.schwarzian v) = ε.schwarzian (Units.map (g' : B' →* C') v) :=
     δ'.map_schwarzian ε (σ := (g' : B' →+* C')) (fun b ↦ (hg' b).symm) v
-  rw [operPullback_def, map_sub, ExtendScalars.map_smulₛₗ, ExtendScalars.map_smulₛₗ,
-    map_gradedPullback hρ hg, ExtendScalars.map_apply_tmul, map_mul, map_invOf_two, hS, map_one,
-    LieHom.id_apply, operPullback_def, Units.coe_map, MonoidHom.coe_ofClass]
+  simp only [operPullback_def, map_sub, ExtendScalars.map_smulₛₗ, map_gradedPullback hρ hg,
+    ExtendScalars.map_apply_tmul, map_mul, map_invOf_two, hS, map_one, LieHom.id_apply,
+    Units.coe_map, MonoidHom.coe_ofClass]
 
 omit [Invertible (2 : B')] in
 /-- The rescaled pullback of the connection `δ + f + q`, before it is brought to its normal form.
@@ -205,8 +205,8 @@ theorem expGauge_connectionPullback_one_tmul_f_add (σ : B →ₐ[K] B') (v : B'
     rw [← map_inv_two (algebraMap K B'), Derivation.map_algebraMap]
   rw [t.connectionPullback_one_tmul_f_add, hhalf, t.expGauge_smul_one_tmul_e δ' _ hmem,
     operPullback_def, Derivation.schwarzian_def, Derivation.leibniz, h2, smul_zero, add_zero,
-    smul_eq_mul, add_sub_assoc]
-  ring_nf
+    smul_eq_mul]
+  module
 
 /-- **The normal form of the pullback of a canonical representative.** For `q ∈ B ⊗ ker (ad e)`, the
 rescaled pullback of `δ + f + q` has the Drinfeld–Sokolov normal form `δ' + f + q^σ`. -/
@@ -255,7 +255,8 @@ theorem operPullback_sum_tmul (σ : B →ₐ[K] B') (v : B'ˣ) (δ' : Derivation
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   rw [gradedPullback_tmul_of_mem hρ σ v (hp i hi), TensorProduct.smul_tmul', smul_eq_mul,
     zpow_add_one, Units.val_mul]
-  ring_nf
+  congr 1
+  ring
 
 /-! ### The infinitesimal pullback -/
 
@@ -285,12 +286,12 @@ private theorem smul_ofDerivation_add_tmul {j : ℤ} {x : 𝔤}
   have hlie : ⁅(2 : K)⁻¹ • h, x⁆ = (j : K) • x := by simpa using hx
   have hj : (u : B) ⊗ₜ[K] ((j : K) • x) = ((j : B) * u) ⊗ₜ x := by
     rw [← TensorProduct.smul_tmul, Algebra.smul_def, map_intCast]
-  rw [ExtendScalars.bracket_tmul, one_mul, hlie, hj, Lie.Derivation.ofDerivation_apply,
-    LinearMap.rTensor_tmul, ← TensorProduct.add_tmul, TensorProduct.smul_tmul',
-    TensorProduct.smul_tmul', ← TensorProduct.add_tmul, Derivation.coeFn_coe, smul_eq_mul,
-    smul_eq_mul]
+  simp only [ExtendScalars.bracket_tmul, one_mul, hlie, hj, Lie.Derivation.ofDerivation_apply,
+    LinearMap.rTensor_tmul, Derivation.coeFn_coe, TensorProduct.smul_tmul',
+    ← TensorProduct.add_tmul, smul_eq_mul]
+  congr 1
   push_cast
-  ring_nf
+  ring
 
 /-- **The infinitesimal pullback in homogeneous coordinates.** The coordinate `u i` of an
 eigenvector `p i` of `ad (h / 2)` with eigenvalue `d i` is carried to
@@ -321,10 +322,11 @@ theorem operPullback_eq_add_smul_operLieDeriv {δ : Derivation K B B} {σ : B �
   | zero => simp only [map_zero, smul_zero, lie_zero, add_zero]
   | add y z hy hz => simp only [map_add, lie_add, smul_add, hy, hz]; abel
   | tmul j u x hx' =>
-    rw [gradedPullback_tmul_of_mem hρ σ v hx', smul_ofDerivation_add_tmul δ hx',
-      TensorProduct.smul_tmul', TensorProduct.smul_tmul', ← TensorProduct.add_tmul, smul_eq_mul,
-      smul_eq_mul, ← mul_assoc, ← Units.val_mul, ← zpow_one_add,
-      val_zpow_of_val_eq_one_add_of_sq_eq_zero hv hx, hσ, zsmul_eq_mul]
+    have hz : (v : B) * ((v ^ j : Bˣ) : B) = 1 + ((1 + j : ℤ) : B) * (ε * δ a) := by
+      rw [← Units.val_mul, ← zpow_one_add, val_zpow_of_val_eq_one_add_of_sq_eq_zero hv hx,
+        zsmul_eq_mul]
+    simp only [gradedPullback_tmul_of_mem hρ σ v hx', smul_ofDerivation_add_tmul δ hx',
+      TensorProduct.smul_tmul', ← TensorProduct.add_tmul, smul_eq_mul, ← mul_assoc (v : B), hz, hσ]
     congr 1
     push_cast
     linear_combination ((1 + j) * δ a * a * δ u) * hε

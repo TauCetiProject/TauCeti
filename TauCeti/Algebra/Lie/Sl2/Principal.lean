@@ -327,7 +327,7 @@ theorem isInternal_eigenspace_ad_inv_two_smul_twoWeylVector_flip
     DirectSum.IsInternal fun j : ℤ ↦ (ad K L ((2 : K)⁻¹ •
       ((TauCeti.twoWeylVector (rootSystem H).flip b.flip : H) : L))).eigenspace (j : K) := by
   rw [ad_eq_toEnd]
-  refine TauCeti.isInternal_eigenspace_toEnd_inv_two_smul t fun n hn ↦ ?_
+  refine t.isInternal_eigenspace_toEnd_inv_two_smul fun n hn ↦ ?_
   rw [← ad_eq_toEnd]
   refine TauCeti.eigenspace_ad_twoWeylVector_flip_eq_bot b fun m hm ↦ ?_
   exact Int.not_even_iff_odd.2 hn ((by exact_mod_cast hm : n = 2 * m) ▸ even_two_mul m)
