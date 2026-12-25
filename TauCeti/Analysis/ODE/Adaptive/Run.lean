@@ -54,6 +54,8 @@ excluding this case before the final time.
 * `TauCeti.adaptiveRun_time_le`, `TauCeti.monotone_adaptiveRun_time`,
   `TauCeti.adaptiveRun_proposal_nonneg`, `TauCeti.adaptiveRun_proposal_le`: the accepted times
   never pass `T` and do not decrease, and the proposals stay between `0` and the cap `Hmax`.
+* `TauCeti.adaptiveStepSeq_nonneg`, `TauCeti.adaptiveStepSeq_le`: the accepted steps lie between
+  `0` and the cap `Hmax`.
 * `TauCeti.adaptiveRun_time_eq_meshNode`, `TauCeti.adaptiveRun_value_eq_oneStepSeq`: the accepted
   times and states are the mesh nodes and the numerical solution `TauCeti.oneStepSeq` of the
   one-step method for the accepted step sequence.
@@ -441,6 +443,20 @@ theorem adaptiveStepSeq_nonneg (hθ : 0 ≤ θ) (hHmax : 0 ≤ Hmax)
     (hP : ∀ t u h, 0 ≤ h → 0 ≤ P t u h) (hp₀ : 0 ≤ s₀.proposal) (n : ℕ) :
     0 ≤ adaptiveStepSeq Φ w P θ T Hmax s₀ n :=
   sub_nonneg.mpr (monotone_adaptiveRun_time hθ hHmax hP hp₀ n.le_succ)
+
+/-- Under the hypotheses of `TauCeti.adaptiveRun_proposal_nonneg`, if moreover `θ ≤ 1` and the
+initial proposal is at most the cap `Hmax`, then the accepted steps of the run are at most
+`Hmax`. -/
+theorem adaptiveStepSeq_le (hθ : 0 ≤ θ) (hθ1 : θ ≤ 1) (hP : ∀ t u h, 0 ≤ h → 0 ≤ P t u h)
+    (hp₀ : 0 ≤ s₀.proposal) (hH₀ : s₀.proposal ≤ Hmax) (n : ℕ) :
+    adaptiveStepSeq Φ w P θ T Hmax s₀ n ≤ Hmax := by
+  have hHmax := hp₀.trans hH₀
+  rcases lt_or_ge (adaptiveRun Φ w P θ T Hmax s₀ n).time T with hs | hs
+  · rw [adaptiveStepSeq_of_lt hs]
+    exact (acceptedStep_le_firstTrial hθ hθ1 (AdaptiveState.firstTrial_nonneg
+      (adaptiveRun_proposal_nonneg hθ hHmax hP hp₀ n) hs.le)).trans
+      ((AdaptiveState.firstTrial_le_proposal _ _).trans (adaptiveRun_proposal_le hH₀ n))
+  · rwa [adaptiveStepSeq_of_le hs]
 
 /-- The accepted times of the run are the nodes of the mesh with first node `s₀.time` and the
 accepted step sequence. -/
