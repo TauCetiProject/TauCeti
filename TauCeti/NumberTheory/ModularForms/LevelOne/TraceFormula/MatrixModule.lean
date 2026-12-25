@@ -242,11 +242,11 @@ theorem repsRightMul_injOn (hn : n ≠ 0) (g : SL(2, ℤ)) :
   exact (FixedDetMatrices.eq_of_smul_eq_of_mem_reps hB hA
     (FixedDetMatrices.toGL_injective hn hAB).symm).symm
 
-open scoped Classical in
 /-- Right multiplication by `g⁻¹` permutes the `SL(2, ℤ)`-orbits of determinant-`n` matrices: the
 representatives of the right translates of `FixedDetMatrices.reps n` are again all of
 `FixedDetMatrices.reps n`. -/
-theorem image_repsRightMul_reps (hn : n ≠ 0) (g : SL(2, ℤ)) :
+theorem image_repsRightMul_reps [DecidableEq (FixedDetMatrix (Fin 2) ℤ n)] (hn : n ≠ 0)
+    (g : SL(2, ℤ)) :
     (FixedDetMatrices.reps n).toFinset.image (repsRightMul hn g) =
       (FixedDetMatrices.reps n).toFinset := by
   refine Finset.eq_of_subset_of_card_le ?_ (Finset.card_image_of_injOn ?_).ge

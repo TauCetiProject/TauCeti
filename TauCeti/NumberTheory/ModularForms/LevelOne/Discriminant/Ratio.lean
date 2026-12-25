@@ -41,9 +41,7 @@ fixed by a matrix `A` of prime determinant `p`, the ratios of the other `p` orbi
 `(-1) ^ (p + 1) (c τ + d) ¹²` at `τ`
 (`TauCeti.ModularForm.exists_mem_reps_prod_erase_discriminantRatio_eq`). For instance, at an
 imaginary quadratic point `τ`, if `π = c τ + d` is the multiplier of `A`, with conjugate `π'` and
-norm `p = π π'`, the ratio of `A` at `τ` is `π' ¹²` and the other `p` ratios multiply to `± π ¹²`:
-modulo a prime above `p` dividing `π` but not `π'`, the ratios single out the orbit of `A` among
-the `p + 1` cyclic `p`-isogenies.
+norm `p = π π'`, the ratio of `A` at `τ` is `π' ¹²` and the other `p` ratios multiply to `± π ¹²`.
 
 ## References
 
@@ -73,18 +71,14 @@ noncomputable def discriminantRatio (A : FixedDetMatrix (Fin 2) ℤ n) (τ : ℍ
 theorem discriminantRatio_def (A : FixedDetMatrix (Fin 2) ℤ n) (τ : ℍ) :
     discriminantRatio A τ = n * (Δ ∣[(12 : ℤ)] toGLReal (NeZero.ne (n : ℤ)) A) τ / Δ τ := (rfl)
 
-private theorem det_toGLReal_pos (A : FixedDetMatrix (Fin 2) ℤ n) :
-    0 < (toGLReal (NeZero.ne (n : ℤ)) A).det.val := by
-  rw [det_toGLReal]
-  exact_mod_cast NeZero.pos n
-
 /-- The explicit form of the discriminant ratio:
 `φ_A(τ) = n ¹² (c τ + d)⁻¹² Δ(A τ) / Δ(τ)`. -/
 theorem discriminantRatio_apply (A : FixedDetMatrix (Fin 2) ℤ n) (τ : ℍ) :
     discriminantRatio A τ =
       (n : ℂ) ^ 12 * denom (toGLReal (NeZero.ne (n : ℤ)) A) τ ^ (-12 : ℤ) *
         (Δ (toGLReal (NeZero.ne (n : ℤ)) A • τ) / Δ τ) := by
-  have hdet := det_toGLReal_pos A
+  have hdet : 0 < (toGLReal (NeZero.ne (n : ℤ)) A).det.val :=
+    det_toGLReal_pos (by exact_mod_cast NeZero.pos n) A
   rw [discriminantRatio, _root_.ModularForm.slash_apply, det_toGLReal]
   simp only [σ, hdet, ite_true, ContinuousAlgEquiv.refl_apply, Int.cast_natCast,
     Nat.abs_cast, ofReal_natCast]
@@ -138,7 +132,9 @@ theorem discriminantRatio_apply_smul (g : SL(2, ℤ)) (A : FixedDetMatrix (Fin 2
   rw [discriminantRatio, discriminantRatio, toGLReal_repsRightMul, inv_inv, SlashAction.slash_mul,
     SlashAction.slash_mul, hΔ,
     _root_.ModularForm.slash_apply _ (Matrix.SpecialLinearGroup.mapGL ℝ g), hsmul, hg]
-  simp [σ]
+  simp only [zpow_ofNat, σ, SpecialLinearGroup.det_mapGL, Units.val_one, zero_lt_one, ↓reduceIte,
+    ContinuousAlgEquiv.refl_apply, abs_one, ofReal_one, Int.reduceSub, one_pow, mul_one,
+    Int.reduceNeg, _root_.zpow_neg]
   field_simp
 
 /-- **The discriminant ratio at a fixed point**: if `A τ = τ`, then

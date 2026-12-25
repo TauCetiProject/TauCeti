@@ -46,7 +46,7 @@ theorem toGLReal_smul_smul (hn : n ≠ 0) (g : SL(2, ℤ)) (A : FixedDetMatrix (
 holomorphic. -/
 theorem mdifferentiable_toGLReal_smul (hn : 0 < n) (A : FixedDetMatrix (Fin 2) ℤ n) :
     MDiff fun τ : ℍ ↦ toGLReal hn.ne' A • τ :=
-  mdifferentiable_smul (by rw [det_toGLReal]; exact_mod_cast hn)
+  mdifferentiable_smul (det_toGLReal_pos hn A)
 
 /-- The ratio `a / d` of the diagonal entries of a representative `(a b; 0 d)` of positive
 determinant, as a positive real number. -/
@@ -68,11 +68,8 @@ theorem toGLReal_smul_eq_vadd_smul (hn : 0 < n) {A : FixedDetMatrix (Fin 2) ℤ 
     toGLReal hn.ne' A • τ = ((A.val 0 1 / A.val 1 1 : ℝ)) +ᵥ (repsScale hn hA • τ) := by
   have hd : ((A.val 1 1 : ℝ) : ℂ) ≠ 0 := by
     exact_mod_cast (pos_val_one_one_of_mem_reps hn hA).ne'
-  have hdet : 0 < (toGLReal hn.ne' A).det.val := by
-    rw [det_toGLReal]
-    exact_mod_cast hn
   ext
-  rw [coe_smul_of_det_pos hdet, coe_vadd, coe_pos_real_smul, coe_repsScale]
+  rw [coe_smul_of_det_pos (det_toGLReal_pos hn A), coe_vadd, coe_pos_real_smul, coe_repsScale]
   simp only [num, denom, toGLReal_apply, hA.1, Int.cast_zero, Complex.ofReal_zero, zero_mul,
     zero_add, Complex.real_smul, Complex.ofReal_div, Complex.ofReal_intCast]
   push_cast at hd ⊢

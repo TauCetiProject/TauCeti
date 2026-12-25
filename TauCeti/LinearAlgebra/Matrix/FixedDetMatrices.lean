@@ -424,6 +424,12 @@ theorem det_toGLReal (hn : n ≠ 0) (A : FixedDetMatrix m ℤ n) :
     ((toGLReal hn A).det : ℝ) = n := by
   rw [GeneralLinearGroup.val_det_apply, coe_toGLReal, ← Int.cast_det, A.property]
 
+/-- For `0 < n`, the determinant of `toGLReal hn.ne' A` is positive. -/
+theorem det_toGLReal_pos (hn : 0 < n) (A : FixedDetMatrix m ℤ n) :
+    0 < ((toGLReal hn.ne' A).det : ℝ) := by
+  rw [det_toGLReal]
+  exact_mod_cast hn
+
 /-- Left multiplication by `g ∈ SL(m, ℤ)` becomes multiplication by its image in `GL(m, ℝ)`. -/
 theorem toGLReal_smul (hn : n ≠ 0) (g : SpecialLinearGroup m ℤ) (A : FixedDetMatrix m ℤ n) :
     toGLReal hn (g • A) = SpecialLinearGroup.mapGL ℝ g * toGLReal hn A := by
