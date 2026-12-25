@@ -26,8 +26,8 @@ every geometric sequence, so that the series converges on all of `ℂ`: every bo
 recurrence decays in this way, and so do the Fourier coefficients of an entire function.
 
 The four trigonometric series of DLMF 28.31.4–28.31.5, in `cos 2ℓz`, `cos (2ℓ + 1)z`,
-`sin (2ℓ + 1)z` and `sin (2ℓ + 2)z`, are the cases `ν ∈ {0, 1}` with `c` symmetric or antisymmetric under
-`n ↦ -ν - n`, and the recurrence becomes one of DLMF 28.31.6–28.31.9.
+`sin (2ℓ + 1)z` and `sin (2ℓ + 2)z`, are the cases `ν ∈ {0, 1}` with `c` symmetric or antisymmetric
+under `n ↦ -ν - n`, and the recurrence becomes one of DLMF 28.31.6–28.31.9.
 
 Ince's theorem on the coexistence of periodic solutions of Mathieu's equation is in
 `TauCeti.Analysis.SpecialFunctions.Mathieu.Ince`.
