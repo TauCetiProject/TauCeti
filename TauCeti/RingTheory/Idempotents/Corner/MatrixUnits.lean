@@ -11,11 +11,14 @@ public import TauCeti.RingTheory.Idempotents.Corner.Basic
 /-!
 # Matrix algebras over a corner
 
-A semiring `R` with a complete system of `n × n` matrix units `Eᵢⱼ` (`TauCeti.IsMatrixUnits`) is a
-matrix algebra over each of its diagonal corners: for every index `b`, the map
-`x ↦ (E_{bi} x E_{jb})ᵢⱼ` is an isomorphism of `R` with `Mₙ(E_{bb} R E_{bb})`, with inverse
-`(cᵢⱼ) ↦ ∑ E_{ib} cᵢⱼ E_{bj}`. Consequently, in an algebra `R` over a commutative semiring `A`, the
-map `(aᵢⱼ) ↦ ∑ aᵢⱼ Eᵢⱼ` is an isomorphism `Mₙ(A) ≃ R` exactly when the diagonal corner has rank
+An idempotent `f` and families of rows `rᵢ` and columns `cᵢ` with `rᵢ cⱼ = δᵢⱼ f` and
+`∑ cᵢ rᵢ = 1` identify an algebra `R` with matrices over `f R f`. The isomorphism
+`IsIdempotentElem.algEquivMatrixCorner` sends `x` to `(rᵢ x cⱼ)ᵢⱼ`, with inverse
+`(aᵢⱼ) ↦ ∑ cᵢ aᵢⱼ rⱼ`.
+
+For a complete system of matrix units `Eᵢⱼ` (`TauCeti.IsMatrixUnits`) and an index `b`, take
+`rᵢ = E_{bi}`, `cᵢ = E_{ib}` and `f = E_{bb}`. In an algebra `R` over a commutative semiring `A`,
+the map `(aᵢⱼ) ↦ ∑ aᵢⱼ Eᵢⱼ` is an isomorphism `Mₙ(A) ≃ R` exactly when the diagonal corner has rank
 one, in the sense that `a ↦ a E_{bb}` is a bijection of `A` onto `E_{bb} R E_{bb}`: every element
 of the corner is a scalar multiple of `E_{bb}`, and distinct scalars give distinct multiples of
 `E_{bb}`.
@@ -25,11 +28,6 @@ known to contain matrix units with rank-one diagonal corners. For a Cayley–Ham
 henselian local ring whose residual representation is absolutely irreducible, the matrix units
 are lifted from the residual matrix algebra, and the corners have rank one because the
 determinant has degree one on them.
-
-More generally, matrix units need not be given: it is enough to have an idempotent `f` and elements
-`cᵢ` (columns) and `rᵢ` (rows) with `rᵢ cⱼ = δᵢⱼ f` and `∑ cᵢ rᵢ = 1`, that is, a decomposition of
-`1` into orthogonal idempotents `cᵢ rᵢ` equivalent to `f`. Then `x ↦ (rᵢ x cⱼ)ᵢⱼ` is an isomorphism
-of `R` with `Mₙ(f R f)`.
 
 ## Main definitions
 
@@ -65,13 +63,13 @@ namespace IsIdempotentElem
 variable {A : Type*} [CommSemiring A] [Semiring R] [Algebra A R] {f : R} {c r : n → R}
 
 /-- If `rᵢ cⱼ = δᵢⱼ f` and `∑ cᵢ rᵢ = 1`, then `f` fixes each row `rᵢ`. -/
-private theorem mul_row (h : ∀ i j, r i * c j = if i = j then f else 0)
+theorem mul_row_of_mul_column_eq (h : ∀ i j, r i * c j = if i = j then f else 0)
     (hsum : ∑ i, c i * r i = 1) (i : n) : f * r i = r i := by
   conv_rhs => rw [← mul_one (r i), ← hsum, Finset.mul_sum]
   simp [← mul_assoc, h]
 
 /-- If `rᵢ cⱼ = δᵢⱼ f` and `∑ cᵢ rᵢ = 1`, then `f` fixes each column `cᵢ`. -/
-private theorem column_mul (h : ∀ i j, r i * c j = if i = j then f else 0)
+theorem column_mul_of_mul_column_eq (h : ∀ i j, r i * c j = if i = j then f else 0)
     (hsum : ∑ i, c i * r i = 1) (i : n) : c i * f = c i := by
   conv_rhs => rw [← one_mul (c i), ← hsum, Finset.sum_mul]
   simp [mul_assoc, h]
@@ -81,7 +79,8 @@ private def cornerEntry (hf : IsIdempotentElem f)
     (h : ∀ i j, r i * c j = if i = j then f else 0) (hsum : ∑ i, c i * r i = 1)
     (x : R) (i j : n) : hf.Corner :=
   ⟨r i * x * c j, (Subsemigroup.mem_corner_iff hf).2
-    ⟨by simp only [← mul_assoc, mul_row h hsum], by rw [mul_assoc, column_mul h hsum]⟩⟩
+    ⟨by simp only [← mul_assoc, mul_row_of_mul_column_eq h hsum],
+      by rw [mul_assoc, column_mul_of_mul_column_eq h hsum]⟩⟩
 
 private theorem val_cornerEntry (hf : IsIdempotentElem f)
     (h : ∀ i j, r i * c j = if i = j then f else 0) (hsum : ∑ i, c i * r i = 1)
@@ -155,7 +154,7 @@ theorem algEquivMatrixCorner_apply_mul (hf : IsIdempotentElem f)
     (h : ∀ i j, r i * c j = if i = j then f else 0) (hsum : ∑ i, c i * r i = 1)
     (i j : n) :
     hf.algEquivMatrixCorner A h hsum (c i * r j) = single i j 1 := by
-  simpa only [Corner.val_one, column_mul h hsum] using
+  simpa only [Corner.val_one, column_mul_of_mul_column_eq h hsum] using
     hf.algEquivMatrixCorner_apply_mul_val_mul (A := A) h hsum i j 1
 
 /-- The entries of the matrix of `x` are its coordinates on the columns:
@@ -190,6 +189,25 @@ section Algebra
 variable {A : Type*} [CommSemiring A] [Semiring R] [Algebra A R] {E : n → n → R}
   (hE : IsMatrixUnits E)
 
+/-- In the corner coordinates determined by matrix units and an index `b`, the lift of a
+scalar matrix is its entrywise image under the algebra map to the diagonal corner. -/
+theorem algEquivMatrixCorner_apply_liftAlgHom (b : n) (M : Matrix n n A) :
+    (hE.isIdempotentElem b).algEquivMatrixCorner A (hE.mul_eq b · · b)
+      (by simp only [hE.mul_same, hE.sum_eq_one]) (hE.liftAlgHom A M) =
+        M.map (algebraMap A _) := by
+  have hsum : ∑ i, E i b * E b i = 1 := by simp only [hE.mul_same, hE.sum_eq_one]
+  induction M using Matrix.induction_on' with
+  | h_zero => simp
+  | h_add p q hp hq => simp [hp, hq, Matrix.map_add]
+  | h_std_basis i j a =>
+    have hij :
+        (hE.isIdempotentElem b).algEquivMatrixCorner A (hE.mul_eq b · · b) hsum (E i j) =
+          single i j 1 := by
+      simpa only [hE.mul_same] using (hE.isIdempotentElem b).algEquivMatrixCorner_apply_mul
+        (A := A) (hE.mul_eq b · · b) hsum i j
+    rw [liftAlgHom_single, map_smul, hij, map_single, smul_single,
+      Algebra.algebraMap_eq_smul_one]
+
 /-- **Reconstruction from rank-one corners.** For a complete system of matrix units `E` in an
 `A`-algebra `R` and any index `b`, the map `Mₙ(A) → R`, `(aᵢⱼ) ↦ ∑ aᵢⱼ Eᵢⱼ`, is bijective, hence
 an isomorphism of `A`-algebras, if and only if `a ↦ a E_{bb}` is a bijection of `A` onto the
@@ -198,23 +216,12 @@ distinct scalars give distinct multiples of `E_{bb}`. -/
 theorem liftAlgHom_bijective_iff (b : n) :
     Function.Bijective (hE.liftAlgHom A) ↔
       Function.Bijective (algebraMap A (hE.isIdempotentElem b).Corner) := by
-  have hmul (i j : n) : E b i * E j b = if i = j then E b b else 0 :=
-    hE.mul_eq b i j b
   have hsum : ∑ i, E i b * E b i = 1 := by simp only [hE.mul_same, hE.sum_eq_one]
-  let e := (hE.isIdempotentElem b).algEquivMatrixCorner A hmul hsum
-  have he (M : Matrix n n A) : e (hE.liftAlgHom A M) = M.map (algebraMap A _) := by
-    induction M using Matrix.induction_on' with
-    | h_zero => simp
-    | h_add p q hp hq => simp [hp, hq, Matrix.map_add]
-    | h_std_basis i j a =>
-      have hij : e (E i j) = single i j 1 := by
-        simpa only [e, hE.mul_same] using
-          (hE.isIdempotentElem b).algEquivMatrixCorner_apply_mul (A := A) hmul hsum i j
-      rw [liftAlgHom_single, map_smul, hij, map_single, smul_single,
-        Algebra.algebraMap_eq_smul_one]
+  let e := (hE.isIdempotentElem b).algEquivMatrixCorner A (hE.mul_eq b · · b) hsum
   have h : ⇑(hE.liftAlgHom A) = e.symm ∘ fun M ↦ M.map (algebraMap A _) := by
     funext M
-    rw [Function.comp_apply, ← he M, AlgEquiv.symm_apply_apply]
+    rw [Function.comp_apply, ← hE.algEquivMatrixCorner_apply_liftAlgHom b M]
+    exact (e.symm_apply_apply _).symm
   rw [h, e.symm.bijective.of_comp_iff']
   refine ⟨fun hf ↦ ⟨fun a a' haa' ↦ ?_, fun c ↦ ?_⟩, fun hf ↦ ?_⟩
   · -- Compare the constant matrices with entries `a` and `a'`.

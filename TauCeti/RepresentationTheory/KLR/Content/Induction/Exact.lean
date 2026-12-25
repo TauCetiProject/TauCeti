@@ -104,7 +104,7 @@ private theorem val_val_sum_smul_shuffleVector
   refine Finset.sum_congr rfl fun u _ ↦ ?_
   rw [IsIdempotentElem.InductionBimodule.coe_toIdeal, ← op_unop (g u),
     IsIdempotentElem.InductionBimodule.val_op_smul, IsIdempotentElem.Corner.val_mul,
-    val_val_shuffleVector, unop_op]
+    val_val_shuffleVector, unop_op, AlgHom.coe_toRingHom]
   rw [mul_assoc, concatIdempotent_mul_corner_val, val_val_contentConcat]
 
 variable (P β ν)
@@ -172,7 +172,7 @@ theorem val_val_smul_inductionBimoduleShuffleBasis
       ((ω u).map psi).prod * (contentConcat P n m β ν t.unop).val.val := by
   rw [← op_unop t, IsIdempotentElem.InductionBimodule.val_op_smul,
     IsIdempotentElem.Corner.val_mul, val_val_inductionBimoduleShuffleBasis, mul_assoc,
-    concatIdempotent_mul_corner_val, unop_op]
+    concatIdempotent_mul_corner_val, unop_op, AlgHom.coe_toRingHom]
 
 open scoped Classical in
 /-- A linear combination of the shuffle basis vectors, read in `Rₙ₊ₘ`, is the sum of the

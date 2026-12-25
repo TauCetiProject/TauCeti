@@ -207,9 +207,7 @@ def contentConcatAlgEquiv (P : Parameters A k) (n m : ℕ) (hβν : Disjoint β.
     (isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
       (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner ≃ₐ[k]
         (isIdempotentElem_contentConcatIdempotent P n m β ν).Corner :=
-  let f := AlgHom.mk' (R := k) (contentConcat P n m β ν) (fun a t ↦ contentConcat_smul a t)
-  AlgEquiv.ofBijective f (by
-    simpa only [f, AlgHom.coe_mk'] using contentConcat_bijective (P := P) (n := n) (m := m) hβν)
+  AlgEquiv.ofBijective (contentConcat P n m β ν) (contentConcat_bijective hβν)
 
 @[simp]
 theorem contentConcatAlgEquiv_apply (hβν : Disjoint β.support ν.support)
