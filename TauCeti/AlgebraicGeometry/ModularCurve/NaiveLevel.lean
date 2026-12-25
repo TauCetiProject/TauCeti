@@ -924,12 +924,11 @@ theorem hasProperty_locallyOfFinitePresentation_gammaNaiveRelRepData :
     (gammaNaiveRelRepData (B := B) (N := N)).HasProperty @LocallyOfFinitePresentation :=
   hasProperty_gammaNaiveRelRepData (fun _ _ _ _ ↦ inferInstance) fun _ ↦ inferInstance
 
-/-- A naive `[Γ(N)]`-structure forces `N` to be invertible
-(`EllipticCurveGeom.IsFiberwiseInjective.natCast_residueField_ne_zero`), so each representing
-scheme of `[Γ(N)]` lies over the open set where `N` is invertible. Hence a property of morphisms
-which is stable under composition and holds for the inclusions of basic open sets holds for `[Γ(N)]`
-over `Ell/B`, over every base `B`, as soon as it holds for the representing schemes over those
-elliptic curves on whose base `N` is invertible. -/
+/-- Let `W` be a property of morphisms which respects isomorphisms, is stable under composition and
+holds for the inclusions of basic open sets. Over every base `B`, the problem `[Γ(N)]` has the
+property `W` over `Ell/B` as soon as `W` holds for the representing schemes over those elliptic
+curves on whose base `N` is invertible: each representing scheme lies over the open set where `N` is
+invertible, by `EllipticCurveGeom.IsFiberwiseInjective.natCast_residueField_ne_zero`. -/
 theorem hasProperty_gammaNaiveRelRepData_of_forall_natCast_ne_zero_imp {W : MorphismProperty Scheme.{u}}
     [W.IsStableUnderComposition] [W.RespectsIso]
     (hι : ∀ {S : Scheme.{u}} (f : Γ(S, ⊤)), W (S.basicOpen f).ι)

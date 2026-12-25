@@ -151,10 +151,12 @@ theorem comp_classify {W : EllObj B} (k : W ⟶ Z) (g : Z ⟶ X) (α : P.obj (op
   D.hom_ext_universal (by simp) (by simp)
 
 /-- The identity induces the identity. -/
+@[simp]
 theorem universalMap_id (X : EllObj B) : D.universalMap (𝟙 X) = 𝟙 _ :=
   D.hom_ext_universal (by simp) (by simp)
 
 /-- The arrows `universalMap` compose. -/
+@[reassoc (attr := simp)]
 theorem universalMap_comp_universalMap (f : X ⟶ Y) (g : Y ⟶ Z) :
     D.universalMap f ≫ D.universalMap g = D.universalMap (f ≫ g) :=
   D.classify_comp_universalMap _ _ _ |>.trans (by simp [universalMap])
@@ -173,13 +175,14 @@ theorem repBaseChange_def (f : X ⟶ Y) : D.repBaseChange f = (D.universalMap f)
 @[simp]
 theorem repBaseChange_id (X : EllObj B) : D.repBaseChange (𝟙 X) = 𝟙 (D.rep X).left := by
   rw [repBaseChange_def, D.universalMap_id]
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
   exact EllObj.id_base _
 
 /-- The morphism of representing schemes induced by a composite is the composite. -/
 @[reassoc]
 theorem repBaseChange_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
     D.repBaseChange (f ≫ g) = D.repBaseChange f ≫ D.repBaseChange g := by
-  rw [repBaseChange_def, ← D.universalMap_comp_universalMap]
+  rw [repBaseChange_def, repBaseChange_def, repBaseChange_def, ← D.universalMap_comp_universalMap]
   exact EllObj.comp_base _ _
 
 /-- The morphism induced by `f` is the identification `repIsoPullback f` with the base change along
@@ -214,6 +217,20 @@ theorem isPullback_repBaseChange (f : X ⟶ Y) :
 variable {D D'}
 
 /-! ### Functoriality in the moduli problem -/
+
+/-- The morphism of bases of `universalMap f`, followed by the base change along `k`. -/
+private theorem universalMap_comp_map_base (f : X ⟶ Y) {T : Over Y.base} (k : D.rep Y ⟶ T) :
+    (D.universalMap f ≫ Y.baseChangeFunctor.map k).base = D.repBaseChange f ≫ k.left := by
+  rw [EllObj.comp_base, EllObj.baseChangeFunctor_map_base, repBaseChange_def]
+  -- both sides are now the same, since the base of `Y.baseChangeFunctor.obj T` is `T.left`
+  rfl
+
+/-- The morphism of bases of the base change along `k`, followed by `universalMap f`. -/
+private theorem map_comp_universalMap_base (f : X ⟶ Y) {T : Over X.base} (k : T ⟶ D.rep X) :
+    (X.baseChangeFunctor.map k ≫ D.universalMap f).base = k.left ≫ D.repBaseChange f := by
+  rw [EllObj.comp_base, EllObj.baseChangeFunctor_map_base, repBaseChange_def]
+  -- both sides are now the same, since the base of `X.baseChangeFunctor.obj T` is `T.left`
+  rfl
 
 /-- The morphism `𝒫_{E/S} ⟶ 𝒫'_{E/S}` of representing schemes over `S` induced by a morphism
 `φ : 𝒫 ⟶ 𝒫'` of moduli problems. On points it is `φ` (`homEquiv_comp_mapRep`). -/
@@ -272,7 +289,7 @@ theorem repBaseChange_mapRep_left (φ : P ⟶ P') (f : X ⟶ Y) :
     D'.hom_ext_universal (by simp) (by
       simp only [op_comp, Functor.map_comp_apply, map_baseChangeFunctor_map_mapRep,
         map_universalMap_universal, ← NatTrans.naturality_apply])
-  exact congrArg EllObj.Hom.base h
+  rw [← universalMap_comp_map_base, h, map_comp_universalMap_base]
 
 /-- A morphism of relatively representable moduli problems is determined by the morphisms of
 representing schemes which it induces. -/
@@ -291,7 +308,8 @@ private theorem universalMap_baseChangeFunctor_map (η : ∀ X, D.rep X ⟶ D'.r
       D.repBaseChange f ≫ (η Y).left = (η X).left ≫ D'.repBaseChange f) (f : X ⟶ Y) :
     D.universalMap f ≫ Y.baseChangeFunctor.map (η Y) =
       X.baseChangeFunctor.map (η X) ≫ D'.universalMap f :=
-  EllObj.hom_ext_of_comp (Y.baseChangeFunctorHom _) (by simp) (hη f)
+  EllObj.hom_ext_of_comp (Y.baseChangeFunctorHom _) (by simp) <| by
+    rw [universalMap_comp_map_base, hη f, map_comp_universalMap_base]
 
 /-- The **morphism of moduli problems given by morphisms of representing schemes**: a family of
 morphisms `𝒫_{E/S} ⟶ 𝒫'_{E/S}` over `S`, compatible with the morphisms induced by arrows of `Ell/B`,

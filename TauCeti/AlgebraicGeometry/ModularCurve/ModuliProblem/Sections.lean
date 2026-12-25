@@ -168,7 +168,8 @@ theorem ofCartesianFamilyEquiv_app {P : ModuliProblem B} {D : P.RelRepData}
     (F.map (X.baseChangeFunctorHom (D'.rep X)))
   rw [← F.map_comp, ha, F.map_id, Category.comp_id, hα,
     ofCartesianFamilyEquiv_universal_comp_map] at h
-  exact h.trans (Category.comp_id _)
+  -- the morphism of bases of `X.baseChangeFunctor.map k` is `k.left` by definition
+  exact (h.trans (Category.comp_id _)).trans (EllObj.comp_base _ _)
 
 /-- The morphism of representing schemes of the moduli problem of sections induced by an arrow `f`
 is `F f`. -/
