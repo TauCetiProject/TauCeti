@@ -266,7 +266,7 @@ variable {k' l' : ℕ}
 
 /-- Annihilators reverse containment of two subbundles, also when their ranks differ. -/
 @[simp]
-theorem baseChangeDualEquiv_le_iff (h : ∀ p, rankAtStalk (R := R) M p = k + l)
+theorem toSubmodule_baseChangeDualEquiv_le_iff (h : ∀ p, rankAtStalk (R := R) M p = k + l)
     (h' : ∀ p, rankAtStalk (R := R) M p = k' + l')
     (N : G(k, A ⊗[R] M; A)) (P : G(k', A ⊗[R] M; A)) :
     (baseChangeDualEquiv A h' P).toSubmodule ≤ (baseChangeDualEquiv A h N).toSubmodule ↔

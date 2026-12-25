@@ -49,6 +49,6 @@ theorem incidenceLocus_baseChangeDualEquiv (h : ∀ p, rankAtStalk (R := R) M p 
   rw [← incidenceLocus_map f (baseChangeDualEquiv A h' P) (baseChangeDualEquiv A h N),
     ← incidenceLocus_map f N P, ← baseChangeDualEquiv_map h' f P,
     ← baseChangeDualEquiv_map h f N, incidenceLocus_eq_bot_iff, incidenceLocus_eq_bot_iff]
-  exact baseChangeDualEquiv_le_iff h h' _ _
+  exact toSubmodule_baseChangeDualEquiv_le_iff h h' _ _
 
 end Module.Grassmannian
