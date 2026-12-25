@@ -88,12 +88,7 @@ theorem additionMorphism_comp_of_isPullback {R R' : Type u} [CommRing R] [CommRi
   -- change morphism along `φ`
   obtain ⟨φ, rfl⟩ : ∃ φ : R' →+* R, Spec.map (CommRingCat.ofHom φ) = ψ :=
     ⟨(Spec.preimage ψ).hom, by simp⟩
-  have hB := W'.isPullback_projModelBaseChange φ
-  let e := hF.isoIsPullback _ _ hB
-  have he : e.hom ≫ (W'.map φ).projModelOver = W.projModelOver := hF.isoIsPullback_hom_snd _ _ hB
-  have hF' : e.hom ≫ W'.projModelBaseChange φ = F := hF.isoIsPullback_hom_fst _ _ hB
-  have h0' : W.projModelZero ≫ e.hom = (W'.map φ).projModelZero :=
-    hB.hom_ext (by simp [hF', h0, projModelZero_projModelBaseChange]) (by simp [he])
+  obtain ⟨e, he, hF', h0'⟩ := exists_iso_hom_comp_projModelBaseChange_eq hF h0
   conv_lhs => rw [← hF', ← Category.assoc, additionMorphism_comp_hom_of_iso e he h0',
     Category.assoc, additionMorphism_projModelBaseChange, ← Category.assoc]
   congr 1
