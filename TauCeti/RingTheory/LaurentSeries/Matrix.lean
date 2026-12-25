@@ -145,42 +145,33 @@ theorem coeffIdeal_pow_le (I : Ideal R) (d : ℕ) :
     rw [pow_succ, pow_succ]
     exact (Ideal.mul_mono ih le_rfl).trans (coeffIdeal_mul_le _ _)
 
-/-- Matrices with every Laurent coefficient in a fixed ideal form an additive subgroup. -/
-noncomputable def coeffMatrixSubgroup (I : Ideal R) : AddSubgroup (Matrix m n R⸨X⸩) :=
-  (coeffIdeal I).toAddSubgroup.matrix
-
 /-- All coefficients of each matrix entry belong to the ideal. -/
 def CoeffsIn (I : Ideal R) (E : Matrix m n R⸨X⸩) : Prop := ∀ i j, E i j ∈ coeffIdeal I
 
 variable {E : Matrix m n R⸨X⸩} {F : Matrix n l R⸨X⸩}
 
-@[simp] theorem mem_coeffMatrixSubgroup_iff :
-    E ∈ coeffMatrixSubgroup I ↔ CoeffsIn I E := Iff.rfl
-
 theorem coeffsIn_iff : CoeffsIn I E ↔ ∀ i j k, (E i j).coeff k ∈ I := by
   simp only [CoeffsIn, mem_coeffIdeal_iff]
 
-theorem CoeffsIn.smul (h : CoeffsIn I E) (c : R) : CoeffsIn I (c • E) := by
-  refine coeffsIn_iff.mpr fun i j k ↦ ?_
-  rw [Matrix.smul_apply, HahnSeries.coeff_smul, smul_eq_mul]
-  exact I.mul_mem_left c (coeffsIn_iff.mp h i j k)
+theorem CoeffsIn.smul (h : CoeffsIn I E) (c : R) : CoeffsIn I (c • E) :=
+  ((coeffIdeal I).restrictScalars R).matrix.smul_mem c h
 
 theorem CoeffsIn.mono {J : Ideal R} (h : CoeffsIn I E) (hIJ : I ≤ J) : CoeffsIn J E :=
   coeffsIn_iff.mpr fun i j k ↦ hIJ (coeffsIn_iff.mp h i j k)
 
 @[simp] theorem CoeffsIn.zero : CoeffsIn I (0 : Matrix m n R⸨X⸩) :=
-  (coeffMatrixSubgroup I).zero_mem
+  (coeffIdeal I).toAddSubgroup.matrix.zero_mem
 
 theorem CoeffsIn.neg (h : CoeffsIn I E) : CoeffsIn I (-E) :=
-  (coeffMatrixSubgroup I).neg_mem h
+  (coeffIdeal I).toAddSubgroup.matrix.neg_mem h
 
 theorem CoeffsIn.add {Y : Matrix m n R⸨X⸩} (h : CoeffsIn I E) (g : CoeffsIn I Y) :
     CoeffsIn I (E + Y) :=
-  (coeffMatrixSubgroup I).add_mem h g
+  (coeffIdeal I).toAddSubgroup.matrix.add_mem h g
 
 theorem CoeffsIn.sub {Y : Matrix m n R⸨X⸩} (h : CoeffsIn I E) (g : CoeffsIn I Y) :
     CoeffsIn I (E - Y) :=
-  (coeffMatrixSubgroup I).sub_mem h g
+  (coeffIdeal I).toAddSubgroup.matrix.sub_mem h g
 
 theorem CoeffsIn.laurentCoeffZero_mem (h : CoeffsIn I E) (i : m) (j : n) :
     laurentCoeffZero E i j ∈ I := by

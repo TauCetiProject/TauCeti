@@ -128,7 +128,7 @@ end
 /-- A horizontal map between square systems is invertible exactly when its
 constant coefficient is invertible, for a nilpotent ideal of perturbations and
 rescaling factors cancellable modulo that ideal. -/
-theorem isUnit_iff_isUnit_laurentCoeffZero {I : Ideal R} (hI : IsNilpotent I)
+theorem IsHorizontal.isUnit_iff_isUnit_laurentCoeffZero {I : Ideal R} (hI : IsNilpotent I)
     (hq : ∀ k : ℤ, k ≠ 0 → ∀ x : R, ((↑(q ^ k) : R) - 1) * x ∈ I → x ∈ I)
     (ha : CoeffsIn I A) (hb : CoeffsIn I B)
     (hg : IsHorizontal q (1 + B) (1 + A) G) : IsUnit G ↔ IsUnit (laurentCoeffZero G) := by

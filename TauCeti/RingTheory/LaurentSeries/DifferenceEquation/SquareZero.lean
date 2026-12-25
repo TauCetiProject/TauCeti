@@ -175,12 +175,12 @@ theorem exists_isUnit_isHorizontal_iff (hI : I ^ 2 = ⊥)
   have hc := cancel_mod_of_isUnit I hq
   constructor
   · rintro ⟨G, hu, h⟩
-    exact ⟨laurentCoeffZero G, (isUnit_iff_isUnit_laurentCoeffZero ⟨2, hI⟩ hc ha hb h).mp hu,
+    exact ⟨laurentCoeffZero G, (h.isUnit_iff_isUnit_laurentCoeffZero ⟨2, hI⟩ hc ha hb).mp hu,
       laurentCoeffZero_mul_laurentCoeffZero_eq_of_isHorizontal hI hc ha hb G h⟩
   · rintro ⟨U, hu, h⟩
     obtain ⟨G, ⟨hg, he⟩, _⟩ :=
       (existsUnique_isHorizontal_laurentCoeffZero_eq_iff hI hq ha hb U).mpr h
-    exact ⟨G, (isUnit_iff_isUnit_laurentCoeffZero ⟨2, hI⟩ hc ha hb hg).mpr (he.symm ▸ hu), hg⟩
+    exact ⟨G, (hg.isUnit_iff_isUnit_laurentCoeffZero ⟨2, hI⟩ hc ha hb).mpr (he.symm ▸ hu), hg⟩
 
 /-- A gauge reducing to the identity exists exactly when the constant terms agree. -/
 theorem exists_coeffsIn_sub_one_isHorizontal_iff (hI : I ^ 2 = ⊥)
@@ -217,7 +217,7 @@ theorem existsUnique_isUnit_isHorizontal_laurentCoeffZero_eq_one (hI : I ^ 2 = �
   have hb := ha.map_C_laurentCoeffZero
   obtain ⟨G, ⟨hg, he⟩, hu⟩ :=
       (existsUnique_isHorizontal_laurentCoeffZero_eq_iff hI hq hb ha 1).mpr (by simp)
-  exact ⟨G, ⟨(isUnit_iff_isUnit_laurentCoeffZero ⟨2, hI⟩ hc hb ha hg).mpr
+  exact ⟨G, ⟨(hg.isUnit_iff_isUnit_laurentCoeffZero ⟨2, hI⟩ hc hb ha).mpr
       (by rw [he]; exact isUnit_one),
     hg, he⟩,
     fun H h ↦ hu H h.2⟩
