@@ -111,6 +111,21 @@ theorem coe_inv_evalGL_apply (g : GL n C(X, R)) (x : X) (i j : n) :
       ((g⁻¹ : GL n C(X, R)) : Matrix n n C(X, R)) i j x :=
   (rfl)
 
+/-- The evaluation of an invertible matrix of continuous functions at `x` is its image under
+evaluation of functions at `x`. This is not a simp lemma, because `ContinuousMap.coe_evalGL_apply`
+is. -/
+theorem coe_evalGL (g : GL n C(X, R)) (x : X) :
+    (evalGL g x : Matrix n n R) = g.val.map (FunLike.evalRingHom C(X, R) x) := by
+  ext
+  simp
+
+/-- The inverse of the evaluation at `x` is the image of the inverse matrix under evaluation of
+functions at `x`. -/
+theorem coe_inv_evalGL (g : GL n C(X, R)) (x : X) :
+    ((evalGL g x)⁻¹ : GL n R).val = g⁻¹.val.map (FunLike.evalRingHom C(X, R) x) := by
+  ext
+  simp
+
 /-- An elementary matrix of continuous functions evaluates to the elementary matrix of the value
 of its coefficient. -/
 @[simp]

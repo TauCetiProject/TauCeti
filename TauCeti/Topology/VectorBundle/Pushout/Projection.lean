@@ -134,11 +134,7 @@ private def frameOfConj {Z : Type*} [TopologicalSpace Z] (A : GL (n ⊕ m) C(Z, 
     (hp : p = mulVecCLM (A.val.map (FunLike.evalRingHom C(Z, 𝕜) z) * fromBlocks 1 0 0 0 *
       A⁻¹.val.map (FunLike.evalRingHom C(Z, 𝕜) z))) : (n → 𝕜) ≃L[𝕜] p.range :=
   (rangeConjEquiv (ContinuousMap.evalGL A z)).trans <| .ofEq _ _ <| by
-    have hA : (ContinuousMap.evalGL A z).val =
-        A.val.map (FunLike.evalRingHom C(Z, 𝕜) z) := by ext; simp
-    have hA' : (ContinuousMap.evalGL A z)⁻¹.val =
-        A⁻¹.val.map (FunLike.evalRingHom C(Z, 𝕜) z) := by ext; simp
-    rw [hp, hA, hA']
+    rw [hp, ContinuousMap.coe_evalGL, ContinuousMap.coe_inv_evalGL]
 
 private theorem coe_frameOfConj {Z : Type*} [TopologicalSpace Z] (A : GL (n ⊕ m) C(Z, 𝕜)) (z : Z)
     {p : (n ⊕ m → 𝕜) →L[𝕜] (n ⊕ m → 𝕜)}
@@ -147,7 +143,7 @@ private theorem coe_frameOfConj {Z : Type*} [TopologicalSpace Z] (A : GL (n ⊕ 
     (frameOfConj A z hp w : n ⊕ m → 𝕜) =
       A.val.map (FunLike.evalRingHom C(Z, 𝕜) z) *ᵥ Sum.elim w 0 :=
   -- `ContinuousLinearEquiv.ofEq` does not change the underlying vector.
-  (coe_rangeConjEquiv_apply _ w).trans (congrArg (· *ᵥ _) (by ext; simp))
+  (coe_rangeConjEquiv_apply _ w).trans (by rw [ContinuousMap.coe_evalGL])
 
 omit [DecidableEq n] [DecidableEq m] in
 private theorem continuous_map_mulVec_elim {Z : Type*} [TopologicalSpace Z]

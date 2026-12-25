@@ -181,26 +181,6 @@ variable [CompleteSpace 𝕜] [∀ m, AddCommGroup (E m)] [∀ m, Module 𝕜 (E
   [∀ m, TopologicalSpace (E' m)] [TopologicalSpace (TotalSpace (n → 𝕜) E')]
   [FiberBundle (n → 𝕜) E'] [VectorBundle 𝕜 (n → 𝕜) E']
 
-omit [CompleteSpace 𝕜] [FiberBundle (n → 𝕜) E] [VectorBundle 𝕜 (n → 𝕜) E]
-  [FiberBundle (n → 𝕜) E'] [VectorBundle 𝕜 (n → 𝕜) E'] [Fintype n] [DecidableEq n]
-  [TopologicalSpace (TotalSpace (n → 𝕜) E)] [TopologicalSpace (TotalSpace (n → 𝕜) E')] in
-/-- If the frames `φ, φ'` of `E` and `ψ, ψ'` of `E'` have the same transition `k`, the homomorphisms
-`ψ ∘ φ⁻¹` and `ψ' ∘ φ'⁻¹` from `E` to `E'` agree. -/
-private theorem mk_comp_symm_eq_of_mk_eq {m m' : ↥(pushout i j)} {φ : (n → 𝕜) ≃L[𝕜] E m}
-    {φ' : (n → 𝕜) ≃L[𝕜] E m'} {ψ : (n → 𝕜) ≃L[𝕜] E' m} {ψ' : (n → 𝕜) ≃L[𝕜] E' m'}
-    {k : (n → 𝕜) → n → 𝕜}
-    (hφ : ∀ v, TotalSpace.mk' (n → 𝕜) m (φ v) = TotalSpace.mk' (n → 𝕜) m' (φ' (k v)))
-    (hψ : ∀ v, TotalSpace.mk' (n → 𝕜) m (ψ v) = TotalSpace.mk' (n → 𝕜) m' (ψ' (k v))) :
-    TotalSpace.mk' ((n → 𝕜) →L[𝕜] (n → 𝕜)) (E := fun m ↦ E m →L[𝕜] E' m) m
-        ((ψ : (n → 𝕜) →L[𝕜] E' m).comp (φ.symm : E m →L[𝕜] (n → 𝕜))) =
-      TotalSpace.mk' ((n → 𝕜) →L[𝕜] (n → 𝕜)) (E := fun m ↦ E m →L[𝕜] E' m) m'
-        ((ψ' : (n → 𝕜) →L[𝕜] E' m').comp (φ'.symm : E m' →L[𝕜] (n → 𝕜))) := by
-  obtain rfl : m = m' := congrArg TotalSpace.proj (hφ 0)
-  refine congrArg (TotalSpace.mk' _ m) (ContinuousLinearMap.ext fun e ↦ ?_)
-  have h := TotalSpace.mk_inj.1 (hφ (φ.symm e))
-  rw [ContinuousLinearEquiv.apply_symm_apply, ← φ'.symm_apply_eq] at h
-  simpa [h] using TotalSpace.mk_inj.1 (hψ (φ.symm e))
-
 /-- **Uniqueness of the clutched bundle.** Two vector bundles over the pushout with clutching frames
 for the same clutching function `u` are isomorphic, by linear isomorphisms of the fibres that are
 continuous in both directions on total spaces and carry the frames of the first bundle to those of
@@ -216,34 +196,28 @@ theorem exists_continuousLinearEquiv (a : ClutchingFrames i j u E)
     VectorBundle.isTopologicalAddGroup 𝕜 (n → 𝕜) E' m
   have (m : ↥(pushout i j)) : ContinuousSMul 𝕜 (E' m) :=
     VectorBundle.continuousSMul 𝕜 (n → 𝕜) E' m
-  obtain ⟨A, -, hl, hr⟩ := exists_continuous_section_pushout (i := i) (j := j)
+  obtain ⟨A, hA, hl, hr⟩ := exists_continuous_section_pushout (i := i) (j := j)
     (F := (n → 𝕜) →L[𝕜] (n → 𝕜)) (E := fun m ↦ E m →L[𝕜] E' m)
     (continuous_comp_symm_of_continuous_frame a.continuous_inl
       (ψ := fun x ↦ (a'.inl x : (n → 𝕜) →L[𝕜] E' _)) a'.continuous_inl)
     (continuous_comp_symm_of_continuous_frame a.continuous_inr
       (ψ := fun y ↦ (a'.inr y : (n → 𝕜) →L[𝕜] E' _)) a'.continuous_inr)
-    fun s ↦ mk_comp_symm_eq_of_mk_eq (a.mk_inl_eq_mk_inr s) (a'.mk_inl_eq_mk_inr s)
-  have hA (m) : ∃ e : E m ≃L[𝕜] E' m, (e : E m →L[𝕜] E' m) = A m := by
+    fun s ↦ totalSpaceMk'_comp_symm_eq_of_totalSpaceMk'_eq (a.mk_inl_eq_mk_inr s)
+      (a'.mk_inl_eq_mk_inr s)
+  have he (m) : ∃ e : E m ≃L[𝕜] E' m, (e : E m →L[𝕜] E' m) = A m := by
     obtain ⟨x, rfl⟩ | ⟨y, rfl⟩ := pushout_jointly_surjective i j m
     exacts [⟨(a.inl x).symm.trans (a'.inl x), (hl x).symm⟩,
       ⟨(a.inr y).symm.trans (a'.inr y), (hr y).symm⟩]
-  choose Φ hΦ using hA
+  choose Φ hΦ using he
   have hΦl (x v) : Φ _ (a.inl x v) = a'.inl x v := by
     rw [← ContinuousLinearEquiv.coe_coe, hΦ, hl]; simp
   have hΦr (y v) : Φ _ (a.inr y v) = a'.inr y v := by
     rw [← ContinuousLinearEquiv.coe_coe, hΦ, hr]; simp
-  refine ⟨Φ, a.isQuotientMap_totalMap.continuous_iff.2 ?_,
-    a'.isQuotientMap_totalMap.continuous_iff.2 ?_, hΦl, hΦr⟩
-  · refine a'.isQuotientMap_totalMap.continuous.congr ?_
-    rintro (q | q)
-    · rw [Function.comp_apply, totalMap_inl, totalMap_inl, hΦl]
-    · rw [Function.comp_apply, totalMap_inr, totalMap_inr, hΦr]
-  · refine a.isQuotientMap_totalMap.continuous.congr ?_
-    rintro (q | q)
-    · rw [Function.comp_apply, totalMap_inl, totalMap_inl, ← hΦl,
-        ContinuousLinearEquiv.symm_apply_apply]
-    · rw [Function.comp_apply, totalMap_inr, totalMap_inr, ← hΦr,
-        ContinuousLinearEquiv.symm_apply_apply]
+  have hΦc : Continuous fun p : TotalSpace (n → 𝕜) E ↦
+      TotalSpace.mk' (n → 𝕜) p.proj (Φ p.proj p.snd) :=
+    ((continuous_hom_bundle_iff A).1 hA).congr fun p ↦ by
+      rw [← hΦ, ContinuousLinearEquiv.coe_coe]
+  exact ⟨Φ, hΦc, continuous_bundle_symm Φ hΦc, hΦl, hΦr⟩
 
 end Unique
 

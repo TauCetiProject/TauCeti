@@ -93,6 +93,8 @@ needed.
 * `TauCeti.frame_trans_symm_eq_of_totalSpaceMk'_eq`,
   `TauCeti.eq_of_frame_comp_totalSpaceMk'_eq`: frames that agree as maps to the total space have
   the same transitions, and determine the automorphisms they are composed with.
+* `TauCeti.totalSpaceMk'_comp_symm_eq_of_totalSpaceMk'_eq`: families of maps `ψ` and frames `φ` with
+  the same transition between two points give the same homomorphism `ψ ∘ φ⁻¹`.
 * `TauCeti.exists_orthonormal_trivialization_baseSet_eq_univ_of_contractibleSpace`: for a
   finite-rank real bundle with continuous fibre metric, the trivialization can be chosen
   isometric on every fibre.
@@ -199,6 +201,26 @@ theorem frame_trans_symm_eq_of_totalSpaceMk'_eq {b b' : X} {σ₁ σ₂ : F ≃L
   obtain rfl : σ₁ = ρ₁ := ContinuousLinearEquiv.ext (funext fun v ↦ TotalSpace.mk_inj.1 (h₁ v))
   obtain rfl : σ₂ = ρ₂ := ContinuousLinearEquiv.ext (funext fun v ↦ TotalSpace.mk_inj.1 (h₂ v))
   rfl
+
+/-- Let `φ`, `φ'` be frames of `E` at the points `b` and `b'`, and `ψ`, `ψ'` linear maps from the
+model fibre to the fibres of `E'` at these points. If both pairs have the same transition `k` in the
+total space, then the homomorphisms `ψ ∘ φ⁻¹` and `ψ' ∘ φ'⁻¹` from `E` to `E'` agree in the total
+space. -/
+theorem totalSpaceMk'_comp_symm_eq_of_totalSpaceMk'_eq {F' : Type*} [AddCommMonoid F']
+    [Module 𝕜 F'] [TopologicalSpace F'] {E' : X → Type*} [∀ x, AddCommMonoid (E' x)]
+    [∀ x, Module 𝕜 (E' x)] [∀ x, TopologicalSpace (E' x)] {b b' : X} {φ : F ≃L[𝕜] E b}
+    {φ' : F ≃L[𝕜] E b'} {ψ : F →L[𝕜] E' b} {ψ' : F →L[𝕜] E' b'} {k : F → F}
+    (hφ : ∀ v, TotalSpace.mk' F b (φ v) = TotalSpace.mk' F b' (φ' (k v)))
+    (hψ : ∀ v, TotalSpace.mk' F' b (ψ v) = TotalSpace.mk' F' b' (ψ' (k v))) :
+    TotalSpace.mk' (F →L[𝕜] F') (E := fun x ↦ E x →L[𝕜] E' x) b
+        (ψ.comp (φ.symm : E b →L[𝕜] F)) =
+      TotalSpace.mk' (F →L[𝕜] F') (E := fun x ↦ E x →L[𝕜] E' x) b'
+        (ψ'.comp (φ'.symm : E b' →L[𝕜] F)) := by
+  obtain rfl : b = b' := congrArg TotalSpace.proj (hφ 0)
+  refine congrArg (TotalSpace.mk' _ b) (ContinuousLinearMap.ext fun e ↦ ?_)
+  have h := TotalSpace.mk_inj.1 (hφ (φ.symm e))
+  rw [ContinuousLinearEquiv.apply_symm_apply, ← φ'.symm_apply_eq] at h
+  simpa [h] using TotalSpace.mk_inj.1 (hψ (φ.symm e))
 
 /-- A frame at `b`, read at a point `b'` equal to `b`. -/
 private def frameCast {b b' : X} (h : b = b') (φ : F ≃L[𝕜] E b) : F ≃L[𝕜] E b' :=

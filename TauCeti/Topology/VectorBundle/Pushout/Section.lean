@@ -60,20 +60,22 @@ namespace TauCeti
 
 universe v₁ v₂ v₃
 
-variable {X Y S : CompHaus.{v₁}} {i : S ⟶ X} {j : S ⟶ Y}
-  {𝕜 : Type v₂} [NontriviallyNormedField 𝕜] {n : Type*} [Fintype n] [DecidableEq n]
-  {u : GL n C(S, 𝕜)}
+variable {X Y S : CompHaus.{v₁}} {i : S ⟶ X} {j : S ⟶ Y} {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- A pair of vectors of functions on `X` and `Y` lies in the patched module of `u` exactly when
 `u(s)` carries the first vector at `i s` to the second at `j s`, for every `s ∈ S`. -/
-theorem mem_patchedSubgroup_restrictRingHom_iff {p : (n → C(X, 𝕜)) × (n → C(Y, 𝕜))} :
-    p ∈ (restrictRingHom 𝕜 i).patchedSubgroup (restrictRingHom 𝕜 j) u ↔
-      ∀ s, (u : Matrix n n C(S, 𝕜)).map (FunLike.evalRingHom C(S, 𝕜) s) *ᵥ (fun k ↦ p.1 k (i s)) =
+theorem mem_patchedSubgroup_restrictRingHom_iff {A : Type*} [Ring A]
+    [TopologicalSpace A] [IsTopologicalRing A] {u : GL n C(S, A)}
+    {p : (n → C(X, A)) × (n → C(Y, A))} :
+    p ∈ (restrictRingHom A i).patchedSubgroup (restrictRingHom A j) u ↔
+      ∀ s, (u : Matrix n n C(S, A)).map (FunLike.evalRingHom C(S, A) s) *ᵥ (fun k ↦ p.1 k (i s)) =
         fun k ↦ p.2 k (j s) := by
   simp only [RingHom.mem_patchedSubgroup, funext_iff, ContinuousMap.ext_iff, mulVec, dotProduct,
     FunLike.coe_sum, Finset.sum_apply, mul_apply, Function.comp_apply,
     restrictRingHom_apply_apply, map_apply, FunLike.evalRingHom_apply]
   exact forall_comm
+
+variable {𝕜 : Type v₂} [NontriviallyNormedField 𝕜] {u : GL n C(S, 𝕜)}
 
 namespace ClutchingFrames
 
