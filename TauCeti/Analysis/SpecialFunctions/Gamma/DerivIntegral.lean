@@ -8,12 +8,12 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.MellinTransform
-import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.SpecialFunctions.Integrals.ComplexPower
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
@@ -28,9 +28,9 @@ integral sign any number of times, and integrated in `z` along a segment of the 
 The logarithmic moments are Mellin transforms of `(log t)ⁿ e^{-t}`, so the derivatives follow by
 induction from Mathlib's derivative of a Mellin transform, `mellin_hasDerivAt_of_isBigO_rpow`. The
 second formula is Fubini's theorem on the product of the segment and the half-line, together with
-the elementary integral of `w ↦ t^{w-1}`. The integrand on its right side has a removable
-singularity at `t = 1`, where Lean's convention gives it the value `0`; this does not affect the
-integral.
+the elementary integral of `w ↦ t^{w-1}` (`Complex.integral_segment_const_cpow`). The integrand on
+its right side has a removable singularity at `t = 1`, where Lean's convention gives it the value
+`0`; this does not affect the integral.
 
 ## Main results
 
@@ -38,7 +38,6 @@ integral.
 * `Complex.hasDerivAt_integral_log_pow_mul_exp_neg_mul_cpow`: the derivative in `z` of the `n`-th
   logarithmic moment is the `(n + 1)`-st.
 * `Complex.iteratedDeriv_Gamma_eq_integral`: the iterated derivatives of `Γ`.
-* `Complex.integral_segment_cpow_sub_one`: the integral of `w ↦ t^{w-1}` along a segment.
 * `Complex.integral_segment_Gamma`: the integral of `Γ` along a segment.
 
 ## References
@@ -117,39 +116,6 @@ theorem iteratedDeriv_Gamma_eq_integral (n : ℕ) {z : ℂ} (hz : 0 < z.re) :
       (Real.log t : ℂ) ^ k * Real.exp (-t) * (t : ℂ) ^ (w - 1)) hU
     (fun k _ _ hw => hasDerivAt_integral_log_pow_mul_exp_neg_mul_cpow k hw) hz
 
-/-- For `t ≥ 0`, `t ≠ 1`, the integral of `w ↦ t^{w-1}` along the segment from `c` to `z` is
-`(t^{z-1} - t^{c-1}) / log t`. At `t = 0` both sides are `0` by convention. -/
-theorem integral_segment_cpow_sub_one (c z : ℂ) {t : ℝ} (ht : 0 ≤ t) (ht1 : t ≠ 1) :
-    ∫ s in (0 : ℝ)..1, (t : ℂ) ^ (c + s * (z - c) - 1) * (z - c) =
-      ((t : ℂ) ^ (z - 1) - (t : ℂ) ^ (c - 1)) / Real.log t := by
-  rcases ht.eq_or_lt with rfl | ht
-  · -- both sides vanish: `0 ^ w = 0` for `w ≠ 0`, and `log 0 = 0`
-    rw [Real.log_zero, ofReal_zero, div_zero]
-    rcases eq_or_ne z c with rfl | hzc
-    · simp
-    refine (intervalIntegral.integral_congr_ae ?_).trans intervalIntegral.integral_zero
-    have hsub : {s : ℝ | c + s * (z - c) - 1 = 0}.Subsingleton := fun s hs r hr => by
-      rw [mem_ofPred_eq] at hs hr
-      have h : ((s : ℂ) - r) * (z - c) = 0 := by linear_combination hs - hr
-      simpa [sub_eq_zero, hzc] using h
-    filter_upwards [hsub.countable.ae_notMem volume] with s hs _
-    rw [zero_cpow hs, zero_mul]
-  have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht.ne'
-  have hlog : (Real.log t : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.log_ne_zero_of_pos_of_ne_one ht ht1)
-  have hd (s : ℝ) : HasDerivAt (fun s : ℝ => (t : ℂ) ^ (c + s * (z - c) - 1) / Real.log t)
-      ((t : ℂ) ^ (c + s * (z - c) - 1) * (z - c)) s := by
-    have h := ((((((hasDerivAt_id (s : ℂ)).mul_const (z - c)).const_add c).sub_const 1).const_cpow
-      (c := (t : ℂ)) (Or.inl ht0)).div_const (Real.log t : ℂ)).comp_ofReal
-    refine h.congr_deriv ?_
-    rw [← ofReal_log ht.le, id]
-    field_simp
-  have hc : Continuous fun s : ℝ => (t : ℂ) ^ (c + s * (z - c) - 1) * (z - c) :=
-    ((by fun_prop : Continuous fun s : ℝ => c + s * (z - c) - 1).const_cpow (Or.inl ht0)).mul
-      continuous_const
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ => hd s)
-    (hc.intervalIntegrable 0 1), ← sub_div]
-  simp
-
 /-- The integrand of the double integral of `(w, t) ↦ t^{w-1} e^{-t}` over a segment of the right
 half-plane and `(0, ∞)` is integrable on the product. -/
 private theorem integrable_segment_cpow_mul_exp_neg {c z : ℂ} (hc : 0 < c.re) (hz : 0 < z.re) :
@@ -205,7 +171,9 @@ theorem integral_segment_Gamma {c z : ℂ} (hc : 0 < c.re) (hz : 0 < z.re) :
       fun t => ((t : ℂ) ^ (z - 1) - (t : ℂ) ^ (c - 1)) / Real.log t * Real.exp (-t) := by
     filter_upwards [ae_restrict_mem measurableSet_Ioi,
       ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with t ht ht1
-    rw [intervalIntegral.integral_mul_const, integral_segment_cpow_sub_one c z (le_of_lt ht) ht1]
+    have h := integral_segment_const_cpow (c - 1) (z - 1) (a := t) (ofReal_ne_one.2 ht1)
+    simp only [sub_sub_sub_cancel_right, sub_add_eq_add_sub, ← ofReal_log (le_of_lt ht)] at h
+    rw [intervalIntegral.integral_mul_const, h]
   refine ⟨Integrable.congr ?_ hinner, ?_⟩
   · simpa only [intervalIntegral.integral_of_le zero_le_one, uIoc_of_le zero_le_one,
       Function.uncurry_apply_pair] using hint.integral_prod_right
@@ -213,11 +181,7 @@ theorem integral_segment_Gamma {c z : ℂ} (hc : 0 < c.re) (hz : 0 < z.re) :
   refine intervalIntegral.integral_congr fun s hs => ?_
   rw [uIcc_of_le zero_le_one] at hs
   have hre : 0 < (c + s * (z - c)).re := by
-    have h : (c + s * (z - c)).re = (1 - s) * c.re + s * z.re := by simp [mul_re]; ring
-    rw [h]
-    rcases hs.1.eq_or_lt with rfl | hs0
-    · simpa using hc
-    · exact add_pos_of_nonneg_of_pos (mul_nonneg (by linarith [hs.2]) hc.le) (mul_pos hs0 hz)
+    simpa only [real_smul, mem_ofPred_eq] using (convex_halfSpace_re_gt 0).add_smul_sub_mem hc hz hs
   simp only [Gamma_eq_integral hre, GammaIntegral]
   rw [← integral_mul_const]
   exact integral_congr_ae (Eventually.of_forall fun t => by ring)
