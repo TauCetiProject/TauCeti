@@ -84,7 +84,7 @@ theorem degreeValuation_of_not_prime {p : ℕ} (hp : ¬p.Prime) (χ : G → K) :
 @[simp]
 theorem degreeValuation_linear {G K : Type*} [Monoid G] [Semiring K] [CharZero K] (p : ℕ)
     (χ : G →* Kˣ) : degreeValuation p (fun g ↦ (χ g : K)) = 0 := by
-  rw [degreeValuation_eq (n := 1) (by simp), Nat.factorization_one, Finsupp.zero_apply]
+  rw [degreeValuation_eq (n := 1) (by simp), Nat.factorization_one, zero_apply]
 
 end DegreeValuation
 

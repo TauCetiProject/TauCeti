@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Characters
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Defect.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Principal
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.RepresentationTheory.GroupAlgebra.Block.Defect.Principal
 import TauCeti.RepresentationTheory.GroupAlgebra.Block.Defect.ScalarExtension
 import TauCeti.RepresentationTheory.GroupAlgebra.Block.PGroup

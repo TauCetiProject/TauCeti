@@ -639,10 +639,10 @@ theorem smul_two_sub_ρ_sub_ρ_sq (hu : 3 * u = 1) :
 /-- `1 - (1 + ρ + ρ²)/3 = (2 - ρ - ρ²)/3` is a block idempotent of `ℤ₂[S₃]`. -/
 theorem isBlockIdempotent_one_sub_smulRotationSumS₃ (hu : 3 * u = 1) :
     IsBlockIdempotent (1 - smulRotationSumS₃ u) := by
-  rw [← isBlockIdempotent_centerMapRingHom_toZMod_iff
-    (isIdempotentElem_smulRotationSumS₃ hu).one_sub,
-    centerMapRingHom_one_sub_smulRotationSumS₃ _ hu]
-  exact isBlockIdempotent_blockTwoS₃
+  refine (isBlockIdempotent_centerMapRingHom_toZMod_iff
+    (isIdempotentElem_smulRotationSumS₃ hu).one_sub).1 ?_
+  have h := centerMapRingHom_one_sub_smulRotationSumS₃ PadicInt.toZMod hu
+  exact h ▸ isBlockIdempotent_blockTwoS₃
 
 /-- The ordinary idempotents `(1 ± t)/2` of `ℚ₂[C₂]` are not in `ℤ₂[C₂]`: no `x ∈ ℤ₂[C₂]`
 satisfies `2 x = 1 + t` or `2 x = 1 - t`, since the coefficient of `1` would be `1/2`. -/
