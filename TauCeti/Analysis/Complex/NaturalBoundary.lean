@@ -35,25 +35,26 @@ Weierstrass theorem `TauCeti.exists_holomorphic_with_zero_orders`. The points of
 meromorphic at `ξ` agreeing with `f` on `C` would have zeros of order one at these points, whereas
 near `ξ` every point other than `ξ` has meromorphic order `0` or `⊤` for `F`
 (`MeromorphicAt.eventually_meromorphicOrderAt_eq_zero_or_eq_top`). This is
-`TauCeti.HasNaturalBoundary.of_forall_exists_dist_lt`, which applies to any function whose zero
-set, counted without multiplicity, is such a net.
+`TauCeti.HasNaturalBoundary.of_forall_exists_dist_lt`, which applies to any function with a zero or
+pole of finite nonzero order at every point of such a set `S`.
 
 Two consequences hold for an arbitrary open preconnected `D`, such as a disk, that is not contained
 in `Ω`. No function meromorphic on `D` agrees with `f` on any component of `D ∩ Ω`, since the
 closure of each such component meets `D \ Ω`
-(`TauCeti.HasNaturalBoundary.not_eventuallyEq_of_isPreconnected`). And no function meromorphic on
-`D` agrees with `f` on a punctured neighbourhood of a point of `D ∩ Ω`: the identity principle
-on the component of `D ∩ Ω` containing that point would extend the agreement to the whole
-component (`TauCeti.HasNaturalBoundary.subset_of_eventuallyEq`). In particular a disk centred in
-`Ω` on which a meromorphic germ of `f` continues lies in `Ω`, and `f` extends meromorphically to no
-connected open set strictly larger than `Ω`.
+(`TauCeti.HasNaturalBoundary.not_eventuallyEq_of_isPreconnected`). If moreover `f` is meromorphic
+on `Ω`, then no function meromorphic on `D` agrees with `f` on a punctured neighbourhood of a point
+of `D ∩ Ω`: the identity principle on the component of `D ∩ Ω` containing that point would extend
+the agreement to the whole component (`TauCeti.HasNaturalBoundary.subset_of_eventuallyEq`). In
+particular, for such `f`, a disk centred in `Ω` on which a meromorphic germ of `f` continues lies in
+`Ω`, and, if `Ω` is nonempty, `f` extends meromorphically to no connected open set strictly larger
+than `Ω`.
 
 ## Main results
 
 * `TauCeti.HasNaturalBoundary`: no meromorphic continuation across any local boundary branch.
 * `TauCeti.HasNaturalBoundary.not_eventuallyEq`: the defining property, as an eliminator.
-* `TauCeti.HasNaturalBoundary.of_forall_exists_dist_lt`: a function with zeros of finite positive
-  order on a set coming closer to each point of `Ω` than `Ωᶜ` does has a natural boundary.
+* `TauCeti.HasNaturalBoundary.of_forall_exists_dist_lt`: a function with zeros or poles of finite
+  nonzero order on a set coming closer to each point of `Ω` than `Ωᶜ` does has a natural boundary.
 * `TauCeti.exists_differentiableOn_hasNaturalBoundary`: on every open `Ω ⊆ ℂ`, some function
   holomorphic on `Ω` has a natural boundary.
 * `TauCeti.exists_holomorphic_no_meromorphic_boundary_germ`: the same, stated for disks centred at
@@ -156,7 +157,8 @@ theorem exists_differentiableOn_hasNaturalBoundary {Ω : Set ℂ} (hΩ : IsOpen 
   obtain ⟨f, hf, hord⟩ := exists_holomorphic_with_zero_orders hΩ m
   have hord₁ (y : ℂ) (hy : y ∈ S) : meromorphicOrderAt f y = 1 := by
     have hfy : AnalyticAt ℂ f y := hf.analyticAt (hΩ.mem_nhds (hSΩ hy))
-    have hm : m y = 1 := indicator_of_mem hy _
+    have hm : m y = 1 := by
+      simp [m, Function.locallyFinsuppWithin.coe_mk, indicator_of_mem hy]
     simp [hfy.meromorphicOrderAt_eq, hord y (hSΩ hy), hm]
   exact ⟨f, hf, .of_forall_exists_dist_lt hΩ hS (fun y hy ↦ by simp [hord₁ y hy])
     (fun y hy ↦ by simp [hord₁ y hy])⟩
