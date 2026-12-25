@@ -101,6 +101,12 @@ theorem prod_pow_apply_qInteger [CommSemiring R] {φ : R →+* R} {q : R} {p : �
 theorem qInteger_mul_sub_one [Ring R] (q : R) (n : ℕ) : qInteger q n * (q - 1) = q ^ n - 1 :=
   geom_sum_mul q n
 
+/-- `[n]_q ≡ n` modulo `q - 1`, in every ring. -/
+theorem sub_one_dvd_qInteger_sub_natCast [Ring R] (q : R) (n : ℕ) : q - 1 ∣ qInteger q n - n := by
+  have h : qInteger q n - n = ∑ i ∈ range n, (q ^ i - 1) := by
+    simp [qInteger_eq_sum, sum_sub_distrib]
+  exact h ▸ dvd_sum fun i _ ↦ sub_one_dvd_pow_sub_one q i
+
 /-- The difference of two powers of `q` factors through a `q`-integer: for `m ≤ k`,
 `q ^ m - q ^ k = (1 - q) · q ^ m · [k - m]_q`, in every ring. -/
 theorem pow_sub_pow_eq_one_sub_mul_pow_mul_qInteger [Ring R] (q : R) {m k : ℕ} (h : m ≤ k) :
