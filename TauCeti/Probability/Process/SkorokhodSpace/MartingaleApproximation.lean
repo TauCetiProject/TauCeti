@@ -21,8 +21,10 @@ on `i` and adapted to filtrations `F i`, and let `f : E → ℝ` be bounded and 
 real paths `f (X i)` are tight for the J1 topology
 (`TauCeti.Cadlag.isTightMeasureSet_map_of_isMartingaleApproximable`). In particular this holds for
 every `f` in an algebra of bounded continuous functions all of which are such uniform limits, which
-is the form given by Ethier and Kurtz. The conclusion concerns each process `f (X i)`, not the paths
-`X i` themselves, which may fail to be tight.
+is the real-valued case of the theorem of Ethier and Kurtz. They also prove joint tightness of the
+paths `(f_1, …, f_k) (X i)`, for `1 ≤ k ≤ ∞` and `f_1, f_2, …` in the algebra, which is not covered
+here. The conclusion concerns each process `f (X i)`, not the paths `X i` themselves, which may fail
+to be tight.
 
 The proof verifies Aldous's criterion, whose condition on the increments is
 `TauCeti.IsMartingaleApproximable.exists_forall_measure_le_dist_le`. Neither the filtrations nor the
@@ -46,11 +48,12 @@ variable {E ι : Type*} [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurabl
   {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)} {F : ∀ i, Filtration ℝ≥0 (m i)}
   {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)] {X : ∀ i, Ω i → Cadlag E}
 
-/-- **Tightness through martingale approximations** (Ethier and Kurtz, Chapter 3, Theorem 9.4). Let
-`X i` be random càdlàg paths in `E`, on probability spaces which may depend on `i` and adapted to
-filtrations `F i`. If a bounded continuous function `f` and its square are both uniform limits of
-bounded continuous functions `g` for which the family of processes `g (X i)` is martingale
-approximable, then the laws of the paths `f (X i)` form a tight set for the J1 topology. -/
+/-- **Tightness through martingale approximations** (the real-valued case of Ethier and Kurtz,
+Chapter 3, Theorem 9.4). Let `X i` be random càdlàg paths in `E`, on probability spaces which may
+depend on `i` and adapted to filtrations `F i`. If a bounded continuous function `f` and its square
+are both uniform limits of bounded continuous functions `g` for which the family of processes
+`g (X i)` is martingale approximable, then the laws of the paths `f (X i)` form a tight set for the
+J1 topology. -/
 theorem isTightMeasureSet_map_of_isMartingaleApproximable
     (hX : ∀ i, Adapted (F i) fun t ω ↦ X i ω t) {f : E →ᵇ ℝ}
     (hf : f ∈ closure {g : E →ᵇ ℝ | IsMartingaleApproximable F μ fun i t ω ↦ g (X i ω t)})

@@ -39,7 +39,7 @@ public noncomputable section
 
 namespace TauCeti.Examples.SkorokhodMartingaleApproximation
 
--- Ethier and Kurtz state the theorem for an algebra of functions.
+-- The real-valued case as Ethier and Kurtz state it, for an algebra of functions.
 example {E ι : Type*} [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
     {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)} {F : ∀ i, Filtration ℝ≥0 (m i)}
     {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)] {X : ∀ i, Ω i → Cadlag E}
