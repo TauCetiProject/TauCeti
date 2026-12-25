@@ -766,19 +766,6 @@ theorem Splits.C_coeff_zero_mul_reverse_of_roots_map_div {K : Type*} [Field K] {
     exact congrArg _ (congrArg _ (Multiset.map_congr rfl fun α _ => by
       simpa using reverse_X_sub_C_pow α 1))
   rw [hrev]
-  rcases eq_or_ne q 0 with rfl | -
-  · -- a polynomial with `f(0) ≠ 0` and roots stable under `α ↦ 0` has no root
-    have hroots : f.roots = 0 := by
-      refine Multiset.eq_zero_of_forall_notMem fun α hα => h0 ?_
-      have hα0 := hα
-      rw [← h] at hα0
-      obtain ⟨β, -, hβ⟩ := Multiset.mem_map.1 hα0
-      rw [zero_div] at hβ
-      subst hβ
-      rw [coeff_zero_eq_eval_zero]
-      exact (mem_roots'.1 hα).2
-    rw [hroots, Multiset.map_zero, Multiset.prod_zero, mul_one, C_0, zero_mul, comp_zero,
-      ← coeff_zero_eq_eval_zero, mul_comm]
   have hfac := hf.eq_C_mul_prod_roots_of_coeff_zero_ne_zero h0
   have hcomp : f.comp (C q * X) =
       C (f.coeff 0) * (f.roots.map fun α => 1 - C α * X).prod := by

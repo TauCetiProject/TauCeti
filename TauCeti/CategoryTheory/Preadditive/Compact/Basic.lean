@@ -92,6 +92,11 @@ theorem isCompactForCoproducts_iff_of_iso {G G' : C} (e : G ≅ G') :
     IsCompactForCoproducts G ↔ IsCompactForCoproducts G' :=
   ⟨fun h ↦ h.of_iso e, fun h ↦ h.of_iso e.symm⟩
 
+/-- The class of compact objects is closed under isomorphisms. -/
+instance isClosedUnderIsomorphisms_isCompactForCoproducts :
+    ObjectProperty.IsClosedUnderIsomorphisms (IsCompactForCoproducts (C := C)) where
+  of_iso e h := h.of_iso e
+
 section Comparison
 
 variable {J : Type w} (G : C) (X : J → C) [HasCoproduct X]
