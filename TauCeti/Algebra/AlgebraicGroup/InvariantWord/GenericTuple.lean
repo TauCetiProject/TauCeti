@@ -72,15 +72,6 @@ omit [Finite ι] in
 theorem genericTuple_right (s : ι → Q) (i : ι) : (genericTuple φ hφ s i).right = s i :=
   (rfl)
 
-/-- The normal coordinate of the image of a point under a homomorphism of value algebras is the
-image of its normal coordinate. -/
-theorem points_map_left {R S : CommAlgCat.{a} k} (f : R ⟶ S)
-    (y : (points (pointsFunctor (H := H)) φ hφ).obj R) :
-    ((points (pointsFunctor (H := H)) φ hφ).map f y).left = AlgHom.mapValue f.hom y.left := by
-  -- A term, because `rw` cannot see through the `GrpCat` carrier of `points`.
-  exact (congrArg SemidirectProduct.left (GrpCat.semidirectProductFunctor_map_apply ..)).trans
-    (HopfAlgebra.pointsFunctor_map_eq_mapValue f y.left)
-
 /-- Each tuple is the image of the generic tuple with the same component in `Q`. -/
 theorem exists_map_genericTuple_eq {R : CommAlgCat.{a} k} {s : ι → Q}
     {x : ι → (points (pointsFunctor (H := H)) φ hφ).obj R} (hx : ∀ i, (x i).right = s i) :
@@ -89,7 +80,9 @@ theorem exists_map_genericTuple_eq {R : CommAlgCat.{a} k} {s : ι → Q}
   have := Fintype.ofFinite ι
   refine ⟨CommAlgCat.ofHom ((tupleEval fun i ↦ (x i).left).comp
     (Shrink.algEquiv k _).toAlgHom), funext fun i ↦ SemidirectProduct.ext ?_ (hx i).symm⟩
-  refine (points_map_left _ _).trans ((AlgHom.mapValue_mapValue _ _ _).trans ?_)
+  refine (points_map_left _ _ _ _ _).trans <|
+    (HopfAlgebra.pointsFunctor_map_eq_mapValue _ _).trans <|
+      (AlgHom.mapValue_mapValue _ _ _).trans ?_
   rw [CommAlgCat.hom_ofHom, AlgHom.comp_assoc, AlgEquiv.comp_symm, AlgHom.comp_id]
   exact mapValue_tupleEval_univTuple _ i
 
@@ -102,8 +95,11 @@ theorem hom_ext_genericTuple {R : CommAlgCat.{a} k} {s : ι → Q}
   have e : f.hom.comp (Shrink.algEquiv k _).symm.toAlgHom =
       g.hom.comp (Shrink.algEquiv k (⨂[k] _ : ι, H)).symm.toAlgHom := by
     refine PiTensorProduct.algHom_ext fun i ↦ ?_
-    have hi := congrArg (fun x ↦ x.left.ofConv) (congrFun h i)
-    simp only [Function.comp_apply, points_map_left] at hi
+    have hl := (points_map_left (pointsFunctor (H := H)) φ hφ f (genericTuple φ hφ s i)).symm.trans
+      ((congrArg SemidirectProduct.left (congrFun h i)).trans
+        (points_map_left (pointsFunctor (H := H)) φ hφ g (genericTuple φ hφ s i)))
+    have hi := congrArg WithConv.ofConv ((HopfAlgebra.pointsFunctor_map_eq_mapValue f _).symm.trans
+      (hl.trans (HopfAlgebra.pointsFunctor_map_eq_mapValue g _)))
     simpa only [genericTuple_left, AlgHom.mapValue_apply, ofConv_toConv, ← AlgHom.comp_assoc,
       univTuple_ofConv] using hi
   apply CommAlgCat.hom_ext

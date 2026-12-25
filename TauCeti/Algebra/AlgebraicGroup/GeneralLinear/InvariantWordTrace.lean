@@ -67,81 +67,75 @@ variable {k : Type u} [CommRing k] {Q : Type v} [Group Q] {d n : ℕ}
 
 section Trace
 
-variable (hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (f : R ⟶ T) (q : Q)
-  (x : (pointsFunctor (H := coordinateHopfAlgebra k d)).obj R),
-  (pointsFunctor (H := coordinateHopfAlgebra k d)).map f ((1 : Q →* MulAut _) q x) =
-    (1 : Q →* MulAut _) q ((pointsFunctor (H := coordinateHopfAlgebra k d)).map f x))
-
-/-- Conjugation by an element of the normal factor keeps the acting coordinate. -/
-private theorem conj_inl_right' {N : Type*} [Group N] {φ : Q →* MulAut N} (g : N)
-    (y : N ⋊[φ] Q) : (MulAut.conj (SemidirectProduct.inl g) y).right = y.right := by
-  simp
-
-/-- Conjugation by an element of the normal factor, when the action is trivial. -/
-private theorem conj_inl_left_of_one {N : Type*} [Group N] (g : N)
-    (y : N ⋊[(1 : Q →* MulAut N)] Q) :
-    (MulAut.conj (SemidirectProduct.inl g) y).left = g * y.left * g⁻¹ := by
-  simp
-
 /-- The matrix of the normal coordinate is natural in the value algebra. -/
 private theorem pointsMulEquiv_points_map_left {R S : CommAlgCat.{a} k} (f : R ⟶ S)
-    (y : (points (pointsFunctor (H := coordinateHopfAlgebra k d)) (fun _ ↦ 1) hφ).obj R) :
+    (y : (points (pointsFunctor (H := coordinateHopfAlgebra k d))
+        (fun _ ↦ (1 : Q →* MulAut _)) (map_one_naturality _)).obj R) :
     pointsMulEquiv d
-        ((points (pointsFunctor (H := coordinateHopfAlgebra k d)) (fun _ ↦ 1) hφ).map f y).left =
+        ((points (pointsFunctor (H := coordinateHopfAlgebra k d))
+            (fun _ ↦ (1 : Q →* MulAut _)) (map_one_naturality _)).map f y).left =
       Matrix.GeneralLinearGroup.map (f.hom : R →+* S) (pointsMulEquiv d y.left) :=
   -- A term, because `rw` cannot see that the objects of `points` are semidirect products.
-  (congrArg (pointsMulEquiv d) (points_map_left f y)).trans
+  (congrArg (pointsMulEquiv d) (points_map_left _ _ _ f y)).trans
     (pointsMulEquiv_mapValue d f.hom y.left)
 
 /-- Conjugation by a point of the normal factor conjugates the matrix of the normal coordinate. -/
 private theorem pointsMulEquiv_conj_inl_left {R : CommAlgCat.{a} k}
     (g : (pointsFunctor (H := coordinateHopfAlgebra k d)).obj R)
-    (y : (points (pointsFunctor (H := coordinateHopfAlgebra k d)) (fun _ ↦ 1) hφ).obj R) :
+    (y : (points (pointsFunctor (H := coordinateHopfAlgebra k d))
+        (fun _ ↦ (1 : Q →* MulAut _)) (map_one_naturality _)).obj R) :
     pointsMulEquiv d (MulAut.conj (SemidirectProduct.inl g) y).left =
       pointsMulEquiv d g * pointsMulEquiv d y.left * (pointsMulEquiv d g)⁻¹ := by
   -- `refine`, because `y` belongs to the semidirect product only after unfolding the `GrpCat`
   -- carrier of `points`.
-  refine (congrArg (pointsMulEquiv d) (conj_inl_left_of_one g y)).trans ?_
+  refine (congrArg (pointsMulEquiv d) (SemidirectProduct.conj_inl_left_of_one g y)).trans ?_
   exact (map_mul (pointsMulEquiv d) _ _).trans
     (congrArg₂ (· * ·) (map_mul _ _ _) (map_inv _ _))
 
 /-- The trace of the matrix of a point of `GL_d ⋊ Q`, as an invariant function on `1`-tuples. The
 group `Q` acts trivially. -/
 def traceInvariant :
-    invariants (pointsFunctor (H := coordinateHopfAlgebra k d)) (fun _ ↦ 1) hφ 1 :=
+    invariants (pointsFunctor (H := coordinateHopfAlgebra k d))
+        (fun _ ↦ (1 : Q →* MulAut _))
+        (map_one_naturality (pointsFunctor (R := k) (H := coordinateHopfAlgebra k d))) 1 :=
   ⟨fun _ x ↦ (pointsMulEquiv d (x 0).left).val.trace, by
     refine mem_invariants.mpr ⟨fun {R S} f x ↦ ?_, fun R g x ↦ ?_⟩
     · refine (AddMonoidHom.map_trace f.hom _).trans (congrArg Matrix.trace ?_)
       exact (Matrix.GeneralLinearGroup.val_map_apply _ _).symm.trans
-        (congrArg Units.val (pointsMulEquiv_points_map_left hφ f (x 0)).symm)
+        (congrArg Units.val (pointsMulEquiv_points_map_left f (x 0)).symm)
     · refine (congrArg (fun y : GL (Fin d) R ↦ y.val.trace)
-        (pointsMulEquiv_conj_inl_left hφ g (x 0))).trans ?_
+        (pointsMulEquiv_conj_inl_left g (x 0))).trans ?_
       exact Matrix.trace_units_conj _ _⟩
 
 @[simp]
 theorem traceInvariant_apply (R : CommAlgCat.{a} k) (x) :
-    (traceInvariant (d := d) hφ).val R x = (pointsMulEquiv d (x 0).left).val.trace :=
+    (traceInvariant (k := k) (Q := Q) (d := d)).val R x = (pointsMulEquiv d (x 0).left).val.trace :=
   (rfl)
 
 /-- The trace of the word `w` in the matrices of a tuple, as an invariant function on tuples. -/
 def wordTrace (w : FreeGroup (Fin n)) :
-    invariants (pointsFunctor (H := coordinateHopfAlgebra k d)) (fun _ ↦ 1) hφ n :=
-  substitute _ _ hφ (fun _ ↦ w) (traceInvariant hφ)
+    invariants (pointsFunctor (H := coordinateHopfAlgebra k d))
+        (fun _ ↦ (1 : Q →* MulAut _))
+        (map_one_naturality (pointsFunctor (R := k) (H := coordinateHopfAlgebra k d))) n :=
+  substitute _ _ (map_one_naturality _) (fun _ ↦ w) (traceInvariant (k := k) (Q := Q) (d := d))
 
 /-- `wordTrace w` is the substitution of the word `w` into the invariant function
 `traceInvariant`. -/
 theorem wordTrace_def (w : FreeGroup (Fin n)) :
-    wordTrace (d := d) hφ w = substitute _ _ hφ (fun _ ↦ w) (traceInvariant hφ) :=
+    wordTrace (k := k) (Q := Q) (d := d) w = substitute _ _ (map_one_naturality _)
+      (fun _ ↦ w) (traceInvariant (k := k) (Q := Q) (d := d)) :=
   (rfl)
 
 /-- The value of `wordTrace w` at a tuple is the trace of the word `w` in its matrices. -/
 @[simp]
 theorem wordTrace_apply (w : FreeGroup (Fin n)) (R : CommAlgCat.{a} k)
-    (x : Fin n → (points (pointsFunctor (H := coordinateHopfAlgebra k d)) (fun _ ↦ 1) hφ).obj R) :
-    (wordTrace hφ w).val R x =
+    (x : Fin n → (points (pointsFunctor (H := coordinateHopfAlgebra k d))
+        (fun _ ↦ (1 : Q →* MulAut _)) (map_one_naturality _)).obj R) :
+    (wordTrace (k := k) (Q := Q) (d := d) w).val R x =
       (FreeGroup.lift (fun i ↦ pointsMulEquiv d (x i).left) w).val.trace := by
   -- For the trivial action the first projection is a homomorphism of groups.
-  let l : (points (pointsFunctor (H := coordinateHopfAlgebra k d)) (fun _ ↦ 1) hφ).obj R →*
+  let l : (points (pointsFunctor (H := coordinateHopfAlgebra k d))
+      (fun _ ↦ (1 : Q →* MulAut _)) (map_one_naturality _)).obj R →*
       GL (Fin d) R :=
     (pointsMulEquiv d).toMonoidHom.comp
       ((MonoidHom.fst _ Q).comp SemidirectProduct.mulEquivProd.toMonoidHom)
@@ -153,28 +147,25 @@ theorem wordTrace_apply (w : FreeGroup (Fin n)) (R : CommAlgCat.{a} k)
 at `γ`. -/
 @[simp]
 theorem ι_wordTrace {Γ : Type w} [Group Γ] (q : Γ →* Q) (γ : Fin n → Γ) (w : FreeGroup (Fin n)) :
-    ι _ _ hφ q γ (wordTrace hφ w) =
-      ι _ _ hφ q (fun _ ↦ FreeGroup.lift γ w) (traceInvariant (d := d) hφ) :=
-  ι_substitute _ _ hφ γ _ _
+    ι _ _ (map_one_naturality _) q γ (wordTrace (k := k) (Q := Q) (d := d) w) =
+      ι _ _ (map_one_naturality _) q (fun _ ↦ FreeGroup.lift γ w)
+        (traceInvariant (k := k) (Q := Q) (d := d)) :=
+  ι_substitute _ _ (map_one_naturality _) γ _ _
 
-variable {hφ} in
 /-- If a map of the value algebra acts on a point as the conjugation by the point `p`, then it acts
 on its matrix as the conjugation by the matrix of `p`. -/
 private theorem map_pointsMulEquiv_eq_conj {R : CommAlgCat.{a} k} {θ : R ⟶ R}
     {p : (pointsFunctor (H := coordinateHopfAlgebra k d)).obj R}
-    {y : (points (pointsFunctor (H := coordinateHopfAlgebra k d)) (fun _ ↦ 1) hφ).obj R}
-    (h : (points (pointsFunctor (H := coordinateHopfAlgebra k d)) (fun _ ↦ 1) hφ).map θ y =
+    {y : (points (pointsFunctor (H := coordinateHopfAlgebra k d))
+        (fun _ ↦ (1 : Q →* MulAut _)) (map_one_naturality _)).obj R}
+    (h : (points (pointsFunctor (H := coordinateHopfAlgebra k d))
+        (fun _ ↦ (1 : Q →* MulAut _)) (map_one_naturality _)).map θ y =
       MulAut.conj (SemidirectProduct.inl p) y) :
     Matrix.GeneralLinearGroup.map (θ.hom : R →+* R) (pointsMulEquiv d y.left) =
       pointsMulEquiv d p * pointsMulEquiv d y.left * (pointsMulEquiv d p)⁻¹ := by
-  rw [← pointsMulEquiv_points_map_left hφ θ y, h, pointsMulEquiv_conj_inl_left]
+  rw [← pointsMulEquiv_points_map_left θ y, h, pointsMulEquiv_conj_inl_left]
 
 end Trace
-
-variable {hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (f : R ⟶ T) (q : Q)
-  (x : (pointsFunctor (H := coordinateHopfAlgebra k d)).obj R),
-  (pointsFunctor (H := coordinateHopfAlgebra k d)).map f ((1 : Q →* MulAut _) q x) =
-    (1 : Q →* MulAut _) q ((pointsFunctor (H := coordinateHopfAlgebra k d)).map f x)}
 
 /-- The coordinate algebra of `GL_d^n` is generated by the entries of the words in the matrices of
 the generic tuple. -/
@@ -182,8 +173,11 @@ private theorem mem_adjoin_entries_genericTuple
     [Small.{a} (⨂[k] _ : Fin n, coordinateHopfAlgebra k d)] (s : Fin n → Q)
     (c : Shrink.{a} (⨂[k] _ : Fin n, coordinateHopfAlgebra k d)) :
     c ∈ Algebra.adjoin k {c | ∃ (w : FreeGroup (Fin n)) (i j : Fin d), c = (FreeGroup.lift
-      (fun l ↦ pointsMulEquiv d (genericTuple (fun _ ↦ 1) hφ s l).left) w).val i j} := by
-  set X := fun l ↦ pointsMulEquiv d (genericTuple (fun _ ↦ 1) hφ s l).left
+      (fun l ↦ pointsMulEquiv d (genericTuple (H := coordinateHopfAlgebra k d)
+          (fun _ ↦ (1 : Q →* MulAut _)) (map_one_naturality _) s l).left) w).val i j} := by
+  set X := fun l ↦ pointsMulEquiv d (genericTuple (H := coordinateHopfAlgebra k d)
+    (fun _ ↦ (1 : Q →* MulAut _))
+      (map_one_naturality _) s l).left
   set S := Algebra.adjoin k {c | ∃ (w : FreeGroup (Fin n)) (i j : Fin d),
     c = (FreeGroup.lift X w).val i j}
   have hS (w : FreeGroup (Fin n)) (i j : Fin d) : (FreeGroup.lift X w).val i j ∈ S :=
@@ -215,31 +209,36 @@ variable [Small.{a} k] [Algebra ℚ k]
 /-- **Traces of words generate the invariant functions on tuples in `GL_d`**, on the component
 `s` of the space of tuples in `GL_d ⋊ Q`, for a commutative `ℚ`-algebra `k`. -/
 theorem exists_mem_adjoin_range_wordTrace_eq
-    (f : invariants (pointsFunctor (H := coordinateHopfAlgebra k d)) (fun _ ↦ 1) hφ n)
+    (f : invariants (pointsFunctor (H := coordinateHopfAlgebra k d))
+        (fun _ ↦ (1 : Q →* MulAut _)) (map_one_naturality _) n)
     (s : Fin n → Q) :
-    ∃ h ∈ Algebra.adjoin k (Set.range (wordTrace (n := n) hφ)),
+    ∃ h ∈ Algebra.adjoin k (Set.range (wordTrace (Q := Q) (n := n))),
       ∀ (R : CommAlgCat.{a} k) x, (∀ i, (x i).right = s i) → f.val R x = h.val R x := by
   have : Small.{a} (⨂[k] _ : Fin n, coordinateHopfAlgebra k d) :=
     Algebra.FiniteType.small (R := k)
   let A : CommAlgCat.{a} k :=
     .of k (Shrink.{a} (⨂[k] _ : Fin n, coordinateHopfAlgebra k d))
   let : Algebra ℚ A := Algebra.compHom A (algebraMap ℚ k)
-  let t := genericTuple (fun _ ↦ 1) hφ s
+  let t := genericTuple (k := k) (H := coordinateHopfAlgebra k d) (fun _ ↦ (1 : Q →* MulAut _))
+    (map_one_naturality (pointsFunctor (R := k) (H := coordinateHopfAlgebra k d))) s
   let X (l : Fin n) := pointsMulEquiv d (t l).left
   -- The evaluation at the generic tuple.
-  let ev : invariants (pointsFunctor (H := coordinateHopfAlgebra k d)) (fun _ ↦ 1) hφ n →ₐ[k] A :=
-    ((Pi.evalAlgHom k _ t).comp (Pi.evalAlgHom k _ A)).comp (invariants _ _ hφ n).val
+  let ev : invariants (pointsFunctor (H := coordinateHopfAlgebra k d))
+      (fun _ ↦ (1 : Q →* MulAut _)) (map_one_naturality _) n →ₐ[k] A :=
+    ((Pi.evalAlgHom k _ t).comp (Pi.evalAlgHom k _ A)).comp
+        (invariants _ _ (map_one_naturality _) n).val
   -- Each rational matrix gives the endomorphism that conjugates the generic tuple.
   let c (g : GL (Fin d) ℚ) : GL (Fin d) A := Matrix.GeneralLinearGroup.map (algebraMap ℚ A) g⁻¹
   let p (g : GL (Fin d) ℚ) : (pointsFunctor (H := coordinateHopfAlgebra k d)).obj A :=
     (pointsMulEquiv d).symm (c g)
   have hθ (g : GL (Fin d) ℚ) : ∃ θ : A ⟶ A,
-      (points (pointsFunctor (H := coordinateHopfAlgebra k d)) (fun _ ↦ 1) hφ).map θ ∘ t =
+      (points (pointsFunctor (H := coordinateHopfAlgebra k d))
+          (fun _ ↦ (1 : Q →* MulAut _)) (map_one_naturality _)).map θ ∘ t =
         MulAut.conj (SemidirectProduct.inl (p g)) ∘ t :=
     exists_map_genericTuple_eq fun l ↦
-      (conj_inl_right' (p g) (t l)).trans (genericTuple_right s l)
+      (SemidirectProduct.conj_inl_right (p g) (t l)).trans (genericTuple_right s l)
   choose θ hθ using hθ
-  have hm : ev f ∈ (Algebra.adjoin k (Set.range (wordTrace (n := n) hφ))).map ev := by
+  have hm : ev f ∈ (Algebra.adjoin k (Set.range (wordTrace (Q := Q) (n := n)))).map ev := by
     refine mem_of_forall_trace_mem_of_mem_adjoin_of_map_eq (fun w ↦ (FreeGroup.lift X w).val)
       (fun v w ↦ by rw [map_mul, Units.val_mul]) (fun g ↦ (θ g).hom) (fun g w ↦ ?_) _
       (fun w ↦ ?_) (ev f) (mem_adjoin_entries_genericTuple s (ev f)) fun g ↦ ?_
@@ -250,7 +249,7 @@ theorem exists_mem_adjoin_range_wordTrace_eq
         map_pointsMulEquiv_eq_conj (congrFun (hθ g) l)]
       simp only [p, c, X, MulEquiv.apply_symm_apply, Units.val_mul, ← map_inv, inv_inv,
         Matrix.GeneralLinearGroup.val_map_apply]
-    · exact ⟨_, Algebra.subset_adjoin ⟨w, rfl⟩, wordTrace_apply hφ w A t⟩
+    · exact ⟨_, Algebra.subset_adjoin ⟨w, rfl⟩, wordTrace_apply w A t⟩
     · -- `exact`, because `ev f` is the value of `f` at `t` only after unfolding `ev`.
       exact ((mem_invariants.mp f.property).1 (θ g) t).trans
         ((congrArg (f.val A) (hθ g)).trans ((mem_invariants.mp f.property).2 A (p g) t))
@@ -261,7 +260,7 @@ theorem exists_mem_adjoin_range_wordTrace_eq
 /-- **The first fundamental theorem for tuples in `GL_d`**: over a commutative `ℚ`-algebra, the
 traces of words generate the algebra of invariant functions on tuples. -/
 theorem adjoin_range_wordTrace [Subsingleton Q] :
-    Algebra.adjoin k (Set.range (wordTrace (d := d) (n := n) hφ)) = ⊤ := by
+    Algebra.adjoin k (Set.range (wordTrace.{u, v, a} (k := k) (Q := Q) (d := d) (n := n))) = ⊤ := by
   refine Algebra.eq_top_iff.mpr fun f ↦ ?_
   obtain ⟨h, hh, e⟩ := exists_mem_adjoin_range_wordTrace_eq f 1
   obtain rfl : f = h :=
@@ -270,30 +269,36 @@ theorem adjoin_range_wordTrace [Subsingleton Q] :
 
 variable {Γ : Type w} [Group Γ] {q : Γ →* Q}
 
-variable (hφ q) in
+variable (q) in
 /-- **The classes of the trace at the elements of `Γ` generate the invariant word algebra** of `Γ`
 and `GL_d` over a commutative `ℚ`-algebra. -/
 theorem adjoin_range_ι_traceInvariant :
     Algebra.adjoin k
-      (Set.range fun γ : Γ ↦ ι _ _ hφ q (fun _ ↦ γ) (traceInvariant (d := d) hφ)) = ⊤ := by
+      (Set.range fun γ : Γ ↦ ι _ _ (map_one_naturality _) q (fun _ ↦ γ)
+          (traceInvariant.{u, v, a} (k := k) (Q := Q) (d := d))) = ⊤ := by
   refine Algebra.eq_top_iff.mpr fun x ↦ ?_
   induction x using InvariantWordAlgebra.induction_on with
   | ι γ f =>
     obtain ⟨h, hh, e⟩ := exists_mem_adjoin_range_wordTrace_eq f (q ∘ γ)
-    rw [show ι _ _ hφ q γ f = ι _ _ hφ q γ h from ι_comp_eq γ id f h e]
+    rw [show ι _ _ (map_one_naturality _) q γ f = ι _ _ (map_one_naturality _) q γ h
+        from ι_comp_eq γ id f h e]
     rw [← Subalgebra.mem_comap]
     refine Algebra.adjoin_le ?_ hh
     rintro _ ⟨w, rfl⟩
-    exact Algebra.subset_adjoin ⟨FreeGroup.lift γ w, (ι_wordTrace hφ q γ w).symm⟩
+    exact Algebra.subset_adjoin ⟨FreeGroup.lift γ w, (ι_wordTrace q γ w).symm⟩
 
 /-- Two homomorphisms out of the invariant word algebra of `Γ` and `GL_d` over a commutative
 `ℚ`-algebra are equal if they agree on the classes of the trace at the elements of `Γ`. -/
 theorem invariantWordAlgebra_algHom_ext {B : Type*} [Semiring B] [Algebra k B]
-    {f g : InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d)) (fun _ ↦ 1) hφ q
+    {f g : InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d))
+        (fun _ ↦ (1 : Q →* MulAut _)) (map_one_naturality _) q
       →ₐ[k] B}
-    (h : ∀ γ : Γ, f (ι _ _ hφ q (fun _ ↦ γ) (traceInvariant hφ)) =
-      g (ι _ _ hφ q (fun _ ↦ γ) (traceInvariant hφ))) : f = g :=
-  AlgHom.ext_of_adjoin_eq_top (adjoin_range_ι_traceInvariant hφ q) (by rintro _ ⟨γ, rfl⟩; exact h γ)
+    (h : ∀ γ : Γ,
+      f (ι _ _ (map_one_naturality _) q (fun _ ↦ γ)
+          (traceInvariant.{u, v, a} (k := k) (Q := Q) (d := d))) =
+        g (ι _ _ (map_one_naturality _) q (fun _ ↦ γ)
+          (traceInvariant.{u, v, a} (k := k) (Q := Q) (d := d)))) : f = g :=
+  AlgHom.ext_of_adjoin_eq_top (adjoin_range_ι_traceInvariant q) (by rintro _ ⟨γ, rfl⟩; exact h γ)
 
 end GeneralLinear
 
