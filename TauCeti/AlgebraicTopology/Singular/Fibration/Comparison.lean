@@ -161,12 +161,10 @@ lemma isoModSerre_singularHomologyMap_preimagePairMap (hQP : Q ≤ P)
       (Category.comp_id p)) (skeletonLT_subset_skeletonLT_succ C n)) (ModuleCat.of R R) m) := by
   have hf : f ≫ p' = p := sq.w.trans (Category.comp_id p)
   rcases Nat.lt_or_ge m n with hm | hm
-  · -- Below the dimension of the cells, both groups vanish: each summand over a cell does.
+  · -- Below the dimension of the cells, both relative homology groups vanish.
     have hz {X : _root_.TopCat.{u}} {r : X ⟶ B} (hr : serreFibrations r) :
-        IsZero ((preimageSkeletonPair r C n).singularHomology (ModuleCat.of R R) m) := by
-      rw [IsZero.iff_id_eq_zero]
-      exact (isColimitCofanSingularHomologyPreimageSkeletonPair C hr R n m).hom_ext fun ⟨j⟩ ↦
-        (isZero_singularHomology_cellDiskPullbackPair hr R (ModuleCat.of R R) j hm).eq_of_src _ _
+        IsZero ((preimageSkeletonPair r C n).singularHomology (ModuleCat.of R R) m) :=
+      isZero_singularHomology_preimageSkeletonPair_of_lt hr R hm
     have := (hz hp).isIso (hz hp') (TopPair.singularHomologyMap (TopCat.Hom.preimagePairMap f hf
       (skeletonLT_subset_skeletonLT_succ C n)) (ModuleCat.of R R) m)
     exact P.isomorphisms_le_isoModSerre _ this

@@ -31,8 +31,9 @@ In particular, for a fibre bundle with base `B` and fibre `F` of finite CW type
 ∑ᵢ (-1)ⁱ dim Hᵢ(E; k) = χ(B) · χ(F).
 ```
 
-The alternating sum is computed on the skeletal filtration, which is the first page of the Serre
-spectral sequence. Over a finite relative CW complex `C ⊆ B` with skeleta `Xⁿ`, the homology of
+The alternating sum is computed on the first page of the Serre spectral sequence associated to
+the skeletal filtration.
+Over a finite relative CW complex `C ⊆ B` with skeleta `Xⁿ`, the homology of
 `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` in degree `n + q` is the sum over the `n`-cells of the homology in degree `q`
 of the fibres over their centres (`TauCeti.TopCat.preimageSkeletonPairSingularHomologyIsoSigma`), so
 its alternating sum of dimensions is `(-1)ⁿ` times the sum over the `n`-cells of that of the fibres.
@@ -190,11 +191,11 @@ private lemma ofInclusion_preimage_skeletonLT_eq {N : ℕ} {S : Set B}
   TopPair.ofInclusion_congr _ _ (by simp [skeletonLT_zero_eq_base]) (congrArg (p ⁻¹' ·) hN)
 
 /-- Let `p` be a Serre fibration and `(C, D)` a relative CW complex in its base with finitely many
-cells in every dimension. If, for every `n ≤ i`, the fibres over the centres of the `n`-cells have
+cells through degree `i`. If, for every `n ≤ i`, the fibres over the centres of the `n`-cells have
 finitely generated homology in degree `i - n` over a noetherian ring, then the pair
 `(p⁻¹(C), p⁻¹(D))` has finitely generated homology in degree `i`. -/
-theorem finite_singularHomology_preimageComplexBasePair [RelCWComplex.FiniteType C]
-    [IsNoetherianRing k] (i : ℕ)
+theorem finite_singularHomology_preimageComplexBasePair
+    [IsNoetherianRing k] (i : ℕ) (hfinite : ∀ n ≤ i, _root_.Finite (cell C n))
     (hfin : ∀ (n : ℕ) (j : cell C n), ∀ q, q + n = i → Module.Finite k
       (((singularHomologyFunctor (ModuleCat.{u} k) q).obj (ModuleCat.of k k)).obj
         (p.fiber (map n j 0)))) :
@@ -206,8 +207,8 @@ theorem finite_singularHomology_preimageComplexBasePair [RelCWComplex.FiniteType
     have hA : Monotone fun n : ℕ ↦ p ⁻¹' (skeletonLT C (n : ℕ∞) : Set B) :=
       fun _ _ h ↦ preimage_mono (skeletonLT_mono (mod_cast h))
     rw [preimageSkeletonBasePair, ← ofInclusion_preimage_skeletonLT_eq rfl (hA (i + 1).zero_le)]
-    refine finite_singularHomology_ofInclusion_of_monotone hA _ i fun n _ ↦ ?_
-    have : _root_.Finite (cell C n) := FiniteType.finite_cell n
+    refine finite_singularHomology_ofInclusion_of_monotone hA _ i fun n hn ↦ ?_
+    have : _root_.Finite (cell C n) := hfinite n hn
     exact finite_singularHomology_preimageSkeletonPair hp n i (hfin n)
   let T := TopTriple.ofInclusions (X := E)
     (preimage_mono (f := p) (skeletonLT C ((i + 1 : ℕ) : ℕ∞)).base_subset)
@@ -225,15 +226,15 @@ theorem finite_singularHomology_preimageComplexBasePair [RelCWComplex.FiniteType
 a degree from which on the homology of finitely many pairs of consecutive preimages of skeleta
 vanishes. -/
 private lemma eventually_forall_isZero_singularHomology_preimageSkeletonPair
-    [RelCWComplex.FiniteType C]
     (hzero : ∀ (n : ℕ) (j : cell C n), ∀ᶠ q in Filter.atTop, IsZero
       (((singularHomologyFunctor (ModuleCat.{u} k) q).obj (ModuleCat.of k k)).obj
-        (p.fiber (map n j 0)))) (N : ℕ) :
+        (p.fiber (map n j 0)))) (N : ℕ)
+    (hfinite : ∀ n ≤ N, _root_.Finite (cell C n)) :
     ∀ᶠ i in Filter.atTop, ∀ n ≤ N,
       IsZero ((preimageSkeletonPair p C n).singularHomology (ModuleCat.of k k) i) := by
-  refine ((Finset.range (N + 1)).eventually_all.2 fun n _ ↦ ?_).mono
+  refine ((Finset.range (N + 1)).eventually_all.2 fun n hn ↦ ?_).mono
     fun i hi n hn ↦ hi n (Finset.mem_range_succ_iff.2 hn)
-  have : _root_.Finite (cell C n) := FiniteType.finite_cell n
+  have : _root_.Finite (cell C n) := hfinite n (Finset.mem_range_succ_iff.1 hn)
   exact eventually_isZero_singularHomology_preimageSkeletonPair hp n (hzero n)
 
 variable [RelCWComplex.Finite C]
@@ -252,7 +253,8 @@ theorem eventually_isZero_singularHomology_preimageComplexBasePair
     fun _ _ h ↦ preimage_mono (skeletonLT_mono (mod_cast h))
   rw [preimageComplexBasePair,
     ← ofInclusion_preimage_skeletonLT_eq (hN (N + 1) N.le_succ) (hA (N + 1).zero_le)]
-  filter_upwards [eventually_forall_isZero_singularHomology_preimageSkeletonPair hp hzero N]
+  filter_upwards [eventually_forall_isZero_singularHomology_preimageSkeletonPair hp hzero N
+    (fun n _ ↦ FiniteType.finite_cell n)]
     with i hi
   exact prop_singularHomology_ofInclusion_of_monotone hA _ IsZero i hi
 
@@ -280,7 +282,8 @@ theorem finsum_finrank_singularHomology_preimageComplexBasePair [IsNoetherianRin
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.1
     (FiniteDimensional.eventually_isEmpty_cell (C := C) (D := D))
   obtain ⟨M, hM⟩ := Filter.eventually_atTop.1
-    ((eventually_forall_isZero_singularHomology_preimageSkeletonPair hp hzero N).and
+    ((eventually_forall_isZero_singularHomology_preimageSkeletonPair hp hzero N
+      (fun n _ ↦ hcell n)).and
       (eventually_isZero_singularHomology_preimageComplexBasePair hp hzero))
   have hA : Monotone fun n : ℕ ↦ p ⁻¹' (skeletonLT C (n : ℕ∞) : Set B) :=
     fun _ _ h ↦ preimage_mono (skeletonLT_mono (mod_cast h))
@@ -372,7 +375,7 @@ theorem finite_singularHomology_of_mem_serreFibrations [IsNoetherianRing k] (i :
       (((singularHomologyFunctor (ModuleCat.{u} k) i).obj (ModuleCat.of k k)).obj E) := by
   obtain ⟨Z, _, _, _, E', p', _, -, hp', hE, hF⟩ := exists_serreFibration_finite_cwComplex hp k
   have := finite_singularHomology_preimageComplexBasePair (C := (univ : Set Z)) hp' (k := k) i
-    fun n j q hq ↦
+    (fun n _ ↦ FiniteType.finite_cell n) fun n j q hq ↦
       have ⟨b, e⟩ := hF (map n j 0)
       have := hfin b q (by lia)
       .equiv (e q).some.symm.toLinearEquiv
@@ -450,11 +453,7 @@ theorem finsum_finrank_singularHomology_of_mem_serreFibrations_of_pathConnectedS
           (p.fiber b)) := by
   -- Transport along a path identifies the homology of any fibre with that of the fibre over `b`.
   let e (b' : B) (q : ℕ) :=
-    (serreFiberLocalSystemObjIso hp (ModuleCat.of k k) q ⟨b'⟩).symm ≪≫
-      (serreFiberLocalSystem hp (ModuleCat.of k k) q).mapIso
-        (asIso (Path.Homotopic.Quotient.mk (PathConnectedSpace.somePath b' b) :
-          (⟨b'⟩ : FundamentalGroupoid B) ⟶ ⟨b⟩)) ≪≫
-      serreFiberLocalSystemObjIso hp (ModuleCat.of k k) q ⟨b⟩
+    asIso (fiberHomologyTransport hp (ModuleCat.of k k) q (PathConnectedSpace.somePath b' b))
   exact finsum_finrank_singularHomology_of_mem_serreFibrations hp
     (fun b' q ↦ have := hfin q; .equiv (e b' q).symm.toLinearEquiv)
     (fun b' ↦ hzero.mono fun q hq ↦ hq.of_iso (e b' q))

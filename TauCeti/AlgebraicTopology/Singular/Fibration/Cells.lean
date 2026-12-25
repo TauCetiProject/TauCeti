@@ -118,8 +118,9 @@ theorem isZero_singularHomology_preimageSkeletonPair_of_lt (hp : serreFibrations
     [Ring R] {i n : ℕ} (hi : i < n) :
     IsZero ((preimageSkeletonPair p C n).singularHomology (ModuleCat.of R R) i) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (Nat.ne_zero_of_lt hi)
-  exact isZero_singularHomology_preimage_skeletonLT hp _ (C := C) (i := m)
-    (k := ((m + 1 + 1 : ℕ) : ℕ∞)) (by exact_mod_cast (m + 1).le_succ) (Nat.lt_succ_iff.1 hi)
+  exact (TopPair.isZero_singularHomology_ofInclusion_congr _ _ _ rfl (by rw [Nat.cast_succ m]) i).1
+    (isZero_singularHomology_preimage_skeletonLT hp _ (C := C) (i := m)
+      (k := ((m + 1 + 1 : ℕ) : ℕ∞)) (by exact_mod_cast (m + 1).le_succ) (Nat.lt_succ_iff.1 hi))
 
 variable (p C) in
 /-- The triple `(p⁻¹(Xⁿ⁺¹), p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` of three consecutive preimages of skeleta. Its
