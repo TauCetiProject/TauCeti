@@ -20,8 +20,7 @@ the distance `‖1 - z y‖` by `2 / m`. It also compares the distances for two 
 
 * `Complex.four_div_natCast_le_norm_one_sub`: `4 / m ≤ ‖1 - z‖`.
 * `Complex.two_div_natCast_le_norm_one_sub_mul`: `2 / m ≤ ‖1 - z y‖` for `y ≥ 0`.
-* `Complex.norm_one_sub_mul_le_mul_exp`: `‖1 - z v‖ ≤ ‖1 - z y‖ exp(m (y - v))` for `v ≤ y` and
-  `0 ≤ y`.
+* `Complex.norm_one_sub_mul_le_mul_exp`: `‖1 - z v‖ ≤ ‖1 - z y‖ exp(m |y - v|)` for `y ≥ 0`.
 -/
 
 public section
@@ -75,11 +74,11 @@ theorem two_div_natCast_le_norm_one_sub_mul {z : ℂ} (hz : z ^ m = 1) (hz₁ : 
     exact (four_div_natCast_le_norm_one_sub hz hz₁).trans htwo
   linarith
 
-/-- Let `z ≠ 1` be an `m`-th root of unity and let `v ≤ y` be real numbers with `0 ≤ y`. Then the
-norm of `1 - z v` is at most `exp(m (y - v))` times the norm of `1 - z y`. -/
-theorem norm_one_sub_mul_le_mul_exp {z : ℂ} (hm : m ≠ 0) (hz : z ^ m = 1) (hz₁ : z ≠ 1) {v y : ℝ}
-    (hy : 0 ≤ y) (hvy : v ≤ y) :
-    ‖1 - z * v‖ ≤ ‖1 - z * y‖ * Real.exp (m * (y - v)) := by
+/-- Let `z ≠ 1` be an `m`-th root of unity and let `v` and `y ≥ 0` be real numbers. Then the norm of
+`1 - z v` is at most `exp(m |y - v|)` times the norm of `1 - z y`. -/
+theorem norm_one_sub_mul_le_mul_exp {z : ℂ} (hm : m ≠ 0) (hz : z ^ m = 1) (hz₁ : z ≠ 1) (v : ℝ)
+    {y : ℝ} (hy : 0 ≤ y) :
+    ‖1 - z * v‖ ≤ ‖1 - z * y‖ * Real.exp (m * |y - v|) := by
   have hm' : (0 : ℝ) < m := Nat.cast_pos.2 (Nat.pos_of_ne_zero hm)
   have hone : 1 ≤ ‖1 - z * y‖ * m :=
     one_le_two.trans ((div_le_iff₀ hm').1 (two_div_natCast_le_norm_one_sub_mul hz hz₁ hy))
@@ -87,14 +86,13 @@ theorem norm_one_sub_mul_le_mul_exp {z : ℂ} (hm : m ≠ 0) (hz : z ^ m = 1) (h
         congr 1
         push_cast
         ring
-    _ ≤ ‖1 - z * y‖ + 1 * (y - v) := by
+    _ ≤ ‖1 - z * y‖ + 1 * |y - v| := by
         refine (norm_add_le _ _).trans_eq ?_
-        rw [norm_mul, norm_eq_one_of_pow_eq_one hz hm, norm_real,
-          Real.norm_of_nonneg (sub_nonneg.2 hvy)]
-    _ ≤ ‖1 - z * y‖ + ‖1 - z * y‖ * m * (y - v) := by
+        rw [norm_mul, norm_eq_one_of_pow_eq_one hz hm, norm_real, Real.norm_eq_abs]
+    _ ≤ ‖1 - z * y‖ + ‖1 - z * y‖ * m * |y - v| := by
         gcongr
-    _ = ‖1 - z * y‖ * (m * (y - v) + 1) := by ring
-    _ ≤ ‖1 - z * y‖ * Real.exp (m * (y - v)) := by
+    _ = ‖1 - z * y‖ * (m * |y - v| + 1) := by ring
+    _ ≤ ‖1 - z * y‖ * Real.exp (m * |y - v|) := by
         gcongr
         exact Real.add_one_le_exp _
 

@@ -6,15 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NahmSeries.Equations
-import Mathlib.Analysis.Calculus.Deriv.Shift
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import Mathlib.Analysis.Calculus.LocalExtr.LineDeriv
 import TauCeti.Analysis.Calculus.DerivativeTest
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
-import TauCeti.Analysis.SpecialFunctions.Polylogarithm.ClosedDisc
-import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
-import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
 import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
+import TauCeti.NumberTheory.NahmSeries.Potential
 import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
@@ -52,8 +48,8 @@ coordinates carry the Bloch class and the dilogarithm value attached to `A`.
 ## Implementation notes
 
 Write `x = exp (-s)` with `s` in the open positive orthant. By
-`TauCeti.nahmEq_iff_log_one_sub_eq` the equations become `A s + log (1 - exp (-s)) = 0`, the
-equations for a critical point of the *Nahm potential*
+`TauCeti.nahmEq_exp_neg_iff` the equations become `A s + log (1 - exp (-s)) = 0`, the
+equations for a critical point of the *Nahm potential* `TauCeti.nahmPotential`,
 `V(s) = sᵀ A s / 2 + ∑ i, Li₂(exp (-s i))`, whose partial derivatives are
 `(A s) i + log (1 - exp (-s i))`.
 
@@ -114,108 +110,7 @@ theorem NahmEq.unique (hA : A.PosSemidef) (hx : NahmEq A x) (hy : NahmEq A y) : 
   · rw [Pi.sub_apply, ← hx.2 i, ← hy.2 i, sub_eq_zero] at h
     linarith [Real.log_injOn_pos (sub_pos.2 (hx.1 i).2) (sub_pos.2 (hy.1 i).2) h]
 
-/-! ### The one-variable term of the Nahm potential -/
-
-/-- The function `t ↦ Li₂(exp (-t))`, the one-variable term of the Nahm potential. -/
-private noncomputable def dilogExpNeg (t : ℝ) : ℝ :=
-  (polylog 2 (Real.exp (-t) : ℂ)).re
-
-private lemma continuous_dilogExpNeg : Continuous dilogExpNeg :=
-  Complex.continuous_re.comp ((continuous_polylog_ofReal le_rfl).comp (by fun_prop))
-
-private lemma dilogExpNeg_nonneg {t : ℝ} (ht : 0 ≤ t) : 0 ≤ dilogExpNeg t :=
-  polylog_ofReal_re_nonneg 2 (Real.exp_pos _).le (Real.exp_le_one_iff.2 (neg_nonpos.2 ht))
-
-/-- For `t > 0` the derivative of `t ↦ Li₂(exp (-t))` is `log (1 - exp (-t))`. -/
-private lemma hasDerivAt_dilogExpNeg {t : ℝ} (ht : 0 < t) :
-    HasDerivAt dilogExpNeg (Real.log (1 - Real.exp (-t))) t := by
-  refine ((hasDerivAt_polylog_two_ofReal_re (sub_pos.1 (Real.one_sub_exp_neg_pos ht))
-    (Real.exp_pos _).ne').comp t (hasDerivAt_neg t).exp).congr_deriv ?_
-  field_simp
-
-/-- Where `σ + t > 0`, the increment `t a + t² b / 2 + Li₂(e^{-(σ + t)}) - Li₂(e^{-σ})` of the Nahm
-potential along a coordinate line has derivative `a + t b + log (1 - exp (-(σ + t)))` in `t`. -/
-private lemma hasDerivAt_increment (a b : ℝ) {σ t : ℝ} (ht : 0 < σ + t) :
-    HasDerivAt (fun t ↦ t * a + t ^ 2 * b / 2 + (dilogExpNeg (σ + t) - dilogExpNeg σ))
-      (a + t * b + Real.log (1 - Real.exp (-(σ + t)))) t := by
-  convert (((hasDerivAt_id' t).mul_const a).add
-    (((hasDerivAt_pow 2 t).mul_const b).div_const 2)).add
-    (((hasDerivAt_dilogExpNeg ht).comp_const_add σ t).sub_const (dilogExpNeg σ)) using 1
-  push_cast
-  ring
-
-/-- If `t = 0` minimises the increment `t a + t² b / 2 + Li₂(e^{-(σ + t)}) - Li₂(e^{-σ})` of the
-Nahm potential along a coordinate line over `t ≥ -σ`, then `σ > 0`. -/
-private lemma pos_of_forall_nonneg {a b σ : ℝ} (hσ : 0 ≤ σ)
-    (h : ∀ t, 0 ≤ σ + t → 0 ≤ t * a + t ^ 2 * b / 2 + (dilogExpNeg (σ + t) - dilogExpNeg σ)) :
-    0 < σ := by
-  refine hσ.lt_of_ne' fun hσ0 ↦ ?_
-  subst hσ0
-  -- The derivative `a + t b + log (1 - exp (-t))` of the increment tends to `-∞` as `t → 0⁺`, so
-  -- the negated increment increases strictly just to the right of `0`.
-  have hlim : Tendsto (fun t ↦ (a + t * b) + Real.log (1 - Real.exp (-t))) (𝓝[>] 0) atBot :=
-    Tendsto.add_atBot (C := a + 0 * b) ((Continuous.tendsto (by fun_prop) 0).mono_left
-      nhdsWithin_le_nhds) Real.tendsto_log_one_sub_exp_neg_nhdsGT_zero
-  have hderiv : ∀ᶠ t in 𝓝[>] (0 : ℝ),
-      0 < deriv (-fun t ↦ t * a + t ^ 2 * b / 2 + (dilogExpNeg (0 + t) - dilogExpNeg 0)) t := by
-    filter_upwards [hlim.eventually (eventually_lt_atBot 0), self_mem_nhdsWithin] with t ht ht0
-    have h0t : (0 : ℝ) < 0 + t := by simpa using ht0
-    rw [(hasDerivAt_increment a b h0t).neg.deriv]
-    simp only [zero_add] at ht ⊢
-    linarith
-  have hc : ContinuousAt
-      (-fun t ↦ t * a + t ^ 2 * b / 2 + (dilogExpNeg (0 + t) - dilogExpNeg 0)) 0 := by
-    have := continuous_dilogExpNeg
-    fun_prop
-  obtain ⟨t, ht, ht0⟩ :=
-    ((TauCeti.eventually_nhdsGT_lt_of_deriv_pos hc hderiv).and self_mem_nhdsWithin).exists
-  have h0 := h t (by simpa using ht0.le)
-  norm_num at ht h0
-  linarith
-
-/-- If `t = 0` minimises the increment `t a + t² b / 2 + Li₂(e^{-(σ + t)}) - Li₂(e^{-σ})` of the
-Nahm potential along a coordinate line over `t ≥ -σ` and `σ > 0`, then its derivative
-`a + log (1 - exp (-σ))` at `t = 0` vanishes. -/
-private lemma add_log_one_sub_exp_neg_eq_zero {a b σ : ℝ} (hσ : 0 < σ)
-    (h : ∀ t, 0 ≤ σ + t → 0 ≤ t * a + t ^ 2 * b / 2 + (dilogExpNeg (σ + t) - dilogExpNeg σ)) :
-    a + Real.log (1 - Real.exp (-σ)) = 0 := by
-  have hmin : IsLocalMin
-      (fun t ↦ t * a + t ^ 2 * b / 2 + (dilogExpNeg (σ + t) - dilogExpNeg σ)) 0 := by
-    filter_upwards [Ioi_mem_nhds (neg_lt_zero.2 hσ)] with t ht
-    simpa using h t (by linarith [mem_Ioi.1 ht])
-  simpa using hmin.hasDerivAt_eq_zero (hasDerivAt_increment a b (by simpa using hσ))
-
-/-! ### The Nahm potential and existence -/
-
-/-- The Nahm potential `V(s) = sᵀ A s / 2 + ∑ i, Li₂(exp (-s i))`. Its critical points in the open
-positive orthant are the points `s = -log x` for the solutions `x` of the unsigned Nahm
-equations. -/
-private noncomputable def nahmPotential (A : Matrix ι ι ℝ) (s : ι → ℝ) : ℝ :=
-  s ⬝ᵥ A *ᵥ s / 2 + ∑ i, dilogExpNeg (s i)
-
-private lemma continuous_nahmPotential (A : Matrix ι ι ℝ) : Continuous (nahmPotential A) := by
-  have := continuous_dilogExpNeg
-  unfold nahmPotential
-  fun_prop
-
-/-- The Nahm potential along the line through `s` in the direction of the `i`-th coordinate. -/
-private lemma nahmPotential_add_smul_single [DecidableEq ι] (hA : A.IsSymm) (s : ι → ℝ) (i : ι)
-    (t : ℝ) :
-    nahmPotential A (s + t • Pi.single i 1) = nahmPotential A s +
-      (t * (A *ᵥ s) i + t ^ 2 * A i i / 2 + (dilogExpNeg (s i + t) - dilogExpNeg (s i))) := by
-  have h₁ : Pi.single i 1 ⬝ᵥ A *ᵥ s = (A *ᵥ s) i := single_one_dotProduct _ _
-  have h₂ : s ⬝ᵥ A *ᵥ Pi.single i 1 = (A *ᵥ s) i := by
-    rw [dotProduct_mulVec, dotProduct_single_one, ← mulVec_transpose, hA.eq]
-  have h₃ : Pi.single i 1 ⬝ᵥ A *ᵥ Pi.single i (1 : ℝ) = A i i := by
-    simp
-  have hsum : ∑ j, dilogExpNeg ((s + t • Pi.single i 1 : ι → ℝ) j) =
-      ∑ j, dilogExpNeg (s j) + (dilogExpNeg (s i + t) - dilogExpNeg (s i)) := by
-    rw [← sub_eq_iff_eq_add', ← Finset.sum_sub_distrib,
-      Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
-    simp
-  simp only [nahmPotential, hsum, mulVec_add, mulVec_smul, dotProduct_add, add_dotProduct,
-    dotProduct_smul, smul_dotProduct, smul_eq_mul, h₁, h₂, h₃]
-  ring
+/-! ### Existence -/
 
 /-- The Nahm potential of a positive definite matrix attains its minimum on the closed positive
 orthant. -/
@@ -229,7 +124,7 @@ private lemma exists_isMinOn_nahmPotential (hA : A.PosDef) :
   refine not_lt.1 fun hlt ↦ hs ?_
   have hq : s ⬝ᵥ A *ᵥ s ≤ 2 * nahmPotential A 0 := by
     have := Finset.sum_nonneg fun j (_ : j ∈ Finset.univ) ↦ dilogExpNeg_nonneg (hs0 j)
-    rw [nahmPotential] at hlt
+    rw [nahmPotential_def] at hlt
     linarith
   have hqT := mul_le_mul_of_nonneg_right hq hA.inv.posSemidef.trace_nonneg
   have hss := hA.dotProduct_self_le_dotProduct_mulVec_mul_trace_inv s
@@ -240,28 +135,45 @@ private lemma exists_isMinOn_nahmPotential (hA : A.PosDef) :
   rw [Real.norm_eq_abs]
   exact Real.abs_le_sqrt ((sq (s i)).trans_le (hsi.trans (hss.trans hqT)))
 
+/-- A minimum of the Nahm potential of a symmetric matrix on the closed positive orthant lies in the
+open orthant. -/
+private lemma pos_of_isMinOn_nahmPotential (hA : A.IsSymm) {s : ι → ℝ} (hs : 0 ≤ s)
+    (hmin : IsMinOn (nahmPotential A) (Ici 0) s) (i : ι) : 0 < s i := by
+  classical
+  refine (hs i).lt_of_ne' fun hsi ↦ ?_
+  set g : ℝ → ℝ := fun t ↦ nahmPotential A (s + t • Pi.single i 1)
+  have hg {t : ℝ} (ht : 0 < t) :
+      HasDerivAt g ((A *ᵥ s) i + t * A i i + Real.log (1 - Real.exp (-t))) t := by
+    simpa [hsi] using hasDerivAt_nahmPotential_add_smul_single hA (s := s) (i := i) (t := t)
+      (by simpa [hsi] using ht)
+  -- The derivative of `g` tends to `-∞` as `t → 0⁺`, so `-g` increases strictly just to the right
+  -- of `0`.
+  have hlim : Tendsto (fun t ↦ ((A *ᵥ s) i + t * A i i) + Real.log (1 - Real.exp (-t)))
+      (𝓝[>] 0) atBot :=
+    Tendsto.add_atBot (C := (A *ᵥ s) i + 0 * A i i)
+      ((Continuous.tendsto (by fun_prop) 0).mono_left nhdsWithin_le_nhds)
+      Real.tendsto_log_one_sub_exp_neg_nhdsGT_zero
+  have hderiv : ∀ᶠ t in 𝓝[>] (0 : ℝ), 0 < deriv (-g) t := by
+    filter_upwards [hlim.eventually (eventually_lt_atBot 0), self_mem_nhdsWithin] with t ht ht0
+    rw [(hg ht0).neg.deriv]
+    exact neg_pos.2 ht
+  have hc : Continuous g := (continuous_nahmPotential A).comp (by fun_prop)
+  obtain ⟨t, ht, ht0⟩ := ((eventually_nhdsGT_lt_of_deriv_pos hc.neg.continuousAt hderiv).and
+    self_mem_nhdsWithin).exists
+  have hmem : s + t • Pi.single i 1 ∈ Ici (0 : ι → ℝ) :=
+    add_nonneg hs (smul_nonneg (mem_Ioi.1 ht0).le (Pi.single_nonneg.2 zero_le_one))
+  have hle : g 0 ≤ g t := by simpa [g] using isMinOn_iff.1 hmin _ hmem
+  exact (neg_lt_neg_iff.1 ht).not_ge hle
+
 /-- **Existence of the positive solution.** For a positive definite real matrix `A` the unsigned
 Nahm equations have a solution in the open unit cube. -/
 theorem exists_nahmEq (hA : A.PosDef) : ∃ x, NahmEq A x := by
   classical
   obtain ⟨s, hs, hmin⟩ := exists_isMinOn_nahmPotential hA
-  -- Moving the `i`-th coordinate of the minimum `s` to `s i + t ≥ 0` does not decrease `V`.
-  have key (i : ι) (t : ℝ) (ht : 0 ≤ s i + t) :
-      0 ≤ t * (A *ᵥ s) i + t ^ 2 * A i i / 2 + (dilogExpNeg (s i + t) - dilogExpNeg (s i)) := by
-    have hmem : s + t • Pi.single i 1 ∈ Ici (0 : ι → ℝ) := fun j ↦ by
-      rcases eq_or_ne j i with rfl | hj
-      · simpa using ht
-      · simpa [hj] using hs j
-    have := isMinOn_iff.1 hmin _ hmem
-    rw [nahmPotential_add_smul_single hA.isHermitian.isSymm] at this
-    linarith
-  have hpos (i : ι) : 0 < s i := pos_of_forall_nonneg (hs i) (key i)
-  refine ⟨fun i ↦ Real.exp (-s i), nahmEq_iff_log_one_sub_eq.2
-    ⟨fun i ↦ ⟨Real.exp_pos _, sub_pos.1 (Real.one_sub_exp_neg_pos (hpos i))⟩, fun i ↦ ?_⟩⟩
-  have hAs : (A *ᵥ fun j ↦ Real.log (Real.exp (-s j))) i = -(A *ᵥ s) i := by
-    simp [mulVec, dotProduct]
-  rw [hAs]
-  linarith [add_log_one_sub_exp_neg_eq_zero (hpos i) (key i)]
+  have hsymm : A.IsSymm := hA.isHermitian.isSymm
+  have hpos : ∀ i, 0 < s i := pos_of_isMinOn_nahmPotential hsymm hs hmin
+  have hline := (hmin.isLocalMin (pi_Ici_mem_nhds hpos)).lineDeriv_eq_zero
+  exact ⟨_, (nahmEq_exp_neg_iff_lineDeriv_eq_zero hsymm hpos).2 fun i ↦ congrFun hline _⟩
 
 /-- **Existence and uniqueness of the positive solution** (Vlasenko–Zwegers). For a positive
 definite real matrix `A` the unsigned Nahm equations `1 - x i = ∏ j, x j ^ A i j` have exactly
