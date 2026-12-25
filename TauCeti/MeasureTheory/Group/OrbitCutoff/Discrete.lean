@@ -45,6 +45,9 @@ continuous left `Γ`-invariant functions are integrable over `Γ \ G`
 parameters (`Subgroup.continuous_integral_cutoffMeasure_of_isCompact`), and closed subgroups
 containing `Γ` are unimodular (`Subgroup.isMulRightInvariant_of_le_of_isCompact`).
 
+An invariant measure for a countable group is s-finite if its product with an orbit cutoff is
+(`MeasureTheory.sFinite_of_sFinite_withDensity_of_tsum_smul_eq_one`).
+
 Finally, the integral over a quotient by a countable group acting diagonally on a product of a
 subgroup `R ⊂ G` and `G` may be taken over either factor
 (`MeasureTheory.integral_cutoff_swap`), and unfolding a `tsum` over a discrete subgroup `Γ` of a
@@ -169,6 +172,33 @@ theorem cutoffMeasure_univ_eq_covolume [HasOrbitCutoff (count : Measure H) X]
   rw [cutoffMeasure_def, this, hs.covolume_eq_volume]
 
 end FundamentalDomain
+
+/-! ### Measures with an s-finite cutoff measure -/
+
+/-- Let a countable group `H` act on `X` and let `β` be a measurable weight whose values along every
+orbit sum to one, such as an orbit cutoff for counting measure
+(`MeasureTheory.isOrbitCutoff_count_iff`). An invariant measure `μ` is s-finite if `β μ` is, as `μ`
+is the sum of the translates of `β μ` by the elements of `H`. -/
+@[to_additive /-- Let a countable additive group `H` act on `X` and let `β` be a measurable weight
+whose values along every orbit sum to one, such as an additive orbit cutoff for counting measure
+(`MeasureTheory.isAddOrbitCutoff_count_iff`). An invariant measure `μ` is s-finite if `β μ` is, as
+`μ` is the sum of the translates of `β μ` by the elements of `H`. -/]
+theorem sFinite_of_sFinite_withDensity_of_tsum_smul_eq_one {H X : Type*} [MeasurableSpace X]
+    [Group H] [MulAction H X] [Countable H] [MeasurableConstSMul H X] {μ : Measure X}
+    [SMulInvariantMeasure H X μ] {β : X → ℝ≥0∞} (hβ : Measurable β)
+    (hβ_sum : ∀ x, ∑' h : H, β (h • x) = 1) [SFinite (μ.withDensity β)] : SFinite μ := by
+  have h_sum : μ = Measure.sum fun h : H ↦ (μ.withDensity β).map (h⁻¹ • ·) := by
+    ext t ht
+    have h_translate (h : H) : (μ.withDensity β).map (h⁻¹ • ·) t = ∫⁻ x in t, β (h • x) ∂μ := by
+      rw [map_apply (measurable_const_smul h⁻¹) ht,
+        withDensity_apply _ (measurable_const_smul h⁻¹ ht),
+        ← (measurePreserving_smul h⁻¹ μ).setLIntegral_comp_preimage ht (by fun_prop)]
+      simp only [smul_inv_smul]
+    simp only [Measure.sum_apply _ ht, h_translate]
+    rw [← lintegral_tsum fun h ↦ by fun_prop]
+    simp only [hβ_sum, lintegral_one, Measure.restrict_apply_univ]
+  rw [h_sum]
+  infer_instance
 
 namespace Subgroup
 

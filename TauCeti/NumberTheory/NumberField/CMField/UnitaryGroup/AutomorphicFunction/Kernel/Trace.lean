@@ -245,7 +245,6 @@ theorem measureReal_mul_trace_levelOperator_eq_integral_partialKernel
       ∫ x, V.partialKernel e (convIndicator ℂ K hK a).val Set.univ x x
         ∂V.rationalPoints.cutoffMeasure (prodHaar E s μ) := by
   have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.1 hK
-  have : MeasurableMul₂ (adelicUnitaryGroup E s) := ContinuousMul.measurableMul₂
   have : (prodHaar E s μ).IsMulRightInvariant :=
     V.rationalPoints.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure
   set ν := V.rationalPoints.cutoffMeasure (prodHaar E s μ)
