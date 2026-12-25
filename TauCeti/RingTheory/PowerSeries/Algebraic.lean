@@ -130,20 +130,16 @@ commutative ring. If `P(X, g) = 0` and not all coefficients of `P` are divisible
 theorem isAlgebraic_rescale (a : R) {g : R⟦X⟧} (hg : IsAlgebraic R[X] g) :
     IsAlgebraic R[X] (rescale a g) := by
   have hX : algebraMap R[X] R⟦X⟧ Polynomial.X ∈ nonZeroDivisors R⟦X⟧ := by
-    simpa using mem_nonZeroDivisors_iff_left.mpr fun f h ↦ X_mul_cancel (h.trans (mul_zero X).symm)
-  obtain ⟨Q, hQg, hQ⟩ := hg.exists_aeval_eq_zero_and_not_C_dvd hX fun q hq ↦ by
-    simpa using Polynomial.finiteMultiplicity_X_sub_C 0 hq
-  -- Transport the equation for `g` along `X ↦ a X`.
-  let φ := Polynomial.compRingHom (Polynomial.C a * Polynomial.X)
-  refine ⟨Q.map φ, fun h ↦ hQ ?_, ?_⟩
-  · rw [Polynomial.C_dvd_iff_dvd_coeff]
-    intro j
-    have h := congrArg (fun p : R[X][X] ↦ (p.coeff j).coeff 0) h
-    simpa [φ, Polynomial.X_dvd_iff, Polynomial.coeff_zero_eq_eval_zero, Polynomial.eval_comp]
-      using h
-  · have h : (algebraMap R[X] R⟦X⟧).comp φ = (rescale a).comp (algebraMap R[X] R⟦X⟧) := by
-      refine Polynomial.ringHom_ext (fun c ↦ ?_) ?_ <;> simp [φ, rescale_X, rescale_C]
-    rw [← Polynomial.map_aeval_eq_aeval_map h, hQg, map_zero]
+    rw [algebraMap_polynomial_powerSeries, Polynomial.coe_X]
+    -- `PowerSeries.X` is by definition the variable of `MvPowerSeries Unit R`
+    exact MvPowerSeries.X_mem_nonZeroDivisors
+  refine hg.ringHom_of_comp_eq_of_dvd hX
+    (fun q hq ↦ by simpa using Polynomial.finiteMultiplicity_X_sub_C 0 hq)
+    (Polynomial.compRingHom (Polynomial.C a * Polynomial.X)) (rescale a) (fun q hq ↦ ?_) ?_
+  · -- The constant coefficient of `q(a X)` is that of `q`.
+    simpa [Polynomial.X_dvd_iff, Polynomial.coeff_zero_eq_eval_zero, Polynomial.eval_comp]
+      using congr(($hq).coeff 0)
+  · refine Polynomial.ringHom_ext (fun c ↦ ?_) ?_ <;> simp [rescale_X, rescale_C]
 
 /-- The inverse of an algebraic series over a field is algebraic. When the constant coefficient is
 `0` this is Mathlib's junk value `g⁻¹ = 0`. -/

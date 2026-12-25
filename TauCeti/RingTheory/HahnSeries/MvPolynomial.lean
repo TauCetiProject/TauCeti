@@ -29,15 +29,15 @@ variables to `1` is a ring homomorphism.
 
 * `HahnSeries.summableFamilyEquivMvPolynomial`: the correspondence between summable families
   indexed by `σ →₀ ℕ` and Hahn series over `MvPolynomial σ R`.
-* `HahnSeries.mvPolynomialToMvPowerSeries`: the ring homomorphism from `(MvPolynomial σ R)⟦Γ⟧` to
+* `HahnSeries.toMvPowerSeriesOfMvPolynomial`: the ring homomorphism from `(MvPolynomial σ R)⟦Γ⟧` to
   `MvPowerSeries σ R⟦Γ⟧` exchanging the two kinds of coefficients.
 
 ## Main results
 
 * `HahnSeries.mapRingHom_eval_one_summableFamilyEquivMvPolynomial`: the formal sum of a summable
   family is the value at `1` of the corresponding Hahn series.
-* `HahnSeries.mvPolynomialToMvPowerSeries_injective` and
-  `HahnSeries.mem_rangeS_mvPolynomialToMvPowerSeries`: injectivity and range of the exchange map.
+* `HahnSeries.toMvPowerSeriesOfMvPolynomial_injective` and
+  `HahnSeries.mem_rangeS_toMvPowerSeriesOfMvPolynomial`: injectivity and range of the exchange map.
 -/
 
 public section
@@ -99,7 +99,7 @@ theorem mapRingHom_eval_one_summableFamilyEquivMvPolynomial (s : SummableFamily 
       fun m hm ↦ by simpa using hm]
   simp
 
-/-- The function underlying `mvPolynomialToMvPowerSeries`. It is separate so that the ring
+/-- The function underlying `toMvPowerSeriesOfMvPolynomial`. It is separate so that the ring
 homomorphism laws are proved from `coeff_coeff_exchange` alone. -/
 private noncomputable def exchange (x : (MvPolynomial σ R)⟦Γ⟧) : MvPowerSeries σ R⟦Γ⟧ :=
   fun m ↦ summableFamilyEquivMvPolynomial.symm x m
@@ -125,7 +125,7 @@ private theorem coeff_coeff_exchange_mul (x y : (MvPolynomial σ R)⟦Γ⟧) (a 
 
 /-- Reading a Hahn series over `MvPolynomial σ R` as a power series in the variables `σ` over
 `R⟦Γ⟧`, by exchanging the two kinds of coefficients. -/
-noncomputable def mvPolynomialToMvPowerSeries :
+noncomputable def toMvPowerSeriesOfMvPolynomial :
     (MvPolynomial σ R)⟦Γ⟧ →+* MvPowerSeries σ R⟦Γ⟧ where
   toFun := exchange
   map_zero' := by ext; simp [coeff_coeff_exchange]
@@ -143,16 +143,16 @@ noncomputable def mvPolynomialToMvPowerSeries :
     exact Finset.sum_comm
 
 @[simp]
-theorem coeff_coeff_mvPolynomialToMvPowerSeries (x : (MvPolynomial σ R)⟦Γ⟧) (m : σ →₀ ℕ)
+theorem coeff_coeff_toMvPowerSeriesOfMvPolynomial (x : (MvPolynomial σ R)⟦Γ⟧) (m : σ →₀ ℕ)
     (g : Γ) :
-    (MvPowerSeries.coeff m (mvPolynomialToMvPowerSeries x)).coeff g = (x.coeff g).coeff m :=
+    (MvPowerSeries.coeff m (toMvPowerSeriesOfMvPolynomial x)).coeff g = (x.coeff g).coeff m :=
   (rfl)
 
 /-- The coefficients of the power series of a summable family are the members of the family. -/
 @[simp]
-theorem coeff_mvPolynomialToMvPowerSeries_summableFamilyEquivMvPolynomial
+theorem coeff_toMvPowerSeriesOfMvPolynomial_summableFamilyEquivMvPolynomial
     (s : SummableFamily Γ R (σ →₀ ℕ)) (m : σ →₀ ℕ) :
-    MvPowerSeries.coeff m (mvPolynomialToMvPowerSeries (summableFamilyEquivMvPolynomial s)) =
+    MvPowerSeries.coeff m (toMvPowerSeriesOfMvPolynomial (summableFamilyEquivMvPolynomial s)) =
       s m := by
   ext g
   simp
@@ -160,41 +160,41 @@ theorem coeff_mvPolynomialToMvPowerSeries_summableFamilyEquivMvPolynomial
 /-- A constant Hahn series `p` over `MvPolynomial σ R` is read as the polynomial `p`, its
 coefficients being regarded as constant Hahn series. -/
 @[simp]
-theorem mvPolynomialToMvPowerSeries_single_zero (p : MvPolynomial σ R) :
-    mvPolynomialToMvPowerSeries (single (0 : Γ) p) =
+theorem toMvPowerSeriesOfMvPolynomial_single_zero (p : MvPolynomial σ R) :
+    toMvPowerSeriesOfMvPolynomial (single (0 : Γ) p) =
       (p.map (C : R →+* R⟦Γ⟧) : MvPowerSeries σ R⟦Γ⟧) := by
   classical
   ext m g
-  rw [coeff_coeff_mvPolynomialToMvPowerSeries, MvPolynomial.coeff_coe, MvPolynomial.coeff_map]
+  rw [coeff_coeff_toMvPowerSeriesOfMvPolynomial, MvPolynomial.coeff_coe, MvPolynomial.coeff_map]
   simp only [C_apply, coeff_single]
   split_ifs <;> simp
 
 /-- A Hahn series over `R`, regarded as a Hahn series of constant polynomials, is read as a
 constant power series. -/
 @[simp]
-theorem mvPolynomialToMvPowerSeries_mapRingHom_C (x : R⟦Γ⟧) :
-    mvPolynomialToMvPowerSeries (mapRingHom MvPolynomial.C x) =
+theorem toMvPowerSeriesOfMvPolynomial_mapRingHom_C (x : R⟦Γ⟧) :
+    toMvPowerSeriesOfMvPolynomial (mapRingHom MvPolynomial.C x) =
       (MvPowerSeries.C x : MvPowerSeries σ R⟦Γ⟧) := by
   classical
   ext m g
-  rw [coeff_coeff_mvPolynomialToMvPowerSeries, coeff_mapRingHom, MvPolynomial.coeff_C,
+  rw [coeff_coeff_toMvPowerSeriesOfMvPolynomial, coeff_mapRingHom, MvPolynomial.coeff_C,
     MvPowerSeries.coeff_C]
   split_ifs <;> simp_all
 
 /-- A Hahn series over `MvPolynomial σ R` is determined by the power series it is read as. -/
-theorem mvPolynomialToMvPowerSeries_injective :
-    Function.Injective (mvPolynomialToMvPowerSeries :
+theorem toMvPowerSeriesOfMvPolynomial_injective :
+    Function.Injective (toMvPowerSeriesOfMvPolynomial :
       (MvPolynomial σ R)⟦Γ⟧ →+* MvPowerSeries σ R⟦Γ⟧) := fun x y h ↦ by
   ext g m
-  rw [← coeff_coeff_mvPolynomialToMvPowerSeries, h, coeff_coeff_mvPolynomialToMvPowerSeries]
+  rw [← coeff_coeff_toMvPowerSeriesOfMvPolynomial, h, coeff_coeff_toMvPowerSeriesOfMvPolynomial]
 
 /-- A power series over `R⟦Γ⟧` comes from a Hahn series over `MvPolynomial σ R` exactly when its
 coefficients form a summable family. -/
-theorem mem_rangeS_mvPolynomialToMvPowerSeries {y : MvPowerSeries σ R⟦Γ⟧} :
-    y ∈ (mvPolynomialToMvPowerSeries : (MvPolynomial σ R)⟦Γ⟧ →+* _).rangeS ↔
+theorem mem_rangeS_toMvPowerSeriesOfMvPolynomial {y : MvPowerSeries σ R⟦Γ⟧} :
+    y ∈ (toMvPowerSeriesOfMvPolynomial : (MvPolynomial σ R)⟦Γ⟧ →+* _).rangeS ↔
       ∃ s : SummableFamily Γ R (σ →₀ ℕ), ∀ m, s m = MvPowerSeries.coeff m y := by
   rw [RingHom.mem_rangeS, summableFamilyEquivMvPolynomial.surjective.exists]
   simp only [MvPowerSeries.ext_iff,
-    coeff_mvPolynomialToMvPowerSeries_summableFamilyEquivMvPolynomial]
+    coeff_toMvPowerSeriesOfMvPolynomial_summableFamilyEquivMvPolynomial]
 
 end HahnSeries

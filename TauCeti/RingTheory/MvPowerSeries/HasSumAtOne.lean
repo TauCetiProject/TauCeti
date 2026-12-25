@@ -87,7 +87,7 @@ theorem hasSumAtOne_iff {y : MvPowerSeries σ S} {z : R⟦Γ⟧} :
 from a Hahn series over `MvPolynomial σ R` whose coefficientwise value at `1` is `z`. -/
 theorem hasSumAtOne_iff_exists_hahnSeries {y : MvPowerSeries σ S} {z : R⟦Γ⟧} :
     HasSumAtOne y z ↔ ∃ x : (MvPolynomial σ R)⟦Γ⟧,
-      mvPolynomialToMvPowerSeries x = map (algebraMap S R⟦Γ⟧) y ∧
+      toMvPowerSeriesOfMvPolynomial x = map (algebraMap S R⟦Γ⟧) y ∧
         mapRingHom (MvPolynomial.eval 1) x = z := by
   rw [HasSumAtOne, summableFamilyEquivMvPolynomial.surjective.exists]
   simp [MvPowerSeries.ext_iff]
@@ -117,7 +117,8 @@ theorem HasSumAtOne.mul {y y' : MvPowerSeries σ S} {z z' : R⟦Γ⟧} (h : HasS
   exact ⟨x * x', by simp [hx, hx'], map_mul _ _ _⟩
 
 variable (σ) in
-/-- The embedding `S[σ] → R[σ]⟦Γ⟧` that extends the algebra map `S → R⟦Γ⟧` of the coefficients. -/
+/-- The ring homomorphism `S[σ] → R[σ]⟦Γ⟧` that extends the algebra map `S → R⟦Γ⟧` of the
+coefficients. -/
 private noncomputable def polyHom : MvPolynomial σ S →+* (MvPolynomial σ R)⟦Γ⟧ :=
   MvPolynomial.eval₂Hom ((mapRingHom MvPolynomial.C).comp (algebraMap S R⟦Γ⟧)) fun i ↦
     HahnSeries.C (MvPolynomial.X i)
@@ -132,10 +133,10 @@ private theorem polyHom_X (i : σ) :
       single 0 (MvPolynomial.X i) := by
   simp [polyHom]
 
-private theorem mvPolynomialToMvPowerSeries_polyHom (p : MvPolynomial σ S) :
-    mvPolynomialToMvPowerSeries (polyHom σ p) =
+private theorem toMvPowerSeriesOfMvPolynomial_polyHom (p : MvPolynomial σ S) :
+    toMvPowerSeriesOfMvPolynomial (polyHom σ p) =
       map (algebraMap S R⟦Γ⟧) (p : MvPowerSeries σ S) := by
-  have : (mvPolynomialToMvPowerSeries (Γ := Γ) (R := R)).comp (polyHom σ) =
+  have : (toMvPowerSeriesOfMvPolynomial (Γ := Γ) (R := R)).comp (polyHom σ) =
       (map (algebraMap S R⟦Γ⟧)).comp MvPolynomial.coeToMvPowerSeries.ringHom :=
     MvPolynomial.ringHom_ext (fun r ↦ by simp [polyHom_C]) fun i ↦ by simp [polyHom_X]
   exact congr($this p)
@@ -152,7 +153,7 @@ private theorem mapRingHom_eval_one_polyHom (p : MvPolynomial σ S) :
 theorem hasSumAtOne_coe (p : MvPolynomial σ S) :
     HasSumAtOne (p : MvPowerSeries σ S) (algebraMap S R⟦Γ⟧ (MvPolynomial.eval 1 p)) :=
   hasSumAtOne_iff_exists_hahnSeries.mpr
-    ⟨polyHom σ p, mvPolynomialToMvPowerSeries_polyHom p, mapRingHom_eval_one_polyHom p⟩
+    ⟨polyHom σ p, toMvPowerSeriesOfMvPolynomial_polyHom p, mapRingHom_eval_one_polyHom p⟩
 
 @[simp]
 theorem hasSumAtOne_zero : HasSumAtOne (0 : MvPowerSeries σ S) (0 : R⟦Γ⟧) := by
@@ -246,11 +247,11 @@ theorem HasSumAtOne.isAlgebraic [CommRing S] [Algebra F S] [Algebra S R⟦Γ⟧]
   obtain ⟨x, hx, rfl⟩ := hasSumAtOne_iff_exists_hahnSeries.mp h
   obtain ⟨P, hP, hPy⟩ := hy
   have hPx : P.eval₂ (polyHom σ) x = 0 := by
-    apply mvPolynomialToMvPowerSeries_injective
-    have hcomp : (mvPolynomialToMvPowerSeries (Γ := Γ) (R := R)).comp (polyHom σ) =
+    apply toMvPowerSeriesOfMvPolynomial_injective
+    have hcomp : (toMvPowerSeriesOfMvPolynomial (Γ := Γ) (R := R)).comp (polyHom σ) =
         (map (algebraMap S R⟦Γ⟧)).comp (algebraMap (MvPolynomial σ F) (MvPowerSeries σ S)) := by
       refine RingHom.ext fun p ↦ ?_
-      simp only [RingHom.comp_apply, mvPolynomialToMvPowerSeries_polyHom, algebraMap_apply',
+      simp only [RingHom.comp_apply, toMvPowerSeriesOfMvPolynomial_polyHom, algebraMap_apply',
         IsScalarTower.algebraMap_eq F S R⟦Γ⟧, map_comp]
     rw [Polynomial.hom_eval₂, hcomp, hx, ← Polynomial.hom_eval₂, ← Polynomial.aeval_def, hPy,
       map_zero, map_zero]

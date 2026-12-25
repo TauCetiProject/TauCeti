@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Polynomial.Content
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.RingTheory.Polynomial.ContentIdeal
 import TauCeti.Algebra.Polynomial.Bivariate.Basic
+import TauCeti.Algebra.Polynomial.Map.Basic
 
 /-!
 # Bivariate specialization
@@ -52,12 +53,8 @@ theorem IsPrimitive.map_evalRingHom_ne_zero {R : Type*} [CommRing R] [Nontrivial
     {F : R[X][Y]} (hF : F.IsPrimitive) (b : R) :
     F.map (evalRingHom b) ≠ 0 := by
   intro h0
-  have hdvd : C (X - C b) ∣ F := by
-    rw [C_dvd_iff_dvd_coeff]
-    intro i
-    rw [dvd_iff_isRoot, IsRoot]
-    have hi : (F.map (evalRingHom b)).coeff i = 0 := by rw [h0, coeff_zero]
-    simpa [coeff_map] using hi
+  have hdvd : C (X - C b) ∣ F :=
+    C_dvd_of_map_eq_zero (fun q hq ↦ by simpa [dvd_iff_isRoot] using hq) h0
   exact not_isUnit_X_sub_C b (hF _ hdvd)
 
 /-- In a primitive bivariate relation over a field, algebraicity of the inner value implies
