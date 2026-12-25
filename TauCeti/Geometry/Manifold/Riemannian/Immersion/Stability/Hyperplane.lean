@@ -19,7 +19,8 @@ import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 # Strict stability of linear subspaces with the radial weight
 
 Let `L : E → F` be a linear isometric embedding of Euclidean spaces, for instance the inclusion of
-a hyperplane, and `n = dim E`. Its image is totally geodesic, hence stable. With the weight `|X|`
+a hyperplane, and `n = dim E`. Its image is totally geodesic, hence stable
+(`TauCeti.isAmbientStable_linearIsometry`). With the weight `|X|`
 it is strictly stable exactly when `n ≥ 3`:
 
 * for `n ≥ 3`, Hardy's inequality `((n - 2)/2)² ∫ ζ² / |X|² ≤ ∫ |∇ζ|²` holds for every test `ζ`
@@ -105,7 +106,7 @@ theorem isAmbientStrictlyStableWith_linearIsometry (L : E →ₗᵢ[ℝ] F) (hn 
 
 /-- **Strict stability of linear subspaces.** The image of a linear isometric embedding `L : E → F`
 is strictly stable with weight `|X|` exactly when `dim E ≥ 3`. In every dimension it is stable, by
-`TauCeti.isAmbientStable_affine`. -/
+`TauCeti.isAmbientStable_linearIsometry`. -/
 theorem isAmbientStrictlyStable_linearIsometry_iff (L : E →ₗᵢ[ℝ] F) :
     IsAmbientStrictlyStable (I := 𝓘(ℝ, E)) ∇₀ L volume ambientRadialWeight ↔
       3 ≤ finrank ℝ E := by

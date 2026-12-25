@@ -135,8 +135,8 @@ theorem ambientTest_strictStability_openHalfSpace (he : ‖e‖ = 1) (hw : ∀ x
   · simp only [hgrad]
     rw [ambientTestWeightMass_openHalfSpace L hw, hint]
     refine le_of_eq_of_le ?_ (hu.ofReal_mul_setLIntegral_inv_enorm_inner_sq_mul_sq_le
-      (μ := volume) hc he h0)
-    rw [← ENNReal.ofReal_coe_nnreal]
+      (μ := volume) hc h0)
+    rw [← ENNReal.ofReal_coe_nnreal, he]
     norm_num
 
 omit [FiniteDimensional ℝ F] in

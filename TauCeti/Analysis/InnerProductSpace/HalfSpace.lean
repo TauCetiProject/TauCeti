@@ -45,9 +45,10 @@ constant, so the region where it is positive is a half-space.
 
 The half-space `{x | 0 < ⟪e, x⟫}` bounded by a hyperplane through the origin is bundled as an open
 set, `TauCeti.openHalfSpace e`. It depends only on the direction of `e`
-(`TauCeti.openHalfSpace_smul`). Its closure lies in `{x | 0 ≤ ⟪e, x⟫}` and its frontier in the
-hyperplane `{x | ⟪e, x⟫ = 0}` (`TauCeti.closure_openHalfSpace_subset`,
-`TauCeti.frontier_openHalfSpace_subset`).
+(`TauCeti.openHalfSpace_smul`). For `e ≠ 0` its closure is `{x | 0 ≤ ⟪e, x⟫}` and its frontier is
+the hyperplane `{x | ⟪e, x⟫ = 0}` (`TauCeti.closure_openHalfSpace`,
+`TauCeti.frontier_openHalfSpace`); the inclusions hold for every `e`
+(`TauCeti.closure_openHalfSpace_subset`, `TauCeti.frontier_openHalfSpace_subset`).
 -/
 
 public section
@@ -248,6 +249,30 @@ theorem frontier_openHalfSpace_subset {E : Type*} [SeminormedAddCommGroup E]
     frontier (openHalfSpace e : Set E) ⊆ {x | ⟪e, x⟫_ℝ = 0} := by
   rw [coe_openHalfSpace]
   exact fun x hx ↦ (frontier_lt_subset_eq continuous_const (by fun_prop) hx).symm
+
+open Filter Topology in
+/-- For `e ≠ 0`, the closure of the open half-space `{x | 0 < ⟪e, x⟫}` is the closed half-space. -/
+theorem closure_openHalfSpace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {e : E}
+    (he : e ≠ 0) : closure (openHalfSpace e : Set E) = {x | 0 ≤ ⟪e, x⟫_ℝ} := by
+  refine (closure_openHalfSpace_subset e).antisymm fun x (hx : 0 ≤ ⟪e, x⟫_ℝ) ↦ ?_
+  -- `x` is the limit of the points `x + t e`, `t > 0`, of the open half-space.
+  have hlim : Tendsto (fun t : ℝ ↦ x + t • e) (𝓝[>] 0) (𝓝 x) := by
+    simpa using ((by fun_prop : Continuous fun t : ℝ ↦ x + t • e).tendsto 0).mono_left
+      nhdsWithin_le_nhds
+  refine mem_closure_of_tendsto hlim ?_
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  have ht : 0 < t := ht
+  have hn : 0 < ⟪e, e⟫_ℝ := real_inner_self_pos.2 he
+  rw [SetLike.mem_coe, mem_openHalfSpace, inner_add_right, inner_smul_right]
+  positivity
+
+/-- For `e ≠ 0`, the frontier of the open half-space `{x | 0 < ⟪e, x⟫}` is its bounding
+hyperplane. -/
+theorem frontier_openHalfSpace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {e : E}
+    (he : e ≠ 0) : frontier (openHalfSpace e : Set E) = {x | ⟪e, x⟫_ℝ = 0} := by
+  rw [(openHalfSpace e).isOpen.frontier_eq, closure_openHalfSpace he, coe_openHalfSpace]
+  ext x
+  simp [le_antisymm_iff, and_comm]
 
 /-- The open half-space of the zero vector is empty. -/
 @[simp]

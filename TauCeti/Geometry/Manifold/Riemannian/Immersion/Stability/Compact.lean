@@ -6,16 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Stability.Ambient
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
-# Ambient stability in a compact manifold
+# Ambient stability of maps with image in a compact set
 
-In a compact ambient manifold the constant function `1` is a compactly supported test. Its gradient
-vanishes, so stability forces `∫ |A|² + ∫ Ric(ν, ν) ≤ 0`, where the first integral has values in
-`[0, ∞]` (`CovariantDerivative.IsAmbientStable.energy_one_add_ricci_nonpos`). A hypersurface with
-`∫ |A|² + ∫ Ric(ν, ν) > 0`, for real integrals, is not stable
-(`CovariantDerivative.not_isAmbientStable_of_integral_pos`). No integrability is assumed: the real
-integral of a function that is not integrable is `0`.
+If the image of `f : M → N` lies in a compact set, some compactly supported test on `N` is `1`
+along `f`. Its gradient along `f` vanishes, so stability forces `∫ |A|² + ∫ Ric(ν, ν) ≤ 0`, where
+the first integral has values in `[0, ∞]` (`CovariantDerivative.IsAmbientStable.energy_one_add_ricci_nonpos`).
+A hypersurface in a compact set with `∫ |A|² + ∫ Ric(ν, ν) > 0`, for real integrals, is not stable
+(`CovariantDerivative.not_isAmbientStable_of_integral_pos`). This applies to closed hypersurfaces,
+and to all hypersurfaces of a compact manifold. No integrability is assumed: the real integral of a
+function that is not integrable is `0`.
 
 The tests here are restrictions of functions on the ambient manifold, so no normal field is chosen.
 This is why the criterion applies to one-sided hypersurfaces, for which the constant function is not
@@ -35,32 +37,35 @@ variable {E H M V G N : Type*}
   [MeasurableSpace M]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] [TopologicalSpace G]
   {J : ModelWithCorners ℝ V G} [TopologicalSpace N] [ChartedSpace G N]
-  [T2Space N] [IsManifold J ∞ N] [CompactSpace N]
+  [T2Space N] [IsManifold J ∞ N]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
   (cov : CovariantDerivative J V (TangentSpace J : N → Type _))
   [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
-  {f : M → N} {μ : Measure M}
+  {f : M → N} {μ : Measure M} {K : Set N}
 
-/-- In a compact ambient manifold, stability tested by the constant `1` gives
-`∫ |A|² + ∫ Ric(ν, ν) ≤ 0`. -/
-theorem IsAmbientStable.energy_one_add_ricci_nonpos (h : IsAmbientStable (I := I) cov f μ) :
+/-- If the image of `f` lies in a compact set, stability tested by a function equal to `1` on this
+set gives `∫ |A|² + ∫ Ric(ν, ν) ≤ 0`. -/
+theorem IsAmbientStable.energy_one_add_ricci_nonpos (h : IsAmbientStable (I := I) cov f μ)
+    (hK : IsCompact K) (hf : ∀ x, f x ∈ K) :
     (ambientTestSecondFundamentalEnergy (I := I) cov f μ (fun _ ↦ 1) : EReal) +
       (↑(∫ x, cov.normalRicciTrace (I := I) f x ∂μ) : EReal) ≤ 0 := by
-  have h₁ := (isAmbientStable_iff_add_ricci cov).1 h
-    ⟨fun _ ↦ 1, contMDiff_const⟩ (.of_compactSpace _)
-  have hgrad : mgradient I ((fun _ : N ↦ (1 : ℝ)) ∘ f) = 0 := mgradient_const 1
-  simp only [ContMDiffMap.coeFn_mk, one_pow, mul_one, hgrad] at h₁
-  simpa using h₁
+  obtain ⟨χ, hχ, h1⟩ := hK.exists_contMDiffMap_one_nhds_hasCompactSupport J
+  have hχf (x : M) : χ (f x) = 1 := h1.self_of_nhdsSet _ (hf x)
+  have h₁ := (isAmbientStable_iff_add_ricci cov).1 h χ hχ
+  have hgrad : mgradient I (χ ∘ f) = 0 :=
+    (congrArg (mgradient I) (funext hχf)).trans (mgradient_const 1)
+  rw [ambientTestSecondFundamentalEnergy_def] at h₁ ⊢
+  simpa [hχf, hgrad] using h₁
 
-/-- **An instability criterion.** In a compact ambient manifold, a hypersurface with
-`∫ |A|² + ∫ Ric(ν, ν) > 0` is not stable. -/
-theorem not_isAmbientStable_of_integral_pos
+/-- **An instability criterion.** A hypersurface contained in a compact set, with
+`∫ |A|² + ∫ Ric(ν, ν) > 0`, is not stable. -/
+theorem not_isAmbientStable_of_integral_pos (hK : IsCompact K) (hf : ∀ x, f x ∈ K)
     (hpos : 0 < (∫ x, immersionSecondFundamentalFormNormSq (I := I) cov f x ∂μ) +
       ∫ x, cov.normalRicciTrace (I := I) f x ∂μ) :
     ¬ IsAmbientStable (I := I) cov f μ := by
   intro h
-  have h₁ := h.energy_one_add_ricci_nonpos cov
+  have h₁ := h.energy_one_add_ricci_nonpos cov hK hf
   by_cases hA : Integrable (immersionSecondFundamentalFormNormSq (I := I) cov f) μ
   · rw [coe_ambientTestSecondFundamentalEnergy_eq_integral cov (by simpa using hA)] at h₁
     simp only [one_pow, mul_one] at h₁

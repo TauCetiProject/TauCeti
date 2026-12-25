@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Stability.HalfSpace
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Stability.Hyperplane
-import TauCeti.Geometry.Manifold.Riemannian.Immersion.Euclidean
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Stability.TotallyGeodesic
 
 /-!
@@ -47,8 +46,7 @@ example (x : ℝ³) : x ∈ plane ↔ x 2 = 0 := by
 /-- The plane is stable. -/
 example : IsAmbientStable (I := 𝓘(ℝ, plane)) (leviCivitaConnection 𝓘(ℝ, ℝ³) ℝ³)
     plane.subtypeₗᵢ volume :=
-  isAmbientStable_of_immersionSecondFundamentalFormAt_eq_zero
-    (immersionSecondFundamentalFormAt_linearIsometry _)
+  isAmbientStable_linearIsometry _
 
 /-- The plane is not strictly stable with weight `|X|`. -/
 example : ¬ IsAmbientStrictlyStable (I := 𝓘(ℝ, plane)) (leviCivitaConnection 𝓘(ℝ, ℝ³) ℝ³)

@@ -17,7 +17,9 @@ import TauCeti.Geometry.Manifold.Riemannian.Immersion.Stability.Euclidean
 When the second fundamental form of `f : M → F` vanishes and `F` is a Euclidean space, the
 stability inequality reads `0 ≤ ∫ |∇ζ|²`, so `f` is stable for every measure
 (`TauCeti.isAmbientStable_of_immersionSecondFundamentalFormAt_eq_zero`). In particular affine
-maps are stable (`TauCeti.isAmbientStable_affine`), and so is the restriction of a linear map to
+maps are stable (`TauCeti.isAmbientStable_affine`, and
+`TauCeti.isAmbientStable_continuousLinearMap` and `TauCeti.isAmbientStable_linearIsometry` for
+linear maps and linear isometric embeddings), and so is the restriction of a linear map to
 any open set (`TauCeti.isAmbientStable_continuousLinearMap_comp_subtypeVal`).
 
 The strict stability inequality for a test `ζ` follows from a weighted Hardy inequality for the
@@ -44,15 +46,6 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 
 local notation "∇₀" => leviCivitaConnection 𝓘(ℝ, F) F
 
-/-- The curvature term of the stability inequality vanishes when the second fundamental form
-does. -/
-theorem ambientTestSecondFundamentalEnergy_eq_zero
-    (hB : ∀ x, immersionSecondFundamentalFormAt (I := I) ∇₀ f x = 0) (ζ : F → ℝ) :
-    ambientTestSecondFundamentalEnergy (I := I) ∇₀ f μ ζ = 0 := by
-  rw [ambientTestSecondFundamentalEnergy_def]
-  simp only [immersionSecondFundamentalFormNormSq_eq_zero_iff.2 (hB _), zero_mul,
-    ENNReal.ofReal_zero, lintegral_zero]
-
 /-- A map into a Euclidean space with vanishing second fundamental form is stable, for every
 measure on its source. -/
 theorem isAmbientStable_of_immersionSecondFundamentalFormAt_eq_zero
@@ -60,7 +53,7 @@ theorem isAmbientStable_of_immersionSecondFundamentalFormAt_eq_zero
     IsAmbientStable (I := I) ∇₀ f μ := by
   rw [isAmbientStable_def]
   intro ζ _
-  rw [ambientTestSecondFundamentalEnergy_eq_zero hB, ambientTestDirichletSubRicci_euclidean,
+  rw [ambientTestSecondFundamentalEnergy_eq_zero ∇₀ hB, ambientTestDirichletSubRicci_euclidean,
     EReal.coe_ennreal_zero]
   exact EReal.coe_nonneg.2 (integral_nonneg fun _ ↦ sq_nonneg _)
 
@@ -77,7 +70,7 @@ theorem ambientTest_strictStability_of_mul_weightMass_le
         ((l / (1 + l) : ℝ≥0) : ℝ≥0∞) * ambientTestWeightedEnergy I f μ w ζ : ℝ≥0∞) : EReal) ≤
       (ambientTestDirichletSubRicci (I := I) ∇₀ f μ ζ : EReal) := by
   have hD : 0 ≤ ∫ x, ‖mgradient I (ζ ∘ f) x‖ ^ 2 ∂μ := integral_nonneg fun _ ↦ sq_nonneg _
-  rw [ambientTestSecondFundamentalEnergy_eq_zero hB, ambientTestDirichletSubRicci_euclidean,
+  rw [ambientTestSecondFundamentalEnergy_eq_zero ∇₀ hB, ambientTestDirichletSubRicci_euclidean,
     zero_add, ambientTestWeightedEnergy_eq_ofReal_integral_add_weightMass hG]
   beta_reduce
   generalize ∫ x, ‖mgradient I (ζ ∘ f) x‖ ^ 2 ∂μ = d at hD h ⊢
@@ -105,6 +98,19 @@ theorem isAmbientStable_affine (p : F) (L : E →L[ℝ] F) :
     IsAmbientStable (I := 𝓘(ℝ, E)) ∇₀ (fun x ↦ p + L x) μ :=
   isAmbientStable_of_immersionSecondFundamentalFormAt_eq_zero
     (immersionSecondFundamentalFormAt_affine p L)
+
+/-- A linear map between Euclidean spaces is stable, for every measure on its source. -/
+theorem isAmbientStable_continuousLinearMap (L : E →L[ℝ] F) :
+    IsAmbientStable (I := 𝓘(ℝ, E)) ∇₀ L μ :=
+  isAmbientStable_of_immersionSecondFundamentalFormAt_eq_zero
+    (immersionSecondFundamentalFormAt_continuousLinearMap L)
+
+/-- A linear isometric embedding of Euclidean spaces is stable, for every measure on its source. In
+particular every linear subspace is stable. -/
+theorem isAmbientStable_linearIsometry (L : E →ₗᵢ[ℝ] F) :
+    IsAmbientStable (I := 𝓘(ℝ, E)) ∇₀ L μ :=
+  isAmbientStable_of_immersionSecondFundamentalFormAt_eq_zero
+    (immersionSecondFundamentalFormAt_linearIsometry L)
 
 /-- The restriction of a linear map between Euclidean spaces to an open set is stable, for every
 measure on the open set. In particular every open subset of a linear subspace is stable. -/
