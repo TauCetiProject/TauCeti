@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.OMinimal.OrderDual
 public import TauCeti.Topology.Order.NeighborhoodBasis
+import Mathlib.Order.Interval.Set.Infinite
 
 /-!
 # Definable subsets of the line
@@ -34,6 +35,9 @@ a definable property can be propagated along an interval as in real induction.
   of the points near `x` on a given side.
 * `TauCeti.OMinimalStructure.Definable.finite_diff_interior`: all but finitely many points of a
   definable set are interior points.
+* `TauCeti.OMinimalStructure.Definable.finite_frontier`: the frontier of a definable set is finite.
+* `TauCeti.OMinimalStructure.Definable.setOf_infinite`: the points over which the vertical fibre of
+  a definable set is infinite form a definable set.
 * `TauCeti.OMinimalStructure.Definable.setOf_eventually_nhdsGT`,
   `TauCeti.OMinimalStructure.Definable.setOf_eventually_nhdsLT`: conditions of the form
   "`P x y` for all `y` near `x i` on a given side" are definable in `x`.
@@ -247,6 +251,14 @@ theorem Definable.finite_of_interior_eq_empty (hA : S.Definable 1 {x | x 0 ∈ A
     (h : interior A = ∅) : A.Finite := by
   simpa [h] using hA.finite_diff_interior
 
+/-- The frontier of a definable subset of the line is finite. -/
+theorem Definable.finite_frontier (hA : S.Definable 1 {x | x 0 ∈ A}) : (frontier A).Finite := by
+  refine (hA.finite_diff_interior.union (Definable.finite_diff_interior (S := S) (A := Aᶜ)
+    hA.compl)).subset fun x hx => ?_
+  by_cases hxA : x ∈ A
+  · exact .inl ⟨hxA, (mem_frontier_iff_notMem_interior hxA).1 hx⟩
+  · exact .inr ⟨hxA, (mem_frontier_iff_notMem_interior (mem_compl hxA)).1 (frontier_compl A ▸ hx)⟩
+
 /-- If `P x y` is a definable condition, then so is the condition that `P x y` holds for all `y`
 above and near the coordinate `x i`. The variable `y` is placed in coordinate `0`. -/
 theorem Definable.setOf_eventually_nhdsGT {n : ℕ} {P : (Fin n → R) → R → Prop}
@@ -292,6 +304,33 @@ theorem Definable.setOf_eventually_nhdsLT {n : ℕ} {P : (Fin n → R) → R →
   convert h using 1
   ext x
   simp [eventually_nhdsWithin_iff, nhds_toDual, ← Function.comp_assoc]
+
+omit [TopologicalSpace R] [OrderTopology R] in
+/-- For a definable `s`, the points `x` over which the vertical fibre `{t | Fin.cons t x ∈ s}` is
+infinite form a definable set. -/
+theorem Definable.setOf_infinite [DenselyOrdered R] {n : ℕ} {s : Set (Fin (n + 1) → R)}
+    (hs : S.Definable (n + 1) s) :
+    S.Definable n {x | {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s}.Infinite} := by
+  let _ : TopologicalSpace R := Preorder.topology R
+  have : OrderTopology R := ⟨rfl⟩
+  -- The fibre is infinite exactly when it contains an interval `(p, q)`. The points `t`, `q`, `p`
+  -- are placed in coordinates `0`, `1`, `2`. Coordinate `2` is written `Fin.succ 1`, so that
+  -- `Fin.cons_succ` evaluates it.
+  have h := (((S.definable_setOf_lt 1 0).inter (((S.definable_setOf_lt (Fin.succ 1) 0).setOf_imp
+    ((S.definable_setOf_lt 0 1).setOf_imp (hs.setOf_cons_comp_mem 0
+      fun j => j.succ.succ.succ))).forall_cons)).exists_cons).exists_cons
+  convert h using 1
+  ext x
+  simp only [mem_ofPred_eq, Function.comp_def, Fin.cons_zero, Fin.cons_one, Fin.cons_succ]
+  constructor
+  · intro h
+    have := nontrivial_of_nontrivial h.nontrivial
+    obtain ⟨p, q, hpq, hsub⟩ := isOpen_interior.exists_Ioo_subset <|
+      ne_empty_iff_nonempty.1 fun h' => h ((hs.setOf_cons_mem x).finite_of_interior_eq_empty h')
+    exact ⟨p, q, hpq, fun t hpt htq =>
+      interior_subset (s := {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s}) (hsub ⟨hpt, htq⟩)⟩
+  · rintro ⟨p, q, hpq, hsub⟩
+    exact (Ioo_infinite hpq).mono fun t (ht : t ∈ Ioo p q) => hsub t ht.1 ht.2
 
 end Topology
 
