@@ -27,6 +27,8 @@ of `R \ p` is the localization of `B` at `q`
 
 ## Main results
 
+* `Ideal.tmul_one_eq_zero_iff_exists_mul_mem_map`: `y ⊗ 1` vanishes in `B ⊗[R] κ(p)` exactly when
+  some `t ∉ p` multiplies `y` into `p B`.
 * `Ideal.Fiber.algEquivAux₂_algebraMap_one_tmul`: `Ideal.Fiber.algEquivAux₂` sends `1 ⊗ b` to the
   class of `b`.
 * `Ideal.Fiber.map_map_quotient_mk_eq_map_fiber`: the same identification carries the ideal
@@ -283,5 +285,44 @@ theorem Fiber.algEquivQuotientLocalizationAtPrime_one_tmul
   -- `1 ⊗ b` is the image of `b` under the `B`-algebra structure `rightAlgebra`.
   letI : Algebra B (p.Fiber B) := Algebra.TensorProduct.rightAlgebra
   (Fiber.algEquivQuotientLocalizationAtPrime p hq).commutes b
+
+end Ideal
+
+namespace Ideal
+
+open Algebra.TensorProduct in
+open scoped TensorProduct in
+/-- An element `y` of `B` vanishes in `B ⊗[R] κ(p)` exactly when some `t` outside `p` multiplies
+it into `p B`. -/
+theorem tmul_one_eq_zero_iff_exists_mul_mem_map (p : Ideal R) [p.IsPrime] {y : B} :
+    y ⊗ₜ[R] (1 : p.ResidueField) = 0 ↔
+      ∃ t ∉ p, algebraMap R B t * y ∈ p.map (algebraMap R B) := by
+  constructor
+  · intro hy
+    have h : (1 : p.ResidueField) ⊗ₜ[R] y = 0 := by
+      simpa using congrArg (Algebra.TensorProduct.comm R B p.ResidueField) hy
+    let : Algebra B (p.Fiber B) := rightAlgebra
+    have h1 := (Ideal.Fiber.algEquivAux₁ (S := B) p).commutes y
+    rw [show algebraMap B (p.Fiber B) y = (1 : p.ResidueField) ⊗ₜ[R] y from rfl, h, map_zero,
+      IsScalarTower.algebraMap_apply B (Localization (Algebra.algebraMapSubmonoid B p.primeCompl)),
+      Ideal.Quotient.algebraMap_eq, eq_comm, Ideal.Quotient.eq_zero_iff_mem] at h1
+    obtain ⟨_, ⟨t, ht, rfl⟩, hm⟩ := (IsLocalization.algebraMap_mem_map_algebraMap_iff
+      (Algebra.algebraMapSubmonoid B p.primeCompl) _ _ _).mp h1
+    exact ⟨t, ht, hm⟩
+  · rintro ⟨t, ht, hm⟩
+    let f : B →ₐ[R] B ⊗[R] p.ResidueField := includeLeft
+    have hJ : p.map (algebraMap R B) ≤ RingHom.ker f.toRingHom := by
+      refine Ideal.map_le_iff_le_comap.mpr fun a ha ↦ ?_
+      rw [Ideal.mem_comap, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, f.commutes,
+        ← (includeRight : p.ResidueField →ₐ[R] B ⊗[R] p.ResidueField).commutes,
+        Ideal.algebraMap_residueField_eq_zero.mpr ha, map_zero]
+    have hu : IsUnit (f (algebraMap R B t)) := by
+      rw [f.commutes,
+        ← (includeRight : p.ResidueField →ₐ[R] B ⊗[R] p.ResidueField).commutes]
+      exact (isUnit_iff_ne_zero.mpr
+        (mt Ideal.algebraMap_residueField_eq_zero.mp ht)).map _
+    have h0 : f (algebraMap R B t * y) = 0 := hJ hm
+    rw [map_mul] at h0
+    exact hu.mul_right_eq_zero.mp h0
 
 end Ideal

@@ -56,13 +56,8 @@ theorem IsAnalyticPoint.isTateRing_residueFieldCompletion
     [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A] {v : Spv A}
     (ha : v.IsAnalyticPoint) (hv : v.IsContinuous) :
     IsTateRing (residueFieldValuation v).Completion := by
-  obtain ⟨a, hnil, ha'⟩ :=
-    (isAnalyticPoint_iff_exists_isTopologicallyNilpotent_notMem_supp v).mp ha
-  apply IsTateRing.of_valued _ (hnil.map (continuous_residueFieldCompletionMap hv))
-  intro heq
-  apply ha'
-  rw [← ker_residueFieldCompletionMap]
-  exact RingHom.mem_ker.mpr heq
+  have := ha.isTateRing_withVal_residueFieldValuation hv
+  exact IsTateRing.completion
 
 section
 

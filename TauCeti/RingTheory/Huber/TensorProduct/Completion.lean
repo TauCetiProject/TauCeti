@@ -13,6 +13,7 @@ import TauCeti.RingTheory.Huber.Completion.Basic
 import TauCeti.RingTheory.Huber.AdicHom.Completion
 import TauCeti.Topology.Algebra.UniformRing
 import TauCeti.Topology.Algebra.Nonarchimedean.Completion.Surjective
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 /-!
 # The separated completed tensor ring
@@ -155,19 +156,30 @@ theorem isInducing_toCompletion :
     Topology.IsInducing (toCompletion A B C) :=
   (Completion.isDenseInducing_coe (X := B ⊗[A] C)).isInducing
 
+/-- An element of `B ⊗[A] C` is topologically nilpotent in `B ⊗̂[A] C` exactly when it is
+topologically nilpotent for the tensor topology. -/
+theorem isTopologicallyNilpotent_toCompletion_iff (z : B ⊗[A] C) :
+    IsTopologicallyNilpotent (toCompletion A B C z) ↔
+      letI := tensorTopology A B C
+      IsTopologicallyNilpotent z := by
+  let := tensorTopology A B C
+  exact isTopologicallyNilpotent_map_iff_of_isInducing (isInducing_toCompletion A B C)
+
 /-- An element of `B` is topologically nilpotent in `B ⊗̂[A] C` exactly when `b ⊗ 1` is
 topologically nilpotent for the tensor topology. -/
 theorem isTopologicallyNilpotent_inl_iff (b : B) :
     IsTopologicallyNilpotent (inl A B C b) ↔
       letI := tensorTopology A B C
       IsTopologicallyNilpotent (b ⊗ₜ[A] (1 : C)) := by
-  let := tensorTopology A B C
-  have h : (fun n ↦ inl A B C b ^ n) = toCompletion A B C ∘ fun n ↦ (b ⊗ₜ[A] (1 : C)) ^ n := by
-    funext n
-    rw [Function.comp_apply, map_pow]
-    rfl
-  rw [IsTopologicallyNilpotent, IsTopologicallyNilpotent,
-    (isInducing_toCompletion A B C).tendsto_nhds_iff, map_zero, h]
+  rw [← isTopologicallyNilpotent_toCompletion_iff, toCompletion_tmul, map_one, mul_one]
+
+/-- An element of `C` is topologically nilpotent in `B ⊗̂[A] C` exactly when `1 ⊗ c` is
+topologically nilpotent for the tensor topology. -/
+theorem isTopologicallyNilpotent_inr_iff (c : C) :
+    IsTopologicallyNilpotent (inr A B C c) ↔
+      letI := tensorTopology A B C
+      IsTopologicallyNilpotent ((1 : B) ⊗ₜ[A] c) := by
+  rw [← isTopologicallyNilpotent_toCompletion_iff, toCompletion_tmul, map_one, one_mul]
 
 /-- The canonical tensor map is adic. -/
 theorem isAdicHom_toCompletion : IsAdicHom (toCompletion A B C) := IsAdicHom.coeRingHom

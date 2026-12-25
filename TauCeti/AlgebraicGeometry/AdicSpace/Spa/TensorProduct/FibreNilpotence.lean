@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basic
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Completion
 public import TauCeti.RingTheory.Huber.TensorProduct.Completion
 import TauCeti.AlgebraicGeometry.AdicSpace.Cont.DominatingUnit
+import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 import TauCeti.RingTheory.Huber.PowerBounded
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
@@ -19,14 +20,16 @@ import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 Let `A` be a Tate ring, `A → B` an adic homomorphism into a Huber ring, `x` a point of
 `Spa(A, A⁺)` with valued residue field `κ(x)`, and `b ∈ B`. If `b` is topologically nilpotent in
 `B ⊗̂[A] κ(x)`, then there is a rational subset `R(T/s)` containing `x` such that `b` is
-topologically nilpotent in every nonarchimedean `B`-algebra in which `s` is a unit and each `t / s`,
-`t ∈ T`, is power-bounded. The completed localisation `B⟨T/s⟩` is such an algebra.
+topologically nilpotent in every nonarchimedean ring `C` with a continuous homomorphism `B → C`
+under which `s` becomes a unit and each `t / s`, `t ∈ T`, is power-bounded. The completed
+localisation `B⟨T/s⟩` is such a ring.
 
 No finiteness, completeness or sheafiness hypothesis is needed.
 
 ## Main results
 
-* `TauCeti.ValuationSpectrum.exists_rationalSubset_isTopologicallyNilpotent_map`.
+* `TauCeti.ValuationSpectrum.exists_rationalSubset_isTopologicallyNilpotent_map`: nilpotence in the
+  fibre gives nilpotence over a rational neighbourhood.
 * `TauCeti.ValuationSpectrum.exists_rationalSubset_isTopologicallyNilpotent_toCompletionLoc`: the
   image of `b` in the completed rational localisation of `B` is topologically nilpotent.
 
@@ -45,38 +48,47 @@ open Huber Huber.PairOfDefinition TauCeti.Localization
 
 variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
 
-/-- An element of `B` that vanishes in the fibre `B ⊗[A] κ(p)` lies in `p B` after multiplication
-by some element outside `p`. -/
-private theorem exists_notMem_mul_mem_map_of_tmul_one_eq_zero (p : Ideal A) [p.IsPrime] {y : B}
-    (hy : y ⊗ₜ[A] (1 : p.ResidueField) = 0) :
-    ∃ t ∉ p, algebraMap A B t * y ∈ p.map (algebraMap A B) := by
-  let J := p.map (algebraMap A B)
-  let M : Submonoid (B ⧸ J) := Algebra.algebraMapSubmonoid (B ⧸ J) p.primeCompl
-  let f : B →ₐ[A] Localization M :=
-    (IsScalarTower.toAlgHom A (B ⧸ J) (Localization M)).comp (Ideal.Quotient.mkₐ A J)
-  have hp : p ≤ RingHom.ker (Algebra.ofId A (Localization M) : A →+* Localization M) := by
-    intro a ha
-    have h0 : algebraMap A (B ⧸ J) a = 0 :=
-      Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_map_of_mem _ ha)
-    change algebraMap A (Localization M) a = 0
-    rw [IsScalarTower.algebraMap_apply A (B ⧸ J), h0, map_zero]
-  have hu : p.primeCompl ≤
-      (IsUnit.submonoid (Localization M)).comap (Algebra.ofId A (Localization M)) := by
-    intro a ha
-    change IsUnit (algebraMap A (Localization M) a)
-    rw [IsScalarTower.algebraMap_apply A (B ⧸ J)]
-    exact IsLocalization.map_units (Localization M)
-      (⟨_, Algebra.mem_algebraMapSubmonoid_of_mem (⟨a, ha⟩ : p.primeCompl)⟩ : M)
-  let G : p.ResidueField →ₐ[A] Localization M :=
-    Ideal.ResidueField.liftₐ p (Algebra.ofId _ _) hp hu
-  have hf : f y = 0 := by
-    have h := congrArg (Algebra.TensorProduct.lift f G fun _ _ ↦ Commute.all _ _) hy
-    rw [Algebra.TensorProduct.lift_tmul, map_one, mul_one, map_zero] at h
-    exact h
-  obtain ⟨⟨_, t, ht, rfl⟩, h⟩ := (IsLocalization.map_eq_zero_iff M (Localization M) _).mp hf
-  refine ⟨t, ht, Ideal.Quotient.eq_zero_iff_mem.mp ?_⟩
+/-- Every element of the valued residue field is a fraction of images of elements of `A`. -/
+private theorem exists_notMem_supp_algebraMap_mul_eq (x : Spv A)
+    (k : WithVal (residueFieldValuation x)) :
+    ∃ s ∉ x.supp, ∃ a : A, algebraMap A (WithVal (residueFieldValuation x)) s * k =
+      algebraMap A (WithVal (residueFieldValuation x)) a := by
+  obtain ⟨a', s', hs', hdiv⟩ := IsFractionRing.div_surjective (A := A ⧸ x.supp) k.ofVal
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a'
+  obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective s'
+  have hs : s ∉ x.supp := fun hs ↦
+    nonZeroDivisors.ne_zero hs' (Ideal.Quotient.eq_zero_iff_mem.mpr hs)
+  have hsK : algebraMap (A ⧸ x.supp) x.supp.ResidueField (Ideal.Quotient.mk _ s) ≠ 0 :=
+    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hs'
+  refine ⟨s, hs, a, ?_⟩
+  apply (WithVal.equiv (residueFieldValuation x)).injective
   rw [map_mul]
-  exact h
+  simp only [WithVal.equiv_apply, WithVal.algebraMap_right_apply]
+  rw [IsScalarTower.algebraMap_apply A (A ⧸ x.supp) x.supp.ResidueField s,
+    IsScalarTower.algebraMap_apply A (A ⧸ x.supp) x.supp.ResidueField a,
+    Ideal.Quotient.algebraMap_eq, ← hdiv, mul_div_cancel₀ _ hsK]
+
+/-- Multiplying the denominator and all coefficients of a cleared expression by `t` keeps the
+bound and the identity. -/
+private theorem forall_and_eq_mul_left (x : Spv A) {B0 : Subring B} {ϖ s : A} (t : A)
+    {z : B ⊗[A] WithVal (residueFieldValuation x)} {l : List (B × A)}
+    (hl : ∀ q ∈ l, q.1 ∈ B0 ∧ x.valuation q.2 ≤ x.valuation (ϖ * s))
+    (e : (algebraMap A B s ⊗ₜ[A] 1) * z = (l.map fun q ↦ algebraMap A B q.2 * q.1).sum ⊗ₜ[A] 1) :
+    (∀ q ∈ l.map (fun q ↦ (q.1, t * q.2)),
+        q.1 ∈ B0 ∧ x.valuation q.2 ≤ x.valuation (ϖ * (t * s))) ∧
+      (algebraMap A B (t * s) ⊗ₜ[A] 1) * z =
+        ((l.map fun q ↦ (q.1, t * q.2)).map fun q ↦ algebraMap A B q.2 * q.1).sum ⊗ₜ[A] 1 := by
+  refine ⟨fun q hq ↦ ?_, ?_⟩
+  · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hq
+    refine ⟨(hl p hp).1, ?_⟩
+    rw [show ϖ * (t * s) = t * (ϖ * s) by ring, map_mul x.valuation t, map_mul x.valuation t]
+    exact mul_le_mul' le_rfl (hl p hp).2
+  · have hsum : ((l.map fun q ↦ (q.1, t * q.2)).map fun q ↦ algebraMap A B q.2 * q.1).sum =
+        algebraMap A B t * (l.map fun q ↦ algebraMap A B q.2 * q.1).sum := by
+      rw [← List.sum_map_mul_left, List.map_map]
+      simp only [Function.comp_def, map_mul, mul_assoc]
+    rw [hsum, map_mul, ← mul_one (1 : WithVal (residueFieldValuation x)),
+      ← Algebra.TensorProduct.tmul_mul_tmul, mul_assoc, e, Algebra.TensorProduct.tmul_mul_tmul]
 
 /-- Clearing denominators: an element of `B ⊗[A] κ(x)` in the subgroup generated by the `c ⊗ k`
 with `c ∈ B₀` and `|k| ≤ |ϖ|` is, after multiplication by some `s` outside `supp x`, the image of a
@@ -96,21 +108,7 @@ private theorem exists_mul_eq_sum_tmul_one_of_mem_closure (x : Spv A) (B0 : Subr
   induction hz using AddSubgroup.closure_induction with
   | mem z hz =>
     obtain ⟨c, hc, k, hk, rfl⟩ := hz
-    obtain ⟨a', s', hs', hdiv⟩ := IsFractionRing.div_surjective (A := A ⧸ x.supp) k.ofVal
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a'
-    obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective s'
-    have hs : s ∉ x.supp := fun hs ↦
-      nonZeroDivisors.ne_zero hs' (Ideal.Quotient.eq_zero_iff_mem.mpr hs)
-    have hsK : algebraMap (A ⧸ x.supp) x.supp.ResidueField (Ideal.Quotient.mk _ s) ≠ 0 :=
-      IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hs'
-    have hks : algebraMap A (WithVal (residueFieldValuation x)) s * k =
-        algebraMap A (WithVal (residueFieldValuation x)) a := by
-      apply (WithVal.equiv (residueFieldValuation x)).injective
-      rw [map_mul]
-      change algebraMap A x.supp.ResidueField s * k.ofVal = algebraMap A x.supp.ResidueField a
-      rw [IsScalarTower.algebraMap_apply A (A ⧸ x.supp) x.supp.ResidueField s,
-        IsScalarTower.algebraMap_apply A (A ⧸ x.supp) x.supp.ResidueField a,
-        Ideal.Quotient.algebraMap_eq, ← hdiv, mul_div_cancel₀ _ hsK]
+    obtain ⟨s, hs, a, hks⟩ := exists_notMem_supp_algebraMap_mul_eq x k
     refine ⟨s, fun h0 ↦ hs ((mem_supp_iff_valuation_eq_zero x s).mpr h0), [(c, a)], ?_, ?_⟩
     · simp only [List.mem_singleton, forall_eq]
       refine ⟨hc, ?_⟩
@@ -129,36 +127,12 @@ private theorem exists_mul_eq_sum_tmul_one_of_mem_closure (x : Spv A) (B0 : Subr
   | add z₁ z₂ _ _ h₁ h₂ =>
     obtain ⟨s₁, hs₁, l₁, hl₁, e₁⟩ := h₁
     obtain ⟨s₂, hs₂, l₂, hl₂, e₂⟩ := h₂
-    refine ⟨s₁ * s₂, by rw [map_mul]; exact mul_ne_zero hs₁ hs₂,
-      l₁.map (fun q ↦ (q.1, s₂ * q.2)) ++ l₂.map (fun q ↦ (q.1, s₁ * q.2)), ?_, ?_⟩
-    · intro q hq
-      rcases List.mem_append.mp hq with hq | hq
-      · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hq
-        refine ⟨(hl₁ p hp).1, ?_⟩
-        rw [show ϖ * (s₁ * s₂) = s₂ * (ϖ * s₁) by ring, map_mul x.valuation s₂,
-          map_mul x.valuation s₂]
-        exact mul_le_mul' le_rfl (hl₁ p hp).2
-      · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hq
-        refine ⟨(hl₂ p hp).1, ?_⟩
-        rw [show ϖ * (s₁ * s₂) = s₁ * (ϖ * s₂) by ring, map_mul x.valuation s₁,
-          map_mul x.valuation s₁]
-        exact mul_le_mul' le_rfl (hl₂ p hp).2
-    · have hsum (s : A) (l : List (B × A)) :
-          ((l.map fun q ↦ (q.1, s * q.2)).map fun q ↦ (algebraMap A B) q.2 * q.1).sum =
-            (algebraMap A B) s * (l.map fun q ↦ (algebraMap A B) q.2 * q.1).sum := by
-        rw [← List.sum_map_mul_left, List.map_map]
-        simp only [Function.comp_def, map_mul, mul_assoc]
-      have hstep (s t : A) (z : B ⊗[A] WithVal (residueFieldValuation x)) (y : B)
-          (e : ((algebraMap A B) s ⊗ₜ[A] 1) * z = y ⊗ₜ[A] 1) :
-          ((algebraMap A B) (t * s) ⊗ₜ[A] 1) * z = ((algebraMap A B) t * y) ⊗ₜ[A] 1 := by
-        rw [map_mul, ← mul_one (1 : WithVal (residueFieldValuation x)),
-          ← Algebra.TensorProduct.tmul_mul_tmul, mul_assoc, e,
-          Algebra.TensorProduct.tmul_mul_tmul]
-      rw [List.map_append, List.sum_append, hsum, hsum, TensorProduct.add_tmul, mul_add]
-      congr 1
-      · rw [mul_comm s₁]
-        exact hstep s₁ s₂ z₁ _ e₁
-      · exact hstep s₂ s₁ z₂ _ e₂
+    obtain ⟨hl₁', e₁'⟩ := forall_and_eq_mul_left x s₂ hl₁ e₁
+    obtain ⟨hl₂', e₂'⟩ := forall_and_eq_mul_left x s₁ hl₂ e₂
+    rw [mul_comm s₂ s₁] at hl₁' e₁'
+    refine ⟨s₁ * s₂, by rw [map_mul]; exact mul_ne_zero hs₁ hs₂, _,
+      fun q hq ↦ (List.mem_append.mp hq).elim (hl₁' q) (hl₂' q), ?_⟩
+    rw [List.map_append, List.sum_append, TensorProduct.add_tmul, mul_add, e₁', e₂']
   | neg z _ hz =>
     obtain ⟨s, hs, l, hl, e⟩ := hz
     refine ⟨s, hs, l.map fun q ↦ (-q.1, q.2), ?_, ?_⟩
@@ -168,11 +142,24 @@ private theorem exists_mul_eq_sum_tmul_one_of_mem_closure (x : Spv A) (B0 : Subr
     · have hneg (l : List (B × A)) :
           ((l.map fun q ↦ (-q.1, q.2)).map fun q ↦ (algebraMap A B) q.2 * q.1).sum =
             -(l.map fun q ↦ (algebraMap A B) q.2 * q.1).sum := by
-        induction l with
-        | nil => simp
-        | cons q l ih => simp only [List.map_cons, List.sum_cons, ih, mul_neg, neg_add]
+        rw [List.sum_neg, List.map_map, List.map_map]
+        simp [Function.comp_def]
       rw [hneg, TensorProduct.neg_tmul]
       exact (mul_neg _ _).trans (congrArg Neg.neg e)
+
+/-- A sum of power-bounded multiples of `u` is a power-bounded multiple of `u`. -/
+private theorem exists_isPowerBounded_sum_eq_mul {C : Type*} [CommRing C] [TopologicalSpace C]
+    [NonarchimedeanRing C] {u : C} (l : Multiset C)
+    (h : ∀ y ∈ l, ∃ w, IsPowerBounded w ∧ y = u * w) :
+    ∃ w, IsPowerBounded w ∧ l.sum = u * w := by
+  induction l using Multiset.induction_on with
+  | empty => exact ⟨0, mem_powerBoundedSubring.mp (zero_mem _), by simp⟩
+  | cons y l ih =>
+    obtain ⟨w, hw, e⟩ := h y (Multiset.mem_cons_self _ _)
+    obtain ⟨w', hw', e'⟩ := ih fun z hz ↦ h z (Multiset.mem_cons_of_mem hz)
+    refine ⟨w + w', mem_powerBoundedSubring.mp (add_mem (mem_powerBoundedSubring.mpr hw)
+      (mem_powerBoundedSubring.mpr hw')), ?_⟩
+    rw [Multiset.sum_cons, e, e', mul_add]
 
 /-- The estimate behind the fibre nilpotence theorem: a relation in `B` between `bⁿ` and elements
 which are small relative to `d = ϖ^(N+1) t s` makes `b` topologically nilpotent once `d` is a
@@ -205,8 +192,9 @@ private theorem isTopologicallyNilpotent_map_of_relation {C : Type*} [CommRing C
   have hut : IsUnit (σ t) := by
     rw [map_mul] at huNt
     exact isUnit_of_mul_isUnit_right huNt
-  have hterm : ∀ q ∈ l, ψ ((algebraMap A B) q.2 * q.1) ∈
-      (powerBoundedSubring C).toAddSubmonoid.map (AddMonoidHom.mulLeft (σ ϖ * σ s)) := by
+  -- every term of the two sums is a power-bounded multiple of the same element
+  have hterm : ∀ q ∈ l, ∃ w, IsPowerBounded w ∧
+      ψ (algebraMap A B q.2 * q.1) = σ ϖ * σ s * w := by
     intro q hq
     obtain ⟨r, hr, hrq⟩ := hq' q hq
     have hq2 : σ q.2 = σ ϖ * σ s * r := by
@@ -214,44 +202,103 @@ private theorem isTopologicallyNilpotent_map_of_relation {C : Type*} [CommRing C
       rw [hσψ, hσψ, map_mul σ (ϖ ^ N * t), hsplit] at hrq
       rw [hrq]
       ring
-    refine AddSubmonoid.mem_map.mpr ⟨r * ψ q.1,
-      (powerBoundedSubring C).mul_mem (mem_powerBoundedSubring.mpr hr)
-      (mem_powerBoundedSubring.mpr (hψ0 _ (hl q hq))), ?_⟩
-    rw [AddMonoidHom.coe_mulLeft, map_mul ψ, hσψ, hq2]
+    refine ⟨r * ψ q.1, mem_powerBoundedSubring.mp ((powerBoundedSubring C).mul_mem
+      (mem_powerBoundedSubring.mpr hr) (mem_powerBoundedSubring.mpr (hψ0 _ (hl q hq)))), ?_⟩
+    rw [map_mul ψ, hσψ, hq2]
     ring
-  obtain ⟨w₁, hw₁, hS₁⟩ : ψ (l.map fun q ↦ (algebraMap A B) q.2 * q.1).sum ∈
-      (powerBoundedSubring C).toAddSubmonoid.map (AddMonoidHom.mulLeft (σ ϖ * σ s)) := by
-    rw [map_list_sum, List.map_map]
-    refine list_sum_mem fun y hy ↦ ?_
-    obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hy
+  obtain ⟨w₁, hw₁, hS₁⟩ : ∃ w, IsPowerBounded w ∧
+      ψ (l.map fun q ↦ algebraMap A B q.2 * q.1).sum = σ ϖ * σ s * w := by
+    rw [map_list_sum, List.map_map, ← Multiset.sum_coe]
+    refine exists_isPowerBounded_sum_eq_mul _ fun y hy ↦ ?_
+    obtain ⟨q, hq, rfl⟩ := List.mem_map.mp (Multiset.mem_coe.mp hy)
     exact hterm q hq
-  obtain ⟨w₂, hw₂, hS₂⟩ : ψ (∑ i, f i * (algebraMap A B) (p i)) ∈
-      (powerBoundedSubring C).toAddSubmonoid.map
-        (AddMonoidHom.mulLeft (σ ϖ * σ s * σ t)) := by
-    rw [map_sum]
-    refine sum_mem fun i _ ↦ ?_
+  obtain ⟨w₂, hw₂, hS₂⟩ : ∃ w, IsPowerBounded w ∧
+      ψ (∑ i, f i * algebraMap A B (p i)) = σ ϖ * σ s * σ t * w := by
+    rw [map_sum, Finset.sum_eq_multiset_sum]
+    refine exists_isPowerBounded_sum_eq_mul _ fun y hy ↦ ?_
+    obtain ⟨i, -, rfl⟩ := Multiset.mem_map.mp hy
     obtain ⟨r, hr, hri⟩ := hp' i
-    refine AddSubmonoid.mem_map.mpr ⟨r * ψ ((algebraMap A B) ϖ ^ N * f i),
-      (powerBoundedSubring C).mul_mem (mem_powerBoundedSubring.mpr hr)
-        (mem_powerBoundedSubring.mpr (hψ0 _ (hN i))), ?_⟩
+    refine ⟨r * ψ (algebraMap A B ϖ ^ N * f i), mem_powerBoundedSubring.mp
+      ((powerBoundedSubring C).mul_mem (mem_powerBoundedSubring.mpr hr)
+        (mem_powerBoundedSubring.mpr (hψ0 _ (hN i)))), ?_⟩
     rw [hσψ, hσψ, hsplit, map_mul σ (ϖ ^ N), map_pow σ] at hri
-    rw [AddMonoidHom.coe_mulLeft, map_mul ψ (f i), hσψ (p i), hri, map_mul ψ, map_pow ψ, hσψ]
+    rw [map_mul ψ (f i), hσψ (p i), hri, map_mul ψ, map_pow ψ, hσψ]
     ring
-  rw [AddMonoidHom.coe_mulLeft] at hS₁ hS₂
+  -- together: `ψ b ^ n = σ ϖ * (w₁ + w₂)`
   have hbn : ψ b ^ n = σ ϖ * (w₁ + w₂) := by
     refine (hus.mul hut).mul_left_cancel ?_
     have hψrel := congrArg ψ hrel
-    rw [map_mul ψ, map_sub, map_mul ψ, map_pow, hσψ, hσψ, ← hS₁, ← hS₂] at hψrel
+    rw [map_mul ψ, map_sub, map_mul ψ, map_pow, hσψ, hσψ, hS₁, hS₂] at hψrel
     linear_combination hψrel
   refine (isTopologicallyNilpotent_pow_iff hn0).mp ?_
   rw [hbn, mul_comm]
-  exact (mem_powerBoundedSubring.mp (add_mem hw₁ hw₂)).isTopologicallyNilpotent_mul
-    hϖ
+  exact (mem_powerBoundedSubring.mp (add_mem (mem_powerBoundedSubring.mpr hw₁)
+    (mem_powerBoundedSubring.mpr hw₂))).isTopologicallyNilpotent_mul hϖ
 
 variable [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A]
   [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B] [IsAdicHom (algebraMap A B)]
 
 universe w
+
+omit [IsTateRing A] [IsHuberRing B] in
+/-- If `b` is topologically nilpotent in `B ⊗̂[A] κ(x)`, some power `b ^ n ⊗ 1` lies in the
+subgroup generated by the `c ⊗ k` with `c` in the ring of definition of `B` and `|k| ≤ |π|`. -/
+private theorem exists_pow_tmul_one_mem_closure (x : Spv A)
+    [IsAdicHom (algebraMap A (WithVal (residueFieldValuation x)))]
+    (D : TensorDatum A B (WithVal (residueFieldValuation x)))
+    {π : WithVal (residueFieldValuation x)} (hπ0 : π ≠ 0) {b : B}
+    (h : IsTopologicallyNilpotent
+      (CompletedTensor.inl A B (WithVal (residueFieldValuation x)) b)) :
+    ∃ n, (b ^ n) ⊗ₜ[A] (1 : WithVal (residueFieldValuation x)) ∈ AddSubgroup.closure
+        {z | ∃ c ∈ D.left.ringOfDefinition, ∃ k : WithVal (residueFieldValuation x),
+          Valued.v k ≤ Valued.v π ∧ c ⊗ₜ[A] k = z} ∧ n ≠ 0 := by
+  -- a power of the ideal of definition of `κ(x)` consists of elements of value at most `|π|`
+  have hU : {z : WithVal (residueFieldValuation x) | Valued.v z ≤ Valued.v π} ∈ 𝓝 0 := by
+    have hr : (Valued.v : Valuation (WithVal (residueFieldValuation x)) _).restrict π ≠ 0 :=
+      (Valuation.ne_zero_iff _).mpr hπ0
+    have hb := (Valued.isOpen_closedBall (WithVal (residueFieldValuation x)) hr).mem_nhds
+      (x := 0) (by simp)
+    simpa only [Valuation.restrict_le_iff] using hb
+  obtain ⟨m, -, hm⟩ := D.right.hasBasis_nhds_zero.mem_iff.mp hU
+  let G : AddSubgroup (B ⊗[A] WithVal (residueFieldValuation x)) := AddSubgroup.closure
+    {z | ∃ c ∈ D.left.ringOfDefinition, ∃ k : WithVal (residueFieldValuation x),
+      Valued.v k ≤ Valued.v π ∧ c ⊗ₜ[A] k = z}
+  have hsub : D.idealImage (0 + m) ≤ G := fun z hz ↦ by
+    have := D.map_idealImage_le (RingHom.id _) G 0 m (fun c _ k hk ↦
+      AddSubgroup.subset_closure
+        ⟨c, c.property, k, hm ((D.right.mem_idealImage m).mpr ⟨k, hk, rfl⟩), rfl⟩)
+    simpa using this hz
+  have h' : @IsTopologicallyNilpotent _ _ D.topology
+      (b ⊗ₜ[A] (1 : WithVal (residueFieldValuation x))) :=
+    tensorTopology_eq A B (WithVal (residueFieldValuation x)) D ▸
+      (CompletedTensor.isTopologicallyNilpotent_inl_iff A B _ b).mp h
+  let := D.topology
+  obtain ⟨n, hn, hn0⟩ := ((h'.eventually ((D.isOpen_idealImage (0 + m)).mem_nhds
+    (zero_mem _))).and (eventually_ne_atTop 0)).exists
+  refine ⟨n, ?_, hn0⟩
+  rw [Algebra.TensorProduct.tmul_pow, one_pow] at hn
+  exact hsub hn
+
+omit [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A] [TopologicalSpace B]
+  [IsTopologicalRing B] [IsHuberRing B] [IsAdicHom (algebraMap A B)] in
+/-- A cleared expression of `y ⊗ 1` in the fibre gives a relation in `B`, after one more
+denominator outside the support. -/
+private theorem exists_relation_of_tmul_one_eq (x : Spv A) {y S : B}
+    (heq : y ⊗ₜ[A] (1 : WithVal (residueFieldValuation x)) = S ⊗ₜ[A] 1) :
+    ∃ t ∉ x.supp, ∃ (k : ℕ) (f : Fin k → B) (p : Fin k → A), (∀ i, p i ∈ x.supp) ∧
+      algebraMap A B t * (y - S) = ∑ i, f i * algebraMap A B (p i) := by
+  have hzero : (y - S) ⊗ₜ[A] (1 : x.supp.ResidueField) = 0 := by
+    have h0 : (y - S) ⊗ₜ[A] (1 : WithVal (residueFieldValuation x)) = 0 := by
+      rw [TensorProduct.sub_tmul, heq, sub_self]
+    have := congrArg (Algebra.TensorProduct.map (AlgHom.id A B)
+      (WithVal.algEquiv A (residueFieldValuation x)).toAlgHom) h0
+    rwa [Algebra.TensorProduct.map_tmul, map_one, map_zero] at this
+  obtain ⟨t, ht, hmem⟩ := (Ideal.tmul_one_eq_zero_iff_exists_mul_mem_map x.supp).mp hzero
+  obtain ⟨k, f, g, hfg⟩ := Submodule.mem_span_set'.mp hmem
+  choose p hp hpg using fun i ↦ (g i).property
+  refine ⟨t, ht, k, f, p, hp, ?_⟩
+  rw [← hfg]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [smul_eq_mul, hpg i]
 
 /-- **Topological nilpotence in a fibre spreads to a rational neighbourhood** (Huber 1.4.8). If
 `b` is topologically nilpotent in `B ⊗̂[A] κ(x)`, there is a rational subset `R(T/s)` containing
@@ -283,58 +330,20 @@ theorem exists_rationalSubset_isTopologicallyNilpotent_map {Aplus : Subring A} {
   obtain ⟨D⟩ := TensorDatum.nonempty A B (WithVal (residueFieldValuation x))
   set πκ := algebraMap A (WithVal (residueFieldValuation x)) ϖ
   have hπ0 : πκ ≠ 0 := (hϖu.map (algebraMap A (WithVal (residueFieldValuation x)))).ne_zero
-  -- a power of the ideal of definition of `κ(x)` consists of elements of value at most `|ϖ|`
-  have hU : {z : WithVal (residueFieldValuation x) | Valued.v z ≤ Valued.v πκ} ∈ 𝓝 0 := by
-    refine mem_of_superset (((Valued.isOpen_valuationSubring _).preimage
-      (continuous_const_mul πκ⁻¹)).mem_nhds (x := 0) (by simp)) fun z hz ↦ ?_
-    rw [Set.mem_preimage, SetLike.mem_coe, Valuation.mem_valuationSubring_iff, map_mul,
-      map_inv₀] at hz
-    exact (inv_mul_le_one₀ (pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr hπ0))).mp hz
-  obtain ⟨m, -, hm⟩ := D.right.hasBasis_nhds_zero.mem_iff.mp hU
-  let G : AddSubgroup (B ⊗[A] WithVal (residueFieldValuation x)) := AddSubgroup.closure
-    {z | ∃ c ∈ D.left.ringOfDefinition, ∃ k : WithVal (residueFieldValuation x),
-      Valued.v k ≤ Valued.v πκ ∧ c ⊗ₜ[A] k = z}
-  have hsub : D.idealImage (0 + m) ≤ G := fun z hz ↦ by
-    have := D.map_idealImage_le (RingHom.id _) G 0 m (fun c _ k hk ↦
-      AddSubgroup.subset_closure
-        ⟨c, c.property, k, hm ((D.right.mem_idealImage m).mpr ⟨k, hk, rfl⟩), rfl⟩)
-    simpa using this hz
-  -- some power `b ^ n ⊗ 1` lies in `G`
-  have h' : @IsTopologicallyNilpotent _ _ D.topology
-      (b ⊗ₜ[A] (1 : WithVal (residueFieldValuation x))) :=
-    tensorTopology_eq A B (WithVal (residueFieldValuation x)) D ▸
-      (CompletedTensor.isTopologicallyNilpotent_inl_iff A B _ b).mp h
-  obtain ⟨n, hn, hn0⟩ : ∃ n, (b ^ n) ⊗ₜ[A] (1 : WithVal (residueFieldValuation x)) ∈ G ∧
-      n ≠ 0 := by
-    let := D.topology
-    obtain ⟨n, hn, hn0⟩ := ((h'.eventually ((D.isOpen_idealImage (0 + m)).mem_nhds
-      (zero_mem _))).and (eventually_ne_atTop 0)).exists
-    refine ⟨n, ?_, hn0⟩
-    rw [Algebra.TensorProduct.tmul_pow, one_pow] at hn
-    exact hsub hn
+  -- some power `b ^ n ⊗ 1` lies in the subgroup of small elements
+  obtain ⟨n, hn, hn0⟩ := exists_pow_tmul_one_mem_closure x D hπ0 h
   obtain ⟨s, hs, l, hl, heq⟩ :=
     exists_mul_eq_sum_tmul_one_of_mem_closure x D.left.ringOfDefinition ϖ hn
   set S := (l.map fun q ↦ φ q.2 * q.1).sum
   -- the relation holds in `B` modulo the support of `x`, after one more denominator
-  have hzero : (φ s * b ^ n - S) ⊗ₜ[A] (1 : x.supp.ResidueField) = 0 := by
-    let e : WithVal (residueFieldValuation x) →ₐ[A] x.supp.ResidueField :=
-      { (WithVal.equiv (residueFieldValuation x)).toRingHom with commutes' := fun _ ↦ rfl }
-    have h0 : (φ s * b ^ n - S) ⊗ₜ[A] (1 : WithVal (residueFieldValuation x)) = 0 := by
-      rw [TensorProduct.sub_tmul, ← heq, Algebra.TensorProduct.tmul_mul_tmul, one_mul, sub_self]
-    have := congrArg (Algebra.TensorProduct.map (AlgHom.id A B) e) h0
-    rwa [Algebra.TensorProduct.map_tmul, map_one, map_zero] at this
-  obtain ⟨t, ht, hmem⟩ := exists_notMem_mul_mem_map_of_tmul_one_eq_zero x.supp hzero
-  obtain ⟨k, f, g, hfg⟩ := Submodule.mem_span_set'.mp hmem
-  choose p hp hpg using fun i ↦ (g i).property
-  have hrel : φ t * (φ s * b ^ n - S) = ∑ i, f i * φ (p i) := by
-    rw [← hfg]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [smul_eq_mul, hpg i]
+  obtain ⟨t, ht, k, f, p, hp, hrel⟩ := exists_relation_of_tmul_one_eq x (y := φ s * b ^ n) (S := S)
+    (by rw [← heq, Algebra.TensorProduct.tmul_mul_tmul, one_mul])
   obtain ⟨N, hN⟩ : ∃ N, ∀ i, φ ϖ ^ N * f i ∈ D.left.ringOfDefinition := by
     refine (eventually_all.mpr fun i ↦ ?_ :
       ∀ᶠ N in atTop, ∀ i, φ ϖ ^ N * f i ∈ D.left.ringOfDefinition).exists
-    have hlim : Tendsto (fun N ↦ φ ϖ ^ N * f i) atTop (𝓝 0) := by
-      simpa using (isPseudoUniformizer_iff.mp hϖB).2.mul_const (f i)
-    exact hlim.eventually (D.left.isOpen_ringOfDefinition.mem_nhds (zero_mem _))
+    simpa only [mul_comm, SetLike.mem_coe] using eventually_mul_pow_mem_of_isTopologicallyNilpotent
+      (isPseudoUniformizer_iff.mp hϖB).2
+      (D.left.isOpen_ringOfDefinition.mem_nhds (zero_mem _)) (f i)
   -- the rational neighbourhood
   set d := ϖ ^ (N + 1) * t * s with hd
   have hd0 : x.valuation d ≠ 0 := by
@@ -364,7 +373,7 @@ theorem exists_rationalSubset_isTopologicallyNilpotent_map {Aplus : Subring A} {
   refine isTopologicallyNilpotent_map_of_relation ψ (B0 := D.left.ringOfDefinition)
     (fun c hc ↦ IsPowerBounded.map_of_isPseudoUniformizer hϖB hψ.continuousAt
       (mem_powerBoundedSubring.mp (D.left.le_powerBoundedSubring hc)))
-    hn0 (hϖn.map (show Continuous (ψ.comp φ) from hψ.comp hφ)) hunit (fun q hq ↦ (hl q hq).1)
+    hn0 ((hϖn.map hφ).map hψ) hunit (fun q hq ↦ (hl q hq).1)
     (fun q hq ↦ hTC _ ?_) hN (fun i ↦ hTC _ ?_) hrel
   · rw [hT]
     exact Finset.mem_insert_of_mem (Finset.mem_union_right _

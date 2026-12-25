@@ -15,6 +15,7 @@ import TauCeti.RingTheory.Dagger.QuotientCompletion
 import TauCeti.RingTheory.Dagger.Radius
 import TauCeti.RingTheory.Dagger.TateLift
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 /-!
 # Automatic continuity and the canonical topology of dagger algebras
@@ -637,12 +638,8 @@ theorem isTopologicallyNilpotent_toCompletion_iff (a : A) :
     letI := residueNormedCommRing K A
     IsTopologicallyNilpotent (toCompletion K A a) ↔ IsTopologicallyNilpotent a := by
   let := residueNormedCommRing K A
-  have hfun : (fun n : ℕ ↦ (toCompletion K A a) ^ n) =
-      (toCompletion K A) ∘ (fun n : ℕ ↦ a ^ n) :=
-    funext fun n ↦ (map_pow (toCompletion K A) a n).symm
-  unfold IsTopologicallyNilpotent
-  rw [hfun, ← map_zero (toCompletion K A),
-    (isometry_toCompletion K A).isEmbedding.isInducing.tendsto_nhds_iff]
+  exact isTopologicallyNilpotent_map_iff_of_isInducing
+    (isometry_toCompletion K A).isEmbedding.isInducing
 
 /-- **The integral subring is the ring of power-bounded elements**: in the canonical residue-norm
 topology on a dagger algebra `A`, the power-bounded elements are exactly those of `A^int`. -/
