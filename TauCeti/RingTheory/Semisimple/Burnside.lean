@@ -24,6 +24,8 @@ factor (`IsSemisimpleModule.exists_forall_lsmul_eq_of_surjective`).
 
 ## Main results
 
+* `IsSimpleModule.of_lsmul_surjective`: a nonzero module on which `A` acts through all of
+  `End_k(M)` is simple.
 * `IsSemisimpleModule.exists_forall_lsmul_eq_of_surjective`: over any field, if `A` maps onto
   each `End_k(T_j)` for pairwise non-isomorphic finite-dimensional simple modules `T_j`, then it
   maps onto `∏ j, End_k(T_j)`.
@@ -49,6 +51,17 @@ open Module TauCeti
 namespace IsSemisimpleModule
 
 variable {k A : Type*} [Field k] [Ring A] [Algebra k A]
+
+/-- A nonzero module on which `A` acts through all of `End_k(M)` is simple: every nonzero vector
+is sent to every vector by some `k`-linear endomorphism, hence by some element of `A`. -/
+theorem _root_.IsSimpleModule.of_lsmul_surjective {M : Type*} [AddCommGroup M] [Module k M]
+    [Module A M] [IsScalarTower k A M] [Nontrivial M]
+    (hs : Function.Surjective (Algebra.lsmul k k M : A →ₐ[k] Module.End k M)) :
+    IsSimpleModule A M :=
+  isSimpleModule_iff_toSpanSingleton_surjective.mpr ⟨inferInstance, fun x hx z => by
+    obtain ⟨f, rfl⟩ := IsSimpleModule.toSpanSingleton_surjective (Module.End k M) hx z
+    obtain ⟨a, ha⟩ := hs f
+    exact ⟨a, by simp [← ha]⟩⟩
 
 section Family
 
