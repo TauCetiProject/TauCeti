@@ -49,8 +49,8 @@ For a closed immersion `i` whose ideal sheaf annihilates `M`, the module on `Z` 
 `Γ(Z, i⁻¹ U) ⊗ Γ(M, U)` with `Γ(Z, i⁻¹ U) = Γ(X, U) ⧸ I(U)`, and this is `Γ(M, U)` because
 `I(U)` kills `Γ(M, U)`. So the unit `M ⟶ i_* i^* M` of the pullback-pushforward adjunction is an
 isomorphism. The counit `i^* i_* G ⟶ G` is an isomorphism for every quasi-coherent `G` on `Z`
-(`isIso_counit_app_of_isClosedImmersion`). Conversely, functions in the ideal sheaf of any morphism `f : Z ⟶ X` act by zero on
-every pushforward `f_* G`.
+(`isIso_counit_app_of_isClosedImmersion`). Conversely, functions in the ideal sheaf of any morphism
+`f : Z ⟶ X` act by zero on every pushforward `f_* G`.
 
 ## Main results
 

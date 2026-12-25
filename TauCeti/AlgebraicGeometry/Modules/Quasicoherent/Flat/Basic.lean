@@ -34,8 +34,9 @@ this instance locally with
 `attribute [local instance] AlgebraicGeometry.Scheme.Modules.sectionsBaseModule`
 to state and use the flatness criteria below.
 
-Over an arbitrary base scheme `S`, a flat module sheaf on a scheme flat over `S` is flat over `S`
-(`AlgebraicGeometry.Scheme.Modules.flat_sections_over_base`).
+Over an arbitrary base scheme `S`, flatness is the predicate
+`AlgebraicGeometry.Scheme.Modules.IsFlatOver`, on sections over affine opens. A flat module sheaf on
+a scheme flat over `S` is flat over `S` (`AlgebraicGeometry.Scheme.Modules.IsFlatOver.of_flat`).
 
 ## References
 
@@ -109,18 +110,30 @@ theorem flat_sections_of_le [M.IsQuasicoherent] {V : X.Opens}
   (flat_sections_iff R M hV).mpr fun x ↦ (flat_sections_iff R M hU).mp inferInstance
     ⟨x, hVU x.property⟩
 
-/-- Let `X` be flat over `S`. If the sections of `M` over an affine open `U` of `X` are flat over
-`Γ(X, U)`, then they are flat over `Γ(S, W)` for every affine open `W` of `S` such that `U` lies
-over `W`. -/
-theorem flat_sections_over_base {X S : Scheme.{u}} (f : X ⟶ S) [Flat f] (M : X.Modules)
-    {W : S.Opens} (hW : IsAffineOpen W) {U : X.Opens} (hU : IsAffineOpen U) (e : U ≤ f ⁻¹ᵁ W)
-    [Module.Flat Γ(X, U) Γ(M, U)] :
-    letI : Module Γ(S, W) Γ(M, U) := Module.compHom _ (f.appLE W U e).hom
-    Module.Flat Γ(S, W) Γ(M, U) := by
-  let : Algebra Γ(S, W) Γ(X, U) := (f.appLE W U e).hom.toAlgebra
-  let : Module Γ(S, W) Γ(M, U) := Module.compHom _ (f.appLE W U e).hom
-  have : IsScalarTower Γ(S, W) Γ(X, U) Γ(M, U) := .of_compHom ..
-  have : Module.Flat Γ(S, W) Γ(X, U) := f.flat_appLE hW hU e
-  exact Module.Flat.trans Γ(S, W) Γ(X, U) Γ(M, U)
+/-- A module sheaf `M` on `X` is **flat over** `S` along `π : X ⟶ S` if its sections over every
+affine open of `X` lying over an affine open `W` of `S` are flat over `Γ(S, W)`. -/
+def IsFlatOver {X S : Scheme.{u}} (M : X.Modules) (π : X ⟶ S) : Prop :=
+  ∀ (W : S.affineOpens) (U : X.affineOpens) (e : U.val ≤ π ⁻¹ᵁ W.val),
+    letI : Module Γ(S, W.val) Γ(M, U.val) := Module.compHom _ (π.appLE W U e).hom
+    Module.Flat Γ(S, W.val) Γ(M, U.val)
+
+/-- The definition of flatness over the base, on sections over affine opens. -/
+theorem isFlatOver_iff {X S : Scheme.{u}} {M : X.Modules} {π : X ⟶ S} :
+    M.IsFlatOver π ↔ ∀ (W : S.affineOpens) (U : X.affineOpens) (e : U.val ≤ π ⁻¹ᵁ W.val),
+      letI : Module Γ(S, W.val) Γ(M, U.val) := Module.compHom _ (π.appLE W U e).hom
+      Module.Flat Γ(S, W.val) Γ(M, U.val) :=
+  .rfl
+
+/-- If `X` is flat over `S`, then a module sheaf on `X` whose sections over every affine open `U`
+are flat over `Γ(X, U)` is flat over `S`. -/
+theorem IsFlatOver.of_flat {X S : Scheme.{u}} {M : X.Modules} (π : X ⟶ S) [Flat π]
+    (hM : ∀ U : X.affineOpens, Module.Flat Γ(X, U.val) Γ(M, U.val)) : M.IsFlatOver π := by
+  intro W U e
+  let : Algebra Γ(S, W.val) Γ(X, U.val) := (π.appLE W U e).hom.toAlgebra
+  let : Module Γ(S, W.val) Γ(M, U.val) := Module.compHom _ (π.appLE W U e).hom
+  have : IsScalarTower Γ(S, W.val) Γ(X, U.val) Γ(M, U.val) := .of_compHom ..
+  have : Module.Flat Γ(S, W.val) Γ(X, U.val) := π.flat_appLE W.property U.property e
+  have := hM U
+  exact Module.Flat.trans Γ(S, W.val) Γ(X, U.val) Γ(M, U.val)
 
 end AlgebraicGeometry.Scheme.Modules

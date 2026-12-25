@@ -10,8 +10,8 @@ public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
+import Mathlib.CategoryTheory.Abelian.DiagramLemmas.Four
 import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Basic
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Exact
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
@@ -113,23 +113,18 @@ theorem Hom.IsElementaryModification.isIso_of_isIso [IsClosedImmersion γ] {M' N
   obtain ⟨L, hL, q, hq, hS⟩ := Hom.isElementaryModification_iff_exists_shortExact.mp hf
   obtain ⟨L', hL', q', hq', hS'⟩ := Hom.isElementaryModification_iff_exists_shortExact.mp hf'
   have := hS.mono_f
-  have := hS'.mono_f
   have := hS'.epi_g
   let c : (pushforward γ).obj L ⟶ (pushforward γ).obj L' :=
     hS.gIsCokernel.desc (CokernelCofork.ofπ (b ≫ q') (by rw [reassoc_of% w, hq', comp_zero]))
   have hc : q ≫ c = b ≫ q' := hS.gIsCokernel.fac _ WalkingParallelPair.one
   have : Epi c := epi_of_epi_fac hc
   have := Hom.isIso_of_epi_pushforward_of_isInvertible c
-  -- As `c` is injective, `f' ≫ b⁻¹` factors through the kernel `f` of `q`.
-  let s : M' ⟶ M := hS.fIsKernel.lift (KernelFork.ofι (f' ≫ inv b) (by
-    rw [← cancel_mono c, Category.assoc, Category.assoc, hc, IsIso.inv_hom_id_assoc, hq',
-      zero_comp]))
-  have hs : s ≫ f = f' ≫ inv b := hS.fIsKernel.fac _ WalkingParallelPair.zero
-  refine ⟨s, ?_, ?_⟩
-  · rw [← cancel_mono f, Category.assoc, hs, ← reassoc_of% w, IsIso.hom_inv_id, Category.comp_id,
-      Category.id_comp]
-  · rw [← cancel_mono f', Category.assoc, ← w, reassoc_of% hs, IsIso.inv_hom_id, Category.comp_id,
-      Category.id_comp]
+  let ψ : ShortComplex.mk f q hq ⟶ ShortComplex.mk f' q' hq' :=
+    { τ₁ := a, τ₂ := b, τ₃ := c, comm₁₂ := w.symm, comm₂₃ := hc.symm }
+  have : Epi a := ShortComplex.epi_of_mono_of_epi_of_mono ψ hS.exact hS'.mono_f
+    (inferInstanceAs (Epi b)) (inferInstanceAs (Mono c))
+  have : Mono a := mono_of_mono_fac w.symm
+  exact isIso_of_mono_of_epi a
 
 /-- **Base change of elementary modifications.** Let `γ : Y ⟶ Z` be an affine morphism and
 `π : Z ⟶ S` a morphism such that `Y` is flat over `S`, for instance a section of a separated `π`.
@@ -144,14 +139,11 @@ theorem Hom.IsElementaryModification.pullback {Y Y' : Scheme.{u}} {γ : Y ⟶ Z}
   obtain ⟨L, hL, q, hq, hS⟩ := Hom.isElementaryModification_iff_exists_shortExact.mp hf
   have : M.IsQuasicoherent :=
     (isQuasicoherent Z).prop_of_isLimit_kernelFork hS.fIsKernel inferInstance inferInstance
-  have hL' (V : Y.affineOpens) : Module.Flat Γ(Y, V.val) Γ(L, V.val) :=
+  have hL' : L.IsFlatOver (γ ≫ π) := .of_flat _ fun V ↦
     have := (L.isFiniteLocallyFree_iff_forall_isAffineOpen.mp ⟨inferInstance, inferInstance⟩ _
       V.property).2
     inferInstance
-  have hS' := shortExact_map_pullback_of_isPullback_of_flat_X₃ H hS
-    (flat_sections_pushforward_of_isAffineHom fun W V e ↦
-      have := hL' V
-      flat_sections_over_base (γ ≫ π) L W.property V.property e)
+  have hS' := shortExact_map_pullback_of_isPullback_of_flat_X₃ H hS hL'.pushforward
   -- As `γ` is affine, `g'^* γ_* L ≅ γ'_* h^* L`.
   have := isIso_pushforwardBaseChange_app_of_isAffineHom Hγ L
   let e : (Scheme.Modules.pullback g').obj ((pushforward γ).obj L) ≅

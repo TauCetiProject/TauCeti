@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.BaseStalk
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Exact
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Basic
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.Basic
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
@@ -28,7 +28,7 @@ follow from the corresponding statements for sections over affine opens.
 
 Over an arbitrary base `S`, the direct image along an affine morphism `γ : Y ⟶ Z` over `S` of a
 module sheaf on `Y` flat over `S` is flat over `S`
-(`AlgebraicGeometry.Scheme.Modules.flat_sections_pushforward_of_isAffineHom`).
+(`AlgebraicGeometry.Scheme.Modules.IsFlatOver.pushforward`).
 
 Over such a base, a short exact sequence of quasi-coherent sheaves on `X` whose last term is flat
 over `S` stays short exact after pullback to `X ×[S] S'`, for every `S' ⟶ S`
@@ -83,26 +83,21 @@ theorem flat_stalk_pushforward_of_isAffineHom {Y : Scheme.{u}} [Y.Over (Spec (.o
   have := Module.Flat.of_linearEquiv (pushforwardSectionsBaseLinearEquiv R f M U)
   exact flat_stalk_of_flat_sections R _ hU ⟨y, hyU⟩
 
-/-- Let `γ : Y ⟶ Z` be an affine morphism, `π : Z ⟶ S` a morphism, and `L` a module sheaf on `Y`
-that is flat over `S`: over an affine open of `Y` lying over an affine open `W` of `S`, its sections
-are flat over `Γ(S, W)`. Then `γ_* L` is flat over `S` in the same sense. -/
-theorem flat_sections_pushforward_of_isAffineHom {Y Z S : Scheme.{u}} {γ : Y ⟶ Z} [IsAffineHom γ]
-    {π : Z ⟶ S} {L : Y.Modules}
-    (hL : ∀ (W : S.affineOpens) (V : Y.affineOpens) (e : V.val ≤ (γ ≫ π) ⁻¹ᵁ W.val),
-      letI : Module Γ(S, W.val) Γ(L, V.val) := Module.compHom _ ((γ ≫ π).appLE W V e).hom
-      Module.Flat Γ(S, W.val) Γ(L, V.val)) (W : S.affineOpens)
-    (U : Z.affineOpens) (e : U.val ≤ π ⁻¹ᵁ W.val) :
-    letI : Module Γ(S, W.val) Γ((pushforward γ).obj L, U.val) :=
-      Module.compHom _ (π.appLE W U e).hom
-    Module.Flat Γ(S, W.val) Γ((pushforward γ).obj L, U.val) := by
+/-- The direct image along an affine morphism `γ : Y ⟶ Z` over `S` of a module sheaf flat over `S`
+is flat over `S`. -/
+theorem IsFlatOver.pushforward {Y Z S : Scheme.{u}} {γ : Y ⟶ Z} [IsAffineHom γ] {π : Z ⟶ S}
+    {L : Y.Modules} (hL : L.IsFlatOver (γ ≫ π)) :
+    ((Scheme.Modules.pushforward γ).obj L).IsFlatOver π := by
+  refine isFlatOver_iff.mpr fun W U e ↦ ?_
   have hVW : γ ⁻¹ᵁ U.val ≤ (γ ≫ π) ⁻¹ᵁ W.val := γ.preimage_mono e
-  let : Module Γ(S, W.val) Γ((pushforward γ).obj L, U.val) := Module.compHom _ (π.appLE W U e).hom
+  let : Module Γ(S, W.val) Γ((Scheme.Modules.pushforward γ).obj L, U.val) :=
+    Module.compHom _ (π.appLE W U e).hom
   let : Module Γ(S, W.val) Γ(L, γ ⁻¹ᵁ U.val) := Module.compHom _ ((γ ≫ π).appLE W _ hVW).hom
-  have := hL W ⟨_, U.property.preimage γ⟩ hVW
+  have := isFlatOver_iff.mp hL W ⟨_, U.property.preimage γ⟩ hVW
   have h : (γ ≫ π).appLE W _ hVW = π.appLE W U e ≫ γ.app U := by
     rw [γ.app_eq_appLE, Scheme.Hom.appLE_comp_appLE]
   -- `Γ(S, W)` acts on `Γ(γ_* L, U) = Γ(L, γ⁻¹ U)` by restriction of functions to `γ⁻¹ U`.
-  let i : Γ((pushforward γ).obj L, U.val) ≃ₗ[Γ(S, W.val)] Γ(L, γ ⁻¹ᵁ U.val) :=
+  let i : Γ((Scheme.Modules.pushforward γ).obj L, U.val) ≃ₗ[Γ(S, W.val)] Γ(L, γ ⁻¹ᵁ U.val) :=
     { AddEquiv.refl Γ(L, γ ⁻¹ᵁ U.val) with
       map_smul' r m := by
         have hr : γ.app U.val (π.appLE W U e r) = (γ ≫ π).appLE W _ hVW r := by
@@ -122,10 +117,10 @@ private theorem injective_pullback_map_app_of_flat (H : IsPullback g' f' f g)
     {T : ShortComplex X.Modules} (hT : T.ShortExact) [T.X₁.IsQuasicoherent]
     [T.X₃.IsQuasicoherent] {W : S.affineOpens} {U : X.affineOpens} {W' : S'.affineOpens}
     (hUW : U.val ≤ f ⁻¹ᵁ W.val) (hWW' : W'.val ≤ g ⁻¹ᵁ W.val)
-    (h₃ : letI : Module Γ(S, W.val) Γ(T.X₃, U.val) := Module.compHom _ (f.appLE W U hUW).hom
-      Module.Flat Γ(S, W.val) Γ(T.X₃, U.val)) :
+    (h₃ : T.X₃.IsFlatOver f) :
     Function.Injective (((pullback g').map T.f).app (g' ⁻¹ᵁ U.val ⊓ f' ⁻¹ᵁ W'.val)) := by
   have : T.X₂.IsQuasicoherent := (isQuasicoherent X).prop_X₂_of_shortExact hT ‹_› ‹_›
+  have := isFlatOver_iff.mp h₃ W U hUW
   let V := g' ⁻¹ᵁ U.val ⊓ f' ⁻¹ᵁ W'.val
   let : Algebra Γ(S, W.val) Γ(S', W'.val) := (g.appLE W W' hWW').hom.toAlgebra
   let : Algebra Γ(S, W.val) Γ(X, U.val) := (f.appLE W U hUW).hom.toAlgebra
@@ -164,15 +159,11 @@ private theorem injective_pullback_map_app_of_flat (H : IsPullback g' f' f g)
 
 /-- **Base change of a short exact sequence with last term flat over the base.** Let
 `X' = X ×[S] S'` and let `0 → M₁ → M₂ → M₃ → 0` be a short exact sequence of quasi-coherent
-sheaves on `X` with `M₃` flat over `S`: over an affine open of `X` lying over an affine open `W` of
-`S`, the sections of `M₃` are flat over `Γ(S, W)`. Then the pullback of the sequence to `X'` is
-short exact. Neither `S' ⟶ S` nor `X ⟶ S` need be flat. -/
+sheaves on `X` with `M₃` flat over `S`. Then the pullback of the sequence to `X'` is short exact.
+Neither `S' ⟶ S` nor `X ⟶ S` need be flat. -/
 theorem shortExact_map_pullback_of_isPullback_of_flat_X₃ (H : IsPullback g' f' f g)
     {T : ShortComplex X.Modules} (hT : T.ShortExact) [T.X₁.IsQuasicoherent]
-    [T.X₃.IsQuasicoherent]
-    (h₃ : ∀ (W : S.affineOpens) (U : X.affineOpens) (e : U.val ≤ f ⁻¹ᵁ W.val),
-      letI : Module Γ(S, W.val) Γ(T.X₃, U.val) := Module.compHom _ (f.appLE W U e).hom
-      Module.Flat Γ(S, W.val) Γ(T.X₃, U.val)) :
+    [T.X₃.IsQuasicoherent] (h₃ : T.X₃.IsFlatOver f) :
     (T.map (pullback g')).ShortExact := by
   have := hT.epi_g
   have : T.X₂.IsQuasicoherent := (isQuasicoherent X).prop_X₂_of_shortExact hT ‹_› ‹_›
@@ -185,7 +176,7 @@ theorem shortExact_map_pullback_of_isPullback_of_flat_X₃ (H : IsPullback g' f'
     (fun ⟨⟨W, U, W'⟩, hUW, hWW'⟩ ↦
       H.isAffineOpen_preimage_inf_preimage W.property U.property W'.property hUW hWW')
     H.toCommSq.iSup_preimage_inf_preimage_affineOpens_eq_top
-    fun ⟨⟨W, U, _⟩, hUW, hWW'⟩ ↦ injective_pullback_map_app_of_flat H hT hUW hWW' (h₃ W U hUW)
+    fun ⟨_, hUW, hWW'⟩ ↦ injective_pullback_map_app_of_flat H hT hUW hWW' h₃
 
 end BaseChange
 
