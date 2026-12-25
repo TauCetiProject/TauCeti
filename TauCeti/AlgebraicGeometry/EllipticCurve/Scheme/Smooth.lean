@@ -59,8 +59,10 @@ point over an algebraic closure of `R ⧸ m`, which obstructs formal smoothness
   Weierstrass equation has dimension one.
 * `WeierstrassCurve.isDiscreteValuationRing_stalk_projModel`: over a field, the local rings of the
   projective model of an elliptic curve at its codimension-one points are discrete valuation rings.
-* `WeierstrassCurve.isCurveOver_projModel` and `WeierstrassCurve.projModelCurve`: over a field,
-  the projective model of an elliptic curve is a curve, and a regular proper curve.
+* `WeierstrassCurve.isCurveOver_projModel`: the projective model of any Weierstrass equation over a
+  field is an integral proper curve.
+* `WeierstrassCurve.projModelCurve`: the projective model of an elliptic curve over a field, as a
+  regular proper curve.
 
 ## References
 

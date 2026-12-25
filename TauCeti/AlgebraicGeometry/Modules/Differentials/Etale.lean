@@ -39,11 +39,16 @@ instance isIso_cotangentMap_of_formallyEtale (R : Type u) [CommRing R] {X Y : Sc
   have := Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_appLE R f V.val U.val hUV
   have : Algebra.FormallyEtale Γ(Y, V) Γ(X, U) := f.formallyEtale_appLE V.property U.property hUV
   let e := pullbackRelativeDifferentialsSectionsEquiv R f V U hUV
+  -- On `U` the cotangent map is the base change map of Kähler differentials.
+  have hcomp : (cotangentMap R f).app U.val ∘ e = relativeDifferentialsSectionsEquiv R X U ∘
+      KaehlerDifferential.mapBaseChange R Γ(Y, V) Γ(X, U) :=
+    funext (cotangentMap_app_pullbackRelativeDifferentialsSectionsEquiv R f V U hUV)
+  -- That map is the isomorphism `tensorKaehlerEquivOfFormallyEtale` for a formally étale algebra.
+  have hbij : Function.Bijective (KaehlerDifferential.mapBaseChange R Γ(Y, V) Γ(X, U)) := by
+    rw [← funext (KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale_apply R Γ(Y, V) Γ(X, U))]
+    exact (KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale R Γ(Y, V) Γ(X, U)).bijective
   apply (Function.Bijective.of_comp_iff _ e.bijective).mp
-  have he := cotangentMap_app_pullbackRelativeDifferentialsSectionsEquiv R f V U hUV
-  change Function.Bijective (fun x ↦ (cotangentMap R f).app U.val (e x))
-  simp only [e, he]
-  exact (relativeDifferentialsSectionsEquiv R X U).bijective.comp
-    (KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale R Γ(Y, V) Γ(X, U)).bijective
+  rw [hcomp]
+  exact (relativeDifferentialsSectionsEquiv R X U).bijective.comp hbij
 
 end TauCeti.AlgebraicGeometry
