@@ -10,7 +10,11 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
 
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.Group.Units.Hom
+import TauCeti.QuantumGroups.HalfAlgebra.BaseChange
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.HalfReversal
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
+import TauCeti.RingTheory.TensorProduct.BaseChange.Range
 
 /-!
 # The positive and negative parts of the localized integral form
@@ -29,6 +33,11 @@ the image of `v` can be algebraic.
 * `localizedFormPositive`, `localizedFormNegative`: the subalgebras `U_R⁺` and `U_R⁻`.
 * `localizedPositiveHalf`, `localizedNegativeHalf`: the maps from the half algebra over `R` onto
   them, which are injective when `R` embeds in `K`.
+* `reverse_mem_localizedFormPositive_iff`, `reverse_mem_localizedFormNegative_iff`: the
+  anti-involution `reverse` preserves `U_R⁺` and `U_R⁻`.
+* `chevalleyInvolution_mem_localizedFormNegative_iff`,
+  `chevalleyInvolution_mem_localizedFormPositive_iff`: the Chevalley involution exchanges them.
+* `k_mul_mul_k_neg_mem_localizedFormPositive_iff`: conjugation by `K_y` preserves `U_R⁺`.
 * `localizedFormPositiveSpecialize`, `localizedFormNegativeSpecialize`: the specialization maps.
 * `isBaseChange_localizedFormPositiveSpecialize`, `isBaseChange_localizedFormNegativeSpecialize`:
   these maps are the scalar extensions along `R → k`.
@@ -141,6 +150,106 @@ theorem localizedNegativeHalf_injective [FaithfulSMul 𝓡 K] :
     Function.Injective (localizedNegativeHalf D K) :=
   (negativeHalf_injective (algebraMap_parameter_ne_zero K)).comp (halfSpecialize_injective D K)
 
+/-! ### Stability of the two parts -/
+
+variable {D K}
+
+/-- An element of `U` lies in `U_R⁺` exactly when it is the image of an element of the half algebra
+over `R`. -/
+theorem mem_localizedFormPositive_iff {u : U} :
+    u ∈ localizedFormPositive D K ↔ ∃ x, localizedPositiveHalf D K x = u := by
+  rw [← range_localizedPositiveHalf, AlgHom.mem_range]
+
+/-- An element of `U` lies in `U_R⁻` exactly when it is the image of an element of the half algebra
+over `R`. -/
+theorem mem_localizedFormNegative_iff {u : U} :
+    u ∈ localizedFormNegative D K ↔ ∃ x, localizedNegativeHalf D K x = u := by
+  rw [← range_localizedNegativeHalf, AlgHom.mem_range]
+
+/-- The anti-involution `reverse` of `U` restricts to the reversal of the half algebra on `U_R⁺`. -/
+@[simp]
+theorem reverse_localizedPositiveHalf (x : H₀) :
+    reverse D v (localizedPositiveHalf D K x) =
+      localizedPositiveHalf D K (halfReverse χ₀ h₀ x) := by
+  rw [localizedPositiveHalf_apply, reverse_positiveHalf,
+    halfReverse_map_of_generator (halfSpecialize_generator D K), localizedPositiveHalf_apply]
+
+/-- The anti-involution `reverse` of `U` restricts to the reversal of the half algebra on `U_R⁻`. -/
+@[simp]
+theorem reverse_localizedNegativeHalf (x : H₀) :
+    reverse D v (localizedNegativeHalf D K x) =
+      localizedNegativeHalf D K (halfReverse χ₀ h₀ x) := by
+  rw [localizedNegativeHalf_apply, reverse_negativeHalf,
+    halfReverse_map_of_generator (halfSpecialize_generator D K), localizedNegativeHalf_apply]
+
+/-- The Chevalley involution exchanges the two maps from the half algebra over `R`. -/
+@[simp]
+theorem chevalleyInvolution_localizedPositiveHalf (x : H₀) :
+    chevalleyInvolution D v (localizedPositiveHalf D K x) = localizedNegativeHalf D K x := by
+  rw [localizedPositiveHalf_apply, chevalleyInvolution_positiveHalf, localizedNegativeHalf_apply]
+
+/-- The Chevalley involution exchanges the two maps from the half algebra over `R`. -/
+@[simp]
+theorem chevalleyInvolution_localizedNegativeHalf (x : H₀) :
+    chevalleyInvolution D v (localizedNegativeHalf D K x) = localizedPositiveHalf D K x := by
+  rw [← chevalleyInvolution_localizedPositiveHalf, chevalleyInvolution_chevalleyInvolution]
+
+/-- Conjugation by `K_y` acts on `U_R⁺` through the diagonal scaling of the half algebra over `R`
+which multiplies `θⱼ` by `v^⟨αⱼ, y⟩`. -/
+theorem k_mul_localizedPositiveHalf_mul_k_neg (y : Y) (x : H₀) :
+    k D v y * localizedPositiveHalf D K x * k D v (-y) = localizedPositiveHalf D K
+      (halfScale χ₀ h₀ (fun j => ↑(parameter ^ D.pairing (D.root j) y)) x) := by
+  rw [localizedPositiveHalf_apply, k_mul_positiveHalf_mul_k_neg, localizedPositiveHalf_apply,
+    halfScale_map_of_generator (halfSpecialize_generator D K)
+      fun j => (map_units_zpow (algebraMap 𝓡 K) _ _).symm]
+
+/-- The anti-involution `reverse` preserves `U_R⁺`. -/
+@[simp]
+theorem reverse_mem_localizedFormPositive_iff {u : U} :
+    reverse D v u ∈ localizedFormPositive D K ↔ u ∈ localizedFormPositive D K := by
+  have h (u : U) (hu : u ∈ localizedFormPositive D K) :
+      reverse D v u ∈ localizedFormPositive D K := by
+    obtain ⟨x, rfl⟩ := mem_localizedFormPositive_iff.1 hu
+    simp
+  exact ⟨fun hu => by simpa using h _ hu, h u⟩
+
+/-- The anti-involution `reverse` preserves `U_R⁻`. -/
+@[simp]
+theorem reverse_mem_localizedFormNegative_iff {u : U} :
+    reverse D v u ∈ localizedFormNegative D K ↔ u ∈ localizedFormNegative D K := by
+  have h (u : U) (hu : u ∈ localizedFormNegative D K) :
+      reverse D v u ∈ localizedFormNegative D K := by
+    obtain ⟨x, rfl⟩ := mem_localizedFormNegative_iff.1 hu
+    simp
+  exact ⟨fun hu => by simpa using h _ hu, h u⟩
+
+/-- The Chevalley involution carries `u` into `U_R⁻` if and only if `u ∈ U_R⁺`. -/
+@[simp]
+theorem chevalleyInvolution_mem_localizedFormNegative_iff {u : U} :
+    chevalleyInvolution D v u ∈ localizedFormNegative D K ↔ u ∈ localizedFormPositive D K := by
+  rw [mem_localizedFormNegative_iff, mem_localizedFormPositive_iff]
+  refine exists_congr fun x => ?_
+  rw [← chevalleyInvolution_localizedPositiveHalf, (chevalleyInvolution D v).injective.eq_iff]
+
+/-- The Chevalley involution carries `u` into `U_R⁺` if and only if `u ∈ U_R⁻`. -/
+@[simp]
+theorem chevalleyInvolution_mem_localizedFormPositive_iff {u : U} :
+    chevalleyInvolution D v u ∈ localizedFormPositive D K ↔ u ∈ localizedFormNegative D K := by
+  rw [← chevalleyInvolution_mem_localizedFormNegative_iff, chevalleyInvolution_chevalleyInvolution]
+
+/-- Conjugation by `K_y` preserves `U_R⁺`. -/
+theorem k_mul_mul_k_neg_mem_localizedFormPositive_iff (y : Y) {u : U} :
+    k D v y * u * k D v (-y) ∈ localizedFormPositive D K ↔ u ∈ localizedFormPositive D K := by
+  have h (y : Y) (u : U) (hu : u ∈ localizedFormPositive D K) :
+      k D v y * u * k D v (-y) ∈ localizedFormPositive D K := by
+    obtain ⟨x, rfl⟩ := mem_localizedFormPositive_iff.1 hu
+    rw [k_mul_localizedPositiveHalf_mul_k_neg]
+    exact localizedPositiveHalf_mem_localizedFormPositive D K _
+  refine ⟨fun hu => ?_, h y u⟩
+  have hu' : k D v (-y) * (k D v y * u * k D v (-y)) * k D v (- -y) = u := by
+    rw [← mul_assoc, ← mul_assoc, k_neg_mul_k, one_mul, mul_assoc, k_mul_k_neg, mul_one]
+  exact hu' ▸ h (-y) _ hu
+
 end Halves
 
 /-! ### Specialization -/
@@ -161,48 +270,20 @@ local notation "U" => QuantizedEnvelopingAlgebra D
   (algebraMap SerreCoefficientRing K (parameter : SerreCoefficientRing))
 local notation "U'" => QuantizedEnvelopingAlgebra D
   (algebraMap SerreCoefficientRing k (parameter : SerreCoefficientRing))
-local notation "H'" => Half
-  (cartanBraiding D (algebraMap SerreCoefficientRing k (parameter : SerreCoefficientRing)))
-  (cartanBraiding_symm D (algebraMap SerreCoefficientRing k (parameter : SerreCoefficientRing)))
-
-/-! The two signs are instances of one construction: `φ : f_R → U_K` and `ψ : f_k → U_k` are the
-maps from the half algebras, both injective, and `P` is the image of `φ`. -/
-
-/-- The specialization map from the image of `f_R` to the image of `f_k`. -/
-private def imageSpecialize {φ : H₀ →ₐ[𝓡] U} (hφ : Function.Injective φ) {P : Subalgebra 𝓡 U}
-    (hP : φ.range = P) {ψ : H' →ₐ[k] U'} (hψ : Function.Injective ψ) : P →ₐ[𝓡] ψ.range :=
-  (((AlgEquiv.ofInjective ψ hψ).toAlgHom.restrictScalars 𝓡).comp (halfSpecialize D k)).comp
-    (φ.equivOfRangeEq hφ hP).symm.toAlgHom
-
-private theorem coe_imageSpecialize {φ : H₀ →ₐ[𝓡] U} (hφ : Function.Injective φ)
-    {P : Subalgebra 𝓡 U} (hP : φ.range = P) {ψ : H' →ₐ[k] U'} (hψ : Function.Injective ψ)
-    (x : H₀) (hx : φ x ∈ P) :
-    (imageSpecialize D K k hφ hP hψ ⟨φ x, hx⟩ : U') = ψ (halfSpecialize D k x) := by
-  have h : (φ.equivOfRangeEq hφ hP).symm ⟨φ x, hx⟩ = x :=
-    (AlgEquiv.symm_apply_eq _).2 (Subtype.ext (φ.coe_equivOfRangeEq_apply hφ hP x).symm)
-  simp [imageSpecialize, h]
-
-private theorem isBaseChange_imageSpecialize {φ : H₀ →ₐ[𝓡] U} (hφ : Function.Injective φ)
-    {P : Subalgebra 𝓡 U} (hP : φ.range = P) {ψ : H' →ₐ[k] U'} (hψ : Function.Injective ψ) :
-    IsBaseChange k (imageSpecialize D K k hφ hP hψ).toLinearMap := by
-  refine (IsBaseChange.iff_of_equiv_comm (φ.equivOfRangeEq hφ hP).toLinearEquiv
-    (AlgEquiv.ofInjective ψ hψ).toLinearEquiv ?_).1 (isBaseChange_halfSpecialize D k)
-  ext x
-  simp [imageSpecialize]
 
 variable [FaithfulSMul SerreCoefficientRing K]
 
 /-- The specialization map `U_R⁺ → U_k⁺`. -/
 def localizedFormPositiveSpecialize : localizedFormPositive D K →ₐ[𝓡] (positiveHalf D q).range :=
-  imageSpecialize D K k (localizedPositiveHalf_injective D K) (range_localizedPositiveHalf D K)
-    (positiveHalf_injective (algebraMap_parameter_ne_zero k))
+  (halfSpecialize D k).mapOfRangeEq (localizedPositiveHalf_injective D K)
+    (range_localizedPositiveHalf D K) rfl
 
 /-- The specialization map is compatible with the maps from the half algebras. -/
 theorem localizedFormPositiveSpecialize_localizedPositiveHalf (x : H₀)
     (hx : localizedPositiveHalf D K x ∈ localizedFormPositive D K) :
     (localizedFormPositiveSpecialize D K k ⟨localizedPositiveHalf D K x, hx⟩ : U') =
       positiveHalf D q (halfSpecialize D k x) :=
-  coe_imageSpecialize D K k _ _ _ x hx
+  AlgHom.coe_mapOfRangeEq_apply _ _ _ x hx
 
 @[simp]
 theorem localizedFormPositiveSpecialize_e (i : ι) :
@@ -215,19 +296,20 @@ theorem localizedFormPositiveSpecialize_e (i : ι) :
 /-- `U_k⁺` is the scalar extension of `U_R⁺` along `R → k`. -/
 theorem isBaseChange_localizedFormPositiveSpecialize :
     IsBaseChange k (localizedFormPositiveSpecialize D K k).toLinearMap :=
-  isBaseChange_imageSpecialize D K k _ _ _
+  (isBaseChange_halfSpecialize D k).mapOfRangeEq _ _
+    (positiveHalf_injective (algebraMap_parameter_ne_zero k)) _
 
 /-- The specialization map `U_R⁻ → U_k⁻`. -/
 def localizedFormNegativeSpecialize : localizedFormNegative D K →ₐ[𝓡] (negativeHalf D q).range :=
-  imageSpecialize D K k (localizedNegativeHalf_injective D K) (range_localizedNegativeHalf D K)
-    (negativeHalf_injective (algebraMap_parameter_ne_zero k))
+  (halfSpecialize D k).mapOfRangeEq (localizedNegativeHalf_injective D K)
+    (range_localizedNegativeHalf D K) rfl
 
 /-- The specialization map is compatible with the maps from the half algebras. -/
 theorem localizedFormNegativeSpecialize_localizedNegativeHalf (x : H₀)
     (hx : localizedNegativeHalf D K x ∈ localizedFormNegative D K) :
     (localizedFormNegativeSpecialize D K k ⟨localizedNegativeHalf D K x, hx⟩ : U') =
       negativeHalf D q (halfSpecialize D k x) :=
-  coe_imageSpecialize D K k _ _ _ x hx
+  AlgHom.coe_mapOfRangeEq_apply _ _ _ x hx
 
 @[simp]
 theorem localizedFormNegativeSpecialize_f (i : ι) :
@@ -240,7 +322,8 @@ theorem localizedFormNegativeSpecialize_f (i : ι) :
 /-- `U_k⁻` is the scalar extension of `U_R⁻` along `R → k`. -/
 theorem isBaseChange_localizedFormNegativeSpecialize :
     IsBaseChange k (localizedFormNegativeSpecialize D K k).toLinearMap :=
-  isBaseChange_imageSpecialize D K k _ _ _
+  (isBaseChange_halfSpecialize D k).mapOfRangeEq _ _
+    (negativeHalf_injective (algebraMap_parameter_ne_zero k)) _
 
 end Specialization
 

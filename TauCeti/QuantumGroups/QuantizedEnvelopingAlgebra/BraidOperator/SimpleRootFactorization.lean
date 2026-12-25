@@ -36,6 +36,8 @@ factorization of the half algebra at a generator this gives `U⁺ ≃ (U⁺ ∩ 
   `braidOperator_symm_negativeHalf_mem_range_negativeHalf_iff`,
   `braidOperator_negativeHalf_mem_range_negativeHalf_iff`:
   membership of `Tᵢ^(∓1)(x)` in the same half, in terms of the skew derivatives of `x`.
+* `braidOperator_negativeHalf`: `Tᵢ` on `U⁻` is the Chevalley conjugate of `Tᵢ` on `U⁺`, up to a
+  diagonal scaling.
 * `positiveSimpleRootEquiv`, `positiveSimpleRootEquivLeft`, `negativeSimpleRootEquiv`,
   `negativeSimpleRootEquivLeft`: the four tensor product factorizations.
 
@@ -193,36 +195,37 @@ theorem braidOperator_positiveHalf_mem_range_positiveHalf_iff {x : H} :
     LinearEquiv.map_eq_zero_iff] at h
   exact h
 
-/-- `Tᵢ` on `U⁻` is the Chevalley conjugate of `Tᵢ` on `U⁺`, up to a rescaling of the generators. -/
-private theorem exists_braidOperator_negativeHalf_eq (i : ι) : ∃ c : ι → K, (∀ j, c j ≠ 0) ∧
-    ∀ x : H, braidOperator hgen i (negativeHalf D q x) =
-      chevalleyInvolution D q (braidOperator hgen i (positiveHalf D q (halfScale χ hχ c x))) := by
-  have hq := (hgen i).ne_zero
-  let c : ι → K := fun l => if l = i then (q ^ D.symmetrizer i) ^ (-2 : ℤ) else
-    (-q ^ D.symmetrizer i) ^ (-D.cartan i l).toNat
-  refine ⟨c, fun l => ?_, fun x => ?_⟩
-  · dsimp only [c]
-    split_ifs
-    · exact zpow_ne_zero _ hq
-    · exact pow_ne_zero _ (neg_ne_zero.2 hq)
-  · have h : (braidOperator hgen i : U →ₐ[K] U).comp (negativeHalf D q) =
-        (chevalleyInvolution D q : U →ₐ[K] U).comp ((braidOperator hgen i : U →ₐ[K] U).comp
-          ((positiveHalf D q).comp (halfScale χ hχ c))) :=
-      half_algHom_ext_generators χ hχ fun l => by
-        simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, negativeHalf_generator,
-          halfScale_generator, map_smul, positiveHalf_generator, braidOperator_f, braidOperator_e]
-        exact braidImage_f_eq_smul_chevalleyInvolution hq l
-    exact DFunLike.congr_fun h x
+/-- `Tᵢ` on `U⁻` is the Chevalley conjugate of `Tᵢ` on `U⁺`, up to the diagonal scaling which
+multiplies `θᵢ` by `qᵢ⁻²` and `θₗ`, for `l ≠ i`, by `(-qᵢ)^(-aᵢₗ)`. -/
+theorem braidOperator_negativeHalf (i : ι) (x : H) :
+    braidOperator hgen i (negativeHalf D q x) =
+      chevalleyInvolution D q (braidOperator hgen i (positiveHalf D q (halfScale χ hχ
+        (fun l => if l = i then (q ^ D.symmetrizer i) ^ (-2 : ℤ) else
+          (-q ^ D.symmetrizer i) ^ (-D.cartan i l).toNat) x))) := by
+  have h : (braidOperator hgen i : U →ₐ[K] U).comp (negativeHalf D q) =
+      (chevalleyInvolution D q : U →ₐ[K] U).comp ((braidOperator hgen i : U →ₐ[K] U).comp
+        ((positiveHalf D q).comp (halfScale χ hχ fun l =>
+          if l = i then (q ^ D.symmetrizer i) ^ (-2 : ℤ) else
+            (-q ^ D.symmetrizer i) ^ (-D.cartan i l).toNat))) :=
+    half_algHom_ext_generators χ hχ fun l => by
+      simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, negativeHalf_generator,
+        halfScale_generator, map_smul, positiveHalf_generator, braidOperator_f, braidOperator_e]
+      exact braidImage_f_eq_smul_chevalleyInvolution (hgen i).ne_zero l
+  exact DFunLike.congr_fun h x
 
 /-- **The part of `U⁻` in `Tᵢ⁻¹(U⁻)`.** For `x` in the half algebra, `Tᵢ` sends the image of `x` in
 `U⁻` into `U⁻` exactly when the left skew derivative `Lᵢ(x)` vanishes. -/
 theorem braidOperator_negativeHalf_mem_range_negativeHalf_iff {x : H} :
     braidOperator hgen i (negativeHalf D q x) ∈ (negativeHalf D q).range ↔
       halfRemove χ hχ i x = 0 := by
-  obtain ⟨c, hc, h⟩ := exists_braidOperator_negativeHalf_eq hgen i
-  rw [h, chevalleyInvolution_mem_range_negativeHalf_iff,
+  have hq := (hgen i).ne_zero
+  rw [braidOperator_negativeHalf, chevalleyInvolution_mem_range_negativeHalf_iff,
     braidOperator_positiveHalf_mem_range_positiveHalf_iff, ← mem_halfRemoveKer,
-    halfScale_mem_halfRemoveKer_iff fun j => (hc j).isUnit, mem_halfRemoveKer]
+    halfScale_mem_halfRemoveKer_iff, mem_halfRemoveKer]
+  intro l
+  split_ifs
+  · exact (zpow_ne_zero _ hq).isUnit
+  · exact (pow_ne_zero _ (neg_ne_zero.2 hq)).isUnit
 
 /-- **The part of `U⁻` in `Tᵢ(U⁻)`.** For `x` in the half algebra, `Tᵢ⁻¹` sends the image of `x` in
 `U⁻` into `U⁻` exactly when the right skew derivative `Rᵢ(x)` vanishes. -/
@@ -281,9 +284,9 @@ def positiveSimpleRootEquiv (i : ι) :
     ↥((positiveHalf D q).range ⊓
         (positiveHalf D q).range.map (braidOperator hgen i : U →ₐ[K] U)) ⊗[K]
       Algebra.adjoin K {e D q i} ≃ₗ[K] (positiveHalf D q).range :=
-  (linearDisjoint_halfRemoveRightKer_adjoin_halfGenerator fun n =>
-    (IsRegular.of_ne_zero (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n)).left).mulMapRange
-    (positiveHalf_injective (hgen i).of_pow.ne_zero)
+  ((linearDisjoint_halfRemoveRightKer_adjoin_halfGenerator fun n =>
+    (IsRegular.of_ne_zero (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n)).left).map _
+      (positiveHalf_injective (hgen i).of_pow.ne_zero)).mulMapRange
     (range_positiveHalf_inf_map_braidOperator hgen i)
     (adjoin_singleton_eq_map (positiveHalf_generator D q i))
     (halfRemoveRightKer_mul_adjoin_halfGenerator_eq_top χ hχ i)
@@ -303,9 +306,9 @@ def positiveSimpleRootEquivLeft (i : ι) :
       ↥((positiveHalf D q).range ⊓
         (positiveHalf D q).range.map ((braidOperator hgen i).symm : U →ₐ[K] U)) ≃ₗ[K]
       (positiveHalf D q).range :=
-  (linearDisjoint_adjoin_halfGenerator_halfRemoveKer fun n =>
-    (IsRegular.of_ne_zero (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n)).left).mulMapRange
-    (positiveHalf_injective (hgen i).of_pow.ne_zero)
+  ((linearDisjoint_adjoin_halfGenerator_halfRemoveKer fun n =>
+    (IsRegular.of_ne_zero (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n)).left).map _
+      (positiveHalf_injective (hgen i).of_pow.ne_zero)).mulMapRange
     (adjoin_singleton_eq_map (positiveHalf_generator D q i))
     (range_positiveHalf_inf_map_braidOperator_symm hgen i)
     (adjoin_halfGenerator_mul_halfRemoveKer_eq_top χ hχ i)
@@ -323,9 +326,9 @@ def negativeSimpleRootEquiv (i : ι) :
     ↥((negativeHalf D q).range ⊓
         (negativeHalf D q).range.map (braidOperator hgen i : U →ₐ[K] U)) ⊗[K]
       Algebra.adjoin K {f D q i} ≃ₗ[K] (negativeHalf D q).range :=
-  (linearDisjoint_halfRemoveRightKer_adjoin_halfGenerator fun n =>
-    (IsRegular.of_ne_zero (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n)).left).mulMapRange
-    (negativeHalf_injective (hgen i).of_pow.ne_zero)
+  ((linearDisjoint_halfRemoveRightKer_adjoin_halfGenerator fun n =>
+    (IsRegular.of_ne_zero (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n)).left).map _
+      (negativeHalf_injective (hgen i).of_pow.ne_zero)).mulMapRange
     (range_negativeHalf_inf_map_braidOperator hgen i)
     (adjoin_singleton_eq_map (negativeHalf_generator D q i))
     (halfRemoveRightKer_mul_adjoin_halfGenerator_eq_top χ hχ i)
@@ -345,9 +348,9 @@ def negativeSimpleRootEquivLeft (i : ι) :
       ↥((negativeHalf D q).range ⊓
         (negativeHalf D q).range.map ((braidOperator hgen i).symm : U →ₐ[K] U)) ≃ₗ[K]
       (negativeHalf D q).range :=
-  (linearDisjoint_adjoin_halfGenerator_halfRemoveKer fun n =>
-    (IsRegular.of_ne_zero (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n)).left).mulMapRange
-    (negativeHalf_injective (hgen i).of_pow.ne_zero)
+  ((linearDisjoint_adjoin_halfGenerator_halfRemoveKer fun n =>
+    (IsRegular.of_ne_zero (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n)).left).map _
+      (negativeHalf_injective (hgen i).of_pow.ne_zero)).mulMapRange
     (adjoin_singleton_eq_map (negativeHalf_generator D q i))
     (range_negativeHalf_inf_map_braidOperator_symm hgen i)
     (adjoin_halfGenerator_mul_halfRemoveKer_eq_top χ hχ i)

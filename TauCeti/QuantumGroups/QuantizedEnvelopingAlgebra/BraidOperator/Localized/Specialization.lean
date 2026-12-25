@@ -11,6 +11,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Localized.Halves
 import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative.BaseChange
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.Localized.Factorization
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.SimpleRootFactorization
+import TauCeti.RingTheory.TensorProduct.BaseChange.Range
 
 /-!
 # Specialization of the simple root factors of the localized positive and negative parts
@@ -28,14 +29,16 @@ algebraic.
 
 ## Main definitions and results
 
-* `localizedFormPositiveInfSpecialize`, `localizedFormPositiveInfSymmSpecialize`,
-  `localizedFormNegativeInfSpecialize`, `localizedFormNegativeInfSymmSpecialize`: the restrictions
-  of the specialization maps to the intersections with the images under `Tᵢ` and `Tᵢ⁻¹`.
-* `isBaseChange_localizedFormPositiveInfSpecialize`,
-  `isBaseChange_localizedFormPositiveInfSymmSpecialize`,
-  `isBaseChange_localizedFormNegativeInfSpecialize`,
-  `isBaseChange_localizedFormNegativeInfSymmSpecialize`: they are the scalar extensions along
-  `R → k`.
+* `localizedFormPositiveInfMapBraidOperatorSpecialize`,
+  `localizedFormPositiveInfMapBraidOperatorSymmSpecialize`,
+  `localizedFormNegativeInfMapBraidOperatorSpecialize`,
+  `localizedFormNegativeInfMapBraidOperatorSymmSpecialize`: the restrictions of the specialization
+  maps to the intersections with the images under `Tᵢ` and `Tᵢ⁻¹`.
+* `isBaseChange_localizedFormPositiveInfMapBraidOperatorSpecialize`,
+  `isBaseChange_localizedFormPositiveInfMapBraidOperatorSymmSpecialize`,
+  `isBaseChange_localizedFormNegativeInfMapBraidOperatorSpecialize`,
+  `isBaseChange_localizedFormNegativeInfMapBraidOperatorSymmSpecialize`: they are the scalar
+  extensions along `R → k`.
 
 ## References
 
@@ -50,40 +53,6 @@ noncomputable section
 open TensorProduct TauCeti.SerreCoefficientRing
 
 namespace TauCeti.QuantizedEnvelopingAlgebra
-
-/-! ### Transport of a scalar extension along two injective algebra maps -/
-
-section Transport
-
-variable {R k H U H' U' : Type*} [CommRing R] [CommRing k] [Algebra R k] [Ring H] [Algebra R H]
-  [Ring U] [Algebra R U] [Ring H'] [Algebra k H'] [Algebra R H'] [IsScalarTower R k H'] [Ring U']
-  [Algebra k U'] [Algebra R U'] [IsScalarTower R k U'] {φ : H →ₐ[R] U}
-  (hφ : Function.Injective φ) {ψ : H' →ₐ[k] U'} (hψ : Function.Injective ψ) {A : Subalgebra R H}
-  {B : Subalgebra k H'} {S : Subalgebra R U} {S' : Subalgebra k U'} (hS : S = A.map φ)
-  (hS' : S' = B.map ψ) (κ : A →ₐ[R] B)
-
-/-- The map `φ(A) → ψ(B)` induced by a map `A → B`. -/
-private def transportMap : S →ₐ[R] S' :=
-  (((B.equivMapOfInjective ψ hψ).trans (Subalgebra.equivOfEq _ _ hS'.symm)).toAlgHom.restrictScalars
-    R).comp (κ.comp ((A.equivMapOfInjective φ hφ).trans (Subalgebra.equivOfEq _ _ hS.symm)).symm)
-
-private theorem coe_transportMap (a : A) :
-    (transportMap hφ hψ hS hS' κ ⟨φ a, hS ▸ Subalgebra.mem_map.2 ⟨a, a.property, rfl⟩⟩ : U') =
-      ψ (κ a) := by
-  have h : ((A.equivMapOfInjective φ hφ).trans (Subalgebra.equivOfEq _ _ hS.symm)).symm
-      ⟨φ a, hS ▸ Subalgebra.mem_map.2 ⟨a, a.property, rfl⟩⟩ = a :=
-    (AlgEquiv.symm_apply_eq _).2 (Subtype.ext (by simp))
-  simp [transportMap, h]
-
-private theorem isBaseChange_transportMap (h : IsBaseChange k κ.toLinearMap) :
-    IsBaseChange k (transportMap hφ hψ hS hS' κ).toLinearMap := by
-  refine (IsBaseChange.iff_of_equiv_comm
-    ((A.equivMapOfInjective φ hφ).trans (Subalgebra.equivOfEq _ _ hS.symm)).toLinearEquiv
-    ((B.equivMapOfInjective ψ hψ).trans (Subalgebra.equivOfEq _ _ hS'.symm)).toLinearEquiv
-    (LinearMap.ext fun a => Subtype.ext ?_)).1 h
-  exact coe_transportMap hφ hψ hS hS' κ a
-
-end Transport
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι]
   (D : CartanDatum ι X Y) (K k : Type*) [Field K] [Algebra SerreCoefficientRing K]
@@ -107,140 +76,150 @@ omit [DecidableEq ι] in
 private theorem cartanBraiding_eq (i j : ι) :
     cartanBraiding D q i j = algebraMap 𝓡 k (braiding D i j) := (map_braiding D _ i j).symm
 
+/-- If `S` is the image of a subalgebra `A` under `φ`, then it is the range of `φ` on `A`. -/
+private theorem range_comp_val {R H B : Type*} [CommRing R] [Ring H] [Algebra R H] [Ring B]
+    [Algebra R B] {φ : H →ₐ[R] B} {A : Subalgebra R H} {S : Subalgebra R B} (hS : S = A.map φ) :
+    (φ.comp A.val).range = S := by
+  rw [AlgHom.range_comp, Subalgebra.range_val, hS]
+
 /-- The restriction of the specialization `U_R⁺ → U_k⁺` to a map from `U_R⁺ ∩ Tᵢ(U_R⁺)` to
 `U_k⁺ ∩ Tᵢ(U_k⁺)`. -/
-def localizedFormPositiveInfSpecialize (i : ι) :
+def localizedFormPositiveInfMapBraidOperatorSpecialize (i : ι) :
     ↥(localizedFormPositive D K ⊓ (localizedFormPositive D K).map
         ((T i : U →ₐ[K] U).restrictScalars 𝓡)) →ₐ[𝓡]
       ↥((positiveHalf D q).range ⊓ (positiveHalf D q).range.map
         (T' i : U' →ₐ[k] U')) :=
-  transportMap (localizedPositiveHalf_injective D K)
-    (positiveHalf_injective (algebraMap_parameter_ne_zero k))
-    (localizedFormPositive_inf_map_braidOperator D K i)
-    (range_positiveHalf_inf_map_braidOperator _ i)
-    (halfRemoveRightKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k) i)
+  (halfRemoveRightKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k) i).mapOfRangeEq
+    ((localizedPositiveHalf_injective D K).comp Subtype.val_injective)
+    (range_comp_val (localizedFormPositive_inf_map_braidOperator D K i))
+    (range_comp_val (range_positiveHalf_inf_map_braidOperator _ i))
 
 @[simp]
-theorem coe_localizedFormPositiveInfSpecialize (i : ι)
+theorem coe_localizedFormPositiveInfMapBraidOperatorSpecialize (i : ι)
     (x : ↥(localizedFormPositive D K ⊓ (localizedFormPositive D K).map
         ((T i : U →ₐ[K] U).restrictScalars 𝓡))) :
-    (localizedFormPositiveInfSpecialize D K k i x : U') =
+    (localizedFormPositiveInfMapBraidOperatorSpecialize D K k i x : U') =
       localizedFormPositiveSpecialize D K k ⟨x, (Algebra.mem_inf.1 x.property).1⟩ := by
-  obtain ⟨x, hx⟩ := x
-  obtain ⟨a, ha, rfl⟩ := Subalgebra.mem_map.1
-    ((localizedFormPositive_inf_map_braidOperator D K i).le hx)
-  refine (coe_transportMap _ _ _ _ _ ⟨a, ha⟩).trans ?_
-  rw [coe_halfRemoveRightKerMap, localizedFormPositiveSpecialize_localizedPositiveHalf]
+  rw [localizedFormPositiveInfMapBraidOperatorSpecialize]
+  refine AlgHom.coe_mapOfRangeEq_eq (S := k)
+    (κ := halfRemoveRightKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k) i) _ _ _
+    (g := fun y =>
+      (localizedFormPositiveSpecialize D K k ⟨y, (Algebra.mem_inf.1 y.property).1⟩ : U'))
+    (fun a ha => ?_) x
+  simp only [AlgHom.comp_apply, Subalgebra.val_apply,
+    localizedFormPositiveSpecialize_localizedPositiveHalf, coe_halfRemoveRightKerMap]
 
 /-- **Specialization of the simple root factor of `U_R⁺`**: `U_k⁺ ∩ Tᵢ(U_k⁺)` is the scalar
 extension of `U_R⁺ ∩ Tᵢ(U_R⁺)` along `R → k`. -/
-theorem isBaseChange_localizedFormPositiveInfSpecialize (i : ι) :
-    IsBaseChange k (localizedFormPositiveInfSpecialize D K k i).toLinearMap :=
-  isBaseChange_transportMap _ _ _ _ _ (isBaseChange_halfRemoveRightKerMap (cartanBraiding_eq D k)
-    (halfSpecialize_generator D k)
-    (fun n => (isUnit_freePairing_braiding D i n).isRegular.left)
-    (isBaseChange_halfSpecialize D k))
+theorem isBaseChange_localizedFormPositiveInfMapBraidOperatorSpecialize (i : ι) :
+    IsBaseChange k (localizedFormPositiveInfMapBraidOperatorSpecialize D K k i).toLinearMap :=
+  (isBaseChange_halfRemoveRightKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k)
+    (isBaseChange_halfSpecialize D k)).mapOfRangeEq _ _
+    ((positiveHalf_injective (algebraMap_parameter_ne_zero k)).comp Subtype.val_injective) _
 
 /-- The restriction of the specialization `U_R⁺ → U_k⁺` to a map from `U_R⁺ ∩ Tᵢ⁻¹(U_R⁺)` to
 `U_k⁺ ∩ Tᵢ⁻¹(U_k⁺)`. -/
-def localizedFormPositiveInfSymmSpecialize (i : ι) :
+def localizedFormPositiveInfMapBraidOperatorSymmSpecialize (i : ι) :
     ↥(localizedFormPositive D K ⊓ (localizedFormPositive D K).map
         (((T i).symm : U →ₐ[K] U).restrictScalars 𝓡)) →ₐ[𝓡]
       ↥((positiveHalf D q).range ⊓ (positiveHalf D q).range.map
         ((T' i).symm : U' →ₐ[k] U')) :=
-  transportMap (localizedPositiveHalf_injective D K)
-    (positiveHalf_injective (algebraMap_parameter_ne_zero k))
-    (localizedFormPositive_inf_map_braidOperator_symm D K i)
-    (range_positiveHalf_inf_map_braidOperator_symm _ i)
-    (halfRemoveKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k) i)
+  (halfRemoveKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k) i).mapOfRangeEq
+    ((localizedPositiveHalf_injective D K).comp Subtype.val_injective)
+    (range_comp_val (localizedFormPositive_inf_map_braidOperator_symm D K i))
+    (range_comp_val (range_positiveHalf_inf_map_braidOperator_symm _ i))
 
 @[simp]
-theorem coe_localizedFormPositiveInfSymmSpecialize (i : ι)
+theorem coe_localizedFormPositiveInfMapBraidOperatorSymmSpecialize (i : ι)
     (x : ↥(localizedFormPositive D K ⊓ (localizedFormPositive D K).map
         (((T i).symm : U →ₐ[K] U).restrictScalars 𝓡))) :
-    (localizedFormPositiveInfSymmSpecialize D K k i x : U') =
+    (localizedFormPositiveInfMapBraidOperatorSymmSpecialize D K k i x : U') =
       localizedFormPositiveSpecialize D K k ⟨x, (Algebra.mem_inf.1 x.property).1⟩ := by
-  obtain ⟨x, hx⟩ := x
-  obtain ⟨a, ha, rfl⟩ := Subalgebra.mem_map.1
-    ((localizedFormPositive_inf_map_braidOperator_symm D K i).le hx)
-  refine (coe_transportMap _ _ _ _ _ ⟨a, ha⟩).trans ?_
-  rw [coe_halfRemoveKerMap, localizedFormPositiveSpecialize_localizedPositiveHalf]
+  rw [localizedFormPositiveInfMapBraidOperatorSymmSpecialize]
+  refine AlgHom.coe_mapOfRangeEq_eq (S := k)
+    (κ := halfRemoveKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k) i) _ _ _
+    (g := fun y =>
+      (localizedFormPositiveSpecialize D K k ⟨y, (Algebra.mem_inf.1 y.property).1⟩ : U'))
+    (fun a ha => ?_) x
+  simp only [AlgHom.comp_apply, Subalgebra.val_apply,
+    localizedFormPositiveSpecialize_localizedPositiveHalf, coe_halfRemoveKerMap]
 
 /-- **Specialization of the simple root factor of `U_R⁺`**: `U_k⁺ ∩ Tᵢ⁻¹(U_k⁺)` is the scalar
 extension of `U_R⁺ ∩ Tᵢ⁻¹(U_R⁺)` along `R → k`. -/
-theorem isBaseChange_localizedFormPositiveInfSymmSpecialize (i : ι) :
-    IsBaseChange k (localizedFormPositiveInfSymmSpecialize D K k i).toLinearMap :=
-  isBaseChange_transportMap _ _ _ _ _ (isBaseChange_halfRemoveKerMap (cartanBraiding_eq D k)
-    (halfSpecialize_generator D k)
-    (fun n => (isUnit_freePairing_braiding D i n).isRegular.left)
-    (isBaseChange_halfSpecialize D k))
+theorem isBaseChange_localizedFormPositiveInfMapBraidOperatorSymmSpecialize (i : ι) :
+    IsBaseChange k (localizedFormPositiveInfMapBraidOperatorSymmSpecialize D K k i).toLinearMap :=
+  (isBaseChange_halfRemoveKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k)
+    (isBaseChange_halfSpecialize D k)).mapOfRangeEq _ _
+    ((positiveHalf_injective (algebraMap_parameter_ne_zero k)).comp Subtype.val_injective) _
 
 /-- The restriction of the specialization `U_R⁻ → U_k⁻` to a map from `U_R⁻ ∩ Tᵢ(U_R⁻)` to
 `U_k⁻ ∩ Tᵢ(U_k⁻)`. -/
-def localizedFormNegativeInfSpecialize (i : ι) :
+def localizedFormNegativeInfMapBraidOperatorSpecialize (i : ι) :
     ↥(localizedFormNegative D K ⊓ (localizedFormNegative D K).map
         ((T i : U →ₐ[K] U).restrictScalars 𝓡)) →ₐ[𝓡]
       ↥((negativeHalf D q).range ⊓ (negativeHalf D q).range.map
         (T' i : U' →ₐ[k] U')) :=
-  transportMap (localizedNegativeHalf_injective D K)
-    (negativeHalf_injective (algebraMap_parameter_ne_zero k))
-    (localizedFormNegative_inf_map_braidOperator D K i)
-    (range_negativeHalf_inf_map_braidOperator _ i)
-    (halfRemoveRightKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k) i)
+  (halfRemoveRightKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k) i).mapOfRangeEq
+    ((localizedNegativeHalf_injective D K).comp Subtype.val_injective)
+    (range_comp_val (localizedFormNegative_inf_map_braidOperator D K i))
+    (range_comp_val (range_negativeHalf_inf_map_braidOperator _ i))
 
 @[simp]
-theorem coe_localizedFormNegativeInfSpecialize (i : ι)
+theorem coe_localizedFormNegativeInfMapBraidOperatorSpecialize (i : ι)
     (x : ↥(localizedFormNegative D K ⊓ (localizedFormNegative D K).map
         ((T i : U →ₐ[K] U).restrictScalars 𝓡))) :
-    (localizedFormNegativeInfSpecialize D K k i x : U') =
+    (localizedFormNegativeInfMapBraidOperatorSpecialize D K k i x : U') =
       localizedFormNegativeSpecialize D K k ⟨x, (Algebra.mem_inf.1 x.property).1⟩ := by
-  obtain ⟨x, hx⟩ := x
-  obtain ⟨a, ha, rfl⟩ := Subalgebra.mem_map.1
-    ((localizedFormNegative_inf_map_braidOperator D K i).le hx)
-  refine (coe_transportMap _ _ _ _ _ ⟨a, ha⟩).trans ?_
-  rw [coe_halfRemoveRightKerMap, localizedFormNegativeSpecialize_localizedNegativeHalf]
+  rw [localizedFormNegativeInfMapBraidOperatorSpecialize]
+  refine AlgHom.coe_mapOfRangeEq_eq (S := k)
+    (κ := halfRemoveRightKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k) i) _ _ _
+    (g := fun y =>
+      (localizedFormNegativeSpecialize D K k ⟨y, (Algebra.mem_inf.1 y.property).1⟩ : U'))
+    (fun a ha => ?_) x
+  simp only [AlgHom.comp_apply, Subalgebra.val_apply,
+    localizedFormNegativeSpecialize_localizedNegativeHalf, coe_halfRemoveRightKerMap]
 
 /-- **Specialization of the simple root factor of `U_R⁻`**: `U_k⁻ ∩ Tᵢ(U_k⁻)` is the scalar
 extension of `U_R⁻ ∩ Tᵢ(U_R⁻)` along `R → k`. -/
-theorem isBaseChange_localizedFormNegativeInfSpecialize (i : ι) :
-    IsBaseChange k (localizedFormNegativeInfSpecialize D K k i).toLinearMap :=
-  isBaseChange_transportMap _ _ _ _ _ (isBaseChange_halfRemoveRightKerMap (cartanBraiding_eq D k)
-    (halfSpecialize_generator D k)
-    (fun n => (isUnit_freePairing_braiding D i n).isRegular.left)
-    (isBaseChange_halfSpecialize D k))
+theorem isBaseChange_localizedFormNegativeInfMapBraidOperatorSpecialize (i : ι) :
+    IsBaseChange k (localizedFormNegativeInfMapBraidOperatorSpecialize D K k i).toLinearMap :=
+  (isBaseChange_halfRemoveRightKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k)
+    (isBaseChange_halfSpecialize D k)).mapOfRangeEq _ _
+    ((negativeHalf_injective (algebraMap_parameter_ne_zero k)).comp Subtype.val_injective) _
 
 /-- The restriction of the specialization `U_R⁻ → U_k⁻` to a map from `U_R⁻ ∩ Tᵢ⁻¹(U_R⁻)` to
 `U_k⁻ ∩ Tᵢ⁻¹(U_k⁻)`. -/
-def localizedFormNegativeInfSymmSpecialize (i : ι) :
+def localizedFormNegativeInfMapBraidOperatorSymmSpecialize (i : ι) :
     ↥(localizedFormNegative D K ⊓ (localizedFormNegative D K).map
         (((T i).symm : U →ₐ[K] U).restrictScalars 𝓡)) →ₐ[𝓡]
       ↥((negativeHalf D q).range ⊓ (negativeHalf D q).range.map
         ((T' i).symm : U' →ₐ[k] U')) :=
-  transportMap (localizedNegativeHalf_injective D K)
-    (negativeHalf_injective (algebraMap_parameter_ne_zero k))
-    (localizedFormNegative_inf_map_braidOperator_symm D K i)
-    (range_negativeHalf_inf_map_braidOperator_symm _ i)
-    (halfRemoveKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k) i)
+  (halfRemoveKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k) i).mapOfRangeEq
+    ((localizedNegativeHalf_injective D K).comp Subtype.val_injective)
+    (range_comp_val (localizedFormNegative_inf_map_braidOperator_symm D K i))
+    (range_comp_val (range_negativeHalf_inf_map_braidOperator_symm _ i))
 
 @[simp]
-theorem coe_localizedFormNegativeInfSymmSpecialize (i : ι)
+theorem coe_localizedFormNegativeInfMapBraidOperatorSymmSpecialize (i : ι)
     (x : ↥(localizedFormNegative D K ⊓ (localizedFormNegative D K).map
         (((T i).symm : U →ₐ[K] U).restrictScalars 𝓡))) :
-    (localizedFormNegativeInfSymmSpecialize D K k i x : U') =
+    (localizedFormNegativeInfMapBraidOperatorSymmSpecialize D K k i x : U') =
       localizedFormNegativeSpecialize D K k ⟨x, (Algebra.mem_inf.1 x.property).1⟩ := by
-  obtain ⟨x, hx⟩ := x
-  obtain ⟨a, ha, rfl⟩ := Subalgebra.mem_map.1
-    ((localizedFormNegative_inf_map_braidOperator_symm D K i).le hx)
-  refine (coe_transportMap _ _ _ _ _ ⟨a, ha⟩).trans ?_
-  rw [coe_halfRemoveKerMap, localizedFormNegativeSpecialize_localizedNegativeHalf]
+  rw [localizedFormNegativeInfMapBraidOperatorSymmSpecialize]
+  refine AlgHom.coe_mapOfRangeEq_eq (S := k)
+    (κ := halfRemoveKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k) i) _ _ _
+    (g := fun y =>
+      (localizedFormNegativeSpecialize D K k ⟨y, (Algebra.mem_inf.1 y.property).1⟩ : U'))
+    (fun a ha => ?_) x
+  simp only [AlgHom.comp_apply, Subalgebra.val_apply,
+    localizedFormNegativeSpecialize_localizedNegativeHalf, coe_halfRemoveKerMap]
 
 /-- **Specialization of the simple root factor of `U_R⁻`**: `U_k⁻ ∩ Tᵢ⁻¹(U_k⁻)` is the scalar
 extension of `U_R⁻ ∩ Tᵢ⁻¹(U_R⁻)` along `R → k`. -/
-theorem isBaseChange_localizedFormNegativeInfSymmSpecialize (i : ι) :
-    IsBaseChange k (localizedFormNegativeInfSymmSpecialize D K k i).toLinearMap :=
-  isBaseChange_transportMap _ _ _ _ _ (isBaseChange_halfRemoveKerMap (cartanBraiding_eq D k)
-    (halfSpecialize_generator D k)
-    (fun n => (isUnit_freePairing_braiding D i n).isRegular.left)
-    (isBaseChange_halfSpecialize D k))
+theorem isBaseChange_localizedFormNegativeInfMapBraidOperatorSymmSpecialize (i : ι) :
+    IsBaseChange k (localizedFormNegativeInfMapBraidOperatorSymmSpecialize D K k i).toLinearMap :=
+  (isBaseChange_halfRemoveKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k)
+    (isBaseChange_halfSpecialize D k)).mapOfRangeEq _ _
+    ((negativeHalf_injective (algebraMap_parameter_ne_zero k)).comp Subtype.val_injective) _
 
 end TauCeti.QuantizedEnvelopingAlgebra

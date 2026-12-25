@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.FreeAlgebra.BaseChange
 public import TauCeti.QuantumGroups.HalfAlgebra.Basic
+public import TauCeti.QuantumGroups.HalfAlgebra.Reversal
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.RingTheory.IsTensorProduct
 
@@ -32,6 +33,13 @@ the original ring satisfy those over the extended ring
 (`lift_one_tmul_eq_zero_of_mem_halfRadical`).
 Without freeness, scalars that are independent over the original ring are independent over the
 image of the original half (`LinearIndependent.eq_zero_of_sum_smul_halfMap_eq_zero`).
+
+The parameters over the extended ring need not be written as images. If parameters `χ'` are the
+images of `χ`, then an algebra map between the two half algebras which preserves the generators
+commutes with the skew derivatives (`halfRemove_map_of_generator`,
+`halfRemoveRight_map_of_generator`). Without a hypothesis on the parameters it commutes with the
+reversal and intertwines diagonal scalings (`halfReverse_map_of_generator`,
+`halfScale_map_of_generator`).
 
 The free pairing and radical construction are from G. Lusztig, *Introduction to Quantum Groups*,
 Birkhäuser, 1993, §1.2.
@@ -460,6 +468,69 @@ theorem halfAugmentation_halfBaseChangeEquiv (x : S ⊗[R] Half χ hχ) :
       (fun z => (halfAugmentation_halfMap S χ hχ z).symm) x
 
 end Half
+
+section MapOfGenerator
+
+variable {R S I : Type*} [CommRing R] [CommRing S] [Algebra R S] [DecidableEq I]
+  {χ : I → I → R} {hχ : ∀ i j, χ i j = χ j i} {χ' : I → I → S} {hχ' : ∀ i j, χ' i j = χ' j i}
+  {ρ : Half χ hχ →ₐ[R] Half χ' hχ'}
+
+/-- If the parameters `χ'` are the images of `χ`, an algebra map of half algebras which preserves
+the generators is `halfMap`. -/
+private theorem eq_halfMap (hχχ' : ∀ i j, χ' i j = algebraMap R S (χ i j))
+    (hρ : ∀ i, ρ (halfGenerator χ hχ i) = halfGenerator χ' hχ' i)
+    {P : ∀ (χ' : I → I → S) (hχ' : ∀ i j, χ' i j = χ' j i),
+      (Half χ hχ →ₐ[R] Half χ' hχ') → Prop}
+    (hP : P _ (fun i j => congrArg (algebraMap R S) (hχ i j)) (halfMap S χ hχ)) : P χ' hχ' ρ := by
+  obtain rfl : χ' = fun i j => algebraMap R S (χ i j) := funext₂ hχχ'
+  obtain rfl : ρ = halfMap S χ hχ :=
+    half_algHom_ext_generators χ hχ fun i => by rw [hρ, halfMap_generator]
+  exact hP
+
+variable (hχχ' : ∀ i j, χ' i j = algebraMap R S (χ i j))
+  (hρ : ∀ i, ρ (halfGenerator χ hχ i) = halfGenerator χ' hχ' i)
+
+include hχχ' hρ
+
+/-- If the parameters `χ'` over `S` are the images of the parameters `χ` over `R`, an algebra map of
+half algebras which preserves the generators commutes with `Rᵢ`. -/
+theorem halfRemoveRight_map_of_generator (i : I) (x : Half χ hχ) :
+    halfRemoveRight χ' hχ' i (ρ x) = ρ (halfRemoveRight χ hχ i x) :=
+  eq_halfMap hχχ' hρ (P := fun χ' hχ' ρ =>
+    halfRemoveRight χ' hχ' i (ρ x) = ρ (halfRemoveRight χ hχ i x)) (halfRemoveRight_halfMap ..)
+
+/-- If the parameters `χ'` over `S` are the images of the parameters `χ` over `R`, an algebra map of
+half algebras which preserves the generators commutes with `Lᵢ`. -/
+theorem halfRemove_map_of_generator (i : I) (x : Half χ hχ) :
+    halfRemove χ' hχ' i (ρ x) = ρ (halfRemove χ hχ i x) :=
+  eq_halfMap hχχ' hρ (P := fun χ' hχ' ρ =>
+    halfRemove χ' hχ' i (ρ x) = ρ (halfRemove χ hχ i x)) (halfRemove_halfMap ..)
+
+omit hχχ' in
+/-- An algebra map of half algebras which preserves the generators intertwines the diagonal scaling
+by `c` over `R` with the diagonal scaling by the image of `c` in `S`. -/
+theorem halfScale_map_of_generator {c : I → R} {c' : I → S}
+    (hc : ∀ i, c' i = algebraMap R S (c i)) (x : Half χ hχ) :
+    halfScale χ' hχ' c' (ρ x) = ρ (halfScale χ hχ c x) :=
+  DFunLike.congr_fun (half_algHom_ext_generators χ hχ
+    (f := ((halfScale χ' hχ' c').restrictScalars R).comp ρ) (g := ρ.comp (halfScale χ hχ c))
+    fun i => by simp [hρ, hc, algebraMap_smul]) x
+
+omit hχχ' in
+/-- An algebra map of half algebras which preserves the generators commutes with the reversal. -/
+theorem halfReverse_map_of_generator (x : Half χ hχ) :
+    halfReverse χ' hχ' (ρ x) = ρ (halfReverse χ hχ x) := by
+  have hx : x ∈ Algebra.adjoin R (Set.range (halfGenerator χ hχ)) := by
+    rw [adjoin_range_halfGenerator]; trivial
+  induction hx using Algebra.adjoin_induction with
+  | mem x hx => obtain ⟨j, rfl⟩ := hx; simp [hρ]
+  | algebraMap c =>
+    have h : ρ (c • 1) = algebraMap R S c • 1 := by rw [map_smul, map_one, algebraMap_smul]
+    rw [Algebra.algebraMap_eq_smul_one, h, map_smul, map_smul, halfReverse_one, halfReverse_one, h]
+  | add x y _ _ hx hy => simp [hx, hy]
+  | mul x y _ _ hx hy => simp [hx, hy]
+
+end MapOfGenerator
 
 section RingHom
 
