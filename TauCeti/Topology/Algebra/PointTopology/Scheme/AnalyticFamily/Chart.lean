@@ -289,7 +289,8 @@ theorem exists_openPartialHomeomorph_sectionValue_pi {ι : Type*} [Fintype ι] {
     exact hq ▸ q.property
   · rw [OpenPartialHomeomorph.liftOpenEmbedding_target] at hw
     rw [OpenPartialHomeomorph.liftOpenEmbedding_symm, chartPoint_eq_map_comp_homEquivAlgHom_symm]
-    exact (isAnalyticFamilyAt_homEquivAlgHom_symm_iff.mpr (han w hw)).map _ hi
+    exact (isAnalyticFamilyAt_homEquivAlgHom_symm_iff.mpr fun a ↦
+      han.analyticAt_symm_apply hw a).map _ hi
 
 /-- **Étale coordinates are analytic coordinates.** Let `X` be locally of finite presentation over
 `Spec K`, `z i` étale coordinates on an open `U` of `X`, that is, the functions defining an étale

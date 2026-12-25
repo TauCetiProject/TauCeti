@@ -93,7 +93,7 @@ variable {X : Scheme.{u}}
 /-- **Uniform vanishing on a quasi-compact open of an affine open.** Let `W` be a quasi-compact
 open contained in an affine open `U` of a scheme `X`. Then there is a bound `N`, independent of
 the coefficients and of the section `g` over an open `V ⊇ W`, such that `Hⁿ(W ∩ D(g), M) = 0` for
-every quasi-coherent `M` and every `n ≥ N`. Stacks, Lemma 30.4.2 (01XD). -/
+every quasi-coherent `M` and every `n ≥ N`. Stacks, Lemma 30.4.2 (01XI). -/
 theorem exists_subsingleton_cohomologyOn_inf_basicOpen_of_le_isAffineOpen {U W : X.Opens}
     (hU : IsAffineOpen U) (hW : IsCompact (W : Set X)) (hWU : W ≤ U) :
     ∃ N : ℕ, ∀ (V : X.Opens), W ≤ V → ∀ (g : Γ(X, V)) (M : X.Modules) [M.IsQuasicoherent]
@@ -102,17 +102,11 @@ theorem exists_subsingleton_cohomologyOn_inf_basicOpen_of_le_isAffineOpen {U W :
   -- Cover `W` by finitely many basic opens of `U` contained in `W`.
   let ι := {f : Γ(X, U) // X.basicOpen f ≤ W}
   obtain ⟨s, hsW⟩ := hU.exists_finset_sup_basicOpen_eq hW hWU
-  rcases s.eq_empty_or_nonempty with rfl | hne
-  · -- The empty open is affine.
-    refine ⟨1, fun V _ g M _ n hn ↦ ?_⟩
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-    rw [← hsW, Finset.sup_empty, bot_inf_eq]
-    exact subsingleton_cohomologyOn_succ_of_isAffineOpen M (isAffineOpen_bot X) m
   refine ⟨s.card, fun V hWV g M _ n hn ↦ ?_⟩
   have hsW' : s.sup (fun i : ι ↦ X.basicOpen i.val ⊓ X.basicOpen g) = W ⊓ X.basicOpen g := by
     rw [← Finset.sup_inf_distrib_right, hsW]
   rw [← hsW']
-  refine subsingleton_cohomologyOn_sup_of_card_le M hne _ (fun t _ ht i ↦ ?_) n hn
+  refine subsingleton_cohomologyOn_sup_of_card_le M _ (fun t _ ht i ↦ ?_) n hn
   -- A nonempty finite intersection of basic opens of `U` is a basic open `D(f)` of `U`, and
   -- `D(f) ⊓ D(g)` is the basic open of the affine open `D(f) ⊆ V` cut out by `g`.
   obtain ⟨f, hf⟩ : t.inf (fun i : ι ↦ X.basicOpen i.val) ∈

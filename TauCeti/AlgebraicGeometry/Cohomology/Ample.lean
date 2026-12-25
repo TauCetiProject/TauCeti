@@ -22,7 +22,7 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology
 
 /-!
-# Serre vanishing for ample line bundles, and a cohomological criterion for ampleness
+# Serre vanishing for ample line bundles, and cohomological criteria for ampleness
 
 Let `X` be proper over a Noetherian ring `R` and `L` an ample line bundle on `X`. Some positive
 power `L^{⊗d}` is pulled back from `𝒪(1)` along a finite morphism to projective space.
@@ -41,7 +41,16 @@ section of `P ⊗ L^{⊗n}` not vanishing at `x` be lifted from the point
 inverse of a power of the ample class, its product with a section cutting out an affine
 neighbourhood of `x` cuts out an affine neighbourhood of `x` for a power of `L`.
 
-This development is adapted from the QPainleve project
+If instead `H¹(X, L^{⊗n} ⊗ I) = 0` for some positive `n` depending on the quasi-coherent ideal sheaf
+`I`, for every `I`, then `L` is ample on any quasi-compact `X`, with no ample class given in advance
+(`LineBundleClass.isAmple_mk_of_subsingleton_cohomology_one`). For a closed point `x` with an affine
+open neighbourhood `U`, the closed subset `{x} ∪ (X \ U)` carries a section of the restriction of
+`L^{⊗n}` which generates at `x` and vanishes on `X \ U`. The vanishing for the ideal sheaf of this
+closed subset lifts it to a global section `z`, and `X_z` is an affine open neighbourhood of `x`
+because it is contained in `U`
+(`InvertibleSheaf.exists_isAffineOpen_nonvanishingLocus_of_subsingleton_cohomology_one`).
+
+The first two results are adapted from the QPainleve project
 (https://github.com/q-painleve-lean/QPainleve, Apache-2.0), files
 `QPainleve/AlgebraicGeometry/LineBundle/Ample.lean`,
 `QPainleve/AlgebraicGeometry/Cohomology/ProjectiveSpace/SerreVanishing.lean`,
@@ -58,7 +67,7 @@ This development is adapted from the QPainleve project
 
 public section
 
-open CategoryTheory MonoidalCategory AlgebraicGeometry
+open CategoryTheory MonoidalCategory AlgebraicGeometry TopologicalSpace
 open AlgebraicGeometry.Scheme.Modules TauCeti.AlgebraicGeometry.Scheme.Modules
 
 universe u
@@ -157,6 +166,24 @@ theorem isAmple_mk_of_subsingleton_cohomology_one_closedPoint (L : InvertibleShe
       (Scheme.Modules.nonvanishingLocus_tmulRight s z)
   refine ⟨n, hn, A ⊗ M, ?_, u, hu ▸ ⟨hs, hz⟩, hu ▸ hU.inf_nonvanishingLocus le_top z⟩
   rw [mk_tensorObj, mk_tensorObj, ← inv_mk, mk_objTensorPow, mul_inv_cancel_left]
+
+/-- **A cohomological criterion for ampleness.** Let `L` be a line bundle on a quasi-compact scheme
+`X`. If for every quasi-coherent ideal sheaf `I` some positive power of `L` satisfies
+`H¹(X, L^{⊗n} ⊗ I) = 0`, then `L` is ample. -/
+theorem isAmple_mk_of_subsingleton_cohomology_one [CompactSpace X] (L : InvertibleSheaf X)
+    (hvan : ∀ I : X.IdealSheafData, ∃ n : ℕ, 0 < n ∧
+      Subsingleton (Cohomology (TauCeti.tensorPow L.obj n ⊗ I.sheaf) 1)) :
+    (mk L).IsAmple := by
+  rw [isAmple_iff_forall_isClosed_singleton]
+  intro x hx
+  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top x)
+  let Z : Closeds X := ⟨insert x (U : Set X)ᶜ, hx.union U.isOpen.isClosed_compl⟩
+  obtain ⟨n, hn, h⟩ := hvan (Scheme.IdealSheafData.vanishingIdeal Z)
+  rw [← InvertibleSheaf.objTensorPow_obj] at h
+  obtain ⟨z, hxz, -, hz⟩ :=
+    (L.objTensorPow n).exists_isAffineOpen_nonvanishingLocus_of_subsingleton_cohomology_one hx hU
+      hxU _ (Scheme.IdealSheafData.coe_support_vanishingIdeal Z) h
+  exact ⟨n, hn, L.objTensorPow n, mk_objTensorPow L n, z, hxz, hz⟩
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
 

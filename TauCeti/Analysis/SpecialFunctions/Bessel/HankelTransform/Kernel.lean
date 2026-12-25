@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.Analysis.Complex.RealDeriv
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.Rotation
 
@@ -41,11 +42,6 @@ public section
 open scoped Real
 
 namespace Complex
-
-private theorem ofReal_mul_ofReal_mem_slitPlane {k r : ℝ} (hkr : 0 < k * r) :
-    (k : ℂ) * r ∈ slitPlane := by
-  rw [← ofReal_mul]
-  exact ofReal_mem_slitPlane.2 hkr
 
 private theorem comp_const_mul_ofReal {F : ℂ → ℂ} {F' k : ℂ} {r : ℝ}
     (h : HasDerivAt F F' (k * r)) :

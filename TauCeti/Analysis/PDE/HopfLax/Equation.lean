@@ -152,20 +152,12 @@ theorem _root_.LipschitzWith.deriv_hopfLax_add_inner_gradient_eq [CompleteSpace 
   have hmax : IsLocalMax (fun h ↦ hopfLax L g (t + h) (x + h • w) - h * L w) 0 := by
     filter_upwards [Ioi_mem_nhds (neg_lt_zero.2 ht)] with h hh
     have hth : 0 < t + h := by rw [mem_Ioi] at hh; linarith
-    have hne : t + h ≠ 0 := hth.ne'
     simp only [zero_smul, add_zero, zero_mul, sub_zero]
     rcases le_or_gt 0 h with h0 | -
     · linarith [hopfLax_add_add_smul_le (x := x) (w := w)
         (hg.bddBelow_range_hopfLax_penalty hL hth _) hLc ht h0]
-    · have hpath : (t + h)⁻¹ • (x + h • w - y) = w := by
-        simp only [w]
-        match_scalars
-        · field_simp
-        · field_simp
-          ring
-      have hle := hopfLax_le (hg.bddBelow_range_hopfLax_penalty hL hth (x + h • w)) y
-      rw [hpath, add_mul] at hle
-      linarith
+    · linarith [hopfLax_add_add_smul_le_of_eq (hg.bddBelow_range_hopfLax_penalty hL hth _) hy
+        ht.ne']
   linarith [hmax.hasDerivAt_eq_zero (hasDerivAt_hopfLax_line hu w)]
 
 variable [FiniteDimensional ℝ E]

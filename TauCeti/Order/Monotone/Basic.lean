@@ -44,7 +44,8 @@ A decreasing surjection of a closed interval `[a, b]` onto itself exchanges its 
 (`Antitone.coe_apply_eq_left_of_surjective`, `Antitone.coe_apply_eq_right_of_surjective`).
 
 A strictly increasing family indexed by an order without a maximum lies strictly below exactly
-its upper bounds (`StrictMono.forall_lt_iff_mem_upperBounds_range`).
+its upper bounds (`StrictMono.forall_lt_iff_mem_upperBounds_range`), so it attains none of them
+(`StrictMono.notMem_range_of_mem_upperBounds`).
 
 An injective function is weakly increasing on every level set of a map `f` exactly when it is
 strictly increasing on every level set of `f`
@@ -100,6 +101,8 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
   antitone surjection of `[a, b]` onto itself sends `b` to `a` and `a` to `b`.
 * `StrictMono.forall_lt_iff_mem_upperBounds_range`: for `f` strictly monotone on an index order
   without a maximum, `f i < a` for all `i` exactly when `a` is an upper bound of `range f`.
+* `StrictMono.notMem_range_of_mem_upperBounds`: for such `f`, no upper bound of `range f` is a value
+  of `f`.
 * `IsCofinal.forall_of_antitone`: an antitone predicate true on a cofinal set is true everywhere.
 * `Monotone.comp_left`: a monotone map applied coordinatewise, `g ↦ f ∘ g`, is monotone.
 * `Monotone.inf_ne_bot_of_exists_le_le`: a monotone map into nonzero elements sends two points
@@ -274,6 +277,13 @@ theorem StrictMono.forall_lt_iff_mem_upperBounds_range {α ι : Type*} [Preorder
     (∀ i, f i < a) ↔ a ∈ upperBounds (Set.range f) := by
   rw [mem_upperBounds, Set.forall_mem_range]
   exact ⟨fun h i => (h i).le, fun h i => let ⟨j, hj⟩ := exists_gt i; (hf hj).trans_le (h j)⟩
+
+/-- A strictly increasing family indexed by an order without a maximum attains none of its upper
+bounds. -/
+theorem StrictMono.notMem_range_of_mem_upperBounds {α ι : Type*} [Preorder α] [Preorder ι]
+    [NoMaxOrder ι] {f : ι → α} (hf : StrictMono f) {a : α} (ha : a ∈ upperBounds (Set.range f)) :
+    a ∉ Set.range f :=
+  fun ⟨i, hi⟩ => (hf.forall_lt_iff_mem_upperBounds_range.2 ha i).ne hi
 
 /-- A monotone map applied coordinatewise is monotone: `g ↦ f ∘ g` is monotone for the pointwise
 order on functions. -/

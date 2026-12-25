@@ -59,36 +59,22 @@ variable (R : Type u) (n d : ℕ) [CommSemiring R]
 
 variable {R n d}
 
-/-- Precomposing an injective function with the inverses of the permutations of its domain
-separates those permutations. -/
-private theorem comp_perm_symm_injective {ι κ : Type*} {f : ι → κ} (hf : Function.Injective f) :
-    Function.Injective fun σ : Equiv.Perm ι => fun i => f (σ.symm i) := by
-  intro σ τ h
-  have hsymm : σ.symm = τ.symm := Equiv.ext fun i => hf (congrFun h i)
-  simpa using congrArg Equiv.symm hsymm
-
 /-- An injective index function makes the monomial basis read the coefficients of a group-algebra
 element off the image of its basis vector: this is the mechanism behind faithfulness. -/
-theorem repr_permTensorActionAlgHom_apply_tensorPowerBasis
+theorem repr_permTensorActionAlgHom_tensorPowerBasis_of_injective
     (a : MonoidAlgebra R (Equiv.Perm (Fin d))) {f : Fin d → Fin n} (hf : Function.Injective f)
     (ρ : Equiv.Perm (Fin d)) :
     (tensorPowerBasis R n d).repr
         (permTensorActionAlgHom R n d a (tensorPowerBasis R n d f))
         (fun i => f (ρ.symm i)) = a.coeff ρ := by
-  classical
-  rw [permTensorActionAlgHom_apply_tensorPowerBasis, map_sum, sum_apply]
-  have hterm : ∀ σ ∈ a.coeff.support,
-      ((tensorPowerBasis R n d).repr
-          (a.coeff σ • tensorPowerBasis R n d fun i => f (σ.symm i))) (fun i => f (ρ.symm i)) =
-        if σ = ρ then a.coeff σ else 0 := by
-    intro σ _
-    rw [map_smul, Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one,
-      Finsupp.single_apply]
-    exact if_congr ⟨fun hc => (comp_perm_symm_injective hf hc).symm, fun hc => by rw [hc]⟩ rfl rfl
-  rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq' a.coeff.support ρ]
-  by_cases hρ : ρ ∈ a.coeff.support
-  · rw [ite_eq_left hρ]
-  · rw [ite_eq_right hρ, Finsupp.notMem_support_iff.mp hρ]
+  -- The only permutation carrying `f` to `f ∘ ρ⁻¹` is `ρ`.
+  have hρ : (Finset.univ.filter fun σ : Equiv.Perm (Fin d) => ∀ k, f (ρ.symm (σ k)) = f k) =
+      {ρ} := by
+    ext σ
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    refine ⟨fun h => Equiv.ext fun k => ?_, fun h k => by simp [h]⟩
+    simpa using congrArg ρ (hf (h k))
+  rw [repr_permTensorActionAlgHom_tensorPowerBasis, hρ, Finset.sum_singleton]
 
 /-- **Faithfulness of the symmetric-group image.**  If the tensor degree does not exceed the
 dimension, the algebra map `R[S_d] → End((Rⁿ)^{⊗d})` is injective. -/
@@ -97,8 +83,8 @@ theorem permTensorActionAlgHom_injective_of_le (h : d ≤ n) :
   intro a b hab
   rw [← MonoidAlgebra.coeff_inj]
   ext ρ
-  rw [← repr_permTensorActionAlgHom_apply_tensorPowerBasis a (Fin.castLE_injective h) ρ,
-    ← repr_permTensorActionAlgHom_apply_tensorPowerBasis b (Fin.castLE_injective h) ρ, hab]
+  rw [← repr_permTensorActionAlgHom_tensorPowerBasis_of_injective a (Fin.castLE_injective h) ρ,
+    ← repr_permTensorActionAlgHom_tensorPowerBasis_of_injective b (Fin.castLE_injective h) ρ, hab]
 
 end CommSemiring
 

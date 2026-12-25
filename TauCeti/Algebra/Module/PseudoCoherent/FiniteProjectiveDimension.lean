@@ -48,8 +48,12 @@ projective module is `m`-fpd.
   projective module, `M` is `(m + 1)`-fpd exactly when `ker f` is `m`-fpd.
 * `TauCeti.Module.IsFPD.cokernel`: in a short exact sequence `0 → M₁ → M → M₂ → 0` with `M₁`
   `m`-fpd and `M` `(m + 1)`-fpd, `M₂` is `(m + 1)`-fpd.
-* `TauCeti.Module.IsFPD.trans`: when `S` is a finitely generated projective `R`-module, an
-  `m`-fpd `S`-module is `m`-fpd over `R`.
+* `TauCeti.Module.IsFPD.extension`: extensions of `m`-fpd modules are `m`-fpd.
+* `TauCeti.Module.IsFPD.prod_iff`: a product of two modules is `m`-fpd exactly when both factors
+  are.
+* `TauCeti.Module.IsFPD.pi`: a finite product of `m`-fpd modules is `m`-fpd.
+* `TauCeti.Module.IsFPD.trans`: when `S` is an `n`-fpd `R`-module, an `m`-fpd `S`-module is
+  `(m + n)`-fpd over `R`.
 
 ## References
 
@@ -234,18 +238,13 @@ particular the condition on `ker f` does not depend on `f`. -/
 theorem succ_iff_ker {P : Type w} [AddCommGroup P] [Module R P] [Module.Finite R P]
     [Module.Projective R P] {f : P →ₗ[R] M} (hf : Function.Surjective f) :
     IsFPD R M (m + 1) ↔ IsFPD R (ker f) m := by
-  -- Replace `P` by a quotient `P'` of a finite free module and `M` by `P' ⧸ ker (f ∘ e)`, which lie
-  -- in the universe of `R`.
-  obtain ⟨k, g, hg⟩ := Module.Finite.exists_fin' R P
-  let e : ((Fin k → R) ⧸ ker g) ≃ₗ[R] P := g.quotKerEquivOfSurjective hg
-  have : Module.Projective R ((Fin k → R) ⧸ ker g) := .of_equiv' e.symm
-  let f' := f ∘ₗ e.toLinearMap
-  have hf' : Function.Surjective f' := hf.comp e.surjective
-  let eM : (((Fin k → R) ⧸ ker g) ⧸ ker f') ≃ₗ[R] M := f'.quotKerEquivOfSurjective hf'
-  have hker : (ker f').map e.toLinearMap = ker f := by
-    rw [ker_comp, Submodule.map_comap_eq_of_surjective e.surjective]
-  let eK : ker (ker f').mkQ ≃ₗ[R] ker f :=
-    (LinearEquiv.ofEq _ _ (Submodule.ker_mkQ _)).trans (e.ofSubmodules _ _ hker)
+  -- Replace `0 → ker f → P → M → 0` by an isomorphic sequence `0 → N → P' → P' ⧸ N → 0` in the
+  -- universe of `R`.
+  obtain ⟨P', _, _, N, e₁, e, eM, -, -⟩ :=
+    (exact_subtype_ker_map f).exists_submodule_equiv (ker f).injective_subtype hf
+  have : Module.Finite R P' := .equiv e.symm
+  have : Module.Projective R P' := .of_equiv e.symm
+  let eK : ker N.mkQ ≃ₗ[R] ker f := (LinearEquiv.ofEq _ _ N.ker_mkQ).trans e₁
   rw [← (show _ ↔ IsFPD R M (m + 1) from ⟨of_equiv eM, of_equiv eM.symm⟩),
     ← (show _ ↔ IsFPD R (ker f) m from ⟨of_equiv eK, of_equiv eK.symm⟩)]
   exact succ_iff_ker_aux (Submodule.mkQ_surjective _)
@@ -268,54 +267,106 @@ theorem cokernel {M₁ M₂ : Type*} [AddCommGroup M₁] [Module R M₁] [AddCom
     (hfg : Function.Exact f g) (hg : Function.Surjective g) (h₁ : IsFPD R M₁ m)
     (h : IsFPD R M (m + 1)) :
     IsFPD R M₂ (m + 1) := by
-  -- Replace `M` by a quotient `P` of a finite free module, `M₁` by the submodule of `P`
-  -- corresponding to `ker g`, and `M₂` by the quotient of `P` by it; all lie in the universe
-  -- of `R`.
   have := h.isPseudoCoherentOver.finite
-  obtain ⟨k, π, hπ⟩ := Module.Finite.exists_fin' R M
-  let e : ((Fin k → R) ⧸ ker π) ≃ₗ[R] M := π.quotKerEquivOfSurjective hπ
-  have hmap : ((ker g).comap e.toLinearMap).map e.toLinearMap = ker g :=
-    Submodule.map_comap_eq_of_surjective e.surjective _
-  let e₁ : M₁ ≃ₗ[R] (ker g).comap e.toLinearMap :=
-    ((LinearEquiv.ofInjective f hf).trans (.ofEq _ _ (exact_iff.mp hfg).symm)).trans
-      (e.ofSubmodules _ _ hmap).symm
-  exact (cokernel_aux (h₁.of_equiv e₁) (h.of_equiv e.symm)).of_equiv
-    ((Submodule.Quotient.equiv _ _ e hmap).trans (g.quotKerEquivOfSurjective hg))
+  obtain ⟨P, _, _, N, e₁, e, e₂, -, -⟩ := hfg.exists_submodule_equiv hf hg
+  exact (cokernel_aux (h₁.of_equiv e₁.symm) (h.of_equiv e.symm)).of_equiv e₂
+
+/-- `IsFPD.extension` for a submodule `N` of a module `P` in the universe of the ring, through
+projective dimension. -/
+private theorem extension_aux {P : Type u} [AddCommGroup P] [Module R P] {N : Submodule R P}
+    (hN : IsFPD R N m) (hQ : IsFPD R (P ⧸ N) m) : IsFPD R P m := by
+  have hK : IsFPD R (ker N.mkQ) m := hN.of_equiv (.ofEq _ _ N.ker_mkQ.symm)
+  rw [isFPD_iff_hasProjectiveDimensionLE] at hK hQ ⊢
+  exact ⟨.extension N.injective_subtype (exact_subtype_mkQ N) N.mkQ_surjective
+      hN.isPseudoCoherentOver hQ.1,
+    (N.mkQ.shortExact_shortComplexKer N.mkQ_surjective).hasProjectiveDimensionLT_X₂ (m + 1)
+      hK.2 hQ.2⟩
+
+/-- **Extensions of `m`-fpd modules are `m`-fpd.** If `0 → M₁ → M → M₂ → 0` is exact and `M₁` and
+`M₂` are `m`-fpd, so is `M`. -/
+theorem extension {M₁ M₂ : Type*} [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂]
+    [Module R M₂] {f : M₁ →ₗ[R] M} {g : M →ₗ[R] M₂} (hf : Function.Injective f)
+    (hfg : Function.Exact f g) (hg : Function.Surjective g) (h₁ : IsFPD R M₁ m)
+    (h₂ : IsFPD R M₂ m) : IsFPD R M m := by
+  have := h₁.isPseudoCoherentOver.finite
+  have := h₂.isPseudoCoherentOver.finite
+  have : Module.Finite R M := .of_exact hfg hg
+  obtain ⟨P, _, _, N, e₁, e, e₂, -, -⟩ := hfg.exists_submodule_equiv hf hg
+  exact (extension_aux (h₁.of_equiv e₁.symm) (h₂.of_equiv e₂.symm)).of_equiv e
+
+/-- One factor of an `m`-fpd product is `m`-fpd, for modules in the universe of the ring, through
+projective dimension. -/
+private theorem of_prod_aux {M N : Type u} [AddCommGroup M] [Module R M] [AddCommGroup N]
+    [Module R N] (h : IsFPD R (M × N) m) : IsFPD R M m := by
+  rw [isFPD_iff_hasProjectiveDimensionLE] at h ⊢
+  have := h.2
+  exact ⟨(Huber.IsPseudoCoherentOver.prod_iff.mp h.1).1,
+    (Retract.mk (X := ModuleCat.of R M) (Y := ModuleCat.of R (M × N)) (ModuleCat.ofHom (inl R M N))
+      (ModuleCat.ofHom (fst R M N)) (by ext; simp)).hasProjectiveDimensionLT (m + 1)⟩
+
+/-- **A product is `m`-fpd exactly when both factors are.** In particular a direct summand of an
+`m`-fpd module is `m`-fpd. -/
+theorem prod_iff {N : Type*} [AddCommGroup N] [Module R N] :
+    IsFPD R (M × N) m ↔ IsFPD R M m ∧ IsFPD R N m := by
+  refine ⟨fun h ↦ ?_, fun h ↦ .extension inl_injective .inl_snd snd_surjective h.1 h.2⟩
+  -- Replace `M` and `N` by quotients of finite free modules, which lie in the universe of `R`.
+  have := h.isPseudoCoherentOver.finite
+  have : Module.Finite R M := .of_surjective (fst R M N) fst_surjective
+  have : Module.Finite R N := .of_surjective (snd R M N) snd_surjective
+  obtain ⟨_, π, hπ⟩ := Module.Finite.exists_fin' R M
+  obtain ⟨_, π', hπ'⟩ := Module.Finite.exists_fin' R N
+  let e := π.quotKerEquivOfSurjective hπ
+  let e' := π'.quotKerEquivOfSurjective hπ'
+  have h' := h.of_equiv (e.symm.prodCongr e'.symm)
+  exact ⟨(of_prod_aux h').of_equiv e,
+    (of_prod_aux (h'.of_equiv (LinearEquiv.prodComm R _ _))).of_equiv e'⟩
+
+/-- **Finite products of `m`-fpd modules are `m`-fpd.** -/
+theorem pi {ι : Type*} [Finite ι] {M : ι → Type*} [∀ i, AddCommGroup (M i)]
+    [∀ i, Module R (M i)] (h : ∀ i, IsFPD R (M i) m) : IsFPD R (∀ i, M i) m :=
+  Module.pi_induction' R (fun N _ _ ↦ IsFPD R N m) (fun N _ _ ↦ IsFPD R N m)
+    (fun e h ↦ h.of_equiv e) (fun e h ↦ h.of_equiv e) (of_projective.mono m.zero_le)
+    (fun h₁ h₂ ↦ prod_iff.mpr ⟨h₁, h₂⟩) M h
 
 /-! ### Restriction of scalars -/
 
 section RestrictScalars
 
-variable {S : Type w} [Ring S] [Module R S] [IsScalarTower R S S] [Module.Finite R S]
-  [Module.Projective R S]
+variable {S : Type w} [Ring S] [Module R S] [IsScalarTower R S S] {n : ℕ}
 
 /-- `IsFPD.trans` for modules in the universe of `S`, where the kernels of surjections from
 `Fin k → S` live, by induction on the length. -/
-private theorem trans_aux : ∀ (m : ℕ) {K : Type w} [AddCommGroup K] [Module R K] [Module S K]
-    [IsScalarTower R S K], IsFPD S K m → IsFPD R K m
+private theorem trans_aux (hS : IsFPD R S n) : ∀ (m : ℕ) {K : Type w} [AddCommGroup K] [Module R K]
+    [Module S K] [IsScalarTower R S K], IsFPD S K m → IsFPD R K (m + n)
   | 0, K, _, _, _, _, h => by
+    -- `K` is a direct summand of a finite free `S`-module `Sᵏ`, and `Sᵏ` is `n`-fpd over `R`.
     obtain ⟨_, _⟩ := zero_iff.mp h
-    have : Module.Finite R K := .trans S K
-    have : Module.Projective R K := .trans R S K
-    exact of_projective
+    obtain ⟨k, π, σ, -, -, hσ⟩ := Module.Finite.exists_comp_eq_id_of_projective S K
+    let e := ((exact_subtype_ker_map (π.restrictScalars R)).splitSurjectiveEquiv
+      (ker _).injective_subtype ⟨σ.restrictScalars R, LinearMap.ext fun x ↦ congr($hσ x)⟩).val
+    rw [Nat.zero_add]
+    exact (prod_iff.mp ((pi fun _ ↦ hS).of_equiv e)).2
   | m + 1, K, _, _, _, _, h => by
     have := h.isPseudoCoherentOver.finite
     obtain ⟨k, π, hπ⟩ := Module.Finite.exists_fin' S K
-    -- `Fin k → S` is finitely generated projective over `R`, and the kernel of `π` over `R` is
-    -- `ker π` (`LinearMap.ker_restrictScalars` holds by `rfl`).
-    have hK : IsFPD R (ker π) m := trans_aux m ((succ_iff_ker hπ).mp h)
-    exact (succ_iff_ker (f := π.restrictScalars R) hπ).mpr hK
+    -- The kernel of `π` over `R` is `ker π` (`LinearMap.ker_restrictScalars` holds by `rfl`).
+    have hK : IsFPD R (ker π) (m + n) := trans_aux hS m ((succ_iff_ker hπ).mp h)
+    rw [Nat.add_right_comm]
+    exact cokernel (f := (ker π).subtype.restrictScalars R) (g := π.restrictScalars R)
+      (ker π).injective_subtype (exact_subtype_ker_map π) hπ hK
+      ((pi fun _ ↦ hS).mono (by omega))
 
-/-- **Finite projective dimension descends along a finite projective ring map.** If `S` is
-finitely generated and projective as an `R`-module, every `m`-fpd `S`-module is `m`-fpd over `R`:
-a resolution by finitely generated projective `S`-modules is one by finitely generated projective
-`R`-modules. -/
-theorem trans [Module S M] [IsScalarTower R S M] (h : IsFPD S M m) : IsFPD R M m := by
+/-- **Finite projective dimension adds up along a ring map.** If `S` is `n`-fpd as an `R`-module,
+every `m`-fpd `S`-module is `(m + n)`-fpd over `R`. For `S` finitely generated and projective over
+`R`, where `n = 0`, a resolution by finitely generated projective `S`-modules is one by finitely
+generated projective `R`-modules. -/
+theorem trans [Module S M] [IsScalarTower R S M] (h : IsFPD S M m) (hS : IsFPD R S n) :
+    IsFPD R M (m + n) := by
   -- Replace `M` by an equivalent quotient of `Sᵏ`, which lies in the universe of `S`.
   have := h.isPseudoCoherentOver.finite
   obtain ⟨k, π, hπ⟩ := Module.Finite.exists_fin' S M
   let e := π.quotKerEquivOfSurjective hπ
-  exact (trans_aux m (h.of_equiv e.symm)).of_equiv (e.restrictScalars R)
+  exact (trans_aux hS m (h.of_equiv e.symm)).of_equiv (e.restrictScalars R)
 
 end RestrictScalars
 

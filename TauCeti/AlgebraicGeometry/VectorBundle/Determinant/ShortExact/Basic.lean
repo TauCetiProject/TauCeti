@@ -106,7 +106,8 @@ private lemma isBasis_frameOpens (E : FixedRank X n) (G : FixedRank X r) :
   let F : (i : Bool) → FixedRank X (ranks i)
     | true => E
     | false => G
-  obtain ⟨U, hU, hxU, hUW, b⟩ := FixedRank.exists_isAffineOpen_basis_sections_pi F hx
+  obtain ⟨U, hU, hxU, hUW, b⟩ := exists_isAffineOpen_basis_sections_pi (fun i ↦ (F i).obj) hx
+  simp only [FixedRank.rank_apply] at b
   exact ⟨U, ⟨⟨U, hU, b true, b false⟩, rfl⟩, hxU, hUW⟩
 
 /-- The section of `⋀ᵈ A` determined by a wedge of sections of `A`. -/
@@ -342,7 +343,6 @@ theorem exteriorPowerShortExactIso_naturality (h₁ : (ShortComplex.mk f₁ g₁
         (SheafOfModules.exteriorPower X.sheaf r).map φ.τ₃) ≫ (exteriorPowerShortExactIso h₂).hom =
       (exteriorPowerShortExactIso h₁).hom ≫
         (SheafOfModules.exteriorPower X.sheaf (n + r)).map φ.τ₂ := by
-  rw [tensorHom_def]
   refine exteriorPower_tensor_hom_ext (A := E₁.obj.obj) (B := G₁.obj.obj) fun U hU v w ↦ ?_
   obtain ⟨z, rfl⟩ := exists_comp_eq_of_shortExact h₁ hU w
   -- Composites act on sections by definition (`Scheme.Modules.Hom.comp_app`), so the commuting
@@ -354,8 +354,7 @@ theorem exteriorPowerShortExactIso_naturality (h₁ : (ShortComplex.mk f₁ g₁
   -- Composites of morphisms act on sections by definition, so each side is evaluated step by
   -- step. The exterior powers of the morphisms act on wedges factorwise; `h₃₂` exhibits a lift
   -- of the image of the quotient wedge, so that the wedge formula for `γ₂` applies.
-  refine (congrArg (Hom.app _ U).hom ((congrArg (Hom.app _ U).hom
-    (whiskerRight_app_tmulRight _ _ _ _)).trans (whiskerLeft_app_tmulRight _ _ _ _))).trans ?_
+  refine (congrArg (Hom.app _ U).hom (tensorHom_app_tmulRight _ _ _ _ _)).trans ?_
   rw [exteriorPower_map_app_exteriorPowerSections_mk,
     exteriorPower_map_app_exteriorPowerSections_mk]
   -- The sections of the exterior powers of `E₂` and `G₂` are displayed through the projections of

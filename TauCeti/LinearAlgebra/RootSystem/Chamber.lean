@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import Mathlib.LinearAlgebra.Basis.VectorSpace
@@ -49,11 +50,16 @@ Weyl-invariant.
 * `RootPairing.isRegularWeight_smul` and `RootPairing.isRegularWeight_neg`: regularity is
   invariant under the Weyl group and under negation.
 * `RootPairing.IsRegularWeight.ne_zero`: if there is a root, a regular weight is nonzero.
+* `RootPairing.isRegularWeight_iff_forall_posRoots`: regularity can be checked on the positive
+  roots of a base.
 * `RootPairing.smul_dominantChamber` and `RootPairing.smul_openDominantChamber`: an automorphism
   of the root pairing carries both chambers of a base to those of the transported base.
+* `RootPairing.convex_dominantChamber`: the closed dominant chamber is convex.
 * `RootPairing.mem_openDominantChamber_of_isRegularWeight` and
   `RootPairing.isRegularWeight_of_mem_openDominantChamber`: strict dominance is equivalent to
   regular dominance.
+* `RootPairing.Base.exists_coroot'_pos_of_mem_dominantChamber`: a dominant weight that some coroot
+  does not kill is positive on some simple coroot.
 * `RootPairing.posCorootSum_reflection`: a simple reflection shifts `posCorootSum` by minus twice
   its simple coroot functional.
 * `RootPairing.exists_mem_dominantChamber_of_finite_weylGroup` and
@@ -66,6 +72,8 @@ Weyl-invariant.
   of the open dominant chamber, and moves it out of the closed chamber.
 * `RootPairing.mem_dominantChamber_of_forall_toLinearMap_smul_apply_le`: a weight that maximizes,
   over its Weyl orbit, the pairing with a coweight positive on the simple roots is dominant.
+* `RootPairing.mem_dominantChamber_of_forall_exists_natCast`: a weight with natural number values on
+  the simple coroots is dominant.
 * `RootPairing.toLinearMap_sum_smul_coroot_nonpos` and
   `RootPairing.toLinearMap_sum_smul_coroot_nonneg_iff`: an antidominant weight, one whose negative
   is dominant, is nonpositive on every combination of the simple coroots with nonnegative
@@ -164,6 +172,15 @@ lemma isRegularWeight_smul (w : P.weylGroup) (x : M) :
 @[simp]
 lemma isRegularWeight_neg (x : M) : IsRegularWeight P (-x) ↔ IsRegularWeight P x := by
   simp only [isRegularWeight_iff, map_neg, neg_ne_zero]
+
+/-- **Regularity can be checked on the positive roots**: the coroot functional of the negative of a
+root is the negative of its coroot functional, and every root is positive or negative. -/
+lemma isRegularWeight_iff_forall_posRoots [CharZero R] (b : P.Base) (x : M) :
+    IsRegularWeight P x ↔ ∀ i ∈ posRoots P b, P.coroot' i x ≠ 0 := by
+  refine ⟨fun h i _ ↦ h i, fun h i ↦ ?_⟩
+  rcases mem_posRoots_or_mem_negRoots P b i with hi | hi
+  · exact h i hi
+  · simpa using h _ ((reflectionPerm_self_mem_posRoots_iff_mem_negRoots P b i).2 hi)
 
 /-! ### The dominant chamber -/
 
@@ -327,6 +344,12 @@ lemma smul_mem_openDominantChamber [PosMulStrictMono R] {t : R} (ht : 0 < t) {x 
 
 end Preorder
 
+/-- **The closed dominant chamber is convex.** -/
+theorem convex_dominantChamber [PartialOrder R] [IsOrderedAddMonoid R] [PosMulMono R] :
+    Convex R (dominantChamber P b) :=
+  fun _ hx _ hy _ _ hs ht _ ↦ add_mem_dominantChamber P b (smul_mem_dominantChamber P b hs hx)
+    (smul_mem_dominantChamber P b ht hy)
+
 section PartialOrder
 
 variable [PartialOrder R]
@@ -337,6 +360,22 @@ lemma mem_openDominantChamber_of_isRegularWeight {x : M} (hx : x ∈ dominantCha
     (hreg : IsRegularWeight P x) : x ∈ openDominantChamber P b :=
   (mem_openDominantChamber P b x).mpr fun i hi ↦
     lt_of_le_of_ne ((mem_dominantChamber P b x).mp hx i hi) (Ne.symm (hreg i))
+
+variable {P} in
+/-- A dominant weight that some coroot does not kill is positive on some simple coroot. -/
+theorem Base.exists_coroot'_pos_of_mem_dominantChamber {x : M} (hx : x ∈ dominantChamber P b)
+    (hne : x ∉ P.corootKer) : ∃ i ∈ b.support, 0 < P.coroot' i x := by
+  by_contra! h
+  refine hne (mem_corootKer.mpr (P.coroot'_eq_zero_of_forall_mem_support b fun i hi ↦ ?_))
+  exact (((mem_dominantChamber P b x).mp hx i hi).eq_of_not_lt (h i hi)).symm
+
+variable {P b} in
+/-- A weight that takes natural number values on the simple coroots is dominant. -/
+theorem mem_dominantChamber_of_forall_exists_natCast [IsOrderedAddMonoid R] [ZeroLEOneClass R]
+    {x : M} (hx : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = n) : x ∈ dominantChamber P b :=
+  (mem_dominantChamber P b x).mpr fun i hi ↦ by
+    obtain ⟨n, hn⟩ := hx i hi
+    exact hn ▸ n.cast_nonneg'
 
 variable {P b} in
 /-- **An antidominant weight is nonpositive on a nonnegative combination of simple coroots.** -/

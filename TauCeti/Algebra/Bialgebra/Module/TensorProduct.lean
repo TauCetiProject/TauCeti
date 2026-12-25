@@ -23,6 +23,9 @@ with the native tensor action.
 
 `tensorEquiv` identifies the underlying `R`-module with the native tensor product; `tmul`
 constructs pure tensors. `tensorMap` tensors native `H`-linear intertwiners.
+If `n` is in the `R`-span of a set `t`, then `m ⊗ n` is in the `H`-span of the tensors `m ⊗ n'` with
+`n' ∈ t` (`tmul_mem_span_image_left`), and likewise in the first factor
+(`tmul_mem_span_image_right`).
 
 The coproduct action restricts `tensorPairAction` along `Bialgebra.comulAlgHom`.
 
@@ -33,6 +36,12 @@ coherence `assoc_pentagon`) and the unit equivalences `lid` and `rid` are the na
 tensor-product equivalences, which are `H`-linear by coassociativity and the two counit laws.
 Together with the trivial module these are the data of the monoidal structure on modules over a
 bialgebra; see C. Kassel, *Quantum Groups*, Chapter III.
+
+The effect of `assoc` on sets of pure tensors is `assoc_image_image2_tmul`.
+On the native threefold tensor products, `assoc` and its inverse are the native associativity
+equivalences (`congr_tensorEquiv_assoc`, `congr_tensorEquiv_assoc_symm`), and whiskering an
+intertwiner is `LinearMap.lTensor` or `LinearMap.rTensor` of its native form
+(`congr_tensorEquiv_tensorMap_lTensor`, `congr_tensorEquiv_tensorMap_rTensor`).
 -/
 
 public section
@@ -161,6 +170,24 @@ theorem smul_tmul' (r : R) (m : M) (n : N) :
 @[simp] theorem tmul_smul (r : R) (m : M) (n : N) :
     tmul R H m (r • n) = r • tmul R H m n :=
   (tensorEquiv R H M N).injective (by simp)
+
+variable {R H} in
+/-- If `n` is in the `R`-span of `t`, then `m ⊗ n` is an `H`-combination of the tensors
+`m ⊗ n'` with `n' ∈ t`. -/
+theorem tmul_mem_span_image_left (m : M) {t : Set N} {n : N} (hn : n ∈ Submodule.span R t) :
+    tmul R H m n ∈ Submodule.span H (tmul R H m '' t) := by
+  have := Submodule.apply_mem_span_image_of_mem_span
+    ((tensorEquiv R H M N).symm.toLinearMap ∘ₗ TensorProduct.mk R M N m) hn
+  simpa [Function.comp_def] using Submodule.span_le_restrictScalars R H _ this
+
+variable {R H} in
+/-- If `m` is in the `R`-span of `s`, then `m ⊗ n` is an `H`-combination of the tensors
+`m' ⊗ n` with `m' ∈ s`. -/
+theorem tmul_mem_span_image_right (n : N) {s : Set M} {m : M} (hm : m ∈ Submodule.span R s) :
+    tmul R H m n ∈ Submodule.span H ((tmul R H · n) '' s) := by
+  have := Submodule.apply_mem_span_image_of_mem_span
+    ((tensorEquiv R H M N).symm.toLinearMap ∘ₗ (TensorProduct.mk R M N).flip n) hm
+  simpa [Function.comp_def] using Submodule.span_le_restrictScalars R H _ this
 
 section Induction
 
@@ -415,7 +442,7 @@ variable (R H M N P : Type*) [CommSemiring R] [Semiring H] [Bialgebra R H]
 
 /-- The left-nested coproduct action on a pure triple tensor, reassociated, is the action of
 the reassociated iterated coproduct. -/
-private theorem assoc_tensorPairAction_left (m : M) (n : N) (p : P) (t : H ⊗[R] H) :
+theorem assoc_tensorPairAction_left (m : M) (n : N) (p : P) (t : H ⊗[R] H) :
     TensorProduct.assoc R M N P
         (TensorProduct.congr (tensorEquiv R H M N) (LinearEquiv.refl R P)
           (tensorPairAction R (Tensor R H M N) P t (tmul R H m n ⊗ₜ[R] p))) =
@@ -434,7 +461,7 @@ private theorem assoc_tensorPairAction_left (m : M) (n : N) (p : P) (t : H ⊗[R
 
 /-- The right-nested coproduct action on a pure triple tensor is the action of the iterated
 coproduct. -/
-private theorem tensorPairAction_right (m : M) (n : N) (p : P) (t : H ⊗[R] H) :
+theorem tensorPairAction_right (m : M) (n : N) (p : P) (t : H ⊗[R] H) :
     TensorProduct.congr (LinearEquiv.refl R M) (tensorEquiv R H N P)
         (tensorPairAction R M (Tensor R H N P) t (m ⊗ₜ[R] tmul R H n p)) =
       TensorProduct.map ((LinearMap.toSpanSingleton H M m).restrictScalars R)
@@ -500,6 +527,26 @@ theorem tensorEquiv_assoc (x : Tensor R H (Tensor R H M N) P) :
             (tensorEquiv R H (Tensor R H M N) P x))) := by
   simp [assoc, assocAux, TensorProduct.congr]
 
+/-- The associativity equivalence of coproduct tensor products is that of native ones, with the
+inner tensor products made native on both sides. -/
+theorem lTensor_tensorEquiv_assoc (x : Tensor R H (Tensor R H M N) P) :
+    (tensorEquiv R H N P).toLinearMap.lTensor M
+        (tensorEquiv R H M (Tensor R H N P) (assoc R H M N P x)) =
+      TensorProduct.assoc R M N P ((tensorEquiv R H M N).toLinearMap.rTensor P
+        (tensorEquiv R H (Tensor R H M N) P x)) := by
+  rw [tensorEquiv_assoc, LinearMap.lTensor, LinearMap.rTensor, ← LinearMap.comp_apply,
+    ← TensorProduct.map_comp, LinearEquiv.comp_symm, LinearMap.id_comp, TensorProduct.map_id,
+    LinearMap.id_apply]
+
+/-- The inverse of the associativity equivalence of coproduct tensor products is that of native
+ones, with the inner tensor products made native on both sides. -/
+theorem rTensor_tensorEquiv_assoc_symm (x : Tensor R H M (Tensor R H N P)) :
+    (tensorEquiv R H M N).toLinearMap.rTensor P
+        (tensorEquiv R H (Tensor R H M N) P ((assoc R H M N P).symm x)) =
+      (TensorProduct.assoc R M N P).symm ((tensorEquiv R H N P).toLinearMap.lTensor M
+        (tensorEquiv R H M (Tensor R H N P) x)) := by
+  rw [LinearEquiv.eq_symm_apply, ← lTensor_tensorEquiv_assoc, LinearEquiv.apply_symm_apply]
+
 variable {M N P}
 
 /-- The associativity equivalence reassociates pure tensors. -/
@@ -512,12 +559,68 @@ variable {M N P}
     (assoc R H M N P).symm (tmul R H m (tmul R H n p)) = tmul R H (tmul R H m n) p := by
   rw [LinearEquiv.symm_apply_eq, assoc_tmul]
 
+/-- On native threefold tensor products, `assoc` is the native associativity equivalence. -/
+theorem congr_tensorEquiv_assoc (x : Tensor R H (Tensor R H M N) P) :
+    TensorProduct.congr (LinearEquiv.refl R M) (tensorEquiv R H N P)
+        (tensorEquiv R H M (Tensor R H N P) (assoc R H M N P x)) =
+      TensorProduct.assoc R M N P
+        (TensorProduct.congr (tensorEquiv R H M N) (LinearEquiv.refl R P)
+          (tensorEquiv R H (Tensor R H M N) P x)) := by
+  rw [tensorEquiv_assoc]
+  exact LinearEquiv.apply_symm_apply _ _
+
+/-- On native threefold tensor products, `assoc.symm` is the inverse native associativity
+equivalence. -/
+theorem congr_tensorEquiv_assoc_symm (y : Tensor R H M (Tensor R H N P)) :
+    TensorProduct.congr (tensorEquiv R H M N) (LinearEquiv.refl R P)
+        (tensorEquiv R H (Tensor R H M N) P ((assoc R H M N P).symm y)) =
+      (TensorProduct.assoc R M N P).symm
+        (TensorProduct.congr (LinearEquiv.refl R M) (tensorEquiv R H N P)
+          (tensorEquiv R H M (Tensor R H N P) y)) := by
+  rw [LinearEquiv.eq_symm_apply, ← congr_tensorEquiv_assoc, LinearEquiv.apply_symm_apply]
+
+/-- The associativity equivalence sends the vectors `(x ⊗ y) ⊗ z` with `x ∈ s`, `y ∈ t` and `z ∈ u`
+to the vectors `x ⊗ (y ⊗ z)`. -/
+theorem assoc_image_image2_tmul (s : Set M) (t : Set N) (u : Set P) :
+    assoc R H M N P '' Set.image2 (tmul R H) (Set.image2 (tmul R H) s t) u =
+      Set.image2 (tmul R H) s (Set.image2 (tmul R H) t u) := by
+  rw [Set.image_image2]
+  exact Set.image2_assoc fun x y z => assoc_tmul R H x y z
+
 section Naturality
 
 variable {M' N' P' : Type*}
   [AddCommMonoid M'] [Module R M'] [Module H M'] [IsScalarTower R H M']
   [AddCommMonoid N'] [Module R N'] [Module H N'] [IsScalarTower R H N']
   [AddCommMonoid P'] [Module R P'] [Module H P'] [IsScalarTower R H P']
+
+/-- On native threefold tensor products, tensoring an intertwiner `g` of the inner factor with
+the identity on the left is `LinearMap.lTensor` of its native form `G`. -/
+theorem congr_tensorEquiv_tensorMap_lTensor (g : Tensor R H M N →ₗ[H] Tensor R H M' N')
+    (G : M ⊗[R] N →ₗ[R] M' ⊗[R] N')
+    (hg : ∀ y, tensorEquiv R H M' N' (g y) = G (tensorEquiv R H M N y))
+    (w : Tensor R H P (Tensor R H M N)) :
+    TensorProduct.congr (LinearEquiv.refl R P) (tensorEquiv R H M' N')
+        (tensorEquiv R H P _ (tensorMap R H LinearMap.id g w)) =
+      G.lTensor P (TensorProduct.congr (LinearEquiv.refl R P) (tensorEquiv R H M N)
+        (tensorEquiv R H P _ w)) := by
+  induction w using Tensor.inductionOn with
+  | hadd x y hx hy => simp only [map_add, hx, hy]
+  | htmul p y => simp [hg]
+
+/-- On native threefold tensor products, tensoring an intertwiner `g` of the inner factor with
+the identity on the right is `LinearMap.rTensor` of its native form `G`. -/
+theorem congr_tensorEquiv_tensorMap_rTensor (g : Tensor R H M N →ₗ[H] Tensor R H M' N')
+    (G : M ⊗[R] N →ₗ[R] M' ⊗[R] N')
+    (hg : ∀ y, tensorEquiv R H M' N' (g y) = G (tensorEquiv R H M N y))
+    (w : Tensor R H (Tensor R H M N) P) :
+    TensorProduct.congr (tensorEquiv R H M' N') (LinearEquiv.refl R P)
+        (tensorEquiv R H _ P (tensorMap R H g LinearMap.id w)) =
+      G.rTensor P (TensorProduct.congr (tensorEquiv R H M N) (LinearEquiv.refl R P)
+        (tensorEquiv R H _ P w)) := by
+  induction w using Tensor.inductionOn with
+  | hadd x y hx hy => simp only [map_add, hx, hy]
+  | htmul y p => simp [hg]
 
 /-- The associativity equivalence is natural in all three module factors. -/
 theorem tensorMap_tensorMap_comp_assoc (f : M →ₗ[H] M') (g : N →ₗ[H] N') (h : P →ₗ[H] P') :

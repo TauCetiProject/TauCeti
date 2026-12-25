@@ -8,8 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.GaloisModule
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Functoriality
 import Mathlib.FieldTheory.Galois.Infinite
-import Mathlib.Topology.Algebra.OpenSubgroup
-import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Galois.OpenSubgroup
 
 /-!
 # The field of definition of a cocharacter
@@ -23,17 +22,20 @@ definition** of `μ` is the subfield of `K` fixed by the stabilizer of `μ`:
 E(T, μ) = K ^ {σ | σ • μ = μ}.
 ```
 
-For a special pair `(T, h)` of a Shimura datum, with `μ = μ_h`, this is the reflex field
-`E(T, h)`, the field along which the reflex norm `Res_{E/k} 𝔾ₘ → T` restricts scalars.
+For a special pair `(T, h)` of a Shimura datum, with `μ` the cocharacter over the algebraic closure
+of `ℚ` corresponding to `μ_h`, this is the analogue inside that algebraic closure of the reflex
+field `E(T, h)`, along which the reflex norm `Res_{E/k} 𝔾ₘ → T` restricts scalars. The reflex field
+`TauCeti.Shimura.PureDatum.reflexField` is by definition a subfield of `ℂ`; the comparison under an
+embedding of the algebraic closure in `ℂ` is not proved here.
 
 The stabilizer of `μ` is open, because the character group of `T` is finitely generated
-(`stabilizer_cocharacterLattice_isOpen`). Over a perfect field `k`, where `K / k` is Galois, the
-infinite Galois correspondence then shows that the field of definition is a finite extension of
-`k`, that its fixers are exactly the stabilizer of `μ`, and that it is the smallest intermediate
-field `F` such that every automorphism fixing `F` fixes `μ`: the cocharacter is defined over `F`
-exactly when `F` contains `E(T, μ)`. Its degree is the size of the Galois orbit of `μ`. Over an
-imperfect field the fixed field contains the perfect closure of `k`, which is infinite over `k`,
-so these statements need perfectness.
+(`stabilizer_cocharacterLattice_isOpen`). Hence, over any field `k`, the automorphisms fixing the
+field of definition are exactly the stabilizer of `μ`. Over a perfect field `k`, where `K / k` is
+Galois, the field of definition is moreover a finite extension of `k`, and it is the smallest
+intermediate field `F` such that every automorphism fixing `F` fixes `μ`: the cocharacter is defined
+over `F` exactly when `F` contains `E(T, μ)`. Its degree is the size of the Galois orbit of `μ`.
+Over an imperfect field the fixed field contains the perfect closure of `k`, which is infinite over
+`k`, so finiteness and minimality need perfectness.
 
 The field of definition is compatible with the structure of the lattice and of the category of
 groups of multiplicative type:
@@ -87,8 +89,8 @@ noncomputable def cocharacterStabilizer (T : MultiplicativeTypeCommHopfAlgCat k)
 
 /-- The **field of definition** `E(T, μ)` of a geometric cocharacter `μ` of a group `T` of
 multiplicative type over `k`: the subfield of the algebraic closure fixed by every absolute Galois
-automorphism that fixes `μ`. For the cocharacter `μ_h` of a special pair `(T, h)` of a Shimura
-datum it is the reflex field `E(T, h)`. -/
+automorphism that fixes `μ`. It is the analogue inside the algebraic closure of the reflex field
+`TauCeti.Shimura.PureDatum.reflexField` of a torus datum, which is a subfield of `ℂ`. -/
 noncomputable def cocharacterFieldOfDefinition (T : MultiplicativeTypeCommHopfAlgCat k)
     (μ : cocharacterLattice T) : IntermediateField k (AlgebraicClosure k) :=
   IntermediateField.fixedField (cocharacterStabilizer T μ)
@@ -208,27 +210,26 @@ theorem cocharacterFieldOfDefinition_zsmul {n : ℤ} (hn : n ≠ 0) (μ : cochar
   rw [cocharacterFieldOfDefinition_def, cocharacterStabilizer_zsmul hn,
     cocharacterFieldOfDefinition_def]
 
+/-- **The automorphisms fixing the field of definition of `μ` are exactly those fixing `μ`.** The
+stabilizer of `μ` is open, so it is recovered from its fixed field. The field `k` need not be
+perfect. -/
+@[simp]
+theorem fixingSubgroup_cocharacterFieldOfDefinition (μ : cocharacterLattice T) :
+    (cocharacterFieldOfDefinition T μ).fixingSubgroup = cocharacterStabilizer T μ :=
+  IntermediateField.fixingSubgroup_fixedField_of_isOpen (isOpen_cocharacterStabilizer μ)
+
 /-! ### The Galois correspondence over a perfect field -/
 
 section Perfect
 
 variable [PerfectField k]
 
-/-- **The automorphisms fixing the field of definition of `μ` are exactly those fixing `μ`.** The
-stabilizer of `μ` is open, hence closed, and over a perfect field the infinite Galois
-correspondence recovers it from its fixed field. -/
-@[simp]
-theorem fixingSubgroup_cocharacterFieldOfDefinition (μ : cocharacterLattice T) :
-    (cocharacterFieldOfDefinition T μ).fixingSubgroup = cocharacterStabilizer T μ :=
-  IntermediateField.fixingSubgroup_fixedField_of_isOpen (isOpen_cocharacterStabilizer μ)
-
 /-- **A cocharacter is defined over `F` exactly when `F` contains its field of definition**: every
 automorphism of the algebraic closure fixing `F` pointwise fixes `μ` if and only if
 `E(T, μ) ≤ F`. In particular `μ` is fixed by the automorphisms fixing `E(T, μ)`. -/
 theorem cocharacterFieldOfDefinition_le_iff {F : IntermediateField k (AlgebraicClosure k)} :
     cocharacterFieldOfDefinition T μ ≤ F ↔ F.fixingSubgroup ≤ cocharacterStabilizer T μ :=
-  IntermediateField.fixedField_le_iff_fixingSubgroup_le_of_isClosed
-    (Subgroup.isClosed_of_isOpen _ (isOpen_cocharacterStabilizer μ))
+  IntermediateField.fixedField_le_iff_fixingSubgroup_le_of_isOpen (isOpen_cocharacterStabilizer μ)
 
 /-- The field of definition of a geometric cocharacter is a finite extension of the base. -/
 instance instFiniteDimensionalCocharacterFieldOfDefinition (μ : cocharacterLattice T) :

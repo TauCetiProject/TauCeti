@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Combinatorics.Young.YoungDiagram
 public import Mathlib.Data.Finset.Powerset
 public import Mathlib.Data.List.GetD
@@ -15,6 +16,7 @@ public import Mathlib.Data.Multiset.Sort
 public import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Order.Interval.Finset.Nat
 
 /-!
@@ -79,13 +81,14 @@ by `YoungDiagram.mem_iff_of_colLen_le_one` and counted by
 `YoungDiagram.card_eq_rowLen_of_colLen_le_one`.
 
 Finally, `YoungDiagram.cellContent` is the *content* `j - i` of the cell `(i, j)`, its column index
-minus its row index; transposition negates it (`YoungDiagram.cellContent_swap`), and
-`YoungDiagram.transposeCellsEquiv` identifies the cells of the transpose `μᵗ` with those of `μ` by
-the same swap of coordinates.  Deleting the first `q` rows gives `YoungDiagram.dropRows μ q`,
-whose membership, row lengths, and column lengths are described by `YoungDiagram.mem_dropRows`,
-`YoungDiagram.mem_dropRows_sub`, `YoungDiagram.rowLen_dropRows`, and
-`YoungDiagram.colLen_dropRows` (adapted from `New.flatColumns` in
-`src/Lib/GLn/SchurModule/LeadingRows.lean` of `grh-lean`,
+minus its row index; transposition negates it (`YoungDiagram.cellContent_swap`), the product of
+`n + j - i` over the cells is the same whether the subtraction is truncated or not
+(`YoungDiagram.natCast_prod_cells_add_sub`), and `YoungDiagram.transposeCellsEquiv` identifies the
+cells of the transpose `μᵗ` with those of `μ` by the same swap of coordinates.  Deleting the first
+`q` rows gives `YoungDiagram.dropRows μ q`, whose membership, row lengths, and column lengths are
+described by `YoungDiagram.mem_dropRows`, `YoungDiagram.mem_dropRows_sub`,
+`YoungDiagram.rowLen_dropRows`, and `YoungDiagram.colLen_dropRows` (adapted from
+`New.flatColumns` in `src/Lib/GLn/SchurModule/LeadingRows.lean` of `grh-lean`,
 https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC, revision `72fead1`).
 -/
 
@@ -604,6 +607,18 @@ theorem cellContent_mk (i j : ℕ) : cellContent (i, j) = j - i := (rfl)
 @[simp]
 theorem cellContent_swap (c : ℕ × ℕ) : cellContent c.swap = -cellContent c := by
   simp [cellContent_def]
+
+/-- The product of `n + j - i` over the cells `(i, j)`, with subtraction in the natural numbers, is
+the product of `n` plus the content of the cell, taken in the ring. The factors agree when the
+diagram has at most `n` rows, and otherwise both products vanish. -/
+theorem natCast_prod_cells_add_sub {R : Type*} [CommRing R] (μ : YoungDiagram) (n : ℕ) :
+    ((∏ c ∈ μ.cells, (n + c.2 - c.1) : ℕ) : R) = ∏ c ∈ μ.cells, ((n : R) + cellContent c) := by
+  -- Read both products by columns, that is, by the rows of the transpose.
+  rw [← μ.transpose_transpose]
+  simp only [prod_cells_transpose μ.transpose, prod_cells_eq_prod_range _ le_rfl]
+  rw [Nat.cast_prod]
+  simp only [Prod.swap_prod_mk, ← Finset.prod_range_natCast_sub, Nat.cast_add, cellContent_mk,
+    Int.cast_sub, Int.cast_natCast, add_sub_assoc]
 
 /-- Swapping the two coordinates identifies the cells of the transpose `μᵗ` with the cells
 of `μ`. -/

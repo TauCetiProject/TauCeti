@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.Analysis.SpecificLimits.Normed
 
 /-!
 # Comparing real numbers and natural numbers up to a subexponential factor
@@ -14,11 +15,16 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 If `mᴺ ≤ 2 ^ (f N) * nᴺ` for every `N`, where the exponents grow sublinearly, `f N / N → 0`,
 then `m ≤ n`: a subexponential factor cannot make up for a larger base. This is how the
 asymptotic preorder of a Strassen preorder is seen to order the natural numbers as `ℕ` does.
+In particular a polynomial factor is subexponential: if `xᴺ ≤ C Nᵏ yᴺ` for all large `N` and
+`0 ≤ y`, then `x ≤ y`. This is how a rank bound with a polynomial overhead, obtained for every
+tensor power, is turned into a bound on an exponent.
 
 ## Main results
 
 * `Real.le_of_forall_pow_le_two_pow_mul` and its natural number specialization
   `Nat.le_of_forall_pow_le_two_pow_mul` compare the bases of the powers.
+* `Real.le_of_eventually_pow_le_mul_pow_mul_pow` compares the bases of the powers up to a
+  polynomial factor.
 -/
 
 public section
@@ -43,6 +49,23 @@ theorem Real.le_of_forall_pow_le_two_pow_mul {x y : ℝ} {f : ℕ → ℕ}
   rw [mul_pow, ← Real.rpow_mul_natCast (by norm_num), div_mul_cancel₀ _ (by positivity),
     Real.rpow_natCast]
   exact h n
+
+/-- If `xᴺ ≤ C Nᵏ yᴺ` for all large `N`, with `0 ≤ y`, then `x ≤ y`: a polynomial factor cannot
+make up for a larger base. -/
+theorem Real.le_of_eventually_pow_le_mul_pow_mul_pow {x y C : ℝ} {k : ℕ} (hy : 0 ≤ y)
+    (h : ∀ᶠ N : ℕ in atTop, x ^ N ≤ C * (N : ℝ) ^ k * y ^ N) : x ≤ y := by
+  by_contra! hxy
+  have hx : 0 < x := hy.trans_lt hxy
+  -- `C Nᵏ (y / x)ᴺ` tends to `0`, so it is eventually below `1`.
+  have hlim := (tendsto_pow_const_mul_const_pow_of_lt_one k (div_nonneg hy hx.le)
+    ((div_lt_one hx).2 hxy)).const_mul C
+  rw [mul_zero] at hlim
+  obtain ⟨N, hN, hlt⟩ := (h.and (hlim.eventually (gt_mem_nhds one_pos))).exists
+  have hxN : 0 < x ^ N := pow_pos hx N
+  have heq : C * ((N : ℝ) ^ k * (y / x) ^ N) * x ^ N = C * (N : ℝ) ^ k * y ^ N := by
+    rw [div_pow]
+    field_simp
+  linarith [mul_lt_of_lt_one_left hxN hlt]
 
 namespace Nat
 
