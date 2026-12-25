@@ -41,6 +41,9 @@ map `g` advances a family `u` indexed by `ZMod p` by one step, a single coincide
 A function on `ZMod N` (`N ≠ 0`) with values in a torsion-free additive group is determined by its
 differences along a unit and its total sum (`ZMod.eq_of_apply_add_sub_eq_of_sum_eq`).
 
+The functions on `ℤ` of period `N : ℕ` are those that factor through `ZMod N`
+(`Function.periodic_natCast_iff_exists_zmod`); for `N = 0` both conditions hold for every function.
+
 ## Main results
 
 * `ZMod.val_add_one_eq_or`: `(k + 1).val = k.val + 1 ∨ (k + 1).val + N = k.val + 1` for `N ≠ 0`.
@@ -53,6 +56,8 @@ differences along a unit and its total sum (`ZMod.eq_of_apply_add_sub_eq_of_sum_
 * `Function.Periodic.apply_add_val_add_one_mul_div`,
   `Function.Periodic.apply_add_val_sub_one_mul_div`: stepping `k : ZMod N` by `±1` inside an
   `L`-periodic function evaluated at `s₀ + k.val * (L / N)` shifts the argument by `±L / N`.
+* `Function.periodic_natCast_iff_exists_zmod`: a function on `ℤ` has period `N : ℕ` if and only if
+  it is `n ↦ g (n mod N)` for some `g` on `ZMod N`.
 * `Function.Periodic.apply_eq_apply_zmod_of_isUnit`: a function on `ZMod N` with a unit period is
   constant.
 * `Function.Periodic.apply_eq_apply_zmod`: a function on `ZMod p`, `p` prime, with a nonzero
@@ -189,6 +194,13 @@ theorem Periodic.apply_add_val_sub_one_mul_div {α β : Type*} [DivisionRing α]
         s₀ + ((k - 1).val : α) * (L / N) := by
       rw [sub_add_eq_add_sub, add_assoc s₀, h, ← add_assoc, add_sub_cancel_right]
     rw [← hsub, hf]
+
+/-- A function on `ℤ` has period `N : ℕ` if and only if it factors through `ZMod N`. -/
+theorem periodic_natCast_iff_exists_zmod {α : Type*} {f : ℤ → α} {N : ℕ} :
+    Periodic f (N : ℤ) ↔ ∃ g : ZMod N → α, ∀ n : ℤ, f n = g n := by
+  refine ⟨fun h ↦ ⟨fun r ↦ f r.cast, fun n ↦ ?_⟩, fun ⟨g, hg⟩ n ↦ by simp [hg]⟩
+  simp only [ZMod.coe_intCast, Int.emod_def, mul_comm (N : ℤ), ← smul_eq_mul,
+    h.sub_zsmul_eq]
 
 /-- A function on `ZMod N` with a period `d` that is a unit is constant: the multiples of `d`
 exhaust `ZMod N`. -/
