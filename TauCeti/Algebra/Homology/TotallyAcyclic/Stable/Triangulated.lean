@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Triangulated.Adjunction
-public import TauCeti.Algebra.Homology.TotallyAcyclic.Extension
 public import TauCeti.Algebra.Homology.TotallyAcyclic.Stable.Equivalence
 public import TauCeti.CategoryTheory.Exact.Resolution.Complete.Triangulated
 public import TauCeti.CategoryTheory.Exact.Stable.Triangulated
@@ -23,8 +22,9 @@ and mapping-cone triangles in the homotopy category of modules.
 The main result is `TauCeti.TotallyAcyclicComplex.stableCyclesEquivalence_isTriangulated`.
 The comparison uses `TauCeti.ExactStructure.IsFrobenius.stableToHomotopyCategory_isTriangulated`
 and the transport of Happel's triangulation along an equivalence commuting with shifts.
-For computations with a specified resolution, use `TauCeti.TotallyAcyclicComplex.inverseObjIso`
-and `TauCeti.TotallyAcyclicComplex.inverse_map_comp_inverseObjIso_hom`.
+The isomorphism
+`TauCeti.TotallyAcyclicComplex.stableCyclesEquivalenceInverseCompHomotopyInclusionIso`
+identifies the inverse with the complete-resolution functor in the ambient homotopy category.
 
 Use the opposite ring for right modules. No noetherian hypothesis is needed.
 
@@ -43,48 +43,11 @@ open CategoryTheory CategoryTheory.Limits CategoryTheory.Pretriangulated
 
 universe v u
 
-/-- A mapping cone of a map between totally acyclic complexes is totally acyclic. -/
-theorem CochainComplex.IsTotallyAcyclic.mappingCone {A : Type u} [Ring A]
-    {P Q : CochainComplex (ModuleCat.{v} A) ℤ} (hP : P.IsTotallyAcyclic)
-    (hQ : Q.IsTotallyAcyclic) (f : P ⟶ Q) : (CochainComplex.mappingCone f).IsTotallyAcyclic :=
-  of_degreewise_split (S := CochainComplex.mappingCone.triangleRotateShortComplex f)
-    hQ (hP.shift 1) (CochainComplex.mappingCone.triangleRotateShortComplexSplitting f)
-
 namespace TauCeti.TotallyAcyclicComplex
 
 open ExactStructure
 
-variable (A : Type u) [Ring A]
-
-open ZeroObject in
-/-- The zero complex is totally acyclic, giving zero objects both before and after
-passing to homotopy classes. -/
-instance : ObjectProperty.ContainsZero
-    (fun P : CochainComplex (ModuleCat.{v} A) ℤ ↦ P.IsTotallyAcyclic) where
-  exists_zero := by
-    let Z : CochainComplex (ModuleCat.{v} A) ℤ := 0
-    have hZ : IsZero Z := isZero_zero _
-    have hX (i : ℤ) : IsZero (Z.X i) := (HomologicalComplex.eval _ _ i).map_isZero hZ
-    refine ⟨Z, hZ, ?_, fun i ↦ (hX i).projective, HomologicalComplex.acyclic_of_isZero _ hZ, ?_⟩
-    · intro i
-      have := ModuleCat.subsingleton_of_isZero (hX i)
-      infer_instance
-    · intro i j k _ _ y
-      have := ModuleCat.subsingleton_of_isZero (hX j)
-      rw [Subsingleton.elim y 0]
-      exact ⟨fun _ ↦ ⟨0, map_zero _⟩, fun _ ↦ map_zero _⟩
-
-/-- The usual shift of complexes descends to homotopy classes. -/
-instance : (homotopyIdeal.{v} A).rel.IsCompatibleWithShift ℤ where
-  condition n _ _ f g h := by
-    rw [MorphismIdeal.rel_iff, ← Functor.map_sub, shift_map_mem_homotopyIdeal_iff]
-    exact (MorphismIdeal.rel_iff _).mp h
-
-instance (n : ℤ) : (shiftFunctor (HomotopyCategory.{v} A) n).Additive := by
-  have := Functor.additive_of_iso ((homotopyInclusion.{v} A).commShiftIso n).symm
-  exact Functor.additive_of_comp_faithful _ (homotopyInclusion A)
-
-variable [Small.{v} A]
+variable (A : Type u) [Ring A] [Small.{v} A]
 
 local notation "hE" => GorensteinProjectiveModuleCat.exactStructure_isFrobenius (A := A)
 local notation "K" => Functor.mapHomotopyCategory (ObjectProperty.ι (IsGorensteinProjective A))
@@ -92,46 +55,6 @@ local notation "K" => Functor.mapHomotopyCategory (ObjectProperty.ι (IsGorenste
 local notation "Qₘ" => _root_.HomotopyCategory.quotient (ModuleCat A) (ComplexShape.up ℤ)
 local notation "Qₚ" => _root_.HomotopyCategory.quotient (GorensteinProjectiveModuleCat A)
   (ComplexShape.up ℤ)
-
-instance : (stableCyclesEquivalence.{v} A).functor.Additive := by
-  rw [stableCyclesEquivalence, Functor.asEquivalence_functor]
-  infer_instance
-
-section Inverse
-
-local notation "S" => ExactStructure.projectiveStableFunctor
-  (GorensteinProjectiveModuleCat.exactStructure A)
-
-variable {A} {P Q : TotallyAcyclicComplex.{v} A} {X Y : GorensteinProjectiveModuleCat.{v} A}
-
-/-- Any complete resolution of `X` computes the inverse equivalence on its stable class. -/
-def inverseObjIso (e : (cyclesFunctor A 0).obj P ≅ X) :
-    (stableCyclesEquivalence A).inverse.obj ((S).obj X) ≅ (quotient A).obj P :=
-  (stableCyclesEquivalence A).inverse.mapIso ((S).mapIso e.symm) ≪≫
-    (stableCyclesEquivalence A).unitIso.symm.app ((quotient A).obj P)
-
-/-- In the chosen resolutions the inverse on a stable morphism is the homotopy class
-of the comparison map lifting a representative on degree-zero cycles. -/
-@[reassoc]
-theorem inverse_map_comp_inverseObjIso_hom (e : (cyclesFunctor A 0).obj P ≅ X)
-    (e' : (cyclesFunctor A 0).obj Q ≅ Y) (g : X ⟶ Y) :
-    (stableCyclesEquivalence A).inverse.map ((S).map g) ≫ (inverseObjIso e').hom =
-      (inverseObjIso e).hom ≫ (quotient A).map (ObjectProperty.homMk
-        (P.property.lift Q.property (e.hom ≫ g ≫ e'.inv).hom)) := by
-  let f : P ⟶ Q := ObjectProperty.homMk
-    (P.property.lift Q.property (e.hom ≫ g ≫ e'.inv).hom)
-  have hf : (stableCyclesEquivalence A).functor.map ((quotient A).map f) =
-      (S).map (e.hom ≫ g ≫ e'.inv) :=
-    (stableCyclesFunctor_map_quotient_map A 0 f).trans
-      ((S).congr_map (cyclesFunctor_map_lift A (e.hom ≫ g ≫ e'.inv)))
-  have h := (stableCyclesEquivalence A).unitIso.inv.naturality ((quotient A).map f)
-  rw [Functor.comp_map, hf, Functor.id_map] at h
-  simp only [inverseObjIso, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, Iso.app_hom,
-    Category.assoc]
-  rw [← h]
-  simp only [← Functor.map_comp_assoc, ← Functor.map_comp, Iso.inv_hom_id_assoc]
-
-end Inverse
 
 /-- Resolving the cycles of a totally acyclic complex recovers the original complex up to
 homotopy. The comparison lifts the chosen identification of the degree-zero cycles. -/
@@ -170,53 +93,88 @@ private theorem map_lift {P Q : TotallyAcyclicComplex.{v} A} (f : P ⟶ Q) :
     simpa using h
   · simp
 
-/-- In the ambient homotopy category the inverse to stable cycles is the chosen complete
-resolution of a Gorenstein-projective module, with maps represented by lifts of module maps. -/
-def inverseCompHomotopyInclusionIso :
-    (stableCyclesEquivalence.{v} A).inverse ⋙ homotopyInclusion A ≅
-      (hE).stableToHomotopyCategory ⋙ K := by
-  apply Iso.inverseCompIso
-  rw [stableCyclesEquivalence, Functor.asEquivalence_functor]
-  symm
+private def stableCyclesCompResolutionIso :
+    (stableCyclesEquivalence.{v} A).functor ⋙ (hE).stableToHomotopyCategory ⋙ K ≅
+      homotopyInclusion A := by
   apply CategoryTheory.Quotient.natIsoLift
   refine NatIso.ofComponents (fun P ↦
     (K).mapIso (resolutionIso A P) ≪≫ (Qₘ).mapIso P.property.completeResolutionComplexIso) ?_
   intro P Q f
-  simp only [Functor.comp_map, stableCyclesFunctor_map_quotient_map,
+  simp only [Functor.comp_map, stableCyclesEquivalence, Functor.asEquivalence_functor,
+    stableCyclesFunctor_map_quotient_map,
     (hE).stableToHomotopyCategory_map_projectiveStableFunctor_map,
     homotopyInclusion_map_quotient_map, Iso.trans_hom, Functor.mapIso_hom, Category.assoc]
   rw [← Functor.map_comp_assoc, resolutionIso_naturality, Functor.map_comp, Category.assoc,
     map_lift]
 
+/-- In the ambient homotopy category the inverse to stable cycles is the chosen complete
+resolution of a Gorenstein-projective module, with maps represented by lifts of module maps. -/
+def stableCyclesEquivalenceInverseCompHomotopyInclusionIso :
+    (stableCyclesEquivalence.{v} A).inverse ⋙ homotopyInclusion A ≅
+      (hE).stableToHomotopyCategory ⋙ K :=
+  Iso.inverseCompIso (stableCyclesCompResolutionIso A).symm
+
+/-- On the stable class of the cycles of `P`, the comparison from `P` to the chosen
+resolution lifts the inverse of the chosen identification of degree-zero cycles. -/
+theorem stableCyclesEquivalenceInverseCompHomotopyInclusionIso_hom_app
+    (P : TotallyAcyclicComplex.{v} A) :
+    (homotopyInclusion A).map
+        (stableCyclesEquivalenceInverseObjIso (P := P) (Iso.refl _)).inv ≫
+      (stableCyclesEquivalenceInverseCompHomotopyInclusionIso A).hom.app
+        ((stableCyclesEquivalence A).functor.obj ((quotient A).obj P)) =
+    (Qₘ).map P.property.completeResolutionComplexIso.inv ≫
+      (K).map ((Qₚ).map (CompleteResolution.lift P.property.completeResolution
+        ((hE).completeResolution ((cyclesFunctor A 0).obj P))
+        ((hE).completeResolutionIso ((cyclesFunctor A 0).obj P)).inv) ≫
+          eqToHom ((hE).completeResolutionFunctor_obj _).symm) := by
+  have hu : stableCyclesEquivalenceInverseObjIso (P := P) (Iso.refl _) =
+      (stableCyclesEquivalence A).unitIso.symm.app ((quotient A).obj P) := by
+    apply Iso.ext
+    simp only [stableCyclesEquivalenceInverseObjIso_hom, Iso.refl_inv,
+      CategoryTheory.Functor.map_id, Category.id_comp, Iso.app_hom, Iso.symm_hom]
+  rw [hu, Iso.app_inv, Iso.symm_inv, stableCyclesEquivalenceInverseCompHomotopyInclusionIso,
+    Iso.inverseCompIso_hom_app, Iso.symm_hom, ← Category.assoc]
+  -- Naturality here identifies the objects of composite functors with iterated applications.
+  erw [(stableCyclesCompResolutionIso A).inv.naturality, Functor.comp_map, Category.assoc,
+    ← Functor.map_comp, Equivalence.functor_unitIso_comp, CategoryTheory.Functor.map_id,
+    Category.comp_id]
+  simp only [stableCyclesCompResolutionIso, CategoryTheory.Quotient.natIsoLift_inv,
+    CategoryTheory.Quotient.natTransLift_app, NatIso.ofComponents_inv_app, Iso.trans_inv,
+    Functor.mapIso_inv, resolutionIso, _root_.HomotopyCategory.isoOfHomotopyEquiv_inv, eqToIso.inv]
+  congr 3
+  rw [(hE).quotient_map_eq_iff]
+  simp
+
 /-- The shift comparison for the inverse of stable cycles, induced by the comparison for
 complete resolutions in the Frobenius category of Gorenstein-projectives. -/
 @[instance_reducible]
-def inverseCommShift :
+def stableCyclesEquivalenceInverseCommShift :
     letI := (hE).stableHasShift
     (stableCyclesEquivalence.{v} A).inverse.CommShift ℤ := by
   letI := (hE).stableHasShift
   letI := (hE).stableToHomotopyCategoryCommShift
-  exact Functor.CommShift.ofComp (inverseCompHomotopyInclusionIso A) ℤ
+  exact Functor.CommShift.ofComp (stableCyclesEquivalenceInverseCompHomotopyInclusionIso A) ℤ
 
 /-- The identification with the complete-resolution functor respects all integral shifts. -/
-theorem inverseCompHomotopyInclusionIso_commShift :
+theorem stableCyclesEquivalenceInverseCompHomotopyInclusionIso_commShift :
     letI := (hE).stableHasShift
     letI := (hE).stableToHomotopyCategoryCommShift
-    letI := inverseCommShift.{v} A
-    NatTrans.CommShift (inverseCompHomotopyInclusionIso A).hom ℤ := by
+    letI := stableCyclesEquivalenceInverseCommShift.{v} A
+    NatTrans.CommShift (stableCyclesEquivalenceInverseCompHomotopyInclusionIso A).hom ℤ := by
   let := (hE).stableHasShift
   let := (hE).stableToHomotopyCategoryCommShift
-  exact Functor.CommShift.ofComp_compatibility (inverseCompHomotopyInclusionIso A) ℤ
+  exact Functor.CommShift.ofComp_compatibility
+    (stableCyclesEquivalenceInverseCompHomotopyInclusionIso A) ℤ
 
 /-- The pretriangulation transported from the stable category by complete resolutions. -/
 instance homotopyCategoryPretriangulated : Pretriangulated (HomotopyCategory.{v} A) :=
   (hE).pretriangulatedOfCommShiftEquivalence (stableCyclesEquivalence A).inverse
-    (inverseCommShift A)
+    (stableCyclesEquivalenceInverseCommShift A)
 
 /-- The homotopy category of totally acyclic complexes of finite projectives is triangulated. -/
 instance homotopyCategoryIsTriangulated : IsTriangulated (HomotopyCategory.{v} A) :=
   (hE).isTriangulated_ofCommShiftEquivalence (stableCyclesEquivalence A).inverse
-    (inverseCommShift A)
+    (stableCyclesEquivalenceInverseCommShift A)
 
 /-- **Buchweitz's triangle equivalence by cycles.** Degree-zero cycles intertwine the shift
 of complexes with stable suspension and induce an equivalence of triangulated categories. -/
@@ -224,18 +182,19 @@ theorem stableCyclesEquivalence_isTriangulated :
     letI := (hE).stableHasShift
     letI := (hE).stableShiftFunctor_additive
     letI := (hE).stablePretriangulated
-    letI := inverseCommShift.{v} A
+    letI := stableCyclesEquivalenceInverseCommShift.{v} A
     letI := (stableCyclesEquivalence A).commShiftFunctor ℤ
     letI := (stableCyclesEquivalence A).commShift_of_inverse ℤ
     (stableCyclesEquivalence A).IsTriangulated := by
   let := (hE).stableHasShift
   let := (hE).stableShiftFunctor_additive
   let := (hE).stablePretriangulated
-  let := inverseCommShift.{v} A
+  let := stableCyclesEquivalenceInverseCommShift.{v} A
   let := (stableCyclesEquivalence A).commShiftFunctor ℤ
   let := (stableCyclesEquivalence A).commShift_of_inverse ℤ
   exact Equivalence.IsTriangulated.mk'' _
-    ((hE).isTriangulated_functor_ofCommShiftEquivalence _ (inverseCommShift A))
+    ((hE).isTriangulated_functor_ofCommShiftEquivalence _
+      (stableCyclesEquivalenceInverseCommShift A))
 
 /-- The triangulation agrees with the ambient one. The fully faithful inclusion reflects
 distinguished triangles by `Functor.map_distinguished_iff`, and Mathlib gives its essential
@@ -246,11 +205,12 @@ instance homotopyInclusion_isTriangulated : (homotopyInclusion.{v} A).IsTriangul
   let := (hE).stablePretriangulated
   let := (hE).stableToHomotopyCategoryCommShift
   have := (hE).stableToHomotopyCategory_isTriangulated
-  let := inverseCommShift.{v} A
+  let := stableCyclesEquivalenceInverseCommShift.{v} A
   have := (hE).isTriangulated_functor_ofCommShiftEquivalence
-    (stableCyclesEquivalence A).inverse (inverseCommShift A)
-  have := inverseCompHomotopyInclusionIso_commShift.{v} A
-  exact Functor.isTriangulated_of_precomp_iso (inverseCompHomotopyInclusionIso A)
+    (stableCyclesEquivalence A).inverse (stableCyclesEquivalenceInverseCommShift A)
+  have := stableCyclesEquivalenceInverseCompHomotopyInclusionIso_commShift.{v} A
+  exact Functor.isTriangulated_of_precomp_iso
+    (stableCyclesEquivalenceInverseCompHomotopyInclusionIso A)
 
 section MappingCone
 
@@ -294,14 +254,14 @@ theorem stableCyclesEquivalence_mapTriangle_mappingConeTriangle_distinguished :
     letI := (hE).stableHasShift
     letI := (hE).stableShiftFunctor_additive
     letI := (hE).stablePretriangulated
-    letI := inverseCommShift.{v} A
+    letI := stableCyclesEquivalenceInverseCommShift.{v} A
     letI := (stableCyclesEquivalence A).commShiftFunctor ℤ
     (stableCyclesEquivalence A).functor.mapTriangle.obj (mappingConeTriangle f) ∈
       distTriang (GorensteinProjectiveModuleCat.exactStructure A).ProjectiveStableCategory := by
   let := (hE).stableHasShift
   let := (hE).stableShiftFunctor_additive
   let := (hE).stablePretriangulated
-  let := inverseCommShift.{v} A
+  let := stableCyclesEquivalenceInverseCommShift.{v} A
   let := (stableCyclesEquivalence A).commShiftFunctor ℤ
   let := (stableCyclesEquivalence A).commShift_of_inverse ℤ
   have := stableCyclesEquivalence_isTriangulated.{v} A

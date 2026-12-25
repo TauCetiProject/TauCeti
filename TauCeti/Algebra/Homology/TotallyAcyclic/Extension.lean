@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Exact.ExtensionClosed
 public import TauCeti.CategoryTheory.Exact.HomologicalComplex
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomologySequenceLemmas
+public import Mathlib.Algebra.Homology.HomotopyCategory.DegreewiseSplit
 
 /-!
 # Extensions of totally acyclic complexes
@@ -23,10 +24,12 @@ This is the homological part of the complete horseshoe argument: once an extensi
 Gorenstein-projective modules has been lifted to a degreewise split sequence of complete
 resolutions, its middle resolution is again complete.
 
-## Main result
+## Main results
 
 * `CochainComplex.IsTotallyAcyclic.of_degreewise_split`: the middle complex in a degreewise split
   extension of totally acyclic complexes is totally acyclic.
+* `CochainComplex.IsTotallyAcyclic.mappingCone`: totally acyclic complexes are closed under
+  mapping cones.
 * `CochainComplex.IsTotallyAcyclic.isExtensionClosed`: totally acyclic complexes form an
   extension-closed property for the componentwise split exact structure.
 
@@ -115,6 +118,12 @@ theorem of_degreewise_split (h₁ : S.X₁.IsTotallyAcyclic) (h₃ : S.X₃.IsTo
       rw [hdx]
       exact map_zero ψ
 
+/-- A mapping cone of a map between totally acyclic complexes is totally acyclic. -/
+theorem mappingCone
+    {P Q : CochainComplex (ModuleCat.{v} A) ℤ} (hP : P.IsTotallyAcyclic)
+    (hQ : Q.IsTotallyAcyclic) (f : P ⟶ Q) : (CochainComplex.mappingCone f).IsTotallyAcyclic :=
+  of_degreewise_split (S := CochainComplex.mappingCone.triangleRotateShortComplex f)
+    hQ (hP.shift 1) (CochainComplex.mappingCone.triangleRotateShortComplexSplitting f)
 
 /-- Totally acyclic complexes are extension closed for the componentwise split exact structure
 on cochain complexes. -/
