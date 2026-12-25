@@ -22,8 +22,8 @@ and of the image of `U` in `G ⧸ N`.
 
 * `TauCeti.ContCohomology.h1SubgroupOfEquiv`: `H¹(N.subgroupOf U, M) ≃+ H¹(N, M)`.
 * `TauCeti.ContCohomology.h2QuotientSubgroupOfEquiv`:
-  `H²(U ⧸ N.subgroupOf U, M ^ (N.subgroupOf U)) ≃+ H²(U.map (mk' N), M ^ N)`, for a topological
-  isomorphism `U ⧸ N.subgroupOf U ≃ₜ* U.map (mk' N)` that is the identity on representatives.
+  `H²(U ⧸ N.subgroupOf U, M ^ (N.subgroupOf U)) ≃+ H²(U.map (mk' N), M ^ N)`, through the
+  topological isomorphism `Subgroup.quotientSubgroupOfEquivMapOfLe` of the two groups.
 
 ## Main statements
 
@@ -37,7 +37,8 @@ public section
 
 namespace TauCeti.ContCohomology
 
-open _root_.Subgroup (subgroupOfContinuousMulEquivOfLe)
+open _root_.Subgroup (coe_quotientSubgroupOfEquivMapOfLe_mk quotientSubgroupOfEquivMapOfLe
+  subgroupOfContinuousMulEquivOfLe)
 
 universe uG uM
 
@@ -79,65 +80,68 @@ end DegreeOne
 
 section DegreeTwo
 
-variable [N.Normal] (e : U ⧸ N.subgroupOf U ≃ₜ* U.map (QuotientGroup.mk' N))
-  (he : ∀ a : U, (e a : G ⧸ N) = (a : G))
+variable [N.Normal]
 
 omit [TopologicalSpace M] in
-include he in
 /-- The identification of the elements of `M` fixed by `N.subgroupOf U` with those fixed by `N`
 respects the actions of `U ⧸ N.subgroupOf U` and of the image of `U` in `G ⧸ N`. -/
-theorem addSubgroupCongr_subgroupOf_smul (s : U.map (QuotientGroup.mk' N))
-    (m : FixedPoints.addSubgroup (N.subgroupOf U) M) :
-    AddEquiv.addSubgroupCongr (fixedPoints_addSubgroup_subgroupOf M hNU) (e.symm s • m) =
+theorem addSubgroupCongr_subgroupOf_smul [SeparatelyContinuousMul G]
+    (s : U.map (QuotientGroup.mk' N)) (m : FixedPoints.addSubgroup (N.subgroupOf U) M) :
+    AddEquiv.addSubgroupCongr (fixedPoints_addSubgroup_subgroupOf M hNU)
+        ((quotientSubgroupOfEquivMapOfLe hNU).symm s • m) =
       s • AddEquiv.addSubgroupCongr (fixedPoints_addSubgroup_subgroupOf M hNU) m := by
-  obtain ⟨q, rfl⟩ := e.surjective s
+  obtain ⟨q, rfl⟩ := (quotientSubgroupOfEquivMapOfLe hNU).surjective s
   induction q using QuotientGroup.induction_on with | H a => ?_
   refine Subtype.ext ?_
-  simp only [ContinuousMulEquiv.symm_apply_apply, Subgroup.smul_def, he,
-    coe_quotient_smul_fixedPoints_addSubgroup, AddEquiv.addSubgroupCongr_apply,
-    coe_smul_fixedPoints_addSubgroup]
+  simp only [ContinuousMulEquiv.symm_apply_apply, Subgroup.smul_def,
+    coe_quotientSubgroupOfEquivMapOfLe_mk, coe_quotient_smul_fixedPoints_addSubgroup,
+    AddEquiv.addSubgroupCongr_apply, coe_smul_fixedPoints_addSubgroup]
 
 variable [IsTopologicalGroup G] [IsTopologicalAddGroup M]
   [ContinuousSMul (G ⧸ N) (FixedPoints.addSubgroup N M)]
   [ContinuousSMul (U ⧸ N.subgroupOf U) (FixedPoints.addSubgroup (N.subgroupOf U) M)]
 
-/-- For `N ≤ U`, a topological isomorphism of `U ⧸ N.subgroupOf U` with the image of `U` in `G ⧸ N`
-that is the identity on representatives identifies the second cohomology groups with values in the
-elements of `M` fixed by `N`. -/
+/-- For `N ≤ U`, the second cohomology of `U ⧸ N.subgroupOf U` is the second cohomology of the image
+of `U` in `G ⧸ N`, with values in the elements of `M` fixed by `N`. The groups are identified by
+`Subgroup.quotientSubgroupOfEquivMapOfLe`. -/
 noncomputable def h2QuotientSubgroupOfEquiv :
     H2 (U ⧸ N.subgroupOf U) (FixedPoints.addSubgroup (N.subgroupOf U) M) ≃+
       H2 (U.map (QuotientGroup.mk' N)) (FixedPoints.addSubgroup N M) :=
-  explicitMap2Equiv _ _ _ _ e.symm
+  explicitMap2Equiv _ _ _ _ (quotientSubgroupOfEquivMapOfLe hNU).symm
     (AddEquiv.addSubgroupCongr (fixedPoints_addSubgroup_subgroupOf M hNU))
     (by exact continuous_subtypeVal.subtype_mk _) (by exact continuous_subtypeVal.subtype_mk _)
-    (addSubgroupCongr_subgroupOf_smul G M N hNU e he)
+    (addSubgroupCongr_subgroupOf_smul G M N hNU)
 
 /-- `h2QuotientSubgroupOfEquiv` sends the class of a cocycle to the class of its pullback along
-`e.symm`, with the same values in `M`. -/
+the inverse of `Subgroup.quotientSubgroupOfEquivMapOfLe`, with the same values in `M`. -/
 @[simp]
 theorem h2QuotientSubgroupOfEquiv_mk
     (z : Z2 (U ⧸ N.subgroupOf U) (FixedPoints.addSubgroup (N.subgroupOf U) M)) :
-    h2QuotientSubgroupOfEquiv G M N hNU e he (z : H2 _ _) =
+    h2QuotientSubgroupOfEquiv G M N hNU (z : H2 _ _) =
       (cocyclesMap2 (U ⧸ N.subgroupOf U) (FixedPoints.addSubgroup (N.subgroupOf U) M)
-        (U.map (QuotientGroup.mk' N)) (FixedPoints.addSubgroup N M) e.symm.toContinuousMonoidHom
+        (U.map (QuotientGroup.mk' N)) (FixedPoints.addSubgroup N M)
+        (quotientSubgroupOfEquivMapOfLe hNU).symm.toContinuousMonoidHom
         (AddEquiv.addSubgroupCongr (fixedPoints_addSubgroup_subgroupOf M hNU)).toAddMonoidHom
         (by exact continuous_subtypeVal.subtype_mk _)
-        (addSubgroupCongr_subgroupOf_smul G M N hNU e he) z : H2 _ _) :=
+        (addSubgroupCongr_subgroupOf_smul G M N hNU) z : H2 _ _) :=
   (explicitMap2Equiv_apply _ _ _ _ _ _ _ _ _ _).trans (explicitMap2_mk _ _ _ _ _ _ _ _ z)
 
 /-- The inverse of `h2QuotientSubgroupOfEquiv` sends the class of a cocycle to the class of its
-pullback along `e`, with the same values in `M`. -/
+pullback along `Subgroup.quotientSubgroupOfEquivMapOfLe`, with the same values in `M`. -/
 @[simp]
 theorem h2QuotientSubgroupOfEquiv_symm_mk
     (z : Z2 (U.map (QuotientGroup.mk' N)) (FixedPoints.addSubgroup N M)) :
-    (h2QuotientSubgroupOfEquiv G M N hNU e he).symm (z : H2 _ _) =
+    (h2QuotientSubgroupOfEquiv G M N hNU).symm (z : H2 _ _) =
       (cocyclesMap2 (U.map (QuotientGroup.mk' N)) (FixedPoints.addSubgroup N M)
-        (U ⧸ N.subgroupOf U) (FixedPoints.addSubgroup (N.subgroupOf U) M) e.toContinuousMonoidHom
+        (U ⧸ N.subgroupOf U) (FixedPoints.addSubgroup (N.subgroupOf U) M)
+        (quotientSubgroupOfEquivMapOfLe hNU).toContinuousMonoidHom
         (AddEquiv.addSubgroupCongr (fixedPoints_addSubgroup_subgroupOf M hNU)).symm.toAddMonoidHom
         (by exact continuous_subtypeVal.subtype_mk _)
         (AddEquiv.symm_map_smul_of_map_smul_of_rightInverse
-          (AddEquiv.addSubgroupCongr (fixedPoints_addSubgroup_subgroupOf M hNU)) e.symm e
-          e.symm_apply_apply (addSubgroupCongr_subgroupOf_smul G M N hNU e he)) z : H2 _ _) :=
+          (AddEquiv.addSubgroupCongr (fixedPoints_addSubgroup_subgroupOf M hNU))
+          (quotientSubgroupOfEquivMapOfLe hNU).symm (quotientSubgroupOfEquivMapOfLe hNU)
+          (quotientSubgroupOfEquivMapOfLe hNU).symm_apply_apply
+          (addSubgroupCongr_subgroupOf_smul G M N hNU)) z : H2 _ _) :=
   (explicitMap2Equiv_symm_apply _ _ _ _ _ _ _ _ _ _).trans (explicitMap2_mk _ _ _ _ _ _ _ _ z)
 
 end DegreeTwo

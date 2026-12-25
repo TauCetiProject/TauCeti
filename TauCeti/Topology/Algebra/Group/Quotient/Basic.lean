@@ -21,8 +21,9 @@ import TauCeti.Topology.Algebra.Group.Quotient.RightRel
 # Quotients of topological groups by subgroups
 
 Generic facts about quotients of groups equipped with a topology. The image of an open subgroup,
-its restricted quotient map, and the isomorphism for an open normal subgroup restricted to a
-subgroup need only `[SeparatelyContinuousMul G]`. The open normal subgroup correspondence
+its restricted quotient map, and the isomorphisms of `W ⧸ V.subgroupOf W` with the image of `W` in
+`G ⧸ V`, for `V` normal and either open or contained in `W`, need only
+`[SeparatelyContinuousMul G]`. The open normal subgroup correspondence
 holds for an arbitrary topology on `G`.
 Multiplication on a normal quotient is jointly, respectively separately, continuous if it is so on
 `G`. The third isomorphism theorem
@@ -40,6 +41,8 @@ The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup
 * `Subgroup.quotientOpenSubgroupMap`: the quotient homomorphism restricted to an open subgroup.
 * `Subgroup.quotientSubgroupOfEquivMap`: for an open normal subgroup `V`, the quotient
   `W ⧸ V.subgroupOf W` is isomorphic, as a topological group, to the image of `W` in `G ⧸ V`.
+* `Subgroup.quotientSubgroupOfEquivMapOfLe`: the same isomorphism for a normal subgroup `V ≤ W` that
+  need not be open.
 * `Subgroup.quotientQuotientContinuousMulEquiv`: for normal subgroups `V ≤ W`, the third
   isomorphism theorem `(G ⧸ V) ⧸ W.map (mk' V) ≃ₜ* G ⧸ W`, with its additive version
   `AddSubgroup.quotientQuotientContinuousAddEquiv`.
@@ -85,6 +88,7 @@ The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup
   index, respectively is compact.
 * `Subgroup.continuous_quotientSubgroupOfMulEquivMap`: for any topology on `G`, the algebraic
   isomorphism `W ⧸ V.subgroupOf W ≃* W.map (mk' V)` is continuous.
+* `Subgroup.isOpenMap_quotientSubgroupOfMulEquivMap`: if `V ≤ W`, then this isomorphism is open.
 * `Subgroup.comapMk'OpenNormalOrderIso`: open normal subgroups of `G ⧸ N` correspond
   to the open normal subgroups of `G` containing `N`.
 * `Subgroup.compactSpace_quotient_map`: the image of a subgroup with compact coset space under a
@@ -573,6 +577,44 @@ theorem coe_quotientSubgroupOfEquivMap_mk (V W : Subgroup G) [V.Normal]
     (hV : IsOpen (V : Set G)) (w : W) :
     ((quotientSubgroupOfEquivMap V W hV (w : W ⧸ V.subgroupOf W) : W.map (QuotientGroup.mk' V)) :
       G ⧸ V) = ((w : G) : G ⧸ V) :=
+  coe_quotientSubgroupOfMulEquivMap_mk V W w
+
+/-- For a normal subgroup `V ≤ W`, the isomorphism `W ⧸ V.subgroupOf W ≃* W.map (mk' V)` is an open
+map. The subgroup `W` is saturated for the open map `G → G ⧸ V`, so the image of `W ∩ u` in `G ⧸ V`
+is the intersection of the images of `W` and `u`, for every open subset `u` of `G`. -/
+theorem isOpenMap_quotientSubgroupOfMulEquivMap {V W : Subgroup G} [V.Normal] (hVW : V ≤ W) :
+    IsOpenMap (quotientSubgroupOfMulEquivMap V W) := by
+  intro s hs
+  obtain ⟨u, hu, hus⟩ := isOpen_induced_iff.1 (hs.preimage QuotientGroup.continuous_mk)
+  have hmem (w : W) : (w : G) ∈ u ↔ (w : W ⧸ V.subgroupOf W) ∈ s := Set.ext_iff.1 hus w
+  refine isOpen_induced_iff.2 ⟨_, QuotientGroup.isOpenMap_coe (N := V) u hu, ?_⟩
+  ext x
+  constructor
+  · rintro ⟨g, hg, hgx⟩
+    obtain ⟨w, hw, hwx⟩ := mem_map.1 x.property
+    rw [QuotientGroup.mk'_apply, ← hgx, QuotientGroup.eq] at hwx
+    have hgW : g ∈ W := (W.mul_mem_cancel_left (W.inv_mem hw)).1 (hVW hwx)
+    exact ⟨_, (hmem ⟨g, hgW⟩).1 hg,
+      Subtype.ext ((coe_quotientSubgroupOfMulEquivMap_mk V W ⟨g, hgW⟩).trans hgx)⟩
+  · rintro ⟨q, hq, rfl⟩
+    obtain ⟨w, rfl⟩ := QuotientGroup.mk_surjective q
+    exact ⟨w, (hmem w).2 hq, (coe_quotientSubgroupOfMulEquivMap_mk V W w).symm⟩
+
+/-- For a normal subgroup `V` of `G` and a subgroup `W` that contains `V`, the quotient
+`W ⧸ V.subgroupOf W` is isomorphic, as a topological group, to the image `W.map (mk' V)` of `W` in
+`G ⧸ V`. Neither `V` nor `W` needs to be open, closed or compact. The underlying isomorphism is
+`Subgroup.quotientSubgroupOfMulEquivMap`. -/
+noncomputable def quotientSubgroupOfEquivMapOfLe {V W : Subgroup G} [V.Normal] (hVW : V ≤ W) :
+    W ⧸ V.subgroupOf W ≃ₜ* W.map (QuotientGroup.mk' V) :=
+  { quotientSubgroupOfMulEquivMap V W with
+    continuous_toFun := continuous_quotientSubgroupOfMulEquivMap V W
+    continuous_invFun := (quotientSubgroupOfMulEquivMap V W).toEquiv.continuous_symm_iff.2
+      (isOpenMap_quotientSubgroupOfMulEquivMap hVW) }
+
+/-- `quotientSubgroupOfEquivMapOfLe` sends the class of `w : W` to the class of `w` in `G ⧸ V`. -/
+@[simp]
+theorem coe_quotientSubgroupOfEquivMapOfLe_mk {V W : Subgroup G} [V.Normal] (hVW : V ≤ W) (w : W) :
+    (quotientSubgroupOfEquivMapOfLe hVW (w : W ⧸ V.subgroupOf W) : G ⧸ V) = ((w : G) : G ⧸ V) :=
   coe_quotientSubgroupOfMulEquivMap_mk V W w
 
 end SubgroupOf

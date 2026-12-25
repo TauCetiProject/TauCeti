@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.ConjInvariants
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.DiscreteTransgression
-public import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.GroupTheory.QuotientGroup.ThirdIso
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Pullback
 
@@ -31,8 +30,9 @@ The transgression `tg_{H'}` is the transgression of the group `U` and its normal
 `N.subgroupOf U`. Two identifications connect it with `N` and `H'`:
 
 * `h1SubgroupOfEquiv : H¹(N.subgroupOf U, M) ≃+ H¹(N, M)`, which respects conjugation by `U`;
-* `h2QuotientSubgroupOfEquiv : H²(U ⧸ N.subgroupOf U, M ^ (N.subgroupOf U)) ≃+ H²(H', M ^ N)`, for
-  a topological isomorphism `U ⧸ N.subgroupOf U ≃ₜ* H'` that is the identity on representatives.
+* `h2QuotientSubgroupOfEquiv : H²(U ⧸ N.subgroupOf U, M ^ (N.subgroupOf U)) ≃+ H²(H', M ^ N)`,
+  through the topological isomorphism `Subgroup.quotientSubgroupOfEquivMapOfLe` of
+  `U ⧸ N.subgroupOf U` with `H'`.
 
 ## The proof
 
@@ -65,8 +65,8 @@ public section
 
 namespace TauCeti.ContCohomology
 
-open _root_.Subgroup (inverseConjugationHom inverseConjugationHom_apply
-  subgroupOfContinuousMulEquivOfLe)
+open _root_.Subgroup (coe_quotientSubgroupOfEquivMapOfLe_mk inverseConjugationHom
+  inverseConjugationHom_apply quotientSubgroupOfEquivMapOfLe subgroupOfContinuousMulEquivOfLe)
 
 universe u v
 
@@ -143,18 +143,18 @@ variable {G M N} in
 /-- `h2QuotientSubgroupOfEquiv` sends the class of the descended coboundary of a transgression lift
 `f` to the class of a cocycle that has the values of `d¹ f` on representatives in `U`. -/
 private theorem exists_h2QuotientSubgroupOfEquiv_mk_cocycle
-    (e : U ⧸ N.subgroupOf U ≃ₜ* U.map (QuotientGroup.mk' N))
-    (he : ∀ a : U, (e a : G ⧸ N) = (a : G)) {c : N.subgroupOf U → M} {f : U → M}
-    (hf : IsTransgressionLift c f) :
+    {c : N.subgroupOf U → M} {f : U → M} (hf : IsTransgressionLift c f) :
     ∃ z : Z2 (U.map (QuotientGroup.mk' N)) (FixedPoints.addSubgroup N M),
-      h2QuotientSubgroupOfEquiv G M N hNU e he (hf.cocycle : H2 _ _) = (z : H2 _ _) ∧
+      h2QuotientSubgroupOfEquiv G M N hNU (hf.cocycle : H2 _ _) = (z : H2 _ _) ∧
       ∀ a b : U, ((z : _ × _ → FixedPoints.addSubgroup N M)
         ((QuotientGroup.mk' N).subgroupMap U a, (QuotientGroup.mk' N).subgroupMap U b) : M) =
           d1 U M f (a, b) := by
-  have hsymm (a : U) : e.symm ((QuotientGroup.mk' N).subgroupMap U a) = a :=
-    e.symm_apply_eq.2 <| Subtype.ext <| by
-      rw [MonoidHom.subgroupMap_apply_coe, he, QuotientGroup.mk'_apply]
-  refine ⟨_, h2QuotientSubgroupOfEquiv_mk G M N hNU e he hf.cocycle, fun a b => ?_⟩
+  have hsymm (a : U) :
+      (quotientSubgroupOfEquivMapOfLe hNU).symm ((QuotientGroup.mk' N).subgroupMap U a) = a :=
+    (quotientSubgroupOfEquivMapOfLe hNU).symm_apply_eq.2 <| Subtype.ext <| by
+      rw [MonoidHom.subgroupMap_apply_coe, coe_quotientSubgroupOfEquivMapOfLe_mk,
+        QuotientGroup.mk'_apply]
+  refine ⟨_, h2QuotientSubgroupOfEquiv_mk G M N hNU hf.cocycle, fun a b => ?_⟩
   refine (congrArg Subtype.val (cocyclesMap2_apply _ _ _ _ _ _ _ _ _ _ _)).trans ?_
   simp only [AddEquiv.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
     AddEquiv.addSubgroupCongr_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom]
@@ -164,18 +164,17 @@ private theorem exists_h2QuotientSubgroupOfEquiv_mk_cocycle
 variable {G M N} in
 /-- The corestriction of the class `x` of the descended coboundary of a normalised transgression
 lift `f` is the class of the descended coboundary of the corestriction cochain of `f`. -/
-private theorem explicitCor2_mk_cocycle (e : U ⧸ N.subgroupOf U ≃ₜ* U.map (QuotientGroup.mk' N))
-    (he : ∀ a : U, (e a : G ⧸ N) = (a : G))
+private theorem explicitCor2_mk_cocycle
     (hU' : IsOpen (U.map (QuotientGroup.mk' N) : Set (G ⧸ N)))
     {c : N.subgroupOf U → M} {f : U → M} (hf : IsTransgressionLift c f) (hf1 : f 1 = 0)
     {x : H2 (U ⧸ N.subgroupOf U) (FixedPoints.addSubgroup (N.subgroupOf U) M)}
     (hx : x = (hf.cocycle : H2 _ _)) :
     explicitCor2 (G ⧸ N) (FixedPoints.addSubgroup N M) (U.map (QuotientGroup.mk' N)) hU'
-        (h2QuotientSubgroupOfEquiv G M N hNU e he x) =
+        (h2QuotientSubgroupOfEquiv G M N hNU x) =
       ((isTransgressionLift_cochainsCor1 hNU Quotient.out Quotient.out_eq hU hf hf1).cocycle :
         H2 (G ⧸ N) (FixedPoints.addSubgroup N M)) := by
   subst hx
-  obtain ⟨z, hz, hval⟩ := exists_h2QuotientSubgroupOfEquiv_mk_cocycle hNU e he hf
+  obtain ⟨z, hz, hval⟩ := exists_h2QuotientSubgroupOfEquiv_mk_cocycle hNU hf
   -- The representatives of `G ⧸ U` give compatible representatives of `(G ⧸ N) ⧸ H'`.
   let ε := QuotientGroup.quotientEquivQuotientMapOfLE hNU
   have hε := QuotientGroup.quotientEquivQuotientMapOfLE_mk hNU
@@ -208,11 +207,8 @@ private theorem explicitCor2_mk_cocycle (e : U ⧸ N.subgroupOf U ≃ₜ* U.map 
 /-- **The transgression commutes with corestriction and the norm**, for every topological group in
 which transgression lifts exist. For `H = G ⧸ N` and the image `H'` of `U` in `H`, this is
 `cor ∘ tg_{H'} = tg_H ∘ N_{H/H'}`. The map `tg_{H'}` is the transgression of `U` and
-`N.subgroupOf U`, read in `H²(H', M ^ N)` through an isomorphism `e` of `U ⧸ N.subgroupOf U` with
-`H'`. -/
+`N.subgroupOf U`, read in `H²(H', M ^ N)` through `h2QuotientSubgroupOfEquiv`. -/
 theorem explicitCor2_transgressionOfLifts
-    (e : U ⧸ N.subgroupOf U ≃ₜ* U.map (QuotientGroup.mk' N))
-    (he : ∀ a : U, (e a : G ⧸ N) = (a : G))
     (hliftU : ∀ c : Z1 (N.subgroupOf U) M,
       (c : H1 (N.subgroupOf U) M) ∈ H1ConjInvariants U M (N.subgroupOf U) →
         ∃ f : U → M, IsTransgressionLift (c : N.subgroupOf U → M) f)
@@ -221,12 +217,12 @@ theorem explicitCor2_transgressionOfLifts
     (y : H1ConjInvariants U M (N.subgroupOf U)) :
     explicitCor2 (G ⧸ N) (FixedPoints.addSubgroup N M) (U.map (QuotientGroup.mk' N))
         (QuotientGroup.isOpenMap_coe _ hU)
-        (h2QuotientSubgroupOfEquiv G M N hNU e he
+        (h2QuotientSubgroupOfEquiv G M N hNU
           (transgressionOfLifts U M (N.subgroupOf U) hliftU y)) =
       transgressionOfLifts G M N hlift (h1ConjInvariantsNorm G M N hNU y) := by
   obtain ⟨c, hc⟩ := QuotientAddGroup.mk_surjective (y : H1 (N.subgroupOf U) M)
   obtain ⟨f, hf⟩ := hliftU c (hc ▸ y.property)
-  exact (explicitCor2_mk_cocycle hNU hU _ _ _ hf.sub_apply_one (sub_self _)
+  exact (explicitCor2_mk_cocycle hNU hU _ hf.sub_apply_one (sub_self _)
     (transgressionOfLifts_eq_mk_cocycle U M _ hliftU y c hc hf.sub_apply_one)).trans
       (transgressionOfLifts_eq_mk_cocycle G M N hlift _ _
         (mk_cochainsCor1_eq_h1ConjInvariantsNorm hNU _ _ hU hf.sub_apply_one (sub_self _) y hc)
@@ -243,20 +239,17 @@ theorem explicitCor2_transgression [CompactSpace G] [TotallyDisconnectedSpace G]
     haveI : CompactSpace U := isCompact_iff_compactSpace.1 (U.isClosed_of_isOpen hU).isCompact
     haveI : Finite (G ⧸ U) := U.quotient_finite_of_isOpen hU
     haveI : U.FiniteIndex := U.finiteIndex_of_finite_quotient
-    haveI : IsClosed (N : Set G) := hN
     explicitCor2 (G ⧸ N) (FixedPoints.addSubgroup N M) (U.map (QuotientGroup.mk' N))
         (QuotientGroup.isOpenMap_coe _ hU)
-        (h2QuotientSubgroupOfEquiv G M N hNU (N.quotientSubgroupOfEquivMapOfCompactSpace U)
-          (N.coe_quotientSubgroupOfEquivMapOfCompactSpace_mk U)
+        (h2QuotientSubgroupOfEquiv G M N hNU
           (transgression U M (N.subgroupOf U) (hN.preimage continuous_subtypeVal) y)) =
       transgression G M N hN (h1ConjInvariantsNorm G M N hNU y) := by
   have : CompactSpace U := isCompact_iff_compactSpace.1 (U.isClosed_of_isOpen hU).isCompact
   have : Finite (G ⧸ U) := U.quotient_finite_of_isOpen hU
   have : U.FiniteIndex := U.finiteIndex_of_finite_quotient
-  have : IsClosed (N : Set G) := hN
   have h := transgression_def U M (N.subgroupOf U) (hN.preimage continuous_subtypeVal)
   exact (congrArg _ (congrArg _ (DFunLike.congr_fun h y))).trans <|
-    (explicitCor2_transgressionOfLifts G M N hNU hU _ _ _ _ y).trans
+    (explicitCor2_transgressionOfLifts G M N hNU hU _ _ y).trans
       (DFunLike.congr_fun (transgression_def G M N hN) _).symm
 
 /-- **The transgression of a discrete group commutes with corestriction and the norm.** For
@@ -266,13 +259,10 @@ theorem explicitCor2_discreteTransgression [DiscreteTopology G]
     (y : H1ConjInvariants U M (N.subgroupOf U)) :
     explicitCor2 (G ⧸ N) (FixedPoints.addSubgroup N M) (U.map (QuotientGroup.mk' N))
         (QuotientGroup.isOpenMap_coe _ (isOpen_discrete (U : Set G)))
-        (h2QuotientSubgroupOfEquiv G M N hNU
-          (N.quotientSubgroupOfEquivMap U (isOpen_discrete _))
-          (N.coe_quotientSubgroupOfEquivMap_mk U (isOpen_discrete _))
-          (discreteTransgression U M (N.subgroupOf U) y)) =
+        (h2QuotientSubgroupOfEquiv G M N hNU (discreteTransgression U M (N.subgroupOf U) y)) =
       discreteTransgression G M N (h1ConjInvariantsNorm G M N hNU y) := by
   rw [discreteTransgression_def, discreteTransgression_def]
-  exact explicitCor2_transgressionOfLifts G M N hNU (isOpen_discrete _) _ _ _ _ y
+  exact explicitCor2_transgressionOfLifts G M N hNU (isOpen_discrete _) _ _ y
 
 end Transgression
 
